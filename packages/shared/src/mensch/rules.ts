@@ -1,0 +1,278 @@
+// Mensch ärgere dich nicht — pure rules engine (STUB: implemented by the test-writer agent).
+//
+// Contract (all functions are pure: they never mutate their input, they return a new state):
+//
+//   createGame(players)            -> GameState in phase 'playing', all pieces in base, turn 0,
+//                                     dice null, rollsLeft 3 (everyone starts with all pieces home)
+//   applyRoll(state, value 1..6)   -> { state, events }   current player rolls `value`
+//   applyMove(state, piece)        -> { state, events }   current player moves `piece` by state.dice
+//   legalMoves(state, color, dice) -> number[]            piece indices that may move
+//   absoluteField(color, progress) -> 0..39 | null        track field for a progress (null if base/goal)
+//   chooseBotMove(state)           -> number              a piece index from state.legalMoves
+//
+// Rules (standard German rules):
+//  1. A 6 is needed to bring a piece out of the base onto its start field (progress 0).
+//     With a 6, if a piece is in base and the own start field is not blocked by an own piece,
+//     the player MUST bring a piece out (only base pieces are legal).
+//  2. "Startfeld räumen": while the player still has pieces in base and one of their own pieces
+//     stands on their start field, that piece must move off first if it can.
+//  3. A piece moves exactly `dice` steps. It cannot land on a field occupied by an own piece.
+//     Landing on an opponent piece captures it (sent back to base, progress -1).
+//  4. Goal: progress 40..43, reached by exact count; a piece cannot move past 43 and cannot
+//     jump over own pieces inside the goal.
+//  5. If no piece is on the track (all in base or finished at the end of the goal so they cannot move),
+//     the player gets up to 3 rolls to get a 6 (rollsLeft). Otherwise 1 roll.
+//  6. Rolling a 6 grants another roll after moving (also after "noMove"? no — only after a move).
+//  7. If no legal move exists for the roll: event noMove; if rollsLeft > 0 the same player rolls
+//     again, else the turn passes.
+//  8. A player with all 4 pieces in 40..43 is finished (event finished, appended to ranking) and is
+//     skipped from then on. When only one player is left unfinished, they are appended to the
+//     ranking, phase becomes 'finished' and event gameOver is emitted.
+//  9. When the turn passes, rollsLeft is set to 3 if the next player has no piece that can ever
+//     move without a 6 (i.e. all on-board pieces are either in base or packed at the goal end),
+//     otherwise 1.
+
+import {
+  BASE,
+  COLORS,
+  GOAL_END,
+  GOAL_START,
+  PIECES_PER_PLAYER,
+  START_OFFSET,
+  TRACK_LENGTH,
+  type Color,
+  type GameEvent,
+  type GameState,
+  type Player,
+} from './types';
+
+type Pieces = Record<Color, number[]>;
+
+function clonePieces(p: Pieces): Pieces {
+  return { red: [...p.red], blue: [...p.blue], green: [...p.green], yellow: [...p.yellow] };
+}
+
+function cloneState(state: GameState): GameState {
+  return {
+    ...state,
+    players: state.players.map((p) => ({ ...p })),
+    pieces: clonePieces(state.pieces),
+    legalMoves: [...state.legalMoves],
+    ranking: [...state.ranking],
+    version: state.version + 1,
+  };
+}
+
+export function currentPlayer(state: GameState): Player {
+  return state.players[state.turn];
+}
+
+export function absoluteField(color: Color, progress: number): number | null {
+  if (progress < 0 || progress >= TRACK_LENGTH) return null;
+  return (START_OFFSET[color] + progress) % TRACK_LENGTH;
+}
+
+export function createGame(players: Player[]): GameState {
+  if (players.length < 2 || players.length > 4) throw new Error('A game needs 2 to 4 players');
+  const seen = new Set<Color>();
+  for (const p of players) {
+    if (!COLORS.includes(p.color)) throw new Error(`Unknown colour: ${p.color}`);
+    if (seen.has(p.color)) throw new Error(`Duplicate colour: ${p.color}`);
+    seen.add(p.color);
+  }
+  const base = () => Array<number>(PIECES_PER_PLAYER).fill(BASE);
+  return {
+    phase: 'playing',
+    players: players.map((p) => ({ ...p })),
+    pieces: { red: base(), blue: base(), green: base(), yellow: base() },
+    turn: 0,
+    dice: null,
+    rollsLeft: 3,
+    legalMoves: [],
+    ranking: [],
+    version: 0,
+  };
+}
+
+/** Can this single piece move by `dice` (ignoring the base/start-field priority rules)? */
+function canStep(own: number[], i: number, dice: number): boolean {
+  const p = own[i];
+  if (p < 0) return false;
+  const target = p + dice;
+  if (target > GOAL_END) return false;
+  // no own piece on target, none jumped over inside the goal
+  for (let f = Math.max(p + 1, GOAL_START); f < target; f++) if (own.includes(f)) return false;
+  return !own.includes(target);
+}
+
+export function legalMoves(state: GameState, color: Color, dice: number): number[] {
+  if (!Number.isInteger(dice) || dice < 1 || dice > 6) return [];
+  const own = state.pieces[color];
+  const baseIdx = own.map((p, i) => (p === BASE ? i : -1)).filter((i) => i >= 0);
+  const startIdx = own.indexOf(0);
+  if (baseIdx.length > 0) {
+    if (dice === 6 && startIdx === -1) return baseIdx; // rule 1
+    if (startIdx !== -1 && canStep(own, startIdx, dice)) return [startIdx]; // rule 2
+  }
+  const result: number[] = [];
+  for (let i = 0; i < own.length; i++) if (canStep(own, i, dice)) result.push(i);
+  return result;
+}
+
+function isFinished(own: number[]): boolean {
+  return own.every((p) => p >= GOAL_START);
+}
+
+/** Rule 9: 3 rolls when nothing can move without first rolling a 6, otherwise 1. */
+function rollsFor(own: number[]): number {
+  const stuck = own.every((p) => {
+    if (p === BASE) return true;
+    if (p < GOAL_START) return false;
+    for (let f = p + 1; f <= GOAL_END; f++) if (!own.includes(f)) return false;
+    return true;
+  });
+  return stuck ? 3 : 1;
+}
+
+function nextTurn(state: GameState): number {
+  const n = state.players.length;
+  for (let k = 1; k <= n; k++) {
+    const idx = (state.turn + k) % n;
+    if (!state.ranking.includes(state.players[idx].color)) return idx;
+  }
+  return state.turn;
+}
+
+function passTurn(s: GameState, events: GameEvent[]): void {
+  s.turn = nextTurn(s);
+  s.dice = null;
+  s.legalMoves = [];
+  const c = s.players[s.turn].color;
+  s.rollsLeft = rollsFor(s.pieces[c]);
+  events.push({ type: 'turnPassed', to: c });
+}
+
+export function applyRoll(
+  state: GameState,
+  value: number,
+): { state: GameState; events: GameEvent[] } {
+  if (state.phase !== 'playing') throw new Error(`Cannot roll: game phase is '${state.phase}'`);
+  if (state.dice !== null) throw new Error('Cannot roll: the dice was already rolled, move a piece first');
+  if (!Number.isInteger(value) || value < 1 || value > 6)
+    throw new Error(`Invalid dice value: ${value}`);
+  const s = cloneState(state);
+  const color = currentPlayer(s).color;
+  const events: GameEvent[] = [{ type: 'rolled', color, value }];
+  s.rollsLeft = Math.max(0, s.rollsLeft - 1);
+  const moves = legalMoves(s, color, value);
+  if (moves.length > 0) {
+    s.dice = value;
+    s.legalMoves = moves;
+    return { state: s, events };
+  }
+  events.push({ type: 'noMove', color });
+  s.dice = null;
+  s.legalMoves = [];
+  if (s.rollsLeft <= 0) passTurn(s, events);
+  return { state: s, events };
+}
+
+export function applyMove(
+  state: GameState,
+  piece: number,
+): { state: GameState; events: GameEvent[] } {
+  if (state.phase !== 'playing') throw new Error(`Cannot move: game phase is '${state.phase}'`);
+  if (state.dice === null) throw new Error('Cannot move: the dice has not been rolled yet');
+  const color = currentPlayer(state).color;
+  const dice = state.dice;
+  if (!legalMoves(state, color, dice).includes(piece))
+    throw new Error(`Illegal move: piece ${piece} of ${color} cannot move ${dice}`);
+  const s = cloneState(state);
+  const events: GameEvent[] = [];
+  const from = s.pieces[color][piece];
+  const to = from === BASE ? 0 : from + dice;
+  s.pieces[color][piece] = to;
+  events.push({ type: 'moved', color, piece, from, to });
+
+  const abs = absoluteField(color, to);
+  if (abs !== null) {
+    for (const pl of s.players) {
+      if (pl.color === color) continue;
+      s.pieces[pl.color].forEach((q, qi) => {
+        if (absoluteField(pl.color, q) === abs) {
+          s.pieces[pl.color][qi] = BASE;
+          events.push({ type: 'captured', color: pl.color, piece: qi, by: color });
+        }
+      });
+    }
+  }
+
+  let finishedNow = false;
+  if (isFinished(s.pieces[color])) {
+    finishedNow = true;
+    s.ranking.push(color);
+    events.push({ type: 'finished', color, place: s.ranking.length });
+    const left = s.players.filter((p) => !s.ranking.includes(p.color));
+    if (left.length <= 1) {
+      if (left.length === 1) s.ranking.push(left[0].color);
+      s.phase = 'finished';
+      s.dice = null;
+      s.legalMoves = [];
+      s.rollsLeft = 0;
+      events.push({ type: 'gameOver', ranking: [...s.ranking] });
+      return { state: s, events };
+    }
+  }
+
+  s.dice = null;
+  s.legalMoves = [];
+  if (dice === 6 && !finishedNow) {
+    s.rollsLeft = rollsFor(s.pieces[color]);
+  } else {
+    passTurn(s, events);
+  }
+  return { state: s, events };
+}
+
+/** Deterministic bot: capture > bring out > into goal > save endangered piece > furthest ahead. */
+export function chooseBotMove(state: GameState): number {
+  if (state.legalMoves.length === 0) throw new Error('Bot has no legal move to choose from');
+  const color = currentPlayer(state).color;
+  const dice = state.dice ?? 0;
+  const own = state.pieces[color];
+  const others = state.players.filter((p) => p.color !== color);
+
+  const threatened = (abs: number | null): boolean => {
+    if (abs === null) return false;
+    return others.some((pl) =>
+      state.pieces[pl.color].some((q) => {
+        const a = absoluteField(pl.color, q);
+        if (a === null) return false;
+        const dist = (abs - a + TRACK_LENGTH) % TRACK_LENGTH;
+        return dist >= 1 && dist <= 6;
+      }),
+    );
+  };
+
+  let best = state.legalMoves[0];
+  let bestScore = -Infinity;
+  for (const i of state.legalMoves) {
+    const from = own[i];
+    const to = from === BASE ? 0 : from + dice;
+    const abs = absoluteField(color, to);
+    let score = to; // furthest ahead
+    const captures =
+      abs !== null &&
+      others.some((pl) => state.pieces[pl.color].some((q) => absoluteField(pl.color, q) === abs));
+    if (captures) score += 10000;
+    if (from === BASE) score += 5000;
+    if (to >= GOAL_START && from < GOAL_START) score += 3000;
+    if (threatened(absoluteField(color, from))) score += 1000;
+    if (threatened(abs)) score -= 500;
+    if (score > bestScore) {
+      bestScore = score;
+      best = i;
+    }
+  }
+  return best;
+}

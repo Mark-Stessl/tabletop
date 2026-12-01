@@ -1,0 +1,115 @@
+// 3D Mensch ärgere dich nicht table. Pure view: renders `state`, replays `events` as animations,
+// reports clicks. See ./contract.ts.
+
+import { useEffect, useLayoutEffect, useMemo, useRef } from 'react';
+import { Canvas } from '@react-three/fiber';
+import type { GameEvent } from '@tabletop/shared';
+import type { GameSceneProps } from './contract';
+import { SceneAnimator } from './animator';
+import { VIEW_AZIMUTH } from './layout';
+import { AnimatorDriver, CameraRig, Stage } from './Stage';
+import { Piece } from './Piece';
+import { Dice } from './Dice';
+
+export type { GameSceneProps } from './contract';
+export { BoardPreview } from './BoardPreview';
+
+const CANVAS_STYLE = { width: '100%', height: '100%', touchAction: 'none' } as const;
+
+export function GameScene(props: GameSceneProps) {
+  return (
+    <Canvas
+      shadows
+      dpr={[1, 2]}
+      camera={{ fov: 38, near: 0.1, far: 200, position: [0, 14, 14] }}
+      gl={{ antialias: true, powerPreference: 'high-performance' }}
+      style={CANVAS_STYLE}
+      onPointerMissed={() => (document.body.style.cursor = '')}
+    >
+      <SceneContent {...props} />
+    </Canvas>
+  );
+}
+
+function lastRoll(events: GameEvent[]): number | null {
+  for (let i = events.length - 1; i >= 0; i--) {
+    const e = events[i];
+    if (e.type === 'rolled') return e.value;
+  }
+  return null;
+}
+
+function SceneContent({
+  state,
+  events,
+  eventsVersion,
+  myColor,
+  canMove,
+  canRoll,
+  onPieceClick,
+  onDiceClick,
+  onDiceSettled,
+}: GameSceneProps) {
+  const animator = useMemo(() => {
+    const a = new SceneAnimator(state.pieces);
+    a.diceValue = state.dice ?? lastRoll(events) ?? 6;
+    return a;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  animator.onDiceSettled = onDiceSettled;
+
+  // Replay events only when eventsVersion changes; otherwise just follow the state.
+  const seenVersion = useRef(eventsVersion);
+  useLayoutEffect(() => {
+    if (eventsVersion !== seenVersion.current) {
+      seenVersion.current = eventsVersion;
+      animator.play(events, state.pieces);
+    } else {
+      animator.setTruth(state.pieces);
+    }
+  }, [animator, eventsVersion, events, state.pieces]);
+
+  // The scene mounted mid-turn with a fresh roll: let the HUD reveal it without a tumble.
+  useEffect(() => {
+    const v = lastRoll(events);
+    if (v != null) onDiceSettled?.(v);
+    return () => {
+      document.body.style.cursor = '';
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  useEffect(() => {
+    if (!canMove && !canRoll) document.body.style.cursor = '';
+  }, [canMove, canRoll]);
+
+  const current = state.players[state.turn]?.color;
+  const azimuth = VIEW_AZIMUTH[myColor ?? 'red'];
+
+  return (
+    <>
+      <AnimatorDriver animator={animator} />
+      <Stage />
+      {/* only seated colours get pieces: empty seats leave their base empty */}
+      {state.players.map((p) =>
+        [0, 1, 2, 3].map((i) => {
+          const choosing = canMove && p.color === current;
+          const legal = choosing && state.legalMoves.includes(i);
+          return (
+            <Piece
+              key={`${p.color}-${i}`}
+              color={p.color}
+              index={i}
+              animator={animator}
+              legal={legal}
+              dimmed={choosing && !legal}
+              onSelect={onPieceClick}
+            />
+          );
+        }),
+      )}
+      <Dice animator={animator} azimuth={azimuth} canRoll={canRoll} onRoll={onDiceClick} />
+      <CameraRig azimuth={azimuth} />
+    </>
+  );
+}
