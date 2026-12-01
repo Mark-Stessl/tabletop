@@ -1,9 +1,10 @@
-// Shared types for the two browser-to-browser transports (no game server any more):
-// - HostTransport (host.ts): this tab runs the RoomManager; guests connect to it via PeerJS.
-// - GuestTransport (guest.ts): this tab talks to a host tab over a WebRTC data channel.
-// Both speak the ClientMessage / ServerMessage protocol from @tabletop/shared.
+// Shared types for the two transports (no game server: the host's browser runs the room):
+// - HostTransport (host.ts): this tab runs the RoomManager; guests reach it through the relay.
+// - GuestTransport (guest.ts): this tab talks to a host tab through the relay.
+// The relay is a Supabase Realtime broadcast channel per room (relay.ts); every guest↔host
+// connection on it is end-to-end encrypted (secure.ts). Both speak the ClientMessage /
+// ServerMessage protocol from @tabletop/shared.
 
-import type { PeerOptions } from 'peerjs';
 import type { ClientMessage, ServerMessage } from '@tabletop/shared';
 
 export type ConnectionStatus = 'connecting' | 'open' | 'reconnecting';
@@ -26,28 +27,6 @@ export interface Transport {
   dispose(leaving?: boolean): void;
 }
 
-/** PeerJS id of a room's host. */
-export function hostPeerId(code: string): string {
-  return `tabletop-mensch-${code}`;
-}
-
-/** Default PeerJS cloud signalling + default STUN servers; no accounts. */
-export const PEER_OPTIONS: PeerOptions = { debug: 0 };
-
 /** Guests ping this often; the host answers 'pong'. Silence for HEARTBEAT_TIMEOUT = connection lost. */
-export const HEARTBEAT_MS = 4_000;
-export const HEARTBEAT_TIMEOUT = 13_000;
-
-/** PeerJS error types that mean "signalling server / network trouble" (retryable). */
-export const NETWORK_ERRORS = new Set(['network', 'server-error', 'socket-error', 'socket-closed', 'disconnected']);
-
-export function parseMessage<T>(data: unknown): T | null {
-  if (typeof data === 'string') {
-    try {
-      return JSON.parse(data) as T;
-    } catch {
-      return null;
-    }
-  }
-  return typeof data === 'object' && data !== null ? (data as T) : null;
-}
+export const HEARTBEAT_MS = 5_000;
+export const HEARTBEAT_TIMEOUT = 16_000;

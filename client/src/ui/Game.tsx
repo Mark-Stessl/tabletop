@@ -7,6 +7,8 @@ import NumberFlow from '@number-flow/react';
 import { toast } from 'sonner';
 import type { Color, GameEvent, GameState, RoomInfo } from '@tabletop/shared';
 import { LazyGameScene } from './LazyScene';
+import { SoundToggle } from '../audio/SoundToggle';
+import { play } from '../audio/sound';
 import { GameOver } from './GameOver';
 import { BotIcon, COLOR_HEX, DoorIcon, EASE_OUT, homeCount, HostChip, nameOf, pc, SPRING } from './common';
 
@@ -240,6 +242,7 @@ export function Game({ room, state, events, eventsVersion, myColor, playerId, ho
 
         <div className="hud__corner">
           {hostTab && <HostChip />}
+          <SoundToggle />
           <LeaveButton onLeave={onLeave} confirm={playing} />
         </div>
 
@@ -266,7 +269,10 @@ export function Game({ room, state, events, eventsVersion, myColor, playerId, ho
               <motion.button
                 key="roll"
                 className="btn btn--roll"
-                onClick={roll}
+                onClick={() => {
+                  play('click');
+                  roll();
+                }}
                 initial={{ opacity: 0, y: 12, scale: 0.96 }}
                 animate={{ opacity: 1, y: 0, scale: 1 }}
                 exit={{ opacity: 0, y: 8, scale: 0.97, transition: { duration: 0.12 } }}

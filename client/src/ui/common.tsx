@@ -45,8 +45,7 @@ export const ERROR_TEXT: Partial<Record<string, string>> & Record<ErrorCode | 'K
   ILLEGAL_MOVE: 'Dieser Zug ist nicht erlaubt.',
   BAD_REQUEST: 'Da ist etwas schiefgelaufen.',
   KICKED: 'Du wurdest aus dem Raum entfernt.',
-  HOST_UNREACHABLE:
-    'Verbindung zum Host nicht möglich – manche Netzwerke blockieren direkte Verbindungen. Versuch ein anderes WLAN oder mobile Daten.',
+  HOST_UNREACHABLE: 'Verbindung zum Host nicht möglich. Prüf deine Internetverbindung.',
   HOST_GONE: 'Der Host ist nicht mehr da.',
 };
 

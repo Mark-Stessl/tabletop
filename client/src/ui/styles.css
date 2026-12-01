@@ -1283,6 +1283,33 @@ p {
   position: relative;
 }
 
+/* mute toggle: square glass button next to "Verlassen" (game) and in the lobby top bar */
+.sound-btn {
+  width: var(--btn-h);
+  padding: 0;
+  border-radius: 12px;
+  color: var(--muted);
+}
+
+.sound-btn svg {
+  transition: transform 160ms var(--ease-out);
+}
+
+.sound-btn:active svg {
+  transform: scale(0.9);
+}
+
+.sound-btn[data-muted] {
+  color: var(--faint);
+}
+
+.lobby__top-end {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+}
+
 .leave-btn {
   border-radius: 12px;
   color: var(--muted);

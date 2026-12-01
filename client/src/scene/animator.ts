@@ -5,7 +5,8 @@
 // step). When idle, pieces rest at `truth` (= state.pieces): state is always the source of truth.
 
 import * as THREE from 'three';
-import { COLORS, type Color, type GameEvent } from '@tabletop/shared';
+import { COLORS, GOAL_START, type Color, type GameEvent } from '@tabletop/shared';
+import { play as playSound, type PlayOptions, type SoundName } from '../audio/sound';
 import { absoluteFieldOf, hopPath, piecePosition, progressOfField, type Vec3 } from './layout';
 
 export type Pieces = Record<Color, number[]>;
@@ -15,10 +16,22 @@ export const POP_MS = 460;
 export const FLY_MS = 680;
 export const ROLL_MS = 900;
 
+/** Moments (fraction of ROLL_MS) where the die touches the board — zeros of the bounce in Dice.tsx. */
+const DICE_BOUNCES = [0.147, 0.441, 0.735].map((k) => ({ t: k, v: Math.exp(-3.2 * k) * 1.6 }));
+/** a cue that is this late (tab was in the background) is dropped instead of played */
+const CUE_STALE_MS = 250;
+
 type Step =
   | { kind: 'roll'; value: number; color: Color }
   | { kind: 'hop'; color: Color; piece: number; from: number; to: number }
-  | { kind: 'fly'; color: Color; piece: number };
+  | { kind: 'fly'; color: Color; piece: number }
+  | { kind: 'sound'; name: SoundName };
+
+interface SoundCue {
+  at: number;
+  name: SoundName;
+  opts?: PlayOptions;
+}
 
 export interface PieceTween {
   kind: 'hop' | 'pop' | 'fly';
@@ -88,7 +101,12 @@ export class SceneAnimator {
   dicePressAt = -1e9;
   hovered: string | null = null;
   onDiceSettled: ((value: number) => void) | undefined;
+  /** play sound effects in step with the animations (off for decorative previews) */
+  sounds = false;
+  /** play the "your turn" chime as soon as the running animations are over */
+  turnChime = false;
 
+  private cues: SoundCue[] = [];
   private queue: Step[] = [];
   private current: { step: Step; end: number } | null = null;
   private now = 0;
@@ -123,6 +141,7 @@ export class SceneAnimator {
     this.current = null;
     this.tweens.clear();
     this.dice = null;
+    this.cues = [];
     for (const s of pending) {
       this.diceValue = s.value;
       this.onDiceSettled?.(s.value);
@@ -142,6 +161,8 @@ export class SceneAnimator {
           }
         });
       } else if (e.type === 'captured') steps.push({ kind: 'fly', color: e.color, piece: e.piece });
+      else if (e.type === 'finished') steps.push({ kind: 'sound', name: 'finish' });
+      else if (e.type === 'gameOver') steps.push({ kind: 'sound', name: 'gameOver' });
     });
 
     if (steps.length === 0) {
@@ -156,6 +177,11 @@ export class SceneAnimator {
   /** Advance the timeline. Call once per frame with the clock time in ms. */
   update(now: number) {
     this.now = now;
+    this.advance(now);
+    if (this.sounds) this.playCues(now);
+  }
+
+  private advance(now: number) {
     // eslint-disable-next-line no-constant-condition
     while (true) {
       if (this.current && now >= this.current.end) {
@@ -169,13 +195,77 @@ export class SceneAnimator {
           this.busy = false;
           this.display = clone(this.truth);
         }
+        if (this.turnChime && !this.dice) {
+          this.turnChime = false;
+          this.cue(now + 160, 'yourTurn');
+        }
         return;
       }
       this.current = { step: next, end: now + this.begin(next, now) };
     }
   }
 
+  private cue(at: number, name: SoundName, opts?: PlayOptions) {
+    if (this.sounds) this.cues.push({ at, name, opts });
+  }
+
+  private playCues(now: number) {
+    if (!this.cues.length) return;
+    this.cues = this.cues.filter((c) => {
+      if (now < c.at) return true;
+      if (now - c.at < CUE_STALE_MS) playSound(c.name, c.opts);
+      return false;
+    });
+  }
+
+  /** Sound cues for one step, timed to the tween that begin() sets up. */
+  private cueStep(step: Step, now: number, points: number) {
+    if (!this.sounds) return;
+    if (step.kind === 'sound') {
+      // the arpeggio follows the last hop; the game-over flourish lets it ring first
+      this.cue(now + (step.name === 'gameOver' ? 650 : 60), step.name);
+    } else if (step.kind === 'roll') {
+      DICE_BOUNCES.forEach((b, i) => {
+        this.cue(now + b.t * ROLL_MS, 'diceHit', { volume: Math.min(1, b.v) });
+        // the tumbling die clicks a few times between bounces
+        const next = DICE_BOUNCES[i + 1]?.t ?? 0.9;
+        const ticks = 3 - i;
+        for (let k = 0; k < ticks; k++) {
+          const t = b.t + (next - b.t) * (0.2 + 0.65 * Math.random());
+          this.cue(now + t * ROLL_MS, 'diceRattle', { volume: 1 - i * 0.3 });
+        }
+      });
+      this.cue(now + ROLL_MS * 0.93, 'diceSettle');
+    } else if (step.kind === 'fly') {
+      this.cue(now, 'capture');
+      this.cue(now + 40, 'whoosh');
+      this.cue(now + FLY_MS, 'baseLand');
+    } else if (step.from < 0) {
+      this.cue(now, 'lift');
+      this.cue(now + POP_MS * 0.72, 'place');
+      this.cue(now + POP_MS, 'hop', { volume: 0.35 });
+    } else {
+      // one tock per field (a waypoint is reached at the end of each HOP_MS segment)
+      for (let i = 1; i <= points; i++) {
+        const at = now + i * HOP_MS;
+        if (i < points) this.cue(at, 'hop', { volume: 0.85 + Math.random() * 0.2 });
+        else this.cue(at, 'hopLand');
+      }
+      if (step.to >= GOAL_START && step.from < GOAL_START) {
+        this.cue(now + points * HOP_MS + 30, 'goal', { note: step.to - GOAL_START });
+      }
+    }
+  }
+
   private begin(step: Step, now: number): number {
+    const ms = this.beginTween(step, now);
+    const segs = step.kind === 'hop' ? (this.tweens.get(pieceKey(step.color, step.piece))?.points.length ?? 1) - 1 : 0;
+    this.cueStep(step, now, segs);
+    return ms;
+  }
+
+  private beginTween(step: Step, now: number): number {
+    if (step.kind === 'sound') return 0;
     if (step.kind === 'roll') {
       this.dice = {
         start: now,
@@ -205,6 +295,7 @@ export class SceneAnimator {
   }
 
   private finish(step: Step) {
+    if (step.kind === 'sound') return;
     if (step.kind === 'roll') {
       this.diceValue = step.value;
       this.dice = null;

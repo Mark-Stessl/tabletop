@@ -6,26 +6,38 @@ Classic board games in 3D, played online with friends. First game: **Mensch ärg
 
 - Realistic 3D tabletop (React + three.js via react-three-fiber): wooden board, glossy pieces, a die that tumbles across the table
 - Online rooms: create a room, share the 4-letter code or link, fill empty seats with bots
-- No backend: the host's browser runs the room, friends connect browser-to-browser (WebRTC via [PeerJS](https://peerjs.com))
+- No game server: the host's browser runs the room, [Supabase Realtime](https://supabase.com/docs/guides/realtime) only relays the (end-to-end encrypted) messages
 - Reload-safe: refresh the page and you're back in your seat, the host too
 
 ## How multiplayer works
 
-The player who creates a room is the **host**. Their browser runs the room logic (`RoomManager`): it rolls the dice, checks every move against the rules engine and plays the bots. Guests connect directly to the host's browser over a WebRTC data channel; the free PeerJS cloud service is only used to find each other (signalling).
+The player who creates a room is the **host**. Their browser runs the room logic (`RoomManager`): it rolls the dice, checks every move against the rules engine and plays the bots. Messages between host and guests go through a **Supabase Realtime broadcast channel** per room (`tabletop:mensch:<CODE>`). Supabase is only a relay: no database tables, no edge functions. Realtime Presence tells guests whether the room's host is online.
 
-- The host should keep their tab open; if it reloads, the game is restored from local storage and guests reconnect automatically.
-- Some networks (strict company or school Wi-Fi, some mobile carriers) block direct connections. Then joining fails with a hint to try another network.
+- Anyone who knows a room code could listen on its channel, so every guest↔host connection is **end-to-end encrypted** in the browser (ECDH P-256 handshake `hello` / `hello-ack`, then AES-GCM-256 `msg` frames; see `client/src/net/secure.ts`). Player secrets never cross the relay in clear text.
+- The host should keep their tab open; if it reloads, the game is restored from local storage and guests reconnect automatically (for up to a minute).
+- It works on any network that allows normal HTTPS/WebSocket traffic.
+
+### Supabase setup
+
+1. Create a free project on [supabase.com](https://supabase.com) (Realtime is on by default, nothing else to set up).
+2. Copy **Project URL** and the **anon / publishable key** from *Project Settings → API*. Both are public values that end up in the browser bundle; never use the `service_role` key.
+3. Locally: copy `client/.env.example` to `client/.env.local` and fill in `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY`.
+4. GitHub Pages: in the repository go to *Settings → Secrets and variables → Actions → Variables* and add the repository variables `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY`. The deploy workflow passes them to the build.
+
+Without these values the site still loads, but creating or joining a room shows "Online-Spiel ist nicht eingerichtet."
+
+For quick local tests without Supabase, set `VITE_SUPABASE_URL=mock` in `client/.env.local`: tabs of the same browser on the same origin then talk through `BroadcastChannel` (dev only, no presence).
 
 ## Project layout
 
 | Folder | What it is |
 |---|---|
 | `packages/shared` | Rules engine, room logic (`RoomManager`) and message protocol — pure TypeScript, tested with Vitest |
-| `client` | Vite + React site: landing page, lobby, 3D game scene, HUD and the peer-to-peer transport |
+| `client` | Vite + React site: landing page, lobby, 3D game scene, HUD and the Supabase Realtime transport (`src/net`) |
 
 ## Run locally
 
-Needs Node 20+ and an internet connection (for PeerJS signalling).
+Needs Node 20+. For multiplayer, set up `client/.env.local` first (see [Supabase setup](#supabase-setup)).
 
 ```bash
 npm install
@@ -33,8 +45,8 @@ npm run dev     # http://localhost:5173
 npm test        # rules + room logic tests
 ```
 
-To try multiplayer on one computer, open `http://localhost:5173` and `http://127.0.0.1:5173` (separate storage, so they act as two players).
+To try multiplayer on one computer, open `http://localhost:5173` and `http://127.0.0.1:5173` (separate storage, so they act as two players). With the `mock` relay use two tabs on the same address instead; a second tab never takes over the first tab's seat. Phones on the LAN need https for the encryption (Web Crypto), so test those against the deployed site.
 
 ## Deploy
 
-Every push to `main` runs `.github/workflows/pages.yml`: tests, build with base path `/<repo>/`, publish to GitHub Pages.
+Every push to `main` runs `.github/workflows/pages.yml`: tests, build with base path `/<repo>/` and the `VITE_SUPABASE_*` repository variables, publish to GitHub Pages.

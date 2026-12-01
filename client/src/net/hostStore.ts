@@ -1,5 +1,5 @@
 // The host tab keeps its room in localStorage so a reload (or "Weiterspielen" in a new tab)
-// can bring the room back with RoomManager.importRoom and the same PeerJS id.
+// can bring the room back with RoomManager.importRoom on the same room channel.
 
 import type { RoomSnapshot } from '@tabletop/shared';
 import type { Session } from './session';

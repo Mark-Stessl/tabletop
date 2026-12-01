@@ -53,10 +53,21 @@ function SceneContent({
   const animator = useMemo(() => {
     const a = new SceneAnimator(state.pieces);
     a.diceValue = state.dice ?? lastRoll(events) ?? 6;
+    a.sounds = true;
     return a;
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   animator.onDiceSettled = onDiceSettled;
+
+  // gentle chime when the turn passes to the local player (after the previous moves have played)
+  const current = state.players[state.turn]?.color;
+  const myTurn = state.phase === 'playing' && !!myColor && current === myColor;
+  const wasMyTurn = useRef(false);
+  useEffect(() => {
+    if (myTurn && !wasMyTurn.current) animator.turnChime = true;
+    if (!myTurn) animator.turnChime = false;
+    wasMyTurn.current = myTurn;
+  }, [animator, myTurn]);
 
   // Replay events only when eventsVersion changes; otherwise just follow the state.
   const seenVersion = useRef(eventsVersion);
@@ -83,7 +94,6 @@ function SceneContent({
     if (!canMove && !canRoll) document.body.style.cursor = '';
   }, [canMove, canRoll]);
 
-  const current = state.players[state.turn]?.color;
   const azimuth = VIEW_AZIMUTH[myColor ?? 'red'];
 
   return (

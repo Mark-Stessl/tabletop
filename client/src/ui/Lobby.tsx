@@ -1,9 +1,12 @@
 // Lobby: big room code + copy link, four colour seats, host controls, start.
 
+import { useEffect, useRef } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { toast } from 'sonner';
 import { COLORS, MIN_PLAYERS, type Color, type GameState, type Player, type RoomInfo } from '@tabletop/shared';
 import { roomLink } from '../net/session';
+import { SoundToggle } from '../audio/SoundToggle';
+import { play } from '../audio/sound';
 import { BotIcon, COLOR_NAME, copyText, CrownIcon, DoorIcon, EASE_OUT, HostChip, LinkIcon, pc, PlusIcon, SPRING, XIcon } from './common';
 
 interface Props {
@@ -26,6 +29,15 @@ export function Lobby({ room, state, playerId, isHost, hostTab, onAddBot, onRemo
   const firstEmpty = COLORS.find((c) => !state.players.some((p) => p.color === c));
   const host = state.players.find((p) => p.id === room.hostId);
 
+  // soft pop whenever someone (or a bot) takes a seat — not for the seats already there on entry
+  const seen = useRef<Set<string> | null>(null);
+  const ids = state.players.map((p) => p.id).join(',');
+  useEffect(() => {
+    const now = new Set(ids ? ids.split(',') : []);
+    if (seen.current && [...now].some((id) => !seen.current!.has(id))) play('join');
+    seen.current = now;
+  }, [ids]);
+
   async function copyLink() {
     const link = roomLink(room.code);
     if (await copyText(link)) toast.success('Link kopiert', { description: 'Schick ihn an deine Mitspieler.' });
@@ -39,7 +51,10 @@ export function Lobby({ room, state, playerId, isHost, hostTab, onAddBot, onRemo
         <button className="btn btn--ghost btn--sm" onClick={onLeave}>
           <DoorIcon size={15} /> Verlassen
         </button>
-        {hostTab && <HostChip />}
+        <div className="lobby__top-end">
+          {hostTab && <HostChip />}
+          <SoundToggle />
+        </div>
       </div>
 
       <motion.section
@@ -85,7 +100,12 @@ export function Lobby({ room, state, playerId, isHost, hostTab, onAddBot, onRemo
         <div className="lobby__footer">
           {isHost ? (
             <>
-              <button className="btn btn--primary btn--lg btn--shine" data-ready={canStart || undefined} disabled={!canStart} onClick={onStart}>
+              <button className="btn btn--primary btn--lg btn--shine" data-ready={canStart || undefined} disabled={!canStart}
+                onClick={() => {
+                  play('click');
+                  onStart();
+                }}
+              >
                 Spiel starten
               </button>
               <p className="muted small">

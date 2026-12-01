@@ -1,34 +1,47 @@
-// Guest side: connects to the host tab's PeerJS id over a reliable WebRTC data channel.
-// When the channel drops (host reloading, network switch) it reconnects with backoff for up to
-// a minute and sends 'rejoin' each time; after that the host counts as gone.
+// Guest side: joins the room's relay channel and opens an end-to-end encrypted connection to
+// the host tab (hello → hello-ack, then sealed 'msg's; see secure.ts). When the host drops
+// (reloading, network switch, presence says it left, heartbeat silence) it reconnects with
+// backoff for up to a minute and sends 'rejoin' each time; after that the host counts as gone.
 
-import { Peer, type DataConnection } from 'peerjs';
 import type { ClientMessage, ServerMessage } from '@tabletop/shared';
-import {
-  HEARTBEAT_MS,
-  HEARTBEAT_TIMEOUT,
-  hostPeerId,
-  NETWORK_ERRORS,
-  parseMessage,
-  PEER_OPTIONS,
-  type ConnectionStatus,
-  type Transport,
-  type TransportEvents,
-} from './transport';
+import { openRelay, type Relay } from './relay';
+import { deriveConnKey, newKeyPair, parseWire, randomId, seal, unseal, type KeyPair, type Wire } from './secure';
+import { HEARTBEAT_MS, HEARTBEAT_TIMEOUT, type ConnectionStatus, type Transport, type TransportEvents } from './transport';
 
-/** first contact: give up after this ("network blocks direct connections") */
+/** first contact: the relay itself must be reachable within this */
 const JOIN_TIMEOUT_MS = 15_000;
+/** first contact: relay is up but no host answers → the room does not exist */
+const NO_HOST_MS = 6_000;
 /** after losing the host: keep trying this long */
 const RECONNECT_WINDOW_MS = 60_000;
 /** a single reconnect attempt */
 const ATTEMPT_TIMEOUT_MS = 10_000;
+/** repeat 'hello' while waiting for the ack (broadcast is fire-and-forget) */
+const HELLO_REPEAT_MS = 2_000;
 const BACKOFF_MIN = 500;
 const BACKOFF_MAX = 5_000;
 
+/** One handshake attempt: a fresh key pair and connId each time. */
+interface Attempt {
+  connId: string;
+  keys: Promise<KeyPair>;
+  key: CryptoKey | null;
+  deriving: boolean;
+  txSeq: number;
+  rxSeq: number;
+  tx: Promise<void>;
+  rx: Promise<void>;
+}
+
 export class GuestTransport implements Transport {
   readonly kind = 'guest' as const;
-  private peer: Peer | null = null;
-  private conn: DataConnection | null = null;
+  private relay: Relay | null = null;
+  private relayUp = false;
+  private relayWasDown = false;
+  /** presence showed the host at least once on this channel */
+  private sawHost = false;
+  private readonly presenceKey = randomId();
+  private cur: Attempt | null = null;
   private open = false;
   private queue: ClientMessage[] = [];
   /** reached the host at least once (or restoring a seat): failures mean "reconnect", not "no such room" */
@@ -37,6 +50,8 @@ export class GuestTransport implements Transport {
   private attempt = 0;
   private lastHeard = 0;
   private attemptTimer: ReturnType<typeof setTimeout> | undefined;
+  private noHostTimer: ReturnType<typeof setTimeout> | undefined;
+  private helloTimer: ReturnType<typeof setInterval> | undefined;
   private retryTimer: ReturnType<typeof setTimeout> | undefined;
   private heartbeat: ReturnType<typeof setInterval> | undefined;
   private disposed = false;
@@ -52,146 +67,203 @@ export class GuestTransport implements Transport {
     window.addEventListener('online', this.reconnectNow);
     document.addEventListener('visibilitychange', this.onVisible);
     this.status(resume ? 'reconnecting' : 'connecting');
+    void this.openChannel();
     this.connect();
   }
 
-  /** Send now if open; 'join' is queued until the channel opens, everything else is dropped. */
+  /** Send now if open; 'join' is queued until the connection opens, everything else is dropped. */
   send(msg: ClientMessage) {
     if (this.disposed) return;
-    if (this.open && this.conn) {
-      try {
-        this.conn.send(msg);
-      } catch {
-        this.lost();
-      }
-    } else if (msg.t === 'join' || msg.t === 'create') {
-      this.queue = [msg];
-    }
+    if (this.open && this.cur?.key) this.sealAndSend(this.cur, msg);
+    else if (msg.t === 'join' || msg.t === 'create') this.queue = [msg];
   }
 
   dispose() {
     if (this.disposed) return;
     this.disposed = true;
-    clearTimeout(this.attemptTimer);
-    clearTimeout(this.retryTimer);
-    clearInterval(this.heartbeat);
+    this.clearTimers();
     window.removeEventListener('online', this.reconnectNow);
     document.removeEventListener('visibilitychange', this.onVisible);
-    const conn = this.conn;
-    const peer = this.peer;
-    this.conn = null;
-    this.peer = null;
+    const tx = this.cur?.tx ?? Promise.resolve();
     this.open = false;
     // let a just-sent 'leave' go out before the channel closes
-    setTimeout(() => {
-      conn?.close();
-      peer?.destroy();
-    }, 250);
+    void tx.then(() =>
+      setTimeout(() => {
+        this.relay?.close();
+        this.relay = null;
+      }, 250),
+    );
+  }
+
+  // ---------- relay ----------
+
+  private async openChannel() {
+    try {
+      const relay = await openRelay(this.code, this.presenceKey, {
+        onMessage: (p) => {
+          if (!this.disposed) this.onWire(p);
+        },
+        onStatus: (s) => {
+          if (!this.disposed) this.onRelayStatus(s);
+        },
+        onHosts: (keys) => {
+          if (!this.disposed) this.onHosts(keys);
+        },
+      });
+      if (this.disposed) return relay.close();
+      this.relay = relay;
+    } catch (err) {
+      // the client library failed to load or start: nothing to connect through
+      console.warn('[guest] relay failed', err);
+      if (!this.disposed) this.fail(this.everOpened ? 'HOST_GONE' : 'HOST_UNREACHABLE');
+    }
+  }
+
+  private onRelayStatus(s: 'up' | 'down') {
+    if (s === 'down') {
+      this.relayUp = false;
+      this.relayWasDown = true;
+      return;
+    }
+    this.relayUp = true;
+    if (this.relayWasDown && this.open) {
+      // we may have missed messages meanwhile: reconnect + rejoin for a fresh snapshot
+      this.relayWasDown = false;
+      return this.lost();
+    }
+    this.relayWasDown = false;
+    if (!this.everOpened && !this.noHostTimer) {
+      this.noHostTimer = setTimeout(() => {
+        if (!this.open && !this.everOpened) this.fail('ROOM_NOT_FOUND');
+      }, NO_HOST_MS);
+    }
+    this.hello();
+  }
+
+  private onHosts(keys: string[]) {
+    if (keys.length) {
+      this.sawHost = true;
+      if (!this.open) this.hello(); // the host (re)appeared: don't wait for the next repeat
+    } else if (this.sawHost && this.open) {
+      this.sawHost = false;
+      this.lost(); // the host tab closed or reloads
+    }
   }
 
   // ---------- connecting ----------
 
+  /** Start a handshake attempt (the relay channel stays; the library reconnects it by itself). */
   private connect() {
     if (this.disposed) return;
     clearTimeout(this.retryTimer);
     clearTimeout(this.attemptTimer);
     const left = this.deadline - Date.now();
     if (left <= 0) return this.giveUp();
-    this.attemptTimer = setTimeout(() => this.attemptFailed(), Math.min(left, this.everOpened ? ATTEMPT_TIMEOUT_MS : JOIN_TIMEOUT_MS));
-
-    const peer = this.peer;
-    if (!peer || peer.destroyed) this.createPeer(); // 'open' dials
-    else if (peer.disconnected) peer.reconnect(); // 'open' fires again and dials
-    else if (peer.open) this.dial();
+    // first join: one long attempt (NO_HOST_MS decides "no such room" once the relay is up)
+    this.attemptTimer = setTimeout(
+      () => (this.everOpened ? this.attemptFailed() : this.giveUp()),
+      Math.min(left, this.everOpened ? ATTEMPT_TIMEOUT_MS : JOIN_TIMEOUT_MS),
+    );
+    this.cur = {
+      connId: randomId(),
+      keys: newKeyPair(),
+      key: null,
+      deriving: false,
+      txSeq: 0,
+      rxSeq: 0,
+      tx: Promise.resolve(),
+      rx: Promise.resolve(),
+    };
+    this.cur.keys.catch(() => {});
+    clearInterval(this.helloTimer);
+    this.helloTimer = setInterval(() => this.hello(), HELLO_REPEAT_MS);
+    this.hello();
   }
 
-  private createPeer() {
-    const peer = new Peer(PEER_OPTIONS);
-    this.peer = peer;
-    const current = () => peer === this.peer && !this.disposed;
-    peer.on('open', () => {
-      if (current() && !this.open) this.dial();
-    });
-    // signalling socket dropped: an open data channel keeps working, just re-register
-    peer.on('disconnected', () => {
-      if (current() && !peer.destroyed) peer.reconnect();
-    });
-    peer.on('error', (err) => {
-      if (!current()) return;
-      const type = String(err.type);
-      if (type === 'peer-unavailable') {
-        // nobody registered under this code
-        if (!this.everOpened) return this.fail('ROOM_NOT_FOUND');
-        return this.attemptFailed();
-      }
-      if (this.open) return; // e.g. signalling hiccup while the channel is fine
-      if (NETWORK_ERRORS.has(type)) {
-        peer.destroy();
-        this.peer = null;
-      }
-      this.attemptFailed();
-    });
+  private hello() {
+    const a = this.cur;
+    if (!a || a.key || this.open || !this.relayUp || !this.relay) return;
+    const relay = this.relay;
+    void a.keys.then(
+      (keys) => {
+        if (a === this.cur && !a.key && !this.disposed) relay.send({ type: 'hello', connId: a.connId, pub: keys.pub });
+      },
+      () => this.attemptFailed(),
+    );
   }
 
-  private dial() {
-    const peer = this.peer;
-    if (!peer || this.disposed) return;
-    const old = this.conn;
-    this.conn = null;
-    old?.close();
-    const conn = peer.connect(hostPeerId(this.code), { reliable: true, serialization: 'json' });
-    this.conn = conn;
-    const current = () => conn === this.conn && !this.disposed;
+  private onWire(p: unknown) {
+    const w = parseWire(p);
+    const a = this.cur;
+    if (!w || !a || w.connId !== a.connId) return;
+    if (w.type === 'hello-ack') void this.onAck(a, w);
+    else if (w.type === 'msg' && a.key) {
+      const key = a.key;
+      a.rx = a.rx.then(async () => {
+        const r = await unseal(key, 'h', w);
+        if (!r || r.seq <= a.rxSeq || a !== this.cur || this.disposed) return;
+        a.rxSeq = r.seq;
+        this.lastHeard = Date.now();
+        const msg = r.msg as ServerMessage | null;
+        if (!msg || typeof msg !== 'object' || msg.t === 'pong') return;
+        this.ev.onMessage(msg);
+      });
+    }
+  }
 
-    conn.on('open', () => {
-      if (!current()) return;
-      clearTimeout(this.attemptTimer);
-      this.open = true;
-      this.everOpened = true;
-      this.attempt = 0;
-      this.lastHeard = Date.now();
-      this.status('open');
-      const first = this.ev.onOpenMessage();
-      const queued = this.queue;
-      this.queue = [];
-      for (const m of first ? [first, ...queued] : queued) conn.send(m);
-      clearInterval(this.heartbeat);
-      this.heartbeat = setInterval(this.beat, HEARTBEAT_MS);
-    });
-    conn.on('data', (data) => {
-      if (!current()) return;
-      this.lastHeard = Date.now();
-      const msg = parseMessage<ServerMessage>(data);
-      if (!msg || msg.t === 'pong') return;
-      this.ev.onMessage(msg);
-    });
-    conn.on('close', () => {
-      if (current()) this.lost();
-    });
-    conn.on('error', () => {
-      if (current()) this.lost();
-    });
+  private async onAck(a: Attempt, w: Extract<Wire, { type: 'hello-ack' }>) {
+    if (a.key || a.deriving) return;
+    a.deriving = true;
+    let key: CryptoKey;
+    try {
+      key = await deriveConnKey(await a.keys, w.pub, a.connId);
+    } catch {
+      a.deriving = false; // a bogus ack: keep waiting for the real one
+      return;
+    }
+    if (a !== this.cur || this.disposed) return;
+    a.key = key;
+    clearTimeout(this.attemptTimer);
+    clearTimeout(this.noHostTimer);
+    clearInterval(this.helloTimer);
+    this.open = true;
+    this.everOpened = true;
+    this.attempt = 0;
+    this.lastHeard = Date.now();
+    this.status('open');
+    const first = this.ev.onOpenMessage();
+    const queued = this.queue;
+    this.queue = [];
+    for (const m of first ? [first, ...queued] : queued) this.sealAndSend(a, m);
+    clearInterval(this.heartbeat);
+    this.heartbeat = setInterval(this.beat, HEARTBEAT_MS);
+  }
+
+  private sealAndSend(a: Attempt, msg: ClientMessage) {
+    const key = a.key;
+    if (!key) return;
+    a.tx = a.tx
+      .then(async () => {
+        const w = await seal(key, a.connId, 'g', ++a.txSeq, msg);
+        this.relay?.send(w);
+      })
+      .catch(() => {});
   }
 
   private beat = () => {
-    if (!this.open || !this.conn) return;
+    if (!this.open || !this.cur) return;
     if (Date.now() - this.lastHeard > HEARTBEAT_TIMEOUT) return this.lost();
-    try {
-      this.conn.send({ t: 'ping' } satisfies ClientMessage);
-    } catch {
-      this.lost();
-    }
+    this.sealAndSend(this.cur, { t: 'ping' });
   };
 
-  /** An open channel dropped: start the reconnect window. */
+  /** An open connection dropped: start the reconnect window. */
   private lost() {
     if (this.disposed) return;
     const wasOpen = this.open;
     this.open = false;
+    this.cur = null;
     clearInterval(this.heartbeat);
-    const conn = this.conn;
-    this.conn = null;
-    conn?.close();
+    clearInterval(this.helloTimer);
     if (wasOpen) {
       this.deadline = Date.now() + RECONNECT_WINDOW_MS;
       this.attempt = 0;
@@ -203,10 +275,8 @@ export class GuestTransport implements Transport {
   /** A connection attempt failed or timed out. */
   private attemptFailed() {
     if (this.disposed || this.open) return;
-    clearTimeout(this.attemptTimer);
-    const conn = this.conn;
-    this.conn = null;
-    conn?.close();
+    this.cur = null;
+    clearInterval(this.helloTimer);
     this.scheduleRetry();
   }
 
@@ -231,12 +301,21 @@ export class GuestTransport implements Transport {
     this.ev.onFail(failure);
   }
 
+  private clearTimers() {
+    clearTimeout(this.attemptTimer);
+    clearTimeout(this.noHostTimer);
+    clearTimeout(this.retryTimer);
+    clearInterval(this.helloTimer);
+    clearInterval(this.heartbeat);
+  }
+
   private status(s: ConnectionStatus) {
     this.ev.onStatus(s);
   }
 
+  /** Back online / tab visible again: retry right away instead of waiting out the backoff. */
   private reconnectNow = () => {
-    if (this.disposed || this.open || this.conn) return;
+    if (this.disposed || this.open || this.cur) return;
     this.attempt = 0;
     this.connect();
   };

@@ -1,6 +1,6 @@
 // React hook around the room transport: holds room/state/events and exposes the game actions.
 // "Raum erstellen" makes this tab the host (HostTransport runs the room); "Beitreten" connects
-// to a host tab (GuestTransport). A reload restores the seat: as host from the saved snapshot,
+// to a host tab (GuestTransport) through the Supabase Realtime relay. A reload restores the seat: as host from the saved snapshot,
 // as guest by reconnecting + 'rejoin'.
 
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react';
@@ -8,6 +8,7 @@ import type { ClientMessage, Color, ErrorCode, GameEvent, GameState, RoomInfo, S
 import { GuestTransport } from './guest';
 import { HostTransport } from './host';
 import { hostSnapshotFor } from './hostStore';
+import { onlineSupport, type OnlineSupport } from './relay';
 import { clearSession, dismissLastSession, getUrlRoom, loadLastSession, loadSession, saveSession, setUrlRoom, type Session } from './session';
 import type { ConnectionStatus, Transport, TransportEvents, TransportFailure } from './transport';
 
@@ -15,7 +16,7 @@ export type { ConnectionStatus } from './transport';
 
 export interface RoomError {
   /** ROOM_CLOSED: the room went away while we were in it; `message` says why */
-  code: ErrorCode | 'KICKED' | 'ROOM_CLOSED' | Exclude<TransportFailure, 'ROOM_NOT_FOUND'>;
+  code: ErrorCode | 'KICKED' | 'ROOM_CLOSED' | 'ONLINE_UNAVAILABLE' | Exclude<TransportFailure, 'ROOM_NOT_FOUND'>;
   message: string;
   /** increments so the same error twice still triggers effects */
   id: number;
@@ -23,9 +24,14 @@ export interface RoomError {
 
 const FAILURE_TEXT: Record<TransportFailure, string> = {
   ROOM_NOT_FOUND: 'Diesen Raum gibt es nicht (mehr).',
-  HOST_UNREACHABLE:
-    'Verbindung zum Host nicht möglich – manche Netzwerke blockieren direkte Verbindungen. Versuch ein anderes WLAN oder mobile Daten.',
+  HOST_UNREACHABLE: 'Verbindung zum Host nicht möglich. Prüf deine Internetverbindung.',
   HOST_GONE: 'Der Host ist nicht mehr da.',
+};
+
+const UNAVAILABLE_TEXT: Record<Exclude<OnlineSupport, 'ok'>, string> = {
+  'not-configured': 'Online-Spiel ist nicht eingerichtet.',
+  // Web Crypto (end-to-end encryption) needs https or localhost
+  insecure: 'Online-Spiel braucht eine sichere Verbindung (https).',
 };
 
 interface RoomData {
@@ -135,7 +141,7 @@ export function useRoom() {
   });
   const transportRef = useRef<Transport | null>(null);
   const hasStateRef = useRef(false);
-  /** this tab runs the room (PeerJS host) */
+  /** this tab runs the room (host) */
   const [hostTab, setHostTab] = useState(false);
   // another tab's (or an earlier visit's) game: offered on the landing page, never auto-joined
   const [lastSession, setLastSession] = useState<Session | null>(() => (sessionRef.current ? null : loadLastSession()));
@@ -240,13 +246,24 @@ export function useRoom() {
     [closeTransport, makeEvents],
   );
 
+  /** Online play impossible in this build/page: say so instead of starting a transport. */
+  const unavailable = useCallback((): boolean => {
+    const support = onlineSupport();
+    if (support === 'ok') return false;
+    closeTransport(false);
+    forget();
+    dispatch({ type: 'closed', code: 'ONLINE_UNAVAILABLE', message: UNAVAILABLE_TEXT[support] });
+    return true;
+  }, [closeTransport, forget]);
+
   /** Reconnect a stored seat: as host if this device holds the room's snapshot, else as guest. */
   const restoreSeat = useCallback(
     (s: Session) => {
+      if (unavailable()) return;
       if (hostSnapshotFor(s)) startTransport('host', s.code, true, s);
       else startTransport('guest', s.code, true, s);
     },
-    [startTransport],
+    [startTransport, unavailable],
   );
 
   // reload: rejoin this tab's seat (deferred so StrictMode's mount/unmount/mount doesn't register twice)
@@ -264,10 +281,12 @@ export function useRoom() {
   const actions = useMemo(
     () => ({
       create: (name: string) => {
+        if (unavailable()) return;
         dispatch({ type: 'pending' });
         startTransport('host', null, false, null).send({ t: 'create', name });
       },
       join: (code: string, name: string) => {
+        if (unavailable()) return;
         const c = code.toUpperCase();
         dispatch({ type: 'pending' });
         startTransport('guest', c, false, null).send({ t: 'join', code: c, name });
@@ -300,7 +319,7 @@ export function useRoom() {
         setLastSession(null);
       },
     }),
-    [send, forget, startTransport, restoreSeat, closeTransport],
+    [send, forget, startTransport, restoreSeat, closeTransport, unavailable],
   );
 
   const me = data.state?.players.find((p) => p.id === data.playerId) ?? null;
