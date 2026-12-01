@@ -38,3 +38,14 @@ npx tsx server/scripts/smoke.ts   # end-to-end smoke test against a running serv
 
 - `PORT` (server): port for the game server, default `8787`
 - `VITE_SERVER_URL` (client): WebSocket URL of the game server, default `ws://<page host>:8787`
+
+## Production / deploy
+
+In production a single Node service runs everything: the game server also serves the built website, and the page connects back to it over `wss://` on the same address.
+
+```bash
+npm ci && npm run build   # builds client/dist
+npm start                 # serves the site + WebSocket game server on $PORT
+```
+
+`render.yaml` deploys it to [Render](https://render.com) as one free web service (New → Blueprint → pick this repo). Rooms live in memory, so a restart or a free-plan sleep ends running games.

@@ -11,7 +11,10 @@ const BACKOFF_MAX = 8_000;
 
 export function serverUrl(): string {
   const fromEnv = import.meta.env.VITE_SERVER_URL as string | undefined;
-  return fromEnv ?? `ws://${location.hostname}:${DEFAULT_SERVER_PORT}`;
+  if (fromEnv) return fromEnv;
+  // dev: Vite on :5173, game server on its own port; production: the game server serves this page
+  if (import.meta.env.DEV) return `ws://${location.hostname}:${DEFAULT_SERVER_PORT}`;
+  return `${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}`;
 }
 
 export interface RoomClientOptions {

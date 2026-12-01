@@ -1,6 +1,9 @@
 // WebSocket + HTTP entry point. All room logic lives in ./rooms.ts.
 
-import { createServer } from 'node:http';
+import { createServer, type ServerResponse } from 'node:http';
+import { createReadStream, existsSync, statSync } from 'node:fs';
+import { dirname, extname, join, resolve, sep } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { randomUUID } from 'node:crypto';
 import { WebSocketServer, WebSocket } from 'ws';
 import { DEFAULT_SERVER_PORT, type ServerMessage } from '@tabletop/shared';
@@ -23,9 +26,47 @@ const http = createServer((req, res) => {
     res.end('ok');
     return;
   }
+  if (serveStatic(req.method, req.url, res)) return;
   res.writeHead(404, { 'content-type': 'text/plain' });
   res.end('not found');
 });
+
+// In production the built website (client/dist) is served from here too, so one service runs everything.
+const DIST = resolve(dirname(fileURLToPath(import.meta.url)), '../../client/dist');
+const MIME: Record<string, string> = {
+  '.html': 'text/html; charset=utf-8',
+  '.js': 'text/javascript; charset=utf-8',
+  '.css': 'text/css; charset=utf-8',
+  '.svg': 'image/svg+xml',
+  '.png': 'image/png',
+  '.jpg': 'image/jpeg',
+  '.webp': 'image/webp',
+  '.ico': 'image/x-icon',
+  '.json': 'application/json',
+  '.woff2': 'font/woff2',
+};
+
+function serveStatic(method: string | undefined, url: string | undefined, res: ServerResponse): boolean {
+  if ((method !== 'GET' && method !== 'HEAD') || !existsSync(DIST)) return false;
+  let path: string;
+  try {
+    path = decodeURIComponent((url ?? '/').split('?')[0]);
+  } catch {
+    return false;
+  }
+  let file = resolve(DIST, '.' + path);
+  if (file !== DIST && !file.startsWith(DIST + sep)) return false; // no path traversal
+  if (!existsSync(file) || !statSync(file).isFile()) file = join(DIST, 'index.html'); // SPA fallback
+  const ext = extname(file);
+  res.writeHead(200, {
+    'content-type': MIME[ext] ?? 'application/octet-stream',
+    // hashed assets never change; index.html must always be fresh
+    'cache-control': file.includes(`${sep}assets${sep}`) ? 'public, max-age=31536000, immutable' : 'no-cache',
+  });
+  if (method === 'HEAD') res.end();
+  else createReadStream(file).pipe(res);
+  return true;
+}
 
 const wss = new WebSocketServer({ server: http, maxPayload: MAX_MESSAGE_BYTES });
 const alive = new WeakMap<WebSocket, boolean>();
