@@ -11,7 +11,7 @@ import { ConnectionBanner } from './ui/ConnectionBanner';
 import { EASE_OUT, ERROR_TEXT, ERROR_TOAST_MS, Spinner, TOAST_MS } from './ui/common';
 
 /** errors that mean "this room can't be joined" — drop the stale invite / code */
-const JOIN_ERRORS = new Set(['ROOM_NOT_FOUND', 'ROOM_FULL', 'ALREADY_STARTED']);
+const JOIN_ERRORS = new Set(['ROOM_NOT_FOUND', 'ROOM_FULL', 'ALREADY_STARTED', 'ROOM_CLOSED', 'HOST_GONE']);
 
 const screenMotion = {
   initial: { opacity: 0, y: 8, filter: 'blur(4px)' },
@@ -87,6 +87,7 @@ export function App() {
                 state={r.state}
                 playerId={r.playerId}
                 isHost={r.isHost}
+                hostTab={r.hostTab}
                 onAddBot={r.addBot}
                 onRemove={r.removePlayer}
                 onStart={r.start}
@@ -106,6 +107,7 @@ export function App() {
                 eventsVersion={r.eventsVersion}
                 myColor={r.myColor}
                 playerId={r.playerId}
+                hostTab={r.hostTab}
                 onRoll={r.roll}
                 onMove={r.move}
                 onLeave={() => {

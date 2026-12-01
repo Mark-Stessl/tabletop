@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState, type FormEvent, type PointerEvent, type ReactNode } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { COLORS } from '@tabletop/shared';
-import type { ConnectionStatus } from '../net/client';
+import type { ConnectionStatus } from '../net/transport';
 import { loadName, saveName, setUrlRoom } from '../net/session';
 import { CodeInput } from './CodeInput';
 import { COLOR_HEX, EASE_OUT, Spinner, XIcon } from './common';
@@ -262,7 +262,7 @@ function SpotlightCard({ children }: { children: ReactNode }) {
 }
 
 function ConnectionHint({ connection }: { connection: ConnectionStatus }) {
-  const label = connection === 'open' ? 'Server verbunden' : connection === 'connecting' ? 'Verbinde…' : 'Verbindung unterbrochen';
+  const label = connection === 'open' ? 'Bereit' : connection === 'connecting' ? 'Verbinde…' : 'Verbindung unterbrochen';
   return (
     <span className="conn-hint" data-status={connection} title={label}>
       <i aria-hidden />

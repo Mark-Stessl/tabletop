@@ -35,7 +35,8 @@ export function homeCount(state: GameState, color: Color): number {
   return (state.pieces[color] ?? []).filter((p) => p >= 40).length;
 }
 
-export const ERROR_TEXT: Record<ErrorCode | 'KICKED', string> = {
+/** Fixed texts per error code; codes without one (ROOM_CLOSED) show the message they carry. */
+export const ERROR_TEXT: Partial<Record<string, string>> & Record<ErrorCode | 'KICKED' | 'HOST_UNREACHABLE' | 'HOST_GONE', string> = {
   ROOM_NOT_FOUND: 'Diesen Raum gibt es nicht (mehr).',
   ROOM_FULL: 'Der Raum ist schon voll.',
   ALREADY_STARTED: 'Das Spiel läuft schon.',
@@ -44,6 +45,9 @@ export const ERROR_TEXT: Record<ErrorCode | 'KICKED', string> = {
   ILLEGAL_MOVE: 'Dieser Zug ist nicht erlaubt.',
   BAD_REQUEST: 'Da ist etwas schiefgelaufen.',
   KICKED: 'Du wurdest aus dem Raum entfernt.',
+  HOST_UNREACHABLE:
+    'Verbindung zum Host nicht möglich – manche Netzwerke blockieren direkte Verbindungen. Versuch ein anderes WLAN oder mobile Daten.',
+  HOST_GONE: 'Der Host ist nicht mehr da.',
 };
 
 /** Toast lifetimes: short info, a little longer for errors. Never Infinity. */
@@ -130,6 +134,17 @@ export function DoorIcon({ size = 16 }: IconProps) {
     <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
       <path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 17l5-5-5-5M15 12H3" />
     </svg>
+  );
+}
+
+/** "This tab runs the room": closing it ends the game for everyone. */
+export function HostChip() {
+  return (
+    <span className="host-chip glass" role="note" title="Das Spiel läuft in diesem Tab. Wenn du ihn schließt, endet es für alle.">
+      <CrownIcon size={12} />
+      <span className="host-chip__long">Du bist Host – lass diesen Tab offen</span>
+      <span className="host-chip__short">Host · Tab offen lassen</span>
+    </span>
   );
 }
 

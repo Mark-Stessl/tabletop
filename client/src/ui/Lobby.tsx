@@ -4,20 +4,22 @@ import { AnimatePresence, motion } from 'motion/react';
 import { toast } from 'sonner';
 import { COLORS, MIN_PLAYERS, type Color, type GameState, type Player, type RoomInfo } from '@tabletop/shared';
 import { roomLink } from '../net/session';
-import { BotIcon, COLOR_NAME, copyText, CrownIcon, DoorIcon, EASE_OUT, LinkIcon, pc, PlusIcon, SPRING, XIcon } from './common';
+import { BotIcon, COLOR_NAME, copyText, CrownIcon, DoorIcon, EASE_OUT, HostChip, LinkIcon, pc, PlusIcon, SPRING, XIcon } from './common';
 
 interface Props {
   room: RoomInfo;
   state: GameState;
   playerId: string | null;
   isHost: boolean;
+  /** this tab runs the room */
+  hostTab: boolean;
   onAddBot: () => void;
   onRemove: (playerId: string) => void;
   onStart: () => void;
   onLeave: () => void;
 }
 
-export function Lobby({ room, state, playerId, isHost, onAddBot, onRemove, onStart, onLeave }: Props) {
+export function Lobby({ room, state, playerId, isHost, hostTab, onAddBot, onRemove, onStart, onLeave }: Props) {
   const count = state.players.length;
   const canStart = isHost && count >= MIN_PLAYERS;
   // the server picks the colour, so offer "add bot" only on the next free seat
@@ -37,6 +39,7 @@ export function Lobby({ room, state, playerId, isHost, onAddBot, onRemove, onSta
         <button className="btn btn--ghost btn--sm" onClick={onLeave}>
           <DoorIcon size={15} /> Verlassen
         </button>
+        {hostTab && <HostChip />}
       </div>
 
       <motion.section

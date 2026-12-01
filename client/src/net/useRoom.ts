@@ -1,16 +1,32 @@
-// React hook around RoomClient: holds room/state/events and exposes the game actions.
+// React hook around the room transport: holds room/state/events and exposes the game actions.
+// "Raum erstellen" makes this tab the host (HostTransport runs the room); "Beitreten" connects
+// to a host tab (GuestTransport). A reload restores the seat: as host from the saved snapshot,
+// as guest by reconnecting + 'rejoin'.
 
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react';
-import type { Color, ErrorCode, GameEvent, GameState, RoomInfo, ServerMessage } from '@tabletop/shared';
-import { RoomClient, serverUrl, type ConnectionStatus } from './client';
+import type { ClientMessage, Color, ErrorCode, GameEvent, GameState, RoomInfo, ServerMessage } from '@tabletop/shared';
+import { GuestTransport } from './guest';
+import { HostTransport } from './host';
+import { hostSnapshotFor } from './hostStore';
 import { clearSession, dismissLastSession, getUrlRoom, loadLastSession, loadSession, saveSession, setUrlRoom, type Session } from './session';
+import type { ConnectionStatus, Transport, TransportEvents, TransportFailure } from './transport';
+
+export type { ConnectionStatus } from './transport';
 
 export interface RoomError {
-  code: ErrorCode | 'KICKED';
+  /** ROOM_CLOSED: the room went away while we were in it; `message` says why */
+  code: ErrorCode | 'KICKED' | 'ROOM_CLOSED' | Exclude<TransportFailure, 'ROOM_NOT_FOUND'>;
   message: string;
   /** increments so the same error twice still triggers effects */
   id: number;
 }
+
+const FAILURE_TEXT: Record<TransportFailure, string> = {
+  ROOM_NOT_FOUND: 'Diesen Raum gibt es nicht (mehr).',
+  HOST_UNREACHABLE:
+    'Verbindung zum Host nicht möglich – manche Netzwerke blockieren direkte Verbindungen. Versuch ein anderes WLAN oder mobile Daten.',
+  HOST_GONE: 'Der Host ist nicht mehr da.',
+};
 
 interface RoomData {
   connection: ConnectionStatus;
@@ -34,6 +50,8 @@ type Action =
   | { type: 'restore'; playerId: string }
   | { type: 'msg'; msg: ServerMessage }
   | { type: 'kicked' }
+  /** the room is gone for us (host closed it, host gone, kicked, …) */
+  | { type: 'closed'; code: RoomError['code']; message: string }
   | { type: 'reset' };
 
 /** Only this tab's own session is rejoined automatically (reload); see session.ts. */
@@ -51,7 +69,8 @@ function initialSession(): Session | null {
 
 function init(session: Session | null): RoomData {
   return {
-    connection: 'connecting',
+    // no transport yet: nothing to wait for
+    connection: session ? 'connecting' : 'open',
     room: null,
     state: null,
     events: [],
@@ -73,13 +92,14 @@ function reducer(d: RoomData, a: Action): RoomData {
     case 'restore':
       return { ...init(null), connection: d.connection, error: d.error, playerId: a.playerId, restoring: true };
     case 'reset':
-      return { ...init(null), connection: d.connection, error: d.error };
+      return { ...init(null), error: d.error };
     case 'kicked':
       return {
         ...init(null),
-        connection: d.connection,
         error: { code: 'KICKED', message: 'Du wurdest aus dem Raum entfernt.', id: (d.error?.id ?? 0) + 1 },
       };
+    case 'closed':
+      return { ...init(null), error: { code: a.code, message: a.message, id: (d.error?.id ?? 0) + 1 } };
     case 'msg': {
       const m = a.msg;
       if (m.t === 'welcome') {
@@ -99,7 +119,7 @@ function reducer(d: RoomData, a: Action): RoomData {
       if (m.t === 'error') {
         const error = { code: m.code, message: m.message, id: (d.error?.id ?? 0) + 1 };
         // a failed rejoin: the room is gone or our seat was taken away
-        if (d.restoring && !d.state) return { ...init(null), connection: d.connection, error };
+        if (d.restoring && !d.state) return { ...init(null), error };
         return { ...d, pending: false, error };
       }
       return d;
@@ -113,8 +133,10 @@ export function useRoom() {
     sessionRef.current = initialSession();
     return init(sessionRef.current);
   });
-  const clientRef = useRef<RoomClient | null>(null);
+  const transportRef = useRef<Transport | null>(null);
   const hasStateRef = useRef(false);
+  /** this tab runs the room (PeerJS host) */
+  const [hostTab, setHostTab] = useState(false);
   // another tab's (or an earlier visit's) game: offered on the landing page, never auto-joined
   const [lastSession, setLastSession] = useState<Session | null>(() => (sessionRef.current ? null : loadLastSession()));
 
@@ -127,6 +149,13 @@ export function useRoom() {
     setUrlRoom(null);
   }, []);
 
+  const closeTransport = useCallback((leaving: boolean) => {
+    const t = transportRef.current;
+    transportRef.current = null;
+    t?.dispose(leaving);
+    setHostTab(false);
+  }, []);
+
   // keep the offer in sync when another tab starts, leaves or finishes a game
   useEffect(() => {
     const onStorage = () => setLastSession(sessionRef.current ? null : loadLastSession());
@@ -134,15 +163,32 @@ export function useRoom() {
     return () => window.removeEventListener('storage', onStorage);
   }, []);
 
-  useEffect(() => {
-    const client = new RoomClient({
-      url: serverUrl(),
+  /** Callbacks for a new transport; they go quiet once it is replaced. */
+  const makeEvents = useCallback((): TransportEvents => {
+    const self = { t: null as Transport | null };
+    const live = () => !!self.t && transportRef.current === self.t;
+    const ev: TransportEvents & { bind(t: Transport): Transport } = {
+      bind(t) {
+        self.t = t;
+        return t;
+      },
       onOpenMessage: () => {
         const s = sessionRef.current;
         return s ? { t: 'rejoin', code: s.code, playerId: s.playerId, secret: s.secret } : null;
       },
-      onStatus: (status) => dispatch({ type: 'status', status }),
+      onStatus: (status) => {
+        // the constructor reports before bind(): accept that first status too
+        if (!self.t || live()) dispatch({ type: 'status', status });
+      },
+      onFail: (failure) => {
+        if (!live()) return;
+        transportRef.current = null;
+        setHostTab(false);
+        forget();
+        dispatch({ type: 'closed', code: failure, message: FAILURE_TEXT[failure] });
+      },
       onMessage: (msg) => {
+        if (!live()) return;
         if (msg.t === 'welcome') {
           const s = { code: msg.room.code, playerId: msg.playerId, secret: msg.secret };
           sessionRef.current = s;
@@ -154,36 +200,77 @@ export function useRoom() {
           // not in a room (e.g. just left): ignore late snapshots
           if (!s) return;
           if (!msg.state.players.some((p) => p.id === s.playerId)) {
+            closeTransport(false);
             forget();
             dispatch({ type: 'kicked' });
             return;
           }
           hasStateRef.current = true;
-        } else if (msg.t === 'error' && sessionRef.current && !hasStateRef.current) {
-          // rejoin rejected (room gone, seat gone) → forget the stale session; the reducer resets the view
+        } else if (msg.t === 'error' && sessionRef.current && (!hasStateRef.current || msg.code === 'ROOM_NOT_FOUND')) {
+          // rejoin rejected (room gone, seat gone), kicked, or the host closed the room
+          const inRoom = hasStateRef.current;
+          closeTransport(false);
           forget();
+          if (inRoom) {
+            dispatch({ type: 'closed', code: msg.code === 'ROOM_NOT_FOUND' ? 'ROOM_CLOSED' : msg.code, message: msg.message });
+            return;
+          }
         }
         dispatch({ type: 'msg', msg });
       },
-    });
-    clientRef.current = client;
-    return () => {
-      client.dispose();
-      clientRef.current = null;
     };
-  }, [forget]);
+    return ev;
+  }, [forget, closeTransport]);
 
-  const send = useCallback((m: Parameters<RoomClient['send']>[0]) => clientRef.current?.send(m), []);
+  const startTransport = useCallback(
+    (kind: 'host' | 'guest', code: string | null, resume: boolean, session: Session | null) => {
+      closeTransport(false);
+      const ev = makeEvents() as TransportEvents & { bind(t: Transport): Transport };
+      let t: Transport;
+      if (kind === 'host') {
+        const snapshot = session ? hostSnapshotFor(session) : null;
+        t = new HostTransport(ev, snapshot ?? undefined);
+      } else {
+        t = new GuestTransport(code!, ev, resume);
+      }
+      transportRef.current = ev.bind(t);
+      setHostTab(kind === 'host');
+      return t;
+    },
+    [closeTransport, makeEvents],
+  );
+
+  /** Reconnect a stored seat: as host if this device holds the room's snapshot, else as guest. */
+  const restoreSeat = useCallback(
+    (s: Session) => {
+      if (hostSnapshotFor(s)) startTransport('host', s.code, true, s);
+      else startTransport('guest', s.code, true, s);
+    },
+    [startTransport],
+  );
+
+  // reload: rejoin this tab's seat (deferred so StrictMode's mount/unmount/mount doesn't register twice)
+  useEffect(() => {
+    const s = sessionRef.current;
+    const timer = s ? setTimeout(() => restoreSeat(s), 0) : undefined;
+    return () => {
+      clearTimeout(timer);
+      closeTransport(false);
+    };
+  }, [restoreSeat, closeTransport]);
+
+  const send = useCallback((m: ClientMessage) => transportRef.current?.send(m), []);
 
   const actions = useMemo(
     () => ({
       create: (name: string) => {
         dispatch({ type: 'pending' });
-        send({ t: 'create', name });
+        startTransport('host', null, false, null).send({ t: 'create', name });
       },
       join: (code: string, name: string) => {
+        const c = code.toUpperCase();
         dispatch({ type: 'pending' });
-        send({ t: 'join', code: code.toUpperCase(), name });
+        startTransport('guest', c, false, null).send({ t: 'join', code: c, name });
       },
       addBot: () => send({ t: 'addBot' }),
       removePlayer: (playerId: string) => send({ t: 'removePlayer', playerId }),
@@ -192,6 +279,7 @@ export function useRoom() {
       move: (piece: number) => send({ t: 'move', piece }),
       leave: () => {
         send({ t: 'leave' });
+        closeTransport(true);
         forget();
         dispatch({ type: 'reset' });
       },
@@ -205,23 +293,21 @@ export function useRoom() {
         saveSession(s);
         setUrlRoom(s.code);
         dispatch({ type: 'restore', playerId: s.playerId });
-        const client = clientRef.current;
-        if (client?.isOpen) client.send({ t: 'rejoin', code: s.code, playerId: s.playerId, secret: s.secret });
-        else client?.ensureConnected(); // onOpenMessage sends the rejoin
+        restoreSeat(s); // the transport sends the rejoin once it is connected
       },
       dismissResume: () => {
         dismissLastSession();
         setLastSession(null);
       },
     }),
-    [send, forget],
+    [send, forget, startTransport, restoreSeat, closeTransport],
   );
 
   const me = data.state?.players.find((p) => p.id === data.playerId) ?? null;
   const myColor: Color | null = me?.color ?? data.welcomeColor;
   const isHost = !!data.room && !!data.playerId && data.room.hostId === data.playerId;
 
-  return { ...data, lastSession, me, myColor, isHost, ...actions };
+  return { ...data, lastSession, me, myColor, isHost, hostTab, ...actions };
 }
 
 export type RoomApi = ReturnType<typeof useRoom>;

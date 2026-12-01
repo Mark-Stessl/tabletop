@@ -102,8 +102,9 @@ export function setUrlRoom(code: string | null) {
   history.replaceState(history.state, '', url);
 }
 
+/** Invite link `<site>/?room=CODE` under Vite's base path (e.g. /tabletop/ on GitHub Pages). */
 export function roomLink(code: string): string {
-  const url = new URL(location.href);
+  const url = new URL(import.meta.env.BASE_URL, location.href);
   url.search = '';
   url.hash = '';
   url.searchParams.set('room', code);

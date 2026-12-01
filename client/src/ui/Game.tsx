@@ -8,7 +8,7 @@ import { toast } from 'sonner';
 import type { Color, GameEvent, GameState, RoomInfo } from '@tabletop/shared';
 import { LazyGameScene } from './LazyScene';
 import { GameOver } from './GameOver';
-import { BotIcon, COLOR_HEX, DoorIcon, EASE_OUT, homeCount, nameOf, pc, SPRING } from './common';
+import { BotIcon, COLOR_HEX, DoorIcon, EASE_OUT, homeCount, HostChip, nameOf, pc, SPRING } from './common';
 
 interface Props {
   room: RoomInfo;
@@ -17,6 +17,8 @@ interface Props {
   eventsVersion: number;
   myColor: Color | null;
   playerId: string | null;
+  /** this tab runs the room */
+  hostTab: boolean;
   onRoll: () => void;
   onMove: (piece: number) => void;
   onLeave: () => void;
@@ -31,7 +33,7 @@ interface Reveal {
 const SETTLE_FALLBACK_MS = 1800;
 const FLASH_MS = 1800;
 
-export function Game({ room, state, events, eventsVersion, myColor, playerId, onRoll, onMove, onLeave }: Props) {
+export function Game({ room, state, events, eventsVersion, myColor, playerId, hostTab, onRoll, onMove, onLeave }: Props) {
   const [reveal, setReveal] = useState<Reveal | null>(null);
   const [rolling, setRolling] = useState(false);
   const [flash, setFlash] = useState<string | null>(null);
@@ -237,6 +239,7 @@ export function Game({ room, state, events, eventsVersion, myColor, playerId, on
         </aside>
 
         <div className="hud__corner">
+          {hostTab && <HostChip />}
           <LeaveButton onLeave={onLeave} confirm={playing} />
         </div>
 

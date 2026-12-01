@@ -1,28 +1,14 @@
 // Room logic for online Mensch ärgere dich nicht — transport-agnostic and testable.
 //
-// The socket layer (index.ts) gives every connection an opaque `connId`, forwards raw
-// message text to `handleMessage` and calls `handleDisconnect` when the socket closes.
+// Runs wherever the room is hosted (the host player's browser). The transport layer gives
+// every connection an opaque `connId`, forwards raw message text to `handleMessage` and
+// calls `handleDisconnect` when the connection closes.
 // Everything the manager wants to send goes through the injected `send` callback.
 // Dice, ids and timers are injectable so tests can run deterministically.
 
-import { randomBytes, randomInt } from 'node:crypto';
-import {
-  COLORS,
-  MAX_PLAYERS,
-  MIN_PLAYERS,
-  applyMove,
-  applyRoll,
-  chooseBotMove,
-  createGame,
-  legalMoves,
-  type Color,
-  type ErrorCode,
-  type GameEvent,
-  type GameState,
-  type Player,
-  type RoomInfo,
-  type ServerMessage,
-} from '@tabletop/shared';
+import { applyMove, applyRoll, chooseBotMove, createGame, legalMoves } from '../mensch/rules';
+import { COLORS, type Color, type GameEvent, type GameState, type Player } from '../mensch/types';
+import { MAX_PLAYERS, MIN_PLAYERS, type ErrorCode, type RoomInfo, type ServerMessage } from '../protocol';
 
 export const MAX_NAME_LENGTH = 20;
 /** Letters only, without look-alikes (I, L, O). */
@@ -54,9 +40,24 @@ export interface RoomDeps {
   clearTimeout(handle: TimerHandle): void;
 }
 
+/** Unbiased random integer in [min, max) from Web Crypto (browsers and Node 20+). */
+function randomInt(min: number, max: number): number {
+  const range = max - min;
+  const limit = Math.floor(0x1_0000_0000 / range) * range;
+  const buf = new Uint32Array(1);
+  do globalThis.crypto.getRandomValues(buf);
+  while (buf[0] >= limit);
+  return min + (buf[0] % range);
+}
+
+function randomHex(bytes: number): string {
+  const buf = globalThis.crypto.getRandomValues(new Uint8Array(bytes));
+  return Array.from(buf, (b) => b.toString(16).padStart(2, '0')).join('');
+}
+
 export const defaultDeps: RoomDeps = {
   rollDie: () => randomInt(1, 7),
-  randomId: (bytes) => randomBytes(bytes).toString('hex'),
+  randomId: randomHex,
   randomIndex: (n) => randomInt(0, n),
   setTimeout: (fn, ms) => setTimeout(fn, ms),
   clearTimeout: (h) => clearTimeout(h as ReturnType<typeof setTimeout>),
@@ -77,6 +78,20 @@ interface Room {
   actionTimer: TimerHandle | null;
   /** pending deletion because nobody is connected */
   emptyTimer: TimerHandle | null;
+  /** id of the disconnected human whose current turn a bot has taken over */
+  autoplayFor: string | null;
+}
+
+/** JSON-safe copy of a room, so a host can survive a tab reload. Contains secrets: keep it private. */
+export interface RoomSnapshot {
+  /** format version */
+  v: 1;
+  code: string;
+  hostId: string;
+  state: GameState;
+  /** playerId → secret (humans only) */
+  secrets: Record<string, string>;
+  version: number;
   /** id of the disconnected human whose current turn a bot has taken over */
   autoplayFor: string | null;
 }
@@ -152,6 +167,8 @@ export class RoomManager {
   private rooms = new Map<string, Room>();
   private connections = new Map<string, ConnInfo>();
   private deps: RoomDeps;
+  /** Called after every state change (and when a room is deleted for being empty). */
+  onChange?: (code: string) => void;
 
   constructor(
     private send: SendFn,
@@ -203,6 +220,50 @@ export class RoomManager {
     this.setConnected(room, info.playerId, false);
     if (room.state.phase === 'lobby' && room.hostId === info.playerId) this.passHost(room);
     this.changed(room, []);
+  }
+
+  /** JSON-safe snapshot of a room, or null if it does not exist. */
+  exportRoom(code: string): RoomSnapshot | null {
+    const room = this.rooms.get(code);
+    if (!room) return null;
+    const snap: RoomSnapshot = {
+      v: 1,
+      code: room.code,
+      hostId: room.hostId,
+      state: room.state,
+      secrets: Object.fromEntries(room.secrets),
+      version: room.version,
+      autoplayFor: room.autoplayFor,
+    };
+    return JSON.parse(JSON.stringify(snap)) as RoomSnapshot;
+  }
+
+  /**
+   * Recreates a room from a snapshot, replacing any room with the same code.
+   * All humans start disconnected until they `rejoin` with id + secret.
+   */
+  importRoom(snapshot: RoomSnapshot): void {
+    const old = this.rooms.get(snapshot.code);
+    if (old) this.deleteRoom(old);
+    const copy = JSON.parse(JSON.stringify(snapshot)) as RoomSnapshot;
+    const state: GameState = {
+      ...copy.state,
+      players: copy.state.players.map((p) => ({ ...p, connected: p.isBot })),
+    };
+    const room: Room = {
+      code: copy.code,
+      hostId: copy.hostId,
+      state,
+      secrets: new Map(Object.entries(copy.secrets)),
+      conns: new Map(),
+      version: Math.max(copy.version, state.version),
+      actionTimer: null,
+      emptyTimer: null,
+      autoplayFor: copy.autoplayFor,
+    };
+    this.rooms.set(room.code, room);
+    this.updateEmptyTimer(room);
+    this.schedule(room); // no-op until a human is connected
   }
 
   /** Stops every timer (for tests / shutdown). */
@@ -289,6 +350,8 @@ export class RoomManager {
     if (!color) throw new RequestError('ROOM_FULL', 'Der Raum ist voll.');
     this.detach(connId);
     const player = this.newHuman(name, color);
+    // A lobby whose host is gone gets the newcomer as host (not a rejoining guest, e.g. after import).
+    if (!room.conns.has(room.hostId)) room.hostId = player.id;
     this.setPlayers(room, [...room.state.players, player]);
     this.seat(room, connId, player);
   }
@@ -427,6 +490,7 @@ export class RoomManager {
     for (const connId of room.conns.values()) this.send(connId, msg);
     this.updateEmptyTimer(room);
     this.schedule(room);
+    this.onChange?.(room.code);
   }
 
   private updateEmptyTimer(room: Room): void {
@@ -438,7 +502,10 @@ export class RoomManager {
     } else if (room.emptyTimer === null) {
       room.emptyTimer = this.deps.setTimeout(() => {
         room.emptyTimer = null;
-        if (room.conns.size === 0) this.deleteRoom(room);
+        if (room.conns.size === 0) {
+          this.deleteRoom(room);
+          this.onChange?.(room.code);
+        }
       }, DELAYS.emptyRoom);
     }
   }
@@ -456,8 +523,6 @@ export class RoomManager {
     room.conns.set(player.id, connId);
     this.connections.set(connId, { code: room.code, playerId: player.id });
     this.setConnected(room, player.id, true);
-    // A lobby whose host is gone gets this player as host.
-    if (room.state.phase === 'lobby' && !room.conns.has(room.hostId)) room.hostId = player.id;
     this.send(connId, {
       t: 'welcome',
       room: this.info(room),
