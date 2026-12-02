@@ -5,8 +5,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { toast } from 'sonner';
-import { stadtgold, type RoomInfo } from '@tabletop/shared';
+import { stadtgold, type DiceThrow2, type RoomInfo } from '@tabletop/shared';
 import type { SgActionError, SgRoomState } from '../../net/useRoom';
+import { sendSgDicePose, subscribeSgDicePose, useSgPreroll } from '../../net/sgDiceLink';
 import { SoundToggle } from '../../audio/SoundToggle';
 import { play } from '../../audio/sound';
 import { EASE_OUT, ERROR_TOAST_MS, HostChip, XIcon } from '../common';
@@ -30,7 +31,8 @@ interface Props {
   myId: string | null;
   isHost: boolean;
   hostTab: boolean;
-  onAction: (a: stadtgold.Action) => void;
+  /** `t` = recorded physical throw of both dice (roll actions only) */
+  onAction: (a: stadtgold.Action, t?: DiceThrow2) => void;
   onAgain: () => void;
   onLeave: () => void;
 }
@@ -39,8 +41,10 @@ type Dock = 'assets' | 'trade' | 'history' | 'rules';
 
 /** a request the host never answered unlocks the buttons again */
 const BUSY_TIMEOUT_MS = 8000;
-/** if the scene never reports onDiceSettled / animation end, show things anyway */
-const DICE_FALLBACK_MS = 3500;
+/** if the scene never reports onDiceSettled / animation end, show things anyway (a physical throw can take a while) */
+const DICE_FALLBACK_MS = 10_000;
+/** the dice in my hand / my throw never turned into a roll: unlock the Roll button again */
+const THROW_STUCK_MS = 15_000;
 const DEFER_FALLBACK_MS = 5000;
 
 export function SgGame({ room, sg, sgError, myId, isHost, hostTab, onAction, onAgain, onLeave }: Props) {
@@ -61,6 +65,15 @@ export function SgGame({ room, sg, sgError, myId, isHost, hostTab, onAction, onA
 
   const busy = sentSeq === game.seq && game.phase !== 'gameOver';
   const legal = useMemo(() => (myId && !busy ? stadtgold.legalActions(game, myId) : []), [game, myId, busy]);
+
+  // ---- physical dice ----
+  /** the dice are in my hand or flying from my throw, before the host's roll arrived */
+  const [throwing, setThrowing] = useState(false);
+  /** bumped to make the dice throw themselves (Roll button) */
+  const [autoThrow, setAutoThrow] = useState(0);
+  const preroll = useSgPreroll();
+  const myRollDue = !!myId && game.current === myId && (game.phase === 'awaitRoll' || game.phase === 'jailDecision');
+  const canRoll = myRollDue && !busy && !throwing && !!findLegal(legal, 'roll');
 
   // ---- sending ----
   const act = useCallback(
@@ -90,6 +103,7 @@ export function SgGame({ room, sg, sgError, myId, isHost, hostTab, onAction, onA
     if (!sgError || sgError.id === seenError.current) return;
     seenError.current = sgError.id;
     setSentSeq(-1);
+    setThrowing(false);
     toast.error(SG_ERROR_TEXT[sgError.code] ?? sgError.message, { id: 'sg-error', duration: ERROR_TOAST_MS });
   }, [sgError]);
 
@@ -147,6 +161,7 @@ export function SgGame({ room, sg, sgError, myId, isHost, hostTab, onAction, onA
           break;
         case 'diceRolled':
           if (ev.forRent) break;
+          if (ev.player === myId) setThrowing(false);
           pendingDice.current = { dice: ev.dice, player: ev.player };
           setRolling(true);
           clearTimeout(diceTimer.current);
@@ -244,12 +259,31 @@ export function SgGame({ room, sg, sgError, myId, isHost, hostTab, onAction, onA
     return () => window.removeEventListener('keydown', onKey);
   }, [editor, card, selected, dock]);
 
+  // the turn moved on (timeout, game over) while a throw was under way: unlock
+  useEffect(() => {
+    if (!myRollDue) setThrowing(false);
+  }, [myRollDue]);
+  useEffect(() => {
+    if (!throwing) return;
+    const t = setTimeout(() => setThrowing(false), THROW_STUCK_MS);
+    return () => clearTimeout(t);
+  }, [throwing]);
+
+  /** Roll button: the dice pick themselves up and are thrown with a natural gesture */
   const roll = useCallback(() => {
-    if (findLegal(legal, 'roll')) {
-      play('click');
-      act({ type: 'roll' });
-    }
-  }, [legal, act]);
+    if (!canRoll) return;
+    play('click');
+    setAutoThrow((n) => n + 1);
+  }, [canRoll]);
+  const onThrowStart = useCallback(() => setThrowing(true), []);
+  /** the scene recorded my throw (steered to the host's pre-rolled values): send it with the roll */
+  const onThrow = useCallback(
+    (t: DiceThrow2 | null) => {
+      setSentSeq(game.seq);
+      onAction({ type: 'roll', seq: game.seq }, t ?? undefined);
+    },
+    [game.seq, onAction],
+  );
 
   const incoming = game.trades.filter((t) => t.to === myId).length;
   const openAssets = (id: string) => {
@@ -271,9 +305,15 @@ export function SgGame({ room, sg, sgError, myId, isHost, hostTab, onAction, onA
           animationSpeed={game.settings.animationSpeed}
           selectedSpace={selected}
           onSpaceClick={inspect}
-          onDiceClick={roll}
           onDiceSettled={revealDice}
           onAnimatingChange={onAnimatingChange}
+          canRoll={canRoll}
+          preroll={myRollDue ? (preroll?.dice ?? null) : null}
+          autoThrow={autoThrow}
+          onThrowStart={onThrowStart}
+          onThrow={myId ? onThrow : undefined}
+          onDicePose={sendSgDicePose}
+          subscribeDicePose={subscribeSgDicePose}
         />
       </div>
 
@@ -343,7 +383,15 @@ export function SgGame({ room, sg, sgError, myId, isHost, hostTab, onAction, onA
 
         <div className="sg-bottom">
           <AnimatePresence>{game.phase === 'auction' && game.auction && <AuctionPanel key={`auction-${game.auction.space}`} ctx={ctx} />}</AnimatePresence>
-          <TurnPanel ctx={ctx} dice={shownDice} rolling={rolling} turnLeft={turnLeft} onOpenAssets={() => openAssets(myId ?? assetsFor)} />
+          <TurnPanel
+            ctx={ctx}
+            dice={shownDice}
+            rolling={rolling || throwing}
+            turnLeft={turnLeft}
+            onOpenAssets={() => openAssets(myId ?? assetsFor)}
+            onRoll={roll}
+            canRoll={canRoll}
+          />
         </div>
       </div>
 

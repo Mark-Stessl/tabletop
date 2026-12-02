@@ -3,6 +3,8 @@ import { SG_COLORS, SG_TOKENS, type ClientMessage, type ServerMessage, type SgSe
 import { createRng, type Action, type ActionDraft, type State } from '../stadtgold';
 import { edit } from '../stadtgold/testutil';
 import { DELAYS, RoomManager, type RoomDeps, type RoomSnapshot } from './rooms';
+import { SG_DICE_POSE_MIN_INTERVAL_MS, validateThrow2, type DiceThrow2 } from '../dice2';
+import { POSE_SIZE, THROW_FPS } from '../mensch/types';
 
 // ---------- fake environment ----------
 
@@ -299,6 +301,18 @@ describe('Stadtgold: tokens and settings', () => {
     expect(set({ turnTimerSeconds: 9999 }).turnTimerSeconds).toBe(300);
     expect(set({ turnTimerSeconds: 0 }).turnTimerSeconds).toBe(0);
     expect(set({ turnTimerSeconds: 90 }).turnTimerSeconds).toBe(90);
+  });
+
+  it('accepts and validates the jail/GO house-rule booleans (default on)', () => {
+    fresh();
+    env.lobby(['g1']);
+    const h0 = env.sg('h').settings.house;
+    expect([h0.noBuildInJail, h0.doubleGoOnLanding, h0.noRentInJail]).toEqual([true, true, true]);
+    env.send('h', { t: 'sgSettings', settings: { house: { noBuildInJail: false, doubleGoOnLanding: false, noRentInJail: false } } });
+    const h1 = env.sg('h').settings.house;
+    expect([h1.noBuildInJail, h1.doubleGoOnLanding, h1.noRentInJail]).toEqual([false, false, false]);
+    env.send('h', { t: 'sgSettings', settings: { house: { noRentInJail: 'yes' } } as never });
+    expect(env.lastError('h')?.code).toBe('BAD_REQUEST');
   });
 
   it('rejects malformed settings and ignores official rules', () => {
@@ -873,5 +887,254 @@ describe('Stadtgold: play again', () => {
     env.send('g1', { t: 'start' });
     expect(env.match(code).seq).toBe(0);
     expect(env.match(code).phase).toBe('awaitRoll');
+  });
+});
+
+// ---------- physical dice ----------
+
+const S45 = Math.SQRT1_2;
+/** pip-mesh rotation that puts `value` on top of a die resting with the identity orientation */
+const FACE_UP: Record<number, [number, number, number, number]> = {
+  1: [0, 0, 0, 1],
+  6: [1, 0, 0, 0],
+  2: [0, 0, S45, S45],
+  5: [0, 0, -S45, S45],
+  3: [-S45, 0, 0, S45],
+  4: [S45, 0, 0, S45],
+};
+
+/** A plausible two-dice recording: both dice fall straight down and rest flat, showing `values`. */
+function recording(values: [number, number], frames = 10): DiceThrow2 {
+  const track = (x: number, v: number) => {
+    const f: number[] = [];
+    for (let i = 0; i < frames; i++) f.push(x, 3 - (2.7 * i) / (frames - 1), 1, 0, 0, 0, 1);
+    return { frames: f, faceOffset: FACE_UP[v]! };
+  };
+  return { fps: THROW_FPS, dice: [track(-0.5, values[0]), track(0.5, values[1])] };
+}
+
+type PrerollMsg = Extract<ServerMessage, { t: 'sgPreroll' }>;
+type PoseMsg = Extract<ServerMessage, { t: 'sgDicePose' }>;
+const prerolls = (connId: string) => env.to(connId).filter((m): m is PrerollMsg => m.t === 'sgPreroll');
+const lastPreroll = (connId: string) => prerolls(connId).at(-1);
+const poses = (connId: string) => env.to(connId).filter((m): m is PoseMsg => m.t === 'sgDicePose');
+const rolledEvent = (connId: string) => env.sg(connId).events.find((e) => e.type === 'diceRolled' && !e.forRent);
+const pose = (x = 1) => [x, 2.4, 1, 0, 0, 0, 1, x + 0.6, 2.4, 1.1, 0, 0, 0, 1];
+
+describe('Stadtgold: physical dice', () => {
+  it('pre-rolls both values privately for the player whose roll is due, and the roll shows them', () => {
+    fresh();
+    const code = env.game(['g1']);
+    expect(env.match(code).current).toBe(env.id('h'));
+    const pre = lastPreroll('h')!;
+    expect(pre).toMatchObject({ t: 'sgPreroll', seq: env.match(code).seq });
+    expect(pre.dice.every((v) => Number.isInteger(v) && v >= 1 && v <= 6)).toBe(true);
+    expect(prerolls('g1')).toHaveLength(0);
+    env.act('h', code, { type: 'roll' });
+    const ev = rolledEvent('g1');
+    expect(ev).toMatchObject({ type: 'diceRolled', player: env.id('h'), dice: pre.dice });
+    expect(env.match(code).dice).toEqual(pre.dice);
+  });
+
+  it('keeps the same values across other actions and resends them on every change and on rejoin', () => {
+    fresh();
+    const code = env.game(['g1']);
+    const first = lastPreroll('h')!.dice;
+    const before = prerolls('h').length;
+    // other changes while the roll is due (a trade offer) do not re-draw
+    env.act('g1', code, {
+      type: 'proposeTrade',
+      to: env.id('h'),
+      give: { cash: 10, spaces: [], jailCards: 0 },
+      get: { cash: 0, spaces: [], jailCards: 0 },
+    });
+    expect(env.to('g1').some((m) => m.t === 'sgError')).toBe(false);
+    expect(prerolls('h').length).toBe(before + 1);
+    expect(lastPreroll('h')!.dice).toEqual(first);
+    expect(prerolls('g1')).toHaveLength(0);
+    env.mgr.handleDisconnect('h');
+    env.clearSent();
+    env.send('h2', { t: 'rejoin', code, playerId: env.id('h'), secret: env.welcome('h').secret });
+    expect(lastPreroll('h2')!.dice).toEqual(first);
+    env.act('h2', code, { type: 'roll' });
+    expect(rolledEvent('g1')).toMatchObject({ dice: first });
+  });
+
+  it('draws a fresh pair for every roll (doubles, next player) and none while no roll is due', () => {
+    fresh();
+    const code = env.game(['g1']);
+    let rolls = 0;
+    for (let i = 0; i < 40 && rolls < 8; i++) {
+      const m = env.match(code);
+      const conn = m.current === env.id('h') ? 'h' : 'g1';
+      if (m.phase === 'awaitRoll' || m.phase === 'jailDecision') {
+        const pre = lastPreroll(conn)!;
+        expect(pre.seq).toBe(m.seq);
+        env.act(conn, code, { type: 'roll' });
+        expect(rolledEvent('h')).toMatchObject({ player: m.current, dice: pre.dice });
+        rolls++;
+      } else if (m.phase === 'awaitBuyDecision') env.act(conn, code, { type: 'declineBuy' });
+      else if (m.phase === 'auction') {
+        for (const c of ['h', 'g1']) env.act(c, code, { type: 'passAuction' });
+      } else if (m.phase === 'awaitEndTurn') env.act(conn, code, { type: 'endTurn' });
+      else break;
+      const now = env.match(code);
+      const pending = env.mgr.exportRoom(code)!.sg!.pendingRoll;
+      if (now.phase === 'awaitRoll' || now.phase === 'jailDecision') expect(pending?.playerId).toBe(now.current);
+      else expect(pending).toBeNull();
+    }
+    expect(rolls).toBeGreaterThan(3);
+  });
+
+  it('uses the pre-rolled values for the jail roll and for a timed-out roll', () => {
+    fresh();
+    const code = env.game(['g1'], { house: { turnTimerSeconds: 30 } });
+    withState(code, (s) => {
+      s.phase = 'jailDecision';
+      s.players[0].inJail = true;
+      s.players[0].position = 10;
+    });
+    env.send('h', { t: 'rejoin', code, playerId: env.id('h'), secret: env.welcome('h').secret });
+    const pre = lastPreroll('h')!.dice;
+    env.act('h', code, { type: 'roll' });
+    expect(rolledEvent('h')).toMatchObject({ dice: pre });
+
+    fresh();
+    env.game(['g1'], { house: { turnTimerSeconds: 30 } });
+    const pre2 = lastPreroll('h')!.dice;
+    env.advance(30_000);
+    expect(rolledEvent('g1')).toMatchObject({ player: env.id('h'), dice: pre2 });
+    expect(rolledEvent('g1')).not.toHaveProperty('throw');
+  });
+
+  it('survives a snapshot: the pending pair is exported, imported and sent on rejoin', () => {
+    fresh();
+    const code = env.game(['g1']);
+    const pre = lastPreroll('h')!.dice;
+    const snap = JSON.parse(JSON.stringify(env.mgr.exportRoom(code))) as RoomSnapshot;
+    expect(snap.sg!.pendingRoll).toEqual({ playerId: env.id('h'), turnId: env.match(code).turnId, dice: pre });
+    const env2 = new Env();
+    env2.mgr.importRoom(snap);
+    env2.send('h', { t: 'rejoin', code, playerId: env.id('h'), secret: env.welcome('h').secret });
+    const got = env2.to('h').filter((m): m is PrerollMsg => m.t === 'sgPreroll');
+    expect(got.at(-1)!.dice).toEqual(pre);
+    env2.mgr.dispose();
+
+    // a stale or malformed pending pair is dropped on import (a new one is drawn)
+    const bad = JSON.parse(JSON.stringify(snap)) as RoomSnapshot;
+    bad.sg!.pendingRoll = { playerId: env.id('h'), turnId: 99, dice: [7, 0] };
+    const env3 = new Env();
+    env3.mgr.importRoom(bad);
+    const redrawn = env3.mgr.exportRoom(code)!.sg!.pendingRoll!;
+    expect(redrawn).toMatchObject({ playerId: env.id('h'), turnId: env.match(code).turnId });
+    expect(redrawn.dice.every((v) => v >= 1 && v <= 6)).toBe(true);
+    env3.mgr.dispose();
+  });
+
+  it('attaches a valid recording to the broadcast roll (not to the history) and drops an invalid one', () => {
+    fresh();
+    let code = env.game(['g1']);
+    let pre = lastPreroll('h')!.dice;
+    env.send('h', { t: 'sgAction', action: { type: 'roll', seq: env.match(code).seq }, throw: recording(pre) });
+    const ev = rolledEvent('g1');
+    expect(ev).toMatchObject({ dice: pre, throw: { fps: THROW_FPS } });
+    expect(ev?.type === 'diceRolled' && ev.throw?.dice[0].frames.length).toBe(10 * POSE_SIZE);
+    expect(env.match(code).history.some((h) => h.event.type === 'diceRolled' && 'throw' in h.event)).toBe(false);
+
+    fresh();
+    code = env.game(['g1']);
+    pre = lastPreroll('h')!.dice;
+    const wrong: [number, number] = [pre[0] === 1 ? 2 : 1, pre[1]];
+    env.send('h', { t: 'sgAction', action: { type: 'roll', seq: env.match(code).seq }, throw: recording(wrong) });
+    expect(rolledEvent('g1')).toMatchObject({ dice: pre });
+    expect(rolledEvent('g1')).not.toHaveProperty('throw');
+  });
+
+  it('accepts a recording only with roll actions', () => {
+    fresh();
+    const code = env.game(['g1']);
+    const seq = env.match(code).seq;
+    env.send('h', { t: 'sgAction', action: { type: 'payJailFine', seq }, throw: recording([1, 1]) });
+    expect(env.lastError('h')?.code).toBe('BAD_REQUEST');
+    expect(env.match(code).seq).toBe(seq);
+  });
+
+  it('relays the roller’s hand poses to the others only, validated and rate limited', () => {
+    fresh();
+    const code = env.game(['g1', 'g2']);
+    env.clearSent();
+    env.send('h', { t: 'sgDicePose', p: pose() });
+    expect(poses('g1')).toEqual([{ t: 'sgDicePose', playerId: env.id('h'), p: pose() }]);
+    expect(poses('g2')).toHaveLength(1);
+    expect(poses('h')).toHaveLength(0);
+    env.send('h', { t: 'sgDicePose', p: pose(2) }); // too soon
+    expect(poses('g1')).toHaveLength(1);
+    env.advance(SG_DICE_POSE_MIN_INTERVAL_MS);
+    env.send('h', { t: 'sgDicePose', p: pose(2.123456) });
+    expect(poses('g1').at(-1)!.p[0]).toBe(2.1235);
+    env.advance(SG_DICE_POSE_MIN_INTERVAL_MS);
+    // not the roller, wrong size, outside the dice area, not finite
+    env.send('g1', { t: 'sgDicePose', p: pose() });
+    env.send('h', { t: 'sgDicePose', p: pose().slice(0, POSE_SIZE) });
+    env.send('h', { t: 'sgDicePose', p: pose(40) });
+    env.send('h', { t: 'sgDicePose', p: [...pose().slice(0, 13), Number.NaN] });
+    expect(poses('g1')).toHaveLength(2);
+    expect(poses('h')).toHaveLength(0);
+    expect(env.lastError('h')).toBeUndefined();
+    // no roll due any more: dropped
+    env.act('h', code, { type: 'roll' });
+    if (env.match(code).phase !== 'awaitRoll') {
+      env.advance(SG_DICE_POSE_MIN_INTERVAL_MS);
+      env.send('h', { t: 'sgDicePose', p: pose() });
+      expect(poses('g1')).toHaveLength(2);
+    }
+  });
+
+  it('is rejected in Mensch rooms', () => {
+    fresh();
+    env.send('m', { t: 'create', name: 'M' });
+    env.send('m', { t: 'sgDicePose', p: pose() });
+    expect(env.lastError('m')?.code).toBe('BAD_REQUEST');
+  });
+});
+
+describe('validateThrow2', () => {
+  it('accepts a recording that ends on both values and rounds it', () => {
+    const rec = recording([6, 3]);
+    rec.dice[0].frames[0] = 0.123456;
+    const ok = validateThrow2(rec, [6, 3]);
+    expect(ok?.dice[0].frames[0]).toBe(0.1235);
+    expect(ok?.dice[1].faceOffset).toEqual([-0.7071, 0, 0, 0.7071]);
+  });
+
+  it('checks each die against its own value', () => {
+    for (let a = 1; a <= 6; a++) {
+      for (let b = 1; b <= 6; b++) {
+        const rec = recording([a, b]);
+        expect(validateThrow2(rec, [a, b])).not.toBeNull();
+        if (a !== b) expect(validateThrow2(rec, [b, a])).toBeNull();
+      }
+    }
+  });
+
+  it('rejects malformed recordings', () => {
+    const good = () => recording([2, 5]);
+    const bad: unknown[] = [
+      null,
+      { ...good(), fps: 60 },
+      { fps: THROW_FPS, dice: [good().dice[0]] },
+      { fps: THROW_FPS, dice: [good().dice[0], { ...good().dice[1], frames: good().dice[1].frames.slice(0, 5 * POSE_SIZE) }] },
+      { fps: THROW_FPS, dice: [good().dice[0], { ...good().dice[1], frames: [1, 2, 3] }] },
+      { fps: THROW_FPS, dice: [good().dice[0], { ...good().dice[1], faceOffset: [0, 0, 0, 0] }] },
+      { fps: THROW_FPS, dice: [good().dice[0], { ...good().dice[1], faceOffset: [0, 0, 1] }] },
+      recording([2, 5], THROW_FPS * 8 + 1),
+    ];
+    const far = good();
+    far.dice[1].frames[0] = 30; // outside the dice area
+    bad.push(far);
+    const nan = good();
+    nan.dice[0].frames[3] = Number.NaN;
+    bad.push(nan);
+    for (const b of bad) expect(validateThrow2(b, [2, 5])).toBeNull();
   });
 });

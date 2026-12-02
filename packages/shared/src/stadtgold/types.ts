@@ -1,6 +1,7 @@
 // Stadtgold — state, actions, events and error types. Everything here is plain JSON.
 import type { DeckId } from './board';
 import type { Settings } from './settings';
+import type { DiceThrow2 } from '../dice2';
 
 /** Money endpoints: a player id, or the reserved ids 'bank' and 'pot' (Free Parking pot). */
 export type Party = string;
@@ -207,8 +208,10 @@ export type MoveReason = 'dice' | 'card' | 'jail';
 export type GameEvent =
   | { type: 'turnStarted'; player: string; turnId: number }
   | { type: 'turnEnded'; player: string }
-  | { type: 'diceRolled'; player: string; dice: [number, number]; doubles: boolean; forRent?: boolean }
+  /** `throw` = the roller's recorded physical throw (attached by the room host to the broadcast only) */
+  | { type: 'diceRolled'; player: string; dice: [number, number]; doubles: boolean; forRent?: boolean; throw?: DiceThrow2 }
   | { type: 'moved'; player: string; from: number; to: number; passedGo: boolean; reason: MoveReason }
+  | { type: 'rentWaived'; player: string; space: number; owner: string; reason: 'ownerInJail' }
   | { type: 'paid'; from: Party; to: Party; amount: number; reason: PayReason }
   | { type: 'bought'; player: string; space: number; price: number }
   | { type: 'auctionStarted'; space: number; participants: string[] }

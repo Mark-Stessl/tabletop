@@ -15,7 +15,7 @@
 //                         FLOOR_Y ─┘
 
 import * as THREE from 'three';
-import { Kit, box, cyl, rbox, type V3 } from '../../room/kit';
+import { Kit, box, cyl, keyholePlate, rbox, type V3 } from '../../room/kit';
 import { occl, shade } from '../../room/soft';
 import { PLANK_TILE } from '../../room/roomTextures';
 import { CM, FLAT_HALF, FLAT_Y, FLOOR_Y, HALF_D, HALF_W, KNEE_Y, PURLIN_X, ROOF_PITCH, TIMBER, ceilingAt } from './dims';
@@ -49,6 +49,8 @@ export const SKYLIGHTS = [
   { side: 1 as const, z0: TIMBER.rafterZ[3], z1: TIMBER.rafterZ[4] },
 ];
 const SKY_U = { c: SLOPE_LEN * 0.52, half: 50 * CM };
+/** thickness of the roof-window lining boards (the plaster stops at their outer faces) */
+const SKY_LINING = 0.5;
 
 /** Panorama cylinder for the view outside (centre, radius, height). */
 const PANO = { r: 175, h: 340, z: 35, horizonY: 16, arc: 2.4 };
@@ -195,11 +197,13 @@ function buildSlopes(kit: Kit) {
     const z1 = sky.z1 - half - 2 * CM;
     const u0 = SKY_U.c - SKY_U.half;
     const u1 = SKY_U.c + SKY_U.half;
-    // plaster around the opening
-    slopeBox(kit, 'wall', f, uFull, plaster, [zs[0], z0], { proj: WALL_UV, ao: true });
-    slopeBox(kit, 'wall', f, uFull, plaster, [z1, zs[1]], { proj: WALL_UV, ao: true });
-    slopeBox(kit, 'wall', f, [uFull[0], u0], plaster, [z0, z1], { proj: WALL_UV, ao: true });
-    slopeBox(kit, 'wall', f, [u1, uFull[1]], plaster, [z0, z1], { proj: WALL_UV, ao: true });
+    // plaster around the opening, cut back to the lining's outer faces (no plaster face shares a
+    // plane with the lining's inner faces)
+    const t = SKY_LINING;
+    slopeBox(kit, 'wall', f, uFull, plaster, [zs[0], z0 - t], { proj: WALL_UV, ao: true });
+    slopeBox(kit, 'wall', f, uFull, plaster, [z1 + t, zs[1]], { proj: WALL_UV, ao: true });
+    slopeBox(kit, 'wall', f, [uFull[0], u0 - t], plaster, [z0 - t, z1 + t], { proj: WALL_UV, ao: true });
+    slopeBox(kit, 'wall', f, [u1 + t, uFull[1]], plaster, [z0 - t, z1 + t], { proj: WALL_UV, ao: true });
     buildSkylight(kit, f, u0, u1, z0, z1);
   }
 }
@@ -207,13 +211,13 @@ function buildSlopes(kit: Kit) {
 /** Roof window: lining through the roof, a pine sash with glass and handle, sky beyond. */
 function buildSkylight(kit: Kit, f: SlopeFrame, u0: number, u1: number, z0: number, z1: number) {
   const depth = 22 * CM;
-  const t = 0.5;
+  const t = SKY_LINING;
   const cream = PAINT.cream;
-  // lining boards (white) through the roof
-  slopeBox(kit, 'paint', f, [u0 - t, u0], [-depth, 0.15], [z0 - t, z1 + t], { color: cream });
-  slopeBox(kit, 'paint', f, [u1, u1 + t], [-depth, 0.15], [z0 - t, z1 + t], { color: cream });
-  slopeBox(kit, 'paint', f, [u0, u1], [-depth, 0.15], [z0 - t, z0], { color: cream });
-  slopeBox(kit, 'paint', f, [u0, u1], [-depth, 0.15], [z1, z1 + t], { color: cream });
+  // lining boards (white) through the roof, ending flush with the plaster face under the casing
+  slopeBox(kit, 'paint', f, [u0 - t, u0], [-depth, 0], [z0 - t, z1 + t], { color: cream });
+  slopeBox(kit, 'paint', f, [u1, u1 + t], [-depth, 0], [z0 - t, z1 + t], { color: cream });
+  slopeBox(kit, 'paint', f, [u0, u1], [-depth, 0], [z0 - t, z0], { color: cream });
+  slopeBox(kit, 'paint', f, [u0, u1], [-depth, 0], [z1, z1 + t], { color: cream });
   // casing on the plaster
   // (narrow along z: the rafters are only 2 cm from the opening)
   const cw = 1.6;
@@ -222,19 +226,20 @@ function buildSkylight(kit: Kit, f: SlopeFrame, u0: number, u1: number, z0: numb
   slopeBox(kit, 'paint', f, [u1, u1 + cw], [0, 0.35], [z0 - cz, z1 + cz], { color: cream, round: 0.1 });
   slopeBox(kit, 'paint', f, [u0, u1], [0, 0.35], [z0 - cz, z0], { color: cream, round: 0.1 });
   slopeBox(kit, 'paint', f, [u0, u1], [0, 0.35], [z1, z1 + cz], { color: cream, round: 0.1 });
-  // varnished pine sash at the outer end of the lining
+  // varnished pine sash near the outer end of the lining (its back face stays clear of the
+  // lining's end faces)
   const fw = 1.9;
-  const fv: [number, number] = [-depth, -depth + 1.7];
+  const fv: [number, number] = [-depth + 0.1, -depth + 1.8];
   const pine = { color: PINE, proj: TIMBER_UV('x') };
   slopeBox(kit, 'timber', f, [u0, u0 + fw], fv, [z0, z1], pine);
   slopeBox(kit, 'timber', f, [u1 - fw, u1], fv, [z0, z1], pine);
   slopeBox(kit, 'timber', f, [u0 + fw, u1 - fw], fv, [z0, z0 + fw], { color: PINE, proj: TIMBER_UV('z') });
   slopeBox(kit, 'timber', f, [u0 + fw, u1 - fw], fv, [z1 - fw, z1], { color: PINE, proj: TIMBER_UV('z') });
   // handle bar along the top of the sash
-  const [hx, hy] = at(f, u1 - fw - 0.35, -depth + 2.1);
+  const [hx, hy] = at(f, u1 - fw - 0.35, -depth + 2.2);
   kit.add('brass', cyl(0.22, 0.22, (z1 - z0) * 0.55, 10), { p: [hx, hy, (z0 + z1) / 2], r: [Math.PI / 2, 0, 0] });
   // glass
-  const [gx, gy] = at(f, (u0 + u1) / 2, -depth + 0.7);
+  const [gx, gy] = at(f, (u0 + u1) / 2, -depth + 0.8);
   kit.add('glass', new THREE.PlaneGeometry(u1 - u0 - 0.2, z1 - z0 - 0.2).rotateX(-Math.PI / 2), {
     p: [gx, gy, (z0 + z1) / 2],
     r: [0, 0, f.phi],
@@ -292,7 +297,8 @@ function buildTimber(kit: Kit) {
   }
   // collar beams: one per rafter pair, resting on the purlins, ends let into the rafters
   for (const z of TIMBER.rafterZ) {
-    kit.add('timber', rbox(2 * FLAT_HALF, collar.h + 0.1, rafter.w, 0.25), {
+    // a hair narrower than the rafters, so their side faces never share a plane
+    kit.add('timber', rbox(2 * FLAT_HALF, collar.h + 0.1, rafter.w - 0.12, 0.25), {
       p: [0, FLAT_Y - collar.h / 2 + 0.05, z],
       proj: TIMBER_UV('x'),
     });
@@ -324,43 +330,67 @@ function buildWindowGable(kit: Kit) {
   const { halfW, y0, y1 } = GABLE_WINDOW;
   const x0 = -halfW;
   const x1 = halfW;
-  gableWall(kit, -1, { x0, x1, y0, y1 });
-  skirting(kit, -HD + 0.35, -HW, HW);
-
   const zIn = -HD;
   const cream = PAINT.cream;
   const green = PAINT.forest;
   const wh = y1 - y0;
-  // reveal lining through the wall
-  kit.add('paint', box(2 * halfW, 0.4, T), { p: [0, y1 - 0.2, zIn - T / 2], color: cream });
-  kit.add('paint', box(0.4, wh, T), { p: [x0 + 0.2, (y0 + y1) / 2, zIn - T / 2], color: cream });
-  kit.add('paint', box(0.4, wh, T), { p: [x1 - 0.2, (y0 + y1) / 2, zIn - T / 2], color: cream });
+  // frame plane, set a little over half-way into the wall
+  const fz = zIn - T * 0.55 - 1;
+  const fw = 2;
+  const fd = 1.8;
+  // deep oak sill (wide enough to sit on): runs from under the frame out into the room
+  const sillH = 1.4;
+  const sillZ0 = fz;
+  const sillZ1 = zIn + 7;
+
+  // the wall below the opening stops under the sill; behind the sill a plaster step carries the
+  // frame up to y0 (so no plaster face shares the sill's top plane)
+  gableWall(kit, -1, { x0, x1, y0: y0 - sillH, y1 });
+  wallBox(kit, 'wall', [x0, y0 - sillH, -HD - T], [x1, y0, sillZ0], { proj: WALL_UV, ao: wallAO });
+  // (the gable skirting stops at the knee walls' skirting instead of running into it)
+  skirting(kit, -HD + 0.35, -HW + 0.7, HW - 0.7);
+
+  // reveal lining through the wall (the head board sits between the side boards)
+  const lt = 0.4;
+  kit.add('paint', box(2 * halfW - 2 * lt, lt, T), { p: [0, y1 - lt / 2, zIn - T / 2], color: cream });
+  kit.add('paint', box(lt, wh, T), { p: [x0 + lt / 2, (y0 + y1) / 2, zIn - T / 2], color: cream });
+  kit.add('paint', box(lt, wh, T), { p: [x1 - lt / 2, (y0 + y1) / 2, zIn - T / 2], color: cream });
   // casing on the wall face
   const cw = 2.4;
   kit.add('paint', rbox(2 * halfW + 2 * cw, cw, 0.6, 0.15), { p: [0, y1 + cw / 2, zIn + 0.3], color: cream });
   kit.add('paint', rbox(cw, wh, 0.6, 0.15), { p: [x0 - cw / 2, (y0 + y1) / 2, zIn + 0.3], color: cream });
   kit.add('paint', rbox(cw, wh, 0.6, 0.15), { p: [x1 + cw / 2, (y0 + y1) / 2, zIn + 0.3], color: cream });
-  // deep oak sill (wide enough to sit on) with an apron below
-  const sillD = T * 0.55 + 7;
-  kit.add('timber', rbox(2 * halfW + 8, 1.4, sillD, 0.3), {
-    p: [0, y0 - 0.7, zIn - T * 0.55 + sillD / 2],
+  // sill and the apron below it
+  kit.add('timber', rbox(2 * halfW + 8, sillH, sillZ1 - sillZ0, 0.3), {
+    p: [0, y0 - sillH / 2, (sillZ0 + sillZ1) / 2],
     proj: TIMBER_UV('x'),
   });
   kit.add('paint', rbox(2 * halfW + 4, 2.2, 0.6, 0.15), { p: [0, y0 - 2.5, zIn + 0.3], color: cream });
 
-  // forest-green frames: outer frame, two mullions (three lights), a transom
-  const fz = zIn - T * 0.55 - 1;
-  const fw = 2;
-  const fd = 1.8;
-  kit.add('paint', box(2 * halfW, fw, fd), { p: [0, y0 + fw / 2, fz], color: green });
-  kit.add('paint', box(2 * halfW, fw, fd), { p: [0, y1 - fw / 2, fz], color: green });
-  kit.add('paint', box(fw, wh, fd), { p: [x0 + fw / 2, (y0 + y1) / 2, fz], color: green });
-  kit.add('paint', box(fw, wh, fd), { p: [x1 - fw / 2, (y0 + y1) / 2, fz], color: green });
+  // forest-green frames: outer frame, two mullions (three lights), a transom. Every member is
+  // cut to butt against its neighbours (no two boxes overlap, so no shared faces).
+  const ix0 = x0 + lt; // stiles start at the lining's inner face
+  const ix1 = x1 - lt;
+  const top = y1 - lt;
+  // (stiles and head show fw - lt, the rest of the frame width is behind the lining)
+  const sx0 = x0 + fw;
+  const sx1 = x1 - fw;
+  kit.add('paint', box(sx1 - sx0, fw, fd), { p: [0, y0 + fw / 2, fz], color: green });
+  kit.add('paint', box(sx1 - sx0, fw - lt, fd), { p: [0, (y1 - fw + top) / 2, fz], color: green });
+  kit.add('paint', box(sx0 - ix0, top - y0, fd), { p: [(ix0 + sx0) / 2, (y0 + top) / 2, fz], color: green });
+  kit.add('paint', box(ix1 - sx1, top - y0, fd), { p: [(ix1 + sx1) / 2, (y0 + top) / 2, fz], color: green });
   const lightW = (2 * halfW - 2 * fw) / 3;
   const ty = y0 + wh * 0.74;
-  for (const k of [1, 2]) kit.add('paint', box(1.6, wh, fd), { p: [x0 + fw + lightW * k, (y0 + y1) / 2, fz], color: green });
-  kit.add('paint', box(2 * halfW, 1.6, fd), { p: [0, ty, fz], color: green });
-  // casement sashes in the three lower lights, with brass handles
+  const mw = 1.6;
+  const mx = [1, 2].map((k) => x0 + fw + lightW * k);
+  for (const x of mx) kit.add('paint', box(mw, y1 - fw - (y0 + fw), fd), { p: [x, (y0 + y1) / 2, fz], color: green });
+  // transom: one piece per light, between stiles and mullions
+  const edges = [sx0, mx[0] - mw / 2, mx[0] + mw / 2, mx[1] - mw / 2, mx[1] + mw / 2, sx1];
+  for (let k = 0; k < 3; k++) {
+    const [a, b] = [edges[2 * k], edges[2 * k + 1]];
+    kit.add('paint', box(b - a, 1.6, fd), { p: [(a + b) / 2, ty, fz], color: green });
+  }
+  // casement sashes in the three lower lights (in front of the frame), with brass handles
   const sw = 1.1;
   for (let k = 0; k < 3; k++) {
     const cx = x0 + fw + lightW * (k + 0.5);
@@ -368,15 +398,15 @@ function buildWindowGable(kit: Kit) {
     const sy0 = y0 + fw;
     const sy1 = ty - 0.8;
     const sz = fz + fd / 2 + 0.3;
-    kit.add('paint', rbox(lw, sw, 0.8, 0.12), { p: [cx, sy0 + sw / 2, sz], color: green });
-    kit.add('paint', rbox(lw, sw, 0.8, 0.12), { p: [cx, sy1 - sw / 2, sz], color: green });
+    kit.add('paint', rbox(lw - 2 * sw, sw, 0.8, 0.12), { p: [cx, sy0 + sw / 2, sz], color: green });
+    kit.add('paint', rbox(lw - 2 * sw, sw, 0.8, 0.12), { p: [cx, sy1 - sw / 2, sz], color: green });
     kit.add('paint', rbox(sw, sy1 - sy0, 0.8, 0.12), { p: [cx - lw / 2 + sw / 2, (sy0 + sy1) / 2, sz], color: green });
     kit.add('paint', rbox(sw, sy1 - sy0, 0.8, 0.12), { p: [cx + lw / 2 - sw / 2, (sy0 + sy1) / 2, sz], color: green });
     const hx = cx + (k === 2 ? -1 : 1) * (lw / 2 - sw - 0.6);
     kit.add('brass', rbox(0.5, 0.5, 0.7, 0.15), { p: [hx, (sy0 + sy1) / 2, sz + 0.6] });
     kit.add('brass', rbox(0.38, 3.2, 0.38, 0.15), { p: [hx, (sy0 + sy1) / 2 - 1.4, sz + 1] });
   }
-  // glass
+  // glass, recessed inside the frame's depth (its edges are buried in the frame members)
   kit.add('glass', new THREE.PlaneGeometry(2 * halfW - 0.5, wh - 0.5), { p: [0, (y0 + y1) / 2, fz - 0.2] });
 }
 
@@ -393,13 +423,13 @@ function buildDoorGable(kit: Kit) {
   const green = PAINT.forest;
   // skirting either side of the door
   const cw = 2.4;
-  skirting(kit, HD - 0.35, -HW, x0 - cw);
-  skirting(kit, HD - 0.35, x1 + cw, HW);
+  skirting(kit, HD - 0.35, -HW + 0.7, x0 - cw);
+  skirting(kit, HD - 0.35, x1 + cw, HW - 0.7);
   // jamb lining and oak threshold
   kit.add('paint', box(x1 - x0, jamb, T), { p: [cx, top - jamb / 2, zIn + T / 2], color: cream });
   kit.add('paint', box(jamb, h, T), { p: [x0 + jamb / 2, F + h / 2, zIn + T / 2], color: cream });
   kit.add('paint', box(jamb, h, T), { p: [x1 - jamb / 2, F + h / 2, zIn + T / 2], color: cream });
-  kit.add('timber', rbox(x1 - x0, 0.5, T + 1.2, 0.15), { p: [cx, F + 0.2, zIn + T / 2 - 0.6], proj: TIMBER_UV('x') });
+  kit.add('timber', rbox(x1 - x0 - 0.04, 0.5, T + 1.15, 0.15), { p: [cx, F + 0.2, zIn + T / 2 - 0.625], proj: TIMBER_UV('x') });
   // casing
   kit.add('paint', rbox(x1 - x0 + 2 * cw, cw, 0.8, 0.2), { p: [cx, top + cw / 2, zIn - 0.4], color: cream });
   kit.add('paint', rbox(cw, top - F, 0.8, 0.2), { p: [x0 - cw / 2, (F + top) / 2, zIn - 0.4], color: cream });
@@ -421,18 +451,43 @@ function buildDoorGable(kit: Kit) {
       kit.add('paint', rbox(pw - 2.2, ph - 2.2, 0.5, 0.25), { p: [px, y + ph / 2, z - 0.85], color: green });
     }
   }
-  // brass lever handle on the left (hinges on the right, towards the corner)
-  const hx = cx - w / 2 + 3.4;
+  // brass lever handles on the left (hinges on the right, towards the corner), one on each face
+  // of the leaf; the back plate sits on the lock stile, clear of the panel moulding
+  const hx = cx - w / 2 + 1.35;
   const hy = F + 105 * CM;
-  kit.add('brass', rbox(1.6, 5.4, 0.3, 0.12), { p: [hx, hy - 1, z - 0.85] });
-  kit.add('brass', cyl(0.28, 0.28, 1.4, 10), { p: [hx, hy, z - 1.5], r: [Math.PI / 2, 0, 0] });
-  kit.add('brass', rbox(3.8, 0.55, 0.55, 0.25), { p: [hx + 1.7, hy, z - 2.15] });
-  kit.add('brass', rbox(0.5, 1.1, 0.2, 0.1), { p: [hx, hy - 2.6, z - 1.05], color: '#3a2a18' });
+  doorHandle(kit, hx, hy, z - 0.7, -1);
+  doorHandle(kit, hx, hy, z + 0.7, 1);
   for (const fy of [0.12, 0.5, 0.88]) kit.add('brass', box(0.5, 3.2, 0.6), { p: [cx + w / 2 - 0.1, F + h * fy, z - 0.5] });
 
   // light switch left of the door
   kit.add('paint', rbox(2.6, 2.6, 0.4, 0.2), { p: [x0 - cw - 4, F + 105 * CM, zIn - 0.2], color: '#f4efe6' });
   kit.add('paint', rbox(1.2, 1.4, 0.3, 0.1), { p: [x0 - cw - 4, F + 105 * CM, zIn - 0.45], color: '#e6e0d4' });
+}
+
+/**
+ * Lever handle set on one face of the door leaf (face plane at z = `face`, `out` = the direction
+ * away from the leaf): back plate just off the face, a rose standing out from the plate, the
+ * spindle, and the lever ~5.5 cm in front of the face, parallel to it, pointing towards +x.
+ * The keyhole is cut through the plate with a dark inset recessed behind it.
+ */
+function doorHandle(kit: Kit, hx: number, hy: number, face: number, out: 1 | -1) {
+  const gap = 0.01;
+  const pd = 0.3; // plate thickness
+  const front = face + out * (gap + pd); // plate front face
+  const py = hy - 1; // plate centre
+  const keyY = hy - 2.6;
+  kit.add('brass', keyholePlate(1.6, 5.4, pd, 0.25, keyY - py, 0.24), { p: [hx, py, face + out * (gap + pd / 2)] });
+  kit.add('brass', box(0.9, 1.2, 0.1), { p: [hx, keyY - 0.15, front - out * 0.17], color: '#2a1d12' });
+  // rose (its back sunk 0.02 into the plate), spindle and lever
+  const roseD = 0.25;
+  kit.add('brass', cyl(0.6, 0.6, roseD, 20), { p: [hx, hy, front + out * (roseD / 2 - 0.02)], r: [Math.PI / 2, 0, 0] });
+  const leverZ = face + out * 1.75;
+  const roseFront = front + out * (roseD - 0.02);
+  kit.add('brass', cyl(0.28, 0.28, Math.abs(leverZ - roseFront) + 0.1, 10), {
+    p: [hx, hy, (leverZ + roseFront) / 2],
+    r: [Math.PI / 2, 0, 0],
+  });
+  kit.add('brass', rbox(3.8, 0.55, 0.55, 0.25), { p: [hx + 1.7, hy, leverZ] });
 }
 
 /** The evening skyline: an inward-facing cylinder segment behind the -z gable. */

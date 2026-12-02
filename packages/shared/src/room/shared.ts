@@ -138,11 +138,20 @@ export interface PendingRoll {
   value: number;
 }
 
+/** Stadtgold: both values the next roll of `playerId` will show (drawn when the roll became due in `turnId`). */
+export interface SgPendingRoll {
+  playerId: string;
+  turnId: number;
+  dice: [number, number];
+}
+
 /** Stadtgold part of a snapshot. */
 export interface SgSnapshotData {
   seats: SgSeat[];
   settings: SG.Settings;
   game: SG.State | null;
+  /** optional for snapshots written before physical dice existed */
+  pendingRoll?: SgPendingRoll | null;
 }
 
 /**

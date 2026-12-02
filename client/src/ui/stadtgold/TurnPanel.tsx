@@ -16,9 +16,13 @@ interface Props {
   /** ms left on the turn timer (null = off) */
   turnLeft: number | null;
   onOpenAssets: () => void;
+  /** Roll button: throw the physical dice automatically (absent: send the roll action directly) */
+  onRoll?: () => void;
+  /** with onRoll: the dice can be thrown right now (not in the hand / in flight) */
+  canRoll?: boolean;
 }
 
-export function TurnPanel({ ctx, dice, rolling, turnLeft, onOpenAssets }: Props) {
+export function TurnPanel({ ctx, dice, rolling, turnLeft, onOpenAssets, onRoll, canRoll = true }: Props) {
   const { game, board, lang, myId, legal, busy, act } = ctx;
   const cur = game.players.find((p) => p.id === game.current)!;
   const myTurn = !!myId && game.current === myId && game.phase !== 'gameOver';
@@ -32,6 +36,8 @@ export function TurnPanel({ ctx, dice, rolling, turnLeft, onOpenAssets }: Props)
     play('click');
     act(draft);
   };
+  const rollDisabled = busy || rolling || !has('roll') || (!!onRoll && !canRoll);
+  const pressRoll = () => (onRoll ? onRoll() : press({ type: 'roll' }));
 
   // ---- status line ----
   let status: string;
@@ -104,14 +110,14 @@ export function TurnPanel({ ctx, dice, rolling, turnLeft, onOpenAssets }: Props)
       {myTurn && (
         <div className="sg-turn__actions">
           {game.phase === 'awaitRoll' && (
-            <Btn primary disabled={busy || rolling || !has('roll')} onClick={() => press({ type: 'roll' })}>
+            <Btn primary disabled={rollDisabled} onClick={pressRoll}>
               {game.rollAgain ? 'Nochmal würfeln' : 'Würfeln'}
             </Btn>
           )}
 
           {game.phase === 'jailDecision' && (
             <>
-              <Btn primary disabled={busy || rolling || !has('roll')} onClick={() => press({ type: 'roll' })}>
+              <Btn primary disabled={rollDisabled} onClick={pressRoll}>
                 Auf Pasch würfeln
               </Btn>
               <Btn disabled={busy || !has('payJailFine')} onClick={() => press({ type: 'payJailFine' })}>

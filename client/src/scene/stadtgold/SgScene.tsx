@@ -2,8 +2,8 @@
 // See ./contract.ts. Building blocks:
 //   geometry.ts      space positions / rects / facing, token slots, seats   (reuse in later stages)
 //   boardTexture.ts  procedural board print            SgBoard.tsx      board mesh, hover/selection
-//   animator.ts      event replay + token hops         SgTokens.tsx     stage-1 pawns
-//   SgProperties.tsx ownership plaques, houses/hotels  SgDice.tsx       scripted dice (stage 3: physics)
+//   animator.ts      event replay + character paths    SgTokens.tsx     animated characters
+//   SgProperties.tsx ownership plaques, houses/hotels  SgDice.tsx       two physical dice (../dice2)
 //   SgCamera.tsx     seat camera + orbit limits        SgEnvironment.tsx lights + room (room/: the attic)
 
 import { useEffect, useLayoutEffect, useMemo, useRef } from 'react';
@@ -76,9 +76,15 @@ function SceneContent({
   animationSpeed,
   selectedSpace,
   onSpaceClick,
-  onDiceClick,
   onDiceSettled,
   onAnimatingChange,
+  canRoll,
+  preroll,
+  autoThrow,
+  onThrowStart,
+  onThrow,
+  onDicePose,
+  subscribeDicePose,
   insets,
 }: SgSceneExtraProps) {
   const truth: Truth = useMemo(() => truthFrom(game, seats), [game, seats]);
@@ -156,7 +162,19 @@ function SceneContent({
       />
       <SgProperties animator={animator} boardId={game?.boardId} colors={colors} />
       <SgTokens animator={animator} players={tokens} current={current} />
-      <SgDice animator={animator} onClick={onDiceClick} />
+      <SgDice
+        animator={animator}
+        myId={myId}
+        azimuth={azimuth}
+        sounds={!!game}
+        canRoll={canRoll}
+        preroll={preroll}
+        autoThrow={autoThrow}
+        onThrowStart={onThrowStart}
+        onThrow={onThrow}
+        onDicePose={onDicePose}
+        subscribeDicePose={subscribeDicePose}
+      />
       <SgCamera azimuth={azimuth} insets={insets} room />
     </>
   );

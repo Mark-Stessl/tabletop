@@ -20,17 +20,18 @@ export function buildBed(kit: Kit, BW: number, BL: number) {
   const railTop = 11.6;
   for (const sx of [-1, 1])
     for (const z of [hz + 1, fz - 1]) kit.add('oak', rbox(1.8, 6.5, 1.8, 0.25), { p: [sx * (BW / 2 - 0.9), 3.25, z], proj: OAK_UV_Y });
+  // rails, head- and footboard stop a hair inside the legs' outer faces (no shared side planes)
   for (const sx of [-1, 1])
-    kit.add('oak', rbox(1.2, railTop - 6, BL - 1, 0.25), { p: [sx * (BW / 2 - 0.6), (railTop + 6) / 2, 0], proj: OAK_UV_Z });
+    kit.add('oak', rbox(1.1, railTop - 6, BL - 1, 0.25), { p: [sx * (BW / 2 - 0.6), (railTop + 6) / 2, 0], proj: OAK_UV_Z });
   // slatted deck the mattress lies on (between the rails)
   kit.add('oak', box(BW - 2.4, 0.4, BL - 3.2), { p: [0, railTop - 0.2, 0], proj: OAK_UV_Z, color: '#cdb291' });
   // headboard with a rounded top
   const headFace = hz + 1.6;
-  kit.add('oak', rbox(BW, 27, 1.6, 0.6), { p: [0, 16.5, hz + 0.8], proj: OAK_UV, cast: true });
+  kit.add('oak', rbox(BW - 0.2, 27, 1.6, 0.6), { p: [0, 16.5, hz + 0.8], proj: OAK_UV, cast: true });
   kit.add('oak', cyl(0.9, 0.9, BW, 16), { p: [0, 30, hz + 0.8], r: [0, 0, Math.PI / 2], proj: OAK_UV });
   // footboard
   const footFace = fz - 1.4;
-  kit.add('oak', rbox(BW, 15, 1.4, 0.5), { p: [0, 8.5, fz - 0.7], proj: OAK_UV });
+  kit.add('oak', rbox(BW - 0.2, 15, 1.4, 0.5), { p: [0, 8.5, fz - 0.7], proj: OAK_UV });
   kit.add('oak', cyl(0.8, 0.8, BW, 16), { p: [0, 16, fz - 0.7], r: [0, 0, Math.PI / 2], proj: OAK_UV });
 
   // ---- mattress (sits on the rails, a little gap to head- and footboard) ----

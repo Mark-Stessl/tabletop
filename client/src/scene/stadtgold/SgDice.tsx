@@ -1,22 +1,26 @@
-// Stage-1 dice: two rounded ivory dice with a scripted throw (no physics). On every diceRolled step
-// the animator starts a roll; the dice fly in from the roller's side, bounce twice and come to rest
-// on the board centre showing exactly the rolled values. Stage 3 swaps this file for physical dice:
-// it only reads `animator.dice` / `animator.diceShown` / `animator.diceAz`.
+// The two physical Stadtgold dice: grabbed together with the pointer (mouse or touch), rattled and
+// shaken in the hand, thrown with the gesture's speed, tumbling with real physics (Rapier, simulated
+// offscreen and replayed), colliding with the table, the board, the tokens and each other. The state
+// machine lives in ../dice2/controller.ts; this component renders it, turns pointer input into a
+// hand position and connects it to the animator (a roll step waits until both dice rest).
 
 import { useEffect, useMemo, useRef } from 'react';
 import * as THREE from 'three';
-import { useFrame, type ThreeEvent } from '@react-three/fiber';
+import { useFrame, useThree, type ThreeEvent } from '@react-three/fiber';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
-import type { SgAnimator } from './animator';
-import { HALF, PRINT_Y, fromViewer } from './geometry';
+import type { DiceThrow2 } from '@tabletop/shared';
+import type { DiceRoll, SgAnimator } from './animator';
+import { fromViewer } from './geometry';
+import { BOARD_HALF, BOARD_TOP, DICE_COUNT, DIE_EDGE_RADIUS, DIE_HALF, DIE_SIZE as SIZE, HOLD_Y, surfaceAt } from '../dice2/constants';
+import { DiceSetController, type DiceHost } from '../dice2/controller';
+import { loadPhysics } from '../dice2/physics';
 
-export const DIE_SIZE = 0.5;
-const GROUND = PRINT_Y + DIE_SIZE / 2;
+export const DIE_SIZE = SIZE;
 
-/** value on each box face, in BoxGeometry group order (+x, -x, +y, -y, +z, -z); opposite faces sum to 7 */
-const FACE_VALUES = [3, 4, 1, 6, 2, 5];
+/** value on each box face, in BoxGeometry group order (+x, -x, +y, -y, +z, -z) = DIE_FACE_NORMALS */
+const FACE_VALUES = [2, 5, 1, 6, 3, 4];
 
-/** where the dice rest, in the roller's frame (roller sits on +z) */
+/** where the dice first lie, in the viewer's frame (viewer on +z): the middle of the board */
 const REST: [number, number][] = [
   [-0.45, 1.9],
   [0.48, 1.3],
@@ -58,70 +62,141 @@ function faceTexture(value: number): THREE.CanvasTexture {
   return t;
 }
 
-/** orientation that puts `value` on top (before any yaw) */
-function upright(value: number): THREE.Quaternion {
-  const q = new THREE.Quaternion();
-  const X = new THREE.Vector3(1, 0, 0);
-  const Z = new THREE.Vector3(0, 0, 1);
-  switch (value) {
-    case 6:
-      return q.setFromAxisAngle(X, Math.PI);
-    case 3:
-      return q.setFromAxisAngle(Z, Math.PI / 2);
-    case 4:
-      return q.setFromAxisAngle(Z, -Math.PI / 2);
-    case 2:
-      return q.setFromAxisAngle(X, -Math.PI / 2);
-    case 5:
-      return q.setFromAxisAngle(X, Math.PI / 2);
-    default:
-      return q;
-  }
-}
-
-function easeOutCubic(u: number) {
-  return 1 - (1 - u) ** 3;
-}
-
-/** height above the resting height: fall, two shrinking bounces, settle */
-function bounceY(u: number, drop: number): number {
-  if (u < 0.5) {
-    const v = u / 0.5;
-    return drop * (1 - v * v);
-  }
-  if (u < 0.74) {
-    const v = (u - 0.5) / 0.24;
-    return 0.42 * 4 * v * (1 - v);
-  }
-  if (u < 0.88) {
-    const v = (u - 0.74) / 0.14;
-    return 0.12 * 4 * v * (1 - v);
-  }
-  return 0;
-}
-
-interface ThrowPlan {
-  id: number;
-  start: THREE.Vector3;
-  rest: THREE.Vector3;
-  final: THREE.Quaternion;
-  axis: THREE.Vector3;
-  spin: number;
-  delay: number;
-}
-
 export interface SgDiceProps {
   animator: SgAnimator;
-  onClick?: () => void;
+  /** my player id (null = spectator / preview) */
+  myId?: string | null;
+  /** my seat's camera azimuth: the dice first lie in front of me, automatic throws come from my side */
+  azimuth?: number;
+  canRoll?: boolean;
+  preroll?: [number, number] | null;
+  /** increment to throw automatically (Roll button) */
+  autoThrow?: number;
+  /** dice sounds (the game, not the menu preview) */
+  sounds?: boolean;
+  onThrowStart?: () => void;
+  /** set = interactive: the dice can be picked up (when canRoll) */
+  onThrow?: (t: DiceThrow2 | null) => void;
+  onDicePose?: (p: number[]) => void;
+  subscribeDicePose?: (fn: (playerId: string, p: number[]) => void) => () => void;
 }
 
-export function SgDice({ animator, onClick }: SgDiceProps) {
-  const geo = useMemo(() => new RoundedBoxGeometry(DIE_SIZE, DIE_SIZE, DIE_SIZE, 4, 0.075), []);
+/** a press shorter than this without moving is a tap: the dice throw themselves */
+const TAP_MS = 220;
+const TAP_PX = 10;
+/** on touch the dice float a little above the finger so they stay visible */
+const TOUCH_LIFT_PX = 56;
+
+const HAND_PLANE = new THREE.Plane(new THREE.Vector3(0, 1, 0), -HOLD_Y);
+
+export function SgDice({
+  animator,
+  myId = null,
+  azimuth = 0,
+  canRoll = false,
+  preroll = null,
+  autoThrow = 0,
+  sounds = false,
+  onThrowStart,
+  onThrow,
+  onDicePose,
+  subscribeDicePose,
+}: SgDiceProps) {
+  const { gl, camera } = useThree();
+  const controls = useThree((s) => s.controls) as unknown as { enabled: boolean } | null;
+  const interactive = !!onThrow;
+
+  const ctl = useMemo(() => {
+    animator.physicalDice = true;
+    const host: DiceHost = {
+      get dice() {
+        return animator.dice;
+      },
+      get diceRolling() {
+        const d = animator.dice;
+        return !!d && !d.settled && animator.animating;
+      },
+      get animating() {
+        return animator.animating;
+      },
+      settleDice: (roll) => animator.settleDice(roll as DiceRoll),
+      seatAz: (id) => animator.seatAz(id),
+    };
+    const rest = REST.slice(0, DICE_COUNT).map(([x, z]) => {
+      const [wx, wz] = fromViewer(x, z, azimuth);
+      return new THREE.Vector3(wx, BOARD_TOP + DIE_HALF, wz);
+    });
+    return new DiceSetController(
+      {
+        host,
+        myId,
+        azimuth,
+        canRoll,
+        preroll,
+        sounds,
+        obstacles: () => {
+          const out: THREE.Vector3[] = [];
+          for (const m of animator.motions.values()) {
+            if (m.scale > 0.5 && Math.abs(m.pos.x) < BOARD_HALF && Math.abs(m.pos.z) < BOARD_HALF) out.push(m.pos.clone());
+          }
+          return out;
+        },
+      },
+      rest,
+      IDLE_YAW.map((y) => y + azimuth),
+      animator.diceShown,
+    );
+    // one set of dice per scene
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [animator]);
+  // latest props, read by the controller every frame
+  ctl.env.myId = myId;
+  ctl.env.azimuth = azimuth;
+  ctl.env.canRoll = canRoll && interactive;
+  ctl.env.preroll = preroll;
+  ctl.env.sounds = sounds;
+  ctl.env.onThrowStart = onThrowStart;
+  ctl.env.onThrow = onThrow;
+  ctl.env.onDicePose = onDicePose;
+
+  useEffect(() => subscribeDicePose?.((id, p) => ctl.onRemotePose(id, p)), [ctl, subscribeDicePose]);
+
+  // fetch the physics engine early in a real game (not for the decorative preview)
+  useEffect(() => {
+    if (sounds || interactive) loadPhysics().catch(() => undefined);
+  }, [sounds, interactive]);
+
+  // Roll button (pressed while tokens still move: the dice go as soon as they may)
+  const lastAuto = useRef(autoThrow);
+  const pendingAuto = useRef(false);
+  useEffect(() => {
+    if (autoThrow === lastAuto.current) return;
+    lastAuto.current = autoThrow;
+    pendingAuto.current = !ctl.autoThrow();
+  }, [autoThrow, ctl]);
+
+  const geo = useMemo(() => new RoundedBoxGeometry(DIE_SIZE, DIE_SIZE, DIE_SIZE, 4, DIE_EDGE_RADIUS), []);
   const mats = useMemo(
     () =>
       FACE_VALUES.map(
-        (v) => new THREE.MeshPhysicalMaterial({ map: faceTexture(v), roughness: 0.28, clearcoat: 0.6, clearcoatRoughness: 0.2 }),
+        (v) =>
+          new THREE.MeshPhysicalMaterial({
+            map: faceTexture(v),
+            roughness: 0.28,
+            clearcoat: 0.6,
+            clearcoatRoughness: 0.2,
+            emissive: new THREE.Color('#ffd27a'),
+            emissiveIntensity: 0,
+          }),
       ),
+    [],
+  );
+  const ringMat = useMemo(
+    () => new THREE.MeshBasicMaterial({ color: '#ffe2a0', transparent: true, opacity: 0, depthWrite: false, toneMapped: false }),
+    [],
+  );
+  const hitMat = useMemo(
+    () => new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false, colorWrite: false }),
     [],
   );
   useEffect(
@@ -131,91 +206,164 @@ export function SgDice({ animator, onClick }: SgDiceProps) {
         m.map?.dispose();
         m.dispose();
       }
+      ringMat.dispose();
+      hitMat.dispose();
     },
-    [geo, mats],
+    [geo, mats, ringMat, hitMat],
   );
 
-  const dice = [useRef<THREE.Mesh>(null), useRef<THREE.Mesh>(null)];
-  const plans = useRef<ThrowPlan[] | null>(null);
-  const tmpQ = useMemo(() => new THREE.Quaternion(), []);
-  const yawQ = useMemo(() => new THREE.Quaternion(), []);
-  const Y = useMemo(() => new THREE.Vector3(0, 1, 0), []);
+  const bodies = useRef<(THREE.Group | null)[]>([]);
+  const pips = useRef<(THREE.Mesh | null)[]>([]);
+  const rings = useRef<(THREE.Mesh | null)[]>([]);
+  const glow = useRef(0);
   const hovered = useRef(false);
-  const hoverScale = useRef(1);
+  const shown = useRef(animator.diceShown);
 
-  useFrame((st, dt) => {
-    const now = st.clock.elapsedTime * 1000;
-    const roll = animator.dice;
-    const rolling = roll && now < roll.start + roll.ms;
-    hoverScale.current += ((hovered.current && !rolling ? 1.06 : 1) - hoverScale.current) * (1 - Math.exp(-dt * 12));
+  // ---- pointer → hand ----
+  const drag = useRef<{ id: number; x: number; y: number; at: number; moved: number; touch: boolean } | null>(null);
+  const raycaster = useMemo(() => new THREE.Raycaster(), []);
+  const ndc = useMemo(() => new THREE.Vector2(), []);
+  const hit = useMemo(() => new THREE.Vector3(), []);
 
-    if (roll && (!plans.current || plans.current[0].id !== roll.id)) {
-      plans.current = roll.values.map((v, i) => {
-        const [rx, rz] = REST[i];
-        const [sx, sz] = [rx * 0.6 + (Math.random() - 0.5) * 0.6, HALF + 1.4];
-        const [wx, wz] = fromViewer(sx, sz, roll.az);
-        const [ex, ez] = fromViewer(rx + (Math.random() - 0.5) * 0.25, rz + (Math.random() - 0.5) * 0.25, roll.az);
-        const yaw = Math.random() * Math.PI * 2;
-        const final = new THREE.Quaternion().setFromAxisAngle(Y, yaw).multiply(upright(v));
-        const axis = new THREE.Vector3(Math.random() - 0.5, Math.random() * 0.4, Math.random() - 0.5).normalize();
-        return {
-          id: roll.id,
-          start: new THREE.Vector3(wx, GROUND + 2.4 + i * 0.2, wz),
-          rest: new THREE.Vector3(ex, GROUND, ez),
-          final,
-          axis,
-          spin: Math.PI * 2 * (2.2 + Math.random()),
-          delay: i * 70,
-        };
-      });
+  const handAt = (clientX: number, clientY: number, touch: boolean) => {
+    const rect = gl.domElement.getBoundingClientRect();
+    ndc.set(((clientX - rect.left) / rect.width) * 2 - 1, -((clientY - (touch ? TOUCH_LIFT_PX : 0) - rect.top) / rect.height) * 2 + 1);
+    raycaster.setFromCamera(ndc, camera);
+    if (raycaster.ray.intersectPlane(HAND_PLANE, hit)) ctl.setHandTarget(hit);
+  };
+
+  const endDrag = useRef<(e: PointerEvent) => void>(() => undefined);
+  const moveDrag = useRef<(e: PointerEvent) => void>(() => undefined);
+  moveDrag.current = (e: PointerEvent) => {
+    const d = drag.current;
+    if (!d || e.pointerId !== d.id) return;
+    e.preventDefault();
+    d.moved = Math.max(d.moved, Math.hypot(e.clientX - d.x, e.clientY - d.y));
+    handAt(e.clientX, e.clientY, d.touch);
+  };
+  endDrag.current = (e: PointerEvent) => {
+    const d = drag.current;
+    if (!d || e.pointerId !== d.id) return;
+    drag.current = null;
+    const el = gl.domElement;
+    if (el.hasPointerCapture(e.pointerId)) el.releasePointerCapture(e.pointerId);
+    el.removeEventListener('pointermove', onMove);
+    el.removeEventListener('pointerup', onUp);
+    el.removeEventListener('pointercancel', onUp);
+    if (controls) controls.enabled = true;
+    document.body.style.cursor = '';
+    const tap = performance.now() - d.at < TAP_MS && d.moved < TAP_PX;
+    ctl.letGo(tap);
+  };
+  // stable listener identities for add/removeEventListener
+  const onMove = useMemo(() => (e: PointerEvent) => moveDrag.current(e), []);
+  const onUp = useMemo(() => (e: PointerEvent) => endDrag.current(e), []);
+
+  useEffect(
+    () => () => {
+      const el = gl.domElement;
+      el.removeEventListener('pointermove', onMove);
+      el.removeEventListener('pointerup', onUp);
+      el.removeEventListener('pointercancel', onUp);
+      if (drag.current && controls) controls.enabled = true;
+      document.body.style.cursor = '';
+    },
+    [gl, onMove, onUp, controls],
+  );
+
+  const down = (e: ThreeEvent<PointerEvent>) => {
+    if (!interactive || drag.current) return;
+    if (e.button !== 0 && e.pointerType === 'mouse') return;
+    if (!ctl.pickUp()) return;
+    e.stopPropagation();
+    const ne = e.nativeEvent;
+    ne.preventDefault();
+    const el = gl.domElement;
+    if (controls) controls.enabled = false;
+    try {
+      el.setPointerCapture(ne.pointerId);
+    } catch {
+      /* pointer already gone */
     }
+    el.addEventListener('pointermove', onMove, { passive: false });
+    el.addEventListener('pointerup', onUp);
+    el.addEventListener('pointercancel', onUp);
+    const touch = ne.pointerType !== 'mouse';
+    drag.current = { id: ne.pointerId, x: ne.clientX, y: ne.clientY, at: performance.now(), moved: 0, touch };
+    document.body.style.cursor = 'grabbing';
+    handAt(ne.clientX, ne.clientY, touch);
+  };
+  const over = (e: ThreeEvent<PointerEvent>) => {
+    e.stopPropagation();
+    hovered.current = true;
+    if (!drag.current && ctl.canPickUp()) document.body.style.cursor = 'grab';
+  };
+  const out = () => {
+    hovered.current = false;
+    if (!drag.current) document.body.style.cursor = '';
+  };
 
-    for (let i = 0; i < 2; i++) {
-      const mesh = dice[i].current;
-      if (!mesh) continue;
-      const plan = plans.current?.[i];
-      if (roll && plan) {
-        const u = Math.min(1, Math.max(0, (now - roll.start - plan.delay) / (roll.ms - plan.delay)));
-        const e = easeOutCubic(u);
-        mesh.position.lerpVectors(plan.start, plan.rest, e);
-        mesh.position.y = GROUND + bounceY(u, plan.start.y - GROUND);
-        tmpQ.setFromAxisAngle(plan.axis, plan.spin * (1 - easeOutCubic(Math.min(1, u / 0.9))));
-        mesh.quaternion.copy(tmpQ).multiply(plan.final);
-      } else {
-        // idle (nothing rolled yet in this session): lie on the centre showing the last values
-        const [rx, rz] = REST[i];
-        const [wx, wz] = fromViewer(rx, rz, animator.diceAz);
-        mesh.position.set(wx, GROUND, wz);
-        yawQ.setFromAxisAngle(Y, IDLE_YAW[i] + animator.diceAz);
-        mesh.quaternion.copy(yawQ).multiply(upright(animator.diceShown[i]));
+  useFrame((state, dt) => {
+    // the scene learned the values after we mounted (mid-turn mount, far-behind skip): show them
+    if (animator.diceShown !== shown.current) {
+      shown.current = animator.diceShown;
+      ctl.showValues(animator.diceShown);
+    }
+    if (pendingAuto.current) {
+      if (!ctl.env.canRoll || ctl.mode !== 'rest') pendingAuto.current = false;
+      else if (ctl.autoThrow()) pendingAuto.current = false;
+    }
+    ctl.update(state.clock.elapsedTime * 1000, dt);
+    if (drag.current && document.body.style.cursor !== 'grabbing') document.body.style.cursor = 'grabbing';
+
+    const active = ctl.canPickUp();
+    glow.current += ((active ? 1 : 0) - glow.current) * (1 - Math.exp(-dt * 6));
+    const pulse = 0.5 + 0.5 * Math.sin(state.clock.elapsedTime * 3);
+    // hovering dice you may pick up: they lift a hair, as if the hand were already under them
+    const lift = active && hovered.current ? 0.05 + 0.02 * Math.sin(state.clock.elapsedTime * 6) : 0;
+    for (let i = 0; i < ctl.count; i++) {
+      const g = bodies.current[i];
+      if (g) {
+        g.position.copy(ctl.pos[i]);
+        g.position.y += lift;
+        g.quaternion.copy(ctl.quat[i]);
       }
-      mesh.scale.setScalar(hoverScale.current);
+      pips.current[i]?.quaternion.copy(ctl.pip[i]);
+      const r = rings.current[i];
+      if (r) {
+        r.visible = glow.current > 0.01;
+        r.position.set(ctl.pos[i].x, surfaceAt(ctl.pos[i].x, ctl.pos[i].z) + 0.006, ctl.pos[i].z);
+        r.scale.setScalar(0.95 + 0.1 * pulse);
+      }
     }
+    const e = glow.current * (0.05 + 0.12 * pulse) + (ctl.inHand ? 0.04 : 0);
+    for (const m of mats) m.emissiveIntensity = e;
+    ringMat.opacity = glow.current * (0.3 + 0.35 * pulse);
   });
-
-  const handlers = onClick
-    ? {
-        onClick: (e: ThreeEvent<MouseEvent>) => {
-          if (e.delta > 8) return;
-          e.stopPropagation();
-          onClick();
-        },
-        onPointerOver: (e: ThreeEvent<PointerEvent>) => {
-          e.stopPropagation();
-          hovered.current = true;
-          document.body.style.cursor = 'pointer';
-        },
-        onPointerOut: () => {
-          hovered.current = false;
-          document.body.style.cursor = '';
-        },
-      }
-    : {};
 
   return (
     <>
-      {dice.map((ref, i) => (
-        <mesh key={i} ref={ref} geometry={geo} material={mats} castShadow receiveShadow {...handlers} />
+      {Array.from({ length: DICE_COUNT }, (_, i) => (
+        <group key={i} ref={(el) => void (bodies.current[i] = el)}>
+          <mesh ref={(el) => void (pips.current[i] = el)} geometry={geo} material={mats} castShadow receiveShadow />
+          {interactive && (
+            // generous, invisible grab area (fingers are bigger than a die); one grab takes both dice
+            <mesh material={hitMat} onPointerDown={down} onPointerOver={over} onPointerOut={out}>
+              <sphereGeometry args={[0.62, 12, 8]} />
+            </mesh>
+          )}
+        </group>
+      ))}
+      {Array.from({ length: DICE_COUNT }, (_, i) => (
+        <mesh
+          key={`ring-${i}`}
+          ref={(el) => void (rings.current[i] = el)}
+          rotation={[-Math.PI / 2, 0, 0]}
+          visible={false}
+          material={ringMat}
+        >
+          <ringGeometry args={[0.4, 0.5, 40]} />
+        </mesh>
       ))}
     </>
   );

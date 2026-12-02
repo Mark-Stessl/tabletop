@@ -1,6 +1,6 @@
 // Stadtgold lobby: room code + invite link, up to 8 seats, character picker, host settings, start.
 
-import { useEffect, useRef } from 'react';
+import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { toast } from 'sonner';
 import { SG_MAX_PLAYERS, SG_MIN_PLAYERS, SG_TOKENS, type RoomInfo, type SgSeat, type SgToken, type stadtgold } from '@tabletop/shared';
@@ -11,6 +11,8 @@ import { copyText, CrownIcon, DoorIcon, EASE_OUT, HostChip, LinkIcon, SPRING, XI
 import { TokenIcon } from './TokenIcon';
 import { SettingsForm } from './SettingsForm';
 import { pcs, TOKEN_NAME } from './sg';
+
+const CharacterPreview = lazy(() => import('./CharacterPreview'));
 
 interface Props {
   room: RoomInfo;
@@ -32,6 +34,9 @@ export function SgLobby({ room, seats, settings, playerId, isHost, hostTab, onPi
   const missingToken = seats.filter((s) => !s.token);
   const canStart = isHost && count >= SG_MIN_PLAYERS && missingToken.length === 0;
   const host = seats.find((s) => s.id === room.hostId);
+  // the figure shown in the 3D preview: the one hovered/focused, else my own pick
+  const [focusTok, setFocusTok] = useState<SgToken | null>(null);
+  const previewTok = focusTok ?? me?.token ?? null;
 
   const seen = useRef<Set<string> | null>(null);
   const ids = seats.map((p) => p.id).join(',');
@@ -157,7 +162,14 @@ export function SgLobby({ room, seats, settings, playerId, isHost, hostTab, onPi
             <h2 id="sg-picker-title" className="sg-panel-title">
               Wähle deine Figur
             </h2>
-            <div className="sg-picker__grid" role="group" aria-labelledby="sg-picker-title">
+            {previewTok && (
+              <div style={{ height: 190, margin: '0 0 10px', borderRadius: 12, overflow: 'hidden', background: 'rgba(255,232,204,.05)' }}>
+                <Suspense fallback={null}>
+                  <CharacterPreview token={previewTok} color={seats.find((s) => s.token === previewTok)?.color ?? me?.color ?? '#d9a521'} lang="de" />
+                </Suspense>
+              </div>
+            )}
+            <div className="sg-picker__grid" role="group" aria-labelledby="sg-picker-title" onMouseLeave={() => setFocusTok(null)}>
               {SG_TOKENS.map((t) => {
                 const owner = seats.find((s) => s.token === t);
                 const mine = !!me && owner?.id === me.id;
@@ -171,6 +183,8 @@ export function SgLobby({ room, seats, settings, playerId, isHost, hostTab, onPi
                     data-taken={taken || undefined}
                     aria-pressed={mine}
                     disabled={taken || !me}
+                    onMouseEnter={() => setFocusTok(t)}
+                    onFocus={() => setFocusTok(t)}
                     style={pcs(owner?.color ?? me?.color ?? '#d9a521')}
                     onClick={() => {
                       if (mine) return;

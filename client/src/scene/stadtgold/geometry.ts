@@ -42,7 +42,7 @@ export const PLAQUE_INSET = 0.05;
 export const JAIL_CELL = 1.4;
 export const VISIT_STRIP = CORNER - JAIL_CELL;
 
-/** token footprint (radius) and height, shared by layout and hop clearance */
+/** footprint (radius) and height of the fallback pawn; characters bring their own (characters/types.ts) */
 export const TOKEN_R = 0.19;
 export const TOKEN_H = 0.76;
 
@@ -184,83 +184,195 @@ export const DECK_SPOTS = {
   community: { x: 3.25, z: 3.25, yaw: Math.PI / 4, w: 1.75, d: 2.5 },
 } as const;
 
-// ---------- token layout ----------
+// ---------- character layout ----------
+//
+// Characters have different footprints (radius of their ground circle, see characters/types.ts).
+// Up to 8 share a space: they are packed in rows (largest first), side by side along the board edge,
+// and kept in the middle of a side space (between the name and the price) while they fit there.
 
-const LAYOUT_GAP = 0.03;
-/** small groups stay together instead of spreading over the whole space */
-const MAX_SPACING = 2 * TOKEN_R + 0.2;
-
-/**
- * Up to ~9 token positions (local, centred on 0) in an aw x ad area: the grid (cols x rows) with the
- * widest spacing wins; rows are filled first, the last row is centred.
- */
-export function gridSlots(n: number, aw: number, ad: number): Vec2[] {
-  if (n <= 0) return [];
-  if (n === 1) return [[0, 0]];
-  const foot = 2 * TOKEN_R + LAYOUT_GAP;
-  let best: { cols: number; rows: number; sx: number; sz: number; score: number } | null = null;
-  for (let cols = 1; cols <= n; cols++) {
-    const rows = Math.ceil(n / cols);
-    if (cols * (rows - 1) >= n) continue;
-    const sx = cols > 1 ? Math.min(MAX_SPACING, (aw - 2 * TOKEN_R) / (cols - 1)) : Infinity;
-    const sz = rows > 1 ? Math.min(MAX_SPACING, (ad - 2 * TOKEN_R) / (rows - 1)) : Infinity;
-    const score = Math.min(sx, sz, MAX_SPACING) + (Math.min(sx, sz) >= foot ? 1 : 0) - Math.abs(cols - rows) * 0.001;
-    // ties go to more columns: tokens side by side along the board edge read better
-    if (!best || score >= best.score) best = { cols, rows, sx, sz, score };
-  }
-  const { cols, rows } = best!;
-  const sx = Number.isFinite(best!.sx) ? best!.sx : 0;
-  const sz = Number.isFinite(best!.sz) ? best!.sz : 0;
-  const out: Vec2[] = [];
-  for (let r = 0; r < rows; r++) {
-    const cnt = r < rows - 1 ? cols : n - cols * (rows - 1);
-    for (let c = 0; c < cnt; c++) out.push([(c - (cnt - 1) / 2) * sx, (r - (rows - 1) / 2) * sz]);
-  }
-  return out;
-}
+/** minimum gap between two footprints */
+export const LAYOUT_GAP = 0.03;
+/** extra gap small groups may spread to (they stay together instead of filling the space) */
+const MAX_EXTRA_GAP = 0.12;
+/** characters never shrink below this to fit a crowded space */
+const MIN_LAYOUT_SCALE = 0.7;
 
 export type SlotArea = 'space' | 'jail' | 'visiting';
 
+export interface Arrangement {
+  /** world (x, z) per footprint, in input order */
+  pts: Vec2[];
+  /** uniform scale applied to every character of the group (1 unless the area is too small) */
+  scale: number;
+}
+
+interface RowPlan {
+  rows: number[][];
+  w: number;
+  d: number;
+}
+
+function planRows(order: number[], radii: number[], cols: number): RowPlan {
+  const rows: number[][] = [];
+  for (let i = 0; i < order.length; i += cols) rows.push(order.slice(i, i + cols));
+  let w = 0;
+  let d = 0;
+  for (const row of rows) {
+    const rw = row.reduce((a, k) => a + 2 * radii[k], 0) + LAYOUT_GAP * (row.length - 1);
+    w = Math.max(w, rw);
+    d += 2 * Math.max(...row.map((k) => radii[k]));
+  }
+  d += LAYOUT_GAP * (rows.length - 1);
+  return { rows, w, d };
+}
+
 /**
- * World (x, z) of `n` tokens standing on a space. `area`: 'jail' = inside the jail cell,
- * 'visiting' = on the outer L of the jail corner, 'space' = everything else.
+ * Pack circles of `radii` into an aw x ad rectangle centred on (0, 0) (local x along the board
+ * edge, z inward -> outward). `band` = preferred z range (kept free of the printed name / price):
+ * used whenever the group fits there. Returns local points in input order and a shrink factor.
  */
-export function slotPositions(index: number, n: number, area: SlotArea = 'space'): Vec2[] {
+export function packCircles(radii: number[], aw: number, ad: number, band?: [number, number]): { pts: Vec2[]; scale: number } {
+  const n = radii.length;
+  if (n === 0) return { pts: [], scale: 1 };
+  const bz0 = band ? Math.max(-ad / 2, band[0]) : -ad / 2;
+  const bz1 = band ? Math.min(ad / 2, band[1]) : ad / 2;
+  const order = radii.map((_, i) => i).sort((a, b) => radii[b] - radii[a] || a - b);
+  let best: { plan: RowPlan; tier: number; key: number } | null = null;
+  for (let cols = n; cols >= 1; cols--) {
+    const plan = planRows(order, radii, cols);
+    const ratio = Math.max(plan.w / aw, plan.d / ad);
+    // tier 0: fits the preferred band, 1: fits the whole area, 2: needs shrinking
+    const tier = plan.w <= aw && plan.d <= bz1 - bz0 ? 0 : ratio <= 1 ? 1 : 2;
+    const key = tier === 0 ? plan.d + plan.w * 0.01 : ratio;
+    if (!best || tier < best.tier || (tier === best.tier && key < best.key - 1e-9)) best = { plan, tier, key };
+  }
+  const { plan, tier } = best!;
+  const ratio = Math.max(plan.w / aw, plan.d / ad);
+  const scale = tier === 2 ? Math.max(MIN_LAYOUT_SCALE, 1 / ratio) : 1;
+  const r = radii.map((v) => v * scale);
+  const [z0, z1] = tier === 0 ? [bz0, bz1] : [-ad / 2, ad / 2];
+
+  const rowD = plan.rows.map((row) => 2 * Math.max(...row.map((k) => r[k])));
+  const sumD = rowD.reduce((a, b) => a + b, 0);
+  const gz = plan.rows.length > 1 ? Math.min(LAYOUT_GAP + MAX_EXTRA_GAP, Math.max(LAYOUT_GAP * scale, (z1 - z0 - sumD) / (plan.rows.length - 1))) : 0;
+  const totalD = sumD + gz * (plan.rows.length - 1);
+  const pts: Vec2[] = new Array(n);
+  let z = (z0 + z1) / 2 - totalD / 2;
+  plan.rows.forEach((row, ri) => {
+    const cz = z + rowD[ri] / 2;
+    const sumW = row.reduce((a, k) => a + 2 * r[k], 0);
+    const gx = row.length > 1 ? Math.min(LAYOUT_GAP + MAX_EXTRA_GAP, Math.max(LAYOUT_GAP * scale, (aw - sumW) / (row.length - 1))) : 0;
+    let x = -(sumW + gx * (row.length - 1)) / 2;
+    // alternate rows are mirrored so the big ones don't all line up on one side
+    const flip = ri % 2 === 1 ? -1 : 1;
+    for (const k of row) {
+      pts[k] = [flip * (x + r[k]), cz];
+      x += 2 * r[k] + gx;
+    }
+    z += rowD[ri] + gz;
+  });
+  return { pts, scale };
+}
+
+/** side spaces: footprints stay between the colour bar and the outer edge… */
+const SIDE_Z0 = -CORNER / 2 + COLOR_BAR + 0.04;
+const SIDE_Z1 = CORNER / 2 - 0.06;
+/** …and, while they fit, between the printed name and the price */
+const SIDE_BAND: [number, number] = [-0.17, 0.6];
+
+/**
+ * Where characters with footprints `radii` stand on a space (world x, z) and how much they shrink.
+ * `area`: 'jail' = inside the jail cell, 'visiting' = on the outer L of the jail corner.
+ */
+export function arrangeOnSpace(index: number, radii: number[], area: SlotArea = 'space'): Arrangement {
   const r = spaceRect(index);
-  if (n <= 0) return [];
+  const n = radii.length;
+  if (n === 0) return { pts: [], scale: 1 };
   if (r.corner && index === JAIL_INDEX && area !== 'space') {
     const [sx, sz] = CORNER_SIGN[r.side];
     if (area === 'jail') {
       const c = HALF - VISIT_STRIP - JAIL_CELL / 2;
       const a = JAIL_CELL - 0.14;
-      return gridSlots(n, a, a).map(([x, z]) => [sx * c + x, sz * c + z] as Vec2);
+      const { pts, scale } = packCircles(radii, a, a);
+      return { pts: pts.map(([x, z]) => [sx * c + x, sz * c + z] as Vec2), scale };
     }
-    // the L: from the end of the strip along x, through the outer corner, to the end of the strip along z
-    const m = HALF - VISIT_STRIP / 2;
-    const end = HALF - CORNER + TOKEN_R + 0.01;
-    const arm = m - end;
-    // the corner slot first, then alternating arms: one arm holds ceil((n-1)/2) slots
-    const sp = Math.min(0.5, arm / Math.max(1, Math.ceil((n - 1) / 2)));
-    const out: Vec2[] = [];
-    for (let j = 0; j < n; j++) {
-      // corner first, then alternate between the two arms
-      const step = Math.ceil(j / 2) * sp * (j % 2 === 1 ? 1 : -1);
-      const s = Math.max(-arm, Math.min(arm, step));
-      out.push(s >= 0 ? [sx * (m - s), sz * m] : [sx * m, sz * (m + s)]);
-    }
-    return out;
+    return arrangeVisiting(radii, sx, sz);
   }
   if (r.corner) {
     const a = CORNER - 0.3;
-    return gridSlots(n, a, a).map(([x, z]) => {
-      const [wx, wz] = localToWorld(r.side, x, z);
-      return [r.cx + wx, r.cz + wz] as Vec2;
-    });
+    const { pts, scale } = packCircles(radii, a, a);
+    return {
+      pts: pts.map(([x, z]) => {
+        const [wx, wz] = localToWorld(r.side, x, z);
+        return [r.cx + wx, r.cz + wz] as Vec2;
+      }),
+      scale,
+    };
   }
-  const z0 = -r.d / 2 + COLOR_BAR + 0.04;
-  const z1 = r.d / 2 - 0.06;
   const aw = r.w - 0.08;
-  return gridSlots(n, aw, z1 - z0).map(([x, z]) => spaceLocalToWorld(index, x, z + (z0 + z1) / 2));
+  const mid = (SIDE_Z0 + SIDE_Z1) / 2;
+  const { pts, scale } = packCircles(radii, aw, SIDE_Z1 - SIDE_Z0, [SIDE_BAND[0] - mid, SIDE_BAND[1] - mid]);
+  return { pts: pts.map(([x, z]) => spaceLocalToWorld(index, x, z + mid)), scale };
+}
+
+/** "just visiting": along the outer L of the jail corner, the corner spot first, then alternating arms */
+function arrangeVisiting(radii: number[], sx: number, sz: number): Arrangement {
+  const m = HALF - VISIT_STRIP / 2;
+  const end = HALF - CORNER + 0.01;
+  const arm = m - end;
+  // distance along each arm (0 = the corner spot): place outward, the arms filled alternately
+  const reach = [0, 0];
+  const used = [0, 0];
+  const placed: { arm: number; s: number }[] = [];
+  radii.forEach((rad, j) => {
+    if (j === 0) {
+      placed.push({ arm: 0, s: 0 });
+      reach[0] = reach[1] = rad;
+      return;
+    }
+    const a = used[0] <= used[1] ? 0 : 1;
+    const s = reach[a] + LAYOUT_GAP + 0.05 + rad;
+    placed.push({ arm: a, s });
+    reach[a] = s + rad;
+    used[a]++;
+  });
+  const longest = Math.max(reach[0], reach[1]);
+  const scale = longest > arm ? Math.max(MIN_LAYOUT_SCALE, arm / longest) : 1;
+  const pts = placed.map(({ arm: a, s }) => {
+    const v = s * scale;
+    return (a === 0 ? [sx * (m - v), sz * m] : [sx * m, sz * (m - v)]) as Vec2;
+  });
+  return { pts, scale };
+}
+
+/**
+ * The point a character walks through on space `index` (the middle of where figures stand; the
+ * outer L for the jail corner).
+ */
+export function lanePoint(index: number): Vec2 {
+  const i = ((index % 40) + 40) % 40;
+  if (i === JAIL_INDEX) {
+    const [sx, sz] = CORNER_SIGN[sideOf(i)];
+    const m = HALF - VISIT_STRIP / 2;
+    return [sx * m, sz * m];
+  }
+  const r = spaceRect(i);
+  if (r.corner) return [r.cx, r.cz];
+  return spaceLocalToWorld(i, 0, (SIDE_BAND[0] + SIDE_BAND[1]) / 2);
+}
+
+/** Keep a walking point on the ring of spaces (not on the centre panel, not off the print). */
+export function clampToRing(x: number, z: number, margin = 0.12): Vec2 {
+  const lim = HALF - margin;
+  let cx = Math.max(-lim, Math.min(lim, x));
+  let cz = Math.max(-lim, Math.min(lim, z));
+  const inner = INNER_HALF + margin;
+  if (Math.abs(cx) < inner && Math.abs(cz) < inner) {
+    // inside the centre panel: push out through the nearest edge
+    if (inner - Math.abs(cx) < inner - Math.abs(cz)) cx = Math.sign(cx || 1) * inner;
+    else cz = Math.sign(cz || 1) * inner;
+  }
+  return [cx, cz];
 }
 
 /** Is world (x, z) on the board (for hop clearance: the surface there is the print, not the table)? */

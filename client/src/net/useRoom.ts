@@ -9,6 +9,7 @@ import {
   type ClientMessage,
   type Color,
   type DiceThrow,
+  type DiceThrow2,
   type ErrorCode,
   type GameEvent,
   type GameId,
@@ -20,6 +21,7 @@ import {
   type stadtgold,
 } from '@tabletop/shared';
 import { emitRemotePose, setPoseSender, setPreroll } from './diceLink';
+import { emitSgRemotePose, setSgPoseSender, setSgPreroll } from './sgDiceLink';
 import { GuestTransport } from './guest';
 import { HostTransport } from './host';
 import { hostSnapshotFor } from './hostStore';
@@ -263,6 +265,21 @@ export function useRoom() {
           const st = msg.state;
           if (st.phase !== 'playing' || st.dice !== null || msg.events.some((e) => e.type === 'rolled')) setPreroll(null);
         }
+        // Stadtgold physical dice: same side channel idea
+        if (msg.t === 'sgPreroll') {
+          setSgPreroll({ dice: [msg.dice[0], msg.dice[1]], seq: msg.seq });
+          return;
+        }
+        if (msg.t === 'sgDicePose') {
+          emitSgRemotePose(msg.playerId, msg.p);
+          return;
+        }
+        if (msg.t === 'sgState') {
+          // a roll used up the pre-rolled pair; the host sends the next one (right after this) when due
+          const g = msg.game;
+          const due = !!g && (g.phase === 'awaitRoll' || g.phase === 'jailDecision');
+          if (!due || msg.events.some((e) => e.type === 'diceRolled' && !e.forRent)) setSgPreroll(null);
+        }
         if (msg.t === 'welcome') {
           const s = { code: msg.room.code, playerId: msg.playerId, secret: msg.secret };
           sessionRef.current = s;
@@ -358,9 +375,12 @@ export function useRoom() {
 
   useEffect(() => {
     setPoseSender((p) => transportRef.current?.send({ t: 'dicePose', p }));
+    setSgPoseSender((p) => transportRef.current?.send({ t: 'sgDicePose', p }));
     return () => {
       setPoseSender(null);
       setPreroll(null);
+      setSgPoseSender(null);
+      setSgPreroll(null);
     };
   }, []);
 
@@ -386,8 +406,9 @@ export function useRoom() {
       // ---- Stadtgold ----
       sgPickToken: (token: SgToken) => send({ t: 'sgPickToken', token }),
       sgSettings: (settings: stadtgold.SettingsInput) => send({ t: 'sgSettings', settings }),
-      /** `action.seq` must be the current game.seq */
-      sgAction: (action: stadtgold.Action) => send({ t: 'sgAction', action }),
+      /** `action.seq` must be the current game.seq; `t` = recorded physical throw (roll actions only) */
+      sgAction: (action: stadtgold.Action, t?: DiceThrow2) =>
+        send(t && action.type === 'roll' ? { t: 'sgAction', action, throw: t } : { t: 'sgAction', action }),
       leave: () => {
         send({ t: 'leave' });
         closeTransport(true);

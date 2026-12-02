@@ -52,6 +52,9 @@ export function SettingsForm({ settings, readOnly, onChange }: Props) {
           <span className="sg-switch__thumb" />
         </button>
       </div>
+      <SwitchRow id="sg-nobuild" label="Im Gefängnis nicht bauen" checked={h.noBuildInJail} readOnly={readOnly} onChange={(v) => house({ noBuildInJail: v })} />
+      <SwitchRow id="sg-dbl-go" label="Doppeltes Startgeld bei Landung auf Start" hint="Wer genau auf Start landet, bekommt das Startgeld doppelt." checked={h.doubleGoOnLanding} readOnly={readOnly} onChange={(v) => house({ doubleGoOnLanding: v })} />
+      <SwitchRow id="sg-norent" label="Im Gefängnis keine Miete kassieren" checked={h.noRentInJail} readOnly={readOnly} onChange={(v) => house({ noRentInJail: v })} />
       <SelectRow
         id="sg-limit"
         label="Zeitlimit"
@@ -92,6 +95,20 @@ export function SettingsForm({ settings, readOnly, onChange }: Props) {
           ))}
         </div>
       </div>
+    </div>
+  );
+}
+
+function SwitchRow({ id, label, hint, checked, readOnly, onChange }: { id: string; label: string; hint?: string; checked: boolean; readOnly: boolean; onChange: (v: boolean) => void }) {
+  return (
+    <div className="sg-settings__row">
+      <span className="sg-settings__label" id={id + '-label'}>
+        {label}
+        {hint && <span className="sg-settings__hint">{hint}</span>}
+      </span>
+      <button type="button" role="switch" className="sg-switch" aria-checked={checked} aria-labelledby={id + '-label'} disabled={readOnly} onClick={() => onChange(!checked)}>
+        <span className="sg-switch__thumb" />
+      </button>
     </div>
   );
 }

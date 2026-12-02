@@ -4,28 +4,43 @@
 // stand, who owns what) runs a little behind the state; once the queue is empty the latest state is
 // applied again, so the scene can never drift from the truth.
 //
-// Token motion: a move is a chain of hop arcs. Dice moves hop space by space (clockwise); occupied
-// spaces are flown over in one longer arc instead of landed on; card and jail moves fly in one arc.
-// Every arc is raised until the mover's sole clears all other tokens it passes over (sampled on the
-// very curve that is rendered, see arcPoint).
+// Character motion: every figure has a profile (footprint, height, locomotion; see
+// characters/runtime/resolve.ts). Ground types (walk, waddle, slither, roll, drive…) travel along a
+// smooth track through the spaces they pass, with eased start/stop, stepping around figures in the
+// way and lifting only to clear them; 'float' glides along the same track a little above the board;
+// 'hop' types hop space to space (occupied spaces are flown over). Jail and long card moves are one
+// big leap for everybody. What can't be cleared is ghosted (the standing figure fades while the mover
+// passes). Reactions (celebrate, disappointed, …) are queued per figure after the related move.
 
 import * as THREE from 'three';
-import type { stadtgold } from '@tabletop/shared';
+import type { DiceThrow2, stadtgold } from '@tabletop/shared';
 import {
   BOARD_SIZE,
   JAIL_INDEX,
   PRINT_Y,
-  TOKEN_H,
-  TOKEN_R,
-  facingYaw,
+  SPACE_W,
+  arrangeOnSpace,
   fromViewer,
+  lanePoint,
   seatAzimuth,
-  slotPositions,
-  spacePosition,
-  surfaceY,
   type SlotArea,
   type Vec3,
 } from './geometry';
+import { REACTION_SECONDS, type Locomotion, type ReactionKind } from './characters/types';
+import { PAWN_PROFILE, type MotionProfile } from './characters/runtime/resolve';
+import {
+  arcPoint,
+  buildTrack,
+  clearArc,
+  sampleTrack,
+  travelDistance,
+  travelTime,
+  type Obstacle,
+  type Track,
+  type TrackSample,
+} from './characters/runtime/path';
+
+export type { MotionProfile } from './characters/runtime/resolve';
 
 export type AnimationSpeed = stadtgold.Settings['animationSpeed'];
 
@@ -69,7 +84,16 @@ export interface DiceRoll {
   ms: number;
   /** azimuth of the roller's seat: dice are thrown from that side */
   az: number;
+  /** the roller (physical dice: their own throw is confirmed by this roll) */
+  player: string;
+  /** recorded physical throw of both dice (absent: the dice renderer throws them itself) */
+  throw?: DiceThrow2;
+  /** physical dice: set by settleDice when both dice rest */
+  settled?: boolean;
 }
+
+/** physical dice: a roll step ends when both dice rest (settleDice); this is only the safety net */
+const DICE_WAIT_MAX_MS = 14_000;
 
 interface Arc {
   from: Vec3;
@@ -79,45 +103,62 @@ interface Arc {
   ms: number;
 }
 
-export function easeInOutSine(u: number) {
-  return 0.5 - 0.5 * Math.cos(Math.PI * u);
-}
-function easeInOutCubic(u: number) {
-  return u < 0.5 ? 4 * u * u * u : 1 - (-2 * u + 2) ** 3 / 2;
+/** a ground / float journey along a track (see characters/runtime/path.ts) */
+interface Travel {
+  track: Track;
+  /** absolute start (ms) */
+  t0: number;
+  /** cruise speed (units/s) and ramp length (s) */
+  v: number;
+  ramp: number;
+  /** seconds */
+  total: number;
+  /** turn to face the travel direction (off for small shuffles) */
+  face: boolean;
+  float: boolean;
 }
 
-/** Point on a hop arc at u in [0,1] (horizontal eased, vertical parabola over the straight line). */
-export function arcPoint(a: Vec3, b: Vec3, h: number, u: number, out: THREE.Vector3): THREE.Vector3 {
-  const e = easeInOutSine(u);
-  return out.set(a[0] + (b[0] - a[0]) * e, a[1] + (b[1] - a[1]) * u + h * 4 * u * (1 - u), a[2] + (b[2] - a[2]) * e);
+interface Reaction {
+  kind: ReactionKind;
+  start: number;
+  ms: number;
 }
 
-const tmp = new THREE.Vector3();
+/** one board space = one step (CharacterAnimState.stepPhase) */
+const STRIDE = SPACE_W;
+/** cruise speed of a dice move at normal animation speed (units/s) */
+export const CRUISE = 4.6;
+/** speed for making room / closing up on a space */
+const SHUFFLE = 1.6;
+const RAMP_S = 0.28;
+/** a walk never takes longer than this (s, at normal speed) */
+const WALK_CAP_S = 3.0;
+const FLOAT_LIFT = 0.16;
+export const GHOST_OPACITY = 0.35;
 
-/** Lowest apex lift >= h at which the arc a -> b clears every obstacle token and the board edge. */
-export function clearArc(a: Vec3, b: Vec3, h: number, obstacles: Vec3[]): number {
-  let need = h;
-  const reach = 2 * TOKEN_R * 0.97;
-  const N = 48;
-  for (let i = 1; i < N; i++) {
-    const u = i / N;
-    const para = 4 * u * (1 - u);
-    arcPoint(a, b, 0, u, tmp);
-    const base = tmp.y;
-    const sy = surfaceY(tmp.x, tmp.z);
-    if (base + need * para < sy + 0.005) need = Math.max(need, (sy + 0.005 - base) / para);
-    for (const o of obstacles) {
-      // tokens touching the take-off or landing spot can't be jumped over (they are making room)
-      if (Math.hypot(a[0] - o[0], a[2] - o[2]) < reach || Math.hypot(b[0] - o[0], b[2] - o[2]) < reach) continue;
-      const d = Math.hypot(tmp.x - o[0], tmp.z - o[2]);
-      if (d < reach) {
-        const req = (o[1] + TOKEN_H + 0.06 - base) / para;
-        if (req > need) need = req;
-      }
-    }
+/** how high a ground character may lift its feet to clear another figure (else: ghosting) */
+export function maxLiftFor(loc: Locomotion): number {
+  switch (loc) {
+    case 'walk':
+    case 'waddle':
+      return 1.15;
+    case 'heavyWalk':
+    case 'mechWalk':
+      return 0.7;
+    case 'float':
+    case 'hop':
+      return 3;
+    default:
+      // slither / roll / drive stay on the ground
+      return 0.18;
   }
-  return Math.min(need, 3.2);
 }
+
+function wrapAngle(a: number) {
+  return Math.atan2(Math.sin(a), Math.cos(a));
+}
+
+const sample: TrackSample = { x: 0, y: 0, z: 0, tx: 0, tz: 0, lift: 0, air: 0 };
 
 export class TokenMotion {
   readonly pos = new THREE.Vector3();
@@ -126,17 +167,35 @@ export class TokenMotion {
   restYaw = 0;
   arcs: Arc[] | null = null;
   pathStart = 0;
-  slide: { from: Vec3; to: Vec3; t0: number; ms: number } | null = null;
+  travel: Travel | null = null;
   /** 0..1 visibility (eliminated tokens shrink away) */
   scale = 0;
   scaleTarget = 1;
-  /** 0..1 landing squash, for the renderer */
-  squash = 0;
-  /** true while flying (renderer may tilt into the hop) */
-  airborne = false;
-  /** forward lean while airborne (radians) */
-  lean = 0;
-  private lastLand = -1e9;
+  /** keep visible until this time (ms), e.g. while the bankrupt reaction plays */
+  holdUntil = -1;
+  /** shrink factor of a crowded space */
+  layoutScale = 1;
+  layoutScaleTarget = 1;
+  profile: MotionProfile = PAWN_PROFILE;
+
+  // ---- animation outputs (CharacterAnimState) ----
+  /** travelling right now (a scheduled move that hasn't started yet doesn't count) */
+  moving = false;
+  stepPhase = 0;
+  /** 0..1 fraction of the current hop's apex */
+  airborne = 0;
+  /** travel speed, 1 = cruise at normal animation speed */
+  speedNorm = 0;
+  /** rad/s */
+  turnRate = 0;
+  reaction: { kind: ReactionKind; t: number } | null = null;
+  opacity = 1;
+  /** set by the animator each frame: another figure passes through this one */
+  ghost = false;
+
+  private dist = 0;
+  private reactQ: Reaction[] = [];
+  private curReact: Reaction | null = null;
 
   constructor(readonly id: string) {}
 
@@ -145,68 +204,151 @@ export class TokenMotion {
     return this.rest;
   }
 
+  /** footprint radius / height as currently drawn */
+  get radius() {
+    return this.profile.footprint * this.layoutScale;
+  }
+  get height() {
+    return this.profile.height * this.layoutScale;
+  }
+
   snapTo(p: Vec3, yaw: number) {
     this.rest = p;
     this.restYaw = yaw;
     this.arcs = null;
-    this.slide = null;
+    this.travel = null;
     this.pos.set(...p);
     this.yaw = yaw;
+    this.layoutScale = this.layoutScaleTarget;
+  }
+
+  /** queue a reaction (plays once the figure stands still; duplicates are dropped) */
+  react(kind: ReactionKind) {
+    if (this.curReact?.kind === kind || this.reactQ.some((r) => r.kind === kind)) return;
+    if (this.reactQ.length >= 2) this.reactQ.shift();
+    this.reactQ.push({ kind, start: 0, ms: REACTION_SECONDS[kind] * 1000 });
+  }
+
+  get busy() {
+    return this.arcs != null || this.travel != null;
   }
 
   update(now: number, dt: number) {
-    this.airborne = false;
+    const px = this.pos.x;
+    const pz = this.pos.z;
     let targetYaw = this.restYaw;
+    let rate = 5;
+    this.airborne = 0;
+    this.moving = false;
     if (this.arcs) {
       const t = now - this.pathStart;
       const last = this.arcs[this.arcs.length - 1];
       if (t >= last.t0 + last.ms) {
         this.arcs = null;
         this.pos.set(...this.rest);
-        this.lastLand = this.pathStart + last.t0 + last.ms;
-      } else {
+      } else if (t >= 0) {
         let arc = this.arcs[0];
         for (const a of this.arcs) if (t >= a.t0) arc = a;
         const u = Math.min(1, Math.max(0, (t - arc.t0) / arc.ms));
         arcPoint(arc.from, arc.to, arc.h, u, this.pos);
         const dx = arc.to[0] - arc.from[0];
         const dz = arc.to[2] - arc.from[2];
-        if (dx * dx + dz * dz > 1e-4) targetYaw = Math.atan2(dx, dz);
-        this.airborne = u > 0 && u < 1;
-        this.lean = Math.sin(Math.PI * u) * 0.18;
-        if (arc !== this.arcs[0]) this.lastLand = this.pathStart + arc.t0;
+        if (dx * dx + dz * dz > 1e-4) {
+          targetYaw = Math.atan2(dx, dz);
+          rate = 14;
+        }
+        this.airborne = arc.h > 1e-3 ? 4 * u * (1 - u) : 0;
+        this.stepPhase = u;
+        this.moving = true;
       }
-    } else if (this.slide) {
-      const s = this.slide;
-      const u = Math.min(1, Math.max(0, (now - s.t0) / s.ms));
-      const e = easeInOutCubic(u);
-      this.pos.set(s.from[0] + (s.to[0] - s.from[0]) * e, s.from[1] + (s.to[1] - s.from[1]) * e, s.from[2] + (s.to[2] - s.from[2]) * e);
-      if (u >= 1) this.slide = null;
+    } else if (this.travel) {
+      const tr = this.travel;
+      const t = (now - tr.t0) / 1000;
+      if (t >= tr.total) {
+        this.travel = null;
+        this.pos.set(...this.rest);
+      } else if (t >= 0) {
+        const L = tr.track.length;
+        const s = travelDistance(t, L, tr.v, tr.ramp);
+        sampleTrack(tr.track, s, sample);
+        let y = sample.y + sample.lift;
+        if (tr.float) {
+          // rise into a glide, bob, settle again
+          const env = Math.min(1, Math.min(s, L - s) / 0.45);
+          const e = env * env * (3 - 2 * env);
+          y += e * (FLOAT_LIFT + Math.sin(now * 0.007) * 0.025);
+        }
+        this.pos.set(sample.x, y, sample.z);
+        if (tr.face && (sample.tx || sample.tz)) {
+          targetYaw = Math.atan2(sample.tx, sample.tz);
+          rate = 16;
+        }
+        this.airborne = sample.air;
+        this.moving = true;
+      }
     } else {
       this.pos.set(...this.rest);
     }
-    if (!this.airborne) this.lean = 0;
-    // turn toward the travel direction / the space's outside, the short way round
-    let d = targetYaw - this.yaw;
-    d = Math.atan2(Math.sin(d), Math.cos(d));
-    this.yaw += d * (1 - Math.exp(-dt * 12));
-    this.scale += (this.scaleTarget - this.scale) * (1 - Math.exp(-dt * 10));
-    if (Math.abs(this.scale - this.scaleTarget) < 0.002) this.scale = this.scaleTarget;
-    const since = now - this.lastLand;
-    this.squash = since >= 0 && since < 160 ? Math.sin((Math.PI * since) / 160) : 0;
-  }
 
-  get moving() {
-    return this.arcs != null || this.slide != null;
+    // step phase + speed from the distance actually covered
+    const step = Math.hypot(this.pos.x - px, this.pos.z - pz);
+    const valid = step < 1.5 && dt > 0;
+    if (this.travel && this.moving) {
+      if (valid) this.dist += step;
+      this.stepPhase = (this.dist / STRIDE) % 1;
+    } else if (!this.moving) {
+      this.dist = 0;
+      this.stepPhase = 0;
+    }
+    const inst = valid && this.moving ? step / dt / CRUISE : 0;
+    this.speedNorm += (Math.min(2, inst) - this.speedNorm) * (1 - Math.exp(-dt * 12));
+    if (this.speedNorm < 1e-3) this.speedNorm = 0;
+
+    // turn toward the travel direction / the viewer, the short way round
+    const d = wrapAngle(targetYaw - this.yaw);
+    const turn = d * (1 - Math.exp(-dt * rate));
+    this.yaw = wrapAngle(this.yaw + turn);
+    const tr = dt > 0 ? turn / dt : 0;
+    this.turnRate += (tr - this.turnRate) * (1 - Math.exp(-dt * 10));
+
+    const want = now < this.holdUntil ? 1 : this.scaleTarget;
+    this.scale += (want - this.scale) * (1 - Math.exp(-dt * 10));
+    if (Math.abs(this.scale - want) < 0.002) this.scale = want;
+    this.layoutScale += (this.layoutScaleTarget - this.layoutScale) * (1 - Math.exp(-dt * 6));
+    const op = this.ghost ? GHOST_OPACITY : 1;
+    this.opacity += (op - this.opacity) * (1 - Math.exp(-dt * (this.ghost ? 18 : 6)));
+    if (Math.abs(this.opacity - op) < 0.003) this.opacity = op;
+
+    // reactions: one at a time, after the figure has come to rest
+    if (this.curReact && now >= this.curReact.start + this.curReact.ms) this.curReact = null;
+    if (!this.curReact && this.reactQ.length && !this.busy) {
+      this.curReact = this.reactQ.shift()!;
+      this.curReact.start = now;
+    }
+    this.reaction = this.curReact ? { kind: this.curReact.kind, t: Math.min(1, Math.max(0, (now - this.curReact.start) / this.curReact.ms)) } : null;
   }
 }
 
 type Step =
-  | { kind: 'dice'; player: string; dice: [number, number] }
-  | { kind: 'move'; player: string; from: number; to: number; reason: stadtgold.MoveReason }
+  | { kind: 'dice'; player: string; dice: [number, number]; throw?: DiceThrow2 }
+  | { kind: 'move'; player: string; from: number; to: number; reason: stadtgold.MoveReason; passedGo: boolean }
   | { kind: 'jail'; player: string; inJail: boolean }
   | { kind: 'props'; apply: (p: PropsView) => void }
-  | { kind: 'hide'; player: string };
+  | { kind: 'hide'; player: string }
+  /** zero-length: queues a reaction on the figure (it plays once the figure stands still) */
+  | { kind: 'react'; player: string; reaction: ReactionKind };
+
+/** what a token needs for layout and paths */
+interface Rest {
+  pos: Vec3;
+  yaw: number;
+  scale: number;
+}
+
+/** money received for these reasons makes a figure celebrate… */
+const CHEER_REASONS = new Set<stadtgold.PayReason>(['go', 'rent', 'card', 'pot', 'auction']);
+/** …paying for these makes it disappointed */
+const SIGH_REASONS = new Set<stadtgold.PayReason>(['rent', 'tax', 'jailFine', 'card', 'mortgageInterest']);
 
 interface ViewToken {
   space: number;
@@ -247,6 +389,17 @@ export class SgAnimator {
   diceShown: [number, number] = [5, 2];
   diceAz = 0;
   private diceId = 0;
+  /** set by the physical dice renderer: a roll step waits for settleDice instead of a fixed time */
+  physicalDice = false;
+
+  /** Physical dice: both dice of `roll` rest; the queue moves on (tokens start moving). */
+  settleDice(roll: DiceRoll) {
+    if (roll.settled) return;
+    roll.settled = true;
+    if (this.dice === roll && this.current?.kind === 'dice') {
+      this.currentEnd = Math.min(this.currentEnd, this.now + STEP_SETTLE_MS * this.speed);
+    }
+  }
 
   // ---------- React bindings ----------
   subscribe = (fn: () => void) => {
@@ -313,12 +466,46 @@ export class SgAnimator {
         m = new TokenMotion(p.id);
         this.motions.set(p.id, m);
       }
+      m.profile = this.profileOf(p.id);
       m.scaleTarget = p.hidden ? 0 : 1;
       if (!r) continue;
+      m.layoutScaleTarget = r.scale;
       if (fresh || snap) {
         m.snapTo(r.pos, r.yaw);
         if (snap) m.scale = m.scaleTarget;
       } else this.glide(m, r.pos, r.yaw, this.now);
+    }
+  }
+
+  // ---------- character profiles ----------
+
+  private profiles = new Map<string, MotionProfile>();
+
+  private profileOf(id: string): MotionProfile {
+    return this.profiles.get(id) ?? PAWN_PROFILE;
+  }
+
+  /**
+   * Footprint / height / locomotion per player (from the chosen characters). Re-arranges the
+   * figures when something changed: instantly before the first frame, else they shuffle over.
+   */
+  setProfiles(profiles: Map<string, MotionProfile>) {
+    let changed = false;
+    for (const [id, p] of profiles) {
+      const old = this.profiles.get(id);
+      if (!old || old.footprint !== p.footprint || old.height !== p.height || old.locomotion !== p.locomotion) changed = true;
+    }
+    if (!changed) return;
+    this.profiles = new Map(profiles);
+    for (const [id, m] of this.motions) m.profile = this.profileOf(id);
+    if (this.current || this.queue.length) return; // the next truth re-arranges
+    const rests = this.layout();
+    for (const [id, m] of this.motions) {
+      const r = rests.get(id);
+      if (!r) continue;
+      m.layoutScaleTarget = r.scale;
+      if (this.lastFrame < 0) m.snapTo(r.pos, r.yaw);
+      else this.glide(m, r.pos, r.yaw, this.now);
     }
   }
 
@@ -331,8 +518,14 @@ export class SgAnimator {
     return seatAzimuth(Math.max(0, this.seatIndex(id)), this.order.length);
   }
 
-  /** rest position + yaw of every visible token for the current view */
-  private layout(): Map<string, { pos: Vec3; yaw: number }> {
+  /** idle yaw at (x, z): turned toward the local viewer's seat (the board centre for the far side) */
+  private idleYaw(x: number, z: number) {
+    const [vx, vz] = fromViewer(0, 15, this.viewAz);
+    return Math.atan2(vx - x, vz - z);
+  }
+
+  /** rest position, yaw and layout scale of every visible token for the current view */
+  private layout(): Map<string, Rest> {
     const groups = new Map<string, { space: number; area: SlotArea | 'lobby'; ids: string[] }>();
     for (const id of this.order) {
       const v = this.view.get(id);
@@ -344,22 +537,33 @@ export class SgAnimator {
       g.ids.push(id);
       groups.set(key, g);
     }
-    const out = new Map<string, { pos: Vec3; yaw: number }>();
+    const out = new Map<string, Rest>();
     for (const g of groups.values()) {
+      const radii = g.ids.map((id) => this.profileOf(id).footprint);
       if (g.area === 'lobby') {
-        const n = g.ids.length;
+        // a line beside the board, facing the viewer
+        const gap = 0.2;
+        const total = radii.reduce((a, r) => a + 2 * r, 0) + gap * (radii.length - 1);
+        let x = -total / 2;
         g.ids.forEach((id, i) => {
-          const [x, z] = fromViewer((i - (n - 1) / 2) * 0.62, BOARD_SIZE / 2 + 0.75, this.viewAz);
-          out.set(id, { pos: [x, 0, z], yaw: this.viewAz });
+          const [wx, wz] = fromViewer(x + radii[i], BOARD_SIZE / 2 + 0.75, this.viewAz);
+          x += 2 * radii[i] + gap;
+          out.set(id, { pos: [wx, 0, wz], yaw: this.viewAz, scale: 1 });
         });
         continue;
       }
-      const slots = slotPositions(g.space, g.ids.length, g.area);
-      const yaw = facingYaw(g.space);
-      const assign = this.assignSlots(g.ids, slots);
+      const hidden = g.ids.length === 1 && this.view.get(g.ids[0])?.hidden;
+      if (hidden) {
+        // stays where it is while it shrinks away
+        const m = this.motions.get(g.ids[0]);
+        if (m) out.set(g.ids[0], { pos: m.endPos(), yaw: m.restYaw, scale: m.layoutScaleTarget });
+        continue;
+      }
+      const { pts, scale } = arrangeOnSpace(g.space, radii, g.area);
+      const assign = this.assignSlots(g.ids, pts, radii);
       g.ids.forEach((id, i) => {
-        const [x, z] = slots[assign[i]] ?? [spacePosition(g.space)[0], spacePosition(g.space)[2]];
-        out.set(id, { pos: [x, PRINT_Y, z], yaw });
+        const [x, z] = pts[assign[i]];
+        out.set(id, { pos: [x, PRINT_Y, z], yaw: this.idleYaw(x, z), scale });
       });
     }
     return out;
@@ -367,14 +571,16 @@ export class SgAnimator {
 
   /**
    * Slot index per token so the total travel is smallest (paths of an optimal assignment never
-   * cross, so re-arranging tokens don't bump into each other). Exhaustive up to 7 tokens.
+   * cross, so re-arranging figures don't bump into each other). A figure only takes a slot made for
+   * a footprint at least as big as its own. Exhaustive up to 7 tokens.
    */
-  private assignSlots(ids: string[], slots: [number, number][]): number[] {
+  private assignSlots(ids: string[], slots: [number, number][], radii: number[]): number[] {
     const n = ids.length;
     const from = ids.map((id) => this.motions.get(id)?.endPos() ?? null);
     const cost = (i: number, s: number) => {
       const f = from[i];
-      return f ? Math.hypot(f[0] - slots[s][0], f[2] - slots[s][1]) : 0;
+      const misfit = radii[i] > radii[s] + 1e-6 ? 1e3 : 0;
+      return misfit + (f ? Math.hypot(f[0] - slots[s][0], f[2] - slots[s][1]) : 0);
     };
     if (n <= 1 || from.every((f) => !f)) return ids.map((_, i) => i);
     if (n > 7) {
@@ -411,12 +617,18 @@ export class SgAnimator {
     return best;
   }
 
-  /** Move a resting token to a new rest: slide for small shuffles, a hop for anything further. */
-  private glide(m: TokenMotion, to: Vec3, yaw: number, t0: number, ms = SLIDE_MS) {
-    const from = m.endPos();
+  /**
+   * Move a resting figure to a new rest: hop types (and any change of level, e.g. lobby -> board)
+   * hop; everybody else shuffles over, stepping around the others. `maxMs` = time budget.
+   */
+  private glide(m: TokenMotion, to: Vec3, yaw: number, t0: number, maxMs = SLIDE_MS) {
     m.restYaw = yaw;
+    const from: Vec3 = m.busy ? [m.pos.x, m.arcs ? m.endPos()[1] : m.rest[1], m.pos.z] : m.endPos();
     const d = Math.hypot(to[0] - from[0], to[2] - from[2]);
-    if (d < 1e-3 && Math.abs(to[1] - from[1]) < 1e-3) return;
+    if (d < 1e-3 && Math.abs(to[1] - from[1]) < 1e-3) {
+      m.rest = to;
+      return;
+    }
     if (m.arcs) {
       // mid-flight: land on the new spot instead
       const last = m.arcs[m.arcs.length - 1];
@@ -425,35 +637,42 @@ export class SgAnimator {
       return;
     }
     const obstacles = this.obstacles(m.id);
-    // a short shuffle that would brush past another token becomes a little hop over it
-    const reach = 2 * TOKEN_R * 0.97;
-    const blocked = obstacles.some((o) => {
-      if (Math.hypot(o[0] - from[0], o[2] - from[2]) < reach || Math.hypot(o[0] - to[0], o[2] - to[2]) < reach) return false;
-      const vx = to[0] - from[0];
-      const vz = to[2] - from[2];
-      const u = Math.max(0, Math.min(1, ((o[0] - from[0]) * vx + (o[2] - from[2]) * vz) / (vx * vx + vz * vz || 1)));
-      return Math.hypot(from[0] + vx * u - o[0], from[2] + vz * u - o[2]) < reach;
-    });
-    if (blocked || d > 1.2 || Math.abs(to[1] - from[1]) > 0.01) {
-      const ms2 = (380 + d * 40) * this.speed;
-      const h = clearArc(from, to, blocked && d <= 1.2 ? 0.3 : 0.45 + d * 0.06, obstacles);
-      m.arcs = [{ from: [...from], to, h, t0: 0, ms: ms2 }];
+    const p = m.profile;
+    const sp = this.speed;
+    const r = p.footprint * m.layoutScaleTarget;
+    const elev = Math.abs(to[1] - from[1]) > 0.01;
+    if (p.locomotion === 'hop' || elev) {
+      const ms = Math.min(1100, (elev ? 420 : 260) + d * 70) * sp;
+      const h = clearArc(from, to, elev ? 0.45 + d * 0.06 : 0.1 + d * 0.12, r, obstacles);
+      m.arcs = [{ from, to, h, t0: 0, ms }];
       m.pathStart = t0;
-      m.slide = null;
+      m.travel = null;
     } else {
-      const cur: Vec3 = m.slide ? [m.pos.x, m.pos.y, m.pos.z] : from;
-      m.slide = { from: cur, to, t0, ms: ms * this.speed };
+      const track = buildTrack([from, to], r, maxLiftFor(p.locomotion), obstacles, true);
+      let v = (d > 1.2 ? CRUISE : SHUFFLE) / sp;
+      let ramp = Math.min(RAMP_S * sp, track.length / v);
+      const budget = Math.max(maxMs * sp, 160) / 1000;
+      let total = travelTime(track.length, v, ramp);
+      if (d <= 1.2 && total > budget) {
+        ramp = Math.min(ramp, budget / 3);
+        v = track.length / Math.max(0.05, budget - ramp);
+        total = travelTime(track.length, v, ramp);
+      }
+      m.travel = { track, t0, v, ramp, total, face: d > 0.55, float: p.locomotion === 'float' && d > 0.55 };
+      m.arcs = null;
     }
     m.rest = to;
   }
 
-  /** where the other tokens are or will be (both ends of a running slide) */
-  private obstacles(except: string): Vec3[] {
-    const out: Vec3[] = [];
+  /** where the other figures are and will be */
+  private obstacles(except: string): Obstacle[] {
+    const out: Obstacle[] = [];
     for (const [id, m] of this.motions) {
       if (id === except || m.scaleTarget === 0) continue;
-      out.push(m.rest);
-      if (m.slide) out.push(m.slide.from);
+      const r = m.profile.footprint * m.layoutScaleTarget;
+      const h = m.profile.height * m.layoutScaleTarget;
+      out.push({ x: m.rest[0], y: m.rest[1], z: m.rest[2], r, h });
+      if (m.busy) out.push({ x: m.pos.x, y: m.rest[1], z: m.pos.z, r, h });
     }
     return out;
   }
@@ -464,7 +683,9 @@ export class SgAnimator {
     for (const [id, m] of this.motions) {
       if (id === mover) continue;
       const r = rests.get(id);
-      if (r) this.glide(m, r.pos, r.yaw, t0, slideMs);
+      if (!r) continue;
+      m.layoutScaleTarget = r.scale;
+      this.glide(m, r.pos, r.yaw, t0, slideMs);
     }
     return rests;
   }
@@ -474,23 +695,35 @@ export class SgAnimator {
   private stepsFor(events: stadtgold.GameEvent[]): Step[] {
     const steps: Step[] = [];
     const props = (apply: (p: PropsView) => void) => steps.push({ kind: 'props', apply });
+    const react = (player: string, reaction: ReactionKind) => steps.push({ kind: 'react', player, reaction });
     for (const e of events) {
       switch (e.type) {
         case 'diceRolled':
-          steps.push({ kind: 'dice', player: e.player, dice: e.dice });
+          steps.push({ kind: 'dice', player: e.player, dice: e.dice, throw: e.throw });
           break;
         case 'moved':
-          steps.push({ kind: 'move', player: e.player, from: e.from, to: e.to, reason: e.reason });
+          steps.push({ kind: 'move', player: e.player, from: e.from, to: e.to, reason: e.reason, passedGo: e.passedGo });
+          break;
+        case 'paid':
+          // only players have a view entry (not the bank / the pot); checked when the step starts
+          if (e.amount > 0 && CHEER_REASONS.has(e.reason)) react(e.to, 'celebrate');
+          if (e.amount > 0 && SIGH_REASONS.has(e.reason)) react(e.from, 'disappointed');
+          break;
+        case 'potCollected':
+          react(e.player, 'celebrate');
           break;
         case 'sentToJail':
           steps.push({ kind: 'jail', player: e.player, inJail: true });
+          react(e.player, 'jailIn');
           break;
         case 'leftJail':
+          react(e.player, 'jailOut');
           steps.push({ kind: 'jail', player: e.player, inJail: false });
           break;
         case 'bought':
         case 'auctionWon':
           props((p) => (p.owners[e.space] = e.player));
+          react(e.player, 'excited');
           break;
         case 'propertyTransferred':
           props((p) => (p.owners[e.space] = e.to));
@@ -515,6 +748,11 @@ export class SgAnimator {
         case 'bankrupt':
           steps.push({ kind: 'hide', player: e.player });
           break;
+        case 'gameOver':
+          react(e.winner, 'victory');
+          // everybody else gives a little round of applause
+          for (const r of e.ranking) if (r.player !== e.winner) react(r.player, 'celebrate');
+          break;
         default:
           break;
       }
@@ -523,7 +761,7 @@ export class SgAnimator {
   }
 
   private diceRolling() {
-    return !!this.dice && this.now < this.dice.start + this.dice.ms;
+    return !!this.dice && !this.dice.settled && this.now < this.dice.start + this.dice.ms;
   }
 
   /** start a step at time t; returns its end time */
@@ -531,9 +769,10 @@ export class SgAnimator {
     const sp = this.speed;
     switch (step.kind) {
       case 'dice': {
-        const ms = DICE_MS * sp;
+        // physical dice: wait for settleDice (both dice at rest), at most DICE_WAIT_MAX_MS
+        const ms = this.physicalDice ? DICE_WAIT_MAX_MS : DICE_MS * sp;
         this.diceAz = this.seatAz(step.player);
-        this.dice = { id: ++this.diceId, values: step.dice, start: t, ms, az: this.diceAz };
+        this.dice = { id: ++this.diceId, values: step.dice, start: t, ms, az: this.diceAz, player: step.player, throw: step.throw };
         return t + ms + STEP_SETTLE_MS * sp;
       }
       case 'props': {
@@ -547,9 +786,20 @@ export class SgAnimator {
         const v = this.view.get(step.player);
         const m = this.motions.get(step.player);
         if (v) v.hidden = true;
-        if (m) m.scaleTarget = 0;
-        this.relayout(step.player, t + 200 * sp);
+        // the figure plays its bankrupt reaction, then shrinks away; the others close up afterwards
+        const hold = REACTION_SECONDS.bankrupt * 1000 * 0.9;
+        if (m) {
+          m.react('bankrupt');
+          m.holdUntil = t + hold;
+          m.scaleTarget = 0;
+        }
+        this.relayout(step.player, t + hold + 200 * sp);
         return t + 400 * sp;
+      }
+      case 'react': {
+        const m = this.motions.get(step.player);
+        if (m && this.view.has(step.player) && !this.view.get(step.player)!.hidden) m.react(step.reaction);
+        return t;
       }
       case 'jail': {
         const v = this.view.get(step.player);
@@ -563,11 +813,14 @@ export class SgAnimator {
         const rests = this.relayout(step.player, t);
         const r = rests.get(step.player);
         if (!r) return t;
+        // in / out of the cell: one hop for everybody (over the bars)
         const from = m.endPos();
-        const ms = 420 * sp;
-        m.arcs = [{ from: [...from], to: r.pos, h: clearArc(from, r.pos, 0.4, this.obstacles(step.player)), t0: 0, ms }];
+        const ms = 460 * sp;
+        m.layoutScaleTarget = r.scale;
+        const h = clearArc(from, r.pos, 0.4, m.profile.footprint * r.scale, this.obstacles(step.player));
+        m.arcs = [{ from: [...from], to: r.pos, h, t0: 0, ms }];
         m.pathStart = t;
-        m.slide = null;
+        m.travel = null;
         m.rest = r.pos;
         m.restYaw = r.yaw;
         return t + ms + STEP_SETTLE_MS * sp;
@@ -591,75 +844,103 @@ export class SgAnimator {
     const rests = this.layout();
     const r = rests.get(step.player);
     if (!r) return t;
+    m.layoutScaleTarget = r.scale;
+    const prof = m.profile;
+    const rad = prof.footprint * r.scale;
 
-    // occupied spaces (by anyone else, after the move) are flown over, not landed on
-    const occupied = new Set<number>();
-    for (const [id, vv] of this.view) if (id !== step.player && !vv.hidden && vv.space >= 0) occupied.add(vv.space);
+    // the others: figures on the target space make room first (their new spots count), the ones
+    // left behind close up once the mover has gone (their current spots count)
+    const obstacles: Obstacle[] = [];
+    for (const [id, om] of this.motions) {
+      if (id === step.player || om.scaleTarget === 0) continue;
+      const rr = rests.get(id);
+      const sc = rr?.scale ?? om.layoutScaleTarget;
+      const at = this.view.get(id)?.space === step.to && rr ? rr.pos : om.endPos();
+      obstacles.push({ x: at[0], y: at[1], z: at[2], r: om.profile.footprint * sc, h: om.profile.height * sc });
+    }
 
-    const touch: { p: Vec3; spans: number }[] = [{ p: start, spans: 0 }];
-    if (step.reason === 'dice' && fromSpace >= 0) {
-      const n = (step.to - fromSpace + 40) % 40;
+    // the spaces passed on the way (a card's "go back 3" walks backwards)
+    let n = (step.to - fromSpace + 40) % 40;
+    let dir = 1;
+    if (step.reason === 'card' && !step.passedGo && n >= 37) {
+      dir = -1;
+      n = 40 - n;
+    }
+    const walk = fromSpace >= 0 && (step.reason === 'dice' || (step.reason === 'card' && n <= 12));
+    const passed: number[] = [];
+    if (walk) for (let k = 1; k < n; k++) passed.push((fromSpace + dir * k + 40) % 40);
+
+    let tt: number;
+    let firstMs: number;
+    let lastMs: number;
+    if (!walk) {
+      // jail, long card moves, the first move from the lobby: one big leap
+      const d = Math.hypot(r.pos[0] - start[0], r.pos[2] - start[2]);
+      const ms = Math.min(1700, 480 + d * 45) * sp;
+      const h = clearArc(start, r.pos, Math.min(2.4, 0.6 + d * 0.11), rad, obstacles);
+      m.arcs = [{ from: start, to: r.pos, h, t0: 0, ms }];
+      m.travel = null;
+      tt = firstMs = lastMs = ms;
+    } else if (prof.locomotion === 'hop') {
+      // hop space to space; spaces where somebody stands are flown over in one longer hop
+      const occupied = new Set<number>();
+      for (const [id, vv] of this.view) if (id !== step.player && !vv.hidden && vv.space >= 0) occupied.add(vv.space);
+      const touch: { p: Vec3; spans: number }[] = [{ p: start, spans: 0 }];
       let spans = 0;
-      for (let k = 1; k < n; k++) {
-        const s = (fromSpace + k) % 40;
+      for (const s of passed) {
         spans++;
         if (occupied.has(s)) continue;
-        if (s === JAIL_INDEX) {
-          const [x, z] = slotPositions(JAIL_INDEX, 1, 'visiting')[0];
-          touch.push({ p: [x, PRINT_Y, z], spans });
-        } else touch.push({ p: spacePosition(s), spans });
+        const [x, z] = lanePoint(s);
+        touch.push({ p: [x, PRINT_Y, z], spans });
         spans = 0;
       }
       touch.push({ p: r.pos, spans: spans + 1 });
-    } else {
-      touch.push({ p: r.pos, spans: 1 });
-    }
-
-    // the others: tokens on the target space make room first, the ones left behind close up later
-    const obstacles: Vec3[] = [];
-    for (const [id, om] of this.motions) {
-      if (id === step.player || om.scaleTarget === 0) continue;
-      obstacles.push([om.pos.x, om.pos.y, om.pos.z], om.endPos());
-      const rr = rests.get(id);
-      if (rr) obstacles.push(rr.pos);
-    }
-    const arcs: Arc[] = [];
-    let tt = 0;
-    const single = touch.length === 2 && step.reason !== 'dice';
-    for (let i = 1; i < touch.length; i++) {
-      const a = touch[i - 1].p;
-      const b = touch[i].p;
-      const d = Math.hypot(b[0] - a[0], b[2] - a[2]);
-      let ms: number;
-      let h: number;
-      if (single) {
-        ms = Math.min(1700, 480 + d * 45) * sp;
-        h = Math.min(2.4, 0.6 + d * 0.11);
-      } else {
-        const spans = touch[i].spans;
-        ms = HOP_MS * (1 + 0.5 * (spans - 1)) * sp;
-        h = 0.3 + 0.09 * (spans - 1);
+      const arcs: Arc[] = [];
+      tt = 0;
+      for (let i = 1; i < touch.length; i++) {
+        const a = touch[i - 1].p;
+        const b = touch[i].p;
+        const k = touch[i].spans;
+        const ms = HOP_MS * (1 + 0.5 * (k - 1)) * sp;
+        const h = clearArc(a, b, 0.3 + 0.09 * (k - 1), rad, obstacles);
+        arcs.push({ from: a, to: b, h, t0: tt, ms });
+        tt += ms;
       }
-      h = clearArc(a, b, h, obstacles);
-      arcs.push({ from: a, to: b, h, t0: tt, ms });
-      tt += ms;
+      m.arcs = arcs;
+      m.travel = null;
+      firstMs = arcs[0]?.ms ?? 0;
+      lastMs = arcs[arcs.length - 1]?.ms ?? 0;
+    } else {
+      // walk / waddle / slither / roll / drive / float along the lane, around the others
+      const pts: Vec3[] = [start];
+      for (const s of passed) {
+        const [x, z] = lanePoint(s);
+        pts.push([x, PRINT_Y, z]);
+      }
+      pts.push(r.pos);
+      const track = buildTrack(pts, rad, maxLiftFor(prof.locomotion), obstacles, true);
+      const ramp = RAMP_S * sp;
+      let vel = CRUISE / sp;
+      const cap = WALK_CAP_S * sp;
+      if (travelTime(track.length, vel, ramp) > cap) vel = track.length / Math.max(0.3, cap - ramp);
+      const total = travelTime(track.length, vel, ramp);
+      m.travel = { track, t0: t, v: vel, ramp, total, face: true, float: prof.locomotion === 'float' };
+      m.arcs = null;
+      tt = total * 1000;
+      firstMs = lastMs = Math.min(tt, (SPACE_W / vel + ramp) * 1000);
     }
-    m.arcs = arcs;
     m.pathStart = t;
-    m.slide = null;
     m.rest = r.pos;
     m.restYaw = r.yaw;
 
-    const firstMs = arcs[0]?.ms ?? 0;
-    const lastMs = arcs[arcs.length - 1]?.ms ?? 0;
     for (const [id, om] of this.motions) {
       if (id === step.player) continue;
       const rr = rests.get(id);
       if (!rr) continue;
+      om.layoutScaleTarget = rr.scale;
       const vv = this.view.get(id);
-      const atTarget = vv?.space === step.to;
-      if (atTarget) {
-        // make room before the mover lands
+      if (vv?.space === step.to) {
+        // make room before the mover arrives
         const ms = Math.max(160, Math.min(SLIDE_MS * sp, tt - lastMs));
         this.glide(om, rr.pos, rr.yaw, t + Math.max(0, tt - lastMs - ms), ms / sp);
       } else {
@@ -677,6 +958,33 @@ export class SgAnimator {
   }
 
   // ---------- frame ----------
+
+  /**
+   * Last line of defence against figures passing through each other (a motorcycle can't jump a
+   * bear): when a moving figure is about to overlap another one, the slower of the two fades to a
+   * ghost until they are apart again. The trigger distance grows with speed so the fade is done in time.
+   */
+  private updateGhosts() {
+    const list = [...this.motions.values()].filter((m) => m.scale > 0.05);
+    for (const m of list) m.ghost = false;
+    for (let i = 0; i < list.length; i++) {
+      const a = list[i];
+      for (let j = i + 1; j < list.length; j++) {
+        const b = list[j];
+        if (!a.moving && !b.moving) continue;
+        // a figure in mid-hop is planned to clear the other one: only a real touch counts then
+        const hopping = a.airborne > 0.05 || b.airborne > 0.05;
+        const v = Math.max(a.speedNorm, b.speedNorm);
+        // fast movers fade the other one a little ahead of contact; shuffling neighbours only on a real touch
+        const reach = a.radius + b.radius + (hopping || v < 0.6 ? 0 : 0.04 + 0.25 * v);
+        if (Math.hypot(a.pos.x - b.pos.x, a.pos.z - b.pos.z) >= reach) continue;
+        // above it (a hop over) is fine
+        if (a.pos.y >= b.pos.y + b.height - 0.02 || b.pos.y >= a.pos.y + a.height - 0.02) continue;
+        const ghost = a.moving && !b.moving ? b : b.moving && !a.moving ? a : a.speedNorm < b.speedNorm ? a : b;
+        ghost.ghost = true;
+      }
+    }
+  }
 
   update(nowMs: number) {
     const dt = this.lastFrame < 0 ? 0 : Math.min(0.1, (nowMs - this.lastFrame) / 1000);
@@ -703,10 +1011,11 @@ export class SgAnimator {
       this.pendingTruth = null;
       this.applyTruth(tr, false);
     }
+    this.updateGhosts();
     let moving = false;
     for (const m of this.motions.values()) {
       m.update(nowMs, dt);
-      if (m.arcs) moving = true;
+      if (m.busy) moving = true;
     }
     const busy = !!this.current || this.queue.length > 0 || moving || this.diceRolling();
     if (busy !== this.busy) {

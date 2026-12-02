@@ -393,9 +393,10 @@ function framedPrint(kit: Kit, at: V3, rotY: number, w: number, h: number, mat: 
 }
 
 export function buildPrints(kit: Kit) {
-  // entry wall (+z): abstract city map and the "City Gold" coin print
-  framedPrint(kit, [-12, F + 150 / 3.2, HZ], Math.PI, 22, 16.5, 'cityMap', 'walnut');
-  framedPrint(kit, [14, F + 152 / 3.2, HZ], Math.PI, 13, 13, 'coinPrint', 'walnut');
+  // entry wall (+z): abstract city map and the "City Gold" coin print, both left of the door
+  // casing (x < 9.1) and clear of the high wall shelf (x > -30.5)
+  framedPrint(kit, [-14.5, F + 150 / 3.2, HZ], Math.PI, 22, 16.5, 'cityMap', 'walnut');
+  framedPrint(kit, [3, F + 152 / 3.2, HZ], Math.PI, 10, 10, 'coinPrint', 'walnut');
   // right knee wall above the beanbag: two botanical prints
   framedPrint(kit, [HX, F + 78 / 3.2, BEANBAG.z - 6.5], -Math.PI / 2, 9.4, 12.5, 'printA', 'oak');
   framedPrint(kit, [HX, F + 82 / 3.2, BEANBAG.z + 6.5], -Math.PI / 2, 9.4, 12.5, 'printB', 'oak');

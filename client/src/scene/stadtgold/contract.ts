@@ -2,7 +2,7 @@
 // (src/scene/stadtgold). The scene is a pure view: it renders `game`, animates `events` and reports
 // clicks. It never talks to the network and never changes game state.
 
-import type { SgSeat, stadtgold } from '@tabletop/shared';
+import type { DiceThrow2, SgSeat, stadtgold } from '@tabletop/shared';
 
 export type SgLang = 'de' | 'en';
 
@@ -23,12 +23,28 @@ export interface SgSceneProps {
   selectedSpace: number | null;
   /** player clicked a board space (open the property card) */
   onSpaceClick: (space: number) => void;
-  /** player clicked the dice when it's their roll (same as the Roll button) */
+  /** legacy (scripted dice), unused: the physical dice are grabbed or tapped directly (see onThrow) */
   onDiceClick?: () => void;
   /** dice animation finished for the latest diceRolled event, so the HUD can reveal the result */
   onDiceSettled?: (dice: [number, number]) => void;
   /** true while any move/dice animation for the latest events is still playing (UI may delay prompts) */
   onAnimatingChange?: (animating: boolean) => void;
+
+  // ---- physical dice (all optional; without `onThrow` the dice are only replayed, never picked up) ----
+  /** I may pick up and throw the dice now (my roll is due and nothing is in flight) */
+  canRoll?: boolean;
+  /** the host's pre-rolled values for my pending roll (null = none / not my roll) */
+  preroll?: [number, number] | null;
+  /** increment to make the dice throw themselves with a natural gesture (Roll button) */
+  autoThrow?: number;
+  /** the dice left the table into my hand (pointer grab or automatic throw) */
+  onThrowStart?: () => void;
+  /** my throw was simulated and steered to `preroll`: send it with the roll (null = roll without a recording) */
+  onThrow?: (t: DiceThrow2 | null) => void;
+  /** live pose of both dice in my hand (~12/s, SG_DICE_POSE_SIZE floats) */
+  onDicePose?: (p: number[]) => void;
+  /** other players' hand poses */
+  subscribeDicePose?: (fn: (playerId: string, p: number[]) => void) => () => void;
 }
 
 // The scene module must export (from src/scene/stadtgold/SgScene.tsx):

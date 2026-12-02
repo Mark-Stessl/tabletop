@@ -220,8 +220,8 @@ export function bookStack(kit: Kit, seed: number, count: number, w: number, d: n
 export function jarCandle(kit: Kit, glows: GlowSpot[], at: V3) {
   kit.within(at, 0, () => {
     kit.add('glass', cyl(1.05, 1.0, 2.8, 20, true), { p: [0, 1.4, 0] });
-    kit.add('glass', cyl(1.0, 1.0, 0.12, 20), { p: [0, 0.06, 0] });
-    kit.add('wax', cyl(0.95, 0.95, 1.5, 20), { p: [0, 0.8, 0] });
+    kit.add('glass', cyl(0.97, 0.97, 0.12, 20), { p: [0, 0.06, 0] });
+    kit.add('wax', cyl(0.95, 0.95, 1.5, 20), { p: [0, 0.87, 0] });
     kit.add('black', cyl(0.03, 0.03, 0.35, 4), { p: [0, 1.7, 0] });
     kit.add('glow', sphere(0.17, 8, 8), { p: [0, 2.0, 0], s: [1, 2.4, 1], color: '#ffd28c' });
   });

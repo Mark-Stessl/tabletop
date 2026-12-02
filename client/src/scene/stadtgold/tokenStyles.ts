@@ -1,6 +1,6 @@
-// Stage-1 tokens: a turned pawn in the seat colour with a small emblem on top that differs per
-// character id (silhouette + colours). Later stages replace these with animated characters; the
-// footprint (TOKEN_R) and height (TOKEN_H) in ./geometry.ts stay the contract for layout and hops.
+// Fallback pawn (characters/runtime/pawn.ts): a turned pawn in the seat colour with a small emblem
+// on top that differs per character id (silhouette + colours). Used for characters that are not
+// registered yet; its footprint (TOKEN_R) and height (TOKEN_H) are in ./geometry.ts.
 
 import * as THREE from 'three';
 import type { SgToken } from '@tabletop/shared';

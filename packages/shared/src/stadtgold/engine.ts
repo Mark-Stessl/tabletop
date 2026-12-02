@@ -160,6 +160,7 @@ export function rentFor(
   const sp = board.spaces[space];
   const owner = s.owners[space];
   if (!sp || !owner || s.mortgaged[space]) return 0;
+  if (s.settings.house.noRentInJail && s.players.find((x) => x.id === owner)?.inJail) return 0;
   if (sp.kind === 'property') {
     const lvl = s.buildings[space] ?? 0;
     if (lvl > 0) return sp.rent[lvl]!;
@@ -503,7 +504,11 @@ function moveTo(c: Ctx, p: PlayerState, to: number, passedGo: boolean, reason: '
   const from = p.position;
   p.position = to;
   c.ev.push({ type: 'moved', player: p.id, from, to, passedGo, reason });
-  if (passedGo) transfer(c, BANK, p.id, c.s.settings.official.goSalary, 'go');
+  if (passedGo) {
+    // house rule: landing exactly on GO (to === 0) pays double
+    const double = c.s.settings.house.doubleGoOnLanding && to === 0 && reason !== 'jail';
+    transfer(c, BANK, p.id, c.s.settings.official.goSalary * (double ? 2 : 1), 'go');
+  }
 }
 
 function moveForward(c: Ctx, p: PlayerState, steps: number, reason: 'dice' | 'card'): void {
@@ -532,6 +537,10 @@ function land(c: Ctx, p: PlayerState, nearest?: 'station' | 'utility'): void {
       if (owner === null) {
         s.pendingBuy = sp.index;
       } else if (owner !== p.id && !s.mortgaged[sp.index]) {
+        if (s.settings.house.noRentInJail && s.players.find((x) => x.id === owner)?.inJail) {
+          c.ev.push({ type: 'rentWaived', player: p.id, space: sp.index, owner: owner!, reason: 'ownerInJail' });
+          return;
+        }
         let total: number | undefined;
         if (sp.kind === 'utility') {
           if (nearest === 'utility') {
@@ -813,6 +822,7 @@ function ownedProperty(c: Ctx, pid: string, space: number): PropertySpace {
 function doBuild(c: Ctx, pid: string, space: number): void {
   const s = c.s;
   const p = requireCurrent(c, pid, MANAGE_PHASES);
+  if (p.inJail && s.settings.house.noBuildInJail) fail('notAllowed', 'You cannot build while in jail');
   const sp = ownedProperty(c, pid, space);
   if (sp.kind !== 'property') fail('notAllowed', 'Only city properties can be built on');
   const group = groupSpaces(c.board, sp.group);

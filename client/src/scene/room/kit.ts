@@ -191,6 +191,40 @@ export function rbox(w: number, h: number, d: number, r: number, seg = 3) {
   return g;
 }
 
+/**
+ * Flat escutcheon plate w x h (rounded corners r; a disc when r >= w/2 = h/2), depth d along z
+ * (centred), with a keyhole (round head of radius keyR at y = keyY, slot below) cut right through.
+ * Put a dark inset behind the hole, inside the plate's thickness, so it reads as a recess.
+ */
+export function keyholePlate(w: number, h: number, d: number, r: number, keyY: number, keyR: number) {
+  const s = new THREE.Shape();
+  if (r >= w / 2 - 1e-6 && Math.abs(w - h) < 1e-6) s.absarc(0, 0, w / 2, 0, Math.PI * 2, false);
+  else {
+    const [x0, x1, y0, y1] = [-w / 2, w / 2, -h / 2, h / 2];
+    s.moveTo(x0 + r, y0);
+    s.lineTo(x1 - r, y0);
+    s.quadraticCurveTo(x1, y0, x1, y0 + r);
+    s.lineTo(x1, y1 - r);
+    s.quadraticCurveTo(x1, y1, x1 - r, y1);
+    s.lineTo(x0 + r, y1);
+    s.quadraticCurveTo(x0, y1, x0, y1 - r);
+    s.lineTo(x0, y0 + r);
+    s.quadraticCurveTo(x0, y0, x0 + r, y0);
+  }
+  const sw = keyR * 0.45;
+  const a = Math.asin(sw / keyR);
+  const hole = new THREE.Path();
+  hole.moveTo(sw, keyY - keyR * 2.2);
+  hole.lineTo(sw, keyY - Math.sqrt(keyR * keyR - sw * sw));
+  hole.absarc(0, keyY, keyR, -Math.PI / 2 + a, (Math.PI * 3) / 2 - a, false);
+  hole.lineTo(-sw, keyY - keyR * 2.2);
+  hole.closePath();
+  s.holes.push(hole);
+  const g = new THREE.ExtrudeGeometry(s, { depth: d, bevelEnabled: false, curveSegments: 8 });
+  g.translate(0, 0, -d / 2);
+  return g;
+}
+
 export const cyl = (rt: number, rb: number, h: number, seg = 16, open = false) =>
   new THREE.CylinderGeometry(rt, rb, h, seg, 1, open);
 

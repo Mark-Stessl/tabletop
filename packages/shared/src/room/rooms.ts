@@ -62,6 +62,7 @@ const ROOM_ACTIONS = new Set([
   'sgPickToken',
   'sgSettings',
   'sgAction',
+  'sgDicePose',
 ]);
 
 interface ConnInfo {

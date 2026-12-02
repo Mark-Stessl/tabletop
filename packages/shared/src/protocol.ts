@@ -2,6 +2,7 @@
 // are JSON. The host is authoritative: it rolls the dice and validates every action with the
 // rules engines (./mensch/rules.ts, ./stadtgold/engine.ts).
 
+import type { DiceThrow2 } from './dice2';
 import type { Color, DiceThrow, GameEvent, GameState } from './mensch/types';
 import type * as SG from './stadtgold';
 
@@ -55,8 +56,11 @@ export type ClientMessage =
   // ---- Stadtgold ----
   | { t: 'sgPickToken'; token: SgToken } // lobby only; unique per room
   | { t: 'sgSettings'; settings: SG.SettingsInput } // host only, lobby only
-  /** any game action; `action.seq` must equal state.seq (stale/duplicate actions are rejected) */
-  | { t: 'sgAction'; action: SG.Action }
+  /** any game action; `action.seq` must equal state.seq (stale/duplicate actions are rejected).
+   *  `throw` (roll actions only) = recorded physical throw of both dice ending on the pre-rolled values */
+  | { t: 'sgAction'; action: SG.Action; throw?: DiceThrow2 }
+  /** Stadtgold, current player only, while holding/shaking the dice: both poses (SG_DICE_POSE_SIZE floats), ≤ ~15/s */
+  | { t: 'sgDicePose'; p: number[] }
   | { t: 'leave' }
   | { t: 'ping' };
 
@@ -78,6 +82,10 @@ export type ServerMessage =
     }
   /** Stadtgold: an action of yours was rejected by the rules engine */
   | { t: 'sgError'; code: SG.ErrorCode; message: string; seq: number }
+  /** Stadtgold, private, only to the player whose roll is due: the values the next roll will show (game.seq when sent) */
+  | { t: 'sgPreroll'; dice: [number, number]; seq: number }
+  /** Stadtgold: relayed live pose of both dice in `playerId`'s hand (not sent back to its sender) */
+  | { t: 'sgDicePose'; playerId: string; p: number[] }
   /** Mensch, private, only to the player whose roll it is: the value the next roll will show */
   | { t: 'preroll'; value: number; version: number }
   /** Mensch: relayed live pose of the die held by `color` (not sent back to its sender) */

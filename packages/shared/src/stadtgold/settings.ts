@@ -27,6 +27,12 @@ export interface HouseRules {
    * (ms, based on the `now` passed to applyAction); the caller applies `timeoutAction(state)` when expired.
    */
   turnTimerSeconds: number;
+  /** A player in jail cannot build houses/hotels. */
+  noBuildInJail: boolean;
+  /** Landing exactly on GO (by dice or card) pays double the GO salary; passing it pays the normal amount. */
+  doubleGoOnLanding: boolean;
+  /** A player in jail collects no rent (landing players pay nothing; event `rentWaived`). */
+  noRentInJail: boolean;
 }
 
 export interface Settings {
@@ -61,6 +67,9 @@ export function defaultSettings(): Settings {
       startingProperties: 0,
       timeLimitMinutes: 0,
       turnTimerSeconds: 0,
+      noBuildInJail: true,
+      doubleGoOnLanding: true,
+      noRentInJail: true,
     },
     animationSpeed: 'normal',
   };
@@ -88,6 +97,9 @@ export function mergeSettings(input: SettingsInput = {}): Settings {
     ['hotelSupply', s.official.hotelSupply, 0],
     ['mortgageInterestPercent', s.official.mortgageInterestPercent, 0],
   ];
+  for (const k of ['noBuildInJail', 'doubleGoOnLanding', 'noRentInJail'] as const) {
+    if (typeof s.house[k] !== 'boolean') throw new Error(`Invalid setting ${k}: ${s.house[k]}`);
+  }
   for (const [name, v, min] of ints) {
     if (!Number.isInteger(v) || v < min) throw new Error(`Invalid setting ${name}: ${v}`);
   }

@@ -15,6 +15,7 @@ import {
   createGame,
   isError,
   mergeSettings,
+  rollDice,
   timeoutAction,
   type Action,
   type ActionDraft,
@@ -25,6 +26,7 @@ import {
   type State,
 } from '../stadtgold';
 import type { GameState } from '../mensch/types';
+import { SG_DICE_POSE_MIN_INTERVAL_MS, isDicePose2, roundPose, validateThrow2 } from '../dice2';
 import {
   DELAYS,
   RequestError,
@@ -34,6 +36,7 @@ import {
   type Host,
   type RoomBase,
   type RoomSnapshot,
+  type SgPendingRoll,
   type TimerHandle,
 } from './shared';
 
@@ -50,10 +53,27 @@ export interface SgRoom extends RoomBase {
   limitTimer: TimerHandle | null;
   idleTimer: TimerHandle | null;
   idleKey: string | null;
+  /** both values the next roll of the current player will show (drawn when the roll became due) */
+  pendingRoll: SgPendingRoll | null;
 }
 
 const MAX_TIMEOUT_LOOP = 10;
 const NO_SG_MATCH = 'Das Spiel läuft nicht.';
+
+const rollDue = (m: State | null): m is State => !!m && (m.phase === 'awaitRoll' || m.phase === 'jailDecision');
+
+/** `base`, except that the first two dice (rng.int(1, 6)) are the pre-rolled values. */
+function prerolledRng(dice: readonly [number, number], base: Rng): Rng {
+  const q = [...dice];
+  return {
+    int: (min, max) => (min === 1 && max === 6 && q.length ? q.shift()! : base.int(min, max)),
+    shuffle: (a) => base.shuffle(a),
+  };
+}
+
+function isDieValue(v: unknown): v is number {
+  return typeof v === 'number' && Number.isInteger(v) && v >= 1 && v <= 6;
+}
 
 function num(v: unknown, what: string): number {
   if (typeof v !== 'number' || !Number.isFinite(v)) throw new RequestError('BAD_REQUEST', `${what} ist ungültig.`);
@@ -82,6 +102,11 @@ export function sanitizeSettings(current: Settings, raw: unknown): Settings {
       const v = Math.round(num(h.turnTimerSeconds, 'Zugtimer'));
       house.turnTimerSeconds = v <= 0 ? 0 : clamp(v, 15, 300);
     }
+    for (const k of ['noBuildInJail', 'doubleGoOnLanding', 'noRentInJail'] as const) {
+      if (h[k] === undefined) continue;
+      if (typeof h[k] !== 'boolean') throw new RequestError('BAD_REQUEST', 'Hausregel ist ungültig.');
+      house[k] = h[k] as boolean;
+    }
     if (h.freeParkingJackpot !== undefined) {
       if (typeof h.freeParkingJackpot !== 'boolean') throw new RequestError('BAD_REQUEST', 'Jackpot ist ungültig.');
       house.freeParkingJackpot = h.freeParkingJackpot;
@@ -108,6 +133,8 @@ function isSgToken(v: unknown): v is SgToken {
 
 export class StadtgoldModule implements GameModule<SgRoom> {
   readonly id = 'stadtgold' as const;
+  /** connId -> time of the last accepted 'sgDicePose' */
+  private lastPose = new Map<string, number>();
 
   constructor(private host: Host) {}
 
@@ -116,10 +143,10 @@ export class StadtgoldModule implements GameModule<SgRoom> {
   }
 
   handles(t: string): boolean {
-    return t === 'start' || t === 'sgPickToken' || t === 'sgSettings' || t === 'sgAction';
+    return t === 'start' || t === 'sgPickToken' || t === 'sgSettings' || t === 'sgAction' || t === 'sgDicePose';
   }
 
-  handle(room: SgRoom, playerId: string, _connId: string, msg: Record<string, unknown>): void {
+  handle(room: SgRoom, playerId: string, connId: string, msg: Record<string, unknown>): void {
     switch (msg.t) {
       case 'start':
         return this.start(room, playerId);
@@ -128,7 +155,9 @@ export class StadtgoldModule implements GameModule<SgRoom> {
       case 'sgSettings':
         return this.setSettings(room, playerId, msg.settings);
       case 'sgAction':
-        return this.action(room, playerId, msg.action);
+        return this.action(room, playerId, msg.action, msg.throw);
+      case 'sgDicePose':
+        return this.relayPose(room, playerId, connId, msg.p);
       default:
         throw new RequestError('BAD_REQUEST', 'Unbekannte Nachricht.');
     }
@@ -155,6 +184,7 @@ export class StadtgoldModule implements GameModule<SgRoom> {
       limitTimer: null,
       idleTimer: null,
       idleKey: null,
+      pendingRoll: null,
     };
     return { room, playerId: seat.id };
   }
@@ -226,11 +256,17 @@ export class StadtgoldModule implements GameModule<SgRoom> {
   }
 
   afterChange(room: SgRoom): void {
+    this.syncPreroll(room);
     this.schedule(room);
   }
 
-  dispose(room: SgRoom): void {
+  dispose(room: SgRoom, connIds: string[]): void {
     this.clearTimers(room);
+    for (const id of connIds) this.lastPose.delete(id);
+  }
+
+  onDisconnect(connId: string): void {
+    this.lastPose.delete(connId);
   }
 
   exportRoom(room: SgRoom): RoomSnapshot {
@@ -243,12 +279,24 @@ export class StadtgoldModule implements GameModule<SgRoom> {
       secrets: Object.fromEntries(room.secrets),
       version: room.version,
       autoplayFor: null,
-      sg: { seats: room.seats, settings: room.settings, game: room.match },
+      sg: { seats: room.seats, settings: room.settings, game: room.match, pendingRoll: room.pendingRoll },
     };
   }
 
   importRoom(copy: RoomSnapshot): SgRoom | null {
     if (copy.game !== 'stadtgold' || !copy.sg) return null;
+    const g = copy.sg.game;
+    const pr = copy.sg.pendingRoll;
+    const pendingRoll: SgPendingRoll | null =
+      pr &&
+      rollDue(g) &&
+      pr.playerId === g.current &&
+      pr.turnId === g.turnId &&
+      Array.isArray(pr.dice) &&
+      pr.dice.length === 2 &&
+      pr.dice.every(isDieValue)
+        ? { playerId: pr.playerId, turnId: pr.turnId, dice: [pr.dice[0], pr.dice[1]] }
+        : null;
     return {
       kind: 'stadtgold',
       code: copy.code,
@@ -266,11 +314,13 @@ export class StadtgoldModule implements GameModule<SgRoom> {
       limitTimer: null,
       idleTimer: null,
       idleKey: null,
+      pendingRoll,
     };
   }
 
   afterImport(room: SgRoom): void {
     this.schedule(room); // no-op until someone is connected
+    this.syncPreroll(room, false);
   }
 
   lobbyView(): GameState {
@@ -323,25 +373,30 @@ export class StadtgoldModule implements GameModule<SgRoom> {
 
   // ---------- game actions ----------
 
-  private action(room: SgRoom, playerId: string, raw: unknown): void {
+  private action(room: SgRoom, playerId: string, raw: unknown, rawThrow?: unknown): void {
     const m = room.match;
     if (!m || m.phase === 'gameOver') throw new RequestError('BAD_REQUEST', NO_SG_MATCH);
     if (!isObject(raw) || typeof raw.type !== 'string' || !Number.isInteger(raw.seq)) {
       throw new RequestError('BAD_REQUEST', 'Ungültige Aktion.');
     }
+    if (rawThrow !== undefined && raw.type !== 'roll') throw new RequestError('BAD_REQUEST', 'Ungültige Aktion.');
     if (m.players.find((p) => p.id === playerId)?.eliminated) {
       throw new RequestError('NOT_YOUR_TURN', 'Du bist ausgeschieden.');
     }
     let action = raw as unknown as Action;
     // The clock is the host's, whatever the client claims.
     if (action.type === 'timeUp') action = { ...action, now: this.host.now() };
-    this.apply(room, playerId, action);
+    this.apply(room, playerId, action, true, rawThrow);
   }
 
-  /** Applies an action; on error tells only `playerId` (when `reportTo` is set). Returns true on success. */
-  private apply(room: SgRoom, playerId: string, action: Action, reportTo = true): boolean {
+  /**
+   * Applies an action; on error tells only `playerId` (when `reportTo` is set). Returns true on success.
+   * A roll shows the pre-rolled values; a valid recording (`rawThrow`) ending on them is attached to
+   * the broadcast diceRolled event, a bad one is dropped (the roll still happens).
+   */
+  private apply(room: SgRoom, playerId: string, action: Action, reportTo = true, rawThrow?: unknown): boolean {
     const m = room.match!;
-    const r = applyAction(m, playerId, action, room.rng, this.host.now());
+    const r = applyAction(m, playerId, action, this.rngFor(room, playerId, action), this.host.now());
     if (isError(r)) {
       const conn = room.conns.get(playerId);
       if (reportTo && conn !== undefined) {
@@ -350,8 +405,60 @@ export class StadtgoldModule implements GameModule<SgRoom> {
       return false;
     }
     room.match = r.state;
-    this.host.changed(room, r.events);
+    let events = r.events;
+    if (action.type === 'roll') {
+      room.pendingRoll = null; // used up; the next one is drawn when a roll is due again
+      const rolled = events.find((e) => e.type === 'diceRolled' && !e.forRent);
+      const rec = rawThrow !== undefined && rolled?.type === 'diceRolled' ? validateThrow2(rawThrow, rolled.dice) : null;
+      if (rec) events = events.map((e) => (e === rolled ? { ...e, throw: rec } : e));
+    }
+    this.host.changed(room, events);
     return true;
+  }
+
+  /** The rng for an action: a roll of the player whose values were pre-rolled uses those values. */
+  private rngFor(room: SgRoom, playerId: string, action: Action | ActionDraft): Rng {
+    const m = room.match;
+    const p = room.pendingRoll;
+    if (action.type !== 'roll' || !p || !rollDue(m)) return room.rng;
+    if (p.playerId !== playerId || m.current !== playerId || p.turnId !== m.turnId) return room.rng;
+    return prerolledRng(p.dice, room.rng);
+  }
+
+  /**
+   * Keeps room.pendingRoll in line with the game: the player whose roll is due has exactly one pair
+   * drawn (kept across other actions in the meantime, so nothing can re-draw it); anything else has
+   * none. The pair is (re)sent privately to that player when connected.
+   */
+  private syncPreroll(room: SgRoom, send = true): void {
+    const m = room.match;
+    if (!rollDue(m)) {
+      room.pendingRoll = null;
+      return;
+    }
+    const p = room.pendingRoll;
+    if (!p || p.playerId !== m.current || p.turnId !== m.turnId) {
+      room.pendingRoll = { playerId: m.current, turnId: m.turnId, dice: rollDice(room.rng) };
+    }
+    const conn = room.conns.get(m.current);
+    if (send && conn !== undefined) {
+      const d = room.pendingRoll!.dice;
+      this.host.send(conn, { t: 'sgPreroll', dice: [d[0], d[1]], seq: m.seq });
+    }
+  }
+
+  /** Live pose of both dice in the roller's hand: relayed to the others, never a state change. */
+  private relayPose(room: SgRoom, playerId: string, connId: string, p: unknown): void {
+    const m = room.match;
+    if (!rollDue(m) || m.current !== playerId || !isDicePose2(p)) return;
+    const now = this.host.now();
+    const last = this.lastPose.get(connId);
+    if (last !== undefined && now - last < SG_DICE_POSE_MIN_INTERVAL_MS) return;
+    this.lastPose.set(connId, now);
+    const msg = { t: 'sgDicePose', playerId, p: roundPose(p) } as const;
+    for (const [id, conn] of room.conns) {
+      if (id !== playerId) this.host.send(conn, msg);
+    }
   }
 
   // ---------- timers ----------
@@ -420,8 +527,10 @@ export class StadtgoldModule implements GameModule<SgRoom> {
       const t = timeoutAction(m);
       if (!t) break;
       const wasAuction = m.phase === 'auction';
-      const r = applyAction(m, t.playerId, { ...t.action, seq: m.seq } as Action, room.rng, this.host.now());
+      const rng = this.rngFor(room, t.playerId, t.action);
+      const r = applyAction(m, t.playerId, { ...t.action, seq: m.seq } as Action, rng, this.host.now());
       if (isError(r)) break;
+      if (t.action.type === 'roll') room.pendingRoll = null;
       room.match = r.state;
       applied = true;
       events.push(...r.events);

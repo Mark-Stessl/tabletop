@@ -2,13 +2,15 @@
 
 import * as THREE from 'three';
 import { CM, ROOM } from './dims';
-import { Kit, box, cyl, rbox, sphere } from './kit';
+import { Kit, box, cyl, keyholePlate, rbox, sphere } from './kit';
 import { PLANK_TILE } from './roomTextures';
 
 const F = ROOM.floor;
 const W = ROOM.maxX - ROOM.minX;
 const D = ROOM.maxZ - ROOM.minZ;
 const T = 2; // wall slab thickness (outside the room box)
+/** window sill thickness (the wall under the opening stops at its underside) */
+const SILL_H = 1.2;
 
 /** Window opening in the back (-z) wall. */
 export const WINDOW = {
@@ -43,7 +45,9 @@ export function buildShell(kit: Kit) {
   const bz = minZ - T / 2;
   kit.add('wall', box(wx0 - minX, H, T), { p: [(minX + wx0) / 2, yMid, bz], proj: WALL_UV });
   kit.add('wall', box(maxX - wx1, H, T), { p: [(maxX + wx1) / 2, yMid, bz], proj: WALL_UV });
-  kit.add('wall', box(WINDOW.w, WINDOW.y0 - F, T), { p: [WINDOW.cx, (F + WINDOW.y0) / 2, bz], proj: WALL_UV });
+  // (stops under the sill: its top must not share the sill's top plane)
+  const sillY = WINDOW.y0 - SILL_H;
+  kit.add('wall', box(WINDOW.w, sillY - F, T), { p: [WINDOW.cx, (F + sillY) / 2, bz], proj: WALL_UV });
   kit.add('wall', box(WINDOW.w, ceil - WINDOW.y1, T), { p: [WINDOW.cx, (WINDOW.y1 + ceil) / 2, bz], proj: WALL_UV });
 
   buildWindow(kit, wx0, wx1);
@@ -62,8 +66,8 @@ function buildWindow(kit: Kit, wx0: number, wx1: number) {
   const zIn = minZ; // inner wall face
   const zMid = minZ - T / 2;
 
-  // reveal boards inside the opening
-  kit.add('trim', box(w, 0.3, T), { p: [cx, y1 - 0.15, zMid] });
+  // reveal boards inside the opening (the head board sits between the side boards)
+  kit.add('trim', box(w - 0.6, 0.3, T), { p: [cx, y1 - 0.15, zMid] });
   kit.add('trim', box(0.3, wh, T), { p: [wx0 + 0.15, (y0 + y1) / 2, zMid] });
   kit.add('trim', box(0.3, wh, T), { p: [wx1 - 0.15, (y0 + y1) / 2, zMid] });
   // casing on the wall
@@ -71,18 +75,23 @@ function buildWindow(kit: Kit, wx0: number, wx1: number) {
   kit.add('trim', rbox(w + cw * 2, cw, 0.6, 0.15), { p: [cx, y1 + cw / 2, zIn + 0.3] });
   kit.add('trim', rbox(cw, wh, 0.6, 0.15), { p: [wx0 - cw / 2, (y0 + y1) / 2, zIn + 0.3] });
   kit.add('trim', rbox(cw, wh, 0.6, 0.15), { p: [wx1 + cw / 2, (y0 + y1) / 2, zIn + 0.3] });
-  // deep sill
-  kit.add('trim', rbox(w + 8, 1.2, T + 5.5, 0.3), { p: [cx, y0 - 0.6, zIn + 5.5 / 2 - T / 2] });
+  // deep sill (its back stops just short of the wall's outer face)
+  const sillD = T - 0.05 + 5.5;
+  kit.add('trim', rbox(w + 8, SILL_H, sillD, 0.3), { p: [cx, y0 - SILL_H / 2, zIn + 5.5 - sillD / 2] });
   kit.add('trim', rbox(w + 4, 1.6, 0.5, 0.15), { p: [cx, y0 - 2, zIn + 0.25] });
 
-  // sashes: outer frame, centre mullion, transom
+  // sashes: outer frame, centre mullion, transom (members butt against each other, no overlaps)
   const fz = zMid - 0.2;
   const fw = 1.4;
+  const mw = fw * 1.3;
+  const fy0 = y0 + fw;
+  const fy1 = y1 - 0.3 - fw;
   kit.add('trim', box(w - 0.6, fw, 1), { p: [cx, y0 + fw / 2, fz] });
   kit.add('trim', box(w - 0.6, fw, 1), { p: [cx, y1 - fw / 2 - 0.3, fz] });
-  kit.add('trim', box(fw * 1.3, wh, 1), { p: [cx, (y0 + y1) / 2, fz] });
+  kit.add('trim', box(mw, fy1 - fy0, 1), { p: [cx, (fy0 + fy1) / 2, fz] });
   const ty = y0 + wh * 0.72;
-  kit.add('trim', box(w - 0.6, fw, 1), { p: [cx, ty, fz] });
+  const tw = (w - 0.6 - mw) / 2;
+  for (const s of [-1, 1]) kit.add('trim', box(tw, fw, 1), { p: [cx + s * (mw / 2 + tw / 2), ty, fz] });
   // handles on the centre mullion, one per sash
   for (const s of [-1, 1]) {
     kit.add('metal', rbox(0.4, 2.8, 0.5, 0.15), { p: [cx + s * 0.5, y0 + wh * 0.42, fz + 0.74] });
@@ -101,7 +110,7 @@ function buildWindow(kit: Kit, wx0: number, wx1: number) {
     kit.add('black', sphere(0.75, 10, 8), { p: [cx + s * (rodW / 2 + 0.6), rodY, rodZ] });
     // wall bracket: plate on the wall + arm out to the rod
     kit.add('black', rbox(1.2, 2.2, 0.3, 0.1), { p: [cx + s * (rodW / 2 - 3), rodY - 0.3, zIn + 0.15] });
-    kit.add('black', cyl(0.25, 0.25, rodZ - zIn, 8), { p: [cx + s * (rodW / 2 - 3), rodY, zIn + (rodZ - zIn) / 2], r: [Math.PI / 2, 0, 0] });
+    kit.add('black', cyl(0.25, 0.25, rodZ - zIn - 0.25, 8), { p: [cx + s * (rodW / 2 - 3), rodY, zIn + 0.25 + (rodZ - zIn - 0.25) / 2], r: [Math.PI / 2, 0, 0] });
   }
 
   // sheer curtains: pleated panels from the rod nearly to the floor
@@ -143,14 +152,15 @@ function buildSkirting(kit: Kit) {
   const h = 8 * CM;
   const t = 0.5;
   const y = F + h / 2;
-  kit.add('trim', box(maxX - minX, h, t), { p: [0, y, minZ + t / 2] });
+  // back and front runs stop at the side runs (no overlapping corners)
+  kit.add('trim', box(maxX - minX - 2 * t, h, t), { p: [0, y, minZ + t / 2] });
   kit.add('trim', box(t, h, maxZ - minZ), { p: [minX + t / 2, y, 0] });
   kit.add('trim', box(t, h, maxZ - minZ), { p: [maxX - t / 2, y, 0] });
   // front wall: leave the door gap
   const dx0 = DOOR.cx - DOOR.w / 2 - 2.2;
   const dx1 = DOOR.cx + DOOR.w / 2 + 2.2;
-  kit.add('trim', box(dx0 - minX, h, t), { p: [(minX + dx0) / 2, y, maxZ - t / 2] });
-  kit.add('trim', box(maxX - dx1, h, t), { p: [(maxX + dx1) / 2, y, maxZ - t / 2] });
+  kit.add('trim', box(dx0 - minX - t, h, t), { p: [(minX + t + dx0) / 2, y, maxZ - t / 2] });
+  kit.add('trim', box(maxX - t - dx1, h, t), { p: [(maxX - t + dx1) / 2, y, maxZ - t / 2] });
 }
 
 function buildDoor(kit: Kit) {
@@ -168,13 +178,20 @@ function buildDoor(kit: Kit) {
   kit.add('trim', rbox(w + cw * 2, cw, 0.8, 0.2), { p: [cx, F + h + cw / 2, maxZ - 0.4] });
   kit.add('trim', rbox(cw, h, 0.8, 0.2), { p: [cx - w / 2 - cw / 2, F + h / 2, maxZ - 0.4] });
   kit.add('trim', rbox(cw, h, 0.8, 0.2), { p: [cx + w / 2 + cw / 2, F + h / 2, maxZ - 0.4] });
-  // lever handle (hinges on the right, opens into the room)
+  // lever handle (hinges on the right, opens into the room): rose and keyhole escutcheon just off
+  // the leaf face, the lever ~5.5 cm in front of it, parallel to the door
   const hx = cx - w / 2 + 3.2;
   const hy = F + 105 * CM;
-  kit.add('metal', cyl(0.9, 0.9, 0.35, 16), { p: [hx, hy, z - 0.85], r: [Math.PI / 2, 0, 0] });
-  kit.add('metal', cyl(0.3, 0.3, 1.4, 10), { p: [hx, hy, z - 1.5], r: [Math.PI / 2, 0, 0] });
-  kit.add('metal', rbox(3.6, 0.55, 0.55, 0.25), { p: [hx + 1.6, hy, z - 2.1] });
-  kit.add('metal', cyl(0.55, 0.55, 0.3, 12), { p: [hx, hy - 3.2, z - 0.85], r: [Math.PI / 2, 0, 0] });
+  const face = z - 0.7;
+  const off = 0.01; // gap between the leaf face and the back of the fittings
+  kit.add('metal', cyl(0.9, 0.9, 0.35, 16), { p: [hx, hy, face - off - 0.175], r: [Math.PI / 2, 0, 0] });
+  const leverZ = face - 1.75;
+  const roseFront = face - off - 0.35;
+  kit.add('metal', cyl(0.3, 0.3, roseFront - leverZ + 0.1, 10), { p: [hx, hy, (roseFront + leverZ) / 2], r: [Math.PI / 2, 0, 0] });
+  kit.add('metal', rbox(3.6, 0.55, 0.55, 0.25), { p: [hx + 1.6, hy, leverZ] });
+  // keyhole escutcheon: the keyhole is cut through it, with a dark recess behind
+  kit.add('metal', keyholePlate(1.1, 1.1, 0.3, 0.55, 0.1, 0.17), { p: [hx, hy - 3.2, face - off - 0.15] });
+  kit.add('metal', box(0.6, 0.8, 0.1), { p: [hx, hy - 3.2, face - off - 0.3 + 0.17], color: '#2a2420' });
   // hinges
   for (const fy of [0.12, 0.88]) {
     kit.add('metal', box(0.5, 3.2, 0.6), { p: [cx + w / 2 - 0.1, F + h * fy, z - 0.5] });

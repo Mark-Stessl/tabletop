@@ -182,6 +182,9 @@ describe('movement and buying', () => {
     s = turnOf(newGame(), 'p1', 36);
     r = act(s, 'p1', { type: 'roll' }, [1, 3]);
     expect(r.state.players[0]!.position).toBe(0);
+    expect(pl(r.state, 'p1').cash).toBe(1900); // house rule: exact landing pays double
+    const off = newGame(3, { house: { doubleGoOnLanding: false } });
+    r = act(turnOf(off, 'p1', 36), 'p1', { type: 'roll' }, [1, 3]);
     expect(pl(r.state, 'p1').cash).toBe(1700);
     checkInvariants(r.state);
   });
@@ -446,7 +449,9 @@ describe('cards', () => {
   it('advance to GO collects 200 once', () => {
     const r = draw('ch01');
     expect(find(r.events, 'cardDrawn')[0]).toMatchObject({ deck: 'chance', cardId: 'ch01' });
-    expect(pl(r.state, 'p1')).toMatchObject({ position: 0, cash: 1700 });
+    expect(pl(r.state, 'p1')).toMatchObject({ position: 0, cash: 1900 }); // landing on GO: double
+    const off = draw('ch01', newGame(3, { house: { doubleGoOnLanding: false } }));
+    expect(pl(off.state, 'p1')).toMatchObject({ position: 0, cash: 1700 });
     expect(find(r.events, 'moved').at(-1)).toMatchObject({ passedGo: true, reason: 'card' });
     expect(r.state.decks.chance.discard).toContain('ch01');
     checkInvariants(r.state);
@@ -944,6 +949,61 @@ describe('legalActions', () => {
     const types = legalActions(s, 'p1').map((a) => a.type);
     expect(types).toEqual(expect.arrayContaining(['roll', 'build', 'mortgage']));
     expect(types).not.toContain('sellBuilding');
+  });
+});
+
+describe('jail house rules', () => {
+  const jail = (s: State, pid: string, on = true) =>
+    edit(s, (c) => {
+      pl(c, pid).inJail = on;
+      pl(c, pid).position = on ? 10 : pl(c, pid).position;
+    });
+
+  it('noBuildInJail blocks building (and legalActions) while jailed, on and off', () => {
+    const base = give(newGame(), 'p1', GROUP_SKY);
+    const j = edit(jail(base, 'p1'), (c) => {
+      c.current = 'p1';
+      c.phase = 'jailDecision';
+    });
+    expect(actErr(j, 'p1', { type: 'build', space: 6 }).error).toBe('notAllowed');
+    expect(legalActions(j, 'p1').some((a) => a.type === 'build')).toBe(false);
+    const free = edit(j, (c) => (c.settings.house.noBuildInJail = false));
+    expect(legalActions(free, 'p1').some((a) => a.type === 'build')).toBe(true);
+    expect(act(free, 'p1', { type: 'build', space: 6 }).state.buildings[6]).toBe(1);
+    // released: building allowed again
+    const out = act(j, 'p1', { type: 'payJailFine' }).state;
+    expect(act(out, 'p1', { type: 'build', space: 6 }).state.buildings[6]).toBe(1);
+  });
+
+  it('doubleGoOnLanding: dice landing doubles, passing does not, off keeps normal', () => {
+    const land = act(turnOf(newGame(), 'p1', 36), 'p1', { type: 'roll' }, [2, 2]);
+    expect(find(land.events, 'paid').filter((e) => e.reason === 'go')[0]!.amount).toBe(400);
+    const pass = act(turnOf(newGame(), 'p1', 38), 'p1', { type: 'roll' }, [1, 2]);
+    expect(find(pass.events, 'paid').filter((e) => e.reason === 'go')[0]!.amount).toBe(200);
+    const off = newGame(3, { house: { doubleGoOnLanding: false } });
+    const l2 = act(turnOf(off, 'p1', 36), 'p1', { type: 'roll' }, [2, 2]);
+    expect(find(l2.events, 'paid').filter((e) => e.reason === 'go')[0]!.amount).toBe(200);
+    checkInvariants(land.state);
+  });
+
+  it('noRentInJail waives rent while the owner is jailed and charges after release', () => {
+    const s = jail(give(newGame(), 'p1', [3]), 'p1');
+    expect(rentFor(s, 3)).toBe(0);
+    const r = act(turnOf(s, 'p2', 0), 'p2', { type: 'roll' }, [1, 2]);
+    expect(pl(r.state, 'p2').cash).toBe(1500);
+    expect(find(r.events, 'rentWaived')[0]).toMatchObject({ player: 'p2', space: 3, owner: 'p1', reason: 'ownerInJail' });
+    expect(find(r.events, 'paid')).toHaveLength(0);
+    expect(r.state.phase).toBe('awaitEndTurn');
+    const freed = jail(give(newGame(), 'p1', [3]), 'p1', false);
+    expect(rentFor(freed, 3)).toBe(4);
+    const r2 = act(turnOf(freed, 'p2', 0), 'p2', { type: 'roll' }, [1, 2]);
+    expect(pl(r2.state, 'p2').cash).toBe(1496);
+    expect(find(r2.events, 'rentWaived')).toHaveLength(0);
+    // rule off: rent is paid even if jailed
+    const off = edit(s, (c) => (c.settings.house.noRentInJail = false));
+    const r3 = act(turnOf(off, 'p2', 0), 'p2', { type: 'roll' }, [1, 2]);
+    expect(pl(r3.state, 'p2').cash).toBe(1496);
+    checkInvariants(r.state);
   });
 });
 
