@@ -22,6 +22,8 @@ import {
   surfaceAt,
 } from './constants';
 import { CITY_COLLIDERS } from '../stadtgold/cityColliders';
+import { LANDMARK_INFO } from '../stadtgold/landmarkInfo';
+import { landmarkLot } from '../stadtgold/geometry';
 import { topLocalAxis } from '../dice/steer';
 
 type Rapier = typeof RAPIER_NS;
@@ -95,6 +97,14 @@ function createWorld(R: Rapier, count: number): PhysicsWorld {
       R.ColliderDesc.cuboid(hw, h / 2, hd).setTranslation(x, BOARD_TOP + h / 2, z).setFriction(0.5).setRestitution(0.3),
     );
     if (yaw) c.setRotation({ x: 0, y: Math.sin(yaw / 2), z: 0, w: Math.cos(yaw / 2) });
+  }
+  // the street landmarks around the city (a box a little inside each lot)
+  for (const [i, { w, d, h }] of Object.entries(LANDMARK_INFO)) {
+    const { x, z, yaw } = landmarkLot(+i, d);
+    const c = world.createCollider(
+      R.ColliderDesc.cuboid(w * 0.42, h / 2, d * 0.42).setTranslation(x, BOARD_TOP + h / 2, z).setFriction(0.5).setRestitution(0.3),
+    );
+    c.setRotation({ x: 0, y: Math.sin(yaw / 2), z: 0, w: Math.cos(yaw / 2) });
   }
   // invisible walls and a lid: the dice never leave the play area
   const T = 1;

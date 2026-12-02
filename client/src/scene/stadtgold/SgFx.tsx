@@ -55,11 +55,11 @@ export function SgFx({ animator, boardId, lang }: { animator: SgAnimator; boardI
           const dist = Math.hypot(c.to[0] - c.from[0], c.to[2] - c.from[2]);
           tmp.position.set(
             c.from[0] + (c.to[0] - c.from[0]) * e + Math.sin(i * 2.4) * 0.08 * (1 - u),
-            c.from[1] + (c.to[1] - c.from[1]) * e + Math.sin(Math.PI * u) * (0.8 + dist * 0.12),
+            c.from[1] + (c.to[1] - c.from[1]) * e + Math.sin(Math.PI * u) * (1.6 + dist * 0.14),
             c.from[2] + (c.to[2] - c.from[2]) * e + Math.cos(i * 2.4) * 0.08 * (1 - u),
           );
           tmp.rotation.set(u * 9 + i, 0, u * 5);
-          tmp.scale.setScalar(Math.min(1, u * 6, (1 - u) * 6));
+          tmp.scale.setScalar(1.7 * Math.min(1, u * 6, (1 - u) * 6));
           tmp.updateMatrix();
           im.setMatrixAt(k++, tmp.matrix);
         }

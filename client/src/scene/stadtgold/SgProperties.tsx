@@ -9,11 +9,12 @@ import { Suspense, useEffect, useMemo, useRef, useSyncExternalStore } from 'reac
 import { useGLTF } from '@react-three/drei';
 import buildingsUrl from './models/buildings.glb?url';
 import * as THREE from 'three';
-import { useFrame } from '@react-three/fiber';
+import { useFrame, useThree } from '@react-three/fiber';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { stadtgold } from '@tabletop/shared';
 import type { SgAnimator } from './animator';
-import { COLOR_BAR, PLAQUE_DEPTH, PLAQUE_INSET, PRINT_Y, SPACE_W, spaceRect } from './geometry';
+import { COLOR_BAR, PLAQUE_DEPTH, PLAQUE_INSET, PRINT_Y, SPACE_W, landmarkLot, spaceRect } from './geometry';
+import { LANDMARK_INFO } from './landmarkInfo';
 
 // ---------- springy pop ----------
 
@@ -68,7 +69,7 @@ function geometries() {
 }
 
 /** house wall colours, picked per space and slot so a street looks lived-in */
-const WALLS = ['#efe3c8', '#d9825a', '#a9bd96', '#e9c98a', '#9cc3d8', '#e3a8b8', '#f4efe4'];
+const WALLS = ['#f1e6cc', '#d2805c', '#e2d3b4', '#93abc4', '#a7bb98', '#ecc878', '#b45a48'];
 const wallMats = WALLS.map((c) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.7 }));
 const vcMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.72 });
 const litMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.4, emissive: '#ffb347', emissiveIntensity: 0.9 });
@@ -78,12 +79,12 @@ type Nodes = Record<string, THREE.Mesh>;
 const useBuildings = () => (useGLTF(buildingsUrl) as unknown as { nodes: Nodes }).nodes;
 useGLTF.preload(buildingsUrl);
 
-function HouseModel({ wall }: { wall: number }) {
+function HouseModel({ wall, style }: { wall: number; style: string }) {
   const n = useBuildings();
   return (
     <>
-      <mesh geometry={n.house_walls!.geometry} material={wallMats[wall % wallMats.length]} castShadow receiveShadow />
-      <mesh geometry={n.house_detail!.geometry} material={vcMat} castShadow receiveShadow />
+      <mesh geometry={n[`house_${style}_walls`]!.geometry} material={wallMats[wall % wallMats.length]} castShadow receiveShadow />
+      <mesh geometry={n[`house_${style}_detail`]!.geometry} material={vcMat} castShadow receiveShadow />
     </>
   );
 }
@@ -119,10 +120,56 @@ class Dust {
 
 // ---------- landmarks ----------
 
-/** One miniature landmark per street, station and utility, on the centre panel just inside its
- * space (front towards the space), so it never covers the printed name, price, plaque or lane. */
-export function SgLandmarks({ boardId = 'city-gold' }: { boardId?: string }) {
+/** house style per colour group (other editions: picked from the space index) */
+const GROUP_STYLE: Record<string, string> = {
+  moss: 'cottage',
+  sky: 'cottage',
+  rose: 'town',
+  amber: 'town',
+  crimson: 'villa',
+  gold: 'villa',
+  pine: 'modern',
+  night: 'modern',
+};
+const STYLES = ['cottage', 'town', 'villa', 'modern'];
+const styleOf = (group: string, index: number) => GROUP_STYLE[group] ?? STYLES[index % STYLES.length]!;
+
+const FADED = 0.28;
+const tmpV = new THREE.Vector3();
+
+interface Landmark {
+  i: number;
+  geo: THREE.BufferGeometry;
+  mat: THREE.MeshStandardMaterial;
+  x: number;
+  z: number;
+  yaw: number;
+  w: number;
+  d: number;
+  h: number;
+  fade: number;
+}
+
+/** true when the line from the figure to the camera passes through the landmark's box */
+function hides(l: Landmark, from: THREE.Vector3, to: THREE.Vector3): boolean {
+  const c = Math.cos(l.yaw);
+  const s = Math.sin(l.yaw);
+  for (let k = 1; k <= 14; k++) {
+    tmpV.lerpVectors(from, to, k / 15);
+    if (tmpV.y > PRINT_Y + l.h) return false; // above it from here on (the camera is higher)
+    const dx = tmpV.x - l.x;
+    const dz = tmpV.z - l.z;
+    if (Math.abs(dx * c - dz * s) < l.w / 2 && Math.abs(dx * s + dz * c) < l.d / 2) return true;
+  }
+  return false;
+}
+
+/** One large landmark per street, station and utility on its lot just inside the space (front
+ * towards the space), clear of the printed name, price, plaque and lane. A landmark between the
+ * camera and the active figure fades out so the figure stays visible. */
+export function SgLandmarks({ boardId = 'city-gold', focusPos }: { boardId?: string; focusPos?: () => THREE.Vector3 | null }) {
   const n = useBuildings();
+  const camera = useThree((s) => s.camera);
   const items = useMemo(() => {
     let b: stadtgold.Board;
     try {
@@ -130,33 +177,40 @@ export function SgLandmarks({ boardId = 'city-gold' }: { boardId?: string }) {
     } catch {
       b = stadtgold.CITY_GOLD_BOARD;
     }
-    const out: { i: number; geo: THREE.BufferGeometry; cx: number; cz: number; yaw: number; s: number }[] = [];
+    const out: Landmark[] = [];
     for (const sp of b.spaces.filter(stadtgold.isOwnable)) {
       const geo = n[`lm_${sp.index}`]?.geometry;
-      if (!geo) continue;
-      const r = spaceRect(sp.index);
-      const k = sp.index % 10;
-      let { cx, cz } = r;
-      // next to a corner the other side's landmark is close: move along the side, away from it, and shrink
-      const near = k === 1 || k === 9;
-      if (near) {
-        const o = spaceRect(k === 1 ? sp.index + 1 : sp.index - 1);
-        const len = Math.hypot(o.cx - cx, o.cz - cz) || 1;
-        cx += ((o.cx - cx) / len) * 0.35;
-        cz += ((o.cz - cz) / len) * 0.35;
-      }
-      // inwards = the space's local -z
-      const inward = r.d / 2 + 0.4;
-      cx -= Math.sin(r.yaw) * inward;
-      cz -= Math.cos(r.yaw) * inward;
-      out.push({ i: sp.index, geo, cx, cz, yaw: r.yaw, s: near ? 0.85 : 1 });
+      const info = LANDMARK_INFO[sp.index];
+      if (!geo || !info) continue;
+      const { x, z, yaw } = landmarkLot(sp.index, info.d);
+      out.push({ i: sp.index, geo, mat: vcMat.clone(), x, z, yaw, ...info, fade: 1 });
     }
     return out;
   }, [boardId, n]);
+  useEffect(() => () => items.forEach((it) => it.mat.dispose()), [items]);
+  const focus = useMemo(() => new THREE.Vector3(), []);
+  useFrame((_, dt) => {
+    const f = focusPos?.();
+    if (f) focus.set(f.x, f.y + 0.4, f.z);
+    const k = 1 - Math.exp(-Math.min(0.1, dt) * 8);
+    for (const it of items) {
+      const target = f && hides(it, focus, camera.position) ? FADED : 1;
+      if (target === 1 && it.fade === 1) continue;
+      it.fade += (target - it.fade) * k;
+      if (Math.abs(target - it.fade) < 0.01) it.fade = target;
+      const see = it.fade < 1;
+      if (it.mat.transparent !== see) {
+        it.mat.transparent = see;
+        it.mat.depthWrite = !see;
+        it.mat.needsUpdate = true;
+      }
+      it.mat.opacity = it.fade;
+    }
+  });
   return (
     <>
       {items.map((it) => (
-        <mesh key={it.i} geometry={it.geo} material={vcMat} position={[it.cx, PRINT_Y, it.cz]} rotation={[0, it.yaw, 0]} scale={it.s} castShadow receiveShadow />
+        <mesh key={it.i} geometry={it.geo} material={it.mat} position={[it.x, PRINT_Y, it.z]} rotation={[0, it.yaw, 0]} castShadow receiveShadow />
       ))}
     </>
   );
@@ -195,6 +249,7 @@ export function SgProperties({ animator, boardId = 'city-gold', colors }: SgProp
             color={owner ? (colors[owner] ?? '#888888') : null}
             mortgaged={!!view.mortgaged[s.index]}
             level={s.kind === 'property' ? (view.buildings[s.index] ?? 0) : 0}
+            style={styleOf(s.kind === 'property' ? s.group : '', s.index)}
           />
         );
       })}
@@ -208,9 +263,10 @@ interface SpaceDecorProps {
   color: string | null;
   mortgaged: boolean;
   level: number;
+  style: string;
 }
 
-function SpaceDecor({ index, animator, color, mortgaged, level }: SpaceDecorProps) {
+function SpaceDecor({ index, animator, color, mortgaged, level, style }: SpaceDecorProps) {
   const r = spaceRect(index);
   const g = geometries();
 
@@ -242,6 +298,10 @@ function SpaceDecor({ index, animator, color, mortgaged, level }: SpaceDecorProp
   const dust = useRef<THREE.Group>(null);
   const dustMat = useMemo(() => new THREE.MeshStandardMaterial({ color: '#e6dccb', roughness: 1, transparent: true, opacity: 0, depthWrite: false }), []);
   useEffect(() => () => dustMat.dispose(), [dustMat]);
+  // construction highlight: a warm glow over the colour bar that flares and fades
+  const glow = useRef<THREE.Mesh>(null);
+  const glowMat = useMemo(() => new THREE.MeshBasicMaterial({ color: '#ffd37a', transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending }), []);
+  useEffect(() => () => glowMat.dispose(), [glowMat]);
 
   const st = useRef({
     plaque: new Pop(),
@@ -340,6 +400,13 @@ function SpaceDecor({ index, animator, color, mortgaged, level }: SpaceDecorProp
       const u = (now - du.t0) / (DUST_MS * speed);
       const on = u >= 0 && u < 1;
       dg.visible = on;
+      if (glow.current) {
+        const gu = (now - du.t0) / (DUST_MS * 1.6 * speed);
+        glow.current.visible = gu >= 0 && gu < 1;
+        glowMat.opacity = 0.85 * Math.sin(Math.min(1, Math.max(0, gu)) * Math.PI) ** 0.6;
+        glow.current.scale.setScalar(1 + Math.max(0, gu) * 0.12);
+        if (gu < 1 && gu > -2) busy = true;
+      }
       if (u < 1 && u > -2) busy = true;
       if (on) {
         dg.position.x = du.x;
@@ -378,7 +445,7 @@ function SpaceDecor({ index, animator, color, mortgaged, level }: SpaceDecorProp
       {[0, 1, 2, 3].map((i) => (
         <group key={i} ref={(el) => void (houses.current[i] = el)} position={[(i - 1.5) * 0.29, PRINT_Y, barZ]} visible={false}>
           <Suspense fallback={null}>
-            <HouseModel wall={index * 3 + i * 5} />
+            <HouseModel wall={index * 3 + i * 5} style={style} />
           </Suspense>
         </group>
       ))}
@@ -387,6 +454,9 @@ function SpaceDecor({ index, animator, color, mortgaged, level }: SpaceDecorProp
           <HotelModel />
         </Suspense>
       </group>
+      <mesh ref={glow} position={[0, PRINT_Y + 0.006, barZ]} rotation={[-Math.PI / 2, 0, 0]} material={glowMat} visible={false} renderOrder={3}>
+        <planeGeometry args={[r.w - 0.04, COLOR_BAR + 0.08]} />
+      </mesh>
       <group ref={dust} position={[0, PRINT_Y, barZ]} visible={false}>
         {Array.from({ length: DUST_N }, (_, k) => (
           <mesh key={k} geometry={dustGeo} material={dustMat} />

@@ -10,7 +10,9 @@ import { useEffect, useLayoutEffect, useMemo, useRef, type ComponentRef } from '
 import * as THREE from 'three';
 import { useFrame, useThree } from '@react-three/fiber';
 import { OrbitControls } from '@react-three/drei';
-import { BOARD_SIZE, BOARD_TOP, HALF, PRINT_Y, TOKEN_H, fromViewer, type Vec3 } from './geometry';
+import { BOARD_SIZE, BOARD_TOP, HALF, PRINT_Y, TOKEN_H, fromViewer, landmarkLot, type Vec3 } from './geometry';
+import { CITY_COLLIDERS } from './cityColliders';
+import { LANDMARK_INFO } from './landmarkInfo';
 import { atticRange } from './room/bounds';
 
 const B = BOARD_SIZE / 2;
@@ -26,7 +28,37 @@ const SEAT_POINTS: Vec3[] = [
   [HALF, TOP, -HALF],
   [-HALF, TOP, HALF],
   [HALF, TOP, HALF],
+  // the tall landmarks and towers on the far side stay in the picture too
+  [-4.6, PRINT_Y + 2.6, -4.6],
+  [4.6, PRINT_Y + 2.6, -4.6],
 ];
+
+/** boxes the camera must not enter (city buildings and street landmarks): x, z, half w, half d, top, yaw */
+const SOLIDS: [number, number, number, number, number, number][] = [
+  ...CITY_COLLIDERS.map(([x, z, hw, hd, h, yaw]) => [x, z, hw, hd, BOARD_TOP + h, yaw] as [number, number, number, number, number, number]),
+  ...Object.entries(LANDMARK_INFO).map(([i, { w, d, h }]) => {
+    const l = landmarkLot(+i, d);
+    return [l.x, l.z, w / 2, d / 2, PRINT_Y + h, l.yaw] as [number, number, number, number, number, number];
+  }),
+];
+/** lift a camera that sank into a building to just above its roof */
+function clearOfBuildings(p: THREE.Vector3): boolean {
+  let moved = false;
+  for (const [x, z, hw, hd, top, yaw] of SOLIDS) {
+    if (p.y > top + 0.25) continue;
+    const dx = p.x - x;
+    const dz = p.z - z;
+    const c = Math.cos(yaw);
+    const sn = Math.sin(yaw);
+    if (Math.abs(dx * c - dz * sn) < hw + 0.15 && Math.abs(dx * sn + dz * c) < hd + 0.15) {
+      p.y = top + 0.25;
+      moved = true;
+    }
+  }
+  return moved;
+}
+/** how low (polar angle) the camera swings while it follows a walking figure: a cinematic street view */
+const ARRIVE_POLAR = 0.98;
 /** preview: the board's corner circle, so every angle fits while it turns */
 const ORBIT_POINTS: Vec3[] = Array.from({ length: 16 }, (_, i) => {
   const a = (i / 16) * Math.PI * 2;
@@ -463,9 +495,12 @@ export function SgCamera({
   const follow = useMemo(() => new THREE.Vector3(), []);
   /** camera pose before an automatic move-zoom, restored afterwards */
   const beforeZoom = useRef<{ pos: THREE.Vector3; target: THREE.Vector3 } | null>(null);
+  const sph = useMemo(() => new THREE.Spherical(), []);
   useFrame((_, rawDt) => {
     const c = controls.current;
     if (!c) return;
+    // never inside a house or tower, whatever moved the camera there (orbit, zoom, free flight)
+    if (clearOfBuildings(camera.position)) c.update();
     const dt = Math.min(0.1, rawDt);
     const f = fly.current;
     if (f) {
@@ -488,8 +523,13 @@ export function SgCamera({
       camera.position.add(follow);
       if (mover) {
         const off = camera.position.clone().sub(c.target);
-        const want = Math.max(c.minDistance, dist * 0.6);
-        camera.position.copy(c.target).add(off.setLength(off.length() + (want - off.length()) * k * 0.6));
+        const want = Math.max(c.minDistance, dist * 0.55);
+        sph.setFromVector3(off);
+        sph.radius += (want - sph.radius) * k * 0.6;
+        // swing lower for a street-level look (only ever down, never above the allowed limit)
+        const low = Math.min(ARRIVE_POLAR, maxPolar);
+        if (sph.phi < low) sph.phi += (low - sph.phi) * k * 0.5;
+        camera.position.copy(c.target).add(off.setFromSpherical(sph));
       }
       c.update();
     }

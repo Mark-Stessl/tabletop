@@ -427,11 +427,15 @@ export class SgAnimator {
   /** running coin / card effects (SgFx renders them; finished ones are dropped there) */
   coinFx: CoinFx[] = [];
   /** the latest move: spaces stepped on (destination last), when it started and how long it takes */
-  pathMarks: { player: string; spaces: number[]; start: number; ms: number } | null = null;
+  pathMarks: { player: string; from: number; spaces: number[]; start: number; ms: number } | null = null;
   cardFx: CardFx | null = null;
 
-  /** where a party stands (bank / pot: middle of the board) */
+  /** each player's money pile on the table (set by SgTable): coins fly to and from there */
+  readonly moneySpots = new Map<string, Vec3>();
+  /** where a party's money is (bank / pot: middle of the board) */
   private partyPos(p: string): Vec3 {
+    const spot = this.moneySpots.get(p);
+    if (spot && this.view.has(p)) return spot;
     const m = this.motions.get(p);
     return m && this.view.has(p) ? [m.pos.x, m.pos.y + 0.5, m.pos.z] : [0, PRINT_Y + 0.4, 0];
   }
@@ -770,7 +774,7 @@ export class SgAnimator {
             if (!v || v.space < 0 || e.reason === 'jail') return t;
             const { passed } = routeOf(v.space, e);
             const ms = PATH_PREVIEW_MS * this.speed;
-            this.pathMarks = { player: e.player, spaces: [...passed, e.to], start: t + ms, ms: (passed.length + 1) * 320 * this.speed };
+            this.pathMarks = { player: e.player, from: v.space, spaces: [...passed, e.to], start: t + ms, ms: (passed.length + 1) * 320 * this.speed };
             return t + ms;
           });
           steps.push({ kind: 'move', player: e.player, from: e.from, to: e.to, reason: e.reason, passedGo: e.passedGo });
@@ -1013,7 +1017,7 @@ export class SgAnimator {
     m.rest = r.pos;
     m.restYaw = r.yaw;
     // step marks on the board (SgPathMarks) + the camera's follow zoom use this
-    this.pathMarks = { player: step.player, spaces: [...passed, step.to], start: t, ms: tt };
+    this.pathMarks = { player: step.player, from: step.from, spaces: [...passed, step.to], start: t, ms: tt };
 
     for (const [id, om] of this.motions) {
       if (id === step.player) continue;

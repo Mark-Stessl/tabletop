@@ -187,7 +187,7 @@ function SceneContent({
       <SgFx animator={animator} boardId={game?.boardId} lang={lang} />
       <Suspense fallback={null}>
         <SgCity />
-        <SgLandmarks boardId={game?.boardId} />
+        <SgLandmarks boardId={game?.boardId} focusPos={followPos} />
         <SgTable animator={animator} game={game} colors={colors} lang={lang} />
       </Suspense>
       <SgDice

@@ -177,11 +177,22 @@ export function fromViewer(x: number, z: number, az: number): Vec2 {
 }
 
 // ---------- card decks / dice in the centre ----------
+/** Centre and yaw of a street landmark's lot (lot d deep) just inside its space, front towards the
+ * space. Lots next to a corner are narrow (k = 1, pushed away from the corner) or shallow (k = 9),
+ * a pinwheel that keeps the two sides' landmarks apart (assets/buildings.py). */
+export function landmarkLot(index: number, d: number): { x: number; z: number; yaw: number } {
+  const r = spaceRect(index);
+  const [x, z] = spaceLocalToWorld(index, 0, -r.d / 2 - 0.05 - d / 2);
+  if (index % 10 !== 1) return { x, z, yaw: r.yaw };
+  const o = spaceRect(index + 1);
+  const len = Math.hypot(o.cx - r.cx, o.cz - r.cz) || 1;
+  return { x: x + ((o.cx - r.cx) / len) * 0.32, z: z + ((o.cz - r.cz) / len) * 0.32, yaw: r.yaw };
+}
 
 /** Where the two card decks lie (centre panel), and their yaw. */
 export const DECK_SPOTS = {
-  chance: { x: -3.25, z: -3.25, yaw: Math.PI / 4, w: 1.75, d: 2.5 },
-  community: { x: 3.25, z: 3.25, yaw: Math.PI / 4, w: 1.75, d: 2.5 },
+  chance: { x: -2.75, z: -2.75, yaw: Math.PI / 4, w: 1.75, d: 2.5 },
+  community: { x: 2.75, z: 2.75, yaw: Math.PI / 4, w: 1.75, d: 2.5 },
 } as const;
 
 // ---------- character layout ----------

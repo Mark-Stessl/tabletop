@@ -11,7 +11,8 @@ import { stadtgold } from '@tabletop/shared';
 import propsUrl from './models/props.glb?url';
 import type { SgAnimator } from './animator';
 import type { SgLang } from './contract';
-import { DECK_SPOTS, PRINT_Y, fromViewer, lanePoint, seatAzimuth } from './geometry';
+import { money } from '../../ui/stadtgold/sg';
+import { CORNER, DECK_SPOTS, PRINT_Y, SPACE_W, fromViewer, isCorner, lanePoint, seatAzimuth, spaceRect } from './geometry';
 
 /** cards per deck stack and the height of one card */
 export const DECK_CARDS = 16;
@@ -20,8 +21,10 @@ export const CARD_T = 0.0145;
 const DECK_BASE_Y = PRINT_Y + 0.009;
 export const DECK_TOP_Y = DECK_BASE_Y + DECK_CARDS * CARD_T;
 
-/** money sits this far from the table centre, in front of each seat (outside the dice area) */
-const MONEY_R = 14.6;
+/** money sits this far from the table centre, in front of each seat, just off the board's edge */
+const MONEY_R = 10.3;
+/** the piles (and the cards beside them) are drawn this much larger so they read at a glance */
+const MONEY_S = 1.5;
 const MAX_NOTES = 40;
 const MAX_COINS = 12;
 
@@ -46,6 +49,8 @@ export function SgTable({ animator, game, colors, lang }: Props) {
       {players.map((p, i) => (
         <MoneyPile
           key={p.id}
+          id={p.id}
+          animator={animator}
           cash={p.eliminated ? 0 : p.cash}
           color={p.color}
           az={seatAzimuth(i, players.length)}
@@ -130,7 +135,18 @@ function cardBack(color: string, glyph: string, label: string) {
 
 const coinMat = new THREE.MeshStandardMaterial({ color: '#d9a93a', metalness: 0.85, roughness: 0.32 });
 
-function MoneyPile({ cash, color, az, note, coin }: { cash: number; color: string; az: number; note: THREE.BufferGeometry; coin: THREE.BufferGeometry }) {
+function MoneyPile({ id, animator, cash, color, az, note, coin }: { id: string; animator: SgAnimator; cash: number; color: string; az: number; note: THREE.BufferGeometry; coin: THREE.BufferGeometry }) {
+  // a floating "+X / -X" over the pile whenever the cash changes
+  const [delta, setDelta] = useState<{ v: number; k: number } | null>(null);
+  const prevCash = useRef(cash);
+  useEffect(() => {
+    const d = cash - prevCash.current;
+    prevCash.current = cash;
+    if (!d) return;
+    setDelta((o) => ({ v: d, k: (o?.k ?? 0) + 1 }));
+    const t = setTimeout(() => setDelta(null), 2200);
+    return () => clearTimeout(t);
+  }, [cash]);
   const notes = useRef<THREE.InstancedMesh>(null);
   const coins = useRef<THREE.InstancedMesh>(null);
   const noteTex = useMemo(() => banknote(color), [color]);
@@ -139,6 +155,11 @@ function MoneyPile({ cash, color, az, note, coin }: { cash: number; color: strin
   const o = useMemo(() => new THREE.Object3D(), []);
 
   const [px, pz] = fromViewer(0, MONEY_R, az);
+  // coins paid to / by this player fly to / from here
+  useEffect(() => {
+    animator.moneySpots.set(id, [px, PRINT_Y + 0.5, pz]);
+    return () => void animator.moneySpots.delete(id);
+  }, [animator, id, px, pz]);
   const wantNotes = Math.min(MAX_NOTES, Math.floor(cash / 100));
   const wantCoins = Math.min(MAX_COINS, Math.round((cash % 100) / 10));
 
@@ -189,7 +210,18 @@ function MoneyPile({ cash, color, az, note, coin }: { cash: number; color: strin
   });
 
   return (
-    <group position={[px, 0, pz]} rotation={[0, az, 0]}>
+    <group position={[px, 0, pz]} rotation={[0, az, 0]} scale={MONEY_S}>
+      <Html position={[-0.1, 0.95, 0]} center zIndexRange={[15, 0]} pointerEvents="none">
+        <div className="sg-cash-label" style={{ '--c': color } as React.CSSProperties}>
+          {money(cash)}
+          {delta && (
+            <span key={delta.k} className={delta.v > 0 ? 'sg-cash-delta sg-cash-delta--in' : 'sg-cash-delta sg-cash-delta--out'}>
+              {delta.v > 0 ? '+' : '\u2212'}
+              {money(Math.abs(delta.v))}
+            </span>
+          )}
+        </div>
+      </Html>
       {/* small felt mat in the seat colour under the money */}
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[-0.1, 0.002, 0]} receiveShadow>
         <planeGeometry args={[2.3, 1.05]} />
@@ -229,7 +261,7 @@ function JailCards({ cards, az, geo, lang, boardId }: { cards: stadtgold.DeckId[
   }, [boardId, lang]);
   const [px, pz] = fromViewer(0, MONEY_R, az);
   // seat-local direction to the table centre is -z
-  const centre = new THREE.Vector3(0, 0, -MONEY_R);
+  const centre = new THREE.Vector3(0, 0, -MONEY_R / MONEY_S);
 
   useFrame((_, rawDt) => {
     const dt = Math.min(0.1, rawDt);
@@ -259,7 +291,7 @@ function JailCards({ cards, az, geo, lang, boardId }: { cards: stadtgold.DeckId[
   });
 
   return (
-    <group position={[px, 0, pz]} rotation={[0, az, 0]}>
+    <group position={[px, 0, pz]} rotation={[0, az, 0]} scale={MONEY_S}>
       {Array.from({ length: MAX_JAIL }, (_, i) => (
         <group key={i} ref={(el) => void (slots.current[i] = el)} visible={false}>
           <mesh
@@ -403,6 +435,83 @@ const arrowGeo = (() => {
   return g;
 })();
 
+// a glowing ribbon along the lane: light flows towards the destination, the part behind the figure is gone
+const RIBBON_W = 0.2;
+const ribbonMat = new THREE.ShaderMaterial({
+  transparent: true,
+  depthWrite: false,
+  blending: THREE.AdditiveBlending,
+  toneMapped: false,
+  uniforms: { uColor: { value: new THREE.Color('#ffe08a') }, uProg: { value: 0 }, uTime: { value: 0 }, uOpacity: { value: 0 }, uLen: { value: 1 } },
+  vertexShader: `attribute vec2 aUV; varying vec2 vUV; void main() { vUV = aUV; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+  fragmentShader: `uniform vec3 uColor; uniform float uProg, uTime, uOpacity, uLen; varying vec2 vUV;
+    void main() {
+      float behind = smoothstep(uProg - 0.02, uProg + 0.02, vUV.x);
+      if (behind <= 0.0) discard;
+      float edge = 1.0 - pow(abs(vUV.y), 2.0);
+      float flow = 0.5 + 0.5 * sin(vUV.x * uLen * 7.0 - uTime * 6.0);
+      float core = smoothstep(0.55, 0.0, abs(vUV.y));
+      vec3 c = mix(uColor, vec3(1.0), core * 0.45);
+      gl_FragColor = vec4(c * (0.55 + 0.65 * flow), uOpacity * edge * behind);
+    }`,
+});
+/** flat strip through the lane points of a route; aUV.x = 0..1 along it (in steps), aUV.y = -1..1 across */
+function ribbonGeometry(spaces: number[]): { geo: THREE.BufferGeometry; len: number } {
+  const pts: THREE.Vector2[] = [];
+  const step: number[] = [];
+  const last = Math.max(1, spaces.length - 1);
+  for (let k = 0; k < spaces.length - 1; k++) {
+    const [ax, az] = lanePoint(spaces[k]!);
+    const [bx, bz] = lanePoint(spaces[k + 1]!);
+    for (let s = 0; s < 6; s++) {
+      pts.push(new THREE.Vector2(ax + ((bx - ax) * s) / 6, az + ((bz - az) * s) / 6));
+      step.push((k + s / 6) / last);
+    }
+  }
+  const [lx, lz] = lanePoint(spaces[spaces.length - 1]!);
+  pts.push(new THREE.Vector2(lx, lz));
+  step.push(1);
+  const pos: number[] = [];
+  const uv: number[] = [];
+  const idx: number[] = [];
+  let len = 0;
+  for (let i = 0; i < pts.length; i++) {
+    const p = pts[i]!;
+    const a = pts[Math.max(0, i - 1)]!;
+    const b = pts[Math.min(pts.length - 1, i + 1)]!;
+    const t = new THREE.Vector2().subVectors(b, a).normalize();
+    if (i > 0) len += p.distanceTo(pts[i - 1]!);
+    for (const side of [-1, 1]) {
+      pos.push(p.x - (t.y * side * RIBBON_W) / 2, PRINT_Y + 0.009, p.y + (t.x * side * RIBBON_W) / 2);
+      uv.push(step[i]!, side);
+    }
+    if (i > 0) {
+      const o = i * 2;
+      idx.push(o - 2, o - 1, o, o - 1, o + 1, o);
+    }
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  geo.setAttribute('aUV', new THREE.Float32BufferAttribute(uv, 2));
+  geo.setIndex(idx);
+  return { geo, len };
+}
+/** washes over the route's spaces and a frame around the destination (sized for a side space / a corner) */
+const tileGeo = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
+function frameGeometry(w: number, d: number) {
+  const o = new THREE.Shape();
+  const hw = w / 2 - 0.02;
+  const hd = d / 2 - 0.02;
+  const b = 0.09;
+  o.moveTo(-hw, -hd).lineTo(hw, -hd).lineTo(hw, hd).lineTo(-hw, hd).closePath();
+  const h = new THREE.Path();
+  h.moveTo(-hw + b, -hd + b).lineTo(-hw + b, hd - b).lineTo(hw - b, hd - b).lineTo(hw - b, -hd + b).closePath();
+  o.holes.push(h);
+  return new THREE.ShapeGeometry(o).rotateX(-Math.PI / 2);
+}
+const frameSide = frameGeometry(SPACE_W, CORNER);
+const frameCorner = frameGeometry(CORNER, CORNER);
+
 function PathMarks({ animator, colors, boardId, lang }: { animator: SgAnimator; colors: Record<string, string>; boardId?: string; lang: SgLang }) {
   const marks = useRef<(THREE.Mesh | null)[]>([]);
   const dest = useRef<THREE.Mesh>(null);
@@ -412,6 +521,11 @@ function PathMarks({ animator, colors, boardId, lang }: { animator: SgAnimator; 
   const labelName = useRef<HTMLSpanElement>(null);
   const labelSteps = useRef<HTMLSpanElement>(null);
   const labelBox = useRef<HTMLDivElement>(null);
+  const tiles = useRef<(THREE.Mesh | null)[]>([]);
+  const frame = useRef<THREE.Mesh>(null);
+  const ribbon = useRef<THREE.Mesh>(null);
+  const ribbonFor = useRef<object | null>(null);
+  useEffect(() => () => ribbon.current?.geometry.dispose(), []);
   const names = useMemo(() => {
     try {
       return stadtgold.getBoard(boardId ?? stadtgold.CITY_GOLD_BOARD.id).spaces.map((sp) => sp.name[lang]);
@@ -427,6 +541,59 @@ function PathMarks({ animator, colors, boardId, lang }: { animator: SgAnimator; 
     const n = pm?.spaces.length ?? 0;
     const prog = pm ? (now - pm.start) / Math.max(1, pm.ms) : 0;
     const color = pm ? (colors[pm.player] ?? '#ffe08a') : '#ffe08a';
+    const end = pm ? pm.start + pm.ms : 0;
+    const fade = !pm ? 0 : Math.max(0, Math.min(1, (now - pm.start + 500) / 300, now > end ? 1 - (now - end) / 900 : 1));
+    // ribbon
+    const rb = ribbon.current;
+    if (rb) {
+      if (pm && pm !== ribbonFor.current) {
+        ribbonFor.current = pm;
+        rb.geometry.dispose();
+        const { geo, len } = ribbonGeometry([pm.from, ...pm.spaces]);
+        rb.geometry = geo;
+        ribbonMat.uniforms.uLen!.value = len;
+      }
+      rb.visible = !!pm && live && n > 0;
+      (ribbonMat.uniforms.uColor!.value as THREE.Color).set(color);
+      ribbonMat.uniforms.uProg!.value = Math.max(0, Math.min(1, prog));
+      ribbonMat.uniforms.uTime!.value = now / 1000;
+      ribbonMat.uniforms.uOpacity!.value = 0.95 * fade;
+    }
+    // every space of the route lights up, passed ones go dark; the destination glows strongest
+    for (let i = 0; i < MAX_MARKS; i++) {
+      const t = tiles.current[i];
+      if (!t) continue;
+      if (!pm || !live || i >= n) {
+        t.visible = false;
+        continue;
+      }
+      const r = spaceRect(pm.spaces[i]!);
+      const isDest = i === n - 1;
+      const passed = isDest ? 0 : Math.max(0, Math.min(1, (prog - (i + 1) / n) * n * 1.5));
+      t.visible = true;
+      t.position.set(r.cx, PRINT_Y + 0.005, r.cz);
+      t.rotation.y = r.yaw;
+      t.scale.set(r.w - 0.04, 1, r.d - 0.04);
+      const mat = t.material as THREE.MeshBasicMaterial;
+      mat.color.set(color);
+      mat.opacity = fade * (1 - passed) * (isDest ? 0.38 + 0.12 * Math.sin(now * 0.008) : 0.2);
+    }
+    const fr = frame.current;
+    if (fr) {
+      fr.visible = !!pm && live && n > 0;
+      if (pm && fr.visible) {
+        const di = pm.spaces[n - 1]!;
+        const r = spaceRect(di);
+        fr.geometry = isCorner(di) ? frameCorner : frameSide;
+        fr.position.set(r.cx, PRINT_Y + 0.007, r.cz);
+        fr.rotation.y = r.yaw;
+        const pulse = 0.5 + 0.5 * Math.sin(now * 0.009);
+        fr.scale.set(1 + 0.03 * pulse, 1, 1 + 0.02 * pulse);
+        const mat = fr.material as THREE.MeshBasicMaterial;
+        mat.color.set(color);
+        mat.opacity = fade * (0.7 + 0.3 * pulse);
+      }
+    }
     for (let i = 0; i < MAX_MARKS; i++) {
       const m = marks.current[i];
       if (!m) continue;
@@ -451,13 +618,11 @@ function PathMarks({ animator, colors, boardId, lang }: { animator: SgAnimator; 
     }
 
     const showDest = !!pm && live;
-    const end = pm ? pm.start + pm.ms : 0;
-    const fade = !pm ? 0 : Math.max(0, Math.min(1, (now - pm.start + 500) / 300, now > end ? 1 - (now - end) / 900 : 1));
     const [dx, dz] = pm ? lanePoint(pm.spaces[n - 1]!) : [0, 0];
     const pulse = Math.sin(now * 0.008);
     for (const [ref, y, op, sc] of [
       [dest, 0.008, 0.9, 1 + 0.08 * pulse],
-      [glow, 0.007, 0.28 + 0.08 * pulse, 1],
+      [glow, 0.007, 0.45 + 0.12 * pulse, 1.1 + 0.06 * pulse],
     ] as const) {
       const d = ref.current;
       if (!d) continue;
@@ -499,6 +664,15 @@ function PathMarks({ animator, colors, boardId, lang }: { animator: SgAnimator; 
 
   return (
     <>
+      {Array.from({ length: MAX_MARKS }, (_, i) => (
+        <mesh key={'t' + i} ref={(el) => void (tiles.current[i] = el)} geometry={tileGeo} visible={false} renderOrder={1}>
+          <meshBasicMaterial transparent opacity={0} depthWrite={false} toneMapped={false} blending={THREE.AdditiveBlending} />
+        </mesh>
+      ))}
+      <mesh ref={frame} geometry={frameSide} visible={false} renderOrder={3}>
+        <meshBasicMaterial transparent opacity={0} depthWrite={false} toneMapped={false} />
+      </mesh>
+      <mesh ref={ribbon} material={ribbonMat} visible={false} renderOrder={2} frustumCulled={false} />
       {Array.from({ length: MAX_MARKS }, (_, i) => (
         <mesh key={i} ref={(el) => void (marks.current[i] = el)} geometry={markGeo} visible={false} renderOrder={3}>
           <meshBasicMaterial transparent opacity={0} depthWrite={false} toneMapped={false} side={THREE.DoubleSide} />

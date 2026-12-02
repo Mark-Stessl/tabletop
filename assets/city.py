@@ -118,16 +118,17 @@ def collide(x, y, w, d, h, rz=0):
     COLL.append((x, y, w / 2, d / 2, h, rz))
 
 E = 5.85      # half of the centre panel
-INNER = 5.0   # city content stays inside; the strip beyond is the landmarks'
-PARK_R = 2.4
-ROAD_R0, ROAD_R1 = 2.45, 2.78
+INNER = 4.38  # city content stays inside; the band beyond (4.5-5.85) holds the street landmarks
+PARK_R = 1.8
+ROAD_R0, ROAD_R1 = 1.86, 2.16
 AVE = 0.17    # half width of the avenues
-DECKS = [(-3.25, 3.25), (3.25, -3.25)]  # Blender coords of the card decks
-PLAZA_R = 1.75
-WATER_C = (-3.9, -3.9)
+DECKS = [(-2.75, 2.75), (2.75, -2.75)]  # Blender coords of the card decks
+PLAZA_R = 1.5
+WATER_C = (-3.25, -3.25)
+S = 1.5  # scale of houses, trees and harbour props against the figures (0.76 tall)
 
 def water_r(t, extra=0.0):
-    return 2.25 + 0.25 * math.sin(3 * t) + 0.15 * math.cos(5 * t + 1) + extra
+    return 1.55 + 0.18 * math.sin(3 * t) + 0.1 * math.cos(5 * t + 1) + extra
 
 def in_water(x, y, margin=0.0):
     dx, dy = x - WATER_C[0], y - WATER_C[1]
@@ -167,18 +168,18 @@ def blob(extra, clampv):
         x, y = min(x, -0.3 - clampv), min(y, -0.3 - clampv)
         x, y = max(x, -INNER + 0.1 - clampv), max(y, -INNER + 0.1 - clampv)
         rr = math.hypot(x, y)
-        if rr < 3.0 + clampv:
-            x, y = x / rr * (3.0 + clampv), y / rr * (3.0 + clampv)
+        if rr < 2.35 + clampv:
+            x, y = x / rr * (2.35 + clampv), y / rr * (2.35 + clampv)
         pts.append((x, y))
     return pts
 g.poly(blob(0.2, 0.0), 0.0072, P['sand'], centre=WATER_C, cc=P['sand'])
 g.poly(blob(0.0, 0.15), 0.0078, P['shallow'], centre=WATER_C, cc=P['deep'])
 # park
 g.disc(0, 0, PARK_R, 0.0072, P['grass'], seg=72)
-g.ring(0, 0, 1.15, 1.32, 0.0078, P['path'], seg=56)
+g.ring(0, 0, 0.9, 1.04, 0.0078, P['path'], seg=56)
 for rz in (0, math.pi / 2):
     g.box(0, 0, 0.0074, 2 * PARK_R - 0.05, 0.2, 0.0004, P['path'], rz=rz)
-for (fx, fy), c in zip(((0.75, 0.75), (-0.75, 0.75), (-0.75, -0.75), (0.75, -0.75)), (P['pink'], P['yellow'], P['lav'], P['red'])):
+for (fx, fy), c in zip(((0.58, 0.58), (-0.58, 0.58), (-0.58, -0.58), (0.58, -0.58)), (P['pink'], P['yellow'], P['lav'], P['red'])):
     g.disc(fx, fy, 0.26, 0.0079, P['lawn'], seg=20)
     for k in range(7):
         a = k / 7 * math.tau
@@ -242,11 +243,11 @@ for i in range(20):
     a = (i + 0.5) / 20 * math.tau
     if min(abs(((a + math.pi / 4) % (math.pi / 2)) - math.pi / 4), 9) < 0.14:
         continue
-    r = 2.02 + rng.uniform(-0.08, 0.1)
-    tree(math.cos(a) * r, math.sin(a) * r, rng.uniform(0.95, 1.25))
+    r = 1.55 + rng.uniform(-0.05, 0.08)
+    tree(math.cos(a) * r, math.sin(a) * r, rng.uniform(0.95, 1.2) * S)
 for k in range(4):
     a = k * math.pi / 2 + math.pi / 4
-    b.box(math.cos(a) * 1.55, math.sin(a) * 1.55, 0, 0.22, 0.06, 0.04, P['wood'], rz=a + math.pi / 2)
+    b.box(math.cos(a) * 1.2, math.sin(a) * 1.2, 0, 0.22, 0.06, 0.04, P['wood'], rz=a + math.pi / 2)
 for dx, dy in DECKS:
     for k in range(8):
         a = k / 8 * math.tau + 0.2
@@ -255,20 +256,20 @@ for dx, dy in DECKS:
 for k in range(4):
     a = k * math.pi / 2
     ca, sa = math.cos(a), math.sin(a)
-    s = 3.2
+    s = 2.6
     while s < INNER - 0.3:
         for side in (-1, 1):
             x, y = ca * s - sa * side * (AVE + 0.13), sa * s + ca * side * (AVE + 0.13)
             if not in_water(x, y, 0.1):
-                tree(x, y, 0.75, 'round')
-        s += 0.55
+                tree(x, y, 0.75 * S, 'round')
+        s += 0.6
 
 # ------------------------------------------------------------------ houses (residential + harbour)
 WALLS = [P[k] for k in ('cream', 'terracotta', 'sage', 'ochre', 'sky', 'rose', 'white')]
 ROOFS = [P[k] for k in ('droof', 'slate', 'roofred', 'roofred', 'slate')]
 
 def house(x, y, rz):
-    w, d, h = rng.uniform(0.26, 0.36), rng.uniform(0.24, 0.32), rng.uniform(0.15, 0.24)
+    w, d, h = rng.uniform(0.26, 0.36) * S, rng.uniform(0.24, 0.32) * S, rng.uniform(0.15, 0.26) * S * 1.3
     wall, roof = rng.choice(WALLS), rng.choice(ROOFS)
     b.box(x, y, 0, w, d, h, wall, rz=rz)
     b.gable(x, y, h, w, d, h * 0.65, roof, rz=rz)
@@ -276,14 +277,19 @@ def house(x, y, rz):
     def at(lx, ly):
         v = m @ Vector((lx, ly, 0))
         return x + v.x, y + v.y
-    dx_, dy_ = at(0.05, -d / 2 - 0.004)
-    b.box(dx_, dy_, 0, 0.045, 0.008, 0.08, P['wood'], rz=rz)
-    for lx in (-w * 0.28, w * 0.28):
-        wx, wy = at(lx, -d / 2 - 0.004)
-        b.box(wx, wy, h * 0.5, 0.045, 0.008, 0.045, P['warm'] if rng.random() < 0.35 else P['glass'], rz=rz)
+    dx_, dy_ = at(0.05 * S, -d / 2 - 0.004)
+    b.box(dx_, dy_, 0, 0.06, 0.008, 0.12, P['wood'], rz=rz)
+    for fl in range(max(1, int(h / 0.17))):
+        for lx in (-w * 0.28, w * 0.28):
+            wx, wy = at(lx, -d / 2 - 0.004)
+            b.box(wx, wy, 0.06 + fl * 0.17 + (0.04 if fl == 0 else 0), 0.06, 0.008, 0.07, P['warm'] if rng.random() < 0.35 else P['glass'], rz=rz)
+        for ly in (-d * 0.2, d * 0.2):
+            for sx in (-1, 1):
+                wx, wy = at(sx * (w / 2 + 0.004), ly)
+                b.box(wx, wy, 0.1 + fl * 0.17, 0.008, 0.06, 0.07, P['glass'], rz=rz)
     if rng.random() < 0.5:
         cx, cy = at(w * 0.25, d * 0.15)
-        b.box(cx, cy, h + 0.02, 0.04, 0.04, h * 0.55, P['brick'], rz=rz)
+        b.box(cx, cy, h + 0.02, 0.06, 0.06, h * 0.55, P['brick'], rz=rz)
     collide(x, y, w, d, h * 1.65, rz)
     # small garden
     gx, gy = at(0, -d / 2 - 0.1)
@@ -303,42 +309,42 @@ def far_from(x, y, d):
 for qx, qy in ((-1, 1), (1, -1)):
     for i in range(40):
         for j in range(40):
-            x = qx * (0.55 + i * 0.47 + rng.uniform(-0.06, 0.06))
-            y = qy * (0.55 + j * 0.47 + rng.uniform(-0.06, 0.06))
-            if not free_spot(x, y, 0.2) or not far_from(x, y, 0.44):
+            x = qx * (0.6 + i * 0.66 + rng.uniform(-0.06, 0.06))
+            y = qy * (0.6 + j * 0.66 + rng.uniform(-0.06, 0.06))
+            if not free_spot(x, y, 0.26) or not far_from(x, y, 0.62):
                 continue
             if rng.random() < 0.28:
                 placed.append((x, y))
-                tree(x, y, rng.uniform(0.9, 1.2))
+                tree(x, y, rng.uniform(0.9, 1.2) * S)
             else:
                 placed.append((x, y))
                 house(x, y, facing(x, y) + rng.uniform(-0.08, 0.08))
 # harbour quarter: old houses on the land around the water
 for i in range(40):
     for j in range(40):
-        x = -(0.55 + i * 0.45)
-        y = -(0.55 + j * 0.45)
-        if not free_spot(x, y, 0.18) or not far_from(x, y, 0.42):
+        x = -(0.6 + i * 0.62)
+        y = -(0.6 + j * 0.62)
+        if not free_spot(x, y, 0.24) or not far_from(x, y, 0.6):
             continue
         placed.append((x, y))
         if rng.random() < 0.2:
-            tree(x, y, 1.0)
+            tree(x, y, S)
         else:
             house(x, y, facing(x, y))
 
 # ------------------------------------------------------------------ harbour
 # lighthouse on a rock island
-lx, ly = -4.35, -4.45
+lx, ly = -3.65, -3.7
 for k in range(6):
     a = k / 6 * math.tau
     b.sphere(lx + math.cos(a) * 0.2, ly + math.sin(a) * 0.2, 0.0, 0.17, P['rock'], sz=0.55, seg=8)
 b.sphere(lx, ly, 0.02, 0.24, P['rock'], sz=0.5, seg=8)
-for k in range(4):
-    b.cyl(lx, ly, 0.08 + k * 0.13, 0.1 - k * 0.008, 0.13, P['white'] if k % 2 == 0 else P['red'], seg=14)
-b.cyl(lx, ly, 0.6, 0.11, 0.02, P['iron'], seg=14)
-b.cyl(lx, ly, 0.62, 0.065, 0.08, P['warm'], seg=10)
-b.cyl(lx, ly, 0.7, 0.085, 0.09, P['red'], seg=12, r2=0.0)
-collide(lx, ly, 0.6, 0.6, 0.8)
+for k in range(5):
+    b.cyl(lx, ly, 0.08 + k * 0.2, 0.15 - k * 0.012, 0.2, P['white'] if k % 2 == 0 else P['red'], seg=16)
+b.cyl(lx, ly, 1.08, 0.15, 0.03, P['iron'], seg=16)
+b.cyl(lx, ly, 1.11, 0.09, 0.13, P['warm'], seg=12)
+b.cyl(lx, ly, 1.24, 0.12, 0.14, P['red'], seg=14, r2=0.0)
+collide(lx, ly, 0.6, 0.6, 1.4)
 
 def boat(x, y, rz, s=1.0, big=False):
     m = Matrix.Rotation(rz, 4, 'Z')
@@ -359,18 +365,18 @@ def boat(x, y, rz, s=1.0, big=False):
         b.box(sx, sy, 0.09 * s, 0.1 * s, 0.006 * s, 0.17 * s, P['white'], rz=rz)
     collide(x, y, 0.34 * s, 0.14 * s, 0.2 * s, rz)
 
-boat(-3.1, -2.55, 0.5)
-boat(-4.75, -3.05, 2.2)
-boat(-3.0, -5.0 + 0.25, -0.3, 1.0)
-boat(-3.45, -3.45, 0.785, 1.6, big=True)
+boat(-2.55, -2.25, 0.5, S)
+boat(-4.0, -2.55, 2.2, S)
+boat(-2.55, -4.05, -0.3, S)
+boat(-3.1, -3.0, 0.785, 1.4 * S, big=True)
 
 # pier with the Ferris wheel (the wheel itself is a separate object so it can turn)
-py = -4.05
-b.box(-1.95, py, 0.035, 1.7, 0.5, 0.02, P['wood'])
-for px in (-1.2, -1.6, -2.0, -2.4, -2.75):
+py = -3.95
+b.box(-1.95, py, 0.035, 1.5, 0.55, 0.02, P['wood'])
+for px in (-1.3, -1.7, -2.1, -2.5):
     for side in (-0.2, 0.2):
         b.cyl(px, py + side, 0, 0.02, 0.04, P['wood'], seg=6)
-WX, WY, WR, WH = -2.05, py, 0.55, 0.7
+WX, WY, WR, WH = -2.05, py, 0.72, 0.9
 for side in (-0.12, 0.12):
     for lean in (-0.28, 0.28):
         # A-frame legs from the deck up to the hub
@@ -382,9 +388,9 @@ for side in (-0.12, 0.12):
         b._paint(r['verts'], P['white'])
 b.box(WX, WY + 0.05, 0.055, 0.3, 0.12, 0.08, P['red'])
 collide(WX, WY, 1.2, 0.35, WH + WR + 0.05)
-for x in (-1.25, -2.8):
-    lamp(x, py - 0.2)
-    lamp(x, py + 0.2)
+for x in (-1.3, -2.65):
+    lamp(x, py - 0.22)
+    lamp(x, py + 0.22)
 
 wheel = B()
 seg = 32
@@ -419,8 +425,8 @@ def banded(x, y, z0, w, d, h, glass, frame, rz=0, floor=0.11):
 
 def tower(x, y, h):
     kind = rng.choice(('band', 'band', 'setback', 'round', 'brick'))
-    w = rng.uniform(0.36, 0.5)
-    d = rng.uniform(0.36, 0.5)
+    w = rng.uniform(0.46, 0.6)
+    d = rng.uniform(0.46, 0.6)
     glass, frame = rng.choice(GLASS)
     if kind == 'band':
         banded(x, y, 0, w, d, h, glass, frame)
@@ -439,7 +445,7 @@ def tower(x, y, h):
             b.cyl(x, y, k * fh + fh * 0.72, w / 2 + 0.008, fh * 0.28, frame, seg=12)
         b.cyl(x, y, h, w / 2 * 0.8, 0.05, P['frame2'], seg=20, r2=w / 2 * 0.5)
     else:
-        h = min(h, 1.0)
+        h = min(h, 1.5)
         b.box(x, y, 0, w, d, h, P['brick'])
         n = int(h / 0.1)
         for k in range(n):
@@ -451,28 +457,29 @@ def tower(x, y, h):
     collide(x, y, w + 0.02, d + 0.02, h + 0.05)
 
 # the Goldspire: the city's own signature tower
-GX, GY = 3.55, 3.55
-for k, (r, hh) in enumerate(((0.3, 0.5), (0.25, 0.6), (0.2, 0.55), (0.15, 0.45))):
-    z0 = sum(x[1] for x in ((0.3, 0.5), (0.25, 0.6), (0.2, 0.55), (0.15, 0.45))[:k])
+GX, GY = 3.35, 3.35
+TIERS = ((0.36, 0.8), (0.3, 0.95), (0.24, 0.85), (0.18, 0.7))
+for k, (r, hh) in enumerate(TIERS):
+    z0 = sum(x[1] for x in TIERS[:k])
     n = int(hh / 0.1)
     for j in range(n):
         b.cyl(GX, GY, z0 + j * hh / n, r, hh / n * 0.7, P['tglass2'], seg=8)
         b.cyl(GX, GY, z0 + j * hh / n + hh / n * 0.7, r + 0.01, hh / n * 0.3, P['gold'], seg=8)
-top = 2.1
-b.cyl(GX, GY, top, 0.15, 0.25, P['gold'], seg=8, r2=0.03)
-b.cyl(GX, GY, top + 0.25, 0.012, 0.35, P['iron'], seg=6)
-b.sphere(GX, GY, top + 0.62, 0.03, P['red'], seg=6)
-collide(GX, GY, 0.62, 0.62, top + 0.4)
+top = sum(x[1] for x in TIERS)
+b.cyl(GX, GY, top, 0.18, 0.35, P['gold'], seg=8, r2=0.03)
+b.cyl(GX, GY, top + 0.35, 0.015, 0.5, P['iron'], seg=6)
+b.sphere(GX, GY, top + 0.87, 0.04, P['red'], seg=6)
+collide(GX, GY, 0.74, 0.74, top + 0.5)
 
 # plots on a jittered grid; tallest near the Goldspire
 for i in range(10):
     for j in range(10):
-        x = 0.62 + i * 0.6 + rng.uniform(-0.04, 0.04)
-        y = 0.62 + j * 0.6 + rng.uniform(-0.04, 0.04)
-        if not free_spot(x, y, 0.22) or math.hypot(x - GX, y - GY) < 0.62:
+        x = 0.66 + i * 0.72 + rng.uniform(-0.04, 0.04)
+        y = 0.66 + j * 0.72 + rng.uniform(-0.04, 0.04)
+        if not free_spot(x, y, 0.28) or math.hypot(x - GX, y - GY) < 0.78:
             continue
         near = math.exp(-((x - GX) ** 2 + (y - GY) ** 2) / 2.4)
-        h = 0.45 + 1.5 * near + rng.uniform(0, 0.35)
+        h = 0.9 + 2.0 * near + rng.uniform(0, 0.5)
         tower(x, y, h)
 # downtown pavement
 GROUND.poly([(0.4, 0.4), (INNER, 0.4), (INNER, INNER), (0.4, INNER)], 0.0066, P['frame2'])
