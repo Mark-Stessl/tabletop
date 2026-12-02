@@ -353,9 +353,14 @@ export function SgGame({ room, sg, sgError, myId, isHost, hostTab, onAction, onA
       </div>
 
       {cam.view === 'free' && (
-        <button type="button" className="btn btn--sm glass sg-back-to-figure" onClick={() => setCam((c) => ({ view: 'mine', n: c.n + 1 }))}>
-          Zur Figur
-        </button>
+        <div className="sg-back-to-figure">
+          <button type="button" className="btn btn--sm glass" onClick={() => setCam((c) => ({ view: 'mine', n: c.n + 1 }))}>
+            Zur Figur
+          </button>
+          <span className="sg-free-hint glass">
+            <kbd>W A S D</kbd> bewegen · <kbd>Shift</kbd> schneller · <kbd>+ −</kbd> Zoom · Rechtsklick ziehen = schieben · Doppelklick = hinfliegen
+          </span>
+        </div>
       )}
 
       <div className="hud sg-hud">

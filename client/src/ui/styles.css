@@ -4107,6 +4107,33 @@ p {
   top: max(72px, env(safe-area-inset-top));
   transform: translateX(-50%);
   z-index: 5;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+
+.sg-free-hint {
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 11px;
+  white-space: nowrap;
+  opacity: 0.85;
+  animation: sg-tip-in 0.2s ease-out;
+}
+
+.sg-free-hint kbd {
+  padding: 0 4px;
+  border: 1px solid currentColor;
+  border-radius: 4px;
+  font: 600 10px/1.4 var(--font-mono);
+  opacity: 0.8;
+}
+
+@media (hover: none) {
+  .sg-free-hint {
+    display: none;
+  }
 }
 
 /* ---- responsive polish ---- */

@@ -16,7 +16,9 @@ import { DECK_SPOTS, PRINT_Y, fromViewer, lanePoint, seatAzimuth } from './geome
 /** cards per deck stack and the height of one card */
 export const DECK_CARDS = 16;
 export const CARD_T = 0.0145;
-export const DECK_TOP_Y = PRINT_Y + DECK_CARDS * CARD_T;
+/** the decks lie on the city's plazas, a hair above the board print */
+const DECK_BASE_Y = PRINT_Y + 0.009;
+export const DECK_TOP_Y = DECK_BASE_Y + DECK_CARDS * CARD_T;
 
 /** money sits this far from the table centre, in front of each seat (outside the dice area) */
 const MONEY_R = 14.6;
@@ -89,7 +91,7 @@ function Deck({ deck, geo, lang }: { deck: stadtgold.DeckId; geo: THREE.BufferGe
     m.instanceMatrix.needsUpdate = true;
   }, [deck]);
   return (
-    <group position={[spot.x, PRINT_Y + 0.001, spot.z]} rotation={[0, spot.yaw, 0]}>
+    <group position={[spot.x, DECK_BASE_Y, spot.z]} rotation={[0, spot.yaw, 0]}>
       <instancedMesh ref={mesh} args={[geo, undefined, DECK_CARDS]} castShadow receiveShadow>
         <meshStandardMaterial map={tex} roughness={0.72} />
       </instancedMesh>

@@ -21,6 +21,7 @@ import {
   TOKEN_OBSTACLE_R,
   surfaceAt,
 } from './constants';
+import { CITY_COLLIDERS } from '../stadtgold/cityColliders';
 import { topLocalAxis } from '../dice/steer';
 
 type Rapier = typeof RAPIER_NS;
@@ -88,6 +89,13 @@ function createWorld(R: Rapier, count: number): PhysicsWorld {
   // table (top at y = 0, felt-ish wood) and board (top at BOARD_TOP)
   fixed(R.ColliderDesc.cuboid(60, 1, 60), 0, -1, 0, 0.55, 0.3);
   fixed(R.ColliderDesc.cuboid(BOARD_HALF, BOARD_TOP / 2, BOARD_HALF), 0, BOARD_TOP / 2, 0, 0.5, 0.34);
+  // the city in the middle of the board: its buildings, trees and boats are solid
+  for (const [x, z, hw, hd, h, yaw] of CITY_COLLIDERS) {
+    const c = world.createCollider(
+      R.ColliderDesc.cuboid(hw, h / 2, hd).setTranslation(x, BOARD_TOP + h / 2, z).setFriction(0.5).setRestitution(0.3),
+    );
+    if (yaw) c.setRotation({ x: 0, y: Math.sin(yaw / 2), z: 0, w: Math.cos(yaw / 2) });
+  }
   // invisible walls and a lid: the dice never leave the play area
   const T = 1;
   const HH = 6;

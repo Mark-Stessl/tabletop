@@ -22,6 +22,7 @@ import { setAmbience } from '../../audio/sound';
 import { AtticRoom } from './room/AtticRoom';
 import { DEFAULT_ATTIC_THEME } from './room/theme';
 import { SgLandmarks, SgProperties } from './SgProperties';
+import { SgCity } from './SgCity';
 import { SgTokens, type TokenInfo } from './SgTokens';
 
 export type { SgSceneProps } from './contract';
@@ -185,6 +186,7 @@ function SceneContent({
       <SgTokens animator={animator} players={tokens} current={current} />
       <SgFx animator={animator} boardId={game?.boardId} lang={lang} />
       <Suspense fallback={null}>
+        <SgCity />
         <SgLandmarks boardId={game?.boardId} />
         <SgTable animator={animator} game={game} colors={colors} lang={lang} />
       </Suspense>
@@ -261,6 +263,10 @@ export function SgBoardPreview({ lang = 'de' }: { lang?: 'de' | 'en' } = {}) {
       <AnimatorDriver animator={animator} />
       <SgEnvironment lite />
       <SgBoard lang={lang} />
+      <Suspense fallback={null}>
+        <SgCity />
+        <SgLandmarks />
+      </Suspense>
       <SgProperties animator={animator} colors={colors} />
       <SgTokens animator={animator} players={PREVIEW_PLAYERS} />
       <SgDice animator={animator} />
