@@ -2,12 +2,16 @@
 // solved from the board's bounds and the viewport so the whole board (and tokens standing on its
 // edge) fits between the HUD bars on any screen; orbiting is allowed within limits, panning is not.
 // Same approach as ../framing.ts (kept separate so this chunk doesn't pull in the Mensch dice).
+// In the attic (`room`) the orbit and zoom range is wider so players can look around the room, and
+// the distance is clamped every frame against the attic shape (walls, roof slopes and beams, tall
+// furniture, pendant lamps; see ./room/bounds.ts). Named presets for stage 4: CAMERA_PRESETS.
 
 import { useEffect, useLayoutEffect, useMemo, useRef, type ComponentRef } from 'react';
 import * as THREE from 'three';
-import { useThree } from '@react-three/fiber';
+import { useFrame, useThree } from '@react-three/fiber';
 import { OrbitControls } from '@react-three/drei';
 import { BOARD_SIZE, BOARD_TOP, HALF, PRINT_Y, TOKEN_H, fromViewer, type Vec3 } from './geometry';
+import { atticRange } from './room/bounds';
 
 const B = BOARD_SIZE / 2;
 const TOP = PRINT_Y + TOKEN_H;
@@ -96,6 +100,69 @@ function fitCamera({ points, elev, fovDeg, aspect, heightFrac, targetY, solveTar
 const TARGET_Y = 0.3;
 const MIN_POLAR = 0.1;
 const MAX_POLAR = 1.2;
+/** in the attic: a lower look across the room, closer and farther zoom */
+const ROOM_MAX_POLAR = 1.32;
+/** in the attic: straight down is allowed (passes between the two pendant lamps) */
+const ROOM_MIN_POLAR = 0.02;
+/**
+ * In the attic the fitted distance must leave room under the collar beams: narrow portrait
+ * screens get a wider lens instead of backing the camera into the roof.
+ */
+const ROOM_FIT_MAX = 46;
+const ROOM_FOV_MAX = 54;
+const ZOOM = {
+  plain: { seat: [0.55, 1.45], orbit: [0.6, 1.35] },
+  room: { seat: [0.5, 1.9], orbit: [0.6, 1.5] },
+} as const;
+
+// ---- presets (stage 4: camera buttons) ----------------------------------------------------------
+
+export type CameraPresetName = 'overview' | 'topDown' | 'roomOverview';
+
+export interface CameraPreset {
+  /** angle from straight down (OrbitControls polar angle); null = the seat camera's default */
+  polar: number | null;
+  /** turn relative to the seat azimuth (radians) */
+  azOffset: number;
+  /** multiple of the fitted board distance (clamped to the room) */
+  distScale: number;
+}
+
+export const CAMERA_PRESETS: Record<CameraPresetName, CameraPreset> = {
+  /** the default angled view from the local seat */
+  overview: { polar: null, azOffset: 0, distScale: 1 },
+  /** straight down onto the board */
+  topDown: { polar: ROOM_MIN_POLAR, azOffset: 0, distScale: 1.12 },
+  /** pulled back and turned a little, showing the board with the room around it */
+  roomOverview: { polar: 1.02, azOffset: 0.6, distScale: 1.85 },
+};
+
+export interface PresetInput {
+  /** seat azimuth (geometry.seatAzimuth) */
+  azimuth: number;
+  /** orbit target (the controls' target) */
+  target: THREE.Vector3;
+  /** fitted board distance for the default view (SgCamera computes it) */
+  fitDist: number;
+  /** default polar angle of the seat view */
+  defaultPolar: number;
+  /** clamp against the attic */
+  room?: boolean;
+}
+
+/** Camera position for a preset; animate the camera there and keep the controls' target. */
+export function cameraPresetPose(name: CameraPresetName, { azimuth, target, fitDist, defaultPolar, room = true }: PresetInput) {
+  const p = CAMERA_PRESETS[name];
+  const polar = p.polar ?? defaultPolar;
+  const az = azimuth + p.azOffset;
+  const dir = new THREE.Vector3(Math.sin(polar) * Math.sin(az), Math.cos(polar), Math.sin(polar) * Math.cos(az));
+  let dist = fitDist * p.distScale;
+  if (room) {
+    const [lo, hi] = atticRange(target, dir);
+    dist = Math.min(Math.max(dist, lo), hi);
+  }
+  return { position: target.clone().addScaledVector(dir, dist), target: target.clone() };
+}
 
 export interface SgCameraProps {
   /** seat azimuth the camera looks from (see geometry.seatAzimuth) */
@@ -103,9 +170,11 @@ export interface SgCameraProps {
   interactive?: boolean;
   autoRotate?: boolean;
   insets?: Insets;
+  /** inside the attic: wider orbit/zoom, clamped against the room */
+  room?: boolean;
 }
 
-export function SgCamera({ azimuth, interactive = true, autoRotate = false, insets }: SgCameraProps) {
+export function SgCamera({ azimuth, interactive = true, autoRotate = false, insets, room = false }: SgCameraProps) {
   const camera = useThree((s) => s.camera) as THREE.PerspectiveCamera;
   const size = useThree((s) => s.size);
   const controls = useRef<ComponentRef<typeof OrbitControls>>(null);
@@ -114,27 +183,31 @@ export function SgCamera({ azimuth, interactive = true, autoRotate = false, inse
   const H = Math.max(1, size.height);
   const aspect = W / H;
   const portrait = aspect < 0.9;
-  const fov = portrait ? 34 : 36;
+  const baseFov = portrait ? 34 : 36;
   const elev = THREE.MathUtils.degToRad(portrait ? 56 : 52);
   const ins = autoRotate ? { top: 0, bottom: 0 } : (insets ?? defaultInsets(W));
   const free = Math.max(H * 0.45, H - ins.top - ins.bottom);
   const heightFrac = free / H;
   const offsetY = autoRotate ? 0 : (H - free) / 2 - ins.top;
 
-  const fit = useMemo(
-    () =>
-      fitCamera({
+  const fit = useMemo(() => {
+    const run = (fovDeg: number) => ({
+      fov: fovDeg,
+      ...fitCamera({
         points: autoRotate ? ORBIT_POINTS : SEAT_POINTS,
         elev,
-        fovDeg: fov,
+        fovDeg,
         aspect,
         heightFrac,
         targetY: TARGET_Y,
         solveTarget: !autoRotate,
       }),
-    [autoRotate, elev, fov, aspect, heightFrac],
-  );
-  const { dist } = fit;
+    });
+    let r = run(baseFov);
+    while (room && r.dist > ROOM_FIT_MAX && r.fov < ROOM_FOV_MAX) r = run(r.fov + 2);
+    return r;
+  }, [autoRotate, elev, baseFov, aspect, heightFrac, room]);
+  const { dist, fov } = fit;
   const target = useMemo(() => {
     const [x, z] = fromViewer(0, fit.targetZ, azimuth);
     return new THREE.Vector3(x, TARGET_Y, z);
@@ -158,7 +231,7 @@ export function SgCamera({ azimuth, interactive = true, autoRotate = false, inse
   useLayoutEffect(() => {
     camera.fov = fov;
     camera.near = 0.1;
-    camera.far = 250;
+    camera.far = room ? 420 : 250;
     camera.updateProjectionMatrix();
     const horiz = dist * Math.cos(elev);
     camera.position.set(Math.sin(azimuth) * horiz, dist * Math.sin(elev), Math.cos(azimuth) * horiz).add(target);
@@ -169,7 +242,7 @@ export function SgCamera({ azimuth, interactive = true, autoRotate = false, inse
       c.update();
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [azimuth, fov, elev, camera]);
+  }, [azimuth, fov, elev, camera, room]);
 
   // plain resizes keep the user's orbit angle, only refit target and distance
   const firstFit = useRef(true);
@@ -189,6 +262,53 @@ export function SgCamera({ azimuth, interactive = true, autoRotate = false, inse
     }
   }, [dist, target, camera]);
 
+  const zoom = ZOOM[room ? 'room' : 'plain'][autoRotate ? 'orbit' : 'seat'];
+  const maxPolar = room ? ROOM_MAX_POLAR : MAX_POLAR;
+  const minPolar = room ? ROOM_MIN_POLAR : MIN_POLAR;
+
+  // attic: the zoom range follows the current angle so the camera never leaves the free space;
+  // angles so low that the board could no longer be seen from inside are blocked
+  const lastAngles = useRef({ polar: NaN, az: NaN });
+  // props re-applied on a re-render (resize) override the dynamic limits: recompute them
+  useLayoutEffect(() => {
+    lastAngles.current.polar = NaN;
+  });
+  const dirTmp = useMemo(() => new THREE.Vector3(), []);
+  useFrame(() => {
+    const c = controls.current;
+    if (!room || !c) return;
+    const polar = c.getPolarAngle();
+    const az = c.getAzimuthalAngle();
+    const prev = lastAngles.current;
+    if (Math.abs(polar - prev.polar) < 1e-4 && Math.abs(az - prev.az) < 1e-4) return;
+    prev.polar = polar;
+    prev.az = az;
+    const rangeAt = (p: number) =>
+      atticRange(c.target, dirTmp.set(Math.sin(p) * Math.sin(az), Math.cos(p), Math.sin(p) * Math.cos(az)));
+    // an angle is usable when the camera can stand back far enough to see the board (or at least
+    // somewhat: the fitted distance may not fit everywhere) and still clear the furniture
+    const need = dist * 0.85;
+    const ok = (p: number) => {
+      const [lo, hi] = rangeAt(p);
+      return lo <= Math.min(hi, dist * zoom[1]) && hi >= Math.min(need, rangeAt(minPolar)[1]);
+    };
+    let mp = maxPolar;
+    if (!ok(mp)) {
+      let lo = minPolar;
+      let hi = mp;
+      for (let i = 0; i < 14; i++) {
+        const mid = (lo + hi) / 2;
+        if (ok(mid)) lo = mid;
+        else hi = mid;
+      }
+      mp = lo;
+    }
+    c.maxPolarAngle = mp;
+    const [tMin, tMax] = rangeAt(Math.min(polar, mp));
+    c.maxDistance = Math.max(0.5, Math.min(dist * zoom[1], tMax));
+    c.minDistance = Math.min(Math.max(dist * zoom[0], tMin), c.maxDistance);
+  });
+
   return (
     <OrbitControls
       ref={controls}
@@ -201,10 +321,10 @@ export function SgCamera({ azimuth, interactive = true, autoRotate = false, inse
       dampingFactor={0.08}
       rotateSpeed={0.55}
       zoomSpeed={0.6}
-      minPolarAngle={MIN_POLAR}
-      maxPolarAngle={MAX_POLAR}
-      minDistance={dist * (autoRotate ? 0.6 : 0.55)}
-      maxDistance={dist * (autoRotate ? 1.35 : 1.45)}
+      minPolarAngle={minPolar}
+      maxPolarAngle={maxPolar}
+      minDistance={dist * zoom[0]}
+      maxDistance={dist * zoom[1]}
       autoRotate={autoRotate}
       autoRotateSpeed={0.35}
     />

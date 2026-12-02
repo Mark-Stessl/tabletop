@@ -4,7 +4,7 @@
 //   boardTexture.ts  procedural board print            SgBoard.tsx      board mesh, hover/selection
 //   animator.ts      event replay + token hops         SgTokens.tsx     stage-1 pawns
 //   SgProperties.tsx ownership plaques, houses/hotels  SgDice.tsx       scripted dice (stage 3: physics)
-//   SgCamera.tsx     seat camera + orbit limits        SgEnvironment.tsx lights + table (stage 2: attic)
+//   SgCamera.tsx     seat camera + orbit limits        SgEnvironment.tsx lights + room (room/: the attic)
 
 import { useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import { Canvas, useFrame } from '@react-three/fiber';
@@ -16,6 +16,8 @@ import { SgBoard } from './SgBoard';
 import { SgCamera, type Insets } from './SgCamera';
 import { SgDice } from './SgDice';
 import { SgEnvironment } from './SgEnvironment';
+import { AtticRoom } from './room/AtticRoom';
+import { DEFAULT_ATTIC_THEME } from './room/theme';
 import { SgProperties } from './SgProperties';
 import { SgTokens, type TokenInfo } from './SgTokens';
 
@@ -144,7 +146,7 @@ function SceneContent({
   return (
     <>
       <AnimatorDriver animator={animator} />
-      <SgEnvironment />
+      <SgEnvironment theme={DEFAULT_ATTIC_THEME} room={<AtticRoom theme={DEFAULT_ATTIC_THEME} />} />
       <SgBoard
         lang={lang}
         boardId={game?.boardId}
@@ -155,7 +157,7 @@ function SceneContent({
       <SgProperties animator={animator} boardId={game?.boardId} colors={colors} />
       <SgTokens animator={animator} players={tokens} current={current} />
       <SgDice animator={animator} onClick={onDiceClick} />
-      <SgCamera azimuth={azimuth} insets={insets} />
+      <SgCamera azimuth={azimuth} insets={insets} room />
     </>
   );
 }
