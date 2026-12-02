@@ -340,7 +340,13 @@ type Step =
   /** zero-length: queues a reaction on the figure (it plays once the figure stands still) */
   | { kind: 'react'; player: string; reaction: ReactionKind }
   /** visual/sound effect starting at t; returns when the queue may move on */
-  | { kind: 'fx'; run: (t: number) => number };
+  | { kind: 'fx'; run: (t: number) => number }
+  /** a card is due: the deck is marked and waits for its player to click it (others: a short beat) */
+  | { kind: 'cardWait'; player: string; deck: stadtgold.DeckId };
+
+/** how long the local player's deck waits for a click before the card is drawn anyway */
+const CARD_WAIT_MINE_MS = 15000;
+const CARD_WAIT_OTHERS_MS = 1100;
 
 /** coins flying from payer to payee (bank / pot = board centre) */
 export interface CoinFx {
@@ -430,6 +436,15 @@ export class SgAnimator {
   /** the latest move: spaces stepped on (destination last), when it started and how long it takes */
   pathMarks: { player: string; from: number; spaces: number[]; start: number; ms: number } | null = null;
   cardFx: CardFx | null = null;
+  /** the deck waiting to be drawn from (SgFx marks it; mine = the local player may click it) */
+  cardWait: { player: string; deck: stadtgold.DeckId; start: number; mine: boolean } | null = null;
+  /** the local player (set by the scene): only they draw their own cards by hand */
+  localId: string | null = null;
+
+  /** the local player clicked the waiting deck: draw now */
+  pullCard() {
+    if (this.current?.kind === 'cardWait' && this.cardWait?.mine) this.currentEnd = Math.min(this.currentEnd, this.now);
+  }
 
   /** each player's money pile on the table (set by SgTable): coins fly to and from there */
   readonly moneySpots = new Map<string, Vec3>();
@@ -498,6 +513,7 @@ export class SgAnimator {
     if (this.queue.length + steps.length > 60) {
       this.queue = [];
       this.current = null;
+      this.cardWait = null;
       this.applyTruth(truth, false);
       return;
     }
@@ -807,6 +823,12 @@ export class SgAnimator {
         case 'auctionWon':
           props((p) => (p.owners[e.space] = e.player));
           react(e.player, 'excited');
+          // the sold sign drops in: a bright fanfare
+          fx((t) => {
+            play('build', { note: 1, delay: 0.3 });
+            play('coins', { strength: 1, delay: 0.35 });
+            return t;
+          });
           break;
         case 'propertyTransferred':
           props((p) => (p.owners[e.space] = e.to));
@@ -825,6 +847,7 @@ export class SgAnimator {
           props((p) => (p.mortgaged[e.space] = false));
           break;
         case 'cardDrawn':
+          steps.push({ kind: 'cardWait', player: e.player, deck: e.deck });
           fx((t) => {
             const ms = CARD_MS * this.speed;
             this.cardFx = { deck: e.deck, cardId: e.cardId, start: t, ms };
@@ -924,6 +947,11 @@ export class SgAnimator {
       }
       case 'fx':
         return step.run(t);
+      case 'cardWait': {
+        const mine = !!this.localId && step.player === this.localId && this.view.has(step.player);
+        this.cardWait = { player: step.player, deck: step.deck, start: t, mine };
+        return t + (mine ? CARD_WAIT_MINE_MS : CARD_WAIT_OTHERS_MS * this.speed);
+      }
       case 'move':
         return this.beginMove(step, t);
     }
@@ -1043,6 +1071,7 @@ export class SgAnimator {
   }
 
   private finish(step: Step) {
+    if (step.kind === 'cardWait') this.cardWait = null;
     if (step.kind === 'dice') {
       this.diceShown = step.dice;
       this.onDiceSettled?.(step.dice);

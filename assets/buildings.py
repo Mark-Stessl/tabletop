@@ -1214,6 +1214,31 @@ made.append(sb.done('mortgage_sign', col))
 made.append(sign_text('HYPOTHEK', 'mortgage_text_de'))
 made.append(sign_text('MORTGAGED', 'mortgage_text_en'))
 
+# ---- owner sign: planted in front of a street when it is bought. A post with a gold-ringed round
+# plate (the game puts the owner's portrait on it: plate centre z 0.62, face at y -0.012, radius 0.15)
+# and a red banner with SOLD / VERKAUFT (owner_text_<lang>). Front = -y.
+def owner_sign(b):
+    b.box(0, 0, 0, 0.1, 0.07, 0.03, P['stone2'])
+    b.box(0, 0.01, 0.03, 0.032, 0.032, 0.46, P['wood'])
+    b.cyl(0, 0.0, 0.62, 0.175, 0.04, P['gold'], seg=32, axis='y')
+    b.cyl(0, -0.004, 0.62, 0.152, 0.016, P['white'], seg=32, axis='y')
+    for k in range(12):
+        a = k / 12 * math.tau
+        b.ball(math.cos(a) * 0.175, -0.014, 0.62 + math.sin(a) * 0.175, 0.014, P['warm'], seg=6)  # bulbs round the rim
+    b.ball(0, 0.0, 0.82, 0.03, P['gold'], seg=8)
+    b.box(0, -0.022, 0.34, 0.34, 0.014, 0.08, P['red'])
+    for s_ in (-1, 1):
+        vs = b.box(s_ * 0.195, -0.018, 0.33, 0.06, 0.012, 0.08, P['dred'])
+        for v in vs:
+            if s_ * v.co.x > 0.2:
+                v.co.z += 0.012 if v.co.z > 0.37 else -0.012
+
+ob = K()
+owner_sign(ob)
+made.append(ob.done('owner_sign', col))
+for word, name in (('VERKAUFT', 'owner_text_de'), ('SOLD', 'owner_text_en')):
+    made.append(text_mesh(word, name, 0.27 if len(word) > 4 else 0.17, Matrix.Translation((0, -0.033, 0.38)), P['white']))
+
 def bake_ao(objs, dist=0.35, strength=0.75):
     """Soft contact shadows baked into the vertex colours (Cycles AO, per corner): corners, eaves,
     window reveals and the foot of the walls darken a little, which reads far more like real miniature

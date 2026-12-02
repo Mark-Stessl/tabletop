@@ -2,11 +2,14 @@
 //  - coins: a little stream of gold coins arcs from payer to payee (bank / pot = board centre)
 //  - card: the drawn card lifts off its deck, turns to face the camera with its real text, holds in a
 //    reading position, then settles back onto the deck
+//  - deck cue: when a card is due, a bouncing arrow and a pulsing ring mark the deck; the drawing
+//    player clicks the deck to pull the card (others see the cue for a moment)
 // The HUD shows the same text afterwards as a flat, always-readable version.
 
 import { useEffect, useMemo, useRef } from 'react';
 import * as THREE from 'three';
 import { useFrame, useThree } from '@react-three/fiber';
+import { Html } from '@react-three/drei';
 import { stadtgold } from '@tabletop/shared';
 import type { SgLang } from './contract';
 import type { SgAnimator } from './animator';
@@ -131,6 +134,7 @@ export function SgFx({ animator, boardId, lang }: { animator: SgAnimator; boardI
   return (
     <>
       <instancedMesh ref={coins} args={[coinGeo, coinMat, MAX_COINS]} count={0} castShadow frustumCulled={false} />
+      <DeckCue animator={animator} lang={lang} />
       <group ref={card} visible={false}>
         <mesh>
           <planeGeometry args={[w, h]} />
@@ -216,4 +220,80 @@ function wrap(x: CanvasRenderingContext2D, text: string, max: number): string[] 
   }
   if (line) out.push(line);
   return out;
+}
+
+const arrowMat = new THREE.MeshStandardMaterial({ color: '#ffd166', emissive: '#ffb020', emissiveIntensity: 0.6, roughness: 0.35 });
+const shaftGeo = new THREE.CylinderGeometry(0.09, 0.09, 0.45, 12).translate(0, 0.42, 0);
+const headGeo = new THREE.ConeGeometry(0.24, 0.32, 16).rotateX(Math.PI).translate(0, 0.04, 0);
+const ringGeo = new THREE.RingGeometry(0.92, 1.08, 48).rotateX(-Math.PI / 2);
+
+/** a card is due: bouncing arrow over the deck, a pulsing ring around it, click to draw */
+function DeckCue({ animator, lang }: { animator: SgAnimator; lang: SgLang }) {
+  const group = useRef<THREE.Group>(null);
+  const arrow = useRef<THREE.Group>(null);
+  const ring = useRef<THREE.Mesh>(null);
+  const label = useRef<HTMLDivElement>(null);
+  const ringMat = useMemo(() => new THREE.MeshBasicMaterial({ color: '#ffd166', transparent: true, opacity: 0.8, depthWrite: false, blending: THREE.AdditiveBlending }), []);
+  useEffect(() => () => ringMat.dispose(), [ringMat]);
+  const gl = useThree((st) => st.gl);
+
+  useFrame(() => {
+    const g = group.current;
+    const w = animator.cardWait;
+    if (label.current) label.current.style.display = w?.mine ? '' : 'none';
+    if (!g) return;
+    if (!w) {
+      g.visible = false;
+      return;
+    }
+    const spot = DECK_SPOTS[w.deck];
+    g.visible = true;
+    g.position.set(spot.x, DECK_TOP_Y, spot.z);
+    const t = (animator.clock - w.start) / 1000;
+    if (arrow.current) {
+      arrow.current.position.y = 1.0 + Math.abs(Math.sin(t * 4)) * 0.45;
+      arrow.current.rotation.y = t * 1.5;
+      arrow.current.scale.setScalar(Math.min(1, t * 4));
+    }
+    if (ring.current) {
+      const k = (t * 0.9) % 1;
+      ring.current.scale.setScalar((Math.max(spot.w, spot.d) * 0.55) * (1 + k * 0.6));
+      ringMat.color.set(DECK_LOOK[w.deck].color).lerp(new THREE.Color('#ffffff'), 0.25);
+      ringMat.opacity = 0.9 * (1 - k);
+    }
+  });
+
+  const spot = DECK_SPOTS.chance;
+  return (
+    <group ref={group} visible={false}>
+      <group ref={arrow}>
+        <mesh geometry={shaftGeo} material={arrowMat} castShadow />
+        <mesh geometry={headGeo} material={arrowMat} castShadow />
+      </group>
+      <mesh ref={ring} geometry={ringGeo} material={ringMat} position={[0, 0.02, 0]} renderOrder={3} />
+      {/* click target over the whole deck */}
+      <mesh
+        position={[0, 0.3, 0]}
+        rotation={[0, spot.yaw, 0]}
+        onClick={(e) => {
+          e.stopPropagation();
+          animator.pullCard();
+        }}
+        onPointerOver={() => animator.cardWait?.mine && (gl.domElement.style.cursor = 'pointer')}
+        onPointerOut={() => (gl.domElement.style.cursor = '')}
+      >
+        <boxGeometry args={[spot.w * 1.1, 0.9, spot.d * 1.1]} />
+        <meshBasicMaterial transparent opacity={0} depthWrite={false} />
+      </mesh>
+      <Html position={[0, 2.1, 0]} center zIndexRange={[20, 0]}>
+        <div
+          ref={label}
+          onClick={() => animator.pullCard()}
+          style={{ display: 'none', cursor: 'pointer', whiteSpace: 'nowrap', padding: '6px 14px', borderRadius: 999, background: 'rgba(30,22,14,.85)', color: '#ffe3a3', font: '600 15px system-ui, sans-serif', boxShadow: '0 4px 18px rgba(0,0,0,.35)', border: '1px solid rgba(255,209,102,.6)' }}
+        >
+          {lang === 'de' ? 'Karte ziehen!' : 'Draw a card!'}
+        </div>
+      </Html>
+    </group>
+  );
 }

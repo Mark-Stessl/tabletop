@@ -120,6 +120,11 @@ function SceneContent({
     animator.onAnimatingChange = (a) => cb.current.onAnimatingChange?.(a);
   }, [animator]);
 
+  // only the local player draws their own cards by hand
+  useEffect(() => {
+    animator.localId = myId ?? null;
+  }, [animator, myId]);
+
   // the lobby line-up faces the local seat
   useEffect(() => {
     if (animator.viewAz !== azimuth) {
@@ -154,6 +159,7 @@ function SceneContent({
 
   const tokens = useMemo(() => tokenList(game, seats), [game, seats]);
   const colors = useMemo(() => Object.fromEntries(tokens.map((t) => [t.id, t.color])), [tokens]);
+  const tokenMap = useMemo(() => Object.fromEntries(tokens.map((t) => [t.id, t.token])), [tokens]);
   const current = game && game.phase !== 'gameOver' ? game.current : null;
   const followPos = useMemo(() => () => (current ? (animator.motions.get(current)?.pos ?? null) : null), [animator, current]);
   const minePos = useMemo(() => () => (myId ? (animator.motions.get(myId)?.pos ?? null) : null), [animator, myId]);
@@ -182,7 +188,7 @@ function SceneContent({
         selectedSpace={selectedSpace}
         onSpaceClick={onSpaceClick}
       />
-      <SgProperties animator={animator} boardId={game?.boardId} colors={colors} lang={lang} />
+      <SgProperties animator={animator} boardId={game?.boardId} colors={colors} tokens={tokenMap} lang={lang} />
       <SgTokens animator={animator} players={tokens} current={current} />
       <SgFx animator={animator} boardId={game?.boardId} lang={lang} />
       <Suspense fallback={null}>

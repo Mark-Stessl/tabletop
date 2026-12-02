@@ -13,7 +13,7 @@ const L = { fill: 'none', stroke: INK, strokeWidth: 0.9, strokeLinecap: 'round',
 const eye = (cx: number, cy: number, r = 0.85) => <circle cx={cx} cy={cy} r={r} fill={INK} />;
 const shine = (cx: number, cy: number) => <circle cx={cx} cy={cy} r={0.32} fill="#fff" />;
 
-const GLYPH: Record<SgToken, ReactNode> = {
+export const GLYPH: Record<SgToken, ReactNode> = {
   traveler: (
     <>
       <path d="M7 21c.5-3 2.4-4.6 5-4.6s4.5 1.6 5 4.6Z" fill="#6f8f6a" {...O} />
