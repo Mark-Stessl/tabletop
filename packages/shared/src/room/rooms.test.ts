@@ -1,9 +1,11 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import type { ClientMessage, ServerMessage } from '../protocol';
-import type { GameEvent, GameState } from '../mensch/types';
+import { DIE_FACE_NORMALS, POSE_SIZE, THROW_FPS, THROW_MAX_SECONDS } from '../mensch/types';
+import type { DiceThrow, GameEvent, GameState } from '../mensch/types';
 import {
   CODE_ALPHABET,
   DELAYS,
+  DICE_POSE_MIN_INTERVAL_MS,
   MAX_NAME_LENGTH,
   RoomManager,
   cleanName,
@@ -21,7 +23,24 @@ interface Timer {
 
 class Env {
   now = 0;
-  dice: number[] = [];
+  private queue: number[] = [];
+  /**
+   * Scripted dice. The host pre-draws a human's roll as soon as it is due (before a test can queue
+   * values), so assigning a queue also re-rigs any pre-drawn roll with the queue's first value.
+   * That keeps the old meaning: the next roll shows the first queued value.
+   */
+  get dice(): number[] {
+    return this.queue;
+  }
+  set dice(values: number[]) {
+    this.queue = values;
+    const rooms = (this.mgr as unknown as { rooms: Map<string, { pendingRoll: { value: number } | null }> }).rooms;
+    for (const room of rooms.values()) {
+      if (room.pendingRoll && this.queue.length > 0) room.pendingRoll.value = this.queue.shift() as number;
+    }
+  }
+  /** value drawn when the queue is empty (pre-rolls drawn before a test queues its dice) */
+  filler = 2;
   private timers: Timer[] = [];
   private nextTimer = 1;
   private ids = 0;
@@ -37,12 +56,13 @@ class Env {
   makeManager(): RoomManager {
     const deps: RoomDeps = {
       rollDie: () => {
-        const v = this.dice.shift();
-        if (v === undefined) throw new Error('dice queue empty');
-        return v;
+        const v = this.queue.shift();
+        // The host pre-draws a human's roll as soon as it is due, so an empty queue is normal: use a filler.
+        return v ?? this.filler;
       },
       randomId: (bytes) => `${bytes === 8 ? 'p' : 's'}${++this.ids}`,
       randomIndex: (n) => this.idx++ % n,
+      now: () => this.now,
       setTimeout: (fn, ms) => {
         const t = { id: this.nextTimer++, at: this.now + ms, fn };
         this.timers.push(t);
@@ -372,7 +392,8 @@ describe('roll / move validation and broadcasts', () => {
     expect(env.lastError('g')?.code).toBe('NOT_YOUR_TURN');
     env.send('g', { t: 'move', piece: 0 });
     expect(env.lastError('g')?.code).toBe('NOT_YOUR_TURN');
-    expect(env.dice).toEqual([6]); // die untouched
+    expect(env.dice).toEqual([]); // the 6 sits in the pre-drawn roll, not rolled yet
+    expect(env.lastState('h').state.dice).toBeNull();
   });
 
   it('roll and move are refused in the lobby', () => {
@@ -546,7 +567,7 @@ describe('takeover of a disconnected human', () => {
     env.advance(DELAYS.takeover - 1000);
     env.send('g2', { t: 'rejoin', code, playerId: g.playerId, secret: g.secret });
     env.advance(DELAYS.takeover * 2);
-    expect(env.dice).toEqual([6]);
+    expect(env.dice).toEqual([]); // the 6 sits in the pre-drawn roll; no bot used it
     expect(env.state(code).dice).toBeNull();
     // and the human can play normally
     env.send('g2', { t: 'roll' });
@@ -932,5 +953,341 @@ describe('onChange', () => {
     const n = env.changes.length;
     env.advance(DELAYS.botRoll);
     expect(env.changes.length).toBe(n + 1);
+  });
+});
+
+// ---------- physical dice ----------
+
+/** Quaternion (x, y, z, w) of the shortest rotation taking unit vector `from` onto +y. */
+function quatToUp(from: [number, number, number]): [number, number, number, number] {
+  const [x, y, z] = from;
+  if (y < -0.999999) return [1, 0, 0, 0]; // 180 degrees around x
+  // axis = from x up = (-z, 0, x) ; w = 1 + dot
+  const q: [number, number, number, number] = [-z, 0, x, 1 + y];
+  const len = Math.hypot(...q);
+  return q.map((v) => v / len) as [number, number, number, number];
+}
+
+const IDENTITY: [number, number, number, number] = [0, 0, 0, 1];
+
+/**
+ * A recording that ends with the face of `value` on top. By default the flight ends upright and
+ * the pip mesh carries the correction (faceOffset); with `inBody` the body itself ends rotated.
+ */
+function makeThrow(value: number, opts: { inBody?: boolean; frameCount?: number } = {}): DiceThrow {
+  const fix = quatToUp(DIE_FACE_NORMALS[value]);
+  const frameCount = opts.frameCount ?? 5;
+  const frames: number[] = [];
+  for (let i = 0; i < frameCount; i++) {
+    const last = i === frameCount - 1;
+    const q = last && opts.inBody ? fix : IDENTITY;
+    frames.push((i % 10) * 0.1, 3 - (i % 6) * 0.5, -(i % 7) * 0.2, ...q);
+  }
+  return { fps: THROW_FPS, frames, faceOffset: opts.inBody ? IDENTITY : fix };
+}
+
+function lastPreroll(connId: string): { value: number; version: number } | undefined {
+  const all = env.to(connId).filter((m) => m.t === 'preroll');
+  const m = all[all.length - 1];
+  return m && m.t === 'preroll' ? { value: m.value, version: m.version } : undefined;
+}
+
+function rolledEvent(connId: string): Extract<GameEvent, { type: 'rolled' }> {
+  const ev = env.lastState(connId).events.find((e) => e.type === 'rolled');
+  if (!ev || ev.type !== 'rolled') throw new Error('no rolled event');
+  return ev;
+}
+
+describe('preroll', () => {
+  it('goes only to the player whose roll is due, with the state version', () => {
+    fresh();
+    env.dice = [4];
+    env.twoPlayerGame();
+    env.dice = [4]; // re-rig the pre-drawn roll (see Env.dice)
+    expect(env.to('h').filter((m) => m.t === 'preroll').length).toBeGreaterThan(0);
+    expect(env.to('g').filter((m) => m.t === 'preroll')).toEqual([]);
+    expect(lastPreroll('h')?.version).toBe(env.lastState('h').state.version);
+  });
+
+  it('is used by the roll instead of a new random value', () => {
+    fresh();
+    env.twoPlayerGame();
+    const value = lastPreroll('h')!.value;
+    env.filler = value === 1 ? 2 : 1;
+    env.send('h', { t: 'roll' });
+    expect(rolledEvent('g').value).toBe(value);
+  });
+
+  it('is not drawn for bots and never broadcast', () => {
+    fresh();
+    env.lobby();
+    env.send('h', { t: 'addBot' });
+    env.send('h', { t: 'start' });
+    env.dice = [1];
+    env.send('h', { t: 'roll' }); // rolls 1, no legal move, 2 more tries
+    env.send('h', { t: 'roll' });
+    env.send('h', { t: 'roll' });
+    expect(env.lastState('h').state.turn).toBe(1); // the bot
+    env.sent = [];
+    env.dice = [2, 2, 2];
+    env.advance(DELAYS.botRoll);
+    expect(env.sent.filter((s) => s.msg.t === 'preroll')).toEqual([]);
+  });
+
+  it('is drawn again for the next roll (extra roll after a 6)', () => {
+    fresh();
+    env.twoPlayerGame();
+    env.dice = [6];
+    env.send('h', { t: 'roll' });
+    env.send('h', { t: 'move', piece: 0 });
+    env.dice = [3]; // pre-drawn for the extra roll
+    expect(env.lastState('h').state.turn).toBe(0);
+    expect(env.lastState('h').state.dice).toBeNull();
+    expect(lastPreroll('h')?.version).toBe(env.lastState('h').state.version);
+    env.send('h', { t: 'roll' });
+    expect(rolledEvent('g').value).toBe(3);
+    expect(env.to('g').filter((m) => m.t === 'preroll')).toEqual([]);
+  });
+
+  it('goes to the next human when the turn passes', () => {
+    fresh();
+    env.twoPlayerGame();
+    env.dice = [1];
+    env.send('h', { t: 'roll' });
+    env.dice = [1];
+    env.send('h', { t: 'roll' });
+    env.dice = [1];
+    env.send('h', { t: 'roll' });
+    expect(env.lastState('h').state.turn).toBe(1);
+    expect(lastPreroll('g')?.version).toBe(env.lastState('g').state.version);
+    const before = env.to('h').filter((m) => m.t === 'preroll').length;
+    env.send('g', { t: 'roll' });
+    expect(env.to('h').filter((m) => m.t === 'preroll').length).toBe(before);
+  });
+
+  it('is resent privately when the player rejoins', () => {
+    fresh();
+    const code = env.twoPlayerGame();
+    const h = env.welcome('h');
+    const value = lastPreroll('h')!.value;
+    env.mgr.handleDisconnect('h');
+    env.clearSent();
+    env.send('h2', { t: 'rejoin', code, playerId: h.playerId, secret: h.secret });
+    expect(lastPreroll('h2')).toEqual({ value, version: env.lastState('h2').state.version });
+    expect(env.to('g').filter((m) => m.t === 'preroll')).toEqual([]);
+  });
+
+  it('survives a snapshot round-trip and is used after the import', () => {
+    fresh();
+    const code = env.twoPlayerGame();
+    const h = env.welcome('h');
+    const value = lastPreroll('h')!.value;
+    const snap = env.mgr.exportRoom(code)!;
+    expect(snap.pendingRoll).toEqual({ playerId: h.playerId, value });
+    const json = JSON.parse(JSON.stringify(snap)) as RoomSnapshot;
+    env.mgr.dispose();
+    env.sent = [];
+    env.mgr = env.makeManager();
+    env.mgr.importRoom(json);
+    env.filler = value === 1 ? 2 : 1; // anything drawn fresh would differ
+    env.send('h2', { t: 'rejoin', code, playerId: h.playerId, secret: h.secret });
+    expect(lastPreroll('h2')?.value).toBe(value);
+    env.send('h2', { t: 'roll' });
+    expect(rolledEvent('h2').value).toBe(value);
+  });
+
+  it('ignores a snapshot pendingRoll that does not match the state and draws a fresh one', () => {
+    fresh();
+    const code = env.twoPlayerGame();
+    const snap = env.mgr.exportRoom(code)!;
+    snap.pendingRoll = { playerId: 'someone-else', value: 6 };
+    env.filler = 4;
+    env.mgr.importRoom(snap);
+    expect(env.mgr.exportRoom(code)!.pendingRoll).toEqual({ playerId: env.welcome('h').playerId, value: 4 });
+  });
+
+  it('a snapshot without pendingRoll (old format) still imports', () => {
+    fresh();
+    const code = env.twoPlayerGame();
+    const snap = env.mgr.exportRoom(code)!;
+    delete snap.pendingRoll;
+    env.mgr.importRoom(snap);
+    expect(env.mgr.exportRoom(code)!.pendingRoll).not.toBeNull();
+  });
+
+  it('a takeover bot uses the pending value of the disconnected human', () => {
+    fresh();
+    const code = env.twoPlayerGame();
+    const value = lastPreroll('h')!.value;
+    env.mgr.handleDisconnect('h');
+    env.filler = value === 1 ? 2 : 1;
+    env.advance(DELAYS.takeover);
+    expect(rolledEvent('g').value).toBe(value);
+  });
+});
+
+describe('roll with a recorded throw', () => {
+  /** red rolls `value` (pre-rolled) with `th` attached; returns the 'rolled' event guest 'g' sees. */
+  function rollWith(value: number, th: unknown): Extract<GameEvent, { type: 'rolled' }> {
+    fresh();
+    env.twoPlayerGame();
+    env.dice = [value];
+    env.send('h', { t: 'roll', throw: th as DiceThrow });
+    expect(env.lastError('h')).toBeUndefined();
+    return rolledEvent('g');
+  }
+
+  it('attaches a correct recording (faceOffset carries the correction)', () => {
+    for (const v of [1, 2, 3, 4, 5, 6]) {
+      const th = makeThrow(v);
+      const ev = rollWith(v, th);
+      expect(ev.value).toBe(v);
+      const r4 = (x: number) => Math.round(x * 1e4) / 1e4 + 0; // + 0: JSON turns -0 into 0
+      expect(ev.throw).toEqual({ ...th, frames: th.frames.map(r4), faceOffset: th.faceOffset.map(r4) });
+    }
+  });
+
+  it('attaches a correct recording where the body itself ended rotated', () => {
+    for (const v of [1, 2, 3, 4, 5, 6]) expect(rollWith(v, makeThrow(v, { inBody: true })).throw).toBeDefined();
+  });
+
+  it('accepts non-normalized quaternions and rounds to 4 decimals', () => {
+    const th = makeThrow(2, { inBody: true });
+    th.frames = th.frames.map((x, i) => (i % POSE_SIZE >= 3 ? x * 2 : x + 0.123456));
+    const ev = rollWith(2, th);
+    expect(ev.throw).toBeDefined();
+    for (const x of ev.throw!.frames) expect(Math.abs(x * 1e4 - Math.round(x * 1e4))).toBeLessThan(1e-6);
+  });
+
+  it('drops a recording that ends on the wrong face but still rolls', () => {
+    const ev = rollWith(3, makeThrow(4));
+    expect(ev.value).toBe(3);
+    expect(ev.throw).toBeUndefined();
+  });
+
+  it.each<[string, (t: DiceThrow) => unknown]>([
+    ['wrong fps', (t) => ({ ...t, fps: 60 })],
+    ['no frames', (t) => ({ ...t, frames: [] })],
+    ['length not a multiple of POSE_SIZE', (t) => ({ ...t, frames: [...t.frames, 0] })],
+    ['too long', (t) => ({ ...t, frames: makeThrow(5, { frameCount: THROW_FPS * THROW_MAX_SECONDS + 1 }).frames })],
+    ['null in frames', (t) => ({ ...t, frames: t.frames.map((x, i) => (i === 2 ? null : x)) })],
+    ['string in frames', (t) => ({ ...t, frames: t.frames.map((x, i) => (i === 2 ? '1' : x)) })],
+    ['x out of box', (t) => ({ ...t, frames: t.frames.map((x, i) => (i === 0 ? 13 : x)) })],
+    ['z out of box', (t) => ({ ...t, frames: t.frames.map((x, i) => (i === 9 ? -12.5 : x)) })],
+    ['y below box', (t) => ({ ...t, frames: t.frames.map((x, i) => (i === 8 ? -1.5 : x)) })],
+    ['y above box', (t) => ({ ...t, frames: t.frames.map((x, i) => (i === 8 ? 12.5 : x)) })],
+    ['faceOffset too short', (t) => ({ ...t, faceOffset: [0, 0, 0] })],
+    ['faceOffset not numbers', (t) => ({ ...t, faceOffset: ['a', 0, 0, 1] })],
+    ['zero quaternion', (t) => ({ ...t, faceOffset: [0, 0, 0, 0] })],
+    ['frames not an array', (t) => ({ ...t, frames: 'abc' })],
+    ['throw is a string', () => 'garbage'],
+    ['throw is null', () => null],
+    ['throw is an array', () => [1, 2, 3]],
+  ])('drops a recording with %s but still rolls', (_name, mutate) => {
+    const ev = rollWith(5, mutate(makeThrow(5)));
+    expect(ev.value).toBe(5);
+    expect(ev.throw).toBeUndefined();
+  });
+
+  it('accepts a recording at exactly the maximum length', () => {
+    const ev = rollWith(6, makeThrow(6, { frameCount: THROW_FPS * THROW_MAX_SECONDS }));
+    expect(ev.throw).toBeDefined();
+  });
+
+  it('a roll without throw has none on the event', () => {
+    fresh();
+    env.twoPlayerGame();
+    env.send('h', { t: 'roll' });
+    expect(rolledEvent('g').throw).toBeUndefined();
+  });
+});
+
+describe('dicePose relay', () => {
+  const pose = [0.5, 2, -0.5, 0, 0, 0, 1];
+
+  it('relays the roller pose to the others only, without a state change', () => {
+    fresh();
+    const code = env.lobby(['g']);
+    env.send('h', { t: 'addBot' });
+    env.send('h', { t: 'start' });
+    env.clearSent();
+    const version = env.state(code).version;
+    const changes = env.changes.length;
+    env.send('h', { t: 'dicePose', p: pose });
+    expect(env.to('g')).toEqual([{ t: 'dicePose', color: 'red', p: pose }]);
+    expect(env.to('h')).toEqual([]);
+    expect(env.sent).toHaveLength(1); // the bot has no connection
+    expect(env.state(code).version).toBe(version);
+    expect(env.changes.length).toBe(changes);
+  });
+
+  it('rate limits per connection to one pose per 50 ms', () => {
+    fresh();
+    env.twoPlayerGame();
+    env.clearSent();
+    env.send('h', { t: 'dicePose', p: pose });
+    env.advance(DICE_POSE_MIN_INTERVAL_MS - 1);
+    env.send('h', { t: 'dicePose', p: pose });
+    expect(env.to('g')).toHaveLength(1);
+    env.advance(1);
+    env.send('h', { t: 'dicePose', p: pose });
+    expect(env.to('g')).toHaveLength(2);
+  });
+
+  it('a dropped (too fast) pose does not push the window further', () => {
+    fresh();
+    env.twoPlayerGame();
+    env.clearSent();
+    env.send('h', { t: 'dicePose', p: pose });
+    env.advance(30);
+    env.send('h', { t: 'dicePose', p: pose }); // dropped
+    env.advance(30); // 60 ms since the last accepted one
+    env.send('h', { t: 'dicePose', p: pose });
+    expect(env.to('g')).toHaveLength(2);
+  });
+
+  it('is ignored from a player whose roll is not due', () => {
+    fresh();
+    env.twoPlayerGame();
+    env.clearSent();
+    env.send('g', { t: 'dicePose', p: pose }); // blue, not on turn
+    expect(env.sent).toEqual([]);
+  });
+
+  it('is ignored in the lobby, after the die was rolled, and from non-members', () => {
+    fresh();
+    env.lobby(['g']);
+    env.send('h', { t: 'dicePose', p: pose });
+    expect(env.to('g').filter((m) => m.t === 'dicePose')).toEqual([]);
+    env.send('h', { t: 'start' });
+    env.dice = [6];
+    env.send('h', { t: 'roll' });
+    env.clearSent();
+    env.advance(1000);
+    env.send('h', { t: 'dicePose', p: pose });
+    expect(env.sent).toEqual([]);
+    env.send('nobody', { t: 'dicePose', p: pose });
+    expect(env.lastError('nobody')?.code).toBe('ROOM_NOT_FOUND');
+  });
+
+  it.each<[string, unknown]>([
+    ['too short', [0, 1, 0, 0, 0, 0]],
+    ['too long', [0, 1, 0, 0, 0, 0, 1, 1]],
+    ['null', [0, null, 0, 0, 0, 0, 1]],
+    ['strings', ['0', '1', '0', 0, 0, 0, 1]],
+    ['x out of box', [12.5, 1, 0, 0, 0, 0, 1]],
+    ['z out of box', [0, 1, -13, 0, 0, 0, 1]],
+    ['y above box', [0, 12.5, 0, 0, 0, 0, 1]],
+    ['y below box', [0, -1.5, 0, 0, 0, 0, 1]],
+    ['not an array', 'pose'],
+  ])('rejects a malformed pose (%s)', (_n, p) => {
+    fresh();
+    env.twoPlayerGame();
+    env.clearSent();
+    env.send('h', { t: 'dicePose', p: p as number[] });
+    expect(env.to('g')).toEqual([]);
+    // an invalid pose does not use up the rate limit window
+    env.send('h', { t: 'dicePose', p: pose });
+    expect(env.to('g')).toHaveLength(1);
   });
 });

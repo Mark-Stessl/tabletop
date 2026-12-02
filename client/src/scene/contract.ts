@@ -2,7 +2,7 @@
 // The scene is a pure view: it renders `state`, animates `events`, and reports clicks.
 // It never talks to the network.
 
-import type { Color, GameEvent, GameState } from '@tabletop/shared';
+import type { Color, DiceThrow, GameEvent, GameState } from '@tabletop/shared';
 
 export interface GameSceneProps {
   state: GameState;
@@ -14,12 +14,28 @@ export interface GameSceneProps {
   myColor: Color | null;
   /** true when it is my turn and state.dice !== null — pieces in state.legalMoves glow and are clickable */
   canMove: boolean;
-  /** true when it is my turn and state.dice === null — the die glows and is clickable */
+  /** true when it is my turn, state.dice === null and no throw is under way — the die glows and can be picked up */
   canRoll: boolean;
   onPieceClick: (piece: number) => void;
-  onDiceClick: () => void;
-  /** called when the dice tumble animation has landed, so the HUD can reveal the number */
+  /** legacy click on the die; the physical die handles taps itself (auto-throw), so this is unused */
+  onDiceClick?: () => void;
+  /** called when the die has come to rest after a roll, so the HUD can reveal the number */
   onDiceSettled?: (value: number) => void;
+
+  // ---- physical die ----
+  /** the value the host decided for my pending roll (private 'preroll'); null until it arrives */
+  preroll?: number | null;
+  /** increment to make the die do an automatic throw with a natural gesture (Roll button / Space) */
+  autoThrow?: number;
+  /** the player picked up the die or an automatic throw started: a throw is now under way */
+  onThrowStart?: () => void;
+  /** the throw is recorded and steered to the pre-rolled value: send it with 'roll'.
+   *  null = no pre-roll arrived in time, send a plain roll (the die adopts the 'rolled' value). */
+  onThrow?: (t: DiceThrow | null) => void;
+  /** pose of the die in my hand (POSE_SIZE floats), ~12/s while holding */
+  onDicePose?: (p: number[]) => void;
+  /** live poses of the die in another player's hand; returns unsubscribe */
+  subscribeDicePose?: (fn: (color: Color, p: number[]) => void) => () => void;
 }
 
 // The scene module must export:

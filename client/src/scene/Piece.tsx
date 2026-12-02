@@ -4,6 +4,7 @@ import { useFrame, type ThreeEvent } from '@react-three/fiber';
 import type { Color } from '@tabletop/shared';
 import { BOARD_TOP, PIECE_COLORS, piecePosition } from './layout';
 import { pieceKey, type SceneAnimator } from './animator';
+import { KnockFx } from './capture/KnockFx';
 
 // ---- shared geometry (built once) -------------------------------------------------------------
 
@@ -99,6 +100,8 @@ interface PieceProps {
 }
 
 const tmp = new THREE.Vector3();
+const tmpQ = new THREE.Quaternion();
+const UPRIGHT = new THREE.Quaternion();
 
 export function Piece({ color, index, animator, legal = false, dimmed = false, onSelect }: PieceProps) {
   const { body, head, ring } = pieceGeometries();
@@ -213,7 +216,12 @@ export function Piece({ color, index, animator, legal = false, dimmed = false, o
 
     g.position.copy(pos);
     g.position.y += lift.current;
-    g.rotation.x = animator.tweenTilt(key);
+    // knocked over / tumbling while animated; eases back upright if an animation is cut short
+    if (animator.tweenOrientation(key, tmpQ)) g.quaternion.copy(tmpQ);
+    else g.quaternion.slerp(UPRIGHT, 1 - Math.exp(-dt * 12));
+    const sq = animator.tweenSquash(key);
+    const wide = PIECE_SCALE / Math.sqrt(sq);
+    g.scale.set(wide, PIECE_SCALE * sq, wide);
 
     material.color.copy(base).lerp(DIM_TO, 0.42 * dim.current);
     material.emissiveIntensity = glow.current * (0.16 + 0.14 * pulse) + (hovered ? 0.12 : 0);
@@ -272,6 +280,7 @@ export function Piece({ color, index, animator, legal = false, dimmed = false, o
       <mesh ref={haloRef} geometry={haloPlane} material={haloMat} rotation={[-Math.PI / 2, 0, 0]} visible={false} renderOrder={1} />
       <mesh ref={ringRef} geometry={ring} material={ringMat} rotation={[-Math.PI / 2, 0, 0]} visible={false} renderOrder={2} />
       <mesh ref={markerRef} geometry={marker} material={markerMat} visible={false} renderOrder={3} />
+      <KnockFx animator={animator} pieceKey={key} />
     </>
   );
 }

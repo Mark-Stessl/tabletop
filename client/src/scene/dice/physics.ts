@@ -1,0 +1,177 @@
+// Offscreen Rapier simulation of one throw. The world (table, board, walls, die) is created once,
+// lazily, and reused: a throw resets the die to the release state, steps at 1/120 s until it rests
+// (or THROW_MAX_SECONDS), and records the poses at THROW_FPS. Runs synchronously — a few ms.
+
+import * as THREE from 'three';
+import type RAPIER_NS from '@dimforge/rapier3d-compat';
+import { POSE_SIZE, THROW_FPS, THROW_MAX_SECONDS } from '@tabletop/shared';
+import { AREA, BOARD_HALF, BOARD_TOP, DIE_EDGE_RADIUS, DIE_HALF, GRAVITY } from './constants';
+import { topLocalAxis } from './steer';
+
+type Rapier = typeof RAPIER_NS;
+
+export const SIM_HZ = 120;
+const STEPS_PER_FRAME = SIM_HZ / THROW_FPS;
+export const MAX_FRAMES = THROW_FPS * THROW_MAX_SECONDS;
+/** die counts as resting below these speeds for REST_STEPS steps */
+const REST_LIN = 0.06;
+const REST_ANG = 0.12;
+const REST_STEPS = 22;
+/** below this the die leans on something (board edge, wall, piece) and gets a nudge */
+const FLAT_UP = 0.985;
+
+export interface ReleaseState {
+  p: THREE.Vector3;
+  q: THREE.Quaternion;
+  v: THREE.Vector3;
+  w: THREE.Vector3;
+}
+
+export interface SimResult {
+  /** POSE_SIZE floats per frame, rounded to 4 decimals */
+  frames: number[];
+  restQuat: THREE.Quaternion;
+}
+
+interface PhysicsWorld {
+  R: Rapier;
+  world: RAPIER_NS.World;
+  die: RAPIER_NS.RigidBody;
+}
+
+let ready: PhysicsWorld | null = null;
+let loading: Promise<PhysicsWorld> | null = null;
+
+/** Starts loading Rapier (once); resolves when throws can be simulated. */
+export function loadPhysics(): Promise<PhysicsWorld> {
+  if (ready) return Promise.resolve(ready);
+  if (!loading) {
+    loading = import('@dimforge/rapier3d-compat').then(async (mod) => {
+      const R = mod.default;
+      await R.init();
+      ready = createWorld(R);
+      return ready;
+    });
+    loading.catch((err) => {
+      console.error('[dice] physics failed to load', err);
+      loading = null;
+    });
+  }
+  return loading;
+}
+
+export const physicsReady = () => !!ready;
+
+function createWorld(R: Rapier): PhysicsWorld {
+  const world = new R.World({ x: 0, y: -GRAVITY, z: 0 });
+  world.timestep = 1 / SIM_HZ;
+
+  const fixed = (desc: RAPIER_NS.ColliderDesc, x: number, y: number, z: number, friction: number, restitution: number) =>
+    world.createCollider(desc.setTranslation(x, y, z).setFriction(friction).setRestitution(restitution));
+
+  // table (top at y = 0) and board (top at BOARD_TOP)
+  fixed(R.ColliderDesc.cuboid(40, 1, 40), 0, -1, 0, 0.55, 0.32);
+  fixed(R.ColliderDesc.cuboid(BOARD_HALF, BOARD_TOP / 2, BOARD_HALF), 0, BOARD_TOP / 2, 0, 0.5, 0.36);
+  // invisible walls and a lid: the die never leaves the play area
+  const T = 1;
+  const HH = 6;
+  fixed(R.ColliderDesc.cuboid(T, HH, AREA + 2 * T), AREA + T, HH, 0, 0.2, 0.42);
+  fixed(R.ColliderDesc.cuboid(T, HH, AREA + 2 * T), -AREA - T, HH, 0, 0.2, 0.42);
+  fixed(R.ColliderDesc.cuboid(AREA + 2 * T, HH, T), 0, HH, AREA + T, 0.2, 0.42);
+  fixed(R.ColliderDesc.cuboid(AREA + 2 * T, HH, T), 0, HH, -AREA - T, 0.2, 0.42);
+  fixed(R.ColliderDesc.cuboid(AREA + 2 * T, T, AREA + 2 * T), 0, 2 * HH - 0.5 + T, 0, 0.2, 0.3);
+
+  const body = world.createRigidBody(
+    R.RigidBodyDesc.dynamic()
+      .setTranslation(0, 3, 0)
+      .setLinearDamping(0.08)
+      .setAngularDamping(0.32)
+      .setCcdEnabled(true)
+      .setCanSleep(false),
+  );
+  const core = DIE_HALF - DIE_EDGE_RADIUS * 0.6;
+  world.createCollider(
+    R.ColliderDesc.roundCuboid(core, core, core, DIE_HALF - core).setDensity(1.2).setFriction(0.5).setRestitution(0.38),
+    body,
+  );
+  return { R, world, die: body };
+}
+
+const r4 = (n: number) => Math.round(n * 10000) / 10000;
+const q = new THREE.Quaternion();
+const v = new THREE.Vector3();
+const UP = new THREE.Vector3(0, 1, 0);
+
+/**
+ * Simulates a throw from `rel`. `obstacles` = piece positions (x, z on the board) the die bumps
+ * into. Needs loadPhysics() to have resolved.
+ */
+export function simulateThrow(rel: ReleaseState, obstacles: THREE.Vector3[] = []): SimResult {
+  if (!ready) throw new Error('physics not loaded');
+  const { R, world, die } = ready;
+
+  const pieces = obstacles.map((o) =>
+    world.createCollider(
+      R.ColliderDesc.cylinder(0.36, 0.25).setTranslation(o.x, Math.max(o.y, 0) + 0.36, o.z).setFriction(0.4).setRestitution(0.3),
+    ),
+  );
+
+  const lim = AREA - DIE_HALF * 1.8;
+  die.setTranslation({ x: THREE.MathUtils.clamp(rel.p.x, -lim, lim), y: Math.min(Math.max(rel.p.y, 0.5), 10), z: THREE.MathUtils.clamp(rel.p.z, -lim, lim) }, true);
+  q.copy(rel.q).normalize();
+  die.setRotation({ x: q.x, y: q.y, z: q.z, w: q.w }, true);
+  die.setLinvel({ x: rel.v.x, y: rel.v.y, z: rel.v.z }, true);
+  die.setAngvel({ x: rel.w.x, y: rel.w.y, z: rel.w.z }, true);
+  die.resetForces(true);
+  die.resetTorques(true);
+
+  const frames: number[] = [];
+  const push = () => {
+    const t = die.translation();
+    const r = die.rotation();
+    frames.push(r4(t.x), r4(t.y), r4(t.z), r4(r.x), r4(r.y), r4(r.z), r4(r.w));
+  };
+  push();
+
+  let step = 0;
+  let still = 0;
+  let nudges = 0;
+  let lastPushed = 0;
+  while (frames.length / POSE_SIZE < MAX_FRAMES) {
+    world.step();
+    step++;
+    if (step % STEPS_PER_FRAME === 0) {
+      push();
+      lastPushed = step;
+    }
+    const lv = die.linvel();
+    const av = die.angvel();
+    if (Math.hypot(lv.x, lv.y, lv.z) < REST_LIN && Math.hypot(av.x, av.y, av.z) < REST_ANG) still++;
+    else still = 0;
+    if (still < REST_STEPS) continue;
+    const r = die.rotation();
+    q.set(r.x, r.y, r.z, r.w);
+    const top = topLocalAxis(q);
+    if (top.up < FLAT_UP && nudges < 4) {
+      // leaning (board edge, wall, piece): tip it over towards its nearest face like a real die would
+      nudges++;
+      still = 0;
+      v.copy(top.axis).applyQuaternion(q).cross(UP).normalize().multiplyScalar(3.2 + nudges);
+      die.setAngvel({ x: v.x, y: v.y, z: v.z }, true);
+      const t = die.translation();
+      die.setLinvel({ x: -Math.sign(t.x) * 0.4 * nudges, y: 1.2, z: -Math.sign(t.z) * 0.4 * nudges }, true);
+      continue;
+    }
+    break;
+  }
+  if (lastPushed !== step) {
+    if (frames.length / POSE_SIZE >= MAX_FRAMES) frames.length -= POSE_SIZE;
+    push();
+  }
+
+  for (const c of pieces) world.removeCollider(c, false);
+
+  const n = frames.length;
+  const restQuat = new THREE.Quaternion(frames[n - 4], frames[n - 3], frames[n - 2], frames[n - 1]).normalize();
+  return { frames, restQuat };
+}

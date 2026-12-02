@@ -47,8 +47,13 @@ function SceneContent({
   canMove,
   canRoll,
   onPieceClick,
-  onDiceClick,
   onDiceSettled,
+  preroll,
+  autoThrow,
+  onThrowStart,
+  onThrow,
+  onDicePose,
+  subscribeDicePose,
 }: GameSceneProps) {
   const animator = useMemo(() => {
     const a = new SceneAnimator(state.pieces);
@@ -118,7 +123,18 @@ function SceneContent({
           );
         }),
       )}
-      <Dice animator={animator} azimuth={azimuth} canRoll={canRoll} onRoll={onDiceClick} />
+      <Dice
+        animator={animator}
+        azimuth={azimuth}
+        canRoll={canRoll}
+        myColor={myColor}
+        preroll={preroll}
+        autoThrow={autoThrow}
+        onThrowStart={onThrowStart}
+        onThrow={onThrow ?? (() => undefined)}
+        onDicePose={onDicePose}
+        subscribeDicePose={subscribeDicePose}
+      />
       <CameraRig azimuth={azimuth} />
     </>
   );

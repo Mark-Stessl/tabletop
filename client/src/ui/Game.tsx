@@ -5,7 +5,8 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import NumberFlow from '@number-flow/react';
 import { toast } from 'sonner';
-import type { Color, GameEvent, GameState, RoomInfo } from '@tabletop/shared';
+import type { Color, DiceThrow, GameEvent, GameState, RoomInfo } from '@tabletop/shared';
+import { sendDicePose, subscribeDicePose, usePreroll } from '../net/diceLink';
 import { LazyGameScene } from './LazyScene';
 import { SoundToggle } from '../audio/SoundToggle';
 import { play } from '../audio/sound';
@@ -21,7 +22,8 @@ interface Props {
   playerId: string | null;
   /** this tab runs the room */
   hostTab: boolean;
-  onRoll: () => void;
+  /** `t` = the recorded physical throw (null/absent: plain roll) */
+  onRoll: (t?: DiceThrow) => void;
   onMove: (piece: number) => void;
   onLeave: () => void;
 }
@@ -31,8 +33,11 @@ interface Reveal {
   color: Color;
 }
 
-/** if the scene never reports onDiceSettled, show the number anyway */
-const SETTLE_FALLBACK_MS = 1800;
+/** if the scene never reports onDiceSettled, show the number anyway (a physical throw lasts up to
+ *  THROW_MAX_SECONDS, plus the pick-up gesture) */
+const SETTLE_FALLBACK_MS = 14000;
+/** a throw that the host never answered (lost message, rejected roll) unlocks the die again */
+const THROW_STUCK_MS = 15000;
 const FLASH_MS = 1800;
 
 export function Game({ room, state, events, eventsVersion, myColor, playerId, hostTab, onRoll, onMove, onLeave }: Props) {
@@ -41,7 +46,14 @@ export function Game({ room, state, events, eventsVersion, myColor, playerId, ho
   const [flash, setFlash] = useState<string | null>(null);
   const [sentVersion, setSentVersion] = useState(-1);
   const [overlayHidden, setOverlayHidden] = useState(false);
+  /** the die is in my hand or flying from my throw, before the host's 'rolled' arrived */
+  const [throwing, setThrowing] = useState(false);
+  /** bumped to make the die throw itself (Roll button / Space) */
+  const [autoThrow, setAutoThrow] = useState(0);
+  const preroll = usePreroll();
   const pendingRoll = useRef<Reveal | null>(null);
+  /** 'no move' message waiting for the die to rest */
+  const pendingFlash = useRef<string | null>(null);
   const fallbackTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const flashTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const timersRef = useRef<ReturnType<typeof setTimeout>[]>([]);
@@ -50,8 +62,14 @@ export function Game({ room, state, events, eventsVersion, myColor, playerId, ho
   const playing = state.phase === 'playing';
   const myTurn = playing && !!myColor && current?.color === myColor;
   const waitingForServer = sentVersion === state.version;
-  const canRoll = myTurn && state.dice === null && !waitingForServer;
+  const canRoll = myTurn && state.dice === null && !waitingForServer && !throwing;
   const canMove = myTurn && state.dice !== null && state.legalMoves.length > 0 && !rolling && !waitingForServer;
+
+  const showFlash = useCallback((text: string) => {
+    setFlash(text);
+    clearTimeout(flashTimer.current);
+    flashTimer.current = setTimeout(() => setFlash(null), FLASH_MS);
+  }, []);
 
   const revealRoll = useCallback((value?: number) => {
     clearTimeout(fallbackTimer.current);
@@ -59,7 +77,10 @@ export function Game({ room, state, events, eventsVersion, myColor, playerId, ho
     pendingRoll.current = null;
     if (p) setReveal({ value: value ?? p.value, color: p.color });
     setRolling(false);
-  }, []);
+    const f = pendingFlash.current;
+    pendingFlash.current = null;
+    if (f) showFlash(f);
+  }, [showFlash]);
 
   // react to what just happened
   useEffect(() => {
@@ -69,6 +90,7 @@ export function Game({ room, state, events, eventsVersion, myColor, playerId, ho
     const timers = timersRef.current;
     for (const ev of events) {
       if (ev.type === 'rolled') {
+        if (ev.color === myColor) setThrowing(false);
         pendingRoll.current = { value: ev.value, color: ev.color };
         setRolling(true);
         clearTimeout(fallbackTimer.current);
@@ -99,15 +121,9 @@ export function Game({ room, state, events, eventsVersion, myColor, playerId, ho
         );
       } else if (ev.type === 'noMove') {
         const text = ev.color === myColor ? 'Kein Zug möglich' : `${nameOf(st, ev.color)}: kein Zug möglich`;
-        // wait for the die to land before saying so
-        const delay = pendingRoll.current ? 900 : 0;
-        timers.push(
-          setTimeout(() => {
-            setFlash(text);
-            clearTimeout(flashTimer.current);
-            flashTimer.current = setTimeout(() => setFlash(null), FLASH_MS);
-          }, delay),
-        );
+        // wait for the die to come to rest before saying so
+        if (pendingRoll.current) pendingFlash.current = text;
+        else showFlash(text);
       }
     }
     // only when a new snapshot arrives
@@ -127,11 +143,31 @@ export function Game({ room, state, events, eventsVersion, myColor, playerId, ho
     if (state.phase !== 'finished') setOverlayHidden(false);
   }, [state.phase]);
 
+  // the turn moved on (or the game ended) while a throw was under way: unlock
+  useEffect(() => {
+    if (!myTurn || state.dice !== null) setThrowing(false);
+  }, [myTurn, state.dice]);
+  useEffect(() => {
+    if (!throwing) return;
+    const t = setTimeout(() => setThrowing(false), THROW_STUCK_MS);
+    return () => clearTimeout(t);
+  }, [throwing]);
+
+  /** Roll button / Space / tap: the die picks itself up and is thrown with a natural gesture */
   const roll = useCallback(() => {
     if (!canRoll) return;
-    setSentVersion(state.version);
-    onRoll();
-  }, [canRoll, onRoll, state.version]);
+    setAutoThrow((n) => n + 1);
+  }, [canRoll]);
+
+  const onThrowStart = useCallback(() => setThrowing(true), []);
+  /** the scene recorded my throw (steered to the host's pre-rolled value): send it */
+  const onThrow = useCallback(
+    (t: DiceThrow | null) => {
+      setSentVersion(state.version);
+      onRoll(t ?? undefined);
+    },
+    [onRoll, state.version],
+  );
 
   const move = useCallback(
     (piece: number) => {
@@ -173,7 +209,7 @@ export function Game({ room, state, events, eventsVersion, myColor, playerId, ho
   } else if (!myTurn) status = current ? `${current.name} ist dran${current.isBot ? ' …' : ''}` : '';
   else {
     tone = 'mine';
-    if (rolling) status = 'Würfelt…';
+    if (rolling || throwing) status = 'Würfelt…';
     else if (state.dice === null) {
       if (reveal?.color === myColor && reveal.value === 6) status = 'Nochmal würfeln – du hast eine 6!';
       else if (state.rollsLeft === 3) status = '3 Versuche für eine 6';
@@ -198,6 +234,12 @@ export function Game({ room, state, events, eventsVersion, myColor, playerId, ho
           onPieceClick={move}
           onDiceClick={roll}
           onDiceSettled={revealRoll}
+          preroll={myTurn && state.dice === null ? (preroll?.value ?? null) : null}
+          autoThrow={autoThrow}
+          onThrowStart={onThrowStart}
+          onThrow={onThrow}
+          onDicePose={sendDicePose}
+          subscribeDicePose={subscribeDicePose}
         />
       </div>
 

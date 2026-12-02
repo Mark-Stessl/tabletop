@@ -4,7 +4,8 @@
 // as guest by reconnecting + 'rejoin'.
 
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react';
-import type { ClientMessage, Color, ErrorCode, GameEvent, GameState, RoomInfo, ServerMessage } from '@tabletop/shared';
+import type { ClientMessage, Color, DiceThrow, ErrorCode, GameEvent, GameState, RoomInfo, ServerMessage } from '@tabletop/shared';
+import { emitRemotePose, setPoseSender, setPreroll } from './diceLink';
 import { GuestTransport } from './guest';
 import { HostTransport } from './host';
 import { hostSnapshotFor } from './hostStore';
@@ -195,6 +196,20 @@ export function useRoom() {
       },
       onMessage: (msg) => {
         if (!live()) return;
+        // physical die side channel: never part of the React state
+        if (msg.t === 'preroll') {
+          setPreroll({ value: msg.value, version: msg.version });
+          return;
+        }
+        if (msg.t === 'dicePose') {
+          emitRemotePose(msg.color, msg.p);
+          return;
+        }
+        if (msg.t === 'state') {
+          // a roll used up the pre-rolled value; the host sends the next one when it is due
+          const st = msg.state;
+          if (st.phase !== 'playing' || st.dice !== null || msg.events.some((e) => e.type === 'rolled')) setPreroll(null);
+        }
         if (msg.t === 'welcome') {
           const s = { code: msg.room.code, playerId: msg.playerId, secret: msg.secret };
           sessionRef.current = s;
@@ -278,6 +293,14 @@ export function useRoom() {
 
   const send = useCallback((m: ClientMessage) => transportRef.current?.send(m), []);
 
+  useEffect(() => {
+    setPoseSender((p) => transportRef.current?.send({ t: 'dicePose', p }));
+    return () => {
+      setPoseSender(null);
+      setPreroll(null);
+    };
+  }, []);
+
   const actions = useMemo(
     () => ({
       create: (name: string) => {
@@ -294,7 +317,8 @@ export function useRoom() {
       addBot: () => send({ t: 'addBot' }),
       removePlayer: (playerId: string) => send({ t: 'removePlayer', playerId }),
       start: () => send({ t: 'start' }),
-      roll: () => send({ t: 'roll' }),
+      /** `t` = the recorded physical throw (absent: the host's value is used without a recording) */
+      roll: (t?: DiceThrow) => send(t ? { t: 'roll', throw: t } : { t: 'roll' }),
       move: (piece: number) => send({ t: 'move', piece }),
       leave: () => {
         send({ t: 'leave' });

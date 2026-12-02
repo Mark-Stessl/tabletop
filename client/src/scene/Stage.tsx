@@ -6,39 +6,47 @@ import { Board, Table } from './Board';
 import type { SceneAnimator } from './animator';
 import { fromViewerSpace } from './layout';
 import { ORBIT_POINTS, SEAT_POINTS, fitCamera, hudInsets } from './framing';
+import { roomReach } from './room/dims';
 
 
 const BG = '#16100c';
+const FOG = '#2a1d14';
 
-/** Table, board, lighting. Environment is built from Lightformers so it needs no network. */
+/**
+ * Room with the game table, board, lighting. Environment is built from Lightformers so it needs
+ * no network.
+ */
 export function Stage() {
   return (
     <>
       <color attach="background" args={[BG]} />
-      <fog attach="fog" args={[BG, 32, 75]} />
-      <Environment resolution={128} frames={1} environmentIntensity={0.9}>
-        {/* large warm ceiling softbox */}
-        <Lightformer form="rect" intensity={2.4} color="#fff0da" position={[0, 9, 0]} scale={[12, 12, 1]} />
-        {/* window light from one side, cooler fill from the other */}
-        <Lightformer form="rect" intensity={1.6} color="#ffe2bd" position={[-10, 4, 3]} scale={[10, 4, 1]} />
-        <Lightformer form="rect" intensity={0.7} color="#d6e4ff" position={[10, 3, -4]} scale={[8, 3, 1]} />
+      {/* gentle depth falloff toward the far corners of the room */}
+      <fog attach="fog" args={[FOG, 70, 240]} />
+      {/* reflections of a warm room: window behind the far side, lamps, cream walls, oak floor */}
+      <Environment resolution={128} frames={1} environmentIntensity={0.8}>
+        <color attach="background" args={['#2c1f15']} />
+        <Lightformer form="rect" intensity={3} color="#ffe6c2" position={[1, 5, -10]} scale={[8, 7, 1]} />
+        <Lightformer form="rect" intensity={0.9} color="#fff0dc" position={[0, 10, 0]} scale={[14, 14, 1]} />
+        <Lightformer form="rect" intensity={0.35} color="#ecd8bd" position={[-11, 2, 0]} scale={[16, 8, 1]} />
+        <Lightformer form="rect" intensity={0.35} color="#ecd8bd" position={[11, 2, 0]} scale={[16, 8, 1]} />
+        <Lightformer form="circle" intensity={5} color="#ffb05a" position={[10, 2, -1]} scale={1.2} />
+        <Lightformer form="rect" intensity={1.2} color="#ffaa55" position={[-10, 4, 0]} scale={[10, 1, 1]} />
         {/* small round lamp for crisp highlights on glossy pieces */}
-        <Lightformer form="circle" intensity={3} color="#ffffff" position={[3, 6, 8]} scale={2} />
-        {/* dim warm floor bounce */}
-        <Lightformer form="rect" intensity={0.25} color="#6b4428" position={[0, -6, 0]} scale={[20, 20, 1]} />
+        <Lightformer form="circle" intensity={2.2} color="#fff6e8" position={[3, 6, 8]} scale={2} />
+        <Lightformer form="rect" intensity={0.4} color="#8a5a36" position={[0, -6, 0]} scale={[20, 20, 1]} />
       </Environment>
-      <ambientLight intensity={0.12} />
+      <hemisphereLight args={['#ffe9cc', '#5a3a22', 0.35]} />
+      {/* golden late-afternoon sun from the window side: the one shadow caster, sized to the table */}
       <directionalLight
         castShadow
-        position={[-6, 14, 5]}
-        intensity={1.5}
-        color="#fff1dc"
-        shadow-mapSize={[1024, 1024]}
+        position={[-12, 40, -34]}
+        intensity={2}
+        color="#ffdcb0"
+        shadow-mapSize={[2048, 2048]}
         shadow-bias={-0.0004}
-        shadow-normalBias={0.025}
-        shadow-radius={4}
+        shadow-normalBias={0.03}
       >
-        <orthographicCamera attach="shadow-camera" args={[-10, 10, 10, -10, 1, 40]} />
+        <orthographicCamera attach="shadow-camera" args={[-28, 28, 28, -28, 10, 110]} />
       </directionalLight>
       <Table />
       <Board />
@@ -59,6 +67,9 @@ interface CameraRigProps {
 }
 
 const TARGET_Y = 0.3;
+// orbit range from straight above to a low look across the room
+const MIN_POLAR = 0.12;
+const MAX_POLAR = 1.25;
 
 /**
  * Perspective camera angled over the board, turned to `azimuth`. The distance is solved from the
@@ -154,29 +165,58 @@ export function CameraRig({ azimuth, interactive = true, autoRotate = false }: C
     }
   }, [dist, target, camera]);
 
-  // keep the whole board in view while orbiting: the zoom range follows the current angle
+  // keep the whole board in view while orbiting: the zoom range follows the current angle, and the
+  // camera never leaves the room (walls, ceiling): too-low angles that would need it are blocked
   const lastAngles = useRef({ polar: NaN, az: NaN });
+  // props re-applied on a re-render (resize) override the dynamic limits: recompute them
+  useLayoutEffect(() => {
+    lastAngles.current.polar = NaN;
+  });
+  const lookDir = useMemo(() => new THREE.Vector3(), []);
   useFrame(() => {
     const c = controls.current;
-    if (!c || autoRotate) return;
+    if (!c) return;
     const polar = c.getPolarAngle();
     const az = c.getAzimuthalAngle();
     const prev = lastAngles.current;
     if (Math.abs(polar - prev.polar) < 1e-4 && Math.abs(az - prev.az) < 1e-4) return;
     prev.polar = polar;
     prev.az = az;
-    const minDist = fitCamera({
-      points: SEAT_POINTS,
-      yaw: azimuth - az,
-      elev: Math.PI / 2 - polar,
-      fovDeg: fov,
-      aspect,
-      heightFrac,
-      targetY: TARGET_Y,
-      targetZ: fit.targetZ,
-    }).dist;
-    c.minDistance = minDist;
-    c.maxDistance = minDist * 1.35;
+    const reachAt = (p: number) =>
+      roomReach(c.target, lookDir.set(Math.sin(p) * Math.sin(az), Math.cos(p), Math.sin(p) * Math.cos(az)));
+    if (autoRotate) {
+      c.maxDistance = Math.min(dist * 1.35, reachAt(polar));
+      c.minDistance = Math.min(dist * 0.55, c.maxDistance);
+      return;
+    }
+    const need = (p: number) =>
+      fitCamera({
+        points: SEAT_POINTS,
+        yaw: azimuth - az,
+        elev: Math.PI / 2 - p,
+        fovDeg: fov,
+        aspect,
+        heightFrac,
+        targetY: TARGET_Y,
+        targetZ: fit.targetZ,
+      }).dist;
+    let maxPolar = MAX_POLAR;
+    if (need(MAX_POLAR) > reachAt(MAX_POLAR)) {
+      let lo = MIN_POLAR;
+      let hi = MAX_POLAR;
+      for (let i = 0; i < 14; i++) {
+        const mid = (lo + hi) / 2;
+        if (need(mid) <= reachAt(mid)) lo = mid;
+        else hi = mid;
+      }
+      maxPolar = lo;
+    }
+    c.maxPolarAngle = maxPolar;
+    const p = Math.min(polar, maxPolar);
+    const minDist = need(p);
+    const reach = reachAt(p);
+    c.minDistance = Math.min(minDist, reach);
+    c.maxDistance = Math.min(minDist * 1.6, reach);
   });
 
   return (
@@ -191,10 +231,10 @@ export function CameraRig({ azimuth, interactive = true, autoRotate = false }: C
       dampingFactor={0.08}
       rotateSpeed={0.55}
       zoomSpeed={0.6}
-      minPolarAngle={0.12}
-      maxPolarAngle={1.18}
+      minPolarAngle={MIN_POLAR}
+      maxPolarAngle={MAX_POLAR}
       minDistance={dist * (autoRotate ? 0.55 : 1)}
-      maxDistance={dist * 1.35}
+      maxDistance={dist * (autoRotate ? 1.35 : 1.6)}
       autoRotate={autoRotate}
       autoRotateSpeed={0.35}
     />

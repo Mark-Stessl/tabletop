@@ -8,6 +8,7 @@ import {
   GOAL_CELLS,
   PAINT_COLORS,
   TRACK_CELLS,
+  VIEW_AZIMUTH,
 } from './layout';
 
 /** Deterministic PRNG so textures look the same every load. */
@@ -194,11 +195,17 @@ export function makeBoardTextures(size = 2048): BoardTextures {
     if (owner) {
       field(cell, PAINT_COLORS[owner], ink);
       const [x, y] = toPx(cell);
+      ctx.save();
+      // canvas y = world +z; turn the letter so it reads upright for the player seated at `owner`
+      // (camera on the azimuth side, see layout.VIEW_AZIMUTH): a canvas rotation of -azimuth
+      ctx.translate(x, y);
+      ctx.rotate(-VIEW_AZIMUTH[owner]);
       ctx.fillStyle = 'rgba(255,255,255,0.92)';
       ctx.font = `bold ${Math.round(R * 1.1)}px Georgia, 'Times New Roman', serif`;
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.fillText('A', x, y + R * 0.06);
+      ctx.fillText('A', 0, R * 0.06);
+      ctx.restore();
     } else {
       field(cell, cream, ink);
     }

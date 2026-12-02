@@ -29,9 +29,45 @@ export interface Player {
 
 export type Phase = 'lobby' | 'playing' | 'finished';
 
+// ---------- physical dice ----------
+//
+// Fairness: the host decides every value. At the start of a human's roll it sends that player a
+// private `preroll` with the value. The thrower's browser simulates the physical throw from the
+// player's gesture, then picks a constant `faceOffset` rotation for the pip mesh so the face that
+// ends up on top shows the value (a cube's collision shape is the same whichever way the pips are
+// painted, so the flight stays physically real). The recorded flight is sent with 'roll' and
+// replayed by everyone else.
+
+/** Die face convention in the die's local frame (y up): value → outward face normal. */
+export const DIE_FACE_NORMALS: Record<number, [number, number, number]> = {
+  1: [0, 1, 0],
+  6: [0, -1, 0],
+  2: [1, 0, 0],
+  5: [-1, 0, 0],
+  3: [0, 0, 1],
+  4: [0, 0, -1],
+};
+
+/** Samples per second in a recorded throw. */
+export const THROW_FPS = 30;
+/** Longest accepted throw recording, in seconds. */
+export const THROW_MAX_SECONDS = 8;
+/** Floats per frame: x, y, z, qx, qy, qz, qw (scene world space: 1 unit = one board field, board centre = origin,
+ *  table top y = 0, board top y = 0.36, board 12.4 × 12.4). */
+export const POSE_SIZE = 7;
+
+export interface DiceThrow {
+  fps: number; // = THROW_FPS
+  /** poses, POSE_SIZE floats per frame, rounded to 4 decimals; the last frame is the die at rest */
+  frames: number[];
+  /** quaternion (x, y, z, w) applied to the pip mesh inside the body so the resting top face shows the value */
+  faceOffset: [number, number, number, number];
+}
+
 /** What happened in the last action — drives client animations and toasts. */
 export type GameEvent =
-  | { type: 'rolled'; color: Color; value: number }
+  /** `throw` = the thrower's recorded die flight; absent for bots / old clients → clients simulate their own */
+  | { type: 'rolled'; color: Color; value: number; throw?: DiceThrow }
   | { type: 'moved'; color: Color; piece: number; from: number; to: number }
   | { type: 'captured'; color: Color; piece: number; by: Color } // `color`'s piece sent back to base
   | { type: 'noMove'; color: Color } // rolled but nothing legal

@@ -1,7 +1,8 @@
 import { useEffect, useMemo } from 'react';
 import { RoundedBox } from '@react-three/drei';
 import { BOARD_SIZE, BOARD_THICKNESS, BOARD_TOP } from './layout';
-import { EDGE_WOOD, PRINT_SIZE, TABLE_WOOD, makeBoardTextures, makeWoodTexture } from './textures';
+import { EDGE_WOOD, PRINT_SIZE, makeBoardTextures, makeWoodTexture } from './textures';
+import { Room } from './room/Room';
 
 /** Wooden game board with painted fields, sitting on a wooden table. */
 export function Board() {
@@ -43,13 +44,7 @@ export function Board() {
   );
 }
 
+/** The oak game table (top surface at y = 0) inside the cozy room around it. */
 export function Table() {
-  const wood = useMemo(() => makeWoodTexture({ ...TABLE_WOOD, size: 1024 }, 4), []);
-  useEffect(() => () => wood.dispose(), [wood]);
-  return (
-    <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0, 0]} receiveShadow>
-      <circleGeometry args={[48, 64]} />
-      <meshStandardMaterial map={wood} roughness={0.7} metalness={0} color="#9a7a66" />
-    </mesh>
-  );
+  return <Room />;
 }
