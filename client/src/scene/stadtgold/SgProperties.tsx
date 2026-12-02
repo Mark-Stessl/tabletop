@@ -13,7 +13,7 @@ import { useFrame, useThree } from '@react-three/fiber';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { stadtgold } from '@tabletop/shared';
 import type { SgAnimator } from './animator';
-import { BOARD_K, COLOR_BAR, LANDMARK_SOLIDS, PLAQUE_DEPTH, PLAQUE_INSET, PRINT_Y, SPACE_W, spaceRect } from './geometry';
+import { BOARD_K, LANDMARK_SOLIDS, PLAQUE_DEPTH, PLAQUE_INSET, PRINT_Y, SPACE_W, houseRow, spaceRect } from './geometry';
 
 // ---------- springy pop ----------
 
@@ -85,6 +85,17 @@ function HouseModel({ wall, style }: { wall: number; style: string }) {
     <>
       <mesh geometry={n[`house_${style}_walls`]!.geometry} material={wallMats[wall % wallMats.length]} castShadow receiveShadow />
       <mesh geometry={n[`house_${style}_detail`]!.geometry} material={vcMat} castShadow receiveShadow />
+    </>
+  );
+}
+
+/** "Hypothek" board on two posts, planted in front of a mortgaged street */
+function MortgageSign({ lang }: { lang: 'de' | 'en' }) {
+  const n = useBuildings();
+  return (
+    <>
+      <mesh geometry={n.mortgage_sign!.geometry} material={vcMat} castShadow receiveShadow />
+      <mesh geometry={n[`mortgage_text_${lang}`]!.geometry} material={vcMat} castShadow />
     </>
   );
 }
@@ -222,10 +233,11 @@ export interface SgPropertiesProps {
   boardId?: string;
   /** player id -> seat colour */
   colors: Record<string, string>;
+  lang?: 'de' | 'en';
 }
 
 /** All ownership markers and buildings, following the animator's (possibly lagging) view. */
-export function SgProperties({ animator, boardId = 'city-gold', colors }: SgPropertiesProps) {
+export function SgProperties({ animator, boardId = 'city-gold', colors, lang = 'de' }: SgPropertiesProps) {
   const view = useSyncExternalStore(animator.subscribe, animator.getProps);
   const spaces = useMemo(() => {
     let b: stadtgold.Board;
@@ -249,6 +261,7 @@ export function SgProperties({ animator, boardId = 'city-gold', colors }: SgProp
             mortgaged={!!view.mortgaged[s.index]}
             level={s.kind === 'property' ? (view.buildings[s.index] ?? 0) : 0}
             style={styleOf(s.kind === 'property' ? s.group : '', s.index)}
+            lang={lang}
           />
         );
       })}
@@ -263,10 +276,12 @@ interface SpaceDecorProps {
   mortgaged: boolean;
   level: number;
   style: string;
+  lang: 'de' | 'en';
 }
 
-function SpaceDecor({ index, animator, color, mortgaged, level, style }: SpaceDecorProps) {
+function SpaceDecor({ index, animator, color, mortgaged, level, style, lang }: SpaceDecorProps) {
   const r = spaceRect(index);
+  const { z: barZ, scale: HS } = houseRow(index);
   const g = geometries();
 
   const plaque = useRef<THREE.Group>(null);
@@ -294,6 +309,7 @@ function SpaceDecor({ index, animator, color, mortgaged, level, style }: SpaceDe
   }, [frameGeo, tintGeo]);
   const houses = useRef<(THREE.Group | null)[]>([]);
   const hotel = useRef<THREE.Group>(null);
+  const sign = useRef<THREE.Group>(null);
   const dust = useRef<THREE.Group>(null);
   const dustMat = useMemo(() => new THREE.MeshStandardMaterial({ color: '#e6dccb', roughness: 1, transparent: true, opacity: 0, depthWrite: false }), []);
   useEffect(() => () => dustMat.dispose(), [dustMat]);
@@ -308,6 +324,7 @@ function SpaceDecor({ index, animator, color, mortgaged, level, style }: SpaceDe
     flip: mortgaged ? 1 : 0,
     houses: [new Pop(), new Pop(), new Pop(), new Pop()],
     hotel: new Pop(420, 260),
+    sign: new Pop(420, 240),
     dust: new Dust(),
     settled: false,
   });
@@ -371,26 +388,35 @@ function SpaceDecor({ index, animator, color, mortgaged, level, style }: SpaceDe
       // houses pop in left to right, leave right to left
       if (p.target !== target) {
         p.set(target, now, (target ? i * 70 : (3 - i) * 40) * speed);
-        if (target) s.dust.start(now + i * 70 * speed, (i - 1.5) * 0.29 * BOARD_K, 0.16 * BOARD_K);
+        if (target) s.dust.start(now + i * 70 * speed, (i - 1.5) * 0.29 * HS, 0.16 * HS);
       }
       busy = p.update(now, speed) || busy;
       const h = houses.current[i];
       if (h) {
         h.visible = p.value > 0.001;
-        h.scale.setScalar(Math.max(0, p.value) * BOARD_K);
+        h.scale.setScalar(Math.max(0, p.value) * HS);
         h.position.y = PRINT_Y + (1 - Math.min(1, p.value)) * 0.25 * (p.target ? 1 : 0);
       }
     });
     // the hotel waits for the houses to leave
     if (s.hotel.target !== (hasHotel ? 1 : 0)) {
       s.hotel.set(hasHotel ? 1 : 0, now, hasHotel ? 200 * speed : 0);
-      if (hasHotel) s.dust.start(now + 120 * speed, 0, 0.34 * BOARD_K);
+      if (hasHotel) s.dust.start(now + 120 * speed, 0, 0.34 * HS);
     }
     busy = s.hotel.update(now, speed) || busy;
     if (hotel.current) {
       hotel.current.visible = s.hotel.value > 0.001;
-      { const v = Math.max(0, s.hotel.value); hotel.current.scale.set(v * BOARD_K, v * 1.35 * BOARD_K, v * 1.05 * BOARD_K); }
+      { const v = Math.max(0, s.hotel.value); hotel.current.scale.set(v * HS, v * 1.5 * HS, v * 1.15 * HS); }
       hotel.current.position.y = PRINT_Y + (1 - Math.min(1, s.hotel.value)) * 0.3 * (s.hotel.target ? 1 : 0);
+    }
+    // mortgage sign: knocked in after the plaque has flipped, pulled out when paid back
+    if (s.sign.target !== (w.mortgaged ? 1 : 0)) s.sign.set(w.mortgaged ? 1 : 0, now, w.mortgaged ? 260 * speed : 0);
+    busy = s.sign.update(now, speed) || busy;
+    if (sign.current) {
+      const v = Math.max(0, s.sign.value);
+      sign.current.visible = v > 0.001;
+      sign.current.scale.setScalar(v * HS);
+      sign.current.position.y = PRINT_Y + (1 - Math.min(1, v)) * 0.35 * (s.sign.target ? 1 : 0);
     }
     // dust puffs
     const du = s.dust;
@@ -421,7 +447,6 @@ function SpaceDecor({ index, animator, color, mortgaged, level, style }: SpaceDe
     if (!busy) s.settled = true;
   });
 
-  const barZ = -r.d / 2 + COLOR_BAR / 2;
   const plaqueZ = r.d / 2 - PLAQUE_INSET - PLAQUE_DEPTH / 2;
   return (
     <group position={[r.cx, 0, r.cz]} rotation={[0, r.yaw, 0]}>
@@ -442,7 +467,7 @@ function SpaceDecor({ index, animator, color, mortgaged, level, style }: SpaceDe
         </group>
       </group>
       {[0, 1, 2, 3].map((i) => (
-        <group key={i} ref={(el) => void (houses.current[i] = el)} position={[(i - 1.5) * 0.29 * BOARD_K, PRINT_Y, barZ]} visible={false}>
+        <group key={i} ref={(el) => void (houses.current[i] = el)} position={[(i - 1.5) * 0.29 * HS, PRINT_Y, barZ]} visible={false}>
           <Suspense fallback={null}>
             <HouseModel wall={index * 3 + i * 5} style={style} />
           </Suspense>
@@ -454,8 +479,13 @@ function SpaceDecor({ index, animator, color, mortgaged, level, style }: SpaceDe
         </Suspense>
       </group>
       <mesh ref={glow} position={[0, PRINT_Y + 0.006, barZ]} rotation={[-Math.PI / 2, 0, 0]} material={glowMat} visible={false} renderOrder={3}>
-        <planeGeometry args={[r.w - 0.04, COLOR_BAR + 0.08]} />
+        <planeGeometry args={[r.w - 0.04, 0.5 * HS + 0.06]} />
       </mesh>
+      <group ref={sign} position={[0.12 * HS, PRINT_Y, barZ + 0.04 * HS]} rotation={[0, -0.12, 0.05]} visible={false}>
+        <Suspense fallback={null}>
+          <MortgageSign lang={lang} />
+        </Suspense>
+      </group>
       <group ref={dust} position={[0, PRINT_Y, barZ]} visible={false}>
         {Array.from({ length: DUST_N }, (_, k) => (
           <mesh key={k} geometry={dustGeo} material={dustMat} />

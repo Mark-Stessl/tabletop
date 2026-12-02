@@ -182,7 +182,7 @@ function SceneContent({
         selectedSpace={selectedSpace}
         onSpaceClick={onSpaceClick}
       />
-      <SgProperties animator={animator} boardId={game?.boardId} colors={colors} />
+      <SgProperties animator={animator} boardId={game?.boardId} colors={colors} lang={lang} />
       <SgTokens animator={animator} players={tokens} current={current} />
       <SgFx animator={animator} boardId={game?.boardId} lang={lang} />
       <Suspense fallback={null}>

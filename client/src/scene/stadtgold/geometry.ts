@@ -40,6 +40,27 @@ export const BOARD_TOP = BOARD_THICKNESS;
 /** height things stand on (printed surface) */
 export const PRINT_Y = BOARD_TOP + 0.003;
 
+/** The built houses / hotel (and the mortgage sign) stand on a strip just inside each street's space,
+ * between its colour bar and its landmark: this deep (world units), starting HOUSE_GAP in. */
+export const HOUSE_GAP = 0.03;
+export const HOUSE_STRIP = 0.46 * BOARD_K + 0.04;
+/** the centre city (models/city.glb, cityColliders.ts, the deck plazas) is drawn this much larger
+ * than built: a little less than the board so it leaves room for the house strip and the landmarks */
+export const CITY_K = 1.2;
+/** Next to a corner (k = 1, 8, 9) the two sides' landmarks share the inner corner like a pinwheel and
+ * there is no room for a strip: those streets keep their landmark at the space and build smaller
+ * houses on the colour bar instead. */
+export function hasHouseStrip(index: number): boolean {
+  const k = index % 10;
+  return k !== 1 && k !== 8 && k !== 9;
+}
+/** where a street's houses stand (space-local z of their centre line) and how large they are */
+export function houseRow(index: number): { z: number; scale: number } {
+  const r = spaceRect(index);
+  return hasHouseStrip(index)
+    ? { z: -r.d / 2 - HOUSE_GAP - HOUSE_STRIP / 2, scale: BOARD_K }
+    : { z: -r.d / 2 + COLOR_BAR / 2, scale: BOARD_K * 0.82 };
+}
 /** depth of a property's colour bar (inner edge of the space) */
 export const COLOR_BAR = 0.42 * BOARD_K;
 /** owner plaque strip along the outer edge of ownable spaces */
@@ -189,7 +210,8 @@ export function fromViewer(x: number, z: number, az: number): Vec2 {
  * a pinwheel that keeps the two sides' landmarks apart (assets/buildings.py). */
 export function landmarkLot(index: number, d: number): { x: number; z: number; yaw: number } {
   const r = spaceRect(index);
-  const [x, z] = spaceLocalToWorld(index, 0, -r.d / 2 - 0.05 * BOARD_K - d / 2);
+  const gap = hasHouseStrip(index) ? HOUSE_GAP + HOUSE_STRIP + 0.04 : 0.05 * BOARD_K;
+  const [x, z] = spaceLocalToWorld(index, 0, -r.d / 2 - gap - d / 2);
   if (index % 10 !== 1) return { x, z, yaw: r.yaw };
   const o = spaceRect(index + 1);
   const len = Math.hypot(o.cx - r.cx, o.cz - r.cz) || 1;
@@ -207,20 +229,20 @@ export const LANDMARK_SOLIDS: (Solid & { i: number })[] = Object.entries(LANDMAR
 /** the piggy bank in the middle of the park (models/piggy.glb, assets/piggy.py): bank payments go in at its slot */
 export const PIGGY_SOLID: Solid = { x: 0, z: 0, hw: 0.56, hd: 0.56, top: PRINT_Y + 1.0, yaw: 0 };
 export const PIGGY_SLOT: Vec3 = [0, PRINT_Y + 1.0, 0];
-/** the city's buildings (cityColliders.ts is in the original units) */
+/** the city's buildings (cityColliders.ts is in the original units, drawn CITY_K larger) */
 export const CITY_SOLIDS: Solid[] = CITY_COLLIDERS.map(([x, z, hw, hd, h, yaw]) => ({
-  x: x * BOARD_K,
-  z: z * BOARD_K,
-  hw: hw * BOARD_K,
-  hd: hd * BOARD_K,
-  top: PRINT_Y + h * BOARD_K,
+  x: x * CITY_K,
+  z: z * CITY_K,
+  hw: hw * CITY_K,
+  hd: hd * CITY_K,
+  top: PRINT_Y + h * CITY_K,
   yaw,
 }));
 
 /** Where the two card decks lie (centre panel), and their yaw. */
 export const DECK_SPOTS = {
-  chance: { x: -2.75 * BOARD_K, z: -2.75 * BOARD_K, yaw: Math.PI / 4, w: 1.75, d: 2.5 },
-  community: { x: 2.75 * BOARD_K, z: 2.75 * BOARD_K, yaw: Math.PI / 4, w: 1.75, d: 2.5 },
+  chance: { x: -2.75 * CITY_K, z: -2.75 * CITY_K, yaw: Math.PI / 4, w: 1.75, d: 2.5 },
+  community: { x: 2.75 * CITY_K, z: 2.75 * CITY_K, yaw: Math.PI / 4, w: 1.75, d: 2.5 },
 } as const;
 
 // ---------- character layout ----------

@@ -915,8 +915,8 @@ def footprint(i):
 # units before the board scale). Real proportions: storeys ~0.17, pitched roofs with eaves, fascia,
 # gutters and a ridge, framed windows with mullions and sills (shutters on the cottage), a panelled
 # door with a step and lamp, a stone foundation, small front garden details.
-HW, HD = 0.3, 0.38
-ST = 0.17  # storey
+HW, HD = 0.28, 0.46  # big houses: they stand on their own strip in front of the street landmark
+ST = 0.22  # storey
 
 def hwin(d, px, py, z, ww, wh, ax, nrm, lit=False, shutters=None, frame=None):
     """framed window with a cross mullion and a sill (+ optional shutters)"""
@@ -960,12 +960,12 @@ def foundation(w, x, y, ww, dd):
 
 def house_cottage(w, d):
     # one and a half storeys under a steep tiled gable (ridge front to back), shutters, chimney, hedge
-    W, D, H = HW - 0.02, HD - 0.08, 0.26
+    W, D, H = HW - 0.02, HD - 0.08, 0.36
     y0 = 0.02
     foundation(d, 0, y0, W, D)
     w.vol(0, y0, 0.025, W, D, H - 0.025, P['white'], bev=0.006)
-    d.gable(0, y0, H, W, D, 0.2, P['roofred'], along='y', over=0.022)
-    d.box(0, y0, H + 0.198, 0.02, D + 0.05, 0.012, P['droof'])  # ridge cap
+    d.gable(0, y0, H, W, D, 0.26, P['roofred'], along='y', over=0.022)
+    d.box(0, y0, H + 0.256, 0.02, D + 0.05, 0.012, P['droof'])  # ridge cap
     eaves(d, 0, y0, H, W, D, 'y', 0.022)
     yf = y0 - D / 2
     hdoor(d, 0.07, yf, w=0.055, h=0.13)
@@ -1252,6 +1252,57 @@ for name, fn in HOUSES.items():
 body, win, sign = K(), K(), K()
 hotel(body, win, sign)
 made += [body.done('hotel_body', col), win.done('hotel_windows', col), sign.done('hotel_sign', col)]
+
+# ---- mortgage sign: a slightly crooked wooden board on two posts with a red border and raised letters
+# (front = -y, towards the space). sign_board carries the colours, mortgage_text_<lang> the letters.
+def mortgage_sign(b):
+    for x in (-0.15, 0.15):
+        b.box(x, 0, 0, 0.026, 0.026, 0.3, P['wood'])
+        b.pyramid(x, 0, 0.3, 0.026, 0.026, 0.02, P['dwood'])
+    b.box(0, -0.016, 0.14, 0.4, 0.02, 0.15, P['red'])
+    b.box(0, -0.027, 0.152, 0.37, 0.004, 0.126, P['white'])
+    for z in (0.135, 0.296):
+        b.box(0, -0.03, z, 0.4, 0.006, 0.006, P['dred'])
+    # nail heads and a little padlock hanging from the corner
+    for x in (-0.17, 0.17):
+        b.ball(x, -0.03, 0.27, 0.006, P['iron'], seg=6)
+    b.box(0.165, -0.04, 0.1, 0.03, 0.012, 0.03, P['gold'])
+    b.cyl(0.165, -0.04, 0.13, 0.01, 0.014, P['iron'], seg=8, axis='y')
+    b.box(-0.06, 0.0, 0.0, 0.06, 0.04, 0.012, P['stone2'])  # stone at its foot
+
+def sign_text(word, name):
+    cu = bpy.data.curves.new(name, 'FONT')
+    cu.body = word
+    cu.align_x, cu.align_y = 'CENTER', 'CENTER'
+    cu.size = 0.07
+    cu.extrude = 0.004
+    fo = bpy.data.objects.new(name + '_font', cu)
+    col.objects.link(fo)
+    me = bpy.data.meshes.new_from_object(fo)
+    bpy.data.objects.remove(fo)
+    bpy.data.curves.remove(cu)
+    xs = [v.co.x for v in me.vertices]
+    s = min(1.0, 0.33 / max(1e-6, max(xs) - min(xs)))
+    # stand the letters up on the board's face (text lies in xy: rotate to xz, front = -y)
+    me.transform(Matrix.Translation((0, -0.034, 0.215)) @ Matrix.Rotation(math.pi / 2, 4, 'X') @ Matrix.Diagonal((s, s, 1, 1)))
+    bm_ = bmesh.new()
+    bm_.from_mesh(me)
+    lay = bm_.loops.layers.float_color.new('Col')
+    for f in bm_.faces:
+        for l in f.loops:
+            l[lay] = P['dred']
+    bm_.to_mesh(me)
+    bm_.free()
+    me.color_attributes.active_color_name = 'Col'
+    o = bpy.data.objects.new(name, me)
+    col.objects.link(o)
+    return o
+
+sb = K()
+mortgage_sign(sb)
+made.append(sb.done('mortgage_sign', col))
+made.append(sign_text('HYPOTHEK', 'mortgage_text_de'))
+made.append(sign_text('MORTGAGED', 'mortgage_text_en'))
 
 def bake_ao(objs, dist=0.35, strength=0.75):
     """Soft contact shadows baked into the vertex colours (Cycles AO, per corner): corners, eaves,
