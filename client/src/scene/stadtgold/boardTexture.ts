@@ -8,20 +8,28 @@
 
 import * as THREE from 'three';
 import type { stadtgold } from '@tabletop/shared';
-import {
-  COLOR_BAR,
-  CORNER,
-  DECK_SPOTS,
-  HALF,
-  INNER_HALF,
-  JAIL_CELL,
-  PLAQUE_DEPTH,
-  PLAQUE_INSET,
-  PRINT_SIZE,
-  SPACE_W,
-  VISIT_STRIP,
-  spaceRect,
-} from './geometry';
+import * as G from './geometry';
+
+// the print is laid out in the original board units (G.BOARD_K = 1); the texture is stretched
+const K = G.BOARD_K;
+const COLOR_BAR = G.COLOR_BAR / K;
+const CORNER = G.CORNER / K;
+const HALF = G.HALF / K;
+const INNER_HALF = G.INNER_HALF / K;
+const JAIL_CELL = G.JAIL_CELL / K;
+const PLAQUE_DEPTH = G.PLAQUE_DEPTH / K;
+const PLAQUE_INSET = G.PLAQUE_INSET / K;
+const PRINT_SIZE = G.PRINT_SIZE / K;
+const SPACE_W = G.SPACE_W / K;
+const VISIT_STRIP = G.VISIT_STRIP / K;
+const DECK_SPOTS = {
+  chance: { ...G.DECK_SPOTS.chance, x: G.DECK_SPOTS.chance.x / K, z: G.DECK_SPOTS.chance.z / K },
+  community: { ...G.DECK_SPOTS.community, x: G.DECK_SPOTS.community.x / K, z: G.DECK_SPOTS.community.z / K },
+};
+function spaceRect(i: number) {
+  const r = G.spaceRect(i);
+  return { ...r, cx: r.cx / K, cz: r.cz / K, w: r.w / K, d: r.d / K };
+}
 import type { SgLang } from './contract';
 
 type Ctx = CanvasRenderingContext2D;

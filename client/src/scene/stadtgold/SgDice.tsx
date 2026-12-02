@@ -12,7 +12,7 @@ import { useGLTF } from '@react-three/drei';
 import diceUrl from './models/dice.glb?url';
 import type { DiceThrow2 } from '@tabletop/shared';
 import type { DiceRoll, SgAnimator } from './animator';
-import { fromViewer } from './geometry';
+import { BOARD_K, fromViewer } from './geometry';
 import { BOARD_HALF, BOARD_TOP, DICE_COUNT, DIE_EDGE_RADIUS, DIE_HALF, DIE_SIZE as SIZE, HOLD_Y, surfaceAt } from '../dice2/constants';
 import { DiceSetController, type DiceHost } from '../dice2/controller';
 import { loadPhysics } from '../dice2/physics';
@@ -25,8 +25,8 @@ const FACE_VALUES = [2, 5, 1, 6, 3, 4];
 /** where the dice first lie, in the viewer's frame (viewer on +z): the middle of the board */
 const REST: [number, number][] = [
   // inside the park, clear of the fountain and the ring of trees
-  [-0.35, 0.95],
-  [0.5, 0.62],
+  [-0.35 * BOARD_K, 0.95 * BOARD_K],
+  [0.5 * BOARD_K, 0.62 * BOARD_K],
 ];
 const IDLE_YAW = [0.35, -0.55];
 

@@ -26,9 +26,9 @@ export const SG_DICE_POSE_SIZE = 2 * POSE_SIZE;
 
 /**
  * Inner faces of the invisible walls around the Stadtgold dice area (±SG_DICE_AREA on x and z,
- * scene units; the board is 16.34 wide, centred on the origin, table top y = 0).
+ * scene units; the board is about 21.2 wide, centred on the origin, table top y = 0).
  */
-export const SG_DICE_AREA = 9.9;
+export const SG_DICE_AREA = 12.9;
 /** recorded / relayed poses must stay inside this box */
 const BOX_XZ = SG_DICE_AREA + 0.5;
 const BOX_Y_MIN = -0.5;

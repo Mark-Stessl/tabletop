@@ -10,9 +10,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, type ComponentRef } from '
 import * as THREE from 'three';
 import { useFrame, useThree } from '@react-three/fiber';
 import { OrbitControls } from '@react-three/drei';
-import { BOARD_SIZE, BOARD_TOP, HALF, PRINT_Y, TOKEN_H, fromViewer, landmarkLot, type Vec3 } from './geometry';
-import { CITY_COLLIDERS } from './cityColliders';
-import { LANDMARK_INFO } from './landmarkInfo';
+import { BOARD_K, BOARD_SIZE, BOARD_TOP, CITY_SOLIDS, HALF, LANDMARK_SOLIDS, PRINT_Y, TOKEN_H, fromViewer, type Vec3 } from './geometry';
 import { atticRange } from './room/bounds';
 
 const B = BOARD_SIZE / 2;
@@ -29,22 +27,16 @@ const SEAT_POINTS: Vec3[] = [
   [-HALF, TOP, HALF],
   [HALF, TOP, HALF],
   // the tall landmarks and towers on the far side stay in the picture too
-  [-4.6, PRINT_Y + 2.6, -4.6],
-  [4.6, PRINT_Y + 2.6, -4.6],
+  [-4.6 * BOARD_K, PRINT_Y + 2.6 * BOARD_K, -4.6 * BOARD_K],
+  [4.6 * BOARD_K, PRINT_Y + 2.6 * BOARD_K, -4.6 * BOARD_K],
 ];
 
 /** boxes the camera must not enter (city buildings and street landmarks): x, z, half w, half d, top, yaw */
-const SOLIDS: [number, number, number, number, number, number][] = [
-  ...CITY_COLLIDERS.map(([x, z, hw, hd, h, yaw]) => [x, z, hw, hd, BOARD_TOP + h, yaw] as [number, number, number, number, number, number]),
-  ...Object.entries(LANDMARK_INFO).map(([i, { w, d, h }]) => {
-    const l = landmarkLot(+i, d);
-    return [l.x, l.z, w / 2, d / 2, PRINT_Y + h, l.yaw] as [number, number, number, number, number, number];
-  }),
-];
+const SOLIDS = [...CITY_SOLIDS, ...LANDMARK_SOLIDS];
 /** lift a camera that sank into a building to just above its roof */
 function clearOfBuildings(p: THREE.Vector3): boolean {
   let moved = false;
-  for (const [x, z, hw, hd, top, yaw] of SOLIDS) {
+  for (const { x, z, hw, hd, top, yaw } of SOLIDS) {
     if (p.y > top + 0.25) continue;
     const dx = p.x - x;
     const dz = p.z - z;

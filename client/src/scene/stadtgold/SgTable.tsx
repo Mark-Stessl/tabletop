@@ -12,7 +12,7 @@ import propsUrl from './models/props.glb?url';
 import type { SgAnimator } from './animator';
 import type { SgLang } from './contract';
 import { money } from '../../ui/stadtgold/sg';
-import { CORNER, DECK_SPOTS, PRINT_Y, SPACE_W, fromViewer, isCorner, lanePoint, seatAzimuth, spaceRect } from './geometry';
+import { BOARD_SIZE, CORNER, DECK_SPOTS, PRINT_Y, SPACE_W, fromViewer, isCorner, lanePoint, seatAzimuth, spaceRect } from './geometry';
 
 /** cards per deck stack and the height of one card */
 export const DECK_CARDS = 16;
@@ -22,7 +22,7 @@ const DECK_BASE_Y = PRINT_Y + 0.009;
 export const DECK_TOP_Y = DECK_BASE_Y + DECK_CARDS * CARD_T;
 
 /** money sits this far from the table centre, in front of each seat, just off the board's edge */
-const MONEY_R = 10.3;
+const MONEY_R = BOARD_SIZE / 2 + 2.1;
 /** the piles (and the cards beside them) are drawn this much larger so they read at a glance */
 const MONEY_S = 1.5;
 const MAX_NOTES = 40;

@@ -13,8 +13,7 @@ import { useFrame, useThree } from '@react-three/fiber';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { stadtgold } from '@tabletop/shared';
 import type { SgAnimator } from './animator';
-import { COLOR_BAR, PLAQUE_DEPTH, PLAQUE_INSET, PRINT_Y, SPACE_W, landmarkLot, spaceRect } from './geometry';
-import { LANDMARK_INFO } from './landmarkInfo';
+import { BOARD_K, COLOR_BAR, LANDMARK_SOLIDS, PLAQUE_DEPTH, PLAQUE_INSET, PRINT_Y, SPACE_W, spaceRect } from './geometry';
 
 // ---------- springy pop ----------
 
@@ -144,9 +143,9 @@ interface Landmark {
   x: number;
   z: number;
   yaw: number;
-  w: number;
-  d: number;
-  h: number;
+  hw: number;
+  hd: number;
+  top: number;
   fade: number;
 }
 
@@ -156,10 +155,10 @@ function hides(l: Landmark, from: THREE.Vector3, to: THREE.Vector3): boolean {
   const s = Math.sin(l.yaw);
   for (let k = 1; k <= 14; k++) {
     tmpV.lerpVectors(from, to, k / 15);
-    if (tmpV.y > PRINT_Y + l.h) return false; // above it from here on (the camera is higher)
+    if (tmpV.y > l.top) return false; // above it from here on (the camera is higher)
     const dx = tmpV.x - l.x;
     const dz = tmpV.z - l.z;
-    if (Math.abs(dx * c - dz * s) < l.w / 2 && Math.abs(dx * s + dz * c) < l.d / 2) return true;
+    if (Math.abs(dx * c - dz * s) < l.hw && Math.abs(dx * s + dz * c) < l.hd) return true;
   }
   return false;
 }
@@ -180,10 +179,9 @@ export function SgLandmarks({ boardId = 'city-gold', focusPos }: { boardId?: str
     const out: Landmark[] = [];
     for (const sp of b.spaces.filter(stadtgold.isOwnable)) {
       const geo = n[`lm_${sp.index}`]?.geometry;
-      const info = LANDMARK_INFO[sp.index];
-      if (!geo || !info) continue;
-      const { x, z, yaw } = landmarkLot(sp.index, info.d);
-      out.push({ i: sp.index, geo, mat: vcMat.clone(), x, z, yaw, ...info, fade: 1 });
+      const solid = LANDMARK_SOLIDS.find((l) => l.i === sp.index);
+      if (!geo || !solid) continue;
+      out.push({ ...solid, geo, mat: vcMat.clone(), fade: 1 });
     }
     return out;
   }, [boardId, n]);
@@ -210,7 +208,7 @@ export function SgLandmarks({ boardId = 'city-gold', focusPos }: { boardId?: str
   return (
     <>
       {items.map((it) => (
-        <mesh key={it.i} geometry={it.geo} material={it.mat} position={[it.x, PRINT_Y, it.z]} rotation={[0, it.yaw, 0]} castShadow receiveShadow />
+        <mesh key={it.i} geometry={it.geo} material={it.mat} position={[it.x, PRINT_Y, it.z]} rotation={[0, it.yaw, 0]} scale={BOARD_K} castShadow receiveShadow />
       ))}
     </>
   );
@@ -372,25 +370,25 @@ function SpaceDecor({ index, animator, color, mortgaged, level, style }: SpaceDe
       // houses pop in left to right, leave right to left
       if (p.target !== target) {
         p.set(target, now, (target ? i * 70 : (3 - i) * 40) * speed);
-        if (target) s.dust.start(now + i * 70 * speed, (i - 1.5) * 0.29, 0.16);
+        if (target) s.dust.start(now + i * 70 * speed, (i - 1.5) * 0.29 * BOARD_K, 0.16 * BOARD_K);
       }
       busy = p.update(now, speed) || busy;
       const h = houses.current[i];
       if (h) {
         h.visible = p.value > 0.001;
-        { const v = Math.max(0, p.value); h.scale.set(v * 1.08, v * 1.5, v * 1.12); }
+        { const v = Math.max(0, p.value); h.scale.set(v * 1.08 * BOARD_K, v * 1.5 * BOARD_K, v * 1.12 * BOARD_K); }
         h.position.y = PRINT_Y + (1 - Math.min(1, p.value)) * 0.25 * (p.target ? 1 : 0);
       }
     });
     // the hotel waits for the houses to leave
     if (s.hotel.target !== (hasHotel ? 1 : 0)) {
       s.hotel.set(hasHotel ? 1 : 0, now, hasHotel ? 200 * speed : 0);
-      if (hasHotel) s.dust.start(now + 120 * speed, 0, 0.34);
+      if (hasHotel) s.dust.start(now + 120 * speed, 0, 0.34 * BOARD_K);
     }
     busy = s.hotel.update(now, speed) || busy;
     if (hotel.current) {
       hotel.current.visible = s.hotel.value > 0.001;
-      { const v = Math.max(0, s.hotel.value); hotel.current.scale.set(v, v * 1.35, v * 1.05); }
+      { const v = Math.max(0, s.hotel.value); hotel.current.scale.set(v * BOARD_K, v * 1.35 * BOARD_K, v * 1.05 * BOARD_K); }
       hotel.current.position.y = PRINT_Y + (1 - Math.min(1, s.hotel.value)) * 0.3 * (s.hotel.target ? 1 : 0);
     }
     // dust puffs
@@ -443,7 +441,7 @@ function SpaceDecor({ index, animator, color, mortgaged, level, style }: SpaceDe
         </group>
       </group>
       {[0, 1, 2, 3].map((i) => (
-        <group key={i} ref={(el) => void (houses.current[i] = el)} position={[(i - 1.5) * 0.29, PRINT_Y, barZ]} visible={false}>
+        <group key={i} ref={(el) => void (houses.current[i] = el)} position={[(i - 1.5) * 0.29 * BOARD_K, PRINT_Y, barZ]} visible={false}>
           <Suspense fallback={null}>
             <HouseModel wall={index * 3 + i * 5} style={style} />
           </Suspense>

@@ -1,5 +1,5 @@
 // Physical constants of the Stadtgold dice and their play area (scene world space: 1 unit = 3.2 cm,
-// table top y = 0, board 16.34 × 16.34 centred on the origin, board top y = BOARD_TOP). Shared by
+// table top y = 0, board about 21.2 × 21.2 centred on the origin, board top y = BOARD_TOP). Shared by
 // the hand, the offscreen simulation and the replay, so the dice in the hand and in flight behave
 // as the same objects. The Mensch die (../dice) has its own constants and stays untouched.
 

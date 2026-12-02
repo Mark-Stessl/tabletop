@@ -18,7 +18,7 @@ import { DEFAULT_ATTIC_THEME, atticLook, type AtticTheme } from './room/theme';
 const BG = '#1b130d';
 
 /** table top size (square), leaves room around the board for the token line-up and dice */
-export const TABLE_SIZE = BOARD_SIZE + 6;
+export const TABLE_SIZE = BOARD_SIZE + 8;
 const TABLE_THICK = 0.5;
 
 export interface SgEnvironmentProps {

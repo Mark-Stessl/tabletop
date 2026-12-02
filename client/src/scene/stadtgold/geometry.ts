@@ -13,19 +13,26 @@
 // local +x is their right hand. A side space spans x in [-w/2, w/2] and z in [-d/2 (inner edge),
 // d/2 (outer edge)]; its colour bar sits at the inner edge.
 
+import { CITY_COLLIDERS } from './cityColliders';
+import { LANDMARK_INFO } from './landmarkInfo';
+
 export type Vec3 = [number, number, number];
 export type Vec2 = [number, number];
 
+/** The board and everything printed or built on it (the city, landmarks, houses) are this much
+ * larger than the original 52 cm board; the figures and dice keep their size, so the buildings
+ * tower over them. boardTexture.ts draws the print in the original units and it is stretched. */
+export const BOARD_K = 1.3;
 /** width of a side space (along the board edge) */
-export const SPACE_W = 1.3;
+export const SPACE_W = 1.3 * BOARD_K;
 /** corner size = depth of a side space */
-export const CORNER = 2.1;
+export const CORNER = 2.1 * BOARD_K;
 /** printed area (the 40 spaces + centre), square */
 export const PRINT_SIZE = 2 * CORNER + 9 * SPACE_W;
 export const HALF = PRINT_SIZE / 2;
 /** half of the centre panel (inside the ring of spaces) */
 export const INNER_HALF = HALF - CORNER;
-export const BOARD_MARGIN = 0.22;
+export const BOARD_MARGIN = 0.22 * BOARD_K;
 export const BOARD_SIZE = PRINT_SIZE + 2 * BOARD_MARGIN;
 export const BOARD_THICKNESS = 0.32;
 /** board top surface (the board lies on the table, table top y = 0) */
@@ -34,12 +41,12 @@ export const BOARD_TOP = BOARD_THICKNESS;
 export const PRINT_Y = BOARD_TOP + 0.003;
 
 /** depth of a property's colour bar (inner edge of the space) */
-export const COLOR_BAR = 0.42;
+export const COLOR_BAR = 0.42 * BOARD_K;
 /** owner plaque strip along the outer edge of ownable spaces */
-export const PLAQUE_DEPTH = 0.13;
-export const PLAQUE_INSET = 0.05;
+export const PLAQUE_DEPTH = 0.13 * BOARD_K;
+export const PLAQUE_INSET = 0.05 * BOARD_K;
 /** jail corner: inner square = cell, the outer L of width VISIT_STRIP = "just visiting" */
-export const JAIL_CELL = 1.4;
+export const JAIL_CELL = 1.4 * BOARD_K;
 export const VISIT_STRIP = CORNER - JAIL_CELL;
 
 /** footprint (radius) and height of the fallback pawn; characters bring their own (characters/types.ts) */
@@ -182,17 +189,35 @@ export function fromViewer(x: number, z: number, az: number): Vec2 {
  * a pinwheel that keeps the two sides' landmarks apart (assets/buildings.py). */
 export function landmarkLot(index: number, d: number): { x: number; z: number; yaw: number } {
   const r = spaceRect(index);
-  const [x, z] = spaceLocalToWorld(index, 0, -r.d / 2 - 0.05 - d / 2);
+  const [x, z] = spaceLocalToWorld(index, 0, -r.d / 2 - 0.05 * BOARD_K - d / 2);
   if (index % 10 !== 1) return { x, z, yaw: r.yaw };
   const o = spaceRect(index + 1);
   const len = Math.hypot(o.cx - r.cx, o.cz - r.cz) || 1;
-  return { x: x + ((o.cx - r.cx) / len) * 0.32, z: z + ((o.cz - r.cz) / len) * 0.32, yaw: r.yaw };
+  const k = 0.32 * BOARD_K;
+  return { x: x + ((o.cx - r.cx) / len) * k, z: z + ((o.cz - r.cz) / len) * k, yaw: r.yaw };
 }
+
+/** solid box on the board: centre x, z, half width / depth, top y, yaw */
+export type Solid = { x: number; z: number; hw: number; hd: number; top: number; yaw: number };
+/** the street landmarks (world size, BOARD_K applied) */
+export const LANDMARK_SOLIDS: (Solid & { i: number })[] = Object.entries(LANDMARK_INFO).map(([i, { w, d, h }]) => {
+  const l = landmarkLot(+i, d * BOARD_K);
+  return { i: +i, x: l.x, z: l.z, hw: (w * BOARD_K) / 2, hd: (d * BOARD_K) / 2, top: PRINT_Y + h * BOARD_K, yaw: l.yaw };
+});
+/** the city's buildings (cityColliders.ts is in the original units) */
+export const CITY_SOLIDS: Solid[] = CITY_COLLIDERS.map(([x, z, hw, hd, h, yaw]) => ({
+  x: x * BOARD_K,
+  z: z * BOARD_K,
+  hw: hw * BOARD_K,
+  hd: hd * BOARD_K,
+  top: PRINT_Y + h * BOARD_K,
+  yaw,
+}));
 
 /** Where the two card decks lie (centre panel), and their yaw. */
 export const DECK_SPOTS = {
-  chance: { x: -2.75, z: -2.75, yaw: Math.PI / 4, w: 1.75, d: 2.5 },
-  community: { x: 2.75, z: 2.75, yaw: Math.PI / 4, w: 1.75, d: 2.5 },
+  chance: { x: -2.75 * BOARD_K, z: -2.75 * BOARD_K, yaw: Math.PI / 4, w: 1.75, d: 2.5 },
+  community: { x: 2.75 * BOARD_K, z: 2.75 * BOARD_K, yaw: Math.PI / 4, w: 1.75, d: 2.5 },
 } as const;
 
 // ---------- character layout ----------
@@ -286,10 +311,10 @@ export function packCircles(radii: number[], aw: number, ad: number, band?: [num
 }
 
 /** side spaces: footprints stay between the colour bar and the outer edge… */
-const SIDE_Z0 = -CORNER / 2 + COLOR_BAR + 0.04;
-const SIDE_Z1 = CORNER / 2 - 0.06;
+const SIDE_Z0 = -CORNER / 2 + COLOR_BAR + 0.04 * BOARD_K;
+const SIDE_Z1 = CORNER / 2 - 0.06 * BOARD_K;
 /** …and, while they fit, between the printed name and the price */
-const SIDE_BAND: [number, number] = [-0.17, 0.6];
+const SIDE_BAND: [number, number] = [-0.17 * BOARD_K, 0.6 * BOARD_K];
 
 /**
  * Where characters with footprints `radii` stand on a space (world x, z) and how much they shrink.
