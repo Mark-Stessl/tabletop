@@ -352,11 +352,28 @@ export interface CoinFx {
 /** a drawn card lifting off its deck, flipping and showing itself */
 export interface CardFx {
   deck: stadtgold.DeckId;
+  cardId: string;
   start: number;
   ms: number;
 }
 const COIN_MS = 750;
-const CARD_MS = 2200;
+const CARD_MS = 3400;
+/** the route shows on the board this long before the figure sets off */
+const PATH_PREVIEW_MS = 450;
+
+/** the spaces passed on the way to `move.to` (a card's "go back 3" walks backwards); walk = step along the lane */
+function routeOf(fromSpace: number, move: { to: number; reason: stadtgold.MoveReason; passedGo: boolean }) {
+  let n = (move.to - fromSpace + 40) % 40;
+  let dir = 1;
+  if (move.reason === 'card' && !move.passedGo && n >= 37) {
+    dir = -1;
+    n = 40 - n;
+  }
+  const walk = fromSpace >= 0 && (move.reason === 'dice' || (move.reason === 'card' && n <= 12));
+  const passed: number[] = [];
+  if (walk) for (let k = 1; k < n; k++) passed.push((fromSpace + dir * k + 40) % 40);
+  return { walk, passed };
+}
 
 /** what a token needs for layout and paths */
 interface Rest {
@@ -747,6 +764,15 @@ export class SgAnimator {
           steps.push({ kind: 'dice', player: e.player, dice: e.dice, throw: e.throw });
           break;
         case 'moved':
+          // first the whole route lights up on the board, then the figure sets off
+          fx((t) => {
+            const v = this.view.get(e.player);
+            if (!v || v.space < 0 || e.reason === 'jail') return t;
+            const { passed } = routeOf(v.space, e);
+            const ms = PATH_PREVIEW_MS * this.speed;
+            this.pathMarks = { player: e.player, spaces: [...passed, e.to], start: t + ms, ms: (passed.length + 1) * 320 * this.speed };
+            return t + ms;
+          });
           steps.push({ kind: 'move', player: e.player, from: e.from, to: e.to, reason: e.reason, passedGo: e.passedGo });
           break;
         case 'paid':
@@ -791,7 +817,7 @@ export class SgAnimator {
         case 'cardDrawn':
           fx((t) => {
             const ms = CARD_MS * this.speed;
-            this.cardFx = { deck: e.deck, start: t, ms };
+            this.cardFx = { deck: e.deck, cardId: e.cardId, start: t, ms };
             play('card');
             return t + ms * 0.8;
           });
@@ -922,16 +948,7 @@ export class SgAnimator {
       obstacles.push({ x: at[0], y: at[1], z: at[2], r: om.profile.footprint * sc, h: om.profile.height * sc });
     }
 
-    // the spaces passed on the way (a card's "go back 3" walks backwards)
-    let n = (step.to - fromSpace + 40) % 40;
-    let dir = 1;
-    if (step.reason === 'card' && !step.passedGo && n >= 37) {
-      dir = -1;
-      n = 40 - n;
-    }
-    const walk = fromSpace >= 0 && (step.reason === 'dice' || (step.reason === 'card' && n <= 12));
-    const passed: number[] = [];
-    if (walk) for (let k = 1; k < n; k++) passed.push((fromSpace + dir * k + 40) % 40);
+    const { walk, passed } = routeOf(fromSpace, step);
 
     let tt: number;
     let firstMs: number;

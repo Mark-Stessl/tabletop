@@ -230,6 +230,8 @@ export function describeEvent(s: State, board: Board, ev: GameEvent, l: Lang): E
       return { text: ev.auto ? `${n(ev.player)} kann nicht mehr mitbieten` : `${n(ev.player)} steigt aus` };
     case 'auctionWon':
       return { text: `${n(ev.player)} ersteigert ${sp(ev.space)} für ${money(ev.price)}` };
+    case 'buySkipped':
+      return { text: `${n(ev.player)} lässt ${sp(ev.space)} aus – bleibt frei` };
     case 'auctionNoSale':
       return { text: `${sp(ev.space)} bleibt bei der Bank` };
     case 'cardDrawn': {

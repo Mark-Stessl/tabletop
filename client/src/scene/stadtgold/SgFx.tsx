@@ -1,11 +1,14 @@
 // Money and card effects driven by the animator (animator.coinFx / cardFx):
 //  - coins: a little stream of gold coins arcs from payer to payee (bank / pot = board centre)
-//  - card: the drawn card lifts off its deck, flips face up, hovers, then slides back down
-// The HUD still shows the card text; this is the physical half of the moment.
+//  - card: the drawn card lifts off its deck, turns to face the camera with its real text, holds in a
+//    reading position, then settles back onto the deck
+// The HUD shows the same text afterwards as a flat, always-readable version.
 
-import { useMemo, useRef } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 import * as THREE from 'three';
-import { useFrame } from '@react-three/fiber';
+import { useFrame, useThree } from '@react-three/fiber';
+import { stadtgold } from '@tabletop/shared';
+import type { SgLang } from './contract';
 import type { SgAnimator } from './animator';
 import { DECK_SPOTS } from './geometry';
 import { DECK_TOP_Y } from './SgTable';
@@ -17,14 +20,22 @@ const coinMat = new THREE.MeshStandardMaterial({ color: '#e2b13c', metalness: 0.
 
 const ease = (u: number) => u * u * (3 - 2 * u);
 
-export function SgFx({ animator }: { animator: SgAnimator }) {
+/** how far in front of the camera the card is held while being read */
+const READ_DIST = 7;
+const qA = new THREE.Quaternion();
+const qB = new THREE.Quaternion();
+const vA = new THREE.Vector3();
+const vB = new THREE.Vector3();
+const flipY = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), Math.PI);
+
+export function SgFx({ animator, boardId, lang }: { animator: SgAnimator; boardId?: string; lang: SgLang }) {
+  const camera = useThree((s) => s.camera);
+  const faceKey = useRef('');
   const coins = useRef<THREE.InstancedMesh>(null);
   const card = useRef<THREE.Group>(null);
   const tmp = useMemo(() => new THREE.Object3D(), []);
-  const [chanceFace, communityFace, back] = useMemo(
-    () => [faceTexture('#e07a2f', '?'), faceTexture('#2f6f9f', '★'), faceTexture('#f3ead8', '', '#c9b48a')],
-    [],
-  );
+  const back = useMemo(() => faceTexture('#f3ead8', '', '', '#c9b48a'), []);
+  useEffect(() => () => back.dispose(), [back]);
   const faceMat = useRef<THREE.MeshStandardMaterial>(null);
 
   useFrame(() => {
@@ -67,19 +78,28 @@ export function SgFx({ animator }: { animator: SgAnimator }) {
       } else {
         const u = Math.max(0, (now - f.start) / f.ms);
         const spot = DECK_SPOTS[f.deck];
-        // 0–0.3 rise + flip, 0.3–0.75 hover, 0.75–1 back down onto the deck
-        const up = u < 0.3 ? ease(u / 0.3) : u < 0.75 ? 1 : 1 - ease((u - 0.75) / 0.25);
-        const flip = u < 0.3 ? ease(u / 0.3) : u < 0.75 ? 1 : 1 - ease((u - 0.75) / 0.25);
+        // 0–0.25 lift + turn towards the camera, 0.25–0.82 held for reading, 0.82–1 back onto the deck
+        const k = u < 0.25 ? ease(u / 0.25) : u < 0.82 ? 1 : 1 - ease((u - 0.82) / 0.18);
         g.visible = true;
-        g.position.set(spot.x * (1 - 0.6 * up), DECK_TOP_Y + 0.01 + up * 2.2 + Math.sin(now * 0.004) * 0.04 * up, spot.z * (1 - 0.6 * up));
-        g.rotation.set(-Math.PI / 2 + up * 1.1, spot.yaw, 0, 'YXZ');
-        g.rotateY(Math.PI * (1 - flip));
-        if (faceMat.current) {
-          const map = f.deck === 'chance' ? chanceFace : communityFace;
-          if (faceMat.current.map !== map) {
-            faceMat.current.map = map;
-            faceMat.current.needsUpdate = true;
-          }
+        // on the deck: lying face down (back up), long side along the deck
+        vA.set(spot.x, DECK_TOP_Y + 0.01, spot.z);
+        qA.setFromEuler(new THREE.Euler(-Math.PI / 2, spot.yaw, 0, 'YXZ')).multiply(flipY);
+        // reading position: square to the camera, a little below the screen centre
+        camera.getWorldDirection(vB);
+        vB.multiplyScalar(READ_DIST).add(camera.position);
+        vB.addScaledVector(new THREE.Vector3(0, 1, 0).applyQuaternion(camera.quaternion), -0.35);
+        qB.copy(camera.quaternion);
+        g.position.lerpVectors(vA, vB, k);
+        g.position.y += Math.sin(Math.PI * k) * 0.6 + Math.sin(now * 0.004) * 0.03 * k;
+        g.quaternion.slerpQuaternions(qA, qB, k);
+        const key = `${f.deck}:${f.cardId}:${lang}`;
+        if (faceMat.current && faceKey.current !== key) {
+          faceKey.current = key;
+          const card = boardId ? findCard(boardId, f.deck, f.cardId) : undefined;
+          const st = DECK_LOOK[f.deck];
+          faceMat.current.map?.dispose();
+          faceMat.current.map = faceTexture(st.color, st.glyph, card?.text[lang] ?? '', st.color, st[lang]);
+          faceMat.current.needsUpdate = true;
         }
       }
     }
@@ -93,7 +113,7 @@ export function SgFx({ animator }: { animator: SgAnimator }) {
       <group ref={card} visible={false}>
         <mesh>
           <planeGeometry args={[w, h]} />
-          <meshStandardMaterial ref={faceMat} map={chanceFace} roughness={0.7} />
+          <meshStandardMaterial ref={faceMat} roughness={0.7} />
         </mesh>
         <mesh rotation={[0, Math.PI, 0]}>
           <planeGeometry args={[w, h]} />
@@ -104,25 +124,75 @@ export function SgFx({ animator }: { animator: SgAnimator }) {
   );
 }
 
-/** simple card face: coloured frame, cream field, big glyph */
-function faceTexture(color: string, glyph: string, frame = color) {
+const DECK_LOOK = {
+  chance: { color: '#e07a2f', glyph: '?', de: 'ZUFALL', en: 'CHANCE' },
+  community: { color: '#2f6f9f', glyph: '★', de: 'GEMEINSCHAFT', en: 'COMMUNITY' },
+} as const;
+
+function findCard(boardId: string, deck: stadtgold.DeckId, id: string): stadtgold.Card | undefined {
+  try {
+    const b = stadtgold.getBoard(boardId);
+    return (deck === 'chance' ? b.chance : b.community).find((c) => c.id === id);
+  } catch {
+    return undefined;
+  }
+}
+
+/** card face: coloured frame, cream field, glyph, deck name and the card's text */
+function faceTexture(color: string, glyph: string, text: string, frame = color, title = '') {
   const c = document.createElement('canvas');
-  c.width = 256;
-  c.height = 366;
+  c.width = 320;
+  c.height = 458;
   const x = c.getContext('2d')!;
   x.fillStyle = frame;
   x.fillRect(0, 0, c.width, c.height);
   x.fillStyle = '#fbf5e8';
   x.fillRect(14, 14, c.width - 28, c.height - 28);
-  if (glyph) {
+  x.textAlign = 'center';
+  x.textBaseline = 'middle';
+  if (glyph && !text) {
     x.fillStyle = color;
     x.font = 'bold 170px Georgia, serif';
-    x.textAlign = 'center';
-    x.textBaseline = 'middle';
     x.fillText(glyph, c.width / 2, c.height / 2 + 8);
+  }
+  if (text) {
+    const W = c.width;
+    x.fillStyle = color;
+    x.font = 'bold 22px Georgia, serif';
+    x.fillText(title, W / 2, 54);
+    x.font = 'bold 64px Georgia, serif';
+    x.globalAlpha = 0.18;
+    x.fillText(glyph, W / 2, c.height - 70);
+    x.globalAlpha = 1;
+    // wrap the text into the middle of the card, shrinking the font for long texts
+    x.fillStyle = '#2a2418';
+    let size = 30;
+    let lines: string[] = [];
+    for (; size >= 16; size -= 2) {
+      x.font = `600 ${size}px Georgia, serif`;
+      lines = wrap(x, text, W - 64);
+      if (lines.length * size * 1.25 <= c.height - 190) break;
+    }
+    const lh = size * 1.25;
+    const y0 = c.height / 2 - ((lines.length - 1) * lh) / 2;
+    lines.forEach((l, i) => x.fillText(l, W / 2, y0 + i * lh));
   }
   const t = new THREE.CanvasTexture(c);
   t.colorSpace = THREE.SRGBColorSpace;
   t.anisotropy = 4;
   return t;
+}
+
+function wrap(x: CanvasRenderingContext2D, text: string, max: number): string[] {
+  const out: string[] = [];
+  let line = '';
+  for (const w of text.split(/s+/)) {
+    const t = line ? `${line} ${w}` : w;
+    if (line && x.measureText(t).width > max) {
+      out.push(line);
+      line = w;
+    } else line = t;
+  }
+  if (line) out.push(line);
+  return out;
 }

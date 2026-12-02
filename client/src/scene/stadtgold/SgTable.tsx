@@ -3,11 +3,11 @@
 // Card, coin and banknote meshes are modelled in Blender (assets/props.blend -> models/props.glb);
 // their print is drawn here on canvases.
 
-import { useEffect, useMemo, useRef } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { useFrame } from '@react-three/fiber';
-import { useGLTF } from '@react-three/drei';
-import type { stadtgold } from '@tabletop/shared';
+import { Html, useGLTF } from '@react-three/drei';
+import { stadtgold } from '@tabletop/shared';
 import propsUrl from './models/props.glb?url';
 import type { SgAnimator } from './animator';
 import type { SgLang } from './contract';
@@ -51,7 +51,10 @@ export function SgTable({ animator, game, colors, lang }: Props) {
           coin={geo.coin}
         />
       ))}
-      <PathMarks animator={animator} colors={colors} />
+      {players.map((p, i) => (
+        <JailCards key={p.id} cards={p.eliminated ? [] : p.getOutCards} az={seatAzimuth(i, players.length)} geo={geo.card} lang={lang} boardId={game?.boardId} />
+      ))}
+      <PathMarks animator={animator} colors={colors} boardId={game?.boardId} lang={lang} />
     </>
   );
 }
@@ -116,6 +119,8 @@ function cardBack(color: string, glyph: string, label: string) {
   const t = new THREE.CanvasTexture(c);
   t.colorSpace = THREE.SRGBColorSpace;
   t.anisotropy = 4;
+  // glTF UVs (the Blender meshes) expect unflipped textures, else the print comes out mirrored
+  t.flipY = false;
   return t;
 }
 
@@ -196,6 +201,124 @@ function MoneyPile({ cash, color, az, note, coin }: { cash: number; color: strin
   );
 }
 
+// ---------- get-out-of-the-Tower cards ----------
+// Each held card lies as a small card next to its owner's money, side by side. Hover / tap shows
+// its text. A new card drops in from the middle of the table; a used or traded one lifts off and
+// flies back there.
+
+const JAIL_SCALE = 0.4;
+const MAX_JAIL = 4;
+
+function JailCards({ cards, az, geo, lang, boardId }: { cards: stadtgold.DeckId[]; az: number; geo: THREE.BufferGeometry; lang: SgLang; boardId?: string }) {
+  const [hover, setHover] = useState(-1);
+  const slots = useRef<(THREE.Group | null)[]>([]);
+  const mats = useRef<(THREE.MeshStandardMaterial | null)[]>([]);
+  /** per slot: presence 0..1 and the deck it shows (kept while it flies away) */
+  const st = useRef(Array.from({ length: MAX_JAIL }, () => ({ p: 0, deck: 'chance' as stadtgold.DeckId })));
+  const tex = useMemo(() => ({ chance: jailFace('chance', lang), community: jailFace('community', lang) }), [lang]);
+  useEffect(() => () => (tex.chance.dispose(), tex.community.dispose()), [tex]);
+  const text = useMemo(() => {
+    try {
+      const b = stadtgold.getBoard(boardId ?? stadtgold.CITY_GOLD_BOARD.id);
+      return b.chance.concat(b.community).find((c) => c.effect.kind === 'jailCard')?.text[lang] ?? '';
+    } catch {
+      return '';
+    }
+  }, [boardId, lang]);
+  const [px, pz] = fromViewer(0, MONEY_R, az);
+  // seat-local direction to the table centre is -z
+  const centre = new THREE.Vector3(0, 0, -MONEY_R);
+
+  useFrame((_, rawDt) => {
+    const dt = Math.min(0.1, rawDt);
+    for (let i = 0; i < MAX_JAIL; i++) {
+      const s = st.current[i]!;
+      const want = i < cards.length ? 1 : 0;
+      if (i < cards.length) s.deck = cards[i]!;
+      s.p = want > s.p ? Math.min(1, s.p + dt / 0.7) : Math.max(0, s.p - dt / 0.8);
+      const g = slots.current[i];
+      if (!g) continue;
+      g.visible = s.p > 0.001;
+      if (!g.visible) continue;
+      const e = s.p * s.p * (3 - 2 * s.p);
+      const home = new THREE.Vector3(1.75 + i * 0.66, 0.003 + i * 0.002, 0.05);
+      g.position.lerpVectors(centre, home, e);
+      g.position.y += Math.sin(Math.PI * e) * 2.2 + (hover === i ? 0.12 : 0);
+      g.rotation.set(0, Math.PI + (i % 2 ? 0.07 : -0.06) + (1 - e) * 2.5, 0);
+      const m = mats.current[i];
+      if (m) {
+        if (m.map !== tex[s.deck]) {
+          m.map = tex[s.deck];
+          m.needsUpdate = true;
+        }
+        m.opacity = Math.min(1, e * 1.6);
+      }
+    }
+  });
+
+  return (
+    <group position={[px, 0, pz]} rotation={[0, az, 0]}>
+      {Array.from({ length: MAX_JAIL }, (_, i) => (
+        <group key={i} ref={(el) => void (slots.current[i] = el)} visible={false}>
+          <mesh
+            geometry={geo}
+            scale={JAIL_SCALE}
+            castShadow
+            receiveShadow
+            onPointerOver={(e) => (e.stopPropagation(), setHover(i))}
+            onPointerOut={() => setHover((h) => (h === i ? -1 : h))}
+            onClick={(e) => (e.stopPropagation(), setHover((h) => (h === i ? -1 : i)))}
+          >
+            <meshStandardMaterial ref={(el) => void (mats.current[i] = el)} roughness={0.7} transparent />
+          </mesh>
+          {hover === i && i < cards.length && (
+            <Html center position={[0, 0.9, 0]} zIndexRange={[25, 0]} pointerEvents="none">
+              <div className="sg-jailcard-tip">
+                <strong>{lang === 'de' ? 'Freikarte' : 'Get-out card'}</strong>
+                <span>{text}</span>
+              </div>
+            </Html>
+          )}
+        </group>
+      ))}
+    </group>
+  );
+}
+
+function jailFace(deck: stadtgold.DeckId, lang: SgLang) {
+  const st = DECK_STYLE[deck];
+  const c = document.createElement('canvas');
+  c.width = 220;
+  c.height = 316;
+  const x = c.getContext('2d')!;
+  x.fillStyle = st.color;
+  x.fillRect(0, 0, c.width, c.height);
+  x.fillStyle = '#fbf5e8';
+  x.fillRect(12, 12, c.width - 24, c.height - 24);
+  x.fillStyle = st.color;
+  x.textAlign = 'center';
+  x.textBaseline = 'middle';
+  // a little tower with an open gate
+  x.fillRect(80, 92, 60, 92);
+  x.fillRect(72, 78, 76, 18);
+  for (let k = 0; k < 4; k++) x.fillRect(72 + k * 22, 64, 12, 16);
+  x.fillStyle = '#fbf5e8';
+  x.beginPath();
+  x.arc(110, 160, 16, Math.PI, 0);
+  x.fillRect(94, 160, 32, 24);
+  x.fill();
+  x.fillStyle = st.color;
+  x.font = 'bold 34px Georgia, serif';
+  x.fillText(lang === 'de' ? 'FREI' : 'FREE', c.width / 2, 228);
+  x.font = 'bold 16px Georgia, serif';
+  x.fillText(lang === 'de' ? 'aus dem Turm' : 'from the Tower', c.width / 2, 258);
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.anisotropy = 4;
+  t.flipY = false;
+  return t;
+}
+
 /** 100-Taler note: cream paper, seat-colour band, the city-roof Taler sign */
 function banknote(color: string) {
   const c = document.createElement('canvas');
@@ -239,56 +362,135 @@ function banknote(color: string) {
   const t = new THREE.CanvasTexture(c);
   t.colorSpace = THREE.SRGBColorSpace;
   t.anisotropy = 4;
+  // glTF UVs (the Blender meshes) expect unflipped textures, else the print comes out mirrored
+  t.flipY = false;
   return t;
 }
 
-// ---------- step marks ----------
+// ---------- route & destination ----------
+// Before and while a figure moves: chevrons in the player's colour on every space of the route
+// (they turn the corners with the lane and fade once passed), a pulsing ring + glow on the
+// destination, a floating arrow above it and a label with the space's name and the steps left.
 
 const MAX_MARKS = 14;
-const markGeo = new THREE.CircleGeometry(0.17, 28).rotateX(-Math.PI / 2);
-const destGeo = new THREE.RingGeometry(0.22, 0.36, 40).rotateX(-Math.PI / 2);
+const chevronShape = (() => {
+  const sh = new THREE.Shape();
+  sh.moveTo(0, 0.2);
+  sh.lineTo(0.2, -0.02);
+  sh.lineTo(0.2, -0.16);
+  sh.lineTo(0, 0.06);
+  sh.lineTo(-0.2, -0.16);
+  sh.lineTo(-0.2, -0.02);
+  sh.closePath();
+  return sh;
+})();
+/** chevron lying flat, pointing along local -z */
+const markGeo = new THREE.ShapeGeometry(chevronShape).rotateX(-Math.PI / 2);
+const destGeo = new THREE.RingGeometry(0.3, 0.42, 48).rotateX(-Math.PI / 2);
+const glowGeo = new THREE.CircleGeometry(0.62, 40).rotateX(-Math.PI / 2);
+/** downward arrow: a cone tip on a short shaft */
+const arrowGeo = (() => {
+  const tip = new THREE.ConeGeometry(0.16, 0.26, 20).rotateX(Math.PI).translate(0, 0.13, 0);
+  const shaft = new THREE.CylinderGeometry(0.055, 0.055, 0.24, 14).translate(0, 0.38, 0);
+  const g = new THREE.BufferGeometry();
+  const merge = [tip, shaft].map((x) => x.toNonIndexed());
+  const pos = merge.flatMap((x) => Array.from(x.attributes.position!.array as Float32Array));
+  const nor = merge.flatMap((x) => Array.from(x.attributes.normal!.array as Float32Array));
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
+  return g;
+})();
 
-function PathMarks({ animator, colors }: { animator: SgAnimator; colors: Record<string, string> }) {
+function PathMarks({ animator, colors, boardId, lang }: { animator: SgAnimator; colors: Record<string, string>; boardId?: string; lang: SgLang }) {
   const marks = useRef<(THREE.Mesh | null)[]>([]);
   const dest = useRef<THREE.Mesh>(null);
+  const glow = useRef<THREE.Mesh>(null);
+  const arrow = useRef<THREE.Mesh>(null);
+  const label = useRef<THREE.Group>(null);
+  const labelName = useRef<HTMLSpanElement>(null);
+  const labelSteps = useRef<HTMLSpanElement>(null);
+  const labelBox = useRef<HTMLDivElement>(null);
+  const names = useMemo(() => {
+    try {
+      return stadtgold.getBoard(boardId ?? stadtgold.CITY_GOLD_BOARD.id).spaces.map((sp) => sp.name[lang]);
+    } catch {
+      return [] as string[];
+    }
+  }, [boardId, lang]);
 
   useFrame(() => {
     const pm = animator.pathMarks;
     const now = animator.clock;
-    const live = pm && now < pm.start + pm.ms + 900;
+    const live = !!pm && now < pm.start + pm.ms + 900 && now > pm.start - 600;
+    const n = pm?.spaces.length ?? 0;
+    const prog = pm ? (now - pm.start) / Math.max(1, pm.ms) : 0;
+    const color = pm ? (colors[pm.player] ?? '#ffe08a') : '#ffe08a';
     for (let i = 0; i < MAX_MARKS; i++) {
       const m = marks.current[i];
       if (!m) continue;
-      const k = live ? i : -1;
-      if (!pm || k < 0 || k >= pm.spaces.length - 1) {
+      if (!pm || !live || i >= n - 1) {
         m.visible = false;
         continue;
       }
-      const n = pm.spaces.length;
-      const prog = (now - pm.start) / Math.max(1, pm.ms);
       // a mark fades out once the figure has stepped past it
-      const passed = Math.max(0, Math.min(1, (prog - (k + 1) / n) * n * 1.5));
-      const appear = Math.max(0, Math.min(1, (now - pm.start + 400) / 300 - k * 0.08));
-      const [x, z] = lanePoint(pm.spaces[k]!);
+      const passed = Math.max(0, Math.min(1, (prog - (i + 1) / n) * n * 1.5));
+      const appear = Math.max(0, Math.min(1, (now - pm.start + 450) / 260 - i * 0.07));
+      const [x, z] = lanePoint(pm.spaces[i]!);
+      const [nx, nz] = lanePoint(pm.spaces[i + 1]!);
       m.visible = true;
       m.position.set(x, PRINT_Y + 0.006, z);
+      m.rotation.set(0, Math.atan2(-(nx - x), -(nz - z)), 0);
+      // a soft wave runs along the route towards the destination
+      const wave = 0.75 + 0.25 * Math.sin(now * 0.009 - i * 0.9);
+      m.scale.setScalar(0.85 + 0.15 * wave);
       const mat = m.material as THREE.MeshBasicMaterial;
-      mat.color.set(colors[pm.player] ?? '#ffe08a');
-      mat.opacity = 0.55 * appear * (1 - passed);
+      mat.color.set(color);
+      mat.opacity = 0.8 * wave * appear * (1 - passed);
     }
-    const d = dest.current;
-    if (d) {
-      if (!pm || !live) d.visible = false;
-      else {
-        const [x, z] = lanePoint(pm.spaces[pm.spaces.length - 1]!);
-        const end = pm.start + pm.ms;
-        const fade = now > end ? 1 - (now - end) / 900 : 1;
-        d.visible = true;
-        d.position.set(x, PRINT_Y + 0.007, z);
-        d.scale.setScalar(1 + 0.08 * Math.sin(now * 0.008));
-        const mat = d.material as THREE.MeshBasicMaterial;
-        mat.color.set(colors[pm.player] ?? '#ffe08a');
-        mat.opacity = 0.85 * Math.max(0, fade);
+
+    const showDest = !!pm && live;
+    const end = pm ? pm.start + pm.ms : 0;
+    const fade = !pm ? 0 : Math.max(0, Math.min(1, (now - pm.start + 500) / 300, now > end ? 1 - (now - end) / 900 : 1));
+    const [dx, dz] = pm ? lanePoint(pm.spaces[n - 1]!) : [0, 0];
+    const pulse = Math.sin(now * 0.008);
+    for (const [ref, y, op, sc] of [
+      [dest, 0.008, 0.9, 1 + 0.08 * pulse],
+      [glow, 0.007, 0.28 + 0.08 * pulse, 1],
+    ] as const) {
+      const d = ref.current;
+      if (!d) continue;
+      d.visible = showDest;
+      if (!showDest) continue;
+      d.position.set(dx, PRINT_Y + y, dz);
+      d.scale.setScalar(sc);
+      const mat = d.material as THREE.MeshBasicMaterial;
+      mat.color.set(color);
+      mat.opacity = op * fade;
+    }
+    const ar = arrow.current;
+    if (ar) {
+      ar.visible = showDest;
+      if (showDest) {
+        ar.position.set(dx, PRINT_Y + 1.05 + 0.12 * Math.sin(now * 0.005), dz);
+        ar.rotation.y = now * 0.0015;
+        const mat = ar.material as THREE.MeshStandardMaterial;
+        mat.color.set(color);
+        mat.emissive.set(color);
+        mat.opacity = fade;
+      }
+    }
+    const lb = label.current;
+    if (lb) {
+      lb.visible = showDest;
+      lb.position.set(dx, PRINT_Y + 1.75, dz);
+      if (labelBox.current) labelBox.current.style.opacity = showDest ? String(fade) : '0';
+      if (showDest && pm) {
+        const left = Math.max(0, Math.min(n, n - Math.floor(prog * n)));
+        const name = names[pm.spaces[n - 1]!] ?? '';
+        if (labelName.current && labelName.current.textContent !== name) labelName.current.textContent = name;
+        const st = left === 0 ? 'Angekommen' : left === 1 ? '1 Feld' : `${left} Felder`;
+        if (labelSteps.current && labelSteps.current.textContent !== st) labelSteps.current.textContent = st;
+        if (labelBox.current) labelBox.current.style.setProperty('--c', color);
       }
     }
   });
@@ -297,12 +499,26 @@ function PathMarks({ animator, colors }: { animator: SgAnimator; colors: Record<
     <>
       {Array.from({ length: MAX_MARKS }, (_, i) => (
         <mesh key={i} ref={(el) => void (marks.current[i] = el)} geometry={markGeo} visible={false} renderOrder={3}>
-          <meshBasicMaterial transparent opacity={0} depthWrite={false} toneMapped={false} />
+          <meshBasicMaterial transparent opacity={0} depthWrite={false} toneMapped={false} side={THREE.DoubleSide} />
         </mesh>
       ))}
+      <mesh ref={glow} geometry={glowGeo} visible={false} renderOrder={2}>
+        <meshBasicMaterial transparent opacity={0} depthWrite={false} toneMapped={false} blending={THREE.AdditiveBlending} />
+      </mesh>
       <mesh ref={dest} geometry={destGeo} visible={false} renderOrder={3}>
         <meshBasicMaterial transparent opacity={0} depthWrite={false} toneMapped={false} />
       </mesh>
+      <mesh ref={arrow} geometry={arrowGeo} visible={false} castShadow>
+        <meshStandardMaterial transparent emissiveIntensity={0.45} roughness={0.4} />
+      </mesh>
+      <group ref={label} visible={false}>
+        <Html center zIndexRange={[20, 0]} pointerEvents="none">
+          <div ref={labelBox} className="sg-dest-label" style={{ opacity: 0 }}>
+            <span ref={labelName} className="sg-dest-label__name" />
+            <span ref={labelSteps} className="sg-dest-label__steps" />
+          </div>
+        </Html>
+      </group>
     </>
   );
 }

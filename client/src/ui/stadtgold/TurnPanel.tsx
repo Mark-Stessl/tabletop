@@ -41,6 +41,32 @@ export function TurnPanel({ ctx, dice, rolling, turnLeft, onOpenAssets, onRoll, 
   const rollDisabled = busy || rolling || !has('roll') || (!!onRoll && !canRoll);
   const pressRoll = () => (onRoll ? onRoll() : press({ type: 'roll' }));
 
+  // ---- keyboard: Space = roll, Enter = main action, E = end turn ----
+  const keys = useRef<{ roll?: () => void; main?: () => void; end?: () => void }>({});
+  const k: typeof keys.current = {};
+  if (myTurn && settled && !busy && !rolling) {
+    if ((game.phase === 'awaitRoll' || game.phase === 'jailDecision') && !rollDisabled) k.roll = k.main = pressRoll;
+    else if (game.phase === 'awaitBuyDecision' && game.pendingBuy !== null && has('buy')) k.main = () => press({ type: 'buy' });
+    else if (game.phase === 'raiseFunds' && has('payDebt')) k.main = () => press({ type: 'payDebt' });
+    else if (game.phase === 'awaitEndTurn' && has('endTurn')) k.main = k.end = () => press({ type: 'endTurn' });
+  }
+  keys.current = k;
+  useEffect(() => {
+    function onKey(e: KeyboardEvent) {
+      if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
+      const t = e.target as HTMLElement | null;
+      if (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return;
+      // a focused button already reacts to Space / Enter itself
+      if (t?.tagName === 'BUTTON' && (e.key === ' ' || e.key === 'Enter')) return;
+      const f = e.key === ' ' ? keys.current.roll : e.key === 'Enter' ? keys.current.main : e.key === 'e' || e.key === 'E' ? keys.current.end : undefined;
+      if (!f) return;
+      e.preventDefault();
+      f();
+    }
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
+
   // ---- status line ----
   let status: string;
   let sub: string | null = null;
@@ -115,6 +141,7 @@ export function TurnPanel({ ctx, dice, rolling, turnLeft, onOpenAssets, onRoll, 
           {game.phase === 'awaitRoll' && (
             <Btn primary disabled={rollDisabled} onClick={pressRoll}>
               {game.rollAgain ? 'Nochmal würfeln' : 'Würfeln'}
+              <Kbd>Leertaste</Kbd>
             </Btn>
           )}
 
@@ -122,6 +149,7 @@ export function TurnPanel({ ctx, dice, rolling, turnLeft, onOpenAssets, onRoll, 
             <>
               <Btn primary disabled={rollDisabled} onClick={pressRoll}>
                 Auf Pasch würfeln
+                <Kbd>Leertaste</Kbd>
               </Btn>
               <Btn disabled={busy || !has('payJailFine')} onClick={() => press({ type: 'payJailFine' })}>
                 {money(game.settings.official.jailFine)} zahlen
@@ -138,10 +166,16 @@ export function TurnPanel({ ctx, dice, rolling, turnLeft, onOpenAssets, onRoll, 
             <>
               <Btn primary disabled={busy || !has('buy')} onClick={() => press({ type: 'buy' })}>
                 Kaufen · {money(buySpace.price)}
+                <Kbd>Enter</Kbd>
               </Btn>
               <Btn disabled={busy || !has('declineBuy')} onClick={() => press({ type: 'declineBuy' })}>
                 Versteigern
               </Btn>
+              {has('skipBuy') && (
+                <Btn disabled={busy} onClick={() => press({ type: 'skipBuy' })}>
+                  Überspringen
+                </Btn>
+              )}
               <Btn ghost onClick={() => ctx.inspect(game.pendingBuy!)}>
                 Karte
               </Btn>
@@ -159,6 +193,7 @@ export function TurnPanel({ ctx, dice, rolling, turnLeft, onOpenAssets, onRoll, 
               </div>
               <Btn primary disabled={busy || !canPayDebt} onClick={() => press({ type: 'payDebt' })}>
                 Schulden bezahlen
+                <Kbd>Enter</Kbd>
               </Btn>
               <Btn onClick={onOpenAssets}>Besitz</Btn>
               <BankruptButton
@@ -174,6 +209,7 @@ export function TurnPanel({ ctx, dice, rolling, turnLeft, onOpenAssets, onRoll, 
           {game.phase === 'awaitEndTurn' && (
             <Btn primary disabled={busy || !has('endTurn')} onClick={() => press({ type: 'endTurn' })}>
               Zug beenden
+              <Kbd>E</Kbd>
             </Btn>
           )}
         </div>
@@ -276,5 +312,14 @@ function DicePair({ dice, rolling }: { dice: [number, number] | null; rolling: b
         </span>
       ))}
     </span>
+  );
+}
+
+/** subtle keyboard-shortcut hint inside a button (hidden on touch screens) */
+function Kbd({ children }: { children: ReactNode }) {
+  return (
+    <kbd className="sg-kbd" aria-hidden>
+      {children}
+    </kbd>
   );
 }

@@ -315,6 +315,14 @@ function dispatch(c: Ctx, pid: string, a: Action): void {
       requireCurrent(c, pid, ['awaitBuyDecision']);
       startAuction(c, s.pendingBuy!);
       return proceed(c);
+    case 'skipBuy': {
+      requireCurrent(c, pid, ['awaitBuyDecision']);
+      if (!s.settings.house.optionalAuction) fail('notAllowed', 'Classic rules: an unbought property is auctioned');
+      const space = s.pendingBuy!;
+      s.pendingBuy = null;
+      c.ev.push({ type: 'buySkipped', player: pid, space });
+      return proceed(c);
+    }
     case 'bid':
       return doBid(c, pid, a.amount);
     case 'passAuction':
@@ -832,7 +840,7 @@ function doBuild(c: Ctx, pid: string, space: number): void {
   if (group.some((g) => s.mortgaged[g.index])) fail('notAllowed', 'A property of the group is mortgaged');
   const lvl = s.buildings[space]!;
   if (lvl >= 5) fail('notAllowed', 'Already a hotel');
-  if (lvl > Math.min(...group.map((g) => s.buildings[g.index]!))) fail('notAllowed', 'Build evenly across the group');
+  if (!s.settings.house.freeBuilding && lvl > Math.min(...group.map((g) => s.buildings[g.index]!))) fail('notAllowed', 'Build evenly across the group');
   if (lvl < 4 && s.housesLeft < 1) fail('noSupply', 'No houses left in the bank');
   if (lvl === 4 && s.hotelsLeft < 1) fail('noSupply', 'No hotels left in the bank');
   if (p.cash < sp.houseCost) fail('insufficientFunds', `Building costs ${sp.houseCost} Taler`);
@@ -854,7 +862,7 @@ function doSellBuilding(c: Ctx, pid: string, space: number): void {
   const lvl = s.buildings[space]!;
   if (lvl === 0) fail('notAllowed', 'No buildings to sell');
   const group = groupSpaces(c.board, sp.group);
-  if (lvl < Math.max(...group.map((g) => s.buildings[g.index]!))) fail('notAllowed', 'Sell evenly across the group');
+  if (!s.settings.house.freeBuilding && lvl < Math.max(...group.map((g) => s.buildings[g.index]!))) fail('notAllowed', 'Sell evenly across the group');
   sellLevels(c, pid, sp, lvl === 5 && s.housesLeft < 4 ? 5 - s.housesLeft : 1);
 }
 
@@ -1129,7 +1137,7 @@ export function timeoutAction(s: State): { playerId: string; action: ActionDraft
     case 'jailDecision':
       return { playerId: s.current, action: { type: 'roll' } };
     case 'awaitBuyDecision':
-      return { playerId: s.current, action: { type: 'declineBuy' } };
+      return { playerId: s.current, action: { type: s.settings.house.optionalAuction ? 'skipBuy' : 'declineBuy' } };
     case 'awaitEndTurn':
       return { playerId: s.current, action: { type: 'endTurn' } };
     case 'raiseFunds': {
@@ -1161,7 +1169,7 @@ export function legalActions(s: State, playerId: string): LegalAction[] {
   const board = getBoard(s.boardId);
   const cand: LegalAction[] = [];
   const add = (a: ActionDraft, maxAmount?: number) => cand.push(maxAmount === undefined ? a : { ...a, maxAmount });
-  for (const t of ['roll', 'payJailFine', 'useJailCard', 'buy', 'declineBuy', 'passAuction', 'endTurn', 'payDebt', 'declareBankruptcy'] as const)
+  for (const t of ['roll', 'payJailFine', 'useJailCard', 'buy', 'declineBuy', 'skipBuy', 'passAuction', 'endTurn', 'payDebt', 'declareBankruptcy'] as const)
     add({ type: t });
   if (s.auction) add({ type: 'bid', amount: s.auction.currentBid + 1 }, p.cash);
   for (const sp of board.spaces) {

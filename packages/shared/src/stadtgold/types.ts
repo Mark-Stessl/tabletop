@@ -148,7 +148,8 @@ export type Action =
   | A<'payJailFine'>
   | A<'useJailCard'>
   | A<'buy'>
-  | A<'declineBuy'>
+  | A<'declineBuy'> // start the auction
+  | A<'skipBuy'> // house rule optionalAuction: leave the property unowned, no auction
   | A<'bid', { amount: number }>
   | A<'passAuction'>
   | A<'endTurn'>
@@ -214,6 +215,7 @@ export type GameEvent =
   | { type: 'rentWaived'; player: string; space: number; owner: string; reason: 'ownerInJail' }
   | { type: 'paid'; from: Party; to: Party; amount: number; reason: PayReason }
   | { type: 'bought'; player: string; space: number; price: number }
+  | { type: 'buySkipped'; player: string; space: number }
   | { type: 'auctionStarted'; space: number; participants: string[] }
   | { type: 'auctionBid'; player: string; amount: number }
   | { type: 'auctionPassed'; player: string; auto: boolean }

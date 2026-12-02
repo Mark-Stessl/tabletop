@@ -4,10 +4,12 @@
 // machine lives in ../dice2/controller.ts; this component renders it, turns pointer input into a
 // hand position and connects it to the animator (a roll step waits until both dice rest).
 
-import { useEffect, useMemo, useRef } from 'react';
+import { Suspense, useEffect, useMemo, useRef } from 'react';
 import * as THREE from 'three';
 import { useFrame, useThree, type ThreeEvent } from '@react-three/fiber';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
+import { useGLTF } from '@react-three/drei';
+import diceUrl from './models/dice.glb?url';
 import type { DiceThrow2 } from '@tabletop/shared';
 import type { DiceRoll, SgAnimator } from './animator';
 import { fromViewer } from './geometry';
@@ -191,6 +193,22 @@ export function SgDice({
       ),
     [],
   );
+  // ivory with a soft lacquer; the pips are dark, slightly glossy paint in the hollows
+  const bodyMat = useMemo(
+    () =>
+      new THREE.MeshPhysicalMaterial({
+        color: '#f4ecda',
+        roughness: 0.32,
+        clearcoat: 0.7,
+        clearcoatRoughness: 0.18,
+        sheen: 0.3,
+        sheenColor: new THREE.Color('#fff6e0'),
+        emissive: new THREE.Color('#ffd27a'),
+        emissiveIntensity: 0,
+      }),
+    [],
+  );
+  const pipMat = useMemo(() => new THREE.MeshStandardMaterial({ color: '#17120d', roughness: 0.45 }), []);
   const ringMat = useMemo(
     () => new THREE.MeshBasicMaterial({ color: '#ffe2a0', transparent: true, opacity: 0, depthWrite: false, toneMapped: false }),
     [],
@@ -213,7 +231,7 @@ export function SgDice({
   );
 
   const bodies = useRef<(THREE.Group | null)[]>([]);
-  const pips = useRef<(THREE.Mesh | null)[]>([]);
+  const pips = useRef<(THREE.Group | null)[]>([]);
   const rings = useRef<(THREE.Mesh | null)[]>([]);
   const glow = useRef(0);
   const hovered = useRef(false);
@@ -338,6 +356,7 @@ export function SgDice({
     }
     const e = glow.current * (0.05 + 0.12 * pulse) + (ctl.inHand ? 0.04 : 0);
     for (const m of mats) m.emissiveIntensity = e;
+    bodyMat.emissiveIntensity = e;
     ringMat.opacity = glow.current * (0.3 + 0.35 * pulse);
   });
 
@@ -345,7 +364,12 @@ export function SgDice({
     <>
       {Array.from({ length: DICE_COUNT }, (_, i) => (
         <group key={i} ref={(el) => void (bodies.current[i] = el)}>
-          <mesh ref={(el) => void (pips.current[i] = el)} geometry={geo} material={mats} castShadow receiveShadow />
+          <group ref={(el) => void (pips.current[i] = el)}>
+            {/* Blender die (bevelled ivory, recessed pips); the printed box stands in while it loads */}
+            <Suspense fallback={<mesh geometry={geo} material={mats} castShadow receiveShadow />}>
+              <ModelDie body={bodyMat} pip={pipMat} />
+            </Suspense>
+          </group>
           {interactive && (
             // generous, invisible grab area (fingers are bigger than a die); one grab takes both dice
             <mesh material={hitMat} onPointerDown={down} onPointerOver={over} onPointerOut={out}>
@@ -368,3 +392,17 @@ export function SgDice({
     </>
   );
 }
+
+/** the die modelled in Blender (source: assets/props.blend, collection "dice"; edge 1 -> DIE_SIZE).
+ * Face values match FACE_VALUES: +y 1, -y 6, +x 2, -x 5, +z 3, -z 4 (opposite faces add up to 7). */
+function ModelDie({ body, pip }: { body: THREE.Material; pip: THREE.Material }) {
+  const { nodes } = useGLTF(diceUrl) as unknown as { nodes: Record<string, THREE.Mesh> };
+  return (
+    <group scale={DIE_SIZE}>
+      <mesh geometry={nodes.die_body!.geometry} material={body} castShadow receiveShadow />
+      <mesh geometry={nodes.die_pips!.geometry} material={pip} receiveShadow />
+    </group>
+  );
+}
+
+useGLTF.preload(diceUrl);

@@ -66,6 +66,7 @@ export function botAction(s: State, id: string): ActionDraft | null {
     case 'awaitBuyDecision': {
       const sp = s.pendingBuy !== null ? board.spaces[s.pendingBuy] : null;
       if (sp && isOwnable(sp) && has('buy') && me.cash - sp.price >= BUY_RESERVE) return { type: 'buy' };
+      if (has('skipBuy')) return { type: 'skipBuy' };
       return has('declineBuy') ? { type: 'declineBuy' } : null;
     }
     case 'raiseFunds': {

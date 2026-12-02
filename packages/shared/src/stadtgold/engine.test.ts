@@ -545,6 +545,16 @@ describe('cards', () => {
 
 describe('building', () => {
   const sky = (extra?: (c: State) => void) => edit(give(newGame(), 'p1', GROUP_SKY), (c) => extra?.(c));
+  it('house rule freeBuilding (default): build and sell on one property alone, up to a hotel', () => {
+    let s = sky();
+    for (let i = 0; i < 5; i++) s = act(s, 'p1', { type: 'build', space: 6 }).state;
+    expect([s.buildings[6], s.buildings[8], s.buildings[9]]).toEqual([5, 0, 0]);
+    expect(s.hotelsLeft).toBe(11);
+    s = act(s, 'p1', { type: 'build', space: 9 }).state;
+    s = act(s, 'p1', { type: 'sellBuilding', space: 9 }).state;
+    expect(s.buildings[9]).toBe(0);
+    checkInvariants(s);
+  });
   it('needs the complete group and cash', () => {
     expect(actErr(give(newGame(), 'p1', [6, 8]), 'p1', { type: 'build', space: 6 }).error).toBe('notAllowed');
     expect(actErr(sky((c) => (pl(c, 'p1').cash = 10)), 'p1', { type: 'build', space: 6 }).error).toBe('insufficientFunds');
@@ -552,8 +562,8 @@ describe('building', () => {
     expect(actErr(sky(), 'p1', { type: 'build', space: 5 }).error).toBe('notOwner');
     expect(actErr(give(newGame(), 'p1', [5]), 'p1', { type: 'build', space: 5 }).error).toBe('notAllowed');
   });
-  it('enforces the even-building rule for building and selling', () => {
-    let s = act(sky(), 'p1', { type: 'build', space: 6 }).state;
+  it('classic rules: enforces the even-building rule for building and selling', () => {
+    let s = act(sky((c) => (c.settings.house.freeBuilding = false)), 'p1', { type: 'build', space: 6 }).state;
     expect(s.buildings[6]).toBe(1);
     expect(s.housesLeft).toBe(31);
     expect(pl(s, 'p1').cash).toBe(1450);
@@ -879,6 +889,21 @@ describe('debts and bankruptcy', () => {
   });
 });
 
+describe('house rule optionalAuction', () => {
+  it('skipping leaves the property unowned without an auction; classic rules forbid it', () => {
+    const s = act(newGame(), 'p1', { type: 'roll' }, [1, 2]).state;
+    expect(s.phase).toBe('awaitBuyDecision');
+    const r = act(s, 'p1', { type: 'skipBuy' });
+    expect(r.state.auction).toBeNull();
+    expect(r.state.owners[3]).toBeNull();
+    expect(find(r.events, 'buySkipped')[0]).toMatchObject({ player: 'p1', space: 3 });
+    expect(r.state.phase).toBe('awaitEndTurn');
+    const classic = act(newGame(3, { house: { optionalAuction: false } }), 'p1', { type: 'roll' }, [1, 2]).state;
+    expect(actErr(classic, 'p1', { type: 'skipBuy' }).error).toBe('notAllowed');
+    expect(timeoutAction(s)!.action.type).toBe('skipBuy');
+  });
+});
+
 describe('time limits and timers', () => {
   it('timeUp ends the game with the richest player winning, only when time is up', () => {
     const s = edit(give(newGame(3, { house: { timeLimitMinutes: 10 } }, 1, 1000), 'p2', [39, 37]), () => {});
@@ -891,7 +916,7 @@ describe('time limits and timers', () => {
     expect(find(r.events, 'gameOver')[0]!.ranking[0]).toMatchObject({ player: 'p2', netWorth: 1500 + 750 });
   });
   it('turn deadline follows `now`; timeoutAction picks the safe default per phase', () => {
-    let s = newGame(3, { house: { turnTimerSeconds: 30 } }, 1, 1000);
+    let s = newGame(3, { house: { turnTimerSeconds: 30, optionalAuction: false } }, 1, 1000);
     expect(s.turnDeadline).toBe(31_000);
     const r = applyAction(s, 'p1', { type: 'roll', seq: 0 }, scriptedRng([1, 2]), 5000);
     if ('error' in r) throw new Error(r.message);
@@ -956,7 +981,7 @@ describe('legalActions', () => {
     expect(legalActions(s, 'p1').map((a) => a.type)).toEqual(['roll']);
     expect(legalActions(s, 'p2')).toEqual([]);
     const buy = act(s, 'p1', { type: 'roll' }, [1, 2]).state;
-    expect(legalActions(buy, 'p1').map((a) => a.type).sort()).toEqual(['buy', 'declineBuy']);
+    expect(legalActions(buy, 'p1').map((a) => a.type).sort()).toEqual(['buy', 'declineBuy', 'skipBuy']);
     const auction = act(buy, 'p1', { type: 'declineBuy' }).state;
     const l = legalActions(auction, 'p2');
     expect(l.map((a) => a.type).sort()).toEqual(['bid', 'passAuction']);

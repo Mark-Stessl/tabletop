@@ -38,6 +38,10 @@ export interface HouseRules {
   doubleGoOnLanding: boolean;
   /** A player in jail collects no rent (landing players pay nothing; event `rentWaived`). */
   noRentInJail: boolean;
+  /** Not buying a property may simply skip it (no forced auction); the auction stays available. */
+  optionalAuction: boolean;
+  /** Build freely on a full colour group: no even-building / even-selling rule. */
+  freeBuilding: boolean;
 }
 
 export interface Settings {
@@ -76,6 +80,8 @@ export function defaultSettings(): Settings {
       noBuildInJail: true,
       doubleGoOnLanding: true,
       noRentInJail: true,
+      optionalAuction: true,
+      freeBuilding: true,
     },
     animationSpeed: 'normal',
   };
@@ -104,7 +110,7 @@ export function mergeSettings(input: SettingsInput = {}): Settings {
     ['hotelSupply', s.official.hotelSupply, 0],
     ['mortgageInterestPercent', s.official.mortgageInterestPercent, 0],
   ];
-  for (const k of ['noBuildInJail', 'doubleGoOnLanding', 'noRentInJail'] as const) {
+  for (const k of ['noBuildInJail', 'doubleGoOnLanding', 'noRentInJail', 'optionalAuction', 'freeBuilding'] as const) {
     if (typeof s.house[k] !== 'boolean') throw new Error(`Invalid setting ${k}: ${s.house[k]}`);
   }
   for (const [name, v, min] of ints) {

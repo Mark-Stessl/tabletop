@@ -47,6 +47,19 @@ const DICE_FALLBACK_MS = 10_000;
 /** the dice in my hand / my throw never turned into a roll: unlock the Roll button again */
 const THROW_STUCK_MS = 15_000;
 const DEFER_FALLBACK_MS = 5000;
+/** payment notices stay up this long */
+const PAY_TOAST_MS = 5000;
+/** payments that get a notice (purchases, auctions and building have their own) */
+const PAY_LABEL: Partial<Record<stadtgold.PayReason, string>> = {
+  go: 'Über Los',
+  rent: 'Miete',
+  tax: 'Steuer',
+  card: 'Karte',
+  jailFine: 'Turm-Strafe',
+  mortgageInterest: 'Hypothekenzinsen',
+  trade: 'Tausch',
+  pot: 'Topf',
+};
 
 export function SgGame({ room, sg, sgError, myId, isHost, hostTab, onAction, onAgain, onLeave }: Props) {
   const { game, seats, events } = sg;
@@ -159,6 +172,7 @@ export function SgGame({ room, sg, sgError, myId, isHost, hostTab, onAction, onA
     if (!events.length) return;
     const name = (id: string) => (id === myId ? 'Du' : playerName(game, seats, id));
     const sp = (i: number) => spaceName(board, i, lang);
+    let landed: number | null = null;
     for (const ev of events) {
       switch (ev.type) {
         case 'turnStarted':
@@ -175,14 +189,27 @@ export function SgGame({ room, sg, sgError, myId, isHost, hostTab, onAction, onA
         case 'cardDrawn':
           defer(() => setCard({ key: Date.now() + Math.random(), player: ev.player, deck: ev.deck, cardId: ev.cardId }));
           break;
-        case 'paid':
-          if (ev.reason === 'rent')
-            defer(() =>
-              toast(`${name(ev.from)} ${ev.from === myId ? 'zahlst' : 'zahlt'} ${money(ev.amount)} Miete`, {
-                description: `an ${ev.to === myId ? 'dich' : playerName(game, seats, ev.to)}`,
-              }),
-            );
+        case 'moved':
+          landed = ev.to;
           break;
+        case 'paid': {
+          const label = PAY_LABEL[ev.reason];
+          if (!label || ev.amount <= 0) break;
+          const party = (id: string) => (id === 'bank' ? 'Bank' : id === 'pot' ? 'Topf' : id === myId ? 'dich' : playerName(game, seats, id));
+          const payer = ev.from === 'bank' ? 'Die Bank' : ev.from === 'pot' ? 'Der Topf' : name(ev.from);
+          const reason = ev.reason === 'rent' && landed !== null ? `Miete für ${sp(landed)}` : label;
+          const holder = ev.from !== 'bank' && ev.from !== 'pot' ? ev.from : ev.to;
+          const rest = game.players.find((p) => p.id === holder);
+          const mine = ev.from === myId || ev.to === myId;
+          defer(() => {
+            toast(`${payer} → ${party(ev.to)}: ${money(ev.amount)}`, {
+              description: `${reason}${rest ? ` · Rest ${rest.id === myId ? 'bei dir' : `bei ${playerName(game, seats, rest.id)}`}: ${money(rest.cash)}` : ''}`,
+              duration: PAY_TOAST_MS,
+              className: mine ? (ev.to === myId ? 'sg-pay sg-pay--in' : 'sg-pay sg-pay--out') : 'sg-pay',
+            });
+          });
+          break;
+        }
         case 'bought':
           defer(() => {
             toast.success(`${name(ev.player)} ${ev.player === myId ? 'kaufst' : 'kauft'} ${sp(ev.space)}`, { description: money(ev.price) });

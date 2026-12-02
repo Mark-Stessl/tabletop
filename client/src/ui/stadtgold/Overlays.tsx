@@ -1,6 +1,6 @@
 // Drawn-card overlay, turn history and the game-over ranking.
 
-import { useEffect } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { motion } from 'motion/react';
 import { stadtgold, type SgSeat } from '@tabletop/shared';
 import { EASE_OUT, SPRING } from '../common';
@@ -17,7 +17,8 @@ export interface DrawnCard {
   cardId: string;
 }
 
-const CARD_MS = 6000;
+const CARD_MIN_MS = 5000;
+const CARD_MAX_MS = 12_000;
 
 export function CardOverlay({
   card,
@@ -36,11 +37,20 @@ export function CardOverlay({
   myId: string | null;
   onClose: () => void;
 }) {
-  useEffect(() => {
-    const t = setTimeout(onClose, CARD_MS);
-    return () => clearTimeout(t);
-  }, [card.key, onClose]);
   const c = findCard(board, card.deck, card.cardId);
+  // longer texts stay longer; hovering pauses the countdown (the CSS bar pauses with it)
+  const ms = Math.min(CARD_MAX_MS, Math.max(CARD_MIN_MS, 4000 + (c?.text[lang].length ?? 0) * 45));
+  const [paused, setPaused] = useState(false);
+  const left = useRef(ms);
+  useEffect(() => {
+    if (paused) return;
+    const start = Date.now();
+    const t = setTimeout(onClose, left.current);
+    return () => {
+      clearTimeout(t);
+      left.current -= Date.now() - start;
+    };
+  }, [paused, onClose]);
   const who = card.player === myId ? 'Du ziehst' : `${playerName(game, seats, card.player)} zieht`;
   return (
     <motion.button
@@ -48,6 +58,8 @@ export function CardOverlay({
       className="sg-drawn"
       data-deck={card.deck}
       onClick={onClose}
+      onPointerEnter={() => setPaused(true)}
+      onPointerLeave={() => setPaused(false)}
       aria-live="assertive"
       aria-label={`${who} eine ${deckName(card.deck, lang)}-Karte: ${c?.text[lang] ?? ''}. Zum Schließen tippen.`}
       initial={{ opacity: 0, y: 24, rotateX: 35, scale: 0.92 }}
@@ -58,6 +70,7 @@ export function CardOverlay({
       <span className="sg-drawn__deck">{deckName(card.deck, lang)}</span>
       <span className="sg-drawn__text">{c?.text[lang] ?? '…'}</span>
       <span className="sg-drawn__who">{who} diese Karte</span>
+      <span className="sg-drawn__timer" style={{ animationDuration: `${ms}ms` }} data-paused={paused || undefined} />
     </motion.button>
   );
 }

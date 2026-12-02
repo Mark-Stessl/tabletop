@@ -113,7 +113,7 @@ export function sanitizeSettings(current: Settings, raw: unknown): Settings {
       const v = Math.round(num(h.auctionSeconds, 'Bietzeit'));
       house.auctionSeconds = v <= 0 ? 0 : clamp(v, 5, 60);
     }
-    for (const k of ['noBuildInJail', 'doubleGoOnLanding', 'noRentInJail'] as const) {
+    for (const k of ['noBuildInJail', 'doubleGoOnLanding', 'noRentInJail', 'optionalAuction', 'freeBuilding'] as const) {
       if (h[k] === undefined) continue;
       if (typeof h[k] !== 'boolean') throw new RequestError('BAD_REQUEST', 'Hausregel ist ungültig.');
       house[k] = h[k] as boolean;
