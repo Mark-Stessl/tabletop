@@ -204,6 +204,9 @@ export const LANDMARK_SOLIDS: (Solid & { i: number })[] = Object.entries(LANDMAR
   const l = landmarkLot(+i, d * BOARD_K);
   return { i: +i, x: l.x, z: l.z, hw: (w * BOARD_K) / 2, hd: (d * BOARD_K) / 2, top: PRINT_Y + h * BOARD_K, yaw: l.yaw };
 });
+/** the piggy bank in the middle of the park (models/piggy.glb, assets/piggy.py): bank payments go in at its slot */
+export const PIGGY_SOLID: Solid = { x: 0, z: 0, hw: 0.56, hd: 0.56, top: PRINT_Y + 1.0, yaw: 0 };
+export const PIGGY_SLOT: Vec3 = [0, PRINT_Y + 1.0, 0];
 /** the city's buildings (cityColliders.ts is in the original units) */
 export const CITY_SOLIDS: Solid[] = CITY_COLLIDERS.map(([x, z, hw, hd, h, yaw]) => ({
   x: x * BOARD_K,

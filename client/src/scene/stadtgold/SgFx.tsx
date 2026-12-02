@@ -36,7 +36,7 @@ export function SgFx({ animator, boardId, lang }: { animator: SgAnimator; boardI
   const tmp = useMemo(() => new THREE.Object3D(), []);
   const back = useMemo(() => faceTexture('#f3ead8', '', '', '#c9b48a'), []);
   useEffect(() => () => back.dispose(), [back]);
-  const faceMat = useRef<THREE.MeshStandardMaterial>(null);
+  const faceMat = useRef<THREE.MeshBasicMaterial>(null);
 
   useFrame(() => {
     const now = animator.clock;
@@ -113,7 +113,7 @@ export function SgFx({ animator, boardId, lang }: { animator: SgAnimator; boardI
       <group ref={card} visible={false}>
         <mesh>
           <planeGeometry args={[w, h]} />
-          <meshStandardMaterial ref={faceMat} roughness={0.7} />
+          <meshBasicMaterial ref={faceMat} toneMapped={false} />
         </mesh>
         <mesh rotation={[0, Math.PI, 0]}>
           <planeGeometry args={[w, h]} />
@@ -186,7 +186,7 @@ function faceTexture(color: string, glyph: string, text: string, frame = color, 
 function wrap(x: CanvasRenderingContext2D, text: string, max: number): string[] {
   const out: string[] = [];
   let line = '';
-  for (const w of text.split(/s+/)) {
+  for (const w of text.split(/\s+/)) {
     const t = line ? `${line} ${w}` : w;
     if (line && x.measureText(t).width > max) {
       out.push(line);

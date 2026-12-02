@@ -10,7 +10,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, type ComponentRef } from '
 import * as THREE from 'three';
 import { useFrame, useThree } from '@react-three/fiber';
 import { OrbitControls } from '@react-three/drei';
-import { BOARD_K, BOARD_SIZE, BOARD_TOP, CITY_SOLIDS, HALF, LANDMARK_SOLIDS, PRINT_Y, TOKEN_H, fromViewer, type Vec3 } from './geometry';
+import { BOARD_K, BOARD_SIZE, BOARD_TOP, CITY_SOLIDS, HALF, LANDMARK_SOLIDS, PIGGY_SOLID, PRINT_Y, TOKEN_H, fromViewer, type Vec3 } from './geometry';
 import { atticRange } from './room/bounds';
 
 const B = BOARD_SIZE / 2;
@@ -32,7 +32,7 @@ const SEAT_POINTS: Vec3[] = [
 ];
 
 /** boxes the camera must not enter (city buildings and street landmarks): x, z, half w, half d, top, yaw */
-const SOLIDS = [...CITY_SOLIDS, ...LANDMARK_SOLIDS];
+const SOLIDS = [...CITY_SOLIDS, ...LANDMARK_SOLIDS, PIGGY_SOLID];
 /** lift a camera that sank into a building to just above its roof */
 function clearOfBuildings(p: THREE.Vector3): boolean {
   let moved = false;

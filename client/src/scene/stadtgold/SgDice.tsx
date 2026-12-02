@@ -24,9 +24,9 @@ const FACE_VALUES = [2, 5, 1, 6, 3, 4];
 
 /** where the dice first lie, in the viewer's frame (viewer on +z): the middle of the board */
 const REST: [number, number][] = [
-  // inside the park, clear of the fountain and the ring of trees
-  [-0.35 * BOARD_K, 0.95 * BOARD_K],
-  [0.5 * BOARD_K, 0.62 * BOARD_K],
+  // inside the park, clear of the piggy bank and the ring of trees
+  [-0.45 * BOARD_K, 1.0 * BOARD_K],
+  [0.6 * BOARD_K, 0.78 * BOARD_K],
 ];
 const IDLE_YAW = [0.35, -0.55];
 

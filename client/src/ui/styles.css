@@ -4186,6 +4186,7 @@ p {
 /* destination label above the target space while a figure moves */
 .sg-dest-label {
   display: flex;
+  animation: sg-dest-bob 1.6s ease-in-out infinite;
   flex-direction: column;
   align-items: center;
   gap: 1px;
@@ -4201,14 +4202,37 @@ p {
   user-select: none;
 }
 
+.sg-dest-label__tag {
+  margin-bottom: 1px;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: var(--c, #ffe08a);
+  color: #1d1810;
+  font: 800 10px/1.4 var(--font-sans);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
 .sg-dest-label__name {
-  font: 700 13px/1.2 var(--font-display);
+  font: 700 16px/1.2 var(--font-display);
 }
 
 .sg-dest-label__steps {
   font: 600 11px/1.2 var(--font-sans);
   opacity: 0.75;
   font-variant-numeric: tabular-nums;
+}
+
+@keyframes sg-dest-bob {
+  50% {
+    transform: translateY(-4px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sg-dest-label {
+    animation: none;
+  }
 }
 
 /* cash over each money pile, and the amount that just came in / went out */

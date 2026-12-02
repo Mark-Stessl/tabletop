@@ -17,6 +17,7 @@ import type { DiceThrow2, stadtgold } from '@tabletop/shared';
 import {
   BOARD_SIZE,
   JAIL_INDEX,
+  PIGGY_SLOT,
   PRINT_Y,
   SPACE_W,
   arrangeOnSpace,
@@ -437,8 +438,11 @@ export class SgAnimator {
     const spot = this.moneySpots.get(p);
     if (spot && this.view.has(p)) return spot;
     const m = this.motions.get(p);
-    return m && this.view.has(p) ? [m.pos.x, m.pos.y + 0.5, m.pos.z] : [0, PRINT_Y + 0.4, 0];
+    return m && this.view.has(p) ? [m.pos.x, m.pos.y + 0.5, m.pos.z] : PIGGY_SLOT;
   }
+  /** the bank (and the pot) is the piggy bank: when coins last landed in it / left it (SgPiggy reacts) */
+  piggyIn = -1e9;
+  piggyOut = -1e9;
 
   /** active / last dice roll (the dice renderer follows it) */
   dice: DiceRoll | null = null;
@@ -759,6 +763,8 @@ export class SgAnimator {
         const ms = COIN_MS * this.speed;
         const n = Math.max(2, Math.min(9, Math.round(amount / 60)));
         this.coinFx.push({ from: this.partyPos(from), to: this.partyPos(to), start: t, ms, n });
+        if (!this.view.has(to)) this.piggyIn = t + ms;
+        if (!this.view.has(from)) this.piggyOut = t;
         play('coins', { strength: Math.min(1, amount / 500) });
         return t + ms * 0.4;
       });

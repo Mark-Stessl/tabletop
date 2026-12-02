@@ -25,6 +25,13 @@ export const DECK_TOP_Y = DECK_BASE_Y + DECK_CARDS * CARD_T;
 const MONEY_R = BOARD_SIZE / 2 + 2.1;
 /** the piles (and the cards beside them) are drawn this much larger so they read at a glance */
 const MONEY_S = 1.5;
+/** a seat's money spot: on a square around the board (not a circle) and turned square to the nearest
+ * board edge, so piles and cards always lie straight, never diagonally */
+function moneySpot(az: number): { x: number; z: number; yaw: number } {
+  const [x, z] = fromViewer(0, MONEY_R, az);
+  const k = MONEY_R / Math.max(Math.abs(x), Math.abs(z));
+  return { x: x * k, z: z * k, yaw: Math.round(az / (Math.PI / 2)) * (Math.PI / 2) };
+}
 const MAX_NOTES = 40;
 const MAX_COINS = 12;
 
@@ -157,7 +164,7 @@ function MoneyPile({ id, animator, cash, color, az, note, coin }: { id: string; 
   const st = useRef({ notes: 0, coins: 0, drawnNotes: -1, drawnCoins: -1 });
   const o = useMemo(() => new THREE.Object3D(), []);
 
-  const [px, pz] = fromViewer(0, MONEY_R, az);
+  const { x: px, z: pz, yaw } = moneySpot(az);
   // coins paid to / by this player fly to / from here
   useEffect(() => {
     animator.moneySpots.set(id, [px, PRINT_Y + 0.5, pz]);
@@ -190,7 +197,7 @@ function MoneyPile({ id, animator, cash, color, az, note, coin }: { id: string; 
         const j = Math.sin(i * 78.233 + az * 13) * 43758.5453;
         const r = j - Math.floor(j);
         o.position.set(-0.75 + (r - 0.5) * 0.06, i * 0.012 + fall, (((r * 5) % 1) - 0.5) * 0.06);
-        o.rotation.set(0, (r - 0.5) * 0.12, 0);
+        o.rotation.set(0, (r - 0.5) * 0.03, 0);
         o.updateMatrix();
         m1.setMatrixAt(i, o.matrix);
       }
@@ -213,7 +220,7 @@ function MoneyPile({ id, animator, cash, color, az, note, coin }: { id: string; 
   });
 
   return (
-    <group position={[px, 0, pz]} rotation={[0, az, 0]} scale={MONEY_S}>
+    <group position={[px, 0, pz]} rotation={[0, yaw, 0]} scale={MONEY_S}>
       <Html position={[-0.1, 0.95, 0]} center zIndexRange={[15, 0]} pointerEvents="none">
         <div className="sg-cash-label" style={{ '--c': color } as React.CSSProperties}>
           {money(cash)}
@@ -262,7 +269,7 @@ function JailCards({ cards, az, geo, lang, boardId }: { cards: stadtgold.DeckId[
       return '';
     }
   }, [boardId, lang]);
-  const [px, pz] = fromViewer(0, MONEY_R, az);
+  const { x: px, z: pz, yaw } = moneySpot(az);
   // seat-local direction to the table centre is -z
   const centre = new THREE.Vector3(0, 0, -MONEY_R / MONEY_S);
 
@@ -281,7 +288,7 @@ function JailCards({ cards, az, geo, lang, boardId }: { cards: stadtgold.DeckId[
       const home = new THREE.Vector3(1.75 + i * 0.66, 0.003 + i * 0.002, 0.05);
       g.position.lerpVectors(centre, home, e);
       g.position.y += Math.sin(Math.PI * e) * 2.2 + (hover === i ? 0.12 : 0);
-      g.rotation.set(0, Math.PI + (i % 2 ? 0.07 : -0.06) + (1 - e) * 2.5, 0);
+      g.rotation.set(0, Math.PI + (i % 2 ? 0.02 : -0.015) + (1 - e) * 2.5, 0);
       const m = mats.current[i];
       if (m) {
         if (m.map !== tex[s.deck]) {
@@ -294,7 +301,7 @@ function JailCards({ cards, az, geo, lang, boardId }: { cards: stadtgold.DeckId[
   });
 
   return (
-    <group position={[px, 0, pz]} rotation={[0, az, 0]} scale={MONEY_S}>
+    <group position={[px, 0, pz]} rotation={[0, yaw, 0]} scale={MONEY_S}>
       {Array.from({ length: MAX_JAIL }, (_, i) => (
         <group key={i} ref={(el) => void (slots.current[i] = el)} visible={false}>
           <mesh
@@ -407,7 +414,7 @@ function banknote(color: string) {
 // ---------- route & destination ----------
 // Before and while a figure moves: chevrons in the player's colour on every space of the route
 // (they turn the corners with the lane and fade once passed), a pulsing ring + glow on the
-// destination, a floating arrow above it and a label with the space's name and the steps left.
+// destination with a frame around the whole space, and a "lands here" badge with the space's name and the steps left.
 
 const MAX_MARKS = 14;
 const chevronShape = (() => {
@@ -423,20 +430,8 @@ const chevronShape = (() => {
 })();
 /** chevron lying flat, pointing along local -z */
 const markGeo = new THREE.ShapeGeometry(chevronShape).rotateX(-Math.PI / 2);
-const destGeo = new THREE.RingGeometry(0.3, 0.42, 48).rotateX(-Math.PI / 2);
+const destGeo = new THREE.RingGeometry(0.36, 0.52, 48).rotateX(-Math.PI / 2);
 const glowGeo = new THREE.CircleGeometry(0.62, 40).rotateX(-Math.PI / 2);
-/** downward arrow: a cone tip on a short shaft */
-const arrowGeo = (() => {
-  const tip = new THREE.ConeGeometry(0.16, 0.26, 20).rotateX(Math.PI).translate(0, 0.13, 0);
-  const shaft = new THREE.CylinderGeometry(0.055, 0.055, 0.24, 14).translate(0, 0.38, 0);
-  const g = new THREE.BufferGeometry();
-  const merge = [tip, shaft].map((x) => x.toNonIndexed());
-  const pos = merge.flatMap((x) => Array.from(x.attributes.position!.array as Float32Array));
-  const nor = merge.flatMap((x) => Array.from(x.attributes.normal!.array as Float32Array));
-  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-  g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
-  return g;
-})();
 
 // a glowing ribbon along the lane: light flows towards the destination, the part behind the figure is gone
 const RIBBON_W = 0.2;
@@ -519,7 +514,6 @@ function PathMarks({ animator, colors, boardId, lang }: { animator: SgAnimator; 
   const marks = useRef<(THREE.Mesh | null)[]>([]);
   const dest = useRef<THREE.Mesh>(null);
   const glow = useRef<THREE.Mesh>(null);
-  const arrow = useRef<THREE.Mesh>(null);
   const label = useRef<THREE.Group>(null);
   const labelName = useRef<HTMLSpanElement>(null);
   const labelSteps = useRef<HTMLSpanElement>(null);
@@ -637,22 +631,10 @@ function PathMarks({ animator, colors, boardId, lang }: { animator: SgAnimator; 
       mat.color.set(color);
       mat.opacity = op * fade;
     }
-    const ar = arrow.current;
-    if (ar) {
-      ar.visible = showDest;
-      if (showDest) {
-        ar.position.set(dx, PRINT_Y + 1.05 + 0.12 * Math.sin(now * 0.005), dz);
-        ar.rotation.y = now * 0.0015;
-        const mat = ar.material as THREE.MeshStandardMaterial;
-        mat.color.set(color);
-        mat.emissive.set(color);
-        mat.opacity = fade;
-      }
-    }
     const lb = label.current;
     if (lb) {
       lb.visible = showDest;
-      lb.position.set(dx, PRINT_Y + 1.75, dz);
+      lb.position.set(dx, PRINT_Y + 1.15, dz);
       if (labelBox.current) labelBox.current.style.opacity = showDest ? String(fade) : '0';
       if (showDest && pm) {
         const left = Math.max(0, Math.min(n, n - Math.floor(prog * n)));
@@ -687,12 +669,10 @@ function PathMarks({ animator, colors, boardId, lang }: { animator: SgAnimator; 
       <mesh ref={dest} geometry={destGeo} visible={false} renderOrder={3}>
         <meshBasicMaterial transparent opacity={0} depthWrite={false} toneMapped={false} />
       </mesh>
-      <mesh ref={arrow} geometry={arrowGeo} visible={false} castShadow>
-        <meshStandardMaterial transparent emissiveIntensity={0.45} roughness={0.4} />
-      </mesh>
       <group ref={label} visible={false}>
         <Html center zIndexRange={[20, 0]} pointerEvents="none">
           <div ref={labelBox} className="sg-dest-label" style={{ opacity: 0 }}>
+            <span className="sg-dest-label__tag">{lang === 'de' ? 'Landet hier' : 'Lands here'}</span>
             <span ref={labelName} className="sg-dest-label__name" />
             <span ref={labelSteps} className="sg-dest-label__steps" />
           </div>

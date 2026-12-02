@@ -21,7 +21,7 @@ import {
   TOKEN_OBSTACLE_R,
   surfaceAt,
 } from './constants';
-import { CITY_SOLIDS, LANDMARK_SOLIDS } from '../stadtgold/geometry';
+import { CITY_SOLIDS, LANDMARK_SOLIDS, PIGGY_SOLID } from '../stadtgold/geometry';
 import { topLocalAxis } from '../dice/steer';
 
 type Rapier = typeof RAPIER_NS;
@@ -91,7 +91,7 @@ function createWorld(R: Rapier, count: number): PhysicsWorld {
   fixed(R.ColliderDesc.cuboid(BOARD_HALF, BOARD_TOP / 2, BOARD_HALF), 0, BOARD_TOP / 2, 0, 0.5, 0.34);
   // the city in the middle of the board: its buildings, trees and boats are solid
   // the city's buildings and the street landmarks (landmarks: a box a little inside each lot)
-  for (const [list, k] of [[CITY_SOLIDS, 1], [LANDMARK_SOLIDS, 0.84]] as const) {
+  for (const [list, k] of [[CITY_SOLIDS, 1], [LANDMARK_SOLIDS, 0.84], [[PIGGY_SOLID], 0.9]] as const) {
     for (const { x, z, hw, hd, top, yaw } of list) {
       const h = top - BOARD_TOP;
       const c = world.createCollider(
