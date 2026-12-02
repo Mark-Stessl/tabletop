@@ -39,6 +39,7 @@ import {
   type Track,
   type TrackSample,
 } from './characters/runtime/path';
+import { play } from '../../audio/sound';
 
 export type { MotionProfile } from './characters/runtime/resolve';
 
@@ -336,7 +337,26 @@ type Step =
   | { kind: 'props'; apply: (p: PropsView) => void }
   | { kind: 'hide'; player: string }
   /** zero-length: queues a reaction on the figure (it plays once the figure stands still) */
-  | { kind: 'react'; player: string; reaction: ReactionKind };
+  | { kind: 'react'; player: string; reaction: ReactionKind }
+  /** visual/sound effect starting at t; returns when the queue may move on */
+  | { kind: 'fx'; run: (t: number) => number };
+
+/** coins flying from payer to payee (bank / pot = board centre) */
+export interface CoinFx {
+  from: Vec3;
+  to: Vec3;
+  start: number;
+  ms: number;
+  n: number;
+}
+/** a drawn card lifting off its deck, flipping and showing itself */
+export interface CardFx {
+  deck: stadtgold.DeckId;
+  start: number;
+  ms: number;
+}
+const COIN_MS = 750;
+const CARD_MS = 2200;
 
 /** what a token needs for layout and paths */
 interface Rest {
@@ -381,7 +401,21 @@ export class SgAnimator {
   private pendingTruth: Truth | null = null;
   private busy = false;
   private now = 0;
+  /** animator time in ms (effects compare their start against it) */
+  get clock() {
+    return this.now;
+  }
   private lastFrame = -1;
+
+  /** running coin / card effects (SgFx renders them; finished ones are dropped there) */
+  coinFx: CoinFx[] = [];
+  cardFx: CardFx | null = null;
+
+  /** where a party stands (bank / pot: middle of the board) */
+  private partyPos(p: string): Vec3 {
+    const m = this.motions.get(p);
+    return m && this.view.has(p) ? [m.pos.x, m.pos.y + 0.5, m.pos.z] : [0, PRINT_Y + 0.4, 0];
+  }
 
   /** active / last dice roll (the dice renderer follows it) */
   dice: DiceRoll | null = null;
@@ -696,6 +730,15 @@ export class SgAnimator {
     const steps: Step[] = [];
     const props = (apply: (p: PropsView) => void) => steps.push({ kind: 'props', apply });
     const react = (player: string, reaction: ReactionKind) => steps.push({ kind: 'react', player, reaction });
+    const fx = (run: (t: number) => number) => steps.push({ kind: 'fx', run });
+    const coins = (from: string, to: string, amount: number) =>
+      fx((t) => {
+        const ms = COIN_MS * this.speed;
+        const n = Math.max(2, Math.min(9, Math.round(amount / 60)));
+        this.coinFx.push({ from: this.partyPos(from), to: this.partyPos(to), start: t, ms, n });
+        play('coins', { strength: Math.min(1, amount / 500) });
+        return t + ms * 0.4;
+      });
     for (const e of events) {
       switch (e.type) {
         case 'diceRolled':
@@ -705,11 +748,13 @@ export class SgAnimator {
           steps.push({ kind: 'move', player: e.player, from: e.from, to: e.to, reason: e.reason, passedGo: e.passedGo });
           break;
         case 'paid':
+          if (e.amount > 0) coins(e.from, e.to, e.amount);
           // only players have a view entry (not the bank / the pot); checked when the step starts
           if (e.amount > 0 && CHEER_REASONS.has(e.reason)) react(e.to, 'celebrate');
           if (e.amount > 0 && SIGH_REASONS.has(e.reason)) react(e.from, 'disappointed');
           break;
         case 'potCollected':
+          coins('pot', e.player, e.amount);
           react(e.player, 'celebrate');
           break;
         case 'sentToJail':
@@ -741,7 +786,21 @@ export class SgAnimator {
         case 'unmortgaged':
           props((p) => (p.mortgaged[e.space] = false));
           break;
+        case 'cardDrawn':
+          fx((t) => {
+            const ms = CARD_MS * this.speed;
+            this.cardFx = { deck: e.deck, start: t, ms };
+            play('card');
+            return t + ms * 0.8;
+          });
+          break;
         case 'built':
+          fx((t) => {
+            play('build', { note: e.level >= 5 ? 1 : 0, delay: 0.12 });
+            return t;
+          });
+          props((p) => (p.buildings[e.space] = e.level));
+          break;
         case 'soldBuilding':
           props((p) => (p.buildings[e.space] = e.level));
           break;
@@ -825,6 +884,8 @@ export class SgAnimator {
         m.restYaw = r.yaw;
         return t + ms + STEP_SETTLE_MS * sp;
       }
+      case 'fx':
+        return step.run(t);
       case 'move':
         return this.beginMove(step, t);
     }

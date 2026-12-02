@@ -32,7 +32,21 @@ export type SoundName =
   | 'finish'
   | 'gameOver'
   | 'click'
-  | 'join';
+  | 'join'
+  // ---- Stadtgold ----
+  | 'coins' // money changes hands (opts.strength = amount, 0..1)
+  | 'card' // a chance/community card is drawn or flipped
+  | 'build' // a house or hotel is placed (opts.note = 1 for a hotel)
+  | 'step' // character footstep (opts.note = voice family index, see VOICE_FAMILIES)
+  | 'cheer' // character reacts happily
+  | 'sigh'; // character reacts disappointed
+
+/** Character sound families (CharacterDef.voice), index = opts.note of 'step'. */
+export const VOICE_FAMILIES = ['tap', 'heavy', 'mech', 'glass', 'air', 'engine', 'slither', 'squeak', 'hop'] as const;
+
+/** Volume channels, each 0..1. Music is not used (no music by design). */
+export type VolumeChannel = 'master' | 'ambient' | 'sfx' | 'character';
+export type Volumes = Record<VolumeChannel, number>;
 
 export interface PlayOptions {
   /** gain multiplier, default 1 */
@@ -49,6 +63,8 @@ export interface PlayOptions {
 }
 
 const STORAGE_KEY = 'tabletop.sound';
+const VOLUME_KEY = 'tabletop.volumes';
+const DEFAULT_VOLUMES: Volumes = { master: 1, ambient: 0.6, sfx: 1, character: 0.8 };
 /** about -6 dB below the old 0.85 */
 const MASTER_GAIN = 0.45;
 const ROOM_SEND = 0.14;
@@ -57,6 +73,51 @@ const ROOM_SEND = 0.14;
 // muted state (shared with React via useSyncExternalStore)
 
 let muted = readMuted();
+let volumes = readVolumes();
+
+function readVolumes(): Volumes {
+  try {
+    const v = JSON.parse(localStorage.getItem(VOLUME_KEY) ?? '{}') as Partial<Volumes>;
+    const out = { ...DEFAULT_VOLUMES };
+    for (const k of Object.keys(out) as VolumeChannel[]) if (typeof v[k] === 'number') out[k] = clamp01(v[k]!);
+    return out;
+  } catch {
+    return { ...DEFAULT_VOLUMES };
+  }
+}
+
+export function getVolumes(): Volumes {
+  return volumes;
+}
+
+export function setVolume(ch: VolumeChannel, value: number) {
+  volumes = { ...volumes, [ch]: clamp01(value) };
+  try {
+    localStorage.setItem(VOLUME_KEY, JSON.stringify(volumes));
+  } catch {
+    /* private mode */
+  }
+  applyLevels();
+  listeners.forEach((l) => l());
+}
+
+export function useVolumes(): Volumes {
+  return useSyncExternalStore(subscribe, getVolumes, getVolumes);
+}
+
+/** master and ambience gains follow mute + sliders */
+function applyLevels() {
+  if (!ctx) return;
+  const t = ctx.currentTime;
+  if (master) {
+    master.gain.cancelScheduledValues(t);
+    master.gain.setTargetAtTime(muted ? 0 : MASTER_GAIN * volumes.master, t, 0.02);
+  }
+  if (ambBus) {
+    ambBus.gain.cancelScheduledValues(t);
+    ambBus.gain.setTargetAtTime(ambienceOn ? AMBIENT_GAIN * volumes.ambient : 0, t, 0.6);
+  }
+}
 const listeners = new Set<() => void>();
 
 function readMuted(): boolean {
@@ -79,11 +140,7 @@ export function setMuted(value: boolean) {
   } catch {
     /* private mode: keep it for this session only */
   }
-  if (master && ctx) {
-    const t = ctx.currentTime;
-    master.gain.cancelScheduledValues(t);
-    master.gain.setTargetAtTime(value ? 0 : MASTER_GAIN, t, 0.02);
-  }
+  applyLevels();
   listeners.forEach((l) => l());
 }
 
@@ -128,7 +185,7 @@ function ensureContext() {
 function build(c: AudioContext) {
   // master: gain -> warm top roll-off -> gentle compressor (slow enough not to pump) -> out
   master = c.createGain();
-  master.gain.value = muted ? 0 : MASTER_GAIN;
+  master.gain.value = muted ? 0 : MASTER_GAIN * volumes.master;
   const tone = c.createBiquadFilter();
   tone.type = 'lowpass';
   tone.frequency.value = 6000;
@@ -162,6 +219,68 @@ function build(c: AudioContext) {
   noise = c.createBuffer(1, len, c.sampleRate);
   const d = noise.getChannelData(0);
   for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+
+  buildAmbience(c);
+}
+
+// ---------------------------------------------------------------------------------------------
+// ambience: soft rain on the attic roof (filtered looping noise + occasional drips), only while a
+// scene asks for it (setAmbience). Runs on its own bus so the ambient slider can fade it.
+
+const AMBIENT_GAIN = 0.16;
+let ambBus: GainNode | null = null;
+let ambienceOn = false;
+let dripTimer: ReturnType<typeof setTimeout> | null = null;
+
+function buildAmbience(c: AudioContext) {
+  ambBus = c.createGain();
+  ambBus.gain.value = 0;
+  ambBus.connect(master!);
+  // 4 s of brownish noise, looped: the steady hush of rain on tiles
+  const len = c.sampleRate * 4;
+  const buf = c.createBuffer(2, len, c.sampleRate);
+  for (let ch = 0; ch < 2; ch++) {
+    const d = buf.getChannelData(ch);
+    let b = 0;
+    for (let i = 0; i < len; i++) {
+      b = 0.985 * b + 0.15 * (Math.random() * 2 - 1);
+      d[i] = b * 0.6;
+    }
+    // crossfade the loop seam
+    const x = Math.floor(c.sampleRate * 0.05);
+    for (let i = 0; i < x; i++) d[len - x + i] = d[len - x + i] * (1 - i / x) + d[i] * (i / x);
+  }
+  const src = c.createBufferSource();
+  src.buffer = buf;
+  src.loop = true;
+  const lp = c.createBiquadFilter();
+  lp.type = 'lowpass';
+  lp.frequency.value = 1100;
+  src.connect(lp).connect(ambBus);
+  src.start();
+  applyLevels();
+}
+
+function drip() {
+  dripTimer = setTimeout(drip, 180 + Math.random() * 900);
+  if (!ctx || !ambBus || !noise || muted || ctx.state !== 'running' || document.hidden) return;
+  const t = ctx.currentTime + 0.01;
+  const g = ctx.createGain();
+  g.gain.value = 0.25 + Math.random() * 0.35;
+  g.connect(ambBus);
+  burst({ c: ctx, node: g }, t, { freq: rnd(1800, 4200), q: 3, decay: rnd(0.008, 0.02), gain: 0.5 });
+  setTimeout(() => g.disconnect(), 200);
+}
+
+/** Turn the room ambience on/off (Stadtgold attic). Fades in/out; follows the ambient slider. */
+export function setAmbience(on: boolean) {
+  ambienceOn = on;
+  if (on && !dripTimer) drip();
+  if (!on && dripTimer) {
+    clearTimeout(dripTimer);
+    dripTimer = null;
+  }
+  applyLevels();
 }
 
 function roomImpulse(c: AudioContext, seconds: number) {
@@ -199,7 +318,7 @@ if (typeof window !== 'undefined') {
 // ---------------------------------------------------------------------------------------------
 // voice management: limits, rate limits, ducking
 
-type Group = 'dice' | 'hand' | 'tap' | 'hit' | 'air' | 'music' | 'ui';
+type Group = 'dice' | 'hand' | 'tap' | 'hit' | 'air' | 'music' | 'ui' | 'money' | 'char';
 
 /** max = concurrent voices, gap = minimum seconds between two starts (closer ones are dropped) */
 const GROUPS: Record<Group, { max: number; gap: number }> = {
@@ -210,6 +329,8 @@ const GROUPS: Record<Group, { max: number; gap: number }> = {
   air: { max: 1, gap: 0.12 },
   music: { max: 2, gap: 0.05 },
   ui: { max: 2, gap: 0.04 },
+  money: { max: 2, gap: 0.06 },
+  char: { max: 3, gap: 0.05 },
 };
 
 const GROUP_OF: Record<SoundName, Group> = {
@@ -230,7 +351,16 @@ const GROUP_OF: Record<SoundName, Group> = {
   gameOver: 'music',
   click: 'ui',
   join: 'ui',
+  coins: 'money',
+  card: 'air',
+  build: 'tap',
+  step: 'char',
+  cheer: 'char',
+  sigh: 'char',
 };
+
+/** sounds on the character slider (everything else is SFX) */
+const CHARACTER_SOUNDS = new Set<SoundName>(['step', 'cheer', 'sigh']);
 
 interface ActiveVoice {
   g: GainNode;
@@ -246,6 +376,8 @@ const active: Record<Group, ActiveVoice[]> = {
   air: [],
   music: [],
   ui: [],
+  money: [],
+  char: [],
 };
 const lastStart: Partial<Record<Group, number>> = {};
 
@@ -597,6 +729,81 @@ const VOICES: Record<SoundName, Voice> = {
     burst(o, t, { freq: 1500 * p, q: 2, decay: 0.012, gain: 0.8, attack: 0.002 });
     burst(o, t, { freq: 600 * p, q: 2, decay: 0.018, gain: 0.5 });
   },
+  coins(x) {
+    // a few small coins clinking onto felt; more coins for bigger amounts
+    const { t, s } = x;
+    const n = 2 + Math.round(s * 5);
+    const o = out(x, 0.07 * x.v, 0.7, 0.25 + n * 0.06);
+    for (let i = 0; i < n; i++) {
+      const ti = t + i * rnd(0.035, 0.07);
+      const f = rnd(3200, 4600);
+      tone(o, ti, { freq: f, decay: 0.09, gain: 0.35 });
+      tone(o, ti, { freq: f * 1.47, decay: 0.05, gain: 0.15 });
+      burst(o, ti, { freq: 5200, q: 2, decay: 0.01, gain: 0.3 });
+    }
+  },
+  card(x) {
+    // paper card sliding off the stack and flipping
+    const { t, p } = x;
+    const o = out(x, 0.08 * x.v, 0.4, 0.3);
+    burst(o, t, { freq: 2600 * p, freqTo: 4200 * p, q: 0.8, decay: 0.14, gain: 0.5, attack: 0.03 });
+    burst(o, t + 0.16, { freq: 1800 * p, q: 1, decay: 0.03, gain: 0.4 });
+  },
+  build(x) {
+    // small wooden house set onto the board (hotel: heavier, lower)
+    const { t, p } = x;
+    const hotel = (x.opts.note ?? 0) === 1;
+    const k = TAPS[x.rr];
+    const o = out(x, (hotel ? 0.2 : 0.16) * x.v, 0.6, 0.3);
+    burst(o, t, { freq: k.f * (hotel ? 0.75 : 1.05) * p, q: k.q, decay: 0.03, gain: 0.6 });
+    tone(o, t, { freq: k.body * (hotel ? 0.7 : 1.1) * p, decay: 0.07, gain: 0.4 });
+    burst(o, t + 0.06, { freq: k.f * 1.2 * p, q: k.q, decay: 0.015, gain: 0.18 });
+  },
+  step(x) {
+    // footstep flavoured by the character's voice family
+    const { t, p } = x;
+    const fam = VOICE_FAMILIES[x.opts.note ?? 0] ?? 'tap';
+    const o = out(x, 0.05 * x.v, 0.4, 0.15);
+    switch (fam) {
+      case 'heavy':
+        burst(o, t, { freq: 260 * p, type: 'lowpass', q: 0, decay: 0.06, gain: 0.9 });
+        break;
+      case 'mech':
+        burst(o, t, { freq: 2400 * p, q: 6, decay: 0.02, gain: 0.5 });
+        tone(o, t, { freq: 620 * p, decay: 0.03, gain: 0.2 });
+        break;
+      case 'glass':
+        tone(o, t, { freq: 1900 * p, decay: 0.06, gain: 0.3 });
+        break;
+      case 'air':
+        burst(o, t, { freq: 700 * p, q: 0.7, decay: 0.12, gain: 0.25, attack: 0.04 });
+        break;
+      case 'engine':
+        tone(o, t, { freq: 90 * p, freqTo: 110 * p, decay: 0.1, gain: 0.35 });
+        break;
+      case 'slither':
+        burst(o, t, { freq: 3800 * p, type: 'highpass', q: 0, decay: 0.08, gain: 0.15, attack: 0.03 });
+        break;
+      case 'squeak':
+        tone(o, t, { freq: 1300 * p, freqTo: 1700 * p, glide: 0.05, decay: 0.07, gain: 0.25 });
+        break;
+      case 'hop':
+        burst(o, t, { freq: 420 * p, type: 'lowpass', q: 0, decay: 0.05, gain: 0.7 });
+        tone(o, t, { freq: 180 * p, decay: 0.05, gain: 0.3 });
+        break;
+      default:
+        burst(o, t, { freq: 900 * p, q: 1.4, decay: 0.02, gain: 0.5 });
+    }
+  },
+  cheer(x) {
+    const o = out(x, 0.08 * x.v, 1, 0.7);
+    [C5, E5, G5].forEach((f, i) => marimba(o, x.t + i * 0.07, f, 0.7, 0.35));
+  },
+  sigh(x) {
+    const o = out(x, 0.08 * x.v, 1, 0.8);
+    marimba(o, x.t, E5, 0.6, 0.4);
+    marimba(o, x.t + 0.16, C5, 0.55, 0.55);
+  },
   join(x) {
     // soft rounded pop
     const { t, p } = x;
@@ -627,7 +834,7 @@ export function play(name: SoundName, opts: PlayOptions = {}) {
     VOICES[name]({
       c: ctx,
       t,
-      v: Math.max(0, opts.volume ?? 1) * rnd(0.88, 1.12),
+      v: Math.max(0, opts.volume ?? 1) * (CHARACTER_SOUNDS.has(name) ? volumes.character : volumes.sfx) * rnd(0.88, 1.12),
       p: rnd(0.95, 1.05),
       rr: nextVariant(name),
       s: clamp01(opts.strength ?? DEFAULT_STRENGTH[name] ?? 0.5),

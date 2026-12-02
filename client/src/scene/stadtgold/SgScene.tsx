@@ -16,6 +16,8 @@ import { SgBoard } from './SgBoard';
 import { SgCamera, type Insets } from './SgCamera';
 import { SgDice } from './SgDice';
 import { SgEnvironment } from './SgEnvironment';
+import { SgFx } from './SgFx';
+import { setAmbience } from '../../audio/sound';
 import { AtticRoom } from './room/AtticRoom';
 import { DEFAULT_ATTIC_THEME } from './room/theme';
 import { SgProperties } from './SgProperties';
@@ -86,6 +88,9 @@ function SceneContent({
   onDicePose,
   subscribeDicePose,
   insets,
+  cameraView,
+  cameraNonce,
+  cinematic,
 }: SgSceneExtraProps) {
   const truth: Truth = useMemo(() => truthFrom(game, seats), [game, seats]);
 
@@ -148,6 +153,13 @@ function SceneContent({
   const tokens = useMemo(() => tokenList(game, seats), [game, seats]);
   const colors = useMemo(() => Object.fromEntries(tokens.map((t) => [t.id, t.color])), [tokens]);
   const current = game && game.phase !== 'gameOver' ? game.current : null;
+  const followPos = useMemo(() => () => (current ? (animator.motions.get(current)?.pos ?? null) : null), [animator, current]);
+
+  // rain on the roof while the game scene is open (ambient slider)
+  useEffect(() => {
+    setAmbience(true);
+    return () => setAmbience(false);
+  }, []);
 
   return (
     <>
@@ -162,6 +174,7 @@ function SceneContent({
       />
       <SgProperties animator={animator} boardId={game?.boardId} colors={colors} />
       <SgTokens animator={animator} players={tokens} current={current} />
+      <SgFx animator={animator} />
       <SgDice
         animator={animator}
         myId={myId}
@@ -175,7 +188,7 @@ function SceneContent({
         onDicePose={onDicePose}
         subscribeDicePose={subscribeDicePose}
       />
-      <SgCamera azimuth={azimuth} insets={insets} room />
+      <SgCamera azimuth={azimuth} insets={insets} room view={cameraView} viewNonce={cameraNonce} cinematic={cinematic} followPos={followPos} />
     </>
   );
 }

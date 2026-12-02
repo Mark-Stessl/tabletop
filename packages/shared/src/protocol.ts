@@ -18,7 +18,7 @@ export const SG_MAX_PLAYERS = 8;
 export const SG_COLORS = ['#c8553d', '#2f6f9f', '#3c8d5a', '#d9a521', '#7b4fa3', '#e07a2f', '#2a9d8f', '#b5476b'] as const;
 /** Token (character) ids; purely cosmetic. Stage 1 renders simple tokens, later stages full characters. */
 export const SG_TOKENS = [
-  'traveler', 'polarBear', 'robot', 'snake', 'beerMug', 'redhead', 'motorcycle', 'badger',
+  'traveler', 'polarBear', 'robot', 'snake', 'beerMug', 'redhead',
   'capybara', 'raccoon', 'frog', 'fox', 'ghost', 'penguin', 'astronaut', 'duck',
 ] as const;
 export type SgToken = (typeof SG_TOKENS)[number];

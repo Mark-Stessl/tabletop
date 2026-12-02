@@ -172,9 +172,28 @@ export interface SgCameraProps {
   insets?: Insets;
   /** inside the attic: wider orbit/zoom, clamped against the room */
   room?: boolean;
+  /** camera view chosen in the HUD; the camera flies there whenever view or viewNonce changes */
+  view?: CameraView;
+  viewNonce?: number;
+  /** slow automatic orbit around the board */
+  cinematic?: boolean;
+  /** 'follow' view: where the active figure is right now */
+  followPos?: () => THREE.Vector3 | null;
 }
 
-export function SgCamera({ azimuth, interactive = true, autoRotate = false, insets, room = false }: SgCameraProps) {
+export type CameraView = CameraPresetName | 'follow';
+
+export function SgCamera({
+  azimuth,
+  interactive = true,
+  autoRotate = false,
+  insets,
+  room = false,
+  view,
+  viewNonce = 0,
+  cinematic = false,
+  followPos,
+}: SgCameraProps) {
   const camera = useThree((s) => s.camera) as THREE.PerspectiveCamera;
   const size = useThree((s) => s.size);
   const controls = useRef<ComponentRef<typeof OrbitControls>>(null);
@@ -309,6 +328,42 @@ export function SgCamera({ azimuth, interactive = true, autoRotate = false, inse
     c.minDistance = Math.min(Math.max(dist * zoom[0], tMin), c.maxDistance);
   });
 
+  // preset views: fly camera + target there in ~0.9 s; 'follow' keeps the target on the active figure
+  const fly = useRef<{ from: THREE.Vector3; to: THREE.Vector3; tFrom: THREE.Vector3; tTo: THREE.Vector3; t: number } | null>(null);
+  useEffect(() => {
+    const c = controls.current;
+    if (!view || !c) return;
+    const name = view === 'follow' ? 'overview' : view;
+    const pose = cameraPresetPose(name, { azimuth, target, fitDist: dist, defaultPolar: Math.PI / 2 - elev, room });
+    if (view === 'follow') pose.position.copy(c.target).add(camera.position.clone().sub(c.target).setLength(dist * 0.7));
+    fly.current = { from: camera.position.clone(), to: pose.position, tFrom: c.target.clone(), tTo: view === 'follow' ? c.target.clone() : pose.target, t: 0 };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [view, viewNonce]);
+  const follow = useMemo(() => new THREE.Vector3(), []);
+  useFrame((_, rawDt) => {
+    const c = controls.current;
+    if (!c) return;
+    const dt = Math.min(0.1, rawDt);
+    const f = fly.current;
+    if (f) {
+      f.t = Math.min(1, f.t + dt / 0.9);
+      const e = f.t * f.t * (3 - 2 * f.t);
+      camera.position.lerpVectors(f.from, f.to, e);
+      c.target.lerpVectors(f.tFrom, f.tTo, e);
+      c.update();
+      if (f.t >= 1) fly.current = null;
+    }
+    if (view === 'follow' && !f) {
+      const p = followPos?.();
+      if (p) {
+        follow.set(p.x, TARGET_Y, p.z).sub(c.target).multiplyScalar(1 - Math.exp(-dt * 3));
+        c.target.add(follow);
+        camera.position.add(follow);
+        c.update();
+      }
+    }
+  });
+
   return (
     <OrbitControls
       ref={controls}
@@ -325,8 +380,8 @@ export function SgCamera({ azimuth, interactive = true, autoRotate = false, inse
       maxPolarAngle={maxPolar}
       minDistance={dist * zoom[0]}
       maxDistance={dist * zoom[1]}
-      autoRotate={autoRotate}
-      autoRotateSpeed={0.35}
+      autoRotate={autoRotate || cinematic}
+      autoRotateSpeed={autoRotate ? 0.35 : 0.22}
     />
   );
 }

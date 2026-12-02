@@ -9,6 +9,8 @@ import type { SgToken } from '@tabletop/shared';
 import type { SgAnimator } from './animator';
 import { TOKEN_R } from './geometry';
 import { profileOf } from './characters/runtime/resolve';
+import { play, VOICE_FAMILIES } from '../../audio/sound';
+import { getCharacter } from './characters/registry';
 import { newAnimState, prefersReducedMotion, safeUpdate, useCharacterInstance } from './characters/runtime/useCharacter';
 
 export interface TokenInfo {
@@ -51,6 +53,12 @@ function Figure({ animator, info, active }: { animator: SgAnimator; info: TokenI
   const { inst, markBroken } = useCharacterInstance(holder, info.token, info.color);
   const anim = useMemo(newAnimState, []);
   const glow = useRef(0);
+  const voice = useMemo(() => {
+    const v = info.token ? getCharacter(info.token)?.voice : undefined;
+    return Math.max(0, VOICE_FAMILIES.indexOf((v ?? 'tap') as (typeof VOICE_FAMILIES)[number]));
+  }, [info.token]);
+  const lastStep = useRef(0);
+  const lastReact = useRef<string | null>(null);
 
   useFrame((st, rawDt) => {
     const m = animator.motions.get(info.id);
@@ -77,6 +85,15 @@ function Figure({ animator, info, active }: { animator: SgAnimator; info: TokenI
     anim.active = active;
     anim.opacity = m.opacity;
     anim.reducedMotion = prefersReducedMotion();
+    // character sounds: a footstep each time the step phase wraps, a cue when a reaction starts
+    if (m.moving && m.stepPhase < lastStep.current - 0.5) play('step', { note: voice, volume: 0.6 + 0.4 * Math.min(1, m.speedNorm) });
+    lastStep.current = m.moving ? m.stepPhase : 0;
+    const rk = m.reaction?.kind ?? null;
+    if (rk && rk !== lastReact.current) {
+      if (rk === 'celebrate' || rk === 'excited' || rk === 'victory' || rk === 'jailOut') play('cheer');
+      else play('sigh');
+    }
+    lastReact.current = rk;
     const i = inst.current;
     if (i && g.visible) safeUpdate(i, dt, anim, markBroken);
 

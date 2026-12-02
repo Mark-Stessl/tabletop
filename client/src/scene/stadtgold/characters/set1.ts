@@ -1,5 +1,4 @@
-// Characters 1–8 (traveler, polarBear, robot, snake, beerMug, redhead, motorcycle, badger).
-// shortcut: motorcycle and badger are not built yet and fall back to the pawn; add them here when done.
+// Characters 1–6 (traveler, polarBear, robot, snake, beerMug, redhead).
 import type { CharacterDef } from './types';
 import { traveler } from './set1/traveler';
 import { polarBear } from './set1/polarBear';

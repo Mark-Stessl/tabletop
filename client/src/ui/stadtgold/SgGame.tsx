@@ -13,6 +13,7 @@ import { play } from '../../audio/sound';
 import { EASE_OUT, ERROR_TOAST_MS, HostChip, XIcon } from '../common';
 import { LeaveButton } from '../Game';
 import { LazySgScene } from './LazySgScene';
+import { ViewPanel, type CameraView } from './ViewPanel';
 import { findLegal, type SgCtx } from './ctx';
 import { PlayersPanel } from './PlayersPanel';
 import { TurnPanel } from './TurnPanel';
@@ -37,7 +38,7 @@ interface Props {
   onLeave: () => void;
 }
 
-type Dock = 'assets' | 'trade' | 'history' | 'rules';
+type Dock = 'assets' | 'trade' | 'history' | 'rules' | 'view';
 
 /** a request the host never answered unlocks the buttons again */
 const BUSY_TIMEOUT_MS = 8000;
@@ -55,6 +56,8 @@ export function SgGame({ room, sg, sgError, myId, isHost, hostTab, onAction, onA
 
   const [selected, setSelected] = useState<number | null>(null);
   const [dock, setDock] = useState<Dock | null>(null);
+  const [cam, setCam] = useState<{ view: CameraView; n: number }>({ view: 'overview', n: 0 });
+  const [cinematic, setCinematic] = useState(false);
   const [assetsFor, setAssetsFor] = useState<string>(myId ?? game.players[0]!.id);
   const [editor, setEditor] = useState<{ initial: TradeDraft | null } | null>(null);
   const [sentSeq, setSentSeq] = useState(-1);
@@ -314,6 +317,9 @@ export function SgGame({ room, sg, sgError, myId, isHost, hostTab, onAction, onA
           onThrow={myId ? onThrow : undefined}
           onDicePose={sendSgDicePose}
           subscribeDicePose={subscribeSgDicePose}
+          cameraView={cam.view}
+          cameraNonce={cam.n}
+          cinematic={cinematic}
         />
       </div>
 
@@ -337,6 +343,7 @@ export function SgGame({ room, sg, sgError, myId, isHost, hostTab, onAction, onA
           <DockTab id="trade" dock={dock} onClick={() => toggleDock('trade')} label="Handel" icon={<SwapIcon />} badge={incoming} />
           <DockTab id="history" dock={dock} onClick={() => toggleDock('history')} label="Verlauf" icon={<ListIcon />} />
           <DockTab id="rules" dock={dock} onClick={() => toggleDock('rules')} label="Regeln" icon={<GearIcon />} />
+          <DockTab id="view" dock={dock} onClick={() => toggleDock('view')} label="Ansicht" icon={<EyeIcon />} />
         </nav>
 
         <AnimatePresence>
@@ -361,6 +368,9 @@ export function SgGame({ room, sg, sgError, myId, isHost, hostTab, onAction, onA
                 {dock === 'assets' && <AssetsPanel ctx={ctx} playerId={assetsFor} onPickPlayer={setAssetsFor} />}
                 {dock === 'trade' && (
                   <TradeList ctx={ctx} onNew={() => setEditor({ initial: null })} onCounter={(d) => setEditor({ initial: d })} />
+                )}
+                {dock === 'view' && (
+                  <ViewPanel view={cam.view} onView={(v) => setCam((c) => ({ view: v, n: c.n + 1 }))} cinematic={cinematic} onCinematic={setCinematic} />
                 )}
                 {dock === 'history' && <HistoryList game={game} board={board} lang={lang} />}
                 {dock === 'rules' && (
@@ -417,7 +427,7 @@ export function SgGame({ room, sg, sgError, myId, isHost, hostTab, onAction, onA
   );
 }
 
-const DOCK_TITLE: Record<Dock, string> = { assets: 'Besitz & Finanzen', trade: 'Handel', history: 'Verlauf', rules: 'Spielregeln' };
+const DOCK_TITLE: Record<Dock, string> = { assets: 'Besitz & Finanzen', trade: 'Handel', history: 'Verlauf', rules: 'Spielregeln', view: 'Ansicht & Ton' };
 
 function DockTab({ id, dock, onClick, label, icon, badge = 0 }: { id: Dock; dock: Dock | null; onClick: () => void; label: string; icon: ReactNode; badge?: number }) {
   return (
@@ -473,6 +483,14 @@ function GearIcon() {
     <svg {...ic}>
       <circle cx="12" cy="12" r="3" />
       <path d="M12 2v3M12 19v3M4.9 4.9 7 7M17 17l2.1 2.1M2 12h3M19 12h3M4.9 19.1 7 17M17 7l2.1-2.1" />
+    </svg>
+  );
+}
+function EyeIcon() {
+  return (
+    <svg {...ic}>
+      <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z" />
+      <circle cx="12" cy="12" r="3" />
     </svg>
   );
 }

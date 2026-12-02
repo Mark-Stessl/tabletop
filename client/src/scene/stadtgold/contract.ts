@@ -45,6 +45,13 @@ export interface SgSceneProps {
   onDicePose?: (p: number[]) => void;
   /** other players' hand poses */
   subscribeDicePose?: (fn: (playerId: string, p: number[]) => void) => () => void;
+
+  // ---- camera (HUD buttons) ----
+  /** chosen view; the camera flies there when this or cameraNonce changes */
+  cameraView?: 'overview' | 'topDown' | 'roomOverview' | 'follow';
+  cameraNonce?: number;
+  /** slow automatic orbit */
+  cinematic?: boolean;
 }
 
 // The scene module must export (from src/scene/stadtgold/SgScene.tsx):

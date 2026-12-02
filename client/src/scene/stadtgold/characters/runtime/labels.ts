@@ -8,8 +8,6 @@ export const TOKEN_LABEL: Record<SgToken, { de: string; en: string }> = {
   snake: { de: 'Schlange', en: 'Snake' },
   beerMug: { de: 'Bierkrug', en: 'Beer Mug' },
   redhead: { de: 'Rotschopf', en: 'Redhead' },
-  motorcycle: { de: 'Motorrad', en: 'Motorcycle' },
-  badger: { de: 'Dachs', en: 'Badger' },
   capybara: { de: 'Wasserschwein', en: 'Capybara' },
   raccoon: { de: 'Business-Waschbär', en: 'Business Raccoon' },
   frog: { de: 'Frosch', en: 'Frog' },

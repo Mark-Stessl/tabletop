@@ -3929,3 +3929,47 @@ p {
     transform: none;
   }
 }
+
+/* ---- Stadtgold: view & sound dock ---- */
+.sg-view {
+  display: grid;
+  gap: 10px;
+}
+.sg-view__title {
+  margin: 6px 0 0;
+  font-size: 0.8rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  opacity: 0.7;
+}
+.sg-view__views {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 6px;
+}
+.sg-view__views .btn[data-active] {
+  outline: 2px solid currentColor;
+  outline-offset: -2px;
+}
+.sg-view__toggle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.9rem;
+}
+.sg-view__slider {
+  display: grid;
+  grid-template-columns: 1fr 2fr 2.2em;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.9rem;
+}
+.sg-view__slider input {
+  width: 100%;
+  min-height: 28px;
+}
+.sg-view__slider output {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  opacity: 0.75;
+}

@@ -57,8 +57,6 @@ export const TOKEN_NAME: Record<SgToken, string> = {
   snake: 'Schlange',
   beerMug: 'Bierkrug',
   redhead: 'Rotschopf',
-  motorcycle: 'Motorrad',
-  badger: 'Dachs',
   capybara: 'Wasserschwein',
   raccoon: 'Business-Waschbär',
   frog: 'Frosch',

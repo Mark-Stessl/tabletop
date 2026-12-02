@@ -89,31 +89,6 @@ const GLYPH: Record<SgToken, ReactNode> = {
       <path d="M11 15.8c.6.4 1.4.4 2 0" {...L} />
     </>
   ),
-  motorcycle: (
-    <>
-      <circle cx="6.4" cy="16" r="3.4" fill="#2b2b2b" {...O} />
-      <circle cx="17.6" cy="16" r="3.4" fill="#2b2b2b" {...O} />
-      <circle cx="6.4" cy="16" r="1.3" fill="#b9bec4" />
-      <circle cx="17.6" cy="16" r="1.3" fill="#b9bec4" />
-      <path d="M6.4 16 9.6 11h6l2 5" fill="none" stroke={INK} strokeWidth="1.6" strokeLinejoin="round" />
-      <path d="M8.6 12.4c.4-2 1.8-3 3.8-3h2.8c1.4 0 2 .8 2 1.8l-.8 2.2h-6Z" fill="#c0392b" {...O} />
-      <path d="M15.6 8.2h2.2l1.2 2.6" fill="none" stroke="#9aa0a6" strokeWidth="1.2" strokeLinecap="round" />
-      <path d="M9.6 9.6h3.4" stroke="#5a1d16" strokeWidth="1.4" strokeLinecap="round" />
-      <circle cx="18.9" cy="11" r=".9" fill="#ffd66b" {...O} />
-    </>
-  ),
-  badger: (
-    <>
-      <path d="M4.6 12.6c0-4.4 3.2-7.2 7.4-7.2s7.4 2.8 7.4 7.2c0 3.8-3.4 6.4-7.4 6.4s-7.4-2.6-7.4-6.4Z" fill="#3a3a3a" {...O} />
-      <path d="M12 5.4c-1.3 0-2 .9-2 2.4v5.4c0 1.6.9 2.6 2 2.6s2-1 2-2.6V7.8c0-1.5-.7-2.4-2-2.4Z" fill="#f2f2f2" />
-      <path d="M5.6 9.6c1.4-.6 2.6-.2 3.4.8M18.4 9.6c-1.4-.6-2.6-.2-3.4.8" stroke="#f2f2f2" strokeWidth="1.6" strokeLinecap="round" fill="none" />
-      <circle cx="8.4" cy="12.4" r="1" fill="#f2f2f2" />
-      <circle cx="15.6" cy="12.4" r="1" fill="#f2f2f2" />
-      {eye(8.4, 12.4, 0.55)}
-      {eye(15.6, 12.4, 0.55)}
-      <ellipse cx="12" cy="16.2" rx="1.3" ry=".9" fill="#111" />
-    </>
-  ),
   capybara: (
     <>
       <circle cx="7.6" cy="7.4" r="1.4" fill="#7a5230" {...O} />
