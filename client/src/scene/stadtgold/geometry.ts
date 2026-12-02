@@ -43,7 +43,7 @@ export const PRINT_Y = BOARD_TOP + 0.003;
 /** The built houses / hotel (and the mortgage sign) stand on a strip just inside each street's space,
  * between its colour bar and its landmark: this deep (world units), starting HOUSE_GAP in. */
 export const HOUSE_GAP = 0.03;
-export const HOUSE_STRIP = 0.46 * BOARD_K + 0.04;
+export const HOUSE_STRIP = 0.66 * BOARD_K + 0.04;
 /** the centre city (models/city.glb, cityColliders.ts, the deck plazas) is drawn this much larger
  * than built: a little less than the board so it leaves room for the house strip and the landmarks */
 export const CITY_K = 1.2;
@@ -54,12 +54,15 @@ export function hasHouseStrip(index: number): boolean {
   const k = index % 10;
   return k !== 1 && k !== 8 && k !== 9;
 }
-/** where a street's houses stand (space-local z of their centre line) and how large they are */
-export function houseRow(index: number): { z: number; scale: number } {
+/** depth of the house and hotel models (assets/buildings.py, before BOARD_K) */
+export const HOUSE_MODEL_D = 0.64;
+/** Where a street's houses stand (space-local z of their centre line), how large they are and how
+ * much their depth is squeezed: on the colour bar (next to a corner) they are made shallower to fit. */
+export function houseRow(index: number): { z: number; scale: number; depth: number } {
   const r = spaceRect(index);
-  return hasHouseStrip(index)
-    ? { z: -r.d / 2 - HOUSE_GAP - HOUSE_STRIP / 2, scale: BOARD_K }
-    : { z: -r.d / 2 + COLOR_BAR / 2, scale: BOARD_K * 0.82 };
+  if (hasHouseStrip(index)) return { z: -r.d / 2 - HOUSE_GAP - HOUSE_STRIP / 2, scale: BOARD_K, depth: 1 };
+  const scale = BOARD_K * 0.82;
+  return { z: -r.d / 2 + COLOR_BAR / 2, scale, depth: Math.min(1, (COLOR_BAR - 0.03) / (HOUSE_MODEL_D * scale)) };
 }
 /** depth of a property's colour bar (inner edge of the space) */
 export const COLOR_BAR = 0.42 * BOARD_K;
@@ -225,6 +228,12 @@ export type Solid = { x: number; z: number; hw: number; hd: number; top: number;
 export const LANDMARK_SOLIDS: (Solid & { i: number })[] = Object.entries(LANDMARK_INFO).map(([i, { w, d, h }]) => {
   const l = landmarkLot(+i, d * BOARD_K);
   return { i: +i, x: l.x, z: l.z, hw: (w * BOARD_K) / 2, hd: (d * BOARD_K) / 2, top: PRINT_Y + h * BOARD_K, yaw: l.yaw };
+});
+/** the house strips, as tall as the big houses (the camera keeps above them) */
+export const HOUSE_SOLIDS: Solid[] = LANDMARK_SOLIDS.filter((l) => hasHouseStrip(l.i)).map((l) => {
+  const r = spaceRect(l.i);
+  const [x, z] = spaceLocalToWorld(l.i, 0, houseRow(l.i).z);
+  return { x, z, hw: r.w / 2, hd: HOUSE_STRIP / 2, top: PRINT_Y + 1.25 * BOARD_K, yaw: r.yaw };
 });
 /** the piggy bank in the middle of the park (models/piggy.glb, assets/piggy.py): bank payments go in at its slot */
 export const PIGGY_SOLID: Solid = { x: 0, z: 0, hw: 0.56, hd: 0.56, top: PRINT_Y + 1.0, yaw: 0 };

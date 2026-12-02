@@ -238,671 +238,584 @@ FULL = (1.2, 1.2)
 SHALLOW = (1.2, 0.58)
 NARROW = (0.56, 1.2)
 
-# ============================================================== cheap: moss, sky
-def lm_1(b, W, D):  # Lindengasse: tall half-timbered town house under a linden (narrow)
-    b.plinth(W, D, P['path'])
-    x, y, w, d = 0, -0.22, 0.5, 0.56
-    b.vol(x, y, 0, w, d, 0.62, P['cream'])
-    for z in (0.2, 0.41, 0.6):
-        b.box(x, y - d / 2 - 0.004, z, w, 0.01, 0.02, P['dwood'])
-        b.box(x, y + d / 2 + 0.004, z, w, 0.01, 0.02, P['dwood'])
-    for sx in (-0.22, 0, 0.22):
-        b.box(x + sx, y - d / 2 - 0.004, 0.2, 0.02, 0.01, 0.42, P['dwood'])
-    b.facade(x, y, w, d, 'front', 0.24, 2, 0.19, 2, lit=0.3)
-    b.facade(x, y, w, d, 'back', 0.24, 2, 0.19, 2)
-    b.facade(x, y, w, d, 'left', 0.24, 2, 0.19, 2)
-    b.facade(x, y, w, d, 'right', 0.24, 2, 0.19, 2)
-    b.door(0.12, y - d / 2, canopy=P['droof'])
-    b.window(-0.1, y - d / 2, 0.06, 0.1, 0.08, (1, 0), (0, -1), lit=True)
-    b.gable(x, y, 0.62, w, d, 0.34, P['droof'], along='y')
-    b.box(0, y - d / 2 - 0.01, 0.78, 0.1, 0.03, 0.1, P['glass'])  # gable window
-    b.chimney(0.12, y + 0.1, 0.72, 0.3)
-    b.tree(0, 0.32, 1.55, 'round', P['leaf'])
+# ============================================================== landmark kit (comic, semi-realistic)
+# Big chunky buildings: soft bevels, thick cornices, deep roof overhangs with ridge caps, big framed
+# windows (some lit), striped awnings, little props. Storeys are FL tall; cheap streets ~2.2-2.6 high,
+# middle ~2.8-3.4, expensive ~3.6-4.4, the top two 5.6-6.3, stations 3-5 (board units before BOARD_K).
+FL = 0.3
 
-def lm_3(b, W, D):  # Brunnenweg: cottage with a corner shop and the old well
-    b.plinth(W, D, P['path'])
-    b.vol(-0.18, 0.05, 0, 0.66, 0.6, 0.5, P['beige'])
-    b.facade(-0.18, 0.05, 0.66, 0.6, 'front', 0.28, 1, 0.2, 3, lit=0.3)
-    b.allsides(-0.18, 0.05, 0.66, 0.6, 0.06, 2, 0.21, 0, 2)
-    b.door(-0.36, -0.25, canopy=None)
-    b.box(-0.02, -0.25 - 0.006, 0.02, 0.26, 0.014, 0.16, P['glass2'])  # shop window
-    b.awning(-0.05, -0.25, 0.22, 0.34, P['sage'], P['white'])
-    b.sign(-0.05, -0.25, 0.42, 0.28, 0.05, P['green'])
-    b.gable(-0.18, 0.05, 0.5, 0.66, 0.6, 0.32, P['roofred'], along='x')
-    for k in (-0.35, 0.0):
-        b.box(-0.18 + k + 0.17, -0.12, 0.62, 0.1, 0.12, 0.12, P['beige'])  # dormers
-        b.gable(-0.18 + k + 0.17, -0.12, 0.74, 0.1, 0.12, 0.06, P['roofred'], along='y', over=0.015)
-        b.box(-0.18 + k + 0.17, -0.185, 0.64, 0.06, 0.008, 0.07, P['glass'])
-    b.chimney(-0.36, 0.15, 0.62, 0.32)
-    # well
-    b.cyl(0.4, -0.3, 0, 0.11, 0.11, P['stone'], seg=14)
-    b.cyl(0.4, -0.3, 0.11, 0.09, 0.005, P['water'], seg=14)
-    for s in (-1, 1):
-        b.box(0.4 + s * 0.09, -0.3, 0.11, 0.018, 0.018, 0.18, P['wood'])
-    b.gable(0.4, -0.3, 0.29, 0.22, 0.16, 0.08, P['droof'], along='x', over=0.015)
-    b.tree(0.4, 0.3, 1.1, 'cone', P['leaf3'])
+def roof(b, kind, x, y, z, w, d, c, h=None, along='x', over=0.05):
+    h = h if h is not None else 0.2 + 0.32 * min(w, d)
+    if kind == 'gable':
+        b.gable(x, y, z, w, d, h, c, along=along, over=over)
+        if along == 'x':
+            b.box(x, y, z + h - 0.015, w + 2 * over + 0.01, 0.04, 0.035, P['droof'])
+        else:
+            b.box(x, y, z + h - 0.015, 0.04, d + 2 * over + 0.01, 0.035, P['droof'])
+    elif kind == 'hip':
+        b.hip(x, y, z, w, d, h, c, over=over)
+    elif kind == 'mansard':
+        b.mansard(x, y, z, w, d, h, c, inset=min(w, d) * 0.18)
+    elif kind == 'pyramid':
+        b.pyramid(x, y, z, w + 2 * over, d + 2 * over, h, c)
+    else:  # flat with a parapet and roof clutter
+        b.box(x, y, z, w + 0.02, d + 0.02, 0.06, P['stone'])
+        b.box(x, y, z + 0.06, w - 0.06, d - 0.06, 0.008, P['concrete'])
+        b.box(x + w * 0.2, y + d * 0.15, z + 0.06, 0.1, 0.08, 0.08, P['iron'])
+        h = 0.07
+    return z + h
 
-def lm_6(b, W, D):  # Mühlbach: stone water mill with a turning-height wheel and mill race
-    b.plinth(W, D, P['path'])
-    b.box(0.42, 0, 0.0, 0.3, D, 0.018, P['water'])
-    b.vol(-0.12, 0.05, 0, 0.7, 0.66, 0.62, P['stone'])
-    b.allsides(-0.12, 0.05, 0.7, 0.66, 0.08, 2, 0.24, 3, 3, arch=True, lit=0.2)
-    b.door(-0.12, -0.28, w=0.12, h=0.2, canopy=None)
-    b.cornice(-0.12, 0.05, 0.6, 0.7, 0.66, P['stone2'])
-    b.gable(-0.12, 0.05, 0.63, 0.7, 0.66, 0.4, P['slate'], along='y')
-    b.box(-0.12, 0.05, 0.9, 0.16, 0.16, 0.16, P['wood'])  # hoist house
-    b.gable(-0.12, 0.05, 1.06, 0.16, 0.16, 0.08, P['slate'], along='y', over=0.02)
-    # wheel
-    b.cyl(0.33, 0.05, 0.3, 0.3, 0.07, P['wood'], seg=20, axis='x')
-    b.cyl(0.33, 0.05, 0.3, 0.24, 0.075, P['dwood'], seg=20, axis='x')
-    for k in range(8):
-        a = k / 8 * math.pi
-        vs = b.box(0.33, 0.05, 0.3 - 0.29, 0.08, 0.04, 0.58, P['wood'])
-        for v in vs:
-            p = v.co - Vector((0.33, 0.05, 0.3))
-            v.co = Vector((0.33, 0.05, 0.3)) + Matrix.Rotation(a, 3, 'X') @ p
-    b.cyl(0.33, 0.05, 0.3, 0.04, 0.2, P['iron'], seg=8, axis='x')
+def shop(b, x, yf, w, c1, c2, sc):
+    b.box(x, yf - 0.008, 0.06, w, 0.016, 0.2, P['frame'])
+    b.box(x, yf - 0.018, 0.07, w - 0.03, 0.008, 0.17, P['warm'])
+    for k in (1, 2):
+        b.box(x - w / 2 + w * k / 3, yf - 0.024, 0.07, 0.012, 0.008, 0.17, P['frame'])
+    b.awning(x, yf, 0.27, w + 0.02, c1, c2, n=max(4, int(w / 0.06)))
+    b.sign(x, yf, 0.31, w * 0.8, 0.07, sc)
 
-def lm_8(b, W, D):  # Fischergasse: three narrow fishermen's houses and a fish shop
-    b.plinth(W, D, P['path'])
-    cols = [(P['mblue'], P['slate'], 0.86), (P['ochre'], P['droof'], 1.0), (P['white'], P['roofred'], 0.8)]
-    for i, (wall, roof, h) in enumerate(cols):
-        x = -0.38 + i * 0.38
-        b.vol(x, 0.08, 0, 0.36, 0.6, h, wall, bev=0.012)
-        b.facade(x, 0.08, 0.36, 0.6, 'front', 0.3, 2, 0.22, 2, lit=0.35)
-        b.facade(x, 0.08, 0.36, 0.6, 'back', 0.08, 3, 0.22, 2)
-        b.gable(x, 0.08, h, 0.36, 0.6, 0.24, roof, along='y', over=0.025)
-        b.balcony(x, 0.08 - 0.3, 0.52, 0.26) if i == 1 else None
-    b.box(-0.38, -0.22 - 0.006, 0.02, 0.26, 0.014, 0.16, P['glass2'])
-    b.awning(-0.38, -0.22, 0.22, 0.32, P['mblue'], P['white'], n=5)
-    b.sign(-0.38, -0.22, 0.24 + 0.02, 0.0001, 0.0001, P['white']) if False else None
-    b.door(0.0, -0.22, canopy=None)
-    b.door(0.38, -0.22, canopy=P['roofred'])
-    # crates and a barrel at the shop
-    b.box(-0.5, -0.38, 0.012, 0.09, 0.07, 0.06, P['wood'])
-    b.cyl(-0.26, -0.4, 0.012, 0.04, 0.08, P['dwood'], seg=10)
-
-def lm_9(b, W, D):  # Hafenkai (shallow): brick harbour warehouse with a loading crane
-    b.plinth(W, D, P['concrete'])
-    b.vol(-0.12, 0.02, 0, 0.84, 0.5, 0.86, P['brickred'])
-    b.facade(-0.12, 0.02, 0.84, 0.5, 'front', 0.3, 2, 0.26, 4, arch=True, lit=0.25)
-    b.facade(-0.12, 0.02, 0.84, 0.5, 'back', 0.3, 2, 0.26, 4, arch=True)
-    b.box(-0.12, -0.235, 0.0, 0.2, 0.012, 0.24, P['dwood'])  # loading doors
-    b.box(-0.12, -0.235, 0.56, 0.12, 0.012, 0.16, P['dwood'])
-    b.cornice(-0.12, 0.02, 0.84, 0.84, 0.5, P['stone'])
-    b.gable(-0.12, 0.02, 0.87, 0.84, 0.5, 0.26, P['slate'], along='x')
-    b.sign(-0.12, -0.235, 0.36 + 0.02, 0.36, 0.06, P['navy'])
-    # crane
-    b.box(0.46, -0.05, 0, 0.12, 0.12, 0.05, P['concrete'])
-    b.box(0.46, -0.05, 0.05, 0.06, 0.06, 1.25, P['red'])
-    b.box(0.34, -0.05, 1.22, 0.42, 0.06, 0.06, P['red'])
-    b.box(0.56, -0.05, 1.18, 0.12, 0.1, 0.1, P['iron'])
-    b.box(0.16, -0.05, 0.8, 0.008, 0.008, 0.42, P['iron'])
-    b.box(0.16, -0.05, 0.74, 0.12, 0.1, 0.06, P['yellow'])
-    for k in range(3):
-        b.box(0.3 + k * 0.0, -0.2, 0.012 + k * 0.07, 0.14, 0.1, 0.07, (P['red'], P['navy'], P['green'])[k])
-
-# ============================================================== middle: rose, amber
-def lm_11(b, W, D):  # Rosengarten (narrow): rose garden with a tall glass pavilion and arbour
-    b.plinth(W, D, P['lawn'])
-    b.box(0, 0, 0.012, 0.12, D - 0.1, 0.004, P['path'])
-    # pavilion: octagon of white posts with glass, two tiers, lantern dome
-    b.cyl(0, 0.22, 0.012, 0.25, 0.05, P['stone'], seg=8)
-    b.cyl(0, 0.22, 0.06, 0.22, 0.5, P['glass3'], seg=8)
-    for k in range(8):
-        a = k / 8 * math.tau + math.pi / 8
-        b.box(math.cos(a) * 0.22, 0.22 + math.sin(a) * 0.22, 0.06, 0.025, 0.025, 0.5, P['white'])
-    b.cyl(0, 0.22, 0.56, 0.25, 0.04, P['white'], seg=8)
-    b.cyl(0, 0.22, 0.6, 0.15, 0.24, P['glass3'], seg=8)
-    b.cyl(0, 0.22, 0.84, 0.17, 0.03, P['white'], seg=8)
-    b.dome(0, 0.22, 0.87, 0.15, P['copper'], seg=12)
-    b.cyl(0, 0.22, 1.0, 0.012, 0.16, P['gold'], seg=6)
-    # arbour arch with roses towards the space
-    for s in (-1, 1):
-        b.box(s * 0.12, -0.36, 0, 0.025, 0.025, 0.34, P['white'])
-    b.box(0, -0.36, 0.34, 0.27, 0.06, 0.025, P['white'])
-    for k in range(9):
-        a = k / 8 * math.pi
-        b.ball(math.cos(a) * 0.14, -0.36, 0.2 + math.sin(a) * 0.17, 0.035, P['pink'] if k % 2 else P['leaf2'], seg=6)
-    for x, y in ((-0.18, -0.12), (0.18, -0.12), (-0.18, 0.5), (0.18, 0.5)):
-        b.ball(x, y, 0.07, 0.08, P['leaf2'], seg=8)
-        b.ball(x + 0.03, y - 0.03, 0.13, 0.03, P['pink'], seg=6)
-
-def lm_13(b, W, D):  # Kräuterhof: three-storey restaurant with a herb terrace
-    b.plinth(W, D, P['stone'])
-    b.vol(0.05, 0.12, 0, 0.9, 0.7, 0.96, P['sage'])
-    b.facade(0.05, 0.12, 0.9, 0.7, 'front', 0.38, 2, 0.27, 4, lit=0.4)
-    b.facade(0.05, 0.12, 0.9, 0.7, 'back', 0.08, 3, 0.29, 4, lit=0.3)
-    b.facade(0.05, 0.12, 0.9, 0.7, 'left', 0.08, 3, 0.29, 3)
-    b.facade(0.05, 0.12, 0.9, 0.7, 'right', 0.08, 3, 0.29, 3)
-    b.box(0.05, -0.23 - 0.006, 0.02, 0.6, 0.014, 0.2, P['glass2'])
-    b.door(0.05, -0.23, w=0.1, h=0.18)
-    b.awning(0.05, -0.23, 0.26, 0.82, P['green'], P['white'], n=9)
-    b.sign(0.05, -0.23, 0.32, 0.4, 0.05, P['green'], P['white'])
-    for x in (-0.25, 0.05, 0.35):
-        b.balcony(x, -0.23, 0.66, 0.2)
-    b.cornice(0.05, 0.12, 0.94, 0.9, 0.7)
-    b.hip(0.05, 0.12, 0.97, 0.9, 0.7, 0.24, P['roofred'])
-    # terrace with tables and herb boxes
-    for x in (-0.42, -0.2, 0.08, 0.36):
-        b.cyl(x, -0.42, 0.012, 0.012, 0.09, P['iron'], seg=6)
-        b.cyl(x, -0.42, 0.1, 0.05, 0.01, P['white'], seg=10)
-        b.cyl(x, -0.42, 0.11, 0.008, 0.16, P['white'], seg=5)
-        b.cyl(x, -0.42, 0.25, 0.09, 0.05, P['white'], seg=8, r2=0.0)
-    b.box(0.46, 0.0, 0.012, 0.08, 0.5, 0.06, P['wood'])
-    b.box(0.46, 0.0, 0.07, 0.07, 0.48, 0.04, P['leaf2'])
-
-def lm_14(b, W, D):  # Backhausplatz: corner bakery, three storeys, oven chimney and big sign
-    b.plinth(W, D, P['stone'])
-    b.vol(0, 0.08, 0, 1.0, 0.82, 1.02, P['cream'])
-    b.allsides(0, 0.08, 1.0, 0.82, 0.4, 2, 0.28, 4, 3, lit=0.35)
-    b.box(0, -0.33 - 0.006, 0.03, 0.78, 0.014, 0.22, P['glass2'])
-    b.door(-0.32, -0.33, w=0.1, h=0.2)
-    b.awning(0.06, -0.33, 0.28, 0.66, P['red'], P['white'], n=8)
-    b.sign(0, -0.33, 0.33, 0.5, 0.06, P['dred'])
-    b.cyl(0.0, -0.33 - 0.03, 0.4, 0.07, 0.015, P['gold'], seg=14, axis='y')  # pretzel-ish emblem
-    for x in (-0.25, 0.25):
-        b.balcony(x, -0.33, 0.68, 0.26, P['dwood'])
-    b.cornice(0, 0.08, 1.0, 1.0, 0.82)
-    b.mansard(0, 0.08, 1.03, 1.0, 0.82, 0.22, P['slate'])
-    for x in (-0.25, 0.0, 0.25):
-        b.box(x, -0.26, 1.07, 0.1, 0.06, 0.11, P['cream'])
-        b.box(x, -0.292, 1.09, 0.06, 0.006, 0.07, P['glass'])
-    b.cyl(0.32, 0.3, 1.0, 0.06, 0.46, P['brickred'], seg=10)
-    b.cyl(0.32, 0.3, 1.46, 0.075, 0.03, P['stone'], seg=10)
-    for k in range(3):
-        b.ball(0.32 + k * 0.03, 0.3, 1.55 + k * 0.09, 0.04 + k * 0.012, P['white'], seg=6)
-
-def lm_16(b, W, D):  # Glockenturmstraße: town house row with a slender bell tower
-    b.plinth(W, D, P['stone'])
-    b.vol(-0.2, 0.08, 0, 0.7, 0.8, 1.0, P['ochre'])
-    b.allsides(-0.2, 0.08, 0.7, 0.8, 0.08, 3, 0.29, 3, 3, lit=0.3)
-    b.door(-0.2, -0.32, canopy=P['droof'])
-    b.cornice(-0.2, 0.08, 0.98, 0.7, 0.8)
-    b.gable(-0.2, 0.08, 1.01, 0.7, 0.8, 0.3, P['droof'], along='x')
-    for x in (-0.38, -0.02):
-        b.balcony(x, -0.32, 0.38, 0.16)
-    # tower
-    tx, ty = 0.36, 0.12
-    b.vol(tx, ty, 0, 0.34, 0.34, 1.6, P['stone'])
-    for z in (0.5, 1.0):
-        b.cornice(tx, ty, z, 0.34, 0.34, P['stone2'], t=0.025, o=0.015)
-    for side in ('front', 'back', 'left', 'right'):
-        b.facade(tx, ty, 0.34, 0.34, side, 0.6, 1, 0.3, 1, ww=0.08, wh=0.16, arch=True)
-    b.box(tx, ty, 1.6, 0.4, 0.4, 0.03, P['stone2'])
-    for sx in (-1, 1):
-        for sy in (-1, 1):
-            b.box(tx + sx * 0.15, ty + sy * 0.15, 1.63, 0.05, 0.05, 0.26, P['stone'])
-    b.cyl(tx, ty, 1.66, 0.09, 0.14, P['gold'], seg=12, r2=0.06)  # the bell
-    b.box(tx, ty, 1.89, 0.4, 0.4, 0.03, P['stone2'])
-    b.pyramid(tx, ty, 1.92, 0.38, 0.38, 0.42, P['copper'])
-    b.cyl(tx, ty, 2.34, 0.01, 0.12, P['gold'], seg=5)
-    b.cyl(tx, ty - 0.175, 1.2, 0.08, 0.012, P['white'], seg=16, axis='y')
-    b.cyl(tx, ty - 0.182, 1.2, 0.012, 0.012, P['black'], seg=6, axis='y')
-
-def lm_18(b, W, D):  # Töpfermarkt: market hall with arched windows and stalls
-    b.plinth(W, D, P['path'])
-    b.vol(0, 0.18, 0, 1.0, 0.7, 0.8, P['terracotta'])
-    b.allsides(0, 0.18, 1.0, 0.7, 0.18, 1, 0.5, 4, 3, ww=0.12, wh=0.28, arch=True, lit=0.3)
-    b.box(0, -0.17 - 0.006, 0, 0.22, 0.014, 0.36, P['dwood'])
-    b.gable(0, -0.17 - 0.006, 0.36, 0.26, 0.02, 0.08, P['frame'], along='x', over=0.0)
-    b.cornice(0, 0.18, 0.79, 1.0, 0.7)
-    b.gable(0, 0.18, 0.82, 1.0, 0.7, 0.34, P['roofred'], along='x')
-    b.box(0, 0.18, 1.16, 0.6, 0.12, 0.1, P['glass3'])  # roof lantern
-    b.gable(0, 0.18, 1.26, 0.6, 0.12, 0.06, P['roofred'], along='x', over=0.02)
-    b.sign(0, -0.17, 0.62, 0.48, 0.07, P['terracotta'], P['white'])
-    for i, c in enumerate((P['sky'], P['yellow'], P['pink'])):
-        x = -0.36 + i * 0.36
-        b.box(x, -0.4, 0.012, 0.24, 0.14, 0.12, P['wood'])
+def house(b, x, y, w, d, floors, wall, roofc, kind='gable', along='x', shopc=None, lit=0.35, nf=None, ns=None,
+          arch=False, frame=None, rh=None, dormers=0, chim=True, balc=False, door=True, z0=0.0):
+    """a whole building: base, window rows on all sides, string courses, shop or door, cornice, roof"""
+    H = floors * FL
+    b.vol(x, y, z0, w, d, H, wall, bev=0.03)
+    b.box(x, y, z0, w + 0.016, d + 0.016, 0.06, P['stone2'])
+    nf = nf or max(1, round(w / 0.16))
+    ns = ns if ns is not None else max(1, round(d / 0.2))
+    yf = y - d / 2
+    kw = dict(ww=0.075, wh=0.15, lit=lit, frame=frame, arch=arch)
+    b.facade(x, y, w, d, 'front', z0 + FL, floors - 1, FL, nf, **kw)
+    b.facade(x, y, w, d, 'back', z0, floors, FL, nf, **kw)
+    if ns:
+        b.facade(x, y, w, d, 'left', z0, floors, FL, ns, **kw)
+        b.facade(x, y, w, d, 'right', z0, floors, FL, ns, **kw)
+    for f in range(1, floors, 2):
+        b.box(x, y, z0 + f * FL - 0.012, w + 0.014, d + 0.014, 0.022, P['stone'])
+    if z0 == 0 and shopc:
+        shop(b, x - w * 0.14, yf, w * 0.62, *shopc)
+        if door:
+            b.door(x + w * 0.34, yf, canopy=roofc)
+    elif z0 == 0 and door:
+        b.door(x, yf, w=0.1, h=0.2, canopy=roofc)
         for s in (-1, 1):
-            b.box(x + s * 0.11, -0.4, 0.13, 0.015, 0.015, 0.14, P['wood'])
-        b.gable(x, -0.4, 0.27, 0.24, 0.16, 0.07, c, along='x', over=0.02)
-        b.cyl(x - 0.06, -0.42, 0.13, 0.03, 0.06, P['terracotta'], seg=10, r2=0.02)
-        b.cyl(x + 0.05, -0.42, 0.13, 0.025, 0.07, P['brickred'], seg=10, r2=0.015)
+            if w > 0.36:
+                b.window(x + s * w * 0.3, yf, 0.08, 0.08, 0.14, (1, 0), (0, -1), lit=b.rng.random() < lit, frame=frame)
+    if balc:
+        for f in range(1, floors, 2):
+            b.balcony(x, yf, z0 + f * FL + 0.02, min(0.34, w * 0.55), P['iron'])
+    b.cornice(x, y, z0 + H, w, d, P['frame'], t=0.04, o=0.03)
+    top = roof(b, kind, x, y, z0 + H + 0.04, w, d, roofc, rh, along)
+    if dormers and kind == 'gable' and along == 'x':
+        for k in range(dormers):
+            dx = x + (k - (dormers - 1) / 2) * (w / dormers)
+            dy = y - d * 0.2
+            b.box(dx, dy, z0 + H + 0.04, 0.11, 0.12, 0.15, wall)
+            b.gable(dx, dy, z0 + H + 0.19, 0.11, 0.12, 0.07, roofc, along='y', over=0.02)
+            b.box(dx, dy - 0.062, z0 + H + 0.07, 0.065, 0.006, 0.08, P['warm'] if b.rng.random() < 0.5 else P['glass'])
+    if chim:
+        b.chimney(x + w * 0.28, y + d * 0.18, z0 + H + 0.04, max(0.2, top - z0 - H + 0.05))
+    return top
 
-def lm_19(b, W, D):  # Laternenallee (shallow): four-storey apartment row with balconies and lanterns
-    b.plinth(W, D, P['stone'])
-    walls = [P['rose'], P['cream'], P['mblue']]
-    for i, wall in enumerate(walls):
-        x = -0.38 + i * 0.38
-        h = 1.25 + 0.08 * (i % 2)
-        b.vol(x, 0.05, 0, 0.37, 0.46, h, wall, bev=0.012)
-        b.facade(x, 0.05, 0.37, 0.46, 'front', 0.06, 4, 0.29, 2, lit=0.3)
-        b.facade(x, 0.05, 0.37, 0.46, 'back', 0.06, 4, 0.29, 2, lit=0.2)
-        for f in (1, 2, 3):
-            b.balcony(x, 0.05 - 0.23, f * 0.29 + 0.02, 0.26)
-        b.cornice(x, 0.05, h, 0.37, 0.46)
-        b.mansard(x, 0.05, h + 0.03, 0.37, 0.46, 0.18, P['slate'], inset=0.07)
-        b.door(x, 0.05 - 0.23, w=0.08, h=0.15, steps=False)
-    for x in (-0.57, 0.0, 0.57):
-        b.lamp(x, -0.27, 0.5)
+def tower(b, x, y, w, z0, h, wall, cap='pyramid', capc=None, clk=False, nf=1, round_=False, lit=0.3):
+    """square (or round) tower with windows, cornice and a cap: pyramid, spire, dome or flat"""
+    if round_:
+        b.cyl(x, y, z0, w / 2, h, wall, seg=18)
+        n = int(h / FL)
+        for f in range(1, n):
+            for a in (-math.pi / 2, math.pi / 2, 0, math.pi):
+                px, py = x + math.cos(a) * w / 2, y + math.sin(a) * w / 2
+                b.box(px, py, z0 + f * FL, 0.06 if abs(math.sin(a)) > 0.5 else 0.012, 0.012 if abs(math.sin(a)) > 0.5 else 0.06, 0.13,
+                      P['warm'] if b.rng.random() < lit else P['glass'])
+        b.cyl(x, y, z0 + h, w / 2 + 0.03, 0.04, P['stone'], seg=18)
+    else:
+        b.vol(x, y, z0, w, w, h, wall, bev=0.025)
+        b.allsides(x, y, w, w, z0, int(h / FL), FL, nf, nf, ww=0.06, wh=0.14, lit=lit, arch=True)
+        b.cornice(x, y, z0 + h, w, w, P['stone'], t=0.04, o=0.03)
+    t = z0 + h + 0.04
+    if clk:
+        clock(b, x, y - w / 2 - 0.01, z0 + h - 0.14, w * 0.32)
+        clock(b, x, y + w / 2 + 0.01, z0 + h - 0.14, w * 0.32, (0, 1))
+    capc = capc or P['copper']
+    if cap == 'pyramid':
+        b.pyramid(x, y, t, w + 0.08, w + 0.08, w * 1.1, capc)
+        return t + w * 1.1
+    if cap == 'spire':
+        b.cyl(x, y, t, w * 0.62, w * 2.2, capc, seg=8 if not round_ else 16, r2=0.0)
+        b.ball(x, y, t + w * 2.2, 0.025, P['gold'], seg=6)
+        return t + w * 2.2 + 0.03
+    if cap == 'dome':
+        b.dome(x, y, t, w * 0.55, capc, seg=16)
+        b.cyl(x, y, t + w * 0.55, 0.012, 0.12, P['gold'], seg=6)
+        return t + w * 0.55 + 0.12
+    if cap == 'battlements':
+        for i in range(4):
+            for s in (-1, 1):
+                o = -w / 2 + 0.04 + i * (w - 0.08) / 3
+                b.box(x + o, y + s * (w / 2 - 0.02), t, 0.06, 0.04, 0.08, wall)
+                b.box(x + s * (w / 2 - 0.02), y + o, t, 0.04, 0.06, 0.08, wall)
+        return t + 0.08
+    return t
 
-# ============================================================== upper middle: crimson
-def lm_21(b, W, D):  # Sternwarte (narrow): observatory tower with a copper dome
-    b.plinth(W, D, P['stone'])
-    b.vol(0, -0.25, 0, 0.5, 0.42, 0.6, P['white'])
-    b.facade(0, -0.25, 0.5, 0.42, 'front', 0.1, 2, 0.24, 2, lit=0.3)
-    b.door(0, -0.46, canopy=P['navy'])
-    b.cornice(0, -0.25, 0.58, 0.5, 0.42)
-    b.hip(0, -0.25, 0.61, 0.5, 0.42, 0.14, P['slate'])
-    b.cyl(0, 0.22, 0, 0.22, 1.35, P['white'], seg=20)
-    for z in (0.45, 0.9):
-        b.cyl(0, 0.22, z, 0.235, 0.03, P['stone2'], seg=20)
-    for z in (0.15, 0.6, 1.05):
-        for a in (math.pi * 1.5, math.pi * 0.5, 0.0, math.pi):
-            b.window(math.cos(a) * 0.225, 0.22 + math.sin(a) * 0.225, z, 0.07, 0.16, (-math.sin(a), math.cos(a)), (math.cos(a), math.sin(a)), lit=a == 0)
-    b.cyl(0, 0.22, 1.35, 0.26, 0.04, P['stone2'], seg=20)
-    b.dome(0, 0.22, 1.39, 0.24, P['copper'], seg=20)
-    b.box(0, 0.22 - 0.2, 1.42, 0.09, 0.16, 0.24, P['iron'])
-    b.cyl(0, 0.22 - 0.3, 1.62, 0.04, 0.32, P['iron'], seg=10, axis='y')
-
-def lm_23(b, W, D):  # Altstadtmarkt: merchants' gabled department store, four storeys
-    b.plinth(W, D, P['stone'])
-    b.vol(0, 0.1, 0, 1.08, 0.86, 1.3, P['beige'])
-    b.box(0, -0.33 - 0.006, 0.02, 0.92, 0.014, 0.26, P['glass2'])
-    b.door(0, -0.33, w=0.14, h=0.24, canopy=P['plum'])
-    b.facade(0, 0.1, 1.08, 0.86, 'front', 0.38, 3, 0.28, 5, lit=0.35)
-    b.facade(0, 0.1, 1.08, 0.86, 'back', 0.1, 4, 0.28, 5, lit=0.25)
-    b.facade(0, 0.1, 1.08, 0.86, 'left', 0.1, 4, 0.28, 4)
-    b.facade(0, 0.1, 1.08, 0.86, 'right', 0.1, 4, 0.28, 4)
-    b.sign(0, -0.33, 0.31, 0.7, 0.06, P['plum'])
-    b.cornice(0, 0.1, 1.28, 1.08, 0.86)
-    # three stepped show gables on the front
-    for x in (-0.36, 0.0, 0.36):
-        b.box(x, -0.3, 1.31, 0.3, 0.06, 0.16, P['beige'])
-        b.box(x, -0.3, 1.47, 0.2, 0.06, 0.1, P['beige'])
-        b.box(x, -0.3, 1.57, 0.1, 0.06, 0.08, P['beige'])
-        b.box(x, -0.335, 1.36, 0.08, 0.006, 0.12, P['glass'])
-    b.gable(0, 0.13, 1.31, 1.08, 0.78, 0.34, P['roofred'], along='x')
-
-def lm_24(b, W, D):  # Theaterplatz: theatre with portico, pediment and fly tower
-    b.plinth(W, D, P['stone'])
-    b.vol(0, 0.15, 0, 1.08, 0.78, 0.95, P['cream'])
-    b.facade(0, 0.15, 1.08, 0.78, 'left', 0.12, 2, 0.36, 3, arch=True)
-    b.facade(0, 0.15, 1.08, 0.78, 'right', 0.12, 2, 0.36, 3, arch=True)
-    b.facade(0, 0.15, 1.08, 0.78, 'back', 0.12, 2, 0.36, 4, arch=True)
-    b.box(0, -0.4, 0, 0.92, 0.3, 0.05, P['stone2'])  # steps
-    b.box(0, -0.42, 0, 1.0, 0.24, 0.025, P['stone2'])
-    for i in range(6):
-        b.cyl(-0.38 + i * 0.152, -0.36, 0.05, 0.035, 0.6, P['white'], seg=12)
-        b.box(-0.38 + i * 0.152, -0.36, 0.05, 0.08, 0.08, 0.025, P['stone'])
-        b.box(-0.38 + i * 0.152, -0.36, 0.63, 0.08, 0.08, 0.025, P['stone'])
-    for x in (-0.25, 0.0, 0.25):
-        b.door(x, -0.24, w=0.1, h=0.26, c=P['dred'], steps=False)
-    b.box(0, -0.33, 0.655, 0.98, 0.24, 0.07, P['white'])
-    b.gable(0, -0.33, 0.725, 0.98, 0.24, 0.22, P['white'], along='x', over=0.0)
-    b.cyl(0, -0.455, 0.82, 0.06, 0.012, P['gold'], seg=14, axis='y')
-    b.sign(0, -0.45, 0.68, 0.5, 0.05, P['dred'], P['gold'])
-    b.cornice(0, 0.15, 0.94, 1.08, 0.78)
-    b.hip(0, 0.15, 0.97, 1.08, 0.78, 0.16, P['copper'])
-    b.vol(0, 0.32, 0.95, 0.62, 0.4, 0.55, P['cream'])  # fly tower
-    b.box(0, 0.32, 1.5, 0.66, 0.44, 0.03, P['stone2'])
-    b.dome(0, 0.1, 1.08, 0.16, P['copper'], seg=14, sz=1.1)
-    b.cyl(0, 0.1, 1.26, 0.012, 0.14, P['gold'], seg=6)
-
-# ============================================================== expensive: gold, pine
-def lm_26(b, W, D):  # Weidenufer: modern riverside luxury villa with a pool and willows
-    b.plinth(W, D, P['lawn'])
-    b.box(0.0, -0.36, 0.012, 0.7, 0.32, 0.03, P['stone'])
-    b.box(0.0, -0.36, 0.042, 0.62, 0.24, 0.004, P['water'])  # pool
-    b.vol(-0.05, 0.18, 0.012, 0.92, 0.6, 0.42, P['white'])
-    b.box(-0.05, 0.18 - 0.306, 0.05, 0.8, 0.012, 0.3, P['glass3'])
-    for x in (-0.3, -0.05, 0.2):
-        b.box(x, 0.18 - 0.31, 0.05, 0.015, 0.016, 0.3, P['frame'])
-    b.box(0.08, 0.2, 0.44, 0.78, 0.54, 0.34, P['beige'])
-    b.box(0.08, 0.2 - 0.276, 0.48, 0.66, 0.012, 0.24, P['glass3'])
-    b.box(0.08, 0.2 - 0.36, 0.43, 0.9, 0.2, 0.02, P['white'])  # cantilevered terrace
-    b.box(0.08, 0.2 - 0.455, 0.45, 0.9, 0.01, 0.06, P['glass3'])
-    b.box(0.08, 0.2, 0.78, 0.86, 0.62, 0.03, P['white'])
-    b.box(-0.05, 0.18, 0.44, 0.96, 0.64, 0.02, P['white'])
-    b.vol(-0.08, 0.24, 0.81, 0.56, 0.42, 0.32, P['white'])
-    b.box(-0.08, 0.24 - 0.216, 0.84, 0.46, 0.012, 0.24, P['glass3'])
-    b.box(-0.08, 0.24, 1.13, 0.66, 0.5, 0.03, P['wood'])
-    b.box(0.3, 0.12, 0.81, 0.012, 0.3, 0.06, P['glass3'])
-    b.cyl(0.3, 0.3, 0.81, 0.012, 0.18, P['iron'], seg=6)
-    b.cyl(0.3, 0.3, 0.99, 0.08, 0.012, P['frame'], seg=10)
-    for x in (-0.3, 0.35):
-        b.cyl(x, -0.36, 0.05, 0.06, 0.012, P['white'], seg=10)
-    b.tree(-0.43, -0.38, 0.95, 'willow', P['leaf2'])
-    b.tree(0.42, 0.38, 1.0, 'willow', P['leaf2'])
-    b.box(0.5, -0.36, 0.012, 0.05, 0.3, 0.06, P['leaf3'])
-
-def lm_27(b, W, D):  # Kastanienhof: stately mansion with dormers, porch and chestnut trees
-    b.plinth(W, D, P['path'])
-    b.vol(0, 0.12, 0, 0.98, 0.66, 0.96, P['ochre'])
-    b.allsides(0, 0.12, 0.98, 0.66, 0.1, 3, 0.29, 5, 3, lit=0.35, skip_mid_ground=True)
-    for s in (-1, 1):
-        b.vol(s * 0.36, -0.12, 0, 0.26, 0.16, 1.05, P['ochre'], bev=0.01)
-    b.box(0, -0.25, 0, 0.4, 0.2, 0.03, P['stone2'])
-    for x in (-0.15, -0.05, 0.05, 0.15):
-        b.cyl(x, -0.32, 0.03, 0.02, 0.32, P['white'], seg=10)
-    b.box(0, -0.29, 0.35, 0.44, 0.16, 0.04, P['white'])
-    b.balcony(0, -0.21, 0.39, 0.36, P['white'])
-    b.door(0, -0.21, w=0.12, h=0.22, steps=False)
-    b.cornice(0, 0.12, 0.95, 0.98, 0.66)
-    b.hip(0, 0.12, 0.98, 0.98, 0.66, 0.36, P['slate'])
-    for x in (-0.26, 0.0, 0.26):
-        b.box(x, -0.12, 1.02, 0.12, 0.1, 0.14, P['white'])
-        b.gable(x, -0.12, 1.16, 0.12, 0.1, 0.07, P['slate'], along='y', over=0.015)
-        b.box(x, -0.172, 1.04, 0.07, 0.006, 0.09, P['glass'])
-    for x in (-0.32, 0.32):
-        b.chimney(x, 0.2, 1.1, 0.35)
-    b.tree(-0.42, -0.42, 1.05, 'round', P['leaf3'])
-    b.tree(0.4, -0.42, 1.05, 'round', P['leaf3'])
-
-def lm_29(b, W, D):  # Brückenplatz (shallow): elegant shopping arcade with a glass barrel roof
-    b.plinth(W, D, P['stone'])
-    b.vol(0, 0.04, 0, 1.12, 0.48, 1.0, P['cream'])
-    b.box(0, 0.04 - 0.246, 0.02, 1.0, 0.014, 0.3, P['glass3'])
-    for x in (-0.4, -0.2, 0.0, 0.2, 0.4):
-        b.box(x, 0.04 - 0.25, 0.02, 0.02, 0.02, 0.3, P['frame'])
-    b.box(0, 0.04 - 0.3, 0.33, 1.08, 0.12, 0.025, P['plum'])
-    b.facade(0, 0.04, 1.12, 0.48, 'front', 0.4, 2, 0.28, 5, ww=0.08, wh=0.16, arch=True, lit=0.4)
-    b.facade(0, 0.04, 1.12, 0.48, 'back', 0.1, 3, 0.29, 5)
-    b.sign(0, 0.04 - 0.24, 0.92, 0.6, 0.06, P['plum'], P['gold'])
-    b.cornice(0, 0.04, 0.99, 1.12, 0.48)
-    b.cyl(0, 0.04, 1.02, 0.22, 1.1, P['glass3'], seg=16, axis='x')
-    for x in (-0.5, -0.25, 0.0, 0.25, 0.5):
-        b.cyl(x, 0.04, 1.02, 0.225, 0.02, P['frame'], seg=16, axis='x')
-    for v in b.bm.verts:
-        v.co.z = max(v.co.z, 0.0)
-    for s in (-1, 1):
-        b.vol(s * 0.5, 0.04, 1.0, 0.16, 0.16, 0.5, P['cream'], bev=0.01)
-        b.dome(s * 0.5, 0.04, 1.5, 0.1, P['copper'], seg=12, sz=1.4)
-
-def lm_31(b, W, D):  # Schlosspark (narrow): little castle with a keep and a round tower
-    b.plinth(W, D, P['lawn'])
-    b.vol(0, 0.12, 0, 0.5, 0.7, 1.25, P['stone'])
-    b.allsides(0, 0.12, 0.5, 0.7, 0.12, 4, 0.28, 2, 3, arch=True, lit=0.25)
-    b.box(0, 0.12, 1.25, 0.56, 0.76, 0.04, P['stone2'])
-    for x in (-0.24, -0.08, 0.08, 0.24):
-        for y in (-0.24, 0.48):
-            b.box(x, y, 1.29, 0.07, 0.06, 0.08, P['stone'])
-    for y in (-0.06, 0.12, 0.3):
-        for x in (-0.25, 0.25):
-            b.box(x, y, 1.29, 0.06, 0.07, 0.08, P['stone'])
-    b.cyl(0.0, -0.4, 0, 0.16, 1.75, P['stone'], seg=16)
-    for z in (0.3, 0.75, 1.2):
-        b.window(0, -0.565, z, 0.06, 0.14, (1, 0), (0, -1), lit=z > 1, arch=True)
-    b.cyl(0.0, -0.4, 1.75, 0.19, 0.06, P['stone2'], seg=16)
-    b.cyl(0.0, -0.4, 1.81, 0.19, 0.55, P['navy'], seg=16, r2=0.0)
-    b.box(0.0, -0.4, 2.36, 0.006, 0.006, 0.12, P['iron'])
-    b.box(0.04, -0.4, 2.42, 0.08, 0.004, 0.05, P['red'])
-    b.box(0, 0.47, 0, 0.16, 0.012, 0.26, P['dwood'])
-
-def lm_32(b, W, D):  # Orangerie: palm-house gallery with a central glass dome
-    b.plinth(W, D, P['path'])
-    b.vol(0, 0.1, 0.012, 1.1, 0.6, 0.62, P['white'])
-    b.box(0, 0.1 - 0.306, 0.05, 1.0, 0.012, 0.5, P['glass3'])
-    b.box(0, 0.1 + 0.306, 0.05, 1.0, 0.012, 0.5, P['glass3'])
-    for x in (-0.45, -0.3, -0.15, 0.0, 0.15, 0.3, 0.45):
-        b.box(x, 0.1 - 0.31, 0.05, 0.02, 0.02, 0.5, P['frame'])
-        b.box(x, 0.1 + 0.31, 0.05, 0.02, 0.02, 0.5, P['frame'])
-    b.cornice(0, 0.1, 0.62, 1.1, 0.6, P['white'])
-    b.cyl(0, 0.1, 0.65, 0.27, 1.1, P['glass3'], seg=16, axis='x')
-    b.cyl(0, 0.1, 0.65, 0.3, 0.3, P['glass3'], seg=16)
-    b.dome(0, 0.1, 0.95, 0.3, P['glass3'], seg=16, sz=1.2)
-    b.cyl(0, 0.1, 1.31, 0.06, 0.12, P['white'], seg=10)
-    b.dome(0, 0.1, 1.43, 0.06, P['gold'], seg=10)
-    for v in b.bm.verts:
-        v.co.z = max(v.co.z, 0.0)
-    b.door(0, -0.2, w=0.14, h=0.26, c=P['glass'], canopy=P['white'], steps=True)
-    for x in (-0.42, -0.2, 0.2, 0.42):
-        b.cyl(x, -0.42, 0.012, 0.05, 0.08, P['terracotta'], seg=10)
-        b.cyl(x, -0.42, 0.09, 0.012, 0.18, P['wood'], seg=6)
-        b.ball(x, -0.42, 0.33, 0.09, P['leaf'], seg=8)
-        b.ball(x + 0.04, -0.46, 0.33, 0.02, P['orange'], seg=6)
-
-def lm_34(b, W, D):  # Rathausplatz: grand town hall with a tall clock tower
-    b.plinth(W, D, P['stone'])
-    b.vol(0, 0.16, 0, 1.12, 0.74, 1.05, P['beige'])
-    b.allsides(0, 0.16, 1.12, 0.74, 0.1, 3, 0.3, 6, 4, arch=True, lit=0.35)
-    b.cornice(0, 0.16, 1.04, 1.12, 0.74)
-    b.hip(0, 0.16, 1.07, 1.12, 0.74, 0.3, P['slate'])
-    b.vol(0, -0.25, 0, 0.36, 0.3, 2.3, P['beige'])
-    for z in (0.7, 1.45):
-        b.cornice(0, -0.25, z, 0.36, 0.3, P['stone2'], t=0.025, o=0.015)
-    b.door(0, -0.4, w=0.14, h=0.28, canopy=None)
-    b.balcony(0, -0.4, 0.56, 0.3, P['white'])
-    for z in (0.85, 1.1):
-        b.window(0, -0.4, z, 0.08, 0.14, (1, 0), (0, -1), lit=True, arch=True)
-    for side, (fx, fy) in (('front', (0, -0.4)), ('back', (0, -0.1))):
-        b.cyl(fx, fy + (-0.01 if side == 'front' else 0.01), 1.7, 0.12, 0.015, P['white'], seg=20, axis='y')
-        b.cyl(fx, fy + (-0.018 if side == 'front' else 0.018), 1.7, 0.13, 0.008, P['gold'], seg=20, axis='y')
-    b.box(0, -0.25, 1.88, 0.42, 0.36, 0.035, P['stone2'])
-    for sx in (-1, 1):
-        for sy in (-1, 1):
-            b.box(sx * 0.16, -0.25 + sy * 0.13, 1.91, 0.05, 0.05, 0.25, P['beige'])
-    b.box(0, -0.25, 2.16, 0.42, 0.36, 0.035, P['stone2'])
-    b.pyramid(0, -0.25, 2.2, 0.4, 0.34, 0.6, P['copper'])
-    b.cyl(0, -0.25, 2.8, 0.012, 0.2, P['gold'], seg=6)
-    b.ball(0, -0.25, 3.0, 0.03, P['gold'], seg=8)
-
-# ============================================================== top: night
-def lm_37(b, W, D):  # Kronenallee: luxury office tower, setbacks and a golden crown
-    b.plinth(W, D, P['stone'])
-    def band(x, y, z0, w, d, h, glass, frame=P['frame'], fh=0.16):
-        n = max(2, round(h / fh))
-        fh = h / n
-        for k in range(n):
-            b.box(x, y, z0 + k * fh, w, d, fh * 0.7, glass)
-            b.box(x, y, z0 + k * fh + fh * 0.7, w + 0.016, d + 0.016, fh * 0.3, frame)
-    b.vol(0, 0.08, 0, 1.0, 0.86, 0.3, P['stone'])
-    b.box(0, 0.08 - 0.436, 0.02, 0.8, 0.012, 0.22, P['glass3'])
-    b.box(0, -0.42, 0.24, 0.5, 0.16, 0.03, P['gold'])
-    b.door(0, -0.35, w=0.16, h=0.2, c=P['glass'], steps=True)
-    band(0, 0.1, 0.3, 0.86, 0.72, 1.6, P['glass2'])
-    for x in (-0.43, 0.43):
-        b.box(x, 0.1, 0.3, 0.05, 0.74, 1.6, P['frame'])
-    band(0, 0.12, 1.9, 0.66, 0.56, 0.9, P['glass3'])
-    band(0, 0.14, 2.8, 0.46, 0.4, 0.5, P['glass2'])
-    b.box(0, 0.14, 3.3, 0.5, 0.44, 0.04, P['gold'])
-    for k in range(8):
-        a = k / 8 * math.tau
-        b.cyl(math.cos(a) * 0.17, 0.14 + math.sin(a) * 0.15, 3.34, 0.025, 0.22, P['gold'], seg=6, r2=0.0)
-    b.cyl(0, 0.14, 3.34, 0.12, 0.12, P['gold'], seg=12)
-    b.cyl(0, 0.14, 3.46, 0.012, 0.25, P['gold'], seg=6)
-    b.ball(0, 0.14, 3.72, 0.035, P['red'], seg=8)
-
-def lm_39(b, W, D):  # Goldene Terrasse (shallow): slender landmark tower with golden terraces
-    b.plinth(W, D, P['stone'])
-    b.vol(0, 0.04, 0, 1.14, 0.5, 0.36, P['white'])
-    b.box(0, 0.04 - 0.256, 0.02, 0.96, 0.012, 0.28, P['glass3'])
-    b.box(0, -0.26, 0.3, 0.6, 0.12, 0.03, P['gold'])
-    b.sign(0, -0.21, 0.37, 0.4, 0.06, P['navy'], P['gold'])
-    z = 0.36
-    w = 0.62
-    for k in range(7):
-        h = 0.48 - k * 0.02
-        b.vol(0, 0.04, z, w, 0.44, h, P['glass2'], bev=0.04)
-        for f in range(3):
-            b.box(0, 0.04, z + f * h / 3 + h / 3 - 0.02, w + 0.02, 0.46, 0.02, P['frame'])
-        b.box(0, 0.04, z + h, w + 0.14, 0.5, 0.025, P['gold'])
-        b.box(0, 0.04 - 0.25, z + h + 0.025, w + 0.14, 0.006, 0.04, P['glass3'])
-        if k % 2 == 0:
-            b.tree(-(w / 2 + 0.03), -0.18, 0.28, 'round', P['leaf2'])
-        z += h + 0.025
-        w *= 0.93
-    b.cyl(0, 0.04, z, 0.14, 0.16, P['gold'], seg=12, r2=0.05)
-    b.cyl(0, 0.04, z + 0.16, 0.012, 0.45, P['gold'], seg=6)
-    b.ball(0, 0.04, z + 0.62, 0.035, P['red'], seg=8)
-
-# ============================================================== stations
-def tracks(b, y, W, n=2, gap=0.2):
+def tracks(b, y, W, n=2, gap=0.22):
     for t in range(n):
         yy = y + (t - (n - 1) / 2) * gap
-        b.box(0, yy, 0.012, W, 0.13, 0.012, P['stone2'])
-        for k in range(int(W / 0.07)):
-            b.box(-W / 2 + 0.035 + k * 0.07, yy, 0.024, 0.02, 0.12, 0.01, P['sleeper'])
+        b.box(0, yy, 0.012, W, 0.15, 0.014, P['stone2'])
+        for k in range(int(W / 0.08)):
+            b.box(-W / 2 + 0.04 + k * 0.08, yy, 0.026, 0.025, 0.14, 0.012, P['sleeper'])
         for s in (-1, 1):
-            b.box(0, yy + s * 0.04, 0.034, W, 0.012, 0.014, P['rail'])
+            b.box(0, yy + s * 0.045, 0.038, W, 0.014, 0.016, P['rail'])
 
 def train(b, x, y, n, c, c2=None, s=1.0):
+    """chunky comic train: rounded cars on bogies, window band, stripe, a bulbous nose with a lamp"""
     c2 = c2 or P['white']
-    L = 0.36 * s
+    L, Hh, Wd = 0.34 * s, 0.17 * s, 0.15 * s
     for i in range(n):
-        xx = x + (i - (n - 1) / 2) * (L + 0.02)
-        b.vol(xx, y, 0.055, L, 0.12 * s, 0.13 * s, c, bev=0.02)
-        b.box(xx, y, 0.055 + 0.13 * s, L - 0.02, 0.1 * s, 0.02, P['concrete'])
-        b.box(xx, y - 0.061 * s, 0.11, L * 0.8, 0.004, 0.04 * s, P['glass'])
-        b.box(xx, y + 0.061 * s, 0.11, L * 0.8, 0.004, 0.04 * s, P['glass'])
-        b.box(xx, y - 0.062 * s, 0.075, L, 0.004, 0.012, c2)
-    fx = x + (n - 1) / 2 * (L + 0.02) + L / 2
-    b.box(fx + 0.01, y, 0.07, 0.03, 0.1 * s, 0.09 * s, c)
-    b.box(fx + 0.02, y, 0.12, 0.006, 0.08 * s, 0.04, P['glass'])
+        xx = x + (i - (n - 1) / 2) * (L + 0.025)
+        b.vol(xx, y, 0.07, L, Wd, Hh, c, bev=0.035)
+        b.vol(xx, y, 0.07 + Hh, L - 0.05, Wd - 0.04, 0.025, P['concrete'], bev=0.01)
+        for sy in (-1, 1):
+            b.box(xx, y + sy * (Wd / 2 + 0.002), 0.07 + Hh * 0.48, L * 0.8, 0.006, Hh * 0.3, P['glass'])
+            b.box(xx, y + sy * (Wd / 2 + 0.003), 0.09, L, 0.006, 0.022, c2)
+            for wx in (-L * 0.3, L * 0.3):
+                b.cyl(xx + wx, y + sy * (Wd / 2 - 0.01), 0.055, 0.035, 0.02, P['black'], seg=10, axis='y')
+    fx = x + (n - 1) / 2 * (L + 0.025) + L / 2
+    b.ball(fx, y, 0.07 + Hh * 0.5, Wd * 0.5, c, seg=12, sz=Hh / Wd)
+    b.box(fx + Wd * 0.28, y, 0.07 + Hh * 0.62, 0.012, Wd * 0.62, Hh * 0.24, P['glass'])
+    b.ball(fx + Wd * 0.46, y, 0.1, 0.02, P['warm'], seg=6)
 
 def clock(b, x, y, z, r, nrm=(0, -1)):
-    b.cyl(x, y + nrm[1] * 0.006, z, r + 0.015, 0.012, P['gold'], seg=20, axis='y')
-    b.cyl(x, y + nrm[1] * 0.012, z, r, 0.008, P['white'], seg=20, axis='y')
-    b.box(x, y + nrm[1] * 0.018, z, 0.008, 0.004, r * 0.8, P['black'])
-    b.box(x + r * 0.25, y + nrm[1] * 0.018, z + r * 0.1, r * 0.55, 0.004, 0.008, P['black'])
+    b.cyl(x, y + nrm[1] * 0.008, z, r + 0.02, 0.016, P['gold'], seg=20, axis='y')
+    b.cyl(x, y + nrm[1] * 0.016, z, r, 0.01, P['white'], seg=20, axis='y')
+    b.box(x, y + nrm[1] * 0.024, z, 0.01, 0.005, r * 0.8, P['black'])
+    b.box(x + r * 0.25, y + nrm[1] * 0.024, z + r * 0.1, r * 0.55, 0.005, 0.01, P['black'])
 
-def lm_5(b, W, D):  # Nordtor Bahnhof: brick hall with a clock tower, canopy and a red train
-    b.plinth(W, D, P['platform'])
-    tracks(b, -0.33, W)
-    train(b, 0.08, -0.33, 2, P['train1'])
-    b.box(0, -0.12, 0.012, W, 0.16, 0.06, P['platform'])
-    b.box(0, -0.2, 0.072, W, 0.01, 0.01, P['yellow'])
-    for x in (-0.45, -0.15, 0.15, 0.45):
-        b.cyl(x, -0.12, 0.07, 0.014, 0.36, P['iron'], seg=6)
-    b.box(0, -0.2, 0.43, W, 0.36, 0.025, P['slate'])
-    b.vol(-0.12, 0.3, 0, 0.88, 0.5, 0.8, P['brickred'])
-    b.facade(-0.12, 0.3, 0.88, 0.5, 'front', 0.1, 2, 0.3, 4, arch=True, lit=0.4)
-    b.facade(-0.12, 0.3, 0.88, 0.5, 'back', 0.1, 2, 0.3, 4, arch=True, lit=0.3)
-    b.cornice(-0.12, 0.3, 0.79, 0.88, 0.5)
-    b.gable(-0.12, 0.3, 0.82, 0.88, 0.5, 0.26, P['slate'], along='x')
-    b.vol(0.42, 0.3, 0, 0.28, 0.28, 1.65, P['brickred'])
-    b.cornice(0.42, 0.3, 1.2, 0.28, 0.28, P['stone'])
-    for side in ('front', 'back', 'left', 'right'):
-        b.facade(0.42, 0.3, 0.28, 0.28, side, 0.25, 3, 0.3, 1, ww=0.06, wh=0.12, arch=True)
-    clock(b, 0.42, 0.16, 1.38, 0.1)
-    clock(b, 0.42, 0.44, 1.38, 0.1, (0, 1))
-    b.box(0.42, 0.3, 1.65, 0.32, 0.32, 0.03, P['stone'])
-    b.pyramid(0.42, 0.3, 1.68, 0.3, 0.3, 0.36, P['copper'])
-    b.sign(-0.12, 0.05, 0.62, 0.6, 0.08, P['navy'], P['white'])
+def platform(b, y, W, d=0.18):
+    b.box(0, y, 0.012, W, d, 0.065, P['platform'])
+    b.box(0, y - d / 2 + 0.01, 0.077, W, 0.012, 0.004, P['yellow'])
+    for x in (-0.4, 0.4):
+        b.box(x, y + 0.02, 0.077, 0.1, 0.03, 0.035, P['wood'])  # benches
 
-def lm_15(b, W, D):  # Ostufer Halt: timber halt with a long canopy, signal and a blue tram train
-    b.plinth(W, D, P['lawn'])
-    tracks(b, -0.35, W)
-    train(b, -0.05, -0.35, 3, P['train2'], P['yellow'], s=0.95)
-    b.box(0, -0.1, 0.012, W, 0.24, 0.06, P['platform'])
-    b.box(0, -0.22, 0.072, W, 0.01, 0.01, P['yellow'])
-    b.vol(-0.1, 0.0, 0.07, 0.52, 0.18, 0.4, P['sage'], bev=0.012)
-    b.facade(-0.1, 0.0, 0.52, 0.18, 'front', 0.15, 1, 0.3, 3, lit=0.4)
-    b.door(0.12, -0.09, w=0.07, h=0.16, steps=False)
-    for x in (-0.5, -0.2, 0.1, 0.4):
-        b.box(x, -0.18, 0.07, 0.025, 0.025, 0.5, P['wood'])
-    b.gable(-0.02, -0.1, 0.57, W - 0.02, 0.36, 0.14, P['red'], along='x', over=0.01)
-    b.box(0.25, -0.18, 0.4, 0.3, 0.02, 0.07, P['white'])
-    b.box(0.25, -0.191, 0.405, 0.27, 0.004, 0.06, P['navy'])
-    clock(b, -0.35, -0.19, 0.44, 0.05)
-    # signal and a small goods shed
-    b.box(0.52, 0.1, 0.012, 0.03, 0.03, 0.9, P['iron'])
-    b.box(0.52, 0.08, 0.8, 0.07, 0.03, 0.16, P['black'])
-    b.cyl(0.52, 0.064, 0.9, 0.022, 0.006, P['red'], seg=10, axis='y')
-    b.cyl(0.52, 0.064, 0.84, 0.022, 0.006, P['green'], seg=10, axis='y')
-    b.vol(0.25, 0.38, 0.012, 0.5, 0.34, 0.36, P['wood'], bev=0.01)
-    b.gable(0.25, 0.38, 0.37, 0.5, 0.34, 0.16, P['slate'], along='x')
-    b.tree(-0.42, 0.38, 1.2, 'cone', P['leaf3'])
+# ============================================================== cheap: moss, sky
+def lm_1(b, W, D):  # Lindengasse: tall half-timbered town house with jettied floors under a linden (narrow)
+    b.plinth(W, D, P['path'])
+    y, d = -0.08, 0.66
+    for f in range(6):
+        w = 0.44 + f * 0.012  # every floor juts out a little over the one below
+        b.vol(0, y, f * FL, w, d, FL, P['cream'], bev=0.02)
+        b.box(0, y, f * FL, w + 0.012, d + 0.012, 0.025, P['dwood'])
+        for sx in (-1, 0, 1):
+            b.box(sx * (w / 2 - 0.01), y - d / 2 - 0.006, f * FL, 0.024, 0.012, FL, P['dwood'])
+        for sx in (-1, 1):
+            vs = b.box(sx * w / 4, y - d / 2 - 0.006, f * FL + 0.02, 0.02, 0.012, FL * 0.95, P['dwood'])
+            for v in vs:
+                v.co.x += (v.co.z - (f * FL + 0.15)) * 0.45 * sx
+        if f:
+            for sx in (-1, 1):
+                b.window(sx * w * 0.25, y - d / 2, f * FL + 0.08, 0.07, 0.14, (1, 0), (0, -1), lit=(f + sx) % 3 == 0)
+        b.facade(0, y, w, d, 'left', f * FL + 0.06, 1, FL, 3, ww=0.07, wh=0.14)
+        b.facade(0, y, w, d, 'right', f * FL + 0.06, 1, FL, 3, ww=0.07, wh=0.14)
+        b.facade(0, y, w, d, 'back', f * FL + 0.06, 1, FL, 2, ww=0.07, wh=0.14)
+    b.door(0.1, y - d / 2, canopy=P['droof'])
+    b.window(-0.1, y - d / 2, 0.08, 0.08, 0.14, (1, 0), (0, -1), lit=True)
+    roof(b, 'gable', 0, y, 6 * FL, 0.52, d, P['droof'], h=0.42, along='y')
+    b.window(0, y - d / 2 - 0.02, 6 * FL + 0.08, 0.07, 0.12, (1, 0), (0, -1), lit=True)
+    b.chimney(0.12, y + 0.15, 6 * FL + 0.1, 0.4)
+    b.tree(0, 0.34, 1.6, 'round', P['leaf'])
 
-def lm_25(b, W, D):  # Südmarkt Bahnhof: grand glass train shed with a stone front and a gold express
-    b.plinth(W, D, P['platform'])
-    tracks(b, -0.08, W, n=2, gap=0.26)
-    train(b, 0.0, -0.21, 3, P['train3'], P['navy'])
-    b.box(0, 0.06, 0.012, W, 0.08, 0.06, P['platform'])
-    b.cyl(0, -0.08, 0.0, 0.5, W, P['glass3'], seg=20, axis='x')
-    for x in (-0.55, -0.3, -0.05, 0.2, 0.45):
-        b.cyl(x, -0.08, 0.0, 0.505, 0.025, P['iron'], seg=20, axis='x')
+def lm_3(b, W, D):  # Brunnenweg: corner-shop house with dormers, the old well and a fir
+    b.plinth(W, D, P['path'])
+    house(b, -0.14, 0.06, 0.82, 0.72, 5, P['beige'], P['roofred'], 'gable', 'x', shopc=(P['sage'], P['white'], P['green']), dormers=2)
+    b.cyl(0.43, -0.38, 0, 0.13, 0.13, P['stone'], seg=14)
+    b.cyl(0.43, -0.38, 0.13, 0.105, 0.006, P['water'], seg=14)
+    for s in (-1, 1):
+        b.box(0.43 + s * 0.11, -0.38, 0.13, 0.022, 0.022, 0.22, P['wood'])
+    b.gable(0.43, -0.38, 0.35, 0.26, 0.18, 0.1, P['droof'], along='x', over=0.02)
+    b.cyl(0.43, -0.38, 0.24, 0.025, 0.04, P['wood'], seg=8)
+    b.tree(0.38, 0.36, 1.5, 'cone', P['leaf3'])
+
+def lm_6(b, W, D):  # Mühlbach: tall stone water mill, a big turning wheel on the mill race
+    b.plinth(W, D, P['path'])
+    b.box(0.46, 0, 0.0, 0.26, D, 0.02, P['water'])
+    house(b, -0.13, 0.08, 0.7, 0.8, 5, P['stone'], P['slate'], 'gable', 'y', arch=True, lit=0.25, chim=False)
+    b.box(-0.13, 0.08, 5 * FL + 0.25, 0.18, 0.2, 0.2, P['wood'])  # hoist house
+    b.gable(-0.13, 0.08, 5 * FL + 0.45, 0.18, 0.2, 0.1, P['slate'], along='y', over=0.025)
+    cx, cz, r = 0.38, 0.46, 0.44
+    b.cyl(cx, 0.08, cz, r, 0.08, P['wood'], seg=24, axis='x')
+    b.cyl(cx, 0.08, cz, r - 0.07, 0.085, P['dwood'], seg=24, axis='x')
+    for k in range(8):
+        a = k / 8 * math.pi
+        vs = b.box(cx, 0.08, cz - r + 0.01, 0.09, 0.05, 2 * r - 0.02, P['wood'])
+        for v in vs:
+            p = v.co - Vector((cx, 0.08, cz))
+            v.co = Vector((cx, 0.08, cz)) + Matrix.Rotation(a, 3, 'X') @ p
+    b.cyl(cx, 0.08, cz, 0.05, 0.22, P['iron'], seg=8, axis='x')
     for v in b.bm.verts:
         v.co.z = max(v.co.z, 0.0)
-    b.vol(0, 0.38, 0, W, 0.38, 1.0, P['stone'])
-    b.facade(0, 0.38, W, 0.38, 'back', 0.1, 3, 0.3, 5, arch=True, lit=0.4)
-    b.cornice(0, 0.38, 0.99, W, 0.38)
-    b.box(0, 0.38, 1.02, 0.5, 0.3, 0.3, P['stone'])
-    clock(b, 0, 0.53, 1.18, 0.11, (0, 1))
-    clock(b, 0, 0.23, 1.18, 0.11)
-    b.gable(0, 0.38, 1.32, 0.5, 0.3, 0.16, P['copper'], along='y', over=0.02)
-    b.sign(0, 0.57 + 0.03, 0.82, 0.7, 0.08, P['navy'], P['gold']) if False else b.box(0, 0.575, 0.82, 0.7, 0.012, 0.08, P['navy'])
-    b.box(0, 0.19, 0.62, 0.7, 0.012, 0.08, P['navy'])
 
-def lm_35(b, W, D):  # Westhafen Bahnhof: modern station, tall tower with a light sign, green train
+# ============================================================== middle: rose, amber
+def lm_8(b, W, D):  # Fischergasse: three tall skinny fishermen's houses and a fish shop
+    b.plinth(W, D, P['path'])
+    for i, (wall, rc, fl) in enumerate([(P['mblue'], P['slate'], 6), (P['ochre'], P['droof'], 7), (P['white'], P['roofred'], 5)]):
+        x = -0.39 + i * 0.39
+        house(b, x, 0.1, 0.37, 0.74, fl, wall, rc, 'gable', 'y', shopc=(P['mblue'], P['white'], P['navy']) if i == 0 else None,
+              balc=i == 1, nf=2, ns=3, chim=i != 1)
+    b.box(-0.5, -0.4, 0.012, 0.1, 0.08, 0.07, P['wood'])
+    b.cyl(-0.3, -0.42, 0.012, 0.045, 0.09, P['dwood'], seg=10)
+
+def lm_9(b, W, D):  # Hafenkai (shallow): tall brick harbour warehouse with loading doors and a crane
     b.plinth(W, D, P['concrete'])
-    tracks(b, -0.33, W)
-    train(b, -0.1, -0.33, 2, P['green'], P['white'])
-    b.box(0, -0.12, 0.012, W, 0.16, 0.06, P['platform'])
-    b.box(0, -0.2, 0.072, W, 0.01, 0.01, P['yellow'])
-    for x in (-0.45, -0.05, 0.35):
-        b.box(x, -0.12, 0.07, 0.03, 0.03, 0.34, P['white'])
-    vs = b.box(0, -0.22, 0.41, W, 0.42, 0.03, P['white'])
-    b.vol(-0.15, 0.32, 0, 0.86, 0.48, 0.62, P['white'])
-    b.box(-0.15, 0.32 - 0.246, 0.04, 0.76, 0.012, 0.5, P['glass3'])
-    b.box(-0.15, 0.32 + 0.246, 0.04, 0.76, 0.012, 0.5, P['glass3'])
-    b.box(-0.15, 0.32, 0.62, 0.9, 0.52, 0.03, P['concrete'])
-    b.vol(0.42, 0.32, 0, 0.26, 0.3, 2.0, P['concrete'])
-    for side in ('front', 'back'):
-        b.facade(0.42, 0.32, 0.26, 0.3, side, 0.2, 6, 0.28, 1, ww=0.12, wh=0.14, lit=0.4)
-    b.box(0.42, 0.165, 1.75, 0.2, 0.012, 0.16, P['navy'])
-    b.box(0.42, 0.158, 1.79, 0.16, 0.004, 0.08, P['warm'])
-    clock(b, 0.42, 0.16, 1.56, 0.08)
-    b.box(0.42, 0.32, 2.0, 0.3, 0.34, 0.03, P['white'])
-    b.cyl(0.42, 0.32, 2.03, 0.012, 0.3, P['iron'], seg=6)
-    b.ball(0.42, 0.32, 2.34, 0.025, P['red'], seg=6)
+    house(b, -0.12, 0.02, 0.9, 0.5, 7, P['brickred'], P['slate'], 'gable', 'x', arch=True, lit=0.25, nf=4, ns=2, door=False)
+    for f in range(7):
+        b.box(-0.12, -0.235, f * FL + 0.04, 0.1, 0.012, 0.2, P['dwood'])
+    b.box(-0.12, -0.27, 7 * FL - 0.05, 0.03, 0.09, 0.03, P['dwood'])  # hoist beam
+    b.box(0.5, 0.0, 0.0, 0.06, 0.06, 2.0, P['yellow'])
+    vs = b.box(0.42, -0.02, 1.95, 0.4, 0.05, 0.05, P['yellow'])
+    b.box(0.26, -0.02, 1.6, 0.006, 0.006, 0.35, P['iron'])
+    b.box(0.26, -0.02, 1.56, 0.05, 0.05, 0.04, P['red'])
+
+def lm_11(b, W, D):  # Rosengarten (narrow): tall glass pavilion with a copper dome, rose arbour
+    b.plinth(W, D, P['lawn'])
+    b.cyl(0, 0.2, 0, 0.26, 0.06, P['stone'], seg=16)
+    b.cyl(0, 0.2, 0.06, 0.22, 1.6, P['glass3'], seg=16)
+    for k in range(8):
+        a = k / 8 * math.tau
+        b.box(math.cos(a) * 0.22, 0.2 + math.sin(a) * 0.22, 0.06, 0.02, 0.02, 1.6, P['frame'])
+    for z in (0.5, 1.0, 1.5):
+        b.cyl(0, 0.2, z, 0.225, 0.025, P['frame'], seg=16)
+    b.cyl(0, 0.2, 1.66, 0.25, 0.05, P['frame'], seg=16)
+    b.dome(0, 0.2, 1.71, 0.24, P['copper'], seg=16)
+    b.cyl(0, 0.2, 1.95, 0.04, 0.2, P['frame'], seg=8)
+    b.cyl(0, 0.2, 2.15, 0.06, 0.18, P['copper'], seg=8, r2=0.0)
+    for k in range(6):
+        b.ball(0.0 + math.cos(k) * 0.12, 0.2 + math.sin(k) * 0.12, 0.25, 0.07, P['leaf2'], seg=8)
+    for s in (-1, 1):
+        b.box(s * 0.15, -0.38, 0, 0.03, 0.03, 0.42, P['frame'])
+    b.cyl(0, -0.38, 0.42, 0.16, 0.03, P['frame'], seg=12, axis='y')
+    for k in range(10):
+        a = k / 9 * math.pi
+        b.ball(math.cos(a) * 0.16, -0.38, 0.42 + math.sin(a) * 0.14, 0.04, P['rose'] if k % 2 else P['red'], seg=6)
+    for y in (-0.15, 0.48):
+        for x in (-0.18, 0.18):
+            b.ball(x, y, 0.06, 0.07, P['leaf3'], seg=8)
+            b.ball(x, y - 0.03, 0.1, 0.03, P['red'], seg=6)
+
+def lm_13(b, W, D):  # Kräuterhof: tall restaurant building with balconies and a herb terrace
+    b.plinth(W, D, P['path'])
+    house(b, -0.08, 0.14, 0.86, 0.62, 8, P['white'], P['roofred'], 'hip', shopc=(P['green'], P['cream'], P['dred']), balc=True)
+    for x in (-0.4, -0.1, 0.2):
+        b.box(x, -0.33, 0.012, 0.22, 0.08, 0.06, P['wood'])
+        for k in range(4):
+            b.ball(x - 0.08 + k * 0.05, -0.33, 0.09, 0.03, P['leaf2'], seg=6)
+    for x in (-0.25, 0.3):
+        b.cyl(x, -0.46, 0.012, 0.01, 0.3, P['iron'], seg=6)
+        b.cyl(x, -0.46, 0.3, 0.14, 0.06, P['cream'] if x < 0 else P['red'], seg=10, r2=0.01)
+        b.cyl(x, -0.46, 0.012, 0.07, 0.12, P['wood'], seg=10)
+
+def lm_14(b, W, D):  # Backhausplatz: corner bakery with a mansard, a big pretzel sign and the oven chimney
+    b.plinth(W, D, P['path'])
+    top = house(b, -0.04, 0.08, 0.88, 0.8, 8, P['ochre'], P['slate'], 'mansard', shopc=(P['orange'], P['white'], P['wood']), chim=False)
+    b.vol(0.5, 0.35, 0, 0.16, 0.16, top + 0.4, P['brickred'], bev=0.02)
+    b.box(0.5, 0.35, top + 0.4, 0.2, 0.2, 0.04, P['stone'])
+    b.ball(0.5, 0.35, top + 0.55, 0.06, P['white'], seg=8)  # puff of smoke
+    b.ball(0.47, 0.32, top + 0.66, 0.045, P['white'], seg=8)
+    b.box(0.35, -0.34, 0.42, 0.015, 0.05, 0.015, P['iron'])
+    b.cyl(0.43, -0.34, 0.33, 0.07, 0.02, P['ochre'], seg=12, axis='y')
+    b.cyl(0.43, -0.34, 0.33, 0.04, 0.025, P['wood'], seg=12, axis='y')
+
+def lm_16(b, W, D):  # Glockenturmstraße: two town houses and a slender bell tower with a spire
+    b.plinth(W, D, P['path'])
+    house(b, -0.34, 0.1, 0.48, 0.74, 7, P['rose'], P['roofred'], 'gable', 'y', shopc=(P['red'], P['white'], P['dred']), nf=2)
+    house(b, 0.14, 0.1, 0.4, 0.74, 6, P['lav'], P['slate'], 'gable', 'y', nf=2)
+    tower(b, 0.46, 0.2, 0.22, 0, 3.0, P['stone'], cap='spire', capc=P['copper'], clk=True)
+    b.box(0.46, 0.2, 2.6, 0.12, 0.24, 0.16, P['black'])  # belfry opening
+    b.cyl(0.46, 0.2, 2.62, 0.05, 0.08, P['gold'], seg=10, r2=0.07)
+
+def lm_18(b, W, D):  # Töpfermarkt: tall market hall with arched windows, a cupola, stalls with pots
+    b.plinth(W, D, P['path'])
+    top = house(b, 0, 0.14, 1.0, 0.66, 6, P['cream'], P['roofred'], 'hip', arch=True, nf=5, chim=False)
+    b.box(0, 0.14, top - 0.04, 0.2, 0.2, 0.2, P['white'])
+    b.dome(0, 0.14, top + 0.16, 0.13, P['copper'], seg=12)
+    for k, (c1, c2) in enumerate([(P['red'], P['white']), (P['mblue'], P['white']), (P['ochre'], P['white'])]):
+        x = -0.38 + k * 0.38
+        for s in (-1, 1):
+            b.box(x + s * 0.13, -0.38, 0, 0.02, 0.02, 0.3, P['wood'])
+        b.box(x, -0.38, 0.1, 0.28, 0.14, 0.04, P['wood'])
+        b.awning(x, -0.31, 0.3, 0.3, c1, c2, n=5)
+        for j in range(3):
+            b.cyl(x - 0.08 + j * 0.08, -0.4, 0.14, 0.025, 0.05, P['terracotta'], seg=8, r2=0.035)
+
+def lm_19(b, W, D):  # Laternenallee (shallow): tall apartment row, balconies on every other floor, lanterns
+    b.plinth(W, D, P['path'])
+    house(b, 0, 0.04, 1.12, 0.46, 10, P['sage'], P['slate'], 'mansard', balc=True, nf=6, ns=2, rh=0.32)
+    for x in (-0.5, -0.17, 0.17, 0.5):
+        b.lamp(x, -0.24, 0.5)
+
+def lm_21(b, W, D):  # Sternwarte (narrow): round observatory tower, gallery, copper dome with a telescope
+    b.plinth(W, D, P['lawn'])
+    b.vol(0, 0.15, 0, 0.5, 0.5, 0.5, P['stone'], bev=0.03)
+    b.door(0, -0.1, w=0.1, h=0.22, canopy=None)
+    tower(b, 0, 0.18, 0.4, 0.5, 2.7, P['white'], cap='flat', round_=True)
+    b.cyl(0, 0.18, 3.24, 0.28, 0.02, P['iron'], seg=18)
+    for k in range(12):
+        a = k / 12 * math.tau
+        b.box(math.cos(a) * 0.27, 0.18 + math.sin(a) * 0.27, 3.26, 0.012, 0.012, 0.08, P['iron'])
+    b.dome(0, 0.18, 3.24, 0.22, P['copper'], seg=18)
+    b.box(0, 0.06, 3.3, 0.06, 0.2, 0.16, P['black'])
+    vs = b.cyl(0, 0.0, 3.4, 0.03, 0.3, P['gold'], seg=8, axis='y')
+    b.tree(0, -0.42, 1.0, 'cone', P['leaf3'])
+
+# ============================================================== upper middle: crimson
+def lm_23(b, W, D):  # Altstadtmarkt: merchants' department store, stepped gables, big shop windows
+    b.plinth(W, D, P['path'])
+    house(b, 0, 0.08, 1.06, 0.78, 10, P['terracotta'], P['roofred'], 'gable', 'y', nf=5, chim=False, door=False)
+    yf = 0.08 - 0.39
+    for x in (-0.3, 0.3):
+        shop(b, x, yf, 0.4, P['red'], P['white'], P['gold'])
+    b.door(0, yf, w=0.1, h=0.2)
+    z = 3.04
+    for sw, sh in ((1.06, 0.16), (0.78, 0.16), (0.5, 0.16), (0.24, 0.14)):
+        b.box(0, yf + 0.04, z, sw, 0.08, sh, P['terracotta'])
+        b.box(0, yf + 0.04, z + sh, sw + 0.02, 0.1, 0.02, P['stone'])
+        z += sh
+    b.sign(0, yf, 0.62, 0.6, 0.1, P['dred'])
+
+def lm_24(b, W, D):  # Theaterplatz: theatre with a columned portico, pediment and a tall fly tower
+    b.plinth(W, D, P['stone'])
+    b.vol(0, 0.32, 0, 0.8, 0.46, 3.3, P['cream'], bev=0.03)  # fly tower
+    b.cornice(0, 0.32, 3.3, 0.8, 0.46, P['stone'], t=0.05, o=0.03)
+    b.facade(0, 0.32, 0.8, 0.46, 'back', 0.2, 10, FL, 4)
+    house(b, 0, 0.0, 1.1, 0.5, 6, P['white'], P['copper'], 'hip', nf=5, ns=2, arch=True, chim=False, door=False)
+    yf = -0.25
+    b.box(0, yf - 0.12, 0, 0.8, 0.26, 0.07, P['stone'])
+    for k in range(6):
+        b.cyl(-0.33 + k * 0.132, yf - 0.2, 0.07, 0.035, 1.1, P['white'], seg=10)
+    b.box(0, yf - 0.12, 1.17, 0.84, 0.28, 0.07, P['white'])
+    vs = b.box(0, yf - 0.24, 1.24, 0.84, 0.04, 0.26, P['white'])
+    for v in vs:
+        if v.co.z > 1.3:
+            v.co.x *= 0.02
+    for x in (-0.25, 0.0, 0.25):
+        b.box(x, yf - 0.01, 0.1, 0.1, 0.012, 0.25, P['red'])  # doors
+    for x in (-0.48, 0.48):
+        b.cyl(x, -0.48, 0, 0.04, 0.32, P['red'], seg=10)  # poster columns
+        b.dome(x, -0.48, 0.32, 0.05, P['green'], seg=10)
+
+def lm_26(b, W, D):  # Weidenufer: modern riverside villa, three cantilevered glass storeys, pool, willows
+    b.plinth(W, D, P['lawn'])
+    b.box(0.28, -0.32, 0.0, 0.48, 0.32, 0.03, P['water'])
+    for k, (x, y, w, d, c) in enumerate([(-0.15, 0.2, 0.7, 0.6, P['white']), (0.0, 0.12, 0.84, 0.54, P['white']), (-0.08, 0.22, 0.66, 0.52, P['wood'])]):
+        z0 = k * 0.95
+        b.vol(x, y, z0, w, d, 0.85, c, bev=0.02)
+        b.box(x, y - d / 2 - 0.004, z0 + 0.12, w - 0.1, 0.008, 0.6, P['glass3'] if k != 1 else P['warm'])
+        for i in range(4):
+            b.box(x - (w - 0.1) / 2 + (w - 0.1) * i / 3, y - d / 2 - 0.008, z0 + 0.12, 0.012, 0.008, 0.6, P['frame'])
+        b.box(x, y + d / 2 + 0.004, z0 + 0.2, w - 0.2, 0.008, 0.5, P['glass3'])
+        b.box(x, y, z0 + 0.85, w + 0.04, d + 0.04, 0.05, P['frame'])
+    b.tree(-0.4, -0.38, 1.1, 'willow', P['leaf2'])
+    b.tree(0.4, 0.4, 1.1, 'willow', P['leaf2'])
+
+def lm_27(b, W, D):  # Kastanienhof: stately mansion with wings, dormers, a porch and chestnut trees
+    b.plinth(W, D, P['path'])
+    house(b, 0, 0.12, 0.56, 0.64, 9, P['cream'], P['slate'], 'hip', nf=3, balc=True)
+    for s in (-1, 1):
+        house(b, s * 0.43, 0.2, 0.3, 0.5, 6, P['cream'], P['slate'], 'hip', nf=2, ns=2, chim=False, door=False)
+    b.box(0, -0.25, 0, 0.3, 0.14, 0.04, P['stone'])
+    for x in (-0.1, 0.1):
+        b.cyl(x, -0.3, 0.04, 0.02, 0.3, P['white'], seg=8)
+    b.box(0, -0.27, 0.34, 0.3, 0.14, 0.03, P['white'])
+    for x in (-0.45, 0.45):
+        b.tree(x, -0.42, 1.2, 'round', P['leaf3'])
+
+def lm_29(b, W, D):  # Brückenplatz (shallow): two tall arcade houses joined by a glass barrel roof
+    b.plinth(W, D, P['stone'])
+    for x in (-0.38, 0.38):
+        house(b, x, 0.02, 0.42, 0.5, 9, P['cream'], P['slate'], 'mansard', nf=2, ns=2, shopc=(P['navy'], P['white'], P['gold']), chim=False)
+    b.box(0, 0.02, 0, 0.34, 0.5, 0.02, P['stone2'])
+    b.cyl(0, 0.02, 2.1, 0.17, 0.5, P['glass3'], seg=14, axis='y')
+    for y in (-0.2, 0.02, 0.24):
+        b.cyl(0, y, 2.1, 0.175, 0.02, P['iron'], seg=14, axis='y')
+    b.box(0, -0.23, 1.9, 0.36, 0.03, 0.2, P['frame'])
+    b.sign(0, -0.23, 1.75, 0.3, 0.08, P['gold'], P['navy'])
+
+# ============================================================== expensive: gold, pine
+def lm_31(b, W, D):  # Schlosspark (narrow): little castle, a square keep with battlements and a round tower
+    b.plinth(W, D, P['lawn'])
+    b.vol(0, 0.2, 0, 0.5, 0.64, 0.6, P['stone'], bev=0.02)
+    b.facade(0, 0.2, 0.5, 0.64, 'front', 0.15, 1, 0.3, 2, arch=True)
+    tower(b, -0.06, 0.28, 0.38, 0.6, 2.4, P['stone'], cap='battlements')
+    tower(b, 0.17, -0.08, 0.2, 0, 3.6, P['white'], cap='spire', capc=P['navy'], round_=True)
+    b.box(0.17, -0.08, 4.3, 0.006, 0.006, 0.2, P['iron'])
+    b.box(0.21, -0.08, 4.42, 0.08, 0.005, 0.06, P['red'])
+    b.box(0, -0.13, 0, 0.16, 0.02, 0.24, P['dwood'])
+    for x in (-0.2, 0.2):
+        b.tree(x, -0.45, 0.8, 'cone', P['leaf3'])
+
+def lm_32(b, W, D):  # Orangerie: long glass palm house with a tall central glass dome on a drum
+    b.plinth(W, D, P['lawn'])
+    b.vol(0, 0.15, 0, 1.1, 0.52, 0.7, P['glass3'], bev=0.02)
+    for i in range(9):
+        b.box(-0.55 + i * 0.1375, 0.15 - 0.27, 0, 0.02, 0.02, 0.7, P['frame'])
+    b.gable(0, 0.15, 0.7, 1.1, 0.52, 0.22, P['glass3'], along='x', over=0.02)
+    b.cyl(0, 0.15, 0.7, 0.3, 0.9, P['white'], seg=18)
+    b.cyl(0, 0.15, 1.0, 0.305, 0.45, P['glass3'], seg=18)
+    b.dome(0, 0.15, 1.6, 0.36, P['glass3'], seg=18)
+    for k in range(8):
+        a = k / 8 * math.tau
+        b.box(math.cos(a) * 0.3, 0.15 + math.sin(a) * 0.3, 0.7, 0.02, 0.02, 0.9, P['frame'])
+    b.cyl(0, 0.15, 1.6, 0.37, 0.03, P['frame'], seg=18)
+    b.cyl(0, 0.15, 1.95, 0.06, 0.25, P['gold'], seg=10, r2=0.0)
+    b.ball(0, 0.15, 2.2, 0.03, P['gold'], seg=6)
+    for x in (-0.4, 0.4):
+        b.cyl(x, -0.38, 0, 0.07, 0.1, P['terracotta'], seg=10, r2=0.08)
+        b.cyl(x, -0.38, 0.1, 0.02, 0.45, P['wood'], seg=6)
+        for k in range(6):
+            a = k / 6 * math.tau
+            vs = b.box(x + math.cos(a) * 0.1, -0.38 + math.sin(a) * 0.1, 0.5, 0.2, 0.05, 0.012, P['leaf'], rz=a)
+
+def lm_34(b, W, D):  # Rathausplatz: grand town hall with a tall clock tower and a spire
+    b.plinth(W, D, P['stone'])
+    house(b, -0.12, 0.12, 0.86, 0.68, 9, P['stone'], P['slate'], 'mansard', nf=4, arch=True, balc=True, chim=False)
+    tower(b, 0.42, 0.0, 0.3, 0, 4.4, P['stone'], cap='spire', capc=P['copper'], clk=True)
+    for x in (-0.4, 0.15):
+        b.cyl(x, -0.42, 0, 0.012, 0.55, P['iron'], seg=6)
+        b.box(x + 0.06, -0.42, 0.45, 0.1, 0.006, 0.07, P['red'])
+
+def lm_37(b, W, D):  # Kronenallee: luxury office tower with setbacks and a golden crown
+    b.plinth(W, D, P['stone'])
+    b.vol(0, 0.05, 0, 1.0, 0.9, 1.6, P['navy'], bev=0.03)
+    b.allsides(0, 0.05, 1.0, 0.9, 0.12, 5, FL, 6, 5, ww=0.1, wh=0.18, lit=0.4, frame=P['gold'])
+    b.box(0, 0.05, 1.6, 1.04, 0.94, 0.05, P['gold'])
+    b.vol(0, 0.08, 1.65, 0.76, 0.7, 2.4, P['navy'], bev=0.03)
+    b.allsides(0, 0.08, 0.76, 0.7, 1.7, 8, FL, 4, 4, ww=0.1, wh=0.18, lit=0.45, frame=P['gold'])
+    b.box(0, 0.08, 4.05, 0.8, 0.74, 0.05, P['gold'])
+    b.vol(0, 0.1, 4.1, 0.5, 0.46, 1.0, P['navy'], bev=0.03)
+    b.allsides(0, 0.1, 0.5, 0.46, 4.15, 3, FL, 3, 3, ww=0.09, wh=0.18, lit=0.5, frame=P['gold'])
+    b.box(0, 0.1, 5.1, 0.54, 0.5, 0.05, P['gold'])
+    for k in range(8):
+        a = k / 8 * math.tau
+        b.cyl(math.cos(a) * 0.2, 0.1 + math.sin(a) * 0.18, 5.15, 0.035, 0.24, P['gold'], seg=6, r2=0.0)
+    b.dome(0, 0.1, 5.15, 0.16, P['gold'], seg=12)
+    b.ball(0, 0.1, 5.35, 0.05, P['red'], seg=8)
+    b.door(0, 0.05 - 0.45, w=0.2, h=0.25, canopy=P['gold'])
+
+def lm_39(b, W, D):  # Goldene Terrasse (shallow): slender landmark tower with golden terraces and a spire
+    b.plinth(W, D, P['stone'])
+    b.vol(0, 0.02, 0, 1.0, 0.5, 0.7, P['white'], bev=0.03)
+    b.box(0, 0.02 - 0.25 - 0.004, 0.08, 0.8, 0.008, 0.5, P['warm'])
+    z = 0.7
+    for k, (w, d, h) in enumerate([(0.62, 0.46, 1.4), (0.5, 0.4, 1.4), (0.38, 0.32, 1.2), (0.26, 0.24, 0.8)]):
+        b.box(0, 0.02, z, w + 0.1, d + 0.06, 0.05, P['gold'])
+        for x in (-1, 1):
+            b.ball(x * (w / 2 + 0.02), 0.02 - d / 2 - 0.01, z + 0.08, 0.04, P['leaf2'], seg=6)
+        b.vol(0, 0.02, z + 0.05, w, d, h, P['white'], bev=0.03)
+        b.allsides(0, 0.02, w, d, z + 0.1, int(h / FL), FL, max(2, int(w / 0.13)), 2, ww=0.08, wh=0.18, lit=0.5, frame=P['gold'])
+        z += h + 0.05
+    b.box(0, 0.02, z, 0.3, 0.28, 0.05, P['gold'])
+    b.cyl(0, 0.02, z + 0.05, 0.08, 0.9, P['gold'], seg=10, r2=0.0)
+    b.ball(0, 0.02, z + 0.4, 0.06, P['gold'], seg=10)
+
+# ============================================================== stations
+def lm_5(b, W, D):  # Nordtor Bahnhof: tall brick station hall, a clock tower, platform canopy, red train
+    b.plinth(W, D, P['platform'])
+    tracks(b, -0.38, W, n=1)
+    train(b, -0.04, -0.38, 3, P['train1'], P['white'])
+    platform(b, -0.17, W)
+    for x in (-0.45, -0.15, 0.15, 0.45):
+        b.cyl(x, -0.17, 0.077, 0.016, 0.45, P['iron'], seg=8)
+    b.vol(0, -0.27, 0.52, W, 0.4, 0.04, P['slate'], bev=0.015)
+    house(b, -0.14, 0.27, 0.86, 0.6, 6, P['brickred'], P['slate'], 'gable', 'x', arch=True, nf=4, ns=2, chim=False)
+    b.sign(-0.14, 0.27 - 0.3, 0.5, 0.6, 0.1, P['navy'], P['white'])
+    tower(b, 0.42, 0.3, 0.3, 0, 3.4, P['brickred'], cap='pyramid', capc=P['copper'], clk=True)
+
+def lm_15(b, W, D):  # Ostufer Halt: timber station house with a lookout tower, long canopy, blue tram
+    b.plinth(W, D, P['lawn'])
+    tracks(b, -0.4, W, n=1)
+    train(b, -0.05, -0.4, 3, P['train2'], P['yellow'], s=0.95)
+    platform(b, -0.16, W, 0.24)
+    for x in (-0.5, -0.2, 0.1, 0.4):
+        b.box(x, -0.24, 0.077, 0.03, 0.03, 0.5, P['wood'])
+    b.gable(0, -0.18, 0.58, W - 0.02, 0.38, 0.16, P['red'], along='x', over=0.02)
+    house(b, -0.18, 0.3, 0.66, 0.5, 4, P['sage'], P['red'], 'gable', 'x', nf=3, ns=2, dormers=2)
+    tower(b, 0.38, 0.32, 0.24, 0, 2.3, P['wood'], cap='pyramid', capc=P['red'], clk=True)
+    b.box(0.55, 0.0, 0.0, 0.03, 0.03, 1.0, P['iron'])  # signal
+    b.box(0.55, -0.02, 0.88, 0.08, 0.03, 0.18, P['black'])
+    b.cyl(0.55, -0.036, 0.99, 0.025, 0.006, P['red'], seg=10, axis='y')
+    b.cyl(0.55, -0.036, 0.93, 0.025, 0.006, P['green'], seg=10, axis='y')
+
+def lm_25(b, W, D):  # Südmarkt Bahnhof: grand glass train shed behind a stone front with twin towers and a gold express
+    b.plinth(W, D, P['platform'])
+    tracks(b, -0.24, W, n=2, gap=0.26)
+    train(b, 0.0, -0.37, 3, P['train3'], P['navy'])
+    b.cyl(0, -0.24, 0.0, 0.37, W, P['glass3'], seg=22, axis='x')
+    for x in (-0.55, -0.3, -0.05, 0.2, 0.45):
+        b.cyl(x, -0.24, 0.0, 0.38, 0.03, P['iron'], seg=22, axis='x')
+    for v in b.bm.verts:
+        v.co.z = max(v.co.z, 0.0)
+    house(b, 0, 0.42, W - 0.12, 0.34, 7, P['stone'], P['copper'], 'flat', arch=True, nf=6, ns=1, chim=False, door=False)
+    for x in (-0.48, 0.48):
+        tower(b, x, 0.42, 0.22, 0, 3.0, P['stone'], cap='dome', capc=P['copper'])
+    clock(b, 0, 0.42 + 0.18, 1.7, 0.16, (0, 1))
+    b.box(0, 0.42 + 0.18, 0.5, 0.6, 0.012, 0.1, P['navy'])
+
+def lm_35(b, W, D):  # Westhafen Bahnhof: modern glass station hall, a tall tower with a lit sign, green train
+    b.plinth(W, D, P['concrete'])
+    tracks(b, -0.38, W, n=1)
+    train(b, -0.04, -0.38, 3, P['green'], P['white'])
+    platform(b, -0.17, W)
+    b.vol(0, -0.2, 0.6, W, 0.48, 0.04, P['white'], bev=0.015)
+    for x in (-0.5, 0.0, 0.5):
+        b.box(x, -0.17, 0.077, 0.03, 0.03, 0.53, P['white'])
+    b.vol(-0.16, 0.3, 0, 0.82, 0.56, 1.5, P['glass3'], bev=0.02)
+    for i in range(6):
+        b.box(-0.57 + i * 0.164, 0.3 - 0.285, 0, 0.02, 0.012, 1.5, P['white'])
+    for z in (0.5, 1.0, 1.5):
+        b.box(-0.16, 0.3, z - 0.02, 0.84, 0.58, 0.03, P['white'])
+    b.vol(0.42, 0.3, 0, 0.3, 0.3, 4.2, P['white'], bev=0.03)
+    b.allsides(0.42, 0.3, 0.3, 0.3, 0.1, 13, FL, 1, 1, ww=0.1, wh=0.2, lit=0.5)
+    b.box(0.42, 0.3 - 0.16, 3.6, 0.26, 0.02, 0.5, P['warm'])  # light sign
+    b.box(0.42, 0.3, 4.2, 0.34, 0.34, 0.05, P['green'])
+    b.cyl(0.42, 0.3, 4.25, 0.01, 0.4, P['iron'], seg=6)
 
 # ============================================================== utilities
-def lm_12(b, W, D):  # Stadtwerke Strom: turbine hall, two tall chimneys, transformer yard, pylon
+def lm_12(b, W, D):  # Stadtwerke Strom: tall turbine hall, two banded chimneys, transformers and a pylon
     b.plinth(W, D, P['concrete'])
-    b.vol(-0.1, 0.18, 0, 0.92, 0.62, 0.72, P['brickred'])
-    b.allsides(-0.1, 0.18, 0.92, 0.62, 0.25, 1, 0.4, 5, 3, ww=0.09, wh=0.3, arch=True, lit=0.6)
-    b.cornice(-0.1, 0.18, 0.71, 0.92, 0.62, P['stone'])
-    for k in range(4):
-        b.gable(-0.42 + k * 0.215, 0.18, 0.74, 0.215, 0.62, 0.14, P['slate'], along='y', over=0.0)
-    b.sign(-0.1, -0.13, 0.5, 0.5, 0.06, P['yellow'], P['black'])
-    for x in (-0.3, 0.08):
-        b.cyl(x, 0.3, 0.88, 0.08, 1.3, P['brickred'], seg=12, r2=0.06)
-        b.cyl(x, 0.3, 2.0, 0.07, 0.06, P['white'], seg=12)
-        b.cyl(x, 0.3, 2.06, 0.065, 0.04, P['brickred'], seg=12)
-        b.ball(x + 0.04, 0.3, 2.25, 0.08, P['white'], seg=8)
-    # transformer yard with a fence
-    for i in range(3):
-        b.box(-0.35 + i * 0.22, -0.4, 0.012, 0.14, 0.14, 0.16, P['concrete'])
+    house(b, 0.1, 0.18, 0.8, 0.6, 5, P['brickred'], P['slate'], 'gable', 'x', arch=True, nf=4, ns=2, chim=False)
+    b.sign(0.1, 0.18 - 0.3, 0.5, 0.2, 0.12, P['yellow'], P['black'])
+    for y in (0.35, 0.0):
+        b.cyl(-0.45, y, 0, 0.09, 3.6, P['stone2'], seg=14, r2=0.07)
+        for z in (2.6, 3.1):
+            b.cyl(-0.45, y, z, 0.085, 0.16, P['red'], seg=14)
+        b.cyl(-0.45, y, 3.6, 0.08, 0.05, P['black'], seg=14)
+    for x in (0.0, 0.25):
+        b.vol(x, -0.38, 0, 0.16, 0.12, 0.18, P['concrete'], bev=0.01)
         for k in range(3):
-            b.cyl(-0.35 + i * 0.22 + (k - 1) * 0.04, -0.4, 0.17, 0.012, 0.1, P['white'], seg=6)
-    b.box(-0.13, -0.52, 0.012, 0.8, 0.008, 0.12, P['iron'])
-    # pylon
-    px, py = 0.42, -0.3
-    for sx in (-1, 1):
-        for sy in (-1, 1):
-            vs = b.box(px + sx * 0.06, py + sy * 0.06, 0.012, 0.02, 0.02, 1.2, P['iron'])
+            b.cyl(x - 0.05 + k * 0.05, -0.38, 0.18, 0.012, 0.08, P['white'], seg=6)
+    for s in (-1, 1):
+        for t in (-1, 1):
+            vs = b.box(0.46 + s * 0.08, -0.4 + t * 0.08, 0, 0.02, 0.02, 1.5, P['iron'])
             for v in vs:
-                t = v.co.z / 1.2
-                v.co.x -= sx * 0.05 * t
-                v.co.y -= sy * 0.05 * t
-    for z in (0.75, 1.0):
-        b.box(px, py, z, 0.34, 0.02, 0.02, P['iron'])
-    b.box(px, py, 1.2, 0.04, 0.04, 0.08, P['iron'])
+                if v.co.z > 0.5:
+                    v.co.x -= s * 0.06 * (v.co.z / 1.5)
+                    v.co.y -= t * 0.06 * (v.co.z / 1.5)
+    b.box(0.46, -0.4, 1.3, 0.28, 0.03, 0.03, P['iron'])
 
-def lm_28(b, W, D):  # Wasserwerk: water tower on a brick shaft, pump house and settling tanks
-    b.plinth(W, D, P['lawn'])
-    tx, ty = 0.3, 0.2
-    b.cyl(tx, ty, 0, 0.16, 1.15, P['brickred'], seg=16)
-    for z in (0.4, 0.8):
-        b.window(tx, ty - 0.16, z, 0.05, 0.12, (1, 0), (0, -1), lit=z > 0.5, arch=True)
-    b.cyl(tx, ty, 1.15, 0.3, 0.06, P['stone'], seg=20)
-    b.cyl(tx, ty, 1.21, 0.28, 0.36, P['mblue'], seg=20)
+def lm_28(b, W, D):  # Wasserwerk: water tower on a tall brick shaft, pump house, settling tanks
+    b.plinth(W, D, P['concrete'])
+    b.cyl(0.18, 0.18, 0, 0.22, 3.2, P['brickred'], seg=18, r2=0.18)
+    for z in (0.8, 1.6, 2.4):
+        b.cyl(0.18, 0.18, z, 0.22, 0.04, P['stone'], seg=18)
+        b.box(0.18, 0.18 - 0.2, z + 0.15, 0.06, 0.02, 0.2, P['glass'])
+    b.cyl(0.18, 0.18, 3.2, 0.42, 0.65, P['cream'], seg=20)
     for k in range(10):
         a = k / 10 * math.tau
-        b.box(tx + math.cos(a) * 0.282, ty + math.sin(a) * 0.282, 1.21, 0.02, 0.02, 0.36, P['frame'])
-    b.cyl(tx, ty, 1.57, 0.31, 0.04, P['stone'], seg=20)
-    b.cyl(tx, ty, 1.61, 0.3, 0.3, P['copper'], seg=20, r2=0.04)
-    b.cyl(tx, ty, 1.91, 0.04, 0.1, P['copper'], seg=8)
-    b.vol(-0.3, 0.2, 0, 0.5, 0.5, 0.55, P['stone'])
-    b.allsides(-0.3, 0.2, 0.5, 0.5, 0.12, 1, 0.3, 2, 2, arch=True, lit=0.3)
-    b.door(-0.3, -0.05, w=0.1, h=0.2)
-    b.gable(-0.3, 0.2, 0.55, 0.5, 0.5, 0.24, P['roofred'], along='x')
-    for x in (-0.3, 0.15):
-        b.cyl(x, -0.38, 0.012, 0.17, 0.08, P['concrete'], seg=18)
-        b.cyl(x, -0.38, 0.092, 0.15, 0.004, P['water'], seg=18)
-    b.cyl(-0.07, -0.38, 0.05, 0.015, 0.3, P['iron'], seg=6, axis='x')
+        b.box(0.18 + math.cos(a) * 0.42, 0.18 + math.sin(a) * 0.42, 3.2, 0.02, 0.02, 0.65, P['frame'])
+    b.cyl(0.18, 0.18, 3.85, 0.46, 0.42, P['copper'], seg=20, r2=0.04)
+    b.ball(0.18, 0.18, 4.29, 0.04, P['gold'], seg=6)
+    house(b, -0.32, -0.2, 0.46, 0.4, 3, P['brickred'], P['slate'], 'gable', 'x', nf=2, ns=1, arch=True, chim=False)
+    for x in (-0.38, 0.38):
+        b.cyl(x, 0.4 if x > 0 else 0.35, 0, 0.13, 0.1, P['concrete'], seg=14)
+        b.cyl(x, 0.4 if x > 0 else 0.35, 0.1, 0.11, 0.005, P['water'], seg=14)
+    for x in (0.18, 0.45):
+        b.tree(x, -0.42, 0.9, 'round', P['leaf'])
 
 LANDMARKS = {int(k[3:]): v for k, v in globals().items() if k.startswith('lm_')}
 
@@ -911,318 +824,286 @@ def footprint(i):
     return NARROW if k == 1 else SHALLOW if k == 9 else FULL
 
 # ============================================================== houses & hotel
-# house lot on the colour bar: up to 4 side by side across the space -> 0.3 wide, 0.38 deep (board
-# units before the board scale). Real proportions: storeys ~0.17, pitched roofs with eaves, fascia,
-# gutters and a ridge, framed windows with mullions and sills (shutters on the cottage), a panelled
-# door with a step and lamp, a stone foundation, small front garden details.
-HW, HD = 0.28, 0.46  # big houses: they stand on their own strip in front of the street landmark
-ST = 0.22  # storey
+# Big houses on their own strip in front of each street (0.29 slot across the space, the whole strip
+# deep): chunky three- and four-storey town houses about twice as tall as the figures, soft bevels,
+# big framed windows (some lit), awnings, flower boxes, balconies. house_<style>_walls is white and
+# tinted per house by the game; house_<style>_detail carries its own colours.
+HW, HD = 0.28, 0.64
+ST = 0.26  # storey
 
 def hwin(d, px, py, z, ww, wh, ax, nrm, lit=False, shutters=None, frame=None):
     """framed window with a cross mullion and a sill (+ optional shutters)"""
     fx, fy = ax
     nx, ny = nrm
     frame = frame or P['frame']
-    lw = lambda a: a if fx else 0.01
-    ld = lambda a: a if fy else 0.01
-    d.box(px + nx * 0.004, py + ny * 0.004, z - 0.008, lw(ww + 0.018), ld(ww + 0.018), wh + 0.016, frame)
-    d.box(px + nx * 0.008, py + ny * 0.008, z, lw(ww), ld(ww), wh, P['warm'] if lit else P['glass'])
-    d.box(px + nx * 0.011, py + ny * 0.011, z, lw(0.006), ld(0.006), wh, frame)
-    d.box(px + nx * 0.011, py + ny * 0.011, z + wh * 0.58, lw(ww), ld(ww), 0.006, frame)
-    d.box(px + nx * 0.014, py + ny * 0.014, z - 0.016, (ww + 0.03) if fx else 0.026, (ww + 0.03) if fy else 0.026, 0.008, P['stone'])
+    lw = lambda a: a if fx else 0.012
+    ld = lambda a: a if fy else 0.012
+    d.box(px + nx * 0.005, py + ny * 0.005, z - 0.01, lw(ww + 0.024), ld(ww + 0.024), wh + 0.02, frame)
+    d.box(px + nx * 0.009, py + ny * 0.009, z, lw(ww), ld(ww), wh, P['warm'] if lit else P['glass'])
+    d.box(px + nx * 0.013, py + ny * 0.013, z, lw(0.008), ld(0.008), wh, frame)
+    d.box(px + nx * 0.013, py + ny * 0.013, z + wh * 0.62, lw(ww), ld(ww), 0.008, frame)
+    d.box(px + nx * 0.017, py + ny * 0.017, z - 0.02, (ww + 0.036) if fx else 0.03, (ww + 0.036) if fy else 0.03, 0.01, P['stone'])
     if shutters:
         for s in (-1, 1):
-            o = s * (ww / 2 + 0.02)
-            d.box(px + fx * o + nx * 0.006, py + fy * o + ny * 0.006, z - 0.004, lw(0.022), ld(0.022), wh + 0.008, shutters)
+            o = s * (ww / 2 + 0.024)
+            d.box(px + fx * o + nx * 0.008, py + fy * o + ny * 0.008, z - 0.004, lw(0.026), ld(0.026), wh + 0.008, shutters)
 
-def hdoor(d, x, yf, w=0.06, h=0.12, c=None, lamp=True):
-    d.box(x, yf - 0.004, 0.02, w + 0.02, 0.008, h + 0.012, P['frame'])
-    d.box(x, yf - 0.008, 0.02, w, 0.008, h, c or P['dwood'])
-    d.box(x, yf - 0.012, 0.02 + h * 0.62, w * 0.6, 0.004, h * 0.22, P['glass2'])
-    d.ball(x + w * 0.3, yf - 0.013, 0.02 + h * 0.45, 0.005, P['gold'], seg=6)
-    d.box(x, yf - 0.03, 0, w + 0.05, 0.05, 0.02, P['stone2'])  # step
+def hdoor(d, x, yf, w=0.065, h=0.17, c=None, lamp=True):
+    d.box(x, yf - 0.005, 0.025, w + 0.024, 0.01, h + 0.014, P['frame'])
+    d.box(x, yf - 0.01, 0.025, w, 0.01, h, c or P['dwood'])
+    d.box(x, yf - 0.016, 0.025 + h * 0.6, w * 0.6, 0.004, h * 0.24, P['glass2'])
+    d.ball(x + w * 0.32, yf - 0.017, 0.025 + h * 0.45, 0.006, P['gold'], seg=6)
+    d.box(x, yf - 0.035, 0, w + 0.05, 0.05, 0.025, P['stone2'])  # step
     if lamp:
-        d.box(x + w / 2 + 0.02, yf - 0.012, 0.02 + h * 0.7, 0.014, 0.014, 0.022, P['warm'])
+        d.box(x + w / 2 + 0.022, yf - 0.014, 0.025 + h * 0.72, 0.016, 0.016, 0.026, P['warm'])
 
 def eaves(d, x, y, z, w, d_, along, over):
-    """fascia boards and a gutter along both eaves of a gable roof running along `along`"""
+    """fascia boards and a gutter along both eaves of a roof running along `along`"""
     if along == 'y':
         for s in (-1, 1):
-            d.box(x + s * (w / 2 + over), y, z - 0.012, 0.01, d_ + 2 * over, 0.02, P['frame'])
-            d.cyl(x + s * (w / 2 + over + 0.008), y, z - 0.012, 0.007, d_ + 2 * over, P['iron'], seg=6, axis='y')
+            d.box(x + s * (w / 2 + over), y, z - 0.014, 0.012, d_ + 2 * over, 0.024, P['frame'])
+            d.cyl(x + s * (w / 2 + over + 0.01), y, z - 0.014, 0.009, d_ + 2 * over, P['iron'], seg=6, axis='y')
     else:
         for s in (-1, 1):
-            d.box(x, y + s * (d_ / 2 + over), z - 0.012, w + 2 * over, 0.01, 0.02, P['frame'])
-            d.cyl(x, y + s * (d_ / 2 + over + 0.008), z - 0.012, 0.007, w + 2 * over, P['iron'], seg=6, axis='x')
+            d.box(x, y + s * (d_ / 2 + over), z - 0.014, w + 2 * over, 0.012, 0.024, P['frame'])
+            d.cyl(x, y + s * (d_ / 2 + over + 0.01), z - 0.014, 0.009, w + 2 * over, P['iron'], seg=6, axis='x')
 
-def foundation(w, x, y, ww, dd):
-    w.box(x, y, 0, ww + 0.012, dd + 0.012, 0.025, P['stone2'])
+def foundation(d, x, y, ww, dd):
+    d.box(x, y, 0, ww + 0.016, dd + 0.016, 0.03, P['stone2'])
 
-def house_cottage(w, d):
-    # one and a half storeys under a steep tiled gable (ridge front to back), shutters, chimney, hedge
-    W, D, H = HW - 0.02, HD - 0.08, 0.36
-    y0 = 0.02
-    foundation(d, 0, y0, W, D)
-    w.vol(0, y0, 0.025, W, D, H - 0.025, P['white'], bev=0.006)
-    d.gable(0, y0, H, W, D, 0.26, P['roofred'], along='y', over=0.022)
-    d.box(0, y0, H + 0.256, 0.02, D + 0.05, 0.012, P['droof'])  # ridge cap
-    eaves(d, 0, y0, H, W, D, 'y', 0.022)
-    yf = y0 - D / 2
-    hdoor(d, 0.07, yf, w=0.055, h=0.13)
-    hwin(d, -0.065, yf, 0.09, 0.06, 0.07, (1, 0), (0, -1), lit=True, shutters=P['green'])
-    # gable window in the attic, front and back
-    hwin(d, 0, yf, H + 0.04, 0.045, 0.055, (1, 0), (0, -1), lit=False)
-    hwin(d, 0, y0 + D / 2, H + 0.04, 0.045, 0.055, (-1, 0), (0, 1))
-    for side in ('left', 'right'):
-        (cx, cy), ax, nrm = d._face(side, 0, y0, W, D)
-        for o in (-0.06, 0.06):
-            hwin(d, cx + ax[0] * o, cy + ax[1] * o, 0.09, 0.05, 0.07, ax, nrm, shutters=P['green'])
-    d.chimney(-0.07, y0 + 0.07, H + 0.04, 0.22, P['brickred'])
-    # little front garden: hedge corners and a flower box
-    for x in (-0.12, 0.12):
-        d.box(x, yf - 0.05, 0, 0.05, 0.035, 0.04, P['leaf3'])
-    d.box(-0.065, yf - 0.015, 0.07, 0.07, 0.016, 0.014, P['wood'])
-    for k in range(4):
-        d.ball(-0.09 + k * 0.016, yf - 0.015, 0.088, 0.008, P['pink'] if k % 2 else P['yellow'], seg=5)
+def flowerbox(d, x, yf, z, w):
+    d.box(x, yf - 0.02, z, w, 0.03, 0.024, P['wood'])
+    n = max(2, int(w / 0.019))
+    for k in range(n):
+        d.ball(x - w / 2 + w * (k + 0.5) / n, yf - 0.02, z + 0.03, 0.012, (P['pink'], P['yellow'], P['red'])[k % 3], seg=5)
 
-def house_town(w, d):
-    # narrow three-storey town house: rendered walls, string courses, slate mansard with dormers
-    W, D = HW - 0.03, HD - 0.06
-    y0 = 0.01
-    H = 0.025 + 3 * ST
-    foundation(d, 0, y0, W, D)
-    w.vol(0, y0, 0.025, W, D, H - 0.025, P['white'], bev=0.006)
-    yf = y0 - D / 2
-    # ground floor: door with fanlight and a shop-style window
-    hdoor(d, -0.07, yf, w=0.06, h=0.13, c=P['navy'])
-    hwin(d, 0.05, yf, 0.06, 0.11, 0.09, (1, 0), (0, -1), lit=True)
-    for f in (1, 2):
-        z = 0.025 + f * ST + 0.04
-        d.box(0, yf - 0.004, 0.025 + f * ST, W + 0.006, 0.01, 0.012, P['stone'])  # string course
-        for x in (-0.075, 0.075):
-            hwin(d, x, yf, z, 0.05, 0.085, (1, 0), (0, -1), lit=(f + (x > 0)) % 3 == 0)
-    # little iron balcony on the first floor
-    d.box(0.075, yf - 0.025, 0.025 + ST + 0.035, 0.08, 0.05, 0.008, P['stone'])
-    d.box(0.075, yf - 0.048, 0.025 + ST + 0.043, 0.08, 0.004, 0.04, P['iron'])
-    for f in range(3):
-        z = 0.025 + f * ST + 0.045
-        hwin(d, 0, y0 + D / 2, z, 0.05, 0.08, (-1, 0), (0, 1))
+def back_and_sides(d, y0, W, D, z0, floors, nb=2, ns=3, ww=0.06, wh=0.12, lit=0.3, shutters=None):
+    for f in range(floors):
+        z = z0 + f * ST
+        for k in range(nb):
+            x = (k - (nb - 1) / 2) * (W * 0.8 / nb)
+            hwin(d, x, y0 + D / 2, z, ww, wh, (-1, 0), (0, 1), lit=d.rng.random() < lit, shutters=shutters)
         for side in ('left', 'right'):
             (cx, cy), ax, nrm = d._face(side, 0, y0, W, D)
-            hwin(d, cx, cy, z, 0.045, 0.08, ax, nrm, lit=f == 1 and side == 'left')
-    d.cornice(0, y0, H, W, D, t=0.02, o=0.012)
-    d.mansard(0, y0, H + 0.02, W, D, 0.13, P['slate'], inset=0.05)
-    # dormers on the front and a chimney stack
+            for k in range(ns):
+                o = (k - (ns - 1) / 2) * (D * 0.78 / ns)
+                hwin(d, cx + ax[0] * o, cy + ax[1] * o, z, ww * 0.85, wh, ax, nrm, lit=d.rng.random() < lit, shutters=shutters)
+
+def house_cottage(w, d):
+    # tall canal house: three storeys under a stepped gable facing the street, a shop window with a
+    # striped awning, shutters and flower boxes, a hoist beam in the gable
+    W, D = HW - 0.02, HD - 0.04
+    y0 = 0.0
+    H = 0.03 + 3 * ST
+    foundation(d, 0, y0, W, D)
+    w.vol(0, y0, 0.025, W, D, H - 0.025, P['white'], bev=0.01)
+    d.gable(0, y0, H, W - 0.03, D - 0.1, 0.34, P['roofred'], along='y', over=0.012)
+    eaves(d, 0, y0, H, W - 0.03, D - 0.1, 'y', 0.012)
+    for yf_, s in ((y0 - D / 2, 1), (y0 + D / 2, -1)):
+        z = H
+        for sw, sh in ((W, 0.1), (W * 0.72, 0.1), (W * 0.46, 0.1), (W * 0.22, 0.09)):
+            w.box(0, yf_ + s * 0.03, z, sw, 0.06, sh, P['white'])
+            d.box(0, yf_ + s * 0.03, z + sh, sw + 0.014, 0.074, 0.014, P['stone'])
+            z += sh
+    yf = y0 - D / 2
+    d.box(0, yf - 0.035, H + 0.3, 0.022, 0.08, 0.022, P['dwood'])  # hoist beam
+    hwin(d, 0, yf, H + 0.07, 0.07, 0.11, (1, 0), (0, -1), lit=True)
+    # ground floor: shop window, door, awning
+    d.box(-0.04, yf - 0.006, 0.04, 0.15, 0.012, 0.165, P['frame'])
+    d.box(-0.04, yf - 0.013, 0.05, 0.13, 0.008, 0.145, P['warm'])
+    d.box(-0.04, yf - 0.016, 0.05, 0.008, 0.006, 0.145, P['frame'])
+    hdoor(d, 0.085, yf, w=0.06, h=0.175, c=P['green'])
+    d.awning(-0.04, yf, 0.215, 0.17, P['red'], P['white'], n=5)
+    for f in (1, 2):
+        for x in (-0.065, 0.065):
+            z = 0.03 + f * ST + 0.05
+            hwin(d, x, yf, z, 0.064, 0.14, (1, 0), (0, -1), lit=(f + (x > 0)) % 2 == 0, shutters=P['green'])
+            flowerbox(d, x, yf, z - 0.04, 0.08)
+    back_and_sides(d, y0, W, D, 0.08, 3, shutters=P['green'])
+    d.chimney(0.06, y0 + 0.17, H + 0.14, 0.22, P['brickred'])
+
+def house_town(w, d):
+    # four-storey city town house: stone ground floor with a café and awning, string courses, tall
+    # windows with cornice caps, an iron balcony, slate mansard with dormers, two chimney stacks
+    W, D = HW - 0.02, HD - 0.04
+    y0 = 0.0
+    H = 0.03 + 4 * ST
+    foundation(d, 0, y0, W, D)
+    w.vol(0, y0, 0.025, W, D, H - 0.025, P['white'], bev=0.01)
+    yf = y0 - D / 2
+    d.box(0, yf - 0.002, 0.025, W + 0.012, 0.016, ST - 0.02, P['stone'])  # stone ground floor front
+    g = yf - 0.01
+    d.box(0.035, g - 0.002, 0.045, 0.16, 0.008, 0.16, P['frame'])
+    d.box(0.035, g - 0.008, 0.055, 0.14, 0.006, 0.14, P['warm'])
+    hdoor(d, -0.09, g, w=0.055, h=0.18, c=P['navy'])
+    d.awning(0.035, g, 0.215, 0.18, P['green'], P['cream'], n=5)
+    for f in (1, 2, 3):
+        zc = 0.03 + f * ST
+        d.box(0, yf - 0.006, zc - 0.006, W + 0.01, 0.014, 0.014, P['stone'])  # string course
+        for x in (-0.065, 0.065):
+            hwin(d, x, yf, zc + 0.05, 0.062, 0.15, (1, 0), (0, -1), lit=(f * 3 + (x > 0)) % 4 == 0)
+            d.box(x, yf - 0.012, zc + 0.215, 0.09, 0.022, 0.014, P['stone'])  # window cap
+    d.balcony(0, yf, 0.03 + ST + 0.03, 0.24)
+    back_and_sides(d, y0, W, D, 0.08, 4, ns=3)
+    d.cornice(0, y0, H, W, D, t=0.024, o=0.014)
+    d.mansard(0, y0, H + 0.024, W, D, 0.2, P['slate'], inset=0.06)
     for x in (-0.06, 0.06):
-        d.box(x, yf + 0.04, H + 0.03, 0.06, 0.05, 0.08, P['frame'])
-        d.box(x, yf + 0.014, H + 0.045, 0.036, 0.004, 0.05, P['glass'])
-        d.gable(x, yf + 0.04, H + 0.11, 0.06, 0.05, 0.035, P['slate'], along='y', over=0.008)
-    d.chimney(0.09, y0 + 0.08, H + 0.08, 0.13, P['brickred'])
+        d.box(x, yf + 0.05, H + 0.04, 0.07, 0.06, 0.1, P['frame'])
+        d.box(x, yf + 0.018, H + 0.055, 0.044, 0.004, 0.065, P['warm'] if x > 0 else P['glass'])
+        d.gable(x, yf + 0.05, H + 0.14, 0.07, 0.06, 0.045, P['slate'], along='y', over=0.01)
+    for x in (-0.1, 0.1):
+        d.chimney(x, y0 + 0.2, H + 0.12, 0.16, P['brickred'])
 
 def house_villa(w, d):
-    # two-storey villa: hipped roof with deep eaves, columned porch carrying a balcony, bay window
-    W, D = HW - 0.01, HD - 0.1
-    y0 = 0.04
-    H = 0.025 + 2 * ST + 0.02
+    # three-storey villa with a round corner tower, hipped roof with deep eaves, a columned porch
+    # carrying a balcony, shrubs by the steps
+    W, D = HW - 0.04, HD - 0.08
+    y0 = 0.03
+    H = 0.03 + 3 * ST
     foundation(d, 0, y0, W, D)
-    w.vol(0, y0, 0.025, W, D, H - 0.025, P['white'], bev=0.008)
-    d.cornice(0, y0, H, W, D, t=0.016, o=0.01)
-    d.hip(0, y0, H + 0.016, W, D, 0.15, P['slate'], over=0.035)
-    eaves(d, 0, y0, H + 0.016, W, D, 'x', 0.035)
+    w.vol(0, y0, 0.025, W, D, H - 0.025, P['white'], bev=0.012)
+    d.cornice(0, y0, H, W, D, t=0.02, o=0.012)
+    d.hip(0, y0, H + 0.02, W, D, 0.22, P['slate'], over=0.04)
+    eaves(d, 0, y0, H + 0.02, W, D, 'x', 0.04)
     yf = y0 - D / 2
-    # porch: steps, two columns, a flat roof that is the balcony above
-    d.box(0, yf - 0.035, 0, 0.13, 0.07, 0.025, P['stone'])
-    for x in (-0.05, 0.05):
-        d.cyl(x, yf - 0.06, 0.025, 0.008, ST, P['frame'], seg=8)
-    d.box(0, yf - 0.035, 0.025 + ST, 0.14, 0.08, 0.014, P['frame'])
-    d.box(0, yf - 0.073, 0.039 + ST, 0.14, 0.006, 0.006, P['frame'])  # balustrade rail
+    tx, ty = W / 2 - 0.035, yf + 0.03
+    th = H + ST * 0.7
+    w.cyl(tx, ty, 0.025, 0.075, th - 0.025, P['white'], seg=16)
+    d.cyl(tx, ty, th, 0.09, 0.022, P['stone'], seg=16)
+    d.cyl(tx, ty, th + 0.022, 0.09, 0.24, P['slate'], seg=16, r2=0.0)
+    d.ball(tx, ty, th + 0.27, 0.014, P['gold'], seg=6)
+    for f in range(4):
+        z = 0.08 + f * ST * 0.95
+        for a in (-0.5, 0.5):
+            ang = -math.pi / 2 + a
+            px, py = tx + math.cos(ang) * 0.076, ty + math.sin(ang) * 0.076
+            d.box(px, py, z, 0.035, 0.012, 0.11, P['warm'] if (f + (a > 0)) % 3 == 0 else P['glass'], rz=ang + math.pi / 2)
+            d.box(px, py, z - 0.016, 0.045, 0.02, 0.012, P['stone'], rz=ang + math.pi / 2)
+    # porch: steps, two columns, the balcony on top
+    px0 = -0.04
+    d.box(px0, yf - 0.04, 0, 0.14, 0.08, 0.028, P['stone'])
+    for x in (px0 - 0.055, px0 + 0.055):
+        d.cyl(x, yf - 0.07, 0.028, 0.011, ST, P['frame'], seg=8)
+    d.box(px0, yf - 0.04, 0.028 + ST, 0.15, 0.09, 0.016, P['frame'])
+    d.box(px0, yf - 0.083, 0.044 + ST, 0.15, 0.008, 0.008, P['frame'])
     for k in range(7):
-        d.box(-0.06 + k * 0.02, yf - 0.073, 0.039 + ST, 0.006, 0.006, 0.03, P['frame'])
-    d.box(0, yf - 0.073, 0.069 + ST, 0.14, 0.008, 0.006, P['frame'])
-    hdoor(d, 0, yf, w=0.065, h=0.13, lamp=False)
-    hwin(d, 0, yf, 0.025 + ST + 0.04, 0.06, 0.1, (1, 0), (0, -1), lit=True)  # balcony door
-    for x in (-0.105, 0.105):
-        hwin(d, x, yf, 0.07, 0.045, 0.09, (1, 0), (0, -1))
-        hwin(d, x, yf, 0.025 + ST + 0.045, 0.045, 0.085, (1, 0), (0, -1), lit=x > 0)
-    # bay window on the right side
-    (cx, cy), ax, nrm = d._face('right', 0, y0, W, D)
-    d.box(cx + 0.02, cy, 0.025, 0.04, 0.12, 0.13, P['frame'])
-    d.box(cx + 0.041, cy, 0.05, 0.004, 0.1, 0.08, P['glass'])
-    d.box(cx + 0.02, cy, 0.155, 0.05, 0.13, 0.012, P['slate'])
-    for side in ('left', 'back'):
-        (cx, cy), ax, nrm = d._face(side, 0, y0, W, D)
-        for f in range(2):
-            hwin(d, cx, cy, 0.07 + f * ST, 0.045, 0.085, ax, nrm)
-    d.chimney(0.09, y0 + 0.05, H + 0.05, 0.16, P['stone2'])
-    # garden: two round shrubs by the steps
-    for x in (-0.1, 0.1):
-        d.ball(x, yf - 0.05, 0.03, 0.03, P['leaf2'], seg=8)
+        d.box(px0 - 0.06 + k * 0.02, yf - 0.083, 0.044 + ST, 0.007, 0.007, 0.034, P['frame'])
+    d.box(px0, yf - 0.083, 0.078 + ST, 0.15, 0.01, 0.008, P['frame'])
+    hdoor(d, px0, yf, w=0.07, h=0.17, lamp=False)
+    hwin(d, px0, yf, 0.03 + ST + 0.03, 0.065, 0.15, (1, 0), (0, -1), lit=True)
+    hwin(d, px0, yf, 0.03 + 2 * ST + 0.05, 0.06, 0.13, (1, 0), (0, -1))
+    back_and_sides(d, y0, W, D, 0.08, 3, nb=2, ns=3)
+    d.chimney(-0.07, y0 + 0.12, H + 0.08, 0.2, P['stone2'])
+    for x in (px0 - 0.1, px0 + 0.1):
+        d.ball(x, yf - 0.06, 0.035, 0.035, P['leaf2'], seg=8)
 
 def house_modern(w, d):
-    # modern two-storey house: cantilevered upper box, timber cladding, big glazing, flat roof with parapet
-    y0 = 0.02
-    W1, D1 = HW - 0.04, HD - 0.08
-    foundation(d, 0, y0, W1, D1)
-    w.vol(0, y0, 0.025, W1, D1, ST, P['white'], bev=0.004)
-    W2, D2 = HW - 0.01, HD - 0.04
-    w.vol(0.01, y0 - 0.01, 0.025 + ST, W2, D2, ST + 0.01, P['white'], bev=0.004)
-    yf1, yf2 = y0 - D1 / 2, y0 - 0.01 - D2 / 2
-    # ground floor: floor-to-ceiling glass and a timber-clad entrance block
-    d.box(-0.03, yf1 - 0.004, 0.035, W1 - 0.1, 0.008, ST - 0.02, P['glass3'])
-    for x in (-0.12, -0.03, 0.06):
-        d.box(x, yf1 - 0.007, 0.035, 0.006, 0.006, ST - 0.02, P['iron'])
-    d.box(0.095, yf1 - 0.006, 0.025, 0.07, 0.012, ST, P['wood'])
-    d.box(0.095, yf1 - 0.013, 0.025, 0.05, 0.004, 0.13, P['dwood'])
-    # upper floor: a long ribbon window and timber louvres
-    d.box(-0.02, yf2 - 0.004, 0.025 + ST + 0.05, W2 - 0.1, 0.008, 0.09, P['glass3'])
-    for k in range(6):
-        d.box(0.09 + (k - 2.5) * 0.012, yf2 - 0.006, 0.025 + ST + 0.03, 0.006, 0.01, ST - 0.04, P['wood'])
-    # parapet and roof terrace rail
-    d.box(0.01, y0 - 0.01, 0.035 + 2 * ST, W2 + 0.006, D2 + 0.006, 0.02, P['frame'])
-    d.box(0.01, y0 - 0.01, 0.055 + 2 * ST, W2 - 0.02, D2 - 0.02, 0.004, P['concrete'])
-    for side in ('left', 'right', 'back'):
-        (cx, cy), ax, nrm = d._face(side, 0.01, y0 - 0.01, W2, D2)
-        d.box(cx + nrm[0] * 0.004, cy + nrm[1] * 0.004, 0.025 + ST + 0.05, 0.12 if ax[0] else 0.008, 0.12 if ax[1] else 0.008, 0.08, P['glass3'])
-        (cx, cy), ax, nrm = d._face(side, 0, y0, W1, D1)
-        d.box(cx + nrm[0] * 0.004, cy + nrm[1] * 0.004, 0.06, 0.08 if ax[0] else 0.008, 0.08 if ax[1] else 0.008, 0.08, P['glass3'])
-    # path slabs and a small tree
-    for k in range(3):
-        d.box(0.095, yf1 - 0.03 - k * 0.022, 0, 0.05, 0.016, 0.006, P['concrete'])
-    d.cyl(-0.12, yf1 - 0.04, 0, 0.006, 0.1, P['wood'], seg=6)
-    d.ball(-0.12, yf1 - 0.04, 0.12, 0.035, P['leaf'], seg=8)
+    # four-storey modern house: two stacked volumes (the upper one cantilevered over the entrance),
+    # floor-to-ceiling glazing, timber cladding, roof garden with a little tree and solar panels
+    W, D = HW - 0.02, HD - 0.04
+    y0 = 0.0
+    W1, D1 = W - 0.04, D - 0.1
+    foundation(d, -0.01, y0 + 0.03, W1, D1)
+    w.vol(-0.01, y0 + 0.03, 0.025, W1, D1, 2 * ST, P['white'], bev=0.006)
+    w.vol(0, y0, 0.025 + 2 * ST, W, D, 2 * ST, P['white'], bev=0.006)
+    yf1, yf2 = y0 + 0.03 - D1 / 2, y0 - D / 2
+    for f in range(4):
+        yf = yf1 if f < 2 else yf2
+        x0 = -0.01 if f < 2 else 0
+        ww = (W1 if f < 2 else W) - 0.06
+        z = 0.025 + f * ST + 0.03
+        if f == 0:
+            d.box(x0 - 0.03, yf - 0.004, z, ww - 0.07, 0.008, ST - 0.05, P['glass3'])
+            d.box(x0 + ww / 2 - 0.03, yf - 0.007, 0.025, 0.07, 0.014, ST - 0.01, P['wood'])
+            d.box(x0 + ww / 2 - 0.03, yf - 0.015, 0.025, 0.05, 0.004, 0.17, P['dwood'])
+        else:
+            d.box(x0, yf - 0.004, z, ww, 0.008, ST - 0.07, P['warm'] if f == 2 else P['glass3'])
+            for k in range(4):
+                d.box(x0 - ww / 2 + ww * k / 3, yf - 0.008, z, 0.008, 0.008, ST - 0.07, P['iron'])
+        d.box(x0, yf - 0.006, 0.025 + (f + 1) * ST - 0.012, ww + 0.05, 0.014, 0.012, P['concrete'])
+    # timber cladding on the left side, glass slots on the right and back
+    (cx, cy), ax, nrm = d._face('left', 0, y0, W, D)
+    for k in range(9):
+        d.box(cx - 0.006, cy + (k - 4) * 0.06, 0.025 + 2 * ST, 0.008, 0.04, 2 * ST - 0.02, P['wood'])
+    back_and_sides(d, y0, W, D, 0.08, 4, nb=2, ns=2, ww=0.07, wh=0.15, lit=0.3)
+    # roof: parapet, lawn, a tree and solar panels
+    top = 0.025 + 4 * ST
+    d.box(0, y0, top, W + 0.008, D + 0.008, 0.03, P['frame'])
+    d.box(0, y0, top + 0.03, W - 0.03, D - 0.03, 0.006, P['lawn'])
+    d.cyl(-0.06, y0 + 0.1, top + 0.03, 0.008, 0.12, P['wood'], seg=6)
+    d.ball(-0.06, y0 + 0.1, top + 0.17, 0.06, P['leaf'], seg=8)
+    for k in range(2):
+        vs = d.box(0.05, y0 - 0.1 + k * 0.12, top + 0.05, 0.12, 0.09, 0.008, P['navy'])
+        for v in vs:
+            v.co.z += (v.co.y - (y0 - 0.1 + k * 0.12)) * -0.5
 
 HOUSES = dict(cottage=house_cottage, town=house_town, villa=house_villa, modern=house_modern)
 
 def hotel(body, win, sign):
-    W_, D_ = 1.14, 0.4
-    body.vol(0, 0, 0, W_, D_, 0.26, P['stone'], bev=0.02)
-    body.vol(0, 0.01, 0.26, W_ - 0.04, D_ - 0.04, 0.84, P['brickred'], bev=0.02)
-    for x in (-0.53, -0.18, 0.18, 0.53):
-        body.box(x, -D_ / 2 + 0.01, 0.26, 0.04, 0.02, 0.84, P['stone'])
-    # ground floor: glass lobby, revolving door, canopy with posts
-    body.box(0, -D_ / 2 - 0.004, 0.03, 0.9, 0.008, 0.2, P['glass'])
-    win.box(0, -D_ / 2 - 0.006, 0.05, 0.8, 0.008, 0.16, P['warm'])
-    body.cyl(0, -D_ / 2 - 0.02, 0.0, 0.07, 0.2, P['glass3'], seg=12)
-    body.box(0, -D_ / 2 - 0.09, 0.24, 0.42, 0.2, 0.025, P['dred'])
-    body.box(0, -D_ / 2 - 0.19, 0.25, 0.43, 0.01, 0.03, P['gold'])
-    for x in (-0.19, 0.19):
-        body.cyl(x, -D_ / 2 - 0.17, 0.0, 0.012, 0.24, P['gold'], seg=6)
-    body.box(0, -D_ / 2 - 0.12, 0, 0.36, 0.26, 0.006, P['dred'])
-    # upper floors: windows (some lit) and balconies
+    # grand art-deco hotel across the whole strip: stone podium with a glowing lobby and red canopy,
+    # brick tower with gold piers, a cream setback and a golden stepped crown, "HOTEL" on the setback
+    W_, D_ = 1.12, 0.6
     rng = random.Random(5)
-    for f in range(4):
-        z = 0.32 + f * 0.2
+    body.vol(0, 0, 0, W_, D_, 0.32, P['stone'], bev=0.02)
+    yf = -D_ / 2
+    body.box(0, yf - 0.004, 0.04, 0.92, 0.008, 0.22, P['frame'])
+    win.box(0, yf - 0.008, 0.05, 0.88, 0.008, 0.2, P['warm'])
+    for x in (-0.33, -0.11, 0.11, 0.33):
+        body.box(x, yf - 0.012, 0.05, 0.012, 0.008, 0.2, P['gold'])
+    body.cyl(0, yf - 0.03, 0.0, 0.08, 0.22, P['glass3'], seg=14)
+    body.box(0, yf - 0.11, 0.27, 0.46, 0.24, 0.03, P['dred'])
+    body.box(0, yf - 0.23, 0.275, 0.47, 0.012, 0.036, P['gold'])
+    for x in (-0.21, 0.21):
+        body.cyl(x, yf - 0.21, 0.0, 0.014, 0.27, P['gold'], seg=8)
+    body.box(0, yf - 0.15, 0, 0.36, 0.3, 0.006, P['dred'])  # red carpet
+    for x in (-0.48, 0.48):
+        body.cyl(x, yf - 0.06, 0.0, 0.035, 0.05, P['stone2'], seg=10)
+        body.ball(x, yf - 0.06, 0.09, 0.045, P['leaf3'], seg=8)
+    body.box(0, 0, 0.32, W_ + 0.02, D_ + 0.02, 0.03, P['frame'])
+    # tower: six floors
+    TW, TD, T0, T1 = 0.96, 0.5, 0.35, 1.47
+    body.vol(0, 0.02, T0, TW, TD, T1 - T0, P['brickred'], bev=0.02)
+    for x in (-0.48, -0.16, 0.16, 0.48):
+        body.box(x, 0.02 - TD / 2 - 0.006, T0, 0.04, 0.02, T1 - T0 + 0.03, P['gold'])
+    for f in range(6):
+        z = T0 + 0.04 + f * 0.18
         for i in range(6):
-            x = -0.45 + i * 0.18
-            lit = rng.random() < 0.45
-            (win if lit else body).box(x, -D_ / 2 + 0.014, z, 0.09, 0.008, 0.12, P['warm'] if lit else P['glass'])
-            body.box(x, -D_ / 2 + 0.01, z - 0.012, 0.11, 0.008, 0.146, P['frame']) if False else None
-            if f in (1, 3) and i % 2 == 0:
-                body.balcony(x + 0.09, -D_ / 2 + 0.02, z - 0.03, 0.26, P['frame'])
-            lit_b = rng.random() < 0.4
-            (win if lit_b else body).box(x, D_ / 2 - 0.006, z, 0.09, 0.008, 0.12, P['warm'] if lit_b else P['glass'])
-        for j in range(2):
-            y = -0.08 + j * 0.16
-            for s in (-1, 1):
-                lit_s = rng.random() < 0.4
-                (win if lit_s else body).box(s * (W_ / 2 - 0.016), y, z, 0.008, 0.09, 0.12, P['warm'] if lit_s else P['glass'])
-    body.box(0, 0.01, 1.1, W_, D_, 0.04, P['stone'])
-    # roof: terrace rail, penthouse, water tank
-    body.vol(0.18, 0.04, 1.14, 0.5, 0.26, 0.16, P['cream'], bev=0.015)
-    win.box(0.18, 0.04 - 0.134, 1.17, 0.4, 0.006, 0.08, P['warm'])
-    body.box(0.18, 0.04, 1.3, 0.56, 0.3, 0.02, P['stone'])
-    body.cyl(-0.38, 0.06, 1.14, 0.07, 0.14, P['wood'], seg=10)
-    body.cyl(-0.38, 0.06, 1.28, 0.08, 0.06, P['droof'], seg=10, r2=0.0)
-    body.box(0, -D_ / 2 + 0.01, 1.14, W_, 0.008, 0.05, P['iron'])
-    # sign on the roof edge (gold frame, red panel)
-    sign.box(-0.18, -D_ / 2 + 0.06, 1.14, 0.012, 0.012, 0.08, P['iron'])
-    sign.box(-0.18 + 0.3, -D_ / 2 + 0.06, 1.14, 0.012, 0.012, 0.08, P['iron'])
-    sign.box(-0.03, -D_ / 2 + 0.06, 1.22, 0.42, 0.03, 0.13, P['gold'])
-    sign.box(-0.03, -D_ / 2 + 0.044, 1.232, 0.39, 0.006, 0.106, P['dred'])
-    sign.box(0, -D_ / 2 - 0.01, 0.17, 0.0, 0.0, 0.0, P['gold']) if False else None
+            x = -0.4 + i * 0.16
+            if abs(abs(x) - 0.16) < 0.03:
+                x += 0.035 if x > 0 else -0.035
+            for yy in (0.02 - TD / 2 - 0.004, 0.02 + TD / 2 + 0.004):
+                lit = rng.random() < 0.45
+                body.box(x, yy, z - 0.01, 0.1, 0.008, 0.13, P['frame'])
+                (win if lit else body).box(x, yy + (-0.004 if yy < 0 else 0.004), z, 0.08, 0.008, 0.11, P['warm'] if lit else P['glass'])
+        for s in (-1, 1):
+            for y in (-0.1, 0.12):
+                lit = rng.random() < 0.4
+                (win if lit else body).box(s * (TW / 2 + 0.004), 0.02 + y, z, 0.008, 0.08, 0.11, P['warm'] if lit else P['glass'])
+        if f in (1, 3, 5):
+            for x in (-0.32, 0.32):
+                body.balcony(x, 0.02 - TD / 2, z - 0.03, 0.2, P['gold'])
+    body.box(0, 0.02, T1, TW + 0.04, TD + 0.04, 0.035, P['stone'])
+    # setback with two more floors, the crown, a flag
+    S0, S1 = T1 + 0.035, T1 + 0.4
+    body.vol(0, 0.04, S0, 0.68, 0.38, S1 - S0, P['cream'], bev=0.02)
+    for f in range(2):
+        z = S0 + 0.05 + f * 0.17
+        for i in range(4):
+            lit = rng.random() < 0.5
+            (win if lit else body).box(-0.24 + i * 0.16, 0.04 - 0.19 - 0.004, z, 0.08, 0.008, 0.11, P['warm'] if lit else P['glass'])
+    body.box(0, 0.04, S1, 0.72, 0.42, 0.03, P['gold'])
+    body.vol(0, 0.04, S1 + 0.03, 0.44, 0.26, 0.1, P['gold'], bev=0.012)
+    body.vol(0, 0.04, S1 + 0.13, 0.26, 0.16, 0.08, P['gold'], bev=0.01)
+    body.pyramid(0, 0.04, S1 + 0.21, 0.16, 0.1, 0.14, P['gold'])
+    body.cyl(0.0, 0.04, S1 + 0.35, 0.006, 0.12, P['iron'], seg=6)
+    body.box(0.04, 0.04, S1 + 0.42, 0.07, 0.004, 0.045, P['red'])
+    # the sign board on the tower roof, in front of the setback (the letters are hotel_text)
+    sign.box(0, 0.02 - TD / 2 + 0.05, T1 + 0.035, 0.6, 0.03, 0.17, P['gold'])
+    sign.box(0, 0.02 - TD / 2 + 0.034, T1 + 0.045, 0.57, 0.006, 0.15, P['dred'])
+    for x in (-0.26, 0.26):
+        sign.box(x, 0.02 - TD / 2 + 0.07, T1 + 0.035, 0.012, 0.012, 0.2, P['iron'])
 
-# ============================================================== taller: extra storeys
-# Every landmark gets extra floors inserted in the middle (not a stretch): the building is cut at a
-# level between two window rows, everything of the building above the cut (upper floors, cornice,
-# roof, tower tops) moves up, the walls grow with it, and the window row just below the cut is copied
-# into the gap floor by floor. Ground floor, doors, shop fronts and the props around the building
-# (trees, lamps, tracks, trains) stay as they are.
-FH = 0.28  # storey height
-
-def _islands(bm):
-    parent = {v: v for v in bm.verts}
-    def find(v):
-        while parent[v] is not v:
-            parent[v] = parent[parent[v]]
-            v = parent[v]
-        return v
-    for e in bm.edges:
-        a, b = find(e.verts[0]), find(e.verts[1])
-        if a is not b:
-            parent[a] = b
-    groups = {}
-    for v in bm.verts:
-        groups.setdefault(find(v), []).append(v)
-    out = []
-    for vs in groups.values():
-        xs, ys, zs = [v.co.x for v in vs], [v.co.y for v in vs], [v.co.z for v in vs]
-        out.append(dict(vs=vs, x0=min(xs), x1=max(xs), y0=min(ys), y1=max(ys), z0=min(zs), z1=max(zs)))
-    return out
-
-def grow(o, max_top=5.6):
-    bm = bmesh.new()
-    bm.from_mesh(o.data)
-    isl = _islands(bm)
-    span = lambda i: max(i['x1'] - i['x0'], i['y1'] - i['y0'])
-    big = [i for i in isl if i['z1'] - i['z0'] > 0.4 and span(i) > 0.12 and i['z0'] < 0.15]
-    if not big:
-        bm.free()
-        return 0
-    rects = [(i['x0'] - 0.06, i['x1'] + 0.06, i['y0'] - 0.06, i['y1'] + 0.06) for i in big]
-    def on_building(i):
-        cx, cy = (i['x0'] + i['x1']) / 2, (i['y0'] + i['y1']) / 2
-        return any(a <= cx <= b and c <= cy <= d for a, b, c, d in rects)
-    hb = max(i['z1'] for i in big)
-    top = max(i['z1'] for i in isl)
-    small = [i for i in isl if i not in big and on_building(i)]
-    # cut where the fewest details are crossed, preferring the middle of the walls
-    best = None
-    z = max(0.5, 0.35 * hb)
-    while z <= max(0.55, 0.7 * hb):
-        n = sum(1 for i in small if i['z0'] < z < i['z1'])
-        score = n + abs(z - 0.5 * hb) * 0.5
-        if best is None or score < best[0]:
-            best = (score, z)
-        z += 0.01
-    zc = best[1]
-    floors = max(2, min(7, round(hb * 0.8 / FH)))
-    while floors > 2 and top + floors * FH > max_top:
-        floors -= 1
-    dz = floors * FH
-    # the window row under the cut, copied up into each new storey
-    band = [i for i in small if i['z0'] >= zc - FH - 0.005 and i['z1'] <= zc + 0.005 and span(i) < 0.45]
-    copies = []
-    for k in range(1, floors + 1):
-        faces = list({f for i in band for v in i['vs'] for f in v.link_faces})
-        if not faces:
-            break
-        d = bmesh.ops.duplicate(bm, geom=faces)
-        vs = [g for g in d['geom'] if isinstance(g, bmesh.types.BMVert)]
-        for v in vs:
-            v.co.z += k * FH
-        copies.append(vs)
-    for i in isl:
-        if i in big:
-            for v in i['vs']:
-                if v.co.z > zc:
-                    v.co.z += dz
-        elif on_building(i) and (i['z0'] + i['z1']) / 2 > zc:
-            for v in i['vs']:
-                v.co.z += dz
-    bm.to_mesh(o.data)
-    bm.free()
-    o.data.update()
-    return floors
+HOTEL_TEXT = dict(y=0.02 - 0.25 + 0.028, z=1.47 + 0.035 + 0.085, w=0.5)
 
 # ============================================================== build + export
 col = bpy.data.collections.get('buildings') or bpy.data.collections.new('buildings')
@@ -1238,7 +1119,6 @@ for i, fn in sorted(LANDMARKS.items()):
     b = K()
     fn(b, W, D)
     o = b.done(f'lm_{i}', col)
-    grow(o)
     made.append(o)
     zs = [v.co.z for v in o.data.vertices]
     xs = [v.co.x for v in o.data.vertices]
@@ -1252,6 +1132,36 @@ for name, fn in HOUSES.items():
 body, win, sign = K(), K(), K()
 hotel(body, win, sign)
 made += [body.done('hotel_body', col), win.done('hotel_windows', col), sign.done('hotel_sign', col)]
+
+def text_mesh(word, name, width, M, c):
+    """3D letters standing up, centred, front = -y, at most `width` wide, moved by M"""
+    cu = bpy.data.curves.new(name, 'FONT')
+    cu.body = word
+    cu.align_x, cu.align_y = 'CENTER', 'CENTER'
+    cu.size = 0.1
+    cu.extrude = 0.006
+    fo = bpy.data.objects.new(name + '_font', cu)
+    col.objects.link(fo)
+    me = bpy.data.meshes.new_from_object(fo)
+    bpy.data.objects.remove(fo)
+    bpy.data.curves.remove(cu)
+    xs = [v.co.x for v in me.vertices]
+    s = width / max(1e-6, max(xs) - min(xs))
+    me.transform(M @ Matrix.Rotation(math.pi / 2, 4, 'X') @ Matrix.Diagonal((s, s, 1, 1)))
+    bm_ = bmesh.new()
+    bm_.from_mesh(me)
+    lay = bm_.loops.layers.float_color.new('Col')
+    for f in bm_.faces:
+        for l in f.loops:
+            l[lay] = c
+    bm_.to_mesh(me)
+    bm_.free()
+    me.color_attributes.active_color_name = 'Col'
+    o = bpy.data.objects.new(name, me)
+    col.objects.link(o)
+    return o
+
+made.append(text_mesh('HOTEL', 'hotel_text', HOTEL_TEXT['w'], Matrix.Translation((0, HOTEL_TEXT['y'], HOTEL_TEXT['z'])), P['warm']))
 
 # ---- mortgage sign: a slightly crooked wooden board on two posts with a red border and raised letters
 # (front = -y, towards the space). sign_board carries the colours, mortgage_text_<lang> the letters.
