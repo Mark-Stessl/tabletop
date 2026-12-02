@@ -70,10 +70,10 @@ function geometries() {
 
 /** house wall colours, picked per space and slot so a street looks lived-in */
 const WALLS = ['#f1e6cc', '#d2805c', '#e2d3b4', '#93abc4', '#a7bb98', '#ecc878', '#b45a48'];
-const wallMats = WALLS.map((c) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.7 }));
-const vcMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.72 });
-const litMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.4, emissive: '#ffb347', emissiveIntensity: 0.9 });
-const signMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.35, metalness: 0.5, emissive: '#ffcf7a', emissiveIntensity: 0.15 });
+const wallMats = WALLS.map((c) => new THREE.MeshStandardMaterial({ color: c, flatShading: true, roughness: 0.7 }));
+const vcMat = new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 0.72 });
+const litMat = new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 0.4, emissive: '#ffb347', emissiveIntensity: 0.9 });
+const signMat = new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 0.35, metalness: 0.5, emissive: '#ffcf7a', emissiveIntensity: 0.15 });
 
 type Nodes = Record<string, THREE.Mesh>;
 const useBuildings = () => (useGLTF(buildingsUrl) as unknown as { nodes: Nodes }).nodes;
@@ -378,7 +378,7 @@ function SpaceDecor({ index, animator, color, mortgaged, level, style }: SpaceDe
       const h = houses.current[i];
       if (h) {
         h.visible = p.value > 0.001;
-        h.scale.setScalar(Math.max(0, p.value));
+        { const v = Math.max(0, p.value); h.scale.set(v * 1.08, v * 1.5, v * 1.12); }
         h.position.y = PRINT_Y + (1 - Math.min(1, p.value)) * 0.25 * (p.target ? 1 : 0);
       }
     });
@@ -390,7 +390,7 @@ function SpaceDecor({ index, animator, color, mortgaged, level, style }: SpaceDe
     busy = s.hotel.update(now, speed) || busy;
     if (hotel.current) {
       hotel.current.visible = s.hotel.value > 0.001;
-      hotel.current.scale.setScalar(Math.max(0, s.hotel.value));
+      { const v = Math.max(0, s.hotel.value); hotel.current.scale.set(v, v * 1.35, v * 1.05); }
       hotel.current.position.y = PRINT_Y + (1 - Math.min(1, s.hotel.value)) * 0.3 * (s.hotel.target ? 1 : 0);
     }
     // dust puffs

@@ -121,7 +121,10 @@ function cardBack(color: string, glyph: string, label: string) {
   x.textBaseline = 'middle';
   x.font = 'bold 150px Georgia, serif';
   x.fillText(glyph, c.width / 2, c.height / 2 - 20);
-  x.font = `bold ${label.length > 8 ? 30 : 40}px Georgia, serif`;
+  // shrink the label until it fits well inside the inner frame
+  let size = 34;
+  do x.font = `bold ${size--}px Georgia, serif`;
+  while (size > 12 && x.measureText(label).width > c.width - 120);
   x.fillText(label, c.width / 2, c.height - 86);
   const t = new THREE.CanvasTexture(c);
   t.colorSpace = THREE.SRGBColorSpace;
