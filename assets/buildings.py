@@ -1013,6 +1013,89 @@ def hotel(body, win, sign):
     sign.box(-0.03, -D_ / 2 + 0.044, 1.232, 0.39, 0.006, 0.106, P['dred'])
     sign.box(0, -D_ / 2 - 0.01, 0.17, 0.0, 0.0, 0.0, P['gold']) if False else None
 
+# ============================================================== taller: extra storeys
+# Every landmark gets extra floors inserted in the middle (not a stretch): the building is cut at a
+# level between two window rows, everything of the building above the cut (upper floors, cornice,
+# roof, tower tops) moves up, the walls grow with it, and the window row just below the cut is copied
+# into the gap floor by floor. Ground floor, doors, shop fronts and the props around the building
+# (trees, lamps, tracks, trains) stay as they are.
+FH = 0.28  # storey height
+
+def _islands(bm):
+    parent = {v: v for v in bm.verts}
+    def find(v):
+        while parent[v] is not v:
+            parent[v] = parent[parent[v]]
+            v = parent[v]
+        return v
+    for e in bm.edges:
+        a, b = find(e.verts[0]), find(e.verts[1])
+        if a is not b:
+            parent[a] = b
+    groups = {}
+    for v in bm.verts:
+        groups.setdefault(find(v), []).append(v)
+    out = []
+    for vs in groups.values():
+        xs, ys, zs = [v.co.x for v in vs], [v.co.y for v in vs], [v.co.z for v in vs]
+        out.append(dict(vs=vs, x0=min(xs), x1=max(xs), y0=min(ys), y1=max(ys), z0=min(zs), z1=max(zs)))
+    return out
+
+def grow(o, max_top=5.6):
+    bm = bmesh.new()
+    bm.from_mesh(o.data)
+    isl = _islands(bm)
+    span = lambda i: max(i['x1'] - i['x0'], i['y1'] - i['y0'])
+    big = [i for i in isl if i['z1'] - i['z0'] > 0.4 and span(i) > 0.12 and i['z0'] < 0.15]
+    if not big:
+        bm.free()
+        return 0
+    rects = [(i['x0'] - 0.06, i['x1'] + 0.06, i['y0'] - 0.06, i['y1'] + 0.06) for i in big]
+    def on_building(i):
+        cx, cy = (i['x0'] + i['x1']) / 2, (i['y0'] + i['y1']) / 2
+        return any(a <= cx <= b and c <= cy <= d for a, b, c, d in rects)
+    hb = max(i['z1'] for i in big)
+    top = max(i['z1'] for i in isl)
+    small = [i for i in isl if i not in big and on_building(i)]
+    # cut where the fewest details are crossed, preferring the middle of the walls
+    best = None
+    z = max(0.5, 0.35 * hb)
+    while z <= max(0.55, 0.7 * hb):
+        n = sum(1 for i in small if i['z0'] < z < i['z1'])
+        score = n + abs(z - 0.5 * hb) * 0.5
+        if best is None or score < best[0]:
+            best = (score, z)
+        z += 0.01
+    zc = best[1]
+    floors = max(2, min(7, round(hb * 0.8 / FH)))
+    while floors > 2 and top + floors * FH > max_top:
+        floors -= 1
+    dz = floors * FH
+    # the window row under the cut, copied up into each new storey
+    band = [i for i in small if i['z0'] >= zc - FH - 0.005 and i['z1'] <= zc + 0.005 and span(i) < 0.45]
+    copies = []
+    for k in range(1, floors + 1):
+        faces = list({f for i in band for v in i['vs'] for f in v.link_faces})
+        if not faces:
+            break
+        d = bmesh.ops.duplicate(bm, geom=faces)
+        vs = [g for g in d['geom'] if isinstance(g, bmesh.types.BMVert)]
+        for v in vs:
+            v.co.z += k * FH
+        copies.append(vs)
+    for i in isl:
+        if i in big:
+            for v in i['vs']:
+                if v.co.z > zc:
+                    v.co.z += dz
+        elif on_building(i) and (i['z0'] + i['z1']) / 2 > zc:
+            for v in i['vs']:
+                v.co.z += dz
+    bm.to_mesh(o.data)
+    bm.free()
+    o.data.update()
+    return floors
+
 # ============================================================== build + export
 col = bpy.data.collections.get('buildings') or bpy.data.collections.new('buildings')
 if col.name not in bpy.context.scene.collection.children:
@@ -1027,6 +1110,7 @@ for i, fn in sorted(LANDMARKS.items()):
     b = K()
     fn(b, W, D)
     o = b.done(f'lm_{i}', col)
+    grow(o)
     made.append(o)
     zs = [v.co.z for v in o.data.vertices]
     xs = [v.co.x for v in o.data.vertices]
@@ -1041,6 +1125,44 @@ body, win, sign = K(), K(), K()
 hotel(body, win, sign)
 made += [body.done('hotel_body', col), win.done('hotel_windows', col), sign.done('hotel_sign', col)]
 
+def bake_ao(objs, dist=0.35, strength=0.75):
+    """Soft contact shadows baked into the vertex colours (Cycles AO, per corner): corners, eaves,
+    window reveals and the foot of the walls darken a little, which reads far more like real miniature
+    architecture than flat colours. Objects are spread apart while baking so they don't shade each other."""
+    sc = bpy.context.scene
+    engine, samples = sc.render.engine, sc.cycles.samples
+    sc.render.engine = 'CYCLES'
+    sc.cycles.samples = 24
+    sc.world = sc.world or bpy.data.worlds.new('World')
+    sc.world.light_settings.distance = dist
+    mat = bpy.data.materials.get('_bake') or bpy.data.materials.new('_bake')
+    for k, o in enumerate(objs):
+        o.location = ((k % 8) * 3.0, (k // 8) * 3.0, -50)
+        if not o.data.materials:
+            o.data.materials.append(mat)
+        ao = o.data.color_attributes.new('AO', 'FLOAT_COLOR', 'CORNER')
+        o.data.color_attributes.active_color = ao
+    bpy.ops.object.select_all(action='DESELECT')
+    for o in objs:
+        o.select_set(True)
+    bpy.context.view_layer.objects.active = objs[0]
+    bpy.ops.object.bake(type='AO', target='VERTEX_COLORS')
+    for o in objs:
+        me = o.data
+        col_ = me.color_attributes['Col']
+        ao = me.color_attributes['AO']
+        for a, b in zip(col_.data, ao.data):
+            f = round((1.0 - strength * (1.0 - b.color[0])) * 10) / 10  # few levels: corners that match share vertices
+            c = a.color
+            a.color = (c[0] * f, c[1] * f, c[2] * f, c[3])
+        me.color_attributes.remove(me.color_attributes['AO'])
+        me.color_attributes.active_color = me.color_attributes['Col']
+        me.color_attributes.active_color_name = 'Col'
+        me.materials.clear()
+        o.location = (0, 0, 0)
+    sc.render.engine, sc.cycles.samples = engine, samples
+
+bake_ao(made)
 bpy.ops.object.select_all(action='DESELECT')
 for o in made:
     o.select_set(True)

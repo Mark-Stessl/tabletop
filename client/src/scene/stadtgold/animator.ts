@@ -358,7 +358,7 @@ export interface CardFx {
   ms: number;
 }
 const COIN_MS = 750;
-const CARD_MS = 3400;
+const CARD_MS = 4400;
 /** the route shows on the board this long before the figure sets off */
 const PATH_PREVIEW_MS = 450;
 

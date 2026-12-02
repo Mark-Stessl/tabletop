@@ -69,7 +69,8 @@ function geometries() {
 
 /** house wall colours, picked per space and slot so a street looks lived-in */
 const WALLS = ['#f1e6cc', '#d2805c', '#e2d3b4', '#93abc4', '#a7bb98', '#ecc878', '#b45a48'];
-const wallMats = WALLS.map((c) => new THREE.MeshStandardMaterial({ color: c, flatShading: true, roughness: 0.7 }));
+// walls: white vertex colours carry the baked shading, the material colour tints them
+const wallMats = WALLS.map((c) => new THREE.MeshStandardMaterial({ color: c, vertexColors: true, flatShading: true, roughness: 0.7 }));
 const vcMat = new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 0.72 });
 const litMat = new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 0.4, emissive: '#ffb347', emissiveIntensity: 0.9 });
 const signMat = new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 0.35, metalness: 0.5, emissive: '#ffcf7a', emissiveIntensity: 0.15 });

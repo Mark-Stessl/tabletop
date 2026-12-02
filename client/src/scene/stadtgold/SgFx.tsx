@@ -10,7 +10,7 @@ import { useFrame, useThree } from '@react-three/fiber';
 import { stadtgold } from '@tabletop/shared';
 import type { SgLang } from './contract';
 import type { SgAnimator } from './animator';
-import { DECK_SPOTS } from './geometry';
+import { DECK_SPOTS, PRINT_Y } from './geometry';
 import { DECK_TOP_Y } from './SgTable';
 
 const MAX_COINS = 48;
@@ -26,6 +26,9 @@ const qA = new THREE.Quaternion();
 const qB = new THREE.Quaternion();
 const vA = new THREE.Vector3();
 const vB = new THREE.Vector3();
+const vC = new THREE.Vector3();
+const vD = new THREE.Vector3();
+const dir = new THREE.Vector3();
 const flipY = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), Math.PI);
 
 export function SgFx({ animator, boardId, lang }: { animator: SgAnimator; boardId?: string; lang: SgLang }) {
@@ -78,8 +81,6 @@ export function SgFx({ animator, boardId, lang }: { animator: SgAnimator; boardI
       } else {
         const u = Math.max(0, (now - f.start) / f.ms);
         const spot = DECK_SPOTS[f.deck];
-        // 0–0.25 lift + turn towards the camera, 0.25–0.82 held for reading, 0.82–1 back onto the deck
-        const k = u < 0.25 ? ease(u / 0.25) : u < 0.82 ? 1 : 1 - ease((u - 0.82) / 0.18);
         g.visible = true;
         // on the deck: lying face down (back up), long side along the deck
         vA.set(spot.x, DECK_TOP_Y + 0.01, spot.z);
@@ -89,9 +90,29 @@ export function SgFx({ animator, boardId, lang }: { animator: SgAnimator; boardI
         vB.multiplyScalar(READ_DIST).add(camera.position);
         vB.addScaledVector(new THREE.Vector3(0, 1, 0).applyQuaternion(camera.quaternion), -0.35);
         qB.copy(camera.quaternion);
-        g.position.lerpVectors(vA, vB, k);
-        g.position.y += Math.sin(Math.PI * k) * 0.6 + Math.sin(now * 0.004) * 0.03 * k;
-        g.quaternion.slerpQuaternions(qA, qB, k);
+        // back into the pack: first face down beside the deck (on the side towards the camera), half
+        // way up the stack, then slid in between the cards
+        const midY = (DECK_TOP_Y + PRINT_Y) / 2;
+        dir.set(Math.sin(spot.yaw), 0, Math.cos(spot.yaw));
+        if (dir.dot(vC.set(camera.position.x - spot.x, 0, camera.position.z - spot.z)) < 0) dir.negate();
+        vD.set(spot.x, midY, spot.z);
+        vC.copy(vD).addScaledVector(dir, spot.d * 0.82 + 0.15);
+        // 0–0.2 lift + turn to the camera, 0.2–0.66 held for reading, 0.66–0.84 down beside the deck, 0.84–1 slid in
+        if (u < 0.66) {
+          const k = u < 0.2 ? ease(u / 0.2) : 1;
+          g.position.lerpVectors(vA, vB, k);
+          g.position.y += Math.sin(Math.PI * k) * 0.6 + Math.sin(now * 0.004) * 0.03 * k;
+          g.quaternion.slerpQuaternions(qA, qB, k);
+        } else if (u < 0.84) {
+          const k = ease((u - 0.66) / 0.18);
+          g.position.lerpVectors(vB, vC, k);
+          g.position.y += Math.sin(Math.PI * k) * 0.5;
+          g.quaternion.slerpQuaternions(qB, qA, k);
+        } else {
+          const k = ease((u - 0.84) / 0.16);
+          g.position.lerpVectors(vC, vD, k);
+          g.quaternion.copy(qA);
+        }
         const key = `${f.deck}:${f.cardId}:${lang}`;
         if (faceMat.current && faceKey.current !== key) {
           faceKey.current = key;

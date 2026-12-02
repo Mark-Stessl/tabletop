@@ -27,8 +27,8 @@ const SEAT_POINTS: Vec3[] = [
   [-HALF, TOP, HALF],
   [HALF, TOP, HALF],
   // the tall landmarks and towers on the far side stay in the picture too
-  [-4.6 * BOARD_K, PRINT_Y + 2.6 * BOARD_K, -4.6 * BOARD_K],
-  [4.6 * BOARD_K, PRINT_Y + 2.6 * BOARD_K, -4.6 * BOARD_K],
+  [-4.6 * BOARD_K, PRINT_Y + 3.6 * BOARD_K, -4.6 * BOARD_K],
+  [4.6 * BOARD_K, PRINT_Y + 3.6 * BOARD_K, -4.6 * BOARD_K],
 ];
 
 /** boxes the camera must not enter (city buildings and street landmarks): x, z, half w, half d, top, yaw */
