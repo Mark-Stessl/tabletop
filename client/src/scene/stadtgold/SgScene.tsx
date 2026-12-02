@@ -1,0 +1,224 @@
+// 3D Stadtgold table. Pure view: renders `game`, replays `events` as animations, reports clicks.
+// See ./contract.ts. Building blocks:
+//   geometry.ts      space positions / rects / facing, token slots, seats   (reuse in later stages)
+//   boardTexture.ts  procedural board print            SgBoard.tsx      board mesh, hover/selection
+//   animator.ts      event replay + token hops         SgTokens.tsx     stage-1 pawns
+//   SgProperties.tsx ownership plaques, houses/hotels  SgDice.tsx       scripted dice (stage 3: physics)
+//   SgCamera.tsx     seat camera + orbit limits        SgEnvironment.tsx lights + table (stage 2: attic)
+
+import { useEffect, useLayoutEffect, useMemo, useRef } from 'react';
+import { Canvas, useFrame } from '@react-three/fiber';
+import { SG_COLORS, SG_TOKENS, type SgSeat, type SgToken, type stadtgold } from '@tabletop/shared';
+import type { SgSceneProps } from './contract';
+import { SPEED_FACTOR, SgAnimator, truthFrom, type Truth } from './animator';
+import { seatAzimuth } from './geometry';
+import { SgBoard } from './SgBoard';
+import { SgCamera, type Insets } from './SgCamera';
+import { SgDice } from './SgDice';
+import { SgEnvironment } from './SgEnvironment';
+import { SgProperties } from './SgProperties';
+import { SgTokens, type TokenInfo } from './SgTokens';
+
+export type { SgSceneProps } from './contract';
+
+const CANVAS_STYLE = { width: '100%', height: '100%', touchAction: 'none' } as const;
+
+/**
+ * Optional extras beyond the contract:
+ * - `insets`: px of the canvas covered by HUD bars (top / bottom); the board is framed between them.
+ *   Defaults to the shared HUD layout (see SgCamera.defaultInsets).
+ */
+export type SgSceneExtraProps = SgSceneProps & { insets?: Insets };
+
+export function SgScene(props: SgSceneExtraProps) {
+  return (
+    <Canvas
+      shadows
+      dpr={[1, 2]}
+      camera={{ fov: 36, near: 0.1, far: 250, position: [0, 18, 18] }}
+      gl={{ antialias: true, powerPreference: 'high-performance' }}
+      style={CANVAS_STYLE}
+      onPointerMissed={() => (document.body.style.cursor = '')}
+    >
+      <SceneContent {...props} />
+    </Canvas>
+  );
+}
+
+/** Advances the timeline; mounted before tokens/dice so it runs first each frame. */
+function AnimatorDriver({ animator }: { animator: SgAnimator }) {
+  useFrame((state) => animator.update(state.clock.elapsedTime * 1000));
+  return null;
+}
+
+function tokenList(game: stadtgold.State | null, seats: SgSeat[]): TokenInfo[] {
+  if (game) return game.players.map((p) => ({ id: p.id, color: p.color, token: (SG_TOKENS as readonly string[]).includes(p.token) ? (p.token as SgToken) : null }));
+  return seats.map((s) => ({ id: s.id, color: s.color, token: s.token }));
+}
+
+function lastRoll(events: stadtgold.GameEvent[]): [number, number] | null {
+  for (let i = events.length - 1; i >= 0; i--) {
+    const e = events[i];
+    if (e.type === 'diceRolled') return e.dice;
+  }
+  return null;
+}
+
+function SceneContent({
+  game,
+  seats,
+  events,
+  eventsSeq,
+  myId,
+  lang,
+  animationSpeed,
+  selectedSpace,
+  onSpaceClick,
+  onDiceClick,
+  onDiceSettled,
+  onAnimatingChange,
+  insets,
+}: SgSceneExtraProps) {
+  const truth: Truth = useMemo(() => truthFrom(game, seats), [game, seats]);
+
+  // seat order around the table: turn order in the game, seat list in the lobby
+  const order = useMemo(() => (game ? game.players.map((p) => p.id) : seats.map((s) => s.id)), [game, seats]);
+  const mySeat = myId ? order.indexOf(myId) : -1;
+  const azimuth = seatAzimuth(Math.max(0, mySeat), order.length);
+
+  const animator = useMemo(() => {
+    const a = new SgAnimator();
+    a.speed = SPEED_FACTOR[animationSpeed] ?? 1;
+    a.viewAz = azimuth;
+    a.diceAz = azimuth;
+    a.setTruth(truth, true);
+    return a;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  animator.speed = SPEED_FACTOR[animationSpeed] ?? 1;
+
+  // callbacks through refs: the animator calls them from the frame loop
+  const cb = useRef({ onDiceSettled, onAnimatingChange });
+  cb.current = { onDiceSettled, onAnimatingChange };
+  useEffect(() => {
+    animator.onDiceSettled = (d) => cb.current.onDiceSettled?.(d);
+    animator.onAnimatingChange = (a) => cb.current.onAnimatingChange?.(a);
+  }, [animator]);
+
+  // the lobby line-up faces the local seat
+  useEffect(() => {
+    if (animator.viewAz !== azimuth) {
+      animator.viewAz = azimuth;
+      animator.setTruth(truth);
+    }
+  }, [animator, azimuth, truth]);
+
+  // replay events only when eventsSeq changes; otherwise just follow the state
+  const seenSeq = useRef(eventsSeq);
+  useLayoutEffect(() => {
+    if (eventsSeq !== seenSeq.current) {
+      seenSeq.current = eventsSeq;
+      animator.play(events, truth);
+    } else {
+      animator.setTruth(truth);
+    }
+  }, [animator, eventsSeq, events, truth]);
+
+  // mounted mid-turn with a fresh roll: let the HUD reveal it without a tumble
+  useEffect(() => {
+    const d = lastRoll(events);
+    if (d) {
+      animator.diceShown = d;
+      onDiceSettled?.(d);
+    }
+    return () => {
+      document.body.style.cursor = '';
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const tokens = useMemo(() => tokenList(game, seats), [game, seats]);
+  const colors = useMemo(() => Object.fromEntries(tokens.map((t) => [t.id, t.color])), [tokens]);
+  const current = game && game.phase !== 'gameOver' ? game.current : null;
+
+  return (
+    <>
+      <AnimatorDriver animator={animator} />
+      <SgEnvironment />
+      <SgBoard
+        lang={lang}
+        boardId={game?.boardId}
+        goSalary={game?.settings.official.goSalary}
+        selectedSpace={selectedSpace}
+        onSpaceClick={onSpaceClick}
+      />
+      <SgProperties animator={animator} boardId={game?.boardId} colors={colors} />
+      <SgTokens animator={animator} players={tokens} current={current} />
+      <SgDice animator={animator} onClick={onDiceClick} />
+      <SgCamera azimuth={azimuth} insets={insets} />
+    </>
+  );
+}
+
+// ---------- menu preview ----------
+
+const PREVIEW_PLAYERS: TokenInfo[] = [
+  { id: 'a', color: SG_COLORS[0], token: 'fox' },
+  { id: 'b', color: SG_COLORS[1], token: 'robot' },
+  { id: 'c', color: SG_COLORS[2], token: 'duck' },
+  { id: 'd', color: SG_COLORS[3], token: 'astronaut' },
+];
+
+function previewTruth(): Truth {
+  const owners: (string | null)[] = Array(40).fill(null);
+  const buildings: number[] = Array(40).fill(0);
+  const mortgaged: boolean[] = Array(40).fill(false);
+  const own: [number, string, number?][] = [
+    [1, 'a', 2], [3, 'a', 2], [6, 'b'], [8, 'b'], [9, 'b'], [11, 'c', 1], [13, 'c', 1], [14, 'c', 5],
+    [15, 'd'], [21, 'd'], [26, 'a'], [28, 'b'], [31, 'c'], [37, 'd', 3], [39, 'd', 3],
+  ];
+  for (const [s, p, lvl] of own) {
+    owners[s] = p;
+    buildings[s] = lvl ?? 0;
+  }
+  mortgaged[26] = true;
+  return {
+    players: [
+      { id: 'a', space: 13, inJail: false, hidden: false },
+      { id: 'b', space: 13, inJail: false, hidden: false },
+      { id: 'c', space: 24, inJail: false, hidden: false },
+      { id: 'd', space: 10, inJail: true, hidden: false },
+    ],
+    owners,
+    buildings,
+    mortgaged,
+    dice: [4, 3],
+  };
+}
+
+/** Decorative, non-interactive, slowly rotating board for menus. */
+export function SgBoardPreview({ lang = 'de' }: { lang?: 'de' | 'en' } = {}) {
+  const animator = useMemo(() => {
+    const a = new SgAnimator();
+    a.setTruth(previewTruth(), true);
+    return a;
+  }, []);
+  const colors = useMemo(() => Object.fromEntries(PREVIEW_PLAYERS.map((p) => [p.id, p.color])), []);
+  return (
+    <Canvas
+      shadows
+      dpr={[1, 2]}
+      camera={{ fov: 36, near: 0.1, far: 250, position: [0, 18, 18] }}
+      gl={{ antialias: true }}
+      style={{ width: '100%', height: '100%', pointerEvents: 'none' }}
+    >
+      <AnimatorDriver animator={animator} />
+      <SgEnvironment lite />
+      <SgBoard lang={lang} />
+      <SgProperties animator={animator} colors={colors} />
+      <SgTokens animator={animator} players={PREVIEW_PLAYERS} />
+      <SgDice animator={animator} />
+      <SgCamera azimuth={-Math.PI / 5} interactive={false} autoRotate />
+    </Canvas>
+  );
+}

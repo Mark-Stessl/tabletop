@@ -1,0 +1,439 @@
+// Stadtgold game screen: full-screen 3D scene + compact HUD (players, turn panel, auction,
+// property card, side dock with assets / trading / history / rules), toasts, card overlay,
+// game over. Every action carries game.seq; while one is in flight the buttons are disabled.
+
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { AnimatePresence, motion } from 'motion/react';
+import { toast } from 'sonner';
+import { stadtgold, type RoomInfo } from '@tabletop/shared';
+import type { SgActionError, SgRoomState } from '../../net/useRoom';
+import { SoundToggle } from '../../audio/SoundToggle';
+import { play } from '../../audio/sound';
+import { EASE_OUT, ERROR_TOAST_MS, HostChip, XIcon } from '../common';
+import { LeaveButton } from '../Game';
+import { LazySgScene } from './LazySgScene';
+import { findLegal, type SgCtx } from './ctx';
+import { PlayersPanel } from './PlayersPanel';
+import { TurnPanel } from './TurnPanel';
+import { AuctionPanel } from './AuctionPanel';
+import { PropertyCard } from './PropertyCard';
+import { AssetsPanel } from './AssetsPanel';
+import { TradeEditor, TradeList, type TradeDraft } from './Trades';
+import { CardOverlay, HistoryList, SgGameOver, type DrawnCard } from './Overlays';
+import { SettingsForm } from './SettingsForm';
+import { boardOf, clock, money, playerName, setLang, SG_ERROR_TEXT, spaceName, useLang } from './sg';
+
+interface Props {
+  room: RoomInfo;
+  sg: SgRoomState & { game: stadtgold.State };
+  sgError: SgActionError | null;
+  myId: string | null;
+  isHost: boolean;
+  hostTab: boolean;
+  onAction: (a: stadtgold.Action) => void;
+  onAgain: () => void;
+  onLeave: () => void;
+}
+
+type Dock = 'assets' | 'trade' | 'history' | 'rules';
+
+/** a request the host never answered unlocks the buttons again */
+const BUSY_TIMEOUT_MS = 8000;
+/** if the scene never reports onDiceSettled / animation end, show things anyway */
+const DICE_FALLBACK_MS = 3500;
+const DEFER_FALLBACK_MS = 5000;
+
+export function SgGame({ room, sg, sgError, myId, isHost, hostTab, onAction, onAgain, onLeave }: Props) {
+  const { game, seats, events } = sg;
+  const lang = useLang();
+  const board = useMemo(() => boardOf(game), [game]);
+  const me = game.players.find((p) => p.id === myId) ?? null;
+
+  const [selected, setSelected] = useState<number | null>(null);
+  const [dock, setDock] = useState<Dock | null>(null);
+  const [assetsFor, setAssetsFor] = useState<string>(myId ?? game.players[0]!.id);
+  const [editor, setEditor] = useState<{ initial: TradeDraft | null } | null>(null);
+  const [sentSeq, setSentSeq] = useState(-1);
+  const [shownDice, setShownDice] = useState<{ dice: [number, number]; player: string } | null>(null);
+  const [rolling, setRolling] = useState(false);
+  const [card, setCard] = useState<DrawnCard | null>(null);
+  const [overHidden, setOverHidden] = useState(false);
+
+  const busy = sentSeq === game.seq && game.phase !== 'gameOver';
+  const legal = useMemo(() => (myId && !busy ? stadtgold.legalActions(game, myId) : []), [game, myId, busy]);
+
+  // ---- sending ----
+  const act = useCallback(
+    (draft: stadtgold.ActionDraft) => {
+      if (busy) return;
+      setSentSeq(game.seq);
+      onAction({ ...draft, seq: game.seq } as stadtgold.Action);
+    },
+    [busy, game.seq, onAction],
+  );
+  useEffect(() => {
+    if (!busy) return;
+    const t = setTimeout(() => setSentSeq(-1), BUSY_TIMEOUT_MS);
+    return () => clearTimeout(t);
+  }, [busy]);
+
+  // "Nochmal spielen": a fresh game starts over at a low seq
+  useEffect(() => {
+    setSentSeq(-1);
+    setShownDice(null);
+    setSelected(null);
+  }, [game.startedAt]);
+
+  // an error from before this screen mounted is old news
+  const seenError = useRef(sgError?.id ?? 0);
+  useEffect(() => {
+    if (!sgError || sgError.id === seenError.current) return;
+    seenError.current = sgError.id;
+    setSentSeq(-1);
+    toast.error(SG_ERROR_TEXT[sgError.code] ?? sgError.message, { id: 'sg-error', duration: ERROR_TOAST_MS });
+  }, [sgError]);
+
+  const inspect = useCallback((space: number) => setSelected(space), []);
+
+  const ctx: SgCtx = { game, seats, board, lang, myId, me, legal, busy, act, inspect };
+
+  // ---- deferring messages until the scene's animations are done ----
+  const animatingRef = useRef(false);
+  const queue = useRef<(() => void)[]>([]);
+  const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
+  const flush = useCallback((force = false) => {
+    if (animatingRef.current && !force) return;
+    const q = queue.current;
+    queue.current = [];
+    q.forEach((f) => f());
+  }, []);
+  const defer = useCallback(
+    (f: () => void) => {
+      queue.current.push(f);
+      // the scene marks itself animating right after it receives the events: give it a moment
+      timers.current.push(setTimeout(() => flush(), 180));
+      timers.current.push(setTimeout(() => flush(true), DEFER_FALLBACK_MS));
+    },
+    [flush],
+  );
+  const onAnimatingChange = useCallback(
+    (a: boolean) => {
+      animatingRef.current = a;
+      if (!a) flush();
+    },
+    [flush],
+  );
+
+  // ---- dice ----
+  const pendingDice = useRef<{ dice: [number, number]; player: string } | null>(null);
+  const diceTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const revealDice = useCallback((d?: [number, number]) => {
+    clearTimeout(diceTimer.current);
+    const p = pendingDice.current;
+    pendingDice.current = null;
+    if (p) setShownDice({ dice: d ?? p.dice, player: p.player });
+    setRolling(false);
+  }, []);
+
+  // ---- react to what just happened ----
+  useEffect(() => {
+    if (!events.length) return;
+    const name = (id: string) => (id === myId ? 'Du' : playerName(game, seats, id));
+    const sp = (i: number) => spaceName(board, i, lang);
+    for (const ev of events) {
+      switch (ev.type) {
+        case 'turnStarted':
+          if (ev.player === myId) defer(() => play('yourTurn'));
+          break;
+        case 'diceRolled':
+          if (ev.forRent) break;
+          pendingDice.current = { dice: ev.dice, player: ev.player };
+          setRolling(true);
+          clearTimeout(diceTimer.current);
+          diceTimer.current = setTimeout(() => revealDice(), DICE_FALLBACK_MS);
+          break;
+        case 'cardDrawn':
+          defer(() => setCard({ key: Date.now() + Math.random(), player: ev.player, deck: ev.deck, cardId: ev.cardId }));
+          break;
+        case 'paid':
+          if (ev.reason === 'rent')
+            defer(() =>
+              toast(`${name(ev.from)} ${ev.from === myId ? 'zahlst' : 'zahlt'} ${money(ev.amount)} Miete`, {
+                description: `an ${ev.to === myId ? 'dich' : playerName(game, seats, ev.to)}`,
+              }),
+            );
+          break;
+        case 'bought':
+          defer(() => {
+            toast.success(`${name(ev.player)} ${ev.player === myId ? 'kaufst' : 'kauft'} ${sp(ev.space)}`, { description: money(ev.price) });
+            if (ev.player === myId) play('finish');
+          });
+          break;
+        case 'auctionWon':
+          defer(() => toast.success(`${name(ev.player)} ${ev.player === myId ? 'ersteigerst' : 'ersteigert'} ${sp(ev.space)}`, { description: money(ev.price) }));
+          break;
+        case 'auctionNoSale':
+          defer(() => toast(`${sp(ev.space)} bleibt bei der Bank`));
+          break;
+        case 'sentToJail':
+          defer(() => toast(`${name(ev.player)} ${ev.player === myId ? 'musst' : 'muss'} in den Turm`, { description: ev.reason === 'tripleDoubles' ? 'Drei Pasche hintereinander' : undefined }));
+          break;
+        case 'potCollected':
+          defer(() => toast.success(`${name(ev.player)} ${ev.player === myId ? 'räumst' : 'räumt'} den Topf ab`, { description: money(ev.amount) }));
+          break;
+        case 'bankrupt':
+          defer(() => toast(`${name(ev.player)} ${ev.player === myId ? 'bist' : 'ist'} bankrott`));
+          break;
+        case 'tradeProposed':
+        case 'tradeCountered':
+          if (ev.trade.to === myId)
+            toast(`${playerName(game, seats, ev.trade.from)} ${ev.type === 'tradeCountered' ? 'macht dir ein Gegenangebot' : 'bietet dir einen Tausch an'}`, {
+              id: `trade-${ev.trade.id}`,
+              action: { label: 'Ansehen', onClick: () => setDock('trade') },
+            });
+          break;
+        case 'tradeAccepted':
+          if (ev.trade.from === myId) toast.success(`${playerName(game, seats, ev.trade.to)} nimmt dein Angebot an`);
+          break;
+        case 'tradeDeclined':
+          if (ev.trade.from === myId) toast(`${playerName(game, seats, ev.trade.to)} lehnt dein Angebot ab`);
+          break;
+        case 'gameOver':
+          defer(() => play('gameOver'));
+          break;
+      }
+    }
+    // only for a new snapshot's events
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [events]);
+
+  useEffect(() => {
+    const t = timers.current;
+    return () => {
+      t.forEach(clearTimeout);
+      clearTimeout(diceTimer.current);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (game.phase !== 'gameOver') setOverHidden(false);
+  }, [game.phase]);
+
+  // ---- timers ----
+  const limitMs = game.settings.house.timeLimitMinutes * 60_000;
+  const needClock = game.turnDeadline !== null || limitMs > 0;
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    if (!needClock || game.phase === 'gameOver') return;
+    const t = setInterval(() => setNow(Date.now()), 500);
+    return () => clearInterval(t);
+  }, [needClock, game.phase]);
+  const turnLeft = game.turnDeadline !== null && game.phase !== 'gameOver' ? Math.max(0, game.turnDeadline - now) : null;
+  const limitLeft = limitMs > 0 && game.phase !== 'gameOver' ? Math.max(0, game.startedAt + limitMs - now) : null;
+
+  // ---- keyboard ----
+  useEffect(() => {
+    function onKey(e: KeyboardEvent) {
+      if (e.key !== 'Escape') return;
+      if (editor) setEditor(null);
+      else if (card) setCard(null);
+      else if (selected !== null) setSelected(null);
+      else if (dock) setDock(null);
+    }
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [editor, card, selected, dock]);
+
+  const roll = useCallback(() => {
+    if (findLegal(legal, 'roll')) {
+      play('click');
+      act({ type: 'roll' });
+    }
+  }, [legal, act]);
+
+  const incoming = game.trades.filter((t) => t.to === myId).length;
+  const openAssets = (id: string) => {
+    setAssetsFor(id);
+    setDock('assets');
+  };
+  const toggleDock = (d: Dock) => setDock((cur) => (cur === d ? null : d));
+
+  return (
+    <div className="game sg-game" data-my-turn={(game.current === myId && game.phase !== 'gameOver') || undefined}>
+      <div className="game__scene">
+        <LazySgScene
+          game={game}
+          seats={seats}
+          events={events}
+          eventsSeq={sg.eventsSeq}
+          myId={myId}
+          lang={lang}
+          animationSpeed={game.settings.animationSpeed}
+          selectedSpace={selected}
+          onSpaceClick={inspect}
+          onDiceClick={roll}
+          onDiceSettled={revealDice}
+          onAnimatingChange={onAnimatingChange}
+        />
+      </div>
+
+      <div className="hud sg-hud">
+        <PlayersPanel ctx={ctx} roomCode={room.code} onSelect={openAssets} />
+
+        <div className="hud__corner sg-corner">
+          {limitLeft !== null && (
+            <span className="sg-limit glass" title="Restzeit des Spiels" aria-label={`Restzeit ${clock(limitLeft)}`}>
+              <ClockIcon /> {clock(limitLeft)}
+            </span>
+          )}
+          {hostTab && <HostChip />}
+          <LangToggle lang={lang} />
+          <SoundToggle />
+          <LeaveButton onLeave={onLeave} confirm={game.phase !== 'gameOver'} />
+        </div>
+
+        <nav className="sg-dock-tabs glass" aria-label="Bereiche">
+          <DockTab id="assets" dock={dock} onClick={() => (dock === 'assets' ? setDock(null) : openAssets(myId ?? assetsFor))} label="Besitz" icon={<WalletIcon />} />
+          <DockTab id="trade" dock={dock} onClick={() => toggleDock('trade')} label="Handel" icon={<SwapIcon />} badge={incoming} />
+          <DockTab id="history" dock={dock} onClick={() => toggleDock('history')} label="Verlauf" icon={<ListIcon />} />
+          <DockTab id="rules" dock={dock} onClick={() => toggleDock('rules')} label="Regeln" icon={<GearIcon />} />
+        </nav>
+
+        <AnimatePresence>
+          {dock && (
+            <motion.section
+              key="dock"
+              id="sg-dock"
+              className="sg-dock glass"
+              aria-label={DOCK_TITLE[dock]}
+              initial={{ opacity: 0, x: 16, y: 0 }}
+              animate={{ opacity: 1, x: 0, y: 0 }}
+              exit={{ opacity: 0, x: 12, transition: { duration: 0.15 } }}
+              transition={{ duration: 0.22, ease: EASE_OUT }}
+            >
+              <header className="sg-dock__head">
+                <h2 className="sg-panel-title">{DOCK_TITLE[dock]}</h2>
+                <button type="button" className="icon-btn" onClick={() => setDock(null)} aria-label="Bereich schließen">
+                  <XIcon />
+                </button>
+              </header>
+              <div className="sg-dock__body">
+                {dock === 'assets' && <AssetsPanel ctx={ctx} playerId={assetsFor} onPickPlayer={setAssetsFor} />}
+                {dock === 'trade' && (
+                  <TradeList ctx={ctx} onNew={() => setEditor({ initial: null })} onCounter={(d) => setEditor({ initial: d })} />
+                )}
+                {dock === 'history' && <HistoryList game={game} board={board} lang={lang} />}
+                {dock === 'rules' && (
+                  <>
+                    <SettingsForm settings={game.settings} readOnly />
+                    <p className="muted small sg-rules-note">
+                      Start {money(game.settings.official.goSalary)} · Kaution {money(game.settings.official.jailFine)} · Häuser in der Bank: {game.housesLeft} · Hotels: {game.hotelsLeft}
+                      {game.settings.house.freeParkingJackpot ? ` · Topf: ${money(game.pot)}` : ''}
+                    </p>
+                  </>
+                )}
+              </div>
+            </motion.section>
+          )}
+        </AnimatePresence>
+
+        <div className="sg-card-wrap">
+          <AnimatePresence>{selected !== null && <PropertyCard key={selected} ctx={ctx} space={selected} onClose={() => setSelected(null)} />}</AnimatePresence>
+        </div>
+
+        <div className="sg-bottom">
+          <AnimatePresence>{game.phase === 'auction' && game.auction && <AuctionPanel key={`auction-${game.auction.space}`} ctx={ctx} />}</AnimatePresence>
+          <TurnPanel ctx={ctx} dice={shownDice} rolling={rolling} turnLeft={turnLeft} onOpenAssets={() => openAssets(myId ?? assetsFor)} />
+        </div>
+      </div>
+
+      <div className="sg-drawn-wrap">
+        <AnimatePresence>
+          {card && <CardOverlay key={card.key} card={card} game={game} seats={seats} board={board} lang={lang} myId={myId} onClose={() => setCard(null)} />}
+        </AnimatePresence>
+      </div>
+
+      <AnimatePresence>{editor && me && <TradeEditor key="editor" ctx={ctx} initial={editor.initial} onClose={() => setEditor(null)} />}</AnimatePresence>
+
+      <AnimatePresence>
+        {game.phase === 'gameOver' && !overHidden && (
+          <SgGameOver game={game} seats={seats} myId={myId} isHost={isHost} onAgain={onAgain} onHome={onLeave} onViewBoard={() => setOverHidden(true)} />
+        )}
+      </AnimatePresence>
+      {game.phase === 'gameOver' && overHidden && (
+        <button className="btn btn--secondary btn--sm show-results" onClick={() => setOverHidden(false)}>
+          Ergebnis anzeigen
+        </button>
+      )}
+    </div>
+  );
+}
+
+const DOCK_TITLE: Record<Dock, string> = { assets: 'Besitz & Finanzen', trade: 'Handel', history: 'Verlauf', rules: 'Spielregeln' };
+
+function DockTab({ id, dock, onClick, label, icon, badge = 0 }: { id: Dock; dock: Dock | null; onClick: () => void; label: string; icon: ReactNode; badge?: number }) {
+  return (
+    <button type="button" className="sg-dock-tab" aria-pressed={dock === id} aria-controls="sg-dock" onClick={onClick}>
+      {icon}
+      <span className="sg-dock-tab__label">{label}</span>
+      {badge > 0 && (
+        <span className="sg-dock-tab__badge" aria-label={`${badge} neue`}>
+          {badge}
+        </span>
+      )}
+    </button>
+  );
+}
+
+function LangToggle({ lang }: { lang: 'de' | 'en' }) {
+  return (
+    <div className="sg-lang glass" role="radiogroup" aria-label="Sprache der Straßen und Karten">
+      {(['de', 'en'] as const).map((l) => (
+        <button key={l} type="button" role="radio" aria-checked={lang === l} onClick={() => setLang(l)}>
+          {l.toUpperCase()}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+const ic = { width: 18, height: 18, viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', strokeWidth: 2, strokeLinecap: 'round', strokeLinejoin: 'round', 'aria-hidden': true } as const;
+function WalletIcon() {
+  return (
+    <svg {...ic}>
+      <path d="M4 7h14a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V7Zm0 0 2-3h11v3" />
+      <path d="M16 13.5h.01" />
+    </svg>
+  );
+}
+function SwapIcon() {
+  return (
+    <svg {...ic}>
+      <path d="M7 4 3 8l4 4M3 8h14M17 20l4-4-4-4M21 16H7" />
+    </svg>
+  );
+}
+function ListIcon() {
+  return (
+    <svg {...ic}>
+      <path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01" />
+    </svg>
+  );
+}
+function GearIcon() {
+  return (
+    <svg {...ic}>
+      <circle cx="12" cy="12" r="3" />
+      <path d="M12 2v3M12 19v3M4.9 4.9 7 7M17 17l2.1 2.1M2 12h3M19 12h3M4.9 19.1 7 17M17 7l2.1-2.1" />
+    </svg>
+  );
+}
+function ClockIcon() {
+  return (
+    <svg {...ic} width={14} height={14}>
+      <circle cx="12" cy="12" r="9" />
+      <path d="M12 7v5l3 2" />
+    </svg>
+  );
+}
+

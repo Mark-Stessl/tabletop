@@ -49,7 +49,7 @@ export function Lobby({ room, state, playerId, isHost, hostTab, onAddBot, onRemo
     <div className="lobby">
       <div className="lobby__top">
         <button className="btn btn--ghost btn--sm" onClick={onLeave}>
-          <DoorIcon size={15} /> Verlassen
+          <DoorIcon size={15} /> Zurück zur Spieleauswahl
         </button>
         <div className="lobby__top-end">
           {hostTab && <HostChip />}

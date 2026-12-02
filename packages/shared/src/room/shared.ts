@@ -1,0 +1,225 @@
+// Parts of the room layer that every game shares: constants, dependency injection, request
+// validation and the interface a per-game module has to implement (see mensch.ts, stadtgold.ts).
+
+import type { Rng } from '../stadtgold/rng';
+import type { ErrorCode, GameId, RoomInfo, ServerMessage } from '../protocol';
+import type { GameState } from '../mensch/types';
+import type { SgSeat } from '../protocol';
+import type * as SG from '../stadtgold';
+
+export const MAX_NAME_LENGTH = 20;
+/** Letters only, without look-alikes (I, L, O). */
+export const CODE_ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ';
+export const CODE_LENGTH = 4;
+
+export const DELAYS = {
+  botRoll: 700, // bot rolls this long after its turn starts
+  botMove: 2600, // bot moves this long after its roll (its die is picked up, thrown and lands first)
+  takeover: 20_000, // a disconnected human's turn is played by a bot after this
+  emptyRoom: 10 * 60_000, // rooms without connected humans are deleted after this
+  sgDisconnected: 60_000, // Stadtgold: a disconnected player's pending decision is auto-played after this
+};
+
+export type TimerHandle = unknown;
+
+export interface RoomDeps {
+  /** uniform integer 1..6 (Mensch) */
+  rollDie(): number;
+  /** random hex string used for player ids and secrets */
+  randomId(bytes: number): string;
+  /** random index 0..n-1, used for room codes and bot names */
+  randomIndex(n: number): number;
+  setTimeout(fn: () => void, ms: number): TimerHandle;
+  clearTimeout(handle: TimerHandle): void;
+  /** clock in ms, used for rate limiting and Stadtgold deadlines (defaults to Date.now) */
+  now?(): number;
+  /** Stadtgold: source of dice and card shuffles (defaults to a Web Crypto based Rng) */
+  sgRng?(): Rng;
+}
+
+/** Unbiased random integer in [min, max) from Web Crypto (browsers and Node 20+). */
+export function randomInt(min: number, max: number): number {
+  const range = max - min;
+  const limit = Math.floor(0x1_0000_0000 / range) * range;
+  const buf = new Uint32Array(1);
+  do globalThis.crypto.getRandomValues(buf);
+  while (buf[0] >= limit);
+  return min + (buf[0] % range);
+}
+
+function randomHex(bytes: number): string {
+  const buf = globalThis.crypto.getRandomValues(new Uint8Array(bytes));
+  return Array.from(buf, (b) => b.toString(16).padStart(2, '0')).join('');
+}
+
+export const defaultDeps: RoomDeps = {
+  rollDie: () => randomInt(1, 7),
+  randomId: randomHex,
+  randomIndex: (n) => randomInt(0, n),
+  setTimeout: (fn, ms) => setTimeout(fn, ms),
+  clearTimeout: (h) => clearTimeout(h as ReturnType<typeof setTimeout>),
+};
+
+/** Crypto-based Rng for Stadtgold (inclusive int, Fisher-Yates shuffle). */
+export function cryptoRng(): Rng {
+  return {
+    int: (min, max) => randomInt(min, max + 1),
+    shuffle: (a) => {
+      const r = [...a];
+      for (let i = r.length - 1; i > 0; i--) {
+        const j = randomInt(0, i + 1);
+        [r[i], r[j]] = [r[j]!, r[i]!];
+      }
+      return r;
+    },
+  };
+}
+
+export type SendFn = (connId: string, msg: ServerMessage) => void;
+
+export class RequestError extends Error {
+  constructor(
+    public code: ErrorCode,
+    message: string,
+  ) {
+    super(message);
+  }
+}
+
+export function isObject(v: unknown): v is Record<string, unknown> {
+  return typeof v === 'object' && v !== null && !Array.isArray(v);
+}
+
+/** Trims, collapses whitespace, strips control chars, cuts to MAX_NAME_LENGTH. */
+export function cleanName(v: unknown): string {
+  if (typeof v !== 'string') throw new RequestError('BAD_REQUEST', 'Name fehlt.');
+  const name = v
+    .replace(/[\u0000-\u001f\u007f]/g, '')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, MAX_NAME_LENGTH)
+    .trim();
+  if (!name) throw new RequestError('BAD_REQUEST', 'Bitte gib einen Namen ein.');
+  return name;
+}
+
+export function cleanCode(v: unknown): string {
+  if (typeof v !== 'string') throw new RequestError('BAD_REQUEST', 'Raumcode fehlt.');
+  const code = v.trim().toUpperCase();
+  if (!/^[A-Z]{4,5}$/.test(code)) throw new RequestError('ROOM_NOT_FOUND', 'Diesen Raum gibt es nicht.');
+  return code;
+}
+
+export function cleanString(v: unknown, what: string, max = 64): string {
+  if (typeof v !== 'string' || v.length === 0 || v.length > max) {
+    throw new RequestError('BAD_REQUEST', `${what} ist ungültig.`);
+  }
+  return v;
+}
+
+// ---------- room shell ----------
+
+/** What every room has, whatever the game. */
+export interface RoomBase {
+  kind: GameId;
+  code: string;
+  hostId: string;
+  /** playerId → secret (humans only) */
+  secrets: Map<string, string>;
+  /** playerId → connId for currently connected humans */
+  conns: Map<string, string>;
+  version: number;
+  /** pending deletion because nobody is connected */
+  emptyTimer: TimerHandle | null;
+}
+
+export interface PendingRoll {
+  playerId: string;
+  value: number;
+}
+
+/** Stadtgold part of a snapshot. */
+export interface SgSnapshotData {
+  seats: SgSeat[];
+  settings: SG.Settings;
+  game: SG.State | null;
+}
+
+/**
+ * JSON-safe copy of a room, so a host can survive a tab reload. Contains secrets: keep it private.
+ * Mensch fields (state, autoplayFor, pendingRoll) are the original format. Stadtgold rooms set
+ * `game: 'stadtgold'` and `sg`; their `state` is then just an empty Mensch lobby (placeholder).
+ */
+export interface RoomSnapshot {
+  /** format version */
+  v: 1;
+  /** absent in snapshots written before Stadtgold existed (= 'mensch') */
+  game?: GameId;
+  code: string;
+  hostId: string;
+  state: GameState;
+  /** playerId → secret (humans only) */
+  secrets: Record<string, string>;
+  version: number;
+  /** id of the disconnected human whose current turn a bot has taken over */
+  autoplayFor: string | null;
+  /** optional for snapshots written before physical dice existed */
+  pendingRoll?: PendingRoll | null;
+  sg?: SgSnapshotData;
+}
+
+/** What a game module may ask of the manager. */
+export interface Host {
+  deps: RoomDeps;
+  now(): number;
+  send(connId: string, msg: ServerMessage): void;
+  /** send to everybody connected to the room */
+  broadcast(room: RoomBase, msg: ServerMessage): void;
+  info(room: RoomBase): RoomInfo;
+  /** is this room still the live room under its code (timers use this) */
+  isLive(room: RoomBase): boolean;
+  /** state changed: bump version, broadcast, reschedule, notify */
+  changed(room: RoomBase, events: unknown[]): void;
+  requireHost(room: RoomBase, playerId: string): void;
+}
+
+/** Everything that differs between games. The manager owns the rest (codes, seats, join, leave, ...). */
+export interface GameModule<R extends RoomBase = RoomBase> {
+  readonly id: GameId;
+  /** Client message types this game handles beyond the shared ones. */
+  handles(t: string): boolean;
+  handle(room: R, playerId: string, connId: string, msg: Record<string, unknown>): void;
+
+  createRoom(code: string, name: string): { room: R; playerId: string };
+  /** throws ALREADY_STARTED / ROOM_FULL */
+  assertCanJoin(room: R): void;
+  addHuman(room: R, name: string): string;
+  hasPlayer(room: R, id: string): boolean;
+  /** seats in order, for host handover */
+  seats(room: R): { id: string; isBot: boolean }[];
+  /** the lobby phase: leaving frees the seat, the host may kick */
+  isLobby(room: R): boolean;
+  /** may the host role move on when the host leaves/disconnects */
+  canPassHost(room: R): boolean;
+  setConnected(room: R, id: string, connected: boolean): void;
+  dropSeat(room: R, id: string): void;
+  welcomeColor(room: R, id: string): string;
+
+  /** before the version bump (Stadtgold: restart paused timers) */
+  prepare?(room: R): void;
+  /** bump version and send the state to everybody */
+  commit(room: R, events: unknown[]): void;
+  /** after commit: pre-rolls, bots, timers */
+  afterChange(room: R): void;
+  /** stop timers and per-connection data */
+  dispose(room: R, connIds: string[]): void;
+  onDisconnect?(connId: string): void;
+
+  exportRoom(room: R): RoomSnapshot;
+  /** null if the snapshot is not of this game */
+  importRoom(snapshot: RoomSnapshot): R | null;
+  /** after the room was put into the manager */
+  afterImport(room: R): void;
+  /** Mensch-shaped view for getRoom() */
+  lobbyView(room: R): GameState;
+}

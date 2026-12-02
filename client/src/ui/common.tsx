@@ -43,6 +43,7 @@ export const ERROR_TEXT: Partial<Record<string, string>> & Record<ErrorCode | 'K
   NOT_HOST: 'Nur der Host kann das.',
   NOT_YOUR_TURN: 'Du bist gerade nicht dran.',
   ILLEGAL_MOVE: 'Dieser Zug ist nicht erlaubt.',
+  TOKEN_TAKEN: 'Diese Figur hat schon jemand anderes gewählt.',
   BAD_REQUEST: 'Da ist etwas schiefgelaufen.',
   KICKED: 'Du wurdest aus dem Raum entfernt.',
   HOST_UNREACHABLE: 'Verbindung zum Host nicht möglich. Prüf deine Internetverbindung.',

@@ -8,7 +8,7 @@ const GameSceneImpl = lazy(() => import('../scene/GameScene').then((m) => ({ def
 const BoardPreviewImpl = lazy(() => import('../scene/GameScene').then((m) => ({ default: m.BoardPreview })));
 
 /** If WebGL or the scene chunk fails, keep the UI usable instead of white-screening. */
-class SceneBoundary extends Component<{ fallback: ReactNode; children: ReactNode }, { failed: boolean }> {
+export class SceneBoundary extends Component<{ fallback: ReactNode; children: ReactNode }, { failed: boolean }> {
   state = { failed: false };
   static getDerivedStateFromError() {
     return { failed: true };
@@ -26,7 +26,7 @@ class SceneBoundary extends Component<{ fallback: ReactNode; children: ReactNode
  * the canvas stays transparent until its first frame (chunk download + shader compile), and the
  * scene paints an opaque background over this as soon as it really draws.
  */
-function SceneLoading() {
+export function SceneLoading() {
   return (
     <div className="scene-loading" role="status">
       <span className="scene-loading__ring" aria-hidden />

@@ -357,7 +357,7 @@ function DiceTile({ reveal, rolling }: { reveal: Reveal | null; rolling: boolean
 }
 
 /** Leave; mid-game a small confirm chip floats below the button so the HUD layout never shifts. */
-function LeaveButton({ onLeave, confirm }: { onLeave: () => void; confirm: boolean }) {
+export function LeaveButton({ onLeave, confirm }: { onLeave: () => void; confirm: boolean }) {
   const [armed, setArmed] = useState(false);
   const confirmRef = useRef<HTMLButtonElement>(null);
   useEffect(() => {

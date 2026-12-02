@@ -1,0 +1,153 @@
+// Finances of one player (mine by default): cash, net worth, jail cards and properties grouped by
+// colour, with build / sell / mortgage shortcuts on my own.
+
+import NumberFlow from '@number-flow/react';
+import { stadtgold } from '@tabletop/shared';
+import { play } from '../../audio/sound';
+import { findLegal, type SgCtx } from './ctx';
+import { TokenIcon } from './TokenIcon';
+import { groupKey, groupLabel, groupOrder, money, pcs, spaceColor, spaceName } from './sg';
+
+interface Props {
+  ctx: SgCtx;
+  playerId: string;
+  onPickPlayer: (id: string) => void;
+}
+
+export function AssetsPanel({ ctx, playerId, onPickPlayer }: Props) {
+  const { game, board, lang, legal, busy, act, seats } = ctx;
+  const p = game.players.find((x) => x.id === playerId) ?? game.players[0]!;
+  const mine = p.id === ctx.myId;
+  const owned = stadtgold.ownedSpaces(game, p.id);
+  const worth = stadtgold.netWorth(game, p.id);
+  const byGroup = groupOrder(board)
+    .map((k) => ({ key: k, spaces: owned.filter((i) => groupKey(board, i) === k) }))
+    .filter((g) => g.spaces.length);
+  const press = (d: stadtgold.ActionDraft) => {
+    play('click');
+    act(d);
+  };
+
+  return (
+    <div className="sg-assets">
+      <div className="sg-assets__who" role="tablist" aria-label="Spieler wählen">
+        {game.players.map((x) => (
+          <button
+            key={x.id}
+            type="button"
+            role="tab"
+            aria-selected={x.id === p.id}
+            className="sg-assets__who-btn"
+            style={pcs(x.color)}
+            onClick={() => onPickPlayer(x.id)}
+            title={x.name}
+          >
+            <TokenIcon token={seats.find((s) => s.id === x.id)?.token ?? null} color={x.color} size={28} />
+            <span className="sr-only">{x.name}</span>
+          </button>
+        ))}
+      </div>
+
+      <div className="sg-assets__sum" style={pcs(p.color)}>
+        <div>
+          <span className="eyebrow">{mine ? 'Dein Bargeld' : `Bargeld · ${p.name}`}</span>
+          <span className="sg-assets__cash">
+            <NumberFlow value={p.cash} locales="de-DE" suffix=" T" />
+          </span>
+        </div>
+        <div>
+          <span className="eyebrow">Vermögen</span>
+          <span className="sg-assets__worth">
+            <NumberFlow value={worth} locales="de-DE" suffix=" T" />
+          </span>
+        </div>
+        {p.getOutCards.length > 0 && (
+          <div>
+            <span className="eyebrow">Freikarten</span>
+            <span className="sg-assets__worth">{p.getOutCards.length}</span>
+          </div>
+        )}
+      </div>
+
+      {byGroup.length === 0 ? (
+        <p className="muted small sg-empty">{mine ? 'Du besitzt noch nichts.' : `${p.name} besitzt noch nichts.`}</p>
+      ) : (
+        <ul className="sg-assets__groups">
+          {byGroup.map((g) => {
+            const full = g.key !== 'station' && g.key !== 'utility' && stadtgold.ownsFullGroup(game, p.id, g.key);
+            return (
+              <li key={g.key} className="sg-assets__group">
+                <div className="sg-assets__group-head" style={pcs(spaceColor(board, g.spaces[0]!))}>
+                  <i aria-hidden />
+                  {groupLabel(board, g.key)}
+                  {full && <span className="sg-badge sg-badge--full">komplett</span>}
+                </div>
+                <ul>
+                  {g.spaces.map((i) => {
+                    const level = game.buildings[i] ?? 0;
+                    const mort = !!game.mortgaged[i];
+                    const build = mine ? findLegal(legal, 'build', { space: i }) : undefined;
+                    const sell = mine ? findLegal(legal, 'sellBuilding', { space: i }) : undefined;
+                    const mortA = mine ? findLegal(legal, 'mortgage', { space: i }) : undefined;
+                    const unm = mine ? findLegal(legal, 'unmortgage', { space: i }) : undefined;
+                    const name = spaceName(board, i, lang);
+                    return (
+                      <li key={i} className="sg-asset" data-mortgaged={mort || undefined}>
+                        <button type="button" className="sg-asset__name" onClick={() => ctx.inspect(i)}>
+                          <span className="truncate">{name}</span>
+                          <Level level={level} />
+                          {mort && <span className="sg-badge sg-badge--mortgage">Hypothek</span>}
+                        </button>
+                        {mine && (
+                          <span className="sg-asset__acts">
+                            {build && (
+                              <button type="button" className="sg-mini" disabled={busy} onClick={() => press(build)} aria-label={`${name}: bauen`} title="Bauen">
+                                +
+                              </button>
+                            )}
+                            {sell && (
+                              <button type="button" className="sg-mini" disabled={busy} onClick={() => press(sell)} aria-label={`${name}: Gebäude verkaufen`} title="Gebäude verkaufen">
+                                −
+                              </button>
+                            )}
+                            {mortA && (
+                              <button type="button" className="sg-mini sg-mini--wide" disabled={busy} onClick={() => press(mortA)} aria-label={`${name}: Hypothek aufnehmen`} title="Hypothek aufnehmen">
+                                Hyp.
+                              </button>
+                            )}
+                            {unm && (
+                              <button type="button" className="sg-mini sg-mini--wide" disabled={busy} onClick={() => press(unm)} aria-label={`${name}: Hypothek ablösen für ${money(stadtgold.unmortgageCost(game, i))}`} title={`Ablösen (${money(stadtgold.unmortgageCost(game, i))})`}>
+                                Lösen
+                              </button>
+                            )}
+                          </span>
+                        )}
+                      </li>
+                    );
+                  })}
+                </ul>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </div>
+  );
+}
+
+function Level({ level }: { level: number }) {
+  if (level <= 0) return null;
+  if (level >= 5)
+    return (
+      <span className="sg-level sg-level--hotel" aria-label="Hotel">
+        H
+      </span>
+    );
+  return (
+    <span className="sg-level" aria-label={`${level} ${level === 1 ? 'Haus' : 'Häuser'}`}>
+      {Array.from({ length: level }, (_, k) => (
+        <i key={k} />
+      ))}
+    </span>
+  );
+}

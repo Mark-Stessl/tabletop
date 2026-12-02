@@ -1,0 +1,241 @@
+// Stadtgold — state, actions, events and error types. Everything here is plain JSON.
+import type { DeckId } from './board';
+import type { Settings } from './settings';
+
+/** Money endpoints: a player id, or the reserved ids 'bank' and 'pot' (Free Parking pot). */
+export type Party = string;
+export const BANK = 'bank';
+export const POT = 'pot';
+
+export type PlayerInit = { id: string; name: string; color: string; token: string };
+
+export interface PlayerState extends PlayerInit {
+  cash: number;
+  position: number;
+  inJail: boolean;
+  /** Failed doubles attempts while in jail (0..maxJailTurns). */
+  jailTurns: number;
+  /** One entry per held "get out of jail free" card: the deck it came from. */
+  getOutCards: DeckId[];
+  eliminated: boolean;
+}
+
+export type Phase =
+  | 'awaitRoll' // current player must roll (also again after doubles)
+  | 'jailDecision' // current player is in jail: payJailFine | useJailCard | roll
+  | 'awaitBuyDecision' // landed on an unowned space: buy | declineBuy
+  | 'auction' // everyone may bid / passAuction
+  | 'raiseFunds' // a debt is pending: sell/mortgage/trade, then payDebt or declareBankruptcy
+  | 'awaitEndTurn' // turn is done; management still possible; endTurn
+  | 'gameOver';
+
+export interface AuctionState {
+  space: number;
+  currentBid: number;
+  highBidder: string | null;
+  /** Players who withdrew (or can no longer outbid). */
+  passed: string[];
+  /** Players that were allowed to take part when the auction started. */
+  participants: string[];
+}
+
+export interface TradeSide {
+  cash: number;
+  spaces: number[];
+  /** Number of get-out-of-jail cards. */
+  jailCards: number;
+}
+
+/** `give` goes from -> to, `get` goes to -> from. */
+export interface Trade {
+  id: number;
+  from: string;
+  to: string;
+  give: TradeSide;
+  get: TradeSide;
+}
+
+export type PayReason =
+  | 'go'
+  | 'rent'
+  | 'tax'
+  | 'card'
+  | 'jailFine'
+  | 'purchase'
+  | 'auction'
+  | 'build'
+  | 'sellBuilding'
+  | 'mortgage'
+  | 'unmortgage'
+  | 'mortgageInterest'
+  | 'trade'
+  | 'bankruptcy'
+  | 'pot';
+
+export interface Debt {
+  debtor: string;
+  /** Total owed. */
+  amount: number;
+  payees: { to: Party; amount: number }[];
+  reason: PayReason;
+  /** What happens once the debt is paid. */
+  after: null | { kind: 'jailMove'; total: number };
+}
+
+export interface DeckState {
+  draw: string[]; // card ids, next card first
+  discard: string[];
+}
+
+export interface LoggedEvent {
+  seq: number;
+  turnId: number;
+  event: GameEvent;
+}
+
+export interface State {
+  version: 1;
+  boardId: string;
+  settings: Settings;
+  /** Clockwise turn order (as given to createGame). */
+  players: PlayerState[];
+  /** Id of the player whose turn it is. */
+  current: string;
+  /** Increments when a new turn starts. */
+  turnId: number;
+  /** Increments with every accepted action; every Action must carry the current value. */
+  seq: number;
+  phase: Phase;
+  /** Last dice roll of this turn (null before the first roll). */
+  dice: [number, number] | null;
+  doublesCount: number;
+  /** True when the current player rolled doubles and gets another roll. */
+  rollAgain: boolean;
+  /** owners[i] = player id or null. Length 40. */
+  owners: (string | null)[];
+  /** 0..4 houses, 5 = hotel. */
+  buildings: number[];
+  mortgaged: boolean[];
+  housesLeft: number;
+  hotelsLeft: number;
+  /** Net money issued by the bank (negative). sum(cash) + pot + bankBalance === 0 always. */
+  bankBalance: number;
+  /** Free Parking pot (only grows with the jackpot house rule). */
+  pot: number;
+  decks: Record<DeckId, DeckState>;
+  /** Space the current player may buy (phase awaitBuyDecision). */
+  pendingBuy: number | null;
+  auction: AuctionState | null;
+  trades: Trade[];
+  nextTradeId: number;
+  debt: Debt | null;
+  /** ms timestamp by which the next action is due (null when the timer is off / no `now` given). */
+  turnDeadline: number | null;
+  /** ms timestamp of game start (given to createGame). */
+  startedAt: number;
+  winner: string | null;
+  /** Last ~50 events. */
+  history: LoggedEvent[];
+}
+
+// ---------- actions ----------
+
+type A<T extends string, P = object> = { type: T; seq: number } & P;
+
+export type Action =
+  | A<'roll'> // awaitRoll or (in jail) jailDecision: try for doubles
+  | A<'payJailFine'>
+  | A<'useJailCard'>
+  | A<'buy'>
+  | A<'declineBuy'>
+  | A<'bid', { amount: number }>
+  | A<'passAuction'>
+  | A<'endTurn'>
+  | A<'build', { space: number }>
+  | A<'sellBuilding', { space: number }>
+  | A<'mortgage', { space: number }>
+  | A<'unmortgage', { space: number }>
+  | A<'proposeTrade', { to: string; give: TradeSide; get: TradeSide }>
+  | A<'acceptTrade', { tradeId: number; unmortgage?: number[] }>
+  | A<'declineTrade', { tradeId: number }>
+  | A<'counterTrade', { tradeId: number; give: TradeSide; get: TradeSide }>
+  | A<'cancelTrade', { tradeId: number }>
+  | A<'payDebt'>
+  | A<'declareBankruptcy'>
+  | A<'timeUp', { now: number }>;
+
+export type ActionType = Action['type'];
+
+/** An action without the sequence number (used by legalActions / timeoutAction). */
+export type ActionDraft = Action extends infer T ? (T extends Action ? Omit<T, 'seq'> : never) : never;
+
+export type LegalAction = ActionDraft & { maxAmount?: number };
+
+// ---------- errors ----------
+
+export type ErrorCode =
+  | 'stale' // seq mismatch
+  | 'gameOver'
+  | 'notYourTurn'
+  | 'wrongPhase'
+  | 'invalid' // malformed input
+  | 'insufficientFunds'
+  | 'notOwner'
+  | 'notAllowed' // rule violation (even-building, mortgage restrictions, ...)
+  | 'noSupply' // housing shortage
+  | 'unknownPlayer'
+  | 'notFound';
+
+export interface ActionError {
+  error: ErrorCode;
+  message: string;
+}
+export interface ActionOk {
+  state: State;
+  events: GameEvent[];
+}
+export type ApplyResult = ActionOk | ActionError;
+
+export function isError(r: ApplyResult): r is ActionError {
+  return 'error' in r;
+}
+
+// ---------- events ----------
+
+export type MoveReason = 'dice' | 'card' | 'jail';
+
+export type GameEvent =
+  | { type: 'turnStarted'; player: string; turnId: number }
+  | { type: 'turnEnded'; player: string }
+  | { type: 'diceRolled'; player: string; dice: [number, number]; doubles: boolean; forRent?: boolean }
+  | { type: 'moved'; player: string; from: number; to: number; passedGo: boolean; reason: MoveReason }
+  | { type: 'paid'; from: Party; to: Party; amount: number; reason: PayReason }
+  | { type: 'bought'; player: string; space: number; price: number }
+  | { type: 'auctionStarted'; space: number; participants: string[] }
+  | { type: 'auctionBid'; player: string; amount: number }
+  | { type: 'auctionPassed'; player: string; auto: boolean }
+  | { type: 'auctionWon'; player: string; space: number; price: number }
+  | { type: 'auctionNoSale'; space: number }
+  | { type: 'cardDrawn'; player: string; deck: DeckId; cardId: string }
+  | { type: 'sentToJail'; player: string; reason: 'space' | 'card' | 'tripleDoubles' }
+  | { type: 'jailRollFailed'; player: string; jailTurns: number }
+  | { type: 'leftJail'; player: string; how: 'fine' | 'card' | 'doubles' | 'forcedFine' }
+  | { type: 'built'; player: string; space: number; level: number }
+  | { type: 'soldBuilding'; player: string; space: number; level: number; levelsSold: number; proceeds: number }
+  | { type: 'mortgaged'; player: string; space: number; amount: number }
+  | { type: 'unmortgaged'; player: string; space: number; cost: number }
+  | { type: 'propertyTransferred'; from: string; to: string; space: number; reason: 'trade' | 'bankruptcy' }
+  | { type: 'jailCardTransferred'; from: string; to: string; deck: DeckId }
+  | { type: 'jailCardReturned'; player: string; deck: DeckId }
+  | { type: 'propertyReturnedToBank'; space: number }
+  | { type: 'tradeProposed'; trade: Trade }
+  | { type: 'tradeAccepted'; trade: Trade }
+  | { type: 'tradeDeclined'; trade: Trade }
+  | { type: 'tradeCountered'; oldTradeId: number; trade: Trade }
+  | { type: 'tradeCancelled'; trade: Trade; why: 'proposer' | 'invalid' }
+  | { type: 'raiseFunds'; player: string; amount: number; creditor: Party; reason: PayReason }
+  | { type: 'bankrupt'; player: string; creditor: Party }
+  | { type: 'potCollected'; player: string; amount: number }
+  | { type: 'gameOver'; winner: string; reason: 'lastStanding' | 'timeLimit'; ranking: { player: string; netWorth: number }[] };
+
+export type EventType = GameEvent['type'];

@@ -30,7 +30,7 @@ interface GuestConn {
   tx: Promise<void>;
   rx: Promise<void>;
   /** last full snapshot sent, resent (without events) after the relay dropped */
-  lastState?: Extract<ServerMessage, { t: 'state' }>;
+  lastState?: Extract<ServerMessage, { t: 'state' | 'sgState' }>;
 }
 
 export class HostTransport implements Transport {
@@ -50,7 +50,8 @@ export class HostTransport implements Transport {
   private handshaking = new Set<string>();
   private code: string | null = null;
   private session: Session | null = null;
-  private createName: string | null = null;
+  /** this room's 'create' message: replayed (same name and game) if the code turns out to be taken */
+  private createMsg: Extract<ClientMessage, { t: 'create' }> | null = null;
   /** restored after a reload: our own old presence may linger, so never give the code away */
   private restoring = false;
   private attempt = 0;
@@ -91,7 +92,7 @@ export class HostTransport implements Transport {
 
   send(msg: ClientMessage) {
     if (this.disposed) return;
-    if (msg.t === 'create') this.createName = msg.name;
+    if (msg.t === 'create') this.createMsg = msg;
     const raw = JSON.stringify(msg);
     const manager = this.manager;
     queueMicrotask(() => {
@@ -167,14 +168,15 @@ export class HostTransport implements Transport {
 
   /** Another tab already hosts this code: throw this room away and create a new one. */
   private recreateRoom() {
-    if (!this.createName) return;
+    const create = this.createMsg;
+    if (!create) return;
     console.info(`[host] room ${this.code} is already hosted elsewhere, creating a new room`);
     this.closeRelay();
     this.manager.dispose();
     this.conns.clear();
     this.code = null;
     this.newManager();
-    this.send({ t: 'create', name: this.createName });
+    this.send(create);
   }
 
   // ---------- persistence ----------
@@ -325,7 +327,7 @@ export class HostTransport implements Transport {
   private sendTo(connId: string, msg: ServerMessage) {
     const conn = this.conns.get(connId);
     if (!conn) return;
-    if (msg.t === 'state') conn.lastState = msg;
+    if (msg.t === 'state' || msg.t === 'sgState') conn.lastState = msg;
     conn.tx = conn.tx
       .then(async () => this.sendWire(await seal(conn.key, connId, 'h', ++conn.txSeq, msg)))
       .catch(() => {});

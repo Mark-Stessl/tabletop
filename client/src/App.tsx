@@ -8,6 +8,9 @@ import { Lobby } from './ui/Lobby';
 import { Game } from './ui/Game';
 import { LazyBoardPreview } from './ui/LazyScene';
 import { ConnectionBanner } from './ui/ConnectionBanner';
+import { SgLobby } from './ui/stadtgold/SgLobby';
+import { SgGame } from './ui/stadtgold/SgGame';
+import { LazySgBoardPreview } from './ui/stadtgold/LazySgScene';
 import { EASE_OUT, ERROR_TEXT, ERROR_TOAST_MS, Spinner, TOAST_MS } from './ui/common';
 
 /** errors that mean "this room can't be joined" — drop the stale invite / code */
@@ -24,7 +27,7 @@ export function App() {
   const r = useRoom();
   const [invite, setInvite] = useState<string | null>(() => getUrlRoom());
   const [joinFailed, setJoinFailed] = useState(0);
-  const hasState = !!r.state;
+  const hasState = !!r.state || !!r.sg;
 
   useEffect(() => {
     if (!r.error) return;
@@ -39,15 +42,33 @@ export function App() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [r.error]);
 
-  const inRoom = !!r.room && !!r.state;
-  const screen = r.restoring && !inRoom ? 'restoring' : !inRoom ? 'landing' : r.state!.phase === 'lobby' ? 'lobby' : 'game';
-  const showBackdrop = screen !== 'game';
+  const inRoom = !!r.room && hasState;
+  const sgRoom = r.game === 'stadtgold' && !!r.sg;
+  const screen =
+    r.restoring && !inRoom
+      ? 'restoring'
+      : !inRoom
+        ? 'landing'
+        : sgRoom
+          ? r.sg!.game
+            ? 'sgGame'
+            : 'sgLobby'
+          : r.state?.phase === 'lobby'
+            ? 'lobby'
+            : 'game';
+  const showBackdrop = screen !== 'game' && screen !== 'sgGame';
+  const leave = () => {
+    r.leave();
+    setInvite(null);
+  };
 
   return (
     <MotionConfig reducedMotion="user">
       <div className="app" data-screen={screen}>
         <div className="backdrop" data-visible={showBackdrop || undefined} aria-hidden>
-          <div className="backdrop__board">{showBackdrop && <LazyBoardPreview players={r.state?.players.map((p) => p.color)} />}</div>
+          <div className="backdrop__board">
+            {showBackdrop && (screen === 'sgLobby' ? <LazySgBoardPreview /> : <LazyBoardPreview players={r.state?.players.map((p) => p.color)} />)}
+          </div>
           <div className="backdrop__veil" />
         </div>
 
@@ -114,6 +135,38 @@ export function App() {
                   r.leave();
                   setInvite(null);
                 }}
+              />
+            </motion.div>
+          )}
+          {screen === 'sgLobby' && r.room && r.sg && (
+            <motion.div key="sg-lobby" className="screen" {...screenMotion}>
+              <SgLobby
+                room={r.room}
+                seats={r.sg.seats}
+                settings={r.sg.settings}
+                playerId={r.playerId}
+                isHost={r.isHost}
+                hostTab={r.hostTab}
+                onPickToken={r.sgPickToken}
+                onSettings={r.sgSettings}
+                onRemove={r.removePlayer}
+                onStart={r.start}
+                onLeave={leave}
+              />
+            </motion.div>
+          )}
+          {screen === 'sgGame' && r.room && r.sg?.game && (
+            <motion.div key="sg-game" className="screen screen--game" {...screenMotion}>
+              <SgGame
+                room={r.room}
+                sg={{ ...r.sg, game: r.sg.game }}
+                sgError={r.sgError}
+                myId={r.playerId}
+                isHost={r.isHost}
+                hostTab={r.hostTab}
+                onAction={r.sgAction}
+                onAgain={r.start}
+                onLeave={leave}
               />
             </motion.div>
           )}

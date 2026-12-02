@@ -4,7 +4,21 @@
 // as guest by reconnecting + 'rejoin'.
 
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react';
-import type { ClientMessage, Color, DiceThrow, ErrorCode, GameEvent, GameState, RoomInfo, ServerMessage } from '@tabletop/shared';
+import {
+  COLORS,
+  type ClientMessage,
+  type Color,
+  type DiceThrow,
+  type ErrorCode,
+  type GameEvent,
+  type GameId,
+  type GameState,
+  type RoomInfo,
+  type ServerMessage,
+  type SgSeat,
+  type SgToken,
+  type stadtgold,
+} from '@tabletop/shared';
 import { emitRemotePose, setPoseSender, setPreroll } from './diceLink';
 import { GuestTransport } from './guest';
 import { HostTransport } from './host';
@@ -35,15 +49,40 @@ const UNAVAILABLE_TEXT: Record<Exclude<OnlineSupport, 'ok'>, string> = {
   insecure: 'Online-Spiel braucht eine sichere Verbindung (https).',
 };
 
+/** Stadtgold room snapshot (lobby: game === null). */
+export interface SgRoomState {
+  seats: SgSeat[];
+  settings: stadtgold.Settings;
+  game: stadtgold.State | null;
+  events: stadtgold.GameEvent[];
+  /** game.seq the events belong to (-1 in the lobby) */
+  eventsSeq: number;
+}
+
+/** A Stadtgold action of ours that the rules engine rejected. */
+export interface SgActionError {
+  code: stadtgold.ErrorCode;
+  message: string;
+  /** the seq the rejected action carried */
+  seq: number;
+  /** increments so the same error twice still triggers effects */
+  id: number;
+}
+
 interface RoomData {
   connection: ConnectionStatus;
   room: RoomInfo | null;
+  /** Mensch snapshot (null in Stadtgold rooms) */
   state: GameState | null;
   events: GameEvent[];
   /** state.version the events belong to */
   eventsVersion: number;
+  /** Stadtgold snapshot (null in Mensch rooms) */
+  sg: SgRoomState | null;
+  sgError: SgActionError | null;
   playerId: string | null;
-  welcomeColor: Color | null;
+  /** Mensch Color, or an SG_COLORS hex string in Stadtgold rooms */
+  welcomeColor: string | null;
   /** waiting for welcome after create/join */
   pending: boolean;
   /** a stored session is being restored via 'rejoin' */
@@ -82,6 +121,8 @@ function init(session: Session | null): RoomData {
     state: null,
     events: [],
     eventsVersion: -1,
+    sg: null,
+    sgError: null,
     playerId: session?.playerId ?? null,
     welcomeColor: null,
     pending: false,
@@ -123,10 +164,22 @@ function reducer(d: RoomData, a: Action): RoomData {
           pending: false,
         };
       }
+      if (m.t === 'sgState') {
+        return {
+          ...d,
+          room: m.room,
+          sg: { seats: m.seats, settings: m.settings, game: m.game, events: m.events, eventsSeq: m.game?.seq ?? -1 },
+          restoring: false,
+          pending: false,
+        };
+      }
+      if (m.t === 'sgError') {
+        return { ...d, sgError: { code: m.code, message: m.message, seq: m.seq, id: (d.sgError?.id ?? 0) + 1 } };
+      }
       if (m.t === 'error') {
         const error = { code: m.code, message: m.message, id: (d.error?.id ?? 0) + 1 };
         // a failed rejoin: the room is gone or our seat was taken away
-        if (d.restoring && !d.state) return { ...init(null), error };
+        if (d.restoring && !d.state && !d.sg) return { ...init(null), error };
         return { ...d, pending: false, error };
       }
       return d;
@@ -227,6 +280,16 @@ export function useRoom() {
             return;
           }
           hasStateRef.current = true;
+        } else if (msg.t === 'sgState') {
+          const s = sessionRef.current;
+          if (!s) return;
+          if (!msg.seats.some((p) => p.id === s.playerId)) {
+            closeTransport(false);
+            forget();
+            dispatch({ type: 'kicked' });
+            return;
+          }
+          hasStateRef.current = true;
         } else if (msg.t === 'error' && sessionRef.current && (!hasStateRef.current || msg.code === 'ROOM_NOT_FOUND')) {
           // rejoin rejected (room gone, seat gone), kicked, or the host closed the room
           const inRoom = hasStateRef.current;
@@ -303,10 +366,10 @@ export function useRoom() {
 
   const actions = useMemo(
     () => ({
-      create: (name: string) => {
+      create: (name: string, game: GameId = 'mensch') => {
         if (unavailable()) return;
         dispatch({ type: 'pending' });
-        startTransport('host', null, false, null).send({ t: 'create', name });
+        startTransport('host', null, false, null).send({ t: 'create', name, game });
       },
       join: (code: string, name: string) => {
         if (unavailable()) return;
@@ -320,6 +383,11 @@ export function useRoom() {
       /** `t` = the recorded physical throw (absent: the host's value is used without a recording) */
       roll: (t?: DiceThrow) => send(t ? { t: 'roll', throw: t } : { t: 'roll' }),
       move: (piece: number) => send({ t: 'move', piece }),
+      // ---- Stadtgold ----
+      sgPickToken: (token: SgToken) => send({ t: 'sgPickToken', token }),
+      sgSettings: (settings: stadtgold.SettingsInput) => send({ t: 'sgSettings', settings }),
+      /** `action.seq` must be the current game.seq */
+      sgAction: (action: stadtgold.Action) => send({ t: 'sgAction', action }),
       leave: () => {
         send({ t: 'leave' });
         closeTransport(true);
@@ -347,10 +415,14 @@ export function useRoom() {
   );
 
   const me = data.state?.players.find((p) => p.id === data.playerId) ?? null;
-  const myColor: Color | null = me?.color ?? data.welcomeColor;
+  const wc = data.welcomeColor;
+  const myColor: Color | null = me?.color ?? (wc && (COLORS as readonly string[]).includes(wc) ? (wc as Color) : null);
   const isHost = !!data.room && !!data.playerId && data.room.hostId === data.playerId;
+  /** which game the room plays (null before the first snapshot) */
+  const game: GameId | null = data.room?.game ?? (data.sg ? 'stadtgold' : data.state ? 'mensch' : null);
+  const mySeat = data.sg?.seats.find((s) => s.id === data.playerId) ?? null;
 
-  return { ...data, lastSession, me, myColor, isHost, hostTab, ...actions };
+  return { ...data, lastSession, me, myColor, mySeat, myId: data.playerId, game, isHost, hostTab, ...actions };
 }
 
 export type RoomApi = ReturnType<typeof useRoom>;

@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState, type FormEvent, type PointerEvent, type ReactNode } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
-import { COLORS } from '@tabletop/shared';
+import { COLORS, SG_COLORS, type GameId } from '@tabletop/shared';
 import type { ConnectionStatus } from '../net/transport';
 import { loadName, saveName, setUrlRoom } from '../net/session';
 import { CodeInput } from './CodeInput';
@@ -18,12 +18,29 @@ interface Props {
   resumeCode: string | null;
   onResume: () => void;
   onDismissResume: () => void;
-  onCreate: (name: string) => void;
+  onCreate: (name: string, game: GameId) => void;
   onJoin: (code: string, name: string) => void;
   onDismissInvite: () => void;
 }
 
 const NAME_MAX = 16;
+const GAME_KEY = 'tabletop.game';
+
+function loadGame(): GameId {
+  try {
+    return localStorage.getItem(GAME_KEY) === 'stadtgold' ? 'stadtgold' : 'mensch';
+  } catch {
+    return 'mensch';
+  }
+}
+
+function saveGame(g: GameId) {
+  try {
+    localStorage.setItem(GAME_KEY, g);
+  } catch {
+    /* private mode */
+  }
+}
 
 export function Landing({
   connection,
@@ -39,6 +56,7 @@ export function Landing({
 }: Props) {
   const [name, setName] = useState(loadName);
   const [code, setCode] = useState('');
+  const [game, setGame] = useState<GameId>(loadGame);
   const [nameError, setNameError] = useState(false);
   const nameRef = useRef<HTMLInputElement>(null);
   const trimmed = name.trim();
@@ -60,7 +78,7 @@ export function Landing({
 
   function create() {
     const n = requireName();
-    if (n) onCreate(n);
+    if (n) onCreate(n, game);
   }
 
   function join(c: string) {
@@ -161,7 +179,7 @@ export function Landing({
               <p className="eyebrow">Einladung</p>
               <h1 className="invite__title">Du bist zu einer Runde eingeladen</h1>
               <p className="muted">
-                Mensch ärgere dich nicht · Raum <span className="mono-code">{inviteCode}</span>
+                Raum <span className="mono-code">{inviteCode}</span> · das Spiel wählt der Host
               </p>
               {nameField}
               <button className="btn btn--primary btn--lg" type="submit" disabled={pending}>
@@ -194,31 +212,57 @@ export function Landing({
                   <br />
                   <em>ohne Aufräumen.</em>
                 </h1>
-                <p className="hero__lead">Raum erstellen, Link teilen, loswürfeln. Freunde, Familie oder Bots – bis zu vier am Tisch.</p>
+                <p className="hero__lead">Raum erstellen, Link teilen, loswürfeln. Freunde, Familie oder Bots – bis zu acht am Tisch.</p>
               </section>
 
-              <section className="games" aria-label="Spiele">
-                <SpotlightCard>
-                  <div className="game-card__badge">Jetzt spielen</div>
-                  <h2 className="game-card__title">Mensch ärgere dich nicht</h2>
-                  <p className="game-card__meta">2–4 Spieler · ca. 30 Min · Bots möglich</p>
-                  <div className="game-card__dots" aria-hidden>
+              <section className="games games--two" role="radiogroup" aria-label="Spiel wählen">
+                <SpotlightCard
+                  selected={game === 'mensch'}
+                  onSelect={() => {
+                    setGame('mensch');
+                    saveGame('mensch');
+                  }}
+                >
+                  <span className="game-card__badge">{game === 'mensch' ? 'Ausgewählt' : 'Klassiker'}</span>
+                  <span className="game-card__title">Mensch ärgere dich nicht</span>
+                  <span className="game-card__meta">2–4 Spieler · ca. 30 Min · Bots möglich</span>
+                  <span className="game-card__dots" aria-hidden>
                     {COLORS.map((c) => (
                       <i key={c} style={{ background: COLOR_HEX[c] }} />
                     ))}
-                  </div>
+                  </span>
                 </SpotlightCard>
-                <div className="game-card game-card--soon" aria-disabled>
-                  <h2 className="game-card__title">Weitere Spiele</h2>
-                  <p className="game-card__meta">kommen bald</p>
-                </div>
+                <SpotlightCard
+                  className="game-card--sg"
+                  selected={game === 'stadtgold'}
+                  onSelect={() => {
+                    setGame('stadtgold');
+                    saveGame('stadtgold');
+                  }}
+                >
+                  <span className="game-card__badge">{game === 'stadtgold' ? 'Ausgewählt' : 'Neu'}</span>
+                  <span className="game-card__title game-card__title--sg">
+                    <span className="sg-logo__coin" aria-hidden>
+                      <svg viewBox="0 0 24 24" width="62%" height="62%">
+                        <path d="M4 19V9l4-3 4 3 4-3 4 3v10M10 19v-4h4v4" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" />
+                      </svg>
+                    </span>
+                    Stadtgold
+                  </span>
+                  <span className="game-card__meta">2–8 Spieler · Grundstücke, Handel, Versteigerungen</span>
+                  <span className="game-card__dots" aria-hidden>
+                    {SG_COLORS.slice(0, 4).map((c) => (
+                      <i key={c} style={{ background: c }} />
+                    ))}
+                  </span>
+                </SpotlightCard>
               </section>
 
               <section className="panel start-panel">
                 {nameField}
                 <button className="btn btn--primary btn--lg" onClick={create} disabled={pending}>
                   {pending ? <Spinner /> : null}
-                  {pending ? 'Erstelle Raum…' : 'Raum erstellen'}
+                  {pending ? 'Erstelle Raum…' : game === 'stadtgold' ? 'Stadtgold-Raum erstellen' : 'Raum erstellen'}
                 </button>
                 <div className="divider">
                   <span>oder mit Code beitreten</span>
@@ -244,10 +288,20 @@ export function Landing({
   );
 }
 
-/** Magic-UI-style soft spotlight that follows the pointer; static on touch. */
-function SpotlightCard({ children }: { children: ReactNode }) {
-  const ref = useRef<HTMLDivElement>(null);
-  function onMove(e: PointerEvent<HTMLDivElement>) {
+/** Selectable game card with a Magic-UI-style soft spotlight that follows the pointer; static on touch. */
+function SpotlightCard({
+  children,
+  selected,
+  onSelect,
+  className = '',
+}: {
+  children: ReactNode;
+  selected: boolean;
+  onSelect: () => void;
+  className?: string;
+}) {
+  const ref = useRef<HTMLButtonElement>(null);
+  function onMove(e: PointerEvent<HTMLButtonElement>) {
     const el = ref.current;
     if (!el || e.pointerType !== 'mouse') return;
     const r = el.getBoundingClientRect();
@@ -255,9 +309,17 @@ function SpotlightCard({ children }: { children: ReactNode }) {
     el.style.setProperty('--my', `${e.clientY - r.top}px`);
   }
   return (
-    <div ref={ref} className="game-card game-card--active" onPointerMove={onMove}>
+    <button
+      ref={ref}
+      type="button"
+      role="radio"
+      aria-checked={selected}
+      className={`game-card game-card--pick ${selected ? 'game-card--active' : ''} ${className}`}
+      onPointerMove={onMove}
+      onClick={onSelect}
+    >
       {children}
-    </div>
+    </button>
   );
 }
 
