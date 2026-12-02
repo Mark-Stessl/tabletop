@@ -157,6 +157,25 @@ function SpaceDecor({ index, animator, color, mortgaged, level }: SpaceDecorProp
   const flipGroup = useRef<THREE.Group>(null);
   const topMat = useRef<THREE.MeshStandardMaterial>(null);
   const backMat = useRef<THREE.MeshStandardMaterial>(null);
+  const tintMat = useRef<THREE.MeshBasicMaterial>(null);
+  const frameMat = useRef<THREE.MeshBasicMaterial>(null);
+  // owner marking on the whole space: soft colour wash + a bold frame (clear from straight above too)
+  const frameGeo = useMemo(() => {
+    const o = new THREE.Shape();
+    const hw = r.w / 2 - 0.015;
+    const hd = r.d / 2 - 0.015;
+    const b = 0.075;
+    o.moveTo(-hw, -hd).lineTo(hw, -hd).lineTo(hw, hd).lineTo(-hw, hd).closePath();
+    const h = new THREE.Path();
+    h.moveTo(-hw + b, -hd + b).lineTo(-hw + b, hd - b).lineTo(hw - b, hd - b).lineTo(hw - b, -hd + b).closePath();
+    o.holes.push(h);
+    return new THREE.ShapeGeometry(o).rotateX(-Math.PI / 2);
+  }, [r.w, r.d]);
+  const tintGeo = useMemo(() => new THREE.PlaneGeometry(r.w - 0.03, r.d - 0.03).rotateX(-Math.PI / 2), [r.w, r.d]);
+  useEffect(() => () => {
+    frameGeo.dispose();
+    tintGeo.dispose();
+  }, [frameGeo, tintGeo]);
   const houses = useRef<(THREE.Group | null)[]>([]);
   const hotel = useRef<THREE.Group>(null);
 
@@ -193,6 +212,8 @@ function SpaceDecor({ index, animator, color, mortgaged, level }: SpaceDecorProp
         if (w.color && topMat.current && backMat.current) {
           topMat.current.color.set(w.color);
           backMat.current.color.copy(tmpColor.set(w.color).multiplyScalar(0.32));
+          tintMat.current?.color.set(w.color);
+          frameMat.current?.color.set(w.color);
         }
       } else s.plaque.set(0, now);
     }
@@ -208,6 +229,11 @@ function SpaceDecor({ index, animator, color, mortgaged, level }: SpaceDecorProp
     s.flip += (ft - s.flip) * (1 - Math.exp(-dt * 7 / speed));
     if (Math.abs(ft - s.flip) < 0.002) s.flip = ft;
     else busy = true;
+    if (tintMat.current && frameMat.current) {
+      // mortgaged: the wash fades to a faint grey-ish hint, the frame dims
+      tintMat.current.opacity = pv * (0.26 - 0.18 * s.flip);
+      frameMat.current.opacity = Math.min(1, pv) * (0.95 - 0.55 * s.flip);
+    }
     if (flipGroup.current) {
       flipGroup.current.rotation.x = s.flip * Math.PI;
       flipGroup.current.position.y = 0.012 + Math.sin(s.flip * Math.PI) * 0.16;
@@ -243,6 +269,12 @@ function SpaceDecor({ index, animator, color, mortgaged, level }: SpaceDecorProp
   const plaqueZ = r.d / 2 - PLAQUE_INSET - PLAQUE_DEPTH / 2;
   return (
     <group position={[r.cx, 0, r.cz]} rotation={[0, r.yaw, 0]}>
+      <mesh geometry={tintGeo} position={[0, PRINT_Y + 0.003, 0]} renderOrder={1}>
+        <meshBasicMaterial ref={tintMat} color="#888" transparent opacity={0} depthWrite={false} polygonOffset polygonOffsetFactor={-2} />
+      </mesh>
+      <mesh geometry={frameGeo} position={[0, PRINT_Y + 0.004, 0]} renderOrder={2}>
+        <meshBasicMaterial ref={frameMat} color="#888" transparent opacity={0} depthWrite={false} polygonOffset polygonOffsetFactor={-3} />
+      </mesh>
       <group ref={plaque} position={[0, PRINT_Y, plaqueZ]} visible={false}>
         <group ref={flipGroup}>
           <mesh geometry={g.plaque} position={[0, 0.011, 0]} castShadow>

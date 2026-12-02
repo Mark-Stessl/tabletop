@@ -409,6 +409,8 @@ export class SgAnimator {
 
   /** running coin / card effects (SgFx renders them; finished ones are dropped there) */
   coinFx: CoinFx[] = [];
+  /** the latest move: spaces stepped on (destination last), when it started and how long it takes */
+  pathMarks: { player: string; spaces: number[]; start: number; ms: number } | null = null;
   cardFx: CardFx | null = null;
 
   /** where a party stands (bank / pot: middle of the board) */
@@ -993,6 +995,8 @@ export class SgAnimator {
     m.pathStart = t;
     m.rest = r.pos;
     m.restYaw = r.yaw;
+    // step marks on the board (SgPathMarks) + the camera's follow zoom use this
+    this.pathMarks = { player: step.player, spaces: [...passed, step.to], start: t, ms: tt };
 
     for (const [id, om] of this.motions) {
       if (id === step.player) continue;

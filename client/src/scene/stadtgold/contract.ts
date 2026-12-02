@@ -48,7 +48,7 @@ export interface SgSceneProps {
 
   // ---- camera (HUD buttons) ----
   /** chosen view; the camera flies there when this or cameraNonce changes */
-  cameraView?: 'overview' | 'topDown' | 'roomOverview' | 'follow';
+  cameraView?: 'overview' | 'topDown' | 'roomOverview' | 'follow' | 'mine' | 'free';
   cameraNonce?: number;
   /** slow automatic orbit */
   cinematic?: boolean;

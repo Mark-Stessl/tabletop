@@ -6,6 +6,7 @@ import { stadtgold } from '@tabletop/shared';
 import { play } from '../../audio/sound';
 import { EASE_OUT, XIcon } from '../common';
 import { findLegal, type SgCtx } from './ctx';
+import { TokenIcon } from './TokenIcon';
 import { GROUP_NAME, money, pcs, playerName, spaceColor, spaceName } from './sg';
 
 interface Props {
@@ -70,7 +71,7 @@ export function PropertyCard({ ctx, space, onClose }: Props) {
                 <dd style={ownerP ? pcs(ownerP.color) : undefined} className={ownerP ? 'sg-owner' : undefined}>
                   {ownerP ? (
                     <>
-                      <i aria-hidden /> {owner === ctx.myId ? 'Du' : playerName(game, ctx.seats, owner!)}
+                      <TokenIcon token={ctx.seats.find((s) => s.id === owner)?.token ?? null} color={ownerP.color} size={20} /> {playerName(game, ctx.seats, owner!)}
                     </>
                   ) : (
                     'Bank (frei)'

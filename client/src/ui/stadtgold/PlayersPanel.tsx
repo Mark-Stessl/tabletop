@@ -7,7 +7,7 @@ import NumberFlow from '@number-flow/react';
 import { SPRING } from '../common';
 import type { SgCtx } from './ctx';
 import { TokenIcon } from './TokenIcon';
-import { pcs } from './sg';
+import { TALER, pcs } from './sg';
 
 interface Props {
   ctx: SgCtx;
@@ -44,6 +44,7 @@ export function PlayersPanel({ ctx, roomCode, onSelect }: Props) {
               <button
                 type="button"
                 className="sg-player"
+                data-me={isMe || undefined}
                 data-active={active || undefined}
                 data-out={p.eliminated || undefined}
                 style={pcs(p.color)}
@@ -54,7 +55,6 @@ export function PlayersPanel({ ctx, roomCode, onSelect }: Props) {
                 <TokenIcon token={seat?.token ?? null} color={p.color} size={26} className="sg-player__token" />
                 <span className="sg-player__name truncate">
                   {p.name}
-                  {isMe && <span className="tag tag--me">Du</span>}
                 </span>
                 {p.inJail && !p.eliminated && (
                   <span className="sg-badge sg-badge--jail" title="Im Turm">
@@ -62,9 +62,10 @@ export function PlayersPanel({ ctx, roomCode, onSelect }: Props) {
                   </span>
                 )}
                 {p.eliminated && <span className="sg-badge sg-badge--out">Pleite</span>}
+                {seat?.isBot && <span className="tag tag--bot">Bot</span>}
                 {seat && !seat.connected && <span className="conn-dot" title="Getrennt" />}
                 <span className="sg-player__cash" aria-hidden>
-                  <NumberFlow value={p.eliminated ? 0 : p.cash} locales="de-DE" suffix=" T" />
+                  <NumberFlow value={p.eliminated ? 0 : p.cash} locales="de-DE" suffix={` ${TALER}`} />
                 </span>
               </button>
             </li>

@@ -292,7 +292,9 @@ export function applyAction(
   s.seq += 1;
   for (const event of c.ev) s.history.push({ seq: s.seq, turnId: s.turnId, event });
   if (s.history.length > HISTORY_LIMIT) s.history.splice(0, s.history.length - HISTORY_LIMIT);
-  const secs = s.settings.house.turnTimerSeconds;
+  // auctions run on their own (usually shorter) bid clock; older saves have no auctionSeconds
+  const auctionSecs = s.settings.house.auctionSeconds ?? 0;
+  const secs = s.phase === 'auction' && auctionSecs > 0 ? auctionSecs : s.settings.house.turnTimerSeconds;
   if (s.phase === 'gameOver' || secs <= 0) s.turnDeadline = null;
   else if (now !== undefined) s.turnDeadline = now + secs * 1000;
   return { state: s, events: c.ev };

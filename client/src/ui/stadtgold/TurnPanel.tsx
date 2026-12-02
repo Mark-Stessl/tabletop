@@ -20,9 +20,11 @@ interface Props {
   onRoll?: () => void;
   /** with onRoll: the dice can be thrown right now (not in the hand / in flight) */
   canRoll?: boolean;
+  /** the scene finished animating the latest events (the figure stands on its space) */
+  settled?: boolean;
 }
 
-export function TurnPanel({ ctx, dice, rolling, turnLeft, onOpenAssets, onRoll, canRoll = true }: Props) {
+export function TurnPanel({ ctx, dice, rolling, turnLeft, onOpenAssets, onRoll, canRoll = true, settled = true }: Props) {
   const { game, board, lang, myId, legal, busy, act } = ctx;
   const cur = game.players.find((p) => p.id === game.current)!;
   const myTurn = !!myId && game.current === myId && game.phase !== 'gameOver';
@@ -54,8 +56,9 @@ export function TurnPanel({ ctx, dice, rolling, turnLeft, onOpenAssets, onRoll, 
     case 'awaitBuyDecision': {
       const sp = game.pendingBuy !== null ? ownable(board, game.pendingBuy) : null;
       const nm = game.pendingBuy !== null ? spaceName(board, game.pendingBuy, lang) : '';
-      status = myTurn ? `${nm} kaufen?` : `${curName} überlegt: ${nm}`;
-      sub = sp ? `Preis ${money(sp.price)}` : null;
+      // the offer appears once the figure has arrived on the space
+      status = !settled ? `${curName} ist unterwegs…` : myTurn ? `${nm} kaufen?` : `${curName} überlegt: ${nm}`;
+      sub = sp && settled ? `Preis ${money(sp.price)}` : null;
       break;
     }
     case 'auction':
@@ -131,7 +134,7 @@ export function TurnPanel({ ctx, dice, rolling, turnLeft, onOpenAssets, onRoll, 
             </>
           )}
 
-          {game.phase === 'awaitBuyDecision' && buySpace && (
+          {game.phase === 'awaitBuyDecision' && buySpace && settled && (
             <>
               <Btn primary disabled={busy || !has('buy')} onClick={() => press({ type: 'buy' })}>
                 Kaufen · {money(buySpace.price)}

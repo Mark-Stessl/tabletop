@@ -6,7 +6,7 @@ import { stadtgold } from '@tabletop/shared';
 import { play } from '../../audio/sound';
 import { findLegal, type SgCtx } from './ctx';
 import { TokenIcon } from './TokenIcon';
-import { groupKey, groupLabel, groupOrder, money, pcs, spaceColor, spaceName } from './sg';
+import { TALER, groupKey, groupLabel, groupOrder, money, pcs, spaceColor, spaceName } from './sg';
 
 interface Props {
   ctx: SgCtx;
@@ -52,13 +52,13 @@ export function AssetsPanel({ ctx, playerId, onPickPlayer }: Props) {
         <div>
           <span className="eyebrow">{mine ? 'Dein Bargeld' : `Bargeld · ${p.name}`}</span>
           <span className="sg-assets__cash">
-            <NumberFlow value={p.cash} locales="de-DE" suffix=" T" />
+            <NumberFlow value={p.cash} locales="de-DE" suffix={` ${TALER}`} />
           </span>
         </div>
         <div>
           <span className="eyebrow">Vermögen</span>
           <span className="sg-assets__worth">
-            <NumberFlow value={worth} locales="de-DE" suffix=" T" />
+            <NumberFlow value={worth} locales="de-DE" suffix={` ${TALER}`} />
           </span>
         </div>
         {p.getOutCards.length > 0 && (

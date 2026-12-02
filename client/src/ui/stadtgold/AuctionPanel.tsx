@@ -6,9 +6,10 @@ import NumberFlow from '@number-flow/react';
 import { play } from '../../audio/sound';
 import { EASE_OUT } from '../common';
 import { findLegal, type SgCtx } from './ctx';
-import { money, ownable, pcs, playerName, spaceColor, spaceName } from './sg';
+import { TALER, money, ownable, pcs, playerName, spaceColor, spaceName } from './sg';
 
-export function AuctionPanel({ ctx }: { ctx: SgCtx }) {
+/**  = ms until the bid clock runs out (null = no clock) */
+export function AuctionPanel({ ctx, left = null }: { ctx: SgCtx; left?: number | null }) {
   const { game, board, lang, myId, legal, busy, act } = ctx;
   const a = game.auction!;
   const sp = ownable(board, a.space);
@@ -59,12 +60,19 @@ export function AuctionPanel({ ctx }: { ctx: SgCtx }) {
 
       <div className="sg-auction__bid" aria-live="polite">
         <span className="sg-auction__amount">
-          <NumberFlow value={a.currentBid} locales="de-DE" suffix=" T" />
+          <NumberFlow value={a.currentBid} locales="de-DE" suffix={` ${TALER}`} />
         </span>
         <span className="sg-auction__leader">
           {a.highBidder ? (iLead ? 'Du führst' : `Höchstgebot: ${playerName(game, ctx.seats, a.highBidder)}`) : 'Noch kein Gebot'}
         </span>
       </div>
+
+      {left !== null && (
+        <div className="sg-auction__clock" data-urgent={left < 5000 || undefined} role="timer" aria-label={`Noch ${Math.ceil(left / 1000)} Sekunden zum Bieten`}>
+          <i style={{ width: `${Math.min(100, (left / ((ctx.game.settings.house.auctionSeconds || 15) * 1000)) * 100)}%` }} />
+          <span>{Math.ceil(left / 1000)} s</span>
+        </div>
+      )}
 
       <ul className="sg-auction__people" aria-label="Bieter">
         {a.participants.map((id) => {

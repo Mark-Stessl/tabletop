@@ -7,7 +7,8 @@ import { useMemo, useRef } from 'react';
 import * as THREE from 'three';
 import { useFrame } from '@react-three/fiber';
 import type { SgAnimator } from './animator';
-import { DECK_SPOTS, PRINT_Y } from './geometry';
+import { DECK_SPOTS } from './geometry';
+import { DECK_TOP_Y } from './SgTable';
 
 const MAX_COINS = 48;
 const COIN_R = 0.11;
@@ -70,7 +71,7 @@ export function SgFx({ animator }: { animator: SgAnimator }) {
         const up = u < 0.3 ? ease(u / 0.3) : u < 0.75 ? 1 : 1 - ease((u - 0.75) / 0.25);
         const flip = u < 0.3 ? ease(u / 0.3) : u < 0.75 ? 1 : 1 - ease((u - 0.75) / 0.25);
         g.visible = true;
-        g.position.set(spot.x * (1 - 0.6 * up), PRINT_Y + 0.03 + up * 2.2 + Math.sin(now * 0.004) * 0.04 * up, spot.z * (1 - 0.6 * up));
+        g.position.set(spot.x * (1 - 0.6 * up), DECK_TOP_Y + 0.01 + up * 2.2 + Math.sin(now * 0.004) * 0.04 * up, spot.z * (1 - 0.6 * up));
         g.rotation.set(-Math.PI / 2 + up * 1.1, spot.yaw, 0, 'YXZ');
         g.rotateY(Math.PI * (1 - flip));
         if (faceMat.current) {

@@ -150,6 +150,7 @@ export function App() {
                 onPickToken={r.sgPickToken}
                 onSettings={r.sgSettings}
                 onRemove={r.removePlayer}
+                onAddBot={r.addBot}
                 onStart={r.start}
                 onLeave={leave}
               />

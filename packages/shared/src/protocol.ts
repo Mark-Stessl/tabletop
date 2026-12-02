@@ -37,6 +37,8 @@ export interface SgSeat {
   color: string; // one of SG_COLORS
   token: SgToken | null; // null until picked; must be unique in the room; required to start
   connected: boolean;
+  /** computer player (added by the host; plays by itself) */
+  isBot?: boolean;
 }
 
 // ---------- client → server ----------

@@ -6,3 +6,4 @@ export * from './settings';
 export * from './rng';
 export * from './types';
 export * from './engine';
+export * from './bot';

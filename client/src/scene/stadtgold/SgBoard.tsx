@@ -41,6 +41,8 @@ export function SgBoard({ lang, boardId = 'city-gold', goSalary = 200, selectedS
   useEffect(() => {
     let alive = true;
     const fonts = (document as Document & { fonts?: FontFaceSet }).fonts;
+    // the Taler sign font loads on demand: draw the print again once it is there
+    fonts?.load('16px Taler').then(() => alive && setFontTick((t) => t + 1)).catch(() => {});
     if (fonts && fonts.status !== 'loaded') fonts.ready.then(() => alive && setFontTick((t) => t + 1));
     return () => {
       alive = false;

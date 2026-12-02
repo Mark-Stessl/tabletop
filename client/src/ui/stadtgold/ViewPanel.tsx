@@ -10,6 +10,8 @@ const VIEWS: { id: CameraView; label: string }[] = [
   { id: 'topDown', label: 'Von oben' },
   { id: 'follow', label: 'Folgen' },
   { id: 'roomOverview', label: 'Raum' },
+  { id: 'free', label: 'Freie Kamera' },
+  { id: 'mine', label: 'Zur Figur' },
 ];
 
 const CHANNELS: { id: VolumeChannel; label: string }[] = [

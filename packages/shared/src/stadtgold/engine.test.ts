@@ -913,6 +913,24 @@ describe('time limits and timers', () => {
     expect(timeoutAction(edit(s, (c) => (c.phase = 'gameOver')))).toBeNull();
     expect(newGame().turnDeadline).toBeNull();
   });
+  it('auctions run on their own bid clock, restarted by every bid', () => {
+    const s = newGame(3, { house: { auctionSeconds: 10 } }, 1, 1000);
+    expect(s.turnDeadline).toBeNull(); // no turn timer outside auctions
+    const r = applyAction(s, 'p1', { type: 'roll', seq: 0 }, scriptedRng([1, 2]), 2000);
+    if ('error' in r) throw new Error(r.message);
+    const a = applyAction(r.state, 'p1', { type: 'declineBuy', seq: r.state.seq }, scriptedRng([]), 3000);
+    if ('error' in a) throw new Error(a.message);
+    expect(a.state.phase).toBe('auction');
+    expect(a.state.turnDeadline).toBe(13_000);
+    const b = applyAction(a.state, 'p2', { type: 'bid', amount: 10, seq: a.state.seq }, scriptedRng([]), 7000);
+    if ('error' in b) throw new Error(b.message);
+    expect(b.state.turnDeadline).toBe(17_000);
+    // when it runs out, everyone but the leader passes (the room applies timeoutAction in a loop)
+    let t = b.state;
+    for (let i = 0; i < 5 && t.phase === 'auction'; i++) t = act(t, timeoutAction(t)!.playerId, timeoutAction(t)!.action).state;
+    expect(t.phase).not.toBe('auction');
+    expect(t.owners[SPACE.MUEHLBACH] ?? t.owners[3]).toBe('p2');
+  });
   it('the timeout actions are actually legal', () => {
     let s = newGame(3, { house: { turnTimerSeconds: 30 } });
     for (let i = 0; i < 20 && s.phase !== 'gameOver'; i++) {

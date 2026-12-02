@@ -149,8 +149,10 @@ export function groupHasBuildings(s: State, board: Board, i: number): boolean {
 // money & people
 
 export const fmt = new Intl.NumberFormat('de-DE');
+/** Stadtgold's own currency sign (private-use glyph, drawn by the Taler font in ui/fonts) */
+export const TALER = '\uE000';
 export function money(n: number): string {
-  return `${fmt.format(n)} T`;
+  return `${fmt.format(n)}\u202F${TALER}`;
 }
 
 export function playerName(s: State | null, seats: SgSeat[], id: string): string {
@@ -313,6 +315,7 @@ export const MONEY_CHOICES = [1000, 1500, 2000, 2500, 3000];
 export const PROPERTY_CHOICES = [0, 1, 2, 3, 4];
 export const TIME_LIMIT_CHOICES = [0, 30, 45, 60, 90, 120];
 export const TURN_TIMER_CHOICES = [0, 30, 60, 90, 120];
+export const AUCTION_TIMER_CHOICES = [0, 10, 15, 20, 30];
 export const SPEED_LABEL: Record<stadtgold.AnimationSpeed, string> = { slow: 'Gemütlich', normal: 'Normal', fast: 'Flott' };
 
 export function clock(ms: number): string {

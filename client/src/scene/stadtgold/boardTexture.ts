@@ -26,8 +26,9 @@ import type { SgLang } from './contract';
 
 type Ctx = CanvasRenderingContext2D;
 
-const SANS = "'Inter Variable', Inter, ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif";
-const SERIF = "'Iowan Old Style', 'Palatino Linotype', Palatino, 'Book Antiqua', Georgia, serif";
+const TALER = '\uE000';
+const SANS = "Taler, 'Inter Variable', Inter, ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif";
+const SERIF = "Taler, 'Iowan Old Style', 'Palatino Linotype', Palatino, 'Book Antiqua', Georgia, serif";
 
 const PAPER = '#f3ead3';
 const INK = '#2a2018';
@@ -297,7 +298,7 @@ function iconCoin(p: Painter, r: number) {
     ctx.stroke();
   }
   ctx.restore();
-  p.text('T', 0, 0, r * 0.75, { family: SERIF, weight: 800, color: GOLD_DARK });
+  p.text(TALER, 0, 0, r * 0.75, { family: SERIF, weight: 800, color: GOLD_DARK });
 }
 
 function iconCup(ctx: Ctx, r: number) {
@@ -428,7 +429,7 @@ function labels(lang: SgLang, board: stadtgold.Board): Labels {
       }
     : {
         pay: 'Pay',
-        collect: (n) => `Collect ${n} T`,
+        collect: (n) => `Collect ${n} ${TALER}`,
         visiting: vw.length > 1 ? [vw[0], vw.slice(1).join(' ')] : ['', visit],
         jail,
         chanceDeck: chance,
@@ -456,7 +457,7 @@ function drawSideSpace(p: Painter, space: stadtgold.Space, lang: SgLang, L: Labe
 
   const name = space.name[lang];
   const priceY = bottom - PLAQUE_INSET - PLAQUE_DEPTH - 0.17;
-  const price = (n: number) => p.text(`${n} T`, 0, priceY, 0.19, { weight: 700, color: INK });
+  const price = (n: number) => p.text(`${n} ${TALER}`, 0, priceY, 0.19, { weight: 700, color: INK });
 
   switch (space.kind) {
     case 'property': {
@@ -522,7 +523,7 @@ function drawSideSpace(p: Painter, space: stadtgold.Space, lang: SgLang, L: Labe
       ctx.translate(0, (y + priceY) / 2 - 0.02);
       iconCoin(p, 0.34);
       ctx.restore();
-      p.text(`${L.pay} ${space.amount} T`, 0, priceY, 0.15, { maxWidth: maxW });
+      p.text(`${L.pay} ${space.amount} ${TALER}`, 0, priceY, 0.15, { maxWidth: maxW });
       break;
     }
     default:

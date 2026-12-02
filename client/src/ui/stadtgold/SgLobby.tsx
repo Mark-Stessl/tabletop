@@ -7,7 +7,7 @@ import { SG_MAX_PLAYERS, SG_MIN_PLAYERS, SG_TOKENS, type RoomInfo, type SgSeat, 
 import { roomLink } from '../../net/session';
 import { SoundToggle } from '../../audio/SoundToggle';
 import { play } from '../../audio/sound';
-import { copyText, CrownIcon, DoorIcon, EASE_OUT, HostChip, LinkIcon, SPRING, XIcon } from '../common';
+import { BotIcon, copyText, CrownIcon, DoorIcon, EASE_OUT, HostChip, LinkIcon, PlusIcon, SPRING, XIcon } from '../common';
 import { TokenIcon } from './TokenIcon';
 import { SettingsForm } from './SettingsForm';
 import { pcs, TOKEN_NAME } from './sg';
@@ -24,11 +24,13 @@ interface Props {
   onPickToken: (token: SgToken) => void;
   onSettings: (patch: stadtgold.SettingsInput) => void;
   onRemove: (playerId: string) => void;
+  /** host: add a computer player */
+  onAddBot?: () => void;
   onStart: () => void;
   onLeave: () => void;
 }
 
-export function SgLobby({ room, seats, settings, playerId, isHost, hostTab, onPickToken, onSettings, onRemove, onStart, onLeave }: Props) {
+export function SgLobby({ room, seats, settings, playerId, isHost, hostTab, onPickToken, onSettings, onRemove, onAddBot, onStart, onLeave }: Props) {
   const count = seats.length;
   const me = seats.find((s) => s.id === playerId) ?? null;
   const missingToken = seats.filter((s) => !s.token);
@@ -114,6 +116,11 @@ export function SgLobby({ room, seats, settings, playerId, isHost, hostTab, onPi
                       >
                         <TokenIcon token={null} color="rgba(255,232,204,.3)" size={30} />
                         <span className="seat__name seat__name--empty">Freier Platz</span>
+                        {isHost && onAddBot && i === seats.length && (
+                          <button className="btn btn--ghost btn--sm seat__add" onClick={onAddBot} aria-label="Bot hinzufügen" title="Bot hinzufügen">
+                            <PlusIcon size={14} /> Bot
+                          </button>
+                        )}
                       </motion.div>
                     )}
                   </AnimatePresence>
@@ -196,7 +203,6 @@ export function SgLobby({ room, seats, settings, playerId, isHost, hostTab, onPi
                     <TokenIcon token={t} color={owner?.color ?? 'rgba(255,232,204,.14)'} size={36} />
                     <span className="sg-pick__name">{TOKEN_NAME[t]}</span>
                     {taken && <span className="sg-pick__owner truncate">{owner!.name}</span>}
-                    {mine && <span className="sg-pick__owner">Du</span>}
                   </button>
                 );
               })}
@@ -248,10 +254,14 @@ function SgSeatRow({
       <div className="seat__body">
         <div className="seat__name">
           <span className="truncate">{seat.name}</span>
-          {isMe && <span className="tag tag--me">Du</span>}
         </div>
         <div className="seat__meta">
           <span className="truncate">{seat.token ? TOKEN_NAME[seat.token] : 'wählt noch…'}</span>
+          {seat.isBot && (
+            <span className="tag tag--bot" title="Computer">
+              <BotIcon size={12} /> Bot
+            </span>
+          )}
           {isHost && (
             <span className="tag tag--host" title="Host">
               <CrownIcon size={11} /> Host

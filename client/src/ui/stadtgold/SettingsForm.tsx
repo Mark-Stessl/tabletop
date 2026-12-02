@@ -1,7 +1,7 @@
 // Stadtgold house rules: editable by the host in the lobby, read-only for everyone else / in game.
 
 import type { stadtgold } from '@tabletop/shared';
-import { MONEY_CHOICES, money, PROPERTY_CHOICES, SPEED_LABEL, TIME_LIMIT_CHOICES, TURN_TIMER_CHOICES } from './sg';
+import { MONEY_CHOICES, money, PROPERTY_CHOICES, SPEED_LABEL, TIME_LIMIT_CHOICES, TURN_TIMER_CHOICES, AUCTION_TIMER_CHOICES } from './sg';
 
 interface Props {
   settings: stadtgold.Settings;
@@ -74,6 +74,16 @@ export function SettingsForm({ settings, readOnly, onChange }: Props) {
         format={(v) => (v === 0 ? 'Aus' : `${v} Sek.`)}
         readOnly={readOnly}
         onChange={(v) => house({ turnTimerSeconds: v })}
+      />
+      <SelectRow
+        id="sg-auction-timer"
+        label="Bietzeit"
+        hint="Wer in dieser Zeit nicht bietet, steigt aus. Jedes Gebot startet sie neu."
+        value={h.auctionSeconds ?? 0}
+        choices={withCurrent(AUCTION_TIMER_CHOICES, h.auctionSeconds ?? 0)}
+        format={(v) => (v === 0 ? 'Aus' : `${v} Sek.`)}
+        readOnly={readOnly}
+        onChange={(v) => house({ auctionSeconds: v })}
       />
       <div className="sg-settings__row">
         <span className="sg-settings__label" id="sg-speed-label">

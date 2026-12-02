@@ -12,6 +12,8 @@ import {
 import { lobbyState } from './mensch';
 import {
   applyAction,
+  botAction,
+  botActor,
   createGame,
   isError,
   mergeSettings,
@@ -55,7 +57,12 @@ export interface SgRoom extends RoomBase {
   idleKey: string | null;
   /** both values the next roll of the current player will show (drawn when the roll became due) */
   pendingRoll: SgPendingRoll | null;
+  /** pending bot action, keyed by game seq + bot id */
+  botTimer: TimerHandle | null;
+  botKey: string | null;
 }
+
+const BOT_NAMES = ['Lina', 'Max', 'Emma', 'Paul', 'Mia', 'Felix', 'Hanna', 'Jonas'];
 
 const MAX_TIMEOUT_LOOP = 10;
 const NO_SG_MATCH = 'Das Spiel läuft nicht.';
@@ -102,6 +109,10 @@ export function sanitizeSettings(current: Settings, raw: unknown): Settings {
       const v = Math.round(num(h.turnTimerSeconds, 'Zugtimer'));
       house.turnTimerSeconds = v <= 0 ? 0 : clamp(v, 15, 300);
     }
+    if (h.auctionSeconds !== undefined) {
+      const v = Math.round(num(h.auctionSeconds, 'Bietzeit'));
+      house.auctionSeconds = v <= 0 ? 0 : clamp(v, 5, 60);
+    }
     for (const k of ['noBuildInJail', 'doubleGoOnLanding', 'noRentInJail'] as const) {
       if (h[k] === undefined) continue;
       if (typeof h[k] !== 'boolean') throw new RequestError('BAD_REQUEST', 'Hausregel ist ungültig.');
@@ -143,13 +154,15 @@ export class StadtgoldModule implements GameModule<SgRoom> {
   }
 
   handles(t: string): boolean {
-    return t === 'start' || t === 'sgPickToken' || t === 'sgSettings' || t === 'sgAction' || t === 'sgDicePose';
+    return t === 'start' || t === 'addBot' || t === 'sgPickToken' || t === 'sgSettings' || t === 'sgAction' || t === 'sgDicePose';
   }
 
   handle(room: SgRoom, playerId: string, connId: string, msg: Record<string, unknown>): void {
     switch (msg.t) {
       case 'start':
         return this.start(room, playerId);
+      case 'addBot':
+        return this.addBot(room, playerId);
       case 'sgPickToken':
         return this.pickToken(room, playerId, msg.token);
       case 'sgSettings':
@@ -185,6 +198,8 @@ export class StadtgoldModule implements GameModule<SgRoom> {
       idleTimer: null,
       idleKey: null,
       pendingRoll: null,
+      botTimer: null,
+      botKey: null,
     };
     return { room, playerId: seat.id };
   }
@@ -206,7 +221,7 @@ export class StadtgoldModule implements GameModule<SgRoom> {
   }
 
   seats(room: SgRoom): { id: string; isBot: boolean }[] {
-    return room.seats.map((s) => ({ id: s.id, isBot: false }));
+    return room.seats.map((s) => ({ id: s.id, isBot: !!s.isBot }));
   }
 
   /** Lobby = no game yet, or the last game is over (play again). */
@@ -238,8 +253,9 @@ export class StadtgoldModule implements GameModule<SgRoom> {
     if (!room.paused || room.conns.size === 0) return;
     room.paused = false;
     const m = room.match;
-    if (m && m.phase !== 'gameOver' && m.settings.house.turnTimerSeconds > 0) {
-      room.match = { ...m, turnDeadline: this.host.now() + m.settings.house.turnTimerSeconds * 1000 };
+    const secs = m && m.phase === 'auction' && (m.settings.house.auctionSeconds ?? 0) > 0 ? m.settings.house.auctionSeconds : (m?.settings.house.turnTimerSeconds ?? 0);
+    if (m && m.phase !== 'gameOver' && secs > 0) {
+      room.match = { ...m, turnDeadline: this.host.now() + secs * 1000 };
     }
   }
 
@@ -305,7 +321,7 @@ export class StadtgoldModule implements GameModule<SgRoom> {
       conns: new Map(),
       version: copy.version,
       emptyTimer: null,
-      seats: copy.sg.seats.map((s) => ({ ...s, connected: false })),
+      seats: copy.sg.seats.map((s) => ({ ...s, connected: !!s.isBot })),
       settings: copy.sg.settings,
       match: copy.sg.game,
       rng: this.deps.sgRng?.() ?? cryptoRng(),
@@ -315,6 +331,8 @@ export class StadtgoldModule implements GameModule<SgRoom> {
       idleTimer: null,
       idleKey: null,
       pendingRoll,
+      botTimer: null,
+      botKey: null,
     };
   }
 
@@ -464,11 +482,12 @@ export class StadtgoldModule implements GameModule<SgRoom> {
   // ---------- timers ----------
 
   private clearTimers(room: SgRoom): void {
-    for (const key of ['turnTimer', 'limitTimer', 'idleTimer'] as const) {
+    for (const key of ['turnTimer', 'limitTimer', 'idleTimer', 'botTimer'] as const) {
       if (room[key] !== null) this.deps.clearTimeout(room[key]);
       room[key] = null;
     }
     room.idleKey = null;
+    room.botKey = null;
   }
 
   private schedule(room: SgRoom): void {
@@ -488,7 +507,7 @@ export class StadtgoldModule implements GameModule<SgRoom> {
 
     if (room.turnTimer !== null) this.deps.clearTimeout(room.turnTimer);
     room.turnTimer = null;
-    if (m.settings.house.turnTimerSeconds > 0 && m.turnDeadline !== null) {
+    if (m.turnDeadline !== null) {
       room.turnTimer = this.deps.setTimeout(() => {
         room.turnTimer = null;
         if (!this.host.isLive(room) || room.match?.seq !== seq) return;
@@ -504,6 +523,49 @@ export class StadtgoldModule implements GameModule<SgRoom> {
     }
 
     this.scheduleIdle(room);
+    this.scheduleBot(room);
+  }
+
+  /** A bot has to act: do it after a human-like pause (long enough for the dice and the walk to play). */
+  private scheduleBot(room: SgRoom): void {
+    const m = room.match!;
+    const bots = new Set(room.seats.filter((s) => s.isBot).map((s) => s.id));
+    const id = bots.size ? botActor(m, bots) : null;
+    const key = id ? `${m.seq}:${id}` : null;
+    if (key === room.botKey) return;
+    if (room.botTimer !== null) this.deps.clearTimeout(room.botTimer);
+    room.botTimer = null;
+    room.botKey = key;
+    if (!id || key === null) return;
+    // after a roll the figure is still walking: wait for it before deciding
+    const walked = m.history.some((h) => h.seq === m.seq && (h.event.type === 'moved' || h.event.type === 'cardDrawn'));
+    const delay = m.phase === 'auction' ? DELAYS.botRoll + 600 : walked ? DELAYS.botMove + 900 : DELAYS.botRoll + 500;
+    room.botTimer = this.deps.setTimeout(() => {
+      room.botTimer = null;
+      room.botKey = null;
+      const cur = room.match;
+      if (!this.host.isLive(room) || !cur || `${cur.seq}:${id}` !== key) return;
+      const draft = botAction(cur, id) ?? timeoutAction(cur)?.action ?? null;
+      const ok = draft ? this.apply(room, id, { ...draft, seq: cur.seq } as Action, false) : false;
+      // never stall: if the bot's choice failed, play the safe default for whoever is due
+      if (!ok) this.expire(room);
+    }, delay);
+  }
+
+  private addBot(room: SgRoom, playerId: string): void {
+    this.host.requireHost(room, playerId);
+    this.requireLobby(room);
+    const color = this.freeColor(room);
+    if (!color || room.seats.length >= SG_MAX_PLAYERS) throw new RequestError('ROOM_FULL', 'Der Raum ist voll.');
+    const used = new Set(room.seats.map((s) => s.name));
+    const names = BOT_NAMES.filter((n) => !used.has(`Bot ${n}`));
+    const name = `Bot ${names.length ? names[this.deps.randomIndex(names.length)] : room.seats.length + 1}`;
+    const taken = new Set(room.seats.map((s) => s.token));
+    const tokens = SG_TOKENS.filter((t) => !taken.has(t));
+    const token = tokens[this.deps.randomIndex(tokens.length)] ?? null;
+    const seat: SgSeat = { ...this.newSeat(name, color), token, isBot: true, connected: true };
+    this.setSeats(room, [...room.seats, seat]);
+    this.host.changed(room, []);
   }
 
   private armLimit(room: SgRoom, delay: number): void {

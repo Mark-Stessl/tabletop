@@ -1,3 +1,11 @@
+/* Stadtgold currency sign: one glyph at U+E000, every other character falls through to the next font */
+@font-face {
+  font-family: Taler;
+  src: url('./fonts/taler.otf') format('opentype');
+  unicode-range: U+E000;
+  font-display: block;
+}
+
 /* Tabletop — "game night" theme: deep walnut, warm lamp light, glass over the 3D table. */
 
 :root {
@@ -17,9 +25,9 @@
   --danger: #f07a6a;
   --ok: #6fcf97;
 
-  --font-sans: 'Inter Variable', Inter, ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
-  --font-display: 'Iowan Old Style', 'Palatino Linotype', Palatino, 'Book Antiqua', Georgia, serif;
-  --font-mono: ui-monospace, 'SF Mono', 'Cascadia Mono', Menlo, Consolas, monospace;
+  --font-sans: Taler, 'Inter Variable', Inter, ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  --font-display: Taler, 'Iowan Old Style', 'Palatino Linotype', Palatino, 'Book Antiqua', Georgia, serif;
+  --font-mono: Taler, ui-monospace, 'SF Mono', 'Cascadia Mono', Menlo, Consolas, monospace;
 
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
   --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
@@ -410,6 +418,12 @@ p {
 .tag--host {
   color: #f3c66b;
   background: rgba(243, 198, 107, 0.12);
+}
+
+.tag--bot {
+  color: #a8d8c8;
+  background: rgba(120, 200, 170, 0.12);
+  gap: 3px;
 }
 
 .tag--icon {
@@ -3972,4 +3986,115 @@ p {
   text-align: right;
   font-variant-numeric: tabular-nums;
   opacity: 0.75;
+}
+
+/* ---- character preview caption, own row, owner chip ---- */
+.sg-preview__caption {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  text-align: center;
+  padding: 4px 8px 8px;
+}
+.sg-preview__name {
+  font-family: var(--font-display);
+  font-size: 1.05rem;
+}
+.sg-preview__tagline {
+  font-size: 0.85rem;
+  opacity: 0.75;
+}
+.sg-player[data-me] .sg-player__token {
+  box-shadow: 0 0 0 2px var(--pc, var(--accent)), 0 0 10px color-mix(in srgb, var(--pc, var(--accent)) 60%, transparent);
+}
+.sg-player[data-me] .sg-player__name {
+  font-weight: 700;
+}
+.sg-owner .sg-token {
+  vertical-align: middle;
+  margin-right: 4px;
+}
+
+/* auction bid clock */
+.sg-auction__clock {
+  position: relative;
+  height: 20px;
+  margin: 6px 0;
+  border-radius: 999px;
+  background: rgba(255, 232, 204, 0.1);
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.8rem;
+  font-variant-numeric: tabular-nums;
+}
+.sg-auction__clock i {
+  position: absolute;
+  inset: 0 auto 0 0;
+  background: color-mix(in srgb, var(--accent) 55%, transparent);
+  transition: width 0.5s linear;
+}
+.sg-auction__clock[data-urgent] i {
+  background: color-mix(in srgb, #d9534f 70%, transparent);
+}
+.sg-auction__clock span {
+  position: relative;
+}
+
+/* free camera: floating way back to the own figure */
+.sg-back-to-figure {
+  position: absolute;
+  left: 50%;
+  top: max(72px, env(safe-area-inset-top));
+  transform: translateX(-50%);
+  z-index: 5;
+}
+
+/* ---- responsive polish ---- */
+@media (max-width: 640px) {
+  .sg-back-to-figure {
+    top: calc(var(--safe-t) + 132px);
+  }
+  .sg-view__slider {
+    grid-template-columns: 1fr 1.6fr 2em;
+  }
+  .sg-view__views .btn {
+    --btn-h: 44px;
+  }
+}
+@media (max-width: 380px) {
+  .sg-player {
+    min-width: 54px;
+    padding: 4px 3px;
+  }
+  .sg-player__name {
+    max-width: 60px;
+    font-size: 10.5px;
+  }
+  .sg-dock-tab {
+    width: 40px;
+    height: 38px;
+  }
+  .sg-turn__btn {
+    flex: 1 1 100%;
+  }
+}
+/* phones held sideways: keep the board visible, make the panels compact */
+@media (max-height: 500px) and (orientation: landscape) {
+  .sg-dock,
+  .sg-card-wrap,
+  .sg-card {
+    max-height: 92dvh;
+  }
+  .sg-bottom {
+    gap: 4px;
+  }
+  .sg-turn__btn {
+    --btn-h: 40px;
+  }
+  .sg-auction {
+    padding: 8px 10px;
+  }
 }

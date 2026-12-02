@@ -116,6 +116,7 @@ export function SgGame({ room, sg, sgError, myId, isHost, hostTab, onAction, onA
 
   // ---- deferring messages until the scene's animations are done ----
   const animatingRef = useRef(false);
+  const [animating, setAnimating] = useState(false);
   const queue = useRef<(() => void)[]>([]);
   const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
   const flush = useCallback((force = false) => {
@@ -136,6 +137,7 @@ export function SgGame({ room, sg, sgError, myId, isHost, hostTab, onAction, onA
   const onAnimatingChange = useCallback(
     (a: boolean) => {
       animatingRef.current = a;
+      setAnimating(a);
       if (!a) flush();
     },
     [flush],
@@ -323,6 +325,12 @@ export function SgGame({ room, sg, sgError, myId, isHost, hostTab, onAction, onA
         />
       </div>
 
+      {cam.view === 'free' && (
+        <button type="button" className="btn btn--sm glass sg-back-to-figure" onClick={() => setCam((c) => ({ view: 'mine', n: c.n + 1 }))}>
+          Zur Figur
+        </button>
+      )}
+
       <div className="hud sg-hud">
         <PlayersPanel ctx={ctx} roomCode={room.code} onSelect={openAssets} />
 
@@ -392,7 +400,7 @@ export function SgGame({ room, sg, sgError, myId, isHost, hostTab, onAction, onA
         </div>
 
         <div className="sg-bottom">
-          <AnimatePresence>{game.phase === 'auction' && game.auction && <AuctionPanel key={`auction-${game.auction.space}`} ctx={ctx} />}</AnimatePresence>
+          <AnimatePresence>{game.phase === 'auction' && game.auction && <AuctionPanel key={`auction-${game.auction.space}`} ctx={ctx} left={turnLeft} />}</AnimatePresence>
           <TurnPanel
             ctx={ctx}
             dice={shownDice}
@@ -401,6 +409,7 @@ export function SgGame({ room, sg, sgError, myId, isHost, hostTab, onAction, onA
             onOpenAssets={() => openAssets(myId ?? assetsFor)}
             onRoll={roll}
             canRoll={canRoll}
+            settled={!animating}
           />
         </div>
       </div>

@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { SG_COLORS, SG_TOKENS, type ClientMessage, type ServerMessage, type SgSeat } from '../protocol';
-import { createRng, type Action, type ActionDraft, type State } from '../stadtgold';
+import { createRng, timeoutAction, type Action, type ActionDraft, type State } from '../stadtgold';
 import { edit } from '../stadtgold/testutil';
 import { DELAYS, RoomManager, type RoomDeps, type RoomSnapshot } from './rooms';
 import { SG_DICE_POSE_MIN_INTERVAL_MS, validateThrow2, type DiceThrow2 } from '../dice2';
@@ -198,13 +198,6 @@ describe('Stadtgold: create / join', () => {
     expect(env.sg('g1').room.hostId).toBe(env.id('g1'));
   });
 
-  it('has no bots', () => {
-    fresh();
-    env.lobby(['g1']);
-    env.send('h', { t: 'addBot' });
-    expect(env.lastError('h')?.code).toBe('BAD_REQUEST');
-    expect(env.sg('h').seats).toHaveLength(2);
-  });
 
   it('Mensch-only messages are rejected in Stadtgold rooms and vice versa', () => {
     fresh();
@@ -607,6 +600,7 @@ describe('Stadtgold: disconnected players', () => {
       s.phase = 'auction';
       s.pendingBuy = null;
       s.auction = { space: 1, currentBid: 0, highBidder: null, passed: [], participants: s.players.map((p) => p.id) };
+      s.settings.house.auctionSeconds = 0; // no bid clock: only the disconnect rule applies here
     });
     ['h', 'g1'].forEach((c) => env.send(c, { t: 'rejoin', code, playerId: env.id(c), secret: env.welcome(c).secret }));
     // g2 never came back: it passes after 60 s, the others keep their right to bid
@@ -615,6 +609,21 @@ describe('Stadtgold: disconnected players', () => {
     expect(env.sg('h').events).toContainEqual({ type: 'auctionPassed', player: env.id('g2'), auto: false });
     env.advance(10 * 60_000);
     expect(env.match(code).auction?.passed).toEqual([env.id('g2')]);
+  });
+
+  it('auto-passes everyone who did not bid when the auction bid clock runs out', () => {
+    fresh();
+    const code = env.game(['g1']);
+    withState(code, (s) => {
+      s.phase = 'auction';
+      s.pendingBuy = null;
+      s.auction = { space: 1, currentBid: 0, highBidder: null, passed: [], participants: s.players.map((p) => p.id) };
+    });
+    env.send('g1', { t: 'rejoin', code, playerId: env.id('g1'), secret: env.welcome('g1').secret });
+    env.advance(14_000);
+    expect(env.match(code).phase).toBe('auction');
+    env.advance(2_000);
+    expect(env.match(code).phase).not.toBe('auction');
   });
 
   it('declares bankruptcy for a disconnected debtor who cannot pay (raiseFunds)', () => {
@@ -1136,5 +1145,41 @@ describe('validateThrow2', () => {
     nan.dice[0].frames[3] = Number.NaN;
     bad.push(nan);
     for (const b of bad) expect(validateThrow2(b, [2, 5])).toBeNull();
+  });
+});
+
+describe('Stadtgold: bots', () => {
+  it('the host adds a bot with its own token; it plays its turns by itself', () => {
+    fresh();
+    const code = env.lobby([]);
+    env.send('h', { t: 'addBot' });
+    const seats = env.sg('h').seats;
+    expect(seats).toHaveLength(2);
+    expect(seats[1]).toMatchObject({ isBot: true, connected: true });
+    expect(seats[1]!.token).not.toBeNull();
+    expect(seats[1]!.token).not.toBe(seats[0]!.token);
+    env.send('h', { t: 'start' });
+    // host's turn: play it to the end, then the bot must take its whole turn alone
+    const bot = seats[1]!.id;
+    for (let i = 0; i < 40 && env.match(code).current !== bot; i++) {
+      const t = timeoutAction(env.match(code))!;
+      if (t.playerId === env.id('h')) env.act('h', code, t.action);
+      else env.advance(5_000); // the bot's part (e.g. its auction bid)
+    }
+    expect(env.match(code).current).toBe(bot);
+    const turn = env.match(code).turnId;
+    for (let i = 0; i < 40 && env.match(code).turnId === turn; i++) env.advance(5_000);
+    expect(env.match(code).turnId).toBeGreaterThan(turn);
+  });
+
+  it('only the host may add bots, only in the lobby', () => {
+    fresh();
+    const code = env.lobby(['g1']);
+    env.send('g1', { t: 'addBot' });
+    expect(env.lastError('g1')?.code).toBe('NOT_HOST');
+    env.send('h', { t: 'start' });
+    env.send('h', { t: 'addBot' });
+    expect(env.lastError('h')?.code).toBe('ALREADY_STARTED');
+    expect(env.match(code).players).toHaveLength(2);
   });
 });

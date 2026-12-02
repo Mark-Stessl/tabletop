@@ -6,7 +6,7 @@
 //   SgProperties.tsx ownership plaques, houses/hotels  SgDice.tsx       two physical dice (../dice2)
 //   SgCamera.tsx     seat camera + orbit limits        SgEnvironment.tsx lights + room (room/: the attic)
 
-import { useEffect, useLayoutEffect, useMemo, useRef } from 'react';
+import { Suspense, useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import { Canvas, useFrame } from '@react-three/fiber';
 import { SG_COLORS, SG_TOKENS, type SgSeat, type SgToken, type stadtgold } from '@tabletop/shared';
 import type { SgSceneProps } from './contract';
@@ -17,6 +17,7 @@ import { SgCamera, type Insets } from './SgCamera';
 import { SgDice } from './SgDice';
 import { SgEnvironment } from './SgEnvironment';
 import { SgFx } from './SgFx';
+import { SgTable } from './SgTable';
 import { setAmbience } from '../../audio/sound';
 import { AtticRoom } from './room/AtticRoom';
 import { DEFAULT_ATTIC_THEME } from './room/theme';
@@ -154,6 +155,14 @@ function SceneContent({
   const colors = useMemo(() => Object.fromEntries(tokens.map((t) => [t.id, t.color])), [tokens]);
   const current = game && game.phase !== 'gameOver' ? game.current : null;
   const followPos = useMemo(() => () => (current ? (animator.motions.get(current)?.pos ?? null) : null), [animator, current]);
+  const minePos = useMemo(() => () => (myId ? (animator.motions.get(myId)?.pos ?? null) : null), [animator, myId]);
+  const moverPos = useMemo(
+    () => () => {
+      const pm = animator.pathMarks;
+      return pm && animator.clock < pm.start + pm.ms ? (animator.motions.get(pm.player)?.pos ?? null) : null;
+    },
+    [animator],
+  );
 
   // rain on the roof while the game scene is open (ambient slider)
   useEffect(() => {
@@ -175,6 +184,9 @@ function SceneContent({
       <SgProperties animator={animator} boardId={game?.boardId} colors={colors} />
       <SgTokens animator={animator} players={tokens} current={current} />
       <SgFx animator={animator} />
+      <Suspense fallback={null}>
+        <SgTable animator={animator} game={game} colors={colors} lang={lang} />
+      </Suspense>
       <SgDice
         animator={animator}
         myId={myId}
@@ -188,7 +200,7 @@ function SceneContent({
         onDicePose={onDicePose}
         subscribeDicePose={subscribeDicePose}
       />
-      <SgCamera azimuth={azimuth} insets={insets} room view={cameraView} viewNonce={cameraNonce} cinematic={cinematic} followPos={followPos} />
+      <SgCamera azimuth={azimuth} insets={insets} room view={cameraView} viewNonce={cameraNonce} cinematic={cinematic} followPos={followPos} minePos={minePos} moverPos={moverPos} />
     </>
   );
 }

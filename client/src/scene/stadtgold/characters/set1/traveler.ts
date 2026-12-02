@@ -154,7 +154,7 @@ const kit = sharedKit((bag) => {
     fore: g(limb(0.035, 0.032, FORE_ARM - 0.03)),
     hand: g(at(ellipsoid(0.026, 0.029, 0.024, 16, 12), 0, -FORE_ARM, 0)),
     head: g(merge([at(new THREE.SphereGeometry(0.105, 40, 28), 0, 0.1, 0), at(ellipsoid(0.012, 0.01, 0.01, 12, 8), 0, 0.084, 0.103)])),
-    hair: g(merge([at(ellipsoid(0.11, 0.1, 0.104, 36, 24), 0, 0.118, -0.016), at(ellipsoid(0.038, 0.034, 0.033, 16, 12), 0, 0.12, -0.112)])),
+    hair: g(merge([at(ellipsoid(0.11, 0.1, 0.104, 36, 24), 0, 0.118, -0.016), at(ellipsoid(0.036, 0.032, 0.031, 16, 12), 0, 0.094, -0.108)])),
     eye: g(ellipsoid(0.0125, 0.017, 0.008, 16, 12)),
     blush: g(merge([at(ellipsoid(0.017, 0.009, 0.004, 12, 8), 0.06, 0.08, 0.083, 0, 0.62, 0), at(ellipsoid(0.017, 0.009, 0.004, 12, 8), -0.06, 0.08, 0.083, 0, -0.62, 0)])),
     hat: g(
@@ -216,7 +216,8 @@ function create({ color }: { color: string }) {
     return e;
   });
   part(r.head, G.strap, M.trim, 0, 0, 0, false);
-  const hat = node(r.head, 0, 0.135, 0);
+  // high enough that the hair and bun stay inside the crown in every pose
+  const hat = node(r.head, 0, 0.155, 0);
   part(hat, G.hat, M.hat);
 
   const pose = new HumanPose();
@@ -344,7 +345,8 @@ function create({ color }: { color: string }) {
       // hat: lags a little on hops, sways with the gait, follows the reaction offsets
       const lift = hatLift.step(dt, d.air * 0.012 * d.amp);
       const roll = hatRoll.step(dt, Math.sin(gait) * 0.035 * walk * d.amp - d.turn * 0.03 * d.move);
-      hat.position.set(hatX, 0.135 + hatY + lift, 0);
+      hat.position.set(hatX, 0.155 + Math.max(-0.008, hatY) + lift, 0);
+      hatTilt = Math.max(-0.3, Math.min(0.3, hatTilt));
       hat.rotation.set(hatTilt + Math.sin(gait * 2 + 0.6) * 0.02 * walk * d.amp, hatSpin, roll);
 
       // sash tail flutters with motion

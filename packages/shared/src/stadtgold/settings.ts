@@ -27,6 +27,11 @@ export interface HouseRules {
    * (ms, based on the `now` passed to applyAction); the caller applies `timeoutAction(state)` when expired.
    */
   turnTimerSeconds: number;
+  /**
+   * Seconds each auction round waits for bids (0 = off). Every bid restarts the clock; when it runs
+   * out, everyone who has not outbid the leader passes. Published as state.turnDeadline during auctions.
+   */
+  auctionSeconds: number;
   /** A player in jail cannot build houses/hotels. */
   noBuildInJail: boolean;
   /** Landing exactly on GO (by dice or card) pays double the GO salary; passing it pays the normal amount. */
@@ -67,6 +72,7 @@ export function defaultSettings(): Settings {
       startingProperties: 0,
       timeLimitMinutes: 0,
       turnTimerSeconds: 0,
+      auctionSeconds: 15,
       noBuildInJail: true,
       doubleGoOnLanding: true,
       noRentInJail: true,
@@ -89,6 +95,7 @@ export function mergeSettings(input: SettingsInput = {}): Settings {
     ['startingProperties', s.house.startingProperties, 0],
     ['timeLimitMinutes', s.house.timeLimitMinutes, 0],
     ['turnTimerSeconds', s.house.turnTimerSeconds, 0],
+    ['auctionSeconds', s.house.auctionSeconds, 0],
     ['goSalary', s.official.goSalary, 0],
     ['jailFine', s.official.jailFine, 0],
     ['maxJailTurns', s.official.maxJailTurns, 1],

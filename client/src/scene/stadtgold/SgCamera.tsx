@@ -103,7 +103,7 @@ const MAX_POLAR = 1.2;
 /** in the attic: a lower look across the room, closer and farther zoom */
 const ROOM_MAX_POLAR = 1.32;
 /** in the attic: straight down is allowed (passes between the two pendant lamps) */
-const ROOM_MIN_POLAR = 0.02;
+const ROOM_MIN_POLAR = 0.08;
 /**
  * In the attic the fitted distance must leave room under the collar beams: narrow portrait
  * screens get a wider lens instead of backing the camera into the roof.
@@ -132,7 +132,7 @@ export const CAMERA_PRESETS: Record<CameraPresetName, CameraPreset> = {
   /** the default angled view from the local seat */
   overview: { polar: null, azOffset: 0, distScale: 1 },
   /** straight down onto the board */
-  topDown: { polar: ROOM_MIN_POLAR, azOffset: 0, distScale: 1.12 },
+  topDown: { polar: ROOM_MIN_POLAR + 0.04, azOffset: 0, distScale: 1.12 },
   /** pulled back and turned a little, showing the board with the room around it */
   roomOverview: { polar: 1.02, azOffset: 0.6, distScale: 1.85 },
 };
@@ -179,9 +179,15 @@ export interface SgCameraProps {
   cinematic?: boolean;
   /** 'follow' view: where the active figure is right now */
   followPos?: () => THREE.Vector3 | null;
+  /** 'mine' view: the local player's figure */
+  minePos?: () => THREE.Vector3 | null;
+  /** the figure that is walking right now (null = nobody); the camera zooms along unless in free mode */
+  moverPos?: () => THREE.Vector3 | null;
+  /** follow walking figures automatically */
+  autoZoom?: boolean;
 }
 
-export type CameraView = CameraPresetName | 'follow';
+export type CameraView = CameraPresetName | 'follow' | 'mine' | 'free';
 
 export function SgCamera({
   azimuth,
@@ -193,6 +199,9 @@ export function SgCamera({
   viewNonce = 0,
   cinematic = false,
   followPos,
+  minePos,
+  moverPos,
+  autoZoom = true,
 }: SgCameraProps) {
   const camera = useThree((s) => s.camera) as THREE.PerspectiveCamera;
   const size = useThree((s) => s.size);
@@ -295,11 +304,13 @@ export function SgCamera({
   const dirTmp = useMemo(() => new THREE.Vector3(), []);
   useFrame(() => {
     const c = controls.current;
-    if (!room || !c) return;
+    if (!room || !c || fly.current) return;
     const polar = c.getPolarAngle();
     const az = c.getAzimuthalAngle();
     const prev = lastAngles.current;
-    if (Math.abs(polar - prev.polar) < 1e-4 && Math.abs(az - prev.az) < 1e-4) return;
+    // near straight down the azimuth is numerically unstable: ignore its jitter there (top view twitch)
+    const azMoved = polar > 0.15 && Math.abs(az - prev.az) > 1e-3;
+    if (Math.abs(polar - prev.polar) < 1e-3 && !azMoved && !Number.isNaN(prev.polar)) return;
     prev.polar = polar;
     prev.az = az;
     const rangeAt = (p: number) =>
@@ -325,21 +336,36 @@ export function SgCamera({
     c.maxPolarAngle = mp;
     const [tMin, tMax] = rangeAt(Math.min(polar, mp));
     c.maxDistance = Math.max(0.5, Math.min(dist * zoom[1], tMax));
-    c.minDistance = Math.min(Math.max(dist * zoom[0], tMin), c.maxDistance);
+    // never push the camera outward by itself when the user tilts (only limit zooming further in)
+    c.minDistance = Math.min(Math.max(dist * zoom[0], tMin), c.maxDistance, c.getDistance());
   });
 
-  // preset views: fly camera + target there in ~0.9 s; 'follow' keeps the target on the active figure
+  // preset views: fly camera + target there in ~0.9 s. 'follow' keeps the target on the active
+  // figure, 'mine' flies to the local player's figure, 'free' lets the user pan anywhere.
   const fly = useRef<{ from: THREE.Vector3; to: THREE.Vector3; tFrom: THREE.Vector3; tTo: THREE.Vector3; t: number } | null>(null);
+  const startFly = (to: THREE.Vector3, tTo: THREE.Vector3) => {
+    const c = controls.current;
+    if (!c) return;
+    fly.current = { from: camera.position.clone(), to, tFrom: c.target.clone(), tTo, t: 0 };
+    lastAngles.current.polar = NaN;
+  };
   useEffect(() => {
     const c = controls.current;
-    if (!view || !c) return;
-    const name = view === 'follow' ? 'overview' : view;
-    const pose = cameraPresetPose(name, { azimuth, target, fitDist: dist, defaultPolar: Math.PI / 2 - elev, room });
-    if (view === 'follow') pose.position.copy(c.target).add(camera.position.clone().sub(c.target).setLength(dist * 0.7));
-    fly.current = { from: camera.position.clone(), to: pose.position, tFrom: c.target.clone(), tTo: view === 'follow' ? c.target.clone() : pose.target, t: 0 };
+    if (!view || !c || view === 'free') return;
+    if (view === 'follow' || view === 'mine') {
+      const p = view === 'mine' ? minePos?.() : followPos?.();
+      const tTo = p ? new THREE.Vector3(p.x, TARGET_Y, p.z) : c.target.clone();
+      startFly(tTo.clone().add(camera.position.clone().sub(c.target).setLength(dist * 0.62)), tTo);
+      return;
+    }
+    const pose = cameraPresetPose(view, { azimuth, target, fitDist: dist, defaultPolar: Math.PI / 2 - elev, room });
+    startFly(pose.position, pose.target);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [view, viewNonce]);
+
   const follow = useMemo(() => new THREE.Vector3(), []);
+  /** camera pose before an automatic move-zoom, restored afterwards */
+  const beforeZoom = useRef<{ pos: THREE.Vector3; target: THREE.Vector3 } | null>(null);
   useFrame((_, rawDt) => {
     const c = controls.current;
     if (!c) return;
@@ -352,15 +378,29 @@ export function SgCamera({
       c.target.lerpVectors(f.tFrom, f.tTo, e);
       c.update();
       if (f.t >= 1) fly.current = null;
+      return;
     }
-    if (view === 'follow' && !f) {
-      const p = followPos?.();
-      if (p) {
-        follow.set(p.x, TARGET_Y, p.z).sub(c.target).multiplyScalar(1 - Math.exp(-dt * 3));
-        c.target.add(follow);
-        camera.position.add(follow);
-        c.update();
+    // while a figure walks (not in free mode): glide closer and keep it in the middle
+    const mover = view !== 'free' && autoZoom ? moverPos?.() : null;
+    const track = mover ?? (view === 'follow' ? followPos?.() : null);
+    if (mover && !beforeZoom.current) beforeZoom.current = { pos: camera.position.clone(), target: c.target.clone() };
+    if (track) {
+      const k = 1 - Math.exp(-dt * 3);
+      follow.set(track.x, TARGET_Y, track.z).sub(c.target).multiplyScalar(k);
+      c.target.add(follow);
+      camera.position.add(follow);
+      if (mover) {
+        const off = camera.position.clone().sub(c.target);
+        const want = Math.max(c.minDistance, dist * 0.6);
+        camera.position.copy(c.target).add(off.setLength(off.length() + (want - off.length()) * k * 0.6));
       }
+      c.update();
+    }
+    if (!mover && beforeZoom.current) {
+      // arrived: back to the view from before the walk
+      const b = beforeZoom.current;
+      beforeZoom.current = null;
+      if (view !== 'follow') startFly(b.pos, b.target);
     }
   });
 
@@ -369,7 +409,8 @@ export function SgCamera({
       ref={controls}
       makeDefault
       target={target}
-      enablePan={false}
+      enablePan={interactive && view === 'free'}
+      screenSpacePanning
       enableRotate={interactive}
       enableZoom={interactive}
       enableDamping
