@@ -194,7 +194,7 @@ export class DieController {
 
     if (knock > 0 && this.env.animator.sounds && this.now - this.rattleAt > RATTLE_GAP_MS) {
       this.rattleAt = this.now;
-      playSound('diceRattle', { volume: 0.25 + 0.75 * knock });
+      playSound('diceHand', { strength: knock });
     }
     if (this.now - this.poseSentAt >= POSE_INTERVAL_MS) {
       this.poseSentAt = this.now;
@@ -363,7 +363,7 @@ export class DieController {
     const cues = f.pb.cues;
     while (f.cue < cues.length && cues[f.cue].t <= t) {
       const c = cues[f.cue++];
-      if (this.env.animator.sounds && t - c.t < 0.25) playSound(c.name, { volume: c.volume });
+      if (this.env.animator.sounds && t - c.t < 0.25) playSound(c.name, { volume: c.volume, strength: c.strength });
     }
     if (t < f.pb.duration) return;
 

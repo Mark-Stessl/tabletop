@@ -2,6 +2,7 @@
 
 import * as THREE from 'three';
 import {
+  contactTexture,
   floorTextures,
   ginghamTexture,
   knitTexture,
@@ -44,6 +45,7 @@ export function createRoomMaterials(): RoomMaterials {
   const rug = keep(rugTexture());
   const outside = keep(outsideTexture());
   const stars = keep(starsTexture());
+  const contact = keep(contactTexture());
 
   const fabric = (color: string, map: THREE.Texture, sheen = 0.8, rough = 0.88, bump = 0.6) =>
     new THREE.MeshPhysicalMaterial({
@@ -129,6 +131,17 @@ export function createRoomMaterials(): RoomMaterials {
       emissiveIntensity: 2.2,
       roughness: 0.25,
       vertexColors: true,
+    }),
+    // soft contact shadows where things rest on each other (decals, see soft.ts contactBlob)
+    contact: new THREE.MeshBasicMaterial({
+      color: '#2b1a0e',
+      alphaMap: contact,
+      transparent: true,
+      opacity: 0.5,
+      depthWrite: false,
+      polygonOffset: true,
+      polygonOffsetFactor: -2,
+      polygonOffsetUnits: -2,
     }),
     outside: new THREE.MeshBasicMaterial({ map: outside, toneMapped: false, fog: false }),
     printA: new THREE.MeshStandardMaterial({ map: keep(leafPrintTexture(4, '#56704a')), roughness: 0.85 }),

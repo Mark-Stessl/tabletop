@@ -5,6 +5,7 @@ import type { Color } from '@tabletop/shared';
 import { BOARD_TOP, PIECE_COLORS, piecePosition } from './layout';
 import { pieceKey, type SceneAnimator } from './animator';
 import { KnockFx } from './capture/KnockFx';
+import { HEAD_R, HEAD_Y, PIECE_PROFILE, PIECE_SCALE } from './pieceShape';
 
 // ---- shared geometry (built once) -------------------------------------------------------------
 
@@ -12,40 +13,18 @@ let bodyGeo: THREE.LatheGeometry | null = null;
 let headGeo: THREE.SphereGeometry | null = null;
 let ringGeo: THREE.RingGeometry | null = null;
 
-/** Classic "Pöppel" profile: wide rounded foot, waisted body, collar, ball head. */
+/** Classic "Pöppel" shape: lathe body from the shared profile (pieceShape.ts) plus a ball head. */
 function pieceGeometries() {
   if (!bodyGeo) {
-    const pts: THREE.Vector2[] = [];
-    pts.push(new THREE.Vector2(0, 0));
-    pts.push(new THREE.Vector2(0.255, 0));
-    // rounded foot
-    for (let i = 0; i <= 6; i++) {
-      const a = -Math.PI / 2 + (i / 6) * Math.PI * 0.75;
-      pts.push(new THREE.Vector2(0.255 + Math.cos(a) * 0.035, 0.035 + Math.sin(a) * 0.035));
-    }
-    // waisted body: quadratic curve from foot shoulder to neck
-    const body = new THREE.QuadraticBezierCurve(
-      new THREE.Vector2(0.262, 0.07),
-      new THREE.Vector2(0.11, 0.18),
-      new THREE.Vector2(0.085, 0.42),
-    );
-    body.getPoints(14).slice(1).forEach((p) => pts.push(p));
-    // collar
-    pts.push(new THREE.Vector2(0.105, 0.44));
-    pts.push(new THREE.Vector2(0.125, 0.455));
-    pts.push(new THREE.Vector2(0.12, 0.475));
-    pts.push(new THREE.Vector2(0.075, 0.49));
-    pts.push(new THREE.Vector2(0.0, 0.5));
-    bodyGeo = new THREE.LatheGeometry(pts, 40);
+    bodyGeo = new THREE.LatheGeometry(PIECE_PROFILE, 40);
     bodyGeo.computeVertexNormals();
-    headGeo = new THREE.SphereGeometry(0.15, 32, 20);
+    headGeo = new THREE.SphereGeometry(HEAD_R, 32, 20);
     ringGeo = new THREE.RingGeometry(0.36, 0.5, 64);
   }
   return { body: bodyGeo!, head: headGeo!, ring: ringGeo! };
 }
 
-export const HEAD_Y = 0.61;
-const PIECE_SCALE = 1.12;
+export { HEAD_Y };
 
 // ---- legal-move highlight ----------------------------------------------------------------------
 
@@ -224,6 +203,15 @@ export function Piece({ color, index, animator, legal = false, dimmed = false, o
     g.scale.set(wide, PIECE_SCALE * sq, wide);
 
     material.color.copy(base).lerp(DIM_TO, 0.42 * dim.current);
+    // fallback when another piece cannot fly clear of this one: briefly see-through
+    const alpha = animator.ghostAlpha(key);
+    const ghosted = alpha < 0.999;
+    if (material.transparent !== ghosted) {
+      material.transparent = ghosted;
+      material.depthWrite = !ghosted;
+      material.needsUpdate = true;
+    }
+    material.opacity = ghosted ? alpha : 1;
     material.emissiveIntensity = glow.current * (0.16 + 0.14 * pulse) + (hovered ? 0.12 : 0);
 
     const visible = glow.current > 0.01;

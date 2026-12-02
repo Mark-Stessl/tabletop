@@ -83,23 +83,25 @@ function buildWindow(kit: Kit, wx0: number, wx1: number) {
   kit.add('trim', box(fw * 1.3, wh, 1), { p: [cx, (y0 + y1) / 2, fz] });
   const ty = y0 + wh * 0.72;
   kit.add('trim', box(w - 0.6, fw, 1), { p: [cx, ty, fz] });
-  // handles on the sashes
+  // handles on the centre mullion, one per sash
   for (const s of [-1, 1]) {
-    kit.add('metal', rbox(0.4, 2.8, 0.5, 0.15), { p: [cx + s * 1.8, y0 + wh * 0.42, fz + 0.75] });
+    kit.add('metal', rbox(0.4, 2.8, 0.5, 0.15), { p: [cx + s * 0.5, y0 + wh * 0.42, fz + 0.74] });
   }
   // glass and the view outside
   const glass = new THREE.PlaneGeometry(w - 0.6, wh - 0.6);
   kit.add('glass', glass, { p: [cx, (y0 + y1) / 2, fz - 0.1] });
   kit.add('outside', new THREE.PlaneGeometry(w * 2.2, wh * 1.9), { p: [cx - 4, (y0 + y1) / 2 - 3, minZ - 26] });
 
-  // curtain rod with finials
+  // curtain rod with finials, far enough from the wall that the curtains clear the deep sill
   const rodY = y1 + 6;
-  const rodZ = zIn + 3.2;
+  const rodZ = zIn + 7.4;
   const rodW = w + 26;
   kit.add('black', cyl(0.35, 0.35, rodW, 10), { p: [cx, rodY, rodZ], r: [0, 0, Math.PI / 2] });
   for (const s of [-1, 1]) {
     kit.add('black', sphere(0.75, 10, 8), { p: [cx + s * (rodW / 2 + 0.6), rodY, rodZ] });
-    kit.add('black', cyl(0.25, 0.25, 3.4, 8), { p: [cx + s * (rodW / 2 - 3), rodY, rodZ - 1.6], r: [Math.PI / 2, 0, 0] });
+    // wall bracket: plate on the wall + arm out to the rod
+    kit.add('black', rbox(1.2, 2.2, 0.3, 0.1), { p: [cx + s * (rodW / 2 - 3), rodY - 0.3, zIn + 0.15] });
+    kit.add('black', cyl(0.25, 0.25, rodZ - zIn, 8), { p: [cx + s * (rodW / 2 - 3), rodY, zIn + (rodZ - zIn) / 2], r: [Math.PI / 2, 0, 0] });
   }
 
   // sheer curtains: pleated panels from the rod nearly to the floor
@@ -108,10 +110,11 @@ function buildWindow(kit: Kit, wx0: number, wx1: number) {
     kit.add('curtain', curtainPanel(17, ch, s), {
       p: [cx + s * (w / 2 + 4.5), rodY - ch / 2 - 0.4, rodZ],
     });
-    // curtain rings
+    // curtain rings around the rod (axis along x), hanging on it: top of the ring rests on the rod
     for (let i = 0; i < 8; i++) {
       kit.add('black', new THREE.TorusGeometry(0.55, 0.12, 6, 12), {
-        p: [cx + s * (w / 2 + 4.5) - 7.5 + i * 2.15, rodY, rodZ],
+        p: [cx + s * (w / 2 + 4.5) - 7.5 + i * 2.15, rodY - 0.08, rodZ],
+        r: [0, Math.PI / 2, 0],
       });
     }
   }

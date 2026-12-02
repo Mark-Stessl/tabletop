@@ -63,16 +63,38 @@ export function pot(kit: Kit, r: number, h: number, color: string) {
   return h * 0.92;
 }
 
-/** Leafy bush in a pot. */
-export function bushyPlant(kit: Kit, seed: number, size: number, potR: number, potH: number, potColor: string, leaves = 26) {
+/**
+ * Leafy bush in a pot. `avoid(p)` (plant-local) marks space the leaves must stay out of (walls,
+ * furniture next to it): a leaf that would reach in is turned to the other side or shortened.
+ */
+export function bushyPlant(
+  kit: Kit,
+  seed: number,
+  size: number,
+  potR: number,
+  potH: number,
+  potColor: string,
+  leaves = 26,
+  avoid?: (p: THREE.Vector3) => boolean,
+) {
   const r = rng(seed);
   const top = pot(kit, potR, potH, potColor);
+  const blocked = (base: THREE.Vector3, dir: THREE.Vector3, len: number) =>
+    !!avoid && [0.5, 0.8, 1].some((t) => avoid(base.clone().addScaledVector(dir, len * t)));
   for (let i = 0; i < leaves; i++) {
-    const az = r() * Math.PI * 2;
+    let az = r() * Math.PI * 2;
     const el = 0.35 + r() * 1.05;
-    const dir = new THREE.Vector3(Math.cos(az) * Math.cos(el), Math.sin(el), Math.sin(az) * Math.cos(el));
-    const len = size * (0.5 + r() * 0.5);
-    const base = dir.clone().multiplyScalar(size * 0.25 * r()).add(new THREE.Vector3(0, top, 0));
+    const dirAt = (a: number) => new THREE.Vector3(Math.cos(a) * Math.cos(el), Math.sin(el), Math.sin(a) * Math.cos(el));
+    let dir = dirAt(az);
+    let len = size * (0.5 + r() * 0.5);
+    const off = size * 0.25 * r();
+    let base = dir.clone().multiplyScalar(off).add(new THREE.Vector3(0, top, 0));
+    if (blocked(base, dir, len)) {
+      az += Math.PI;
+      dir = dirAt(az);
+      base = dir.clone().multiplyScalar(off).add(new THREE.Vector3(0, top, 0));
+      while (len > size * 0.25 && blocked(base, dir, len)) len *= 0.8;
+    }
     kit.add('leaf', leafGeometry(0.5), {
       s: len,
       r: aim(dir, r() * Math.PI * 2),
@@ -82,14 +104,19 @@ export function bushyPlant(kit: Kit, seed: number, size: number, potR: number, p
   }
 }
 
-/** Pot with vines spilling over the rim and hanging down (pothos). */
+/**
+ * Pot with vines spilling over the rim and hanging down (pothos). The pot stands on a ledge at
+ * y = 0; `edge(az)` = distance from the pot centre to the ledge's edge in direction az (x = cos,
+ * z = sin): vines run along the ledge top to its edge before they drop, or lie on it if it is far.
+ */
 export function trailingPlant(
   kit: Kit,
   seed: number,
   potR: number,
   potH: number,
   potColor: string,
-  vines: { az: number; drop: number; out?: number }[],
+  vines: { az: number; drop: number }[],
+  edge: (az: number) => number,
 ) {
   const r = rng(seed);
   const top = pot(kit, potR, potH, potColor);
@@ -106,16 +133,25 @@ export function trailingPlant(
     });
   }
   for (const v of vines) {
-    const out = v.out ?? potR * 1.6;
     const dx = Math.cos(v.az);
     const dz = Math.sin(v.az);
-    const pts = [
-      new THREE.Vector3(dx * potR * 0.4, top + 0.3, dz * potR * 0.4),
-      new THREE.Vector3(dx * potR * 1.1, top + 0.4, dz * potR * 1.1),
-      new THREE.Vector3(dx * out, top - v.drop * 0.25, dz * out),
-      new THREE.Vector3(dx * (out + 0.3) + (r() - 0.5), top - v.drop * 0.65, dz * (out + 0.3) + (r() - 0.5)),
-      new THREE.Vector3(dx * (out + 0.1) + (r() - 0.5) * 1.5, top - v.drop, dz * (out + 0.1) + (r() - 0.5) * 1.5),
-    ];
+    const e = edge(v.az);
+    // jitter sideways only, so the hanging part never swings back into the ledge
+    const side = (k: number) => new THREE.Vector3(-dz * k, 0, dx * k);
+    const at = (d: number, y: number) => new THREE.Vector3(dx * d, y, dz * d);
+    const pts = [at(potR * 0.4, top + 0.3), at(potR * 1.1, top + 0.4), at(potR * 1.45, top * 0.45)];
+    if (e < potR * 1.6 + v.drop) {
+      // along the ledge top, over its edge, then down
+      if (e > potR * 1.7) pts.push(at((potR * 1.45 + e) / 2, 0.2));
+      pts.push(at(e + 0.15, 0.22));
+      pts.push(at(e + 0.5, -v.drop * 0.3).add(side((r() - 0.5) * 0.6)));
+      pts.push(at(e + 0.7, -v.drop * 0.65).add(side((r() - 0.5) * 1.2)));
+      pts.push(at(e + 0.6, -v.drop).add(side((r() - 0.5) * 1.6)));
+    } else {
+      // the ledge is deep this way: the vine lies on it
+      pts.push(at(potR * 1.6 + v.drop * 0.5, 0.18).add(side((r() - 0.5) * 1.2)));
+      pts.push(at(potR * 1.6 + v.drop, 0.18).add(side((r() - 0.5) * 1.6)));
+    }
     const curve = new THREE.CatmullRomCurve3(pts);
     kit.add('leaf', new THREE.TubeGeometry(curve, 24, 0.07, 4, false), { color: '#4a5e2a' });
     const n = Math.max(4, Math.round(v.drop / 1.1));
@@ -126,6 +162,8 @@ export function trailingPlant(
       const sideDir = new THREE.Vector3(-dz * side, 0, dx * side);
       // leaves point outward / sideways and slightly down along the vine
       const dir = sideDir.multiplyScalar(0.8).add(new THREE.Vector3(dx * 0.6, -0.25 - r() * 0.4, dz * 0.6));
+      // on the ledge top the leaves lie on it instead of dipping into it
+      if (p.y < 1.2 && Math.hypot(p.x, p.z) < e + 0.8) dir.y = 0.12;
       kit.add('leaf', leafGeometry(0.8, true), {
         s: 0.8 + r() * 0.5 - t * 0.25,
         r: aim(dir, r() * 0.6 - 0.3 + (side > 0 ? 0 : Math.PI)),
@@ -241,7 +279,8 @@ export function plushFox(kit: Kit) {
   const O = '#c8682a';
   const Wt = '#f1e6d4';
   const Dk = '#2a1d16';
-  kit.add('plush', sphere(1.5, 16, 12), { p: [0, 1.5, 0], s: [1, 1.15, 0.9], color: O, cast: true });
+  // body rests on its base (bottom at y ≈ 0), not sunk into what it sits on
+  kit.add('plush', sphere(1.5, 16, 12), { p: [0, 1.6, 0], s: [1, 1.08, 0.9], color: O, cast: true });
   kit.add('plush', sphere(1.0, 14, 10), { p: [0, 1.6, 0.75], s: [0.9, 1.1, 0.6], color: Wt });
   kit.add('plush', sphere(1.25, 16, 12), { p: [0, 3.65, 0.15], s: [1.1, 0.95, 1], color: O, cast: true });
   kit.add('plush', sphere(0.75, 12, 10), { p: [0, 3.35, 0.9], s: [1.2, 0.75, 1], color: Wt });

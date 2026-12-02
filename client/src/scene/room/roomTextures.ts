@@ -410,3 +410,21 @@ export function glowTexture() {
   t.colorSpace = THREE.SRGBColorSpace;
   return t;
 }
+
+/** Soft dark blob for contact-shadow decals: used as an alpha map (green channel), linear. */
+export function contactTexture() {
+  const S = 128;
+  const [c, ctx] = canvas(S, S);
+  ctx.fillStyle = '#000';
+  ctx.fillRect(0, 0, S, S);
+  const g = ctx.createRadialGradient(S / 2, S / 2, 0, S / 2, S / 2, S / 2);
+  // a soft plateau: dark over most of the footprint, fading out at the rim
+  g.addColorStop(0, 'rgb(255,255,255)');
+  g.addColorStop(0.55, 'rgb(230,230,230)');
+  g.addColorStop(0.75, 'rgb(120,120,120)');
+  g.addColorStop(0.9, 'rgb(30,30,30)');
+  g.addColorStop(1, 'rgb(0,0,0)');
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, S, S);
+  return new THREE.CanvasTexture(c);
+}

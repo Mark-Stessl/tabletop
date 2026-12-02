@@ -3,7 +3,6 @@
 
 import * as THREE from 'three';
 import { mergeGeometries, mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 
 export type V3 = [number, number, number];
 type Axis = 'x' | 'y' | 'z';
@@ -90,6 +89,8 @@ export class Kit {
   add(material: string, geometry: THREE.BufferGeometry, o: PartOptions = {}) {
     let g = geometry.index ? geometry.toNonIndexed() : geometry.clone();
     geometry.dispose();
+    // a pre-baked per-vertex shade (contact AO, see soft.ts) is kept and tinted by `color`
+    const baked = g.attributes.color as THREE.BufferAttribute | undefined;
     for (const name of Object.keys(g.attributes)) if (!KEEP.has(name)) g.deleteAttribute(name);
     g.morphAttributes = {};
     g.clearGroups();
@@ -110,9 +111,10 @@ export class Kit {
     tmpColor.set(o.color ?? '#ffffff');
     const col = new Float32Array(n * 3);
     for (let i = 0; i < n; i++) {
-      col[i * 3] = tmpColor.r;
-      col[i * 3 + 1] = tmpColor.g;
-      col[i * 3 + 2] = tmpColor.b;
+      const s = baked && baked.itemSize >= 3 ? [baked.getX(i), baked.getY(i), baked.getZ(i)] : [1, 1, 1];
+      col[i * 3] = tmpColor.r * s[0];
+      col[i * 3 + 1] = tmpColor.g * s[1];
+      col[i * 3 + 2] = tmpColor.b * s[2];
     }
     g.setAttribute('color', new THREE.BufferAttribute(col, 3));
 
@@ -165,8 +167,29 @@ function flipWinding(g: THREE.BufferGeometry) {
 
 export const box = (w: number, h: number, d: number) => new THREE.BoxGeometry(w, h, d);
 
-export const rbox = (w: number, h: number, d: number, r: number, seg = 3) =>
-  new RoundedBoxGeometry(w, h, d, seg, Math.min(r, w / 2 - 1e-3, h / 2 - 1e-3, d / 2 - 1e-3));
+/**
+ * Rounded box with the exact size w x h x d. (three's RoundedBoxGeometry only keeps its size for
+ * cubes: on thin or long boxes it shrinks the short sides, which left gaps everywhere.)
+ */
+export function rbox(w: number, h: number, d: number, r: number, seg = 3) {
+  r = Math.max(1e-4, Math.min(r, w / 2 - 1e-3, h / 2 - 1e-3, d / 2 - 1e-3));
+  const n = seg * 2 + 1;
+  const g = new THREE.BoxGeometry(1, 1, 1, n, n, n);
+  const pos = g.attributes.position as THREE.BufferAttribute;
+  const nor = g.attributes.normal as THREE.BufferAttribute;
+  const half = 0.5 / n;
+  const inner = new THREE.Vector3(w / 2 - r, h / 2 - r, d / 2 - r);
+  const p = new THREE.Vector3();
+  const nv = new THREE.Vector3();
+  for (let i = 0; i < pos.count; i++) {
+    p.fromBufferAttribute(pos, i);
+    // in the unit box every segment is 1/n wide: the outer `seg` segments become the rounding
+    nv.set(p.x - Math.sign(p.x) * half, p.y - Math.sign(p.y) * half, p.z - Math.sign(p.z) * half).normalize();
+    pos.setXYZ(i, inner.x * Math.sign(p.x) + nv.x * r, inner.y * Math.sign(p.y) + nv.y * r, inner.z * Math.sign(p.z) + nv.z * r);
+    nor.setXYZ(i, nv.x, nv.y, nv.z);
+  }
+  return g;
+}
 
 export const cyl = (rt: number, rb: number, h: number, seg = 16, open = false) =>
   new THREE.CylinderGeometry(rt, rb, h, seg, 1, open);

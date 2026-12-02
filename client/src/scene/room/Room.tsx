@@ -37,7 +37,7 @@ export function Room() {
           geometry={b.geometry}
           material={mats[b.material]}
           castShadow={b.cast}
-          receiveShadow={b.material !== 'outside' && b.material !== 'glow'}
+          receiveShadow={b.material !== 'outside' && b.material !== 'glow' && b.material !== 'contact'}
           // the merged room is one big object: never cull it as a whole
           frustumCulled={false}
           renderOrder={b.material === 'curtain' || b.material === 'glass' ? 1 : 0}

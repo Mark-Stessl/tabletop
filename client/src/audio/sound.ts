@@ -1,7 +1,14 @@
 // Sound effects for a wooden board game on a table, synthesized with the Web Audio API
-// (no audio files). Wood knocks are filtered noise bursts with fast exponential envelopes,
-// "tock"s are short resonant impulses, notes are marimba-like sines. Everything goes through a
-// small shared room reverb, a master gain and a compressor.
+// (no audio files). Aim: soft, warm, cozy. Wood taps are filtered noise bursts with soft attacks,
+// felt-bottom pieces get a low muffled thud, notes are gentle marimba/kalimba-like sines.
+//
+// Signal path: voice -> per-voice fade gain -> bus (dry) + room send (short, dark convolution)
+//   -> master gain -> lowpass (~6 kHz) -> gentle compressor -> out.
+//
+// Overlap control: every sound belongs to a group with a voice limit (oldest voice is faded out
+// when the limit is hit) and a minimum gap (bursts closer than that are dropped). New voices are
+// softly ducked when many sounds already ring. Every play gets a small random pitch/volume spread
+// and a round-robin timbre variant, so repeats never sound identical.
 //
 // The AudioContext is created lazily on the first user gesture (autoplay rules). Muted state is
 // kept in localStorage (default: sound on). Nothing plays while the tab is hidden.
@@ -9,9 +16,10 @@
 import { useSyncExternalStore } from 'react';
 
 export type SoundName =
-  | 'diceHit' // die bounces on the board (opts.volume = bounce strength)
-  | 'diceRattle' // tiny tick while the die tumbles/slides
+  | 'diceHit' // die bounces on the board (opts.strength = impact strength 0..1)
+  | 'diceRattle' // small click while the die tumbles over an edge (opts.strength)
   | 'diceSettle' // die comes to rest
+  | 'diceHand' // die rattles in the closed hand (opts.strength = shake strength 0..1)
   | 'hop' // piece touches a field during a move
   | 'hopLand' // piece lands on its final field
   | 'lift' // piece is lifted out of its base
@@ -33,11 +41,17 @@ export interface PlayOptions {
   delay?: number;
   /** variant index (e.g. goal slot) */
   note?: number;
+  /**
+   * Physical strength 0..1 (dice impacts, hand shake). Scales loudness, brightness and length.
+   * Optional: defaults to a medium value per sound.
+   */
+  strength?: number;
 }
 
 const STORAGE_KEY = 'tabletop.sound';
-const MASTER_GAIN = 0.85;
-const ROOM_SEND = 0.16;
+/** about -6 dB below the old 0.85 */
+const MASTER_GAIN = 0.45;
+const ROOM_SEND = 0.14;
 
 // ---------------------------------------------------------------------------------------------
 // muted state (shared with React via useSyncExternalStore)
@@ -68,7 +82,7 @@ export function setMuted(value: boolean) {
   if (master && ctx) {
     const t = ctx.currentTime;
     master.gain.cancelScheduledValues(t);
-    master.gain.setTargetAtTime(value ? 0 : MASTER_GAIN, t, 0.015);
+    master.gain.setTargetAtTime(value ? 0 : MASTER_GAIN, t, 0.02);
   }
   listeners.forEach((l) => l());
 }
@@ -112,29 +126,36 @@ function ensureContext() {
 }
 
 function build(c: AudioContext) {
-  // master: gain -> gentle top cut (nothing shrill) -> compressor -> out
+  // master: gain -> warm top roll-off -> gentle compressor (slow enough not to pump) -> out
   master = c.createGain();
   master.gain.value = muted ? 0 : MASTER_GAIN;
   const tone = c.createBiquadFilter();
   tone.type = 'lowpass';
-  tone.frequency.value = 9000;
+  tone.frequency.value = 6000;
+  tone.Q.value = 0; // lowpass Q is in dB: no resonant bump
+  const lowCut = c.createBiquadFilter();
+  lowCut.type = 'highpass';
+  lowCut.frequency.value = 45;
   const comp = c.createDynamicsCompressor();
-  comp.threshold.value = -16;
-  comp.knee.value = 10;
-  comp.ratio.value = 4;
-  comp.attack.value = 0.003;
-  comp.release.value = 0.15;
-  master.connect(tone).connect(comp).connect(c.destination);
+  comp.threshold.value = -20;
+  comp.knee.value = 18;
+  comp.ratio.value = 2.5;
+  comp.attack.value = 0.008;
+  comp.release.value = 0.25;
+  master.connect(lowCut).connect(tone).connect(comp).connect(c.destination);
   dry = master;
 
-  // table-in-a-room: short, dark convolution tail
+  // table-in-a-room: short, dark convolution tail, lowpassed again before the master
   const conv = c.createConvolver();
-  conv.buffer = roomImpulse(c, 0.55);
+  conv.buffer = roomImpulse(c, 0.42);
+  const dark = c.createBiquadFilter();
+  dark.type = 'lowpass';
+  dark.frequency.value = 2800;
   const wet = c.createGain();
-  wet.gain.value = 0.9;
+  wet.gain.value = 0.85;
   roomIn = c.createGain();
   roomIn.gain.value = ROOM_SEND;
-  roomIn.connect(conv).connect(wet).connect(master);
+  roomIn.connect(conv).connect(dark).connect(wet).connect(master);
 
   // one second of white noise, reused by every burst (random start offset)
   const len = c.sampleRate;
@@ -149,13 +170,17 @@ function roomImpulse(c: AudioContext, seconds: number) {
   for (let ch = 0; ch < 2; ch++) {
     const d = buf.getChannelData(ch);
     let lp = 0;
+    let lp2 = 0;
     for (let i = 0; i < len; i++) {
       const t = i / len;
-      // one-pole lowpass on the noise: a warm wooden room, not a bright hall
-      lp += 0.35 * (Math.random() * 2 - 1 - lp);
-      // a few early reflections off the table and nearby walls
-      const early = i < c.sampleRate * 0.03 && Math.random() < 0.004 ? 0.8 : 0;
-      d[i] = (lp + early * (Math.random() - 0.5)) * Math.pow(1 - t, 3.2);
+      // two one-pole lowpasses on the noise: a warm wooden room, not a bright hall
+      lp += 0.18 * (Math.random() * 2 - 1 - lp);
+      lp2 += 0.3 * (lp - lp2);
+      // a few soft early reflections off the table and nearby walls
+      const early = i < c.sampleRate * 0.025 && Math.random() < 0.003 ? 0.5 : 0;
+      // short fade-in so the tail never clicks
+      const fadeIn = Math.min(1, i / (c.sampleRate * 0.004));
+      d[i] = (lp2 * 2 + early * (Math.random() - 0.5)) * Math.pow(1 - t, 3.6) * fadeIn;
     }
   }
   return buf;
@@ -172,34 +197,139 @@ if (typeof window !== 'undefined') {
 }
 
 // ---------------------------------------------------------------------------------------------
+// voice management: limits, rate limits, ducking
+
+type Group = 'dice' | 'hand' | 'tap' | 'hit' | 'air' | 'music' | 'ui';
+
+/** max = concurrent voices, gap = minimum seconds between two starts (closer ones are dropped) */
+const GROUPS: Record<Group, { max: number; gap: number }> = {
+  dice: { max: 3, gap: 0.025 },
+  hand: { max: 2, gap: 0.045 },
+  tap: { max: 2, gap: 0.03 },
+  hit: { max: 1, gap: 0.08 },
+  air: { max: 1, gap: 0.12 },
+  music: { max: 2, gap: 0.05 },
+  ui: { max: 2, gap: 0.04 },
+};
+
+const GROUP_OF: Record<SoundName, Group> = {
+  diceHit: 'dice',
+  diceRattle: 'dice',
+  diceSettle: 'dice',
+  diceHand: 'hand',
+  hop: 'tap',
+  hopLand: 'tap',
+  lift: 'tap',
+  place: 'tap',
+  baseLand: 'tap',
+  capture: 'hit',
+  whoosh: 'air',
+  goal: 'music',
+  yourTurn: 'music',
+  finish: 'music',
+  gameOver: 'music',
+  click: 'ui',
+  join: 'ui',
+};
+
+interface ActiveVoice {
+  g: GainNode;
+  start: number;
+  end: number;
+}
+
+const active: Record<Group, ActiveVoice[]> = {
+  dice: [],
+  hand: [],
+  tap: [],
+  hit: [],
+  air: [],
+  music: [],
+  ui: [],
+};
+const lastStart: Partial<Record<Group, number>> = {};
+
+/** Fade a voice out quickly (voice stealing) without a click. */
+function fadeOut(v: ActiveVoice, now: number) {
+  const p = v.g.gain;
+  if (typeof p.cancelAndHoldAtTime === 'function') p.cancelAndHoldAtTime(now);
+  else p.cancelScheduledValues(now);
+  p.setTargetAtTime(0, now, 0.012);
+  v.end = now;
+}
+
+/** Returns false if the sound should be dropped (too soon after the last one of its group). */
+function admit(group: Group, t: number, now: number): boolean {
+  const cfg = GROUPS[group];
+  const last = lastStart[group];
+  if (last !== undefined && Math.abs(t - last) < cfg.gap) return false;
+  lastStart[group] = t;
+  const list = active[group];
+  for (let i = list.length - 1; i >= 0; i--) if (list[i].end < now) list.splice(i, 1);
+  while (list.length >= cfg.max) fadeOut(list.shift()!, now);
+  return true;
+}
+
+/** Soft ducking: the more voices ring right now, the quieter a new one starts. */
+function duckFactor(now: number): number {
+  let n = 0;
+  for (const g of Object.keys(active) as Group[]) for (const v of active[g]) if (v.end > now) n++;
+  return 1 / (1 + 0.15 * Math.max(0, n - 2));
+}
+
+// ---------------------------------------------------------------------------------------------
 // building blocks
 
 const rnd = (a: number, b: number) => a + Math.random() * (b - a);
-/** small random pitch / gain spread so repeats never sound robotic */
-const vary = (x: number, amount = 0.06) => x * rnd(1 - amount, 1 + amount);
+/** small random spread so repeats never sound robotic */
+const vary = (x: number, amount = 0.05) => x * rnd(1 - amount, 1 + amount);
+const clamp01 = (x: number) => Math.min(1, Math.max(0, x));
+
+/** per-play context handed to every voice */
+interface Ctx {
+  c: AudioContext;
+  t: number;
+  /** volume multiplier (already includes random spread) */
+  v: number;
+  /** pitch factor (±5 %), not applied to musical notes */
+  p: number;
+  /** round-robin variant 0..2, never the same twice in a row per sound */
+  rr: number;
+  /** strength 0..1 (from opts, or the sound's default) */
+  s: number;
+  opts: PlayOptions;
+  group: Group;
+}
 
 interface Out {
   c: AudioContext;
-  /** dry gain node to connect into */
   node: GainNode;
 }
 
 /**
- * A per-sound output: dry to master plus a send into the room. Disconnects itself once the
- * sound (starting at `t`, lasting at most `life` seconds) is over.
+ * A per-sound output: dry to master plus a send into the room, with a short fade-in and a fade-out
+ * after `life` seconds (so nothing is ever cut off with a pop). Registers itself with the group's
+ * voice limiter and disconnects once the sound is over.
  */
-function out(c: AudioContext, t: number, gain: number, send = 1, life = 1): Out {
+function out(x: Ctx, gain: number, send = 1, life = 0.4): Out {
+  const { c, t } = x;
+  const now = c.currentTime;
+  const level = gain * duckFactor(now);
   const g = c.createGain();
-  g.gain.value = gain;
+  g.gain.setValueAtTime(0, t);
+  g.gain.linearRampToValueAtTime(level, t + 0.003);
+  g.gain.setValueAtTime(level, t + life);
+  g.gain.linearRampToValueAtTime(0, t + life + 0.04);
   g.connect(dry!);
   const nodes: AudioNode[] = [g];
   if (send > 0) {
-    const s = c.createGain();
-    s.gain.value = send;
-    g.connect(s).connect(roomIn!);
-    nodes.push(s);
+    const sg = c.createGain();
+    sg.gain.value = send;
+    g.connect(sg).connect(roomIn!);
+    nodes.push(sg);
   }
-  setTimeout(cleanup(nodes), Math.max(0, (t - c.currentTime + life + 0.1) * 1000));
+  active[x.group].push({ g, start: t, end: t + life + 0.04 });
+  setTimeout(cleanup(nodes), Math.max(0, (t - now + life + 0.15) * 1000));
   return { c, node: g };
 }
 
@@ -226,7 +356,7 @@ interface BurstOpts {
   freqTo?: number;
 }
 
-/** Filtered noise burst: the basis of every wood knock and tick. */
+/** Filtered noise burst: the basis of every wood tap and click. */
 function burst(o: Out, t: number, b: BurstOpts) {
   const { c } = o;
   const src = c.createBufferSource();
@@ -237,7 +367,7 @@ function burst(o: Out, t: number, b: BurstOpts) {
   if (b.freqTo) f.frequency.exponentialRampToValueAtTime(b.freqTo, t + b.decay);
   f.Q.value = b.q ?? 1;
   const env = c.createGain();
-  const a = b.attack ?? 0.0015;
+  const a = b.attack ?? 0.0025;
   env.gain.setValueAtTime(0.0001, t);
   env.gain.linearRampToValueAtTime(b.gain, t + a);
   env.gain.exponentialRampToValueAtTime(0.0001, t + a + b.decay);
@@ -249,7 +379,6 @@ function burst(o: Out, t: number, b: BurstOpts) {
 
 interface ToneOpts {
   freq: number;
-  type?: OscillatorType;
   decay: number;
   gain: number;
   attack?: number;
@@ -257,15 +386,15 @@ interface ToneOpts {
   glide?: number;
 }
 
-/** Decaying oscillator: resonant wood body, marimba bars, chimes. */
+/** Decaying sine: resonant wood body, marimba bars. */
 function tone(o: Out, t: number, p: ToneOpts) {
   const { c } = o;
   const osc = c.createOscillator();
-  osc.type = p.type ?? 'sine';
+  osc.type = 'sine';
   osc.frequency.setValueAtTime(p.freq, t);
   if (p.freqTo) osc.frequency.exponentialRampToValueAtTime(p.freqTo, t + (p.glide ?? p.decay));
   const env = c.createGain();
-  const a = p.attack ?? 0.002;
+  const a = p.attack ?? 0.003;
   env.gain.setValueAtTime(0.0001, t);
   env.gain.linearRampToValueAtTime(p.gain, t + a);
   env.gain.exponentialRampToValueAtTime(0.0001, t + a + p.decay);
@@ -275,155 +404,236 @@ function tone(o: Out, t: number, p: ToneOpts) {
   osc.onended = cleanup([osc, env]);
 }
 
-/** Marimba-ish bar: fundamental + quickly fading 4th partial + a soft mallet tick. */
-function marimba(o: Out, t: number, freq: number, gain: number, decay = 0.7) {
-  tone(o, t, { freq, decay, gain, attack: 0.003 });
-  tone(o, t, { freq: freq * 3.93, decay: decay * 0.16, gain: gain * 0.22, attack: 0.002 });
-  tone(o, t, { freq: freq * 2, type: 'triangle', decay: decay * 0.3, gain: gain * 0.12, attack: 0.003 });
-  burst(o, t, { freq: freq * 2.5, q: 2, decay: 0.012, gain: gain * 0.25 });
+/** Soft marimba/kalimba bar: round fundamental, a faint high partial and a felt mallet touch. */
+function marimba(o: Out, t: number, freq: number, gain: number, decay = 0.6) {
+  const f = freq * rnd(0.998, 1.002);
+  tone(o, t, { freq: f, decay, gain, attack: 0.005 });
+  tone(o, t, { freq: f * 3.93, decay: decay * 0.12, gain: gain * 0.09, attack: 0.004 });
+  tone(o, t, { freq: f * 2, decay: decay * 0.25, gain: gain * 0.07, attack: 0.005 });
+  burst(o, t, { freq: Math.min(1400, f * 2), type: 'lowpass', q: 0, decay: 0.012, gain: gain * 0.12, attack: 0.003 });
 }
+
+/** Three slightly different wood/felt timbres for the round-robin of piece taps. */
+const TAPS = [
+  { f: 820, q: 1.3, body: 205 },
+  { f: 900, q: 1.5, body: 222 },
+  { f: 760, q: 1.2, body: 192 },
+];
+
+/** Three dice-face/edge timbres for impacts. */
+const DICE = [
+  { f: 1, body: 380 },
+  { f: 1.07, body: 410 },
+  { f: 0.94, body: 355 },
+];
 
 // ---------------------------------------------------------------------------------------------
 // the sounds
 
 /** semitone offsets -> frequency (A4 = 440) */
 const note = (semisFromA4: number) => 440 * Math.pow(2, semisFromA4 / 12);
+const C4 = note(-9);
 const G4 = note(-2);
 const A4 = note(0);
 const C5 = note(3);
 const D5 = note(5);
 const E5 = note(7);
 const G5 = note(10);
-const A5 = note(12);
-const C6 = note(15);
 
 /** goal slots climb a warm pentatonic */
 const GOAL_NOTES = [G4, A4, C5, D5];
 
-type Voice = (c: AudioContext, t: number, v: number, opts: PlayOptions) => void;
+/** default strength per sound when the caller passes none */
+const DEFAULT_STRENGTH: Partial<Record<SoundName, number>> = {
+  diceHit: 0.6,
+  diceRattle: 0.35,
+  diceSettle: 0.3,
+  diceHand: 0.5,
+};
+
+type Voice = (x: Ctx) => void;
 
 const VOICES: Record<SoundName, Voice> = {
-  diceHit(c, t, v) {
-    // hard plastic cube on a wooden board: bright click + short body thump
-    const o = out(c, t, vary(0.55, 0.15) * v, 1);
-    burst(o, t, { freq: vary(2300, 0.12), q: 1.6, decay: vary(0.045), gain: 0.9 });
-    burst(o, t, { freq: vary(520, 0.1), q: 2.2, decay: 0.06, gain: 0.7 });
-    tone(o, t, { freq: vary(210, 0.08), decay: 0.05, gain: 0.25 * v });
+  diceHit(x) {
+    // die bouncing on wood: hard hits are loud, bright and a bit longer; soft ones dull and short
+    const { t, p, s } = x;
+    const k = DICE[x.rr];
+    const o = out(x, (0.05 + 0.4 * Math.pow(s, 1.3)) * x.v, 0.5 + 0.6 * s, 0.25);
+    burst(o, t, {
+      freq: (1000 + 2400 * s) * k.f * p,
+      q: 1.3,
+      decay: 0.012 + 0.03 * s,
+      gain: 0.35 + 0.45 * s,
+      attack: 0.0015 + (1 - s) * 0.003,
+    });
+    burst(o, t, { freq: k.body * p, q: 2, decay: 0.03 + 0.04 * s, gain: 0.65 });
+    tone(o, t, { freq: vary(190, 0.04) * p, decay: 0.03 + 0.05 * s, gain: 0.25 * s });
   },
-  diceRattle(c, t, v) {
-    const o = out(c, t, vary(0.22, 0.3) * v, 0.6);
-    burst(o, t, { freq: vary(3000, 0.2), q: 2.5, decay: vary(0.02, 0.2), gain: 0.8 });
+  diceRattle(x) {
+    // edge tumble: a small, soft click
+    const { t, p, s } = x;
+    const k = DICE[x.rr];
+    const o = out(x, (0.03 + 0.13 * s) * x.v, 0.4, 0.15);
+    burst(o, t, { freq: (1200 + 1300 * s) * k.f * p, q: 1.8, decay: 0.01 + 0.012 * s, gain: 0.7, attack: 0.002 });
+    burst(o, t, { freq: k.body * 1.3 * p, q: 2, decay: 0.02, gain: 0.35 });
   },
-  diceSettle(c, t, v) {
-    // rocks onto its face: two close knocks, the second softer
-    const o = out(c, t, vary(0.4, 0.1) * v, 1);
-    burst(o, t, { freq: vary(1700, 0.1), q: 1.8, decay: 0.04, gain: 0.8 });
-    burst(o, t, { freq: vary(450, 0.1), q: 2, decay: 0.05, gain: 0.6 });
-    burst(o, t + rnd(0.04, 0.06), { freq: vary(1900, 0.1), q: 2, decay: 0.03, gain: 0.35 });
+  diceSettle(x) {
+    // tiny soft knock as it rocks onto its face
+    const { t, p, s } = x;
+    const o = out(x, (0.06 + 0.08 * s) * x.v, 0.5, 0.2);
+    burst(o, t, { freq: 950 * p, q: 1.5, decay: 0.022, gain: 0.6, attack: 0.003 });
+    tone(o, t, { freq: 300 * p, decay: 0.04, gain: 0.35 });
+    burst(o, t + rnd(0.04, 0.06), { freq: 1100 * p, q: 1.8, decay: 0.015, gain: 0.25, attack: 0.003 });
   },
-  hop(c, t, v) {
-    // soft wooden "tock": short resonant impulse + hollow body
-    const o = out(c, t, vary(0.32, 0.15) * v, 0.8);
-    const f = vary(1150, 0.07);
-    burst(o, t, { freq: f, q: 7, decay: 0.035, gain: 0.9 });
-    tone(o, t, { freq: f * 0.52, decay: 0.045, gain: 0.35 });
+  diceHand(x) {
+    // die knocking in a closed hand: muffled, low, short
+    const { t, p, s } = x;
+    const o = out(x, (0.04 + 0.12 * s) * x.v, 0.25, 0.15);
+    burst(o, t, { freq: (650 + 450 * s) * p, type: 'lowpass', q: 0, decay: 0.022 + 0.015 * s, gain: 0.8, attack: 0.003 });
+    tone(o, t, { freq: vary(260, 0.06) * p, decay: 0.025, gain: 0.2 });
+    if (s > 0.35) {
+      burst(o, t + rnd(0.018, 0.035), { freq: 800 * p, type: 'lowpass', q: 0, decay: 0.018, gain: 0.4 * s, attack: 0.003 });
+    }
   },
-  hopLand(c, t, v) {
-    const o = out(c, t, vary(0.48, 0.1) * v, 1);
-    const f = vary(900, 0.06);
-    burst(o, t, { freq: f, q: 6, decay: 0.05, gain: 0.9 });
-    tone(o, t, { freq: f * 0.5, decay: 0.07, gain: 0.4 });
-    burst(o, t, { freq: 200, type: 'lowpass', q: 0.7, decay: 0.07, gain: 0.8 });
+  hop(x) {
+    // felt-bottom piece touching a wooden board: soft muted tap
+    const { t, p } = x;
+    const k = TAPS[x.rr];
+    const o = out(x, 0.15 * x.v, 0.45, 0.2);
+    burst(o, t, { freq: k.f * p, q: k.q, decay: 0.024, gain: 0.5, attack: 0.003 });
+    burst(o, t, { freq: 420 * p, type: 'lowpass', q: 0, decay: 0.035, gain: 0.7, attack: 0.003 });
+    tone(o, t, { freq: k.body * p, decay: 0.04, gain: 0.3 });
   },
-  lift(c, t, v) {
-    // the piece leaves the base: a light wooden tick and a breath of air
-    const o = out(c, t, vary(0.25, 0.1) * v, 0.6);
-    burst(o, t, { freq: vary(1600, 0.08), q: 5, decay: 0.025, gain: 0.8 });
-    burst(o, t + 0.02, { freq: 900, freqTo: 1600, q: 0.8, decay: 0.16, gain: 0.12, attack: 0.06 });
+  hopLand(x) {
+    // final step: same tap, a bit fuller and rounder
+    const { t, p } = x;
+    const k = TAPS[x.rr];
+    const o = out(x, 0.22 * x.v, 0.65, 0.3);
+    burst(o, t, { freq: k.f * 0.9 * p, q: k.q, decay: 0.03, gain: 0.5, attack: 0.003 });
+    burst(o, t, { freq: 300 * p, type: 'lowpass', q: 0, decay: 0.065, gain: 0.9, attack: 0.004 });
+    tone(o, t, { freq: k.body * 0.78 * p, decay: 0.08, gain: 0.45 });
   },
-  place(c, t, v) {
-    const o = out(c, t, vary(0.5, 0.1) * v, 1);
-    const f = vary(850, 0.06);
-    burst(o, t, { freq: f, q: 5, decay: 0.055, gain: 0.9 });
-    tone(o, t, { freq: f * 0.5, decay: 0.08, gain: 0.4 });
-    burst(o, t, { freq: 180, type: 'lowpass', q: 0.7, decay: 0.08, gain: 0.9 });
+  lift(x) {
+    // the piece leaves the base: a whisper of wood and air
+    const { t, p } = x;
+    const o = out(x, 0.07 * x.v, 0.4, 0.25);
+    burst(o, t, { freq: 1300 * p, q: 2.5, decay: 0.018, gain: 0.6, attack: 0.003 });
+    burst(o, t + 0.02, { freq: 700, freqTo: 1200, q: 0.7, decay: 0.14, gain: 0.12, attack: 0.05 });
   },
-  capture(c, t, v) {
-    // firmer knock: wood hits wood
-    const o = out(c, t, vary(0.7, 0.08) * v, 1.2);
-    burst(o, t, { freq: vary(780, 0.06), q: 3.2, decay: 0.08, gain: 1 });
-    burst(o, t, { freq: vary(2400, 0.1), q: 1.5, decay: 0.025, gain: 0.5 });
-    tone(o, t, { freq: vary(310, 0.05), freqTo: 210, glide: 0.09, decay: 0.1, gain: 0.45 });
+  place(x) {
+    const { t, p } = x;
+    const k = TAPS[x.rr];
+    const o = out(x, 0.2 * x.v, 0.6, 0.3);
+    burst(o, t, { freq: k.f * 0.95 * p, q: k.q, decay: 0.03, gain: 0.5, attack: 0.003 });
+    burst(o, t, { freq: 280 * p, type: 'lowpass', q: 0, decay: 0.07, gain: 0.9, attack: 0.004 });
+    tone(o, t, { freq: k.body * 0.8 * p, decay: 0.08, gain: 0.4 });
   },
-  whoosh(c, t, v) {
-    const o = out(c, t, vary(0.16, 0.15) * v, 0.8);
-    const { c: ac } = o;
-    const src = ac.createBufferSource();
+  capture(x) {
+    // gentle wooden "bonk": round body with a slight downward glide, soft contact
+    const { t, p } = x;
+    const o = out(x, 0.24 * x.v, 0.7, 0.4);
+    const f = 290 * p;
+    tone(o, t, { freq: f, freqTo: f * 0.78, glide: 0.1, decay: 0.15, gain: 0.6, attack: 0.004 });
+    tone(o, t, { freq: f * 2.4, decay: 0.04, gain: 0.1, attack: 0.004 });
+    burst(o, t, { freq: 550 * p, type: 'lowpass', q: 0, decay: 0.05, gain: 0.55, attack: 0.004 });
+    burst(o, t, { freq: 1200 * p, q: 1.4, decay: 0.018, gain: 0.18, attack: 0.003 });
+  },
+  whoosh(x) {
+    // light, airy swish (low band, slow attack)
+    const { c, t, p } = x;
+    const dur = 0.45;
+    const o = out(x, 0.07 * x.v, 0.6, dur + 0.05);
+    const src = c.createBufferSource();
     src.buffer = noise;
-    const f = ac.createBiquadFilter();
+    const f = c.createBiquadFilter();
     f.type = 'bandpass';
-    f.Q.value = 0.9;
-    const dur = 0.5;
-    f.frequency.setValueAtTime(500, t);
-    f.frequency.exponentialRampToValueAtTime(vary(1700, 0.1), t + dur * 0.45);
-    f.frequency.exponentialRampToValueAtTime(450, t + dur);
-    const env = ac.createGain();
+    f.Q.value = 0.7;
+    f.frequency.setValueAtTime(350 * p, t);
+    f.frequency.exponentialRampToValueAtTime(1100 * p, t + dur * 0.45);
+    f.frequency.exponentialRampToValueAtTime(320 * p, t + dur);
+    const env = c.createGain();
     env.gain.setValueAtTime(0.0001, t);
-    env.gain.exponentialRampToValueAtTime(1, t + dur * 0.4);
+    env.gain.exponentialRampToValueAtTime(1, t + dur * 0.42);
     env.gain.exponentialRampToValueAtTime(0.0001, t + dur);
     src.connect(f).connect(env).connect(o.node);
     src.start(t, Math.random() * 0.4, dur + 0.03);
     src.onended = cleanup([src, f, env]);
   },
-  baseLand(c, t, v) {
-    const o = out(c, t, vary(0.42, 0.1) * v, 1);
-    const f = vary(800, 0.06);
-    burst(o, t, { freq: f, q: 5, decay: 0.05, gain: 0.9 });
-    tone(o, t, { freq: f * 0.5, decay: 0.07, gain: 0.35 });
-    // a tiny second bounce
-    burst(o, t + rnd(0.07, 0.09), { freq: f * 1.1, q: 5, decay: 0.03, gain: 0.3 });
+  baseLand(x) {
+    // soft landing tap in the base, with a tiny second bounce
+    const { t, p } = x;
+    const k = TAPS[x.rr];
+    const o = out(x, 0.17 * x.v, 0.55, 0.3);
+    burst(o, t, { freq: k.f * 0.95 * p, q: k.q, decay: 0.028, gain: 0.5, attack: 0.003 });
+    burst(o, t, { freq: 320 * p, type: 'lowpass', q: 0, decay: 0.05, gain: 0.8, attack: 0.004 });
+    tone(o, t, { freq: k.body * 0.85 * p, decay: 0.06, gain: 0.35 });
+    burst(o, t + rnd(0.07, 0.09), { freq: k.f * p, q: k.q, decay: 0.02, gain: 0.2, attack: 0.003 });
   },
-  goal(c, t, v, opts) {
-    const o = out(c, t, vary(0.34, 0.06) * v, 1.4);
-    const n = GOAL_NOTES[Math.max(0, Math.min(3, opts.note ?? 0))];
-    marimba(o, t, n * rnd(0.997, 1.003), 0.9, 0.75);
+  goal(x) {
+    const o = out(x, 0.15 * x.v, 1.2, 0.9);
+    const n = GOAL_NOTES[Math.max(0, Math.min(3, x.opts.note ?? 0))];
+    marimba(o, x.t, n, 0.9, 0.6);
   },
-  yourTurn(c, t, v) {
-    const o = out(c, t, 0.22 * v, 1.5, 1.2);
-    marimba(o, t, D5, 0.8, 0.6);
-    marimba(o, t + 0.13, G5, 0.85, 0.8);
+  yourTurn(x) {
+    const o = out(x, 0.11 * x.v, 1.2, 0.9);
+    marimba(o, x.t, A4, 0.8, 0.45);
+    marimba(o, x.t + 0.12, D5, 0.85, 0.6);
   },
-  finish(c, t, v) {
-    const o = out(c, t, 0.24 * v, 1.5, 1.6);
-    [C5, E5, G5, C6].forEach((f, i) => marimba(o, t + i * 0.085, f, 0.8 + i * 0.05, 0.6 + i * 0.12));
+  finish(x) {
+    const o = out(x, 0.12 * x.v, 1.3, 1.3);
+    [G4, C5, E5, G5].forEach((f, i) => marimba(o, x.t + i * 0.09, f, 0.8, 0.5 + i * 0.1));
   },
-  gameOver(c, t, v) {
-    const o = out(c, t, 0.22 * v, 1.6, 2.6);
-    [G4, C5, E5, G5, A5].forEach((f, i) => marimba(o, t + i * 0.1, f, 0.75, 0.55));
-    // warm closing chord
-    const end = t + 0.55;
-    [C5, E5, G5, C6].forEach((f, i) => marimba(o, end + i * 0.012, f, i === 3 ? 0.6 : 0.75, 1.5));
+  gameOver(x) {
+    const o = out(x, 0.11 * x.v, 1.4, 2.2);
+    [G4, C5, E5, G5].forEach((f, i) => marimba(o, x.t + i * 0.11, f, 0.75, 0.45));
+    // warm closing chord with a low root
+    const end = x.t + 0.5;
+    [C4, C5, E5, G5].forEach((f, i) => marimba(o, end + i * 0.015, f, i === 0 ? 0.55 : 0.6, 1.2));
   },
-  click(c, t, v) {
-    const o = out(c, t, vary(0.1, 0.1) * v, 0.3);
-    burst(o, t, { freq: vary(2600, 0.08), q: 3, decay: 0.014, gain: 1 });
-    burst(o, t, { freq: 700, q: 3, decay: 0.02, gain: 0.5 });
+  click(x) {
+    // soft wooden UI tick
+    const { t, p } = x;
+    const o = out(x, 0.05 * x.v, 0.2, 0.1);
+    burst(o, t, { freq: 1500 * p, q: 2, decay: 0.012, gain: 0.8, attack: 0.002 });
+    burst(o, t, { freq: 600 * p, q: 2, decay: 0.018, gain: 0.5 });
   },
-  join(c, t, v) {
-    // soft pop
-    const o = out(c, t, vary(0.2, 0.1) * v, 1);
-    tone(o, t, { freq: vary(380, 0.05), freqTo: vary(820, 0.05), glide: 0.045, decay: 0.09, gain: 0.8, attack: 0.004 });
-    burst(o, t, { freq: 1500, q: 1.2, decay: 0.02, gain: 0.25 });
+  join(x) {
+    // soft rounded pop
+    const { t, p } = x;
+    const o = out(x, 0.09 * x.v, 0.8, 0.3);
+    tone(o, t, { freq: 360 * p, freqTo: 600 * p, glide: 0.05, decay: 0.1, gain: 0.8, attack: 0.006 });
   },
 };
+
+/** last round-robin variant per sound */
+const lastVariant: Partial<Record<SoundName, number>> = {};
+
+function nextVariant(name: SoundName): number {
+  const last = lastVariant[name] ?? 0;
+  const v = (last + 1 + Math.floor(Math.random() * 2)) % 3;
+  lastVariant[name] = v;
+  return v;
+}
 
 /** Play a sound now (or after opts.delay seconds). Silently does nothing until audio is unlocked. */
 export function play(name: SoundName, opts: PlayOptions = {}) {
   if (muted || !ctx || !noise || ctx.state !== 'running') return;
   if (typeof document !== 'undefined' && document.hidden) return;
-  const t = ctx.currentTime + 0.005 + Math.max(0, opts.delay ?? 0);
+  const now = ctx.currentTime;
+  const t = now + 0.005 + Math.max(0, opts.delay ?? 0);
+  const group = GROUP_OF[name];
+  if (!admit(group, t, now)) return;
   try {
-    VOICES[name](ctx, t, opts.volume ?? 1, opts);
+    VOICES[name]({
+      c: ctx,
+      t,
+      v: Math.max(0, opts.volume ?? 1) * rnd(0.88, 1.12),
+      p: rnd(0.95, 1.05),
+      rr: nextVariant(name),
+      s: clamp01(opts.strength ?? DEFAULT_STRENGTH[name] ?? 0.5),
+      opts,
+      group,
+    });
   } catch {
     /* never let a sound break the game */
   }

@@ -10,18 +10,37 @@ import { play as playSound, type PlayOptions, type SoundName } from '../audio/so
 import { absoluteFieldOf, hopPath, piecePosition, progressOfField, type Vec3 } from './layout';
 import {
   KNOCK_CUES,
+  SIMPLE_KNOCK_MS,
   knockDuration,
   knockPose,
   planKnock,
   prefersReducedMotion,
   type KnockPlan,
 } from './capture/knock';
+import {
+  HOP_MS,
+  POP_H,
+  POP_TRAVEL,
+  easeInOutCubic,
+  flySampler,
+  glidePlan,
+  hopPose,
+  planHops,
+  popSampler,
+  solveLift,
+  ghostSpans,
+  type Arc,
+  type GhostSpan,
+  type Obstacle,
+} from './hops';
 
 export type Pieces = Record<Color, number[]>;
 
-export const HOP_MS = 125;
+export { HOP_MS, easeInOutCubic };
 export const POP_MS = 460;
 export const FLY_MS = 680;
+/** apex of a plain capture's flight home */
+const FLY_H = 2.3;
 /** A roll step ends when the physical die rests (settleDice); this is only the safety net. */
 export const ROLL_MAX_MS = (THROW_MAX_SECONDS + 6) * 1000;
 /** a cue that is this late (tab was in the background) is dropped instead of played */
@@ -48,22 +67,40 @@ interface Victim {
 }
 
 export interface PieceTween {
-  kind: 'hop' | 'pop' | 'fly' | 'knock';
+  /** glide: back to its rest spot after an animation was cut short */
+  kind: 'hop' | 'pop' | 'fly' | 'knock' | 'glide';
   start: number;
   /** points[0] = start position, then one waypoint per field */
   points: THREE.Vector3[];
   stepMs: number;
+  /** hop / glide: the airborne stretches (fields taken by other pieces are flown over, never landed on) */
+  arcs?: Arc[];
+  /** hop / glide: total duration (ms) */
+  ms?: number;
+  /** pop / fly: apex height (raised to clear pieces on the way) */
+  lift?: number;
   /** attacker: its last hop comes in with momentum and bumps the victim (ms from start) */
   impact?: { at: number; land: number; momentum: boolean };
   /** victim: the knock it plays (`start` = moment of impact) */
   knock?: KnockPlan;
 }
 
-/** the capturing hop: last segment is longer and bumps the victim part-way through */
-const LAST_HOP_MS = HOP_MS * 1.7;
-const IMPACT_U = 0.48;
-const IMPACT_X = 0.5;
-const POP_IMPACT = 0.52;
+/** reduced motion: the victim hops home first, the attacker sets off when it is nearly there */
+const SIMPLE_LEAD_MS = SIMPLE_KNOCK_MS * 0.75;
+/** see-through fallback: opacity and fade times */
+const GHOST_ALPHA = 0.35;
+const GHOST_IN_MS = 140;
+const GHOST_OUT_MS = 220;
+
+interface Ghost {
+  key: string;
+  /** fade-in starts (never before the fade was planned, so it cannot pop in) */
+  in0: number;
+  from: number;
+  to: number;
+  /** the tween this fade belongs to (kept while that tween keeps playing) */
+  owner: string;
+}
 const LAND_SQUASH_MS = 110;
 
 /** A roll the die has to act out (Dice.tsx): the step ends when the die rests (settleDice). */
@@ -80,10 +117,11 @@ export const pieceKey = (color: Color, piece: number) => `${color}-${piece}`;
 const clone = (p: Pieces): Pieces =>
   Object.fromEntries(COLORS.map((c) => [c, [...(p[c] ?? [])]])) as Pieces;
 
-export const easeInOutCubic = (t: number) =>
-  t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
 export const easeOutCubic = (t: number) => 1 - Math.pow(1 - t, 3);
-const easeInOutSine = (t: number) => -(Math.cos(Math.PI * t) - 1) / 2;
+const smooth01 = (t: number) => {
+  const x = Math.min(1, Math.max(0, t));
+  return x * x * (3 - 2 * x);
+};
 
 const v3 = (p: Vec3) => new THREE.Vector3(p[0], p[1], p[2]);
 const X_AXIS = new THREE.Vector3(1, 0, 0);
@@ -134,6 +172,7 @@ export class SceneAnimator {
   turnChime = false;
 
   private cues: SoundCue[] = [];
+  private ghosts: Ghost[] = [];
   private queue: Step[] = [];
   private current: { step: Step; end: number } | null = null;
   private now = 0;
@@ -174,6 +213,7 @@ export class SceneAnimator {
     this.current = flying;
     // a knocked piece finishes its tumble and hop home (it is cosmetic and ends at its base) unless
     // the new events move that very piece
+    const cut = [...this.tweens.keys()];
     const knocks = [...this.tweens].filter(
       ([k, tw]) =>
         tw.kind === 'knock' &&
@@ -185,6 +225,8 @@ export class SceneAnimator {
     const keptCues = this.cues.filter((c) => c.owner && this.tweens.has(c.owner));
     if (!flying) this.dice = null;
     this.cues = keptCues;
+    // fades of cut-short moves restore now (smoothly)
+    for (const g of this.ghosts) if (!this.tweens.has(g.owner)) g.to = Math.min(g.to, this.now);
     for (const s of pending) {
       this.diceValue = s.value;
       this.onDiceSettled?.(s.value);
@@ -214,11 +256,75 @@ export class SceneAnimator {
     if (steps.length === 0) {
       this.busy = !!flying;
       if (flying) this.display = clone(after);
-      return;
+    } else {
+      this.display = piecesBefore(after, events);
+      this.queue = steps;
+      this.busy = true;
     }
-    this.display = piecesBefore(after, events);
-    this.queue = steps;
-    this.busy = true;
+    this.glideHome(cut.filter((k) => !this.tweens.has(k)));
+  }
+
+  /**
+   * Pieces whose animation was just cut short hop back to their rest spot in an arc that clears
+   * the other pieces, instead of sliding through them. (A piece the new events move starts its
+   * own move from wherever it is, which replaces this.)
+   */
+  private glideHome(keys: string[]) {
+    const reduced = prefersReducedMotion();
+    for (const key of keys) {
+      const pos = this.positions.get(key);
+      const dash = key.lastIndexOf('-');
+      const color = key.slice(0, dash) as Color;
+      const piece = Number(key.slice(dash + 1));
+      if (!pos || !this.truth[color]) continue;
+      const rest = v3(piecePosition(color, this.restProgress(color, piece), piece));
+      if (pos.distanceTo(rest) < 0.02) continue;
+      const points = [pos.clone(), rest];
+      const plan = glidePlan(points[0], rest, this.obstacles([key]), reduced);
+      this.tweens.set(key, { kind: 'glide', start: this.now, points, stepMs: HOP_MS, arcs: plan.arcs, ms: plan.total });
+      this.addGhosts(plan.ghosts, this.now, key);
+    }
+  }
+
+  private gliding() {
+    for (const tw of this.tweens.values()) if (tw.kind === 'glide') return true;
+    return false;
+  }
+
+  /** Every other piece at its rest spot, as obstacles for a moving one. */
+  private obstacles(exclude: string[]): Obstacle[] {
+    const src = this.busy ? this.display : this.truth;
+    const out: Obstacle[] = [];
+    for (const c of COLORS) {
+      (src[c] ?? []).forEach((progress, i) => {
+        const key = pieceKey(c, i);
+        if (exclude.includes(key)) return;
+        const [x, , z] = piecePosition(c, progress, i);
+        out.push({ key, x, z });
+      });
+    }
+    return out;
+  }
+
+  private addGhosts(spans: GhostSpan[], start: number, owner: string) {
+    for (const g of spans) {
+      const from = start + g.t0;
+      // fade in ahead of the overlap; if it starts right away, fade in as it begins (quickly)
+      const in0 = Math.max(this.now, from - GHOST_IN_MS);
+      this.ghosts.push({ key: g.key, in0, from: Math.max(from, in0 + GHOST_IN_MS * 0.6), to: start + g.t1, owner });
+    }
+  }
+
+  /** Opacity of a piece (1 = solid): it only fades when another piece cannot fly clear of it. */
+  ghostAlpha(key: string): number {
+    let v = 0;
+    for (const g of this.ghosts) {
+      if (g.key !== key) continue;
+      const fadeIn = smooth01((this.now - g.in0) / (g.from - g.in0));
+      const fadeOut = 1 - smooth01((this.now - g.to) / GHOST_OUT_MS);
+      v = Math.max(v, Math.min(fadeIn, fadeOut));
+    }
+    return 1 - (1 - GHOST_ALPHA) * v;
   }
 
   /** Advance the timeline. Call once per frame with the clock time in ms. */
@@ -229,7 +335,9 @@ export class SceneAnimator {
     for (const [k, tw] of this.tweens) {
       // (+100 ms: a knock still inside its own step is ended by finish(), which also rests it at base)
       if (tw.kind === 'knock' && now - tw.start >= knockDuration(tw.knock!) + 100) this.tweens.delete(k);
+      if (tw.kind === 'glide' && now - tw.start >= (tw.ms ?? 0)) this.tweens.delete(k);
     }
+    if (this.ghosts.length) this.ghosts = this.ghosts.filter((g) => now < g.to + GHOST_OUT_MS);
     if (this.sounds) this.playCues(now);
   }
 
@@ -241,6 +349,9 @@ export class SceneAnimator {
         this.current = null;
       }
       if (this.current) return;
+      // a piece still hopping back after a cut-short animation would cross the next move's path
+      const head = this.queue[0];
+      if (head && (head.kind === 'hop' || head.kind === 'fly') && this.gliding()) return;
       const next = this.queue.shift();
       if (!next) {
         if (this.busy) {
@@ -271,7 +382,7 @@ export class SceneAnimator {
   }
 
   /** Sound cues for one step, timed to the tween that begin() sets up. */
-  private cueStep(step: Step, now: number, points: number) {
+  private cueStep(step: Step, now: number) {
     if (!this.sounds) return;
     if (step.kind === 'sound') {
       // the arpeggio follows the last hop; the game-over flourish lets it ring first
@@ -279,47 +390,59 @@ export class SceneAnimator {
     } else if (step.kind === 'roll') {
       // the die's own flight plays its bounces and the settle knock (Dice.tsx)
     } else if (step.kind === 'fly') {
+      const ms = this.tweens.get(pieceKey(step.color, step.piece))?.stepMs ?? FLY_MS;
       this.cue(now, 'capture');
       this.cue(now + 40, 'whoosh');
-      this.cue(now + FLY_MS, 'baseLand');
+      this.cue(now + ms, 'baseLand');
     } else if (step.victim) {
-      this.cueCapture(step, now, points);
+      this.cueCapture(step);
     } else if (step.from < 0) {
+      const ms = this.tweens.get(pieceKey(step.color, step.piece))?.stepMs ?? POP_MS;
       this.cue(now, 'lift');
-      this.cue(now + POP_MS * 0.72, 'place');
-      this.cue(now + POP_MS, 'hop', { volume: 0.35 });
+      this.cue(now + ms * POP_TRAVEL, 'place');
+      this.cue(now + ms, 'hop', { volume: 0.35 });
     } else {
-      // one tock per field (a waypoint is reached at the end of each HOP_MS segment)
-      for (let i = 1; i <= points; i++) {
-        const at = now + i * HOP_MS;
-        if (i < points) this.cue(at, 'hop', { volume: 0.85 + Math.random() * 0.2 });
+      // one tock per touch-down (fields flown over make no sound), the landing on the last
+      const arcs = this.tweens.get(pieceKey(step.color, step.piece))?.arcs ?? [];
+      arcs.forEach((arc, i) => {
+        const at = now + arc.t0 + arc.ms;
+        if (i < arcs.length - 1) this.cue(at, 'hop', { volume: 0.85 + Math.random() * 0.2 });
         else this.cue(at, 'hopLand');
-      }
-      if (step.to >= GOAL_START && step.from < GOAL_START) {
-        this.cue(now + points * HOP_MS + 30, 'goal', { note: step.to - GOAL_START });
+      });
+      const last = arcs[arcs.length - 1];
+      if (last && step.to >= GOAL_START && step.from < GOAL_START) {
+        this.cue(now + last.t0 + last.ms + 30, 'goal', { note: step.to - GOAL_START });
       }
     }
   }
 
   /** Cues for a capturing move: approach, knock, the victim's tumble, its hop home and landing. */
-  private cueCapture(step: Extract<Step, { kind: 'hop' }>, now: number, points: number) {
-    const att = this.tweens.get(pieceKey(step.color, step.piece))?.impact;
-    const vic = step.victim && this.tweens.get(pieceKey(step.victim.color, step.victim.piece))?.knock;
-    if (!att || !vic) return;
+  private cueCapture(step: Extract<Step, { kind: 'hop' }>) {
+    const atw = this.tweens.get(pieceKey(step.color, step.piece));
+    const vtw = step.victim && this.tweens.get(pieceKey(step.victim.color, step.victim.piece));
+    const att = atw?.impact;
+    const vic = vtw?.knock;
+    if (!atw || !vtw || !att || !vic) return;
+    // the attacker's clock (reduced motion: it sets off once the victim has left)
+    const s = atw.start;
     if (step.from < 0) {
-      this.cue(now, 'lift');
+      this.cue(s, 'lift');
     } else {
-      for (let i = 1; i < points; i++) this.cue(now + i * HOP_MS, 'hop', { volume: 0.85 + Math.random() * 0.2 });
+      const arcs = atw.arcs ?? [];
+      for (let i = 0; i < arcs.length - 1; i++) {
+        this.cue(s + arcs[i].t0 + arcs[i].ms, 'hop', { volume: 0.85 + Math.random() * 0.2 });
+      }
     }
-    const hit = now + att.at;
+    const hit = vtw.start;
     this.cue(hit, 'capture');
     if (vic.simple) {
       const vk = pieceKey(step.victim!.color, step.victim!.piece);
       this.cue(hit + 30, 'whoosh', undefined, vk);
       this.cue(hit + knockDuration(vic), 'baseLand', undefined, vk);
+      this.cue(s + att.land, 'hopLand', { volume: 0.8 });
       return;
     }
-    this.cue(now + att.land, 'hopLand', { volume: 0.8 });
+    this.cue(s + att.land, 'hopLand', { volume: 0.8 });
     // the victim's sounds stay with its knock, even if the next events cut the move short
     const vk = pieceKey(step.victim!.color, step.victim!.piece);
     this.cue(hit + KNOCK_CUES.ground, 'hop', { volume: 0.6 }, vk);
@@ -331,8 +454,7 @@ export class SceneAnimator {
 
   private begin(step: Step, now: number): number {
     const ms = this.beginTween(step, now);
-    const segs = step.kind === 'hop' ? (this.tweens.get(pieceKey(step.color, step.piece))?.points.length ?? 1) - 1 : 0;
-    this.cueStep(step, now, segs);
+    this.cueStep(step, now);
     return ms;
   }
 
@@ -347,44 +469,77 @@ export class SceneAnimator {
       ?? v3(piecePosition(step.color, this.display[step.color][step.piece], step.piece));
     if (step.kind === 'fly') {
       const to = v3(piecePosition(step.color, -1, step.piece));
-      this.tweens.set(key, { kind: 'fly', start: now, points: [startPos, to], stepMs: FLY_MS });
-      return FLY_MS + 40;
+      // tumbling home high over everything (higher still if a piece is in the way)
+      const { h, ghosts } = solveLift(flySampler(startPos, to, 1), this.obstacles([key]), FLY_H, 3.4);
+      const ms = FLY_MS * Math.max(1, Math.sqrt(h / FLY_H));
+      this.tweens.set(key, { kind: 'fly', start: now, points: [startPos, to], stepMs: ms, lift: h });
+      this.addGhosts(ghostSpans(ghosts, 0, ms), now, key);
+      return ms + 40;
     }
-    const path = hopPath(step.color, step.piece, step.from, step.to).map(v3);
-    if (step.victim) return this.beginCapture(step, step.victim, now, [startPos, ...path]);
+    const points = [startPos, ...hopPath(step.color, step.piece, step.from, step.to).map(v3)];
+    if (step.victim) return this.beginCapture(step, step.victim, now, points);
+    const obstacles = this.obstacles([key]);
     if (step.from < 0) {
-      this.tweens.set(key, { kind: 'pop', start: now, points: [startPos, ...path], stepMs: POP_MS });
-      return POP_MS + 40;
+      const pop = this.planPop(points, obstacles);
+      this.tweens.set(key, { kind: 'pop', start: now, points, stepMs: pop.ms, lift: pop.h });
+      this.addGhosts(pop.ghosts, now, key);
+      return pop.ms + 40;
     }
-    this.tweens.set(key, { kind: 'hop', start: now, points: [startPos, ...path], stepMs: HOP_MS });
-    return path.length * HOP_MS + 60;
+    const plan = planHops(points, obstacles, { reduced: prefersReducedMotion() });
+    this.tweens.set(key, { kind: 'hop', start: now, points, stepMs: HOP_MS, arcs: plan.arcs, ms: plan.total });
+    this.addGhosts(plan.ghosts, now, key);
+    return plan.total + 60;
+  }
+
+  /** Out of the base onto the start field, over any piece in the way. */
+  private planPop(points: THREE.Vector3[], obstacles: Obstacle[]) {
+    const { h, ghosts } = solveLift(popSampler(points[0], points[points.length - 1]), obstacles, POP_H);
+    const ms = POP_MS * Math.max(1, Math.sqrt(h / POP_H));
+    return { h, ms, ghosts: ghostSpans(ghosts, 0, ms * POP_TRAVEL) };
   }
 
   /** The capturing move: attacker tween with an impact moment, victim knock starting at it. */
   private beginCapture(step: Extract<Step, { kind: 'hop' }>, victim: Victim, now: number, points: THREE.Vector3[]) {
     const simple = prefersReducedMotion();
-    const pop = step.from < 0;
-    const segs = points.length - 1;
-    const pre = (segs - 1) * HOP_MS;
-    const land = pop ? POP_MS * 0.72 : simple ? segs * HOP_MS : pre + LAST_HOP_MS;
-    const at = simple ? land : pop ? POP_MS * POP_IMPACT : pre + LAST_HOP_MS * IMPACT_U;
-    this.tweens.set(pieceKey(step.color, step.piece), {
-      kind: pop ? 'pop' : 'hop',
-      start: now,
-      points,
-      stepMs: pop ? POP_MS : HOP_MS,
-      impact: { at, land, momentum: !simple && !pop },
-    });
-
+    const key = pieceKey(step.color, step.piece);
     const vkey = pieceKey(victim.color, victim.piece);
+    const obstacles = this.obstacles([key, vkey]);
+    // reduced motion: no bump; the victim hops home first and the attacker follows
+    const start = now + (simple ? SIMPLE_LEAD_MS : 0);
+    // (out of the base too: one long arc that comes in from the side like any other capture, so
+    // the victim is bumped over instead of being landed on)
+    const plan = planHops(points, obstacles, { strike: !simple, reduced: simple });
+    const last = plan.arcs[plan.arcs.length - 1];
+    const land = plan.total;
+    const at = last.strike ? last.t0 + last.strike.t1 : land;
+    const lastFrom = points[last.a];
+    this.tweens.set(key, {
+      kind: 'hop',
+      start,
+      points,
+      stepMs: HOP_MS,
+      arcs: plan.arcs,
+      ms: plan.total,
+      impact: { at, land, momentum: !simple },
+    });
+    this.addGhosts(plan.ghosts, start, key);
+
     const from = this.positions.get(vkey)?.clone()
       ?? v3(piecePosition(victim.color, this.display[victim.color][victim.piece], victim.piece));
     const home = v3(piecePosition(victim.color, -1, victim.piece));
-    const travel = points[segs].clone().sub(points[pop ? 0 : segs - 1]);
-    const knock = planKnock(from, home, travel, simple);
-    this.tweens.set(vkey, { kind: 'knock', start: now + at, points: [from, home], stepMs: 0, knock });
+    const travel = points[points.length - 1].clone().sub(lastFrom);
+    // knocked: the attacker stands on the victim's field when it hops home. Reduced motion: the
+    // attacker has not set off yet, so it is an ordinary obstacle where it stands.
+    const knock = simple
+      ? planKnock(from, home, travel, true, this.obstacles([vkey]))
+      : planKnock(from, home, travel, false, obstacles, key);
+    const hit = simple ? now : start + at;
+    this.tweens.set(vkey, { kind: 'knock', start: hit, points: [from, home], stepMs: 0, knock });
+    // from here on its knock tween places it; once that ends it rests at its base
+    this.display[victim.color][victim.piece] = -1;
+    this.addGhosts(knock.ghosts, hit, vkey);
 
-    const end = Math.max(land + (simple ? 0 : LAND_SQUASH_MS), at + knockDuration(knock));
+    const end = Math.max(start - now + land + (simple ? 0 : LAND_SQUASH_MS), hit - now + knockDuration(knock));
     return end + 40;
   }
 
@@ -417,53 +572,28 @@ export class SceneAnimator {
       knockPose(tw.knock!, elapsed, out, scratchQuat);
       return true;
     }
-    if (tw.kind === 'hop' && tw.impact?.momentum && elapsed >= (segs - 1) * tw.stepMs) {
-      // capturing hop: speeds in, bumps the victim at IMPACT_U, loses its momentum and plops down
-      const a = pts[segs - 1];
-      const b = pts[segs];
-      const u = Math.min((elapsed - (segs - 1) * tw.stepMs) / LAST_HOP_MS, 1);
-      let x: number;
-      let y: number;
-      if (u < IMPACT_U) {
-        x = IMPACT_X * Math.pow(u / IMPACT_U, 1.4);
-        const q = u / 0.6;
-        y = 0.5 * 4 * q * (1 - q);
-      } else {
-        const v = (u - IMPACT_U) / (1 - IMPACT_U);
-        x = IMPACT_X + (1 - IMPACT_X) * easeInOutSine(v);
-        const q = IMPACT_U / 0.6;
-        const y0 = 0.5 * 4 * q * (1 - q);
-        y = (1 - v) * (1 - v) * y0 + 2 * v * (1 - v) * (y0 + 0.06);
-      }
-      out.lerpVectors(a, b, x);
-      out.y += y;
-      return true;
-    }
-    if (tw.kind === 'hop') {
-      const f = Math.min(elapsed / tw.stepMs, segs);
-      const i = Math.min(Math.floor(f), segs - 1);
-      const u = Math.min(f - i, 1);
-      out.lerpVectors(pts[i], pts[i + 1], easeInOutSine(u));
-      out.y += 0.42 * 4 * u * (1 - u);
+    if (tw.kind === 'hop' || tw.kind === 'glide') {
+      // (a reduced-motion attacker waits at its field until its start time)
+      hopPose(tw.arcs ?? [], pts, Math.max(0, elapsed), out);
       return true;
     }
     if (tw.kind === 'pop') {
-      const t = Math.min(elapsed / tw.stepMs, 1);
+      const t = Math.min(Math.max(0, elapsed) / tw.stepMs, 1);
       const a = pts[0];
       const b = pts[pts.length - 1];
-      const tm = Math.min(t / 0.72, 1);
+      const tm = Math.min(t / POP_TRAVEL, 1);
       out.lerpVectors(a, b, easeInOutCubic(tm));
-      if (t < 0.72) out.y += 1.1 * 4 * tm * (1 - tm);
+      if (t < POP_TRAVEL) out.y += (tw.lift ?? POP_H) * 4 * tm * (1 - tm);
       else {
-        const u = (t - 0.72) / 0.28;
+        const u = (t - POP_TRAVEL) / (1 - POP_TRAVEL);
         out.y += 0.14 * 4 * u * (1 - u);
       }
       return true;
     }
     // fly back to base
-    const t = Math.min(elapsed / tw.stepMs, 1);
+    const t = Math.min(Math.max(0, elapsed) / tw.stepMs, 1);
     out.lerpVectors(pts[0], pts[1], easeInOutCubic(t));
-    out.y += 2.3 * 4 * t * (1 - t);
+    out.y += (tw.lift ?? FLY_H) * 4 * t * (1 - t);
     return true;
   }
 

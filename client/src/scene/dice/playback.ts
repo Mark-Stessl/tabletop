@@ -11,6 +11,8 @@ export interface Cue {
   t: number; // seconds into the playback
   name: SoundName;
   volume: number;
+  /** impact strength 0..1 (drives loudness, brightness and length of the click) */
+  strength: number;
 }
 
 const qa = new THREE.Quaternion();
@@ -96,24 +98,25 @@ export class Playback {
       const low = at(i, 1) - surfaceAt(at(i, 0), at(i, 2)) < DIE_HALF * 1.9;
       const t = i / fps;
       if (vy0 < -1.2 && vy1 - vy0 > 2.5) {
-        // falling, then pushed up: a bounce
-        const strength = vy1 - vy0;
-        cues.push({ t, name: strength > 4 ? 'diceHit' : 'diceRattle', volume: Math.min(1, 0.25 + strength / 16) });
+        // falling, then pushed up: a bounce; strength from the vertical speed change
+        const strength = Math.min(1, (vy1 - vy0 - 2.5) / 9);
+        cues.push({ t, name: strength > 0.15 ? 'diceHit' : 'diceRattle', volume: 1, strength });
         lastTick = t;
       } else if (low && dv > 2.2 && t - lastTick > 0.07) {
-        // tumbling over an edge / glancing off a wall
-        cues.push({ t, name: dv > 7 ? 'diceHit' : 'diceRattle', volume: Math.min(1, 0.2 + dv / 18) });
+        // tumbling over an edge / glancing off a wall: softer than a real bounce
+        const strength = Math.min(1, (dv - 2.2) / 12);
+        cues.push({ t, name: strength > 0.45 ? 'diceHit' : 'diceRattle', volume: 1, strength: strength * 0.8 });
         lastTick = t;
       } else if (low && t - lastTick > 0.11) {
         this.pose(i - 1, tmpP, qa);
         this.pose(i, tmpP, qb);
         if (qa.angleTo(qb) > 0.35) {
-          cues.push({ t, name: 'diceRattle', volume: 0.5 });
+          cues.push({ t, name: 'diceRattle', volume: 1, strength: 0.15 });
           lastTick = t;
         }
       }
     }
-    cues.push({ t: this.duration, name: 'diceSettle', volume: 0.8 });
+    cues.push({ t: this.duration, name: 'diceSettle', volume: 1, strength: 0.25 });
     return cues;
   }
 }
