@@ -377,7 +377,7 @@ function SpaceDecor({ index, animator, color, mortgaged, level, style }: SpaceDe
       const h = houses.current[i];
       if (h) {
         h.visible = p.value > 0.001;
-        { const v = Math.max(0, p.value); h.scale.set(v * 1.08 * BOARD_K, v * 1.5 * BOARD_K, v * 1.12 * BOARD_K); }
+        h.scale.setScalar(Math.max(0, p.value) * BOARD_K);
         h.position.y = PRINT_Y + (1 - Math.min(1, p.value)) * 0.25 * (p.target ? 1 : 0);
       }
     });

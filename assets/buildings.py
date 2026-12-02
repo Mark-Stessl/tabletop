@@ -911,57 +911,185 @@ def footprint(i):
     return NARROW if k == 1 else SHALLOW if k == 9 else FULL
 
 # ============================================================== houses & hotel
-# house lot on the colour bar: up to 4 side by side across the 1.3-wide space -> 0.28 wide, 0.36 deep
-HW, HD = 0.28, 0.36
+# house lot on the colour bar: up to 4 side by side across the space -> 0.3 wide, 0.38 deep (board
+# units before the board scale). Real proportions: storeys ~0.17, pitched roofs with eaves, fascia,
+# gutters and a ridge, framed windows with mullions and sills (shutters on the cottage), a panelled
+# door with a step and lamp, a stone foundation, small front garden details.
+HW, HD = 0.3, 0.38
+ST = 0.17  # storey
+
+def hwin(d, px, py, z, ww, wh, ax, nrm, lit=False, shutters=None, frame=None):
+    """framed window with a cross mullion and a sill (+ optional shutters)"""
+    fx, fy = ax
+    nx, ny = nrm
+    frame = frame or P['frame']
+    lw = lambda a: a if fx else 0.01
+    ld = lambda a: a if fy else 0.01
+    d.box(px + nx * 0.004, py + ny * 0.004, z - 0.008, lw(ww + 0.018), ld(ww + 0.018), wh + 0.016, frame)
+    d.box(px + nx * 0.008, py + ny * 0.008, z, lw(ww), ld(ww), wh, P['warm'] if lit else P['glass'])
+    d.box(px + nx * 0.011, py + ny * 0.011, z, lw(0.006), ld(0.006), wh, frame)
+    d.box(px + nx * 0.011, py + ny * 0.011, z + wh * 0.58, lw(ww), ld(ww), 0.006, frame)
+    d.box(px + nx * 0.014, py + ny * 0.014, z - 0.016, (ww + 0.03) if fx else 0.026, (ww + 0.03) if fy else 0.026, 0.008, P['stone'])
+    if shutters:
+        for s in (-1, 1):
+            o = s * (ww / 2 + 0.02)
+            d.box(px + fx * o + nx * 0.006, py + fy * o + ny * 0.006, z - 0.004, lw(0.022), ld(0.022), wh + 0.008, shutters)
+
+def hdoor(d, x, yf, w=0.06, h=0.12, c=None, lamp=True):
+    d.box(x, yf - 0.004, 0.02, w + 0.02, 0.008, h + 0.012, P['frame'])
+    d.box(x, yf - 0.008, 0.02, w, 0.008, h, c or P['dwood'])
+    d.box(x, yf - 0.012, 0.02 + h * 0.62, w * 0.6, 0.004, h * 0.22, P['glass2'])
+    d.ball(x + w * 0.3, yf - 0.013, 0.02 + h * 0.45, 0.005, P['gold'], seg=6)
+    d.box(x, yf - 0.03, 0, w + 0.05, 0.05, 0.02, P['stone2'])  # step
+    if lamp:
+        d.box(x + w / 2 + 0.02, yf - 0.012, 0.02 + h * 0.7, 0.014, 0.014, 0.022, P['warm'])
+
+def eaves(d, x, y, z, w, d_, along, over):
+    """fascia boards and a gutter along both eaves of a gable roof running along `along`"""
+    if along == 'y':
+        for s in (-1, 1):
+            d.box(x + s * (w / 2 + over), y, z - 0.012, 0.01, d_ + 2 * over, 0.02, P['frame'])
+            d.cyl(x + s * (w / 2 + over + 0.008), y, z - 0.012, 0.007, d_ + 2 * over, P['iron'], seg=6, axis='y')
+    else:
+        for s in (-1, 1):
+            d.box(x, y + s * (d_ / 2 + over), z - 0.012, w + 2 * over, 0.01, 0.02, P['frame'])
+            d.cyl(x, y + s * (d_ / 2 + over + 0.008), z - 0.012, 0.007, w + 2 * over, P['iron'], seg=6, axis='x')
+
+def foundation(w, x, y, ww, dd):
+    w.box(x, y, 0, ww + 0.012, dd + 0.012, 0.025, P['stone2'])
 
 def house_cottage(w, d):
-    w.vol(0, 0, 0, HW, HD, 0.3, P['white'], bev=0.012)
-    d.gable(0, 0, 0.3, HW, HD, 0.2, P['roofred'], along='y', over=0.025)
-    d.door(0.06, -HD / 2, w=0.06, h=0.13, steps=True)
-    d.window(-0.07, -HD / 2, 0.13, 0.06, 0.08, (1, 0), (0, -1), lit=True)
-    for side in ('left', 'right', 'back'):
-        (cx, cy), ax, nrm = d._face(side, 0, 0, HW, HD)
-        d.window(cx, cy, 0.13, 0.06, 0.08, ax, nrm)
-    d.chimney(0.07, 0.08, 0.36, 0.16)
+    # one and a half storeys under a steep tiled gable (ridge front to back), shutters, chimney, hedge
+    W, D, H = HW - 0.02, HD - 0.08, 0.26
+    y0 = 0.02
+    foundation(d, 0, y0, W, D)
+    w.vol(0, y0, 0.025, W, D, H - 0.025, P['white'], bev=0.006)
+    d.gable(0, y0, H, W, D, 0.2, P['roofred'], along='y', over=0.022)
+    d.box(0, y0, H + 0.198, 0.02, D + 0.05, 0.012, P['droof'])  # ridge cap
+    eaves(d, 0, y0, H, W, D, 'y', 0.022)
+    yf = y0 - D / 2
+    hdoor(d, 0.07, yf, w=0.055, h=0.13)
+    hwin(d, -0.065, yf, 0.09, 0.06, 0.07, (1, 0), (0, -1), lit=True, shutters=P['green'])
+    # gable window in the attic, front and back
+    hwin(d, 0, yf, H + 0.04, 0.045, 0.055, (1, 0), (0, -1), lit=False)
+    hwin(d, 0, y0 + D / 2, H + 0.04, 0.045, 0.055, (-1, 0), (0, 1))
+    for side in ('left', 'right'):
+        (cx, cy), ax, nrm = d._face(side, 0, y0, W, D)
+        for o in (-0.06, 0.06):
+            hwin(d, cx + ax[0] * o, cy + ax[1] * o, 0.09, 0.05, 0.07, ax, nrm, shutters=P['green'])
+    d.chimney(-0.07, y0 + 0.07, H + 0.04, 0.22, P['brickred'])
+    # little front garden: hedge corners and a flower box
+    for x in (-0.12, 0.12):
+        d.box(x, yf - 0.05, 0, 0.05, 0.035, 0.04, P['leaf3'])
+    d.box(-0.065, yf - 0.015, 0.07, 0.07, 0.016, 0.014, P['wood'])
+    for k in range(4):
+        d.ball(-0.09 + k * 0.016, yf - 0.015, 0.088, 0.008, P['pink'] if k % 2 else P['yellow'], seg=5)
 
 def house_town(w, d):
-    w.vol(0, 0, 0, HW, HD, 0.5, P['white'], bev=0.012)
-    d.door(0, -HD / 2, w=0.07, h=0.14, canopy=P['frame'])
-    for side in ('front', 'back'):
-        d.facade(0, 0, HW, HD, side, 0.2, 2, 0.15, 2, ww=0.055, wh=0.08, lit=0.35)
-    for side in ('left', 'right'):
-        d.facade(0, 0, HW, HD, side, 0.05, 3, 0.15, 2, ww=0.055, wh=0.08, lit=0.2)
-    d.cornice(0, 0, 0.49, HW, HD, t=0.025, o=0.015)
-    d.mansard(0, 0, 0.515, HW, HD, 0.12, P['slate'], inset=0.06)
-    d.box(0, -HD / 2 + 0.02, 0.55, 0.08, 0.05, 0.08, P['frame'])
+    # narrow three-storey town house: rendered walls, string courses, slate mansard with dormers
+    W, D = HW - 0.03, HD - 0.06
+    y0 = 0.01
+    H = 0.025 + 3 * ST
+    foundation(d, 0, y0, W, D)
+    w.vol(0, y0, 0.025, W, D, H - 0.025, P['white'], bev=0.006)
+    yf = y0 - D / 2
+    # ground floor: door with fanlight and a shop-style window
+    hdoor(d, -0.07, yf, w=0.06, h=0.13, c=P['navy'])
+    hwin(d, 0.05, yf, 0.06, 0.11, 0.09, (1, 0), (0, -1), lit=True)
+    for f in (1, 2):
+        z = 0.025 + f * ST + 0.04
+        d.box(0, yf - 0.004, 0.025 + f * ST, W + 0.006, 0.01, 0.012, P['stone'])  # string course
+        for x in (-0.075, 0.075):
+            hwin(d, x, yf, z, 0.05, 0.085, (1, 0), (0, -1), lit=(f + (x > 0)) % 3 == 0)
+    # little iron balcony on the first floor
+    d.box(0.075, yf - 0.025, 0.025 + ST + 0.035, 0.08, 0.05, 0.008, P['stone'])
+    d.box(0.075, yf - 0.048, 0.025 + ST + 0.043, 0.08, 0.004, 0.04, P['iron'])
+    for f in range(3):
+        z = 0.025 + f * ST + 0.045
+        hwin(d, 0, y0 + D / 2, z, 0.05, 0.08, (-1, 0), (0, 1))
+        for side in ('left', 'right'):
+            (cx, cy), ax, nrm = d._face(side, 0, y0, W, D)
+            hwin(d, cx, cy, z, 0.045, 0.08, ax, nrm, lit=f == 1 and side == 'left')
+    d.cornice(0, y0, H, W, D, t=0.02, o=0.012)
+    d.mansard(0, y0, H + 0.02, W, D, 0.13, P['slate'], inset=0.05)
+    # dormers on the front and a chimney stack
+    for x in (-0.06, 0.06):
+        d.box(x, yf + 0.04, H + 0.03, 0.06, 0.05, 0.08, P['frame'])
+        d.box(x, yf + 0.014, H + 0.045, 0.036, 0.004, 0.05, P['glass'])
+        d.gable(x, yf + 0.04, H + 0.11, 0.06, 0.05, 0.035, P['slate'], along='y', over=0.008)
+    d.chimney(0.09, y0 + 0.08, H + 0.08, 0.13, P['brickred'])
 
 def house_villa(w, d):
-    w.vol(0, 0.03, 0, HW, HD - 0.06, 0.4, P['white'], bev=0.012)
-    d.hip(0, 0.03, 0.4, HW, HD - 0.06, 0.16, P['slate'], over=0.03)
-    d.box(0, -HD / 2 + 0.02, 0, HW - 0.04, 0.08, 0.02, P['stone2'])
-    for x in (-0.09, 0.09):
-        d.cyl(x, -HD / 2 + 0.0, 0.02, 0.012, 0.18, P['frame'], seg=8)
-    d.box(0, -HD / 2 + 0.02, 0.2, HW - 0.02, 0.1, 0.02, P['frame'])
-    d.door(0, -HD / 2 + 0.06, w=0.07, h=0.15, steps=False)
-    for x in (-0.08, 0.08):
-        d.window(x, -HD / 2 + 0.06, 0.25, 0.055, 0.09, (1, 0), (0, -1), lit=x > 0)
-    for side in ('left', 'right', 'back'):
-        (cx, cy), ax, nrm = d._face(side, 0, 0.03, HW, HD - 0.06)
-        d.window(cx, cy, 0.1, 0.055, 0.09, ax, nrm)
-        d.window(cx, cy, 0.26, 0.055, 0.09, ax, nrm)
+    # two-storey villa: hipped roof with deep eaves, columned porch carrying a balcony, bay window
+    W, D = HW - 0.01, HD - 0.1
+    y0 = 0.04
+    H = 0.025 + 2 * ST + 0.02
+    foundation(d, 0, y0, W, D)
+    w.vol(0, y0, 0.025, W, D, H - 0.025, P['white'], bev=0.008)
+    d.cornice(0, y0, H, W, D, t=0.016, o=0.01)
+    d.hip(0, y0, H + 0.016, W, D, 0.15, P['slate'], over=0.035)
+    eaves(d, 0, y0, H + 0.016, W, D, 'x', 0.035)
+    yf = y0 - D / 2
+    # porch: steps, two columns, a flat roof that is the balcony above
+    d.box(0, yf - 0.035, 0, 0.13, 0.07, 0.025, P['stone'])
+    for x in (-0.05, 0.05):
+        d.cyl(x, yf - 0.06, 0.025, 0.008, ST, P['frame'], seg=8)
+    d.box(0, yf - 0.035, 0.025 + ST, 0.14, 0.08, 0.014, P['frame'])
+    d.box(0, yf - 0.073, 0.039 + ST, 0.14, 0.006, 0.006, P['frame'])  # balustrade rail
+    for k in range(7):
+        d.box(-0.06 + k * 0.02, yf - 0.073, 0.039 + ST, 0.006, 0.006, 0.03, P['frame'])
+    d.box(0, yf - 0.073, 0.069 + ST, 0.14, 0.008, 0.006, P['frame'])
+    hdoor(d, 0, yf, w=0.065, h=0.13, lamp=False)
+    hwin(d, 0, yf, 0.025 + ST + 0.04, 0.06, 0.1, (1, 0), (0, -1), lit=True)  # balcony door
+    for x in (-0.105, 0.105):
+        hwin(d, x, yf, 0.07, 0.045, 0.09, (1, 0), (0, -1))
+        hwin(d, x, yf, 0.025 + ST + 0.045, 0.045, 0.085, (1, 0), (0, -1), lit=x > 0)
+    # bay window on the right side
+    (cx, cy), ax, nrm = d._face('right', 0, y0, W, D)
+    d.box(cx + 0.02, cy, 0.025, 0.04, 0.12, 0.13, P['frame'])
+    d.box(cx + 0.041, cy, 0.05, 0.004, 0.1, 0.08, P['glass'])
+    d.box(cx + 0.02, cy, 0.155, 0.05, 0.13, 0.012, P['slate'])
+    for side in ('left', 'back'):
+        (cx, cy), ax, nrm = d._face(side, 0, y0, W, D)
+        for f in range(2):
+            hwin(d, cx, cy, 0.07 + f * ST, 0.045, 0.085, ax, nrm)
+    d.chimney(0.09, y0 + 0.05, H + 0.05, 0.16, P['stone2'])
+    # garden: two round shrubs by the steps
+    for x in (-0.1, 0.1):
+        d.ball(x, yf - 0.05, 0.03, 0.03, P['leaf2'], seg=8)
 
 def house_modern(w, d):
-    w.vol(0, 0.02, 0, HW, HD - 0.04, 0.3, P['white'], bev=0.01)
-    w.vol(0.02, 0.05, 0.3, HW - 0.04, HD - 0.1, 0.24, P['white'], bev=0.01)
-    d.box(0, 0.02 - (HD - 0.04) / 2 - 0.004, 0.04, HW - 0.08, 0.008, 0.2, P['glass3'])
-    d.box(0.02, 0.05 - (HD - 0.1) / 2 - 0.004, 0.33, HW - 0.1, 0.008, 0.18, P['glass3'])
-    d.box(0, -HD / 2 + 0.03, 0.3, HW, 0.1, 0.012, P['frame'])
-    d.box(0, -HD / 2 - 0.018, 0.312, HW, 0.004, 0.05, P['glass3'])
-    d.box(0.02, 0.05, 0.54, HW, HD - 0.06, 0.02, P['frame'])
-    d.box(-0.1, -HD / 2 + 0.01, 0, 0.06, 0.04, 0.02, P['wood'])
+    # modern two-storey house: cantilevered upper box, timber cladding, big glazing, flat roof with parapet
+    y0 = 0.02
+    W1, D1 = HW - 0.04, HD - 0.08
+    foundation(d, 0, y0, W1, D1)
+    w.vol(0, y0, 0.025, W1, D1, ST, P['white'], bev=0.004)
+    W2, D2 = HW - 0.01, HD - 0.04
+    w.vol(0.01, y0 - 0.01, 0.025 + ST, W2, D2, ST + 0.01, P['white'], bev=0.004)
+    yf1, yf2 = y0 - D1 / 2, y0 - 0.01 - D2 / 2
+    # ground floor: floor-to-ceiling glass and a timber-clad entrance block
+    d.box(-0.03, yf1 - 0.004, 0.035, W1 - 0.1, 0.008, ST - 0.02, P['glass3'])
+    for x in (-0.12, -0.03, 0.06):
+        d.box(x, yf1 - 0.007, 0.035, 0.006, 0.006, ST - 0.02, P['iron'])
+    d.box(0.095, yf1 - 0.006, 0.025, 0.07, 0.012, ST, P['wood'])
+    d.box(0.095, yf1 - 0.013, 0.025, 0.05, 0.004, 0.13, P['dwood'])
+    # upper floor: a long ribbon window and timber louvres
+    d.box(-0.02, yf2 - 0.004, 0.025 + ST + 0.05, W2 - 0.1, 0.008, 0.09, P['glass3'])
+    for k in range(6):
+        d.box(0.09 + (k - 2.5) * 0.012, yf2 - 0.006, 0.025 + ST + 0.03, 0.006, 0.01, ST - 0.04, P['wood'])
+    # parapet and roof terrace rail
+    d.box(0.01, y0 - 0.01, 0.035 + 2 * ST, W2 + 0.006, D2 + 0.006, 0.02, P['frame'])
+    d.box(0.01, y0 - 0.01, 0.055 + 2 * ST, W2 - 0.02, D2 - 0.02, 0.004, P['concrete'])
     for side in ('left', 'right', 'back'):
-        (cx, cy), ax, nrm = d._face(side, 0, 0.02, HW, HD - 0.04)
-        d.window(cx, cy, 0.1, 0.12, 0.12, ax, nrm, sill=False)
+        (cx, cy), ax, nrm = d._face(side, 0.01, y0 - 0.01, W2, D2)
+        d.box(cx + nrm[0] * 0.004, cy + nrm[1] * 0.004, 0.025 + ST + 0.05, 0.12 if ax[0] else 0.008, 0.12 if ax[1] else 0.008, 0.08, P['glass3'])
+        (cx, cy), ax, nrm = d._face(side, 0, y0, W1, D1)
+        d.box(cx + nrm[0] * 0.004, cy + nrm[1] * 0.004, 0.06, 0.08 if ax[0] else 0.008, 0.08 if ax[1] else 0.008, 0.08, P['glass3'])
+    # path slabs and a small tree
+    for k in range(3):
+        d.box(0.095, yf1 - 0.03 - k * 0.022, 0, 0.05, 0.016, 0.006, P['concrete'])
+    d.cyl(-0.12, yf1 - 0.04, 0, 0.006, 0.1, P['wood'], seg=6)
+    d.ball(-0.12, yf1 - 0.04, 0.12, 0.035, P['leaf'], seg=8)
 
 HOUSES = dict(cottage=house_cottage, town=house_town, villa=house_villa, modern=house_modern)
 
