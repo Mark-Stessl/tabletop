@@ -271,6 +271,7 @@ export function Dice({
     if (!g) return;
     ctl.update(state.clock.elapsedTime * 1000, dt);
     if (drag.current && document.body.style.cursor !== 'grabbing') document.body.style.cursor = 'grabbing';
+    animator.flyingDie = ctl.mode === 'flight' ? ctl.pos : null;
     g.position.copy(ctl.pos);
     g.quaternion.copy(ctl.quat);
     pipGroup.current?.quaternion.copy(ctl.pip);

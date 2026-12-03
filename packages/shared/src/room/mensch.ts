@@ -49,7 +49,8 @@ function isFiniteArray(v: unknown): v is number[] {
 }
 
 function poseInBox(p: number[], o: number): boolean {
-  return Math.abs(p[o]) <= 12 && p[o + 1] >= -1 && p[o + 1] <= 12 && Math.abs(p[o + 2]) <= 12;
+  // x/z: the whole game table (±16.25 × ±12.2) is the dice area
+  return Math.abs(p[o]) <= 17 && p[o + 1] >= -1 && p[o + 1] <= 12 && Math.abs(p[o + 2]) <= 13;
 }
 
 /** Rotates vector v by quaternion q = (x, y, z, w); q is normalized first. Null for a zero quaternion. */

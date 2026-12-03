@@ -81,6 +81,24 @@ interface PieceProps {
 const tmp = new THREE.Vector3();
 const tmpQ = new THREE.Quaternion();
 const UPRIGHT = new THREE.Quaternion();
+const knockQ = new THREE.Quaternion();
+const knockAxis = new THREE.Vector3();
+
+// knocked over by the flying die (cosmetic, the piece keeps its field): tip, lie, pop back up
+const HIT_R = 0.62; // die half + piece radius + a little
+const TIP = 1.42; // lying, head on the board
+const T_FALL = 0.18;
+const T_LIE = 0.75;
+const T_UP = 0.3;
+const easeOut = (u: number) => 1 - (1 - u) ** 3;
+const backOut = (u: number) => 1 + 2.4 * (u - 1) ** 3 + 1.4 * (u - 1) ** 2;
+/** tip angle e seconds after the hit, or null once it stands again */
+function tipAngle(e: number): number | null {
+  if (e < T_FALL) return TIP * easeOut(e / T_FALL);
+  if (e < T_LIE) return TIP + 0.05 * Math.sin((e - T_FALL) * 18) * Math.exp(-(e - T_FALL) * 6);
+  if (e < T_LIE + T_UP) return TIP * (1 - backOut((e - T_LIE) / T_UP));
+  return null;
+}
 
 export function Piece({ color, index, animator, legal = false, dimmed = false, onSelect }: PieceProps) {
   const { body, head, ring } = pieceGeometries();
@@ -95,6 +113,7 @@ export function Piece({ color, index, animator, legal = false, dimmed = false, o
   const dim = useRef(0);
   const legalRef = useRef(legal);
   legalRef.current = legal;
+  const knock = useRef({ at: -1, dir: new THREE.Vector3() });
   const dimmedRef = useRef(dimmed);
   dimmedRef.current = dimmed;
 
@@ -198,6 +217,31 @@ export function Piece({ color, index, animator, legal = false, dimmed = false, o
     // knocked over / tumbling while animated; eases back upright if an animation is cut short
     if (animator.tweenOrientation(key, tmpQ)) g.quaternion.copy(tmpQ);
     else g.quaternion.slerp(UPRIGHT, 1 - Math.exp(-dt * 12));
+    // the flying die hits this piece: it tips over away from the die, then stands back up
+    const t = state.clock.elapsedTime;
+    const die = animator.flyingDie;
+    const k = knock.current;
+    if (die && k.at < 0 && !animator.tweens.has(key)) {
+      const dx = pos.x - die.x;
+      const dz = pos.z - die.z;
+      const d = Math.hypot(dx, dz);
+      if (d < HIT_R && die.y < pos.y + 0.95) {
+        k.at = t;
+        k.dir.set(d > 1e-4 ? dx / d : 1, 0, d > 1e-4 ? dz / d : 0);
+      }
+    }
+    if (k.at >= 0) {
+      const a = tipAngle(t - k.at);
+      if (a == null) k.at = -1;
+      else {
+        knockQ.setFromAxisAngle(knockAxis.set(k.dir.z, 0, -k.dir.x), a);
+        g.quaternion.premultiply(knockQ);
+        // roll onto the body's side instead of sinking into the board
+        const s = Math.sin(Math.max(0, a));
+        g.position.y += 0.26 * s;
+        g.position.addScaledVector(k.dir, 0.1 * s);
+      }
+    }
     const sq = animator.tweenSquash(key);
     const wide = PIECE_SCALE / Math.sqrt(sq);
     g.scale.set(wide, PIECE_SCALE * sq, wide);

@@ -3,6 +3,7 @@
 // simulation and the replay, so the die in the hand and the die in flight behave as one object.
 
 import { BOARD_SIZE, BOARD_TOP } from '../layout';
+import { TABLE } from '../room/dims';
 
 export const DIE_SIZE = 0.62;
 export const DIE_HALF = DIE_SIZE / 2;
@@ -13,10 +14,11 @@ export const DIE_EDGE_RADIUS = 0.085;
  *  the flight readable on screen while still looking heavy. */
 export const GRAVITY = 58;
 
-/** inner faces of the invisible walls around the play area (±AREA on x and z) */
-export const AREA = 7.45;
-/** the held die's centre stays this far inside the walls */
-export const HOLD_LIMIT = AREA - 0.75;
+/** inner faces of the invisible walls: the edges of the game table (±AREA_X, ±AREA_Z) */
+export const AREA_X = TABLE.w / 2 - 0.15;
+export const AREA_Z = TABLE.d / 2 - 0.15;
+/** the hand (held die) stays over and round the board */
+export const HOLD_LIMIT = 6.7;
 /** height of the hand above the table while holding */
 export const HOLD_Y = 2.4;
 

@@ -5,7 +5,7 @@
 import * as THREE from 'three';
 import type RAPIER_NS from '@dimforge/rapier3d-compat';
 import { POSE_SIZE, THROW_FPS, THROW_MAX_SECONDS } from '@tabletop/shared';
-import { AREA, BOARD_HALF, BOARD_TOP, DIE_EDGE_RADIUS, DIE_HALF, GRAVITY } from './constants';
+import { AREA_X, AREA_Z, BOARD_HALF, BOARD_TOP, DIE_EDGE_RADIUS, DIE_HALF, GRAVITY } from './constants';
 import { topLocalAxis } from './steer';
 
 type Rapier = typeof RAPIER_NS;
@@ -75,11 +75,11 @@ function createWorld(R: Rapier): PhysicsWorld {
   // invisible walls and a lid: the die never leaves the play area
   const T = 1;
   const HH = 6;
-  fixed(R.ColliderDesc.cuboid(T, HH, AREA + 2 * T), AREA + T, HH, 0, 0.2, 0.42);
-  fixed(R.ColliderDesc.cuboid(T, HH, AREA + 2 * T), -AREA - T, HH, 0, 0.2, 0.42);
-  fixed(R.ColliderDesc.cuboid(AREA + 2 * T, HH, T), 0, HH, AREA + T, 0.2, 0.42);
-  fixed(R.ColliderDesc.cuboid(AREA + 2 * T, HH, T), 0, HH, -AREA - T, 0.2, 0.42);
-  fixed(R.ColliderDesc.cuboid(AREA + 2 * T, T, AREA + 2 * T), 0, 2 * HH - 0.5 + T, 0, 0.2, 0.3);
+  fixed(R.ColliderDesc.cuboid(T, HH, AREA_Z + 2 * T), AREA_X + T, HH, 0, 0.2, 0.42);
+  fixed(R.ColliderDesc.cuboid(T, HH, AREA_Z + 2 * T), -AREA_X - T, HH, 0, 0.2, 0.42);
+  fixed(R.ColliderDesc.cuboid(AREA_X + 2 * T, HH, T), 0, HH, AREA_Z + T, 0.2, 0.42);
+  fixed(R.ColliderDesc.cuboid(AREA_X + 2 * T, HH, T), 0, HH, -AREA_Z - T, 0.2, 0.42);
+  fixed(R.ColliderDesc.cuboid(AREA_X + 2 * T, T, AREA_Z + 2 * T), 0, 2 * HH - 0.5 + T, 0, 0.2, 0.3);
 
   const body = world.createRigidBody(
     R.RigidBodyDesc.dynamic()
@@ -116,8 +116,9 @@ export function simulateThrow(rel: ReleaseState, obstacles: THREE.Vector3[] = []
     ),
   );
 
-  const lim = AREA - DIE_HALF * 1.8;
-  die.setTranslation({ x: THREE.MathUtils.clamp(rel.p.x, -lim, lim), y: Math.min(Math.max(rel.p.y, 0.5), 10), z: THREE.MathUtils.clamp(rel.p.z, -lim, lim) }, true);
+  const lx = AREA_X - DIE_HALF * 1.8;
+  const lz = AREA_Z - DIE_HALF * 1.8;
+  die.setTranslation({ x: THREE.MathUtils.clamp(rel.p.x, -lx, lx), y: Math.min(Math.max(rel.p.y, 0.5), 10), z: THREE.MathUtils.clamp(rel.p.z, -lz, lz) }, true);
   q.copy(rel.q).normalize();
   die.setRotation({ x: q.x, y: q.y, z: q.z, w: q.w }, true);
   die.setLinvel({ x: rel.v.x, y: rel.v.y, z: rel.v.z }, true);
