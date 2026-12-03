@@ -18,6 +18,9 @@ type Card = farbblitz.Card;
 type View = farbblitz.View;
 type GameEvent = farbblitz.GameEvent;
 
+/** where the wild card being placed is (the played flight starts there) */
+let wildPose: { id: number; pos: THREE.Vector3; quat: THREE.Quaternion } | null = null;
+
 export interface FbSceneProps {
   game: View;
   events: GameEvent[];
@@ -30,6 +33,9 @@ export interface FbSceneProps {
   onDraw: () => void;
   /** the draw pile can be clicked */
   canDraw: boolean;
+  /** a wild card I am placing: it lies on the pile and the colours pop out of it */
+  wild: Card | null;
+  onPickColor: (color: farbblitz.FbColor) => void;
 }
 
 // ---------- dimensions ----------
@@ -54,10 +60,8 @@ function seatXZ(k: number, n: number, r = SEAT_R): [number, number] {
 }
 
 // ---------- card mesh ----------
-const cardGeo = (() => {
-  const w = CARD_W / 2;
-  const h = CARD_H / 2;
-  const r = 0.005;
+const CARD_R = 0.0072;
+function roundedRect(w: number, h: number, r: number): THREE.Shape {
   const s = new THREE.Shape();
   s.moveTo(-w + r, -h);
   s.lineTo(w - r, -h);
@@ -68,12 +72,18 @@ const cardGeo = (() => {
   s.quadraticCurveTo(-w, h, -w, h - r);
   s.lineTo(-w, -h + r);
   s.quadraticCurveTo(-w, -h, -w + r, -h);
-  const g = new THREE.ShapeGeometry(s, 4);
+  return s;
+}
+/** uvs that stretch the card art over the card outline */
+function cardUv(g: THREE.BufferGeometry) {
   const pos = g.attributes.position!;
   const uv = g.attributes.uv!;
   for (let i = 0; i < pos.count; i++) uv.setXY(i, pos.getX(i) / CARD_W + 0.5, pos.getY(i) / CARD_H + 0.5);
   return g;
-})();
+}
+const cardShape = roundedRect(CARD_W / 2, CARD_H / 2, CARD_R);
+// smooth round corners (many curve segments)
+const cardGeo = cardUv(new THREE.ShapeGeometry(cardShape, 12));
 
 const mats = new Map<string, THREE.MeshStandardMaterial>();
 function cardMat(tex: THREE.Texture, key: string, dim = false): THREE.MeshStandardMaterial {
@@ -327,6 +337,7 @@ function MyHand({
   onPlay,
   color,
   arriving,
+  held,
 }: {
   hand: Card[];
   playable: ReadonlySet<number>;
@@ -335,11 +346,14 @@ function MyHand({
   color: string;
   /** card id -> clock ms its flight lands */
   arriving: ReadonlyMap<number, number>;
+  /** the wild card being placed (shown by the picker, not in the fan) */
+  held: number | null;
 }) {
   const { camera, size } = useThree();
   const root = useRef<THREE.Group>(null);
   const { nodes } = useGLTF(modelUrl) as unknown as Model;
-  const sorted = useMemo(() => [...hand].sort(handOrder), [hand]);
+  // the wild card being placed leaves the fan
+  const sorted = useMemo(() => hand.filter((c) => c.id !== held).sort(handOrder), [hand, held]);
   const aspect = size.width / Math.max(1, size.height);
   const cuff = useMemo(() => new THREE.MeshStandardMaterial({ color, flatShading: true, roughness: 0.8 }), [color]);
   // narrow screens: a tighter fan
@@ -366,7 +380,7 @@ function MyHand({
   return (
     <group ref={root}>
       {sorted.map((c, i) => (
-        <MyCard key={c.id} card={c} angle={angles[i]!} index={i} playable={playable.has(c.id)} myTurn={myTurn} onPlay={onPlay} hiddenUntil={arriving.get(c.id) ?? 0} />
+        <MyCard key={c.id} card={c} angle={angles[i]!} index={i} playable={playable.has(c.id)} myTurn={myTurn} onPlay={onPlay} hiddenUntil={c.id === held ? Infinity : (arriving.get(c.id) ?? 0)} />
       ))}
       {showHands && (
         <>
@@ -460,21 +474,44 @@ function Opponent({ p, k, n, current, shown }: { p: farbblitz.ViewPlayer; k: num
 const pileSide = new THREE.MeshStandardMaterial({ color: '#efe9de', roughness: 0.8 });
 
 function DrawPile({ count, canDraw, onDraw }: { count: number; canDraw: boolean; onDraw: () => void }) {
-  const h = Math.max(0.001, count * 0.00028 * PILE_S);
-  const top = useMemo(() => new THREE.MeshStandardMaterial({ map: backTexture(), roughness: 0.5 }), []);
-  const glow = useRef<THREE.Mesh>(null);
-  useFrame((state) => {
-    const m = glow.current?.material as THREE.MeshBasicMaterial | undefined;
-    if (m) m.opacity = canDraw ? 0.35 + Math.sin(state.clock.elapsedTime * 4) * 0.2 : 0;
+  const h = Math.max(0.001, count * 0.00028);
+  const top = useMemo(() => new THREE.MeshStandardMaterial({ map: backTexture(), roughness: 0.5, emissive: '#ffe9a8', emissiveIntensity: 0 }), []);
+  // a block in the card's own rounded outline, lying flat (shape y -> -z, extruded up)
+  const geo = useMemo(() => cardUv(new THREE.ExtrudeGeometry(cardShape, { depth: h, bevelEnabled: false, curveSegments: 12 })), [h]);
+  useEffect(() => () => geo.dispose(), [geo]);
+  const lift = useRef<THREE.Group>(null);
+  useFrame((state, dt) => {
+    // my turn to draw: the top card blinks and rises a little
+    const t = state.clock.elapsedTime;
+    const pulse = canDraw ? 0.5 + 0.5 * Math.sin(t * 5) : 0;
+    top.emissiveIntensity += ((canDraw ? 0.12 + pulse * 0.5 : 0) - top.emissiveIntensity) * Math.min(1, dt * 10);
+    const o = lift.current;
+    if (o) o.position.y += ((canDraw ? 0.006 + pulse * 0.004 : 0) - o.position.y) * Math.min(1, dt * 8);
   });
   if (count === 0) return null;
   return (
-    <group position={DRAW_POS} rotation={[0, PILE_YAW, 0]}>
+    <group position={DRAW_POS} rotation={[0, PILE_YAW, 0]} scale={PILE_S}>
+      <mesh geometry={geo} rotation={[-Math.PI / 2, 0, 0]} material={[pileSide, pileSide]} castShadow receiveShadow />
+      {/* the top card on its own, so it can blink and lift */}
+      <group ref={lift}>
+      <mesh
+        geometry={cardGeo}
+        position={[0, h + 0.0004, 0]}
+        rotation={[-Math.PI / 2, 0, 0]}
+        material={top}
+        castShadow
+        onPointerOver={() => (document.body.style.cursor = canDraw ? 'pointer' : '')}
+        onPointerOut={() => (document.body.style.cursor = '')}
+        onClick={(e) => {
+          e.stopPropagation();
+          if (canDraw) onDraw();
+        }}
+      />
+      </group>
+      {/* a bigger invisible target over the whole pile */}
       <mesh
         position={[0, h / 2, 0]}
-        material={[pileSide, pileSide, top, pileSide, pileSide, pileSide]}
-        castShadow
-        receiveShadow
+        visible={false}
         onPointerOver={() => (document.body.style.cursor = canDraw ? 'pointer' : '')}
         onPointerOut={() => (document.body.style.cursor = '')}
         onClick={(e) => {
@@ -482,11 +519,7 @@ function DrawPile({ count, canDraw, onDraw }: { count: number; canDraw: boolean;
           if (canDraw) onDraw();
         }}
       >
-        <boxGeometry args={[CARD_W * PILE_S, h, CARD_H * PILE_S]} />
-      </mesh>
-      <mesh ref={glow} position={[0, 0.0005, 0]} rotation={[-Math.PI / 2, 0, 0]}>
-        <planeGeometry args={[CARD_W * PILE_S + 0.025, CARD_H * PILE_S + 0.025]} />
-        <meshBasicMaterial color="#ffe28a" transparent opacity={0} depthWrite={false} />
+        <boxGeometry args={[CARD_W, h + 0.01, CARD_H]} />
       </mesh>
     </group>
   );
@@ -527,6 +560,92 @@ function Shuffle({ start, now, height }: { start: number; now: () => number; hei
       {Array.from({ length: N }, (_, i) => (
         <group key={i} ref={(o) => void (refs.current[i] = o)} visible={false}>
           <CardMesh card={null} shadow={false} />
+        </group>
+      ))}
+    </group>
+  );
+}
+
+// ---------- wild colour picker ----------
+const tileGeo = new THREE.ShapeGeometry(roundedRect(0.017, 0.017, 0.007), 8);
+const tileRim = new THREE.ShapeGeometry(roundedRect(0.0205, 0.0205, 0.009), 8);
+const rimMat = new THREE.MeshBasicMaterial({ color: '#ffffff', toneMapped: false });
+const easeOutBack = (t: number) => 1 + 2.2 * Math.pow(t - 1, 3) + 1.2 * Math.pow(t - 1, 2);
+
+/** the wild card moves from my hand onto the pile, leaning towards me, and four colour tiles pop out of it */
+function WildPicker({ card, onPick }: { card: Card; onPick: (c: farbblitz.FbColor) => void }) {
+  const g = useRef<THREE.Group>(null);
+  const tiles = useRef<(THREE.Group | null)[]>([]);
+  const hover = useRef(-1);
+  const t0 = useRef<number | null>(null);
+  const from = useMemo(() => {
+    const m = myCardWorld.get(card.id);
+    const pos = new THREE.Vector3();
+    const quat = new THREE.Quaternion();
+    if (m) m.decompose(pos, quat, new THREE.Vector3());
+    else pos.copy(DISCARD_POS);
+    return { pos, quat };
+  }, [card.id]);
+  const to = useMemo(
+    () => ({ pos: new THREE.Vector3(DISCARD_POS.x - 0.03, FELT_Y + 0.075, DISCARD_POS.z + 0.06), quat: new THREE.Quaternion().setFromEuler(new THREE.Euler(-0.75, 0, 0)) }),
+    [],
+  );
+  const spots: [number, number][] = [
+    [-0.045, 0.054],
+    [0.045, 0.054],
+    [-0.045, -0.054],
+    [0.045, -0.054],
+  ];
+  useFrame((state, dt) => {
+    const o = g.current;
+    if (!o) return;
+    const now = state.clock.elapsedTime;
+    if (t0.current === null) t0.current = now;
+    const t = THREE.MathUtils.clamp((now - t0.current) / 0.5, 0, 1);
+    const e = 1 - Math.pow(1 - t, 3);
+    o.position.lerpVectors(from.pos, to.pos, e);
+    o.position.y += Math.sin(Math.PI * t) * 0.04 + (t >= 1 ? Math.sin(now * 2) * 0.002 : 0);
+    o.quaternion.slerpQuaternions(from.quat, to.quat, e);
+    o.scale.setScalar(THREE.MathUtils.lerp(1, PILE_S, e));
+    wildPose = { id: card.id, pos: o.position.clone(), quat: o.quaternion.clone() };
+    tiles.current.forEach((tile, i) => {
+      if (!tile) return;
+      // one after the other, out of the card's middle
+      const u = THREE.MathUtils.clamp((now - t0.current! - 0.35 - i * 0.07) / 0.4, 0, 1);
+      const p = easeOutBack(u);
+      const [x, y] = spots[i]!;
+      tile.position.set(x * p, y * p, 0.002 + 0.016 * p);
+      const want = (u > 0 ? Math.max(0.001, p) : 0.001) * (hover.current === i ? 1.18 : 1);
+      tile.scale.setScalar(tile.scale.x + (want - tile.scale.x) * Math.min(1, dt * 18));
+    });
+  });
+  return (
+    <group ref={g}>
+      <CardMesh card={card} />
+      {farbblitz.FB_COLORS.map((c, i) => (
+        <group
+          key={c}
+          ref={(o) => void (tiles.current[i] = o)}
+          scale={0.001}
+          onPointerOver={(e) => {
+            e.stopPropagation();
+            hover.current = i;
+            document.body.style.cursor = 'pointer';
+          }}
+          onPointerOut={() => {
+            if (hover.current === i) hover.current = -1;
+            document.body.style.cursor = '';
+          }}
+          onClick={(e) => {
+            e.stopPropagation();
+            document.body.style.cursor = '';
+            onPick(c);
+          }}
+        >
+          <mesh geometry={tileRim} material={rimMat} />
+          <mesh geometry={tileGeo} position={[0, 0, 0.0006]}>
+            <meshBasicMaterial color={CARD_HEX[c]} toneMapped={false} />
+          </mesh>
         </group>
       ))}
     </group>
@@ -751,7 +870,7 @@ export function FbScene(props: FbSceneProps) {
   );
 }
 
-function Content({ game, events, eventsSeq, myId, playable, onPlay, onDraw, canDraw }: FbSceneProps) {
+function Content({ game, events, eventsSeq, myId, playable, onPlay, onDraw, canDraw, wild, onPickColor }: FbSceneProps) {
   const { camera, clock } = useThree();
   const n = game.players.length;
   const meIdx = Math.max(0, game.players.findIndex((p) => p.id === myId));
@@ -862,14 +981,17 @@ function Content({ game, events, eventsSeq, myId, playable, onPlay, onDraw, canD
         const to = discardTarget(e.card.id, layer);
         let from: { pos: THREE.Vector3; quat: THREE.Quaternion };
         const mine = myCardWorld.get(e.card.id);
-        if (e.player === myId && mine) {
+        const placed = wildPose && wildPose.id === e.card.id ? wildPose : null;
+        wildPose = null;
+        if (placed) from = { pos: placed.pos, quat: placed.quat };
+        else if (e.player === myId && mine) {
           const pos = new THREE.Vector3();
           const quat = new THREE.Quaternion();
           mine.decompose(pos, quat, new THREE.Vector3());
           from = { pos, quat };
         } else from = seatPose(e.player);
         const dur = farbblitz.FB_ANIM.play;
-        add.push({ card: e.card, from: from.pos, fromQ: from.quat, to: to.pos, toQ: to.quat, toS: PILE_S, start: t, dur, reveal: e.card.id });
+        add.push({ card: e.card, from: from.pos, fromQ: from.quat, fromS: placed ? PILE_S : 1, to: to.pos, toQ: to.quat, toS: PILE_S, start: t, dur, reveal: e.card.id });
         const id = e.card.id;
         setHidden((h) => new Set([...h, id]));
         later(t + dur, () =>
@@ -933,7 +1055,8 @@ function Content({ game, events, eventsSeq, myId, playable, onPlay, onDraw, canD
           <Opponent key={p.id} p={p} k={rel(i)} n={n} current={game.phase === 'playing' && i === game.current} shown={p.count - (lag[p.id] ?? 0)} />
         ),
       )}
-      {me && me.id === myId && <MyHand hand={game.hand} playable={playable} myTurn={myTurn} onPlay={onPlay} color={me.color} arriving={arriving} />}
+      {me && me.id === myId && <MyHand hand={game.hand} playable={playable} myTurn={myTurn} onPlay={onPlay} color={me.color} arriving={arriving} held={wild?.id ?? null} />}
+      {wild && <WildPicker key={wild.id} card={wild} onPick={onPickColor} />}
       {flights.map((f, i) => (
         <FlyingCard key={`${f.start}-${i}`} f={f} now={nowMs} />
       ))}

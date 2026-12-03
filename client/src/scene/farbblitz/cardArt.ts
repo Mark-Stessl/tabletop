@@ -13,7 +13,8 @@ export const COLOR_LABEL: Record<FbColor, string> = { red: 'Rot', yellow: 'Gelb'
 
 const W = 256;
 const H = 358;
-const R = 26;
+/** corner radius: the same share of the width as the card mesh's (CARD_R / CARD_W) */
+const R = 29;
 const FONT = '"Inter", "Segoe UI", system-ui, sans-serif';
 
 function roundRect(g: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number) {

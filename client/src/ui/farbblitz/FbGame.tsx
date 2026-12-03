@@ -19,13 +19,6 @@ type FbColor = farbblitz.FbColor;
 
 const FbScene = lazy(() => import('../../scene/farbblitz/FbScene').then((m) => ({ default: m.FbScene })));
 
-const COLORS: { id: FbColor; label: string; hex: string }[] = [
-  { id: 'red', label: 'Rot', hex: '#e0413a' },
-  { id: 'yellow', label: 'Gelb', hex: '#f2b51d' },
-  { id: 'green', label: 'Grün', hex: '#2f9e5b' },
-  { id: 'blue', label: 'Blau', hex: '#2f6fd6' },
-];
-
 /** a request the host never answered unlocks the controls again */
 const BUSY_TIMEOUT_MS = 6000;
 
@@ -76,7 +69,8 @@ export function FbGame({ room, fb, error, myId, isHost, hostTab, onAction, onAga
   // the picker belongs to this turn only
   useEffect(() => {
     if (!myTurn) setWild(null);
-  }, [myTurn]);
+    else if (wild && !g.hand.some((c) => c.id === wild.id)) setWild(null);
+  }, [myTurn, wild, g.hand]);
 
   const playable = useMemo(() => new Set(myTurn && !busy ? g.hand.filter((c) => canPlay(g, c)).map((c) => c.id) : []), [g, myTurn, busy]);
 
@@ -90,17 +84,18 @@ export function FbGame({ room, fb, error, myId, isHost, hostTab, onAction, onAga
       setWild(c);
       return;
     }
-    setWild(null);
+    // a picked wild card stays placed until the table shows it played
     send({ type: 'play', seq: g.seq, card: c.id, ...(color ? { color } : {}) });
   };
   const draw = () => myTurn && !busy && g.drawn === null && send({ type: 'draw', seq: g.seq });
   const pass = () => myTurn && !busy && g.drawn !== null && send({ type: 'pass', seq: g.seq });
 
-  // Space draws (like clicking the draw pile)
+  // Space draws (like clicking the draw pile), Escape takes a wild card back
   const drawRef = useRef(draw);
   drawRef.current = draw;
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
+      if (e.code === 'Escape') return setWild(null);
       if (e.code !== 'Space' || e.repeat) return;
       const el = e.target as HTMLElement | null;
       if (el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA')) return;
@@ -142,6 +137,8 @@ export function FbGame({ room, fb, error, myId, isHost, hostTab, onAction, onAga
     ? ''
     : dealing
       ? 'Die Karten werden gemischt und verteilt …'
+      : wild
+        ? 'Tipp auf eine Farbe, die aus der Karte springt.'
       : myTurn
       ? g.pending > 0
         ? `+${g.pending} auf dich! Leg eine ${g.pendingKind === 'draw2' ? '+2' : '+4'} drauf oder zieh ${g.pending} (Stapel oder Leertaste).`
@@ -164,7 +161,9 @@ export function FbGame({ room, fb, error, myId, isHost, hostTab, onAction, onAga
               playable={playable}
               onPlay={(c) => playCard(c)}
               onDraw={draw}
-              canDraw={myTurn && !busy && g.drawn === null}
+              canDraw={myTurn && !busy && g.drawn === null && !wild}
+              wild={wild}
+              onPickColor={(color) => wild && playCard(wild, color)}
             />
           </Suspense>
         </SceneBoundary>
@@ -208,6 +207,11 @@ export function FbGame({ room, fb, error, myId, isHost, hostTab, onAction, onAga
                 Farbblitz!
               </button>
             )}
+            {wild && (
+              <button className="btn btn--secondary" onClick={() => setWild(null)}>
+                Andere Karte
+              </button>
+            )}
             {myTurn && g.drawn !== null && (
               <button className="btn btn--secondary" disabled={busy} onClick={pass}>
                 Behalten
@@ -221,30 +225,6 @@ export function FbGame({ room, fb, error, myId, isHost, hostTab, onAction, onAga
           </div>
         )}
       </div>
-
-      <AnimatePresence>
-        {wild && (
-          <motion.div className="fb-picker-veil" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={() => setWild(null)}>
-            <motion.div
-              className="fb-picker glass"
-              initial={{ scale: 0.9, y: 10 }}
-              animate={{ scale: 1, y: 0 }}
-              exit={{ scale: 0.95, opacity: 0 }}
-              transition={SPRING}
-              onClick={(e) => e.stopPropagation()}
-            >
-              <p className="fb-picker__title">Welche Farbe?</p>
-              <div className="fb-picker__grid">
-                {COLORS.map((c) => (
-                  <button key={c.id} className="fb-picker__color" style={{ background: c.hex }} onClick={() => playCard(wild, c.id)}>
-                    {c.label}
-                  </button>
-                ))}
-              </div>
-            </motion.div>
-          </motion.div>
-        )}
-      </AnimatePresence>
 
       <AnimatePresence>
         {g.phase === 'gameOver' && (

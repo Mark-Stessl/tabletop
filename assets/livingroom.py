@@ -251,9 +251,10 @@ for cx, w in WINS:
     # curtains: mustard velvet, gathered at the sides
     for s in (-1, 1):
         ex = x0 - 0.18 if s < 0 else x1 + 0.03
+        bot, top = 0.88, WIN_Y1 + 0.2   # hem above the sill and the books on the cupboards
         for k in range(5):
-            furn.box(ex + 0.075 * k * (1 if s < 0 else 1) + 0.03, (WIN_Y1 + 0.2 + 0.1) / 2 + 0.05, -HD + 0.07 + (k % 2) * 0.02,
-                     0.07, WIN_Y1 + 0.2 - 0.1, 0.06, jit(C['mustard'], rng, 0.06), bev=0.03, seg=2)
+            furn.box(ex + 0.075 * k + 0.03, (bot + top) / 2, -HD + 0.07 + (k % 2) * 0.02,
+                     0.07, top - bot, 0.06, jit(C['mustard'], rng, 0.06), bev=0.03, seg=2)
     furn.cyl(x0 - 0.25, WIN_Y1 + 0.2, -HD + 0.08, 0.015, 0.001, C['brass'])
     with furn.at(Tr(cx, WIN_Y1 + 0.22, -HD + 0.08) @ Matrix.Rotation(math.pi / 2, 4, 'Z')):
         furn.cyl(0, -(w / 2 + 0.3), 0, 0.016, w + 0.6, C['brass'], seg=8)
@@ -320,7 +321,10 @@ with furn.at(Tr(0, MANTEL_Y + 0.62, -HD + cd + 0.01) @ Matrix.Rotation(math.pi /
     furn.cyl(0, -0.02, 0, 0.36, 0.03, C['brass'], seg=40)
     furn.cyl(0, -0.03, 0, 0.32, 0.001, lin('#9fb7c4'), seg=40)
 # fairy lights along the mantel
-fp = [(-ch - 0.1 + (2 * ch + 0.2) * t / 16, MANTEL_Y - 0.02 - 0.05 * math.sin(math.pi * ((t * 2 / 16) % 1)), zf + 0.13) for t in range(17)]
+# swags between brass tacks on the front edge of the mantel shelf (it reaches zf + 0.12)
+fp = [(-ch - 0.06 + (2 * ch + 0.12) * t / 16, MANTEL_Y + 0.03 - 0.07 * math.sin(math.pi * ((t * 4 / 16) % 1)), zf + 0.125) for t in range(17)]
+for t in range(0, 17, 4):
+    furn.ball(fp[t][0], fp[t][1], zf + 0.123, 0.007, C['brass'], seg=6)
 for a, b in zip(fp, fp[1:]):
     va, vb = Vector(a), Vector(b)
     d = vb - va
@@ -395,6 +399,19 @@ furn.cyl(-HW + 0.35, 0.025, -1.55, 0.015, 1.45, C['brass'], seg=8)
 furn.cyl(-HW + 0.35, 1.42, -1.55, 0.24, 0.28, C['shade'], seg=24, r2=0.16, caps=False)
 glow.cyl(-HW + 0.35, 1.43, -1.55, 0.23, 0.001, C['glowc'], seg=24)
 
+def pot(x, y, z, r, h, rim=None):
+    """an open flowerpot: tapered outer wall, rolled rim, inner wall and soil a little below the rim; returns the soil height"""
+    rim = rim or lin('#b5573a')
+    r1 = r * 1.23
+    furn.cyl(x, y, z, r, h, C['terracotta'], seg=18, r2=r1, caps=False)
+    furn.disc(x, y + 0.001, z, 0, r, C['terracotta'], seg=18)
+    furn.cyl(x, y + h - 0.02 * r / 0.11, z, r1 + 0.012 * r / 0.11, 0.035 * r / 0.11, rim, seg=18, caps=False)
+    furn.disc(x, y + h + 0.015 * r / 0.11, z, r1 * 0.86, r1 + 0.012 * r / 0.11, rim, seg=18)
+    furn.cyl(x, y + h * 0.55, z, r1 * 0.86, h * 0.45 + 0.015 * r / 0.11, lin('#8e4029'), seg=18, caps=False)
+    soil = y + h * 0.84
+    furn.disc(x, soil, z, 0, r1 * 0.87, C['soil'], seg=18)
+    return soil
+
 # right wall: sideboard with a record player and stacked games, a big framed print above
 SB = dict(z0=-1.3, z1=0.5, d=0.45, h=0.78)
 with furn.at(Tr(HW - 0.03 - SB['d'] / 2, 0, (SB['z0'] + SB['z1']) / 2) @ Ry(-math.pi / 2)):
@@ -416,9 +433,10 @@ with furn.at(Tr(HW - 0.03 - SB['d'] / 2, 0, (SB['z0'] + SB['z1']) / 2) @ Ry(-mat
     for k, c in enumerate(('blue', 'red', 'yellow', 'teal', 'purple')):
         furn.box(0.35, SB['h'] + 0.03 + k * 0.06, 0, 0.42 - k * 0.03, 0.055, 0.3 - k * 0.015, C[c], bev=0.006, ry=rng.uniform(-0.15, 0.15))
     # plant on the sideboard
-    furn.cyl(0.75, SB['h'], 0, 0.07, 0.12, C['terracotta'], seg=12, r2=0.085)
+    soil = pot(0.75, SB['h'], 0, 0.07, 0.12)
     for j in range(6):
         a = j * 2.4
+        furn.cyl(0.75 + math.cos(a) * 0.03, soil - 0.01, math.sin(a) * 0.03, 0.005, 0.07 + j * 0.02, C['leaf3'], seg=5)
         furn.ball(0.75 + math.cos(a) * 0.08, SB['h'] + 0.17 + j * 0.02, math.sin(a) * 0.08, 0.06, C[rng.choice(['leaf', 'leaf2', 'leaf3'])], seg=8, sy=0.5)
 # framed print above the sideboard
 def print_(x, y, z, w, h, art, ry):
@@ -449,16 +467,15 @@ chair(C['white'])
 # plants in the far corners
 def plant(x, z, s, seed):
     r = random.Random(seed)
-    furn.cyl(x, 0, z, 0.11 * s, 0.24 * s, C['terracotta'], seg=14, r2=0.135 * s)
-    furn.cyl(x, 0.24 * s, z, 0.14 * s, 0.03 * s, lin('#b5573a'), seg=14)
+    soil = pot(x, 0, z, 0.11 * s, 0.24 * s)
     for j in range(10):
         a = j * 2.39996
         rr = r.uniform(0.03, 0.13) * s
         y = (0.32 + j * 0.075 + r.uniform(0, 0.06)) * s
-        furn.cyl(x + math.cos(a) * rr * 0.4, 0.26 * s, z + math.sin(a) * rr * 0.4, 0.008 * s, y - 0.26 * s, C['leaf3'], seg=5)
+        furn.cyl(x + math.cos(a) * rr * 0.4, soil - 0.01, z + math.sin(a) * rr * 0.4, 0.008 * s, y - soil + 0.01, C['leaf3'], seg=5)
         furn.ball(x + math.cos(a) * rr, y, z + math.sin(a) * rr, (0.1 - j * 0.004) * s, C[r.choice(['leaf', 'leaf2', 'leaf3'])], seg=8, sy=0.45, sx=1.3)
-plant(-HW + 0.32, -HD + 0.32, 1.1, 1)
-plant(HW - 0.32, -HD + 0.32, 1.0, 2)
+plant(-HW + 0.32, -HD + 0.42, 1.1, 1)
+plant(HW - 0.32, -HD + 0.42, 1.0, 2)
 
 # pendant lamp over the table: cord, brass cap, big cream drum shade with a lit underside
 furn.cyl(0, H - 0.04, 0, 0.06, 0.04, C['brass'], seg=12)
