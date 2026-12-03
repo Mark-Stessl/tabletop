@@ -5,13 +5,12 @@
 import type { DiceThrow2 } from './dice2';
 import type { Color, DiceThrow, GameEvent, GameState } from './mensch/types';
 import type * as SG from './stadtgold';
-import type * as BL from './bauland';
 
 export const DEFAULT_SERVER_PORT = 8787;
 export const MAX_PLAYERS = 4;
 export const MIN_PLAYERS = 2;
 
-export type GameId = 'mensch' | 'stadtgold' | 'bauland';
+export type GameId = 'mensch' | 'stadtgold';
 
 /** Stadtgold seats: 2–8 players, colours in seat order. */
 export const SG_MIN_PLAYERS = 2;
@@ -23,20 +22,6 @@ export const SG_TOKENS = [
   'capybara', 'raccoon', 'frog', 'fox', 'ghost', 'penguin', 'astronaut', 'duck',
 ] as const;
 export type SgToken = (typeof SG_TOKENS)[number];
-
-/** Bauland figures: the Stadtgold characters plus two of its own (cosmetic only). */
-export const BL_TOKENS = [...SG_TOKENS, 'badger', 'motorcycle'] as const;
-export type BlToken = (typeof BL_TOKENS)[number];
-
-/** Bauland lobby seat. */
-export interface BlSeat {
-  id: string;
-  name: string;
-  color: string; // one of SG_COLORS
-  token: BlToken | null;
-  connected: boolean;
-  isBot?: boolean;
-}
 
 /** Lobby/room info that is not part of the game rules. */
 export interface RoomInfo {
@@ -78,13 +63,6 @@ export type ClientMessage =
   | { t: 'sgAction'; action: SG.Action; throw?: DiceThrow2 }
   /** Stadtgold, current player only, while holding/shaking the dice: both poses (SG_DICE_POSE_SIZE floats), ≤ ~15/s */
   | { t: 'sgDicePose'; p: number[] }
-  // ---- Bauland ----
-  | { t: 'blPickToken'; token: BlToken }
-  | { t: 'blSettings'; settings: BL.SettingsInput } // host only, lobby only
-  /** any game action (throw: recorded physical throw of two dice; orderThrow: of one die) */
-  | { t: 'blAction'; action: BL.Action }
-  /** live pose of the dice in the sender's hand, relayed to the others (≤ ~15/s) */
-  | { t: 'blDicePose'; p: number[] }
   | { t: 'leave' }
   | { t: 'ping' };
 
@@ -114,12 +92,6 @@ export type ServerMessage =
   | { t: 'preroll'; value: number; version: number }
   /** Mensch: relayed live pose of the die held by `color` (not sent back to its sender) */
   | { t: 'dicePose'; color: Color; p: number[] }
-  /** Bauland: full snapshot after every change; game is null in the lobby */
-  | { t: 'blState'; room: RoomInfo; seats: BlSeat[]; settings: BL.Settings; game: BL.State | null; events: BL.GameEvent[]; hostNow: number }
-  | { t: 'blError'; code: BL.ErrorCode; message: string; seq: number }
-  /** Bauland, private to the roller: the value(s) the next throw will show (dice for a turn roll, one value for the starting-order die) */
-  | { t: 'blPreroll'; dice: number[]; rollId: number; order: boolean }
-  | { t: 'blDicePose'; playerId: string; p: number[] }
   | { t: 'error'; code: ErrorCode; message: string }
   | { t: 'pong' };
 

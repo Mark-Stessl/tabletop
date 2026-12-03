@@ -32,7 +32,6 @@ import {
   type SendFn,
 } from './shared';
 import { StadtgoldModule, type SgRoom } from './stadtgold';
-import { BaulandModule, type BlRoom } from './bauland';
 import type { ErrorCode, ServerMessage } from '../protocol';
 
 export {
@@ -50,7 +49,7 @@ export {
 } from './shared';
 export { DICE_POSE_MIN_INTERVAL_MS, validateThrow } from './mensch';
 
-type AnyRoom = MenschRoom | SgRoom | BlRoom;
+type AnyRoom = MenschRoom | SgRoom;
 
 /** Message types that need the sender to be seated in a room. */
 const ROOM_ACTIONS = new Set([
@@ -64,10 +63,6 @@ const ROOM_ACTIONS = new Set([
   'sgSettings',
   'sgAction',
   'sgDicePose',
-  'blPickToken',
-  'blSettings',
-  'blAction',
-  'blDicePose',
 ]);
 
 interface ConnInfo {
@@ -100,7 +95,7 @@ export class RoomManager {
       changed: (room, events) => this.changed(room as AnyRoom, events),
       requireHost: (room, playerId) => this.requireHost(room, playerId),
     };
-    this.modules = { mensch: new MenschModule(host), stadtgold: new StadtgoldModule(host), bauland: new BaulandModule(host) };
+    this.modules = { mensch: new MenschModule(host), stadtgold: new StadtgoldModule(host) };
   }
 
   private mod(room: RoomBase): GameModule<any> {
@@ -204,7 +199,7 @@ export class RoomManager {
       case 'create': {
         const name = cleanName(msg.name);
         const game = msg.game ?? 'mensch';
-        if (game !== 'mensch' && game !== 'stadtgold' && game !== 'bauland') throw new RequestError('BAD_REQUEST', 'Unbekanntes Spiel.');
+        if (game !== 'mensch' && game !== 'stadtgold') throw new RequestError('BAD_REQUEST', 'Unbekanntes Spiel.');
         return this.create(connId, game, name);
       }
       case 'join':

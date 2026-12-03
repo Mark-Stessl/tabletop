@@ -4,4 +4,3 @@ export * from './protocol';
 export * from './dice2';
 export * from './room/rooms';
 export * as stadtgold from './stadtgold';
-export * as bauland from './bauland';

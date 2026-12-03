@@ -1895,7 +1895,7 @@ p {
 /* ---------- landing: two selectable game cards ---------- */
 
 .games--two {
-  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  grid-template-columns: 1fr 1fr;
 }
 
 .game-card--pick {

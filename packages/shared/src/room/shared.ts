@@ -175,8 +175,6 @@ export interface RoomSnapshot {
   /** optional for snapshots written before physical dice existed */
   pendingRoll?: PendingRoll | null;
   sg?: SgSnapshotData;
-  /** Bauland rooms (see ./bauland.ts BlSnapshotData) */
-  bl?: unknown;
 }
 
 /** What a game module may ask of the manager. */
