@@ -28,7 +28,8 @@ const GAME_KEY = 'tabletop.game';
 
 function loadGame(): GameId {
   try {
-    return localStorage.getItem(GAME_KEY) === 'stadtgold' ? 'stadtgold' : 'mensch';
+    const g = localStorage.getItem(GAME_KEY);
+    return g === 'stadtgold' || g === 'bauland' ? g : 'mensch';
   } catch {
     return 'mensch';
   }
@@ -256,13 +257,30 @@ export function Landing({
                     ))}
                   </span>
                 </SpotlightCard>
+                <SpotlightCard
+                  className="game-card--bl"
+                  selected={game === 'bauland'}
+                  onSelect={() => {
+                    setGame('bauland');
+                    saveGame('bauland');
+                  }}
+                >
+                  <span className="game-card__badge">{game === 'bauland' ? 'Ausgewählt' : 'Neu'}</span>
+                  <span className="game-card__title game-card__title--bl">Bauland</span>
+                  <span className="game-card__meta">2–8 Spieler · aus Baustellen wird eine Stadt</span>
+                  <span className="game-card__dots" aria-hidden>
+                    {SG_COLORS.slice(4, 8).map((c) => (
+                      <i key={c} style={{ background: c }} />
+                    ))}
+                  </span>
+                </SpotlightCard>
               </section>
 
               <section className="panel start-panel">
                 {nameField}
                 <button className="btn btn--primary btn--lg" onClick={create} disabled={pending}>
                   {pending ? <Spinner /> : null}
-                  {pending ? 'Erstelle Raum…' : game === 'stadtgold' ? 'Stadtgold-Raum erstellen' : 'Raum erstellen'}
+                  {pending ? 'Erstelle Raum…' : game === 'stadtgold' ? 'Stadtgold-Raum erstellen' : game === 'bauland' ? 'Bauland-Raum erstellen' : 'Raum erstellen'}
                 </button>
                 <div className="divider">
                   <span>oder mit Code beitreten</span>

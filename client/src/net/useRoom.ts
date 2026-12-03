@@ -19,7 +19,11 @@ import {
   type SgSeat,
   type SgToken,
   type stadtgold,
+  type bauland,
+  type BlSeat,
+  type BlToken,
 } from '@tabletop/shared';
+import { emitBlRemotePose, noteHostNow, setBlPoseSender, setBlPreroll } from './blLink';
 import { emitRemotePose, setPoseSender, setPreroll } from './diceLink';
 import { emitSgRemotePose, setSgPoseSender, setSgPreroll } from './sgDiceLink';
 import { GuestTransport } from './guest';
@@ -71,7 +75,26 @@ export interface SgActionError {
   id: number;
 }
 
+/** Bauland room snapshot (lobby: game === null). */
+export interface BlRoomState {
+  seats: BlSeat[];
+  settings: bauland.Settings;
+  game: bauland.State | null;
+  events: bauland.GameEvent[];
+  eventsSeq: number;
+}
+
+export interface BlActionError {
+  code: bauland.ErrorCode;
+  message: string;
+  seq: number;
+  id: number;
+}
+
 interface RoomData {
+  /** Bauland snapshot (null in other rooms) */
+  bl: BlRoomState | null;
+  blError: BlActionError | null;
   connection: ConnectionStatus;
   room: RoomInfo | null;
   /** Mensch snapshot (null in Stadtgold rooms) */
@@ -125,6 +148,8 @@ function init(session: Session | null): RoomData {
     eventsVersion: -1,
     sg: null,
     sgError: null,
+    bl: null,
+    blError: null,
     playerId: session?.playerId ?? null,
     welcomeColor: null,
     pending: false,
@@ -175,13 +200,25 @@ function reducer(d: RoomData, a: Action): RoomData {
           pending: false,
         };
       }
+      if (m.t === 'blState') {
+        return {
+          ...d,
+          room: m.room,
+          bl: { seats: m.seats, settings: m.settings, game: m.game, events: m.events, eventsSeq: m.game?.seq ?? -1 },
+          restoring: false,
+          pending: false,
+        };
+      }
+      if (m.t === 'blError') {
+        return { ...d, blError: { code: m.code, message: m.message, seq: m.seq, id: (d.blError?.id ?? 0) + 1 } };
+      }
       if (m.t === 'sgError') {
         return { ...d, sgError: { code: m.code, message: m.message, seq: m.seq, id: (d.sgError?.id ?? 0) + 1 } };
       }
       if (m.t === 'error') {
         const error = { code: m.code, message: m.message, id: (d.error?.id ?? 0) + 1 };
         // a failed rejoin: the room is gone or our seat was taken away
-        if (d.restoring && !d.state && !d.sg) return { ...init(null), error };
+        if (d.restoring && !d.state && !d.sg && !d.bl) return { ...init(null), error };
         return { ...d, pending: false, error };
       }
       return d;
@@ -280,6 +317,32 @@ export function useRoom() {
           const due = !!g && (g.phase === 'orderRoll' || g.phase === 'awaitRoll' || g.phase === 'jailDecision');
           if (!due || msg.events.some((e) => e.type === 'diceRolled' && !e.forRent)) setSgPreroll(null);
         }
+        // Bauland side channel
+        if (msg.t === 'blPreroll') {
+          setBlPreroll({ dice: msg.dice, rollId: msg.rollId, order: msg.order });
+          return;
+        }
+        if (msg.t === 'blDicePose') {
+          emitBlRemotePose(msg.playerId, msg.p);
+          return;
+        }
+        if (msg.t === 'blState') {
+          noteHostNow(msg.hostNow);
+          const g = msg.game;
+          const due = !!g && ['READY_TO_ROLL', 'JAIL_DECISION', 'HOLDING_DICE', 'STARTING_ORDER'].includes(g.phase);
+          if (!due || msg.events.some((e) => e.type === 'diceRolled' || e.type === 'orderRolled')) setBlPreroll(null);
+          const s = sessionRef.current;
+          if (!s) return;
+          if (!msg.seats.some((p) => p.id === s.playerId)) {
+            closeTransport(false);
+            forget();
+            dispatch({ type: 'kicked' });
+            return;
+          }
+          hasStateRef.current = true;
+          dispatch({ type: 'msg', msg });
+          return;
+        }
         if (msg.t === 'welcome') {
           const s = { code: msg.room.code, playerId: msg.playerId, secret: msg.secret };
           sessionRef.current = s;
@@ -376,7 +439,10 @@ export function useRoom() {
   useEffect(() => {
     setPoseSender((p) => transportRef.current?.send({ t: 'dicePose', p }));
     setSgPoseSender((p) => transportRef.current?.send({ t: 'sgDicePose', p }));
+    setBlPoseSender((p) => transportRef.current?.send({ t: 'blDicePose', p }));
     return () => {
+      setBlPoseSender(null);
+      setBlPreroll(null);
       setPoseSender(null);
       setPreroll(null);
       setSgPoseSender(null);
@@ -409,6 +475,11 @@ export function useRoom() {
       /** `action.seq` must be the current game.seq; `t` = recorded physical throw (roll actions only) */
       sgAction: (action: stadtgold.Action, t?: DiceThrow2) =>
         send(t && action.type === 'roll' ? { t: 'sgAction', action, throw: t } : { t: 'sgAction', action }),
+      // ---- Bauland ----
+      blPickToken: (token: BlToken) => send({ t: 'blPickToken', token }),
+      blSettings: (settings: bauland.SettingsInput) => send({ t: 'blSettings', settings }),
+      /** `action.seq` must be the current game.seq */
+      blAction: (action: bauland.Action) => send({ t: 'blAction', action }),
       leave: () => {
         send({ t: 'leave' });
         closeTransport(true);
@@ -440,7 +511,7 @@ export function useRoom() {
   const myColor: Color | null = me?.color ?? (wc && (COLORS as readonly string[]).includes(wc) ? (wc as Color) : null);
   const isHost = !!data.room && !!data.playerId && data.room.hostId === data.playerId;
   /** which game the room plays (null before the first snapshot) */
-  const game: GameId | null = data.room?.game ?? (data.sg ? 'stadtgold' : data.state ? 'mensch' : null);
+  const game: GameId | null = data.room?.game ?? (data.bl ? 'bauland' : data.sg ? 'stadtgold' : data.state ? 'mensch' : null);
   const mySeat = data.sg?.seats.find((s) => s.id === data.playerId) ?? null;
 
   return { ...data, lastSession, me, myColor, mySeat, myId: data.playerId, game, isHost, hostTab, ...actions };

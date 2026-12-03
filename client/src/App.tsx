@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { lazy, Suspense, useEffect, useState } from 'react';
 import { AnimatePresence, MotionConfig, motion } from 'motion/react';
 import { Toaster, toast } from 'sonner';
 import { useRoom } from './net/useRoom';
@@ -11,6 +11,11 @@ import { ConnectionBanner } from './ui/ConnectionBanner';
 import { SgLobby } from './ui/stadtgold/SgLobby';
 import { SgGame } from './ui/stadtgold/SgGame';
 import { LazySgBoardPreview } from './ui/stadtgold/LazySgScene';
+import { BlLobby } from './ui/bauland/BlLobby';
+import { BlGame } from './ui/bauland/BlGame';
+import './ui/bauland/bauland.css';
+
+const BlCityPreview = lazy(() => import('./scene/bauland/BlScene').then((m) => ({ default: m.BlCityPreview })));
 import { EASE_OUT, ERROR_TEXT, ERROR_TOAST_MS, Spinner, TOAST_MS } from './ui/common';
 
 /** errors that mean "this room can't be joined" — drop the stale invite / code */
@@ -27,7 +32,7 @@ export function App() {
   const r = useRoom();
   const [invite, setInvite] = useState<string | null>(() => getUrlRoom());
   const [joinFailed, setJoinFailed] = useState(0);
-  const hasState = !!r.state || !!r.sg;
+  const hasState = !!r.state || !!r.sg || !!r.bl;
 
   useEffect(() => {
     if (!r.error) return;
@@ -44,19 +49,24 @@ export function App() {
 
   const inRoom = !!r.room && hasState;
   const sgRoom = r.game === 'stadtgold' && !!r.sg;
+  const blRoom = r.game === 'bauland' && !!r.bl;
   const screen =
     r.restoring && !inRoom
       ? 'restoring'
       : !inRoom
         ? 'landing'
-        : sgRoom
+        : blRoom
+          ? r.bl!.game
+            ? 'blGame'
+            : 'blLobby'
+          : sgRoom
           ? r.sg!.game
             ? 'sgGame'
             : 'sgLobby'
           : r.state?.phase === 'lobby'
             ? 'lobby'
             : 'game';
-  const showBackdrop = screen !== 'game' && screen !== 'sgGame';
+  const showBackdrop = screen !== 'game' && screen !== 'sgGame' && screen !== 'blGame';
   const leave = () => {
     r.leave();
     setInvite(null);
@@ -67,7 +77,7 @@ export function App() {
       <div className="app" data-screen={screen}>
         <div className="backdrop" data-visible={showBackdrop || undefined} aria-hidden>
           <div className="backdrop__board">
-            {showBackdrop && (screen === 'sgLobby' ? <LazySgBoardPreview /> : <LazyBoardPreview players={r.state?.players.map((p) => p.color)} />)}
+            {showBackdrop && (screen === 'blLobby' ? <Suspense fallback={null}><div className="board-fade"><BlCityPreview /></div></Suspense> : screen === 'sgLobby' ? <LazySgBoardPreview /> : <LazyBoardPreview players={r.state?.players.map((p) => p.color)} />)}
           </div>
           <div className="backdrop__veil" />
         </div>
@@ -166,6 +176,38 @@ export function App() {
                 isHost={r.isHost}
                 hostTab={r.hostTab}
                 onAction={r.sgAction}
+                onAgain={r.start}
+                onLeave={leave}
+              />
+            </motion.div>
+          )}
+          {screen === 'blLobby' && r.room && r.bl && (
+            <motion.div key="bl-lobby" className="screen" {...screenMotion}>
+              <BlLobby
+                room={r.room}
+                seats={r.bl.seats}
+                settings={r.bl.settings}
+                playerId={r.playerId}
+                isHost={r.isHost}
+                hostTab={r.hostTab}
+                onPickToken={r.blPickToken}
+                onSettings={r.blSettings}
+                onRemove={r.removePlayer}
+                onAddBot={r.addBot}
+                onStart={r.start}
+                onLeave={leave}
+              />
+            </motion.div>
+          )}
+          {screen === 'blGame' && r.room && r.bl?.game && (
+            <motion.div key="bl-game" className="screen screen--game" {...screenMotion}>
+              <BlGame
+                room={r.room}
+                bl={{ ...r.bl, game: r.bl.game }}
+                blError={r.blError}
+                myId={r.playerId}
+                isHost={r.isHost}
+                onAction={r.blAction}
                 onAgain={r.start}
                 onLeave={leave}
               />
