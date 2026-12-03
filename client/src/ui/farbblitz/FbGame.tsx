@@ -54,15 +54,8 @@ export function FbGame({ room, fb, error, myId, isHost, hostTab, onAction, onAga
   const [seven, setSeven] = useState<Card | null>(null);
   const harsh = g.mode === 'gnadenlos';
   const out = !!me?.out;
-  // the rulebook opens by itself once per room and mode
-  const rulesKey = `fb-rules:${room.code}:${g.mode}`;
-  const [rules, setRules] = useState(() => {
-    try {
-      return !sessionStorage.getItem(rulesKey);
-    } catch {
-      return false;
-    }
-  });
+  // the rulebook opens from the "Regeln" button
+  const [rules, setRules] = useState(false);
   // the hint pill can be switched off (and back on in the rulebook)
   const [hints, setHintsState] = useState(() => {
     try {
@@ -79,14 +72,7 @@ export function FbGame({ room, fb, error, myId, isHost, hostTab, onAction, onAga
       /* private mode */
     }
   };
-  const closeRules = () => {
-    setRules(false);
-    try {
-      sessionStorage.setItem(rulesKey, '1');
-    } catch {
-      /* private mode */
-    }
-  };
+  const closeRules = () => setRules(false);
   // Gnadenlos: from 20 cards a heartbeat, faster and louder the closer you get to being out
   const danger = harsh && !out && g.phase === 'playing' && !!me && me.count >= farbblitz.MERCY_LIMIT - 5 ? Math.min(1, (me.count - (farbblitz.MERCY_LIMIT - 6)) / 5) : 0;
   const beat = Math.round(1900 - 500 * danger);
@@ -379,7 +365,7 @@ export function FbGame({ room, fb, error, myId, isHost, hostTab, onAction, onAga
           <div className="fb-actions">
             {(wild || seven) && (
               <button
-                className="btn btn--secondary"
+                className="fb-pill-btn"
                 onClick={() => {
                   setWild(null);
                   setSeven(null);
@@ -389,7 +375,7 @@ export function FbGame({ room, fb, error, myId, isHost, hostTab, onAction, onAga
               </button>
             )}
             {myTurn && g.drawn !== null && (
-              <button className="btn btn--secondary" disabled={busy} onClick={pass}>
+              <button className="fb-pill-btn" data-accent disabled={busy} onClick={pass}>
                 Behalten
               </button>
             )}
@@ -421,18 +407,47 @@ export function FbGame({ room, fb, error, myId, isHost, hostTab, onAction, onAga
       <AnimatePresence>
         {g.phase === 'gameOver' && (
           <motion.div className="fb-over-veil" initial={{ opacity: 0 }} animate={{ opacity: 1, transition: { delay: 0.8 } }} exit={{ opacity: 0 }}>
-            <motion.div className="fb-over glass" initial={{ y: 16, scale: 0.96 }} animate={{ y: 0, scale: 1, transition: { delay: 0.8, duration: 0.3, ease: EASE_OUT } }}>
-              <p className="fb-over__title">{g.ranking[0] === myId ? 'Gewonnen!' : `${name(g.ranking[0] ?? '')} gewinnt!`}</p>
+            <motion.div
+              className="fb-over"
+              style={{ ['--pc' as string]: g.players.find((x) => x.id === g.ranking[0])?.color ?? '#ffd23a' }}
+              initial={{ y: 24, scale: 0.9, opacity: 0 }}
+              animate={{ y: 0, scale: 1, opacity: 1, transition: { delay: 0.8, type: 'spring', duration: 0.5, bounce: 0.3 } }}
+            >
+              <div className="fb-over__hero">
+                <motion.span
+                  className="fb-over__bolt"
+                  initial={{ scale: 0, rotate: -30 }}
+                  animate={{ scale: 1, rotate: -8, transition: { delay: 1, type: 'spring', duration: 0.5, bounce: 0.5 } }}
+                >
+                  <svg viewBox="0 0 48 48" aria-hidden>
+                    <path d="M28 4 10 27h12l-4 17 20-25H26Z" />
+                  </svg>
+                </motion.span>
+                <p className="fb-over__eyebrow">{g.mode === 'gnadenlos' ? 'Gnadenlos · Spielende' : 'Spielende'}</p>
+                <p className="fb-over__title">{g.ranking[0] === myId ? 'Gewonnen!' : `${name(g.ranking[0] ?? '')} gewinnt!`}</p>
+              </div>
               <ol className="fb-over__list">
                 {g.ranking.map((id, i) => {
                   const p = g.players.find((x) => x.id === id);
                   return (
-                    <li key={id} data-me={id === myId || undefined}>
-                      <span className="fb-over__place">{i + 1}.</span>
-                      <span className="fb-over__dot" style={{ background: p?.color }} />
-                      <span className="fb-over__name">{p?.name}</span>
-                      <span className="fb-over__left">{i === 0 ? '🏆' : p?.out ? 'raus' : `${p?.count ?? 0} Karten`}</span>
-                    </li>
+                    <motion.li
+                      key={id}
+                      data-me={id === myId || undefined}
+                      data-place={i < 3 ? i + 1 : undefined}
+                      style={{ ['--pc' as string]: p?.color }}
+                      initial={{ opacity: 0, x: -12 }}
+                      animate={{ opacity: 1, x: 0, transition: { delay: 1.05 + i * 0.07, duration: 0.3, ease: EASE_OUT } }}
+                    >
+                      <span className="fb-over__place">{i + 1}</span>
+                      <span className="fb-over__dot" />
+                      <span className="fb-over__name">
+                        {p?.name}
+                        {id === myId && <small>Du</small>}
+                      </span>
+                      <span className="fb-over__left" data-out={(i > 0 && p?.out) || undefined}>
+                        {i === 0 ? 'Sieg' : p?.out ? 'raus' : `${p?.count ?? 0} ${p?.count === 1 ? 'Karte' : 'Karten'}`}
+                      </span>
+                    </motion.li>
                   );
                 })}
               </ol>
@@ -444,7 +459,7 @@ export function FbGame({ room, fb, error, myId, isHost, hostTab, onAction, onAga
                 ) : (
                   <span className="muted small">Warten, bis der Host neu startet…</span>
                 )}
-                <button className="btn btn--ghost" onClick={onLeave}>
+                <button className="fb-pill-btn" onClick={onLeave}>
                   Verlassen
                 </button>
               </div>

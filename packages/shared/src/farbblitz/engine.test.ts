@@ -366,6 +366,18 @@ describe('farbblitz gnadenlos', () => {
     expect(d.state.ranking[0]).toBe('p0');
   });
 
+  it('a penalty stops at 25 cards and the hand goes back into the deck', () => {
+    const s = harsh([[act(1, null, 'wild10'), num(2, 'red', 1)], filler(400, 20), [num(3, 'red', 2)]]);
+    const before = s.draw.length;
+    const a = ok(applyAction(s, 'p0', { type: 'play', seq: 1, card: 1, color: 'red' }, rng));
+    const b = ok(applyAction(a.state, 'p1', { type: 'draw', seq: 2 }, rng));
+    const drew = b.events.find((e) => e.type === 'drew');
+    expect(drew && drew.type === 'drew' && drew.count).toBe(5);
+    expect(b.events.find((e) => e.type === 'out')).toMatchObject({ count: 25 });
+    expect(b.state.players[1]!.hand).toHaveLength(0);
+    expect(b.state.draw).toHaveLength(before + 20);
+  });
+
   it('bots finish whole gnadenlos games', () => {
     for (let seed = 1; seed < 15; seed++) {
       const r = createRng(seed);

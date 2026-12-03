@@ -347,12 +347,13 @@ function finish(s: State, winner: Player, events: GameEvent[]): void {
 }
 
 /** Gnadenlos: knock out everybody at the limit; the last one left wins. */
-function checkMercy(s: State, events: GameEvent[]): void {
+function checkMercy(s: State, rng: Rng, events: GameEvent[]): void {
   if (modeOf(s) !== 'gnadenlos' || s.phase !== 'playing') return;
   for (const p of s.players) {
     if (p.out || p.hand.length < MERCY_LIMIT) continue;
     events.push({ type: 'out', player: p.id, count: p.hand.length });
-    s.draw.unshift(...p.hand);
+    // the hand is shuffled back into the draw pile
+    s.draw = rng.shuffle([...s.draw, ...p.hand]);
     p.hand = [];
     p.out = true;
     p.called = p.exposed = false;
@@ -364,6 +365,8 @@ function checkMercy(s: State, events: GameEvent[]): void {
 
 function giveCards(s: State, p: Player, count: number, forced: boolean, rng: Rng, events: GameEvent[]): Card[] {
   const got: Card[] = [];
+  // Gnadenlos: nobody draws past the limit, the rest of a penalty is dropped
+  if (modeOf(s) === 'gnadenlos') count = Math.min(count, Math.max(0, MERCY_LIMIT - p.hand.length));
   for (let i = 0; i < count; i++) {
     const c = takeCard(s, rng, events);
     if (!c) break;
@@ -501,7 +504,7 @@ export function applyAction(state: State, playerId: string, action: Action, rng:
           [p.hand, target.hand] = [target.hand, p.hand];
           for (const x of [p, target]) x.called = x.exposed = false;
           events.push({ type: 'swapped', a: p.id, b: target.id });
-          checkMercy(s, events);
+          checkMercy(s, rng, events);
           if (s.phase === 'playing') advance(s, 1);
         } else if (harsh && card.kind === 'num' && card.n === 0) {
           // every hand moves one seat on, in the play direction
@@ -517,7 +520,7 @@ export function applyAction(state: State, playerId: string, action: Action, rng:
             x.called = x.exposed = false;
           });
           events.push({ type: 'rotated', players: order.map((x) => x.id) });
-          checkMercy(s, events);
+          checkMercy(s, rng, events);
           if (s.phase === 'playing') advance(s, 1);
         } else {
           if (isDraw(card.kind)) {
@@ -535,7 +538,7 @@ export function applyAction(state: State, playerId: string, action: Action, rng:
       return fail('ILLEGAL', 'Unbekannte Aktion.');
     }
   }
-  checkMercy(s, events);
+  checkMercy(s, rng, events);
   // a knocked-out player's turn moves on
   if (s.phase === 'playing' && s.players[s.current]!.out) {
     s.pending = 0;
