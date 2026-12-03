@@ -1,5 +1,7 @@
 // Things on the table around the play: the two card decks in the middle of the board, every
-// player's money in front of their seat, and the step marks of a figure's current walk.
+// player's money in front of their seat with their title deeds (one small card per street, station
+// or works they own, stacked by colour group) between the money and the board, and the step marks
+// of a figure's current walk.
 // Card, coin and banknote meshes are modelled in Blender (assets/props.blend -> models/props.glb);
 // their print is drawn here on canvases.
 
@@ -65,6 +67,10 @@ export function SgTable({ animator, game, colors, lang }: Props) {
           coin={geo.coin}
         />
       ))}
+      {game &&
+        players.map((p, i) => (
+          <Deeds key={p.id} game={game} pid={p.id} az={seatAzimuth(i, players.length)} geo={geo.card} lang={lang} />
+        ))}
       {players.map((p, i) => (
         <JailCards key={p.id} cards={p.eliminated ? [] : p.getOutCards} az={seatAzimuth(i, players.length)} geo={geo.card} lang={lang} boardId={game?.boardId} />
       ))}
@@ -327,6 +333,231 @@ function JailCards({ cards, az, geo, lang, boardId }: { cards: stadtgold.DeckId[
       ))}
     </group>
   );
+}
+
+// ---------- title deeds ----------
+// Every owned street / station / works lies as a small card in front of its owner's seat, between
+// the money and the board: one stack per colour group, the cards fanned so each one's colour band
+// shows. A new deed drops in with a little spin; houses, hotel and mortgage are printed on the card.
+// Hover / tap shows its name and current rent.
+
+const DEED_S = 0.24;
+const DEED_GAP = 0.5;
+const DEED_FAN = 0.075;
+const DEED_Z = -0.86;
+
+interface DeedSlot {
+  space: number;
+  x: number;
+  z: number;
+  y: number;
+}
+
+function Deeds({ game, pid, az, geo, lang }: { game: stadtgold.State; pid: string; az: number; geo: THREE.BufferGeometry; lang: SgLang }) {
+  const board = useMemo(() => stadtgold.getBoard(game.boardId), [game.boardId]);
+  const slots = useMemo(() => {
+    const groups = new Map<string, number[]>();
+    for (const sp of board.spaces) {
+      if (game.owners[sp.index] !== pid) continue;
+      if (sp.kind !== 'property' && sp.kind !== 'station' && sp.kind !== 'utility') continue;
+      const key = sp.kind === 'property' ? sp.group : sp.kind;
+      const g = groups.get(key) ?? [];
+      g.push(sp.index);
+      groups.set(key, g);
+    }
+    const list = [...groups.values()];
+    const x0 = -0.1 - ((list.length - 1) * DEED_GAP) / 2;
+    const out: DeedSlot[] = [];
+    list.forEach((g, gi) =>
+      g.forEach((space, k) => {
+        // the first card of a group lies on top, nearest the player; the others peek out behind it
+        out.push({ space, x: x0 + gi * DEED_GAP, z: DEED_Z - k * DEED_FAN, y: 0.004 + (g.length - 1 - k) * 0.004 });
+      }),
+    );
+    return out;
+  }, [board, game.owners, pid]);
+  const { x: px, z: pz, yaw } = moneySpot(az);
+  return (
+    <group position={[px, 0, pz]} rotation={[0, yaw, 0]} scale={MONEY_S}>
+      {slots.map((sl) => (
+        <DeedCard key={sl.space} slot={sl} game={game} board={board} geo={geo} lang={lang} />
+      ))}
+    </group>
+  );
+}
+
+function rentText(game: stadtgold.State, board: stadtgold.Board, space: number, lang: SgLang): string {
+  const sp = board.spaces[space]!;
+  const owner = game.owners[space];
+  if (game.mortgaged[space]) return lang === 'de' ? 'Hypothek – keine Miete' : 'Mortgaged – no rent';
+  if (sp.kind === 'property') {
+    const lv = game.buildings[space] ?? 0;
+    const full = board.spaces.every((o) => o.kind !== 'property' || o.group !== sp.group || game.owners[o.index] === owner);
+    return `${lang === 'de' ? 'Miete' : 'Rent'} ${money(lv === 0 && full ? sp.rent[0] * 2 : sp.rent[lv]!)}`;
+  }
+  if (sp.kind === 'station') {
+    const n = board.spaces.filter((o) => o.kind === 'station' && game.owners[o.index] === owner).length;
+    return `${lang === 'de' ? 'Miete' : 'Rent'} ${money(sp.rent[Math.max(0, n - 1)]!)}`;
+  }
+  if (sp.kind === 'utility') {
+    const n = board.spaces.filter((o) => o.kind === 'utility' && game.owners[o.index] === owner).length;
+    const m = sp.multipliers[Math.max(0, n - 1)];
+    return lang === 'de' ? `${m}× die Augenzahl` : `${m}× the dice`;
+  }
+  return '';
+}
+
+function DeedCard({ slot, game, board, geo, lang }: { slot: DeedSlot; game: stadtgold.State; board: stadtgold.Board; geo: THREE.BufferGeometry; lang: SgLang }) {
+  const g = useRef<THREE.Group>(null);
+  const [hover, setHover] = useState(false);
+  const level = game.buildings[slot.space] ?? 0;
+  const mortgaged = game.mortgaged[slot.space] ?? false;
+  const tex = useMemo(() => deedFace(board.spaces[slot.space]!, level, mortgaged, lang), [board, slot.space, level, mortgaged, lang]);
+  useEffect(() => () => tex.dispose(), [tex]);
+  const st = useRef({ born: -1, x: slot.x, z: slot.z });
+  useFrame((state, rawDt) => {
+    const o = g.current;
+    if (!o) return;
+    const t = state.clock.elapsedTime;
+    const s = st.current;
+    if (s.born < 0) s.born = t;
+    const dt = Math.min(0.1, rawDt);
+    // slide along when the row reorders
+    const k = 1 - Math.exp(-dt * 8);
+    s.x += (slot.x - s.x) * k;
+    s.z += (slot.z - s.z) * k;
+    const u = Math.min(1, (t - s.born) / 0.75);
+    const e = u * u * (3 - 2 * u);
+    o.position.set(s.x, slot.y + (1 - e) * 1.6 + (hover ? 0.08 : 0), s.z);
+    o.rotation.set(0, Math.PI + (1 - e) * 2.4, 0);
+  });
+  const sp = board.spaces[slot.space]!;
+  return (
+    <group ref={g}>
+      <mesh
+        geometry={geo}
+        scale={DEED_S}
+        castShadow
+        receiveShadow
+        onPointerOver={(e) => (e.stopPropagation(), setHover(true))}
+        onPointerOut={() => setHover(false)}
+        onClick={(e) => (e.stopPropagation(), setHover((h) => !h))}
+      >
+        <meshStandardMaterial map={tex} roughness={0.7} />
+      </mesh>
+      {hover && (
+        <Html center position={[0, 0.7, 0]} zIndexRange={[25, 0]} pointerEvents="none">
+          <div className="sg-jailcard-tip">
+            <strong>{sp.name[lang]}</strong>
+            <span>{rentText(game, board, slot.space, lang)}</span>
+          </div>
+        </Html>
+      )}
+    </group>
+  );
+}
+
+/** a title deed: colour band with the name, rent, buildings; greyed with a stamp when mortgaged */
+function deedFace(sp: stadtgold.Space, level: number, mortgaged: boolean, lang: SgLang) {
+  const c = document.createElement('canvas');
+  c.width = 220;
+  c.height = 316;
+  const x = c.getContext('2d')!;
+  const band = sp.kind === 'property' ? sp.color : sp.kind === 'station' ? '#3b3f45' : '#5f7d96';
+  x.fillStyle = '#fbf5e8';
+  x.fillRect(0, 0, c.width, c.height);
+  x.strokeStyle = '#2b2520';
+  x.lineWidth = 4;
+  x.strokeRect(8, 8, c.width - 16, c.height - 16);
+  x.fillStyle = band;
+  x.fillRect(16, 16, c.width - 32, 92);
+  x.textAlign = 'center';
+  x.textBaseline = 'middle';
+  // the name on the band, wrapped to two lines when long; dark text on light bands
+  const name = sp.name[lang].toUpperCase();
+  const rgb = parseInt(band.slice(1, 7), 16);
+  const light = ((rgb >> 16) & 255) * 0.3 + ((rgb >> 8) & 255) * 0.59 + (rgb & 255) * 0.11 > 170;
+  x.fillStyle = light ? '#2b2520' : '#ffffff';
+  x.font = 'bold 22px Georgia, serif';
+  const lines: string[] = [];
+  let cur = '';
+  for (const w of name.split(/\s+/)) {
+    const t = cur ? cur + ' ' + w : w;
+    if (x.measureText(t).width > c.width - 44 && cur) {
+      lines.push(cur);
+      cur = w;
+    } else cur = t;
+  }
+  lines.push(cur);
+  const shown = lines.slice(0, 2);
+  shown.forEach((l, i) => x.fillText(l, c.width / 2, 62 + (i - (shown.length - 1) / 2) * 26, c.width - 40));
+  x.fillStyle = '#2b2520';
+  if (sp.kind === 'property') {
+    x.font = 'bold 18px Georgia, serif';
+    x.fillText(lang === 'de' ? 'MIETE' : 'RENT', c.width / 2, 136);
+    x.font = 'bold 38px Georgia, serif';
+    x.fillText(String(sp.rent[level]), c.width / 2, 176);
+    if (level === 5) {
+      x.fillStyle = '#c8453a';
+      x.fillRect(c.width / 2 - 34, 214, 68, 34);
+      x.fillStyle = '#ffffff';
+      x.font = 'bold 16px Georgia, serif';
+      x.fillText('HOTEL', c.width / 2, 232);
+    } else {
+      for (let k = 0; k < 4; k++) {
+        const hx = c.width / 2 - 66 + k * 36;
+        x.fillStyle = k < level ? '#3f9a4a' : '#ddd3c0';
+        x.beginPath();
+        x.moveTo(hx, 230);
+        x.lineTo(hx + 12, 216);
+        x.lineTo(hx + 24, 230);
+        x.lineTo(hx + 24, 248);
+        x.lineTo(hx, 248);
+        x.closePath();
+        x.fill();
+      }
+    }
+    x.fillStyle = '#2b2520';
+    x.font = '16px Georgia, serif';
+    x.fillText(`${lang === 'de' ? 'Preis' : 'Price'} ${sp.price}`, c.width / 2, 280);
+  } else if (sp.kind === 'station' || sp.kind === 'utility') {
+    // a simple drawn sign: a train front / a light bulb
+    x.fillStyle = band;
+    if (sp.kind === 'station') {
+      x.fillRect(c.width / 2 - 34, 140, 68, 64);
+      x.fillStyle = '#fbf5e8';
+      x.fillRect(c.width / 2 - 24, 150, 48, 22);
+      x.fillStyle = band;
+      x.fillRect(c.width / 2 - 40, 208, 80, 8);
+    } else {
+      x.beginPath();
+      x.arc(c.width / 2, 162, 30, 0, Math.PI * 2);
+      x.fill();
+      x.fillRect(c.width / 2 - 14, 188, 28, 22);
+    }
+    x.fillStyle = '#2b2520';
+    x.font = '16px Georgia, serif';
+    x.fillText(`${lang === 'de' ? 'Preis' : 'Price'} ${sp.price}`, c.width / 2, 260);
+  }
+  if (mortgaged) {
+    x.fillStyle = 'rgba(60, 55, 50, 0.55)';
+    x.fillRect(0, 0, c.width, c.height);
+    x.save();
+    x.translate(c.width / 2, c.height / 2);
+    x.rotate(-0.5);
+    x.strokeStyle = '#d2463a';
+    x.lineWidth = 5;
+    x.strokeRect(-96, -24, 192, 48);
+    x.fillStyle = '#ffffff';
+    x.font = 'bold 24px Georgia, serif';
+    x.fillText(lang === 'de' ? 'HYPOTHEK' : 'MORTGAGED', 0, 2);
+    x.restore();
+  }
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.anisotropy = 4;
+  t.flipY = false;
+  return t;
 }
 
 function jailFace(deck: stadtgold.DeckId, lang: SgLang) {

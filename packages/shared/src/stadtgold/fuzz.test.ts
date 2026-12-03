@@ -57,6 +57,7 @@ function play(n: number, seed: number, settings: SettingsInput = {}, withTrades 
     }
 
     switch (s.phase) {
+      case 'orderRoll':
       case 'awaitRoll':
       case 'jailDecision': {
         if (s.phase === 'jailDecision') {

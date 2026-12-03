@@ -88,7 +88,7 @@ export function SgGame({ room, sg, sgError, myId, isHost, hostTab, onAction, onA
   /** bumped to make the dice throw themselves (Roll button) */
   const [autoThrow, setAutoThrow] = useState(0);
   const preroll = useSgPreroll();
-  const myRollDue = !!myId && game.current === myId && (game.phase === 'awaitRoll' || game.phase === 'jailDecision');
+  const myRollDue = !!myId && game.current === myId && (game.phase === 'orderRoll' || game.phase === 'awaitRoll' || game.phase === 'jailDecision');
   const canRoll = myRollDue && !busy && !throwing && !!findLegal(legal, 'roll');
 
   // ---- sending ----
@@ -218,6 +218,15 @@ export function SgGame({ room, sg, sgError, myId, isHost, hostTab, onAction, onA
           break;
         case 'auctionWon':
           defer(() => toast.success(`${name(ev.player)} ${ev.player === myId ? 'ersteigerst' : 'ersteigert'} ${sp(ev.space)}`, { description: money(ev.price) }));
+          break;
+        case 'startRollTie':
+          defer(() => toast('Gleichstand!', { description: `${ev.players.map(name).join(' und ')} würfeln nochmal (${ev.total} Augen)` }));
+          break;
+        case 'startDecided':
+          defer(() => {
+            toast.success(`${name(ev.player)} ${ev.player === myId ? 'fängst' : 'fängt'} an!`, { description: `Höchster Wurf: ${ev.rolls[ev.player]} Augen` });
+            play('cheer');
+          });
           break;
         case 'auctionNoSale':
           defer(() => toast(`${sp(ev.space)} bleibt bei der Bank`));

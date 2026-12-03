@@ -1,15 +1,15 @@
-# Stadtgold centre diorama: the little city inside the ring of spaces.
+# Stadtgold centre diorama: a whole little city inside the ring of spaces.
 # Run in Blender (assets/props.blend): builds collection "city" and exports
 # client/src/scene/stadtgold/models/city.glb plus the dice colliders in cityColliders.ts.
 #
-# Layout (three.js view from above, x right, z towards the viewer; Blender y = -z):
-#  - centre: round park (low: lawns, paths, flower beds, fountain), the dice land here
-#  - the two card decks (three (-3.25,-3.25) / (3.25,3.25)) lie on round paved plazas
-#  - downtown towers in the remaining corner on one side, the harbour with water, beach,
-#    lighthouse island, boats and a Ferris wheel pier in the opposite corner
-#  - ring road around the park, four avenues out to the stations in the middle of each side
-#  - terraced houses with shops line every street, gardens and trees fill the courtyards behind;
-#    downtown is packed with comic skyscrapers; the edge strip stays free for the landmarks
+# Districts (Blender coords, x right, y away from the players; three.js z = -y):
+#  - centre: Stadtpark, a round park where the dice land (piggy bank on the fountain), ring road
+#  - back right: downtown, a street grid packed with skyscrapers round the Goldspire
+#  - back left: the old town round the market square (chance deck): terraced houses, church, town hall
+#  - front left: the harbour basin: container port with cranes, cruise ship, pier with the Ferris
+#    wheel, fish market, lighthouse, boats (the water is its own object, animated in the game)
+#  - front right: the stadium, villas with gardens and pools, the beach promenade (community deck)
+# Everything stays inside LIMIT; the band beyond holds the street landmarks.
 import bpy, bmesh, math, random, os
 from mathutils import Matrix, Vector
 
@@ -23,20 +23,27 @@ def lin(h):
     return tuple((x / 12.92 if x <= 0.04045 else ((x + 0.055) / 1.055) ** 2.4) for x in c) + (1.0,)
 
 P = {k: lin(v) for k, v in dict(
-    pave='#d6cdb9', pave2='#e4dccb', curb='#b5a98f', asphalt='#55585e', line='#f2ede0', grass='#8fbf6a', grass2='#a5cc7c',
-    lawn='#7fb35c', path='#e6d3a6', sand='#ecd9ae', deep='#2a78a6', shallow='#5cc6cf', stone='#cfc6b4', rock='#8d8a84',
-    white='#f4efe4', red='#c8453a', cream='#efe3c8', terracotta='#c8643c', sage='#9bb08a', ochre='#d9a441', sky='#8ecae6',
-    rose='#e3a8b8', droof='#5a3a2e', slate='#4a5563', roofred='#a8452f', wood='#8a5a3a', glass='#3d4a5c', warm='#ffcf7a',
-    leaf='#5f8f4a', leaf2='#7aa05a', leaf3='#4c7d45', autumn='#d39a3c', pink='#e07aa8', yellow='#f2c94c', lav='#b7a6d6',
-    tglass1='#5d84a8', tglass2='#7fa6c4', tglass3='#4f6f8f', tglass4='#8fb9c9', frame='#e3e6ea', frame2='#c9ccd2',
-    brick='#a4503a', gold='#e0b84a', iron='#3b3f45', navy='#274c77', water='#7fcfe0', boat='#f4efe4', hull='#c8453a',
+    pave='#d9d2c3', pave2='#e8e0cf', cobble='#cdb79a', curb='#b3a892', asphalt='#4d5157', line='#f2ede0', walk='#c9c4ba',
+    grass='#7fc25a', grass2='#95cf6c', lawn='#6fb04e', path='#e8d6a8', sand='#f0dcaa', deep='#1d6fa8', shallow='#4fc8d4',
+    stone='#cfc6b4', stone2='#b9ae99', rock='#8d8a84', quay='#a9a49a', concrete='#bfbcb4', white='#f6f2ea', red='#d2463a',
+    cream='#efe3c8', terracotta='#cf6a40', sage='#9fb88d', ochre='#e0aa45', sky='#8fcbe8', rose='#e8a9bb', lav='#b9a8da',
+    mint='#a6dcc4', peach='#f3bf98', brick='#a8523a', brick2='#8e4532', droof='#5c3a2e', slate='#4a5668', roofred='#b04a32',
+    roofgreen='#5f8f6a', copper='#6fb3a0', wood='#8a5a3a', dwood='#6b4529', glass='#3d4f66', warm='#ffd27e', lamp='#fff1c4',
+    leaf='#4f9a45', leaf2='#78b04f', leaf3='#3f8240', autumn='#e0a03a', pink='#ec7fb0', yellow='#f5cc4a', orange='#f08a3a',
+    navy='#274c77', iron='#3b3f45', gold='#e6bb45', water='#7fd3e6', hull='#d2463a', hull2='#2c3e5c', pool='#5ad0ea',
+    g1='#5d8fc0', g2='#7fb2d4', g3='#466f9c', g4='#8cc3cf', g5='#9aa9b8', g6='#c2a37a', frame='#e8ebef', frame2='#cfd3d9',
+    pitch='#5fb048', pitch2='#6fc057', seat='#d2463a', seat2='#2f6db0', tank='#9a7b5a',
 ).items()}
+CONT = [P[k] for k in ('red', 'navy', 'ochre', 'sage', 'orange', 'g3', 'brick', 'mint', 'white')]
 
 class B:
     def __init__(self):
         self.bm = bmesh.new()
         self.col = self.bm.loops.layers.float_color.new('Col')
-        self.M = None  # optional local frame for box / gable
+        self.M = None  # optional local frame for box / gable / cyl
+
+    def _m(self, m):
+        return self.M @ m if self.M else m
 
     def _paint(self, verts, c):
         for f in {f for v in verts for f in v.link_faces}:
@@ -45,42 +52,40 @@ class B:
 
     def box(self, x, y, z, w, d, h, c, rz=0):
         m = Matrix.Translation((x, y, z + h / 2)) @ Matrix.Rotation(rz, 4, 'Z') @ Matrix.Diagonal((w, d, h, 1))
-        r = bmesh.ops.create_cube(self.bm, size=1, matrix=self.M @ m if self.M else m)
+        r = bmesh.ops.create_cube(self.bm, size=1, matrix=self._m(m))
         self._paint(r['verts'], c)
 
     def gable(self, x, y, z, w, d, h, c, rz=0, over=0.02):
         w2, d2 = w / 2 + over, d / 2 + over
         pts = [(-w2, -d2, 0), (w2, -d2, 0), (w2, d2, 0), (-w2, d2, 0), (-w2, 0, h), (w2, 0, h)]
         faces = [(0, 1, 5, 4), (2, 3, 4, 5), (0, 4, 3), (1, 2, 5), (0, 3, 2, 1)]
-        m = Matrix.Translation((x, y, z)) @ Matrix.Rotation(rz, 4, 'Z')
-        if self.M:
-            m = self.M @ m
+        m = self._m(Matrix.Translation((x, y, z)) @ Matrix.Rotation(rz, 4, 'Z'))
         vs = [self.bm.verts.new(m @ Vector(p)) for p in pts]
         for f in faces:
             self.bm.faces.new([vs[i] for i in f])
         self._paint(vs, c)
 
     def pyramid(self, x, y, z, w, d, h, c):
-        vs = [self.bm.verts.new((x + a, y + b, z)) for a, b in ((-w / 2, -d / 2), (w / 2, -d / 2), (w / 2, d / 2), (-w / 2, d / 2))]
-        top = self.bm.verts.new((x, y, z + h))
+        m = self._m(Matrix.Identity(4))
+        vs = [self.bm.verts.new(m @ Vector((x + a, y + b, z))) for a, b in ((-w / 2, -d / 2), (w / 2, -d / 2), (w / 2, d / 2), (-w / 2, d / 2))]
+        top = self.bm.verts.new(m @ Vector((x, y, z + h)))
         for i in range(4):
             self.bm.faces.new([vs[i], vs[(i + 1) % 4], top])
         self.bm.faces.new(list(reversed(vs)))
         self._paint(vs + [top], c)
 
-    def cyl(self, x, y, z, r, h, c, seg=16, r2=None, axis='z'):
+    def cyl(self, x, y, z, r, h, c, seg=16, r2=None, axis='z', sx=1.0, sy=1.0):
         rot = Matrix.Identity(4) if axis == 'z' else Matrix.Rotation(math.pi / 2, 4, 'Y' if axis == 'x' else 'X')
-        res = bmesh.ops.create_cone(self.bm, cap_ends=True, segments=seg, radius1=r, radius2=r if r2 is None else r2, depth=h,
-                                    matrix=Matrix.Translation((x, y, z + (h / 2 if axis == 'z' else 0))) @ rot)
+        m = Matrix.Translation((x, y, z + (h / 2 if axis == 'z' else 0))) @ Matrix.Diagonal((sx, sy, 1, 1)) @ rot
+        res = bmesh.ops.create_cone(self.bm, cap_ends=True, segments=seg, radius1=r, radius2=r if r2 is None else r2, depth=h, matrix=self._m(m))
         self._paint(res['verts'], c)
 
     def sphere(self, x, y, z, r, c, sz=1.0, seg=10):
         res = bmesh.ops.create_uvsphere(self.bm, u_segments=seg, v_segments=max(5, seg // 2), radius=r,
-                                        matrix=Matrix.Translation((x, y, z)) @ Matrix.Diagonal((1, 1, sz, 1)))
+                                        matrix=self._m(Matrix.Translation((x, y, z)) @ Matrix.Diagonal((1, 1, sz, 1))))
         self._paint(res['verts'], c)
 
     def poly(self, pts, z, c, centre=None, cc=None):
-        """flat polygon at height z; with a centre point: a fan, the centre coloured cc"""
         if centre is None:
             vs = [self.bm.verts.new((p[0], p[1], z)) for p in pts]
             f = self.bm.faces.new(vs)
@@ -95,11 +100,14 @@ class B:
             for l in f.loops:
                 l[self.col] = cc if l.vert is cv else c
 
-    def ring(self, x, y, r0, r1, z, c, seg=64):
-        a = [self.bm.verts.new((x + math.cos(t) * r0, y + math.sin(t) * r0, z)) for t in (i / seg * math.tau for i in range(seg))]
-        b = [self.bm.verts.new((x + math.cos(t) * r1, y + math.sin(t) * r1, z)) for t in (i / seg * math.tau for i in range(seg))]
+    def ring(self, x, y, r0, r1, z, c, seg=64, a0=0.0, a1=math.tau):
+        full = a1 - a0 >= math.tau - 1e-6
+        n = seg if full else seg + 1
+        ang = [a0 + (a1 - a0) * i / seg for i in range(n)]
+        a = [self.bm.verts.new((x + math.cos(t) * r0, y + math.sin(t) * r0, z)) for t in ang]
+        b = [self.bm.verts.new((x + math.cos(t) * r1, y + math.sin(t) * r1, z)) for t in ang]
         for i in range(seg):
-            j = (i + 1) % seg
+            j = (i + 1) % n
             self.bm.faces.new([a[i], a[j], b[j], b[i]])
         self._paint(a + b, c)
 
@@ -123,62 +131,136 @@ def collide(x, y, w, d, h, rz=0):
     COLL.append((x, y, w / 2, d / 2, h, rz))
 
 E = 5.85      # half of the centre panel
-INNER = 4.38  # city content stays inside; the band beyond (4.5-5.85) holds the street landmarks
+LIMIT = 4.05  # city content stays inside; the band beyond holds the street landmarks
 PARK_R = 1.8
 ROAD_R0, ROAD_R1 = 1.86, 2.16
 AVE = 0.17    # half width of the avenues
-DECKS = [(-2.75, 2.75), (2.75, -2.75)]  # Blender coords of the card decks
-PLAZA_R = 1.1
-WATER_C = (-3.25, -3.25)
-S = 1.5  # scale of houses, trees and harbour props against the figures (0.76 tall)
+DECKS = [(-2.75, 2.75), (2.75, -2.75)]  # card decks (chance: old town, community: beach side)
+# the squares the card decks lie on: rectangles along the decks (long side towards the centre / corner)
+PL_IN = [(1.2, 0.9), (1.12, 0.84)]   # paved part (half length, half width) per deck
+PL_OUT = [(1.2, 0.9), (1.42, 1.14)]  # with the beach round the community square
+UD = (math.sqrt(0.5), -math.sqrt(0.5))  # a deck's long axis (Blender)
+VD = (math.sqrt(0.5), math.sqrt(0.5))
 
-def water_r(t, extra=0.0):
-    return 1.55 + 0.18 * math.sin(3 * t) + 0.1 * math.cos(5 * t + 1) + extra
+def plaza_pt(k, u, v):
+    dx, dy = DECKS[k]
+    return dx + u * UD[0] + v * VD[0], dy + u * UD[1] + v * VD[1]
 
-def in_water(x, y, margin=0.0):
-    dx, dy = x - WATER_C[0], y - WATER_C[1]
-    return math.hypot(dx, dy) < water_r(math.atan2(dy, dx), margin)
+def clip_square(pts, L):
+    """clip a convex polygon to |x|, |y| <= L (the squares must not reach into the landmark band)"""
+    for axis, sign in ((0, 1), (0, -1), (1, 1), (1, -1)):
+        out = []
+        for i, a in enumerate(pts):
+            c = pts[i - 1]
+            ina, inc = sign * a[axis] <= L, sign * c[axis] <= L
+            if ina != inc:
+                t = (sign * L - c[axis]) / (a[axis] - c[axis])
+                out.append((c[0] + (a[0] - c[0]) * t, c[1] + (a[1] - c[1]) * t))
+            if ina:
+                out.append(a)
+        pts = out
+    return pts
 
-def free_spot(x, y, clear):
-    """land for a building: not park / ring road / avenues / plazas / water / edge strip"""
-    if max(abs(x), abs(y)) > INNER - clear:
+def plaza_rect(k, hl, hw):
+    return clip_square([plaza_pt(k, su * hl, sv * hw) for su, sv in ((-1, -1), (1, -1), (1, 1), (-1, 1))], LIMIT)
+
+def inside(p, m=0.06):
+    return max(abs(p[0]), abs(p[1])) <= LIMIT - m
+
+def in_plaza(x, y, m=0.0):
+    for k, (dx, dy) in enumerate(DECKS):
+        rx, ry = x - dx, y - dy
+        u, v = rx * UD[0] + ry * UD[1], rx * VD[0] + ry * VD[1]
+        if abs(u) < PL_OUT[k][0] + m and abs(v) < PL_OUT[k][1] + m:
+            return True
+    return False
+
+# yaw of a building whose front looks at the square from its long side sv (+1 / -1) or end su
+SIDE_RZ = {1: -math.pi / 4, -1: 3 * math.pi / 4}
+END_RZ = {1: -3 * math.pi / 4, -1: math.pi / 4}
+S = 1.5       # trees against the figures
+FLC = 0.22    # storey of the old houses
+
+# ---- occupancy (keeps buildings, trees and props apart)
+CELL = 0.04
+occ = set()
+
+def _cells(x, y, w, d, rz=0.0, pad=0.0):
+    c, s = math.cos(rz), math.sin(rz)
+    hw, hd = w / 2 + pad, d / 2 + pad
+    r = math.hypot(hw, hd)
+    out = []
+    for i in range(int((x - r) / CELL) - 1, int((x + r) / CELL) + 2):
+        for j in range(int((y - r) / CELL) - 1, int((y + r) / CELL) + 2):
+            px, py = i * CELL - x, j * CELL - y
+            if abs(px * c + py * s) <= hw and abs(-px * s + py * c) <= hd:
+                out.append((i, j))
+    return out
+
+def claim(x, y, w, d, rz=0.0):
+    occ.update(_cells(x, y, w, d, rz, 0.01))
+
+def land_ok(px, py):
+    """a point on dry, built-up land (not park, roads, plazas, water, edge band)"""
+    if max(abs(px), abs(py)) > LIMIT:
         return False
-    if math.hypot(x, y) < ROAD_R1 + 0.2 + clear:
+    if math.hypot(px, py) < ROAD_R1 + 0.1:
         return False
-    if abs(x) < AVE + 0.12 + clear or abs(y) < AVE + 0.12 + clear:
+    if abs(px) < AVE + 0.1 or abs(py) < AVE + 0.1:
         return False
-    for dx, dy in DECKS:
-        if math.hypot(x - dx, y - dy) < PLAZA_R + 0.15 + clear:
-            return False
-    if in_water(x, y, 0.3 + clear):
+    if in_plaza(px, py, 0.06):
+        return False
+    if in_water(px, py):
         return False
     return True
 
-# ------------------------------------------------------------------ ground
+def fits(x, y, w, d, rz=0.0):
+    c, s = math.cos(rz), math.sin(rz)
+    for u in (-1, 0, 1):
+        for v in (-1, 0, 1):
+            if not land_ok(x + u * w / 2 * c - v * d / 2 * s, y + u * w / 2 * s + v * d / 2 * c):
+                return False
+    return not any(cell in occ for cell in _cells(x, y, w, d, rz))
+
+# ---- the harbour basin (front left): a rounded rectangle of water with quays
+WX0, WX1, WY0, WY1, WRAD = -3.98, -1.5, -3.98, -1.5, 0.55
+
+def in_water(x, y, margin=0.06):
+    """inside the basin (plus a quay margin)"""
+    cx = min(max(x, WX0 + WRAD), WX1 - WRAD)
+    cy = min(max(y, WY0 + WRAD), WY1 - WRAD)
+    if math.hypot(x - cx, y - cy) > WRAD + margin:
+        return False
+    return math.hypot(x, y) > ROAD_R1 + 0.25 - margin
+
+def basin_outline(inset=0.0, n=14):
+    pts = []
+    corners = [(WX1 - WRAD, WY1 - WRAD, 0), (WX0 + WRAD, WY1 - WRAD, 90), (WX0 + WRAD, WY0 + WRAD, 180), (WX1 - WRAD, WY0 + WRAD, 270)]
+    for cx, cy, a0 in corners:
+        for k in range(n + 1):
+            a = math.radians(a0 + 90 * k / n)
+            pts.append((cx + math.cos(a) * (WRAD - inset), cy + math.sin(a) * (WRAD - inset)))
+    # the inner corner bends round the ring road
+    out = []
+    for x, y in pts:
+        r = math.hypot(x, y)
+        lim = ROAD_R1 + 0.25 + inset
+        if r < lim:
+            x, y = x / r * lim, y / r * lim
+        out.append((x, y))
+    return out
+
+# =================================================================== ground
 g = B()
 g.box(0, 0, 0, 2 * E, 2 * E, 0.006, P['pave'])
-# curb around the panel
 for sx, sy, w, d in ((0, E - 0.04, 2 * E, 0.08), (0, -E + 0.04, 2 * E, 0.08), (E - 0.04, 0, 0.08, 2 * E), (-E + 0.04, 0, 0.08, 2 * E)):
     g.box(sx, sy, 0, w, d, 0.016, P['curb'])
-# lawns in the residential quadrants (big soft patches)
-for qx, qy in ((-1, 1), (1, -1)):
-    g.poly([(qx * 0.4, qy * 0.4), (qx * INNER, qy * 0.4), (qx * INNER, qy * INNER), (qx * 0.4, qy * INNER)], 0.0068, P['grass2'])
-# harbour: beach, then water (deep in the middle, turquoise at the shore)
-def blob(extra, clampv):
-    pts = []
-    for i in range(72):
-        t = i / 72 * math.tau
-        r = water_r(t, extra)
-        x, y = WATER_C[0] + math.cos(t) * r, WATER_C[1] + math.sin(t) * r
-        x, y = min(x, -0.3 - clampv), min(y, -0.3 - clampv)
-        x, y = max(x, -INNER + 0.1 - clampv), max(y, -INNER + 0.1 - clampv)
-        rr = math.hypot(x, y)
-        if rr < 2.35 + clampv:
-            x, y = x / rr * (2.35 + clampv), y / rr * (2.35 + clampv)
-        pts.append((x, y))
-    return pts
-g.poly(blob(0.2, 0.0), 0.0072, P['sand'], centre=WATER_C, cc=P['sand'])
-g.poly(blob(0.0, 0.15), 0.0078, P['shallow'], centre=WATER_C, cc=P['deep'])
+# district grounds
+Q = LIMIT + 0.05
+g.poly([(0.2, 0.2), (Q, 0.2), (Q, Q), (0.2, Q)], 0.0064, P['concrete'])      # downtown
+g.poly([(-0.2, 0.2), (-0.2, Q), (-Q, Q), (-Q, 0.2)], 0.0064, P['cobble'])    # old town
+g.poly([(0.2, -0.2), (0.2, -Q), (Q, -Q), (Q, -0.2)], 0.0064, P['grass2'])    # villas / stadium
+g.poly([(-0.2, -0.2), (-Q, -0.2), (-Q, -Q), (-0.2, -Q)], 0.0064, P['quay'])  # harbour
 # park
 g.disc(0, 0, PARK_R, 0.0072, P['grass'], seg=72)
 g.ring(0, 0, 0.9, 1.04, 0.0078, P['path'], seg=56)
@@ -190,36 +272,70 @@ for (fx, fy), c in zip(((0.58, 0.58), (-0.58, 0.58), (-0.58, -0.58), (0.58, -0.5
         a = k / 7 * math.tau
         g.sphere(fx + math.cos(a) * 0.15, fy + math.sin(a) * 0.15, 0.02, 0.035, c, sz=0.7, seg=6)
     g.sphere(fx, fy, 0.025, 0.045, c, sz=0.7, seg=6)
-# fountain
 g.cyl(0, 0, 0.007, 0.34, 0.045, P['stone'], seg=28)
 g.disc(0, 0, 0.29, 0.053, P['water'], seg=28)
 g.cyl(0, 0, 0.05, 0.05, 0.08, P['stone'], seg=12)
 g.cyl(0, 0, 0.13, 0.12, 0.02, P['stone'], seg=16)
-g.cyl(0, 0, 0.15, 0.02, 0.1, P['water'], seg=8)
 collide(0, 0, 0.68, 0.68, 0.06)
-# ring road + avenues with dashed centre lines
-g.ring(0, 0, ROAD_R0, ROAD_R1, 0.0082, P['asphalt'], seg=72)
-for i in range(36):
-    a = i / 36 * math.tau
+# roads: ring, four avenues, the downtown grid; sidewalks along them
+g.ring(0, 0, ROAD_R0 - 0.05, ROAD_R0, 0.0084, P['walk'], seg=96)
+g.ring(0, 0, ROAD_R1, ROAD_R1 + 0.06, 0.0084, P['walk'], seg=96)
+g.ring(0, 0, ROAD_R0, ROAD_R1, 0.0082, P['asphalt'], seg=96)
+for i in range(48):
+    a = i / 48 * math.tau
     r = (ROAD_R0 + ROAD_R1) / 2
-    g.box(math.cos(a) * r, math.sin(a) * r, 0.0083, 0.1, 0.018, 0.0004, P['line'], rz=a + math.pi / 2)
+    g.box(math.cos(a) * r, math.sin(a) * r, 0.0083, 0.09, 0.014, 0.0004, P['line'], rz=a + math.pi / 2)
+
+def street(x0, y0, x1, y1, hw=AVE, dash=True):
+    L = math.hypot(x1 - x0, y1 - y0)
+    a = math.atan2(y1 - y0, x1 - x0)
+    mx, my = (x0 + x1) / 2, (y0 + y1) / 2
+    g.box(mx, my, 0.0080, L, 2 * hw + 0.1, 0.0004, P['walk'], rz=a)
+    g.box(mx, my, 0.0081, L, 2 * hw, 0.0004, P['asphalt'], rz=a)
+    if dash:
+        s = 0.15
+        while s < L - 0.1:
+            g.box(x0 + math.cos(a) * s, y0 + math.sin(a) * s, 0.0083, 0.11, 0.014, 0.0004, P['line'], rz=a)
+            s += 0.28
+
 for k in range(4):
     a = k * math.pi / 2
     ca, sa = math.cos(a), math.sin(a)
-    L0, L1 = ROAD_R1 - 0.02, INNER - 0.05
-    mid = (L0 + L1) / 2
-    g.box(ca * mid, sa * mid, 0.0081, L1 - L0, 2 * AVE, 0.0004, P['asphalt'], rz=a)
-    s = L0 + 0.2
-    while s < L1 - 0.1:
-        g.box(ca * s, sa * s, 0.0083, 0.12, 0.018, 0.0004, P['line'], rz=a)
-        s += 0.3
-# deck plazas: paved rounds with a border and lamps
-for dx, dy in DECKS:
-    g.disc(dx, dy, PLAZA_R + 0.08, 0.0075, P['curb'], seg=48)
-    g.disc(dx, dy, PLAZA_R, 0.0079, P['pave2'], seg=48)
+    street(ca * (ROAD_R1 - 0.02), sa * (ROAD_R1 - 0.02), ca * LIMIT, sa * LIMIT)
+DT_ST = (1.52, 2.78)  # downtown cross streets
+DT_HW = 0.11
+for v in DT_ST:
+    y0 = math.sqrt(max(0.0, (ROAD_R1 - 0.02) ** 2 - v * v)) if v < ROAD_R1 else AVE
+    street(v, max(AVE, y0), v, LIMIT, DT_HW)
+    street(max(AVE, y0), v, LIMIT, v, DT_HW)
+    # zebra crossings where the grid meets the avenues
+    for k in range(5):
+        g.box(v - 0.08 + k * 0.04, AVE + 0.05, 0.0084, 0.02, 0.07, 0.0004, P['line'])
+        g.box(AVE + 0.05, v - 0.08 + k * 0.04, 0.0084, 0.07, 0.02, 0.0004, P['line'])
+# deck plazas: the market square (old town) and the beach promenade
+for k, c1 in ((0, P['cobble']), (1, P['curb'])):
+    hl, hw = PL_OUT[k]
+    if k == 1:
+        g.poly(plaza_rect(k, hl, hw), 0.0076, P['sand'])
+    hl, hw = PL_IN[k]
+    g.poly(plaza_rect(k, hl + 0.05, hw + 0.05), 0.0077, P['curb'])
+    g.poly(plaza_rect(k, hl, hw), 0.0079, P['pave2'])
+    for inset in (0.12, 0.2):
+        pts = plaza_rect(k, hl - inset, hw - inset)
+        for (ax, ay), (bx, by) in zip(pts, pts[1:] + pts[:1]):
+            if math.hypot(bx - ax, by - ay) < 0.05:
+                continue
+            g.box((ax + bx) / 2, (ay + by) / 2, 0.0081, math.hypot(bx - ax, by - ay) + 0.03, 0.03, 0.0004, c1, rz=math.atan2(by - ay, bx - ax))
+# harbour: quay edge round the basin
+g.poly(basin_outline(-0.07), 0.0068, P['stone2'])
 GROUND = g
 
-# ------------------------------------------------------------------ props: trees, lamps
+# the water is its own object (animated waves in the game); colour: deep in the middle, light at the quays
+wt = B()
+wt.poly(basin_outline(0.0), 0.0074, P['shallow'], centre=((WX0 + WX1) / 2, (WY0 + WY1) / 2), cc=P['deep'])
+WATER = wt
+
+# =================================================================== props
 b = B()
 
 def tree(x, y, s=1.0, kind=None):
@@ -232,6 +348,12 @@ def tree(x, y, s=1.0, kind=None):
     elif kind == 'cone':
         b.cyl(x, y, 0.09 * s, 0.1 * s, 0.3 * s, leaf, seg=8, r2=0.0)
         top = 0.39 * s
+    elif kind == 'palm':
+        b.cyl(x, y, 0, 0.016 * s, 0.34 * s, P['wood'], seg=6, r2=0.011 * s)
+        for k in range(6):
+            a = k / 6 * math.tau
+            b.box(x + math.cos(a) * 0.07 * s, y + math.sin(a) * 0.07 * s, 0.31 * s, 0.15 * s, 0.035 * s, 0.012 * s, P['leaf2'], rz=a)
+        top = 0.36 * s
     else:
         b.sphere(x, y, 0.19 * s, 0.1 * s, leaf, seg=9)
         b.sphere(x + 0.04 * s, y - 0.03 * s, 0.29 * s, 0.075 * s, leaf, seg=8)
@@ -240,10 +362,23 @@ def tree(x, y, s=1.0, kind=None):
 
 def lamp(x, y):
     b.cyl(x, y, 0, 0.012, 0.3, P['iron'], seg=6)
-    b.box(x, y, 0.3, 0.05, 0.05, 0.05, P['warm'])
+    b.box(x, y, 0.3, 0.05, 0.05, 0.05, P['lamp'])
     b.pyramid(x, y, 0.35, 0.06, 0.06, 0.03, P['iron'])
 
-# park trees on a ring between the paths and the road (gaps where the paths leave)
+CAR_COLS = [P[k] for k in ('red', 'yellow', 'sky', 'white', 'navy', 'orange', 'mint', 'yellow')]
+
+def car(x, y, a, c=None):
+    c = c or rng.choice(CAR_COLS)
+    b.M = Matrix.Translation((x, y, 0)) @ Matrix.Rotation(a, 4, 'Z')
+    b.box(0, 0, 0.012, 0.15, 0.075, 0.035, c)
+    b.box(-0.01, 0, 0.047, 0.08, 0.066, 0.03, P['glass'])
+    b.box(-0.01, 0, 0.077, 0.08, 0.066, 0.006, c)
+    for sx in (-0.045, 0.045):
+        for sy in (-0.038, 0.038):
+            b.box(sx, sy, 0, 0.03, 0.012, 0.026, P['iron'])
+    b.M = None
+
+# park: trees, benches; lamps on the plazas
 for i in range(20):
     a = (i + 0.5) / 20 * math.tau
     if min(abs(((a + math.pi / 4) % (math.pi / 2)) - math.pi / 4), 9) < 0.14:
@@ -253,81 +388,462 @@ for i in range(20):
 for k in range(4):
     a = k * math.pi / 2 + math.pi / 4
     b.box(math.cos(a) * 1.2, math.sin(a) * 1.2, 0, 0.22, 0.06, 0.04, P['wood'], rz=a + math.pi / 2)
-for dx, dy in DECKS:
-    for k in range(8):
-        a = k / 8 * math.tau + 0.2
-        lamp(dx + math.cos(a) * (PLAZA_R - 0.08), dy + math.sin(a) * (PLAZA_R - 0.08))
-# trees along the avenues
+for k in range(2):
+    hl, hw = PL_IN[k]
+    for su in (-1, 1):
+        for sv in (-1, 0, 1):
+            if inside(plaza_pt(k, su * (hl - 0.04), sv * (hw - 0.04))):
+                lamp(*plaza_pt(k, su * (hl - 0.04), sv * (hw - 0.04)))
+    for sv in (-1, 1):
+        lamp(*plaza_pt(k, 0, sv * (hw - 0.04)))
+# traffic
+for i in range(16):
+    a = i / 16 * math.tau + rng.uniform(-0.1, 0.1)
+    r = ROAD_R0 + 0.075 if i % 2 else ROAD_R1 - 0.075
+    car(math.cos(a) * r, math.sin(a) * r, a + (math.pi / 2 if i % 2 else -math.pi / 2))
+for k in range(4):
+    a = k * math.pi / 2
+    for s in (2.6, 3.3):
+        side = rng.choice((-1, 1))
+        car(math.cos(a) * s - math.sin(a) * side * 0.08, math.sin(a) * s + math.cos(a) * side * 0.08, a + (0 if side < 0 else math.pi))
+for v in DT_ST:
+    for s in (2.2, 3.5):
+        car(v + 0.05, s, math.pi / 2, P['yellow'])
+        car(s, v - 0.05, 0)
+# avenue trees (where there is land beside the road)
 for k in range(4):
     a = k * math.pi / 2
     ca, sa = math.cos(a), math.sin(a)
-    s = 2.6
-    while s < INNER - 0.3:
+    s = 2.5
+    while s < LIMIT - 0.2:
         for side in (-1, 1):
-            x, y = ca * s - sa * side * (AVE + 0.13), sa * s + ca * side * (AVE + 0.13)
-            if not in_water(x, y, 0.1):
-                tree(x, y, 0.75 * S, 'round')
-        s += 0.6
+            x, y = ca * s - sa * side * (AVE + 0.1), sa * s + ca * side * (AVE + 0.1)
+            if not in_water(x, y, 0.15) and not (x > 0 and y > 0):
+                tree(x, y, 0.6 * S, 'round')
+        s += 0.55
 
-# ------------------------------------------------------------------ harbour
-# lighthouse on a rock island
-lx, ly = -3.65, -3.7
-for k in range(6):
-    a = k / 6 * math.tau
-    b.sphere(lx + math.cos(a) * 0.2, ly + math.sin(a) * 0.2, 0.0, 0.17, P['rock'], sz=0.55, seg=8)
-b.sphere(lx, ly, 0.02, 0.24, P['rock'], sz=0.5, seg=8)
-for k in range(5):
-    b.cyl(lx, ly, 0.08 + k * 0.2, 0.15 - k * 0.012, 0.2, P['white'] if k % 2 == 0 else P['red'], seg=16)
-b.cyl(lx, ly, 1.08, 0.15, 0.03, P['iron'], seg=16)
-b.cyl(lx, ly, 1.11, 0.09, 0.13, P['warm'], seg=12)
-b.cyl(lx, ly, 1.24, 0.12, 0.14, P['red'], seg=14, r2=0.0)
-collide(lx, ly, 0.6, 0.6, 1.4)
+# =================================================================== buildings
+WALLS = [P[k] for k in ('cream', 'terracotta', 'sage', 'ochre', 'sky', 'rose', 'white', 'lav', 'mint', 'peach', 'brick', 'cream')]
+ROOFS = [P[k] for k in ('droof', 'slate', 'roofred', 'roofred', 'slate', 'droof', 'roofgreen')]
+AWN = [(P['red'], P['white']), (P['navy'], P['white']), (P['leaf3'], P['cream']), (P['ochre'], P['white']), (P['pink'], P['white'])]
 
-def boat(x, y, rz, s=1.0, big=False):
-    m = Matrix.Rotation(rz, 4, 'Z')
-    def at(lx, ly):
-        v = m @ Vector((lx, ly, 0))
-        return x + v.x, y + v.y
-    b.box(x, y, 0.0, 0.34 * s, 0.13 * s, 0.05 * s, P['hull'], rz=rz)
-    b.box(x, y, 0.05 * s, 0.34 * s, 0.13 * s, 0.015 * s, P['boat'], rz=rz)
-    if big:
-        cx, cy = at(-0.03 * s, 0)
-        b.box(cx, cy, 0.065 * s, 0.18 * s, 0.1 * s, 0.07 * s, P['white'], rz=rz)
-        fx, fy = at(0.02 * s, 0)
-        b.cyl(fx, fy, 0.135 * s, 0.018 * s, 0.07 * s, P['red'], seg=8)
+def rowhouse(x, y, rz, w, d, floors, wall=None, shop=0.5):
+    """a terraced town house, its front (local -y) on the street"""
+    wall = wall or rng.choice(WALLS)
+    roofc = rng.choice(ROOFS)
+    H = floors * FLC
+    b.M = Matrix.Translation((x, y, 0)) @ Matrix.Rotation(rz, 4, 'Z')
+    b.box(0, 0, 0, w, d, H, wall)
+    b.box(0, 0, 0, w + 0.008, d + 0.008, 0.03, P['stone'])
+    b.box(0, 0, H, w + 0.016, d + 0.016, 0.02, P['white'])
+    yf = -d / 2
+    n = max(1, round(w / 0.12))
+    for f in range(1, floors):
+        z = f * FLC + 0.06
+        b.box(0, yf - 0.002, z - 0.013, w * 0.9, 0.008, 0.011, P['white'])
+        for k in range(n):
+            lx = (k - (n - 1) / 2) * (w * 0.8 / n)
+            b.box(lx, yf - 0.004, z, 0.05, 0.008, 0.1, P['warm'] if rng.random() < 0.25 else P['glass'])
+    if rng.random() < shop:
+        b.box(-w * 0.12, yf - 0.004, 0.04, w * 0.6, 0.008, 0.12, P['warm'])
+        b.box(w * 0.34, yf - 0.004, 0.03, 0.055, 0.008, 0.14, P['wood'])
+        c1, c2 = rng.choice(AWN)
+        ns = max(3, int(w * 0.6 / 0.04))
+        for k in range(ns):
+            b.box(-w * 0.42 + w * 0.6 * (k + 0.5) / ns, yf - 0.042, 0.165, w * 0.6 / ns, 0.084, 0.013, c1 if k % 2 == 0 else c2)
     else:
-        mx, my = at(0.02 * s, 0)
-        b.cyl(mx, my, 0.06 * s, 0.006 * s, 0.26 * s, P['wood'], seg=5)
-        sx, sy = at(-0.04 * s, 0)
-        b.box(sx, sy, 0.09 * s, 0.1 * s, 0.006 * s, 0.17 * s, P['white'], rz=rz)
-    collide(x, y, 0.34 * s, 0.14 * s, 0.2 * s, rz)
+        b.box(0, yf - 0.004, 0.03, 0.06, 0.008, 0.14, P['wood'])
+        b.box(0, yf - 0.028, 0.0, 0.1, 0.045, 0.02, P['stone'])
+        if w > 0.28:
+            for s_ in (-1, 1):
+                b.box(s_ * w * 0.3, yf - 0.004, 0.06, 0.05, 0.008, 0.1, P['glass'])
+    kind = rng.choice(('gable', 'gable', 'front', 'step', 'flat', 'mansard'))
+    z0 = H + 0.02
+    if kind == 'gable':
+        rh = 0.11 + d * 0.28
+        b.gable(0, 0, z0, w, d, rh, roofc, over=0.014)
+    elif kind in ('front', 'step'):
+        rh = 0.13 + w * 0.5
+        if kind == 'front':
+            b.gable(0, 0, z0, d, w, rh, roofc, rz=math.pi / 2, over=0.014)
+        else:
+            # stepped gable: the wall climbs in steps in front of the roof
+            b.gable(0, 0.01, z0, d - 0.02, w - 0.04, rh * 0.9, roofc, rz=math.pi / 2, over=0.0)
+            for k in range(4):
+                sw = w * (1 - k / 4.4)
+                b.box(0, yf + 0.012, z0 + k * rh / 4, sw, 0.024, rh / 4 + 0.004, wall)
+            b.box(0, yf + 0.012, z0 + rh, 0.05, 0.024, 0.03, P['white'])
+            b.box(0, yf - 0.002, z0 + rh * 0.35, 0.05, 0.008, 0.07, P['glass'])
+    elif kind == 'mansard':
+        rh = 0.13
+        b.box(0, 0.01, z0, w - 0.03, d - 0.05, rh, roofc)
+        for k in range(n):
+            b.box((k - (n - 1) / 2) * (w * 0.8 / n), yf + 0.024, z0 + 0.03, 0.045, 0.012, 0.07, P['glass'])
+    else:
+        rh = 0.045
+        b.box(0, 0, z0, w, d, rh, P['stone'])
+        if rng.random() < 0.5:
+            b.cyl(w * 0.2, d * 0.1, z0 + rh, 0.04, 0.09, P['tank'], seg=8)
+    if kind not in ('flat',) and rng.random() < 0.5:
+        b.box(w * 0.28, d * 0.2, z0, 0.045, 0.045, rh + 0.05, P['brick'])
+    b.M = None
+    collide(x, y, w, d, H + rh, rz)
 
-boat(-2.55, -2.25, 0.5, S)
-boat(-4.0, -2.55, 2.2, S)
-boat(-2.55, -4.05, -0.3, S)
-boat(-3.1, -3.0, 0.785, 1.4 * S, big=True)
+def frontage(pts, face, floors, depth=(0.32, 0.44), wall=None, shop=0.5):
+    """a terrace along the street line `pts`; face(x, y) = yaw whose local -y looks at the street"""
+    for (ax, ay), (bx, by) in zip(pts, pts[1:]):
+        L = math.hypot(bx - ax, by - ay)
+        ux, uy = (bx - ax) / L, (by - ay) / L
+        t = 0.0
+        while True:
+            w = rng.uniform(0.22, 0.34)
+            if t + w > L:
+                break
+            d = rng.uniform(*depth)
+            cx, cy = ax + ux * (t + w / 2), ay + uy * (t + w / 2)
+            rz = face(cx, cy)
+            nx, ny = math.sin(rz), -math.cos(rz)
+            hx, hy = cx - nx * d / 2, cy - ny * d / 2
+            if fits(hx, hy, w - 0.01, d, rz):
+                claim(hx, hy, w, d, rz)
+                rowhouse(hx, hy, rz, w - 0.005, d, rng.randint(*floors), wall, shop)
+            t += w
+
+def toward(px, py):
+    return lambda x, y: math.atan2(px - x, -(py - y))
+
+def fixed(rz):
+    return lambda x, y: rz
+
+def arc(cx, cy, r, a0, a1, n=48):
+    return [(cx + math.cos(a0 + (a1 - a0) * k / n) * r, cy + math.sin(a0 + (a1 - a0) * k / n) * r) for k in range(n + 1)]
+
+# ------------------------------------------------------------------- downtown (back right)
+GLASS = [(P['g1'], P['frame']), (P['g2'], P['frame2']), (P['g3'], P['frame']), (P['g4'], P['frame2']), (P['g5'], P['frame']), (P['g6'], P['white'])]
+
+def mullions(x, y, z0, w, d, h, c, step=0.1):
+    """thin vertical frames over the glass, the whole height in one piece each"""
+    for side in (-1, 1):
+        n = max(1, int(w / step))
+        for k in range(1, n):
+            b.box(x - w / 2 + w * k / n, y + side * (d / 2 + 0.004), z0, 0.012, 0.008, h, c)
+        n = max(1, int(d / step))
+        for k in range(1, n):
+            b.box(x + side * (w / 2 + 0.004), y - d / 2 + d * k / n, z0, 0.008, 0.012, h, c)
+
+def banded(x, y, z0, w, d, h, glass, frame, lit=0.1, floor=0.12):
+    n = max(2, int(h / floor))
+    fh = h / n
+    for k in range(n):
+        b.box(x, y, z0 + k * fh, w, d, fh * 0.72, P['warm'] if rng.random() < lit else glass)
+        b.box(x, y, z0 + k * fh + fh * 0.72, w + 0.012, d + 0.012, fh * 0.28, frame)
+    mullions(x, y, z0, w, d, h, frame)
+
+def podium(x, y, w, d):
+    b.box(x, y, 0, w + 0.05, d + 0.05, 0.05, P['stone'])
+    b.box(x, y, 0.05, w + 0.06, d + 0.06, 0.1, P['warm'])
+    b.box(x, y, 0.15, w + 0.08, d + 0.08, 0.03, P['gold'])
+    return 0.18
+
+def skyscraper(x, y, w, d, h):
+    glass, frame = rng.choice(GLASS)
+    kind = rng.choice(('setback', 'setback', 'deco', 'round', 'slab', 'twin', 'brick', 'heli'))
+    z = podium(x, y, w, d)
+    top = h
+    if kind == 'setback':
+        body = h - z
+        for f, frac in ((1.0, 0.55), (0.76, 0.28), (0.52, 0.17)):
+            banded(x, y, z, w * f, d * f, body * frac, glass, frame)
+            z += body * frac
+            b.box(x, y, z, w * f + 0.03, d * f + 0.03, 0.024, P['gold'])
+        b.cyl(x, y, h, 0.013, 0.4, P['iron'], seg=6)
+        b.sphere(x, y, h + 0.42, 0.032, P['red'], seg=6)
+        top = h + 0.45
+    elif kind == 'deco':
+        banded(x, y, z, w, d, h * 0.75 - z, glass, frame)
+        z = h * 0.75
+        for k in range(4):
+            f = 0.92 - k * 0.2
+            b.box(x, y, z, w * f, d * f, 0.09, P['gold'] if k % 2 == 0 else P['cream'])
+            z += 0.09
+        b.pyramid(x, y, z, w * 0.18, d * 0.18, 0.45, P['gold'])
+        top = z + 0.45
+    elif kind == 'round':
+        n = max(2, int((h - z) / 0.12))
+        fh = (h - z) / n
+        r = min(w, d) / 2
+        for k in range(n):
+            b.cyl(x, y, z + k * fh, r, fh * 0.72, P['warm'] if rng.random() < 0.1 else glass, seg=16)
+            b.cyl(x, y, z + k * fh + fh * 0.72, r + 0.01, fh * 0.28, frame, seg=16)
+        b.cyl(x, y, h, r + 0.02, 0.03, P['gold'], seg=16)
+        b.sphere(x, y, h + 0.03, r * 0.85, glass, sz=0.6, seg=12)
+        top = h + r * 0.55
+    elif kind == 'twin':
+        for sx in (-1, 1):
+            hh = h - z - (0.25 if sx > 0 else 0)
+            banded(x + sx * w * 0.27, y, z, w * 0.42, d, hh, glass, frame)
+            b.box(x + sx * w * 0.27, y, z + hh, w * 0.42 + 0.02, d + 0.02, 0.03, P['gold'])
+        b.box(x, y, z + (h - z) * 0.55, w * 0.2, d * 0.5, 0.1, frame)  # sky bridge
+    elif kind == 'brick':
+        h = min(h, 2.4)
+        c = rng.choice((P['brick'], P['brick2'], P['cream']))
+        b.box(x, y, z, w, d, h - z, c)
+        n = int((h - z) / 0.11)
+        for k in range(n):
+            for s in (-1, 1):
+                b.box(x, y + s * (d / 2 + 0.003), z + 0.04 + k * 0.11, w * 0.82, 0.006, 0.05, P['warm'] if rng.random() < 0.15 else P['glass'])
+                b.box(x + s * (w / 2 + 0.003), y, z + 0.04 + k * 0.11, 0.006, d * 0.82, 0.05, P['glass'])
+        b.box(x, y, h, w + 0.03, d + 0.03, 0.04, P['stone'])
+        for sx, sy in ((0.22, 0.2), (-0.2, -0.18)):
+            b.cyl(x + w * sx, y + d * sy, h + 0.04, 0.045, 0.05, P['iron'], seg=6)
+            b.cyl(x + w * sx, y + d * sy, h + 0.09, 0.055, 0.1, P['tank'], seg=10)
+            b.cyl(x + w * sx, y + d * sy, h + 0.19, 0.06, 0.05, P['droof'], seg=10, r2=0.0)
+        top = h + 0.25
+    elif kind == 'heli':
+        banded(x, y, z, w, d, h - z, glass, frame)
+        b.box(x, y, h, w + 0.02, d + 0.02, 0.03, frame)
+        b.cyl(x, y, h + 0.03, min(w, d) * 0.38, 0.012, P['asphalt'], seg=20)
+        b.box(x - 0.035, y, h + 0.042, 0.016, 0.12, 0.004, P['white'])
+        b.box(x + 0.035, y, h + 0.042, 0.016, 0.12, 0.004, P['white'])
+        b.box(x, y, h + 0.042, 0.07, 0.016, 0.004, P['white'])
+        top = h + 0.05
+    else:
+        banded(x, y, z, w, d, h - z, glass, frame)
+        b.box(x, y, h, w + 0.03, d + 0.03, 0.03, P['gold'])
+        b.box(x + w * 0.15, y, h + 0.03, w * 0.35, d * 0.4, 0.12, P['frame2'])
+        b.box(x - w * 0.22, y + d * 0.2, h + 0.03, 0.09, 0.09, 0.16, P['red'])
+        top = h + 0.2
+    collide(x, y, w + 0.08, d + 0.08, top)
+
+# the Goldspire: the city's own signature tower, on its plaza in the far corner
+GX, GY = 3.42, 3.42
+claim(GX, GY, 1.05, 1.05)
+GROUND.disc(GX, GY, 0.55, 0.0086, P['pave2'], seg=40)
+TIERS = ((0.36, 1.0), (0.3, 1.15), (0.24, 1.05), (0.18, 0.85))
+b.cyl(GX, GY, 0, 0.46, 0.06, P['stone'], seg=16)
+b.cyl(GX, GY, 0.06, 0.43, 0.11, P['warm'], seg=16)
+for k, (r, hh) in enumerate(TIERS):
+    z0 = 0.17 + sum(t[1] for t in TIERS[:k])
+    n = int(hh / 0.12)
+    for j in range(n):
+        b.cyl(GX, GY, z0 + j * hh / n, r, hh / n * 0.7, P['warm'] if (j + k) % 5 == 0 else P['g2'], seg=8)
+        b.cyl(GX, GY, z0 + j * hh / n + hh / n * 0.7, r + 0.012, hh / n * 0.3, P['gold'], seg=8)
+top = 0.17 + sum(t[1] for t in TIERS)
+b.cyl(GX, GY, top, 0.32, 0.05, P['gold'], seg=24)                 # observation deck
+b.cyl(GX, GY, top + 0.05, 0.3, 0.08, P['g4'], seg=24)
+b.cyl(GX, GY, top + 0.13, 0.33, 0.03, P['gold'], seg=24)
+b.cyl(GX, GY, top + 0.16, 0.2, 0.38, P['gold'], seg=8, r2=0.03)
+b.cyl(GX, GY, top + 0.54, 0.016, 0.55, P['iron'], seg=6)
+b.sphere(GX, GY, top + 1.11, 0.045, P['red'], seg=6)
+collide(GX, GY, 0.9, 0.9, top + 0.7)
+
+# blocks between the streets: lots filled with towers, tallest near the Goldspire
+EDGES = [AVE + 0.08, DT_ST[0] - DT_HW - 0.06, DT_ST[0] + DT_HW + 0.06, DT_ST[1] - DT_HW - 0.06, DT_ST[1] + DT_HW + 0.06, LIMIT]
+SPANS = [(EDGES[0], EDGES[1]), (EDGES[2], EDGES[3]), (EDGES[4], EDGES[5])]
+for xa, xb in SPANS:
+    for ya, yb in SPANS:
+        nx = 2 if xb - xa > 0.9 else 1
+        ny = 2 if yb - ya > 0.9 else 1
+        for i in range(nx):
+            for j in range(ny):
+                lx0, lx1 = xa + (xb - xa) * i / nx, xa + (xb - xa) * (i + 1) / nx
+                ly0, ly1 = ya + (yb - ya) * j / ny, ya + (yb - ya) * (j + 1) / ny
+                w, d = lx1 - lx0 - 0.1, ly1 - ly0 - 0.1
+                x, y = (lx0 + lx1) / 2, (ly0 + ly1) / 2
+                if w < 0.3 or d < 0.3:
+                    continue
+                if not fits(x, y, w + 0.08, d + 0.08):
+                    # a corner cut by the ring road: a smaller building further out
+                    w, d = w * 0.7, d * 0.7
+                    ox, oy = x + (lx1 - lx0) * 0.15, y + (ly1 - ly0) * 0.15
+                    if not fits(ox, oy, w + 0.08, d + 0.08):
+                        continue
+                    x, y = ox, oy
+                claim(x, y, w + 0.08, d + 0.08)
+                near = math.exp(-((x - GX) ** 2 + (y - GY) ** 2) / 4.0)
+                skyscraper(x, y, w, d, 1.3 + 2.1 * near + rng.uniform(0, 0.5))
+# street lamps downtown
+for v in DT_ST:
+    for s in (1.9, 2.4, 3.3, 3.8):
+        for ox in (-1, 1):
+            p = (v + ox * (DT_HW + 0.07), s)
+            if land_ok(*p):
+                lamp(*p)
+
+# ------------------------------------------------------------------- old town (back left)
+def church(x, y, rz):
+    b.M = Matrix.Translation((x, y, 0)) @ Matrix.Rotation(rz, 4, 'Z')
+    nave_w, nave_d, nave_h = 0.42, 0.78, 0.55
+    b.box(0, 0.12, 0, nave_w, nave_d, nave_h, P['stone'])
+    b.gable(0, 0.12, nave_h, nave_d, nave_w, 0.3, P['slate'], rz=math.pi / 2, over=0.02)
+    for k in range(4):
+        for s in (-1, 1):
+            b.box(s * (nave_w / 2 + 0.004), -0.15 + k * 0.17, 0.14, 0.008, 0.06, 0.26, P['g2'])
+            b.box(s * (nave_w / 2 + 0.004), -0.15 + k * 0.17, 0.4, 0.008, 0.035, 0.035, P['g2'])
+    b.cyl(0, 0.52, 0, 0.2, 0.45, P['stone'], seg=12)
+    b.cyl(0, 0.52, 0.45, 0.21, 0.2, P['slate'], seg=12, r2=0.0)
+    # tower with clock and spire, facing the square
+    b.box(0, -0.36, 0, 0.26, 0.26, 1.15, P['stone2'])
+    b.box(0, -0.36, 1.15, 0.29, 0.29, 0.04, P['white'])
+    b.cyl(0, -0.494, 0.86, 0.075, 0.012, P['white'], seg=20, axis='y')
+    b.box(0, -0.502, 0.86, 0.008, 0.004, 0.055, P['iron'])
+    b.box(0.02, -0.502, 0.86, 0.04, 0.004, 0.008, P['iron'])
+    b.box(0, -0.495, 0.0, 0.09, 0.01, 0.2, P['dwood'])
+    b.cyl(0, -0.36, 1.19, 0.17, 0.7, P['copper'], seg=8, r2=0.0)
+    b.cyl(0, -0.36, 1.89, 0.008, 0.12, P['gold'], seg=4)
+    b.box(0, -0.36, 1.95, 0.06, 0.008, 0.008, P['gold'])
+    b.M = None
+
+def town_hall(x, y, rz):
+    b.M = Matrix.Translation((x, y, 0)) @ Matrix.Rotation(rz, 4, 'Z')
+    w, d, h = 0.95, 0.5, 0.62
+    b.box(0, 0, 0, w, d, h, P['cream'])
+    b.box(0, 0, 0, w + 0.02, d + 0.02, 0.08, P['stone2'])
+    b.box(0, 0, h, w + 0.03, d + 0.03, 0.03, P['white'])
+    b.gable(0, 0, h + 0.03, w, d, 0.22, P['roofred'], over=0.02)
+    for f in range(2):
+        for k in range(7):
+            lx = -w * 0.42 + w * 0.84 * k / 6
+            if f == 0 and abs(lx) < 0.12:
+                continue
+            b.box(lx, -d / 2 - 0.004, 0.14 + f * 0.24, 0.06, 0.008, 0.15, P['warm'] if rng.random() < 0.3 else P['glass'])
+            b.box(lx, -d / 2 - 0.006, 0.12 + f * 0.24, 0.08, 0.01, 0.012, P['white'])
+    # portico and steps
+    for k in range(4):
+        b.cyl(-0.12 + k * 0.08, -d / 2 - 0.07, 0.06, 0.018, 0.3, P['white'], seg=8)
+    b.box(0, -d / 2 - 0.07, 0.36, 0.32, 0.1, 0.04, P['white'])
+    b.gable(0, -d / 2 - 0.07, 0.4, 0.34, 0.12, 0.08, P['white'], over=0.0)
+    for k in range(3):
+        b.box(0, -d / 2 - 0.14 - k * 0.03, 0, 0.36, 0.05, 0.06 - k * 0.02, P['stone'])
+    # clock tower
+    b.box(0, 0.02, h + 0.1, 0.2, 0.2, 0.5, P['cream'])
+    b.cyl(0, -0.084, h + 0.42, 0.06, 0.01, P['white'], seg=20, axis='y')
+    b.box(0, -0.09, h + 0.42, 0.006, 0.004, 0.045, P['iron'])
+    b.cyl(0, 0.02, h + 0.6, 0.13, 0.08, P['copper'], seg=8)
+    b.sphere(0, 0.02, h + 0.72, 0.1, P['copper'], sz=1.3, seg=10)
+    b.cyl(0, 0.02, h + 0.82, 0.01, 0.12, P['gold'], seg=4)
+    b.M = None
+
+# church on the avenue side of the square, town hall on the other
+CH = (-1.12, 3.45)
+claim(CH[0], CH[1], 0.62, 1.15)
+church(CH[0], CH[1], -math.pi / 2)  # its tower towards the plaza (-x)
+collide(CH[0], CH[1], 1.15, 0.5, 1.0)
+collide(CH[0] - 0.36, CH[1], 0.3, 0.3, 2.0)
+TH = (-3.4, 0.85)
+claim(TH[0], TH[1], 1.12, 0.78)
+town_hall(TH[0], TH[1], math.pi)  # front towards the square (+y)
+collide(TH[0], TH[1], 1.0, 0.6, 1.5)
+# terraces: along the avenues (facing them), round the square (facing it), back to back
+OFF = AVE + 0.15
+frontage([(-OFF, 2.3), (-OFF, LIMIT)], fixed(math.pi / 2), (2, 4))
+frontage([(-2.3, OFF), (-LIMIT, OFF)], fixed(0), (2, 4))
+hl, hw = PL_OUT[0]
+for sv in (-1, 1):
+    frontage([plaza_pt(0, -hl - 0.3, sv * (hw + 0.1)), plaza_pt(0, hl + 0.3, sv * (hw + 0.1))], fixed(SIDE_RZ[sv]), (3, 4), shop=0.85)
+for su in (-1, 1):
+    frontage([plaza_pt(0, su * (hl + 0.1), -hw), plaza_pt(0, su * (hl + 0.1), hw)], fixed(END_RZ[su]), (3, 4), shop=0.85)
+frontage([(-1.4, LIMIT - 0.02), (-0.3, LIMIT - 0.02)], fixed(math.pi), (2, 3))
+frontage([(-LIMIT + 0.02, 1.4), (-LIMIT + 0.02, 0.3)], fixed(-math.pi / 2), (2, 3))
+# market stalls along the square's sides, between the deck and the houses
+for k in range(10):
+    sv = 1 if k < 5 else -1
+    sx, sy = plaza_pt(0, -0.8 + (k % 5) * 0.4, sv * (PL_IN[0][1] - 0.07))
+    c1, c2 = AWN[k % len(AWN)]
+    b.M = Matrix.Translation((sx, sy, 0)) @ Matrix.Rotation(SIDE_RZ[sv] + math.pi, 4, 'Z') @ Matrix.Diagonal((0.8, 0.8, 0.8, 1))
+    b.box(0, 0, 0, 0.14, 0.09, 0.07, P['wood'])
+    for i in range(4):
+        b.box(-0.06 + i * 0.04, 0, 0.13, 0.04, 0.13, 0.012, c1 if i % 2 == 0 else c2)
+    for sx2 in (-0.065, 0.065):
+        b.box(sx2, 0.05, 0, 0.01, 0.01, 0.13, P['wood'])
+    b.box(0, -0.02, 0.07, 0.1, 0.04, 0.025, rng.choice((P['red'], P['yellow'], P['leaf2'], P['orange'])))
+    b.M = None
+
+# ------------------------------------------------------------------- harbour (front left)
+# container port on the quay above the basin: cranes, stacks, a warehouse
+for cx in (-3.55, -2.55):
+    cy = WY1 + 0.08
+    claim(cx, cy + 0.2, 0.42, 0.42)
+    for sx in (-0.13, 0.13):
+        for sy in (0.0, 0.32):
+            b.box(cx + sx, cy + sy, 0, 0.03, 0.03, 0.75, P['red'])
+    for sy in (0.0, 0.32):
+        b.box(cx, cy + sy, 0.55, 0.3, 0.03, 0.03, P['white'])
+    b.box(cx, cy + 0.16, 0.75, 0.32, 0.4, 0.05, P['red'])
+    b.box(cx, cy - 0.15, 0.78, 0.1, 1.05, 0.05, P['white'])  # boom over the water
+    b.box(cx, cy + 0.32, 0.8, 0.16, 0.14, 0.1, P['yellow'])
+    b.box(cx, cy - 0.45, 0.55, 0.012, 0.012, 0.23, P['iron'])
+    b.box(cx, cy - 0.45, 0.5, 0.13, 0.06, 0.05, rng.choice(CONT))
+    collide(cx, cy + 0.16, 0.32, 0.36, 0.85)
+for i in range(6):
+    for j in range(2):
+        x, y = -3.75 + i * 0.27, -0.72 - j * 0.25
+        if not fits(x, y, 0.25, 0.2):
+            continue
+        claim(x, y, 0.25, 0.2)
+        hgt = rng.randint(1, 3)
+        for k in range(hgt):
+            c = rng.choice(CONT)
+            b.box(x, y, k * 0.075, 0.24, 0.1, 0.07, c)
+            for r_ in range(5):
+                b.box(x - 0.1 + r_ * 0.05, y - 0.052, k * 0.075 + 0.008, 0.008, 0.004, 0.055, P['iron'])
+        collide(x, y, 0.24, 0.1, hgt * 0.075)
+WH = (-3.2, -0.42)
+if fits(WH[0], WH[1], 1.3, 0.3):
+    claim(WH[0], WH[1], 1.3, 0.3)
+    b.box(WH[0], WH[1], 0, 1.3, 0.3, 0.26, P['brick'])
+    for k in range(6):
+        b.gable(WH[0] - 0.54 + k * 0.216, WH[1], 0.26, 0.216, 0.3, 0.1, P['slate'], rz=0, over=0.0)
+        b.box(WH[0] - 0.54 + k * 0.216, WH[1] - 0.154, 0.02, 0.12, 0.008, 0.16, P['concrete'])
+    b.box(WH[0] + 0.5, WH[1] + 0.05, 0.26, 0.06, 0.06, 0.4, P['brick2'])
+    collide(WH[0], WH[1], 1.3, 0.3, 0.4)
+
+# fish market and harbour houses on the quay right of the basin
+frontage([(WX1 + 0.12, -2.35), (WX1 + 0.12, -LIMIT)], fixed(-math.pi / 2), (2, 4), (0.3, 0.38), shop=0.6)
+frontage([(-OFF, -2.35), (-OFF, -LIMIT)], fixed(math.pi / 2), (2, 4), (0.3, 0.4))
+
+# cruise ship in the basin
+def ship(x, y, a, L=1.35):
+    b.M = Matrix.Translation((x, y, 0)) @ Matrix.Rotation(a, 4, 'Z')
+    b.box(0, 0, 0, L, 0.28, 0.1, P['hull2'])
+    b.cyl(L / 2, 0, 0, 0.14, 0.1, P['hull2'], seg=10, sx=1.2)
+    b.box(0, 0, 0.1, L * 1.0, 0.27, 0.02, P['red'])
+    for k, (f, hh) in enumerate(((0.86, 0.09), (0.72, 0.08), (0.56, 0.08), (0.3, 0.07))):
+        z = 0.12 + sum(t[1] for t in ((0.86, 0.09), (0.72, 0.08), (0.56, 0.08), (0.3, 0.07))[:k])
+        b.box(-L * 0.04, 0, z, L * f, 0.24 - k * 0.02, hh, P['white'])
+        for s in (-1, 1):
+            b.box(-L * 0.04, s * (0.12 - k * 0.01 + 0.003), z + hh * 0.35, L * f * 0.95, 0.006, hh * 0.35, P['g3'])
+    b.cyl(-L * 0.18, 0, 0.44, 0.06, 0.16, P['red'], seg=10, sx=1.4)
+    b.cyl(-L * 0.18, 0, 0.6, 0.065, 0.03, P['iron'], seg=10, sx=1.4)
+    b.box(L * 0.2, 0, 0.44, 0.1, 0.12, 0.03, P['pool'])
+    b.M = None
+SHIP = (-2.85, -1.98, 0.0)
+ship(*SHIP)
+collide(SHIP[0] + 0.07, SHIP[1], 1.5, 0.3, 0.6)
 
 # pier with the Ferris wheel (the wheel itself is a separate object so it can turn)
-py = -3.95
-b.box(-1.95, py, 0.035, 1.5, 0.55, 0.02, P['wood'])
-for px in (-1.3, -1.7, -2.1, -2.5):
+PY = -3.45
+PX0, PX1 = -3.15, WX1
+b.box((PX0 + PX1) / 2, PY, 0.035, PX1 - PX0, 0.5, 0.02, P['wood'])
+for px in [PX1 - 0.2 - k * 0.35 for k in range(5)]:
     for side in (-0.2, 0.2):
-        b.cyl(px, py + side, 0, 0.02, 0.04, P['wood'], seg=6)
-WX, WY, WR, WH = -2.05, py, 0.72, 0.9
+        b.cyl(px, PY + side, 0, 0.02, 0.04, P['wood'], seg=6)
+WX, WY, WR, WH_ = -2.45, PY, 0.72, 0.9
 for side in (-0.12, 0.12):
     for lean in (-0.28, 0.28):
-        # A-frame legs from the deck up to the hub
         x0, z0 = WX + lean, 0.055
-        x1, z1 = WX, WH
+        x1, z1 = WX, WH_
         L = math.hypot(x1 - x0, z1 - z0)
         mid = Vector(((x0 + x1) / 2, WY + side, (z0 + z1) / 2))
         r = bmesh.ops.create_cube(b.bm, size=1, matrix=Matrix.Translation(mid) @ Matrix.Rotation(math.atan2(x1 - x0, z1 - z0), 4, 'Y') @ Matrix.Diagonal((0.03, 0.03, L, 1)))
         b._paint(r['verts'], P['white'])
 b.box(WX, WY + 0.05, 0.055, 0.3, 0.12, 0.08, P['red'])
-collide(WX, WY, 1.2, 0.35, WH + WR + 0.05)
-for x in (-1.3, -2.65):
-    lamp(x, py - 0.22)
-    lamp(x, py + 0.22)
+collide(WX, WY, 1.2, 0.35, WH_ + WR + 0.05)
+for x in (PX1 - 0.15, PX0 + 0.12):
+    lamp(x, PY - 0.21)
+    lamp(x, PY + 0.21)
+b.box(PX0 + 0.3, PY, 0.055, 0.22, 0.2, 0.14, P['sky'])  # kiosk
+b.gable(PX0 + 0.3, PY, 0.195, 0.22, 0.2, 0.07, P['red'], over=0.02)
 
 wheel = B()
 seg = 32
@@ -350,268 +866,167 @@ for i in range(12):
     wheel.box(math.cos(a) * WR, 0, math.sin(a) * WR - 0.07, 0.07, 0.12, 0.06, gc)
 wheel.cyl(0, 0, 0, 0.04, 0.3, P['iron'], seg=10, axis='y')
 
-# ------------------------------------------------------------------ the city (comic, dense)
-# A real little town: terraced houses standing shoulder to shoulder along every street (avenues,
-# ring road, round the deck plazas, the harbour front and the outer edge), shops with striped awnings
-# on the ground floors, gardens with trees in the courtyards; downtown is packed with skyscrapers.
-LIMIT = 4.05  # buildings stay inside this (the street landmarks stand beyond it)
-FLC = 0.24    # storey (the city is drawn CITY_K larger on the board)
-CELL = 0.04
-occ = set()
+# lighthouse on a rock in the basin
+lx, ly = -3.55, -2.7
+for k in range(6):
+    a = k / 6 * math.tau
+    b.sphere(lx + math.cos(a) * 0.17, ly + math.sin(a) * 0.17, 0.0, 0.15, P['rock'], sz=0.55, seg=8)
+b.sphere(lx, ly, 0.02, 0.21, P['rock'], sz=0.5, seg=8)
+for k in range(5):
+    b.cyl(lx, ly, 0.08 + k * 0.19, 0.13 - k * 0.01, 0.19, P['white'] if k % 2 == 0 else P['red'], seg=16)
+b.cyl(lx, ly, 1.03, 0.13, 0.03, P['iron'], seg=16)
+b.cyl(lx, ly, 1.06, 0.08, 0.12, P['lamp'], seg=12)
+b.cyl(lx, ly, 1.18, 0.11, 0.13, P['red'], seg=14, r2=0.0)
+collide(lx, ly, 0.5, 0.5, 1.3)
 
-def _cells(x, y, w, d, rz, pad=0.0):
-    c, s = math.cos(rz), math.sin(rz)
-    hw, hd = w / 2 + pad, d / 2 + pad
-    r = math.hypot(hw, hd)
-    out = []
-    for i in range(int((x - r) / CELL) - 1, int((x + r) / CELL) + 2):
-        for j in range(int((y - r) / CELL) - 1, int((y + r) / CELL) + 2):
-            px, py = i * CELL - x, j * CELL - y
-            if abs(px * c + py * s) <= hw and abs(-px * s + py * c) <= hd:
-                out.append((i, j))
-    return out
+def boat(x, y, rz, s=1.0, big=False):
+    m = Matrix.Rotation(rz, 4, 'Z')
+    def at(lx_, ly_):
+        v = m @ Vector((lx_, ly_, 0))
+        return x + v.x, y + v.y
+    b.box(x, y, 0.0, 0.34 * s, 0.13 * s, 0.05 * s, P['hull'], rz=rz)
+    b.box(x, y, 0.05 * s, 0.34 * s, 0.13 * s, 0.015 * s, P['white'], rz=rz)
+    if big:
+        cx, cy = at(-0.03 * s, 0)
+        b.box(cx, cy, 0.065 * s, 0.18 * s, 0.1 * s, 0.07 * s, P['white'], rz=rz)
+    else:
+        mx, my = at(0.02 * s, 0)
+        b.cyl(mx, my, 0.06 * s, 0.006 * s, 0.26 * s, P['wood'], seg=5)
+        sx, sy = at(-0.04 * s, 0)
+        b.box(sx, sy, 0.09 * s, 0.1 * s, 0.006 * s, 0.17 * s, P['white'], rz=rz)
+    collide(x, y, 0.34 * s, 0.14 * s, 0.2 * s, rz)
 
-def fits(x, y, w, d, rz):
-    c, s = math.cos(rz), math.sin(rz)
-    for u in (-1, 1):
-        for v in (-1, 1):
-            px = x + u * w / 2 * c - v * d / 2 * s
-            py = y + u * w / 2 * s + v * d / 2 * c
-            if max(abs(px), abs(py)) > LIMIT or not free_spot(px, py, 0.02):
-                return False
-    return not any(cell in occ for cell in _cells(x, y, w, d, rz))
+boat(-1.95, -2.6, 1.4, S)
+boat(-2.25, -3.0, 0.3, S, big=True)
+boat(-3.6, -3.65, 2.4, S)
+boat(-1.85, -3.85, -0.4, S)
 
-def claim(x, y, w, d, rz=0):
-    occ.update(_cells(x, y, w, d, rz, 0.01))
+# ------------------------------------------------------------------- stadium + villas + beach (front right)
+STX, STY = 3.15, -0.85
+claim(STX, STY, 1.7, 1.05)
+RX, RY = 0.78, 0.46
+b.cyl(STX, STY, 0, RX, 0.03, P['concrete'], seg=36, sx=1.0, sy=RY / RX)
+b.box(STX, STY, 0.03, 0.78, 0.42, 0.012, P['pitch'])
+for k in range(5):
+    b.box(STX - 0.31 + k * 0.155, STY, 0.043, 0.078, 0.42, 0.002, P['pitch2'])
+b.box(STX, STY, 0.045, 0.006, 0.42, 0.002, P['white'])
+b.cyl(STX, STY, 0.045, 0.06, 0.002, P['white'], seg=16)
+# stands: rings of seats stepping up and out, then the roof ring and floodlights
+for k in range(4):
+    rx0, ry0 = 0.48 + k * 0.08, 0.27 + k * 0.05
+    for i in range(36):
+        a0, a1 = i / 36 * math.tau, (i + 1) / 36 * math.tau
+        am = (a0 + a1) / 2
+        cx_, cy_ = STX + math.cos(am) * rx0, STY + math.sin(am) * ry0
+        seglen = math.hypot(math.cos(a1) * rx0 - math.cos(a0) * rx0, math.sin(a1) * ry0 - math.sin(a0) * ry0)
+        tang = math.atan2(math.cos(am) * ry0, -math.sin(am) * rx0)
+        b.box(cx_, cy_, 0.03, seglen + 0.004, 0.085, 0.06 + k * 0.07, P['seat'] if (i // 3 + k) % 2 else P['seat2'], rz=tang)
+for i in range(36):
+    a0, a1 = i / 36 * math.tau, (i + 1) / 36 * math.tau
+    am = (a0 + a1) / 2
+    rx1, ry1 = 0.8, 0.49
+    cx_, cy_ = STX + math.cos(am) * rx1, STY + math.sin(am) * ry1
+    seglen = math.hypot(math.cos(a1) * rx1 - math.cos(a0) * rx1, math.sin(a1) * ry1 - math.sin(a0) * ry1)
+    tang = math.atan2(math.cos(am) * ry1, -math.sin(am) * rx1)
+    b.box(cx_, cy_, 0.0, seglen + 0.006, 0.06, 0.4, P['white'], rz=tang)
+    b.box(STX + math.cos(am) * 0.72, STY + math.sin(am) * 0.44, 0.4, seglen + 0.02, 0.2, 0.025, P['frame2'], rz=tang)
+for sx in (-1, 1):
+    for sy in (-1, 1):
+        fx_, fy_ = STX + sx * 0.66, STY + sy * 0.42
+        b.cyl(fx_, fy_, 0, 0.015, 0.62, P['iron'], seg=6)
+        b.box(fx_, fy_, 0.62, 0.12, 0.03, 0.07, P['lamp'])
+collide(STX, STY, 1.62, 1.0, 0.45)
 
-# keep the harbour props free
-claim(-1.95, -3.95, 1.7, 0.75)
-claim(-3.65, -3.7, 0.75, 0.75)
-
-STREET_WALLS = [P[k] for k in ('cream', 'terracotta', 'sage', 'ochre', 'sky', 'rose', 'white', 'lav', 'brick', 'cream')]
-STREET_ROOFS = [P[k] for k in ('droof', 'slate', 'roofred', 'roofred', 'slate', 'droof')]
-AWN = [(P['red'], P['white']), (P['navy'], P['white']), (P['leaf3'], P['cream']), (P['ochre'], P['white']), (P['pink'], P['white'])]
-
-def rowhouse(x, y, rz, w, d, floors, harbour=False):
-    """one terraced house, its front (local -y) on the street"""
-    wall = P['brick'] if harbour and rng.random() < 0.5 else rng.choice(STREET_WALLS)
-    roofc = rng.choice(STREET_ROOFS)
-    H = floors * FLC
+def villa(x, y, rz):
     b.M = Matrix.Translation((x, y, 0)) @ Matrix.Rotation(rz, 4, 'Z')
-    b.box(0, 0, 0, w, d, H, wall)
-    b.box(0, 0, 0, w + 0.008, d + 0.008, 0.035, P['stone'])
-    b.box(0, 0, H, w + 0.016, d + 0.016, 0.022, P['white'])
-    yf = -d / 2
-    n = max(1, round(w / 0.13))
-    for f in range(1, floors):
-        z = f * FLC + 0.07
-        b.box(0, yf - 0.002, z - 0.014, w * 0.9, 0.008, 0.012, P['white'])  # sill band
-        for k in range(n):
-            lx = (k - (n - 1) / 2) * (w * 0.8 / n)
-            b.box(lx, yf - 0.004, z, 0.055, 0.008, 0.11, P['warm'] if rng.random() < 0.3 else P['glass'])
-    if rng.random() < (0.35 if harbour else 0.55):
-        # shop: lit window, door, striped awning
-        b.box(-w * 0.12, yf - 0.004, 0.045, w * 0.6, 0.008, 0.13, P['warm'])
-        b.box(w * 0.34, yf - 0.004, 0.035, 0.06, 0.008, 0.15, P['wood'])
-        c1, c2 = rng.choice(AWN)
-        ns = max(3, int(w * 0.6 / 0.04))
-        for k in range(ns):
-            b.box(-w * 0.42 + w * 0.6 * (k + 0.5) / ns, yf - 0.045, 0.18, w * 0.6 / ns, 0.09, 0.014, c1 if k % 2 == 0 else c2)
-    else:
-        b.box(0, yf - 0.004, 0.035, 0.065, 0.008, 0.15, P['wood'])
-        b.box(0, yf - 0.03, 0.0, 0.11, 0.05, 0.022, P['stone'])
-        if w > 0.3:
-            for s_ in (-1, 1):
-                b.box(s_ * w * 0.3, yf - 0.004, 0.07, 0.055, 0.008, 0.11, P['warm'] if rng.random() < 0.4 else P['glass'])
-    kind = rng.choice(('gable', 'gable', 'front', 'flat', 'mansard'))
-    z0 = H + 0.022
-    if kind == 'gable':
-        rh = 0.12 + d * 0.3
-        b.gable(0, 0, z0, w, d, rh, roofc, over=0.015)
-    elif kind == 'front':
-        rh = 0.14 + w * 0.5
-        b.gable(0, 0, z0, d, w, rh, roofc, rz=math.pi / 2, over=0.015)
-    elif kind == 'mansard':
+    wall = rng.choice((P['white'], P['cream'], P['peach'], P['mint'], P['sky']))
+    w, d = rng.uniform(0.32, 0.4), rng.uniform(0.26, 0.32)
+    floors = rng.choice((1, 2, 2))
+    H = floors * 0.2
+    b.box(0, 0.06, 0, w, d, H, wall)
+    b.box(0, 0.06, 0, w + 0.01, d + 0.01, 0.025, P['stone'])
+    if rng.random() < 0.5:
+        b.gable(0, 0.06, H, w, d, 0.14, rng.choice(ROOFS), over=0.025)
         rh = 0.14
-        b.box(0, 0.01, z0, w - 0.03, d - 0.06, rh, roofc)
-        for k in range(n):
-            b.box((k - (n - 1) / 2) * (w * 0.8 / n), yf + 0.026, z0 + 0.03, 0.05, 0.012, 0.075, P['glass'])
     else:
-        rh = 0.05
-        b.box(0, 0, z0, w, d, rh, P['stone'])
-        if rng.random() < 0.5:
-            b.box(w * 0.2, d * 0.1, z0 + rh, 0.08, 0.08, 0.07, P['frame2'])
-    if kind != 'flat' and rng.random() < 0.5:
-        b.box(w * 0.28, d * 0.2, z0, 0.05, 0.05, rh + 0.06, P['brick'])
+        b.box(0, 0.06, H, w + 0.03, d + 0.03, 0.03, P['white'])
+        b.box(-w * 0.2, 0.08, H + 0.03, w * 0.5, d * 0.6, 0.15, wall)
+        b.box(-w * 0.2, 0.08, H + 0.18, w * 0.5 + 0.02, d * 0.6 + 0.02, 0.02, P['white'])
+        rh = 0.2
+    for f in range(floors):
+        for k in (-1, 1):
+            b.box(k * w * 0.25, 0.06 - d / 2 - 0.004, 0.06 + f * 0.2, 0.08, 0.008, 0.1, P['glass'])
+    b.box(0, 0.06 - d / 2 - 0.004, 0.0, 0.06, 0.008, 0.13, P['dwood'])
+    # garden in front: pool, hedge
+    b.box(w * 0.18, -d / 2 - 0.1, 0.0, 0.18, 0.11, 0.012, P['white'])
+    b.box(w * 0.18, -d / 2 - 0.1, 0.0, 0.15, 0.08, 0.016, P['pool'])
+    b.box(0, -d / 2 - 0.2, 0, w + 0.06, 0.03, 0.045, P['leaf3'])
     b.M = None
-    collide(x, y, w, d, H + rh, rz)
+    collide(x, y, w, d + 0.3, H + rh, rz)
 
-def frontage(pts, face, floors, harbour=False, depth=(0.34, 0.46)):
-    """a terrace along the street line `pts`; face(x, y) = yaw whose local -y looks at the street"""
-    for (ax, ay), (bx, by) in zip(pts, pts[1:]):
-        L = math.hypot(bx - ax, by - ay)
-        ux, uy = (bx - ax) / L, (by - ay) / L
-        t = 0.0
-        while True:
-            w = rng.uniform(0.24, 0.38)
-            if t + w > L:
-                break
-            d = rng.uniform(*depth)
-            cx, cy = ax + ux * (t + w / 2), ay + uy * (t + w / 2)
-            rz = face(cx, cy)
-            nx, ny = math.sin(rz), -math.cos(rz)  # local -y in world
-            hx, hy = cx - nx * d / 2, cy - ny * d / 2
-            if fits(hx, hy, w - 0.01, d, rz):
-                claim(hx, hy, w, d, rz)
-                rowhouse(hx, hy, rz, w - 0.006, d, rng.randint(*floors), harbour)
-            t += w
-
-def toward(px, py):
-    return lambda x, y: math.atan2(px - x, -(py - y))
-
-def fixed(rz):
-    return lambda x, y: rz
-
-def arc(cx, cy, r, a0, a1, n=48):
-    return [(cx + math.cos(a0 + (a1 - a0) * k / n) * r, cy + math.sin(a0 + (a1 - a0) * k / n) * r) for k in range(n + 1)]
-
-# ---- downtown skyscrapers (comic: setbacks, gold trims, lit floors, spires)
-GLASS = [(P['tglass1'], P['frame']), (P['tglass2'], P['frame2']), (P['tglass3'], P['frame']), (P['tglass4'], P['frame2'])]
-
-def banded(x, y, z0, w, d, h, glass, frame, lit=0.12, floor=0.13):
-    n = max(2, int(h / floor))
-    fh = h / n
-    for k in range(n):
-        b.box(x, y, z0 + k * fh, w, d, fh * 0.7, P['warm'] if rng.random() < lit else glass)
-        b.box(x, y, z0 + k * fh + fh * 0.7, w + 0.014, d + 0.014, fh * 0.3, frame)
-
-def skyscraper(x, y, w, d, h):
-    glass, frame = rng.choice(GLASS)
-    kind = rng.choice(('setback', 'setback', 'deco', 'round', 'slab'))
-    # podium with a lit shop band
-    b.box(x, y, 0, w + 0.06, d + 0.06, 0.06, P['stone'])
-    b.box(x, y, 0.06, w + 0.07, d + 0.07, 0.1, P['warm'])
-    b.box(x, y, 0.16, w + 0.09, d + 0.09, 0.03, P['gold'])
-    z = 0.19
-    if kind == 'setback':
-        body = h - z
-        for f, frac in ((1.0, 0.55), (0.76, 0.28), (0.52, 0.17)):
-            banded(x, y, z, w * f, d * f, body * frac, glass, frame)
-            z += body * frac
-            b.box(x, y, z, w * f + 0.03, d * f + 0.03, 0.025, P['gold'])
-        top = h
-        b.cyl(x, y, top, 0.014, 0.4, P['iron'], seg=6)
-        b.sphere(x, y, top + 0.42, 0.035, P['red'], seg=6)
-    elif kind == 'deco':
-        banded(x, y, z, w, d, h * 0.75, glass, frame)
-        z += h * 0.75
-        for k in range(4):
-            f = 0.9 - k * 0.2
-            b.box(x, y, z, w * f, d * f, 0.09, P['gold'] if k % 2 == 0 else P['frame'])
-            z += 0.09
-        b.pyramid(x, y, z, w * 0.18, d * 0.18, 0.45, P['gold'])
-        top = z + 0.45
-    elif kind == 'round':
-        n = max(2, int(h / 0.13))
-        fh = (h - z) / n
-        r = min(w, d) / 2
-        for k in range(n):
-            b.cyl(x, y, z + k * fh, r, fh * 0.7, P['warm'] if rng.random() < 0.12 else glass, seg=14)
-            b.cyl(x, y, z + k * fh + fh * 0.7, r + 0.01, fh * 0.3, frame, seg=14)
-        b.cyl(x, y, h, r + 0.02, 0.03, P['gold'], seg=16)
-        b.sphere(x, y, h + 0.03, r * 0.85, glass, sz=0.6, seg=12)
-        top = h + r * 0.55
-    else:
-        banded(x, y, z, w, d, h - z, glass, frame)
-        b.box(x, y, h, w + 0.03, d + 0.03, 0.03, P['gold'])
-        b.box(x + w * 0.15, y, h + 0.03, w * 0.35, d * 0.4, 0.12, P['frame2'])
-        b.box(x - w * 0.22, y + d * 0.2, h + 0.03, 0.1, 0.1, 0.18, P['red'])
-        top = h + 0.2
-    collide(x, y, w + 0.09, d + 0.09, top)
-
-# the Goldspire: the city's own signature tower
-GX, GY = 3.35, 3.35
-claim(GX, GY, 0.85, 0.85)
-TIERS = ((0.36, 0.95), (0.3, 1.1), (0.24, 1.0), (0.18, 0.8))
-b.cyl(GX, GY, 0, 0.45, 0.06, P['stone'], seg=16)
-b.cyl(GX, GY, 0.06, 0.42, 0.1, P['warm'], seg=16)
-for k, (r, hh) in enumerate(TIERS):
-    z0 = 0.16 + sum(x[1] for x in TIERS[:k])
-    n = int(hh / 0.12)
-    for j in range(n):
-        b.cyl(GX, GY, z0 + j * hh / n, r, hh / n * 0.7, P['warm'] if (j + k) % 5 == 0 else P['tglass2'], seg=8)
-        b.cyl(GX, GY, z0 + j * hh / n + hh / n * 0.7, r + 0.012, hh / n * 0.3, P['gold'], seg=8)
-top = 0.16 + sum(x[1] for x in TIERS)
-b.cyl(GX, GY, top, 0.2, 0.4, P['gold'], seg=8, r2=0.03)
-b.cyl(GX, GY, top + 0.4, 0.016, 0.55, P['iron'], seg=6)
-b.sphere(GX, GY, top + 0.97, 0.045, P['red'], seg=6)
-collide(GX, GY, 0.9, 0.9, top + 0.6)
-
-# ---- streets lined with houses
-E2 = LIMIT - 0.01
-for qx, qy in ((1, 1), (-1, 1), (1, -1), (-1, -1)):
-    harbour = qx < 0 and qy < 0
-    down = qx > 0 and qy > 0
-    fl = (3, 4) if harbour else (4, 7) if down else (3, 5)
-    off = AVE + 0.3
-    frontage([(qx * off, qy * 2.3), (qx * off, qy * E2)], fixed(-qx * math.pi / 2), fl, harbour)
-    frontage([(qx * 2.3, qy * off), (qx * E2, qy * off)], fixed(0 if qy > 0 else math.pi), fl, harbour)
-    base = math.atan2(qy, qx)
-    frontage(arc(0, 0, ROAD_R1 + 0.32, base - 0.62, base + 0.62), toward(0, 0), fl, harbour)
-    frontage([(qx * 0.5, qy * E2), (qx * E2, qy * E2)], fixed(math.pi if qy > 0 else 0), fl, harbour)
-    frontage([(qx * E2, qy * 0.5), (qx * E2, qy * E2)], fixed(qx * math.pi / 2), fl, harbour)
-for dx, dy in DECKS:
-    frontage(arc(dx, dy, PLAZA_R + 0.22, 0, math.tau, 72), toward(dx, dy), (3, 5))
-frontage(arc(WATER_C[0], WATER_C[1], 2.25, math.radians(0), math.radians(90), 36), toward(*WATER_C), (3, 4), True, (0.3, 0.4))
-
-# ---- downtown: the blocks behind the street fronts are skyscrapers, tallest near the Goldspire
-spots = [(0.62 + i * 0.3, 0.62 + j * 0.3) for i in range(12) for j in range(12)]
-spots.sort(key=lambda p: math.hypot(p[0] - GX, p[1] - GY))
-for x, y in spots:
-    w, d = rng.uniform(0.46, 0.6), rng.uniform(0.46, 0.6)
-    if not fits(x, y, w + 0.1, d + 0.1, 0):
+# villas along the avenue and on the inner side of the beach promenade
+for t in range(6):
+    y = -2.45 - t * 0.42
+    for x, rz in ((OFF + 0.23, -math.pi / 2), (OFF + 0.72, -math.pi / 2)):
+        if fits(x, y, 0.42, 0.4):
+            claim(x, y, 0.42, 0.4)
+            GROUND.box(x, y, 0.0068, 0.46, 0.42, 0.0004, P['lawn'])
+            villa(x, y, rz)
+# villas round the beach square, gardens towards it
+hl, hw = PL_OUT[1]
+for sv in (-1, 1):
+    for i in range(7):
+        u = -hl - 0.2 + i * 0.44
+        x, y = plaza_pt(1, u, sv * (hw + 0.27))
+        if fits(x, y, 0.42, 0.46, SIDE_RZ[sv]):
+            claim(x, y, 0.42, 0.46, SIDE_RZ[sv])
+            villa(x, y, SIDE_RZ[sv])
+# the beach: umbrellas, loungers and palms on the sand round the paved square
+ihl, ihw = PL_IN[1]
+for i in range(8):
+    sv = 1 if i % 2 else -1
+    ux, uy = plaza_pt(1, -1.05 + (i // 2) * 0.7, sv * (ihw + 0.17))
+    if not inside((ux, uy), 0.12):
         continue
-    claim(x, y, w + 0.1, d + 0.1)
-    near = math.exp(-((x - GX) ** 2 + (y - GY) ** 2) / 3.0)
-    skyscraper(x, y, w, d, 1.9 + 1.6 * near + rng.uniform(0, 0.5))
-GROUND.poly([(0.4, 0.4), (INNER, 0.4), (INNER, INNER), (0.4, INNER)], 0.0066, P['frame2'])
+    b.cyl(ux, uy, 0, 0.007, 0.2, P['white'], seg=4)
+    b.cyl(ux, uy, 0.18, 0.1, 0.05, (P['red'], P['yellow'], P['sky'], P['pink'])[i % 4], seg=8, r2=0.0)
+    b.box(ux + 0.05, uy - 0.05, 0, 0.12, 0.05, 0.012, P['white'], rz=math.pi / 4)
+for su in (-1, 1):
+    for sv in (-1, 1):
+        if inside(plaza_pt(1, su * (hl - 0.12), sv * (hw - 0.12)), 0.15):
+            tree(*plaza_pt(1, su * (hl - 0.12), sv * (hw - 0.12)), 1.0 * S, 'palm')
 
-# ---- the gaps left between the streets: more houses, door towards the nearest road
+# ------------------------------------------------------------------- the rest: gardens, trees, small houses
 def to_road(x, y):
     if abs(x) < abs(y):
-        return math.pi / 2 if x > 0 else -math.pi / 2  # face the avenue along y
+        return math.pi / 2 if x > 0 else -math.pi / 2
     return 0.0 if y > 0 else math.pi
-for i in range(-13, 14):
-    for j in range(-13, 14):
-        x, y = i * 0.31, j * 0.31
-        if x > 0 and y > 0:
-            continue
-        for w, d in ((0.34, 0.4), (0.28, 0.32)):
-            rz = to_road(x, y)
-            if fits(x, y, w, d, rz):
-                claim(x, y, w, d, rz)
-                rowhouse(x, y, rz, w - 0.006, d, rng.randint(2, 4), x < 0 and y < 0)
-                break
-
-# ---- courtyards behind the terraces: gardens with trees
 for i in range(-14, 15):
     for j in range(-14, 15):
-        x, y = i * 0.3 + rng.uniform(-0.04, 0.04), j * 0.3 + rng.uniform(-0.04, 0.04)
-        if (x > 0 and y > 0) or not fits(x, y, 0.24, 0.24, 0):
+        x, y = i * 0.29, j * 0.29
+        if x > 0 and y > 0:
             continue
-        claim(x, y, 0.24, 0.24)
-        GROUND.box(x, y, 0.0069, 0.3, 0.3, 0.0004, P['lawn'])
-        if rng.random() < 0.7:
-            tree(x, y, rng.uniform(0.75, 1.0) * S)
+        rz = to_road(x, y)
+        if fits(x, y, 0.3, 0.36, rz):
+            claim(x, y, 0.3, 0.36, rz)
+            rowhouse(x, y, rz, 0.295, 0.36, rng.randint(2, 3), shop=0.2)
+for i in range(-16, 17):
+    for j in range(-16, 17):
+        x, y = i * 0.25 + rng.uniform(-0.03, 0.03), j * 0.25 + rng.uniform(-0.03, 0.03)
+        if not fits(x, y, 0.2, 0.2):
+            continue
+        claim(x, y, 0.2, 0.2)
+        GROUND.box(x, y, 0.0069, 0.26, 0.26, 0.0004, P['lawn'])
+        tree(x, y, rng.uniform(0.7, 0.95) * S)
 
-# ------------------------------------------------------------------ build + export
+# =================================================================== build + export
 col = bpy.data.collections.get('city') or bpy.data.collections.new('city')
 if col.name not in bpy.context.scene.collection.children:
     bpy.context.scene.collection.children.link(col)
 for o in list(col.objects):
     bpy.data.objects.remove(o, do_unlink=True)
-made = [GROUND.done('city_ground', col), b.done('city_blocks', col), wheel.done('city_wheel', col)]
-made[2].location = (WX, WY, WH)  # hub: the game turns it around its local y (three: z)
+made = [GROUND.done('city_ground', col), b.done('city_blocks', col), wheel.done('city_wheel', col), WATER.done('city_water', col)]
+made[2].location = (WX, WY, WH_)  # hub: the game turns it around its local y (three: z)
 
 bpy.ops.object.select_all(action='DESELECT')
 for o in made:
@@ -620,7 +1035,6 @@ bpy.context.view_layer.objects.active = made[0]
 bpy.ops.export_scene.gltf(filepath=os.path.abspath(OUT_GLB), use_selection=True, export_materials='NONE', export_yup=True,
                           export_apply=True, export_vertex_color='ACTIVE', export_normals=False)
 
-# colliders in three.js coords: [x, z, halfW, halfD, height, yaw]; three z = -Blender y
 lines = ['// Generated by assets/city.py: static dice colliders for the centre city (boxes standing on the',
          '// board). [x, z, halfWidth, halfDepth, height, yaw] in board units, three.js coordinates.',
          'export const CITY_COLLIDERS: readonly (readonly [number, number, number, number, number, number])[] = [']

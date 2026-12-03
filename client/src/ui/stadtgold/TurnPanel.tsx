@@ -45,7 +45,7 @@ export function TurnPanel({ ctx, dice, rolling, turnLeft, onOpenAssets, onRoll, 
   const keys = useRef<{ roll?: () => void; main?: () => void; end?: () => void }>({});
   const k: typeof keys.current = {};
   if (myTurn && settled && !busy && !rolling) {
-    if ((game.phase === 'awaitRoll' || game.phase === 'jailDecision') && !rollDisabled) k.roll = k.main = pressRoll;
+    if ((game.phase === 'orderRoll' || game.phase === 'awaitRoll' || game.phase === 'jailDecision') && !rollDisabled) k.roll = k.main = pressRoll;
     else if (game.phase === 'awaitBuyDecision' && game.pendingBuy !== null && has('buy')) k.main = () => press({ type: 'buy' });
     else if (game.phase === 'raiseFunds' && has('payDebt')) k.main = () => press({ type: 'payDebt' });
     else if (game.phase === 'awaitEndTurn' && has('endTurn')) k.main = k.end = () => press({ type: 'endTurn' });
@@ -71,6 +71,13 @@ export function TurnPanel({ ctx, dice, rolling, turnLeft, onOpenAssets, onRoll, 
   let status: string;
   let sub: string | null = null;
   switch (game.phase) {
+    case 'orderRoll': {
+      const rolls = game.startRolls ?? {};
+      status = myTurn ? 'Wer fängt an? Würfle!' : `${curName} würfelt um den Start`;
+      const done = (game.startContenders ?? []).filter((id) => rolls[id] !== undefined);
+      sub = done.length ? done.map((id) => `${id === myId ? 'Du' : playerName(game, ctx.seats, id)}: ${rolls[id]}`).join(' · ') : 'Der höchste Wurf beginnt';
+      break;
+    }
     case 'awaitRoll':
       status = myTurn ? (game.rollAgain ? 'Pasch! Du darfst nochmal würfeln' : 'Du bist dran – würfeln!') : `${curName} ist dran`;
       if (!myTurn && game.rollAgain) sub = 'Pasch – würfelt nochmal';
@@ -138,6 +145,13 @@ export function TurnPanel({ ctx, dice, rolling, turnLeft, onOpenAssets, onRoll, 
 
       {myTurn && (
         <div className="sg-turn__actions">
+          {game.phase === 'orderRoll' && (
+            <Btn primary disabled={rollDisabled} onClick={pressRoll}>
+              Um den Start würfeln
+              <Kbd>Leertaste</Kbd>
+            </Btn>
+          )}
+
           {game.phase === 'awaitRoll' && (
             <Btn primary disabled={rollDisabled} onClick={pressRoll}>
               {game.rollAgain ? 'Nochmal würfeln' : 'Würfeln'}

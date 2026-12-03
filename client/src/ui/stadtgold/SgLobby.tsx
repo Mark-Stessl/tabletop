@@ -1,4 +1,5 @@
-// Stadtgold lobby: room code + invite link, up to 8 seats, character picker, host settings, start.
+// Stadtgold lobby: the "Figurenwahl" stage (every seat's figure on its pedestal), room code + invite
+// link, up to 8 seats, character picker, host settings, start.
 
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
@@ -13,6 +14,7 @@ import { SettingsForm } from './SettingsForm';
 import { pcs, TOKEN_NAME } from './sg';
 
 const CharacterPreview = lazy(() => import('./CharacterPreview'));
+const CharacterStage = lazy(() => import('./CharacterStage'));
 
 interface Props {
   room: RoomInfo;
@@ -70,6 +72,10 @@ export function SgLobby({ room, seats, settings, playerId, isHost, hostTab, onPi
           <SoundToggle />
         </div>
       </div>
+
+      <Suspense fallback={<div className="sg-stage" aria-hidden />}>
+        <CharacterStage seats={seats} meId={playerId} hostId={room.hostId} preview={focusTok} />
+      </Suspense>
 
       <div className="sg-lobby__grid">
         <motion.section

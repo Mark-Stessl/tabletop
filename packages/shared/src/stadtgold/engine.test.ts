@@ -1053,3 +1053,52 @@ describe('jail house rules', () => {
 // make the Action type used (compile-time check that drafts are assignable)
 const _typecheck: Action = { type: 'roll', seq: 0 };
 void _typecheck;
+
+describe('opening roll (rollForStart)', () => {
+  const start = (n = 3) => newGame(n, { house: { rollForStart: true } });
+
+  it('starts in orderRoll; each player rolls once in seat order without moving', () => {
+    let s = start();
+    expect(s.phase).toBe('orderRoll');
+    expect(s.current).toBe('p1');
+    expect(actErr(s, 'p2', { type: 'roll' }).error).toBe('notYourTurn');
+    s = act(s, 'p1', { type: 'roll' }, [3, 4]).state;
+    expect(s.current).toBe('p2');
+    expect(s.players.every((p) => p.position === 0)).toBe(true);
+    expect(actErr(s, 'p2', { type: 'buy' }).error).toBe('wrongPhase');
+  });
+
+  it('the highest total starts and gets a normal first turn', () => {
+    let s = start();
+    s = act(s, 'p1', { type: 'roll' }, [1, 2]).state;
+    s = act(s, 'p2', { type: 'roll' }, [6, 5]).state;
+    const r = act(s, 'p3', { type: 'roll' }, [2, 2]);
+    expect(r.events.map((e) => e.type)).toEqual(['diceRolled', 'startDecided', 'turnStarted']);
+    expect(r.state.phase).toBe('awaitRoll');
+    expect(r.state.current).toBe('p2');
+    expect(r.state.startRolls).toBeUndefined();
+    const t = act(r.state, 'p2', { type: 'roll' }, [1, 2]).state;
+    expect(pl(t, 'p2').position).toBe(3);
+  });
+
+  it('tied leaders roll again, the others are out', () => {
+    let s = start();
+    s = act(s, 'p1', { type: 'roll' }, [6, 4]).state;
+    s = act(s, 'p2', { type: 'roll' }, [1, 1]).state;
+    const tie = act(s, 'p3', { type: 'roll' }, [5, 5]);
+    expect(tie.events.some((e) => e.type === 'startRollTie')).toBe(true);
+    s = tie.state;
+    expect(s.phase).toBe('orderRoll');
+    expect(s.startContenders).toEqual(['p1', 'p3']);
+    expect(s.current).toBe('p1');
+    s = act(s, 'p1', { type: 'roll' }, [1, 2]).state;
+    s = act(s, 'p3', { type: 'roll' }, [2, 2]).state;
+    expect(s.phase).toBe('awaitRoll');
+    expect(s.current).toBe('p3');
+  });
+
+  it('the timer and bots roll for the start', () => {
+    const s = start();
+    expect(timeoutAction(s)).toEqual({ playerId: 'p1', action: { type: 'roll' } });
+  });
+});

@@ -67,7 +67,7 @@ const BOT_NAMES = ['Lina', 'Max', 'Emma', 'Paul', 'Mia', 'Felix', 'Hanna', 'Jona
 const MAX_TIMEOUT_LOOP = 10;
 const NO_SG_MATCH = 'Das Spiel läuft nicht.';
 
-const rollDue = (m: State | null): m is State => !!m && (m.phase === 'awaitRoll' || m.phase === 'jailDecision');
+const rollDue = (m: State | null): m is State => !!m && (m.phase === 'orderRoll' || m.phase === 'awaitRoll' || m.phase === 'jailDecision');
 
 /** `base`, except that the first two dice (rng.int(1, 6)) are the pre-rolled values. */
 function prerolledRng(dice: readonly [number, number], base: Rng): Rng {
@@ -113,7 +113,7 @@ export function sanitizeSettings(current: Settings, raw: unknown): Settings {
       const v = Math.round(num(h.auctionSeconds, 'Bietzeit'));
       house.auctionSeconds = v <= 0 ? 0 : clamp(v, 5, 60);
     }
-    for (const k of ['noBuildInJail', 'doubleGoOnLanding', 'noRentInJail', 'optionalAuction', 'freeBuilding'] as const) {
+    for (const k of ['noBuildInJail', 'doubleGoOnLanding', 'noRentInJail', 'optionalAuction', 'freeBuilding', 'rollForStart'] as const) {
       if (h[k] === undefined) continue;
       if (typeof h[k] !== 'boolean') throw new RequestError('BAD_REQUEST', 'Hausregel ist ungültig.');
       house[k] = h[k] as boolean;

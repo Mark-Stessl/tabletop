@@ -191,8 +191,13 @@ export function describeEvent(s: State, board: Board, ev: GameEvent, l: Lang): E
       return { text: `${n(ev.player)} ist dran`, divider: true };
     case 'turnEnded':
       return null;
+    case 'startRollTie':
+      return { text: `Gleichstand mit ${ev.total}: ${ev.players.map(n).join(', ')} würfeln nochmal` };
+    case 'startDecided':
+      return { text: `${n(ev.player)} hat den höchsten Wurf und fängt an`, divider: true };
     case 'diceRolled':
       if (ev.forRent) return { text: `${n(ev.player)} würfelt für die Miete: ${ev.dice[0]} + ${ev.dice[1]}` };
+      if (ev.forStart) return { text: `${n(ev.player)} würfelt um den Start: ${ev.dice[0] + ev.dice[1]}` };
       return { text: `${n(ev.player)} würfelt ${ev.dice[0]} + ${ev.dice[1]}${ev.doubles ? ' – Pasch!' : ''}` };
     case 'moved':
       if (ev.reason === 'jail') return null;

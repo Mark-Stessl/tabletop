@@ -277,7 +277,7 @@ export function useRoom() {
         if (msg.t === 'sgState') {
           // a roll used up the pre-rolled pair; the host sends the next one (right after this) when due
           const g = msg.game;
-          const due = !!g && (g.phase === 'awaitRoll' || g.phase === 'jailDecision');
+          const due = !!g && (g.phase === 'orderRoll' || g.phase === 'awaitRoll' || g.phase === 'jailDecision');
           if (!due || msg.events.some((e) => e.type === 'diceRolled' && !e.forRent)) setSgPreroll(null);
         }
         if (msg.t === 'welcome') {

@@ -12,7 +12,8 @@ export const ids = (n: number) => Array.from({ length: n }, (_, i) => `p${i + 1}
 export function newGame(n = 3, settings: SettingsInput = {}, seed = 1, now = 0): State {
   return createGame(
     ids(n).map((id, i) => ({ id, name: `Player ${i + 1}`, color: `#${i}${i}${i}`, token: `token${i}` })),
-    settings,
+    // the engine tests start straight in the first turn; the opening roll has its own tests
+    { ...settings, house: { rollForStart: false, ...settings.house } },
     createRng(seed),
     now,
   );

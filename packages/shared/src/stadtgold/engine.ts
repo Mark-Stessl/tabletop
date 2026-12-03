@@ -14,6 +14,8 @@
 //  * Money endpoints are player ids or 'bank' / 'pot'. sum(cash) + pot + bankBalance === 0 at all times.
 //
 // Turn structure (phases) — see types.ts `Phase`:
+//   orderRoll (house rule rollForStart, on by default): each player rolls once in seat order (`roll`), the
+//     highest total starts; tied leaders roll again. No movement. Then the winner's awaitRoll.
 //   awaitRoll -> (roll) -> [awaitBuyDecision | auction | raiseFunds]* -> awaitRoll (doubles) | awaitEndTurn
 //   jailDecision: payJailFine | useJailCard (both -> awaitRoll) | roll (doubles: leave & move, no extra roll;
 //     failure: jailTurns++, on the 3rd failure the fine is forced and the player moves by that roll)
@@ -225,7 +227,8 @@ export function createGame(
     current: players[0]!.id,
     turnId: 1,
     seq: 0,
-    phase: 'awaitRoll',
+    phase: settings.house.rollForStart ? 'orderRoll' : 'awaitRoll',
+    ...(settings.house.rollForStart ? { startRolls: {}, startContenders: players.map((p) => p.id) } : {}),
     dice: null,
     doublesCount: 0,
     rollAgain: false,
@@ -589,8 +592,42 @@ function land(c: Ctx, p: PlayerState, nearest?: 'station' | 'utility'): void {
 // Rolling, jail
 // ============================================================================
 
+/** Opening roll: record the total, hand the dice on; once everyone rolled, the highest starts. */
+function doStartRoll(c: Ctx, pid: string): void {
+  const s = c.s;
+  requireCurrent(c, pid, ['orderRoll']);
+  const dice = rollDice(c.rng);
+  const rolls = (s.startRolls ??= {});
+  const contenders = (s.startContenders ??= s.players.filter((p) => !p.eliminated).map((p) => p.id));
+  rolls[pid] = dice[0] + dice[1];
+  s.dice = dice;
+  c.ev.push({ type: 'diceRolled', player: pid, dice, doubles: dice[0] === dice[1], forStart: true });
+  const next = contenders.find((id) => rolls[id] === undefined);
+  if (next) {
+    s.current = next;
+    return;
+  }
+  const best = Math.max(...contenders.map((id) => rolls[id]!));
+  const top = contenders.filter((id) => rolls[id] === best);
+  if (top.length > 1) {
+    c.ev.push({ type: 'startRollTie', players: top, total: best });
+    s.startContenders = top;
+    s.startRolls = {};
+    s.current = top[0]!;
+    return;
+  }
+  c.ev.push({ type: 'startDecided', player: top[0]!, rolls: { ...rolls } });
+  delete s.startRolls;
+  delete s.startContenders;
+  s.current = top[0]!;
+  s.phase = 'awaitRoll';
+  s.dice = null;
+  c.ev.push({ type: 'turnStarted', player: top[0]!, turnId: s.turnId });
+}
+
 function doRoll(c: Ctx, pid: string): void {
   const s = c.s;
+  if (s.phase === 'orderRoll') return doStartRoll(c, pid);
   const p = requireCurrent(c, pid, ['awaitRoll', 'jailDecision']);
   const dice = rollDice(c.rng);
   const doubles = dice[0] === dice[1];
@@ -1133,6 +1170,7 @@ function doTimeUp(c: Ctx, now: number): void {
 /** The action the caller should apply when the turn timer expired (null if none). */
 export function timeoutAction(s: State): { playerId: string; action: ActionDraft } | null {
   switch (s.phase) {
+    case 'orderRoll':
     case 'awaitRoll':
     case 'jailDecision':
       return { playerId: s.current, action: { type: 'roll' } };

@@ -61,6 +61,7 @@ export function botAction(s: State, id: string): ActionDraft | null {
       if (has('payJailFine') && free > 8 && me.cash >= s.settings.official.jailFine + BUY_RESERVE) return { type: 'payJailFine' };
       return has('roll') ? { type: 'roll' } : null;
     }
+    case 'orderRoll':
     case 'awaitRoll':
       return has('roll') ? { type: 'roll' } : null;
     case 'awaitBuyDecision': {

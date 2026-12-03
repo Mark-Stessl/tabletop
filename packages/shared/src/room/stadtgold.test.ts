@@ -877,7 +877,7 @@ describe('Stadtgold: play again', () => {
 
     env.send('h', { t: 'start' });
     const m = env.sg('g1').game!;
-    expect(m.phase).toBe('awaitRoll');
+    expect(m.phase).toBe('orderRoll');
     expect(m.seq).toBe(0);
     expect(m.winner).toBeNull();
     expect(m.players.map((p) => [p.id, p.token, p.cash, p.eliminated])).toEqual([
@@ -895,7 +895,7 @@ describe('Stadtgold: play again', () => {
     expect(env.sg('g1').room.hostId).toBe(env.id('g1'));
     env.send('g1', { t: 'start' });
     expect(env.match(code).seq).toBe(0);
-    expect(env.match(code).phase).toBe('awaitRoll');
+    expect(env.match(code).phase).toBe('orderRoll');
   });
 });
 
@@ -976,7 +976,7 @@ describe('Stadtgold: physical dice', () => {
     for (let i = 0; i < 40 && rolls < 8; i++) {
       const m = env.match(code);
       const conn = m.current === env.id('h') ? 'h' : 'g1';
-      if (m.phase === 'awaitRoll' || m.phase === 'jailDecision') {
+      if (m.phase === 'orderRoll' || m.phase === 'awaitRoll' || m.phase === 'jailDecision') {
         const pre = lastPreroll(conn)!;
         expect(pre.seq).toBe(m.seq);
         env.act(conn, code, { type: 'roll' });
@@ -989,7 +989,7 @@ describe('Stadtgold: physical dice', () => {
       else break;
       const now = env.match(code);
       const pending = env.mgr.exportRoom(code)!.sg!.pendingRoll;
-      if (now.phase === 'awaitRoll' || now.phase === 'jailDecision') expect(pending?.playerId).toBe(now.current);
+      if (now.phase === 'orderRoll' || now.phase === 'awaitRoll' || now.phase === 'jailDecision') expect(pending?.playerId).toBe(now.current);
       else expect(pending).toBeNull();
     }
     expect(rolls).toBeGreaterThan(3);

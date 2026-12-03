@@ -42,6 +42,8 @@ export interface HouseRules {
   optionalAuction: boolean;
   /** Build freely on a full colour group: no even-building / even-selling rule. */
   freeBuilding: boolean;
+  /** Game start: everyone rolls the dice, the highest total begins (ties roll again). Off: seat order. */
+  rollForStart: boolean;
 }
 
 export interface Settings {
@@ -82,6 +84,7 @@ export function defaultSettings(): Settings {
       noRentInJail: true,
       optionalAuction: true,
       freeBuilding: true,
+      rollForStart: true,
     },
     animationSpeed: 'normal',
   };
@@ -110,7 +113,7 @@ export function mergeSettings(input: SettingsInput = {}): Settings {
     ['hotelSupply', s.official.hotelSupply, 0],
     ['mortgageInterestPercent', s.official.mortgageInterestPercent, 0],
   ];
-  for (const k of ['noBuildInJail', 'doubleGoOnLanding', 'noRentInJail', 'optionalAuction', 'freeBuilding'] as const) {
+  for (const k of ['noBuildInJail', 'doubleGoOnLanding', 'noRentInJail', 'optionalAuction', 'freeBuilding', 'rollForStart'] as const) {
     if (typeof s.house[k] !== 'boolean') throw new Error(`Invalid setting ${k}: ${s.house[k]}`);
   }
   for (const [name, v, min] of ints) {

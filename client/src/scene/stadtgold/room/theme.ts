@@ -65,13 +65,13 @@ const EVENING_CLEAR: AtticLook = {
   windows: { color: '#ffcf7e', lit: [0.06, 0.09, 0.11] },
   stars: 70,
 
-  key: { color: '#ffdcb4', intensity: 2.2 },
+  key: { color: '#ffe2c0', intensity: 2.9 },
   pendant: { color: '#ffb468', intensity: 650 },
   window: { color: '#ff9e72', intensity: 0.45 },
   skylight: { color: '#93a6d8', intensity: 0.3 },
-  hemi: { sky: '#b8b2d2', ground: '#4a3222', intensity: 0.32 },
-  ambient: 0.06,
-  envIntensity: 0.6,
+  hemi: { sky: '#c4c6e0', ground: '#5a3c26', intensity: 0.48 },
+  ambient: 0.1,
+  envIntensity: 0.85,
   fog: { color: '#1f1712', near: 110, far: 340 },
   background: '#120d0a',
 };

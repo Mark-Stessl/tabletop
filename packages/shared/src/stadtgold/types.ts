@@ -22,6 +22,7 @@ export interface PlayerState extends PlayerInit {
 }
 
 export type Phase =
+  | 'orderRoll' // game start: every player rolls once, the highest total starts (ties roll again)
   | 'awaitRoll' // current player must roll (also again after doubles)
   | 'jailDecision' // current player is in jail: payJailFine | useJailCard | roll
   | 'awaitBuyDecision' // landed on an unowned space: buy | declineBuy
@@ -135,6 +136,10 @@ export interface State {
   /** ms timestamp of game start (given to createGame). */
   startedAt: number;
   winner: string | null;
+  /** Opening roll (phase orderRoll): totals rolled this round by the players still in it. */
+  startRolls?: Record<string, number>;
+  /** Players still rolling for the start (ties roll again), in seat order. */
+  startContenders?: string[];
   /** Last ~50 events. */
   history: LoggedEvent[];
 }
@@ -210,7 +215,9 @@ export type GameEvent =
   | { type: 'turnStarted'; player: string; turnId: number }
   | { type: 'turnEnded'; player: string }
   /** `throw` = the roller's recorded physical throw (attached by the room host to the broadcast only) */
-  | { type: 'diceRolled'; player: string; dice: [number, number]; doubles: boolean; forRent?: boolean; throw?: DiceThrow2 }
+  | { type: 'diceRolled'; player: string; dice: [number, number]; doubles: boolean; forRent?: boolean; forStart?: boolean; throw?: DiceThrow2 }
+  | { type: 'startRollTie'; players: string[]; total: number }
+  | { type: 'startDecided'; player: string; rolls: Record<string, number> }
   | { type: 'moved'; player: string; from: number; to: number; passedGo: boolean; reason: MoveReason }
   | { type: 'rentWaived'; player: string; space: number; owner: string; reason: 'ownerInJail' }
   | { type: 'paid'; from: Party; to: Party; amount: number; reason: PayReason }
