@@ -195,10 +195,32 @@ export function FbGame({ room, fb, error, myId, isHost, hostTab, onAction, onAga
           ))}
         </AnimatePresence>
         {playing && (
-          <div className="fb-status glass" data-mine={myTurn || undefined}>
-            <span className="fb-status__dot" style={{ background: cur?.color }} />
-            <span>{status}</span>
-          </div>
+          <motion.div
+            layout
+            transition={{ layout: { duration: 0.35, ease: EASE_OUT } }}
+            className="fb-status glass"
+            data-mine={myTurn || undefined}
+            style={{ ['--pc' as string]: cur?.color ?? '#fff' }}
+          >
+            {/* the player's colour as a little lightning chip */}
+            <motion.span layout="position" className="fb-status__chip">
+              <svg viewBox="0 0 48 48" aria-hidden>
+                <path d="M28 4 10 27h12l-4 17 20-25H26Z" />
+              </svg>
+            </motion.span>
+            <AnimatePresence mode="popLayout" initial={false}>
+              <motion.span
+                key={status}
+                className="fb-status__text"
+                initial={{ opacity: 0, y: 10, filter: 'blur(4px)' }}
+                animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
+                exit={{ opacity: 0, y: -10, filter: 'blur(4px)' }}
+                transition={{ duration: 0.3, ease: EASE_OUT }}
+              >
+                {status}
+              </motion.span>
+            </AnimatePresence>
+          </motion.div>
         )}
         {playing && me && (
           <div className="fb-actions">

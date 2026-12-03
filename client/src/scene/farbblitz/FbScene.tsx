@@ -473,6 +473,24 @@ function Opponent({ p, k, n, current, shown }: { p: farbblitz.ViewPlayer; k: num
 // ---------- piles ----------
 const pileSide = new THREE.MeshStandardMaterial({ color: '#efe9de', roughness: 0.8 });
 
+/** a diagonal band of light (additive), swept across the top card by scrolling the texture */
+const glintTex = (() => {
+  const c = document.createElement('canvas');
+  c.width = c.height = 128;
+  const g = c.getContext('2d')!;
+  const grad = g.createLinearGradient(0, 128, 128, 0);
+  grad.addColorStop(0.34, 'rgba(0,0,0,1)');
+  grad.addColorStop(0.47, 'rgba(255,240,190,1)');
+  grad.addColorStop(0.5, 'rgba(255,255,255,1)');
+  grad.addColorStop(0.53, 'rgba(255,240,190,1)');
+  grad.addColorStop(0.66, 'rgba(0,0,0,1)');
+  g.fillStyle = grad;
+  g.fillRect(0, 0, 128, 128);
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+})();
+
 function DrawPile({ count, canDraw, onDraw }: { count: number; canDraw: boolean; onDraw: () => void }) {
   const h = Math.max(0.001, count * 0.00028);
   const top = useMemo(() => new THREE.MeshStandardMaterial({ map: backTexture(), roughness: 0.5, emissive: '#ffe9a8', emissiveIntensity: 0 }), []);
@@ -480,11 +498,22 @@ function DrawPile({ count, canDraw, onDraw }: { count: number; canDraw: boolean;
   const geo = useMemo(() => cardUv(new THREE.ExtrudeGeometry(cardShape, { depth: h, bevelEnabled: false, curveSegments: 12 })), [h]);
   useEffect(() => () => geo.dispose(), [geo]);
   const lift = useRef<THREE.Group>(null);
+  const glint = useMemo(() => {
+    const t = glintTex.clone();
+    t.needsUpdate = true;
+    return new THREE.MeshBasicMaterial({ map: t, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false, opacity: 0 });
+  }, []);
+  useEffect(() => () => glint.dispose(), [glint]);
   useFrame((state, dt) => {
+    // a glint sweeps over the card every 1.6 s
+    const sweep = (state.clock.elapsedTime % 1.6) / 1.6;
+    glint.map!.offset.set(0.9 - sweep * 1.8, 0);
+    glint.opacity += ((canDraw ? 0.9 : 0) - glint.opacity) * Math.min(1, dt * 6);
     // my turn to draw: the top card blinks and rises a little
     const t = state.clock.elapsedTime;
-    const pulse = canDraw ? 0.5 + 0.5 * Math.sin(t * 5) : 0;
-    top.emissiveIntensity += ((canDraw ? 0.12 + pulse * 0.5 : 0) - top.emissiveIntensity) * Math.min(1, dt * 10);
+    // a soft breathing glow (eased so it never snaps)
+    const pulse = canDraw ? Math.pow(0.5 + 0.5 * Math.sin(t * 3.2), 2) : 0;
+    top.emissiveIntensity += ((canDraw ? 0.1 + pulse * 0.35 : 0) - top.emissiveIntensity) * Math.min(1, dt * 6);
     const o = lift.current;
     if (o) o.position.y += ((canDraw ? 0.006 + pulse * 0.004 : 0) - o.position.y) * Math.min(1, dt * 8);
   });
@@ -507,6 +536,7 @@ function DrawPile({ count, canDraw, onDraw }: { count: number; canDraw: boolean;
           if (canDraw) onDraw();
         }}
       />
+      <mesh geometry={cardGeo} position={[0, h + 0.0009, 0]} rotation={[-Math.PI / 2, 0, 0]} material={glint} raycast={() => null} />
       </group>
       {/* a bigger invisible target over the whole pile */}
       <mesh
@@ -698,62 +728,133 @@ function DiscardPile({ top, hidden, active }: { top: Card[]; hidden: ReadonlySet
 }
 
 // ---------- direction arrows + turn glow ----------
-const ARROW_R = 0.3;
+/** soft-edged additive look, shared by the chevrons and the turn sparks (their brightness = instance colour) */
+const glowAdd = () => new THREE.MeshBasicMaterial({ transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false });
+const tmpObj = new THREE.Object3D();
+const tmpCol = new THREE.Color();
 
+const chevronGeo = (() => {
+  const s = new THREE.Shape();
+  // a fat ">" pointing along +x
+  s.moveTo(-0.016, -0.024);
+  s.lineTo(0.0, -0.024);
+  s.lineTo(0.022, 0);
+  s.lineTo(0.0, 0.024);
+  s.lineTo(-0.016, 0.024);
+  s.lineTo(0.006, 0);
+  s.closePath();
+  return new THREE.ShapeGeometry(s);
+})();
+
+const CHEVRONS = 27;
+const RING_R = 0.33;
+
+/** chevrons round the piles: three bright waves run the way play goes; the colour and a direction change blend smoothly */
 function DirectionRing({ dir, color }: { dir: 1 | -1; color: string }) {
-  const spin = useRef<THREE.Group>(null);
-  const mat = useMemo(() => new THREE.MeshStandardMaterial({ color, emissive: color, emissiveIntensity: 0.45, roughness: 0.4, transparent: true, opacity: 0.85 }), [color]);
+  const inst = useRef<THREE.InstancedMesh>(null);
+  const flip = useRef<THREE.Group>(null);
+  const mat = useMemo(glowAdd, []);
   useEffect(() => () => mat.dispose(), [mat]);
-  useFrame((_, dt) => {
-    // clockwise seen from above (dir 1) is a negative turn about y
-    if (spin.current) spin.current.rotation.y -= dir * dt * 0.5;
+  const cur = useRef(new THREE.Color(color));
+  const target = useMemo(() => new THREE.Color(color), [color]);
+  useFrame((state, dt) => {
+    const m = inst.current;
+    const f = flip.current;
+    if (!m || !f) return;
+    const k = Math.min(1, dt * 4);
+    cur.current.lerp(target, k);
+    // clockwise seen from above (dir 1) mirrors the counter-clockwise ring; passing through 0 flattens it nicely
+    const want = dir === 1 ? -1 : 1;
+    f.scale.z += (want - f.scale.z) * Math.min(1, dt * 5);
+    const t = state.clock.elapsedTime;
+    for (let i = 0; i < CHEVRONS; i++) {
+      const th = (i / CHEVRONS) * Math.PI * 2;
+      // waves travel counter-clockwise (in the unmirrored ring)
+      const w = 0.5 + 0.5 * Math.sin(th * 3 - t * 2.6);
+      const b = 0.12 + 0.88 * Math.pow(w, 4);
+      tmpObj.position.set(Math.cos(th) * RING_R, Math.sin(th) * RING_R, 0);
+      tmpObj.rotation.set(0, 0, th + Math.PI / 2);
+      tmpObj.scale.setScalar(0.8 + 0.35 * Math.pow(w, 4));
+      tmpObj.updateMatrix();
+      m.setMatrixAt(i, tmpObj.matrix);
+      m.setColorAt(i, tmpCol.copy(cur.current).multiplyScalar(b * 1.1));
+    }
+    m.instanceMatrix.needsUpdate = true;
+    if (m.instanceColor) m.instanceColor.needsUpdate = true;
   });
-  const arc = 1.55;
   return (
     <group position={[0, FELT_Y + 0.003, 0]}>
-      <group ref={spin}>
-        {/* built counter-clockwise; mirrored for clockwise play */}
-        <group scale={[1, 1, dir === 1 ? -1 : 1]}>
-          {[0, 1, 2].map((i) => (
-            <group key={i} rotation={[0, (i * Math.PI * 2) / 3, 0]}>
-              <group rotation={[-Math.PI / 2, 0, 0]}>
-                <mesh material={mat} scale={[1, 1, 0.35]}>
-                  <torusGeometry args={[ARROW_R, 0.009, 8, 48, arc]} />
-                </mesh>
-                <mesh material={mat} position={[Math.cos(arc) * ARROW_R, Math.sin(arc) * ARROW_R, 0]} rotation={[0, 0, arc]} scale={[1, 1, 0.35]}>
-                  <coneGeometry args={[0.026, 0.05, 3]} />
-                </mesh>
-              </group>
-            </group>
-          ))}
+      <group ref={flip} scale={[1, 1, dir === 1 ? -1 : 1]}>
+        <group rotation={[-Math.PI / 2, 0, 0]}>
+          <instancedMesh ref={inst} args={[chevronGeo, mat, CHEVRONS]} frustumCulled={false} />
         </group>
       </group>
     </group>
   );
 }
 
+const sparkGeo = new THREE.ShapeGeometry(roundedRect(0.024, 0.0055, 0.0055), 6);
+const SPARKS = 15;
+const GLOW_R = 0.645;
+const GLOW_ARC = 0.95;
+const turnBand = new THREE.RingGeometry(GLOW_R - 0.04, GLOW_R + 0.04, 48, 1, -GLOW_ARC / 2, GLOW_ARC);
+
+/** the edge in front of whoever's turn it is: a soft band with sparks running in from both ends towards the player */
 function TurnGlow({ k, n, color }: { k: number; n: number; color: string }) {
   const g = useRef<THREE.Group>(null);
+  const inst = useRef<THREE.InstancedMesh>(null);
   // seat k sits at (-sin a, cos a): turning +z there is a turn of -a about y
   const target = -(k * Math.PI * 2) / n;
-  const mat = useMemo(() => new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.8, toneMapped: false }), [color]);
-  useEffect(() => () => mat.dispose(), [mat]);
+  const mat = useMemo(glowAdd, []);
+  const band = useMemo(() => new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.22, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false }), []);
+  useEffect(
+    () => () => {
+      mat.dispose();
+      band.dispose();
+    },
+    [mat, band],
+  );
+  const cur = useRef(new THREE.Color(color));
+  const want = useMemo(() => new THREE.Color(color), [color]);
+  /** a little swell when the turn moves on */
+  const swell = useRef(0);
+  useEffect(() => void (swell.current = 1), [k]);
   useFrame((state, dt) => {
     const o = g.current;
-    if (!o) return;
-    // turn the short way round to the new seat
+    const m = inst.current;
+    if (!o || !m) return;
     let d = target - o.rotation.y;
     d = Math.atan2(Math.sin(d), Math.cos(d));
-    o.rotation.y += d * (1 - Math.exp(-dt * 8));
-    mat.opacity = 0.6 + Math.sin(state.clock.elapsedTime * 4) * 0.25;
+    o.rotation.y += d * (1 - Math.exp(-dt * 6));
+    cur.current.lerp(want, Math.min(1, dt * 5));
+    swell.current = Math.max(0, swell.current - dt * 1.6);
+    const t = state.clock.elapsedTime;
+    const breathe = 0.75 + 0.25 * Math.sin(t * 2.4);
+    band.color.copy(cur.current).multiplyScalar(breathe + swell.current * 0.8);
+    o.scale.setScalar(1 + swell.current * 0.05);
+    for (let i = 0; i < SPARKS; i++) {
+      const u = i / (SPARKS - 1) - 0.5; // -0.5 .. 0.5 along the arc
+      const th = u * GLOW_ARC;
+      // pulses run from both ends to the middle, the middle stays brightest
+      const run = 0.5 + 0.5 * Math.sin(Math.abs(u) * 14 + t * 5);
+      const b = (0.25 + 0.75 * Math.pow(run, 3)) * (1 - Math.abs(u) * 1.1) * breathe + swell.current * 0.6;
+      tmpObj.position.set(Math.cos(th) * GLOW_R, Math.sin(th) * GLOW_R, 0);
+      tmpObj.rotation.set(0, 0, th + Math.PI / 2);
+      tmpObj.scale.set(1, 0.8 + 0.5 * Math.pow(run, 3), 1);
+      tmpObj.updateMatrix();
+      m.setMatrixAt(i, tmpObj.matrix);
+      m.setColorAt(i, tmpCol.copy(cur.current).multiplyScalar(Math.max(0, b) * 1.3));
+    }
+    m.instanceMatrix.needsUpdate = true;
+    if (m.instanceColor) m.instanceColor.needsUpdate = true;
   });
-  const arc = 0.9;
   return (
     <group ref={g} position={[0, FELT_Y + 0.002, 0]}>
-      {/* centred on seat 0's direction (+z) */}
-      <mesh material={mat} rotation={[-Math.PI / 2, 0, -Math.PI / 2 - arc / 2]} scale={[1, 1, 0.3]}>
-        <torusGeometry args={[0.64, 0.012, 8, 40, arc]} />
-      </mesh>
+      {/* the arc is centred on +x in its own plane: turned to face seat 0 (+z) */}
+      <group rotation={[-Math.PI / 2, 0, -Math.PI / 2]}>
+        <mesh geometry={turnBand} material={band} />
+        <instancedMesh ref={inst} args={[sparkGeo, mat, SPARKS]} position={[0, 0, 0.0005]} frustumCulled={false} />
+      </group>
     </group>
   );
 }
@@ -805,26 +906,86 @@ function FlyingCard({ f, now }: { f: Flight; now: () => number }) {
 }
 
 // ---------- indicator ----------
+type BadgeIcon = 'draw' | 'draw4' | 'skip' | 'reverse' | 'wild' | 'caught' | 'call';
 interface Badge {
   key: number;
   text: string;
   sub?: string;
   color: string;
+  icon: BadgeIcon;
+}
+
+/** how long a badge stays (matches the fb-badge animations in styles.css) */
+const BADGE_MS = 1900;
+
+function BadgeGlyph({ icon }: { icon: BadgeIcon }) {
+  const common = { className: 'fb-badge__icon', viewBox: '0 0 48 48', 'aria-hidden': true } as const;
+  switch (icon) {
+    case 'draw':
+      return (
+        <svg {...common}>
+          <rect x="7" y="13" width="20" height="28" rx="5" transform="rotate(-12 17 27)" />
+          <rect x="21" y="7" width="20" height="28" rx="5" transform="rotate(10 31 21)" />
+        </svg>
+      );
+    case 'draw4':
+      return (
+        <svg {...common}>
+          {(['#e0413a', '#f2b51d', '#2f9e5b', '#2f6fd6'] as const).map((c, i) => (
+            <rect key={c} x={6 + (i % 2) * 19} y={6 + Math.floor(i / 2) * 19} width="17" height="17" rx="5" style={{ fill: c }} />
+          ))}
+        </svg>
+      );
+    case 'skip':
+      return (
+        <svg {...common}>
+          <circle cx="24" cy="24" r="15" fill="none" strokeWidth="6" />
+          <path d="M13 35 35 13" fill="none" strokeWidth="6" strokeLinecap="round" />
+        </svg>
+      );
+    case 'reverse':
+      return (
+        <svg {...common}>
+          <path d="M10 19h22l-6-7M38 29H16l6 7" fill="none" strokeWidth="6" strokeLinecap="round" strokeLinejoin="round" />
+        </svg>
+      );
+    case 'wild':
+      return (
+        <svg {...common}>
+          {(['#e0413a', '#f2b51d', '#2f6fd6', '#2f9e5b'] as const).map((c, i) => (
+            <path key={c} d="M24 24V7a17 17 0 0 1 17 17Z" transform={`rotate(${i * 90} 24 24)`} style={{ fill: c }} />
+          ))}
+        </svg>
+      );
+    case 'caught':
+      return (
+        <svg {...common}>
+          <path d="M24 8v20" fill="none" strokeWidth="7" strokeLinecap="round" />
+          <circle cx="24" cy="38" r="4.5" />
+        </svg>
+      );
+    case 'call':
+      return (
+        <svg {...common}>
+          <path d="M28 4 10 27h12l-4 17 20-25H26Z" />
+        </svg>
+      );
+  }
 }
 
 function badgeFor(e: GameEvent, game: View, name: (id: string) => string): Omit<Badge, 'key'> | null {
   if (e.type === 'played') {
     const c = e.card;
     const col = CARD_HEX[e.color];
-    if (c.kind === 'draw2') return { text: `+${Math.max(2, game.pending)}`, color: col, sub: game.pending > 2 ? 'gestapelt!' : undefined };
-    if (c.kind === 'wild4') return { text: `+${Math.max(4, game.pending)}`, color: col, sub: `Farbe: ${COLOR_LABEL[e.color]}` };
-    if (c.kind === 'skip') return { text: '⊘', color: col, sub: 'Aussetzen!' };
-    if (c.kind === 'reverse') return { text: '⇄', color: col, sub: 'Richtungswechsel!' };
-    if (c.kind === 'wild') return { text: `${COLOR_LABEL[e.color]}!`, color: col, sub: 'Farbwahl' };
+    if (c.kind === 'draw2') return { icon: 'draw', text: `+${Math.max(2, game.pending)}`, color: col, sub: game.pending > 2 ? 'gestapelt!' : undefined };
+    if (c.kind === 'wild4') return { icon: 'draw4', text: `+${Math.max(4, game.pending)}`, color: col, sub: `Farbe: ${COLOR_LABEL[e.color]}` };
+    if (c.kind === 'skip') return { icon: 'skip', text: 'Aussetzen', color: col };
+    if (c.kind === 'reverse') return { icon: 'reverse', text: 'Kehrt um', color: col, sub: 'Richtungswechsel' };
+    if (c.kind === 'wild') return { icon: 'wild', text: `${COLOR_LABEL[e.color]}!`, color: col, sub: 'Farbwahl' };
     return null;
   }
-  if (e.type === 'caught') return { text: 'Erwischt!', color: '#ff5a4e', sub: `${name(e.player)} zieht 2` };
-  if (e.type === 'called') return { text: 'Farbblitz!', color: '#ffd23a', sub: name(e.player) };
+  if (e.type === 'caught') return { icon: 'caught', text: 'Erwischt!', color: '#ff5a4e', sub: `${name(e.player)} zieht 2` };
+  if (e.type === 'called') return { icon: 'call', text: 'Farbblitz!', color: '#f2b51d', sub: name(e.player) };
   return null;
 }
 
@@ -832,8 +993,16 @@ function Indicator({ badge }: { badge: Badge | null }) {
   if (!badge) return null;
   return (
     <Html position={[0, 0.98, 0]} center zIndexRange={[30, 0]} style={{ pointerEvents: 'none' }}>
-      <div key={badge.key} className="fb-badge" style={{ ['--bc' as string]: badge.color }}>
-        <span className="fb-badge__text">{badge.text}</span>
+      <div key={badge.key} className="fb-badge" style={{ ['--bc' as string]: badge.color, ['--bms' as string]: `${BADGE_MS}ms` }}>
+        <div className="fb-badge__burst">
+          {Array.from({ length: 12 }, (_, i) => (
+            <i key={i} style={{ ['--a' as string]: `${i * 30 + (i % 2) * 8}deg`, ['--l' as string]: i % 2 ? 0.7 : 1 }} />
+          ))}
+        </div>
+        <div className="fb-badge__plate">
+          <BadgeGlyph icon={badge.icon} />
+          <span className="fb-badge__text">{badge.text}</span>
+        </div>
         {badge.sub && <span className="fb-badge__sub">{badge.sub}</span>}
       </div>
     </Html>
@@ -927,7 +1096,7 @@ function Content({ game, events, eventsSeq, myId, playable, onPlay, onDraw, canD
       later(at, () => {
         setBadge({ ...b, key });
         clearTimeout(badgeTimer.current);
-        badgeTimer.current = setTimeout(() => setBadge(null), 1700);
+        badgeTimer.current = setTimeout(() => setBadge(null), BADGE_MS);
       });
     events.forEach((e, ei) => {
       const b = badgeFor(e, game, name);

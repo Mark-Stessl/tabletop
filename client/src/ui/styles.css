@@ -4853,26 +4853,100 @@ p {
   pointer-events: auto;
 }
 
+/* whose turn: a pill with the player's colour as a lightning chip; on my turn a band of light runs round its edge */
+@property --fb-ang {
+  syntax: '<angle>';
+  inherits: false;
+  initial-value: 0deg;
+}
+
 .fb-status {
+  position: relative;
   display: flex;
   align-items: center;
-  gap: 8px;
-  padding: 8px 14px;
+  gap: 10px;
+  padding: 6px 16px 6px 6px;
   border-radius: 999px;
   font-size: 14px;
-  text-align: center;
+  overflow: hidden;
+  transition:
+    box-shadow 0.4s var(--ease-out),
+    border-color 0.4s var(--ease-out);
+}
+
+.fb-status__text {
+  display: block;
+  text-align: left;
+}
+
+.fb-status__chip {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  flex: none;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, color-mix(in srgb, var(--pc) 55%, #fff), var(--pc) 60%, color-mix(in srgb, var(--pc) 70%, #000));
+  box-shadow:
+    0 0 0 2px rgba(255, 248, 236, 0.85),
+    0 0 14px -2px var(--pc);
+  transition: background 0.4s var(--ease-out);
+}
+
+.fb-status__chip svg {
+  width: 15px;
+  height: 15px;
+  fill: #fff;
+  filter: drop-shadow(0 1px 0 rgba(0, 0, 0, 0.35));
 }
 
 .fb-status[data-mine] {
-  border-color: rgba(255, 210, 58, 0.5);
-  box-shadow: var(--shadow-panel), 0 0 24px -6px rgba(255, 210, 58, 0.6);
+  border-color: transparent;
+  box-shadow:
+    var(--shadow-panel),
+    0 0 26px -8px var(--pc);
 }
 
-.fb-status__dot {
-  width: 10px;
-  height: 10px;
-  border-radius: 50%;
-  flex: none;
+/* the running edge light */
+.fb-status[data-mine]::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  padding: 1.5px;
+  border-radius: inherit;
+  background: conic-gradient(from var(--fb-ang), transparent 0deg, var(--pc) 50deg, #fff8ec 80deg, var(--pc) 110deg, transparent 170deg, transparent 360deg);
+  mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  mask-composite: exclude;
+  animation: fb-status-run 2.6s linear infinite;
+  pointer-events: none;
+}
+
+.fb-status[data-mine] .fb-status__chip {
+  animation: fb-status-chip 1.6s ease-in-out infinite;
+}
+
+@keyframes fb-status-run {
+  to {
+    --fb-ang: 360deg;
+  }
+}
+
+@keyframes fb-status-chip {
+  50% {
+    box-shadow:
+      0 0 0 2px rgba(255, 248, 236, 0.85),
+      0 0 0 6px color-mix(in srgb, var(--pc) 30%, transparent),
+      0 0 20px 0 var(--pc);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fb-status[data-mine]::before,
+  .fb-status[data-mine] .fb-status__chip {
+    animation: none;
+  }
 }
 
 .fb-actions {
@@ -4994,65 +5068,187 @@ p {
 }
 
 /* the big bold indicator over the piles */
+/* action badge over the piles: a slanted plate with lightning-bolt edges in the card colour, a light
+   flash sweeping across, short rays bursting out; it springs in and fades softly up and away */
 .fb-badge {
+  --bolt: polygon(5% 0, 100% 0, 96% 38%, 100% 38%, 95% 100%, 0 100%, 4% 62%, 0 62%);
+  position: relative;
   display: flex;
   flex-direction: column;
   align-items: center;
   pointer-events: none;
-  animation: fb-badge 1.7s var(--ease-out) forwards;
+  animation:
+    fb-badge-in 0.55s cubic-bezier(0.34, 1.45, 0.64, 1) both,
+    fb-badge-out 0.42s cubic-bezier(0.4, 0, 1, 1) calc(var(--bms) - 0.42s) forwards;
+}
+
+.fb-badge__plate {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 0.22em;
+  padding: 0.16em 0.6em 0.2em 0.5em;
+  font-family: var(--font-sans);
+  font-size: clamp(46px, 8.5vw, 92px);
+  font-weight: 900;
+  line-height: 1;
+  color: #fff;
+  transform: skewX(-9deg);
+  filter: drop-shadow(0 7px 0 color-mix(in srgb, var(--bc) 45%, #120a06)) drop-shadow(0 0 28px color-mix(in srgb, var(--bc) 70%, transparent));
+}
+
+/* white outline, then the coloured plate on top, both cut to the bolt shape */
+.fb-badge__plate::before,
+.fb-badge__plate::after {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  clip-path: var(--bolt);
+}
+
+.fb-badge__plate::before {
+  inset: -6px -9px;
+  background: #fff8ec;
+}
+
+.fb-badge__plate::after {
+  inset: 0;
+  background:
+    linear-gradient(105deg, transparent 30%, rgba(255, 255, 255, 0.85) 46%, rgba(255, 255, 255, 0.85) 50%, transparent 66%) no-repeat,
+    linear-gradient(160deg, color-mix(in srgb, var(--bc) 70%, #fff) 0%, var(--bc) 45%, color-mix(in srgb, var(--bc) 72%, #000) 100%);
+  background-size:
+    220% 100%,
+    100% 100%;
+  background-position:
+    160% 0,
+    0 0;
+  animation: fb-badge-flash 0.75s var(--ease-out) 0.18s both;
 }
 
 .fb-badge__text {
-  font-family: var(--font-sans);
-  font-size: clamp(64px, 12vw, 128px);
-  font-weight: 900;
-  line-height: 1;
   white-space: nowrap;
-  color: #fff;
-  -webkit-text-stroke: 6px var(--bc);
-  paint-order: stroke fill;
-  text-shadow:
-    0 6px 0 color-mix(in srgb, var(--bc) 60%, #000),
-    0 0 40px var(--bc);
+  letter-spacing: -0.01em;
+  text-shadow: 0 0.05em 0 color-mix(in srgb, var(--bc) 50%, #000);
+}
+
+.fb-badge__icon {
+  width: 0.78em;
+  height: 0.78em;
+  flex: none;
+  fill: #fff;
+  stroke: #fff;
+  filter: drop-shadow(0 0.04em 0 color-mix(in srgb, var(--bc) 50%, #000));
+  animation: fb-badge-icon 0.6s cubic-bezier(0.34, 1.6, 0.64, 1) 0.12s both;
 }
 
 .fb-badge__sub {
-  margin-top: 6px;
-  padding: 3px 12px;
+  margin-top: 14px;
+  padding: 5px 14px;
   border-radius: 999px;
-  font-size: 18px;
+  font-size: 17px;
   font-weight: 800;
   color: #fff;
-  background: var(--bc);
   white-space: nowrap;
+  background: rgba(24, 16, 12, 0.72);
+  border: 1.5px solid color-mix(in srgb, var(--bc) 80%, #fff);
+  box-shadow: 0 0 18px -4px var(--bc);
+  backdrop-filter: blur(8px);
+  animation: fb-badge-sub 0.45s var(--ease-out) 0.22s both;
 }
 
-@keyframes fb-badge {
+/* rays bursting out once from behind the plate */
+.fb-badge__burst {
+  position: absolute;
+  left: 50%;
+  top: clamp(23px, 4.25vw, 46px);
+  width: 0;
+  height: 0;
+  z-index: -1;
+}
+
+.fb-badge__burst i {
+  position: absolute;
+  left: -3px;
+  top: 0;
+  width: 6px;
+  height: calc(54px * var(--l));
+  border-radius: 3px;
+  background: linear-gradient(to top, transparent, color-mix(in srgb, var(--bc) 55%, #fff));
+  transform-origin: 50% 0;
+  transform: rotate(var(--a)) translateY(60px) scaleY(0);
+  opacity: 0;
+  animation: fb-badge-ray 0.6s var(--ease-out) 0.08s both;
+}
+
+@keyframes fb-badge-in {
   0% {
     opacity: 0;
-    transform: scale(0.3) rotate(-8deg);
+    transform: scale(0.55) rotate(-7deg);
+    filter: blur(6px);
   }
-  14% {
+  55% {
     opacity: 1;
-    transform: scale(1.15) rotate(3deg);
+    filter: blur(0);
   }
-  24% {
+  100% {
+    opacity: 1;
     transform: scale(1) rotate(0deg);
   }
-  80% {
+}
+
+@keyframes fb-badge-out {
+  to {
+    opacity: 0;
+    transform: translateY(-20px) scale(0.94);
+    filter: blur(5px);
+  }
+}
+
+@keyframes fb-badge-flash {
+  to {
+    background-position:
+      -60% 0,
+      0 0;
+  }
+}
+
+@keyframes fb-badge-icon {
+  from {
+    transform: scale(0.2) rotate(-40deg);
+    opacity: 0;
+  }
+}
+
+@keyframes fb-badge-sub {
+  from {
+    opacity: 0;
+    transform: translateY(-8px) scale(0.9);
+  }
+}
+
+@keyframes fb-badge-ray {
+  0% {
+    opacity: 0;
+    transform: rotate(var(--a)) translateY(60px) scaleY(0.2);
+  }
+  30% {
     opacity: 1;
-    transform: scale(1) translateY(0);
   }
   100% {
     opacity: 0;
-    transform: scale(0.9) translateY(-24px);
+    transform: rotate(var(--a)) translateY(150px) scaleY(1);
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .fb-badge,
+  .fb-badge *,
+  .fb-badge *::after {
+    animation-duration: 0.01s !important;
+    animation-delay: 0s !important;
+  }
   .fb-badge {
-    animation-duration: 0.01s;
-    animation-fill-mode: none;
+    animation: fb-badge-out 0.3s linear calc(var(--bms) - 0.3s) forwards !important;
   }
   .fb-call[data-urgent] {
     animation: none;
