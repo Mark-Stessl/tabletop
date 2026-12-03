@@ -44,7 +44,7 @@ export type SoundName =
 /** Character sound families (CharacterDef.voice), index = opts.note of 'step'. */
 export const VOICE_FAMILIES = ['tap', 'heavy', 'mech', 'glass', 'air', 'engine', 'slither', 'squeak', 'hop'] as const;
 
-/** Volume channels, each 0..1. Music is not used (no music by design). */
+/** Volume channels, each 0..1. (Farbblitz music, ./music.ts, follows master and mute.) */
 export type VolumeChannel = 'master' | 'ambient' | 'sfx' | 'character';
 export type Volumes = Record<VolumeChannel, number>;
 
@@ -270,6 +270,12 @@ function drip() {
   g.connect(ambBus);
   burst({ c: ctx, node: g }, t, { freq: rnd(1800, 4200), q: 3, decay: rnd(0.008, 0.02), gain: 0.5 });
   setTimeout(() => g.disconnect(), 200);
+}
+
+/** The context and the master input, for the music (./music.ts); null without Web Audio. Follows mute and the master volume. */
+export function audioOut(): { ctx: AudioContext; out: AudioNode; noise: AudioBuffer } | null {
+  ensureContext();
+  return ctx && master && noise ? { ctx, out: master, noise } : null;
 }
 
 /** Turn the room ambience on/off (Stadtgold attic). Fades in/out; follows the ambient slider. */

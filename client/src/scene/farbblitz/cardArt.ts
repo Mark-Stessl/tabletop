@@ -231,14 +231,20 @@ export function backTexture(): THREE.CanvasTexture {
   g.globalAlpha = 1;
   bolt(g, '#ffd23a');
   g.restore();
-  // name across the middle
+  // name along the diagonal, sized so it stays inside the border
   g.save();
   g.translate(W / 2, H / 2);
-  g.rotate(-0.42);
-  g.font = `900 46px ${FONT}`;
+  g.rotate(-Math.atan2(H - 24, W - 24) * 0.82);
+  let size = 46;
+  g.font = `900 ${size}px ${FONT}`;
+  const fit = 230;
+  const w = g.measureText('FARBBLITZ').width;
+  if (w > fit) size = Math.floor((size * fit) / w);
+  g.font = `900 ${size}px ${FONT}`;
   g.textAlign = 'center';
   g.textBaseline = 'middle';
-  g.lineWidth = 10;
+  g.lineWidth = Math.max(6, size * 0.2);
+  g.lineJoin = 'round';
   g.strokeStyle = '#1b1d2e';
   g.strokeText('FARBBLITZ', 0, 0);
   g.fillStyle = '#fbf8f2';

@@ -9,6 +9,7 @@ import { farbblitz, type RoomInfo } from '@tabletop/shared';
 import type { FbRoomState, RoomError } from '../../net/useRoom';
 import { SoundToggle } from '../../audio/SoundToggle';
 import { play } from '../../audio/sound';
+import { startMusic, stopMusic } from '../../audio/music';
 import { EASE_OUT, HostChip, SPRING } from '../common';
 import { LeaveButton } from '../Game';
 import { SceneBoundary, SceneLoading } from '../LazyScene';
@@ -58,6 +59,12 @@ export function FbGame({ room, fb, error, myId, isHost, hostTab, onAction, onAga
   const [dealing, setDealing] = useState(false);
   const busy = sentSeq === g.seq || dealing;
   const name = (id: string) => g.players.find((p) => p.id === id)?.name ?? '?';
+
+  // party music while the table is open
+  useEffect(() => {
+    startMusic();
+    return stopMusic;
+  }, []);
 
   // a rejected or lost request unlocks the controls
   useEffect(() => setSentSeq(-1), [error?.id]);
