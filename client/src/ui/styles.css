@@ -5522,3 +5522,33 @@ p {
 .fb-plate[data-danger] .fb-plate__count {
   color: #ff6a5e;
 }
+
+/* Gnadenlos: the screen edge pulses blood red with the heartbeat near 25 cards */
+.fb-danger {
+  position: fixed;
+  inset: 0;
+  z-index: 5;
+  pointer-events: none;
+}
+.fb-danger::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  box-shadow: inset 0 0 calc(90px + 90px * var(--level)) calc(10px + 40px * var(--level)) rgba(200, 10, 5, 0.75);
+  background: radial-gradient(ellipse at center, transparent 55%, rgba(120, 0, 0, calc(0.35 * var(--level))));
+  opacity: 0.3;
+  animation: fb-beat var(--beat) ease-out infinite;
+}
+@keyframes fb-beat {
+  0% { opacity: 0.3; }
+  8% { opacity: var(--level); }
+  20% { opacity: 0.45; }
+  28% { opacity: calc(var(--level) * 0.85); }
+  55%, 100% { opacity: 0.3; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .fb-danger::before {
+    animation: none;
+    opacity: calc(var(--level) * 0.7);
+  }
+}

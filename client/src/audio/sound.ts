@@ -39,6 +39,7 @@ export type SoundName =
   // ---- Farbblitz ----
   | 'riffle' // a half deck riffled back together (one shuffle pass, ~0.55 s)
   | 'deal' // one card flicked off the pile and landing in a hand ~0.6 s later
+  | 'heartbeat' // a heavy lub-dub (opts.strength = how close to danger, 0..1)
   | 'build' // a house or hotel is placed (opts.note = 1 for a hotel)
   | 'step' // character footstep (opts.note = voice family index, see VOICE_FAMILIES)
   | 'cheer' // character reacts happily
@@ -365,6 +366,7 @@ const GROUP_OF: Record<SoundName, Group> = {
   card: 'air',
   riffle: 'cards',
   deal: 'cards',
+  heartbeat: 'hit',
   build: 'tap',
   step: 'char',
   cheer: 'char',
@@ -776,6 +778,15 @@ const VOICES: Record<SoundName, Voice> = {
     }
     burst(o, at + 0.05, { freq: 900 * p, q: 0.8, decay: 0.05, gain: 0.5, attack: 0.006 });
     burst(o, at + 0.05, { freq: 2400 * p, freqTo: 1500 * p, q: 0.7, decay: 0.08, gain: 0.25, attack: 0.015 });
+  },
+  heartbeat(x) {
+    // lub-dub: two deep thumps, the second a little softer; louder and lower the closer the danger
+    const { t, s } = x;
+    const o = out(x, (0.45 + 0.35 * s) * x.v, 0.15, 0.6);
+    tone(o, t, { freq: 66 - 8 * s, freqTo: 40, glide: 0.12, decay: 0.16, gain: 1, attack: 0.006 });
+    burst(o, t, { type: 'lowpass', freq: 160, decay: 0.07, gain: 0.5 });
+    tone(o, t + 0.21, { freq: 58 - 8 * s, freqTo: 36, glide: 0.12, decay: 0.14, gain: 0.72, attack: 0.006 });
+    burst(o, t + 0.21, { type: 'lowpass', freq: 140, decay: 0.06, gain: 0.35 });
   },
   deal(x) {
     // a card flicked off the pile (airy swish), then landing softly

@@ -96,7 +96,9 @@ function cardMat(tex: THREE.Texture, key: string, dim = false): THREE.MeshStanda
   }
   return m;
 }
-const faceMat = (c: Card, dim = false) => cardMat(faceTexture(c), `f${c.color}${c.kind}${c.n}`, dim);
+/** Gnadenlos deck look; set from the game on every render of the scene (only one game shows at a time) */
+let harshDeck = false;
+const faceMat = (c: Card, dim = false) => cardMat(faceTexture(c, harshDeck), `f${c.color}${c.kind}${c.n}${harshDeck ? 'h' : ''}`, dim);
 const backMat = () => cardMat(backTexture(), 'back');
 
 /** a two-sided card: front faces +z, back faces -z */
@@ -1190,6 +1192,7 @@ function seatColors({ game, myId }: FbSceneProps): string[] {
 }
 
 export function FbScene(props: FbSceneProps) {
+  harshDeck = props.game.mode === 'gnadenlos';
   return (
     <Canvas
       shadows

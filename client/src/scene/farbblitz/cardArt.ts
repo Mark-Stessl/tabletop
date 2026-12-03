@@ -216,11 +216,206 @@ const faces = new Map<string, THREE.CanvasTexture>();
 
 export const cardKey = (c: Card) => `${c.color ?? 'wild'}-${c.kind}-${c.n ?? ''}`;
 
-export function faceTexture(c: Card): THREE.CanvasTexture {
-  const key = cardKey(c);
+/** tiny seeded random, so a card's cracks are the same every time */
+function seeded(key: string) {
+  let h = 2166136261;
+  for (const ch of key) h = Math.imul(h ^ ch.charCodeAt(0), 16777619);
+  return () => {
+    h = Math.imul(h ^ (h >>> 15), 2246822507);
+    h = Math.imul(h ^ (h >>> 13), 3266489909);
+    return ((h ^= h >>> 16) >>> 0) / 4294967296;
+  };
+}
+
+/** yellow-black warning tape over the whole rect (the frame shows it around the field) */
+function hazardTape(g: CanvasRenderingContext2D) {
+  g.save();
+  roundRect(g, 0, 0, W, H, R);
+  g.clip();
+  g.fillStyle = '#16161a';
+  g.fillRect(0, 0, W, H);
+  g.fillStyle = '#f5c518';
+  for (let x = -H; x < W + H; x += 34) {
+    g.beginPath();
+    g.moveTo(x, 0);
+    g.lineTo(x + 17, 0);
+    g.lineTo(x + 17 + H, H);
+    g.lineTo(x + H, H);
+    g.closePath();
+    g.fill();
+  }
+  g.restore();
+}
+
+/** shattered-glass cracks spreading from a few impact points */
+function cracks(g: CanvasRenderingContext2D, rnd: () => number, strong: boolean) {
+  g.save();
+  g.lineCap = 'round';
+  g.lineJoin = 'round';
+  const hits = strong ? 3 : 2;
+  for (let h = 0; h < hits; h++) {
+    const ox = W * (0.1 + rnd() * 0.8);
+    const oy = h % 2 ? H * (0.72 + rnd() * 0.2) : H * (0.08 + rnd() * 0.2);
+    const arms = 4 + Math.floor(rnd() * 3);
+    for (let a = 0; a < arms; a++) {
+      let ang = rnd() * Math.PI * 2;
+      let x = ox;
+      let y = oy;
+      const pts: [number, number][] = [[x, y]];
+      const len = (strong ? 70 : 45) + rnd() * 60;
+      for (let d = 0; d < len; d += 9 + rnd() * 9) {
+        ang += (rnd() - 0.5) * 0.9;
+        x += Math.cos(ang) * 12;
+        y += Math.sin(ang) * 12;
+        pts.push([x, y]);
+      }
+      for (const [col, w, dy] of [['rgba(0,0,0,0.55)', 2.6, 1], ['rgba(255,255,255,0.32)', 1.1, 0]] as const) {
+        g.strokeStyle = col;
+        g.lineWidth = w;
+        g.beginPath();
+        pts.forEach(([px, py], i) => (i ? g.lineTo(px, py + dy) : g.moveTo(px, py + dy)));
+        g.stroke();
+      }
+    }
+  }
+  g.restore();
+}
+
+/** a little skull: the +10's warning sign */
+function skull(g: CanvasRenderingContext2D, x: number, y: number, s: number) {
+  g.save();
+  g.translate(x, y);
+  g.scale(s / 40, s / 40);
+  g.shadowColor = '#ff2a1a';
+  g.shadowBlur = 14;
+  g.fillStyle = '#f4efe6';
+  g.beginPath();
+  g.arc(0, -4, 17, Math.PI * 0.85, Math.PI * 0.15);
+  g.lineTo(9, 12);
+  g.lineTo(-9, 12);
+  g.closePath();
+  g.fill();
+  g.fillRect(-8, 10, 16, 8);
+  g.shadowBlur = 0;
+  g.fillStyle = '#121318';
+  g.beginPath();
+  g.ellipse(-7, -3, 5, 6, 0.2, 0, Math.PI * 2);
+  g.ellipse(7, -3, 5, 6, -0.2, 0, Math.PI * 2);
+  g.fill();
+  g.beginPath();
+  g.moveTo(0, 4);
+  g.lineTo(-3, 9);
+  g.lineTo(3, 9);
+  g.closePath();
+  g.fill();
+  for (const tx of [-4, 0, 4]) g.fillRect(tx - 0.8, 12, 1.6, 6);
+  g.restore();
+}
+
+/** a warning triangle with an exclamation mark */
+function warning(g: CanvasRenderingContext2D, x: number, y: number, s: number) {
+  g.save();
+  g.translate(x, y);
+  g.shadowColor = '#ff2a1a';
+  g.shadowBlur = 10;
+  g.fillStyle = '#f5c518';
+  g.strokeStyle = '#121318';
+  g.lineWidth = s * 0.08;
+  g.lineJoin = 'round';
+  g.beginPath();
+  g.moveTo(0, -s * 0.5);
+  g.lineTo(s * 0.55, s * 0.42);
+  g.lineTo(-s * 0.55, s * 0.42);
+  g.closePath();
+  g.fill();
+  g.shadowBlur = 0;
+  g.stroke();
+  g.fillStyle = '#121318';
+  g.font = `900 ${s * 0.62}px ${FONT}`;
+  g.textAlign = 'center';
+  g.textBaseline = 'middle';
+  g.fillText('!', 0, s * 0.1);
+  g.restore();
+}
+
+/** Gnadenlos look: cracked dark glass in the card's colour; action cards in warning tape with a red core */
+function hazardFace(g: CanvasRenderingContext2D, c: Card) {
+  const wild = c.color === null;
+  const chaos = c.kind !== 'num';
+  const base = wild ? '#2a1714' : CARD_HEX[c.color!];
+  const glow = wild ? '#ff3b2f' : CARD_HEX[c.color!];
+  const rnd = seeded(cardKey(c));
+  if (chaos) hazardTape(g);
+  else {
+    g.fillStyle = '#16161a';
+    roundRect(g, 0, 0, W, H, R);
+    g.fill();
+  }
+  g.save();
+  roundRect(g, 12, 12, W - 24, H - 24, R - 8);
+  g.clip();
+  const grad = g.createRadialGradient(W / 2, H / 2, 20, W / 2, H / 2, H * 0.62);
+  grad.addColorStop(0, base);
+  grad.addColorStop(0.55, wild ? '#160c0b' : DARK[c.color!]);
+  grad.addColorStop(1, '#070708');
+  g.fillStyle = grad;
+  g.fillRect(0, 0, W, H);
+  bolt(g, 'rgba(0,0,0,0.28)');
+  if (chaos) {
+    // a red-hot core behind the badge
+    const core = g.createRadialGradient(W / 2, H / 2, 10, W / 2, H / 2, 150);
+    core.addColorStop(0, 'rgba(255,60,30,0.85)');
+    core.addColorStop(0.5, 'rgba(255,30,20,0.25)');
+    core.addColorStop(1, 'rgba(255,30,20,0)');
+    g.fillStyle = core;
+    g.fillRect(0, 0, W, H);
+  }
+  cracks(g, rnd, chaos);
+  g.restore();
+  // dark badge with a glowing rim
+  g.save();
+  g.translate(W / 2, H / 2);
+  g.rotate(chaos ? -0.18 : -0.12);
+  g.shadowColor = chaos ? '#ff2a1a' : glow;
+  g.shadowBlur = chaos ? 30 : 16;
+  g.fillStyle = '#121318';
+  roundRect(g, -78, -92, 156, 184, 44);
+  g.fill();
+  g.shadowBlur = 0;
+  g.strokeStyle = glow;
+  g.lineWidth = 4;
+  g.stroke();
+  g.restore();
+  g.save();
+  g.shadowColor = glow;
+  g.shadowBlur = 22;
+  symbol(g, c, W / 2, H / 2, 120, wild ? '#fbf8f2' : glow, '#000');
+  g.restore();
+  if (c.kind === 'wild4r') symbol(g, { ...c, kind: 'reverse' }, W / 2 + 40, H / 2 + 60, 54, '#fbf8f2', null);
+  if (c.kind === 'wild10') skull(g, W / 2, H / 2 - 66, 46);
+  else if (chaos) warning(g, W / 2 - 48, H / 2 - 66, 34);
+  const corner = (x: number, y: number, rot: number) => {
+    g.save();
+    g.translate(x, y);
+    g.rotate(rot);
+    symbol(g, c, 0, 0, 48, '#fbf8f2', '#000');
+    g.restore();
+  };
+  corner(40, 46, 0);
+  corner(W - 40, H - 46, Math.PI);
+}
+
+export function faceTexture(c: Card, harsh = false): THREE.CanvasTexture {
+  const key = cardKey(c) + (harsh ? '-h' : '');
   let t = faces.get(key);
   if (t) return t;
   const [cv, g] = canvas();
+  if (harsh) {
+    hazardFace(g, c);
+    t = texture(cv);
+    faces.set(key, t);
+    return t;
+  }
   // white border, coloured field
   g.fillStyle = '#fbf8f2';
   roundRect(g, 0, 0, W, H, R);

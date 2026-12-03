@@ -53,6 +53,15 @@ export function FbGame({ room, fb, error, myId, isHost, hostTab, onAction, onAga
   const [seven, setSeven] = useState<Card | null>(null);
   const harsh = g.mode === 'gnadenlos';
   const out = !!me?.out;
+  // Gnadenlos: from 20 cards a heartbeat, faster and louder the closer you get to being out
+  const danger = harsh && !out && g.phase === 'playing' && !!me && me.count >= farbblitz.MERCY_LIMIT - 5 ? Math.min(1, (me.count - (farbblitz.MERCY_LIMIT - 6)) / 5) : 0;
+  const beat = Math.round(1150 - 600 * danger);
+  useEffect(() => {
+    if (!danger) return;
+    const t = setInterval(() => play('heartbeat', { strength: danger }), beat);
+    play('heartbeat', { strength: danger });
+    return () => clearInterval(t);
+  }, [danger, beat]);
   /** a Farbroulette hit me: I name the colour on the wheel */
   const rouletteMine = myTurn && g.roulette;
   const openCard = g.top[g.top.length - 1] ?? null;
@@ -313,6 +322,20 @@ export function FbGame({ room, fb, error, myId, isHost, hostTab, onAction, onAga
           </div>
         )}
       </div>
+
+      <AnimatePresence>
+        {danger > 0 && (
+          <motion.div
+            key="danger"
+            className="fb-danger"
+            aria-hidden
+            style={{ ['--beat' as string]: `${beat}ms`, ['--level' as string]: String(0.55 + 0.45 * danger) }}
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0, transition: { duration: 0.6 } }}
+          />
+        )}
+      </AnimatePresence>
 
       <AnimatePresence>
         {g.phase === 'gameOver' && (
