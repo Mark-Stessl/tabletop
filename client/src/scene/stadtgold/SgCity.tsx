@@ -1,11 +1,11 @@
-// The city in the middle of the board (models/city.glb, built by assets/city.py in Blender):
-// the round park where the dice land, a downtown of skyscrapers round the Goldspire, the old town
-// on the market square (chance deck), the harbour with container cranes, a cruise ship, the pier
-// with its slowly turning Ferris wheel and a lighthouse, the stadium, villas and the beach square
-// (community deck). Vertex-coloured, flat shaded (the file carries no normals), four draw calls;
-// the harbour water is its own mesh with glossy, gently moving waves (a scrolling normal map).
-// Glass, lit windows and steel have their own materials; cars, people and birds move (SgCityLife).
-// The dice bump into its buildings (cityColliders.ts, used by ../dice2/physics.ts).
+// The city in the middle of the board (models/city.glb, built by assets/city_real.py in Blender), in a
+// realistic style: the park with the big piggy bank on its fountain plinth inside the ring road, a
+// downtown of glass and stone office towers round a landmark tower, the old town's closed rows of
+// plastered and brick houses with shops round the market square (chance deck) and the church, the
+// harbour with quays, warehouses, container cranes, a ship, the pier with its slowly turning Ferris
+// wheel and a lighthouse, the stadium, villas with pools and the beach square (community deck).
+// Every material has drawn textures (cityMaterials.ts); the harbour water has glossy moving waves;
+// cars, people and birds move (SgCityLife). The dice bump into the buildings (cityColliders.ts).
 
 import { useMemo, useRef } from 'react';
 import * as THREE from 'three';
@@ -16,13 +16,10 @@ import piggyUrl from './models/piggy.glb?url';
 import type { SgAnimator } from './animator';
 import { CITY_K, PIGGY_BASE, PIGGY_K, PRINT_Y } from './geometry';
 import { SgCityLife } from './SgCityLife';
+import { cityMaterials } from './cityMaterials';
 
-const cityMat = new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 0.78 });
-// glass panes reflect the sky, lit windows and lamps glow warm, steel (cranes, frames, rails, gilding) shines
-const glassMat = new THREE.MeshPhysicalMaterial({ vertexColors: true, flatShading: true, roughness: 0.06, metalness: 0.45, clearcoat: 1, clearcoatRoughness: 0.05, envMapIntensity: 2.2 });
-const litMat = new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 0.5, emissive: '#ffc874', emissiveIntensity: 0.85 });
-const metalMat = new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 0.3, metalness: 0.8, envMapIntensity: 1.4 });
-const groundMat = new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 0.55, metalness: 0.02 });
+/** flat ground layers: they only receive shadows */
+const GROUND_KEYS = new Set(['sidewalk', 'asphalt', 'grass', 'plaza', 'sand', 'paint']);
 
 // ---------- water ----------
 const WAVE_N = 128;
@@ -97,6 +94,15 @@ export function SgCity() {
   const wheel = useRef<THREE.Mesh>(null);
   const hub = useMemo(() => nodes.city_wheel!.position.clone(), [nodes]);
   const water = useMemo(() => (nodes.city_water ? withPlanarUv(nodes.city_water.geometry) : null), [nodes]);
+  const mats = useMemo(() => cityMaterials(), []);
+  // every city_m_<key> mesh of the model gets the material of its key
+  const parts = useMemo(
+    () =>
+      Object.values(nodes)
+        .filter((n) => n.isMesh && n.name.startsWith('city_m_'))
+        .map((n) => [n.name.slice(7), n.geometry] as const),
+    [nodes],
+  );
   useFrame((state, dt) => {
     if (wheel.current) wheel.current.rotation.z += Math.min(0.1, dt) * 0.12;
     // two wave layers drifting in different directions
@@ -106,12 +112,10 @@ export function SgCity() {
   });
   return (
     <group position={[0, PRINT_Y, 0]} scale={CITY_K}>
-      <mesh geometry={nodes.city_ground!.geometry} material={groundMat} receiveShadow />
-      <mesh geometry={nodes.city_blocks!.geometry} material={cityMat} castShadow receiveShadow />
-      {nodes.city_glass && <mesh geometry={nodes.city_glass.geometry} material={glassMat} castShadow receiveShadow />}
-      {nodes.city_lit && <mesh geometry={nodes.city_lit.geometry} material={litMat} />}
-      {nodes.city_metal && <mesh geometry={nodes.city_metal.geometry} material={metalMat} castShadow receiveShadow />}
-      <mesh ref={wheel} geometry={nodes.city_wheel!.geometry} material={cityMat} position={hub} castShadow />
+      {parts.map(([key, geo]) => (
+        <mesh key={key} geometry={geo} material={mats[key] ?? mats.paint} castShadow={!GROUND_KEYS.has(key)} receiveShadow />
+      ))}
+      <mesh ref={wheel} geometry={nodes.city_wheel!.geometry} material={mats.paint} position={hub} castShadow />
       {water && <mesh geometry={water} material={waterMat} receiveShadow />}
       <SgCityLife nodes={nodes} />
     </group>
