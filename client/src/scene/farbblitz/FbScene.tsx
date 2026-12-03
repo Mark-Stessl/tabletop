@@ -1207,6 +1207,8 @@ function Content({ game, events, eventsSeq, myId, playable, onPlay, onDraw, canD
   const [badge, setBadge] = useState<Badge | null>(null);
   /** clock ms the last shuffle started */
   const [shuffleAt, setShuffleAt] = useState(-1e9);
+  /** the new pile shows once the gathered discards have arrived */
+  const [pileGone, setPileGone] = useState(false);
   const badgeTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
   /** animations play one after the other: the next starts when the last one ends */
   const queueEnd = useRef(0);
@@ -1305,6 +1307,23 @@ function Content({ game, events, eventsSeq, myId, playable, onPlay, onDraw, canD
           later(t + A.flip, () => setHidden(new Set()));
         }
         t += A.flip;
+      } else if (e.type === 'reshuffled') {
+        // the old discards slide over face down, then the new pile is shuffled
+        const A = farbblitz.FB_ANIM;
+        const shown = Math.min(e.count, farbblitz.RESHUFFLE_SHOWN);
+        const to = pileTop(e.count);
+        setPileGone(true);
+        for (let i = 0; i < shown; i++) {
+          const start = t + i * A.gatherGap;
+          const from = discardTarget(5000 + i, i);
+          add.push({ card: null, from: from.pos, fromQ: from.quat, fromS: PILE_S, to: to.pos.clone(), toQ: to.quat.clone(), toS: PILE_S, start, dur: A.gather });
+          play('deal', { delay: (start - nowMs()) / 1000, volume: 0.7 });
+        }
+        t += A.gather + (shown - 1) * A.gatherGap;
+        later(t, () => setPileGone(false));
+        setShuffleAt(t);
+        for (let pass = 0; pass < 3; pass++) play('riffle', { delay: (t - nowMs() + (pass * A.shuffle) / 3) / 1000 + 0.17 });
+        t += A.shuffle;
       } else if (e.type === 'played') {
         const layer = Math.max(0, game.top.findIndex((c) => c.id === e.card.id));
         const to = discardTarget(e.card.id, layer);
@@ -1384,7 +1403,7 @@ function Content({ game, events, eventsSeq, myId, playable, onPlay, onDraw, canD
   const cur = game.players[game.current];
   return (
     <>
-      <DrawPile count={game.drawCount} canDraw={canDraw} onDraw={onDraw} />
+      <DrawPile count={pileGone ? 0 : game.drawCount} canDraw={canDraw} onDraw={onDraw} />
       <Shuffle start={shuffleAt} now={nowMs} height={Math.max(0.001, game.drawCount * 0.00028)} />
       <DiscardPile top={game.top} hidden={hidden} active={game.activeColor} />
       <DirectionRing dir={game.dir} color={CARD_HEX[game.activeColor]} />

@@ -10,7 +10,7 @@
 //   players it works like a skip). +2 / +4: the next player draws that many and loses the turn.
 // - Stacking: a +2 may be answered with a +2 (any colour), a +4 with a +4; the total goes on until a
 //   player draws it.
-// - Drawing: you draw until you get a card that fits. That card may be played at once, or kept (pass).
+// - Drawing: you draw one card. If it fits it may be played at once or kept (pass); if not, the turn passes.
 // - Last card: whoever plays down to one card must have called "Farbblitz!" (before or right after
 //   playing); otherwise any other player can catch them, and they draw 2. Calling late still counts
 //   until somebody catches them; their exposure ends when their next turn starts.
@@ -48,7 +48,15 @@ export const FB_ANIM = {
   dealGap: 120,
   dealFly: 650,
   flip: 700,
+  /** a new pile: the old discards slide over (one after the other, at most RESHUFFLE_SHOWN), then one shuffle */
+  gather: 520,
+  gatherGap: 70,
 };
+
+/** discards that visibly slide over to the new pile */
+export const RESHUFFLE_SHOWN = 8;
+/** time a reshuffle takes on the table */
+export const reshuffleTime = (count: number) => FB_ANIM.gather + (Math.min(count, RESHUFFLE_SHOWN) - 1) * FB_ANIM.gatherGap + FB_ANIM.shuffle;
 
 /** time the deal takes for `cards` cards in all */
 export const dealTime = (cards: number) => FB_ANIM.shuffle + (cards - 1) * FB_ANIM.dealGap + FB_ANIM.dealFly + FB_ANIM.flip;
@@ -60,6 +68,7 @@ export function animTime(events: GameEvent[]): number {
     if (e.type === 'played') t += FB_ANIM.play;
     else if (e.type === 'drew') t += FB_ANIM.draw + (e.count - 1) * FB_ANIM.drawGap(e.count);
     else if (e.type === 'dealt') t += dealTime(e.players.length * e.count);
+    else if (e.type === 'reshuffled') t += reshuffleTime(e.count);
   }
   return t;
 }
@@ -120,7 +129,8 @@ export type GameEvent =
   | { type: 'passed'; player: string }
   | { type: 'called'; player: string }
   | { type: 'caught'; player: string; by: string }
-  | { type: 'reshuffled' }
+  /** the discards (all but the open card, `count` of them) were shuffled into a new draw pile */
+  | { type: 'reshuffled'; count: number }
   | { type: 'won'; player: string };
 
 export type Result = { state: State; events: GameEvent[] } | { error: 'NOT_YOUR_TURN' | 'ILLEGAL' | 'STALE'; message: string };
@@ -212,7 +222,7 @@ function takeCard(s: State, rng: Rng, events: GameEvent[]): Card | null {
     const open = s.discard.pop()!;
     s.draw = rng.shuffle(s.discard);
     s.discard = [open];
-    events.push({ type: 'reshuffled' });
+    events.push({ type: 'reshuffled', count: s.draw.length });
   }
   return s.draw.pop() ?? null;
 }
@@ -275,23 +285,10 @@ export function applyAction(state: State, playerId: string, action: Action, rng:
         s.pendingKind = null;
         advance(s, 1);
       } else {
-        // draw until a card fits; that one may be played or kept
-        const got: Card[] = [];
-        let fit: Card | null = null;
-        while (!fit) {
-          const c = takeCard(s, rng, events);
-          if (!c) break;
-          got.push(c);
-          if (canPlay(s, c)) fit = c;
-        }
-        p.hand.push(...got);
-        if (p.hand.length > 1) {
-          p.called = false;
-          p.exposed = false;
-        }
-        if (got.length) events.push({ type: 'drew', player: p.id, count: got.length, forced: false, cards: got });
-        if (fit) s.drawn = fit.id;
-        else advance(s, 1); // the whole deck is in hands: nothing to do but pass
+        // draw one card: if it fits it may be played or kept, otherwise the turn passes
+        const [c] = giveCards(s, p, 1, false, rng, events);
+        if (c && canPlay(s, c)) s.drawn = c.id;
+        else advance(s, 1);
       }
     } else if (action.type === 'play') {
       const i = p.hand.findIndex((c) => c.id === action.card);

@@ -110,12 +110,23 @@ describe('farbblitz plays', () => {
     expect(c.events[0]).toMatchObject({ type: 'drew', count: 4, forced: true });
   });
 
-  it('draws until a card fits, which may be played or kept', () => {
+  it('draws one card; a card that does not fit ends the turn', () => {
     const s = position([[num(1, 'blue', 2), num(5, 'blue', 3)], [num(6, 'blue', 1)]], {
-      draw: [num(50, 'red', 9), num(51, 'green', 3), num(52, 'yellow', 1)],
+      draw: [num(50, 'red', 9), num(52, 'yellow', 1)],
     });
     const a = ok(applyAction(s, 'p0', { type: 'draw', seq: 1 }, rng));
-    expect(a.state.players[0]!.hand).toHaveLength(5);
+    expect(a.state.players[0]!.hand).toHaveLength(3);
+    expect(a.state.drawn).toBeNull();
+    expect(a.state.current).toBe(1);
+    expect(a.events).toEqual([expect.objectContaining({ type: 'drew', count: 1, forced: false })]);
+  });
+
+  it('a drawn card that fits may be played or kept', () => {
+    const s = position([[num(1, 'blue', 2), num(5, 'blue', 3)], [num(6, 'blue', 1)]], {
+      draw: [num(51, 'green', 3), num(50, 'red', 9)],
+    });
+    const a = ok(applyAction(s, 'p0', { type: 'draw', seq: 1 }, rng));
+    expect(a.state.players[0]!.hand).toHaveLength(3);
     expect(a.state.drawn).toBe(50);
     expect(a.state.current).toBe(0);
     // only the drawn card may be played now
@@ -133,7 +144,7 @@ describe('farbblitz plays', () => {
       discard: [num(60, 'green', 4), num(61, 'red', 8), num(100, 'red', 5)],
     });
     const r = ok(applyAction(s, 'p0', { type: 'draw', seq: 1 }, rng));
-    expect(r.events[0]).toEqual({ type: 'reshuffled' });
+    expect(r.events[0]).toEqual({ type: 'reshuffled', count: 2 });
     expect(r.state.discard.map((c) => c.id)).toEqual([100]);
   });
 });
