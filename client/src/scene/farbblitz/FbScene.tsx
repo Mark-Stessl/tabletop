@@ -12,6 +12,7 @@ import { Html, useGLTF } from '@react-three/drei';
 import { farbblitz } from '@tabletop/shared';
 import modelUrl from './models/farbblitz.glb?url';
 import roomUrl from './models/livingroom.glb?url';
+import { say } from '../../audio/voice';
 import { backTexture, CARD_HEX, COLOR_LABEL, faceTexture } from './cardArt';
 
 type Card = farbblitz.Card;
@@ -978,6 +979,8 @@ interface Badge {
   sub?: string;
   color: string;
   icon: BadgeIcon;
+  /** what the announcer says when it shows */
+  say: string;
 }
 
 /** how long a badge stays (matches the fb-badge animations in styles.css) */
@@ -1050,19 +1053,26 @@ function badgeFor(e: GameEvent, game: View, name: (id: string) => string): Omit<
   if (e.type === 'played') {
     const c = e.card;
     const col = CARD_HEX[e.color];
-    if (c.kind === 'draw2') return { icon: 'draw', text: `+${Math.max(2, game.pending)}`, color: col, sub: game.pending > 2 ? 'gestapelt!' : undefined };
-    if (c.kind === 'wild4') return { icon: 'draw4', text: `+${Math.max(4, game.pending)}`, color: col, sub: `Farbe: ${COLOR_LABEL[e.color]}` };
-    if (c.kind === 'skip') return { icon: 'skip', text: 'Aussetzen', color: col };
-    if (c.kind === 'reverse') return { icon: 'reverse', text: 'Kehrt um', color: col, sub: 'Richtungswechsel' };
-    if (c.kind === 'wild') return { icon: 'wild', text: `${COLOR_LABEL[e.color]}!`, color: col, sub: 'Farbwahl' };
+    const n2 = Math.max(2, game.pending);
+    const n4 = Math.max(4, game.pending);
+    if (c.kind === 'draw2')
+      return { icon: 'draw', text: `+${n2}`, color: col, sub: game.pending > 2 ? 'gestapelt!' : undefined, say: game.pending > 2 ? `Gestapelt! Plus ${n2}!` : 'Plus zwei!' };
+    if (c.kind === 'wild4') return { icon: 'draw4', text: `+${n4}`, color: col, sub: `Farbe: ${COLOR_LABEL[e.color]}`, say: `Plus ${n4}! ${COLOR_LABEL[e.color]}!` };
+    if (c.kind === 'skip') return { icon: 'skip', text: 'Aussetzen', color: col, say: 'Aussetzen!' };
+    if (c.kind === 'reverse') return { icon: 'reverse', text: 'Kehrt um', color: col, sub: 'Richtungswechsel', say: 'Richtungswechsel!' };
+    if (c.kind === 'wild') return { icon: 'wild', text: `${COLOR_LABEL[e.color]}!`, color: col, sub: 'Farbwahl', say: `${COLOR_LABEL[e.color]}!` };
     return null;
   }
-  if (e.type === 'caught') return { icon: 'caught', text: 'Erwischt!', color: '#ff5a4e', sub: `${name(e.player)} zieht 2` };
-  if (e.type === 'called') return { icon: 'call', text: 'Farbblitz!', color: '#f2b51d', sub: name(e.player) };
+  if (e.type === 'caught') return { icon: 'caught', text: 'Erwischt!', color: '#ff5a4e', sub: `${name(e.player)} zieht 2`, say: `Erwischt! ${name(e.player)} zieht zwei.` };
+  if (e.type === 'called') return { icon: 'call', text: 'Farbblitz!', color: '#f2b51d', sub: name(e.player), say: 'Farbblitz!' };
   return null;
 }
 
 function Indicator({ badge }: { badge: Badge | null }) {
+  // the announcer speaks as the badge pops up
+  useEffect(() => {
+    if (badge) say(badge.say);
+  }, [badge?.key]); // eslint-disable-line react-hooks/exhaustive-deps
   if (!badge) return null;
   return (
     <Html position={[0, 0.98, 0]} center zIndexRange={[30, 0]} style={{ pointerEvents: 'none' }}>
@@ -1289,7 +1299,7 @@ function Content({ game, events, eventsSeq, myId, playable, onPlay, onDraw, canD
     const meP = game.players.find((p) => p.id === myId);
     if (mineNow && !wasMine.current && meP)
       showBadge(
-        { icon: 'turn', text: 'Du bist dran!', color: meP.color, sub: game.pending > 0 ? `+${game.pending}: leg nach oder zieh` : undefined },
+        { icon: 'turn', text: 'Du bist dran!', color: meP.color, sub: game.pending > 0 ? `+${game.pending}: leg nach oder zieh` : undefined, say: 'Du bist dran!' },
         Math.max(t + 120, badgeSeen),
         eventsSeq * 100 + 99,
       );

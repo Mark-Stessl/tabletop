@@ -10,6 +10,7 @@ import type { FbRoomState, RoomError } from '../../net/useRoom';
 import { SoundToggle } from '../../audio/SoundToggle';
 import { play } from '../../audio/sound';
 import { startMusic, stopMusic } from '../../audio/music';
+import { say } from '../../audio/voice';
 import { EASE_OUT, HostChip, SPRING } from '../common';
 import { LeaveButton } from '../Game';
 import { SceneBoundary, SceneLoading } from '../LazyScene';
@@ -130,7 +131,10 @@ export function FbGame({ room, fb, error, myId, isHost, hostTab, onAction, onAga
         toast(e.player === myId ? 'Erwischt! Du ziehst 2 Karten.' : `${name(e.by)} erwischt ${name(e.player)}!`, {
           description: e.player === myId ? 'Ruf bei deiner vorletzten Karte „Farbblitz!“.' : undefined,
         });
-      } else if (e.type === 'won') play(e.player === myId ? 'finish' : 'gameOver');
+      } else if (e.type === 'won') {
+        play(e.player === myId ? 'finish' : 'gameOver');
+        setTimeout(() => say(e.player === myId ? 'Gewonnen! Glückwunsch!' : `${name(e.player)} gewinnt!`), 900);
+      }
     }
     if (myTurn && !wasMyTurn.current) play('yourTurn');
     wasMyTurn.current = myTurn;
