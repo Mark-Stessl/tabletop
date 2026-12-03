@@ -22,7 +22,7 @@
 //     jump over own pieces inside the goal.
 //  5. If no piece is on the track (all in base or finished at the end of the goal so they cannot move),
 //     the player gets up to 3 rolls to get a 6 (rollsLeft). Otherwise 1 roll.
-//  6. Rolling a 6 grants another roll after moving (also after "noMove"? no — only after a move).
+//  6. Rolling a 6 grants another roll: after the move, or straight away when no piece can move.
 //  7. If no legal move exists for the roll: event noMove; if rollsLeft > 0 the same player rolls
 //     again, else the turn passes.
 //  8. A player with all 4 pieces in 40..43 is finished (event finished, appended to ranking) and is
@@ -173,6 +173,8 @@ export function applyRoll(
   events.push({ type: 'noMove', color });
   s.dice = null;
   s.legalMoves = [];
+  // a 6 always earns another roll, even when no piece can use it
+  if (value === 6) s.rollsLeft = Math.max(s.rollsLeft, 1);
   if (s.rollsLeft <= 0) passTurn(s, events);
   return { state: s, events };
 }

@@ -167,7 +167,7 @@ export function CameraRig({ azimuth, interactive = true, autoRotate = false }: C
 
   // keep the whole board in view while orbiting: the zoom range follows the current angle, and the
   // camera never leaves the room (walls, ceiling): too-low angles that would need it are blocked
-  const lastAngles = useRef({ polar: NaN, az: NaN });
+  const lastAngles = useRef({ polar: NaN, az: NaN, d: NaN });
   // props re-applied on a re-render (resize) override the dynamic limits: recompute them
   useLayoutEffect(() => {
     lastAngles.current.polar = NaN;
@@ -178,10 +178,12 @@ export function CameraRig({ azimuth, interactive = true, autoRotate = false }: C
     if (!c) return;
     const polar = c.getPolarAngle();
     const az = c.getAzimuthalAngle();
+    const d = camera.position.distanceTo(c.target);
     const prev = lastAngles.current;
-    if (Math.abs(polar - prev.polar) < 1e-4 && Math.abs(az - prev.az) < 1e-4) return;
+    if (Math.abs(polar - prev.polar) < 1e-4 && Math.abs(az - prev.az) < 1e-4 && Math.abs(d - prev.d) < 1e-3) return;
     prev.polar = polar;
     prev.az = az;
+    prev.d = d;
     const reachAt = (p: number) =>
       roomReach(c.target, lookDir.set(Math.sin(p) * Math.sin(az), Math.cos(p), Math.sin(p) * Math.cos(az)));
     if (autoRotate) {
@@ -200,16 +202,18 @@ export function CameraRig({ azimuth, interactive = true, autoRotate = false }: C
         targetY: TARGET_Y,
         targetZ: fit.targetZ,
       }).dist;
+    // tilting lower stops where the room would force the camera closer: it never zooms in by itself
+    const fits = (p: number) => Math.max(need(p), d) <= reachAt(p);
     let maxPolar = MAX_POLAR;
-    if (need(MAX_POLAR) > reachAt(MAX_POLAR)) {
+    if (!fits(MAX_POLAR)) {
       let lo = MIN_POLAR;
       let hi = MAX_POLAR;
       for (let i = 0; i < 14; i++) {
         const mid = (lo + hi) / 2;
-        if (need(mid) <= reachAt(mid)) lo = mid;
+        if (fits(mid)) lo = mid;
         else hi = mid;
       }
-      maxPolar = lo;
+      maxPolar = Math.max(lo, Math.min(polar, MAX_POLAR));
     }
     c.maxPolarAngle = maxPolar;
     const p = Math.min(polar, maxPolar);

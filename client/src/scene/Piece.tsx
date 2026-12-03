@@ -84,11 +84,18 @@ const UPRIGHT = new THREE.Quaternion();
 const knockQ = new THREE.Quaternion();
 const knockAxis = new THREE.Vector3();
 const knockArm = new THREE.Vector3();
+const rollQ = new THREE.Quaternion();
+const apex = new THREE.Vector3();
+const bodyMid = new THREE.Vector3();
+const UP_AXIS = new THREE.Vector3(0, 1, 0);
 
 // ---- knocked over by the flying die (cosmetic: the piece keeps its field) ----------------------
 // A tiny rigid-body model: the piece tips about the rim of its foot on the side away from the die.
 // Gravity pulls it back below the critical angle and over beyond it; it comes to rest lying on its
 // head (or leaning on a neighbour), waits a moment, then a spring stands it back up.
+// A glancing hit also sets it rolling: the sideways part of the die's push turns the falling piece
+// round its cone apex (foot wider than head), starting as it goes down, slowing on the board and
+// bouncing off pieces in the way; standing up, it rolls back onto its field.
 
 const RIM = FOOT_RADIUS;
 /** centre of mass height (the foot is heavy) */
@@ -96,6 +103,9 @@ const COM_Y = 0.27;
 const GRAV_K = 95;
 const HIT_R = 0.64; // die half + foot radius + a little
 const LIE_WAIT = 0.6;
+/** cone apex distance from the foot centre along the piece axis: where foot rim and head meet */
+const APEX = (HEAD_Y * PIECE_SCALE * FOOT_RADIUS) / (FOOT_RADIUS - HEAD_R * PIECE_SCALE);
+const ROLL_FRICTION = 2.4;
 /** head centre / radius in world units, relative to the tipping rim */
 const HEAD_X = -RIM;
 const HEAD_H = HEAD_Y * PIECE_SCALE;
@@ -114,6 +124,10 @@ interface Knock {
   max: number;
   restFor: number;
   dir: THREE.Vector3;
+  /** roll round the apex: angle (rad, about +y), speed, and the speed a full fall reaches */
+  psi: number;
+  rw: number;
+  roll0: number;
   /** hit once per throw */
   hit: boolean;
 }
@@ -144,9 +158,20 @@ function stepKnock(k: Knock, dt: number): number {
     if (k.phase === 'tip') {
       // gravity about the rim: back towards upright below the critical angle, over beyond it
       k.w += GRAV_K * (COM_Y * Math.sin(k.a) - RIM * Math.cos(k.a)) * h - k.w * 0.6 * h;
+      // the sideways push turns it more the further it is down (a standing piece cannot roll)
+      const down = Math.max(0, k.a) / LIE_ANGLE;
+      k.rw = k.roll0 * down * down;
+      k.psi += k.rw * h;
     } else if (k.phase === 'up') {
       k.w += (-120 * k.a - 14 * k.w) * h;
+      // rolls back onto its field while it rises
+      k.rw += (-110 * k.psi - 21 * k.rw) * h;
+      k.psi += k.rw * h;
     } else if (k.phase === 'rest') {
+      // rolls on, slowing down on the board, then lies still a moment
+      k.psi += k.rw * h;
+      k.rw *= Math.exp(-ROLL_FRICTION * h);
+      if (Math.abs(k.rw) > 0.15) k.restFor = 0;
       k.restFor += h;
       if (k.restFor > LIE_WAIT) k.phase = 'up';
       continue;
@@ -159,12 +184,19 @@ function stepKnock(k: Knock, dt: number): number {
       if (k.w === 0) {
         k.phase = 'rest';
         k.restFor = 0;
+        // leaning on a neighbour: it cannot roll on
+        if (k.max < LIE_ANGLE - 1e-6) k.rw = 0;
       }
     } else if (k.a <= 0) {
       // back on its foot: a little clack, then still
       k.a = 0;
       k.w = k.w < -0.8 ? -k.w * 0.25 : 0;
-      if (k.w === 0) k.phase = 'idle';
+      if (k.w === 0) {
+        if (Math.abs(k.psi) < 0.01) {
+          k.phase = 'idle';
+          k.psi = k.rw = 0;
+        } else k.phase = 'up';
+      }
     }
   }
   return k.a;
@@ -183,7 +215,7 @@ export function Piece({ color, index, animator, legal = false, dimmed = false, o
   const dim = useRef(0);
   const legalRef = useRef(legal);
   legalRef.current = legal;
-  const knock = useRef<Knock>({ phase: 'idle', a: 0, w: 0, max: LIE_ANGLE, restFor: 0, dir: new THREE.Vector3(), hit: false });
+  const knock = useRef<Knock>({ phase: 'idle', a: 0, w: 0, max: LIE_ANGLE, restFor: 0, dir: new THREE.Vector3(), psi: 0, rw: 0, roll0: 0, hit: false });
   const baseQ = useMemo(() => new THREE.Quaternion(), []);
   const dimmedRef = useRef(dimmed);
   dimmedRef.current = dimmed;
@@ -296,7 +328,7 @@ export function Piece({ color, index, animator, legal = false, dimmed = false, o
     if (!die) k.hit = false;
     if (animator.tweens.has(key) || still) {
       k.phase = 'idle';
-      k.a = k.w = 0;
+      k.a = k.w = k.psi = k.rw = 0;
     } else if (die && !k.hit) {
       const dx = pos.x - die.x;
       const dz = pos.z - die.z;
@@ -304,24 +336,55 @@ export function Piece({ color, index, animator, legal = false, dimmed = false, o
       if (d < HIT_R && die.y < pos.y + PIECE_SCALE * 0.85) {
         k.hit = true;
         const v = animator.flyingDieVel;
-        const speed = Math.hypot(v.x, v.z);
-        // pushed away from the die, a bit along its travel
-        k.dir.set(d > 1e-4 ? dx / d : 1, 0, d > 1e-4 ? dz / d : 0);
-        if (speed > 0.3) k.dir.addScaledVector(tmp.set(v.x / speed, 0, v.z / speed), 0.5).normalize();
+        // split the die's push at the contact: along the line die -> piece (tips it over) and
+        // sideways (a little friction drag, and the spin that makes it roll once it lies)
+        const nx = d > 1e-4 ? dx / d : 1;
+        const nz = d > 1e-4 ? dz / d : 0;
+        const vn = Math.max(0, v.x * nx + v.z * nz);
+        const tx = v.x - (v.x * nx + v.z * nz) * nx;
+        const tz = v.z - (v.x * nx + v.z * nz) * nz;
+        const vt = Math.hypot(tx, tz);
+        k.dir.set(nx + tx * 0.08, 0, nz + tz * 0.08).normalize();
         k.max = maxTilt(pos, k.dir, animator.positions.values());
         k.phase = 'tip';
-        k.w = Math.max(k.w, Math.min(11, 1.2 + speed * 0.75));
+        k.w = Math.max(k.w, Math.min(11, 1.2 + vn * 0.8 + vt * 0.15));
+        // the foot swings the way the die slid past; the apex lies ahead along dir
+        const side = k.dir.x * tz - k.dir.z * tx;
+        k.roll0 = k.max >= LIE_ANGLE - 1e-6 ? Math.sign(side) * Math.min(2.4, vt * 0.32) : 0;
       }
     }
     if (k.phase !== 'idle') {
+      const psi0 = k.psi;
       const a = stepKnock(k, dt);
-      if (a > 0) {
-        // rotate about the foot rim on the tipping side
-        knockAxis.set(k.dir.z, 0, -k.dir.x);
-        knockQ.setFromAxisAngle(knockAxis, a);
-        knockArm.copy(k.dir).multiplyScalar(-RIM).applyQuaternion(knockQ);
-        g.position.addScaledVector(k.dir, RIM).add(knockArm);
-        g.quaternion.premultiply(knockQ);
+      if (a > 0 || k.psi !== 0) {
+        const foot = tmp.copy(g.position);
+        const placed = () => {
+          // tip about the foot rim on the falling side, then roll round the apex on the board
+          knockAxis.set(k.dir.z, 0, -k.dir.x);
+          knockQ.setFromAxisAngle(knockAxis, a);
+          knockArm.copy(k.dir).multiplyScalar(-RIM).applyQuaternion(knockQ);
+          g.position.copy(foot).addScaledVector(k.dir, RIM).add(knockArm);
+          apex.set(0, APEX, 0).applyQuaternion(knockQ).add(g.position);
+          apex.y = g.position.y;
+          rollQ.setFromAxisAngle(UP_AXIS, k.psi);
+          g.position.sub(apex).applyQuaternion(rollQ).add(apex);
+          g.quaternion.copy(baseQ).premultiply(knockQ).premultiply(rollQ);
+        };
+        placed();
+        if (k.rw !== 0 && k.phase !== 'up') {
+          // rolling into another piece: bounce back off it
+          bodyMid.set(0, 0.45, 0).applyQuaternion(g.quaternion).add(g.position);
+          for (const o of animator.positions.values()) {
+            if (o === pos) continue;
+            if (Math.hypot(o.x - bodyMid.x, o.z - bodyMid.z) < 0.5) {
+              k.psi = psi0;
+              k.rw *= -0.3;
+              k.roll0 *= -0.3;
+              placed();
+              break;
+            }
+          }
+        }
       }
     }
     const sq = animator.tweenSquash(key);

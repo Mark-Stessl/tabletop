@@ -229,6 +229,14 @@ describe('rules 5/7: three tries and noMove', () => {
     expect(r.state.turn).toBe(1);
     expect(g.rollsLeft).toBe(1);
   });
+  it('a 6 that no piece can use still earns another roll', () => {
+    // one piece in front of the goal, the others finished: a 6 overshoots
+    const g = make(2, { red: [39, 43, 42, 41] }, { rollsLeft: 1 });
+    const r = applyRoll(g, 6);
+    expect(r.events.map((e) => e.type)).toEqual(['rolled', 'noMove']);
+    expect(r.state.turn).toBe(0);
+    expect(r.state.rollsLeft).toBe(1);
+  });
   it('rule 9: next player gets 3 rolls when they have only home pieces, else 1', () => {
     const g = make(2, { red: [5, -1, -1, -1], blue: [-1, -1, -1, -1] }, { rollsLeft: 1 });
     const { state } = play(g, 2, 0);
@@ -258,13 +266,11 @@ describe('rule 6: a 6 grants another roll', () => {
     expect(state.turn).toBe(1);
     expect(events.at(-1)).toEqual({ type: 'turnPassed', to: 'blue' });
   });
-  it('a 6 with no legal move does not grant an extra roll', () => {
-    const g = make(2, { red: [42, -1, -1, 43] }, { rollsLeft: 1 });
-    // 6 would bring a piece out... make bases impossible: all pieces in goal region
+  it('a 6 with no legal move still grants an extra roll', () => {
     const h = make(2, { red: [38, 39, 40, 41] }, { rollsLeft: 1 });
     const r = applyRoll(h, 6);
-    expect(r.state.turn).toBe(1);
-    expect(g.turn).toBe(0);
+    expect(r.state.turn).toBe(0);
+    expect(r.state.rollsLeft).toBe(1);
   });
 });
 
