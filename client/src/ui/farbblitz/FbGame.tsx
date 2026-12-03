@@ -381,7 +381,7 @@ export function FbGame({ room, fb, error, myId, isHost, hostTab, onAction, onAga
             )}
             <span className="fb-me glass" style={{ ['--pc' as string]: me.color }}>
               <i />
-              {out ? 'Du · raus' : `Du · ${me.count}${harsh ? ` / ${farbblitz.MERCY_LIMIT}` : ''} ${me.count === 1 ? 'Karte' : 'Karten'}`}
+              {out ? 'Du · Raus' : `Du · ${me.count}${harsh ? ` / ${farbblitz.MERCY_LIMIT}` : ''} ${me.count === 1 ? 'Karte' : 'Karten'}`}
               {me.called && me.count <= 2 && <b>Farbblitz!</b>}
             </span>
           </div>
@@ -445,7 +445,7 @@ export function FbGame({ room, fb, error, myId, isHost, hostTab, onAction, onAga
                         {id === myId && <small>Du</small>}
                       </span>
                       <span className="fb-over__left" data-out={(i > 0 && p?.out) || undefined}>
-                        {i === 0 ? 'Sieg' : p?.out ? 'raus' : `${p?.count ?? 0} ${p?.count === 1 ? 'Karte' : 'Karten'}`}
+                        {i === 0 ? 'Sieg' : p?.out ? 'Raus' : `${p?.count ?? 0} ${p?.count === 1 ? 'Karte' : 'Karten'}`}
                       </span>
                     </motion.li>
                   );

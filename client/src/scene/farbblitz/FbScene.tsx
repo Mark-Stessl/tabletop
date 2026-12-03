@@ -270,6 +270,7 @@ function MyCard({
   myTurn,
   onPlay,
   hiddenUntil,
+  lockedUntil,
 }: {
   card: Card;
   angle: number;
@@ -279,9 +280,12 @@ function MyCard({
   onPlay: (c: Card) => void;
   /** clock ms until which the card is still flying in (it waits in its slot, invisible) */
   hiddenUntil: number;
+  /** clock ms until the whole hand has landed: no hover lift or play before that */
+  lockedUntil: number;
 }) {
   const g = useRef<THREE.Group>(null);
   const [hover, setHover] = useState(false);
+  const locked = useRef(true);
   const start = useRef(true);
   useFrame((state, dt) => {
     const o = g.current;
@@ -289,7 +293,8 @@ function MyCard({
     const waiting = state.clock.elapsedTime * 1000 < hiddenUntil;
     o.visible = !waiting;
     if (waiting) start.current = true;
-    const lift = (hover && playable ? 0.028 : 0) + (playable && myTurn ? 0.008 : 0);
+    locked.current = state.clock.elapsedTime * 1000 < lockedUntil;
+    const lift = (hover && playable && !locked.current ? 0.028 : 0) + (playable && myTurn ? 0.008 : 0);
     const r = MY_R + lift;
     const tx = -Math.sin(angle) * r;
     const ty = Math.cos(angle) * r - MY_R;
@@ -317,7 +322,7 @@ function MyCard({
       onPointerOver={(e: ThreeEvent<PointerEvent>) => {
         e.stopPropagation();
         setHover(true);
-        document.body.style.cursor = playable ? 'pointer' : 'not-allowed';
+        if (!locked.current) document.body.style.cursor = playable ? 'pointer' : 'not-allowed';
       }}
       onPointerOut={() => {
         setHover(false);
@@ -325,7 +330,7 @@ function MyCard({
       }}
       onClick={(e: ThreeEvent<MouseEvent>) => {
         e.stopPropagation();
-        if (playable) onPlay(card);
+        if (playable && !locked.current) onPlay(card);
       }}
     >
       <CardMesh card={card} dim={myTurn && !playable} shadow={false} />
@@ -379,11 +384,13 @@ function MyHand({
     const py = y + MY_R;
     return [px * c - py * s, px * s + py * c - MY_R, 0];
   };
+  /** the hand only reacts once every incoming card has landed */
+  const landed = useMemo(() => Math.max(0, ...sorted.map((c) => arriving.get(c.id) ?? 0)), [sorted, arriving]);
   const showHands = sorted.length > 0;
   return (
     <group ref={root}>
       {sorted.map((c, i) => (
-        <MyCard key={c.id} card={c} angle={angles[i]!} index={i} playable={playable.has(c.id)} myTurn={myTurn} onPlay={onPlay} hiddenUntil={c.id === held ? Infinity : (arriving.get(c.id) ?? 0)} />
+        <MyCard key={c.id} card={c} angle={angles[i]!} index={i} playable={playable.has(c.id)} myTurn={myTurn} onPlay={onPlay} hiddenUntil={c.id === held ? Infinity : (arriving.get(c.id) ?? 0)} lockedUntil={landed} />
       ))}
       {showHands && (
         <>
@@ -470,7 +477,7 @@ function Opponent({ p, k, n, current, shown }: { p: farbblitz.ViewPlayer; k: num
         >
           <span className="fb-plate__dot" />
           <span className="fb-plate__name">{p.name}</span>
-          <span className="fb-plate__count">{p.out ? 'raus' : Math.max(0, shown)}</span>
+          <span className="fb-plate__count">{p.out ? 'Raus' : Math.max(0, shown)}</span>
           {p.called && p.count <= 2 && <span className="fb-plate__tag">Farbblitz!</span>}
           {p.exposed && <span className="fb-plate__tag fb-plate__tag--warn">1 Karte!</span>}
         </div>

@@ -10,6 +10,7 @@ import { sendDicePose, subscribeDicePose, usePreroll } from '../net/diceLink';
 import { LazyGameScene } from './LazyScene';
 import { SoundToggle } from '../audio/SoundToggle';
 import { play } from '../audio/sound';
+import { startMusic, stopMusic } from '../audio/music';
 import { GameOver } from './GameOver';
 import { BotIcon, COLOR_HEX, DoorIcon, EASE_OUT, homeCount, HostChip, nameOf, pc, SPRING } from './common';
 
@@ -81,6 +82,12 @@ export function Game({ room, state, events, eventsVersion, myColor, playerId, ho
     pendingFlash.current = null;
     if (f) showFlash(f);
   }, [showFlash]);
+
+  // party music while the board is open
+  useEffect(() => {
+    startMusic('mensch');
+    return stopMusic;
+  }, []);
 
   // react to what just happened
   useEffect(() => {
