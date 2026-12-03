@@ -42,6 +42,21 @@ class Mesh:
         self.paint(res['verts'], c)
         return res['verts']
 
+    def ring(self, z, r0, r1, h, c, seg=96):
+        """a flat ring from r0 to r1, h high, its inner edge rounded down to the felt"""
+        prof = [(r0, 0.0), (r0 + h * 0.3, h * 0.75), (r0 + h, h), (r1 - h * 0.4, h), (r1, h * 0.6), (r1, 0.0)]
+        rings = []
+        for i in range(seg):
+            a = 2 * math.pi * i / seg
+            rings.append([self.bm.verts.new((r * math.cos(a), r * math.sin(a), z + y)) for r, y in prof])
+        faces = []
+        for i in range(seg):
+            A, B = rings[i], rings[(i + 1) % seg]
+            for j in range(len(prof) - 1):
+                faces.append(self.bm.faces.new((A[j], B[j], B[j + 1], A[j + 1])))
+        self.paint([v for r in rings for v in r], c)
+        bmesh.ops.recalc_face_normals(self.bm, faces=faces)
+
     def ball(self, p, r, c, scale=(1, 1, 1), rot=None, seg=14):
         m = Matrix.Translation(p) @ (rot or Matrix.Identity(4)) @ Matrix.Diagonal((*scale, 1))
         res = bmesh.ops.create_uvsphere(self.bm, u_segments=seg, v_segments=max(6, seg // 2), radius=r, matrix=m)
@@ -71,7 +86,7 @@ class Mesh:
 table = Mesh()
 table.cyl(TOP_Z - 0.05, R_TOP, 0.05, WOOD, seg=96)                     # top slab
 table.cyl(TOP_Z - 0.065, R_TOP - 0.03, 0.015, WOOD2, R_TOP, seg=96)    # bevel under the edge
-table.cyl(TOP_Z, R_TOP, 0.012, WOOD3, R_TOP - 0.012, seg=96)            # raised rim, rounded inner edge
+table.ring(TOP_Z, R_FELT + 0.012, R_TOP, 0.012, WOOD3)                 # raised rim round the felt (open in the middle)
 table.cyl(TOP_Z - 0.0, R_FELT + 0.012, 0.003, BRASS, seg=96)            # brass inlay line round the felt
 table.cyl(TOP_Z - 0.16, 0.2, 0.1, WOOD2, 0.12, seg=48)                  # apron under the top
 table.cyl(0.12, 0.075, TOP_Z - 0.28, WOOD, seg=32)                      # pedestal

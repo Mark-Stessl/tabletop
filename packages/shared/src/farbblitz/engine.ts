@@ -35,6 +35,26 @@ export interface Card {
 export const HAND_SIZE = 7;
 /** cards a caught player draws */
 export const CATCH_PENALTY = 2;
+/** How long the table animates events (ms), shared so the host's bots wait for it. */
+export const FB_ANIM = {
+  /** a played card flying to the pile */
+  play: 750,
+  /** one drawn card flying into a hand */
+  draw: 800,
+  /** gap between drawn cards (shorter for big piles) */
+  drawGap: (count: number) => (count > 6 ? 220 : 380),
+};
+
+/** Time the table needs to show these events one after the other. */
+export function animTime(events: GameEvent[]): number {
+  let t = 0;
+  for (const e of events) {
+    if (e.type === 'played') t += FB_ANIM.play;
+    else if (e.type === 'drew') t += FB_ANIM.draw + (e.count - 1) * FB_ANIM.drawGap(e.count);
+  }
+  return t;
+}
+
 /** discards sent in a view (enough for the pile's look) */
 const VIEW_TOP = 8;
 

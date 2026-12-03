@@ -94,6 +94,21 @@ export function FbGame({ room, fb, error, myId, isHost, hostTab, onAction, onAga
   const draw = () => myTurn && !busy && g.drawn === null && send({ type: 'draw', seq: g.seq });
   const pass = () => myTurn && !busy && g.drawn !== null && send({ type: 'pass', seq: g.seq });
 
+  // Space draws (like clicking the draw pile)
+  const drawRef = useRef(draw);
+  drawRef.current = draw;
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.code !== 'Space' || e.repeat) return;
+      const el = e.target as HTMLElement | null;
+      if (el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA')) return;
+      e.preventDefault();
+      drawRef.current();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
+
   // sounds and notices for what just happened
   const lastSeq = useRef(fb.eventsSeq);
   const wasMyTurn = useRef(myTurn);
@@ -121,10 +136,10 @@ export function FbGame({ room, fb, error, myId, isHost, hostTab, onAction, onAga
     ? ''
     : myTurn
       ? g.pending > 0
-        ? `+${g.pending} auf dich! Leg eine ${g.pendingKind === 'draw2' ? '+2' : '+4'} drauf oder zieh ${g.pending}.`
+        ? `+${g.pending} auf dich! Leg eine ${g.pendingKind === 'draw2' ? '+2' : '+4'} drauf oder zieh ${g.pending} (Stapel oder Leertaste).`
         : g.drawn !== null
           ? 'Die gezogene Karte passt – ausspielen oder behalten?'
-          : 'Du bist dran – leg eine passende Karte.'
+          : 'Du bist dran – leg eine passende Karte oder zieh (Stapel oder Leertaste).'
       : `${cur?.name ?? '?'} ist dran${g.deciding ? ' (hat gezogen)' : ''}`;
 
   return (
@@ -183,11 +198,6 @@ export function FbGame({ room, fb, error, myId, isHost, hostTab, onAction, onAga
             {canCall && (
               <button className="btn fb-call" data-urgent={me.count === 1 || (myTurn && me.count === 2) || undefined} onClick={() => onAction({ type: 'call' })}>
                 Farbblitz!
-              </button>
-            )}
-            {myTurn && g.drawn === null && (
-              <button className="btn btn--secondary" disabled={busy} onClick={draw}>
-                {g.pending > 0 ? `${g.pending} ziehen` : 'Ziehen'}
               </button>
             )}
             {myTurn && g.drawn !== null && (

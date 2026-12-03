@@ -4,7 +4,7 @@
 
 import { FB_MAX_PLAYERS, FB_MIN_PLAYERS, FB_SEAT_COLORS, type FbSeat } from '../protocol';
 import { lobbyState } from './mensch';
-import { applyAction, botAction, createGame, eventsFor as eventsOf, isError, viewFor as viewOf, type Action, type GameEvent, type State } from '../farbblitz';
+import { animTime, applyAction, botAction, createGame, eventsFor as eventsOf, isError, viewFor as viewOf, type Action, type GameEvent, type State } from '../farbblitz';
 import type { Rng } from '../stadtgold/rng';
 import type { GameState } from '../mensch/types';
 import { DELAYS, RequestError, cryptoRng, isObject, type GameModule, type Host, type RoomBase, type RoomSnapshot, type TimerHandle } from './shared';
@@ -21,6 +21,8 @@ export interface FbRoom extends RoomBase {
   /** pending catch of an exposed player, keyed by the player */
   catchTimer: TimerHandle | null;
   catchKey: string | null;
+  /** host clock until which the table is still animating the last events (bots wait for it) */
+  busyUntil: number;
 }
 
 const BOT_NAMES = ['Lina', 'Max', 'Emma', 'Paul', 'Mia', 'Felix', 'Hanna', 'Jonas'];
@@ -75,8 +77,7 @@ export class FarbblitzModule implements GameModule<FbRoom> {
         if (!m || m.phase !== 'playing') throw new RequestError('BAD_REQUEST', 'Das Spiel läuft nicht.');
         const r = applyAction(m, playerId, cleanAction(msg.action), room.rng);
         if (isError(r)) throw new RequestError(r.error === 'NOT_YOUR_TURN' ? 'NOT_YOUR_TURN' : 'ILLEGAL_MOVE', r.message);
-        room.match = r.state;
-        this.host.changed(room, r.events);
+        this.commitResult(room, r.state, r.events);
         return;
       }
       default:
@@ -103,6 +104,7 @@ export class FarbblitzModule implements GameModule<FbRoom> {
       actKey: null,
       catchTimer: null,
       catchKey: null,
+      busyUntil: 0,
     };
     return { room, playerId: seat.id };
   }
@@ -204,6 +206,7 @@ export class FarbblitzModule implements GameModule<FbRoom> {
       actKey: null,
       catchTimer: null,
       catchKey: null,
+      busyUntil: 0,
     };
   }
 
@@ -262,7 +265,8 @@ export class FarbblitzModule implements GameModule<FbRoom> {
     // the current player's move: a bot after a short pause, a disconnected human after the takeover delay
     const cur = m.players[m.current]!;
     const seat = room.seats.find((s) => s.id === cur.id);
-    const delay = seat?.isBot ? DELAYS.fbBot : seat && !seat.connected ? DELAYS.takeover : null;
+    // bots wait until the table has shown what just happened
+    const delay = seat?.isBot ? DELAYS.fbBot + Math.max(0, room.busyUntil - this.host.now()) : seat && !seat.connected ? DELAYS.takeover : null;
     const actKey = delay === null ? null : `${m.seq}:${cur.id}`;
     if (actKey !== room.actKey) {
       if (room.actTimer !== null) this.deps.clearTimeout(room.actTimer);
@@ -296,7 +300,7 @@ export class FarbblitzModule implements GameModule<FbRoom> {
           const now = room.match;
           if (!this.host.isLive(room) || !now?.players.find((p) => p.id === catchKey)?.exposed) return;
           this.play(room, catcher!.id, { type: 'catch', target: catchKey });
-        }, DELAYS.fbCatch);
+        }, DELAYS.fbCatch + Math.max(0, room.busyUntil - this.host.now()));
       }
     }
   }
@@ -308,8 +312,13 @@ export class FarbblitzModule implements GameModule<FbRoom> {
       console.error(`[rooms] farbblitz bot action failed in ${room.code}`, r.message);
       return;
     }
-    room.match = r.state;
-    this.host.changed(room, r.events);
+    this.commitResult(room, r.state, r.events);
+  }
+
+  private commitResult(room: FbRoom, state: State, events: GameEvent[]): void {
+    room.match = state;
+    room.busyUntil = Math.max(room.busyUntil, this.host.now()) + animTime(events);
+    this.host.changed(room, events);
   }
 
   // ---------- helpers ----------

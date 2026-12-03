@@ -20,7 +20,7 @@ export const DELAYS = {
   takeover: 20_000, // a disconnected human's turn is played by a bot after this
   emptyRoom: 10 * 60_000, // rooms without connected humans are deleted after this
   sgDisconnected: 60_000, // Stadtgold: a disconnected player's pending decision is auto-played after this
-  fbBot: 1300, // Farbblitz: a bot plays this long after its turn starts (the last card is still flying)
+  fbBot: 1100, // Farbblitz: a bot plays this long after the table has shown the last move
   fbCatch: 1800, // Farbblitz: a bot catches a player who forgot to call after this
 };
 

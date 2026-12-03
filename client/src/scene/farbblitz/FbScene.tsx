@@ -9,8 +9,9 @@ import { Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { Canvas, useFrame, useThree, type ThreeEvent } from '@react-three/fiber';
 import { Html, useGLTF } from '@react-three/drei';
-import type { farbblitz } from '@tabletop/shared';
+import { farbblitz } from '@tabletop/shared';
 import modelUrl from './models/farbblitz.glb?url';
+import roomUrl from './models/livingroom.glb?url';
 import { backTexture, CARD_HEX, COLOR_LABEL, faceTexture } from './cardArt';
 
 type Card = farbblitz.Card;
@@ -109,13 +110,58 @@ function Table() {
     <group>
       <mesh geometry={nodes.fb_table!.geometry} material={woodMat} castShadow receiveShadow />
       <mesh geometry={nodes.fb_felt!.geometry} material={feltMat} receiveShadow />
-      {/* floor */}
-      <mesh rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
-        <circleGeometry args={[6, 48]} />
-        <meshStandardMaterial color="#3a2a20" roughness={0.9} />
-      </mesh>
     </group>
   );
+}
+
+// the living room around the table (models/livingroom.glb, assets/livingroom.py)
+const roomShellMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.8, side: THREE.DoubleSide });
+const roomFurnMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.7, side: THREE.DoubleSide });
+const roomGlassMat = new THREE.MeshPhysicalMaterial({ color: '#d8e8ff', transparent: true, opacity: 0.12, roughness: 0.05, depthWrite: false, side: THREE.DoubleSide });
+const roomOutMat = new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false });
+const roomGlowMat = new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false });
+const chairMat = new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 0.6 });
+const cushionMats = new Map<string, THREE.MeshStandardMaterial>();
+const cushionMat = (color: string) => {
+  let m = cushionMats.get(color);
+  if (!m) cushionMats.set(color, (m = new THREE.MeshStandardMaterial({ vertexColors: true, color, roughness: 0.9 })));
+  return m;
+};
+
+function LivingRoom({ seats }: { seats: string[] }) {
+  const { nodes: r } = useGLTF(roomUrl) as unknown as Model;
+  const n = seats.length;
+  // the room surrounds the camera: never cull it as a whole
+  return (
+    <group>
+      <mesh geometry={r.lr_shell!.geometry} material={roomShellMat} receiveShadow frustumCulled={false} />
+      <mesh geometry={r.lr_furn!.geometry} material={roomFurnMat} castShadow receiveShadow frustumCulled={false} />
+      <mesh geometry={r.lr_out!.geometry} material={roomOutMat} frustumCulled={false} />
+      <mesh geometry={r.lr_glow!.geometry} material={roomGlowMat} frustumCulled={false} />
+      <mesh geometry={r.lr_glass!.geometry} material={roomGlassMat} frustumCulled={false} renderOrder={1} />
+      {/* a chair at every seat but mine (it is behind the camera), its cushion in the seat colour */}
+      {seats.map((color, k) => {
+        if (k === 0) return null;
+        const [x, z] = seatXZ(k, n, 1.12);
+        return (
+          <group key={k} position={[x, 0, z]} rotation={[0, Math.PI - (k * Math.PI * 2) / n, 0]}>
+            <mesh geometry={r.lr_chair!.geometry} material={chairMat} castShadow receiveShadow />
+            <mesh geometry={r.lr_cushion!.geometry} material={cushionMat(color)} castShadow receiveShadow />
+          </group>
+        );
+      })}
+    </group>
+  );
+}
+
+/** the fire's light flickers */
+function FireLight() {
+  const ref = useRef<THREE.PointLight>(null);
+  useFrame(({ clock }) => {
+    const t = clock.elapsedTime;
+    if (ref.current) ref.current.intensity = 1.5 + Math.sin(t * 7.3) * 0.18 + Math.sin(t * 13.1 + 1) * 0.12 + Math.sin(t * 2.1) * 0.15;
+  });
+  return <pointLight ref={ref} position={[0, 0.35, -2.05]} distance={4.5} decay={2} color="#ff9a4a" />;
 }
 
 function Lights() {
@@ -129,15 +175,16 @@ function Lights() {
         castShadow
         shadow-mapSize={[2048, 2048]}
         shadow-bias={-0.0004}
-        shadow-camera-left={-1.3}
-        shadow-camera-right={1.3}
-        shadow-camera-top={1.3}
-        shadow-camera-bottom={-1.3}
+        shadow-camera-left={-2}
+        shadow-camera-right={2}
+        shadow-camera-top={2}
+        shadow-camera-bottom={-2}
         shadow-camera-near={0.5}
-        shadow-camera-far={5}
+        shadow-camera-far={6}
       />
       {/* warm lamp over the table */}
-      <pointLight position={[0, 1.9, 0]} intensity={1.6} distance={4} decay={2} color="#ffd9a0" />
+      <pointLight position={[0, 1.6, 0]} intensity={1.8} distance={4} decay={2} color="#ffd9a0" />
+      <FireLight />
     </>
   );
 }
@@ -174,7 +221,29 @@ function fanAngles(n: number, step: number, maxSpread: number): number[] {
   return Array.from({ length: n }, (_, i) => ((n - 1) / 2 - i) * s);
 }
 
-/** world matrices of my cards, for flights that start in my hand */
+/** a group that glides towards its target position / z rotation (fan re-layouts, hands following the fan) */
+function Glide({ pos, rotZ, speed = 9, children }: { pos: [number, number, number]; rotZ: number; speed?: number; children: React.ReactNode }) {
+  const g = useRef<THREE.Group>(null);
+  const first = useRef(true);
+  useFrame((_, dt) => {
+    const o = g.current;
+    if (!o) return;
+    if (first.current) {
+      first.current = false;
+      o.position.set(...pos);
+      o.rotation.z = rotZ;
+      return;
+    }
+    const k = 1 - Math.exp(-Math.min(dt, 0.05) * speed);
+    o.position.x += (pos[0] - o.position.x) * k;
+    o.position.y += (pos[1] - o.position.y) * k;
+    o.position.z += (pos[2] - o.position.z) * k;
+    o.rotation.z += (rotZ - o.rotation.z) * k;
+  });
+  return <group ref={g}>{children}</group>;
+}
+
+/** world matrices of my cards, for flights that start or end in my hand */
 const myCardWorld = new Map<number, THREE.Matrix4>();
 
 function MyCard({
@@ -184,6 +253,7 @@ function MyCard({
   playable,
   myTurn,
   onPlay,
+  hiddenUntil,
 }: {
   card: Card;
   angle: number;
@@ -191,25 +261,30 @@ function MyCard({
   playable: boolean;
   myTurn: boolean;
   onPlay: (c: Card) => void;
+  /** clock ms until which the card is still flying in (it waits in its slot, invisible) */
+  hiddenUntil: number;
 }) {
   const g = useRef<THREE.Group>(null);
   const [hover, setHover] = useState(false);
-  // new cards slide in from above
   const start = useRef(true);
-  useFrame((_, dt) => {
+  useFrame((state, dt) => {
     const o = g.current;
     if (!o) return;
+    const waiting = state.clock.elapsedTime * 1000 < hiddenUntil;
+    o.visible = !waiting;
+    if (waiting) start.current = true;
     const lift = (hover && playable ? 0.028 : 0) + (playable && myTurn ? 0.008 : 0);
     const r = MY_R + lift;
     const tx = -Math.sin(angle) * r;
     const ty = Math.cos(angle) * r - MY_R;
     const tz = index * 0.0016;
     if (start.current) {
+      // the flight ends exactly in the slot
       start.current = false;
-      o.position.set(tx, ty + 0.25, tz);
+      o.position.set(tx, ty, tz);
       o.rotation.z = angle;
     }
-    const k = 1 - Math.exp(-dt * 14);
+    const k = 1 - Math.exp(-Math.min(dt, 0.05) * 9);
     o.position.x += (tx - o.position.x) * k;
     o.position.y += (ty - o.position.y) * k;
     o.position.z = tz;
@@ -242,7 +317,22 @@ function MyCard({
   );
 }
 
-function MyHand({ hand, playable, myTurn, onPlay, color }: { hand: Card[]; playable: ReadonlySet<number>; myTurn: boolean; onPlay: (c: Card) => void; color: string }) {
+function MyHand({
+  hand,
+  playable,
+  myTurn,
+  onPlay,
+  color,
+  arriving,
+}: {
+  hand: Card[];
+  playable: ReadonlySet<number>;
+  myTurn: boolean;
+  onPlay: (c: Card) => void;
+  color: string;
+  /** card id -> clock ms its flight lands */
+  arriving: ReadonlyMap<number, number>;
+}) {
   const { camera, size } = useThree();
   const root = useRef<THREE.Group>(null);
   const { nodes } = useGLTF(modelUrl) as unknown as Model;
@@ -273,19 +363,23 @@ function MyHand({ hand, playable, myTurn, onPlay, color }: { hand: Card[]; playa
   return (
     <group ref={root}>
       {sorted.map((c, i) => (
-        <MyCard key={c.id} card={c} angle={angles[i]!} index={i} playable={playable.has(c.id)} myTurn={myTurn} onPlay={onPlay} />
+        <MyCard key={c.id} card={c} angle={angles[i]!} index={i} playable={playable.has(c.id)} myTurn={myTurn} onPlay={onPlay} hiddenUntil={arriving.get(c.id) ?? 0} />
       ))}
       {showHands && (
         <>
-          {/* turned to face the camera (the holder); the half turn mirrors the fan angle */}
-          <group position={onCard(first, -CARD_W / 2 + 0.004, -CARD_H / 2 + 0.012)} rotation={[0, Math.PI, -first]}>
-            <mesh geometry={nodes.fb_hand_l!.geometry} material={skinMat} />
-            <mesh geometry={nodes.fb_cuff_l!.geometry} material={cuff} />
-          </group>
-          <group position={onCard(last, CARD_W / 2 - 0.004, -CARD_H / 2 + 0.012)} rotation={[0, Math.PI, -last]}>
-            <mesh geometry={nodes.fb_hand_r!.geometry} material={skinMat} />
-            <mesh geometry={nodes.fb_cuff_r!.geometry} material={cuff} />
-          </group>
+          {/* turned to face the camera (the holder); the fan angle is applied outside the half turn */}
+          <Glide pos={onCard(first, -CARD_W / 2 + 0.004, -CARD_H / 2 + 0.012)} rotZ={first}>
+            <group rotation={[0, Math.PI, 0]}>
+              <mesh geometry={nodes.fb_hand_l!.geometry} material={skinMat} />
+              <mesh geometry={nodes.fb_cuff_l!.geometry} material={cuff} />
+            </group>
+          </Glide>
+          <Glide pos={onCard(last, CARD_W / 2 - 0.004, -CARD_H / 2 + 0.012)} rotZ={last}>
+            <group rotation={[0, Math.PI, 0]}>
+              <mesh geometry={nodes.fb_hand_r!.geometry} material={skinMat} />
+              <mesh geometry={nodes.fb_cuff_r!.geometry} material={cuff} />
+            </group>
+          </Glide>
         </>
       )}
     </group>
@@ -301,10 +395,10 @@ function oppFrame(k: number, n: number): { pos: THREE.Vector3; rotY: number } {
   return { pos: new THREE.Vector3(x, FAN_Y, z), rotY: Math.atan2(-x, -z) };
 }
 
-function Opponent({ p, k, n, current }: { p: farbblitz.ViewPlayer; k: number; n: number; current: boolean }) {
+function Opponent({ p, k, n, current, shown }: { p: farbblitz.ViewPlayer; k: number; n: number; current: boolean; /** cards in hand so far (flying cards not yet) */ shown: number }) {
   const { nodes } = useGLTF(modelUrl) as unknown as Model;
   const { pos, rotY } = useMemo(() => oppFrame(k, n), [k, n]);
-  const count = Math.min(p.count, 30);
+  const count = Math.min(Math.max(0, shown), 30);
   const angles = fanAngles(count, 0.16, 1.3);
   const cuff = useMemo(() => new THREE.MeshStandardMaterial({ color: p.color, flatShading: true, roughness: 0.8 }), [p.color]);
   const bob = useRef<THREE.Group>(null);
@@ -326,22 +420,22 @@ function Opponent({ p, k, n, current }: { p: farbblitz.ViewPlayer; k: number; n:
         {/* leaned back towards the holder (local -z), backs towards the table */}
         <group rotation={[-0.3, 0, 0]}>
           {angles.map((a, i) => (
-            <group key={i} position={[-Math.sin(a) * OPP_R, Math.cos(a) * OPP_R - OPP_R, -i * 0.0012]} rotation={[0, 0, a]}>
+            <Glide key={i} pos={[-Math.sin(a) * OPP_R, Math.cos(a) * OPP_R - OPP_R, -i * 0.0012]} rotZ={a}>
               <group rotation={[0, Math.PI, 0]}>
                 <CardMesh card={null} />
               </group>
-            </group>
+            </Glide>
           ))}
           {count > 0 && (
             <>
-              <group position={onCard(first, -CARD_W / 2 + 0.004, -CARD_H / 2 + 0.012)} rotation={[0, 0, first]}>
+              <Glide pos={onCard(first, -CARD_W / 2 + 0.004, -CARD_H / 2 + 0.012)} rotZ={first}>
                 <mesh geometry={nodes.fb_hand_r!.geometry} material={skinMat} castShadow />
                 <mesh geometry={nodes.fb_cuff_r!.geometry} material={cuff} castShadow />
-              </group>
-              <group position={onCard(last, CARD_W / 2 - 0.004, -CARD_H / 2 + 0.012)} rotation={[0, 0, last]}>
+              </Glide>
+              <Glide pos={onCard(last, CARD_W / 2 - 0.004, -CARD_H / 2 + 0.012)} rotZ={last}>
                 <mesh geometry={nodes.fb_hand_l!.geometry} material={skinMat} castShadow />
                 <mesh geometry={nodes.fb_cuff_l!.geometry} material={cuff} castShadow />
-              </group>
+              </Glide>
             </>
           )}
         </group>
@@ -350,7 +444,7 @@ function Opponent({ p, k, n, current }: { p: farbblitz.ViewPlayer; k: number; n:
         <div className="fb-plate" data-current={current || undefined} style={{ ['--pc' as string]: p.color }}>
           <span className="fb-plate__dot" />
           <span className="fb-plate__name">{p.name}</span>
-          <span className="fb-plate__count">{p.count}</span>
+          <span className="fb-plate__count">{Math.max(0, shown)}</span>
           {p.called && p.count <= 2 && <span className="fb-plate__tag">Farbblitz!</span>}
           {p.exposed && <span className="fb-plate__tag fb-plate__tag--warn">1 Karte!</span>}
         </div>
@@ -508,6 +602,8 @@ interface Flight {
   fromQ: THREE.Quaternion;
   to: THREE.Vector3;
   toQ: THREE.Quaternion;
+  /** live target (a slot in my hand that is still gliding) */
+  target?: () => { pos: THREE.Vector3; quat: THREE.Quaternion } | null;
   start: number;
   dur: number;
   /** card id to un-hide on the discard pile when it lands */
@@ -521,10 +617,18 @@ function FlyingCard({ f, now }: { f: Flight; now: () => number }) {
     if (!o) return;
     const t = THREE.MathUtils.clamp((now() - f.start) / f.dur, 0, 1);
     o.visible = now() >= f.start;
-    const e = t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+    o.visible = o.visible && t < 1;
+    const live = f.target?.();
+    if (live) {
+      f.to.copy(live.pos);
+      f.toQ.copy(live.quat);
+    }
+    // smooth start and soft landing
+    const e = 0.5 - Math.cos(Math.PI * t) / 2;
+    const e2 = 1 - Math.pow(1 - t, 3);
     o.position.lerpVectors(f.from, f.to, e);
-    o.position.y += Math.sin(Math.PI * e) * 0.12;
-    o.quaternion.slerpQuaternions(f.fromQ, f.toQ, e);
+    o.position.y += Math.sin(Math.PI * t) * 0.1;
+    o.quaternion.slerpQuaternions(f.fromQ, f.toQ, e2 * 0.6 + e * 0.4);
   });
   return (
     <group ref={g} visible={false}>
@@ -570,6 +674,13 @@ function Indicator({ badge }: { badge: Badge | null }) {
 }
 
 // ---------- scene ----------
+/** seat colours in table order, starting with mine */
+function seatColors({ game, myId }: FbSceneProps): string[] {
+  const n = game.players.length;
+  const me = Math.max(0, game.players.findIndex((p) => p.id === myId));
+  return Array.from({ length: n }, (_, k) => game.players[(me + k) % n]!.color);
+}
+
 export function FbScene(props: FbSceneProps) {
   return (
     <Canvas
@@ -581,11 +692,11 @@ export function FbScene(props: FbSceneProps) {
       onPointerMissed={() => (document.body.style.cursor = '')}
     >
       <color attach="background" args={['#1c1411']} />
-      <fog attach="fog" args={['#1c1411', 3, 8]} />
       <CameraRig />
       <Lights />
       <Suspense fallback={null}>
         <Table />
+        <LivingRoom seats={seatColors(props)} />
         <Content {...props} />
       </Suspense>
     </Canvas>
@@ -600,9 +711,16 @@ function Content({ game, events, eventsSeq, myId, playable, onPlay, onDraw, canD
   const myTurn = game.phase === 'playing' && game.players[game.current]?.id === myId;
   const me = game.players[meIdx];
   const [flights, setFlights] = useState<Flight[]>([]);
+  /** discards still flying to the pile */
   const [hidden, setHidden] = useState<ReadonlySet<number>>(new Set());
+  /** my drawn cards still flying in: id -> landing time */
+  const [arriving, setArriving] = useState<ReadonlyMap<number, number>>(new Map());
+  /** cards still flying to each player (their fans show them once they land) */
+  const [lag, setLag] = useState<Readonly<Record<string, number>>>({});
   const [badge, setBadge] = useState<Badge | null>(null);
   const badgeTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  /** animations play one after the other: the next starts when the last one ends */
+  const queueEnd = useRef(0);
   const nowMs = () => clock.elapsedTime * 1000;
   const latest = useRef({ game, myId });
   latest.current = { game, myId };
@@ -619,16 +737,22 @@ function Content({ game, events, eventsSeq, myId, playable, onPlay, onDraw, canD
     // backs towards the table: the card's front faces the holder
     return { pos: pos.clone().add(new THREE.Vector3(0, 0.03, 0)), quat: new THREE.Quaternion().setFromEuler(new THREE.Euler(-0.3, rotY + Math.PI, 0, 'YXZ')) };
   };
+  const later = (at: number, fn: () => void) => setTimeout(fn, Math.max(0, at - nowMs()));
 
-  // replay what just happened
+  // replay what just happened, slowly and in order
   useEffect(() => {
     if (!events.length) return;
     const add: Flight[] = [];
-    const hide = new Set<number>();
-    let t = nowMs();
+    let t = Math.max(nowMs(), queueEnd.current);
     const name = (id: string) => game.players.find((p) => p.id === id)?.name ?? '?';
-    let newBadge: Omit<Badge, 'key'> | null = null;
-    for (const e of events) {
+    const showBadge = (b: Omit<Badge, 'key'>, at: number, key: number) =>
+      later(at, () => {
+        setBadge({ ...b, key });
+        clearTimeout(badgeTimer.current);
+        badgeTimer.current = setTimeout(() => setBadge(null), 1700);
+      });
+    events.forEach((e, ei) => {
+      const b = badgeFor(e, game, name);
       if (e.type === 'played') {
         const layer = Math.max(0, game.top.findIndex((c) => c.id === e.card.id));
         const to = discardTarget(e.card.id, layer);
@@ -640,44 +764,62 @@ function Content({ game, events, eventsSeq, myId, playable, onPlay, onDraw, canD
           mine.decompose(pos, quat, new THREE.Vector3());
           from = { pos, quat };
         } else from = seatPose(e.player);
-        add.push({ card: e.card, from: from.pos, fromQ: from.quat, to: to.pos, toQ: to.quat, start: t, dur: 480, reveal: e.card.id });
-        hide.add(e.card.id);
-        t += 120;
+        const dur = farbblitz.FB_ANIM.play;
+        add.push({ card: e.card, from: from.pos, fromQ: from.quat, to: to.pos, toQ: to.quat, start: t, dur, reveal: e.card.id });
+        const id = e.card.id;
+        setHidden((h) => new Set([...h, id]));
+        later(t + dur, () =>
+          setHidden((h) => {
+            const next = new Set(h);
+            next.delete(id);
+            return next;
+          }),
+        );
+        if (b) showBadge(b, t + dur * 0.8, eventsSeq * 100 + ei);
+        t += dur;
       } else if (e.type === 'drew') {
-        const to = seatPose(e.player);
-        const shown = Math.min(e.count, 6);
-        for (let i = 0; i < shown; i++) {
+        if (b) showBadge(b, t, eventsSeq * 100 + ei);
+        const gap = farbblitz.FB_ANIM.drawGap(e.count);
+        const dur = farbblitz.FB_ANIM.draw;
+        const mineDraw = e.player === myId;
+        const player = e.player;
+        if (!mineDraw) setLag((l) => ({ ...l, [player]: (l[player] ?? 0) + e.count }));
+        const cards = mineDraw ? (e.cards ?? []) : [];
+        for (let i = 0; i < e.count; i++) {
+          const card = cards[i] ?? null;
+          const start = t + i * gap;
+          const to = seatPose(player);
           add.push({
-            card: null,
+            card,
             from: DRAW_POS.clone().add(new THREE.Vector3(0, 0.03, 0)),
             fromQ: new THREE.Quaternion().setFromEuler(new THREE.Euler(Math.PI / 2, 0, 0)),
             to: to.pos,
             toQ: to.quat,
-            start: t,
-            dur: 420,
+            // my cards fly straight into their own slot in my fan
+            target: card
+              ? () => {
+                  const m = myCardWorld.get(card.id);
+                  if (!m) return null;
+                  const pos = new THREE.Vector3();
+                  const quat = new THREE.Quaternion();
+                  m.decompose(pos, quat, new THREE.Vector3());
+                  return { pos, quat };
+                }
+              : undefined,
+            start,
+            dur,
           });
-          t += 110;
+          if (card) setArriving((a) => new Map(a).set(card.id, start + dur));
+          else later(start + dur, () => setLag((l) => ({ ...l, [player]: Math.max(0, (l[player] ?? 0) - 1) })));
         }
+        t += dur + (e.count - 1) * gap;
+      } else if (b) {
+        showBadge(b, t, eventsSeq * 100 + ei);
+        if (e.type === 'caught') t += 500;
       }
-      newBadge = badgeFor(e, game, name) ?? newBadge;
-    }
-    if (add.length) {
-      setFlights((f) => [...f.filter((x) => nowMs() < x.start + x.dur), ...add]);
-      if (hide.size) setHidden((h) => new Set([...h, ...hide]));
-      const end = Math.max(...add.map((f) => f.start + f.dur)) - nowMs();
-      setTimeout(() => {
-        setHidden((h) => {
-          const next = new Set(h);
-          for (const id of hide) next.delete(id);
-          return next;
-        });
-      }, end + 30);
-    }
-    if (newBadge) {
-      setBadge({ ...newBadge, key: eventsSeq });
-      clearTimeout(badgeTimer.current);
-      badgeTimer.current = setTimeout(() => setBadge(null), 1700);
-    }
+    });
+    queueEnd.current = t;
+    if (add.length) setFlights((f) => [...f.filter((x) => nowMs() < x.start + x.dur), ...add]);
     // only when new events arrive
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [eventsSeq]);
@@ -691,10 +833,10 @@ function Content({ game, events, eventsSeq, myId, playable, onPlay, onDraw, canD
       {cur && game.phase === 'playing' && <TurnGlow k={rel(game.current)} n={n} color={cur.color} />}
       {game.players.map((p, i) =>
         i === meIdx && p.id === myId ? null : (
-          <Opponent key={p.id} p={p} k={rel(i)} n={n} current={game.phase === 'playing' && i === game.current} />
+          <Opponent key={p.id} p={p} k={rel(i)} n={n} current={game.phase === 'playing' && i === game.current} shown={p.count - (lag[p.id] ?? 0)} />
         ),
       )}
-      {me && me.id === myId && <MyHand hand={game.hand} playable={playable} myTurn={myTurn} onPlay={onPlay} color={me.color} />}
+      {me && me.id === myId && <MyHand hand={game.hand} playable={playable} myTurn={myTurn} onPlay={onPlay} color={me.color} arriving={arriving} />}
       {flights.map((f, i) => (
         <FlyingCard key={`${f.start}-${i}`} f={f} now={nowMs} />
       ))}
@@ -704,3 +846,4 @@ function Content({ game, events, eventsSeq, myId, playable, onPlay, onDraw, canD
 }
 
 useGLTF.preload(modelUrl);
+useGLTF.preload(roomUrl);

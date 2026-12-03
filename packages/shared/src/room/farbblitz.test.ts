@@ -118,7 +118,7 @@ describe('farbblitz rooms', () => {
       env.send(conn, { t: 'fbAction', action: m.drawn !== null ? { type: 'pass', seq: m.seq } : { type: 'draw', seq: m.seq } });
     }
     const before = env.match().seq;
-    env.advance(DELAYS.fbBot);
+    env.advance(DELAYS.fbBot + 20_000); // it waits for the table animations first
     expect(env.match().seq).toBeGreaterThan(before);
 
     // the host forgets to call: rig the state, the bot catches after fbCatch
@@ -126,6 +126,7 @@ describe('farbblitz rooms', () => {
     const host = room.match.players.find((p) => p.name === 'Host')!;
     host.hand = host.hand.slice(0, 1);
     host.exposed = true;
+    (room as unknown as { busyUntil: number }).busyUntil = 0;
     // the rigged state changed without an action: reschedule by hand
     (env.mgr as unknown as { modules: { farbblitz: { schedule(r: unknown): void } } }).modules.farbblitz.schedule(room);
     env.advance(DELAYS.fbCatch);
