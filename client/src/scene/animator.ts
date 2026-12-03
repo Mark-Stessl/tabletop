@@ -171,6 +171,8 @@ export class SceneAnimator {
   flyingDieVel = new THREE.Vector3();
   /** knocks between pieces (chain reactions): contact point and velocity of the hitter, by piece key */
   pushes = new Map<string, { x: number; z: number; vx: number; vz: number }>();
+  /** where each piece's body is right now, on the board plane: foot centre and head (equal when standing) */
+  bodies = new Map<string, { fx: number; fz: number; hx: number; hz: number }>();
   onDiceSettled: ((value: number) => void) | undefined;
   /** play sound effects in step with the animations (off for decorative previews) */
   sounds = false;

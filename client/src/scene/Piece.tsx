@@ -138,6 +138,28 @@ interface Knock {
   hit: boolean;
 }
 
+/** pieces touch when their body axes (on the board plane) come closer than this */
+const TOUCH = 0.46;
+
+/** distance between segments p1-p2 and q1-q2 on the board plane, and the parameter on q */
+function segDist(p1x: number, p1z: number, p2x: number, p2z: number, q1x: number, q1z: number, q2x: number, q2z: number) {
+  const pt = (px: number, pz: number, ax: number, az: number, bx: number, bz: number) => {
+    const ex = bx - ax;
+    const ez = bz - az;
+    const l = ex * ex + ez * ez;
+    const t = l > 1e-9 ? Math.max(0, Math.min(1, ((px - ax) * ex + (pz - az) * ez) / l)) : 0;
+    return Math.hypot(px - ax - ex * t, pz - az - ez * t);
+  };
+  // the segments are short and never cross without one end coming close first: ends suffice,
+  // sampled along p as well
+  let d = Infinity;
+  for (let i = 0; i <= 4; i++) {
+    const u = i / 4;
+    d = Math.min(d, pt(p1x + (p2x - p1x) * u, p1z + (p2z - p1z) * u, q1x, q1z, q2x, q2z));
+  }
+  return Math.min(d, pt(q1x, q1z, p1x, p1z, p2x, p2z), pt(q2x, q2z, p1x, p1z, p2x, p2z));
+}
+
 /** energy kept when one piece knocks the next */
 const CHAIN = 0.8;
 
@@ -337,6 +359,7 @@ export function Piece({ color, index, animator, legal = false, dimmed = false, o
     animator.positions.set(key, pos);
     return () => {
       if (animator.positions.get(key) === pos) animator.positions.delete(key);
+      animator.bodies.delete(key);
     };
   }, [animator, key, pos]);
 
@@ -387,17 +410,23 @@ export function Piece({ color, index, animator, legal = false, dimmed = false, o
       // knocked by another piece: only a standing (or barely wobbling) piece reacts
       if (push && (k.phase === 'idle' || (k.phase === 'tip' && k.a < 0.4))) strike(k, pos, animator.positions, push.x, push.z, push.vx, push.vz);
     }
+    const fx0 = g.position.x;
+    const fz0 = g.position.z;
+    let body = animator.bodies.get(key);
+    if (!body) animator.bodies.set(key, (body = { fx: fx0, fz: fz0, hx: fx0, hz: fz0 }));
     if (k.phase !== 'idle') {
+      const a0 = k.a;
       const psi0 = k.psi;
       let a = stepKnock(k, dt);
       if (k.impact > 0 && k.blocker) {
         // fell against a neighbour: the head pushes it along; if that topples it, fall on after it
         const v = k.impact * HEAD_H * CHAIN;
-        const o = animator.positions.get(k.blocker);
+        const o = animator.bodies.get(k.blocker);
         if (o) {
-          animator.pushes.set(k.blocker, { x: o.x - k.dir.x * 0.4, z: o.z - k.dir.z * 0.4, vx: k.dir.x * v, vz: k.dir.z * v });
+          animator.pushes.set(k.blocker, { x: o.fx - k.dir.x * 0.4, z: o.fz - k.dir.z * 0.4, vx: k.dir.x * v, vz: k.dir.z * v });
           if (tipSpeed(v, 0) > TOPPLE_W) {
-            [k.max, k.blocker] = maxTilt(pos, k.dir, new Map([...animator.positions].filter(([kk]) => kk !== k.blocker)));
+            const others = new Map([...animator.positions].filter(([kk]) => kk !== k.blocker));
+            [k.max, k.blocker] = maxTilt(pos, k.dir, others);
             k.phase = 'tip';
             k.w = Math.max(k.w, k.impact * 0.45);
             a = k.a;
@@ -405,42 +434,58 @@ export function Piece({ color, index, animator, legal = false, dimmed = false, o
         }
         k.impact = -1;
       }
-      if (a > 0 || k.psi !== 0) {
-        const foot = tmp.copy(g.position);
-        const placed = () => {
-          // tip about the foot rim on the falling side, then roll round the apex on the board
-          knockAxis.set(k.dir.z, 0, -k.dir.x);
-          knockQ.setFromAxisAngle(knockAxis, a);
-          knockArm.copy(k.dir).multiplyScalar(-RIM).applyQuaternion(knockQ);
-          g.position.copy(foot).addScaledVector(k.dir, RIM).add(knockArm);
-          apex.set(0, APEX, 0).applyQuaternion(knockQ).add(g.position);
-          apex.y = g.position.y;
-          rollQ.setFromAxisAngle(UP_AXIS, k.psi);
-          g.position.sub(apex).applyQuaternion(rollQ).add(apex);
-          g.quaternion.copy(baseQ).premultiply(knockQ).premultiply(rollQ);
-        };
-        placed();
-        if (k.rw !== 0 && k.phase !== 'up') {
-          // rolling into another piece: knock it (chain reaction) and bounce back off it
-          bodyMid.set(0, 0.45, 0).applyQuaternion(g.quaternion).add(g.position);
-          for (const [ok, o] of animator.positions) {
-            if (o === pos) continue;
-            if (Math.hypot(o.x - bodyMid.x, o.z - bodyMid.z) < 0.5) {
-              // body speed from the roll round the apex: w x r
-              const rx = bodyMid.x - apex.x;
-              const rz = bodyMid.z - apex.z;
-              const f = k.rw * CHAIN * 2.4;
-              animator.pushes.set(ok, { x: bodyMid.x, z: bodyMid.z, vx: rz * f, vz: -rx * f });
-              k.psi = psi0;
-              k.rw *= -0.3;
-              k.roll0 *= -0.3;
-              placed();
-              break;
-            }
+      const foot = tmp.copy(g.position);
+      const placed = () => {
+        // tip about the foot rim on the falling side, then roll round the apex on the board
+        knockAxis.set(k.dir.z, 0, -k.dir.x);
+        knockQ.setFromAxisAngle(knockAxis, a);
+        knockArm.copy(k.dir).multiplyScalar(-RIM).applyQuaternion(knockQ);
+        g.position.copy(foot).addScaledVector(k.dir, RIM).add(knockArm);
+        apex.set(0, APEX, 0).applyQuaternion(knockQ).add(g.position);
+        apex.y = g.position.y;
+        rollQ.setFromAxisAngle(UP_AXIS, k.psi);
+        g.position.sub(apex).applyQuaternion(rollQ).add(apex);
+        g.quaternion.copy(baseQ).premultiply(knockQ).premultiply(rollQ);
+        bodyMid.set(0, HEAD_H, 0).applyQuaternion(g.quaternion).add(g.position);
+      };
+      placed();
+      if (k.phase === 'tip' || k.phase === 'rest') {
+        // the body (foot -> head) must not pass through another piece as it is right now
+        for (const [ok, o] of animator.bodies) {
+          if (ok === key) continue;
+          const d = segDist(g.position.x, g.position.z, bodyMid.x, bodyMid.z, o.fx, o.fz, o.hx, o.hz);
+          if (d >= TOUCH) continue;
+          // only a contact that got closer this frame counts (no sticking once apart)
+          const before = segDist(body.fx, body.fz, body.hx, body.hz, o.fx, o.fz, o.hx, o.hz);
+          if (d >= before - 1e-5) continue;
+          const standing = Math.hypot(o.hx - o.fx, o.hz - o.fz) < 0.2;
+          // speed of the touching part: the tilt (along dir) plus the roll round the apex (w x r)
+          const cx = (g.position.x + bodyMid.x) / 2;
+          const cz = (g.position.z + bodyMid.z) / 2;
+          const tilt = Math.abs(k.w) * HEAD_H * 0.6;
+          const vx = k.dir.x * tilt + k.rw * (cz - apex.z);
+          const vz = k.dir.z * tilt - k.rw * (cx - apex.x);
+          if (standing) animator.pushes.set(ok, { x: cx, z: cz, vx: vx * CHAIN * 1.4, vz: vz * CHAIN * 1.4 });
+          // stop where it touched: falling, it leans there; rolling, it bounces back
+          k.psi = psi0;
+          k.rw *= -0.3;
+          k.roll0 *= -0.3;
+          if (k.phase === 'tip' && a > a0) {
+            a = k.a = a0;
+            k.max = Math.max(0.12, a0);
+            k.w = 0;
+            k.phase = 'rest';
+            k.restFor = 0;
           }
+          placed();
+          break;
         }
       }
     }
+    body.fx = g.position.x;
+    body.fz = g.position.z;
+    body.hx = k.phase === 'idle' ? g.position.x : bodyMid.x;
+    body.hz = k.phase === 'idle' ? g.position.z : bodyMid.z;
     const sq = animator.tweenSquash(key);
     const wide = PIECE_SCALE / Math.sqrt(sq);
     g.scale.set(wide, PIECE_SCALE * sq, wide);
