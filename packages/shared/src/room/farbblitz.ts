@@ -4,7 +4,7 @@
 
 import { FB_MAX_PLAYERS, FB_MIN_PLAYERS, FB_SEAT_COLORS, type FbSeat } from '../protocol';
 import { lobbyState } from './mensch';
-import { animTime, applyAction, botAction, createGame, eventsFor as eventsOf, isError, viewFor as viewOf, type Action, type GameEvent, type State } from '../farbblitz';
+import { animTime, applyAction, HAND_SIZE, botAction, createGame, eventsFor as eventsOf, isError, viewFor as viewOf, type Action, type GameEvent, type State } from '../farbblitz';
 import type { Rng } from '../stadtgold/rng';
 import type { GameState } from '../mensch/types';
 import { DELAYS, RequestError, cryptoRng, isObject, type GameModule, type Host, type RoomBase, type RoomSnapshot, type TimerHandle } from './shared';
@@ -229,11 +229,12 @@ export class FarbblitzModule implements GameModule<FbRoom> {
     this.requireLobby(room);
     if (room.seats.length < FB_MIN_PLAYERS) throw new RequestError('BAD_REQUEST', `Mindestens ${FB_MIN_PLAYERS} Spieler nötig.`);
     this.clearTimers(room);
-    room.match = createGame(
+    const game = createGame(
       room.seats.map((s) => ({ id: s.id, name: s.name, color: s.color })),
       room.rng,
     );
-    this.host.changed(room, []);
+    room.busyUntil = 0;
+    this.commitResult(room, game, [{ type: 'dealt', players: game.players.map((p) => p.id), count: HAND_SIZE }]);
   }
 
   private addBot(room: FbRoom, playerId: string): void {

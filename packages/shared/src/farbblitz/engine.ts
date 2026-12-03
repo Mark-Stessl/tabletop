@@ -43,7 +43,15 @@ export const FB_ANIM = {
   draw: 800,
   /** gap between drawn cards (shorter for big piles) */
   drawGap: (count: number) => (count > 6 ? 220 : 380),
+  /** dealing: shuffling, then one card after the other round the table, then the first card turned up */
+  shuffle: 1500,
+  dealGap: 120,
+  dealFly: 650,
+  flip: 700,
 };
+
+/** time the deal takes for `cards` cards in all */
+export const dealTime = (cards: number) => FB_ANIM.shuffle + (cards - 1) * FB_ANIM.dealGap + FB_ANIM.dealFly + FB_ANIM.flip;
 
 /** Time the table needs to show these events one after the other. */
 export function animTime(events: GameEvent[]): number {
@@ -51,6 +59,7 @@ export function animTime(events: GameEvent[]): number {
   for (const e of events) {
     if (e.type === 'played') t += FB_ANIM.play;
     else if (e.type === 'drew') t += FB_ANIM.draw + (e.count - 1) * FB_ANIM.drawGap(e.count);
+    else if (e.type === 'dealt') t += dealTime(e.players.length * e.count);
   }
   return t;
 }
@@ -100,6 +109,8 @@ export type Action =
   | { type: 'catch'; target: string };
 
 export type GameEvent =
+  /** a new game: `count` cards dealt to each of `players`, one by one in this order */
+  | { type: 'dealt'; players: string[]; count: number }
   /** `color` = the colour picked for a wild card */
   | { type: 'played'; player: string; card: Card; color: FbColor }
   /** `cards` only in the drawer's own copy; `forced` = penalty (stack or caught) */

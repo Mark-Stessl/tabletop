@@ -39,8 +39,10 @@ const FELT_Y = 0.7445;
 /** opponents' fans: distance from the centre and height */
 const SEAT_R = 0.86;
 const FAN_Y = 0.95;
-const DRAW_POS = new THREE.Vector3(-0.11, FELT_Y, 0.02);
-const DISCARD_POS = new THREE.Vector3(0.1, FELT_Y, 0.0);
+/** the cards in the middle are bigger, so they read well from the seats */
+const PILE_S = 1.6;
+const DRAW_POS = new THREE.Vector3(-0.13, FELT_Y, 0.03);
+const DISCARD_POS = new THREE.Vector3(0.12, FELT_Y, 0.01);
 /** my fan, in camera space */
 const MY_FAN = new THREE.Vector3(0, -0.13, -0.45);
 const MY_R = 0.2;
@@ -101,7 +103,8 @@ interface Model {
   nodes: Record<string, THREE.Mesh>;
 }
 const woodMat = new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 0.45, metalness: 0.05 });
-const feltMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, metalness: 0 });
+// the glb has no normals: flat shading computes them (without it the felt renders black)
+const feltMat = new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 1, metalness: 0 });
 const skinMat = new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 0.7 });
 
 function Table() {
@@ -199,8 +202,8 @@ function CameraRig() {
     const vfov = THREE.MathUtils.clamp((2 * Math.atan(Math.tan(THREE.MathUtils.degToRad(44)) / aspect) * 180) / Math.PI, 52, 80);
     const back = aspect < 1 ? (1 - aspect) * 0.9 : 0;
     cam.fov = vfov;
-    cam.position.set(0, 1.36 + back * 0.6, 1.34 + back);
-    cam.lookAt(0, 0.7, -0.08);
+    cam.position.set(0, 1.3 + back * 0.6, 1.12 + back);
+    cam.lookAt(0, 0.68, -0.12);
     cam.updateProjectionMatrix();
   }, [camera, size]);
   return null;
@@ -457,7 +460,7 @@ function Opponent({ p, k, n, current, shown }: { p: farbblitz.ViewPlayer; k: num
 const pileSide = new THREE.MeshStandardMaterial({ color: '#efe9de', roughness: 0.8 });
 
 function DrawPile({ count, canDraw, onDraw }: { count: number; canDraw: boolean; onDraw: () => void }) {
-  const h = Math.max(0.001, count * 0.00028);
+  const h = Math.max(0.001, count * 0.00028 * PILE_S);
   const top = useMemo(() => new THREE.MeshStandardMaterial({ map: backTexture(), roughness: 0.5 }), []);
   const glow = useRef<THREE.Mesh>(null);
   useFrame((state) => {
@@ -466,7 +469,7 @@ function DrawPile({ count, canDraw, onDraw }: { count: number; canDraw: boolean;
   });
   if (count === 0) return null;
   return (
-    <group position={DRAW_POS} rotation={[0, 0.08, 0]}>
+    <group position={DRAW_POS} rotation={[0, PILE_YAW, 0]}>
       <mesh
         position={[0, h / 2, 0]}
         material={[pileSide, pileSide, top, pileSide, pileSide, pileSide]}
@@ -479,12 +482,53 @@ function DrawPile({ count, canDraw, onDraw }: { count: number; canDraw: boolean;
           if (canDraw) onDraw();
         }}
       >
-        <boxGeometry args={[CARD_W, h, CARD_H]} />
+        <boxGeometry args={[CARD_W * PILE_S, h, CARD_H * PILE_S]} />
       </mesh>
       <mesh ref={glow} position={[0, 0.0005, 0]} rotation={[-Math.PI / 2, 0, 0]}>
-        <planeGeometry args={[CARD_W + 0.02, CARD_H + 0.02]} />
+        <planeGeometry args={[CARD_W * PILE_S + 0.025, CARD_H * PILE_S + 0.025]} />
         <meshBasicMaterial color="#ffe28a" transparent opacity={0} depthWrite={false} />
       </mesh>
+    </group>
+  );
+}
+
+const PILE_YAW = 0.08;
+/** top of the draw pile, a card lying face down on it */
+const pileTop = (count: number) => ({
+  pos: DRAW_POS.clone().add(new THREE.Vector3(0, Math.max(0.001, count * 0.00028 * PILE_S) + 0.002, 0)),
+  quat: new THREE.Quaternion().setFromEuler(new THREE.Euler(Math.PI / 2, PILE_YAW, 0, 'YXZ')),
+});
+
+/** the shuffle before a deal: the top of the pile is cut into two halves that riffle back together, three times */
+function Shuffle({ start, now, height }: { start: number; now: () => number; height: number }) {
+  const N = 14;
+  const PASSES = 3;
+  const refs = useRef<(THREE.Group | null)[]>([]);
+  useFrame(() => {
+    const t = (now() - start) / farbblitz.FB_ANIM.shuffle;
+    const on = t >= 0 && t < 1;
+    refs.current.forEach((o, i) => {
+      if (!o) return;
+      o.visible = on;
+      if (!on) return;
+      const u = (t * PASSES) % 1;
+      const side = i % 2 ? 1 : -1;
+      const order = Math.floor(i / 2) + (i % 2) * 0.5;
+      // split: both halves slide out and tilt up; riffle: the cards drop back in turn
+      const split = THREE.MathUtils.smoothstep(u, 0, 0.3);
+      const drop = THREE.MathUtils.smoothstep(u, 0.35 + (order / N) * 1.0, 0.45 + (order / N) * 1.0);
+      const out = split * (1 - drop);
+      o.position.set(side * out * CARD_W * 0.75, height + 0.002 + i * 0.0007 + out * 0.012 + Math.sin(Math.PI * drop) * 0.01, 0);
+      o.rotation.set(Math.PI / 2, 0, side * out * -0.35);
+    });
+  });
+  return (
+    <group position={DRAW_POS} rotation={[0, PILE_YAW, 0]} scale={PILE_S}>
+      {Array.from({ length: N }, (_, i) => (
+        <group key={i} ref={(o) => void (refs.current[i] = o)} visible={false}>
+          <CardMesh card={null} shadow={false} />
+        </group>
+      ))}
     </group>
   );
 }
@@ -494,7 +538,7 @@ function discardPose(id: number): { yaw: number; x: number; z: number } {
   const h = Math.sin(id * 12.9898) * 43758.5453;
   const f = h - Math.floor(h);
   const g = (Math.sin(id * 78.233) * 12345.678) % 1;
-  return { yaw: (f - 0.5) * 0.9, x: (g - 0.5) * 0.012, z: (f - 0.5) * 0.012 };
+  return { yaw: (f - 0.5) * 0.9, x: (g - 0.5) * 0.02, z: (f - 0.5) * 0.02 };
 }
 
 function discardTarget(id: number, layer: number): { pos: THREE.Vector3; quat: THREE.Quaternion } {
@@ -519,7 +563,7 @@ function DiscardPile({ top, hidden, active }: { top: Card[]; hidden: ReadonlySet
         hidden.has(c.id) ? null : (
           <group key={c.id} {...(() => {
             const t = discardTarget(c.id, i);
-            return { position: t.pos, quaternion: t.quat };
+            return { position: t.pos, quaternion: t.quat, scale: PILE_S };
           })()}>
             <CardMesh card={c} />
           </group>
@@ -527,7 +571,7 @@ function DiscardPile({ top, hidden, active }: { top: Card[]; hidden: ReadonlySet
       )}
       {/* the colour that has to be matched */}
       <mesh ref={ring} position={[DISCARD_POS.x, FELT_Y + 0.0008, DISCARD_POS.z]} rotation={[-Math.PI / 2, 0, 0]}>
-        <ringGeometry args={[0.068, 0.078, 64]} />
+        <ringGeometry args={[0.068 * PILE_S, 0.078 * PILE_S, 64]} />
         <meshBasicMaterial color={CARD_HEX[active]} transparent opacity={0.95} toneMapped={false} />
       </mesh>
     </group>
@@ -606,6 +650,9 @@ interface Flight {
   target?: () => { pos: THREE.Vector3; quat: THREE.Quaternion } | null;
   start: number;
   dur: number;
+  /** card scale at the start / end (piles are bigger), default 1 */
+  fromS?: number;
+  toS?: number;
   /** card id to un-hide on the discard pile when it lands */
   reveal?: number;
 }
@@ -629,6 +676,7 @@ function FlyingCard({ f, now }: { f: Flight; now: () => number }) {
     o.position.lerpVectors(f.from, f.to, e);
     o.position.y += Math.sin(Math.PI * t) * 0.1;
     o.quaternion.slerpQuaternions(f.fromQ, f.toQ, e2 * 0.6 + e * 0.4);
+    o.scale.setScalar(THREE.MathUtils.lerp(f.fromS ?? 1, f.toS ?? 1, e));
   });
   return (
     <group ref={g} visible={false}>
@@ -686,7 +734,7 @@ export function FbScene(props: FbSceneProps) {
     <Canvas
       shadows
       dpr={[1, 2]}
-      camera={{ fov: 55, near: 0.05, far: 30, position: [0, 1.36, 1.34] }}
+      camera={{ fov: 55, near: 0.05, far: 30, position: [0, 1.3, 1.12] }}
       gl={{ antialias: true, powerPreference: 'high-performance' }}
       style={{ width: '100%', height: '100%', touchAction: 'none' }}
       onPointerMissed={() => (document.body.style.cursor = '')}
@@ -718,6 +766,8 @@ function Content({ game, events, eventsSeq, myId, playable, onPlay, onDraw, canD
   /** cards still flying to each player (their fans show them once they land) */
   const [lag, setLag] = useState<Readonly<Record<string, number>>>({});
   const [badge, setBadge] = useState<Badge | null>(null);
+  /** clock ms the last shuffle started */
+  const [shuffleAt, setShuffleAt] = useState(-1e9);
   const badgeTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
   /** animations play one after the other: the next starts when the last one ends */
   const queueEnd = useRef(0);
@@ -738,6 +788,15 @@ function Content({ game, events, eventsSeq, myId, playable, onPlay, onDraw, canD
     return { pos: pos.clone().add(new THREE.Vector3(0, 0.03, 0)), quat: new THREE.Quaternion().setFromEuler(new THREE.Euler(-0.3, rotY + Math.PI, 0, 'YXZ')) };
   };
   const later = (at: number, fn: () => void) => setTimeout(fn, Math.max(0, at - nowMs()));
+  /** the current pose of my card's slot (it may still be gliding) */
+  const liveSlot = (id: number) => () => {
+    const m = myCardWorld.get(id);
+    if (!m) return null;
+    const pos = new THREE.Vector3();
+    const quat = new THREE.Quaternion();
+    m.decompose(pos, quat, new THREE.Vector3());
+    return { pos, quat };
+  };
 
   // replay what just happened, slowly and in order
   useEffect(() => {
@@ -753,7 +812,52 @@ function Content({ game, events, eventsSeq, myId, playable, onPlay, onDraw, canD
       });
     events.forEach((e, ei) => {
       const b = badgeFor(e, game, name);
-      if (e.type === 'played') {
+      if (e.type === 'dealt') {
+        const A = farbblitz.FB_ANIM;
+        // a fresh table: nothing from the last game is still flying
+        add.length = 0;
+        t = nowMs();
+        setFlights([]);
+        setShuffleAt(t);
+        t += A.shuffle;
+        const total = e.players.length * e.count;
+        const pile = pileTop(game.drawCount + total);
+        const mineSorted = [...game.hand];
+        setLag(Object.fromEntries(e.players.filter((id) => id !== myId).map((id) => [id, e.count])));
+        const land = new Map<number, number>();
+        let mineN = 0;
+        for (let i = 0; i < total; i++) {
+          const player = e.players[i % e.players.length]!;
+          const start = t + i * A.dealGap;
+          const card = player === myId ? (mineSorted[mineN++] ?? null) : null;
+          const to = seatPose(player);
+          add.push({
+            card,
+            from: pile.pos.clone(),
+            fromQ: pile.quat.clone(),
+            fromS: PILE_S,
+            to: to.pos,
+            toQ: to.quat,
+            target: card ? liveSlot(card.id) : undefined,
+            start,
+            dur: A.dealFly,
+          });
+          if (card) land.set(card.id, start + A.dealFly);
+          else later(start + A.dealFly, () => setLag((l) => ({ ...l, [player]: Math.max(0, (l[player] ?? 0) - 1) })));
+        }
+        setArriving(land);
+        t += (total - 1) * A.dealGap + A.dealFly;
+        // then the first card is turned up onto the discard pile
+        const first = game.top[game.top.length - 1];
+        if (first) {
+          const to = discardTarget(first.id, game.top.length - 1);
+          const id = first.id;
+          setHidden(new Set([id]));
+          add.push({ card: first, from: pile.pos.clone(), fromQ: pile.quat.clone(), fromS: PILE_S, to: to.pos, toQ: to.quat, toS: PILE_S, start: t, dur: A.flip });
+          later(t + A.flip, () => setHidden(new Set()));
+        }
+        t += A.flip;
+      } else if (e.type === 'played') {
         const layer = Math.max(0, game.top.findIndex((c) => c.id === e.card.id));
         const to = discardTarget(e.card.id, layer);
         let from: { pos: THREE.Vector3; quat: THREE.Quaternion };
@@ -765,7 +869,7 @@ function Content({ game, events, eventsSeq, myId, playable, onPlay, onDraw, canD
           from = { pos, quat };
         } else from = seatPose(e.player);
         const dur = farbblitz.FB_ANIM.play;
-        add.push({ card: e.card, from: from.pos, fromQ: from.quat, to: to.pos, toQ: to.quat, start: t, dur, reveal: e.card.id });
+        add.push({ card: e.card, from: from.pos, fromQ: from.quat, to: to.pos, toQ: to.quat, toS: PILE_S, start: t, dur, reveal: e.card.id });
         const id = e.card.id;
         setHidden((h) => new Set([...h, id]));
         later(t + dur, () =>
@@ -791,21 +895,13 @@ function Content({ game, events, eventsSeq, myId, playable, onPlay, onDraw, canD
           const to = seatPose(player);
           add.push({
             card,
-            from: DRAW_POS.clone().add(new THREE.Vector3(0, 0.03, 0)),
-            fromQ: new THREE.Quaternion().setFromEuler(new THREE.Euler(Math.PI / 2, 0, 0)),
+            from: pileTop(game.drawCount).pos,
+            fromQ: pileTop(game.drawCount).quat,
+            fromS: PILE_S,
             to: to.pos,
             toQ: to.quat,
             // my cards fly straight into their own slot in my fan
-            target: card
-              ? () => {
-                  const m = myCardWorld.get(card.id);
-                  if (!m) return null;
-                  const pos = new THREE.Vector3();
-                  const quat = new THREE.Quaternion();
-                  m.decompose(pos, quat, new THREE.Vector3());
-                  return { pos, quat };
-                }
-              : undefined,
+            target: card ? liveSlot(card.id) : undefined,
             start,
             dur,
           });
@@ -828,6 +924,7 @@ function Content({ game, events, eventsSeq, myId, playable, onPlay, onDraw, canD
   return (
     <>
       <DrawPile count={game.drawCount} canDraw={canDraw} onDraw={onDraw} />
+      <Shuffle start={shuffleAt} now={nowMs} height={Math.max(0.001, game.drawCount * 0.00028)} />
       <DiscardPile top={game.top} hidden={hidden} active={game.activeColor} />
       <DirectionRing dir={game.dir} color={CARD_HEX[game.activeColor]} />
       {cur && game.phase === 'playing' && <TurnGlow k={rel(game.current)} n={n} color={cur.color} />}

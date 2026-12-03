@@ -5,7 +5,7 @@
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { toast } from 'sonner';
-import type { farbblitz, RoomInfo } from '@tabletop/shared';
+import { farbblitz, type RoomInfo } from '@tabletop/shared';
 import type { FbRoomState, RoomError } from '../../net/useRoom';
 import { SoundToggle } from '../../audio/SoundToggle';
 import { play } from '../../audio/sound';
@@ -61,7 +61,9 @@ export function FbGame({ room, fb, error, myId, isHost, hostTab, onAction, onAga
   const myTurn = playing && !!me && cur?.id === me.id;
   const [sentSeq, setSentSeq] = useState(-1);
   const [wild, setWild] = useState<Card | null>(null);
-  const busy = sentSeq === g.seq;
+  /** while the cards are being dealt nobody can play yet */
+  const [dealing, setDealing] = useState(false);
+  const busy = sentSeq === g.seq || dealing;
   const name = (id: string) => g.players.find((p) => p.id === id)?.name ?? '?';
 
   // a rejected or lost request unlocks the controls
@@ -116,6 +118,10 @@ export function FbGame({ room, fb, error, myId, isHost, hostTab, onAction, onAga
     if (lastSeq.current === fb.eventsSeq) return;
     lastSeq.current = fb.eventsSeq;
     for (const e of fb.events) {
+      if (e.type === 'dealt') {
+        setDealing(true);
+        setTimeout(() => setDealing(false), farbblitz.dealTime(e.players.length * e.count));
+      }
       if (e.type === 'played' || e.type === 'drew') play('card');
       else if (e.type === 'caught') {
         play('capture');
@@ -134,7 +140,9 @@ export function FbGame({ room, fb, error, myId, isHost, hostTab, onAction, onAga
   const exposed = g.players.filter((p) => p.exposed && p.id !== myId);
   const status = !playing
     ? ''
-    : myTurn
+    : dealing
+      ? 'Die Karten werden gemischt und verteilt …'
+      : myTurn
       ? g.pending > 0
         ? `+${g.pending} auf dich! Leg eine ${g.pendingKind === 'draw2' ? '+2' : '+4'} drauf oder zieh ${g.pending} (Stapel oder Leertaste).`
         : g.drawn !== null
