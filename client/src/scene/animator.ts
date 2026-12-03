@@ -169,6 +169,8 @@ export class SceneAnimator {
   flyingDie: THREE.Vector3 | null = null;
   /** its velocity (units/s) */
   flyingDieVel = new THREE.Vector3();
+  /** knocks between pieces (chain reactions): contact point and velocity of the hitter, by piece key */
+  pushes = new Map<string, { x: number; z: number; vx: number; vz: number }>();
   onDiceSettled: ((value: number) => void) | undefined;
   /** play sound effects in step with the animations (off for decorative previews) */
   sounds = false;

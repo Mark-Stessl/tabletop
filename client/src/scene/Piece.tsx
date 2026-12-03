@@ -96,6 +96,8 @@ const UP_AXIS = new THREE.Vector3(0, 1, 0);
 // A glancing hit also sets it rolling: the sideways part of the die's push turns the falling piece
 // round its cone apex (foot wider than head), starting as it goes down, slowing on the board and
 // bouncing off pieces in the way; standing up, it rolls back onto its field.
+// Chain reactions: a piece that rolls into another, or falls hard against it, knocks that one too
+// (through animator.pushes), a little weaker each time.
 
 const RIM = FOOT_RADIUS;
 /** centre of mass height (the foot is heavy) */
@@ -128,27 +130,68 @@ interface Knock {
   psi: number;
   rw: number;
   roll0: number;
+  /** the piece it would fall against (null: nothing in the way) */
+  blocker: string | null;
+  /** how hard it landed against the blocker (0: not yet) */
+  impact: number;
   /** hit once per throw */
   hit: boolean;
 }
 
-/** steepest tilt before the head touches a piece standing in the way (or LIE_ANGLE) */
-function maxTilt(self: THREE.Vector3, dir: THREE.Vector3, others: Iterable<THREE.Vector3>): number {
+/** energy kept when one piece knocks the next */
+const CHAIN = 0.8;
+
+/** steepest tilt before the head touches a piece standing in the way (or LIE_ANGLE), and that piece */
+function maxTilt(self: THREE.Vector3, dir: THREE.Vector3, others: Map<string, THREE.Vector3>): [number, string | null] {
   let room = Infinity;
-  for (const o of others) {
+  let by: string | null = null;
+  for (const [key, o] of others) {
     if (o === self) continue;
     const dx = o.x - self.x;
     const dz = o.z - self.z;
     const f = dx * dir.x + dz * dir.z;
     const side = Math.abs(dx * dir.z - dz * dir.x);
-    if (f > 0 && side < 0.42 && Math.abs(o.y - self.y) < 0.5) room = Math.min(room, f);
+    if (f > 0 && f < room && side < 0.42 && Math.abs(o.y - self.y) < 0.5) {
+      room = f;
+      by = key;
+    }
   }
-  if (!isFinite(room)) return LIE_ANGLE;
+  if (!by) return [LIE_ANGLE, null];
   // the head's outer side must stay clear of the neighbour's head
   const clear = room - RIM - HEAD_RW * 2 - 0.01;
   let a = 0;
   while (a < LIE_ANGLE && HEAD_X * Math.cos(a) + HEAD_H * Math.sin(a) + HEAD_RW < clear) a += 0.005;
-  return Math.max(0.12, a);
+  return [Math.max(0.12, a), by];
+}
+
+/** tip speed a push of normal speed vn / sideways speed vt gives */
+const tipSpeed = (vn: number, vt: number) => Math.min(11, 1.2 + vn * 0.8 + vt * 0.15);
+/** tip speed that topples a piece (below it only wobbles): energy over the critical angle */
+const TOPPLE_W = Math.sqrt(2 * GRAV_K * (Math.hypot(RIM, COM_Y) - COM_Y)) * 1.05;
+
+/**
+ * Knocks the piece at `pos` from contact point (px, pz) by a hitter moving at (vx, vz): the push
+ * along the line contact -> piece tips it over, the sideways part drags it a little and makes it roll.
+ */
+function strike(k: Knock, pos: THREE.Vector3, others: Map<string, THREE.Vector3>, px: number, pz: number, vx: number, vz: number) {
+  const dx = pos.x - px;
+  const dz = pos.z - pz;
+  const d = Math.hypot(dx, dz);
+  const nx = d > 1e-4 ? dx / d : 1;
+  const nz = d > 1e-4 ? dz / d : 0;
+  const along = vx * nx + vz * nz;
+  const vn = Math.max(0, along);
+  const tx = vx - along * nx;
+  const tz = vz - along * nz;
+  const vt = Math.hypot(tx, tz);
+  k.dir.set(nx + tx * 0.08, 0, nz + tz * 0.08).normalize();
+  [k.max, k.blocker] = maxTilt(pos, k.dir, others);
+  k.impact = 0;
+  k.phase = 'tip';
+  k.w = Math.max(k.w, tipSpeed(vn, vt));
+  // the foot swings the way the hitter slid past; the apex lies ahead along dir
+  const side = k.dir.x * tz - k.dir.z * tx;
+  k.roll0 = k.max >= LIE_ANGLE - 1e-6 ? Math.sign(side) * Math.min(2.4, vt * 0.32) : 0;
 }
 
 /** advances the tilt by dt; returns the angle */
@@ -180,6 +223,7 @@ function stepKnock(k: Knock, dt: number): number {
     if (k.a >= k.max) {
       // landed on its head / against the neighbour: a small bounce, then it lies still
       k.a = k.max;
+      if (k.max < LIE_ANGLE - 1e-6 && k.impact === 0) k.impact = k.w;
       k.w = k.w > 1.2 ? -k.w * 0.22 : 0;
       if (k.w === 0) {
         k.phase = 'rest';
@@ -215,7 +259,7 @@ export function Piece({ color, index, animator, legal = false, dimmed = false, o
   const dim = useRef(0);
   const legalRef = useRef(legal);
   legalRef.current = legal;
-  const knock = useRef<Knock>({ phase: 'idle', a: 0, w: 0, max: LIE_ANGLE, restFor: 0, dir: new THREE.Vector3(), psi: 0, rw: 0, roll0: 0, hit: false });
+  const knock = useRef<Knock>({ phase: 'idle', a: 0, w: 0, max: LIE_ANGLE, restFor: 0, dir: new THREE.Vector3(), psi: 0, rw: 0, roll0: 0, blocker: null, impact: 0, hit: false });
   const baseQ = useMemo(() => new THREE.Quaternion(), []);
   const dimmedRef = useRef(dimmed);
   dimmedRef.current = dimmed;
@@ -329,33 +373,38 @@ export function Piece({ color, index, animator, legal = false, dimmed = false, o
     if (animator.tweens.has(key) || still) {
       k.phase = 'idle';
       k.a = k.w = k.psi = k.rw = 0;
-    } else if (die && !k.hit) {
-      const dx = pos.x - die.x;
-      const dz = pos.z - die.z;
-      const d = Math.hypot(dx, dz);
-      if (d < HIT_R && die.y < pos.y + PIECE_SCALE * 0.85) {
-        k.hit = true;
-        const v = animator.flyingDieVel;
-        // split the die's push at the contact: along the line die -> piece (tips it over) and
-        // sideways (a little friction drag, and the spin that makes it roll once it lies)
-        const nx = d > 1e-4 ? dx / d : 1;
-        const nz = d > 1e-4 ? dz / d : 0;
-        const vn = Math.max(0, v.x * nx + v.z * nz);
-        const tx = v.x - (v.x * nx + v.z * nz) * nx;
-        const tz = v.z - (v.x * nx + v.z * nz) * nz;
-        const vt = Math.hypot(tx, tz);
-        k.dir.set(nx + tx * 0.08, 0, nz + tz * 0.08).normalize();
-        k.max = maxTilt(pos, k.dir, animator.positions.values());
-        k.phase = 'tip';
-        k.w = Math.max(k.w, Math.min(11, 1.2 + vn * 0.8 + vt * 0.15));
-        // the foot swings the way the die slid past; the apex lies ahead along dir
-        const side = k.dir.x * tz - k.dir.z * tx;
-        k.roll0 = k.max >= LIE_ANGLE - 1e-6 ? Math.sign(side) * Math.min(2.4, vt * 0.32) : 0;
+    } else {
+      const push = animator.pushes.get(key);
+      if (push) animator.pushes.delete(key);
+      if (die && !k.hit) {
+        const d = Math.hypot(pos.x - die.x, pos.z - die.z);
+        if (d < HIT_R && die.y < pos.y + PIECE_SCALE * 0.85) {
+          k.hit = true;
+          const v = animator.flyingDieVel;
+          strike(k, pos, animator.positions, die.x, die.z, v.x, v.z);
+        }
       }
+      // knocked by another piece: only a standing (or barely wobbling) piece reacts
+      if (push && (k.phase === 'idle' || (k.phase === 'tip' && k.a < 0.4))) strike(k, pos, animator.positions, push.x, push.z, push.vx, push.vz);
     }
     if (k.phase !== 'idle') {
       const psi0 = k.psi;
-      const a = stepKnock(k, dt);
+      let a = stepKnock(k, dt);
+      if (k.impact > 0 && k.blocker) {
+        // fell against a neighbour: the head pushes it along; if that topples it, fall on after it
+        const v = k.impact * HEAD_H * CHAIN;
+        const o = animator.positions.get(k.blocker);
+        if (o) {
+          animator.pushes.set(k.blocker, { x: o.x - k.dir.x * 0.4, z: o.z - k.dir.z * 0.4, vx: k.dir.x * v, vz: k.dir.z * v });
+          if (tipSpeed(v, 0) > TOPPLE_W) {
+            [k.max, k.blocker] = maxTilt(pos, k.dir, new Map([...animator.positions].filter(([kk]) => kk !== k.blocker)));
+            k.phase = 'tip';
+            k.w = Math.max(k.w, k.impact * 0.45);
+            a = k.a;
+          }
+        }
+        k.impact = -1;
+      }
       if (a > 0 || k.psi !== 0) {
         const foot = tmp.copy(g.position);
         const placed = () => {
@@ -372,11 +421,16 @@ export function Piece({ color, index, animator, legal = false, dimmed = false, o
         };
         placed();
         if (k.rw !== 0 && k.phase !== 'up') {
-          // rolling into another piece: bounce back off it
+          // rolling into another piece: knock it (chain reaction) and bounce back off it
           bodyMid.set(0, 0.45, 0).applyQuaternion(g.quaternion).add(g.position);
-          for (const o of animator.positions.values()) {
+          for (const [ok, o] of animator.positions) {
             if (o === pos) continue;
             if (Math.hypot(o.x - bodyMid.x, o.z - bodyMid.z) < 0.5) {
+              // body speed from the roll round the apex: w x r
+              const rx = bodyMid.x - apex.x;
+              const rz = bodyMid.z - apex.z;
+              const f = k.rw * CHAIN * 2.4;
+              animator.pushes.set(ok, { x: bodyMid.x, z: bodyMid.z, vx: rz * f, vz: -rx * f });
               k.psi = psi0;
               k.rw *= -0.3;
               k.roll0 *= -0.3;
