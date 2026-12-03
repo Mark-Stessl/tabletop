@@ -4,7 +4,7 @@
 
 import { FB_MAX_PLAYERS, FB_MIN_PLAYERS, FB_SEAT_COLORS, type FbSeat } from '../protocol';
 import { lobbyState } from './mensch';
-import { animTime, applyAction, HAND_SIZE, botAction, createGame, eventsFor as eventsOf, isError, viewFor as viewOf, type Action, type GameEvent, type State } from '../farbblitz';
+import { animTime, applyAction, FB_MODES, HAND_SIZE, type FbMode, botAction, createGame, eventsFor as eventsOf, isError, viewFor as viewOf, type Action, type GameEvent, type State } from '../farbblitz';
 import type { Rng } from '../stadtgold/rng';
 import type { GameState } from '../mensch/types';
 import { DELAYS, RequestError, cryptoRng, isObject, type GameModule, type Host, type RoomBase, type RoomSnapshot, type TimerHandle } from './shared';
@@ -23,6 +23,8 @@ export interface FbRoom extends RoomBase {
   catchKey: string | null;
   /** host clock until which the table is still animating the last events (bots wait for it) */
   busyUntil: number;
+  /** the rules for the next game (host's choice in the lobby) */
+  mode: FbMode;
 }
 
 const BOT_NAMES = ['Lina', 'Max', 'Emma', 'Paul', 'Mia', 'Felix', 'Hanna', 'Jonas'];
@@ -42,11 +44,17 @@ function cleanAction(raw: unknown): Action {
     case 'pass':
       if (!Number.isInteger(raw.seq)) throw bad();
       return { type: raw.type, seq: raw.seq as number };
+    case 'roulette':
+      if (!Number.isInteger(raw.seq) || !FB_COLORS.includes(raw.color as string)) throw bad();
+      return { type: 'roulette', seq: raw.seq as number, color: raw.color as Extract<Action, { type: 'roulette' }>['color'] };
     case 'play': {
       if (!Number.isInteger(raw.seq) || !Number.isInteger(raw.card)) throw bad();
       if (raw.color !== undefined && !FB_COLORS.includes(raw.color as string)) throw bad();
-      const a: Action = { type: 'play', seq: raw.seq as number, card: raw.card as number, call: raw.call === true };
-      return raw.color === undefined ? a : { ...a, color: raw.color as (typeof a)['color'] };
+      if (raw.target !== undefined && (typeof raw.target !== 'string' || raw.target.length > 64)) throw bad();
+      const a: Extract<Action, { type: 'play' }> = { type: 'play', seq: raw.seq as number, card: raw.card as number, call: raw.call === true };
+      if (raw.color !== undefined) a.color = raw.color as (typeof a)['color'];
+      if (raw.target !== undefined) a.target = raw.target as string;
+      return a;
     }
     default:
       throw bad();
@@ -63,7 +71,7 @@ export class FarbblitzModule implements GameModule<FbRoom> {
   }
 
   handles(t: string): boolean {
-    return t === 'start' || t === 'addBot' || t === 'fbAction';
+    return t === 'start' || t === 'addBot' || t === 'fbAction' || t === 'fbMode';
   }
 
   handle(room: FbRoom, playerId: string, _connId: string, msg: Record<string, unknown>): void {
@@ -72,6 +80,14 @@ export class FarbblitzModule implements GameModule<FbRoom> {
         return this.start(room, playerId);
       case 'addBot':
         return this.addBot(room, playerId);
+      case 'fbMode': {
+        this.host.requireHost(room, playerId);
+        this.requireLobby(room);
+        if (!FB_MODES.includes(msg.mode as FbMode)) throw new RequestError('BAD_REQUEST', 'Unbekannter Modus.');
+        room.mode = msg.mode as FbMode;
+        this.host.changed(room, []);
+        return;
+      }
       case 'fbAction': {
         const m = room.match;
         if (!m || m.phase !== 'playing') throw new RequestError('BAD_REQUEST', 'Das Spiel läuft nicht.');
@@ -105,6 +121,7 @@ export class FarbblitzModule implements GameModule<FbRoom> {
       catchTimer: null,
       catchKey: null,
       busyUntil: 0,
+      mode: 'classic',
     };
     return { room, playerId: seat.id };
   }
@@ -161,6 +178,7 @@ export class FarbblitzModule implements GameModule<FbRoom> {
         t: 'fbState',
         room: this.host.info(room),
         seats: room.seats,
+        mode: room.mode,
         game: room.match ? viewOf(room.match, playerId) : null,
         events: eventsOf(evs, playerId),
       });
@@ -185,7 +203,7 @@ export class FarbblitzModule implements GameModule<FbRoom> {
       secrets: Object.fromEntries(room.secrets),
       version: room.version,
       autoplayFor: null,
-      fb: { seats: room.seats, game: room.match },
+      fb: { seats: room.seats, game: room.match, mode: room.mode },
     };
   }
 
@@ -207,6 +225,7 @@ export class FarbblitzModule implements GameModule<FbRoom> {
       catchTimer: null,
       catchKey: null,
       busyUntil: 0,
+      mode: copy.fb.mode ?? 'classic',
     };
   }
 
@@ -232,6 +251,7 @@ export class FarbblitzModule implements GameModule<FbRoom> {
     const game = createGame(
       room.seats.map((s) => ({ id: s.id, name: s.name, color: s.color })),
       room.rng,
+      room.mode,
     );
     room.busyUntil = 0;
     this.commitResult(room, game, [{ type: 'dealt', players: game.players.map((p) => p.id), count: HAND_SIZE }]);

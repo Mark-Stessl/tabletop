@@ -5387,3 +5387,138 @@ p {
   align-items: center;
   gap: 8px;
 }
+
+/* Farbblitz lobby: classic / Gnadenlos */
+.fb-modes {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin: 4px 0 14px;
+}
+
+.fb-mode {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 10px 12px;
+  border-radius: 14px;
+  border: 1px solid var(--line);
+  background: rgba(30, 22, 17, 0.35);
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    border-color 200ms var(--ease-out),
+    transform 160ms var(--ease-out);
+}
+
+.fb-mode:not(:disabled):active {
+  transform: scale(0.98);
+}
+
+.fb-mode:disabled {
+  cursor: default;
+}
+
+.fb-mode[data-on] {
+  border-color: transparent;
+}
+
+.fb-mode__pill {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  border: 1.5px solid rgba(242, 181, 29, 0.7);
+  background: radial-gradient(120% 120% at 0% 0%, rgba(242, 181, 29, 0.16), transparent 60%);
+  box-shadow: 0 0 22px -8px rgba(242, 181, 29, 0.6);
+  pointer-events: none;
+}
+
+.fb-mode[data-mode='gnadenlos'] .fb-mode__pill {
+  border-color: rgba(224, 65, 58, 0.8);
+  background: radial-gradient(120% 120% at 0% 0%, rgba(224, 65, 58, 0.22), transparent 60%);
+  box-shadow: 0 0 22px -6px rgba(224, 65, 58, 0.7);
+}
+
+.fb-mode__title {
+  position: relative;
+  font-weight: 800;
+  font-size: 15px;
+}
+
+.fb-mode__text {
+  position: relative;
+  font-size: 12px;
+  color: var(--muted);
+  line-height: 1.35;
+}
+
+@media (max-width: 520px) {
+  .fb-modes {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Gnadenlos: who to swap hands with (a 7) */
+.fb-swap {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+  padding: 8px;
+  border-radius: 18px;
+}
+
+.fb-swap__who {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: rgba(30, 22, 17, 0.5);
+  color: inherit;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+  transition:
+    transform 160ms var(--ease-out),
+    border-color 200ms var(--ease-out),
+    box-shadow 200ms var(--ease-out);
+}
+
+.fb-swap__who:hover {
+  border-color: var(--pc);
+  box-shadow: 0 0 18px -6px var(--pc);
+}
+
+.fb-swap__who:active {
+  transform: scale(0.97);
+}
+
+.fb-swap__who i {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--pc);
+}
+
+.fb-swap__who b {
+  min-width: 22px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.1);
+  font-size: 12px;
+  text-align: center;
+}
+
+.fb-plate[data-out] {
+  opacity: 0.55;
+  filter: grayscale(0.7);
+}
+
+.fb-plate[data-danger] .fb-plate__count {
+  color: #ff6a5e;
+}

@@ -179,7 +179,8 @@ export interface RoomSnapshot {
   /** optional for snapshots written before physical dice existed */
   pendingRoll?: PendingRoll | null;
   sg?: SgSnapshotData;
-  fb?: { seats: FbSeat[]; game: FB.State | null };
+  /** `mode` absent in snapshots written before modes existed (= classic) */
+  fb?: { seats: FbSeat[]; game: FB.State | null; mode?: FB.FbMode };
 }
 
 /** What a game module may ask of the manager. */

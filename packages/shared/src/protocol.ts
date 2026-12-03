@@ -81,6 +81,8 @@ export type ClientMessage =
   // ---- Farbblitz ----
   /** play / draw / pass carry the view's seq; call and catch may come at any time */
   | { t: 'fbAction'; action: FB.Action }
+  /** host only, lobby only: classic or Gnadenlos */
+  | { t: 'fbMode'; mode: FB.FbMode }
   | { t: 'leave' }
   | { t: 'ping' };
 
@@ -101,7 +103,7 @@ export type ServerMessage =
       events: SG.GameEvent[];
     }
   /** Farbblitz: full snapshot for this player (own hand only) after every change. `game` is null in the lobby. */
-  | { t: 'fbState'; room: RoomInfo; seats: FbSeat[]; game: FB.View | null; events: FB.GameEvent[] }
+  | { t: 'fbState'; room: RoomInfo; seats: FbSeat[]; mode: FB.FbMode; game: FB.View | null; events: FB.GameEvent[] }
   /** Stadtgold: an action of yours was rejected by the rules engine */
   | { t: 'sgError'; code: SG.ErrorCode; message: string; seq: number }
   /** Stadtgold, private, only to the player whose roll is due: the values the next roll will show (game.seq when sent) */

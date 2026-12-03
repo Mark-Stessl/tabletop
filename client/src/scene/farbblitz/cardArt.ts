@@ -64,10 +64,72 @@ function symbol(g: CanvasRenderingContext2D, c: Card, x: number, y: number, s: n
     }
     g.fillText(t, 0, size * 0.04);
   };
+  const ring = (r: number, w: number) => {
+    if (stroke) {
+      g.strokeStyle = stroke;
+      g.lineWidth = w * 2;
+      g.beginPath();
+      g.arc(0, 0, r, 0, Math.PI * 2);
+      g.stroke();
+    }
+    g.strokeStyle = fill;
+    g.lineWidth = w;
+    g.beginPath();
+    g.arc(0, 0, r, 0, Math.PI * 2);
+    g.stroke();
+  };
   if (c.kind === 'num') text(String(c.n), s);
   else if (c.kind === 'draw2') text('+2', s * 0.8);
-  else if (c.kind === 'wild4') text('+4', s * 0.8);
-  else if (c.kind === 'skip') {
+  else if (c.kind === 'wild4' || c.kind === 'wild4r') text('+4', s * 0.8);
+  else if (c.kind === 'wild6') text('+6', s * 0.8);
+  else if (c.kind === 'wild10') text('+10', s * 0.62);
+  else if (c.kind === 'skipAll') {
+    // the skip sign inside a second ring: everybody
+    symbol(g, { ...c, kind: 'skip' }, 0, 0, s * 0.72, fill, stroke);
+    ring(s * 0.42, s * 0.07);
+  } else if (c.kind === 'discardAll') {
+    // three cards fanned, dropping down
+    const cardAt = (dx: number, rot: number) => {
+      g.save();
+      g.translate(dx, 0);
+      g.rotate(rot);
+      if (stroke) {
+        g.strokeStyle = stroke;
+        g.lineWidth = s * 0.16;
+        roundRect(g, -s * 0.15, -s * 0.22, s * 0.3, s * 0.44, s * 0.06);
+        g.stroke();
+      }
+      g.fillStyle = fill;
+      roundRect(g, -s * 0.15, -s * 0.22, s * 0.3, s * 0.44, s * 0.06);
+      g.fill();
+      g.restore();
+    };
+    cardAt(-s * 0.16, -0.3);
+    cardAt(0, 0);
+    cardAt(s * 0.16, 0.3);
+  } else if (c.kind === 'roulette') {
+    // a colour wheel with a pointer
+    const cols = [CARD_HEX.red, CARD_HEX.yellow, CARD_HEX.blue, CARD_HEX.green];
+    for (let i = 0; i < 4; i++) {
+      g.fillStyle = cols[i]!;
+      g.beginPath();
+      g.moveTo(0, 0);
+      g.arc(0, 0, s * 0.36, (i * Math.PI) / 2 - Math.PI / 4, ((i + 1) * Math.PI) / 2 - Math.PI / 4);
+      g.closePath();
+      g.fill();
+    }
+    g.fillStyle = '#fbf8f2';
+    g.beginPath();
+    g.arc(0, 0, s * 0.1, 0, Math.PI * 2);
+    g.fill();
+    g.fillStyle = stroke ? fill : '#22232b';
+    g.beginPath();
+    g.moveTo(0, -s * 0.3);
+    g.lineTo(-s * 0.09, -s * 0.5);
+    g.lineTo(s * 0.09, -s * 0.5);
+    g.closePath();
+    g.fill();
+  } else if (c.kind === 'skip') {
     // a ring with a slash
     if (stroke) {
       g.strokeStyle = stroke;
@@ -182,9 +244,13 @@ export function faceTexture(c: Card): THREE.CanvasTexture {
   g.fill();
   g.restore();
   symbol(g, c, W / 2, H / 2, 120, wild ? '#22232b' : base, wild ? null : dark);
-  if (wild && c.kind === 'wild4') {
+  if (wild && (c.kind === 'wild4' || c.kind === 'wild6' || c.kind === 'wild10')) {
     // little colour star in a corner of the badge
     symbol(g, { ...c, kind: 'wild' }, W / 2 + 44, H / 2 + 62, 52, '#fff', '#fbf8f2');
+  }
+  if (c.kind === 'wild4r') {
+    // the reverse arrows under the +4
+    symbol(g, { ...c, kind: 'reverse' }, W / 2 + 40, H / 2 + 60, 54, '#22232b', null);
   }
   // corner indices
   const corner = (x: number, y: number, rot: number) => {
@@ -261,5 +327,11 @@ export function cardBadge(c: Card): string | null {
   if (c.kind === 'skip') return '⊘';
   if (c.kind === 'reverse') return '⇄';
   if (c.kind === 'wild') return '★';
+  if (c.kind === 'wild4r') return '⇄+4';
+  if (c.kind === 'wild6') return '+6';
+  if (c.kind === 'wild10') return '+10';
+  if (c.kind === 'skipAll') return '⊘⊘';
+  if (c.kind === 'discardAll') return '▼';
+  if (c.kind === 'roulette') return '◔';
   return null;
 }

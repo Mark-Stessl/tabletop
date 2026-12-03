@@ -262,3 +262,120 @@ describe('farbblitz bots', () => {
     expect(botAction(s, true)).toMatchObject({ call: false });
   });
 });
+
+describe('farbblitz gnadenlos', () => {
+  const harsh = (hands: Card[][], extra: Partial<State> = {}) => position(hands, { mode: 'gnadenlos', outOrder: [], ...extra });
+  const filler = (from: number, n: number) => Array.from({ length: n }, (_, i) => num(from + i, 'green', 3));
+
+  it('has 148 cards with the extra mix', () => {
+    const d = makeDeck('gnadenlos');
+    expect(d).toHaveLength(148);
+    expect(new Set(d.map((c) => c.id)).size).toBe(148);
+    expect(d.filter((c) => c.kind === 'wild10')).toHaveLength(4);
+    expect(d.filter((c) => c.kind === 'roulette')).toHaveLength(8);
+    expect(d.filter((c) => c.kind === 'skipAll')).toHaveLength(8);
+  });
+
+  it('stacks equal or higher, never lower', () => {
+    const s = harsh([[act(1, null, 'wild6'), num(2, 'red', 1)], [act(3, 'red', 'draw2'), act(4, null, 'wild10'), num(5, 'red', 2)]]);
+    const a = ok(applyAction(s, 'p0', { type: 'play', seq: 1, card: 1, color: 'red' }, rng));
+    expect(a.state.pending).toBe(6);
+    expect(canPlay(a.state, act(3, 'red', 'draw2'))).toBe(false);
+    const b = ok(applyAction(a.state, 'p1', { type: 'play', seq: 2, card: 4, color: 'red' }, rng));
+    expect(b.state.pending).toBe(16);
+    // p0 takes it and loses the turn
+    const c = ok(applyAction(b.state, 'p0', { type: 'draw', seq: 3 }, rng));
+    expect(c.state.players[0]!.hand).toHaveLength(17);
+    expect(c.state.current).toBe(1);
+  });
+
+  it('skip all lets the same player go again', () => {
+    const s = harsh([[act(1, 'red', 'skipAll'), num(2, 'red', 1)], [num(3, 'red', 2)], [num(4, 'red', 2)]]);
+    const r = ok(applyAction(s, 'p0', { type: 'play', seq: 1, card: 1 }, rng));
+    expect(r.state.current).toBe(0);
+  });
+
+  it('discard all drops every card of that colour', () => {
+    const s = harsh([[act(1, 'red', 'discardAll'), num(2, 'red', 1), num(3, 'red', 9), num(4, 'blue', 1)], [num(5, 'red', 2)]]);
+    const r = ok(applyAction(s, 'p0', { type: 'play', seq: 1, card: 1 }, rng));
+    expect(r.state.players[0]!.hand.map((c) => c.id)).toEqual([4]);
+    expect(r.events.some((e) => e.type === 'discardedAll')).toBe(true);
+    expect(r.state.discard.at(-1)!.id).toBe(1);
+  });
+
+  it('reverse +4 turns the direction and charges the new next player', () => {
+    const s = harsh([[act(1, null, 'wild4r'), num(2, 'red', 1)], [num(3, 'red', 2)], [num(4, 'red', 2)]]);
+    const r = ok(applyAction(s, 'p0', { type: 'play', seq: 1, card: 1, color: 'blue' }, rng));
+    expect(r.state.dir).toBe(-1);
+    expect(r.state.current).toBe(2);
+    expect(r.state.pending).toBe(4);
+  });
+
+  it('roulette: the next player names a colour and draws until it comes', () => {
+    const draw = [num(300, 'green', 1), num(301, 'blue', 1), num(302, 'yellow', 1)];
+    const s = harsh([[act(1, null, 'roulette'), num(2, 'red', 1)], [num(3, 'red', 2)], [num(4, 'red', 2)]], { draw });
+    const a = ok(applyAction(s, 'p0', { type: 'play', seq: 1, card: 1 }, rng));
+    expect(a.state.current).toBe(1);
+    expect(a.state.roulette).toBe(true);
+    expect(isError(applyAction(a.state, 'p1', { type: 'draw', seq: 2 }, rng))).toBe(true);
+    const b = ok(applyAction(a.state, 'p1', { type: 'roulette', seq: 2, color: 'blue' }, rng));
+    expect(b.state.players[1]!.hand).toHaveLength(3);
+    expect(b.state.activeColor).toBe('blue');
+    expect(b.state.current).toBe(2);
+  });
+
+  it('a 7 swaps hands with the chosen player', () => {
+    const s = harsh([[num(1, 'red', 7), num(2, 'red', 1)], [num(3, 'red', 2)], [num(4, 'blue', 2), num(5, 'blue', 3), num(6, 'blue', 4)]]);
+    expect(isError(applyAction(s, 'p0', { type: 'play', seq: 1, card: 1 }, rng))).toBe(true);
+    const r = ok(applyAction(s, 'p0', { type: 'play', seq: 1, card: 1, target: 'p2' }, rng));
+    expect(r.state.players[0]!.hand.map((c) => c.id)).toEqual([4, 5, 6]);
+    expect(r.state.players[2]!.hand.map((c) => c.id)).toEqual([2]);
+  });
+
+  it('a 0 passes every hand on in the play direction', () => {
+    const s = harsh([[num(1, 'red', 0), num(2, 'red', 1)], [num(3, 'red', 2)], [num(4, 'blue', 2), num(5, 'blue', 3)]]);
+    const r = ok(applyAction(s, 'p0', { type: 'play', seq: 1, card: 1 }, rng));
+    expect(r.state.players[1]!.hand.map((c) => c.id)).toEqual([2]);
+    expect(r.state.players[2]!.hand.map((c) => c.id)).toEqual([3]);
+    expect(r.state.players[0]!.hand.map((c) => c.id)).toEqual([4, 5]);
+  });
+
+  it('drawing goes on until a card fits', () => {
+    const draw = [num(300, 'green', 1), num(301, 'blue', 2), num(302, 'red', 8), num(303, 'green', 4)];
+    const s = harsh([[num(1, 'blue', 1)], [num(3, 'red', 2)]], { draw });
+    const r = ok(applyAction(s, 'p0', { type: 'draw', seq: 1 }, rng));
+    expect(r.state.players[0]!.hand).toHaveLength(3); // drawn from the end: green 4, then red 8 fits
+    expect(r.state.drawn).toBe(302);
+    expect(r.state.current).toBe(0);
+  });
+
+  it('25 cards knocks a player out; the last one left wins', () => {
+    const s = harsh([[act(1, null, 'wild10'), num(2, 'red', 1)], filler(400, 16), [num(3, 'red', 2), num(4, 'red', 3)]]);
+    const a = ok(applyAction(s, 'p0', { type: 'play', seq: 1, card: 1, color: 'red' }, rng));
+    const b = ok(applyAction(a.state, 'p1', { type: 'draw', seq: 2 }, rng));
+    expect(b.state.players[1]!.out).toBe(true);
+    expect(b.events.some((e) => e.type === 'out')).toBe(true);
+    expect(b.state.current).toBe(2);
+    expect(b.state.phase).toBe('playing');
+
+    const two = harsh([[act(1, null, 'wild10'), num(2, 'red', 1)], filler(400, 16)]);
+    const c = ok(applyAction(two, 'p0', { type: 'play', seq: 1, card: 1, color: 'red' }, rng));
+    const d = ok(applyAction(c.state, 'p1', { type: 'draw', seq: 2 }, rng));
+    expect(d.state.phase).toBe('gameOver');
+    expect(d.state.ranking[0]).toBe('p0');
+  });
+
+  it('bots finish whole gnadenlos games', () => {
+    for (let seed = 1; seed < 15; seed++) {
+      const r = createRng(seed);
+      let s = createGame(seats(4), r, 'gnadenlos');
+      for (let i = 0; i < 4000 && s.phase === 'playing'; i++) {
+        const p = s.players[s.current]!;
+        const a = botAction(s);
+        expect(a).not.toBeNull();
+        s = ok(applyAction(s, p.id, a!, r)).state;
+      }
+      expect(s.phase).toBe('gameOver');
+    }
+  });
+});

@@ -66,6 +66,8 @@ export interface SgRoomState {
 /** Farbblitz room snapshot as this player sees it (lobby: game === null). */
 export interface FbRoomState {
   seats: FbSeat[];
+  /** the rules the host picked (classic / Gnadenlos) */
+  mode: farbblitz.FbMode;
   game: farbblitz.View | null;
   events: farbblitz.GameEvent[];
   /** counts every snapshot, so the same events are never replayed twice */
@@ -193,7 +195,7 @@ function reducer(d: RoomData, a: Action): RoomData {
         return {
           ...d,
           room: m.room,
-          fb: { seats: m.seats, game: m.game, events: m.events, eventsSeq: (d.fb?.eventsSeq ?? 0) + 1 },
+          fb: { seats: m.seats, mode: m.mode ?? 'classic', game: m.game, events: m.events, eventsSeq: (d.fb?.eventsSeq ?? 0) + 1 },
           restoring: false,
           pending: false,
         };
@@ -434,6 +436,7 @@ export function useRoom() {
         send(t && action.type === 'roll' ? { t: 'sgAction', action, throw: t } : { t: 'sgAction', action }),
       // ---- Farbblitz ----
       fbAction: (action: farbblitz.Action) => send({ t: 'fbAction', action }),
+      fbMode: (mode: farbblitz.FbMode) => send({ t: 'fbMode', mode }),
       leave: () => {
         send({ t: 'leave' });
         closeTransport(true);

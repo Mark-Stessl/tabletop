@@ -65,6 +65,7 @@ const ROOM_ACTIONS = new Set([
   'sgAction',
   'sgDicePose',
   'fbAction',
+  'fbMode',
 ]);
 
 interface ConnInfo {

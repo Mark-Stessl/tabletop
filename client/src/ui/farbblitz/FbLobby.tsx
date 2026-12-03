@@ -3,7 +3,7 @@
 import { useEffect, useRef } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { toast } from 'sonner';
-import { FB_MAX_PLAYERS, FB_MIN_PLAYERS, FB_SEAT_COLORS, type FbSeat, type RoomInfo } from '@tabletop/shared';
+import { FB_MAX_PLAYERS, FB_MIN_PLAYERS, FB_SEAT_COLORS, type farbblitz, type FbSeat, type RoomInfo } from '@tabletop/shared';
 import { roomLink } from '../../net/session';
 import { SoundToggle } from '../../audio/SoundToggle';
 import { play } from '../../audio/sound';
@@ -12,6 +12,8 @@ import { BotIcon, copyText, CrownIcon, DoorIcon, EASE_OUT, HostChip, LinkIcon, P
 interface Props {
   room: RoomInfo;
   seats: FbSeat[];
+  mode: farbblitz.FbMode;
+  onMode: (mode: farbblitz.FbMode) => void;
   playerId: string | null;
   isHost: boolean;
   hostTab: boolean;
@@ -23,7 +25,12 @@ interface Props {
 
 const seatStyle = (color: string) => ({ ['--pc' as string]: color });
 
-export function FbLobby({ room, seats, playerId, isHost, hostTab, onAddBot, onRemove, onStart, onLeave }: Props) {
+const MODES: { id: farbblitz.FbMode; title: string; text: string }[] = [
+  { id: 'classic', title: 'Klassisch', text: '108 Karten · +2/+4 stapeln · eine Karte ziehen' },
+  { id: 'gnadenlos', title: 'Gnadenlos', text: '+6, +10, Alle aussetzen, Roulette, 7 & 0 tauschen · ab 25 Karten raus' },
+];
+
+export function FbLobby({ room, seats, mode, onMode, playerId, isHost, hostTab, onAddBot, onRemove, onStart, onLeave }: Props) {
   const count = seats.length;
   const canStart = isHost && count >= FB_MIN_PLAYERS;
   const firstEmpty = FB_SEAT_COLORS.find((c) => !seats.some((s) => s.color === c));
@@ -70,6 +77,31 @@ export function FbLobby({ room, seats, playerId, isHost, hostTab, onAddBot, onRe
         <button className="btn btn--secondary btn--sm copy-btn" onClick={copyLink}>
           <LinkIcon size={15} /> Einladungslink kopieren
         </button>
+
+        {/* the rules: the host picks, everybody sees */}
+        <div className="fb-modes" role="radiogroup" aria-label="Spielmodus">
+          {MODES.map((m) => (
+            <button
+              key={m.id}
+              type="button"
+              role="radio"
+              aria-checked={mode === m.id}
+              className="fb-mode"
+              data-mode={m.id}
+              data-on={mode === m.id || undefined}
+              disabled={!isHost}
+              onClick={() => {
+                if (mode === m.id) return;
+                play('click');
+                onMode(m.id);
+              }}
+            >
+              {mode === m.id && <motion.span layoutId="fb-mode-pill" className="fb-mode__pill" transition={SPRING} />}
+              <span className="fb-mode__title">{m.title}</span>
+              <span className="fb-mode__text">{m.text}</span>
+            </button>
+          ))}
+        </div>
 
         <ul className="seats" aria-label="Plätze">
           {FB_SEAT_COLORS.map((color) => {

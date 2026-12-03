@@ -459,10 +459,16 @@ function Opponent({ p, k, n, current, shown }: { p: farbblitz.ViewPlayer; k: num
         </group>
       </group>
       <Html position={[0, 0.2, 0]} center zIndexRange={[20, 0]}>
-        <div className="fb-plate" data-current={current || undefined} style={{ ['--pc' as string]: p.color }}>
+        <div
+          className="fb-plate"
+          data-current={current || undefined}
+          data-out={p.out || undefined}
+          data-danger={(!p.out && p.count >= farbblitz.MERCY_LIMIT - 5 && p.count > 0) || undefined}
+          style={{ ['--pc' as string]: p.color }}
+        >
           <span className="fb-plate__dot" />
           <span className="fb-plate__name">{p.name}</span>
-          <span className="fb-plate__count">{Math.max(0, shown)}</span>
+          <span className="fb-plate__count">{p.out ? 'raus' : Math.max(0, shown)}</span>
           {p.called && p.count <= 2 && <span className="fb-plate__tag">Farbblitz!</span>}
           {p.exposed && <span className="fb-plate__tag fb-plate__tag--warn">1 Karte!</span>}
         </div>
@@ -1121,20 +1127,35 @@ function BadgeGlyph({ icon }: { icon: BadgeIcon }) {
   }
 }
 
+/** a Gnadenlos number card with a swap rule */
+const harshNum = (game: View, c: Card, n: number) => game.mode === 'gnadenlos' && c.kind === 'num' && c.n === n;
+
 function badgeFor(e: GameEvent, game: View, name: (id: string) => string): Omit<Badge, 'key'> | null {
   if (e.type === 'played') {
     const c = e.card;
     const col = CARD_HEX[e.color];
-    const n2 = Math.max(2, game.pending);
-    const n4 = Math.max(4, game.pending);
-    if (c.kind === 'draw2')
-      return { icon: 'draw', text: `+${n2}`, color: col, sub: game.pending > 2 ? 'gestapelt!' : undefined };
-    if (c.kind === 'wild4') return { icon: 'draw4', text: `+${n4}`, color: col, sub: `Farbe: ${COLOR_LABEL[e.color]}` };
+    const value = farbblitz.DRAW_VALUE[c.kind];
+    if (value !== undefined) {
+      const n = Math.max(value, game.pending);
+      const stacked = game.pending > value ? 'gestapelt!' : undefined;
+      if (c.kind === 'draw2') return { icon: 'draw', text: `+${n}`, color: col, sub: stacked };
+      if (c.kind === 'wild4r') return { icon: 'reverse', text: `+${n}`, color: col, sub: `Kehrt um · Farbe: ${COLOR_LABEL[e.color]}` };
+      return { icon: 'draw4', text: `+${n}`, color: col, sub: stacked ?? `Farbe: ${COLOR_LABEL[e.color]}` };
+    }
+    if (c.kind === 'skipAll') return { icon: 'skip', text: 'Alle aussetzen', color: col, sub: `${name(e.player)} ist nochmal dran` };
+    if (c.kind === 'discardAll') return { icon: 'draw', text: 'Alles ablegen', color: col, sub: `alle ${COLOR_LABEL[e.color]}en Karten` };
+    if (c.kind === 'roulette') return { icon: 'wild', text: 'Roulette!', color: '#f2b51d', sub: 'Farbe nennen und ziehen' };
+    if (harshNum(game, c, 7)) return { icon: 'reverse', text: 'Tausch!', color: col };
+    if (harshNum(game, c, 0)) return { icon: 'reverse', text: 'Weitergeben!', color: col, sub: 'alle Hände wandern' };
     if (c.kind === 'skip') return { icon: 'skip', text: 'Aussetzen', color: col };
     if (c.kind === 'reverse') return { icon: 'reverse', text: 'Kehrt um', color: col, sub: 'Richtungswechsel' };
     if (c.kind === 'wild') return { icon: 'wild', text: `${COLOR_LABEL[e.color]}!`, color: col, sub: 'Farbwahl' };
     return null;
   }
+  if (e.type === 'swapped') return { icon: 'reverse', text: 'Tausch!', color: '#f2b51d', sub: `${name(e.a)} ⇄ ${name(e.b)}` };
+  if (e.type === 'rotated') return { icon: 'reverse', text: 'Weitergeben!', color: '#f2b51d', sub: 'alle Hände wandern' };
+  if (e.type === 'roulette') return { icon: 'wild', text: `${COLOR_LABEL[e.color]}!`, color: CARD_HEX[e.color], sub: `${name(e.player)} zieht bis ${COLOR_LABEL[e.color]}` };
+  if (e.type === 'out') return { icon: 'caught', text: 'Raus!', color: '#ff5a4e', sub: `${name(e.player)} · ${e.count} Karten` };
   if (e.type === 'caught') return { icon: 'caught', text: 'Erwischt!', color: '#ff5a4e', sub: `${name(e.player)} zieht 2` };
   if (e.type === 'called') return { icon: 'call', text: 'Farbblitz!', color: '#f2b51d', sub: name(e.player) };
   return null;
@@ -1214,6 +1235,8 @@ function Content({ game, events, eventsSeq, myId, playable, onPlay, onDraw, canD
   const queueEnd = useRef(0);
   /** was it my turn after the last events (the "your turn" badge shows on the change) */
   const wasMine = useRef(false);
+  /** my hand before the latest events (cards new after a swap wait until it lands) */
+  const prevHand = useRef<Set<number>>(new Set());
   const nowMs = () => clock.elapsedTime * 1000;
   const latest = useRef({ game, myId });
   latest.current = { game, myId };
@@ -1231,6 +1254,8 @@ function Content({ game, events, eventsSeq, myId, playable, onPlay, onDraw, canD
     return { pos: pos.clone().add(new THREE.Vector3(0, 0.03, 0)), quat: new THREE.Quaternion().setFromEuler(new THREE.Euler(-0.3, rotY + Math.PI, 0, 'YXZ')) };
   };
   const later = (at: number, fn: () => void) => setTimeout(fn, Math.max(0, at - nowMs()));
+  /** where a card of `player` starts: my card's own spot, or their fan */
+  const seatFrom = (player: string) => seatPose(player);
   /** the current pose of my card's slot (it may still be gliding) */
   const liveSlot = (id: number) => () => {
     const m = myCardWorld.get(id);
@@ -1307,6 +1332,48 @@ function Content({ game, events, eventsSeq, myId, playable, onPlay, onDraw, canD
           later(t + A.flip, () => setHidden(new Set()));
         }
         t += A.flip;
+      } else if (e.type === 'discardedAll') {
+        // the other cards of that colour follow one after the other
+        const from = seatFrom(e.player);
+        e.cards.forEach((card, k) => {
+          const layer = Math.max(0, game.top.findIndex((c) => c.id === card.id));
+          const to = discardTarget(card.id, layer);
+          const start = t + k * farbblitz.FB_ANIM.discardGap;
+          add.push({ card, from: from.pos.clone(), fromQ: from.quat.clone(), to: to.pos, toQ: to.quat, toS: PILE_S, start, dur: farbblitz.FB_ANIM.play * 0.8 });
+          const id = card.id;
+          setHidden((h) => new Set([...h, id]));
+          later(start + farbblitz.FB_ANIM.play * 0.8, () => setHidden((h) => { const n = new Set(h); n.delete(id); return n; }));
+          play('deal', { delay: (start - nowMs()) / 1000, volume: 0.8 });
+        });
+        if (b) showBadge(b, t, eventsSeq * 100 + ei);
+        t += e.cards.length * farbblitz.FB_ANIM.discardGap + farbblitz.FB_ANIM.play * 0.5;
+      } else if (e.type === 'swapped' || e.type === 'rotated') {
+        // bundles of cards fly from hand to hand
+        const pairs: [string, string][] =
+          e.type === 'swapped' ? [[e.a, e.b], [e.b, e.a]] : e.players.map((id, k) => [id, e.players[(k + 1) % e.players.length]!] as [string, string]);
+        const dur = farbblitz.FB_ANIM.swap * 0.8;
+        for (const [a, bId] of pairs) {
+          const from = seatPose(a);
+          const to = seatPose(bId);
+          for (let k = 0; k < 3; k++) add.push({ card: null, from: from.pos.clone(), fromQ: from.quat.clone(), to: to.pos.clone(), toQ: to.quat.clone(), start: t + k * 90, dur });
+        }
+        // my new hand shows once it has arrived
+        const land = t + dur + 180;
+        setArriving((m) => {
+          const next = new Map(m);
+          for (const c of game.hand) if (!prevHand.current.has(c.id)) next.set(c.id, land);
+          return next;
+        });
+        if (b) showBadge(b, t, eventsSeq * 100 + ei);
+        t += farbblitz.FB_ANIM.swap;
+      } else if (e.type === 'out') {
+        // the hand slides under the draw pile
+        const from = seatPose(e.player);
+        const to = pileTop(0);
+        const n = Math.min(8, e.count);
+        for (let k = 0; k < n; k++) add.push({ card: null, from: from.pos.clone(), fromQ: from.quat.clone(), to: to.pos.clone(), toQ: to.quat.clone(), toS: PILE_S, start: t + 250 + k * 70, dur: 600 });
+        if (b) showBadge(b, t, eventsSeq * 100 + ei);
+        t += farbblitz.FB_ANIM.out;
       } else if (e.type === 'reshuffled') {
         // the old discards slide over face down, then the new pile is shuffled
         const A = farbblitz.FB_ANIM;
@@ -1394,6 +1461,7 @@ function Content({ game, events, eventsSeq, myId, playable, onPlay, onDraw, canD
         eventsSeq * 100 + 99,
       );
     wasMine.current = mineNow;
+    prevHand.current = new Set(game.hand.map((c) => c.id));
     queueEnd.current = t;
     if (add.length) setFlights((f) => [...f.filter((x) => nowMs() < x.start + x.dur), ...add]);
     // only when new events arrive

@@ -183,6 +183,8 @@ export function App() {
               <FbLobby
                 room={r.room}
                 seats={r.fb.seats}
+                mode={r.fb.mode}
+                onMode={r.fbMode}
                 playerId={r.playerId}
                 isHost={r.isHost}
                 hostTab={r.hostTab}

@@ -35,16 +35,10 @@ interface Props {
   onLeave: () => void;
 }
 
-/** the engine's canPlay, on a view */
-function canPlay(g: View, c: Card): boolean {
-  if (g.phase !== 'playing') return false;
-  if (g.drawn !== null) return c.id === g.drawn;
-  if (g.pending > 0) return c.kind === g.pendingKind;
-  if (c.kind === 'wild' || c.kind === 'wild4') return true;
-  const top = g.top[g.top.length - 1];
-  if (!top) return true;
-  return c.color === g.activeColor || (c.kind === top.kind && (c.kind !== 'num' || c.n === top.n));
-}
+/** the engine's rule, on a view */
+const canPlay = (g: View, c: Card): boolean => farbblitz.fits({ ...g, open: g.top[g.top.length - 1] }, c);
+
+const DRAW_LABEL: Record<farbblitz.DrawKind, string> = { draw2: '+2', wild4: '+4', wild4r: '+4', wild6: '+6', wild10: '+10' };
 
 export function FbGame({ room, fb, error, myId, isHost, hostTab, onAction, onAgain, onLeave }: Props) {
   const g = fb.game;
@@ -55,6 +49,13 @@ export function FbGame({ room, fb, error, myId, isHost, hostTab, onAction, onAga
   const myTurn = playing && !!me && cur?.id === me.id;
   const [sentSeq, setSentSeq] = useState(-1);
   const [wild, setWild] = useState<Card | null>(null);
+  /** Gnadenlos: a 7 waiting for the player to swap with */
+  const [seven, setSeven] = useState<Card | null>(null);
+  const harsh = g.mode === 'gnadenlos';
+  const out = !!me?.out;
+  /** a Farbroulette hit me: I name the colour on the wheel */
+  const rouletteMine = myTurn && g.roulette;
+  const openCard = g.top[g.top.length - 1] ?? null;
   /** while the cards are being dealt nobody can play yet */
   const [dealing, setDealing] = useState(false);
   const busy = sentSeq === g.seq || dealing;
@@ -75,9 +76,14 @@ export function FbGame({ room, fb, error, myId, isHost, hostTab, onAction, onAga
   }, [busy]);
   // the picker belongs to this turn only
   useEffect(() => {
-    if (!myTurn) setWild(null);
-    else if (wild && !g.hand.some((c) => c.id === wild.id)) setWild(null);
-  }, [myTurn, wild, g.hand]);
+    if (!myTurn) {
+      setWild(null);
+      setSeven(null);
+    } else {
+      if (wild && !g.hand.some((c) => c.id === wild.id)) setWild(null);
+      if (seven && !g.hand.some((c) => c.id === seven.id)) setSeven(null);
+    }
+  }, [myTurn, wild, seven, g.hand]);
 
   const playable = useMemo(() => new Set(myTurn && !busy ? g.hand.filter((c) => canPlay(g, c)).map((c) => c.id) : []), [g, myTurn, busy]);
 
@@ -85,16 +91,23 @@ export function FbGame({ room, fb, error, myId, isHost, hostTab, onAction, onAga
     if ('seq' in a) setSentSeq(a.seq);
     onAction(a);
   };
-  const playCard = (c: Card, color?: FbColor) => {
+  const playCard = (c: Card, color?: FbColor, target?: string) => {
     if (!myTurn || busy) return;
-    if ((c.kind === 'wild' || c.kind === 'wild4') && !color) {
+    if (farbblitz.needsColor(c.kind) && !color) {
       setWild(c);
       return;
     }
+    // Gnadenlos: a 7 first asks who to swap with (not needed when it is the last card)
+    if (harsh && c.kind === 'num' && c.n === 7 && g.hand.length > 1 && !target) {
+      setSeven(c);
+      return;
+    }
+    setSeven(null);
     // a picked wild card stays placed until the table shows it played
-    send({ type: 'play', seq: g.seq, card: c.id, ...(color ? { color } : {}) });
+    send({ type: 'play', seq: g.seq, card: c.id, ...(color ? { color } : {}), ...(target ? { target } : {}) });
   };
-  const draw = () => myTurn && !busy && g.drawn === null && send({ type: 'draw', seq: g.seq });
+  const pickRoulette = (color: FbColor) => rouletteMine && !busy && send({ type: 'roulette', seq: g.seq, color });
+  const draw = () => myTurn && !busy && g.drawn === null && !g.roulette && send({ type: 'draw', seq: g.seq });
   const pass = () => myTurn && !busy && g.drawn !== null && send({ type: 'pass', seq: g.seq });
 
   // Space draws (like clicking the draw pile), Escape takes a wild card back
@@ -102,7 +115,11 @@ export function FbGame({ room, fb, error, myId, isHost, hostTab, onAction, onAga
   drawRef.current = draw;
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.code === 'Escape') return setWild(null);
+      if (e.code === 'Escape') {
+        setWild(null);
+        setSeven(null);
+        return;
+      }
       if (e.code !== 'Space' || e.repeat) return;
       const el = e.target as HTMLElement | null;
       if (el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA')) return;
@@ -132,6 +149,10 @@ export function FbGame({ room, fb, error, myId, isHost, hostTab, onAction, onAga
         });
       } else if (e.type === 'won') {
         play(e.player === myId ? 'finish' : 'gameOver');
+      } else if (e.type === 'swapped' || e.type === 'rotated') play('whoosh');
+      else if (e.type === 'out') {
+        play('capture');
+        toast(e.player === myId ? `Raus! Du hattest ${e.count} Karten.` : `${name(e.player)} ist raus (${e.count} Karten).`);
       }
     }
     if (myTurn && !wasMyTurn.current) play('yourTurn');
@@ -140,21 +161,30 @@ export function FbGame({ room, fb, error, myId, isHost, hostTab, onAction, onAga
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [fb.eventsSeq]);
 
-  const canCall = playing && !!me && me.count <= 2 && !me.called;
+  const canCall = playing && !!me && !out && me.count <= 2 && !me.called;
+  const pendingText = g.pendingKind ? DRAW_LABEL[g.pendingKind] : '+2';
   const exposed = g.players.filter((p) => p.exposed && p.id !== myId);
   const status = !playing
     ? ''
     : dealing
       ? 'Die Karten werden gemischt und verteilt …'
-      : wild
-        ? 'Tipp auf eine Farbe, die aus der Karte springt.'
-      : myTurn
-      ? g.pending > 0
-        ? `+${g.pending} auf dich! Leg eine ${g.pendingKind === 'draw2' ? '+2' : '+4'} drauf oder zieh ${g.pending} – danach darfst du noch legen.`
-        : g.drawn !== null
-          ? 'Die gezogene Karte passt – ausspielen oder behalten?'
-          : 'Du bist dran – leg eine passende Karte oder zieh (Stapel oder Leertaste).'
-      : `${cur?.name ?? '?'} ist dran${g.deciding ? ' (hat gezogen)' : ''}`;
+      : out
+        ? `Du bist raus – ${cur?.name ?? '?'} ist dran.`
+        : wild
+          ? 'Tipp auf eine Farbe, die aus der Karte springt.'
+          : seven
+            ? 'Mit wem tauschst du deine Hand?'
+            : rouletteMine
+              ? 'Farbroulette! Nenn eine Farbe – du ziehst, bis sie kommt.'
+              : myTurn
+                ? g.pending > 0
+                  ? harsh
+                    ? `+${g.pending} auf dich! Leg ${pendingText} oder mehr drauf oder zieh ${g.pending} (dann bist du fertig).`
+                    : `+${g.pending} auf dich! Leg eine ${pendingText} drauf oder zieh ${g.pending} – danach darfst du noch legen.`
+                  : g.drawn !== null
+                    ? 'Die gezogene Karte passt – ausspielen oder behalten?'
+                    : `Du bist dran – leg eine passende Karte oder zieh${harsh ? ', bis eine passt' : ''} (Stapel oder Leertaste).`
+                : `${cur?.name ?? '?'} ist dran${g.roulette ? ' (Farbroulette)' : g.deciding ? ' (hat gezogen)' : ''}`;
 
   return (
     <div className="fb-game">
@@ -170,9 +200,9 @@ export function FbGame({ room, fb, error, myId, isHost, hostTab, onAction, onAga
               playable={playable}
               onPlay={(c) => playCard(c)}
               onDraw={draw}
-              canDraw={myTurn && !busy && g.drawn === null && !wild}
-              wild={wild}
-              onPickColor={(color) => wild && playCard(wild, color)}
+              canDraw={myTurn && !busy && g.drawn === null && !wild && !seven && !g.roulette}
+              wild={rouletteMine ? openCard : wild}
+              onPickColor={(color) => (rouletteMine ? pickRoulette(color) : wild && playCard(wild, color))}
             />
           </Suspense>
         </SceneBoundary>
@@ -231,6 +261,27 @@ export function FbGame({ room, fb, error, myId, isHost, hostTab, onAction, onAga
             </AnimatePresence>
           </motion.div>
         )}
+        <AnimatePresence>
+          {seven && (
+            <motion.div
+              className="fb-swap glass"
+              initial={{ opacity: 0, y: 10, scale: 0.96 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={{ opacity: 0, y: 6, scale: 0.97 }}
+              transition={SPRING}
+            >
+              {g.players
+                .filter((p) => p.id !== myId && !p.out)
+                .map((p) => (
+                  <button key={p.id} className="fb-swap__who" style={{ ['--pc' as string]: p.color }} onClick={() => playCard(seven, undefined, p.id)}>
+                    <i />
+                    <span>{p.name}</span>
+                    <b>{p.count}</b>
+                  </button>
+                ))}
+            </motion.div>
+          )}
+        </AnimatePresence>
         {playing && me && (
           <div className="fb-actions">
             {canCall && (
@@ -238,8 +289,14 @@ export function FbGame({ room, fb, error, myId, isHost, hostTab, onAction, onAga
                 Farbblitz!
               </button>
             )}
-            {wild && (
-              <button className="btn btn--secondary" onClick={() => setWild(null)}>
+            {(wild || seven) && (
+              <button
+                className="btn btn--secondary"
+                onClick={() => {
+                  setWild(null);
+                  setSeven(null);
+                }}
+              >
                 Andere Karte
               </button>
             )}
@@ -250,7 +307,7 @@ export function FbGame({ room, fb, error, myId, isHost, hostTab, onAction, onAga
             )}
             <span className="fb-me glass" style={{ ['--pc' as string]: me.color }}>
               <i />
-              Du · {me.count} {me.count === 1 ? 'Karte' : 'Karten'}
+              {out ? 'Du · raus' : `Du · ${me.count}${harsh ? ` / ${farbblitz.MERCY_LIMIT}` : ''} ${me.count === 1 ? 'Karte' : 'Karten'}`}
               {me.called && me.count <= 2 && <b>Farbblitz!</b>}
             </span>
           </div>
@@ -270,7 +327,7 @@ export function FbGame({ room, fb, error, myId, isHost, hostTab, onAction, onAga
                       <span className="fb-over__place">{i + 1}.</span>
                       <span className="fb-over__dot" style={{ background: p?.color }} />
                       <span className="fb-over__name">{p?.name}</span>
-                      <span className="fb-over__left">{i === 0 ? '🏆' : `${p?.count ?? 0} Karten`}</span>
+                      <span className="fb-over__left">{i === 0 ? '🏆' : p?.out ? 'raus' : `${p?.count ?? 0} Karten`}</span>
                     </li>
                   );
                 })}
