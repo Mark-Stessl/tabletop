@@ -17,8 +17,9 @@ export const GRAVITY = 58;
 /** inner faces of the invisible walls: the edges of the game table (±AREA_X, ±AREA_Z) */
 export const AREA_X = TABLE.w / 2 - 0.15;
 export const AREA_Z = TABLE.d / 2 - 0.15;
-/** the hand (held die) stays over and round the board */
-export const HOLD_LIMIT = 6.7;
+/** the hand (held die) reaches the same table edges as a thrown die */
+export const HOLD_X = AREA_X - 0.75;
+export const HOLD_Z = AREA_Z - 0.75;
 /** height of the hand above the table while holding */
 export const HOLD_Y = 2.4;
 

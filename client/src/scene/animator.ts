@@ -167,6 +167,8 @@ export class SceneAnimator {
   hovered: string | null = null;
   /** the die while it flies (set by Dice each frame): pieces it hits tip over and stand back up */
   flyingDie: THREE.Vector3 | null = null;
+  /** its velocity (units/s) */
+  flyingDieVel = new THREE.Vector3();
   onDiceSettled: ((value: number) => void) | undefined;
   /** play sound effects in step with the animations (off for decorative previews) */
   sounds = false;

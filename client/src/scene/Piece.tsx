@@ -5,7 +5,7 @@ import type { Color } from '@tabletop/shared';
 import { BOARD_TOP, PIECE_COLORS, piecePosition } from './layout';
 import { pieceKey, type SceneAnimator } from './animator';
 import { KnockFx } from './capture/KnockFx';
-import { HEAD_R, HEAD_Y, PIECE_PROFILE, PIECE_SCALE } from './pieceShape';
+import { FOOT_RADIUS, HEAD_R, HEAD_Y, PIECE_PROFILE, PIECE_SCALE } from './pieceShape';
 
 // ---- shared geometry (built once) -------------------------------------------------------------
 
@@ -83,21 +83,91 @@ const tmpQ = new THREE.Quaternion();
 const UPRIGHT = new THREE.Quaternion();
 const knockQ = new THREE.Quaternion();
 const knockAxis = new THREE.Vector3();
+const knockArm = new THREE.Vector3();
 
-// knocked over by the flying die (cosmetic, the piece keeps its field): tip, lie, pop back up
-const HIT_R = 0.62; // die half + piece radius + a little
-const TIP = 1.42; // lying, head on the board
-const T_FALL = 0.18;
-const T_LIE = 0.75;
-const T_UP = 0.3;
-const easeOut = (u: number) => 1 - (1 - u) ** 3;
-const backOut = (u: number) => 1 + 2.4 * (u - 1) ** 3 + 1.4 * (u - 1) ** 2;
-/** tip angle e seconds after the hit, or null once it stands again */
-function tipAngle(e: number): number | null {
-  if (e < T_FALL) return TIP * easeOut(e / T_FALL);
-  if (e < T_LIE) return TIP + 0.05 * Math.sin((e - T_FALL) * 18) * Math.exp(-(e - T_FALL) * 6);
-  if (e < T_LIE + T_UP) return TIP * (1 - backOut((e - T_LIE) / T_UP));
-  return null;
+// ---- knocked over by the flying die (cosmetic: the piece keeps its field) ----------------------
+// A tiny rigid-body model: the piece tips about the rim of its foot on the side away from the die.
+// Gravity pulls it back below the critical angle and over beyond it; it comes to rest lying on its
+// head (or leaning on a neighbour), waits a moment, then a spring stands it back up.
+
+const RIM = FOOT_RADIUS;
+/** centre of mass height (the foot is heavy) */
+const COM_Y = 0.27;
+const GRAV_K = 95;
+const HIT_R = 0.64; // die half + foot radius + a little
+const LIE_WAIT = 0.6;
+/** head centre / radius in world units, relative to the tipping rim */
+const HEAD_X = -RIM;
+const HEAD_H = HEAD_Y * PIECE_SCALE;
+const HEAD_RW = HEAD_R * PIECE_SCALE;
+/** fully lying: the head touches the board */
+const LIE_ANGLE = (() => {
+  let a = 0;
+  while (a < 2 && -HEAD_X * Math.sin(a) + HEAD_H * Math.cos(a) > HEAD_RW) a += 0.005;
+  return a;
+})();
+
+interface Knock {
+  phase: 'idle' | 'tip' | 'rest' | 'up';
+  a: number;
+  w: number;
+  max: number;
+  restFor: number;
+  dir: THREE.Vector3;
+  /** hit once per throw */
+  hit: boolean;
+}
+
+/** steepest tilt before the head touches a piece standing in the way (or LIE_ANGLE) */
+function maxTilt(self: THREE.Vector3, dir: THREE.Vector3, others: Iterable<THREE.Vector3>): number {
+  let room = Infinity;
+  for (const o of others) {
+    if (o === self) continue;
+    const dx = o.x - self.x;
+    const dz = o.z - self.z;
+    const f = dx * dir.x + dz * dir.z;
+    const side = Math.abs(dx * dir.z - dz * dir.x);
+    if (f > 0 && side < 0.42 && Math.abs(o.y - self.y) < 0.5) room = Math.min(room, f);
+  }
+  if (!isFinite(room)) return LIE_ANGLE;
+  // the head's outer side must stay clear of the neighbour's head
+  const clear = room - RIM - HEAD_RW * 2 - 0.01;
+  let a = 0;
+  while (a < LIE_ANGLE && HEAD_X * Math.cos(a) + HEAD_H * Math.sin(a) + HEAD_RW < clear) a += 0.005;
+  return Math.max(0.12, a);
+}
+
+/** advances the tilt by dt; returns the angle */
+function stepKnock(k: Knock, dt: number): number {
+  const h = Math.min(dt, 1 / 30) / 4;
+  for (let i = 0; i < 4; i++) {
+    if (k.phase === 'tip') {
+      // gravity about the rim: back towards upright below the critical angle, over beyond it
+      k.w += GRAV_K * (COM_Y * Math.sin(k.a) - RIM * Math.cos(k.a)) * h - k.w * 0.6 * h;
+    } else if (k.phase === 'up') {
+      k.w += (-120 * k.a - 14 * k.w) * h;
+    } else if (k.phase === 'rest') {
+      k.restFor += h;
+      if (k.restFor > LIE_WAIT) k.phase = 'up';
+      continue;
+    }
+    k.a += k.w * h;
+    if (k.a >= k.max) {
+      // landed on its head / against the neighbour: a small bounce, then it lies still
+      k.a = k.max;
+      k.w = k.w > 1.2 ? -k.w * 0.22 : 0;
+      if (k.w === 0) {
+        k.phase = 'rest';
+        k.restFor = 0;
+      }
+    } else if (k.a <= 0) {
+      // back on its foot: a little clack, then still
+      k.a = 0;
+      k.w = k.w < -0.8 ? -k.w * 0.25 : 0;
+      if (k.w === 0) k.phase = 'idle';
+    }
+  }
+  return k.a;
 }
 
 export function Piece({ color, index, animator, legal = false, dimmed = false, onSelect }: PieceProps) {
@@ -113,7 +183,8 @@ export function Piece({ color, index, animator, legal = false, dimmed = false, o
   const dim = useRef(0);
   const legalRef = useRef(legal);
   legalRef.current = legal;
-  const knock = useRef({ at: -1, dir: new THREE.Vector3() });
+  const knock = useRef<Knock>({ phase: 'idle', a: 0, w: 0, max: LIE_ANGLE, restFor: 0, dir: new THREE.Vector3(), hit: false });
+  const baseQ = useMemo(() => new THREE.Quaternion(), []);
   const dimmedRef = useRef(dimmed);
   dimmedRef.current = dimmed;
 
@@ -215,31 +286,42 @@ export function Piece({ color, index, animator, legal = false, dimmed = false, o
     g.position.copy(pos);
     g.position.y += lift.current;
     // knocked over / tumbling while animated; eases back upright if an animation is cut short
-    if (animator.tweenOrientation(key, tmpQ)) g.quaternion.copy(tmpQ);
-    else g.quaternion.slerp(UPRIGHT, 1 - Math.exp(-dt * 12));
-    // the flying die hits this piece: it tips over away from the die, then stands back up
-    const t = state.clock.elapsedTime;
-    const die = animator.flyingDie;
+    if (animator.tweenOrientation(key, tmpQ)) baseQ.copy(tmpQ);
+    else baseQ.slerp(UPRIGHT, 1 - Math.exp(-dt * 12));
+    g.quaternion.copy(baseQ);
+
+    // the flying die hits this piece: it tips about its foot rim, away from the die
     const k = knock.current;
-    if (die && k.at < 0 && !animator.tweens.has(key)) {
+    const die = animator.flyingDie;
+    if (!die) k.hit = false;
+    if (animator.tweens.has(key) || still) {
+      k.phase = 'idle';
+      k.a = k.w = 0;
+    } else if (die && !k.hit) {
       const dx = pos.x - die.x;
       const dz = pos.z - die.z;
       const d = Math.hypot(dx, dz);
-      if (d < HIT_R && die.y < pos.y + 0.95) {
-        k.at = t;
+      if (d < HIT_R && die.y < pos.y + PIECE_SCALE * 0.85) {
+        k.hit = true;
+        const v = animator.flyingDieVel;
+        const speed = Math.hypot(v.x, v.z);
+        // pushed away from the die, a bit along its travel
         k.dir.set(d > 1e-4 ? dx / d : 1, 0, d > 1e-4 ? dz / d : 0);
+        if (speed > 0.3) k.dir.addScaledVector(tmp.set(v.x / speed, 0, v.z / speed), 0.5).normalize();
+        k.max = maxTilt(pos, k.dir, animator.positions.values());
+        k.phase = 'tip';
+        k.w = Math.max(k.w, Math.min(11, 1.2 + speed * 0.75));
       }
     }
-    if (k.at >= 0) {
-      const a = tipAngle(t - k.at);
-      if (a == null) k.at = -1;
-      else {
-        knockQ.setFromAxisAngle(knockAxis.set(k.dir.z, 0, -k.dir.x), a);
+    if (k.phase !== 'idle') {
+      const a = stepKnock(k, dt);
+      if (a > 0) {
+        // rotate about the foot rim on the tipping side
+        knockAxis.set(k.dir.z, 0, -k.dir.x);
+        knockQ.setFromAxisAngle(knockAxis, a);
+        knockArm.copy(k.dir).multiplyScalar(-RIM).applyQuaternion(knockQ);
+        g.position.addScaledVector(k.dir, RIM).add(knockArm);
         g.quaternion.premultiply(knockQ);
-        // roll onto the body's side instead of sinking into the board
-        const s = Math.sin(Math.max(0, a));
-        g.position.y += 0.26 * s;
-        g.position.addScaledVector(k.dir, 0.1 * s);
       }
     }
     const sq = animator.tweenSquash(key);

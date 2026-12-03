@@ -7,7 +7,8 @@
 import * as THREE from 'three';
 import {
   DIE_HALF,
-  HOLD_LIMIT,
+  HOLD_X,
+  HOLD_Z,
   MAX_SPIN,
   MAX_THROW_SPEED,
   MIN_THROW_SPEED,
@@ -55,9 +56,9 @@ export class HoldController {
 
   setTarget(p: THREE.Vector3) {
     this.target.set(
-      THREE.MathUtils.clamp(p.x, -HOLD_LIMIT, HOLD_LIMIT),
+      THREE.MathUtils.clamp(p.x, -HOLD_X, HOLD_X),
       p.y,
-      THREE.MathUtils.clamp(p.z, -HOLD_LIMIT, HOLD_LIMIT),
+      THREE.MathUtils.clamp(p.z, -HOLD_Z, HOLD_Z),
     );
   }
 
@@ -81,13 +82,12 @@ export class HoldController {
     tmp.subVectors(this.target, this.pos).multiplyScalar(K).addScaledVector(this.vel, -C);
     this.vel.addScaledVector(tmp, dt);
     this.pos.addScaledVector(this.vel, dt);
-    const lim = HOLD_LIMIT + 0.3;
-    if (Math.abs(this.pos.x) > lim) {
-      this.pos.x = Math.sign(this.pos.x) * lim;
+    if (Math.abs(this.pos.x) > HOLD_X + 0.3) {
+      this.pos.x = Math.sign(this.pos.x) * (HOLD_X + 0.3);
       this.vel.x *= -0.3;
     }
-    if (Math.abs(this.pos.z) > lim) {
-      this.pos.z = Math.sign(this.pos.z) * lim;
+    if (Math.abs(this.pos.z) > HOLD_Z + 0.3) {
+      this.pos.z = Math.sign(this.pos.z) * (HOLD_Z + 0.3);
       this.vel.z *= -0.3;
     }
     const floor = surfaceAt(this.pos.x, this.pos.z) + DIE_HALF * 1.05;
