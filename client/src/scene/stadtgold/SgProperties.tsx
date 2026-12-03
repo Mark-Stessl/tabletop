@@ -12,6 +12,8 @@ import type { SgToken } from '@tabletop/shared';
 import { portraitTexture } from './portrait';
 import { useGLTF } from '@react-three/drei';
 import buildingsUrl from './models/buildings.glb?url';
+import sitesUrl from './models/sites.glb?url';
+import { play } from '../../audio/sound';
 import * as THREE from 'three';
 import { useFrame, useThree } from '@react-three/fiber';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
@@ -212,10 +214,26 @@ function hides(l: Landmark, from: THREE.Vector3, to: THREE.Vector3): boolean {
 
 /** One large landmark per street, station and utility on its lot just inside the space (front
  * towards the space), clear of the printed name, price, plaque and lane. A landmark between the
- * camera and the active figure fades out so the figure stays visible. */
-export function SgLandmarks({ boardId = 'city-gold', focusPos }: { boardId?: string; focusPos?: () => THREE.Vector3 | null }) {
+ * camera and the active figure fades out so the figure stays visible.
+ * Until a space is bought its lot is a construction site (models/sites.glb, assets/sites.py: a house
+ * plot, a tower pit with a crane for the tall ones, half-laid tracks for stations, pipes for works).
+ * Buying it builds the landmark: the site clears away while the building rises floor by floor (a
+ * clipping plane climbs up the model). Follows the animator's view, so it happens once the figure
+ * has arrived and the purchase has played, on every client alike. */
+const BUILD_S = 2.2;
+const siteKind = (sp: stadtgold.Space, tall: boolean) =>
+  sp.kind === 'station' ? 'site_rail' : sp.kind === 'utility' ? 'site_util' : tall ? 'site_tower' : 'site_house';
+const easeIO = (u: number) => u * u * (3 - 2 * u);
+
+export function SgLandmarks({ animator, boardId = 'city-gold', focusPos }: { animator?: SgAnimator; boardId?: string; focusPos?: () => THREE.Vector3 | null }) {
   const n = useBuildings();
+  const { nodes: sites } = useGLTF(sitesUrl) as unknown as { nodes: Record<string, THREE.Mesh> };
   const camera = useThree((s) => s.camera);
+  const gl = useThree((s) => s.gl);
+  useEffect(() => {
+    gl.localClippingEnabled = true;
+  }, [gl]);
+  const view = useSyncExternalStore(animator?.subscribe ?? noSub, animator?.getProps ?? noProps);
   const items = useMemo(() => {
     let b: stadtgold.Board;
     try {
@@ -223,24 +241,60 @@ export function SgLandmarks({ boardId = 'city-gold', focusPos }: { boardId?: str
     } catch {
       b = stadtgold.CITY_GOLD_BOARD;
     }
-    const out: Landmark[] = [];
+    const out: (Landmark & { site: string; plane: THREE.Plane; built: number; t0: number; owned: boolean | null })[] = [];
+    const heights = LANDMARK_SOLIDS.map((l) => l.top).sort((a, b2) => a - b2);
+    const tallFrom = heights[Math.floor(heights.length * 0.6)] ?? Infinity;
     for (const sp of b.spaces.filter(stadtgold.isOwnable)) {
       const geo = n[`lm_${sp.index}`]?.geometry;
       const solid = LANDMARK_SOLIDS.find((l) => l.i === sp.index);
       if (!geo || !solid) continue;
-      out.push({ ...solid, geo, mat: vcMat.clone(), fade: 1 });
+      const mat = vcMat.clone();
+      const plane = new THREE.Plane(new THREE.Vector3(0, -1, 0), 1e3);
+      mat.clippingPlanes = [plane];
+      out.push({ ...solid, geo, mat, fade: 1, site: siteKind(sp, solid.top >= tallFrom), plane, built: 0, t0: -1, owned: null });
     }
     return out;
   }, [boardId, n]);
   useEffect(() => () => items.forEach((it) => it.mat.dispose()), [items]);
+  const siteRefs = useRef<(THREE.Group | null)[]>([]);
+  const lmRefs = useRef<(THREE.Mesh | null)[]>([]);
   const focus = useMemo(() => new THREE.Vector3(), []);
-  useFrame((_, dt) => {
+  useFrame((state, dt) => {
+    const t = state.clock.elapsedTime;
     const f = focusPos?.();
     if (f) focus.set(f.x, f.y + 0.4, f.z);
     const k = 1 - Math.exp(-Math.min(0.1, dt) * 8);
-    for (const it of items) {
-      const target = f && hides(it, focus, camera.position) ? FADED : 1;
-      if (target === 1 && it.fade === 1) continue;
+    items.forEach((it, idx) => {
+      // ---- construction ----
+      const owned = !animator || !!view.owners[it.i];
+      if (it.owned === null) {
+        it.built = owned ? 1 : 0; // no show on first load / reconnect
+      } else if (owned && !it.owned) {
+        it.t0 = t;
+        play('build', { note: 1 });
+      } else if (!owned && it.owned) {
+        it.t0 = -1;
+        it.built = 0;
+      }
+      it.owned = owned;
+      if (it.t0 >= 0) {
+        it.built = Math.min(1, (t - it.t0) / BUILD_S);
+        if (it.built >= 1) it.t0 = -1;
+      }
+      // the building rises from 15 % of the show on, the site clears between 25 % and 65 %
+      const rise = easeIO(Math.min(1, Math.max(0, (it.built - 0.15) / 0.85)));
+      it.plane.constant = rise >= 1 ? 1e3 : PRINT_Y + (it.top - PRINT_Y) * rise + 0.002;
+      const lm = lmRefs.current[idx];
+      if (lm) lm.visible = rise > 0;
+      const site = siteRefs.current[idx];
+      if (site) {
+        const gone = easeIO(Math.min(1, Math.max(0, (it.built - 0.25) / 0.4)));
+        site.visible = gone < 1;
+        site.scale.y = Math.max(0.001, 1 - gone) * Math.min(it.hw, it.hd);
+      }
+      // ---- fade when it hides the active figure ----
+      const target = f && rise > 0 && hides(it, focus, camera.position) ? FADED : 1;
+      if (target === 1 && it.fade === 1) return;
       it.fade += (target - it.fade) * k;
       if (Math.abs(target - it.fade) < 0.01) it.fade = target;
       const see = it.fade < 1;
@@ -250,16 +304,42 @@ export function SgLandmarks({ boardId = 'city-gold', focusPos }: { boardId?: str
         it.mat.needsUpdate = true;
       }
       it.mat.opacity = it.fade;
-    }
+    });
   });
   return (
     <>
-      {items.map((it) => (
-        <mesh key={it.i} geometry={it.geo} material={it.mat} position={[it.x, PRINT_Y, it.z]} rotation={[0, it.yaw, 0]} scale={BOARD_K} castShadow receiveShadow />
+      {items.map((it, idx) => (
+        <group key={it.i}>
+          <mesh
+            ref={(m) => void (lmRefs.current[idx] = m)}
+            geometry={it.geo}
+            material={it.mat}
+            position={[it.x, PRINT_Y, it.z]}
+            rotation={[0, it.yaw, 0]}
+            scale={BOARD_K}
+            castShadow
+            receiveShadow
+          />
+          {sites[it.site] && (
+            <group
+              ref={(g) => void (siteRefs.current[idx] = g)}
+              position={[it.x, PRINT_Y, it.z]}
+              rotation={[0, it.yaw, 0]}
+              scale={[it.hw, Math.min(it.hw, it.hd), it.hd]}
+            >
+              <mesh geometry={sites[it.site]!.geometry} material={vcMat} castShadow receiveShadow />
+            </group>
+          )}
+        </group>
       ))}
     </>
   );
 }
+
+const noSub = () => () => {};
+const NO_PROPS = { owners: [], buildings: [], mortgaged: [] };
+const noProps = () => NO_PROPS;
+useGLTF.preload(sitesUrl);
 
 // ---------- components ----------
 

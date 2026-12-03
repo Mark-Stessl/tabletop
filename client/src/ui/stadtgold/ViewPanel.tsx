@@ -1,4 +1,4 @@
-// "Ansicht" dock: camera views, cinematic orbit and the separate volume sliders.
+// "Ansicht" dock: the two camera modes (follow the active figure / free) and the volume sliders.
 
 import type { SgSceneProps } from '../../scene/stadtgold/contract';
 import { play, setVolume, useVolumes, type VolumeChannel } from '../../audio/sound';
@@ -6,12 +6,8 @@ import { play, setVolume, useVolumes, type VolumeChannel } from '../../audio/sou
 export type CameraView = NonNullable<SgSceneProps['cameraView']>;
 
 const VIEWS: { id: CameraView; label: string }[] = [
-  { id: 'overview', label: 'Übersicht' },
-  { id: 'topDown', label: 'Von oben' },
   { id: 'follow', label: 'Folgen' },
-  { id: 'roomOverview', label: 'Raum' },
   { id: 'free', label: 'Freie Kamera' },
-  { id: 'mine', label: 'Zur Figur' },
 ];
 
 const CHANNELS: { id: VolumeChannel; label: string }[] = [
@@ -24,11 +20,9 @@ const CHANNELS: { id: VolumeChannel; label: string }[] = [
 export interface ViewPanelProps {
   view: CameraView;
   onView: (v: CameraView) => void;
-  cinematic: boolean;
-  onCinematic: (on: boolean) => void;
 }
 
-export function ViewPanel({ view, onView, cinematic, onCinematic }: ViewPanelProps) {
+export function ViewPanel({ view, onView }: ViewPanelProps) {
   const vol = useVolumes();
   return (
     <div className="sg-view">
@@ -50,10 +44,6 @@ export function ViewPanel({ view, onView, cinematic, onCinematic }: ViewPanelPro
           </button>
         ))}
       </div>
-      <label className="sg-view__toggle">
-        <input type="checkbox" checked={cinematic} onChange={(e) => onCinematic(e.target.checked)} />
-        Kinomodus (Kamera kreist langsam)
-      </label>
 
       <h3 className="sg-view__title">Lautstärke</h3>
       {CHANNELS.map((c) => (

@@ -41,6 +41,8 @@ export function SgLobby({ room, seats, settings, playerId, isHost, hostTab, onPi
   // the figure shown in the 3D preview: the one hovered/focused, else my own pick
   const [focusTok, setFocusTok] = useState<SgToken | null>(null);
   const previewTok = focusTok ?? me?.token ?? null;
+  /** host dashboard (rules): closed until opened, so the figure choice stays the focus */
+  const [rulesOpen, setRulesOpen] = useState(false);
 
   const seen = useRef<Set<string> | null>(null);
   const ids = seats.map((p) => p.id).join(',');
@@ -222,10 +224,18 @@ export function SgLobby({ room, seats, settings, playerId, isHost, hostTab, onPi
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.25, ease: EASE_OUT, delay: 0.08 }}
           >
-            <h2 id="sg-settings-title" className="sg-panel-title">
-              Spielregeln {!isHost && <span className="muted small">(legt der Host fest)</span>}
-            </h2>
-            <SettingsForm settings={settings} readOnly={!isHost} onChange={onSettings} />
+            <button
+              type="button"
+              id="sg-settings-title"
+              className="sg-rules-toggle"
+              aria-expanded={rulesOpen}
+              onClick={() => (play('click'), setRulesOpen((o) => !o))}
+            >
+              <span aria-hidden>⚙</span> {isHost ? 'Host-Dashboard: Spielregeln' : 'Spielregeln ansehen'}
+              {!isHost && <span className="muted small"> (legt der Host fest)</span>}
+              <span className="sg-rules-toggle__chev" aria-hidden>{rulesOpen ? '▴' : '▾'}</span>
+            </button>
+            {rulesOpen && <SettingsForm settings={settings} readOnly={!isHost} onChange={onSettings} />}
           </motion.section>
         </div>
       </div>

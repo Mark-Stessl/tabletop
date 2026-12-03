@@ -333,3 +333,21 @@ export function clock(ms: number): string {
   const mm = h ? String(m).padStart(2, '0') : String(m);
   return `${h ? `${h}:` : ''}${mm}:${String(sec).padStart(2, '0')}`;
 }
+
+/** how a cash amount lies on the table / in the hand: some small change first, the rest in big notes (sums exactly) */
+export function cashBreakdown(cash: number): Record<1 | 5 | 10 | 100 | 200, number> {
+  let r = Math.max(0, Math.floor(cash));
+  let n1 = r % 5;
+  r -= n1;
+  if (r >= 25) (n1 += 5), (r -= 5);
+  let n5 = (r % 10) / 5;
+  r -= n5 * 5;
+  if (r >= 40) (n5 += 2), (r -= 10);
+  let n10 = (r % 100) / 10;
+  r -= n10 * 10;
+  if (r >= 300) (n10 += 10), (r -= 100);
+  let n100 = (r % 200) / 100;
+  r -= n100 * 100;
+  if (r >= 600) (n100 += 2), (r -= 200);
+  return { 1: n1, 5: n5, 10: n10, 100: n100, 200: r / 200 };
+}

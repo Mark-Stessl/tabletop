@@ -23,6 +23,7 @@ import { AssetsPanel } from './AssetsPanel';
 import { TradeEditor, TradeList, type TradeDraft } from './Trades';
 import { CardOverlay, HistoryList, SgGameOver, type DrawnCard } from './Overlays';
 import { SettingsForm } from './SettingsForm';
+import { HandPanel } from './HandPanel';
 import { boardOf, clock, money, playerName, setLang, SG_ERROR_TEXT, spaceName, useLang } from './sg';
 
 interface Props {
@@ -69,8 +70,7 @@ export function SgGame({ room, sg, sgError, myId, isHost, hostTab, onAction, onA
 
   const [selected, setSelected] = useState<number | null>(null);
   const [dock, setDock] = useState<Dock | null>(null);
-  const [cam, setCam] = useState<{ view: CameraView; n: number }>({ view: 'overview', n: 0 });
-  const [cinematic, setCinematic] = useState(false);
+  const [cam, setCam] = useState<{ view: CameraView; n: number }>({ view: 'follow', n: 0 });
   const [assetsFor, setAssetsFor] = useState<string>(myId ?? game.players[0]!.id);
   const [editor, setEditor] = useState<{ initial: TradeDraft | null } | null>(null);
   const [sentSeq, setSentSeq] = useState(-1);
@@ -78,6 +78,12 @@ export function SgGame({ room, sg, sgError, myId, isHost, hostTab, onAction, onA
   const [rolling, setRolling] = useState(false);
   const [card, setCard] = useState<DrawnCard | null>(null);
   const [overHidden, setOverHidden] = useState(false);
+  /** "Deine Hand" inventory; while it is open my dice stay locked */
+  const [hand, setHand] = useState(false);
+  /** turn / doubles announcement; the dice stay locked until it has gone */
+  const [announce, setAnnounce] = useState<{ kind: 'mine' | 'other' | 'doubles'; player: string; key: number } | null>(null);
+  const gameRef = useRef(game);
+  gameRef.current = game;
 
   const busy = sentSeq === game.seq && game.phase !== 'gameOver';
   const legal = useMemo(() => (myId && !busy ? stadtgold.legalActions(game, myId) : []), [game, myId, busy]);
@@ -89,7 +95,11 @@ export function SgGame({ room, sg, sgError, myId, isHost, hostTab, onAction, onA
   const [autoThrow, setAutoThrow] = useState(0);
   const preroll = useSgPreroll();
   const myRollDue = !!myId && game.current === myId && (game.phase === 'orderRoll' || game.phase === 'awaitRoll' || game.phase === 'jailDecision');
-  const canRoll = myRollDue && !busy && !throwing && !!findLegal(legal, 'roll');
+  const [animatingNow, setAnimatingNow] = useState(false);
+  // central dice lock: my turn by the rules, no request in flight, no announcement, every animation
+  // (walk, card, money) finished, no card being read and my hand closed. The host still validates
+  // every roll (player, phase, seq), so this only keeps the local controls honest.
+  const canRoll = myRollDue && !busy && !throwing && !announce && !animatingNow && !card && !hand && !!findLegal(legal, 'roll');
 
   // ---- sending ----
   const act = useCallback(
@@ -151,10 +161,27 @@ export function SgGame({ room, sg, sgError, myId, isHost, hostTab, onAction, onA
     (a: boolean) => {
       animatingRef.current = a;
       setAnimating(a);
+      setAnimatingNow(a);
       if (!a) flush();
     },
     [flush],
   );
+
+  /** notices held back until the drawn card is closed */
+  const afterCard = useRef<(() => void)[]>([]);
+  useEffect(() => {
+    if (card) return;
+    const q = afterCard.current;
+    afterCard.current = [];
+    q.forEach((f) => f());
+  }, [card]);
+
+  // the announcement shows ~2 s (shorter for someone else's turn), then the dice unlock
+  useEffect(() => {
+    if (!announce) return;
+    const t = setTimeout(() => setAnnounce(null), announce.kind === 'other' ? 1600 : 2100);
+    return () => clearTimeout(t);
+  }, [announce]);
 
   // ---- dice ----
   const pendingDice = useRef<{ dice: [number, number]; player: string } | null>(null);
@@ -175,12 +202,28 @@ export function SgGame({ room, sg, sgError, myId, isHost, hostTab, onAction, onA
     let landed: number | null = null;
     for (const ev of events) {
       switch (ev.type) {
-        case 'turnStarted':
-          if (ev.player === myId) defer(() => play('yourTurn'));
+        case 'turnStarted': {
+          const player = ev.player;
+          defer(() => {
+            if (player === myId) play('yourTurn');
+            setAnnounce({ kind: player === myId ? 'mine' : 'other', player, key: Date.now() });
+          });
           break;
+        }
         case 'diceRolled':
           if (ev.forRent) break;
           if (ev.player === myId) setThrowing(false);
+          if (!ev.forStart && ev.dice[0] === ev.dice[1]) {
+            const player = ev.player;
+            // once everything this roll caused is done: still the same player's roll → doubles, again
+            defer(() => {
+              const g = gameRef.current;
+              if (g.current === player && g.phase === 'awaitRoll') {
+                if (player === myId) play('cheer');
+                setAnnounce({ kind: 'doubles', player, key: Date.now() });
+              }
+            });
+          }
           pendingDice.current = { dice: ev.dice, player: ev.player };
           setRolling(true);
           clearTimeout(diceTimer.current);
@@ -201,13 +244,13 @@ export function SgGame({ room, sg, sgError, myId, isHost, hostTab, onAction, onA
           const holder = ev.from !== 'bank' && ev.from !== 'pot' ? ev.from : ev.to;
           const rest = game.players.find((p) => p.id === holder);
           const mine = ev.from === myId || ev.to === myId;
-          defer(() => {
+          const show = () =>
             toast(`${payer} → ${party(ev.to)}: ${money(ev.amount)}`, {
               description: `${reason}${rest ? ` · Rest ${rest.id === myId ? 'bei dir' : `bei ${playerName(game, seats, rest.id)}`}: ${money(rest.cash)}` : ''}`,
               duration: PAY_TOAST_MS,
               className: mine ? (ev.to === myId ? 'sg-pay sg-pay--in' : 'sg-pay sg-pay--out') : 'sg-pay',
             });
-          });
+          defer(() => (ev.reason === 'card' ? afterCard.current.push(show) : show()));
           break;
         }
         case 'bought':
@@ -291,14 +334,15 @@ export function SgGame({ room, sg, sgError, myId, isHost, hostTab, onAction, onA
   useEffect(() => {
     function onKey(e: KeyboardEvent) {
       if (e.key !== 'Escape') return;
-      if (editor) setEditor(null);
+      if (hand) setHand(false);
+      else if (editor) setEditor(null);
       else if (card) setCard(null);
       else if (selected !== null) setSelected(null);
       else if (dock) setDock(null);
     }
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [editor, card, selected, dock]);
+  }, [hand, editor, card, selected, dock]);
 
   // the turn moved on (timeout, game over) while a throw was under way: unlock
   useEffect(() => {
@@ -357,14 +401,21 @@ export function SgGame({ room, sg, sgError, myId, isHost, hostTab, onAction, onA
           subscribeDicePose={subscribeSgDicePose}
           cameraView={cam.view}
           cameraNonce={cam.n}
-          cinematic={cinematic}
+          cinematic={false}
         />
       </div>
 
+      {cam.view !== 'free' && (
+        <div className="sg-back-to-figure">
+          <button type="button" className="btn btn--sm glass" onClick={() => setCam((c) => ({ view: 'free', n: c.n + 1 }))}>
+            Freie Kamera
+          </button>
+        </div>
+      )}
       {cam.view === 'free' && (
         <div className="sg-back-to-figure">
-          <button type="button" className="btn btn--sm glass" onClick={() => setCam((c) => ({ view: 'mine', n: c.n + 1 }))}>
-            Zur Figur
+          <button type="button" className="btn btn--sm glass" onClick={() => setCam((c) => ({ view: 'follow', n: c.n + 1 }))}>
+            Folgen
           </button>
           <span className="sg-free-hint glass">
             <kbd>W A S D</kbd> bewegen · <kbd>Shift</kbd> schneller · <kbd>+ −</kbd> Zoom · Rechtsklick ziehen = schieben · Doppelklick = hinfliegen
@@ -419,7 +470,7 @@ export function SgGame({ room, sg, sgError, myId, isHost, hostTab, onAction, onA
                   <TradeList ctx={ctx} onNew={() => setEditor({ initial: null })} onCounter={(d) => setEditor({ initial: d })} />
                 )}
                 {dock === 'view' && (
-                  <ViewPanel view={cam.view} onView={(v) => setCam((c) => ({ view: v, n: c.n + 1 }))} cinematic={cinematic} onCinematic={setCinematic} />
+                  <ViewPanel view={cam.view} onView={(v) => setCam((c) => ({ view: v, n: c.n + 1 }))} />
                 )}
                 {dock === 'history' && <HistoryList game={game} board={board} lang={lang} />}
                 {dock === 'rules' && (
@@ -454,6 +505,61 @@ export function SgGame({ room, sg, sgError, myId, isHost, hostTab, onAction, onA
           />
         </div>
       </div>
+
+      {me && !hand && selected === null && (
+        <button type="button" className="sg-hand-btn" onClick={() => (play('click'), setHand(true))}>
+          <HandIcon />
+          <span>Deine Hand</span>
+          <strong>{money(me.cash)}</strong>
+        </button>
+      )}
+      <AnimatePresence>{hand && <HandPanel key="hand" ctx={ctx} onClose={() => setHand(false)} />}</AnimatePresence>
+
+      <AnimatePresence>
+        {announce && (
+          <motion.div
+            key={announce.key}
+            className={`sg-announce sg-announce--${announce.kind}`}
+            style={{ '--c': game.players.find((p) => p.id === announce.player)?.color ?? '#ffd166' } as React.CSSProperties}
+            initial={{ opacity: 0, scale: 0.85, y: 10 }}
+            animate={{ opacity: 1, scale: 1, y: 0 }}
+            exit={{ opacity: 0, scale: 1.04, transition: { duration: 0.35 } }}
+            transition={{ duration: 0.35, ease: EASE_OUT }}
+            role="status"
+          >
+            {announce.kind === 'mine' && <strong>DU BIST DRAN!</strong>}
+            {announce.kind === 'doubles' && <strong>{announce.player === myId ? 'PASCH! NOCHMAL WÜRFELN!' : `Pasch! ${playerName(game, seats, announce.player)} würfelt nochmal`}</strong>}
+            {announce.kind === 'other' && <span>{playerName(game, seats, announce.player)} ist dran</span>}
+          </motion.div>
+        )}
+      </AnimatePresence>
+      {hand && myRollDue && !announce && (
+        <div className="sg-hand-turn" role="status">
+          Du bist dran! Schließe deine Hand, um zu würfeln.
+        </div>
+      )}
+
+      {game.phase === 'orderRoll' && (
+        <div className="sg-order glass" role="status" aria-label="Startreihenfolge">
+          <h2>Wer fängt an?</h2>
+          <p className="muted small">Jeder würfelt einmal – der höchste Wurf beginnt. Bei Gleichstand würfeln nur die Gleichen nochmal.</p>
+          <ol>
+            {[...game.players]
+              .sort((a, b) => (game.startRolls?.[b.id] ?? -1) - (game.startRolls?.[a.id] ?? -1))
+              .map((p) => {
+                const r = game.startRolls?.[p.id];
+                const waiting = game.startContenders?.includes(p.id) && r === undefined;
+                return (
+                  <li key={p.id} style={{ '--c': p.color } as React.CSSProperties} data-now={game.current === p.id || undefined}>
+                    <span className="sg-order__dot" />
+                    <span className="sg-order__name">{p.id === myId ? 'Du' : playerName(game, seats, p.id)}</span>
+                    <strong>{r ?? (game.current === p.id ? 'würfelt…' : waiting ? 'wartet' : '–')}</strong>
+                  </li>
+                );
+              })}
+          </ol>
+        </div>
+      )}
 
       <div className="sg-drawn-wrap">
         <AnimatePresence>
@@ -541,6 +647,14 @@ function EyeIcon() {
     <svg {...ic}>
       <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z" />
       <circle cx="12" cy="12" r="3" />
+    </svg>
+  );
+}
+function HandIcon() {
+  return (
+    <svg {...ic} width={20} height={20}>
+      <rect x="3" y="6" width="11" height="15" rx="1.5" transform="rotate(-12 8.5 13.5)" />
+      <rect x="9" y="4" width="11" height="15" rx="1.5" transform="rotate(8 14.5 11.5)" />
     </svg>
   );
 }

@@ -194,7 +194,7 @@ function SceneContent({
       <Suspense fallback={null}>
         <SgCity />
         <SgPiggy animator={animator} />
-        <SgLandmarks boardId={game?.boardId} focusPos={followPos} />
+        <SgLandmarks animator={animator} boardId={game?.boardId} focusPos={followPos} />
         <SgTable animator={animator} game={game} colors={colors} lang={lang} />
       </Suspense>
       <SgDice

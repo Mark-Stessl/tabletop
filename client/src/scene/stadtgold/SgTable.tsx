@@ -13,7 +13,7 @@ import { stadtgold } from '@tabletop/shared';
 import propsUrl from './models/props.glb?url';
 import type { SgAnimator } from './animator';
 import type { SgLang } from './contract';
-import { money } from '../../ui/stadtgold/sg';
+import { cashBreakdown, money } from '../../ui/stadtgold/sg';
 import { BOARD_SIZE, CORNER, DECK_SPOTS, PRINT_Y, SPACE_W, fromViewer, isCorner, lanePoint, seatAzimuth, spaceRect } from './geometry';
 
 /** cards per deck stack and the height of one card */
@@ -34,8 +34,6 @@ function moneySpot(az: number): { x: number; z: number; yaw: number } {
   const k = MONEY_R / Math.max(Math.abs(x), Math.abs(z));
   return { x: x * k, z: z * k, yaw: Math.round(az / (Math.PI / 2)) * (Math.PI / 2) };
 }
-const MAX_NOTES = 40;
-const MAX_COINS = 12;
 
 interface Props {
   animator: SgAnimator;
@@ -149,7 +147,16 @@ function cardBack(color: string, glyph: string, label: string) {
 
 // ---------- money ----------
 
-const coinMat = new THREE.MeshStandardMaterial({ color: '#d9a93a', metalness: 0.85, roughness: 0.32 });
+const coinMat = new THREE.MeshStandardMaterial({ color: '#d9a93a', metalness: 0.9, roughness: 0.28 });
+
+/** note denominations in their stacks (local coords, before MONEY_S): big notes at the back, small in front */
+const NOTE_STACKS = [
+  { v: 200, x: -1.05, z: -0.3, color: '#7d55b0', max: 30 },
+  { v: 100, x: 0.15, z: -0.3, color: '#c9962a', max: 24 },
+  { v: 10, x: -1.05, z: 0.3, color: '#3f8a55', max: 20 },
+  { v: 5, x: 0.15, z: 0.3, color: '#3a78bd', max: 14 },
+] as const;
+const COIN_MAX = 14;
 
 function MoneyPile({ id, animator, cash, color, az, note, coin }: { id: string; animator: SgAnimator; cash: number; color: string; az: number; note: THREE.BufferGeometry; coin: THREE.BufferGeometry }) {
   // a floating "+X / -X" over the pile whenever the cash changes
@@ -160,14 +167,14 @@ function MoneyPile({ id, animator, cash, color, az, note, coin }: { id: string; 
     prevCash.current = cash;
     if (!d) return;
     setDelta((o) => ({ v: d, k: (o?.k ?? 0) + 1 }));
-    const t = setTimeout(() => setDelta(null), 2200);
+    const t = setTimeout(() => setDelta(null), 2600);
     return () => clearTimeout(t);
   }, [cash]);
-  const notes = useRef<THREE.InstancedMesh>(null);
+  const meshes = useRef<(THREE.InstancedMesh | null)[]>([]);
   const coins = useRef<THREE.InstancedMesh>(null);
-  const noteTex = useMemo(() => banknote(color), [color]);
-  useEffect(() => () => noteTex.dispose(), [noteTex]);
-  const st = useRef({ notes: 0, coins: 0, drawnNotes: -1, drawnCoins: -1 });
+  const texs = useMemo(() => NOTE_STACKS.map((s) => banknote(s.color, s.v)), []);
+  useEffect(() => () => texs.forEach((t) => t.dispose()), [texs]);
+  const st = useRef({ cur: [0, 0, 0, 0, 0], drawn: [-1, -1, -1, -1, -1] });
   const o = useMemo(() => new THREE.Object3D(), []);
 
   const { x: px, z: pz, yaw } = moneySpot(az);
@@ -176,77 +183,75 @@ function MoneyPile({ id, animator, cash, color, az, note, coin }: { id: string; 
     animator.moneySpots.set(id, [px, PRINT_Y + 0.5, pz]);
     return () => void animator.moneySpots.delete(id);
   }, [animator, id, px, pz]);
-  const wantNotes = Math.min(MAX_NOTES, Math.floor(cash / 100));
-  const wantCoins = Math.min(MAX_COINS, Math.round((cash % 100) / 10));
+  const b = cashBreakdown(cash);
+  // the visible count is capped; the label always shows the exact amount
+  const want = [Math.min(30, b[200]), Math.min(24, b[100]), Math.min(20, b[10]), Math.min(14, b[5]), Math.min(COIN_MAX, b[1])];
 
   useFrame((_, rawDt) => {
     const s = st.current;
     const dt = Math.min(0.1, rawDt);
-    // count up / down one by one, quicker for big changes
-    const step = (cur: number, want: number) => {
-      const d = want - cur;
-      if (d === 0) return cur;
-      const rate = 6 + Math.abs(d) * 3;
-      const next = cur + Math.sign(d) * rate * dt;
-      return d > 0 ? Math.min(want, next) : Math.max(want, next);
-    };
-    s.notes = step(s.notes, wantNotes);
-    s.coins = step(s.coins, wantCoins);
-    const n = Math.ceil(s.notes - 1e-6);
-    const k = Math.ceil(s.coins - 1e-6);
-    const m1 = notes.current;
-    if (m1 && (n !== s.drawnNotes || s.notes % 1 !== 0)) {
-      s.drawnNotes = n;
+    for (let d = 0; d < 5; d++) {
+      // count up / down one by one, quicker for big changes
+      const diff = want[d]! - s.cur[d]!;
+      if (diff !== 0) {
+        const next = s.cur[d]! + Math.sign(diff) * (6 + Math.abs(diff) * 3) * dt;
+        s.cur[d] = diff > 0 ? Math.min(want[d]!, next) : Math.max(want[d]!, next);
+      }
+      const n = Math.ceil(s.cur[d]! - 1e-6);
+      const m = d < 4 ? meshes.current[d] : coins.current;
+      if (!m || (n === s.drawn[d] && s.cur[d]! % 1 === 0)) continue;
+      s.drawn[d] = n;
       for (let i = 0; i < n; i++) {
-        // the top note of a growing pile drops in
-        const fall = i === n - 1 ? (n - s.notes) * 0.35 : 0;
-        const j = Math.sin(i * 78.233 + az * 13) * 43758.5453;
-        const r = j - Math.floor(j);
-        o.position.set(-0.75 + (r - 0.5) * 0.06, i * 0.012 + fall, (((r * 5) % 1) - 0.5) * 0.06);
-        o.rotation.set(0, (r - 0.5) * 0.03, 0);
+        // the top item of a growing stack drops in; everything lies square to the seat
+        const fall = i === n - 1 ? (n - s.cur[d]!) * 0.35 : 0;
+        if (d < 4) {
+          const sp = NOTE_STACKS[d]!;
+          o.position.set(sp.x, 0.006 + i * 0.012 + fall, sp.z);
+        } else {
+          // ones: two neat coin towers
+          o.position.set(1.12 + (i % 2) * 0.26, 0.015 + Math.floor(i / 2) * 0.03 + fall, -0.05);
+        }
+        o.rotation.set(0, 0, 0);
         o.updateMatrix();
-        m1.setMatrixAt(i, o.matrix);
+        m.setMatrixAt(i, o.matrix);
       }
-      m1.count = n;
-      m1.instanceMatrix.needsUpdate = true;
-    }
-    const m2 = coins.current;
-    if (m2 && (k !== s.drawnCoins || s.coins % 1 !== 0)) {
-      s.drawnCoins = k;
-      for (let i = 0; i < k; i++) {
-        const fall = i === k - 1 ? (k - s.coins) * 0.3 : 0;
-        o.position.set(0.55 + Math.sin(i * 1.7) * 0.012, i * 0.029 + fall, Math.cos(i * 2.3) * 0.012);
-        o.rotation.set(0, i * 0.7, 0);
-        o.updateMatrix();
-        m2.setMatrixAt(i, o.matrix);
-      }
-      m2.count = k;
-      m2.instanceMatrix.needsUpdate = true;
+      m.count = n;
+      m.instanceMatrix.needsUpdate = true;
     }
   });
 
   return (
     <group position={[px, 0, pz]} rotation={[0, yaw, 0]} scale={MONEY_S}>
-      <Html position={[-0.1, 0.95, 0]} center zIndexRange={[15, 0]} pointerEvents="none">
+      <Html position={[0, 0.95, 0]} center zIndexRange={[15, 0]} pointerEvents="none">
         <div className="sg-cash-label" style={{ '--c': color } as React.CSSProperties}>
           {money(cash)}
           {delta && (
             <span key={delta.k} className={delta.v > 0 ? 'sg-cash-delta sg-cash-delta--in' : 'sg-cash-delta sg-cash-delta--out'}>
-              {delta.v > 0 ? '+' : '\u2212'}
+              {delta.v > 0 ? '+' : '−'}
               {money(Math.abs(delta.v))}
             </span>
           )}
         </div>
       </Html>
-      {/* small felt mat in the seat colour under the money */}
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[-0.1, 0.002, 0]} receiveShadow>
-        <planeGeometry args={[2.3, 1.05]} />
+      {/* felt mat in the seat colour under the money */}
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0.05, 0.002, 0]} receiveShadow>
+        <planeGeometry args={[3.05, 1.26]} />
         <meshStandardMaterial color={color} roughness={0.95} transparent opacity={0.55} />
       </mesh>
-      <instancedMesh ref={notes} args={[note, undefined, MAX_NOTES]} count={0} castShadow receiveShadow frustumCulled={false}>
-        <meshStandardMaterial map={noteTex} roughness={0.8} side={THREE.DoubleSide} />
-      </instancedMesh>
-      <instancedMesh ref={coins} args={[coin, coinMat, MAX_COINS]} count={0} castShadow receiveShadow frustumCulled={false} />
+      {NOTE_STACKS.map((s, d) => (
+        <instancedMesh
+          key={s.v}
+          ref={(m) => void (meshes.current[d] = m)}
+          args={[note, undefined, s.max]}
+          count={0}
+          castShadow
+          receiveShadow
+          frustumCulled={false}
+        >
+          <meshStandardMaterial map={texs[d]} roughness={0.82} side={THREE.DoubleSide} />
+        </instancedMesh>
+      ))}
+      <instancedMesh ref={coins} args={[coin, coinMat, COIN_MAX]} count={0} castShadow receiveShadow frustumCulled={false} />
     </group>
   );
 }
@@ -595,45 +600,52 @@ function jailFace(deck: stadtgold.DeckId, lang: SgLang) {
 }
 
 /** 100-Taler note: cream paper, seat-colour band, the city-roof Taler sign */
-function banknote(color: string) {
+function banknote(color: string, value: number) {
   const c = document.createElement('canvas');
-  c.width = 384;
-  c.height = 192;
+  c.width = 512;
+  c.height = 256;
   const x = c.getContext('2d')!;
-  x.fillStyle = '#efe6cf';
+  // paper in a pale tint of the denomination colour, a darker band and frame
+  x.fillStyle = '#f3ecd8';
   x.fillRect(0, 0, c.width, c.height);
   x.fillStyle = color;
-  x.globalAlpha = 0.8;
-  x.fillRect(0, 0, 70, c.height);
-  x.fillRect(c.width - 30, 0, 30, c.height);
+  x.globalAlpha = 0.22;
+  x.fillRect(0, 0, c.width, c.height);
+  x.globalAlpha = 0.9;
+  x.fillRect(0, 0, 96, c.height);
   x.globalAlpha = 1;
-  x.strokeStyle = '#6b5a3a';
-  x.lineWidth = 3;
-  x.strokeRect(84, 14, c.width - 128, c.height - 28);
-  // the Taler sign (same shape as the UI font glyph): roof, stem, two bars
-  x.save();
-  x.translate(210, 98);
-  x.scale(0.11, -0.11);
-  x.translate(-300, -400);
-  x.fillStyle = '#5b4a2c';
-  x.beginPath();
-  x.moveTo(40, 540);
-  x.lineTo(150, 540);
-  x.lineTo(300, 690);
-  x.lineTo(450, 540);
-  x.lineTo(560, 540);
-  x.lineTo(300, 800);
-  x.closePath();
-  x.rect(255, -10, 90, 710);
-  x.rect(130, 330, 340, 70);
-  x.rect(130, 180, 340, 70);
-  x.fill();
-  x.restore();
-  x.fillStyle = '#5b4a2c';
-  x.font = 'bold 44px Georgia, serif';
-  x.textAlign = 'right';
+  x.strokeStyle = color;
+  x.lineWidth = 6;
+  x.strokeRect(108, 16, c.width - 124, c.height - 32);
+  x.lineWidth = 2;
+  x.strokeRect(118, 26, c.width - 144, c.height - 52);
+  // guilloche rosette behind the value
+  x.globalAlpha = 0.35;
+  for (let k = 0; k < 18; k++) {
+    x.beginPath();
+    x.ellipse(300, 128, 74, 30, (k * Math.PI) / 18, 0, Math.PI * 2);
+    x.stroke();
+  }
+  x.globalAlpha = 1;
+  x.fillStyle = '#2b2416';
+  x.textAlign = 'center';
   x.textBaseline = 'middle';
-  x.fillText('100', c.width - 52, 52);
+  x.font = 'bold 96px Georgia, serif';
+  x.fillText(String(value), 300, 132);
+  x.font = 'bold 34px Georgia, serif';
+  x.fillText(String(value), c.width - 60, 52);
+  x.fillText(String(value), c.width - 60, c.height - 48);
+  // the value on the band too, white, turned
+  x.save();
+  x.translate(48, 128);
+  x.rotate(-Math.PI / 2);
+  x.fillStyle = '#ffffff';
+  x.font = 'bold 44px Georgia, serif';
+  x.fillText(`${value} T`, 0, 2);
+  x.restore();
+  x.font = 'italic 18px Georgia, serif';
+  x.fillStyle = '#4a3f2a';
+  x.fillText('STADTGOLD · TALER', 300, 214);
   const t = new THREE.CanvasTexture(c);
   t.colorSpace = THREE.SRGBColorSpace;
   t.anisotropy = 4;

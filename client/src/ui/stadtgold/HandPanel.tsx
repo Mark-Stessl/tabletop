@@ -1,0 +1,120 @@
+// "Deine Hand": my personal inventory, open at any time in the match (also during other players'
+// turns). Money by denomination, held special cards, every property with its full deed card and the
+// management actions the rules allow right now. Opening it changes nothing in the game; it only
+// keeps my own dice locked until I close it, and tells me when my turn or a decision is waiting.
+
+import { useMemo, useState } from 'react';
+import { AnimatePresence, motion } from 'motion/react';
+import NumberFlow from '@number-flow/react';
+import { EASE_OUT, XIcon } from '../common';
+import type { SgCtx } from './ctx';
+import { AssetsPanel } from './AssetsPanel';
+import { PropertyCard } from './PropertyCard';
+import { cashBreakdown, money } from './sg';
+
+const DENOMS = [
+  { v: 200, color: '#7d55b0', kind: 'note' },
+  { v: 100, color: '#c9962a', kind: 'note' },
+  { v: 10, color: '#3f8a55', kind: 'note' },
+  { v: 5, color: '#3a78bd', kind: 'note' },
+  { v: 1, color: '#d9a93a', kind: 'coin' },
+] as const;
+
+const DECISION_PHASES = new Set(['awaitBuyDecision', 'raiseFunds', 'jailDecision', 'auction']);
+
+export function HandPanel({ ctx, onClose }: { ctx: SgCtx; onClose: () => void }) {
+  const { game, myId, me } = ctx;
+  const [sel, setSel] = useState<number | null>(null);
+  const inner: SgCtx = useMemo(() => ({ ...ctx, inspect: setSel }), [ctx]);
+  if (!me || !myId) return null;
+  const b = cashBreakdown(me.cash);
+  const mine = game.current === myId && game.phase !== 'gameOver';
+  const rollDue = mine && game.phase === 'awaitRoll';
+  const decision =
+    (mine && DECISION_PHASES.has(game.phase) && game.phase !== 'auction') ||
+    (game.phase === 'auction' && !!game.auction?.participants.includes(myId) && !game.auction.passed.includes(myId));
+
+  return (
+    <motion.div
+      className="sg-hand-backdrop"
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      exit={{ opacity: 0, transition: { duration: 0.15 } }}
+      onClick={(e) => e.target === e.currentTarget && onClose()}
+    >
+      <motion.section
+        className="sg-hand glass"
+        role="dialog"
+        aria-label="Deine Hand"
+        initial={{ opacity: 0, y: 24, scale: 0.97 }}
+        animate={{ opacity: 1, y: 0, scale: 1 }}
+        exit={{ opacity: 0, y: 16, scale: 0.98, transition: { duration: 0.15 } }}
+        transition={{ duration: 0.28, ease: EASE_OUT }}
+      >
+        <header className="sg-hand__head">
+          <h2>Deine Hand</h2>
+          <button type="button" className="icon-btn" onClick={onClose} aria-label="Hand schließen (Esc)">
+            <XIcon />
+          </button>
+        </header>
+
+        <AnimatePresence>
+          {(rollDue || decision) && (
+            <motion.div
+              className="sg-hand__notice"
+              initial={{ opacity: 0, height: 0 }}
+              animate={{ opacity: 1, height: 'auto' }}
+              exit={{ opacity: 0, height: 0 }}
+            >
+              <strong>{rollDue ? 'Du bist dran!' : 'Eine Entscheidung wartet auf dich'}</strong>
+              <span>{rollDue ? 'Schau in Ruhe fertig – gewürfelt wird, sobald du die Hand schließt.' : 'Schließe die Hand, um zur Aktion zu gehen.'}</span>
+              <button type="button" className="btn btn--sm btn--primary" onClick={onClose}>
+                {rollDue ? 'Hand schließen & würfeln' : 'Zur Aktion'}
+              </button>
+            </motion.div>
+          )}
+        </AnimatePresence>
+
+        <div className="sg-hand__body">
+          <div className="sg-hand__money">
+            <div className="sg-hand__total">
+              <span className="muted small">Bargeld</span>
+              <NumberFlow value={me.cash} suffix=" T" />
+            </div>
+            <ul className="sg-hand__denoms">
+              {DENOMS.map((d) => (
+                <li key={d.v} style={{ '--c': d.color } as React.CSSProperties}>
+                  <span className={d.kind === 'coin' ? 'sg-hand__coin' : 'sg-hand__note'}>{d.v}</span>
+                  <span className="sg-hand__count">× {b[d.v]}</span>
+                  <span className="muted small">{money(b[d.v] * d.v)}</span>
+                </li>
+              ))}
+            </ul>
+            {me.getOutCards.length > 0 && (
+              <div className="sg-hand__special">
+                <span className="muted small">Sonderkarten</span>
+                {me.getOutCards.map((deck, i) => (
+                  <span key={i} className="sg-hand__jail" data-deck={deck}>
+                    Raus aus dem Turm ({deck === 'chance' ? 'Zufall' : 'Gemeinschaft'})
+                  </span>
+                ))}
+              </div>
+            )}
+          </div>
+          <div className="sg-hand__props">
+            <AssetsPanel ctx={inner} playerId={myId} onPickPlayer={() => {}} />
+          </div>
+          <div className="sg-hand__detail">
+            <AnimatePresence mode="wait">
+              {sel !== null ? (
+                <PropertyCard key={sel} ctx={inner} space={sel} onClose={() => setSel(null)} />
+              ) : (
+                <p className="muted small sg-hand__hint">Tippe auf eine Straße, um ihre Besitzurkunde mit allen Mieten, Baukosten und der Hypothek zu sehen.</p>
+              )}
+            </AnimatePresence>
+          </div>
+        </div>
+      </motion.section>
+    </motion.div>
+  );
+}
