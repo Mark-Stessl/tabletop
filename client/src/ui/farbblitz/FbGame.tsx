@@ -10,7 +10,7 @@ import type { FbRoomState, RoomError } from '../../net/useRoom';
 import { SoundToggle } from '../../audio/SoundToggle';
 import { play } from '../../audio/sound';
 import { startMusic, stopMusic } from '../../audio/music';
-import { EASE_OUT, HostChip, SPRING } from '../common';
+import { EASE_OUT, HostChip, SPRING, XIcon } from '../common';
 import { LeaveButton } from '../Game';
 import { SceneBoundary, SceneLoading } from '../LazyScene';
 import { FbRules } from './FbRules';
@@ -63,6 +63,22 @@ export function FbGame({ room, fb, error, myId, isHost, hostTab, onAction, onAga
       return false;
     }
   });
+  // the hint pill can be switched off (and back on in the rulebook)
+  const [hints, setHintsState] = useState(() => {
+    try {
+      return localStorage.getItem('fb-hints') !== 'off';
+    } catch {
+      return true;
+    }
+  });
+  const setHints = (on: boolean) => {
+    setHintsState(on);
+    try {
+      localStorage.setItem('fb-hints', on ? 'on' : 'off');
+    } catch {
+      /* private mode */
+    }
+  };
   const closeRules = () => {
     setRules(false);
     try {
@@ -73,7 +89,7 @@ export function FbGame({ room, fb, error, myId, isHost, hostTab, onAction, onAga
   };
   // Gnadenlos: from 20 cards a heartbeat, faster and louder the closer you get to being out
   const danger = harsh && !out && g.phase === 'playing' && !!me && me.count >= farbblitz.MERCY_LIMIT - 5 ? Math.min(1, (me.count - (farbblitz.MERCY_LIMIT - 6)) / 5) : 0;
-  const beat = Math.round(1150 - 600 * danger);
+  const beat = Math.round(1900 - 500 * danger);
   useEffect(() => {
     if (!danger) return;
     const t = setInterval(() => play('heartbeat', { strength: danger }), beat);
@@ -210,7 +226,7 @@ export function FbGame({ room, fb, error, myId, isHost, hostTab, onAction, onAga
                     : `+${g.pending} auf dich! Leg eine ${pendingText} drauf oder zieh ${g.pending} – danach darfst du noch legen.`
                   : g.drawn !== null
                     ? 'Die gezogene Karte passt – ausspielen oder behalten?'
-                    : `Du bist dran – leg eine passende Karte oder zieh${harsh ? ', bis eine passt' : ''} (Stapel oder Leertaste).`
+                    : `Du bist dran! Leg eine passende Karte oder zieh${harsh ? ', bis eine passt' : ''} (Leertaste).`
                 : `${cur?.name ?? '?'} ist dran${g.roulette ? ' (Farbroulette)' : g.deciding ? ' (hat gezogen)' : ''}`;
 
   return (
@@ -320,7 +336,7 @@ export function FbGame({ room, fb, error, myId, isHost, hostTab, onAction, onAga
             </motion.button>
           ))}
         </AnimatePresence>
-        {playing && (
+        {playing && hints && (
           <motion.div
             layout
             transition={{ layout: { duration: 0.35, ease: EASE_OUT } }}
@@ -346,6 +362,17 @@ export function FbGame({ room, fb, error, myId, isHost, hostTab, onAction, onAga
                 {status}
               </motion.span>
             </AnimatePresence>
+            <button
+              className="fb-status__x"
+              aria-label="Hinweise ausblenden"
+              title="Hinweise ausblenden"
+              onClick={() => {
+                setHints(false);
+                toast('Hinweise ausgeblendet', { description: 'Unter „Regeln“ kannst du sie wieder einschalten.' });
+              }}
+            >
+              <XIcon size={12} />
+            </button>
           </motion.div>
         )}
         {playing && me && (
@@ -389,7 +416,7 @@ export function FbGame({ room, fb, error, myId, isHost, hostTab, onAction, onAga
         )}
       </AnimatePresence>
 
-      <AnimatePresence>{rules && <FbRules key="rules" mode={g.mode} onClose={closeRules} />}</AnimatePresence>
+      <AnimatePresence>{rules && <FbRules key="rules" mode={g.mode} hints={hints} onHints={setHints} onClose={closeRules} />}</AnimatePresence>
 
       <AnimatePresence>
         {g.phase === 'gameOver' && (

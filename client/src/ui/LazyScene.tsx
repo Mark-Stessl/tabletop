@@ -17,7 +17,17 @@ export class SceneBoundary extends Component<{ fallback: ReactNode; children: Re
     console.error('[scene]', err);
   }
   render() {
-    return this.state.failed ? this.props.fallback : this.props.children;
+    if (!this.state.failed) return this.props.children;
+    return (
+      <div className="scene-failed">
+        {this.props.fallback}
+        {this.props.fallback && (
+          <button className="btn btn--secondary btn--sm" onClick={() => location.reload()}>
+            Neu laden
+          </button>
+        )}
+      </div>
+    );
   }
 }
 

@@ -37,7 +37,14 @@ const HARSH: Rule[] = [
   { tag: '25', tone: 'hot', title: 'Gnadenlos raus', text: 'Wer 25 Karten oder mehr hat, ist raus. Gewonnen hat, wer zuerst leer ist – oder als Letzter übrig bleibt.' },
 ];
 
-export function FbRules({ mode, onClose }: { mode: farbblitz.FbMode; onClose: () => void }) {
+interface Props {
+  mode: farbblitz.FbMode;
+  hints: boolean;
+  onHints: (on: boolean) => void;
+  onClose: () => void;
+}
+
+export function FbRules({ mode, hints, onHints, onClose }: Props) {
   const harsh = mode === 'gnadenlos';
   const rules = [...BASICS, ...(harsh ? HARSH : CLASSIC)];
   return (
@@ -76,6 +83,11 @@ export function FbRules({ mode, onClose }: { mode: farbblitz.FbMode; onClose: ()
             </motion.li>
           ))}
         </ul>
+        <label className="fb-rules__hints">
+          <input type="checkbox" checked={hints} onChange={(e) => onHints(e.target.checked)} />
+          <span className="fb-rules__switch" aria-hidden />
+          Hinweise am unteren Rand anzeigen
+        </label>
         <button className="btn btn--primary fb-rules__go" onClick={onClose} autoFocus>
           Los geht’s
         </button>
