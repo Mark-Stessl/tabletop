@@ -84,9 +84,6 @@ const UPRIGHT = new THREE.Quaternion();
 const knockQ = new THREE.Quaternion();
 const knockAxis = new THREE.Vector3();
 const knockArm = new THREE.Vector3();
-const rollQ = new THREE.Quaternion();
-const apex = new THREE.Vector3();
-const UP_AXIS = new THREE.Vector3(0, 1, 0);
 
 // ---- knocked over by the flying die (cosmetic: the piece keeps its field) ----------------------
 // A tiny rigid-body model: the piece tips about the rim of its foot on the side away from the die.
@@ -99,9 +96,6 @@ const COM_Y = 0.27;
 const GRAV_K = 95;
 const HIT_R = 0.64; // die half + foot radius + a little
 const LIE_WAIT = 0.6;
-/** a lying piece rolls like a cone round its apex: where foot rim and head, extended, meet */
-const APEX = HEAD_Y * PIECE_SCALE * FOOT_RADIUS / (FOOT_RADIUS - HEAD_R * PIECE_SCALE);
-const ROLL_FRICTION = 2.2;
 /** head centre / radius in world units, relative to the tipping rim */
 const HEAD_X = -RIM;
 const HEAD_H = HEAD_Y * PIECE_SCALE;
@@ -120,10 +114,6 @@ interface Knock {
   max: number;
   restFor: number;
   dir: THREE.Vector3;
-  /** roll round the apex (yaw, rad) and its speed; roll0 = speed it gets when it lands */
-  psi: number;
-  rw: number;
-  roll0: number;
   /** hit once per throw */
   hit: boolean;
 }
@@ -156,15 +146,9 @@ function stepKnock(k: Knock, dt: number): number {
       k.w += GRAV_K * (COM_Y * Math.sin(k.a) - RIM * Math.cos(k.a)) * h - k.w * 0.6 * h;
     } else if (k.phase === 'up') {
       k.w += (-120 * k.a - 14 * k.w) * h;
-      // rolls back onto its field while it rises
-      k.rw += (-110 * k.psi - 21 * k.rw) * h;
-      k.psi += k.rw * h;
     } else if (k.phase === 'rest') {
-      // rolls on, slowing down, then waits before standing up
-      k.psi += k.rw * h;
-      k.rw *= Math.exp(-ROLL_FRICTION * h);
       k.restFor += h;
-      if (k.restFor > LIE_WAIT && Math.abs(k.rw) < 0.12) k.phase = 'up';
+      if (k.restFor > LIE_WAIT) k.phase = 'up';
       continue;
     }
     k.a += k.w * h;
@@ -175,18 +159,12 @@ function stepKnock(k: Knock, dt: number): number {
       if (k.w === 0) {
         k.phase = 'rest';
         k.restFor = 0;
-        // only a piece lying flat rolls (not one leaning on a neighbour)
-        if (k.max >= LIE_ANGLE - 1e-6) k.rw = k.roll0;
-        k.roll0 = 0;
       }
     } else if (k.a <= 0) {
       // back on its foot: a little clack, then still
       k.a = 0;
       k.w = k.w < -0.8 ? -k.w * 0.25 : 0;
-      if (k.w === 0 && Math.abs(k.psi) < 0.01) {
-        k.phase = 'idle';
-        k.psi = k.rw = 0;
-      }
+      if (k.w === 0) k.phase = 'idle';
     }
   }
   return k.a;
@@ -205,7 +183,7 @@ export function Piece({ color, index, animator, legal = false, dimmed = false, o
   const dim = useRef(0);
   const legalRef = useRef(legal);
   legalRef.current = legal;
-  const knock = useRef<Knock>({ phase: 'idle', a: 0, w: 0, max: LIE_ANGLE, restFor: 0, dir: new THREE.Vector3(), psi: 0, rw: 0, roll0: 0, hit: false });
+  const knock = useRef<Knock>({ phase: 'idle', a: 0, w: 0, max: LIE_ANGLE, restFor: 0, dir: new THREE.Vector3(), hit: false });
   const baseQ = useMemo(() => new THREE.Quaternion(), []);
   const dimmedRef = useRef(dimmed);
   dimmedRef.current = dimmed;
@@ -318,7 +296,7 @@ export function Piece({ color, index, animator, legal = false, dimmed = false, o
     if (!die) k.hit = false;
     if (animator.tweens.has(key) || still) {
       k.phase = 'idle';
-      k.a = k.w = k.psi = k.rw = 0;
+      k.a = k.w = 0;
     } else if (die && !k.hit) {
       const dx = pos.x - die.x;
       const dz = pos.z - die.z;
@@ -331,30 +309,19 @@ export function Piece({ color, index, animator, legal = false, dimmed = false, o
         k.dir.set(d > 1e-4 ? dx / d : 1, 0, d > 1e-4 ? dz / d : 0);
         if (speed > 0.3) k.dir.addScaledVector(tmp.set(v.x / speed, 0, v.z / speed), 0.5).normalize();
         k.max = maxTilt(pos, k.dir, animator.positions.values());
-        // rolls the way the die was going sideways, harder hits roll further
-        const sideways = speed > 0.3 ? (v.x * k.dir.z - v.z * k.dir.x) / speed : 0;
-        k.roll0 = (sideways >= 0 ? 1 : -1) * Math.min(1.7, 0.5 + speed * 0.18);
         k.phase = 'tip';
         k.w = Math.max(k.w, Math.min(11, 1.2 + speed * 0.75));
       }
     }
     if (k.phase !== 'idle') {
       const a = stepKnock(k, dt);
-      if (a > 0 || k.psi !== 0) {
+      if (a > 0) {
         // rotate about the foot rim on the tipping side
         knockAxis.set(k.dir.z, 0, -k.dir.x);
         knockQ.setFromAxisAngle(knockAxis, a);
         knockArm.copy(k.dir).multiplyScalar(-RIM).applyQuaternion(knockQ);
         g.position.addScaledVector(k.dir, RIM).add(knockArm);
         g.quaternion.premultiply(knockQ);
-        if (k.psi !== 0) {
-          // roll round the apex on the board, past the head
-          apex.set(0, APEX, 0).applyQuaternion(knockQ).add(g.position);
-          apex.y = g.position.y;
-          rollQ.setFromAxisAngle(UP_AXIS, k.psi);
-          g.position.sub(apex).applyQuaternion(rollQ).add(apex);
-          g.quaternion.premultiply(rollQ);
-        }
       }
     }
     const sq = animator.tweenSquash(key);
