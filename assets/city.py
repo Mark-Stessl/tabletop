@@ -285,17 +285,22 @@ g.disc(0, 0, PARK_R, 0.0072, P['grass'], seg=72)
 g.ring(0, 0, 0.9, 1.04, 0.0078, P['path'], seg=56)
 for rz in (0, math.pi / 2):
     g.box(0, 0, 0.0074, 2 * PARK_R - 0.05, 0.2, 0.0004, P['path'], rz=rz)
-for (fx, fy), c in zip(((0.58, 0.58), (-0.58, 0.58), (-0.58, -0.58), (0.58, -0.58)), (P['pink'], P['yellow'], P['lav'], P['red'])):
-    g.disc(fx, fy, 0.26, 0.0079, P['lawn'], seg=20)
+for (fx, fy), c in zip(((0.92, 0.92), (-0.92, 0.92), (-0.92, -0.92), (0.92, -0.92)), (P['pink'], P['yellow'], P['lav'], P['red'])):
+    g.disc(fx, fy, 0.2, 0.0079, P['lawn'], seg=20)
     for k in range(7):
         a = k / 7 * math.tau
-        g.sphere(fx + math.cos(a) * 0.15, fy + math.sin(a) * 0.15, 0.02, 0.035, c, sz=0.7, seg=6)
-    g.sphere(fx, fy, 0.025, 0.045, c, sz=0.7, seg=6)
-g.cyl(0, 0, 0.007, 0.34, 0.045, P['stone'], seg=28)
-g.disc(0, 0, 0.29, 0.053, P['water'], seg=28)
-g.cyl(0, 0, 0.05, 0.05, 0.08, P['stone'], seg=12)
-g.cyl(0, 0, 0.13, 0.12, 0.02, P['stone'], seg=16)
-collide(0, 0, 0.68, 0.68, 0.06)
+        g.sphere(fx + math.cos(a) * 0.12, fy + math.sin(a) * 0.12, 0.02, 0.032, c, sz=0.7, seg=6)
+    g.sphere(fx, fy, 0.025, 0.042, c, sz=0.7, seg=6)
+# the bank's plinth: a wide fountain basin with a stepped stone base the big piggy bank stands on
+g.cyl(0, 0, 0.007, 0.86, 0.03, P['stone2'], seg=48)
+g.cyl(0, 0, 0.037, 0.8, 0.04, P['stone'], seg=48)
+g.disc(0, 0, 0.74, 0.078, P['water'], seg=48)
+g.cyl(0, 0, 0.07, 0.62, 0.05, P['stone'], seg=40)
+g.cyl(0, 0, 0.12, 0.6, 0.012, P['gold'], seg=40)
+for k in range(8):
+    a = (k + 0.5) / 8 * math.tau
+    g.cyl(math.cos(a) * 0.7, math.sin(a) * 0.7, 0.07, 0.025, 0.06, P['stone2'], seg=8)
+collide(0, 0, 1.7, 1.7, 0.13)
 # roads: ring, four avenues, the downtown grid; sidewalks along them
 g.ring(0, 0, ROAD_R0 - 0.05, ROAD_R0, 0.0084, P['walk'], seg=96)
 g.ring(0, 0, ROAD_R1, ROAD_R1 + 0.06, 0.0084, P['walk'], seg=96)
@@ -359,14 +364,26 @@ b = B()
 
 def tree(x, y, s=1.0, kind=None):
     kind = kind or rng.choice(('round', 'round', 'cone', 'double'))
-    leaf = rng.choice((P['leaf'], P['leaf2'], P['leaf3'], P['leaf'], P['autumn']))
-    b.cyl(x, y, 0, 0.022 * s, 0.14 * s, P['wood'], seg=6)
+    leaf = rng.choice((P['leaf'], P['leaf2'], P['leaf3'], P['leaf'], P['leaf3']))
+    shade = rng.choice((P['leaf3'], P['leaf'])) if leaf is not P['leaf3'] else P['leaf']
+    b.cyl(x, y, 0, 0.02 * s, 0.16 * s, P['dwood'], seg=7, r2=0.014 * s)
     if kind == 'round':
-        b.sphere(x, y, 0.21 * s, 0.11 * s, leaf, seg=9)
-        top = 0.32 * s
+        # a full crown of overlapping leaf clusters in two greens, with a couple of branches
+        for k in range(2):
+            a = rng.uniform(0, math.tau)
+            b.box(x + math.cos(a) * 0.03 * s, y + math.sin(a) * 0.03 * s, 0.13 * s, 0.07 * s, 0.012 * s, 0.012 * s, P['dwood'], rz=a)
+        b.sphere(x, y, 0.23 * s, 0.1 * s, leaf, seg=10)
+        for k in range(5):
+            a = k / 5 * math.tau + rng.uniform(-0.3, 0.3)
+            r = rng.uniform(0.055, 0.075) * s
+            b.sphere(x + math.cos(a) * 0.07 * s, y + math.sin(a) * 0.07 * s, rng.uniform(0.19, 0.27) * s, r, shade if k % 2 else leaf, seg=8)
+        b.sphere(x + rng.uniform(-0.02, 0.02) * s, y, 0.31 * s, 0.065 * s, leaf, seg=8)
+        top = 0.38 * s
     elif kind == 'cone':
-        b.cyl(x, y, 0.09 * s, 0.1 * s, 0.3 * s, leaf, seg=8, r2=0.0)
-        top = 0.39 * s
+        # a fir: three tiers
+        for k in range(3):
+            b.cyl(x, y, (0.07 + k * 0.09) * s, (0.11 - k * 0.025) * s, (0.16 - k * 0.025) * s, P['leaf3'] if k % 2 == 0 else leaf, seg=9, r2=0.0)
+        top = 0.4 * s
     elif kind == 'palm':
         b.cyl(x, y, 0, 0.016 * s, 0.34 * s, P['wood'], seg=6, r2=0.011 * s)
         for k in range(6):
@@ -405,8 +422,9 @@ for i in range(20):
     r = 1.55 + rng.uniform(-0.05, 0.08)
     tree(math.cos(a) * r, math.sin(a) * r, rng.uniform(0.95, 1.2) * S)
 for k in range(4):
-    a = k * math.pi / 2 + math.pi / 4
-    b.box(math.cos(a) * 1.2, math.sin(a) * 1.2, 0, 0.22, 0.06, 0.04, P['wood'], rz=a + math.pi / 2)
+    for da in (-0.3, 0.3):
+        a = k * math.pi / 2 + math.pi / 4 + da
+        b.box(math.cos(a) * 1.1, math.sin(a) * 1.1, 0, 0.18, 0.05, 0.035, P['wood'], rz=a + math.pi / 2)
 for k in range(2):
     hl, hw = PL_IN[k]
     for su in (-1, 1):
@@ -415,20 +433,7 @@ for k in range(2):
                 lamp(*plaza_pt(k, su * (hl - 0.04), sv * (hw - 0.04)))
     for sv in (-1, 1):
         lamp(*plaza_pt(k, 0, sv * (hw - 0.04)))
-# traffic
-for i in range(16):
-    a = i / 16 * math.tau + rng.uniform(-0.1, 0.1)
-    r = ROAD_R0 + 0.075 if i % 2 else ROAD_R1 - 0.075
-    car(math.cos(a) * r, math.sin(a) * r, a + (math.pi / 2 if i % 2 else -math.pi / 2))
-for k in range(4):
-    a = k * math.pi / 2
-    for s in (2.6, 3.3):
-        side = rng.choice((-1, 1))
-        car(math.cos(a) * s - math.sin(a) * side * 0.08, math.sin(a) * s + math.cos(a) * side * 0.08, a + (0 if side < 0 else math.pi))
-for v in DT_ST:
-    for s in (2.2, 3.5):
-        car(v + 0.05, s, math.pi / 2, P['yellow'])
-        car(s, v - 0.05, 0)
+# traffic moves in the game (city_car_* along TRAFFIC routes, written to cityLife.ts)
 # avenue trees (where there is land beside the road)
 for k in range(4):
     a = k * math.pi / 2
@@ -457,12 +462,29 @@ def rowhouse(x, y, rz, w, d, floors, wall=None, shop=0.5):
     b.box(0, 0, H, w + 0.016, d + 0.016, 0.02, P['white'])
     yf = -d / 2
     n = max(1, round(w / 0.12))
+    shutters = rng.random() < 0.35
+    balcony = rng.random() < 0.4
     for f in range(1, floors):
         z = f * FLC + 0.06
         b.box(0, yf - 0.002, z - 0.013, w * 0.9, 0.008, 0.011, P['white'])
         for k in range(n):
             lx = (k - (n - 1) / 2) * (w * 0.8 / n)
-            b.box(lx, yf - 0.004, z, 0.05, 0.008, 0.1, P['warm'] if rng.random() < 0.25 else P['glass'])
+            b.box(lx, yf - 0.002, z - 0.006, 0.064, 0.006, 0.112, P['white'])           # frame
+            b.box(lx, yf - 0.006, z, 0.05, 0.004, 0.1, P['warm'] if rng.random() < 0.25 else P['glass'])
+            b.box(lx, yf - 0.0085, z, 0.005, 0.002, 0.1, P['white'])                  # glazing bars
+            b.box(lx, yf - 0.0085, z + 0.06, 0.05, 0.002, 0.005, P['white'])
+            b.box(lx, yf - 0.012, z - 0.012, 0.074, 0.02, 0.008, P['stone'])          # sill
+            if shutters:
+                for s_ in (-1, 1):
+                    b.box(lx + s_ * 0.042, yf - 0.006, z, 0.018, 0.006, 0.1, roofc)
+        if balcony and f % 2 == 1 and w > 0.2:
+            bw = w * 0.62
+            b.box(0, yf - 0.03, z - 0.018, bw, 0.06, 0.01, P['stone'])
+            b.box(0, yf - 0.058, z - 0.008, bw, 0.004, 0.045, P['iron'])
+            for s_ in (-1, 1):
+                b.box(s_ * bw / 2, yf - 0.03, z - 0.008, 0.004, 0.06, 0.045, P['iron'])
+            if rng.random() < 0.6:
+                b.sphere(bw * 0.35, yf - 0.03, z + 0.01, 0.018, rng.choice((P['leaf'], P['pink'], P['leaf2'])), seg=6)
     if rng.random() < shop:
         b.box(-w * 0.12, yf - 0.004, 0.04, w * 0.6, 0.008, 0.12, P['warm'])
         b.box(w * 0.34, yf - 0.004, 0.03, 0.055, 0.008, 0.14, P['wood'])
@@ -481,6 +503,12 @@ def rowhouse(x, y, rz, w, d, floors, wall=None, shop=0.5):
     if kind == 'gable':
         rh = 0.11 + d * 0.28
         b.gable(0, 0, z0, w, d, rh, roofc, over=0.014)
+        if w > 0.2 and rng.random() < 0.6:
+            # dormer on the street side of the roof
+            dy = -d * 0.2
+            b.box(0, dy, z0 + rh * 0.15, 0.075, 0.07, 0.075, wall)
+            b.gable(0, dy, z0 + rh * 0.15 + 0.075, 0.07, 0.085, 0.04, roofc, rz=math.pi / 2, over=0.008)
+            b.box(0, dy - 0.037, z0 + rh * 0.15 + 0.018, 0.042, 0.004, 0.045, P['glass'])
     elif kind in ('front', 'step'):
         rh = 0.13 + w * 0.5
         if kind == 'front':
@@ -1048,8 +1076,30 @@ for o in list(col.objects):
 GLASS = b.take([P[k] for k in ('glass', 'g1', 'g2', 'g3', 'g4', 'g5')])
 LIT = b.take([P[k] for k in ('warm', 'lamp')])
 METAL = b.take([P[k] for k in ('iron', 'frame', 'frame2', 'gold')])
+# a car (body tinted per car in the game, details untinted) and a pedestrian, modelled at the origin
+CB, CD = B(), B()
+CB.box(0, 0, 0.014, 0.16, 0.074, 0.03, P['white'])
+CB.box(-0.012, 0, 0.044, 0.088, 0.066, 0.028, P['white'])
+CB.box(0.06, 0, 0.03, 0.04, 0.072, 0.016, P['white'])
+CD.box(-0.012, 0, 0.046, 0.09, 0.068, 0.022, P['glass'])
+CD.box(-0.012, 0, 0.068, 0.07, 0.06, 0.006, P['frame2'])
+for sx in (-0.05, 0.05):
+    for sy in (-0.036, 0.036):
+        CD.cyl(sx, sy, 0.016, 0.016, 0.014, P['iron'], seg=10, axis='y')
+for sy in (-0.026, 0.026):
+    CD.box(0.081, sy, 0.03, 0.004, 0.014, 0.01, P['lamp'])
+    CD.box(-0.081, sy, 0.03, 0.004, 0.014, 0.01, P['red'])
+PB, PD = B(), B()
+PB.box(0, 0, 0.032, 0.022, 0.014, 0.03, P['white'])          # torso (tinted)
+PD.box(-0.006, 0, 0, 0.009, 0.01, 0.032, P['navy'])          # legs
+PD.box(0.006, 0, 0, 0.009, 0.01, 0.032, P['navy'])
+PD.sphere(0, 0, 0.072, 0.011, P['peach'], seg=8)
+made_life = [CB.done('city_car_body', col), CD.done('city_car_detail', col), PB.done('city_person_body', col), PD.done('city_person_detail', col)]
+for o in made_life:
+    o.location = (0, 0, -5)  # parked out of sight in the .blend; the game places every instance
+
 made = [GROUND.done('city_ground', col), b.done('city_blocks', col), wheel.done('city_wheel', col), WATER.done('city_water', col),
-        GLASS.done('city_glass', col), LIT.done('city_lit', col), METAL.done('city_metal', col)]
+        GLASS.done('city_glass', col), LIT.done('city_lit', col), METAL.done('city_metal', col)] + made_life
 made[2].location = (WX, WY, WH_)  # hub: the game turns it around its local y (three: z)
 
 bpy.ops.object.select_all(action='DESELECT')
@@ -1058,6 +1108,46 @@ for o in made:
 bpy.context.view_layer.objects.active = made[0]
 bpy.ops.export_scene.gltf(filepath=os.path.abspath(OUT_GLB), use_selection=True, export_materials='NONE', export_yup=True,
                           export_apply=True, export_vertex_color='ACTIVE', export_normals=False)
+
+# routes for the moving cars and people (Blender x, y; three z = -y): loops, and lines that end at the
+# board edge (traffic fades in / out there)
+def ring_pts(r, n=72, rev=False):
+    pts = [(math.cos(i / n * math.tau) * r, math.sin(i / n * math.tau) * r) for i in range(n)]
+    return pts[::-1] if rev else pts
+CAR_ROUTES = [('loop', ring_pts(ROAD_R0 + 0.075)), ('loop', ring_pts(ROAD_R1 - 0.075, rev=True))]
+for k in range(4):
+    a = k * math.pi / 2
+    ca, sa = math.cos(a), math.sin(a)
+    for side in (-1, 1):
+        o = side * 0.08
+        p0 = (ca * (ROAD_R1 - 0.02) - sa * o, sa * (ROAD_R1 - 0.02) + ca * o)
+        p1 = (ca * (LIMIT - 0.05) - sa * o, sa * (LIMIT - 0.05) + ca * o)
+        CAR_ROUTES.append(('line', [p0, p1] if side < 0 else [p1, p0]))
+for v in DT_ST:
+    for side in (-1, 1):
+        o = side * 0.05
+        CAR_ROUTES.append(('line', [(v + o, LIMIT - 0.05), (v + o, AVE + 0.06)][::side]))
+        CAR_ROUTES.append(('line', [(LIMIT - 0.05, v + o), (AVE + 0.06, v + o)][::side]))
+WALK_ROUTES = [('loop', ring_pts(0.97, 56)), ('loop', ring_pts(0.97, 56, rev=True)), ('loop', ring_pts(ROAD_R0 - 0.025)),
+               ('loop', ring_pts(ROAD_R1 + 0.03, rev=True))]
+for k in range(4):
+    a = k * math.pi / 2
+    ca, sa = math.cos(a), math.sin(a)
+    for side in (-1, 1):
+        o = side * (AVE + 0.035)
+        p0 = (ca * (ROAD_R1 + 0.05) - sa * o, sa * (ROAD_R1 + 0.05) + ca * o)
+        p1 = (ca * (LIMIT - 0.05) - sa * o, sa * (LIMIT - 0.05) + ca * o)
+        WALK_ROUTES.append(('line', [p0, p1] if side > 0 else [p1, p0]))
+def ts_routes(name, routes):
+    out = [f'export const {name}: readonly {{ loop: boolean; pts: readonly (readonly [number, number])[] }}[] = [']
+    for kind, pts in routes:
+        out.append(f"  {{ loop: {'true' if kind == 'loop' else 'false'}, pts: [{', '.join(f'[{x:.3f}, {-y:.3f}]' for x, y in pts)}] }},")
+    out.append('];')
+    return out
+life = ['// Generated by assets/city.py: routes of the moving cars and pedestrians in the centre city,',
+        '// [x, z] in city units (three.js coordinates, before CITY_K).'] + ts_routes('CAR_ROUTES', CAR_ROUTES) + ts_routes('WALK_ROUTES', WALK_ROUTES)
+with open(os.path.abspath(os.path.join(ROOT, '..', 'client', 'src', 'scene', 'stadtgold', 'cityLife.ts')), 'w', encoding='utf8', newline='\n') as f:
+    f.write('\n'.join(life) + '\n')
 
 lines = ['// Generated by assets/city.py: static dice colliders for the centre city (boxes standing on the',
          '// board). [x, z, halfWidth, halfDepth, height, yaw] in board units, three.js coordinates.',

@@ -4,6 +4,7 @@
 // with its slowly turning Ferris wheel and a lighthouse, the stadium, villas and the beach square
 // (community deck). Vertex-coloured, flat shaded (the file carries no normals), four draw calls;
 // the harbour water is its own mesh with glossy, gently moving waves (a scrolling normal map).
+// Glass, lit windows and steel have their own materials; cars, people and birds move (SgCityLife).
 // The dice bump into its buildings (cityColliders.ts, used by ../dice2/physics.ts).
 
 import { useMemo, useRef } from 'react';
@@ -13,7 +14,8 @@ import { useGLTF } from '@react-three/drei';
 import cityUrl from './models/city.glb?url';
 import piggyUrl from './models/piggy.glb?url';
 import type { SgAnimator } from './animator';
-import { CITY_K, PRINT_Y } from './geometry';
+import { CITY_K, PIGGY_BASE, PIGGY_K, PRINT_Y } from './geometry';
+import { SgCityLife } from './SgCityLife';
 
 const cityMat = new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 0.78 });
 // glass panes reflect the sky, lit windows and lamps glow warm, steel (cranes, frames, rails, gilding) shines
@@ -111,6 +113,7 @@ export function SgCity() {
       {nodes.city_metal && <mesh geometry={nodes.city_metal.geometry} material={metalMat} castShadow receiveShadow />}
       <mesh ref={wheel} geometry={nodes.city_wheel!.geometry} material={cityMat} position={hub} castShadow />
       {water && <mesh geometry={water} material={waterMat} receiveShadow />}
+      <SgCityLife nodes={nodes} />
     </group>
   );
 }
@@ -148,13 +151,13 @@ export function SgPiggy({ animator }: { animator?: SgAnimator }) {
     const v = (now - (animator?.piggyOut ?? -1e9)) / 450;
     const hop = v >= 0 && v < 1 ? Math.sin(v * Math.PI) * 0.12 : 0;
     const breathe = 1 + Math.sin(t * 1.6) * 0.012;
-    g.scale.set(1 + hit * 0.14, breathe - hit * 0.16, 1 + hit * 0.14);
-    g.position.y = PRINT_Y + hop;
+    g.scale.set(PIGGY_K * (1 + hit * 0.14), PIGGY_K * (breathe - hit * 0.16), PIGGY_K * (1 + hit * 0.14));
+    g.position.y = PIGGY_BASE + hop * PIGGY_K;
     piggyMat.emissiveIntensity = hit * 0.9;
   });
   if (!geo) return null;
   return (
-    <group ref={body} position={[0, PRINT_Y, 0]}>
+    <group ref={body} position={[0, PIGGY_BASE, 0]} scale={PIGGY_K}>
       <mesh geometry={geo} material={piggyMat} castShadow receiveShadow />
     </group>
   );

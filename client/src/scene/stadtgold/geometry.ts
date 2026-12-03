@@ -236,8 +236,12 @@ export const HOUSE_SOLIDS: Solid[] = LANDMARK_SOLIDS.filter((l) => hasHouseStrip
   return { x, z, hw: r.w / 2, hd: HOUSE_STRIP / 2, top: PRINT_Y + 1.25 * BOARD_K, yaw: r.yaw };
 });
 /** the piggy bank in the middle of the park (models/piggy.glb, assets/piggy.py): bank payments go in at its slot */
-export const PIGGY_SOLID: Solid = { x: 0, z: 0, hw: 0.56, hd: 0.56, top: PRINT_Y + 1.0, yaw: 0 };
-export const PIGGY_SLOT: Vec3 = [0, PRINT_Y + 1.0, 0];
+/** the piggy bank is drawn this much larger than its model: a big centrepiece on the fountain plinth */
+export const PIGGY_K = 1.8;
+/** top of the plinth it stands on (assets/city.py, times CITY_K) */
+export const PIGGY_BASE = PRINT_Y + 0.132 * 1.2;
+export const PIGGY_SOLID: Solid = { x: 0, z: 0, hw: 0.56 * PIGGY_K, hd: 0.56 * PIGGY_K, top: PIGGY_BASE + PIGGY_K, yaw: 0 };
+export const PIGGY_SLOT: Vec3 = [0, PIGGY_BASE + PIGGY_K, 0];
 /** the city's buildings (cityColliders.ts is in the original units, drawn CITY_K larger) */
 export const CITY_SOLIDS: Solid[] = CITY_COLLIDERS.map(([x, z, hw, hd, h, yaw]) => ({
   x: x * CITY_K,
