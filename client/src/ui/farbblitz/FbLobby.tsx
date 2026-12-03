@@ -50,8 +50,11 @@ export function FbLobby({ room, seats, mode, onMode, playerId, isHost, hostTab, 
     else toast('Link zum Teilen', { description: link, duration: 10_000 });
   }
 
+  const harsh = mode === 'gnadenlos';
+  const CODE_COLORS = ['#e0413a', '#f2b51d', '#2f9e5b', '#2f6fd6'];
+
   return (
-    <div className="lobby">
+    <div className="lobby fbl" data-mode={mode}>
       <div className="lobby__top">
         <button className="btn btn--ghost btn--sm" onClick={onLeave}>
           <DoorIcon size={15} /> Zurück zur Spieleauswahl
@@ -63,30 +66,57 @@ export function FbLobby({ room, seats, mode, onMode, playerId, isHost, hostTab, 
       </div>
 
       <motion.section
-        className="panel lobby__panel"
-        initial={{ opacity: 0, y: 10, scale: 0.98 }}
+        className="fbl__table"
+        initial={{ opacity: 0, y: 14, scale: 0.97 }}
         animate={{ opacity: 1, y: 0, scale: 1 }}
-        transition={{ duration: 0.25, ease: EASE_OUT }}
+        transition={{ duration: 0.35, ease: EASE_OUT }}
       >
-        <p className="eyebrow">Farbblitz · Raumcode</p>
-        <div className="room-code" aria-label={`Raumcode ${room.code.split('').join(' ')}`}>
-          {room.code.split('').map((ch, i) => (
-            <span key={i}>{ch}</span>
-          ))}
+        {/* header: the lightning band with the game name */}
+        <header className="fbl__head">
+          <svg className="fbl__band" viewBox="0 0 600 90" preserveAspectRatio="none" aria-hidden>
+            <path d="M0 30 L250 22 L238 44 L600 34 L600 60 L330 66 L342 46 L0 58 Z" />
+          </svg>
+          <h1 className="fbl__title">
+            <svg viewBox="0 0 48 48" aria-hidden>
+              <path d="M28 4 10 27h12l-4 17 20-25H26Z" />
+            </svg>
+            Farbblitz
+          </h1>
+        </header>
+
+        {/* the room code as four cards */}
+        <div className="fbl__code-wrap">
+          <p className="fbl__label">Raumcode</p>
+          <div className="fbl__code" aria-label={`Raumcode ${room.code.split('').join(' ')}`}>
+            {room.code.split('').map((ch, i) => (
+              <motion.span
+                key={i}
+                className="fbl__code-card"
+                style={{ ['--cc' as string]: CODE_COLORS[i % 4], ['--tilt' as string]: `${(i - 1.5) * 4}deg` }}
+                initial={{ opacity: 0, y: -30, rotateY: 90 }}
+                animate={{ opacity: 1, y: 0, rotateY: 0 }}
+                transition={{ delay: 0.1 + i * 0.07, type: 'spring', duration: 0.5, bounce: 0.35 }}
+              >
+                <i aria-hidden>{ch}</i>
+                {ch}
+                <i aria-hidden>{ch}</i>
+              </motion.span>
+            ))}
+          </div>
+          <button className="fb-pill-btn fbl__copy" onClick={copyLink}>
+            <LinkIcon size={15} /> Einladungslink kopieren
+          </button>
         </div>
-        <button className="btn btn--secondary btn--sm copy-btn" onClick={copyLink}>
-          <LinkIcon size={15} /> Einladungslink kopieren
-        </button>
 
         {/* the rules: the host picks, everybody sees */}
-        <div className="fb-modes" role="radiogroup" aria-label="Spielmodus">
+        <div className="fbl__modes" role="radiogroup" aria-label="Spielmodus">
           {MODES.map((m) => (
             <button
               key={m.id}
               type="button"
               role="radio"
               aria-checked={mode === m.id}
-              className="fb-mode"
+              className="fbl__mode"
               data-mode={m.id}
               data-on={mode === m.id || undefined}
               disabled={!isHost}
@@ -96,52 +126,66 @@ export function FbLobby({ room, seats, mode, onMode, playerId, isHost, hostTab, 
                 onMode(m.id);
               }}
             >
-              {mode === m.id && <motion.span layoutId="fb-mode-pill" className="fb-mode__pill" transition={SPRING} />}
-              <span className="fb-mode__title">{m.title}</span>
-              <span className="fb-mode__text">{m.text}</span>
+              <span className="fbl__mode-art" aria-hidden>
+                {m.id === 'classic' ? (
+                  <>
+                    <b style={{ background: '#e0413a' }} />
+                    <b style={{ background: '#f2b51d' }} />
+                    <b style={{ background: '#2f9e5b' }} />
+                    <b style={{ background: '#2f6fd6' }} />
+                  </>
+                ) : (
+                  <span className="fbl__mode-ten">+10</span>
+                )}
+              </span>
+              <span className="fbl__mode-title">{m.title}</span>
+              <span className="fbl__mode-text">{m.text}</span>
+              {mode === m.id && (
+                <motion.span layoutId="fbl-mode-check" className="fbl__mode-check" transition={SPRING}>
+                  Gewählt
+                </motion.span>
+              )}
             </button>
           ))}
         </div>
 
-        <ul className="seats" aria-label="Plätze">
+        {/* six seats: card backs that flip over when somebody sits down */}
+        <ul className="fbl__seats" aria-label="Plätze">
           {FB_SEAT_COLORS.map((color) => {
             const s = seats.find((x) => x.color === color);
             return (
-              <li key={color} className="seat-slot">
+              <li key={color} className="fbl__slot" style={seatStyle(color)}>
                 <AnimatePresence mode="popLayout" initial={false}>
                   {s ? (
                     <motion.div
                       key={s.id}
-                      className="seat"
+                      className="fbl__seat"
                       data-me={s.id === playerId || undefined}
-                      style={seatStyle(s.color)}
-                      initial={{ opacity: 0, scale: 0.94, y: 6 }}
-                      animate={{ opacity: 1, scale: 1, y: 0 }}
-                      exit={{ opacity: 0, scale: 0.96, transition: { duration: 0.15 } }}
-                      transition={SPRING}
+                      initial={{ rotateY: -90, opacity: 0 }}
+                      animate={{ rotateY: 0, opacity: 1 }}
+                      exit={{ rotateY: 90, opacity: 0, transition: { duration: 0.15 } }}
+                      transition={{ type: 'spring', duration: 0.45, bounce: 0.25 }}
                     >
-                      <span className="seat__token" aria-hidden />
-                      <div className="seat__body">
-                        <div className="seat__name">
+                      <span className="fbl__avatar" aria-hidden>
+                        {s.isBot ? <BotIcon size={16} /> : s.name.slice(0, 1).toUpperCase()}
+                      </span>
+                      <div className="fbl__seat-body">
+                        <div className="fbl__seat-name">
                           <span className="truncate">{s.name}</span>
-                          {s.id === playerId && <span className="tag tag--me">Du</span>}
                         </div>
-                        <div className="seat__meta">
+                        <div className="fbl__seat-tags">
+                          {s.id === playerId && <span className="fbl__tag" data-tone="me">Du</span>}
                           {s.id === room.hostId && (
-                            <span className="tag tag--host" title="Host">
-                              <CrownIcon size={11} /> Host
+                            <span className="fbl__tag" data-tone="host">
+                              <CrownIcon size={10} /> Host
                             </span>
                           )}
-                          {s.isBot && (
-                            <span className="tag">
-                              <BotIcon size={11} /> Bot
-                            </span>
-                          )}
+                          {s.isBot && <span className="fbl__tag">Bot</span>}
                         </div>
                       </div>
                       {!s.isBot && <span className="conn-dot" data-on={s.connected || undefined} title={s.connected ? 'Online' : 'Getrennt'} />}
                       {isHost && s.id !== playerId && (
-                        <button className="icon-btn seat__remove" onClick={() => onRemove(s.id)} aria-label={`${s.name} entfernen`} title="Entfernen">
+                        <button className="icon-btn fbl__remove" onClick={() => onRemove(s.id)} aria-label={`${s.name} entfernen`} title="Entfernen">
                           <XIcon />
                         </button>
                       )}
@@ -149,19 +193,20 @@ export function FbLobby({ room, seats, mode, onMode, playerId, isHost, hostTab, 
                   ) : (
                     <motion.div
                       key={`empty-${color}`}
-                      className="seat seat--empty"
-                      style={seatStyle(color)}
-                      initial={{ opacity: 0 }}
-                      animate={{ opacity: 1 }}
-                      exit={{ opacity: 0, transition: { duration: 0.1 } }}
-                      transition={{ duration: 0.2 }}
+                      className="fbl__seat fbl__seat--empty"
+                      initial={{ rotateY: 90, opacity: 0 }}
+                      animate={{ rotateY: 0, opacity: 1 }}
+                      exit={{ rotateY: -90, opacity: 0, transition: { duration: 0.12 } }}
+                      transition={{ duration: 0.25, ease: EASE_OUT }}
                     >
-                      <span className="seat__token seat__token--empty" aria-hidden />
-                      <div className="seat__body">
-                        <div className="seat__name seat__name--empty">Freier Platz</div>
-                      </div>
+                      <span className="fbl__back" aria-hidden>
+                        <svg viewBox="0 0 48 48">
+                          <path d="M28 4 10 27h12l-4 17 20-25H26Z" />
+                        </svg>
+                      </span>
+                      <span className="fbl__free">Freier Platz</span>
                       {isHost && color === firstEmpty && (
-                        <button className="btn btn--ghost btn--sm seat__add" onClick={onAddBot} aria-label="Bot hinzufügen" title="Bot hinzufügen">
+                        <button className="fb-pill-btn fbl__add" onClick={onAddBot} aria-label="Bot hinzufügen" title="Bot hinzufügen">
                           <PlusIcon size={14} /> Bot
                         </button>
                       )}
@@ -173,28 +218,32 @@ export function FbLobby({ room, seats, mode, onMode, playerId, isHost, hostTab, 
           })}
         </ul>
 
-        <div className="lobby__footer">
+        <div className="fbl__footer">
           {isHost ? (
             <>
-              <button
-                className="btn btn--primary btn--lg btn--shine"
+              <motion.button
+                className="fbl__start"
                 data-ready={canStart || undefined}
                 disabled={!canStart}
+                whileTap={canStart ? { scale: 0.96 } : undefined}
                 onClick={() => {
                   play('click');
                   onStart();
                 }}
               >
-                Spiel starten
-              </button>
-              <p className="muted small">
+                <svg viewBox="0 0 48 48" aria-hidden>
+                  <path d="M28 4 10 27h12l-4 17 20-25H26Z" />
+                </svg>
+                {harsh ? 'Gnadenlos starten' : 'Spiel starten'}
+              </motion.button>
+              <p className="fbl__hint">
                 {count < FB_MIN_PLAYERS
                   ? 'Mindestens 2 Spieler – lade jemanden ein oder füge einen Bot hinzu.'
                   : `${count} von ${FB_MAX_PLAYERS} Plätzen besetzt.`}
               </p>
             </>
           ) : (
-            <div className="waiting">
+            <div className="waiting fbl__hint">
               <span className="waiting__dots" aria-hidden>
                 <i />
                 <i />
