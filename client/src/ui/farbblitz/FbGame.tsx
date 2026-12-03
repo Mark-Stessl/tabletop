@@ -10,7 +10,6 @@ import type { FbRoomState, RoomError } from '../../net/useRoom';
 import { SoundToggle } from '../../audio/SoundToggle';
 import { play } from '../../audio/sound';
 import { startMusic, stopMusic } from '../../audio/music';
-import { say } from '../../audio/voice';
 import { EASE_OUT, HostChip, SPRING } from '../common';
 import { LeaveButton } from '../Game';
 import { SceneBoundary, SceneLoading } from '../LazyScene';
@@ -133,7 +132,6 @@ export function FbGame({ room, fb, error, myId, isHost, hostTab, onAction, onAga
         });
       } else if (e.type === 'won') {
         play(e.player === myId ? 'finish' : 'gameOver');
-        setTimeout(() => say(e.player === myId ? 'Gewonnen! Glückwunsch!' : `${name(e.player)} gewinnt!`), 900);
       }
     }
     if (myTurn && !wasMyTurn.current) play('yourTurn');

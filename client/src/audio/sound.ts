@@ -36,6 +36,9 @@ export type SoundName =
   // ---- Stadtgold ----
   | 'coins' // money changes hands (opts.strength = amount, 0..1)
   | 'card' // a chance/community card is drawn or flipped
+  // ---- Farbblitz ----
+  | 'riffle' // a half deck riffled back together (one shuffle pass, ~0.55 s)
+  | 'deal' // one card flicked off the pile and landing in a hand ~0.6 s later
   | 'build' // a house or hotel is placed (opts.note = 1 for a hotel)
   | 'step' // character footstep (opts.note = voice family index, see VOICE_FAMILIES)
   | 'cheer' // character reacts happily
@@ -324,7 +327,7 @@ if (typeof window !== 'undefined') {
 // ---------------------------------------------------------------------------------------------
 // voice management: limits, rate limits, ducking
 
-type Group = 'dice' | 'hand' | 'tap' | 'hit' | 'air' | 'music' | 'ui' | 'money' | 'char';
+type Group = 'dice' | 'hand' | 'tap' | 'hit' | 'air' | 'music' | 'ui' | 'money' | 'char' | 'cards';
 
 /** max = concurrent voices, gap = minimum seconds between two starts (closer ones are dropped) */
 const GROUPS: Record<Group, { max: number; gap: number }> = {
@@ -337,6 +340,7 @@ const GROUPS: Record<Group, { max: number; gap: number }> = {
   ui: { max: 2, gap: 0.04 },
   money: { max: 2, gap: 0.06 },
   char: { max: 3, gap: 0.05 },
+  cards: { max: 6, gap: 0.04 },
 };
 
 const GROUP_OF: Record<SoundName, Group> = {
@@ -359,6 +363,8 @@ const GROUP_OF: Record<SoundName, Group> = {
   join: 'ui',
   coins: 'money',
   card: 'air',
+  riffle: 'cards',
+  deal: 'cards',
   build: 'tap',
   step: 'char',
   cheer: 'char',
@@ -384,6 +390,7 @@ const active: Record<Group, ActiveVoice[]> = {
   ui: [],
   money: [],
   char: [],
+  cards: [],
 };
 const lastStart: Partial<Record<Group, number>> = {};
 
@@ -754,6 +761,28 @@ const VOICES: Record<SoundName, Voice> = {
     const o = out(x, 0.08 * x.v, 0.4, 0.3);
     burst(o, t, { freq: 2600 * p, freqTo: 4200 * p, q: 0.8, decay: 0.14, gain: 0.5, attack: 0.03 });
     burst(o, t + 0.16, { freq: 1800 * p, q: 1, decay: 0.03, gain: 0.4 });
+  },
+  riffle(x) {
+    // two halves of a deck flicked back together: a quick run of paper clicks that speeds up and
+    // slows down, then the soft thump of the halves being squared up
+    const { t, p } = x;
+    const o = out(x, 0.07 * x.v, 0.35, 0.75);
+    const n = 26;
+    let at = t;
+    for (let i = 0; i < n; i++) {
+      const u = i / (n - 1);
+      at += 0.012 + 0.018 * Math.pow(Math.abs(u - 0.45) * 2, 2) + Math.random() * 0.004;
+      burst(o, at, { freq: rnd(2600, 4800) * p, q: 1.6, decay: rnd(0.008, 0.016), gain: rnd(0.3, 0.6) * (0.6 + 0.4 * Math.sin(Math.PI * u)) });
+    }
+    burst(o, at + 0.05, { freq: 900 * p, q: 0.8, decay: 0.05, gain: 0.5, attack: 0.006 });
+    burst(o, at + 0.05, { freq: 2400 * p, freqTo: 1500 * p, q: 0.7, decay: 0.08, gain: 0.25, attack: 0.015 });
+  },
+  deal(x) {
+    // a card flicked off the pile (airy swish), then landing softly
+    const { t, p } = x;
+    const o = out(x, 0.06 * x.v, 0.35, 0.75);
+    burst(o, t, { freq: 2000 * p, freqTo: 3800 * p, q: 0.9, decay: 0.09, gain: 0.45, attack: 0.012 });
+    burst(o, t + 0.6, { freq: 1500 * p, q: 0.9, decay: 0.035, gain: 0.35, attack: 0.004 });
   },
   build(x) {
     // small wooden house set onto the board (hotel: heavier, lower)

@@ -12,7 +12,7 @@ import { Html, useGLTF } from '@react-three/drei';
 import { farbblitz } from '@tabletop/shared';
 import modelUrl from './models/farbblitz.glb?url';
 import roomUrl from './models/livingroom.glb?url';
-import { say } from '../../audio/voice';
+import { play } from '../../audio/sound';
 import { backTexture, CARD_HEX, COLOR_LABEL, faceTexture } from './cardArt';
 
 type Card = farbblitz.Card;
@@ -20,7 +20,7 @@ type View = farbblitz.View;
 type GameEvent = farbblitz.GameEvent;
 
 /** where the wild card being placed is (the played flight starts there) */
-let wildPose: { id: number; pos: THREE.Vector3; quat: THREE.Quaternion } | null = null;
+let wildPose: { id: number; pos: THREE.Vector3; quat: THREE.Quaternion; s: number } | null = null;
 
 export interface FbSceneProps {
   game: View;
@@ -598,88 +598,162 @@ function Shuffle({ start, now, height }: { start: number; now: () => number; hei
 }
 
 // ---------- wild colour picker ----------
-const tileGeo = new THREE.ShapeGeometry(roundedRect(0.017, 0.017, 0.007), 8);
-const tileRim = new THREE.ShapeGeometry(roundedRect(0.0205, 0.0205, 0.009), 8);
-const rimMat = new THREE.MeshBasicMaterial({ color: '#ffffff', toneMapped: false });
+// The wild card flies up over the pile, spins small and bursts into a colour wheel: four glowing
+// petals round a lightning-bolt hub, always turned to the camera. Hovering a petal pushes it out
+// and tints the hub; clicking picks the colour.
+const PETAL_GAP = 0.16;
+const PETAL_ARC = Math.PI / 2 - PETAL_GAP;
+const petalGeo = new THREE.RingGeometry(0.032, 0.09, 24, 1, -PETAL_ARC / 2, PETAL_ARC);
+const petalRimGeo = new THREE.RingGeometry(0.027, 0.096, 24, 1, -PETAL_ARC / 2 - 0.05, PETAL_ARC + 0.1);
+const hubGeo = new THREE.CircleGeometry(0.024, 32);
+const boltGeo = (() => {
+  // the Farbblitz bolt (same outline as the UI icon, 48 units), centred and scaled down
+  const pts: [number, number][] = [
+    [28, 4],
+    [10, 27],
+    [22, 27],
+    [18, 44],
+    [38, 19],
+    [26, 19],
+  ];
+  const sh = new THREE.Shape(pts.map(([x, y]) => new THREE.Vector2((x - 24) * 0.00075, (24 - y) * 0.00075)));
+  return new THREE.ShapeGeometry(sh);
+})();
+const petalRimMat = new THREE.MeshBasicMaterial({ color: '#fff8ec', toneMapped: false });
+const PETAL_ANGLE: Record<farbblitz.FbColor, number> = { red: (3 * Math.PI) / 4, yellow: Math.PI / 4, green: (5 * Math.PI) / 4, blue: (7 * Math.PI) / 4 };
 const easeOutBack = (t: number) => 1 + 2.2 * Math.pow(t - 1, 3) + 1.2 * Math.pow(t - 1, 2);
+const WHEEL_POS = new THREE.Vector3(DISCARD_POS.x - 0.04, FELT_Y + 0.15, DISCARD_POS.z + 0.08);
 
-/** the wild card moves from my hand onto the pile, leaning towards me, and four colour tiles pop out of it */
 function WildPicker({ card, onPick }: { card: Card; onPick: (c: farbblitz.FbColor) => void }) {
-  const g = useRef<THREE.Group>(null);
-  const tiles = useRef<(THREE.Group | null)[]>([]);
-  const hover = useRef(-1);
+  const camera = useThree((st) => st.camera);
+  const cardRef = useRef<THREE.Group>(null);
+  const wheel = useRef<THREE.Group>(null);
+  const petals = useRef<(THREE.Group | null)[]>([]);
+  const flash = useRef<THREE.Mesh>(null);
+  const hover = useRef<farbblitz.FbColor | null>(null);
   const t0 = useRef<number | null>(null);
+  const mats = useMemo(
+    () => Object.fromEntries(farbblitz.FB_COLORS.map((c) => [c, new THREE.MeshBasicMaterial({ color: CARD_HEX[c], toneMapped: false })])) as Record<farbblitz.FbColor, THREE.MeshBasicMaterial>,
+    [],
+  );
+  const hubMat = useMemo(() => new THREE.MeshBasicMaterial({ color: '#1b1d2e', toneMapped: false }), []);
+  const flashMat = useMemo(() => new THREE.MeshBasicMaterial({ map: poolTex, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false, opacity: 0 }), []);
+  useEffect(
+    () => () => {
+      Object.values(mats).forEach((m) => m.dispose());
+      hubMat.dispose();
+      flashMat.dispose();
+    },
+    [mats, hubMat, flashMat],
+  );
   const from = useMemo(() => {
     const m = myCardWorld.get(card.id);
     const pos = new THREE.Vector3();
     const quat = new THREE.Quaternion();
     if (m) m.decompose(pos, quat, new THREE.Vector3());
-    else pos.copy(DISCARD_POS);
+    else pos.copy(WHEEL_POS);
     return { pos, quat };
   }, [card.id]);
-  const to = useMemo(
-    () => ({ pos: new THREE.Vector3(DISCARD_POS.x - 0.03, FELT_Y + 0.075, DISCARD_POS.z + 0.06), quat: new THREE.Quaternion().setFromEuler(new THREE.Euler(-0.75, 0, 0)) }),
-    [],
-  );
-  const spots: [number, number][] = [
-    [-0.045, 0.054],
-    [0.045, 0.054],
-    [-0.045, -0.054],
-    [0.045, -0.054],
-  ];
+  const tmpQ = useMemo(() => new THREE.Quaternion(), []);
+  const spinQ = useMemo(() => new THREE.Quaternion(), []);
+  const zAxis = useMemo(() => new THREE.Vector3(0, 0, 1), []);
+  const base = useMemo(() => new THREE.Color(), []);
+
   useFrame((state, dt) => {
-    const o = g.current;
-    if (!o) return;
     const now = state.clock.elapsedTime;
     if (t0.current === null) t0.current = now;
-    const t = THREE.MathUtils.clamp((now - t0.current) / 0.5, 0, 1);
-    const e = 1 - Math.pow(1 - t, 3);
-    o.position.lerpVectors(from.pos, to.pos, e);
-    o.position.y += Math.sin(Math.PI * t) * 0.04 + (t >= 1 ? Math.sin(now * 2) * 0.002 : 0);
-    o.quaternion.slerpQuaternions(from.quat, to.quat, e);
-    o.scale.setScalar(THREE.MathUtils.lerp(1, PILE_S, e));
-    wildPose = { id: card.id, pos: o.position.clone(), quat: o.quaternion.clone() };
-    tiles.current.forEach((tile, i) => {
-      if (!tile) return;
-      // one after the other, out of the card's middle
-      const u = THREE.MathUtils.clamp((now - t0.current! - 0.35 - i * 0.07) / 0.4, 0, 1);
-      const p = easeOutBack(u);
-      const [x, y] = spots[i]!;
-      tile.position.set(x * p, y * p, 0.002 + 0.016 * p);
-      const want = (u > 0 ? Math.max(0.001, p) : 0.001) * (hover.current === i ? 1.18 : 1);
-      tile.scale.setScalar(tile.scale.x + (want - tile.scale.x) * Math.min(1, dt * 18));
+    const el = now - t0.current;
+    // the card: up to the wheel's spot, spinning and shrinking away
+    const c = cardRef.current;
+    if (c) {
+      const t = THREE.MathUtils.clamp(el / 0.45, 0, 1);
+      const e = 1 - Math.pow(1 - t, 3);
+      c.visible = t < 1;
+      c.position.lerpVectors(from.pos, WHEEL_POS, e);
+      tmpQ.slerpQuaternions(from.quat, camera.quaternion, e);
+      spinQ.setFromAxisAngle(zAxis, e * Math.PI * 1.5);
+      c.quaternion.copy(tmpQ).multiply(spinQ);
+      c.scale.setScalar(THREE.MathUtils.lerp(1, 0.05, Math.pow(t, 2)));
+    }
+    // a flash where the card vanishes
+    const f = flash.current;
+    if (f) {
+      const u = THREE.MathUtils.clamp((el - 0.32) / 0.5, 0, 1);
+      f.scale.setScalar(0.4 + u * 1.4);
+      flashMat.opacity = u > 0 && u < 1 ? Math.sin(Math.PI * u) * 0.9 : 0;
+    }
+    // the wheel: faces the camera, spins in, breathes
+    const w = wheel.current;
+    if (!w) return;
+    w.position.copy(WHEEL_POS);
+    w.position.y += Math.sin(now * 1.6) * 0.003;
+    const intro = THREE.MathUtils.clamp((el - 0.3) / 0.6, 0, 1);
+    const ie = 1 - Math.pow(1 - intro, 3);
+    spinQ.setFromAxisAngle(zAxis, (1 - ie) * -Math.PI * 0.9);
+    w.quaternion.copy(camera.quaternion).multiply(spinQ);
+    w.scale.setScalar(PILE_S * (0.98 + Math.sin(now * 2.2) * 0.015));
+    const h = hover.current;
+    farbblitz.FB_COLORS.forEach((col, i) => {
+      const g = petals.current[i];
+      if (!g) return;
+      const u = THREE.MathUtils.clamp((el - 0.32 - i * 0.06) / 0.45, 0, 1);
+      const pop = u <= 0 ? 0.001 : easeOutBack(u);
+      const push = h === col ? 0.012 : 0;
+      const a = PETAL_ANGLE[col];
+      g.position.x += (Math.cos(a) * push - g.position.x) * Math.min(1, dt * 14);
+      g.position.y += (Math.sin(a) * push - g.position.y) * Math.min(1, dt * 14);
+      const want = Math.max(0.001, pop) * (h === col ? 1.1 : 1);
+      g.scale.setScalar(u >= 1 ? g.scale.x + (want - g.scale.x) * Math.min(1, dt * 14) : want);
+      // the others dim a little while one is hovered
+      base.set(CARD_HEX[col]);
+      if (h && h !== col) base.multiplyScalar(0.6);
+      else if (h === col) base.lerp(new THREE.Color('#ffffff'), 0.12);
+      mats[col].color.lerp(base, Math.min(1, dt * 12));
     });
+    hubMat.color.lerp(base.set(h ? CARD_HEX[h] : '#1b1d2e'), Math.min(1, dt * 10));
+    wildPose = { id: card.id, pos: w.position.clone(), quat: w.quaternion.clone(), s: 0.35 };
   });
+
   return (
-    <group ref={g}>
-      <CardMesh card={card} />
-      {farbblitz.FB_COLORS.map((c, i) => (
-        <group
-          key={c}
-          ref={(o) => void (tiles.current[i] = o)}
-          scale={0.001}
-          onPointerOver={(e) => {
-            e.stopPropagation();
-            hover.current = i;
-            document.body.style.cursor = 'pointer';
-          }}
-          onPointerOut={() => {
-            if (hover.current === i) hover.current = -1;
-            document.body.style.cursor = '';
-          }}
-          onClick={(e) => {
-            e.stopPropagation();
-            document.body.style.cursor = '';
-            onPick(c);
-          }}
-        >
-          <mesh geometry={tileRim} material={rimMat} />
-          <mesh geometry={tileGeo} position={[0, 0, 0.0006]}>
-            <meshBasicMaterial color={CARD_HEX[c]} toneMapped={false} />
-          </mesh>
-        </group>
-      ))}
-    </group>
+    <>
+      <group ref={cardRef}>
+        <CardMesh card={card} shadow={false} />
+      </group>
+      <mesh ref={flash} position={WHEEL_POS} material={flashMat} raycast={() => null} onUpdate={(m) => m.quaternion.copy(camera.quaternion)}>
+        <planeGeometry args={[0.32, 0.32]} />
+      </mesh>
+      <group ref={wheel}>
+        {farbblitz.FB_COLORS.map((col, i) => (
+          <group key={col} ref={(o) => void (petals.current[i] = o)} scale={0.001}>
+            <group rotation={[0, 0, PETAL_ANGLE[col]]}>
+              <mesh geometry={petalRimGeo} material={petalRimMat} />
+              <mesh
+                geometry={petalGeo}
+                material={mats[col]}
+                position={[0, 0, 0.0008]}
+                onPointerOver={(e) => {
+                  e.stopPropagation();
+                  hover.current = col;
+                  document.body.style.cursor = 'pointer';
+                }}
+                onPointerOut={() => {
+                  if (hover.current === col) hover.current = null;
+                  document.body.style.cursor = '';
+                }}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  document.body.style.cursor = '';
+                  onPick(col);
+                }}
+              />
+            </group>
+          </group>
+        ))}
+        {/* the hub: white disc with the bolt, tinted by the hovered colour */}
+        <mesh geometry={hubGeo} material={petalRimMat} position={[0, 0, 0.0004]} />
+        <mesh geometry={boltGeo} material={hubMat} position={[0, 0, 0.0012]} />
+      </group>
+    </>
   );
 }
 
@@ -979,8 +1053,6 @@ interface Badge {
   sub?: string;
   color: string;
   icon: BadgeIcon;
-  /** what the announcer says when it shows */
-  say: string;
 }
 
 /** how long a badge stays (matches the fb-badge animations in styles.css) */
@@ -1056,23 +1128,19 @@ function badgeFor(e: GameEvent, game: View, name: (id: string) => string): Omit<
     const n2 = Math.max(2, game.pending);
     const n4 = Math.max(4, game.pending);
     if (c.kind === 'draw2')
-      return { icon: 'draw', text: `+${n2}`, color: col, sub: game.pending > 2 ? 'gestapelt!' : undefined, say: game.pending > 2 ? `Gestapelt! Plus ${n2}!` : 'Plus zwei!' };
-    if (c.kind === 'wild4') return { icon: 'draw4', text: `+${n4}`, color: col, sub: `Farbe: ${COLOR_LABEL[e.color]}`, say: `Plus ${n4}! ${COLOR_LABEL[e.color]}!` };
-    if (c.kind === 'skip') return { icon: 'skip', text: 'Aussetzen', color: col, say: 'Aussetzen!' };
-    if (c.kind === 'reverse') return { icon: 'reverse', text: 'Kehrt um', color: col, sub: 'Richtungswechsel', say: 'Richtungswechsel!' };
-    if (c.kind === 'wild') return { icon: 'wild', text: `${COLOR_LABEL[e.color]}!`, color: col, sub: 'Farbwahl', say: `${COLOR_LABEL[e.color]}!` };
+      return { icon: 'draw', text: `+${n2}`, color: col, sub: game.pending > 2 ? 'gestapelt!' : undefined };
+    if (c.kind === 'wild4') return { icon: 'draw4', text: `+${n4}`, color: col, sub: `Farbe: ${COLOR_LABEL[e.color]}` };
+    if (c.kind === 'skip') return { icon: 'skip', text: 'Aussetzen', color: col };
+    if (c.kind === 'reverse') return { icon: 'reverse', text: 'Kehrt um', color: col, sub: 'Richtungswechsel' };
+    if (c.kind === 'wild') return { icon: 'wild', text: `${COLOR_LABEL[e.color]}!`, color: col, sub: 'Farbwahl' };
     return null;
   }
-  if (e.type === 'caught') return { icon: 'caught', text: 'Erwischt!', color: '#ff5a4e', sub: `${name(e.player)} zieht 2`, say: `Erwischt! ${name(e.player)} zieht zwei.` };
-  if (e.type === 'called') return { icon: 'call', text: 'Farbblitz!', color: '#f2b51d', sub: name(e.player), say: 'Farbblitz!' };
+  if (e.type === 'caught') return { icon: 'caught', text: 'Erwischt!', color: '#ff5a4e', sub: `${name(e.player)} zieht 2` };
+  if (e.type === 'called') return { icon: 'call', text: 'Farbblitz!', color: '#f2b51d', sub: name(e.player) };
   return null;
 }
 
 function Indicator({ badge }: { badge: Badge | null }) {
-  // the announcer speaks as the badge pops up
-  useEffect(() => {
-    if (badge) say(badge.say);
-  }, [badge?.key]); // eslint-disable-line react-hooks/exhaustive-deps
   if (!badge) return null;
   return (
     <Html position={[0, 0.98, 0]} center zIndexRange={[30, 0]} style={{ pointerEvents: 'none' }}>
@@ -1196,6 +1264,8 @@ function Content({ game, events, eventsSeq, myId, playable, onPlay, onDraw, canD
         t = nowMs();
         setFlights([]);
         setShuffleAt(t);
+        // one riffle per shuffle pass, timed to the cards dropping back together
+        for (let pass = 0; pass < 3; pass++) play('riffle', { delay: (pass * A.shuffle) / 3000 + 0.17 });
         t += A.shuffle;
         const total = e.players.length * e.count;
         const pile = pileTop(game.drawCount + total);
@@ -1219,6 +1289,7 @@ function Content({ game, events, eventsSeq, myId, playable, onPlay, onDraw, canD
             start,
             dur: A.dealFly,
           });
+          play('deal', { delay: (start - nowMs()) / 1000, volume: card ? 1.1 : 0.8 });
           if (card) land.set(card.id, start + A.dealFly);
           else later(start + A.dealFly, () => setLag((l) => ({ ...l, [player]: Math.max(0, (l[player] ?? 0) - 1) })));
         }
@@ -1249,7 +1320,7 @@ function Content({ game, events, eventsSeq, myId, playable, onPlay, onDraw, canD
           from = { pos, quat };
         } else from = seatPose(e.player);
         const dur = farbblitz.FB_ANIM.play;
-        add.push({ card: e.card, from: from.pos, fromQ: from.quat, fromS: placed ? PILE_S : 1, to: to.pos, toQ: to.quat, toS: PILE_S, start: t, dur, reveal: e.card.id });
+        add.push({ card: e.card, from: from.pos, fromQ: from.quat, fromS: placed ? placed.s : 1, to: to.pos, toQ: to.quat, toS: PILE_S, start: t, dur, reveal: e.card.id });
         const id = e.card.id;
         setHidden((h) => new Set([...h, id]));
         later(t + dur, () =>
@@ -1299,7 +1370,7 @@ function Content({ game, events, eventsSeq, myId, playable, onPlay, onDraw, canD
     const meP = game.players.find((p) => p.id === myId);
     if (mineNow && !wasMine.current && meP)
       showBadge(
-        { icon: 'turn', text: 'Du bist dran!', color: meP.color, sub: game.pending > 0 ? `+${game.pending}: leg nach oder zieh` : undefined, say: 'Du bist dran!' },
+        { icon: 'turn', text: 'Du bist dran!', color: meP.color, sub: game.pending > 0 ? `+${game.pending}: leg nach oder zieh` : undefined },
         Math.max(t + 120, badgeSeen),
         eventsSeq * 100 + 99,
       );
