@@ -6,6 +6,8 @@ import type { ErrorCode, GameId, RoomInfo, ServerMessage } from '../protocol';
 import type { GameState } from '../mensch/types';
 import type { SgSeat } from '../protocol';
 import type * as SG from '../stadtgold';
+import type * as FB from '../farbblitz';
+import type { FbSeat } from '../protocol';
 
 export const MAX_NAME_LENGTH = 20;
 /** Letters only, without look-alikes (I, L, O). */
@@ -18,6 +20,8 @@ export const DELAYS = {
   takeover: 20_000, // a disconnected human's turn is played by a bot after this
   emptyRoom: 10 * 60_000, // rooms without connected humans are deleted after this
   sgDisconnected: 60_000, // Stadtgold: a disconnected player's pending decision is auto-played after this
+  fbBot: 1300, // Farbblitz: a bot plays this long after its turn starts (the last card is still flying)
+  fbCatch: 1800, // Farbblitz: a bot catches a player who forgot to call after this
 };
 
 export type TimerHandle = unknown;
@@ -175,6 +179,7 @@ export interface RoomSnapshot {
   /** optional for snapshots written before physical dice existed */
   pendingRoll?: PendingRoll | null;
   sg?: SgSnapshotData;
+  fb?: { seats: FbSeat[]; game: FB.State | null };
 }
 
 /** What a game module may ask of the manager. */

@@ -5,12 +5,27 @@
 import type { DiceThrow2 } from './dice2';
 import type { Color, DiceThrow, GameEvent, GameState } from './mensch/types';
 import type * as SG from './stadtgold';
+import type * as FB from './farbblitz';
 
 export const DEFAULT_SERVER_PORT = 8787;
 export const MAX_PLAYERS = 4;
 export const MIN_PLAYERS = 2;
 
-export type GameId = 'mensch' | 'stadtgold';
+export type GameId = 'mensch' | 'stadtgold' | 'farbblitz';
+
+/** Farbblitz seats: 2–6 players, colours in seat order (not card colours). */
+export const FB_MIN_PLAYERS = 2;
+export const FB_MAX_PLAYERS = 6;
+export const FB_SEAT_COLORS = ['#e07a2f', '#7b4fa3', '#2a9d8f', '#d6457a', '#4a6fa5', '#8d6e4f'] as const;
+
+/** Farbblitz lobby seat (before and during the game). */
+export interface FbSeat {
+  id: string;
+  name: string;
+  color: string; // one of FB_SEAT_COLORS
+  connected: boolean;
+  isBot?: boolean;
+}
 
 /** Stadtgold seats: 2–8 players, colours in seat order. */
 export const SG_MIN_PLAYERS = 2;
@@ -63,6 +78,9 @@ export type ClientMessage =
   | { t: 'sgAction'; action: SG.Action; throw?: DiceThrow2 }
   /** Stadtgold, current player only, while holding/shaking the dice: both poses (SG_DICE_POSE_SIZE floats), ≤ ~15/s */
   | { t: 'sgDicePose'; p: number[] }
+  // ---- Farbblitz ----
+  /** play / draw / pass carry the view's seq; call and catch may come at any time */
+  | { t: 'fbAction'; action: FB.Action }
   | { t: 'leave' }
   | { t: 'ping' };
 
@@ -82,6 +100,8 @@ export type ServerMessage =
       game: SG.State | null;
       events: SG.GameEvent[];
     }
+  /** Farbblitz: full snapshot for this player (own hand only) after every change. `game` is null in the lobby. */
+  | { t: 'fbState'; room: RoomInfo; seats: FbSeat[]; game: FB.View | null; events: FB.GameEvent[] }
   /** Stadtgold: an action of yours was rejected by the rules engine */
   | { t: 'sgError'; code: SG.ErrorCode; message: string; seq: number }
   /** Stadtgold, private, only to the player whose roll is due: the values the next roll will show (game.seq when sent) */

@@ -11,6 +11,8 @@ import { ConnectionBanner } from './ui/ConnectionBanner';
 import { SgLobby } from './ui/stadtgold/SgLobby';
 import { SgGame } from './ui/stadtgold/SgGame';
 import { LazySgBoardPreview } from './ui/stadtgold/LazySgScene';
+import { FbLobby } from './ui/farbblitz/FbLobby';
+import { FbGame } from './ui/farbblitz/FbGame';
 import { EASE_OUT, ERROR_TEXT, ERROR_TOAST_MS, Spinner, TOAST_MS } from './ui/common';
 
 /** errors that mean "this room can't be joined" — drop the stale invite / code */
@@ -27,7 +29,7 @@ export function App() {
   const r = useRoom();
   const [invite, setInvite] = useState<string | null>(() => getUrlRoom());
   const [joinFailed, setJoinFailed] = useState(0);
-  const hasState = !!r.state || !!r.sg;
+  const hasState = !!r.state || !!r.sg || !!r.fb;
 
   useEffect(() => {
     if (!r.error) return;
@@ -44,19 +46,24 @@ export function App() {
 
   const inRoom = !!r.room && hasState;
   const sgRoom = r.game === 'stadtgold' && !!r.sg;
+  const fbRoom = r.game === 'farbblitz' && !!r.fb;
   const screen =
     r.restoring && !inRoom
       ? 'restoring'
       : !inRoom
         ? 'landing'
-        : sgRoom
+        : fbRoom
+          ? r.fb!.game
+            ? 'fbGame'
+            : 'fbLobby'
+          : sgRoom
           ? r.sg!.game
             ? 'sgGame'
             : 'sgLobby'
           : r.state?.phase === 'lobby'
             ? 'lobby'
             : 'game';
-  const showBackdrop = screen !== 'game' && screen !== 'sgGame';
+  const showBackdrop = screen !== 'game' && screen !== 'sgGame' && screen !== 'fbGame';
   const leave = () => {
     r.leave();
     setInvite(null);
@@ -166,6 +173,36 @@ export function App() {
                 isHost={r.isHost}
                 hostTab={r.hostTab}
                 onAction={r.sgAction}
+                onAgain={r.start}
+                onLeave={leave}
+              />
+            </motion.div>
+          )}
+          {screen === 'fbLobby' && r.room && r.fb && (
+            <motion.div key="fb-lobby" className="screen" {...screenMotion}>
+              <FbLobby
+                room={r.room}
+                seats={r.fb.seats}
+                playerId={r.playerId}
+                isHost={r.isHost}
+                hostTab={r.hostTab}
+                onAddBot={r.addBot}
+                onRemove={r.removePlayer}
+                onStart={r.start}
+                onLeave={leave}
+              />
+            </motion.div>
+          )}
+          {screen === 'fbGame' && r.room && r.fb?.game && (
+            <motion.div key="fb-game" className="screen screen--game" {...screenMotion}>
+              <FbGame
+                room={r.room}
+                fb={{ ...r.fb, game: r.fb.game }}
+                error={r.error}
+                myId={r.playerId}
+                isHost={r.isHost}
+                hostTab={r.hostTab}
+                onAction={r.fbAction}
                 onAgain={r.start}
                 onLeave={leave}
               />

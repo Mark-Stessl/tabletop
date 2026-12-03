@@ -28,7 +28,8 @@ const GAME_KEY = 'tabletop.game';
 
 function loadGame(): GameId {
   try {
-    return localStorage.getItem(GAME_KEY) === 'stadtgold' ? 'stadtgold' : 'mensch';
+    const g = localStorage.getItem(GAME_KEY);
+    return g === 'stadtgold' || g === 'farbblitz' ? g : 'mensch';
   } catch {
     return 'mensch';
   }
@@ -215,7 +216,7 @@ export function Landing({
                 <p className="hero__lead">Raum erstellen, Link teilen, loswürfeln. Freunde, Familie oder Bots – bis zu acht am Tisch.</p>
               </section>
 
-              <section className="games games--two" role="radiogroup" aria-label="Spiel wählen">
+              <section className="games games--three" role="radiogroup" aria-label="Spiel wählen">
                 <SpotlightCard
                   selected={game === 'mensch'}
                   onSelect={() => {
@@ -256,13 +257,37 @@ export function Landing({
                     ))}
                   </span>
                 </SpotlightCard>
+                <SpotlightCard
+                  className="game-card--fb"
+                  selected={game === 'farbblitz'}
+                  onSelect={() => {
+                    setGame('farbblitz');
+                    saveGame('farbblitz');
+                  }}
+                >
+                  <span className="game-card__badge">{game === 'farbblitz' ? 'Ausgewählt' : 'Neu'}</span>
+                  <span className="game-card__title game-card__title--sg">
+                    <span className="fb-logo__bolt" aria-hidden>
+                      <svg viewBox="0 0 24 24" width="62%" height="62%">
+                        <path d="M13.5 2 5 13.5h6L9.5 22 19 9.5h-6.2z" fill="currentColor" />
+                      </svg>
+                    </span>
+                    Farbblitz
+                  </span>
+                  <span className="game-card__meta">2–6 Spieler · Karten ablegen, Farben wechseln</span>
+                  <span className="game-card__dots" aria-hidden>
+                    {['#e0413a', '#f2b51d', '#2f9e5b', '#2f6fd6'].map((c) => (
+                      <i key={c} style={{ background: c }} />
+                    ))}
+                  </span>
+                </SpotlightCard>
               </section>
 
               <section className="panel start-panel">
                 {nameField}
                 <button className="btn btn--primary btn--lg" onClick={create} disabled={pending}>
                   {pending ? <Spinner /> : null}
-                  {pending ? 'Erstelle Raum…' : game === 'stadtgold' ? 'Stadtgold-Raum erstellen' : 'Raum erstellen'}
+                  {pending ? 'Erstelle Raum…' : game === 'stadtgold' ? 'Stadtgold-Raum erstellen' : game === 'farbblitz' ? 'Farbblitz-Raum erstellen' : 'Raum erstellen'}
                 </button>
                 <div className="divider">
                   <span>oder mit Code beitreten</span>
