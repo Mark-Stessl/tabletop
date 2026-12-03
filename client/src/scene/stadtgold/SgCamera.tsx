@@ -124,10 +124,12 @@ function fitCamera({ points, elev, fovDeg, aspect, heightFrac, targetY, solveTar
 const TARGET_Y = 0.3;
 /** free camera: how close it may get (street level in the little city), how low it may tilt,
  * how far the look-at point may wander, and the keyboard pan speed (fraction of the distance / s) */
-const FREE_MIN_DIST = 1.1;
-const FREE_MAX_POLAR = 1.45;
+/** free camera: from straight down to a little above the horizon */
+const FREE_MAX_POLAR = 1.85;
 const FREE_REACH = 12;
 const FREE_KEY_SPEED = 0.9;
+/** free camera: the orbit pivot sits this close in front of the lens, so dragging looks around from where you are */
+const FLY_D = 0.4;
 const MIN_POLAR = 0.1;
 const MAX_POLAR = 1.2;
 /** in the attic: a lower look across the room, closer and farther zoom */
@@ -335,7 +337,7 @@ export function SgCamera({
   const dirTmp = useMemo(() => new THREE.Vector3(), []);
   useFrame(() => {
     const c = controls.current;
-    if (!room || !c || fly.current) return;
+    if (!room || !c || fly.current || freeView) return;
     const polar = c.getPolarAngle();
     const az = c.getAzimuthalAngle();
     const prev = lastAngles.current;
@@ -368,7 +370,7 @@ export function SgCamera({
     const [tMin, tMax] = rangeAt(Math.min(polar, mp));
     c.maxDistance = Math.max(0.5, Math.min(dist * zoom[1], tMax));
     // never push the camera outward by itself when the user tilts (only limit zooming further in)
-    c.minDistance = Math.min(Math.max(freeView ? FREE_MIN_DIST : dist * zoom[0], tMin), c.maxDistance, c.getDistance());
+    c.minDistance = Math.min(Math.max(freeView ? FLY_D * 0.5 : dist * zoom[0], tMin), c.maxDistance, c.getDistance());
   });
 
   // preset views: fly camera + target there in ~0.9 s. 'follow' keeps the target on the active
@@ -394,7 +396,16 @@ export function SgCamera({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [view, viewNonce]);
 
-  // ---- free camera: WASD / arrows move, Shift faster, +/- zoom, double-click flies to a spot ----
+  // ---- free camera (no fixed point): drag looks around, WASD / arrows fly where you look, R / F up / down,
+  // wheel or +/- fly forward / back, Shift faster, double-click flies to a spot ----
+  useEffect(() => {
+    const c = controls.current;
+    if (!freeView || !c) return;
+    const d = new THREE.Vector3();
+    camera.getWorldDirection(d);
+    c.target.copy(camera.position).addScaledVector(d, FLY_D);
+    c.update();
+  }, [freeView, camera]);
   const gl = useThree((s) => s.gl);
   const held = useRef(new Set<string>());
   useEffect(() => {
@@ -406,7 +417,7 @@ export function SgCamera({
       const t = e.target as HTMLElement | null;
       return !!t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName));
     };
-    const KEYS = new Set(['w', 'a', 's', 'd', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright', '+', '-', '=', 'shift']);
+    const KEYS = new Set(['w', 'a', 's', 'd', 'r', 'f', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright', '+', '-', '=', 'shift']);
     const down = (e: KeyboardEvent) => {
       const k = e.key.toLowerCase();
       if (!KEYS.has(k) || typing(e) || e.ctrlKey || e.metaKey || e.altKey) return;
@@ -424,15 +435,21 @@ export function SgCamera({
       const r = gl.domElement.getBoundingClientRect();
       ray.setFromCamera(new THREE.Vector2(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1), camera);
       if (!ray.ray.intersectPlane(plane, hit) || Math.hypot(hit.x, hit.z) > FREE_REACH) return;
-      const off = camera.position.clone().sub(c.target);
-      off.setLength(Math.max(FREE_MIN_DIST * 2, off.length() * 0.55));
-      startFly(hit.clone().add(off), hit.clone());
+      const dn = hit.clone().sub(camera.position).normalize();
+      const to = hit.clone().addScaledVector(dn, -Math.max(2, camera.position.distanceTo(hit) * 0.4));
+      startFly(to, to.clone().addScaledVector(dn, FLY_D));
+    };
+    const wheel = (e: WheelEvent) => {
+      e.preventDefault();
+      wheelAcc.current += -e.deltaY;
     };
     window.addEventListener('keydown', down);
     window.addEventListener('keyup', up);
     window.addEventListener('blur', blur);
     gl.domElement.addEventListener('dblclick', dbl);
+    gl.domElement.addEventListener('wheel', wheel, { passive: false });
     return () => {
+      gl.domElement.removeEventListener('wheel', wheel);
       window.removeEventListener('keydown', down);
       window.removeEventListener('keyup', up);
       window.removeEventListener('blur', blur);
@@ -442,46 +459,45 @@ export function SgCamera({
   }, [freeView, gl, camera]);
   const fwd = useMemo(() => new THREE.Vector3(), []);
   const side = useMemo(() => new THREE.Vector3(), []);
+  const wheelAcc = useRef(0);
   useFrame((_, rawDt) => {
     const c = controls.current;
-    if (!freeView || !c || fly.current) return;
+    if (!freeView || !c || fly.current) {
+      wheelAcc.current = 0;
+      return;
+    }
     const dt = Math.min(0.1, rawDt);
     const h = held.current;
-    const d = c.getDistance();
     const fast = h.has('shift') ? 2.6 : 1;
     let mx = 0;
     let mz = 0;
+    let my = 0;
     if (h.has('w') || h.has('arrowup')) mz += 1;
     if (h.has('s') || h.has('arrowdown')) mz -= 1;
     if (h.has('d') || h.has('arrowright')) mx += 1;
     if (h.has('a') || h.has('arrowleft')) mx -= 1;
-    const zoomDir = (h.has('+') || h.has('=') ? -1 : 0) + (h.has('-') ? 1 : 0);
-    if (mx || mz) {
-      camera.getWorldDirection(fwd);
-      fwd.y = 0;
-      if (fwd.lengthSq() < 1e-6) fwd.set(0, 0, -1).applyQuaternion(camera.quaternion).setY(0);
-      fwd.normalize();
-      side.crossVectors(fwd, camera.up).normalize();
-      const step = d * FREE_KEY_SPEED * fast * dt;
-      const move = fwd.multiplyScalar(mz * step).add(side.multiplyScalar(mx * step));
-      c.target.add(move);
-      camera.position.add(move);
-    }
-    if (zoomDir) {
-      const off = camera.position.clone().sub(c.target);
-      const len = THREE.MathUtils.clamp(off.length() * (1 + zoomDir * 1.4 * fast * dt), c.minDistance, c.maxDistance);
-      camera.position.copy(c.target).add(off.setLength(len));
-    }
-    // the look-at point stays over the table, at board height
-    const t = c.target;
-    const r = Math.hypot(t.x, t.z);
-    if (r > FREE_REACH || Math.abs(t.y - TARGET_Y) > 1e-3) {
-      const k = r > FREE_REACH ? FREE_REACH / r : 1;
-      const shift = new THREE.Vector3(t.x * k - t.x, TARGET_Y - t.y, t.z * k - t.z);
-      t.add(shift);
-      camera.position.add(shift);
-    }
-    if (mx || mz || zoomDir || r > FREE_REACH) c.update();
+    if (h.has('r')) my += 1;
+    if (h.has('f')) my -= 1;
+    mz += (h.has('+') || h.has('=') ? 1 : 0) - (h.has('-') ? 1 : 0);
+    // speed grows with height: slow between the houses, quick high above the city
+    const speed = Math.max(1.2, camera.position.y - TARGET_Y) * FREE_KEY_SPEED * fast;
+    camera.getWorldDirection(fwd);
+    side.crossVectors(fwd, camera.up).normalize();
+    const move = new THREE.Vector3()
+      .addScaledVector(fwd, mz * speed * dt + wheelAcc.current * 0.0015 * speed)
+      .addScaledVector(side, mx * speed * dt)
+      .addScaledVector(camera.up, my * speed * dt);
+    wheelAcc.current = 0;
+    if (move.lengthSq() === 0) return;
+    const p = camera.position.clone().add(move);
+    // stay above the table and within reach of the board
+    p.y = THREE.MathUtils.clamp(p.y, TARGET_Y + 0.25, 14);
+    const r = Math.hypot(p.x, p.z);
+    if (r > FREE_REACH * 1.5) p.set((p.x * FREE_REACH * 1.5) / r, p.y, (p.z * FREE_REACH * 1.5) / r);
+    const shift = p.sub(camera.position);
+    camera.position.add(shift);
+    c.target.add(shift);
+    c.update();
   });
 
   const follow = useMemo(() => new THREE.Vector3(), []);
@@ -538,18 +554,17 @@ export function SgCamera({
       ref={controls}
       makeDefault
       target={target}
-      enablePan={freeView}
+      enablePan={false}
       screenSpacePanning={!freeView}
-      zoomToCursor={freeView}
       enableRotate={interactive}
-      enableZoom={interactive}
+      enableZoom={interactive && !freeView}
       enableDamping
       dampingFactor={0.08}
       rotateSpeed={0.55}
       zoomSpeed={0.6}
       minPolarAngle={minPolar}
       maxPolarAngle={maxPolar}
-      minDistance={freeView ? FREE_MIN_DIST : dist * zoom[0]}
+      minDistance={freeView ? FLY_D * 0.5 : dist * zoom[0]}
       maxDistance={dist * zoom[1]}
       autoRotate={autoRotate || cinematic}
       autoRotateSpeed={autoRotate ? 0.35 : 0.22}

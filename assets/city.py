@@ -9,6 +9,8 @@
 #  - front left: the harbour basin: container port with cranes, cruise ship, pier with the Ferris
 #    wheel, fish market, lighthouse, boats (the water is its own object, animated in the game)
 #  - front right: the stadium, villas with gardens and pools, the beach promenade (community deck)
+# Glass, lit windows and steel are split off into their own meshes (city_glass, city_lit, city_metal) so the
+# game can give them reflective, glowing and metallic materials.
 # Everything stays inside LIMIT; the band beyond holds the street landmarks.
 import bpy, bmesh, math, random, os
 from mathutils import Matrix, Vector
@@ -113,6 +115,23 @@ class B:
 
     def disc(self, x, y, r, z, c, seg=40):
         self.poly([(x + math.cos(t) * r, y + math.sin(t) * r) for t in (i / seg * math.tau for i in range(seg))], z, c)
+
+    def take(self, colors):
+        """move every face painted in one of the colours into a new builder (own material in the game)"""
+        out = B()
+        keys = [tuple(round(v, 3) for v in c[:3]) for c in colors]
+        gone = []
+        for f in self.bm.faces:
+            c = tuple(round(v, 3) for v in f.loops[0][self.col][:3])
+            if c not in keys:
+                continue
+            vs = [out.bm.verts.new(l.vert.co) for l in f.loops]
+            nf = out.bm.faces.new(vs)
+            for l, ol in zip(nf.loops, f.loops):
+                l[out.col] = ol[self.col]
+            gone.append(f)
+        bmesh.ops.delete(self.bm, geom=gone, context='FACES')
+        return out
 
     def done(self, name, col):
         me = bpy.data.meshes.new(name)
@@ -1025,7 +1044,12 @@ if col.name not in bpy.context.scene.collection.children:
     bpy.context.scene.collection.children.link(col)
 for o in list(col.objects):
     bpy.data.objects.remove(o, do_unlink=True)
-made = [GROUND.done('city_ground', col), b.done('city_blocks', col), wheel.done('city_wheel', col), WATER.done('city_water', col)]
+# realistic materials in the game: glass panes reflect, lit windows and lamps glow, steel shines
+GLASS = b.take([P[k] for k in ('glass', 'g1', 'g2', 'g3', 'g4', 'g5')])
+LIT = b.take([P[k] for k in ('warm', 'lamp')])
+METAL = b.take([P[k] for k in ('iron', 'frame', 'frame2', 'gold')])
+made = [GROUND.done('city_ground', col), b.done('city_blocks', col), wheel.done('city_wheel', col), WATER.done('city_water', col),
+        GLASS.done('city_glass', col), LIT.done('city_lit', col), METAL.done('city_metal', col)]
 made[2].location = (WX, WY, WH_)  # hub: the game turns it around its local y (three: z)
 
 bpy.ops.object.select_all(action='DESELECT')

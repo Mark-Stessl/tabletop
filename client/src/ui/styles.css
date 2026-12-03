@@ -4723,3 +4723,27 @@ p {
 .sg-order strong {
   font-variant-numeric: tabular-nums;
 }
+/* drawn card: the illustrated face is the card */
+.sg-drawn {
+  width: min(320px, calc(100% - 48px));
+  padding: 0;
+  gap: 8px;
+  background: none;
+  border: none;
+  box-shadow: none;
+}
+.sg-drawn__art {
+  width: 100%;
+  aspect-ratio: 640 / 916;
+  border-radius: 16px;
+  box-shadow: 0 30px 60px -20px rgba(0, 0, 0, 0.75), 0 0 0 1px rgba(0, 0, 0, 0.2);
+}
+.sg-drawn__who {
+  color: var(--text);
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.7);
+}
+@media (max-height: 700px) {
+  .sg-drawn {
+    width: min(240px, calc(100% - 48px));
+  }
+}

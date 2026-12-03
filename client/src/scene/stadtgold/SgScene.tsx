@@ -11,7 +11,8 @@ import { Canvas, useFrame } from '@react-three/fiber';
 import { SG_COLORS, SG_TOKENS, type SgSeat, type SgToken, type stadtgold } from '@tabletop/shared';
 import type { SgSceneProps } from './contract';
 import { SPEED_FACTOR, SgAnimator, truthFrom, type Truth } from './animator';
-import { seatAzimuth } from './geometry';
+import { LANDMARK_SOLIDS, seatAzimuth } from './geometry';
+import * as THREE from 'three';
 import { SgBoard } from './SgBoard';
 import { SgCamera, type Insets } from './SgCamera';
 import { SgDice } from './SgDice';
@@ -161,7 +162,19 @@ function SceneContent({
   const colors = useMemo(() => Object.fromEntries(tokens.map((t) => [t.id, t.color])), [tokens]);
   const tokenMap = useMemo(() => Object.fromEntries(tokens.map((t) => [t.id, t.token])), [tokens]);
   const current = game && game.phase !== 'gameOver' ? game.current : null;
-  const followPos = useMemo(() => () => (current ? (animator.motions.get(current)?.pos ?? null) : null), [animator, current]);
+  // follow camera: the active figure; while a street is for sale (buy decision / auction) and nothing
+  // moves any more, the point between the figure and that street's building, so both are in view
+  const forSale = game?.phase === 'awaitBuyDecision' ? game.pendingBuy : game?.phase === 'auction' ? (game.auction?.space ?? null) : null;
+  const saleTmp = useMemo(() => new THREE.Vector3(), []);
+  const followPos = useMemo(
+    () => () => {
+      const p = current ? (animator.motions.get(current)?.pos ?? null) : null;
+      const lm = forSale !== null && forSale !== undefined && !animator.animating ? LANDMARK_SOLIDS.find((l) => l.i === forSale) : undefined;
+      if (!p || !lm) return p;
+      return saleTmp.set((p.x + lm.x) / 2, p.y, (p.z + lm.z) / 2);
+    },
+    [animator, current, forSale, saleTmp],
+  );
   const minePos = useMemo(() => () => (myId ? (animator.motions.get(myId)?.pos ?? null) : null), [animator, myId]);
   const moverPos = useMemo(
     () => () => {

@@ -15,6 +15,7 @@ import type { SgLang } from './contract';
 import type { SgAnimator } from './animator';
 import { DECK_SPOTS, PRINT_Y } from './geometry';
 import { DECK_TOP_Y } from './SgTable';
+import { cardIndex, drawCardFace } from './cardArt';
 
 const MAX_COINS = 48;
 const COIN_R = 0.11;
@@ -122,7 +123,18 @@ export function SgFx({ animator, boardId, lang }: { animator: SgAnimator; boardI
           const card = boardId ? findCard(boardId, f.deck, f.cardId) : undefined;
           const st = DECK_LOOK[f.deck];
           faceMat.current.map?.dispose();
-          faceMat.current.map = faceTexture(st.color, st.glyph, card?.text[lang] ?? '', st.color, st[lang]);
+          const cv = document.createElement('canvas');
+          let idx = 0;
+          try {
+            idx = boardId ? cardIndex(stadtgold.getBoard(boardId), f.deck, f.cardId) : 0;
+          } catch {
+            idx = 0;
+          }
+          drawCardFace(cv, { color: st.color, glyph: st.glyph, deckName: st[lang] }, card, card?.text[lang] ?? '', idx);
+          const tx = new THREE.CanvasTexture(cv);
+          tx.colorSpace = THREE.SRGBColorSpace;
+          tx.anisotropy = 8;
+          faceMat.current.map = tx;
           faceMat.current.needsUpdate = true;
         }
       }

@@ -1,6 +1,7 @@
 // Drawn-card overlay, turn history and the game-over ranking.
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { cardIndex, drawCardFace } from '../../scene/stadtgold/cardArt';
 import { motion } from 'motion/react';
 import { stadtgold, type SgSeat } from '@tabletop/shared';
 import { EASE_OUT, SPRING } from '../common';
@@ -51,6 +52,12 @@ export function CardOverlay({
       left.current -= Date.now() - start;
     };
   }, [paused, onClose]);
+  const art = useMemo(() => {
+    const cv = document.createElement('canvas');
+    const look = card.deck === 'chance' ? { color: '#e07a2f', glyph: '?' } : { color: '#2f6f9f', glyph: '★' };
+    drawCardFace(cv, { ...look, deckName: deckName(card.deck, lang) }, c, c?.text[lang] ?? '', cardIndex(board, card.deck, card.cardId));
+    return cv.toDataURL('image/png');
+  }, [c, card.deck, card.cardId, board, lang]);
   const who = card.player === myId ? 'Du ziehst' : `${playerName(game, seats, card.player)} zieht`;
   return (
     <motion.button
@@ -67,8 +74,7 @@ export function CardOverlay({
       exit={{ opacity: 0, y: -10, scale: 0.97, transition: { duration: 0.15 } }}
       transition={{ duration: 0.25, ease: EASE_OUT }}
     >
-      <span className="sg-drawn__deck">{deckName(card.deck, lang)}</span>
-      <span className="sg-drawn__text">{c?.text[lang] ?? '…'}</span>
+      <img className="sg-drawn__art" src={art} alt="" draggable={false} />
       <span className="sg-drawn__who">{who} diese Karte</span>
       <span className="sg-drawn__timer" style={{ animationDuration: `${ms}ms` }} data-paused={paused || undefined} />
     </motion.button>

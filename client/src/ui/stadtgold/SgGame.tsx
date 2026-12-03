@@ -415,10 +415,10 @@ export function SgGame({ room, sg, sgError, myId, isHost, hostTab, onAction, onA
       {cam.view === 'free' && (
         <div className="sg-back-to-figure">
           <button type="button" className="btn btn--sm glass" onClick={() => setCam((c) => ({ view: 'follow', n: c.n + 1 }))}>
-            Folgen
+            Zurück zur Figur
           </button>
           <span className="sg-free-hint glass">
-            <kbd>W A S D</kbd> bewegen · <kbd>Shift</kbd> schneller · <kbd>+ −</kbd> Zoom · Rechtsklick ziehen = schieben · Doppelklick = hinfliegen
+            Ziehen = umschauen · <kbd>W A S D</kbd> fliegen · <kbd>R F</kbd> hoch / runter · Mausrad vor / zurück · <kbd>Shift</kbd> schneller · Doppelklick = hinfliegen
           </span>
         </div>
       )}

@@ -16,6 +16,10 @@ import type { SgAnimator } from './animator';
 import { CITY_K, PRINT_Y } from './geometry';
 
 const cityMat = new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 0.78 });
+// glass panes reflect the sky, lit windows and lamps glow warm, steel (cranes, frames, rails, gilding) shines
+const glassMat = new THREE.MeshPhysicalMaterial({ vertexColors: true, flatShading: true, roughness: 0.06, metalness: 0.45, clearcoat: 1, clearcoatRoughness: 0.05, envMapIntensity: 2.2 });
+const litMat = new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 0.5, emissive: '#ffc874', emissiveIntensity: 0.85 });
+const metalMat = new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 0.3, metalness: 0.8, envMapIntensity: 1.4 });
 const groundMat = new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 0.55, metalness: 0.02 });
 
 // ---------- water ----------
@@ -102,6 +106,9 @@ export function SgCity() {
     <group position={[0, PRINT_Y, 0]} scale={CITY_K}>
       <mesh geometry={nodes.city_ground!.geometry} material={groundMat} receiveShadow />
       <mesh geometry={nodes.city_blocks!.geometry} material={cityMat} castShadow receiveShadow />
+      {nodes.city_glass && <mesh geometry={nodes.city_glass.geometry} material={glassMat} castShadow receiveShadow />}
+      {nodes.city_lit && <mesh geometry={nodes.city_lit.geometry} material={litMat} />}
+      {nodes.city_metal && <mesh geometry={nodes.city_metal.geometry} material={metalMat} castShadow receiveShadow />}
       <mesh ref={wheel} geometry={nodes.city_wheel!.geometry} material={cityMat} position={hub} castShadow />
       {water && <mesh geometry={water} material={waterMat} receiveShadow />}
     </group>
