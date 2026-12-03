@@ -698,14 +698,83 @@ function discardTarget(id: number, layer: number): { pos: THREE.Vector3; quat: T
   };
 }
 
-function DiscardPile({ top, hidden, active }: { top: Card[]; hidden: ReadonlySet<number>; active: farbblitz.FbColor }) {
-  const ring = useRef<THREE.Mesh>(null);
-  useFrame((state) => {
-    const r = ring.current;
-    if (!r) return;
-    const s = 1 + Math.sin(state.clock.elapsedTime * 3) * 0.04;
-    r.scale.set(s, s, 1);
+/** radial alpha textures: a soft light pool, and a thin ring for the ripple */
+function radialTex(stops: [number, number][]): THREE.CanvasTexture {
+  const c = document.createElement('canvas');
+  c.width = c.height = 128;
+  const g = c.getContext('2d')!;
+  const grad = g.createRadialGradient(64, 64, 0, 64, 64, 64);
+  for (const [at, a] of stops) grad.addColorStop(at, `rgba(255,255,255,${a})`);
+  g.fillStyle = grad;
+  g.fillRect(0, 0, 128, 128);
+  return new THREE.CanvasTexture(c);
+}
+const poolTex = radialTex([
+  [0, 1],
+  [0.42, 0.85],
+  [0.7, 0.3],
+  [1, 0],
+]);
+const rippleTex = radialTex([
+  [0, 0],
+  [0.62, 0],
+  [0.82, 1],
+  [0.9, 0.5],
+  [1, 0],
+]);
+const POOL_R = 0.2;
+
+/**
+ * The colour that has to be matched: the pile sits in a pool of light in that colour, breathing slowly.
+ * When the colour changes, the pool blends over and a ripple of the new colour runs out from the pile.
+ */
+function ColorPool({ active }: { active: farbblitz.FbColor }) {
+  const pool = useMemo(() => new THREE.MeshBasicMaterial({ map: poolTex, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false }), []);
+  const ripple = useMemo(() => new THREE.MeshBasicMaterial({ map: rippleTex, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false, opacity: 0 }), []);
+  useEffect(
+    () => () => {
+      pool.dispose();
+      ripple.dispose();
+    },
+    [pool, ripple],
+  );
+  const rip = useRef<THREE.Mesh>(null);
+  const cur = useRef(new THREE.Color(CARD_HEX[active]));
+  const want = useMemo(() => new THREE.Color(CARD_HEX[active]), [active]);
+  /** ripple progress 0..1 (>= 1: none) */
+  const ripT = useRef(1);
+  const first = useRef(true);
+  useEffect(() => {
+    if (first.current) return void (first.current = false);
+    ripT.current = 0;
+    ripple.color.copy(want);
+  }, [want, ripple]);
+  useFrame((state, dt) => {
+    cur.current.lerp(want, Math.min(1, dt * 3));
+    const breathe = 0.55 + 0.15 * Math.sin(state.clock.elapsedTime * 1.8);
+    pool.color.copy(cur.current).multiplyScalar(breathe);
+    ripT.current = Math.min(1, ripT.current + dt / 0.9);
+    const t = ripT.current;
+    const r = rip.current;
+    if (r) {
+      r.visible = t < 1;
+      r.scale.setScalar(0.5 + (1 - Math.pow(1 - t, 3)) * 2.2);
+    }
+    ripple.opacity = (1 - t) * 0.9;
   });
+  return (
+    <group position={[DISCARD_POS.x, FELT_Y + 0.0006, DISCARD_POS.z]} rotation={[-Math.PI / 2, 0, 0]}>
+      <mesh material={pool} raycast={() => null}>
+        <planeGeometry args={[POOL_R * 2, POOL_R * 2]} />
+      </mesh>
+      <mesh ref={rip} material={ripple} visible={false} position={[0, 0, 0.0002]} raycast={() => null}>
+        <planeGeometry args={[POOL_R * 2, POOL_R * 2]} />
+      </mesh>
+    </group>
+  );
+}
+
+function DiscardPile({ top, hidden, active }: { top: Card[]; hidden: ReadonlySet<number>; active: farbblitz.FbColor }) {
   return (
     <group>
       {top.map((c, i) =>
@@ -718,11 +787,7 @@ function DiscardPile({ top, hidden, active }: { top: Card[]; hidden: ReadonlySet
           </group>
         ),
       )}
-      {/* the colour that has to be matched */}
-      <mesh ref={ring} position={[DISCARD_POS.x, FELT_Y + 0.0008, DISCARD_POS.z]} rotation={[-Math.PI / 2, 0, 0]}>
-        <ringGeometry args={[0.068 * PILE_S, 0.078 * PILE_S, 64]} />
-        <meshBasicMaterial color={CARD_HEX[active]} transparent opacity={0.95} toneMapped={false} />
-      </mesh>
+      <ColorPool active={active} />
     </group>
   );
 }
@@ -906,7 +971,7 @@ function FlyingCard({ f, now }: { f: Flight; now: () => number }) {
 }
 
 // ---------- indicator ----------
-type BadgeIcon = 'draw' | 'draw4' | 'skip' | 'reverse' | 'wild' | 'caught' | 'call';
+type BadgeIcon = 'draw' | 'draw4' | 'skip' | 'reverse' | 'wild' | 'caught' | 'call' | 'turn';
 interface Badge {
   key: number;
   text: string;
@@ -962,6 +1027,14 @@ function BadgeGlyph({ icon }: { icon: BadgeIcon }) {
         <svg {...common}>
           <path d="M24 8v20" fill="none" strokeWidth="7" strokeLinecap="round" />
           <circle cx="24" cy="38" r="4.5" />
+        </svg>
+      );
+    case 'turn':
+      return (
+        <svg {...common}>
+          <rect x="6" y="12" width="17" height="26" rx="4" transform="rotate(-18 14 25)" />
+          <rect x="15.5" y="9" width="17" height="26" rx="4" />
+          <rect x="25" y="12" width="17" height="26" rx="4" transform="rotate(18 34 25)" />
         </svg>
       );
     case 'call':
@@ -1059,6 +1132,8 @@ function Content({ game, events, eventsSeq, myId, playable, onPlay, onDraw, canD
   const badgeTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
   /** animations play one after the other: the next starts when the last one ends */
   const queueEnd = useRef(0);
+  /** was it my turn after the last events (the "your turn" badge shows on the change) */
+  const wasMine = useRef(false);
   const nowMs = () => clock.elapsedTime * 1000;
   const latest = useRef({ game, myId });
   latest.current = { game, myId };
@@ -1092,12 +1167,16 @@ function Content({ game, events, eventsSeq, myId, playable, onPlay, onDraw, canD
     const add: Flight[] = [];
     let t = Math.max(nowMs(), queueEnd.current);
     const name = (id: string) => game.players.find((p) => p.id === id)?.name ?? '?';
-    const showBadge = (b: Omit<Badge, 'key'>, at: number, key: number) =>
-      later(at, () => {
+    /** when the last badge queued here has been seen long enough */
+    let badgeSeen = 0;
+    const showBadge = (b: Omit<Badge, 'key'>, at: number, key: number) => {
+      badgeSeen = at + 1300;
+      return later(at, () => {
         setBadge({ ...b, key });
         clearTimeout(badgeTimer.current);
         badgeTimer.current = setTimeout(() => setBadge(null), BADGE_MS);
       });
+    };
     events.forEach((e, ei) => {
       const b = badgeFor(e, game, name);
       if (e.type === 'dealt') {
@@ -1205,6 +1284,16 @@ function Content({ game, events, eventsSeq, myId, playable, onPlay, onDraw, canD
         if (e.type === 'caught') t += 500;
       }
     });
+    // my turn starts: say so once the table has shown everything before it
+    const mineNow = game.phase === 'playing' && game.players[game.current]?.id === myId;
+    const meP = game.players.find((p) => p.id === myId);
+    if (mineNow && !wasMine.current && meP)
+      showBadge(
+        { icon: 'turn', text: 'Du bist dran!', color: meP.color, sub: game.pending > 0 ? `+${game.pending}: leg nach oder zieh` : undefined },
+        Math.max(t + 120, badgeSeen),
+        eventsSeq * 100 + 99,
+      );
+    wasMine.current = mineNow;
     queueEnd.current = t;
     if (add.length) setFlights((f) => [...f.filter((x) => nowMs() < x.start + x.dur), ...add]);
     // only when new events arrive
