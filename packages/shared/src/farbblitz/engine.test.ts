@@ -283,10 +283,11 @@ describe('farbblitz gnadenlos', () => {
     expect(canPlay(a.state, act(3, 'red', 'draw2'))).toBe(false);
     const b = ok(applyAction(a.state, 'p1', { type: 'play', seq: 2, card: 4, color: 'red' }, rng));
     expect(b.state.pending).toBe(16);
-    // p0 takes it and loses the turn
+    // p0 takes it and may still play afterwards
     const c = ok(applyAction(b.state, 'p0', { type: 'draw', seq: 3 }, rng));
     expect(c.state.players[0]!.hand).toHaveLength(17);
-    expect(c.state.current).toBe(1);
+    expect(c.state.current).toBe(0);
+    expect(c.state.pending).toBe(0);
   });
 
   it('skip all lets the same player go again', () => {
@@ -355,7 +356,7 @@ describe('farbblitz gnadenlos', () => {
     const b = ok(applyAction(a.state, 'p1', { type: 'draw', seq: 2 }, rng));
     expect(b.state.players[1]!.out).toBe(true);
     expect(b.events.some((e) => e.type === 'out')).toBe(true);
-    expect(b.state.current).toBe(2);
+    expect(b.state.current).toBe(2); // the knocked-out player's turn moves on
     expect(b.state.phase).toBe('playing');
 
     const two = harsh([[act(1, null, 'wild10'), num(2, 'red', 1)], filler(400, 16)]);

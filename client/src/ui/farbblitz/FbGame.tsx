@@ -13,6 +13,7 @@ import { startMusic, stopMusic } from '../../audio/music';
 import { EASE_OUT, HostChip, SPRING } from '../common';
 import { LeaveButton } from '../Game';
 import { SceneBoundary, SceneLoading } from '../LazyScene';
+import { FbRules } from './FbRules';
 
 type Card = farbblitz.Card;
 type View = farbblitz.View;
@@ -53,6 +54,23 @@ export function FbGame({ room, fb, error, myId, isHost, hostTab, onAction, onAga
   const [seven, setSeven] = useState<Card | null>(null);
   const harsh = g.mode === 'gnadenlos';
   const out = !!me?.out;
+  // the rulebook opens by itself once per room and mode
+  const rulesKey = `fb-rules:${room.code}:${g.mode}`;
+  const [rules, setRules] = useState(() => {
+    try {
+      return !sessionStorage.getItem(rulesKey);
+    } catch {
+      return false;
+    }
+  });
+  const closeRules = () => {
+    setRules(false);
+    try {
+      sessionStorage.setItem(rulesKey, '1');
+    } catch {
+      /* private mode */
+    }
+  };
   // Gnadenlos: from 20 cards a heartbeat, faster and louder the closer you get to being out
   const danger = harsh && !out && g.phase === 'playing' && !!me && me.count >= farbblitz.MERCY_LIMIT - 5 ? Math.min(1, (me.count - (farbblitz.MERCY_LIMIT - 6)) / 5) : 0;
   const beat = Math.round(1150 - 600 * danger);
@@ -188,7 +206,7 @@ export function FbGame({ room, fb, error, myId, isHost, hostTab, onAction, onAga
               : myTurn
                 ? g.pending > 0
                   ? harsh
-                    ? `+${g.pending} auf dich! Leg ${pendingText} oder mehr drauf oder zieh ${g.pending} (dann bist du fertig).`
+                    ? `+${g.pending} auf dich! Leg ${pendingText} oder mehr drauf oder zieh ${g.pending} – danach darfst du noch legen.`
                     : `+${g.pending} auf dich! Leg eine ${pendingText} drauf oder zieh ${g.pending} – danach darfst du noch legen.`
                   : g.drawn !== null
                     ? 'Die gezogene Karte passt – ausspielen oder behalten?'
@@ -218,12 +236,72 @@ export function FbGame({ room, fb, error, myId, isHost, hostTab, onAction, onAga
       </div>
 
       <div className="fb-hud__top">
-        <LeaveButton onLeave={onLeave} confirm={playing} />
         <div className="fb-hud__top-end">
           <span className="fb-hud__code glass">{room.code}</span>
+          <button className="btn btn--ghost btn--sm glass fb-rules-btn" onClick={() => setRules(true)}>
+            Regeln
+          </button>
+        </div>
+        <div className="fb-hud__top-end">
           {hostTab && <HostChip />}
           <SoundToggle />
+          <LeaveButton onLeave={onLeave} confirm={playing} />
         </div>
+      </div>
+
+      {/* big prompts right above my hand */}
+      <div className="fb-prompt">
+        <AnimatePresence mode="popLayout">
+          {seven ? (
+            <motion.div
+              key="swap"
+              className="fb-swap"
+              initial={{ opacity: 0, y: 24, scale: 0.8 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={{ opacity: 0, y: 12, scale: 0.9, transition: { duration: 0.15 } }}
+              transition={{ type: 'spring', duration: 0.45, bounce: 0.35 }}
+            >
+              <p className="fb-swap__title">Tauschen! Mit wem?</p>
+              <div className="fb-swap__row">
+                {g.players
+                  .filter((p) => p.id !== myId && !p.out)
+                  .map((p, i) => (
+                    <motion.button
+                      key={p.id}
+                      className="fb-swap__who"
+                      style={{ ['--pc' as string]: p.color }}
+                      initial={{ opacity: 0, y: 14 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      transition={{ delay: 0.06 + i * 0.05, type: 'spring', duration: 0.35, bounce: 0.3 }}
+                      onClick={() => playCard(seven, undefined, p.id)}
+                    >
+                      <i />
+                      <span>{p.name}</span>
+                      <b>{p.count} Karten</b>
+                    </motion.button>
+                  ))}
+              </div>
+            </motion.div>
+          ) : canCall ? (
+            <motion.button
+              key="call"
+              className="fb-call"
+              data-urgent={me!.count === 1 || (myTurn && me!.count === 2) || undefined}
+              initial={{ opacity: 0, y: 24, scale: 0.7, rotate: -4 }}
+              animate={{ opacity: 1, y: 0, scale: 1, rotate: -2 }}
+              exit={{ opacity: 0, scale: 1.25, filter: 'blur(6px)', transition: { duration: 0.2 } }}
+              transition={{ type: 'spring', duration: 0.45, bounce: 0.4 }}
+              whileTap={{ scale: 0.94 }}
+              onClick={() => onAction({ type: 'call' })}
+            >
+              <svg viewBox="0 0 48 48" aria-hidden>
+                <path d="M28 4 10 27h12l-4 17 20-25H26Z" />
+              </svg>
+              Farbblitz!
+              <small>{me!.count === 1 ? 'Jetzt rufen – sonst erwischt man dich!' : 'Ruf es, bevor du die vorletzte Karte legst'}</small>
+            </motion.button>
+          ) : null}
+        </AnimatePresence>
       </div>
 
       <div className="fb-hud__bottom">
@@ -270,34 +348,8 @@ export function FbGame({ room, fb, error, myId, isHost, hostTab, onAction, onAga
             </AnimatePresence>
           </motion.div>
         )}
-        <AnimatePresence>
-          {seven && (
-            <motion.div
-              className="fb-swap glass"
-              initial={{ opacity: 0, y: 10, scale: 0.96 }}
-              animate={{ opacity: 1, y: 0, scale: 1 }}
-              exit={{ opacity: 0, y: 6, scale: 0.97 }}
-              transition={SPRING}
-            >
-              {g.players
-                .filter((p) => p.id !== myId && !p.out)
-                .map((p) => (
-                  <button key={p.id} className="fb-swap__who" style={{ ['--pc' as string]: p.color }} onClick={() => playCard(seven, undefined, p.id)}>
-                    <i />
-                    <span>{p.name}</span>
-                    <b>{p.count}</b>
-                  </button>
-                ))}
-            </motion.div>
-          )}
-        </AnimatePresence>
         {playing && me && (
           <div className="fb-actions">
-            {canCall && (
-              <button className="btn fb-call" data-urgent={me.count === 1 || (myTurn && me.count === 2) || undefined} onClick={() => onAction({ type: 'call' })}>
-                Farbblitz!
-              </button>
-            )}
             {(wild || seven) && (
               <button
                 className="btn btn--secondary"
@@ -336,6 +388,8 @@ export function FbGame({ room, fb, error, myId, isHost, hostTab, onAction, onAga
           />
         )}
       </AnimatePresence>
+
+      <AnimatePresence>{rules && <FbRules key="rules" mode={g.mode} onClose={closeRules} />}</AnimatePresence>
 
       <AnimatePresence>
         {g.phase === 'gameOver' && (

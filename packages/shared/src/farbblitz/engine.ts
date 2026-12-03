@@ -439,11 +439,10 @@ export function applyAction(state: State, playerId: string, action: Action, rng:
     } else if (action.type === 'draw') {
       if (s.drawn !== null) return fail('ILLEGAL', 'Spiel die gezogene Karte oder behalte sie.');
       if (s.pending > 0) {
-        // take the penalty. Classic: the turn stays (a fitting card may follow); Gnadenlos: the turn is lost
+        // take the penalty; the turn stays, so a fitting card may still follow
         giveCards(s, p, s.pending, true, rng, events);
         s.pending = 0;
         s.pendingKind = null;
-        if (harsh) advance(s, 1);
       } else if (harsh) {
         // draw until a card fits; it may be played or kept
         const fit = drawUntil(s, p, false, rng, events, (c) => canPlay(s, c));

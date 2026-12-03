@@ -356,8 +356,8 @@ function hazardFace(g: CanvasRenderingContext2D, c: Card) {
   g.clip();
   const grad = g.createRadialGradient(W / 2, H / 2, 20, W / 2, H / 2, H * 0.62);
   grad.addColorStop(0, base);
-  grad.addColorStop(0.55, wild ? '#160c0b' : DARK[c.color!]);
-  grad.addColorStop(1, '#070708');
+  grad.addColorStop(0.7, wild ? '#160c0b' : DARK[c.color!]);
+  grad.addColorStop(1, '#0b0b0d');
   g.fillStyle = grad;
   g.fillRect(0, 0, W, H);
   bolt(g, 'rgba(0,0,0,0.28)');
@@ -389,7 +389,7 @@ function hazardFace(g: CanvasRenderingContext2D, c: Card) {
   g.save();
   g.shadowColor = glow;
   g.shadowBlur = 22;
-  symbol(g, c, W / 2, H / 2, 120, wild ? '#fbf8f2' : glow, '#000');
+  symbol(g, c, W / 2, H / 2, 120, '#fbf8f2', glow);
   g.restore();
   if (c.kind === 'wild4r') symbol(g, { ...c, kind: 'reverse' }, W / 2 + 40, H / 2 + 60, 54, '#fbf8f2', null);
   if (c.kind === 'wild10') skull(g, W / 2, H / 2 - 66, 46);
