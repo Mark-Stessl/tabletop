@@ -150,7 +150,7 @@ export function FbGame({ room, fb, error, myId, isHost, hostTab, onAction, onAga
         ? 'Tipp auf eine Farbe, die aus der Karte springt.'
       : myTurn
       ? g.pending > 0
-        ? `+${g.pending} auf dich! Leg eine ${g.pendingKind === 'draw2' ? '+2' : '+4'} drauf oder zieh ${g.pending} (Stapel oder Leertaste).`
+        ? `+${g.pending} auf dich! Leg eine ${g.pendingKind === 'draw2' ? '+2' : '+4'} drauf oder zieh ${g.pending} – danach darfst du noch legen.`
         : g.drawn !== null
           ? 'Die gezogene Karte passt – ausspielen oder behalten?'
           : 'Du bist dran – leg eine passende Karte oder zieh (Stapel oder Leertaste).'

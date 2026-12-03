@@ -9,7 +9,7 @@
 //   picks the new colour). Skip: the next player sits out. Reverse: the direction flips (with two
 //   players it works like a skip). +2 / +4: the next player draws that many and loses the turn.
 // - Stacking: a +2 may be answered with a +2 (any colour), a +4 with a +4; the total goes on until a
-//   player draws it.
+//   player draws it. That player then goes on with a normal turn (play a fitting card or draw one).
 // - Drawing: you draw one card. If it fits it may be played at once or kept (pass); if not, the turn passes.
 // - Last card: whoever plays down to one card must have called "Farbblitz!" (before or right after
 //   playing); otherwise any other player can catch them, and they draw 2. Calling late still counts
@@ -280,10 +280,10 @@ export function applyAction(state: State, playerId: string, action: Action, rng:
     } else if (action.type === 'draw') {
       if (s.drawn !== null) return fail('ILLEGAL', 'Spiel die gezogene Karte oder behalte sie.');
       if (s.pending > 0) {
+        // take the penalty; the turn stays: afterwards a fitting card may be played (or one drawn)
         giveCards(s, p, s.pending, true, rng, events);
         s.pending = 0;
         s.pendingKind = null;
-        advance(s, 1);
       } else {
         // draw one card: if it fits it may be played or kept, otherwise the turn passes
         const [c] = giveCards(s, p, 1, false, rng, events);

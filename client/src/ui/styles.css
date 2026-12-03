@@ -4754,6 +4754,25 @@ p {
   grid-template-columns: 1fr 1fr 1fr;
 }
 
+/* three narrow cards: the label and the colour dots get their own row, so a long title wrapping
+   onto three lines never runs up into them */
+.games--three .game-card {
+  padding-top: 38px;
+  container-type: inline-size;
+}
+
+/* too narrow for the label and the dots side by side: the label wins */
+@container (max-width: 200px) {
+  .games--three .game-card__dots {
+    display: none;
+  }
+}
+
+.games--three .game-card__title {
+  font-size: 19px;
+  text-wrap: balance;
+}
+
 @media (max-width: 760px) {
   .games--three {
     grid-template-columns: 1fr;

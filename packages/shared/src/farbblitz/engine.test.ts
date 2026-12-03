@@ -106,7 +106,8 @@ describe('farbblitz plays', () => {
     const c = ok(applyAction(b, 'p2', { type: 'draw', seq: b.seq }, rng));
     expect(c.state.players[2]!.hand).toHaveLength(5);
     expect(c.state.pending).toBe(0);
-    expect(c.state.current).toBe(0);
+    // after taking the cards the turn stays: a fitting card may still be played
+    expect(c.state.current).toBe(2);
     expect(c.events[0]).toMatchObject({ type: 'drew', count: 4, forced: true });
   });
 
@@ -146,6 +147,25 @@ describe('farbblitz plays', () => {
     const r = ok(applyAction(s, 'p0', { type: 'draw', seq: 1 }, rng));
     expect(r.events[0]).toEqual({ type: 'reshuffled', count: 2 });
     expect(r.state.discard.map((c) => c.id)).toEqual([100]);
+  });
+});
+
+describe('farbblitz penalty turn', () => {
+  it('a +4 victim takes 4 cards and may then play a fitting card in the same turn', () => {
+    for (const n of [2, 3, 4]) {
+      const hands: Card[][] = [[act(1, null, 'wild4'), num(2, 'red', 1)]];
+      for (let i = 1; i < n; i++) hands.push([num(10 + i, 'blue', 3), num(20 + i, 'green', 2)]);
+      const s = position(hands);
+      const a = ok(applyAction(s, 'p0', { type: 'play', seq: 1, card: 1, color: 'blue' }, rng)).state;
+      expect(a.current).toBe(1);
+      // only a +4 could be stacked now
+      expect(applyAction(a, 'p1', { type: 'play', seq: a.seq, card: 11 }, rng)).toMatchObject({ error: 'ILLEGAL' });
+      const b = ok(applyAction(a, 'p1', { type: 'draw', seq: a.seq }, rng)).state;
+      expect(b.players[1]!.hand).toHaveLength(6);
+      expect(b.current).toBe(1);
+      const c = ok(applyAction(b, 'p1', { type: 'play', seq: b.seq, card: 11 }, rng)).state;
+      expect(c.current).toBe(2 % n);
+    }
   });
 });
 
