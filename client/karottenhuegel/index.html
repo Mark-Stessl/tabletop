@@ -12,11 +12,92 @@ const colors=['#dd377a','#218bd4','#ffbc24','#803faf'], names=['Pink','Blau','Ge
 const goal=24, traps=[[],[4],[10],[4,17],[],[8,20],[14],[6,22]];
 let pieces,turn,deck,card,phase,rotation,notice,winner;
 function shuffle(){const cards=[...Array(12).fill(1),...Array(10).fill(2),...Array(8).fill(3),...Array(8).fill(0)];for(let i=cards.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[cards[i],cards[j]]=[cards[j],cards[i]]}return cards}
-function start(){pieces=Array.from({length:Number($('count').value)},()=>[0,0,0,0]);turn=0;deck=shuffle();card=null;phase='draw';rotation=0;notice='';winner=null;render()}
+let animationFrame=0;
+function start(){cancelAnimationFrame(animationFrame);pieces=Array.from({length:Number($('count').value)},()=>[0,0,0,0]);turn=0;deck=shuffle();card=null;phase='draw';rotation=0;notice='';winner=null;render()}
 function next(){for(let i=1;i<=pieces.length;i++){const p=(turn+i)%pieces.length;if(pieces[p].some(x=>x>=0)){turn=p;phase='draw';return}}phase='end'}
-function draw(){if(phase!=='draw')return;if(!deck.length)deck=shuffle();card=deck.pop();notice='';phase=card?'move':'twist';render()}
-function twist(){if(phase!=='twist')return;rotation++;let lost=0;for(const team of pieces)for(let i=0;i<4;i++)if(traps[rotation%traps.length].includes(team[i])){team[i]=-1;lost++}notice=lost?lost+' Hase(n) gefallen. ':'Die Karotte dreht sich. ';next();render()}
-function move(i){if(phase!=='move'||pieces[turn][i]<0)return;let p=pieces[turn][i];const occupied=new Set(pieces.flat());for(let n=0;n<card&&p<goal;n++){do{p++}while(p<goal&&occupied.has(p))}if(traps[rotation%traps.length].includes(p)){p=-1;notice='Der Hase ist ins Loch gefallen. '}pieces[turn][i]=p;if(p===goal){winner=turn;phase='end'}else next();render()}
+// Only the finishing callback commits a move and hands control to the next player.
+function animateTurn(label,duration,update,finish){
+ phase='animating';
+ $('status').textContent=names[turn]+' · '+label;
+ $('choices').replaceChildren();
+ $('draw').disabled=true;
+ const started=performance.now();
+ const length=matchMedia('(prefers-reduced-motion: reduce)').matches?1:duration;
+ function tick(now){
+  const progress=Math.min(1,Math.max(0,(now-started)/length));
+  update(progress);frame();
+  if(progress<1)animationFrame=requestAnimationFrame(tick);
+  else{animationFrame=0;finish();render()}
+ }
+ tick(started);
+}
+function draw(){
+ if(phase!=='draw')return;
+ if(!deck.length)deck=shuffle();
+ const drawn=deck.pop();
+ notice='';
+ flyingCard.visible=true;flyingPrint.material=faces[drawn];
+ animateTurn('Deckt eine Karte auf …',680,t=>{
+  const eased=t*t*(3-2*t);
+  flyingCard.position.lerpVectors(deckGroup.position,discard.position,eased);
+  flyingCard.position.y+=.18*(1-t)+.91*Math.sin(Math.PI*t)+.024;
+  flyingCard.rotation.set(0,-.12+.20*eased,Math.PI*(1-eased),'YXZ');
+ },()=>{
+  flyingCard.visible=false;card=drawn;phase=card?'move':'twist';
+ });
+}
+function fall(pawn,origin,t){
+ pawn.position.copy(origin);pawn.position.y-=1.1*t*t;
+ pawn.rotation.z=.36*t;pawn.scale.setScalar(1-.84*t);
+ pawn.visible=t<1;
+}
+function twist(){
+ if(phase!=='twist')return;
+ const before=traps[rotation%traps.length],after=traps[(rotation+1)%traps.length];
+ const lost=[];
+ pieces.forEach((team,k)=>team.forEach((p,i)=>{
+  if(after.includes(p)){const pawn=pawns[k*4+i];lost.push({k,i,pawn,origin:pawn.position.clone()})}
+ }));
+ animateTurn('Dreht die Karotte …',lost.length?1150:800,t=>{
+  const q=Math.min(1,t/.64),ease=q*q*(3-2*q);
+  knob.rotation.y=(rotation+ease)*.58;
+  for(let p=1;p<goal;p++){
+   const oldDepth=Number(before.includes(p)),newDepth=Number(after.includes(p));
+   const depth=oldDepth+(newDepth-oldDepth)*ease;
+   stones[p].visible=depth<.99;
+   stones[p].position.y=positions[p].y+.038-depth*.52;
+  }
+  for(const item of lost)fall(item.pawn,item.origin,Math.max(0,(t-.43)/.57));
+ },()=>{
+  rotation++;for(const item of lost)pieces[item.k][item.i]=-1;
+  notice=lost.length?lost.length+' Hase(n) gefallen. ':'Die Karotte wurde gedreht. ';next();
+ });
+}
+function move(i){
+ if(phase!=='move'||!Number.isInteger(i)||i<0||i>3||pieces[turn][i]<0)return;
+ const pawn=pawns[turn*4+i],route=[pawn.position.clone()],occupied=new Set(pieces.flat());
+ let p=pieces[turn][i];
+ for(let n=0;n<card&&p<goal;n++){
+  do{p++}while(p<goal&&occupied.has(p));
+  route.push(p===goal?new THREE.Vector3(0,knob.position.y+.83,0):positions[p].clone().add(new THREE.Vector3(0,.11,0)));
+ }
+ const drops=traps[rotation%traps.length].includes(p);
+ const hops=route.length-1,hopTime=330,total=hops*hopTime+(drops?430:0);
+ animateTurn('Hase '+(i+1)+' hüpft …',total,t=>{
+  const elapsed=t*total;
+  if(drops&&elapsed>=hops*hopTime){fall(pawn,route[hops],(elapsed-hops*hopTime)/430);return}
+  const index=Math.min(hops-1,Math.floor(elapsed/hopTime)),u=Math.min(1,elapsed/hopTime-index);
+  const from=route[index],to=route[index+1];
+  pawn.position.lerpVectors(from,to,u);
+  pawn.position.y+=(.26+Math.min(.36,from.distanceTo(to)*.09))*4*u*(1-u);
+  pawn.rotation.y=Math.atan2(to.x-from.x,to.z-from.z);
+  pawn.rotation.x=.18*Math.sin(2*Math.PI*u);
+ },()=>{
+  pieces[turn][i]=drops?-1:p;
+  if(drops)notice='Der Hase ist ins Loch gefallen. ';
+  if(p===goal){winner=turn;phase='end'}else next();
+ });
+}
 const gl = new THREE.WebGLRenderer({canvas, antialias:true});
 gl.setPixelRatio(Math.min(devicePixelRatio,2));
 gl.shadowMap.enabled=true;
@@ -174,16 +255,22 @@ printedFace(deckGroup,backs,.161);
 const discard=new THREE.Group();scene.add(discard);discard.position.set(4.85,.024,2.31);discard.rotation.y=.08;
 mesh(stock,paper,discard).rotation.x=-Math.PI/2;
 const discardPrint=printedFace(discard,faces[0],.016);
+const flyingCard=new THREE.Group();scene.add(flyingCard);flyingCard.visible=false;
+mesh(stock,paper,flyingCard).rotation.x=-Math.PI/2;
+const flyingPrint=printedFace(flyingCard,faces[0],.016);
+const underside=printedFace(flyingCard,backs,-.002);underside.rotation.x=Math.PI/2;
 let yaw=.14,pitch=.86,distance=13.45,pointer=null;
 const ray=new THREE.Raycaster();
 function frame(){const w=canvas.clientWidth,h=canvas.clientHeight;if(!w||!h)return;
  gl.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();const d=distance*Math.max(1,1.52/camera.aspect);
  camera.position.set(d*Math.sin(yaw)*Math.cos(pitch),.58+d*Math.sin(pitch),d*Math.cos(yaw)*Math.cos(pitch));camera.lookAt(0,.58,.25);gl.render(scene,camera)}
-function paint(){for(let p=1;p<goal;p++)stones[p].visible=!traps[rotation%traps.length].includes(p);
+function paint(){
+ flyingCard.visible=false;
+ for(let p=1;p<goal;p++){stones[p].position.y=positions[p].y+.038;stones[p].visible=!traps[rotation%traps.length].includes(p)}
  discard.visible=card!==null;
  if(discard.visible)discardPrint.material=faces[card];
  knob.rotation.y=rotation*.58;
- pieces.forEach((team,k)=>team.forEach((p,i)=>{const index=k*4+i,g=pawns[index]??(pawns[index]=pawn(k,i));g.visible=p>=0;
+ pieces.forEach((team,k)=>team.forEach((p,i)=>{const index=k*4+i,g=pawns[index]??(pawns[index]=pawn(k,i));g.visible=p>=0;g.scale.setScalar(1);g.rotation.x=0;g.rotation.z=0;
  if(p===0)g.position.set((k-(pieces.length-1)/2)*1.6+(i-1.5)*.36,.04,3.55);
  else if(p===goal)g.position.set(0,knob.position.y+.83,0);
  else if(p>0){g.position.copy(positions[p]);g.position.y+=.11}
