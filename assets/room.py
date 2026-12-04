@@ -447,10 +447,11 @@ skyline(ZS + 45, HOR - 30, -6, 6, 8, 16, C['city3'], 0.11, 3)
 def annulus(k, r0, r1, y, c, seg=48):
     for i in range(seg):
         a0, a1 = 2 * math.pi * i / seg, 2 * math.pi * (i + 1) / seg
-        pts = [(r1 * math.cos(a0), y, r1 * math.sin(a0)), (r1 * math.cos(a1), y, r1 * math.sin(a1)),
-               (r0 * math.cos(a1), y, r0 * math.sin(a1)), (r0 * math.cos(a0), y, r0 * math.sin(a0))]
+        # wound to face up: the furniture material is one-sided (facing down only the dark rim showed)
+        pts = [(r0 * math.cos(a0), y, r0 * math.sin(a0)), (r0 * math.cos(a1), y, r0 * math.sin(a1)),
+               (r1 * math.cos(a1), y, r1 * math.sin(a1)), (r1 * math.cos(a0), y, r1 * math.sin(a0))]
         if r0 < 1e-6:
-            pts = pts[:3]
+            pts = [pts[0], pts[2], pts[3]]
         k.quad(pts, c)
 rings = [(0, 10, 'rug'), (10, 12, 'rugc'), (12, 24, 'rug'), (24, 34, 'rug'), (34, 37, 'rugc'), (37, 44, 'rugn'), (44, 46.5, 'rugc'), (46.5, RUG_R, 'rug')]
 for r0, r1, c in rings:
@@ -579,11 +580,11 @@ with furn.at(Tr(HW - WALL_GAP - cd_ / 2, F, (COUNTER['z0'] + COUNTER['z1']) / 2)
     for j in range(14):
         a = j * 2.4
         furn.ball(-cl / 2 + 7 + math.cos(a) * (j % 4) * 0.9, top + 2.8 + (j % 3) * 0.4, 1 + math.sin(a) * (j % 4) * 0.9, 1.0, C['pop'], seg=6)
-    for j, c in enumerate(['bottle', 'red', 'bottle', 'orange']):
+    for j, c in enumerate(['bottle', 'red', 'bottle', 'orange']):  # towards the front: at the back they stood in the wall plate and a rafter
         x = -2 + j * 2.4
-        furn.cyl(x, top, -3, 0.95, 5.5, C[c], seg=10)
-        furn.cyl(x, top + 5.5, -3, 0.95, 1.6, C[c], seg=10, r2=0.4)
-        furn.cyl(x, top + 7.1, -3, 0.42, 0.9, C['brass'], seg=8)
+        furn.cyl(x, top, 2.5, 0.95, 5.5, C[c], seg=10)
+        furn.cyl(x, top + 5.5, 2.5, 0.95, 1.6, C[c], seg=10, r2=0.4)
+        furn.cyl(x, top + 7.1, 2.5, 0.42, 0.9, C['brass'], seg=8)
     furn.cyl(cl / 2 - 7, top, 0, 2.4, 5.2, lin('#cfe6ee'), seg=14)
     furn.cyl(cl / 2 - 7, top + 5.2, 0, 2.6, 0.9, C['walnut'], seg=14)
     for j in range(8):

@@ -509,7 +509,7 @@ const glintTex = (() => {
 
 function DrawPile({ count, canDraw, onDraw }: { count: number; canDraw: boolean; onDraw: () => void }) {
   const h = Math.max(0.001, count * 0.00028);
-  const top = useMemo(() => new THREE.MeshStandardMaterial({ map: backTexture(), roughness: 0.5, emissive: '#ffe9a8', emissiveIntensity: 0 }), []);
+  const top = useMemo(() => new THREE.MeshStandardMaterial({ map: backTexture(), emissiveMap: backTexture(), roughness: 0.5, emissive: '#ffffff', emissiveIntensity: 0 }), []);
   // a block in the card's own rounded outline, lying flat (shape y -> -z, extruded up)
   const geo = useMemo(() => cardUv(new THREE.ExtrudeGeometry(cardShape, { depth: h, bevelEnabled: false, curveSegments: 12 })), [h]);
   useEffect(() => () => geo.dispose(), [geo]);
@@ -524,12 +524,13 @@ function DrawPile({ count, canDraw, onDraw }: { count: number; canDraw: boolean;
     // a glint sweeps over the card every 1.6 s
     const sweep = (state.clock.elapsedTime % 1.6) / 1.6;
     glint.map!.offset.set(0.9 - sweep * 1.8, 0);
-    glint.opacity += ((canDraw ? 0.9 : 0) - glint.opacity) * Math.min(1, dt * 6);
+    glint.opacity += ((canDraw ? 0.4 : 0) - glint.opacity) * Math.min(1, dt * 6);
     // my turn to draw: the top card blinks and rises a little
     const t = state.clock.elapsedTime;
     // a soft breathing glow (eased so it never snaps)
     const pulse = canDraw ? Math.pow(0.5 + 0.5 * Math.sin(t * 3.2), 2) : 0;
-    top.emissiveIntensity += ((canDraw ? 0.1 + pulse * 0.35 : 0) - top.emissiveIntensity) * Math.min(1, dt * 6);
+    // the glow brightens the cover itself (emissive map), so the card never washes out white
+    top.emissiveIntensity += ((canDraw ? 0.08 + pulse * 0.3 : 0) - top.emissiveIntensity) * Math.min(1, dt * 6);
     const o = lift.current;
     if (o) o.position.y += ((canDraw ? 0.006 + pulse * 0.004 : 0) - o.position.y) * Math.min(1, dt * 8);
   });

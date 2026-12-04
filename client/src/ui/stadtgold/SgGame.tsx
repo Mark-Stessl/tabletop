@@ -153,6 +153,12 @@ export function SgGame({ room, sg, sgError, myId, isHost, hostTab, onAction, onA
   const inspect = useCallback((space: number) => setSelected(space), []);
 
   const ctx: SgCtx = { game, seats, board, lang, myId, me, legal, busy, act, inspect };
+  // the money shown changes only once the scene is done (the figure has arrived, the coins have flown):
+  // the cash from before the latest events is held until then
+  const lastCash = useRef<Record<string, number>>({});
+  const [heldCash, setHeldCash] = useState<Record<string, number> | null>(null);
+  const shownPlayers = heldCash ? game.players.map((p) => (p.id in heldCash ? { ...p, cash: heldCash[p.id]! } : p)) : null;
+  const shownCtx: SgCtx = shownPlayers ? { ...ctx, game: { ...game, players: shownPlayers }, me: shownPlayers.find((p) => p.id === myId) ?? null } : ctx;
 
   // ---- deferring messages until the scene's animations are done ----
   const animatingRef = useRef(false);
@@ -212,6 +218,15 @@ export function SgGame({ room, sg, sgError, myId, isHost, hostTab, onAction, onA
   }, []);
 
   // ---- react to what just happened ----
+  useEffect(() => {
+    const cash = Object.fromEntries(game.players.map((p) => [p.id, p.cash]));
+    const before = lastCash.current;
+    lastCash.current = cash;
+    if (events.length && game.players.some((p) => p.id in before && before[p.id] !== p.cash)) {
+      setHeldCash((h) => h ?? before);
+      defer(() => setHeldCash(null));
+    }
+  }, [events, game, defer]);
   useEffect(() => {
     if (!events.length) return;
     const name = (id: string) => (id === myId ? 'Du' : playerName(game, seats, id));
@@ -469,7 +484,7 @@ export function SgGame({ room, sg, sgError, myId, isHost, hostTab, onAction, onA
       )}
 
       <div className="hud sg-hud">
-        <PlayersPanel ctx={ctx} roomCode={room.code} onSelect={openAssets} />
+        <PlayersPanel ctx={shownCtx} roomCode={room.code} onSelect={openAssets} />
 
         <div className="hud__corner sg-corner">
           {limitLeft !== null && (
@@ -508,7 +523,7 @@ export function SgGame({ room, sg, sgError, myId, isHost, hostTab, onAction, onA
                 </button>
               </header>
               <div className="sg-dock__body">
-                {dock === 'assets' && <AssetsPanel ctx={ctx} playerId={assetsFor} onPickPlayer={setAssetsFor} />}
+                {dock === 'assets' && <AssetsPanel ctx={shownCtx} playerId={assetsFor} onPickPlayer={setAssetsFor} />}
                 {dock === 'trade' && (
                   <TradeList ctx={ctx} onNew={() => setEditor({ initial: null })} onCounter={(d) => setEditor({ initial: d })} />
                 )}
@@ -544,11 +559,11 @@ export function SgGame({ room, sg, sgError, myId, isHost, hostTab, onAction, onA
         <button type="button" className="sg-hand-btn" onClick={() => (play('click'), setHand(true))}>
           <HandIcon />
           <span>Deine Hand</span>
-          <strong>{money(me.cash)}</strong>
+          <strong>{money(shownCtx.me?.cash ?? me.cash)}</strong>
           <span className="sg-kbd">H</span>
         </button>
       )}
-      <AnimatePresence>{hand && <HandPanel key="hand" ctx={ctx} onClose={() => setHand(false)} />}</AnimatePresence>
+      <AnimatePresence>{hand && <HandPanel key="hand" ctx={shownCtx} onClose={() => setHand(false)} />}</AnimatePresence>
 
       <AnimatePresence>
         {announce && (
