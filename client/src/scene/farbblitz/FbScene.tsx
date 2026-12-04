@@ -467,7 +467,7 @@ function Opponent({ p, k, n, current, shown }: { p: farbblitz.ViewPlayer; k: num
           )}
         </group>
       </group>
-      <Html position={[0, 0.2, 0]} center zIndexRange={[20, 0]}>
+      <Html position={[0, 0.2, 0]} center zIndexRange={[20, 0]} portal={overlayHost}>
         <div
           className="fb-plate"
           data-current={current || undefined}
@@ -1173,7 +1173,7 @@ function badgeFor(e: GameEvent, game: View, name: (id: string) => string): Omit<
 function Indicator({ badge }: { badge: Badge | null }) {
   if (!badge) return null;
   return (
-    <Html position={[0, 0.98, 0]} center zIndexRange={[30, 0]} style={{ pointerEvents: 'none' }}>
+    <Html position={[0, 0.98, 0]} center zIndexRange={[30, 0]} style={{ pointerEvents: 'none' }} portal={overlayHost}>
       <div key={badge.key} className="fb-badge" style={{ ['--bc' as string]: badge.color, ['--bms' as string]: `${BADGE_MS}ms` }}>
         <div className="fb-badge__burst">
           {Array.from({ length: 12 }, (_, i) => (
@@ -1198,8 +1198,26 @@ function seatColors({ game, myId }: FbSceneProps): string[] {
   return Array.from({ length: n }, (_, k) => game.players[(me + k) % n]!.color);
 }
 
+/**
+ * A fixed layer over the canvas for the name plates and badges. Without it drei's Html picks its
+ * container from the event system, which connects a moment after mount: the overlay is then rebuilt
+ * empty and a plate that does not re-render stays invisible.
+ */
+const overlayHost: { current: HTMLDivElement } = { current: null as unknown as HTMLDivElement };
+
 export function FbScene(props: FbSceneProps) {
   harshDeck = props.game.mode === 'gnadenlos';
+  const [host, setHost] = useState<HTMLDivElement | null>(null);
+  if (host) overlayHost.current = host;
+  return (
+    <div className="fb-scene-wrap">
+      <div ref={setHost} className="fb-overlay" />
+      {host && <SceneCanvas {...props} />}
+    </div>
+  );
+}
+
+function SceneCanvas(props: FbSceneProps) {
   return (
     <Canvas
       shadows

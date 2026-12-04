@@ -6755,3 +6755,99 @@ p {
     animation: none;
   }
 }
+
+/* Farbblitz: the 3D canvas and the layer its name plates and badges are drawn into */
+.fb-scene-wrap {
+  position: relative;
+  width: 100%;
+  height: 100%;
+}
+.fb-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+/* Farbblitz top bar: one family of solid pills */
+.fb-hud__top .fb-top-btn,
+.fb-hud__top .sound-btn,
+.fb-hud__top .leave-btn,
+.fb-hud__top .host-chip {
+  height: 36px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 240, 220, 0.16);
+  background: rgba(22, 14, 10, 0.86);
+  color: #fff8ec;
+  box-shadow: 0 8px 20px -12px rgba(0, 0, 0, 0.8);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+}
+.fb-top-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 0 14px;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  transition:
+    transform 0.15s var(--ease-out),
+    border-color 0.15s,
+    background 0.15s;
+}
+.fb-hud__top .fb-top-btn:hover,
+.fb-hud__top .sound-btn:hover,
+.fb-hud__top .leave-btn:hover {
+  border-color: rgba(255, 240, 220, 0.34);
+  background: rgba(40, 27, 19, 0.94);
+  transform: translateY(-1px);
+}
+.fb-top-btn:active {
+  transform: scale(0.96);
+}
+.fb-top-code__label {
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: rgba(255, 248, 236, 0.55);
+}
+.fb-top-code b {
+  font-family: var(--font-mono);
+  font-size: 13px;
+  letter-spacing: 0.16em;
+  color: #ffd23a;
+}
+.fb-top-code svg {
+  color: rgba(255, 248, 236, 0.6);
+}
+.fb-hud__top .sound-btn {
+  width: 36px;
+  padding: 0;
+}
+.fb-hud__top .leave-btn {
+  padding: 0 14px;
+}
+.fb-hud__top .leave-btn:hover,
+.fb-hud__top .leave-btn[data-armed] {
+  color: #ff8a7e;
+  border-color: rgba(255, 90, 78, 0.5);
+}
+.fb-hud__top .host-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 14px;
+  color: #ffd23a;
+  font-size: 12px;
+  font-weight: 700;
+  border-color: rgba(255, 210, 58, 0.3);
+}
+@media (max-width: 520px) {
+  .fb-top-code__label {
+    display: none;
+  }
+}

@@ -10,7 +10,8 @@ import type { FbRoomState, RoomError } from '../../net/useRoom';
 import { SoundToggle } from '../../audio/SoundToggle';
 import { play } from '../../audio/sound';
 import { startMusic, stopMusic } from '../../audio/music';
-import { EASE_OUT, HostChip, SPRING, XIcon } from '../common';
+import { copyText, EASE_OUT, HostChip, LinkIcon, SPRING, XIcon } from '../common';
+import { roomLink } from '../../net/session';
 import { LeaveButton } from '../Game';
 import { SceneBoundary, SceneLoading } from '../LazyScene';
 import { FbRules } from './FbRules';
@@ -73,6 +74,11 @@ export function FbGame({ room, fb, error, myId, isHost, hostTab, onAction, onAga
     }
   };
   const closeRules = () => setRules(false);
+  async function copyInvite() {
+    const link = roomLink(room.code);
+    if (await copyText(link)) toast.success('Link kopiert', { description: 'Schick ihn an deine Mitspieler.' });
+    else toast('Link zum Teilen', { description: link, duration: 10_000 });
+  }
   // Gnadenlos: from 20 cards a heartbeat, faster and louder the closer you get to being out
   const danger = harsh && !out && g.phase === 'playing' && !!me && me.count >= farbblitz.MERCY_LIMIT - 5 ? Math.min(1, (me.count - (farbblitz.MERCY_LIMIT - 6)) / 5) : 0;
   const beat = Math.round(1900 - 500 * danger);
@@ -239,8 +245,16 @@ export function FbGame({ room, fb, error, myId, isHost, hostTab, onAction, onAga
 
       <div className="fb-hud__top">
         <div className="fb-hud__top-end">
-          <span className="fb-hud__code glass">{room.code}</span>
-          <button className="btn btn--ghost btn--sm glass fb-rules-btn" onClick={() => setRules(true)}>
+          <button className="fb-top-btn fb-top-code" onClick={copyInvite} title="Einladungslink kopieren">
+            <LinkIcon size={14} />
+            <span className="fb-top-code__label">Raum</span>
+            <b>{room.code}</b>
+          </button>
+          <button className="fb-top-btn" onClick={() => setRules(true)}>
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+              <path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5z" />
+              <path d="M4 20.5A2.5 2.5 0 0 0 6.5 23H20v-5" />
+            </svg>
             Regeln
           </button>
         </div>
