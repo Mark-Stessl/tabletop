@@ -69,8 +69,7 @@ function twist(){
   for(let p=1;p<goal;p++){
    const oldDepth=Number(before.includes(p)),newDepth=Number(after.includes(p));
    const depth=oldDepth+(newDepth-oldDepth)*ease;
-   stones[p].visible=depth<.99;
-   stones[p].position.y=positions[p].y+.038-depth*.52;
+   setFloor(p,depth);
   }
   for(const item of lost)fall(item.pawn,item.origin,Math.max(0,(t-.43)/.57));
  },()=>{
@@ -91,7 +90,7 @@ function move(i){
  if(phase!=='move'||!Number.isInteger(i)||i<0||i>3||pieces[turn][i]<0)return;
  const pawn=pawns[turn*4+i],fields=hopFields(i),p=fields.at(-1);
  const route=[pawn.position.clone(),...fields.map(field=>field===goal?
-  new THREE.Vector3(0,knob.position.y+.83,0):positions[field].clone().add(new THREE.Vector3(0,.11,0)))];
+  new THREE.Vector3(0,knob.position.y+.83,0):positions[field].clone().add(new THREE.Vector3(0,.022,0)))];
  const drops=traps[rotation%traps.length].includes(p);
  const hops=route.length-1,hopTime=330,total=hops*hopTime+(drops?430:0);
  animateTurn('Hase '+(i+1)+' hüpft …',total,t=>{
@@ -140,11 +139,15 @@ function height(x,z){
   bank+=fade*(.135*Math.exp(-((offset-.36)**2)/.022)-.06*Math.exp(-offset*offset/.055));
  }
  const hummocks=.11*Math.sin(3*a+.8)*Math.cos(6*r)+.065*Math.cos(6*a-5*r);
- return .13+1.48*Math.sqrt(Math.max(0,1-r*r))*(1-.48*r*r)+hummocks*4*r*(1-r)+bank;
+ // Extend the foot beyond the track with a smooth, shallow slope to desk height.
+ const crest=Math.min(r,.89);
+ const foot=THREE.MathUtils.smoothstep(r,.89,1.16);
+ return .003+(1-foot)*(.13+1.48*Math.sqrt(1-crest*crest)*(1-.48*crest*crest)+hummocks*4*crest*(1-crest)+bank);
 }
-const vertices=[],indices=[];
-for(let j=0;j<=54;j++)for(let i=0;i<=144;i++){
- const a=tau*i/144,r=j/54*edge(a),x=4.15*r*Math.cos(a),z=3.15*r*Math.sin(a);
+const vertices=[],indices=[],edgeCoverage=[];
+for(let j=0;j<=90;j++)for(let i=0;i<=144;i++){
+ const a=tau*i/144,r=1.16*j/90*edge(a),x=4.15*r*Math.cos(a),z=3.15*r*Math.sin(a);
+ edgeCoverage.push(1-THREE.MathUtils.smoothstep(1.16*j/90,.98,1.155));
  vertices.push(x,height(x,z),z);
  if(j&&i){const k=j*145+i;indices.push(k-146,k-145,k,k-146,k,k-1)}
 }
@@ -197,8 +200,8 @@ const pen=mask.getContext('2d');pen.lineCap='round';traceTrail(pen,56,'white');
 const coverage=pen.getImageData(0,0,resolution,resolution).data;
 const stalks=[],shades=[],c=new THREE.Color();
 for(let i=0;i<23000;i++){
- const a=tau*rand(),r=Math.sqrt(rand())*.993,x=4.15*edge(a)*r*Math.cos(a),z=3.15*edge(a)*r*Math.sin(a);
- if(x*x+z*z<.21||coverage[(Math.floor(px(z))*resolution+Math.floor(px(x)))*4+3]>100)continue;
+ const a=tau*rand(),r=Math.sqrt(rand())*1.12,x=4.15*edge(a)*r*Math.cos(a),z=3.15*edge(a)*r*Math.sin(a);
+ if(rand()<THREE.MathUtils.smoothstep(r,.96,1.12)||x*x+z*z<.21||coverage[(Math.floor(px(z))*resolution+Math.floor(px(x)))*4+3]>100)continue;
  const turf=height(x,z)-.014,wind=.035*Math.sin(x*2+z),tint=rand();
  for(let j=0;j<3;j++){
   const heading=rand()*tau,dx=Math.cos(heading),dz=Math.sin(heading),w=.008+rand()*.011;
@@ -211,12 +214,18 @@ for(let i=0;i<23000;i++){
 }
 const meadow=new THREE.BufferGeometry();meadow.setAttribute('position',new THREE.Float32BufferAttribute(stalks,3));meadow.setAttribute('color',new THREE.Float32BufferAttribute(shades,3));
 const grassBlades=new THREE.Mesh(meadow,new THREE.MeshBasicMaterial({vertexColors:true,side:THREE.DoubleSide}));grassBlades.raycast=()=>{};scene.add(grassBlades);
-grass.onBeforeCompile=s=>{s.vertexShader='varying vec3 ground;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nground=position;');s.fragmentShader='varying vec3 ground;\n'+s.fragmentShader.replace('#include <clipping_planes_fragment>','#include <clipping_planes_fragment>\n'+positions.slice(1).map(v=>'if(distance(ground.xz,vec2('+v.x.toFixed(5)+','+v.z.toFixed(5)+')) < 0.202) discard;').join('\n'))};
-grass.side=THREE.DoubleSide;mesh(hill,grass);
-const skirtPoints=vertices.slice(-145*3), skirt=[],skirtIdx=[];
-for(let i=0;i<145;i++){const [x,y,z]=skirtPoints.slice(i*3,i*3+3);skirt.push(x*.984,.012,z*.984,x,y,z);if(i){const k=2*i;skirtIdx.push(k-2,k-1,k,k,k-1,k+1)}}
-const wall=new THREE.BufferGeometry();wall.setAttribute('position',new THREE.Float32BufferAttribute(skirt,3));wall.setIndex(skirtIdx);wall.computeVertexNormals();const side=surface(0x579e33);side.side=THREE.DoubleSide;mesh(wall,side);
-const stones=[],dark=surface(0x334522,.8);dark.side=THREE.DoubleSide;
+hill.setAttribute('coverage',new THREE.Float32BufferAttribute(edgeCoverage,1));
+const trapFields=new Set(traps.flat());
+const radius=.203;
+grass.onBeforeCompile=shader=>{
+ shader.vertexShader='attribute float coverage; varying float edgeBlend; varying vec3 ground;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n ground=position;edgeBlend=coverage;');
+ const cuts=[...trapFields].map(p=>{const v=positions[p];return 'if(distance(ground.xz,vec2('+v.x.toFixed(5)+','+v.z.toFixed(5)+'))<0.203)discard;'}).join('\n');
+ shader.fragmentShader='varying float edgeBlend; varying vec3 ground;\n'+shader.fragmentShader.replace('#include <clipping_planes_fragment>','#include <clipping_planes_fragment>\n'+cuts).replace('#include <alphamap_fragment>','#include <alphamap_fragment>\ndiffuseColor.a*=edgeBlend;');
+};
+grass.transparent=true;grass.side=THREE.FrontSide;
+const terrain=mesh(hill,grass);terrain.castShadow=false;terrain.renderOrder=-1;
+// Draw opaque desk before the fading terrain; both still receive rabbit shadows.
+const stones=[],shards=[];const earth=surface(0x50372b,1);earth.side=THREE.DoubleSide;
 // The shallow stamp repeats in the plastic stone faces; the bevel stays unprinted.
 const stamp=document.createElement('canvas');stamp.width=stamp.height=256;
 const ink=stamp.getContext('2d');ink.fillStyle='#fff7d6';ink.fillRect(0,0,256,256);
@@ -236,30 +245,52 @@ for(let i=0;i<4200;i++){
 }
 cream.color.setHex(0x95816a);
 const stoneTop=surface(0xc9baa1,.95);stoneTop.map=stampMap;stoneTop.bumpMap=stampMap;stoneTop.bumpScale=.018;
-const stoneShape=new THREE.CylinderGeometry(.204,.197,.078,36);
-const roughEdge=stoneShape.attributes.position;
-for(let i=0;i<roughEdge.count;i++){
- const x=roughEdge.getX(i),z=roughEdge.getZ(i),a=Math.atan2(z,x);
- const chip=1+.034*Math.sin(5*a+.8)+.026*Math.cos(3*a);
- roughEdge.setXYZ(i,x*chip,roughEdge.getY(i)+.004*Math.sin(a*4)*Math.hypot(x,z)/.204,z*chip);
+// Sample the rendered triangles, so the floor and earthen lip follow even the steep outer bend.
+const sampler=new THREE.Raycaster(),down=new THREE.Vector3(0,-1,0);
+function groundY(x,z){
+ sampler.set(new THREE.Vector3(x,4,z),down);
+ return sampler.intersectObject(terrain,false)[0]?.point.y??height(x,z);
 }
-stoneShape.computeVertexNormals();
+const segments=24;
 for(let p=1;p<goal;p++){
- const v=positions[p],dx=(height(v.x+.01,v.z)-height(v.x-.01,v.z))/.02,dz=(height(v.x,v.z+.01)-height(v.x,v.z-.01))/.02;
- const pad=mesh(stoneShape,[cream,stoneTop,cream]);pad.position.copy(v);pad.position.y+=.038;pad.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),new THREE.Vector3(-dx,1,-dz).normalize());stones[p]=pad;
- const well=mesh(new THREE.CylinderGeometry(.204,.18,.48,36,1,true),dark);well.position.copy(v);well.position.y-=.20;
- const floor=mesh(new THREE.CylinderGeometry(.19,.19,.02,36),dark);floor.position.copy(v);floor.position.y-=.43;
- // The exposed earth between the stones marks the direction of travel.
+ const v=positions[p],group=new THREE.Group();group.position.copy(v);scene.add(group);stones[p]=group;
+ const ring=Array.from({length:segments},(_,i)=>{
+  const a=i*tau/segments,r=radius+.013+.005*Math.cos(a*3+p);
+  const x=r*Math.cos(a),z=r*Math.sin(a);
+  return new THREE.Vector3(x,groundY(v.x+x,v.z+z)-v.y+.012,z);
+ });
+ const center=new THREE.Vector3(0,groundY(v.x,v.z)-v.y+.015,0);
+ shards[p]=[];
+ for(let k=0;k<4;k++){
+  const first=(k*6+p)%segments,mid=ring[(first+3)%segments].clone().multiplyScalar(.56);
+  const coords=[],uv=[];
+  function vertex(q){coords.push(q.x-mid.x,q.y-mid.y,q.z-mid.z);uv.push(.5+q.x/.46,.5+q.z/.46)}
+  for(let n=0;n<6;n++){vertex(center);vertex(ring[(first+n+1)%segments]);vertex(ring[(first+n)%segments])}
+  const geometry=new THREE.BufferGeometry();geometry.setAttribute('position',new THREE.Float32BufferAttribute(coords,3));geometry.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));geometry.computeVertexNormals();
+  const part=mesh(geometry,stoneTop,group);part.position.copy(mid);part.userData.rest=mid;shards[p].push(part);
+ }
+ if(!trapFields.has(p))continue;
+ const lining=[],liningColors=[],bottom=-.46;
+ const lip=ring.map(q=>{const a=Math.atan2(q.z,q.x),x=radius*Math.cos(a),z=radius*Math.sin(a);
+  return new THREE.Vector3(x,groundY(v.x+x,v.z+z)-v.y-.009,z)});
+ function soil(q){lining.push(q.x,q.y,q.z);const shade=q.y===bottom?.19:.84;liningColors.push(shade,shade,shade)}
+ for(let i=0;i<segments;i++){
+  const a=lip[i],b=lip[(i+1)%segments],c=new THREE.Vector3(a.x*.86,bottom,a.z*.86),d=new THREE.Vector3(b.x*.86,bottom,b.z*.86);
+  for(const q of [a,b,c,c,b,d,c,d,new THREE.Vector3(0,bottom,0)])soil(q);
+ }
+ const cavity=new THREE.BufferGeometry();cavity.setAttribute('position',new THREE.Float32BufferAttribute(lining,3));cavity.setAttribute('color',new THREE.Float32BufferAttribute(liningColors,3));cavity.computeVertexNormals();
+ earth.vertexColors=true;mesh(cavity,earth,group.parent).position.copy(v);
 }
-// Follow the pitch of the hill with a rolled lip around every trap socket.
+function setFloor(p,depth){
+ stones[p].visible=depth<1;
+ for(const [k,part] of shards[p].entries()){
+  const rest=part.userData.rest;
+  part.position.copy(rest);part.position.y-=depth*(.30+.035*k);
+  part.rotation.set(depth*Math.sin(k+1)*.84,0,depth*Math.cos(k+1)*.84);
+  part.scale.setScalar(1-depth*.86);
+ }
+}
 const up=new THREE.Vector3(0,1,0),dummy=new THREE.Object3D();
-const sockets=new THREE.InstancedMesh(new THREE.TorusGeometry(.221,.021,8,36),surface(0x797448,.95),goal-1);
-for(let p=1;p<goal;p++){
- dummy.position.copy(positions[p]);dummy.position.y+=.018;
- dummy.quaternion.copy(stones[p].quaternion);dummy.rotateX(-Math.PI/2);
- dummy.updateMatrix();sockets.setMatrixAt(p-1,dummy.matrix);
-}
-scene.add(sockets);
 // Small batches of molded details keep the whole hillside inexpensive to draw.
 let landscapeSeed=914;
 function landscapeRandom(){landscapeSeed=(Math.imul(1664525,landscapeSeed)+1013904223)>>>0;return landscapeSeed/4294967296}
@@ -441,7 +472,7 @@ for(let i=0;i<uv.count;i++)uv.setXY(i,uv.getX(i)/cardWidth+.5,uv.getY(i)/cardHei
 const backs=new THREE.MeshStandardMaterial({map:cardPrint(null),roughness:.65});
 const faces=[0,1,2,3].map(n=>new THREE.MeshStandardMaterial({map:cardPrint(n),roughness:.65}));
 const paper=surface(0xffefd8,.8),paperEdge=surface(0xdfcfaf,.8);
-const deckGroup=new THREE.Group();scene.add(deckGroup);deckGroup.position.set(4.85,.01,.77);deckGroup.rotation.y=-.12;
+const deckGroup=new THREE.Group();scene.add(deckGroup);deckGroup.position.set(5.25,.01,.77);deckGroup.rotation.y=-.12;
 for(let i=0;i<10;i++){
  const layer=mesh(stock,i%2?paper:paperEdge,deckGroup);layer.rotation.x=-Math.PI/2;
  layer.position.set(Math.sin(i)*.005,i*.016,0);
@@ -475,14 +506,14 @@ function frame(){const w=canvas.clientWidth,h=canvas.clientHeight;if(!w||!h)retu
  gl.render(scene,camera)}
 function paint(){
  flyingCard.visible=false;
- for(let p=1;p<goal;p++){stones[p].position.y=positions[p].y+.038;stones[p].visible=!traps[rotation%traps.length].includes(p)}
+ for(let p=1;p<goal;p++)setFloor(p,Number(traps[rotation%traps.length].includes(p)));
  discard.visible=card!==null;
  if(discard.visible)discardPrint.material=faces[card];
  knob.rotation.y=rotation*.58;
  pieces.forEach((team,k)=>team.forEach((p,i)=>{const index=k*4+i,g=pawns[index]??(pawns[index]=pawn(k,i));g.visible=p>=0;g.scale.setScalar(1);g.rotation.x=0;g.rotation.z=0;
  if(p===0)g.position.set((k-(pieces.length-1)/2)*1.6+(i-1.5)*.36,.04,3.55);
  else if(p===goal)g.position.set(0,knob.position.y+.83,0);
- else if(p>0){g.position.copy(positions[p]);g.position.y+=.11}
+ else if(p>0){g.position.copy(positions[p]);g.position.y+=.022}
  }));for(const g of pawns.slice(pieces.length*4))g.visible=false;frame()}
 canvas.onpointerdown=e=>{if(pointer)return;canvas.setPointerCapture(e.pointerId);pointer={id:e.pointerId,x:e.clientX,y:e.clientY,yaw,pitch,moved:false}};
 canvas.onpointermove=e=>{if(!pointer||pointer.id!==e.pointerId)return;const x=e.clientX-pointer.x,y=e.clientY-pointer.y;if(Math.hypot(x,y)>4)pointer.moved=true;if(pointer.moved){yaw=pointer.yaw-x*.009;pitch=Math.max(.31,Math.min(1.38,pointer.pitch+y*.007));frame()}};
