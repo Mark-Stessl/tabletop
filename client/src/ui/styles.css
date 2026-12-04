@@ -6808,19 +6808,6 @@ p {
 .fb-top-btn:active {
   transform: scale(0.96);
 }
-.fb-top-code__label {
-  font-size: 10px;
-  font-weight: 800;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  color: rgba(255, 248, 236, 0.55);
-}
-.fb-top-code b {
-  font-family: var(--font-mono);
-  font-size: 13px;
-  letter-spacing: 0.16em;
-  color: #ffd23a;
-}
 .fb-top-code svg {
   color: rgba(255, 248, 236, 0.6);
 }
@@ -6845,11 +6832,6 @@ p {
   font-size: 12px;
   font-weight: 700;
   border-color: rgba(255, 210, 58, 0.3);
-}
-@media (max-width: 520px) {
-  .fb-top-code__label {
-    display: none;
-  }
 }
 
 /* Klassisch rulebook: the lobby's card table */
@@ -6910,4 +6892,84 @@ p {
   font-weight: 900;
   font-style: italic;
   box-shadow: 0 5px 0 #9a6a00, 0 14px 30px -12px rgba(255, 190, 20, 0.8);
+}
+
+/* Farbblitz top bar in the lobby's look: felt pills in a wooden rim, the room code as little cards */
+.fb-hud__top .fb-top-btn,
+.fb-hud__top .sound-btn,
+.fb-hud__top .leave-btn,
+.fb-hud__top .host-chip {
+  border: 3px solid #5a3a22;
+  background: radial-gradient(120% 140% at 50% 0%, #1f6a47, #0e3624 80%);
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 220, 160, 0.2),
+    0 4px 0 #3c2716,
+    0 12px 22px -12px rgba(0, 0, 0, 0.8);
+}
+.fb-hud__top .fb-top-btn:hover,
+.fb-hud__top .sound-btn:hover,
+.fb-hud__top .leave-btn:hover {
+  border-color: #7a5233;
+  background: radial-gradient(120% 140% at 50% 0%, #26805a, #11402b 80%);
+}
+.fb-hud__top .host-chip {
+  border-color: #9a6a00;
+  background: linear-gradient(180deg, #ffe066, #ffb800);
+  color: #1b1d2e;
+  box-shadow:
+    0 4px 0 #9a6a00,
+    0 12px 22px -12px rgba(0, 0, 0, 0.8);
+}
+.fb-hud__top .leave-btn:hover,
+.fb-hud__top .leave-btn[data-armed] {
+  color: #fff;
+  border-color: #7a1009;
+  background: linear-gradient(180deg, #ff6b5e, #d8281d);
+}
+.fb-top-code {
+  padding: 0 10px 0 12px;
+}
+.fb-top-code__cards {
+  display: inline-flex;
+  gap: 3px;
+}
+.fb-top-code__cards i {
+  display: grid;
+  place-items: center;
+  width: 17px;
+  height: 23px;
+  border-radius: 4px;
+  border: 2px solid var(--cc);
+  background: #fbf8f2;
+  color: #1b1d2e;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-style: normal;
+  font-weight: 900;
+  transform: rotate(calc(var(--r, 0) * 1deg));
+}
+.fb-top-code__cards i:nth-child(odd) {
+  --r: -5;
+}
+.fb-top-code__cards i:nth-child(even) {
+  --r: 4;
+}
+/* Gnadenlos: dark red felt in warning tape */
+.fb-game[data-mode='gnadenlos'] .fb-hud__top :is(.fb-top-btn, .sound-btn, .leave-btn) {
+  border-color: transparent;
+  background:
+    radial-gradient(120% 140% at 50% 0%, #4a1712, #170606 80%) padding-box,
+    repeating-linear-gradient(45deg, #f5c518 0 6px, #16161a 6px 12px) border-box;
+  box-shadow: 0 4px 0 #2a0a06, 0 12px 22px -12px rgba(0, 0, 0, 0.8);
+}
+.fb-game[data-mode='gnadenlos'] .fb-hud__top :is(.fb-top-btn, .sound-btn):hover {
+  background:
+    radial-gradient(120% 140% at 50% 0%, #5c1e17, #220909 80%) padding-box,
+    repeating-linear-gradient(45deg, #f5c518 0 6px, #16161a 6px 12px) border-box;
+}
+.fb-game[data-mode='gnadenlos'] .fb-hud__top .leave-btn:hover,
+.fb-game[data-mode='gnadenlos'] .fb-hud__top .leave-btn[data-armed] {
+  background:
+    linear-gradient(180deg, #ff6b5e, #d8281d) padding-box,
+    repeating-linear-gradient(45deg, #f5c518 0 6px, #16161a 6px 12px) border-box;
 }

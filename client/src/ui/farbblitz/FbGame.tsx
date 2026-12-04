@@ -222,7 +222,7 @@ export function FbGame({ room, fb, error, myId, isHost, hostTab, onAction, onAga
                 : `${cur?.name ?? '?'} ist dran${g.roulette ? ' (Farbroulette)' : g.deciding ? ' (hat gezogen)' : ''}`;
 
   return (
-    <div className="fb-game">
+    <div className="fb-game" data-mode={g.mode}>
       <div className="fb-game__scene">
         <SceneBoundary fallback={<div className="scene-fallback">3D-Ansicht nicht verfügbar</div>}>
           <SceneLoading />
@@ -247,8 +247,13 @@ export function FbGame({ room, fb, error, myId, isHost, hostTab, onAction, onAga
         <div className="fb-hud__top-end">
           <button className="fb-top-btn fb-top-code" onClick={copyInvite} title="Einladungslink kopieren">
             <LinkIcon size={14} />
-            <span className="fb-top-code__label">Raum</span>
-            <b>{room.code}</b>
+            <span className="fb-top-code__cards" aria-label={`Raum ${room.code}`}>
+              {room.code.split('').map((ch, i) => (
+                <i key={i} style={{ ['--cc' as string]: ['#e0413a', '#f2b51d', '#2f9e5b', '#2f6fd6'][i % 4] }}>
+                  {ch}
+                </i>
+              ))}
+            </span>
           </button>
           <button className="fb-top-btn" onClick={() => setRules(true)}>
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
