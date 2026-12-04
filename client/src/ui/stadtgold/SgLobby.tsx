@@ -192,9 +192,9 @@ export function SgLobby({ room, seats, settings, playerId, isHost, hostTab, onPi
               key="rules"
               className="sgl__rules"
               aria-label="Spielregeln"
-              initial={{ opacity: 0, height: 0 }}
-              animate={{ opacity: 1, height: 'auto' }}
-              exit={{ opacity: 0, height: 0, transition: { duration: 0.15 } }}
+              initial={{ opacity: 0, y: -8 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -6, transition: { duration: 0.15 } }}
               transition={{ duration: 0.25, ease: EASE_OUT }}
             >
               <div className="sgl__rules-inner">

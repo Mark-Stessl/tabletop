@@ -616,7 +616,7 @@ def plant(x, z, s, seed):
     r = random.Random(seed)
     furn.cyl(x, F, z, 3.4 * s, 7.5 * s, C['terracotta'], seg=14, r2=4.2 * s)
     furn.cyl(x, F + 7.5 * s, z, 4.4 * s, 1.0 * s, lin('#b5573a'), seg=14)
-    furn.cyl(x, F + 8.3 * s, z, 3.9 * s, 0.2, C['soil'], seg=14)
+    furn.cyl(x, F + 8.5 * s + 0.03, z, 3.9 * s, 0.15, C['soil'], seg=14)  # on the rim, not level with it (z-fighting)
     for j in range(9):
         a = j * 2.39996
         rr = r.uniform(1.0, 4.0) * s

@@ -39,7 +39,7 @@ interface Props {
   onLeave: () => void;
 }
 
-type Dock = 'assets' | 'trade' | 'history' | 'rules' | 'view';
+type Dock = 'assets' | 'trade' | 'history' | 'view';
 
 /** a request the host never answered unlocks the buttons again */
 const BUSY_TIMEOUT_MS = 8000;
@@ -80,6 +80,22 @@ export function SgGame({ room, sg, sgError, myId, isHost, hostTab, onAction, onA
   const [overHidden, setOverHidden] = useState(false);
   /** "Deine Hand" inventory; while it is open my dice stay locked */
   const [hand, setHand] = useState(false);
+  // the free-camera guide: hideable for people who know it (remembered)
+  const [freeHint, setFreeHint] = useState(() => {
+    try {
+      return localStorage.getItem('sg-free-hint') !== 'off';
+    } catch {
+      return true;
+    }
+  });
+  const hideFreeHint = (hide: boolean) => {
+    setFreeHint(!hide);
+    try {
+      localStorage.setItem('sg-free-hint', hide ? 'off' : 'on');
+    } catch {
+      /* private mode */
+    }
+  };
   /** turn / doubles announcement; the dice stay locked until it has gone */
   const [announce, setAnnounce] = useState<{ kind: 'mine' | 'other' | 'doubles'; player: string; key: number } | null>(null);
   const gameRef = useRef(game);
@@ -333,6 +349,14 @@ export function SgGame({ room, sg, sgError, myId, isHost, hostTab, onAction, onA
   // ---- keyboard ----
   useEffect(() => {
     function onKey(e: KeyboardEvent) {
+      // H: open / close my hand
+      const t = e.target as HTMLElement | null;
+      const typing = !!t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || t.isContentEditable);
+      if ((e.key === 'h' || e.key === 'H') && !typing && !e.repeat && !e.metaKey && !e.ctrlKey && !e.altKey && me) {
+        play('click');
+        setHand((o) => !o);
+        return;
+      }
       if (e.key !== 'Escape') return;
       if (hand) setHand(false);
       else if (editor) setEditor(null);
@@ -342,7 +366,7 @@ export function SgGame({ room, sg, sgError, myId, isHost, hostTab, onAction, onA
     }
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [hand, editor, card, selected, dock]);
+  }, [hand, editor, card, selected, dock, me]);
 
   // the turn moved on (timeout, game over) while a throw was under way: unlock
   useEffect(() => {
@@ -417,9 +441,29 @@ export function SgGame({ room, sg, sgError, myId, isHost, hostTab, onAction, onA
           <button type="button" className="btn btn--sm glass" onClick={() => setCam((c) => ({ view: 'follow', n: c.n + 1 }))}>
             Zurück zur Figur
           </button>
-          <span className="sg-free-hint glass">
-            Ziehen = umschauen · <kbd>W A S D</kbd> fliegen · <kbd>R F</kbd> hoch / runter · Mausrad vor / zurück · <kbd>Shift</kbd> schneller · Doppelklick = hinfliegen
-          </span>
+          {freeHint ? (
+            <div className="sg-free-guide" role="note" aria-label="Freie Kamera steuern">
+              <div className="sg-free-guide__head">
+                <span>Freie Kamera</span>
+                <button type="button" className="sg-free-guide__x" onClick={() => hideFreeHint(true)} aria-label="Anleitung ausblenden" title="Ausblenden">
+                  <XIcon />
+                </button>
+              </div>
+              <ul>
+                <li><b>Maus ziehen</b> umschauen</li>
+                <li><b>Rechts ziehen</b> verschieben</li>
+                <li><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> fliegen</li>
+                <li><kbd>E</kbd><kbd>Q</kbd> hoch / runter</li>
+                <li><b>Mausrad</b> vor / zurück gleiten</li>
+                <li><kbd>Shift</kbd> schneller · <kbd>Alt</kbd> langsamer</li>
+                <li><b>Doppelklick</b> hinfliegen</li>
+              </ul>
+            </div>
+          ) : (
+            <button type="button" className="btn btn--sm glass sg-free-guide__show" onClick={() => hideFreeHint(false)} aria-label="Steuerung anzeigen" title="Steuerung anzeigen">
+              ?
+            </button>
+          )}
         </div>
       )}
 
@@ -433,7 +477,6 @@ export function SgGame({ room, sg, sgError, myId, isHost, hostTab, onAction, onA
             </span>
           )}
           {hostTab && <HostChip />}
-          <LangToggle lang={lang} />
           <SoundToggle />
           <LeaveButton onLeave={onLeave} confirm={game.phase !== 'gameOver'} />
         </div>
@@ -441,9 +484,8 @@ export function SgGame({ room, sg, sgError, myId, isHost, hostTab, onAction, onA
         <nav className="sg-dock-tabs glass" aria-label="Bereiche">
           <DockTab id="assets" dock={dock} onClick={() => (dock === 'assets' ? setDock(null) : openAssets(myId ?? assetsFor))} label="Besitz" icon={<WalletIcon />} />
           <DockTab id="trade" dock={dock} onClick={() => toggleDock('trade')} label="Handel" icon={<SwapIcon />} badge={incoming} />
-          <DockTab id="history" dock={dock} onClick={() => toggleDock('history')} label="Verlauf" icon={<ListIcon />} />
-          <DockTab id="rules" dock={dock} onClick={() => toggleDock('rules')} label="Regeln" icon={<GearIcon />} />
           <DockTab id="view" dock={dock} onClick={() => toggleDock('view')} label="Ansicht" icon={<EyeIcon />} />
+          <DockTab id="history" dock={dock} onClick={() => toggleDock('history')} label="Verlauf" icon={<ListIcon />} />
         </nav>
 
         <AnimatePresence>
@@ -473,15 +515,6 @@ export function SgGame({ room, sg, sgError, myId, isHost, hostTab, onAction, onA
                   <ViewPanel view={cam.view} onView={(v) => setCam((c) => ({ view: v, n: c.n + 1 }))} />
                 )}
                 {dock === 'history' && <HistoryList game={game} board={board} lang={lang} />}
-                {dock === 'rules' && (
-                  <>
-                    <SettingsForm settings={game.settings} readOnly />
-                    <p className="muted small sg-rules-note">
-                      Start {money(game.settings.official.goSalary)} · Kaution {money(game.settings.official.jailFine)} · Häuser in der Bank: {game.housesLeft} · Hotels: {game.hotelsLeft}
-                      {game.settings.house.freeParkingJackpot ? ` · Topf: ${money(game.pot)}` : ''}
-                    </p>
-                  </>
-                )}
               </div>
             </motion.section>
           )}
@@ -511,6 +544,7 @@ export function SgGame({ room, sg, sgError, myId, isHost, hostTab, onAction, onA
           <HandIcon />
           <span>Deine Hand</span>
           <strong>{money(me.cash)}</strong>
+          <span className="sg-kbd">H</span>
         </button>
       )}
       <AnimatePresence>{hand && <HandPanel key="hand" ctx={ctx} onClose={() => setHand(false)} />}</AnimatePresence>
@@ -583,7 +617,7 @@ export function SgGame({ room, sg, sgError, myId, isHost, hostTab, onAction, onA
   );
 }
 
-const DOCK_TITLE: Record<Dock, string> = { assets: 'Besitz & Finanzen', trade: 'Handel', history: 'Verlauf', rules: 'Spielregeln', view: 'Ansicht & Ton' };
+const DOCK_TITLE: Record<Dock, string> = { assets: 'Besitz & Finanzen', trade: 'Handel', history: 'Verlauf', view: 'Ansicht & Ton' };
 
 function DockTab({ id, dock, onClick, label, icon, badge = 0 }: { id: Dock; dock: Dock | null; onClick: () => void; label: string; icon: ReactNode; badge?: number }) {
   return (
@@ -599,17 +633,6 @@ function DockTab({ id, dock, onClick, label, icon, badge = 0 }: { id: Dock; dock
   );
 }
 
-function LangToggle({ lang }: { lang: 'de' | 'en' }) {
-  return (
-    <div className="sg-lang glass" role="radiogroup" aria-label="Sprache der Straßen und Karten">
-      {(['de', 'en'] as const).map((l) => (
-        <button key={l} type="button" role="radio" aria-checked={lang === l} onClick={() => setLang(l)}>
-          {l.toUpperCase()}
-        </button>
-      ))}
-    </div>
-  );
-}
 
 const ic = { width: 18, height: 18, viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', strokeWidth: 2, strokeLinecap: 'round', strokeLinejoin: 'round', 'aria-hidden': true } as const;
 function WalletIcon() {

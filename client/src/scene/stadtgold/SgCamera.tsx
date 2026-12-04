@@ -12,6 +12,7 @@ import { useFrame, useThree } from '@react-three/fiber';
 import { OrbitControls } from '@react-three/drei';
 import { BOARD_K, BOARD_SIZE, BOARD_TOP, CITY_SOLIDS, HALF, HOUSE_SOLIDS, LANDMARK_SOLIDS, PIGGY_SOLID, PRINT_Y, TOKEN_H, fromViewer, type Vec3 } from './geometry';
 import { atticRange } from './room/bounds';
+import { FLOOR_Y, TABLE } from './room/dims';
 
 const B = BOARD_SIZE / 2;
 const TOP = PRINT_Y + TOKEN_H;
@@ -396,79 +397,156 @@ export function SgCamera({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [view, viewNonce]);
 
-  // ---- free camera (no fixed point): drag looks around, WASD / arrows fly where you look, R / F up / down,
-  // wheel or +/- fly forward / back, Shift faster, double-click flies to a spot ----
+  // ---- free camera: a fly camera of its own (the orbit controls are off). Drag looks around, right
+  // drag slides, WASD / arrows fly where you look, Q E / R F down / up, the wheel glides forward /
+  // back, Shift faster, Alt slower, double-click glides to a spot. Everything eases in and out:
+  // looking follows the mouse with a short lag, flying speeds up and coasts to a stop. It may roam
+  // the whole attic (walls, roof and lamps stop it) and look in any direction. ----
+  const gl = useThree((s) => s.gl);
+  const held = useRef(new Set<string>());
+  const fr = useRef({
+    yaw: 0,
+    pitch: 0,
+    goalYaw: 0,
+    goalPitch: 0,
+    vel: new THREE.Vector3(),
+    pan: new THREE.Vector2(),
+    wheel: 0,
+    glide: null as null | { to: THREE.Vector3; look: THREE.Vector3 },
+  });
   useEffect(() => {
     const c = controls.current;
     if (!freeView || !c) return;
     const d = new THREE.Vector3();
     camera.getWorldDirection(d);
-    c.target.copy(camera.position).addScaledVector(d, FLY_D);
-    c.update();
+    const st = fr.current;
+    st.yaw = st.goalYaw = Math.atan2(-d.x, -d.z);
+    st.pitch = st.goalPitch = Math.asin(THREE.MathUtils.clamp(d.y, -1, 1));
+    st.vel.set(0, 0, 0);
+    st.pan.set(0, 0);
+    st.wheel = 0;
+    st.glide = null;
+    fly.current = null;
   }, [freeView, camera]);
-  const gl = useThree((s) => s.gl);
-  const held = useRef(new Set<string>());
   useEffect(() => {
     if (!freeView) {
       held.current.clear();
       return;
     }
+    const st = fr.current;
+    const el = gl.domElement;
     const typing = (e: KeyboardEvent) => {
       const t = e.target as HTMLElement | null;
       return !!t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName));
     };
-    const KEYS = new Set(['w', 'a', 's', 'd', 'r', 'f', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright', '+', '-', '=', 'shift']);
+    const KEYS = new Set(['w', 'a', 's', 'd', 'q', 'e', 'r', 'f', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright', '+', '-', '=', 'shift', 'alt']);
     const down = (e: KeyboardEvent) => {
       const k = e.key.toLowerCase();
-      if (!KEYS.has(k) || typing(e) || e.ctrlKey || e.metaKey || e.altKey) return;
+      if (!KEYS.has(k) || typing(e) || e.ctrlKey || e.metaKey) return;
       held.current.add(k);
-      if (k.startsWith('arrow')) e.preventDefault();
+      st.glide = null;
+      if (k.startsWith('arrow') || k === 'alt') e.preventDefault();
     };
     const up = (e: KeyboardEvent) => held.current.delete(e.key.toLowerCase());
     const blur = () => held.current.clear();
+    let drag: { id: number; button: number; x: number; y: number } | null = null;
+    const pdown = (e: PointerEvent) => {
+      if (drag) return;
+      drag = { id: e.pointerId, button: e.button, x: e.clientX, y: e.clientY };
+      el.setPointerCapture(e.pointerId);
+      st.glide = null;
+    };
+    const pmove = (e: PointerEvent) => {
+      if (!drag || e.pointerId !== drag.id) return;
+      const dx = e.clientX - drag.x;
+      const dy = e.clientY - drag.y;
+      drag.x = e.clientX;
+      drag.y = e.clientY;
+      if (drag.button === 0) {
+        st.goalYaw -= dx * 0.0042;
+        st.goalPitch = THREE.MathUtils.clamp(st.goalPitch - dy * 0.0042, -1.5, 1.5);
+      } else {
+        st.pan.x -= dx;
+        st.pan.y += dy;
+      }
+    };
+    const pup = (e: PointerEvent) => {
+      if (drag && e.pointerId === drag.id) drag = null;
+    };
+    const menu = (e: MouseEvent) => e.preventDefault();
     const ray = new THREE.Raycaster();
     const plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), -TARGET_Y);
     const hit = new THREE.Vector3();
     const dbl = (e: MouseEvent) => {
-      const c = controls.current;
-      if (!c) return;
-      const r = gl.domElement.getBoundingClientRect();
+      const r = el.getBoundingClientRect();
       ray.setFromCamera(new THREE.Vector2(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1), camera);
-      if (!ray.ray.intersectPlane(plane, hit) || Math.hypot(hit.x, hit.z) > FREE_REACH) return;
+      if (!ray.ray.intersectPlane(plane, hit) || Math.hypot(hit.x, hit.z) > FREE_REACH * 2) return;
       const dn = hit.clone().sub(camera.position).normalize();
-      const to = hit.clone().addScaledVector(dn, -Math.max(2, camera.position.distanceTo(hit) * 0.4));
-      startFly(to, to.clone().addScaledVector(dn, FLY_D));
+      st.glide = { to: hit.clone().addScaledVector(dn, -Math.max(2, camera.position.distanceTo(hit) * 0.4)), look: hit.clone() };
+      st.vel.set(0, 0, 0);
     };
     const wheel = (e: WheelEvent) => {
       e.preventDefault();
-      wheelAcc.current += -e.deltaY;
+      st.glide = null;
+      st.wheel += THREE.MathUtils.clamp(-e.deltaY, -200, 200);
     };
     window.addEventListener('keydown', down);
     window.addEventListener('keyup', up);
     window.addEventListener('blur', blur);
-    gl.domElement.addEventListener('dblclick', dbl);
-    gl.domElement.addEventListener('wheel', wheel, { passive: false });
+    el.addEventListener('pointerdown', pdown);
+    el.addEventListener('pointermove', pmove);
+    el.addEventListener('pointerup', pup);
+    el.addEventListener('pointercancel', pup);
+    el.addEventListener('contextmenu', menu);
+    el.addEventListener('dblclick', dbl);
+    el.addEventListener('wheel', wheel, { passive: false });
     return () => {
-      gl.domElement.removeEventListener('wheel', wheel);
       window.removeEventListener('keydown', down);
       window.removeEventListener('keyup', up);
       window.removeEventListener('blur', blur);
-      gl.domElement.removeEventListener('dblclick', dbl);
+      el.removeEventListener('pointerdown', pdown);
+      el.removeEventListener('pointermove', pmove);
+      el.removeEventListener('pointerup', pup);
+      el.removeEventListener('pointercancel', pup);
+      el.removeEventListener('contextmenu', menu);
+      el.removeEventListener('dblclick', dbl);
+      el.removeEventListener('wheel', wheel);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [freeView, gl, camera]);
   const fwd = useMemo(() => new THREE.Vector3(), []);
   const side = useMemo(() => new THREE.Vector3(), []);
-  const wheelAcc = useRef(0);
+  const wish = useMemo(() => new THREE.Vector3(), []);
+  const euler = useMemo(() => new THREE.Euler(0, 0, 0, 'YXZ'), []);
+  const UP = useMemo(() => new THREE.Vector3(0, 1, 0), []);
   useFrame((_, rawDt) => {
     const c = controls.current;
-    if (!freeView || !c || fly.current) {
-      wheelAcc.current = 0;
-      return;
-    }
-    const dt = Math.min(0.1, rawDt);
+    if (!freeView || !c) return;
+    const st = fr.current;
+    const dt = Math.min(0.05, rawDt);
     const h = held.current;
-    const fast = h.has('shift') ? 2.6 : 1;
+    // glide to a double-clicked spot: look there, ease the position in
+    if (st.glide) {
+      const k = 1 - Math.exp(-dt * 3.2);
+      camera.position.lerp(st.glide.to, k);
+      const d = st.glide.look.clone().sub(camera.position).normalize();
+      st.goalYaw = Math.atan2(-d.x, -d.z);
+      st.goalPitch = Math.asin(THREE.MathUtils.clamp(d.y, -1, 1));
+      if (camera.position.distanceToSquared(st.glide.to) < 1e-4) st.glide = null;
+    }
+    // look: follow the mouse with a short, smooth lag (shortest way round for the yaw)
+    const kl = 1 - Math.exp(-dt * 16);
+    let dy = st.goalYaw - st.yaw;
+    dy = Math.atan2(Math.sin(dy), Math.cos(dy));
+    st.yaw += dy * kl;
+    st.pitch += (st.goalPitch - st.pitch) * kl;
+    camera.quaternion.setFromEuler(euler.set(st.pitch, st.yaw, 0));
+    camera.getWorldDirection(fwd);
+    side.crossVectors(fwd, UP).normalize();
+
+    // fly: speed grows with height (slow between the houses, quick high up), Shift faster, Alt slower
+    const fast = h.has('shift') ? 2.6 : h.has('alt') ? 0.35 : 1;
+    const speed = THREE.MathUtils.clamp((camera.position.y - TARGET_Y + 1) * FREE_KEY_SPEED, 1.2, 14) * fast;
     let mx = 0;
     let mz = 0;
     let my = 0;
@@ -476,28 +554,53 @@ export function SgCamera({
     if (h.has('s') || h.has('arrowdown')) mz -= 1;
     if (h.has('d') || h.has('arrowright')) mx += 1;
     if (h.has('a') || h.has('arrowleft')) mx -= 1;
-    if (h.has('r')) my += 1;
-    if (h.has('f')) my -= 1;
+    if (h.has('e') || h.has('r')) my += 1;
+    if (h.has('q') || h.has('f')) my -= 1;
     mz += (h.has('+') || h.has('=') ? 1 : 0) - (h.has('-') ? 1 : 0);
-    // speed grows with height: slow between the houses, quick high above the city
-    const speed = Math.max(1.2, camera.position.y - TARGET_Y) * FREE_KEY_SPEED * fast;
-    camera.getWorldDirection(fwd);
-    side.crossVectors(fwd, camera.up).normalize();
-    const move = new THREE.Vector3()
-      .addScaledVector(fwd, mz * speed * dt + wheelAcc.current * 0.0015 * speed)
-      .addScaledVector(side, mx * speed * dt)
-      .addScaledVector(camera.up, my * speed * dt);
-    wheelAcc.current = 0;
-    if (move.lengthSq() === 0) return;
-    const p = camera.position.clone().add(move);
-    // stay above the table and within reach of the board
-    p.y = THREE.MathUtils.clamp(p.y, TARGET_Y + 0.25, 14);
-    const r = Math.hypot(p.x, p.z);
-    if (r > FREE_REACH * 1.5) p.set((p.x * FREE_REACH * 1.5) / r, p.y, (p.z * FREE_REACH * 1.5) / r);
-    const shift = p.sub(camera.position);
-    camera.position.add(shift);
-    c.target.add(shift);
-    c.update();
+    wish.set(0, 0, 0).addScaledVector(fwd, mz).addScaledVector(side, mx).addScaledVector(UP, my);
+    if (wish.lengthSq() > 1) wish.normalize();
+    wish.multiplyScalar(speed);
+    // the wheel and a right-drag add a push that coasts out
+    if (st.wheel) {
+      st.vel.addScaledVector(fwd, st.wheel * 0.012 * speed);
+      st.wheel = 0;
+    }
+    if (st.pan.x || st.pan.y) {
+      st.vel.addScaledVector(side, st.pan.x * 0.02 * speed).addScaledVector(UP, st.pan.y * 0.02 * speed);
+      st.pan.set(0, 0);
+    }
+    // speed up quickly, coast to a stop softly
+    const ka = 1 - Math.exp(-dt * (wish.lengthSq() > 0 ? 7 : 3.5));
+    st.vel.lerp(wish, ka);
+    if (st.vel.lengthSq() < 1e-6 && !st.glide) {
+      c.target.copy(camera.position).addScaledVector(fwd, FLY_D);
+      return;
+    }
+    const step = st.vel.clone().multiplyScalar(dt);
+    const len = step.length();
+    if (len > 0) {
+      // walls, roof and lamps stop the flight (glide along them instead of passing through)
+      const reach = room ? atticRange(camera.position, step.clone().divideScalar(len))[1] - 0.2 : Infinity;
+      if (len > reach) {
+        step.setLength(Math.max(0, reach));
+        st.vel.multiplyScalar(0.3);
+      }
+      camera.position.add(step);
+    }
+    // not through the table: above it while over it, otherwise down to just above the floor
+    const overTable = Math.abs(camera.position.x) < TABLE.size / 2 + 1 && Math.abs(camera.position.z) < TABLE.size / 2 + 1;
+    const floor = overTable || !room ? TARGET_Y + 0.2 : FLOOR_Y + 5;
+    if (camera.position.y < floor) {
+      camera.position.y = floor;
+      st.vel.y = Math.max(0, st.vel.y);
+    }
+    if (!room) {
+      const r = Math.hypot(camera.position.x, camera.position.z);
+      const max = FREE_REACH * 2;
+      if (r > max) camera.position.multiplyScalar(max / r);
+      camera.position.y = Math.min(camera.position.y, 30);
+    }
+    c.target.copy(camera.position).addScaledVector(fwd, FLY_D);
   });
 
   const follow = useMemo(() => new THREE.Vector3(), []);
@@ -508,7 +611,7 @@ export function SgCamera({
     const c = controls.current;
     if (!c) return;
     // never inside a house or tower, whatever moved the camera there (orbit, zoom, free flight)
-    if (clearOfBuildings(camera.position)) c.update();
+    if (clearOfBuildings(camera.position) && !freeView) c.update();
     const dt = Math.min(0.1, rawDt);
     const f = fly.current;
     if (f) {
@@ -553,6 +656,7 @@ export function SgCamera({
     <OrbitControls
       ref={controls}
       makeDefault
+      enabled={!freeView}
       target={target}
       enablePan={false}
       screenSpacePanning={!freeView}

@@ -1,6 +1,9 @@
 // Stadtgold house rules: editable by the host in the lobby, read-only for everyone else / in game.
 
+import { useEffect, useRef, useState } from 'react';
+import { AnimatePresence, motion } from 'motion/react';
 import type { stadtgold } from '@tabletop/shared';
+import { EASE_OUT } from '../common';
 import { MONEY_CHOICES, money, PROPERTY_CHOICES, SPEED_LABEL, TIME_LIMIT_CHOICES, TURN_TIMER_CHOICES, AUCTION_TIMER_CHOICES } from './sg';
 
 interface Props {
@@ -155,14 +158,98 @@ function SelectRow({
           {format(value)}
         </span>
       ) : (
-        <select id={id} className="sg-select" value={value} onChange={(e) => onChange(Number(e.target.value))}>
-          {choices.map((c) => (
-            <option key={c} value={c}>
-              {format(c)}
-            </option>
-          ))}
-        </select>
+        <Dropdown id={id} value={value} choices={choices} format={format} onChange={onChange} />
       )}
+    </div>
+  );
+}
+
+/** A dropdown in the town-hall look (the native option list can't be styled and didn't fit). */
+function Dropdown({ id, value, choices, format, onChange }: { id: string; value: number; choices: number[]; format: (v: number) => string; onChange: (v: number) => void }) {
+  const [open, setOpen] = useState(false);
+  const [hi, setHi] = useState(() => Math.max(0, choices.indexOf(value)));
+  const wrap = useRef<HTMLDivElement>(null);
+  const btn = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    setHi(Math.max(0, choices.indexOf(value)));
+    const onDown = (e: PointerEvent) => {
+      if (!wrap.current?.contains(e.target as Node)) setOpen(false);
+    };
+    window.addEventListener('pointerdown', onDown);
+    return () => window.removeEventListener('pointerdown', onDown);
+  }, [open, choices, value]);
+
+  const pick = (v: number) => {
+    setOpen(false);
+    btn.current?.focus();
+    if (v !== value) onChange(v);
+  };
+
+  function onKey(e: React.KeyboardEvent) {
+    if (e.key === 'Escape' && open) {
+      e.stopPropagation();
+      setOpen(false);
+    } else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      e.preventDefault();
+      if (!open) return setOpen(true);
+      setHi((h) => (h + (e.key === 'ArrowDown' ? 1 : -1) + choices.length) % choices.length);
+    } else if ((e.key === 'Enter' || e.key === ' ') && open) {
+      e.preventDefault();
+      pick(choices[hi]!);
+    }
+  }
+
+  return (
+    <div className="sg-dd" ref={wrap} onKeyDown={onKey}>
+      <button
+        ref={btn}
+        id={id}
+        type="button"
+        className="sg-dd__btn"
+        aria-haspopup="listbox"
+        aria-expanded={open}
+        data-open={open || undefined}
+        onClick={() => setOpen((o) => !o)}
+      >
+        <span>{format(value)}</span>
+        <svg viewBox="0 0 24 24" aria-hidden>
+          <path d="m6 9 6 6 6-6" />
+        </svg>
+      </button>
+      <AnimatePresence>
+        {open && (
+          <motion.ul
+            className="sg-dd__list"
+            role="listbox"
+            aria-labelledby={id}
+            initial={{ opacity: 0, y: -6, scale: 0.97 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: -4, scale: 0.98, transition: { duration: 0.1 } }}
+            transition={{ duration: 0.16, ease: EASE_OUT }}
+          >
+            {choices.map((c, i) => (
+              <li
+                key={c}
+                role="option"
+                aria-selected={c === value}
+                data-hi={i === hi || undefined}
+                className="sg-dd__opt"
+                onPointerEnter={() => setHi(i)}
+                onClick={() => pick(c)}
+              >
+                {format(c)}
+                {c === value && (
+                  <svg viewBox="0 0 24 24" aria-hidden>
+                    <path d="m5 12 5 5 9-10" />
+                  </svg>
+                )}
+              </li>
+            ))}
+          </motion.ul>
+        )}
+      </AnimatePresence>
     </div>
   );
 }

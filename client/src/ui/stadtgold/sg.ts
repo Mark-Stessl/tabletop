@@ -17,12 +17,9 @@ const LANG_KEY = 'tabletop.sg.lang';
 let lang: Lang = readLang();
 const langListeners = new Set<() => void>();
 
+/** German only (the language switch is gone); the English names stay for later. */
 function readLang(): Lang {
-  try {
-    return localStorage.getItem(LANG_KEY) === 'en' ? 'en' : 'de';
-  } catch {
-    return 'de';
-  }
+  return 'de';
 }
 
 export function setLang(v: Lang) {
