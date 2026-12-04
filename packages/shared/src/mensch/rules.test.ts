@@ -7,6 +7,7 @@ import {
   createGame,
   currentPlayer,
   legalMoves,
+  withOpening,
 } from './rules';
 import type { Color, GameState, Player } from './types';
 
@@ -457,5 +458,38 @@ describe('full bot-vs-bot simulation', () => {
     }
     expect(s.phase).toBe('finished');
     expect([...s.ranking].sort()).toEqual(players(n).map((p) => p.color).sort());
+  });
+});
+
+describe('start roll-off', () => {
+  it('everyone rolls once and the highest begins', () => {
+    let s = withOpening(createGame(players(3)));
+    expect(s.opening?.contenders).toEqual(['red', 'blue', 'green']);
+    s = applyRoll(s, 3).state;
+    expect(currentPlayer(s).color).toBe('blue');
+    s = applyRoll(s, 5).state;
+    const r = applyRoll(s, 2);
+    expect(r.events).toContainEqual({ type: 'openingWinner', color: 'blue', value: 5, rolls: { red: 3, blue: 5, green: 2 } });
+    expect(r.state.opening).toBeNull();
+    expect(currentPlayer(r.state).color).toBe('blue');
+    expect(r.state.rollsLeft).toBe(3);
+    expect(r.state.pieces.blue).toEqual([-1, -1, -1, -1]);
+  });
+
+  it('a tie rolls again among the tied only', () => {
+    let s = withOpening(createGame(players(3)));
+    s = applyRoll(s, 6).state;
+    s = applyRoll(s, 2).state;
+    const tie = applyRoll(s, 6);
+    expect(tie.events).toContainEqual({ type: 'openingTie', colors: ['red', 'green'], value: 6 });
+    s = tie.state;
+    expect(s.opening?.contenders).toEqual(['red', 'green']);
+    expect(s.opening?.rolls).toEqual({ blue: 2 });
+    expect(currentPlayer(s).color).toBe('red');
+    s = applyRoll(s, 1).state;
+    expect(currentPlayer(s).color).toBe('green');
+    s = applyRoll(s, 4).state;
+    expect(s.opening).toBeNull();
+    expect(currentPlayer(s).color).toBe('green');
   });
 });

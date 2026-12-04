@@ -40,6 +40,15 @@ const SETTLE_FALLBACK_MS = 14000;
 /** a throw that the host never answered (lost message, rejected roll) unlocks the die again */
 const THROW_STUCK_MS = 15000;
 const FLASH_MS = 1800;
+/** how long a big badge stays (matches the fb-badge animations in styles.css) */
+const BADGE_MS = 1900;
+
+interface Badge {
+  key: number;
+  text: string;
+  sub?: string;
+  color: string;
+}
 
 export function Game({ room, state, events, eventsVersion, myColor, playerId, hostTab, onRoll, onMove, onLeave }: Props) {
   const [reveal, setReveal] = useState<Reveal | null>(null);
@@ -58,6 +67,43 @@ export function Game({ room, state, events, eventsVersion, myColor, playerId, ho
   const fallbackTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const flashTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const timersRef = useRef<ReturnType<typeof setTimeout>[]>([]);
+  /** the colour whose die is still flying (its roll-off value stays hidden until it lands) */
+  const [airborne, setAirborne] = useState<Color | null>(null);
+  // big badges ("Du bist dran!", roll-off results), one after another
+  const [badge, setBadge] = useState<Badge | null>(null);
+  const badgeQ = useRef<Badge[]>([]);
+  const badgeOn = useRef(false);
+  const badgeKey = useRef(0);
+  /** badges waiting for the die to come to rest */
+  const waitBadges = useRef<Badge[]>([]);
+  /** the roll-off winner badge already says it's my turn */
+  const skipTurnBadge = useRef(false);
+  /** the roll-off results stay in the player list a moment after it is decided */
+  const [openingDone, setOpeningDone] = useState<{ rolls: Partial<Record<Color, number>>; winner: Color } | null>(null);
+  useEffect(() => {
+    if (!openingDone) return;
+    const t = setTimeout(() => setOpeningDone(null), 6000);
+    return () => clearTimeout(t);
+  }, [openingDone]);
+  const pushBadge = useCallback((b: Omit<Badge, 'key'>) => {
+    badgeQ.current.push({ ...b, key: ++badgeKey.current });
+    if (badgeOn.current) return;
+    badgeOn.current = true;
+    setBadge(badgeQ.current.shift()!);
+  }, []);
+  const queueBadge = useCallback(
+    (b: Omit<Badge, 'key'>) => (pendingRoll.current ? waitBadges.current.push({ ...b, key: 0 }) : pushBadge(b)),
+    [pushBadge],
+  );
+  useEffect(() => {
+    if (!badge) return;
+    const t = setTimeout(() => {
+      const next = badgeQ.current.shift() ?? null;
+      badgeOn.current = !!next;
+      setBadge(next);
+    }, BADGE_MS);
+    return () => clearTimeout(t);
+  }, [badge]);
 
   const current = state.players[state.turn];
   const playing = state.phase === 'playing';
@@ -78,10 +124,14 @@ export function Game({ room, state, events, eventsVersion, myColor, playerId, ho
     pendingRoll.current = null;
     if (p) setReveal({ value: value ?? p.value, color: p.color });
     setRolling(false);
+    setAirborne(null);
+    const waiting = waitBadges.current;
+    waitBadges.current = [];
+    waiting.forEach(pushBadge);
     const f = pendingFlash.current;
     pendingFlash.current = null;
     if (f) showFlash(f);
-  }, [showFlash]);
+  }, [showFlash, pushBadge]);
 
   // party music while the board is open
   useEffect(() => {
@@ -100,6 +150,7 @@ export function Game({ room, state, events, eventsVersion, myColor, playerId, ho
         if (ev.color === myColor) setThrowing(false);
         pendingRoll.current = { value: ev.value, color: ev.color };
         setRolling(true);
+        setAirborne(ev.color);
         clearTimeout(fallbackTimer.current);
         fallbackTimer.current = setTimeout(() => revealRoll(), SETTLE_FALLBACK_MS);
       } else if (ev.type === 'captured') {
@@ -126,6 +177,14 @@ export function Game({ room, state, events, eventsVersion, myColor, playerId, ho
             600,
           ),
         );
+      } else if (ev.type === 'openingTie') {
+        const names = ev.colors.map((c) => (c === myColor ? 'Du' : nameOf(st, c)));
+        queueBadge({ text: 'Gleichstand!', sub: `${names.join(' & ')}: beide ${ev.value} – nochmal würfeln`, color: '#f2b51d' });
+      } else if (ev.type === 'openingWinner') {
+        const me = ev.color === myColor;
+        if (me) skipTurnBadge.current = true;
+        setOpeningDone({ rolls: ev.rolls, winner: ev.color });
+        queueBadge({ text: me ? 'Du fängst an!' : `${nameOf(st, ev.color)} fängt an!`, sub: `mit einer ${ev.value}`, color: COLOR_HEX[ev.color] });
       } else if (ev.type === 'noMove') {
         const text = ev.color === myColor ? 'Kein Zug möglich' : `${nameOf(st, ev.color)}: kein Zug möglich`;
         // wait for the die to come to rest before saying so
@@ -136,6 +195,27 @@ export function Game({ room, state, events, eventsVersion, myColor, playerId, ho
     // only when a new snapshot arrives
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [eventsVersion]);
+
+  // the roll-off starts: say how it works
+  useEffect(() => {
+    const o = state.opening;
+    if (o && Object.keys(o.rolls).length === 0 && o.contenders.length === state.players.length)
+      pushBadge({ text: 'Wer fängt an?', sub: 'Alle würfeln – die höchste Zahl beginnt', color: '#f2b51d' });
+    // once, when the board opens
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // my turn starts: a big badge, like in Farbblitz
+  useEffect(() => {
+    if (!myTurn || !myColor) return;
+    if (skipTurnBadge.current) {
+      skipTurnBadge.current = false;
+      return;
+    }
+    queueBadge({ text: 'Du bist dran!', sub: state.opening ? 'Würfle um den Start' : undefined, color: COLOR_HEX[myColor] });
+    // only when my turn begins
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [myTurn]);
 
   useEffect(
     () => () => {
@@ -209,8 +289,15 @@ export function Game({ room, state, events, eventsVersion, myColor, playerId, ho
   // status line
   let status: string;
   let tone: 'mine' | 'info' | 'warn' = 'info';
+  const opening = playing ? state.opening : null;
   if (!playing) status = 'Spiel beendet';
-  else if (flash) {
+  else if (opening && !flash) {
+    if (rolling || throwing) status = 'Würfelt…';
+    else if (myTurn) {
+      tone = 'mine';
+      status = opening.contenders.length < state.players.length ? 'Stechen – würfle nochmal!' : 'Würfle um den Start – die höchste Zahl beginnt!';
+    } else status = current ? `${current.name} würfelt um den Start…` : '';
+  } else if (flash) {
     status = flash;
     tone = 'warn';
   } else if (!myTurn) status = current ? `${current.name} ist dran${current.isBot ? ' …' : ''}` : '';
@@ -218,7 +305,7 @@ export function Game({ room, state, events, eventsVersion, myColor, playerId, ho
     tone = 'mine';
     if (rolling || throwing) status = 'Würfelt…';
     else if (state.dice === null) {
-      if (reveal?.color === myColor && reveal.value === 6) status = 'Nochmal würfeln – du hast eine 6!';
+      if (reveal?.color === myColor && reveal.value === 6 && state.rollsLeft !== 3) status = 'Nochmal würfeln – du hast eine 6!';
       else if (state.rollsLeft === 3) status = '3 Versuche für eine 6';
       else if (state.rollsLeft > 1) status = `Noch ${state.rollsLeft} Versuche für eine 6`;
       else status = 'Du bist dran – würfeln!';
@@ -274,7 +361,17 @@ export function Game({ room, state, events, eventsVersion, myColor, playerId, ho
                     )}
                   </span>
                   {!p.isBot && !p.connected && <span className="conn-dot" title="Getrennt" />}
-                  {place >= 0 ? (
+                  {opening ? (
+                    <OpeningRoll
+                      value={p.color === airborne ? undefined : opening.rolls[p.color]}
+                      out={!opening.contenders.includes(p.color)}
+                    />
+                  ) : openingDone && playing ? (
+                    <OpeningRoll
+                      value={p.color === airborne ? undefined : openingDone.rolls[p.color]}
+                      out={p.color !== openingDone.winner && p.color !== airborne}
+                    />
+                  ) : place >= 0 ? (
                     <span className="hud-player__place">{place + 1}.</span>
                   ) : (
                     <span className="hud-player__home" title={`${home} von 4 im Ziel`} aria-label={`${home} von 4 im Ziel`}>
@@ -335,6 +432,28 @@ export function Game({ room, state, events, eventsVersion, myColor, playerId, ho
         </div>
       </div>
 
+      {badge && (
+        <div className="turn-badge" aria-live="polite">
+          <div key={badge.key} className="fb-badge" style={{ ['--bc' as string]: badge.color, ['--bms' as string]: `${BADGE_MS}ms` }}>
+            <div className="fb-badge__burst">
+              {Array.from({ length: 12 }, (_, i) => (
+                <i key={i} style={{ ['--a' as string]: `${i * 30 + (i % 2) * 8}deg`, ['--l' as string]: i % 2 ? 0.7 : 1 }} />
+              ))}
+            </div>
+            <div className="fb-badge__plate">
+              <svg className="fb-badge__icon" viewBox="0 0 48 48" aria-hidden>
+                <rect x="6" y="6" width="36" height="36" rx="9" fill="none" strokeWidth="4.5" />
+                <circle cx="16" cy="16" r="4" stroke="none" />
+                <circle cx="24" cy="24" r="4" stroke="none" />
+                <circle cx="32" cy="32" r="4" stroke="none" />
+              </svg>
+              <span className="fb-badge__text">{badge.text}</span>
+            </div>
+            {badge.sub && <span className="fb-badge__sub">{badge.sub}</span>}
+          </div>
+        </div>
+      )}
+
       <AnimatePresence>
         {state.phase === 'finished' && !overlayHidden && (
           <GameOver state={state} myColor={myColor} onHome={onLeave} onViewBoard={() => setOverlayHidden(true)} />
@@ -346,6 +465,15 @@ export function Game({ room, state, events, eventsVersion, myColor, playerId, ho
         </button>
       )}
     </div>
+  );
+}
+
+/** the start roll-off value next to a player's name: '?' still to roll, greyed once out of the running */
+function OpeningRoll({ value, out }: { value?: number; out: boolean }) {
+  return (
+    <span className="hud-player__roll" data-out={out || undefined} data-empty={value === undefined || undefined} aria-label={value === undefined ? 'Würfelt noch' : `Gewürfelt: ${value}`}>
+      {value ?? '?'}
+    </span>
   );
 }
 

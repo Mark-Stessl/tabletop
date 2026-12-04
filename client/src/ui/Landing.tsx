@@ -226,7 +226,7 @@ export function Landing({
                 >
                   <span className="game-card__badge">{game === 'mensch' ? 'Ausgewählt' : 'Klassiker'}</span>
                   <span className="game-card__title">Mensch ärgere dich nicht</span>
-                  <span className="game-card__meta">2–4 Spieler · ca. 30 Min · Bots möglich</span>
+                  <span className="game-card__meta">2–4 Spieler · ca. 30 Min</span>
                   <span className="game-card__dots" aria-hidden>
                     {COLORS.map((c) => (
                       <i key={c} style={{ background: COLOR_HEX[c] }} />

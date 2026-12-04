@@ -1,6 +1,6 @@
 // Mensch ärgere dich nicht: lobby rules (bots, colours), start, roll/move handling, bots and takeover.
 
-import { applyMove, applyRoll, chooseBotMove, createGame, legalMoves } from '../mensch/rules';
+import { applyMove, applyRoll, chooseBotMove, createGame, legalMoves, withOpening } from '../mensch/rules';
 import {
   COLORS,
   DIE_FACE_NORMALS,
@@ -40,6 +40,8 @@ export interface MenschRoom extends RoomBase {
   autoplayFor: string | null;
   /** value the next roll of `playerId` will show (drawn when the roll became due) */
   pendingRoll: PendingRoll | null;
+  /** the last roll was a start roll-off throw: the next bot waits for that die to land */
+  slowRoll?: boolean;
 }
 
 // ---------- throw validation ----------
@@ -325,7 +327,7 @@ export class MenschModule implements GameModule<MenschRoom> {
     if (room.state.players.length < MIN_PLAYERS) {
       throw new RequestError('BAD_REQUEST', `Mindestens ${MIN_PLAYERS} Spieler nötig.`);
     }
-    room.state = createGame(room.state.players);
+    room.state = withOpening(createGame(room.state.players));
     room.autoplayFor = null;
     this.host.changed(room, []);
   }
@@ -338,6 +340,7 @@ export class MenschModule implements GameModule<MenschRoom> {
     const pending = room.pendingRoll;
     const value = pending && pending.playerId === current?.id ? pending.value : this.deps.rollDie();
     room.pendingRoll = null;
+    room.slowRoll = !!room.state.opening;
     const res = applyRoll(room.state, value);
     // A bad recording is dropped, but the roll still happens (clients then simulate their own flight).
     const rec = rawThrow === undefined ? null : validateThrow(rawThrow, value);
@@ -412,7 +415,7 @@ export class MenschModule implements GameModule<MenschRoom> {
 
     let delay: number;
     if (current.isBot || room.autoplayFor === current.id) {
-      delay = state.dice === null ? DELAYS.botRoll : DELAYS.botMove;
+      delay = state.dice === null && !room.slowRoll ? DELAYS.botRoll : DELAYS.botMove;
     } else if (!current.connected) {
       delay = DELAYS.takeover;
     } else {

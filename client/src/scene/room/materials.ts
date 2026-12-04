@@ -85,11 +85,14 @@ export function createRoomMaterials(): RoomMaterials {
       bumpMap: rug,
       bumpScale: 1.5,
     }),
-    rugBase: new THREE.MeshStandardMaterial({ color: '#d9cdb6', map: rug, roughness: 1 }),
+    // plain wool under the tufts: the tuft map on it showed as black speckle between the shells
+    rugBase: new THREE.MeshStandardMaterial({ color: '#b9ab90', roughness: 1 }),
     rugShell: new THREE.MeshStandardMaterial({
       color: '#f3ead8',
       alphaMap: rug,
       alphaTest: 0.42,
+      // soft tuft edges with MSAA instead of hard sparkling cut-outs at a grazing view
+      alphaToCoverage: true,
       roughness: 1,
       vertexColors: true,
     }),

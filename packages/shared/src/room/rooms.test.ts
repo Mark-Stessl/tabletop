@@ -93,8 +93,15 @@ class Env {
     this.now = end;
   }
 
+  /** keep the Mensch start roll-off (most tests start straight with red to roll) */
+  keepOpening = false;
+
   send(connId: string, msg: ClientMessage): void {
     this.mgr.handleMessage(connId, JSON.stringify(msg));
+    if (msg.t !== 'start' || this.keepOpening) return;
+    for (const room of (this.mgr as unknown as { rooms: Map<string, { state: GameState }> }).rooms.values()) {
+      if (room.state?.opening) room.state = { ...room.state, opening: null, turn: 0, rollsLeft: 3 };
+    }
   }
 
   to(connId: string): ServerMessage[] {
@@ -478,6 +485,28 @@ describe('roll / move validation and broadcasts', () => {
     expect(env.state(code).turn).toBe(1);
     env.send('h', { t: 'roll' });
     expect(env.lastError('h')?.code).toBe('NOT_YOUR_TURN');
+  });
+});
+
+describe('start roll-off', () => {
+  it('host and bot roll once each; the higher one begins', () => {
+    fresh();
+    env.keepOpening = true;
+    const code = env.lobby();
+    env.send('h', { t: 'addBot' });
+    env.send('h', { t: 'start' });
+    expect(env.state(code).opening?.contenders).toEqual(['red', 'blue']);
+    env.dice = [2, 5];
+    env.send('h', { t: 'roll' });
+    expect(env.state(code).turn).toBe(1);
+    // the next roll-off throw waits until the last die has landed
+    env.advance(DELAYS.botRoll);
+    expect(env.state(code).opening?.rolls).toEqual({ red: 2 });
+    env.advance(DELAYS.botMove - DELAYS.botRoll);
+    const st = env.state(code);
+    expect(st.opening).toBeNull();
+    expect(st.turn).toBe(1);
+    expect(env.lastState('h').events).toContainEqual({ type: 'openingWinner', color: 'blue', value: 5, rolls: { red: 2, blue: 5 } });
   });
 });
 

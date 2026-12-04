@@ -73,7 +73,19 @@ export type GameEvent =
   | { type: 'noMove'; color: Color } // rolled but nothing legal
   | { type: 'turnPassed'; to: Color }
   | { type: 'finished'; color: Color; place: number } // a player got all 4 home
-  | { type: 'gameOver'; ranking: Color[] };
+  | { type: 'gameOver'; ranking: Color[] }
+  /** start roll-off: these colours rolled the same highest number and roll again */
+  | { type: 'openingTie'; colors: Color[]; value: number }
+  /** start roll-off decided: `color` rolled highest and begins */
+  | { type: 'openingWinner'; color: Color; value: number; rolls: Partial<Record<Color, number>> };
+
+/** Start roll-off: everyone rolls once, the highest number begins; a tie rolls again among the tied. */
+export interface Opening {
+  /** this round's rolls (and the final rolls of those already out of the running) */
+  rolls: Partial<Record<Color, number>>;
+  /** colours still rolling for the start */
+  contenders: Color[];
+}
 
 export interface GameState {
   phase: Phase;
@@ -89,6 +101,8 @@ export interface GameState {
   legalMoves: number[];
   /** colours in finishing order */
   ranking: Color[];
+  /** set while the players roll for who begins; absent/null once the game proper runs */
+  opening?: Opening | null;
   /** monotonically increasing; clients use it to detect new state */
   version: number;
 }

@@ -59,6 +59,7 @@ function cloneState(state: GameState): GameState {
     pieces: clonePieces(state.pieces),
     legalMoves: [...state.legalMoves],
     ranking: [...state.ranking],
+    opening: state.opening ? { rolls: { ...state.opening.rolls }, contenders: [...state.opening.contenders] } : null,
     version: state.version + 1,
   };
 }
@@ -134,6 +135,42 @@ function rollsFor(own: number[]): number {
   return stuck ? 3 : 1;
 }
 
+/** Adds the start roll-off to a fresh game: everyone rolls once, the highest number begins. */
+export function withOpening(state: GameState): GameState {
+  return { ...state, opening: { rolls: {}, contenders: state.players.map((p) => p.color) }, rollsLeft: 1 };
+}
+
+const seatOf = (s: GameState, c: Color) => s.players.findIndex((p) => p.color === c);
+
+/** One roll of the start roll-off; the next contender rolls, or the round is decided. */
+function openingRoll(s: GameState, color: Color, value: number, events: GameEvent[]): void {
+  const o = s.opening!;
+  o.rolls[color] = value;
+  s.dice = null;
+  s.legalMoves = [];
+  const next = o.contenders.find((c) => o.rolls[c] === undefined);
+  if (next) {
+    s.turn = seatOf(s, next);
+    s.rollsLeft = 1;
+    events.push({ type: 'turnPassed', to: next });
+    return;
+  }
+  const best = Math.max(...o.contenders.map((c) => o.rolls[c]!));
+  const top = o.contenders.filter((c) => o.rolls[c] === best);
+  if (top.length > 1) {
+    for (const c of top) delete o.rolls[c];
+    o.contenders = top;
+    s.turn = seatOf(s, top[0]);
+    s.rollsLeft = 1;
+    events.push({ type: 'openingTie', colors: top, value: best }, { type: 'turnPassed', to: top[0] });
+    return;
+  }
+  s.opening = null;
+  s.turn = seatOf(s, top[0]);
+  s.rollsLeft = rollsFor(s.pieces[top[0]]);
+  events.push({ type: 'openingWinner', color: top[0], value: best, rolls: { ...o.rolls } }, { type: 'turnPassed', to: top[0] });
+}
+
 function nextTurn(state: GameState): number {
   const n = state.players.length;
   for (let k = 1; k <= n; k++) {
@@ -163,6 +200,10 @@ export function applyRoll(
   const s = cloneState(state);
   const color = currentPlayer(s).color;
   const events: GameEvent[] = [{ type: 'rolled', color, value }];
+  if (s.opening) {
+    openingRoll(s, color, value, events);
+    return { state: s, events };
+  }
   s.rollsLeft = Math.max(0, s.rollsLeft - 1);
   const moves = legalMoves(s, color, value);
   if (moves.length > 0) {
