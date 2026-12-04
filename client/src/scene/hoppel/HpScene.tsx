@@ -1,0 +1,792 @@
+// 3D Hoppelstumpf table (metres, y up): the kids' table in the playroom (models/playroom.glb,
+// assets/playroom.py), the tree stump with its spiral trail and the golden acorn on top
+// (models/hoppel.glb, assets/hoppel.py; space positions in layout.json). Pure view of the game:
+// rabbits wait on the meadow in front of their player, hop along the trail one space at a time,
+// drop into the holes the bark lids uncover when the acorn turns. Drawn cards fly up, show their
+// face and land on the discard pile.
+
+import { Suspense, useEffect, useMemo, useRef, useState } from 'react';
+import * as THREE from 'three';
+import { Canvas, useFrame, useThree } from '@react-three/fiber';
+import { Html, OrbitControls, useGLTF } from '@react-three/drei';
+import { hoppel } from '@tabletop/shared';
+import modelUrl from './models/hoppel.glb?url';
+import roomUrl from './models/playroom.glb?url';
+import layout from './layout.json';
+import { play } from '../../audio/sound';
+import { CARD_H, CARD_W, cardCanvas } from './cardArt';
+
+type View = hoppel.View;
+type GameEvent = hoppel.GameEvent;
+
+export interface HpSceneProps {
+  game: View;
+  events: GameEvent[];
+  eventsSeq: number;
+  myId: string | null;
+  /** my rabbits that may move now -> where they would land (and whether that is an open hole) */
+  choices: ReadonlyMap<number, { to: number; danger: boolean }>;
+  onMove: (rabbit: number) => void;
+  canDraw: boolean;
+  onDraw: () => void;
+}
+
+/** fur per seat (the seat colour shows as a ring round the base) */
+export const HP_FUR = ['#f4f0ea', '#c98a4b', '#5d544d', '#ecc4d2'] as const;
+
+// ---------- layout ----------
+const V = (a: number[]) => new THREE.Vector3(a[0]!, a[1]!, a[2]!);
+const TABLE_Y = layout.topZ;
+const SPACES = layout.spaces.map(V);
+const NORMALS = layout.normals.map(V);
+const ACORN = V(layout.acorn);
+const ACORN_TOP = new THREE.Vector3(ACORN.x, layout.acornTop, ACORN.z);
+const MEADOW_R = 0.465;
+const SEAT_R = 0.98;
+const DECK_POS = new THREE.Vector3(-0.43, TABLE_Y, 0.4);
+const DISCARD_POS = new THREE.Vector3(0.43, TABLE_Y, 0.4);
+const PILE_S = 1.5;
+/** where a drawn card is shown, above the stump on my side */
+const SHOW_POS = new THREE.Vector3(0, 0.98, 0.3);
+
+/** seat k places after me (k = 0: me, nearest the camera) */
+function seatAngle(k: number, n: number) {
+  return (k * Math.PI * 2) / n;
+}
+function seatXZ(k: number, n: number, r: number): [number, number] {
+  const a = seatAngle(k, n);
+  return [-Math.sin(a) * r, Math.cos(a) * r];
+}
+
+interface Pose {
+  pos: THREE.Vector3;
+  yaw: number;
+}
+/** the rabbit model looks along +z: the yaw that turns it towards (dx, dz) */
+const yawTo = (dx: number, dz: number) => Math.atan2(dx, dz);
+
+/** where a rabbit rests at `pos` (0 meadow, 1..24 trail, TOP acorn) */
+function restPose(pos: number, k: number, n: number, rabbit: number): Pose {
+  if (pos >= hoppel.TOP) return { pos: ACORN_TOP.clone(), yaw: 0 };
+  if (pos >= 1) {
+    const p = SPACES[pos - 1]!;
+    const next = pos < hoppel.PATH_LEN ? SPACES[pos]! : ACORN;
+    return { pos: p.clone(), yaw: yawTo(next.x - p.x, next.z - p.z) };
+  }
+  // the meadow: four spots in a little arc in front of the player, facing the stump
+  const a = seatAngle(k, n) + (rabbit - 1.5) * 0.15;
+  const x = -Math.sin(a) * MEADOW_R;
+  const z = Math.cos(a) * MEADOW_R;
+  return { pos: new THREE.Vector3(x, TABLE_Y + 0.001, z), yaw: yawTo(-x, -z) };
+}
+
+// ---------- materials ----------
+interface Model {
+  nodes: Record<string, THREE.Mesh>;
+}
+const vcol = (o: THREE.MeshStandardMaterialParameters = {}) => new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.75, ...o });
+const tableMat = vcol({ roughness: 0.55 });
+const stumpMat = vcol({ roughness: 0.9 });
+const lidMat = vcol({ roughness: 0.9 });
+const acornMat = vcol({ roughness: 0.28, metalness: 0.55, emissive: '#5a3a00', emissiveIntensity: 0 });
+const leafMat = new THREE.MeshStandardMaterial({ color: '#6aa84f', roughness: 0.6, side: THREE.DoubleSide });
+const shellMat = vcol({ roughness: 0.8, side: THREE.DoubleSide });
+const furnMat = vcol({ roughness: 0.75, side: THREE.DoubleSide });
+const glassMat = new THREE.MeshPhysicalMaterial({ color: '#d8ecff', transparent: true, opacity: 0.12, roughness: 0.05, depthWrite: false, side: THREE.DoubleSide });
+const outMat = new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false });
+const glowMat = new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false });
+const tinted = new Map<string, THREE.MeshStandardMaterial>();
+const tint = (color: string, rough = 0.85) => {
+  const k = `${color}:${rough}`;
+  let m = tinted.get(k);
+  if (!m) tinted.set(k, (m = new THREE.MeshStandardMaterial({ vertexColors: true, color, roughness: rough })));
+  return m;
+};
+const plain = new Map<string, THREE.MeshStandardMaterial>();
+const flat = (color: string) => {
+  let m = plain.get(color);
+  if (!m) plain.set(color, (m = new THREE.MeshStandardMaterial({ color, roughness: 0.5 })));
+  return m;
+};
+const ringGeo = new THREE.TorusGeometry(0.0168, 0.0026, 8, 32).rotateX(Math.PI / 2);
+
+// ---------- room ----------
+function PlayRoom({ seats }: { seats: string[] }) {
+  const { nodes: r } = useGLTF(roomUrl) as unknown as Model;
+  const n = seats.length;
+  return (
+    <group>
+      <mesh geometry={r.pr_shell!.geometry} material={shellMat} receiveShadow frustumCulled={false} />
+      <mesh geometry={r.pr_furn!.geometry} material={furnMat} castShadow receiveShadow frustumCulled={false} />
+      <mesh geometry={r.pr_out!.geometry} material={outMat} frustumCulled={false} />
+      <mesh geometry={r.pr_glow!.geometry} material={glowMat} frustumCulled={false} />
+      <mesh geometry={r.pr_glass!.geometry} material={glassMat} frustumCulled={false} renderOrder={1} />
+      {/* a pouf at every seat but mine (behind the camera), in the seat colour */}
+      {seats.map((color, k) => {
+        if (k === 0) return null;
+        const [x, z] = seatXZ(k, n, SEAT_R);
+        return <mesh key={k} geometry={r.pr_seat!.geometry} material={tint(color, 0.95)} position={[x, 0, z]} castShadow receiveShadow />;
+      })}
+    </group>
+  );
+}
+
+function Lights() {
+  return (
+    <>
+      <hemisphereLight args={['#fff6e6', '#6b5240', 1.0]} />
+      {/* sunshine through the window (far wall) */}
+      <directionalLight
+        position={[-0.8, 3.2, -2.2]}
+        intensity={2.4}
+        color="#fff3dc"
+        castShadow
+        shadow-mapSize={[2048, 2048]}
+        shadow-bias={-0.0004}
+        shadow-normalBias={0.01}
+        shadow-camera-left={-1.4}
+        shadow-camera-right={1.4}
+        shadow-camera-top={1.4}
+        shadow-camera-bottom={-1.4}
+        shadow-camera-near={0.5}
+        shadow-camera-far={7}
+      />
+      {/* the paper lantern */}
+      <pointLight position={[0, 1.6, 0]} intensity={1.6} distance={4} decay={2} color="#ffdcae" />
+    </>
+  );
+}
+
+function CameraRig() {
+  const { camera, size } = useThree();
+  const done = useRef(false);
+  useEffect(() => {
+    if (done.current) return;
+    done.current = true;
+    const cam = camera as THREE.PerspectiveCamera;
+    const aspect = size.width / Math.max(1, size.height);
+    const back = aspect < 1 ? (1 - aspect) * 1.1 : 0;
+    cam.fov = aspect < 1 ? 62 : 48;
+    cam.position.set(0, 1.18 + back * 0.6, 0.92 + back);
+    cam.updateProjectionMatrix();
+  }, [camera, size]);
+  return null;
+}
+
+// ---------- stump, lids, acorn ----------
+function Table() {
+  const { nodes } = useGLTF(modelUrl) as unknown as Model;
+  return (
+    <group>
+      <mesh geometry={nodes.hp_table!.geometry} material={tableMat} castShadow receiveShadow />
+      <mesh geometry={nodes.hp_stump!.geometry} material={stumpMat} castShadow receiveShadow />
+    </group>
+  );
+}
+
+const UP = new THREE.Vector3(0, 1, 0);
+const LID_R = 0.0225;
+
+/** a bark lid on a trap space: hinges open on its outer edge when the hole is open */
+function Lid({ space, open }: { space: number; open: boolean }) {
+  const { nodes } = useGLTF(modelUrl) as unknown as Model;
+  const hinge = useRef<THREE.Group>(null);
+  const amt = useRef(open ? 1 : 0);
+  const { pos, quat } = useMemo(() => {
+    const n = NORMALS[space - 1]!;
+    const c = SPACES[space - 1]!.clone().addScaledVector(n, -0.0065);
+    const out = new THREE.Vector3(c.x, 0, c.z).normalize();
+    // turn about the normal first so local -x points outwards (the hinge), then tip onto the slope
+    const yaw = new THREE.Quaternion().setFromAxisAngle(UP, Math.atan2(out.z, -out.x));
+    const q = new THREE.Quaternion().setFromUnitVectors(UP, n).multiply(yaw);
+    return { pos: c, quat: q };
+  }, [space]);
+  useFrame((_, dt) => {
+    // a springy swing: quick to open, a little bounce when it shuts
+    const want = open ? 1 : 0;
+    amt.current += (want - amt.current) * Math.min(1, dt * (open ? 7 : 9));
+    const h = hinge.current;
+    if (h) h.rotation.z = amt.current * 1.95;
+  });
+  return (
+    <group position={pos} quaternion={quat}>
+      <group position={[-LID_R, 0, 0]}>
+        <group ref={hinge}>
+          <mesh geometry={nodes.hp_lid!.geometry} material={lidMat} position={[LID_R, 0, 0]} castShadow receiveShadow />
+        </group>
+      </group>
+    </group>
+  );
+}
+
+/** a small leaf on the stalk, so the acorn's turn can be seen */
+const leafGeo = (() => {
+  const s = new THREE.Shape();
+  s.moveTo(0, 0);
+  s.quadraticCurveTo(0.012, 0.009, 0.03, 0);
+  s.quadraticCurveTo(0.012, -0.009, 0, 0);
+  const g = new THREE.ShapeGeometry(s, 8);
+  g.rotateX(-Math.PI / 2);
+  return g;
+})();
+
+interface AcornTurn {
+  from: number;
+  to: number;
+  start: number;
+  dur: number;
+}
+/** a short wind-up, a swing past the notch and a soft settle */
+function turnEase(t: number) {
+  if (t <= 0) return 0;
+  if (t >= 1) return 1;
+  if (t < 0.14) return -0.05 * Math.sin((Math.PI * t) / 0.14);
+  const u = (t - 0.14) / 0.86;
+  const c = 1.9;
+  return 1 + (c + 1) * Math.pow(u - 1, 3) + c * Math.pow(u - 1, 2);
+}
+
+function Acorn({ turn, now }: { turn: React.RefObject<AcornTurn>; now: () => number }) {
+  const { nodes } = useGLTF(modelUrl) as unknown as Model;
+  const g = useRef<THREE.Group>(null);
+  const light = useRef<THREE.PointLight>(null);
+  useFrame((state) => {
+    const o = g.current;
+    const a = turn.current;
+    if (!o || !a) return;
+    const t = (now() - a.start) / a.dur;
+    const e = turnEase(t);
+    o.rotation.y = a.from + (a.to - a.from) * e;
+    const active = t > 0 && t < 1;
+    const lift = active ? Math.sin(Math.PI * Math.min(1, t * 1.15)) : 0;
+    const bob = Math.sin(state.clock.elapsedTime * 1.4) * 0.0012;
+    o.position.set(ACORN.x, ACORN.y + Math.max(0, lift) * 0.012 + bob, ACORN.z);
+    acornMat.emissiveIntensity = 0.12 + Math.max(0, lift) * 0.9 + 0.05 * Math.sin(state.clock.elapsedTime * 2.1);
+    if (light.current) light.current.intensity = 0.15 + Math.max(0, lift) * 1.4;
+  });
+  return (
+    <>
+      <group ref={g} position={ACORN}>
+        <mesh geometry={nodes.hp_acorn!.geometry} material={acornMat} castShadow />
+        <mesh geometry={leafGeo} material={leafMat} position={[0.002, 0.058, 0]} rotation={[0, 0.3, 0.35]} castShadow />
+      </group>
+      <pointLight ref={light} position={[ACORN.x, ACORN.y + 0.12, ACORN.z + 0.05]} distance={0.6} decay={2} color="#ffd37a" />
+    </>
+  );
+}
+
+// ---------- rabbits ----------
+interface RabbitAnim {
+  kind: 'hop' | 'fall';
+  from: Pose;
+  to: Pose;
+  start: number;
+  dur: number;
+}
+
+const markerGeo = new THREE.RingGeometry(0.018, 0.024, 32).rotateX(-Math.PI / 2);
+
+function Rabbit({
+  rest,
+  fur,
+  accent,
+  anims,
+  now,
+  movable,
+  danger,
+  dest,
+  onMove,
+}: {
+  /** where it sits by the current state; null: fallen */
+  rest: Pose | null;
+  fur: string;
+  accent: string;
+  anims: () => RabbitAnim[] | undefined;
+  now: () => number;
+  movable: boolean;
+  danger: boolean;
+  /** where it would land (for the hover marker) */
+  dest: Pose | null;
+  onMove: () => void;
+}) {
+  const g = useRef<THREE.Group>(null);
+  const body = useRef<THREE.Group>(null);
+  const marker = useRef<THREE.Mesh>(null);
+  const [hover, setHover] = useState(false);
+  const { nodes } = useGLTF(modelUrl) as unknown as Model;
+  const yaw = useRef(rest?.yaw ?? 0);
+  const seed = useMemo(() => Math.random() * 10, []);
+  useFrame((state, dt) => {
+    const o = g.current;
+    const b = body.current;
+    if (!o || !b) return;
+    const t = now();
+    const list = anims() ?? [];
+    let pose: Pose | null = rest;
+    let wantYaw = rest?.yaw ?? 0;
+    let squash = 0;
+    let visible = !!rest;
+    let sink = 0;
+    let shrink = 1;
+    // where the queued animations put it right now
+    const cur = list.find((a) => t >= a.start && t < a.start + a.dur);
+    const before = list.find((a) => t < a.start);
+    const lastDone = [...list].reverse().find((a) => t >= a.start + a.dur);
+    if (cur) {
+      const u = (t - cur.start) / cur.dur;
+      visible = true;
+      if (cur.kind === 'hop') {
+        const e = u < 0.5 ? 2 * u * u : 1 - Math.pow(-2 * u + 2, 2) / 2;
+        const p = new THREE.Vector3().lerpVectors(cur.from.pos, cur.to.pos, e);
+        const d = cur.from.pos.distanceTo(cur.to.pos);
+        p.y += Math.sin(Math.PI * u) * (0.028 + d * 0.35);
+        pose = { pos: p, yaw: 0 };
+        wantYaw = yawTo(cur.to.pos.x - cur.from.pos.x, cur.to.pos.z - cur.from.pos.z);
+        // crouch before the jump, stretch in the air, squash on landing
+        squash = u < 0.12 ? -(u / 0.12) * 0.18 : u > 0.85 ? -((u - 0.85) / 0.15) * 0.22 : Math.sin(Math.PI * u) * 0.14;
+      } else {
+        // the fall: a startled hop up, then down into the hole, spinning and getting small
+        const up = u < 0.25 ? Math.sin((Math.PI / 2) * (u / 0.25)) * 0.03 : 0.03 - Math.pow((u - 0.25) / 0.75, 2) * 0.09;
+        pose = { pos: cur.from.pos.clone().add(new THREE.Vector3(0, up, 0)), yaw: 0 };
+        wantYaw = cur.from.yaw + u * Math.PI * 3;
+        shrink = u < 0.4 ? 1 : 1 - (u - 0.4) / 0.6;
+        sink = u;
+      }
+    } else if (before) {
+      // waiting for a queued move: where the last one ended, or where the next one starts
+      pose = lastDone ? (lastDone.kind === 'fall' ? null : lastDone.to) : before.from;
+      visible = !!pose;
+      if (pose) wantYaw = pose.yaw;
+    }
+    o.visible = visible && !!pose;
+    if (!pose) return;
+    o.position.copy(pose.pos);
+    // turn smoothly (the shorter way round)
+    let d = wantYaw - yaw.current;
+    d = Math.atan2(Math.sin(d), Math.cos(d));
+    yaw.current += cur?.kind === 'fall' ? d : d * Math.min(1, dt * 12);
+    o.rotation.y = yaw.current;
+    // idle breathing, a happy wiggle when it may move
+    const el = state.clock.elapsedTime + seed;
+    const idle = Math.sin(el * 2.2) * 0.012;
+    const ready = movable && !cur ? Math.max(0, Math.sin(el * 6)) * (hover ? 0.1 : 0.05) : 0;
+    b.scale.set((1 - squash * 0.5) * shrink, (1 + squash + idle + ready) * shrink, (1 - squash * 0.5) * shrink);
+    b.position.y = movable && !cur && hover ? 0.008 : 0;
+    b.rotation.z = sink ? Math.sin(sink * 20) * 0.3 : 0;
+    const m = marker.current;
+    if (m) {
+      m.visible = movable && hover && !!dest;
+      if (dest) m.position.copy(dest.pos).sub(o.position).applyAxisAngle(UP, -o.rotation.y);
+      m.scale.setScalar(1 + Math.sin(el * 6) * 0.08);
+    }
+  });
+  const markerMat = useMemo(() => new THREE.MeshBasicMaterial({ color: danger ? '#ff4d3d' : '#7dff9a', transparent: true, opacity: 0.9, toneMapped: false, depthWrite: false }), [danger]);
+  useEffect(() => () => markerMat.dispose(), [markerMat]);
+  return (
+    <group ref={g} visible={false}>
+      <group
+        ref={body}
+        onPointerOver={(e) => {
+          e.stopPropagation();
+          setHover(true);
+          if (movable) document.body.style.cursor = 'pointer';
+        }}
+        onPointerOut={() => {
+          setHover(false);
+          document.body.style.cursor = '';
+        }}
+        onClick={(e) => {
+          e.stopPropagation();
+          if (movable) onMove();
+        }}
+      >
+        <mesh geometry={nodes.hp_rabbit!.geometry} material={tint(fur, 0.9)} castShadow receiveShadow />
+        <mesh geometry={ringGeo} material={flat(accent)} position={[0, 0.0026, 0]} />
+        {/* a bigger, invisible target */}
+        <mesh position={[0, 0.025, 0]} visible={false}>
+          <cylinderGeometry args={[0.022, 0.022, 0.06, 8]} />
+        </mesh>
+      </group>
+      <mesh ref={marker} geometry={markerGeo} material={markerMat} visible={false} raycast={() => null} />
+      {movable && <MovableGlow accent={accent} />}
+    </group>
+  );
+}
+
+/** a soft ring under a rabbit that may move */
+const glowTex = (() => {
+  const c = document.createElement('canvas');
+  c.width = c.height = 64;
+  const g = c.getContext('2d')!;
+  const grad = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+  grad.addColorStop(0, 'rgba(255,255,255,0)');
+  grad.addColorStop(0.55, 'rgba(255,255,255,0.0)');
+  grad.addColorStop(0.75, 'rgba(255,255,255,1)');
+  grad.addColorStop(1, 'rgba(255,255,255,0)');
+  g.fillStyle = grad;
+  g.fillRect(0, 0, 64, 64);
+  return new THREE.CanvasTexture(c);
+})();
+const glowPlane = new THREE.PlaneGeometry(0.07, 0.07).rotateX(-Math.PI / 2);
+function MovableGlow({ accent }: { accent: string }) {
+  const m = useMemo(() => new THREE.MeshBasicMaterial({ map: glowTex, color: accent, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false }), [accent]);
+  useEffect(() => () => m.dispose(), [m]);
+  const ref = useRef<THREE.Mesh>(null);
+  useFrame((state) => {
+    const s = 1 + Math.sin(state.clock.elapsedTime * 4) * 0.12;
+    ref.current?.scale.setScalar(s);
+    m.opacity = 0.65 + Math.sin(state.clock.elapsedTime * 4) * 0.25;
+  });
+  return <mesh ref={ref} geometry={glowPlane} material={m} position={[0, 0.002, 0]} raycast={() => null} />;
+}
+
+// ---------- cards ----------
+function roundedRect(w: number, h: number, r: number): THREE.Shape {
+  const s = new THREE.Shape();
+  s.moveTo(-w + r, -h);
+  s.lineTo(w - r, -h);
+  s.quadraticCurveTo(w, -h, w, -h + r);
+  s.lineTo(w, h - r);
+  s.quadraticCurveTo(w, h, w - r, h);
+  s.lineTo(-w + r, h);
+  s.quadraticCurveTo(-w, h, -w, h - r);
+  s.lineTo(-w, -h + r);
+  s.quadraticCurveTo(-w, -h, -w + r, -h);
+  return s;
+}
+function cardUv(g: THREE.BufferGeometry) {
+  const pos = g.attributes.position!;
+  const uv = g.attributes.uv!;
+  for (let i = 0; i < pos.count; i++) uv.setXY(i, pos.getX(i) / CARD_W + 0.5, pos.getY(i) / CARD_H + 0.5);
+  return g;
+}
+const cardShape = roundedRect(CARD_W / 2, CARD_H / 2, 0.0055);
+const cardGeo = cardUv(new THREE.ShapeGeometry(cardShape, 10));
+const cardMats = new Map<string, THREE.MeshStandardMaterial>();
+const cardMat = (c: hoppel.HpCard | 'back') => {
+  let m = cardMats.get(c);
+  if (!m) cardMats.set(c, (m = new THREE.MeshStandardMaterial({ map: cardTexture(c), roughness: 0.55 })));
+  return m;
+};
+const pileSide = new THREE.MeshStandardMaterial({ color: '#f4ecdc', roughness: 0.85 });
+
+function CardMesh({ card }: { card: hoppel.HpCard | null }) {
+  return (
+    <>
+      <mesh geometry={cardGeo} material={cardMat(card ?? 'back')} position={[0, 0, 0.0002]} castShadow />
+      <mesh geometry={cardGeo} material={cardMat('back')} rotation={[0, Math.PI, 0]} position={[0, 0, -0.0002]} castShadow />
+    </>
+  );
+}
+
+const FACE_DOWN = new THREE.Quaternion().setFromEuler(new THREE.Euler(Math.PI / 2, 0.1, 0, 'YXZ'));
+const FACE_UP = new THREE.Quaternion().setFromEuler(new THREE.Euler(-Math.PI / 2, -0.12, 0, 'YXZ'));
+const deckH = (n: number) => Math.max(0.001, n * 0.00045);
+
+function Deck({ count, canDraw, onDraw }: { count: number; canDraw: boolean; onDraw: () => void }) {
+  const h = deckH(count);
+  const geo = useMemo(() => cardUv(new THREE.ExtrudeGeometry(cardShape, { depth: h, bevelEnabled: false, curveSegments: 10 })), [h]);
+  useEffect(() => () => geo.dispose(), [geo]);
+  const top = useMemo(() => new THREE.MeshStandardMaterial({ map: cardTexture('back'), emissiveMap: cardTexture('back'), emissive: '#ffffff', emissiveIntensity: 0, roughness: 0.55 }), []);
+  const lift = useRef<THREE.Group>(null);
+  useFrame((state, dt) => {
+    const pulse = canDraw ? Math.pow(0.5 + 0.5 * Math.sin(state.clock.elapsedTime * 3.2), 2) : 0;
+    top.emissiveIntensity += ((canDraw ? 0.08 + pulse * 0.28 : 0) - top.emissiveIntensity) * Math.min(1, dt * 6);
+    const o = lift.current;
+    if (o) o.position.y += ((canDraw ? 0.006 + pulse * 0.004 : 0) - o.position.y) * Math.min(1, dt * 8);
+  });
+  if (count === 0) return null;
+  const hit = (e: { stopPropagation: () => void }) => {
+    e.stopPropagation();
+    if (canDraw) onDraw();
+  };
+  return (
+    <group position={DECK_POS} rotation={[0, 0.1, 0]} scale={PILE_S}>
+      <mesh geometry={geo} rotation={[-Math.PI / 2, 0, 0]} material={[cardMat('back'), pileSide]} castShadow receiveShadow />
+      <group ref={lift}>
+        <mesh geometry={cardGeo} position={[0, h + 0.0004, 0]} rotation={[-Math.PI / 2, 0, 0]} material={top} castShadow />
+      </group>
+      <mesh
+        position={[0, h / 2 + 0.004, 0]}
+        visible={false}
+        onPointerOver={() => (document.body.style.cursor = canDraw ? 'pointer' : '')}
+        onPointerOut={() => (document.body.style.cursor = '')}
+        onClick={hit}
+      >
+        <boxGeometry args={[CARD_W, h + 0.02, CARD_H]} />
+      </mesh>
+    </group>
+  );
+}
+
+interface CardFlight {
+  card: hoppel.HpCard;
+  start: number;
+  from: { pos: THREE.Vector3; quat: THREE.Quaternion };
+  show: { pos: THREE.Vector3; quat: THREE.Quaternion };
+}
+const FLY_UP = 480;
+const HOLD = 850;
+const FLY_DOWN = 420;
+
+/** a drawn card: up off the deck, flipping to face the players, a moment to read it, onto the discard pile */
+function FlyingCard({ f, now }: { f: CardFlight; now: () => number }) {
+  const g = useRef<THREE.Group>(null);
+  useFrame(() => {
+    const o = g.current;
+    if (!o) return;
+    const t = now() - f.start;
+    o.visible = t >= 0 && t < FLY_UP + HOLD + FLY_DOWN;
+    if (!o.visible) return;
+    if (t < FLY_UP) {
+      const u = t / FLY_UP;
+      const e = 1 - Math.pow(1 - u, 3);
+      o.position.lerpVectors(f.from.pos, f.show.pos, e);
+      o.position.y += Math.sin(Math.PI * u) * 0.05;
+      o.quaternion.slerpQuaternions(f.from.quat, f.show.quat, THREE.MathUtils.smoothstep(u, 0.1, 1));
+      o.scale.setScalar(THREE.MathUtils.lerp(PILE_S, 2.2, e));
+    } else if (t < FLY_UP + HOLD) {
+      const u = (t - FLY_UP) / HOLD;
+      o.position.copy(f.show.pos);
+      o.position.y += Math.sin(u * Math.PI) * 0.006;
+      o.quaternion.copy(f.show.quat);
+      o.scale.setScalar(2.2 + Math.sin(u * Math.PI) * 0.06);
+    } else {
+      const u = (t - FLY_UP - HOLD) / FLY_DOWN;
+      const e = u < 0.5 ? 2 * u * u : 1 - Math.pow(-2 * u + 2, 2) / 2;
+      const to = DISCARD_POS.clone().add(new THREE.Vector3(0, 0.004, 0));
+      o.position.lerpVectors(f.show.pos, to, e);
+      o.position.y += Math.sin(Math.PI * u) * 0.04;
+      o.quaternion.slerpQuaternions(f.show.quat, FACE_UP, e);
+      o.scale.setScalar(THREE.MathUtils.lerp(2.2, PILE_S, e));
+    }
+  });
+  return (
+    <group ref={g} visible={false}>
+      <CardMesh card={f.card} />
+    </group>
+  );
+}
+
+// ---------- name plates ----------
+const overlayHost: { current: HTMLDivElement } = { current: null as unknown as HTMLDivElement };
+
+function Plate({ p, k, n, current }: { p: hoppel.Player; k: number; n: number; current: boolean }) {
+  const [x, z] = seatXZ(k, n, 0.62);
+  const left = p.rabbits.filter((r) => r !== hoppel.FELL).length;
+  const best = Math.max(0, ...p.rabbits);
+  return (
+    <Html position={[x, 0.86, z]} center zIndexRange={[20, 0]} portal={overlayHost}>
+      <div className="hp-plate" data-current={current || undefined} data-out={p.out || undefined} style={{ ['--pc' as string]: p.color }}>
+        <span className="hp-plate__dot" />
+        <span className="hp-plate__name">{p.name}</span>
+        <span className="hp-plate__count">{p.out ? 'Raus' : `${left} 🐇 · ${best >= hoppel.TOP ? 'Oben!' : best}`}</span>
+      </div>
+    </Html>
+  );
+}
+
+// ---------- scene ----------
+export function HpScene(props: HpSceneProps) {
+  const [host, setHost] = useState<HTMLDivElement | null>(null);
+  if (host) overlayHost.current = host;
+  return (
+    <div className="hp-scene-wrap">
+      <div ref={setHost} className="hp-overlay" />
+      {host && <SceneCanvas {...props} />}
+    </div>
+  );
+}
+
+function seatColors({ game, myId }: HpSceneProps): string[] {
+  const n = game.players.length;
+  const me = Math.max(0, game.players.findIndex((p) => p.id === myId));
+  return Array.from({ length: n }, (_, k) => game.players[(me + k) % n]!.color);
+}
+
+function SceneCanvas(props: HpSceneProps) {
+  return (
+    <Canvas
+      shadows
+      dpr={[1, 2]}
+      camera={{ fov: 48, near: 0.03, far: 30, position: [0, 1.18, 0.92] }}
+      gl={{ antialias: true, powerPreference: 'high-performance' }}
+      style={{ width: '100%', height: '100%', touchAction: 'none' }}
+      onPointerMissed={() => (document.body.style.cursor = '')}
+    >
+      <color attach="background" args={['#d9ecf2']} />
+      <CameraRig />
+      <OrbitControls makeDefault target={[0, 0.6, 0]} enablePan={false} minDistance={0.55} maxDistance={1.9} maxPolarAngle={1.32} minPolarAngle={0.25} enableDamping dampingFactor={0.08} rotateSpeed={0.6} zoomSpeed={0.7} />
+      <Lights />
+      <Suspense fallback={null}>
+        <Table />
+        <PlayRoom seats={seatColors(props)} />
+        <Content {...props} />
+      </Suspense>
+    </Canvas>
+  );
+}
+
+const STEP = Math.PI / 4;
+
+function Content({ game, events, eventsSeq, myId, choices, onMove, canDraw, onDraw }: HpSceneProps) {
+  const { camera, clock } = useThree();
+  const nowMs = () => clock.elapsedTime * 1000;
+  const n = game.players.length;
+  const meIdx = Math.max(0, game.players.findIndex((p) => p.id === myId));
+  const rel = (i: number) => (i - meIdx + n) % n;
+  const [open, setOpen] = useState<number[]>(game.open);
+  const [flights, setFlights] = useState<CardFlight[]>([]);
+  /** the discard pile shows its top once the drawn card has landed */
+  const [discardShown, setDiscardShown] = useState<hoppel.HpCard | null>(game.discardTop);
+  const anims = useRef(new Map<string, RabbitAnim[]>());
+  const turn = useRef<AcornTurn>({ from: -game.notch * STEP, to: -game.notch * STEP, start: 0, dur: 1 });
+  const notch = useRef(game.notch);
+  const queueEnd = useRef(0);
+  const latest = useRef(game);
+  latest.current = game;
+
+  const later = (at: number, fn: () => void) => setTimeout(fn, Math.max(0, at - nowMs()));
+  const keyOf = (player: string, r: number) => `${player}:${r}`;
+  const poseOf = (player: string, r: number, pos: number) => {
+    const g = latest.current;
+    const i = g.players.findIndex((p) => p.id === player);
+    return restPose(pos, rel(Math.max(0, i)), g.players.length, r);
+  };
+  const pushAnim = (key: string, a: RabbitAnim) => {
+    const list = (anims.current.get(key) ?? []).filter((x) => x.start + x.dur > nowMs() - 50);
+    list.push(a);
+    anims.current.set(key, list);
+  };
+  /** a rabbit drops through the hole at `space` */
+  const fall = (player: string, r: number, space: number, at: number) => {
+    const from = poseOf(player, r, space);
+    pushAnim(keyOf(player, r), { kind: 'fall', from, to: from, start: at, dur: hoppel.HP_ANIM.fall });
+    play('whoosh', { delay: Math.max(0, (at - nowMs()) / 1000) + 0.15 });
+    play('capture', { delay: Math.max(0, (at - nowMs()) / 1000) + 0.05 });
+  };
+
+  useEffect(() => {
+    if (!events.length) return;
+    let t = Math.max(nowMs(), queueEnd.current);
+    const A = hoppel.HP_ANIM;
+    const add: CardFlight[] = [];
+    for (const e of events) {
+      if (e.type === 'started') {
+        anims.current.clear();
+        t = nowMs();
+        setFlights([]);
+        setDiscardShown(null);
+        setOpen(game.open);
+        const steps = (8 - (notch.current % 8)) % 8;
+        if (steps) {
+          const from = turn.current.to;
+          turn.current = { from, to: from - steps * STEP, start: t, dur: A.turn };
+        }
+        notch.current = 0;
+      } else if (e.type === 'drew') {
+        const quat = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().lookAt(camera.position, SHOW_POS, UP));
+        add.push({
+          card: e.card,
+          start: t,
+          from: { pos: DECK_POS.clone().add(new THREE.Vector3(0, deckH(game.deckCount + 1) * PILE_S + 0.002, 0)), quat: FACE_DOWN.clone() },
+          show: { pos: SHOW_POS.clone(), quat },
+        });
+        play('card', { delay: Math.max(0, (t - nowMs()) / 1000) });
+        const card = e.card;
+        later(t + FLY_UP + HOLD + FLY_DOWN, () => setDiscardShown(card));
+        // the next move waits until the card has been seen
+        t += FLY_UP + HOLD * 0.7;
+      } else if (e.type === 'reshuffled') {
+        setDiscardShown(null);
+      } else if (e.type === 'turned') {
+        const steps = ((e.notch - notch.current) % 8 + 8) % 8 || 1;
+        notch.current = e.notch;
+        const from = turn.current.to;
+        turn.current = { from, to: from - steps * STEP, start: t, dur: A.turn };
+        play('whoosh', { delay: Math.max(0, (t - nowMs()) / 1000) + 0.15 });
+        const holes = e.open;
+        later(t + A.turn * 0.5, () => setOpen(holes));
+        for (const f of e.fell) fall(f.player, f.rabbit, f.space, t + A.turn * 0.6);
+        t += A.turn + (e.fell.length ? A.fall * 0.7 : 0);
+      } else if (e.type === 'moved') {
+        const key = keyOf(e.player, e.rabbit);
+        let prev = poseOf(e.player, e.rabbit, e.from);
+        e.path.forEach((space, i) => {
+          const to = poseOf(e.player, e.rabbit, space);
+          const start = t + i * A.hop;
+          pushAnim(key, { kind: 'hop', from: prev, to, start, dur: A.hop });
+          const last = i === e.path.length - 1;
+          play(last ? 'hopLand' : 'hop', { delay: Math.max(0, (start + A.hop * 0.85 - nowMs()) / 1000) });
+          prev = to;
+        });
+        t += e.path.length * A.hop;
+        if (e.fell) {
+          fall(e.player, e.rabbit, e.to === hoppel.FELL ? e.path[e.path.length - 1]! : e.to, t);
+          t += A.fall;
+        }
+        if (e.path[e.path.length - 1] === hoppel.TOP) play('finish', { delay: Math.max(0, (t - nowMs()) / 1000) });
+      }
+    }
+    queueEnd.current = t;
+    if (add.length) setFlights((f) => [...f.filter((x) => nowMs() < x.start + FLY_UP + HOLD + FLY_DOWN), ...add]);
+    // only when new events arrive
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [eventsSeq]);
+
+  return (
+    <>
+      {hoppel.TRAP_SPACES.map((s) => (
+        <Lid key={s} space={s} open={open.includes(s)} />
+      ))}
+      <Acorn turn={turn} now={nowMs} />
+      {game.players.map((p, i) =>
+        p.rabbits.map((pos, r) => {
+          const k = rel(i);
+          const mine = p.id === myId;
+          const choice = mine ? choices.get(r) : undefined;
+          const key = keyOf(p.id, r);
+          return (
+            <Rabbit
+              key={key}
+              rest={pos === hoppel.FELL ? null : restPose(pos, k, n, r)}
+              fur={HP_FUR[i % HP_FUR.length]!}
+              accent={p.color}
+              anims={() => anims.current.get(key)}
+              now={nowMs}
+              movable={!!choice}
+              danger={!!choice?.danger}
+              dest={choice ? restPose(choice.to, k, n, r) : null}
+              onMove={() => onMove(r)}
+            />
+          );
+        }),
+      )}
+      <Deck count={game.deckCount} canDraw={canDraw} onDraw={onDraw} />
+      {discardShown && (
+        <group position={DISCARD_POS.clone().add(new THREE.Vector3(0, 0.001, 0))} quaternion={FACE_UP} scale={PILE_S}>
+          <CardMesh card={discardShown} />
+        </group>
+      )}
+      {flights.map((f, i) => (
+        <FlyingCard key={`${f.start}-${i}`} f={f} now={nowMs} />
+      ))}
+      {game.players.map((p, i) => (i === meIdx && p.id === myId ? null : <Plate key={p.id} p={p} k={rel(i)} n={n} current={game.phase !== 'gameOver' && i === game.current} />))}
+    </>
+  );
+}
+
+useGLTF.preload(modelUrl);
+useGLTF.preload(roomUrl);
+
+const texs = new Map<string, THREE.CanvasTexture>();
+function cardTexture(card: hoppel.HpCard | 'back'): THREE.CanvasTexture {
+  let t = texs.get(card);
+  if (!t) {
+    t = new THREE.CanvasTexture(cardCanvas(card));
+    t.colorSpace = THREE.SRGBColorSpace;
+    t.anisotropy = 8;
+    texs.set(card, t);
+  }
+  return t;
+}

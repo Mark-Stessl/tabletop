@@ -33,6 +33,7 @@ import {
 } from './shared';
 import { StadtgoldModule, type SgRoom } from './stadtgold';
 import { FarbblitzModule, type FbRoom } from './farbblitz';
+import { HoppelModule, type HpRoom } from './hoppel';
 import type { ErrorCode, ServerMessage } from '../protocol';
 
 export {
@@ -50,7 +51,7 @@ export {
 } from './shared';
 export { DICE_POSE_MIN_INTERVAL_MS, validateThrow } from './mensch';
 
-type AnyRoom = MenschRoom | SgRoom | FbRoom;
+type AnyRoom = MenschRoom | SgRoom | FbRoom | HpRoom;
 
 /** Message types that need the sender to be seated in a room. */
 const ROOM_ACTIONS = new Set([
@@ -66,6 +67,7 @@ const ROOM_ACTIONS = new Set([
   'sgDicePose',
   'fbAction',
   'fbMode',
+  'hpAction',
 ]);
 
 interface ConnInfo {
@@ -98,7 +100,7 @@ export class RoomManager {
       changed: (room, events) => this.changed(room as AnyRoom, events),
       requireHost: (room, playerId) => this.requireHost(room, playerId),
     };
-    this.modules = { mensch: new MenschModule(host), stadtgold: new StadtgoldModule(host), farbblitz: new FarbblitzModule(host) };
+    this.modules = { mensch: new MenschModule(host), stadtgold: new StadtgoldModule(host), farbblitz: new FarbblitzModule(host), hoppel: new HoppelModule(host) };
   }
 
   private mod(room: RoomBase): GameModule<any> {
@@ -120,6 +122,7 @@ export class RoomManager {
         state: GameState;
         sg?: { seats: SgRoom['seats']; settings: SgRoom['settings']; game: SgRoom['match'] };
         fb?: { seats: FbRoom['seats']; game: FbRoom['match'] };
+        hp?: { seats: HpRoom['seats']; game: HpRoom['match'] };
       }
     | undefined {
     const room = this.rooms.get(code);
@@ -127,6 +130,7 @@ export class RoomManager {
     const base = { info: this.info(room), state: this.mod(room).lobbyView(room) as GameState };
     if (room.kind === 'stadtgold') return { ...base, sg: { seats: room.seats, settings: room.settings, game: room.match } };
     if (room.kind === 'farbblitz') return { ...base, fb: { seats: room.seats, game: room.match } };
+    if (room.kind === 'hoppel') return { ...base, hp: { seats: room.seats, game: room.match } };
     return base;
   }
 
@@ -207,7 +211,7 @@ export class RoomManager {
       case 'create': {
         const name = cleanName(msg.name);
         const game = msg.game ?? 'mensch';
-        if (game !== 'mensch' && game !== 'stadtgold' && game !== 'farbblitz') throw new RequestError('BAD_REQUEST', 'Unbekanntes Spiel.');
+        if (game !== 'mensch' && game !== 'stadtgold' && game !== 'farbblitz' && game !== 'hoppel') throw new RequestError('BAD_REQUEST', 'Unbekanntes Spiel.');
         return this.create(connId, game, name);
       }
       case 'join':

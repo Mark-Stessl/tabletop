@@ -6,12 +6,18 @@ import type { DiceThrow2 } from './dice2';
 import type { Color, DiceThrow, GameEvent, GameState } from './mensch/types';
 import type * as SG from './stadtgold';
 import type * as FB from './farbblitz';
+import type * as HP from './hoppel';
 
 export const DEFAULT_SERVER_PORT = 8787;
 export const MAX_PLAYERS = 4;
 export const MIN_PLAYERS = 2;
 
-export type GameId = 'mensch' | 'stadtgold' | 'farbblitz';
+export type GameId = 'mensch' | 'stadtgold' | 'farbblitz' | 'hoppel';
+
+/** Hoppelstumpf seats: 2–4 players, seat colours in seat order (the rabbits' bases, UI; the fur differs per seat). */
+export const HP_SEAT_COLORS = ['#4f86c6', '#e0574a', '#e8b43a', '#5fae6b'] as const;
+/** Hoppelstumpf lobby seat (same shape as Farbblitz's). */
+export type HpSeat = FbSeat;
 
 /** Farbblitz seats: 2–6 players, colours in seat order (not card colours). */
 export const FB_MIN_PLAYERS = 2;
@@ -83,6 +89,9 @@ export type ClientMessage =
   | { t: 'fbAction'; action: FB.Action }
   /** host only, lobby only: classic or Gnadenlos */
   | { t: 'fbMode'; mode: FB.FbMode }
+  // ---- Hoppelstumpf ----
+  /** draw / move carry the state's seq */
+  | { t: 'hpAction'; action: HP.Action }
   | { t: 'leave' }
   | { t: 'ping' };
 
@@ -104,6 +113,8 @@ export type ServerMessage =
     }
   /** Farbblitz: full snapshot for this player (own hand only) after every change. `game` is null in the lobby. */
   | { t: 'fbState'; room: RoomInfo; seats: FbSeat[]; mode: FB.FbMode; game: FB.View | null; events: FB.GameEvent[] }
+  /** Hoppelstumpf: full snapshot after every change. `game` is null in the lobby. */
+  | { t: 'hpState'; room: RoomInfo; seats: HpSeat[]; game: HP.View | null; events: HP.GameEvent[] }
   /** Stadtgold: an action of yours was rejected by the rules engine */
   | { t: 'sgError'; code: SG.ErrorCode; message: string; seq: number }
   /** Stadtgold, private, only to the player whose roll is due: the values the next roll will show (game.seq when sent) */

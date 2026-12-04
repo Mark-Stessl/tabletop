@@ -29,7 +29,7 @@ const GAME_KEY = 'tabletop.game';
 function loadGame(): GameId {
   try {
     const g = localStorage.getItem(GAME_KEY);
-    return g === 'stadtgold' || g === 'farbblitz' ? g : 'mensch';
+    return g === 'stadtgold' || g === 'farbblitz' || g === 'hoppel' ? g : 'mensch';
   } catch {
     return 'mensch';
   }
@@ -288,13 +288,41 @@ export function Landing({
                     ))}
                   </span>
                 </SpotlightCard>
+                <SpotlightCard
+                  className="game-card--hp"
+                  selected={game === 'hoppel'}
+                  onSelect={() => {
+                    setGame('hoppel');
+                    saveGame('hoppel');
+                  }}
+                >
+                  <span className="game-card__badge">{game === 'hoppel' ? 'Ausgewählt' : 'Neu'}</span>
+                  <span className="game-card__title game-card__title--sg">
+                    <span className="hp-logo" aria-hidden>
+                      <svg viewBox="0 0 32 32" width="62%" height="62%" fill="currentColor">
+                        <ellipse cx="11" cy="7" rx="2.6" ry="6.5" transform="rotate(-14 11 7)" />
+                        <ellipse cx="17" cy="6.5" rx="2.6" ry="6.5" transform="rotate(10 17 6.5)" />
+                        <circle cx="14.5" cy="15" r="6" />
+                        <ellipse cx="15" cy="24" rx="9" ry="6.5" />
+                        <circle cx="24.5" cy="25" r="2.6" />
+                      </svg>
+                    </span>
+                    Hoppelstumpf
+                  </span>
+                  <span className="game-card__meta">2–4 Spieler · Hasen, Baumstumpf, goldene Eichel</span>
+                  <span className="game-card__dots" aria-hidden>
+                    {['#4f86c6', '#e0574a', '#e8b43a', '#5fae6b'].map((c) => (
+                      <i key={c} style={{ background: c }} />
+                    ))}
+                  </span>
+                </SpotlightCard>
               </section>
 
               <section className="panel start-panel">
                 {nameField}
                 <button className="btn btn--primary btn--lg" onClick={create} disabled={pending}>
                   {pending ? <Spinner /> : null}
-                  {pending ? 'Erstelle Raum…' : game === 'stadtgold' ? 'Stadtgold-Raum erstellen' : game === 'farbblitz' ? 'Farbblitz-Raum erstellen' : 'Raum erstellen'}
+                  {pending ? 'Erstelle Raum…' : game === 'stadtgold' ? 'Stadtgold-Raum erstellen' : game === 'farbblitz' ? 'Farbblitz-Raum erstellen' : game === 'hoppel' ? 'Hoppelstumpf-Raum erstellen' : 'Raum erstellen'}
                 </button>
                 <div className="divider">
                   <span>oder mit Code beitreten</span>

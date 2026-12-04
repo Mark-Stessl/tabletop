@@ -8,6 +8,7 @@ import type { SgSeat } from '../protocol';
 import type * as SG from '../stadtgold';
 import type * as FB from '../farbblitz';
 import type { FbSeat } from '../protocol';
+import type * as HP from '../hoppel';
 
 export const MAX_NAME_LENGTH = 20;
 /** Letters only, without look-alikes (I, L, O). */
@@ -22,6 +23,7 @@ export const DELAYS = {
   sgDisconnected: 60_000, // Stadtgold: a disconnected player's pending decision is auto-played after this
   fbBot: 1100, // Farbblitz: a bot plays this long after the table has shown the last move
   fbCatch: 1800, // Farbblitz: a bot catches a player who forgot to call after this
+  hpBot: 900, // Hoppelstumpf: a bot draws / hops this long after the table has shown the last move
 };
 
 export type TimerHandle = unknown;
@@ -181,6 +183,7 @@ export interface RoomSnapshot {
   sg?: SgSnapshotData;
   /** `mode` absent in snapshots written before modes existed (= classic) */
   fb?: { seats: FbSeat[]; game: FB.State | null; mode?: FB.FbMode };
+  hp?: { seats: FbSeat[]; game: HP.State | null };
 }
 
 /** What a game module may ask of the manager. */

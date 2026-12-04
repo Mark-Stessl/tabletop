@@ -13,6 +13,8 @@ import { SgGame } from './ui/stadtgold/SgGame';
 import { LazySgBoardPreview } from './ui/stadtgold/LazySgScene';
 import { FbLobby } from './ui/farbblitz/FbLobby';
 import { FbGame } from './ui/farbblitz/FbGame';
+import { HpLobby } from './ui/hoppel/HpLobby';
+import { HpGame } from './ui/hoppel/HpGame';
 import { EASE_OUT, ERROR_TEXT, ERROR_TOAST_MS, Spinner, TOAST_MS } from './ui/common';
 
 /** errors that mean "this room can't be joined" — drop the stale invite / code */
@@ -29,7 +31,7 @@ export function App() {
   const r = useRoom();
   const [invite, setInvite] = useState<string | null>(() => getUrlRoom());
   const [joinFailed, setJoinFailed] = useState(0);
-  const hasState = !!r.state || !!r.sg || !!r.fb;
+  const hasState = !!r.state || !!r.sg || !!r.fb || !!r.hp;
 
   useEffect(() => {
     if (!r.error) return;
@@ -47,12 +49,17 @@ export function App() {
   const inRoom = !!r.room && hasState;
   const sgRoom = r.game === 'stadtgold' && !!r.sg;
   const fbRoom = r.game === 'farbblitz' && !!r.fb;
+  const hpRoom = r.game === 'hoppel' && !!r.hp;
   const screen =
     r.restoring && !inRoom
       ? 'restoring'
       : !inRoom
         ? 'landing'
-        : fbRoom
+        : hpRoom
+          ? r.hp!.game
+            ? 'hpGame'
+            : 'hpLobby'
+          : fbRoom
           ? r.fb!.game
             ? 'fbGame'
             : 'fbLobby'
@@ -63,7 +70,7 @@ export function App() {
           : r.state?.phase === 'lobby'
             ? 'lobby'
             : 'game';
-  const showBackdrop = screen !== 'game' && screen !== 'sgGame' && screen !== 'fbGame';
+  const showBackdrop = screen !== 'game' && screen !== 'sgGame' && screen !== 'fbGame' && screen !== 'hpGame';
   const leave = () => {
     r.leave();
     setInvite(null);
@@ -205,6 +212,36 @@ export function App() {
                 isHost={r.isHost}
                 hostTab={r.hostTab}
                 onAction={r.fbAction}
+                onAgain={r.start}
+                onLeave={leave}
+              />
+            </motion.div>
+          )}
+          {screen === 'hpLobby' && r.room && r.hp && (
+            <motion.div key="hp-lobby" className="screen" {...screenMotion}>
+              <HpLobby
+                room={r.room}
+                seats={r.hp.seats}
+                playerId={r.playerId}
+                isHost={r.isHost}
+                hostTab={r.hostTab}
+                onAddBot={r.addBot}
+                onRemove={r.removePlayer}
+                onStart={r.start}
+                onLeave={leave}
+              />
+            </motion.div>
+          )}
+          {screen === 'hpGame' && r.room && r.hp?.game && (
+            <motion.div key="hp-game" className="screen screen--game" {...screenMotion}>
+              <HpGame
+                room={r.room}
+                hp={{ ...r.hp, game: r.hp.game }}
+                error={r.error}
+                myId={r.playerId}
+                isHost={r.isHost}
+                hostTab={r.hostTab}
+                onAction={r.hpAction}
                 onAgain={r.start}
                 onLeave={leave}
               />
