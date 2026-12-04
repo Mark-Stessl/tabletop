@@ -71,7 +71,8 @@ function restPose(pos: number, k: number, n: number, rabbit: number): Pose {
   if (pos >= 1) {
     const p = SPACES[pos - 1]!;
     const next = pos < hoppel.PATH_LEN ? SPACES[pos]! : ACORN;
-    return { pos: p.clone(), yaw: yawTo(next.x - p.x, next.z - p.z) };
+    // standing on the stone (or the lid), not sunk into it
+    return { pos: p.clone().addScaledVector(NORMALS[pos - 1]!, 0.003), yaw: yawTo(next.x - p.x, next.z - p.z) };
   }
   // the meadow: four spots in a little arc in front of the player, facing the stump
   const a = seatAngle(k, n) + (rabbit - 1.5) * 0.15;
@@ -185,7 +186,107 @@ function Table() {
 }
 
 const UP = new THREE.Vector3(0, 1, 0);
-const LID_R = 0.0225;
+const LID_R = 0.0275;
+
+/** a frame on the stump surface: z = normal, y = `dir` (made perpendicular to the normal) */
+function surfaceBasis(pos: THREE.Vector3, n: THREE.Vector3, dir: THREE.Vector3, scale = 1): THREE.Matrix4 {
+  const y = dir.clone().addScaledVector(n, -dir.dot(n)).normalize();
+  const x = new THREE.Vector3().crossVectors(y, n);
+  return new THREE.Matrix4().makeBasis(x, y, n).scale(new THREE.Vector3(scale, scale, scale)).setPosition(pos);
+}
+
+/** arrows painted on the trail between the spaces, a soft wave running up them shows the way to the acorn */
+const ARROWS = (layout.arrows as number[][][]).map(([p, n, d]) => ({ pos: V(p!), n: V(n!), dir: V(d!) }));
+const arrowGeo = (() => {
+  const s = new THREE.Shape();
+  // a rounded chevron pointing along +y
+  s.moveTo(-0.009, -0.004);
+  s.lineTo(0, 0.005);
+  s.lineTo(0.009, -0.004);
+  s.lineTo(0.009, -0.0085);
+  s.lineTo(0, 0.0005);
+  s.lineTo(-0.009, -0.0085);
+  s.closePath();
+  return new THREE.ShapeGeometry(s);
+})();
+function TrailArrows() {
+  const inst = useRef<THREE.InstancedMesh>(null);
+  const mat = useMemo(() => new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, toneMapped: false }), []);
+  useEffect(() => () => mat.dispose(), [mat]);
+  const col = useMemo(() => new THREE.Color(), []);
+  useEffect(() => {
+    const m = inst.current;
+    if (!m) return;
+    ARROWS.forEach((a, i) => m.setMatrixAt(i, surfaceBasis(a.pos, a.n, a.dir)));
+    m.instanceMatrix.needsUpdate = true;
+  }, []);
+  useFrame((state) => {
+    const m = inst.current;
+    if (!m) return;
+    const t = state.clock.elapsedTime;
+    ARROWS.forEach((_, i) => {
+      // brightest where the wave is, it travels from the start up to the top
+      const w = Math.pow(0.5 + 0.5 * Math.sin(i * 0.55 - t * 2.4), 6);
+      m.setColorAt(i, col.set('#7a5232').lerp(new THREE.Color('#fff3d6'), 0.35 + 0.65 * w));
+    });
+    if (m.instanceColor) m.instanceColor.needsUpdate = true;
+  });
+  return <instancedMesh ref={inst} args={[arrowGeo, mat, ARROWS.length]} frustumCulled={false} raycast={() => null} />;
+}
+
+/** the space numbers, painted on the stepping stones (not on the holes' lids) */
+const numberTex = (() => {
+  const c = document.createElement('canvas');
+  const S = 96;
+  c.width = S * 6;
+  c.height = S * 4;
+  const g = c.getContext('2d')!;
+  g.textAlign = 'center';
+  g.textBaseline = 'middle';
+  g.font = `900 ${S * 0.56}px system-ui, sans-serif`;
+  for (let i = 1; i <= hoppel.PATH_LEN; i++) {
+    const x = ((i - 1) % 6) * S + S / 2;
+    const y = Math.floor((i - 1) / 6) * S + S / 2;
+    g.lineWidth = S * 0.1;
+    g.strokeStyle = 'rgba(255,248,232,0.9)';
+    g.strokeText(String(i), x, y + 2);
+    g.fillStyle = '#5a3a22';
+    g.fillText(String(i), x, y + 2);
+  }
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.anisotropy = 8;
+  return t;
+})();
+const numberMat = new THREE.MeshBasicMaterial({ map: numberTex, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4 });
+function SpaceNumbers() {
+  const geos = useMemo(
+    () =>
+      SPACES.map((_, k) => {
+        const i = k + 1;
+        const g = new THREE.PlaneGeometry(0.02, 0.02);
+        const u0 = ((i - 1) % 6) / 6;
+        const v0 = 1 - (Math.floor((i - 1) / 6) + 1) / 4;
+        const uv = g.attributes.uv!;
+        for (let j = 0; j < uv.count; j++) uv.setXY(j, u0 + uv.getX(j) / 6, v0 + uv.getY(j) / 4);
+        return g;
+      }),
+    [],
+  );
+  useEffect(() => () => geos.forEach((g) => g.dispose()), [geos]);
+  return (
+    <>
+      {SPACES.map((p, k) => {
+        if ((hoppel.TRAP_SPACES as readonly number[]).includes(k + 1)) return null;
+        const n = NORMALS[k]!;
+        // the number reads upright for someone looking up the trail from outside
+        const out = new THREE.Vector3(p.x, 0, p.z).normalize().negate();
+        const m = surfaceBasis(p.clone().addScaledVector(n, 0.0028), n, out);
+        return <mesh key={k} geometry={geos[k]} material={numberMat} matrixAutoUpdate={false} matrix={m} raycast={() => null} />;
+      })}
+    </>
+  );
+}
 
 /** a bark lid on a trap space: hinges open on its outer edge when the hole is open */
 function Lid({ space, open }: { space: number; open: boolean }) {
@@ -740,6 +841,8 @@ function Content({ game, events, eventsSeq, myId, choices, onMove, canDraw, onDr
         <Lid key={s} space={s} open={open.includes(s)} />
       ))}
       <Acorn turn={turn} now={nowMs} />
+      <TrailArrows />
+      <SpaceNumbers />
       {game.players.map((p, i) =>
         p.rabbits.map((pos, r) => {
           const k = rel(i);
