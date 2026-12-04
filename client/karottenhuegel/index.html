@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="de"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Lotti Karotti · Tabletop</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#33291c;font:16px system-ui;background:repeating-linear-gradient(2deg,#dec29d 0,#e9cfaa 3px,#efd9b7 48px,#dfc39e 51px)}main{max-width:1020px;margin:auto;padding:16px}header,.bar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}a{color:inherit}h1{font: bold clamp(28px,5vw,54px) Georgia;margin:12px 0}canvas{width:100%;height:clamp(340px,59vh,660px);border-radius:18px;display:block;touch-action:none;cursor:grab}button,select{font:inherit;border:1px solid #bca987;border-radius:12px;padding:10px;background:#fff9e9;color:#33291c;cursor:pointer}button:disabled{opacity:.55;cursor:default}.panel{background:#fffaee;border-radius:18px;padding:16px;box-shadow:0 6px 20px #57381625}.card{background:linear-gradient(140deg,#d9eff6,#fffced 65%);border:4px solid white;box-shadow:0 2px 6px #0003;border-radius:9px;padding:10px 15px;font-weight:bold}#choices{display:flex;gap:7px;flex-wrap:wrap}#status{font-weight:650}summary{cursor:pointer}details{margin-top:12px}
+</style><main><header><div><a href="../">← Tabletop</a><h1>Lotti Karotti</h1></div><label>Am Tisch <select id="count"><option>2</option><option>3</option><option>4</option></select> Personen</label></header>
+<canvas id="board" width="960" height="510" aria-label="Grüner Hügel mit spiralförmiger Rennstrecke und Hasen"></canvas><small>Ziehen zum Drehen · Mausrad zum Zoomen</small>
+<section class="panel"><div class="bar"><span class="card" id="face">🐇 Hasenkarten</span><button id="draw">Karte ziehen</button><button id="reset">Neu beginnen</button></div><p id="status" aria-live="polite"></p><div id="choices"></div><details><summary>Spielregeln</summary><p>Zieht reihum eine Karte. Wählt bei 1, 2 oder 3 Schritten einen eurer vier Hasen. Besetzte Felder werden übersprungen. Eine Karottenkarte dreht die Karotte und verändert die Löcher. Wer in einem Loch landet oder darüber steht, scheidet mit diesem Hasen aus. Der erste Hase auf der Karotte gewinnt. Überzählige Schritte verfallen.</p></details></section></main>
+<script type="module">
+import * as THREE from 'three';
+const $=id=>document.getElementById(id), canvas=$('board');
+const colors=['#dd377a','#218bd4','#ffbc24','#803faf'], names=['Pink','Blau','Gelb','Lila'];
+const goal=24, traps=[[],[4],[10],[4,17],[],[8,20],[14],[6,22]];
+let pieces,turn,deck,card,phase,rotation,notice,winner;
+function shuffle(){const cards=[...Array(12).fill(1),...Array(10).fill(2),...Array(8).fill(3),...Array(8).fill(0)];for(let i=cards.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[cards[i],cards[j]]=[cards[j],cards[i]]}return cards}
+function start(){pieces=Array.from({length:Number($('count').value)},()=>[0,0,0,0]);turn=0;deck=shuffle();card=null;phase='draw';rotation=0;notice='';winner=null;render()}
+function next(){for(let i=1;i<=pieces.length;i++){const p=(turn+i)%pieces.length;if(pieces[p].some(x=>x>=0)){turn=p;phase='draw';return}}phase='end'}
+function draw(){if(phase!=='draw')return;if(!deck.length)deck=shuffle();card=deck.pop();notice='';phase=card?'move':'twist';render()}
+function twist(){if(phase!=='twist')return;rotation++;let lost=0;for(const team of pieces)for(let i=0;i<4;i++)if(traps[rotation%traps.length].includes(team[i])){team[i]=-1;lost++}notice=lost?lost+' Hase(n) gefallen. ':'Die Karotte dreht sich. ';next();render()}
+function move(i){if(phase!=='move'||pieces[turn][i]<0)return;let p=pieces[turn][i];const occupied=new Set(pieces.flat());for(let n=0;n<card&&p<goal;n++){do{p++}while(p<goal&&occupied.has(p))}if(traps[rotation%traps.length].includes(p)){p=-1;notice='Der Hase ist ins Loch gefallen. '}pieces[turn][i]=p;if(p===goal){winner=turn;phase='end'}else next();render()}
+const gl = new THREE.WebGLRenderer({canvas, antialias:true});
+gl.setPixelRatio(Math.min(devicePixelRatio,2));
+gl.shadowMap.enabled=true;
+gl.shadowMap.type=THREE.PCFSoftShadowMap;
+const scene=new THREE.Scene(), camera=new THREE.PerspectiveCamera(36,1,.1,100);
+scene.background=new THREE.Color(0xe4c49a);
+scene.add(new THREE.HemisphereLight(0xfff6df,0x806742,2.1));
+const sun=new THREE.DirectionalLight(0xffefda,2.4);
+sun.position.set(-5,9,4); sun.castShadow=true;
+Object.assign(sun.shadow.camera,{left:-8,right:8,top:8,bottom:-8});
+sun.shadow.mapSize.set(2048,2048); sun.shadow.normalBias=.018;scene.add(sun);
+function surface(color,roughness=.38){return new THREE.MeshStandardMaterial({color,roughness})}
+function mesh(shape,mat,parent=scene){const m=new THREE.Mesh(shape,mat);parent.add(m);m.castShadow=true;m.receiveShadow=true;return m}
+const wood=surface(0xd8af80,.76);
+wood.onBeforeCompile=s=>{s.vertexShader='varying vec3 plank;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nplank=position;');s.fragmentShader='varying vec3 plank;\n'+s.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\nfloat g=plank.y*19.+sin(plank.x*.6+plank.y)*.9; diffuseColor.rgb*=.97+.026*sin(g)+.016*sin(g*5.7);')};
+const table=mesh(new THREE.PlaneGeometry(90,90),wood);table.rotation.x=-Math.PI/2;
+const grass=surface(0x61ae38),cream=surface(0xf1df92),rim=surface(0x507e30);
+const tau=2*Math.PI;
+function edge(a){return 1+.067*Math.sin(3*a+.4)+.039*Math.cos(5*a-.2)}
+function height(x,z){
+ const a=Math.atan2(z/3.15,x/4.15),r=Math.hypot(x/4.15,z/3.15)/edge(a);
+ return .13+1.48*Math.sqrt(Math.max(0,1-r*r))*(1-.48*r*r)+.05*Math.cos(2*a+.5)*r*(1-r);
+}
+const vertices=[],indices=[];
+for(let j=0;j<=54;j++)for(let i=0;i<=144;i++){
+ const a=tau*i/144,r=j/54*edge(a),x=4.15*r*Math.cos(a),z=3.15*r*Math.sin(a);
+ vertices.push(x,height(x,z),z);
+ if(j&&i){const k=j*145+i;indices.push(k-146,k-145,k,k-146,k,k-1)}
+}
+const hill=new THREE.BufferGeometry();hill.setAttribute('position',new THREE.Float32BufferAttribute(vertices,3));hill.setIndex(indices);hill.computeVertexNormals();
+// Cut actual sockets into the hill surface beneath each retractable stone.
+const positions=[];
+for(let p=1;p<goal;p++){
+ const t=(p-1)/(goal-2),a=2.63+t*8.15,r=.92-.75*t;
+ const x=4.15*r*edge(a)*Math.cos(a),z=3.15*r*edge(a)*Math.sin(a);
+ positions[p]=new THREE.Vector3(x,height(x,z),z);
+}
+grass.onBeforeCompile=s=>{s.vertexShader='varying vec3 ground;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nground=position;');s.fragmentShader='varying vec3 ground;\n'+s.fragmentShader.replace('#include <clipping_planes_fragment>','#include <clipping_planes_fragment>\n'+positions.slice(1).map(v=>'if(distance(ground.xz,vec2('+v.x.toFixed(5)+','+v.z.toFixed(5)+')) < 0.202) discard;').join('\n'))};
+grass.side=THREE.DoubleSide;mesh(hill,grass);
+const skirtPoints=vertices.slice(-145*3), skirt=[],skirtIdx=[];
+for(let i=0;i<145;i++){const [x,y,z]=skirtPoints.slice(i*3,i*3+3);skirt.push(x*.984,.012,z*.984,x,y,z);if(i){const k=2*i;skirtIdx.push(k-2,k-1,k,k,k-1,k+1)}}
+const wall=new THREE.BufferGeometry();wall.setAttribute('position',new THREE.Float32BufferAttribute(skirt,3));wall.setIndex(skirtIdx);wall.computeVertexNormals();const side=surface(0x579e33);side.side=THREE.DoubleSide;mesh(wall,side);
+const stones=[],dark=surface(0x334522,.8);dark.side=THREE.DoubleSide;
+const stoneShape=new THREE.CylinderGeometry(.201,.194,.085,36);
+for(let p=1;p<goal;p++){
+ const v=positions[p],dx=(height(v.x+.01,v.z)-height(v.x-.01,v.z))/.02,dz=(height(v.x,v.z+.01)-height(v.x,v.z-.01))/.02;
+ const pad=mesh(stoneShape,cream);pad.position.copy(v);pad.position.y+=.038;pad.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),new THREE.Vector3(-dx,1,-dz).normalize());stones[p]=pad;
+ const well=mesh(new THREE.CylinderGeometry(.204,.18,.48,36,1,true),dark);well.position.copy(v);well.position.y-=.20;
+ const floor=mesh(new THREE.CylinderGeometry(.19,.19,.02,36),dark);floor.position.copy(v);floor.position.y-=.43;
+ if(p>1){const prev=positions[p-1];const neck=new THREE.CatmullRomCurve3([prev,prev.clone().lerp(v,.5),v].map(q=>new THREE.Vector3(q.x,height(q.x,q.z)+.004,q.z)));mesh(new THREE.TubeGeometry(neck,8,.021,7,false),rim)}
+}
+const knob=new THREE.Group();scene.add(knob);knob.position.y=height(0,0);
+const profile=[[0,0],[.25,0],[.32,.08],[.39,.53],[.38,.61],[.34,.66],[0,.66]].map(([x,y])=>new THREE.Vector2(x,y));
+mesh(new THREE.LatheGeometry(profile,64),surface(0xf98422),knob);
+const leaf=surface(0x16814c),ball=new THREE.SphereGeometry(1,20,16);
+function oval(parent,mat,x,y,z,w,h,d){const m=mesh(ball,mat,parent);m.position.set(x,y,z);m.scale.set(w,h,d);return m}
+for(let i=0;i<10;i++){const a=i*tau/10;oval(knob,leaf,.225*Math.cos(a),.69,.225*Math.sin(a),.086,.16,.086)}
+const pawns=[],mats=colors.map(c=>surface(c));
+function pawn(k,i){const g=new THREE.Group();scene.add(g);const m=mats[k];
+ mesh(new THREE.CylinderGeometry(.135,.15,.043,28),m,g);
+ oval(g,m,0,.13,0,.10,.135,.11);oval(g,m,0,.28,.035,.092,.096,.086);
+ for(const dir of [-1,1]){oval(g,m,dir*.045,.398,.018,.032,.093,.028).rotation.z=-dir*.15;oval(g,m,dir*.065,.055,.07,.054,.04,.067)}
+ oval(g,m,0,.115,-.106,.054,.058,.052);g.userData={k,i};return g}
+let yaw=.14,pitch=.86,distance=11.6,pointer=null;
+const ray=new THREE.Raycaster();
+function frame(){const w=canvas.clientWidth,h=canvas.clientHeight;if(!w||!h)return;
+ gl.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();const d=distance*Math.max(1,1.52/camera.aspect);
+ camera.position.set(d*Math.sin(yaw)*Math.cos(pitch),.58+d*Math.sin(pitch),d*Math.cos(yaw)*Math.cos(pitch));camera.lookAt(0,.58,.25);gl.render(scene,camera)}
+function paint(){for(let p=1;p<goal;p++)stones[p].visible=!traps[rotation%traps.length].includes(p);
+ knob.rotation.y=rotation*.58;
+ pieces.forEach((team,k)=>team.forEach((p,i)=>{const index=k*4+i,g=pawns[index]??(pawns[index]=pawn(k,i));g.visible=p>=0;
+ if(p===0)g.position.set((k-(pieces.length-1)/2)*1.6+(i-1.5)*.32,.04,3.55);
+ else if(p===goal)g.position.set(0,knob.position.y+.83,0);
+ else if(p>0){g.position.copy(positions[p]);g.position.y+=.11}
+ }));for(const g of pawns.slice(pieces.length*4))g.visible=false;frame()}
+canvas.onpointerdown=e=>{canvas.setPointerCapture(e.pointerId);pointer={x:e.clientX,y:e.clientY,yaw,pitch,moved:false}};
+canvas.onpointermove=e=>{if(!pointer)return;const x=e.clientX-pointer.x,y=e.clientY-pointer.y;if(Math.hypot(x,y)>4)pointer.moved=true;if(pointer.moved){yaw=pointer.yaw-x*.009;pitch=Math.max(.31,Math.min(1.38,pointer.pitch+y*.007));frame()}};
+canvas.onpointercancel=()=>pointer=null;
+canvas.onpointerup=e=>{if(!pointer)return;const tap=!pointer.moved;pointer=null;if(!tap)return;const b=canvas.getBoundingClientRect();ray.setFromCamera(new THREE.Vector2(2*(e.clientX-b.left)/b.width-1,1-2*(e.clientY-b.top)/b.height),camera);const hit=ray.intersectObjects(scene.children.filter(o=>o.visible),true)[0];if(!hit)return;let o=hit.object;while(o){if(o===knob&&phase==='twist')return twist();if(o.userData.k===turn)return move(o.userData.i);o=o.parent}};
+canvas.onwheel=e=>{e.preventDefault();distance=Math.max(8,Math.min(16,distance+Math.sign(e.deltaY)*.45));frame()};
+new ResizeObserver(frame).observe(canvas);
+function render(){paint();$('face').textContent=card===null?'🐇 Hasenkarten':card?'🐇 '+card+(card===1?' Schritt':' Schritte'):'🥕 Karottenkarte';$('draw').disabled=!['draw','twist'].includes(phase);$('draw').textContent=phase==='twist'?'Karotte drehen':'Karte ziehen';$('status').textContent=notice+(phase==='end'?(winner===null?'Alle Hasen sind gefallen.':names[winner]+' gewinnt!'):names[turn]+' ist dran. '+({move:'Wähle einen Hasen.',twist:'Dreh die Karotte.',draw:'Zieh eine Karte.'}[phase]));$('choices').replaceChildren();if(phase==='move')pieces[turn].forEach((p,i)=>{const b=document.createElement('button');b.disabled=p<0;b.textContent='Hase '+(i+1)+' · '+(p<0?'raus':p?'Feld '+p:'Start');b.onclick=()=>move(i);$('choices').append(b)})}
+$('draw').onclick=()=>phase==='twist'?twist():draw();$('reset').onclick=()=>{if(phase==='end'||confirm('Neue Partie beginnen?'))start()};$('count').onchange=()=>{if(card===null||phase==='end'||confirm('Mit neuer Spielerzahl beginnen?'))start();else $('count').value=pieces.length};start();
+</script></html>
