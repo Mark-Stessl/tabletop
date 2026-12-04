@@ -47,7 +47,8 @@ const BUSY_TIMEOUT_MS = 8000;
 const DICE_FALLBACK_MS = 10_000;
 /** the dice in my hand / my throw never turned into a roll: unlock the Roll button again */
 const THROW_STUCK_MS = 15_000;
-const DEFER_FALLBACK_MS = 5000;
+// long enough to outlast a deck waiting for my click (15 s) plus the card itself: the card text must not show before it is pulled
+const DEFER_FALLBACK_MS = 25_000;
 /** payment notices stay up this long */
 const PAY_TOAST_MS = 5000;
 /** payments that get a notice (purchases, auctions and building have their own) */

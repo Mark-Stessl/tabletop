@@ -10,6 +10,7 @@ import * as THREE from 'three';
 import { Canvas, useFrame, useThree, type ThreeEvent } from '@react-three/fiber';
 import { Html, useGLTF } from '@react-three/drei';
 import { farbblitz } from '@tabletop/shared';
+import { tableGeometry, tableMaterials } from './tableLook';
 import modelUrl from './models/farbblitz.glb?url';
 import roomUrl from './models/livingroom.glb?url';
 import { play } from '../../audio/sound';
@@ -115,17 +116,16 @@ function CardMesh({ card, dim = false, shadow = true }: { card: Card | null; dim
 interface Model {
   nodes: Record<string, THREE.Mesh>;
 }
-const woodMat = new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 0.45, metalness: 0.05 });
-// the glb has no normals: flat shading computes them (without it the felt renders black)
-const feltMat = new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 1, metalness: 0 });
 const skinMat = new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 0.7 });
 
 function Table() {
   const { nodes } = useGLTF(modelUrl) as unknown as Model;
+  // the glb has no normals: the materials shade flat (without it the felt renders black)
+  const m = tableMaterials();
   return (
     <group>
-      <mesh geometry={nodes.fb_table!.geometry} material={woodMat} castShadow receiveShadow />
-      <mesh geometry={nodes.fb_felt!.geometry} material={feltMat} receiveShadow />
+      <mesh geometry={tableGeometry(nodes.fb_table!.geometry, false)} material={m.wood} castShadow receiveShadow />
+      <mesh geometry={tableGeometry(nodes.fb_felt!.geometry, true)} material={m.felt} receiveShadow />
     </group>
   );
 }

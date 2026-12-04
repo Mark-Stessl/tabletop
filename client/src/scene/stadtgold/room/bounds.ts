@@ -112,3 +112,17 @@ function columnHit(f: P3, d: P3, cx: number, cz: number, r: number, y0: number):
   t0 = Math.max(t0, 0);
   return t0 <= t1 ? t0 : null;
 }
+
+/** Pushes `p` back inside the walls and under the roof (the free camera's hard limit: nothing may fly it outside). */
+export function clampToAttic(p: P3): void {
+  for (let pass = 0; pass < 2; pass++) {
+    for (const [nx, ny, nz, h] of PLANES) {
+      const over = nx * p.x + ny * p.y + nz * p.z - h;
+      if (over <= 0) continue;
+      const k = over / (nx * nx + ny * ny + nz * nz);
+      p.x -= nx * k;
+      p.y -= ny * k;
+      p.z -= nz * k;
+    }
+  }
+}

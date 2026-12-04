@@ -226,7 +226,7 @@ for i in range(nx):
 
 # knee walls: green beadboard under a timber wall plate, cream skirting
 for s in (-1, 1):
-    shell.boxr(s * HW, F, -HD, s * (HW + 1.6), KNEE, HD, C['beadback'])
+    shell.boxr(s * (HW + 0.3), F, -HD, s * (HW + 1.6), KNEE, HD, C['beadback'])  # set back: flush with the boards it flickered
     nb = 48
     step = 2 * HD / nb
     for k in range(nb):
@@ -382,12 +382,13 @@ shell.box(dx0 - 5.5, F + 33, HD - 0.3, 2.2, 3.2, 0.5, C['cream'], bev=0.2)
 def print_(x, y, w, h, art):
     furn.box(x, y, HD - 0.5, w + 1.6, h + 1.6, 0.6, C['frame'], bev=0.2)
     furn.box(x, y, HD - 0.85, w, h, 0.1, C['paper'])
-    for (ax, ay, aw, ah, c) in art:
-        furn.box(x + ax * w, y + ay * h, HD - 0.95, aw * w, ah * h, 0.08, lin(c))
-print_(-52, 30, 15, 20, [(0, 0.12, 0.8, 0.5, '#8ecae6'), (0, -0.25, 0.8, 0.22, '#7fb35c'), (0.18, 0.2, 0.16, 0.12, '#f2c94c'),
+    for k, (ax, ay, aw, ah, c) in enumerate(art):  # each shape a step proud of the last (same depth flickered)
+        furn.box(x + ax * w, y + ay * h, HD - 1.0 - k * 0.12, aw * w, ah * h, 0.08, lin(c))
+# all three well under the roof slope
+print_(-36, 22, 15, 20, [(0, 0.12, 0.8, 0.5, '#8ecae6'), (0, -0.25, 0.8, 0.22, '#7fb35c'), (0.18, 0.2, 0.16, 0.12, '#f2c94c'),
                          (-0.15, -0.05, 0.22, 0.24, '#c8643c')])
-print_(-30, 34, 12, 12, [(0, 0, 0.6, 0.6, '#c8453a'), (0, 0, 0.3, 0.3, '#f6f1e7')])
-print_(-30, 17, 12, 9, [(-0.2, 0, 0.3, 0.6, '#3b6fb0'), (0.2, 0, 0.3, 0.6, '#e0b84a')])
+print_(-14, 30, 12, 12, [(0, 0, 0.6, 0.6, '#c8453a'), (0, 0, 0.3, 0.3, '#f6f1e7')])
+print_(-14, 14, 12, 9, [(-0.2, 0, 0.3, 0.6, '#3b6fb0'), (0.2, 0, 0.3, 0.6, '#e0b84a')])
 
 # ================================================================= the view outside (unlit)
 SKY = [(0, '#1f2550'), (0.22, '#363a6c'), (0.45, '#6b5487'), (0.64, '#b9707f'), (0.82, '#e9935f'), (0.94, '#f8b56c'), (1, '#ffd393')]
@@ -596,10 +597,11 @@ with furn.at(Tr(HW - WALL_GAP - fd_ / 2, F, (FRIDGE['z0'] + FRIDGE['z1']) / 2) @
         furn.cyl(sx_ * (fl / 2 - 2), 0, fd_ / 2 - 3, 0.8, 1.5, C['chrome'], seg=8)
         furn.cyl(sx_ * (fl / 2 - 2), 0, -fd_ / 2 + 3, 0.8, 1.5, C['chrome'], seg=8)
     furn.box(0, 1.5 + (fh - 1.5) / 2, 0, fl, fh - 1.5, fd_, C['mint'], bev=2.6, seg=4)
-    furn.box(0, fh * 0.66, fd_ / 2 + 0.05, fl - 2, 0.35, 0.6, lin('#7fb8a4'))
-    furn.box(fl / 2 - 2.4, fh * 0.45, fd_ / 2 + 0.9, 0.9, 7, 1.0, C['chrome'], bev=0.35)
-    furn.box(fl / 2 - 2.4, fh * 0.82, fd_ / 2 + 0.9, 0.9, 4, 1.0, C['chrome'], bev=0.35)
-    furn.box(-fl / 2 + 4, fh * 0.9, fd_ / 2 + 0.3, 3.5, 1.2, 0.3, C['chrome'], bev=0.2)
+    # door seam, handles and badge on the flat front (clear of the 2.6 rounded edge, touching the door)
+    furn.box(0, fh * 0.66, fd_ / 2 + 0.05, fl - 6.4, 0.35, 0.6, lin('#7fb8a4'))
+    furn.box(fl / 2 - 4.6, fh * 0.45, fd_ / 2 + 0.45, 0.9, 7, 1.0, C['chrome'], bev=0.35)
+    furn.box(fl / 2 - 4.6, fh * 0.82, fd_ / 2 + 0.45, 0.9, 4, 1.0, C['chrome'], bev=0.35)
+    furn.box(-fl / 2 + 5.6, fh * 0.9, fd_ / 2 + 0.1, 3.5, 1.2, 0.3, C['chrome'], bev=0.2)
 
 # beanbag: a squashy orange drop
 bx, bz, br = BEANBAG['x'], BEANBAG['z'], BEANBAG['r']

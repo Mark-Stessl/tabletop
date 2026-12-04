@@ -8296,7 +8296,7 @@ p {
 .sg-game :is(.sg-auction, .sg-trade, .sg-card) .btn--ghost {
   color: var(--gold-hi);
 }
-.app[data-screen='sgGame'] [data-sonner-toaster] [data-sonner-toast].toast {
+.app:is([data-screen='sgGame'], [data-screen='sgLobby']) [data-sonner-toaster] [data-sonner-toast].toast {
   border: 2px solid #e0ae3a;
   background: linear-gradient(180deg, #1c2b45, #13203a);
   color: #fff1c4;
@@ -8308,10 +8308,55 @@ p {
   -webkit-backdrop-filter: none;
   backdrop-filter: none;
 }
-.app[data-screen='sgGame'] [data-sonner-toaster] [data-sonner-toast].toast [data-description] {
+.app:is([data-screen='sgGame'], [data-screen='sgLobby']) [data-sonner-toaster] [data-sonner-toast].toast [data-description] {
   color: #f7d98a;
   font-weight: 700;
 }
-.app[data-screen='sgGame'] [data-sonner-toaster] [data-sonner-toast].toast [data-icon] {
+.app:is([data-screen='sgGame'], [data-screen='sgLobby']) [data-sonner-toaster] [data-sonner-toast].toast [data-icon] {
   color: #e0ae3a;
+}
+
+/* toasts in each game's own look: Mensch a cream board in a wooden rim, Farbblitz felt in a wooden rim (Gnadenlos: dark red in warning tape) */
+.app:is([data-screen='lobby'], [data-screen='game']) [data-sonner-toaster] [data-sonner-toast].toast {
+  border: 3px solid #8a5a32;
+  background: #fffaf0;
+  color: #3a2614;
+  box-shadow: 0 4px 0 #5e3b1e, 0 18px 36px -16px rgba(0, 0, 0, 0.7);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+.app:is([data-screen='lobby'], [data-screen='game']) [data-sonner-toaster] [data-sonner-toast].toast [data-description] {
+  color: #7a5a3a;
+  font-weight: 600;
+}
+.app:is([data-screen='lobby'], [data-screen='game']) [data-sonner-toaster] [data-sonner-toast].toast [data-icon] {
+  color: #2f9a5a;
+}
+.app:is([data-screen='fbLobby'], [data-screen='fbGame']) [data-sonner-toaster] [data-sonner-toast].toast {
+  border: 3px solid #5a3a22;
+  background: radial-gradient(120% 160% at 50% 0%, #1f6a47, #0e3624 80%);
+  color: #fff8ec;
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 220, 160, 0.2),
+    0 4px 0 #3c2716,
+    0 18px 36px -16px rgba(0, 0, 0, 0.85);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+.app:is([data-screen='fbLobby'], [data-screen='fbGame']) [data-sonner-toaster] [data-sonner-toast].toast [data-description] {
+  color: #cfe8d8;
+  font-weight: 600;
+}
+.app:is([data-screen='fbLobby'], [data-screen='fbGame']) [data-sonner-toaster] [data-sonner-toast].toast [data-icon] {
+  color: #ffd23a;
+}
+.app:has(.fbl[data-mode='gnadenlos'], .fb-game[data-mode='gnadenlos']) [data-sonner-toaster] [data-sonner-toast].toast {
+  border-color: transparent;
+  background:
+    radial-gradient(120% 160% at 50% 0%, #4a1712, #170606 80%) padding-box,
+    repeating-linear-gradient(45deg, #f5c518 0 6px, #16161a 6px 12px) border-box;
+  box-shadow: 0 4px 0 #2a0a06, 0 18px 36px -16px rgba(0, 0, 0, 0.85);
+}
+.app:has(.fbl[data-mode='gnadenlos'], .fb-game[data-mode='gnadenlos']) [data-sonner-toaster] [data-sonner-toast].toast [data-description] {
+  color: #ffc9a8;
 }

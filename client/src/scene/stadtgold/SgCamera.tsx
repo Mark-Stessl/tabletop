@@ -11,7 +11,7 @@ import * as THREE from 'three';
 import { useFrame, useThree } from '@react-three/fiber';
 import { OrbitControls } from '@react-three/drei';
 import { BOARD_K, BOARD_SIZE, BOARD_TOP, CITY_SOLIDS, HALF, HOUSE_SOLIDS, LANDMARK_SOLIDS, PIGGY_SOLID, PRINT_Y, TOKEN_H, fromViewer, type Vec3 } from './geometry';
-import { atticRange } from './room/bounds';
+import { atticRange, clampToAttic } from './room/bounds';
 import { FLOOR_Y, TABLE } from './room/dims';
 
 const B = BOARD_SIZE / 2;
@@ -447,7 +447,12 @@ export function SgCamera({
       st.glide = null;
       if (k.startsWith('arrow') || k === 'alt') e.preventDefault();
     };
-    const up = (e: KeyboardEvent) => held.current.delete(e.key.toLowerCase());
+    const up = (e: KeyboardEvent) => {
+      const k = e.key.toLowerCase();
+      held.current.delete(k);
+      // a lone Alt release would move focus to the browser menu and swallow the next key-ups (stuck keys)
+      if (k === 'alt') e.preventDefault();
+    };
     const blur = () => held.current.clear();
     let drag: { id: number; button: number; x: number; y: number } | null = null;
     const pdown = (e: PointerEvent) => {
@@ -482,7 +487,9 @@ export function SgCamera({
       ray.setFromCamera(new THREE.Vector2(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1), camera);
       if (!ray.ray.intersectPlane(plane, hit) || Math.hypot(hit.x, hit.z) > FREE_REACH * 2) return;
       const dn = hit.clone().sub(camera.position).normalize();
-      st.glide = { to: hit.clone().addScaledVector(dn, -Math.max(2, camera.position.distanceTo(hit) * 0.4)), look: hit.clone() };
+      const to = hit.clone().addScaledVector(dn, -Math.max(2, camera.position.distanceTo(hit) * 0.4));
+      if (room) clampToAttic(to);
+      st.glide = { to, look: hit.clone() };
       st.vel.set(0, 0, 0);
     };
     const wheel = (e: WheelEvent) => {
@@ -573,6 +580,7 @@ export function SgCamera({
     const ka = 1 - Math.exp(-dt * (wish.lengthSq() > 0 ? 7 : 3.5));
     st.vel.lerp(wish, ka);
     if (st.vel.lengthSq() < 1e-6 && !st.glide) {
+      if (room) clampToAttic(camera.position);
       c.target.copy(camera.position).addScaledVector(fwd, FLY_D);
       return;
     }
@@ -594,6 +602,8 @@ export function SgCamera({
       camera.position.y = floor;
       st.vel.y = Math.max(0, st.vel.y);
     }
+    // never out of the house, whatever moved it (glide, a push along a wall)
+    if (room) clampToAttic(camera.position);
     if (!room) {
       const r = Math.hypot(camera.position.x, camera.position.z);
       const max = FREE_REACH * 2;
