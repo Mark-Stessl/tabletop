@@ -152,7 +152,7 @@ export function buildBed(kit: Kit, BW: number, BL: number) {
     k2 *= occl(v - (v0 + 4.6), 0.6, 0.3 * (v > v0 + 4.6 ? 1 : 0));
     return k2;
   });
-  kit.add('quilt', blanket, { proj: { density: 0.09 } });
+  kit.add('quilt', blanket, { uv: 0.09 });
 
   // turned-down cream top sheet over the blanket's head end
   const fu0 = -(a + 1);
@@ -163,7 +163,7 @@ export function buildBed(kit: Kit, BW: number, BL: number) {
     const t = 0.5 * edgeK(u, v, fu0, uMax, v0, v0 + 4.6);
     return drape(u, v, base, side ? t : 0, blanketFold(v));
   });
-  kit.add('cream', fold, { proj: { density: 0.3 }, color: '#fbf5ea' });
+  kit.add('cream', fold, { uv: 0.3, color: '#fbf5ea' });
 
   // ---- knitted throw: across the foot end, falling over the room side past the rail ----
   const knitLump = softNoise(21, 0.7);
@@ -179,7 +179,7 @@ export function buildBed(kit: Kit, BW: number, BL: number) {
     return drape(u, v, base, side ? t : 0, blanketFold(v) + 0.2 + 0.7 * (0.5 + 0.5 * Math.sin(tb2 * 0.9 + 0.4)));
   });
   shade(throwG, (p) => occl(p.y - 13, 3, 0.25));
-  kit.add('knit', throwG, { proj: { density: 0.16 } });
+  kit.add('knit', throwG, { uv: 0.16 });
 
   // ---- pillows: two cream ones leaning on the headboard, cushions leaning on them ----
   const flatY = new THREE.Vector3(0, 1, 0);

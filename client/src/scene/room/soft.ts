@@ -291,8 +291,30 @@ export function thickSheet(nu: number, nv: number, map: (a: number, b: number, s
     quad(id(0, j, 0), id(0, j + 1, 0), id(0, j + 1, 1), id(0, j, 1));
     quad(id(nu, j, 0), id(nu, j, 1), id(nu, j + 1, 1), id(nu, j + 1, 0));
   }
+  // UVs follow the sheet itself (arc length over its top face, in scene units): a planar projection
+  // jumps axis where the cloth bends over an edge and smears the texture into streaks there
+  const P = (i: number, j: number) => {
+    const k = id(i, j, 1) * 3;
+    return new THREE.Vector3(pos[k], pos[k + 1], pos[k + 2]);
+  };
+  const uv = new Float32Array(pos.length / 3 * 2);
+  for (let j = 0; j <= nv; j++) {
+    let acc = 0;
+    for (let i = 0; i <= nu; i++) {
+      if (i > 0) acc += P(i, j).distanceTo(P(i - 1, j));
+      for (const s of [0, 1]) uv[id(i, j, s) * 2] = acc;
+    }
+  }
+  for (let i = 0; i <= nu; i++) {
+    let acc = 0;
+    for (let j = 0; j <= nv; j++) {
+      if (j > 0) acc += P(i, j).distanceTo(P(i, j - 1));
+      for (const s of [0, 1]) uv[id(i, j, s) * 2 + 1] = acc;
+    }
+  }
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
   g.setIndex(index);
   return orientOutward(g);
 }

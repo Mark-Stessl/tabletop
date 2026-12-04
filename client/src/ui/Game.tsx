@@ -48,6 +48,8 @@ interface Badge {
   text: string;
   sub?: string;
   color: string;
+  /** a pawn in the player's colour, or a die for the roll-off */
+  icon?: 'pawn' | 'die';
 }
 
 export function Game({ room, state, events, eventsVersion, myColor, playerId, hostTab, onRoll, onMove, onLeave }: Props) {
@@ -179,7 +181,7 @@ export function Game({ room, state, events, eventsVersion, myColor, playerId, ho
         );
       } else if (ev.type === 'openingTie') {
         const names = ev.colors.map((c) => (c === myColor ? 'Du' : nameOf(st, c)));
-        queueBadge({ text: 'Gleichstand!', sub: `${names.join(' & ')}: beide ${ev.value} – nochmal würfeln`, color: '#f2b51d' });
+        queueBadge({ icon: 'die', text: 'Gleichstand!', sub: `${names.join(' & ')}: beide ${ev.value} – nochmal würfeln`, color: '#f2b51d' });
       } else if (ev.type === 'openingWinner') {
         const me = ev.color === myColor;
         if (me) skipTurnBadge.current = true;
@@ -200,7 +202,7 @@ export function Game({ room, state, events, eventsVersion, myColor, playerId, ho
   useEffect(() => {
     const o = state.opening;
     if (o && Object.keys(o.rolls).length === 0 && o.contenders.length === state.players.length)
-      pushBadge({ text: 'Wer fängt an?', sub: 'Alle würfeln – die höchste Zahl beginnt', color: '#f2b51d' });
+      pushBadge({ icon: 'die', text: 'Wer fängt an?', sub: 'Alle würfeln – die höchste Zahl beginnt', color: '#f2b51d' });
     // once, when the board opens
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -434,22 +436,33 @@ export function Game({ room, state, events, eventsVersion, myColor, playerId, ho
 
       {badge && (
         <div className="turn-badge" aria-live="polite">
-          <div key={badge.key} className="fb-badge" style={{ ['--bc' as string]: badge.color, ['--bms' as string]: `${BADGE_MS}ms` }}>
-            <div className="fb-badge__burst">
-              {Array.from({ length: 12 }, (_, i) => (
-                <i key={i} style={{ ['--a' as string]: `${i * 30 + (i % 2) * 8}deg`, ['--l' as string]: i % 2 ? 0.7 : 1 }} />
+          <div key={badge.key} className="mb" style={{ ['--bc' as string]: badge.color, ['--bms' as string]: `${BADGE_MS}ms` }}>
+            {/* four start fields in the players' colours pop out from behind the plaque */}
+            <div className="mb__dots" aria-hidden>
+              {Object.values(COLOR_HEX).map((c, i) => (
+                <i key={i} style={{ background: c, ['--a' as string]: `${i * 90 + 45}deg` }} />
               ))}
             </div>
-            <div className="fb-badge__plate">
-              <svg className="fb-badge__icon" viewBox="0 0 48 48" aria-hidden>
-                <rect x="6" y="6" width="36" height="36" rx="9" fill="none" strokeWidth="4.5" />
-                <circle cx="16" cy="16" r="4" stroke="none" />
-                <circle cx="24" cy="24" r="4" stroke="none" />
-                <circle cx="32" cy="32" r="4" stroke="none" />
-              </svg>
-              <span className="fb-badge__text">{badge.text}</span>
+            <div className="mb__plaque">
+              <span className="mb__piece" aria-hidden>
+                {badge.icon === 'die' ? (
+                  <svg viewBox="0 0 40 40">
+                    <rect x="4" y="4" width="32" height="32" rx="8" className="mb__die" />
+                    <circle cx="13" cy="13" r="3.3" />
+                    <circle cx="20" cy="20" r="3.3" />
+                    <circle cx="27" cy="27" r="3.3" />
+                  </svg>
+                ) : (
+                  <svg viewBox="0 0 32 40">
+                    <ellipse cx="16" cy="37" rx="11" ry="3" className="mb__shadow" />
+                    <path d="M16 3a6.5 6.5 0 0 0-3.6 11.9C9.6 17 8 20.6 7 26c-.6 3 0 5 1.6 6.2C10.5 33.6 13 34 16 34s5.5-.4 7.4-1.8C25 31 25.6 29 25 26c-1-5.4-2.6-9-5.4-11.1A6.5 6.5 0 0 0 16 3Z" className="mb__pawn" />
+                    <ellipse cx="13.5" cy="8" rx="2" ry="1.4" className="mb__shine" />
+                  </svg>
+                )}
+              </span>
+              <span className="mb__text">{badge.text}</span>
+              {badge.sub && <span className="mb__sub">{badge.sub}</span>}
             </div>
-            {badge.sub && <span className="fb-badge__sub">{badge.sub}</span>}
           </div>
         </div>
       )}
