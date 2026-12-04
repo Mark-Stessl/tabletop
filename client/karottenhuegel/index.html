@@ -49,10 +49,19 @@ for(let j=0;j<=54;j++)for(let i=0;i<=144;i++){
 const hill=new THREE.BufferGeometry();hill.setAttribute('position',new THREE.Float32BufferAttribute(vertices,3));hill.setIndex(indices);hill.computeVertexNormals();
 // Cut actual sockets into the hill surface beneath each retractable stone.
 const positions=[];
-for(let p=1;p<goal;p++){
- const t=(p-1)/(goal-2),a=2.63+t*8.15,r=.92-.75*t;
+// Sample by walking distance so turns do not crowd together near the summit.
+const samples=[],lengths=[0];
+for(let step=0;step<=480;step++){
+ const t=step/480,a=2.63+t*8.15,r=.92-.75*t;
  const x=4.15*r*edge(a)*Math.cos(a),z=3.15*r*edge(a)*Math.sin(a);
- positions[p]=new THREE.Vector3(x,height(x,z),z);
+ const point=new THREE.Vector3(x,height(x,z),z);
+ if(step)lengths.push(lengths[step-1]+point.distanceTo(samples[step-1]));
+ samples.push(point);
+}
+for(let p=1;p<goal;p++){
+ const target=lengths[480]*(p-1)/(goal-2);
+ const i=Math.max(1,lengths.findIndex(length=>length>=target-1e-8));
+ positions[p]=samples[i-1].clone().lerp(samples[i],(target-lengths[i-1])/(lengths[i]-lengths[i-1]));
 }
 grass.onBeforeCompile=s=>{s.vertexShader='varying vec3 ground;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nground=position;');s.fragmentShader='varying vec3 ground;\n'+s.fragmentShader.replace('#include <clipping_planes_fragment>','#include <clipping_planes_fragment>\n'+positions.slice(1).map(v=>'if(distance(ground.xz,vec2('+v.x.toFixed(5)+','+v.z.toFixed(5)+')) < 0.202) discard;').join('\n'))};
 grass.side=THREE.DoubleSide;mesh(hill,grass);
