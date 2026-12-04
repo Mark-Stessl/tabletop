@@ -6973,3 +6973,175 @@ p {
     linear-gradient(180deg, #ff6b5e, #d8281d) padding-box,
     repeating-linear-gradient(45deg, #f5c518 0 6px, #16161a 6px 12px) border-box;
 }
+
+.fb-hud__top .fb-top-code[data-static] {
+  cursor: default;
+}
+.fb-hud__top .fb-top-code[data-static]:hover {
+  transform: none;
+  border-color: #5a3a22;
+  background: radial-gradient(120% 140% at 50% 0%, #1f6a47, #0e3624 80%);
+}
+
+/* Farbblitz bottom pills, buttons and name plates: felt in a wooden rim like the lobby */
+.fb-game :is(.fb-status, .fb-me, .fb-pill-btn, .fb-plate) {
+  border: 3px solid #5a3a22;
+  background: radial-gradient(120% 160% at 50% 0%, #1f6a47, #0e3624 80%);
+  color: #fff8ec;
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 220, 160, 0.18),
+    0 4px 0 #3c2716,
+    0 14px 26px -14px rgba(0, 0, 0, 0.85);
+}
+.fb-game .fb-pill-btn:hover {
+  border-color: #7a5233;
+  background: radial-gradient(120% 160% at 50% 0%, #26805a, #11402b 80%);
+}
+.fb-game .fb-pill-btn[data-accent] {
+  border-color: #9a6a00;
+  background: linear-gradient(180deg, #ffe066, #ffb800);
+  color: #1b1d2e;
+  box-shadow: 0 4px 0 #9a6a00, 0 14px 26px -14px rgba(0, 0, 0, 0.85);
+}
+.fb-game .fb-status[data-mine] {
+  border-color: #9a6a00;
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 220, 160, 0.25),
+    0 4px 0 #3c2716,
+    0 0 26px -6px var(--pc);
+}
+.fb-game .fb-me b {
+  color: #ffd23a;
+}
+.fb-game .fb-plate {
+  padding: 4px 10px 4px 8px;
+  font-weight: 700;
+}
+.fb-game .fb-plate__count {
+  min-width: 20px;
+  padding: 0 6px;
+  border-radius: 6px;
+  background: #fbf8f2;
+  color: #1b1d2e;
+  text-align: center;
+  font-weight: 900;
+}
+.fb-game .fb-plate[data-current] {
+  border-color: #ffd23a;
+  box-shadow:
+    0 4px 0 #3c2716,
+    0 0 0 3px color-mix(in srgb, var(--pc) 45%, transparent),
+    0 0 24px -4px var(--pc);
+}
+/* Gnadenlos: dark red felt in warning tape */
+.fb-game[data-mode='gnadenlos'] :is(.fb-status, .fb-me, .fb-pill-btn:not([data-accent]), .fb-plate) {
+  border-color: transparent;
+  background:
+    radial-gradient(120% 160% at 50% 0%, #4a1712, #170606 80%) padding-box,
+    repeating-linear-gradient(45deg, #f5c518 0 6px, #16161a 6px 12px) border-box;
+  box-shadow: 0 4px 0 #2a0a06, 0 14px 26px -14px rgba(0, 0, 0, 0.85);
+}
+.fb-game[data-mode='gnadenlos'] .fb-plate[data-current] {
+  box-shadow: 0 4px 0 #2a0a06, 0 0 24px -2px #ff3b2f;
+}
+.fb-game[data-mode='gnadenlos'] .fb-plate[data-danger] .fb-plate__count {
+  background: #ff3b2f;
+  color: #fff;
+}
+
+/* ---------- Mensch ärgere dich nicht HUD: the board look of its lobby ---------- */
+.game .hud__players,
+.game .hud__status {
+  border: 5px solid #8a5a32;
+  background:
+    radial-gradient(circle, rgba(120, 80, 40, 0.12) 1.4px, transparent 1.8px) 0 0 / 20px 20px,
+    linear-gradient(160deg, #f8ecd0, #ecd9b2);
+  color: #3a2614;
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 235, 200, 0.5),
+    0 4px 0 #5e3b1e,
+    0 18px 36px -18px rgba(0, 0, 0, 0.8);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+.game .hud__players {
+  border-radius: 20px;
+}
+.game .hud__room .eyebrow {
+  color: rgba(58, 38, 20, 0.6);
+}
+.game .hud__room .mono-code {
+  color: #3a2614;
+  font-weight: 800;
+}
+.game .hud-player__name {
+  color: #3a2614;
+  font-weight: 800;
+}
+.game .hud-player__highlight {
+  background: color-mix(in srgb, var(--pc) 24%, #fffaf0);
+  box-shadow:
+    inset 0 0 0 2px color-mix(in srgb, var(--pc) 70%, #fff),
+    0 3px 0 color-mix(in srgb, var(--pc) 45%, #8a5a32);
+}
+.game .hud-player__home i {
+  background: rgba(58, 38, 20, 0.16);
+}
+.game .hud-player .tag {
+  background: rgba(58, 38, 20, 0.1);
+  color: #3a2614;
+}
+.game .hud-player .tag--me {
+  background: #3a2614;
+  color: #fff8ec;
+}
+.game .hud__status {
+  border-radius: 20px;
+}
+.game .hud__status[data-tone='mine'] {
+  border-color: color-mix(in srgb, var(--pc) 60%, #8a5a32);
+  box-shadow:
+    0 4px 0 #5e3b1e,
+    0 0 0 3px color-mix(in srgb, var(--pc) 35%, transparent),
+    0 18px 36px -18px rgba(0, 0, 0, 0.8);
+}
+.game .hud__status .dice-tile[data-empty] {
+  background: rgba(58, 38, 20, 0.08);
+  color: rgba(58, 38, 20, 0.4);
+  box-shadow: inset 0 0 0 1px rgba(58, 38, 20, 0.15);
+}
+.game .kbd-hint {
+  color: rgba(58, 38, 20, 0.6);
+  border-color: rgba(58, 38, 20, 0.2);
+}
+.game .btn--roll {
+  border: 3px solid color-mix(in srgb, var(--pc) 50%, #3a2614);
+  font-family: var(--font-display);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.45),
+    0 5px 0 color-mix(in srgb, var(--pc) 45%, #5e3b1e),
+    0 18px 36px -12px color-mix(in oklab, var(--pc) 85%, transparent);
+}
+/* top corner: cream board pills in a wooden rim */
+.game .hud__corner :is(.sound-btn, .leave-btn) {
+  border: 3px solid #8a5a32;
+  background: #fffaf0;
+  color: #3a2614;
+  box-shadow: 0 3px 0 #5e3b1e, 0 12px 22px -12px rgba(0, 0, 0, 0.7);
+}
+.game .hud__corner :is(.sound-btn, .leave-btn):hover {
+  background: #fff;
+  border-color: #a06c3e;
+}
+.game .hud__corner .leave-btn:hover,
+.game .hud__corner .leave-btn[data-armed] {
+  color: #fff;
+  border-color: #8f2a21;
+  background: linear-gradient(180deg, #ef5a4c, #cc3a2e);
+}
+.game .hud__corner .host-chip {
+  border: 3px solid #9a6a00;
+  background: linear-gradient(180deg, #ffe066, #ffb800);
+  color: #3a2600;
+  box-shadow: 0 3px 0 #9a6a00, 0 12px 22px -12px rgba(0, 0, 0, 0.7);
+}

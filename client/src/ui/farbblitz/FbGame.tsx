@@ -245,8 +245,15 @@ export function FbGame({ room, fb, error, myId, isHost, hostTab, onAction, onAga
 
       <div className="fb-hud__top">
         <div className="fb-hud__top-end">
-          <button className="fb-top-btn fb-top-code" onClick={copyInvite} title="Einladungslink kopieren">
-            <LinkIcon size={14} />
+          {/* nobody new can join a running game: the invite link only copies between rounds */}
+          <button
+            className="fb-top-btn fb-top-code"
+            data-static={playing || undefined}
+            aria-disabled={playing || undefined}
+            onClick={playing ? undefined : copyInvite}
+            title={playing ? 'Raumcode · neue Spieler kommen erst nach dieser Runde dazu' : 'Einladungslink kopieren'}
+          >
+            {!playing && <LinkIcon size={14} />}
             <span className="fb-top-code__cards" aria-label={`Raum ${room.code}`}>
               {room.code.split('').map((ch, i) => (
                 <i key={i} style={{ ['--cc' as string]: ['#e0413a', '#f2b51d', '#2f9e5b', '#2f6fd6'][i % 4] }}>
