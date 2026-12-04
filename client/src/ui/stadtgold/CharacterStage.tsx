@@ -15,7 +15,7 @@ import buildingsUrl from '../../scene/stadtgold/models/buildings.glb?url';
 import { profileOf } from '../../scene/stadtgold/characters/runtime/resolve';
 import { newAnimState, prefersReducedMotion, safeUpdate, useCharacterInstance } from '../../scene/stadtgold/characters/runtime/useCharacter';
 import { REACTION_SECONDS, type ReactionKind } from '../../scene/stadtgold/characters/types';
-import { BotIcon, CrownIcon, SPRING } from '../common';
+import { BotIcon, CrownIcon, SPRING, XIcon } from '../common';
 import { pcs, TOKEN_NAME } from './sg';
 
 export interface CharacterStageProps {
@@ -24,13 +24,18 @@ export interface CharacterStageProps {
   hostId: string;
   /** a figure the local player is hovering in the picker: shown on their pedestal as a preview */
   preview: SgToken | null;
+  /** flip my figure to the previous / next free one (the arrows under my pedestal) */
+  onCycle?: (dir: 1 | -1) => void;
+  /** host: may this seat be removed, and remove it */
+  canRemove?: (id: string) => boolean;
+  onRemove?: (id: string) => void;
 }
 
 /** world units per column */
 const COL_W = 1.5;
 const FIG_H = 0.95;
 
-export default function CharacterStage({ seats, meId, hostId, preview }: CharacterStageProps) {
+export default function CharacterStage({ seats, meId, hostId, preview, onCycle, canRemove, onRemove }: CharacterStageProps) {
   const wrap = useRef<HTMLDivElement>(null);
   const [onScreen, setOnScreen] = useState(true);
   useEffect(() => {
@@ -83,7 +88,26 @@ export default function CharacterStage({ seats, meId, hostId, preview }: Charact
                 <span className="truncate">{s ? s.name : 'Frei'}</span>
                 {s?.isBot && <BotIcon size={12} />}
                 {s && s.id === hostId && <CrownIcon size={11} />}
+                {s && onRemove && canRemove?.(s.id) && (
+                  <button className="sg-stage__remove" onClick={() => onRemove(s.id)} aria-label={`${s.name} entfernen`} title="Entfernen">
+                    <XIcon />
+                  </button>
+                )}
               </div>
+              {s && s.id === meId && onCycle && (
+                <div className="sg-stage__pick">
+                  <button className="sg-stage__arrow" onClick={() => onCycle(-1)} aria-label="Vorherige Figur" title="Vorherige Figur (←)">
+                    <svg viewBox="0 0 24 24" aria-hidden>
+                      <path d="M15 5 8 12l7 7" />
+                    </svg>
+                  </button>
+                  <button className="sg-stage__arrow" onClick={() => onCycle(1)} aria-label="Nächste Figur" title="Nächste Figur (→)">
+                    <svg viewBox="0 0 24 24" aria-hidden>
+                      <path d="m9 5 7 7-7 7" />
+                    </svg>
+                  </button>
+                </div>
+              )}
               <AnimatePresence mode="popLayout" initial={false}>
                 <motion.div
                   key={(s?.id === meId && preview) || s?.token || 'none'}

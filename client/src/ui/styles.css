@@ -7513,3 +7513,392 @@ p {
     animation-delay: 0s !important;
   }
 }
+
+/* landing: all three titles start on the same line, each with its own icon */
+.games--three .game-card {
+  justify-content: flex-start;
+}
+.games--three .game-card__title--sg {
+  align-items: flex-start;
+}
+.games--three .game-card__title--sg > span:first-child {
+  margin-top: -4px;
+}
+.games--three .game-card__meta {
+  margin-top: 4px;
+}
+.mel-logo {
+  display: inline-grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  flex: none;
+  border-radius: 9px;
+  color: #d9473b;
+  background: linear-gradient(160deg, #f8ecd0, #ecd9b2);
+  box-shadow:
+    0 0 0 2px #8a5a32,
+    0 6px 16px -6px rgba(217, 71, 59, 0.6);
+}
+
+/* ---------- Stadtgold lobby: the town hall on the market square ---------- */
+.sgl {
+  justify-content: center;
+  --hall: #1c2b45;
+  --hall-2: #13203a;
+  --gold: #e0ae3a;
+  --gold-hi: #f7d98a;
+}
+.sgl .lobby__top {
+  width: min(1080px, 100%);
+  margin-bottom: 14px;
+}
+.sgl .lobby__top :is(.btn, .host-chip) {
+  height: 38px;
+  border-radius: 999px;
+  padding: 0 15px;
+  font-size: 13px;
+  font-weight: 800;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+.sgl .lobby__top .btn {
+  border: 2px solid var(--gold);
+  background: linear-gradient(180deg, #24365a, var(--hall-2));
+  color: var(--gold-hi);
+  box-shadow: 0 3px 0 #0b1426, 0 12px 22px -12px rgba(0, 0, 0, 0.8);
+}
+.sgl .lobby__top .btn:hover {
+  background: linear-gradient(180deg, #2c4170, #172848);
+  transform: translateY(-1px);
+}
+.sgl .lobby__top .sound-btn {
+  width: 38px;
+  padding: 0;
+}
+.sgl .lobby__top .host-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border: 2px solid #9a6a00;
+  background: linear-gradient(180deg, #ffe066, #ffb800);
+  color: #3a2600;
+  box-shadow: 0 3px 0 #9a6a00;
+}
+
+/* the hall: navy façade with a gold cornice, the stage sits in it like a big shop window */
+.sgl__hall {
+  position: relative;
+  width: min(1080px, 100%);
+  padding: 0 18px 18px;
+  border-radius: 22px;
+  border: 3px solid var(--gold);
+  background:
+    repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.025) 0 2px, transparent 2px 44px),
+    linear-gradient(180deg, var(--hall), var(--hall-2));
+  box-shadow:
+    inset 0 0 0 5px var(--hall-2),
+    inset 0 0 0 6px rgba(247, 217, 138, 0.35),
+    0 8px 0 #0b1426,
+    0 34px 80px -24px rgba(0, 0, 0, 0.9),
+    0 0 90px -30px rgba(224, 174, 58, 0.45);
+}
+.sgl__gable {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  margin: -3px auto 14px;
+  width: fit-content;
+  padding: 12px 34px 14px;
+  border: 3px solid var(--gold);
+  border-top: 0;
+  border-radius: 0 0 20px 20px;
+  background: linear-gradient(180deg, var(--hall-2), #24365a);
+  box-shadow: 0 6px 0 #0b1426, 0 0 30px -8px rgba(224, 174, 58, 0.5);
+}
+/* little gold balls on the cornice, like a town-hall roof */
+.sgl__gable::before,
+.sgl__gable::after {
+  content: '';
+  position: absolute;
+  top: 8px;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, var(--gold-hi), var(--gold) 60%, #9a6a00);
+}
+.sgl__gable::before {
+  left: 12px;
+}
+.sgl__gable::after {
+  right: 12px;
+}
+.sgl__coin {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, var(--gold-hi), var(--gold) 55%, #c98f1c);
+  box-shadow: inset 0 -3px 4px rgba(90, 55, 0, 0.35), 0 0 0 3px rgba(11, 20, 38, 0.9), 0 0 18px -2px rgba(224, 174, 58, 0.8);
+}
+.sgl__coin svg {
+  width: 62%;
+  height: 62%;
+  fill: none;
+  stroke: #1d2a17;
+  stroke-width: 1.9;
+  stroke-linejoin: round;
+}
+.sgl__title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: clamp(28px, 4vw, 40px);
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  background: linear-gradient(180deg, #fff1c4, var(--gold));
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 2px 0 #0b1426);
+}
+
+/* the stage: bigger, framed in gold */
+.sgl .sg-stage {
+  width: 100%;
+  height: clamp(330px, 40vw, 470px);
+  margin: 0;
+  border-radius: 14px;
+  box-shadow:
+    0 0 0 3px var(--gold),
+    0 0 0 6px var(--hall-2),
+    0 16px 40px -16px rgba(0, 0, 0, 0.8);
+}
+.sgl .sg-stage__banner {
+  background: linear-gradient(180deg, #2c4170, var(--hall-2));
+  border-bottom: 2px solid var(--gold);
+}
+.sgl .sg-stage__banner span {
+  color: var(--gold-hi);
+}
+.sg-stage__remove {
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  margin-left: 2px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(0, 0, 0, 0.25);
+  color: #fff;
+  cursor: pointer;
+  pointer-events: auto;
+}
+.sg-stage__remove:hover {
+  background: #cc3a2e;
+}
+.sg-stage__remove svg {
+  width: 11px;
+  height: 11px;
+}
+/* arrows either side of my pedestal */
+.sg-stage__pick {
+  position: absolute;
+  inset: 42% -4px auto;
+  display: flex;
+  justify-content: space-between;
+  pointer-events: none;
+}
+.sg-stage__arrow {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: 2px solid var(--gold, #e0ae3a);
+  border-radius: 50%;
+  background: linear-gradient(180deg, #2c4170, #13203a);
+  color: #f7d98a;
+  cursor: pointer;
+  pointer-events: auto;
+  box-shadow: 0 3px 0 #0b1426, 0 8px 16px -8px rgba(0, 0, 0, 0.7);
+  transition:
+    transform 0.15s var(--ease-out),
+    background 0.15s;
+}
+.sg-stage__arrow:hover {
+  transform: scale(1.1);
+  background: linear-gradient(180deg, #3a5590, #1a2c50);
+}
+.sg-stage__arrow:active {
+  transform: scale(0.92);
+}
+.sg-stage__arrow svg {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.sg-stage__card[data-me] .sg-stage__foot {
+  background: var(--c);
+  box-shadow: 0 0 0 2px #fff8ec;
+}
+
+/* the slim bar under the stage */
+.sgl__bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 16px;
+  padding: 10px 12px;
+  border-radius: 16px;
+  background: rgba(11, 20, 38, 0.55);
+  box-shadow: inset 0 0 0 1px rgba(247, 217, 138, 0.25);
+}
+.sgl__code-wrap,
+.sgl__actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.sgl__label {
+  color: rgba(247, 217, 138, 0.75);
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+/* the code as little street-name signs */
+.sgl__code {
+  display: flex;
+  gap: 5px;
+}
+.sgl__code span {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 40px;
+  border-radius: 6px;
+  border: 2px solid #fff8ec;
+  background: #2457a8;
+  color: #fff;
+  font: 800 20px/1 var(--font-mono);
+  box-shadow: 0 0 0 2px #2457a8, 0 4px 0 #0b1426;
+}
+.sgl__btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 38px;
+  padding: 0 14px;
+  border: 2px solid rgba(247, 217, 138, 0.6);
+  border-radius: 999px;
+  background: linear-gradient(180deg, #24365a, var(--hall-2));
+  color: var(--gold-hi);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 800;
+  cursor: pointer;
+  box-shadow: 0 3px 0 #0b1426;
+  transition:
+    transform 0.15s var(--ease-out),
+    border-color 0.15s,
+    background 0.15s;
+}
+.sgl__btn:hover {
+  border-color: var(--gold);
+  background: linear-gradient(180deg, #2c4170, #172848);
+  transform: translateY(-1px);
+}
+.sgl__btn:active {
+  transform: scale(0.96);
+}
+.sgl__chev {
+  transition: transform 0.2s var(--ease-out);
+}
+.sgl__chev[data-open] {
+  transform: rotate(180deg);
+}
+/* the gold coin button */
+.sgl__start {
+  height: 46px;
+  padding: 0 26px;
+  border: 0;
+  border-radius: 999px;
+  background: linear-gradient(180deg, var(--gold-hi), var(--gold) 55%, #c98f1c);
+  color: #2a1c00;
+  font-family: var(--font-display);
+  font-size: 19px;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.6),
+    0 4px 0 #8a5d00,
+    0 12px 28px -10px rgba(224, 174, 58, 0.8);
+  transition:
+    transform 0.15s var(--ease-out),
+    box-shadow 0.15s,
+    filter 0.15s;
+}
+.sgl__start[data-ready]:hover {
+  transform: translateY(-2px);
+  filter: brightness(1.06);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.6),
+    0 6px 0 #8a5d00,
+    0 16px 34px -10px rgba(224, 174, 58, 0.95);
+}
+.sgl__start[data-ready]:active {
+  transform: translateY(2px);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.6), 0 2px 0 #8a5d00;
+}
+.sgl__start:disabled {
+  filter: grayscale(0.7) brightness(0.7);
+  cursor: not-allowed;
+}
+.sgl__waiting {
+  color: var(--gold-hi);
+}
+.sgl__hint {
+  margin: 10px 0 0;
+  text-align: center;
+  color: rgba(255, 241, 196, 0.7);
+  font-size: 13px;
+}
+.sgl__rules {
+  overflow: hidden;
+}
+.sgl__rules-inner {
+  margin-top: 14px;
+  padding: 16px 18px;
+  border-radius: 16px;
+  background: rgba(11, 20, 38, 0.55);
+  box-shadow: inset 0 0 0 1px rgba(247, 217, 138, 0.25);
+}
+.sgl__rules-note {
+  margin: 0 0 10px;
+  color: var(--gold-hi);
+  font-size: 13px;
+  font-weight: 700;
+}
+@media (max-width: 640px) {
+  .sgl__hall {
+    padding: 0 10px 12px;
+  }
+  .sgl__bar {
+    justify-content: center;
+  }
+  .sg-stage__arrow {
+    width: 30px;
+    height: 30px;
+  }
+}

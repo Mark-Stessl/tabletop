@@ -1,5 +1,7 @@
-// Stadtgold lobby: the "Figurenwahl" stage (every seat's figure on its pedestal), room code + invite
-// link, up to 8 seats, character picker, host settings, start.
+// Stadtgold lobby, a town hall on the market square: the "Figurenwahl" stage is the whole show (every
+// seat's figure on its pedestal, arrows under my own pedestal flip through the free figures, ← → too),
+// below it one slim bar: room code + invite link, "+ Bot", the rules (only the host edits them,
+// everyone can read them) and the start button.
 
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
@@ -8,12 +10,9 @@ import { SG_MAX_PLAYERS, SG_MIN_PLAYERS, SG_TOKENS, type RoomInfo, type SgSeat, 
 import { roomLink } from '../../net/session';
 import { SoundToggle } from '../../audio/SoundToggle';
 import { play } from '../../audio/sound';
-import { BotIcon, copyText, CrownIcon, DoorIcon, EASE_OUT, HostChip, LinkIcon, PlusIcon, SPRING, XIcon } from '../common';
-import { TokenIcon } from './TokenIcon';
+import { copyText, DoorIcon, EASE_OUT, HostChip, LinkIcon, PlusIcon } from '../common';
 import { SettingsForm } from './SettingsForm';
-import { pcs, TOKEN_NAME } from './sg';
 
-const CharacterPreview = lazy(() => import('./CharacterPreview'));
 const CharacterStage = lazy(() => import('./CharacterStage'));
 
 interface Props {
@@ -38,11 +37,45 @@ export function SgLobby({ room, seats, settings, playerId, isHost, hostTab, onPi
   const missingToken = seats.filter((s) => !s.token);
   const canStart = isHost && count >= SG_MIN_PLAYERS && missingToken.length === 0;
   const host = seats.find((s) => s.id === room.hostId);
-  // the figure shown in the 3D preview: the one hovered/focused, else my own pick
-  const [focusTok, setFocusTok] = useState<SgToken | null>(null);
-  const previewTok = focusTok ?? me?.token ?? null;
-  /** host dashboard (rules): closed until opened, so the figure choice stays the focus */
   const [rulesOpen, setRulesOpen] = useState(false);
+
+  // the figure I flipped to, shown at once while the host confirms it
+  const [wanted, setWanted] = useState<SgToken | null>(null);
+  useEffect(() => {
+    if (!wanted) return;
+    if (me?.token === wanted) return setWanted(null);
+    // taken by someone else in the meantime (the host refused): give up
+    const t = setTimeout(() => setWanted(null), 2500);
+    return () => clearTimeout(t);
+  }, [wanted, me?.token]);
+
+  const cycleRef = useRef<(dir: 1 | -1) => void>(() => {});
+  cycleRef.current = (dir) => {
+    if (!me) return;
+    const free = SG_TOKENS.filter((t) => !seats.some((s) => s.token === t && s.id !== me.id));
+    if (!free.length) return;
+    const cur = wanted ?? me.token;
+    const i = cur ? free.indexOf(cur) : -1;
+    const next = free[i < 0 ? (dir > 0 ? 0 : free.length - 1) : (i + dir + free.length) % free.length]!;
+    if (next === cur) return;
+    play('click');
+    setWanted(next);
+    onPickToken(next);
+  };
+  const cycle = (dir: 1 | -1) => cycleRef.current(dir);
+
+  // ← → flip through the figures
+  useEffect(() => {
+    function onKey(e: KeyboardEvent) {
+      if (e.repeat || e.metaKey || e.ctrlKey || e.altKey) return;
+      const t = e.target as HTMLElement | null;
+      if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || t.isContentEditable)) return;
+      if (e.key === 'ArrowLeft') cycleRef.current(-1);
+      else if (e.key === 'ArrowRight') cycleRef.current(1);
+    }
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
 
   const seen = useRef<Set<string> | null>(null);
   const ids = seats.map((p) => p.id).join(',');
@@ -59,12 +92,13 @@ export function SgLobby({ room, seats, settings, playerId, isHost, hostTab, onPi
   }
 
   let hint: string;
-  if (count < SG_MIN_PLAYERS) hint = 'Mindestens 2 Spieler – teile den Link.';
+  if (count < SG_MIN_PLAYERS) hint = 'Mindestens 2 Spieler – teile den Link oder hol dir einen Bot.';
   else if (missingToken.length) hint = `Noch ohne Figur: ${missingToken.map((s) => s.name).join(', ')}`;
   else hint = `${count} von ${SG_MAX_PLAYERS} Plätzen besetzt – alle haben eine Figur.`;
+  if (me && !me.token) hint = 'Wähl deine Figur mit den Pfeilen unter deinem Sockel (← →).';
 
   return (
-    <div className="lobby sg-lobby">
+    <div className="lobby sg-lobby sgl">
       <div className="lobby__top sg-lobby__top">
         <button className="btn btn--ghost btn--sm" onClick={onLeave}>
           <DoorIcon size={15} /> Zurück zur Spieleauswahl
@@ -75,86 +109,72 @@ export function SgLobby({ room, seats, settings, playerId, isHost, hostTab, onPi
         </div>
       </div>
 
-      <Suspense fallback={<div className="sg-stage" aria-hidden />}>
-        <CharacterStage seats={seats} meId={playerId} hostId={room.hostId} preview={focusTok} />
-      </Suspense>
+      <motion.div
+        className="sgl__hall"
+        initial={{ opacity: 0, y: 12, scale: 0.98 }}
+        animate={{ opacity: 1, y: 0, scale: 1 }}
+        transition={{ duration: 0.35, ease: EASE_OUT }}
+      >
+        {/* the town-hall gable with the game's name */}
+        <header className="sgl__gable">
+          <span className="sgl__coin" aria-hidden>
+            <svg viewBox="0 0 24 24">
+              <path d="M4 19V9l4-3 4 3 4-3 4 3v10" />
+              <path d="M10 19v-4h4v4" />
+            </svg>
+          </span>
+          <h1 className="sgl__title">Stadtgold</h1>
+        </header>
 
-      <div className="sg-lobby__grid">
-        <motion.section
-          className="panel sg-lobby__main"
-          initial={{ opacity: 0, y: 10, scale: 0.98 }}
-          animate={{ opacity: 1, y: 0, scale: 1 }}
-          transition={{ duration: 0.25, ease: EASE_OUT }}
-        >
-          <div className="sg-lobby__head">
-            <SgLogo />
-            <p className="eyebrow">Raumcode</p>
-            <div className="room-code" aria-label={`Raumcode ${room.code.split('').join(' ')}`}>
+        <Suspense fallback={<div className="sg-stage" aria-hidden />}>
+          <CharacterStage
+            seats={seats}
+            meId={playerId}
+            hostId={room.hostId}
+            preview={wanted}
+            onCycle={me ? cycle : undefined}
+            canRemove={(id) => isHost && id !== playerId}
+            onRemove={onRemove}
+          />
+        </Suspense>
+
+        <div className="sgl__bar">
+          <div className="sgl__code-wrap">
+            <span className="sgl__label">Raumcode</span>
+            <div className="sgl__code" aria-label={`Raumcode ${room.code.split('').join(' ')}`}>
               {room.code.split('').map((ch, i) => (
                 <span key={i}>{ch}</span>
               ))}
             </div>
-            <button className="btn btn--secondary btn--sm copy-btn" onClick={copyLink}>
-              <LinkIcon size={15} /> Einladungslink kopieren
+            <button className="sgl__btn" onClick={copyLink} title="Einladungslink kopieren">
+              <LinkIcon size={15} /> Link
             </button>
           </div>
 
-          <ul className="sg-seats" aria-label="Plätze">
-            {Array.from({ length: SG_MAX_PLAYERS }, (_, i) => {
-              const seat = seats[i];
-              return (
-                <li key={i} className="seat-slot">
-                  <AnimatePresence mode="popLayout" initial={false}>
-                    {seat ? (
-                      <SgSeatRow
-                        key={seat.id}
-                        seat={seat}
-                        isMe={seat.id === playerId}
-                        isHost={seat.id === room.hostId}
-                        canRemove={isHost && seat.id !== playerId}
-                        onRemove={() => onRemove(seat.id)}
-                      />
-                    ) : (
-                      <motion.div
-                        key={`empty-${i}`}
-                        className="seat seat--empty sg-seat"
-                        initial={{ opacity: 0 }}
-                        animate={{ opacity: 1 }}
-                        exit={{ opacity: 0, transition: { duration: 0.1 } }}
-                      >
-                        <TokenIcon token={null} color="rgba(255,232,204,.3)" size={30} />
-                        <span className="seat__name seat__name--empty">Freier Platz</span>
-                        {isHost && onAddBot && i === seats.length && (
-                          <button className="btn btn--ghost btn--sm seat__add" onClick={onAddBot} aria-label="Bot hinzufügen" title="Bot hinzufügen">
-                            <PlusIcon size={14} /> Bot
-                          </button>
-                        )}
-                      </motion.div>
-                    )}
-                  </AnimatePresence>
-                </li>
-              );
-            })}
-          </ul>
-
-          <div className="lobby__footer">
+          <div className="sgl__actions">
+            {isHost && onAddBot && count < SG_MAX_PLAYERS && (
+              <button className="sgl__btn" onClick={onAddBot}>
+                <PlusIcon size={14} /> Bot
+              </button>
+            )}
+            <button className="sgl__btn" aria-expanded={rulesOpen} onClick={() => (play('click'), setRulesOpen((o) => !o))}>
+              <span aria-hidden>⚙</span> Spielregeln
+              <span className="sgl__chev" aria-hidden data-open={rulesOpen || undefined}>▾</span>
+            </button>
             {isHost ? (
-              <>
-                <button
-                  className="btn btn--primary btn--lg btn--shine sg-btn-gold"
-                  data-ready={canStart || undefined}
-                  disabled={!canStart}
-                  onClick={() => {
-                    play('click');
-                    onStart();
-                  }}
-                >
-                  Spiel starten
-                </button>
-                <p className="muted small">{hint}</p>
-              </>
+              <button
+                className="sgl__start"
+                data-ready={canStart || undefined}
+                disabled={!canStart}
+                onClick={() => {
+                  play('click');
+                  onStart();
+                }}
+              >
+                Spiel starten
+              </button>
             ) : (
-              <div className="waiting">
+              <div className="waiting sgl__waiting">
                 <span className="waiting__dots" aria-hidden>
                   <i />
                   <i />
@@ -164,134 +184,29 @@ export function SgLobby({ room, seats, settings, playerId, isHost, hostTab, onPi
               </div>
             )}
           </div>
-        </motion.section>
+        </div>
+        <p className="sgl__hint">{hint}</p>
 
-        <div className="sg-lobby__side">
-          <motion.section
-            className="panel sg-picker"
-            aria-labelledby="sg-picker-title"
-            initial={{ opacity: 0, y: 10 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.25, ease: EASE_OUT, delay: 0.04 }}
-          >
-            <h2 id="sg-picker-title" className="sg-panel-title">
-              Wähle deine Figur
-            </h2>
-            {previewTok && (
-              <div style={{ height: 190, margin: '0 0 10px', borderRadius: 12, overflow: 'hidden', background: 'rgba(255,232,204,.05)' }}>
-                <Suspense fallback={null}>
-                  <CharacterPreview token={previewTok} color={seats.find((s) => s.token === previewTok)?.color ?? me?.color ?? '#d9a521'} lang="de" />
-                </Suspense>
-              </div>
-            )}
-            <div className="sg-picker__grid" role="group" aria-labelledby="sg-picker-title" onMouseLeave={() => setFocusTok(null)}>
-              {SG_TOKENS.map((t) => {
-                const owner = seats.find((s) => s.token === t);
-                const mine = !!me && owner?.id === me.id;
-                const taken = !!owner && !mine;
-                return (
-                  <button
-                    key={t}
-                    type="button"
-                    className="sg-pick"
-                    data-mine={mine || undefined}
-                    data-taken={taken || undefined}
-                    aria-pressed={mine}
-                    disabled={taken || !me}
-                    onMouseEnter={() => setFocusTok(t)}
-                    onFocus={() => setFocusTok(t)}
-                    style={pcs(owner?.color ?? me?.color ?? '#d9a521')}
-                    onClick={() => {
-                      if (mine) return;
-                      play('click');
-                      onPickToken(t);
-                    }}
-                    title={taken ? `${TOKEN_NAME[t]} – gewählt von ${owner!.name}` : TOKEN_NAME[t]}
-                  >
-                    <TokenIcon token={t} color={owner?.color ?? 'rgba(255,232,204,.14)'} size={36} />
-                    <span className="sg-pick__name">{TOKEN_NAME[t]}</span>
-                    {taken && <span className="sg-pick__owner truncate">{owner!.name}</span>}
-                  </button>
-                );
-              })}
-            </div>
-          </motion.section>
-
-          <motion.section
-            className="panel sg-lobby__settings"
-            aria-labelledby="sg-settings-title"
-            initial={{ opacity: 0, y: 10 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.25, ease: EASE_OUT, delay: 0.08 }}
-          >
-            <button
-              type="button"
-              id="sg-settings-title"
-              className="sg-rules-toggle"
-              aria-expanded={rulesOpen}
-              onClick={() => (play('click'), setRulesOpen((o) => !o))}
+        <AnimatePresence initial={false}>
+          {rulesOpen && (
+            <motion.section
+              key="rules"
+              className="sgl__rules"
+              aria-label="Spielregeln"
+              initial={{ opacity: 0, height: 0 }}
+              animate={{ opacity: 1, height: 'auto' }}
+              exit={{ opacity: 0, height: 0, transition: { duration: 0.15 } }}
+              transition={{ duration: 0.25, ease: EASE_OUT }}
             >
-              <span aria-hidden>⚙</span> {isHost ? 'Host-Dashboard: Spielregeln' : 'Spielregeln ansehen'}
-              {!isHost && <span className="muted small"> (legt der Host fest)</span>}
-              <span className="sg-rules-toggle__chev" aria-hidden>{rulesOpen ? '▴' : '▾'}</span>
-            </button>
-            {rulesOpen && <SettingsForm settings={settings} readOnly={!isHost} onChange={onSettings} />}
-          </motion.section>
-        </div>
-      </div>
+              <div className="sgl__rules-inner">
+                {!isHost && <p className="sgl__rules-note">Die Regeln legt der Host fest – du kannst sie dir hier ansehen.</p>}
+                <SettingsForm settings={settings} readOnly={!isHost} onChange={onSettings} />
+              </div>
+            </motion.section>
+          )}
+        </AnimatePresence>
+      </motion.div>
     </div>
-  );
-}
-
-function SgSeatRow({
-  seat,
-  isMe,
-  isHost,
-  canRemove,
-  onRemove,
-}: {
-  seat: SgSeat;
-  isMe: boolean;
-  isHost: boolean;
-  canRemove: boolean;
-  onRemove: () => void;
-}) {
-  return (
-    <motion.div
-      className="seat sg-seat"
-      data-me={isMe || undefined}
-      style={pcs(seat.color)}
-      initial={{ opacity: 0, scale: 0.94, y: 6 }}
-      animate={{ opacity: 1, scale: 1, y: 0 }}
-      exit={{ opacity: 0, scale: 0.96, transition: { duration: 0.15 } }}
-      transition={SPRING}
-    >
-      <TokenIcon token={seat.token} color={seat.color} size={34} />
-      <div className="seat__body">
-        <div className="seat__name">
-          <span className="truncate">{seat.name}</span>
-        </div>
-        <div className="seat__meta">
-          <span className="truncate">{seat.token ? TOKEN_NAME[seat.token] : 'wählt noch…'}</span>
-          {seat.isBot && (
-            <span className="tag tag--bot" title="Computer">
-              <BotIcon size={12} /> Bot
-            </span>
-          )}
-          {isHost && (
-            <span className="tag tag--host" title="Host">
-              <CrownIcon size={11} /> Host
-            </span>
-          )}
-        </div>
-      </div>
-      <span className="conn-dot" data-on={seat.connected || undefined} title={seat.connected ? 'Online' : 'Getrennt'} />
-      {canRemove && (
-        <button className="icon-btn seat__remove" onClick={onRemove} aria-label={`${seat.name} entfernen`} title="Entfernen">
-          <XIcon />
-        </button>
-      )}
-    </motion.div>
   );
 }
 

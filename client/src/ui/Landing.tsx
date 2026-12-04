@@ -225,7 +225,14 @@ export function Landing({
                   }}
                 >
                   <span className="game-card__badge">{game === 'mensch' ? 'Ausgewählt' : 'Klassiker'}</span>
-                  <span className="game-card__title">Mensch ärgere dich nicht</span>
+                  <span className="game-card__title game-card__title--sg">
+                    <span className="mel-logo" aria-hidden>
+                      <svg viewBox="0 0 32 40" width="64%" height="64%">
+                        <path d="M16 3a6.5 6.5 0 0 0-3.6 11.9C9.6 17 8 20.6 7 26c-.6 3 0 5 1.6 6.2C10.5 33.6 13 34 16 34s5.5-.4 7.4-1.8C25 31 25.6 29 25 26c-1-5.4-2.6-9-5.4-11.1A6.5 6.5 0 0 0 16 3Z" fill="currentColor" />
+                      </svg>
+                    </span>
+                    <span>Mensch ärgere dich nicht</span>
+                  </span>
                   <span className="game-card__meta">2–4 Spieler · ca. 30 Min</span>
                   <span className="game-card__dots" aria-hidden>
                     {COLORS.map((c) => (
