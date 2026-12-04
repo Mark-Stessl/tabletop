@@ -6694,3 +6694,64 @@ p {
     animation: none;
   }
 }
+
+/* lobby start buttons: lift, glow and a light sweep on hover */
+.fbl__start,
+.mel__start {
+  position: relative;
+  overflow: hidden;
+  transition:
+    transform 0.2s var(--ease-out),
+    box-shadow 0.2s var(--ease-out),
+    filter 0.2s var(--ease-out);
+}
+.fbl__start::after,
+.mel__start::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(105deg, transparent 35%, rgba(255, 255, 255, 0.55) 50%, transparent 65%);
+  transform: translateX(-110%);
+  pointer-events: none;
+}
+@media (hover: hover) {
+  .fbl__start:not(:disabled):hover,
+  .mel__start:not(:disabled):hover {
+    transform: translateY(-3px);
+    filter: brightness(1.06) saturate(1.1);
+  }
+  .fbl__start:not(:disabled):hover::after,
+  .mel__start:not(:disabled):hover::after {
+    transform: translateX(110%);
+    transition: transform 0.7s var(--ease-out);
+  }
+  .fbl__start:not(:disabled):hover {
+    box-shadow: 0 9px 0 #9a6a00, 0 24px 48px -12px rgba(255, 190, 20, 0.95);
+  }
+  .fbl[data-mode='gnadenlos'] .fbl__start:not(:disabled):hover {
+    box-shadow: 0 9px 0 #7a1009, 0 24px 48px -12px rgba(255, 40, 20, 1);
+  }
+  .mel__start:not(:disabled):hover {
+    box-shadow: 0 9px 0 #8f2a21, 0 24px 44px -12px rgba(200, 60, 40, 0.9);
+  }
+  .fbl__start:not(:disabled):hover svg {
+    animation: fb-zap 0.6s var(--ease-in-out) infinite;
+  }
+  .mel__start:not(:disabled):hover .mel__die-icon {
+    animation: mel-roll 0.9s var(--ease-in-out) infinite;
+  }
+}
+.fbl__start:not(:disabled):active,
+.mel__start:not(:disabled):active {
+  transform: translateY(2px);
+}
+@media (prefers-reduced-motion: reduce) {
+  .fbl__start::after,
+  .mel__start::after {
+    display: none;
+  }
+  .fbl__start:not(:disabled):hover svg,
+  .mel__start:not(:disabled):hover .mel__die-icon {
+    animation: none;
+  }
+}
