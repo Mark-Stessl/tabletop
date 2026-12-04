@@ -130,7 +130,17 @@ const tau=2*Math.PI;
 function edge(a){return 1+.067*Math.sin(3*a+.4)+.039*Math.cos(5*a-.2)}
 function height(x,z){
  const a=Math.atan2(z/3.15,x/4.15),r=Math.hypot(x/4.15,z/3.15)/edge(a);
- return .13+1.48*Math.sqrt(Math.max(0,1-r*r))*(1-.48*r*r)+.05*Math.cos(2*a+.5)*r*(1-r);
+ // Shape the hillside around the spiral, with a low tread and softly rounded banks.
+ let bank=0;
+ for(let lap=0;lap<3;lap++){
+  const t=(a-2.63+tau*lap)/8.15;
+  if(t<0||t>1)continue;
+  const offset=(r-(.92-.75*t))*3.6;
+  const fade=Math.min(1,t*24,(1-t)*24);
+  bank+=fade*(.135*Math.exp(-((offset-.36)**2)/.022)-.06*Math.exp(-offset*offset/.055));
+ }
+ const hummocks=.11*Math.sin(3*a+.8)*Math.cos(6*r)+.065*Math.cos(6*a-5*r);
+ return .13+1.48*Math.sqrt(Math.max(0,1-r*r))*(1-.48*r*r)+hummocks*4*r*(1-r)+bank;
 }
 const vertices=[],indices=[];
 for(let j=0;j<=54;j++)for(let i=0;i<=144;i++){
@@ -161,14 +171,83 @@ const skirtPoints=vertices.slice(-145*3), skirt=[],skirtIdx=[];
 for(let i=0;i<145;i++){const [x,y,z]=skirtPoints.slice(i*3,i*3+3);skirt.push(x*.984,.012,z*.984,x,y,z);if(i){const k=2*i;skirtIdx.push(k-2,k-1,k,k,k-1,k+1)}}
 const wall=new THREE.BufferGeometry();wall.setAttribute('position',new THREE.Float32BufferAttribute(skirt,3));wall.setIndex(skirtIdx);wall.computeVertexNormals();const side=surface(0x579e33);side.side=THREE.DoubleSide;mesh(wall,side);
 const stones=[],dark=surface(0x334522,.8);dark.side=THREE.DoubleSide;
+// The shallow stamp repeats in the plastic stone faces; the bevel stays unprinted.
+const stamp=document.createElement('canvas');stamp.width=stamp.height=256;
+const ink=stamp.getContext('2d');ink.fillStyle='#fff7d6';ink.fillRect(0,0,256,256);
+function incision(points){
+ const [first,...rest]=points;ink.beginPath();ink.moveTo(...first);
+ rest.forEach(point=>ink.lineTo(...point));ink.lineJoin='round';ink.lineCap='round';
+ ink.strokeStyle='#dfcf9e';ink.lineWidth=5;ink.stroke();
+}
+incision([[12,47],[65,72],[84,112],[115,124]]);
+incision([[84,112],[63,147],[21,162]]);
+incision([[238,80],[196,95],[173,131],[184,171],[232,195]]);
+incision([[184,171],[148,195],[138,239]]);
+const stampMap=new THREE.CanvasTexture(stamp);stampMap.colorSpace=THREE.SRGBColorSpace;
+const stoneTop=surface(0xf4dd95,.43);stoneTop.map=stampMap;
 const stoneShape=new THREE.CylinderGeometry(.201,.194,.085,36);
 for(let p=1;p<goal;p++){
  const v=positions[p],dx=(height(v.x+.01,v.z)-height(v.x-.01,v.z))/.02,dz=(height(v.x,v.z+.01)-height(v.x,v.z-.01))/.02;
- const pad=mesh(stoneShape,cream);pad.position.copy(v);pad.position.y+=.038;pad.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),new THREE.Vector3(-dx,1,-dz).normalize());stones[p]=pad;
+ const pad=mesh(stoneShape,[cream,stoneTop,cream]);pad.position.copy(v);pad.position.y+=.038;pad.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),new THREE.Vector3(-dx,1,-dz).normalize());stones[p]=pad;
  const well=mesh(new THREE.CylinderGeometry(.204,.18,.48,36,1,true),dark);well.position.copy(v);well.position.y-=.20;
  const floor=mesh(new THREE.CylinderGeometry(.19,.19,.02,36),dark);floor.position.copy(v);floor.position.y-=.43;
  if(p>1){const prev=positions[p-1];const neck=new THREE.CatmullRomCurve3([prev,prev.clone().lerp(v,.5),v].map(q=>new THREE.Vector3(q.x,height(q.x,q.z)+.004,q.z)));mesh(new THREE.TubeGeometry(neck,8,.021,7,false),rim)}
 }
+// Follow the pitch of the hill with a rolled lip around every trap socket.
+const up=new THREE.Vector3(0,1,0),dummy=new THREE.Object3D();
+const sockets=new THREE.InstancedMesh(new THREE.TorusGeometry(.221,.021,8,36),surface(0x639f37),goal-1);
+for(let p=1;p<goal;p++){
+ dummy.position.copy(positions[p]);dummy.position.y+=.018;
+ dummy.quaternion.copy(stones[p].quaternion);dummy.rotateX(-Math.PI/2);
+ dummy.updateMatrix();sockets.setMatrixAt(p-1,dummy.matrix);
+}
+scene.add(sockets);
+// Small batches of molded details keep the whole hillside inexpensive to draw.
+let landscapeSeed=914;
+function landscapeRandom(){landscapeSeed=(Math.imul(1664525,landscapeSeed)+1013904223)>>>0;return landscapeSeed/4294967296}
+const blades=[],rocks=[],petals=[],pollen=[],prints=[];
+function relief(batch,x,z,sx,sy,sz,color,lean=0,spin=0,lift=0){
+ const dx=(height(x+.01,z)-height(x-.01,z))/.02,dz=(height(x,z+.01)-height(x,z-.01))/.02;
+ dummy.position.set(x,height(x,z)+lift,z);
+ dummy.quaternion.setFromUnitVectors(up,new THREE.Vector3(-dx,1,-dz).normalize());
+ dummy.rotateY(spin);dummy.rotateZ(lean);dummy.scale.set(sx,sy,sz);dummy.updateMatrix();
+ batch.push([dummy.matrix.clone(),new THREE.Color(color)]);
+}
+const patches=[];
+for(let attempt=0;attempt<700&&patches.length<66;attempt++){
+ const a=tau*landscapeRandom(),r=Math.sqrt(landscapeRandom())*.95;
+ const x=4.15*edge(a)*r*Math.cos(a),z=3.15*edge(a)*r*Math.sin(a);
+ if(Math.hypot(x,z)<.69||samples.some(q=>Math.hypot(q.x-x,q.z-z)<.34)
+    ||patches.some(q=>Math.hypot(q.x-x,q.z-z)<.40))continue;
+ patches.push({x,z});const kind=landscapeRandom();
+ if(kind<.65){
+  const spin=landscapeRandom()*tau;
+  for(let n=-1;n<=1;n++)relief(blades,x+n*.047*Math.cos(spin),z-n*.047*Math.sin(spin),
+   .034,.11+landscapeRandom()*.07,.026,n===0?0x80b74a:0x699e3c,-n*.46,spin,.047);
+ }else if(kind<.86){
+  relief(rocks,x,z,.13,.057,.086,0x93a86a,0,a,.023);
+  relief(rocks,x+.135,z+.04,.066,.037,.053,0xb0ba82,0,a,.012);
+ }else{
+  for(let n=0;n<5;n++){const petal=a+tau*n/5;
+   relief(petals,x+.046*Math.cos(petal),z+.046*Math.sin(petal),.048,.022,.034,0xffedc5,0,-petal,.022)}
+  relief(pollen,x,z,.034,.027,.034,0xeeb641,0,0,.043);
+ }
+}
+// Paired paw impressions lead from one stepping stone to the next.
+for(let p=2;p<goal;p++){
+ const v=positions[p],last=positions[p-1],angle=Math.atan2(v.x-last.x,v.z-last.z);
+ for(const offset of [-.045,.045]){
+  const x=(v.x+last.x)/2+offset*Math.cos(angle),z=(v.z+last.z)/2-offset*Math.sin(angle);
+  relief(prints,x,z,.027,.013,.059,0xacc367,0,angle,.016);
+ }
+}
+function addRelief(batch){
+ if(!batch.length)return;
+ const detail=new THREE.InstancedMesh(new THREE.SphereGeometry(1,12,8),surface(0xffffff,.48),batch.length);
+ batch.forEach(([matrix,color],i)=>{detail.setMatrixAt(i,matrix);detail.setColorAt(i,color)});
+ detail.castShadow=true;detail.receiveShadow=true;scene.add(detail);
+}
+[blades,rocks,petals,pollen,prints].forEach(addRelief);
 const knob=new THREE.Group();scene.add(knob);knob.position.y=height(0,0);
 const profile=[[0,0],[.25,0],[.32,.08],[.39,.53],[.38,.61],[.34,.66],[0,.66]].map(([x,y])=>new THREE.Vector2(x,y));
 mesh(new THREE.LatheGeometry(profile,64),surface(0xf98422),knob);
