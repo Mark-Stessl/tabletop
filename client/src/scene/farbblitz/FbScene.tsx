@@ -488,6 +488,9 @@ function Opponent({ p, k, n, current, shown }: { p: farbblitz.ViewPlayer; k: num
 
 // ---------- piles ----------
 const pileSide = new THREE.MeshStandardMaterial({ color: '#efe9de', roughness: 0.8 });
+/** the pile's top face: the card under the lifted top card shows the cover too */
+let pileCap: THREE.MeshStandardMaterial | null = null;
+const pileCapMat = () => (pileCap ??= new THREE.MeshStandardMaterial({ map: backTexture(), roughness: 0.5 }));
 
 /** a diagonal band of light (additive), swept across the top card by scrolling the texture */
 const glintTex = (() => {
@@ -537,7 +540,7 @@ function DrawPile({ count, canDraw, onDraw }: { count: number; canDraw: boolean;
   if (count === 0) return null;
   return (
     <group position={DRAW_POS} rotation={[0, PILE_YAW, 0]} scale={PILE_S}>
-      <mesh geometry={geo} rotation={[-Math.PI / 2, 0, 0]} material={[pileSide, pileSide]} castShadow receiveShadow />
+      <mesh geometry={geo} rotation={[-Math.PI / 2, 0, 0]} material={[pileCapMat(), pileSide]} castShadow receiveShadow />
       {/* the top card on its own, so it can blink and lift */}
       <group ref={lift}>
       <mesh
