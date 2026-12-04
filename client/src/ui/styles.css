@@ -7902,3 +7902,125 @@ p {
     height: 30px;
   }
 }
+
+/* ---------- Stadtgold game HUD in the lobby's town-hall look: navy panels with a gold trim ---------- */
+.sg-game {
+  --hall: #1c2b45;
+  --hall-2: #13203a;
+  --gold: #e0ae3a;
+  --gold-hi: #f7d98a;
+}
+.sg-game :is(.sg-players, .sg-turn, .sg-dock, .sg-dock-tabs, .sg-order, .sg-hand, .sg-limit, .sg-free-hint, .sg-lang, .sg-hand-btn) {
+  border: 2px solid var(--gold);
+  background:
+    repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.02) 0 2px, transparent 2px 36px),
+    linear-gradient(180deg, var(--hall), var(--hall-2));
+  color: #fff8ec;
+  box-shadow:
+    inset 0 0 0 3px var(--hall-2),
+    inset 0 0 0 4px rgba(247, 217, 138, 0.28),
+    0 4px 0 #0b1426,
+    0 18px 36px -18px rgba(0, 0, 0, 0.85);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+.sg-game .sg-players .eyebrow,
+.sg-game .sg-players__count,
+.sg-game .sg-turn__sub,
+.sg-game .sg-turn__hint {
+  color: rgba(247, 217, 138, 0.75);
+}
+.sg-game .sg-players .mono-code,
+.sg-game .sg-player__cash,
+.sg-game .sg-hand-btn strong,
+.sg-game .sg-turn__text {
+  color: var(--gold-hi);
+}
+.sg-game .sg-player__highlight {
+  background: color-mix(in oklab, var(--pc) 28%, var(--hall-2));
+  box-shadow:
+    inset 0 0 0 2px color-mix(in oklab, var(--pc) 70%, var(--gold)),
+    0 0 14px -4px var(--pc);
+}
+/* tabs: gold text, the open one on a gold plate */
+.sg-game .sg-dock-tab {
+  color: rgba(247, 217, 138, 0.8);
+}
+.sg-game .sg-dock-tab[aria-pressed='true'] {
+  color: #2a1c00;
+  background: linear-gradient(180deg, var(--gold-hi), var(--gold));
+  box-shadow: 0 2px 0 #8a5d00;
+}
+@media (hover: hover) and (pointer: fine) {
+  .sg-game .sg-dock-tab:not([aria-pressed='true']):hover {
+    color: var(--gold-hi);
+    background: rgba(247, 217, 138, 0.1);
+  }
+}
+/* the gold coin button, like "Spiel starten" in the lobby */
+.sg-game .btn--primary.sg-btn-gold {
+  border: 0;
+  border-radius: 999px;
+  background: linear-gradient(180deg, var(--gold-hi), var(--gold) 55%, #c98f1c);
+  color: #2a1c00;
+  font-family: var(--font-display);
+  font-weight: 700;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.6),
+    0 4px 0 #8a5d00,
+    0 12px 28px -10px rgba(224, 174, 58, 0.8);
+}
+.sg-game .btn--primary.sg-btn-gold:hover:not(:disabled) {
+  transform: translateY(-1px);
+  filter: brightness(1.06);
+}
+.sg-game .btn--primary.sg-btn-gold:active:not(:disabled) {
+  transform: translateY(2px);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.6), 0 2px 0 #8a5d00;
+}
+.sg-game .sg-turn__btn.btn--secondary,
+.sg-game .sg-turn__btn.btn--ghost {
+  border: 2px solid rgba(247, 217, 138, 0.55);
+  border-radius: 999px;
+  background: linear-gradient(180deg, #24365a, var(--hall-2));
+  color: var(--gold-hi);
+  box-shadow: 0 3px 0 #0b1426;
+}
+.sg-game .sg-turn__btn.btn--secondary:hover,
+.sg-game .sg-turn__btn.btn--ghost:hover {
+  border-color: var(--gold);
+  background: linear-gradient(180deg, #2c4170, #172848);
+}
+.sg-game .sg-die {
+  background: #fffaf0;
+  box-shadow: 0 0 0 2px var(--gold), 0 3px 0 #0b1426;
+}
+.sg-game .sg-hand-btn {
+  border-radius: 999px;
+}
+/* top corner: navy pills with a gold rim, the host chip stays yellow */
+.sg-game .sg-corner :is(.btn, .sound-btn, .leave-btn) {
+  border: 2px solid var(--gold);
+  border-radius: 999px;
+  background: linear-gradient(180deg, #24365a, var(--hall-2));
+  color: var(--gold-hi);
+  box-shadow: 0 3px 0 #0b1426, 0 12px 22px -12px rgba(0, 0, 0, 0.8);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+.sg-game .sg-corner :is(.btn, .sound-btn, .leave-btn):hover {
+  background: linear-gradient(180deg, #2c4170, #172848);
+}
+.sg-game .sg-corner .leave-btn:hover,
+.sg-game .sg-corner .leave-btn[data-armed] {
+  color: #fff;
+  border-color: #8f2a21;
+  background: linear-gradient(180deg, #ef5a4c, #cc3a2e);
+}
+.sg-game .sg-corner .host-chip {
+  border: 2px solid #9a6a00;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #ffe066, #ffb800);
+  color: #3a2600;
+  box-shadow: 0 3px 0 #9a6a00;
+}

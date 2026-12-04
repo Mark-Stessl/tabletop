@@ -95,7 +95,6 @@ export function SgLobby({ room, seats, settings, playerId, isHost, hostTab, onPi
   if (count < SG_MIN_PLAYERS) hint = 'Mindestens 2 Spieler – teile den Link oder hol dir einen Bot.';
   else if (missingToken.length) hint = `Noch ohne Figur: ${missingToken.map((s) => s.name).join(', ')}`;
   else hint = `${count} von ${SG_MAX_PLAYERS} Plätzen besetzt – alle haben eine Figur.`;
-  if (me && !me.token) hint = 'Wähl deine Figur mit den Pfeilen unter deinem Sockel (← →).';
 
   return (
     <div className="lobby sg-lobby sgl">

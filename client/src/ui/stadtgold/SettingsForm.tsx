@@ -52,10 +52,6 @@ export function SettingsForm({ settings, readOnly, onChange }: Props) {
           <span className="sg-switch__thumb" />
         </button>
       </div>
-      <SwitchRow id="sg-nobuild" label="Im Gefängnis nicht bauen" checked={h.noBuildInJail} readOnly={readOnly} onChange={(v) => house({ noBuildInJail: v })} />
-      <SwitchRow id="sg-dbl-go" label="Doppeltes Startgeld bei Landung auf Start" hint="Wer genau auf Start landet, bekommt das Startgeld doppelt." checked={h.doubleGoOnLanding} readOnly={readOnly} onChange={(v) => house({ doubleGoOnLanding: v })} />
-      <SwitchRow id="sg-norent" label="Im Gefängnis keine Miete kassieren" checked={h.noRentInJail} readOnly={readOnly} onChange={(v) => house({ noRentInJail: v })} />
-      <SwitchRow id="sg-optauction" label="Nicht gekaufte Straßen überspringen (Versteigerung freiwillig)" checked={h.optionalAuction ?? false} readOnly={readOnly} onChange={(v) => house({ optionalAuction: v })} />
       <SwitchRow id="sg-freebuild" label="Frei bauen (kein gleichmäßiges Bauen nötig)" checked={h.freeBuilding ?? false} readOnly={readOnly} onChange={(v) => house({ freeBuilding: v })} />
       <SelectRow
         id="sg-limit"
