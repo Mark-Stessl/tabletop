@@ -165,6 +165,52 @@ for(let p=1;p<goal;p++){
  const i=Math.max(1,lengths.findIndex(length=>length>=target-1e-8));
  positions[p]=samples[i-1].clone().lerp(samples[i],(target-lengths[i-1])/(lengths[i]-lengths[i-1]));
 }
+// Paint the ground in board coordinates so bare earth follows the actual walking spline.
+const groundArt=document.createElement('canvas'),resolution=1024,extent=10;
+groundArt.width=groundArt.height=resolution;
+const brush=groundArt.getContext('2d'),px=x=>(x/extent+.5)*resolution;
+let seed=59173;
+function rand(){seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296}
+brush.fillStyle='#61843b';brush.fillRect(0,0,resolution,resolution);
+for(let i=0;i<18000;i++){
+ const x=rand()*resolution,y=rand()*resolution,r=2+rand()**3*44;
+ brush.fillStyle=['#a2ac5d24','#355d3529','#828d4725','#bcc16b23'][i%4];
+ brush.beginPath();brush.ellipse(x,y,r,r*.65,rand()*tau,0,tau);brush.fill();
+}
+brush.lineCap='round';brush.lineJoin='round';
+function traceTrail(ctx,width,color){
+ ctx.strokeStyle=color;ctx.lineWidth=width;ctx.beginPath();
+ samples.forEach((v,i)=>i?ctx.lineTo(px(v.x),px(v.z)):ctx.moveTo(px(v.x),px(v.z)));ctx.stroke();
+}
+traceTrail(brush,61,'#788044');traceTrail(brush,52,'#978457');traceTrail(brush,43,'#ac9266');
+for(let i=0;i<24000;i++){
+ const v=samples[Math.floor(rand()*samples.length)],a=rand()*tau,r=rand()*.32;
+ brush.fillStyle=['#54482e55','#c0ab7c99','#bba67c88','#7f794d99'][i%4];
+ brush.fillRect(px(v.x+r*Math.cos(a)),px(v.z+r*Math.sin(a)),1+rand()*2.9,1+rand()*1.7);
+}
+const turfMap=new THREE.CanvasTexture(groundArt);turfMap.colorSpace=THREE.SRGBColorSpace;turfMap.anisotropy=Math.min(8,gl.capabilities.getMaxAnisotropy());
+const groundUV=[];for(let i=0;i<vertices.length;i+=3)groundUV.push(vertices[i]/extent+.5,.5-vertices[i+2]/extent);
+hill.setAttribute('uv',new THREE.Float32BufferAttribute(groundUV,2));grass.color.setHex(0xffffff);grass.map=turfMap;grass.roughness=.97;grass.bumpMap=turfMap;grass.bumpScale=.035;
+// A distance mask keeps grass out of the worn track and the trap sockets.
+const mask=document.createElement('canvas');mask.width=mask.height=resolution;
+const pen=mask.getContext('2d');pen.lineCap='round';traceTrail(pen,56,'white');
+const coverage=pen.getImageData(0,0,resolution,resolution).data;
+const stalks=[],shades=[],c=new THREE.Color();
+for(let i=0;i<23000;i++){
+ const a=tau*rand(),r=Math.sqrt(rand())*.993,x=4.15*edge(a)*r*Math.cos(a),z=3.15*edge(a)*r*Math.sin(a);
+ if(x*x+z*z<.21||coverage[(Math.floor(px(z))*resolution+Math.floor(px(x)))*4+3]>100)continue;
+ const turf=height(x,z)-.014,wind=.035*Math.sin(x*2+z),tint=rand();
+ for(let j=0;j<3;j++){
+  const heading=rand()*tau,dx=Math.cos(heading),dz=Math.sin(heading),w=.008+rand()*.011;
+  const h=.045+rand()*.095,bend=.018+rand()*.043,bx=x+j*.008,bz=z+j*.007;
+  stalks.push(bx-dz*w,turf,bz+dx*w,bx+dz*w,turf,bz-dx*w,bx+dx*bend+wind,turf+h,bz+dz*bend);
+  c.setHSL(.204+tint*.046,.40+tint*.16,.32+tint*.12,THREE.SRGBColorSpace);
+  for(let k=0;k<2;k++)shades.push(c.r,c.g,c.b);
+  c.setHSL(.195+tint*.046,.44,.46+tint*.13,THREE.SRGBColorSpace);shades.push(c.r,c.g,c.b);
+ }
+}
+const meadow=new THREE.BufferGeometry();meadow.setAttribute('position',new THREE.Float32BufferAttribute(stalks,3));meadow.setAttribute('color',new THREE.Float32BufferAttribute(shades,3));
+const grassBlades=new THREE.Mesh(meadow,new THREE.MeshBasicMaterial({vertexColors:true,side:THREE.DoubleSide}));grassBlades.raycast=()=>{};scene.add(grassBlades);
 grass.onBeforeCompile=s=>{s.vertexShader='varying vec3 ground;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nground=position;');s.fragmentShader='varying vec3 ground;\n'+s.fragmentShader.replace('#include <clipping_planes_fragment>','#include <clipping_planes_fragment>\n'+positions.slice(1).map(v=>'if(distance(ground.xz,vec2('+v.x.toFixed(5)+','+v.z.toFixed(5)+')) < 0.202) discard;').join('\n'))};
 grass.side=THREE.DoubleSide;mesh(hill,grass);
 const skirtPoints=vertices.slice(-145*3), skirt=[],skirtIdx=[];
@@ -184,18 +230,30 @@ incision([[84,112],[63,147],[21,162]]);
 incision([[238,80],[196,95],[173,131],[184,171],[232,195]]);
 incision([[184,171],[148,195],[138,239]]);
 const stampMap=new THREE.CanvasTexture(stamp);stampMap.colorSpace=THREE.SRGBColorSpace;
-const stoneTop=surface(0xf4dd95,.43);stoneTop.map=stampMap;
-const stoneShape=new THREE.CylinderGeometry(.201,.194,.085,36);
+for(let i=0;i<4200;i++){
+ ink.fillStyle=i%3?'#7b69542b':'#fffbdd68';
+ ink.fillRect(rand()*256,rand()*256,1+rand()*2,1+rand()*2);
+}
+cream.color.setHex(0x95816a);
+const stoneTop=surface(0xc9baa1,.95);stoneTop.map=stampMap;stoneTop.bumpMap=stampMap;stoneTop.bumpScale=.018;
+const stoneShape=new THREE.CylinderGeometry(.204,.197,.078,36);
+const roughEdge=stoneShape.attributes.position;
+for(let i=0;i<roughEdge.count;i++){
+ const x=roughEdge.getX(i),z=roughEdge.getZ(i),a=Math.atan2(z,x);
+ const chip=1+.034*Math.sin(5*a+.8)+.026*Math.cos(3*a);
+ roughEdge.setXYZ(i,x*chip,roughEdge.getY(i)+.004*Math.sin(a*4)*Math.hypot(x,z)/.204,z*chip);
+}
+stoneShape.computeVertexNormals();
 for(let p=1;p<goal;p++){
  const v=positions[p],dx=(height(v.x+.01,v.z)-height(v.x-.01,v.z))/.02,dz=(height(v.x,v.z+.01)-height(v.x,v.z-.01))/.02;
  const pad=mesh(stoneShape,[cream,stoneTop,cream]);pad.position.copy(v);pad.position.y+=.038;pad.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),new THREE.Vector3(-dx,1,-dz).normalize());stones[p]=pad;
  const well=mesh(new THREE.CylinderGeometry(.204,.18,.48,36,1,true),dark);well.position.copy(v);well.position.y-=.20;
  const floor=mesh(new THREE.CylinderGeometry(.19,.19,.02,36),dark);floor.position.copy(v);floor.position.y-=.43;
- if(p>1){const prev=positions[p-1];const neck=new THREE.CatmullRomCurve3([prev,prev.clone().lerp(v,.5),v].map(q=>new THREE.Vector3(q.x,height(q.x,q.z)+.004,q.z)));mesh(new THREE.TubeGeometry(neck,8,.021,7,false),rim)}
+ // The exposed earth between the stones marks the direction of travel.
 }
 // Follow the pitch of the hill with a rolled lip around every trap socket.
 const up=new THREE.Vector3(0,1,0),dummy=new THREE.Object3D();
-const sockets=new THREE.InstancedMesh(new THREE.TorusGeometry(.221,.021,8,36),surface(0x639f37),goal-1);
+const sockets=new THREE.InstancedMesh(new THREE.TorusGeometry(.221,.021,8,36),surface(0x797448,.95),goal-1);
 for(let p=1;p<goal;p++){
  dummy.position.copy(positions[p]);dummy.position.y+=.018;
  dummy.quaternion.copy(stones[p].quaternion);dummy.rotateX(-Math.PI/2);
@@ -247,13 +305,50 @@ function addRelief(batch){
  batch.forEach(([matrix,color],i)=>{detail.setMatrixAt(i,matrix);detail.setColorAt(i,color)});
  detail.castShadow=true;detail.receiveShadow=true;scene.add(detail);
 }
-[blades,rocks,petals,pollen,prints].forEach(addRelief);
+[rocks,petals,pollen].forEach(addRelief);
 const knob=new THREE.Group();scene.add(knob);knob.position.y=height(0,0);
-const profile=[[0,0],[.25,0],[.32,.08],[.39,.53],[.38,.61],[.34,.66],[0,.66]].map(([x,y])=>new THREE.Vector2(x,y));
-mesh(new THREE.LatheGeometry(profile,64),surface(0xf98422),knob);
-const leaf=surface(0x16814c),ball=new THREE.SphereGeometry(1,20,16);
+const skin=document.createElement('canvas');skin.width=512;skin.height=512;
+const sc=skin.getContext('2d'),wash=sc.createLinearGradient(0,0,0,512);
+wash.addColorStop(0,'#de7829');wash.addColorStop(.21,'#ef8830');wash.addColorStop(.68,'#e76a21');wash.addColorStop(1,'#c75820');
+sc.fillStyle=wash;sc.fillRect(0,0,512,512);
+for(let n=0;n<340;n++){
+ const x=rand()*512,y=rand()*512,len=2+rand()**3*55;
+ sc.strokeStyle=n%4?'#a447254a':'#ffc37880';sc.lineWidth=.6+rand()*2.5;
+ sc.beginPath();sc.moveTo(x,y);sc.quadraticCurveTo(x+len*.5,y+rand()*4,x+len,y+1);sc.stroke();
+}
+const rootMap=new THREE.CanvasTexture(skin);rootMap.colorSpace=THREE.SRGBColorSpace;
+const rind=surface(0xffffff,.76);rind.map=rootMap;rind.bumpMap=rootMap;rind.bumpScale=.015;
+const profile=[[0,0],[.12,.01],[.19,.12],[.23,.23],[.255,.32],[.27,.34],[.285,.44],[.322,.55],[.35,.67],[.34,.73],[.30,.78],[.22,.805],[0,.81]];
+const root=new THREE.LatheGeometry(profile.map(([r,y])=>new THREE.Vector2(r,y)),64);
+const rootPos=root.attributes.position;
+for(let i=0;i<rootPos.count;i++){
+ const x=rootPos.getX(i),z=rootPos.getZ(i),y=rootPos.getY(i),a=Math.atan2(z,x);
+ const k=1+.025*Math.sin(a*5+y*4)+.017*Math.cos(a*3-y*5);
+ rootPos.setXYZ(i,x*k+.035*Math.sin(y*4),y,z*k);
+}
+root.computeVertexNormals();mesh(root,rind,knob);
+const ball=new THREE.SphereGeometry(1,20,16);
 function oval(parent,mat,x,y,z,w,h,d){const m=mesh(ball,mat,parent);m.position.set(x,y,z);m.scale.set(w,h,d);return m}
-for(let i=0;i<10;i++){const a=i*tau/10;oval(knob,leaf,.225*Math.cos(a),.69,.225*Math.sin(a),.086,.16,.086)}
+const fern=[],fernColors=[],stemMat=surface(0x52863a,.87);
+function leaflet(v,angle,length,width,tint){
+ const dx=Math.cos(angle),dz=Math.sin(angle),mid=v.clone().add(new THREE.Vector3(dx*length*.46,.035,dz*length*.46));
+ const tip=v.clone().add(new THREE.Vector3(dx*length,.06,dz*length));
+ const left=mid.clone().add(new THREE.Vector3(-dz*width,-.009,dx*width)),right=mid.clone().add(new THREE.Vector3(dz*width,-.009,-dx*width));
+ for(const pt of [v,left,tip,v,tip,right]){fern.push(pt.x,pt.y,pt.z);fernColors.push(tint.r,tint.g,tint.b)}
+}
+for(let n=0;n<13;n++){
+ const a=n*2.39996,reach=.24+rand()*.35,h=.38+rand()*.33;
+ const stem=t=>new THREE.Vector3(Math.cos(a)*(.10+reach*t),.78+h*t+.12*Math.sin(Math.PI*t),Math.sin(a)*(.10+reach*t));
+ const curve=new THREE.CatmullRomCurve3([stem(0),stem(.33),stem(.67),stem(1)]);
+ mesh(new THREE.TubeGeometry(curve,10,.011,5,false),stemMat,knob);
+ for(let j=1;j<=7;j++)for(const d of [-1,1]){
+  const t=j/8,v=stem(t),dir=a+d*.95,len=.135*(1-.65*t);
+  for(let l=0;l<3;l++){const base=v.clone().add(new THREE.Vector3(Math.cos(dir)*len*l*.30,.016*l,Math.sin(dir)*len*l*.30));
+   leaflet(base,dir+d*(l%2?.64:-.35),len*(1-l*.12),.018,new THREE.Color().setHSL(.23+rand()*.055,.44,.28+rand()*.11))}
+ }
+}
+const fronds=new THREE.BufferGeometry();fronds.setAttribute('position',new THREE.Float32BufferAttribute(fern,3));fronds.setAttribute('color',new THREE.Float32BufferAttribute(fernColors,3));fronds.computeVertexNormals();
+mesh(fronds,new THREE.MeshStandardMaterial({vertexColors:true,side:THREE.DoubleSide,roughness:.88}),knob);
 const pawns=[],mats=colors.map(c=>surface(c,.23));
 const baseShape=new THREE.LatheGeometry([
  [0,0],[.151,0],[.166,.013],[.166,.031],[.15,.048],[.127,.052],[0,.052]
