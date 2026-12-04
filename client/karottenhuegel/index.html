@@ -83,28 +83,115 @@ mesh(new THREE.LatheGeometry(profile,64),surface(0xf98422),knob);
 const leaf=surface(0x16814c),ball=new THREE.SphereGeometry(1,20,16);
 function oval(parent,mat,x,y,z,w,h,d){const m=mesh(ball,mat,parent);m.position.set(x,y,z);m.scale.set(w,h,d);return m}
 for(let i=0;i<10;i++){const a=i*tau/10;oval(knob,leaf,.225*Math.cos(a),.69,.225*Math.sin(a),.086,.16,.086)}
-const pawns=[],mats=colors.map(c=>surface(c));
-function pawn(k,i){const g=new THREE.Group();scene.add(g);const m=mats[k];
- mesh(new THREE.CylinderGeometry(.135,.15,.043,28),m,g);
- oval(g,m,0,.13,0,.10,.135,.11);oval(g,m,0,.28,.035,.092,.096,.086);
- for(const dir of [-1,1]){oval(g,m,dir*.045,.398,.018,.032,.093,.028).rotation.z=-dir*.15;oval(g,m,dir*.065,.055,.07,.054,.04,.067)}
- oval(g,m,0,.115,-.106,.054,.058,.052);g.userData={k,i};return g}
-let yaw=.14,pitch=.86,distance=11.6,pointer=null;
+const pawns=[],mats=colors.map(c=>surface(c,.23));
+const baseShape=new THREE.LatheGeometry([
+ [0,0],[.151,0],[.166,.013],[.166,.031],[.15,.048],[.127,.052],[0,.052]
+].map(([x,y])=>new THREE.Vector2(x,y)),40);
+const eyeMat=surface(0x302439,.19);
+function pawn(k,i){
+ const g=new THREE.Group(),plastic=mats[k];
+ scene.add(g);g.userData={k,i};g.rotation.y=.48;
+ mesh(baseShape,plastic,g);
+ oval(g,plastic,0,.19,-.02,.108,.16,.12).rotation.x=.12;
+ oval(g,plastic,0,.345,.034,.105,.106,.10);
+ oval(g,plastic,0,.318,.118,.074,.053,.064);
+ oval(g,plastic,0,.332,.173,.027,.02,.018);
+ oval(g,plastic,0,.15,-.144,.063,.068,.058);
+ for(const d of [-1,1]){
+  const ear=oval(g,plastic,d*.047,.505,.01,.038,.145,.029);
+  ear.rotation.z=-d*.19;ear.rotation.x=-.13;
+  oval(g,plastic,d*.081,.13,-.055,.065,.09,.093);
+  oval(g,plastic,d*.073,.076,.087,.054,.032,.097);
+  oval(g,plastic,d*.068,.214,.079,.037,.067,.039).rotation.z=d*.22;
+  oval(g,eyeMat,d*.073,.366,.099,.014,.017,.012);
+ }
+ return g;
+}
+
+// Draw the printed artwork once; the deck and discard are textured solid cards.
+function cardPrint(value){
+ const sheet=document.createElement('canvas');sheet.width=256;sheet.height=352;
+ const c=sheet.getContext('2d');
+ function ellipse(x,y,rx,ry,angle,color){
+  c.fillStyle=color;c.beginPath();c.ellipse(x,y,rx,ry,angle,0,Math.PI*2);c.fill();
+ }
+ function carrot(x,y,size){
+  c.save();c.translate(x,y);c.scale(size,size);c.rotate(.32);
+  for(const angle of [-.65,0,.65]){c.save();c.rotate(angle);ellipse(0,-39,8,22,0,'#35834c');c.restore()}
+  c.fillStyle='#ff892b';c.beginPath();c.moveTo(-22,-25);c.quadraticCurveTo(-31,-42,0,-40);c.quadraticCurveTo(32,-40,24,-19);c.quadraticCurveTo(12,26,-2,49);c.quadraticCurveTo(-9,55,-22,-25);c.fill();
+  c.strokeStyle='#c96425';c.lineWidth=3;
+  for(let n=0;n<3;n++){c.beginPath();c.moveTo(-18+n*4,-19+n*17);c.lineTo(-5+n*3,-16+n*17);c.stroke()}
+  c.restore();
+ }
+ c.fillStyle='#fff9e9';c.fillRect(0,0,256,352);
+ c.save();c.beginPath();c.roundRect(10,10,236,332,15);c.clip();
+ if(value===null){
+  c.fillStyle='#24799b';c.fillRect(0,0,256,352);
+  for(let row=0;row<8;row++)for(let col=-1;col<6;col++){
+   c.globalAlpha=.55;carrot(28+col*58+(row%2)*29,18+row*50,.35);
+  }
+ }else{
+  c.fillStyle='#c5e8e8';c.fillRect(0,0,256,352);
+  ellipse(56,247,205,61,-.12,'#8abf69');ellipse(201,262,175,59,.07,'#67a753');
+  if(value===0){carrot(130,152,1.52)}
+  else{
+   const fur='#f7f1df',shade='#d4cbb9';
+   ellipse(92,181,39,22,-.28,shade);ellipse(70,206,34,11,-.31,shade);
+   ellipse(119,164,50,33,-.46,fur);ellipse(72,159,16,15,0,fur);
+   ellipse(147,171,29,10,-.27,fur);ellipse(162,125,31,29,0,fur);
+   ellipse(139,89,10,37,-.69,shade);ellipse(157,83,10,39,-.27,fur);
+   ellipse(156,82,4,26,-.27,'#efaeb2');ellipse(180,134,15,10,0,fur);
+   ellipse(172,121,4,5,0,'#28332e');ellipse(192,131,4,3,0,'#bd7980');
+  }
+  c.fillStyle='#fff7e2';c.fillRect(0,265,256,87);
+  if(value){for(let i=0;i<value;i++){
+   const x=128+(i-(value-1)/2)*51;ellipse(x,304,16,16,0,'#bd8b35');ellipse(x,301,15,15,0,'#f3c856');
+  }}else{c.fillStyle='#447653';c.font='bold 34px system-ui';c.textAlign='center';c.fillText('DREHEN',128,318)}
+ }
+ c.restore();const texture=new THREE.CanvasTexture(sheet);texture.colorSpace=THREE.SRGBColorSpace;
+ texture.anisotropy=Math.min(8,gl.capabilities.getMaxAnisotropy());return texture;
+}
+const cardWidth=.95,cardHeight=1.31,cardRadius=.067;
+const outline=new THREE.Shape(),w=cardWidth/2,h=cardHeight/2,r=cardRadius;
+outline.moveTo(-w+r,-h);outline.lineTo(w-r,-h);outline.quadraticCurveTo(w,-h,w,-h+r);
+outline.lineTo(w,h-r);outline.quadraticCurveTo(w,h,w-r,h);outline.lineTo(-w+r,h);
+outline.quadraticCurveTo(-w,h,-w,h-r);outline.lineTo(-w,-h+r);outline.quadraticCurveTo(-w,-h,-w+r,-h);
+const stock=new THREE.ExtrudeGeometry(outline,{depth:.014,bevelEnabled:false});
+const faceShape=new THREE.ShapeGeometry(outline),uv=faceShape.attributes.uv;
+for(let i=0;i<uv.count;i++)uv.setXY(i,uv.getX(i)/cardWidth+.5,uv.getY(i)/cardHeight+.5);
+const backs=new THREE.MeshStandardMaterial({map:cardPrint(null),roughness:.65});
+const faces=[0,1,2,3].map(n=>new THREE.MeshStandardMaterial({map:cardPrint(n),roughness:.65}));
+const paper=surface(0xffefd8,.8),paperEdge=surface(0xdfcfaf,.8);
+const deckGroup=new THREE.Group();scene.add(deckGroup);deckGroup.position.set(4.85,.01,.77);deckGroup.rotation.y=-.12;
+for(let i=0;i<10;i++){
+ const layer=mesh(stock,i%2?paper:paperEdge,deckGroup);layer.rotation.x=-Math.PI/2;
+ layer.position.set(Math.sin(i)*.005,i*.016,0);
+}
+function printedFace(parent,material,y){
+ const plane=mesh(faceShape,material,parent);plane.rotation.x=-Math.PI/2;plane.position.y=y;return plane;
+}
+printedFace(deckGroup,backs,.161);
+const discard=new THREE.Group();scene.add(discard);discard.position.set(4.85,.024,2.31);discard.rotation.y=.08;
+mesh(stock,paper,discard).rotation.x=-Math.PI/2;
+const discardPrint=printedFace(discard,faces[0],.016);
+let yaw=.14,pitch=.86,distance=13.45,pointer=null;
 const ray=new THREE.Raycaster();
 function frame(){const w=canvas.clientWidth,h=canvas.clientHeight;if(!w||!h)return;
  gl.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();const d=distance*Math.max(1,1.52/camera.aspect);
  camera.position.set(d*Math.sin(yaw)*Math.cos(pitch),.58+d*Math.sin(pitch),d*Math.cos(yaw)*Math.cos(pitch));camera.lookAt(0,.58,.25);gl.render(scene,camera)}
 function paint(){for(let p=1;p<goal;p++)stones[p].visible=!traps[rotation%traps.length].includes(p);
+ discard.visible=card!==null;
+ if(discard.visible)discardPrint.material=faces[card];
  knob.rotation.y=rotation*.58;
  pieces.forEach((team,k)=>team.forEach((p,i)=>{const index=k*4+i,g=pawns[index]??(pawns[index]=pawn(k,i));g.visible=p>=0;
- if(p===0)g.position.set((k-(pieces.length-1)/2)*1.6+(i-1.5)*.32,.04,3.55);
+ if(p===0)g.position.set((k-(pieces.length-1)/2)*1.6+(i-1.5)*.36,.04,3.55);
  else if(p===goal)g.position.set(0,knob.position.y+.83,0);
  else if(p>0){g.position.copy(positions[p]);g.position.y+=.11}
  }));for(const g of pawns.slice(pieces.length*4))g.visible=false;frame()}
 canvas.onpointerdown=e=>{canvas.setPointerCapture(e.pointerId);pointer={x:e.clientX,y:e.clientY,yaw,pitch,moved:false}};
 canvas.onpointermove=e=>{if(!pointer)return;const x=e.clientX-pointer.x,y=e.clientY-pointer.y;if(Math.hypot(x,y)>4)pointer.moved=true;if(pointer.moved){yaw=pointer.yaw-x*.009;pitch=Math.max(.31,Math.min(1.38,pointer.pitch+y*.007));frame()}};
 canvas.onpointercancel=()=>pointer=null;
-canvas.onpointerup=e=>{if(!pointer)return;const tap=!pointer.moved;pointer=null;if(!tap)return;const b=canvas.getBoundingClientRect();ray.setFromCamera(new THREE.Vector2(2*(e.clientX-b.left)/b.width-1,1-2*(e.clientY-b.top)/b.height),camera);const hit=ray.intersectObjects(scene.children.filter(o=>o.visible),true)[0];if(!hit)return;let o=hit.object;while(o){if(o===knob&&phase==='twist')return twist();if(o.userData.k===turn)return move(o.userData.i);o=o.parent}};
+canvas.onpointerup=e=>{if(!pointer)return;const tap=!pointer.moved;pointer=null;if(!tap)return;const b=canvas.getBoundingClientRect();ray.setFromCamera(new THREE.Vector2(2*(e.clientX-b.left)/b.width-1,1-2*(e.clientY-b.top)/b.height),camera);const hit=ray.intersectObjects(scene.children.filter(o=>o.visible),true)[0];if(!hit)return;let o=hit.object;while(o){if(o===deckGroup&&phase==='draw')return draw();if(o===knob&&phase==='twist')return twist();if(o.userData.k===turn)return move(o.userData.i);o=o.parent}};
 canvas.onwheel=e=>{e.preventDefault();distance=Math.max(8,Math.min(16,distance+Math.sign(e.deltaY)*.45));frame()};
 new ResizeObserver(frame).observe(canvas);
 function render(){paint();$('face').textContent=card===null?'🐇 Hasenkarten':card?'🐇 '+card+(card===1?' Schritt':' Schritte'):'🥕 Karottenkarte';$('draw').disabled=!['draw','twist'].includes(phase);$('draw').textContent=phase==='twist'?'Karotte drehen':'Karte ziehen';$('status').textContent=notice+(phase==='end'?(winner===null?'Alle Hasen sind gefallen.':names[winner]+' gewinnt!'):names[turn]+' ist dran. '+({move:'Wähle einen Hasen.',twist:'Dreh die Karotte.',draw:'Zieh eine Karte.'}[phase]));$('choices').replaceChildren();if(phase==='move')pieces[turn].forEach((p,i)=>{const b=document.createElement('button');b.disabled=p<0;b.textContent='Hase '+(i+1)+' · '+(p<0?'raus':p?'Feld '+p:'Start');b.onclick=()=>move(i);$('choices').append(b)})}
