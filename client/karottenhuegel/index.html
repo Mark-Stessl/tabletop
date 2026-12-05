@@ -132,7 +132,79 @@ function surface(color,roughness=.38){return new THREE.MeshStandardMaterial({col
 function mesh(shape,mat,parent=scene){const m=new THREE.Mesh(shape,mat);parent.add(m);m.castShadow=true;m.receiveShadow=true;return m}
 const wood=surface(0xd8af80,.76);
 wood.onBeforeCompile=s=>{s.vertexShader='varying vec3 plank;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nplank=position;');s.fragmentShader='varying vec3 plank;\n'+s.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\nfloat g=plank.y*19.+sin(plank.x*.6+plank.y)*.9; diffuseColor.rgb*=.97+.026*sin(g)+.016*sin(g*5.7);')};
-const table=mesh(new THREE.PlaneGeometry(90,90),wood);table.rotation.x=-Math.PI/2;
+const table=mesh(new THREE.PlaneGeometry(13,9.2),wood);table.rotation.x=-Math.PI/2;
+// Furniture is scenery: pointer picking belongs to the tabletop and its pieces.
+const nursery=new THREE.Group();scene.add(nursery);
+const nurseryMaterials=new Map(),unitBox=new THREE.BoxGeometry(1,1,1),roundToy=new THREE.SphereGeometry(1,18,14);
+function furnishing(shape,color,x,y,z,w,h,d,parent=nursery){
+ if(!nurseryMaterials.has(color))nurseryMaterials.set(color,surface(color,.84));
+ const item=mesh(shape,nurseryMaterials.get(color),parent);
+ item.position.set(x,y,z);item.scale.set(w,h,d);item.raycast=()=>{};return item;
+}
+const block=(...args)=>furnishing(unitBox,...args),soft=(...args)=>furnishing(roundToy,...args);
+block(0xb68b67,0,-.12,0,13,.22,9.2);
+for(const x of [-5.9,5.9])for(const z of [-4,4])block(0x986c4c,x,-1.47,z,.26,2.7,.26);
+block(0xc9a886,0,-2.91,0,32,.16,30);
+const roomWalls=[];
+function wall(x,z,angle,width,color){
+ const side=new THREE.Group();side.position.set(x,-2.83,z);side.rotation.y=angle;nursery.add(side);
+ block(color,0,4,-.08,width,8,.14,side);
+ block(0xa6c2b1,0,1.14,.015,width,2.28,.08,side);
+ block(0xf5dfb6,0,2.28,.1,width,.10,.15,side);
+ block(0xf4deba,0,.14,.12,width,.28,.18,side);
+ roomWalls.push(side);return side;
+}
+const backWall=wall(0,-7.2,0,24,0xf2deb3),leftWall=wall(-12,0,Math.PI/2,16,0xe9d5b9);
+const rightWall=wall(12,0,-Math.PI/2,16,0xf3dcbd),frontWall=wall(0,8.5,Math.PI,24,0xf1dfbd);
+// Blue sky, drifting clouds and garden trees drawn behind a wooden sash.
+const skyArt=document.createElement('canvas');skyArt.width=512;skyArt.height=320;
+const skyBrush=skyArt.getContext('2d'),skyWash=skyBrush.createLinearGradient(0,0,0,320);
+skyWash.addColorStop(0,'#83c8e8');skyWash.addColorStop(1,'#e7f2d0');skyBrush.fillStyle=skyWash;skyBrush.fillRect(0,0,512,320);
+function skyOval(x,y,w,h,color){skyBrush.fillStyle=color;skyBrush.beginPath();skyBrush.ellipse(x,y,w,h,0,0,Math.PI*2);skyBrush.fill()}
+skyOval(384,55,26,26,'#ffecac');
+for(const [x,y] of [[62,61],[219,93],[463,120]])for(let i=0;i<3;i++)skyOval(x+i*18,y-Math.sin(i)*7,23,11,'#f8fcf0');
+for(let i=0;i<10;i++)skyOval(i*64,300+35*Math.cos(i),86,72,'#aecaa0');
+for(let i=0;i<6;i++)skyOval(i*100,325+26*Math.sin(i),74,80,'#80aa83');
+const skyTexture=new THREE.CanvasTexture(skyArt);skyTexture.colorSpace=THREE.SRGBColorSpace;
+function windowFrame(parent,cx){
+ const y=4.18,w=4.5,h=2.7;
+ const pane=mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshBasicMaterial({map:skyTexture}),parent);pane.position.set(cx,y,.14);pane.castShadow=false;pane.raycast=()=>{};
+ for(const dx of [-w/2,0,w/2])block(0xffefd0,cx+dx,y,.24,.093,h+.16,.17,parent);
+ for(const dy of [-h/2,0,h/2])block(0xffefd0,cx,y+dy,.24,w+.15,.085,.17,parent);
+ block(0xb99365,cx,y-h/2-.07,.32,w+.52,.16,.51,parent);
+}
+windowFrame(backWall,-2.5);windowFrame(frontWall,3);
+function bookcase(parent,cx){
+ const w=3.65;
+ for(const x of [-w/2,w/2])block(0xb8885b,cx+x,1.6,.59,.13,3.2,1.03,parent);
+ block(0xc29d79,cx,1.56,.19,w,3.05,.10,parent);
+ for(const y of [.23,1.63,3.17])block(0xe4c49b,cx,y,.62,w+.25,.13,1.12,parent);
+ const palette=[0xc67560,0xe2bf67,0x679a90,0x829cbb,0xb38b9b];
+ for(let i=0;i<8;i++){const h=.60+.32*Math.abs(Math.sin(i*2));const x=cx-w*.44+i*.20;
+ block(palette[i%5],x,1.70+h/2,.83,.16,h,.55,parent);block(0xf1dec1,x,1.83,.111+1,.12,.045,.02,parent)}
+ for(let i=0;i<3;i++){const x=cx+(i-1)*1.06;block(palette[i+2],x,.70,.70,.92,.78,.72,parent);block(0xe4dac1,x,.82,1.07,.27,.09,.04,parent)}
+ // A teddy on the shelf makes its scale immediately recognisable.
+ const x=cx+.9;
+ soft(0xb88965,x,3.57,.69,.32,.38,.26,parent);soft(0xc29670,x,4.03,.69,.32,.29,.26,parent);
+ for(const side of [-1,1]){soft(0xb88965,x+side*.25,4.24,.68,.13,.14,.10,parent);soft(0x4b3932,x+side*.10,4.07,.925,.029,.032,.024,parent);soft(0xae805f,x+side*.28,3.61,.71,.12,.22,.11,parent);soft(0xb88965,x+side*.19,3.32,.82,.16,.12,.17,parent)}
+ soft(0xe3c39b,x,3.94,.93,.14,.10,.073,parent);soft(0x513b30,x,3.98,.997,.053,.036,.027,parent);
+}
+bookcase(backWall,3.32);bookcase(rightWall,-2.5);
+function pennants(parent,cx,y){
+ const hues=[0xd58a70,0xd1ae5e,0x83a59b,0x91aaca,0xc3a3b0];
+ const pts=[];
+ for(let i=0;i<=16;i++){const t=i/16;pts.push(new THREE.Vector3(cx-2.6+t*5.2,y-.32*Math.sin(Math.PI*t),.30))}
+ const string=mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts),20,.014,5,false),surface(0xa08263),parent);string.raycast=()=>{};
+ for(let i=0;i<8;i++){const start=pts[i*2],end=pts[i*2+1],geometry=new THREE.BufferGeometry();
+ geometry.setAttribute('position',new THREE.Float32BufferAttribute([start.x,start.y,.30,(start.x+end.x)/2,start.y-.42,.33,end.x,end.y,.30],3));geometry.computeVertexNormals();
+ const flag=mesh(geometry,surface(hues[i%5]),parent);flag.raycast=()=>{}}
+}
+pennants(backWall,3.35,5.05);pennants(leftWall,-1,4.25);pennants(frontWall,-3,4.4);
+// Hide the wall behind the viewer when the orbit camera moves outside the room.
+function roomView(){for(const side of roomWalls){
+ const dx=camera.position.x-side.position.x,dz=camera.position.z-side.position.z;
+ side.visible=dx*Math.sin(side.rotation.y)+dz*Math.cos(side.rotation.y)>1.2;
+}}
 const grass=surface(0x61ae38),cream=surface(0xf1df92),rim=surface(0x507e30);
 const tau=2*Math.PI;
 function edge(a){return 1+.067*Math.sin(3*a+.4)+.039*Math.cos(5*a-.2)}
@@ -551,11 +623,11 @@ const flyingCard=new THREE.Group();scene.add(flyingCard);flyingCard.visible=fals
 mesh(stock,paper,flyingCard).rotation.x=-Math.PI/2;
 const flyingPrint=printedFace(flyingCard,faces[0],.016);
 const underside=printedFace(flyingCard,backs,-.002);underside.rotation.x=Math.PI/2;
-let yaw=.14,pitch=.86,distance=13.45,pointer=null;
+let yaw=.14,pitch=.52,distance=14.3,pointer=null;
 const ray=new THREE.Raycaster();
 function frame(){const w=canvas.clientWidth,h=canvas.clientHeight;if(!w||!h)return;
  gl.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();const d=distance*Math.max(1,1.52/camera.aspect);
- camera.position.set(d*Math.sin(yaw)*Math.cos(pitch),.58+d*Math.sin(pitch),d*Math.cos(yaw)*Math.cos(pitch));camera.lookAt(0,.58,.25);camera.updateMatrixWorld();
+ camera.position.set(d*Math.sin(yaw)*Math.cos(pitch),.58+d*Math.sin(pitch),d*Math.cos(yaw)*Math.cos(pitch));camera.lookAt(0,.58,.25);camera.updateMatrixWorld();roomView();
  const pixelScale=2*Math.tan(THREE.MathUtils.degToRad(camera.fov/2))/h;
  for(const sign of landmarks){
   const depth=-sign.position.clone().applyMatrix4(camera.matrixWorldInverse).z;
@@ -589,7 +661,7 @@ canvas.onpointercancel=e=>{if(pointer?.id===e.pointerId)pointer=null};
 canvas.onpointerup=e=>{if(!pointer||pointer.id!==e.pointerId)return;const tap=!pointer.moved;pointer=null;if(!tap)return;const b=canvas.getBoundingClientRect();ray.setFromCamera(new THREE.Vector2(2*(e.clientX-b.left)/b.width-1,1-2*(e.clientY-b.top)/b.height),camera);const hits=ray.intersectObjects(scene.children.filter(o=>o.visible),true);const solid=hits.find(h=>!h.object.isSprite);const hit=solid?.object.parent?.userData.k!==undefined?solid:hits[0];if(!hit)return;let o=hit.object;while(o){if(o===deckGroup&&phase==='draw')return draw();if(o===knob&&phase==='twist')return twist();if(o.userData.k===turn)return move(o.userData.i);o=o.parent}};
 function zoomBy(amount){distance=Math.max(8,Math.min(16,distance+amount));frame()}
 $('near').onclick=()=>zoomBy(-1.3);$('far').onclick=()=>zoomBy(1.3);
-$('homeView').onclick=()=>{yaw=.14;pitch=.86;distance=13.45;frame()};
+$('homeView').onclick=()=>{yaw=.14;pitch=.52;distance=14.3;frame()};
 canvas.onwheel=e=>{e.preventDefault();zoomBy(Math.sign(e.deltaY)*.45)};
 new ResizeObserver(frame).observe(canvas);
 function updateRoster(){
