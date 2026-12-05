@@ -70,7 +70,7 @@ export function App() {
           : r.state?.phase === 'lobby'
             ? 'lobby'
             : 'game';
-  const showBackdrop = screen !== 'game' && screen !== 'sgGame' && screen !== 'fbGame' && screen !== 'hpGame';
+  const showBackdrop = screen !== 'game' && screen !== 'sgGame' && screen !== 'fbGame' && screen !== 'hpGame' && screen !== 'hpLobby';
   const leave = () => {
     r.leave();
     setInvite(null);

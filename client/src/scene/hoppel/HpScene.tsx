@@ -16,7 +16,6 @@ import layout from './layout.json';
 import { play } from '../../audio/sound';
 import { CARD_H, CARD_W, cardCanvas } from './cardArt';
 // Poly Haven (CC0) surface detail for the sawn tops and the bark
-import woodNorUrl from './textures/fine_grained_wood_nor_gl_1k.jpg?url';
 import barkNorUrl from './textures/bark_brown_02_nor_gl_1k.jpg?url';
 import barkRoughUrl from './textures/bark_brown_02_rough_1k.jpg?url';
 
@@ -49,6 +48,14 @@ const NORMALS = layout.normals.map(V);
 const ACORN = V(layout.acorn);
 const TOP_SPOT = V(layout.topSpot);
 const MEADOW_R = 0.465;
+/** the trail from space k to k + 1 (0: from the table, 24: to the acorn) */
+const LEGS = (layout.legs as number[][][]).map((l) => l.map(V));
+/** the way a rabbit hops from `from` to `to` along the trail, starting where it stands */
+function trailPath(from: number, to: number, start: THREE.Vector3): THREE.Vector3[] {
+  const pts = [start.clone()];
+  for (let k = from; k < to && k < LEGS.length; k++) pts.push(...LEGS[k]!.slice(k === 0 ? 0 : 1));
+  return pts;
+}
 const SEAT_R = 0.98;
 const DECK_POS = new THREE.Vector3(-0.43, TABLE_Y, 0.4);
 const DISCARD_POS = new THREE.Vector3(0.43, TABLE_Y, 0.4);
@@ -101,13 +108,87 @@ const detail = (url: string) => {
   t.anisotropy = 8;
   return t;
 };
-const topsMat = vcol({ roughness: 0.9, normalMap: detail(woodNorUrl), normalScale: new THREE.Vector2(0.8, 0.8) });
+/** sawn end grain over the whole stump (the tops' UVs are centred on its heart): growth rings, rays and drying cracks */
+const endGrain = (() => {
+  const S = 2048;
+  const c = document.createElement('canvas');
+  c.width = c.height = S;
+  const g = c.getContext('2d')!;
+  const img = g.createImageData(S, S);
+  const d = img.data;
+  // a little smooth value noise
+  const rnd = (i: number) => {
+    const x = Math.sin(i * 127.1 + 311.7) * 43758.5453;
+    return x - Math.floor(x);
+  };
+  const vn = (x: number) => {
+    const i = Math.floor(x);
+    const f = x - i;
+    const u = f * f * (3 - 2 * f);
+    return rnd(i) * (1 - u) + rnd(i + 1) * u;
+  };
+  const px = 0.68 / S; // metres per pixel
+  for (let y = 0; y < S; y++) {
+    for (let x = 0; x < S; x++) {
+      const dx = (x - S / 2) * px;
+      const dy = (y - S / 2) * px;
+      const r = Math.hypot(dx, dy);
+      const a = Math.atan2(dy, dx);
+      const wob = 0.0025 * (vn(a * 3 + 10) - 0.5) + 0.0012 * (vn(a * 11 + r * 40) - 0.5);
+      const ring = (r + wob) / 0.0042;
+      const f = ring - Math.floor(ring);
+      // early wood light, late wood a darker line
+      let v = 0.9 + 0.1 * f - 0.2 * Math.pow(Math.max(0, 1 - Math.abs(f - 0.92) / 0.08), 2);
+      v *= 0.97 + 0.03 * vn(a * 90 + Math.floor(ring) * 7.3); // faint rays
+      v *= 0.96 + 0.04 * vn(r * 900 + a * 3);
+      const k = (y * S + x) * 4;
+      const o = Math.round(255 * Math.min(1, v));
+      d[k] = o;
+      d[k + 1] = Math.round(o * 0.97);
+      d[k + 2] = Math.round(o * 0.93);
+      d[k + 3] = 255;
+    }
+  }
+  g.putImageData(img, 0, 0);
+  // drying cracks running out from the heart and in from the rims
+  g.lineCap = 'round';
+  let seed = 7;
+  const rr = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  for (let i = 0; i < 26; i++) {
+    const a = rr() * Math.PI * 2;
+    const r0 = i < 6 ? 0.002 : [0.105, 0.205, 0.31][i % 3]! - 0.004;
+    const len = (i < 6 ? 0.02 + rr() * 0.04 : -(0.012 + rr() * 0.03));
+    g.strokeStyle = 'rgba(70,40,20,0.75)';
+    g.beginPath();
+    let ang = a;
+    for (let t = 0; t <= 1.0001; t += 0.1) {
+      const r = r0 + len * t;
+      ang += (rr() - 0.5) * 0.02;
+      const X = S / 2 + (Math.cos(ang) * r) / px;
+      const Y = S / 2 + (Math.sin(ang) * r) / px;
+      g.lineWidth = 3.2 * (1 - t) + 0.6;
+      if (t === 0) g.moveTo(X, Y);
+      else g.lineTo(X, Y);
+    }
+    g.stroke();
+  }
+  // the pith
+  g.fillStyle = 'rgba(90,50,25,0.8)';
+  g.beginPath();
+  g.arc(S / 2, S / 2, 5, 0, Math.PI * 2);
+  g.fill();
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.anisotropy = 8;
+  return t;
+})();
+const topsMat = vcol({ roughness: 0.82, map: endGrain, bumpMap: endGrain, bumpScale: 1.2 });
 const stumpMat = vcol({ roughness: 1, roughnessMap: detail(barkRoughUrl), normalMap: detail(barkNorUrl), normalScale: new THREE.Vector2(1.2, 1.2) });
-const decoMat = vcol({ roughness: 0.7 });
+const decoMat = vcol({ roughness: 0.75, side: THREE.DoubleSide });
 const brassMat = new THREE.MeshStandardMaterial({ color: '#c9a24a', roughness: 0.35, metalness: 0.8 });
 const knuckleGeo = new THREE.CylinderGeometry(0.0018, 0.0018, 0.008, 12).rotateX(Math.PI / 2);
 const lidMat = vcol({ roughness: 0.55 });
-const acornMat = vcol({ roughness: 0.28, metalness: 0.55, emissive: '#5a3a00', emissiveIntensity: 0 });
+const acornMat = vcol({ roughness: 0.4, metalness: 0.35, emissive: '#5a3a00', emissiveIntensity: 0 });
 const leafMat = new THREE.MeshStandardMaterial({ color: '#6aa84f', roughness: 0.6, side: THREE.DoubleSide });
 const shellMat = vcol({ roughness: 0.8, side: THREE.DoubleSide });
 const furnMat = vcol({ roughness: 0.75, side: THREE.DoubleSide });
@@ -140,9 +221,8 @@ function PlayRoom({ seats }: { seats: string[] }) {
       <mesh geometry={r.pr_out!.geometry} material={outMat} frustumCulled={false} />
       <mesh geometry={r.pr_glow!.geometry} material={glowMat} frustumCulled={false} />
       <mesh geometry={r.pr_glass!.geometry} material={glassMat} frustumCulled={false} renderOrder={1} />
-      {/* a pouf at every seat but mine (behind the camera), in the seat colour */}
+      {/* a pouf at every seat, in the seat colour */}
       {seats.map((color, k) => {
-        if (k === 0) return null;
         const [x, z] = seatXZ(k, n, SEAT_R);
         return <mesh key={k} geometry={r.pr_seat!.geometry} material={tint(color, 0.95)} position={[x, 0, z]} castShadow receiveShadow />;
       })}
@@ -153,25 +233,37 @@ function PlayRoom({ seats }: { seats: string[] }) {
 function Lights() {
   return (
     <>
-      <hemisphereLight args={['#fff6e6', '#6b5240', 1.0]} />
-      {/* sunshine through the window (far wall) */}
+      <hemisphereLight args={['#ffeedd', '#4a3a2e', 0.5]} />
+      {/* a little daylight through the gap in the curtains (far wall); its shadows cover the whole room */}
       <directionalLight
-        position={[-0.8, 3.2, -2.2]}
-        intensity={2.4}
+        position={[-0.3, 2.6, -3.4]}
+        intensity={0.7}
         color="#fff3dc"
         castShadow
         shadow-mapSize={[2048, 2048]}
-        shadow-bias={-0.0004}
-        shadow-normalBias={0.01}
-        shadow-camera-left={-1.4}
-        shadow-camera-right={1.4}
-        shadow-camera-top={1.4}
-        shadow-camera-bottom={-1.4}
+        shadow-bias={-0.0005}
+        shadow-normalBias={0.015}
+        shadow-camera-left={-3}
+        shadow-camera-right={3}
+        shadow-camera-top={3}
+        shadow-camera-bottom={-3}
         shadow-camera-near={0.5}
-        shadow-camera-far={7}
+        shadow-camera-far={9}
       />
-      {/* the paper lantern */}
-      <pointLight position={[0, 1.6, 0]} intensity={1.6} distance={4} decay={2} color="#ffdcae" />
+      {/* the paper lantern over the table: the room's main light, everything casts its shadow from here */}
+      <pointLight
+        position={[0, 1.55, 0]}
+        intensity={3.4}
+        distance={6}
+        decay={1.6}
+        color="#ffd6a0"
+        castShadow
+        shadow-mapSize={[1024, 1024]}
+        shadow-bias={-0.002}
+        shadow-normalBias={0.02}
+        shadow-camera-near={0.2}
+        shadow-camera-far={6}
+      />
     </>
   );
 }
@@ -351,8 +443,8 @@ function Acorn({ turn, now, canTurn, onTurn }: { turn: React.RefObject<AcornTurn
     const lift = active ? Math.sin(Math.PI * Math.min(1, t * 1.15)) : 0;
     o.position.set(ACORN.x, ACORN.y + Math.max(0, lift) * 0.005, ACORN.z);
     const pulse = canTurn ? Math.pow(0.5 + 0.5 * Math.sin(state.clock.elapsedTime * 3.2), 2) : 0;
-    acornMat.emissiveIntensity = 0.1 + Math.max(0, lift) * 0.9 + pulse * 0.6;
-    if (light.current) light.current.intensity = 0.15 + Math.max(0, lift) * 1.4 + pulse * 0.8;
+    acornMat.emissiveIntensity = Math.max(0, lift) * 0.35 + pulse * 0.22;
+    if (light.current) light.current.intensity = Math.max(0, lift) * 0.5 + pulse * 0.25;
   });
   return (
     <>
@@ -381,6 +473,9 @@ interface RabbitAnim {
   to: Pose;
   start: number;
   dur: number;
+  /** a hop follows these points along the trail (with their running lengths) */
+  path?: THREE.Vector3[];
+  cum?: number[];
 }
 
 const markerGeo = new THREE.RingGeometry(0.018, 0.024, 32).rotateX(-Math.PI / 2);
@@ -434,7 +529,25 @@ function Rabbit({
     if (cur) {
       const u = (t - cur.start) / cur.dur;
       visible = true;
-      if (cur.kind === 'hop') {
+      if (cur.kind === 'hop' && cur.path && cur.cum) {
+        // little bounces along the trail, quicker in the middle
+        const cum = cur.cum;
+        const total = cum[cum.length - 1]! || 1e-6;
+        const e = 0.5 * u + 0.5 * u * u * (3 - 2 * u);
+        const at = e * total;
+        let i = 1;
+        while (i < cum.length - 1 && cum[i]! < at) i++;
+        const a = cur.path[i - 1]!;
+        const b2 = cur.path[i]!;
+        const f = (at - cum[i - 1]!) / Math.max(1e-6, cum[i]! - cum[i - 1]!);
+        const p = new THREE.Vector3().lerpVectors(a, b2, f);
+        const nb = Math.max(1, Math.round(total / 0.05));
+        const v = (e * nb) % 1;
+        p.y += Math.sin(Math.PI * v) * 0.016;
+        pose = { pos: p, yaw: 0 };
+        if (b2.distanceToSquared(a) > 1e-8) wantYaw = yawTo(b2.x - a.x, b2.z - a.z);
+        squash = v < 0.1 ? -(v / 0.1) * 0.12 : v > 0.88 ? -((v - 0.88) / 0.12) * 0.16 : Math.sin(Math.PI * v) * 0.12;
+      } else if (cur.kind === 'hop') {
         const e = u < 0.5 ? 2 * u * u : 1 - Math.pow(-2 * u + 2, 2) / 2;
         const p = new THREE.Vector3().lerpVectors(cur.from.pos, cur.to.pos, e);
         const d = cur.from.pos.distanceTo(cur.to.pos);
@@ -811,10 +924,15 @@ function Content({ game, events, eventsSeq, myId, choices, onMove, canDraw, onDr
       } else if (e.type === 'moved') {
         const key = keyOf(e.player, e.rabbit);
         let prev = poseOf(e.player, e.rabbit, e.from);
+        let prevPos = e.from;
         e.path.forEach((space, i) => {
           const to = poseOf(e.player, e.rabbit, space);
           const start = t + i * A.hop;
-          pushAnim(key, { kind: 'hop', from: prev, to, start, dur: A.hop });
+          const path = trailPath(prevPos, space, prev.pos);
+          const cum = [0];
+          for (let j = 1; j < path.length; j++) cum.push(cum[j - 1]! + path[j]!.distanceTo(path[j - 1]!));
+          pushAnim(key, { kind: 'hop', from: prev, to, start, dur: A.hop, path, cum });
+          prevPos = space;
           const last = i === e.path.length - 1;
           play(last ? 'hopLand' : 'hop', { delay: Math.max(0, (start + A.hop * 0.85 - nowMs()) / 1000) });
           prev = to;

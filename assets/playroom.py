@@ -248,11 +248,14 @@ for k in range(3):
 furn.box(0, y0 - 0.02, -HD + 0.25, wx1 - wx0 + 0.44, 0.09, 0.44, C['coral'], bev=0.04, seg=3)
 for k, c in enumerate(('sky', 'sun', 'lilac')):
     furn.box(-0.6 + k * 0.55, y0 + 0.16, -HD + 0.12, 0.38, 0.3, 0.12, C[c], bev=0.07, seg=3, ry=rng.uniform(-0.2, 0.2))
+# the curtains, drawn almost shut: just a narrow gap of daylight in the middle
 for s in (-1, 1):
-    ex = wx0 - 0.3 if s < 0 else wx1 + 0.06
-    for k in range(4):
-        furn.box(ex + 0.06 * k + 0.03, (y0 + 0.02 + y1 + 0.22) / 2 + 0.1, -HD + 0.06 + (k % 2) * 0.02, 0.06, y1 + 0.2 - y0 - 0.2, 0.05,
-                 jit(C['peach'], rng, 0.04), bev=0.025, seg=2)
+    xa, xb = (wx0 - 0.3, -0.07) if s < 0 else (0.07, wx1 + 0.3)
+    n = int((xb - xa) / 0.045)
+    for k in range(n):
+        x = xa + (xb - xa) * (k + 0.5) / n
+        furn.box(x, (y0 + 0.03 + y1 + 0.22) / 2, -HD + 0.075 + (k % 2) * 0.022, (xb - xa) / n + 0.022, y1 + 0.22 - y0 - 0.03, 0.03,
+                 jit(C['peach'], rng, 0.035), bev=0.012, seg=2)
 with furn.at(Tr(0, y1 + 0.22, -HD + 0.07) @ Matrix.Rotation(math.pi / 2, 4, 'Z')):
     furn.cyl(0, -(WIN['w'] / 2 + 0.4), 0, 0.014, WIN['w'] + 0.8, C['wood'], seg=8)
 
@@ -347,8 +350,12 @@ with furn.at(Tr(-HW + 0.03 + CB['d'] / 2, 0, (CB['z0'] + CB['z1']) / 2) @ Ry(mat
             furn.cyl(0, ln * 0.35, 0, 0.0058, ln * 0.45, mix(col, C['white'], 0.35), seg=8, caps=False)   # wrapper
             furn.cyl(0, ln, 0, 0.0055, 0.014, col, seg=8, r2=0.0012)                                       # tip
 # kids' drawings pinned above the shelf (flat shapes on paper, slightly askew, with tape)
+LAYER = [0]
 def P2(pts, d, c):
-    furn.quad([(x, y, d) for x, y in pts], c)
+    # each shape a hair in front of the last, so overlapping shapes never fight
+    LAYER[0] += 1
+    z = 0.0004 + LAYER[0] * 0.00012
+    furn.quad([(x, y, z) for x, y in pts], c)
 def circ(cx, cy, r, d, c, n=18, sx=1.0):
     P2([(cx + math.cos(2 * math.pi * k / n) * r * sx, cy + math.sin(2 * math.pi * k / n) * r) for k in range(n)], d, c)
 def stroke(x0, y0, x1, y1, w, d, c):
@@ -362,9 +369,10 @@ def arc(cx, cy, r0, r1, a0, a1, d, c, n=20):
         P2([(cx + math.cos(u0) * r1, cy + math.sin(u0) * r1), (cx + math.cos(u0) * r0, cy + math.sin(u0) * r0),
             (cx + math.cos(u1) * r0, cy + math.sin(u1) * r0), (cx + math.cos(u1) * r1, cy + math.sin(u1) * r1)][::-1], d, c)
 def paper(w, h, c):
+    LAYER[0] = 0
     furn.box(0, 0, -0.001, w, h, 0.002, c)
     for s in (-1, 1):
-        with furn.at(Tr(s * (w / 2 - 0.02), h / 2 - 0.005, 0.0012) @ Matrix.Rotation(s * -0.6, 4, 'Z')):
+        with furn.at(Tr(s * (w / 2 - 0.02), h / 2 - 0.005, 0.0062) @ Matrix.Rotation(s * -0.6, 4, 'Z')):
             furn.box(0, 0, 0, 0.06, 0.018, 0.0015, lin('#f3e6b0'))
 
 D1, D2, D3 = 0.0006, 0.0012, 0.0018
@@ -404,9 +412,9 @@ with furn.at(Tr(-HW + 0.012, 1.47, -0.6) @ Ry(math.pi / 2) @ Matrix.Rotation(-0.
     P2([(ax + 0.035 * math.cos(a), ay + 0.045 * math.sin(a)) for a in [math.pi + math.pi * k / 12 for k in range(13)]], D2, C['sun'])
     P2([(ax - 0.04, ay), (ax + 0.04, ay), (ax + 0.035, ay + 0.022), (ax - 0.035, ay + 0.022)], D3, C['brown'])
     stroke(ax, ay + 0.022, ax + 0.005, ay + 0.04, 0.006, D3, C['brown'])
-    circ(0.0, 0.13, 0.022, D2, C['red'], n=14)   # a heart: two circles and a point
-    circ(0.03, 0.13, 0.022, D2, C['red'], n=14)
-    P2([(0.015, 0.08), (0.05, 0.122), (-0.02, 0.122)], D2, C['red'])
+    circ(0.075, 0.13, 0.018, D2, C['red'], n=14)   # a heart: two circles and a point
+    circ(0.1, 0.13, 0.018, D2, C['red'], n=14)
+    P2([(0.0875, 0.09), (0.116, 0.124), (0.059, 0.124)], D2, C['red'])
 # 3: a house, a tree and the family
 with furn.at(Tr(-HW + 0.012, 1.33, -0.08) @ Ry(math.pi / 2) @ Matrix.Rotation(0.03, 4, 'Z')):
     w, h = 0.36, 0.27
@@ -454,17 +462,104 @@ furn.box(TX + 0.1, 0.18, TZ - 0.1, 0.3, 0.22, 0.1, C['sun'], bev=0.07, seg=3, ry
 # beanbag in front of the tent
 bv = furn.ball(1.55, 0.2, -0.15, 0.36, C['coral'], seg=28, sy=0.6)
 slump(bv, 0.1, top_dent=0.05, cx=1.55, cz=-0.15)
-# toy chest under the drawings on the right wall, lid propped open with toys
+# toy chest under the drawings on the right wall: painted planks, white trim, rope handles; the lid hinged at the
+# back and leaning open against the wall, toys heaped inside
+CHW, CHD, CHH, TH_ = 0.8, 0.42, 0.42, 0.024
+SKY2 = lin('#7fb3d3')
 with furn.at(Tr(HW - 0.25, 0, 0.75) @ Ry(-math.pi / 2)):
-    furn.box(0, 0.22, 0, 0.8, 0.42, 0.42, C['sky'], bev=0.015, seg=2)
-    furn.box(0, 0.33, 0.212, 0.7, 0.18, 0.01, C['white'], bev=0.005)
-    for k, c in enumerate(('A', 'B', 'C')):
-        furn.box(-0.2 + k * 0.2, 0.33, 0.219, 0.12, 0.12, 0.004, C[['coral', 'sun', 'sage'][k]], bev=0.004)
-    with furn.at(Tr(0, 0.44, -0.2) @ Matrix.Rotation(-1.2, 4, 'X')):
-        furn.box(0, 0.0, 0.21, 0.82, 0.03, 0.44, C['sky'], bev=0.012, seg=2)
-    furn.ball(-0.2, 0.47, 0.0, 0.1, C['red'], seg=14)
-    furn.box(0.15, 0.48, 0.02, 0.12, 0.12, 0.12, C['yellow'], bev=0.01, ry=0.4)
-    furn.cyl(0.0, 0.42, 0.0, 0.02, 0.22, C['green'], seg=8)
+    furn.box(0, 0.03, 0, CHW, 0.04, CHD, SKY2, bev=0.008)                                   # bottom
+    for sx in (-1, 1):
+        furn.box(sx * (CHW / 2 - TH_ / 2), CHH / 2, 0, TH_, CHH, CHD, C['sky'], bev=0.006)   # ends
+    for sz in (-1, 1):
+        furn.box(0, CHH / 2, sz * (CHD / 2 - TH_ / 2), CHW - 2 * TH_ + 0.002, CHH, TH_, C['sky'], bev=0.006)   # front, back
+    # plank lines and trim on the front
+    for j in range(1, 4):
+        furn.box(0, CHH * j / 4, CHD / 2 + 0.0005, CHW - 0.06, 0.006, 0.002, SKY2)
+    for sx in (-1, 1):
+        furn.box(sx * (CHW / 2 - 0.02), CHH / 2, CHD / 2 + 0.002, 0.04, CHH, 0.006, C['white'], bev=0.003)
+        # rope handles on the ends
+        with furn.at(Tr(sx * (CHW / 2 + 0.012), CHH * 0.62, 0) @ Matrix.Rotation(math.pi / 2, 4, 'Y')):
+            for k in range(9):
+                a = math.pi * k / 8
+                furn.ball(math.cos(a) * 0.05, -math.sin(a) * 0.03, 0, 0.009, lin('#d9c08a'), seg=8)
+    furn.box(0, CHH + 0.004, CHD / 2 - TH_ / 2, CHW + 0.01, 0.008, TH_ + 0.01, C['white'], bev=0.003)   # rim trim
+    furn.box(0, CHH + 0.004, -CHD / 2 + TH_ / 2, CHW + 0.01, 0.008, TH_ + 0.01, C['white'], bev=0.003)
+    # a painted star on the front
+    star = [(math.cos(math.pi / 2 + k * math.pi / 5) * (0.06 if k % 2 == 0 else 0.026), CHH * 0.5 + math.sin(math.pi / 2 + k * math.pi / 5) * (0.06 if k % 2 == 0 else 0.026)) for k in range(10)]
+    furn.quad([(x, y, CHD / 2 + 0.0015) for x, y in star], C['sun'])
+    # inside: dark floor raised under the heap, toys poking out
+    furn.box(0, 0.26, 0, CHW - 2 * TH_, 0.01, CHD - 2 * TH_, lin('#5f86a0'))
+    furn.ball(-0.2, 0.33, -0.03, 0.095, C['red'], seg=18)
+    furn.box(0.14, 0.33, 0.04, 0.12, 0.12, 0.12, C['yellow'], bev=0.012, seg=2, ry=0.4)
+    with furn.at(Tr(0.02, 0.27, -0.05) @ Matrix.Rotation(0.5, 4, 'Z')):
+        furn.cyl(0, 0, 0, 0.016, 0.3, C['green'], seg=10)
+        furn.ball(0, 0.3, 0, 0.026, C['green'], seg=10)
+    furn.cyl(0.28, 0.27, -0.06, 0.06, 0.09, C['coral'], seg=16)
+    furn.disc(0.28, 0.361, -0.06, 0.0, 0.06, C['white'], seg=16)
+    furn.box(-0.05, 0.3, 0.1, 0.16, 0.05, 0.1, C['lilac'], bev=0.012, ry=-0.3)
+    # the lid: hinged on the back edge, opened past upright so it leans on the wall
+    with furn.at(Tr(0, CHH + 0.008, -CHD / 2) @ Matrix.Rotation(-1.6, 4, 'X')):
+        furn.box(0, 0.012, CHD / 2 + 0.005, CHW + 0.02, 0.024, CHD + 0.02, C['sky'], bev=0.008, seg=2)
+        furn.box(0, -0.001, CHD / 2 + 0.005, CHW - 0.05, 0.004, CHD - 0.05, SKY2)
+        for sx in (-1, 1):
+            furn.cyl(sx * 0.25, -0.004, 0, 0.008, 0.008, lin('#b9b9b9'), seg=8)
+
+# a racing-car bed in the corner by the door: red body with a swoopy side, black wheels with yellow rims,
+# headlights, a spoiler shelf at the head end, mattress, blanket, pillow and a plush bunny
+BX, BZ, BL, BW = -1.7, 1.78, 1.7, 0.95
+REDC, RED2 = lin('#d8362e'), lin('#b82a24')
+def slab(poly, z0, z1, c):
+    a = [furn.bm.verts.new(Vector((x, y, z0))) for x, y in poly]
+    b = [furn.bm.verts.new(Vector((x, y, z1))) for x, y in poly]
+    furn.bm.faces.new(b)
+    furn.bm.faces.new(list(reversed(a)))
+    n = len(poly)
+    for i in range(n):
+        j = (i + 1) % n
+        furn.bm.faces.new((a[i], a[j], b[j], b[i]))
+    furn._fin(a + b, c)
+SIDE = [(-0.85, 0.05), (0.85, 0.05), (0.85, 0.3), (0.72, 0.335), (0.46, 0.36), (0.3, 0.5), (0.12, 0.545), (-0.04, 0.44),
+        (-0.34, 0.4), (-0.6, 0.44), (-0.78, 0.53), (-0.85, 0.53)]
+with furn.at(Tr(BX, 0, BZ)):
+    for z0 in (-BW / 2, BW / 2 - 0.04):
+        slab(SIDE, z0, z0 + 0.04, REDC)
+    furn.box(0.83, 0.17, 0, 0.04, 0.26, BW - 0.06, RED2, bev=0.01)       # nose end
+    furn.box(-0.83, 0.28, 0, 0.04, 0.48, BW - 0.06, RED2, bev=0.01)      # head end
+    furn.box(0, 0.13, 0, 1.62, 0.1, BW - 0.06, lin('#8a2420'))          # slats
+    furn.box(0, 0.255, 0, 1.6, 0.15, 0.86, C['white'], bev=0.04, seg=2)  # mattress
+    furn.box(0.22, 0.338, 0, 1.08, 0.03, 0.89, lin('#8fc6e6'), bev=0.012, seg=2)   # blanket
+    furn.box(0.22, 0.352, 0, 1.08, 0.004, 0.2, lin('#bfe0f2'))                      # its stripe
+    furn.box(-0.6, 0.37, 0, 0.26, 0.09, 0.5, C['white'], bev=0.04, seg=3)          # pillow
+    # a plush bunny on the pillow
+    furn.ball(-0.6, 0.46, 0.08, 0.05, C['white'], seg=14, sy=1.1)
+    furn.ball(-0.6, 0.54, 0.08, 0.038, C['white'], seg=14)
+    for s in (-1, 1):
+        furn.ball(-0.6 + s * 0.014, 0.6, 0.08, 0.012, C['white'], seg=10, sy=3.0)
+        furn.ball(-0.588, 0.548, 0.08 + s * 0.013, 0.005, C['black'], seg=6)
+    furn.ball(-0.566, 0.535, 0.08, 0.007, C['pink'], seg=6)
+    # headlights and stripes
+    for s in (-1, 1):
+        furn.box(0.852, 0.21, s * 0.3, 0.008, 0.07, 0.16, C['yellow'], bev=0.004)
+    for z0 in (-BW / 2 - 0.002, BW / 2 + 0.002):
+        furn.box(0.62, 0.27, z0, 0.3, 0.035, 0.004, C['yellow'])
+        furn.box(0.62, 0.225, z0, 0.3, 0.012, 0.004, C['white'])
+    # the spoiler shelf at the head end with two little toys
+    for s in (-1, 1):
+        furn.box(-0.74, 0.65, s * 0.3, 0.08, 0.24, 0.05, REDC, bev=0.01)
+    furn.box(-0.72, 0.785, 0, 0.26, 0.035, BW - 0.02, REDC, bev=0.012, seg=2)
+    furn.ball(-0.72, 0.84, -0.25, 0.04, C['sun'], seg=12)
+    furn.box(-0.72, 0.835, 0.2, 0.06, 0.06, 0.06, C['blue'], bev=0.008, ry=0.4)
+    # wheels on both sides: black tyres, yellow rims with five spokes
+    for wx in (0.52, -0.5):
+        for side in (-1, 1):
+            zf = side * (BW / 2 + 0.03)
+            with furn.at(Tr(wx, 0.165, zf) @ Matrix.Rotation(-side * math.pi / 2, 4, 'X')):
+                furn.cyl(0, 0, 0, 0.16, 0.03, C['black'], seg=28)
+                furn.disc(0, 0.031, 0, 0.0, 0.1, C['yellow'], seg=24)
+                for k in range(5):
+                    a = 2 * math.pi * k / 5
+                    furn.box(math.cos(a) * 0.045, 0.034, math.sin(a) * 0.045, 0.09, 0.004, 0.016, C['black'], ry=-a)
+                furn.ball(0, 0.034, 0, 0.018, C['black'], seg=10, sy=0.4)
 
 # wooden train track: one smooth oval bed with two grooves, off the rug by the door; a little train on it
 TCX, TCZ, TA, TB = 1.72, 1.55, 0.34, 0.24

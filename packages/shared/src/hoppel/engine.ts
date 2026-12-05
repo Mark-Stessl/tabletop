@@ -46,7 +46,7 @@ export const hops = (c: HpCard) => (c === 'hop1' ? 1 : c === 'hop2' ? 2 : c === 
 /** How long the table animates events (ms), shared so the host's bots wait for it. */
 export const HP_ANIM = {
   draw: 900,
-  hop: 330,
+  hop: 520,
   turn: 1500,
   fall: 900,
 };

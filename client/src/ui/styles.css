@@ -8703,7 +8703,8 @@ p {
 }
 
 /* the forest look: sawn wood, bark rims, moss and the golden acorn */
-.hp-game {
+.hp-game,
+.hpl {
   --hp-wood: #f4c88a;
   --hp-wood-2: #e8a95e;
   --hp-bark: #9a4f24;
@@ -8714,14 +8715,14 @@ p {
   user-select: none;
   -webkit-user-select: none;
 }
-.hp-game .hp-top-btn {
+:is(.hp-game, .hpl) .hp-top-btn {
   background: var(--hp-grain), linear-gradient(180deg, var(--hp-wood), var(--hp-wood-2));
   border: 2px solid var(--hp-bark);
   color: #4a2611;
   box-shadow: inset 0 1px 0 rgba(255, 245, 225, 0.6), 0 3px 0 var(--hp-bark-2), 0 12px 22px -14px rgba(40, 20, 5, 0.7);
 }
 /* the player list: a slice of the stump, growth rings and a bark rim */
-.hp-game .hp-players {
+:is(.hp-game, .hpl) .hp-players {
   background:
     repeating-radial-gradient(circle at 50% 135%, transparent 0 11px, rgba(160, 86, 30, 0.09) 11px 13px),
     linear-gradient(180deg, #fbe2b6, #f3cd91);
@@ -8729,10 +8730,10 @@ p {
   border: 3px solid var(--hp-bark);
   box-shadow: inset 0 0 0 2px rgba(255, 240, 210, 0.55), 0 4px 0 var(--hp-bark-2), 0 18px 30px -18px rgba(40, 20, 5, 0.7);
 }
-.hp-game .hp-player {
+:is(.hp-game, .hpl) .hp-player {
   color: #4a2611;
 }
-.hp-game .hp-player[data-current] {
+:is(.hp-game, .hpl) .hp-player[data-current] {
   background: rgba(255, 250, 238, 0.65);
   box-shadow: inset 3px 0 0 var(--pc);
 }
@@ -8776,24 +8777,24 @@ p {
   transform: scale(1.25);
 }
 /* the status: a little wooden sign */
-.hp-game .hp-status {
+:is(.hp-game, .hpl) .hp-status {
   background: var(--hp-grain), linear-gradient(180deg, var(--hp-wood), var(--hp-wood-2));
   color: #4a2611;
   border: 2px solid var(--hp-bark);
   box-shadow: inset 0 1px 0 rgba(255, 245, 225, 0.6), 0 4px 0 var(--hp-bark-2), 0 16px 28px -16px rgba(40, 20, 5, 0.75);
 }
-.hp-game .hp-status[data-mine] {
+:is(.hp-game, .hpl) .hp-status[data-mine] {
   border-color: var(--hp-bark);
   box-shadow: inset 0 1px 0 rgba(255, 245, 225, 0.6), 0 4px 0 var(--hp-bark-2), 0 0 0 4px color-mix(in srgb, var(--pc) 55%, transparent), 0 16px 28px -16px rgba(40, 20, 5, 0.75);
 }
 /* draw: the green of the card backs; turn: the golden acorn */
-.hp-game .hp-pill--go {
+:is(.hp-game, .hpl) .hp-pill--go {
   background: repeating-radial-gradient(circle at 50% 50%, transparent 0 9px, rgba(255, 255, 255, 0.07) 9px 11px), linear-gradient(180deg, #5fa04c, #3f7d34);
   color: #fffaf0;
   border: 2px solid #2f5f27;
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35), 0 4px 0 #2a5222, 0 14px 26px -14px rgba(63, 125, 52, 0.9);
 }
-.hp-game .hp-pill--go:active:not(:disabled) {
+:is(.hp-game, .hpl) .hp-pill--go:active:not(:disabled) {
   box-shadow: 0 1px 0 #2a5222;
 }
 .hp-pill--acorn {
@@ -8819,21 +8820,79 @@ p {
     animation: none;
   }
 }
-.hp-game .hp-pick__btn {
+:is(.hp-game, .hpl) .hp-pick__btn {
   background: var(--hp-grain), linear-gradient(180deg, #fbe2b6, #f3cd91);
   color: #4a2611;
   border-color: var(--hp-bark);
   box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--pc) 60%, transparent), 0 4px 0 var(--hp-bark-2), 0 14px 24px -16px rgba(40, 20, 5, 0.7);
 }
-.hp-game .hp-pick__btn[data-danger] {
+:is(.hp-game, .hpl) .hp-pick__btn[data-danger] {
   background: linear-gradient(180deg, #ffe2d6, #f9c3b0);
   border-color: #c2412f;
 }
-.hp-game .hp-card {
+:is(.hp-game, .hpl) .hp-card {
   border: 3px solid #fffaf1;
   box-shadow: 0 4px 0 var(--hp-bark-2), 0 14px 24px -12px rgba(0, 0, 0, 0.6);
 }
 
+
+/* the lobby in the same wood: a stump slice for the card, wooden letter blocks, plank seats */
+.hpl input {
+  user-select: text;
+}
+.hpl .hpl__card {
+  background:
+    repeating-radial-gradient(circle at 50% 120%, transparent 0 14px, rgba(160, 86, 30, 0.08) 14px 16px),
+    linear-gradient(180deg, #fbe2b6, #f3cd91);
+  outline: none;
+  border: 5px solid var(--hp-bark);
+  box-shadow: inset 0 0 0 3px rgba(255, 240, 210, 0.55), inset 0 0 0 9px rgba(122, 68, 36, 0.12), 0 6px 0 var(--hp-bark-2), 0 30px 60px -24px rgba(0, 0, 0, 0.6);
+  color: #4a2611;
+}
+.hpl .hpl__badge {
+  background: radial-gradient(120% 140% at 30% 0%, #ffe39a, #e8b43a 55%, #c98a1f);
+  color: #6b4520;
+  box-shadow: inset 0 1px 0 rgba(255, 250, 220, 0.7), 0 4px 0 #8a5610;
+}
+.hpl .hpl__sub,
+.hpl .hpl__label,
+.hpl .hpl__hint,
+.hpl .hpl__free {
+  color: #7a4a2a;
+}
+.hpl .hpl__block {
+  background: var(--hp-grain), linear-gradient(180deg, var(--hp-wood), var(--hp-wood-2));
+  color: var(--cc);
+  border: 2px solid var(--hp-bark);
+  text-shadow: 0 2px 0 rgba(70, 35, 10, 0.35);
+  box-shadow: inset 0 1px 0 rgba(255, 245, 225, 0.6), 0 4px 0 var(--hp-bark-2);
+}
+.hpl .hpl__seat {
+  background: var(--hp-grain), linear-gradient(180deg, #fff3dc, #f6dcae);
+  border: 2px solid var(--hp-bark);
+  box-shadow: inset 5px 0 0 var(--pc), 0 3px 0 var(--hp-bark-2);
+}
+.hpl .hpl__seat[data-me] {
+  box-shadow: inset 5px 0 0 var(--pc), 0 0 0 3px color-mix(in srgb, var(--pc) 45%, transparent), 0 3px 0 var(--hp-bark-2);
+}
+.hpl .hpl__seat--empty {
+  background: rgba(110, 53, 23, 0.08);
+  border: 2px dashed rgba(154, 79, 36, 0.45);
+  box-shadow: inset 0 2px 6px rgba(110, 53, 23, 0.15);
+}
+.hpl .hpl__tag {
+  background: rgba(110, 53, 23, 0.12);
+  color: #6e3517;
+}
+.hpl :is(.hp-pill:not(.hp-pill--go)) {
+  background: var(--hp-grain), linear-gradient(180deg, var(--hp-wood), var(--hp-wood-2));
+  border: 2px solid var(--hp-bark);
+  color: #4a2611;
+  box-shadow: inset 0 1px 0 rgba(255, 245, 225, 0.6), 0 3px 0 var(--hp-bark-2);
+}
+.app[data-screen='hpLobby'] {
+  background: radial-gradient(120% 80% at 50% 0%, #557f40 0%, #2f4a28 55%, #1c2c19 100%);
+}
 
 /* rules */
 .hp-rules-veil,
