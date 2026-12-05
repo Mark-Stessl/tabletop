@@ -323,8 +323,8 @@ for(let attempt=0;attempt<700&&patches.length<66;attempt++){
   for(let n=-1;n<=1;n++)relief(blades,x+n*.047*Math.cos(spin),z-n*.047*Math.sin(spin),
    .034,.11+landscapeRandom()*.07,.026,n===0?0x80b74a:0x699e3c,-n*.46,spin,.047);
  }else if(kind<.86){
-  relief(rocks,x,z,.13,.057,.086,0x93a86a,0,a,.023);
-  relief(rocks,x+.135,z+.04,.066,.037,.053,0xb0ba82,0,a,.012);
+  relief(rocks,x,z,.133,.050,.091,0xa39981,-.12,a,-.005);
+  relief(rocks,x+.135,z+.04,.067,.034,.054,0xb3a38a,.19,a+.72,-.006);
  }else{
   for(let n=0;n<5;n++){const petal=a+tau*n/5;
    relief(petals,x+.046*Math.cos(petal),z+.046*Math.sin(petal),.048,.022,.034,0xffedc5,0,-petal,.022)}
@@ -341,7 +341,27 @@ for(let p=2;p<goal;p++){
 }
 function addRelief(batch){
  if(!batch.length)return;
- const detail=new THREE.InstancedMesh(new THREE.SphereGeometry(1,12,8),surface(0xffffff,.48),batch.length);
+ const stone=batch===rocks;
+ const shape=new THREE.SphereGeometry(1,stone?20:12,stone?14:8);
+ const material=surface(0xffffff,stone?.98:.48);
+ if(stone){
+  const pos=shape.attributes.position;
+  for(let i=0;i<pos.count;i++){
+   const x=pos.getX(i),y=pos.getY(i),z=pos.getZ(i);
+   const variation=1+.09*Math.sin(x*5+z*2)*Math.cos(y*4-z*3)+.045*Math.sin(z*8+y*2);
+   pos.setXYZ(i,x*variation+.10*y,Math.min(.83,y*variation),z*variation);
+  }
+  shape.computeVertexNormals();
+  // Use the terrain's own painted grass under each instance to tint the buried edge.
+  material.onBeforeCompile=shader=>{
+   shader.uniforms.meadowPaint={value:turfMap};
+   shader.vertexShader='varying vec3 pebbleLocal; varying vec2 meadowUV;\n'+shader.vertexShader.replace('#include <begin_vertex>',
+    '#include <begin_vertex>\npebbleLocal=position;vec4 site=instanceMatrix*vec4(position,1.);meadowUV=vec2(.5+site.x/10.,.5-site.z/10.);');
+   shader.fragmentShader='uniform sampler2D meadowPaint; varying vec3 pebbleLocal; varying vec2 meadowUV;\n'+shader.fragmentShader.replace('#include <color_fragment>',
+    '#include <color_fragment>\nfloat strata=sin(pebbleLocal.x*23.+pebbleLocal.z*9.+2.*sin(pebbleLocal.y*8.)); float grit=fract(sin(dot(floor(pebbleLocal*56.),vec3(12.9898,78.233,39.425)))*4375.5453); diffuseColor.rgb*=.79+.14*strata+.23*grit; float moss=1.-smoothstep(-.05,.68,pebbleLocal.y+.12*strata); diffuseColor.rgb=mix(diffuseColor.rgb,texture2D(meadowPaint,meadowUV).rgb,.68*moss);');
+  };
+ }
+ const detail=new THREE.InstancedMesh(shape,material,batch.length);
  batch.forEach(([matrix,color],i)=>{detail.setMatrixAt(i,matrix);detail.setColorAt(i,color)});
  detail.castShadow=true;detail.receiveShadow=true;scene.add(detail);
 }
