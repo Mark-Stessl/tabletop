@@ -95,199 +95,174 @@ class Mesh:
         for f in self.bm.faces:
             f.smooth = True
 
-# ---------------------------------------------------------------- the stump surface (height field)
-def lobes(th):
-    """root bulges round the foot, 0..1"""
-    s = 0.0
-    for a in ROOT_ANG:
-        d = math.atan2(math.sin(th - a), math.cos(th - a))
-        s = max(s, math.exp(-(d / 0.13) ** 2))
-    return s
+# ---------------------------------------------------------------- the stump: three stacked tiers (a revolved profile)
+# Toy-like: flat sawn tops in warm wood with round cups for the spaces, notched bark walls, a flared foot.
+# The trail runs round each flat tier; little log stairs lead up from the table and from tier to tier.
+R1, R2, R3 = 0.31, 0.205, 0.105      # tier radii (bottom, middle, top)
+T1, T2, T3 = 0.07, 0.135, 0.20       # their top heights above the table
+H = T3
+R_STUMP = R1
+RND_E = 0.008                          # roundness of the top edges
+CUP_R = 0.019                         # space cups and trap holes
+RINGS_AT = [(R1, T1), (R2, T2), (R3, T3)]
+TOPW, TOPW2 = lin('#f2a94a'), lin('#f7c46e')   # sawn tops
+RIMC = lin('#c9692f')                          # the bark rim on the tops
+BARKW, BARKW2 = lin('#b5562a'), lin('#8e3e1c') # bark walls, grooves
 
-R_RIM = R_TOP + 0.022   # the steep bark band below the sawn edge
-H_RIM = 0.05            # how far the band drops
+def tier_of(r):
+    return 0 if r > R2 + 0.004 else (1 if r > R3 + 0.004 else 2)
 
-def base_h(r, th):
-    jag = 0.003 * noise.noise(Vector((math.cos(th) * 3, math.sin(th) * 3, 1.7)))   # an uneven saw cut
-    if r <= R_TOP:
-        h = H + jag * sstep(R_TOP * 0.6, R_TOP, r) - 0.003 * sstep(R_TOP * 0.9, R_TOP, r)
-    elif r <= R_RIM:
-        u = (r - R_TOP) / (R_RIM - R_TOP)
-        h = H + jag - 0.003 - H_RIM * sstep(0.0, 1.0, u) ** 0.8
-    elif r <= R_STUMP:
-        u = (r - R_RIM) / (R_STUMP - R_RIM)
-        h = (H - 0.003 - H_RIM) * (1 - u) ** 1.25
+# the profile from the centre outwards: (r, z, kind, wall index or -1)
+def edge(R, zt, zb, k, flare=False):
+    pts = []
+    for j in range(1, 7):
+        a = math.pi / 2 * (1 - j / 6)
+        pts.append((R - RND_E + math.cos(a) * RND_E, zt - RND_E + math.sin(a) * RND_E, 'edge', k))
+    n = 7
+    for j in range(1, n + 1):
+        u = j / n
+        z = zt - RND_E - (zt - RND_E - zb) * u
+        pts.append((R + 0.008 * u ** 2, z, 'wall', k))
+    if flare:
+        pts += [(R + 0.016, 0.006, 'wall', k), (R + 0.024, 0.0015, 'wall', k), (R + 0.028, 0.0, 'wall', k)]
     else:
-        h = 0.0
-    if R_TOP < r < R_STUMP * 1.05:
-        # deep vertical bark furrows, broken up
-        fur = abs(math.sin(th * 46 + 2.5 * noise.noise(Vector((r * 6, math.cos(th) * 1.5, math.sin(th) * 1.5)))))
-        h += 0.003 * (fur ** 0.5) * sstep(R_TOP, R_RIM, r) * sstep(R_STUMP * 1.05, R_STUMP * 0.7, r)
-    # root buttresses that run out across the table
-    lb = lobes(th + 0.25 * noise.noise(Vector((r * 6, 0.5, 0.5))))
-    reach = sstep(R_ROOTS, R_STUMP * 0.7, r)
-    h += 0.05 * lb ** 1.4 * reach * sstep(R_RIM, R_STUMP * 0.75, r)
-    # the mat lies a little above the table top (no flicker), its edge tucks down
-    return max(0.0025 * sstep(R_ROOTS, R_ROOTS * 0.96, r), h)
+        pts.append((R + 0.013, zb + 0.0008, 'wall', k))   # a small fillet where it meets the tier below
+    return pts
 
-P_R0, P_R1 = 0.282, 0.142
+def flat(r0, r1, z):
+    n = max(2, int((r1 - r0) / 0.0028))
+    return [(r0 + (r1 - r0) * j / n, z, 'top', -1) for j in range(n + 1)]
 
-def path_point(i):
-    """space i (1..PATH_LEN): polar position along the spiral"""
-    t = (i - 0.5) / PATH_LEN
-    r = P_R0 - (P_R0 - P_R1) * t
-    th = THETA0 + t * TURNS * 2 * math.pi
-    return r, th
+PROFILE = flat(0.0, R3 - RND_E, T3) + edge(R3, T3, T2, 2) + flat(R3 + 0.018, R2 - RND_E, T2)[1:] \
+    + edge(R2, T2, T1, 1) + flat(R2 + 0.018, R1 - RND_E, T1)[1:] + edge(R1, T1, 0.0, 0, flare=True)
+WALL_R = [R1, R2, R3]
 
-TRAIL_PTS = []
-for k in range(0, 400):
-    t = k / 399
-    r = P_R0 - (P_R0 - P_R1) * (t * 1.04 - 0.02)
-    th = THETA0 + (t * 1.04 - 0.02) * TURNS * 2 * math.pi
-    TRAIL_PTS.append((r * math.cos(th), r * math.sin(th)))
+rnd = random.Random(21)
+GROOVES = [[rnd.uniform(0, 2 * math.pi) for _ in range(int(34 * WALL_R[k] / R1))] for k in range(3)]
+def wob(k, th):
+    """how much wall k moves out (+) or in (-) at angle th: a gentle wobble and notched grooves"""
+    w = 0.018 * WALL_R[k] * noise.noise(Vector((math.cos(th) * 2.2, math.sin(th) * 2.2, k * 3.1)))
+    g = 0.0
+    for a in GROOVES[k]:
+        d = math.atan2(math.sin(th - a), math.cos(th - a)) * WALL_R[k]
+        g = max(g, math.exp(-(d / 0.0045) ** 2))
+    return w, g
 
-def trail_dist(x, y):
-    best = 9.0
-    for px, py in TRAIL_PTS[::2]:
-        d = (x - px) ** 2 + (y - py) ** 2
-        if d < best:
-            best = d
-    return math.sqrt(best)
-
-def height(r, th):
-    h = base_h(r, th)
-    if R_RIM < r < R_STUMP:
-        d = trail_dist(r * math.cos(th), r * math.sin(th))
-        h -= 0.007 * sstep(0.027, 0.012, d)   # the trail is worn in, a smooth flat lane
-    return h
+def place(r, th, kind, k, zz):
+    """profile point -> 3d, with the walls wobbled and notched"""
+    if kind != 'top':
+        w, g = wob(k, th)
+        # grooves cut in from the rim and fade towards the foot
+        depth = 0.0045 * g * (1.0 if kind == 'edge' else sstep(-0.01, 0.03, zz - [0.0, T1, T2][k]) * 0.6 + 0.4)
+        rr = r + w - depth
+    else:
+        # flat points near a wall follow it a little (no folds)
+        rr = r
+        for k2, R in enumerate(WALL_R):
+            s = sstep(0.03, 0.0, abs(r - R))
+            if s > 0:
+                rr += wob(k2, th)[0] * s
+    return Vector((rr * math.cos(th), rr * math.sin(th), TOP_Z + zz))
 
 stump = Mesh()
-NR, NS = 150, 360
-RINGS = [R_ROOTS * (k / NR) ** 0.85 for k in range(1, NR + 1)]
-centre = stump.bm.verts.new((0, 0, TOP_Z + height(0, 0)))
-grid = []
-info = {}
-for r in RINGS:
-    row = []
-    for s in range(NS):
-        th = 2 * math.pi * s / NS
-        z = height(r, th)
-        v = stump.bm.verts.new((r * math.cos(th), r * math.sin(th), TOP_Z + z))
-        info[v] = (r, th, z)
-        row.append(v)
+NS = 360
+centre = stump.bm.verts.new((0, 0, TOP_Z + T3))
+grid, kinds = [], []
+for (r, z, kind, k) in PROFILE[1:]:
+    row = [stump.bm.verts.new(place(r, 2 * math.pi * s / NS, kind, k, z)) for s in range(NS)]
     grid.append(row)
+    kinds.append((r, z, kind, k))
 fs = []
 for s in range(NS):
     fs.append(stump.bm.faces.new((centre, grid[0][s], grid[0][(s + 1) % NS])))
-for i in range(NR - 1):
+for i in range(len(grid) - 1):
     for s in range(NS):
         fs.append(stump.bm.faces.new((grid[i][s], grid[i + 1][s], grid[i + 1][(s + 1) % NS], grid[i][(s + 1) % NS])))
 bmesh.ops.recalc_face_normals(stump.bm, faces=fs)
-for f in fs:
-    if f.normal.z < 0:
+if fs[0].normal.z < 0:
+    for f in fs:
         f.normal_flip()
-info[centre] = (0.0, 0.0, H)
+VKIND = {centre: (0.0, T3, 'top', -1)}
+for row, kd in zip(grid, kinds):
+    for v in row:
+        VKIND[v] = kd
 
-def surface(r, th):
-    """point and normal on the surface"""
-    e = 0.002
-    x, y = r * math.cos(th), r * math.sin(th)
-    def hz(px, py):
-        return height(math.hypot(px, py), math.atan2(py, px))
-    z = hz(x, y)
-    nx = (hz(x - e, y) - hz(x + e, y)) / (2 * e)
-    ny = (hz(x, y - e) - hz(x, y + e)) / (2 * e)
-    return Vector((x, y, TOP_Z + z)), Vector((nx, ny, 1)).normalized()
+# ---------------------------------------------------------------- the trail: spaces on the tiers
+TH0 = -math.pi / 2                       # the front, towards the near player
+def ring_r(t):
+    return (R2 + R1) / 2 + 0.002 if t == 0 else ((R3 + R2) / 2 + 0.002 if t == 1 else 0.066)
+SPACE_TH = []
+for j in range(12):
+    SPACE_TH.append((0, TH0 + 0.33 + j * 0.465))
+for j in range(9):
+    SPACE_TH.append((1, TH0 + 6.2 + j * 0.62))
+for j in range(3):
+    SPACE_TH.append((2, TH0 + 5.8 + j * 0.95))
+STAIRS = [(-1, TH0 + 0.02), (0, TH0 + 5.85), (1, TH0 + 5.3)]   # from the table, tier 1 -> 2, tier 2 -> 3
+TIER_TOP = [T1, T2, T3]
 
-# the holes: cut the surface open at every trap space (a pit and a bark collar go in later)
-HOLE_R = 0.019
-HOLES = []
-for i in TRAPS:
-    p, n = surface(*path_point(i))
-    HOLES.append((p, n))
-def in_hole(co, pad=0.0):
-    for p, n in HOLES:
+def space_point(i):
+    t, th = SPACE_TH[i - 1]
+    r = ring_r(t)
+    return Vector((r * math.cos(th), r * math.sin(th), TOP_Z + TIER_TOP[t])), t, th
+
+HOLES = []   # (centre, deep)
+for i in range(1, PATH_LEN + 1):
+    p, t, th = space_point(i)
+    HOLES.append((p, i in TRAPS))
+UP = Vector((0, 0, 1))
+
+def near_hole(co, pad=0.0):
+    for p, deep in HOLES:
         d = co - p
-        if (d - n * d.dot(n)).length < HOLE_R + pad and abs(d.dot(n)) < 0.03:
+        if abs(d.z) < 0.004 and math.hypot(d.x, d.y) < CUP_R + pad:
             return True
     return False
-bmesh.ops.delete(stump.bm, geom=[f for f in stump.bm.faces if any(in_hole(v.co) for v in f.verts)], context='FACES')
-# pull the cut edge onto a clean circle of radius HOLE_R round each hole (it follows the surface height)
+bmesh.ops.delete(stump.bm, geom=[f for f in stump.bm.faces if any(near_hole(v.co) for v in f.verts)], context='FACES')
 for v in [v for v in stump.bm.verts if v.is_boundary]:
-    for p, n in HOLES:
+    for p, deep in HOLES:
         d = v.co - p
-        h = d.dot(n)
-        t = d - n * h
-        if t.length < HOLE_R + 0.014 and abs(h) < 0.03:
-            v.co = p + t.normalized() * HOLE_R + n * h
+        if abs(d.z) < 0.004 and math.hypot(d.x, d.y) < CUP_R + 0.01:
+            v.co = Vector((p.x, p.y, v.co.z)) + Vector((d.x, d.y, 0)).normalized() * CUP_R
             break
 
 def stump_col(co):
     r = math.hypot(co.x, co.y)
     th = math.atan2(co.y, co.x)
-    n = noise.noise(Vector((co.x * 14, co.y * 14, co.z * 14)))
-    n2 = noise.noise(Vector((co.x * 6 + 7, co.y * 6, co.z * 6)))
-    if r <= R_TOP * 0.86:
-        # growth rings, a little off-centre, with a darker heart and a radial crack
-        rr = math.hypot(co.x - 0.006, co.y + 0.004)
-        ring = 0.5 + 0.5 * math.sin(rr * 420 + n * 2.5)
-        c = mix(WOOD, RING, ring ** 6 * 0.9)
-        c = mix(c, WOOD2, sstep(0.02, 0.0, rr) * 0.6)
-        crack = abs(math.atan2(math.sin(th - 0.9), math.cos(th - 0.9)))
-        if crack < 0.03 * (1 - rr / R_TOP) + 0.004 and rr > 0.008:
-            c = mix(c, BARK2, 0.85)
-        return c
-    if r <= R_TOP * 1.0:
-        return mix(BARK3, WOOD2, 0.55)  # the sapwood edge
-    if r <= R_TOP + 0.004:
-        return BARK2
-    if r > R_STUMP * 0.98 and co.z < TOP_Z + 0.006:
-        # a soft moss cushion the stump stands on (smooth, no speckles), a darker soil edge
-        g = noise.noise(Vector((co.x * 9, co.y * 9, 2.0)))
-        c = mix(lin('#5f8f3c'), lin('#7fae4c'), 0.5 + 0.5 * g)
-        return mix(c, lin('#4a6a2c'), sstep(R_ROOTS * 0.86, R_ROOTS, r) * 0.8)
-    # bark: dark furrows, warm lighter ridges, darker towards the foot; moss only at the foot
-    fur = 0.5 + 0.5 * math.sin(th * 46 + 2.5 * noise.noise(Vector((r * 6, math.cos(th) * 1.5, math.sin(th) * 1.5))))
-    c = mix(BARK2, BARK3, fur ** 1.5 * 0.9 + n * 0.08)
-    c = mix(c, BARK2, sstep(R_STUMP * 0.7, R_STUMP, r) * 0.35)
-    moss = sstep(0.1, 0.4, n2) * sstep(R_STUMP * 0.72, R_STUMP * 0.95, r)
-    c = mix(c, mix(MOSS, MOSS2, 0.5 + 0.4 * n), moss * 0.85)
-    d = trail_dist(co.x, co.y)
-    if r > R_RIM:
-        # the trail: a light sandy lane with a darker worn edge, so the way up is easy to follow
-        lane = sstep(0.02, 0.0135, d)
-        c = mix(c, lin('#5a3e28'), sstep(0.027, 0.02, d) * (1 - lane) * 0.8)
-        c = mix(c, mix(TRAIL, TRAIL2, 0.55 + 0.25 * n), lane)
-    return c
+    z = co.z - TOP_Z
+    n = noise.noise(Vector((co.x * 10, co.y * 10, co.z * 10)))
+    t = tier_of(r)
+    on_top = abs(z - TIER_TOP[t]) < 0.0015 and r < WALL_R[t] - RND_E * 0.6 + wob(t, th)[0]
+    if on_top:
+        # warm sawn wood: soft growth rings round the stump's heart, a bark rim at the edge
+        ring = 0.5 + 0.5 * math.sin(r * 260 + n * 1.5)
+        c = mix(TOPW, TOPW2, 0.35 + 0.3 * ring ** 3)
+        c = mix(c, lin('#e08f38'), sstep(0.006, 0.0, abs(r - (WALL_R[t + 1] + 0.012 if t < 2 else -1))) * 0.6)
+        edge_d = WALL_R[t] + wob(t, th)[0] - r
+        return mix(c, RIMC, sstep(0.016, 0.009, edge_d))
+    # bark walls: rust with darker notches
+    k = min(range(3), key=lambda k2: abs(r - WALL_R[k2]))
+    g = wob(k, th)[1]
+    c = mix(BARKW, lin('#c4643a'), 0.35 + 0.25 * n)
+    return mix(c, BARKW2, g * 0.8)
 
 for f in stump.bm.faces:
     for l in f.loops:
         l[stump.col] = stump_col(l.vert.co)
 
-def tilt_to(n, k=0.6):
-    """rotation that tips +z part of the way towards n"""
-    up = Vector((0, 0, 1))
-    m = up.lerp(n, k).normalized()
-    return up.rotation_difference(m).to_matrix().to_4x4()
-
-def frame(n):
-    """two tangent axes for normal n"""
-    a = n.orthogonal().normalized()
-    return a, n.cross(a).normalized()
-
 def orient(fs, out_of):
-    """flip faces so they face away from `out_of(face)` (a direction per face)"""
     for f in fs:
         f.normal_update()
         if f.normal.dot(out_of(f)) < 0:
             f.normal_flip()
 
-def pit(p, n, seg=32):
-    """a real hole: a dark shaft down into the stump, its mouth framed by a ring of bark"""
-    a, b = frame(n)
-    ring = lambda r, h: [stump.bm.verts.new(p + n * h + (a * math.cos(2 * math.pi * k / seg) + b * math.sin(2 * math.pi * k / seg)) * r) for k in range(seg)]
-    # the shaft: open at the top, walls facing in, getting dark quickly
-    lv = [(HOLE_R, 0.0012), (HOLE_R * 0.98, -0.004), (HOLE_R * 0.9, -0.012), (HOLE_R * 0.78, -0.022)]
+def pit(p, deep, seg=32):
+    """a cup (a space) or a deep dark hole (a trap) cut into a flat top"""
+    ring = lambda r, h: [stump.bm.verts.new(p + Vector((math.cos(2 * math.pi * k / seg) * r, math.sin(2 * math.pi * k / seg) * r, h))) for k in range(seg)]
+    if deep:
+        lv = [(CUP_R, 0.0), (CUP_R * 0.97, -0.004), (CUP_R * 0.9, -0.02), (CUP_R * 0.8, -0.045)]
+    else:
+        lv = [(CUP_R, 0.0), (CUP_R * 0.96, -0.0025), (CUP_R * 0.82, -0.0045), (CUP_R * 0.55, -0.005)]
     rings = [ring(r, h) for r, h in lv]
     walls = []
     for i in range(len(rings) - 1):
@@ -295,141 +270,102 @@ def pit(p, n, seg=32):
             walls.append(stump.bm.faces.new((rings[i][k], rings[i][(k + 1) % seg], rings[i + 1][(k + 1) % seg], rings[i + 1][k])))
     def inward(f):
         c = f.calc_center_median()
-        return p + n * (c - p).dot(n) - c
+        return Vector((p.x - c.x, p.y - c.y, 0.002))
     orient(walls, inward)
     bottom = stump.bm.faces.new(list(rings[-1]))
-    orient([bottom], lambda f: n)
-    def shaft_col(co):
-        h = (co - p).dot(n)
-        return mix(lin('#3a2618'), HOLE, sstep(0.002, -0.014, h))
-    stump.paint([v for r in rings for v in r], shaft_col)
-    # the collar: a raised lip of bark round the mouth, wide enough to hide the cut edge
-    cl = [ring(HOLE_R - 0.0004, -0.002), ring(HOLE_R + 0.0008, 0.0026), ring(HOLE_R + 0.004, 0.003), ring(HOLE_R + 0.0065, -0.0015)]
-    cf = []
-    for i in range(len(cl) - 1):
-        for k in range(seg):
-            cf.append(stump.bm.faces.new((cl[i][k], cl[i][(k + 1) % seg], cl[i + 1][(k + 1) % seg], cl[i + 1][k])))
-    orient(cf, lambda f: n * 0.6 + (f.calc_center_median() - p - n * (f.calc_center_median() - p).dot(n)).normalized())
-    def collar_col(co):
-        d = co - p
-        ang = math.atan2(d.dot(b), d.dot(a))
-        return mix(BARK2, lin('#8a6040'), 0.35 + 0.35 * math.sin(ang * 9) + 0.2 * sstep(0.003, 0.0055, d.dot(n)))
-    stump.paint([v for r in cl for v in r], collar_col)
-
-# stepping stones: log slices (bark round the side, rings on top); holes at the trap spaces
-spaces = []
-for i in range(1, PATH_LEN + 1):
-    r, th = path_point(i)
-    p, n = surface(r, th)
-    R = tilt_to(n, 0.55)
-    spaces.append((p, n))
-    if i in TRAPS:
-        pit(p, n)
-        continue
-    top = p + n * 0.006
-    def slice_col(co, c0=Vector(p), ax=Vector(n)):
-        d = co - c0
-        h = d.dot(ax)
-        rr = (d - ax * h).length
-        if h > 0.0085 and rr < 0.019:
-            ring = 0.5 + 0.5 * math.sin(rr * 900)
-            return mix(mix(lin("#f0d8aa"), RING, ring ** 5 * 0.8), WOOD2, sstep(0.004, 0.0, rr) * 0.5)
-        return mix(BARK3, BARK, 0.4 + 0.4 * math.sin(math.atan2(d.y, d.x) * 14))
-    stump.cyl(p - n * 0.004, 0.021, 0.013, slice_col, r2=0.0205, seg=28, m=R)
-
-# roots: from each buttress a gnarled root runs out across the table and dives into it
-rnd = random.Random(11)
-for a in ROOT_ANG:
-    pts, rad = [], []
-    th = a
-    for k in range(9):
-        r = R_STUMP * 0.78 + k * 0.022
-        th += rnd.uniform(-0.05, 0.05)
-        z = TOP_Z + max(0.002, height(r, th) * 0.6 + 0.008 * (1 - k / 8)) - (0.006 if k == 8 else 0)
-        pts.append((r * math.cos(th), r * math.sin(th), z))
-        rad.append(0.011 * (1 - k / 9) + 0.002)
-    stump.tube(pts, rad, lambda co: mix(BARK2, BARK3, 0.5 + 0.5 * math.sin(co.x * 400 + co.y * 300)), seg=10)
-
-# little mushrooms and grass tufts round the foot
-rnd = random.Random(4)
-for k in range(7):
-    th = rnd.uniform(0, 2 * math.pi)
-    r = rnd.uniform(R_STUMP * 0.86, R_STUMP * 1.05)
-    p, n = surface(r, th)
-    for j in range(rnd.choice([1, 2, 3])):
-        q = p + Vector((rnd.uniform(-0.012, 0.012), rnd.uniform(-0.012, 0.012), 0))
-        hgt = rnd.uniform(0.012, 0.024)
-        stump.cyl(q, 0.0032, hgt, STEM, r2=0.0026, seg=8)
-        cap = stump.ball(q + Vector((0, 0, hgt)), 0.009 + hgt * 0.25, MUSH if k % 3 else lin('#d58a3c'), scale=(1, 1, 0.55), seg=14)
-        for v in cap:
-            if v.co.z < q.z + hgt - 0.0005:
-                v.co.z = q.z + hgt - 0.0005
-        for s_ in range(4):
-            a = rnd.uniform(0, 2 * math.pi)
-            stump.ball(q + Vector((math.cos(a) * 0.006, math.sin(a) * 0.006, hgt + 0.004)), 0.0016, MUSH2, seg=6)
-# daisies and clover on the moss (no spiky grass)
-def clear_of_path(r, th):
-    x, y = r * math.cos(th), r * math.sin(th)
-    return trail_dist(x, y) > 0.05
-for k in range(34):
-    th = rnd.uniform(0, 2 * math.pi)
-    r = rnd.uniform(R_STUMP * 1.0, R_ROOTS * 0.93)
-    if not clear_of_path(r, th) or lobes(th) > 0.5:
-        continue
-    p, n = surface(r, th)
-    if k % 3 == 0:
-        # clover: three round leaves
-        for j in range(3):
-            a = th + j * 2.1
-            stump.ball(p + Vector((math.cos(a) * 0.0042, math.sin(a) * 0.0042, 0.0022)), 0.0042, mix(lin('#4f8a34'), lin('#76b04a'), rnd.random()), scale=(1, 1, 0.3), seg=10)
+    orient([bottom], lambda f: UP)
+    if deep:
+        col = lambda co: mix(lin('#5a2a14'), HOLE, sstep(-0.002, -0.016, co.z - p.z))
     else:
-        # a daisy: white petals round a yellow middle, on a short stem
-        top = p + Vector((0, 0, rnd.uniform(0.006, 0.012)))
-        stump.cyl(p, 0.0009, (top - p).z, lin('#4f8a34'), seg=5)
-        for j in range(8):
-            a = 2 * math.pi * j / 8 + k
-            stump.ball(top + Vector((math.cos(a) * 0.0042, math.sin(a) * 0.0042, 0)), 0.0028, lin('#fbf8f0'), scale=(1.4, 0.6, 0.3), m=Matrix.Rotation(a, 4, 'Z'), seg=8)
-        stump.ball(top + Vector((0, 0, 0.0008)), 0.0022, lin('#f4c430'), scale=(1, 1, 0.6), seg=10)
+        col = lambda co: mix(lin('#d98a34'), lin('#c27428'), sstep(-0.001, -0.005, co.z - p.z))
+    stump.paint([v for r in rings for v in r], col)
 
-# the start: a little wooden post with a coral flag where the trail begins
-r0, th0 = path_point(1)
-fp, fn = surface(r0 + 0.045, th0 - 0.16)
-stump.cyl(fp - Vector((0, 0, 0.004)), 0.0028, 0.085, lin('#8a5a34'), r2=0.0022, seg=10)
-stump.ball(fp + Vector((0, 0, 0.082)), 0.0042, lin('#f4c430'), seg=10)
-fv = [stump.bm.verts.new(fp + Vector(v)) for v in ((0.002, 0, 0.078), (0.002, 0, 0.05), (0.038, 0.012, 0.064))]
-flag = stump.bm.faces.new(fv)
-flag2 = stump.bm.faces.new(list(reversed([stump.bm.verts.new(v.co + Vector((0, -0.0008, 0))) for v in fv])))
-stump.paint(fv + list(flag2.verts), lin('#ef6a4c'))
-# a stripe of stones leading off the meadow onto the first space
-for j in range(3):
-    q, qn = surface(r0 + 0.035 + j * 0.026, th0 - 0.02 * j)
-    stump.cyl(q - qn * 0.003, 0.009 - j * 0.0012, 0.006, lin('#d8d0c0'), r2=0.0082 - j * 0.0012, seg=14, m=tilt_to(qn, 0.8))
+for p, deep in HOLES:
+    pit(p, deep)
 
-# the end: log steps from the last space up the bark rim to the acorn on the sawn top
-rL, thL = path_point(PATH_LEN)
-for j in range(4):
-    u = (j + 1) / 5
-    r = rL - (rL - R_TOP * 0.9) * u
-    th = thL + 0.2 + 0.25 * u
-    base = surface(r, th)[0]
-    top_z = TOP_Z + height(rL, thL) + (H - height(rL, thL)) * (j + 1) / 4.2
-    hh = top_z - base.z + 0.004
-    stump.cyl(Vector((base.x, base.y, base.z - 0.004)), 0.0125, hh, (lambda co, tz=top_z, c0=base: mix(mix(WOOD, RING, (0.5 + 0.5 * math.sin(math.hypot(co.x - c0.x, co.y - c0.y) * 900)) ** 5 * 0.8), WOOD2, 0.2) if co.z > tz - 0.001 else mix(BARK3, BARK, 0.4 + 0.4 * math.sin(math.atan2(co.y - c0.y, co.x - c0.x) * 12))), r2=0.012, seg=20)
+# ---------------------------------------------------------------- stairs (little log slices)
+def log(c, r, h, top_z):
+    """a log slice standing on z=c.z up to top_z: bark side, wood top"""
+    def col(co, cx=c.x, cy=c.y):
+        if co.z > top_z - 0.0008:
+            rr = math.hypot(co.x - cx, co.y - cy)
+            return mix(TOPW, TOPW2, 0.4 + 0.4 * math.sin(rr * 700) ** 2) if rr < r * 0.8 else RIMC
+        return mix(BARKW, BARKW2, 0.5 + 0.5 * math.sin(math.atan2(co.y - cy, co.x - cx) * 9))
+    stump.cyl(Vector((c.x, c.y, c.z)), r, top_z - c.z, col, r2=r * 0.97, seg=24)
+
+STEP_TOPS = []   # (point on the middle step's top, direction up the stairs) for the arrows
+for lower, th in STAIRS:
+    if lower < 0:
+        base_z, top_z, R_up = 0.0, T1, R1
+    else:
+        base_z, top_z, R_up = TIER_TOP[lower], TIER_TOP[lower + 1], WALL_R[lower + 1]
+    rise = top_z - base_z
+    steps = 2
+    pts = []
+    for j in range(steps):
+        r = R_up + 0.012 + (steps - j) * 0.019 - 0.008
+        hz = base_z + rise * (j + 1) / (steps + 1)
+        c = Vector((r * math.cos(th), r * math.sin(th), TOP_Z + base_z - 0.001))
+        log(c, 0.0155, hz, TOP_Z + hz)
+        pts.append(Vector((c.x, c.y, TOP_Z + hz)))
+    STEP_TOPS.append((pts[-1], Vector((-math.cos(th), -math.sin(th), 0))))
+
+# the start: a little wooden post with a coral flag beside the first stairs
+th_f = TH0 - 0.2
+fp = Vector(((R1 + 0.05) * math.cos(th_f), (R1 + 0.05) * math.sin(th_f), TOP_Z))
+stump.cyl(fp, 0.0028, 0.095, lin('#8a5a34'), r2=0.0022, seg=10)
+stump.ball(fp + Vector((0, 0, 0.095)), 0.0045, lin('#f4c430'), seg=10)
+fv = [stump.bm.verts.new(fp + Vector(v)) for v in ((0.002, 0, 0.09), (0.002, 0, 0.06), (0.04, 0.012, 0.075))]
+stump.bm.faces.new(fv)
+fv2 = [stump.bm.verts.new(v.co + Vector((0, -0.0008, 0))) for v in fv]
+stump.bm.faces.new(list(reversed(fv2)))
+stump.paint(fv + fv2, lin('#ef6a4c'))
+
+# ---------------------------------------------------------------- bushes and flowers round the foot
+def bush(th, s):
+    r = R1 + 0.012
+    c = Vector((r * math.cos(th), r * math.sin(th), TOP_Z))
+    out = Vector((math.cos(th), math.sin(th), 0))
+    side = Vector((-math.sin(th), math.cos(th), 0))
+    for j, (o, h, rad) in enumerate(((-0.022, 0.018, 0.019), (0.0, 0.03, 0.024), (0.024, 0.02, 0.018), (0.008, 0.012, 0.016))):
+        stump.ball(c + side * o * s + out * (0.006 if j == 3 else 0) + Vector((0, 0, h * s * 0.75)), rad * s,
+                   mix(lin('#4fa83a'), lin('#7fcf4a'), 0.3 + 0.2 * j), scale=(1, 1, 1.25), seg=16)
+for th, s in ((TH0 + 0.8, 1.0), (TH0 - 0.75, 0.9), (TH0 + 2.4, 1.1), (TH0 + 3.6, 0.95), (TH0 + 4.9, 1.0)):
+    bush(th, s)
+
+def flower(th, z, petal):
+    w, _ = wob(0, th)
+    r = R1 + w + 0.004 * z / T1 + 0.003
+    c = Vector((r * math.cos(th), r * math.sin(th), TOP_Z + z))
+    out = Vector((math.cos(th), math.sin(th), 0))
+    side = Vector((-math.sin(th), math.cos(th), 0))
+    for j in range(5):
+        a = 2 * math.pi * j / 5
+        q = c + (side * math.cos(a) + UP * math.sin(a)) * 0.0062
+        stump.ball(q, 0.0046, petal, scale=(1, 1, 1), seg=10)
+    stump.ball(c + out * 0.0025, 0.0032, lin('#f4c430'), seg=10)
+for th, z, col in ((TH0 + 1.35, 0.034, lin('#fbf6ee')), (TH0 + 3.0, 0.03, lin('#f08aa6')), (TH0 + 4.3, 0.036, lin('#fbf6ee')), (TH0 - 0.5, 0.032, lin('#f08aa6'))):
+    flower(th, z, col)
 stump.smooth()
+
+def space_out(i):
+    """where a rabbit stands on space i: in the cup, or on the lid of a hole"""
+    p, t, th = space_point(i)
+    return p + Vector((0, 0, 0.0065 if i in TRAPS else -0.0045))
 
 # ---------------------------------------------------------------- loose bark lid (origin at the hole's centre)
 lid = Mesh()
 seg = 28
-rr = 0.0275
-c0 = lid.bm.verts.new((0, 0, 0.0086))
+rr = 0.0235
+c0 = lid.bm.verts.new((0, 0, 0.0062))
 ring_top, ring_bot = [], []
 for k in range(seg):
     a = 2 * math.pi * k / seg
-    wob = 1 + 0.08 * math.sin(a * 5 + 1) + 0.04 * math.sin(a * 11)
-    x, y = math.cos(a) * rr * wob, math.sin(a) * rr * wob
-    curl = 0.003 * (x / rr) ** 2
-    ring_top.append(lid.bm.verts.new((x, y, 0.0066 + curl)))
-    ring_bot.append(lid.bm.verts.new((x, y, 0.0028 + curl)))
+    wb = 1 + 0.06 * math.sin(a * 5 + 1) + 0.03 * math.sin(a * 11)
+    x, y = math.cos(a) * rr * wb, math.sin(a) * rr * wb
+    curl = 0.0015 * (x / rr) ** 2
+    ring_top.append(lid.bm.verts.new((x, y, 0.0045 + curl)))
+    ring_bot.append(lid.bm.verts.new((x, y, 0.0004 + curl)))
 fs = []
 for k in range(seg):
     fs.append(lid.bm.faces.new((c0, ring_top[k], ring_top[(k + 1) % seg])))
@@ -441,11 +377,11 @@ for f in lid.bm.faces:
         co = l.vert.co
         a = math.atan2(co.y, co.x)
         fur = 0.5 + 0.5 * math.sin(co.x * 700 + 2 * noise.noise(Vector((co.x * 300, co.y * 300, 0))))
-        l[lid.col] = mix(mix(BARK2, BARK3, fur), lin('#9a6b45'), 0.25 if co.z < 0.0045 else 0.0)
+        l[lid.col] = mix(BARKW, BARKW2, fur * 0.6) if co.z < 0.004 else mix(mix(TOPW, TOPW2, 0.5 + 0.5 * math.sin(math.hypot(co.x, co.y) * 650) ** 2), RIMC, sstep(0.017, 0.023, math.hypot(co.x, co.y)))
 # a tuft of moss on top
 for k in range(5):
     a = 2 * math.pi * k / 5
-    lid.ball((math.cos(a) * 0.007, math.sin(a) * 0.007, 0.0086), 0.0035, mix(MOSS, MOSS2, k / 5), scale=(1, 1, 0.45), seg=8)
+    pass
 lid.smooth()
 
 # ---------------------------------------------------------------- acorn (origin at its foot, on the axis)
@@ -556,22 +492,32 @@ def cli(v):
     """blender (x, y, z) -> client (x, z, -y)"""
     return [round(v.x, 5), round(v.z, 5), round(-v.y, 5)]
 
+def arrow(i):
+    """the arrow leading onto space i+1 (i = 0: from the start stairs)"""
+    if i == 0:
+        th = TH0 + 0.16
+        r = ring_r(0)
+        return Vector((r * math.cos(th), r * math.sin(th), TOP_Z + T1 + 0.0012)), Vector((-math.sin(th), math.cos(th), 0))
+    ta, tha = SPACE_TH[i - 1]
+    tb, thb = SPACE_TH[i]
+    if ta != tb:
+        q, d = STEP_TOPS[ta + 1]
+        return q + Vector((0, 0, 0.0012)), d
+    th = (tha + thb) / 2
+    r = ring_r(ta)
+    return Vector((r * math.cos(th), r * math.sin(th), TOP_Z + TIER_TOP[ta] + 0.0012)), Vector((-math.sin(th), math.cos(th), 0))
+
 layout = {
     'topZ': TOP_Z,
     'stumpTop': round(TOP_Z + H, 5),
     'stumpR': R_STUMP,
-    'spaces': [cli(p + n * 0.0065) for p, n in spaces],
-    'normals': [[round(n.x, 4), round(n.z, 4), round(-n.y, 4)] for p, n in spaces],
-    'acorn': cli(Vector((0, 0, TOP_Z + H - 0.003))),
-    'acornTop': round(TOP_Z + H - 0.003 + capz + 0.016, 5),
+    'spaces': [cli(space_out(i)) for i in range(1, PATH_LEN + 1)],
+    'normals': [[0, 1, 0] for i in range(PATH_LEN)],
+    'acorn': cli(Vector((0, 0, TOP_Z + T3 - 0.001))),
+    'acornTop': round(TOP_Z + T3 - 0.001 + capz + 0.016, 5),
     'traps': TRAPS,
-    # little arrows on the trail between two spaces: position, normal, direction (client coordinates)
-    'arrows': [
-        [cli(surface(*path_point(i + 0.5))[0] + surface(*path_point(i + 0.5))[1] * 0.0012),
-         [round(c, 4) for c in (lambda n: (n.x, n.z, -n.y))(surface(*path_point(i + 0.5))[1])],
-         [round(c, 4) for c in (lambda d: (d.x, d.z, -d.y))((surface(*path_point(i + 0.6))[0] - surface(*path_point(i + 0.4))[0]).normalized())]]
-        for i in range(0, PATH_LEN)
-    ],
+    # little arrows on the trail leading onto each space: position, normal, direction (client coordinates)
+    'arrows': [[cli(p), [0, 1, 0], [round(d.x, 4), round(d.z, 4), round(-d.y, 4)]] for p, d in (arrow(i) for i in range(PATH_LEN))],
     'tableW': TW,
 }
 with open(os.path.join(OUT_DIR, 'layout.json'), 'w') as f:

@@ -71,8 +71,8 @@ function restPose(pos: number, k: number, n: number, rabbit: number): Pose {
   if (pos >= 1) {
     const p = SPACES[pos - 1]!;
     const next = pos < hoppel.PATH_LEN ? SPACES[pos]! : ACORN;
-    // standing on the stone (or the lid), not sunk into it
-    return { pos: p.clone().addScaledVector(NORMALS[pos - 1]!, 0.003), yaw: yawTo(next.x - p.x, next.z - p.z) };
+    // in its cup, or on the lid of a hole (layout.json has where it stands)
+    return { pos: p.clone(), yaw: yawTo(next.x - p.x, next.z - p.z) };
   }
   // the meadow: four spots in a little arc in front of the player, facing the stump
   const a = seatAngle(k, n) + (rabbit - 1.5) * 0.15;
@@ -87,8 +87,8 @@ interface Model {
 }
 const vcol = (o: THREE.MeshStandardMaterialParameters = {}) => new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.75, ...o });
 const tableMat = vcol({ roughness: 0.55 });
-const stumpMat = vcol({ roughness: 0.9 });
-const lidMat = vcol({ roughness: 0.9 });
+const stumpMat = vcol({ roughness: 0.55 });
+const lidMat = vcol({ roughness: 0.55 });
 const acornMat = vcol({ roughness: 0.28, metalness: 0.55, emissive: '#5a3a00', emissiveIntensity: 0 });
 const leafMat = new THREE.MeshStandardMaterial({ color: '#6aa84f', roughness: 0.6, side: THREE.DoubleSide });
 const shellMat = vcol({ roughness: 0.8, side: THREE.DoubleSide });
@@ -186,7 +186,7 @@ function Table() {
 }
 
 const UP = new THREE.Vector3(0, 1, 0);
-const LID_R = 0.0275;
+const LID_R = 0.0235;
 
 /** a frame on the stump surface: z = normal, y = `dir` (made perpendicular to the normal) */
 function surfaceBasis(pos: THREE.Vector3, n: THREE.Vector3, dir: THREE.Vector3, scale = 1): THREE.Matrix4 {
