@@ -27,6 +27,7 @@ function cleanAction(raw: unknown): Action {
   const bad = () => new RequestError('BAD_REQUEST', 'Ungültige Aktion.');
   if (!isObject(raw) || !Number.isInteger(raw.seq)) throw bad();
   if (raw.type === 'draw') return { type: 'draw', seq: raw.seq as number };
+  if (raw.type === 'turn') return { type: 'turn', seq: raw.seq as number };
   if (raw.type === 'move' && Number.isInteger(raw.rabbit)) return { type: 'move', seq: raw.seq as number, rabbit: raw.rabbit as number };
   throw bad();
 }

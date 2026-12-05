@@ -59,6 +59,11 @@ describe('hoppel engine', () => {
     const hole = NOTCHES[1]![0]!;
     s.players[1]!.rabbits[2] = hole;
     s = ok(applyAction(s, 'a', { type: 'draw', seq: 0 }, createRng(4))).state;
+    // the acorn waits for the player to turn it
+    expect(s.phase).toBe('turn');
+    expect(s.notch).toBe(0);
+    expect(applyAction(s, 'a', { type: 'move', seq: 1, rabbit: 0 }, createRng(4))).toHaveProperty('error');
+    s = ok(applyAction(s, 'a', { type: 'turn', seq: 1 }, createRng(4))).state;
     expect(s.notch).toBe(1);
     expect(s.players[1]!.rabbits[2]).toBe(FELL);
     expect(s.current).toBe(1);

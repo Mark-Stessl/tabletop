@@ -60,7 +60,8 @@ export interface Player {
   out: boolean;
 }
 
-export type Phase = 'draw' | 'move' | 'gameOver';
+/** draw a card; 'turn': an acorn card waits for the player to turn the acorn; 'move': a hop card waits for a rabbit */
+export type Phase = 'draw' | 'turn' | 'move' | 'gameOver';
 
 export interface State {
   players: Player[];
@@ -76,7 +77,7 @@ export interface State {
   seq: number;
 }
 
-export type Action = { type: 'draw'; seq: number } | { type: 'move'; seq: number; rabbit: number };
+export type Action = { type: 'draw'; seq: number } | { type: 'turn'; seq: number } | { type: 'move'; seq: number; rabbit: number };
 
 export interface Fallen {
   player: string;
@@ -174,8 +175,13 @@ export function applyAction(state: State, playerId: string, action: Action, rng:
     }
     const card = s.deck.pop()!;
     events.push({ type: 'drew', player: me.id, card });
-    if (card === 'turn') {
-      s.discard.push(card);
+    s.card = card;
+    s.phase = card === 'turn' ? 'turn' : 'move';
+  } else if (action.type === 'turn') {
+    if (s.phase !== 'turn' || s.card !== 'turn') return { error: 'ILLEGAL', message: 'Erst eine Karte ziehen.' };
+    {
+      s.discard.push('turn');
+      s.card = null;
       s.notch = (s.notch + 1) % NOTCHES.length;
       const open = openHoles(s.notch);
       const fell: Fallen[] = [];
@@ -188,9 +194,6 @@ export function applyAction(state: State, playerId: string, action: Action, rng:
         });
       events.push({ type: 'turned', notch: s.notch, open, fell });
       endTurn(s, events);
-    } else {
-      s.card = card;
-      s.phase = 'move';
     }
   } else {
     if (s.phase !== 'move' || !s.card) return { error: 'ILLEGAL', message: 'Erst eine Karte ziehen.' };
@@ -264,6 +267,7 @@ export function animTime(events: GameEvent[]): number {
 export function botAction(s: State): Action | null {
   if (s.phase === 'gameOver') return null;
   if (s.phase === 'draw') return { type: 'draw', seq: s.seq };
+  if (s.phase === 'turn') return { type: 'turn', seq: s.seq };
   const open = openHoles(s.notch);
   let best = -Infinity;
   let pick = -1;

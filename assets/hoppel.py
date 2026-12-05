@@ -105,9 +105,10 @@ R_STUMP = R1
 RND_E = 0.008                          # roundness of the top edges
 CUP_R = 0.019                         # space cups and trap holes
 RINGS_AT = [(R1, T1), (R2, T2), (R3, T3)]
-TOPW, TOPW2 = lin('#f2a94a'), lin('#f7c46e')   # sawn tops
+TOPW, TOPW2 = lin('#d88a38'), lin('#e6a351')   # sawn tops
 RIMC = lin('#c9692f')                          # the bark rim on the tops
 BARKW, BARKW2 = lin('#b5562a'), lin('#8e3e1c') # bark walls, grooves
+LANE, LANE2 = lin('#fde6b8'), lin('#f8d9a0')   # the worn path
 
 def tier_of(r):
     return 0 if r > R2 + 0.004 else (1 if r > R3 + 0.004 else 2)
@@ -133,7 +134,7 @@ def flat(r0, r1, z):
     n = max(2, int((r1 - r0) / 0.0028))
     return [(r0 + (r1 - r0) * j / n, z, 'top', -1) for j in range(n + 1)]
 
-PROFILE = flat(0.0, R3 - RND_E, T3) + edge(R3, T3, T2, 2) + flat(R3 + 0.018, R2 - RND_E, T2)[1:] \
+PROFILE0 = flat(0.0, R3 - RND_E, T3) + edge(R3, T3, T2, 2) + flat(R3 + 0.018, R2 - RND_E, T2)[1:] \
     + edge(R2, T2, T1, 1) + flat(R2 + 0.018, R1 - RND_E, T1)[1:] + edge(R1, T1, 0.0, 0, flare=True)
 WALL_R = [R1, R2, R3]
 
@@ -147,6 +148,100 @@ def wob(k, th):
         d = math.atan2(math.sin(th - a), math.cos(th - a)) * WALL_R[k]
         g = max(g, math.exp(-(d / 0.0045) ** 2))
     return w, g
+
+# ---------------------------------------------------------------- the trail: spaces on the tiers
+TH0 = -math.pi / 2                       # the front, towards the near player
+def ring_r(t):
+    return (R2 + R1) / 2 + 0.002 if t == 0 else ((R3 + R2) / 2 + 0.002 if t == 1 else 0.066)
+SPACE_TH = []
+for j in range(12):
+    SPACE_TH.append((0, TH0 + 0.33 + j * 0.465))
+for j in range(9):
+    SPACE_TH.append((1, TH0 + 6.2 + j * 0.62))
+for j in range(3):
+    SPACE_TH.append((2, TH0 + 5.9 + j * 0.92))
+STAIRS = [(-1, TH0 + 0.02), (0, TH0 + 5.85), (1, TH0 + 5.3)]   # from the table, tier 1 -> 2, tier 2 -> 3
+TIER_TOP = [T1, T2, T3]
+
+
+STAIR_HALF = 0.021     # half the width of a carved stair
+STEPS = 3
+TREAD = 0.0135
+def wrap(a):
+    return math.atan2(math.sin(a), math.cos(a))
+
+def stair_at(r, th):
+    """(the carved height here, step index) inside a stair cut, else None"""
+    for lower, ths in STAIRS:
+        z_lo, z_hi, R_up = (0.0, T1, R1) if lower < 0 else (TIER_TOP[lower], TIER_TOP[lower + 1], WALL_R[lower + 1])
+        if abs(wrap(th - ths)) > STAIR_HALF / R_up:
+            continue
+        s_in = R_up + 0.014 - r               # how far in from the stair's foot
+        if s_in < 0 or s_in >= STEPS * TREAD:
+            continue
+        k = int(s_in / TREAD)
+        return z_lo + (z_hi - z_lo) * (k + 1) / (STEPS + 1), k
+    return None
+
+BOWL_R = 0.024
+def bowl(r):
+    """the hollow on the very top where the acorn sits, with a soft lip"""
+    d = -0.0075 * (0.5 + 0.5 * math.cos(math.pi * r / BOWL_R)) if r < BOWL_R else 0.0
+    return d + 0.0016 * math.exp(-((r - BOWL_R - 0.003) / 0.0035) ** 2)
+
+def in_range(u, a, b):
+    """angle u (from the front, 0..2pi) inside [a, b] (b may pass 2pi)"""
+    u = u % (2 * math.pi)
+    return a <= u <= b or a <= u + 2 * math.pi <= b
+
+def lane(r, th):
+    """0..1: the worn path that joins the spaces (round each tier, across to the stairs, up to the acorn)"""
+    u = (th - TH0) % (2 * math.pi)
+    W = 0.019
+    best = 0.0
+    def band(d):
+        return sstep(W, W - 0.008, d)
+    def radial(ths, r0, r1):
+        if min(r0, r1) <= r <= max(r0, r1):
+            return band(abs(wrap(th - ths)) * max(r, 0.01))
+        return 0.0
+    t = tier_of(r)
+    if t == 0:
+        if in_range(u, 0.02, 5.85):
+            best = band(abs(r - ring_r(0)))
+        best = max(best, radial(TH0 + 0.02, ring_r(0), R1 + 0.03), radial(TH0 + 5.85, ring_r(0), R2))
+    elif t == 1:
+        if in_range(u, 5.85, 5.3 + 2 * math.pi):
+            best = band(abs(r - ring_r(1)))
+        best = max(best, radial(TH0 + 5.85, ring_r(1), R2 + 0.03), radial(TH0 + 5.3, ring_r(1), R3))
+    else:
+        if in_range(u, 5.3, 1.46 + 2 * math.pi):
+            best = band(abs(r - ring_r(2)))
+        best = max(best, radial(TH0 + 5.3, ring_r(2), R3 + 0.03), radial(TH0 + 1.46, 0.0, ring_r(2)))
+    return best
+
+# extra profile rings exactly at the stair risers, so the steps come out crisp
+PROFILE = list(PROFILE0)
+for lower, ths in STAIRS:
+    R_up = WALL_R[lower + 1]
+    for kk in range(STEPS + 1):
+        for e in (-0.00025, 0.00025):
+            rt = R_up + 0.014 - kk * TREAD + e
+            for i in range(len(PROFILE) - 1):
+                a, b = PROFILE[i], PROFILE[i + 1]
+                if a[0] < rt < b[0]:
+                    u = (rt - a[0]) / (b[0] - a[0])
+                    near = a if u < 0.5 else b
+                    PROFILE.insert(i + 1, (rt, a[1] + (b[1] - a[1]) * u, near[2], near[3]))
+                    break
+# angles round the stump: even, plus dense round the stairs and exact at their side walls
+ANG = [2 * math.pi * s / 360 for s in range(360)]
+for lower, ths in STAIRS:
+    a = STAIR_HALF / WALL_R[lower + 1]
+    ANG = [x for x in ANG if abs(wrap(x - ths)) > a + 0.03]
+    ANG += [ths + d * 0.0045 for d in range(-int((a + 0.03) / 0.0045), int((a + 0.03) / 0.0045) + 1) if abs(abs(d * 0.0045) - a) > 0.0015]
+    ANG += [ths + sg * (a + e) for sg in (-1, 1) for e in (-0.0004, 0.0004)]
+ANG = sorted(x % (2 * math.pi) for x in ANG)
 
 def place(r, th, kind, k, zz):
     """profile point -> 3d, with the walls wobbled and notched"""
@@ -162,14 +257,19 @@ def place(r, th, kind, k, zz):
             s = sstep(0.03, 0.0, abs(r - R))
             if s > 0:
                 rr += wob(k2, th)[0] * s
+    if kind == 'top' and tier_of(rr) == 2:
+        zz += bowl(rr)
+    st = stair_at(r, th)
+    if st is not None:
+        rr, zz = r, st[0]      # a clean cut: flat treads, no wobble
     return Vector((rr * math.cos(th), rr * math.sin(th), TOP_Z + zz))
 
 stump = Mesh()
-NS = 360
-centre = stump.bm.verts.new((0, 0, TOP_Z + T3))
+NS = len(ANG)
+centre = stump.bm.verts.new((0, 0, TOP_Z + T3 + bowl(0.0)))
 grid, kinds = [], []
 for (r, z, kind, k) in PROFILE[1:]:
-    row = [stump.bm.verts.new(place(r, 2 * math.pi * s / NS, kind, k, z)) for s in range(NS)]
+    row = [stump.bm.verts.new(place(r, ANG[s], kind, k, z)) for s in range(NS)]
     grid.append(row)
     kinds.append((r, z, kind, k))
 fs = []
@@ -186,20 +286,6 @@ VKIND = {centre: (0.0, T3, 'top', -1)}
 for row, kd in zip(grid, kinds):
     for v in row:
         VKIND[v] = kd
-
-# ---------------------------------------------------------------- the trail: spaces on the tiers
-TH0 = -math.pi / 2                       # the front, towards the near player
-def ring_r(t):
-    return (R2 + R1) / 2 + 0.002 if t == 0 else ((R3 + R2) / 2 + 0.002 if t == 1 else 0.066)
-SPACE_TH = []
-for j in range(12):
-    SPACE_TH.append((0, TH0 + 0.33 + j * 0.465))
-for j in range(9):
-    SPACE_TH.append((1, TH0 + 6.2 + j * 0.62))
-for j in range(3):
-    SPACE_TH.append((2, TH0 + 5.8 + j * 0.95))
-STAIRS = [(-1, TH0 + 0.02), (0, TH0 + 5.85), (1, TH0 + 5.3)]   # from the table, tier 1 -> 2, tier 2 -> 3
-TIER_TOP = [T1, T2, T3]
 
 def space_point(i):
     t, th = SPACE_TH[i - 1]
@@ -226,18 +312,28 @@ for v in [v for v in stump.bm.verts if v.is_boundary]:
             v.co = Vector((p.x, p.y, v.co.z)) + Vector((d.x, d.y, 0)).normalized() * CUP_R
             break
 
+CUT = mix(TOPW, lin('#b8682e'), 0.45)   # fresh-cut wood on the stairs' risers and sides
 def stump_col(co):
     r = math.hypot(co.x, co.y)
     th = math.atan2(co.y, co.x)
     z = co.z - TOP_Z
     n = noise.noise(Vector((co.x * 10, co.y * 10, co.z * 10)))
     t = tier_of(r)
-    on_top = abs(z - TIER_TOP[t]) < 0.0015 and r < WALL_R[t] - RND_E * 0.6 + wob(t, th)[0]
+    st = stair_at(r, th)
+    if st is not None:
+        # a stair tread: the path runs up it, each step a little lighter
+        return mix(mix(LANE, LANE2, 0.4 + 0.3 * n), lin('#ffe9bf'), 0.12 * st[1])
+    on_top = abs(z - TIER_TOP[t] - (bowl(r) if t == 2 else 0.0)) < 0.0015 and r < WALL_R[t] - RND_E * 0.6 + wob(t, th)[0]
     if on_top:
         # warm sawn wood: soft growth rings round the stump's heart, a bark rim at the edge
         ring = 0.5 + 0.5 * math.sin(r * 260 + n * 1.5)
         c = mix(TOPW, TOPW2, 0.35 + 0.3 * ring ** 3)
         c = mix(c, lin('#e08f38'), sstep(0.006, 0.0, abs(r - (WALL_R[t + 1] + 0.012 if t < 2 else -1))) * 0.6)
+        ln = lane(r, th)
+        c = mix(c, lin('#a85a24'), 0.45 * 4 * ln * (1 - ln))      # a darker edge so the path reads
+        c = mix(c, mix(LANE, LANE2, 0.5 + 0.4 * n), sstep(0.35, 0.8, ln) * 0.95)
+        if t == 2:
+            c = mix(c, lin('#b9692c'), sstep(BOWL_R, BOWL_R * 0.4, r) * 0.7)   # the acorn's hollow
         edge_d = WALL_R[t] + wob(t, th)[0] - r
         return mix(c, RIMC, sstep(0.016, 0.009, edge_d))
     # bark walls: rust with darker notches
@@ -247,8 +343,10 @@ def stump_col(co):
     return mix(c, BARKW2, g * 0.8)
 
 for f in stump.bm.faces:
+    f.normal_update()
+    cut = f.normal.z < 0.6 and any(stair_at(math.hypot(v.co.x, v.co.y), math.atan2(v.co.y, v.co.x)) for v in f.verts)
     for l in f.loops:
-        l[stump.col] = stump_col(l.vert.co)
+        l[stump.col] = mix(CUT, BARKW, 0.25 * noise.noise(l.vert.co * 40) + 0.1) if cut else stump_col(l.vert.co)
 
 def orient(fs, out_of):
     for f in fs:
@@ -283,43 +381,38 @@ def pit(p, deep, seg=32):
 for p, deep in HOLES:
     pit(p, deep)
 
-# ---------------------------------------------------------------- stairs (little log slices)
-def log(c, r, h, top_z):
-    """a log slice standing on z=c.z up to top_z: bark side, wood top"""
-    def col(co, cx=c.x, cy=c.y):
-        if co.z > top_z - 0.0008:
-            rr = math.hypot(co.x - cx, co.y - cy)
-            return mix(TOPW, TOPW2, 0.4 + 0.4 * math.sin(rr * 700) ** 2) if rr < r * 0.8 else RIMC
-        return mix(BARKW, BARKW2, 0.5 + 0.5 * math.sin(math.atan2(co.y - cy, co.x - cx) * 9))
-    stump.cyl(Vector((c.x, c.y, c.z)), r, top_z - c.z, col, r2=r * 0.97, seg=24)
-
-STEP_TOPS = []   # (point on the middle step's top, direction up the stairs) for the arrows
-for lower, th in STAIRS:
-    if lower < 0:
-        base_z, top_z, R_up = 0.0, T1, R1
+# ---------------------------------------------------------------- the stump: wood tops / bark walls (own textures)
+for f in stump.bm.faces:
+    f.normal_update()
+uv = stump.bm.loops.layers.uv.new('UVMap')
+for f in stump.bm.faces:
+    if f.normal.z > 0.6:
+        for l in f.loops:
+            l[uv].uv = (l.vert.co.x * 5.0, l.vert.co.y * 5.0)
     else:
-        base_z, top_z, R_up = TIER_TOP[lower], TIER_TOP[lower + 1], WALL_R[lower + 1]
-    rise = top_z - base_z
-    steps = 2
-    pts = []
-    for j in range(steps):
-        r = R_up + 0.012 + (steps - j) * 0.019 - 0.008
-        hz = base_z + rise * (j + 1) / (steps + 1)
-        c = Vector((r * math.cos(th), r * math.sin(th), TOP_Z + base_z - 0.001))
-        log(c, 0.0155, hz, TOP_Z + hz)
-        pts.append(Vector((c.x, c.y, TOP_Z + hz)))
-    STEP_TOPS.append((pts[-1], Vector((-math.cos(th), -math.sin(th), 0))))
+        us = [math.atan2(l.vert.co.y, l.vert.co.x) for l in f.loops]
+        if max(us) - min(us) > math.pi:
+            us = [u + 2 * math.pi if u < 0 else u for u in us]
+        for l, u in zip(f.loops, us):
+            l[uv].uv = (u * 0.25 * 7.0, (l.vert.co.z - TOP_Z) * 7.0)
+stump.smooth()
+tops = Mesh.__new__(Mesh)
+tops.bm = stump.bm.copy()
+tops.col = tops.bm.loops.layers.float_color['Col']
+bmesh.ops.delete(tops.bm, geom=[f for f in tops.bm.faces if f.normal.z <= 0.6], context='FACES')
+bmesh.ops.delete(stump.bm, geom=[f for f in stump.bm.faces if f.normal.z > 0.6], context='FACES')
 
+deco = Mesh()
 # the start: a little wooden post with a coral flag beside the first stairs
 th_f = TH0 - 0.2
 fp = Vector(((R1 + 0.05) * math.cos(th_f), (R1 + 0.05) * math.sin(th_f), TOP_Z))
-stump.cyl(fp, 0.0028, 0.095, lin('#8a5a34'), r2=0.0022, seg=10)
-stump.ball(fp + Vector((0, 0, 0.095)), 0.0045, lin('#f4c430'), seg=10)
-fv = [stump.bm.verts.new(fp + Vector(v)) for v in ((0.002, 0, 0.09), (0.002, 0, 0.06), (0.04, 0.012, 0.075))]
-stump.bm.faces.new(fv)
-fv2 = [stump.bm.verts.new(v.co + Vector((0, -0.0008, 0))) for v in fv]
-stump.bm.faces.new(list(reversed(fv2)))
-stump.paint(fv + fv2, lin('#ef6a4c'))
+deco.cyl(fp, 0.0028, 0.095, lin('#8a5a34'), r2=0.0022, seg=10)
+deco.ball(fp + Vector((0, 0, 0.095)), 0.0045, lin('#f4c430'), seg=10)
+fv = [deco.bm.verts.new(fp + Vector(v)) for v in ((0.002, 0, 0.09), (0.002, 0, 0.06), (0.04, 0.012, 0.075))]
+deco.bm.faces.new(fv)
+fv2 = [deco.bm.verts.new(v.co + Vector((0, -0.0008, 0))) for v in fv]
+deco.bm.faces.new(list(reversed(fv2)))
+deco.paint(fv + fv2, lin('#ef6a4c'))
 
 # ---------------------------------------------------------------- bushes and flowers round the foot
 def bush(th, s):
@@ -328,7 +421,7 @@ def bush(th, s):
     out = Vector((math.cos(th), math.sin(th), 0))
     side = Vector((-math.sin(th), math.cos(th), 0))
     for j, (o, h, rad) in enumerate(((-0.022, 0.018, 0.019), (0.0, 0.03, 0.024), (0.024, 0.02, 0.018), (0.008, 0.012, 0.016))):
-        stump.ball(c + side * o * s + out * (0.006 if j == 3 else 0) + Vector((0, 0, h * s * 0.75)), rad * s,
+        deco.ball(c + side * o * s + out * (0.006 if j == 3 else 0) + Vector((0, 0, h * s * 0.75)), rad * s,
                    mix(lin('#4fa83a'), lin('#7fcf4a'), 0.3 + 0.2 * j), scale=(1, 1, 1.25), seg=16)
 for th, s in ((TH0 + 0.8, 1.0), (TH0 - 0.75, 0.9), (TH0 + 2.4, 1.1), (TH0 + 3.6, 0.95), (TH0 + 4.9, 1.0)):
     bush(th, s)
@@ -342,11 +435,11 @@ def flower(th, z, petal):
     for j in range(5):
         a = 2 * math.pi * j / 5
         q = c + (side * math.cos(a) + UP * math.sin(a)) * 0.0062
-        stump.ball(q, 0.0046, petal, scale=(1, 1, 1), seg=10)
-    stump.ball(c + out * 0.0025, 0.0032, lin('#f4c430'), seg=10)
+        deco.ball(q, 0.0046, petal, scale=(1, 1, 1), seg=10)
+    deco.ball(c + out * 0.0025, 0.0032, lin('#f4c430'), seg=10)
 for th, z, col in ((TH0 + 1.35, 0.034, lin('#fbf6ee')), (TH0 + 3.0, 0.03, lin('#f08aa6')), (TH0 + 4.3, 0.036, lin('#fbf6ee')), (TH0 - 0.5, 0.032, lin('#f08aa6'))):
     flower(th, z, col)
-stump.smooth()
+deco.smooth()
 
 def space_out(i):
     """where a rabbit stands on space i: in the cup, or on the lid of a hole"""
@@ -469,7 +562,7 @@ else:
     bpy.context.scene.collection.children.link(coll)
 
 objs = []
-for name, m in (('hp_table', table), ('hp_stump', stump), ('hp_lid', lid), ('hp_acorn', acorn), ('hp_rabbit', rab)):
+for name, m in (('hp_table', table), ('hp_stump', stump), ('hp_tops', tops), ('hp_deco', deco), ('hp_lid', lid), ('hp_acorn', acorn), ('hp_rabbit', rab)):
     me = bpy.data.meshes.get(name) or bpy.data.meshes.new(name)
     m.bm.to_mesh(me)
     m.bm.free()
@@ -492,32 +585,17 @@ def cli(v):
     """blender (x, y, z) -> client (x, z, -y)"""
     return [round(v.x, 5), round(v.z, 5), round(-v.y, 5)]
 
-def arrow(i):
-    """the arrow leading onto space i+1 (i = 0: from the start stairs)"""
-    if i == 0:
-        th = TH0 + 0.16
-        r = ring_r(0)
-        return Vector((r * math.cos(th), r * math.sin(th), TOP_Z + T1 + 0.0012)), Vector((-math.sin(th), math.cos(th), 0))
-    ta, tha = SPACE_TH[i - 1]
-    tb, thb = SPACE_TH[i]
-    if ta != tb:
-        q, d = STEP_TOPS[ta + 1]
-        return q + Vector((0, 0, 0.0012)), d
-    th = (tha + thb) / 2
-    r = ring_r(ta)
-    return Vector((r * math.cos(th), r * math.sin(th), TOP_Z + TIER_TOP[ta] + 0.0012)), Vector((-math.sin(th), math.cos(th), 0))
-
 layout = {
     'topZ': TOP_Z,
     'stumpTop': round(TOP_Z + H, 5),
     'stumpR': R_STUMP,
     'spaces': [cli(space_out(i)) for i in range(1, PATH_LEN + 1)],
     'normals': [[0, 1, 0] for i in range(PATH_LEN)],
-    'acorn': cli(Vector((0, 0, TOP_Z + T3 - 0.001))),
-    'acornTop': round(TOP_Z + T3 - 0.001 + capz + 0.016, 5),
+    'acorn': cli(Vector((0, 0, TOP_Z + T3 - 0.011))),
+    'acornTop': round(TOP_Z + T3 - 0.011 + capz + 0.016, 5),
+    # where the winning rabbit stands: on the top, right against the acorn
+    'topSpot': cli(Vector((0.046 * math.cos(TH0 + 2.2), 0.046 * math.sin(TH0 + 2.2), TOP_Z + T3 + 0.0005))),
     'traps': TRAPS,
-    # little arrows on the trail leading onto each space: position, normal, direction (client coordinates)
-    'arrows': [[cli(p), [0, 1, 0], [round(d.x, 4), round(d.z, 4), round(-d.y, 4)]] for p, d in (arrow(i) for i in range(PATH_LEN))],
     'tableW': TW,
 }
 with open(os.path.join(OUT_DIR, 'layout.json'), 'w') as f:

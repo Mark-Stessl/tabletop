@@ -126,6 +126,27 @@ def Ry(a):
 def Tr(x, y, z):
     return Matrix.Translation((x, y, z))
 
+def frame(p, d):
+    """a matrix at p whose local y runs along d and local z faces as far up as it can"""
+    y = d.normalized()
+    x = y.cross(Vector((0, 1, 0)))
+    x = x.normalized() if x.length > 1e-4 else Vector((1, 0, 0))
+    z = x.cross(y)
+    m = Matrix((x, y, z)).transposed().to_4x4()
+    m.translation = p
+    return m
+
+def slump(verts, y0, top_dent=0.0, cx=0.0, cz=0.0):
+    """flatten the underside of a soft ball so it rests on the floor, and press a dent into its top"""
+    ymin = min(v.co.y for v in verts)
+    ymax = max(v.co.y for v in verts)
+    for v in verts:
+        if v.co.y < y0:
+            v.co.y = y0 * ((v.co.y - ymin) / (y0 - ymin)) ** 1.8
+        if top_dent:
+            d = math.hypot(v.co.x - cx, v.co.z - cz)
+            v.co.y -= top_dent * math.exp(-(d / 0.14) ** 2) * max(0.0, (v.co.y - y0) / (ymax - y0))
+
 C = {k: lin(v) for k, v in dict(
     maple='#d8b384', underlay='#5a3f28', mint='#bfe0cf', mint2='#a9d3bf', cream='#f7efe0', paper='#fbf3dc', paper2='#f5e6c4',
     rail='#ffffff', peach='#f6b99a', pink='#f2a7b8', sky='#9fd0ea', sun='#f6d26b', coral='#ee7a63', lilac='#b8a6dc',
@@ -259,8 +280,8 @@ for (a, b, c_, d) in ((dx0 - 0.07, dx0, 0, DOOR['h'] + 0.07), (dx1, dx1 + 0.07, 
 
 # ================================================================= rug: a soft round rug in sage, cream and peach rings
 furn.cyl(0, 0.0, 0, 1.45, 0.012, C['sage'], seg=72)
-for r0, r1, c in ((1.3, 1.36, C['cream']), (1.05, 1.12, C['peach']), (0.7, 0.76, C['cream'])):
-    furn.disc(0, 0.0125, 0, r0, r1, c, seg=72)
+for (r0, r1, c) in ((1.3, 1.36, C['cream']), (1.05, 1.12, C['peach']), (0.7, 0.76, C['cream'])):
+    furn.disc(0, 0.0135, 0, r0, r1, c, seg=72)
 for k in range(24):
     a = 2 * math.pi * k / 24
     furn.ball(math.cos(a) * 1.45, 0.01, math.sin(a) * 1.45, 0.025, C['cream'], seg=8, sy=0.4)
@@ -286,28 +307,126 @@ with furn.at(Tr(-HW + 0.03 + CB['d'] / 2, 0, (CB['z0'] + CB['z1']) / 2) @ Ry(mat
                 for b in range(3):
                     furn.box(x - 0.08 + b * 0.075, y - chh / 2 + 0.05, 0.05, 0.06, 0.06, 0.06, C[['red', 'blue', 'yellow'][b]], bev=0.008, ry=rng.uniform(-0.3, 0.3))
                 furn.box(x, y - chh / 2 + 0.11, 0.05, 0.06, 0.06, 0.06, C['green'], bev=0.008, ry=0.5)
-    # on top: a teddy, a stack of books, a jar of crayons
-    tx = -L / 2 + 0.3
-    furn.ball(tx, CB['h'] + 0.09, 0, 0.09, C['brown'], seg=14)
-    furn.ball(tx, CB['h'] + 0.23, 0.01, 0.07, C['brown'], seg=14)
-    for sx_ in (-1, 1):
-        furn.ball(tx + sx_ * 0.05, CB['h'] + 0.29, 0.0, 0.025, C['brown'], seg=8)
-        furn.ball(tx + sx_ * 0.08, CB['h'] + 0.1, 0.06, 0.035, C['brown'], seg=8)
-    furn.ball(tx, CB['h'] + 0.215, 0.07, 0.025, lin('#c9a27c'), seg=8)
+    # on top: a sitting teddy with a bow tie, a stack of books, a cup of crayons
+    BR, BR2, PAD = lin('#b07445'), lin('#9a6238'), lin('#ecd2aa')
+    with furn.at(Tr(-L / 2 + 0.3, CB['h'], 0) @ Ry(0.25) @ Matrix.Scale(1.3, 4)):
+        furn.ball(0, 0.075, 0, 0.07, BR, seg=18, sy=1.12, sz=0.92)                 # body
+        furn.ball(0, 0.07, 0.04, 0.045, PAD, seg=14, sz=0.55)                       # tummy
+        furn.ball(0, 0.19, 0.005, 0.058, BR, seg=18)                                # head
+        furn.ball(0, 0.177, 0.05, 0.027, PAD, seg=12, sz=0.85, sy=0.85)             # snout
+        furn.ball(0, 0.186, 0.075, 0.0095, C['black'], seg=8, sy=0.8)               # nose
+        for s in (-1, 1):
+            furn.ball(s * 0.022, 0.205, 0.05, 0.0075, C['black'], seg=8)            # eyes
+            furn.ball(s * 0.022 + 0.003, 0.208, 0.056, 0.0022, C['white'], seg=6)   # eye shine
+            furn.ball(s * 0.046, 0.238, -0.002, 0.022, BR, seg=12, sz=0.6)          # ears
+            furn.ball(s * 0.046, 0.236, 0.008, 0.013, PAD, seg=10, sz=0.35)
+            furn.ball(s * 0.068, 0.095, 0.022, 0.024, BR2, seg=12, sy=1.7)          # arms
+            furn.ball(s * 0.042, 0.026, 0.05, 0.03, BR, seg=12, sz=1.5)             # legs
+            furn.ball(s * 0.042, 0.026, 0.093, 0.019, PAD, seg=10, sz=0.35)         # foot pads
+            furn.box(s * 0.016, 0.14, 0.047, 0.026, 0.024, 0.01, C['coral'], bev=0.004, ry=0)  # bow tie
+        furn.ball(0, 0.14, 0.052, 0.008, C['red'], seg=8)
     for k in range(5):
         furn.box(0.15, CB['h'] + 0.02 + k * 0.035, 0.0, 0.26 - k * 0.012, 0.03, 0.2, C[['coral', 'navy', 'sun', 'teal', 'lilac'][k]], bev=0.005, ry=rng.uniform(-0.2, 0.2))
-    furn.cyl(L / 2 - 0.18, CB['h'], 0, 0.05, 0.11, C['sky'], seg=14)
-    for k in range(7):
-        a = k * 0.9
-        furn.cyl(L / 2 - 0.18 + math.cos(a) * 0.025, CB['h'] + 0.05, math.sin(a) * 0.025, 0.007, 0.13, C[['red', 'blue', 'yellow', 'green', 'orange', 'purple', 'teal'][k]], seg=6)
-# kids' drawings pinned above the shelf
-for k, (z, y, w, h, c1, c2) in enumerate(((-1.1, 1.35, 0.32, 0.25, 'sky', 'sun'), (-0.6, 1.45, 0.28, 0.34, 'sage', 'coral'), (-0.1, 1.32, 0.34, 0.26, 'lilac', 'sun'))):
-    with furn.at(Tr(-HW + 0.012, y, z) @ Ry(math.pi / 2)):
-        furn.box(0, 0, 0, w, h, 0.004, C['white'])
-        furn.box(0, -h * 0.25, 0.004, w * 0.9, h * 0.35, 0.002, C[c1])
-        furn.ball(w * 0.25, h * 0.2, 0.004, h * 0.12, C[c2], seg=10, sz=0.05)
-        furn.box(-w * 0.15, -h * 0.02, 0.005, w * 0.22, h * 0.22, 0.002, C['coral'])
-        furn.ball(0, h * 0.42, 0.01, 0.012, C[['red', 'blue', 'yellow'][k]], seg=6)
+    # the crayon cup: an open tin with a stripe, crayons with paper wrappers and pointed tips
+    cx_ = L / 2 - 0.18
+    furn.cyl(cx_, CB['h'], 0, 0.045, 0.004, C['sky'], seg=20)
+    furn.cyl(cx_, CB['h'], 0, 0.045, 0.1, C['sky'], seg=20, caps=False)
+    furn.cyl(cx_, CB['h'] + 0.004, 0, 0.041, 0.096, lin('#7fb6d6'), seg=20, caps=False)   # inside
+    furn.cyl(cx_, CB['h'] + 0.035, 0, 0.0462, 0.03, C['sun'], seg=20, caps=False)          # a painted band
+    furn.disc(cx_, CB['h'] + 0.1, 0, 0.041, 0.045, C['white'], seg=20)                     # rim
+    CRAY = ['red', 'blue', 'yellow', 'green', 'orange', 'purple', 'teal', 'coral']
+    for k in range(8):
+        a = k * 2.39996
+        rr = 0.012 + 0.018 * ((k * 7) % 5) / 4
+        base = Vector((cx_ + math.cos(a) * rr, CB['h'] + 0.006, math.sin(a) * rr))
+        d = Vector((math.cos(a) * 0.18, 1, math.sin(a) * 0.18)).normalized()
+        ln = 0.115 + 0.012 * ((k * 3) % 4)
+        with furn.at(Tr(*base) @ Vector((0, 1, 0)).rotation_difference(d).to_matrix().to_4x4()):
+            col = C[CRAY[k]]
+            furn.cyl(0, 0, 0, 0.0055, ln, col, seg=8)
+            furn.cyl(0, ln * 0.35, 0, 0.0058, ln * 0.45, mix(col, C['white'], 0.35), seg=8, caps=False)   # wrapper
+            furn.cyl(0, ln, 0, 0.0055, 0.014, col, seg=8, r2=0.0012)                                       # tip
+# kids' drawings pinned above the shelf (flat shapes on paper, slightly askew, with tape)
+def P2(pts, d, c):
+    furn.quad([(x, y, d) for x, y in pts], c)
+def circ(cx, cy, r, d, c, n=18, sx=1.0):
+    P2([(cx + math.cos(2 * math.pi * k / n) * r * sx, cy + math.sin(2 * math.pi * k / n) * r) for k in range(n)], d, c)
+def stroke(x0, y0, x1, y1, w, d, c):
+    dx, dy = x1 - x0, y1 - y0
+    l = math.hypot(dx, dy) or 1
+    nx, ny = -dy / l * w / 2, dx / l * w / 2
+    P2([(x0 + nx, y0 + ny), (x0 - nx, y0 - ny), (x1 - nx, y1 - ny), (x1 + nx, y1 + ny)], d, c)
+def arc(cx, cy, r0, r1, a0, a1, d, c, n=20):
+    for k in range(n):
+        u0, u1 = a0 + (a1 - a0) * k / n, a0 + (a1 - a0) * (k + 1) / n
+        P2([(cx + math.cos(u0) * r1, cy + math.sin(u0) * r1), (cx + math.cos(u0) * r0, cy + math.sin(u0) * r0),
+            (cx + math.cos(u1) * r0, cy + math.sin(u1) * r0), (cx + math.cos(u1) * r1, cy + math.sin(u1) * r1)][::-1], d, c)
+def paper(w, h, c):
+    furn.box(0, 0, -0.001, w, h, 0.002, c)
+    for s in (-1, 1):
+        with furn.at(Tr(s * (w / 2 - 0.02), h / 2 - 0.005, 0.0012) @ Matrix.Rotation(s * -0.6, 4, 'Z')):
+            furn.box(0, 0, 0, 0.06, 0.018, 0.0015, lin('#f3e6b0'))
+
+D1, D2, D3 = 0.0006, 0.0012, 0.0018
+# 1: a rainbow over green hills, the sun with rays
+with furn.at(Tr(-HW + 0.012, 1.36, -1.12) @ Ry(math.pi / 2) @ Matrix.Rotation(0.04, 4, 'Z')):
+    w, h = 0.36, 0.27
+    paper(w, h, C['white'])
+    P2([(-w / 2 + 0.01, -h / 2 + 0.01), (w / 2 - 0.01, -h / 2 + 0.01), (w / 2 - 0.01, h / 2 - 0.01), (-w / 2 + 0.01, h / 2 - 0.01)][::1], D1, lin('#d6ecf7'))
+    for k, c in enumerate(('red', 'orange', 'yellow', 'green', 'blue', 'purple')):
+        arc(-0.03, -0.1, 0.075 + k * 0.012, 0.087 + k * 0.012, 0.0, math.pi, D2, C[c])
+    hills = [(-w / 2 + 0.01, -h / 2 + 0.01)] + [(-w / 2 + 0.01 + (w - 0.02) * t / 16, -0.075 + 0.025 * math.sin(t * 0.9)) for t in range(17)] + [(w / 2 - 0.01, -h / 2 + 0.01)]
+    P2(hills[::-1], D3, lin('#7cc35a'))
+    circ(0.12, 0.075, 0.03, D2, C['sun'])
+    for k in range(9):
+        a = 2 * math.pi * k / 9
+        stroke(0.12 + math.cos(a) * 0.038, 0.075 + math.sin(a) * 0.038, 0.12 + math.cos(a) * 0.055, 0.075 + math.sin(a) * 0.055, 0.005, D2, C['orange'])
+    for x in (-0.12, 0.1):
+        stroke(x, -0.1, x, -0.075, 0.003, D3 + 0.0004, C['green'])
+        circ(x, -0.07, 0.009, D3 + 0.0006, C['coral'], n=10)
+        circ(x, -0.07, 0.004, D3 + 0.0009, C['sun'], n=8)
+# 2: a rabbit and a golden acorn (our game!)
+with furn.at(Tr(-HW + 0.012, 1.47, -0.6) @ Ry(math.pi / 2) @ Matrix.Rotation(-0.05, 4, 'Z')):
+    w, h = 0.29, 0.35
+    paper(w, h, lin('#fff4d8'))
+    P2([(-w / 2 + 0.01, -h / 2 + 0.01), (w / 2 - 0.01, -h / 2 + 0.01), (w / 2 - 0.01, -0.09), (-w / 2 + 0.01, -0.09)], D1, lin('#8fd06a'))
+    bx, by = -0.04, -0.03
+    circ(bx, by, 0.06, D2, C['white'], sx=1.1)
+    circ(bx + 0.045, by + 0.07, 0.04, D2, C['white'])
+    for s in (-1, 1):
+        circ(bx + 0.045 + s * 0.017, by + 0.15, 0.016, D2, C['white'], sx=1, n=14)
+        P2([(bx + 0.045 + s * 0.017 + 0.016 * math.cos(2 * math.pi * k / 14), by + 0.135 + 0.05 * (0.5 + 0.5 * math.sin(2 * math.pi * k / 14))) for k in range(14)], D2, C['white'])
+        P2([(bx + 0.045 + s * 0.017 + 0.007 * math.cos(2 * math.pi * k / 12), by + 0.14 + 0.035 * (0.5 + 0.5 * math.sin(2 * math.pi * k / 12))) for k in range(12)], D3, C['pink'])
+    circ(bx + 0.062, by + 0.078, 0.006, D3, C['black'], n=8)
+    circ(bx + 0.082, by + 0.063, 0.006, D3, C['pink'], n=8)
+    circ(bx - 0.065, by - 0.01, 0.018, D3, C['white'], n=12)
+    ax, ay = 0.085, -0.05
+    P2([(ax + 0.035 * math.cos(a), ay + 0.045 * math.sin(a)) for a in [math.pi + math.pi * k / 12 for k in range(13)]], D2, C['sun'])
+    P2([(ax - 0.04, ay), (ax + 0.04, ay), (ax + 0.035, ay + 0.022), (ax - 0.035, ay + 0.022)], D3, C['brown'])
+    stroke(ax, ay + 0.022, ax + 0.005, ay + 0.04, 0.006, D3, C['brown'])
+    circ(0.0, 0.13, 0.022, D2, C['red'], n=14)   # a heart: two circles and a point
+    circ(0.03, 0.13, 0.022, D2, C['red'], n=14)
+    P2([(0.015, 0.08), (0.05, 0.122), (-0.02, 0.122)], D2, C['red'])
+# 3: a house, a tree and the family
+with furn.at(Tr(-HW + 0.012, 1.33, -0.08) @ Ry(math.pi / 2) @ Matrix.Rotation(0.03, 4, 'Z')):
+    w, h = 0.36, 0.27
+    paper(w, h, C['white'])
+    P2([(-w / 2 + 0.01, -h / 2 + 0.01), (w / 2 - 0.01, -h / 2 + 0.01), (w / 2 - 0.01, -0.1), (-w / 2 + 0.01, -0.1)], D1, lin('#8fd06a'))
+    P2([(-0.12, -0.1), (-0.02, -0.1), (-0.02, -0.01), (-0.12, -0.01)], D2, C['sun'])
+    P2([(-0.135, -0.01), (-0.005, -0.01), (-0.07, 0.06)], D2, C['red'])
+    P2([(-0.08, -0.1), (-0.055, -0.1), (-0.055, -0.055), (-0.08, -0.055)], D3, C['blue'])
+    P2([(-0.11, -0.045), (-0.09, -0.045), (-0.09, -0.025), (-0.11, -0.025)], D3, C['sky'])
+    stroke(0.12, -0.1, 0.12, -0.02, 0.014, D2, C['brown'])
+    circ(0.12, 0.02, 0.045, D2, lin('#4f9a45'))
+    for k in range(4):
+        circ(0.105 + 0.012 * k, 0.01 + 0.01 * (k % 2), 0.005, D3, C['red'], n=8)
+    for k, (fx, fh, fc) in enumerate(((0.02, 0.07, 'navy'), (0.05, 0.06, 'coral'), (0.075, 0.04, 'teal'))):
+        stroke(fx, -0.11 + fh * 0.4, fx, -0.11 + fh * 0.8, 0.004, D2, C[fc])
+        stroke(fx, -0.11 + fh * 0.4, fx - 0.01, -0.11, 0.0035, D2, C[fc])
+        stroke(fx, -0.11 + fh * 0.4, fx + 0.01, -0.11, 0.0035, D2, C[fc])
+        stroke(fx - 0.014, -0.11 + fh * 0.7, fx + 0.014, -0.11 + fh * 0.7, 0.0035, D2, C[fc])
+        circ(fx, -0.11 + fh * 0.8 + 0.009, 0.009, D2, C['peach'], n=10)
+    circ(w / 2 - 0.025, h / 2 - 0.025, 0.035, D2, C['sun'])
 
 # ================================================================= right wall: play tent, beanbag, toy chest
 TX, TZ = 1.75, -1.15
@@ -329,10 +448,12 @@ for k, (px, pz) in enumerate(poles):
     with furn.at(Tr(*q) @ (Vector((0, 1, 0)).rotation_difference(d.normalized()).to_matrix().to_4x4())):
         furn.cyl(0, 0, 0, 0.012, d.length * 1.12, C['wood'], seg=6)
 # bunting on the tent's open side, cushions inside
-furn.box(TX, 0.06, TZ, 0.7, 0.1, 0.7, C['lilac'], bev=0.04, seg=2)
+furn.cyl(TX, 0, TZ, 0.34, 0.07, C['lilac'], seg=28)
+furn.ball(TX, 0.07, TZ, 0.33, C['lilac'], seg=24, sy=0.12)
 furn.box(TX + 0.1, 0.18, TZ - 0.1, 0.3, 0.22, 0.1, C['sun'], bev=0.07, seg=3, ry=0.5)
 # beanbag in front of the tent
-bv = furn.ball(1.55, 0.2, -0.15, 0.36, C['coral'], seg=20, sy=0.6)
+bv = furn.ball(1.55, 0.2, -0.15, 0.36, C['coral'], seg=28, sy=0.6)
+slump(bv, 0.1, top_dent=0.05, cx=1.55, cz=-0.15)
 # toy chest under the drawings on the right wall, lid propped open with toys
 with furn.at(Tr(HW - 0.25, 0, 0.75) @ Ry(-math.pi / 2)):
     furn.box(0, 0.22, 0, 0.8, 0.42, 0.42, C['sky'], bev=0.015, seg=2)
@@ -345,34 +466,72 @@ with furn.at(Tr(HW - 0.25, 0, 0.75) @ Ry(-math.pi / 2)):
     furn.box(0.15, 0.48, 0.02, 0.12, 0.12, 0.12, C['yellow'], bev=0.01, ry=0.4)
     furn.cyl(0.0, 0.42, 0.0, 0.02, 0.22, C['green'], seg=8)
 
-# wooden train track loop with a little train by the rug's edge
-TCX, TCZ, TR_ = 1.05, 1.25, 0.32
-for k in range(40):
-    a0, a1 = 2 * math.pi * k / 40, 2 * math.pi * (k + 1) / 40
-    am = (a0 + a1) / 2
-    with furn.at(Tr(TCX + math.cos(am) * TR_, 0.0, TCZ + math.sin(am) * TR_ * 0.7) @ Ry(-am)):
-        furn.box(0, 0.008, 0, 0.07, 0.016, 2 * math.pi * TR_ / 40 + 0.002, C['wood'])
+# wooden train track: one smooth oval bed with two grooves, off the rug by the door; a little train on it
+TCX, TCZ, TA, TB = 1.72, 1.55, 0.34, 0.24
+TRK_Y = 0.016
+def oval(a, off=0.0):
+    n = Vector((math.cos(a) / TA, 0, math.sin(a) / TB)).normalized()
+    return Vector((TCX + math.cos(a) * TA, 0, TCZ + math.sin(a) * TB)) + n * off
+def facing(pts, c, want):
+    a, b, cc = (Vector(p) for p in pts[:3])
+    if (b - a).cross(cc - a).dot(want) < 0:
+        pts = pts[::-1]
+    furn.quad(pts, c)
+NT = 120
+for k in range(NT):
+    a0, a1 = 2 * math.pi * k / NT, 2 * math.pi * (k + 1) / NT
+    o0, o1, i0, i1 = oval(a0, 0.036), oval(a1, 0.036), oval(a0, -0.036), oval(a1, -0.036)
+    Y = Vector((0, TRK_Y, 0))
+    wood = jit(C['wood'], rng, 0.03)
+    facing([tuple(i0 + Y), tuple(i1 + Y), tuple(o1 + Y), tuple(o0 + Y)], wood, Vector((0, 1, 0)))
+    facing([tuple(o0), tuple(o1), tuple(o1 + Y), tuple(o0 + Y)], C['wood2'], o0 - oval(a0))
+    facing([tuple(i0), tuple(i1), tuple(i1 + Y), tuple(i0 + Y)], C['wood2'], oval(a0) - i0)
+    for g in (-0.017, 0.017):
+        q = [oval(a0, g - 0.003), oval(a1, g - 0.003), oval(a1, g + 0.003), oval(a0, g + 0.003)]
+        facing([tuple(p + Y + Vector((0, 0.0006, 0))) for p in q], C['wood2'], Vector((0, 1, 0)))
 for k, c in enumerate(('red', 'blue', 'yellow')):
-    a = 1.2 + k * 0.3
-    with furn.at(Tr(TCX + math.cos(a) * TR_, 0.016, TCZ + math.sin(a) * TR_ * 0.7) @ Ry(-a)):
-        furn.box(0, 0.035, 0, 0.06, 0.05, 0.085, C[c], bev=0.008)
+    a = 1.0 + k * 0.36
+    p = oval(a)
+    t = Vector((-math.sin(a) * TA, 0, math.cos(a) * TB))
+    with furn.at(Tr(p.x, TRK_Y + 0.0006, p.z) @ Ry(math.atan2(t.x, t.z))):
+        furn.box(0, 0.036, 0, 0.05, 0.042, 0.075, C[c], bev=0.008, seg=2)
         for s in (-1, 1):
-            for t in (-1, 1):
-                furn.cyl(s * 0.034, 0.012, t * 0.025, 0.012, 0.008, C['black'], seg=8) if False else furn.ball(s * 0.032, 0.012, t * 0.025, 0.012, C['black'], seg=8, sx=0.4)
+            for u in (-1, 1):
+                furn.cyl(s * 0.027, 0.013, u * 0.024, 0.013, 0.008, C['black'], seg=12)
         if k == 0:
-            furn.cyl(0, 0.06, 0.02, 0.012, 0.05, C['black'], seg=8)
-# block tower and scattered blocks near the window seat
+            furn.cyl(0, 0.057, 0.02, 0.011, 0.04, C['black'], seg=10)
+            furn.box(0, 0.075, -0.018, 0.052, 0.03, 0.035, C['red'], bev=0.006)
+        else:
+            furn.box(0, 0.058, 0.0, 0.03, 0.012, 0.03, C[['sun', 'coral', 'sky'][k]], bev=0.004)
+# axles: the wheels sit on short black rods across each car
+# block tower and a few blocks beside it, off the rug, none overlapping
 for k in range(6):
-    furn.box(-1.35 + rng.uniform(-0.01, 0.01), 0.04 + k * 0.08, -1.35, 0.08, 0.08, 0.08, C[['red', 'blue', 'yellow', 'green', 'orange', 'purple'][k]], bev=0.008, ry=rng.uniform(-0.4, 0.4))
-for k in range(5):
-    furn.box(-1.1 + rng.uniform(-0.25, 0.25), 0.04, -0.95 + rng.uniform(-0.2, 0.2), 0.08, 0.08, 0.08, C[['coral', 'sky', 'sun', 'sage', 'lilac'][k]], bev=0.008, ry=rng.uniform(0, 1.5))
+    furn.box(-1.35, 0.04 + k * 0.0805, -1.35, 0.08, 0.08, 0.08, C[['red', 'blue', 'yellow', 'green', 'orange', 'purple'][k]], bev=0.008, seg=2, ry=0.18 * (k % 3) - 0.18)
+for k, deg in enumerate((196, 205, 214)):
+    a = math.radians(deg)
+    furn.box(math.cos(a) * 1.62, 0.04, math.sin(a) * 1.62, 0.08, 0.08, 0.08, C[['coral', 'sky', 'sun'][k]], bev=0.008, seg=2, ry=0.3 * k)
+furn.box(math.cos(math.radians(205)) * 1.62, 0.1205, math.sin(math.radians(205)) * 1.62, 0.08, 0.08, 0.08, C['sage'], bev=0.008, seg=2, ry=0.7)
 
-# potted plant in the corner by the window
-furn.cyl(-HW + 0.35, 0, -HD + 0.35, 0.14, 0.3, C['peach'], seg=18, r2=0.17)
-for j in range(9):
-    a = j * 2.39996
-    rr = 0.04 + j * 0.012
-    furn.ball(-HW + 0.35 + math.cos(a) * rr, 0.45 + j * 0.07, -HD + 0.35 + math.sin(a) * rr, 0.11, C[rng.choice(['leaf', 'leaf2'])], seg=8, sy=0.45, sx=1.3)
+# potted plant in the corner by the window: a pot with a rim, soil, stems and leaves on them
+PX, PZ = -HW + 0.35, -HD + 0.35
+furn.cyl(PX, 0, PZ, 0.13, 0.27, C['peach'], seg=24, r2=0.16)
+furn.cyl(PX, 0.25, PZ, 0.175, 0.06, lin('#f3a98a'), seg=24, caps=False)
+furn.cyl(PX, 0.25, PZ, 0.16, 0.06, lin('#e39878'), seg=24, caps=False)
+furn.disc(PX, 0.31, PZ, 0.16, 0.175, lin('#f3a98a'), seg=24)
+soil = furn.ball(PX, 0.285, PZ, 0.158, lin('#4a3222'), seg=20, sy=0.14)
+for j in range(11):
+    a = -0.6 + 2.9 * ((j * 0.618) % 1)            # towards the room, not into the walls
+    up = 1.0 - 0.06 * j
+    reach = 0.16 + 0.03 * (j % 4)
+    base = Vector((PX + math.cos(a) * 0.03, 0.3, PZ + math.sin(a) * 0.03))
+    d = Vector((math.cos(a) * reach, 0.16 + 0.22 * up, math.sin(a) * reach))
+    with furn.at(frame(base, d)):
+        furn.cyl(0, 0, 0, 0.006, d.length, lin('#4d8a3c'), seg=6)
+    tip = base + d
+    ld = Vector((math.cos(a), 0.25 - 0.12 * (j % 3), math.sin(a)))
+    with furn.at(frame(tip, ld)):
+        furn.ball(0, 0.11, 0, 0.068, C['leaf' if j % 2 else 'leaf2'], seg=14, sy=1.65, sz=0.14)
+        furn.box(0, 0.11, 0.0085, 0.004, 0.2, 0.002, lin('#4d8a3c'))   # the leaf's middle vein
 
 # paper lantern over the table and a star mobile beside it
 furn.cyl(0, 1.95, 0, 0.005, H - 1.95, C['white'], seg=6)
@@ -384,31 +543,97 @@ for k in range(5):
     furn.ball(x, 1.83 - k * 0.05, z, 0.045, C[['sun', 'sky', 'coral', 'sage', 'lilac'][k]], seg=6, sz=0.3)
 
 # ================================================================= poufs (one per seat, tinted in the game)
-seat_k.ball(0, 0.15, 0, 0.22, C['white'], seg=20, sy=0.7)
-seat_k.ball(0, 0.25, 0, 0.17, C['white'], seg=16, sy=0.35)
+sv = seat_k.ball(0, 0.16, 0, 0.22, C['white'], seg=24, sy=0.7)
+slump(sv, 0.07)
+for v in sv:
+    v.co.y += 0.012      # rests on the rug
+seat_k.ball(0, 0.27, 0, 0.17, C['white'], seg=20, sy=0.35)
 
-# ================================================================= the view outside: a sunny afternoon garden (unlit)
-ZS = -HD - 3.0
-SKY = [(0, lin('#7fbbe6')), (0.6, lin('#b8dcf2')), (1, lin('#f4e6c8'))]
+# ================================================================= the view outside: a sunny garden (unlit, layered for parallax)
+ZS = -HD - 7.0
+SKY = [(0, lin('#6fb2e4')), (0.55, lin('#a9d6f2')), (1, lin('#fbeacb'))]
 def sky_at(y):
-    t = min(1, max(0, (5.0 - y) / 4.6))
+    t = min(1, max(0, (6.0 - y) / 6.5))
     for (t0, c0), (t1, c1) in zip(SKY, SKY[1:]):
         if t <= t1:
             return mix(c0, c1, (t - t0) / (t1 - t0))
     return SKY[-1][1]
-ys = [-2, 0.4] + [0.4 + 4.6 * k / 8 for k in range(1, 9)]
-xs = [-6 + 12 * k / 8 for k in range(9)]
+ys = [-1.5 + 7.5 * k / 10 for k in range(11)]
+xs = [-12 + 24 * k / 8 for k in range(9)]
 for ya, yb in zip(ys, ys[1:]):
     for xa, xb in zip(xs, xs[1:]):
         ca, cb = sky_at(ya), sky_at(yb)
         out.quad([(xa, ya, ZS), (xb, ya, ZS), (xb, yb, ZS), (xa, yb, ZS)], ca, [ca, ca, cb, cb])
-out.quad([(-6, -2, ZS + 0.6), (6, -2, ZS + 0.6), (6, 0.5, ZS + 0.6), (-6, 0.5, ZS + 0.6)], lin('#86c06a'))
-for (tx, ty, tr) in ((-1.6, 1.4, 0.9), (1.8, 1.6, 1.1), (0.4, 1.1, 0.6)):
-    out.cyl(tx, -1, ZS + 0.45, 0.08, ty + 1, lin('#7a5536'), seg=6)
-    out.ball(tx, ty + 0.4, ZS + 0.4, tr, lin('#5f9c4d'), seg=10, sz=0.2)
-for (cx, cy) in ((-1.0, 3.2), (1.3, 3.6)):
+# the sun with a soft halo, puffy clouds
+with out.at(Tr(-2.6, 3.4, ZS + 0.05) @ Matrix.Rotation(math.pi / 2, 4, 'X')):
+    out.disc(0, 0, 0, 0.0, 0.42, lin('#fff4c2'), seg=40)
+    out.disc(0, 0.01, 0, 0.42, 0.62, lin('#fde9b0'), seg=40)
+for (cx, cy, s) in ((-0.6, 3.9, 1.0), (2.4, 3.3, 0.8), (-4.2, 2.6, 0.9), (4.8, 4.2, 1.1), (0.9, 2.7, 0.6)):
+    for k, (dx, dy, r) in enumerate(((-0.45, 0, 0.32), (0, 0.15, 0.45), (0.45, 0.02, 0.35), (0.85, -0.05, 0.25), (-0.8, -0.06, 0.22))):
+        out.ball(cx + dx * s, cy + dy * s, ZS + 0.3 + 0.01 * k, r * s, mix(lin('#ffffff'), lin('#e6eef6'), 0.15 * (k % 2)), seg=14, sz=0.15)
+def ridge(z, base, amp, freq, phase, c, top_c=None, x0=-12, x1=12, n=72):
+    for k in range(n):
+        xa, xb = x0 + (x1 - x0) * k / n, x0 + (x1 - x0) * (k + 1) / n
+        ya = base + amp * (0.6 * math.sin(xa * freq + phase) + 0.4 * math.sin(xa * freq * 2.3 + phase * 1.7))
+        yb = base + amp * (0.6 * math.sin(xb * freq + phase) + 0.4 * math.sin(xb * freq * 2.3 + phase * 1.7))
+        tc = top_c or c
+        out.quad([(xa, -1.0, z), (xb, -1.0, z), (xb, yb, z), (xa, ya, z)], c, [c, c, tc, tc])
+    return lambda x: base + amp * (0.6 * math.sin(x * freq + phase) + 0.4 * math.sin(x * freq * 2.3 + phase * 1.7))
+far = ridge(ZS + 0.8, 1.0, 0.45, 0.35, 0.5, lin('#9cc7a4'), lin('#b5d8b4'))
+mid = ridge(ZS + 2.0, 0.55, 0.35, 0.5, 2.1, lin('#7db863'), lin('#97c977'))
+# little houses on the far hills
+for x in (-3.2, -2.6, 3.6):
+    y = far(x) - 0.12
+    z = ZS + 0.85
+    out.quad([(x - 0.14, y, z), (x + 0.14, y, z), (x + 0.14, y + 0.16, z), (x - 0.14, y + 0.16, z)], lin('#fbf3e4'))
+    out.quad([(x - 0.18, y + 0.16, z + 0.01), (x + 0.18, y + 0.16, z + 0.01), (x, y + 0.32, z + 0.01)], lin('#d9654c'))
+# the lawn
+for k in range(6):
+    za, zb = -HD - 0.3 - 4.0 * k / 6, -HD - 0.3 - 4.0 * (k + 1) / 6
+    ca, cb = mix(lin('#6fb24f'), lin('#8cc866'), k / 6), mix(lin('#6fb24f'), lin('#8cc866'), (k + 1) / 6)
+    out.quad([(-12, 0, za), (12, 0, za), (12, 0, zb), (-12, 0, zb)], ca, [ca, ca, cb, cb])
+# trees: round ones and pines
+def tree(x, z, h, r):
+    out.cyl(x, 0, z, 0.06 * h, h * 0.55, lin('#7a5536'), seg=8)
+    for k, (dx, dy, rr, c) in enumerate(((0, 0.7, 1.0, '#4f9a45'), (-0.4, 0.5, 0.7, '#5fae52'), (0.45, 0.55, 0.75, '#478e3f'), (0.1, 1.0, 0.7, '#6cbc5a'))):
+        out.ball(x + dx * r, h * dy + r * 0.3, z + 0.05 * k, r * rr, lin(c), seg=12)
+def pine(x, z, h):
+    out.cyl(x, 0, z, 0.05, h * 0.25, lin('#6b4a30'), seg=6)
     for k in range(3):
-        out.ball(cx + k * 0.35, cy + (0.12 if k == 1 else 0), ZS + 0.2, 0.3, lin('#ffffff'), seg=10, sz=0.15)
+        out.cyl(x, h * (0.2 + 0.25 * k), z, h * (0.32 - 0.08 * k), h * 0.42, lin(['#3f7f4a', '#468a51', '#4f9558'][k]), seg=10, r2=0.0)
+tree(-2.4, -6.3, 1.6, 0.75)
+tree(2.6, -6.6, 1.9, 0.85)
+tree(0.4, -7.4, 1.3, 0.6)
+pine(-1.0, -7.0, 1.8)
+pine(1.4, -7.6, 2.0)
+pine(-4.0, -7.4, 2.2)
+# the big tree with a swing
+tree(-1.5, -4.6, 1.9, 0.7)
+for s in (-1, 1):
+    out.cyl(-1.15 + s * 0.12, 0.45, -4.4, 0.006, 1.0, lin('#e8d8b8'), seg=4)
+out.quad([(-1.32, 0.45, -4.36), (-0.98, 0.45, -4.36), (-0.98, 0.5, -4.36), (-1.32, 0.5, -4.36)], lin('#d9654c'))
+# a white picket fence with sunflowers in front of it
+FZ = -HD - 1.4
+for k in range(41):
+    x = -4.0 + k * 0.2
+    out.quad([(x - 0.06, 0, FZ), (x + 0.06, 0, FZ), (x + 0.06, 0.78, FZ), (x - 0.06, 0.78, FZ)], lin('#fbf8f0'))
+    out.quad([(x - 0.06, 0.78, FZ), (x + 0.06, 0.78, FZ), (x, 0.86, FZ)], lin('#fbf8f0'))
+for y in (0.32, 0.64):
+    out.quad([(-4.1, y, FZ - 0.02), (4.1, y, FZ - 0.02), (4.1, y + 0.06, FZ - 0.02), (-4.1, y + 0.06, FZ - 0.02)], lin('#e9e2d2'))
+for k, x in enumerate((-1.3, -0.95, -0.55, 0.7, 1.05, 1.5, 2.1)):
+    h = 0.9 + 0.25 * ((k * 5) % 3)
+    z = FZ + 0.25 + 0.04 * (k % 2)
+    out.cyl(x, 0, z, 0.012, h, lin('#4f8a3c'), seg=5)
+    out.ball(x + 0.06, h * 0.55, z, 0.05, lin('#5fae52'), seg=8, sz=0.3, sy=0.5)
+    with out.at(Tr(x, h, z + 0.02) @ Matrix.Rotation(math.pi / 2, 4, 'X')):
+        out.disc(0, 0, 0, 0.0, 0.075, lin('#f6c431'), seg=16)
+        out.disc(0, -0.004, 0, 0.0, 0.035, lin('#7a4a22'), seg=12)
+# a birdhouse on a pole
+out.cyl(1.9, 0, -HD - 0.9, 0.025, 1.15, lin('#8a5a36'), seg=6)
+out.quad([(1.8, 1.1, -HD - 0.85), (2.0, 1.1, -HD - 0.85), (2.0, 1.3, -HD - 0.85), (1.8, 1.3, -HD - 0.85)], lin('#4f86c6'))
+out.quad([(1.76, 1.3, -HD - 0.84), (2.04, 1.3, -HD - 0.84), (1.9, 1.43, -HD - 0.84)], lin('#e0574a'))
+with out.at(Tr(1.9, 1.2, -HD - 0.84) @ Matrix.Rotation(math.pi / 2, 4, 'X')):
+    out.disc(0, 0, 0, 0.0, 0.03, lin('#2a2626'), seg=12)
 
 # ================================================================= build, bake, export
 coll = bpy.data.collections.get('playroom')

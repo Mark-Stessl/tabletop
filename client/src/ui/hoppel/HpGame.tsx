@@ -70,6 +70,8 @@ export function HpGame({ room, hp, error, myId, isHost, hostTab, onAction, onAga
   };
   const canDraw = myTurn && !busy && g.phase === 'draw';
   const draw = () => canDraw && send({ type: 'draw', seq: g.seq });
+  const canTurn = myTurn && !busy && g.phase === 'turn';
+  const turn = () => canTurn && send({ type: 'turn', seq: g.seq });
 
   /** my rabbits that may hop now -> where they land */
   const choices = useMemo(() => {
@@ -85,9 +87,9 @@ export function HpGame({ room, hp, error, myId, isHost, hostTab, onAction, onAga
   }, [g, myTurn, busy, meIdx]);
   const move = (r: number) => choices.has(r) && send({ type: 'move', seq: g.seq, rabbit: r });
 
-  // Space draws, 1–4 pick a rabbit
-  const keys = useRef({ draw, move });
-  keys.current = { draw, move };
+  // Space draws (or turns the acorn), 1–4 pick a rabbit
+  const keys = useRef({ draw, move, turn });
+  keys.current = { draw, move, turn };
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const el = e.target as HTMLElement | null;
@@ -95,6 +97,7 @@ export function HpGame({ room, hp, error, myId, isHost, hostTab, onAction, onAga
       if (e.code === 'Space' && !e.repeat) {
         e.preventDefault();
         keys.current.draw();
+        keys.current.turn();
       } else if (/^Digit[1-4]$/.test(e.code)) keys.current.move(Number(e.code.slice(5)) - 1);
     };
     window.addEventListener('keydown', onKey);
@@ -148,8 +151,12 @@ export function HpGame({ room, hp, error, myId, isHost, hostTab, onAction, onAga
         : myTurn
           ? g.phase === 'draw'
             ? 'Du bist dran! Zieh eine Karte (Leertaste).'
-            : `${g.card ? CARD_TEXT[g.card] : ''}: Welcher Hase hoppelt? Klick ihn an oder drück 1–4.`
-          : `${cur?.name ?? '?'} ist dran.`;
+            : g.phase === 'turn'
+              ? 'Eichel dreht! Dreh sie – klick die Eichel oder drück die Leertaste.'
+              : `${g.card ? CARD_TEXT[g.card] : ''}: Welcher Hase hoppelt? Klick ihn an oder drück 1–4.`
+          : g.phase === 'turn'
+            ? `${cur?.name ?? '?'} muss die Eichel drehen …`
+            : `${cur?.name ?? '?'} ist dran.`;
   const winner = g.players.find((p) => p.id === g.winner);
 
   return (
@@ -158,7 +165,7 @@ export function HpGame({ room, hp, error, myId, isHost, hostTab, onAction, onAga
         <SceneBoundary fallback={<div className="scene-fallback">3D-Ansicht nicht verfügbar</div>}>
           <SceneLoading />
           <Suspense fallback={null}>
-            <HpScene game={g} events={hp.events} eventsSeq={hp.eventsSeq} myId={myId} choices={choices} onMove={move} canDraw={canDraw} onDraw={draw} />
+            <HpScene game={g} events={hp.events} eventsSeq={hp.eventsSeq} myId={myId} choices={choices} onMove={move} canDraw={canDraw} onDraw={draw} canTurn={canTurn} onTurn={turn} />
           </Suspense>
         </SceneBoundary>
       </div>
@@ -188,7 +195,6 @@ export function HpGame({ room, hp, error, myId, isHost, hostTab, onAction, onAga
       {/* the players and how far their best rabbit got */}
       <ul className="hp-players">
         {g.players.map((p, i) => {
-          const best = Math.max(0, ...p.rabbits);
           return (
             <li key={p.id} className="hp-player" data-current={(playing && i === g.current) || undefined} data-out={p.out || undefined} style={{ ['--pc' as string]: p.color }}>
               <span className="hp-player__name truncate">
@@ -202,9 +208,7 @@ export function HpGame({ room, hp, error, myId, isHost, hostTab, onAction, onAga
                   </i>
                 ))}
               </span>
-              <span className="hp-player__bar">
-                <motion.i animate={{ width: `${(Math.min(best, hoppel.TOP) / hoppel.TOP) * 100}%` }} transition={{ duration: 0.6, ease: EASE_OUT }} />
-              </span>
+              <Trail rabbits={p.rabbits} open={g.open} />
             </li>
           );
         })}
@@ -232,12 +236,19 @@ export function HpGame({ room, hp, error, myId, isHost, hostTab, onAction, onAga
         )}
         <div className="hp-actions">
           <AnimatePresence mode="popLayout">
-            {g.phase === 'move' && g.card && !showing && (
+            {g.phase !== 'draw' && g.phase !== 'gameOver' && g.card && !showing && (
               <motion.img key={`card-${g.seq}`} src={cardUrl(g.card)} alt={CARD_TEXT[g.card]} className="hp-card" initial={{ opacity: 0, y: 30, rotate: -8, scale: 0.8 }} animate={{ opacity: 1, y: 0, rotate: -4, scale: 1 }} exit={{ opacity: 0, y: 20, scale: 0.9 }} transition={SPRING} />
             )}
             {canDraw && (
               <motion.button key="draw" className="hp-pill hp-pill--go" onClick={draw} initial={{ opacity: 0, y: 16, scale: 0.9 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, scale: 0.9, transition: { duration: 0.12 } }} transition={{ type: 'spring', duration: 0.4, bounce: 0.4 }} whileTap={{ scale: 0.95 }}>
                 Karte ziehen
+                <kbd>Leertaste</kbd>
+              </motion.button>
+            )}
+            {canTurn && (
+              <motion.button key="turn" className="hp-pill hp-pill--acorn" onClick={turn} initial={{ opacity: 0, y: 16, scale: 0.9 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, scale: 0.9, transition: { duration: 0.12 } }} transition={{ type: 'spring', duration: 0.4, bounce: 0.4 }} whileTap={{ scale: 0.95, rotate: -6 }}>
+                <AcornIcon size={22} />
+                Eichel drehen
                 <kbd>Leertaste</kbd>
               </motion.button>
             )}
@@ -295,5 +306,30 @@ export function HpGame({ room, hp, error, myId, isHost, hostTab, onAction, onAga
         )}
       </AnimatePresence>
     </div>
+  );
+}
+
+/** the trail in miniature: the three tiers' spaces, open holes dark, this player's rabbits as dots */
+const TIERS = [
+  [1, 12],
+  [13, 21],
+  [22, 24],
+] as const;
+function Trail({ rabbits, open }: { rabbits: readonly number[]; open: readonly number[] }) {
+  const top = rabbits.includes(hoppel.TOP);
+  return (
+    <span className="hp-trail" aria-hidden>
+      {TIERS.map(([a, b]) => (
+        <span key={a} className="hp-trail__tier">
+          {Array.from({ length: b - a + 1 }, (_, k) => {
+            const sp = a + k;
+            return <i key={sp} data-hole={open.includes(sp) || undefined} data-here={rabbits.includes(sp) || undefined} />;
+          })}
+        </span>
+      ))}
+      <span className="hp-trail__acorn" data-here={top || undefined}>
+        <AcornIcon size={13} />
+      </span>
+    </span>
   );
 }

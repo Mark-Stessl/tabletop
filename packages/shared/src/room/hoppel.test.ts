@@ -72,6 +72,7 @@ describe('hoppel rooms', () => {
     env.send('c1', { t: 'hpAction', action: { type: 'draw', seq: g.seq } });
     g = env.last('c1').game!;
     if (g.phase === 'move') env.send('c1', { t: 'hpAction', action: { type: 'move', seq: g.seq, rabbit: 0 } });
+    else if (g.phase === 'turn') env.send('c1', { t: 'hpAction', action: { type: 'turn', seq: g.seq } });
     expect(env.match().players[env.match().current]!.name).toMatch(/^Bot /);
     const seq = env.match().seq;
     env.advance(20_000);

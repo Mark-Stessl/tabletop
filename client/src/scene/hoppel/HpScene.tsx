@@ -15,6 +15,10 @@ import roomUrl from './models/playroom.glb?url';
 import layout from './layout.json';
 import { play } from '../../audio/sound';
 import { CARD_H, CARD_W, cardCanvas } from './cardArt';
+// Poly Haven (CC0) surface detail for the sawn tops and the bark
+import woodNorUrl from './textures/fine_grained_wood_nor_gl_1k.jpg?url';
+import barkNorUrl from './textures/bark_brown_02_nor_gl_1k.jpg?url';
+import barkRoughUrl from './textures/bark_brown_02_rough_1k.jpg?url';
 
 type View = hoppel.View;
 type GameEvent = hoppel.GameEvent;
@@ -29,6 +33,9 @@ export interface HpSceneProps {
   onMove: (rabbit: number) => void;
   canDraw: boolean;
   onDraw: () => void;
+  /** my turn card says the acorn turns: click it */
+  canTurn: boolean;
+  onTurn: () => void;
 }
 
 /** fur per seat (the seat colour shows as a ring round the base) */
@@ -40,7 +47,7 @@ const TABLE_Y = layout.topZ;
 const SPACES = layout.spaces.map(V);
 const NORMALS = layout.normals.map(V);
 const ACORN = V(layout.acorn);
-const ACORN_TOP = new THREE.Vector3(ACORN.x, layout.acornTop, ACORN.z);
+const TOP_SPOT = V(layout.topSpot);
 const MEADOW_R = 0.465;
 const SEAT_R = 0.98;
 const DECK_POS = new THREE.Vector3(-0.43, TABLE_Y, 0.4);
@@ -67,7 +74,7 @@ const yawTo = (dx: number, dz: number) => Math.atan2(dx, dz);
 
 /** where a rabbit rests at `pos` (0 meadow, 1..24 trail, TOP acorn) */
 function restPose(pos: number, k: number, n: number, rabbit: number): Pose {
-  if (pos >= hoppel.TOP) return { pos: ACORN_TOP.clone(), yaw: 0 };
+  if (pos >= hoppel.TOP) return { pos: TOP_SPOT.clone(), yaw: yawTo(ACORN.x - TOP_SPOT.x, ACORN.z - TOP_SPOT.z) };
   if (pos >= 1) {
     const p = SPACES[pos - 1]!;
     const next = pos < hoppel.PATH_LEN ? SPACES[pos]! : ACORN;
@@ -87,7 +94,18 @@ interface Model {
 }
 const vcol = (o: THREE.MeshStandardMaterialParameters = {}) => new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.75, ...o });
 const tableMat = vcol({ roughness: 0.55 });
-const stumpMat = vcol({ roughness: 0.55 });
+const loader = new THREE.TextureLoader();
+const detail = (url: string) => {
+  const t = loader.load(url);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.anisotropy = 8;
+  return t;
+};
+const topsMat = vcol({ roughness: 0.9, normalMap: detail(woodNorUrl), normalScale: new THREE.Vector2(0.8, 0.8) });
+const stumpMat = vcol({ roughness: 1, roughnessMap: detail(barkRoughUrl), normalMap: detail(barkNorUrl), normalScale: new THREE.Vector2(1.2, 1.2) });
+const decoMat = vcol({ roughness: 0.7 });
+const brassMat = new THREE.MeshStandardMaterial({ color: '#c9a24a', roughness: 0.35, metalness: 0.8 });
+const knuckleGeo = new THREE.CylinderGeometry(0.0018, 0.0018, 0.008, 12).rotateX(Math.PI / 2);
 const lidMat = vcol({ roughness: 0.55 });
 const acornMat = vcol({ roughness: 0.28, metalness: 0.55, emissive: '#5a3a00', emissiveIntensity: 0 });
 const leafMat = new THREE.MeshStandardMaterial({ color: '#6aa84f', roughness: 0.6, side: THREE.DoubleSide });
@@ -181,57 +199,22 @@ function Table() {
     <group>
       <mesh geometry={nodes.hp_table!.geometry} material={tableMat} castShadow receiveShadow />
       <mesh geometry={nodes.hp_stump!.geometry} material={stumpMat} castShadow receiveShadow />
+      <mesh geometry={nodes.hp_tops!.geometry} material={topsMat} castShadow receiveShadow />
+      <mesh geometry={nodes.hp_deco!.geometry} material={decoMat} castShadow receiveShadow />
     </group>
   );
 }
 
 const UP = new THREE.Vector3(0, 1, 0);
-const LID_R = 0.0235;
+/** the hinge sits on the hole's rim; the lid is about 6 mm thick */
+const HINGE = 0.0205;
+const LID_H = 0.0062;
 
 /** a frame on the stump surface: z = normal, y = `dir` (made perpendicular to the normal) */
 function surfaceBasis(pos: THREE.Vector3, n: THREE.Vector3, dir: THREE.Vector3, scale = 1): THREE.Matrix4 {
   const y = dir.clone().addScaledVector(n, -dir.dot(n)).normalize();
   const x = new THREE.Vector3().crossVectors(y, n);
   return new THREE.Matrix4().makeBasis(x, y, n).scale(new THREE.Vector3(scale, scale, scale)).setPosition(pos);
-}
-
-/** arrows painted on the trail between the spaces, a soft wave running up them shows the way to the acorn */
-const ARROWS = (layout.arrows as number[][][]).map(([p, n, d]) => ({ pos: V(p!), n: V(n!), dir: V(d!) }));
-const arrowGeo = (() => {
-  const s = new THREE.Shape();
-  // a rounded chevron pointing along +y
-  s.moveTo(-0.009, -0.004);
-  s.lineTo(0, 0.005);
-  s.lineTo(0.009, -0.004);
-  s.lineTo(0.009, -0.0085);
-  s.lineTo(0, 0.0005);
-  s.lineTo(-0.009, -0.0085);
-  s.closePath();
-  return new THREE.ShapeGeometry(s);
-})();
-function TrailArrows() {
-  const inst = useRef<THREE.InstancedMesh>(null);
-  const mat = useMemo(() => new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, toneMapped: false }), []);
-  useEffect(() => () => mat.dispose(), [mat]);
-  const col = useMemo(() => new THREE.Color(), []);
-  useEffect(() => {
-    const m = inst.current;
-    if (!m) return;
-    ARROWS.forEach((a, i) => m.setMatrixAt(i, surfaceBasis(a.pos, a.n, a.dir)));
-    m.instanceMatrix.needsUpdate = true;
-  }, []);
-  useFrame((state) => {
-    const m = inst.current;
-    if (!m) return;
-    const t = state.clock.elapsedTime;
-    ARROWS.forEach((_, i) => {
-      // brightest where the wave is, it travels from the start up to the top
-      const w = Math.pow(0.5 + 0.5 * Math.sin(i * 0.55 - t * 2.4), 6);
-      m.setColorAt(i, col.set('#7a5232').lerp(new THREE.Color('#fff3d6'), 0.35 + 0.65 * w));
-    });
-    if (m.instanceColor) m.instanceColor.needsUpdate = true;
-  });
-  return <instancedMesh ref={inst} args={[arrowGeo, mat, ARROWS.length]} frustumCulled={false} raycast={() => null} />;
 }
 
 /** the space numbers, painted on the stepping stones (not on the holes' lids) */
@@ -307,14 +290,19 @@ function Lid({ space, open }: { space: number; open: boolean }) {
     const want = open ? 1 : 0;
     amt.current += (want - amt.current) * Math.min(1, dt * (open ? 7 : 9));
     const h = hinge.current;
-    if (h) h.rotation.z = amt.current * 1.95;
+    // flips right over and lies upside down on the wood beside the hole
+    if (h) h.rotation.z = amt.current * (Math.PI - 0.12);
   });
   return (
     <group position={pos} quaternion={quat}>
-      <group position={[-LID_R, 0, 0]}>
+      <group position={[-HINGE, LID_H / 2, 0]}>
         <group ref={hinge}>
-          <mesh geometry={nodes.hp_lid!.geometry} material={lidMat} position={[LID_R, 0, 0]} castShadow receiveShadow />
+          <mesh geometry={nodes.hp_lid!.geometry} material={lidMat} position={[HINGE, -LID_H / 2, 0]} castShadow receiveShadow />
+          <mesh geometry={knuckleGeo} material={brassMat} position={[0, 0, 0]} />
         </group>
+        {/* two brass hinge knuckles fixed in the wood, the lid's one between them */}
+        <mesh geometry={knuckleGeo} material={brassMat} position={[0, 0, -0.009]} castShadow />
+        <mesh geometry={knuckleGeo} material={brassMat} position={[0, 0, 0.009]} castShadow />
       </group>
     </group>
   );
@@ -347,7 +335,7 @@ function turnEase(t: number) {
   return 1 + (c + 1) * Math.pow(u - 1, 3) + c * Math.pow(u - 1, 2);
 }
 
-function Acorn({ turn, now }: { turn: React.RefObject<AcornTurn>; now: () => number }) {
+function Acorn({ turn, now, canTurn, onTurn }: { turn: React.RefObject<AcornTurn>; now: () => number; canTurn: boolean; onTurn: () => void }) {
   const { nodes } = useGLTF(modelUrl) as unknown as Model;
   const g = useRef<THREE.Group>(null);
   const light = useRef<THREE.PointLight>(null);
@@ -359,15 +347,25 @@ function Acorn({ turn, now }: { turn: React.RefObject<AcornTurn>; now: () => num
     const e = turnEase(t);
     o.rotation.y = a.from + (a.to - a.from) * e;
     const active = t > 0 && t < 1;
+    // it sits in its hollow; while turning it rises just a little out of it
     const lift = active ? Math.sin(Math.PI * Math.min(1, t * 1.15)) : 0;
-    const bob = Math.sin(state.clock.elapsedTime * 1.4) * 0.0012;
-    o.position.set(ACORN.x, ACORN.y + Math.max(0, lift) * 0.012 + bob, ACORN.z);
-    acornMat.emissiveIntensity = 0.12 + Math.max(0, lift) * 0.9 + 0.05 * Math.sin(state.clock.elapsedTime * 2.1);
-    if (light.current) light.current.intensity = 0.15 + Math.max(0, lift) * 1.4;
+    o.position.set(ACORN.x, ACORN.y + Math.max(0, lift) * 0.005, ACORN.z);
+    const pulse = canTurn ? Math.pow(0.5 + 0.5 * Math.sin(state.clock.elapsedTime * 3.2), 2) : 0;
+    acornMat.emissiveIntensity = 0.1 + Math.max(0, lift) * 0.9 + pulse * 0.6;
+    if (light.current) light.current.intensity = 0.15 + Math.max(0, lift) * 1.4 + pulse * 0.8;
   });
   return (
     <>
-      <group ref={g} position={ACORN}>
+      <group
+        ref={g}
+        position={ACORN}
+        onClick={(e) => {
+          e.stopPropagation();
+          if (canTurn) onTurn();
+        }}
+        onPointerOver={() => (document.body.style.cursor = canTurn ? 'pointer' : '')}
+        onPointerOut={() => (document.body.style.cursor = '')}
+      >
         <mesh geometry={nodes.hp_acorn!.geometry} material={acornMat} castShadow />
         <mesh geometry={leafGeo} material={leafMat} position={[0.002, 0.058, 0]} rotation={[0, 0.3, 0.35]} castShadow />
       </group>
@@ -730,7 +728,7 @@ function SceneCanvas(props: HpSceneProps) {
 
 const STEP = Math.PI / 4;
 
-function Content({ game, events, eventsSeq, myId, choices, onMove, canDraw, onDraw }: HpSceneProps) {
+function Content({ game, events, eventsSeq, myId, choices, onMove, canDraw, onDraw, canTurn, onTurn }: HpSceneProps) {
   const { camera, clock } = useThree();
   const nowMs = () => clock.elapsedTime * 1000;
   const n = game.players.length;
@@ -840,8 +838,7 @@ function Content({ game, events, eventsSeq, myId, choices, onMove, canDraw, onDr
       {hoppel.TRAP_SPACES.map((s) => (
         <Lid key={s} space={s} open={open.includes(s)} />
       ))}
-      <Acorn turn={turn} now={nowMs} />
-      <TrailArrows />
+      <Acorn turn={turn} now={nowMs} canTurn={canTurn} onTurn={onTurn} />
       <SpaceNumbers />
       {game.players.map((p, i) =>
         p.rabbits.map((pos, r) => {
