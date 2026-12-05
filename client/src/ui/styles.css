@@ -8737,45 +8737,6 @@ p {
   background: rgba(255, 250, 238, 0.65);
   box-shadow: inset 3px 0 0 var(--pc);
 }
-.hp-trail {
-  grid-column: 1 / -1;
-  display: flex;
-  align-items: center;
-  gap: 5px;
-}
-.hp-trail__tier {
-  display: flex;
-  gap: 2px;
-  padding: 2px 3px;
-  border-radius: 99px;
-  background: rgba(110, 53, 23, 0.12);
-}
-.hp-trail__tier i {
-  width: 5px;
-  height: 5px;
-  border-radius: 50%;
-  background: #f9e7c4;
-  box-shadow: inset 0 0 0 1px rgba(110, 53, 23, 0.25);
-  transition: background 0.3s, transform 0.3s cubic-bezier(0.23, 1, 0.32, 1);
-}
-.hp-trail__tier i[data-hole] {
-  background: #2e1608;
-}
-.hp-trail__tier i[data-here] {
-  background: var(--pc);
-  box-shadow: 0 0 0 1.5px #fffaf1;
-  transform: scale(1.35);
-}
-.hp-trail__acorn {
-  display: grid;
-  margin-left: auto;
-  opacity: 0.55;
-  transition: opacity 0.3s, transform 0.3s cubic-bezier(0.23, 1, 0.32, 1);
-}
-.hp-trail__acorn[data-here] {
-  opacity: 1;
-  transform: scale(1.25);
-}
 /* the status: a little wooden sign */
 :is(.hp-game, .hpl) .hp-status {
   background: var(--hp-grain), linear-gradient(180deg, var(--hp-wood), var(--hp-wood-2));
@@ -8889,9 +8850,6 @@ p {
   border: 2px solid var(--hp-bark);
   color: #4a2611;
   box-shadow: inset 0 1px 0 rgba(255, 245, 225, 0.6), 0 3px 0 var(--hp-bark-2);
-}
-.app[data-screen='hpLobby'] {
-  background: radial-gradient(120% 80% at 50% 0%, #557f40 0%, #2f4a28 55%, #1c2c19 100%);
 }
 
 /* rules */
@@ -9158,17 +9116,387 @@ p {
   color: var(--hp-ink);
 }
 .app:is([data-screen='hpLobby'], [data-screen='hpGame']) [data-sonner-toaster] [data-sonner-toast].toast {
-  border: 2px dashed #7fb08a;
-  background: #fffaf1;
-  color: #4a3a32;
+  border: 4px solid transparent;
+  border-radius: 18px;
+  background:
+    repeating-linear-gradient(176deg, transparent 0 7px, rgba(130, 66, 22, 0.07) 7px 8px, transparent 8px 15px) padding-box,
+    linear-gradient(180deg, #fbe2b6, #f0c385) padding-box,
+    repeating-linear-gradient(90deg, #7a3f1c 0 6px, #5a2c12 6px 8px, #8e4c24 8px 13px, #4c240e 13px 14.5px, #7a3f1c 14.5px 19px) border-box;
+  color: #4a2611;
   box-shadow: 0 4px 0 rgba(74, 58, 50, 0.25), 0 18px 36px -16px rgba(0, 0, 0, 0.6);
   -webkit-backdrop-filter: none;
   backdrop-filter: none;
 }
 .app:is([data-screen='hpLobby'], [data-screen='hpGame']) [data-sonner-toaster] [data-sonner-toast].toast [data-description] {
-  color: #8a7466;
+  color: #7a4a2a;
   font-weight: 600;
 }
 .app:is([data-screen='hpLobby'], [data-screen='hpGame']) [data-sonner-toaster] [data-sonner-toast].toast [data-icon] {
   color: #5fae6b;
+}
+
+/* ---------- Hoppelstumpf: everything is a slice of the stump ---------- */
+.hp-game,
+.hpl {
+  --hp-rings: repeating-radial-gradient(circle at 50% 45%, transparent 0 9px, rgba(150, 80, 28, 0.11) 9px 10.5px, transparent 10.5px 15px, rgba(150, 80, 28, 0.06) 15px 16px),
+    radial-gradient(circle at 50% 45%, #fce8c3, #f3cd91 70%, #e8b577);
+  --hp-barkface: repeating-linear-gradient(90deg, #7a3f1c 0 6px, #5a2c12 6px 8px, #8e4c24 8px 13px, #4c240e 13px 14.5px, #7a3f1c 14.5px 19px);
+  --hp-sapwood: inset 0 0 0 3px #eab676, inset 0 0 0 5px #b8743c, inset 0 0 14px 6px rgba(160, 90, 30, 0.16);
+}
+
+/* the one card at the top left: room code, rules, players */
+.hp-board {
+  position: absolute;
+  top: calc(var(--safe-t) + 12px);
+  left: calc(var(--safe-l) + 12px);
+  z-index: 30;
+  width: 236px;
+  padding: 10px 10px 8px;
+  border: 7px solid transparent;
+  border-radius: 30px;
+  background: var(--hp-rings) padding-box, var(--hp-barkface) border-box;
+  box-shadow: var(--hp-sapwood), 0 5px 0 #3f1d0a, 0 22px 36px -18px rgba(20, 10, 0, 0.75);
+  color: #4a2611;
+}
+.hp-board__head {
+  display: flex;
+  justify-content: space-between;
+  gap: 6px;
+  margin: 0 0 7px;
+  padding: 0 0 9px;
+  border-bottom: 2px dashed rgba(154, 79, 36, 0.32);
+}
+.hp-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 30px;
+  padding: 0 11px;
+  border-radius: 999px;
+  border: 2px solid var(--hp-bark);
+  background: var(--hp-grain), linear-gradient(180deg, var(--hp-wood), var(--hp-wood-2));
+  color: #4a2611;
+  font: 800 13px/1 system-ui, sans-serif;
+  box-shadow: inset 0 1px 0 rgba(255, 245, 225, 0.6), 0 3px 0 var(--hp-bark-2);
+  cursor: pointer;
+  transition: transform 0.16s cubic-bezier(0.23, 1, 0.32, 1), box-shadow 0.16s;
+}
+.hp-chip:hover {
+  transform: translateY(-1px);
+}
+.hp-chip:active {
+  transform: translateY(2px);
+  box-shadow: inset 0 1px 0 rgba(255, 245, 225, 0.6), 0 1px 0 var(--hp-bark-2);
+}
+.hp-chip.hp-top-code {
+  letter-spacing: 0.16em;
+}
+.hp-chip[aria-disabled] {
+  cursor: default;
+  transform: none;
+}
+.hp-game .hp-board .hp-players {
+  position: static;
+  width: auto;
+  gap: 3px;
+  padding: 0;
+  background: none;
+  border: 0;
+  outline: none;
+  box-shadow: none;
+}
+.hp-game .hp-board .hp-player {
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0 7px;
+  padding: 5px 7px;
+  transition: background 0.25s, box-shadow 0.25s;
+}
+.hp-game .hp-board .hp-player[data-current] {
+  background: rgba(255, 250, 238, 0.72);
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--pc) 70%, transparent);
+}
+.hp-player__log {
+  width: 17px;
+  height: 17px;
+  border-radius: 50%;
+  border: 3px solid #6e3517;
+  background: radial-gradient(circle, var(--pc) 0 34%, #f3cd91 36% 56%, rgba(150, 80, 28, 0.5) 58% 64%, #f3cd91 66%);
+}
+.hp-player[data-current] .hp-player__log {
+  animation: hp-log-pulse 1.6s ease-in-out infinite;
+}
+@keyframes hp-log-pulse {
+  50% {
+    box-shadow: 0 0 0 4px color-mix(in srgb, var(--pc) 35%, transparent);
+  }
+}
+.hp-player__bunnies small {
+  color: #9a4f24;
+  font: 800 11px/1 system-ui, sans-serif;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+@media (max-width: 520px) {
+  .hp-board {
+    width: 178px;
+    padding: 8px 7px 6px;
+  }
+  .hp-chip {
+    height: 27px;
+    padding: 0 8px;
+    font-size: 12px;
+  }
+}
+
+/* the controls at the top right and in the lobby: wooden too */
+.hp-game .hp-hud__top :is(.sound-btn, .leave-btn, .host-chip),
+.hpl .lobby__top :is(.btn, .host-chip, .sound-btn) {
+  background: var(--hp-grain), linear-gradient(180deg, var(--hp-wood), var(--hp-wood-2));
+  border: 2px solid var(--hp-bark);
+  color: #4a2611;
+  box-shadow: inset 0 1px 0 rgba(255, 245, 225, 0.6), 0 3px 0 var(--hp-bark-2), 0 12px 22px -14px rgba(40, 20, 5, 0.7);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+.hp-game .hp-hud__top :is(.sound-btn, .leave-btn):hover,
+.hpl .lobby__top :is(.btn, .sound-btn):hover {
+  background: var(--hp-grain), linear-gradient(180deg, #f8d49d, #eeb46c);
+  color: #4a2611;
+  border-color: var(--hp-bark);
+}
+.hp-game .hp-hud__top :is(.leave-btn:hover, .leave-btn[data-armed]) {
+  background: linear-gradient(180deg, #f9c3b0, #ef8f73);
+  border-color: #a8331f;
+  color: #5a1508;
+}
+.hp-game .hp-hud__top .host-chip svg,
+.hpl .lobby__top .host-chip svg {
+  color: #9a6414;
+}
+.hp-game .leave-confirm {
+  background: linear-gradient(180deg, #e0574a, #b9392b);
+  border: 2px solid #7a1f14;
+  box-shadow: 0 3px 0 #5a160e, 0 12px 24px -10px rgba(0, 0, 0, 0.6);
+}
+
+/* name tags over the other seats: a little log with a plank */
+.hp-game .hp-plate {
+  gap: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+.hp-plate__log {
+  position: relative;
+  z-index: 1;
+  width: 38px;
+  height: 38px;
+  flex: none;
+  border-radius: 50%;
+  border: 4px solid transparent;
+  background:
+    radial-gradient(circle, var(--pc) 0 20%, transparent 22%) padding-box,
+    repeating-radial-gradient(circle, #f6d6a0 0 3px, #dba363 3px 4px) padding-box,
+    var(--hp-barkface) border-box;
+  box-shadow: inset 0 0 0 2px #eab676, 0 3px 0 #3f1d0a, 0 8px 14px -6px rgba(0, 0, 0, 0.6);
+}
+.hp-plate__body {
+  display: grid;
+  gap: 1px;
+  margin-left: -10px;
+  padding: 4px 12px 4px 16px;
+  border: 2px solid #6e3517;
+  border-left: 0;
+  border-radius: 0 12px 12px 0;
+  background: var(--hp-grain), linear-gradient(180deg, #fbe2b6, #f0c385);
+  box-shadow: 0 3px 0 #3f1d0a, 0 10px 16px -8px rgba(0, 0, 0, 0.55);
+  color: #4a2611;
+}
+.hp-plate__name {
+  font: 900 13px/1.1 system-ui, sans-serif;
+}
+.hp-game .hp-plate__count {
+  display: flex;
+  align-items: center;
+  gap: 1px;
+  min-height: 12px;
+  color: var(--pc);
+  font: 800 10px/1 system-ui, sans-serif;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.hp-game .hp-plate[data-current] {
+  transform: scale(1.12);
+  box-shadow: none;
+}
+.hp-game .hp-plate[data-current] .hp-plate__log {
+  box-shadow: inset 0 0 0 2px #eab676, 0 3px 0 #3f1d0a, 0 0 0 5px color-mix(in srgb, var(--pc) 45%, transparent);
+}
+
+/* rule book and game over: a stump, cut top and bark side */
+.hp-rules.hp-stump,
+.hp-over.hp-stump {
+  width: min(560px, 100%);
+  max-height: none;
+  overflow: visible;
+  padding: 0;
+  border-radius: 0;
+  background: none;
+  outline: none;
+  box-shadow: none;
+  filter: drop-shadow(0 26px 26px rgba(0, 0, 0, 0.45));
+}
+.hp-over.hp-stump {
+  width: min(440px, 100%);
+}
+.hp-stump__top {
+  position: relative;
+  z-index: 1;
+  max-height: calc(100dvh - 100px);
+  overflow: auto;
+  padding: 26px 28px 20px;
+  border: 11px solid transparent;
+  border-radius: 46px;
+  background: var(--hp-rings) padding-box, var(--hp-barkface) border-box;
+  box-shadow: inset 0 0 0 4px #eab676, inset 0 0 0 6px #b8743c, inset 0 0 34px 12px rgba(160, 90, 30, 0.14);
+  color: #4a2611;
+}
+.hp-stump__side {
+  position: relative;
+  height: 62px;
+  margin: -32px 18px 0;
+}
+.hp-stump__side svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.hp-stump .hp-rules__x {
+  top: 12px;
+  right: 14px;
+  color: #6e3517;
+}
+.hp-stump .hp-rules__title {
+  color: #4a2611;
+}
+.hp-stump .hp-rules__list p {
+  color: #7a4a2a;
+}
+.hp-stump .hp-rules__list li {
+  padding: 8px 10px;
+  border-radius: 14px;
+  background: rgba(255, 248, 232, 0.5);
+}
+.hp-stump .hp-rules__dot {
+  border: 3px solid #6e3517;
+  background: radial-gradient(circle, #e8b43a 0 40%, #f3cd91 44%);
+  box-shadow: none;
+}
+.hp-stump .hp-rules__keys,
+.hp-stump .hp-over__eyebrow {
+  color: #9a5a2e;
+}
+.hp-over .hp-pill:not(.hp-pill--go) {
+  background: var(--hp-grain), linear-gradient(180deg, var(--hp-wood), var(--hp-wood-2));
+  border: 2px solid var(--hp-bark);
+  color: #4a2611;
+  box-shadow: inset 0 1px 0 rgba(255, 245, 225, 0.6), 0 3px 0 var(--hp-bark-2);
+}
+
+/* the big hanging sign: my turn, my rabbit fell */
+.hp-banner {
+  position: absolute;
+  top: calc(var(--safe-t) + 74px);
+  left: 50%;
+  translate: -50% 0;
+  z-index: 60;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 12px 26px 12px 14px;
+  border: 5px solid transparent;
+  border-radius: 22px;
+  background: var(--hp-grain) padding-box, linear-gradient(180deg, #fbe2b6, #efc07f) padding-box, var(--hp-barkface) border-box;
+  box-shadow: 0 5px 0 #3f1d0a, 0 0 0 4px color-mix(in srgb, var(--pc) 50%, transparent), 0 26px 40px -16px rgba(0, 0, 0, 0.7);
+  color: #4a2611;
+  pointer-events: none;
+  transform-origin: 50% -70px;
+  white-space: nowrap;
+}
+.hp-banner::before,
+.hp-banner::after {
+  content: '';
+  position: absolute;
+  bottom: 100%;
+  width: 3px;
+  height: 90px;
+  border-radius: 2px;
+  background: linear-gradient(#8a6a44, #b89566);
+}
+.hp-banner::before {
+  left: 18%;
+}
+.hp-banner::after {
+  right: 18%;
+}
+.hp-banner__icon {
+  display: grid;
+  place-items: center;
+  width: 50px;
+  height: 50px;
+  flex: none;
+  border-radius: 50%;
+  background: var(--pc);
+  color: #fff;
+  box-shadow: inset 0 -4px 0 rgba(0, 0, 0, 0.18), 0 0 0 3px #fffaf1;
+}
+.hp-banner[data-kind='fell'] .hp-banner__icon {
+  background: #f3cd91;
+  color: #fffaf1;
+}
+.hp-banner__text {
+  display: grid;
+}
+.hp-banner b {
+  font: 900 26px/1.1 system-ui, sans-serif;
+  color: color-mix(in srgb, var(--pc) 70%, #4a2611);
+}
+.hp-banner small {
+  color: #7a4a2a;
+  font: 700 14px/1.3 system-ui, sans-serif;
+}
+@media (max-width: 520px) {
+  .hp-banner {
+    top: calc(var(--safe-t) + 64px);
+    padding: 9px 18px 9px 10px;
+  }
+  .hp-banner b {
+    font-size: 21px;
+  }
+}
+
+/* lobby card: the same stump, with its bark side */
+.hpl .hpl__card {
+  position: relative;
+  z-index: 1;
+  border: 11px solid transparent;
+  border-radius: 46px;
+  background: var(--hp-rings) padding-box, var(--hp-barkface) border-box;
+  box-shadow: inset 0 0 0 4px #eab676, inset 0 0 0 6px #b8743c, inset 0 0 34px 12px rgba(160, 90, 30, 0.14), 0 26px 50px -20px rgba(0, 0, 0, 0.6);
+}
+.hpl .hp-stump__side {
+  width: min(620px, 100%);
+  margin: -32px auto 0;
+  padding: 0 18px;
+  box-sizing: border-box;
+}
+
+/* the game list: the long name fits */
+.game-card--hp .game-card__title {
+  font-size: 18px;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
 }

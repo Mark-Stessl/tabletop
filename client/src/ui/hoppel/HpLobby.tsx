@@ -9,6 +9,7 @@ import { SoundToggle } from '../../audio/SoundToggle';
 import { play } from '../../audio/sound';
 import { BotIcon, copyText, CrownIcon, DoorIcon, EASE_OUT, HostChip, LinkIcon, PlusIcon, XIcon } from '../common';
 import { RabbitIcon } from './HpIcons';
+import { StumpSide } from './HpRules';
 
 interface Props {
   room: RoomInfo;
@@ -166,6 +167,7 @@ export function HpLobby({ room, seats, playerId, isHost, hostTab, onAddBot, onRe
           )}
         </div>
       </motion.section>
+      <StumpSide />
     </div>
   );
 }

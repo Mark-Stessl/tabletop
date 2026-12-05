@@ -15,7 +15,7 @@ import { roomLink } from '../../net/session';
 import { LeaveButton } from '../Game';
 import { SceneBoundary, SceneLoading } from '../LazyScene';
 import { cardUrl } from '../../scene/hoppel/cardArt';
-import { HpRules } from './HpRules';
+import { HpRules, StumpSide } from './HpRules';
 import { AcornIcon, RabbitIcon } from './HpIcons';
 
 type View = hoppel.View;
@@ -50,6 +50,15 @@ export function HpGame({ room, hp, error, myId, isHost, hostTab, onAction, onAga
   /** the table is still showing what just happened */
   const [showing, setShowing] = useState(false);
   const [rules, setRules] = useState(false);
+  /** a big sign for what matters to me: my turn, my rabbit fell */
+  const [banner, setBanner] = useState<{ id: number; kind: 'turn' | 'fell'; text: string; sub: string } | null>(null);
+  const bannerId = useRef(0);
+  const showBanner = (kind: 'turn' | 'fell', text: string, sub: string) => setBanner({ id: ++bannerId.current, kind, text, sub });
+  useEffect(() => {
+    if (!banner) return;
+    const t = setTimeout(() => setBanner((b) => (b?.id === banner.id ? null : b)), banner.kind === 'fell' ? 2600 : 2000);
+    return () => clearTimeout(t);
+  }, [banner]);
   const busy = sentSeq === g.seq || showing;
   const name = (id: string) => g.players.find((p) => p.id === id)?.name ?? '?';
 
@@ -108,6 +117,11 @@ export function HpGame({ room, hp, error, myId, isHost, hostTab, onAction, onAga
   const lastSeq = useRef(hp.eventsSeq);
   const wasMyTurn = useRef(myTurn);
   useEffect(() => {
+    if (myTurn && g.phase === 'draw') showBanner('turn', 'Du bist dran!', 'Zieh eine Karte.');
+    // once, when the game screen opens
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  useEffect(() => {
     if (lastSeq.current === hp.eventsSeq) return;
     lastSeq.current = hp.eventsSeq;
     const ms = hoppel.animTime(hp.events);
@@ -118,18 +132,28 @@ export function HpGame({ room, hp, error, myId, isHost, hostTab, onAction, onAga
         if (e.type === 'turned' && e.fell.length)
           setTimeout(() => {
             const mine = e.fell.filter((f) => f.player === myId).length;
-            toast(mine ? (mine === 1 ? 'Plumps! Dein Hase ist ins Loch gefallen.' : `Plumps! ${mine} deiner Hasen sind ins Loch gefallen.`) : `Plumps! ${e.fell.map((f) => name(f.player)).join(', ')} verliert einen Hasen.`);
+            const others = e.fell.filter((f) => f.player !== myId);
+            if (mine) showBanner('fell', 'Plumps!', mine === 1 ? 'Dein Hase ist ins Loch gefallen.' : `${mine} deiner Hasen sind ins Loch gefallen.`);
+            if (others.length) toast(`Plumps! ${[...new Set(others.map((f) => name(f.player)))].join(', ')} verliert einen Hasen.`);
           }, hoppel.HP_ANIM.turn);
         else if (e.type === 'moved' && e.fell)
-          setTimeout(() => toast(e.player === myId ? 'Oh nein – ins Loch gehoppelt!' : `${name(e.player)} hoppelt ins Loch!`), e.path.length * hoppel.HP_ANIM.hop + hoppel.HP_ANIM.draw);
+          setTimeout(() => (e.player === myId ? showBanner('fell', 'Plumps!', 'Oh nein – dein Hase ist ins Loch gehoppelt.') : toast(`${name(e.player)} hoppelt ins Loch!`)), e.path.length * hoppel.HP_ANIM.hop + hoppel.HP_ANIM.draw);
         else if (e.type === 'out') setTimeout(() => toast(e.player === myId ? 'Du hast keine Hasen mehr – du bist raus.' : `${name(e.player)} ist raus.`), ms);
+        else if (e.type === 'reshuffled') toast('Der Stapel ist leer – die Karten werden neu gemischt.');
         else if (e.type === 'won') setTimeout(() => play(e.player === myId ? 'finish' : 'gameOver'), ms);
       }
-      if (myTurn && !wasMyTurn.current) setTimeout(() => play('yourTurn'), ms);
+      if (myTurn && !wasMyTurn.current)
+        setTimeout(() => {
+          play('yourTurn');
+          showBanner('turn', 'Du bist dran!', 'Zieh eine Karte.');
+        }, ms);
       wasMyTurn.current = myTurn;
       return () => clearTimeout(t);
     }
-    if (myTurn && !wasMyTurn.current) play('yourTurn');
+    if (myTurn && !wasMyTurn.current) {
+      play('yourTurn');
+      showBanner('turn', 'Du bist dran!', 'Zieh eine Karte.');
+    }
     wasMyTurn.current = myTurn;
     // only when new events arrive
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -171,20 +195,7 @@ export function HpGame({ room, hp, error, myId, isHost, hostTab, onAction, onAga
       </div>
 
       <div className="hp-hud__top">
-        <div className="hp-hud__row">
-          <button
-            className="hp-top-btn hp-top-code"
-            aria-disabled={playing || undefined}
-            onClick={playing ? undefined : copyInvite}
-            title={playing ? 'Raumcode · neue Spieler kommen erst nach dieser Runde dazu' : 'Einladungslink kopieren'}
-          >
-            {!playing && <LinkIcon size={14} />}
-            {room.code}
-          </button>
-          <button className="hp-top-btn" onClick={() => setRules(true)}>
-            <AcornIcon size={16} /> Regeln
-          </button>
-        </div>
+        <span />
         <div className="hp-hud__row">
           {hostTab && <HostChip />}
           <SoundToggle />
@@ -192,22 +203,74 @@ export function HpGame({ room, hp, error, myId, isHost, hostTab, onAction, onAga
         </div>
       </div>
 
-      {/* the players and how far their best rabbit got */}
-      <ul className="hp-players">
-        {g.players.map((p, i) => {
-          return (
-            <li key={p.id} className="hp-player" data-current={(playing && i === g.current) || undefined} data-out={p.out || undefined} style={{ ['--pc' as string]: p.color }}>
-              <span className="hp-player__name truncate">
-                {p.name}
-                {p.id === myId && <small> · Du</small>}
-              </span>
-              <span className="hp-player__bunnies" aria-label={`${p.rabbits.filter((r) => r !== hoppel.FELL).length} Hasen übrig`}>
-                {p.rabbits.map((r, k) => (r === hoppel.FELL ? null : <i key={k}><RabbitIcon size={14} /></i>))}
-              </span>
-            </li>
-          );
-        })}
-      </ul>
+      {/* one stump slice: room code, rules and the players with the rabbits they have left */}
+      <section className="hp-board">
+        <header className="hp-board__head">
+          <button
+            className="hp-chip hp-top-code"
+            aria-disabled={playing || undefined}
+            onClick={playing ? undefined : copyInvite}
+            title={playing ? 'Raumcode · neue Spieler kommen erst nach dieser Runde dazu' : 'Einladungslink kopieren'}
+          >
+            {!playing && <LinkIcon size={13} />}
+            {room.code}
+          </button>
+          <button className="hp-chip" onClick={() => setRules(true)}>
+            <AcornIcon size={15} /> Regeln
+          </button>
+        </header>
+        <ul className="hp-players">
+          {g.players.map((p, i) => {
+            const left = p.rabbits.filter((r) => r !== hoppel.FELL).length;
+            return (
+              <li key={p.id} className="hp-player" data-current={(playing && i === g.current) || undefined} data-out={p.out || undefined} style={{ ['--pc' as string]: p.color }}>
+                <span className="hp-player__log" aria-hidden />
+                <span className="hp-player__name truncate">
+                  {p.name}
+                  {p.id === myId && <small> · Du</small>}
+                </span>
+                <span className="hp-player__bunnies" aria-label={`${left} Hasen übrig`}>
+                  {p.out ? (
+                    <small>raus</small>
+                  ) : (
+                    <AnimatePresence initial={false}>
+                      {p.rabbits.map((r, k) =>
+                        r === hoppel.FELL ? null : (
+                          <motion.i key={k} exit={{ opacity: 0, y: 10, scale: 0.5, transition: { duration: 0.35, ease: EASE_OUT } }}>
+                            <RabbitIcon size={14} />
+                          </motion.i>
+                        ),
+                      )}
+                    </AnimatePresence>
+                  )}
+                </span>
+              </li>
+            );
+          })}
+        </ul>
+      </section>
+
+      <AnimatePresence>
+        {banner && (
+          <motion.div
+            key={banner.id}
+            className="hp-banner"
+            data-kind={banner.kind}
+            role="status"
+            initial={{ y: -160, rotate: -5 }}
+            animate={{ y: 0, rotate: [-5, 3, -1.5, 0] }}
+            exit={{ y: -170, opacity: 0, transition: { duration: 0.3, ease: EASE_OUT } }}
+            transition={{ type: 'spring', duration: 0.7, bounce: 0.4, rotate: { duration: 0.9 } }}
+            style={{ ['--pc' as string]: banner.kind === 'turn' ? (me?.color ?? '#e8b43a') : '#c2412f' }}
+          >
+            <span className="hp-banner__icon">{banner.kind === 'turn' ? <RabbitIcon size={30} /> : <HoleIcon />}</span>
+            <span className="hp-banner__text">
+              <b>{banner.text}</b>
+              <small>{banner.sub}</small>
+            </span>
+          </motion.div>
+        )}
+      </AnimatePresence>
 
       <div className="hp-hud__bottom">
         {playing && (
@@ -274,11 +337,12 @@ export function HpGame({ room, hp, error, myId, isHost, hostTab, onAction, onAga
         {g.phase === 'gameOver' && !showing && (
           <motion.div className="hp-over-veil" initial={{ opacity: 0 }} animate={{ opacity: 1, transition: { delay: 0.6 } }} exit={{ opacity: 0 }}>
             <motion.div
-              className="hp-over"
+              className="hp-over hp-stump"
               style={{ ['--pc' as string]: winner?.color ?? '#e8b43a' }}
               initial={{ y: 24, scale: 0.9, opacity: 0 }}
               animate={{ y: 0, scale: 1, opacity: 1, transition: { delay: 0.6, type: 'spring', duration: 0.5, bounce: 0.35 } }}
             >
+              <div className="hp-stump__top">
               <motion.span className="hp-over__acorn" initial={{ scale: 0, rotate: -40 }} animate={{ scale: 1, rotate: 0, transition: { delay: 0.85, type: 'spring', duration: 0.6, bounce: 0.5 } }}>
                 <AcornIcon size={56} />
               </motion.span>
@@ -296,10 +360,21 @@ export function HpGame({ room, hp, error, myId, isHost, hostTab, onAction, onAga
                   Verlassen
                 </button>
               </div>
+              </div>
+              <StumpSide />
             </motion.div>
           </motion.div>
         )}
       </AnimatePresence>
     </div>
+  );
+}
+
+function HoleIcon() {
+  return (
+    <svg viewBox="0 0 32 32" width="30" height="30" aria-hidden>
+      <ellipse cx="16" cy="22" rx="13" ry="6" fill="#2a1207" stroke="#9a4f24" strokeWidth="2.5" />
+      <path d="M11 5l1.6 7M21 4l-1.2 8M16 2.5v9" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" fill="none" />
+    </svg>
   );
 }

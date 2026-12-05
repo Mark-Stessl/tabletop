@@ -6,7 +6,7 @@ import { getUrlRoom, setUrlRoom } from './net/session';
 import { Landing } from './ui/Landing';
 import { Lobby } from './ui/Lobby';
 import { Game } from './ui/Game';
-import { LazyBoardPreview } from './ui/LazyScene';
+import { LazyBoardPreview, LazyHpBoardPreview } from './ui/LazyScene';
 import { ConnectionBanner } from './ui/ConnectionBanner';
 import { SgLobby } from './ui/stadtgold/SgLobby';
 import { SgGame } from './ui/stadtgold/SgGame';
@@ -70,7 +70,7 @@ export function App() {
           : r.state?.phase === 'lobby'
             ? 'lobby'
             : 'game';
-  const showBackdrop = screen !== 'game' && screen !== 'sgGame' && screen !== 'fbGame' && screen !== 'hpGame' && screen !== 'hpLobby';
+  const showBackdrop = screen !== 'game' && screen !== 'sgGame' && screen !== 'fbGame' && screen !== 'hpGame';
   const leave = () => {
     r.leave();
     setInvite(null);
@@ -81,7 +81,7 @@ export function App() {
       <div className="app" data-screen={screen}>
         <div className="backdrop" data-visible={showBackdrop || undefined} aria-hidden>
           <div className="backdrop__board">
-            {showBackdrop && (screen === 'sgLobby' ? <LazySgBoardPreview /> : <LazyBoardPreview players={r.state?.players.map((p) => p.color)} />)}
+            {showBackdrop && (screen === 'hpLobby' ? <LazyHpBoardPreview seats={r.hp?.seats.map((s) => s.color)} /> : screen === 'sgLobby' ? <LazySgBoardPreview /> : <LazyBoardPreview players={r.state?.players.map((p) => p.color)} />)}
           </div>
           <div className="backdrop__veil" />
         </div>

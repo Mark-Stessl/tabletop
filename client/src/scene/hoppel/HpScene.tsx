@@ -15,6 +15,7 @@ import roomUrl from './models/playroom.glb?url';
 import layout from './layout.json';
 import { play } from '../../audio/sound';
 import { CARD_H, CARD_W, cardCanvas } from './cardArt';
+import { RabbitIcon } from '../../ui/hoppel/HpIcons';
 // Poly Haven (CC0) surface detail for the sawn tops and the bark
 import barkNorUrl from './textures/bark_brown_02_nor_gl_1k.jpg?url';
 import barkRoughUrl from './textures/bark_brown_02_rough_1k.jpg?url';
@@ -480,6 +481,9 @@ interface RabbitAnim {
 
 const markerGeo = new THREE.RingGeometry(0.018, 0.024, 32).rotateX(-Math.PI / 2);
 
+const RIG = (layout as unknown as { rabbitRig: { head: V3; eyes: V3; earL: V3; earR: V3 } }).rabbitRig;
+type V3 = [number, number, number];
+
 function Rabbit({
   rest,
   fur,
@@ -505,6 +509,10 @@ function Rabbit({
 }) {
   const g = useRef<THREE.Group>(null);
   const body = useRef<THREE.Group>(null);
+  const head = useRef<THREE.Group>(null);
+  const eyes = useRef<THREE.Group>(null);
+  const earL = useRef<THREE.Group>(null);
+  const earR = useRef<THREE.Group>(null);
   const marker = useRef<THREE.Mesh>(null);
   const [hover, setHover] = useState(false);
   const { nodes } = useGLTF(modelUrl) as unknown as Model;
@@ -585,6 +593,26 @@ function Rabbit({
     b.scale.set((1 - squash * 0.5) * shrink, (1 + squash + idle + ready) * shrink, (1 - squash * 0.5) * shrink);
     b.position.y = movable && !cur && hover ? 0.008 : 0;
     b.rotation.z = sink ? Math.sin(sink * 20) * 0.3 : 0;
+    // alive: the head looks about, the eyes blink, the ears twitch, flop back in a jump and perk up when it may go
+    const h = head.current;
+    const air = cur && cur.kind !== 'fall' ? Math.max(0, squash) / 0.14 : 0;
+    const keen = movable && !cur ? 1 : 0;
+    if (h) {
+      const look = Math.sin(el * 0.55) * Math.sin(el * 0.21 + 1.3);
+      h.rotation.y += ((cur ? 0 : look * 0.45) - h.rotation.y) * Math.min(1, dt * 4);
+      h.rotation.x += ((keen ? -0.22 : cur ? 0.15 * air : Math.sin(el * 0.37) * 0.08) - h.rotation.x) * Math.min(1, dt * 5);
+      h.rotation.z = Math.sin(el * 0.43 + 0.7) * 0.06 * (1 - air);
+    }
+    const blink = (el * 1000) % 3900 < 130 || (el * 1000) % 3900 > 3700 && (el * 1000) % 3900 < 3780;
+    if (eyes.current) eyes.current.scale.y += ((blink || sink ? 0.12 : 1) - eyes.current.scale.y) * Math.min(1, dt * 30);
+    const twitch = (k: number) => Math.pow(Math.max(0, Math.sin(el * 1.1 + k * 2.1)), 40);
+    for (const [ear, k, sx] of [[earL.current, 0, -1], [earR.current, 1, 1]] as const) {
+      if (!ear) continue;
+      const back = -0.7 * air - (sink ? 0.9 : 0);
+      const perk = keen ? 0.12 + Math.sin(el * 7 + k) * 0.08 : 0;
+      ear.rotation.x += (back + perk - twitch(k + seed) * 0.5 - ear.rotation.x) * Math.min(1, dt * 14);
+      ear.rotation.z += (sx * (keen ? -0.12 : 0.05 * Math.sin(el * 0.8 + k)) - ear.rotation.z) * Math.min(1, dt * 8);
+    }
     const m = marker.current;
     if (m) {
       m.visible = movable && hover && !!dest;
@@ -612,7 +640,20 @@ function Rabbit({
           if (movable) onMove();
         }}
       >
-        <mesh geometry={nodes.hp_rabbit!.geometry} material={tint(fur, 0.9)} castShadow receiveShadow />
+        <mesh geometry={nodes.hp_rb_body!.geometry} material={tint(fur, 0.9)} castShadow receiveShadow />
+        <group ref={head} position={RIG.head}>
+          <mesh geometry={nodes.hp_rb_head!.geometry} material={tint(fur, 0.9)} castShadow />
+          <mesh geometry={nodes.hp_rb_face!.geometry} material={tint('#ffffff', 0.5)} />
+          <group ref={eyes} position={RIG.eyes}>
+            <mesh geometry={nodes.hp_rb_eyes!.geometry} material={tint('#ffffff', 0.15)} />
+          </group>
+          <group ref={earL} position={RIG.earL}>
+            <mesh geometry={nodes.hp_rb_ear_l!.geometry} material={tint(fur, 0.9)} castShadow />
+          </group>
+          <group ref={earR} position={RIG.earR}>
+            <mesh geometry={nodes.hp_rb_ear_r!.geometry} material={tint(fur, 0.9)} castShadow />
+          </group>
+        </group>
         <mesh geometry={ringGeo} material={flat(accent)} position={[0, 0.0026, 0]} />
         {/* a bigger, invisible target */}
         <mesh position={[0, 0.025, 0]} visible={false}>
@@ -731,6 +772,57 @@ function Deck({ count, canDraw, onDraw }: { count: number; canDraw: boolean; onD
   );
 }
 
+const TOTAL_CARDS = Object.values(hoppel.DECK_MIX).reduce((a, b) => a + b, 0);
+const KINDS: hoppel.HpCard[] = ['hop1', 'turn', 'hop2', 'hop1', 'hop3', 'hop1', 'turn', 'hop2'];
+const jit = (i: number, k: number) => {
+  const x = Math.sin(i * 12.9898 + k * 78.233) * 43758.5453;
+  return x - Math.floor(x) - 0.5;
+};
+
+/** the used cards: a real, slightly messy face-up pile, the last drawn card on top */
+function DiscardPile({ count, top }: { count: number; top: hoppel.HpCard | null }) {
+  const n = Math.min(count, TOTAL_CARDS);
+  return (
+    <group position={DISCARD_POS} scale={PILE_S}>
+      {Array.from({ length: n }, (_, i) => {
+        const last = i === n - 1;
+        const card = last && top ? top : KINDS[i % KINDS.length]!;
+        return (
+          <group key={i} position={[jit(i, 1) * 0.004, 0.0003 + i * 0.00045, jit(i, 2) * 0.004]} rotation={[-Math.PI / 2, 0, -0.12 + jit(i, 3) * 0.32]}>
+            <mesh geometry={cardGeo} material={cardMat(card)} castShadow={last} receiveShadow />
+          </group>
+        );
+      })}
+    </group>
+  );
+}
+
+const SHUF_DUR = 420;
+const SHUF_GAP = 55;
+/** a used card going back onto the deck when the deck ran out */
+function ShuffleCard({ start, i, now }: { start: number; i: number; now: () => number }) {
+  const g = useRef<THREE.Group>(null);
+  const from = useMemo(() => DISCARD_POS.clone().add(new THREE.Vector3(0, 0.01, 0)), []);
+  const to = useMemo(() => DECK_POS.clone().add(new THREE.Vector3(0, 0.002 + i * 0.0006, 0)), [i]);
+  const spin = useMemo(() => new THREE.Quaternion().setFromEuler(new THREE.Euler(Math.PI / 2, 0.1 + jit(i, 4) * 0.5, 0, 'YXZ')), [i]);
+  useFrame(() => {
+    const o = g.current;
+    if (!o) return;
+    const u = (now() - start) / SHUF_DUR;
+    o.visible = u >= 0 && u < 1;
+    if (!o.visible) return;
+    const e = u < 0.5 ? 2 * u * u : 1 - Math.pow(-2 * u + 2, 2) / 2;
+    o.position.lerpVectors(from, to, e);
+    o.position.y += Math.sin(Math.PI * u) * 0.09;
+    o.quaternion.slerpQuaternions(FACE_UP, spin, e);
+  });
+  return (
+    <group ref={g} visible={false} scale={PILE_S}>
+      <CardMesh card={KINDS[i % KINDS.length]!} />
+    </group>
+  );
+}
+
 interface CardFlight {
   card: hoppel.HpCard;
   start: number;
@@ -790,9 +882,14 @@ function Plate({ p, k, n, current }: { p: hoppel.Player; k: number; n: number; c
   return (
     <Html position={[x, 0.86, z]} center zIndexRange={[20, 0]} portal={overlayHost}>
       <div className="hp-plate" data-current={current || undefined} data-out={p.out || undefined} style={{ ['--pc' as string]: p.color }}>
-        <span className="hp-plate__dot" />
-        <span className="hp-plate__name">{p.name}</span>
-        <span className="hp-plate__count">{p.out ? 'Raus' : `${left} 🐇 · ${best >= hoppel.TOP ? 'Oben!' : best}`}</span>
+        <span className="hp-plate__log" />
+        <span className="hp-plate__body">
+          <b className="hp-plate__name">{p.name}</b>
+          <span className="hp-plate__count">
+            {p.out ? 'raus' : Array.from({ length: left }, (_, k) => <RabbitIcon key={k} size={11} />)}
+            {!p.out && best >= hoppel.TOP && ' · oben!'}
+          </span>
+        </span>
       </div>
     </Html>
   );
@@ -807,6 +904,22 @@ export function HpScene(props: HpSceneProps) {
       <div ref={setHost} className="hp-overlay" />
       {host && <SceneCanvas {...props} />}
     </div>
+  );
+}
+
+/** the stump in the play room, slowly circling: the backdrop of the Hoppelstumpf lobby */
+export function HpBoardPreview({ seats }: { seats?: string[] }) {
+  const colors = seats?.length ? seats : ['#4f86c6', '#e0574a', '#e8b43a', '#5fae6b'];
+  return (
+    <Canvas shadows dpr={[1, 1.5]} camera={{ fov: 46, near: 0.03, far: 30, position: [0, 1.25, 1.05] }} gl={{ antialias: true }} style={{ width: '100%', height: '100%' }}>
+      <color attach="background" args={['#2a2018']} />
+      <OrbitControls target={[0, 0.62, 0]} enableZoom={false} enablePan={false} enableRotate={false} autoRotate autoRotateSpeed={0.35} />
+      <Lights />
+      <Suspense fallback={null}>
+        <Table />
+        <PlayRoom seats={colors} />
+      </Suspense>
+    </Canvas>
   );
 }
 
@@ -851,6 +964,10 @@ function Content({ game, events, eventsSeq, myId, choices, onMove, canDraw, onDr
   const [flights, setFlights] = useState<CardFlight[]>([]);
   /** the discard pile shows its top once the drawn card has landed */
   const [discardShown, setDiscardShown] = useState<hoppel.HpCard | null>(game.discardTop);
+  const [discardN, setDiscardN] = useState(game.discardTop ? TOTAL_CARDS - game.deckCount : 0);
+  /** the deck while the used cards are shuffled back in */
+  const [deckOverride, setDeckOverride] = useState<number | null>(null);
+  const [shuffles, setShuffles] = useState<{ start: number; i: number }[]>([]);
   const anims = useRef(new Map<string, RabbitAnim[]>());
   const turn = useRef<AcornTurn>({ from: -game.notch * STEP, to: -game.notch * STEP, start: 0, dur: 1 });
   const notch = useRef(game.notch);
@@ -889,6 +1006,9 @@ function Content({ game, events, eventsSeq, myId, choices, onMove, canDraw, onDr
         t = nowMs();
         setFlights([]);
         setDiscardShown(null);
+        setDiscardN(0);
+        setDeckOverride(null);
+        setShuffles([]);
         setOpen(game.open);
         const steps = (8 - (notch.current % 8)) % 8;
         if (steps) {
@@ -906,11 +1026,33 @@ function Content({ game, events, eventsSeq, myId, choices, onMove, canDraw, onDr
         });
         play('card', { delay: Math.max(0, (t - nowMs()) / 1000) });
         const card = e.card;
-        later(t + FLY_UP + HOLD + FLY_DOWN, () => setDiscardShown(card));
+        const pile = TOTAL_CARDS - game.deckCount;
+        later(t, () => setDeckOverride(null));
+        later(t + FLY_UP + HOLD + FLY_DOWN, () => {
+          setDiscardShown(card);
+          setDiscardN(pile);
+        });
         // the next move waits until the card has been seen
         t += FLY_UP + HOLD * 0.7;
       } else if (e.type === 'reshuffled') {
-        setDiscardShown(null);
+        // the used cards fly back onto the deck one after another, then it is a full deck again
+        const k = Math.min(14, e.count);
+        const per = Math.ceil(e.count / Math.max(1, k));
+        const start = t;
+        later(start, () => {
+          setDiscardShown(null);
+          setDeckOverride(0);
+        });
+        const add2: { start: number; i: number }[] = [];
+        for (let i = 0; i < k; i++) {
+          const at = start + i * SHUF_GAP;
+          add2.push({ start: at, i });
+          later(at, () => setDiscardN((d) => Math.max(0, d - per)));
+          later(at + SHUF_DUR, () => setDeckOverride(Math.min(e.count, (i + 1) * per)));
+          play('card', { delay: Math.max(0, (at - nowMs()) / 1000), volume: 0.5 });
+        }
+        setShuffles(add2);
+        t += k * SHUF_GAP + SHUF_DUR + 150;
       } else if (e.type === 'turned') {
         const steps = ((e.notch - notch.current) % 8 + 8) % 8 || 1;
         notch.current = e.notch;
@@ -980,12 +1122,11 @@ function Content({ game, events, eventsSeq, myId, choices, onMove, canDraw, onDr
           );
         }),
       )}
-      <Deck count={game.deckCount} canDraw={canDraw} onDraw={onDraw} />
-      {discardShown && (
-        <group position={DISCARD_POS.clone().add(new THREE.Vector3(0, 0.001, 0))} quaternion={FACE_UP} scale={PILE_S}>
-          <CardMesh card={discardShown} />
-        </group>
-      )}
+      <Deck count={deckOverride ?? game.deckCount} canDraw={canDraw && deckOverride === null} onDraw={onDraw} />
+      <DiscardPile count={discardN} top={discardShown} />
+      {shuffles.map((f) => (
+        <ShuffleCard key={`${f.start}-${f.i}`} start={f.start} i={f.i} now={nowMs} />
+      ))}
       {flights.map((f, i) => (
         <FlyingCard key={`${f.start}-${i}`} f={f} now={nowMs} />
       ))}

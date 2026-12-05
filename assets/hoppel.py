@@ -97,7 +97,7 @@ class Mesh:
 
 # ---------------------------------------------------------------- the stump: three stacked tiers (a revolved profile)
 # Sawn tops in warm wood (the client lays an end-grain texture over them: growth rings and cracks), bark all round
-# the walls and rims. The trail is a worn groove cut into the wood: round each tier, then up a ramp that winds up
+# the walls and rims. The trail is a worn groove cut into the wood: round each tier, then through a notch cut half-way down
 # the next tier's wall, and at the very top through a finish line to the golden acorn.
 R1, R2, R3 = 0.31, 0.205, 0.105      # tier radii (bottom, middle, top)
 T1, T2, T3 = 0.07, 0.135, 0.20       # their top heights above the table
@@ -112,7 +112,7 @@ SAP = lin('#f6d6a2')                           # the pale sapwood ring inside th
 INNERB = lin('#7a4424')                        # the thin inner bark line
 RIMC = lin('#c9692f')
 BARKW, BARKW2 = lin('#b5562a'), lin('#8e3e1c') # bark walls, grooves
-CUT = lin('#d39256')                           # fresh-cut wood on the ramps' inner walls
+CUT = lin('#d39256')                           # fresh-cut wood inside the notches
 PATHC = lin('#a96a34')                         # the worn trail
 GROOVE_D = 0.0028
 tau = 2 * math.pi
@@ -164,43 +164,43 @@ def bowl(r):
     return d + 0.0016 * math.exp(-((r - BOWL_R - 0.003) / 0.0035) ** 2)
 
 # ---------------------------------------------------------------- the trail
+# Each tier's rim has one notch cut into it, half as high as the step: a space of its own that the rabbits hop
+# onto on their way up (table -> notch -> bottom tier -> notch -> middle tier -> notch -> top).
 TH0 = -math.pi / 2                       # the front, towards the near player
 def ring_r(t):
-    return (R2 + R1) / 2 + 0.002 if t == 0 else ((R3 + R2) / 2 + 0.002 if t == 1 else 0.066)
-RAMP_IN, RAMP_OUT = 0.024, 0.012          # a ramp: cut this far into the wall above, standing this far out
-RAMPS = [(-1, 5.0, 6.0), (0, 5.55, 6.55), (1, 5.58, 7.08)]   # (tier below, -1: the table; from, to: angles from TH0)
-def rc(lower):
-    return WALL_R[lower + 1] - 0.006
+    return (R2 + R1) / 2 + 0.002 if t == 0 else ((R3 + R2) / 2 + 0.002 if t == 1 else 0.058)
+NOTCH_IN, NOTCH_OUT = 0.044, 0.004       # a notch reaches this far into the tier and ends just past its wall
+NOTCH_U = [5.95, 11.6, 17.3]             # where, as unwrapped angles from TH0 (the walls of tiers 0, 1, 2)
+NOTCHES = [(k - 1, u) for k, u in enumerate(NOTCH_U)]   # (tier below, -1: the table; angle)
+def notch_half(lower):
+    return (CUP_R + 0.009) / WALL_R[lower + 1]
+def nc(lower):
+    return WALL_R[lower + 1] - 0.022
+def nz(lower):
+    return ((0.0 if lower < 0 else TIER_TOP[lower]) + TIER_TOP[lower + 1]) / 2
 
-def ramp_at(r, th):
-    """(height, tier below) on a ramp here, else None"""
-    for lower, u0, u1 in RAMPS:
+def notch_at(r, th):
+    """(height, tier below) inside a notch here, else None"""
+    for lower, uc in NOTCHES:
         R_up = WALL_R[lower + 1]
-        if not (R_up - RAMP_IN <= r <= R_up + RAMP_OUT):
-            continue
-        u = (th - TH0 - u0) % tau
-        if u > u1 - u0:
-            continue
-        t = u / (u1 - u0)
-        z_lo, z_hi = (0.0 if lower < 0 else TIER_TOP[lower]), TIER_TOP[lower + 1]
-        return z_lo + (z_hi - z_lo) * (0.5 * t + 0.5 * t * t * (3 - 2 * t)), lower
+        if R_up - NOTCH_IN <= r <= R_up + NOTCH_OUT and abs(wrap(th - TH0 - uc)) <= notch_half(lower):
+            return nz(lower), lower
     return None
 
-def ramp_fade(th, k):
-    """0 at the ramp that winds up wall k, 1 away from it (the wall's wobble and notches fade out there)"""
-    for lower, u0, u1 in RAMPS:
+def notch_fade(th, k):
+    """0 at the notch in wall k, 1 away from it (the wall's wobble and grooves fade out there)"""
+    for lower, uc in NOTCHES:
         if lower + 1 == k:
-            u = (th - TH0 - u0) % tau
-            span = u1 - u0
-            d = 0.0 if u <= span else min(u - span, tau - u)
-            return sstep(0.0, 0.3, d)
+            return sstep(0.0, 0.25, abs(wrap(th - TH0 - uc)) - notch_half(lower))
     return 1.0
 
-U1 = [6.613 + j * 0.465 for j in range(12)]      # the spaces, as unwrapped angles from TH0
-U2 = [13.13 + j * 0.609 for j in range(9)]
-U3 = [19.95 + j * 0.85 for j in range(3)]
-SPACE_U = [(0, u) for u in U1] + [(1, u) for u in U2] + [(2, u) for u in U3]
-U_FIN, U_TOP, R_TOPSPOT = 22.12, 22.62, 0.046
+U1 = [6.55 + j * 0.5 for j in range(10)]         # spaces 2..11 round the bottom tier
+U2 = [12.2 + j * 0.64 for j in range(8)]         # 13..20 round the middle tier
+U3 = [18.2 + j * 0.85 for j in range(3)]         # 22..24 on top
+# every space: (radius, unwrapped angle, height); 1, 12 and 21 are the notches
+SPACES = [(nc(-1), NOTCH_U[0], nz(-1))] + [(ring_r(0), u, T1) for u in U1] + [(nc(0), NOTCH_U[1], nz(0))]     + [(ring_r(1), u, T2) for u in U2] + [(nc(1), NOTCH_U[2], nz(1))] + [(ring_r(2), u, T3) for u in U3]
+assert len(SPACES) == PATH_LEN
+U_FIN, U_TOP, R_TOPSPOT = 20.5, 21.0, 0.046
 
 TRAIL = []
 def leg(u0, r0, u1, r1, ease=True):
@@ -209,24 +209,22 @@ def leg(u0, r0, u1, r1, ease=True):
         t = k / n
         e = t * t * (3 - 2 * t) if ease else t
         TRAIL.append((u0 + (u1 - u0) * t, r0 + (r1 - r0) * e))
-leg(5.0, R1 + 0.07, 5.08, rc(-1), ease=False)               # from the table into the first ramp
-leg(5.08, rc(-1), 6.0, rc(-1))
-leg(6.0, rc(-1), 6.25, ring_r(0))
-leg(6.25, ring_r(0), U1[-1], ring_r(0))
-leg(U1[-1], ring_r(0), 5.55 + tau + 0.15, rc(0))
-leg(5.55 + tau + 0.15, rc(0), 6.55 + tau, rc(0))
-leg(6.55 + tau, rc(0), 13.03, ring_r(1))
-leg(13.03, ring_r(1), U2[-1], ring_r(1))
-leg(U2[-1], ring_r(1), 5.58 + 2 * tau + 0.2, rc(1))
-leg(5.58 + 2 * tau + 0.2, rc(1), 7.08 + 2 * tau, rc(1))
-leg(7.08 + 2 * tau, rc(1), 19.85, ring_r(2))
-leg(19.85, ring_r(2), U_FIN + 0.18, ring_r(2))
+leg(5.6, R1 + 0.06, NOTCH_U[0], R1 + 0.06)                   # from the flag along the table
+leg(NOTCH_U[0], R1 + 0.06, NOTCH_U[0], nc(-1))               # into the first notch
+leg(NOTCH_U[0], nc(-1), NOTCH_U[0], ring_r(0))               # up onto the bottom tier
+leg(NOTCH_U[0], ring_r(0), NOTCH_U[1], ring_r(0), ease=False)
+leg(NOTCH_U[1], ring_r(0), NOTCH_U[1], nc(0))
+leg(NOTCH_U[1], nc(0), NOTCH_U[1], ring_r(1))
+leg(NOTCH_U[1], ring_r(1), NOTCH_U[2], ring_r(1), ease=False)
+leg(NOTCH_U[2], ring_r(1), NOTCH_U[2], nc(1))
+leg(NOTCH_U[2], nc(1), NOTCH_U[2], ring_r(2))
+leg(NOTCH_U[2], ring_r(2), U_FIN + 0.18, ring_r(2), ease=False)
 leg(U_FIN + 0.18, ring_r(2), U_TOP, R_TOPSPOT)
 TRAIL.append((U_TOP, R_TOPSPOT))
 
 def surface_base(r, th):
-    """the walking height here (no groove): a ramp, a tier top or the table"""
-    rz = ramp_at(r, th)
+    """the walking height here (no groove): a notch, a tier top or the table"""
+    rz = notch_at(r, th)
     if rz is not None:
         return rz[0]
     if r > R1:
@@ -260,11 +258,11 @@ def surf_z(x, y):
     z0 = surface_base(r, math.atan2(y, x))
     return TOP_Z + z0 - groove(x, y, z0)
 
-# extra profile rings exactly at the ramps' edges, so they come out crisp
+# extra profile rings exactly at the notches' edges, so they come out crisp
 PROFILE = list(PROFILE0)
-for lower, u0, u1 in RAMPS:
+for lower, uc in NOTCHES:
     R_up = WALL_R[lower + 1]
-    for rt0 in (R_up - RAMP_IN, R_up + RAMP_OUT):
+    for rt0 in (R_up - NOTCH_IN, R_up + NOTCH_OUT):
         for e in (-0.00025, 0.00025):
             rt = rt0 + e
             for i in range(len(PROFILE) - 1):
@@ -275,21 +273,21 @@ for lower, u0, u1 in RAMPS:
                     PROFILE.insert(i + 1, (rt, a[1] + (b[1] - a[1]) * u, near[2], near[3]))
                     break
 ANG = [tau * s / 420 for s in range(420)]
-for lower, u0, u1 in RAMPS:
-    for ue in (u0, u1):
+for lower, uc in NOTCHES:
+    for ue in (uc - notch_half(lower), uc + notch_half(lower)):
         a = TH0 + ue
         ANG = [x for x in ANG if abs(wrap(x - a)) > 0.003]
         ANG += [a - 0.0004, a + 0.0004]
 ANG = sorted(x % tau for x in ANG)
 
 def place(r, th, kind, k, zz):
-    """profile point -> 3d: the walls wobbled and notched, ramps cut in, the trail grooved"""
-    rz = ramp_at(r, th)
+    """profile point -> 3d: the walls wobbled and grooved, the notches cut in, the trail worn in"""
+    rz = notch_at(r, th)
     if rz is not None:
         rr, zz = r, rz[0]
     elif kind != 'top':
         w, g = wob(k, th)
-        f = ramp_fade(th, k)
+        f = notch_fade(th, k)
         depth = 0.0045 * g * (1.0 if kind == 'edge' else sstep(-0.01, 0.03, zz - [0.0, T1, T2][k]) * 0.6 + 0.4)
         rr = r + (w - depth) * f
     else:
@@ -297,7 +295,7 @@ def place(r, th, kind, k, zz):
         for k2, R in enumerate(WALL_R):
             s = sstep(0.03, 0.0, abs(r - R))
             if s > 0:
-                rr += wob(k2, th)[0] * s * ramp_fade(th, k2)
+                rr += wob(k2, th)[0] * s * notch_fade(th, k2)
         if tier_of(rr) == 2:
             zz += bowl(rr)
     x, y = rr * math.cos(th), rr * math.sin(th)
@@ -323,10 +321,9 @@ if fs[0].normal.z < 0:
         f.normal_flip()
 
 def space_point(i):
-    t, u = SPACE_U[i - 1]
-    r = ring_r(t)
+    r, u, z = SPACES[i - 1]
     th = TH0 + u
-    return Vector((r * math.cos(th), r * math.sin(th), TOP_Z + TIER_TOP[t])), t, th
+    return Vector((r * math.cos(th), r * math.sin(th), TOP_Z + z)), r, th
 
 HOLES = []   # (centre, deep)
 for i in range(1, PATH_LEN + 1):
@@ -366,13 +363,14 @@ def surf_col(co):
     n = noise.noise(Vector((co.x * 10, co.y * 10, co.z * 10)))
     t = tier_of(r)
     trail = sstep(0.021, 0.012, trail_near(co.x, co.y, z + GROOVE_D * 0.5))
-    rz = ramp_at(r, th)
+    rz = notch_at(r, th)
     if rz is not None:
-        return mix(mix(TOPW, TOPW2, 0.5 + 0.4 * n), PATHC, 0.3 + 0.55 * trail)
-    w = wob(t, th)[0] * ramp_fade(th, t)
+        # the notch's floor: sawn wood, worn where the trail crosses it
+        return mix(mix(TOPW, TOPW2, 0.5 + 0.5 * n), PATHC, trail * 0.8)
+    w = wob(t, th)[0] * notch_fade(th, t)
     edge_d = WALL_R[t] + w - r                    # in from the rim
     on_top = abs(z - TIER_TOP[t] - (bowl(r) if t == 2 else 0.0)) < 0.0045
-    if t < 2 and r < WALL_R[t + 1] + wob(t + 1, th)[0] * ramp_fade(th, t + 1) + 0.0125:
+    if t < 2 and r < WALL_R[t + 1] + wob(t + 1, th)[0] * notch_fade(th, t + 1) + 0.0125:
         on_top = False          # the foot of the wall above
     if on_top and edge_d > 0.0055 and r <= R1:
         # sawn wood: heartwood, a pale sapwood ring, the thin inner bark, then the bark itself
@@ -388,7 +386,7 @@ def surf_col(co):
         return c
     # bark: rust with darker notches (also round the rims)
     k = min(range(3), key=lambda k2: abs(r - WALL_R[k2]))
-    g = wob(k, th)[1] * ramp_fade(th, k)
+    g = wob(k, th)[1] * notch_fade(th, k)
     c = mix(BARKW, lin('#c4643a'), 0.35 + 0.25 * n)
     return mix(c, BARKW2, g * 0.8)
 
@@ -397,7 +395,7 @@ for f in stump.bm.faces:
     cut = None
     if f.normal.z < 0.6:
         for v in f.verts:
-            rz = ramp_at(math.hypot(v.co.x, v.co.y), math.atan2(v.co.y, v.co.x))
+            rz = notch_at(math.hypot(v.co.x, v.co.y), math.atan2(v.co.y, v.co.x))
             if rz is not None:
                 cut = rz[1]
                 break
@@ -480,11 +478,11 @@ def quad(pts, c):
 def at_foot(u, out=0.0):
     th = TH0 + u
     w, _ = wob(0, th)
-    r = R1 + w * ramp_fade(th, 0) + 0.012 + out
+    r = R1 + w * notch_fade(th, 0) + 0.012 + out
     return Vector((r * math.cos(th), r * math.sin(th), TOP_Z)), Vector((math.cos(th), math.sin(th), 0))
 
-# the start: a little post with a coral flag beside the trail's first ramp
-th_f = TH0 + 4.92
+# the start: a little post with a coral flag where the trail sets off
+th_f = TH0 + 5.5
 fp = Vector(((R1 + 0.075) * math.cos(th_f), (R1 + 0.075) * math.sin(th_f), TOP_Z))
 deco.cyl(fp, 0.0028, 0.095, lin('#8a5a34'), r2=0.0022, seg=10)
 deco.ball(fp + Vector((0, 0, 0.095)), 0.0045, lin('#f4c430'), seg=10)
@@ -525,7 +523,7 @@ for k in range(90):
     a = tau * k / 90 + mr.uniform(-0.03, 0.03)
     if abs(wrap(a - (TH0 + U_TOP))) < 0.5 + mr.uniform(0, 0.15):
         continue
-    rr_ = BOWL_R + 0.004 + mr.uniform(-0.002, 0.008)
+    rr_ = BOWL_R + 0.004 + mr.uniform(-0.002, 0.004)
     p = Vector((rr_ * math.cos(a), rr_ * math.sin(a), TOP_Z + T3 + bowl(rr_) - 0.0015))
     deco.ball(p, mr.uniform(0.0025, 0.0045), MOSS_C[mr.randrange(4)], scale=(1, 1, 0.55), seg=8)
 for k in range(5):
@@ -678,6 +676,70 @@ for sx in (-1, 1):
 rab.ball((0, 0.0135, 0.012), 0.0042, WHITE, seg=10)                                # tail puff
 rab.smooth()
 
+# ---------------------------------------------------------------- the game's rabbit as a little rig, so it can come alive:
+# a body, a head that looks about, eyes that blink, ears that twitch (each part built round its own pivot)
+FUR, BELLY = lin('#eeeae4'), lin('#ffffff')
+BLUSH, NOSE = lin('#f7a9b8'), lin('#e0728c')
+NECK = Vector((0, -0.002, 0.026))
+EYES = Vector((0, -0.0118, 0.0352))
+EAR = [Vector((sx * 0.0036, -0.0022, 0.0408)) for sx in (-1, 1)]
+
+def rig_part(build, pivot):
+    m = Mesh()
+    build(m)
+    for v in m.bm.verts:
+        v.co -= pivot
+    m.smooth()
+    return m
+
+def rb_body(m):
+    m.cyl((0, 0, 0), 0.016, 0.004, FUR, r2=0.0152, seg=28)
+    m.cyl((0, 0, 0.004), 0.0152, 0.0012, FUR, r2=0.013, seg=28)
+    m.ball((0, 0.003, 0.0172), 0.0116, FUR, scale=(1, 1.05, 1.08), seg=22)             # a round, soft body
+    m.ball((0, -0.0058, 0.016), 0.0084, BELLY, scale=(0.82, 0.5, 1.05), seg=16)         # the paler belly
+    for sx in (-1, 1):
+        m.ball((sx * 0.0068, 0.0045, 0.0088), 0.0068, FUR, scale=(0.9, 1.2, 0.85), seg=14)   # haunches
+        m.ball((sx * 0.0066, -0.0042, 0.0046), 0.0034, FUR, scale=(0.85, 1.9, 0.55), seg=12) # big hind feet
+        m.ball((sx * 0.0066, -0.0098, 0.0038), 0.0016, BLUSH, scale=(1.1, 0.5, 0.7), seg=8)  # toe pads
+        m.ball((sx * 0.0041, -0.0094, 0.0066), 0.0027, FUR, scale=(0.9, 1.3, 0.9), seg=10)   # front paws
+    m.ball((0, 0.0142, 0.0118), 0.0042, BELLY, seg=12)                                  # tail puff
+    m.ball((0.0015, 0.0168, 0.0128), 0.0028, BELLY, seg=10)
+    m.ball((0, -0.001, 0.0255), 0.0072, FUR, scale=(1, 1, 0.8), seg=14)                 # neck ruff
+
+def rb_head(m):
+    m.ball((0, -0.004, 0.0338), 0.0098, FUR, scale=(1.06, 1.0, 0.95), seg=22)
+    for sx in (-1, 1):
+        m.ball((sx * 0.0043, -0.0104, 0.0305), 0.0043, BELLY, scale=(1, 0.9, 0.85), seg=14)  # cheeks
+    m.ball((0, -0.0128, 0.0311), 0.0027, BELLY, seg=12)                                # muzzle
+    m.ball((0, -0.0105, 0.0272), 0.0028, BELLY, scale=(1, 0.9, 0.7), seg=10)           # chin
+
+def rb_face(m):
+    m.ball((0, -0.0153, 0.0327), 0.0013, NOSE, scale=(1.35, 0.8, 0.9), seg=10)
+    for sx in (-1, 1):
+        m.ball((sx * 0.0064, -0.0126, 0.0303), 0.0017, BLUSH, scale=(1, 0.35, 0.7), seg=8)
+        m.ball((sx * 0.0011, -0.0152, 0.0296), 0.0006, lin('#6b4a4a'), scale=(1.6, 0.6, 0.6), seg=6)  # the mouth
+
+def rb_eyes(m):
+    for sx in (-1, 1):
+        m.ball((sx * 0.0048, -0.0117, 0.0352), 0.0021, lin('#1a1414'), scale=(0.9, 0.7, 1.15), seg=12)
+        m.ball((sx * 0.0043, -0.0133, 0.0363), 0.0007, lin('#ffffff'), seg=8)          # the sparkle
+
+def rb_ear(sx):
+    def build(m):
+        mm = Matrix.Translation(EAR[(sx + 1) // 2]) @ Matrix.Rotation(sx * 0.2, 4, 'Y') @ Matrix.Rotation(-0.1, 4, 'X')
+        m.ball(mm @ Vector((0, 0.0005, 0.0098)), 0.0033, FUR, scale=(1, 0.55, 3.0), m=Matrix.Rotation(sx * 0.2, 4, 'Y') @ Matrix.Rotation(-0.1, 4, 'X'), seg=14)
+        m.ball(mm @ Vector((0, -0.0012, 0.0098)), 0.002, BLUSH, scale=(1, 0.4, 2.6), m=Matrix.Rotation(sx * 0.2, 4, 'Y') @ Matrix.Rotation(-0.1, 4, 'X'), seg=10)
+    return build
+
+rig = {
+    'hp_rb_body': rig_part(rb_body, Vector((0, 0, 0))),
+    'hp_rb_head': rig_part(rb_head, NECK),
+    'hp_rb_face': rig_part(rb_face, NECK),
+    'hp_rb_eyes': rig_part(rb_eyes, EYES),
+    'hp_rb_ear_l': rig_part(rb_ear(-1), EAR[0]),
+    'hp_rb_ear_r': rig_part(rb_ear(1), EAR[1]),
+}
+
 # ---------------------------------------------------------------- kids' table
 table = Mesh()
 TW = 1.15
@@ -709,7 +771,7 @@ else:
     bpy.context.scene.collection.children.link(coll)
 
 objs = []
-for name, m in (('hp_table', table), ('hp_stump', stump), ('hp_tops', tops), ('hp_deco', deco), ('hp_lid', lid), ('hp_acorn', acorn), ('hp_rabbit', rab)):
+for name, m in (('hp_table', table), ('hp_stump', stump), ('hp_tops', tops), ('hp_deco', deco), ('hp_lid', lid), ('hp_acorn', acorn), ('hp_rabbit', rab), *rig.items()):
     me = bpy.data.meshes.get(name) or bpy.data.meshes.new(name)
     m.bm.to_mesh(me)
     m.bm.free()
@@ -735,7 +797,10 @@ def trail_xyz(i):
 
 def idx_of(u):
     return min(range(len(TRAIL)), key=lambda k: abs(TRAIL[k][0] - u))
-STOPS = [0] + [idx_of(u) for t, u in SPACE_U] + [len(TRAIL) - 1]
+def idx_near(p):
+    return min(range(len(TRAIL)), key=lambda k: (trail_xyz(k) - p).length)
+STOPS = [0] + [idx_near(space_point(i)[0]) for i in range(1, PATH_LEN + 1)] + [len(TRAIL) - 1]
+assert STOPS == sorted(STOPS), STOPS
 
 def cli(v):
     """blender (x, y, z) -> client (x, z, -y)"""
@@ -764,6 +829,8 @@ layout = {
     # the trail from each space to the next (0: from the table, 24: to the acorn), for the rabbits to hop along
     'legs': LEGS,
     'traps': TRAPS,
+    # the rabbit rig: the head's pivot on the body, the eyes' and ears' pivots on the head (client coordinates)
+    'rabbitRig': {'head': cli(NECK), 'eyes': cli(EYES - NECK), 'earL': cli(EAR[0] - NECK), 'earR': cli(EAR[1] - NECK)},
     'tableW': TW,
 }
 with open(os.path.join(OUT_DIR, 'layout.json'), 'w') as f:

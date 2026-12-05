@@ -69,3 +69,18 @@ export function LazyBoardPreview({ players }: { players?: Color[] }) {
     </SceneBoundary>
   );
 }
+
+const HpBoardPreviewImpl = lazy(() => import('../scene/hoppel/HpScene').then((m) => ({ default: m.HpBoardPreview })));
+
+/** Decorative circling Hoppelstumpf table for the lobby backdrop. */
+export function LazyHpBoardPreview({ seats }: { seats?: string[] }) {
+  return (
+    <SceneBoundary fallback={null}>
+      <Suspense fallback={null}>
+        <div className="board-fade">
+          <HpBoardPreviewImpl seats={seats} />
+        </div>
+      </Suspense>
+    </SceneBoundary>
+  );
+}

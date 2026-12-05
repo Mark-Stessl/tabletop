@@ -3,7 +3,7 @@
 # Metres, y up while building, table centred at the origin, floor at y = 0. The local player sits at +z and
 # looks towards -z: the window wall with a window seat. Exports client/src/scene/hoppel/models/playroom.glb:
 #   pr_shell  floor, walls, ceiling, window, door (receives shadows)
-#   pr_furn   rug, window seat, cubby shelf and toys, play tent, beanbag, toy chest, train, lamp cord, mobile
+#   pr_furn   rug, window seat, cubby shelf and toys, play tent, beanbag, toy chest, train, lamp cord
 #   pr_glass  the window pane (drawn transparent)
 #   pr_out    the sunny garden outside (unlit)
 #   pr_glow   the paper lantern (unlit, warm)
@@ -164,7 +164,7 @@ shell, furn, glass, out, glow = Kit('pr_shell'), Kit('pr_furn'), Kit('pr_glass')
 seat_k = Kit('pr_seat')
 
 # ================================================================= shell
-shell.boxr(-HW, -0.03, -HD, HW, -0.015, HD, C['underlay'])
+shell.boxr(-HW - 0.05, -0.03, -HD - 0.05, HW + 0.05, -0.015, HD + 0.05, C['underlay'])
 PW = 0.14
 for i in range(round(2 * HW / PW)):
     x0 = -HW + i * PW
@@ -186,7 +186,7 @@ def wall(axis, sign, holes):
             return (u, y, sign * (HD + off))
         return (sign * (HW + off), y, u)
     us = sorted(set([-L, L] + [-L + 2 * L * k / 24 for k in range(1, 24)] + [h[0] for h in holes] + [h[1] for h in holes]))
-    ys = sorted(set([0, 0.1, WAINS, WAINS + 0.05, 1.6, 2.2, H - 0.08, H] + [h[2] for h in holes] + [h[3] for h in holes]))
+    ys = sorted(set([-0.035, 0, 0.1, WAINS, WAINS + 0.05, 1.6, 2.2, H - 0.08, H] + [h[2] for h in holes] + [h[3] for h in holes]))
     for ua, ub in zip(us, us[1:]):
         stripe = int((ua + L) / (2 * L / 24)) % 2
         for ya, yb in zip(ys, ys[1:]):
@@ -198,7 +198,7 @@ def wall(axis, sign, holes):
                 pts = pts[::-1]
             shell.quad(pts, jit(c, rng, 0.012))
     # skirting and the rail
-    for (y0, y1, c, d) in ((0, 0.1, C['white'], 0.016), (WAINS, WAINS + 0.035, C['rail'], 0.025)):
+    for (y0, y1, c, d) in ((-0.008, 0.1, C['white'], 0.016), (WAINS, WAINS + 0.035, C['rail'], 0.025)):
         segs = [(-L, L)]
         for h in holes:
             if h[2] < y1 and h[3] > y0:
@@ -278,8 +278,10 @@ shell.boxr(dx0, 0, HD, dx1, DOOR['h'], HD + 0.05, C['sky'], bev=0.01)
 for j in range(2):
     shell.box(DOOR['x'], 0.55 + j * 0.85, HD - 0.004, DOOR['w'] - 0.2, 0.7, 0.02, lin('#8cc4e0'), bev=0.01)
 shell.ball(dx0 + 0.08, 1.0, HD - 0.03, 0.03, C['sun'], seg=8)
-for (a, b, c_, d) in ((dx0 - 0.07, dx0, 0, DOOR['h'] + 0.07), (dx1, dx1 + 0.07, 0, DOOR['h'] + 0.07), (dx0 - 0.07, dx1 + 0.07, DOOR['h'], DOOR['h'] + 0.07)):
+for (a, b, c_, d) in ((dx0 - 0.07, dx0 + 0.018, -0.01, DOOR['h'] + 0.07), (dx1 - 0.018, dx1 + 0.07, -0.01, DOOR['h'] + 0.07), (dx0 - 0.07, dx1 + 0.07, DOOR['h'] - 0.018, DOOR['h'] + 0.07)):
     shell.boxr(a, c_, HD - 0.02, b, d, HD, C['white'], bev=0.006)
+shell.boxr(dx0, -0.012, HD - 0.03, dx1, 0.008, HD + 0.03, C['white'], bev=0.003)          # the threshold
+shell.boxr(dx0 - 0.08, -0.03, HD + 0.05, dx1 + 0.08, DOOR['h'] + 0.08, HD + 0.07, lin('#2a2320'))   # nothing shows round the door
 
 # ================================================================= rug: a soft round rug in sage, cream and peach rings
 furn.cyl(0, 0.0, 0, 1.45, 0.012, C['sage'], seg=72)
@@ -628,14 +630,9 @@ for j in range(11):
         furn.ball(0, 0.11, 0, 0.068, C['leaf' if j % 2 else 'leaf2'], seg=14, sy=1.65, sz=0.14)
         furn.box(0, 0.11, 0.0085, 0.004, 0.2, 0.002, lin('#4d8a3c'))   # the leaf's middle vein
 
-# paper lantern over the table and a star mobile beside it
+# paper lantern over the table
 furn.cyl(0, 1.95, 0, 0.005, H - 1.95, C['white'], seg=6)
 glow.ball(0, 1.72, 0, 0.27, C['glowc'], seg=24, sy=0.92)
-for k in range(5):
-    a = 2 * math.pi * k / 5
-    x, z = 0.9 + math.cos(a) * 0.25, 0.4 + math.sin(a) * 0.25
-    furn.cyl(x, 1.85 - k * 0.05, z, 0.002, H - 1.85 + k * 0.05, C['white'], seg=4)
-    furn.ball(x, 1.83 - k * 0.05, z, 0.045, C[['sun', 'sky', 'coral', 'sage', 'lilac'][k]], seg=6, sz=0.3)
 
 # ================================================================= poufs (one per seat, tinted in the game)
 sv = seat_k.ball(0, 0.16, 0, 0.22, C['white'], seg=24, sy=0.7)
