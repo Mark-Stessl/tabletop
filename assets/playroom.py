@@ -353,10 +353,11 @@ with furn.at(Tr(-HW + 0.03 + CB['d'] / 2, 0, (CB['z0'] + CB['z1']) / 2) @ Ry(mat
             furn.cyl(0, ln, 0, 0.0055, 0.014, col, seg=8, r2=0.0012)                                       # tip
 # kids' drawings pinned above the shelf (flat shapes on paper, slightly askew, with tape)
 LAYER = [0]
-def P2(pts, d, c):
-    # each shape a hair in front of the last, so overlapping shapes never fight
-    LAYER[0] += 1
-    z = 0.0004 + LAYER[0] * 0.00012
+def P2(pts, d, c, z=None):
+    # each shape clearly in front of the last, so overlapping shapes never fight (a shape made of pieces shares one)
+    if z is None:
+        LAYER[0] += 1
+        z = 0.0006 + LAYER[0] * 0.0004
     furn.quad([(x, y, z) for x, y in pts], c)
 def circ(cx, cy, r, d, c, n=18, sx=1.0):
     P2([(cx + math.cos(2 * math.pi * k / n) * r * sx, cy + math.sin(2 * math.pi * k / n) * r) for k in range(n)], d, c)
@@ -366,10 +367,12 @@ def stroke(x0, y0, x1, y1, w, d, c):
     nx, ny = -dy / l * w / 2, dx / l * w / 2
     P2([(x0 + nx, y0 + ny), (x0 - nx, y0 - ny), (x1 - nx, y1 - ny), (x1 + nx, y1 + ny)], d, c)
 def arc(cx, cy, r0, r1, a0, a1, d, c, n=20):
+    LAYER[0] += 1
+    z = 0.0006 + LAYER[0] * 0.0004
     for k in range(n):
         u0, u1 = a0 + (a1 - a0) * k / n, a0 + (a1 - a0) * (k + 1) / n
         P2([(cx + math.cos(u0) * r1, cy + math.sin(u0) * r1), (cx + math.cos(u0) * r0, cy + math.sin(u0) * r0),
-            (cx + math.cos(u1) * r0, cy + math.sin(u1) * r0), (cx + math.cos(u1) * r1, cy + math.sin(u1) * r1)][::-1], d, c)
+            (cx + math.cos(u1) * r0, cy + math.sin(u1) * r0), (cx + math.cos(u1) * r1, cy + math.sin(u1) * r1)][::-1], d, c, z)
 def paper(w, h, c):
     LAYER[0] = 0
     furn.box(0, 0, -0.001, w, h, 0.002, c)
@@ -487,8 +490,11 @@ with furn.at(Tr(HW - 0.25, 0, 0.75) @ Ry(-math.pi / 2)):
     furn.box(0, CHH + 0.004, CHD / 2 - TH_ / 2, CHW + 0.01, 0.008, TH_ + 0.01, C['white'], bev=0.003)   # rim trim
     furn.box(0, CHH + 0.004, -CHD / 2 + TH_ / 2, CHW + 0.01, 0.008, TH_ + 0.01, C['white'], bev=0.003)
     # a painted star on the front
+    # a painted star on the front: triangles round its middle, well clear of the planks
     star = [(math.cos(math.pi / 2 + k * math.pi / 5) * (0.06 if k % 2 == 0 else 0.026), CHH * 0.5 + math.sin(math.pi / 2 + k * math.pi / 5) * (0.06 if k % 2 == 0 else 0.026)) for k in range(10)]
-    furn.quad([(x, y, CHD / 2 + 0.0015) for x, y in star], C['sun'])
+    for k in range(10):
+        a, b = star[k], star[(k + 1) % 10]
+        furn.quad([(0, CHH * 0.5, CHD / 2 + 0.005), (a[0], a[1], CHD / 2 + 0.005), (b[0], b[1], CHD / 2 + 0.005)], C['sun'])
     # inside: dark floor raised under the heap, toys poking out
     furn.box(0, 0.26, 0, CHW - 2 * TH_, 0.01, CHD - 2 * TH_, lin('#5f86a0'))
     furn.ball(-0.2, 0.33, -0.03, 0.095, C['red'], seg=18)
@@ -565,8 +571,8 @@ with furn.at(Tr(BX, 0, BZ)):
     for s in (-1, 1):
         furn.box(0.852, 0.21, s * 0.3, 0.008, 0.07, 0.16, C['yellow'], bev=0.004)
     for z0 in (-BW / 2 - 0.002, BW / 2 + 0.002):
-        furn.box(0.62, 0.27, z0, 0.3, 0.035, 0.004, C['yellow'])
-        furn.box(0.62, 0.225, z0, 0.3, 0.012, 0.004, C['white'])
+        furn.box(0.0, 0.27, z0, 0.62, 0.035, 0.004, C['yellow'])      # racing stripes, between the wheels
+        furn.box(0.0, 0.225, z0, 0.62, 0.012, 0.004, C['white'])
     # the spoiler shelf at the head end with two little toys
     for s in (-1, 1):
         furn.box(-0.74, 0.65, s * 0.3, 0.08, 0.24, 0.05, REDC, bev=0.01)

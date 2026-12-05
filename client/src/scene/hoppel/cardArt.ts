@@ -270,10 +270,10 @@ function face(card: hoppel.HpCard): HTMLCanvasElement {
   const by = H - 92;
   if (card === 'turn') {
     g.fillStyle = '#6b4520';
-    g.font = '800 40px system-ui, sans-serif';
+    g.font = '800 33px system-ui, sans-serif';
     g.textAlign = 'center';
     g.textBaseline = 'middle';
-    g.fillText('Eichel dreht!', W / 2, by + 26);
+    g.fillText('Eichel dreht!', W / 2 - 30, by + 26); // clear of the corner number
   } else {
     const n = card === 'hop1' ? 1 : card === 'hop2' ? 2 : 3;
     // clear of the corner number on the right

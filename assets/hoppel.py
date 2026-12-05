@@ -534,20 +534,43 @@ for i in range(NB):
 # moss round the acorn's hollow (leaving the finish side open)
 MOSS_C = [lin('#4e7a2c'), lin('#638f35'), lin('#7ea543'), lin('#3f6a26')]
 mr = random.Random(5)
+def cushion(p, nrm, r, flat_=0.5):
+    """a moss cushion half sunk into what it grows on: lumpy, dark at the root, bright sprig tips, now and then spore stalks"""
+    nrm = nrm.normalized()
+    M = nrm.to_track_quat('Z', 'Y').to_matrix().to_4x4()
+    c = p - nrm * r * flat_ * 0.5
+    vs = deco.ball(c, r, MOSS_C[0], scale=(1, 1, flat_), m=M, seg=10)
+    for v in vs:
+        d = v.co - c
+        if d.dot(nrm) > 0:
+            v.co += d.normalized() * r * (0.22 * noise.noise(v.co * 900) + 0.1 * noise.noise(v.co * 2700))
+    tone = mr.random()
+    deco.paint(vs, lambda co: mix(mix(lin('#2c521c'), mix(lin('#5f8f2e'), lin('#86a83c'), tone), sstep(-0.3 * r, r * flat_, (co - c).dot(nrm))),
+                                  lin('#b8cc62'), max(0.0, noise.noise(co * 1400)) * 0.55))
+    for k in range(4):
+        a, el = mr.uniform(0, tau), mr.uniform(0.35, 1.2)
+        q = c + M @ Vector((math.cos(a) * math.cos(el) * r, math.sin(a) * math.cos(el) * r, math.sin(el) * r * flat_))
+        deco.ball(q, r * mr.uniform(0.16, 0.24), mix(lin('#9fc24e'), lin('#c9d86e'), mr.random()), seg=6)
+    if mr.random() < 0.07:
+        for k in range(1):
+            b = c + nrm * r * flat_ * 0.8 + M @ Vector((mr.uniform(-0.4, 0.4) * r, mr.uniform(-0.4, 0.4) * r, 0))
+            top = b + (nrm + Vector((mr.uniform(-0.3, 0.3), mr.uniform(-0.3, 0.3), 0))).normalized() * r * 1.8
+            deco.tube([b, top], [0.00028, 0.00022], lin('#8a4a2a'), seg=4)
+            deco.ball(top, 0.0007, lin('#6e3a1e'), scale=(1, 1, 1.6), seg=6)
+
 def moss(p, r, n, flat_=0.45, spread=1.0):
     for k in range(n):
         a = mr.uniform(0, tau)
         d = mr.uniform(0, r) * spread
         q = p + Vector((math.cos(a) * d, math.sin(a) * d, 0))
-        rad = mr.uniform(0.0028, 0.0055)
-        deco.ball(q + Vector((0, 0, rad * flat_ * 0.4)), rad, MOSS_C[mr.randrange(4)], scale=(1, 1, flat_), seg=8)
+        cushion(q, UP, mr.uniform(0.003, 0.006), flat_ + 0.1)
 for k in range(90):
     a = tau * k / 90 + mr.uniform(-0.03, 0.03)
     if abs(wrap(a - (TH0 + U_TOP))) < 0.5 + mr.uniform(0, 0.15):
         continue
     rr_ = BOWL_R + 0.004 + mr.uniform(-0.002, 0.004)
-    p = Vector((rr_ * math.cos(a), rr_ * math.sin(a), TOP_Z + T3 + bowl(rr_) - 0.0015))
-    deco.ball(p, mr.uniform(0.0025, 0.0045), MOSS_C[mr.randrange(4)], scale=(1, 1, 0.55), seg=8)
+    p = Vector((rr_ * math.cos(a), rr_ * math.sin(a), TOP_Z + T3 + bowl(rr_)))
+    cushion(p, UP, mr.uniform(0.0028, 0.0045), 0.6)
 for k in range(5):
     a = TH0 + U_TOP + 0.9 + k * 0.85
     rr_ = BOWL_R + 0.008
@@ -598,13 +621,12 @@ for u, o, hs in ((1.3, 0.004, 1.0), (1.36, 0.016, 0.7), (3.8, 0.006, 1.1), (3.86
 # moss creeping up the bark of the tiers here and there
 for k, u0 in ((0, 1.9), (0, 3.4), (1, 2.3), (1, 3.9), (2, 2.0)):
     th = TH0 + u0
-    w, _ = wob(k, th)
-    for j in range(40):
+    for j in range(30):
         a = th + mr.gauss(0, 0.05) * (R1 / WALL_R[k])
-        z = min(0.85, abs(mr.gauss(0, 0.35))) * ([T1, T2 - T1, T3 - T2][k]) + [0.0, T1, T2][k]
-        rr_ = WALL_R[k] + wob(k, a)[0] + 0.002
-        deco.ball(Vector((rr_ * math.cos(a), rr_ * math.sin(a), TOP_Z + z)), mr.uniform(0.0018, 0.0032), MOSS_C[mr.randrange(4)],
-                  scale=(0.45, 1, 1), m=Matrix.Rotation(a, 4, 'Z'), seg=8)
+        u = min(0.85, abs(mr.gauss(0, 0.35)))
+        z = u * ([T1, T2 - T1, T3 - T2][k]) + [0.0, T1, T2][k]
+        rr_ = WALL_R[k] + wob(k, a)[0] + 0.008 * (1 - u) ** 2     # on the bark (it leans out towards the foot)
+        cushion(Vector((rr_ * math.cos(a), rr_ * math.sin(a), TOP_Z + z)), Vector((math.cos(a), math.sin(a), 0.25)), mr.uniform(0.0022, 0.0038), 0.5)
 deco.smooth()
 
 def space_out(i):
@@ -766,6 +788,7 @@ def leaf_col(co):
 leaf.paint(list(leaf.bm.verts), leaf_col)
 leaf.tube([STALK[2], LB + da * 0.004 + Vector((0, 0, 0.0005))], [0.0011, 0.0009], lin('#6f8a3a'), seg=6)   # the leaf stalk
 leaf.smooth()
+ACORN_SINK = 0.033     # half the nut sits down in the stump, as if it were stuck there
 capz = CUP_Z + CUP_H - 0.0145   # (the old name: the acorn's top sits at capz + 0.016)
 
 # ---------------------------------------------------------------- rabbit (origin at the base centre)
@@ -933,8 +956,8 @@ layout = {
     'stumpR': R_STUMP,
     'spaces': [cli(space_out(i)) for i in range(1, PATH_LEN + 1)],
     'normals': [[0, 1, 0] for i in range(PATH_LEN)],
-    'acorn': cli(Vector((0, 0, TOP_Z + T3 - 0.011))),
-    'acornTop': round(TOP_Z + T3 - 0.011 + capz + 0.016, 5),
+    'acorn': cli(Vector((0, 0, TOP_Z + T3 - ACORN_SINK))),
+    'acornTop': round(TOP_Z + T3 - ACORN_SINK + capz + 0.016, 5),
     # where the winning rabbit stands: on the top, right against the acorn
     'topSpot': cli(trail_xyz(len(TRAIL) - 1)),
     # the trail from each space to the next (0: from the table, 24: to the acorn), for the rabbits to hop along

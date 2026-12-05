@@ -9495,8 +9495,16 @@ p {
 }
 
 /* the game list: the long name fits */
-.game-card--hp .game-card__title {
-  font-size: 18px;
+.game-card--hp {
+  container-type: inline-size;
+}
+.games--three .game-card--hp .game-card__title {
+  font-size: clamp(12px, calc((100cqi - 92px) / 7), 18px);
   letter-spacing: -0.01em;
   white-space: nowrap;
+  max-width: 100%;
+}
+.game-card--hp .hp-logo {
+  width: 24px;
+  height: 24px;
 }

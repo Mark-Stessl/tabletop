@@ -208,6 +208,7 @@ const brassMat = new THREE.MeshStandardMaterial({ color: '#c9a24a', roughness: 0
 const knuckleGeo = new THREE.CylinderGeometry(0.0018, 0.0018, 0.008, 12).rotateX(Math.PI / 2);
 const lidMat = vcol({ roughness: 0.55 });
 const acornMat = vcol({ roughness: 0.4, metalness: 0.35, emissive: '#5a3a00', emissiveIntensity: 0 });
+const acornBase = { roughness: 0.4, metalness: 0.35 };
 const cupMat = vcol({ roughness: 0.85 });
 const leafMat = vcol({ roughness: 0.55, side: THREE.DoubleSide });
 const shellMat = vcol({ roughness: 0.8, side: THREE.DoubleSide });
@@ -453,8 +454,11 @@ function Acorn({ turn, now, canTurn, onTurn }: { turn: React.RefObject<AcornTurn
     const lift = active ? Math.sin(Math.PI * Math.min(1, t * 1.15)) : 0;
     o.position.set(ACORN.x, ACORN.y + Math.max(0, lift) * 0.005, ACORN.z);
     const pulse = canTurn ? Math.pow(0.5 + 0.5 * Math.sin(state.clock.elapsedTime * 3.2), 2) : 0;
-    acornMat.emissiveIntensity = Math.max(0, lift) * 0.35 + pulse * 0.22;
-    if (light.current) light.current.intensity = Math.max(0, lift) * 0.5 + pulse * 0.25;
+    // only a soft shine while it may be turned; no glow while or after it turns
+    acornMat.emissiveIntensity = pulse * 0.06;
+    acornMat.roughness = acornBase.roughness - (canTurn ? 0.22 : 0);
+    acornMat.metalness = acornBase.metalness + (canTurn ? 0.25 : 0);
+    if (light.current) light.current.intensity = pulse * 0.06;
   });
   return (
     <>
