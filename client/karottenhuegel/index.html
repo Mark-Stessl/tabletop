@@ -380,6 +380,40 @@ for(let n=0;n<13;n++){
 }
 const fronds=new THREE.BufferGeometry();fronds.setAttribute('position',new THREE.Float32BufferAttribute(fern,3));fronds.setAttribute('color',new THREE.Float32BufferAttribute(fernColors,3));fronds.computeVertexNormals();
 mesh(fronds,new THREE.MeshStandardMaterial({vertexColors:true,side:THREE.DoubleSide,roughness:.88}),knob);
+// Two landmarks use different shapes as well as color: a trailhead and a chequered finish.
+const signWood=surface(0x885d39,.85),landmarks=[];
+function post(point,top){
+ const bottom=height(point.x,point.z)-.04;
+ const stick=mesh(new THREE.CylinderGeometry(.026,.039,top-bottom,10),signWood);
+ stick.position.set(point.x,(bottom+top)/2,point.z);stick.raycast=()=>{};
+}
+function raceSign(word,finish,anchor){
+ const art=document.createElement('canvas');art.width=320;art.height=112;
+ const g=art.getContext('2d');
+ g.fillStyle=finish?'#59351c':'#153f36';g.beginPath();g.roundRect(4,4,312,104,finish?14:38);g.fill();
+ g.strokeStyle=finish?'#ffd18a':'#bee9ba';g.lineWidth=7;g.stroke();
+ if(finish){
+  for(let y=0;y<4;y++)for(let x=0;x<3;x++){
+   g.fillStyle=(x+y)%2?'#3c302c':'#fff4d6';g.fillRect(22+x*15,26+y*15,15,15);
+  }
+ }else{
+  g.fillStyle='#cef2c6';g.beginPath();g.moveTo(32,29);g.lineTo(72,56);g.lineTo(32,83);g.fill();
+ }
+ g.fillStyle='#fff9ec';g.font='800 61px system-ui';g.textAlign='center';g.textBaseline='middle';g.fillText(word,191,56);
+ const texture=new THREE.CanvasTexture(art);texture.colorSpace=THREE.SRGBColorSpace;
+ const sign=new THREE.Sprite(new THREE.SpriteMaterial({map:texture,transparent:true,depthWrite:false,toneMapped:false}));
+ sign.position.copy(anchor);sign.raycast=()=>{};scene.add(sign);landmarks.push(sign);
+}
+const firstStone=positions[1],forward=positions[2].clone().sub(firstStone);forward.y=0;forward.normalize();
+const across=new THREE.Vector3(-forward.z,0,forward.x);
+const gate=firstStone.clone().addScaledVector(forward,-.24),gateTop=firstStone.y+.82;
+const gateA=gate.clone().addScaledVector(across,.31),gateB=gate.clone().addScaledVector(across,-.31);
+post(gateA,gateTop);post(gateB,gateTop);
+const beam=mesh(new THREE.CylinderGeometry(.035,.035,.68,10),signWood);
+beam.position.set(gate.x,gateTop,gate.z);beam.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),across);beam.raycast=()=>{};
+raceSign('START',false,new THREE.Vector3(gate.x,gateTop+.12,gate.z));
+const flagSite=new THREE.Vector3(.29,0,-.31),flagTop=knob.position.y+1.64;
+post(flagSite,flagTop);raceSign('ZIEL',true,new THREE.Vector3(flagSite.x,flagTop,flagSite.z));
 const pawns=[],mats=colors.map(c=>surface(c,.23));
 const baseShape=new THREE.LatheGeometry([
  [0,0],[.151,0],[.166,.013],[.166,.031],[.15,.048],[.127,.052],[0,.052]
@@ -494,6 +528,11 @@ function frame(){const w=canvas.clientWidth,h=canvas.clientHeight;if(!w||!h)retu
  gl.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();const d=distance*Math.max(1,1.52/camera.aspect);
  camera.position.set(d*Math.sin(yaw)*Math.cos(pitch),.58+d*Math.sin(pitch),d*Math.cos(yaw)*Math.cos(pitch));camera.lookAt(0,.58,.25);camera.updateMatrixWorld();
  const pixelScale=2*Math.tan(THREE.MathUtils.degToRad(camera.fov/2))/h;
+ for(const sign of landmarks){
+  const depth=-sign.position.clone().applyMatrix4(camera.matrixWorldInverse).z;
+  const labelHeight=Math.max(.31,depth*pixelScale*19);
+  sign.scale.set(labelHeight*320/112,labelHeight,1);
+ }
  for(const pawn of pawns){
   if(!pawn.visible)continue;
   const badge=pawn.getObjectByName('number');
