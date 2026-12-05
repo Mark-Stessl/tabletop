@@ -202,13 +202,8 @@ export function HpGame({ room, hp, error, myId, isHost, hostTab, onAction, onAga
                 {p.id === myId && <small> · Du</small>}
               </span>
               <span className="hp-player__bunnies" aria-label={`${p.rabbits.filter((r) => r !== hoppel.FELL).length} Hasen übrig`}>
-                {p.rabbits.map((r, k) => (
-                  <i key={k} data-gone={r === hoppel.FELL || undefined}>
-                    <RabbitIcon size={14} />
-                  </i>
-                ))}
+                {p.rabbits.map((r, k) => (r === hoppel.FELL ? null : <i key={k}><RabbitIcon size={14} /></i>))}
               </span>
-              <Trail rabbits={p.rabbits} open={g.open} />
             </li>
           );
         })}
@@ -306,30 +301,5 @@ export function HpGame({ room, hp, error, myId, isHost, hostTab, onAction, onAga
         )}
       </AnimatePresence>
     </div>
-  );
-}
-
-/** the trail in miniature: the three tiers' spaces, open holes dark, this player's rabbits as dots */
-const TIERS = [
-  [1, 12],
-  [13, 21],
-  [22, 24],
-] as const;
-function Trail({ rabbits, open }: { rabbits: readonly number[]; open: readonly number[] }) {
-  const top = rabbits.includes(hoppel.TOP);
-  return (
-    <span className="hp-trail" aria-hidden>
-      {TIERS.map(([a, b]) => (
-        <span key={a} className="hp-trail__tier">
-          {Array.from({ length: b - a + 1 }, (_, k) => {
-            const sp = a + k;
-            return <i key={sp} data-hole={open.includes(sp) || undefined} data-here={rabbits.includes(sp) || undefined} />;
-          })}
-        </span>
-      ))}
-      <span className="hp-trail__acorn" data-here={top || undefined}>
-        <AcornIcon size={13} />
-      </span>
-    </span>
   );
 }
