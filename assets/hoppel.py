@@ -179,7 +179,7 @@ def nc(lower):
 def nz(lower):
     return ((0.0 if lower < 0 else TIER_TOP[lower]) + TIER_TOP[lower + 1]) / 2
 
-NOTCH_RR, NOTCH_SOFT = 0.016, 0.0075    # rounded inner corners; how soft (worn) its sides are
+NOTCH_RR, NOTCH_SOFT = 0.02, 0.012    # rounded inner corners; how soft (worn) its sides are
 def notch_mask(r, th):
     """(0..1: how far inside a notch, tier below): a rounded, worn cut with a slightly uneven outline"""
     best = (0.0, None)
@@ -534,7 +534,7 @@ for i in range(NB):
 # moss round the acorn's hollow (leaving the finish side open)
 MOSS_C = [lin('#4e7a2c'), lin('#638f35'), lin('#7ea543'), lin('#3f6a26')]
 mr = random.Random(5)
-def carpet(p, nrm, r, step=0.0013):
+def carpet(p, nrm, r, step=0.0016):
     """a moss carpet like on a forest stone: a thin dark mat sunk into the surface, densely covered with fine
     star-like sprigs (mostly fresh green, here and there rusty or dry), with a ragged edge"""
     nrm = nrm.normalized()
@@ -600,36 +600,114 @@ for k in range(5):
 
 # round the foot: moss cushions, ferns, grass tufts and little brown mushrooms (none on the trail)
 def fern(u, L, lean):
+    """a fern frond: a curved rachis, many leaflets that shrink to the tip, each a little lobed leaf with a midrib fold"""
     base, out = at_foot(u, -0.004)
     out = Vector((math.cos(TH0 + u + lean), math.sin(TH0 + u + lean), 0))
-    pts = [base + out * (L * s) + UP * (L * 0.75 * math.sin(math.pi * s * 0.8)) for s in [i / 10 for i in range(11)]]
-    deco.tube(pts, [0.0014 * (1 - 0.75 * i / 10) for i in range(11)], lin('#4b7a2a'), seg=5)
-    for i in range(1, 10):
-        s = i / 10
+    N = 22
+    pts = [base + out * (L * s) + UP * (L * 0.8 * math.sin(math.pi * s * 0.78)) - UP * (L * 0.15 * s ** 3) for s in [i / N for i in range(N + 1)]]
+    deco.tube(pts, [0.0011 * (1 - 0.8 * i / N) for i in range(N + 1)], lin('#3f6a22'), seg=5)
+    for i in range(2, N):
+        s_ = i / N
         p = pts[i]
         tg = (pts[i + 1] - pts[i - 1]).normalized()
         sd = tg.cross(UP).normalized()
-        l = 0.022 * (1 - s) + 0.005
+        up = sd.cross(tg).normalized()
+        l = (0.02 * math.sin(math.pi * min(1.0, s_ * 1.15)) + 0.003)
         for sg in (-1, 1):
             q = sd * sg
-            c = mix(lin('#4f8a2e'), lin('#7cb04a'), s)
-            quad([p, p + q * l * 0.5 + tg * 0.004 + UP * 0.0015, p + q * l + tg * 0.004 - UP * 0.002 * l / 0.02, p + q * l * 0.5 - tg * 0.002], c)
-def tuft(u, out_):
+            tone = mr.random()
+            cb, ct = mix(lin('#2f5e1c'), lin('#3d7426'), tone), mix(lin('#6fa63c'), lin('#94c457'), tone)
+            # the leaflet outline: lobes along both edges, a pointed tip, folded a little along its midrib
+            rib = [p + q * l * t + tg * (0.004 * t) - up * (0.003 * t * t) for t in (0.0, 0.25, 0.5, 0.75, 1.0)]
+            for j in range(4):
+                w0 = 0.0026 * math.sin(math.pi * (j / 4) * 0.9 + 0.25) * (1.15 if j % 2 else 0.9)
+                w1 = 0.0026 * math.sin(math.pi * ((j + 1) / 4) * 0.9 + 0.25) * (1.15 if (j + 1) % 2 else 0.9) if j < 3 else 0.0
+                for e in (-1, 1):
+                    vs = [deco.bm.verts.new(v) for v in (rib[j], rib[j] + tg * w0 * e + up * w0 * 0.3, rib[j + 1] + tg * w1 * e + up * w1 * 0.3, rib[j + 1])]
+                    deco.bm.faces.new(vs)
+                    deco.paint(vs, lambda co, p0=p, l0=l, cb=cb, ct=ct: mix(cb, ct, (co - p0).length / max(l0, 1e-4)))
+def tuft(u, out_, n=26, hmax=0.034):
+    """a grass tuft: thin tapering blades that arch out and over, a few dry straw-coloured ones among them"""
     base, out = at_foot(u, out_)
     side = Vector((-out.y, out.x, 0))
-    for k in range(9):
-        a = (k - 4) * 0.28
-        d = (out * math.cos(a) + side * math.sin(a))
-        h = 0.018 + 0.012 * ((k * 7) % 4) / 3
-        b = base + side * (k - 4) * 0.0012
-        top = b + d * 0.008 + UP * h
-        vs = [deco.bm.verts.new(b - side * 0.0011), deco.bm.verts.new(b + side * 0.0011), deco.bm.verts.new(top)]
-        deco.bm.faces.new(vs)
-        deco.paint(vs, lambda co: mix(lin('#4f7d2c'), lin('#9cc45a'), (co.z - TOP_Z) / 0.03))
-def shroom(p, h, cr):
-    deco.cyl(p, cr * 0.32, h, lin('#efe4cf'), r2=cr * 0.26, seg=10)
-    cap = deco.ball(p + Vector((0, 0, h)), cr, lin('#8b5a33'), scale=(1, 1, 0.55), seg=14)
-    deco.paint(cap, lambda co: lin('#e8dcc4') if co.z < p.z + h else mix(lin('#7a4a28'), lin('#a8743f'), sstep(cr * 0.5, cr * 0.15, math.hypot(co.x - p.x, co.y - p.y)) * 0.0 + 0.3))
+    for k in range(n):
+        a = mr.gauss(0, 0.7)
+        d = (out * math.cos(a) + side * math.sin(a)).normalized()
+        b = base + side * mr.gauss(0, 0.002) + out * mr.gauss(0, 0.0015)
+        h = hmax * mr.uniform(0.45, 1.0)
+        bend = mr.uniform(0.25, 0.8)
+        w = mr.uniform(0.0007, 0.0012)
+        dry = mr.random() < 0.18
+        S = 5
+        pts = [b + UP * (h * t) + d * (h * bend * t * t) - UP * (h * bend * 0.35 * t ** 3) for t in [i / S for i in range(S + 1)]]
+        vs_all = []
+        prev = None
+        for i, q in enumerate(pts):
+            ww = w * (1 - i / S) ** 0.8
+            sdv = d.cross(UP).normalized() if d.cross(UP).length > 1e-6 else side
+            pair = (deco.bm.verts.new(q - sdv * ww), deco.bm.verts.new(q + sdv * ww)) if i < S else (deco.bm.verts.new(q),)
+            if prev:
+                deco.bm.faces.new((*prev, *reversed(pair)) if len(pair) == 2 else (*prev, pair[0]))
+            prev = pair
+            vs_all += pair
+        lo, hi = (lin('#8a7a3e'), lin('#d8c77e')) if dry else (lin('#2e5418'), mix(lin('#6fa23a'), lin('#a8cc5c'), mr.random()))
+        deco.paint(vs_all, lambda co, b0=b, h0=h, lo=lo, hi=hi: mix(lo, hi, (co - b0).length / h0))
+def shroom(p, h, cr, ax=None, kind='brown', stem_dir=None):
+    """a mushroom: a curving stem (slimmer at the top), a domed cap with a soft hump, a rolled-in rim and gills underneath"""
+    ax = (ax or UP).normalized()
+    sdir = (stem_dir or ax).normalized()
+    if kind == 'brown':
+        cap_mid, cap_rim, cap_top, gill, st_lo, st_hi = lin('#7a4a28'), lin('#c79a64'), lin('#4f2e18'), lin('#e9dcc0'), lin('#cdbb9a'), lin('#f2ead8')
+    else:   # the orange cluster mushrooms on the bark: glossy honey caps, dark velvety stems
+        cap_mid, cap_rim, cap_top, gill, st_lo, st_hi = lin('#d0802c'), lin('#f2c070'), lin('#9a4e18'), lin('#f3dfae'), lin('#2a170c'), lin('#c99a5a')
+    # the stem: from its foot along sdir, curving round into the cap's axis
+    S = 6
+    top = p + sdir * h * 0.55 + ax * h * 0.5
+    pts = []
+    for i in range(S + 1):
+        t = i / S
+        pts.append(p * (1 - t) ** 2 + (p + sdir * h * 0.6) * 2 * t * (1 - t) + top * t * t)
+    sr = cr * (0.22 if kind == 'brown' else 0.14)
+    deco.tube(pts, [sr * (1.25 - 0.4 * i / S) for i in range(S + 1)], st_lo, seg=10)
+    tv = deco.bm.verts[-(S + 1) * 10:]
+    deco.paint(list(tv), lambda co: mix(st_lo, st_hi, sstep(0, (top - p).length, (co - p).length)))
+    # the cap, revolved round ax
+    M = ax.to_track_quat('Z', 'Y').to_matrix()
+    hc = cr * (0.62 if kind == 'brown' else 0.45)
+    prof = [(0.0, hc), (0.25, hc * 0.97), (0.5, hc * 0.85), (0.72, hc * 0.62), (0.88, hc * 0.36), (0.98, hc * 0.12), (1.0, -hc * 0.02),
+            (0.95, -hc * 0.1), (0.88, -hc * 0.06), (0.6, hc * 0.06), (0.3, hc * 0.14), (0.16, hc * 0.18)]
+    SEG = 28
+    rings = []
+    for j, (rf, z) in enumerate(prof):
+        ring = []
+        for k in range(SEG):
+            a = tau * k / SEG
+            wob_ = 1 + 0.05 * noise.noise(Vector((math.cos(a) * 2, math.sin(a) * 2, cr * 400)))
+            zz = z
+            if j >= 8:   # the gills: thin radial folds under the cap
+                zz += -hc * 0.07 * abs(math.sin(a * SEG / 2 * 1.0))
+            if j == 0:
+                zz += hc * 0.05   # a soft hump in the middle
+            ring.append(deco.bm.verts.new(top + M @ Vector((math.cos(a) * rf * cr * wob_, math.sin(a) * rf * cr * wob_, zz))))
+        rings.append(ring)
+    fs = []
+    for j in range(len(rings) - 1):
+        for k in range(SEG):
+            fs.append(deco.bm.faces.new((rings[j][k], rings[j][(k + 1) % SEG], rings[j + 1][(k + 1) % SEG], rings[j + 1][k])))
+    c_top = deco.bm.verts.new(top + M @ Vector((0, 0, hc * 1.05)))
+    for k in range(SEG):
+        fs.append(deco.bm.faces.new((c_top, rings[0][(k + 1) % SEG], rings[0][k])))
+    bmesh.ops.recalc_face_normals(deco.bm, faces=fs)
+    allv = [v for r_ in rings for v in r_] + [c_top]
+    def ccol(co):
+        l = M.transposed() @ (co - top)
+        rr_ = math.hypot(l.x, l.y) / cr
+        if l.z < hc * 0.0 and rr_ < 0.93:
+            return mix(gill, mix(gill, cap_mid, 0.25), rr_)
+        c = mix(cap_top, cap_mid, sstep(0.0, 0.55, rr_))
+        c = mix(c, cap_rim, sstep(0.6, 1.0, rr_))
+        return mix(c, cap_top, max(0.0, noise.noise(co * 2500)) * 0.25)
+    deco.paint(allv, ccol)
 for u in (0.6, 1.5, 2.4, 3.2, 4.05):
     # a band of moss hugging the stump's foot, creeping a little up the flare
     for j in range(-3, 4):
@@ -637,21 +715,43 @@ for u in (0.6, 1.5, 2.4, 3.2, 4.05):
         carpet(base + UP * 0.001, UP + out * 0.2, mr.uniform(0.012, 0.017) * (1 - abs(j) * 0.1))
 for u, L, lean in ((0.95, 0.07, 0.25), (1.1, 0.06, -0.2), (2.75, 0.075, 0.15), (2.9, 0.065, -0.3), (4.35, 0.07, 0.2), (6.45, 0.07, 0.1)):
     fern(u, L, lean)
-for u, o in ((0.35, 0.0), (1.8, 0.004), (2.2, -0.002), (3.55, 0.002), (4.6, 0.0), (6.7, 0.003)):
+for u, o in ((0.35, 0.0), (1.8, 0.004), (2.2, -0.002), (3.55, 0.002), (4.6, 0.0), (6.7, 0.003), (1.0, 0.006), (2.6, 0.004), (5.35, 0.002), (6.1, 0.005)):
     tuft(u, o)
 for u, o, hs in ((1.3, 0.004, 1.0), (1.36, 0.016, 0.7), (3.8, 0.006, 1.1), (3.86, -0.002, 0.8), (3.9, 0.014, 0.6)):
     base, out = at_foot(u, o)
     shroom(base, 0.012 * hs, 0.0075 * hs)
-# moss creeping up the bark of the tiers here and there
-for k, u0 in ((0, 1.9), (0, 3.4), (1, 2.3), (1, 3.9), (2, 2.0)):
+# clusters of orange mushrooms growing out of the bark, stacked up the wall like on an old stump
+for k, u0, n in ((0, 0.85, 18), (1, 4.35, 14), (0, 4.75, 12), (2, 3.0, 9)):
     th = TH0 + u0
+    if notch_fade(th, k) < 0.95:
+        continue
+    ht = [T1, T2 - T1, T3 - T2][k]
+    for j in range(n):
+        a = th + mr.gauss(0, 0.06) * (R1 / WALL_R[k])
+        zf = mr.uniform(0.08, 0.78)
+        z = TOP_Z + [0.0, T1, T2][k] + zf * ht
+        o = Vector((math.cos(a), math.sin(a), 0))
+        rw = WALL_R[k] + wob(k, a)[0] - 0.002
+        cr = mr.uniform(0.0045, 0.0085) * (1.15 - zf * 0.4)
+        shroom(Vector((rw * math.cos(a), rw * math.sin(a), z)), cr * mr.uniform(1.3, 2.0), cr,
+               ax=(UP + o * 0.25 + Vector((mr.gauss(0, 0.12), mr.gauss(0, 0.12), 0))), kind='orange', stem_dir=(o + UP * 0.25))
+# more moss: further patches at the foot and on the bark
+for u in (5.0, 5.75, 6.55):
+    for j in range(-2, 3):
+        base, out = at_foot(u + j * 0.055 + mr.uniform(-0.015, 0.015), mr.uniform(0.008, 0.013))
+        carpet(base + UP * 0.001, UP + out * 0.2, mr.uniform(0.011, 0.016) * (1 - abs(j) * 0.1))
+# moss creeping up the bark of the tiers here and there
+for k, u0 in ((0, 1.9), (0, 3.4), (1, 2.3), (1, 3.9), (2, 2.0), (0, 0.95), (0, 5.3), (1, 1.2), (1, 5.6), (2, 4.6), (2, 0.9)):
+    th = TH0 + u0
+    if notch_fade(th, k) < 0.95:
+        continue
     for j in range(8):
         # a streak growing up from the tier's foot, thinning out upwards
         a = th + mr.gauss(0, 0.025) * (R1 / WALL_R[k])
         u = j / 8 * 0.7 + mr.uniform(0, 0.04)
         z = u * ([T1, T2 - T1, T3 - T2][k]) + [0.0, T1, T2][k]
         rr_ = WALL_R[k] + wob(k, a)[0] + 0.006 * (1 - u) ** 2 - 0.0006     # in the bark (it leans out towards the foot)
-        carpet(Vector((rr_ * math.cos(a), rr_ * math.sin(a), TOP_Z + z)), Vector((math.cos(a), math.sin(a), 0.25)), mr.uniform(0.007, 0.011) * (1 - u * 0.5), 0.001)
+        carpet(Vector((rr_ * math.cos(a), rr_ * math.sin(a), TOP_Z + z)), Vector((math.cos(a), math.sin(a), 0.25)), mr.uniform(0.007, 0.011) * (1 - u * 0.5), 0.0012)
 deco.smooth()
 
 def space_out(i):
@@ -662,33 +762,85 @@ def space_out(i):
 
 # ---------------------------------------------------------------- loose bark lid (origin at the hole's centre)
 lid = Mesh()
-seg = 28
+# a little sawn wood slice: end grain on top (uneven rings, dry checks, the pith a bit off centre), a rough furrowed bark rim
 rr = 0.0235
-c0 = lid.bm.verts.new((0, 0, 0.0062))
-ring_top, ring_bot = [], []
-for k in range(seg):
-    a = 2 * math.pi * k / seg
-    wb = 1 + 0.06 * math.sin(a * 5 + 1) + 0.03 * math.sin(a * 11)
-    x, y = math.cos(a) * rr * wb, math.sin(a) * rr * wb
+SEG, NR = 64, 44
+PITH = Vector((0.003, -0.002, 0))
+def lid_out(a):
+    return rr * (1 + 0.05 * math.sin(a * 5 + 1) + 0.025 * math.sin(a * 11) + 0.012 * noise.noise(Vector((math.cos(a) * 3, math.sin(a) * 3, 1.7))))
+def lid_crack(x, y):
+    """0..1: inside one of the dry checks running in from the bark"""
+    a = math.atan2(y, x)
+    r = math.hypot(x, y) / rr
+    best = 0.0
+    for ca, ln in ((0.6, 0.55), (2.4, 0.4), (3.9, 0.7), (5.2, 0.3)):
+        d = abs(wrap(a - ca - 0.08 * math.sin(r * 9))) * r * rr
+        w = 0.00045 * sstep(1 - ln, 1.0, r)
+        if w > 0:
+            best = max(best, sstep(w, w * 0.3, d))
+    return best
+def lid_top(x, y):
+    r = (Vector((x, y, 0)) - PITH).length
     curl = 0.0015 * (x / rr) ** 2
-    ring_top.append(lid.bm.verts.new((x, y, 0.0045 + curl)))
-    ring_bot.append(lid.bm.verts.new((x, y, 0.0004 + curl)))
+    return 0.0045 + curl - 0.0005 * lid_crack(x, y)
+def lid_col_top(co):
+    r = (Vector((co.x, co.y, 0)) - PITH).length
+    ring = r / 0.0016 + 0.25 * noise.noise(Vector((co.x * 120, co.y * 120, 0.3)))
+    f = ring - math.floor(ring)
+    late = max(0.0, 1 - abs(f - 0.85) / 0.15)
+    c = mix(mix(lin('#d4a46c'), lin('#b98450'), f), lin('#7a4a26'), late * 0.8)
+    c = mix(c, lin('#8a5a34'), sstep(0.7, 1.0, math.hypot(co.x, co.y) / lid_out(math.atan2(co.y, co.x))))   # sapwood darkening at the rim
+    c = mix(c, lin('#2a160a'), lid_crack(co.x, co.y))
+    return mix(c, lin('#5a3418'), sstep(0.0012, 0.0, r) * 0.8)
+grid = []
+for i in range(NR + 1):
+    t = (i / NR) ** 0.8
+    row = []
+    for k in range(SEG):
+        a = tau * k / SEG
+        R = lid_out(a) * (0.86 * t)        # the wood face; the bark rim follows
+        x, y = math.cos(a) * R, math.sin(a) * R
+        row.append(lid.bm.verts.new((x, y, lid_top(x, y))))
+    grid.append(row)
+# bark: a raised, furrowed collar round the wood, then down its side
+def bark_r(a, z):
+    fur = 0.5 + 0.5 * math.sin(a * 23 + 3 * noise.noise(Vector((math.cos(a) * 4, math.sin(a) * 4, z * 400))))
+    return fur
+rims = []
+for zi, (rf, zz) in enumerate(((0.9, None), (0.97, 0.0062), (1.0, 0.0052), (1.02, 0.0025), (0.99, 0.0003))):
+    row = []
+    for k in range(SEG):
+        a = tau * k / SEG
+        f = bark_r(a, zi * 0.002)
+        R = lid_out(a) * rf * (1 + (0.035 * f if zi > 0 else 0))
+        x, y = math.cos(a) * R, math.sin(a) * R
+        z = lid_top(x, y) + 0.0002 if zz is None else zz + 0.0015 * (x / rr) ** 2 + 0.0004 * f
+        row.append(lid.bm.verts.new((x, y, z)))
+    rims.append(row)
+c0 = lid.bm.verts.new((PITH.x * 0.2, PITH.y * 0.2, lid_top(0, 0)))
+rows = grid[1:] + rims
 fs = []
-for k in range(seg):
-    fs.append(lid.bm.faces.new((c0, ring_top[k], ring_top[(k + 1) % seg])))
-    fs.append(lid.bm.faces.new((ring_top[k], ring_bot[k], ring_bot[(k + 1) % seg], ring_top[(k + 1) % seg])))
-fs.append(lid.bm.faces.new(list(reversed(ring_bot))))
-bmesh.ops.recalc_face_normals(lid.bm, faces=fs)
+for k in range(SEG):
+    fs.append(lid.bm.faces.new((c0, rows[0][k], rows[0][(k + 1) % SEG])))
+for i in range(len(rows) - 1):
+    for k in range(SEG):
+        fs.append(lid.bm.faces.new((rows[i][k], rows[i + 1][k], rows[i + 1][(k + 1) % SEG], rows[i][(k + 1) % SEG])))
+fs.append(lid.bm.faces.new(list(reversed(rows[-1]))))
+for v in grid[0]:
+    lid.bm.verts.remove(v)
+bmesh.ops.recalc_face_normals(lid.bm, faces=[f for f in lid.bm.faces if f.is_valid])
+wood_vs = set(v for row in grid[1:] for v in row) | {c0}
+rim0 = set(rims[0])
 for f in lid.bm.faces:
     for l in f.loops:
         co = l.vert.co
-        a = math.atan2(co.y, co.x)
-        fur = 0.5 + 0.5 * math.sin(co.x * 700 + 2 * noise.noise(Vector((co.x * 300, co.y * 300, 0))))
-        l[lid.col] = mix(BARKW, BARKW2, fur * 0.6) if co.z < 0.004 else mix(mix(TOPW, TOPW2, 0.5 + 0.5 * math.sin(math.hypot(co.x, co.y) * 650) ** 2), RIMC, sstep(0.017, 0.023, math.hypot(co.x, co.y)))
-# a tuft of moss on top
-for k in range(5):
-    a = 2 * math.pi * k / 5
-    pass
+        if l.vert in wood_vs:
+            l[lid.col] = lid_col_top(co)
+        elif l.vert in rim0:
+            l[lid.col] = mix(lin('#6e4426'), lin('#3a2414'), 0.5)        # the thin inner bark (cambium) line
+        else:
+            fur = bark_r(math.atan2(co.y, co.x), co.z)
+            l[lid.col] = mix(mix(lin('#5a3c26'), lin('#24160c'), fur), lin('#7a6a4a'), max(0.0, noise.noise(co * 900)) * 0.35)
 lid.smooth()
 
 # ---------------------------------------------------------------- acorn (origin at its foot, on the axis)

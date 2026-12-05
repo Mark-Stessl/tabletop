@@ -127,15 +127,22 @@ const detail = (url: string) => {
   t.anisotropy = 8;
   return t;
 };
-/** sawn end grain over the whole stump (the tops' UVs are centred on its heart): growth rings, rays and drying cracks */
-const endGrain = (() => {
+/** sawn, weathered end grain over the whole stump (the tops' UVs are centred on its heart): uneven growth rings
+ *  whose soft early wood has worn back between the hard late-wood ridges, fibres, rays, the pith and lots of drying
+ *  cracks (radial checks from the heart and in from the rims, a few ring shakes); a colour map and a height map */
+const [endGrain, endGrainBump] = (() => {
   const S = 2048;
-  const c = document.createElement('canvas');
-  c.width = c.height = S;
-  const g = c.getContext('2d')!;
+  const mk = () => {
+    const c = document.createElement('canvas');
+    c.width = c.height = S;
+    return [c, c.getContext('2d')!] as const;
+  };
+  const [c, g] = mk();
+  const [cb, gb] = mk();
   const img = g.createImageData(S, S);
+  const imb = gb.createImageData(S, S);
   const d = img.data;
-  // a little smooth value noise
+  const db = imb.data;
   const rnd = (i: number) => {
     const x = Math.sin(i * 127.1 + 311.7) * 43758.5453;
     return x - Math.floor(x);
@@ -153,55 +160,113 @@ const endGrain = (() => {
       const dy = (y - S / 2) * px;
       const r = Math.hypot(dx, dy);
       const a = Math.atan2(dy, dx);
-      const wob = 0.0025 * (vn(a * 3 + 10) - 0.5) + 0.0012 * (vn(a * 11 + r * 40) - 0.5);
-      const ring = (r + wob) / 0.0042;
+      const wob = 0.003 * (vn(a * 3 + 10) - 0.5) + 0.0016 * (vn(a * 9 + r * 30) - 0.5) + 0.0005 * (vn(a * 40 + r * 200) - 0.5);
+      // uneven ring widths: good and lean years
+      const ring = (r + wob) / 0.0036 + 2.2 * vn(r * 70);
       const f = ring - Math.floor(ring);
-      // early wood light, late wood a darker line
-      let v = 0.9 + 0.1 * f - 0.2 * Math.pow(Math.max(0, 1 - Math.abs(f - 0.92) / 0.08), 2);
-      v *= 0.97 + 0.03 * vn(a * 90 + Math.floor(ring) * 7.3); // faint rays
-      v *= 0.96 + 0.04 * vn(r * 900 + a * 3);
+      const late = Math.pow(Math.max(0, 1 - Math.abs(f - 0.9) / 0.12), 1.5);
+      const fib = vn(a * (260 + 40 * rnd(Math.floor(ring))) + Math.floor(ring) * 13.1); // fibres along each ring
+      const grit = vn(x * 0.9 + y * 0.37) * 0.5 + vn(y * 0.8 - x * 0.41) * 0.5;
+      let v = 0.86 + 0.14 * f - 0.3 * late;
+      v *= 0.94 + 0.06 * vn(a * 120 + Math.floor(ring) * 7.3); // rays
+      v *= 0.9 + 0.1 * fib;
+      v *= 0.93 + 0.07 * grit;
+      // weathered darker towards each tier's rim and in patches
+      v *= 0.9 + 0.1 * vn(a * 5 + r * 25);
       const k = (y * S + x) * 4;
       const o = Math.round(255 * Math.min(1, v));
       d[k] = o;
-      d[k + 1] = Math.round(o * 0.97);
-      d[k + 2] = Math.round(o * 0.93);
+      d[k + 1] = Math.round(o * 0.95);
+      d[k + 2] = Math.round(o * 0.88);
       d[k + 3] = 255;
+      // height: the late-wood ridges stand, the early wood between them is worn back and torn into fibres
+      const h = 0.35 + 0.45 * late + 0.12 * fib * (1 - late) + 0.08 * grit - 0.12 * Math.pow(Math.sin(Math.PI * f), 6);
+      const hb = Math.round(255 * Math.max(0, Math.min(1, h)));
+      db[k] = db[k + 1] = db[k + 2] = hb;
+      db[k + 3] = 255;
     }
   }
   g.putImageData(img, 0, 0);
-  // drying cracks running out from the heart and in from the rims
-  g.lineCap = 'round';
+  gb.putImageData(imb, 0, 0);
+  g.lineCap = gb.lineCap = 'round';
+  g.lineJoin = gb.lineJoin = 'round';
   let seed = 7;
   const rr = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-  for (let i = 0; i < 26; i++) {
-    const a = rr() * Math.PI * 2;
-    const r0 = i < 6 ? 0.002 : [0.105, 0.205, 0.31][i % 3]! - 0.004;
-    const len = (i < 6 ? 0.02 + rr() * 0.04 : -(0.012 + rr() * 0.03));
-    g.strokeStyle = 'rgba(70,40,20,0.75)';
-    g.beginPath();
-    let ang = a;
-    for (let t = 0; t <= 1.0001; t += 0.1) {
-      const r = r0 + len * t;
-      ang += (rr() - 0.5) * 0.02;
-      const X = S / 2 + (Math.cos(ang) * r) / px;
-      const Y = S / 2 + (Math.sin(ang) * r) / px;
-      g.lineWidth = 3.2 * (1 - t) + 0.6;
-      if (t === 0) g.moveTo(X, Y);
-      else g.lineTo(X, Y);
+  const P = (r: number, ang: number) => [S / 2 + (Math.cos(ang) * r) / px, S / 2 + (Math.sin(ang) * r) / px] as const;
+  /** a jagged crack, wide at its start, drawn dark into the colour and deep into the height */
+  const crack = (r0: number, a0: number, len: number, w: number, depth = 1) => {
+    let ang = a0;
+    let pr = P(r0, ang);
+    const n = Math.max(6, Math.round(Math.abs(len) / 0.002));
+    for (let i = 1; i <= n; i++) {
+      const t = i / n;
+      ang += (rr() - 0.5) * 0.05;
+      const q = P(r0 + len * t, ang);
+      const lw = w * (1 - t) + 0.5;
+      for (const [cx, col, wm] of [
+        [gb, 'rgba(0,0,0,0.9)', 1.6],
+        [g, 'rgba(40,22,10,0.55)', 1.8],
+        [g, 'rgba(25,12,5,0.85)', 0.9],
+      ] as const) {
+        cx.strokeStyle = col;
+        cx.lineWidth = lw * wm * depth;
+        cx.beginPath();
+        cx.moveTo(pr[0], pr[1]);
+        cx.lineTo(q[0], q[1]);
+        cx.stroke();
+      }
+      // now and then a hair-fine branch
+      if (rr() < 0.06 && lw > 1.2) {
+        const save = seed;
+        crack(r0 + len * t, ang, len * (0.15 + rr() * 0.2), lw * 0.5, 0.8);
+        seed = save + 1;
+      }
+      pr = q;
     }
-    g.stroke();
+  };
+  // radial checks out of the heart
+  for (let i = 0; i < 9; i++) crack(0.002, rr() * Math.PI * 2, 0.02 + rr() * 0.05, 4.5);
+  // checks running in from each tier's rim (and a few just inside them)
+  for (const R of [0.105, 0.205, 0.31]) {
+    const n = Math.round(R * 150);
+    for (let i = 0; i < n; i++) crack(R - 0.002 - rr() * 0.004, rr() * Math.PI * 2, -(0.006 + rr() * 0.028), 1.5 + rr() * 3);
+  }
+  // hair-fine checks all over
+  for (let i = 0; i < 140; i++) {
+    const r0 = 0.01 + rr() * 0.3;
+    crack(r0, rr() * Math.PI * 2, (rr() < 0.5 ? -1 : 1) * (0.003 + rr() * 0.01), 0.8 + rr());
+  }
+  // a few ring shakes: splits along a ring
+  for (let i = 0; i < 7; i++) {
+    const r0 = 0.03 + rr() * 0.25;
+    const a0 = rr() * Math.PI * 2;
+    const span = 0.2 + rr() * 0.5;
+    g.strokeStyle = 'rgba(35,18,8,0.7)';
+    gb.strokeStyle = 'rgba(0,0,0,0.85)';
+    for (const cx of [g, gb]) {
+      cx.lineWidth = 1.6;
+      cx.beginPath();
+      for (let t = 0; t <= 1.0001; t += 0.05) {
+        const q = P(r0 + (rr() - 0.5) * 0.0006, a0 + span * t);
+        if (t === 0) cx.moveTo(q[0], q[1]);
+        else cx.lineTo(q[0], q[1]);
+      }
+      cx.stroke();
+    }
   }
   // the pith
-  g.fillStyle = 'rgba(90,50,25,0.8)';
+  g.fillStyle = 'rgba(80,45,22,0.85)';
   g.beginPath();
-  g.arc(S / 2, S / 2, 5, 0, Math.PI * 2);
+  g.arc(S / 2, S / 2, 6, 0, Math.PI * 2);
   g.fill();
   const t = new THREE.CanvasTexture(c);
   t.colorSpace = THREE.SRGBColorSpace;
   t.anisotropy = 8;
-  return t;
+  const tb = new THREE.CanvasTexture(cb);
+  tb.anisotropy = 8;
+  return [t, tb];
 })();
-const topsMat = vcol({ roughness: 0.82, map: endGrain, bumpMap: endGrain, bumpScale: 1.2 });
+const topsMat = vcol({ roughness: 0.86, map: endGrain, bumpMap: endGrainBump, bumpScale: 2.2 });
 const stumpMat = vcol({ roughness: 1, roughnessMap: detail(barkRoughUrl), normalMap: detail(barkNorUrl), normalScale: new THREE.Vector2(1.2, 1.2) });
 const decoMat = vcol({ roughness: 0.75, side: THREE.DoubleSide });
 const brassMat = new THREE.MeshStandardMaterial({ color: '#c9a24a', roughness: 0.35, metalness: 0.8 });
@@ -1098,20 +1163,32 @@ function Content({ game, events, eventsSeq, myId, choices, onMove, canDraw, onDr
           if (!last && holes.includes(space)) return;
           const steps = i - prevIdx;
           const to = poseOf(e.player, e.rabbit, space);
-          const start = at;
-          const path = trailPath(prevPos, space, prev.pos);
-          const cum = [0];
-          for (let j = 1; j < path.length; j++) cum.push(cum[j - 1]! + path[j]!.distanceTo(path[j - 1]!));
-          const total = cum[cum.length - 1]!;
-          const over = steps > 1 || (space - prevPos > 1 && prevPos > 0);
-          const arcs = prevPos === 0 ? Math.max(2, Math.round(total / 0.12)) : 1;
-          const dur = (over ? steps : arcs) * A.hop;
-          pushAnim(key, { kind: 'hop', from: prev, to, start, dur, path, cum, arcs, h: over ? 0.055 : 0.024 });
-          play(last ? 'hopLand' : 'hop', { delay: Math.max(0, (start + dur * 0.9 - nowMs()) / 1000) });
-          at += dur;
+          const hopAlong = (path: THREE.Vector3[], dest: Pose, over: boolean, n: number) => {
+            const cum = [0];
+            for (let j = 1; j < path.length; j++) cum.push(cum[j - 1]! + path[j]!.distanceTo(path[j - 1]!));
+            const arcs = over ? 1 : Math.max(1, n);
+            const dur = (over ? Math.max(1, n) : arcs) * A.hop;
+            pushAnim(key, { kind: 'hop', from: prev, to: dest, start: at, dur, path, cum, arcs, h: over ? 0.055 : 0.024 });
+            play(last || !over ? 'hopLand' : 'hop', { delay: Math.max(0, (at + dur * 0.9 - nowMs()) / 1000) });
+            at += dur;
+            prev = dest;
+          };
+          if (prevPos === 0) {
+            // in from the meadow round the stump's foot; if the first spaces are taken it walks up to them and jumps over the rabbits there
+            const walk = trailPath(0, 1, prev.pos);
+            const total = walk.reduce((d, q, j) => d + (j ? q.distanceTo(walk[j - 1]!) : 0), 0);
+            if (space === 1) hopAlong(walk, to, false, Math.max(2, Math.round(total / 0.12)));
+            else {
+              const mid = walk[walk.length - 2]!;
+              const part = walk.slice(0, -1);
+              const pd = part.reduce((d, q, j) => d + (j ? q.distanceTo(part[j - 1]!) : 0), 0);
+              hopAlong(part, { pos: mid.clone(), yaw: yawTo(SPACES[0]!.x - mid.x, SPACES[0]!.z - mid.z) }, false, Math.max(1, Math.round(pd / 0.12)));
+              const jump = [mid.clone(), ...trailPath(1, space, SPACES[0]!)];
+              hopAlong(jump, to, true, Math.min(4, space));
+            }
+          } else hopAlong(trailPath(prevPos, space, prev.pos), to, steps > 1 || space - prevPos > 1, steps);
           prevPos = space;
           prevIdx = i;
-          prev = to;
         });
         t = at;
         if (e.fell) {
