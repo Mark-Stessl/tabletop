@@ -94,6 +94,16 @@ describe('hoppel engine', () => {
     expect(r.events[0]).toMatchObject({ type: 'reshuffled', count: 2 });
   });
 
+  it('shuffles the used cards back as soon as the last card is played', () => {
+    let s: State = { ...fresh(), deck: ['hop1'] as HpCard[], discard: ['hop2', 'turn'] as HpCard[] };
+    s = ok(applyAction(s, 'a', { type: 'draw', seq: 0 }, createRng(6))).state;
+    expect(s.deck).toHaveLength(0);
+    const r = ok(applyAction(s, 'a', { type: 'move', seq: 1, rabbit: 0 }, createRng(6)));
+    expect(r.events.find((e) => e.type === 'reshuffled')).toMatchObject({ count: 3 });
+    expect(r.state.deck).toHaveLength(3);
+    expect(r.state.discard).toHaveLength(0);
+  });
+
   it('views hide the deck order', () => {
     const v = viewFor(fresh()) as unknown as Record<string, unknown>;
     expect(v.deck).toBeUndefined();

@@ -11,7 +11,7 @@
 //     another rabbit on them are hopped over and not counted. Landing on an open hole: it falls.
 //     Reaching or passing the top: that rabbit sits on the acorn and its player wins.
 //   * a turn card: the acorn turns one notch; holes open and close; rabbits on open holes fall.
-// - The deck is reshuffled from the discards when it runs out.
+// - The deck is reshuffled from the discards as soon as it runs out.
 // - A player whose rabbits have all fallen is out. If only one player has rabbits left, they win.
 
 import type { Rng } from '../stadtgold/rng';
@@ -46,7 +46,7 @@ export const hops = (c: HpCard) => (c === 'hop1' ? 1 : c === 'hop2' ? 2 : c === 
 /** How long the table animates events (ms), shared so the host's bots wait for it. */
 export const HP_ANIM = {
   draw: 900,
-  hop: 520,
+  hop: 760,
   turn: 1500,
   fall: 900,
 };
@@ -182,6 +182,7 @@ export function applyAction(state: State, playerId: string, action: Action, rng:
     {
       s.discard.push('turn');
       s.card = null;
+      refill(s, events, rng);
       s.notch = (s.notch + 1) % NOTCHES.length;
       const open = openHoles(s.notch);
       const fell: Fallen[] = [];
@@ -207,6 +208,7 @@ export function applyAction(state: State, playerId: string, action: Action, rng:
     s.discard.push(s.card);
     s.card = null;
     events.push({ type: 'moved', player: me.id, rabbit: r, from, to, path, fell });
+    refill(s, events, rng);
     if (to >= TOP) {
       s.phase = 'gameOver';
       s.winner = me.id;
@@ -215,6 +217,14 @@ export function applyAction(state: State, playerId: string, action: Action, rng:
   }
   s.seq += 1;
   return { state: s, events };
+}
+
+/** an empty deck is shuffled from the used cards right away, so the next player can draw */
+function refill(s: State, events: GameEvent[], rng: Rng) {
+  if (s.deck.length || !s.discard.length) return;
+  s.deck = rng.shuffle(s.discard);
+  s.discard = [];
+  events.push({ type: 'reshuffled', count: s.deck.length });
 }
 
 /** players knocked out, last one standing, next player */

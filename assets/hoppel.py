@@ -169,23 +169,41 @@ def bowl(r):
 TH0 = -math.pi / 2                       # the front, towards the near player
 def ring_r(t):
     return (R2 + R1) / 2 + 0.002 if t == 0 else ((R3 + R2) / 2 + 0.002 if t == 1 else 0.058)
-NOTCH_IN, NOTCH_OUT = 0.044, 0.004       # a notch reaches this far into the tier and ends just past its wall
+NOTCH_IN = 0.05                          # a notch reaches this far into the tier
 NOTCH_U = [5.95, 11.6, 17.3]             # where, as unwrapped angles from TH0 (the walls of tiers 0, 1, 2)
 NOTCHES = [(k - 1, u) for k, u in enumerate(NOTCH_U)]   # (tier below, -1: the table; angle)
 def notch_half(lower):
-    return (CUP_R + 0.009) / WALL_R[lower + 1]
+    return (CUP_R + 0.014) / WALL_R[lower + 1]
 def nc(lower):
     return WALL_R[lower + 1] - 0.022
 def nz(lower):
     return ((0.0 if lower < 0 else TIER_TOP[lower]) + TIER_TOP[lower + 1]) / 2
 
-def notch_at(r, th):
-    """(height, tier below) inside a notch here, else None"""
+NOTCH_RR, NOTCH_SOFT = 0.016, 0.0075    # rounded inner corners; how soft (worn) its sides are
+def notch_mask(r, th):
+    """(0..1: how far inside a notch, tier below): a rounded, worn cut with a slightly uneven outline"""
+    best = (0.0, None)
     for lower, uc in NOTCHES:
         R_up = WALL_R[lower + 1]
-        if R_up - NOTCH_IN <= r <= R_up + NOTCH_OUT and abs(wrap(th - TH0 - uc)) <= notch_half(lower):
-            return nz(lower), lower
-    return None
+        hw = notch_half(lower) * R_up
+        sa = abs(wrap(th - TH0 - uc)) * R_up
+        q = r - (R_up - NOTCH_IN)
+        if sa > hw + 0.02 or q < -0.02 or r > R_up + 0.012:
+            continue
+        dx, dy = sa - (hw - NOTCH_RR), NOTCH_RR - q
+        sd = math.hypot(max(dx, 0.0), max(dy, 0.0)) + min(max(dx, dy), 0.0) - NOTCH_RR
+        sd += 0.0012 * noise.noise(Vector((sa * 90, q * 90, lower * 5.3)))
+        m = sstep(NOTCH_SOFT, -NOTCH_SOFT, sd)
+        if m > best[0]:
+            best = (m, lower)
+    return best
+
+def notch_cut(z, r, th):
+    """height z lowered into a notch here (a floor that dips a touch in the middle, where feet wear it)"""
+    m, lower = notch_mask(r, th)
+    if lower is None or m <= 0.0:
+        return z
+    return z - max(0.0, z - (nz(lower) - 0.0015 * m * m)) * m
 
 def notch_fade(th, k):
     """0 at the notch in wall k, 1 away from it (the wall's wobble and grooves fade out there)"""
@@ -209,8 +227,7 @@ def leg(u0, r0, u1, r1, ease=True):
         t = k / n
         e = t * t * (3 - 2 * t) if ease else t
         TRAIL.append((u0 + (u1 - u0) * t, r0 + (r1 - r0) * e))
-leg(5.6, R1 + 0.06, NOTCH_U[0], R1 + 0.06)                   # from the flag along the table
-leg(NOTCH_U[0], R1 + 0.06, NOTCH_U[0], nc(-1))               # into the first notch
+leg(NOTCH_U[0], R1 + 0.045, NOTCH_U[0], nc(-1))              # from the start line into the first notch
 leg(NOTCH_U[0], nc(-1), NOTCH_U[0], ring_r(0))               # up onto the bottom tier
 leg(NOTCH_U[0], ring_r(0), NOTCH_U[1], ring_r(0), ease=False)
 leg(NOTCH_U[1], ring_r(0), NOTCH_U[1], nc(0))
@@ -224,13 +241,10 @@ TRAIL.append((U_TOP, R_TOPSPOT))
 
 def surface_base(r, th):
     """the walking height here (no groove): a notch, a tier top or the table"""
-    rz = notch_at(r, th)
-    if rz is not None:
-        return rz[0]
     if r > R1:
         return 0.0
     t = tier_of(r)
-    return TIER_TOP[t] + (bowl(r) if t == 2 else 0.0)
+    return notch_cut(TIER_TOP[t] + (bowl(r) if t == 2 else 0.0), r, th)
 
 TP = [(r * math.cos(TH0 + u), r * math.sin(TH0 + u)) for u, r in TRAIL]
 TZ = [surface_base(r, TH0 + u) for u, r in TRAIL]
@@ -258,12 +272,12 @@ def surf_z(x, y):
     z0 = surface_base(r, math.atan2(y, x))
     return TOP_Z + z0 - groove(x, y, z0)
 
-# extra profile rings exactly at the notches' edges, so they come out crisp
+# extra profile rings and angles round the notches, so their soft edges come out smooth
 PROFILE = list(PROFILE0)
 for lower, uc in NOTCHES:
     R_up = WALL_R[lower + 1]
-    for rt0 in (R_up - NOTCH_IN, R_up + NOTCH_OUT):
-        for e in (-0.00025, 0.00025):
+    for rt0 in (R_up - NOTCH_IN,):
+        for e in [x * 0.0012 for x in range(-9, 10)]:
             rt = rt0 + e
             for i in range(len(PROFILE) - 1):
                 a, b = PROFILE[i], PROFILE[i + 1]
@@ -274,18 +288,17 @@ for lower, uc in NOTCHES:
                     break
 ANG = [tau * s / 420 for s in range(420)]
 for lower, uc in NOTCHES:
-    for ue in (uc - notch_half(lower), uc + notch_half(lower)):
-        a = TH0 + ue
-        ANG = [x for x in ANG if abs(wrap(x - a)) > 0.003]
-        ANG += [a - 0.0004, a + 0.0004]
+    R_up = WALL_R[lower + 1]
+    span = notch_half(lower) + 0.016 / R_up
+    a = TH0 + uc
+    ANG = [x for x in ANG if abs(wrap(x - a)) > span]
+    n = int(2 * span * R_up / 0.0015)
+    ANG += [a - span + 2 * span * j / n for j in range(n + 1)]
 ANG = sorted(x % tau for x in ANG)
 
 def place(r, th, kind, k, zz):
     """profile point -> 3d: the walls wobbled and grooved, the notches cut in, the trail worn in"""
-    rz = notch_at(r, th)
-    if rz is not None:
-        rr, zz = r, rz[0]
-    elif kind != 'top':
+    if kind != 'top':
         w, g = wob(k, th)
         f = notch_fade(th, k)
         depth = 0.0045 * g * (1.0 if kind == 'edge' else sstep(-0.01, 0.03, zz - [0.0, T1, T2][k]) * 0.6 + 0.4)
@@ -298,9 +311,12 @@ def place(r, th, kind, k, zz):
                 rr += wob(k2, th)[0] * s * notch_fade(th, k2)
         if tier_of(rr) == 2:
             zz += bowl(rr)
+    m, _ = notch_mask(rr, th)
+    zz = notch_cut(zz, rr, th)
     x, y = rr * math.cos(th), rr * math.sin(th)
-    if kind == 'top' or rz is not None:
-        zz -= groove(x, y, zz)
+    if kind == 'top' or m > 0.5:
+        # no worn trail on a notch's sloping sides (it would flicker on and off with the height there)
+        zz -= groove(x, y, zz) * (1 - sstep(0.0, 0.12, m) * sstep(1.0, 0.88, m))
     return Vector((x, y, TOP_Z + zz))
 
 stump = Mesh()
@@ -363,8 +379,11 @@ def surf_col(co):
     n = noise.noise(Vector((co.x * 10, co.y * 10, co.z * 10)))
     t = tier_of(r)
     trail = sstep(0.021, 0.012, trail_near(co.x, co.y, z + GROOVE_D * 0.5))
-    rz = notch_at(r, th)
-    if rz is not None:
+    nm, nl = notch_mask(r, th)
+    if nm > 0.02 and nz(nl) + 0.0025 < z < TIER_TOP[min(2, tier_of(r))] - 0.0025:
+        # a notch's sloping sides: fresh-cut wood
+        return mix(CUT, TOPW, 0.4 + 0.3 * n)
+    if nm > 0.5 and z < TIER_TOP[min(2, tier_of(r))] - 0.004 and z > nz(nl) - 0.004:
         # the notch's floor: sawn wood, worn where the trail crosses it
         return mix(mix(TOPW, TOPW2, 0.5 + 0.5 * n), PATHC, trail * 0.8)
     w = wob(t, th)[0] * notch_fade(th, t)
@@ -390,21 +409,19 @@ def surf_col(co):
     c = mix(BARKW, lin('#c4643a'), 0.35 + 0.25 * n)
     return mix(c, BARKW2, g * 0.8)
 
+CUTL = stump.bm.faces.layers.int.new('cut')
 for f in stump.bm.faces:
     f.normal_update()
     cut = None
-    if f.normal.z < 0.6:
-        for v in f.verts:
-            rz = notch_at(math.hypot(v.co.x, v.co.y), math.atan2(v.co.y, v.co.x))
-            if rz is not None:
-                cut = rz[1]
-                break
-    if cut is not None:
+    if True:
         c_ = f.calc_center_median()
-        inside = math.hypot(c_.x, c_.y) < WALL_R[cut + 1] - 0.002
-        for l in f.loops:
-            l[stump.col] = mix(CUT, BARKW, 0.2 * noise.noise(l.vert.co * 40) + 0.1) if inside else mix(BARKW, BARKW2, 0.3)
-    else:
+        m, lower = notch_mask(math.hypot(c_.x, c_.y), math.atan2(c_.y, c_.x))
+        if lower is not None and m > 0.02 and math.hypot(c_.x, c_.y) < WALL_R[lower + 1] - 0.0015 and c_.z > TOP_Z + nz(lower) - 0.003:
+            cut = lower
+    if cut is not None:
+        # the notch's sides: fresh, sawn wood (with the end grain on it, not bark)
+        f[CUTL] = 1
+    if True:
         for l in f.loops:
             l[stump.col] = surf_col(l.vert.co)
 
@@ -452,7 +469,7 @@ for f in stump.bm.faces:
     f.normal_update()
 uv = stump.bm.loops.layers.uv.new('UVMap')
 for f in stump.bm.faces:
-    if f.normal.z > 0.6:
+    if f.normal.z > 0.6 or f[CUTL]:
         # one end-grain texture over the whole stump, centred on its heart
         for l in f.loops:
             l[uv].uv = (l.vert.co.x / 0.68 + 0.5, l.vert.co.y / 0.68 + 0.5)
@@ -466,8 +483,9 @@ stump.smooth()
 tops = Mesh.__new__(Mesh)
 tops.bm = stump.bm.copy()
 tops.col = tops.bm.loops.layers.float_color['Col']
-bmesh.ops.delete(tops.bm, geom=[f for f in tops.bm.faces if f.normal.z <= 0.6], context='FACES')
-bmesh.ops.delete(stump.bm, geom=[f for f in stump.bm.faces if f.normal.z > 0.6], context='FACES')
+TCUT = tops.bm.faces.layers.int['cut']
+bmesh.ops.delete(tops.bm, geom=[f for f in tops.bm.faces if f.normal.z <= 0.6 and not f[TCUT]], context='FACES')
+bmesh.ops.delete(stump.bm, geom=[f for f in stump.bm.faces if f.normal.z > 0.6 or f[CUTL]], context='FACES')
 
 # ---------------------------------------------------------------- deco: start flag, finish arch, moss, ferns, grass, mushrooms
 deco = Mesh()
@@ -481,9 +499,13 @@ def at_foot(u, out=0.0):
     r = R1 + w * notch_fade(th, 0) + 0.012 + out
     return Vector((r * math.cos(th), r * math.sin(th), TOP_Z)), Vector((math.cos(th), math.sin(th), 0))
 
-# the start: a little post with a coral flag where the trail sets off
-th_f = TH0 + 5.5
-fp = Vector(((R1 + 0.075) * math.cos(th_f), (R1 + 0.075) * math.sin(th_f), TOP_Z))
+# the start: a line of white pebbles right in front of the first notch, a little post with a coral flag at its end
+th_s = TH0 + NOTCH_U[0]
+for j in range(-4, 5):
+    a = th_s + j * 0.0105
+    deco.ball(Vector(((R1 + 0.034) * math.cos(a), (R1 + 0.034) * math.sin(a), TOP_Z + 0.0012)), 0.0034, lin('#f4efe3') if j % 2 else lin('#e3dccb'), scale=(1, 1, 0.45), seg=10)
+th_f = th_s - 0.075
+fp = Vector(((R1 + 0.036) * math.cos(th_f), (R1 + 0.036) * math.sin(th_f), TOP_Z))
 deco.cyl(fp, 0.0028, 0.095, lin('#8a5a34'), r2=0.0022, seg=10)
 deco.ball(fp + Vector((0, 0, 0.095)), 0.0045, lin('#f4c430'), seg=10)
 quad([fp + Vector(v) for v in ((0.002, 0, 0.09), (0.002, 0, 0.06), (0.04, 0.012, 0.075))], lin('#ef6a4c'))
@@ -623,39 +645,128 @@ for k in range(5):
 lid.smooth()
 
 # ---------------------------------------------------------------- acorn (origin at its foot, on the axis)
-acorn = Mesh()
-AH = 0.05
-NUT_C, NUT_R = 0.034, 0.0235
-nut = acorn.ball((0, 0, NUT_C), NUT_R, NUT, scale=(1, 1, 1.32), seg=40)
-for v in nut:
-    d = (NUT_C - v.co.z) / (NUT_R * 1.32)
-    if d > 0:  # taper to a point at the bottom
-        k = 1 - 0.55 * d ** 1.6
-        v.co.x *= k
-        v.co.y *= k
-for f in {f for v in nut for f in v.link_faces}:
-    for l in f.loops:
-        co = l.vert.co
-        stripe = 0.5 + 0.5 * math.sin(math.atan2(co.y, co.x) * 9 + co.z * 60)
-        c = mix(NUT, NUT2, sstep(0.0, 0.05, co.z) * 0.8 + stripe * 0.12)
-        l[acorn.col] = lin('#6b4520') if co.z < 0.006 else c
-# cap: a dome of overlapping scales, a short stalk on top
-capz = NUT_C + 0.012
-dome = acorn.ball((0, 0, capz), 0.0262, CAP, scale=(1, 1, 0.62), seg=32)
-for v in dome:
-    if v.co.z < capz - 0.004:
-        v.co.z = capz - 0.004
-rnd = random.Random(9)
-for row in range(7):
-    el = 0.05 + row * 0.2           # elevation on the dome
-    n_ = max(6, int(30 * math.cos(el)))
-    for k in range(n_):
-        a = 2 * math.pi * (k + 0.5 * (row % 2)) / n_
-        p = Vector((math.cos(a) * math.cos(el) * 0.0266, math.sin(a) * math.cos(el) * 0.0266, capz + math.sin(el) * 0.0266 * 0.62))
-        tilt = Vector((math.cos(a), math.sin(a), 0)).to_track_quat('Z', 'X').to_matrix().to_4x4() if row < 6 else Matrix.Identity(4)
-        acorn.ball(p, 0.0042 - row * 0.0003, mix(CAP, CAP2, rnd.random()), scale=(1, 1.15, 0.45), m=tilt, seg=8)
-acorn.cyl((0, 0, capz + 0.014), 0.0036, 0.01, lin('#5a4020'), r2=0.0028, seg=12)
+# a real acorn's shape in gold: an egg-shaped nut with a little dark point, a cup of many small overlapping
+# scales in a spiral, a short woody stalk, and an oak leaf (lobed, with its veins) on the stalk
+acorn = Mesh()        # the golden nut (metallic in the game)
+cupm = Mesh()         # the cup and stalk (rough wood)
+leaf = Mesh()         # the oak leaf (double-sided)
+NUT_Z0, NUT_H, NUT_R = 0.005, 0.049, 0.0228
+def nut_r(u):
+    if u <= 0.68:
+        return NUT_R * math.sin(math.pi / 2 * u / 0.68) ** 0.72
+    return NUT_R * math.cos(math.pi / 2 * (u - 0.68) / 0.32) ** 0.45
+SEG, NR = 48, 44
+rings = []
+for i in range(1, NR):
+    u = i / NR
+    z = NUT_Z0 + NUT_H * u
+    rr = nut_r(u)
+    rings.append([acorn.bm.verts.new((math.cos(tau * k / SEG) * rr, math.sin(tau * k / SEG) * rr, z)) for k in range(SEG)])
+tip = acorn.bm.verts.new((0, 0, NUT_Z0))
+topc = acorn.bm.verts.new((0, 0, NUT_Z0 + NUT_H))
+fs = []
+for k in range(SEG):
+    fs.append(acorn.bm.faces.new((tip, rings[0][(k + 1) % SEG], rings[0][k])))
+    fs.append(acorn.bm.faces.new((topc, rings[-1][k], rings[-1][(k + 1) % SEG])))
+for i in range(len(rings) - 1):
+    for k in range(SEG):
+        fs.append(acorn.bm.faces.new((rings[i][k], rings[i][(k + 1) % SEG], rings[i + 1][(k + 1) % SEG], rings[i + 1][k])))
+bmesh.ops.recalc_face_normals(acorn.bm, faces=fs)
+def nut_col(co):
+    u = (co.z - NUT_Z0) / NUT_H
+    a = math.atan2(co.y, co.x)
+    stripe = 0.5 + 0.5 * math.sin(a * 14 + 2.0 * noise.noise(Vector((co.x * 90, co.y * 90, co.z * 40))))
+    c = mix(lin('#b9821f'), lin('#f2cf6a'), sstep(0.0, 0.75, u))
+    c = mix(c, lin('#d9a53a'), stripe * 0.25)
+    c = mix(c, lin('#fbe7a6'), sstep(0.7, 0.8, u) * 0.6)          # the pale band under the cup
+    return mix(c, lin('#5a3a14'), sstep(0.09, 0.0, u))           # the darker point
+acorn.paint(list(acorn.bm.verts), nut_col)
+acorn.cyl((0, 0, NUT_Z0 - 0.0035), 0.0008, 0.0042, lin('#4a2e12'), r2=0.0019, seg=10)   # the little point
 acorn.smooth()
+
+CUP_Z, CUP_RIM, CUP_H = NUT_Z0 + NUT_H * 0.73, 0.0246, 0.0175
+def cup_pt(v, a, out=0.0):
+    """a point on the cup: v 0 at the rim, 1 at the top"""
+    rr = CUP_RIM * math.cos(v * math.pi / 2 * 0.93) + out * math.cos(v * math.pi / 2)
+    z = CUP_Z + CUP_H * math.sin(v * math.pi / 2) ** 0.9 + out * math.sin(v * math.pi / 2)
+    return Vector((math.cos(a) * rr, math.sin(a) * rr, z))
+crs = []
+for i in range(14):
+    v = i / 13
+    crs.append([cupm.bm.verts.new(cup_pt(v, tau * k / SEG)) for k in range(SEG)])
+lip = [cupm.bm.verts.new(cup_pt(0, tau * k / SEG) * Vector((0.93, 0.93, 1)) + Vector((0, 0, -0.0012))) for k in range(SEG)]
+fs = []
+for k in range(SEG):
+    fs.append(cupm.bm.faces.new((lip[k], lip[(k + 1) % SEG], crs[0][(k + 1) % SEG], crs[0][k])))
+for i in range(len(crs) - 1):
+    for k in range(SEG):
+        fs.append(cupm.bm.faces.new((crs[i][k], crs[i][(k + 1) % SEG], crs[i + 1][(k + 1) % SEG], crs[i + 1][k])))
+cc = cupm.bm.verts.new((0, 0, CUP_Z + CUP_H + 0.001))
+for k in range(SEG):
+    fs.append(cupm.bm.faces.new((crs[-1][k], crs[-1][(k + 1) % SEG], cc)))
+bmesh.ops.recalc_face_normals(cupm.bm, faces=fs)
+cupm.paint(list(cupm.bm.verts), lin('#5a3c20'))
+# the scales: a spiral of small, pointed, overlapping scales, their tips towards the rim and a little paler
+rnd = random.Random(9)
+NSC = 230
+for i in range(NSC):
+    v = 0.03 + 0.9 * (i / NSC) ** 0.9
+    a = i * 2.39996 + rnd.uniform(-0.05, 0.05)
+    p = cup_pt(v, a, 0.0006)
+    p2 = cup_pt(min(1, v + 0.02), a)
+    down = (cup_pt(max(0, v - 0.02), a) - p2).normalized()          # along the surface towards the rim
+    nrm = (p - Vector((0, 0, CUP_Z + 0.002))).normalized()
+    side = nrm.cross(down).normalized()
+    nrm = down.cross(side).normalized()
+    M = Matrix((side, down, nrm)).transposed().to_4x4()
+    sz = 0.0031 * (1 - 0.45 * v) * rnd.uniform(0.85, 1.1)
+    vs = cupm.ball(p + down * sz * 0.5 + nrm * sz * 0.15 * (1 - v), sz, lin('#6e4a26'), scale=(0.72, 1.45, 0.3), m=M, seg=8)
+    base_c = mix(lin('#5e3f20'), lin('#8a6236'), rnd.random())
+    cupm.paint(vs, lambda co, p=p, down=down, sz=sz, base_c=base_c: mix(base_c, lin('#c09a62'), sstep(0.2, 1.4, (co - p).dot(down) / sz)))
+# the stalk: short, thick, a little bent, a fresh cut at its end
+STALK = [Vector((0, 0, CUP_Z + CUP_H - 0.001)), Vector((0.0008, 0.0, CUP_Z + CUP_H + 0.006)), Vector((0.0025, 0.0006, CUP_Z + CUP_H + 0.012)), Vector((0.0048, 0.0012, CUP_Z + CUP_H + 0.0155))]
+cupm.tube(STALK, [0.0038, 0.0031, 0.0027, 0.0026], lin('#6b4a28'), seg=12)
+cupm.ball(STALK[-1], 0.0024, lin('#c7a26a'), scale=(1, 1, 0.35), m=Matrix.Rotation(-0.6, 4, 'Y'), seg=10)
+cupm.smooth()
+
+# the oak leaf: lobed outline, a pale midrib and side veins, curving down from the stalk
+LB = STALK[2]
+L_LEN = 0.052
+da = Vector((math.cos(0.55), math.sin(0.55), 0))
+dside = Vector((-da.y, da.x, 0))
+def rib(s):
+    return LB + da * (0.004 + L_LEN * s) + Vector((0, 0, 0.012 * s - 0.024 * s * s))
+def half_w(s):
+    lobe = 0.62 + 0.38 * abs(math.cos(s * math.pi * 4.5 + 0.3))
+    return 0.0125 * math.sin(math.pi * min(1, s ** 0.85)) ** 0.8 * lobe
+NS_, NW_ = 60, 6
+grid_ = []
+for i in range(NS_ + 1):
+    s = i / NS_
+    row = []
+    for j in range(-NW_, NW_ + 1):
+        t = j / NW_
+        w = half_w(s) * t
+        fold = abs(w) * 0.32 - 0.0018 * math.sin(math.pi * abs(t))       # a gentle V and a soft wave
+        row.append(leaf.bm.verts.new(rib(s) + dside * w + Vector((0, 0, fold + 0.0012 * math.sin(s * 19 + t * 3)))))
+    grid_.append(row)
+for i in range(NS_):
+    for j in range(2 * NW_):
+        leaf.bm.faces.new((grid_[i][j], grid_[i][j + 1], grid_[i + 1][j + 1], grid_[i + 1][j]))
+VEINS = [0.14, 0.28, 0.42, 0.56, 0.7, 0.84]
+def leaf_col(co):
+    rel = co - LB
+    s = max(0.0, min(1.0, (rel.dot(da) - 0.004) / L_LEN))
+    t = abs(rel.dot(dside)) / max(1e-5, half_w(s) + 1e-4)
+    c = mix(lin('#3f7a2c'), lin('#79ad45'), 0.35 + 0.4 * s + 0.15 * noise.noise(co * 300))
+    c = mix(c, lin('#a8c86a'), 0.35 * t * t)                               # paler towards the edge
+    vein = max(sstep(0.0035, 0.0012, abs(s - (v0 + 0.13 * t)) * L_LEN) for v0 in VEINS) * sstep(1.0, 0.6, t)
+    c = mix(c, lin('#c9dd8e'), max(sstep(0.07, 0.02, t), vein * 0.8))     # the midrib and side veins
+    return mix(c, lin('#8a6a30'), sstep(0.88, 1.0, s) * 0.5)               # a dry tip
+leaf.paint(list(leaf.bm.verts), leaf_col)
+leaf.tube([STALK[2], LB + da * 0.004 + Vector((0, 0, 0.0005))], [0.0011, 0.0009], lin('#6f8a3a'), seg=6)   # the leaf stalk
+leaf.smooth()
+capz = CUP_Z + CUP_H - 0.0145   # (the old name: the acorn's top sits at capz + 0.016)
 
 # ---------------------------------------------------------------- rabbit (origin at the base centre)
 rab = Mesh()
@@ -771,7 +882,7 @@ else:
     bpy.context.scene.collection.children.link(coll)
 
 objs = []
-for name, m in (('hp_table', table), ('hp_stump', stump), ('hp_tops', tops), ('hp_deco', deco), ('hp_lid', lid), ('hp_acorn', acorn), ('hp_rabbit', rab), *rig.items()):
+for name, m in (('hp_table', table), ('hp_stump', stump), ('hp_tops', tops), ('hp_deco', deco), ('hp_lid', lid), ('hp_acorn', acorn), ('hp_acorn_cup', cupm), ('hp_acorn_leaf', leaf), ('hp_rabbit', rab), *rig.items()):
     me = bpy.data.meshes.get(name) or bpy.data.meshes.new(name)
     m.bm.to_mesh(me)
     m.bm.free()

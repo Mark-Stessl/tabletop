@@ -276,7 +276,8 @@ function face(card: hoppel.HpCard): HTMLCanvasElement {
     g.fillText('Eichel dreht!', W / 2, by + 26);
   } else {
     const n = card === 'hop1' ? 1 : card === 'hop2' ? 2 : 3;
-    for (let k = 0; k < n; k++) paw(g, W / 2 + (k - (n - 1) / 2) * 76, by + 30, 2.1, '#6b4f3a');
+    // clear of the corner number on the right
+    for (let k = 0; k < n; k++) paw(g, W / 2 - 22 + (k - (n - 1) / 2) * 62, by + 32, 1.65, '#6b4f3a');
   }
   // corner numbers
   const label = card === 'turn' ? '↻' : String(card === 'hop1' ? 1 : card === 'hop2' ? 2 : 3);

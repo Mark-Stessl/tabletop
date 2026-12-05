@@ -51,12 +51,15 @@ export function HpGame({ room, hp, error, myId, isHost, hostTab, onAction, onAga
   const [showing, setShowing] = useState(false);
   const [rules, setRules] = useState(false);
   /** a big sign for what matters to me: my turn, my rabbit fell */
-  const [banner, setBanner] = useState<{ id: number; kind: 'turn' | 'fell'; text: string; sub: string } | null>(null);
+  // one after the other: "my rabbit fell" stays up a good while before "my turn" follows
+  const [banners, setBanners] = useState<{ id: number; kind: 'turn' | 'fell'; text: string; sub: string }[]>([]);
+  const banner = banners[0] ?? null;
   const bannerId = useRef(0);
-  const showBanner = (kind: 'turn' | 'fell', text: string, sub: string) => setBanner({ id: ++bannerId.current, kind, text, sub });
+  const showBanner = (kind: 'turn' | 'fell', text: string, sub: string) =>
+    setBanners((q) => (kind === 'turn' && q.some((b) => b.kind === 'turn') ? q : [...q, { id: ++bannerId.current, kind, text, sub }]));
   useEffect(() => {
     if (!banner) return;
-    const t = setTimeout(() => setBanner((b) => (b?.id === banner.id ? null : b)), banner.kind === 'fell' ? 2600 : 2000);
+    const t = setTimeout(() => setBanners((q) => q.filter((b) => b.id !== banner.id)), banner.kind === 'fell' ? 4200 : 2200);
     return () => clearTimeout(t);
   }, [banner]);
   const busy = sentSeq === g.seq || showing;
@@ -250,7 +253,7 @@ export function HpGame({ room, hp, error, myId, isHost, hostTab, onAction, onAga
         </ul>
       </section>
 
-      <AnimatePresence>
+      <AnimatePresence mode="wait">
         {banner && (
           <motion.div
             key={banner.id}

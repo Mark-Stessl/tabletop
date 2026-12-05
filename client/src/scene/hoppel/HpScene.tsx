@@ -54,7 +54,25 @@ const LEGS = (layout.legs as number[][][]).map((l) => l.map(V));
 /** the way a rabbit hops from `from` to `to` along the trail, starting where it stands */
 function trailPath(from: number, to: number, start: THREE.Vector3): THREE.Vector3[] {
   const pts = [start.clone()];
-  for (let k = from; k < to && k < LEGS.length; k++) pts.push(...LEGS[k]!.slice(k === 0 ? 0 : 1));
+  for (let k = from; k < to && k < LEGS.length; k++) {
+    if (k > 0) {
+      pts.push(...LEGS[k]!.slice(1));
+      continue;
+    }
+    // from the meadow straight to the first space: round the stump's foot (not through it), then in
+    const end = LEGS[0]![LEGS[0]!.length - 1]!;
+    const a0 = Math.atan2(start.z, start.x);
+    const a1 = Math.atan2(end.z, end.x);
+    const da = Math.atan2(Math.sin(a1 - a0), Math.cos(a1 - a0));
+    const r = Math.max(0.37, Math.hypot(start.x, start.z));
+    const n = Math.ceil((Math.abs(da) * r) / 0.03);
+    for (let i = 1; i <= n; i++) {
+      const a = a0 + (da * i) / n;
+      const rr = THREE.MathUtils.lerp(Math.hypot(start.x, start.z), r, Math.min(1, i / 2));
+      pts.push(new THREE.Vector3(Math.cos(a) * rr, start.y, Math.sin(a) * rr));
+    }
+    pts.push(end.clone());
+  }
   return pts;
 }
 const SEAT_R = 0.98;
@@ -190,7 +208,8 @@ const brassMat = new THREE.MeshStandardMaterial({ color: '#c9a24a', roughness: 0
 const knuckleGeo = new THREE.CylinderGeometry(0.0018, 0.0018, 0.008, 12).rotateX(Math.PI / 2);
 const lidMat = vcol({ roughness: 0.55 });
 const acornMat = vcol({ roughness: 0.4, metalness: 0.35, emissive: '#5a3a00', emissiveIntensity: 0 });
-const leafMat = new THREE.MeshStandardMaterial({ color: '#6aa84f', roughness: 0.6, side: THREE.DoubleSide });
+const cupMat = vcol({ roughness: 0.85 });
+const leafMat = vcol({ roughness: 0.55, side: THREE.DoubleSide });
 const shellMat = vcol({ roughness: 0.8, side: THREE.DoubleSide });
 const furnMat = vcol({ roughness: 0.75, side: THREE.DoubleSide });
 const glassMat = new THREE.MeshPhysicalMaterial({ color: '#d8ecff', transparent: true, opacity: 0.12, roughness: 0.05, depthWrite: false, side: THREE.DoubleSide });
@@ -401,16 +420,6 @@ function Lid({ space, open }: { space: number; open: boolean }) {
   );
 }
 
-/** a small leaf on the stalk, so the acorn's turn can be seen */
-const leafGeo = (() => {
-  const s = new THREE.Shape();
-  s.moveTo(0, 0);
-  s.quadraticCurveTo(0.012, 0.009, 0.03, 0);
-  s.quadraticCurveTo(0.012, -0.009, 0, 0);
-  const g = new THREE.ShapeGeometry(s, 8);
-  g.rotateX(-Math.PI / 2);
-  return g;
-})();
 
 interface AcornTurn {
   from: number;
@@ -460,7 +469,9 @@ function Acorn({ turn, now, canTurn, onTurn }: { turn: React.RefObject<AcornTurn
         onPointerOut={() => (document.body.style.cursor = '')}
       >
         <mesh geometry={nodes.hp_acorn!.geometry} material={acornMat} castShadow />
-        <mesh geometry={leafGeo} material={leafMat} position={[0.002, 0.058, 0]} rotation={[0, 0.3, 0.35]} castShadow />
+        <mesh geometry={nodes.hp_acorn_cup!.geometry} material={cupMat} castShadow receiveShadow />
+        {/* an oak leaf on the stalk, so the acorn's turn can be seen */}
+        <mesh geometry={nodes.hp_acorn_leaf!.geometry} material={leafMat} castShadow />
       </group>
       <pointLight ref={light} position={[ACORN.x, ACORN.y + 0.12, ACORN.z + 0.05]} distance={0.6} decay={2} color="#ffd37a" />
     </>
@@ -477,6 +488,9 @@ interface RabbitAnim {
   /** a hop follows these points along the trail (with their running lengths) */
   path?: THREE.Vector3[];
   cum?: number[];
+  /** how many jumps along the path, and how high */
+  arcs?: number;
+  h?: number;
 }
 
 const markerGeo = new THREE.RingGeometry(0.018, 0.024, 32).rotateX(-Math.PI / 2);
@@ -538,10 +552,15 @@ function Rabbit({
       const u = (t - cur.start) / cur.dur;
       visible = true;
       if (cur.kind === 'hop' && cur.path && cur.cum) {
-        // little bounces along the trail, quicker in the middle
+        // calm jumps along the trail: push off, a soft arc, land (one per space, a big one over a rabbit or an open hole)
         const cum = cur.cum;
         const total = cum[cum.length - 1]! || 1e-6;
-        const e = 0.5 * u + 0.5 * u * u * (3 - 2 * u);
+        const arcs = cur.arcs ?? 1;
+        const k = Math.min(arcs - 1, Math.floor(u * arcs));
+        const w = u * arcs - k;
+        // a short crouch, then the flight
+        const fly = THREE.MathUtils.clamp((w - 0.12) / 0.8, 0, 1);
+        const e = (k + fly * fly * (3 - 2 * fly)) / arcs;
         const at = e * total;
         let i = 1;
         while (i < cum.length - 1 && cum[i]! < at) i++;
@@ -549,12 +568,10 @@ function Rabbit({
         const b2 = cur.path[i]!;
         const f = (at - cum[i - 1]!) / Math.max(1e-6, cum[i]! - cum[i - 1]!);
         const p = new THREE.Vector3().lerpVectors(a, b2, f);
-        const nb = Math.max(1, Math.round(total / 0.05));
-        const v = (e * nb) % 1;
-        p.y += Math.sin(Math.PI * v) * 0.016;
+        p.y += Math.sin(Math.PI * fly) * (cur.h ?? 0.024);
         pose = { pos: p, yaw: 0 };
         if (b2.distanceToSquared(a) > 1e-8) wantYaw = yawTo(b2.x - a.x, b2.z - a.z);
-        squash = v < 0.1 ? -(v / 0.1) * 0.12 : v > 0.88 ? -((v - 0.88) / 0.12) * 0.16 : Math.sin(Math.PI * v) * 0.12;
+        squash = w < 0.12 ? -(w / 0.12) * 0.14 : w > 0.92 ? -((w - 0.92) / 0.08) * 0.12 : Math.sin(Math.PI * fly) * 0.12;
       } else if (cur.kind === 'hop') {
         const e = u < 0.5 ? 2 * u * u : 1 - Math.pow(-2 * u + 2, 2) / 2;
         const p = new THREE.Vector3().lerpVectors(cur.from.pos, cur.to.pos, e);
@@ -1048,7 +1065,7 @@ function Content({ game, events, eventsSeq, myId, choices, onMove, canDraw, onDr
           const at = start + i * SHUF_GAP;
           add2.push({ start: at, i });
           later(at, () => setDiscardN((d) => Math.max(0, d - per)));
-          later(at + SHUF_DUR, () => setDeckOverride(Math.min(e.count, (i + 1) * per)));
+          later(at + SHUF_DUR, () => setDeckOverride(i === k - 1 ? null : Math.min(e.count, (i + 1) * per)));
           play('card', { delay: Math.max(0, (at - nowMs()) / 1000), volume: 0.5 });
         }
         setShuffles(add2);
@@ -1067,16 +1084,24 @@ function Content({ game, events, eventsSeq, myId, choices, onMove, canDraw, onDr
         const key = keyOf(e.player, e.rabbit);
         let prev = poseOf(e.player, e.rabbit, e.from);
         let prevPos = e.from;
+        let prevIdx = -1;
+        // it only touches down on safe spaces: an open hole on the way is jumped over, like a rabbit in between
+        const holes = latest.current.open;
         e.path.forEach((space, i) => {
+          const last = i === e.path.length - 1;
+          if (!last && holes.includes(space)) return;
+          const steps = i - prevIdx;
           const to = poseOf(e.player, e.rabbit, space);
-          const start = t + i * A.hop;
+          const start = t + (prevIdx + 1) * A.hop;
           const path = trailPath(prevPos, space, prev.pos);
           const cum = [0];
           for (let j = 1; j < path.length; j++) cum.push(cum[j - 1]! + path[j]!.distanceTo(path[j - 1]!));
-          pushAnim(key, { kind: 'hop', from: prev, to, start, dur: A.hop, path, cum });
+          const total = cum[cum.length - 1]!;
+          const over = steps > 1 || (space - prevPos > 1 && prevPos > 0);
+          pushAnim(key, { kind: 'hop', from: prev, to, start, dur: steps * A.hop, path, cum, arcs: over ? 1 : prevPos === 0 ? 2 : Math.max(1, Math.round(total / 0.11)), h: over ? 0.055 : prevPos === 0 ? 0.035 : 0.024 });
+          play(last ? 'hopLand' : 'hop', { delay: Math.max(0, (start + steps * A.hop * 0.9 - nowMs()) / 1000) });
           prevPos = space;
-          const last = i === e.path.length - 1;
-          play(last ? 'hopLand' : 'hop', { delay: Math.max(0, (start + A.hop * 0.85 - nowMs()) / 1000) });
+          prevIdx = i;
           prev = to;
         });
         t += e.path.length * A.hop;

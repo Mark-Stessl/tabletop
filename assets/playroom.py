@@ -532,13 +532,35 @@ with furn.at(Tr(BX, 0, BZ)):
     furn.box(0.22, 0.338, 0, 1.08, 0.03, 0.89, lin('#8fc6e6'), bev=0.012, seg=2)   # blanket
     furn.box(0.22, 0.352, 0, 1.08, 0.004, 0.2, lin('#bfe0f2'))                      # its stripe
     furn.box(-0.6, 0.37, 0, 0.26, 0.09, 0.5, C['white'], bev=0.04, seg=3)          # pillow
-    # a plush bunny on the pillow
-    furn.ball(-0.6, 0.46, 0.08, 0.05, C['white'], seg=14, sy=1.1)
-    furn.ball(-0.6, 0.54, 0.08, 0.038, C['white'], seg=14)
-    for s in (-1, 1):
-        furn.ball(-0.6 + s * 0.014, 0.6, 0.08, 0.012, C['white'], seg=10, sy=3.0)
-        furn.ball(-0.588, 0.548, 0.08 + s * 0.013, 0.005, C['black'], seg=6)
-    furn.ball(-0.566, 0.535, 0.08, 0.007, C['pink'], seg=6)
+    # a plush bunny sitting on the pillow, leaning back a little: soft and well loved, like the teddy on the shelf
+    FUR_, FUR2_, CRM_, PNK_ = lin('#efe6da'), lin('#e2d5c3'), lin('#fbf7f0'), lin('#f2a9b6')
+    with furn.at(Tr(-0.62, 0.405, 0.1) @ Ry(math.pi / 2 - 0.35) @ Matrix.Rotation(-0.12, 4, 'X') @ Matrix.Scale(1.25, 4)):
+        furn.ball(0, 0.06, 0, 0.056, FUR_, seg=18, sy=1.08, sz=0.9)               # body
+        furn.ball(0, 0.056, 0.032, 0.036, CRM_, seg=14, sz=0.55)                  # tummy
+        furn.ball(0, 0.15, 0.006, 0.05, FUR_, seg=18, sx=1.08, sy=0.95)          # head
+        for s in (-1, 1):
+            furn.ball(s * 0.019, 0.137, 0.04, 0.019, CRM_, seg=12, sz=0.8)       # cheeks
+            furn.ball(s * 0.02, 0.16, 0.05, 0.0078, C['black'], seg=10, sz=0.7)  # button eyes
+            furn.ball(s * 0.02 + 0.003, 0.163, 0.0555, 0.0022, C['white'], seg=6)  # their shine
+            furn.ball(s * 0.034, 0.134, 0.036, 0.0085, PNK_, seg=8, sz=0.35)      # rosy cheeks
+            furn.ball(s * 0.056, 0.068, 0.018, 0.019, FUR2_, seg=12, sy=1.75)     # arms
+            furn.ball(s * 0.056, 0.04, 0.028, 0.013, CRM_, seg=10)                # paws
+            furn.ball(s * 0.034, 0.02, 0.046, 0.022, FUR_, seg=12, sz=1.9, sy=0.8)    # long feet
+            furn.ball(s * 0.034, 0.02, 0.087, 0.012, PNK_, seg=10, sz=0.35)           # foot pads
+        furn.ball(0, 0.142, 0.052, 0.0075, PNK_, seg=8, sx=1.3)                   # nose
+        furn.ball(0, 0.128, 0.05, 0.0035, lin('#9a6a6a'), seg=6, sx=1.8, sz=0.6) # the little mouth
+        # ears: one up, one flopped over (it's been hugged a lot)
+        with furn.at(Tr(-0.018, 0.19, -0.004) @ Matrix.Rotation(0.18, 4, 'Z')):
+            furn.ball(0, 0.05, 0, 0.017, FUR_, seg=12, sy=3.0, sz=0.5)
+            furn.ball(0, 0.05, 0.006, 0.0105, PNK_, seg=10, sy=2.6, sz=0.3)
+        with furn.at(Tr(0.02, 0.19, -0.004) @ Matrix.Rotation(-1.25, 4, 'Z')):
+            furn.ball(0, 0.046, 0, 0.017, FUR_, seg=12, sy=2.8, sz=0.5)
+            furn.ball(0, 0.046, 0.006, 0.0105, PNK_, seg=10, sy=2.4, sz=0.3)
+        furn.ball(0, 0.03, -0.055, 0.022, CRM_, seg=10)                          # cotton tail
+        furn.ball(0, 0.105, 0.012, 0.042, C['coral'], seg=16, sy=0.18)           # a ribbon round the neck
+        for s in (-1, 1):
+            furn.ball(s * 0.016, 0.1, 0.05, 0.014, C['coral'], seg=10, sx=1.4, sz=0.5)   # its bow
+        furn.ball(0, 0.1, 0.053, 0.006, lin('#d94a3a'), seg=8)
     # headlights and stripes
     for s in (-1, 1):
         furn.box(0.852, 0.21, s * 0.3, 0.008, 0.07, 0.16, C['yellow'], bev=0.004)
