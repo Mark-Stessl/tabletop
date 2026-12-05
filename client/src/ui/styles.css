@@ -8574,6 +8574,7 @@ p {
 }
 .hp-status {
   display: flex;
+  pointer-events: none;
   align-items: center;
   gap: 8px;
   max-width: 100%;

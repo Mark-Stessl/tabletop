@@ -180,7 +180,7 @@ export function HpGame({ room, hp, error, myId, isHost, hostTab, onAction, onAga
             ? 'Du bist dran! Zieh eine Karte (Leertaste).'
             : g.phase === 'turn'
               ? 'Eichel dreht! Dreh sie – klick die Eichel oder drück die Leertaste.'
-              : `${g.card ? CARD_TEXT[g.card] : ''}: Welcher Hase hoppelt? Klick ihn an oder drück 1–4.`
+              : '' // picking a rabbit: no bar over the rabbits
           : g.phase === 'turn'
             ? `${cur?.name ?? '?'} muss die Eichel drehen …`
             : `${cur?.name ?? '?'} ist dran.`;
@@ -276,7 +276,7 @@ export function HpGame({ room, hp, error, myId, isHost, hostTab, onAction, onAga
       </AnimatePresence>
 
       <div className="hp-hud__bottom">
-        {playing && (
+        {playing && status && (
           <motion.div layout transition={{ layout: { duration: 0.35, ease: EASE_OUT } }} className="hp-status" data-mine={myTurn || undefined} style={{ ['--pc' as string]: cur?.color ?? '#fff' }}>
             <span className="hp-status__chip">
               <RabbitIcon size={14} />

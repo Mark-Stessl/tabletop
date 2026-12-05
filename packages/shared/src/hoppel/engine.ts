@@ -266,7 +266,8 @@ export function animTime(events: GameEvent[]): number {
   for (const e of events) {
     if (e.type === 'drew') t += HP_ANIM.draw;
     else if (e.type === 'turned') t += HP_ANIM.turn + (e.fell.length ? HP_ANIM.fall : 0);
-    else if (e.type === 'moved') t += e.path.length * HP_ANIM.hop + (e.fell ? HP_ANIM.fall : 0);
+    // from the meadow it takes a few more hops round the stump's foot
+    else if (e.type === 'moved') t += (e.path.length + (e.from === 0 ? 4 : 0)) * HP_ANIM.hop + (e.fell ? HP_ANIM.fall : 0);
   }
   return t;
 }

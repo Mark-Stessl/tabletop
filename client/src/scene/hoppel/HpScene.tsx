@@ -1091,24 +1091,29 @@ function Content({ game, events, eventsSeq, myId, choices, onMove, canDraw, onDr
         let prevIdx = -1;
         // it only touches down on safe spaces: an open hole on the way is jumped over, like a rabbit in between
         const holes = latest.current.open;
+        // every jump takes the same time: one per space on the trail, the way in from the meadow in as many as it needs
+        let at = t;
         e.path.forEach((space, i) => {
           const last = i === e.path.length - 1;
           if (!last && holes.includes(space)) return;
           const steps = i - prevIdx;
           const to = poseOf(e.player, e.rabbit, space);
-          const start = t + (prevIdx + 1) * A.hop;
+          const start = at;
           const path = trailPath(prevPos, space, prev.pos);
           const cum = [0];
           for (let j = 1; j < path.length; j++) cum.push(cum[j - 1]! + path[j]!.distanceTo(path[j - 1]!));
           const total = cum[cum.length - 1]!;
           const over = steps > 1 || (space - prevPos > 1 && prevPos > 0);
-          pushAnim(key, { kind: 'hop', from: prev, to, start, dur: steps * A.hop, path, cum, arcs: over ? 1 : prevPos === 0 ? 2 : Math.max(1, Math.round(total / 0.11)), h: over ? 0.055 : prevPos === 0 ? 0.035 : 0.024 });
-          play(last ? 'hopLand' : 'hop', { delay: Math.max(0, (start + steps * A.hop * 0.9 - nowMs()) / 1000) });
+          const arcs = prevPos === 0 ? Math.max(2, Math.round(total / 0.12)) : 1;
+          const dur = (over ? steps : arcs) * A.hop;
+          pushAnim(key, { kind: 'hop', from: prev, to, start, dur, path, cum, arcs, h: over ? 0.055 : 0.024 });
+          play(last ? 'hopLand' : 'hop', { delay: Math.max(0, (start + dur * 0.9 - nowMs()) / 1000) });
+          at += dur;
           prevPos = space;
           prevIdx = i;
           prev = to;
         });
-        t += e.path.length * A.hop;
+        t = at;
         if (e.fell) {
           fall(e.player, e.rabbit, e.to === hoppel.FELL ? e.path[e.path.length - 1]! : e.to, t);
           t += A.fall;

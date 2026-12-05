@@ -534,43 +534,65 @@ for i in range(NB):
 # moss round the acorn's hollow (leaving the finish side open)
 MOSS_C = [lin('#4e7a2c'), lin('#638f35'), lin('#7ea543'), lin('#3f6a26')]
 mr = random.Random(5)
-def cushion(p, nrm, r, flat_=0.5):
-    """a moss cushion half sunk into what it grows on: lumpy, dark at the root, bright sprig tips, now and then spore stalks"""
+def carpet(p, nrm, r, step=0.0013):
+    """a moss carpet like on a forest stone: a thin dark mat sunk into the surface, densely covered with fine
+    star-like sprigs (mostly fresh green, here and there rusty or dry), with a ragged edge"""
     nrm = nrm.normalized()
     M = nrm.to_track_quat('Z', 'Y').to_matrix().to_4x4()
-    c = p - nrm * r * flat_ * 0.5
-    vs = deco.ball(c, r, MOSS_C[0], scale=(1, 1, flat_), m=M, seg=10)
+    seed = mr.uniform(0, 100)
+    edge = lambda ang: 1 + 0.32 * noise.noise(Vector((math.cos(ang) * 1.3 + seed, math.sin(ang) * 1.3, seed)))
+    H_ = r * 0.16
+    c = p - nrm * H_ * 0.7
+    vs = deco.ball(c, r, MOSS_C[0], scale=(1, 1, 0.16), m=M, seg=16)
+    Mi = M.inverted()
     for v in vs:
-        d = v.co - c
-        if d.dot(nrm) > 0:
-            v.co += d.normalized() * r * (0.22 * noise.noise(v.co * 900) + 0.1 * noise.noise(v.co * 2700))
-    tone = mr.random()
-    deco.paint(vs, lambda co: mix(mix(lin('#2c521c'), mix(lin('#5f8f2e'), lin('#86a83c'), tone), sstep(-0.3 * r, r * flat_, (co - c).dot(nrm))),
-                                  lin('#b8cc62'), max(0.0, noise.noise(co * 1400)) * 0.55))
-    for k in range(4):
-        a, el = mr.uniform(0, tau), mr.uniform(0.35, 1.2)
-        q = c + M @ Vector((math.cos(a) * math.cos(el) * r, math.sin(a) * math.cos(el) * r, math.sin(el) * r * flat_))
-        deco.ball(q, r * mr.uniform(0.16, 0.24), mix(lin('#9fc24e'), lin('#c9d86e'), mr.random()), seg=6)
-    if mr.random() < 0.07:
-        for k in range(1):
-            b = c + nrm * r * flat_ * 0.8 + M @ Vector((mr.uniform(-0.4, 0.4) * r, mr.uniform(-0.4, 0.4) * r, 0))
-            top = b + (nrm + Vector((mr.uniform(-0.3, 0.3), mr.uniform(-0.3, 0.3), 0))).normalized() * r * 1.8
-            deco.tube([b, top], [0.00028, 0.00022], lin('#8a4a2a'), seg=4)
-            deco.ball(top, 0.0007, lin('#6e3a1e'), scale=(1, 1, 1.6), seg=6)
-
-def moss(p, r, n, flat_=0.45, spread=1.0):
+        l = Mi @ (v.co - c)
+        ang = math.atan2(l.y, l.x)
+        e = edge(ang)
+        v.co = c + M @ Vector((l.x * e, l.y * e, l.z))
+    deco.paint(vs, lambda co: mix(mix(lin('#2f5a1e'), lin('#4f8a2c'), max(0.0, noise.noise(co * 4000)) * 1.2), lin('#5e4a26'), max(0.0, noise.noise(co * 700 + Vector((seed, 0, 0)))) * 0.6))
+    n = int(math.pi * r * r / (step * step))
     for k in range(n):
+        d = r * math.sqrt(mr.random())
+        ang = mr.uniform(0, tau)
+        re_ = r * edge(ang)
+        if d > re_ * 0.97:
+            continue
+        hgt = H_ * math.sqrt(max(0.0, 1 - (d / re_) ** 2)) - H_ * 0.7
+        base = c + nrm * H_ * 0.7 + M @ Vector((math.cos(ang) * d, math.sin(ang) * d, 0)) + nrm * hgt * 0.9
+        L = mr.uniform(0.0012, 0.0024) * (0.6 + 0.4 * (1 - d / re_))
+        dirv = (nrm + M @ Vector((mr.gauss(0, 0.5), mr.gauss(0, 0.5), 0))).normalized()
+        tip = base + dirv * L
+        side = dirv.orthogonal().normalized()
+        side2 = dirv.cross(side)
+        w = 0.0004
+        roll = mr.uniform(0, tau)
+        ring = [deco.bm.verts.new(base + (side * math.cos(roll + i * tau / 3) + side2 * math.sin(roll + i * tau / 3)) * w) for i in range(3)]
+        t = deco.bm.verts.new(tip)
+        for i in range(3):
+            deco.bm.faces.new((ring[i], ring[(i + 1) % 3], t))
+        q = mr.random()
+        if q < 0.1:
+            lo, hi = lin('#5a3418'), lin('#a8642e')          # rusty, like old sprigs
+        elif q < 0.2:
+            lo, hi = lin('#6b6a3a'), lin('#c4bd84')          # dry and pale
+        else:
+            g = mr.random()
+            lo, hi = mix(lin('#1f4a15'), lin('#2f5e1c'), g), mix(lin('#4f9a2c'), lin('#8cc447'), g)
+        deco.paint(ring + [t], lambda co, b0=base, L0=L, lo=lo, hi=hi: mix(lo, hi, (co - b0).length / L0))
+
+def moss(p, r, n=None, **_):
+    carpet(p, UP, r)
+    for k in range(3):
         a = mr.uniform(0, tau)
-        d = mr.uniform(0, r) * spread
-        q = p + Vector((math.cos(a) * d, math.sin(a) * d, 0))
-        cushion(q, UP, mr.uniform(0.003, 0.006), flat_ + 0.1)
-for k in range(90):
-    a = tau * k / 90 + mr.uniform(-0.03, 0.03)
-    if abs(wrap(a - (TH0 + U_TOP))) < 0.5 + mr.uniform(0, 0.15):
+        carpet(p + Vector((math.cos(a), math.sin(a), 0)) * r * mr.uniform(0.9, 1.3), UP, r * mr.uniform(0.2, 0.35))
+for k in range(22):
+    a = tau * k / 22 + mr.uniform(-0.05, 0.05)
+    if abs(wrap(a - (TH0 + U_TOP))) < 0.55:
         continue
-    rr_ = BOWL_R + 0.004 + mr.uniform(-0.002, 0.004)
+    rr_ = BOWL_R + 0.005 + mr.uniform(-0.001, 0.003)
     p = Vector((rr_ * math.cos(a), rr_ * math.sin(a), TOP_Z + T3 + bowl(rr_)))
-    cushion(p, UP, mr.uniform(0.0028, 0.0045), 0.6)
+    carpet(p, UP, mr.uniform(0.0065, 0.0085))
 for k in range(5):
     a = TH0 + U_TOP + 0.9 + k * 0.85
     rr_ = BOWL_R + 0.008
@@ -609,8 +631,10 @@ def shroom(p, h, cr):
     cap = deco.ball(p + Vector((0, 0, h)), cr, lin('#8b5a33'), scale=(1, 1, 0.55), seg=14)
     deco.paint(cap, lambda co: lin('#e8dcc4') if co.z < p.z + h else mix(lin('#7a4a28'), lin('#a8743f'), sstep(cr * 0.5, cr * 0.15, math.hypot(co.x - p.x, co.y - p.y)) * 0.0 + 0.3))
 for u in (0.6, 1.5, 2.4, 3.2, 4.05):
-    base, out = at_foot(u, -0.006)
-    moss(base, 0.03, 26)
+    # a band of moss hugging the stump's foot, creeping a little up the flare
+    for j in range(-3, 4):
+        base, out = at_foot(u + j * 0.055 + mr.uniform(-0.015, 0.015), mr.uniform(0.008, 0.013))
+        carpet(base + UP * 0.001, UP + out * 0.2, mr.uniform(0.012, 0.017) * (1 - abs(j) * 0.1))
 for u, L, lean in ((0.95, 0.07, 0.25), (1.1, 0.06, -0.2), (2.75, 0.075, 0.15), (2.9, 0.065, -0.3), (4.35, 0.07, 0.2), (6.45, 0.07, 0.1)):
     fern(u, L, lean)
 for u, o in ((0.35, 0.0), (1.8, 0.004), (2.2, -0.002), (3.55, 0.002), (4.6, 0.0), (6.7, 0.003)):
@@ -621,12 +645,13 @@ for u, o, hs in ((1.3, 0.004, 1.0), (1.36, 0.016, 0.7), (3.8, 0.006, 1.1), (3.86
 # moss creeping up the bark of the tiers here and there
 for k, u0 in ((0, 1.9), (0, 3.4), (1, 2.3), (1, 3.9), (2, 2.0)):
     th = TH0 + u0
-    for j in range(30):
-        a = th + mr.gauss(0, 0.05) * (R1 / WALL_R[k])
-        u = min(0.85, abs(mr.gauss(0, 0.35)))
+    for j in range(8):
+        # a streak growing up from the tier's foot, thinning out upwards
+        a = th + mr.gauss(0, 0.025) * (R1 / WALL_R[k])
+        u = j / 8 * 0.7 + mr.uniform(0, 0.04)
         z = u * ([T1, T2 - T1, T3 - T2][k]) + [0.0, T1, T2][k]
-        rr_ = WALL_R[k] + wob(k, a)[0] + 0.008 * (1 - u) ** 2     # on the bark (it leans out towards the foot)
-        cushion(Vector((rr_ * math.cos(a), rr_ * math.sin(a), TOP_Z + z)), Vector((math.cos(a), math.sin(a), 0.25)), mr.uniform(0.0022, 0.0038), 0.5)
+        rr_ = WALL_R[k] + wob(k, a)[0] + 0.006 * (1 - u) ** 2 - 0.0006     # in the bark (it leans out towards the foot)
+        carpet(Vector((rr_ * math.cos(a), rr_ * math.sin(a), TOP_Z + z)), Vector((math.cos(a), math.sin(a), 0.25)), mr.uniform(0.007, 0.011) * (1 - u * 0.5), 0.001)
 deco.smooth()
 
 def space_out(i):
