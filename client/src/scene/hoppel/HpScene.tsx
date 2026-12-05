@@ -193,6 +193,16 @@ const [endGrain, endGrainBump] = (() => {
   let seed = 7;
   const rr = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
   const P = (r: number, ang: number) => [S / 2 + (Math.cos(ang) * r) / px, S / 2 + (Math.sin(ang) * r) / px] as const;
+  // no cracks where the trail runs (its cups and the notches it climbs through): canvas x/y are the table's x/z
+  const trail: [number, number][] = [];
+  for (const l of LEGS)
+    for (let i = 1; i < l.length; i++)
+      for (let t = 0; t < 1; t += 0.1) trail.push([l[i - 1]!.x + (l[i]!.x - l[i - 1]!.x) * t, l[i - 1]!.z + (l[i]!.z - l[i - 1]!.z) * t]);
+  const onTrail = (q: readonly [number, number]) => {
+    const x = (q[0] - S / 2) * px;
+    const z = (q[1] - S / 2) * px;
+    return trail.some(([tx, tz]) => (tx - x) ** 2 + (tz - z) ** 2 < 0.036 ** 2);
+  };
   /** a jagged crack, wide at its start, drawn dark into the colour and deep into the height */
   const crack = (r0: number, a0: number, len: number, w: number, depth = 1) => {
     let ang = a0;
@@ -202,6 +212,7 @@ const [endGrain, endGrainBump] = (() => {
       const t = i / n;
       ang += (rr() - 0.5) * 0.05;
       const q = P(r0 + len * t, ang);
+      if (onTrail(q) || onTrail(pr)) return;
       const lw = w * (1 - t) + 0.5;
       for (const [cx, col, wm] of [
         [gb, 'rgba(0,0,0,0.9)', 1.6],
@@ -241,6 +252,9 @@ const [endGrain, endGrainBump] = (() => {
     const r0 = 0.03 + rr() * 0.25;
     const a0 = rr() * Math.PI * 2;
     const span = 0.2 + rr() * 0.5;
+    let hit = false;
+    for (let t = 0; t <= 1.0001; t += 0.05) hit ||= onTrail(P(r0, a0 + span * t));
+    if (hit) continue;
     g.strokeStyle = 'rgba(35,18,8,0.7)';
     gb.strokeStyle = 'rgba(0,0,0,0.85)';
     for (const cx of [g, gb]) {
@@ -1246,6 +1260,8 @@ function Content({ game, events, eventsSeq, myId, choices, onMove, canDraw, onDr
   );
 }
 
+// the table and room are Draco-compressed (much smaller downloads); the decoder ships with the site
+useGLTF.setDecoderPath(import.meta.env.BASE_URL + 'draco/');
 useGLTF.preload(modelUrl);
 useGLTF.preload(roomUrl);
 

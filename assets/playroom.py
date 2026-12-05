@@ -815,6 +815,9 @@ for o in objs.values():
     o.select_set(True)
 bpy.context.view_layer.objects.active = objs['pr_shell']
 bpy.ops.export_scene.gltf(filepath=OUT_GLB, use_selection=True, export_materials='NONE', export_yup=True, export_apply=True,
-                          export_vertex_color='ACTIVE', export_normals=True)
+                          export_vertex_color='ACTIVE', export_normals=True,
+                          export_draco_mesh_compression_enable=True, export_draco_mesh_compression_level=6,
+                          export_draco_position_quantization=16, export_draco_normal_quantization=10,
+                          export_draco_texcoord_quantization=12, export_draco_color_quantization=10)
 bpy.ops.wm.save_mainfile()
 print('PLAYROOM', os.path.getsize(OUT_GLB), {k: len(o.data.vertices) for k, o in objs.items()})

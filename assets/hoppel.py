@@ -598,34 +598,7 @@ for k in range(5):
     rr_ = BOWL_R + 0.008
     deco.ball(Vector((rr_ * math.cos(a), rr_ * math.sin(a), TOP_Z + T3 + 0.004)), 0.0022, lin('#fbf6ee'), seg=8)
 
-# round the foot: moss cushions, ferns, grass tufts and little brown mushrooms (none on the trail)
-def fern(u, L, lean):
-    """a fern frond: a curved rachis, many leaflets that shrink to the tip, each a little lobed leaf with a midrib fold"""
-    base, out = at_foot(u, -0.004)
-    out = Vector((math.cos(TH0 + u + lean), math.sin(TH0 + u + lean), 0))
-    N = 22
-    pts = [base + out * (L * s) + UP * (L * 0.8 * math.sin(math.pi * s * 0.78)) - UP * (L * 0.15 * s ** 3) for s in [i / N for i in range(N + 1)]]
-    deco.tube(pts, [0.0011 * (1 - 0.8 * i / N) for i in range(N + 1)], lin('#3f6a22'), seg=5)
-    for i in range(2, N):
-        s_ = i / N
-        p = pts[i]
-        tg = (pts[i + 1] - pts[i - 1]).normalized()
-        sd = tg.cross(UP).normalized()
-        up = sd.cross(tg).normalized()
-        l = (0.02 * math.sin(math.pi * min(1.0, s_ * 1.15)) + 0.003)
-        for sg in (-1, 1):
-            q = sd * sg
-            tone = mr.random()
-            cb, ct = mix(lin('#2f5e1c'), lin('#3d7426'), tone), mix(lin('#6fa63c'), lin('#94c457'), tone)
-            # the leaflet outline: lobes along both edges, a pointed tip, folded a little along its midrib
-            rib = [p + q * l * t + tg * (0.004 * t) - up * (0.003 * t * t) for t in (0.0, 0.25, 0.5, 0.75, 1.0)]
-            for j in range(4):
-                w0 = 0.0026 * math.sin(math.pi * (j / 4) * 0.9 + 0.25) * (1.15 if j % 2 else 0.9)
-                w1 = 0.0026 * math.sin(math.pi * ((j + 1) / 4) * 0.9 + 0.25) * (1.15 if (j + 1) % 2 else 0.9) if j < 3 else 0.0
-                for e in (-1, 1):
-                    vs = [deco.bm.verts.new(v) for v in (rib[j], rib[j] + tg * w0 * e + up * w0 * 0.3, rib[j + 1] + tg * w1 * e + up * w1 * 0.3, rib[j + 1])]
-                    deco.bm.faces.new(vs)
-                    deco.paint(vs, lambda co, p0=p, l0=l, cb=cb, ct=ct: mix(cb, ct, (co - p0).length / max(l0, 1e-4)))
+# round the foot: moss cushions, grass tufts and little brown mushrooms (none on the trail)
 def tuft(u, out_, n=26, hmax=0.034):
     """a grass tuft: thin tapering blades that arch out and over, a few dry straw-coloured ones among them"""
     base, out = at_foot(u, out_)
@@ -713,8 +686,6 @@ for u in (0.6, 1.5, 2.4, 3.2, 4.05):
     for j in range(-3, 4):
         base, out = at_foot(u + j * 0.055 + mr.uniform(-0.015, 0.015), mr.uniform(0.008, 0.013))
         carpet(base + UP * 0.001, UP + out * 0.2, mr.uniform(0.012, 0.017) * (1 - abs(j) * 0.1))
-for u, L, lean in ((0.95, 0.07, 0.25), (1.1, 0.06, -0.2), (2.75, 0.075, 0.15), (2.9, 0.065, -0.3), (4.35, 0.07, 0.2), (6.45, 0.07, 0.1)):
-    fern(u, L, lean)
 for u, o in ((0.35, 0.0), (1.8, 0.004), (2.2, -0.002), (3.55, 0.002), (4.6, 0.0), (6.7, 0.003), (1.0, 0.006), (2.6, 0.004), (5.35, 0.002), (6.1, 0.005)):
     tuft(u, o)
 for u, o, hs in ((1.3, 0.004, 1.0), (1.36, 0.016, 0.7), (3.8, 0.006, 1.1), (3.86, -0.002, 0.8), (3.9, 0.014, 0.6)):
@@ -1099,7 +1070,10 @@ for o in objs:
     o.select_set(True)
 bpy.context.view_layer.objects.active = objs[0]
 bpy.ops.export_scene.gltf(filepath=OUT, use_selection=True, export_materials='NONE', export_yup=True, export_apply=True,
-                          export_vertex_color='ACTIVE', export_normals=True)
+                          export_vertex_color='ACTIVE', export_normals=True,
+                          export_draco_mesh_compression_enable=True, export_draco_mesh_compression_level=6,
+                          export_draco_position_quantization=16, export_draco_normal_quantization=10,
+                          export_draco_texcoord_quantization=12, export_draco_color_quantization=10)
 
 def trail_xyz(i):
     u, r = TRAIL[i]
