@@ -16,9 +16,10 @@ header{padding:10px 0;gap:8px}.brand{gap:16px}.brand a{color:#e0e6d3}.brand h1{d
 #draw{background:#275337;color:#fff8df;border:2px solid #27452e;border-radius:7px;box-shadow:inset 0 0 0 1px #cae0af,1px 3px #a99869;display:inline-flex;align-items:center;gap:7px;padding:8px 15px}#draw:before{content:'';width:25px;height:25px;background:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2048%2044%22%3E%3Cpath%20d%3D%22M17%2015c5-4%2012%200%2010%205-2%206-14%2016-21%2020-2%201-3%200-2-2%203-10%208-20%2013-23Z%22%20fill%3D%22%23ec8844%22%20stroke%3D%22%2379482f%22%20stroke-width%3D%221.5%22%2F%3E%3Cpath%20d%3D%22m13%2022%205%202m-9%205%204%202m7-13%204%202%22%20fill%3D%22none%22%20stroke%3D%22%23a7542d%22%20stroke-width%3D%221.7%22%2F%3E%3Cpath%20d%3D%22M23%2015C18%208%2021%203%2023%202c2%204%203%208%202%2011%202-8%207-11%2011-11-1%206-5%2010-10%2013%206-4%2011-4%2015-2-4%204-10%205-15%204Z%22%20fill%3D%22%23759652%22%2F%3E%3C%2Fsvg%3E") center/contain no-repeat}#draw:disabled{display:none}#draw:hover{background:#386944}
 #choices .runner{border:1px dashed #979779;color:#314332;border-radius:7px;background:#faf1d9}.runner b{background:#fffaf0;color:#25382b}.runner small{color:#4d604c}.runner[data-trap=true] small{color:#8f411c}#choices .runner:hover,#choices .runner:focus-visible{background:#e2e9cc}
 @media(max-width:720px){header{flex-wrap:wrap}.brand{display:flex;gap:8px;flex-wrap:wrap}.brand h1{gap:4px;margin:0;font-size:25px}.brand h1:before{height:31px;width:31px}.brand a{font-size:.72rem}.roster{border-radius:0;min-width:0;padding:5px}.seat{padding:4px}.lives i,.lives i.lost{width:11px;height:12px}.dock{padding:12px 12px 12px 26px}.print{padding-right:8px}.stage{background:#304c37}.tools .tool{padding:7px}.tools details:first-child .popover{position:fixed;left:12px;right:auto;top:auto}}
+.handoff{width:100%;display:flex;align-items:center;gap:12px;flex-wrap:wrap}.handoff strong{padding:7px 14px;border:1px solid #6c775a;border-left:8px solid var(--team);background:#fff7de;color:#263e2b;border-radius:4px;font:700 1.08rem Georgia,serif}.handoff .loss{color:#773a23;font-weight:700;font-size:.88rem}.handoff.changed strong{animation:arrival .45s ease-out}@keyframes arrival{from{transform:translateX(-8px);background:#ffe5a7}to{transform:none}}@media(prefers-reduced-motion:reduce){.handoff.changed strong{animation:none}}
 </style><main><header><div class="brand"><a href="../">← Tabletop</a><h1><span>Lotti <em>Karotti</em></span></h1></div><div class="tools"><details><summary class="tool">Spielregeln</summary><div class="popover"><p>Zieht reihum eine Karte. Wählt bei 1, 2 oder 3 Schritten einen eurer vier Hasen. Besetzte Felder werden übersprungen. Eine Karottenkarte dreht die Karotte und verändert die Löcher. Wer in einem Loch landet oder darüber steht, scheidet mit diesem Hasen aus. Der erste Hase auf der Karotte gewinnt. Überzählige Schritte verfallen.</p></div></details><details><summary class="tool">Spieltisch</summary><div class="popover"><label>Personen <select id="count"><option>2</option><option>3</option><option>4</option></select></label><button id="reset">Neu beginnen</button></div></details></div></header>
 <section class="stage" aria-label="Spieltisch"><aside id="roster" class="roster glass" aria-label="Spielende und verbleibende Hasen"></aside><canvas id="board" width="960" height="510" aria-label="3D-Spieltisch. Ziehen zum Drehen."></canvas><nav class="camera glass" aria-label="Kamera"><button id="near" aria-label="Vergrößern">+</button><button id="far" aria-label="Verkleinern">−</button><button id="homeView" aria-label="Startansicht" title="Startansicht">↺</button></nav></section>
-<section class="dock glass" aria-label="Spielzug"><div class="print"><canvas id="cardPreview" width="64" height="88" aria-hidden="true"></canvas><span id="face"></span></div><p id="status" aria-live="polite"></p><div class="action"><button id="draw">Karte ziehen</button></div><div id="choices"></div></section></main>
+<section class="dock glass" aria-label="Spielzug"><div class="handoff" id="handoff" role="status" aria-atomic="true"><strong id="activeSeat"></strong><span class="loss" id="loss"></span></div><div class="print"><canvas id="cardPreview" width="64" height="88" aria-hidden="true"></canvas><span id="face"></span></div><p id="status" aria-live="polite"></p><div class="action"><button id="draw">Karte ziehen</button></div><div id="choices"></div></section></main>
 <script type="module">
 import * as THREE from 'three';
 const $=id=>document.getElementById(id), canvas=$('board');
@@ -27,8 +28,14 @@ const goal=24, traps=[[],[4],[10],[4,17],[],[8,20],[14],[6,22]];
 let pieces,turn,deck,card,phase,rotation,notice,winner;
 function shuffle(){const cards=[...Array(12).fill(1),...Array(10).fill(2),...Array(8).fill(3),...Array(8).fill(0)];for(let i=cards.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[cards[i],cards[j]]=[cards[j],cards[i]]}return cards}
 let animationFrame=0;
-function start(){cancelAnimationFrame(animationFrame);pieces=Array.from({length:Number($('count').value)},()=>[0,0,0,0]);turn=0;deck=shuffle();card=null;phase='draw';rotation=0;notice='';winner=null;render()}
-function next(){for(let i=1;i<=pieces.length;i++){const p=(turn+i)%pieces.length;if(pieces[p].some(x=>x>=0)){turn=p;phase='draw';return}}phase='end'}
+function start(){cancelAnimationFrame(animationFrame);pieces=Array.from({length:Number($('count').value)},()=>[0,0,0,0]);turn=0;deck=shuffle();card=null;phase='draw';rotation=0;notice='';winner=null;announceTurn([]);render()}
+function announceTurn(fallen){
+ const box=$('handoff');
+ $('activeSeat').textContent=phase==='end'?(winner===null?'Rennen beendet':names[winner]+' gewinnt!'):names[turn]+' · Du bist dran!';
+ $('loss').textContent=fallen.length?'Ausgeschieden: '+fallen.map(({k,i})=>names[k]+' · Hase '+(i+1)).join(' / '):'';
+ box.classList.remove('changed');void box.offsetWidth;box.classList.add('changed');
+}
+function next(fallen=[]){for(let i=1;i<=pieces.length;i++){const p=(turn+i)%pieces.length;if(pieces[p].some(x=>x>=0)){turn=p;phase='draw';announceTurn(fallen);return}}phase='end';announceTurn(fallen)}
 // Only the finishing callback commits a move and hands control to the next player.
 function animateTurn(label,duration,update,finish){
  phase='animating';
@@ -83,7 +90,7 @@ function twist(){
   for(const item of lost)fall(item.pawn,item.origin,Math.max(0,(t-.43)/.57));
  },()=>{
   rotation++;for(const item of lost)pieces[item.k][item.i]=-1;
-  notice=lost.length?lost.length+' Hase(n) gefallen. ':'Die Karotte wurde gedreht. ';next();
+  notice='';next(lost);
  });
 }
 function hopFields(i){
@@ -113,8 +120,7 @@ function move(i){
   pawn.rotation.x=.18*Math.sin(2*Math.PI*u);
  },()=>{
   pieces[turn][i]=drops?-1:p;
-  if(drops)notice='Der Hase ist ins Loch gefallen. ';
-  if(p===goal){winner=turn;phase='end'}else next();
+  if(p===goal){winner=turn;phase='end';announceTurn([])}else next(drops?[{k:turn,i}]:[]);
  });
 }
 const gl = new THREE.WebGLRenderer({canvas, antialias:true});
@@ -482,39 +488,54 @@ for(let n=0;n<13;n++){
 const fronds=new THREE.BufferGeometry();fronds.setAttribute('position',new THREE.Float32BufferAttribute(fern,3));fronds.setAttribute('color',new THREE.Float32BufferAttribute(fernColors,3));fronds.computeVertexNormals();
 mesh(fronds,new THREE.MeshStandardMaterial({vertexColors:true,side:THREE.DoubleSide,roughness:.88}),knob);
 // Two landmarks use different shapes as well as color: a trailhead and a chequered finish.
-const signWood=surface(0x885d39,.85),landmarks=[];
-function post(point,top){
- const bottom=height(point.x,point.z)-.04;
- const stick=mesh(new THREE.CylinderGeometry(.026,.039,top-bottom,10),signWood);
- stick.position.set(point.x,(bottom+top)/2,point.z);stick.raycast=()=>{};
+// Grain runs lengthwise on the stake; narrow rope coils fasten each sign.
+const grainArt=document.createElement('canvas');grainArt.width=128;grainArt.height=256;
+const grainInk=grainArt.getContext('2d');grainInk.fillStyle='#b68758';grainInk.fillRect(0,0,128,256);
+for(let i=0;i<95;i++){const x=i*1.41;grainInk.strokeStyle=i%3?'#744a2d4d':'#eec78d70';grainInk.beginPath();grainInk.moveTo(x,0);grainInk.bezierCurveTo(x+7,80,x-5,165,x+2,256);grainInk.stroke()}
+const grain=new THREE.CanvasTexture(grainArt);grain.colorSpace=THREE.SRGBColorSpace;
+const timber=surface(0xffffff,.86);timber.map=grain;timber.bumpMap=grain;timber.bumpScale=.008;
+const rope=surface(0xd4b885,.97);
+function fixture(shape,material,point){
+ const part=mesh(shape,material);part.position.copy(point);part.raycast=()=>{};return part;
 }
-function raceSign(word,finish,anchor){
- const art=document.createElement('canvas');art.width=320;art.height=112;
- const g=art.getContext('2d');
- g.fillStyle=finish?'#59351c':'#153f36';g.beginPath();g.roundRect(4,4,312,104,finish?14:38);g.fill();
- g.strokeStyle=finish?'#ffd18a':'#bee9ba';g.lineWidth=7;g.stroke();
- if(finish){
-  for(let y=0;y<4;y++)for(let x=0;x<3;x++){
-   g.fillStyle=(x+y)%2?'#3c302c':'#fff4d6';g.fillRect(22+x*15,26+y*15,15,15);
-  }
- }else{
-  g.fillStyle='#cef2c6';g.beginPath();g.moveTo(32,29);g.lineTo(72,56);g.lineTo(32,83);g.fill();
+function stake(site,top,xRadius){
+ const bottom=height(site.x,site.z)-.07;
+ fixture(new THREE.CylinderGeometry(xRadius*.81,xRadius,top-bottom,12),timber,new THREE.Vector3(site.x,(bottom+top)/2,site.z));
+ for(const y of [top-.10,top-.12,top-.14]){
+  const coil=fixture(new THREE.TorusGeometry(xRadius*.85,.010,6,16),rope,new THREE.Vector3(site.x,y,site.z));coil.rotation.x=Math.PI/2+.065;
  }
- g.fillStyle='#fff9ec';g.font='800 61px system-ui';g.textAlign='center';g.textBaseline='middle';g.fillText(word,191,56);
- const texture=new THREE.CanvasTexture(art);texture.colorSpace=THREE.SRGBColorSpace;
- const sign=new THREE.Sprite(new THREE.SpriteMaterial({map:texture,transparent:true,depthWrite:false,toneMapped:false}));
- sign.position.copy(anchor);sign.raycast=()=>{};scene.add(sign);landmarks.push(sign);
+}
+function lettering(word,flag){
+ const art=document.createElement('canvas');art.width=512;art.height=160;
+ const ctx=art.getContext('2d');ctx.fillStyle=flag?'#f7e9c6':'#31513c';ctx.fillRect(0,0,512,160);
+ if(flag){for(let row=0;row<5;row++)for(let col=0;col<4;col++)if((row+col)%2===0){ctx.fillStyle='#354237';ctx.fillRect(col*32,row*32,32,32)}}
+ else{for(let i=0;i<40;i++){ctx.strokeStyle='#e2d0aa26';ctx.beginPath();ctx.moveTo(0,i*4);ctx.quadraticCurveTo(270,i*4+5*Math.sin(i),512,i*4);ctx.stroke()}}
+ ctx.fillStyle=flag?'#304335':'#fff4d9';ctx.font='bold 101px Georgia';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(word,flag?310:256,83);
+ const tex=new THREE.CanvasTexture(art);tex.colorSpace=THREE.SRGBColorSpace;
+ return new THREE.MeshStandardMaterial({map:tex,roughness:.92});
 }
 const firstStone=positions[1],forward=positions[2].clone().sub(firstStone);forward.y=0;forward.normalize();
-const across=new THREE.Vector3(-forward.z,0,forward.x);
-const gate=firstStone.clone().addScaledVector(forward,-.24),gateTop=firstStone.y+.82;
-const gateA=gate.clone().addScaledVector(across,.31),gateB=gate.clone().addScaledVector(across,-.31);
-post(gateA,gateTop);post(gateB,gateTop);
-const beam=mesh(new THREE.CylinderGeometry(.035,.035,.68,10),signWood);
-beam.position.set(gate.x,gateTop,gate.z);beam.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),across);beam.raycast=()=>{};
-raceSign('START',false,new THREE.Vector3(gate.x,gateTop+.12,gate.z));
-const flagSite=new THREE.Vector3(.29,0,-.31),flagTop=knob.position.y+1.64;
-post(flagSite,flagTop);raceSign('ZIEL',true,new THREE.Vector3(flagSite.x,flagTop,flagSite.z));
+const gate=firstStone.clone().addScaledVector(forward,-.25),gateTop=firstStone.y+.87;
+for(const dx of [-.42,.42])stake(new THREE.Vector3(gate.x+dx,0,gate.z),gateTop+.08,.047);
+fixture(new THREE.BoxGeometry(1.05,.28,.085),timber,new THREE.Vector3(gate.x,gateTop-.053,gate.z));
+const startPaint=lettering('START',false);
+for(const face of [-1,1]){
+ const plate=fixture(new THREE.PlaneGeometry(.99,.225),startPaint,new THREE.Vector3(gate.x,gateTop-.053,gate.z+face*.044));
+ if(face<0)plate.rotation.y=Math.PI;
+}
+const flagSite=new THREE.Vector3(.26,0,-.37),flagTop=knob.position.y+1.62;
+stake(flagSite,flagTop,.039);
+const flagMat=lettering('ZIEL',true);
+for(const back of [false,true]){
+ const cloth=new THREE.PlaneGeometry(.91,.325,22,6),v=cloth.attributes.position;
+ for(let i=0;i<v.count;i++){
+  const t=v.getX(i)/.91+.5,y=v.getY(i);
+  v.setXYZ(i,t*.91,y-.085*t*t,.072*Math.sin(8*t+y)*t+(back?-.002:0));
+  if(back)cloth.attributes.uv.setX(i,1-t);
+ }
+ cloth.computeVertexNormals();const mat=flagMat.clone();mat.side=back?THREE.BackSide:THREE.FrontSide;
+ fixture(cloth,mat,new THREE.Vector3(flagSite.x,flagTop-.21,flagSite.z));
+}
 const pawns=[],mats=colors.map(c=>surface(c,.23));
 const baseShape=new THREE.LatheGeometry([
  [0,0],[.151,0],[.166,.013],[.166,.031],[.15,.048],[.127,.052],[0,.052]
@@ -629,11 +650,7 @@ function frame(){const w=canvas.clientWidth,h=canvas.clientHeight;if(!w||!h)retu
  gl.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();const d=distance*Math.max(1,1.52/camera.aspect);
  camera.position.set(d*Math.sin(yaw)*Math.cos(pitch),.58+d*Math.sin(pitch),d*Math.cos(yaw)*Math.cos(pitch));camera.lookAt(0,.58,.25);camera.updateMatrixWorld();roomView();
  const pixelScale=2*Math.tan(THREE.MathUtils.degToRad(camera.fov/2))/h;
- for(const sign of landmarks){
-  const depth=-sign.position.clone().applyMatrix4(camera.matrixWorldInverse).z;
-  const labelHeight=Math.max(.31,depth*pixelScale*19);
-  sign.scale.set(labelHeight*320/112,labelHeight,1);
- }
+ // Fixed trail markers turn naturally with the table.
  for(const pawn of pawns){
   if(!pawn.visible)continue;
   const badge=pawn.getObjectByName('number');
@@ -672,7 +689,7 @@ function updateRoster(){
   row.setAttribute('aria-label',names[k]+', '+left+' von 4 Hasen');
   const dot=document.createElement('span');dot.className='dot';
   const lives=document.createElement('span');lives.className='lives';lives.title=left+' von 4 Hasen';
-  for(let i=0;i<4;i++){const mark=document.createElement('i');if(i>=left)mark.className='lost';lives.append(mark)}
+  for(let i=0;i<4;i++){const mark=document.createElement('i');if(team[i]<0)mark.className='lost';lives.append(mark)}
   row.append(dot,names[k],lives);return row;
  });
  $('roster').replaceChildren(...rows);
@@ -686,7 +703,7 @@ function render(){paint();updateRoster();
  document.querySelector('.dock').style.setProperty('--team',colors[winner??turn]);
  const art=card===null?backs.map.image:faces[card].map.image;
  $('cardPreview').getContext('2d').drawImage(art,0,0,64,88);
- $('face').textContent=card===null?'Kartenstapel':card?card+(card===1?' Schritt':' Schritte'):'Karottenkarte';$('draw').disabled=!['draw','twist'].includes(phase);$('draw').textContent=phase==='twist'?'Karotte drehen':'Karte ziehen';$('status').textContent=notice+(phase==='end'?(winner===null?'Alle Hasen sind gefallen.':names[winner]+' gewinnt!'):names[turn]+' ist dran. '+({move:'Wähle einen Hasen.',twist:'Dreh die Karotte.',draw:'Zieh eine Karte.'}[phase]));$('choices').replaceChildren();
+ $('face').textContent=card===null?'Kartenstapel':card?card+(card===1?' Schritt':' Schritte'):'Karottenkarte';$('draw').disabled=!['draw','twist'].includes(phase);$('draw').textContent=phase==='twist'?'Karotte drehen':'Karte ziehen';$('status').textContent=notice+(phase==='end'?(winner===null?'Alle Hasen sind gefallen.':names[winner]+' gewinnt!'):({move:'Wähle einen Hasen.',twist:'Dreh die Karotte.',draw:'Zieh eine Karte.'}[phase]));$('choices').replaceChildren();
  if(phase==='move')pieces[turn].forEach((p,i)=>{
   const button=document.createElement('button');button.className='runner';button.disabled=p<0;
   const number=document.createElement('b');number.textContent=i+1;
