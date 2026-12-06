@@ -13,8 +13,7 @@
 // local +x is their right hand. A side space spans x in [-w/2, w/2] and z in [-d/2 (inner edge),
 // d/2 (outer edge)]; its colour bar sits at the inner edge.
 
-import { CITY_COLLIDERS } from './cityColliders';
-import { LANDMARK_INFO } from './landmarkInfo';
+import { BOARD_META } from './boardMeta';
 
 export type Vec3 = [number, number, number];
 export type Vec2 = [number, number];
@@ -40,29 +39,24 @@ export const BOARD_TOP = BOARD_THICKNESS;
 /** height things stand on (printed surface) */
 export const PRINT_Y = BOARD_TOP + 0.003;
 
-/** The built houses / hotel (and the mortgage sign) stand on a strip just inside each street's space,
- * between its colour bar and its landmark: this deep (world units), starting HOUSE_GAP in. */
-export const HOUSE_GAP = 0.03;
-export const HOUSE_STRIP = 0.66 * BOARD_K + 0.04;
-/** the centre city (models/city.glb, cityColliders.ts, the deck plazas) is drawn this much larger
- * than built: a little less than the board so it leaves room for the house strip and the landmarks */
-export const CITY_K = 1.2;
-/** Next to a corner (k = 1, 8, 9) the two sides' landmarks share the inner corner like a pinwheel and
- * there is no room for a strip: those streets keep their landmark at the space and build smaller
- * houses on the colour bar instead. */
-export function hasHouseStrip(index: number): boolean {
-  const k = index % 10;
-  return k !== 1 && k !== 8 && k !== 9;
+/** The built houses / hotel (and the mortgage sign) stand in the front garden of each street's lot, just
+ * inside its space (models/board.glb, assets/board.py front_garden): this deep, starting HOUSE_GAP in. */
+export const HOUSE_GAP = 0.14;
+export const HOUSE_STRIP = 0.3;
+/** every street has its front garden (next to a corner the lot is shallower or narrower, the garden stays) */
+export function hasHouseStrip(_index: number): boolean {
+  return true;
 }
-/** depth of the house and hotel models (assets/buildings.py, before BOARD_K) */
-export const HOUSE_MODEL_D = 0.64;
-/** Where a street's houses stand (space-local z of their centre line), how large they are and how
- * much their depth is squeezed: on the colour bar (next to a corner) they are made shallower to fit. */
-export function houseRow(index: number): { z: number; scale: number; depth: number } {
+/** depth of the strip the houses stand on (for the building glow) */
+export const HOUSE_MODEL_D = HOUSE_STRIP;
+/** Where a street's houses stand (space-local): centre line z, the lot's centre x, the first house's x
+ * and the step between houses, and their scale (the half-width lot next to a corner builds smaller). */
+export function houseRow(index: number): { z: number; x: number; first: number; step: number; scale: number; depth: number } {
   const r = spaceRect(index);
-  if (hasHouseStrip(index)) return { z: -r.d / 2 - HOUSE_GAP - HOUSE_STRIP / 2, scale: BOARD_K, depth: 1 };
-  const scale = BOARD_K * 0.82;
-  return { z: -r.d / 2 + COLOR_BAR / 2, scale, depth: Math.min(1, (COLOR_BAR - 0.03) / (HOUSE_MODEL_D * scale)) };
+  const narrow = index % 10 === 9;
+  const pw = (narrow ? SPACE_W / 2 : SPACE_W) - 0.04;
+  const hs = Math.min(1, pw / 1.3);
+  return { z: -r.d / 2 - HOUSE_GAP - HOUSE_STRIP / 2, x: narrow ? SPACE_W / 4 : 0, first: -pw / 2 + 0.17 * hs, step: (pw - 0.34 * hs) / 3, scale: hs, depth: 1 };
 }
 /** depth of a property's colour bar (inner edge of the space) */
 export const COLOR_BAR = 0.42 * BOARD_K;
@@ -207,56 +201,40 @@ export function fromViewer(x: number, z: number, az: number): Vec2 {
   return [x * c + z * s, z * c - x * s];
 }
 
-// ---------- card decks / dice in the centre ----------
-/** Centre and yaw of a street landmark's lot (lot d deep) just inside its space, front towards the
- * space. Lots next to a corner are narrow (k = 1, pushed away from the corner) or shallow (k = 9),
- * a pinwheel that keeps the two sides' landmarks apart (assets/buildings.py). */
-export function landmarkLot(index: number, d: number): { x: number; z: number; yaw: number } {
-  const r = spaceRect(index);
-  const gap = hasHouseStrip(index) ? HOUSE_GAP + HOUSE_STRIP + 0.04 : 0.05 * BOARD_K;
-  const [x, z] = spaceLocalToWorld(index, 0, -r.d / 2 - gap - d / 2);
-  if (index % 10 !== 1) return { x, z, yaw: r.yaw };
-  const o = spaceRect(index + 1);
-  const len = Math.hypot(o.cx - r.cx, o.cz - r.cz) || 1;
-  const k = 0.32 * BOARD_K;
-  return { x: x + ((o.cx - r.cx) / len) * k, z: z + ((o.cz - r.cz) / len) * k, yaw: r.yaw };
-}
+// ---------- the city, lots, piggy bank and card decks (all from models/board_meta.json) ----------
 
 /** solid box on the board: centre x, z, half width / depth, top y, yaw */
 export type Solid = { x: number; z: number; hw: number; hd: number; top: number; yaw: number };
-/** the street landmarks (world size, BOARD_K applied) */
-export const LANDMARK_SOLIDS: (Solid & { i: number })[] = Object.entries(LANDMARK_INFO).map(([i, { w, d, h }]) => {
-  const l = landmarkLot(+i, d * BOARD_K);
-  return { i: +i, x: l.x, z: l.z, hw: (w * BOARD_K) / 2, hd: (d * BOARD_K) / 2, top: PRINT_Y + h * BOARD_K, yaw: l.yaw };
-});
-/** the house strips, as tall as the big houses (the camera keeps above them) */
-export const HOUSE_SOLIDS: Solid[] = LANDMARK_SOLIDS.filter((l) => hasHouseStrip(l.i)).map((l) => {
+const solid = ([x, z, hw, hd, top, yaw]: readonly number[]): Solid => ({ x: x!, z: z!, hw: hw!, hd: hd!, top: top!, yaw: yaw! });
+/** every street's, station's and utility's lot (the building that rises once it is bought) */
+export const LANDMARK_SOLIDS: (Solid & { i: number })[] = Object.entries(BOARD_META.lots).map(([i, v]) => ({ i: +i, ...solid(v) }));
+/** stations and utilities: no houses, their lot reaches the space */
+export const NO_HOUSES = new Set([5, 12, 15, 25, 28, 35]);
+/** the house strips, as tall as the hotel (the camera keeps above them) */
+export const HOUSE_SOLIDS: Solid[] = LANDMARK_SOLIDS.filter((l) => !NO_HOUSES.has(l.i)).map((l) => {
   const r = spaceRect(l.i);
-  const [x, z] = spaceLocalToWorld(l.i, 0, houseRow(l.i).z);
-  return { x, z, hw: r.w / 2, hd: HOUSE_STRIP / 2, top: PRINT_Y + 1.25 * BOARD_K, yaw: r.yaw };
+  const h = houseRow(l.i);
+  const [x, z] = spaceLocalToWorld(l.i, h.x, h.z);
+  return { x, z, hw: h.x ? r.w / 4 : r.w / 2, hd: HOUSE_STRIP / 2, top: PRINT_Y + 0.7, yaw: r.yaw };
 });
-/** the piggy bank in the middle of the park (models/piggy.glb, assets/piggy.py): bank payments go in at its slot */
-/** the piggy bank is drawn this much larger than its model: a big centrepiece on the fountain plinth */
-export const PIGGY_K = 1.8;
-/** top of the plinth it stands on (assets/city.py, times CITY_K) */
-export const PIGGY_BASE = PRINT_Y + 0.132 * 1.2;
-export const PIGGY_SOLID: Solid = { x: 0, z: 0, hw: 0.56 * PIGGY_K, hd: 0.56 * PIGGY_K, top: PIGGY_BASE + PIGGY_K, yaw: 0 };
-export const PIGGY_SLOT: Vec3 = [0, PIGGY_BASE + PIGGY_K, 0];
-/** the city's buildings (cityColliders.ts is in the original units, drawn CITY_K larger) */
-export const CITY_SOLIDS: Solid[] = CITY_COLLIDERS.map(([x, z, hw, hd, h, yaw]) => ({
-  x: x * CITY_K,
-  z: z * CITY_K,
-  hw: hw * CITY_K,
-  hd: hd * CITY_K,
-  top: PRINT_Y + h * CITY_K,
-  yaw,
-}));
+/** the piggy bank on the fountain plinth in the middle of the plaza (models/piggy.glb, assets/piggy.py) */
+export const PIGGY_K = 2.2;
+/** top of the plinth it stands on */
+export const PIGGY_BASE = BOARD_META.piggyBase;
+export const PIGGY_SOLID: Solid = { x: 0, z: 0, hw: 0.57 * PIGGY_K, hd: 0.56 * PIGGY_K, top: PIGGY_BASE + 1.06 * PIGGY_K, yaw: 0 };
+export const PIGGY_SLOT: Vec3 = [0, PIGGY_BASE + 1.06 * PIGGY_K, 0];
+/** the city's buildings, the deck tables, the fountain basin and the plinth */
+export const CITY_SOLIDS: Solid[] = [
+  ...BOARD_META.colliders.map(solid),
+  { x: 0, z: 0, hw: 1.0, hd: 1.0, top: BOARD_TOP + 0.16, yaw: 0 },
+  { x: 0, z: 0, hw: 0.66, hd: 0.66, top: PIGGY_BASE, yaw: 0 },
+];
 
-/** Where the two card decks lie (centre panel), and their yaw. */
-export const DECK_SPOTS = {
-  chance: { x: -2.75 * CITY_K, z: -2.75 * CITY_K, yaw: Math.PI / 4, w: 1.75, d: 2.5 },
-  community: { x: 2.75 * CITY_K, z: 2.75 * CITY_K, yaw: Math.PI / 4, w: 1.75, d: 2.5 },
-} as const;
+/** Where the two card decks lie (stone tables at two corners of the plaza), the table size and yaw. */
+const deckSpot = ([x, z, yaw]: readonly number[]) => ({ x: x!, z: z!, yaw: yaw!, w: 0.92, d: 1.17 });
+export const DECK_SPOTS = { chance: deckSpot(BOARD_META.decks.chance), community: deckSpot(BOARD_META.decks.community) } as const;
+/** top of the deck tables (the stacks lie on them) */
+export const DECK_Y = BOARD_META.decks.chance[3]!;
 
 // ---------- character layout ----------
 //
@@ -362,26 +340,17 @@ export function arrangeOnSpace(index: number, radii: number[], area: SlotArea = 
   const r = spaceRect(index);
   const n = radii.length;
   if (n === 0) return { pts: [], scale: 1 };
-  if (r.corner && index === JAIL_INDEX && area !== 'space') {
-    const [sx, sz] = CORNER_SIGN[r.side];
-    if (area === 'jail') {
-      const c = HALF - VISIT_STRIP - JAIL_CELL / 2;
-      const a = JAIL_CELL - 0.14;
-      const { pts, scale } = packCircles(radii, a, a);
-      return { pts: pts.map(([x, z]) => [sx * c + x, sz * c + z] as Vec2), scale };
-    }
-    return arrangeVisiting(radii, sx, sz);
-  }
   if (r.corner) {
-    const a = CORNER - 0.3;
-    const { pts, scale } = packCircles(radii, a, a);
-    return {
-      pts: pts.map(([x, z]) => {
-        const [wx, wz] = localToWorld(r.side, x, z);
-        return [r.cx + wx, r.cz + wz] as Vec2;
-      }),
-      scale,
-    };
+    const [sx, sz] = CORNER_SIGN[r.side];
+    if (index === JAIL_INDEX && area === 'jail') {
+      // the basketball court along the prison's outer edge (assets/board.py corner 1)
+      const u0 = HALF - CORNER / 2 + WAY_HALF + 0.08;
+      const v0 = HALF - CORNER / 2 - WAY_HALF - 0.02;
+      const u1 = HALF - 0.1;
+      const { pts, scale } = packCircles(radii, u1 - u0 - 0.1, u1 - v0 - 0.16);
+      return { pts: pts.map(([x, z]) => [sx * (u0 + u1) / 2 + x, sz * (v0 + u1) / 2 + z] as Vec2), scale };
+    }
+    return arrangeWay(radii, sx, sz);
   }
   const aw = r.w - 0.08;
   const mid = (SIDE_Z0 + SIDE_Z1) / 2;
@@ -389,9 +358,11 @@ export function arrangeOnSpace(index: number, radii: number[], area: SlotArea = 
   return { pts: pts.map(([x, z]) => spaceLocalToWorld(index, x, z + mid)), scale };
 }
 
-/** "just visiting": along the outer L of the jail corner, the corner spot first, then alternating arms */
-function arrangeVisiting(radii: number[], sx: number, sz: number): Arrangement {
-  const m = HALF - VISIT_STRIP / 2;
+/** half width of the L-shaped way through every corner (assets/board.py path_L) */
+const WAY_HALF = 0.43;
+/** on a corner: along its L-shaped way, the corner's middle first, then alternating arms */
+function arrangeWay(radii: number[], sx: number, sz: number): Arrangement {
+  const m = HALF - CORNER / 2;
   const end = HALF - CORNER + 0.01;
   const arm = m - end;
   // distance along each arm (0 = the corner spot): place outward, the arms filled alternately
@@ -420,16 +391,11 @@ function arrangeVisiting(radii: number[], sx: number, sz: number): Arrangement {
 }
 
 /**
- * The point a character walks through on space `index` (the middle of where figures stand; the
- * outer L for the jail corner).
+ * The point a character walks through on space `index` (the middle of where figures stand; the bend
+ * of the way through a corner).
  */
 export function lanePoint(index: number): Vec2 {
   const i = ((index % 40) + 40) % 40;
-  if (i === JAIL_INDEX) {
-    const [sx, sz] = CORNER_SIGN[sideOf(i)];
-    const m = HALF - VISIT_STRIP / 2;
-    return [sx * m, sz * m];
-  }
   const r = spaceRect(i);
   if (r.corner) return [r.cx, r.cz];
   return spaceLocalToWorld(i, 0, (SIDE_BAND[0] + SIDE_BAND[1]) / 2);

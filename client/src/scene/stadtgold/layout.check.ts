@@ -1,6 +1,6 @@
 // Layout self-check (run: npx vite-node client/src/scene/stadtgold/layout.check.ts): street landmarks,
 // house strips and the city's buildings must not overlap each other.
-import { CITY_SOLIDS, HOUSE_STRIP, LANDMARK_SOLIDS, PIGGY_SOLID, hasHouseStrip, houseRow, spaceLocalToWorld, spaceRect, type Solid } from './geometry';
+import { CITY_SOLIDS, HOUSE_SOLIDS, LANDMARK_SOLIDS, PIGGY_SOLID, type Solid } from './geometry';
 
 type Box = Solid & { name: string };
 function corners(b: Box): [number, number][] {
@@ -35,12 +35,7 @@ const boxes: Box[] = [
   ...CITY_SOLIDS.map((c, k) => ({ ...c, name: `city_${k}` })),
   { ...PIGGY_SOLID, name: 'piggy' },
 ];
-for (const l of LANDMARK_SOLIDS) {
-  if (!hasHouseStrip(l.i)) continue;
-  const r = spaceRect(l.i);
-  const [x, z] = spaceLocalToWorld(l.i, 0, houseRow(l.i).z);
-  boxes.push({ x, z, hw: r.w / 2 - 0.02, hd: HOUSE_STRIP / 2, top: 1, yaw: r.yaw, name: `strip_${l.i}` });
-}
+HOUSE_SOLIDS.forEach((h, k) => boxes.push({ ...h, hw: h.hw - 0.02, name: `strip_${k}` }));
 const bad: string[] = [];
 for (let i = 0; i < boxes.length; i++)
   for (let j = i + 1; j < boxes.length; j++) {

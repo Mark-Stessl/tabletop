@@ -14,13 +14,15 @@ import propsUrl from './models/props.glb?url';
 import type { SgAnimator } from './animator';
 import type { SgLang } from './contract';
 import { cashBreakdown, money } from '../../ui/stadtgold/sg';
-import { BOARD_SIZE, CORNER, DECK_SPOTS, PRINT_Y, SPACE_W, fromViewer, isCorner, lanePoint, seatAzimuth, spaceRect } from './geometry';
+import { BOARD_SIZE, CORNER, DECK_SPOTS, DECK_Y, PRINT_Y, SPACE_W, fromViewer, isCorner, lanePoint, seatAzimuth, spaceRect } from './geometry';
 
 /** cards per deck stack and the height of one card */
 export const DECK_CARDS = 16;
 export const CARD_T = 0.0145;
 /** the decks lie on the city's plazas, a hair above the board print */
-const DECK_BASE_Y = PRINT_Y + 0.009;
+const DECK_BASE_Y = DECK_Y + 0.002;
+/** the stacks are smaller than a drawn card so they fit on the plaza's stone tables */
+const DECK_K = 0.56;
 export const DECK_TOP_Y = DECK_BASE_Y + DECK_CARDS * CARD_T;
 
 /** money sits this far from the table centre, in front of each seat, just off the board's edge */
@@ -108,7 +110,7 @@ function Deck({ deck, geo, lang }: { deck: stadtgold.DeckId; geo: THREE.BufferGe
   }, [deck]);
   return (
     <group position={[spot.x, DECK_BASE_Y, spot.z]} rotation={[0, spot.yaw, 0]}>
-      <instancedMesh ref={mesh} args={[geo, undefined, DECK_CARDS]} castShadow receiveShadow>
+      <instancedMesh ref={mesh} args={[geo, undefined, DECK_CARDS]} scale={[DECK_K, 1, DECK_K]} castShadow receiveShadow>
         <meshStandardMaterial map={tex} roughness={0.72} />
       </instancedMesh>
     </group>
