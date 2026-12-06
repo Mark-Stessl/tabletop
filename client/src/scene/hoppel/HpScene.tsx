@@ -11,14 +11,16 @@ import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { Html, OrbitControls, useGLTF } from '@react-three/drei';
 import { hoppel } from '@tabletop/shared';
 import modelUrl from './models/hoppel.glb?url';
+import realUrl from './models/hoppel_real.glb?url';
+import barkNorUrl from './textures/bark_brown_02_nor_gl_1k.jpg?url';
+import barkRoughUrl from './textures/bark_brown_02_rough_1k.jpg?url';
+import { getHpStyle, useHpStyle, type HpStyle } from './hpStyle';
 import roomUrl from './models/playroom.glb?url';
 import layout from './layout.json';
 import { play } from '../../audio/sound';
 import { CARD_H, CARD_W, cardCanvas } from './cardArt';
 import { RabbitIcon } from '../../ui/hoppel/HpIcons';
 // Poly Haven (CC0) surface detail for the sawn tops and the bark
-import barkNorUrl from './textures/bark_brown_02_nor_gl_1k.jpg?url';
-import barkRoughUrl from './textures/bark_brown_02_rough_1k.jpg?url';
 
 type View = hoppel.View;
 type GameEvent = hoppel.GameEvent;
@@ -120,17 +122,44 @@ interface Model {
 }
 const vcol = (o: THREE.MeshStandardMaterialParameters = {}) => new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.75, ...o });
 const tableMat = vcol({ roughness: 0.55 });
-const loader = new THREE.TextureLoader();
-const detail = (url: string) => {
-  const t = loader.load(url);
-  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+/** cartoon end grain over the whole stump (the tops' UVs are centred on its heart): a few big, softly wavy
+ *  painted rings and the heart */
+const endGrain = (() => {
+  const S = 1024;
+  const c = document.createElement('canvas');
+  c.width = c.height = S;
+  const g = c.getContext('2d')!;
+  g.fillStyle = '#ffffff';
+  g.fillRect(0, 0, S, S);
+  const px = 0.68 / S; // metres per pixel
+  g.strokeStyle = '#e2b77a';
+  g.lineCap = g.lineJoin = 'round';
+  for (let k = 1; k * 0.014 < 0.34; k++) {
+    g.lineWidth = 3.2;
+    g.beginPath();
+    for (let i = 0; i <= 120; i++) {
+      const t = (i / 120) * Math.PI * 2;
+      const r = (k * 0.014 + 0.0018 * Math.sin(t * 3 + k) + 0.001 * Math.sin(t * 7 + k * 2.1)) / px;
+      const x = S / 2 + Math.cos(t) * r;
+      const y = S / 2 + Math.sin(t) * r;
+      if (i === 0) g.moveTo(x, y);
+      else g.lineTo(x, y);
+    }
+    g.stroke();
+  }
+  g.fillStyle = '#d9a05a';
+  g.beginPath();
+  g.arc(S / 2, S / 2, 6, 0, Math.PI * 2);
+  g.fill();
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
   t.anisotropy = 8;
   return t;
-};
+})();
 /** sawn, weathered end grain over the whole stump (the tops' UVs are centred on its heart): uneven growth rings
  *  whose soft early wood has worn back between the hard late-wood ridges, fibres, rays, the pith and lots of drying
  *  cracks (radial checks from the heart and in from the rims, a few ring shakes); a colour map and a height map */
-const [endGrain, endGrainBump] = (() => {
+const makeRealGrain = () => {
   const S = 2048;
   const mk = () => {
     const c = document.createElement('canvas');
@@ -278,10 +307,31 @@ const [endGrain, endGrainBump] = (() => {
   t.anisotropy = 8;
   const tb = new THREE.CanvasTexture(cb);
   tb.anisotropy = 8;
-  return [t, tb];
-})();
-const topsMat = vcol({ roughness: 0.86, map: endGrain, bumpMap: endGrainBump, bumpScale: 2.2 });
-const stumpMat = vcol({ roughness: 1, roughnessMap: detail(barkRoughUrl), normalMap: detail(barkNorUrl), normalScale: new THREE.Vector2(1.2, 1.2) });
+  return [t, tb] as const;
+};
+const loader = new THREE.TextureLoader();
+const detail = (url: string) => {
+  const t = loader.load(url);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.anisotropy = 8;
+  return t;
+};
+/** the stump's wood and bark in each look (the realistic ones are only made once that look is picked) */
+const toonMats = { tops: vcol({ roughness: 0.7, map: endGrain }), stump: vcol({ roughness: 0.75 }) };
+let realMats: typeof toonMats | null = null;
+const stumpMats = (style: HpStyle) => {
+  if (style === 'toon') return toonMats;
+  if (!realMats) {
+    const [g, b] = makeRealGrain();
+    realMats = {
+      tops: vcol({ roughness: 0.86, map: g, bumpMap: b, bumpScale: 2.2 }),
+      stump: vcol({ roughness: 1, roughnessMap: detail(barkRoughUrl), normalMap: detail(barkNorUrl), normalScale: new THREE.Vector2(1.2, 1.2) }),
+    };
+  }
+  return realMats;
+};
+/** the board model in the look picked in the lobby */
+const useBoard = () => useGLTF(useHpStyle() === 'real' ? realUrl : modelUrl) as unknown as Model;
 const decoMat = vcol({ roughness: 0.75, side: THREE.DoubleSide });
 const brassMat = new THREE.MeshStandardMaterial({ color: '#c9a24a', roughness: 0.35, metalness: 0.8 });
 const knuckleGeo = new THREE.CylinderGeometry(0.0018, 0.0018, 0.008, 12).rotateX(Math.PI / 2);
@@ -386,12 +436,13 @@ function CameraRig() {
 
 // ---------- stump, lids, acorn ----------
 function Table() {
-  const { nodes } = useGLTF(modelUrl) as unknown as Model;
+  const { nodes } = useBoard();
+  const mats = stumpMats(useHpStyle());
   return (
     <group>
       <mesh geometry={nodes.hp_table!.geometry} material={tableMat} castShadow receiveShadow />
-      <mesh geometry={nodes.hp_stump!.geometry} material={stumpMat} castShadow receiveShadow />
-      <mesh geometry={nodes.hp_tops!.geometry} material={topsMat} castShadow receiveShadow />
+      <mesh geometry={nodes.hp_stump!.geometry} material={mats.stump} castShadow receiveShadow />
+      <mesh geometry={nodes.hp_tops!.geometry} material={mats.tops} castShadow receiveShadow />
       <mesh geometry={nodes.hp_deco!.geometry} material={decoMat} castShadow receiveShadow />
     </group>
   );
@@ -465,7 +516,7 @@ function SpaceNumbers() {
 
 /** a bark lid on a trap space: hinges open on its outer edge when the hole is open */
 function Lid({ space, open }: { space: number; open: boolean }) {
-  const { nodes } = useGLTF(modelUrl) as unknown as Model;
+  const { nodes } = useBoard();
   const hinge = useRef<THREE.Group>(null);
   const amt = useRef(open ? 1 : 0);
   const { pos, quat } = useMemo(() => {
@@ -518,7 +569,7 @@ function turnEase(t: number) {
 }
 
 function Acorn({ turn, now, canTurn, onTurn }: { turn: React.RefObject<AcornTurn>; now: () => number; canTurn: boolean; onTurn: () => void }) {
-  const { nodes } = useGLTF(modelUrl) as unknown as Model;
+  const { nodes } = useBoard();
   const g = useRef<THREE.Group>(null);
   const light = useRef<THREE.PointLight>(null);
   useFrame((state) => {
@@ -612,7 +663,7 @@ function Rabbit({
   const earR = useRef<THREE.Group>(null);
   const marker = useRef<THREE.Mesh>(null);
   const [hover, setHover] = useState(false);
-  const { nodes } = useGLTF(modelUrl) as unknown as Model;
+  const { nodes } = useBoard();
   const yaw = useRef(rest?.yaw ?? 0);
   const seed = useMemo(() => Math.random() * 10, []);
   useFrame((state, dt) => {
@@ -1262,7 +1313,7 @@ function Content({ game, events, eventsSeq, myId, choices, onMove, canDraw, onDr
 
 // the table and room are Draco-compressed (much smaller downloads); the decoder ships with the site
 useGLTF.setDecoderPath(import.meta.env.BASE_URL + 'draco/');
-useGLTF.preload(modelUrl);
+useGLTF.preload(getHpStyle() === 'real' ? realUrl : modelUrl);
 useGLTF.preload(roomUrl);
 
 const texs = new Map<string, THREE.CanvasTexture>();

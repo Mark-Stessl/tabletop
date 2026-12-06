@@ -9509,3 +9509,59 @@ p {
   width: 24px;
   height: 24px;
 }
+
+/* Hoppelstumpf lobby: cartoon or realistic stump */
+.hp-look {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  margin-top: 4px;
+}
+.hp-look .hpl__label {
+  margin: 0;
+}
+.hp-look__seg {
+  display: inline-flex;
+  padding: 4px;
+  border-radius: 999px;
+  background: rgba(74, 58, 50, 0.1);
+  box-shadow: inset 0 1px 2px rgba(74, 58, 50, 0.18);
+}
+.hp-look__opt {
+  position: relative;
+  height: 34px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 999px;
+  background: none;
+  color: var(--hp-ink, #4a3a32);
+  font: 800 14px/1 system-ui, sans-serif;
+  opacity: 0.7;
+  cursor: pointer;
+  transition: opacity 0.16s, transform 0.16s cubic-bezier(0.23, 1, 0.32, 1);
+}
+.hp-look__opt:hover {
+  opacity: 1;
+}
+.hp-look__opt:active {
+  transform: scale(0.96);
+}
+.hp-look__opt[data-on] {
+  opacity: 1;
+  cursor: default;
+}
+.hp-look__thumb {
+  position: absolute;
+  inset: 0;
+  border-radius: 999px;
+  background: var(--hp-paper, #fffaf1);
+  box-shadow: 0 2px 0 rgba(74, 58, 50, 0.22), 0 6px 14px -8px rgba(0, 0, 0, 0.45);
+}
+.hp-look__text {
+  position: relative;
+}
+.hp-look__opt:focus-visible {
+  outline: 2px solid #3f7d4c;
+  outline-offset: 2px;
+}

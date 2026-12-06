@@ -10,6 +10,42 @@ import { play } from '../../audio/sound';
 import { BotIcon, copyText, CrownIcon, DoorIcon, EASE_OUT, HostChip, LinkIcon, PlusIcon, XIcon } from '../common';
 import { RabbitIcon } from './HpIcons';
 import { StumpSide } from './HpRules';
+import { setHpStyle, useHpStyle, type HpStyle } from '../../scene/hoppel/hpStyle';
+
+const LOOKS: { id: HpStyle; label: string; hint: string }[] = [
+  { id: 'toon', label: 'Cartoon', hint: 'Bunt und lädt schnell' },
+  { id: 'real', label: 'Realistisch', hint: 'Detailreich, lädt länger' },
+];
+
+/** how the stump looks on this device: cartoon or realistic (the board behind the lobby switches right away) */
+function LookSwitch() {
+  const look = useHpStyle();
+  return (
+    <div className="hp-look">
+      <span className="hpl__label">Aussehen</span>
+      <div className="hp-look__seg" role="radiogroup" aria-label="Aussehen des Baumstumpfs">
+        {LOOKS.map((l) => (
+          <button
+            key={l.id}
+            role="radio"
+            aria-checked={look === l.id}
+            title={l.hint}
+            className="hp-look__opt"
+            data-on={look === l.id || undefined}
+            onClick={() => {
+              if (look === l.id) return;
+              play('click');
+              setHpStyle(l.id);
+            }}
+          >
+            {look === l.id && <motion.span layoutId="hp-look-thumb" className="hp-look__thumb" transition={{ type: 'spring', duration: 0.35, bounce: 0.2 }} />}
+            <span className="hp-look__text">{l.label}</span>
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
 
 interface Props {
   room: RoomInfo;
@@ -138,6 +174,8 @@ export function HpLobby({ room, seats, playerId, isHost, hostTab, onAddBot, onRe
             );
           })}
         </ul>
+
+        <LookSwitch />
 
         <div className="hpl__footer">
           {isHost ? (
