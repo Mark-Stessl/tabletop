@@ -186,6 +186,11 @@ export function SgGame({ room, sg, sgError, myId, isHost, hostTab, onAction, onA
   const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
   const flush = useCallback((force = false) => {
     if (animatingRef.current && !force) return;
+    // my card still lies on its deck waiting for my click: keep everything back until I have drawn it
+    if (cardReveal.waiting) {
+      timers.current.push(setTimeout(() => flush(force), 1500));
+      return;
+    }
     const q = queue.current;
     queue.current = [];
     q.forEach((f) => f());
@@ -301,6 +306,17 @@ export function SgGame({ room, sg, sgError, myId, isHost, hostTab, onAction, onA
         case 'moved':
           landed = ev.to;
           break;
+        case 'rentWaived': {
+          // house rule: no rent while the owner sits in the Tower – say so, or it looks like a bug
+          const b: Banner = {
+            kind: 'jail',
+            title: 'Keine Miete',
+            line: `${ev.owner === myId ? 'Du sitzt' : `${playerName(game, seats, ev.owner)} sitzt`} im Turm · ${sp(ev.space)} ist frei`,
+            ...who(ev.owner),
+          };
+          defer(() => banners.push(b));
+          break;
+        }
         case 'paid': {
           const label = PAY_LABEL[ev.reason];
           if (!label || ev.amount <= 0) break;

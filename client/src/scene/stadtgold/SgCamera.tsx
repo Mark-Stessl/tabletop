@@ -334,7 +334,8 @@ export function SgCamera({
 
   // attic: the zoom range follows the current angle so the camera never leaves the free space;
   // angles so low that the board could no longer be seen from inside are blocked
-  const lastAngles = useRef({ polar: NaN, az: NaN });
+  const lastAngles = useRef({ polar: NaN, az: NaN, d: NaN });
+  const tiltSph = useMemo(() => new THREE.Spherical(), []);
   // props re-applied on a re-render (resize) override the dynamic limits: recompute them
   useLayoutEffect(() => {
     lastAngles.current.polar = NaN;
@@ -342,15 +343,18 @@ export function SgCamera({
   const dirTmp = useMemo(() => new THREE.Vector3(), []);
   useFrame(() => {
     const c = controls.current;
-    if (!room || !c || fly.current || freeView) return;
+    // (not while the camera glides along with a walking figure: that zoom is its own)
+    if (!room || !c || fly.current || freeView || beforeZoom.current) return;
     const polar = c.getPolarAngle();
     const az = c.getAzimuthalAngle();
     const prev = lastAngles.current;
     // near straight down the azimuth is numerically unstable: ignore its jitter there (top view twitch)
     const azMoved = polar > 0.15 && Math.abs(az - prev.az) > 1e-3;
-    if (Math.abs(polar - prev.polar) < 1e-3 && !azMoved && !Number.isNaN(prev.polar)) return;
+    const d = c.getDistance();
+    if (Math.abs(polar - prev.polar) < 1e-3 && Math.abs(d - prev.d) < 1e-3 && !azMoved && !Number.isNaN(prev.polar)) return;
     prev.polar = polar;
     prev.az = az;
+    prev.d = d;
     const rangeAt = (p: number) =>
       atticRange(c.target, dirTmp.set(Math.sin(p) * Math.sin(az), Math.cos(p), Math.sin(p) * Math.cos(az)));
     // an angle is usable when the camera can stand back far enough to see the board (or at least
@@ -372,10 +376,27 @@ export function SgCamera({
       mp = lo;
     }
     c.maxPolarAngle = mp;
-    const [tMin, tMax] = rangeAt(Math.min(polar, mp));
+    let [tMin, tMax] = rangeAt(Math.min(polar, mp));
+    // zooming in from a low angle would dip below the chair backs: tilt up just enough instead of
+    // refusing to zoom (the camera rises along with the zoom)
+    if (d < tMin - 1e-3) {
+      let lo = minPolar;
+      let hi = Math.min(polar, mp);
+      for (let i = 0; i < 14; i++) {
+        const mid = (lo + hi) / 2;
+        if (rangeAt(mid)[0] <= d) lo = mid;
+        else hi = mid;
+      }
+      tiltSph.setFromVector3(camera.position.clone().sub(c.target));
+      tiltSph.phi = lo;
+      camera.position.copy(c.target).add(new THREE.Vector3().setFromSpherical(tiltSph));
+      [tMin, tMax] = rangeAt(lo);
+      prev.polar = lo;
+    }
     c.maxDistance = Math.max(0.5, Math.min(dist * zoom[1], tMax));
-    // never push the camera outward by itself when the user tilts (only limit zooming further in)
-    c.minDistance = Math.min(Math.max(freeView ? FLY_D * 0.5 : dist * zoom[0], tMin), c.maxDistance, c.getDistance());
+    // the closest zoom is the one seen from straight above; lower angles tilt up when zooming past theirs
+    const floorMin = freeView ? FLY_D * 0.5 : dist * zoom[0];
+    c.minDistance = Math.min(Math.max(floorMin, rangeAt(minPolar)[0]), c.maxDistance);
   });
 
   // preset views: fly camera + target there in ~0.9 s. 'follow' keeps the target on the active

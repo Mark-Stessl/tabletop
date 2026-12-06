@@ -9,6 +9,8 @@ const listeners = new Set<Listener>();
 export const cardReveal = {
   /** the flat card is on screen */
   open: false,
+  /** my own card is due and waits on its deck for my click: nothing else may pop up meanwhile */
+  waiting: false,
   reveal(deck: string, cardId: string) {
     listeners.forEach((f) => f(deck, cardId));
   },

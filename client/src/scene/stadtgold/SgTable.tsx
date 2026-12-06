@@ -656,18 +656,39 @@ function deedFace(sp: stadtgold.Space, level: number, owned: number, mortgaged: 
   }
   foot.forEach((t, i) => x.fillText(t, W / 2, yb + 34 + i * 34, W - 60));
   if (mortgaged) {
-    x.fillStyle = 'rgba(60, 55, 50, 0.55)';
+    x.fillStyle = 'rgba(60, 55, 50, 0.45)';
     x.fillRect(0, 0, W, H);
-    x.save();
-    x.translate(W / 2, H / 2);
-    x.rotate(-0.5);
-    x.strokeStyle = '#d2463a';
-    x.lineWidth = 9;
-    x.strokeRect(-180, -44, 360, 88);
-    x.fillStyle = '#ffffff';
-    x.font = 'bold 46px Georgia, serif';
-    x.fillText(de ? 'HYPOTHEK' : 'MORTGAGED', 0, 4);
-    x.restore();
+    // the same crossed barrier tapes as on the board
+    const ang = Math.atan2(H - 60, W - 60);
+    const len = Math.hypot(W - 60, H - 60);
+    const tw = 62;
+    for (const sd of [1, -1]) {
+      x.save();
+      x.translate(W / 2, H / 2);
+      x.rotate(sd * ang);
+      x.beginPath();
+      x.rect(-len / 2, -tw / 2, len, tw);
+      x.clip();
+      x.fillStyle = '#f4ecd8';
+      x.fillRect(-len / 2, -tw / 2, len, tw);
+      x.fillStyle = '#b3242b';
+      for (let k = -len / 2 - tw; k < len / 2; k += 34) {
+        x.beginPath();
+        x.moveTo(k, tw / 2);
+        x.lineTo(k + 17, tw / 2);
+        x.lineTo(k + 17 + tw, -tw / 2);
+        x.lineTo(k + tw, -tw / 2);
+        x.fill();
+      }
+      x.font = '900 30px Georgia, serif';
+      const word = de ? 'HYPOTHEK' : 'MORTGAGED';
+      const bw = x.measureText(word).width + 24;
+      x.fillStyle = '#1b1410';
+      x.fillRect(-bw / 2, -tw / 2 + 8, bw, tw - 16);
+      x.fillStyle = '#f6d675';
+      x.fillText(word, 0, 2);
+      x.restore();
+    }
   }
   const t = new THREE.CanvasTexture(c);
   t.colorSpace = THREE.SRGBColorSpace;

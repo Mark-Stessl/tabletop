@@ -560,11 +560,12 @@ export function drawCardFace(c: HTMLCanvasElement, look: CardLook, card: stadtgo
   for (; size >= 24; size -= 2) {
     x.font = `600 ${size}px Georgia, serif`;
     lines = wrap(x, text, R - L - 60);
-    if (lines.length * size * 1.22 <= room) break;
+    // every line must fit across too (a long word like "Schornsteinfeger-Rechnung:" cannot wrap)
+    if (lines.length * size * 1.22 <= room && lines.every((l) => x.measureText(l).width <= R - L - 60)) break;
   }
   const lh = size * 1.22;
   const y0 = textTop + room / 2 - ((lines.length - 1) * lh) / 2;
-  lines.forEach((l, i) => x.fillText(l, W / 2, y0 + i * lh));
+  lines.forEach((l, i) => x.fillText(l, W / 2, y0 + i * lh, R - L - 40));
   // footer on the lacquer
   x.fillStyle = gd;
   spaced(x, `STADTGOLD  ·  Nr. ${String(index + 1).padStart(2, '0')}`, W / 2, H - 70, 'bold 22px Georgia, serif', 5, W - 220);

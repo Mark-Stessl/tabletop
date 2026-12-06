@@ -41,6 +41,7 @@ import {
   type TrackSample,
 } from './characters/runtime/path';
 import { play } from '../../audio/sound';
+import { cardReveal } from './cardReveal';
 
 export type { MotionProfile } from './characters/runtime/resolve';
 
@@ -345,7 +346,7 @@ type Step =
   | { kind: 'cardWait'; player: string; deck: stadtgold.DeckId };
 
 /** how long the local player's deck waits for a click before the card is drawn anyway */
-const CARD_WAIT_MINE_MS = 15000;
+const CARD_WAIT_MINE_MS = 10 * 60_000;   // practically never: my card is drawn by my click
 const CARD_WAIT_OTHERS_MS = 1500;
 
 /** coins flying from payer to payee (bank / pot = board centre) */
@@ -517,6 +518,7 @@ export class SgAnimator {
       this.queue = [];
       this.current = null;
       this.cardWait = null;
+      cardReveal.waiting = false;
       this.applyTruth(truth, false);
       return;
     }
@@ -954,6 +956,7 @@ export class SgAnimator {
       case 'cardWait': {
         const mine = !!this.localId && step.player === this.localId && this.view.has(step.player);
         this.cardWait = { player: step.player, deck: step.deck, start: t, mine };
+        cardReveal.waiting = mine;
         return t + (mine ? CARD_WAIT_MINE_MS : CARD_WAIT_OTHERS_MS * this.speed);
       }
       case 'move':
@@ -1075,7 +1078,7 @@ export class SgAnimator {
   }
 
   private finish(step: Step) {
-    if (step.kind === 'cardWait') this.cardWait = null;
+    if (step.kind === 'cardWait') (this.cardWait = null), (cardReveal.waiting = false);
     if (step.kind === 'dice') {
       this.diceShown = step.dice;
       this.onDiceSettled?.(step.dice);

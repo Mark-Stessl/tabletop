@@ -1,11 +1,12 @@
 // Computer players for Stadtgold. Pure: given a state, which bot must act and what it does.
 // Plays a sensible, cautious game: buys when it keeps a cash reserve, bids up to ~80 % of the list
-// price, builds evenly on full groups when rich, never trades (declines every offer).
+// price, builds evenly on full groups when rich, and accepts trade offers that are worth more to it than
+// what it gives (a colour group it completes counts extra, handing someone else a full group costs extra).
 
 import { isOwnable } from './board';
 import { getBoard } from './boards';
 import { getPlayer, legalActions, unmortgageCost } from './engine';
-import type { ActionDraft, LegalAction, State } from './types';
+import type { ActionDraft, LegalAction, State, Trade, TradeSide } from './types';
 
 /** cash a bot keeps after buying / bidding / building */
 const BUY_RESERVE = 200;
@@ -40,6 +41,14 @@ export function botAction(s: State, id: string): ActionDraft | null {
   const has = (t: LegalAction['type']) => legal.some((a) => a.type === t);
   const board = getBoard(s.boardId);
 
+  // an offer to me: take it when it pays off, otherwise say no
+  const offer = s.trades.find((t) => t.to === id);
+  if (offer) {
+    const accept = find('acceptTrade').find((a) => a.tradeId === offer.id);
+    if (accept && tradeGain(s, id, offer) > 0) return { type: 'acceptTrade', tradeId: offer.id };
+    const decline = find('declineTrade').find((a) => a.tradeId === offer.id) ?? find('declineTrade')[0];
+    if (decline) return strip(decline);
+  }
   const decline = find('declineTrade')[0];
   if (decline) return strip(decline);
 
@@ -104,4 +113,58 @@ export function botAction(s: State, id: string): ActionDraft | null {
 function mortgageOf(s: State, space: number): number {
   const sp = getBoard(s.boardId).spaces[space];
   return isOwnable(sp) ? sp.mortgage : 0;
+}
+
+/** what the spaces in `spaces` are worth to `who` (a full colour group is worth much more) */
+function holdingValue(s: State, who: string, spaces: Set<number>): number {
+  const board = getBoard(s.boardId);
+  let v = 0;
+  const groups = new Map<string, { have: number; total: number; price: number }>();
+  for (const sp of board.spaces) {
+    if (!isOwnable(sp)) continue;
+    const key = sp.kind === 'property' ? sp.group : sp.kind;
+    const g = groups.get(key) ?? { have: 0, total: 0, price: 0 };
+    g.total++;
+    if (spaces.has(sp.index)) {
+      g.have++;
+      g.price += sp.price;
+      v += s.mortgaged[sp.index] ? sp.price - sp.mortgage * 1.1 : sp.price;
+    }
+    groups.set(key, g);
+  }
+  for (const [key, g] of groups) {
+    if (g.have < 2) continue;
+    const full = g.have === g.total;
+    // a complete street group can be built on: worth about double; stations / works add up too
+    if (key === 'station' || key === 'utility') v += g.price * 0.25 * (g.have - 1);
+    else v += full ? g.price * 1.0 : g.price * 0.2;
+  }
+  return v;
+}
+
+const sideCash = (t: TradeSide) => t.cash + t.jailCards * 50;
+
+/**
+ * How much bot `id` gains by accepting `t` (offered to it), in Taler, after a small margin: its own
+ * holdings before vs after, plus what the other player gains in groups (that counts against it).
+ */
+export function tradeGain(s: State, id: string, t: Trade): number {
+  const other = t.from;
+  const own = (who: string) => new Set(s.owners.flatMap((o, i) => (o === who ? [i] : [])));
+  const mine = own(id);
+  const theirs = own(other);
+  const mineAfter = new Set([...mine].filter((i) => !t.get.spaces.includes(i)).concat(t.give.spaces));
+  const theirsAfter = new Set([...theirs].filter((i) => !t.give.spaces.includes(i)).concat(t.get.spaces));
+  const myGain = holdingValue(s, id, mineAfter) - holdingValue(s, id, mine) + sideCash(t.give) - sideCash(t.get);
+  // the other side's group bonus beyond the plain land they get is a threat to me
+  const theirLand = t.get.spaces.reduce((v, i) => {
+    const sp = getBoard(s.boardId).spaces[i];
+    return v + (isOwnable(sp) ? sp.price : 0);
+  }, 0);
+  const theirBonus = holdingValue(s, other, theirsAfter) - holdingValue(s, other, theirs) - theirLand;
+  const me = getPlayer(s, id);
+  // never trade itself into having no cash cushion
+  if (!me || me.cash - t.get.cash < BID_RESERVE / 2) return -1;
+  const margin = 20 + 0.05 * (sideCash(t.get) + theirLand);
+  return myGain - Math.max(0, theirBonus) * 0.8 - margin;
 }

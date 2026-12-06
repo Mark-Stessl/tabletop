@@ -573,8 +573,13 @@ function SpaceDecor({ index, animator, color, token, mortgaged, level, name, lan
   const tapes = useRef<THREE.Group>(null);
   const tapeMat = useMemo(() => new THREE.MeshStandardMaterial({ map: tapeTexture(lang), roughness: 0.55, side: THREE.DoubleSide }), [lang]);
   useEffect(() => () => tapeMat.dispose(), [tapeMat]);
-  const tapeLen = Math.hypot(r.w, r.d) * 0.9;
-  const tapeAng = Math.atan2(r.d, r.w);
+  // the tapes run corner to corner and end inside the space (a strip along a diagonal is cut short
+  // by its own width)
+  const TAPE_W = 0.22 * MODEL_S;
+  const tw = r.w - 0.4;
+  const td = r.d - 0.4;
+  const tapeLen = Math.hypot(tw, td) - TAPE_W * Math.max(td / tw, tw / td);
+  const tapeAng = Math.atan2(td, tw);
   const ownerSign = useRef<THREE.Group>(null);
   const confetti = useRef<THREE.InstancedMesh>(null);
   const shock = useRef<THREE.Mesh>(null);
@@ -842,7 +847,7 @@ function SpaceDecor({ index, animator, color, token, mortgaged, level, name, lan
       <group ref={tapes} position={[0, PRINT_Y + 0.07, 0]} visible={false}>
         {[1, -1].map((sd, k) => (
           <mesh key={sd} material={tapeMat} rotation={[-Math.PI / 2, 0, sd * tapeAng]} position={[0, k * 0.012, 0]} castShadow>
-            <planeGeometry args={[tapeLen, 0.3 * MODEL_S]} />
+            <planeGeometry args={[tapeLen, TAPE_W]} />
           </mesh>
         ))}
       </group>

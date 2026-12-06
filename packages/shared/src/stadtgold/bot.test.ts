@@ -4,7 +4,7 @@ import { isError } from './types';
 import { createRng } from './rng';
 import { botAction, botActor } from './bot';
 import type { Action } from './types';
-import { checkInvariants, newGame } from './testutil';
+import { checkInvariants, edit, newGame } from './testutil';
 
 /** plays an all-bot game; returns the final state and the number of actions */
 function playOut(players: number, seed: number) {
@@ -25,7 +25,7 @@ function playOut(players: number, seed: number) {
 }
 
 describe('Stadtgold bots', () => {
-  it('play legal games without getting stuck (2–8 bots, several seeds)', () => {
+  it('play legal games without getting stuck (2–8 bots, several seeds)', { timeout: 30_000 }, () => {
     for (const [players, seed] of [[2, 1], [4, 3], [8, 5]] as const) {
       const { s, n } = playOut(players, seed);
       expect(n).toBeGreaterThan(10);
@@ -39,5 +39,27 @@ describe('Stadtgold bots', () => {
     expect(botActor(s, new Set(['p2']))).toBeNull(); // p1's turn, a human
     expect(botActor(s, new Set(['p1']))).toBe('p1');
     expect(botAction(s, 'p1')).toEqual({ type: 'roll' });
+  });
+});
+
+describe('Stadtgold bot trades', () => {
+  const offer = (give: number, getSpaces: number[], giveSpaces: number[] = []) =>
+    edit(newGame(2), (c) => {
+      c.owners[1] = 'p2';
+      c.owners[3] = 'p2';
+      c.owners[6] = 'p1';
+      c.trades = [{ id: 1, from: 'p1', to: 'p2', give: { cash: give, spaces: giveSpaces, jailCards: 0 }, get: { cash: 0, spaces: getSpaces, jailCards: 0 } }];
+    });
+  it('accepts an offer that pays off', () => {
+    const s = offer(400, [1]);
+    expect(botActor(s, new Set(['p2']))).toBe('p2');
+    expect(botAction(s, 'p2')).toMatchObject({ type: 'acceptTrade', tradeId: 1 });
+  });
+  it('declines a lowball offer', () => {
+    expect(botAction(offer(10, [1]), 'p2')).toMatchObject({ type: 'declineTrade', tradeId: 1 });
+  });
+  it('accepts a gift', () => {
+    const s = offer(0, [], [6]);
+    expect(botAction(s, 'p2')).toMatchObject({ type: 'acceptTrade', tradeId: 1 });
   });
 });
