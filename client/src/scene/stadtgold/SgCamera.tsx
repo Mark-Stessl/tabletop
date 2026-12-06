@@ -25,7 +25,7 @@ const SEAT_POINTS: Vec3[] = [
   [-B, 0, B],
   [B, 0, B],
   // my banker's tray, deeds and dice tray in front of the board
-  [-4.5, 0, B + 4.6],
+  [-7.5, 0, B + 4.6],
   [11.8, 0, B + 6.1],
   [-HALF, TOP, -HALF],
   [HALF, TOP, -HALF],
@@ -55,7 +55,7 @@ function clearOfBuildings(p: THREE.Vector3): boolean {
   return moved;
 }
 /** how low (polar angle) the camera swings while it follows a walking figure: a cinematic street view */
-const ARRIVE_POLAR = 0.98;
+const ARRIVE_POLAR = 1.1;
 /** preview: the board's corner circle, so every angle fits while it turns */
 const ORBIT_POINTS: Vec3[] = Array.from({ length: 16 }, (_, i) => {
   const a = (i / 16) * Math.PI * 2;
@@ -393,7 +393,7 @@ export function SgCamera({
     if (view === 'follow' || view === 'mine') {
       const p = view === 'mine' ? minePos?.() : followPos?.();
       const tTo = p ? new THREE.Vector3(p.x, TARGET_Y, p.z) : c.target.clone();
-      startFly(tTo.clone().add(camera.position.clone().sub(c.target).setLength(dist * 0.42)), tTo);
+      startFly(tTo.clone().add(camera.position.clone().sub(c.target).setLength(dist * 0.26)), tTo);
       return;
     }
     const pose = cameraPresetPose(view, { azimuth, target, fitDist: dist, defaultPolar: Math.PI / 2 - elev, room });
@@ -624,7 +624,7 @@ export function SgCamera({
 
   const follow = useMemo(() => new THREE.Vector3(), []);
   /** camera pose before an automatic move-zoom, restored afterwards */
-  const beforeZoom = useRef<{ pos: THREE.Vector3; target: THREE.Vector3 } | null>(null);
+  const beforeZoom = useRef<{ pos: THREE.Vector3; target: THREE.Vector3; minD: number } | null>(null);
   const sph = useMemo(() => new THREE.Spherical(), []);
   useFrame((_, rawDt) => {
     const c = controls.current;
@@ -652,7 +652,7 @@ export function SgCamera({
     // while a figure walks (not in free mode): glide closer and keep it in the middle
     const mover = view !== 'free' && autoZoom ? moverPos?.() : null;
     const track = mover ?? (view === 'follow' ? followPos?.() : null);
-    if (mover && !beforeZoom.current) beforeZoom.current = { pos: camera.position.clone(), target: c.target.clone() };
+    if (mover && !beforeZoom.current) beforeZoom.current = { pos: camera.position.clone(), target: c.target.clone(), minD: c.minDistance };
     if (track) {
       // soft, unhurried follow: the figure drifts into the middle rather than being yanked there
       const k = 1 - Math.exp(-dt * 2.2);
@@ -661,7 +661,9 @@ export function SgCamera({
       camera.position.add(follow);
       if (mover) {
         const off = camera.position.clone().sub(c.target);
-        const want = Math.max(c.minDistance, dist * 0.38);
+        // close behind the figure, like a camera crew walking along
+        const want = dist * 0.2;
+        c.minDistance = Math.min(c.minDistance, want);
         sph.setFromVector3(off);
         sph.radius += (want - sph.radius) * k * 0.8;
         // swing lower for a street-level look (only ever down, never above the allowed limit)
@@ -675,7 +677,9 @@ export function SgCamera({
       // arrived: back to the view from before the walk
       const b = beforeZoom.current;
       beforeZoom.current = null;
+      c.minDistance = b.minD;
       if (view !== 'follow') startFly(b.pos, b.target);
+      else startFly(c.target.clone().add(camera.position.clone().sub(c.target).setLength(Math.max(b.minD, c.getDistance()))), c.target.clone());
     }
   });
 

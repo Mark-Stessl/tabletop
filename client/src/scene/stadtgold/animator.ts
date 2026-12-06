@@ -346,7 +346,7 @@ type Step =
 
 /** how long the local player's deck waits for a click before the card is drawn anyway */
 const CARD_WAIT_MINE_MS = 15000;
-const CARD_WAIT_OTHERS_MS = 1100;
+const CARD_WAIT_OTHERS_MS = 1500;
 
 /** coins flying from payer to payee (bank / pot = board centre) */
 export interface CoinFx {
@@ -362,6 +362,8 @@ export interface CardFx {
   cardId: string;
   start: number;
   ms: number;
+  /** someone else drew it: it is held up over the deck for a moment before it comes to me */
+  held: boolean;
 }
 const COIN_MS = 1150;
 // the card's flight from the deck to the camera; the big flat card then takes over (cardReveal.ts)
@@ -850,8 +852,9 @@ export class SgAnimator {
         case 'cardDrawn':
           steps.push({ kind: 'cardWait', player: e.player, deck: e.deck });
           fx((t) => {
-            const ms = CARD_MS * this.speed;
-            this.cardFx = { deck: e.deck, cardId: e.cardId, start: t, ms };
+            const held = e.player !== this.localId;
+            const ms = CARD_MS * (held ? 2.2 : 1) * this.speed;
+            this.cardFx = { deck: e.deck, cardId: e.cardId, start: t, ms, held };
             play('card');
             return t + ms;
           });

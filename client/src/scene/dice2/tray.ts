@@ -1,11 +1,10 @@
 // The dice tray: a felt-lined walnut box on the table in front of the player whose turn it is, to the
-// right of their money (left where the right side would run off the table's rounded corner). The dice
+// right of their money. The dice
 // are thrown into it and come to rest in it; when the turn passes they slide over to the next
 // player's tray. The physics walls, the hand and the automatic gesture all use the current tray.
 
 import * as THREE from 'three';
 import { BOARD_SIZE, seatSpot } from '../stadtgold/geometry';
-import { TABLE } from '../stadtgold/room/dims';
 
 /** inner half size (along the seat's edge / towards the board), rim height and thickness */
 export const TRAY = { hw: 4.0, hd: 2.7, rim: 0.38, wall: 0.18 } as const;
@@ -20,20 +19,11 @@ export interface Tray {
   yaw: number;
 }
 
-/** is world (x, z) at least `m` inside the rounded table top? */
-function onTable(x: number, z: number, m: number): boolean {
-  const h = TABLE.size / 2 - m;
-  const r = Math.max(0.01, TABLE.radius - m);
-  const qx = Math.max(Math.abs(x) - (h - r), 0);
-  const qz = Math.max(Math.abs(z) - (h - r), 0);
-  return Math.abs(x) <= h && Math.abs(z) <= h && Math.hypot(qx, qz) <= r;
-}
-
 export function trayAt(az: number): Tray {
   const s = seatSpot(az, TRAY_R);
   const at = (side: number) => ({ x: s.x + Math.cos(s.yaw) * side, z: s.z - Math.sin(s.yaw) * side, yaw: s.yaw });
-  const right = at(TRAY_SIDE);
-  return onTable(right.x, right.z, Math.hypot(TRAY.hw, TRAY.hd) + 0.3) ? right : at(-TRAY_SIDE);
+  // always to the player's right; the deeds grow to the left of the money, so nothing lies under it
+  return at(TRAY_SIDE);
 }
 
 /** the tray the dice are thrown into now (set every frame by SgDice) */

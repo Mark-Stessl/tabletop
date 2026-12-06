@@ -55,7 +55,7 @@ export function SgFx({ animator, boardId, lang }: { animator: SgAnimator; boardI
   useEffect(() => () => (backs.chance.dispose(), backs.community.dispose()), [backs]);
   const faceMat = useRef<THREE.MeshBasicMaterial>(null);
   const backMat = useRef<THREE.MeshBasicMaterial>(null);
-  const cs = useRef({ fx: null as SgAnimator['cardFx'], phase: 'idle' as 'idle' | 'out' | 'wait' | 'back', t0: 0, ms: 1, seen: false, deck: 'chance' as stadtgold.DeckId });
+  const cs = useRef({ fx: null as SgAnimator['cardFx'], phase: 'idle' as 'idle' | 'out' | 'wait' | 'back', t0: 0, ms: 1, held: false, seen: false, deck: 'chance' as stadtgold.DeckId });
 
   useFrame(() => {
     const now = animator.clock;
@@ -99,6 +99,7 @@ export function SgFx({ animator, boardId, lang }: { animator: SgAnimator; boardI
       s.phase = 'out';
       s.t0 = f.start;
       s.ms = f.ms;
+      s.held = f.held;
       s.seen = false;
       s.deck = f.deck;
       setFace(f.deck, f.cardId);
@@ -118,13 +119,23 @@ export function SgFx({ animator, boardId, lang }: { animator: SgAnimator; boardI
       qB.copy(camera.quaternion).multiply(flipY);
       // first a short lift and half turn above the deck, then the flight
       vC.copy(vA).setY(vA.y + 1.1);
-      if (u < 0.3) {
-        const k = ease(u / 0.3);
+      // someone else's card: lifted, then held up over the deck (it sways in their hand) before it flies
+      const lift = s.held ? 0.16 : 0.3;
+      const hold = s.held ? 0.58 : 0.3;
+      if (u < lift) {
+        const k = ease(u / lift);
         g.position.lerpVectors(vA, vC, k);
         g.quaternion.copy(qA);
         g.rotateZ(Math.sin(k * Math.PI) * 0.25);
+      } else if (u < hold) {
+        const k = (u - lift) / (hold - lift);
+        g.position.copy(vC);
+        g.position.y += Math.sin(k * Math.PI) * 0.35;
+        g.quaternion.copy(qA);
+        g.rotateX(-Math.sin(k * Math.PI) * 0.5);
+        g.rotateZ(Math.sin(k * Math.PI * 2) * 0.12);
       } else {
-        const k = ease((u - 0.3) / 0.7);
+        const k = ease((u - hold) / (1 - hold));
         g.position.lerpVectors(vC, vB, k);
         g.position.y += Math.sin(Math.PI * k) * 0.4;
         g.quaternion.slerpQuaternions(qA, qB, k);
@@ -240,7 +251,8 @@ function DeckCue({ animator, lang }: { animator: SgAnimator; lang: SgLang }) {
   useFrame(() => {
     const g = group.current;
     const w = animator.cardWait;
-    if (label.current) label.current.style.display = w?.mine ? '' : 'none';
+    if (label.current) label.current.style.display = w ? '' : 'none';
+    if (label.current && w) label.current.textContent = w.mine ? (lang === 'de' ? 'Karte ziehen!' : 'Draw a card!') : lang === 'de' ? 'zieht eine Karte …' : 'is drawing a card …';
     if (!g) return;
     if (!w) {
       g.visible = false;

@@ -523,20 +523,8 @@ export function SgGame({ room, sg, sgError, myId, isHost, hostTab, onAction, onA
         />
       </div>
 
-      {cam.view !== 'free' && (
-        <div className="sg-back-to-figure">
-          <button type="button" className="btn btn--sm glass" onClick={() => setCam((c) => ({ view: 'free', n: c.n + 1 }))}>
-            Freie Kamera
-            <kbd>C</kbd>
-          </button>
-        </div>
-      )}
       {cam.view === 'free' && (
         <div className="sg-back-to-figure">
-          <button type="button" className="btn btn--sm glass" onClick={() => setCam((c) => ({ view: 'follow', n: c.n + 1 }))}>
-            Zurück zur Figur
-            <kbd>C</kbd>
-          </button>
           {freeHint ? (
             <div className="sg-free-guide" role="note" aria-label="Freie Kamera steuern">
               <div className="sg-free-guide__head">
@@ -573,12 +561,25 @@ export function SgGame({ room, sg, sgError, myId, isHost, hostTab, onAction, onA
             </span>
           )}
           {hostTab && <HostChip />}
+          <button
+            type="button"
+            className="btn btn--sm sg-cam-btn"
+            aria-pressed={cam.view === 'free'}
+            onClick={() => setCam((c) => ({ view: c.view === 'free' ? 'follow' : 'free', n: c.n + 1 }))}
+            title={cam.view === 'free' ? 'Zurück zur Figur (C)' : 'Freie Kamera (C)'}
+          >
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+              <path d="M3 8a2 2 0 0 1 2-2h2l2-2h6l2 2h2a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />
+              <circle cx="12" cy="12.5" r="3.5" />
+            </svg>
+            <span className="sg-cam-btn__label">{cam.view === 'free' ? 'Zur Figur' : 'Freie Kamera'}</span>
+            <kbd>C</kbd>
+          </button>
           <SoundToggle />
           <LeaveButton onLeave={onLeave} confirm={game.phase !== 'gameOver'} />
         </div>
 
         <nav className="sg-dock-tabs glass" aria-label="Bereiche">
-          <DockTab id="assets" dock={dock} onClick={() => (dock === 'assets' ? setDock(null) : openAssets(myId ?? assetsFor))} label="Besitz" icon={<WalletIcon />} />
           <DockTab id="trade" dock={dock} onClick={() => toggleDock('trade')} label="Handel" icon={<SwapIcon />} badge={incoming} />
           <DockTab id="view" dock={dock} onClick={() => toggleDock('view')} label="Ansicht" icon={<EyeIcon />} />
           <DockTab id="history" dock={dock} onClick={() => toggleDock('history')} label="Verlauf" icon={<ListIcon />} />
@@ -741,14 +742,6 @@ function DockTab({ id, dock, onClick, label, icon, badge = 0 }: { id: Dock; dock
 
 
 const ic = { width: 18, height: 18, viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', strokeWidth: 2, strokeLinecap: 'round', strokeLinejoin: 'round', 'aria-hidden': true } as const;
-function WalletIcon() {
-  return (
-    <svg {...ic}>
-      <path d="M4 7h14a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V7Zm0 0 2-3h11v3" />
-      <path d="M16 13.5h.01" />
-    </svg>
-  );
-}
 function SwapIcon() {
   return (
     <svg {...ic}>

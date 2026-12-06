@@ -18,6 +18,7 @@ import { useFrame, useThree } from '@react-three/fiber';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { stadtgold } from '@tabletop/shared';
 import type { SgAnimator } from './animator';
+import type { SgLang } from './contract';
 import { COLOR_BAR, GARDEN_Z, LANDMARK_SOLIDS, MODEL_S, PRINT_Y, SPACE_W, houseRow, spaceRect } from './geometry';
 import { BOARD_LIFT, boardMaterials, cloneMaterial, partMeshes, useBoardNodes, type Kind } from './boardModel';
 
@@ -165,6 +166,44 @@ function BuiltModel({ part }: { part: 'house' | 'hotel' }) {
       ))}
     </>
   );
+}
+
+/** red and ivory barrier tape with HYPOTHEK / MORTGAGED printed along it (shared by every space) */
+const tapeTex: Partial<Record<SgLang, THREE.CanvasTexture>> = {};
+function tapeTexture(lang: SgLang): THREE.CanvasTexture {
+  const hit = tapeTex[lang];
+  if (hit) return hit;
+  const c = document.createElement('canvas');
+  c.width = 1024;
+  c.height = 64;
+  const x = c.getContext('2d')!;
+  x.fillStyle = '#f4ecd8';
+  x.fillRect(0, 0, 1024, 64);
+  x.fillStyle = '#b3242b';
+  for (let i = -2; i < 40; i++) {
+    x.beginPath();
+    x.moveTo(i * 32, 64);
+    x.lineTo(i * 32 + 16, 64);
+    x.lineTo(i * 32 + 48, 0);
+    x.lineTo(i * 32 + 32, 0);
+    x.fill();
+  }
+  const word = lang === 'de' ? 'HYPOTHEK' : 'MORTGAGED';
+  x.font = '900 34px Georgia, serif';
+  x.textAlign = 'center';
+  x.textBaseline = 'middle';
+  for (const cx of [256, 768]) {
+    const w = x.measureText(word).width + 28;
+    x.fillStyle = '#1b1410';
+    x.fillRect(cx - w / 2, 8, w, 48);
+    x.fillStyle = '#f6d675';
+    x.fillText(word, cx, 34);
+  }
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.anisotropy = 4;
+  tapeTex[lang] = t;
+  return t;
 }
 
 /** "Hypothek" board on two posts, planted in front of a mortgaged street */
@@ -531,6 +570,11 @@ function SpaceDecor({ index, animator, color, token, mortgaged, level, name, lan
   const houses = useRef<(THREE.Group | null)[]>([]);
   const hotel = useRef<THREE.Group>(null);
   const sign = useRef<THREE.Group>(null);
+  const tapes = useRef<THREE.Group>(null);
+  const tapeMat = useMemo(() => new THREE.MeshStandardMaterial({ map: tapeTexture(lang), roughness: 0.55, side: THREE.DoubleSide }), [lang]);
+  useEffect(() => () => tapeMat.dispose(), [tapeMat]);
+  const tapeLen = Math.hypot(r.w, r.d) * 0.9;
+  const tapeAng = Math.atan2(r.d, r.w);
   const ownerSign = useRef<THREE.Group>(null);
   const confetti = useRef<THREE.InstancedMesh>(null);
   const shock = useRef<THREE.Mesh>(null);
@@ -726,6 +770,12 @@ function SpaceDecor({ index, animator, color, token, mortgaged, level, name, lan
       sign.current.scale.setScalar(v * 1.3);
       sign.current.position.y = PRINT_Y + (1 - Math.min(1, v)) * 0.35 * (s.sign.target ? 1 : 0);
     }
+    // crossed barrier tapes: unroll over the space while it is mortgaged
+    if (tapes.current) {
+      const v = Math.min(1, Math.max(0, s.sign.value));
+      tapes.current.visible = v > 0.001;
+      tapes.current.children.forEach((c, k) => (c.scale.x = Math.max(0.001, Math.min(1, v * 1.25 - k * 0.25))));
+    }
     // dust puffs
     const du = s.dust;
     const dg = dust.current;
@@ -789,6 +839,13 @@ function SpaceDecor({ index, animator, color, token, mortgaged, level, name, lan
       <mesh ref={glow} position={[lotX, PRINT_Y + 0.025, barZ]} rotation={[-Math.PI / 2, 0, 0]} material={glowMat} visible={false} renderOrder={3}>
         <planeGeometry args={[r.w - 0.06, COLOR_BAR]} />
       </mesh>
+      <group ref={tapes} position={[0, PRINT_Y + 0.07, 0]} visible={false}>
+        {[1, -1].map((sd, k) => (
+          <mesh key={sd} material={tapeMat} rotation={[-Math.PI / 2, 0, sd * tapeAng]} position={[0, k * 0.012, 0]} castShadow>
+            <planeGeometry args={[tapeLen, 0.3 * MODEL_S]} />
+          </mesh>
+        ))}
+      </group>
       <group ref={sign} position={[-r.w / 2 + 0.45, PRINT_Y + 0.02, GARDEN_Z]} rotation={[0, -0.12, 0.05]} visible={false}>
         <Suspense fallback={null}>
           <MortgageSign lang={lang} />

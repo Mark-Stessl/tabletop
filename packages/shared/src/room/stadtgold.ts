@@ -675,10 +675,13 @@ export function botShowMs(m: { seq: number; history: readonly { seq: number; eve
     else if (e.type === 'moved') {
       const fwd = ((Number(e.to) - Number(e.from)) % 40 + 40) % 40;
       const steps = Math.min(fwd, 40 - fwd) || 1;
-      // path preview, walk (about 0.75 s a space, capped), ramps and settling
-      ms += (650 + Math.min(4200, steps * 750) + 900) * k;
-    } else if (e.type === 'cardDrawn') ms += (950 + 6500) * k;
-    else if (e.type === 'paid' || e.type === 'bought' || e.type === 'sentToJail') ms += 1800;
+      // jail and long card moves are one quick leap (as in the client's animator), the rest walk:
+      // path preview, about 0.75 s a space (capped), ramps and settling
+      if (e.reason === 'jail' || (e.reason === 'card' && steps > 12)) ms += (1700 + 500) * k;
+      else ms += (650 + Math.min(4200, steps * 750) + 900) * k;
+    } else if (e.type === 'cardDrawn') ms += (1500 + 950 * 2.2 + 6500) * k;
+    else if (e.type === 'paid' || e.type === 'bought') ms += 1800;
+    else if (e.type === 'sentToJail') ms += 700;
   }
   // the dice are thrown, tumble and settle first; a new turn starts with its announcement
   ms += rolled ? 2800 * k : 2300;

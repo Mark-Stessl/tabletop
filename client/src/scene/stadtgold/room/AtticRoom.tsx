@@ -17,7 +17,8 @@ useGLTF.preload(roomUrl);
 const solidMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.78, side: THREE.DoubleSide });
 const furnMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.7 });
 const glassMat = new THREE.MeshPhysicalMaterial({ color: '#d8e8ff', transparent: true, opacity: 0.12, roughness: 0.05, depthWrite: false, side: THREE.DoubleSide });
-const outMat = new THREE.MeshBasicMaterial({ vertexColors: true, fog: false });
+// 8 pm: the painted sunset outside is dimmed to a late blue dusk
+const outMat = new THREE.MeshBasicMaterial({ vertexColors: true, fog: false, color: '#5d6390' });
 const glowMat = new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false });
 
 /** fairy-light bulbs over the window (same formula as fairy_points in assets/room.py) */
@@ -47,6 +48,7 @@ export function AtticRoom(_props: { theme?: AtticTheme }) {
   return (
     <Suspense fallback={null}>
       <RoomModel />
+      <Curtains />
       <Glows />
     </Suspense>
   );
@@ -108,4 +110,55 @@ function Glows() {
   });
 
   return <points geometry={geometry} material={material} frustumCulled={false} renderOrder={2} />;
+}
+
+// ---- velvet curtains half drawn in front of the big window, on a brass rod ----------------------
+const WIN = { hw: 100 * CM, y0: FLOOR_Y + 62 * CM, y1: FLOOR_Y + 225 * CM };
+const ROD_Y = WIN.y1 + 7;
+const CURTAIN_Z = -HALF_D + 3.2;
+const DRAPE_W = 26;
+
+/** one drape: deep folds, gathered by a tie-back a third of the way up; side -1 left, +1 right */
+function drapeGeometry(side: number): THREE.BufferGeometry {
+  const h = ROD_Y - WIN.y0 - 0.6;
+  const g = new THREE.PlaneGeometry(DRAPE_W, h, 64, 40);
+  const p = g.attributes.position as THREE.BufferAttribute;
+  for (let i = 0; i < p.count; i++) {
+    const u = p.getX(i) / DRAPE_W + 0.5; // 0 = outer edge, 1 = inner edge (after the mirror below)
+    const v = p.getY(i) / h + 0.5; // 0 = bottom, 1 = rod
+    // tie-back at v = 0.33: the inner part is pulled outwards, most at the tie, less at top and hem
+    const tie = v < 0.33 ? 0.55 + 0.45 * (1 - v / 0.33) * 0.5 : 0.55 + 0.45 * ((v - 0.33) / 0.67) ** 1.4;
+    const x = u * DRAPE_W * Math.min(1, tie);
+    const fold = Math.sin(u * Math.PI * 11) * (0.7 + 0.5 * (1 - tie));
+    p.setXYZ(i, side * (WIN.hw + 6 - x), WIN.y0 + 0.6 + v * h, fold);
+  }
+  g.computeVertexNormals();
+  return g;
+}
+
+function Curtains() {
+  const { left, right, mat, brass } = useMemo(
+    () => ({
+      left: drapeGeometry(-1),
+      right: drapeGeometry(1),
+      mat: new THREE.MeshPhysicalMaterial({ color: '#4c1622', roughness: 0.85, sheen: 1, sheenColor: new THREE.Color('#c25a6a'), sheenRoughness: 0.45, side: THREE.DoubleSide }),
+      brass: new THREE.MeshStandardMaterial({ color: '#c99a4a', metalness: 0.85, roughness: 0.3 }),
+    }),
+    [],
+  );
+  useEffect(() => () => (left.dispose(), right.dispose(), mat.dispose(), brass.dispose()), [left, right, mat, brass]);
+  return (
+    <group position={[0, 0, CURTAIN_Z]}>
+      <mesh geometry={left} material={mat} castShadow receiveShadow />
+      <mesh geometry={right} material={mat} castShadow receiveShadow />
+      <mesh material={brass} position={[0, ROD_Y + 0.6, 0]} rotation={[0, 0, Math.PI / 2]}>
+        <cylinderGeometry args={[0.45, 0.45, 2 * (WIN.hw + 12), 16]} />
+      </mesh>
+      {[-1, 1].map((sd) => (
+        <mesh key={sd} material={brass} position={[sd * (WIN.hw + 12.6), ROD_Y + 0.6, 0]}>
+          <sphereGeometry args={[1.1, 16, 12]} />
+        </mesh>
+      ))}
+    </group>
+  );
 }

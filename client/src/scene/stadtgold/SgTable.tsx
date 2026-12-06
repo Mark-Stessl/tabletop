@@ -478,7 +478,8 @@ function Deeds({ game, pid, az, geo, lang }: { game: stadtgold.State; pid: strin
       groups.set(key, g);
     }
     const list = [...groups.values()];
-    const x0 = -0.8 - ((list.length - 1) * DEED_GAP) / 2;
+    // the row ends just right of the money tray's middle and grows to the left, away from the dice tray
+    const x0 = 0.9 - (list.length - 1) * DEED_GAP;
     const out: DeedSlot[] = [];
     list.forEach((g, gi) =>
       g.forEach((space, k) => {

@@ -1,6 +1,6 @@
 // "Figurenwahl": the lobby's stage. Every seat is a tall glass card in a row; inside it the chosen
-// figure stands on a stone pedestal, in front of a sunny street of town houses (the board's own
-// house models). Picking a figure pops it onto the pedestal with a cheer; it idles, looks around
+// figure stands on a stone pedestal, in a night-blue art-deco hall with a gilded sunburst
+// arch and a soft spotlight behind every pedestal. Picking a figure pops it onto the pedestal with a cheer; it idles, looks around
 // and now and then celebrates. One shared <Canvas> with an orthographic camera, so the 3D pedestals
 // line up exactly with the HTML cards laid over them (column i of N sits at (i + 0.5) / N).
 // Loaded lazily by SgLobby. Light: dpr <= 1.5, no shadows, stops rendering while off screen.
@@ -8,10 +8,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
-import { useGLTF } from '@react-three/drei';
 import { AnimatePresence, motion } from 'motion/react';
 import { SG_MAX_PLAYERS, type SgSeat, type SgToken } from '@tabletop/shared';
-import buildingsUrl from '../../scene/stadtgold/models/buildings.glb?url';
 import { profileOf } from '../../scene/stadtgold/characters/runtime/resolve';
 import { newAnimState, prefersReducedMotion, safeUpdate, useCharacterInstance } from '../../scene/stadtgold/characters/runtime/useCharacter';
 import { REACTION_SECONDS, type ReactionKind } from '../../scene/stadtgold/characters/types';
@@ -70,10 +68,10 @@ export default function CharacterStage({ seats, meId, hostId, preview, onCycle, 
         gl={{ antialias: true, alpha: true, powerPreference: 'low-power' }}
       >
         <StageCamera cols={cols} />
-        <hemisphereLight args={['#fff6e6', '#6b5a48', 1.25]} />
-        <directionalLight position={[3, 6, 5]} intensity={1.9} color="#fff1dc" />
-        <directionalLight position={[-4, 3, -2]} intensity={0.5} color="#b9d2ff" />
-        <Street cols={cols} />
+        <hemisphereLight args={['#b9c6ff', '#140f1c', 0.75]} />
+        <directionalLight position={[2, 6, 6]} intensity={1.7} color="#ffe6c0" />
+        <directionalLight position={[-3, 4, -4]} intensity={0.9} color="#e3b54e" />
+        <DecoHall cols={cols} colors={Array.from({ length: cols }, (_, i) => shown[i]?.seat.color ?? null)} />
         {Array.from({ length: cols }, (_, i) => {
           const s = shown[i];
           return <Pedestal key={i} x={(i + 0.5 - cols / 2) * COL_W} token={s?.token ?? null} color={s?.seat.color ?? '#9a8f80'} />;
@@ -144,62 +142,180 @@ function StageCamera({ cols }: { cols: number }) {
   return null;
 }
 
-// ---------- the street behind ----------
+// ---------- the hall behind: night-blue wall with a gilded sunburst arch behind every pedestal ----------
 
-const houseMat = new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 0.75 });
-const HOUSE_STYLES = ['town', 'cottage', 'villa', 'modern', 'town', 'cottage'] as const;
-const HOUSE_S = 3.1;
-
-function Street({ cols }: { cols: number }) {
-  const { nodes } = useGLTF(buildingsUrl) as unknown as { nodes: Record<string, THREE.Mesh | undefined> };
-  const row = useMemo(() => {
-    const out: { style: string; x: number }[] = [];
-    const width = cols * COL_W + 2;
-    let x = -width / 2;
-    let k = 0;
-    while (x < width / 2) {
-      const style = HOUSE_STYLES[k % HOUSE_STYLES.length]!;
-      const g = nodes[`house_${style}_walls`]?.geometry;
-      if (!g) break;
-      g.computeBoundingBox();
-      const w = (g.boundingBox!.max.x - g.boundingBox!.min.x) * HOUSE_S + 0.08;
-      out.push({ style, x: x + w / 2 });
-      x += w;
-      k++;
+/** backdrop: navy wall, one deco arch with rays per column, a gilded frieze; spans the canvas width */
+function backdropTexture(cols: number): THREE.CanvasTexture {
+  const W = cols * 256;
+  const H = 576;
+  const c = document.createElement('canvas');
+  c.width = W;
+  c.height = H;
+  const x = c.getContext('2d')!;
+  const bg = x.createLinearGradient(0, 0, 0, H);
+  bg.addColorStop(0, '#0a1124');
+  bg.addColorStop(0.55, '#16264a');
+  bg.addColorStop(1, '#0c1530');
+  x.fillStyle = bg;
+  x.fillRect(0, 0, W, H);
+  // faint pinstripes
+  x.fillStyle = 'rgba(227, 181, 78, 0.05)';
+  for (let px = 0; px < W; px += 16) x.fillRect(px, 0, 1, H);
+  const gold = (a: number) => `rgba(227, 181, 78, ${a})`;
+  for (let i = 0; i < cols; i++) {
+    const cx = (i + 0.5) * 256;
+    const cy = H * 0.72;
+    // rays fanning up from behind the figure
+    for (let k = 0; k < 15; k++) {
+      const a = -Math.PI / 2 + (k / 14 - 0.5) * 2.3;
+      const ex = cx + Math.cos(a) * 300;
+      const ey = cy + Math.sin(a) * 300;
+      const g = x.createLinearGradient(cx, cy, ex, ey);
+      g.addColorStop(0, gold(0.32));
+      g.addColorStop(1, gold(0));
+      x.strokeStyle = g;
+      x.lineWidth = k % 2 ? 2 : 4;
+      x.beginPath();
+      x.moveTo(cx, cy);
+      x.lineTo(ex, ey);
+      x.stroke();
     }
-    return out;
-  }, [nodes, cols]);
+    // two nested arches
+    for (const [rw, a] of [
+      [104, 0.75],
+      [92, 0.35],
+    ] as const) {
+      x.strokeStyle = gold(a);
+      x.lineWidth = rw > 100 ? 3 : 1.5;
+      x.beginPath();
+      x.moveTo(cx - rw, H);
+      x.lineTo(cx - rw, H * 0.42);
+      x.ellipse(cx, H * 0.42, rw, rw * 1.05, 0, Math.PI, 0);
+      x.lineTo(cx + rw, H);
+      x.stroke();
+    }
+    // keystone diamond
+    const ky = H * 0.42 - 104 * 1.05;
+    x.fillStyle = gold(0.85);
+    x.beginPath();
+    x.moveTo(cx, ky - 12);
+    x.lineTo(cx + 8, ky);
+    x.lineTo(cx, ky + 12);
+    x.lineTo(cx - 8, ky);
+    x.fill();
+  }
+  // stepped frieze along the top
+  x.fillStyle = gold(0.9);
+  x.fillRect(0, 26, W, 3);
+  x.fillRect(0, 36, W, 1.5);
+  for (let px = 0; px < W; px += 32) {
+    x.fillRect(px + 10, 14, 12, 4);
+    x.fillRect(px + 13, 8, 6, 6);
+  }
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.anisotropy = 4;
+  return t;
+}
+
+/** polished night-blue floor with gilded inlay lines */
+function floorTexture(): THREE.CanvasTexture {
+  const c = document.createElement('canvas');
+  c.width = c.height = 256;
+  const x = c.getContext('2d')!;
+  x.fillStyle = '#0d1630';
+  x.fillRect(0, 0, 256, 256);
+  x.fillStyle = '#121d3c';
+  x.beginPath();
+  x.moveTo(128, 0);
+  x.lineTo(256, 128);
+  x.lineTo(128, 256);
+  x.lineTo(0, 128);
+  x.fill();
+  x.strokeStyle = 'rgba(227, 181, 78, 0.55)';
+  x.lineWidth = 2;
+  x.strokeRect(1, 1, 254, 254);
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  return t;
+}
+
+/** soft round glow (pools of light on the floor) */
+function poolTexture(): THREE.CanvasTexture {
+  const c = document.createElement('canvas');
+  c.width = c.height = 128;
+  const x = c.getContext('2d')!;
+  const g = x.createRadialGradient(64, 64, 0, 64, 64, 64);
+  g.addColorStop(0, 'rgba(255,255,255,1)');
+  g.addColorStop(0.5, 'rgba(255,255,255,0.35)');
+  g.addColorStop(1, 'rgba(255,255,255,0)');
+  x.fillStyle = g;
+  x.fillRect(0, 0, 128, 128);
+  return new THREE.CanvasTexture(c);
+}
+
+/** vertical fade for the light shafts (bright at the bottom) */
+function shaftTexture(): THREE.CanvasTexture {
+  const c = document.createElement('canvas');
+  c.width = 4;
+  c.height = 128;
+  const x = c.getContext('2d')!;
+  const g = x.createLinearGradient(0, 128, 0, 0);
+  g.addColorStop(0, '#ffffff');
+  g.addColorStop(1, '#000000');
+  x.fillStyle = g;
+  x.fillRect(0, 0, 4, 128);
+  return new THREE.CanvasTexture(c);
+}
+
+function DecoHall({ cols, colors }: { cols: number; colors: (string | null)[] }) {
+  const back = useMemo(() => backdropTexture(cols), [cols]);
+  const { floor, pool, shaft } = useMemo(() => ({ floor: floorTexture(), pool: poolTexture(), shaft: shaftTexture() }), []);
+  useEffect(() => () => back.dispose(), [back]);
+  useEffect(() => () => (floor.dispose(), pool.dispose(), shaft.dispose()), [floor, pool, shaft]);
+  const w = cols * COL_W;
+  floor.repeat.set((w + 4) / 1.2, 6 / 1.2);
   return (
-    <group position={[0, 0, -2.6]}>
-      {row.map((h, i) => (
-        <group key={i} position={[h.x, 0, 0]} scale={HOUSE_S}>
-          {nodes[`house_${h.style}_walls`] && <mesh geometry={nodes[`house_${h.style}_walls`]!.geometry} material={houseMat} />}
-          {nodes[`house_${h.style}_detail`] && <mesh geometry={nodes[`house_${h.style}_detail`]!.geometry} material={houseMat} />}
-        </group>
-      ))}
-      {/* pavement and kerb in front of the houses, then the plaza the pedestals stand on */}
-      <mesh position={[0, -0.03, 1.4]}>
-        <boxGeometry args={[cols * COL_W + 4, 0.06, 2.4]} />
-        <meshStandardMaterial color="#d8d0c2" roughness={0.9} />
+    <group>
+      <mesh position={[0, 3, -2.2]}>
+        <planeGeometry args={[w, 9]} />
+        <meshBasicMaterial map={back} toneMapped={false} />
       </mesh>
-      <mesh position={[0, -0.02, 2.62]}>
-        <boxGeometry args={[cols * COL_W + 4, 0.08, 0.08]} />
-        <meshStandardMaterial color="#b3a892" roughness={0.9} />
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0, 0.8]}>
+        <planeGeometry args={[w + 4, 6]} />
+        <meshStandardMaterial map={floor} roughness={0.28} metalness={0.35} />
       </mesh>
-      <mesh position={[0, -0.05, 4.2]}>
-        <boxGeometry args={[cols * COL_W + 4, 0.06, 3]} />
-        <meshStandardMaterial color="#9fa3a8" roughness={0.95} />
+      {/* gilded edge where the floor meets the wall */}
+      <mesh position={[0, 0.03, -2.15]}>
+        <boxGeometry args={[w + 4, 0.06, 0.08]} />
+        <meshStandardMaterial color="#c99a4a" metalness={0.85} roughness={0.3} />
       </mesh>
+      {colors.map((col, i) => {
+        const px = (i + 0.5 - cols / 2) * COL_W;
+        return (
+          <group key={i} position={[px, 0, 0.6]}>
+            <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.004, 0]} renderOrder={1}>
+              <circleGeometry args={[0.95, 40]} />
+              <meshBasicMaterial map={pool} color={col ?? '#e3b54e'} transparent opacity={col ? 0.55 : 0.22} depthWrite={false} blending={THREE.AdditiveBlending} toneMapped={false} />
+            </mesh>
+            <mesh position={[0, 2.1, 0]} renderOrder={2}>
+              <cylinderGeometry args={[0.3, 0.75, 4.2, 32, 1, true]} />
+              <meshBasicMaterial color="#ffe2a0" alphaMap={shaft} transparent opacity={col ? 0.16 : 0.06} depthWrite={false} side={THREE.DoubleSide} blending={THREE.AdditiveBlending} toneMapped={false} />
+            </mesh>
+          </group>
+        );
+      })}
     </group>
   );
 }
 
-useGLTF.preload(buildingsUrl);
 
 // ---------- a pedestal with its figure ----------
 
-const stoneMat = new THREE.MeshStandardMaterial({ color: '#c9c3b8', roughness: 0.55, metalness: 0.05 });
-const stoneDark = new THREE.MeshStandardMaterial({ color: '#a69f93', roughness: 0.6 });
+// night-blue marble with gilded fluting
+const stoneMat = new THREE.MeshStandardMaterial({ color: '#1d2c52', roughness: 0.3, metalness: 0.25 });
+const stoneDark = new THREE.MeshStandardMaterial({ color: '#c99a4a', roughness: 0.3, metalness: 0.85 });
 const REACTIONS: ReactionKind[] = ['celebrate', 'excited', 'victory'];
 
 function Pedestal({ x, token, color }: { x: number; token: SgToken | null; color: string }) {

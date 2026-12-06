@@ -90,7 +90,7 @@ export function PropertyCard({ ctx, space, onClose }: Props) {
 
             <dl className="sg-card__facts sg-card__facts--small">
               <div>
-                <dt>Hypothekenwert</dt>
+                <dt>Hypothek</dt>
                 <dd>{money(sp.mortgage)}</dd>
               </div>
               <div>
@@ -99,7 +99,7 @@ export function PropertyCard({ ctx, space, onClose }: Props) {
               </div>
               {sp.kind === 'property' && (
                 <div>
-                  <dt>Haus / Hotel</dt>
+                  <dt>Bauen</dt>
                   <dd>je {money(sp.houseCost)}</dd>
                 </div>
               )}

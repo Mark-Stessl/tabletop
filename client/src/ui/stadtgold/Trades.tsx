@@ -275,6 +275,7 @@ function TradeItem({
 }) {
   const { game, board, legal, busy, act, seats } = ctx;
   const from = game.players.find((p) => p.id === trade.from);
+  const to = game.players.find((p) => p.id === trade.to);
   const [lift, setLift] = useState<number[]>([]);
   const accept = findLegal(legal, 'acceptTrade', { tradeId: trade.id });
   const decline = findLegal(legal, 'declineTrade', { tradeId: trade.id });
@@ -301,11 +302,24 @@ function TradeItem({
   return (
     <article className="sg-offer" style={pcs(from?.color ?? '#888')} data-mode={mode}>
       <header className="sg-offer__head">
-        <i aria-hidden />
-        {mode === 'incoming' ? `${fromName} bietet dir an` : mode === 'outgoing' ? `An ${toName}` : `${fromName} → ${toName}`}
+        <span className="sg-offer__who" style={pcs(from?.color ?? '#888')}>
+          <TokenIcon token={seats.find((x) => x.id === trade.from)?.token ?? null} color={from?.color ?? '#888'} size={30} />
+        </span>
+        <span className="sg-offer__title">
+          <span className="sg-offer__eyebrow">{mode === 'incoming' ? 'Neues Angebot' : mode === 'outgoing' ? 'Dein Angebot' : 'Handel'}</span>
+          {mode === 'incoming' ? `${fromName} bietet dir an` : mode === 'outgoing' ? `An ${toName}` : `${fromName} → ${toName}`}
+        </span>
+        <span className="sg-offer__who" style={pcs(to?.color ?? '#888')}>
+          <TokenIcon token={seats.find((x) => x.id === trade.to)?.token ?? null} color={to?.color ?? '#888'} size={30} />
+        </span>
       </header>
       <div className="sg-offer__cols">
         <SideView ctx={ctx} label={mode === 'incoming' ? 'Du bekommst' : mode === 'outgoing' ? 'Du gibst' : `${fromName} gibt`} side={trade.give} />
+        <span className="sg-offer__swap" aria-hidden>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M4 8h14l-4-4M20 16H6l4 4" />
+          </svg>
+        </span>
         <SideView ctx={ctx} label={mode === 'incoming' ? 'Du gibst' : mode === 'outgoing' ? 'Du bekommst' : `${toName} gibt`} side={trade.get} />
       </div>
 

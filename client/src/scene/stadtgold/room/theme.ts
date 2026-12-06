@@ -65,15 +65,15 @@ const EVENING_CLEAR: AtticLook = {
   windows: { color: '#ffcf7e', lit: [0.06, 0.09, 0.11] },
   stars: 70,
 
-  key: { color: '#ffe2c0', intensity: 2.9 },
-  pendant: { color: '#ffb468', intensity: 650 },
-  window: { color: '#ff9e72', intensity: 0.45 },
-  skylight: { color: '#93a6d8', intensity: 0.3 },
-  hemi: { sky: '#c4c6e0', ground: '#5a3c26', intensity: 0.48 },
-  ambient: 0.1,
-  envIntensity: 0.85,
+  key: { color: '#ffd9ad', intensity: 2.3 },
+  pendant: { color: '#ffa95c', intensity: 520 },
+  window: { color: '#6f6fb0', intensity: 0.18 },
+  skylight: { color: '#7b8cc8', intensity: 0.14 },
+  hemi: { sky: '#9aa0c8', ground: '#4a3020', intensity: 0.3 },
+  ambient: 0.06,
+  envIntensity: 0.62,
   fog: { color: '#1f1712', near: 110, far: 340 },
-  background: '#120d0a',
+  background: '#0b0807',
 };
 
 const LOOKS: Record<AtticTimeOfDay, Record<AtticWeather, AtticLook>> = {
