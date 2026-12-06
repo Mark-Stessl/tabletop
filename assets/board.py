@@ -407,8 +407,8 @@ for s in range(4):
 def site(cx, y0, y1, w, k):
     """building site: dug pit, fence, crane, container, sand pile"""
     ym, d = (y0 + y1) / 2, y1 - y0
-    plain.box(cx, ym, TOP, w, d, 0.012, jit(C['dirt'], .1))
-    plain.box(cx + 0.05, ym + 0.08, TOP + 0.012, w * 0.6, d * 0.55, 0.005, C['dirt2'])
+    plain.box(cx, ym, TOP, w, d, 0.017, jit(C['dirt'], .1))   # a hair above the lot's walk (no flicker)
+    plain.box(cx + 0.05, ym + 0.08, TOP + 0.017, w * 0.6, d * 0.55, 0.004, C['dirt2'])
     if k % 2:   # foundation slab with rebar pillars
         plain.box(cx + 0.05, ym + 0.08, TOP + 0.017, w * 0.5, d * 0.45, 0.04, C['concrete'])
         for a in (-1, 0, 1):
@@ -496,10 +496,8 @@ def owned_building(cx, y0, y1, w, price_rank):
     ym, d = (y0 + y1) / 2, y1 - y0
     plain.box(cx, ym, TOP, w, d, 0.02, C['walk'])
     h = 0.5 + price_rank * 0.11
-    col = jit([C['stone'], C['brick'], C['stone2'], C['glassB']][price_rank % 4])
-    bld.box(cx, ym + 0.12, TOP + 0.02, w * 0.8, d * 0.62, h, col)
-    metal.box(cx, ym + 0.12, TOP + 0.02 + h, w * 0.82, d * 0.64, 0.03, C['concrete2'])
-    glow.box(cx, ym + 0.12 - d * 0.31 - 0.002, TOP + 0.02, w * 0.7, 0.004, 0.06, C['gold'])
+    n = len(COLL); building(cx, ym + 0.06, w * 0.82, d * 0.7, h, True); del COLL[n:]
+    for q in range(2): tree(plain, cx - w * 0.44 + q * w * 0.88, ym - d * 0.36, TOP + 0.02, 0.8)
 
 PAWNS = {3: '#e8443a', 8: '#2f7fd8', 16: '#f2c230', 24: '#3fae5a'}
 def field(cx, cy, w, d, i):
@@ -549,13 +547,21 @@ def kiosk_square(lcx, p0, p1, pw, chance):
     z = TOP + 0.026
     if chance:
         plain.cyl(lcx, ym, z, 0.3, 0.04, C['stone2'], seg=8)
-        glass.cyl(lcx, ym, z + 0.04, 0.25, 0.3, C['glassB'], seg=8)
+        glass.cyl(lcx, ym, z + 0.04, 0.25, 0.3, C['glassT'], seg=8)
+        glow.cyl(lcx, ym, z + 0.05, 0.22, 0.28, C['lamp'], seg=8)
+        for k in range(4):
+            a = k / 4 * math.pi * 2
+            FRAME_M[0] = FRAME_M[0] @ Matrix.Translation((lcx, ym, 0)) @ Matrix.Rotation(a, 4, 'Z')
+            add_text('?', 0, -0.265, z + 0.19, 0.16, 0.0, 0.01)
+            FRAME_M[0] = FRAME_M[0] @ Matrix.Rotation(-a, 4, 'Z') @ Matrix.Translation((-lcx, -ym, 0))
         for k in range(8):
             a = (k + 0.5) / 8 * math.tau; metal.cyl(lcx + math.cos(a) * 0.27, ym + math.sin(a) * 0.27, z + 0.04, 0.012, 0.3, C['gold'], seg=8)
         metal.cyl(lcx, ym, z + 0.34, 0.33, 0.03, C['gold'], seg=8)
         metal.cyl(lcx, ym, z + 0.37, 0.3, 0.16, C['gold'], seg=8, r2=0.05)
-        metal.cyl(lcx, ym, z + 0.53, 0.012, 0.12, C['dark'], seg=6)
-        add_text('?', lcx, ym, z + 0.75, 0.32, 0.0, 0.03)
+        metal.cyl(lcx, ym, z + 0.53, 0.05, 0.04, C['gold'], seg=12)
+        add_text('?', lcx, ym - 0.02, z + 0.86, 0.6, 0.0, 0.035)
+        add_text('?', lcx, ym + 0.02, z + 0.86, 0.6, math.pi, 0.035)
+        glow.sph(lcx, ym, z + 0.6, 0.04, C['gold'])
         glow.cyl(lcx, ym, z + 0.06, 0.2, 0.004, C['lamp'], seg=8)
     else:
         plain.cyl(lcx, ym, z, 0.1, 0.03, C['stone2'], seg=20)        # advertising pillar
@@ -642,12 +648,12 @@ def space(i):
         g = lin(GROUP[i])
         plain.box(lcx, p0 + 0.06, TOP, pw, 0.12, 0.035, g)          # coloured kerb / colour bar
         glow.box(lcx, p0 + 0.002, TOP + 0.035, pw, 0.004, 0.004, g)
-        front_garden(lcx, p0, pw, OWNED.get(i, 0))
+        front_garden(lcx, p0, pw, 0 if EXPORT else OWNED.get(i, 0))
         if EXPORT:
             rank = list(GROUP).index(i) // 3
             lot_part(i, 'own', lambda: owned_building(lcx, p0 + 0.42, p1, pw, rank))
             lot_part(i, 'site', lambda: site(lcx, p0 + 0.44, p1, pw, i))
-            lot_box(i, lcx, (p0 + 0.42 + p1) / 2, pw / 2, (p1 - p0 - 0.42) / 2, TOP + 0.02 + 0.5 + rank * 0.11 + 0.03)
+            lot_box(i, lcx, (p0 + 0.42 + p1) / 2, pw / 2, (p1 - p0 - 0.42) / 2, TOP + 0.02 + 0.5 + rank * 0.11 + 0.25)
         elif i in OWNED:
             n = OWNED[i]
             owned_building(lcx, p0 + 0.42, p1, pw, list(GROUP).index(i) // 3)
@@ -669,18 +675,15 @@ def space(i):
             lot_part(i, 'own', st_own); lot_part(i, 'site', lambda: site(lcx, p0 + 0.14, p1, pw, i))
             lot_box(i, lcx, (p0 + p1) / 2, pw / 2, (p1 - p0) / 2, TOP + 0.36)
         else: st_own()
-        # level crossing on the ring road
-        for tx in (-0.22, 0.22):
+        # level crossing on the ring road (the game prints the field: none there)
+        for tx in ((-0.22, 0.22) if not EXPORT else ()):
             for rx in (-0.07, 0.07):
                 metal.box(tx + rx, (-HALF - IN) / 2, TOP + 0.036, 0.014, CORNER - 0.06, 0.006, C['rail'])
     elif i in UTIL:
       def ut_own():
         plain.box(lcx, (p0 + p1) / 2, TOP, pw, p1 - p0, 0.02, C['gravel'])
-        if i == 12:   # power works: transformers + chimney hall
-            bld.box(lcx + 0.2, (p0 + p1) / 2 + 0.25, TOP + 0.02, 0.6, 0.6, 0.55, C['brick'])
-            bld.cyl(lcx - 0.35, (p0 + p1) / 2 + 0.4, TOP + 0.02, 0.08, 1.4, C['brick'], seg=16, r2=0.06)
-            for q in range(3):
-                metal.box(lcx - 0.4 + q * 0.3, p0 + 0.3, TOP + 0.02, 0.18, 0.14, 0.16, C['dark'])
+        if i == 12:   # power station: brick turbine hall, striped chimney, transformer yard, pylon
+            power_station(lcx, p0, p1, pw)
         else:         # water tower
             metal.cyl(lcx, (p0 + p1) / 2, TOP + 0.02, 0.05, 0.9, C['concrete'], seg=12)
             bld.cyl(lcx, (p0 + p1) / 2, TOP + 0.9, 0.3, 0.28, C['stone'], seg=24)
@@ -694,6 +697,51 @@ def space(i):
         tax_office(lcx, p0, p1, pw)
     else:
         kiosk_square(lcx, p0, p1, pw, i in CHANCE)
+
+def power_station(lcx, p0, p1, pw):
+    z = TOP + 0.02; ym = (p0 + p1) / 2
+    hx, hy, hw, hd, hh = lcx + 0.12, ym + 0.32, 0.86, 0.62, 0.52
+    plain.box(hx, hy, z, hw + 0.04, hd + 0.04, 0.04, C['stone2'])                      # plinth
+    plain.box(hx, hy, z + 0.04, hw, hd, hh, C['brick'])                                  # hall
+    for q in range(4): plain.box(hx, hy, z + 0.1 + q * 0.12, hw + 0.012, hd + 0.012, 0.012, C['brick2'])
+    for q in range(5):                                                                   # tall arched windows on the front
+        u = hx - hw / 2 + 0.1 + q * (hw - 0.2) / 4
+        plain.box(u, hy - hd / 2 - 0.004, z + 0.1, 0.11, 0.006, 0.34, C['sandst'])
+        glass.box(u, hy - hd / 2 - 0.008, z + 0.11, 0.08, 0.004, 0.3, C['glassT'])
+        plain.cyl(u, hy - hd / 2 - 0.006, z + 0.41, 0.04, 0.006, C['sandst'], seg=12)
+        glow.box(u, hy - hd / 2 - 0.01, z + 0.12, 0.06, 0.002, 0.04, C['lamp'])
+    for side_ in (-1, 1):                                                                # pilasters on the corners
+        plain.box(hx + side_ * (hw / 2 - 0.02), hy - hd / 2 - 0.006, z + 0.04, 0.05, 0.02, hh, C['sandst'])
+    plain.gable(hx, hy, z + 0.04 + hh, hw + 0.05, hd + 0.05, 0.22, C['roofG'])         # copper roof
+    for q in range(3): glass.box(hx - 0.25 + q * 0.25, hy, z + 0.04 + hh + 0.12, 0.12, hd * 0.5, 0.06, C['glassT'])
+    # tall red / white striped chimney with platforms and a red light
+    cx_, cy_, H = lcx - pw / 2 + 0.22, ym + 0.45, 2.1
+    plain.cyl(cx_, cy_, z, 0.14, 0.08, C['concrete'], seg=20)
+    for q in range(7): plain.cyl(cx_, cy_, z + 0.08 + q * H / 7, 0.11 - q * 0.007, H / 7, C['red'] if q % 2 else C['white'], seg=20, r2=0.11 - (q + 1) * 0.007)
+    for q in (0.45, 0.8): metal.cyl(cx_, cy_, z + 0.08 + H * q, 0.13 - q * 0.05, 0.015, C['dark'], seg=20)
+    glow.sph(cx_, cy_, z + 0.1 + H, 0.03, C['red'])
+    for q in range(4): plain.sph(cx_ + 0.02 * q, cy_ + 0.03 * q, z + 0.2 + H + q * 0.09, 0.06 + q * 0.025, C['white'])   # a plume of steam
+    # transformer yard behind a fence
+    tx0, ty0 = lcx - 0.05, p0 + 0.28
+    plain.box(tx0, ty0, z, pw * 0.86, 0.34, 0.006, C['gravel'])
+    for q in range(3):
+        tx = tx0 - 0.3 + q * 0.3
+        metal.box(tx, ty0, z, 0.16, 0.12, 0.14, C['dark'])
+        for f_ in range(5): metal.box(tx - 0.06 + f_ * 0.03, ty0 - 0.065, z + 0.02, 0.008, 0.012, 0.1, C['silver'])
+        for b_ in (-0.05, 0, 0.05): metal.cyl(tx + b_, ty0, z + 0.14, 0.01, 0.08, C['white'], seg=8)
+    fence([(lcx - pw / 2 + 0.04, p0 + 0.1), (lcx + pw / 2 - 0.04, p0 + 0.1)], h=0.12)
+    # lattice pylon with insulators and cables
+    px_, py_, PH = lcx + pw / 2 - 0.16, p0 + 0.55, 1.1
+    for a in (-1, 1):
+        for b in (-1, 1): segm(metal, (px_ + a * 0.09, py_ + b * 0.09, z), (px_ + a * 0.02, py_ + b * 0.02, z + PH), 0.012, 0.012, C['silver'])
+    for q in range(6):
+        zz = z + q * PH / 6; r = 0.09 - q * 0.012
+        metal.box(px_, py_, zz, 2 * r, 2 * r, 0.008, C['silver'])
+    for (ah, aw) in ((0.75, 0.34), (0.95, 0.26)):
+        metal.box(px_, py_, z + PH * ah, aw * 2, 0.02, 0.02, C['silver'])
+        for e_ in (-aw, aw): metal.cyl(px_ + e_ * 0.9, py_, z + PH * ah - 0.07, 0.012, 0.07, C['white'], seg=8)
+    for e_ in (-0.3, 0.3): segm(metal, (px_ + e_, py_, z + PH * 0.75 - 0.07), (hx + e_ * 0.5, hy - hd / 2, z + 0.48), 0.004, 0.004, C['dark'])
+    for _ in range(3): person(lcx + rng.uniform(-pw / 3, pw / 3), p0 + 0.45, z)
 
 def pine(x, y, z, s=1.0):
     plain.cyl(x, y, z, 0.015 * s, 0.08 * s, C['bark'], seg=6)
@@ -1357,9 +1405,11 @@ if EXPORT:
     tb_ = (B(), B(), B(), B(), B()); old = swap_builders(tb_); hotel_d(0, 0); swap_builders(old)
     sc = bpy.context.scene
     KINDS = ('bld', 'plain', 'metal', 'glow', 'glass')
-    down = Matrix.Translation((0, 0, -TOP))
+    GS = 1.5   # game scale (geometry.ts BOARD_K = 1.95 = 1.5 * K)
+    up = Matrix.Translation((0, 0, TOP)) @ Matrix.Scale(GS, 4) @ Matrix.Translation((0, 0, -TOP))
+    down = Matrix.Scale(GS, 4) @ Matrix.Translation((0, 0, -TOP))
     out = []
-    def emit(builders, prefix, shift=None):
+    def emit(builders, prefix, shift=up):
         for k, b in zip(KINDS, builders):
             if not b.bm.faces: b.bm.free(); continue
             o = b.done(prefix + '_' + k, bpy.data.materials.new('x'))
@@ -1370,7 +1420,7 @@ if EXPORT:
     for (i, part, nb) in LOT_PARTS: emit(nb, 'lot_%d_%s' % (i, part))
     emit(hb, 'house', down); emit(tb_, 'hotel', down)
     dg = bpy.context.evaluated_depsgraph_get()
-    def texts_mesh(objs_, name, shift=None):
+    def texts_mesh(objs_, name, shift=up):
         bm = bmesh.new()
         for o in objs_:
             me = bpy.data.meshes.new_from_object(o.evaluated_get(dg)); me.transform(o.matrix_world)
@@ -1389,13 +1439,14 @@ if EXPORT:
                               export_draco_mesh_compression_enable=True, export_draco_mesh_compression_level=6,
                               export_draco_position_quantization=16, export_draco_normal_quantization=10,
                               export_draco_texcoord_quantization=12, export_draco_color_quantization=10)
-    W = lambda x, y: (round(x, 3), round(-y, 3))   # Blender (x, y) -> three.js (x, z)
+    W = lambda x, y: (round(GS * x, 3), round(-GS * y, 3))   # Blender (x, y) -> three.js (x, z), game scale
+    Z = lambda t: round(TOP + GS * (t - TOP), 4)
     LIFT = 0.003                                    # the model stands on the print (PRINT_Y = TOP + 0.003)
     meta = {
-        'colliders': [[*W(x, y), round(hw, 3), round(hd, 3), round(t + LIFT, 3), round(a, 4)] for (x, y, hw, hd, t, a) in COLL],
-        'lots': {str(i): [*W(x, y), round(hw, 3), round(hd, 3), round(t + LIFT, 3), round(a, 4)] for i, (x, y, hw, hd, t, a) in sorted(LOTS.items())},
-        'piggyBase': round(TOP + 0.38 + LIFT, 4),
-        'decks': {'chance': [*W(-PL + 0.85, -PL + 0.95), 0.35, round(TOP + 0.2 + LIFT, 4)], 'community': [*W(PL - 0.85, PL - 0.95), 0.35, round(TOP + 0.2 + LIFT, 4)]},
+        'colliders': [[*W(x, y), round(GS * hw, 3), round(GS * hd, 3), round(Z(t) + LIFT, 3), round(a, 4)] for (x, y, hw, hd, t, a) in COLL],
+        'lots': {str(i): [*W(x, y), round(GS * hw, 3), round(GS * hd, 3), round(Z(t) + LIFT, 3), round(a, 4)] for i, (x, y, hw, hd, t, a) in sorted(LOTS.items())},
+        'piggyBase': round(Z(TOP + 0.38) + LIFT, 4),
+        'decks': {'chance': [*W(-PL + 0.85, -PL + 0.95), 0.35, round(Z(TOP + 0.2) + LIFT, 4)], 'community': [*W(PL - 0.85, PL - 0.95), 0.35, round(Z(TOP + 0.2) + LIFT, 4)]},
     }
     with open(OUT + '_meta.json', 'w') as f: json.dump(meta, f)
     print('EXPORTED', len(out), 'objects', sum(len(o.data.polygons) for o in out), 'faces')
@@ -1550,3 +1601,7 @@ if only in ('L',):
     shot((12.6, -5.6, 2.6), (8.9, -8.8, 0.3), 32, '_start')
     shot((3.4, -12.8, 2.8), (3.4, -6.9, 0.3), 30, '_lots1')
     shot((-4.6, -12.8, 2.8), (-4.6, -6.9, 0.3), 30, '_lots2')
+if only in ('u',):
+    shot((-13.5, -3.0, 3.2), (-6.4, -5.07, 0.6), 30, '_power')
+    shot((-3.38, -11.5, 2.4), (-3.38, -6.7, 0.7), 30, '_kiosk')
+    shot((3.4, -12.8, 2.8), (3.4, -6.9, 0.3), 30, '_lots1')

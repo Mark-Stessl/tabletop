@@ -1,7 +1,7 @@
 // Things on the table around the play: the two card decks in the middle of the board, every
-// player's money in front of their seat with their title deeds (one small card per street, station
-// or works they own, stacked by colour group) between the money and the board, and the step marks
-// of a figure's current walk.
+// player's banker's tray with their money just off the board's edge in front of their seat, their
+// title deeds (one card per street, station or works they own, stacked by colour group, with the full
+// rent table) in front of the tray, their dice tray beside it, and the step marks of a figure's walk.
 // Card, coin and banknote meshes are modelled in Blender (assets/props.blend -> models/props.glb);
 // their print is drawn here on canvases.
 
@@ -9,12 +9,15 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { useFrame } from '@react-three/fiber';
 import { Html, useGLTF } from '@react-three/drei';
+import NumberFlow from '@number-flow/react';
+import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { stadtgold } from '@tabletop/shared';
 import propsUrl from './models/props.glb?url';
 import type { SgAnimator } from './animator';
 import type { SgLang } from './contract';
-import { cashBreakdown, money } from '../../ui/stadtgold/sg';
-import { BOARD_SIZE, CORNER, DECK_SPOTS, DECK_Y, PRINT_Y, SPACE_W, fromViewer, isCorner, lanePoint, seatAzimuth, spaceRect } from './geometry';
+import { TALER, cashBreakdown, money } from '../../ui/stadtgold/sg';
+import { BOARD_SIZE, CORNER, DECK_SPOTS, DECK_Y, MODEL_S, PRINT_Y, SPACE_W, isCorner, lanePoint, seatAzimuth, seatSpot, spaceRect } from './geometry';
+import { TRAY, trayAt } from '../dice2/tray';
 
 /** cards per deck stack and the height of one card */
 export const DECK_CARDS = 16;
@@ -22,29 +25,24 @@ export const CARD_T = 0.0145;
 /** the decks lie on the city's plazas, a hair above the board print */
 const DECK_BASE_Y = DECK_Y + 0.002;
 /** the stacks are smaller than a drawn card so they fit on the plaza's stone tables */
-const DECK_K = 0.56;
+const DECK_K = 0.56 * MODEL_S;
 export const DECK_TOP_Y = DECK_BASE_Y + DECK_CARDS * CARD_T;
 
-/** money sits this far from the table centre, in front of each seat, just off the board's edge */
-const MONEY_R = BOARD_SIZE / 2 + 2.1;
-/** the piles (and the cards beside them) are drawn this much larger so they read at a glance */
+/** the banker's tray sits this far from the table centre, in front of each seat, just off the board's edge */
+const MONEY_R = BOARD_SIZE / 2 + 1.45;
+/** the tray (and the cards in front of it) are drawn this much larger so they read at a glance */
 const MONEY_S = 1.5;
-/** a seat's money spot: on a square around the board (not a circle) and turned square to the nearest
- * board edge, so piles and cards always lie straight, never diagonally */
-function moneySpot(az: number): { x: number; z: number; yaw: number } {
-  const [x, z] = fromViewer(0, MONEY_R, az);
-  const k = MONEY_R / Math.max(Math.abs(x), Math.abs(z));
-  return { x: x * k, z: z * k, yaw: Math.round(az / (Math.PI / 2)) * (Math.PI / 2) };
-}
+const moneySpot = (az: number) => seatSpot(az, MONEY_R);
 
 interface Props {
   animator: SgAnimator;
   game: stadtgold.State | null;
   colors: Record<string, string>;
   lang: SgLang;
+  myId?: string | null;
 }
 
-export function SgTable({ animator, game, colors, lang }: Props) {
+export function SgTable({ animator, game, colors, lang, myId = null }: Props) {
   const { nodes } = useGLTF(propsUrl) as unknown as { nodes: Record<string, THREE.Mesh> };
   const geo = useMemo(
     () => ({ card: nodes.card!.geometry, coin: nodes.coin!.geometry, note: nodes.note!.geometry }),
@@ -65,7 +63,11 @@ export function SgTable({ animator, game, colors, lang }: Props) {
           az={seatAzimuth(i, players.length)}
           note={geo.note}
           coin={geo.coin}
+          mine={p.id === myId}
         />
+      ))}
+      {players.map((p, i) => (
+        <DiceTray key={p.id} az={seatAzimuth(i, players.length)} active={!!game && game.phase !== 'gameOver' && game.current === p.id} />
       ))}
       {game &&
         players.map((p, i) => (
@@ -147,21 +149,48 @@ function cardBack(color: string, glyph: string, label: string) {
   return t;
 }
 
-// ---------- money ----------
+// ---------- money: a banker's tray ----------
+// Walnut with a brass rim on green felt: one compartment per note value (a solid stack of notes under
+// a brass band, it grows and shrinks note by note), the ones in a brass coin dish, and in front an
+// engraved plate with the exact amount that rolls to every new value.
 
+const walnutMat = new THREE.MeshStandardMaterial({ color: '#4b2a16', roughness: 0.42, metalness: 0.05 });
+const brassMat = new THREE.MeshStandardMaterial({ color: '#d4a64a', roughness: 0.26, metalness: 0.9 });
+const feltMat = new THREE.MeshStandardMaterial({ color: '#1d4d34', roughness: 1 });
 const coinMat = new THREE.MeshStandardMaterial({ color: '#d9a93a', metalness: 0.9, roughness: 0.28 });
 
-/** note denominations in their stacks (local coords, before MONEY_S): big notes at the back, small in front */
+/** tray size (local units, before MONEY_S) */
+const MT = { w: 3.5, d: 1.3, h: 0.1 };
+/** note stacks, long side towards the player: dearest on the left */
 const NOTE_STACKS = [
-  { v: 200, x: -1.05, z: -0.3, color: '#7d55b0', max: 30 },
-  { v: 100, x: 0.15, z: -0.3, color: '#c9962a', max: 24 },
-  { v: 10, x: -1.05, z: 0.3, color: '#3f8a55', max: 20 },
-  { v: 5, x: 0.15, z: 0.3, color: '#3a78bd', max: 14 },
+  { v: 200, x: -1.36, color: '#7d55b0', max: 30 },
+  { v: 100, x: -0.7, color: '#c9962a', max: 24 },
+  { v: 10, x: -0.04, color: '#3f8a55', max: 20 },
+  { v: 5, x: 0.62, color: '#3a78bd', max: 14 },
 ] as const;
 const COIN_MAX = 14;
+const DISH_X = 1.33;
+/** thickness of one note in a stack */
+const NOTE_T = 0.0045;
 
-function MoneyPile({ id, animator, cash, color, az, note, coin }: { id: string; animator: SgAnimator; cash: number; color: string; az: number; note: THREE.BufferGeometry; coin: THREE.BufferGeometry }) {
-  // a floating "+X / -X" over the pile whenever the cash changes
+let trayGeo: { base: THREE.BufferGeometry; felt: THREE.BufferGeometry; railX: THREE.BufferGeometry; railZ: THREE.BufferGeometry; divider: THREE.BufferGeometry; block: THREE.BufferGeometry; band: THREE.BufferGeometry; plate: THREE.BufferGeometry } | null = null;
+function trayGeometries() {
+  if (!trayGeo)
+    trayGeo = {
+      base: new RoundedBoxGeometry(MT.w, MT.h, MT.d, 3, 0.04),
+      felt: new THREE.PlaneGeometry(MT.w - 0.16, MT.d - 0.16).rotateX(-Math.PI / 2),
+      railX: new RoundedBoxGeometry(MT.w, 0.05, 0.05, 2, 0.02),
+      railZ: new RoundedBoxGeometry(0.05, 0.05, MT.d, 2, 0.02),
+      divider: new THREE.BoxGeometry(0.025, 0.05, MT.d - 0.16),
+      block: new THREE.BoxGeometry(0.53, 1, 1.08).translate(0, 0.5, 0),
+      band: new THREE.BoxGeometry(0.56, 1, 0.07).translate(0, 0.5, 0),
+      plate: new RoundedBoxGeometry(1.2, 0.04, 0.16, 2, 0.015),
+    };
+  return trayGeo;
+}
+
+function MoneyPile({ id, animator, cash, color, az, note, coin, mine }: { id: string; animator: SgAnimator; cash: number; color: string; az: number; note: THREE.BufferGeometry; coin: THREE.BufferGeometry; mine: boolean }) {
+  // a floating "+X / -X" over the tray whenever the cash changes
   const [delta, setDelta] = useState<{ v: number; k: number } | null>(null);
   const prevCash = useRef(cash);
   useEffect(() => {
@@ -172,48 +201,60 @@ function MoneyPile({ id, animator, cash, color, az, note, coin }: { id: string; 
     const t = setTimeout(() => setDelta(null), 2600);
     return () => clearTimeout(t);
   }, [cash]);
-  const meshes = useRef<(THREE.InstancedMesh | null)[]>([]);
+  const g = trayGeometries();
+  const stacks = useRef<(THREE.Group | null)[]>([]);
+  const blocks = useRef<(THREE.Mesh | null)[]>([]);
   const coins = useRef<THREE.InstancedMesh>(null);
   const texs = useMemo(() => NOTE_STACKS.map((s) => banknote(s.color, s.v)), []);
-  useEffect(() => () => texs.forEach((t) => t.dispose()), [texs]);
-  const st = useRef({ cur: [0, 0, 0, 0, 0], drawn: [-1, -1, -1, -1, -1] });
+  const sideMats = useMemo(() => NOTE_STACKS.map((s) => new THREE.MeshStandardMaterial({ color: new THREE.Color('#efe6cf').lerp(new THREE.Color(s.color), 0.35), roughness: 0.9 })), []);
+  useEffect(() => () => (texs.forEach((t) => t.dispose()), sideMats.forEach((m) => m.dispose())), [texs, sideMats]);
+  const st = useRef({ cur: [0, 0, 0, 0, 0], drawn: -1 });
   const o = useMemo(() => new THREE.Object3D(), []);
 
-  const { x: px, z: pz, yaw } = moneySpot(az);
+  const { x: px, z: pz, yaw } = seatSpot(az, MONEY_R);
   // coins paid to / by this player fly to / from here
   useEffect(() => {
     animator.moneySpots.set(id, [px, PRINT_Y + 0.5, pz]);
     return () => void animator.moneySpots.delete(id);
   }, [animator, id, px, pz]);
   const b = cashBreakdown(cash);
-  // the visible count is capped; the label always shows the exact amount
+  // the visible count is capped; the plate always shows the exact amount
   const want = [Math.min(30, b[200]), Math.min(24, b[100]), Math.min(20, b[10]), Math.min(14, b[5]), Math.min(COIN_MAX, b[1])];
 
   useFrame((_, rawDt) => {
     const s = st.current;
     const dt = Math.min(0.1, rawDt);
     for (let d = 0; d < 5; d++) {
-      // count up / down one by one, quicker for big changes
+      // count up / down note by note, quicker for big changes
       const diff = want[d]! - s.cur[d]!;
-      if (diff !== 0) {
-        const next = s.cur[d]! + Math.sign(diff) * (6 + Math.abs(diff) * 3) * dt;
-        s.cur[d] = diff > 0 ? Math.min(want[d]!, next) : Math.max(want[d]!, next);
-      }
-      const n = Math.ceil(s.cur[d]! - 1e-6);
-      const m = d < 4 ? meshes.current[d] : coins.current;
-      if (!m || (n === s.drawn[d] && s.cur[d]! % 1 === 0)) continue;
-      s.drawn[d] = n;
-      for (let i = 0; i < n; i++) {
-        // the top item of a growing stack drops in; everything lies square to the seat
-        const fall = i === n - 1 ? (n - s.cur[d]!) * 0.35 : 0;
-        if (d < 4) {
-          const sp = NOTE_STACKS[d]!;
-          o.position.set(sp.x, 0.006 + i * 0.012 + fall, sp.z);
-        } else {
-          // ones: two neat coin towers
-          o.position.set(1.12 + (i % 2) * 0.26, 0.015 + Math.floor(i / 2) * 0.03 + fall, -0.05);
+      if (diff === 0) continue;
+      const next = s.cur[d]! + Math.sign(diff) * (6 + Math.abs(diff) * 3) * dt;
+      s.cur[d] = diff > 0 ? Math.min(want[d]!, next) : Math.max(want[d]!, next);
+      if (d < 4) {
+        const n = s.cur[d]!;
+        const grp = stacks.current[d];
+        const blk = blocks.current[d];
+        if (grp && blk) {
+          grp.visible = n > 0.02;
+          const h = Math.max(0.0001, (n - 1) * NOTE_T);
+          blk.scale.y = h;
+          grp.position.y = MT.h + 0.002;
+          grp.userData.h = h;
+          const top = grp.children[1];
+          if (top) top.position.y = h;
+          const band = grp.children[2];
+          if (band) band.scale.y = h + 0.03;
         }
-        o.rotation.set(0, 0, 0);
+      }
+    }
+    // ones: two neat coin towers in the dish
+    const n = Math.ceil(s.cur[4]! - 1e-6);
+    const m = coins.current;
+    if (m && n !== s.drawn) {
+      s.drawn = n;
+      for (let i = 0; i < n; i++) {
+        o.position.set(DISH_X + ((i % 2) - 0.5) * 0.24, MT.h + 0.03 + Math.floor(i / 2) * 0.03, 0.02);
+        o.rotation.set(0, i * 0.7, 0);
         o.updateMatrix();
         m.setMatrixAt(i, o.matrix);
       }
@@ -224,9 +265,10 @@ function MoneyPile({ id, animator, cash, color, az, note, coin }: { id: string; 
 
   return (
     <group position={[px, 0, pz]} rotation={[0, yaw, 0]} scale={MONEY_S}>
-      <Html position={[0, 0.95, 0]} center zIndexRange={[15, 0]} pointerEvents="none">
-        <div className="sg-cash-label" style={{ '--c': color } as React.CSSProperties}>
-          {money(cash)}
+      <Html position={[0, 0.5, MT.d / 2 + 0.12]} center zIndexRange={[15, 0]} pointerEvents="none">
+        <div className={mine ? 'sg-vault sg-vault--mine' : 'sg-vault'} style={{ '--c': color } as React.CSSProperties}>
+          <span className="sg-vault__seal" aria-hidden />
+          <NumberFlow className="sg-vault__sum" value={cash} locales="de-DE" suffix={`\u202F${TALER}`} />
           {delta && (
             <span key={delta.k} className={delta.v > 0 ? 'sg-cash-delta sg-cash-delta--in' : 'sg-cash-delta sg-cash-delta--out'}>
               {delta.v > 0 ? '+' : '−'}
@@ -235,25 +277,94 @@ function MoneyPile({ id, animator, cash, color, az, note, coin }: { id: string; 
           )}
         </div>
       </Html>
-      {/* felt mat in the seat colour under the money */}
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0.05, 0.002, 0]} receiveShadow>
-        <planeGeometry args={[3.05, 1.26]} />
-        <meshStandardMaterial color={color} roughness={0.95} transparent opacity={0.55} />
+      {/* the tray: walnut, brass rails and dividers, felt; a brass plate in the seat colour's light */}
+      <mesh geometry={g.base} material={walnutMat} position={[0, MT.h / 2, 0]} castShadow receiveShadow />
+      <mesh geometry={g.felt} material={feltMat} position={[0, MT.h + 0.001, 0]} receiveShadow />
+      {[-1, 1].map((s) => (
+        <mesh key={'x' + s} geometry={g.railX} material={brassMat} position={[0, MT.h + 0.02, (s * (MT.d - 0.05)) / 2]} castShadow />
+      ))}
+      {[-1, 1].map((s) => (
+        <mesh key={'z' + s} geometry={g.railZ} material={brassMat} position={[(s * (MT.w - 0.05)) / 2, MT.h + 0.02, 0]} castShadow />
+      ))}
+      {[-1.03, -0.37, 0.29, 0.97].map((x) => (
+        <mesh key={x} geometry={g.divider} material={brassMat} position={[x, MT.h + 0.025, 0]} />
+      ))}
+      <mesh geometry={g.plate} material={brassMat} position={[0, 0.07, MT.d / 2 + 0.06]} />
+      <mesh position={[0, 0.071 + 0.021, MT.d / 2 + 0.06]} rotation={[-Math.PI / 2, 0, 0]}>
+        <planeGeometry args={[1.1, 0.1]} />
+        <meshStandardMaterial color={color} roughness={0.4} metalness={0.3} />
       </mesh>
       {NOTE_STACKS.map((s, d) => (
-        <instancedMesh
-          key={s.v}
-          ref={(m) => void (meshes.current[d] = m)}
-          args={[note, undefined, s.max]}
-          count={0}
-          castShadow
-          receiveShadow
-          frustumCulled={false}
-        >
-          <meshStandardMaterial map={texs[d]} roughness={0.82} side={THREE.DoubleSide} />
-        </instancedMesh>
+        <group key={s.v} ref={(el) => void (stacks.current[d] = el)} position={[s.x, MT.h, 0]} visible={false}>
+          <mesh ref={(el) => void (blocks.current[d] = el)} geometry={g.block} material={sideMats[d]} castShadow receiveShadow />
+          <mesh geometry={note} rotation={[0, Math.PI / 2, 0]} castShadow receiveShadow>
+            <meshStandardMaterial map={texs[d]} roughness={0.8} side={THREE.DoubleSide} />
+          </mesh>
+          <mesh geometry={g.band} material={brassMat} position={[0, -0.005, 0.3]} />
+        </group>
       ))}
+      <mesh position={[DISH_X, MT.h, 0.02]} material={brassMat} castShadow>
+        <cylinderGeometry args={[0.27, 0.24, 0.035, 32]} />
+      </mesh>
+      <mesh position={[DISH_X, MT.h + 0.019, 0.02]} rotation={[-Math.PI / 2, 0, 0]} material={feltMat}>
+        <circleGeometry args={[0.225, 32]} />
+      </mesh>
       <instancedMesh ref={coins} args={[coin, coinMat, COIN_MAX]} count={0} castShadow receiveShadow frustumCulled={false} />
+    </group>
+  );
+}
+
+// ---------- dice trays ----------
+// Every seat has a felt-lined walnut dice tray beside its money (../dice2/tray.ts); the dice are thrown
+// into the tray of the player whose turn it is, which glows softly.
+
+const trayFelt = new THREE.MeshStandardMaterial({ color: '#2a5e45', roughness: 1 });
+const trayGlowMat = new THREE.MeshBasicMaterial({ color: '#ffd37a', transparent: true, opacity: 0, depthWrite: false, toneMapped: false, blending: THREE.AdditiveBlending });
+
+function DiceTray({ az, active }: { az: number; active: boolean }) {
+  const t = useMemo(() => trayAt(az), [az]);
+  const glow = useRef<THREE.Mesh>(null);
+  const mat = useMemo(() => trayGlowMat.clone(), []);
+  useEffect(() => () => mat.dispose(), [mat]);
+  useFrame((state) => {
+    if (!glow.current) return;
+    glow.current.visible = active;
+    if (active) mat.opacity = 0.35 + Math.sin(state.clock.elapsedTime * 2.4) * 0.15;
+  });
+  const { hw, hd, rim, wall } = TRAY;
+  const ring = useMemo(() => {
+    const s = new THREE.Shape();
+    s.moveTo(-hw, -hd).lineTo(hw, -hd).lineTo(hw, hd).lineTo(-hw, hd).closePath();
+    const h = new THREE.Path();
+    const b = 0.07;
+    h.moveTo(-hw + b, -hd + b).lineTo(-hw + b, hd - b).lineTo(hw - b, hd - b).lineTo(hw - b, -hd + b).closePath();
+    s.holes.push(h);
+    return new THREE.ShapeGeometry(s).rotateX(-Math.PI / 2);
+  }, [hw, hd]);
+  useEffect(() => () => ring.dispose(), [ring]);
+  return (
+    <group position={[t.x, 0, t.z]} rotation={[0, t.yaw, 0]}>
+      <mesh position={[0, 0.003, 0]} rotation={[-Math.PI / 2, 0, 0]} material={trayFelt} receiveShadow>
+        <planeGeometry args={[2 * hw, 2 * hd]} />
+      </mesh>
+      {[-1, 1].map((s) => (
+        <mesh key={'a' + s} position={[0, rim / 2, s * (hd + wall / 2)]} material={walnutMat} castShadow receiveShadow>
+          <boxGeometry args={[2 * hw + 2 * wall, rim, wall]} />
+        </mesh>
+      ))}
+      {[-1, 1].map((s) => (
+        <mesh key={'b' + s} position={[s * (hw + wall / 2), rim / 2, 0]} material={walnutMat} castShadow receiveShadow>
+          <boxGeometry args={[wall, rim, 2 * hd]} />
+        </mesh>
+      ))}
+      {[-1, 1].flatMap((sx) =>
+        [-1, 1].map((sz) => (
+          <mesh key={`${sx}${sz}`} position={[sx * (hw + wall / 2), rim + 0.02, sz * (hd + wall / 2)]} material={brassMat}>
+            <boxGeometry args={[wall + 0.04, 0.04, wall + 0.04]} />
+          </mesh>
+        )),
+      )}
+      <mesh ref={glow} geometry={ring} material={mat} position={[0, 0.006, 0]} visible={false} renderOrder={2} />
     </group>
   );
 }
@@ -298,7 +409,7 @@ function JailCards({ cards, az, geo, lang, boardId }: { cards: stadtgold.DeckId[
       g.visible = s.p > 0.001;
       if (!g.visible) continue;
       const e = s.p * s.p * (3 - 2 * s.p);
-      const home = new THREE.Vector3(1.75 + i * 0.66, 0.003 + i * 0.002, 0.05);
+      const home = new THREE.Vector3(-2.2 - i * 0.66, 0.003 + i * 0.002, 0.05);
       g.position.lerpVectors(centre, home, e);
       g.position.y += Math.sin(Math.PI * e) * 2.2 + (hover === i ? 0.12 : 0);
       g.rotation.set(0, Math.PI + (i % 2 ? 0.02 : -0.015) + (1 - e) * 2.5, 0);
@@ -348,10 +459,10 @@ function JailCards({ cards, az, geo, lang, boardId }: { cards: stadtgold.DeckId[
 // shows. A new deed drops in with a little spin; houses, hotel and mortgage are printed on the card.
 // Hover / tap shows its name and current rent.
 
-const DEED_S = 0.24;
-const DEED_GAP = 0.5;
-const DEED_FAN = 0.075;
-const DEED_Z = -0.86;
+const DEED_S = 0.42;
+const DEED_GAP = 0.72;
+const DEED_FAN = 0.2;
+const DEED_Z = 2.0;
 
 interface DeedSlot {
   space: number;
@@ -419,7 +530,9 @@ function DeedCard({ slot, game, board, geo, lang }: { slot: DeedSlot; game: stad
   const [hover, setHover] = useState(false);
   const level = game.buildings[slot.space] ?? 0;
   const mortgaged = game.mortgaged[slot.space] ?? false;
-  const tex = useMemo(() => deedFace(board.spaces[slot.space]!, level, mortgaged, lang), [board, slot.space, level, mortgaged, lang]);
+  const sp0 = board.spaces[slot.space]!;
+  const owned = sp0.kind === 'station' || sp0.kind === 'utility' ? board.spaces.filter((o) => o.kind === sp0.kind && game.owners[o.index] === game.owners[slot.space]).length : 0;
+  const tex = useMemo(() => deedFace(sp0, level, owned, mortgaged, lang), [sp0, level, owned, mortgaged, lang]);
   useEffect(() => () => tex.dispose(), [tex]);
   const st = useRef({ born: -1, x: slot.x, z: slot.z });
   useFrame((state, rawDt) => {
@@ -464,105 +577,106 @@ function DeedCard({ slot, game, board, geo, lang }: { slot: DeedSlot; game: stad
   );
 }
 
-/** a title deed: colour band with the name, rent, buildings; greyed with a stamp when mortgaged */
-function deedFace(sp: stadtgold.Space, level: number, mortgaged: boolean, lang: SgLang) {
+/** a title deed with everything on it: colour band with the name, the full rent table (the row that
+ * applies now marked), house cost, mortgage value and price; greyed with a stamp when mortgaged */
+function deedFace(sp: stadtgold.Space, level: number, owned: number, mortgaged: boolean, lang: SgLang) {
+  const W = 440;
+  const H = 630;
   const c = document.createElement('canvas');
-  c.width = 220;
-  c.height = 316;
+  c.width = W;
+  c.height = H;
   const x = c.getContext('2d')!;
   const band = sp.kind === 'property' ? sp.color : sp.kind === 'station' ? '#3b3f45' : '#5f7d96';
+  const de = lang === 'de';
   x.fillStyle = '#fbf5e8';
-  x.fillRect(0, 0, c.width, c.height);
+  x.fillRect(0, 0, W, H);
   x.strokeStyle = '#2b2520';
-  x.lineWidth = 4;
-  x.strokeRect(8, 8, c.width - 16, c.height - 16);
+  x.lineWidth = 6;
+  x.strokeRect(12, 12, W - 24, H - 24);
   x.fillStyle = band;
-  x.fillRect(16, 16, c.width - 32, 92);
+  x.fillRect(26, 26, W - 52, 150);
   x.textAlign = 'center';
   x.textBaseline = 'middle';
-  // the name on the band, wrapped to two lines when long; dark text on light bands
-  const name = sp.name[lang].toUpperCase();
   const rgb = parseInt(band.slice(1, 7), 16);
   const light = ((rgb >> 16) & 255) * 0.3 + ((rgb >> 8) & 255) * 0.59 + (rgb & 255) * 0.11 > 170;
   x.fillStyle = light ? '#2b2520' : '#ffffff';
   x.font = 'bold 22px Georgia, serif';
+  x.fillText(de ? 'BESITZURKUNDE' : 'TITLE DEED', W / 2, 52);
+  // the name, wrapped to two lines when long
+  x.font = 'bold 40px Georgia, serif';
+  const name = sp.name[lang].toUpperCase();
   const lines: string[] = [];
   let cur = '';
   for (const w of name.split(/\s+/)) {
     const t = cur ? cur + ' ' + w : w;
-    if (x.measureText(t).width > c.width - 44 && cur) {
+    if (x.measureText(t).width > W - 80 && cur) {
       lines.push(cur);
       cur = w;
     } else cur = t;
   }
   lines.push(cur);
   const shown = lines.slice(0, 2);
-  shown.forEach((l, i) => x.fillText(l, c.width / 2, 62 + (i - (shown.length - 1) / 2) * 26, c.width - 40));
-  x.fillStyle = '#2b2520';
+  shown.forEach((l, i) => x.fillText(l, W / 2, 112 + (i - (shown.length - 1) / 2) * 44, W - 70));
+
+  // table rows: label left, value right, the current one highlighted
+  const rows: [string, string, boolean][] = [];
   if (sp.kind === 'property') {
-    x.font = 'bold 18px Georgia, serif';
-    x.fillText(lang === 'de' ? 'MIETE' : 'RENT', c.width / 2, 136);
-    x.font = 'bold 38px Georgia, serif';
-    x.fillText(String(sp.rent[level]), c.width / 2, 176);
-    if (level === 5) {
-      x.fillStyle = '#c8453a';
-      x.fillRect(c.width / 2 - 34, 214, 68, 34);
-      x.fillStyle = '#ffffff';
-      x.font = 'bold 16px Georgia, serif';
-      x.fillText('HOTEL', c.width / 2, 232);
-    } else {
-      for (let k = 0; k < 4; k++) {
-        const hx = c.width / 2 - 66 + k * 36;
-        x.fillStyle = k < level ? '#3f9a4a' : '#ddd3c0';
-        x.beginPath();
-        x.moveTo(hx, 230);
-        x.lineTo(hx + 12, 216);
-        x.lineTo(hx + 24, 230);
-        x.lineTo(hx + 24, 248);
-        x.lineTo(hx, 248);
-        x.closePath();
-        x.fill();
-      }
-    }
-    x.fillStyle = '#2b2520';
-    x.font = '16px Georgia, serif';
-    x.fillText(`${lang === 'de' ? 'Preis' : 'Price'} ${sp.price}`, c.width / 2, 280);
-  } else if (sp.kind === 'station' || sp.kind === 'utility') {
-    // a simple drawn sign: a train front / a light bulb
-    x.fillStyle = band;
-    if (sp.kind === 'station') {
-      x.fillRect(c.width / 2 - 34, 140, 68, 64);
-      x.fillStyle = '#fbf5e8';
-      x.fillRect(c.width / 2 - 24, 150, 48, 22);
-      x.fillStyle = band;
-      x.fillRect(c.width / 2 - 40, 208, 80, 8);
-    } else {
-      x.beginPath();
-      x.arc(c.width / 2, 162, 30, 0, Math.PI * 2);
-      x.fill();
-      x.fillRect(c.width / 2 - 14, 188, 28, 22);
-    }
-    x.fillStyle = '#2b2520';
-    x.font = '16px Georgia, serif';
-    x.fillText(`${lang === 'de' ? 'Preis' : 'Price'} ${sp.price}`, c.width / 2, 260);
+    const names = de ? ['Miete', 'mit 1 Haus', 'mit 2 Häusern', 'mit 3 Häusern', 'mit 4 Häusern', 'mit Hotel'] : ['Rent', 'With 1 house', 'With 2 houses', 'With 3 houses', 'With 4 houses', 'With hotel'];
+    sp.rent.forEach((r, i) => rows.push([names[i]!, String(r), i === level]));
+  } else if (sp.kind === 'station') {
+    sp.rent.forEach((r, i) => rows.push([de ? `${i + 1} Bahnh${i ? 'öfe' : 'of'}` : `${i + 1} station${i ? 's' : ''}`, String(r), i === owned - 1]));
+  } else if (sp.kind === 'utility') {
+    sp.multipliers.forEach((m, i) => rows.push([de ? `${i + 1} Werk${i ? 'e' : ''}` : `${i + 1} utilit${i ? 'ies' : 'y'}`, `${m}× ${de ? 'Augen' : 'dice'}`, i === owned - 1]));
   }
+  const y0 = 214;
+  const rh = sp.kind === 'property' ? 46 : 58;
+  rows.forEach(([l, v, on], i) => {
+    const y = y0 + i * rh;
+    if (on && !mortgaged) {
+      x.fillStyle = 'rgba(217, 169, 59, 0.32)';
+      x.fillRect(30, y - rh / 2 + 3, W - 60, rh - 6);
+    }
+    x.fillStyle = '#2b2520';
+    x.font = `${on ? 'bold ' : ''}27px Georgia, serif`;
+    x.textAlign = 'left';
+    x.fillText(l, 44, y);
+    x.textAlign = 'right';
+    x.font = 'bold 28px Georgia, serif';
+    x.fillText(v, W - 44, y);
+  });
+  x.textAlign = 'center';
+  const yb = y0 + rows.length * rh + 6;
+  x.strokeStyle = '#2b2520';
+  x.lineWidth = 2;
+  x.beginPath();
+  x.moveTo(40, yb);
+  x.lineTo(W - 40, yb);
+  x.stroke();
+  x.fillStyle = '#4a4036';
+  x.font = '23px Georgia, serif';
+  const foot: string[] = [];
+  if (sp.kind === 'property') foot.push(`${de ? 'Haus / Hotel kostet' : 'House / hotel costs'} ${sp.houseCost}`);
+  if (sp.kind === 'property' || sp.kind === 'station' || sp.kind === 'utility') {
+    foot.push(`${de ? 'Hypothek' : 'Mortgage'} ${sp.mortgage}   ·   ${de ? 'Preis' : 'Price'} ${sp.price}`);
+  }
+  foot.forEach((t, i) => x.fillText(t, W / 2, yb + 34 + i * 34, W - 60));
   if (mortgaged) {
     x.fillStyle = 'rgba(60, 55, 50, 0.55)';
-    x.fillRect(0, 0, c.width, c.height);
+    x.fillRect(0, 0, W, H);
     x.save();
-    x.translate(c.width / 2, c.height / 2);
+    x.translate(W / 2, H / 2);
     x.rotate(-0.5);
     x.strokeStyle = '#d2463a';
-    x.lineWidth = 5;
-    x.strokeRect(-96, -24, 192, 48);
+    x.lineWidth = 9;
+    x.strokeRect(-180, -44, 360, 88);
     x.fillStyle = '#ffffff';
-    x.font = 'bold 24px Georgia, serif';
-    x.fillText(lang === 'de' ? 'HYPOTHEK' : 'MORTGAGED', 0, 2);
+    x.font = 'bold 46px Georgia, serif';
+    x.fillText(de ? 'HYPOTHEK' : 'MORTGAGED', 0, 4);
     x.restore();
   }
   const t = new THREE.CanvasTexture(c);
   t.colorSpace = THREE.SRGBColorSpace;
-  t.anisotropy = 4;
+  t.anisotropy = 8;
   t.flipY = false;
   return t;
 }

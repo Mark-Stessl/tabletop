@@ -1,10 +1,10 @@
 // Ownership plaques and buildings on the board.
 // - Owned space: a small two-sided plaque along the outer edge in the owner's seat colour; a
 //   mortgaged space flips it over to its dark side.
-// - Green houses (up to 4) and a red hotel stand in the front garden of the street's lot. Models:
-//   models/board.glb (assets/board.py house_d / hotel_d, see boardModel.ts).
-// - Buying a street plants a sold sign in front of it with the owner's portrait (models/buildings.glb
-//   owner_sign): it drops in from above with a burst of confetti and a ring in the seat colour.
+// - Green houses (up to 4) and a red hotel stand on the street's colour bar. Models: models/board.glb
+//   (assets/board.py house_d / hotel_d, see boardModel.ts).
+// - Buying a street plants a Viennese enamel street sign in its front garden: the street's name on a
+//   plate in the owner's colour with their portrait medallion; it drops in with confetti and a ring.
 // Everything pops in / out with a short springy scale animation; building raises a puff of dust.
 
 import { Suspense, useEffect, useMemo, useRef, useSyncExternalStore } from 'react';
@@ -18,8 +18,8 @@ import { useFrame, useThree } from '@react-three/fiber';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { stadtgold } from '@tabletop/shared';
 import type { SgAnimator } from './animator';
-import { BOARD_K, COLOR_BAR, HOUSE_MODEL_D, LANDMARK_SOLIDS, PLAQUE_DEPTH, PLAQUE_INSET, PRINT_Y, SPACE_W, hasHouseStrip, houseRow, spaceRect } from './geometry';
-import { BOARD_LIFT, boardMaterials, partMeshes, useBoardNodes, type Kind } from './boardModel';
+import { COLOR_BAR, GARDEN_Z, LANDMARK_SOLIDS, MODEL_S, PLAQUE_DEPTH, PLAQUE_INSET, PRINT_Y, SPACE_W, houseRow, spaceRect } from './geometry';
+import { BOARD_LIFT, boardMaterials, cloneMaterial, partMeshes, useBoardNodes, type Kind } from './boardModel';
 
 // ---------- springy pop ----------
 
@@ -66,12 +66,17 @@ export class Pop {
 
 // ---------- shared geometry ----------
 
-let geo: { plaque: THREE.BufferGeometry } | null = null;
+let geo: { plaque: THREE.BufferGeometry; rim: THREE.BufferGeometry } | null = null;
 
 function geometries() {
-  if (!geo) geo = { plaque: new RoundedBoxGeometry(SPACE_W - 0.22, 0.022, PLAQUE_DEPTH, 2, 0.009) };
+  if (!geo)
+    geo = {
+      plaque: new RoundedBoxGeometry(SPACE_W - 0.22, 0.022, PLAQUE_DEPTH, 2, 0.009),
+      rim: new RoundedBoxGeometry(SPACE_W - 0.16, 0.014, PLAQUE_DEPTH + 0.06, 2, 0.007),
+    };
   return geo;
 }
+const goldMat = new THREE.MeshStandardMaterial({ color: '#d9a93b', roughness: 0.28, metalness: 0.85 });
 
 const vcMat = new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 0.72 });
 
@@ -104,15 +109,68 @@ function MortgageSign({ lang }: { lang: 'de' | 'en' }) {
   );
 }
 
-/** sold sign on its post; the portrait disc sits on the plate (centre z 0.62, face y -0.012 in Blender) */
-function OwnerSignModel({ lang, portrait }: { lang: 'de' | 'en'; portrait: THREE.Material }) {
-  const n = useBuildings();
+// ---------- the owner's street sign ----------
+
+const SIGN = { w: 1.12, h: 0.36, y: 0.86, post: 1.08 };
+const postMat = new THREE.MeshStandardMaterial({ color: '#23262b', roughness: 0.45, metalness: 0.7 });
+const plateGeo = new RoundedBoxGeometry(SIGN.w, SIGN.h, 0.035, 3, 0.03);
+const faceGeo = new THREE.PlaneGeometry(SIGN.w - 0.03, SIGN.h - 0.03);
+const ringGeo = new THREE.TorusGeometry(0.17, 0.022, 10, 40);
+
+/** enamel plate face: the street's name in white on the owner's colour, a white frame, room for the medallion */
+function signTexture(name: string, color: string): THREE.CanvasTexture {
+  const W = 768;
+  const H = 240;
+  const c = document.createElement('canvas');
+  c.width = W;
+  c.height = H;
+  const g = c.getContext('2d')!;
+  const grad = g.createLinearGradient(0, 0, 0, H);
+  grad.addColorStop(0, color);
+  grad.addColorStop(1, new THREE.Color(color).multiplyScalar(0.72).getStyle());
+  g.fillStyle = grad;
+  g.fillRect(0, 0, W, H);
+  g.strokeStyle = '#f7f3e8';
+  g.lineWidth = 9;
+  g.beginPath();
+  g.roundRect(14, 14, W - 28, H - 28, 18);
+  g.stroke();
+  g.fillStyle = '#ffffff';
+  g.textAlign = 'center';
+  g.textBaseline = 'middle';
+  const left = 210;
+  let size = 92;
+  do g.font = `700 ${size}px system-ui, "Segoe UI", sans-serif`;
+  while (g.measureText(name).width > W - left - 40 && (size -= 4) > 34);
+  g.shadowColor = 'rgba(0,0,0,0.35)';
+  g.shadowBlur = 6;
+  g.fillText(name, left + (W - left - 20) / 2, H / 2 + 4);
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.anisotropy = 4;
+  return t;
+}
+
+/** dark post with a gold finial, the enamel plate on a bracket, the portrait in a gold ring at its left */
+function StreetSignModel({ face, portrait }: { face: THREE.Material; portrait: THREE.Material }) {
+  const mx = -SIGN.w / 2 + 0.2;
   return (
     <>
-      <mesh geometry={n.owner_sign!.geometry} material={vcMat} castShadow receiveShadow />
-      <mesh geometry={n[`owner_text_${lang}`]!.geometry} material={vcMat} />
-      <mesh position={[0, 0.62, 0.0135]} material={portrait}>
-        <circleGeometry args={[0.148, 40]} />
+      <mesh position={[SIGN.w / 2 - 0.08, SIGN.post / 2, -0.03]} material={postMat} castShadow>
+        <cylinderGeometry args={[0.022, 0.03, SIGN.post, 12]} />
+      </mesh>
+      <mesh position={[SIGN.w / 2 - 0.08, SIGN.post + 0.03, -0.03]} material={goldMat}>
+        <sphereGeometry args={[0.04, 14, 10]} />
+      </mesh>
+      <mesh position={[SIGN.w / 2 - 0.08, 0.02, -0.03]} material={postMat}>
+        <cylinderGeometry args={[0.06, 0.07, 0.04, 14]} />
+      </mesh>
+      <mesh geometry={plateGeo} position={[0, SIGN.y, 0]} material={postMat} castShadow />
+      <mesh geometry={faceGeo} position={[0, SIGN.y, 0.0185]} material={face} />
+      <mesh geometry={faceGeo} position={[0, SIGN.y, -0.0185]} rotation={[0, Math.PI, 0]} material={face} />
+      <mesh geometry={ringGeo} position={[mx, SIGN.y, 0.03]} material={goldMat} />
+      <mesh position={[mx, SIGN.y, 0.028]} material={portrait}>
+        <circleGeometry args={[0.16, 40]} />
       </mesh>
     </>
   );
@@ -219,7 +277,7 @@ export function SgLandmarks({ animator, boardId = 'city-gold', focusPos }: { ani
       if (!solid || !own.length) continue;
       const plane = new THREE.Plane(new THREE.Vector3(0, -1, 0), 1e3);
       const parts = own.map(({ kind, geo }) => {
-        const mat = mats[kind].clone();
+        const mat = cloneMaterial(mats[kind]);
         mat.clippingPlanes = [plane];
         return { geo, mat };
       });
@@ -344,6 +402,7 @@ export function SgProperties({ animator, boardId = 'city-gold', colors, tokens =
             token={owner ? (tokens[owner] ?? null) : null}
             mortgaged={!!view.mortgaged[s.index]}
             level={s.kind === 'property' ? (view.buildings[s.index] ?? 0) : 0}
+            name={s.name[lang]}
             lang={lang}
           />
         );
@@ -359,12 +418,13 @@ interface SpaceDecorProps {
   token: SgToken | null;
   mortgaged: boolean;
   level: number;
+  name: string;
   lang: 'de' | 'en';
 }
 
-function SpaceDecor({ index, animator, color, token, mortgaged, level, lang }: SpaceDecorProps) {
+function SpaceDecor({ index, animator, color, token, mortgaged, level, name, lang }: SpaceDecorProps) {
   const r = spaceRect(index);
-  const { z: barZ, scale: HS, depth: ZS, x: lotX, first, step } = houseRow(index);
+  const { z: barZ, x: lotX, first, step } = houseRow(index);
   const houseX = (i: number) => lotX + first + i * step;
   const g = geometries();
 
@@ -399,10 +459,19 @@ function SpaceDecor({ index, animator, color, token, mortgaged, level, lang }: S
   const shock = useRef<THREE.Mesh>(null);
   const shockMat = useMemo(() => new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending }), []);
   const portraitMat = useMemo(() => new THREE.MeshBasicMaterial({ color: '#f6efe0', toneMapped: false }), []);
+  const faceMat = useMemo(() => new THREE.MeshStandardMaterial({ roughness: 0.22, metalness: 0.1 }), []);
   useEffect(() => () => {
     shockMat.dispose();
     portraitMat.dispose();
-  }, [shockMat, portraitMat]);
+    faceMat.dispose();
+  }, [shockMat, portraitMat, faceMat]);
+  useEffect(() => {
+    if (!color) return;
+    const tex = signTexture(name, color);
+    faceMat.map = tex;
+    faceMat.needsUpdate = true;
+    return () => tex.dispose();
+  }, [name, color, faceMat]);
   useEffect(() => {
     if (!color) return;
     const tex = token ? portraitTexture(token, color) : null;
@@ -411,12 +480,8 @@ function SpaceDecor({ index, animator, color, token, mortgaged, level, lang }: S
     portraitMat.needsUpdate = true;
     return () => tex?.dispose();
   }, [token, color, portraitMat]);
-  // where the sold sign stands: on the colour bar in front of the house strip (towards the players),
-  // at the right end; streets without a strip (houses on the colour bar): at the end of the plaque
-  const signAt = useMemo(() => {
-    const strip = hasHouseStrip(index);
-    return { x: r.w / 2 - 0.16, z: strip ? -r.d / 2 + COLOR_BAR / 2 : r.d / 2 - PLAQUE_INSET - PLAQUE_DEPTH / 2, k: BOARD_K * (strip ? 0.9 : 0.7) };
-  }, [index, r.w, r.d]);
+  // the street sign stands in the front garden behind the colour bar, facing the players
+  const signAt = { x: r.w / 2 - SIGN.w / 2 - 0.1, z: GARDEN_Z, k: 1 };
   const dust = useRef<THREE.Group>(null);
   const dustMat = useMemo(() => new THREE.MeshStandardMaterial({ color: '#e6dccb', roughness: 1, transparent: true, opacity: 0, depthWrite: false }), []);
   useEffect(() => () => dustMat.dispose(), [dustMat]);
@@ -499,25 +564,25 @@ function SpaceDecor({ index, animator, color, token, mortgaged, level, lang }: S
       // houses pop in left to right, leave right to left
       if (p.target !== target) {
         p.set(target, now, (target ? i * 70 : (3 - i) * 40) * speed);
-        if (target) s.dust.start(now + i * 70 * speed, houseX(i), 0.16 * HS);
+        if (target) s.dust.start(now + i * 70 * speed, houseX(i), 0.16 * MODEL_S);
       }
       busy = p.update(now, speed) || busy;
       const h = houses.current[i];
       if (h) {
         h.visible = p.value > 0.001;
-        { const v = Math.max(0, p.value) * HS; h.scale.set(v, v, v * ZS); }
+        h.scale.setScalar(Math.max(0, p.value));
         h.position.y = PRINT_Y + (1 - Math.min(1, p.value)) * 0.25 * (p.target ? 1 : 0);
       }
     });
     // the hotel waits for the houses to leave
     if (s.hotel.target !== (hasHotel ? 1 : 0)) {
       s.hotel.set(hasHotel ? 1 : 0, now, hasHotel ? 200 * speed : 0);
-      if (hasHotel) s.dust.start(now + 120 * speed, lotX, 0.34 * HS);
+      if (hasHotel) s.dust.start(now + 120 * speed, lotX, 0.34 * MODEL_S);
     }
     busy = s.hotel.update(now, speed) || busy;
     if (hotel.current) {
       hotel.current.visible = s.hotel.value > 0.001;
-      { const v = Math.max(0, s.hotel.value); hotel.current.scale.set(v, v, v * ZS); }
+      hotel.current.scale.setScalar(Math.max(0, s.hotel.value));
       hotel.current.position.y = PRINT_Y + (1 - Math.min(1, s.hotel.value)) * 0.3 * (s.hotel.target ? 1 : 0);
     }
     // sold sign: drops in when the street is bought (or changes hands), with confetti and a ring
@@ -576,7 +641,7 @@ function SpaceDecor({ index, animator, color, token, mortgaged, level, lang }: S
     if (sign.current) {
       const v = Math.max(0, s.sign.value);
       sign.current.visible = v > 0.001;
-      sign.current.scale.setScalar(v * HS);
+      sign.current.scale.setScalar(v * 1.3);
       sign.current.position.y = PRINT_Y + (1 - Math.min(1, v)) * 0.35 * (s.sign.target ? 1 : 0);
     }
     // dust puffs
@@ -619,6 +684,7 @@ function SpaceDecor({ index, animator, color, token, mortgaged, level, lang }: S
       </mesh>
       <group ref={plaque} position={[0, PRINT_Y, plaqueZ]} visible={false}>
         <group ref={flipGroup}>
+          <mesh geometry={g.rim} position={[0, 0.004, 0]} material={goldMat} />
           <mesh geometry={g.plaque} position={[0, 0.011, 0]} castShadow>
             <meshStandardMaterial ref={topMat} color="#888" roughness={0.35} metalness={0.05} />
           </mesh>
@@ -640,17 +706,15 @@ function SpaceDecor({ index, animator, color, token, mortgaged, level, lang }: S
         </Suspense>
       </group>
       <mesh ref={glow} position={[lotX, PRINT_Y + 0.025, barZ]} rotation={[-Math.PI / 2, 0, 0]} material={glowMat} visible={false} renderOrder={3}>
-        <planeGeometry args={[(lotX ? r.w / 2 : r.w) - 0.04, HOUSE_MODEL_D + 0.02]} />
+        <planeGeometry args={[r.w - 0.06, COLOR_BAR]} />
       </mesh>
-      <group ref={sign} position={[lotX + 0.12 * HS, PRINT_Y + 0.02, barZ + 0.04]} rotation={[0, -0.12, 0.05]} visible={false}>
+      <group ref={sign} position={[-r.w / 2 + 0.45, PRINT_Y + 0.02, GARDEN_Z]} rotation={[0, -0.12, 0.05]} visible={false}>
         <Suspense fallback={null}>
           <MortgageSign lang={lang} />
         </Suspense>
       </group>
-      <group ref={ownerSign} position={[signAt.x, PRINT_Y, signAt.z]} rotation={[0, -0.18, 0]} visible={false}>
-        <Suspense fallback={null}>
-          <OwnerSignModel lang={lang} portrait={portraitMat} />
-        </Suspense>
+      <group ref={ownerSign} position={[signAt.x, PRINT_Y, signAt.z]} rotation={[0, -0.12, 0]} visible={false}>
+        <StreetSignModel face={faceMat} portrait={portraitMat} />
       </group>
       <instancedMesh ref={confetti} args={[confettiGeo, confettiMat, CONFETTI_N]} visible={false} frustumCulled={false} onUpdate={colorConfetti} />
       <mesh ref={shock} geometry={shockGeo} material={shockMat} position={[signAt.x, PRINT_Y + 0.01, signAt.z]} visible={false} renderOrder={3} />

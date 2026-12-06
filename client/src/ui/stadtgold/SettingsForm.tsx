@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import type { stadtgold } from '@tabletop/shared';
 import { EASE_OUT } from '../common';
-import { MONEY_CHOICES, money, PROPERTY_CHOICES, SPEED_LABEL, TIME_LIMIT_CHOICES, TURN_TIMER_CHOICES, AUCTION_TIMER_CHOICES } from './sg';
+import { MONEY_CHOICES, money, SPEED_LABEL, TIME_LIMIT_CHOICES, TURN_TIMER_CHOICES, AUCTION_TIMER_CHOICES } from './sg';
 
 interface Props {
   settings: stadtgold.Settings;
@@ -29,33 +29,7 @@ export function SettingsForm({ settings, readOnly, onChange }: Props) {
         readOnly={readOnly}
         onChange={(v) => house({ startingMoney: v })}
       />
-      <SelectRow
-        id="sg-props"
-        label="Grundstücke zum Start"
-        value={h.startingProperties}
-        choices={withCurrent(PROPERTY_CHOICES, h.startingProperties)}
-        format={(v) => (v === 0 ? 'Keine' : `${v} je Person`)}
-        readOnly={readOnly}
-        onChange={(v) => house({ startingProperties: v })}
-      />
-      <div className="sg-settings__row">
-        <span className="sg-settings__label" id="sg-jackpot-label">
-          Rastplatz-Topf
-          <span className="sg-settings__hint">Abgaben und Strafen landen im Topf – wer auf dem Rastplatz hält, räumt ab.</span>
-        </span>
-        <button
-          type="button"
-          role="switch"
-          className="sg-switch"
-          aria-checked={h.freeParkingJackpot}
-          aria-labelledby="sg-jackpot-label"
-          disabled={readOnly}
-          onClick={() => house({ freeParkingJackpot: !h.freeParkingJackpot })}
-        >
-          <span className="sg-switch__thumb" />
-        </button>
-      </div>
-      <SwitchRow id="sg-freebuild" label="Frei bauen (kein gleichmäßiges Bauen nötig)" checked={h.freeBuilding ?? false} readOnly={readOnly} onChange={(v) => house({ freeBuilding: v })} />
+      <SwitchRow id="sg-freebuild" label="Frei bauen" hint="Häuser in beliebiger Reihenfolge – sonst muss jede Straße der Farbgruppe gleich viele Häuser haben." checked={h.freeBuilding ?? false} readOnly={readOnly} onChange={(v) => house({ freeBuilding: v })} />
       <SelectRow
         id="sg-limit"
         label="Zeitlimit"

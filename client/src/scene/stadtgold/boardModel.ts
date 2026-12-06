@@ -9,7 +9,7 @@
 import * as THREE from 'three';
 import { useGLTF } from '@react-three/drei';
 import boardUrl from './models/board.glb?url';
-import { PRINT_Y, BOARD_TOP } from './geometry';
+import { PRINT_Y, BOARD_TOP, MODEL_S } from './geometry';
 
 export type BoardNodes = Record<string, THREE.Mesh>;
 
@@ -39,13 +39,13 @@ function facade(): THREE.MeshStandardMaterial {
         {
           // the model has no normals (flat shaded): the face normal from the world position
           vec3 n = normalize(cross(dFdx(vWp), dFdy(vWp)));
-          if (abs(n.y) < 0.5 && vWp.y > ${(PRINT_Y + 0.06).toFixed(3)}) {
+          if (abs(n.y) < 0.5 && vWp.y > ${(PRINT_Y + 0.06 * MODEL_S).toFixed(3)}) {
             float u = abs(n.x) > abs(n.z) ? vWp.z : vWp.x;
             float v = vWp.y - ${PRINT_Y.toFixed(3)};
-            vec2 cell = vec2(u / 0.085, v / 0.11);
+            vec2 cell = vec2(u / ${(0.085 * MODEL_S).toFixed(4)}, v / ${(0.11 * MODEL_S).toFixed(4)});
             vec2 f = fract(cell);
             float win = step(0.2, f.x) * step(f.x, 0.8) * step(0.28, f.y) * step(f.y, 0.82);
-            vec2 id = floor(cell) + floor(vWp.xz * 3.0);
+            vec2 id = floor(cell) + floor(vWp.xz * ${(3 / MODEL_S).toFixed(3)});
             float lit = step(0.72, hh(id));
             diffuseColor.rgb = mix(diffuseColor.rgb, mix(vec3(0.06, 0.08, 0.11), vec3(0.95, 0.78, 0.45), lit), win * 0.88);
             totalEmissiveRadiance += vec3(1.0, 0.72, 0.38) * lit * win * 0.55;
@@ -57,6 +57,13 @@ function facade(): THREE.MeshStandardMaterial {
 }
 
 let mats: Record<Kind | 'text', THREE.Material> | null = null;
+/** a copy of a kind's material (own clipping / fading); keeps the facade shader */
+export function cloneMaterial(m: THREE.Material): THREE.Material {
+  const c = m.clone();
+  c.onBeforeCompile = m.onBeforeCompile;
+  return c;
+}
+
 /** one shared material per kind */
 export function boardMaterials(): Record<Kind | 'text', THREE.Material> {
   if (!mats)

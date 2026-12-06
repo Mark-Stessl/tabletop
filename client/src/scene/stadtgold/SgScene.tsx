@@ -208,12 +208,13 @@ function SceneContent({
         <SgCity />
         <SgPiggy animator={animator} />
         <SgLandmarks animator={animator} boardId={game?.boardId} focusPos={followPos} />
-        <SgTable animator={animator} game={game} colors={colors} lang={lang} />
+        <SgTable animator={animator} game={game} colors={colors} lang={lang} myId={myId ?? null} />
       </Suspense>
       <SgDice
         animator={animator}
         myId={myId}
         azimuth={azimuth}
+        trayAz={current ? seatAzimuth(Math.max(0, order.indexOf(current)), order.length) : azimuth}
         sounds={!!game}
         canRoll={canRoll}
         preroll={preroll}

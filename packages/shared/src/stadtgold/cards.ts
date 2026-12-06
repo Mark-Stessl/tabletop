@@ -10,8 +10,8 @@ const c = (id: string, de: string, en: string, effect: Card['effect']): Card => 
 /** "Zufall" / "Chance" deck. */
 export const CHANCE_CARDS: Card[] = [
   c('ch01', 'Rücke vor bis auf Start. Ziehe 200 Taler ein.', 'Advance to Start. Collect 200 Taler.', { kind: 'moveTo', space: SPACE.GO }),
-  c('ch02', 'Ein Sternenabend ruft: Rücke vor bis zur Sternwarte.', 'A stargazing night awaits: advance to Observatory Hill.', { kind: 'moveTo', space: SPACE.STERNWARTE }),
-  c('ch03', 'Ein Spaziergang am Wasser: Rücke vor bis zum Hafenkai.', 'A stroll by the water: advance to Harbour Quay.', { kind: 'moveTo', space: SPACE.HAFENKAI }),
+  c('ch02', 'Ein Einkaufsbummel ruft: Rücke vor bis zur Neubaugasse.', 'A shopping stroll awaits: advance to Neubaugasse.', { kind: 'moveTo', space: SPACE.STERNWARTE }),
+  c('ch03', 'Ein Besuch in Meidling: Rücke vor bis zur Meidlinger Hauptstraße.', 'A visit to Meidling: advance to Meidlinger Hauptstraße.', { kind: 'moveTo', space: SPACE.HAFENKAI }),
   c('ch04', 'Nimm den nächsten Zug: Rücke zum nächsten Bahnhof vor. Gehört er jemandem, zahle das Doppelte der Miete.', 'Catch the next train: advance to the nearest station. If owned, pay double rent.', { kind: 'nearest', target: 'station' }),
   c('ch05', 'Der Zug wartet schon: Rücke zum nächsten Bahnhof vor. Gehört er jemandem, zahle das Doppelte der Miete.', 'The train is waiting: advance to the nearest station. If owned, pay double rent.', { kind: 'nearest', target: 'station' }),
   c('ch06', 'Rücke zum nächsten Versorgungswerk vor. Gehört es jemandem, würfle neu und zahle das Zehnfache der Augenzahl.', 'Advance to the nearest utility. If owned, roll again and pay ten times the dice total.', { kind: 'nearest', target: 'utility' }),
@@ -23,7 +23,7 @@ export const CHANCE_CARDS: Card[] = [
   c('ch12', 'Dein Dach muss repariert werden: Zahle 25 Taler je Haus und 100 Taler je Hotel.', 'Your roof needs mending: pay 25 Taler per house and 100 Taler per hotel.', { kind: 'repairs', perHouse: 25, perHotel: 100 }),
   c('ch13', 'Du richtest ein Stadtfest aus: Zahle jedem Mitspieler 50 Taler.', 'You host a town festival: pay each player 50 Taler.', { kind: 'payEach', amount: 50 }),
   c('ch14', 'Strafzettel für falsch geparkten Karren: Zahle 15 Taler.', 'Fine for a badly parked cart: pay 15 Taler.', { kind: 'pay', amount: 15 }),
-  c('ch15', 'Eine Reise zum Nordtor: Rücke vor bis zum Nordtor Bahnhof. Kommst du über Start, ziehe 200 Taler ein.', 'A trip north: advance to North Gate Station. If you pass Start, collect 200 Taler.', { kind: 'moveTo', space: SPACE.NORD_STATION }),
+  c('ch15', 'Eine Reise in den Norden: Rücke vor bis zum Franz-Josefs-Bahnhof. Kommst du über Start, ziehe 200 Taler ein.', 'A trip north: advance to Franz-Josefs-Bahnhof. If you pass Start, collect 200 Taler.', { kind: 'moveTo', space: SPACE.NORD_STATION }),
   c('ch16', 'Dein Geburtstag: Jeder Mitspieler schenkt dir 20 Taler.', "It's your birthday: every player gives you 20 Taler.", { kind: 'collectEach', amount: 20 }),
 ];
 
@@ -40,7 +40,7 @@ export const COMMUNITY_CARDS: Card[] = [
   c('co09', 'Die Brunnenkasse zahlt aus: Ziehe 100 Taler ein.', 'The fountain fund pays out: collect 100 Taler.', { kind: 'collect', amount: 100 }),
   c('co10', 'Du spendest für die neue Glocke: Zahle 100 Taler.', 'You donate to the new bell: pay 100 Taler.', { kind: 'pay', amount: 100 }),
   c('co11', 'Du gewinnst den Backwettbewerb: Ziehe 25 Taler ein.', 'You win the baking contest: collect 25 Taler.', { kind: 'collect', amount: 25 }),
-  c('co12', 'Spaziere zur Lindengasse. Kommst du über Start, ziehe 200 Taler ein.', 'Stroll to Linden Lane. If you pass Start, collect 200 Taler.', { kind: 'moveTo', space: SPACE.LINDENGASSE }),
+  c('co12', 'Spaziere zur Simmeringer Hauptstraße. Kommst du über Start, ziehe 200 Taler ein.', 'Stroll to Simmeringer Hauptstraße. If you pass Start, collect 200 Taler.', { kind: 'moveTo', space: SPACE.LINDENGASSE }),
   c('co13', 'Du erbst ein kleines Vermögen: Ziehe 100 Taler ein.', 'You inherit a small fortune: collect 100 Taler.', { kind: 'collect', amount: 100 }),
   c('co14', 'Schulgeld für die Stadtschule: Zahle 60 Taler.', 'Fees for the town school: pay 60 Taler.', { kind: 'pay', amount: 60 }),
   c('co15', 'Du lädst alle zum Kaffee ein: Zahle jedem Mitspieler 10 Taler.', 'You invite everyone for coffee: pay each player 10 Taler.', { kind: 'payEach', amount: 10 }),

@@ -3,7 +3,6 @@
 // the hand, the offscreen simulation and the replay, so the dice in the hand and in flight behave
 // as the same objects. The Mensch die (../dice) has its own constants and stays untouched.
 
-import { SG_DICE_AREA } from '@tabletop/shared';
 import { BOARD_SIZE, BOARD_TOP, TOKEN_H } from '../stadtgold/geometry';
 
 /** dice thrown together */
@@ -17,10 +16,8 @@ export const DIE_EDGE_RADIUS = 0.07;
 /** Gravity in scene units (a little slower than real at this scale, so the flight stays readable). */
 export const GRAVITY = 52;
 
-/** inner faces of the invisible walls around the play area (±AREA on x and z), = host validation box */
-export const AREA = SG_DICE_AREA;
-/** the dice in the hand stay this far inside the walls */
-export const HOLD_LIMIT = AREA - 0.9;
+/** the dice in the hand stay this far inside the tray's walls (./tray.ts) */
+export const HOLD_MARGIN = 0.45;
 /** height of the hand above the table while holding */
 export const HOLD_Y = 2.6;
 

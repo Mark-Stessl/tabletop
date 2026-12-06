@@ -1,7 +1,8 @@
 // State machine of a set of physical dice that are always thrown together (Stadtgold: two). Owns
 // every die's pose (body position / orientation) and pip offset (which pips are painted where), and
 // switches between:
-//   rest    lying where they last landed; they are picked up from there (one grab takes all)
+//   rest    lying where they last landed; they are picked up from there (one grab takes all); when the
+//           turn passes they slide over to the next player's dice tray (moveTo)
 //   hold    in my hand, following the pointer (HandController)
 //   auto    in my hand, following an automatic gesture (Roll button / a tap)
 //   waiting released / roll announced, the flight is being prepared (physics still loading)
@@ -91,6 +92,8 @@ const REMOTE_DELAY_MS = 140;
 const REMOTE_TIMEOUT_MS = 3000;
 const RATTLE_GAP_MS = 55;
 const HAND_STEP = 1 / 120;
+/** dice sliding over to the next player's tray */
+const GLIDE_MS = 900;
 
 const r4 = (n: number) => Math.round(n * 10000) / 10000;
 const smooth = (t: number) => t * t * (3 - 2 * t);
@@ -128,6 +131,7 @@ export class DiceSetController {
   private remote: { t: number; p: number[] }[] = [];
   private remoteLast = 0;
   private remoteFrom: string | null = null;
+  private glide: { from: THREE.Vector3[]; to: THREE.Vector3[]; t0: number } | null = null;
 
   /** `rest` = where each die lies, `yaw` its turn about the vertical, `values` what it shows */
   constructor(env: DiceEnv, rest: THREE.Vector3[], yaw: number[], values: readonly number[]) {
@@ -146,7 +150,35 @@ export class DiceSetController {
 
   canPickUp(): boolean {
     const h = this.env.host;
-    return this.env.canRoll && this.mode === 'rest' && !h.diceRolling && !h.animating;
+    return this.env.canRoll && this.mode === 'rest' && !this.glide && !h.diceRolling && !h.animating;
+  }
+
+  get gliding() {
+    return !!this.glide;
+  }
+
+  /** Resting dice hop over to `to` (the tray of the player whose turn it is). */
+  moveTo(to: THREE.Vector3[]) {
+    if (this.mode !== 'rest' || this.glide) return;
+    this.glide = { from: this.pos.map((p) => p.clone()), to: to.map((p) => p.clone()), t0: this.now };
+  }
+
+  private stepGlide() {
+    const g = this.glide!;
+    const u = Math.min(1, (this.now - g.t0) / GLIDE_MS);
+    const e = smooth(u);
+    for (let i = 0; i < this.count; i++) {
+      const to = g.to[i] ?? g.to[0];
+      this.pos[i].lerpVectors(g.from[i], to, e);
+      this.pos[i].y += Math.sin(Math.PI * e) * Math.min(1.6, g.from[i].distanceTo(to) * 0.08);
+    }
+    if (u >= 1) this.glide = null;
+  }
+
+  private endGlide() {
+    if (!this.glide) return;
+    this.glide.t0 = -1e9;
+    this.stepGlide();
   }
 
   /** Show values while resting (e.g. the scene mounted after a roll): re-steer the pips in place. */
@@ -199,6 +231,7 @@ export class DiceSetController {
     if (playerId === this.env.myId || p.length !== this.count * POSE_SIZE || !p.every(Number.isFinite)) return;
     if (this.mode !== 'rest' && this.mode !== 'remote') return;
     if (this.env.host.diceRolling) return;
+    this.endGlide();
     if (this.mode === 'rest' || this.remoteFrom !== playerId) this.remote = [];
     this.mode = 'remote';
     this.remoteFrom = playerId;
@@ -215,6 +248,7 @@ export class DiceSetController {
     if (roll && roll !== this.handled) this.onRoll(roll);
     if (this.flight?.local && (!this.flight.sent || this.flight.offsets === null || this.flight.done)) this.resolveLocal();
 
+    if (this.glide && this.mode === 'rest') this.stepGlide();
     if (this.mode === 'hold' || this.mode === 'auto') this.stepHand(dt);
     else if (this.mode === 'flight') this.stepFlight();
     else if (this.mode === 'remote') this.stepRemote(dt);
@@ -365,6 +399,7 @@ export class DiceSetController {
 
   private onRoll(roll: DiceRollRef) {
     this.handled = roll;
+    this.endGlide();
     const f = this.flight;
     if (f && f.local && !f.roll && roll.player === this.env.myId) {
       // the host confirmed my own throw: this flight is the roll

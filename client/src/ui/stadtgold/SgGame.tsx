@@ -20,10 +20,12 @@ import { TurnPanel } from './TurnPanel';
 import { AuctionPanel } from './AuctionPanel';
 import { PropertyCard } from './PropertyCard';
 import { AssetsPanel } from './AssetsPanel';
+import { StreetsRail } from './StreetsRail';
 import { TradeEditor, TradeList, type TradeDraft } from './Trades';
 import { CardOverlay, HistoryList, SgGameOver, type DrawnCard } from './Overlays';
 import { SettingsForm } from './SettingsForm';
 import { HandPanel } from './HandPanel';
+import { useBanners, type Banner } from './EventBanner';
 import { boardOf, clock, money, playerName, setLang, SG_ERROR_TEXT, spaceName, useLang } from './sg';
 
 interface Props {
@@ -217,6 +219,13 @@ export function SgGame({ room, sg, sgError, myId, isHost, hostTab, onAction, onA
     setRolling(false);
   }, []);
 
+  // ---- big moments as banners ----
+  const banners = useBanners();
+  const who = (id: string): Pick<Banner, 'color' | 'token'> => {
+    const seat = seats.find((x) => x.id === id);
+    return { color: game.players.find((p) => p.id === id)?.color ?? '#e0ae3a', token: seat?.token ?? null };
+  };
+
   // ---- react to what just happened ----
   useEffect(() => {
     const cash = Object.fromEntries(game.players.map((p) => [p.id, p.cash]));
@@ -270,6 +279,36 @@ export function SgGame({ room, sg, sgError, myId, isHost, hostTab, onAction, onA
         case 'paid': {
           const label = PAY_LABEL[ev.reason];
           if (!label || ev.amount <= 0) break;
+          // taxes, rent, the Start salary and the Tower fine get a banner
+          if ((ev.reason === 'tax' || ev.reason === 'jailFine') && ev.from !== 'bank' && ev.from !== 'pot') {
+            const b: Banner = {
+              kind: ev.reason === 'tax' ? 'tax' : 'jailFine',
+              title: ev.reason === 'tax' ? 'Steuern' : 'Turm-Strafe',
+              line: ev.reason === 'tax' ? `${name(ev.from)} ${ev.from === myId ? 'zahlst' : 'zahlt'} ${landed !== null ? sp(landed) : 'Steuer'}` : `${name(ev.from)} ${ev.from === myId ? 'kaufst dich' : 'kauft sich'} frei`,
+              amount: ev.amount,
+              dir: 'out',
+              ...who(ev.from),
+            };
+            defer(() => banners.push(b));
+            break;
+          }
+          if (ev.reason === 'rent' && ev.from !== 'bank' && ev.from !== 'pot' && ev.to !== 'bank' && ev.to !== 'pot') {
+            const b: Banner = {
+              kind: 'rent',
+              title: 'Miete',
+              line: `${name(ev.from)} → ${ev.to === myId ? 'dich' : playerName(game, seats, ev.to)}${landed !== null ? ` · ${sp(landed)}` : ''}`,
+              amount: ev.amount,
+              dir: ev.to === myId ? 'in' : 'out',
+              ...who(ev.to === myId ? ev.to : ev.from),
+            };
+            defer(() => banners.push(b));
+            break;
+          }
+          if (ev.reason === 'go' && ev.to !== 'bank' && ev.to !== 'pot') {
+            const b: Banner = { kind: 'go', title: 'Über Start', line: `${name(ev.to)} ${ev.to === myId ? 'kassierst' : 'kassiert'} das Gehalt`, amount: ev.amount, dir: 'in', ...who(ev.to) };
+            defer(() => banners.push(b));
+            break;
+          }
           const party = (id: string) => (id === 'bank' ? 'Bank' : id === 'pot' ? 'Topf' : id === myId ? 'dich' : playerName(game, seats, id));
           const payer = ev.from === 'bank' ? 'Die Bank' : ev.from === 'pot' ? 'Der Topf' : name(ev.from);
           const reason = ev.reason === 'rent' && landed !== null ? `Miete für ${sp(landed)}` : label;
@@ -285,12 +324,14 @@ export function SgGame({ room, sg, sgError, myId, isHost, hostTab, onAction, onA
           defer(() => (ev.reason === 'card' ? afterCard.current.push(show) : show()));
           break;
         }
-        case 'bought':
+        case 'bought': {
+          const b: Banner = { kind: 'bought', title: 'Gekauft', line: `${name(ev.player)} · ${sp(ev.space)}`, amount: ev.price, dir: 'out', ...who(ev.player) };
           defer(() => {
-            toast.success(`${name(ev.player)} ${ev.player === myId ? 'kaufst' : 'kauft'} ${sp(ev.space)}`, { description: money(ev.price) });
+            banners.push(b);
             if (ev.player === myId) play('finish');
           });
           break;
+        }
         case 'auctionWon':
           defer(() => toast.success(`${name(ev.player)} ${ev.player === myId ? 'ersteigerst' : 'ersteigert'} ${sp(ev.space)}`, { description: money(ev.price) }));
           break;
@@ -306,15 +347,19 @@ export function SgGame({ room, sg, sgError, myId, isHost, hostTab, onAction, onA
         case 'auctionNoSale':
           defer(() => toast(`${sp(ev.space)} bleibt bei der Bank`));
           break;
-        case 'sentToJail':
-          defer(() => toast(`${name(ev.player)} ${ev.player === myId ? 'musst' : 'muss'} in den Turm`, { description: ev.reason === 'tripleDoubles' ? 'Drei Pasche hintereinander' : undefined }));
+        case 'sentToJail': {
+          const b: Banner = { kind: 'jail', title: 'Ab in den Turm', line: `${name(ev.player)} ${ev.player === myId ? 'musst' : 'muss'} einsitzen${ev.reason === 'tripleDoubles' ? ' · drei Pasche' : ''}`, ...who(ev.player) };
+          defer(() => banners.push(b));
           break;
+        }
         case 'potCollected':
           defer(() => toast.success(`${name(ev.player)} ${ev.player === myId ? 'räumst' : 'räumt'} den Topf ab`, { description: money(ev.amount) }));
           break;
-        case 'bankrupt':
-          defer(() => toast(`${name(ev.player)} ${ev.player === myId ? 'bist' : 'ist'} bankrott`));
+        case 'bankrupt': {
+          const b: Banner = { kind: 'bankrupt', title: 'Bankrott', line: `${name(ev.player)} ${ev.player === myId ? 'bist' : 'ist'} pleite`, ...who(ev.player) };
+          defer(() => banners.push(b));
           break;
+        }
         case 'tradeProposed':
         case 'tradeCountered':
           if (ev.trade.to === myId)
@@ -555,6 +600,8 @@ export function SgGame({ room, sg, sgError, myId, isHost, hostTab, onAction, onA
         </div>
       </div>
 
+      {banners.node}
+      {me && !hand && <StreetsRail ctx={shownCtx} />}
       {me && !hand && selected === null && (
         <button type="button" className="sg-hand-btn" onClick={() => (play('click'), setHand(true))}>
           <HandIcon />

@@ -25,12 +25,12 @@ export interface DiceThrow2 {
 export const SG_DICE_POSE_SIZE = 2 * POSE_SIZE;
 
 /**
- * Inner faces of the invisible walls around the Stadtgold dice area (±SG_DICE_AREA on x and z,
- * scene units; the board is about 21.2 wide, centred on the origin, table top y = 0).
+ * The Stadtgold dice are thrown into a tray on the table in front of the player whose turn it is;
+ * recorded / relayed poses must stay over the table: inside ±SG_DICE_BOUNDS on x and z (scene units,
+ * table top y = 0, the table is about 47 wide, centred on the origin).
  */
-export const SG_DICE_AREA = 12.9;
-/** recorded / relayed poses must stay inside this box */
-const BOX_XZ = SG_DICE_AREA + 0.5;
+export const SG_DICE_BOUNDS = 26;
+const BOX_XZ = SG_DICE_BOUNDS;
 const BOX_Y_MIN = -0.5;
 const BOX_Y_MAX = 12;
 

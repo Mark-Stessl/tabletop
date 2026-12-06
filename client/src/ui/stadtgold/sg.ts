@@ -316,7 +316,6 @@ export const SG_ERROR_TEXT: Record<stadtgold.ErrorCode, string> = {
 // settings choices
 
 export const MONEY_CHOICES = [1000, 1500, 2000, 2500, 3000];
-export const PROPERTY_CHOICES = [0, 1, 2, 3, 4];
 export const TIME_LIMIT_CHOICES = [0, 30, 45, 60, 90, 120];
 export const TURN_TIMER_CHOICES = [0, 30, 60, 90, 120];
 export const AUCTION_TIMER_CHOICES = [0, 10, 15, 20, 30];

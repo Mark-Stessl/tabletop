@@ -12,9 +12,9 @@ import { useGLTF } from '@react-three/drei';
 import diceUrl from './models/dice.glb?url';
 import type { DiceThrow2 } from '@tabletop/shared';
 import type { DiceRoll, SgAnimator } from './animator';
-import { fromViewer } from './geometry';
-import { BOARD_HALF, BOARD_TOP, DICE_COUNT, DIE_EDGE_RADIUS, DIE_HALF, DIE_SIZE as SIZE, HOLD_Y, surfaceAt } from '../dice2/constants';
+import { BOARD_HALF, DICE_COUNT, DIE_EDGE_RADIUS, DIE_HALF, DIE_SIZE as SIZE, HOLD_Y, surfaceAt } from '../dice2/constants';
 import { DiceSetController, type DiceHost } from '../dice2/controller';
+import { inTray, setTray, trayAt, trayRest } from '../dice2/tray';
 import { loadPhysics } from '../dice2/physics';
 
 export const DIE_SIZE = SIZE;
@@ -22,12 +22,6 @@ export const DIE_SIZE = SIZE;
 /** value on each box face, in BoxGeometry group order (+x, -x, +y, -y, +z, -z) = DIE_FACE_NORMALS */
 const FACE_VALUES = [2, 5, 1, 6, 3, 4];
 
-/** where the dice first lie, in the viewer's frame (viewer on +z): the middle of the board */
-const REST: [number, number][] = [
-  // on the plaza between the fountain round the piggy bank and the flower tubs
-  [-0.35, 1.8],
-  [0.45, 1.78],
-];
 const IDLE_YAW = [0.35, -0.55];
 
 const PIPS: Record<number, [number, number][]> = {
@@ -69,8 +63,10 @@ export interface SgDiceProps {
   animator: SgAnimator;
   /** my player id (null = spectator / preview) */
   myId?: string | null;
-  /** my seat's camera azimuth: the dice first lie in front of me, automatic throws come from my side */
+  /** my seat's camera azimuth */
   azimuth?: number;
+  /** seat azimuth of the player whose turn it is: the dice lie and are thrown in their tray (default: mine) */
+  trayAz?: number;
   canRoll?: boolean;
   preroll?: [number, number] | null;
   /** increment to throw automatically (Roll button) */
@@ -96,6 +92,7 @@ export function SgDice({
   animator,
   myId = null,
   azimuth = 0,
+  trayAz,
   canRoll = false,
   preroll = null,
   autoThrow = 0,
@@ -125,10 +122,8 @@ export function SgDice({
       settleDice: (roll) => animator.settleDice(roll as DiceRoll),
       seatAz: (id) => animator.seatAz(id),
     };
-    const rest = REST.slice(0, DICE_COUNT).map(([x, z]) => {
-      const [wx, wz] = fromViewer(x, z, azimuth);
-      return new THREE.Vector3(wx, BOARD_TOP + DIE_HALF, wz);
-    });
+    setTray(trayAt(trayAz ?? azimuth));
+    const rest = trayRest(trayAt(trayAz ?? azimuth), DIE_HALF).slice(0, DICE_COUNT);
     return new DiceSetController(
       {
         host,
@@ -231,6 +226,7 @@ export function SgDice({
     [geo, mats, ringMat, hitMat],
   );
 
+  const trayOf = useRef({ az: NaN, t: trayAt(0) });
   const bodies = useRef<(THREE.Group | null)[]>([]);
   const pips = useRef<(THREE.Group | null)[]>([]);
   const rings = useRef<(THREE.Mesh | null)[]>([]);
@@ -331,6 +327,15 @@ export function SgDice({
     if (pendingAuto.current) {
       if (!ctl.env.canRoll || ctl.mode !== 'rest') pendingAuto.current = false;
       else if (ctl.autoThrow()) pendingAuto.current = false;
+    }
+    // the tray of the player whose turn it is; resting dice elsewhere hop over once nothing moves
+    if (ctl.mode === 'rest') {
+      const az = trayAz ?? azimuth;
+      if (az !== trayOf.current.az) trayOf.current = { az, t: trayAt(az) };
+      setTray(trayOf.current.t);
+      if (!ctl.gliding && !animator.animating && !(animator.dice && !animator.dice.settled) && ctl.pos.some((p) => !inTray(p))) {
+        ctl.moveTo(trayRest(trayOf.current.t, DIE_HALF));
+      }
     }
     ctl.update(state.clock.elapsedTime * 1000, dt);
     if (drag.current && document.body.style.cursor !== 'grabbing') document.body.style.cursor = 'grabbing';

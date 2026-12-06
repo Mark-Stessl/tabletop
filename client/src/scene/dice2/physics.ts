@@ -8,7 +8,6 @@ import * as THREE from 'three';
 import type RAPIER_NS from '@dimforge/rapier3d-compat';
 import { POSE_SIZE, THROW_FPS, THROW_MAX_SECONDS } from '@tabletop/shared';
 import {
-  AREA,
   BOARD_HALF,
   BOARD_TOP,
   DICE_COUNT,
@@ -23,6 +22,7 @@ import {
 } from './constants';
 import { CITY_SOLIDS, LANDMARK_SOLIDS, PIGGY_SOLID } from '../stadtgold/geometry';
 import { topLocalAxis } from '../dice/steer';
+import { TRAY, clampToTray, fromTray, tray } from './tray';
 
 type Rapier = typeof RAPIER_NS;
 
@@ -54,6 +54,8 @@ interface PhysicsWorld {
   R: Rapier;
   world: RAPIER_NS.World;
   dice: RAPIER_NS.RigidBody[];
+  /** the tray's four walls (low visible rim, invisible above it) and the lid, moved to the current tray */
+  walls: RAPIER_NS.Collider[];
 }
 
 let ready: PhysicsWorld | null = null;
@@ -100,14 +102,14 @@ function createWorld(R: Rapier, count: number): PhysicsWorld {
       if (yaw) c.setRotation({ x: 0, y: Math.sin(yaw / 2), z: 0, w: Math.cos(yaw / 2) });
     }
   }
-  // invisible walls and a lid: the dice never leave the play area
-  const T = 1;
-  const HH = 6;
-  fixed(R.ColliderDesc.cuboid(T, HH, AREA + 2 * T), AREA + T, HH, 0, 0.2, 0.4);
-  fixed(R.ColliderDesc.cuboid(T, HH, AREA + 2 * T), -AREA - T, HH, 0, 0.2, 0.4);
-  fixed(R.ColliderDesc.cuboid(AREA + 2 * T, HH, T), 0, HH, AREA + T, 0.2, 0.4);
-  fixed(R.ColliderDesc.cuboid(AREA + 2 * T, HH, T), 0, HH, -AREA - T, 0.2, 0.4);
-  fixed(R.ColliderDesc.cuboid(AREA + 2 * T, T, AREA + 2 * T), 0, 2 * HH - 0.5 + T, 0, 0.2, 0.3);
+  // the tray: walls (the visible rim, invisible higher up) and a lid, the dice never leave it
+  const walls = [
+    fixed(R.ColliderDesc.cuboid(WALL_T, WALL_H, TRAY.hd + 2 * WALL_T), 0, WALL_H, 0, 0.25, 0.35),
+    fixed(R.ColliderDesc.cuboid(WALL_T, WALL_H, TRAY.hd + 2 * WALL_T), 0, WALL_H, 0, 0.25, 0.35),
+    fixed(R.ColliderDesc.cuboid(TRAY.hw + 2 * WALL_T, WALL_H, WALL_T), 0, WALL_H, 0, 0.25, 0.35),
+    fixed(R.ColliderDesc.cuboid(TRAY.hw + 2 * WALL_T, WALL_H, WALL_T), 0, WALL_H, 0, 0.25, 0.35),
+    fixed(R.ColliderDesc.cuboid(TRAY.hw + 2 * WALL_T, WALL_T, TRAY.hd + 2 * WALL_T), 0, 2 * WALL_H + WALL_T, 0, 0.2, 0.3),
+  ];
 
   const core = DIE_HALF - DIE_EDGE_RADIUS * 0.6;
   const dice: RAPIER_NS.RigidBody[] = [];
@@ -126,7 +128,27 @@ function createWorld(R: Rapier, count: number): PhysicsWorld {
     );
     dice.push(body);
   }
-  return { R, world, dice };
+  return { R, world, dice, walls };
+}
+
+const WALL_T = 1;
+const WALL_H = 6;
+/** moves the walls and the lid round the current tray */
+function placeWalls(walls: RAPIER_NS.Collider[]) {
+  const rot = { x: 0, y: Math.sin(tray.yaw / 2), z: 0, w: Math.cos(tray.yaw / 2) };
+  const local: [number, number, number][] = [
+    [TRAY.hw + WALL_T, WALL_H, 0],
+    [-TRAY.hw - WALL_T, WALL_H, 0],
+    [0, WALL_H, TRAY.hd + WALL_T],
+    [0, WALL_H, -TRAY.hd - WALL_T],
+    [0, 2 * WALL_H + WALL_T, 0],
+  ];
+  walls.forEach((c, i) => {
+    const [u, y, v] = local[i]!;
+    const [x, z] = fromTray(u, v);
+    c.setTranslation({ x, y, z });
+    c.setRotation(rot);
+  });
 }
 
 const r4 = (n: number) => Math.round(n * 10000) / 10000;
@@ -158,7 +180,8 @@ function separate(ps: THREE.Vector3[]) {
  */
 export function simulateThrow(rels: ReleaseState[], obstacles: THREE.Vector3[] = []): SimResult {
   if (!ready) throw new Error('physics not loaded');
-  const { R, world, dice } = ready;
+  const { R, world, dice, walls } = ready;
+  placeWalls(walls);
   const n = Math.min(rels.length, dice.length);
 
   const tokens = obstacles.map((o) =>
@@ -170,14 +193,11 @@ export function simulateThrow(rels: ReleaseState[], obstacles: THREE.Vector3[] =
     ),
   );
 
-  const lim = AREA - DIE_HALF * 1.8;
-  const starts = rels.slice(0, n).map((r) =>
-    new THREE.Vector3(
-      THREE.MathUtils.clamp(r.p.x, -lim, lim),
-      THREE.MathUtils.clamp(r.p.y, surfaceAt(r.p.x, r.p.z) + DIE_HALF * 1.3, 10),
-      THREE.MathUtils.clamp(r.p.z, -lim, lim),
-    ),
-  );
+  const starts = rels.slice(0, n).map((r) => {
+    const p = clampToTray(r.p.clone(), DIE_HALF * 1.8);
+    p.y = THREE.MathUtils.clamp(r.p.y, surfaceAt(p.x, p.z) + DIE_HALF * 1.3, 10);
+    return p;
+  });
   separate(starts);
   for (let i = 0; i < dice.length; i++) {
     const die = dice[i];

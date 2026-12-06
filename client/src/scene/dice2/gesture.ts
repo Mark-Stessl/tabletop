@@ -5,10 +5,10 @@
 
 import * as THREE from 'three';
 import { POSE_SIZE, THROW_FPS } from '@tabletop/shared';
-import { fromViewer } from '../stadtgold/geometry';
 import { HOLD_Y } from './constants';
 import { HandController } from './hand';
 import { SIM_HZ, simulateThrow } from './physics';
+import { TRAY, fromTray } from './tray';
 
 export interface Gesture {
   duration: number;
@@ -18,20 +18,22 @@ export interface Gesture {
 
 const smooth = (t: number) => t * t * (3 - 2 * t);
 
-const viewer = (x: number, y: number, z: number, az: number) => {
-  const [wx, wz] = fromViewer(x, z, az);
+/** a point over the current tray (u along the player's edge, v towards the player) */
+const overTray = (u: number, y: number, v: number) => {
+  const [wx, wz] = fromTray(u, v);
   return new THREE.Vector3(wx, y, wz);
 };
 
 /**
- * A natural throwing gesture for the seat at `azimuth`, starting where the dice lie (`from` = their
- * centre). `quick` = shorter, for throws acted out on someone else's behalf.
+ * A natural throwing gesture into the current dice tray, starting where the dice lie (`from` = their
+ * centre). `quick` = shorter, for throws acted out on someone else's behalf. (`_azimuth`: the seat;
+ * the tray already faces it.)
  */
-export function makeGesture(from: THREE.Vector3, azimuth: number, rng: () => number = Math.random, quick = false): Gesture {
+export function makeGesture(from: THREE.Vector3, _azimuth: number, rng: () => number = Math.random, quick = false): Gesture {
   const r = (a: number, b: number) => a + (b - a) * rng();
-  // the hand comes in over the near edge of the board, then throws towards the middle
-  const hand = viewer(r(-2.2, 2.2), HOLD_Y, r(7.2, 8.2), azimuth);
-  const aim = viewer(r(-3, 3), HOLD_Y, r(-2.5, 2.2), azimuth);
+  // the hand comes in over the player's side of the tray, then throws towards its far wall
+  const hand = overTray(r(-1, 1), HOLD_Y, r(0.4, 0.9) * TRAY.hd);
+  const aim = overTray(r(-1.4, 1.4), HOLD_Y, -TRAY.hd);
   const dir = aim.clone().sub(hand).setY(0).normalize();
   const side = new THREE.Vector3(-dir.z, 0, dir.x);
 
@@ -42,7 +44,7 @@ export function makeGesture(from: THREE.Vector3, azimuth: number, rng: () => num
   const swirl = rng() < 0.55;
   const turns = r(1.3, 2.4);
   const radius = r(0.25, 0.45);
-  const throwLen = r(0.6, 1.3);
+  const throwLen = r(0.35, 0.75);
   const start = from.clone();
   const total = lift + shake + windup + flick;
 

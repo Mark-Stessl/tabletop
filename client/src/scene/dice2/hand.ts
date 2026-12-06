@@ -8,7 +8,7 @@
 import * as THREE from 'three';
 import {
   DIE_HALF,
-  HOLD_LIMIT,
+  HOLD_MARGIN,
   MAX_SPIN,
   MAX_THROW_SPEED,
   MIN_GAP,
@@ -16,6 +16,7 @@ import {
   surfaceAt,
 } from './constants';
 import type { ReleaseState } from './physics';
+import { clampToTray } from './tray';
 
 const K = 210; // palm spring stiffness (1/s²)
 const C = 2 * Math.sqrt(K) * 0.5; // underdamped: a little swing
@@ -85,11 +86,7 @@ export class HandController {
   }
 
   setTarget(p: THREE.Vector3) {
-    this.target.set(
-      THREE.MathUtils.clamp(p.x, -HOLD_LIMIT, HOLD_LIMIT),
-      p.y,
-      THREE.MathUtils.clamp(p.z, -HOLD_LIMIT, HOLD_LIMIT),
-    );
+    clampToTray(this.target.copy(p), HOLD_MARGIN);
   }
 
   /** Advance by dt seconds (call with small steps, ≤ 1/60). */
@@ -113,14 +110,11 @@ export class HandController {
     tmp.subVectors(this.target, this.palm).multiplyScalar(K).addScaledVector(this.palmVel, -C);
     this.palmVel.addScaledVector(tmp, dt);
     this.palm.addScaledVector(this.palmVel, dt);
-    const lim = HOLD_LIMIT + 0.3;
-    if (Math.abs(this.palm.x) > lim) {
-      this.palm.x = Math.sign(this.palm.x) * lim;
-      this.palmVel.x *= -0.3;
-    }
-    if (Math.abs(this.palm.z) > lim) {
-      this.palm.z = Math.sign(this.palm.z) * lim;
-      this.palmVel.z *= -0.3;
+    tmp.copy(this.palm);
+    clampToTray(this.palm, HOLD_MARGIN - 0.3);
+    if (tmp.distanceToSquared(this.palm) > 0) {
+      tmp.sub(this.palm).normalize();
+      this.palmVel.addScaledVector(tmp, -1.3 * Math.max(0, this.palmVel.dot(tmp)));
     }
     const palmFloor = surfaceAt(this.palm.x, this.palm.z) + DIE_HALF * 1.1;
     if (this.palm.y < palmFloor) {
