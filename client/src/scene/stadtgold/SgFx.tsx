@@ -1,21 +1,22 @@
 // Money and card effects driven by the animator (animator.coinFx / cardFx):
 //  - coins: a little stream of gold coins arcs from payer to payee (bank / pot = board centre)
-//  - card: the drawn card lifts off its deck, turns to face the camera with its real text, holds in a
-//    reading position, then settles back onto the deck
+//  - card: the drawn card lifts off its deck and flies to the camera, where the big flat card takes
+//    over (cardReveal.ts); once that is closed it drops back onto the deck
 //  - deck cue: when a card is due, a bouncing arrow and a pulsing ring mark the deck; the drawing
 //    player clicks the deck to pull the card (others see the cue for a moment)
-// The HUD shows the same text afterwards as a flat, always-readable version.
 
 import { useEffect, useMemo, useRef } from 'react';
 import * as THREE from 'three';
 import { useFrame, useThree } from '@react-three/fiber';
-import { Html } from '@react-three/drei';
+import { Billboard, Html } from '@react-three/drei';
 import { stadtgold } from '@tabletop/shared';
 import type { SgLang } from './contract';
 import type { SgAnimator } from './animator';
-import { DECK_SPOTS, PRINT_Y } from './geometry';
+import { DECK_SPOTS, MODEL_S, PRINT_Y, spaceRect } from './geometry';
+import { BOARD_META } from './boardMeta';
 import { DECK_TOP_Y } from './SgTable';
-import { cardIndex, drawCardFace } from './cardArt';
+import { cardIndex, drawCardBack, drawCardFace } from './cardArt';
+import { cardReveal } from './cardReveal';
 
 const MAX_COINS = 48;
 const COIN_R = 0.11;
@@ -24,15 +25,14 @@ const coinMat = new THREE.MeshStandardMaterial({ color: '#e2b13c', metalness: 0.
 
 const ease = (u: number) => u * u * (3 - 2 * u);
 
-/** how far in front of the camera the card is held while being read */
-const READ_DIST = 7;
+/** how far in front of the camera the card ends its flight (it about fills the view there) */
+const NEAR = 2.3;
+const BACK_MS = 700;
 const qA = new THREE.Quaternion();
 const qB = new THREE.Quaternion();
 const vA = new THREE.Vector3();
 const vB = new THREE.Vector3();
 const vC = new THREE.Vector3();
-const vD = new THREE.Vector3();
-const dir = new THREE.Vector3();
 const flipY = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), Math.PI);
 
 export function SgFx({ animator, boardId, lang }: { animator: SgAnimator; boardId?: string; lang: SgLang }) {
@@ -41,9 +41,21 @@ export function SgFx({ animator, boardId, lang }: { animator: SgAnimator; boardI
   const coins = useRef<THREE.InstancedMesh>(null);
   const card = useRef<THREE.Group>(null);
   const tmp = useMemo(() => new THREE.Object3D(), []);
-  const back = useMemo(() => faceTexture('#f3ead8', '', '', '#c9b48a'), []);
-  useEffect(() => () => back.dispose(), [back]);
+  const backs = useMemo(() => {
+    const tex = (d: stadtgold.DeckId) => {
+      const c = document.createElement('canvas');
+      drawCardBack(c, { color: DECK_LOOK[d].color, glyph: DECK_LOOK[d].glyph, deckName: DECK_LOOK[d][lang] });
+      const t = new THREE.CanvasTexture(c);
+      t.colorSpace = THREE.SRGBColorSpace;
+      t.anisotropy = 8;
+      return t;
+    };
+    return { chance: tex('chance'), community: tex('community') };
+  }, [lang]);
+  useEffect(() => () => (backs.chance.dispose(), backs.community.dispose()), [backs]);
   const faceMat = useRef<THREE.MeshBasicMaterial>(null);
+  const backMat = useRef<THREE.MeshBasicMaterial>(null);
+  const cs = useRef({ fx: null as SgAnimator['cardFx'], phase: 'idle' as 'idle' | 'out' | 'wait' | 'back', t0: 0, ms: 1, seen: false, deck: 'chance' as stadtgold.DeckId });
 
   useFrame(() => {
     const now = animator.clock;
@@ -76,70 +88,104 @@ export function SgFx({ animator, boardId, lang }: { animator: SgAnimator; boardI
     }
 
     // ---- card ----
+    // out: lifts off the deck and flies up to the camera showing its cover, fading as the big flat
+    // card flips open on screen (cardReveal); wait: hidden while that card is open; back: drops onto
+    // the deck face down once it is closed
     const g = card.current;
     const f = animator.cardFx;
-    if (g) {
-      if (!f || now > f.start + f.ms) {
-        g.visible = false;
-        if (f && now > f.start + f.ms) animator.cardFx = null;
+    const s = cs.current;
+    if (f && f !== s.fx) {
+      s.fx = f;
+      s.phase = 'out';
+      s.t0 = f.start;
+      s.ms = f.ms;
+      s.seen = false;
+      s.deck = f.deck;
+      setFace(f.deck, f.cardId);
+    }
+    if (!g) return;
+    const spot = DECK_SPOTS[s.deck];
+    // on the deck: lying face down (cover up), long side along the deck
+    vA.set(spot.x, DECK_TOP_Y + 0.01, spot.z);
+    qA.setFromEuler(new THREE.Euler(-Math.PI / 2, spot.yaw, 0, 'YXZ')).multiply(flipY);
+    let show = false;
+    let alpha = 1;
+    if (s.phase === 'out' && now >= s.t0) {
+      const u = Math.min(1, (now - s.t0) / s.ms);
+      // in front of the camera, cover towards it
+      camera.getWorldDirection(vB);
+      vB.multiplyScalar(NEAR).add(camera.position);
+      qB.copy(camera.quaternion).multiply(flipY);
+      // first a short lift and half turn above the deck, then the flight
+      vC.copy(vA).setY(vA.y + 1.1);
+      if (u < 0.3) {
+        const k = ease(u / 0.3);
+        g.position.lerpVectors(vA, vC, k);
+        g.quaternion.copy(qA);
+        g.rotateZ(Math.sin(k * Math.PI) * 0.25);
       } else {
-        const u = Math.max(0, (now - f.start) / f.ms);
-        const spot = DECK_SPOTS[f.deck];
-        g.visible = true;
-        // on the deck: lying face down (back up), long side along the deck
-        vA.set(spot.x, DECK_TOP_Y + 0.01, spot.z);
-        qA.setFromEuler(new THREE.Euler(-Math.PI / 2, spot.yaw, 0, 'YXZ')).multiply(flipY);
-        // reading position: square to the camera, a little below the screen centre
-        camera.getWorldDirection(vB);
-        vB.multiplyScalar(READ_DIST).add(camera.position);
-        vB.addScaledVector(new THREE.Vector3(0, 1, 0).applyQuaternion(camera.quaternion), -0.35);
-        qB.copy(camera.quaternion);
-        // back into the pack: first face down beside the deck (on the side towards the camera), half
-        // way up the stack, then slid in between the cards
-        const midY = (DECK_TOP_Y + PRINT_Y) / 2;
-        dir.set(Math.sin(spot.yaw), 0, Math.cos(spot.yaw));
-        if (dir.dot(vC.set(camera.position.x - spot.x, 0, camera.position.z - spot.z)) < 0) dir.negate();
-        vD.set(spot.x, midY, spot.z);
-        vC.copy(vD).addScaledVector(dir, spot.d * 0.82 + 0.15);
-        // 0–0.2 lift + turn to the camera, 0.2–0.66 held for reading, 0.66–0.84 down beside the deck, 0.84–1 slid in
-        if (u < 0.66) {
-          const k = u < 0.2 ? ease(u / 0.2) : 1;
-          g.position.lerpVectors(vA, vB, k);
-          g.position.y += Math.sin(Math.PI * k) * 0.6 + Math.sin(now * 0.004) * 0.03 * k;
-          g.quaternion.slerpQuaternions(qA, qB, k);
-        } else if (u < 0.84) {
-          const k = ease((u - 0.66) / 0.18);
-          g.position.lerpVectors(vB, vC, k);
-          g.position.y += Math.sin(Math.PI * k) * 0.5;
-          g.quaternion.slerpQuaternions(qB, qA, k);
-        } else {
-          const k = ease((u - 0.84) / 0.16);
-          g.position.lerpVectors(vC, vD, k);
-          g.quaternion.copy(qA);
-        }
-        const key = `${f.deck}:${f.cardId}:${lang}`;
-        if (faceMat.current && faceKey.current !== key) {
-          faceKey.current = key;
-          const card = boardId ? findCard(boardId, f.deck, f.cardId) : undefined;
-          const st = DECK_LOOK[f.deck];
-          faceMat.current.map?.dispose();
-          const cv = document.createElement('canvas');
-          let idx = 0;
-          try {
-            idx = boardId ? cardIndex(stadtgold.getBoard(boardId), f.deck, f.cardId) : 0;
-          } catch {
-            idx = 0;
-          }
-          drawCardFace(cv, { color: st.color, glyph: st.glyph, deckName: st[lang] }, card, card?.text[lang] ?? '', idx);
-          const tx = new THREE.CanvasTexture(cv);
-          tx.colorSpace = THREE.SRGBColorSpace;
-          tx.anisotropy = 8;
-          faceMat.current.map = tx;
-          faceMat.current.needsUpdate = true;
-        }
+        const k = ease((u - 0.3) / 0.7);
+        g.position.lerpVectors(vC, vB, k);
+        g.position.y += Math.sin(Math.PI * k) * 0.4;
+        g.quaternion.slerpQuaternions(qA, qB, k);
       }
+      alpha = u > 0.8 ? 1 - (u - 0.8) / 0.2 : 1;
+      show = true;
+      if (u >= 1) {
+        s.phase = 'wait';
+        s.t0 = now;
+        if (animator.cardFx === f) animator.cardFx = null;
+        cardReveal.reveal(s.fx!.deck, s.fx!.cardId);
+      }
+    } else if (s.phase === 'wait') {
+      if (cardReveal.open) s.seen = true;
+      // the flat card was closed, never came (no HUD) or stays open very long: put the card back
+      if ((s.seen && !cardReveal.open) || (!s.seen && now - s.t0 > 4000) || now - s.t0 > 30000) {
+        s.phase = 'back';
+        s.t0 = now;
+      }
+    } else if (s.phase === 'back') {
+      const u = Math.min(1, (now - s.t0) / BACK_MS);
+      const k = u * u;
+      vC.copy(vA).setY(vA.y + 2.4);
+      g.position.lerpVectors(vC, vA, k);
+      g.quaternion.copy(qA);
+      g.rotateZ((1 - u) * 0.6);
+      alpha = Math.min(1, u * 5);
+      show = true;
+      if (u >= 1) s.phase = 'idle';
+    }
+    g.visible = show;
+    if (show) {
+      for (const m of [faceMat.current, backMat.current]) if (m) m.opacity = alpha;
     }
   });
+
+  function setFace(deck: stadtgold.DeckId, cardId: string) {
+    const key = `${deck}:${cardId}:${lang}`;
+    if (!faceMat.current || faceKey.current === key) return;
+    faceKey.current = key;
+    const cardData = boardId ? findCard(boardId, deck, cardId) : undefined;
+    const st = DECK_LOOK[deck];
+    faceMat.current.map?.dispose();
+    const cv = document.createElement('canvas');
+    let idx = 0;
+    try {
+      idx = boardId ? cardIndex(stadtgold.getBoard(boardId), deck, cardId) : 0;
+    } catch {
+      idx = 0;
+    }
+    drawCardFace(cv, { color: st.color, glyph: st.glyph, deckName: st[lang] }, cardData, cardData?.text[lang] ?? '', idx);
+    const tx = new THREE.CanvasTexture(cv);
+    tx.colorSpace = THREE.SRGBColorSpace;
+    tx.anisotropy = 8;
+    faceMat.current.map = tx;
+    faceMat.current.needsUpdate = true;
+    if (backMat.current) {
+      backMat.current.map = backs[deck];
+      backMat.current.needsUpdate = true;
+    }
+  }
 
   const w = DECK_SPOTS.chance.w * 0.82;
   const h = DECK_SPOTS.chance.d * 0.82;
@@ -147,14 +193,15 @@ export function SgFx({ animator, boardId, lang }: { animator: SgAnimator; boardI
     <>
       <instancedMesh ref={coins} args={[coinGeo, coinMat, MAX_COINS]} count={0} castShadow frustumCulled={false} />
       <DeckCue animator={animator} lang={lang} />
+      <KioskSigns boardId={boardId} />
       <group ref={card} visible={false}>
         <mesh>
           <planeGeometry args={[w, h]} />
-          <meshBasicMaterial ref={faceMat} toneMapped={false} />
+          <meshBasicMaterial ref={faceMat} toneMapped={false} transparent />
         </mesh>
         <mesh rotation={[0, Math.PI, 0]}>
           <planeGeometry args={[w, h]} />
-          <meshStandardMaterial map={back} roughness={0.7} />
+          <meshBasicMaterial ref={backMat} map={backs.chance} toneMapped={false} transparent />
         </mesh>
       </group>
     </>
@@ -173,65 +220,6 @@ function findCard(boardId: string, deck: stadtgold.DeckId, id: string): stadtgol
   } catch {
     return undefined;
   }
-}
-
-/** card face: coloured frame, cream field, glyph, deck name and the card's text */
-function faceTexture(color: string, glyph: string, text: string, frame = color, title = '') {
-  const c = document.createElement('canvas');
-  c.width = 320;
-  c.height = 458;
-  const x = c.getContext('2d')!;
-  x.fillStyle = frame;
-  x.fillRect(0, 0, c.width, c.height);
-  x.fillStyle = '#fbf5e8';
-  x.fillRect(14, 14, c.width - 28, c.height - 28);
-  x.textAlign = 'center';
-  x.textBaseline = 'middle';
-  if (glyph && !text) {
-    x.fillStyle = color;
-    x.font = 'bold 170px Georgia, serif';
-    x.fillText(glyph, c.width / 2, c.height / 2 + 8);
-  }
-  if (text) {
-    const W = c.width;
-    x.fillStyle = color;
-    x.font = 'bold 22px Georgia, serif';
-    x.fillText(title, W / 2, 54);
-    x.font = 'bold 64px Georgia, serif';
-    x.globalAlpha = 0.18;
-    x.fillText(glyph, W / 2, c.height - 70);
-    x.globalAlpha = 1;
-    // wrap the text into the middle of the card, shrinking the font for long texts
-    x.fillStyle = '#2a2418';
-    let size = 30;
-    let lines: string[] = [];
-    for (; size >= 16; size -= 2) {
-      x.font = `600 ${size}px Georgia, serif`;
-      lines = wrap(x, text, W - 64);
-      if (lines.length * size * 1.25 <= c.height - 190) break;
-    }
-    const lh = size * 1.25;
-    const y0 = c.height / 2 - ((lines.length - 1) * lh) / 2;
-    lines.forEach((l, i) => x.fillText(l, W / 2, y0 + i * lh));
-  }
-  const t = new THREE.CanvasTexture(c);
-  t.colorSpace = THREE.SRGBColorSpace;
-  t.anisotropy = 4;
-  return t;
-}
-
-function wrap(x: CanvasRenderingContext2D, text: string, max: number): string[] {
-  const out: string[] = [];
-  let line = '';
-  for (const w of text.split(/\s+/)) {
-    const t = line ? `${line} ${w}` : w;
-    if (line && x.measureText(t).width > max) {
-      out.push(line);
-      line = w;
-    } else line = t;
-  }
-  if (line) out.push(line);
-  return out;
 }
 
 const arrowMat = new THREE.MeshStandardMaterial({ color: '#ffd166', emissive: '#ffb020', emissiveIntensity: 0.6, roughness: 0.35 });
@@ -307,5 +295,81 @@ function DeckCue({ animator, lang }: { animator: SgAnimator; lang: SgLang }) {
         </div>
       </Html>
     </group>
+  );
+}
+
+// ---------- the big '?' over each chance kiosk ----------
+// A gilded question mark hanging over the kiosk roof, always turned to the camera (so it never reads
+// as a blob from the side), bobbing gently.
+
+function questionTexture() {
+  const c = document.createElement('canvas');
+  c.width = 256;
+  c.height = 320;
+  const x = c.getContext('2d')!;
+  x.textAlign = 'center';
+  x.textBaseline = 'middle';
+  x.font = 'bold 280px Georgia, serif';
+  x.shadowColor = 'rgba(255, 200, 90, 0.9)';
+  x.shadowBlur = 26;
+  x.lineJoin = 'round';
+  x.lineWidth = 16;
+  x.strokeStyle = '#3a2508';
+  x.strokeText('?', 128, 170);
+  x.shadowBlur = 0;
+  const g = x.createLinearGradient(0, 40, 0, 300);
+  g.addColorStop(0, '#fff2bf');
+  g.addColorStop(0.45, '#f1c64e');
+  g.addColorStop(0.55, '#c8901f');
+  g.addColorStop(1, '#f6d977');
+  x.fillStyle = g;
+  x.fillText('?', 128, 170);
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.anisotropy = 4;
+  return t;
+}
+
+/** where a kiosk stands: across its space, in the row of the street lots */
+function kioskSpot(i: number): [number, number] {
+  const r = spaceRect(i);
+  const d = Math.abs(BOARD_META.lots['6']![1]!);
+  return Math.abs(r.cz) > Math.abs(r.cx) ? [r.cx, Math.sign(r.cz) * d] : [Math.sign(r.cx) * d, r.cz];
+}
+
+function KioskSigns({ boardId }: { boardId?: string }) {
+  const spots = useMemo(() => {
+    try {
+      return stadtgold
+        .getBoard(boardId ?? stadtgold.CITY_GOLD_BOARD.id)
+        .spaces.filter((sp) => sp.kind === 'chance')
+        .map((sp) => kioskSpot(sp.index));
+    } catch {
+      return [];
+    }
+  }, [boardId]);
+  const mat = useMemo(() => new THREE.MeshBasicMaterial({ map: questionTexture(), transparent: true, depthWrite: false, toneMapped: false }), []);
+  useEffect(() => () => (mat.map?.dispose(), mat.dispose()), [mat]);
+  const refs = useRef<(THREE.Group | null)[]>([]);
+  useFrame((st) => {
+    const t = st.clock.elapsedTime;
+    refs.current.forEach((g, i) => {
+      if (!g) return;
+      g.position.y = PRINT_Y + 1.15 * MODEL_S + Math.sin(t * 1.6 + i * 2) * 0.08;
+      g.scale.setScalar(1 + Math.sin(t * 3.2 + i) * 0.04);
+    });
+  });
+  return (
+    <>
+      {spots.map(([x, z], i) => (
+        <group key={i} ref={(el) => void (refs.current[i] = el)} position={[x, PRINT_Y + 1.15 * MODEL_S, z]}>
+          <Billboard>
+            <mesh material={mat} renderOrder={4}>
+              <planeGeometry args={[0.6 * MODEL_S, 0.75 * MODEL_S]} />
+            </mesh>
+          </Billboard>
+        </group>
+      ))}
+    </>
   );
 }

@@ -364,7 +364,8 @@ export interface CardFx {
   ms: number;
 }
 const COIN_MS = 750;
-const CARD_MS = 4400;
+// the card's flight from the deck to the camera; the big flat card then takes over (cardReveal.ts)
+const CARD_MS = 950;
 /** the route shows on the board this long before the figure sets off */
 const PATH_PREVIEW_MS = 450;
 
@@ -852,7 +853,7 @@ export class SgAnimator {
             const ms = CARD_MS * this.speed;
             this.cardFx = { deck: e.deck, cardId: e.cardId, start: t, ms };
             play('card');
-            return t + ms * 0.8;
+            return t + ms;
           });
           break;
         case 'built':

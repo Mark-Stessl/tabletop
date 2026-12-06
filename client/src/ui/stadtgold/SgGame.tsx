@@ -26,6 +26,7 @@ import { CardOverlay, HistoryList, SgGameOver, type DrawnCard } from './Overlays
 import { SettingsForm } from './SettingsForm';
 import { HandPanel } from './HandPanel';
 import { useBanners, type Banner } from './EventBanner';
+import { cardReveal } from '../../scene/stadtgold/cardReveal';
 import { boardOf, clock, money, playerName, setLang, SG_ERROR_TEXT, spaceName, useLang } from './sg';
 
 interface Props {
@@ -80,6 +81,21 @@ export function SgGame({ room, sg, sgError, myId, isHost, hostTab, onAction, onA
   const [shownDice, setShownDice] = useState<{ dice: [number, number]; player: string } | null>(null);
   const [rolling, setRolling] = useState(false);
   const [card, setCard] = useState<DrawnCard | null>(null);
+  const pendingCard = useRef<DrawnCard | null>(null);
+  useEffect(
+    () =>
+      cardReveal.subscribe((deck, cardId) => {
+        const p = pendingCard.current;
+        if (!p || p.deck !== deck || p.cardId !== cardId) return;
+        pendingCard.current = null;
+        setCard(p);
+      }),
+    [],
+  );
+  useEffect(() => {
+    cardReveal.open = !!card;
+    return () => void (cardReveal.open = false);
+  }, [card]);
   const [overHidden, setOverHidden] = useState(false);
   /** "Deine Hand" inventory; while it is open my dice stay locked */
   const [hand, setHand] = useState(false);
@@ -271,7 +287,16 @@ export function SgGame({ room, sg, sgError, myId, isHost, hostTab, onAction, onA
           diceTimer.current = setTimeout(() => revealDice(), DICE_FALLBACK_MS);
           break;
         case 'cardDrawn':
-          defer(() => setCard({ key: Date.now() + Math.random(), player: ev.player, deck: ev.deck, cardId: ev.cardId }));
+        {
+          // opened by the 3D card when it reaches the camera (cardReveal); after the animations at the latest
+          const drawn = { key: Date.now() + Math.random(), player: ev.player, deck: ev.deck, cardId: ev.cardId };
+          pendingCard.current = drawn;
+          defer(() => {
+            if (pendingCard.current !== drawn) return;
+            pendingCard.current = null;
+            setCard(drawn);
+          });
+        }
           break;
         case 'moved':
           landed = ev.to;
@@ -522,7 +547,7 @@ export function SgGame({ room, sg, sgError, myId, isHost, hostTab, onAction, onA
             </div>
           ) : (
             <button type="button" className="btn btn--sm glass sg-free-guide__show" onClick={() => hideFreeHint(false)} aria-label="Steuerung anzeigen" title="Steuerung anzeigen">
-              ?
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden><rect x="6" y="3" width="12" height="18" rx="6" /><path d="M12 7v4" /></svg>
             </button>
           )}
         </div>
@@ -601,7 +626,7 @@ export function SgGame({ room, sg, sgError, myId, isHost, hostTab, onAction, onA
       </div>
 
       {banners.node}
-      {me && !hand && <StreetsRail ctx={shownCtx} />}
+      {me && !hand && selected === null && <StreetsRail ctx={shownCtx} />}
       {me && !hand && selected === null && (
         <button type="button" className="sg-hand-btn" onClick={() => (play('click'), setHand(true))}>
           <HandIcon />

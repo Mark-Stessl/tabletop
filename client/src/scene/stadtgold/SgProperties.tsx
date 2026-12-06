@@ -1,6 +1,6 @@
 // Ownership plaques and buildings on the board.
-// - Owned space: a small two-sided plaque along the outer edge in the owner's seat colour; a
-//   mortgaged space flips it over to its dark side.
+// - Owned space: a braided rope in the owner's colour lays itself round the space, and a wax seal with
+//   the owner's portrait is stamped into its middle; a mortgaged space turns the seal over to its dark side.
 // - Green houses (up to 4) and a red hotel stand on the street's colour bar. Models: models/board.glb
 //   (assets/board.py house_d / hotel_d, see boardModel.ts).
 // - Buying a street plants a Viennese enamel street sign in its front garden: the street's name on a
@@ -18,7 +18,7 @@ import { useFrame, useThree } from '@react-three/fiber';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { stadtgold } from '@tabletop/shared';
 import type { SgAnimator } from './animator';
-import { COLOR_BAR, GARDEN_Z, LANDMARK_SOLIDS, MODEL_S, PLAQUE_DEPTH, PLAQUE_INSET, PRINT_Y, SPACE_W, houseRow, spaceRect } from './geometry';
+import { COLOR_BAR, GARDEN_Z, LANDMARK_SOLIDS, MODEL_S, PRINT_Y, SPACE_W, houseRow, spaceRect } from './geometry';
 import { BOARD_LIFT, boardMaterials, cloneMaterial, partMeshes, useBoardNodes, type Kind } from './boardModel';
 
 // ---------- springy pop ----------
@@ -66,15 +66,84 @@ export class Pop {
 
 // ---------- shared geometry ----------
 
-let geo: { plaque: THREE.BufferGeometry; rim: THREE.BufferGeometry } | null = null;
+// the owner's wax seal: a wobbly-edged wax disc, a raised ring and the portrait pressed into it
+const SEAL_R = 0.2 * SPACE_W;
+const SEAL_T = 0.028;
+let geo: { seal: THREE.BufferGeometry; ring: THREE.BufferGeometry; face: THREE.BufferGeometry } | null = null;
 
 function geometries() {
-  if (!geo)
+  if (!geo) {
+    const sh = new THREE.Shape();
+    const n = 96;
+    for (let i = 0; i <= n; i++) {
+      const a = (i / n) * Math.PI * 2;
+      // drips and bulges of pressed wax
+      const rr = SEAL_R * (1 + 0.05 * Math.sin(a * 7) + 0.03 * Math.sin(a * 13 + 1.3) + 0.025 * Math.sin(a * 3 + 0.4));
+      if (i === 0) sh.moveTo(Math.cos(a) * rr, Math.sin(a) * rr);
+      else sh.lineTo(Math.cos(a) * rr, Math.sin(a) * rr);
+    }
     geo = {
-      plaque: new RoundedBoxGeometry(SPACE_W - 0.22, 0.022, PLAQUE_DEPTH, 2, 0.009),
-      rim: new RoundedBoxGeometry(SPACE_W - 0.16, 0.014, PLAQUE_DEPTH + 0.06, 2, 0.007),
+      seal: new THREE.ExtrudeGeometry(sh, { depth: SEAL_T, bevelEnabled: true, bevelThickness: 0.008, bevelSize: 0.012, bevelSegments: 3, curveSegments: 4 })
+        .rotateX(-Math.PI / 2)
+        .translate(0, -SEAL_T / 2, 0),
+      ring: new THREE.TorusGeometry(SEAL_R * 0.74, 0.016, 8, 64).rotateX(-Math.PI / 2),
+      face: new THREE.CircleGeometry(SEAL_R * 0.66, 48).rotateX(-Math.PI / 2),
     };
+  }
   return geo;
+}
+
+/** braided rope: diagonal light / dark strands, tinted by the material colour (the owner's) */
+let ropeTex: THREE.CanvasTexture | null = null;
+function ropeTexture() {
+  if (ropeTex) return ropeTex;
+  const c = document.createElement('canvas');
+  c.width = 64;
+  c.height = 64;
+  const x = c.getContext('2d')!;
+  x.fillStyle = '#9a9a9a';
+  x.fillRect(0, 0, 64, 64);
+  for (let k = -2; k < 4; k++) {
+    const g = x.createLinearGradient(k * 32, 0, k * 32 + 32, 64);
+    g.addColorStop(0, '#6c6c6c');
+    g.addColorStop(0.5, '#ffffff');
+    g.addColorStop(1, '#6c6c6c');
+    x.fillStyle = g;
+    x.beginPath();
+    x.moveTo(k * 32, 0);
+    x.lineTo(k * 32 + 26, 0);
+    x.lineTo(k * 32 + 58, 64);
+    x.lineTo(k * 32 + 32, 64);
+    x.closePath();
+    x.fill();
+  }
+  ropeTex = new THREE.CanvasTexture(c);
+  ropeTex.wrapS = ropeTex.wrapT = THREE.RepeatWrapping;
+  ropeTex.colorSpace = THREE.SRGBColorSpace;
+  return ropeTex;
+}
+
+/** the rope's path: a rounded rectangle just inside the space's edge */
+function ropeGeometry(w: number, d: number) {
+  const hw = w / 2 - 0.09;
+  const hd = d / 2 - 0.09;
+  const c = 0.16;
+  const p = new THREE.CurvePath<THREE.Vector3>();
+  const v = (x: number, z: number) => new THREE.Vector3(x, 0, z);
+  const pts: [number, number][] = [
+    [-hw + c, -hd], [hw - c, -hd], [hw, -hd], [hw, -hd + c], [hw, hd - c], [hw, hd], [hw - c, hd], [-hw + c, hd], [-hw, hd], [-hw, hd - c], [-hw, -hd + c], [-hw, -hd],
+  ];
+  for (let i = 0; i < 4; i++) {
+    const [a, b, k, e] = [pts[i * 3]!, pts[i * 3 + 1]!, pts[i * 3 + 2]!, pts[(i * 3 + 3) % 12]!];
+    p.add(new THREE.LineCurve3(v(...a), v(...b)));
+    p.add(new THREE.QuadraticBezierCurve3(v(...b), v(...k), v(...e)));
+  }
+  const len = p.getLength();
+  const g = new THREE.TubeGeometry(p as unknown as THREE.Curve<THREE.Vector3>, 320, 0.028, 8, true);
+  const uv = g.attributes.uv as THREE.BufferAttribute;
+  // strands about every 7 cm along the rope
+  for (let i = 0; i < uv.count; i++) uv.setX(i, uv.getX(i) * (len / 0.07));
+  return g;
 }
 const goldMat = new THREE.MeshStandardMaterial({ color: '#d9a93b', roughness: 0.28, metalness: 0.85 });
 
@@ -109,6 +178,9 @@ function MortgageSign({ lang }: { lang: 'de' | 'en' }) {
   );
 }
 
+/** the house / hotel models' stone slab starts 0.02 (Blender units, x MODEL_S) above their origin */
+const BUILT_Y = PRINT_Y - 0.02 * MODEL_S + 0.002;
+
 // ---------- the owner's street sign ----------
 
 const SIGN = { w: 1.12, h: 0.36, y: 0.86, post: 1.08 };
@@ -138,29 +210,26 @@ function signTexture(name: string, color: string): THREE.CanvasTexture {
   g.fillStyle = '#ffffff';
   g.textAlign = 'center';
   g.textBaseline = 'middle';
-  const left = 210;
   let size = 92;
   do g.font = `700 ${size}px system-ui, "Segoe UI", sans-serif`;
-  while (g.measureText(name).width > W - left - 40 && (size -= 4) > 34);
+  while (g.measureText(name).width > W - 80 && (size -= 4) > 34);
   g.shadowColor = 'rgba(0,0,0,0.35)';
   g.shadowBlur = 6;
-  g.fillText(name, left + (W - left - 20) / 2, H / 2 + 4);
+  g.fillText(name, W / 2, H / 2 + 4);
   const t = new THREE.CanvasTexture(c);
   t.colorSpace = THREE.SRGBColorSpace;
   t.anisotropy = 4;
   return t;
 }
 
-/** dark post with a gold finial, the enamel plate on a bracket, the portrait in a gold ring at its left */
+/** dark post, the enamel plate on a bracket, the owner's portrait in a gold ring crowning the post */
 function StreetSignModel({ face, portrait }: { face: THREE.Material; portrait: THREE.Material }) {
-  const mx = -SIGN.w / 2 + 0.2;
+  const px = SIGN.w / 2 - 0.08;
+  const my = SIGN.post + 0.2;
   return (
     <>
-      <mesh position={[SIGN.w / 2 - 0.08, SIGN.post / 2, -0.03]} material={postMat} castShadow>
+      <mesh position={[px, SIGN.post / 2, -0.03]} material={postMat} castShadow>
         <cylinderGeometry args={[0.022, 0.03, SIGN.post, 12]} />
-      </mesh>
-      <mesh position={[SIGN.w / 2 - 0.08, SIGN.post + 0.03, -0.03]} material={goldMat}>
-        <sphereGeometry args={[0.04, 14, 10]} />
       </mesh>
       <mesh position={[SIGN.w / 2 - 0.08, 0.02, -0.03]} material={postMat}>
         <cylinderGeometry args={[0.06, 0.07, 0.04, 14]} />
@@ -168,9 +237,15 @@ function StreetSignModel({ face, portrait }: { face: THREE.Material; portrait: T
       <mesh geometry={plateGeo} position={[0, SIGN.y, 0]} material={postMat} castShadow />
       <mesh geometry={faceGeo} position={[0, SIGN.y, 0.0185]} material={face} />
       <mesh geometry={faceGeo} position={[0, SIGN.y, -0.0185]} rotation={[0, Math.PI, 0]} material={face} />
-      <mesh geometry={ringGeo} position={[mx, SIGN.y, 0.03]} material={goldMat} />
-      <mesh position={[mx, SIGN.y, 0.028]} material={portrait}>
+      <mesh geometry={ringGeo} position={[px, my, -0.03]} material={goldMat} castShadow />
+      <mesh position={[px, my, -0.028]} material={portrait}>
         <circleGeometry args={[0.16, 40]} />
+      </mesh>
+      <mesh position={[px, my, -0.032]} rotation={[0, Math.PI, 0]} material={portrait}>
+        <circleGeometry args={[0.16, 40]} />
+      </mesh>
+      <mesh position={[px, my + 0.2, -0.03]} material={goldMat}>
+        <sphereGeometry args={[0.035, 14, 10]} />
       </mesh>
     </>
   );
@@ -432,25 +507,27 @@ function SpaceDecor({ index, animator, color, token, mortgaged, level, name, lan
   const flipGroup = useRef<THREE.Group>(null);
   const topMat = useRef<THREE.MeshStandardMaterial>(null);
   const backMat = useRef<THREE.MeshStandardMaterial>(null);
-  const tintMat = useRef<THREE.MeshBasicMaterial>(null);
   const frameMat = useRef<THREE.MeshBasicMaterial>(null);
-  // owner marking on the whole space: soft colour wash + a bold frame (clear from straight above too)
+  // owner marking: a braided rope in the owner's colour round the space with a fine gilded line inside
   const frameGeo = useMemo(() => {
     const o = new THREE.Shape();
-    const hw = r.w / 2 - 0.015;
-    const hd = r.d / 2 - 0.015;
-    const b = 0.075;
+    const hw = r.w / 2 - 0.15;
+    const hd = r.d / 2 - 0.15;
+    const b = 0.018;
     o.moveTo(-hw, -hd).lineTo(hw, -hd).lineTo(hw, hd).lineTo(-hw, hd).closePath();
     const h = new THREE.Path();
     h.moveTo(-hw + b, -hd + b).lineTo(-hw + b, hd - b).lineTo(hw - b, hd - b).lineTo(hw - b, -hd + b).closePath();
     o.holes.push(h);
     return new THREE.ShapeGeometry(o).rotateX(-Math.PI / 2);
   }, [r.w, r.d]);
-  const tintGeo = useMemo(() => new THREE.PlaneGeometry(r.w - 0.03, r.d - 0.03).rotateX(-Math.PI / 2), [r.w, r.d]);
+  const rope = useRef<THREE.Mesh>(null);
+  const ropeGeo = useMemo(() => ropeGeometry(r.w, r.d), [r.w, r.d]);
+  const ropeMat = useMemo(() => new THREE.MeshStandardMaterial({ map: ropeTexture(), roughness: 0.75, transparent: true, opacity: 0 }), []);
   useEffect(() => () => {
     frameGeo.dispose();
-    tintGeo.dispose();
-  }, [frameGeo, tintGeo]);
+    ropeGeo.dispose();
+    ropeMat.dispose();
+  }, [frameGeo, ropeGeo, ropeMat]);
   const houses = useRef<(THREE.Group | null)[]>([]);
   const hotel = useRef<THREE.Group>(null);
   const sign = useRef<THREE.Group>(null);
@@ -527,10 +604,10 @@ function SpaceDecor({ index, animator, color, token, mortgaged, level, name, lan
       if (s.shownColor == null || s.plaque.value < 0.02) {
         s.shownColor = w.color;
         if (w.color && topMat.current && backMat.current) {
-          topMat.current.color.set(w.color);
-          backMat.current.color.copy(tmpColor.set(w.color).multiplyScalar(0.32));
-          tintMat.current?.color.set(w.color);
-          frameMat.current?.color.set(w.color);
+          // sealing wax: the owner's colour, deeper
+          topMat.current.color.copy(tmpColor.set(w.color).multiplyScalar(0.78));
+          backMat.current.color.copy(tmpColor.set(w.color).multiplyScalar(0.28));
+          ropeMat.color.set(w.color);
         }
       } else s.plaque.set(0, now);
     }
@@ -538,22 +615,27 @@ function SpaceDecor({ index, animator, color, token, mortgaged, level, name, lan
     busy = s.plaque.update(now, speed) || busy || w.color !== s.shownColor;
     const pv = Math.max(0, s.plaque.value);
     if (plaque.current) {
+      // the seal is stamped down: it comes in from above, a bit large
       plaque.current.visible = pv > 0.001;
       plaque.current.scale.setScalar(pv);
+      plaque.current.position.y = PRINT_Y + (1 - Math.min(1, pv)) * 0.5 * s.plaque.target;
+    }
+    // the rope lays itself round the space
+    if (rope.current) {
+      rope.current.visible = pv > 0.001;
+      ropeGeo.setDrawRange(0, Math.ceil((ropeGeo.index?.count ?? 0) * Math.min(1, pv)));
     }
     // mortgage flip (lifts a little while turning)
     const ft = w.mortgaged ? 1 : 0;
     s.flip += (ft - s.flip) * (1 - Math.exp(-dt * 7 / speed));
     if (Math.abs(ft - s.flip) < 0.002) s.flip = ft;
     else busy = true;
-    if (tintMat.current && frameMat.current) {
-      // mortgaged: the wash fades to a faint grey-ish hint, the frame dims
-      tintMat.current.opacity = pv * (0.26 - 0.18 * s.flip);
-      frameMat.current.opacity = Math.min(1, pv) * (0.95 - 0.55 * s.flip);
-    }
+    // mortgaged: rope and gilded line fade (the seal turns over to its dark side)
+    ropeMat.opacity = Math.min(1, pv) * (1 - 0.6 * s.flip);
+    if (frameMat.current) frameMat.current.opacity = Math.min(1, pv) * (0.9 - 0.6 * s.flip);
     if (flipGroup.current) {
       flipGroup.current.rotation.x = s.flip * Math.PI;
-      flipGroup.current.position.y = 0.012 + Math.sin(s.flip * Math.PI) * 0.16;
+      flipGroup.current.position.y = SEAL_T / 2 + 0.008 + Math.sin(s.flip * Math.PI) * 0.3;
     }
 
     // buildings
@@ -571,7 +653,7 @@ function SpaceDecor({ index, animator, color, token, mortgaged, level, name, lan
       if (h) {
         h.visible = p.value > 0.001;
         h.scale.setScalar(Math.max(0, p.value));
-        h.position.y = PRINT_Y + (1 - Math.min(1, p.value)) * 0.25 * (p.target ? 1 : 0);
+        h.position.y = BUILT_Y + (1 - Math.min(1, p.value)) * 0.25 * (p.target ? 1 : 0);
       }
     });
     // the hotel waits for the houses to leave
@@ -583,7 +665,7 @@ function SpaceDecor({ index, animator, color, token, mortgaged, level, name, lan
     if (hotel.current) {
       hotel.current.visible = s.hotel.value > 0.001;
       hotel.current.scale.setScalar(Math.max(0, s.hotel.value));
-      hotel.current.position.y = PRINT_Y + (1 - Math.min(1, s.hotel.value)) * 0.3 * (s.hotel.target ? 1 : 0);
+      hotel.current.position.y = BUILT_Y + (1 - Math.min(1, s.hotel.value)) * 0.3 * (s.hotel.target ? 1 : 0);
     }
     // sold sign: drops in when the street is bought (or changes hands), with confetti and a ring
     if (s.born < 0) s.born = now;
@@ -673,22 +755,21 @@ function SpaceDecor({ index, animator, color, token, mortgaged, level, name, lan
     if (!busy) s.settled = true;
   });
 
-  const plaqueZ = r.d / 2 - PLAQUE_INSET - PLAQUE_DEPTH / 2;
+  const sealZ = r.d * 0.06;
   return (
     <group position={[r.cx, 0, r.cz]} rotation={[0, r.yaw, 0]}>
-      <mesh geometry={tintGeo} position={[0, PRINT_Y + 0.003, 0]} renderOrder={1}>
-        <meshBasicMaterial ref={tintMat} color="#888" transparent opacity={0} depthWrite={false} polygonOffset polygonOffsetFactor={-2} />
-      </mesh>
       <mesh geometry={frameGeo} position={[0, PRINT_Y + 0.004, 0]} renderOrder={2}>
-        <meshBasicMaterial ref={frameMat} color="#888" transparent opacity={0} depthWrite={false} polygonOffset polygonOffsetFactor={-3} />
+        <meshBasicMaterial ref={frameMat} color="#e3b54e" transparent opacity={0} depthWrite={false} toneMapped={false} polygonOffset polygonOffsetFactor={-3} />
       </mesh>
-      <group ref={plaque} position={[0, PRINT_Y, plaqueZ]} visible={false}>
+      <mesh ref={rope} geometry={ropeGeo} material={ropeMat} position={[0, PRINT_Y + 0.026, 0]} visible={false} castShadow receiveShadow />
+      <group ref={plaque} position={[0, PRINT_Y, sealZ]} visible={false}>
         <group ref={flipGroup}>
-          <mesh geometry={g.rim} position={[0, 0.004, 0]} material={goldMat} />
-          <mesh geometry={g.plaque} position={[0, 0.011, 0]} castShadow>
-            <meshStandardMaterial ref={topMat} color="#888" roughness={0.35} metalness={0.05} />
+          <mesh geometry={g.seal} castShadow receiveShadow>
+            <meshStandardMaterial ref={topMat} color="#888" roughness={0.32} metalness={0.05} />
           </mesh>
-          <mesh geometry={g.plaque} position={[0, -0.011, 0]}>
+          <mesh geometry={g.ring} position={[0, SEAL_T / 2 + 0.008, 0]} material={goldMat} castShadow />
+          <mesh geometry={g.face} position={[0, SEAL_T / 2 + 0.006, 0]} material={portraitMat} />
+          <mesh geometry={g.face} position={[0, -SEAL_T / 2 - 0.006, 0]} rotation={[Math.PI, 0, 0]} scale={1.4}>
             <meshStandardMaterial ref={backMat} color="#333" roughness={0.6} />
           </mesh>
         </group>

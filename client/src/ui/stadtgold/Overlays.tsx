@@ -1,7 +1,7 @@
 // Drawn-card overlay, turn history and the game-over ranking.
 
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { cardIndex, drawCardFace } from '../../scene/stadtgold/cardArt';
+import { cardIndex, drawCardBack, drawCardFace } from '../../scene/stadtgold/cardArt';
 import { motion } from 'motion/react';
 import { stadtgold, type SgSeat } from '@tabletop/shared';
 import { EASE_OUT, SPRING } from '../common';
@@ -52,11 +52,13 @@ export function CardOverlay({
       left.current -= Date.now() - start;
     };
   }, [paused, onClose]);
-  const art = useMemo(() => {
-    const cv = document.createElement('canvas');
-    const look = card.deck === 'chance' ? { color: '#e07a2f', glyph: '?' } : { color: '#2f6f9f', glyph: '★' };
-    drawCardFace(cv, { ...look, deckName: deckName(card.deck, lang) }, c, c?.text[lang] ?? '', cardIndex(board, card.deck, card.cardId));
-    return cv.toDataURL('image/png');
+  const [art, cover] = useMemo(() => {
+    const look = { ...(card.deck === 'chance' ? { color: '#e07a2f', glyph: '?' } : { color: '#2f6f9f', glyph: '★' }), deckName: deckName(card.deck, lang) };
+    const face = document.createElement('canvas');
+    drawCardFace(face, look, c, c?.text[lang] ?? '', cardIndex(board, card.deck, card.cardId));
+    const back = document.createElement('canvas');
+    drawCardBack(back, look);
+    return [face.toDataURL('image/png'), back.toDataURL('image/png')];
   }, [c, card.deck, card.cardId, board, lang]);
   const who = card.player === myId ? 'Du ziehst' : `${playerName(game, seats, card.player)} zieht`;
   return (
@@ -69,12 +71,16 @@ export function CardOverlay({
       onPointerLeave={() => setPaused(false)}
       aria-live="assertive"
       aria-label={`${who} eine ${deckName(card.deck, lang)}-Karte: ${c?.text[lang] ?? ''}. Zum Schließen tippen.`}
-      initial={{ opacity: 0, y: 24, rotateX: 35, scale: 0.92 }}
-      animate={{ opacity: 1, y: 0, rotateX: 0, scale: 1 }}
-      exit={{ opacity: 0, y: -10, scale: 0.97, transition: { duration: 0.15 } }}
-      transition={{ duration: 0.25, ease: EASE_OUT }}
+      initial={{ opacity: 0, scale: 0.94 }}
+      animate={{ opacity: 1, scale: 1 }}
+      exit={{ opacity: 0, y: 40, scale: 0.9, transition: { duration: 0.2, ease: EASE_OUT } }}
+      transition={{ duration: 0.2, ease: EASE_OUT }}
     >
-      <img className="sg-drawn__art" src={art} alt="" draggable={false} />
+      {/* arrives showing its cover (where the 3D card left off), then flips open */}
+      <motion.span className="sg-drawn__flip" initial={{ rotateY: 180 }} animate={{ rotateY: 0 }} transition={{ duration: 0.75, delay: 0.12, ease: [0.22, 1, 0.36, 1] }}>
+        <img className="sg-drawn__art" src={art} alt="" draggable={false} />
+        <img className="sg-drawn__art sg-drawn__cover" src={cover} alt="" draggable={false} />
+      </motion.span>
       <span className="sg-drawn__who">{who} diese Karte</span>
       <span className="sg-drawn__timer" style={{ animationDuration: `${ms}ms` }} data-paused={paused || undefined} />
     </motion.button>

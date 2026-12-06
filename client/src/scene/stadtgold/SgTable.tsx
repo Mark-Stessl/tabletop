@@ -16,7 +16,8 @@ import propsUrl from './models/props.glb?url';
 import type { SgAnimator } from './animator';
 import type { SgLang } from './contract';
 import { TALER, cashBreakdown, money } from '../../ui/stadtgold/sg';
-import { BOARD_SIZE, CORNER, DECK_SPOTS, DECK_Y, MODEL_S, PRINT_Y, SPACE_W, isCorner, lanePoint, seatAzimuth, seatSpot, spaceRect } from './geometry';
+import { drawCardBack } from './cardArt';
+import { BOARD_SIZE, DECK_SPOTS, DECK_Y, MODEL_S, PRINT_Y, lanePoint, seatAzimuth, seatSpot } from './geometry';
 import { TRAY, trayAt } from '../dice2/tray';
 
 /** cards per deck stack and the height of one card */
@@ -119,31 +120,13 @@ function Deck({ deck, geo, lang }: { deck: stadtgold.DeckId; geo: THREE.BufferGe
   );
 }
 
-function cardBack(color: string, glyph: string, label: string) {
+/** the art-deco cover (cardArt.ts) as a texture for the deck's glTF card mesh */
+export function cardBack(color: string, glyph: string, label: string) {
   const c = document.createElement('canvas');
-  c.width = 320;
-  c.height = 460;
-  const x = c.getContext('2d')!;
-  x.fillStyle = color;
-  x.fillRect(0, 0, c.width, c.height);
-  x.strokeStyle = '#fbf5e8';
-  x.lineWidth = 8;
-  x.strokeRect(22, 22, c.width - 44, c.height - 44);
-  x.lineWidth = 2;
-  x.strokeRect(34, 34, c.width - 68, c.height - 68);
-  x.fillStyle = '#fbf5e8';
-  x.textAlign = 'center';
-  x.textBaseline = 'middle';
-  x.font = 'bold 150px Georgia, serif';
-  x.fillText(glyph, c.width / 2, c.height / 2 - 20);
-  // shrink the label until it fits well inside the inner frame
-  let size = 34;
-  do x.font = `bold ${size--}px Georgia, serif`;
-  while (size > 12 && x.measureText(label).width > c.width - 120);
-  x.fillText(label, c.width / 2, c.height - 86);
+  drawCardBack(c, { color, glyph, deckName: label });
   const t = new THREE.CanvasTexture(c);
   t.colorSpace = THREE.SRGBColorSpace;
-  t.anisotropy = 4;
+  t.anisotropy = 8;
   // glTF UVs (the Blender meshes) expect unflipped textures, else the print comes out mirrored
   t.flipY = false;
   return t;
@@ -265,7 +248,7 @@ function MoneyPile({ id, animator, cash, color, az, note, coin, mine }: { id: st
 
   return (
     <group position={[px, 0, pz]} rotation={[0, yaw, 0]} scale={MONEY_S}>
-      <Html position={[0, 0.5, MT.d / 2 + 0.12]} center zIndexRange={[15, 0]} pointerEvents="none">
+      <Html position={[0, 0.12, MT.d / 2 + 0.1]} center zIndexRange={[15, 0]} pointerEvents="none">
         <div className={mine ? 'sg-vault sg-vault--mine' : 'sg-vault'} style={{ '--c': color } as React.CSSProperties}>
           <span className="sg-vault__seal" aria-hidden />
           <NumberFlow className="sg-vault__sum" value={cash} locales="de-DE" suffix={`\u202F${TALER}`} />
@@ -297,7 +280,7 @@ function MoneyPile({ id, animator, cash, color, az, note, coin, mine }: { id: st
       {NOTE_STACKS.map((s, d) => (
         <group key={s.v} ref={(el) => void (stacks.current[d] = el)} position={[s.x, MT.h, 0]} visible={false}>
           <mesh ref={(el) => void (blocks.current[d] = el)} geometry={g.block} material={sideMats[d]} castShadow receiveShadow />
-          <mesh geometry={note} rotation={[0, Math.PI / 2, 0]} castShadow receiveShadow>
+          <mesh geometry={note} rotation={[0, -Math.PI / 2, 0]} castShadow receiveShadow>
             <meshStandardMaterial map={texs[d]} roughness={0.8} side={THREE.DoubleSide} />
           </mesh>
           <mesh geometry={g.band} material={brassMat} position={[0, -0.005, 0.3]} />
@@ -412,7 +395,7 @@ function JailCards({ cards, az, geo, lang, boardId }: { cards: stadtgold.DeckId[
       const home = new THREE.Vector3(-2.2 - i * 0.66, 0.003 + i * 0.002, 0.05);
       g.position.lerpVectors(centre, home, e);
       g.position.y += Math.sin(Math.PI * e) * 2.2 + (hover === i ? 0.12 : 0);
-      g.rotation.set(0, Math.PI + (i % 2 ? 0.02 : -0.015) + (1 - e) * 2.5, 0);
+      g.rotation.set(0, (i % 2 ? 0.02 : -0.015) + (1 - e) * 2.5, 0);
       const m = mats.current[i];
       if (m) {
         if (m.map !== tex[s.deck]) {
@@ -549,7 +532,7 @@ function DeedCard({ slot, game, board, geo, lang }: { slot: DeedSlot; game: stad
     const u = Math.min(1, (t - s.born) / 0.75);
     const e = u * u * (3 - 2 * u);
     o.position.set(s.x, slot.y + (1 - e) * 1.6 + (hover ? 0.08 : 0), s.z);
-    o.rotation.set(0, Math.PI + (1 - e) * 2.4, 0);
+    o.rotation.set(0, (1 - e) * 2.4, 0);
   });
   const sp = board.spaces[slot.space]!;
   return (
@@ -771,117 +754,141 @@ function banknote(color: string, value: number) {
 }
 
 // ---------- route & destination ----------
-// Before and while a figure moves: chevrons in the player's colour on every space of the route
-// (they turn the corners with the lane and fade once passed), a pulsing ring + glow on the
-// destination with a frame around the whole space, and a "lands here" badge with the space's name and the steps left.
+// Before and while a figure moves: a glowing footprint on every space of the route (faint ahead,
+// filling in bright as the figure walks past, then fading away), and on the destination a soft
+// spotlight from above, a pool of light and a slowly turning engraved gold ring, with a "lands here"
+// badge showing the space's name and the steps left.
 
 const MAX_MARKS = 14;
-const chevronShape = (() => {
-  const sh = new THREE.Shape();
-  sh.moveTo(0, 0.2);
-  sh.lineTo(0.2, -0.02);
-  sh.lineTo(0.2, -0.16);
-  sh.lineTo(0, 0.06);
-  sh.lineTo(-0.2, -0.16);
-  sh.lineTo(-0.2, -0.02);
-  sh.closePath();
-  return sh;
+/** a bare footprint lying flat, toes towards local -z */
+const footGeo = (() => {
+  const sole = new THREE.Shape();
+  sole.absellipse(0, 0.02, 0.07, 0.115, 0, Math.PI * 2, false, 0);
+  const heel = new THREE.Shape();
+  heel.absellipse(0.008, -0.125, 0.055, 0.06, 0, Math.PI * 2, false, 0);
+  const toes = [
+    [-0.052, 0.155, 0.026],
+    [-0.012, 0.172, 0.022],
+    [0.022, 0.168, 0.019],
+    [0.05, 0.155, 0.016],
+    [0.071, 0.134, 0.014],
+  ].map(([x, y, r]) => {
+    const t = new THREE.Shape();
+    t.absarc(x!, y!, r!, 0, Math.PI * 2, false);
+    return t;
+  });
+  return new THREE.ShapeGeometry([sole, heel, ...toes], 12).rotateX(-Math.PI / 2).scale(1.35 * MODEL_S, 1, 1.35 * MODEL_S);
 })();
-/** chevron lying flat, pointing along local -z */
-const markGeo = new THREE.ShapeGeometry(chevronShape).rotateX(-Math.PI / 2);
-const destGeo = new THREE.RingGeometry(0.36, 0.52, 48).rotateX(-Math.PI / 2);
-const glowGeo = new THREE.CircleGeometry(0.62, 40).rotateX(-Math.PI / 2);
 
-// a glowing ribbon along the lane: light flows towards the destination, the part behind the figure is gone
-const RIBBON_W = 0.2;
-const ribbonMat = new THREE.ShaderMaterial({
+/** engraved gold ring: a broad band with ticks, diamonds at the quarters and a fine inner line */
+function ringTexture() {
+  const S = 512;
+  const c = document.createElement('canvas');
+  c.width = c.height = S;
+  const x = c.getContext('2d')!;
+  const m = S / 2;
+  const g = x.createLinearGradient(0, 0, S, S);
+  g.addColorStop(0, '#fff0b8');
+  g.addColorStop(0.3, '#e0b04a');
+  g.addColorStop(0.55, '#9c6c1c');
+  g.addColorStop(0.8, '#f3d27a');
+  g.addColorStop(1, '#b8892f');
+  x.strokeStyle = g;
+  x.lineWidth = 34;
+  x.beginPath();
+  x.arc(m, m, 220, 0, Math.PI * 2);
+  x.stroke();
+  x.lineWidth = 5;
+  x.beginPath();
+  x.arc(m, m, 186, 0, Math.PI * 2);
+  x.stroke();
+  // engraving: dark ticks round the band
+  x.strokeStyle = 'rgba(70, 42, 8, 0.85)';
+  for (let i = 0; i < 72; i++) {
+    const a = (i / 72) * Math.PI * 2;
+    const r0 = i % 6 ? 212 : 206;
+    x.lineWidth = i % 6 ? 2 : 4;
+    x.beginPath();
+    x.moveTo(m + Math.cos(a) * r0, m + Math.sin(a) * r0);
+    x.lineTo(m + Math.cos(a) * 230, m + Math.sin(a) * 230);
+    x.stroke();
+  }
+  x.fillStyle = g;
+  for (let k = 0; k < 4; k++) {
+    const a = (k / 4) * Math.PI * 2;
+    x.save();
+    x.translate(m + Math.cos(a) * 186, m + Math.sin(a) * 186);
+    x.rotate(a);
+    x.beginPath();
+    x.moveTo(-22, 0);
+    x.lineTo(0, -12);
+    x.lineTo(22, 0);
+    x.lineTo(0, 12);
+    x.closePath();
+    x.fill();
+    x.restore();
+  }
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.anisotropy = 8;
+  return t;
+}
+/** soft round pool of light */
+function poolTexture() {
+  const c = document.createElement('canvas');
+  c.width = c.height = 128;
+  const x = c.getContext('2d')!;
+  const g = x.createRadialGradient(64, 64, 0, 64, 64, 64);
+  g.addColorStop(0, 'rgba(255,255,255,1)');
+  g.addColorStop(0.5, 'rgba(255,255,255,0.45)');
+  g.addColorStop(1, 'rgba(255,255,255,0)');
+  x.fillStyle = g;
+  x.fillRect(0, 0, 128, 128);
+  return new THREE.CanvasTexture(c);
+}
+const RING_R = 0.7 * MODEL_S;
+const ringGeo = new THREE.PlaneGeometry(RING_R * 2, RING_R * 2).rotateX(-Math.PI / 2);
+const poolGeo = new THREE.PlaneGeometry(RING_R * 2.6, RING_R * 2.6).rotateX(-Math.PI / 2);
+const BEAM_H = 4.2 * MODEL_S;
+const beamGeo = new THREE.CylinderGeometry(RING_R * 0.35, RING_R * 0.95, BEAM_H, 40, 1, true).translate(0, BEAM_H / 2, 0);
+/** light falling from above: bright at the floor, gone at the top, soft at the silhouette edges */
+const beamMat = new THREE.ShaderMaterial({
   transparent: true,
   depthWrite: false,
+  side: THREE.DoubleSide,
   blending: THREE.AdditiveBlending,
   toneMapped: false,
-  uniforms: { uColor: { value: new THREE.Color('#ffe08a') }, uProg: { value: 0 }, uTime: { value: 0 }, uOpacity: { value: 0 }, uLen: { value: 1 } },
-  vertexShader: `attribute vec2 aUV; varying vec2 vUV; void main() { vUV = aUV; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
-  fragmentShader: `uniform vec3 uColor; uniform float uProg, uTime, uOpacity, uLen; varying vec2 vUV;
+  uniforms: { uColor: { value: new THREE.Color('#ffe08a') }, uOpacity: { value: 0 }, uTime: { value: 0 } },
+  vertexShader: `varying vec2 vUv; varying float vEdge;
     void main() {
-      float behind = smoothstep(uProg - 0.02, uProg + 0.02, vUV.x);
-      if (behind <= 0.0) discard;
-      float edge = 1.0 - pow(abs(vUV.y), 2.0);
-      float flow = 0.5 + 0.5 * sin(vUV.x * uLen * 7.0 - uTime * 6.0);
-      float core = smoothstep(0.55, 0.0, abs(vUV.y));
-      vec3 c = mix(uColor, vec3(1.0), core * 0.45);
-      gl_FragColor = vec4(c * (0.55 + 0.65 * flow), uOpacity * edge * behind);
+      vUv = uv;
+      vec3 n = normalize(normalMatrix * normal);
+      vec4 mv = modelViewMatrix * vec4(position, 1.0);
+      vEdge = abs(dot(n, normalize(-mv.xyz)));
+      gl_Position = projectionMatrix * mv;
+    }`,
+  fragmentShader: `uniform vec3 uColor; uniform float uOpacity, uTime; varying vec2 vUv; varying float vEdge;
+    void main() {
+      float fall = pow(1.0 - vUv.y, 1.6);
+      float dust = 0.85 + 0.15 * sin(vUv.x * 40.0 + uTime * 1.5) * sin(vUv.y * 9.0 - uTime * 2.0);
+      gl_FragColor = vec4(mix(uColor, vec3(1.0), 0.35), uOpacity * fall * pow(vEdge, 1.5) * dust);
     }`,
 });
-/** flat strip through the lane points of a route; aUV.x = 0..1 along it (in steps), aUV.y = -1..1 across */
-function ribbonGeometry(spaces: number[]): { geo: THREE.BufferGeometry; len: number } {
-  const pts: THREE.Vector2[] = [];
-  const step: number[] = [];
-  const last = Math.max(1, spaces.length - 1);
-  for (let k = 0; k < spaces.length - 1; k++) {
-    const [ax, az] = lanePoint(spaces[k]!);
-    const [bx, bz] = lanePoint(spaces[k + 1]!);
-    for (let s = 0; s < 6; s++) {
-      pts.push(new THREE.Vector2(ax + ((bx - ax) * s) / 6, az + ((bz - az) * s) / 6));
-      step.push((k + s / 6) / last);
-    }
-  }
-  const [lx, lz] = lanePoint(spaces[spaces.length - 1]!);
-  pts.push(new THREE.Vector2(lx, lz));
-  step.push(1);
-  const pos: number[] = [];
-  const uv: number[] = [];
-  const idx: number[] = [];
-  let len = 0;
-  for (let i = 0; i < pts.length; i++) {
-    const p = pts[i]!;
-    const a = pts[Math.max(0, i - 1)]!;
-    const b = pts[Math.min(pts.length - 1, i + 1)]!;
-    const t = new THREE.Vector2().subVectors(b, a).normalize();
-    if (i > 0) len += p.distanceTo(pts[i - 1]!);
-    for (const side of [-1, 1]) {
-      pos.push(p.x - (t.y * side * RIBBON_W) / 2, PRINT_Y + 0.009, p.y + (t.x * side * RIBBON_W) / 2);
-      uv.push(step[i]!, side);
-    }
-    if (i > 0) {
-      const o = i * 2;
-      idx.push(o - 2, o - 1, o, o - 1, o + 1, o);
-    }
-  }
-  const geo = new THREE.BufferGeometry();
-  geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-  geo.setAttribute('aUV', new THREE.Float32BufferAttribute(uv, 2));
-  geo.setIndex(idx);
-  return { geo, len };
-}
-/** washes over the route's spaces and a frame around the destination (sized for a side space / a corner) */
-const tileGeo = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
-function frameGeometry(w: number, d: number) {
-  const o = new THREE.Shape();
-  const hw = w / 2 - 0.02;
-  const hd = d / 2 - 0.02;
-  const b = 0.09;
-  o.moveTo(-hw, -hd).lineTo(hw, -hd).lineTo(hw, hd).lineTo(-hw, hd).closePath();
-  const h = new THREE.Path();
-  h.moveTo(-hw + b, -hd + b).lineTo(-hw + b, hd - b).lineTo(hw - b, hd - b).lineTo(hw - b, -hd + b).closePath();
-  o.holes.push(h);
-  return new THREE.ShapeGeometry(o).rotateX(-Math.PI / 2);
-}
-const frameSide = frameGeometry(SPACE_W, CORNER);
-const frameCorner = frameGeometry(CORNER, CORNER);
 
 function PathMarks({ animator, colors, boardId, lang }: { animator: SgAnimator; colors: Record<string, string>; boardId?: string; lang: SgLang }) {
   const marks = useRef<(THREE.Mesh | null)[]>([]);
-  const dest = useRef<THREE.Mesh>(null);
-  const glow = useRef<THREE.Mesh>(null);
+  const dest = useRef<THREE.Group>(null);
+  const ring = useRef<THREE.Mesh>(null);
   const label = useRef<THREE.Group>(null);
   const labelName = useRef<HTMLSpanElement>(null);
   const labelSteps = useRef<HTMLSpanElement>(null);
   const labelBox = useRef<HTMLDivElement>(null);
-  const tiles = useRef<(THREE.Mesh | null)[]>([]);
-  const frame = useRef<THREE.Mesh>(null);
-  const ribbon = useRef<THREE.Mesh>(null);
-  const ribbonFor = useRef<object | null>(null);
-  useEffect(() => () => ribbon.current?.geometry.dispose(), []);
+  const mats = useMemo(() => {
+    const ringM = new THREE.MeshBasicMaterial({ map: ringTexture(), transparent: true, depthWrite: false, toneMapped: false, polygonOffset: true, polygonOffsetFactor: -4 });
+    const poolM = new THREE.MeshBasicMaterial({ map: poolTexture(), transparent: true, depthWrite: false, toneMapped: false, blending: THREE.AdditiveBlending });
+    return { ringM, poolM };
+  }, []);
+  useEffect(() => () => (mats.ringM.map?.dispose(), mats.ringM.dispose(), mats.poolM.map?.dispose(), mats.poolM.dispose()), [mats]);
   const names = useMemo(() => {
     try {
       return stadtgold.getBoard(boardId ?? stadtgold.CITY_GOLD_BOARD.id).spaces.map((sp) => sp.name[lang]);
@@ -889,6 +896,7 @@ function PathMarks({ animator, colors, boardId, lang }: { animator: SgAnimator; 
       return [] as string[];
     }
   }, [boardId, lang]);
+  const white = useMemo(() => new THREE.Color('#fff4d0'), []);
 
   useFrame(() => {
     const pm = animator.pathMarks;
@@ -899,57 +907,8 @@ function PathMarks({ animator, colors, boardId, lang }: { animator: SgAnimator; 
     const color = pm ? (colors[pm.player] ?? '#ffe08a') : '#ffe08a';
     const end = pm ? pm.start + pm.ms : 0;
     const fade = !pm ? 0 : Math.max(0, Math.min(1, (now - pm.start + 500) / 300, now > end ? 1 - (now - end) / 900 : 1));
-    // ribbon
-    const rb = ribbon.current;
-    if (rb) {
-      if (pm && pm !== ribbonFor.current) {
-        ribbonFor.current = pm;
-        rb.geometry.dispose();
-        const { geo, len } = ribbonGeometry([pm.from, ...pm.spaces]);
-        rb.geometry = geo;
-        ribbonMat.uniforms.uLen!.value = len;
-      }
-      rb.visible = !!pm && live && n > 0;
-      (ribbonMat.uniforms.uColor!.value as THREE.Color).set(color);
-      ribbonMat.uniforms.uProg!.value = Math.max(0, Math.min(1, prog));
-      ribbonMat.uniforms.uTime!.value = now / 1000;
-      ribbonMat.uniforms.uOpacity!.value = 0.95 * fade;
-    }
-    // every space of the route lights up, passed ones go dark; the destination glows strongest
-    for (let i = 0; i < MAX_MARKS; i++) {
-      const t = tiles.current[i];
-      if (!t) continue;
-      if (!pm || !live || i >= n) {
-        t.visible = false;
-        continue;
-      }
-      const r = spaceRect(pm.spaces[i]!);
-      const isDest = i === n - 1;
-      const passed = isDest ? 0 : Math.max(0, Math.min(1, (prog - (i + 1) / n) * n * 1.5));
-      t.visible = true;
-      t.position.set(r.cx, PRINT_Y + 0.005, r.cz);
-      t.rotation.y = r.yaw;
-      t.scale.set(r.w - 0.04, 1, r.d - 0.04);
-      const mat = t.material as THREE.MeshBasicMaterial;
-      mat.color.set(color);
-      mat.opacity = fade * (1 - passed) * (isDest ? 0.38 + 0.12 * Math.sin(now * 0.008) : 0.2);
-    }
-    const fr = frame.current;
-    if (fr) {
-      fr.visible = !!pm && live && n > 0;
-      if (pm && fr.visible) {
-        const di = pm.spaces[n - 1]!;
-        const r = spaceRect(di);
-        fr.geometry = isCorner(di) ? frameCorner : frameSide;
-        fr.position.set(r.cx, PRINT_Y + 0.007, r.cz);
-        fr.rotation.y = r.yaw;
-        const pulse = 0.5 + 0.5 * Math.sin(now * 0.009);
-        fr.scale.set(1 + 0.03 * pulse, 1, 1 + 0.02 * pulse);
-        const mat = fr.material as THREE.MeshBasicMaterial;
-        mat.color.set(color);
-        mat.opacity = fade * (0.7 + 0.3 * pulse);
-      }
-    }
+
+    // footprints: one per space, left and right in turn
     for (let i = 0; i < MAX_MARKS; i++) {
       const m = marks.current[i];
       if (!m) continue;
@@ -957,43 +916,53 @@ function PathMarks({ animator, colors, boardId, lang }: { animator: SgAnimator; 
         m.visible = false;
         continue;
       }
-      // a mark fades out once the figure has stepped past it
-      const passed = Math.max(0, Math.min(1, (prog - (i + 1) / n) * n * 1.5));
+      const q = (prog - (i + 1) / n) * n;
+      const fill = Math.max(0, Math.min(1, q * 1.5));
+      const after = Math.max(0, Math.min(1, (q - 1) / 3));
       const appear = Math.max(0, Math.min(1, (now - pm.start + 450) / 260 - i * 0.07));
       const [x, z] = lanePoint(pm.spaces[i]!);
       const [nx, nz] = lanePoint(pm.spaces[i + 1]!);
+      const dx = nx - x;
+      const dz = nz - z;
+      const l = Math.hypot(dx, dz) || 1;
+      const side = (i % 2 ? 1 : -1) * 0.13 * MODEL_S;
       m.visible = true;
-      m.position.set(x, PRINT_Y + 0.006, z);
-      m.rotation.set(0, Math.atan2(-(nx - x), -(nz - z)), 0);
-      // a soft wave runs along the route towards the destination
-      const wave = 0.75 + 0.25 * Math.sin(now * 0.009 - i * 0.9);
-      m.scale.setScalar(0.85 + 0.15 * wave);
+      m.position.set(x - (dz / l) * side, PRINT_Y + 0.006, z + (dx / l) * side);
+      m.rotation.set(0, Math.atan2(-dx, -dz) + (i % 2 ? 0.12 : -0.12), 0);
+      m.scale.set(i % 2 ? -1 : 1, 1, 1);
       const mat = m.material as THREE.MeshBasicMaterial;
-      mat.color.set(color);
-      mat.opacity = 0.8 * wave * appear * (1 - passed);
+      mat.color.set(color).lerp(white, 0.5 * fill);
+      mat.opacity = fade * appear * (0.3 + 0.7 * fill) * (1 - 0.8 * after);
     }
 
+    // destination: spotlight, pool of light and the turning gold ring
     const showDest = !!pm && live;
-    const [dx, dz] = pm ? lanePoint(pm.spaces[n - 1]!) : [0, 0];
-    const pulse = Math.sin(now * 0.008);
-    for (const [ref, y, op, sc] of [
-      [dest, 0.008, 0.9, 1 + 0.08 * pulse],
-      [glow, 0.007, 0.45 + 0.12 * pulse, 1.1 + 0.06 * pulse],
-    ] as const) {
-      const d = ref.current;
-      if (!d) continue;
+    const d = dest.current;
+    if (d) {
       d.visible = showDest;
-      if (!showDest) continue;
-      d.position.set(dx, PRINT_Y + y, dz);
-      d.scale.setScalar(sc);
-      const mat = d.material as THREE.MeshBasicMaterial;
-      mat.color.set(color);
-      mat.opacity = op * fade;
+      if (showDest && pm) {
+        const [dx, dz] = lanePoint(pm.spaces[n - 1]!);
+        d.position.set(dx, PRINT_Y, dz);
+        const pulse = Math.sin(now * 0.004);
+        if (ring.current) {
+          ring.current.rotation.y = now * 0.0005;
+          ring.current.scale.setScalar(1 + 0.03 * pulse);
+        }
+        mats.ringM.opacity = fade;
+        mats.poolM.color.set(color).lerp(white, 0.3);
+        mats.poolM.opacity = fade * (0.55 + 0.1 * pulse);
+        (beamMat.uniforms.uColor!.value as THREE.Color).set(color);
+        beamMat.uniforms.uOpacity!.value = fade * (0.42 + 0.06 * pulse);
+        beamMat.uniforms.uTime!.value = now / 1000;
+      }
     }
     const lb = label.current;
     if (lb) {
       lb.visible = showDest;
-      lb.position.set(dx, PRINT_Y + 1.15, dz);
+      if (showDest && pm) {
+        const [dx, dz] = lanePoint(pm.spaces[n - 1]!);
+        lb.position.set(dx, PRINT_Y + 1.6 * MODEL_S, dz);
+      }
       if (labelBox.current) labelBox.current.style.opacity = showDest ? String(fade) : '0';
       if (showDest && pm) {
         const left = Math.max(0, Math.min(n, n - Math.floor(prog * n)));
@@ -1009,25 +978,15 @@ function PathMarks({ animator, colors, boardId, lang }: { animator: SgAnimator; 
   return (
     <>
       {Array.from({ length: MAX_MARKS }, (_, i) => (
-        <mesh key={'t' + i} ref={(el) => void (tiles.current[i] = el)} geometry={tileGeo} visible={false} renderOrder={1}>
-          <meshBasicMaterial transparent opacity={0} depthWrite={false} toneMapped={false} blending={THREE.AdditiveBlending} />
-        </mesh>
-      ))}
-      <mesh ref={frame} geometry={frameSide} visible={false} renderOrder={3}>
-        <meshBasicMaterial transparent opacity={0} depthWrite={false} toneMapped={false} />
-      </mesh>
-      <mesh ref={ribbon} material={ribbonMat} visible={false} renderOrder={2} frustumCulled={false} />
-      {Array.from({ length: MAX_MARKS }, (_, i) => (
-        <mesh key={i} ref={(el) => void (marks.current[i] = el)} geometry={markGeo} visible={false} renderOrder={3}>
+        <mesh key={i} ref={(el) => void (marks.current[i] = el)} geometry={footGeo} visible={false} renderOrder={3}>
           <meshBasicMaterial transparent opacity={0} depthWrite={false} toneMapped={false} side={THREE.DoubleSide} />
         </mesh>
       ))}
-      <mesh ref={glow} geometry={glowGeo} visible={false} renderOrder={2}>
-        <meshBasicMaterial transparent opacity={0} depthWrite={false} toneMapped={false} blending={THREE.AdditiveBlending} />
-      </mesh>
-      <mesh ref={dest} geometry={destGeo} visible={false} renderOrder={3}>
-        <meshBasicMaterial transparent opacity={0} depthWrite={false} toneMapped={false} />
-      </mesh>
+      <group ref={dest} visible={false}>
+        <mesh geometry={poolGeo} material={mats.poolM} position={[0, 0.006, 0]} renderOrder={2} />
+        <mesh ref={ring} geometry={ringGeo} material={mats.ringM} position={[0, 0.009, 0]} renderOrder={3} />
+        <mesh geometry={beamGeo} material={beamMat} renderOrder={4} frustumCulled={false} />
+      </group>
       <group ref={label} visible={false}>
         <Html center zIndexRange={[20, 0]} pointerEvents="none">
           <div ref={labelBox} className="sg-dest-label" style={{ opacity: 0 }}>

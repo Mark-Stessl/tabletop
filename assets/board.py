@@ -536,7 +536,7 @@ def front_garden(cx, p0, pw, n):
     for _ in range(2): person(cx + rng.uniform(-pw / 2.3, pw / 2.3), y0 + 0.028, TOP + 0.021)
 
 def kiosk_square(lcx, p0, p1, pw, chance):
-    """chance: a glass pavilion under a gold roof with a glowing '?'; community: a market round an advertising pillar"""
+    """chance: a glass pavilion under a gold roof (the game hangs a turning '?' above it); community: a market round an advertising pillar"""
     ym = (p0 + p1) / 2
     plain.box(lcx, ym, TOP, pw, p1 - p0, 0.02, C['stone'])
     for q in range(int(pw / 0.15)):
@@ -549,18 +549,12 @@ def kiosk_square(lcx, p0, p1, pw, chance):
         plain.cyl(lcx, ym, z, 0.3, 0.04, C['stone2'], seg=8)
         glass.cyl(lcx, ym, z + 0.04, 0.25, 0.3, C['glassT'], seg=8)
         glow.cyl(lcx, ym, z + 0.05, 0.22, 0.28, C['lamp'], seg=8)
-        for k in range(4):
-            a = k / 4 * math.pi * 2
-            FRAME_M[0] = FRAME_M[0] @ Matrix.Translation((lcx, ym, 0)) @ Matrix.Rotation(a, 4, 'Z')
-            add_text('?', 0, -0.265, z + 0.19, 0.16, 0.0, 0.01)
-            FRAME_M[0] = FRAME_M[0] @ Matrix.Rotation(-a, 4, 'Z') @ Matrix.Translation((-lcx, -ym, 0))
         for k in range(8):
             a = (k + 0.5) / 8 * math.tau; metal.cyl(lcx + math.cos(a) * 0.27, ym + math.sin(a) * 0.27, z + 0.04, 0.012, 0.3, C['gold'], seg=8)
         metal.cyl(lcx, ym, z + 0.34, 0.33, 0.03, C['gold'], seg=8)
         metal.cyl(lcx, ym, z + 0.37, 0.3, 0.16, C['gold'], seg=8, r2=0.05)
         metal.cyl(lcx, ym, z + 0.53, 0.05, 0.04, C['gold'], seg=12)
-        add_text('?', lcx, ym - 0.02, z + 0.86, 0.6, 0.0, 0.035)
-        add_text('?', lcx, ym + 0.02, z + 0.86, 0.6, math.pi, 0.035)
+        # the big '?' over the roof is drawn by the game (SgFx KioskSigns), always facing the camera
         glow.sph(lcx, ym, z + 0.6, 0.04, C['gold'])
         glow.cyl(lcx, ym, z + 0.06, 0.2, 0.004, C['lamp'], seg=8)
     else:
