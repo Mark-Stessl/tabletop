@@ -687,7 +687,7 @@ def space(i):
     elif i in UTIL:
       def ut_own():
         plain.box(lcx, (p0 + p1) / 2, TOP, pw, p1 - p0, 0.02, C['gravel'])
-        if i == 12:   # power station: brick turbine hall, striped chimney, transformer yard, pylon
+        if i == 12:   # hydro power plant: generator hall on a checkered floor, penstocks, transformer yard, pylon
             power_station(lcx, p0, p1, pw)
         else:         # water tower
             metal.cyl(lcx, (p0 + p1) / 2, TOP + 0.02, 0.05, 0.9, C['concrete'], seg=12)
@@ -704,28 +704,80 @@ def space(i):
         kiosk_square(lcx, p0, p1, pw, i in CHANCE)
 
 def power_station(lcx, p0, p1, pw):
+    """hydro power plant: glass-walled machine hall on a black-and-white checkered floor with three black
+    generator housings on their shafts, a gantry crane above, penstocks from a basin, transformer yard, pylon"""
     z = TOP + 0.02; ym = (p0 + p1) / 2
-    hx, hy, hw, hd, hh = lcx + 0.12, ym + 0.32, 0.86, 0.62, 0.52
-    plain.box(hx, hy, z, hw + 0.04, hd + 0.04, 0.04, C['stone2'])                      # plinth
-    plain.box(hx, hy, z + 0.04, hw, hd, hh, C['brick'])                                  # hall
-    for q in range(4): plain.box(hx, hy, z + 0.1 + q * 0.12, hw + 0.012, hd + 0.012, 0.012, C['brick2'])
-    for q in range(5):                                                                   # tall arched windows on the front
+    hx, hy, hw, hd, hh = lcx + 0.12, ym + 0.32, 0.86, 0.62, 0.5
+    blk, tileW, yel = lin('#141517'), lin('#f1efe8'), lin('#f2c21b')
+    plain.box(hx, hy, z, hw + 0.04, hd + 0.04, 0.03, C['stone2'])                      # plinth
+    # checkered hall floor
+    n_x, n_y = 14, 10; tw, td = hw / n_x, hd / n_y
+    for a in range(n_x):
+        for b in range(n_y):
+            plain.box(hx - hw / 2 + (a + 0.5) * tw, hy - hd / 2 + (b + 0.5) * td, z + 0.03, tw, td, 0.006, blk if (a + b) % 2 else tileW)
+    zf = z + 0.036
+    # back wall in brick with tall windows; low brick sills elsewhere, glass above
+    plain.box(hx, hy + hd / 2 - 0.02, zf, hw, 0.04, hh, C['brick'])
+    for q in range(5):
         u = hx - hw / 2 + 0.1 + q * (hw - 0.2) / 4
-        plain.box(u, hy - hd / 2 - 0.004, z + 0.1, 0.11, 0.006, 0.34, C['sandst'])
-        glass.box(u, hy - hd / 2 - 0.008, z + 0.11, 0.08, 0.004, 0.3, C['glassT'])
-        plain.cyl(u, hy - hd / 2 - 0.006, z + 0.41, 0.04, 0.006, C['sandst'], seg=12)
-        glow.box(u, hy - hd / 2 - 0.01, z + 0.12, 0.06, 0.002, 0.04, C['lamp'])
-    for side_ in (-1, 1):                                                                # pilasters on the corners
-        plain.box(hx + side_ * (hw / 2 - 0.02), hy - hd / 2 - 0.006, z + 0.04, 0.05, 0.02, hh, C['sandst'])
-    plain.gable(hx, hy, z + 0.04 + hh, hw + 0.05, hd + 0.05, 0.22, C['roofG'])         # copper roof
-    for q in range(3): glass.box(hx - 0.25 + q * 0.25, hy, z + 0.04 + hh + 0.12, 0.12, hd * 0.5, 0.06, C['glassT'])
-    # tall red / white striped chimney with platforms and a red light
-    cx_, cy_, H = lcx - pw / 2 + 0.22, ym + 0.45, 2.1
-    plain.cyl(cx_, cy_, z, 0.14, 0.08, C['concrete'], seg=20)
-    for q in range(7): plain.cyl(cx_, cy_, z + 0.08 + q * H / 7, 0.11 - q * 0.007, H / 7, C['red'] if q % 2 else C['white'], seg=20, r2=0.11 - (q + 1) * 0.007)
-    for q in (0.45, 0.8): metal.cyl(cx_, cy_, z + 0.08 + H * q, 0.13 - q * 0.05, 0.015, C['dark'], seg=20)
-    glow.sph(cx_, cy_, z + 0.1 + H, 0.03, C['red'])
-    for q in range(4): plain.sph(cx_ + 0.02 * q, cy_ + 0.03 * q, z + 0.2 + H + q * 0.09, 0.06 + q * 0.025, C['white'])   # a plume of steam
+        glass.box(u, hy + hd / 2 - 0.042, zf + 0.12, 0.08, 0.004, 0.28, C['glassT'])
+    for (x_, y_, w_, d_) in ((hx, hy - hd / 2 + 0.02, hw, 0.04), (hx - hw / 2 + 0.02, hy, 0.04, hd), (hx + hw / 2 - 0.02, hy, 0.04, hd)):
+        plain.box(x_, y_, zf, w_, d_, 0.1, C['brick'])
+        metal.box(x_, y_, zf + hh - 0.03, w_, d_ * 0.6, 0.03, C['dark'])           # eaves beam (open sides: machines visible)
+    # steel mullions and the four corner pillars
+    for q in range(0, 9, 2):
+        u = hx - hw / 2 + q * hw / 8
+        metal.box(u, hy - hd / 2 + 0.02, zf, 0.02, 0.045, hh, C['dark'])
+    for q in range(2, 6, 2):
+        v = hy - hd / 2 + q * hd / 6
+        for sx in (-1, 1): metal.box(hx + sx * (hw / 2 - 0.02), v, zf, 0.045, 0.016, hh, C['dark'])
+    # roof: steel frame with a glass skin (shallow gable) so the machines show from above
+    for q in range(5):
+        metal.box(hx - hw / 2 + q * hw / 4, hy, zf + hh, 0.02, hd + 0.02, 0.025, C['dark'])
+    metal.box(hx, hy - hd / 2, zf + hh, hw + 0.02, 0.025, 0.025, C['dark'])
+    for q in range(4):                                                               # open roof trusses
+        u = hx - hw / 2 + (q + 0.5) * hw / 4
+        segm(metal, (u - hw / 8, hy - hd / 2, zf + hh), (u, hy, zf + hh + 0.08), 0.012, 0.012, C['dark'])
+        segm(metal, (u + hw / 8, hy - hd / 2, zf + hh), (u, hy, zf + hh + 0.08), 0.012, 0.012, C['dark'])
+    metal.box(hx, hy, zf + hh + 0.07, hw, 0.02, 0.02, C['dark'])
+    # gantry crane on rails along the long walls
+    for sy in (-1, 1): metal.box(hx, hy + sy * (hd / 2 - 0.06), zf + hh - 0.06, hw - 0.06, 0.025, 0.025, yel)
+    bx = hx - 0.12
+    metal.box(bx, hy, zf + hh - 0.05, 0.05, hd - 0.1, 0.04, yel)
+    metal.box(bx, hy - 0.04, zf + hh - 0.1, 0.06, 0.06, 0.05, C['dark'])
+    segm(metal, (bx, hy - 0.04, zf + hh - 0.1), (bx, hy - 0.04, zf + 0.26), 0.004, 0.004, C['silver'])
+    metal.box(bx, hy - 0.04, zf + 0.24, 0.03, 0.02, 0.02, yel)
+    # three generators in a row: plinth, black round housing, slip-ring cap and a shaft going up
+    for q in (-1, 0, 1):
+        gx, gy = hx + q * 0.25 + 0.03, hy - 0.04
+        plain.cyl(gx, gy, zf, 0.125, 0.03, C['concrete2'], seg=32)
+        plain.cyl(gx, gy, zf + 0.03, 0.105, 0.11, blk, seg=32)
+        plain.cyl(gx, gy, zf + 0.14, 0.105, 0.012, lin('#2a2c30'), seg=32, r2=0.085)
+        for k in range(12):                                                          # cooling ribs
+            a = k / 12 * math.tau
+            plain.box(gx + math.cos(a) * 0.1, gy + math.sin(a) * 0.1, zf + 0.04, 0.012, 0.012, 0.09, lin('#232427'), a)
+        plain.cyl(gx, gy, zf + 0.152, 0.055, 0.05, blk, seg=24)
+        metal.cyl(gx, gy, zf + 0.2, 0.06, 0.01, C['silver'], seg=24)
+        metal.cyl(gx, gy, zf + 0.21, 0.016, 0.2, C['silver'], seg=12)                 # shaft
+        metal.cyl(gx, gy, zf + 0.41, 0.03, 0.02, C['dark'], seg=12)                  # bearing
+        glow.box(gx, gy - 0.101, zf + 0.1, 0.03, 0.002, 0.012, lin('#5aff8a'))       # running light
+        for k in range(8):                                                           # yellow safety rail
+            a0, a1 = k / 8 * math.tau, (k + 1) / 8 * math.tau
+            metal.box(gx + math.cos(a0) * 0.15, gy + math.sin(a0) * 0.15, zf, 0.008, 0.008, 0.07, yel)
+            segm(metal, (gx + math.cos(a0) * 0.15, gy + math.sin(a0) * 0.15, zf + 0.07), (gx + math.cos(a1) * 0.15, gy + math.sin(a1) * 0.15, zf + 0.07), 0.006, 0.006, yel)
+    # control desk by the front window
+    plain.box(hx + 0.3, hy - hd / 2 + 0.1, zf, 0.16, 0.05, 0.05, C['dark'])
+    glow.box(hx + 0.3, hy - hd / 2 + 0.1, zf + 0.05, 0.13, 0.03, 0.004, C['copL'])
+    # water basin on the left with penstocks running into the hall
+    wx0, wx1 = lcx - pw / 2 + 0.06, hx - hw / 2 - 0.08
+    if wx1 - wx0 > 0.12:
+        wx, wd = (wx0 + wx1) / 2, hd
+        plain.box(wx, hy, z, wx1 - wx0, wd, 0.05, C['concrete'])
+        plain.box(wx, hy, z + 0.05, wx1 - wx0 - 0.04, wd - 0.04, 0.004, C['water'])
+        for q in (-1, 0, 1):
+            py = hy - 0.04 + q * 0.12
+            segm(metal, (wx, py, z + 0.06), (hx - hw / 2 + 0.02, py, z + 0.06), 0.045, 0.045, C['dark'])
+            metal.cyl(wx1 - 0.02, py, z + 0.03, 0.03, 0.06, C['dark'], seg=12)
     # transformer yard behind a fence
     tx0, ty0 = lcx - 0.05, p0 + 0.28
     plain.box(tx0, ty0, z, pw * 0.86, 0.34, 0.006, C['gravel'])
@@ -1630,6 +1682,9 @@ if only in ('L',):
     shot((12.6, -5.6, 2.6), (8.9, -8.8, 0.3), 32, '_start')
     shot((3.4, -12.8, 2.8), (3.4, -6.9, 0.3), 30, '_lots1')
     shot((-4.6, -12.8, 2.8), (-4.6, -6.9, 0.3), 30, '_lots2')
+if only in ('pw',):
+    shot((-13.5, -3.0, 3.2), (-6.4, -5.07, 0.6), 30, '_power')
+    shot((-10.5, -5.2, 4.2), (-6.4, -5.07, 0.4), 34, '_power2')
 if only in ('u',):
     shot((-13.5, -3.0, 3.2), (-6.4, -5.07, 0.6), 30, '_power')
     shot((-3.38, -11.5, 2.4), (-3.38, -6.7, 0.7), 30, '_kiosk')

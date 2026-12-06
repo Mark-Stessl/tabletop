@@ -9,5 +9,6 @@ import { ghost } from './set2/ghost';
 import { penguin } from './set2/penguin';
 import { astronaut } from './set2/astronaut';
 import { duck } from './set2/duck';
+import { golem } from './set2/golem';
 
-export const SET2: CharacterDef[] = [capybara, raccoon, frog, fox, ghost, penguin, astronaut, duck];
+export const SET2: CharacterDef[] = [capybara, raccoon, frog, fox, ghost, penguin, astronaut, duck, golem];

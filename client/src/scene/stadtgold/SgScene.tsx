@@ -121,6 +121,18 @@ function SceneContent({
     animator.onAnimatingChange = (a) => cb.current.onAnimatingChange?.(a);
   }, [animator]);
 
+  // back from another tab: the frame loop slept meanwhile, so jump to the latest state instead of
+  // replaying everything that piled up
+  useEffect(() => {
+    let hiddenAt = 0;
+    const onVis = () => {
+      if (document.visibilityState === 'hidden') hiddenAt = performance.now();
+      else if (hiddenAt && performance.now() - hiddenAt > 1500) animator.catchUp();
+    };
+    document.addEventListener('visibilitychange', onVis);
+    return () => document.removeEventListener('visibilitychange', onVis);
+  }, [animator]);
+
   // only the local player draws their own cards by hand
   useEffect(() => {
     animator.localId = myId ?? null;

@@ -115,6 +115,11 @@ export function TurnPanel({ ctx, dice, rolling, turnLeft, onOpenAssets, onRoll, 
       status = 'Spiel beendet';
       break;
   }
+  // what the landing caused (a debt, a decision) is shown once the figure stands on the space
+  if (!settled && game.phase !== 'awaitRoll' && game.phase !== 'orderRoll' && game.phase !== 'gameOver') {
+    status = `${curName} ist unterwegs…`;
+    sub = null;
+  }
   if (rolling) status = myTurn ? 'Würfelt…' : `${curName} würfelt…`;
 
   const debt = game.debt;
@@ -192,22 +197,22 @@ export function TurnPanel({ ctx, dice, rolling, turnLeft, onOpenAssets, onRoll, 
                 Kaufen · {money(buySpace.price)}
                 <Kbd>Enter</Kbd>
               </Btn>
-              <Btn disabled={busy || !has('declineBuy')} onClick={() => press({ type: 'declineBuy' })}>
+              <Btn tone="auction" disabled={busy || !has('declineBuy')} onClick={() => press({ type: 'declineBuy' })}>
                 Versteigern
               </Btn>
               {has('skipBuy') && (
-                <Btn disabled={busy} onClick={() => press({ type: 'skipBuy' })}>
+                <Btn tone="skip" disabled={busy} onClick={() => press({ type: 'skipBuy' })}>
                   Überspringen
                 </Btn>
               )}
-              <Btn ghost onClick={() => ctx.inspect(game.pendingBuy!)}>
+              <Btn tone="card" onClick={() => ctx.inspect(game.pendingBuy!)}>
                 Karte
               </Btn>
               {!has('buy') && <p className="sg-turn__hint">Zu wenig Bargeld – nimm eine Hypothek auf oder lass versteigern.</p>}
             </>
           )}
 
-          {game.phase === 'raiseFunds' && debt && (
+          {game.phase === 'raiseFunds' && debt && settled && (
             <>
               <div className="sg-debt" role="alert">
                 <span className="sg-debt__amount">{money(debt.amount)}</span>
@@ -246,19 +251,22 @@ function Btn({
   children,
   primary,
   ghost,
+  tone,
   disabled,
   onClick,
 }: {
   children: ReactNode;
   primary?: boolean;
   ghost?: boolean;
+  /** a colour of its own so neighbouring choices are told apart at a glance */
+  tone?: 'auction' | 'skip' | 'card';
   disabled?: boolean;
   onClick: () => void;
 }) {
   return (
     <motion.button
       type="button"
-      className={`btn sg-turn__btn ${primary ? 'btn--primary sg-btn-gold' : ghost ? 'btn--ghost' : 'btn--secondary'}`}
+      className={`btn sg-turn__btn ${tone ? `sg-tone sg-tone--${tone} ` : ''}${primary ? 'btn--primary sg-btn-gold' : ghost ? 'btn--ghost' : 'btn--secondary'}`}
       disabled={disabled}
       onClick={onClick}
       initial={{ opacity: 0, y: 10, scale: 0.98 }}

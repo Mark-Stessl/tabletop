@@ -62,6 +62,7 @@ export const TOKEN_NAME: Record<SgToken, string> = {
   penguin: 'Pinguin',
   astronaut: 'Astronaut(in)',
   duck: 'Quietscheente',
+  golem: 'Steinriese',
 };
 
 /** sets --pc (player colour) for CSS */

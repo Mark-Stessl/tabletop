@@ -171,6 +171,18 @@ export const GLYPH: Record<SgToken, ReactNode> = {
       <circle cx="18.6" cy="6" r=".6" fill="#ffd66b" />
     </>
   ),
+  golem: (
+    <>
+      <rect x="3.4" y="9.6" width="4" height="9" rx="1.6" fill="#6a6560" {...O} />
+      <rect x="16.6" y="9.6" width="4" height="9" rx="1.6" fill="#6a6560" {...O} />
+      <rect x="6.4" y="8.4" width="11.2" height="11.6" rx="3" fill="#8a8580" {...O} />
+      <rect x="8.8" y="3.8" width="6.4" height="5.6" rx="2" fill="#8a8580" {...O} />
+      <path d="M8.6 4.8c1-1.4 5.6-1.4 6.8 0" stroke="#5e8a35" strokeWidth="1.6" strokeLinecap="round" fill="none" />
+      <circle cx="10.7" cy="6.8" r=".8" fill="#ffb640" />
+      <circle cx="13.3" cy="6.8" r=".8" fill="#ffb640" />
+      <path d="M12 12l1.4 1.8-1.4 1.8-1.4-1.8Z" fill="#ffb640" />
+    </>
+  ),
   duck: (
     <>
       <path d="M5.4 15.2c0 3 2.8 4.6 6.6 4.6s6.6-1.6 6.6-4.6c0-2.2-1.6-3.4-3.4-3.4h-1.4a3.6 3.6 0 1 0-5.4-3" fill="#f7d33c" {...O} />

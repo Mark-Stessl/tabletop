@@ -510,6 +510,19 @@ export class SgAnimator {
     this.applyTruth(truth, snap);
   }
 
+  /** back from a hidden tab: drop what piled up and jump to the latest state (my own waiting card stays) */
+  catchUp() {
+    if (!this.current && this.queue.length === 0) return;
+    if (this.current?.kind === 'cardWait' && this.cardWait?.mine) return;
+    this.queue = [];
+    this.current = null;
+    this.cardWait = null;
+    cardReveal.waiting = false;
+    const tr = this.pendingTruth;
+    this.pendingTruth = null;
+    if (tr) this.applyTruth(tr, false);
+  }
+
   /** Replay events, then settle on `truth`. */
   play(events: stadtgold.GameEvent[], truth: Truth) {
     const steps = this.stepsFor(events);
@@ -1145,7 +1158,10 @@ export class SgAnimator {
       m.update(nowMs, dt);
       if (m.busy) moving = true;
     }
-    const busy = !!this.current || this.queue.length > 0 || moving || this.diceRolling();
+    // my own card lying on its deck waiting for my click is not "animating": what happened before it
+    // (the walk, Start money) may show meanwhile
+    const waitingOnMe = this.current?.kind === 'cardWait' && !!this.cardWait?.mine && !moving;
+    const busy = !waitingOnMe && (!!this.current || this.queue.length > 0 || moving || this.diceRolling());
     if (busy !== this.busy) {
       this.busy = busy;
       this.onAnimatingChange?.(busy);

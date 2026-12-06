@@ -321,8 +321,46 @@ const REACTIONS: ReactionKind[] = ['celebrate', 'excited', 'victory'];
 function Pedestal({ x, token, color }: { x: number; token: SgToken | null; color: string }) {
   const ring = useMemo(() => new THREE.MeshStandardMaterial({ color, roughness: 0.35, metalness: 0.35, emissive: color, emissiveIntensity: 0.15 }), [color]);
   useEffect(() => () => ring.dispose(), [ring]);
+  // drag sideways over the pedestal to turn the figure; it keeps a little spin and stays where it was left
+  const spin = useRef<Spin>({ a: 0, v: 0, drag: null });
+  const gl = useThree((t) => t.gl);
   return (
     <group position={[x, 0, 0.6]}>
+      {token && (
+        <mesh
+          position={[0, 1.1, 0]}
+          material={hitMat}
+          onPointerDown={(e) => {
+            e.stopPropagation();
+            (e.target as Element).setPointerCapture?.(e.pointerId);
+            spin.current.drag = { x: e.clientX, t: performance.now() };
+            spin.current.v = 0;
+            gl.domElement.style.cursor = 'grabbing';
+          }}
+          onPointerMove={(e) => {
+            const sp = spin.current;
+            if (!sp.drag) return;
+            const now = performance.now();
+            const d = (e.clientX - sp.drag.x) * 0.013;
+            sp.a += d;
+            sp.v = d / Math.max(0.008, (now - sp.drag.t) / 1000);
+            sp.drag = { x: e.clientX, t: now };
+          }}
+          onPointerUp={(e) => {
+            (e.target as Element).releasePointerCapture?.(e.pointerId);
+            spin.current.drag = null;
+            gl.domElement.style.cursor = 'grab';
+          }}
+          onPointerOver={() => {
+            if (!spin.current.drag) gl.domElement.style.cursor = 'grab';
+          }}
+          onPointerOut={() => {
+            if (!spin.current.drag) gl.domElement.style.cursor = '';
+          }}
+        >
+          <cylinderGeometry args={[0.55, 0.55, 2.2, 12]} />
+        </mesh>
+      )}
       {/* fluted stone column: base, shaft with grooves, top plate with the seat-colour band */}
       <mesh position={[0, 0.06, 0]} material={stoneDark}>
         <cylinderGeometry args={[0.5, 0.54, 0.12, 40]} />
@@ -344,12 +382,16 @@ function Pedestal({ x, token, color }: { x: number; token: SgToken | null; color
       <mesh position={[0, 0.545, 0]} material={ring}>
         <cylinderGeometry args={[0.47, 0.47, 0.012, 40]} />
       </mesh>
-      {token && <Figure key={token} token={token} color={color} />}
+      {token && <Figure key={token} token={token} color={color} spin={spin} />}
     </group>
   );
 }
 
-function Figure({ token, color }: { token: SgToken; color: string }) {
+type Spin = { a: number; v: number; drag: { x: number; t: number } | null };
+/** invisible grab zone around a figure */
+const hitMat = new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false, colorWrite: false });
+
+function Figure({ token, color, spin }: { token: SgToken; color: string; spin: React.MutableRefObject<Spin> }) {
   const holder = useRef<THREE.Group>(null);
   const body = useRef<THREE.Group>(null);
   const { inst, markBroken } = useCharacterInstance(holder, token, color);
@@ -368,7 +410,15 @@ function Figure({ token, color }: { token: SgToken; color: string }) {
     if (g) {
       g.scale.setScalar(norm * Math.max(0.01, pop));
       g.position.y = 0.55 + (reduced ? 0 : (1 - u) * 0.6);
-      g.rotation.y = reduced ? 0 : Math.sin(state.clock.elapsedTime * 0.5 + s.seed) * 0.35;
+      const sp = spin.current;
+      if (!sp.drag && sp.v !== 0) {
+        sp.a += sp.v * dt;
+        sp.v *= Math.exp(-dt * 3.5);
+        if (Math.abs(sp.v) < 0.05) sp.v = 0;
+      }
+      // the idle sway pauses while someone has turned the figure by hand
+      const sway = reduced || sp.a !== 0 ? 0 : Math.sin(state.clock.elapsedTime * 0.5 + s.seed) * 0.35;
+      g.rotation.y = sp.a + sway;
     }
     let reaction: { kind: ReactionKind; t: number } | null = null;
     if (!reduced) {

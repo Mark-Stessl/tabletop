@@ -16,4 +16,5 @@ export const TOKEN_LABEL: Record<SgToken, { de: string; en: string }> = {
   penguin: { de: 'Pinguin', en: 'Penguin' },
   astronaut: { de: 'Astronaut(in)', en: 'Astronaut' },
   duck: { de: 'Quietscheente', en: 'Rubber Duck' },
+  golem: { de: 'Steinriese', en: 'Stone Giant' },
 };

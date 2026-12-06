@@ -10390,3 +10390,10 @@ p {
   filter: grayscale(1) brightness(0.7);
   box-shadow: none;
 }
+
+/* buy decision: each choice its own colour (Kaufen keeps the gold) */
+.sg-turn__btn.sg-tone { color: #fff; border: 1px solid rgba(255, 255, 255, 0.18); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18), 0 2px 8px rgba(0, 0, 0, 0.3); }
+.sg-turn__btn.sg-tone--auction { background: linear-gradient(180deg, #9b3b5a, #6e2440); }
+.sg-turn__btn.sg-tone--skip { background: linear-gradient(180deg, #59647a, #3c4456); }
+.sg-turn__btn.sg-tone--card { background: linear-gradient(180deg, #23807c, #165a57); }
+.sg-turn__btn.sg-tone:not(:disabled):hover { filter: brightness(1.12); }

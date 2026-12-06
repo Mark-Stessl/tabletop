@@ -19,7 +19,7 @@ import { TALER, cashBreakdown, money } from '../../ui/stadtgold/sg';
 import { drawCardBack } from './cardArt';
 import { coinGeometry, coinMaterials } from './coinModel';
 import { BOARD_SIZE, DECK_SPOTS, DECK_Y, MODEL_S, PRINT_Y, lanePoint, seatAzimuth, seatSpot } from './geometry';
-import { TRAY, trayAt } from '../dice2/tray';
+import { TRAY, seatBase, setSeatCount, trayAt } from '../dice2/tray';
 
 /** cards per deck stack and the height of one card */
 export const DECK_CARDS = 16;
@@ -34,7 +34,7 @@ export const DECK_TOP_Y = DECK_BASE_Y + DECK_CARDS * CARD_T;
 const MONEY_R = BOARD_SIZE / 2 + 1.45;
 /** the tray (and the cards in front of it) are drawn this much larger so they read at a glance */
 const MONEY_S = 1.5;
-const moneySpot = (az: number) => seatSpot(az, MONEY_R);
+const moneySpot = (az: number) => seatBase(az);
 
 interface Props {
   animator: SgAnimator;
@@ -51,6 +51,8 @@ export function SgTable({ animator, game, colors, lang, myId = null }: Props) {
     [nodes],
   );
   const players = game?.players ?? [];
+  // trays and money of seats sharing an edge keep apart (pure layout, same every render)
+  setSeatCount(players.length);
   return (
     <>
       <Deck deck="chance" geo={geo.card} lang={lang} />
@@ -205,7 +207,7 @@ function MoneyPile({ id, animator, cash, color, az, note, coin, mine }: { id: st
   const st = useRef({ cur: [0, 0, 0, 0, 0], drawn: -1 });
   const o = useMemo(() => new THREE.Object3D(), []);
 
-  const { x: px, z: pz, yaw } = seatSpot(az, MONEY_R);
+  const { x: px, z: pz, yaw } = seatBase(az);
   // coins paid to / by this player fly to / from here
   useEffect(() => {
     animator.moneySpots.set(id, [px, PRINT_Y + 0.5, pz]);
@@ -794,16 +796,21 @@ function banknote(color: string, value: number) {
 
 const MAX_MARKS = 14;
 /** a gold compass needle lying flat, its bright tip towards local -z (matches the landing ring) */
-const needleGeo = new THREE.PlaneGeometry(0.5 * MODEL_S, 0.5 * MODEL_S).rotateX(-Math.PI / 2);
+const needleGeo = new THREE.PlaneGeometry(0.78 * MODEL_S, 0.78 * MODEL_S).rotateX(-Math.PI / 2);
 function needleTexture() {
   const S = 128;
   const c = document.createElement('canvas');
   c.width = c.height = S;
   const x = c.getContext('2d')!;
   const m = S / 2;
-  // fine ring with four ticks
-  x.strokeStyle = 'rgba(240, 200, 110, 0.85)';
-  x.lineWidth = 3;
+  // dark disc behind so the gold reads on any space colour
+  x.fillStyle = 'rgba(20, 14, 6, 0.55)';
+  x.beginPath();
+  x.arc(m, m, 50, 0, Math.PI * 2);
+  x.fill();
+  // ring with four ticks
+  x.strokeStyle = 'rgba(255, 214, 120, 1)';
+  x.lineWidth = 5;
   x.beginPath();
   x.arc(m, m, 40, 0, Math.PI * 2);
   x.stroke();
@@ -831,7 +838,11 @@ function needleTexture() {
     x.closePath();
     x.fill();
   };
-  half(6, '#fff0b8', '#e0ae3a');
+  x.save();
+  x.shadowColor = 'rgba(0,0,0,0.9)';
+  x.shadowBlur = 6;
+  half(6, '#fff6cc', '#f0bc40');
+  x.restore();
   half(S - 18, '#9c6c1c', '#6e4a12');
   x.fillStyle = '#f7d98a';
   x.beginPath();
@@ -1002,7 +1013,7 @@ function PathMarks({ animator, colors, boardId, lang }: { animator: SgAnimator; 
       m.scale.setScalar(1 + 0.06 * Math.sin(now * 0.004 - i * 0.8) + 0.08 * fill * (1 - after));
       const mat = m.material as THREE.MeshBasicMaterial;
       mat.color.set(white).lerp(tint.set(color), 0.35 * (1 - fill));
-      mat.opacity = fade * appear * (0.3 + 0.7 * fill) * (1 - 0.8 * after);
+      mat.opacity = fade * appear * (0.6 + 0.4 * fill) * (1 - 0.6 * after);
     }
 
     // destination: spotlight, pool of light and the turning gold ring

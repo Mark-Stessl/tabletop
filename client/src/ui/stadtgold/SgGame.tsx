@@ -53,6 +53,8 @@ const DICE_FALLBACK_MS = 10_000;
 const THROW_STUCK_MS = 15_000;
 // long enough to outlast a deck waiting for my click (15 s) plus the card itself: the card text must not show before it is pulled
 const DEFER_FALLBACK_MS = 25_000;
+/** marker in the deferred queue: nothing after it shows while my card waits on its deck */
+const CARD_HOLD = () => {};
 /** payment notices stay up this long */
 /** payments that get a notice (purchases, auctions and building have their own) */
 const PAY_LABEL: Partial<Record<stadtgold.PayReason, string>> = {
@@ -135,7 +137,18 @@ export function SgGame({ room, sg, sgError, myId, isHost, hostTab, onAction, onA
   // (walk, card, money) finished, no card being read and my hand closed. The host still validates
   // every roll (player, phase, seq), so this only keeps the local controls honest.
   const banners = useBanners();
-  const canRoll = myRollDue && !busy && !throwing && !announce && !animatingNow && !card && !hand && !banners.busy && !!findLegal(legal, 'roll');
+  // back from another tab: old banners that piled up are stale news, drop them (the scene catches up too)
+  const clearBanners = banners.clear;
+  useEffect(() => {
+    let hiddenAt = 0;
+    const onVis = () => {
+      if (document.visibilityState === 'hidden') hiddenAt = performance.now();
+      else if (hiddenAt && performance.now() - hiddenAt > 1500) clearBanners();
+    };
+    document.addEventListener('visibilitychange', onVis);
+    return () => document.removeEventListener('visibilitychange', onVis);
+  }, [clearBanners]);
+  const canRoll = myRollDue && !cardReveal.waiting && !busy && !throwing && !announce && !animatingNow && !card && !hand && !banners.busy && !!findLegal(legal, 'roll');
 
   // ---- sending ----
   const act = useCallback(
@@ -186,14 +199,13 @@ export function SgGame({ room, sg, sgError, myId, isHost, hostTab, onAction, onA
   const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
   const flush = useCallback((force = false) => {
     if (animatingRef.current && !force) return;
-    // my card still lies on its deck waiting for my click: keep everything back until I have drawn it
-    if (cardReveal.waiting) {
-      timers.current.push(setTimeout(() => flush(force), 1500));
-      return;
-    }
+    // everything up to my own waiting card shows now; what the card caused waits until I have drawn it
     const q = queue.current;
-    queue.current = [];
-    q.forEach((f) => f());
+    const stop = cardReveal.waiting ? q.indexOf(CARD_HOLD) : -1;
+    const run = stop >= 0 ? q.slice(0, stop) : q.filter((f) => f !== CARD_HOLD);
+    queue.current = stop >= 0 ? q.slice(stop) : [];
+    if (stop >= 0) timers.current.push(setTimeout(() => flush(force), 800));
+    run.forEach((f) => f());
   }, []);
   const defer = useCallback(
     (f: () => void) => {
@@ -254,6 +266,8 @@ export function SgGame({ room, sg, sgError, myId, isHost, hostTab, onAction, onA
     lastCash.current = cash;
     if (events.length && game.players.some((p) => p.id in before && before[p.id] !== p.cash)) {
       setHeldCash((h) => h ?? before);
+      // money a card of mine moves shows only after I have drawn that card
+      if (events.some((e) => e.type === 'cardDrawn' && e.player === myId)) queue.current.push(CARD_HOLD);
       defer(() => setHeldCash(null));
     }
   }, [events, game, defer]);
@@ -296,6 +310,7 @@ export function SgGame({ room, sg, sgError, myId, isHost, hostTab, onAction, onA
           // opened by the 3D card when it reaches the camera (cardReveal); after the animations at the latest
           const drawn = { key: Date.now() + Math.random(), player: ev.player, deck: ev.deck, cardId: ev.cardId };
           pendingCard.current = drawn;
+          if (ev.player === myId) queue.current.push(CARD_HOLD);
           defer(() => {
             if (pendingCard.current !== drawn) return;
             pendingCard.current = null;
@@ -347,7 +362,8 @@ export function SgGame({ room, sg, sgError, myId, isHost, hostTab, onAction, onA
           }
           if (ev.reason === 'go' && ev.to !== 'bank' && ev.to !== 'pot') {
             const b: Banner = { kind: 'go', title: 'Über Start', line: `${name(ev.to)} ${ev.to === myId ? 'kassierst' : 'kassiert'} das Gehalt`, amount: ev.amount, dir: 'in', ...who(ev.to) };
-            defer(() => banners.push(b));
+            // the salary is the one thing that does not wait for the figure to arrive
+            timers.current.push(setTimeout(() => banners.push(b), 1400));
             break;
           }
           // everything else (cards, interest, trades, the pot): a banner too, from my side where I'm involved
@@ -381,12 +397,19 @@ export function SgGame({ room, sg, sgError, myId, isHost, hostTab, onAction, onA
         case 'startRollTie':
           defer(() => toast('Gleichstand!', { description: `${ev.players.map(name).join(' und ')} würfeln nochmal (${ev.total} Augen)` }));
           break;
-        case 'startDecided':
+        case 'startDecided': {
+          const b: Banner = {
+            kind: 'go',
+            title: ev.player === myId ? 'Du fängst an!' : `${playerName(game, seats, ev.player)} fängt an`,
+            line: `Höchster Wurf: ${ev.rolls[ev.player]} Augen`,
+            ...who(ev.player),
+          };
           defer(() => {
-            toast.success(`${name(ev.player)} ${ev.player === myId ? 'fängst' : 'fängt'} an!`, { description: `Höchster Wurf: ${ev.rolls[ev.player]} Augen` });
+            banners.push(b);
             play('cheer');
           });
           break;
+        }
         case 'auctionNoSale':
           defer(() => toast(`${sp(ev.space)} bleibt bei der Bank`));
           break;

@@ -27,7 +27,7 @@ export interface Banner {
 const SHOW_MS = 3800;
 
 /** queue of banners: push() adds one, `node` renders the current one */
-export function useBanners(): { push: (b: Banner) => void; node: ReactNode; busy: boolean } {
+export function useBanners(): { push: (b: Banner) => void; clear: () => void; node: ReactNode; busy: boolean } {
   const [queue, setQueue] = useState<(Banner & { key: number })[]>([]);
   const seq = useRef(0);
   const push = useCallback((b: Banner) => setQueue((q) => (q.length > 6 ? q : [...q, { ...b, key: ++seq.current }])), []);
@@ -43,7 +43,8 @@ export function useBanners(): { push: (b: Banner) => void; node: ReactNode; busy
       <AnimatePresence mode="wait">{cur && <BannerView key={cur.key} b={cur} onClick={next} />}</AnimatePresence>
     </div>
   );
-  return { push, node, busy: queue.length > 0 };
+  const clear = useCallback(() => setQueue([]), []);
+  return { push, clear, node, busy: queue.length > 0 };
 }
 
 function BannerView({ b, onClick }: { b: Banner; onClick: () => void }) {
