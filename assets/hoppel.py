@@ -514,11 +514,8 @@ def at_foot(u, out=0.0):
     r = R1 + w * notch_fade(th, 0) + 0.012 + out
     return Vector((r * math.cos(th), r * math.sin(th), TOP_Z)), Vector((math.cos(th), math.sin(th), 0))
 
-# the start: a line of white pebbles right in front of the first notch, a little post with a coral flag at its end
+# the start: a little post with a coral flag right beside the first notch
 th_s = TH0 + NOTCH_U[0]
-for j in range(-4, 5):
-    a = th_s + j * 0.0105
-    deco.ball(Vector(((R1 + 0.034) * math.cos(a), (R1 + 0.034) * math.sin(a), TOP_Z + 0.0012)), 0.0034, lin('#f4efe3') if j % 2 else lin('#e3dccb'), scale=(1, 1, 0.45), seg=10)
 th_f = th_s - 0.075
 fp = Vector(((R1 + 0.036) * math.cos(th_f), (R1 + 0.036) * math.sin(th_f), TOP_Z))
 deco.cyl(fp, 0.0028, 0.095, lin('#8a5a34'), r2=0.0022, seg=10)
