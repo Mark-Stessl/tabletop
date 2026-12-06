@@ -478,7 +478,7 @@ function Deeds({ game, pid, az, geo, lang }: { game: stadtgold.State; pid: strin
       groups.set(key, g);
     }
     const list = [...groups.values()];
-    const x0 = -0.1 - ((list.length - 1) * DEED_GAP) / 2;
+    const x0 = -0.8 - ((list.length - 1) * DEED_GAP) / 2;
     const out: DeedSlot[] = [];
     list.forEach((g, gi) =>
       g.forEach((space, k) => {
@@ -765,31 +765,65 @@ function banknote(color: string, value: number) {
 }
 
 // ---------- route & destination ----------
-// Before and while a figure moves: a glowing footprint on every space of the route (faint ahead,
-// filling in bright as the figure walks past, then fading away), and on the destination a soft
+// Before and while a figure moves: a gold compass needle on every space of the route (faint ahead,
+// brightening as the figure walks past, then fading away), and on the destination a soft
 // spotlight from above, a pool of light and a slowly turning engraved gold ring, with a "lands here"
 // badge showing the space's name and the steps left.
 
 const MAX_MARKS = 14;
-/** a bare footprint lying flat, toes towards local -z */
-const footGeo = (() => {
-  const sole = new THREE.Shape();
-  sole.absellipse(0, 0.02, 0.07, 0.115, 0, Math.PI * 2, false, 0);
-  const heel = new THREE.Shape();
-  heel.absellipse(0.008, -0.125, 0.055, 0.06, 0, Math.PI * 2, false, 0);
-  const toes = [
-    [-0.052, 0.155, 0.026],
-    [-0.012, 0.172, 0.022],
-    [0.022, 0.168, 0.019],
-    [0.05, 0.155, 0.016],
-    [0.071, 0.134, 0.014],
-  ].map(([x, y, r]) => {
-    const t = new THREE.Shape();
-    t.absarc(x!, y!, r!, 0, Math.PI * 2, false);
-    return t;
-  });
-  return new THREE.ShapeGeometry([sole, heel, ...toes], 12).rotateX(-Math.PI / 2).scale(1.35 * MODEL_S, 1, 1.35 * MODEL_S);
-})();
+/** a gold compass needle lying flat, its bright tip towards local -z (matches the landing ring) */
+const needleGeo = new THREE.PlaneGeometry(0.5 * MODEL_S, 0.5 * MODEL_S).rotateX(-Math.PI / 2);
+function needleTexture() {
+  const S = 128;
+  const c = document.createElement('canvas');
+  c.width = c.height = S;
+  const x = c.getContext('2d')!;
+  const m = S / 2;
+  // fine ring with four ticks
+  x.strokeStyle = 'rgba(240, 200, 110, 0.85)';
+  x.lineWidth = 3;
+  x.beginPath();
+  x.arc(m, m, 40, 0, Math.PI * 2);
+  x.stroke();
+  for (let k = 0; k < 4; k++) {
+    const an = (k / 4) * Math.PI * 2;
+    x.beginPath();
+    x.moveTo(m + Math.cos(an) * 36, m + Math.sin(an) * 36);
+    x.lineTo(m + Math.cos(an) * 46, m + Math.sin(an) * 46);
+    x.stroke();
+  }
+  // the needle: bright gold half forward, dark bronze half back, split down the middle for relief
+  const half = (tip: number, l: string, r: string) => {
+    x.fillStyle = l;
+    x.beginPath();
+    x.moveTo(m, tip);
+    x.lineTo(m - 13, m);
+    x.lineTo(m, m);
+    x.closePath();
+    x.fill();
+    x.fillStyle = r;
+    x.beginPath();
+    x.moveTo(m, tip);
+    x.lineTo(m + 13, m);
+    x.lineTo(m, m);
+    x.closePath();
+    x.fill();
+  };
+  half(6, '#fff0b8', '#e0ae3a');
+  half(S - 18, '#9c6c1c', '#6e4a12');
+  x.fillStyle = '#f7d98a';
+  x.beginPath();
+  x.arc(m, m, 7, 0, Math.PI * 2);
+  x.fill();
+  x.fillStyle = '#5a3a0c';
+  x.beginPath();
+  x.arc(m, m, 3, 0, Math.PI * 2);
+  x.fill();
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.anisotropy = 4;
+  return t;
+}
 
 /** engraved gold ring: a broad band with ticks, diamonds at the quarters and a fine inner line */
 function ringTexture() {
@@ -908,6 +942,9 @@ function PathMarks({ animator, colors, boardId, lang }: { animator: SgAnimator; 
     }
   }, [boardId, lang]);
   const white = useMemo(() => new THREE.Color('#fff4d0'), []);
+  const tint = useMemo(() => new THREE.Color(), []);
+  const needle = useMemo(() => needleTexture(), []);
+  useEffect(() => () => needle.dispose(), [needle]);
 
   useFrame(() => {
     const pm = animator.pathMarks;
@@ -919,7 +956,7 @@ function PathMarks({ animator, colors, boardId, lang }: { animator: SgAnimator; 
     const end = pm ? pm.start + pm.ms : 0;
     const fade = !pm ? 0 : Math.max(0, Math.min(1, (now - pm.start + 500) / 300, now > end ? 1 - (now - end) / 900 : 1));
 
-    // footprints: one per space, left and right in turn
+    // compass needles: one per space, pointing along the route
     for (let i = 0; i < MAX_MARKS; i++) {
       const m = marks.current[i];
       if (!m) continue;
@@ -936,13 +973,13 @@ function PathMarks({ animator, colors, boardId, lang }: { animator: SgAnimator; 
       const dx = nx - x;
       const dz = nz - z;
       const l = Math.hypot(dx, dz) || 1;
-      const side = (i % 2 ? 1 : -1) * 0.13 * MODEL_S;
       m.visible = true;
-      m.position.set(x - (dz / l) * side, PRINT_Y + 0.006, z + (dx / l) * side);
-      m.rotation.set(0, Math.atan2(-dx, -dz) + (i % 2 ? 0.12 : -0.12), 0);
-      m.scale.set(i % 2 ? -1 : 1, 1, 1);
+      m.position.set(x, PRINT_Y + 0.006, z);
+      m.rotation.set(0, Math.atan2(-dx / l, -dz / l), 0);
+      // a gentle swell runs along the route towards the ring
+      m.scale.setScalar(1 + 0.06 * Math.sin(now * 0.004 - i * 0.8) + 0.08 * fill * (1 - after));
       const mat = m.material as THREE.MeshBasicMaterial;
-      mat.color.set(color).lerp(white, 0.5 * fill);
+      mat.color.set(white).lerp(tint.set(color), 0.35 * (1 - fill));
       mat.opacity = fade * appear * (0.3 + 0.7 * fill) * (1 - 0.8 * after);
     }
 
@@ -989,8 +1026,8 @@ function PathMarks({ animator, colors, boardId, lang }: { animator: SgAnimator; 
   return (
     <>
       {Array.from({ length: MAX_MARKS }, (_, i) => (
-        <mesh key={i} ref={(el) => void (marks.current[i] = el)} geometry={footGeo} visible={false} renderOrder={3}>
-          <meshBasicMaterial transparent opacity={0} depthWrite={false} toneMapped={false} side={THREE.DoubleSide} />
+        <mesh key={i} ref={(el) => void (marks.current[i] = el)} geometry={needleGeo} visible={false} renderOrder={3}>
+          <meshBasicMaterial map={needle} transparent opacity={0} depthWrite={false} toneMapped={false} />
         </mesh>
       ))}
       <group ref={dest} visible={false}>

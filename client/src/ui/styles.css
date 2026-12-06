@@ -4749,43 +4749,93 @@ p {
   color: #2b1d0c;
   box-shadow: 0 6px 20px rgba(0, 0, 0, 0.35);
 }
+/* turn announcement: a dark lacquer plate with gilded edge, the portrait medal on top, two fans of rays */
 .sg-announce {
   position: absolute;
   left: 50%;
-  top: 32%;
+  top: 30%;
   translate: -50% -50%;
   z-index: 25;
   pointer-events: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  min-width: min(420px, 86vw);
+  padding: 46px 48px 22px;
+  margin-top: 34px;
   text-align: center;
+  border-radius: 26px;
+  color: #fff6e0;
+  background:
+    radial-gradient(120% 90% at 50% 0%, color-mix(in oklab, var(--c) 30%, transparent), transparent 70%),
+    linear-gradient(180deg, #1c2b45, #111a2e);
+  box-shadow:
+    inset 0 0 0 2px #e0ae3a,
+    inset 0 0 0 6px #111a2e,
+    inset 0 0 0 7px rgba(247, 217, 138, 0.35),
+    0 24px 60px -20px rgba(0, 0, 0, 0.8),
+    0 0 70px -20px color-mix(in oklab, var(--c) 70%, transparent);
 }
-.sg-announce strong {
-  display: block;
-  padding: 18px 40px;
+.sg-announce__rays {
+  position: absolute;
+  inset: 8px;
   border-radius: 20px;
-  font-size: clamp(2rem, 6vw, 4.2rem);
-  font-weight: 900;
-  letter-spacing: 0.04em;
-  color: #fff8e6;
-  background: linear-gradient(180deg, color-mix(in srgb, var(--c) 85%, #000 0%), color-mix(in srgb, var(--c) 60%, #000));
-  box-shadow: 0 0 0 4px rgba(255, 255, 255, 0.25), 0 0 60px color-mix(in srgb, var(--c) 70%, transparent), 0 20px 50px rgba(0, 0, 0, 0.45);
-  text-shadow: 0 3px 0 rgba(0, 0, 0, 0.3);
+  overflow: hidden;
+  opacity: 0.35;
+  background:
+    repeating-conic-gradient(from 270deg at 0% 100%, rgba(247, 217, 138, 0.5) 0 1.2deg, transparent 1.2deg 7deg),
+    repeating-conic-gradient(from 0deg at 100% 100%, rgba(247, 217, 138, 0.5) 0 1.2deg, transparent 1.2deg 7deg);
+  mask-image: linear-gradient(180deg, transparent, #000 70%);
 }
-.sg-announce--doubles strong {
-  font-size: clamp(1.6rem, 4.5vw, 3.2rem);
+.sg-announce__medal {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  translate: -50% -50%;
+  display: grid;
+  place-items: center;
+  width: 84px;
+  height: 84px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, color-mix(in oklab, var(--c) 35%, #fff8ec), color-mix(in oklab, var(--c) 65%, #13203a));
+  box-shadow:
+    0 0 0 3px #e0ae3a,
+    0 0 0 7px #111a2e,
+    0 0 0 8px rgba(247, 217, 138, 0.45),
+    0 0 40px -4px var(--c);
+}
+.sg-announce__eyebrow {
+  position: relative;
+  font: 700 12px/1.2 var(--font-display);
+  letter-spacing: 0.32em;
+  text-transform: uppercase;
+  color: #f7d98a;
+}
+.sg-announce__title {
+  position: relative;
+  font-family: var(--font-display);
+  font-size: clamp(1.8rem, 4.6vw, 3rem);
+  font-weight: 700;
+  line-height: 1.1;
+  letter-spacing: 0.01em;
+  background: linear-gradient(180deg, #fff8e6 30%, #f7d98a 75%, #d7a23a);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  text-shadow: none;
 }
 .sg-announce--other {
-  top: 18%;
+  top: 20%;
+  min-width: min(300px, 80vw);
+  padding: 34px 32px 14px;
 }
-.sg-announce--other span {
-  display: inline-block;
-  padding: 10px 22px;
-  border-radius: 999px;
-  font-weight: 800;
-  font-size: 1.25rem;
-  color: var(--text);
-  background: var(--surface-strong);
-  border: 2px solid var(--c);
-  box-shadow: 0 0 24px color-mix(in srgb, var(--c) 45%, transparent);
+.sg-announce--other .sg-announce__medal {
+  width: 60px;
+  height: 60px;
+}
+.sg-announce--other .sg-announce__title {
+  font-size: clamp(1.3rem, 3vw, 1.9rem);
 }
 .sg-rules-toggle {
   width: 100%;
@@ -10055,3 +10105,44 @@ p {
     animation: none;
   }
 }
+
+/* street card: easier to read (bigger type, clear sections, the rent that applies now stands out) */
+.sg-card { width: 100%; }
+.sg-card__kind { font-size: 12px; color: rgba(255, 248, 236, 0.85); }
+.sg-card__title { font-size: 25px; }
+.sg-card__alt { font-size: 13px; color: rgba(255, 248, 236, 0.8); }
+.sg-card__body { gap: 14px; padding: 14px 18px 18px; }
+.sg-card__facts { gap: 10px; }
+.sg-card__facts > div {
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: color-mix(in oklab, var(--text) 5%, transparent);
+}
+.sg-card__facts dt { font-size: 12px; font-weight: 600; letter-spacing: 0.02em; color: var(--muted); }
+.sg-card__facts dd { font-size: 17px; font-weight: 700; color: var(--text); }
+.sg-card__facts--small dd { font-size: 15px; }
+.sg-rent {
+  font-size: 15px;
+  border-radius: 12px;
+  overflow: hidden;
+  outline: 1px solid color-mix(in oklab, var(--pc) 35%, transparent);
+}
+.sg-rent tr:nth-child(even) { background: color-mix(in oklab, var(--text) 4%, transparent); }
+.sg-rent th { padding: 7px 12px; color: var(--text); opacity: 0.82; font-weight: 500; }
+.sg-rent td { padding: 7px 12px; font-size: 16px; font-weight: 700; color: var(--text); }
+.sg-rent tr[data-on] { background: color-mix(in oklab, var(--pc) 38%, transparent); box-shadow: inset 4px 0 0 #e3b54e; }
+.sg-rent tr[data-on] th { opacity: 1; font-weight: 700; }
+.sg-rent tr[data-on] td { color: #f6d675; font-size: 18px; }
+.sg-rent__now {
+  margin-left: 8px;
+  padding: 1px 7px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #1a120d;
+  background: #e3b54e;
+  vertical-align: 2px;
+}
+.sg-card__desc { font-size: 15px; line-height: 1.5; color: var(--text); }

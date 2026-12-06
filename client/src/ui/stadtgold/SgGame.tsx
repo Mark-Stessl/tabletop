@@ -21,6 +21,7 @@ import { AuctionPanel } from './AuctionPanel';
 import { PropertyCard } from './PropertyCard';
 import { AssetsPanel } from './AssetsPanel';
 import { StreetsRail } from './StreetsRail';
+import { TokenIcon } from './TokenIcon';
 import { TradeEditor, TradeList, type TradeDraft } from './Trades';
 import { CardOverlay, HistoryList, SgGameOver, type DrawnCard } from './Overlays';
 import { SettingsForm } from './SettingsForm';
@@ -133,7 +134,8 @@ export function SgGame({ room, sg, sgError, myId, isHost, hostTab, onAction, onA
   // central dice lock: my turn by the rules, no request in flight, no announcement, every animation
   // (walk, card, money) finished, no card being read and my hand closed. The host still validates
   // every roll (player, phase, seq), so this only keeps the local controls honest.
-  const canRoll = myRollDue && !busy && !throwing && !announce && !animatingNow && !card && !hand && !!findLegal(legal, 'roll');
+  const banners = useBanners();
+  const canRoll = myRollDue && !busy && !throwing && !announce && !animatingNow && !card && !hand && !banners.busy && !!findLegal(legal, 'roll');
 
   // ---- sending ----
   const act = useCallback(
@@ -219,7 +221,7 @@ export function SgGame({ room, sg, sgError, myId, isHost, hostTab, onAction, onA
   // the announcement shows ~2 s (shorter for someone else's turn), then the dice unlock
   useEffect(() => {
     if (!announce) return;
-    const t = setTimeout(() => setAnnounce(null), announce.kind === 'other' ? 1600 : 2100);
+    const t = setTimeout(() => setAnnounce(null), announce.kind === 'other' ? 2000 : 2600);
     return () => clearTimeout(t);
   }, [announce]);
 
@@ -235,7 +237,6 @@ export function SgGame({ room, sg, sgError, myId, isHost, hostTab, onAction, onA
   }, []);
 
   // ---- big moments as banners ----
-  const banners = useBanners();
   const who = (id: string): Pick<Banner, 'color' | 'token'> => {
     const seat = seats.find((x) => x.id === id);
     return { color: game.players.find((p) => p.id === id)?.color ?? '#e0ae3a', token: seat?.token ?? null };
@@ -652,15 +653,23 @@ export function SgGame({ room, sg, sgError, myId, isHost, hostTab, onAction, onA
             key={announce.key}
             className={`sg-announce sg-announce--${announce.kind}`}
             style={{ '--c': game.players.find((p) => p.id === announce.player)?.color ?? '#ffd166' } as React.CSSProperties}
-            initial={{ opacity: 0, scale: 0.85, y: 10 }}
-            animate={{ opacity: 1, scale: 1, y: 0 }}
-            exit={{ opacity: 0, scale: 1.04, transition: { duration: 0.35 } }}
-            transition={{ duration: 0.35, ease: EASE_OUT }}
+            initial={{ opacity: 0, scale: 0.94, y: 14, filter: 'blur(6px)' }}
+            animate={{ opacity: 1, scale: 1, y: 0, filter: 'blur(0px)' }}
+            exit={{ opacity: 0, scale: 1.02, y: -8, filter: 'blur(4px)', transition: { duration: 0.6, ease: EASE_OUT } }}
+            transition={{ duration: 0.7, ease: EASE_OUT }}
             role="status"
           >
-            {announce.kind === 'mine' && <strong>DU BIST DRAN!</strong>}
-            {announce.kind === 'doubles' && <strong>{announce.player === myId ? 'PASCH! NOCHMAL WÜRFELN!' : `Pasch! ${playerName(game, seats, announce.player)} würfelt nochmal`}</strong>}
-            {announce.kind === 'other' && <span>{playerName(game, seats, announce.player)} ist dran</span>}
+            {/* an art-deco turn plate: the player's portrait in a gold ring between two fans */}
+            <span className="sg-announce__rays" aria-hidden />
+            <span className="sg-announce__medal" aria-hidden>
+              <TokenIcon token={seats.find((st) => st.id === announce.player)?.token ?? null} color={game.players.find((p) => p.id === announce.player)?.color ?? '#ffd166'} size={announce.kind === 'other' ? 40 : 58} />
+            </span>
+            <span className="sg-announce__eyebrow">{announce.kind === 'doubles' ? 'Pasch' : announce.kind === 'mine' ? 'Dein Zug' : 'Am Zug'}</span>
+            <span className="sg-announce__title">
+              {announce.kind === 'mine' && 'Du bist dran'}
+              {announce.kind === 'other' && playerName(game, seats, announce.player)}
+              {announce.kind === 'doubles' && (announce.player === myId ? 'Nochmal würfeln' : `${playerName(game, seats, announce.player)} würfelt nochmal`)}
+            </span>
           </motion.div>
         )}
       </AnimatePresence>

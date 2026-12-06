@@ -190,7 +190,10 @@ function RentTable({ sp, level, game, owner }: { sp: stadtgold.OwnableSpace; lev
         <tbody>
           {rows.map(([label, v, on]) => (
             <tr key={label} data-on={on || undefined}>
-              <th scope="row">{label}</th>
+              <th scope="row">
+                {label}
+                {on && <span className="sg-rent__now">jetzt</span>}
+              </th>
               <td>{money(v)}</td>
             </tr>
           ))}

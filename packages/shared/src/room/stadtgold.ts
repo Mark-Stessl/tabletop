@@ -539,9 +539,9 @@ export class StadtgoldModule implements GameModule<SgRoom> {
     room.botTimer = null;
     room.botKey = key;
     if (!id || key === null) return;
-    // after a roll the figure is still walking: wait for it before deciding
-    const walked = m.history.some((h) => h.seq === m.seq && (h.event.type === 'moved' || h.event.type === 'cardDrawn'));
-    const delay = m.phase === 'auction' ? DELAYS.botRoll + 600 : walked ? DELAYS.botMove + 900 : DELAYS.botRoll + 500;
+    // the clients first play the dice, the walk, a drawn card and the notices: the bot only decides
+    // once its figure stands on the space and everything has been shown
+    const delay = m.phase === 'auction' ? DELAYS.botRoll + 900 : botShowMs(m);
     room.botTimer = this.deps.setTimeout(() => {
       room.botTimer = null;
       room.botKey = null;
@@ -654,4 +654,33 @@ export class StadtgoldModule implements GameModule<SgRoom> {
     const order = (c: string) => (SG_COLORS as readonly string[]).indexOf(c);
     room.seats = [...seats].sort((a, b) => order(a.color) - order(b.color));
   }
+}
+
+/** client animation length factor per speed setting (client/src/scene/stadtgold/animator.ts SPEED_FACTOR) */
+const SHOW_SPEED: Record<string, number> = { slow: 1.45, normal: 1, fast: 0.6 };
+
+/**
+ * How long the clients need to play out what happened since the last decision (dice, the figure's
+ * walk, a drawn card being read, money notices), plus a short human pause, before a bot acts.
+ * Rough on purpose: a little too long is fine, acting before the figure has arrived is not.
+ */
+export function botShowMs(m: { seq: number; history: readonly { seq: number; event: { type: string } & Record<string, unknown> }[]; settings: { animationSpeed: string } }): number {
+  const k = SHOW_SPEED[m.settings.animationSpeed] ?? 1;
+  let ms = 0;
+  let rolled = false;
+  for (const h of m.history) {
+    if (h.seq !== m.seq) continue;
+    const e = h.event;
+    if (e.type === 'diceRolled') rolled = true;
+    else if (e.type === 'moved') {
+      const fwd = ((Number(e.to) - Number(e.from)) % 40 + 40) % 40;
+      const steps = Math.min(fwd, 40 - fwd) || 1;
+      // path preview, walk (about 0.75 s a space, capped), ramps and settling
+      ms += (650 + Math.min(4200, steps * 750) + 900) * k;
+    } else if (e.type === 'cardDrawn') ms += (950 + 6500) * k;
+    else if (e.type === 'paid' || e.type === 'bought' || e.type === 'sentToJail') ms += 1800;
+  }
+  // the dice are thrown, tumble and settle first; a new turn starts with its announcement
+  ms += rolled ? 2800 * k : 2300;
+  return Math.min(22_000, ms + 600);
 }

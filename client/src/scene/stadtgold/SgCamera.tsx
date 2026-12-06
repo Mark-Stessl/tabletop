@@ -26,7 +26,7 @@ const SEAT_POINTS: Vec3[] = [
   [B, 0, B],
   // my banker's tray, deeds and dice tray in front of the board
   [-4.5, 0, B + 4.6],
-  [9.0, 0, B + 4.5],
+  [11.8, 0, B + 6.1],
   [-HALF, TOP, -HALF],
   [HALF, TOP, -HALF],
   [-HALF, TOP, HALF],

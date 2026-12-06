@@ -10,8 +10,14 @@ argv = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else ['C:/tmp/bc'
 OUT = argv[0]
 PIGGY = argv[2] if len(argv) > 2 else ''
 rng = random.Random(7)
-EXPORT = len(argv) > 1 and argv[1] == 'export'   # game export: no board body / fields / pawns / showcase, lots split per state
-COLL = []; LOTS = {}; LOT_PARTS = []
+AUDIT = len(argv) > 1 and argv[1] == 'audit'   # overlap check only: prints what sticks into what, writes nothing
+EXPORT = len(argv) > 1 and argv[1] in ('export', 'audit')   # game export: no board body / fields / pawns / showcase, lots split per state
+COLL = []; LOTS = {}; LOT_PARTS = []; AUD = []
+
+def aud(tag, b, x0, y0, z0, x1, y1, z1):
+    """remember a solid's world box for the overlap audit"""
+    ps = [b.M @ Vector((x, y, z)) for x in (x0, x1) for y in (y0, y1) for z in (z0, z1)]
+    AUD.append((tag, min(p.x for p in ps), min(p.y for p in ps), min(p.z for p in ps), max(p.x for p in ps), max(p.y for p in ps), max(p.z for p in ps)))
 
 def lin(h):
     h = h.lstrip('#'); c = [int(h[i:i + 2], 16) / 255 for i in (0, 2, 4)]
@@ -33,9 +39,12 @@ class B:
         for f in {f for v in vs for f in v.link_faces}:
             for l in f.loops: l[s.col] = c
     def box(s, x, y, z, w, d, h, c, rz=0.0):
+        if s is bld and h > 0.12 and w * d > 0.01:
+            r_ = math.hypot(w, d) / 2 if rz else 0; aud('mass', s, x - (r_ or w / 2), y - (r_ or d / 2), z, x + (r_ or w / 2), y + (r_ or d / 2), z + h)
         m = s.M @ Matrix.Translation((x, y, z + h / 2)) @ Matrix.Rotation(rz, 4, 'Z') @ Matrix.Diagonal((w, d, h, 1))
         s.paint(bmesh.ops.create_cube(s.bm, size=1, matrix=m)['verts'], c)
     def cyl(s, x, y, z, r, h, c, seg=20, r2=None):
+        if s is bld and h > 0.12: aud('mass', s, x - r, y - r, z, x + r, y + r, z + h)
         m = s.M @ Matrix.Translation((x, y, z + h / 2))
         s.paint(bmesh.ops.create_cone(s.bm, cap_ends=True, segments=seg, radius1=r, radius2=r if r2 is None else r2, depth=h, matrix=m)['verts'], c)
     def gable(s, x, y, z, w, d, h, c, rz=0.0):
@@ -93,6 +102,7 @@ AS = 2 * IN + (0 if EXPORT else 2 * ST)   # in the game the printed spaces start
 plain.box(0, 0, TOP, AS, AS, 0.005, C["asphalt"])
 
 def tree(b, x, y, z, s=1.0):
+    aud('tree', plain, x - 0.09 * s, y - 0.09 * s, z + 0.08 * s, x + 0.09 * s, y + 0.09 * s, z + 0.24 * s)
     plain.cyl(x, y, z, 0.018 * s, 0.12 * s, C['bark'], seg=6)
     for i in range(3):
         plain.sph(x + rng.uniform(-.03, .03) * s, y + rng.uniform(-.03, .03) * s, z + (0.15 + 0.05 * i) * s, (0.09 - 0.02 * i) * s, jit(C['leaf' if i % 2 else 'leaf2'], .12), sz=0.85)
@@ -243,8 +253,9 @@ def building(x, y, w, d, h, near, z=TOP + 0.02):
         if t < tiers - 1:   # terrace with planters on the setback
             nw, nd = cw * 0.78, cd * 0.78
             plain.box(x, y, cz, cw - 0.02, cd - 0.02, 0.006, C['roofT'])
-            for _ in range(4):
-                tree(plain, x + rng.choice([-1, 1]) * (cw + nw) / 4, y + rng.uniform(-cd / 3, cd / 3), cz, 0.5)
+            ts = min(0.5, ((cw - nw) / 4 - 0.012) / 0.09)   # crown must fit on the setback, not stick into the tier above
+            for _ in range(4 if ts > 0.22 else 0):
+                tree(plain, x + rng.choice([-1, 1]) * (cw + nw) / 4, y + rng.uniform(-cd / 2 + 0.09 * ts, cd / 2 - 0.09 * ts), cz, ts)
             cw, cd = nw, nd
     if style == 'deco' and tall:   # stepped crown with lit setbacks and a spire
         for q in range(3):
@@ -738,6 +749,7 @@ def power_station(lcx, p0, p1, pw):
     for _ in range(3): person(lcx + rng.uniform(-pw / 3, pw / 3), p0 + 0.45, z)
 
 def pine(x, y, z, s=1.0):
+    aud('tree', plain, x - 0.09 * s, y - 0.09 * s, z + 0.06 * s, x + 0.09 * s, y + 0.09 * s, z + 0.3 * s)
     plain.cyl(x, y, z, 0.015 * s, 0.08 * s, C['bark'], seg=6)
     for q in range(3):
         plain.cyl(x, y, z + (0.06 + q * 0.07) * s, (0.1 - q * 0.025) * s, 0.12 * s, jit(C['leaf'], .1), seg=10, r2=0.005)
@@ -1079,7 +1091,8 @@ frame(Matrix.Identity(4))
 PX0, PX1, PY0, PY1 = edges[1] + ST, edges[4] - ST, edges[6] + ST, edges[8] - ST
 pcx, pcy = (PX0 + PX1) / 2, (PY0 + PY1) / 2
 plain.box(pcx, pcy, TOP, PX1 - PX0, PY1 - PY0, 0.018, C['parkP'])
-for gx, gy, gw, gd in ((PX0 + 0.45, PY1 - 0.45, 0.7, 0.6), (PX1 - 0.4, pcy - 0.1, 0.5, 0.9), (PX0 + 0.4, pcy - 0.2, 0.55, 0.7)):
+GARDENS = ((PX0 + 0.35, PY1 - 0.33, 0.5, 0.45), (PX1 - 0.4, pcy - 0.1, 0.5, 0.9), (PX0 + 0.4, pcy - 0.2, 0.55, 0.7))
+for gx, gy, gw, gd in GARDENS:
     plain.box(gx, gy, TOP + 0.018, gw, gd, 0.008, jit(C['grass'], .1))
     for _ in range(3): tree(plain, gx + rng.uniform(-gw / 3, gw / 3), gy + rng.uniform(-gd / 3, gd / 3), TOP + 0.026, 1.1)
 
@@ -1097,6 +1110,7 @@ def tent(x, y, z, r, wall, n=32, c1=None, c2=None):
     """big top: straight wall, a shallow lower roof, a steep upper roof, scalloped valance, flags"""
     c1, c2 = c1 or C['red'], c2 or C['white']
     rm, hm, ht = r * 0.42, wall + r * 0.32, wall + r * 1.05
+    aud('tent', plain, x - r * 0.85, y - r * 0.85, z, x + r * 0.85, y + r * 0.85, z + wall + r * 0.5)
     P = lambda rr, a, zz: (x + rr * math.cos(a), y + rr * math.sin(a), z + zz)
     for k in range(n):
         a0, a1, am = k / n * math.tau, (k + 1) / n * math.tau, (k + 0.5) / n * math.tau
@@ -1135,11 +1149,15 @@ for k in range(18):
     bld.box(gx, WY, gz - 0.32, 0.19, 0.25, 0.19, C[GC[k % 6]])
     plain.box(gx, WY, gz - 0.13, 0.22, 0.28, 0.025, C['white'])
     glow.sph(WX + WR * 1.01 * math.cos(a), WY - 0.15, WH + WR * 1.01 * math.sin(a), 0.026, C['lamp'])
-bld.box(WX, WY - 0.6, TOP + 0.018, 0.8, 0.35, 0.3, C['stone'])
+bld.box(WX + 1.25, WY - 0.2, TOP + 0.018, 0.8, 0.35, 0.3, C['stone'])   # ticket booth beside the wheel, clear of the coaster
+aud('wheel', metal, WX - WR - 0.15, WY - 0.3, TOP + 0.7, WX + WR + 0.15, WY + 0.3, WH + WR + 0.05)   # rim and gondolas
+aud('wheel', metal, WX - 0.5, WY - 0.3, TOP, WX + 0.5, WY + 0.3, TOP + 0.7)   # lowest gondolas
+for lx in (-0.95, 0.95):
+    for sy in (-0.49, 0.49): aud('wheel', metal, WX + lx - 0.06, WY + sy - 0.06, TOP, WX + lx + 0.06, WY + sy + 0.06, TOP + 0.4)   # leg feet
 
 # roller coaster round the park with hills and a loop
 def coaster(t):
-    x = pcx + 2.05 * math.cos(t); y = pcy + 1.3 * math.sin(t)
+    x = pcx + 2.05 * math.cos(t); y = pcy - 0.45 + 0.85 * math.sin(t)   # stays south of the Ferris wheel legs
     z = TOP + 0.45 + 1.0 * (1 + math.sin(3 * t + 1.0)) / 2 + 0.8 * max(0.0, math.sin(t - 0.3)) ** 6
     return (x, y, z)
 N = 200; pts = [coaster(k / N * math.tau) for k in range(N)]
@@ -1148,14 +1166,17 @@ for k in range(N):
     d = (q - p).normalized(); side = d.cross(Vector((0, 0, 1))).normalized() * 0.065
     seg(metal, p + side, q + side, 0.02, 0.02, C['red']); seg(metal, p - side, q - side, 0.02, 0.02, C['red'])
     seg(metal, p - Vector((0, 0, 0.045)), q - Vector((0, 0, 0.045)), 0.045, 0.035, C['concrete2'])
-    if k % 7 == 0:
+    aud('coaster', metal, p.x - 0.07, p.y - 0.07, p.z - 0.07, p.x + 0.07, p.y + 0.07, p.z + 0.03)
+    if k % 7 == 0 and not any(abs(p.x - gx) < gw / 2 + 0.06 and abs(p.y - gy) < gd / 2 + 0.06 for gx, gy, gw, gd in GARDENS):   # no posts in the gardens
+        aud('coaster', metal, p.x - 0.015, p.y - 0.015, TOP + 0.02, p.x + 0.015, p.y + 0.015, p.z - 0.045)
         seg(metal, p - Vector((0, 0, 0.045)), (p.x, p.y, TOP + 0.02), 0.03, 0.03, C['white'])
-LX, LY, LR = pcx + 1.2, PY0 + 0.25, 0.55
+LX, LY, LR = pcx + 1.75, PY0 + 0.12, 0.55
 for k in range(40):
     a0, a1 = k / 40 * math.tau, (k + 1) / 40 * math.tau
     for o in (-0.065, 0.065):
-        seg(metal, (LX + LR * math.sin(a0), LY + o + k * 0.004, TOP + 0.45 + LR - LR * math.cos(a0)), (LX + LR * math.sin(a1), LY + o + (k + 1) * 0.004, TOP + 0.45 + LR - LR * math.cos(a1)), 0.022, 0.022, C['red'])
+        seg(metal, (LX + LR * math.sin(a0), LY + o + k * 0.002, TOP + 0.45 + LR - LR * math.cos(a0)), (LX + LR * math.sin(a1), LY + o + (k + 1) * 0.002, TOP + 0.45 + LR - LR * math.cos(a1)), 0.022, 0.022, C['red'])
 seg(metal, (LX, LY, TOP + 0.02), (LX, LY, TOP + 0.45), 0.045, 0.045, C['white'])
+aud('tent', metal, LX - LR, LY - 0.08, TOP + 0.4, LX + LR, LY + 0.16, TOP + 0.5 + 2 * LR)
 for car_ in range(4):
     p = Vector(pts[50 + car_ * 3]); q = Vector(pts[51 + car_ * 3])
     seg(bld, p + Vector((0, 0, 0.055)), q + Vector((0, 0, 0.055)), 0.15, 0.1, C['gold'])
@@ -1173,7 +1194,7 @@ for k in range(22):
     glow.sph(DX, DY - 0.16, TOP + 0.3 + k * 0.19, 0.02, C['lamp'])
 
 # circus big top, carousel, entrance gate
-tent(PX0 + 0.85, pcy - 0.35, TOP + 0.018, 0.7, 0.3)
+tent(pcx - 1.05, pcy - 0.45, TOP + 0.018, 0.55, 0.26)   # inside the coaster loop
 CX_, CY_ = pcx + 0.15, pcy - 0.55
 plain.cyl(CX_, CY_, TOP + 0.018, 0.48, 0.06, C['white'], seg=28)
 for k in range(10):
@@ -1282,7 +1303,8 @@ def pocket_park(x0, y0, x1, y1, big=False):
     plain.box(x, y, z + 0.012, 0.06, d, 0.003, C['path'])
     for (tx, ty) in ((-1, -1), (1, -1), (1, 1), (-1, 1)):   # a tree cluster in every lawn quarter
         for _ in range(2 if not big else 4):
-            tree(plain, x + tx * rng.uniform(w * 0.15, w * 0.4), y + ty * rng.uniform(d * 0.15, d * 0.4), z + 0.012, rng.uniform(0.9, 1.4))
+            ts = rng.uniform(0.9, 1.4); m_ = 0.09 * ts + 0.015   # keep the crown inside the lawn
+            tree(plain, x + tx * min(rng.uniform(w * 0.15, w * 0.4), w / 2 - m_), y + ty * min(rng.uniform(d * 0.15, d * 0.4), d / 2 - m_), z + 0.012, ts)
     if big or rng.random() < 0.5:   # fountain in the middle
         plain.cyl(x, y, z + 0.012, 0.12, 0.03, C['stone2'], seg=20); glass.cyl(x, y, z + 0.014, 0.1, 0.03, C['water'], seg=20)
         glass.cyl(x, y, z + 0.04, 0.012, 0.08, C['white'], seg=6, r2=0.003)
@@ -1307,6 +1329,7 @@ def house_d(x, y, s=1.0, rz=0.0):
     """green house: walls, windows with white frames, door, roof with overhang, chimney"""
     frame(Matrix.Translation((x, y, 0)) @ Matrix.Rotation(rz, 4, 'Z') @ Matrix.Diagonal((s, s, s, 1)) @ Matrix.Translation((0, 0, -TOP * (1 - 1 / s))))
     zz = TOP + 0.02
+    aud('house', plain, -0.12, -0.11, zz, 0.12, 0.11, zz + 0.3)
     plain.box(0, 0, zz, 0.24, 0.22, 0.02, C['stone2'])
     plain.box(0, 0, zz + 0.02, 0.22, 0.2, 0.15, C['green'])
     plain.box(0, 0, zz + 0.02, 0.225, 0.205, 0.02, C['greenR'])
@@ -1328,6 +1351,7 @@ def hotel_d(x, y, s=1.0):
     """red hotel: three floors of framed windows, gold canopy and sign, roof with dormers"""
     frame(Matrix.Translation((x, y, 0)) @ Matrix.Diagonal((s, s, s, 1)) @ Matrix.Translation((0, 0, -TOP * (1 - 1 / s))))
     zz = TOP + 0.02; W, D, H = 0.62, 0.3, 0.46
+    aud('house', plain, -W / 2, -D / 2, zz, W / 2, D / 2, zz + H)
     plain.box(0, 0, zz, W + 0.03, D + 0.03, 0.025, C['stone2'])
     plain.box(0, 0, zz + 0.025, W, D, H, C['red'])
     for fl in range(3):
@@ -1390,6 +1414,17 @@ for _ in range(120):
 frame(Matrix.Identity(4))
 
 # ------------------------------------------------------------------ game export (models/board.glb + board_meta.json)
+if AUDIT:
+    import os
+    HIT = {'tree': ('mass', 'house', 'tent', 'coaster', 'wheel'), 'coaster': ('mass', 'house', 'tent', 'wheel'), 'tent': ('mass', 'house', 'wheel'), 'house': ('mass',)}
+    E = 0.012; n = 0
+    for a in AUD:
+        if a[0] not in HIT: continue
+        for b_ in AUD:
+            if b_[0] not in HIT[a[0]]: continue
+            if all(a[1 + i] + E < b_[4 + i] and b_[1 + i] + E < a[4 + i] for i in range(3)):
+                n += 1; print('OVERLAP %s@(%.2f,%.2f,%.2f) %s@(%.2f,%.2f..%.2f,%.2f z%.2f-%.2f)' % (a[0], (a[1] + a[4]) / 2, (a[2] + a[5]) / 2, a[3], b_[0], b_[1], b_[2], b_[4], b_[5], b_[3], b_[6]))
+    print('AUDIT', n, 'overlaps of', len(AUD), 'solids'); import sys as _s; _s.stdout.flush(); os._exit(0)
 if EXPORT:
     import json, os
     frame(Matrix.Identity(4)); FRAME_M[0] = Matrix.Identity(4)

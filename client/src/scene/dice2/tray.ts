@@ -8,10 +8,10 @@ import { BOARD_SIZE, seatSpot } from '../stadtgold/geometry';
 import { TABLE } from '../stadtgold/room/dims';
 
 /** inner half size (along the seat's edge / towards the board), rim height and thickness */
-export const TRAY = { hw: 2.85, hd: 1.9, rim: 0.34, wall: 0.16 } as const;
+export const TRAY = { hw: 4.0, hd: 2.7, rim: 0.38, wall: 0.18 } as const;
 /** centre: this far from the table centre, this far to the side of the seat's money */
-const TRAY_R = BOARD_SIZE / 2 + 2.4;
-const TRAY_SIDE = 5.9;
+const TRAY_R = BOARD_SIZE / 2 + 3.2;
+const TRAY_SIDE = 7.6;
 
 export interface Tray {
   x: number;

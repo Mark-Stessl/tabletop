@@ -5,6 +5,7 @@ import { edit } from '../stadtgold/testutil';
 import { DELAYS, RoomManager, type RoomDeps, type RoomSnapshot } from './rooms';
 import { SG_DICE_POSE_MIN_INTERVAL_MS, validateThrow2, type DiceThrow2 } from '../dice2';
 import { POSE_SIZE, THROW_FPS } from '../mensch/types';
+import { botShowMs } from './stadtgold';
 
 // ---------- fake environment ----------
 
@@ -1181,5 +1182,17 @@ describe('Stadtgold: bots', () => {
     env.send('h', { t: 'addBot' });
     expect(env.lastError('h')?.code).toBe('ALREADY_STARTED');
     expect(env.match(code).players).toHaveLength(2);
+  });
+});
+
+describe('botShowMs', () => {
+  const m = (events: { type: string; [k: string]: unknown }[], speed = 'normal') => ({ seq: 3, settings: { animationSpeed: speed }, history: events.map((event) => ({ seq: 3, event })) });
+  it('waits for the walk and a drawn card before a bot decides', () => {
+    const roll = { type: 'diceRolled' };
+    const walk = botShowMs(m([roll, { type: 'moved', from: 0, to: 8 }]));
+    expect(walk).toBeGreaterThan(botShowMs(m([roll])) + 8 * 700);
+    expect(botShowMs(m([roll, { type: 'moved', from: 0, to: 8 }, { type: 'cardDrawn' }]))).toBeGreaterThan(walk + 6000);
+    expect(botShowMs(m([roll, { type: 'moved', from: 0, to: 8 }], 'slow'))).toBeGreaterThan(walk);
+    expect(botShowMs(m([roll, ...Array.from({ length: 9 }, () => ({ type: 'cardDrawn' }))]))).toBe(22_000);
   });
 });

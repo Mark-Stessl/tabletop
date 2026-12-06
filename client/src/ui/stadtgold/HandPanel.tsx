@@ -25,9 +25,12 @@ const DECISION_PHASES = new Set(['awaitBuyDecision', 'raiseFunds', 'jailDecision
 export function HandPanel({ ctx, onClose }: { ctx: SgCtx; onClose: () => void }) {
   const { game, myId, me } = ctx;
   const [sel, setSel] = useState<number | null>(null);
+  const [who, setWho] = useState(myId);
   const inner: SgCtx = useMemo(() => ({ ...ctx, inspect: setSel }), [ctx]);
   if (!me || !myId) return null;
-  const b = cashBreakdown(me.cash);
+  const p = game.players.find((x) => x.id === who) ?? me;
+  const own = p.id === myId;
+  const b = cashBreakdown(p.cash);
   const mine = game.current === myId && game.phase !== 'gameOver';
   const rollDue = mine && game.phase === 'awaitRoll';
   const decision =
@@ -52,7 +55,7 @@ export function HandPanel({ ctx, onClose }: { ctx: SgCtx; onClose: () => void })
         transition={{ duration: 0.28, ease: EASE_OUT }}
       >
         <header className="sg-hand__head">
-          <h2>Deine Hand</h2>
+          <h2>{own ? 'Deine Hand' : `Hand · ${p.name}`}</h2>
           <button type="button" className="icon-btn" onClick={onClose} aria-label="Hand schließen (Esc)">
             <XIcon />
           </button>
@@ -79,7 +82,7 @@ export function HandPanel({ ctx, onClose }: { ctx: SgCtx; onClose: () => void })
           <div className="sg-hand__money">
             <div className="sg-hand__total">
               <span className="muted small">Bargeld</span>
-              <NumberFlow value={me.cash} suffix=" T" />
+              <NumberFlow value={p.cash} suffix=" T" />
             </div>
             <ul className="sg-hand__denoms">
               {DENOMS.map((d) => (
@@ -90,10 +93,10 @@ export function HandPanel({ ctx, onClose }: { ctx: SgCtx; onClose: () => void })
                 </li>
               ))}
             </ul>
-            {me.getOutCards.length > 0 && (
+            {p.getOutCards.length > 0 && (
               <div className="sg-hand__special">
                 <span className="muted small">Sonderkarten</span>
-                {me.getOutCards.map((deck, i) => (
+                {p.getOutCards.map((deck, i) => (
                   <span key={i} className="sg-hand__jail" data-deck={deck}>
                     Raus aus dem Turm ({deck === 'chance' ? 'Zufall' : 'Gemeinschaft'})
                   </span>
@@ -102,7 +105,7 @@ export function HandPanel({ ctx, onClose }: { ctx: SgCtx; onClose: () => void })
             )}
           </div>
           <div className="sg-hand__props">
-            <AssetsPanel ctx={inner} playerId={myId} onPickPlayer={() => {}} />
+            <AssetsPanel ctx={inner} playerId={p.id} onPickPlayer={(id) => { setWho(id); setSel(null); }} />
           </div>
           <div className="sg-hand__detail">
             <AnimatePresence mode="wait">
