@@ -12,6 +12,7 @@ import { useFrame, useThree } from '@react-three/fiber';
 import { OrbitControls } from '@react-three/drei';
 import { BOARD_K, BOARD_SIZE, BOARD_TOP, CITY_SOLIDS, HALF, HOUSE_SOLIDS, LANDMARK_SOLIDS, PIGGY_SOLID, PRINT_Y, TOKEN_H, fromViewer, type Vec3 } from './geometry';
 import { atticRange, clampToAttic } from './room/bounds';
+import { diceHold } from '../dice2/tray';
 import { FLOOR_Y, TABLE } from './room/dims';
 
 const B = BOARD_SIZE / 2;
@@ -25,7 +26,7 @@ const SEAT_POINTS: Vec3[] = [
   [B, 0, B],
   // my banker's tray, deeds and dice tray in front of the board
   [-4.5, 0, B + 4.6],
-  [7.7, 0, B + 3.7],
+  [9.0, 0, B + 4.5],
   [-HALF, TOP, -HALF],
   [HALF, TOP, -HALF],
   [-HALF, TOP, HALF],
@@ -147,8 +148,8 @@ const ROOM_MIN_POLAR = 0.08;
 const ROOM_FIT_MAX = 46;
 const ROOM_FOV_MAX = 54;
 const ZOOM = {
-  plain: { seat: [0.55, 1.45], orbit: [0.6, 1.35] },
-  room: { seat: [0.5, 1.9], orbit: [0.6, 1.5] },
+  plain: { seat: [0.34, 1.45], orbit: [0.6, 1.35] },
+  room: { seat: [0.34, 1.9], orbit: [0.6, 1.5] },
 } as const;
 
 // ---- presets (stage 4: camera buttons) ----------------------------------------------------------
@@ -392,7 +393,7 @@ export function SgCamera({
     if (view === 'follow' || view === 'mine') {
       const p = view === 'mine' ? minePos?.() : followPos?.();
       const tTo = p ? new THREE.Vector3(p.x, TARGET_Y, p.z) : c.target.clone();
-      startFly(tTo.clone().add(camera.position.clone().sub(c.target).setLength(dist * 0.62)), tTo);
+      startFly(tTo.clone().add(camera.position.clone().sub(c.target).setLength(dist * 0.42)), tTo);
       return;
     }
     const pose = cameraPresetPose(view, { azimuth, target, fitDist: dist, defaultPolar: Math.PI / 2 - elev, room });
@@ -459,13 +460,18 @@ export function SgCamera({
     const blur = () => held.current.clear();
     let drag: { id: number; button: number; x: number; y: number } | null = null;
     const pdown = (e: PointerEvent) => {
-      if (drag) return;
+      // a grab of the dice is the dice's, not the camera's
+      if (drag || diceHold.held) return;
       drag = { id: e.pointerId, button: e.button, x: e.clientX, y: e.clientY };
       el.setPointerCapture(e.pointerId);
       st.glide = null;
     };
     const pmove = (e: PointerEvent) => {
       if (!drag || e.pointerId !== drag.id) return;
+      if (diceHold.held) {
+        drag = null;
+        return;
+      }
       const dx = e.clientX - drag.x;
       const dy = e.clientY - drag.y;
       drag.x = e.clientX;
@@ -623,6 +629,13 @@ export function SgCamera({
   useFrame((_, rawDt) => {
     const c = controls.current;
     if (!c) return;
+    // depth precision: a fixed tiny near plane makes far views flicker (z-fighting on the board's thin
+    // layers), so it grows with the camera's height above the table
+    const near = THREE.MathUtils.clamp((camera.position.y - BOARD_TOP) * 0.018, 0.05, 1.2);
+    if (Math.abs(near - camera.near) > camera.near * 0.15) {
+      camera.near = near;
+      camera.updateProjectionMatrix();
+    }
     // never inside a house or tower, whatever moved the camera there (orbit, zoom, free flight)
     if (clearOfBuildings(camera.position) && !freeView) c.update();
     const dt = Math.min(0.1, rawDt);
@@ -641,15 +654,16 @@ export function SgCamera({
     const track = mover ?? (view === 'follow' ? followPos?.() : null);
     if (mover && !beforeZoom.current) beforeZoom.current = { pos: camera.position.clone(), target: c.target.clone() };
     if (track) {
-      const k = 1 - Math.exp(-dt * 3);
+      // soft, unhurried follow: the figure drifts into the middle rather than being yanked there
+      const k = 1 - Math.exp(-dt * 2.2);
       follow.set(track.x, TARGET_Y, track.z).sub(c.target).multiplyScalar(k);
       c.target.add(follow);
       camera.position.add(follow);
       if (mover) {
         const off = camera.position.clone().sub(c.target);
-        const want = Math.max(c.minDistance, dist * 0.55);
+        const want = Math.max(c.minDistance, dist * 0.38);
         sph.setFromVector3(off);
-        sph.radius += (want - sph.radius) * k * 0.6;
+        sph.radius += (want - sph.radius) * k * 0.8;
         // swing lower for a street-level look (only ever down, never above the allowed limit)
         const low = Math.min(ARRIVE_POLAR, maxPolar);
         if (sph.phi < low) sph.phi += (low - sph.phi) * k * 0.5;

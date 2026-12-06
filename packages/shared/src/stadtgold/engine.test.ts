@@ -563,7 +563,7 @@ describe('building', () => {
     expect(actErr(give(newGame(), 'p1', [5]), 'p1', { type: 'build', space: 5 }).error).toBe('notAllowed');
   });
   it('classic rules: enforces the even-building rule for building and selling', () => {
-    let s = act(sky(), 'p1', { type: 'build', space: 6 }).state;
+    let s = act(sky((c) => (c.settings.house.freeBuilding = false)), 'p1', { type: 'build', space: 6 }).state;
     expect(s.buildings[6]).toBe(1);
     expect(s.housesLeft).toBe(31);
     expect(pl(s, 'p1').cash).toBe(1450);

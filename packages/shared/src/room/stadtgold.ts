@@ -113,7 +113,9 @@ export function sanitizeSettings(current: Settings, raw: unknown): Settings {
       const v = Math.round(num(h.auctionSeconds, 'Bietzeit'));
       house.auctionSeconds = v <= 0 ? 0 : clamp(v, 5, 60);
     }
-    for (const k of ['noBuildInJail', 'doubleGoOnLanding', 'noRentInJail', 'optionalAuction', 'freeBuilding', 'rollForStart'] as const) {
+    // houses may always be built freely (no even-building rule); the old switch is gone
+    house.freeBuilding = true;
+    for (const k of ['noBuildInJail', 'doubleGoOnLanding', 'noRentInJail', 'optionalAuction', 'rollForStart'] as const) {
       if (h[k] === undefined) continue;
       if (typeof h[k] !== 'boolean') throw new RequestError('BAD_REQUEST', 'Hausregel ist ungültig.');
       house[k] = h[k] as boolean;

@@ -238,7 +238,7 @@ function manageHint(game: stadtgold.State, sp: stadtgold.OwnableSpace, level: nu
   // the card shows this hint to the owner only
   if (game.current !== game.owners[sp.index]) return 'Bauen und Hypotheken gehen nur, wenn du dran bist.';
   if (mortgaged) return 'Zum Ablösen fehlt gerade das Bargeld.';
-  if (sp.kind === 'property' && level === 0) return 'Bauen geht erst mit der ganzen Farbgruppe – und gleichmäßig.';
+  if (sp.kind === 'property' && level === 0) return 'Bauen geht erst mit der ganzen Farbgruppe.';
   return 'Gerade keine Aktion möglich.';
 }
 

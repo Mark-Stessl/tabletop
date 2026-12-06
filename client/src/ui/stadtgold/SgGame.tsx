@@ -53,7 +53,6 @@ const THROW_STUCK_MS = 15_000;
 // long enough to outlast a deck waiting for my click (15 s) plus the card itself: the card text must not show before it is pulled
 const DEFER_FALLBACK_MS = 25_000;
 /** payment notices stay up this long */
-const PAY_TOAST_MS = 5000;
 /** payments that get a notice (purchases, auctions and building have their own) */
 const PAY_LABEL: Partial<Record<stadtgold.PayReason, string>> = {
   go: 'Über Los',
@@ -334,18 +333,20 @@ export function SgGame({ room, sg, sgError, myId, isHost, hostTab, onAction, onA
             defer(() => banners.push(b));
             break;
           }
+          // everything else (cards, interest, trades, the pot): a banner too, from my side where I'm involved
           const party = (id: string) => (id === 'bank' ? 'Bank' : id === 'pot' ? 'Topf' : id === myId ? 'dich' : playerName(game, seats, id));
           const payer = ev.from === 'bank' ? 'Die Bank' : ev.from === 'pot' ? 'Der Topf' : name(ev.from);
-          const reason = ev.reason === 'rent' && landed !== null ? `Miete für ${sp(landed)}` : label;
           const holder = ev.from !== 'bank' && ev.from !== 'pot' ? ev.from : ev.to;
-          const rest = game.players.find((p) => p.id === holder);
-          const mine = ev.from === myId || ev.to === myId;
-          const show = () =>
-            toast(`${payer} → ${party(ev.to)}: ${money(ev.amount)}`, {
-              description: `${reason}${rest ? ` · Rest ${rest.id === myId ? 'bei dir' : `bei ${playerName(game, seats, rest.id)}`}: ${money(rest.cash)}` : ''}`,
-              duration: PAY_TOAST_MS,
-              className: mine ? (ev.to === myId ? 'sg-pay sg-pay--in' : 'sg-pay sg-pay--out') : 'sg-pay',
-            });
+          const face = ev.to === myId ? ev.to : ev.from === myId ? ev.from : holder;
+          const b: Banner = {
+            kind: ev.reason === 'card' ? 'card' : 'pay',
+            title: ev.reason === 'card' ? 'Karte' : label,
+            line: `${payer} → ${party(ev.to)}`,
+            amount: ev.amount,
+            dir: ev.to === myId ? 'in' : ev.from === myId ? 'out' : ev.from === 'bank' || ev.from === 'pot' ? 'in' : 'out',
+            ...who(face),
+          };
+          const show = () => banners.push(b);
           defer(() => (ev.reason === 'card' ? afterCard.current.push(show) : show()));
           break;
         }
@@ -443,6 +444,12 @@ export function SgGame({ room, sg, sgError, myId, isHost, hostTab, onAction, onA
         setHand((o) => !o);
         return;
       }
+      // C: free camera on / off (back to the figure)
+      if ((e.key === 'c' || e.key === 'C') && !typing && !e.repeat && !e.metaKey && !e.ctrlKey && !e.altKey) {
+        play('click');
+        setCam((c) => ({ view: c.view === 'free' ? 'follow' : 'free', n: c.n + 1 }));
+        return;
+      }
       if (e.key !== 'Escape') return;
       if (hand) setHand(false);
       else if (editor) setEditor(null);
@@ -519,6 +526,7 @@ export function SgGame({ room, sg, sgError, myId, isHost, hostTab, onAction, onA
         <div className="sg-back-to-figure">
           <button type="button" className="btn btn--sm glass" onClick={() => setCam((c) => ({ view: 'free', n: c.n + 1 }))}>
             Freie Kamera
+            <kbd>C</kbd>
           </button>
         </div>
       )}
@@ -526,6 +534,7 @@ export function SgGame({ room, sg, sgError, myId, isHost, hostTab, onAction, onA
         <div className="sg-back-to-figure">
           <button type="button" className="btn btn--sm glass" onClick={() => setCam((c) => ({ view: 'follow', n: c.n + 1 }))}>
             Zurück zur Figur
+            <kbd>C</kbd>
           </button>
           {freeHint ? (
             <div className="sg-free-guide" role="note" aria-label="Freie Kamera steuern">

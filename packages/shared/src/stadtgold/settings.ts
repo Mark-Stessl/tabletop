@@ -83,7 +83,7 @@ export function defaultSettings(): Settings {
       doubleGoOnLanding: true,
       noRentInJail: true,
       optionalAuction: true,
-      freeBuilding: false,
+      freeBuilding: true,
       rollForStart: true,
     },
     animationSpeed: 'normal',

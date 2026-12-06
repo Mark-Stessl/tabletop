@@ -14,7 +14,7 @@ import type { DiceThrow2 } from '@tabletop/shared';
 import type { DiceRoll, SgAnimator } from './animator';
 import { BOARD_HALF, DICE_COUNT, DIE_EDGE_RADIUS, DIE_HALF, DIE_SIZE as SIZE, HOLD_Y, surfaceAt } from '../dice2/constants';
 import { DiceSetController, type DiceHost } from '../dice2/controller';
-import { inTray, setTray, trayAt, trayRest } from '../dice2/tray';
+import { diceHold, inTray, setTray, trayAt, trayRest } from '../dice2/tray';
 import { loadPhysics } from '../dice2/physics';
 
 export const DIE_SIZE = SIZE;
@@ -104,6 +104,8 @@ export function SgDice({
 }: SgDiceProps) {
   const { gl, camera } = useThree();
   const controls = useThree((s) => s.controls) as unknown as { enabled: boolean } | null;
+  /** the camera controls' state before a grab (off in free view), restored on release */
+  const wasEnabled = useRef(true);
   const interactive = !!onThrow;
 
   const ctl = useMemo(() => {
@@ -265,7 +267,8 @@ export function SgDice({
     el.removeEventListener('pointermove', onMove);
     el.removeEventListener('pointerup', onUp);
     el.removeEventListener('pointercancel', onUp);
-    if (controls) controls.enabled = true;
+    if (controls) controls.enabled = wasEnabled.current;
+    diceHold.held = false;
     document.body.style.cursor = '';
     const tap = performance.now() - d.at < TAP_MS && d.moved < TAP_PX;
     ctl.letGo(tap);
@@ -280,7 +283,7 @@ export function SgDice({
       el.removeEventListener('pointermove', onMove);
       el.removeEventListener('pointerup', onUp);
       el.removeEventListener('pointercancel', onUp);
-      if (drag.current && controls) controls.enabled = true;
+      if (drag.current && controls) controls.enabled = wasEnabled.current;
       document.body.style.cursor = '';
     },
     [gl, onMove, onUp, controls],
@@ -294,7 +297,11 @@ export function SgDice({
     const ne = e.nativeEvent;
     ne.preventDefault();
     const el = gl.domElement;
-    if (controls) controls.enabled = false;
+    if (controls) {
+      wasEnabled.current = controls.enabled;
+      controls.enabled = false;
+    }
+    diceHold.held = true;
     try {
       el.setPointerCapture(ne.pointerId);
     } catch {

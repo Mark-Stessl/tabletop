@@ -49,11 +49,11 @@ export type AnimationSpeed = stadtgold.Settings['animationSpeed'];
 /** duration factor per speed setting */
 export const SPEED_FACTOR: Record<AnimationSpeed, number> = { slow: 1.45, normal: 1, fast: 0.6 };
 
-export const HOP_MS = 250;
+export const HOP_MS = 340;
 export const DICE_MS = 1250;
-const STEP_SETTLE_MS = 120;
-const PROPS_STEP_MS = 170;
-const SLIDE_MS = 320;
+const STEP_SETTLE_MS = 200;
+const PROPS_STEP_MS = 230;
+const SLIDE_MS = 420;
 
 /** where a token is, as far as the view is concerned (space -1 = lobby, beside the board) */
 export interface TokenTruth {
@@ -129,12 +129,12 @@ interface Reaction {
 /** one board space = one step (CharacterAnimState.stepPhase) */
 const STRIDE = SPACE_W;
 /** cruise speed of a dice move at normal animation speed (units/s) */
-export const CRUISE = 4.6;
+export const CRUISE = 3.4;
 /** speed for making room / closing up on a space */
 const SHUFFLE = 1.6;
-const RAMP_S = 0.28;
+const RAMP_S = 0.45;
 /** a walk never takes longer than this (s, at normal speed) */
-const WALK_CAP_S = 3.0;
+const WALK_CAP_S = 4.2;
 const FLOAT_LIFT = 0.16;
 export const GHOST_OPACITY = 0.35;
 
@@ -363,11 +363,11 @@ export interface CardFx {
   start: number;
   ms: number;
 }
-const COIN_MS = 750;
+const COIN_MS = 1150;
 // the card's flight from the deck to the camera; the big flat card then takes over (cardReveal.ts)
 const CARD_MS = 950;
 /** the route shows on the board this long before the figure sets off */
-const PATH_PREVIEW_MS = 450;
+const PATH_PREVIEW_MS = 650;
 
 /** the spaces passed on the way to `move.to` (a card's "go back 3" walks backwards); walk = step along the lane */
 function routeOf(fromSpace: number, move: { to: number; reason: stadtgold.MoveReason; passedGo: boolean }) {

@@ -17,6 +17,7 @@ import type { SgAnimator } from './animator';
 import type { SgLang } from './contract';
 import { TALER, cashBreakdown, money } from '../../ui/stadtgold/sg';
 import { drawCardBack } from './cardArt';
+import { coinGeometry, coinMaterials } from './coinModel';
 import { BOARD_SIZE, DECK_SPOTS, DECK_Y, MODEL_S, PRINT_Y, lanePoint, seatAzimuth, seatSpot } from './geometry';
 import { TRAY, trayAt } from '../dice2/tray';
 
@@ -46,7 +47,7 @@ interface Props {
 export function SgTable({ animator, game, colors, lang, myId = null }: Props) {
   const { nodes } = useGLTF(propsUrl) as unknown as { nodes: Record<string, THREE.Mesh> };
   const geo = useMemo(
-    () => ({ card: nodes.card!.geometry, coin: nodes.coin!.geometry, note: nodes.note!.geometry }),
+    () => ({ card: nodes.card!.geometry, coin: detailedCoin(nodes.coin!.geometry), note: nodes.note!.geometry }),
     [nodes],
   );
   const players = game?.players ?? [];
@@ -140,7 +141,17 @@ export function cardBack(color: string, glyph: string, label: string) {
 const walnutMat = new THREE.MeshStandardMaterial({ color: '#4b2a16', roughness: 0.42, metalness: 0.05 });
 const brassMat = new THREE.MeshStandardMaterial({ color: '#d4a64a', roughness: 0.26, metalness: 0.9 });
 const feltMat = new THREE.MeshStandardMaterial({ color: '#1d4d34', roughness: 1 });
-const coinMat = new THREE.MeshStandardMaterial({ color: '#d9a93a', metalness: 0.9, roughness: 0.28 });
+/** the struck Taler coin (coinModel.ts) in the size and place of the modelled one */
+function detailedCoin(g: THREE.BufferGeometry) {
+  g.computeBoundingBox();
+  const b = g.boundingBox!;
+  const c = coinGeometry((b.max.x - b.min.x) / 2, b.max.y - b.min.y);
+  c.translate((b.max.x + b.min.x) / 2, (b.max.y + b.min.y) / 2, (b.max.z + b.min.z) / 2);
+  return c;
+}
+
+/** the counter rolls slowly and settles softly (no snappy jumps when money comes and goes) */
+const CALM_FLOW = { duration: 1400, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' };
 
 /** tray size (local units, before MONEY_S) */
 const MT = { w: 3.5, d: 1.3, h: 0.1 };
@@ -181,7 +192,7 @@ function MoneyPile({ id, animator, cash, color, az, note, coin, mine }: { id: st
     prevCash.current = cash;
     if (!d) return;
     setDelta((o) => ({ v: d, k: (o?.k ?? 0) + 1 }));
-    const t = setTimeout(() => setDelta(null), 2600);
+    const t = setTimeout(() => setDelta(null), 4200);
     return () => clearTimeout(t);
   }, [cash]);
   const g = trayGeometries();
@@ -211,7 +222,7 @@ function MoneyPile({ id, animator, cash, color, az, note, coin, mine }: { id: st
       // count up / down note by note, quicker for big changes
       const diff = want[d]! - s.cur[d]!;
       if (diff === 0) continue;
-      const next = s.cur[d]! + Math.sign(diff) * (6 + Math.abs(diff) * 3) * dt;
+      const next = s.cur[d]! + Math.sign(diff) * (2.5 + Math.abs(diff) * 1.4) * dt;
       s.cur[d] = diff > 0 ? Math.min(want[d]!, next) : Math.max(want[d]!, next);
       if (d < 4) {
         const n = s.cur[d]!;
@@ -292,7 +303,7 @@ function MoneyPile({ id, animator, cash, color, az, note, coin, mine }: { id: st
       <mesh position={[DISH_X, MT.h + 0.019, 0.02]} rotation={[-Math.PI / 2, 0, 0]} material={feltMat}>
         <circleGeometry args={[0.225, 32]} />
       </mesh>
-      <instancedMesh ref={coins} args={[coin, coinMat, COIN_MAX]} count={0} castShadow receiveShadow frustumCulled={false} />
+      <instancedMesh ref={coins} args={[coin, coinMaterials(), COIN_MAX]} count={0} castShadow receiveShadow frustumCulled={false} />
     </group>
   );
 }

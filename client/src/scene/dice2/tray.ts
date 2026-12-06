@@ -8,10 +8,10 @@ import { BOARD_SIZE, seatSpot } from '../stadtgold/geometry';
 import { TABLE } from '../stadtgold/room/dims';
 
 /** inner half size (along the seat's edge / towards the board), rim height and thickness */
-export const TRAY = { hw: 2.3, hd: 1.55, rim: 0.32, wall: 0.16 } as const;
+export const TRAY = { hw: 2.85, hd: 1.9, rim: 0.34, wall: 0.16 } as const;
 /** centre: this far from the table centre, this far to the side of the seat's money */
-const TRAY_R = BOARD_SIZE / 2 + 2.05;
-const TRAY_SIDE = 5.3;
+const TRAY_R = BOARD_SIZE / 2 + 2.4;
+const TRAY_SIDE = 5.9;
 
 export interface Tray {
   x: number;
@@ -81,3 +81,6 @@ export function trayRest(t: Tray, y: number): THREE.Vector3[] {
     return new THREE.Vector3(x, y, z);
   });
 }
+
+/** set while a player holds the dice in their hand (the free camera then ignores the drag) */
+export const diceHold = { held: false };

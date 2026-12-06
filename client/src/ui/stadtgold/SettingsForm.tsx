@@ -29,7 +29,6 @@ export function SettingsForm({ settings, readOnly, onChange }: Props) {
         readOnly={readOnly}
         onChange={(v) => house({ startingMoney: v })}
       />
-      <SwitchRow id="sg-freebuild" label="Frei bauen" hint="Häuser in beliebiger Reihenfolge – sonst muss jede Straße der Farbgruppe gleich viele Häuser haben." checked={h.freeBuilding ?? false} readOnly={readOnly} onChange={(v) => house({ freeBuilding: v })} />
       <SelectRow
         id="sg-limit"
         label="Zeitlimit"

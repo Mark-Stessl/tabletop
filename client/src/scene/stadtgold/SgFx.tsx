@@ -17,11 +17,11 @@ import { BOARD_META } from './boardMeta';
 import { DECK_TOP_Y } from './SgTable';
 import { cardIndex, drawCardBack, drawCardFace } from './cardArt';
 import { cardReveal } from './cardReveal';
+import { coinGeometry, coinMaterials } from './coinModel';
 
 const MAX_COINS = 48;
 const COIN_R = 0.11;
-const coinGeo = new THREE.CylinderGeometry(COIN_R, COIN_R, 0.025, 20);
-const coinMat = new THREE.MeshStandardMaterial({ color: '#e2b13c', metalness: 0.85, roughness: 0.3 });
+const coinGeo = coinGeometry(COIN_R * 1.25, 0.03);
 
 const ease = (u: number) => u * u * (3 - 2 * u);
 
@@ -191,7 +191,7 @@ export function SgFx({ animator, boardId, lang }: { animator: SgAnimator; boardI
   const h = DECK_SPOTS.chance.d * 0.82;
   return (
     <>
-      <instancedMesh ref={coins} args={[coinGeo, coinMat, MAX_COINS]} count={0} castShadow frustumCulled={false} />
+      <instancedMesh ref={coins} args={[coinGeo, coinMaterials(), MAX_COINS]} count={0} castShadow frustumCulled={false} />
       <DeckCue animator={animator} lang={lang} />
       <KioskSigns boardId={boardId} />
       <group ref={card} visible={false}>
@@ -333,7 +333,8 @@ function questionTexture() {
 /** where a kiosk stands: across its space, in the row of the street lots */
 function kioskSpot(i: number): [number, number] {
   const r = spaceRect(i);
-  const d = Math.abs(BOARD_META.lots['6']![1]!);
+  // the kiosk square fills the whole lot strip, like the station at index 5
+  const d = Math.abs(BOARD_META.lots['5']![1]!);
   return Math.abs(r.cz) > Math.abs(r.cx) ? [r.cx, Math.sign(r.cz) * d] : [Math.sign(r.cx) * d, r.cz];
 }
 
@@ -355,14 +356,14 @@ function KioskSigns({ boardId }: { boardId?: string }) {
     const t = st.clock.elapsedTime;
     refs.current.forEach((g, i) => {
       if (!g) return;
-      g.position.y = PRINT_Y + 1.15 * MODEL_S + Math.sin(t * 1.6 + i * 2) * 0.08;
+      g.position.y = PRINT_Y + 0.95 * MODEL_S + Math.sin(t * 1.6 + i * 2) * 0.08;
       g.scale.setScalar(1 + Math.sin(t * 3.2 + i) * 0.04);
     });
   });
   return (
     <>
       {spots.map(([x, z], i) => (
-        <group key={i} ref={(el) => void (refs.current[i] = el)} position={[x, PRINT_Y + 1.15 * MODEL_S, z]}>
+        <group key={i} ref={(el) => void (refs.current[i] = el)} position={[x, PRINT_Y + 0.95 * MODEL_S, z]}>
           <Billboard>
             <mesh material={mat} renderOrder={4}>
               <planeGeometry args={[0.6 * MODEL_S, 0.75 * MODEL_S]} />

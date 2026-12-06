@@ -254,11 +254,11 @@ function illustration(x: CanvasRenderingContext2D, e: stadtgold.CardEffect | und
       // the tower with a barred window
       x.fillStyle = dark;
       x.fillRect(-56, -60, 112, 140);
-      for (let i = 0; i < 4; i++) x.fillRect(-56 + i * 32, -84, 22, 26);
+      for (let i = 0; i < 4; i++) x.fillRect(-56 + i * 30, -84, 22, 26);
       x.fillStyle = light;
       x.fillRect(-28, -30, 56, 60);
       x.fillStyle = dark;
-      for (let i = 0; i < 4; i++) x.fillRect(-24 + i * 15, -30, 6, 60);
+      for (let i = 0; i < 4; i++) x.fillRect(-27 + i * 16, -30, 6, 60);
       break;
     }
     case 'jailCard': {

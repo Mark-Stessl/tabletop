@@ -7,6 +7,10 @@ import { play } from '../../audio/sound';
 import { EASE_OUT, SPRING } from '../common';
 import { findLegal, type SgCtx } from './ctx';
 import { clock, money, ownable, playerName, spaceName } from './sg';
+import { TokenIcon } from './TokenIcon';
+
+/** soft, unhurried entrances (no snap) */
+const CALM = { type: 'spring', stiffness: 190, damping: 26 } as const;
 
 interface Props {
   ctx: SgCtx;
@@ -118,24 +122,30 @@ export function TurnPanel({ ctx, dice, rolling, turnLeft, onOpenAssets, onRoll, 
   const buySpace = game.pendingBuy !== null ? ownable(board, game.pendingBuy) : null;
 
   return (
-    <div className="sg-turn glass" data-mine={myTurn || undefined} data-phase={game.phase} aria-live="polite">
+    <div className="sg-turn glass" data-mine={myTurn || undefined} data-phase={game.phase} aria-live="polite" style={{ '--pc': cur.color } as React.CSSProperties}>
+      {/* a slow band of light passes over the plate whenever the turn changes hands */}
+      <span key={game.current} className="sg-turn__sweep" aria-hidden />
       <div className="sg-turn__top">
-        <DicePair dice={dice?.dice ?? null} rolling={rolling} />
+        <span className="sg-turn__who" aria-hidden>
+          <TokenIcon token={ctx.seats.find((st) => st.id === game.current)?.token ?? null} color={cur.color} size={38} />
+        </span>
         <div className="sg-turn__text">
+          <span className="sg-turn__eyebrow">{game.phase === 'gameOver' ? 'Ende' : myTurn ? 'Dein Zug' : `Am Zug · ${curName}`}</span>
           <AnimatePresence mode="popLayout" initial={false}>
             <motion.span
               key={status}
               className="sg-turn__status"
-              initial={{ opacity: 0, y: 6, filter: 'blur(2px)' }}
+              initial={{ opacity: 0, y: 8, filter: 'blur(3px)' }}
               animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
-              exit={{ opacity: 0, y: -6, filter: 'blur(2px)', transition: { duration: 0.12 } }}
-              transition={{ duration: 0.2, ease: EASE_OUT }}
+              exit={{ opacity: 0, y: -6, filter: 'blur(3px)', transition: { duration: 0.28, ease: EASE_OUT } }}
+              transition={{ duration: 0.45, ease: EASE_OUT }}
             >
               {status}
             </motion.span>
           </AnimatePresence>
           {sub && <span className="sg-turn__sub">{sub}</span>}
         </div>
+        <DicePair dice={dice?.dice ?? null} rolling={rolling} />
         {turnLeft !== null && (
           <span className="sg-timer" data-low={turnLeft < 10_000 || undefined} title="Zugzeit" aria-label={`Zugzeit ${Math.ceil(turnLeft / 1000)} Sekunden`}>
             {clock(turnLeft)}
@@ -251,9 +261,9 @@ function Btn({
       className={`btn sg-turn__btn ${primary ? 'btn--primary sg-btn-gold' : ghost ? 'btn--ghost' : 'btn--secondary'}`}
       disabled={disabled}
       onClick={onClick}
-      initial={{ opacity: 0, y: 8, scale: 0.97 }}
+      initial={{ opacity: 0, y: 10, scale: 0.98 }}
       animate={{ opacity: 1, y: 0, scale: 1 }}
-      transition={SPRING}
+      transition={CALM}
     >
       {children}
     </motion.button>

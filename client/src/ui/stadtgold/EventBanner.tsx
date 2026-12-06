@@ -11,7 +11,7 @@ import { EASE_OUT } from '../common';
 import { TokenIcon } from './TokenIcon';
 import { TALER } from './sg';
 
-export type BannerKind = 'tax' | 'rent' | 'go' | 'jail' | 'jailFine' | 'bought' | 'bankrupt';
+export type BannerKind = 'tax' | 'rent' | 'go' | 'jail' | 'jailFine' | 'bought' | 'bankrupt' | 'card' | 'pay';
 
 export interface Banner {
   kind: BannerKind;
@@ -24,7 +24,7 @@ export interface Banner {
   token: SgToken | null;
 }
 
-const SHOW_MS = 2600;
+const SHOW_MS = 3800;
 
 /** queue of banners: push() adds one, `node` renders the current one */
 export function useBanners(): { push: (b: Banner) => void; node: ReactNode } {
@@ -50,7 +50,7 @@ function BannerView({ b, onClick }: { b: Banner; onClick: () => void }) {
   // the amount rolls up from zero once the banner is in
   const [shown, setShown] = useState(0);
   useEffect(() => {
-    const t = setTimeout(() => setShown(b.amount ?? 0), 160);
+    const t = setTimeout(() => setShown(b.amount ?? 0), 380);
     return () => clearTimeout(t);
   }, [b.amount]);
   return (
@@ -60,10 +60,10 @@ function BannerView({ b, onClick }: { b: Banner; onClick: () => void }) {
       data-dir={b.dir}
       style={{ '--c': b.color } as React.CSSProperties}
       onClick={onClick}
-      initial={{ opacity: 0, y: -28, scale: 0.92 }}
+      initial={{ opacity: 0, y: -18, scale: 0.97 }}
       animate={{ opacity: 1, y: 0, scale: 1 }}
-      exit={{ opacity: 0, y: -16, scale: 0.96 }}
-      transition={{ type: 'spring', stiffness: 420, damping: 30, opacity: { duration: 0.16, ease: EASE_OUT } }}
+      exit={{ opacity: 0, y: -10, scale: 0.98, transition: { duration: 0.45, ease: EASE_OUT } }}
+      transition={{ type: 'spring', stiffness: 160, damping: 24, opacity: { duration: 0.45, ease: EASE_OUT } }}
     >
       <span className="sg-banner__emblem" aria-hidden>
         <Emblem kind={b.kind} />
@@ -124,6 +124,23 @@ function Emblem({ kind }: { kind: BannerKind }) {
         <svg viewBox="0 0 32 32" {...p}>
           <circle cx="11" cy="16" r="5.5" />
           <path d="M16.5 16H28M24 16v4M27.5 16v3" />
+        </svg>
+      );
+    case 'card':
+      return (
+        <svg viewBox="0 0 32 32" {...p}>
+          <rect x="8" y="4" width="16" height="24" rx="2.5" />
+          <path d="M13.5 12.5a2.5 2.5 0 1 1 3.6 2.2c-.8.4-1.1.9-1.1 1.8v1" />
+          <path d="M16 21.5v.2" />
+        </svg>
+      );
+    case 'pay':
+      return (
+        <svg viewBox="0 0 32 32" {...p}>
+          <ellipse cx="13" cy="22" rx="7" ry="3" />
+          <path d="M6 22v-4c0-1.7 3.1-3 7-3s7 1.3 7 3v4" />
+          <ellipse cx="20" cy="11" rx="7" ry="3" />
+          <path d="M13 11v-0M27 11v4c0 1.4-2 2.5-4.8 2.9" />
         </svg>
       );
     case 'bankrupt':
