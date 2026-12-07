@@ -67,6 +67,8 @@ function smoothDamp(cur: THREE.Vector3, to: THREE.Vector3, vel: THREE.Vector3, t
   }
   return out;
 }
+/** character camera: polar angle of its view (radians from straight down) */
+const FOLLOW_POLAR = 0.95;
 /** length of the opening flight over the city */
 export const INTRO_S = 7;
 /** preview: the board's corner circle, so every angle fits while it turns */
@@ -365,6 +367,14 @@ export function SgCamera({
     // (also while the camera glides along with a walking figure, so any tilt happens softly on the way
     // in and not as a jolt once the figure has landed)
     if (!room || !c || fly.current || freeView) return;
+    // character camera: fixed generous limits, so moving on to another figure (another player's turn,
+    // their dice) never pushes the camera out or tilts it
+    if (view === 'follow') {
+      c.minDistance = Math.min(c.minDistance, dist * 0.08);
+      c.maxDistance = dist * zoom[1];
+      c.maxPolarAngle = Math.min(maxPolar, FOLLOW_POLAR + 0.12);
+      return;
+    }
     const polar = c.getPolarAngle();
     const az = c.getAzimuthalAngle();
     const prev = lastAngles.current;
@@ -416,7 +426,7 @@ export function SgCamera({
     }
     c.maxDistance = Math.max(0.5, Math.min(dist * zoom[1], tMax));
     // the closest zoom is the one seen from straight above; lower angles tilt up when zooming past theirs
-    const floorMin = freeView ? FLY_D * 0.5 : view === 'follow' ? dist * 0.08 : dist * zoom[0];
+    const floorMin = freeView ? FLY_D * 0.5 : dist * zoom[0];
     c.minDistance = Math.min(Math.max(floorMin, rangeAt(minPolar)[0]), c.maxDistance);
   });
 
@@ -435,7 +445,10 @@ export function SgCamera({
     if (view === 'follow' || view === 'mine') {
       const p = view === 'mine' ? minePos?.() : followPos?.();
       const tTo = p ? new THREE.Vector3(p.x, TARGET_Y, p.z) : c.target.clone();
-      startFly(tTo.clone().add(camera.position.clone().sub(c.target).setLength(dist * 0.16)), tTo);
+      const o = new THREE.Spherical().setFromVector3(camera.position.clone().sub(c.target));
+      o.radius = dist * 0.16;
+      o.phi = Math.min(o.phi, FOLLOW_POLAR);
+      startFly(tTo.clone().add(new THREE.Vector3().setFromSpherical(o)), tTo);
       return;
     }
     const pose = cameraPresetPose(view, { azimuth, target, fitDist: dist, defaultPolar: Math.PI / 2 - elev, room });
@@ -793,8 +806,10 @@ export function SgCamera({
         const want = dist * 0.13;
         c.minDistance = Math.min(c.minDistance, want);
         sph.setFromVector3(off);
-        // only the distance changes: the viewing angle stays as it is (no swing when the figure lands)
+        // a pleasant three-quarter view from above, never a grazing one along the board; it settles
+        // during the walk and is kept afterwards (no swing when the figure lands)
         sph.radius += (want - sph.radius) * k * 0.8;
+        if (sph.phi > FOLLOW_POLAR) sph.phi += (FOLLOW_POLAR - sph.phi) * k * 0.6;
         camera.position.copy(c.target).add(off.setFromSpherical(sph));
       }
     } else followVel.set(0, 0, 0);
