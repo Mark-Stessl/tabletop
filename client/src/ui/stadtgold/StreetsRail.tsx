@@ -30,15 +30,26 @@ export function StreetsRail({ ctx }: { ctx: SgCtx }) {
       /* private mode */
     }
   };
+  const [pulled, setPulled] = useState<number | null>(null);
   const { game, board, myId, lang } = ctx;
   if (!myId) return null;
   const owned = stadtgold.ownedSpaces(game, myId);
   const groups = groupOrder(board)
     .map((k) => {
       const all = board.spaces.filter((s) => stadtgold.isOwnable(s) && groupKey(board, s.index) === k).length;
-      return { key: k, all, spaces: owned.filter((i) => groupKey(board, i) === k) };
+      const every = board.spaces.filter((s) => stadtgold.isOwnable(s) && groupKey(board, s.index) === k).map((s) => s.index);
+      return { key: k, all, every, spaces: owned.filter((i) => groupKey(board, i) === k) };
     })
     .filter((g) => g.spaces.length);
+  // pressing a card pulls it out of the file, then its full card opens
+  const pick = (i: number) => {
+    play('click');
+    setPulled(i);
+    setTimeout(() => {
+      ctx.inspect(i);
+      setPulled(null);
+    }, 260);
+  };
 
   return (
     <AnimatePresence initial={false} mode="wait">
@@ -62,34 +73,49 @@ export function StreetsRail({ ctx }: { ctx: SgCtx }) {
           {groups.length === 0 ? (
             <p className="sg-rail__empty">Noch nichts gekauft – halte auf einer freien Straße und schlag zu.</p>
           ) : (
-            <ul className="sg-rail__list">
+            <ul className="sg-rail__list sg-file">
               {groups.map((g) => (
-                <li key={g.key} className="sg-rail__group">
-                  <span className="sg-rail__group-name">
+                <li key={g.key} className="sg-file__group">
+                  <span className="sg-file__label">
                     {groupLabel(board, g.key)}
                     <span className={g.spaces.length === g.all ? 'sg-rail__full' : 'sg-rail__part'}>
                       {g.spaces.length}/{g.all}
                     </span>
                   </span>
-                  {g.spaces.map((i) => {
+                  {g.every.map((i) => {
+                    const mine = g.spaces.includes(i);
                     const lvl = game.buildings[i] ?? 0;
-                    const mort = !!game.mortgaged[i];
+                    const mort = mine && !!game.mortgaged[i];
                     return (
-                      <button
+                      <motion.button
                         key={i}
                         type="button"
-                        className="sg-rail__item"
+                        className="sg-file__card"
+                        data-mine={mine || undefined}
                         data-mortgaged={mort || undefined}
                         style={{ '--sw': spaceColor(board, i) } as React.CSSProperties}
-                        onClick={() => (play('click'), ctx.inspect(i))}
+                        onClick={() => pick(i)}
+                        whileHover={pulled === null ? { y: -5, rotate: -0.6 } : undefined}
+                        animate={pulled === i ? { x: 46, y: -10, rotate: -4, scale: 1.04 } : { x: 0, y: 0, rotate: 0, scale: 1 }}
+                        transition={{ type: 'spring', stiffness: 520, damping: 32 }}
+                        aria-label={spaceName(board, i, lang) + (mine ? ' – gehört dir' : '')}
                       >
-                        <span className="sg-rail__swatch" aria-hidden />
-                        <span className="sg-rail__name">{spaceName(board, i, lang)}</span>
-                        <span className="sg-rail__build" aria-label={lvl === 5 ? 'Hotel' : `${lvl} Häuser`}>
-                          {lvl === 5 ? <i className="sg-rail__hotel" /> : Array.from({ length: lvl }, (_, k) => <i key={k} className="sg-rail__house" />)}
-                        </span>
+                        <span className="sg-file__band" aria-hidden />
+                        <span className="sg-file__name">{spaceName(board, i, lang)}</span>
+                        {mine && lvl > 0 && (
+                          <span className="sg-rail__build" aria-label={lvl === 5 ? 'Hotel' : lvl + ' Häuser'}>
+                            {lvl === 5 ? <i className="sg-rail__hotel" /> : Array.from({ length: lvl }, (_, k) => <i key={k} className="sg-rail__house" />)}
+                          </span>
+                        )}
                         {mort && <span className="sg-rail__mort">Hyp.</span>}
-                      </button>
+                        <span className="sg-file__mark" aria-hidden>
+                          {mine && (
+                            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="#fff" strokeWidth="3.4" strokeLinecap="round" strokeLinejoin="round">
+                              <path d="M5 12.5l4.5 4.5L19 7.5" />
+                            </svg>
+                          )}
+                        </span>
+                      </motion.button>
                     );
                   })}
                 </li>

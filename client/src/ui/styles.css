@@ -10412,3 +10412,95 @@ p {
   text-shadow: 0 1px 0 rgba(0, 0, 0, 0.6);
 }
 .sg-game .sg-free-guide__show:hover { color: #fff3c9; transform: translateY(-1px); }
+
+/* ---- Meine Straßen as a card file: parchment index cards with a colour band, stacked in a walnut drawer ---- */
+.sg-game .sg-rail {
+  width: 270px;
+  border: 0;
+  border-radius: 12px;
+  background: linear-gradient(90deg, #3a2213, #5a3720 6%, #4a2c19 50%, #5a3720 94%, #3a2213);
+  box-shadow: inset 0 2px 0 rgba(255, 220, 170, 0.18), inset 0 -6px 12px rgba(0, 0, 0, 0.45), 0 4px 0 #1f1109, 0 18px 36px -18px rgba(0, 0, 0, 0.85);
+}
+.sg-game .sg-rail__head {
+  border-bottom: 2px solid #2a170b;
+  background: linear-gradient(180deg, #6a4327, #4a2c19);
+}
+.sg-file {
+  padding: 8px 10px 12px !important;
+}
+.sg-file__group + .sg-file__group {
+  margin-top: 10px;
+}
+.sg-file__label {
+  display: flex;
+  justify-content: space-between;
+  padding: 0 4px 4px;
+  font: 800 10.5px/1.2 var(--font-display);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: rgba(247, 217, 138, 0.75);
+}
+.sg-file__card {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 46px;
+  margin-top: -6px;
+  padding: 14px 10px 8px 12px;
+  border: 0;
+  border-radius: 7px 7px 4px 4px;
+  background:
+    radial-gradient(120% 80% at 20% 0%, rgba(255, 255, 255, 0.45), transparent 60%),
+    linear-gradient(180deg, #f6ecd5, #e9dab8);
+  color: #2b1d10;
+  text-align: left;
+  cursor: pointer;
+  box-shadow: 0 -1px 0 rgba(255, 255, 255, 0.6) inset, 0 3px 0 #b99f72, 0 6px 10px -4px rgba(0, 0, 0, 0.55);
+}
+.sg-file__label + .sg-file__card {
+  margin-top: 0;
+}
+.sg-file__band {
+  position: absolute;
+  left: 8px;
+  right: 8px;
+  top: 5px;
+  height: 6px;
+  border-radius: 3px;
+  background: var(--sw);
+  box-shadow: inset 0 -1px 0 rgba(0, 0, 0, 0.2);
+}
+.sg-file__name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font: 700 15px/1.2 Georgia, 'Times New Roman', serif;
+}
+.sg-file__card:not([data-mine]) .sg-file__name {
+  color: rgba(43, 29, 16, 0.55);
+}
+.sg-file__mark {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  border: 2px solid #2b1d10;
+}
+.sg-file__card[data-mine] .sg-file__mark {
+  border-color: #1f6e35;
+  background: radial-gradient(circle at 35% 30%, #4fc46a, #22843d);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
+}
+.sg-file__card[data-mortgaged] {
+  background: repeating-linear-gradient(-45deg, rgba(200, 70, 59, 0.12) 0 6px, transparent 6px 12px), linear-gradient(180deg, #f6ecd5, #e9dab8);
+}
+.sg-file__card:focus-visible {
+  outline: 2px solid #ffd98a;
+  outline-offset: 2px;
+}

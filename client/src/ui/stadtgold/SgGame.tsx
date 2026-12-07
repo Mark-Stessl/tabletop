@@ -84,6 +84,11 @@ export function SgGame({ room, sg, sgError, myId, isHost, hostTab, onAction, onA
   const [rolling, setRolling] = useState(false);
   const [card, setCard] = useState<DrawnCard | null>(null);
   const pendingCard = useRef<DrawnCard | null>(null);
+  /** >0 while my drawn card has not been opened yet: the deferred queue stops at CARD_HOLD (counts idle retries) */
+  const cardHold = useRef(0);
+  const myIdRef = useRef(myId);
+  myIdRef.current = myId;
+  const flushRef = useRef<(force?: boolean) => void>(() => {});
   useEffect(
     () =>
       cardReveal.subscribe((deck, cardId) => {
@@ -91,6 +96,8 @@ export function SgGame({ room, sg, sgError, myId, isHost, hostTab, onAction, onA
         if (!p || p.deck !== deck || p.cardId !== cardId) return;
         pendingCard.current = null;
         setCard(p);
+        // my card is open: what it caused may follow now
+        if (p.player === myIdRef.current) (cardHold.current = 0), timers.current.push(setTimeout(() => flushRef.current(), 50));
       }),
     [],
   );
@@ -201,12 +208,16 @@ export function SgGame({ room, sg, sgError, myId, isHost, hostTab, onAction, onA
     if (animatingRef.current && !force) return;
     // everything up to my own waiting card shows now; what the card caused waits until I have drawn it
     const q = queue.current;
-    const stop = cardReveal.waiting ? q.indexOf(CARD_HOLD) : -1;
+    // safety: if the card never shows (the scene skipped ahead), let go after a few idle retries
+    if (cardHold.current > 0 && !cardReveal.waiting && !animatingRef.current) cardHold.current++;
+    if (cardHold.current > 10) cardHold.current = 0;
+    const stop = cardHold.current > 0 ? q.indexOf(CARD_HOLD) : -1;
     const run = stop >= 0 ? q.slice(0, stop) : q.filter((f) => f !== CARD_HOLD);
     queue.current = stop >= 0 ? q.slice(stop) : [];
     if (stop >= 0) timers.current.push(setTimeout(() => flush(force), 800));
     run.forEach((f) => f());
   }, []);
+  flushRef.current = flush;
   const defer = useCallback(
     (f: () => void) => {
       queue.current.push(f);
@@ -315,6 +326,7 @@ export function SgGame({ room, sg, sgError, myId, isHost, hostTab, onAction, onA
           // someone else's card opens only when the 3D card has been pulled and flies over (cardReveal),
           // never earlier; mine waits behind my click, with a late fallback
           if (ev.player === myId) {
+            cardHold.current = 1;
             queue.current.push(CARD_HOLD);
             defer(() => {
               if (pendingCard.current !== drawn) return;

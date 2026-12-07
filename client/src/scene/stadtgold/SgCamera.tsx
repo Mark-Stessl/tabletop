@@ -55,7 +55,7 @@ function clearOfBuildings(p: THREE.Vector3): boolean {
   return moved;
 }
 /** how low (polar angle) the camera swings while it follows a walking figure: a cinematic street view */
-const ARRIVE_POLAR = 1.1;
+const ARRIVE_POLAR = 1.22;
 /** preview: the board's corner circle, so every angle fits while it turns */
 const ORBIT_POINTS: Vec3[] = Array.from({ length: 16 }, (_, i) => {
   const a = (i / 16) * Math.PI * 2;
@@ -395,7 +395,7 @@ export function SgCamera({
     }
     c.maxDistance = Math.max(0.5, Math.min(dist * zoom[1], tMax));
     // the closest zoom is the one seen from straight above; lower angles tilt up when zooming past theirs
-    const floorMin = freeView ? FLY_D * 0.5 : dist * zoom[0];
+    const floorMin = freeView ? FLY_D * 0.5 : view === 'follow' ? dist * 0.08 : dist * zoom[0];
     c.minDistance = Math.min(Math.max(floorMin, rangeAt(minPolar)[0]), c.maxDistance);
   });
 
@@ -414,7 +414,7 @@ export function SgCamera({
     if (view === 'follow' || view === 'mine') {
       const p = view === 'mine' ? minePos?.() : followPos?.();
       const tTo = p ? new THREE.Vector3(p.x, TARGET_Y, p.z) : c.target.clone();
-      startFly(tTo.clone().add(camera.position.clone().sub(c.target).setLength(dist * 0.26)), tTo);
+      startFly(tTo.clone().add(camera.position.clone().sub(c.target).setLength(dist * 0.13)), tTo);
       return;
     }
     const pose = cameraPresetPose(view, { azimuth, target, fitDist: dist, defaultPolar: Math.PI / 2 - elev, room });
@@ -683,7 +683,7 @@ export function SgCamera({
       if (mover) {
         const off = camera.position.clone().sub(c.target);
         // close behind the figure, like a camera crew walking along
-        const want = dist * 0.2;
+        const want = dist * 0.1;
         c.minDistance = Math.min(c.minDistance, want);
         sph.setFromVector3(off);
         sph.radius += (want - sph.radius) * k * 0.8;
@@ -720,7 +720,7 @@ export function SgCamera({
       zoomSpeed={0.6}
       minPolarAngle={minPolar}
       maxPolarAngle={maxPolar}
-      minDistance={freeView ? FLY_D * 0.5 : dist * zoom[0]}
+      minDistance={freeView ? FLY_D * 0.5 : view === 'follow' ? dist * 0.08 : dist * zoom[0]}
       maxDistance={dist * zoom[1]}
       autoRotate={autoRotate || cinematic}
       autoRotateSpeed={autoRotate ? 0.35 : 0.22}
