@@ -668,8 +668,9 @@ const SHOW_SPEED: Record<string, number> = { slow: 1.45, normal: 1, fast: 0.6 };
  * walk, a drawn card being read, money notices), plus a short human pause, before a bot acts.
  * Rough on purpose: a little too long is fine, acting before the figure has arrived is not.
  */
-/** the clients' opening flight over the city (SgCamera INTRO_S, 7 s) plus the flight to the shared tray */
-export const INTRO_MS = 9000;
+/** the clients' loading screen (a few seconds), the opening flight over the city (SgCamera INTRO_S, 7 s)
+ * and the flight to the shared tray */
+export const INTRO_MS = 12_000;
 /** client: the shared tray stays in view 2.5 s after the roll for who starts (SgScene) */
 export const START_LOOK_MS = 2800;
 

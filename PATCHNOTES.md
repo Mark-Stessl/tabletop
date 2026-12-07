@@ -2,6 +2,15 @@
 
 Newest first. Big patches have their own block, small ones a single line.
 
+## `v1.4.0` · 2026-12-07 · Stadtgold: Glitches und Ladebildschirm
+
+- Figuren stehen auf den Ecken (Start, Gefängnis, Rastplatz, Polizei) auf dem gepflasterten Weg statt halb darin
+- Die Gleise der Stadt enden hinter den Bahnhöfen: keine Reisenden mehr auf den Schienen vor dem Westbahnhof
+- Hütteldorf: Bahnsteige neben den Gleisen statt darauf, kürzere Fußgängerbrücke, das Besitzerschild steht frei
+- Varieté: das rote Band läuft unter den Fenstern, nicht mehr durch sie
+- Reisende und Laternen bei den Bahnhöfen halten Abstand zum Schild
+- Ladebildschirm, bis die Stadt fertig geladen ist, danach startet der Flug über die Stadt flüssig
+
 ## `v1.3.0` · 2026-12-07 · Stadtgold: Eine Stadt für alle
 
 - Die österreichischen Gebäude (Kaffeehaus, Gemeindebau, Oper, Dom, Bahnhöfe …) stehen jetzt auf dem normalen Brett, der Schalter Klassisch / Detailreich ist weg

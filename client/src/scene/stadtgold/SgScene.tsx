@@ -8,7 +8,7 @@
 
 import { Suspense, useEffect, useLayoutEffect, useMemo, useReducer, useRef } from 'react';
 import { trayAt } from '../dice2/tray';
-import { Canvas, useFrame } from '@react-three/fiber';
+import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { SG_COLORS, SG_TOKENS, type SgSeat, type SgToken, type stadtgold } from '@tabletop/shared';
 import type { SgSceneProps } from './contract';
 import { SPEED_FACTOR, SgAnimator, truthFrom, type Truth } from './animator';
@@ -50,6 +50,24 @@ export function SgScene(props: SgSceneExtraProps) {
       <SceneContent {...props} />
     </Canvas>
   );
+}
+
+/** Once everything above it has loaded: compiles every shader up front, then reports ready after a few
+ * drawn frames, so the loading screen fades out onto a scene that already runs smoothly. */
+function SceneReady({ onReady }: { onReady?: () => void }) {
+  const { gl, scene, camera } = useThree();
+  const frames = useRef(-1);
+  const cb = useRef(onReady);
+  cb.current = onReady;
+  useEffect(() => {
+    gl.compile(scene, camera);
+    frames.current = 0;
+  }, [gl, scene, camera]);
+  useFrame(() => {
+    if (frames.current < 0 || frames.current > 4) return;
+    if (++frames.current === 4) cb.current?.();
+  });
+  return null;
 }
 
 /** Advances the timeline; mounted before tokens/dice so it runs first each frame. */
@@ -97,6 +115,7 @@ function SceneContent({
   cameraNonce,
   introNonce = 0,
   cinematic,
+  onReady,
 }: SgSceneExtraProps) {
   const truth: Truth = useMemo(() => truthFrom(game, seats), [game, seats]);
 
@@ -240,6 +259,7 @@ function SceneContent({
         <SgPiggy animator={animator} />
         <SgLandmarks animator={animator} boardId={game?.boardId} focusPos={followPos} />
         <SgTable animator={animator} game={game} colors={colors} lang={lang} myId={myId ?? null} />
+        <SceneReady onReady={onReady} />
       </Suspense>
       <SgDice
         animator={animator}

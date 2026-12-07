@@ -18,7 +18,7 @@ import {
   BOARD_SIZE,
   JAIL_INDEX,
   PIGGY_SLOT,
-  PRINT_Y,
+  standY,
   SPACE_W,
   arrangeOnSpace,
   fromViewer,
@@ -669,7 +669,7 @@ export class SgAnimator {
       const assign = this.assignSlots(g.ids, pts, radii);
       g.ids.forEach((id, i) => {
         const [x, z] = pts[assign[i]];
-        out.set(id, { pos: [x, PRINT_Y, z], yaw: this.idleYaw(x, z), scale });
+        out.set(id, { pos: [x, standY(g.space), z], yaw: this.idleYaw(x, z), scale });
       });
     }
     return out;
@@ -1040,7 +1040,7 @@ export class SgAnimator {
         spans++;
         if (occupied.has(s)) continue;
         const [x, z] = lanePoint(s);
-        touch.push({ p: [x, PRINT_Y, z], spans });
+        touch.push({ p: [x, standY(s), z], spans });
         spans = 0;
       }
       touch.push({ p: r.pos, spans: spans + 1 });
@@ -1064,7 +1064,7 @@ export class SgAnimator {
       const pts: Vec3[] = [start];
       for (const s of passed) {
         const [x, z] = lanePoint(s);
-        pts.push([x, PRINT_Y, z]);
+        pts.push([x, standY(s), z]);
       }
       pts.push(r.pos);
       const track = buildTrack(pts, rad, maxLiftFor(prof.locomotion), obstacles, true);

@@ -85,9 +85,12 @@ export function SgGame({ room, sg, sgError, myId, isHost, hostTab, onAction, onA
       game.players.every((p) => p.position === 0) &&
       !Object.keys(game.startRolls ?? {}).length,
   );
-  const [introNonce] = useState(() => (introOn ? 1 : 0));
+  // a loading screen covers the scene until it has loaded and drawn its first frames; the flight starts then
+  const [ready, setReady] = useState(false);
+  const onSceneReady = useCallback(() => setReady(true), []);
+  const introNonce = ready && introOn ? 1 : 0;
   useEffect(() => {
-    if (!introOn) return;
+    if (!introOn || !ready) return;
     const end = setTimeout(() => setIntroOn(false), 7000);
     const skip = () => setTimeout(() => setIntroOn(false), 600);
     window.addEventListener('pointerdown', skip, { once: true });
@@ -97,7 +100,7 @@ export function SgGame({ room, sg, sgError, myId, isHost, hostTab, onAction, onA
       window.removeEventListener('pointerdown', skip);
       window.removeEventListener('keydown', skip);
     };
-  }, [introOn]);
+  }, [introOn, ready]);
   const [assetsFor, setAssetsFor] = useState<string>(myId ?? game.players[0]!.id);
   const [editor, setEditor] = useState<{ initial: TradeDraft | null } | null>(null);
   const [sentSeq, setSentSeq] = useState(-1);
@@ -176,7 +179,7 @@ export function SgGame({ room, sg, sgError, myId, isHost, hostTab, onAction, onA
     document.addEventListener('visibilitychange', onVis);
     return () => document.removeEventListener('visibilitychange', onVis);
   }, [clearBanners]);
-  const canRoll = myRollDue && !introOn && !cardReveal.waiting && !busy && !throwing && !announce && !animatingNow && !card && !hand && !banners.busy && !!findLegal(legal, 'roll');
+  const canRoll = myRollDue && ready && !introOn && !cardReveal.waiting && !busy && !throwing && !announce && !animatingNow && !card && !hand && !banners.busy && !!findLegal(legal, 'roll');
 
   // ---- sending ----
   const act = useCallback(
@@ -631,6 +634,7 @@ export function SgGame({ room, sg, sgError, myId, isHost, hostTab, onAction, onA
           cameraView={cam.view}
           cameraNonce={cam.n}
           introNonce={introNonce}
+          onReady={onSceneReady}
           cinematic={false}
         />
       </div>
@@ -762,7 +766,25 @@ export function SgGame({ room, sg, sgError, myId, isHost, hostTab, onAction, onA
       <AnimatePresence>{hand && <HandPanel key="hand" ctx={shownCtx} onClose={() => setHand(false)} />}</AnimatePresence>
 
       <AnimatePresence>
-        {introOn && (
+        {!ready && (
+          <motion.div
+            key="loading"
+            className="sg-loading"
+            role="status"
+            exit={{ opacity: 0, transition: { duration: 0.8, ease: EASE_OUT } }}
+          >
+            <span className="sg-loading__eyebrow">Willkommen in</span>
+            <strong className="sg-loading__title">Stadtgold</strong>
+            <span className="sg-loading__bar" aria-hidden>
+              <span />
+            </span>
+            <span className="sg-loading__line">Die Stadt wird aufgebaut …</span>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      <AnimatePresence>
+        {introOn && ready && (
           <motion.div
             key="intro"
             className="sg-intro"

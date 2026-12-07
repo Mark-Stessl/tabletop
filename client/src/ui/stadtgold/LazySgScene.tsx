@@ -2,7 +2,7 @@
 
 import { lazy, Suspense } from 'react';
 import type { SgSceneProps } from '../../scene/stadtgold/contract';
-import { SceneBoundary, SceneLoading } from '../LazyScene';
+import { SceneBoundary } from '../LazyScene';
 
 const SgSceneImpl = lazy(() => import('../../scene/stadtgold/SgScene').then((m) => ({ default: m.SgScene })));
 const SgBoardPreviewImpl = lazy(() => import('../../scene/stadtgold/SgScene').then((m) => ({ default: m.SgBoardPreview })));
@@ -11,7 +11,6 @@ export function LazySgScene(props: SgSceneProps) {
   const fallback = <div className="scene-fallback">3D-Ansicht nicht verfügbar</div>;
   return (
     <SceneBoundary fallback={fallback}>
-      <SceneLoading />
       <Suspense fallback={null}>
         <SgSceneImpl {...props} />
       </Suspense>

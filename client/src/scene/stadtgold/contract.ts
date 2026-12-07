@@ -56,6 +56,8 @@ export interface SgSceneProps {
   cameraNonce?: number;
   /** changes when the opening flight over the city should play (0 = none) */
   introNonce?: number;
+  /** called once the scene has loaded and drawn its first frames (the loading screen can go) */
+  onReady?: () => void;
   /** slow automatic orbit */
   cinematic?: boolean;
 }

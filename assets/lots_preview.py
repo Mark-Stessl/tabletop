@@ -611,7 +611,7 @@ def st_west():
     # clock on a pole, taxis, travellers with suitcases
     MT.cyl(-0.7, 0.3, 0, 0.006, 0.28, C['iron'], seg=8); PT.cyl(-0.7, 0.3, 0.28, 0.035, 0.012, C['white'], seg=20, rx=math.pi / 2)
     for k in range(10):
-        x = -0.55 + k * 0.12; person(x, 0.28 + 0.05 * (k % 3)); PT.box(x + 0.02, 0.28 + 0.05 * (k % 3), 0, 0.02, 0.01, 0.03, rng.choice([C['red'], C['navy'], C['dark']]))
+        x = -0.55 + k * 0.12; person(x, 0.07 + 0.05 * (k % 3)); PT.box(x + 0.02, 0.07 + 0.05 * (k % 3), 0, 0.02, 0.01, 0.03, rng.choice([C['red'], C['navy'], C['dark']]))
     car(-0.35, -0.12, 0, C['gold']); car(0.35, -0.12, 0, C['gold'])
     tree(0.75, 0.25, 0.8)
 
@@ -619,9 +619,9 @@ def st_huetteldorf():
     """Hütteldorf: a suburban station at the edge of the Wienerwald: long butterfly canopies over
     two island platforms, a footbridge with stair towers, a small station building, a red-white
     S-Bahn and the hills with trees behind"""
-    tracks(0.95, LW + 0.4, 2, 0.32)
-    for py in (0.78, 1.12):
-        S.box(0, py, 0, LW + 0.2, 0.14, 0.04, C['concrete']); PT.box(0, py - 0.068, 0.04, LW + 0.2, 0.006, 0.002, C['white'])
+    tracks(1.14, LW + 0.4, 2, 0.32)   # tracks at 0.98 and 1.30: the island platform between, a side platform in front
+    for py, pw in ((0.8, 0.12), (1.14, 0.2)):
+        S.box(0, py, 0, LW + 0.2, pw, 0.04, C['concrete']); PT.box(0, py - pw / 2 + 0.002, 0.04, LW + 0.2, 0.006, 0.002, C['white'])
         for k in range(9):
             x = -0.8 + k * 0.2
             MT.cyl(x, py, 0.04, 0.006, 0.12, C['steel'], seg=8)
@@ -630,16 +630,16 @@ def st_huetteldorf():
             MT.prism([(-0.88, 0, 0), (0.88, 0, 0), (0.88, 0.09, 0.02), (-0.88, 0.09, 0.02)], [(-0.88, 0, 0.006), (0.88, 0, 0.006), (0.88, 0.09, 0.026), (-0.88, 0.09, 0.026)], C['zinc'])
         for k in range(3): PT.box(-0.5 + k * 0.5, py, 0.1, 0.12, 0.012, 0.03, C['navy'])
         for k in range(4): person(-0.6 + k * 0.38, py + 0.02)
-    train(-0.2, 0.95 - 0.16, 3, C['trainW'], C['cityR'], 0.85)
+    train(-0.2, 1.3, 3, C['trainW'], C['cityR'], 0.85)
     # footbridge over the tracks with glass stair towers
-    with face(0.62, 0.95):
-        MT.box(0, 0, 0.32, 0.1, 0.8, 0.012, C['steel'])
-        for sx in (-1, 1): G.box(sx * 0.05, 0, 0.332, 0.004, 0.8, 0.05, C['glassL'])
-        MT.box(0, 0, 0.382, 0.12, 0.8, 0.008, C['zinc'])
-        for py in (-0.38, 0.0, 0.38):
+    with face(0.62, 0.97):   # from the side platform over the front track to the island platform
+        MT.box(0, 0, 0.32, 0.1, 0.46, 0.012, C['steel'])
+        for sx in (-1, 1): G.box(sx * 0.05, 0, 0.332, 0.004, 0.46, 0.05, C['glassL'])
+        MT.box(0, 0, 0.382, 0.12, 0.46, 0.008, C['zinc'])
+        for py in (-0.17, 0.17):
             G.box(0, py, 0.04, 0.1, 0.1, 0.28, C['glassL']); MT.box(0, py, 0.32, 0.12, 0.12, 0.012, C['steel'])
     # station building: plastered with a clock and the name, a bike rack, a bus
-    with face(-0.35, 0.3):
+    with face(-0.35, 0.46):
         P.box(0, 0.12, 0, 0.6, 0.24, FL * 2.8, C['plasterW'])
         S.box(0, -0.004, 0, 0.604, 0.012, 0.03, C['stone2'])
         for k in range(5): win(-0.24 + k * 0.12, 0.03, 0.06, 0.08, 'plain', C['white']) if k != 2 else door(0, 0.08, 0.12, C['glass'], lamp=False)
@@ -651,7 +651,7 @@ def st_huetteldorf():
         PT.cyl(0, -0.006, FL * 2.1, 0.034, 0.008, C['white'], seg=20, rx=math.pi / 2)
         PT.box(0, -0.011, FL * 2.1, 0.003, 0.002, 0.026, C['dark']); PT.box(0.008, -0.011, FL * 2.1 + 0.006, 0.018, 0.002, 0.003, C['dark'])
         hip(R, 0, 0.12, FL * 2.8, 0.64, 0.28, 0.1, C['roofT'])
-    for k in range(6): MT.box(0.15 + k * 0.03, 0.3, 0, 0.004, 0.06, 0.04, C['steel'])
+    for k in range(6): MT.box(0.15 + k * 0.03, 0.62, 0, 0.004, 0.06, 0.04, C['steel'])   # bike rack (the owner sign stands at the front)
     with face(0.38, 0.0):
         PT.box(0, 0, 0.012, 0.5, 0.1, 0.11, C['cityR']); G.box(0, -0.051, 0.06, 0.46, 0.002, 0.05, C['glass']); PT.box(0, 0, 0.122, 0.48, 0.09, 0.006, C['white'])
     # the Wienerwald behind
@@ -681,7 +681,7 @@ def st_handelskai():
         G.box(0.45, 0.06, 0, 0.12, 0.12, 0.7, C['glassL']); MT.box(0.45, 0.06, 0.7, 0.14, 0.14, 0.02, C['steel'])
         for k in range(10): S.box(-0.5 - k * 0.0, -0.05 + k * 0.03, k * 0.04, 0.12, 0.04, 0.04, C['concrete'])
     for k in range(8): person(-0.5 + k * 0.14, 0.4 + 0.06 * (k % 2))
-    for x in (-0.7, 0.7): lamp(x, 0.2, 0.26)
+    for x in (-0.7, 0.7): lamp(x, 0.08, 0.26)
     car(0.3, -0.12, 0, C['red']); car(-0.4, -0.12, math.pi, C['navy'])
     for k in range(3): MT.box(-0.6 + k * 0.6, 1.55, 0.0, 0.3, 0.08, 0.03, C['white']) if False else None
 
@@ -718,7 +718,7 @@ def st_hbf():
         S.box(0, 0, 0, 0.06, 0.06, 0.62, C['white'])
         PT.cyl(0, -0.031, 0.54, 0.028, 0.004, C['white'], seg=20, rx=math.pi / 2); PT.box(0, -0.034, 0.54, 0.002, 0.002, 0.022, C['dark']); PT.box(0.008, -0.034, 0.545, 0.016, 0.002, 0.002, C['dark'])
         text('HBF', 0, -0.034, 0.44, 0.028, C['navy'])
-    for k in range(12): x = -0.6 + k * 0.1; person(x, 0.32 + 0.06 * (k % 3))
+    for k in range(12): x = -0.6 + k * 0.1; person(x, 0.36 + 0.05 * (k % 3))
     for k in range(4): car(-0.5 + k * 0.34, -0.12, 0, C['gold'] if k % 2 else C['white'])
     for x in (-0.6, 0.0, 0.5): tree(x, 0.18, 0.6)
 
@@ -963,8 +963,7 @@ def s18_variete():
                 with face(math.cos(ang) * 0.2, math.sin(ang) * 0.2, ang + math.pi / 2):
                     win(0, FL * f + 0.03, 0.05, 0.08, 'cap', C['white'])
         R.sph(0, 0, FL * 4, 0.2, C['copper'], sz=0.8, seg=20); MT.cyl(0, 0, FL * 4 + 0.15, 0.004, 0.1, C['gold'], seg=6)
-        PT.cyl(0, 0, FL * 1.4, 0.21, 0.1, C['redD'], seg=24)
-        vtext('BAR', 0.0, -0.215, FL * 2.6, 0.04, C['lamp']) if False else None
+        PT.cyl(0, 0, FL * 0.88, 0.21, 0.04, C['redD'], seg=24)
     mansard(R, -0.2, y0 + 0.4, FL * 4 + 0.012, 1.0, 0.8, 0.12, 0.05, C['roofS'], flat=C['zinc'])
     # merry-go-round
     with face(0.45, 0.4):

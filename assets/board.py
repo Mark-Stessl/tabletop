@@ -23,7 +23,7 @@ rd = random.Random(99)
 COLL = []; LOTS = {}; LOT_PARTS = []; AUD = []
 REAL_ROOF = {}; REAL_TOP = {}   # detailed board: roof meshes per lot part, the top of every new building
 LP = None
-if REAL:   # the street / station designs
+if DETAIL:   # the street / station designs
     import importlib.util, os
     _here = os.path.dirname(os.path.abspath(sys.argv[sys.argv.index('--python') + 1]))
     _sp = importlib.util.spec_from_file_location('lots_preview', os.path.join(_here, 'lots_preview.py'))
@@ -428,7 +428,7 @@ for tx, ty in ((-PL + 0.5, PL - 0.5), (PL - 0.5, -PL + 0.5)):
         tree(plain, tx + (q - 1) * 0.35, ty - (q - 1) * 0.35, TOP + 0.02, 1.4)
 for s in range(4):
     frame(Matrix.Rotation(-s * math.pi / 2, 4, 'Z'))
-    y_in, y_out = -PL - 0.35, -IN + 0.02
+    y_in, y_out = -PL - 0.35, (edges[1] + 0.02 if DETAIL else -IN + 0.02)   # detailed: the station building has its own tracks, the line ends behind it
     L = y_in - y_out; ym = (y_in + y_out) / 2
     plain.box(0, ym, TOP, c1 - c0, L, 0.015, C['concrete2'])
     for tx in (-0.22, 0.22):
@@ -732,7 +732,7 @@ def real_lot(i, lcx, p0, p1, pw, station):
     T = plain.M @ Matrix.Translation((lcx, p0, TOP + 0.02)) @ loc
     keep = lambda vs: (lambda cx, cy: cy >= cut and cy <= LP.LD + 0.05 and abs(cx) <= LP.LW / 2 + 0.05)(
         (min(v.co.x for v in vs) + max(v.co.x for v in vs)) / 2, (min(v.co.y for v in vs) + max(v.co.y for v in vs)) / 2)
-    roof = REAL_ROOF.setdefault((i, 'own'), B())
+    roof = REAL_ROOF.setdefault((i, 'own'), B()) if EXPORT else plain
     to = {'plaster': plain, 'stone': plain, 'roof': roof, 'glass': glass, 'lit': glow, 'metal': metal, 'paint': plain,
           'cloth': plain, 'ground': plain, 'cobble': plain, 'leaf': plain, 'glow': glow}
     top = [TOP + 0.3]
@@ -792,7 +792,8 @@ def space(i):
             lot_box(i, lcx, (p0 + 0.42 + p1) / 2, pw / 2, (p1 - p0 - 0.42) / 2, REAL_TOP.get(i, TOP + 0.02 + 0.5 + rank * 0.11 + 0.25))
         elif i in OWNED:
             n = OWNED[i]
-            owned_building(lcx, p0 + 0.42, p1, pw, list(GROUP).index(i) // 3)
+            if DETAIL: real_lot(i, lcx, p0, p1, pw, False)
+            else: owned_building(lcx, p0 + 0.42, p1, pw, list(GROUP).index(i) // 3)
             if n == 5:
                 hotel(lcx, p0 + 0.28, min(1.0, pw / 0.7))
             for q in range(n if n < 5 else 0):
@@ -812,6 +813,7 @@ def space(i):
             else: lot_part(i, 'own', st_own)
             lot_part(i, 'site', lambda: site(lcx, p0 + 0.14, p1, pw, i))
             lot_box(i, lcx, (p0 + p1) / 2, pw / 2, (p1 - p0) / 2, REAL_TOP.get(i, TOP + 0.36))
+        elif DETAIL: real_lot(i, lcx, p0, p1, pw, True)
         else: st_own()
         # level crossing on the ring road (the game prints the field: none there)
         for tx in ((-0.22, 0.22) if not EXPORT else ()):

@@ -25,7 +25,6 @@ room with its own look, smooth enough to play every day. All games and looks are
 - [ ] Stadtgold: check the new buildings, roofs and plaster in the game (Mark)
 - [ ] Stadtgold: the terraces, café tables and market stalls in front of the street buildings are cut off (the houses stand there); find a place for them
 - [ ] Stadtgold: buildings on the half-size corner lots look squeezed; give them their own narrower designs
-- [ ] Stadtgold: Viennese old-town blocks (dormers, mansards) in the city's outer ring instead of only towers — preview first
 - [ ] Stadtgold: real baked textures for the city instead of shader patterns
 - [ ] Check every game on a phone (375–390 px) and with 7–8 players
 

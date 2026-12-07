@@ -414,6 +414,13 @@ export function clampToRing(x: number, z: number, margin = 0.12): Vec2 {
   return [cx, cz];
 }
 
+/** the corners' paved way stands this high on the print (assets/board.py corner(): z = TOP + 0.036, 0.006 thick) */
+export const CORNER_WAY = 0.042 * MODEL_S;
+/** the height a figure stands at on a space: the print, or the paved way on a corner */
+export function standY(index: number): number {
+  return isCorner(index) ? PRINT_Y + CORNER_WAY : PRINT_Y;
+}
+
 /** Is world (x, z) on the board (for hop clearance: the surface there is the print, not the table)? */
 export function surfaceY(x: number, z: number): number {
   const b = BOARD_SIZE / 2 + 0.02;
