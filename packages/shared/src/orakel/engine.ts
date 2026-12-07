@@ -8,7 +8,9 @@
 // - The next card of the deck is turned up for trump: a suit is trump; a Narr means no trump; an
 //   Orakel lets the dealer pick a suit. In the last round every card is dealt: no trump.
 // - Bids, one after another from the dealer's left, the dealer last: how many tricks you will take.
-//   The bids of a round may never add up to the number of cards dealt (someone always misses).
+//   Together the bids must reach at least the number of cards dealt: the dealer, bidding last, has
+//   to bid at least the tricks still missing (exactly equal is allowed).
+// - Round 1 is played blind: nobody sees a card of their hand until it is played.
 // - Tricks: the player left of the dealer leads, then whoever took the last trick. You must follow
 //   the led suit if you can; an Orakel or a Narr may always be played. The first card that is not a
 //   Narr sets the led suit; if that is an Orakel, anything may follow.
@@ -52,6 +54,11 @@ const DECK = makeDeck();
 export const cardById = (id: number): Card => DECK[id]!;
 
 export const roundsFor = (players: number) => Math.floor(DECK_SIZE / players);
+
+/** rounds played blind: hands stay face down until a card is played */
+export const isBlind = (round: number) => round === 1;
+/** the card id a blind player sends to play their (unseen) card */
+export const BLIND_CARD = -1;
 
 /** How long the table animates events (ms), shared so the host's bots wait for it. */
 export const OR_ANIM = {
@@ -244,12 +251,12 @@ export function trickWinner(trick: Play[], trump: Suit | null): number {
   return 0; // only Narren
 }
 
-/** The bid the dealer (last bidder) may not make, or null for anyone else. */
-export function forbiddenBid(s: State): number | null {
-  if (s.phase !== 'bid' || s.current !== s.dealer) return null;
+/** The lowest bid the current player may make: 0, except for the dealer (last bidder), who must
+ *  bring the bids up to at least the round's card count. */
+export function minBid(s: State): number {
+  if (s.phase !== 'bid' || s.current !== s.dealer) return 0;
   const sum = s.players.reduce((a, p) => a + (p.bid ?? 0), 0);
-  const f = s.round - sum;
-  return f >= 0 ? f : null;
+  return Math.max(0, s.round - sum);
 }
 
 export function scoreFor(bid: number, tricks: number): number {
@@ -277,7 +284,8 @@ export function applyAction(prev: State, playerId: string, a: Action, rng: Rng):
   if (a.type === 'bid') {
     if (s.phase !== 'bid') return { error: 'ILLEGAL', message: 'Jetzt wird nicht angesagt.' };
     if (!Number.isInteger(a.bid) || a.bid < 0 || a.bid > s.round) return { error: 'ILLEGAL', message: 'Ungültige Ansage.' };
-    if (forbiddenBid(prev) === a.bid) return { error: 'ILLEGAL', message: `Die Ansagen dürfen nicht ${s.round} ergeben.` };
+    const min = minBid(prev);
+    if (a.bid < min) return { error: 'ILLEGAL', message: `Es fehlen noch ${min} Stich${min === 1 ? '' : 'e'}: sag mindestens ${min} an.` };
     s.players = s.players.map((p, i) => (i === s.current ? { ...p, bid: a.bid } : p));
     events.push({ type: 'bid', player: me.id, bid: a.bid });
     if (s.current === s.dealer) {
@@ -289,7 +297,7 @@ export function applyAction(prev: State, playerId: string, a: Action, rng: Rng):
 
   if (a.type === 'play') {
     if (s.phase !== 'play') return { error: 'ILLEGAL', message: 'Jetzt wird nicht gespielt.' };
-    const card = me.hand.find((c) => c.id === a.card);
+    const card = a.card === BLIND_CARD && isBlind(s.round) ? me.hand.find((c) => canPlay(me.hand, s.trick, c)) : me.hand.find((c) => c.id === a.card);
     if (!card || !canPlay(me.hand, s.trick, card)) return { error: 'ILLEGAL', message: 'Du musst die ausgespielte Farbe bedienen.' };
     s.players = s.players.map((p, i) => (i === s.current ? { ...p, hand: p.hand.filter((c) => c.id !== card.id) } : p));
     s.trick = [...s.trick, { player: me.id, card }];
@@ -349,12 +357,16 @@ export interface View {
   dealer: number;
   current: number;
   players: ViewPlayer[];
-  /** the viewer's own hand ([] for a non-player) */
+  /** the viewer's own hand ([] for a non-player, and in a blind round) */
   hand: Card[];
-  /** ids of the hand's cards the viewer may play now (empty unless it is their turn to play) */
+  /** a blind round: the hand is face down (`hidden` cards); play one with BLIND_CARD */
+  blind: boolean;
+  hidden: number;
+  /** ids of the hand's cards the viewer may play now (empty unless it is their turn to play);
+   *  [BLIND_CARD] in a blind round */
   playable: number[];
-  /** the bid the viewer may not make (they are the dealer and bid last), else null */
-  forbidden: number | null;
+  /** the lowest bid the viewer may make now (the dealer must bring the bids up to the round) */
+  minBid: number;
   trumpCard: Card | null;
   trump: Suit | null;
   trick: Play[];
@@ -367,6 +379,7 @@ export interface View {
 export function viewFor(s: State, viewerId: string | null): View {
   const mine = s.players.find((p) => p.id === viewerId);
   const myTurn = !!mine && s.players[s.current] === mine;
+  const blind = isBlind(s.round) && s.phase !== 'gameOver';
   return {
     phase: s.phase,
     round: s.round,
@@ -374,9 +387,11 @@ export function viewFor(s: State, viewerId: string | null): View {
     dealer: s.dealer,
     current: s.current,
     players: s.players.map((p) => ({ id: p.id, name: p.name, sign: p.sign, count: p.hand.length, bid: p.bid, tricks: p.tricks, score: p.score, history: p.history })),
-    hand: mine ? [...mine.hand] : [],
-    playable: myTurn && s.phase === 'play' ? mine!.hand.filter((c) => canPlay(mine!.hand, s.trick, c)).map((c) => c.id) : [],
-    forbidden: myTurn ? forbiddenBid(s) : null,
+    hand: mine && !blind ? [...mine.hand] : [],
+    blind,
+    hidden: mine && blind ? mine.hand.length : 0,
+    playable: myTurn && s.phase === 'play' ? (blind ? [BLIND_CARD] : mine!.hand.filter((c) => canPlay(mine!.hand, s.trick, c)).map((c) => c.id)) : [],
+    minBid: myTurn ? minBid(s) : 0,
     trumpCard: s.trumpCard,
     trump: s.trump,
     trick: s.trick,
@@ -391,7 +406,7 @@ export function viewFor(s: State, viewerId: string | null): View {
 export function eventsFor(events: GameEvent[], viewerId: string | null, s: State): GameEvent[] {
   const mine = s.players.find((p) => p.id === viewerId);
   // a 'dealt' always comes last in its action, so the state's hand is exactly what was dealt
-  return events.map((e) => (e.type === 'dealt' && mine && e.round === s.round ? { ...e, hand: [...mine.hand] } : e));
+  return events.map((e) => (e.type === 'dealt' && mine && e.round === s.round && !isBlind(e.round) ? { ...e, hand: [...mine.hand] } : e));
 }
 
 // ---------- bot ----------
@@ -410,11 +425,10 @@ function strength(c: Card, trump: Suit | null, players: number): number {
 
 export function botBid(s: State): number {
   const p = s.players[s.current]!;
-  const est = p.hand.reduce((a, c) => a + strength(c, s.trump, s.players.length), 0);
-  let bid = Math.max(0, Math.min(s.round, Math.round(est)));
-  const f = forbiddenBid(s);
-  if (f === bid) bid = est >= bid && bid < s.round ? bid + 1 : bid > 0 ? bid - 1 : bid + 1;
-  return bid;
+  // blind: no peeking at the own hand; one card among n players rarely takes the trick
+  const est = isBlind(s.round) ? s.round / s.players.length : p.hand.reduce((a, c) => a + strength(c, s.trump, s.players.length), 0);
+  const bid = Math.max(0, Math.min(s.round, Math.round(est)));
+  return Math.max(bid, minBid(s));
 }
 
 export function botTrump(s: State): Suit {
@@ -453,6 +467,6 @@ export function botPlay(s: State): number {
 export function botAction(s: State): Action | null {
   if (s.phase === 'trump') return { type: 'trump', seq: s.seq, suit: botTrump(s) };
   if (s.phase === 'bid') return { type: 'bid', seq: s.seq, bid: botBid(s) };
-  if (s.phase === 'play') return { type: 'play', seq: s.seq, card: botPlay(s) };
+  if (s.phase === 'play') return { type: 'play', seq: s.seq, card: isBlind(s.round) ? BLIND_CARD : botPlay(s) };
   return null;
 }

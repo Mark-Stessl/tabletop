@@ -307,7 +307,6 @@ function Sweep({ players, meIdx, sweep }: { players: OrScenePlayer[]; meIdx: num
 }
 
 const DECK_AT = new THREE.Vector3(0.3, TOP, -0.16);
-const TRUMP_AT = new THREE.Vector3(0.2, TOP + 0.001, -0.18);
 
 function Deck({ players, round, trumpCard, dealKey }: { players: number; round: number; trumpCard: Card | null; dealKey: number }) {
   const left = Math.max(0, orakel.DECK_SIZE - players * round);
@@ -328,7 +327,8 @@ function Deck({ players, round, trumpCard, dealKey }: { players: number; round: 
         </group>
       )}
       {trumpCard && (
-        <Flying key={`${dealKey}:${trumpCard.id}`} from={DECK_AT.clone().setY(TOP + h + 0.01)} to={TRUMP_AT} rotFrom={0.12} rotTo={-0.18} ms={520} delay={500}>
+        // the turned-up card lies face up on top of the stack (no cards are drawn during a round)
+        <Flying key={`${dealKey}:${trumpCard.id}`} from={DECK_AT.clone().setY(TOP + h + 0.01)} to={DECK_AT.clone().setY(TOP + h + 0.0015)} rotFrom={0.12} rotTo={0.12 - 0.32} ms={520} delay={500}>
           <CardMesh card={trumpCard} />
         </Flying>
       )}

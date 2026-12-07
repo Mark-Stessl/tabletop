@@ -5,7 +5,8 @@ import {
   botAction,
   canPlay,
   createGame,
-  forbiddenBid,
+  BLIND_CARD,
+  minBid,
   isError,
   makeDeck,
   NARR,
@@ -23,7 +24,7 @@ const c = (suit: Card['suit'], rank: number, id = 0): Card => ({ id, suit, rank 
 const orakel = (id = 52): Card => ({ id, suit: null, rank: ORAKEL });
 const narr = (id = 56): Card => ({ id, suit: null, rank: NARR });
 const plays = (...cards: Card[]): Play[] => cards.map((card, i) => ({ player: `p${i}`, card }));
-const seats = (n: number) => Array.from({ length: n }, (_, i) => ({ id: `p${i}`, name: `P${i}`, sign: 'moon' }));
+const seats = (n: number) => Array.from({ length: n }, (_, i) => ({ id: `p${i}`, name: `P${i}`, sign: 'aries' }));
 
 function act(s: State, a: Parameters<typeof applyAction>[2], rng = createRng(1)): State {
   const r = applyAction(s, s.players[s.current]!.id, a, rng);
@@ -90,19 +91,32 @@ describe('bids and scoring', () => {
     expect(scoreFor(1, 3)).toBe(-20);
     expect(scoreFor(3, 1)).toBe(-20);
   });
-  it('the dealer may not make the bids add up to the round', () => {
+  it('the first bidders may bid 0; the dealer must bid at least the missing tricks', () => {
     let { state: s } = createGame(seats(3), createRng(5));
     if (s.phase === 'trump') s = act(s, { type: 'trump', seq: s.seq, suit: 'wald' });
-    // round 1: two players bid 0, the dealer may not bid 1
+    expect(s.current).not.toBe(s.dealer);
+    expect(minBid(s)).toBe(0);
+    expect(viewFor(s, s.players[s.current]!.id).minBid).toBe(0);
+    // round 1: two players bid 0, the dealer must bid 1
     s = act(s, { type: 'bid', seq: s.seq, bid: 0 });
     s = act(s, { type: 'bid', seq: s.seq, bid: 0 });
     expect(s.current).toBe(s.dealer);
-    expect(forbiddenBid(s)).toBe(1);
-    const r = applyAction(s, s.players[s.current]!.id, { type: 'bid', seq: s.seq, bid: 1 }, createRng(1));
+    expect(minBid(s)).toBe(1);
+    expect(viewFor(s, s.players[s.dealer]!.id).minBid).toBe(1);
+    const r = applyAction(s, s.players[s.current]!.id, { type: 'bid', seq: s.seq, bid: 0 }, createRng(1));
     expect(isError(r)).toBe(true);
-    s = act(s, { type: 'bid', seq: s.seq, bid: 0 });
+    s = act(s, { type: 'bid', seq: s.seq, bid: 1 });
     expect(s.phase).toBe('play');
     expect(s.current).toBe((s.dealer + 1) % 3);
+  });
+  it('the dealer may bid more than the missing tricks, and anything once they are reached', () => {
+    let { state: s } = createGame(seats(3), createRng(5));
+    if (s.phase === 'trump') s = act(s, { type: 'trump', seq: s.seq, suit: 'wald' });
+    s = act(s, { type: 'bid', seq: s.seq, bid: 1 });
+    s = act(s, { type: 'bid', seq: s.seq, bid: 0 });
+    expect(minBid(s)).toBe(0);
+    s = act(s, { type: 'bid', seq: s.seq, bid: 1 });
+    expect(s.phase).toBe('play');
   });
   it('rejects actions out of turn and stale seqs', () => {
     const { state: s } = createGame(seats(3), createRng(5));
@@ -113,12 +127,28 @@ describe('bids and scoring', () => {
 });
 
 describe('views', () => {
-  it('shows only the own hand', () => {
-    const { state } = createGame(seats(4), createRng(2));
-    const v = viewFor(state, 'p1');
-    expect(v.hand).toEqual(state.players[1]!.hand);
+  it('round 1 is blind: nobody sees their card, it is played face down', () => {
+    let { state: s } = createGame(seats(4), createRng(2));
+    const v = viewFor(s, 'p1');
+    expect(v.blind).toBe(true);
+    expect(v.hand).toEqual([]);
+    expect(v.hidden).toBe(1);
     expect(JSON.stringify(v)).not.toContain('"deck"');
     expect(v.players.every((p) => p.count === 1)).toBe(true);
+    while (s.phase !== 'play') s = act(s, botAction(s)!);
+    const who = s.players[s.current]!;
+    expect(viewFor(s, who.id).playable).toEqual([BLIND_CARD]);
+    const card = who.hand[0]!;
+    s = act(s, { type: 'play', seq: s.seq, card: BLIND_CARD });
+    expect(s.trick[0]!.card).toEqual(card);
+  });
+  it('from round 2 on the own hand is shown, and only that', () => {
+    let { state: s } = createGame(seats(4), createRng(2));
+    while (s.round === 1) s = act(s, botAction(s)!);
+    const v = viewFor(s, 'p1');
+    expect(v.blind).toBe(false);
+    expect(v.hand).toEqual(s.players[1]!.hand);
+    expect(v.hidden).toBe(0);
   });
 });
 
@@ -133,8 +163,8 @@ describe('a whole game of bots', () => {
         const r = applyAction(s, s.players[s.current]!.id, a, rng);
         if (isError(r)) throw new Error(`${r.message} in round ${s.round}`);
         s = r.state;
-        // bids never add up to the round
-        if (s.phase === 'play' && s.trick.length === 0 && s.trickNo === 0) expect(s.players.reduce((x, p) => x + (p.bid ?? 0), 0)).not.toBe(s.round);
+        // bids always reach at least the round
+        if (s.phase === 'play' && s.trick.length === 0 && s.trickNo === 0) expect(s.players.reduce((x, p) => x + (p.bid ?? 0), 0)).toBeGreaterThanOrEqual(s.round);
       }
       expect(s.phase).toBe('gameOver');
       expect(s.round).toBe(roundsFor(n));

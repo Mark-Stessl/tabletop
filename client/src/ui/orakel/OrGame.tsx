@@ -12,7 +12,7 @@ import { CrownIcon, EASE_OUT, HostChip, SPRING } from '../common';
 import { LeaveButton } from '../Game';
 import { GameLoading, SceneBoundary, useSceneReady } from '../LazyScene';
 import { useOrTable } from './useOrTable';
-import { OrCard, cardLabel } from './OrCard';
+import { OrCard, OrCardBack, cardLabel } from './OrCard';
 import { OrakelOrb, SIGN_COLOR, SignIcon, SUIT_COLOR, SUIT_LABEL, SuitIcon, type OrSuit } from './OrIcons';
 
 type View = orakel.View;
@@ -79,7 +79,7 @@ export function OrGame({ or, error, myId, isHost, hostTab, onAction, onAgain, on
     // a new turn of mine (not every card of the same trick... each action of mine is its own turn)
     shownTurn.current = turnKey;
     play('yourTurn');
-    const sub = v.phase === 'bid' ? 'Sag deine Stiche an' : v.phase === 'trump' ? 'Wähle die Trumpffarbe' : v.trick.length ? 'Spiel eine Karte' : 'Du spielst aus';
+    const sub = v.phase === 'bid' ? (v.blind ? 'Sag blind an – du siehst deine Karte nicht' : 'Sag deine Stiche an') : v.phase === 'trump' ? 'Wähle die Trumpffarbe' : v.blind ? 'Spiel deine verdeckte Karte' : v.trick.length ? 'Spiel eine Karte' : 'Du spielst aus';
     show('Du bist dran!', sub, me ? SIGN_COLOR[me.sign] : undefined);
     // only when my turn begins
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -94,6 +94,8 @@ export function OrGame({ or, error, myId, isHost, hostTab, onAction, onAgain, on
       show(`Trumpf: ${SUIT_LABEL[e.suit]}`, `${nameOf(e.player)} ${e.player === myId ? 'hast' : 'hat'} gewählt`, SUIT_COLOR[e.suit]);
     } else if (e.type === 'dealt' && e.round > 1 && !e.trumpCard) {
       show('Letzte Runde', 'Alle Karten verteilt – kein Trumpf');
+    } else if (e.type === 'dealt' && orakel.isBlind(e.round)) {
+      show('Blinde Runde', 'Niemand sieht seine Karte – sag trotzdem an');
     }
     // only when a new event is shown
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -104,13 +106,14 @@ export function OrGame({ or, error, myId, isHost, hostTab, onAction, onAgain, on
   if (v.phase === 'gameOver') status = 'Spiel vorbei';
   else if (soonMine) status = 'Gleich bist du dran …';
   else if (v.phase === 'trump') status = myTurn ? 'Ein Orakel liegt oben – wähle die Trumpffarbe' : `${cur?.name} wählt Trumpf …`;
-  else if (v.phase === 'bid') status = myTurn ? 'Wie viele Stiche holst du?' : `${cur?.name} sagt an …`;
+  else if (v.phase === 'bid') status = myTurn ? (v.minBid > 0 ? `Es fehlen noch ${v.minBid} Stich${v.minBid === 1 ? '' : 'e'} – sag mindestens ${v.minBid} an` : v.blind ? 'Blind: wie viele Stiche holst du?' : 'Wie viele Stiche holst du?') : `${cur?.name} sagt an …`;
   else if (myTurn) {
     const led = orakel.ledSuit(v.trick);
-    status = v.trick.length === 0 ? 'Du spielst aus' : led ? `Bediene ${orakel.SUIT_NAMES[led]} – wenn du kannst` : 'Spiel eine beliebige Karte';
+    status = v.blind ? 'Deck deine Karte auf' : v.trick.length === 0 ? 'Du spielst aus' : led ? `Bediene ${orakel.SUIT_NAMES[led]} – wenn du kannst` : 'Spiel eine beliebige Karte';
   } else status = `${cur?.name} spielt …`;
 
   const hand = v.hand.filter((c) => c.id !== pendingCard);
+  const hidden = pendingCard === orakel.BLIND_CARD ? Math.max(0, v.hidden - 1) : v.hidden;
   const playable = new Set(canAct && v.phase === 'play' ? v.playable : []);
   const bidSum = v.players.reduce((a, p) => a + (p.bid ?? 0), 0);
   const allBid = v.players.every((p) => p.bid !== null);
@@ -126,7 +129,8 @@ export function OrGame({ or, error, myId, isHost, hostTab, onAction, onAgain, on
   const standings = [...v.players].sort((a, b) => b.score - a.score);
 
   return (
-    <div className="or-game" data-my-turn={canAct || undefined}>
+    <div className="or-game" data-my-turn={canAct || undefined} style={{ ['--me' as string]: me ? SIGN_COLOR[me.sign] : '#e9c77b' }}>
+      <div className="or-turnglow" aria-hidden />
       <div className="or-game__scene">
         <SceneBoundary fallback={<div className="scene-fallback">3D-Ansicht nicht verfügbar</div>}>
           <Suspense fallback={null}>
@@ -151,39 +155,43 @@ export function OrGame({ or, error, myId, isHost, hostTab, onAction, onAgain, on
       {/* ---- top bar ---- */}
       <header className="or-top">
         <div className="or-top__start">
-          <LeaveButton onLeave={onLeave} confirm={v.phase !== 'gameOver'} />
-          <span className="or-top__logo" aria-hidden>
-            <OrakelOrb />
-          </span>
-          <span className="or-top__title">Orakel</span>
-        </div>
-        <div className="or-top__chips">
-          <span className="or-chip">
-            Runde <NumberFlow value={v.round} /> / {v.rounds}
-          </span>
-          <span className="or-chip or-chip--trump" style={{ ['--tc' as string]: v.trump ? SUIT_COLOR[v.trump] : '#9aa6c8' }}>
-            {v.trump ? (
-              <>
-                <i className="or-chip__ico">
-                  <SuitIcon suit={v.trump as OrSuit} />
-                </i>
-                Trumpf · {SUIT_LABEL[v.trump as OrSuit]}
-              </>
-            ) : v.phase === 'trump' ? (
-              'Trumpf wird gewählt'
-            ) : (
-              'Kein Trumpf'
-            )}
-          </span>
-        </div>
-        <div className="or-top__end">
           <button className="or-ghost" onClick={() => setRules(true)}>
             Regeln
           </button>
+          <span className="or-chip">
+            Runde <NumberFlow value={v.round} /> / {v.rounds}
+          </span>
+        </div>
+        <div className="or-top__end">
           {hostTab && <HostChip />}
           <SoundToggle />
+          <LeaveButton onLeave={onLeave} confirm={v.phase !== 'gameOver'} />
         </div>
       </header>
+
+      {/* ---- trump sigil: which colour is trump ---- */}
+      <AnimatePresence mode="popLayout" initial={false}>
+        <motion.div
+          key={v.trump ?? (v.phase === 'trump' ? 'choosing' : 'none')}
+          className="or-trump"
+          data-none={!v.trump || undefined}
+          style={{ ['--tc' as string]: v.trump ? SUIT_COLOR[v.trump] : '#9aa6c8' }}
+          initial={{ opacity: 0, scale: 0.7, rotate: -20 }}
+          animate={{ opacity: 1, scale: 1, rotate: 0 }}
+          exit={{ opacity: 0, scale: 0.8 }}
+          transition={{ type: 'spring', duration: 0.6, bounce: 0.35 }}
+          aria-label={v.trump ? `Trumpf: ${SUIT_LABEL[v.trump as OrSuit]}` : 'Kein Trumpf'}
+        >
+          <span className="or-trump__sigil">
+            {v.trump ? <SuitIcon suit={v.trump as OrSuit} /> : <span className="or-trump__q">{v.phase === 'trump' ? '?' : '–'}</span>}
+          </span>
+          <span className="or-trump__text">
+            <small>Trumpf</small>
+            <b>{v.trump ? SUIT_LABEL[v.trump as OrSuit] : v.phase === 'trump' ? 'wird gewählt' : 'keiner'}</b>
+          </span>
+        </motion.div>
+      </AnimatePresence>
+
 
       {/* ---- score table ---- */}
       <aside className="or-score" aria-label="Punktestand">
@@ -231,18 +239,30 @@ export function OrGame({ or, error, myId, isHost, hostTab, onAction, onAgain, on
 
       {/* ---- turn panel: status + bid / trump choice ---- */}
       <section className="or-turn" data-mine={canAct || soonMine || undefined}>
+        <AnimatePresence initial={false}>
+          {canAct && (
+            <motion.span key="me" className="or-turn__badge" initial={{ opacity: 0, y: 8, scale: 0.9 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: 4 }} transition={{ type: 'spring', duration: 0.45, bounce: 0.35 }}>
+              {me && (
+                <i>
+                  <SignIcon sign={me.sign} />
+                </i>
+              )}
+              Du bist dran
+            </motion.span>
+          )}
+        </AnimatePresence>
         <p className="or-turn__status">{status}</p>
         <AnimatePresence initial={false}>
           {canAct && v.phase === 'bid' && (
             <motion.div key="bid" className="or-bids" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 6 }} transition={{ duration: 0.22, ease: EASE_OUT }}>
               {Array.from({ length: v.round + 1 }, (_, n) => {
-                const banned = v.forbidden === n;
+                const banned = n < v.minBid;
                 return (
                   <motion.button
                     key={n}
                     className="or-bid"
                     disabled={banned}
-                    title={banned ? `Die Ansagen dürfen zusammen nicht ${v.round} ergeben` : `${n} Stich${n === 1 ? '' : 'e'}`}
+                    title={banned ? `Es fehlen noch ${v.minBid} Stiche – mindestens ${v.minBid} ansagen` : `${n} Stich${n === 1 ? '' : 'e'}`}
                     whileTap={{ scale: 0.92 }}
                     onClick={() => {
                       play('click');
@@ -281,8 +301,32 @@ export function OrGame({ or, error, myId, isHost, hostTab, onAction, onAgain, on
 
       {/* ---- my hand ---- */}
       {me && (
-        <div className="or-hand" aria-label="Deine Karten">
+        <div className="or-hand" aria-label="Deine Karten" data-live={(canAct && v.phase === 'play') || undefined}>
           <AnimatePresence initial={false}>
+            {Array.from({ length: hidden }, (_, i) => {
+              const ok = playable.has(orakel.BLIND_CARD);
+              return (
+                <motion.button
+                  key={`blind-${v.round}-${i}`}
+                  className="or-hand__card"
+                  data-playable={ok || undefined}
+                  disabled={!ok}
+                  aria-label="Verdeckte Karte ausspielen"
+                  initial={{ opacity: 0, y: 60 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -120, scale: 0.8, transition: { duration: 0.25 } }}
+                  transition={{ type: 'spring', duration: 0.45, bounce: 0.2 }}
+                  whileHover={ok ? { y: -18 } : undefined}
+                  onClick={() => {
+                    if (!ok) return;
+                    setPendingCard(orakel.BLIND_CARD);
+                    act({ type: 'play', seq: latest.seq, card: orakel.BLIND_CARD });
+                  }}
+                >
+                  <OrCardBack />
+                </motion.button>
+              );
+            })}
             {fan.map(({ c, rot, lift }, i) => {
               const ok = playable.has(c.id);
               return (
@@ -306,7 +350,7 @@ export function OrGame({ or, error, myId, isHost, hostTab, onAction, onAgain, on
                     act({ type: 'play', seq: latest.seq, card: c.id });
                   }}
                 >
-                  <OrCard card={c} />
+                  <OrCard card={c} trump={!!v.trump && c.suit === v.trump} />
                 </motion.button>
               );
             })}
@@ -415,7 +459,8 @@ function OrRules({ onClose }: { onClose: () => void }) {
           <li>60 Karten: 1–13 in Wald, Stern, Feuer und Sonne, dazu 4 Orakel und 4 Narren.</li>
           <li>In Runde 1 bekommt jeder 1 Karte, in Runde 2 zwei, und so weiter – bis alle Karten verteilt sind.</li>
           <li>Die nächste Karte bestimmt Trumpf. Ein Narr: kein Trumpf. Ein Orakel: der Geber wählt die Farbe.</li>
-          <li>Reihum sagt jeder an, wie viele Stiche er holt. Die Ansagen dürfen zusammen nie die Kartenzahl der Runde ergeben.</li>
+          <li>Runde 1 ist blind: niemand sieht seine Karte, bis sie ausgespielt ist.</li>
+          <li>Reihum sagt jeder an, wie viele Stiche er holt. Zusammen müssen die Ansagen mindestens die Kartenzahl der Runde erreichen: wer zuletzt ansagt (der Geber), muss die fehlenden Stiche mindestens ansagen – genau gleich ist erlaubt.</li>
           <li>Ausgespielte Farbe bedienen, wenn du kannst. Orakel und Narr darfst du immer spielen.</li>
           <li>Das erste Orakel holt den Stich, sonst der höchste Trumpf, sonst die höchste Karte der ausgespielten Farbe. Nur Narren: der erste Narr.</li>
           <li>Genau getroffen: 20 Punkte + 10 pro Stich. Daneben: −10 pro Stich Abstand.</li>

@@ -10919,7 +10919,7 @@ p {
   background: rgba(30, 44, 96, 0.75);
 }
 
-/* ---- lobby: star map ---- */
+/* ---- lobby: tarot spread of the zodiac ---- */
 .screen--or {
   z-index: 2;
 }
@@ -10927,151 +10927,43 @@ p {
   position: relative;
   isolation: isolate;
   color: #e6ecff;
+  gap: 18px;
 }
 .orl__sky {
   position: fixed;
   inset: 0;
   z-index: -1;
+  overflow: hidden;
   background:
-    radial-gradient(60% 50% at 35% 45%, rgba(58, 98, 200, 0.28), transparent 70%),
-    radial-gradient(40% 40% at 80% 20%, rgba(150, 90, 220, 0.16), transparent 70%),
-    linear-gradient(180deg, #070b1f, #0b1433 60%, #0a0f26);
+    radial-gradient(1px 1px at 12% 18%, #fff8, transparent),
+    radial-gradient(1px 1px at 72% 12%, #fff9, transparent),
+    radial-gradient(1.5px 1.5px at 88% 46%, #fffa, transparent),
+    radial-gradient(1px 1px at 33% 76%, #fff7, transparent),
+    radial-gradient(1.5px 1.5px at 58% 88%, #fff8, transparent),
+    radial-gradient(1px 1px at 6% 62%, #fff6, transparent),
+    radial-gradient(70% 55% at 50% 110%, rgba(150, 90, 220, 0.3), transparent 70%),
+    radial-gradient(60% 45% at 50% 30%, rgba(58, 98, 200, 0.22), transparent 70%),
+    linear-gradient(180deg, #08091f, #120c2c 55%, #0b0a1f);
+}
+.orl__aurora {
+  position: absolute;
+  inset: -20%;
+  background: conic-gradient(from 0deg at 50% 60%, transparent 0 20%, rgba(233, 199, 123, 0.08) 28%, transparent 36% 60%, rgba(120, 150, 255, 0.1) 70%, transparent 80%);
+  filter: blur(40px);
+  animation: orl-aurora 40s linear infinite;
+}
+@keyframes orl-aurora {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .orl__aurora {
+    animation: none;
+  }
 }
 .orl .lobby__top {
-  width: min(1120px, 100%);
-}
-.orl__layout {
-  width: min(1120px, 100%);
-  display: grid;
-  grid-template-columns: minmax(0, 1.25fr) minmax(300px, 400px);
-  gap: 28px;
-  align-items: center;
-  flex: 1;
-}
-.orl__map {
-  position: relative;
-  width: 100%;
-  max-width: 680px;
-  aspect-ratio: 1;
-  justify-self: center;
-}
-.orl__svg {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  overflow: visible;
-}
-.orl__twinkle {
-  fill: #e8eeff;
-  animation: orl-twinkle 4s ease-in-out infinite;
-}
-@keyframes orl-twinkle {
-  0%,
-  100% {
-    opacity: 0.25;
-  }
-  50% {
-    opacity: 0.9;
-  }
-}
-.orl__ring {
-  fill: none;
-  stroke: rgba(233, 199, 123, 0.28);
-  stroke-width: 1.5;
-  stroke-dasharray: 2 8;
-}
-.orl__ring--inner {
-  stroke: rgba(150, 180, 255, 0.18);
-  stroke-dasharray: none;
-}
-.orl__orb {
-  transform-origin: 500px 500px;
-  animation: orl-orb 6s ease-in-out infinite;
-}
-@keyframes orl-orb {
-  0%,
-  100% {
-    transform: translateY(0);
-  }
-  50% {
-    transform: translateY(-8px);
-  }
-}
-.orl__seat {
-  position: absolute;
-  transform: translate(-50%, -50%);
-  display: grid;
-  place-items: center;
-}
-.orl__star {
-  position: relative;
-  display: grid;
-  justify-items: center;
-  gap: 4px;
-}
-.orl__sign {
-  display: grid;
-  place-items: center;
-  width: 42px;
-  height: 42px;
-  padding: 8px;
-  border-radius: 50%;
-  background: radial-gradient(circle, rgba(10, 16, 40, 0.95), rgba(10, 16, 40, 0.75));
-  box-shadow: 0 0 0 1.5px var(--sc), 0 0 22px -2px var(--sc);
-}
-.orl__seat[data-me] .orl__sign {
-  box-shadow: 0 0 0 2.5px var(--sc), 0 0 30px 2px var(--sc);
-}
-.orl__name {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  max-width: 130px;
-  padding: 3px 9px;
-  border-radius: 999px;
-  background: rgba(8, 12, 32, 0.72);
-  color: #f2f5ff;
-  font: 600 12px/1.2 var(--font-sans);
-  white-space: nowrap;
-  color: var(--sc);
-}
-.orl__name .truncate {
-  color: #f2f5ff;
-}
-.orl__kick {
-  position: absolute;
-  top: -6px;
-  right: -14px;
-  display: grid;
-  place-items: center;
-  width: 20px;
-  height: 20px;
-  border-radius: 50%;
-  border: 0;
-  background: rgba(8, 12, 32, 0.9);
-  color: #cbd3f2;
-  cursor: pointer;
-  opacity: 0.7;
-}
-.orl__kick:hover {
-  opacity: 1;
-}
-.orl__free {
-  color: rgba(190, 205, 255, 0.45);
-  font: 600 11px/1 var(--font-sans);
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-}
-.orl__card {
-  display: grid;
-  gap: 20px;
-  padding: 26px 24px;
-  border-radius: 22px;
-  background: linear-gradient(180deg, rgba(22, 32, 72, 0.82), rgba(12, 18, 44, 0.88));
-  border: 1px solid rgba(233, 199, 123, 0.28);
-  box-shadow: 0 30px 80px -30px rgba(0, 0, 0, 0.8), inset 0 1px 0 rgba(255, 255, 255, 0.06);
-  backdrop-filter: blur(14px);
+  width: min(1180px, 100%);
 }
 .orl__head {
   display: grid;
@@ -11082,17 +10974,17 @@ p {
 .orl__logo {
   display: grid;
   place-items: center;
-  width: 54px;
-  height: 54px;
+  width: 48px;
+  height: 48px;
   border-radius: 50%;
   color: #9cc8ff;
   background: radial-gradient(circle at 40% 35%, #23408a, #0b1230);
   box-shadow: 0 0 0 1px rgba(233, 199, 123, 0.5), 0 0 30px -4px rgba(90, 150, 255, 0.7);
 }
 .orl__title {
-  margin: 4px 0 0;
-  font: 800 34px/1 var(--font-display);
-  letter-spacing: 0.08em;
+  margin: 2px 0 0;
+  font: 800 32px/1 var(--font-display);
+  letter-spacing: 0.14em;
   text-transform: uppercase;
   background: linear-gradient(180deg, #fff6dd, #e9c77b);
   -webkit-background-clip: text;
@@ -11105,79 +10997,227 @@ p {
   font-size: 14px;
   text-wrap: balance;
 }
+
+/* the spread: an arc of cards on wide screens, a 4×3 grid on phones */
+.orl__spread {
+  --cw: clamp(68px, 6.6vw, 92px);
+  position: relative;
+  display: flex;
+  justify-content: center;
+  width: min(1180px, 100%);
+  padding: 34px 0 30px;
+  perspective: 1200px;
+}
+.orl__slot {
+  position: relative;
+  width: var(--cw);
+  margin: 0 calc(var(--cw) * -0.08);
+  transform: rotate(calc(var(--k) * 3.2deg)) translateY(calc(var(--k) * var(--k) * 2.4px));
+  transform-origin: 50% 120%;
+  z-index: 1;
+}
+.orl__slot:hover,
+.orl__slot[data-mine] {
+  z-index: 3;
+}
+.orl__tarot {
+  display: block;
+  width: 100%;
+  aspect-ratio: 5 / 8;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  transition: transform 0.3s cubic-bezier(0.23, 1, 0.32, 1);
+}
+.orl__tarot:disabled {
+  cursor: default;
+}
+@media (hover: hover) {
+  .orl__tarot:not(:disabled):hover {
+    transform: translateY(-14px);
+  }
+}
+.orl__tarot:not(:disabled):active {
+  transform: translateY(-8px) scale(0.97);
+}
+.orl__slot[data-mine] .orl__tarot {
+  transform: translateY(-20px);
+}
+.orl__flip {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
+  transform-style: preserve-3d;
+}
+.orl__face,
+.orl__back {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 6px;
+  border-radius: 10px;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  overflow: hidden;
+}
+.orl__face {
+  padding: 8px 5px;
+  background:
+    radial-gradient(90% 60% at 50% 38%, color-mix(in srgb, var(--sc) 30%, transparent), transparent 70%),
+    linear-gradient(180deg, #1f1a44, #0f0d26);
+  box-shadow: inset 0 0 0 1.5px #e9c77b, inset 0 0 0 4px #0f0d26, inset 0 0 0 5px color-mix(in srgb, var(--sc) 70%, transparent), 0 14px 30px -12px rgba(0, 0, 0, 0.9);
+}
+.orl__slot[data-mine] .orl__face {
+  box-shadow: inset 0 0 0 1.5px #ffe7a6, inset 0 0 0 4px #0f0d26, inset 0 0 0 5px var(--sc), 0 0 28px -4px var(--sc), 0 18px 34px -12px rgba(0, 0, 0, 0.9);
+}
+.orl__face-ico {
+  width: 46%;
+  aspect-ratio: 1;
+  filter: drop-shadow(0 0 8px color-mix(in srgb, var(--sc) 70%, transparent));
+}
+.orl__face-label {
+  color: #f3e7c6;
+  font: 700 10px/1 var(--font-display);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+.orl__who {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  max-width: 100%;
+  padding: 3px 6px;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.45);
+  color: #fff;
+  font: 600 10.5px/1.1 var(--font-sans);
+}
+.orl__who svg {
+  flex: none;
+  color: #e9c77b;
+}
+.orl__back {
+  transform: rotateY(180deg);
+  color: rgba(233, 199, 123, 0.55);
+  background:
+    radial-gradient(circle at 50% 46%, transparent 26%, rgba(233, 199, 123, 0.22) 27%, transparent 28.5%),
+    repeating-conic-gradient(from 0deg at 50% 46%, rgba(233, 199, 123, 0.07) 0 4deg, transparent 4deg 15deg),
+    linear-gradient(160deg, #241a4f, #120d2c);
+  box-shadow: inset 0 0 0 1.5px rgba(233, 199, 123, 0.7), inset 0 0 0 5px #120d2c, inset 0 0 0 6px rgba(233, 199, 123, 0.3), 0 14px 30px -12px rgba(0, 0, 0, 0.9);
+  transition: color 0.25s ease;
+}
+.orl__back-ico {
+  width: 38%;
+  aspect-ratio: 1;
+}
+.orl__back-label {
+  font: 700 9px/1 var(--font-display);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+@media (hover: hover) {
+  .orl__tarot:not(:disabled):hover .orl__back {
+    color: #ffe7a6;
+  }
+}
+.orl__kick {
+  position: absolute;
+  top: -8px;
+  right: -6px;
+  z-index: 4;
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  border: 1px solid rgba(233, 199, 123, 0.4);
+  background: rgba(10, 8, 30, 0.95);
+  color: #cbd3f2;
+  cursor: pointer;
+  opacity: 0.75;
+  transition: opacity 0.15s ease;
+}
+.orl__kick:hover {
+  opacity: 1;
+}
+
+/* glass panel */
+.orl__panel {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 28px;
+  width: min(900px, 100%);
+  padding: 20px 26px;
+  border-radius: 22px;
+  background: linear-gradient(180deg, rgba(40, 34, 90, 0.5), rgba(14, 12, 40, 0.62));
+  border: 1px solid rgba(233, 199, 123, 0.26);
+  box-shadow: 0 30px 80px -30px rgba(0, 0, 0, 0.8), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  backdrop-filter: blur(16px) saturate(1.2);
+  -webkit-backdrop-filter: blur(16px) saturate(1.2);
+}
 .orl__label {
   margin: 0 0 8px;
   color: rgba(214, 224, 255, 0.6);
   font: 700 11px/1 var(--font-sans);
   letter-spacing: 0.14em;
   text-transform: uppercase;
-  text-align: center;
-}
-.orl__code-wrap {
-  display: grid;
-  justify-items: center;
-  gap: 12px;
 }
 .orl__code {
   display: flex;
-  gap: 10px;
+  gap: 7px;
 }
 .orl__glyph {
   display: grid;
   place-items: center;
-  width: 46px;
-  height: 56px;
-  border-radius: 12px;
+  width: 38px;
+  height: 46px;
+  border-radius: 10px;
   border: 1px solid rgba(233, 199, 123, 0.4);
-  background: rgba(8, 12, 32, 0.6);
+  background: rgba(8, 8, 28, 0.55);
   color: #f6e3b0;
-  font: 800 28px/1 var(--font-display);
+  font: 800 24px/1 var(--font-display);
   text-shadow: 0 0 14px rgba(233, 199, 123, 0.5);
 }
-.orl__sign-row {
-  display: flex;
-  justify-content: center;
-  gap: 8px;
-  flex-wrap: wrap;
+.orl__seats {
+  display: grid;
+  justify-items: center;
 }
-.orl__sign-btn {
-  position: relative;
+.orl__dots {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+.orl__dot {
   display: grid;
   place-items: center;
-  width: 46px;
-  height: 46px;
-  border-radius: 14px;
-  border: 1px solid rgba(191, 210, 255, 0.18);
-  background: rgba(8, 12, 32, 0.55);
-  cursor: pointer;
-  transition: border-color 0.18s ease, transform 0.12s ease, opacity 0.18s ease;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  border: 1px dashed rgba(214, 224, 255, 0.22);
 }
-.orl__sign-btn:hover:not(:disabled) {
-  border-color: var(--sc);
+.orl__dot[data-on] {
+  border: 1px solid var(--sc);
+  background: rgba(8, 8, 28, 0.6);
+  box-shadow: 0 0 14px -3px var(--sc);
 }
-.orl__sign-btn:active:not(:disabled) {
-  transform: scale(0.94);
+.orl__dot i {
+  display: block;
+  width: 16px;
+  height: 16px;
 }
-.orl__sign-btn:disabled {
-  opacity: 0.28;
-  cursor: not-allowed;
-}
-.orl__sign-thumb {
-  position: absolute;
-  inset: -1px;
-  border-radius: 14px;
-  border: 2px solid var(--sc);
-  box-shadow: 0 0 18px -2px var(--sc);
-}
-.orl__sign-ico {
-  position: relative;
-  width: 24px;
-  height: 24px;
+.orl__actions {
+  display: flex;
+  gap: 8px;
 }
 .orl__footer {
   display: grid;
   justify-items: center;
-  gap: 10px;
+  gap: 8px;
 }
 .orl__hint {
   margin: 0;
@@ -11186,24 +11226,37 @@ p {
   text-align: center;
 }
 @media (max-width: 860px) {
-  .orl__layout {
+  .orl {
+    gap: 10px;
+  }
+  .orl__title {
+    font-size: 26px;
+  }
+  .orl__spread {
+    --cw: 100%;
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 72px));
+    gap: 14px 10px;
+    padding: 18px 0 8px;
+  }
+  .orl__slot {
+    margin: 0;
+    transform: none;
+  }
+  .orl__panel {
     grid-template-columns: 1fr;
-    gap: 8px;
+    justify-items: center;
+    gap: 16px;
+    padding: 18px 16px;
+    text-align: center;
   }
-  .orl__map {
-    max-width: 460px;
+  .orl__code-wrap .orl__label {
+    text-align: center;
   }
-  .orl__sign {
-    width: 34px;
-    height: 34px;
-    padding: 6px;
-  }
-  .orl__name {
-    max-width: 92px;
-    font-size: 11px;
-  }
-  .orl__card {
-    padding: 20px 16px;
+}
+@media (max-width: 380px) {
+  .orl__spread {
+    grid-template-columns: repeat(4, minmax(0, 62px));
   }
 }
 
@@ -11240,23 +11293,6 @@ p {
 }
 .or-top__end {
   margin-left: auto;
-}
-.or-top__logo {
-  display: grid;
-  place-items: center;
-  width: 30px;
-  height: 30px;
-  border-radius: 50%;
-  color: #9cc8ff;
-  background: radial-gradient(circle at 40% 35%, #23408a, #0b1230);
-  box-shadow: 0 0 0 1px rgba(233, 199, 123, 0.5);
-}
-.or-top__title {
-  font: 800 20px/1 var(--font-display);
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  color: #f2dfae;
-  text-shadow: 0 2px 10px rgba(0, 0, 0, 0.6);
 }
 .or-top__chips {
   display: flex;
@@ -11759,15 +11795,309 @@ p {
   justify-self: center;
 }
 
+/* ---- celestial glass: frosted panels, gold hairlines, starlight ---- */
+.or-game {
+  --glass: linear-gradient(180deg, rgba(52, 44, 120, 0.34), rgba(12, 10, 36, 0.58));
+  --glass-line: rgba(233, 199, 123, 0.26);
+  --glass-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1), 0 24px 60px -28px rgba(0, 0, 0, 0.9);
+}
+.or-chip,
+.or-ghost,
+.or-score,
+.or-turn__status,
+.or-banner,
+.or-round,
+.or-over__card,
+.or-rules__card,
+.or-trump {
+  background: var(--glass);
+  border-color: var(--glass-line);
+  box-shadow: var(--glass-shadow);
+  backdrop-filter: blur(18px) saturate(1.3);
+  -webkit-backdrop-filter: blur(18px) saturate(1.3);
+}
+/* starlight: a few fixed stars drift across the bigger panels */
+.or-score,
+.or-round,
+.or-over__card,
+.or-rules__card {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+}
+.or-score::before,
+.or-round::before,
+.or-over__card::before,
+.or-rules__card::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(1px 1px at 14% 22%, #fff, transparent),
+    radial-gradient(1px 1px at 78% 12%, #fff, transparent),
+    radial-gradient(1.4px 1.4px at 62% 68%, #ffe7a6, transparent),
+    radial-gradient(1px 1px at 30% 84%, #fff, transparent),
+    radial-gradient(1.2px 1.2px at 90% 52%, #cfe0ff, transparent);
+  opacity: 0.55;
+  animation: or-starlight 6s ease-in-out infinite;
+}
+.or-score::after,
+.or-round::after,
+.or-over__card::after,
+.or-rules__card::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background: linear-gradient(115deg, transparent 35%, rgba(255, 240, 200, 0.07) 48%, transparent 60%);
+  background-size: 250% 100%;
+  animation: or-sheen 9s ease-in-out infinite;
+}
+@keyframes or-starlight {
+  50% {
+    opacity: 0.2;
+  }
+}
+@keyframes or-sheen {
+  0%,
+  20% {
+    background-position: 120% 0;
+  }
+  60%,
+  100% {
+    background-position: -20% 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .or-score::before,
+  .or-score::after,
+  .or-round::before,
+  .or-round::after,
+  .or-over__card::before,
+  .or-over__card::after,
+  .or-rules__card::before,
+  .or-rules__card::after {
+    animation: none;
+  }
+}
+/* gold constellation ornament around panel titles */
+.or-score__title,
+.or-round__title {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+}
+.or-score__title::before,
+.or-score__title::after,
+.or-round__title::before,
+.or-round__title::after {
+  content: '';
+  width: 38px;
+  height: 7px;
+  background:
+    radial-gradient(circle 2px at 3px 50%, #e9c77b 98%, transparent),
+    radial-gradient(circle 1.5px at 100% 50%, #e9c77b 98%, transparent),
+    linear-gradient(90deg, transparent 4px, rgba(233, 199, 123, 0.6) 4px, rgba(233, 199, 123, 0.15)) center / 100% 1px no-repeat;
+}
+.or-score__title::after,
+.or-round__title::after {
+  transform: scaleX(-1);
+}
+.or-score__row[data-current] {
+  background: linear-gradient(90deg, color-mix(in srgb, var(--sc) 26%, transparent), transparent);
+  box-shadow: inset 3px 0 0 var(--sc);
+}
+.or-score__row[data-current] .or-score__sign {
+  animation: or-pulse 1.6s ease-in-out infinite;
+}
+@keyframes or-pulse {
+  0%,
+  100% {
+    box-shadow: 0 0 0 1px var(--sc), 0 0 0 0 color-mix(in srgb, var(--sc) 60%, transparent);
+  }
+  50% {
+    box-shadow: 0 0 0 1px var(--sc), 0 0 0 6px transparent;
+  }
+}
+
+/* trump sigil: the trump colour, always in view (top left under the bar) */
+.or-trump {
+  position: absolute;
+  top: calc(var(--safe-t) + 60px);
+  left: calc(var(--safe-l) + 12px);
+  z-index: 9;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 14px 7px 7px;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--tc) 55%, transparent);
+  box-shadow: var(--glass-shadow), 0 0 28px -8px var(--tc);
+}
+.or-trump__sigil {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  padding: 9px;
+  border-radius: 50%;
+  color: var(--tc);
+  background: radial-gradient(circle, color-mix(in srgb, var(--tc) 30%, #0c0a24), #0c0a24 70%);
+  box-shadow: 0 0 0 1.5px var(--tc), 0 0 18px -2px var(--tc);
+}
+.or-trump__sigil::after {
+  content: '';
+  position: absolute;
+  inset: -5px;
+  border-radius: 50%;
+  border: 1px dashed color-mix(in srgb, var(--tc) 60%, transparent);
+  animation: or-spin 18s linear infinite;
+}
+@keyframes or-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+.or-trump__q {
+  font: 800 18px/1 var(--font-display);
+}
+.or-trump__text {
+  display: grid;
+  gap: 2px;
+}
+.or-trump__text small {
+  font: 700 10px/1 var(--font-sans);
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: rgba(214, 224, 255, 0.65);
+}
+.or-trump__text b {
+  font: 800 17px/1 var(--font-display);
+  color: var(--tc);
+}
+.or-trump[data-none] .or-trump__text b {
+  color: #c4cbe6;
+}
+
+/* trump cards in the hand: a gold ribbon and a glow in the suit colour */
+.orc__trump {
+  position: absolute;
+  top: 8px;
+  right: -24px;
+  z-index: 2;
+  width: 80px;
+  padding: 2px 0;
+  rotate: 45deg;
+  background: linear-gradient(180deg, #f6dc98, #d9a94a);
+  color: #2a1c05;
+  font: 800 8.5px/1.2 var(--font-sans);
+  letter-spacing: 0.1em;
+  text-align: center;
+  text-transform: uppercase;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.5);
+}
+.orc[data-trump] {
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--cc) 70%, transparent), 0 0 20px -4px var(--cc);
+}
+.orc--back {
+  --cc: #e9c77b;
+  background: repeating-conic-gradient(from 0deg at 50% 46%, rgba(233, 199, 123, 0.08) 0 4deg, transparent 4deg 15deg), linear-gradient(160deg, #241a4f, #120d2c);
+}
+.orc__back-star {
+  position: absolute;
+  inset: 22% 20% 30%;
+  color: #e9c77b;
+  filter: drop-shadow(0 0 8px rgba(233, 199, 123, 0.6));
+}
+
+/* my turn: a soft glow around the screen in my sign's colour, a badge over the status, cards wake up */
+.or-turnglow {
+  position: absolute;
+  inset: 0;
+  z-index: 7;
+  pointer-events: none;
+  opacity: 0;
+  box-shadow: inset 0 0 120px -20px var(--me), inset 0 0 0 2px color-mix(in srgb, var(--me) 45%, transparent);
+  transition: opacity 0.5s ease;
+}
+.or-game[data-my-turn] .or-turnglow {
+  opacity: 1;
+  animation: or-breathe 2.4s ease-in-out infinite;
+}
+@keyframes or-breathe {
+  50% {
+    opacity: 0.55;
+  }
+}
+.or-turn__badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 16px 7px 8px;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #f6dc98, #d9a94a);
+  color: #241805;
+  font: 800 15px/1 var(--font-display);
+  letter-spacing: 0.04em;
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--me) 45%, transparent), 0 10px 30px -8px rgba(233, 180, 80, 0.8);
+}
+.or-turn__badge i {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  padding: 4px;
+  border-radius: 50%;
+  background: #120d2c;
+}
+.or-turn[data-mine] .or-turn__status {
+  border-color: color-mix(in srgb, var(--me) 70%, transparent);
+  box-shadow: var(--glass-shadow), 0 0 26px -6px var(--me);
+  color: #fff6de;
+}
+.or-hand[data-live] .or-hand__card[data-playable] .orc {
+  animation: or-wake 1.8s ease-in-out infinite;
+}
+@keyframes or-wake {
+  50% {
+    box-shadow: 0 0 0 2px #f6dc98, 0 0 30px 2px rgba(246, 220, 152, 0.75);
+  }
+}
+.or-bid {
+  background: var(--glass);
+  border-color: rgba(233, 199, 123, 0.45);
+  backdrop-filter: blur(12px);
+}
+.or-bid:disabled {
+  opacity: 0.25;
+}
+@media (max-width: 760px) {
+  .or-trump {
+    top: calc(var(--safe-t) + 124px);
+    left: calc(var(--safe-l) + 8px);
+    padding: 5px 10px 5px 5px;
+    gap: 7px;
+  }
+  .or-trump__sigil {
+    width: 30px;
+    height: 30px;
+    padding: 6px;
+  }
+  .or-trump__text b {
+    font-size: 13px;
+  }
+  .or-turn__badge {
+    font-size: 13px;
+  }
+}
+
 /* ---- Orakel on a phone: the score table becomes a strip under the top bar ---- */
 @media (max-width: 760px) {
-  .or-top__title,
-  .or-top__logo {
-    display: none;
-  }
-  .or-top__chips {
-    margin-left: 0;
-  }
   .or-chip {
     height: 30px;
     padding: 0 9px;
@@ -11863,7 +12193,7 @@ p {
     height: 9px;
   }
   .or-banner {
-    top: calc(var(--safe-t) + 128px);
+    top: calc(var(--safe-t) + 176px);
     padding: 10px 20px;
   }
   .or-banner__text {

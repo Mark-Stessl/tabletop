@@ -16,7 +16,8 @@ export const MIN_PLAYERS = 2;
 export type GameId = 'mensch' | 'stadtgold' | 'farbblitz' | 'hoppel' | 'orakel';
 
 /** Orakel seats: 3–6 players, each with a sky sign (unique in the room; seat.color holds it). */
-export const OR_SIGNS = ['moon', 'sun', 'star', 'comet', 'flame', 'leaf'] as const;
+/** Orakel seats: the twelve signs of the zodiac */
+export const OR_SIGNS = ['aries', 'taurus', 'gemini', 'cancer', 'leo', 'virgo', 'libra', 'scorpio', 'sagittarius', 'capricorn', 'aquarius', 'pisces'] as const;
 export type OrSign = (typeof OR_SIGNS)[number];
 /** Orakel lobby seat (same shape as Farbblitz's; `color` is the sky sign). */
 export type OrSeat = FbSeat;

@@ -1,0 +1,62 @@
+# Done and learned
+
+Everything finished from [GOALS.md](GOALS.md), in short: what was built, what we learned from it, and
+which mistakes happened, why, and how they were fixed. Open work stays in GOALS.md; every change is in
+[PATCHNOTES.md](PATCHNOTES.md).
+
+## What is done
+
+**Platform**
+- Site on GitHub Pages; online rooms over Supabase Realtime, end-to-end encrypted, survive a reload, bots fill seats.
+- A loading screen for every game that stays up until the 3D table is really drawn.
+- Patch notes with a script (`scripts/patchlog.mjs`, every line marked Fix / Neu / Überarbeitung) and GOALS.md.
+
+**Mensch ärgere dich nicht**: wooden board in an attic; "Du bist dran" waits for the bot's piece and sits above the board.
+
+**Farbblitz**: colour card game at a round living-room table (felt, wood grain, animated piles).
+
+**Hoppelstumpf**: rabbit race up a tree stump, cartoon and realistic look switchable in the lobby; your turn waits for the rabbit.
+
+**Stadtgold**
+- Full rules (buy, build, rent, trade, auction, mortgage, cards, jail) with bots.
+- 3D city board from Blender with Vienna streets and the stations Westbahnhof, Hütteldorf, Handelskai, Wien Hauptbahnhof.
+- Every street its own Austrian building (café, Gemeindebau, opera, Dom …), towers with modelled facades, tiled roofs, plaster grain, café tables and parasols on the pavement.
+- Walking figures with a follow camera, shared dice tray, art-deco cards, deeds, banker's tray, the camera glides to the card deck on Zufall / Gemeinschaft.
+- Phone layout: compact player strip, bottom sheets for hand and streets, camera can't leave the house.
+- Board export in about 10 seconds (was 25 minutes).
+
+**Orakel** (our own trick-taking game)
+- Rules engine with bots for 3–6 players, always the full game; round 1 is blind; the last bidder must bid at least the missing tricks.
+- Round stone star tower from Blender (arched window with the floating orb, candles, banners, slate table, chairs per seat).
+- Tarot lobby with the twelve zodiac signs, celestial-glass HUD, trump sigil and trump-marked cards, a clear "my turn" glow, trump card lying on the deck.
+
+## What we learned
+
+- **Ask before big things.** Redesigns, new looks and new games go faster when the plan and a preview (Blender render or a sketch of the options) are agreed first.
+- **Animation decides the turn.** A turn may only start once everything before it has visibly finished (the bot's piece walked, the die landed, the rabbit hopped, the trick was swept). Bots wait for the same animation time (`animTime`, `busyUntil`), the HUD waits for its event queue.
+- **Blender to game:** glTF export carries no materials, so every mesh is named `<part>_<kind>` and the game picks the material from the kind. Vertex colours carry the colour and the baked shading.
+- **Fixed random seeds** keep the city's layout stable (`Random(7)`); new detail code needs its own random stream, or the towers move and the colliders no longer match.
+- **Speed in Blender:** build primitives from cached templates; calling `bmesh.ops.create_*` on huge meshes made the export take 25 minutes.
+- **Phones first-class:** every screen needs its own phone layout check (strip instead of table, bottom sheets, camera limits).
+- **Hidden information stays on the host.** Each player gets their own view (`viewFor`, `eventsFor`), so nobody's browser ever has other hands.
+- **Editing files:** shell one-liners break `\n` inside strings, and most files are CRLF; use the edit tool or a small script that keeps the line endings.
+
+## Mistakes, why they happened, how we fixed them
+
+| Mistake | Why | Fix |
+|---|---|---|
+| Stadtgold export took 25 minutes | primitives were created straight into the big builder meshes | cached templates, now about 10 seconds |
+| Buildings squeezed or pressed into each other on narrow and corner lots | buildings were scaled to the lot instead of cut | cut buildings at the lot border, checked every corner lot from the side |
+| Parts floating or sticking into others (Dom tiles, Varieté lights, police flag, cranes, roof gear) | details placed in absolute positions that didn't follow the building | placed relative to their own building and lot, preview renders before shipping |
+| Windows invisible | glass sat inside the wall | glass in front of the wall (`y -0.0015`) |
+| Rotated gable roofs wrong | width and depth not swapped | swap them when rotating |
+| Lettering unreadable | text on the facade between windows | big letters on their own sign board |
+| Handelskai river flickered | two surfaces at the same height (z-fighting) | river raised and kept on its lot |
+| Figures sank into the board / walked through seal and rope | path height and flat props not matched | walk height raised, seal and rope laid flat |
+| Buildings faded when the camera came near | a fade meant for clear sight was too eager | buildings stay solid |
+| Camera zoomed out while following a figure; phone could zoom outside the house | no guard while tracking; zoom limits only for desktop | `tracking` guard in `SgCamera.tsx`, phone zoom limited to the room |
+| "Du bist dran" while the bot's piece was still moving; bot dice overlapped | the turn started when the state changed, not when the animation ended | turns and bots wait for the animations to finish |
+| Shared dice tray vanished before everyone saw the throw | the tray closed on a timer | it stays until every throw was seen (`eventsSeq` / `seenSeq`) |
+| Orakel: the first bidder couldn't bid 0 | the old "may not add up" rule disabled one bid | replaced by Mark's rule: only the last bidder has a minimum, everyone else may bid 0 (tested) |
+| Orakel phone strip showed the wrong numbers | a `:first-of-type` selector hit the wrong span | own classes `.or-score__bid` / `.or-score__of` |
+| A docs edit failed halfway | the file had CRLF line endings, the edit assumed LF | edit scripts normalise line endings and write them back the same way |

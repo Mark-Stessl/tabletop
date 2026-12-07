@@ -3,7 +3,7 @@
 
 import * as THREE from 'three';
 import { orakel } from '@tabletop/shared';
-import { GLYPH_FILLED, GLYPH_PATHS, SIGN_COLOR, SUIT_COLOR, SUIT_GLYPH, type OrSuit } from '../../ui/orakel/OrIcons';
+import { glyphMode, GLYPH_PATHS, SIGN_COLOR, SUIT_COLOR, SUIT_GLYPH, type OrSuit } from '../../ui/orakel/OrIcons';
 
 const cache = new Map<string, THREE.CanvasTexture>();
 const W = 256;
@@ -39,8 +39,13 @@ export function drawGlyph(ctx: CanvasRenderingContext2D, name: string, x: number
   ctx.strokeStyle = color;
   ctx.lineWidth = 1.8;
   ctx.lineCap = 'round';
-  if (GLYPH_FILLED[name] ?? true) ctx.fill(new Path2D(d));
-  else {
+  ctx.lineJoin = 'round';
+  const mode = glyphMode(name);
+  if (mode === 'fill') ctx.fill(new Path2D(d));
+  else if (mode === 'line') {
+    ctx.lineWidth = 2.1;
+    ctx.stroke(new Path2D(d));
+  } else {
     const [disc, ...rest] = d.split('M').filter(Boolean).map((p) => 'M' + p);
     ctx.fill(new Path2D(disc));
     ctx.stroke(new Path2D(rest.join(' ')));

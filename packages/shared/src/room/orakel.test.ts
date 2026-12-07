@@ -67,18 +67,19 @@ describe('orakel rooms', () => {
     env.send('c1', { t: 'start' });
     expect(env.lastError('c1')).toMatchObject({ code: 'BAD_REQUEST' });
     env.send('c1', { t: 'addBot' });
-    expect(env.last('c1').seats.map((s) => s.color)).toEqual(['moon', 'sun', 'star']);
+    expect(env.last('c1').seats.map((s) => s.color)).toEqual(['aries', 'taurus', 'gemini']);
     env.send('c1', { t: 'start' });
     const g = env.last('c1').game!;
     expect(g.round).toBe(1);
-    expect(g.hand).toHaveLength(1);
+    expect(g.blind).toBe(true);
+    expect(g.hidden).toBe(1);
     expect(JSON.stringify(env.last('c1'))).not.toContain('"deck"');
     // play my part whenever it is my turn; bots do the rest
     for (let i = 0; i < 400 && env.match().round < 3; i++) {
       const v = env.last('c1').game!;
       const meUp = v.players[v.current]!.name === 'Mark';
       if (meUp && v.phase === 'trump') env.send('c1', { t: 'orAction', action: { type: 'trump', seq: v.seq, suit: 'wald' } });
-      else if (meUp && v.phase === 'bid') env.send('c1', { t: 'orAction', action: { type: 'bid', seq: v.seq, bid: v.forbidden === 0 ? 1 : 0 } });
+      else if (meUp && v.phase === 'bid') env.send('c1', { t: 'orAction', action: { type: 'bid', seq: v.seq, bid: v.minBid } });
       else if (meUp && v.phase === 'play') env.send('c1', { t: 'orAction', action: { type: 'play', seq: v.seq, card: v.playable[0]! } });
       else env.advance(6000);
     }
@@ -90,10 +91,10 @@ describe('orakel rooms', () => {
     env = new Env();
     env.send('c1', { t: 'create', name: 'Mark', game: 'orakel' });
     env.send('c2', { t: 'join', code: env.code(), name: 'Ida' });
-    env.send('c2', { t: 'orSign', sign: 'moon' });
+    env.send('c2', { t: 'orSign', sign: 'aries' });
     expect(env.lastError('c2')).toMatchObject({ code: 'TOKEN_TAKEN' });
-    env.send('c2', { t: 'orSign', sign: 'comet' });
-    expect(env.last('c1').seats[1]!.color).toBe('comet');
+    env.send('c2', { t: 'orSign', sign: 'libra' });
+    expect(env.last('c1').seats[1]!.color).toBe('libra');
   });
 
   it('survives an export / import round trip', () => {
