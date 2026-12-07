@@ -83,6 +83,8 @@ function SceneContent({
   onSpaceClick,
   onDiceSettled,
   onAnimatingChange,
+  onEventsShown,
+  onPassGo,
   canRoll,
   preroll,
   autoThrow,
@@ -115,9 +117,11 @@ function SceneContent({
   animator.speed = SPEED_FACTOR[animationSpeed] ?? 1;
 
   // callbacks through refs: the animator calls them from the frame loop
-  const cb = useRef({ onDiceSettled, onAnimatingChange });
-  cb.current = { onDiceSettled, onAnimatingChange };
+  const cb = useRef({ onDiceSettled, onAnimatingChange, onEventsShown, onPassGo });
+  cb.current = { onDiceSettled, onAnimatingChange, onEventsShown, onPassGo };
   useEffect(() => {
+    animator.onPassGo = (p) => cb.current.onPassGo?.(p);
+    animator.onShown = (seq) => cb.current.onEventsShown?.(seq);
     animator.onDiceSettled = (d) => cb.current.onDiceSettled?.(d);
     animator.onAnimatingChange = (a) => cb.current.onAnimatingChange?.(a);
   }, [animator]);
@@ -152,7 +156,7 @@ function SceneContent({
   useLayoutEffect(() => {
     if (eventsSeq !== seenSeq.current) {
       seenSeq.current = eventsSeq;
-      animator.play(events, truth);
+      animator.play(events, truth, eventsSeq);
     } else {
       animator.setTruth(truth);
     }

@@ -225,8 +225,14 @@ export function SgGame({ room, sg, sgError, myId, isHost, hostTab, onAction, onA
   const [animating, setAnimating] = useState(false);
   const queue = useRef<(() => void)[]>([]);
   const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
+  // the batch of events the deferred notices belong to, and the last batch the scene has fully shown:
+  // notices wait for their figure to arrive, never just for a pause in the animations
+  // (what was already there when the game screen opened counts as shown: the scene does not replay it)
+  const wantSeq = useRef(sg.eventsSeq);
+  const shownSeq = useRef(sg.eventsSeq);
   const flush = useCallback((force = false) => {
     if (animatingRef.current && !force) return;
+    if (!force && shownSeq.current < wantSeq.current && !cardReveal.waiting) return;
     // everything up to my own waiting card shows now; what the card caused waits until I have drawn it
     const q = queue.current;
     // safety: if the card never shows (the scene skipped ahead), let go after a few idle retries
@@ -245,6 +251,18 @@ export function SgGame({ room, sg, sgError, myId, isHost, hostTab, onAction, onA
       // the scene marks itself animating right after it receives the events: give it a moment
       timers.current.push(setTimeout(() => flush(), 180));
       timers.current.push(setTimeout(() => flush(true), DEFER_FALLBACK_MS));
+    },
+    [flush],
+  );
+  /** Start salaries waiting for their figure to cross Start */
+  const goWaiting = useRef<{ player: string; show: () => void }[]>([]);
+  const onPassGo = useCallback((player: string) => {
+    goWaiting.current.find((g) => g.player === player)?.show();
+  }, []);
+  const onEventsShown = useCallback(
+    (seq: number) => {
+      shownSeq.current = Math.max(shownSeq.current, seq);
+      timers.current.push(setTimeout(() => flush(), 0));
     },
     [flush],
   );
@@ -305,6 +323,7 @@ export function SgGame({ room, sg, sgError, myId, isHost, hostTab, onAction, onA
   }, [events, game, defer]);
   useEffect(() => {
     if (!events.length) return;
+    wantSeq.current = Math.max(wantSeq.current, sg.eventsSeq);
     const name = (id: string) => (id === myId ? 'Du' : playerName(game, seats, id));
     const sp = (i: number) => spaceName(board, i, lang);
     let landed: number | null = null;
@@ -401,9 +420,20 @@ export function SgGame({ room, sg, sgError, myId, isHost, hostTab, onAction, onA
           }
           if (ev.reason === 'go' && ev.to !== 'bank' && ev.to !== 'pot') {
             const b: Banner = { kind: 'go', title: 'Über Start', line: `${name(ev.to)} ${ev.to === myId ? 'kassierst' : 'kassiert'} das Gehalt`, amount: ev.amount, dir: 'in', ...who(ev.to) };
-            // passing Start on the dice walk pays at once; a card that sends you to Start pays once it is drawn
+            // passing Start: announced the moment the figure steps over it (onPassGo); a card that sends
+            // you to Start pays once it is drawn; a fallback in case the walk is never shown
             if (cardSeen) defer(() => banners.push(b));
-            else timers.current.push(setTimeout(() => banners.push(b), 1400));
+            else {
+              const show = () => {
+                const i = goWaiting.current.indexOf(entry);
+                if (i < 0) return;
+                goWaiting.current.splice(i, 1);
+                banners.push(b);
+              };
+              const entry = { player: ev.to, show };
+              goWaiting.current.push(entry);
+              timers.current.push(setTimeout(show, 15_000));
+            }
             break;
           }
           // everything else (cards, interest, trades, the pot): a banner too, from my side where I'm involved
@@ -589,6 +619,8 @@ export function SgGame({ room, sg, sgError, myId, isHost, hostTab, onAction, onA
           onSpaceClick={inspect}
           onDiceSettled={revealDice}
           onAnimatingChange={onAnimatingChange}
+          onEventsShown={onEventsShown}
+          onPassGo={onPassGo}
           canRoll={canRoll}
           preroll={myRollDue ? (preroll?.dice ?? null) : null}
           autoThrow={autoThrow}
@@ -701,7 +733,7 @@ export function SgGame({ room, sg, sgError, myId, isHost, hostTab, onAction, onA
           <AnimatePresence>{selected !== null && <PropertyCard key={selected} ctx={ctx} space={selected} onClose={() => setSelected(null)} />}</AnimatePresence>
         </div>
 
-        <div className="sg-bottom">
+        <div className="sg-bottom" style={introOn ? { visibility: 'hidden' } : undefined}>
           <AnimatePresence>{game.phase === 'auction' && game.auction && <AuctionPanel key={`auction-${game.auction.space}`} ctx={ctx} left={turnLeft} />}</AnimatePresence>
           <TurnPanel
             ctx={ctx}
@@ -778,7 +810,7 @@ export function SgGame({ room, sg, sgError, myId, isHost, hostTab, onAction, onA
         </div>
       )}
 
-      {game.phase === 'orderRoll' && (
+      {game.phase === 'orderRoll' && !introOn && (
         <div className="sg-order glass" role="status" aria-label="Startreihenfolge">
           <h2>Wer fängt an?</h2>
           <p className="muted small">Jeder würfelt einmal – der höchste Wurf beginnt. Bei Gleichstand würfeln nur die Gleichen nochmal.</p>

@@ -521,11 +521,21 @@ export class SgAnimator {
     const tr = this.pendingTruth;
     this.pendingTruth = null;
     if (tr) this.applyTruth(tr, false);
+    this.onShown?.(this.latestSeq);
   }
 
+  /** a figure has just stepped onto (or over) Start */
+  onPassGo?: (player: string) => void;
+  /** called once the events of a batch have all been shown (its seq) */
+  onShown?: (seq: number) => void;
+  private latestSeq = 0;
+
   /** Replay events, then settle on `truth`. */
-  play(events: stadtgold.GameEvent[], truth: Truth) {
+  play(events: stadtgold.GameEvent[], truth: Truth, seq = 0) {
+    this.latestSeq = seq;
     const steps = this.stepsFor(events);
+    // last step of the batch: tell the UI that what these events caused may now be announced
+    steps.push({ kind: 'fx', run: (t) => (this.onShown?.(seq), t) });
     // far behind (e.g. a background tab collected many snapshots): skip to the truth
     if (this.queue.length + steps.length > 60) {
       this.queue = [];
@@ -533,6 +543,7 @@ export class SgAnimator {
       this.cardWait = null;
       cardReveal.waiting = false;
       this.applyTruth(truth, false);
+      this.onShown?.(seq);
       return;
     }
     this.queue.push(...steps);
@@ -1086,6 +1097,14 @@ export class SgAnimator {
       } else {
         this.glide(om, rr.pos, rr.yaw, t + firstMs * 0.6);
       }
+    }
+    // the moment the figure steps onto Start: the salary is announced right then
+    if (step.passedGo && this.onPassGo) {
+      const route = [...passed, step.to];
+      const k = walk ? route.indexOf(0) : route.length - 1;
+      const at = t + (tt * (k < 0 ? route.length : k + 1)) / route.length;
+      const who = step.player;
+      setTimeout(() => this.onPassGo?.(who), Math.max(0, at - this.now));
     }
     return t + tt + STEP_SETTLE_MS * sp;
   }

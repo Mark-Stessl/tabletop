@@ -10549,3 +10549,23 @@ p {
   font: 600 11px/1 var(--font-sans);
   opacity: 0.5;
 }
+
+/* card file scrollbar: a slim brass rail on the walnut */
+.sg-game .sg-file {
+  scrollbar-width: thin;
+  scrollbar-color: #c99a4a #2a170b;
+}
+.sg-game .sg-file::-webkit-scrollbar {
+  width: 8px;
+}
+.sg-game .sg-file::-webkit-scrollbar-track {
+  margin: 6px 0;
+  border-radius: 4px;
+  background: #2a170b;
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.6);
+}
+.sg-game .sg-file::-webkit-scrollbar-thumb {
+  border: 2px solid #2a170b;
+  border-radius: 4px;
+  background: linear-gradient(90deg, #e0b866, #a87a2e);
+}

@@ -686,8 +686,10 @@ export function SgCamera({
     if (!it || !c) return;
     it.t = Math.min(1, it.t + Math.min(0.05, rawDt) / INTRO_S);
     const e = it.t * it.t * (3 - 2 * it.t);
-    introSph.set(it.end.radius * (1.9 - 0.9 * e), THREE.MathUtils.lerp(0.18, it.end.phi, e), it.end.theta - (1 - e) * Math.PI * 1.5);
+    // starts close above the city (inside the room), circles once round it while it rises to the seat view
+    introSph.set(it.end.radius * (0.55 + 0.45 * e), THREE.MathUtils.lerp(0.35, it.end.phi, e), it.end.theta - (1 - e) * Math.PI * 1.5);
     camera.position.copy(it.target).add(new THREE.Vector3().setFromSpherical(introSph));
+    if (room) clampToAttic(camera.position);
     c.target.copy(it.target);
     if (it.t >= 1) intro.current = null;
   });

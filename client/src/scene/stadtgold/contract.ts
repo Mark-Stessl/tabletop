@@ -29,6 +29,10 @@ export interface SgSceneProps {
   onDiceSettled?: (dice: [number, number]) => void;
   /** true while any move/dice animation for the latest events is still playing (UI may delay prompts) */
   onAnimatingChange?: (animating: boolean) => void;
+  /** the scene has shown everything the events of batch `seq` caused */
+  onEventsShown?: (seq: number) => void;
+  /** a figure has just crossed Start on the board */
+  onPassGo?: (player: string) => void;
 
   // ---- physical dice (all optional; without `onThrow` the dice are only replayed, never picked up) ----
   /** I may pick up and throw the dice now (my roll is due and nothing is in flight) */
