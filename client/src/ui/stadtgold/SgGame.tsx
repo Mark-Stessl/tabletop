@@ -276,6 +276,7 @@ export function SgGame({ room, sg, sgError, myId, isHost, hostTab, onAction, onA
     const name = (id: string) => (id === myId ? 'Du' : playerName(game, seats, id));
     const sp = (i: number) => spaceName(board, i, lang);
     let landed: number | null = null;
+    let cardSeen = false;
     for (const ev of events) {
       switch (ev.type) {
         case 'turnStarted': {
@@ -310,12 +311,17 @@ export function SgGame({ room, sg, sgError, myId, isHost, hostTab, onAction, onA
           // opened by the 3D card when it reaches the camera (cardReveal); after the animations at the latest
           const drawn = { key: Date.now() + Math.random(), player: ev.player, deck: ev.deck, cardId: ev.cardId };
           pendingCard.current = drawn;
-          if (ev.player === myId) queue.current.push(CARD_HOLD);
-          defer(() => {
-            if (pendingCard.current !== drawn) return;
-            pendingCard.current = null;
-            setCard(drawn);
-          });
+          cardSeen = true;
+          // someone else's card opens only when the 3D card has been pulled and flies over (cardReveal),
+          // never earlier; mine waits behind my click, with a late fallback
+          if (ev.player === myId) {
+            queue.current.push(CARD_HOLD);
+            defer(() => {
+              if (pendingCard.current !== drawn) return;
+              pendingCard.current = null;
+              setCard(drawn);
+            });
+          }
         }
           break;
         case 'moved':
@@ -362,8 +368,9 @@ export function SgGame({ room, sg, sgError, myId, isHost, hostTab, onAction, onA
           }
           if (ev.reason === 'go' && ev.to !== 'bank' && ev.to !== 'pot') {
             const b: Banner = { kind: 'go', title: 'Über Start', line: `${name(ev.to)} ${ev.to === myId ? 'kassierst' : 'kassiert'} das Gehalt`, amount: ev.amount, dir: 'in', ...who(ev.to) };
-            // the salary is the one thing that does not wait for the figure to arrive
-            timers.current.push(setTimeout(() => banners.push(b), 1400));
+            // passing Start on the dice walk pays at once; a card that sends you to Start pays once it is drawn
+            if (cardSeen) defer(() => banners.push(b));
+            else timers.current.push(setTimeout(() => banners.push(b), 1400));
             break;
           }
           // everything else (cards, interest, trades, the pot): a banner too, from my side where I'm involved

@@ -689,14 +689,11 @@ def space(i):
         plain.box(lcx, (p0 + p1) / 2, TOP, pw, p1 - p0, 0.02, C['gravel'])
         if i == 12:   # hydro power plant: generator hall on a checkered floor, penstocks, transformer yard, pylon
             power_station(lcx, p0, p1, pw)
-        else:         # water tower
-            metal.cyl(lcx, (p0 + p1) / 2, TOP + 0.02, 0.05, 0.9, C['concrete'], seg=12)
-            bld.cyl(lcx, (p0 + p1) / 2, TOP + 0.9, 0.3, 0.28, C['stone'], seg=24)
-            plain.cyl(lcx, (p0 + p1) / 2, TOP + 1.18, 0.32, 0.12, C['roof'], seg=24, r2=0.02)
-            plain.box(lcx + 0.35, p0 + 0.3, TOP + 0.02, 0.4, 0.3, 0.01, C['water'])
+        else:         # Hochquellwasser: alpine spring water works
+            spring_works(lcx, p0, p1, pw)
       if EXPORT:
         lot_part(i, 'own', ut_own); lot_part(i, 'site', lambda: site(lcx, p0 + 0.14, p1, pw, i))
-        lot_box(i, lcx, (p0 + p1) / 2, pw / 2, (p1 - p0) / 2, TOP + (1.44 if i == 12 else 1.32))
+        lot_box(i, lcx, (p0 + p1) / 2, pw / 2, (p1 - p0) / 2, TOP + (1.44 if i == 12 else 0.7))
       else: ut_own()
     elif i in TAX:
         tax_office(lcx, p0, p1, pw)
@@ -799,6 +796,53 @@ def power_station(lcx, p0, p1, pw):
         for e_ in (-aw, aw): metal.cyl(px_ + e_ * 0.9, py_, z + PH * ah - 0.07, 0.012, 0.07, C['white'], seg=8)
     for e_ in (-0.3, 0.3): segm(metal, (px_ + e_, py_, z + PH * 0.75 - 0.07), (hx + e_ * 0.5, hy - hd / 2, z + 0.48), 0.004, 0.004, C['dark'])
     for _ in range(3): person(lcx + rng.uniform(-pw / 3, pw / 3), p0 + 0.45, z)
+
+def spring_works(lcx, p0, p1, pw):
+    """alpine spring water works: a rocky hill with a waterfall into a clear pool, a sandstone spring
+    house with an arched gate, a grassed-over reservoir dome, blue mains pipes with valve wheels"""
+    z = TOP + 0.02; ym = (p0 + p1) / 2
+    rock, rock2, foam = lin('#8e8a83'), lin('#6f6b65'), lin('#e9f6ff')
+    blue, wat = lin('#2f6fb3'), lin('#4aa3d8')
+    # rocky hill at the back left, mossy on top
+    hx, hy = lcx - pw / 2 + 0.42, ym + 0.42
+    for (dx, dy, r, h) in ((0, 0, 0.34, 0.42), (0.22, 0.06, 0.24, 0.3), (-0.12, -0.14, 0.2, 0.22), (0.1, 0.2, 0.22, 0.36)):
+        plain.cyl(hx + dx, hy + dy, z, r, h, jit(rock, .05), seg=7, r2=r * 0.45)
+        plain.cyl(hx + dx, hy + dy, z + h, r * 0.45, 0.03, jit(C['grass2'], .08), seg=7, r2=r * 0.3)
+    for q in range(4): pine(hx - 0.2 + q * 0.14, hy + 0.3 + (q % 2) * 0.05, z + 0.02, 0.9)
+    # waterfall from a cleft in the rock down into the pool
+    fx, fy = hx + 0.18, hy - 0.2
+    glass.box(fx, fy, z + 0.03, 0.12, 0.03, 0.36, wat)
+    for q in range(5): plain.sph(fx - 0.05 + q * 0.025, fy - 0.03, z + 0.035, 0.03, foam, sz=0.5)
+    # clear pool with a stone rim
+    px_, py_ = fx + 0.05, fy - 0.26
+    plain.cyl(px_, py_, z, 0.3, 0.04, C['stone2'], seg=28)
+    glass.cyl(px_, py_, z + 0.04, 0.26, 0.004, wat, seg=28)
+    # sandstone spring house with an arched gate, a pitched roof and a lantern
+    sx, sy = lcx + 0.45, ym + 0.4
+    plain.box(sx, sy, z, 0.5, 0.36, 0.3, C['sandst'])
+    plain.box(sx, sy - 0.181, z, 0.16, 0.004, 0.2, lin('#2a3442'))                 # gate
+    plain.cyl(sx, sy - 0.18, z + 0.2, 0.08, 0.004, lin('#2a3442'), seg=16)
+    for k in (-1, 1): plain.box(sx + k * 0.1, sy - 0.184, z, 0.03, 0.01, 0.26, C['stone2'])
+    plain.gable(sx, sy, z + 0.3, 0.56, 0.42, 0.16, C['roofR'])
+    glow.box(sx, sy - 0.19, z + 0.27, 0.03, 0.01, 0.03, C['lamp'])
+    # grassed-over reservoir dome with a small stone vent house on top
+    rx, ry = lcx + 0.48, ym - 0.2
+    plain.cyl(rx, ry, z, 0.3, 0.06, C['concrete'], seg=28)
+    plain.sph(rx, ry, z + 0.06, 0.29, C['grass'], sz=0.45)
+    plain.box(rx, ry, z + 0.17, 0.08, 0.08, 0.06, C['sandst'])
+    plain.gable(rx, ry, z + 0.23, 0.1, 0.1, 0.04, C['roofR'])
+    # blue mains: pool -> spring house -> reservoir -> out to the street, valve wheels on posts
+    runs = [[(px_ + 0.26, py_), (rx - 0.29, ry), (rx - 0.29, p0 + 0.2)], [(px_ + 0.2, py_ + 0.16), (sx - 0.26, sy - 0.1)]]
+    for pts in runs:
+        for a, b in zip(pts, pts[1:]):
+            segm(metal, (a[0], a[1], z + 0.05), (b[0], b[1], z + 0.05), 0.045, 0.045, blue)
+    for (vx, vy) in ((px_ + 0.26, py_), (rx - 0.29, ry), (sx - 0.26, sy - 0.1)):
+        metal.cyl(vx, vy, z + 0.05, 0.03, 0.06, blue, seg=10)
+        metal.cyl(vx, vy, z + 0.11, 0.045, 0.01, C['red'], seg=12)
+    # gravel path, a bench and visitors
+    plain.box(lcx, p0 + 0.3, z, pw - 0.2, 0.16, 0.006, C['path'])
+    plain.box(lcx - 0.2, p0 + 0.42, z, 0.16, 0.04, 0.035, C['wood'])
+    for _ in range(3): person(lcx + rng.uniform(-pw / 3, pw / 3), p0 + 0.3, z)
 
 def pine(x, y, z, s=1.0):
     aud('tree', plain, x - 0.09 * s, y - 0.09 * s, z + 0.06 * s, x + 0.09 * s, y + 0.09 * s, z + 0.3 * s)
@@ -1685,6 +1729,9 @@ if only in ('L',):
 if only in ('pw',):
     shot((-13.5, -3.0, 3.2), (-6.4, -5.07, 0.6), 30, '_power')
     shot((-10.5, -5.2, 4.2), (-6.4, -5.07, 0.4), 34, '_power2')
+if only in ('sp',):
+    shot((7.6, 13.0, 4.0), (5.07, 6.4, 0.4), 30, '_spring')
+    shot((5.07, 9.6, 5.2), (5.07, 6.3, 0.3), 34, '_spring2')
 if only in ('u',):
     shot((-13.5, -3.0, 3.2), (-6.4, -5.07, 0.6), 30, '_power')
     shot((-3.38, -11.5, 2.4), (-3.38, -6.7, 0.7), 30, '_kiosk')

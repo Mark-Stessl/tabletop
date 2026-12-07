@@ -180,11 +180,11 @@ export function TurnPanel({ ctx, dice, rolling, turnLeft, onOpenAssets, onRoll, 
                 Auf Pasch würfeln
                 <Kbd>Leertaste</Kbd>
               </Btn>
-              <Btn disabled={busy || !has('payJailFine')} onClick={() => press({ type: 'payJailFine' })}>
+              <Btn tone="pay" disabled={busy || !has('payJailFine')} onClick={() => press({ type: 'payJailFine' })}>
                 {money(game.settings.official.jailFine)} zahlen
               </Btn>
               {(cur.getOutCards.length > 0 || has('useJailCard')) && (
-                <Btn disabled={busy || !has('useJailCard')} onClick={() => press({ type: 'useJailCard' })}>
+                <Btn tone="card" disabled={busy || !has('useJailCard')} onClick={() => press({ type: 'useJailCard' })}>
                   Freikarte nutzen
                 </Btn>
               )}
@@ -224,7 +224,7 @@ export function TurnPanel({ ctx, dice, rolling, turnLeft, onOpenAssets, onRoll, 
                 Schulden bezahlen
                 <Kbd>Enter</Kbd>
               </Btn>
-              <Btn onClick={onOpenAssets}>Besitz</Btn>
+              <Btn tone="skip" onClick={onOpenAssets}>Besitz</Btn>
               <BankruptButton
                 armed={confirmBankrupt}
                 disabled={busy || !has('declareBankruptcy')}
@@ -259,7 +259,7 @@ function Btn({
   primary?: boolean;
   ghost?: boolean;
   /** a colour of its own so neighbouring choices are told apart at a glance */
-  tone?: 'auction' | 'skip' | 'card';
+  tone?: 'auction' | 'skip' | 'card' | 'pay';
   disabled?: boolean;
   onClick: () => void;
 }) {

@@ -10391,9 +10391,10 @@ p {
   box-shadow: none;
 }
 
-/* buy decision: each choice its own colour (Kaufen keeps the gold) */
-.sg-turn__btn.sg-tone { color: #fff; border: 1px solid rgba(255, 255, 255, 0.18); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18), 0 2px 8px rgba(0, 0, 0, 0.3); }
-.sg-turn__btn.sg-tone--auction { background: linear-gradient(180deg, #9b3b5a, #6e2440); }
-.sg-turn__btn.sg-tone--skip { background: linear-gradient(180deg, #59647a, #3c4456); }
-.sg-turn__btn.sg-tone--card { background: linear-gradient(180deg, #23807c, #165a57); }
-.sg-turn__btn.sg-tone:not(:disabled):hover { filter: brightness(1.12); }
+/* every choice in the turn panel its own colour (Kaufen / Würfeln keep the gold) */
+.sg-game .sg-turn__btn.btn.sg-tone { color: #fff; border: 2px solid rgba(255, 255, 255, 0.28); border-radius: 999px; text-shadow: 0 1px 0 rgba(0, 0, 0, 0.35); }
+.sg-game .sg-turn__btn.btn.sg-tone--auction { background: linear-gradient(180deg, #c0466c, #7d2342); box-shadow: 0 3px 0 #4a1226; }
+.sg-game .sg-turn__btn.btn.sg-tone--skip { background: linear-gradient(180deg, #7a8597, #4a5366); box-shadow: 0 3px 0 #262c38; }
+.sg-game .sg-turn__btn.btn.sg-tone--card { background: linear-gradient(180deg, #2aa39d, #16615d); box-shadow: 0 3px 0 #0c3a38; }
+.sg-game .sg-turn__btn.btn.sg-tone--pay { background: linear-gradient(180deg, #d46a3a, #93401c); box-shadow: 0 3px 0 #55240e; }
+.sg-game .sg-turn__btn.btn.sg-tone:hover:not(:disabled) { filter: brightness(1.12); border-color: rgba(255, 255, 255, 0.5); }
