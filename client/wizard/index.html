@@ -1,0 +1,355 @@
+<!doctype html>
+<html lang="de">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Wizard · Tabletop</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;font:15px system-ui;color:#f9f0d9;background:#080f19;--gold:#ecc780;--edge:#a88d5559}
+body{margin:0;background:radial-gradient(ellipse at 40% 0%,#193343,transparent 70%);min-height:100vh}
+main{max-width:1520px;margin:auto;padding:0 3vw 32px}
+header,.row,.controls,.stats{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header{justify-content:space-between;padding:16px 0}
+h1,h2,h3,p{margin:0}
+h1{font:italic bold clamp(30px,4vw,50px) Georgia;color:#ffe0a2;text-shadow:0 2px 0 #853c27,0 0 24px #ffa34744}
+h2{font:normal 25px Georgia;color:var(--gold)}
+h3{font:normal 19px Georgia}
+a{color:#e6cfaa;text-decoration:none}
+button,select{font:inherit;background:#142534;color:inherit;border:1px solid var(--edge);padding:10px 15px;border-radius:8px;cursor:pointer;min-height:44px}
+button:enabled:hover,button:focus-visible{border-color:var(--gold);box-shadow:0 0 14px #ebad5755}
+button:disabled{opacity:.4;cursor:default}
+.primary{background:linear-gradient(#ffe1a0,#d59a4b);color:#251805;font-weight:750}
+.layout{display:grid;grid-template-columns:minmax(0,1fr) 285px;gap:14px}
+.stage,.panel,.dock,dialog{background:#0e1a26;border:1px solid var(--edge);border-radius:17px;box-shadow:0 16px 42px #02070c55}
+.stage{position:relative;overflow:hidden;min-width:0}
+#table{width:100%;height:clamp(385px,56vh,680px);display:block}
+.stats{position:absolute;inset:12px 12px auto;justify-content:space-between;pointer-events:none;font-size:13px}
+.stats span{background:#08131de6;border:1px solid var(--edge);border-radius:8px;padding:8px 11px}
+.panel,.dock,dialog{padding:20px}
+.panel{display:flex;flex-direction:column;gap:18px}
+label{display:flex;align-items:center;justify-content:space-between;gap:10px}
+input{accent-color:var(--gold);width:20px;height:20px;flex:none}
+small,.note{font-size:13px;color:#acbfca;line-height:1.55}
+.dock{margin-top:14px}
+.controls{margin-top:13px;gap:7px}
+.controls:empty,.hand:empty,.dock:empty{display:none}
+.hand{display:flex;justify-content:center;margin-top:14px;padding:10px 4px;flex-wrap:wrap;gap:5px}
+.hand button{padding:0;background:none;border:none;border-radius:7px;transition:transform .16s}
+.hand canvas{display:block;width:clamp(47px,6.6vw,86px);border-radius:6px}
+.hand button:enabled:is(:hover,:focus-visible){transform:translateY(-9px)}
+table{border-collapse:collapse;width:100%;text-align:right;font-size:13px}
+td,th{padding:11px 4px;border-bottom:1px solid #ffffff13}
+th{color:#aebdc2;font-weight:500}
+td:first-child,th:first-child{text-align:left}
+.active{background:#f3c3711c;color:var(--gold)}
+dialog{width:min(470px,94vw);color:inherit;line-height:1.6}
+dialog::backdrop{background:#030910de}
+dialog p{margin:12px 0}
+#message{position:absolute;bottom:12px;left:50%;transform:translateX(-50%);width:max-content;max-width:94%;background:#07101de6;padding:7px 15px;border-radius:20px;text-align:center;color:#ffe8b7}
+#message:empty{display:none}
+@media(max-width:780px){.layout{grid-template-columns:1fr}.panel{gap:10px;padding:14px}#table{height:clamp(280px,74vw,425px)}header{gap:6px}header button{padding:7px}.dock{padding:14px}.stats{font-size:11px;gap:4px}.stats span{padding:6px}td,th{padding:5px}.layout:has(.playing) .panel{grid-row:2}.hand canvas{width:54px}#message{font-size:12px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+<main>
+<header><div class="row"><a href="../">← Tabletop</a><h1>Wizard</h1></div><div class="row"><button id="rules">Spielregeln</button><button id="reset">Neues Spiel</button></div></header>
+<div class="layout">
+<div><section class="stage"><canvas id="table" aria-label="3D-Spieltisch"></canvas><div class="stats" id="stats"></div><div id="message" aria-live="polite"></div></section><section class="dock" id="dock"></section></div>
+<aside class="panel" id="panel"></aside>
+</div>
+<dialog id="help"><h2>Spielregeln</h2>
+<p>Jede Runde bekommt ihr eine Karte mehr. Sagt vor dem Ausspielen an, wie viele Stiche ihr gewinnt. Links vom Geber beginnt die Ansage und der erste Stich.</p>
+<p>Die aufgedeckte Farbe ist Trumpf. Beim Zauberer wählt der Geber eine Farbe. Beim Narren und in der letzten Runde gibt es keinen Trumpf.</p>
+<p>Bedient die erste ausgespielte Farbe, wenn möglich. Zauberer und Narren sind immer erlaubt. Führt ein Zauberer vor der ersten Farbkarte, ist die Farbe frei.</p>
+<p>Der erste Zauberer gewinnt, sonst der höchste Trumpf, dann die höchste Karte der angespielten Farbe. Bei lauter Narren gewinnt der erste. Wer gewinnt, spielt als Nächstes aus.</p>
+<p>Genau getroffen bringt 20 Punkte plus 10 je Stich. Sonst verliert ihr 10 je Stich Abweichung. Am Ende gewinnt die höchste Punktzahl.</p>
+<form method="dialog"><button>Schließen</button></form></dialog>
+</main>
+<script type="module">
+import * as THREE from 'three';
+// Rules. Each integer identifies one physical card, including the eight special cards.
+const suitNames=['Wasser','Wald','Feuer','Sonne'];
+const suit=id=>Math.floor(id/13);
+const rank=id=>id%13+1;
+const wizard=id=>id>=52&&id<56;
+const jester=id=>id>=56;
+const label=id=>wizard(id)?'Zauberer':jester(id)?'Narr':suitNames[suit(id)]+' '+rank(id);
+function lead(trick){
+ const first=trick.find(play=>!jester(play.card));
+ return first&&first.card<52?suit(first.card):null;
+}
+function legal(hand,trick){
+ const required=lead(trick);
+ if(required===null||!hand.some(card=>suit(card)===required))return hand;
+ return hand.filter(card=>card>=52||suit(card)===required);
+}
+function winning(trick,trump){
+ const required=lead(trick);
+ function power({card}){
+  if(wizard(card))return 100;
+  if(jester(card))return 0;
+  if(suit(card)===trump)return 30+rank(card);
+  return suit(card)===required?rank(card):0;
+ }
+ return trick.reduce((best,play)=>power(play)>power(best)?play:best);
+}
+function score(bid,taken){return bid===taken?20+10*taken:-10*Math.abs(bid-taken)}
+function shuffled(){
+ const cards=Array.from({length:60},(_,i)=>i);
+ for(let i=59;i>0;i--){const j=Math.floor(Math.random()*(i+1));[cards[i],cards[j]]=[cards[j],cards[i]]}
+ return cards;
+}
+function match(count,humans,variant){
+ const players=Array.from({length:count},(_,i)=>({name:i<humans?(humans===1?'Du':'Spieler '+(i+1)):'Bot '+(i-humans+1),bot:i>=humans,total:0}));
+ return {players,humans,variant,count,round:0,limit:60/count};
+}
+function deal(g,cards=shuffled()){
+ g.round++;g.dealer=(g.round-1)%g.count;g.first=(g.dealer+1)%g.count;
+ g.trick=[];g.completed=0;g.turn=g.first;
+ for(const player of g.players){
+  player.hand=cards.splice(0,g.round).sort((a,b)=>a-b);
+  player.bid=null;player.taken=0;player.delta=0;
+ }
+ g.up=cards[0]??null;g.trump=g.up!==null&&g.up<52?suit(g.up):null;
+ g.phase='bid';
+ if(wizard(g.up)){g.phase='trump';g.turn=g.dealer}
+}
+function options(g){
+ const p=g.players[g.turn];
+ if(g.phase==='trump')return [0,1,2,3];
+ if(g.phase==='bid'){
+  const sum=g.players.reduce((n,p)=>n+(p.bid??0),0);
+  const forbid=g.variant&&g.turn===g.dealer;
+  return Array.from({length:g.round+1},(_,i)=>i).filter(n=>!forbid||n+sum!==g.round);
+ }
+ return g.phase==='play'?legal(p.hand,g.trick):[];
+}
+function act(g,value){
+ if(!options(g).includes(value))return false;
+ const p=g.players[g.turn];
+ if(g.phase==='trump'){g.trump=value;g.phase='bid';g.turn=g.first}
+ else if(g.phase==='bid'){
+  p.bid=value;
+  if(g.turn===g.dealer)g.phase='play';
+  g.turn=(g.turn+1)%g.count;
+ }else{
+  g.trick.push({seat:g.turn,card:value});p.hand.splice(p.hand.indexOf(value),1);
+  if(g.trick.length===g.count){
+   g.turn=winning(g.trick,g.trump).seat;g.players[g.turn].taken++;g.completed++;g.phase='trick';
+  }else g.turn=(g.turn+1)%g.count;
+ }
+ return true;
+}
+function collect(g){
+ if(g.phase!=='trick')return;
+ g.trick=[];
+ if(g.completed<g.round){g.phase='play';return}
+ for(const p of g.players){p.delta=score(p.bid,p.taken);p.total+=p.delta}
+ g.phase=g.round===g.limit?'end':'round';
+}
+function bot(g){
+ const p=g.players[g.turn],choices=options(g);
+ if(g.phase==='trump'){
+  const strength=s=>p.hand.filter(id=>suit(id)===s).reduce((n,id)=>n+rank(id),0);
+  return choices.sort((a,b)=>strength(b)-strength(a))[0];
+ }
+ if(g.phase==='bid'){
+  const estimate=p.hand.reduce((n,id)=>n+(wizard(id)?1:jester(id)?0:suit(id)===g.trump?.35+rank(id)/24:rank(id)>10?.54:.04),0);
+  return choices.sort((a,b)=>Math.abs(a-estimate)-Math.abs(b-estimate))[0];
+ }
+ const cost=id=>wizard(id)?50:jester(id)?0:rank(id)+(suit(id)===g.trump?15:0);
+ const need=p.taken<p.bid;
+ const good=choices.filter(card=>(winning([...g.trick,{seat:g.turn,card}],g.trump).seat===g.turn)===need);
+ const high=(need&&!g.trick.length)||(!need&&good.length>0);
+ return [...(good.length?good:choices)].sort((a,b)=>high?cost(b)-cost(a):cost(a)-cost(b))[0];
+}
+// Table
+const $=id=>document.getElementById(id);
+const colors=['#6ad6ff','#97d77c','#fa806a','#ffd46c','#efc88a','#c2afe4'];
+const icons=['♆','♧','♨','☼','✧','♢'];
+const prints=new Map();
+function artwork(id){
+ const key=id===null?6:suit(id)>=4?wizard(id)?4:5:id+10;
+ if(prints.has(key))return prints.get(key);
+ const art=document.createElement('canvas');art.width=300;art.height=432;
+ const ctx=art.getContext('2d'),kind=id===null?6:wizard(id)?4:jester(id)?5:suit(id);
+ const tint=colors[kind]??'#ddbb78',mark=kind===6?'W':kind===4?'Z':kind===5?'N':String(rank(id));
+ const wash=ctx.createRadialGradient(150,200,4,150,190,260);
+ wash.addColorStop(0,tint+'72');wash.addColorStop(1,'#080f1c');
+ ctx.fillStyle='#0b1829';ctx.fillRect(0,0,300,432);ctx.fillStyle=wash;ctx.fillRect(0,0,300,432);
+ ctx.strokeStyle=tint;ctx.fillStyle=tint;ctx.textAlign='center';ctx.textBaseline='middle';
+ for(const r of [9,16]){ctx.lineWidth=r===9?4:1;ctx.strokeRect(r,r,300-2*r,432-2*r)}
+ ctx.save();ctx.translate(150,216);
+ for(let i=0;i<16;i++){
+  ctx.rotate(Math.PI/8);ctx.beginPath();ctx.moveTo(0,-119);ctx.lineTo(24,-83);ctx.lineTo(-24,-83);ctx.closePath();ctx.stroke();
+ }
+ ctx.lineWidth=3;ctx.beginPath();ctx.arc(0,0,84,0,2*Math.PI);ctx.stroke();
+ ctx.font='bold 118px Georgia';ctx.shadowColor=tint;ctx.shadowBlur=16;
+ ctx.fillText(kind<4?icons[kind]:mark,0,3);ctx.restore();
+ if(kind!==6){
+  for(let i=0;i<2;i++){
+   ctx.font='bold 64px Georgia';ctx.fillText(mark,60,59);
+   ctx.font='39px Georgia';ctx.fillText(icons[kind],61,112);
+   ctx.translate(300,432);ctx.rotate(Math.PI);
+  }
+ }
+ prints.set(key,art);return art;
+}
+const table=$('table'),scene=new THREE.Scene();
+const renderer=new THREE.WebGLRenderer({canvas:table,antialias:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+const camera=new THREE.PerspectiveCamera(39,1,.1,70);
+scene.background=new THREE.Color(0x08111e);
+scene.add(new THREE.HemisphereLight(0xfff7e4,0x557698,1.75));
+const lamp=new THREE.DirectionalLight(0xffecd1,1.9);
+lamp.position.set(-3,9,3);lamp.castShadow=true;lamp.shadow.mapSize.set(1024,1024);
+scene.add(lamp);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+function mesh(shape,material){
+ const item=new THREE.Mesh(shape,material);scene.add(item);item.receiveShadow=true;return item;
+}
+const slate=document.createElement('canvas');slate.width=slate.height=1024;
+const ink=slate.getContext('2d'),glow=ink.createRadialGradient(512,512,12,512,512,580);
+glow.addColorStop(0,'#244353');glow.addColorStop(1,'#07101a');ink.fillStyle=glow;ink.fillRect(0,0,1024,1024);
+for(let i=0;i<48000;i++){
+ ink.fillStyle=i%2?'#00000028':'#89c6dd18';ink.fillRect(Math.random()*1024,Math.random()*1024,Math.random()*5,2);
+}
+ink.translate(512,512);
+for(const radius of [179,187,324,406,415,474]){
+ ink.beginPath();ink.strokeStyle='#bb945688';ink.lineWidth=2;ink.arc(0,0,radius,0,Math.PI*2);ink.stroke();
+}
+for(let i=0;i<48;i++){
+ ink.rotate(Math.PI/24);ink.beginPath();ink.moveTo(0,416);ink.lineTo(0,i%4?430:454);ink.stroke();
+ if(i%12===0){ink.font='bold 50px Georgia';ink.fillStyle=colors[i/12];ink.textAlign='center';ink.fillText(icons[i/12],0,-346)}
+ if(i%3===1){
+  ink.beginPath();ink.moveTo(0,512);
+  for(let d=500;d>350;d-=15)ink.lineTo(Math.random()*24-12,d);
+  ink.save();ink.shadowBlur=9;ink.shadowColor='#fc682e';ink.strokeStyle='#e8734166';ink.stroke();ink.restore();
+ }
+}
+const texture=new THREE.CanvasTexture(slate);texture.colorSpace=THREE.SRGBColorSpace;
+const gold=new THREE.MeshStandardMaterial({color:0xb58a50,metalness:.5,roughness:.42});
+mesh(new THREE.CylinderGeometry(5.27,5.12,.36,96),gold).position.y=-.2;
+const tabletop=mesh(new THREE.CircleGeometry(5.2,96),new THREE.MeshStandardMaterial({map:texture,roughness:.92}));tabletop.rotation.x=-Math.PI/2;
+const paper=new THREE.MeshStandardMaterial({color:0xdcc398}),cardShape=new THREE.BoxGeometry(1.08,.027,1.56);
+const surfaces=new Map(),onTable=[];
+function showCard(id,x,z,angle,y=.05){
+ if(!surfaces.has(id)){
+  const map=new THREE.CanvasTexture(artwork(id));map.colorSpace=THREE.SRGBColorSpace;map.anisotropy=4;
+  surfaces.set(id,new THREE.MeshBasicMaterial({map}));
+ }
+ const item=mesh(cardShape,[paper,paper,surfaces.get(id),paper,paper,paper]);
+ item.position.set(x,y,z);item.rotation.y=angle;item.castShadow=true;onTable.push(item);
+}
+function resize(){
+ const w=table.clientWidth,h=table.clientHeight;
+ renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();
+ const scale=Math.max(1,1.35/camera.aspect);
+ camera.position.set(0,8.8*scale,5.75*scale);camera.lookAt(0,0,.28);
+ renderer.render(scene,camera);
+}
+new ResizeObserver(resize).observe(table);
+function paint(g){
+ for(const obj of onTable)scene.remove(obj);onTable.length=0;
+ if(!g){
+  [0,1,4,2,3].forEach((kind,i)=>showCard(kind===4?52:kind*13+12,(i-2)*1.08,.19*Math.abs(i-2),-.19*(i-2),.09+.043*(2-Math.abs(i-2))));
+ }else{
+  if(g.up!==null){
+   const depth=Math.min(8,60-g.round*g.count);
+   for(let j=0;j<depth;j++)showCard(j===depth-1&&!jester(g.up)?g.up:null,-3.38,-.35,.14,.035+j*.032);
+  }
+  g.trick.forEach(({seat,card},i)=>{
+   const a=seat*Math.PI*2/g.count;
+   showCard(card,-1.65*Math.sin(a),1.65*Math.cos(a),-.065*i,.055+i*.032);
+  });
+ }
+ resize();
+}
+// Turn controls
+let game=null,timer=0,viewer=null;
+function button(parent,text,fn,primary=false){
+ const el=document.createElement('button');el.textContent=text;el.onclick=fn;
+ if(primary)el.className='primary';parent.append(el);return el;
+}
+function setup(){
+ clearTimeout(timer);game=null;viewer=null;paint(null);
+ $('stats').innerHTML='<span>3–6 Personen</span><span>60 Karten</span>';
+ $('message').textContent='';$('dock').replaceChildren();
+ $('panel').innerHTML='<h2>Neue Partie</h2><label>Plätze<select id="count"><option>3</option><option selected>4</option><option>5</option><option>6</option></select></label><label>Am Gerät<select id="humans"></select></label><p class="note" id="summary"></p><label><input type="checkbox" id="variant">Erzwungene Abweichung</label><small>Der Geber darf die Summe der Ansagen nicht auf die Anzahl der Stiche bringen.</small>';
+ function summary(){
+  const bots=Number($('count').value)-Number($('humans').value);
+  $('summary').textContent=60/Number($('count').value)+' Runden · '+bots+' Bots';
+ }
+ function seats(){
+  const n=Number($('count').value),old=Number($('humans').value)||1;
+  $('humans').replaceChildren();for(let i=1;i<=n;i++)$('humans').add(new Option(String(i),String(i)));
+  $('humans').value=Math.min(n,old);summary();
+ }
+ seats();$('count').onchange=seats;$('humans').onchange=summary;
+ button($('panel'),'Karten geben',()=>{
+  game=match(Number($('count').value),Number($('humans').value),$('variant').checked);
+  deal(game);render();
+ },true);
+}
+function render(){
+ clearTimeout(timer);
+ const g=game,p=g.players[g.turn],phase=g.phase;
+ const ended=phase==='end'||phase==='round';
+ const privateTurn=!ended&&phase!=='trick'&&!p.bot;
+ const covered=privateTurn&&g.humans>1&&viewer!==g.turn;
+ const dock=$('dock');dock.innerHTML='<h3 id="prompt"></h3><div class="controls" id="controls"></div><div class="hand" id="hand"></div>';
+ const ask=$('prompt'),actions=$('controls');
+ $('stats').replaceChildren();
+ for(const text of ['Runde '+g.round+' / '+g.limit,'Trumpf · '+(phase==='trump'?'Wahl':suitNames[g.trump]??'Keiner')]){
+  const tag=document.createElement('span');tag.textContent=text;$('stats').append(tag);
+ }
+ $('panel').innerHTML='<h2>Punktestand</h2><table><thead><tr><th>Platz</th><th>Ansage</th><th>Stiche</th><th>Ges.</th></tr></thead><tbody></tbody></table>';
+ const body=$('panel').querySelector('tbody');
+ g.players.forEach((seat,i)=>{
+  const row=body.insertRow();if(i===g.turn&&!ended)row.className='active';
+  for(const text of [seat.name+(i===g.dealer?' ✦':''),seat.bid??'–',seat.taken,seat.total])row.insertCell().textContent=text;
+ });
+ const caption=document.createElement('small');caption.textContent='✦ Geber · '+(g.variant?'Erzwungene Abweichung':'Klassisch');$('panel').append(caption);
+ paint(g);
+ $('message').textContent='';
+ if(ended){
+  const high=Math.max(...g.players.map(q=>q.total));
+  ask.textContent=phase==='end'?'Gewonnen: '+g.players.filter(q=>q.total===high).map(q=>q.name).join(' & ')+' · '+high+' Punkte':'Runde '+g.round+' beendet';
+  const results=document.createElement('p');results.className='note';
+  results.textContent=g.players.map(q=>q.name+' '+(q.delta>0?'+':'')+q.delta).join(' · ');dock.append(results);
+  button(actions,phase==='end'?'Neue Partie':'Nächste Runde',()=>{if(phase==='end')setup();else{viewer=null;deal(g);render()}},true);return;
+ }
+ if(phase==='trick'){
+  const win=winning(g.trick,g.trump);
+  $('message').textContent=p.name+' · '+label(win.card);
+  ask.textContent=p.name+(p.name==='Du'?' gewinnst':' gewinnt')+' den Stich.';
+  button(actions,g.completed===g.round?'Zur Wertung':'Nächster Stich',()=>{collect(g);render()},true);return;
+ }
+ if(covered){
+  ask.textContent='Gerät weitergeben an '+p.name;
+  button(actions,'Hand zeigen',()=>{viewer=g.turn;render()},true);return;
+ }
+ function choose(value){
+  if(!act(g,value))return;
+  if(g.turn!==viewer||g.phase==='trick')viewer=null;
+  render();
+ }
+ const required=lead(g.trick);
+ $('message').textContent=phase==='play'?'Stich '+(g.completed+1)+' · '+(required===null?'Freie Farbe':suitNames[required]+' bedienen'):'';
+ ask.textContent=p.bot?p.name+' ist am Zug …':p.name+' · '+({trump:'Trumpf wählen',bid:'Wie viele Stiche sagst du an?',play:'Karte ausspielen'})[phase];
+ if(p.bot)timer=setTimeout(()=>choose(bot(g)),600);
+ const allowed=options(g);
+ if(!p.bot&&phase!=='play'){
+  for(const choice of allowed)button(actions,phase==='trump'?suitNames[choice]:String(choice),()=>choose(choice));
+ }
+ const owner=g.humans===1?g.players[0]:p.bot?null:p;
+ if(owner)for(const card of owner.hand){
+  const playable=!p.bot&&phase==='play'&&allowed.includes(card);
+  const el=button($('hand'),'',()=>choose(card));el.title=label(card);el.setAttribute('aria-label',label(card));
+  el.disabled=!playable;
+  if(phase!=='play'||p.bot)el.style.opacity='1';
+  const art=document.createElement('canvas');art.width=300;art.height=432;art.getContext('2d').drawImage(artwork(card),0,0);el.append(art);
+ }
+}
+$('rules').onclick=()=>$('help').showModal();
+$('reset').onclick=()=>{if(!game||game.phase==='end'||confirm('Partie beenden und neu starten?'))setup()};
+setup();
+</script></html>
