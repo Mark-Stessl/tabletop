@@ -1,5 +1,5 @@
-// Canvas textures for Orakel: placeholder card faces (same design as ui/orakel/OrCard), the card back,
-// the seat medallions on the table rim and the starry sky behind the tower window. Cached per key.
+// Canvas textures for Orakel: placeholder card faces (same design as ui/orakel/OrCard), the card back
+// and the seat medallions on the table. Cached per key.
 
 import * as THREE from 'three';
 import { orakel } from '@tabletop/shared';
@@ -196,57 +196,5 @@ export function medallion(sign: string): THREE.CanvasTexture {
   ctx.strokeStyle = '#d6b169';
   ctx.stroke();
   drawGlyph(ctx, sign, 64, 64, 70, SIGN_COLOR[sign] ?? '#fff');
-  return finish(key, cv);
-}
-
-/** night sky with stars and distant hills, for the arched window */
-export function skyTexture(): THREE.CanvasTexture {
-  const hit = cache.get('sky');
-  if (hit) return hit;
-  const [cv, ctx] = canvas(512, 768);
-  const g = ctx.createLinearGradient(0, 0, 0, 768);
-  g.addColorStop(0, '#060b24');
-  g.addColorStop(0.7, '#14246a');
-  g.addColorStop(1, '#2b3f93');
-  ctx.fillStyle = g;
-  ctx.fillRect(0, 0, 512, 768);
-  let x = 7;
-  const rnd = () => ((x = (x * 16807) % 2147483647) / 2147483647);
-  ctx.fillStyle = '#fff';
-  for (let i = 0; i < 220; i++) {
-    ctx.globalAlpha = 0.25 + rnd() * 0.75;
-    ctx.beginPath();
-    ctx.arc(rnd() * 512, rnd() * 620, 0.5 + rnd() * 1.5, 0, Math.PI * 2);
-    ctx.fill();
-  }
-  ctx.globalAlpha = 1;
-  ctx.fillStyle = '#0d1640';
-  ctx.beginPath();
-  ctx.moveTo(0, 768);
-  for (let i = 0; i <= 8; i++) ctx.lineTo(i * 64, 690 - Math.sin(i * 1.7) * 30 - (i % 3) * 12);
-  ctx.lineTo(512, 768);
-  ctx.fill();
-  return finish('sky', cv);
-}
-
-/** a hanging banner with a gold sign */
-export function bannerTexture(color: string, sign: string): THREE.CanvasTexture {
-  const key = `banner:${color}:${sign}`;
-  const hit = cache.get(key);
-  if (hit) return hit;
-  const [cv, ctx] = canvas(128, 320);
-  ctx.fillStyle = color;
-  ctx.beginPath();
-  ctx.moveTo(0, 0);
-  ctx.lineTo(128, 0);
-  ctx.lineTo(128, 250);
-  ctx.lineTo(64, 316);
-  ctx.lineTo(0, 250);
-  ctx.closePath();
-  ctx.fill();
-  ctx.lineWidth = 6;
-  ctx.strokeStyle = '#d6b169';
-  ctx.stroke();
-  drawGlyph(ctx, sign, 64, 130, 80, '#e3bf6f');
   return finish(key, cv);
 }

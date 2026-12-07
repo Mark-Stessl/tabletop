@@ -2,6 +2,8 @@
 
 Newest first. Big patches have their own block, small ones a single line.
 
+- `v1.13.1` · 2026-12-07 · Orakel: **Neu** · der Sternenturm ist da – runder Steinturm mit Bogenfenster, schwebender Kugel vor dem Sternenhimmel, Kerzen, Stern- und Sonnenbanner, Schiefertisch und Lehnstühlen (statt des vorläufigen Raums)
+
 ## `v1.13.0` · 2026-12-07 · Orakel: Neues Spiel: Orakel
 
 - **Neu** · Orakel – Stichspiel für 3 bis 6 Spieler: jede Runde eine Karte mehr, Trumpf wird aufgedeckt, alle sagen reihum ihre Stiche an und versuchen genau zu treffen

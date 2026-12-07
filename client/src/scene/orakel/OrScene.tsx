@@ -1,14 +1,15 @@
 // Orakel's table in the star tower. Pure view: the HUD (ui/orakel/OrGame) feeds it the cards on the
 // table, the trick being swept, the turned-up trump card and the other players' hand sizes.
-// The room is a simple stand-in until the Blender tower room is approved.
+// The room, table and chairs come from models/tower.glb (assets/tower.py).
 
 import { Suspense, useEffect, useMemo, useRef, type ReactNode } from 'react';
 import * as THREE from 'three';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
-import { OrbitControls } from '@react-three/drei';
+import { OrbitControls, useGLTF } from '@react-three/drei';
 import { orakel } from '@tabletop/shared';
 import { SceneReady } from '../SceneReady';
-import { bannerTexture, cardBack, cardFace, medallion, skyTexture } from './cardArt';
+import { cardBack, cardFace, medallion } from './cardArt';
+import towerUrl from './models/tower.glb?url';
 
 type Card = orakel.Card;
 type Play = orakel.Play;
@@ -37,7 +38,6 @@ export interface OrSceneProps {
 }
 
 const TABLE_Y = 0.75;
-const TABLE_R = 0.8;
 const CARD_W = 0.064;
 const CARD_H = 0.09;
 const TOP = TABLE_Y + 0.0021;
@@ -56,13 +56,13 @@ export function OrScene(props: OrSceneProps) {
       style={{ width: '100%', height: '100%', touchAction: 'none' }}
     >
       <color attach="background" args={['#0b1024']} />
-      <fog attach="fog" args={['#0b1024', 4, 11]} />
       <CameraRig />
       <OrbitControls makeDefault target={[0, TABLE_Y - 0.02, -0.05]} enablePan={false} minDistance={0.8} maxDistance={2.6} minPolarAngle={0.25} maxPolarAngle={1.2} enableDamping dampingFactor={0.08} rotateSpeed={0.5} zoomSpeed={0.7} />
       <Lights />
       <Suspense fallback={null}>
         <Room />
         <Table players={props.players} meIdx={props.meIdx} current={props.current} dealer={props.dealer} />
+        <Chairs n={props.players.length} meIdx={props.meIdx} />
         <Deck players={props.players.length} round={props.round} trumpCard={props.trumpCard} dealKey={props.dealKey} />
         <Hands players={props.players} meIdx={props.meIdx} dealKey={props.dealKey} />
         <Trick players={props.players} meIdx={props.meIdx} trick={props.trick} />
@@ -97,119 +97,58 @@ function Lights() {
     <>
       <hemisphereLight args={['#6c7fd0', '#1a1430', 0.55]} />
       <spotLight position={[0, 3.2, 0.4]} angle={0.55} penumbra={0.7} intensity={26} color="#ffe7c2" castShadow shadow-mapSize={[1024, 1024]} shadow-bias={-0.0004} />
-      <pointLight ref={candle} position={[-2.2, 1.25, -2.4]} distance={4} decay={2} color="#ffb35c" intensity={1.1} />
-      <pointLight ref={candle2} position={[2.2, 1.25, -2.4]} distance={4} decay={2} color="#ffb35c" intensity={1.1} />
-      <pointLight position={[0, 2.3, -3.6]} distance={5} decay={2} color="#5a8dff" intensity={2.2} />
+      <pointLight ref={candle} position={[-2.45, 1.35, -2.2]} distance={4} decay={2} color="#ffb35c" intensity={1.1} />
+      <pointLight ref={candle2} position={[2.45, 1.35, -2.2]} distance={4} decay={2} color="#ffb35c" intensity={1.1} />
+      <pointLight position={[0, 2.2, -3.1]} distance={5} decay={2} color="#5a8dff" intensity={2.2} />
     </>
   );
 }
 
-/** stand-in tower room: stone floor and wall, arched window with the orb, candles, banners */
+// ---------- the tower (models/tower.glb, assets/tower.py) ----------
+interface Model {
+  nodes: Record<string, THREE.Mesh>;
+}
+const shellMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.92, side: THREE.DoubleSide });
+const furnMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.65, side: THREE.DoubleSide });
+const tableMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.7 });
+const chairMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.6 });
+const unlitMat = new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false });
+/** where the orb floats outside the window (assets/tower.py ORB) */
+const ORB: [number, number, number] = [0, 2.95, -5.2];
+
+function useTower() {
+  return (useGLTF(towerUrl) as unknown as Model).nodes;
+}
+
+/** the round stone room: wall, arched window onto the night sky, candles, banners */
 function Room() {
-  const sky = useMemo(() => skyTexture(), []);
-  const blue = useMemo(() => bannerTexture('#1d2f74', 'star'), []);
-  const red = useMemo(() => bannerTexture('#7a1f2c', 'sun'), []);
+  const t = useTower();
   const orb = useRef<THREE.Group>(null);
   useFrame(({ clock }) => {
-    if (orb.current) {
-      orb.current.rotation.y = clock.elapsedTime * 0.25;
-      orb.current.position.y = 2.25 + Math.sin(clock.elapsedTime * 0.8) * 0.04;
-    }
+    if (!orb.current) return;
+    orb.current.rotation.y = clock.elapsedTime * 0.25;
+    orb.current.position.y = ORB[1] + Math.sin(clock.elapsedTime * 0.8) * 0.05;
   });
+  // the room surrounds the camera: never cull it as a whole
   return (
     <group>
-      <mesh rotation-x={-Math.PI / 2} receiveShadow>
-        <circleGeometry args={[6, 48]} />
-        <meshStandardMaterial color="#1e2643" roughness={0.95} />
-      </mesh>
-      <mesh position={[0, 2, 0]}>
-        <cylinderGeometry args={[4.2, 4.2, 4, 40, 1, true]} />
-        <meshStandardMaterial color="#29345c" roughness={0.95} side={THREE.BackSide} />
-      </mesh>
-      {/* window: sky behind an arch */}
-      <mesh position={[0, 2.0, -4.12]}>
-        <planeGeometry args={[1.7, 2.6]} />
-        <meshBasicMaterial map={sky} toneMapped={false} />
-      </mesh>
-      <mesh position={[0, 3.3, -4.1]}>
-        <torusGeometry args={[0.92, 0.12, 12, 32, Math.PI]} />
-        <meshStandardMaterial color="#3a4675" roughness={0.9} />
-      </mesh>
-      {[-0.92, 0.92].map((x) => (
-        <mesh key={x} position={[x, 2.0, -4.1]}>
-          <boxGeometry args={[0.24, 2.6, 0.24]} />
-          <meshStandardMaterial color="#3a4675" roughness={0.9} />
-        </mesh>
-      ))}
-      <group ref={orb} position={[0, 2.25, -3.9]}>
-        <mesh>
-          <sphereGeometry args={[0.22, 32, 24]} />
-          <meshStandardMaterial color="#3f7fe8" emissive="#2d6bff" emissiveIntensity={1.4} roughness={0.3} />
-        </mesh>
-        <mesh rotation={[1.25, 0, 0.3]}>
-          <torusGeometry args={[0.34, 0.012, 8, 64]} />
-          <meshStandardMaterial color="#e9c77b" metalness={0.8} roughness={0.3} emissive="#7a5a1c" emissiveIntensity={0.4} />
-        </mesh>
+      <mesh geometry={t.tw_shell!.geometry} material={shellMat} receiveShadow frustumCulled={false} />
+      <mesh geometry={t.tw_furn!.geometry} material={furnMat} castShadow receiveShadow frustumCulled={false} />
+      <mesh geometry={t.tw_out!.geometry} material={unlitMat} frustumCulled={false} />
+      <mesh geometry={t.tw_glow!.geometry} material={unlitMat} frustumCulled={false} />
+      <group ref={orb} position={ORB}>
+        <mesh geometry={t.tw_orb!.geometry} material={unlitMat} />
       </group>
-      {/* banners */}
-      {[
-        [-1.9, blue],
-        [1.9, red],
-      ].map(([x, map]) => (
-        <mesh key={x as number} position={[x as number, 2.4, -3.75]} rotation-y={(x as number) > 0 ? -0.45 : 0.45}>
-          <planeGeometry args={[0.55, 1.4]} />
-          <meshStandardMaterial map={map as THREE.Texture} transparent roughness={0.9} side={THREE.DoubleSide} />
-        </mesh>
-      ))}
-      {/* candles */}
-      {[-2.2, 2.2].map((x) => (
-        <group key={x} position={[x, 0.95, -2.5]}>
-          <mesh position={[0, -0.05, 0]}>
-            <boxGeometry args={[0.6, 0.06, 0.3]} />
-            <meshStandardMaterial color="#323c66" roughness={0.9} />
-          </mesh>
-          {[-0.12, 0.04, 0.16].map((cx, k) => (
-            <group key={k} position={[cx, 0.06 + k * 0.02, 0]}>
-              <mesh>
-                <cylinderGeometry args={[0.035, 0.035, 0.16 + k * 0.05, 16]} />
-                <meshStandardMaterial color="#f1e6c8" roughness={0.6} />
-              </mesh>
-              <mesh position={[0, 0.11 + k * 0.025, 0]}>
-                <sphereGeometry args={[0.014, 8, 8]} />
-                <meshBasicMaterial color="#ffcf7a" toneMapped={false} />
-              </mesh>
-            </group>
-          ))}
-        </group>
-      ))}
     </group>
   );
 }
 
 function Table({ players, meIdx, current, dealer }: { players: OrScenePlayer[]; meIdx: number; current: number; dealer: number }) {
+  const t = useTower();
   const n = players.length;
   return (
     <group>
-      {/* slate top, wooden rim, pedestal */}
-      <mesh position={[0, TABLE_Y - 0.02, 0]} receiveShadow castShadow>
-        <cylinderGeometry args={[TABLE_R, TABLE_R, 0.04, 72]} />
-        <meshStandardMaterial color="#1f2d55" roughness={0.88} />
-      </mesh>
-      <mesh position={[0, TABLE_Y - 0.012, 0]} rotation-x={Math.PI / 2} castShadow>
-        <torusGeometry args={[TABLE_R + 0.012, 0.03, 16, 96]} />
-        <meshStandardMaterial color="#7a4421" roughness={0.55} />
-      </mesh>
-      <mesh position={[0, TABLE_Y / 2 - 0.03, 0]} castShadow>
-        <cylinderGeometry args={[0.09, 0.22, TABLE_Y - 0.06, 24]} />
-        <meshStandardMaterial color="#5e3418" roughness={0.6} />
-      </mesh>
-      {/* gold rings */}
-      {[0.69, 0.66].map((r) => (
-        <mesh key={r} position={[0, TABLE_Y + 0.0006, 0]} rotation-x={-Math.PI / 2}>
-          <ringGeometry args={[r, r + 0.004, 128]} />
-          <meshStandardMaterial color="#d6b169" metalness={0.7} roughness={0.35} emissive="#4a3510" emissiveIntensity={0.3} />
-        </mesh>
-      ))}
+      <mesh geometry={t.tw_table!.geometry} material={tableMat} castShadow receiveShadow />
       {players.map((p, i) => (
         <Seat key={p.id} sign={p.sign} angle={seatAngle(i, meIdx, n)} active={i === current} dealer={i === dealer} />
       ))}
@@ -217,6 +156,22 @@ function Table({ players, meIdx, current, dealer }: { players: OrScenePlayer[]; 
   );
 }
 
+/** a chair at every seat but mine (the camera sits there) */
+function Chairs({ n, meIdx }: { n: number; meIdx: number }) {
+  const t = useTower();
+  return (
+    <group>
+      {Array.from({ length: n }, (_, i) => {
+        if (i === meIdx) return null;
+        const a = seatAngle(i, meIdx, n);
+        const p = seatPos(a, 1.12);
+        return <mesh key={i} geometry={t.tw_chair!.geometry} material={chairMat} position={[p.x, 0, p.z]} rotation-y={-a} castShadow receiveShadow />;
+      })}
+    </group>
+  );
+}
+
+/** a sky-sign medallion on the table at each seat; it glows while that player is up */
 function Seat({ sign, angle, active, dealer }: { sign: string; angle: number; active: boolean; dealer: boolean }) {
   const tex = useMemo(() => medallion(sign), [sign]);
   const glow = useRef<THREE.MeshBasicMaterial>(null);
@@ -224,7 +179,6 @@ function Seat({ sign, angle, active, dealer }: { sign: string; angle: number; ac
   useFrame(({ clock }) => {
     if (glow.current) glow.current.opacity = active ? 0.45 + Math.sin(clock.elapsedTime * 3.2) * 0.25 : THREE.MathUtils.lerp(glow.current.opacity, 0, 0.1);
   });
-  const chair = seatPos(angle, 1.08);
   return (
     <group>
       <mesh position={[pos.x, TABLE_Y + 0.001, pos.z]} rotation-x={-Math.PI / 2}>
@@ -241,31 +195,11 @@ function Seat({ sign, angle, active, dealer }: { sign: string; angle: number; ac
           <meshBasicMaterial color="#e9c77b" toneMapped={false} />
         </mesh>
       )}
-      {/* a simple chair */}
-      <group position={[chair.x, 0, chair.z]} rotation-y={-angle}>
-        <mesh position={[0, 0.45, 0]} castShadow>
-          <boxGeometry args={[0.42, 0.05, 0.4]} />
-          <meshStandardMaterial color="#5a321a" roughness={0.7} />
-        </mesh>
-        <mesh position={[0, 0.78, 0.18]} castShadow>
-          <boxGeometry args={[0.42, 0.62, 0.05]} />
-          <meshStandardMaterial color="#5a321a" roughness={0.7} />
-        </mesh>
-        {[
-          [-0.18, -0.16],
-          [0.18, -0.16],
-          [-0.18, 0.16],
-          [0.18, 0.16],
-        ].map(([x, z], k) => (
-          <mesh key={k} position={[x!, 0.22, z!]}>
-            <boxGeometry args={[0.04, 0.44, 0.04]} />
-            <meshStandardMaterial color="#4a2914" roughness={0.7} />
-          </mesh>
-        ))}
-      </group>
     </group>
   );
 }
+
+useGLTF.preload(towerUrl);
 
 /** one card lying on the table: face texture on top, back underneath */
 function CardMesh({ card, faceUp = true }: { card: Card | null; faceUp?: boolean }) {
