@@ -10,7 +10,7 @@ Finished work, what we learned and which mistakes we fixed: [DONE.md](DONE.md). 
 
 ## To do
 
-- [ ] Orakel: play the blind first round, the new bid minimum and the tarot lobby on the deployed site (Mark)
+- [ ] Orakel: play the blind first round, the new bid minimum and the candle lobby on the deployed site (Mark)
 - [ ] Orakel: illustrated card art (placeholder cards with number and suit sign until then)
 - [ ] Orakel: play a whole game on the deployed site, desktop and phone (Mark)
 - [ ] Stadtgold: check the new buildings, roofs and plaster in the game (Mark)

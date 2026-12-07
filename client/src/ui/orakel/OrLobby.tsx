@@ -1,6 +1,7 @@
-// Orakel lobby: a tarot spread of the twelve zodiac signs. Free signs lie face down (the sign engraved
-// faintly in gold on the back); taking one flips the card face up with the player's name. Below it a
-// frosted-glass panel holds the room code, invite link, bots and the start button.
+// Orakel lobby: a dark round table seen from above with twelve candles, one per zodiac sign. Free signs
+// are unlit candles with their sign faint above the wick; taking one lights it, the sign rises in the
+// smoke and warm light spreads on the table. Below it a frosted-glass panel holds the room code, invite
+// link, bots and the start button.
 
 import { useEffect, useRef } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
@@ -26,6 +27,23 @@ interface Props {
 }
 
 const N = OR_SIGNS.length;
+/** the candle ring (viewBox 1000 × 640) */
+const CX = 500;
+const CY = 330;
+const RX = 410;
+const RY = 215;
+/** candle spot of sign i, clockwise from the top */
+const spot = (i: number): [number, number] => {
+  const a = -Math.PI / 2 + (i / N) * Math.PI * 2;
+  return [CX + Math.cos(a) * RX, CY + Math.sin(a) * RY];
+};
+/** a star line joining every fifth candle */
+const STAR = Array.from({ length: N + 1 }, (_, k) => {
+  const [x, y] = spot((k * 5) % N);
+  const sx = CX + (x - CX) * 0.8;
+  const sy = CY + (y - CY) * 0.8;
+  return `${k ? 'L' : 'M'}${sx.toFixed(1)} ${sy.toFixed(1)}`;
+}).join(' ');
 
 export function OrLobby({ room, seats, playerId, isHost, hostTab, onAddBot, onRemove, onSign, onStart, onLeave }: Props) {
   const count = seats.length;
@@ -68,32 +86,63 @@ export function OrLobby({ room, seats, playerId, isHost, hostTab, onAddBot, onRe
           <OrakelOrb />
         </span>
         <h1 className="orl__title">Orakel</h1>
-        <p className="orl__sub">{me ? 'Deck eine Karte auf – sie wird dein Sternzeichen.' : 'Sag voraus, wie viele Stiche du holst – und triff genau.'}</p>
+        <p className="orl__sub">{me ? 'Zünde eine Kerze an – ihr Zeichen wird deins.' : 'Sag voraus, wie viele Stiche du holst – und triff genau.'}</p>
       </motion.header>
 
-      {/* ---- the spread: twelve zodiac cards ---- */}
-      <div className="orl__spread" role="radiogroup" aria-label="Sternzeichen wählen">
+      {/* ---- the candle circle: twelve zodiac candles around a dark table ---- */}
+      <div className="orl__circle" role="radiogroup" aria-label="Sternzeichen wählen">
+        <svg viewBox="0 0 1000 640" className="orl__table" aria-hidden>
+          <defs>
+            <radialGradient id="orl-wood" cx="50%" cy="45%" r="60%">
+              <stop offset="0%" stopColor="#2a1d2e" />
+              <stop offset="70%" stopColor="#1a121f" />
+              <stop offset="100%" stopColor="#0f0a14" />
+            </radialGradient>
+            {OR_SIGNS.map((sign) => (
+              <radialGradient key={sign} id={`orl-pool-${sign}`}>
+                <stop offset="0%" stopColor={SIGN_COLOR[sign]} stopOpacity="0.5" />
+                <stop offset="35%" stopColor="#ffb757" stopOpacity="0.18" />
+                <stop offset="100%" stopColor="#ffb757" stopOpacity="0" />
+              </radialGradient>
+            ))}
+          </defs>
+          <ellipse cx={CX} cy={CY + 14} rx={RX + 60} ry={RY + 50} fill="#000" opacity="0.45" />
+          <ellipse cx={CX} cy={CY} rx={RX + 56} ry={RY + 44} fill="url(#orl-wood)" stroke="#3b2a2a" strokeWidth="3" />
+          <ellipse cx={CX} cy={CY} rx={RX - 70} ry={RY - 42} fill="none" stroke="#c9a45c" strokeOpacity="0.35" strokeWidth="1.5" />
+          <ellipse cx={CX} cy={CY} rx={RX - 86} ry={RY - 52} fill="none" stroke="#c9a45c" strokeOpacity="0.18" strokeWidth="1" strokeDasharray="3 9" />
+          {/* a twelve-pointed star line between the seats */}
+          <path d={STAR} fill="none" stroke="#c9a45c" strokeOpacity="0.16" strokeWidth="1.2" />
+          {/* warm light on the table under every lit candle */}
+          {OR_SIGNS.map((sign, i) => {
+            const owner = seats.find((s) => s.color === sign);
+            const [x, y] = spot(i);
+            return <motion.ellipse key={sign} cx={x} cy={y + 18} rx="120" ry="70" fill={`url(#orl-pool-${sign})`} initial={false} animate={{ opacity: owner ? 1 : 0 }} transition={{ duration: 0.8 }} />;
+          })}
+        </svg>
+
+        <div className="orl__orb" aria-hidden>
+          <OrakelOrb />
+        </div>
+
         {OR_SIGNS.map((sign, i) => {
           const owner = seats.find((s) => s.color === sign);
           const mine = !!owner && owner.id === playerId;
           const taken = !!owner && !mine;
-          const k = i - (N - 1) / 2;
+          const [x, y] = spot(i);
+          const depth = (y - (CY - RY)) / (2 * RY); // 0 at the back, 1 at the front
           return (
-            <motion.div
+            <div
               key={sign}
-              className="orl__slot"
-              style={{ ['--k' as string]: k, ['--sc' as string]: SIGN_COLOR[sign] }}
+              className="orl__candle"
+              style={{ left: `${x / 10}%`, top: `${(y / 640) * 100}%`, zIndex: 10 + Math.round(depth * 20), ['--s' as string]: 0.8 + depth * 0.3, ['--sc' as string]: SIGN_COLOR[sign] }}
+              data-lit={!!owner || undefined}
               data-mine={mine || undefined}
-              data-up={!!owner || undefined}
-              initial={{ opacity: 0, y: 40 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: 0.1 + i * 0.045, duration: 0.5, ease: EASE_OUT }}
             >
               <button
-                className="orl__tarot"
+                className="orl__wick"
                 role="radio"
                 aria-checked={mine}
-                aria-label={owner ? `${SIGN_LABEL[sign]} – ${owner.name}` : `${SIGN_LABEL[sign]} – frei`}
+                aria-label={owner ? `${SIGN_LABEL[sign]} – ${owner.name}` : `${SIGN_LABEL[sign]} – frei, anzünden`}
                 disabled={!me || taken}
                 onClick={() => {
                   if (mine || !me) return;
@@ -101,37 +150,38 @@ export function OrLobby({ room, seats, playerId, isHost, hostTab, onAddBot, onRe
                   onSign(sign);
                 }}
               >
-                <motion.span className="orl__flip" initial={false} animate={{ rotateY: owner ? 0 : 180 }} transition={{ type: 'spring', duration: 0.7, bounce: 0.25 }}>
-                  {/* face: the sign, its name and who holds it */}
-                  <span className="orl__face">
-                    <span className="orl__face-ico">
-                      <SignIcon sign={sign} />
-                    </span>
-                    <span className="orl__face-label">{SIGN_LABEL[sign]}</span>
-                    {owner && (
-                      <span className="orl__who">
-                        {owner.id === room.hostId && <CrownIcon size={10} />}
-                        {owner.isBot && <BotIcon size={11} />}
-                        <span className="truncate">{mine ? 'Du' : owner.name}</span>
-                        {!owner.isBot && <span className="conn-dot" data-on={owner.connected || undefined} title={owner.connected ? 'Online' : 'Getrennt'} />}
-                      </span>
-                    )}
-                  </span>
-                  {/* back: night sky with the sign engraved faintly */}
-                  <span className="orl__back" aria-hidden>
-                    <span className="orl__back-ico">
-                      <SignIcon sign={sign} colored={false} />
-                    </span>
-                    <span className="orl__back-label">{SIGN_LABEL[sign]}</span>
-                  </span>
+                <motion.span className="orl__glyph-float" initial={false} animate={owner ? { y: -8, opacity: 1, scale: 1 } : { y: 0, opacity: 0.35, scale: 0.85 }} transition={{ type: 'spring', duration: 0.8, bounce: 0.3 }}>
+                  <SignIcon sign={sign} colored={!!owner} />
                 </motion.span>
+                <span className="orl__flame-wrap">
+                  <AnimatePresence>
+                    {owner && (
+                      <motion.span key="f" className="orl__flame" initial={{ scaleY: 0, opacity: 0 }} animate={{ scaleY: 1, opacity: 1 }} exit={{ scaleY: 0, opacity: 0, transition: { duration: 0.3 } }} transition={{ type: 'spring', duration: 0.6, bounce: 0.4 }}>
+                        <i />
+                      </motion.span>
+                    )}
+                  </AnimatePresence>
+                </span>
+                <span className="orl__wax" />
               </button>
+              <span className="orl__plate">
+                {owner ? (
+                  <span className="orl__who">
+                    {owner.id === room.hostId && <CrownIcon size={10} />}
+                    {owner.isBot && <BotIcon size={11} />}
+                    <span className="truncate">{mine ? 'Du' : owner.name}</span>
+                    {!owner.isBot && <span className="conn-dot" data-on={owner.connected || undefined} title={owner.connected ? 'Online' : 'Getrennt'} />}
+                  </span>
+                ) : (
+                  <span className="orl__sign-name">{SIGN_LABEL[sign]}</span>
+                )}
+              </span>
               {isHost && owner && owner.id !== playerId && (
                 <button className="orl__kick" onClick={() => onRemove(owner.id)} aria-label={`${owner.name} entfernen`} title="Entfernen">
                   <XIcon />
                 </button>
               )}
-            </motion.div>
+            </div>
           );
         })}
       </div>

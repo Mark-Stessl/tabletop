@@ -10998,151 +10998,279 @@ p {
   text-wrap: balance;
 }
 
-/* the spread: an arc of cards on wide screens, a 4×3 grid on phones */
-.orl__spread {
-  --cw: clamp(68px, 6.6vw, 92px);
+/* the candle circle: a round table from above, twelve candles on an ellipse (positions in % from the TSX) */
+.orl__circle {
   position: relative;
-  display: flex;
-  justify-content: center;
-  width: min(1180px, 100%);
-  padding: 34px 0 30px;
-  perspective: 1200px;
+  width: min(1000px, 100%);
+  aspect-ratio: 1000 / 640;
+  margin: 10px 0 6px;
 }
-.orl__slot {
-  position: relative;
-  width: var(--cw);
-  margin: 0 calc(var(--cw) * -0.08);
-  transform: rotate(calc(var(--k) * 3.2deg)) translateY(calc(var(--k) * var(--k) * 2.4px));
-  transform-origin: 50% 120%;
-  z-index: 1;
-}
-.orl__slot:hover,
-.orl__slot[data-mine] {
-  z-index: 3;
-}
-.orl__tarot {
-  display: block;
+.orl__table {
+  position: absolute;
+  inset: 0;
   width: 100%;
-  aspect-ratio: 5 / 8;
-  padding: 0;
+  height: 100%;
+  overflow: visible;
+}
+.orl__orb {
+  position: absolute;
+  left: 50%;
+  top: 51.5%;
+  display: grid;
+  place-items: center;
+  width: clamp(64px, 11%, 110px);
+  aspect-ratio: 1;
+  translate: -50% -50%;
+  border-radius: 50%;
+  color: #9cc8ff;
+  background: radial-gradient(circle at 40% 35%, #2b4f9e, #0b1230 70%);
+  box-shadow: 0 0 0 1px rgba(233, 199, 123, 0.45), 0 0 60px -6px rgba(90, 150, 255, 0.7);
+  animation: orl-float 6s ease-in-out infinite;
+}
+@keyframes orl-float {
+  50% {
+    transform: translateY(-6px);
+  }
+}
+.orl__candle {
+  --cw: clamp(16px, 2.4vw, 24px);
+  position: absolute;
+  display: grid;
+  justify-items: center;
+  translate: -50% -88%;
+  scale: var(--s);
+  transform-origin: 50% 100%;
+}
+.orl__wick {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  padding: 0 8px;
   border: 0;
   background: none;
   cursor: pointer;
-  transition: transform 0.3s cubic-bezier(0.23, 1, 0.32, 1);
 }
-.orl__tarot:disabled {
+.orl__wick:disabled {
   cursor: default;
 }
-@media (hover: hover) {
-  .orl__tarot:not(:disabled):hover {
-    transform: translateY(-14px);
-  }
+.orl__glyph-float {
+  display: block;
+  width: calc(var(--cw) * 1.35);
+  aspect-ratio: 1;
+  margin-bottom: 4px;
+  color: #c9a45c;
+  filter: drop-shadow(0 0 6px color-mix(in srgb, var(--sc) 80%, transparent));
 }
-.orl__tarot:not(:disabled):active {
-  transform: translateY(-8px) scale(0.97);
+.orl__candle:not([data-lit]) .orl__glyph-float {
+  filter: none;
 }
-.orl__slot[data-mine] .orl__tarot {
-  transform: translateY(-20px);
-}
-.orl__flip {
+.orl__flame-wrap {
   position: relative;
   display: block;
-  width: 100%;
-  height: 100%;
-  transform-style: preserve-3d;
+  width: var(--cw);
+  height: calc(var(--cw) * 1.25);
 }
-.orl__face,
-.orl__back {
+/* unlit: just the black wick */
+.orl__flame-wrap::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  bottom: 0;
+  width: 2px;
+  height: 28%;
+  translate: -50% 0;
+  border-radius: 2px;
+  background: #2a2420;
+}
+.orl__flame {
   position: absolute;
   inset: 0;
+  display: block;
+  transform-origin: 50% 100%;
+}
+.orl__flame::before {
+  /* the glow around the flame, tinted by the sign */
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 40%;
+  width: 360%;
+  aspect-ratio: 1;
+  translate: -50% -50%;
+  border-radius: 50%;
+  background: radial-gradient(circle, color-mix(in srgb, var(--sc) 35%, rgba(255, 190, 90, 0.35)), transparent 65%);
+  animation: orl-glow 2.6s ease-in-out infinite;
+}
+.orl__flame i {
+  position: absolute;
+  left: 50%;
+  bottom: 12%;
+  width: 46%;
+  height: 92%;
+  translate: -50% 0;
+  border-radius: 50% 50% 45% 45% / 62% 62% 38% 38%;
+  background: radial-gradient(ellipse at 50% 80%, #fff 0 18%, #ffe3a0 32%, #ffab3d 62%, rgba(255, 120, 40, 0) 76%);
+  transform-origin: 50% 100%;
+  animation: orl-flicker 1.4s ease-in-out infinite;
+}
+@keyframes orl-flicker {
+  0%,
+  100% {
+    transform: scaleY(1) skewX(0deg);
+  }
+  30% {
+    transform: scaleY(1.08) skewX(-3deg);
+  }
+  60% {
+    transform: scaleY(0.94) skewX(2deg);
+  }
+}
+@keyframes orl-glow {
+  50% {
+    opacity: 0.7;
+  }
+}
+.orl__wax {
+  display: block;
+  width: var(--cw);
+  height: calc(var(--cw) * 2.3);
+  border-radius: 4px 4px 3px 3px;
+  background: linear-gradient(90deg, #b9a98a, #efe4c8 35%, #fff8e6 50%, #d9caa6 80%, #a8987a);
+  box-shadow: 0 6px 10px -4px rgba(0, 0, 0, 0.7);
+  transition: filter 0.4s ease;
+}
+.orl__candle:not([data-lit]) .orl__wax {
+  filter: brightness(0.55) saturate(0.6);
+}
+.orl__candle[data-lit] .orl__wax {
+  background:
+    radial-gradient(70% 26% at 50% 0%, #fffbe9, transparent 80%),
+    linear-gradient(90deg, #c9b893, #f6ecd2 35%, #fffaf0 50%, #e5d6b2 80%, #b4a381);
+}
+@media (hover: hover) {
+  .orl__wick:not(:disabled):hover .orl__glyph-float {
+    opacity: 0.85 !important;
+    color: #ffe7a6;
+  }
+  .orl__candle:not([data-lit]) .orl__wick:not(:disabled):hover .orl__wax {
+    filter: brightness(0.8);
+  }
+}
+.orl__wick:not(:disabled):active .orl__wax {
+  transform: scale(0.96);
+}
+.orl__plate {
+  margin-top: 6px;
   display: grid;
   justify-items: center;
-  align-content: center;
-  gap: 6px;
-  border-radius: 10px;
-  backface-visibility: hidden;
-  -webkit-backface-visibility: hidden;
-  overflow: hidden;
 }
-.orl__face {
-  padding: 8px 5px;
-  background:
-    radial-gradient(90% 60% at 50% 38%, color-mix(in srgb, var(--sc) 30%, transparent), transparent 70%),
-    linear-gradient(180deg, #1f1a44, #0f0d26);
-  box-shadow: inset 0 0 0 1.5px #e9c77b, inset 0 0 0 4px #0f0d26, inset 0 0 0 5px color-mix(in srgb, var(--sc) 70%, transparent), 0 14px 30px -12px rgba(0, 0, 0, 0.9);
-}
-.orl__slot[data-mine] .orl__face {
-  box-shadow: inset 0 0 0 1.5px #ffe7a6, inset 0 0 0 4px #0f0d26, inset 0 0 0 5px var(--sc), 0 0 28px -4px var(--sc), 0 18px 34px -12px rgba(0, 0, 0, 0.9);
-}
-.orl__face-ico {
-  width: 46%;
-  aspect-ratio: 1;
-  filter: drop-shadow(0 0 8px color-mix(in srgb, var(--sc) 70%, transparent));
-}
-.orl__face-label {
-  color: #f3e7c6;
-  font: 700 10px/1 var(--font-display);
-  letter-spacing: 0.1em;
+.orl__sign-name {
+  color: rgba(214, 200, 160, 0.55);
+  font: 700 9.5px/1 var(--font-display);
+  letter-spacing: 0.12em;
   text-transform: uppercase;
+}
+.orl__candle[data-mine] .orl__who {
+  box-shadow: 0 0 0 1px var(--sc), 0 0 16px -3px var(--sc);
 }
 .orl__who {
   display: inline-flex;
   align-items: center;
   gap: 3px;
-  max-width: 100%;
-  padding: 3px 6px;
+  max-width: 120px;
+  padding: 3px 7px;
   border-radius: 999px;
-  background: rgba(0, 0, 0, 0.45);
+  border: 1px solid rgba(233, 199, 123, 0.25);
+  background: rgba(10, 8, 26, 0.72);
   color: #fff;
-  font: 600 10.5px/1.1 var(--font-sans);
+  font: 600 11px/1.1 var(--font-sans);
+  white-space: nowrap;
 }
 .orl__who svg {
   flex: none;
   color: #e9c77b;
 }
-.orl__back {
-  transform: rotateY(180deg);
-  color: rgba(233, 199, 123, 0.55);
-  background:
-    radial-gradient(circle at 50% 46%, transparent 26%, rgba(233, 199, 123, 0.22) 27%, transparent 28.5%),
-    repeating-conic-gradient(from 0deg at 50% 46%, rgba(233, 199, 123, 0.07) 0 4deg, transparent 4deg 15deg),
-    linear-gradient(160deg, #241a4f, #120d2c);
-  box-shadow: inset 0 0 0 1.5px rgba(233, 199, 123, 0.7), inset 0 0 0 5px #120d2c, inset 0 0 0 6px rgba(233, 199, 123, 0.3), 0 14px 30px -12px rgba(0, 0, 0, 0.9);
-  transition: color 0.25s ease;
-}
-.orl__back-ico {
-  width: 38%;
-  aspect-ratio: 1;
-}
-.orl__back-label {
-  font: 700 9px/1 var(--font-display);
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-}
-@media (hover: hover) {
-  .orl__tarot:not(:disabled):hover .orl__back {
-    color: #ffe7a6;
-  }
-}
 .orl__kick {
   position: absolute;
-  top: -8px;
-  right: -6px;
   z-index: 4;
   display: grid;
   place-items: center;
-  width: 22px;
-  height: 22px;
+  width: 20px;
+  height: 20px;
   border-radius: 50%;
   border: 1px solid rgba(233, 199, 123, 0.4);
   background: rgba(10, 8, 30, 0.95);
   color: #cbd3f2;
   cursor: pointer;
-  opacity: 0.75;
+  opacity: 0;
   transition: opacity 0.15s ease;
 }
-.orl__kick:hover {
-  opacity: 1;
+.orl__candle:hover .orl__kick,
+.orl__kick:focus-visible {
+  opacity: 0.9;
+}
+@media (hover: none) {
+  .orl__kick {
+    opacity: 0.75;
+  }
+}
+.orl__candle .orl__kick {
+  top: 0;
+  right: -6px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .orl__flame i,
+  .orl__flame::before,
+  .orl__orb {
+    animation: none;
+  }
+}
+
+/* shared top-bar pieces (back, host chip, sound, leave) and toasts in Orakel's celestial glass */
+.app:is([data-screen='orLobby'], [data-screen='orGame']) :is(.host-chip, .sound-btn, .leave-btn, .lobby__top > .btn--ghost) {
+  border: 1px solid rgba(233, 199, 123, 0.28);
+  background: linear-gradient(180deg, rgba(52, 44, 120, 0.42), rgba(12, 10, 36, 0.62));
+  color: #f3e7c6;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1), 0 10px 28px -14px rgba(0, 0, 0, 0.9);
+  -webkit-backdrop-filter: blur(16px) saturate(1.3);
+  backdrop-filter: blur(16px) saturate(1.3);
+  transition: border-color 0.18s ease, background 0.18s ease, box-shadow 0.18s ease;
+}
+.app:is([data-screen='orLobby'], [data-screen='orGame']) .lobby__top > .btn--ghost {
+  border-radius: 999px;
+  padding: 0 16px;
+}
+.app:is([data-screen='orLobby'], [data-screen='orGame']) .host-chip {
+  color: #f6dc98;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1), 0 0 22px -8px rgba(233, 199, 123, 0.6);
+}
+.app:is([data-screen='orLobby'], [data-screen='orGame']) .sound-btn[data-muted] {
+  color: rgba(243, 231, 198, 0.45);
+}
+@media (hover: hover) and (pointer: fine) {
+  .app:is([data-screen='orLobby'], [data-screen='orGame']) :is(.sound-btn, .leave-btn, .lobby__top > .btn--ghost):hover {
+    border-color: rgba(246, 220, 152, 0.65);
+    background: linear-gradient(180deg, rgba(70, 60, 150, 0.5), rgba(18, 14, 48, 0.7));
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14), 0 0 22px -8px rgba(233, 199, 123, 0.55);
+  }
+}
+.app:is([data-screen='orLobby'], [data-screen='orGame']) .leave-btn[data-armed] {
+  color: #ffb4a6;
+  border-color: rgba(255, 150, 130, 0.5);
+}
+.app:is([data-screen='orLobby'], [data-screen='orGame']) [data-sonner-toaster] [data-sonner-toast].toast {
+  border: 1px solid rgba(233, 199, 123, 0.45);
+  background: linear-gradient(180deg, rgba(52, 44, 120, 0.72), rgba(14, 12, 40, 0.86));
+  color: #fbf1d6;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1), 0 0 30px -10px rgba(233, 199, 123, 0.45), 0 20px 40px -18px rgba(0, 0, 0, 0.9);
+  -webkit-backdrop-filter: blur(18px) saturate(1.3);
+  backdrop-filter: blur(18px) saturate(1.3);
+}
+.app:is([data-screen='orLobby'], [data-screen='orGame']) [data-sonner-toaster] [data-sonner-toast].toast [data-description] {
+  color: rgba(226, 220, 255, 0.78);
+}
+.app:is([data-screen='orLobby'], [data-screen='orGame']) [data-sonner-toaster] [data-sonner-toast].toast [data-icon] {
+  color: #f6dc98;
 }
 
 /* glass panel */
@@ -11232,16 +11360,15 @@ p {
   .orl__title {
     font-size: 26px;
   }
-  .orl__spread {
-    --cw: 100%;
-    display: grid;
-    grid-template-columns: repeat(4, minmax(0, 72px));
-    gap: 14px 10px;
-    padding: 18px 0 8px;
+  .orl__candle {
+    --cw: 13px;
   }
-  .orl__slot {
-    margin: 0;
-    transform: none;
+  .orl__sign-name {
+    font-size: 7.5px;
+  }
+  .orl__who {
+    font-size: 9.5px;
+    padding: 2px 5px;
   }
   .orl__panel {
     grid-template-columns: 1fr;
@@ -11252,11 +11379,6 @@ p {
   }
   .orl__code-wrap .orl__label {
     text-align: center;
-  }
-}
-@media (max-width: 380px) {
-  .orl__spread {
-    grid-template-columns: repeat(4, minmax(0, 62px));
   }
 }
 

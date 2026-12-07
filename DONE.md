@@ -28,7 +28,7 @@ which mistakes happened, why, and how they were fixed. Open work stays in GOALS.
 **Orakel** (our own trick-taking game)
 - Rules engine with bots for 3–6 players, always the full game; round 1 is blind; the last bidder must bid at least the missing tricks.
 - Round stone star tower from Blender (arched window with the floating orb, candles, banners, slate table, chairs per seat).
-- Tarot lobby with the twelve zodiac signs, celestial-glass HUD, trump sigil and trump-marked cards, a clear "my turn" glow, trump card lying on the deck.
+- Candle-circle lobby with the twelve zodiac signs (a candle lights up for each player), celestial-glass HUD, buttons and toasts, trump sigil and trump-marked cards, a clear "my turn" glow, trump card lying on the deck.
 
 ## What we learned
 

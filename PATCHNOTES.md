@@ -2,6 +2,8 @@
 
 Newest first. Big patches have their own block, small ones a single line.
 
+- `v1.14.1` · 2026-12-07 · Orakel: **Überarbeitung** · Lobby als Kerzenkreis: zwölf Kerzen mit den Sternzeichen um einen dunklen Tisch, deine Kerze entzündet sich und ihr Zeichen steigt im Rauch auf; Zurück, Host-Hinweis, Ton, Verlassen und Meldungen jetzt auch aus Sternenglas, das Entfernen-Kreuz verdeckt keine Namen mehr
+
 ## `v1.14.0` · 2026-12-07 · Orakel: Blinde erste Runde, Tarot-Lobby und Sternenglas
 
 - **Neu** · Runde 1 ist blind: niemand sieht seine Karte, bis sie ausgespielt ist
