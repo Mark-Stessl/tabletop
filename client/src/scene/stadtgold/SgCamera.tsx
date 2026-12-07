@@ -10,6 +10,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, type ComponentRef } from '
 import * as THREE from 'three';
 import { useFrame, useThree } from '@react-three/fiber';
 import { OrbitControls } from '@react-three/drei';
+import { spaceRect, GARDEN_Z } from './geometry';
 import { BOARD_K, BOARD_SIZE, BOARD_TOP, CITY_SOLIDS, HALF, HOUSE_SOLIDS, LANDMARK_SOLIDS, PIGGY_SOLID, PRINT_Y, TOKEN_H, fromViewer, type Vec3 } from './geometry';
 import { atticRange, clampToAttic } from './room/bounds';
 import { diceHold } from '../dice2/tray';
@@ -231,6 +232,10 @@ export interface SgCameraProps {
   cinematic?: boolean;
   /** 'follow' view: where the active figure is right now */
   followPos?: () => THREE.Vector3 | null;
+  /** a bought street: a street-level shot of its lot, then back (plays when n changes) */
+  focusSpace?: { space: number; n: number };
+  /** while set: look at this dice tray (the shared tray of the roll for who starts) */
+  trayFocus?: { x: number; z: number } | null;
   /** opening flight over the city: plays whenever this changes (0 = none) */
   introNonce?: number;
   /** 'mine' view: the local player's figure */
@@ -257,6 +262,8 @@ export function SgCamera({
   moverPos,
   autoZoom = true,
   introNonce = 0,
+  focusSpace,
+  trayFocus = null,
 }: SgCameraProps) {
   const camera = useThree((s) => s.camera) as THREE.PerspectiveCamera;
   const size = useThree((s) => s.size);
@@ -694,6 +701,34 @@ export function SgCamera({
     if (it.t >= 1) intro.current = null;
   });
 
+  // close-ups (a bought lot, the shared tray): fly there, hold the pose, fly back to where we were
+  const shot = useRef<{ pos: THREE.Vector3; target: THREE.Vector3; ms: number; until: number; back: { pos: THREE.Vector3; target: THREE.Vector3 } | null } | null>(null);
+  // starts in the frame loop (after the opening flight, never during it)
+  const beginShot = (pos: THREE.Vector3, tgt: THREE.Vector3, ms: number) => {
+    shot.current = { pos, target: tgt, ms, until: -1, back: shot.current?.back ?? null };
+  };
+  useEffect(() => {
+    if (!focusSpace || focusSpace.space < 0 || view === 'free') return;
+    const r = spaceRect(focusSpace.space);
+    const c = Math.cos(r.yaw);
+    const sn = Math.sin(r.yaw);
+    // space-local (x along the edge, z outwards) -> world, like the decor groups (rotation y = yaw)
+    const w = (x: number, y: number, z: number) => new THREE.Vector3(r.cx + x * c + z * sn, y, r.cz - x * sn + z * c);
+    // standing on the space, low, looking in at the lot and its street sign
+    beginShot(w(0, PRINT_Y + 0.75, 0.25), w(0.2, PRINT_Y + 0.8, GARDEN_Z - 1.3), 900 + 2200 + 400);
+  }, [focusSpace?.n]); // eslint-disable-line react-hooks/exhaustive-deps
+  const trayKey = trayFocus ? `${trayFocus.x.toFixed(2)},${trayFocus.z.toFixed(2)}` : '';
+  useEffect(() => {
+    if (!trayFocus || view === 'free') return;
+    // from over the board, looking out at the tray (the throwing seats behind it)
+    const tgt = new THREE.Vector3(trayFocus.x, BOARD_TOP, trayFocus.z);
+    const inward = new THREE.Vector3(-trayFocus.x, 0, -trayFocus.z).normalize();
+    beginShot(tgt.clone().addScaledVector(inward, 9).setY(BOARD_TOP + 9), tgt, 1e9);
+    return () => {
+      if (shot.current) (shot.current.until = 0), (shot.current.ms = 0);
+    };
+  }, [trayKey]); // eslint-disable-line react-hooks/exhaustive-deps
+
   const follow = useMemo(() => new THREE.Vector3(), []);
   const followVel = useMemo(() => new THREE.Vector3(), []);
   const want3 = useMemo(() => new THREE.Vector3(), []);
@@ -713,6 +748,33 @@ export function SgCamera({
     }
     // never inside a house or tower, whatever moved the camera there (orbit, zoom, free flight)
     if (intro.current) return;
+    const sh = shot.current;
+    if (sh) {
+      const c2 = controls.current!;
+      if (sh.until < 0 && sh.ms > 0) {
+        sh.back ??= beforeZoom.current ? { pos: beforeZoom.current.pos.clone(), target: beforeZoom.current.target.clone() } : { pos: camera.position.clone(), target: c2.target.clone() };
+        beforeZoom.current = null;
+        sh.until = performance.now() + sh.ms;
+        startFly(sh.pos, sh.target);
+      }
+      if (performance.now() < sh.until) {
+        // hold the close-up (the controls' angle limits would otherwise pull it back)
+        if (!fly.current) {
+          camera.position.copy(sh.pos);
+          c2.target.copy(sh.target);
+          return;
+        }
+      } else {
+        shot.current = null;
+        if (sh.back && view !== 'free') {
+          if (view === 'follow') {
+            const p = followPos?.();
+            const tt = p ? new THREE.Vector3(p.x, TARGET_Y, p.z) : sh.back.target;
+            startFly(tt.clone().add(sh.back.pos.clone().sub(sh.back.target)), tt);
+          } else startFly(sh.back.pos, sh.back.target);
+        }
+      }
+    }
     const dt = Math.min(1 / 20, rawDt);
     // never inside a house or tower: rise over it softly instead of popping up
     // (OrbitControls updates itself every frame; a second update here doubled its damping and stuttered)

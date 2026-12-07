@@ -685,7 +685,9 @@ export function botShowMs(m: { seq: number; history: readonly { seq: number; eve
       if (e.reason === 'jail' || (e.reason === 'card' && steps > 12)) ms += (1700 + 500) * k;
       else ms += (650 + Math.min(4200, steps * 750) + 900) * k;
     } else if (e.type === 'cardDrawn') ms += (1500 + 950 * 2.2 + 6500) * k;
-    else if (e.type === 'paid' || e.type === 'bought') ms += 1800;
+    else if (e.type === 'paid') ms += 1800;
+    // the purchase close-up: the camera flies to the lot and watches its sign go up
+    else if (e.type === 'bought' || e.type === 'auctionWon') ms += 3400 * k;
     else if (e.type === 'sentToJail') ms += 700;
   }
   // the dice are thrown, tumble and settle first; a new turn starts with its announcement
