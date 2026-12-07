@@ -2,6 +2,11 @@
 
 Newest first. Big patches have their own block, small ones a single line.
 
+## `v1.8.0` · 2026-12-07 · Stadtgold: Siegel und Dom
+
+- **Fix** · Figuren gehen über das Wachssiegel und das Seil einer gekauften Straße statt durch sie hindurch (beide liegen jetzt flach)
+- **Fix** · Dom: keine schwebenden Ziegelstücke mehr auf dem Dach
+
 ## `v1.7.0` · 2026-12-07 · Stadtgold: Varieté und Ecken
 
 - **Fix** · Varieté: der runde Turm steht jetzt frei rechts neben dem Haus, das Ringelspiel links

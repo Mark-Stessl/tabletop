@@ -69,7 +69,7 @@ export class Pop {
 
 // the owner's wax seal: a wobbly-edged wax disc, a raised ring and the portrait pressed into it
 const SEAL_R = 0.2 * SPACE_W;
-const SEAL_T = 0.028;
+const SEAL_T = 0.01;   // flat: the figures walk over it (it was thick enough for them to walk through)
 let geo: { seal: THREE.BufferGeometry; ring: THREE.BufferGeometry; face: THREE.BufferGeometry } | null = null;
 
 function geometries() {
@@ -84,10 +84,10 @@ function geometries() {
       else sh.lineTo(Math.cos(a) * rr, Math.sin(a) * rr);
     }
     geo = {
-      seal: new THREE.ExtrudeGeometry(sh, { depth: SEAL_T, bevelEnabled: true, bevelThickness: 0.008, bevelSize: 0.012, bevelSegments: 3, curveSegments: 4 })
+      seal: new THREE.ExtrudeGeometry(sh, { depth: SEAL_T, bevelEnabled: true, bevelThickness: 0.003, bevelSize: 0.01, bevelSegments: 3, curveSegments: 4 })
         .rotateX(-Math.PI / 2)
         .translate(0, -SEAL_T / 2, 0),
-      ring: new THREE.TorusGeometry(SEAL_R * 0.74, 0.016, 8, 64).rotateX(-Math.PI / 2),
+      ring: new THREE.TorusGeometry(SEAL_R * 0.74, 0.007, 8, 64).scale(1, 0.6, 1).rotateX(-Math.PI / 2),
       face: new THREE.CircleGeometry(SEAL_R * 0.66, 48).rotateX(-Math.PI / 2),
     };
   }
@@ -140,7 +140,8 @@ function ropeGeometry(w: number, d: number) {
     p.add(new THREE.QuadraticBezierCurve3(v(...b), v(...k), v(...e)));
   }
   const len = p.getLength();
-  const g = new THREE.TubeGeometry(p as unknown as THREE.Curve<THREE.Vector3>, 320, 0.028, 8, true);
+  // a flat braid (squashed tube): the figures step over it instead of through it
+  const g = new THREE.TubeGeometry(p as unknown as THREE.Curve<THREE.Vector3>, 320, 0.028, 8, true).scale(1, 0.3, 1) as THREE.TubeGeometry;
   const uv = g.attributes.uv as THREE.BufferAttribute;
   // strands about every 7 cm along the rope
   for (let i = 0; i < uv.count; i++) uv.setX(i, uv.getX(i) * (len / 0.07));
@@ -816,15 +817,15 @@ function SpaceDecor({ index, animator, color, token, mortgaged, level, name, lan
       <mesh geometry={frameGeo} position={[0, PRINT_Y + 0.004, 0]} renderOrder={2}>
         <meshBasicMaterial ref={frameMat} color="#e3b54e" transparent opacity={0} depthWrite={false} toneMapped={false} polygonOffset polygonOffsetFactor={-3} />
       </mesh>
-      <mesh ref={rope} geometry={ropeGeo} material={ropeMat} position={[0, PRINT_Y + 0.026, 0]} visible={false} castShadow receiveShadow />
+      <mesh ref={rope} geometry={ropeGeo} material={ropeMat} position={[0, PRINT_Y + 0.006, 0]} visible={false} castShadow receiveShadow />
       <group ref={plaque} position={[0, PRINT_Y, sealZ]} visible={false}>
         <group ref={flipGroup}>
           <mesh geometry={g.seal} castShadow receiveShadow>
             <meshStandardMaterial ref={topMat} color="#888" roughness={0.32} metalness={0.05} />
           </mesh>
-          <mesh geometry={g.ring} position={[0, SEAL_T / 2 + 0.008, 0]} material={goldMat} castShadow />
-          <mesh geometry={g.face} position={[0, SEAL_T / 2 + 0.006, 0]} material={portraitMat} />
-          <mesh geometry={g.face} position={[0, -SEAL_T / 2 - 0.006, 0]} rotation={[Math.PI, 0, 0]} scale={1.4}>
+          <mesh geometry={g.ring} position={[0, SEAL_T / 2 + 0.003, 0]} material={goldMat} castShadow />
+          <mesh geometry={g.face} position={[0, SEAL_T / 2 + 0.0035, 0]} material={portraitMat} />
+          <mesh geometry={g.face} position={[0, -SEAL_T / 2 - 0.0035, 0]} rotation={[Math.PI, 0, 0]} scale={1.4}>
             <meshStandardMaterial ref={backMat} color="#333" roughness={0.6} />
           </mesh>
         </group>

@@ -1266,10 +1266,6 @@ def s39_dom():
     for k in range(10):
         x = -L / 2 + (k + 0.5) * L / 10
         gable(R, x, y0 + 0.3, FL * 3.6, L / 10 + 0.002, 0.62, 0.46, [C['gold'], C['greenD'], C['dark'], C['greenD']][k % 4], over=0.004)
-    for k in range(18):
-        x = -L / 2 + (k + 0.5) * L / 18
-        with face(x, y0 + 0.3 - 0.155, 0, FL * 3.6 + 0.12 + 0.12 * ((k % 2))):
-            R.box(0, 0, 0, L / 18 - 0.004, 0.004, 0.03, [C['gold'], C['white'], C['greenD']][k % 3], rx=-0.62)
     # south tower: square stages tapering into the openwork spire
     with face(0.4, y0 + 0.1):
         z = 0

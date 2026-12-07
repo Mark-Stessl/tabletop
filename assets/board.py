@@ -893,7 +893,7 @@ def space(i):
             else: lot_part(i, 'own', lambda: owned_building(lcx, p0 + 0.42, p1, pw, rank))
             lot_part(i, 'site', lambda: site(lcx, p0 + 0.44, p1, pw, i))
             lot_box(i, lcx, (p0 + 0.42 + p1) / 2, pw / 2, (p1 - p0 - 0.42) / 2, REAL_TOP.get(i, TOP + 0.02 + 0.5 + rank * 0.11 + 0.25))
-        elif (i in OWNED or only in ('B', 'B2', 'cl', 'cs')) and not (only == 'cs' and i in (37, 38)):   # shot B: every street built
+        elif (i in OWNED or only in ('B', 'B2', 'cl', 'cs', 'dom')) and not (only == 'cs' and i in (37, 38)):   # shot B: every street built
             n = OWNED.get(i, 0)
             if DETAIL: real_lot(i, lcx, p0, p1, pw, False)
             else: owned_building(lcx, p0 + 0.42, p1, pw, list(GROUP).index(i) // 3)
@@ -1984,6 +1984,8 @@ if only in ('cs',):   # all eight corner lots from the side, the Varieté
         shot(tuple(R_ @ Vector((4.4, -10.6, 2.2))), tuple(R_ @ Vector((6.7, -6.9, 0.45))), 30, '_s%d1' % a)
         shot(tuple(R_ @ Vector((-3.9, -10.6, 2.2))), tuple(R_ @ Vector((-6.3, -6.9, 0.45))), 30, '_s%d9' % a)
     R_ = Matrix.Rotation(-math.pi / 2, 4, 'Z'); shot(tuple(R_ @ Vector((-2.4, -10.8, 2.4))), tuple(R_ @ Vector((-5.07, -6.9, 0.5))), 30, '_variete')
+if only in ('dom',):
+    R_ = Matrix.Rotation(-3 * math.pi / 2, 4, 'Z'); shot(tuple(R_ @ Vector((-4.6, -9.4, 1.6))), tuple(R_ @ Vector((-6.3, -6.8, 0.6))), 30, '_dom')
 if only in ('st',):   # start corner: arch and bank
     shot((12.6, -5.6, 2.6), (8.9, -8.8, 0.3), 32, '_start')
     shot((6.2, -6.2, 1.6), (8.4, -8.6, 0.5), 30, '_start2')
