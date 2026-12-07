@@ -37,6 +37,7 @@ const LOADING = {
   mensch: { title: 'Mensch ärgere dich nicht', line: 'Die Figuren stellen sich auf …' },
   hoppel: { title: 'Hoppelstumpf', line: 'Die Hasen hoppeln an den Tisch …' },
   farbblitz: { title: 'Farbblitz', line: 'Die Karten werden gemischt …' },
+  orakel: { title: 'Orakel', line: 'Die Sterne ordnen sich …' },
 } as const;
 
 /** Full loading screen over a game's scene until it has loaded and drawn its first frames

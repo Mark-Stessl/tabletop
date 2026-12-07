@@ -20,6 +20,9 @@ import {
   type FbSeat,
   type farbblitz,
   type hoppel,
+  type orakel,
+  type OrSeat,
+  type OrSign,
   type HpSeat,
   type SgToken,
   type stadtgold,
@@ -85,6 +88,15 @@ export interface HpRoomState {
   eventsSeq: number;
 }
 
+/** Orakel room snapshot (lobby: game === null). */
+export interface OrRoomState {
+  seats: OrSeat[];
+  game: orakel.View | null;
+  events: orakel.GameEvent[];
+  /** counts every snapshot, so the same events are never replayed twice */
+  eventsSeq: number;
+}
+
 /** A Stadtgold action of ours that the rules engine rejected. */
 export interface SgActionError {
   code: stadtgold.ErrorCode;
@@ -110,6 +122,8 @@ interface RoomData {
   fb: FbRoomState | null;
   /** Hoppelstumpf snapshot (null in other rooms) */
   hp: HpRoomState | null;
+  /** Orakel snapshot (null in other rooms) */
+  or: OrRoomState | null;
   playerId: string | null;
   /** Mensch Color, or an SG_COLORS hex string in Stadtgold rooms */
   welcomeColor: string | null;
@@ -155,6 +169,7 @@ function init(session: Session | null): RoomData {
     sgError: null,
     fb: null,
     hp: null,
+    or: null,
     playerId: session?.playerId ?? null,
     welcomeColor: null,
     pending: false,
@@ -223,13 +238,22 @@ function reducer(d: RoomData, a: Action): RoomData {
           pending: false,
         };
       }
+      if (m.t === 'orState') {
+        return {
+          ...d,
+          room: m.room,
+          or: { seats: m.seats, game: m.game, events: m.events, eventsSeq: (d.or?.eventsSeq ?? 0) + 1 },
+          restoring: false,
+          pending: false,
+        };
+      }
       if (m.t === 'sgError') {
         return { ...d, sgError: { code: m.code, message: m.message, seq: m.seq, id: (d.sgError?.id ?? 0) + 1 } };
       }
       if (m.t === 'error') {
         const error = { code: m.code, message: m.message, id: (d.error?.id ?? 0) + 1 };
         // a failed rejoin: the room is gone or our seat was taken away
-        if (d.restoring && !d.state && !d.sg && !d.fb && !d.hp) return { ...init(null), error };
+        if (d.restoring && !d.state && !d.sg && !d.fb && !d.hp && !d.or) return { ...init(null), error };
         return { ...d, pending: false, error };
       }
       return d;
@@ -345,7 +369,7 @@ export function useRoom() {
             return;
           }
           hasStateRef.current = true;
-        } else if (msg.t === 'sgState' || msg.t === 'fbState' || msg.t === 'hpState') {
+        } else if (msg.t === 'sgState' || msg.t === 'fbState' || msg.t === 'hpState' || msg.t === 'orState') {
           const s = sessionRef.current;
           if (!s) return;
           if (!msg.seats.some((p) => p.id === s.playerId)) {
@@ -462,6 +486,9 @@ export function useRoom() {
       fbMode: (mode: farbblitz.FbMode) => send({ t: 'fbMode', mode }),
       // ---- Hoppelstumpf ----
       hpAction: (action: hoppel.Action) => send({ t: 'hpAction', action }),
+      // ---- Orakel ----
+      orAction: (action: orakel.Action) => send({ t: 'orAction', action }),
+      orSign: (sign: OrSign) => send({ t: 'orSign', sign }),
       leave: () => {
         send({ t: 'leave' });
         closeTransport(true);
@@ -493,7 +520,7 @@ export function useRoom() {
   const myColor: Color | null = me?.color ?? (wc && (COLORS as readonly string[]).includes(wc) ? (wc as Color) : null);
   const isHost = !!data.room && !!data.playerId && data.room.hostId === data.playerId;
   /** which game the room plays (null before the first snapshot) */
-  const game: GameId | null = data.room?.game ?? (data.sg ? 'stadtgold' : data.fb ? 'farbblitz' : data.hp ? 'hoppel' : data.state ? 'mensch' : null);
+  const game: GameId | null = data.room?.game ?? (data.sg ? 'stadtgold' : data.fb ? 'farbblitz' : data.hp ? 'hoppel' : data.or ? 'orakel' : data.state ? 'mensch' : null);
   const mySeat = data.sg?.seats.find((s) => s.id === data.playerId) ?? null;
 
   return { ...data, lastSession, me, myColor, mySeat, myId: data.playerId, game, isHost, hostTab, ...actions };

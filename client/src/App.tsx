@@ -15,6 +15,8 @@ import { FbLobby } from './ui/farbblitz/FbLobby';
 import { FbGame } from './ui/farbblitz/FbGame';
 import { HpLobby } from './ui/hoppel/HpLobby';
 import { HpGame } from './ui/hoppel/HpGame';
+import { OrLobby } from './ui/orakel/OrLobby';
+import { OrGame } from './ui/orakel/OrGame';
 import { EASE_OUT, ERROR_TEXT, ERROR_TOAST_MS, Spinner, TOAST_MS } from './ui/common';
 
 /** errors that mean "this room can't be joined" — drop the stale invite / code */
@@ -31,7 +33,7 @@ export function App() {
   const r = useRoom();
   const [invite, setInvite] = useState<string | null>(() => getUrlRoom());
   const [joinFailed, setJoinFailed] = useState(0);
-  const hasState = !!r.state || !!r.sg || !!r.fb || !!r.hp;
+  const hasState = !!r.state || !!r.sg || !!r.fb || !!r.hp || !!r.or;
 
   useEffect(() => {
     if (!r.error) return;
@@ -50,12 +52,17 @@ export function App() {
   const sgRoom = r.game === 'stadtgold' && !!r.sg;
   const fbRoom = r.game === 'farbblitz' && !!r.fb;
   const hpRoom = r.game === 'hoppel' && !!r.hp;
+  const orRoom = r.game === 'orakel' && !!r.or;
   const screen =
     r.restoring && !inRoom
       ? 'restoring'
       : !inRoom
         ? 'landing'
-        : hpRoom
+        : orRoom
+          ? r.or!.game
+            ? 'orGame'
+            : 'orLobby'
+          : hpRoom
           ? r.hp!.game
             ? 'hpGame'
             : 'hpLobby'
@@ -70,7 +77,7 @@ export function App() {
           : r.state?.phase === 'lobby'
             ? 'lobby'
             : 'game';
-  const showBackdrop = screen !== 'game' && screen !== 'sgGame' && screen !== 'fbGame' && screen !== 'hpGame';
+  const showBackdrop = screen !== 'game' && screen !== 'sgGame' && screen !== 'fbGame' && screen !== 'hpGame' && screen !== 'orGame' && screen !== 'orLobby';
   const leave = () => {
     r.leave();
     setInvite(null);
@@ -242,6 +249,37 @@ export function App() {
                 isHost={r.isHost}
                 hostTab={r.hostTab}
                 onAction={r.hpAction}
+                onAgain={r.start}
+                onLeave={leave}
+              />
+            </motion.div>
+          )}
+          {screen === 'orLobby' && r.room && r.or && (
+            <motion.div key="or-lobby" className="screen screen--or" {...screenMotion}>
+              <OrLobby
+                room={r.room}
+                seats={r.or.seats}
+                playerId={r.playerId}
+                isHost={r.isHost}
+                hostTab={r.hostTab}
+                onAddBot={r.addBot}
+                onRemove={r.removePlayer}
+                onSign={r.orSign}
+                onStart={r.start}
+                onLeave={leave}
+              />
+            </motion.div>
+          )}
+          {screen === 'orGame' && r.room && r.or?.game && (
+            <motion.div key="or-game" className="screen screen--game" {...screenMotion}>
+              <OrGame
+                room={r.room}
+                or={{ ...r.or, game: r.or.game }}
+                error={r.error}
+                myId={r.playerId}
+                isHost={r.isHost}
+                hostTab={r.hostTab}
+                onAction={r.orAction}
                 onAgain={r.start}
                 onLeave={leave}
               />

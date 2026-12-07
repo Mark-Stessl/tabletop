@@ -7,6 +7,7 @@ import type { ConnectionStatus } from '../net/transport';
 import { loadName, saveName, setUrlRoom } from '../net/session';
 import { CodeInput } from './CodeInput';
 import { COLOR_HEX, EASE_OUT, Spinner, XIcon } from './common';
+import { OrakelOrb, SUIT_COLOR } from './orakel/OrIcons';
 
 interface Props {
   connection: ConnectionStatus;
@@ -29,7 +30,7 @@ const GAME_KEY = 'tabletop.game';
 function loadGame(): GameId {
   try {
     const g = localStorage.getItem(GAME_KEY);
-    return g === 'stadtgold' || g === 'farbblitz' || g === 'hoppel' ? g : 'mensch';
+    return g === 'stadtgold' || g === 'farbblitz' || g === 'hoppel' || g === 'orakel' ? g : 'mensch';
   } catch {
     return 'mensch';
   }
@@ -316,13 +317,35 @@ export function Landing({
                     ))}
                   </span>
                 </SpotlightCard>
+                <SpotlightCard
+                  className="game-card--or"
+                  selected={game === 'orakel'}
+                  onSelect={() => {
+                    setGame('orakel');
+                    saveGame('orakel');
+                  }}
+                >
+                  <span className="game-card__badge">{game === 'orakel' ? 'Ausgewählt' : 'Neu'}</span>
+                  <span className="game-card__title game-card__title--sg">
+                    <span className="or-logo" aria-hidden>
+                      <OrakelOrb />
+                    </span>
+                    Orakel
+                  </span>
+                  <span className="game-card__meta">3–6 Spieler · Stiche ansagen, genau treffen</span>
+                  <span className="game-card__dots" aria-hidden>
+                    {Object.values(SUIT_COLOR).map((x) => (
+                      <i key={x} style={{ background: x }} />
+                    ))}
+                  </span>
+                </SpotlightCard>
               </section>
 
               <section className="panel start-panel">
                 {nameField}
                 <button className="btn btn--primary btn--lg" onClick={create} disabled={pending}>
                   {pending ? <Spinner /> : null}
-                  {pending ? 'Erstelle Raum…' : game === 'stadtgold' ? 'Stadtgold-Raum erstellen' : game === 'farbblitz' ? 'Farbblitz-Raum erstellen' : game === 'hoppel' ? 'Hoppelstumpf-Raum erstellen' : 'Raum erstellen'}
+                  {pending ? 'Erstelle Raum…' : game === 'stadtgold' ? 'Stadtgold-Raum erstellen' : game === 'farbblitz' ? 'Farbblitz-Raum erstellen' : game === 'hoppel' ? 'Hoppelstumpf-Raum erstellen' : game === 'orakel' ? 'Orakel-Raum erstellen' : 'Raum erstellen'}
                 </button>
                 <div className="divider">
                   <span>oder mit Code beitreten</span>

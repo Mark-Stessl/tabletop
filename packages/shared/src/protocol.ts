@@ -7,12 +7,19 @@ import type { Color, DiceThrow, GameEvent, GameState } from './mensch/types';
 import type * as SG from './stadtgold';
 import type * as FB from './farbblitz';
 import type * as HP from './hoppel';
+import type * as OR from './orakel';
 
 export const DEFAULT_SERVER_PORT = 8787;
 export const MAX_PLAYERS = 4;
 export const MIN_PLAYERS = 2;
 
-export type GameId = 'mensch' | 'stadtgold' | 'farbblitz' | 'hoppel';
+export type GameId = 'mensch' | 'stadtgold' | 'farbblitz' | 'hoppel' | 'orakel';
+
+/** Orakel seats: 3–6 players, each with a sky sign (unique in the room; seat.color holds it). */
+export const OR_SIGNS = ['moon', 'sun', 'star', 'comet', 'flame', 'leaf'] as const;
+export type OrSign = (typeof OR_SIGNS)[number];
+/** Orakel lobby seat (same shape as Farbblitz's; `color` is the sky sign). */
+export type OrSeat = FbSeat;
 
 /** Hoppelstumpf seats: 2–4 players, seat colours in seat order (the rabbits' bases, UI; the fur differs per seat). */
 export const HP_SEAT_COLORS = ['#4f86c6', '#e0574a', '#e8b43a', '#5fae6b'] as const;
@@ -92,6 +99,11 @@ export type ClientMessage =
   // ---- Hoppelstumpf ----
   /** draw / move carry the state's seq */
   | { t: 'hpAction'; action: HP.Action }
+  // ---- Orakel ----
+  /** trump / bid / play carry the view's seq */
+  | { t: 'orAction'; action: OR.Action }
+  /** lobby only: pick a free sky sign */
+  | { t: 'orSign'; sign: OrSign }
   | { t: 'leave' }
   | { t: 'ping' };
 
@@ -115,6 +127,8 @@ export type ServerMessage =
   | { t: 'fbState'; room: RoomInfo; seats: FbSeat[]; mode: FB.FbMode; game: FB.View | null; events: FB.GameEvent[] }
   /** Hoppelstumpf: full snapshot after every change. `game` is null in the lobby. */
   | { t: 'hpState'; room: RoomInfo; seats: HpSeat[]; game: HP.View | null; events: HP.GameEvent[] }
+  /** Orakel: full snapshot for this player (own hand only) after every change. `game` is null in the lobby. */
+  | { t: 'orState'; room: RoomInfo; seats: OrSeat[]; game: OR.View | null; events: OR.GameEvent[] }
   /** Stadtgold: an action of yours was rejected by the rules engine */
   | { t: 'sgError'; code: SG.ErrorCode; message: string; seq: number }
   /** Stadtgold, private, only to the player whose roll is due: the values the next roll will show (game.seq when sent) */

@@ -29,10 +29,15 @@ room with its own look, smooth enough to play every day. All games and looks are
 - [x] Stadtgold: corners (police, Start, camp, jail) stand on the board instead of floating over it, Landstraßer Hauptstraße has its mansard roof under the dormers again, no gold roof band on the Dom, no gold flag sticking into it
 - [x] Stadtgold: buildings stay solid when the camera comes near (no more fading), nothing floats at the Varieté or on the loft roof, market stalls and café tables move as one piece, parasols above the guests' heads
 - [x] Stadtgold: on Zufall / Gemeinschaft the camera glides to the deck, you tap to pull the card, then it glides back to your figure
+- [x] Orakel: trick-taking card game for 3–6 (bids in turn, the bids may never add up to the round, always the full game), bots, star-map lobby with sky signs, score table, own loading screen
+- [x] Loading screen for every game; Mensch waits for the bot's piece before "Du bist dran"
 - [x] Stadtgold on a phone: hand button and street list sit above the turn panel, the list and the hand open as bottom sheets, banners below the top bar, drawn card fits the screen
 
 ## To do
 
+- [ ] Orakel: tower room from Blender (preview for Mark first), replacing the stand-in room
+- [ ] Orakel: illustrated card art (placeholder cards with number and suit sign until then)
+- [ ] Orakel: play a whole game on the deployed site, desktop and phone (Mark)
 - [ ] Stadtgold: check the new buildings, roofs and plaster in the game (Mark)
 - [ ] Check every game on a phone (375–390 px) and with 7–8 players (Mark, on the deployed site)
 
