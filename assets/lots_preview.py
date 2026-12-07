@@ -950,7 +950,7 @@ def s18_variete():
     P.cyl(-0.7, y0 + 0.1, 0, 0.2, FL * 4, C['plasterY'], seg=24)
     with face(-0.2, y0):
         for f in range(1, 4):
-            for k in range(7): win(-0.45 + k * 0.15, FL * f + 0.03, 0.06, 0.08, 'ped' if f == 1 else 'cap', C['white'])
+            for k in range(1, 7): win(-0.45 + k * 0.15, FL * f + 0.03, 0.06, 0.08, 'ped' if f == 1 else 'cap', C['white'])   # the corner drum covers the first bay
         cornice(1.0, FL * 4, C['white'], depth=0.024)
         LIT.box(0.0, -0.0015, 0.02, 0.6, 0.002, 0.08, C['lamp'])
         PT.box(0, -0.03, FL * 0.9, 0.7, 0.06, 0.04, C['redD'])

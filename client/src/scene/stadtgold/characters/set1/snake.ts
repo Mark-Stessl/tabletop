@@ -161,7 +161,7 @@ function create({ color }: { color: string }) {
       const u = i / (N - 1);
       const amp = 1.35 * smooth(0, 0.22, u);
       const alpha = amp * Math.sin(TAU * u * 2 - phase) * smooth(0, 0.12, u) + bend * u;
-      slither[i].set(x, BODY_R * 0.86 + lift * (1 - smooth(0, 0.16, u)), z);
+      slither[i].set(x, BODY_R * 1.05 + lift * (1 - smooth(0, 0.16, u)), z);
       x += Math.sin(alpha) * ds;
       z -= Math.cos(alpha) * ds;
     }

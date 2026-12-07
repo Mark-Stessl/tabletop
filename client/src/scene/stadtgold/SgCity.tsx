@@ -31,7 +31,7 @@ export function SgCity() {
 // pot payments fly into its slot (animator.partyPos): it squashes and glows when coins land, and
 // hops a little when it pays out. Idle: slow breathing.
 
-const piggyMat = new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 0.42, metalness: 0.05, emissive: '#ffcf7a', emissiveIntensity: 0 });
+const piggyMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.42, metalness: 0.05, emissive: '#ffcf7a', emissiveIntensity: 0 });
 const PIGGY_TURN = -0.6;
 
 export function SgPiggy({ animator }: { animator?: SgAnimator }) {

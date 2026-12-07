@@ -18,17 +18,18 @@ room with its own look, smooth enough to play every day. All games and looks are
 - [x] Stadtgold: art-deco event cards, deeds, banker's tray, turn announcements
 - [x] Stadtgold: every street and station its own Austrian building (café, Gemeindebau, opera, Dom, stations …), tiled roofs, plaster grain
 - [x] Stadtgold: city towers with modelled facade detail (sills, lintels, mullions, shop signs)
-- [x] Patch notes (`scripts/patchlog.mjs`), this file
+- [x] Patch notes (`scripts/patchlog.mjs`, every line marked Fix / Neu / Überarbeitung), this file
+- [x] Stadtgold: buildings on the narrow and shallow corner lots cut to their lot instead of squeezed, windows on back and side walls
+- [x] Stadtgold: café tables, chairs and parasols on the pavement in front of the facades (they were cut off by the house row)
+- [x] Stadtgold: board export in about 10 seconds (was 25 minutes)
 
 ## To do
 
 - [ ] Stadtgold: check the new buildings, roofs and plaster in the game (Mark)
-- [ ] Stadtgold: the terraces, café tables and market stalls in front of the street buildings are cut off (the houses stand there); find a place for them
-- [ ] Stadtgold: buildings on the half-size corner lots look squeezed; give them their own narrower designs
 - [ ] Stadtgold: real baked textures for the city instead of shader patterns
-- [ ] Check every game on a phone (375–390 px) and with 7–8 players
+- [ ] Check every game on a phone (375–390 px) and with 7–8 players (Mark, on the deployed site)
+- [ ] Stadtgold: the snake still sinking into the board while it moves? (body raised a little, check in the game)
 
 ## To fix
 
-- [ ] Stadtgold board export takes about 25 minutes since the facade detail; make it faster (fewer bmesh calls)
-- [ ] Download size of `board.glb` grew with the detail; keep an eye on load time on mobile
+- [ ] Download size of `board.glb` (2.2 MB, Draco) grew with the detail; keep an eye on load time on mobile

@@ -1,7 +1,7 @@
 # Stadtgold piggy bank (the bank in the middle of the board), run in Blender (assets/props.blend).
 # Stands on a round gold-rimmed pedestal over the park fountain; long axis along x, snout at +x,
 # coin slot on top. Board units (figures are 0.76 tall). Exports client/src/scene/stadtgold/models/piggy.glb
-# (vertex colours, no normals: flat shaded in the game) with one mesh "piggy".
+# (vertex colours and smooth normals, sharp only at real edges) with one mesh "piggy".
 import bpy, bmesh, math, os
 from mathutils import Matrix
 
@@ -49,40 +49,42 @@ B = 0.13  # pedestal top
 # legs (slightly tapered, darker hooves)
 for lx in (-0.24, 0.24):
     for ly in (-0.17, 0.17):
-        cyl(lx, ly, B, 0.075, 0.05, PINK3, seg=14)
-        cyl(lx, ly, B + 0.05, 0.08, 0.13, PINK, r2=0.09, seg=14)
+        cyl(lx, ly, B, 0.075, 0.05, PINK3, seg=28)
+        cyl(lx, ly, B + 0.05, 0.08, 0.13, PINK, r2=0.09, seg=28)
 # body: a plump egg
 BZ = B + 0.44
-ball(0, 0, BZ, 0.4, PINK, sx=1.25, sy=0.95, sz=0.9, seg=28)
+ball(0, 0, BZ, 0.4, PINK, sx=1.25, sy=0.95, sz=0.9, seg=56)
 # belly highlight band and a soft cheek on each side
-ball(0.33, -0.2, BZ - 0.02, 0.09, PINK2, sx=0.6, sy=0.3, sz=0.6, seg=12)
-ball(0.33, 0.2, BZ - 0.02, 0.09, PINK2, sx=0.6, sy=0.3, sz=0.6, seg=12)
+ball(0.33, -0.2, BZ - 0.02, 0.09, PINK2, sx=0.6, sy=0.3, sz=0.6, seg=24)
+ball(0.33, 0.2, BZ - 0.02, 0.09, PINK2, sx=0.6, sy=0.3, sz=0.6, seg=24)
 # snout with nostrils
 rx = Matrix.Rotation(math.pi / 2, 4, 'Y')
-cyl(0.45, 0, BZ + 0.0, 0.14, 0.1, PINK2, seg=22, rot=rx)
-cyl(0.55, 0, BZ + 0.0, 0.135, 0.012, PINK3, seg=22, rot=rx)
+cyl(0.45, 0, BZ + 0.0, 0.14, 0.1, PINK2, seg=40, rot=rx)
+cyl(0.55, 0, BZ + 0.0, 0.135, 0.012, PINK3, seg=40, rot=rx)
 for ny in (-0.05, 0.05):
-    ball(0.562, ny, BZ + 0.0, 0.026, BLACK, sx=0.4, seg=8)
+    ball(0.562, ny, BZ + 0.0, 0.026, BLACK, sx=0.4, seg=14)
 # eyes (white glint)
 for ey in (-0.15, 0.15):
-    ball(0.4, ey, BZ + 0.17, 0.04, BLACK, seg=10)
-    ball(0.432, ey * 0.95, BZ + 0.19, 0.012, WHITE, seg=6)
+    ball(0.4, ey, BZ + 0.17, 0.04, BLACK, seg=18)
+    ball(0.432, ey * 0.95, BZ + 0.19, 0.012, WHITE, seg=10)
 # ears: soft flat petals
 for s in (-1, 1):
-    ball(0.24, s * 0.2, BZ + 0.3, 0.1, PINK2, sx=0.35, sy=0.75, sz=1.0, seg=12)
+    ball(0.24, s * 0.2, BZ + 0.3, 0.1, PINK2, sx=0.35, sy=0.75, sz=1.0, seg=24)
 # curly tail
 for k in range(6):
     a = k / 6 * math.tau * 1.1
-    ball(-0.52 - 0.03 * math.cos(a), 0.035 * math.sin(a), BZ + 0.08 + k * 0.012, 0.022, PINK3, seg=8)
+    ball(-0.52 - 0.03 * math.cos(a), 0.035 * math.sin(a), BZ + 0.08 + k * 0.012, 0.022, PINK3, seg=14)
 # coin slot and a gold coin half way in
 res = bmesh.ops.create_cube(bm, size=1, matrix=Matrix.Translation((-0.02, 0, BZ + 0.355)) @ Matrix.Diagonal((0.24, 0.05, 0.03, 1)))
 paint(res['verts'], BLACK)
-cyl(-0.02, -0.012, BZ + 0.4, 0.09, 0.024, GOLD, seg=24, rot=Matrix.Rotation(math.pi / 2, 4, 'X'))
+cyl(-0.02, -0.012, BZ + 0.4, 0.09, 0.024, GOLD, seg=40, rot=Matrix.Rotation(math.pi / 2, 4, 'X'))
 
 me = bpy.data.meshes.new('piggy')
 bm.to_mesh(me)
 bm.free()
 me.color_attributes.active_color_name = 'Col'
+for p in me.polygons: p.use_smooth = True
+me.set_sharp_from_angle(angle=math.radians(40))   # round bodies smooth, rims and caps keep their edge
 coll = bpy.data.collections.get('piggy') or bpy.data.collections.new('piggy')
 if coll.name not in bpy.context.scene.collection.children:
     bpy.context.scene.collection.children.link(coll)
@@ -94,7 +96,8 @@ bpy.ops.object.select_all(action='DESELECT')
 o.select_set(True)
 bpy.context.view_layer.objects.active = o
 bpy.ops.export_scene.gltf(filepath=OUT, use_selection=True, export_materials='NONE', export_yup=True, export_apply=True,
-                          export_vertex_color='ACTIVE', export_normals=False)
+                          export_vertex_color='ACTIVE', export_normals=True,
+                          export_draco_mesh_compression_enable=True, export_draco_mesh_compression_level=6)
 bpy.ops.wm.save_mainfile()
 zs = [v.co.z for v in me.vertices]
 RESULT = {'size': os.path.getsize(OUT), 'top': round(max(zs), 3), 'verts': len(me.vertices)}

@@ -19,6 +19,7 @@ REAL = len(argv) > 1 and argv[1] == 'export'
 # mullions, spandrels, shop signs, dentils. Own random stream, so the city's layout stays the classic one.
 DETAIL = REAL or (len(argv) > 1 and argv[1].startswith('R+'))
 if len(argv) > 1 and argv[1].startswith('R+'): argv[1] = argv[1][2:]
+only = argv[1] if len(argv) > 1 else 'all'
 rd = random.Random(99)
 COLL = []; LOTS = {}; LOT_PARTS = []; AUD = []
 REAL_ROOF = {}; REAL_TOP = {}   # detailed board: roof meshes per lot part, the top of every new building
@@ -48,7 +49,20 @@ K = 1.3; SW = 1.3 * K; CORNER = 2.1 * K; PRINT = 2 * CORNER + 9 * SW; HALF = PRI
 TOP = 0.32; ST = 0.14  # board top, half street width
 ROAD = 0.95            # ring road depth (outer part of every space, the tokens walk here)
 
+TPL = {}
+def tpl(key, make):
+    """unit primitive (vertex coords, faces) built once: bmesh.ops.create_* on the big builder meshes
+    costs time in proportion to the whole mesh, which made the export take 25 minutes"""
+    if key not in TPL:
+        t = bmesh.new(); make(t); t.verts.index_update()
+        TPL[key] = ([v.co.copy() for v in t.verts], [[v.index for v in f.verts] for f in t.faces]); t.free()
+    return TPL[key]
+
 class B:
+    def add(s, t, m, c):
+        vs = [s.bm.verts.new(m @ p) for p in t[0]]
+        for f in t[1]:
+            for l in s.bm.faces.new([vs[i] for i in f]).loops: l[s.col] = c
     def __init__(s):
         s.bm = bmesh.new(); s.col = s.bm.loops.layers.float_color.new('Col'); s.M = Matrix.Identity(4)
     def paint(s, vs, c):
@@ -58,11 +72,13 @@ class B:
         if s is bld and h > 0.12 and w * d > 0.01:
             r_ = math.hypot(w, d) / 2 if rz else 0; aud('mass', s, x - (r_ or w / 2), y - (r_ or d / 2), z, x + (r_ or w / 2), y + (r_ or d / 2), z + h)
         m = s.M @ Matrix.Translation((x, y, z + h / 2)) @ Matrix.Rotation(rz, 4, 'Z') @ Matrix.Diagonal((w, d, h, 1))
-        s.paint(bmesh.ops.create_cube(s.bm, size=1, matrix=m)['verts'], c)
+        s.add(tpl('cube', lambda t: bmesh.ops.create_cube(t, size=1)), m, c)
     def cyl(s, x, y, z, r, h, c, seg=20, r2=None):
         if s is bld and h > 0.12: aud('mass', s, x - r, y - r, z, x + r, y + r, z + h)
         m = s.M @ Matrix.Translation((x, y, z + h / 2))
-        s.paint(bmesh.ops.create_cone(s.bm, cap_ends=True, segments=seg, radius1=r, radius2=r if r2 is None else r2, depth=h, matrix=m)['verts'], c)
+        q = 1.0 if r2 is None else r2 / r if r else None
+        if q is None: s.paint(bmesh.ops.create_cone(s.bm, cap_ends=True, segments=seg, radius1=r, radius2=r2, depth=h, matrix=m)['verts'], c); return
+        s.add(tpl(('cone', seg, q), lambda t: bmesh.ops.create_cone(t, cap_ends=True, segments=seg, radius1=1, radius2=q, depth=1)), m @ Matrix.Diagonal((r, r, h, 1)), c)
     def gable(s, x, y, z, w, d, h, c, rz=0.0):
         w2, d2 = w / 2, d / 2
         pts = [(-w2, -d2, 0), (w2, -d2, 0), (w2, d2, 0), (-w2, d2, 0), (-w2, 0, h), (w2, 0, h)]
@@ -72,7 +88,7 @@ class B:
         s.paint(vs, c)
     def sph(s, x, y, z, r, c, sz=1.0):
         m = s.M @ Matrix.Translation((x, y, z)) @ Matrix.Diagonal((1, 1, sz, 1))
-        s.paint(bmesh.ops.create_uvsphere(s.bm, u_segments=10, v_segments=6, radius=r, matrix=m)['verts'], c)
+        s.add(tpl('sph', lambda t: bmesh.ops.create_uvsphere(t, u_segments=10, v_segments=6, radius=1)), m @ Matrix.Diagonal((r, r, r, 1)), c)
     def done(s, name, mat):
         me = bpy.data.meshes.new(name); s.bm.normal_update(); s.bm.to_mesh(me); s.bm.free()
         me.color_attributes.active_color_name = 'Col'
@@ -128,7 +144,7 @@ def seg(b, p, q, w, h, c):
     p, q = Vector(p), Vector(q); v = q - p
     m = Matrix.Translation((p + q) / 2) @ v.to_track_quat('X', 'Z').to_matrix().to_4x4() @ Matrix.Diagonal((v.length + 0.004, w, h, 1))
     old = b.M; b.M = Matrix.Identity(4)
-    b.paint(bmesh.ops.create_cube(b.bm, size=1, matrix=m)['verts'], c); b.M = old
+    b.add(tpl('cube', lambda t: bmesh.ops.create_cube(t, size=1)), m, c); b.M = old
 
 FLOOR, BAY = 0.11, 0.085   # the window grid of the facade shader (world units)
 
@@ -163,17 +179,25 @@ def bands(x, y, w, d, z0, z1, every, c, out=0.012, hh=0.012):
 def roof(x, y, w, d, z, big=False):
     for (cx, cy), L, (nx, ny), rz in faces(x, y, w, d):   # parapet
         plain.box(cx - nx * 0.008, cy - ny * 0.008, z, L + 0.016 if ny else 0.016, 0.016 if ny else L, 0.04, C['concrete2'])
-    plain.box(x, y, z, w - 0.02, d - 0.02, 0.006, jit(C['roofT'], .1))
-    for _ in range(rng.randint(2, 5)):   # AC units, vents
-        ax, ay = x + rng.uniform(-w / 3, w / 3), y + rng.uniform(-d / 3, d / 3)
-        metal.box(ax, ay, z, rng.uniform(.05, .12), rng.uniform(.05, .1), rng.uniform(.03, .07), jit(C['concrete'], .1))
-    if rng.random() < 0.45 and w > 0.3:   # water tank on legs
+    roofc = jit(C['roofT'], .1)
+    units = [(x + rng.uniform(-w / 3, w / 3), y + rng.uniform(-d / 3, d / 3), rng.uniform(.05, .12), rng.uniform(.05, .1), rng.uniform(.03, .07), jit(C['concrete'], .1))
+             for _ in range(rng.randint(2, 5))]   # AC units, vents
+    tank = rng.random() < 0.45 and w > 0.3
+    r_ = rng.random()
+    garden = 0.25 <= r_ < 0.45 and w > 0.3 and DETAIL   # detailed: a roof garden is the whole roof, nothing else on it
+    plain.box(x, y, z, w - 0.02, d - 0.02, 0.006, C['grass'] if garden else roofc)
+    for (ax, ay, uw, ud, uh, uc) in ([] if garden else units): metal.box(ax, ay, z, uw, ud, uh, uc)
+    if tank and not garden:   # water tank on legs
         tx, ty = x + w * 0.25, y - d * 0.2
         for lx in (-0.03, 0.03):
             for ly in (-0.03, 0.03): metal.box(tx + lx, ty + ly, z, 0.008, 0.008, 0.08, C['dark'])
         plain.cyl(tx, ty, z + 0.08, 0.055, 0.1, C['wood'], seg=12); plain.cyl(tx, ty, z + 0.18, 0.06, 0.04, C['roof'], seg=12, r2=0.005)
-    r_ = rng.random()
-    if r_ < 0.25 and w > 0.3:              # solar panels
+    if garden:   # lawn edged with hedges, trees spread over it, a path across
+        plain.box(x, y, z + 0.006, w * 0.9, 0.03, 0.004, C['path'])
+        for (cx_, cy_), L, (nx, ny), rz in faces(x, y, w - 0.06, d - 0.06):
+            plain.box(cx_, cy_, z + 0.006, L if ny else 0.03, 0.03 if ny else L, 0.03, C['leaf'])
+        for _ in range(3): tree(plain, x + rng.uniform(-w * .3, w * .3), y + rng.uniform(-d * .3, d * .3), z + 0.006, 0.45)
+    elif r_ < 0.25 and w > 0.3:              # solar panels
         for a in range(int((w - 0.1) / 0.09)):
             for b in range(int((d * 0.5) / 0.07)):
                 plain.box(x - w / 2 + 0.08 + a * 0.09, y - d * 0.3 + b * 0.07, z + 0.012, 0.08, 0.06, 0.008, C['solar'])
@@ -183,7 +207,7 @@ def roof(x, y, w, d, z, big=False):
     elif r_ < 0.6 and not big:             # billboard
         for lx in (-0.08, 0.08): metal.box(x + lx, y, z, 0.01, 0.01, 0.1, C['dark'])
         glow.box(x, y, z + 0.1, 0.24, 0.012, 0.1, rng.choice([C['adR'], C['adB'], C['adY'], C['adG']]))
-    if big and rng.random() < 0.5:        # helipad
+    if big and rng.random() < 0.5 and not garden:        # helipad
         plain.cyl(x, y, z + 0.006, min(w, d) * 0.35, 0.006, C['dark'], seg=24)
         glow.cyl(x, y, z + 0.012, min(w, d) * 0.35, 0.002, C['gold'], seg=24); plain.cyl(x, y, z + 0.012, min(w, d) * 0.33, 0.003, C['dark'], seg=24)
 
@@ -480,8 +504,8 @@ for s in range(4):
     metal.box(0, y_in + 0.006, TOP + 0.42, 0.006, 0.004, 0.08, C['dark'])
     glow.box(0, y_in + 0.012, TOP + 0.08, 0.5, 0.004, 0.18, C['lamp'])
     # trains
-    for tx, ty0 in ((-0.22, y_in - 0.25), (0.22, sy + 0.3)):
-        for car in range(3):
+    for tx, ty0 in ((-0.22, y_in - 0.25), (0.22, sy + (0.4 if DETAIL else 0.3))):
+        for car in range(2 if DETAIL else 3):   # detailed: the line ends behind the station, the train stays in the city
             yy = ty0 - car * 0.62
             bld.box(tx, yy - 0.3, TOP + 0.06, 0.2, 0.58, 0.18, C['white'])
             plain.box(tx, yy - 0.3, TOP + 0.24, 0.16, 0.56, 0.02, C['red'])
@@ -502,14 +526,14 @@ def site(cx, y0, y1, w, k):
     plain.box(cx + w * 0.3, ym - d * 0.33, TOP + 0.012, 0.3, 0.14, 0.13, C['white'])
     plain.box(cx + w * 0.3, ym - d * 0.33, TOP + 0.142, 0.31, 0.15, 0.01, C['crane'])
     # tower crane
-    hx, hy = cx - w * 0.3, ym + d * 0.3; H = 1.2 + (k % 3) * 0.25
+    hx, hy = cx - w * 0.3, ym + d * 0.3; H = 1.35 + (k % 3) * 0.2
     metal.box(hx, hy, TOP + 0.012, 0.09, 0.09, 0.03, C['concrete2'])
     for ox in (-0.03, 0.03):
         for oy in (-0.03, 0.03):
             metal.box(hx + ox, hy + oy, TOP + 0.04, 0.012, 0.012, H, C['crane'])
     for q in range(int(H / 0.08)):
         metal.box(hx, hy, TOP + 0.04 + q * 0.08, 0.072, 0.072, 0.008, C['crane'])
-    a = (k * 1.7) % math.tau
+    a = 0.0 if k % 2 else math.pi   # jib along the street, over the lots: never into the city's towers
     jib = Matrix.Translation((hx, hy, 0)) @ Matrix.Rotation(a, 4, 'Z')
     old = metal.M; metal.M = old @ jib
     metal.box(0.45, 0, TOP + 0.04 + H, 1.0, 0.05, 0.05, C['crane'])
@@ -717,33 +741,55 @@ def islands(bm):
 
 def real_lot(i, lcx, p0, p1, pw, station):
     """detailed board: space i's building from assets/lots_preview.py fitted onto its lot. The design
-    is drawn for a 1.65 x 1.62 lot; narrow / shallow lots squeeze it. Street lots keep only what
-    stands behind the front garden (y >= 0.42 there: the houses / hotel go in front)."""
+    is drawn for a 1.65 x 1.62 lot. Street lots are not squeezed: what lies outside a narrow / shallow
+    lot is left out and what crosses its edge is cut at it. They keep only what stands behind the front
+    garden (y >= 0.42: the houses / hotel go in front); café tables, chairs and parasols from the cut
+    strip move up to the pavement in front of the facade. Back and side walls get windows."""
     LP.reset(); LP.rng.seed(11 + i); LP.M[0] = Matrix.Identity(4)
     before = set(bpy.data.objects)
     LP_FN[i]()
     texts = [o for o in bpy.data.objects if o not in before and o.type == 'FONT']
-    depth = p1 - p0; sx = pw / LP.LW
-    cut = 0.0 if station else 0.42
-    if station: loc = Matrix.Diagonal((sx, depth / LP.LD, 1.0, 1.0))
+    depth = p1 - p0
+    if station:
+        W2, Y0, Y1 = LP.LW / 2 + 0.05, 0.0, LP.LD + 0.05
+        T = plain.M @ Matrix.Translation((lcx, p0, TOP + 0.02)) @ Matrix.Diagonal((pw / LP.LW, depth / LP.LD, 1.0, 1.0))
     else:
-        sy = (depth - 0.42) / (LP.LD - 0.42)
-        loc = Matrix.Translation((0, 0.42, 0)) @ Matrix.Diagonal((sx, sy, 0.8 if sx < 0.7 else 1.0, 1.0)) @ Matrix.Translation((0, -0.42, 0))
-    T = plain.M @ Matrix.Translation((lcx, p0, TOP + 0.02)) @ loc
-    keep = lambda vs: (lambda cx, cy: cy >= cut and cy <= LP.LD + 0.05 and abs(cx) <= LP.LW / 2 + 0.05)(
-        (min(v.co.x for v in vs) + max(v.co.x for v in vs)) / 2, (min(v.co.y for v in vs) + max(v.co.y for v in vs)) / 2)
+        W2, Y0, Y1 = pw / 2 - 0.01, 0.42, depth - 0.02
+        T = plain.M @ Matrix.Translation((lcx, p0, TOP + 0.02))
+    box = lambda vs: (min(v.co.x for v in vs), max(v.co.x for v in vs), min(v.co.y for v in vs), max(v.co.y for v in vs),
+                      min(v.co.z for v in vs), max(v.co.z for v in vs))
+    isl = {k: [(vs, box(vs)) for vs in islands(lb.bm)] for k, lb in LP.b.items()}
+    # front wall of the main building: the café strip ends there
+    fac = min([b[2] for k in ('plaster', 'stone') for vs, b in isl[k]
+               if b[5] - b[4] > 0.2 and b[1] - b[0] > 0.15 and b[2] + b[3] >= 2 * Y0] or [9.0]) - 0.02
+    terr = not station and fac - 0.45 >= 0.05
+    solid = []                                  # bodies left on the lot (back / side windows, what hides them)
+    for k, lb in LP.b.items():
+        dead = []
+        for vs, b in isl[k]:
+            cx, cy = (b[0] + b[1]) / 2, (b[2] + b[3]) / 2
+            if terr and 0.28 <= cy < fac and b[5] < 0.13 and b[1] - b[0] < 0.14 and b[3] - b[2] < 0.14:
+                ny = 0.45 + (cy - 0.28) / (fac - 0.28) * (fac - 0.45)   # café furniture: slide onto the pavement
+                for v in vs: v.co.y += ny - cy
+                cy = ny
+            if abs(cx) > W2 or not Y0 <= cy <= Y1: dead += vs; continue
+            if not station:
+                for v in vs: v.co.x = min(W2, max(-W2, v.co.x)); v.co.y = min(Y1, v.co.y)
+            b = box(vs)
+            if b[5] - b[4] > 0.15 and b[1] - b[0] > 0.1 and b[3] - b[2] > 0.1:
+                solid.append((b, k in ('plaster', 'stone') and len(vs) == 8 and b[5] - b[4] > 0.2))
+        if dead: bmesh.ops.delete(lb.bm, geom=dead, context='VERTS')   # one call: per-piece deletes were the slow part of the export
+    back_windows(solid, W2, Y1)
     roof = REAL_ROOF.setdefault((i, 'own'), B()) if EXPORT else plain
     to = {'plaster': plain, 'stone': plain, 'roof': roof, 'glass': glass, 'lit': glow, 'metal': metal, 'paint': plain,
           'cloth': plain, 'ground': plain, 'cobble': plain, 'leaf': plain, 'glow': glow}
     top = [TOP + 0.3]
     def merge(bm, dst):
-        for vs in islands(bm):
-            if not keep(vs): bmesh.ops.delete(bm, geom=vs, context='VERTS')
         bmesh.ops.transform(bm, matrix=T, verts=bm.verts)
         if bm.verts: top[0] = max(top[0], max(v.co.z for v in bm.verts))
         me = bpy.data.meshes.new('lp'); bm.to_mesh(me); bm.free(); dst.bm.from_mesh(me); bpy.data.meshes.remove(me)
     for k, lb in LP.b.items(): merge(lb.bm, to[k])
-    # lettering: curves -> meshes in their colour (gold reads as metal, lit letters glow)
+    # lettering: curves -> meshes in their colour (gold reads as metal, lit letters glow); a word that does not fit the lot is left out
     bpy.context.view_layer.update(); dg = bpy.context.evaluated_depsgraph_get()
     for o in texts:
         m_ = o.data.materials[0].node_tree.nodes['Principled BSDF']
@@ -754,10 +800,40 @@ def real_lot(i, lcx, p0, p1, pw, station):
         cl = bm.loops.layers.float_color.new('Col')
         for fc in bm.faces:
             for l in fc.loops: l[cl] = c
-        if bm.verts and keep(list(bm.verts)): merge(bm, dst)
+        b = box(bm.verts) if bm.verts else None
+        if b and -W2 <= b[0] and b[1] <= W2 and Y0 <= (b[2] + b[3]) / 2 <= Y1: merge(bm, dst)
         else: bm.free()
         cu = o.data; bpy.data.objects.remove(o); bpy.data.curves.remove(cu)
     REAL_TOP[i] = top[0] + 0.02
+
+def back_windows(solid, W2, Y1):
+    """window rows on the back (+y) and side walls of the plaster / stone bodies (the designs only dress
+    their fronts): glass in front of the wall, a frame behind it, a stone sill; none where another body
+    or the lot edge is right outside"""
+    def hidden(x, y, z):
+        return not (-W2 - 0.03 <= x <= W2 + 0.03 and y <= Y1 + 0.03) or any(
+            b[0] - 0.005 <= x <= b[1] + 0.005 and b[2] - 0.005 <= y <= b[3] + 0.005 and b[4] <= z <= b[5] for b, _ in solid)
+    for b, body in solid:
+        if not body: continue
+        x0, x1, y0, y1, z0, z1 = b
+        # wall centre, length, rotation (local -y points out of the wall), outward normal
+        for wx, wy, L, rz, nx, ny in (((x0 + x1) / 2, y1, x1 - x0, math.pi, 0, 1),
+                                      (x1, (y0 + y1) / 2, y1 - y0, math.pi / 2, 1, 0),
+                                      (x0, (y0 + y1) / 2, y1 - y0, -math.pi / 2, -1, 0)):
+            n = int((L - 0.06) / 0.14)
+            if n < 1: continue
+            with LP.face(wx, wy, rz):
+                f = 0
+                while z0 + f * LP.FL + 0.105 < z1 - 0.015:
+                    z = z0 + f * LP.FL + 0.03; f += 1
+                    for q in range(n):
+                        u = (q + 0.5) * L / n - L / 2
+                        ox, oy = (-u, 0) if ny else (0, u if nx > 0 else -u)
+                        if hidden(wx + ox + nx * 0.02, wy + oy + ny * 0.02, z + 0.035): continue
+                        lit = LP.rng.random() < 0.18
+                        (LP.b['lit'] if lit else LP.b['glass']).box(u, -0.0015, z, 0.05, 0.002, 0.072, LP.C['lamp'] if lit else LP.C['glass'])
+                        LP.b['paint'].box(u, -0.0008, z - 0.004, 0.062, 0.0016, 0.08, LP.C['white'])
+                        LP.b['stone'].box(u, -0.008, z - 0.012, 0.072, 0.016, 0.008, LP.C['stone'])
 
 def lot_part(i, part, fn):
     nb = (B(), B(), B(), B(), B())
@@ -790,8 +866,8 @@ def space(i):
             else: lot_part(i, 'own', lambda: owned_building(lcx, p0 + 0.42, p1, pw, rank))
             lot_part(i, 'site', lambda: site(lcx, p0 + 0.44, p1, pw, i))
             lot_box(i, lcx, (p0 + 0.42 + p1) / 2, pw / 2, (p1 - p0 - 0.42) / 2, REAL_TOP.get(i, TOP + 0.02 + 0.5 + rank * 0.11 + 0.25))
-        elif i in OWNED:
-            n = OWNED[i]
+        elif i in OWNED or only in ('B', 'B2'):   # shot B: every street built
+            n = OWNED.get(i, 0)
             if DETAIL: real_lot(i, lcx, p0, p1, pw, False)
             else: owned_building(lcx, p0 + 0.42, p1, pw, list(GROUP).index(i) // 3)
             if n == 5:
@@ -1331,7 +1407,7 @@ def seg(b, p, q, w, h, c):
     p, q = Vector(p), Vector(q); v = q - p
     m = Matrix.Translation((p + q) / 2) @ v.to_track_quat('X', 'Z').to_matrix().to_4x4() @ Matrix.Diagonal((v.length + 0.004, w, h, 1))
     old = b.M; b.M = Matrix.Identity(4)
-    b.paint(bmesh.ops.create_cube(b.bm, size=1, matrix=m)['verts'], c); b.M = old
+    b.add(tpl('cube', lambda t: bmesh.ops.create_cube(t, size=1)), m, c); b.M = old
 
 def tri(b, pts, c):
     vs = [b.bm.verts.new(p) for p in pts]; f = b.bm.faces.new(vs)
@@ -1846,7 +1922,6 @@ def shot(loc, target, lens, name):
     co.location = loc; cam.lens = lens; cam.clip_end = 300
     co.rotation_euler = (Vector(target) - Vector(loc)).to_track_quat('-Z', 'Y').to_euler()
     sc.render.filepath = OUT + name + '.png'; bpy.ops.render.render(write_still=True)
-only = argv[1] if len(argv) > 1 else 'all'
 if only in ('all', 'o', 'cor'): shot((0, -24, 19), (0, 0.8, 1.4), 34, '_overview')
 if only in ('all', 'p'): shot((-14.5, -2.5, 5.5), (-5.0, 5.0, 1.7), 30, '_park')
 if only in ('all', 'f'): shot((5.5, -15.5, 3.6), (1.5, -9.0, 0.5), 30, '_fields')
@@ -1864,6 +1939,11 @@ if only in ('L',):
     shot((12.6, -5.6, 2.6), (8.9, -8.8, 0.3), 32, '_start')
     shot((3.4, -12.8, 2.8), (3.4, -6.9, 0.3), 30, '_lots1')
     shot((-4.6, -12.8, 2.8), (-4.6, -6.9, 0.3), 30, '_lots2')
+if only in ('B', 'B2'):   # street lots: front with café strip, back walls, the narrow lot by the start
+    if only == 'B': shot((3.4, -12.8, 2.8), (3.4, -6.9, 0.3), 30, '_lots1')
+    if only == 'B': shot((6.8, -11.5, 2.4), (6.8, -7.0, 0.4), 30, '_lot1')
+    if only == 'B': shot((-6.3, -11.5, 2.4), (-6.3, -6.8, 0.4), 30, '_lot9')
+    shot((-1.5, -1.5, 9.0), (-6.4, -2.0, 0.6), 34, '_back')
 if only in ('pw',):
     shot((-13.5, -3.0, 3.2), (-6.4, -5.07, 0.6), 30, '_power')
     shot((-10.5, -5.2, 4.2), (-6.4, -5.07, 0.4), 34, '_power2')
