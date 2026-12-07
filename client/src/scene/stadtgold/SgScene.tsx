@@ -183,7 +183,8 @@ function SceneContent({
   // player throws into their own (canRoll changes when the animations end, so this re-renders then)
   const orderTray = useRef(false);
   if (game?.phase === 'orderRoll') orderTray.current = true;
-  else if (orderTray.current && !animator.animating) orderTray.current = false;
+  // (the batch that ends the roll-off is only played after this render, so wait until it has been)
+  else if (orderTray.current && seenSeq.current === eventsSeq && !animator.animating) orderTray.current = false;
   const sharedTray = orderTray.current;
   // the shared tray is looked at while the start is rolled out, then the camera goes back to the figures
   const trayFocus = sharedTray && game ? trayAt(seatAzimuth(0, order.length)) : null;
