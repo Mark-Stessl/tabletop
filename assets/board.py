@@ -3,6 +3,9 @@
 # Game export:     blender --background --factory-startup --python assets/board.py -- <out_prefix> export
 #   writes <out_prefix>.glb (-> client/src/scene/stadtgold/models/board.glb) and <out_prefix>_meta.json
 #   (-> boardMeta.ts via: node assets/board_meta.cjs <out_prefix>_meta.json client/src/scene/stadtgold/boardMeta.ts)
+# Detailed board:  ... -- <out_prefix> export_real   (every street, station: its own building from
+#   assets/lots_preview.py; -> models/board_real.glb, the lobby's "Detailreich" look)
+#   its _meta.json -> boardMetaReal.ts via: node assets/board_meta_real.cjs <out_prefix>_meta.json client/src/scene/stadtgold/boardMetaReal.ts
 import bpy, bmesh, math, random, sys
 from mathutils import Matrix, Vector
 
@@ -11,8 +14,17 @@ OUT = argv[0]
 PIGGY = argv[2] if len(argv) > 2 else ''
 rng = random.Random(7)
 AUDIT = len(argv) > 1 and argv[1] == 'audit'   # overlap check only: prints what sticks into what, writes nothing
-EXPORT = len(argv) > 1 and argv[1] in ('export', 'audit')   # game export: no board body / fields / pawns / showcase, lots split per state
+EXPORT = len(argv) > 1 and argv[1] in ('export', 'audit', 'export_real')   # game export: no board body / fields / pawns / showcase, lots split per state
+REAL = len(argv) > 1 and argv[1] == 'export_real'
 COLL = []; LOTS = {}; LOT_PARTS = []; AUD = []
+REAL_ROOF = {}; REAL_TOP = {}   # detailed board: roof meshes per lot part, the top of every new building
+LP = None
+if REAL:   # the street / station designs
+    import importlib.util, os
+    _here = os.path.dirname(os.path.abspath(sys.argv[sys.argv.index('--python') + 1]))
+    _sp = importlib.util.spec_from_file_location('lots_preview', os.path.join(_here, 'lots_preview.py'))
+    LP = importlib.util.module_from_spec(_sp); _sp.loader.exec_module(LP)
+    LP_FN = {int(n[:2]): fn for n, fn in LP.CONCEPTS}
 
 def aud(tag, b, x0, y0, z0, x1, y1, z1):
     """remember a solid's world box for the overlap audit"""
@@ -629,6 +641,63 @@ def swap_builders(new):
     ALL = new
     return old
 
+def islands(bm):
+    """the separate pieces of a bmesh (every primitive is its own piece)"""
+    bm.verts.index_update(); par = list(range(len(bm.verts)))
+    def find(a):
+        while par[a] != a: par[a] = par[par[a]]; a = par[a]
+        return a
+    for e in bm.edges:
+        ra, rb = find(e.verts[0].index), find(e.verts[1].index)
+        if ra != rb: par[ra] = rb
+    g = {}
+    for v in bm.verts: g.setdefault(find(v.index), []).append(v)
+    return list(g.values())
+
+def real_lot(i, lcx, p0, p1, pw, station):
+    """detailed board: space i's building from assets/lots_preview.py fitted onto its lot. The design
+    is drawn for a 1.65 x 1.62 lot; narrow / shallow lots squeeze it. Street lots keep only what
+    stands behind the front garden (y >= 0.42 there: the houses / hotel go in front)."""
+    LP.reset(); LP.rng.seed(11 + i); LP.M[0] = Matrix.Identity(4)
+    before = set(bpy.data.objects)
+    LP_FN[i]()
+    texts = [o for o in bpy.data.objects if o not in before and o.type == 'FONT']
+    depth = p1 - p0; sx = pw / LP.LW
+    cut = 0.0 if station else 0.42
+    if station: loc = Matrix.Diagonal((sx, depth / LP.LD, 1.0, 1.0))
+    else:
+        sy = (depth - 0.42) / (LP.LD - 0.42)
+        loc = Matrix.Translation((0, 0.42, 0)) @ Matrix.Diagonal((sx, sy, 0.8 if sx < 0.7 else 1.0, 1.0)) @ Matrix.Translation((0, -0.42, 0))
+    T = plain.M @ Matrix.Translation((lcx, p0, TOP + 0.02)) @ loc
+    keep = lambda vs: (lambda cx, cy: cy >= cut and cy <= LP.LD + 0.05 and abs(cx) <= LP.LW / 2 + 0.05)(
+        (min(v.co.x for v in vs) + max(v.co.x for v in vs)) / 2, (min(v.co.y for v in vs) + max(v.co.y for v in vs)) / 2)
+    roof = REAL_ROOF.setdefault((i, 'own'), B())
+    to = {'plaster': plain, 'stone': plain, 'roof': roof, 'glass': glass, 'lit': glow, 'metal': metal, 'paint': plain,
+          'cloth': plain, 'ground': plain, 'cobble': plain, 'leaf': plain, 'glow': glow}
+    top = [TOP + 0.3]
+    def merge(bm, dst):
+        for vs in islands(bm):
+            if not keep(vs): bmesh.ops.delete(bm, geom=vs, context='VERTS')
+        bmesh.ops.transform(bm, matrix=T, verts=bm.verts)
+        if bm.verts: top[0] = max(top[0], max(v.co.z for v in bm.verts))
+        me = bpy.data.meshes.new('lp'); bm.to_mesh(me); bm.free(); dst.bm.from_mesh(me); bpy.data.meshes.remove(me)
+    for k, lb in LP.b.items(): merge(lb.bm, to[k])
+    # lettering: curves -> meshes in their colour (gold reads as metal, lit letters glow)
+    bpy.context.view_layer.update(); dg = bpy.context.evaluated_depsgraph_get()
+    for o in texts:
+        m_ = o.data.materials[0].node_tree.nodes['Principled BSDF']
+        c = tuple(m_.inputs['Base Color'].default_value)
+        dst = metal if m_.inputs['Metallic'].default_value > 0.5 else glow if m_.inputs['Emission Strength'].default_value > 0 else plain
+        me = bpy.data.meshes.new_from_object(o.evaluated_get(dg)); me.transform(o.matrix_world)
+        bm = bmesh.new(); bm.from_mesh(me); bpy.data.meshes.remove(me)
+        cl = bm.loops.layers.float_color.new('Col')
+        for fc in bm.faces:
+            for l in fc.loops: l[cl] = c
+        if bm.verts and keep(list(bm.verts)): merge(bm, dst)
+        else: bm.free()
+        cu = o.data; bpy.data.objects.remove(o); bpy.data.curves.remove(cu)
+    REAL_TOP[i] = top[0] + 0.02
+
 def lot_part(i, part, fn):
     nb = (B(), B(), B(), B(), B())
     old = swap_builders(nb); fn(); swap_builders(old)
@@ -656,9 +725,10 @@ def space(i):
         front_garden(lcx, p0, pw, 0 if EXPORT else OWNED.get(i, 0))
         if EXPORT:
             rank = list(GROUP).index(i) // 3
-            lot_part(i, 'own', lambda: owned_building(lcx, p0 + 0.42, p1, pw, rank))
+            if REAL: lot_part(i, 'own', lambda: (plain.box(lcx, (p0 + 0.42 + p1) / 2, TOP, pw, p1 - p0 - 0.42, 0.02, C['walk']), real_lot(i, lcx, p0, p1, pw, False)))
+            else: lot_part(i, 'own', lambda: owned_building(lcx, p0 + 0.42, p1, pw, rank))
             lot_part(i, 'site', lambda: site(lcx, p0 + 0.44, p1, pw, i))
-            lot_box(i, lcx, (p0 + 0.42 + p1) / 2, pw / 2, (p1 - p0 - 0.42) / 2, TOP + 0.02 + 0.5 + rank * 0.11 + 0.25)
+            lot_box(i, lcx, (p0 + 0.42 + p1) / 2, pw / 2, (p1 - p0 - 0.42) / 2, REAL_TOP.get(i, TOP + 0.02 + 0.5 + rank * 0.11 + 0.25))
         elif i in OWNED:
             n = OWNED[i]
             owned_building(lcx, p0 + 0.42, p1, pw, list(GROUP).index(i) // 3)
@@ -677,8 +747,10 @@ def space(i):
                 for q in range(4):
                     metal.box(px, p0 + 0.25 + q * 0.4, TOP + 0.08, 0.02, 0.02, 0.24, C['dark'])
         if EXPORT:
-            lot_part(i, 'own', st_own); lot_part(i, 'site', lambda: site(lcx, p0 + 0.14, p1, pw, i))
-            lot_box(i, lcx, (p0 + p1) / 2, pw / 2, (p1 - p0) / 2, TOP + 0.36)
+            if REAL: lot_part(i, 'own', lambda: (plain.box(lcx, (p0 + p1) / 2, TOP, pw, p1 - p0, 0.02, C['walk']), real_lot(i, lcx, p0, p1, pw, True)))
+            else: lot_part(i, 'own', st_own)
+            lot_part(i, 'site', lambda: site(lcx, p0 + 0.14, p1, pw, i))
+            lot_box(i, lcx, (p0 + p1) / 2, pw / 2, (p1 - p0) / 2, REAL_TOP.get(i, TOP + 0.36))
         else: st_own()
         # level crossing on the ring road (the game prints the field: none there)
         for tx in ((-0.22, 0.22) if not EXPORT else ()):
@@ -1543,6 +1615,9 @@ if EXPORT:
             out.append(o)
     emit((bld, plain, metal, glow, glass), 'sg')
     for (i, part, nb) in LOT_PARTS: emit(nb, 'lot_%d_%s' % (i, part))
+    for (i, part), rb in REAL_ROOF.items():   # detailed board: tiled / copper roofs get their own material
+        if not rb.bm.faces: rb.bm.free(); continue
+        o = rb.done('lot_%d_%s_roof' % (i, part), bpy.data.materials.new('x')); o.data.materials.clear(); o.data.transform(up); out.append(o)
     emit(hb, 'house', down); emit(tb_, 'hotel', down)
     dg = bpy.context.evaluated_depsgraph_get()
     def texts_mesh(objs_, name, shift=up):

@@ -23,7 +23,7 @@ export const CHANCE_CARDS: Card[] = [
   c('ch12', 'Dein Dach muss repariert werden: Zahle 25 Taler je Haus und 100 Taler je Hotel.', 'Your roof needs mending: pay 25 Taler per house and 100 Taler per hotel.', { kind: 'repairs', perHouse: 25, perHotel: 100 }),
   c('ch13', 'Du richtest ein Stadtfest aus: Zahle jedem Mitspieler 50 Taler.', 'You host a town festival: pay each player 50 Taler.', { kind: 'payEach', amount: 50 }),
   c('ch14', 'Strafzettel für falsch geparkten Karren: Zahle 15 Taler.', 'Fine for a badly parked cart: pay 15 Taler.', { kind: 'pay', amount: 15 }),
-  c('ch15', 'Eine Reise in den Norden: Rücke vor bis zum Franz-Josefs-Bahnhof. Kommst du über Start, ziehe 200 Taler ein.', 'A trip north: advance to Franz-Josefs-Bahnhof. If you pass Start, collect 200 Taler.', { kind: 'moveTo', space: SPACE.NORD_STATION }),
+  c('ch15', 'Eine Reise in den Westen: Rücke vor bis zum Westbahnhof. Kommst du über Start, ziehe 200 Taler ein.', 'A trip west: advance to West Station. If you pass Start, collect 200 Taler.', { kind: 'moveTo', space: SPACE.NORD_STATION }),
   c('ch16', 'Dein Geburtstag: Jeder Mitspieler schenkt dir 20 Taler.', "It's your birthday: every player gives you 20 Taler.", { kind: 'collectEach', amount: 20 }),
 ];
 
