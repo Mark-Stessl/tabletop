@@ -435,7 +435,7 @@ export function SgCamera({
     if (view === 'follow' || view === 'mine') {
       const p = view === 'mine' ? minePos?.() : followPos?.();
       const tTo = p ? new THREE.Vector3(p.x, TARGET_Y, p.z) : c.target.clone();
-      startFly(tTo.clone().add(camera.position.clone().sub(c.target).setLength(dist * 0.13)), tTo);
+      startFly(tTo.clone().add(camera.position.clone().sub(c.target).setLength(dist * 0.16)), tTo);
       return;
     }
     const pose = cameraPresetPose(view, { azimuth, target, fitDist: dist, defaultPolar: Math.PI / 2 - elev, room });
@@ -790,7 +790,7 @@ export function SgCamera({
       if (mover) {
         const off = camera.position.clone().sub(c.target);
         // close behind the figure, like a camera crew walking along
-        const want = dist * 0.1;
+        const want = dist * 0.13;
         c.minDistance = Math.min(c.minDistance, want);
         sph.setFromVector3(off);
         // only the distance changes: the viewing angle stays as it is (no swing when the figure lands)

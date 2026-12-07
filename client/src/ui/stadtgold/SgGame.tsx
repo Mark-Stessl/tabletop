@@ -743,7 +743,8 @@ export function SgGame({ room, sg, sgError, myId, isHost, hostTab, onAction, onA
             onOpenAssets={() => openAssets(myId ?? assetsFor)}
             onRoll={roll}
             canRoll={canRoll}
-            settled={!animating}
+            // nothing about the landing space (buying, debts) before my drawn card has been opened and shown
+            settled={!animating && !cardReveal.waiting && cardHold.current === 0 && !card}
           />
         </div>
       </div>
