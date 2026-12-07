@@ -39,8 +39,9 @@ const SEAT_POINTS: Vec3[] = [
 /** boxes the camera must not enter (city buildings, street landmarks, house strips): x, z, half w, half d, top, yaw */
 const SOLIDS = [...CITY_SOLIDS, ...LANDMARK_SOLIDS, ...HOUSE_SOLIDS, PIGGY_SOLID];
 /** lift a camera that sank into a building to just above its roof */
-function clearOfBuildings(p: THREE.Vector3): boolean {
-  let moved = false;
+/** the lowest the camera may be at its spot so it is not inside a house or tower */
+function clearHeight(p: THREE.Vector3): number {
+  let need = -Infinity;
   for (const { x, z, hw, hd, top, yaw } of SOLIDS) {
     if (p.y > top + 0.25) continue;
     const dx = p.x - x;
@@ -48,12 +49,26 @@ function clearOfBuildings(p: THREE.Vector3): boolean {
     const c = Math.cos(yaw);
     const sn = Math.sin(yaw);
     if (Math.abs(dx * c - dz * sn) < hw + 0.15 && Math.abs(dx * sn + dz * c) < hd + 0.15) {
-      p.y = top + 0.25;
-      moved = true;
+      need = Math.max(need, top + 0.25);
     }
   }
-  return moved;
+  return need;
 }
+/** critically damped spring towards a target (Unity-style SmoothDamp), per axis; framerate independent */
+function smoothDamp(cur: THREE.Vector3, to: THREE.Vector3, vel: THREE.Vector3, time: number, dt: number, out: THREE.Vector3) {
+  const w = 2 / time;
+  const x = w * dt;
+  const e = 1 / (1 + x + 0.48 * x * x + 0.235 * x * x * x);
+  for (const k of ['x', 'y', 'z'] as const) {
+    const ch = cur[k] - to[k];
+    const tmp = (vel[k] + w * ch) * dt;
+    vel[k] = (vel[k] - w * tmp) * e;
+    out[k] = to[k] + (ch + tmp) * e;
+  }
+  return out;
+}
+/** length of the opening flight over the city */
+export const INTRO_S = 7;
 /** how low (polar angle) the camera swings while it follows a walking figure: a cinematic street view */
 const ARRIVE_POLAR = 1.22;
 /** preview: the board's corner circle, so every angle fits while it turns */
@@ -216,6 +231,8 @@ export interface SgCameraProps {
   cinematic?: boolean;
   /** 'follow' view: where the active figure is right now */
   followPos?: () => THREE.Vector3 | null;
+  /** opening flight over the city: plays whenever this changes (0 = none) */
+  introNonce?: number;
   /** 'mine' view: the local player's figure */
   minePos?: () => THREE.Vector3 | null;
   /** the figure that is walking right now (null = nobody); the camera zooms along unless in free mode */
@@ -239,6 +256,7 @@ export function SgCamera({
   minePos,
   moverPos,
   autoZoom = true,
+  introNonce = 0,
 }: SgCameraProps) {
   const camera = useThree((s) => s.camera) as THREE.PerspectiveCamera;
   const size = useThree((s) => s.size);
@@ -643,7 +661,41 @@ export function SgCamera({
     c.target.copy(camera.position).addScaledVector(fwd, FLY_D);
   });
 
+  // opening flight: from high above, a slow descending spiral round the city that ends exactly on the
+  // seat view the camera had; any click or key ends it early
+  const intro = useRef<{ t: number; target: THREE.Vector3; end: THREE.Spherical } | null>(null);
+  useEffect(() => {
+    const c = controls.current;
+    if (!introNonce || !c) return;
+    const end = new THREE.Spherical().setFromVector3(camera.position.clone().sub(c.target));
+    intro.current = { t: 0, target: c.target.clone(), end };
+    const stop = () => {
+      if (intro.current) intro.current.t = Math.max(intro.current.t, 0.92);
+    };
+    window.addEventListener('pointerdown', stop);
+    window.addEventListener('keydown', stop);
+    return () => {
+      window.removeEventListener('pointerdown', stop);
+      window.removeEventListener('keydown', stop);
+    };
+  }, [introNonce]); // eslint-disable-line react-hooks/exhaustive-deps
+  const introSph = useMemo(() => new THREE.Spherical(), []);
+  useFrame((_, rawDt) => {
+    const it = intro.current;
+    const c = controls.current;
+    if (!it || !c) return;
+    it.t = Math.min(1, it.t + Math.min(0.05, rawDt) / INTRO_S);
+    const e = it.t * it.t * (3 - 2 * it.t);
+    introSph.set(it.end.radius * (1.9 - 0.9 * e), THREE.MathUtils.lerp(0.18, it.end.phi, e), it.end.theta - (1 - e) * Math.PI * 1.5);
+    camera.position.copy(it.target).add(new THREE.Vector3().setFromSpherical(introSph));
+    c.target.copy(it.target);
+    if (it.t >= 1) intro.current = null;
+  });
+
   const follow = useMemo(() => new THREE.Vector3(), []);
+  const followVel = useMemo(() => new THREE.Vector3(), []);
+  const want3 = useMemo(() => new THREE.Vector3(), []);
+  const next3 = useMemo(() => new THREE.Vector3(), []);
   /** camera pose before an automatic move-zoom, restored afterwards */
   const beforeZoom = useRef<{ pos: THREE.Vector3; target: THREE.Vector3; minD: number } | null>(null);
   const sph = useMemo(() => new THREE.Spherical(), []);
@@ -658,15 +710,18 @@ export function SgCamera({
       camera.updateProjectionMatrix();
     }
     // never inside a house or tower, whatever moved the camera there (orbit, zoom, free flight)
-    if (clearOfBuildings(camera.position) && !freeView) c.update();
-    const dt = Math.min(0.1, rawDt);
+    if (intro.current) return;
+    const dt = Math.min(1 / 20, rawDt);
+    // never inside a house or tower: rise over it softly instead of popping up
+    // (OrbitControls updates itself every frame; a second update here doubled its damping and stuttered)
+    const need = clearHeight(camera.position);
+    if (!freeView && camera.position.y < need) camera.position.y += (need - camera.position.y) * (1 - Math.exp(-dt * 10));
     const f = fly.current;
     if (f) {
       f.t = Math.min(1, f.t + dt / 0.9);
       const e = f.t * f.t * (3 - 2 * f.t);
       camera.position.lerpVectors(f.from, f.to, e);
       c.target.lerpVectors(f.tFrom, f.tTo, e);
-      c.update();
       if (f.t >= 1) fly.current = null;
       return;
     }
@@ -675,9 +730,11 @@ export function SgCamera({
     const track = mover ?? (view === 'follow' ? followPos?.() : null);
     if (mover && !beforeZoom.current) beforeZoom.current = { pos: camera.position.clone(), target: c.target.clone(), minD: c.minDistance };
     if (track) {
-      // soft, unhurried follow: the figure drifts into the middle rather than being yanked there
+      // soft, unhurried follow: a damped spring glides the view after the figure (no jolts on its hops)
       const k = 1 - Math.exp(-dt * 2.2);
-      follow.set(track.x, TARGET_Y, track.z).sub(c.target).multiplyScalar(k);
+      want3.set(track.x, TARGET_Y, track.z);
+      smoothDamp(c.target, want3, followVel, mover ? 0.55 : 0.8, dt, next3);
+      follow.copy(next3).sub(c.target);
       c.target.add(follow);
       camera.position.add(follow);
       if (mover) {
@@ -692,15 +749,14 @@ export function SgCamera({
         if (sph.phi < low) sph.phi += (low - sph.phi) * k * 0.5;
         camera.position.copy(c.target).add(off.setFromSpherical(sph));
       }
-      c.update();
-    }
+    } else followVel.set(0, 0, 0);
     if (!mover && beforeZoom.current) {
       // arrived: back to the view from before the walk
       const b = beforeZoom.current;
       beforeZoom.current = null;
-      c.minDistance = b.minD;
+      c.minDistance = Math.min(b.minD, c.getDistance());
+      // the character camera stays close; the other views fly back to where they were
       if (view !== 'follow') startFly(b.pos, b.target);
-      else startFly(c.target.clone().add(camera.position.clone().sub(c.target).setLength(Math.max(b.minD, c.getDistance()))), c.target.clone());
     }
   });
 

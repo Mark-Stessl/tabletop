@@ -541,7 +541,9 @@ export class StadtgoldModule implements GameModule<SgRoom> {
     if (!id || key === null) return;
     // the clients first play the dice, the walk, a drawn card and the notices: the bot only decides
     // once its figure stands on the space and everything has been shown
-    const delay = m.phase === 'auction' ? DELAYS.botRoll + 900 : botShowMs(m);
+    // the very first throw of a match waits for the clients' opening flight over the city
+    const intro = m.history.some((h) => h.event.type === 'diceRolled') ? 0 : INTRO_MS;
+    const delay = m.phase === 'auction' ? DELAYS.botRoll + 900 : botShowMs(m) + intro;
     room.botTimer = this.deps.setTimeout(() => {
       room.botTimer = null;
       room.botKey = null;
@@ -664,6 +666,9 @@ const SHOW_SPEED: Record<string, number> = { slow: 1.45, normal: 1, fast: 0.6 };
  * walk, a drawn card being read, money notices), plus a short human pause, before a bot acts.
  * Rough on purpose: a little too long is fine, acting before the figure has arrived is not.
  */
+/** the clients' opening flight over the city (SgCamera INTRO_S) plus a moment */
+export const INTRO_MS = 7600;
+
 export function botShowMs(m: { seq: number; history: readonly { seq: number; event: { type: string } & Record<string, unknown> }[]; settings: { animationSpeed: string } }): number {
   const k = SHOW_SPEED[m.settings.animationSpeed] ?? 1;
   let ms = 0;

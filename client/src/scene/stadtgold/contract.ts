@@ -50,6 +50,8 @@ export interface SgSceneProps {
   /** chosen view; the camera flies there when this or cameraNonce changes */
   cameraView?: 'overview' | 'topDown' | 'roomOverview' | 'follow' | 'mine' | 'free';
   cameraNonce?: number;
+  /** changes when the opening flight over the city should play (0 = none) */
+  introNonce?: number;
   /** slow automatic orbit */
   cinematic?: boolean;
 }

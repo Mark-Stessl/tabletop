@@ -93,6 +93,7 @@ function SceneContent({
   insets,
   cameraView,
   cameraNonce,
+  introNonce = 0,
   cinematic,
 }: SgSceneExtraProps) {
   const truth: Truth = useMemo(() => truthFrom(game, seats), [game, seats]);
@@ -174,6 +175,12 @@ function SceneContent({
   const colors = useMemo(() => Object.fromEntries(tokens.map((t) => [t.id, t.color])), [tokens]);
   const tokenMap = useMemo(() => Object.fromEntries(tokens.map((t) => [t.id, t.token])), [tokens]);
   const current = game && game.phase !== 'gameOver' ? game.current : null;
+  // the roll for who starts goes into one shared tray (seat 1's) until it has been shown; then every
+  // player throws into their own (canRoll changes when the animations end, so this re-renders then)
+  const orderTray = useRef(false);
+  if (game?.phase === 'orderRoll') orderTray.current = true;
+  else if (orderTray.current && !animator.animating) orderTray.current = false;
+  const sharedTray = orderTray.current;
   // follow camera: the active figure; while a street is for sale (buy decision / auction) and nothing
   // moves any more, the point between the figure and that street's building, so both are in view
   const forSale = game?.phase === 'awaitBuyDecision' ? game.pendingBuy : game?.phase === 'auction' ? (game.auction?.space ?? null) : null;
@@ -226,7 +233,7 @@ function SceneContent({
         animator={animator}
         myId={myId}
         azimuth={azimuth}
-        trayAz={current ? seatAzimuth(Math.max(0, order.indexOf(current)), order.length) : azimuth}
+        trayAz={sharedTray ? seatAzimuth(0, order.length) : current ? seatAzimuth(Math.max(0, order.indexOf(current)), order.length) : azimuth}
         sounds={!!game}
         canRoll={canRoll}
         preroll={preroll}
@@ -236,7 +243,7 @@ function SceneContent({
         onDicePose={onDicePose}
         subscribeDicePose={subscribeDicePose}
       />
-      <SgCamera azimuth={azimuth} insets={insets} room view={cameraView} viewNonce={cameraNonce} cinematic={cinematic} followPos={followPos} minePos={minePos} moverPos={moverPos} />
+      <SgCamera azimuth={azimuth} insets={insets} room view={cameraView} viewNonce={cameraNonce} introNonce={introNonce} cinematic={cinematic} followPos={followPos} minePos={minePos} moverPos={moverPos} />
     </>
   );
 }

@@ -71,7 +71,7 @@ export function SgTable({ animator, game, colors, lang, myId = null }: Props) {
         />
       ))}
       {players.map((p, i) => (
-        <DiceTray key={p.id} az={seatAzimuth(i, players.length)} active={!!game && game.phase !== 'gameOver' && game.current === p.id} />
+        <DiceTray key={p.id} az={seatAzimuth(i, players.length)} active={!!game && game.phase !== 'gameOver' && (game.phase === 'orderRoll' ? i === 0 : game.current === p.id)} />
       ))}
       {game &&
         players.map((p, i) => (

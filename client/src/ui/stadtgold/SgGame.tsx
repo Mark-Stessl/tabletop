@@ -77,6 +77,27 @@ export function SgGame({ room, sg, sgError, myId, isHost, hostTab, onAction, onA
   const [selected, setSelected] = useState<number | null>(null);
   const [dock, setDock] = useState<Dock | null>(null);
   const [cam, setCam] = useState<{ view: CameraView; n: number }>({ view: 'follow', n: 0 });
+  // a fresh match opens with a flight over the city (SgCamera, INTRO_S = 7 s); nobody throws meanwhile
+  const [introOn, setIntroOn] = useState(
+    () =>
+      (game.phase === 'orderRoll' || game.phase === 'awaitRoll') &&
+      !game.dice &&
+      game.players.every((p) => p.position === 0) &&
+      !Object.keys(game.startRolls ?? {}).length,
+  );
+  const [introNonce] = useState(() => (introOn ? 1 : 0));
+  useEffect(() => {
+    if (!introOn) return;
+    const end = setTimeout(() => setIntroOn(false), 7000);
+    const skip = () => setTimeout(() => setIntroOn(false), 600);
+    window.addEventListener('pointerdown', skip, { once: true });
+    window.addEventListener('keydown', skip, { once: true });
+    return () => {
+      clearTimeout(end);
+      window.removeEventListener('pointerdown', skip);
+      window.removeEventListener('keydown', skip);
+    };
+  }, [introOn]);
   const [assetsFor, setAssetsFor] = useState<string>(myId ?? game.players[0]!.id);
   const [editor, setEditor] = useState<{ initial: TradeDraft | null } | null>(null);
   const [sentSeq, setSentSeq] = useState(-1);
@@ -155,7 +176,7 @@ export function SgGame({ room, sg, sgError, myId, isHost, hostTab, onAction, onA
     document.addEventListener('visibilitychange', onVis);
     return () => document.removeEventListener('visibilitychange', onVis);
   }, [clearBanners]);
-  const canRoll = myRollDue && !cardReveal.waiting && !busy && !throwing && !announce && !animatingNow && !card && !hand && !banners.busy && !!findLegal(legal, 'roll');
+  const canRoll = myRollDue && !introOn && !cardReveal.waiting && !busy && !throwing && !announce && !animatingNow && !card && !hand && !banners.busy && !!findLegal(legal, 'roll');
 
   // ---- sending ----
   const act = useCallback(
@@ -577,6 +598,7 @@ export function SgGame({ room, sg, sgError, myId, isHost, hostTab, onAction, onA
           subscribeDicePose={subscribeSgDicePose}
           cameraView={cam.view}
           cameraNonce={cam.n}
+          introNonce={introNonce}
           cinematic={false}
         />
       </div>
@@ -705,6 +727,24 @@ export function SgGame({ room, sg, sgError, myId, isHost, hostTab, onAction, onA
         </button>
       )}
       <AnimatePresence>{hand && <HandPanel key="hand" ctx={shownCtx} onClose={() => setHand(false)} />}</AnimatePresence>
+
+      <AnimatePresence>
+        {introOn && (
+          <motion.div
+            key="intro"
+            className="sg-intro"
+            initial={{ opacity: 0, y: 12, scale: 0.96 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: -10, scale: 1.02 }}
+            transition={{ duration: 0.6, ease: EASE_OUT }}
+          >
+            <span className="sg-intro__eyebrow">Willkommen in</span>
+            <strong className="sg-intro__title">Stadtgold</strong>
+            <span className="sg-intro__line">{game.phase === 'orderRoll' ? 'Gleich wird ausgewürfelt, wer anfängt' : 'Gleich geht es los'}</span>
+            <span className="sg-intro__skip">Klicken zum Überspringen</span>
+          </motion.div>
+        )}
+      </AnimatePresence>
 
       <AnimatePresence>
         {announce && (
