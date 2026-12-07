@@ -590,8 +590,8 @@ export function SgGame({ room, sg, sgError, myId, isHost, hostTab, onAction, onA
               </ul>
             </div>
           ) : (
-            <button type="button" className="btn btn--sm glass sg-free-guide__show" onClick={() => hideFreeHint(false)} aria-label="Steuerung anzeigen" title="Steuerung anzeigen">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden><rect x="6" y="3" width="12" height="18" rx="6" /><path d="M12 7v4" /></svg>
+            <button type="button" className="btn btn--sm glass sg-free-guide__show" onClick={() => hideFreeHint(false)} aria-label="So steuerst du die freie Kamera" title="So steuerst du die freie Kamera">
+              <span aria-hidden>?</span>
             </button>
           )}
         </div>

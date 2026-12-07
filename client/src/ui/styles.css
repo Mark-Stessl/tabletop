@@ -10398,3 +10398,17 @@ p {
 .sg-game .sg-turn__btn.btn.sg-tone--card { background: linear-gradient(180deg, #2aa39d, #16615d); box-shadow: 0 3px 0 #0c3a38; }
 .sg-game .sg-turn__btn.btn.sg-tone--pay { background: linear-gradient(180deg, #d46a3a, #93401c); box-shadow: 0 3px 0 #55240e; }
 .sg-game .sg-turn__btn.btn.sg-tone:hover:not(:disabled) { filter: brightness(1.12); border-color: rgba(255, 255, 255, 0.5); }
+
+/* free camera help: a big, clear gold question mark */
+.sg-game .sg-free-guide__show {
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  color: #ffd98a;
+  font: 800 24px/1 var(--font-display);
+  text-shadow: 0 1px 0 rgba(0, 0, 0, 0.6);
+}
+.sg-game .sg-free-guide__show:hover { color: #fff3c9; transform: translateY(-1px); }
