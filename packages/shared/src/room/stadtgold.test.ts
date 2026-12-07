@@ -1193,6 +1193,6 @@ describe('botShowMs', () => {
     expect(walk).toBeGreaterThan(botShowMs(m([roll])) + 8 * 700);
     expect(botShowMs(m([roll, { type: 'moved', from: 0, to: 8 }, { type: 'cardDrawn' }]))).toBeGreaterThan(walk + 6000);
     expect(botShowMs(m([roll, { type: 'moved', from: 0, to: 8 }], 'slow'))).toBeGreaterThan(walk);
-    expect(botShowMs(m([roll, ...Array.from({ length: 9 }, () => ({ type: 'cardDrawn' }))]))).toBe(22_000);
+    expect(botShowMs(m([roll, ...Array.from({ length: 9 }, () => ({ type: 'cardDrawn' }))]))).toBe(26_000);
   });
 });

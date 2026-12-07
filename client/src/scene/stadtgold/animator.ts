@@ -50,7 +50,7 @@ export type AnimationSpeed = stadtgold.Settings['animationSpeed'];
 /** duration factor per speed setting */
 export const SPEED_FACTOR: Record<AnimationSpeed, number> = { slow: 1.45, normal: 1, fast: 0.6 };
 
-export const HOP_MS = 340;
+export const HOP_MS = 460;
 export const DICE_MS = 1250;
 const STEP_SETTLE_MS = 200;
 const PROPS_STEP_MS = 230;
@@ -130,12 +130,12 @@ interface Reaction {
 /** one board space = one step (CharacterAnimState.stepPhase) */
 const STRIDE = SPACE_W;
 /** cruise speed of a dice move at normal animation speed (units/s) */
-export const CRUISE = 3.4;
+export const CRUISE = 2.3;
 /** speed for making room / closing up on a space */
 const SHUFFLE = 1.6;
-const RAMP_S = 0.45;
+const RAMP_S = 0.6;
 /** a walk never takes longer than this (s, at normal speed) */
-const WALK_CAP_S = 4.2;
+const WALK_CAP_S = 6.2;
 const FLOAT_LIFT = 0.16;
 export const GHOST_OPACITY = 0.35;
 

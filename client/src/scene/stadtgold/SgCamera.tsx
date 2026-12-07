@@ -313,12 +313,23 @@ export function SgCamera({
     [camera],
   );
 
+  // character / own-figure / free views own the camera: a HUD panel resizing on someone else's turn
+  // must not refit (zoom out) the picture there
+  const tracking = view === 'follow' || view === 'mine' || view === 'free';
+  const trackingRef = useRef(tracking);
+  trackingRef.current = tracking;
+  const resetKey = useRef('');
+
   // full reset when the seat changes or the layout flips between portrait and landscape
   useLayoutEffect(() => {
     camera.fov = fov;
     camera.near = 0.1;
     camera.far = room ? 420 : 250;
     camera.updateProjectionMatrix();
+    const key = [azimuth, elev, room].join();
+    const onlyFov = key === resetKey.current;
+    resetKey.current = key;
+    if (onlyFov && trackingRef.current) return;
     const horiz = dist * Math.cos(elev);
     camera.position.set(Math.sin(azimuth) * horiz, dist * Math.sin(elev), Math.cos(azimuth) * horiz).add(target);
     camera.lookAt(target);
@@ -337,6 +348,7 @@ export function SgCamera({
       firstFit.current = false;
       return;
     }
+    if (trackingRef.current) return;
     const c = controls.current;
     const pivot = c ? c.target : target;
     const dir = camera.position.clone().sub(pivot);
