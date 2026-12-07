@@ -10636,3 +10636,90 @@ p {
   border-radius: 4px;
   background: linear-gradient(90deg, #e0b866, #a87a2e);
 }
+
+/* ---- Stadtgold on a phone: everything that sat bottom-left on the desktop stacks above the full-width
+   turn panel (its height is --sg-bottom-h, measured in SgGame); street list and hand open as bottom sheets ---- */
+@media (max-width: 640px) {
+  .sg-hand-btn {
+    left: calc(var(--safe-l) + 10px);
+    bottom: calc(var(--sg-bottom-h, 150px) + 8px);
+    gap: 8px;
+    padding: 9px 14px;
+    border-radius: 999px;
+    font-size: 13px;
+  }
+  .sg-hand-btn > span {
+    display: none;
+  }
+  .sg-rail-tab {
+    left: auto;
+    right: calc(var(--safe-r) + 10px);
+    bottom: calc(var(--sg-bottom-h, 150px) + 8px);
+    padding: 10px 14px;
+  }
+  .sg-rail {
+    left: 0;
+    right: 0;
+    bottom: 0;
+    width: auto;
+    max-height: 62dvh;
+    border-radius: 20px 20px 0 0;
+    border-bottom: 0;
+    padding-bottom: var(--safe-b);
+    z-index: 34;
+    transform-origin: center bottom;
+  }
+  .sg-rail__close {
+    min-width: 44px;
+    min-height: 44px;
+  }
+  .sg-banner-slot {
+    top: calc(var(--safe-t) + 132px);
+    width: calc(100% - 20px);
+    display: flex;
+    justify-content: center;
+  }
+  .sg-hand-backdrop {
+    padding: 0;
+    place-items: end stretch;
+  }
+  .sg-hand {
+    width: 100%;
+    max-height: 90dvh;
+    border-radius: 20px 20px 0 0;
+    padding-bottom: var(--safe-b);
+  }
+  .sg-drawn {
+    width: min(440px, calc(100vw - 32px), calc((100dvh - 140px) * 0.699));
+  }
+}
+/* phone on its side: little height, the turn panel sits on the right, so the left keeps the hand and the list */
+@media (max-height: 500px) and (orientation: landscape) {
+  .sg-hand-btn {
+    left: calc(var(--safe-l) + 10px);
+    bottom: calc(var(--safe-b) + 10px);
+    padding: 8px 12px;
+    font-size: 12px;
+  }
+  .sg-hand-btn .sg-kbd {
+    display: none;
+  }
+  .sg-rail,
+  .sg-rail-tab {
+    left: calc(var(--safe-l) + 10px);
+    bottom: calc(var(--safe-b) + 60px);
+  }
+  .sg-rail {
+    width: 220px;
+    max-height: calc(100dvh - 150px);
+  }
+  .sg-banner-slot {
+    top: calc(var(--safe-t) + 10px);
+  }
+  .sg-hand {
+    max-height: 94dvh;
+  }
+  .sg-drawn {
+    width: min(440px, calc((100dvh - 40px) * 0.699));
+  }
+}

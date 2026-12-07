@@ -69,6 +69,9 @@ function smoothDamp(cur: THREE.Vector3, to: THREE.Vector3, vel: THREE.Vector3, t
 }
 /** character camera: polar angle of its view (radians from straight down) */
 const FOLLOW_POLAR = 0.95;
+/** card-deck close-up: this far out from the deck (on the side we looked from) and this high above it */
+const DECK_SHOT_OUT = 4.2;
+const DECK_SHOT_UP = 3.8;
 /** length of the opening flight over the city */
 export const INTRO_S = 7;
 /** preview: the board's corner circle, so every angle fits while it turns */
@@ -235,6 +238,9 @@ export interface SgCameraProps {
   followPos?: () => THREE.Vector3 | null;
   /** while set: look at this dice tray (the shared tray of the roll for who starts) */
   trayFocus?: { x: number; z: number } | null;
+  /** polled every frame: while it returns a spot, the camera glides over to that card deck and stays
+   * (my card is due, pulled and read); when it returns null again it glides back */
+  deckFocus?: () => { x: number; y: number; z: number } | null;
   /** opening flight over the city: plays whenever this changes (0 = none) */
   introNonce?: number;
   /** 'mine' view: the local player's figure */
@@ -262,6 +268,7 @@ export function SgCamera({
   autoZoom = true,
   introNonce = 0,
   trayFocus = null,
+  deckFocus,
 }: SgCameraProps) {
   const camera = useThree((s) => s.camera) as THREE.PerspectiveCamera;
   const size = useThree((s) => s.size);
@@ -746,6 +753,7 @@ export function SgCamera({
     };
   }, [trayKey]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  const deckKey = useRef('');
   const follow = useMemo(() => new THREE.Vector3(), []);
   const followVel = useMemo(() => new THREE.Vector3(), []);
   const want3 = useMemo(() => new THREE.Vector3(), []);
@@ -765,6 +773,21 @@ export function SgCamera({
     }
     // never inside a house or tower, whatever moved the camera there (orbit, zoom, free flight)
     if (intro.current) return;
+    // my card is due: glide over to its deck (keeping the side we look from), stay there while it is
+    // pulled and read, then the shot ends and the camera glides back to the figure
+    const df = view !== 'free' ? (deckFocus?.() ?? null) : null;
+    const dk = df ? `${df.x.toFixed(2)},${df.z.toFixed(2)}` : '';
+    if (dk !== deckKey.current) {
+      if (deckKey.current && shot.current) (shot.current.until = 0), (shot.current.ms = 0);
+      deckKey.current = dk;
+      if (df) {
+        const tgt = new THREE.Vector3(df.x, df.y, df.z);
+        const side = camera.position.clone().sub(tgt).setY(0);
+        if (side.lengthSq() < 1e-4) side.set(-df.x, 0, -df.z);
+        side.normalize();
+        beginShot(tgt.clone().addScaledVector(side, DECK_SHOT_OUT).setY(df.y + DECK_SHOT_UP), tgt, 1e9);
+      }
+    }
     const sh = shot.current;
     if (sh) {
       const c2 = controls.current!;

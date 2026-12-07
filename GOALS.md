@@ -27,6 +27,9 @@ room with its own look, smooth enough to play every day. All games and looks are
 - [x] Stadtgold: smooth piggy bank, owner's seal and rope flat so figures walk over them
 - [x] Stadtgold: Handelskai river no longer flickers, police flag by the entrance instead of over the roof, no printed corner words peeking out under Start / camp / police
 - [x] Stadtgold: corners (police, Start, camp, jail) stand on the board instead of floating over it, Landstraßer Hauptstraße has its mansard roof under the dormers again, no gold roof band on the Dom, no gold flag sticking into it
+- [x] Stadtgold: buildings stay solid when the camera comes near (no more fading), nothing floats at the Varieté or on the loft roof, market stalls and café tables move as one piece, parasols above the guests' heads
+- [x] Stadtgold: on Zufall / Gemeinschaft the camera glides to the deck, you tap to pull the card, then it glides back to your figure
+- [x] Stadtgold on a phone: hand button and street list sit above the turn panel, the list and the hand open as bottom sheets, banners below the top bar, drawn card fits the screen
 
 ## To do
 

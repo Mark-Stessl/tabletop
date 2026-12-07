@@ -788,15 +788,38 @@ def real_lot(i, lcx, p0, p1, pw, station):
     fac = min([b[2] for k in ('plaster', 'stone') for vs, b in isl[k]
                if b[5] - b[4] > 0.2 and b[1] - b[0] > 0.15 and b[2] + b[3] >= 2 * Y0] or [9.0]) - 0.02
     terr = not station and fac - 0.45 >= 0.05
+    if terr:
+        # café furniture slides onto the pavement, each table with its chairs, parasol and guests as one group;
+        # a group that touches anything bigger (a stall's box or awning, a carousel) stays whole where it is
+        low = [(k, n, b) for k in isl for n, (vs, b) in enumerate(isl[k])
+               if b[4] < 0.16 and not (b[5] - b[4] < 0.012 and max(b[1] - b[0], b[3] - b[2]) > 0.14)]
+        par = list(range(len(low)))
+        def root(a):
+            while par[a] != a: par[a] = par[par[a]]; a = par[a]
+            return a
+        for a in range(len(low)):
+            ba = low[a][2]
+            for c in range(a + 1, len(low)):
+                bc = low[c][2]
+                if ba[0] - 0.02 < bc[1] and bc[0] - 0.02 < ba[1] and ba[2] - 0.02 < bc[3] and bc[2] - 0.02 < ba[3]:
+                    par[root(a)] = root(c)
+        groups = {}
+        for a, it in enumerate(low): groups.setdefault(root(a), []).append(it)
+        for g in groups.values():
+            gb = [min(b[0] for _, _, b in g), max(b[1] for _, _, b in g), min(b[2] for _, _, b in g), max(b[3] for _, _, b in g)]
+            cy = (gb[2] + gb[3]) / 2
+            small = all(b[5] < 0.16 and b[1] - b[0] < 0.14 and b[3] - b[2] < 0.14 for _, _, b in g)
+            if small and 0.28 <= cy < fac and gb[1] - gb[0] < 0.25 and gb[3] - gb[2] < 0.25:
+                ny = 0.45 + (cy - 0.28) / (fac - 0.28) * (fac - 0.45)
+                for k, n, _ in g:
+                    vs = isl[k][n][0]
+                    for v in vs: v.co.y += ny - cy
+                    isl[k][n] = (vs, box(vs))
     solid = []                                  # bodies left on the lot (back / side windows, what hides them)
     for k, lb in LP.b.items():
         dead = []
         for vs, b in isl[k]:
             cx, cy = (b[0] + b[1]) / 2, (b[2] + b[3]) / 2
-            if terr and 0.28 <= cy < fac and b[5] < 0.13 and b[1] - b[0] < 0.14 and b[3] - b[2] < 0.14:
-                ny = 0.45 + (cy - 0.28) / (fac - 0.28) * (fac - 0.45)   # café furniture: slide onto the pavement
-                for v in vs: v.co.y += ny - cy
-                cy = ny
             big = b[5] - b[4] > 0.15 and max(b[1] - b[0], b[3] - b[2]) > 0.1
             # a low roof (mansard and its flat top) goes with the body under it, else its dormers sit on a bare flat top
             big = big or b[4] > 0.3 and max(b[1] - b[0], b[3] - b[2]) > 0.3
@@ -1991,6 +2014,11 @@ if only in ('cs',):   # all eight corner lots from the side, the Varieté
     R_ = Matrix.Rotation(-math.pi / 2, 4, 'Z'); shot(tuple(R_ @ Vector((-2.4, -10.8, 2.4))), tuple(R_ @ Vector((-5.07, -6.9, 0.5))), 30, '_variete')
 if only in ('lh',):   # Landstraßer Hauptstraße (lot 11) close up: roof and dormers
     shot((-9.6, -5.4, 1.5), (-7.0, -6.9, 0.55), 30, '_lh'); shot((-6.0, -9.3, 1.6), (-7.0, -6.9, 0.55), 30, '_lh2')
+if only in ('fx',):   # close-ups: Varieté front, market stalls, Konditorei tables
+    R_ = Matrix.Rotation(-math.pi / 2, 4, 'Z')
+    shot(tuple(R_ @ Vector((-4.3, -8.7, 1.0))), tuple(R_ @ Vector((-5.07, -6.9, 0.45))), 30, '_fx_variete')
+    shot((-5.4, -8.9, 1.0), (-6.3, -7.0, 0.42), 30, '_fx_markt')
+    shot(tuple(R_ @ Vector((-1.2, -8.7, 1.0))), tuple(R_ @ Vector((-1.69, -6.9, 0.42))), 30, '_fx_kondi')
 if only in ('dom',):
     R_ = Matrix.Rotation(-3 * math.pi / 2, 4, 'Z'); shot(tuple(R_ @ Vector((-4.6, -9.4, 1.6))), tuple(R_ @ Vector((-6.3, -6.8, 0.6))), 30, '_dom')
 if only in ('st',):   # start corner: arch and bank

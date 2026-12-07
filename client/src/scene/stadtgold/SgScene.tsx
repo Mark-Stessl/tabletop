@@ -12,13 +12,14 @@ import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { SG_COLORS, SG_TOKENS, type SgSeat, type SgToken, type stadtgold } from '@tabletop/shared';
 import type { SgSceneProps } from './contract';
 import { SPEED_FACTOR, SgAnimator, truthFrom, type Truth } from './animator';
-import { seatAzimuth } from './geometry';
+import { DECK_SPOTS, seatAzimuth } from './geometry';
+import { cardReveal } from './cardReveal';
 import { SgBoard } from './SgBoard';
 import { SgCamera, type Insets } from './SgCamera';
 import { SgDice } from './SgDice';
 import { SgEnvironment } from './SgEnvironment';
 import { SgFx } from './SgFx';
-import { SgTable } from './SgTable';
+import { DECK_TOP_Y, SgTable } from './SgTable';
 import { setAmbience } from '../../audio/sound';
 import { AtticRoom } from './room/AtticRoom';
 import { DEFAULT_ATTIC_THEME } from './room/theme';
@@ -234,6 +235,30 @@ function SceneContent({
     [animator],
   );
 
+  // my card is due: the camera looks at its deck while I pull it and while it is open, then goes back.
+  // After the pull, the drawn card's flight may take a moment to arrive from the host: a short grace.
+  const deckHold = useRef<{ deck: stadtgold.DeckId; seen: boolean; since: number } | null>(null);
+  const deckFocus = useMemo(
+    () => () => {
+      const w = animator.cardWait;
+      const now = performance.now();
+      if (w?.mine) deckHold.current = { deck: w.deck, seen: false, since: now };
+      const h = deckHold.current;
+      if (!h) return null;
+      if (!w?.mine) {
+        const busy = !!animator.cardFx || cardReveal.open;
+        if (busy) h.seen = true;
+        else if (h.seen || now - h.since > 2500) {
+          deckHold.current = null;
+          return null;
+        }
+      }
+      const s = DECK_SPOTS[h.deck];
+      return { x: s.x, y: DECK_TOP_Y, z: s.z };
+    },
+    [animator],
+  );
+
   // rain on the roof while the game scene is open (ambient slider)
   useEffect(() => {
     setAmbience(true);
@@ -257,7 +282,7 @@ function SceneContent({
       <Suspense fallback={null}>
         <SgCity />
         <SgPiggy animator={animator} />
-        <SgLandmarks animator={animator} boardId={game?.boardId} focusPos={followPos} />
+        <SgLandmarks animator={animator} boardId={game?.boardId} />
         <SgTable animator={animator} game={game} colors={colors} lang={lang} myId={myId ?? null} />
         <SceneReady onReady={onReady} />
       </Suspense>
@@ -275,7 +300,7 @@ function SceneContent({
         onDicePose={onDicePose}
         subscribeDicePose={subscribeDicePose}
       />
-      <SgCamera azimuth={azimuth} insets={insets} room view={cameraView} viewNonce={cameraNonce} introNonce={introNonce} trayFocus={trayFocus} cinematic={cinematic} followPos={followPos} minePos={minePos} moverPos={moverPos} />
+      <SgCamera azimuth={azimuth} insets={insets} room view={cameraView} viewNonce={cameraNonce} introNonce={introNonce} trayFocus={trayFocus} deckFocus={deckFocus} cinematic={cinematic} followPos={followPos} minePos={minePos} moverPos={moverPos} />
     </>
   );
 }

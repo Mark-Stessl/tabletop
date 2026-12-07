@@ -16,6 +16,8 @@ const KEY = 'sg-streets-rail';
 export function StreetsRail({ ctx }: { ctx: SgCtx }) {
   const [open, setOpen] = useState(() => {
     try {
+      // on a phone the list is a sheet over the turn panel: it starts closed
+      if (window.matchMedia?.('(max-width: 640px)').matches) return false;
       return localStorage.getItem(KEY) !== '0';
     } catch {
       return true;

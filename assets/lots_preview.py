@@ -194,7 +194,7 @@ def table(x, y, umb=None):
     for a in (0, math.pi):
         MT.box(x + math.cos(a) * 0.03, y + math.sin(a) * 0.03, 0, 0.016, 0.016, 0.024, C['wood'])
     if umb:
-        MT.cyl(x, y, 0.04, 0.003, 0.07, C['iron'], seg=6); CL.cyl(x, y, 0.1, 0.06, 0.02, umb, seg=12, r2=0.004)
+        MT.cyl(x, y, 0.04, 0.003, 0.085, C['iron'], seg=6); CL.cyl(x, y, 0.122, 0.06, 0.02, umb, seg=12, r2=0.004)   # canopy above the guests' heads
 
 def lamp(x, y, h=0.2):
     MT.cyl(x, y, 0, 0.006, h, C['iron'], seg=8, r2=0.004); MT.box(x, y, h, 0.02, 0.02, 0.004, C['iron'])
@@ -944,7 +944,7 @@ def s16_konditorei():
 
 def s18_variete():
     """Praterstraße: a rounded corner building with a glowing Varieté marquee and chaser lights,
-    a striped Ringelspiel (merry-go-round) on the pavement and a balloon seller"""
+    and a balloon seller on the pavement"""
     y0 = 0.6
     P.box(-0.2, y0 + 0.4, 0, 1.0, 0.8, FL * 4, C['plasterY'])
     P.cyl(0.53, y0 + 0.1, 0, 0.2, FL * 4, C['plasterY'], seg=24)   # the round drum stands free on the right
@@ -965,24 +965,7 @@ def s18_variete():
         R.sph(0, 0, FL * 4, 0.2, C['copper'], sz=0.8, seg=20); MT.cyl(0, 0, FL * 4 + 0.15, 0.004, 0.1, C['gold'], seg=6)
         PT.cyl(0, 0, FL * 0.88, 0.21, 0.04, C['redD'], seg=24)
     mansard(R, -0.2, y0 + 0.4, FL * 4 + 0.012, 1.0, 0.8, 0.12, 0.05, C['roofS'], flat=C['zinc'])
-    # merry-go-round
-    with face(-0.5, 0.38):
-        PT.cyl(0, 0, 0, 0.18, 0.02, C['wood'], seg=24)
-        MT.cyl(0, 0, 0.02, 0.02, 0.2, C['gold'], seg=12)
-        for k in range(16):
-            a = k / 16 * math.tau
-            CL.prism([(0, 0, 0.26), (0, 0, 0.26), (0, 0, 0.26), (0, 0, 0.26)], [(0, 0, 0.3), (0, 0, 0.3), (0, 0, 0.3), (0, 0, 0.3)], C['red']) if False else None
-        CL.cyl(0, 0, 0.21, 0.2, 0.03, C['red'], seg=16)
-        CL.cyl(0, 0, 0.24, 0.2, 0.08, C['white'], seg=16, r2=0.02)
-        for k in range(16):
-            a = k / 16 * math.tau
-            CL.box(math.cos(a) * 0.1, math.sin(a) * 0.1, 0.25, 0.03, 0.002, 0.05, C['red'], rz=a + math.pi / 2) if k % 2 else None
-            GW.sph(math.cos(a) * 0.2, math.sin(a) * 0.2, 0.215, 0.006, C['lamp'])
-        for k in range(8):
-            a = k / 8 * math.tau + 0.2
-            x, yy = math.cos(a) * 0.14, math.sin(a) * 0.14
-            MT.cyl(x, yy, 0.02, 0.003, 0.19, C['gold'], seg=6)
-            PT.box(x, yy, 0.06 + 0.02 * (k % 2), 0.05, 0.016, 0.03, rng.choice([C['white'], C['plasterO'], C['woodD']]), rz=a + math.pi / 2)
+    # (the merry-go-round on the left was cut at the lot edge in the game: its poles, horses and bulbs floated)
     with face(0.1, 0.24):
         person(0, 0, C['green'])
         for k in range(5): MT.cyl(0.0, 0.0, 0.08, 0.0008, 0.12, C['white'], seg=4); PT.sph(-0.03 + k * 0.015, 0.0, 0.2 + 0.02 * (k % 2), 0.014, rng.choice([C['red'], C['gold'], C['navy'], C['green']]))
@@ -1011,8 +994,8 @@ def s19_apotheke():
     bench(0.1, 0.22); tree(-0.1, 0.2, 0.8); tree(0.75, 0.2, 0.8)
 
 def s21_loft():
-    """Neubaugasse: an old brick factory turned into lofts: huge steel windows, a rooftop garden with
-    string lights, a mural on the side, a bike shop, a vintage store and a café with a neon sign"""
+    """Neubaugasse: an old brick factory turned into lofts: huge steel windows, a rooftop garden,
+    a mural on the side, a bike shop, a vintage store and a café with a neon sign"""
     y0, W = 0.6, 1.3
     P.box(0, y0 + 0.42, 0, W, 0.84, FL * 4.4, C['brick'])
     with face(0, y0):
@@ -1034,12 +1017,11 @@ def s21_loft():
         for k in range(12):
             PT.box(-0.38 + k * 0.07, -0.002, 0.05, 0.07, 0.003, FL * 3.6, [C['gold'], C['plasterO'], C['red'], C['navy'], C['green'], C['plasterR']][k % 6])
         PT.cyl(0.05, -0.0035, FL * 2.4, 0.12, 0.003, C['white'], seg=28, rx=math.pi / 2)
-    # rooftop: decking, planters, trees, string lights, people
+    # rooftop: decking, planters, trees, people
     with face(0, y0 + 0.42, 0, FL * 4.4):
         PT.box(0, 0, 0, W - 0.06, 0.78, 0.008, C['wood'])
         for k in range(6): PT.box(-0.55 + k * 0.22, -0.34, 0.008, 0.16, 0.05, 0.04, C['woodD']); LF.box(-0.55 + k * 0.22, -0.34, 0.048, 0.15, 0.045, 0.03, C['leaf'])
         for x in (-0.45, 0.0, 0.45): tree(x, 0.2, 0.7)
-        for k in range(26): GW.sph(-0.6 + k * 0.048, -0.3, 0.14 + 0.02 * math.sin(k * 0.8), 0.005, C['lamp'])
         for k in range(5): person(-0.4 + k * 0.2, 0.0 + 0.05 * (k % 2))
         S.box(0, 0, 0, W, 0.84, 0.0, C['brick'])
     for k in range(8): MT.box(-0.62 + k * 0.04, 0.4, 0, 0.004, 0.06, 0.05, rng.choice([C['red'], C['navy'], C['green'], C['gold']]))

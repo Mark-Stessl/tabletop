@@ -607,8 +607,21 @@ export function SgGame({ room, sg, sgError, myId, isHost, hostTab, onAction, onA
   };
   const toggleDock = (d: Dock) => setDock((cur) => (cur === d ? null : d));
 
+  // the turn panel's height as --sg-bottom-h: on a phone it spans the width, so the hand button,
+  // the street list tab and the banners stack above it instead of on it
+  const rootRef = useRef<HTMLDivElement>(null);
+  const bottomRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const el = bottomRef.current;
+    const root = rootRef.current;
+    if (!el || !root || typeof ResizeObserver === 'undefined') return;
+    const ro = new ResizeObserver(() => root.style.setProperty('--sg-bottom-h', `${Math.round(el.getBoundingClientRect().height)}px`));
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+
   return (
-    <div className="game sg-game" data-my-turn={(game.current === myId && game.phase !== 'gameOver') || undefined}>
+    <div ref={rootRef} className="game sg-game" data-my-turn={(game.current === myId && game.phase !== 'gameOver') || undefined}>
       <div className="game__scene">
         <LazySgScene
           game={game}
@@ -737,7 +750,7 @@ export function SgGame({ room, sg, sgError, myId, isHost, hostTab, onAction, onA
           <AnimatePresence>{selected !== null && <PropertyCard key={selected} ctx={ctx} space={selected} onClose={() => setSelected(null)} />}</AnimatePresence>
         </div>
 
-        <div className="sg-bottom" style={introOn ? { visibility: 'hidden' } : undefined}>
+        <div ref={bottomRef} className="sg-bottom" style={introOn ? { visibility: 'hidden' } : undefined}>
           <AnimatePresence>{game.phase === 'auction' && game.auction && <AuctionPanel key={`auction-${game.auction.space}`} ctx={ctx} left={turnLeft} />}</AnimatePresence>
           <TurnPanel
             ctx={ctx}

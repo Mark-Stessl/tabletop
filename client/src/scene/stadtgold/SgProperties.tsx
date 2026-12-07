@@ -327,12 +327,9 @@ class Dust {
 
 // ---------- landmarks ----------
 
-const FADED = 0.28;
-const tmpV = new THREE.Vector3();
-
 interface Landmark {
   i: number;
-  /** the finished building, one mesh per material kind (each with its own clipped, fadable material) */
+  /** the finished building, one mesh per material kind (each with its own clipped material) */
   parts: { geo: THREE.BufferGeometry; mat: THREE.Material }[];
   /** the building site */
   site: { kind: Kind | 'text'; geo: THREE.BufferGeometry }[];
@@ -342,26 +339,10 @@ interface Landmark {
   hw: number;
   hd: number;
   top: number;
-  fade: number;
-}
-
-/** true when the line from the figure to the camera passes through the landmark's box */
-function hides(l: Landmark, from: THREE.Vector3, to: THREE.Vector3): boolean {
-  const c = Math.cos(l.yaw);
-  const s = Math.sin(l.yaw);
-  for (let k = 1; k <= 14; k++) {
-    tmpV.lerpVectors(from, to, k / 15);
-    if (tmpV.y > l.top) return false; // above it from here on (the camera is higher)
-    const dx = tmpV.x - l.x;
-    const dz = tmpV.z - l.z;
-    if (Math.abs(dx * c - dz * s) < l.hw && Math.abs(dx * s + dz * c) < l.hd) return true;
-  }
-  return false;
 }
 
 /** One building per street, station and utility on its lot behind the front garden (models/board.glb
- * lot_<i>_own). A building between the camera and the active figure fades out so the figure stays
- * visible. Until a space is bought its lot is a construction site (lot_<i>_site: a fenced pit with a
+ * lot_<i>_own). Buildings never fade: they stay solid when the camera comes near. Until a space is bought its lot is a construction site (lot_<i>_site: a fenced pit with a
  * crane, a concrete frame going up, an excavator, pallets).
  * Buying it builds the landmark: the site clears away while the building rises floor by floor (a
  * clipping plane climbs up the model). Follows the animator's view, so it happens once the figure
@@ -369,9 +350,8 @@ function hides(l: Landmark, from: THREE.Vector3, to: THREE.Vector3): boolean {
 const BUILD_S = 2.2;
 const easeIO = (u: number) => u * u * (3 - 2 * u);
 
-export function SgLandmarks({ animator, boardId = 'city-gold', focusPos }: { animator?: SgAnimator; boardId?: string; focusPos?: () => THREE.Vector3 | null }) {
+export function SgLandmarks({ animator, boardId = 'city-gold' }: { animator?: SgAnimator; boardId?: string }) {
   const nodes = useBoardNodes();
-  const camera = useThree((s) => s.camera);
   const gl = useThree((s) => s.gl);
   useEffect(() => {
     gl.localClippingEnabled = true;
@@ -396,19 +376,15 @@ export function SgLandmarks({ animator, boardId = 'city-gold', focusPos }: { ani
         mat.clippingPlanes = [plane];
         return { geo, mat };
       });
-      out.push({ ...solid, parts, site: partMeshes(nodes, `lot_${sp.index}_site`), fade: 1, plane, built: 0, t0: -1, owned: null });
+      out.push({ ...solid, parts, site: partMeshes(nodes, `lot_${sp.index}_site`), plane, built: 0, t0: -1, owned: null });
     }
     return out;
   }, [boardId, nodes]);
   useEffect(() => () => items.forEach((it) => it.parts.forEach((p) => p.mat.dispose())), [items]);
   const siteRefs = useRef<(THREE.Group | null)[]>([]);
   const lmRefs = useRef<(THREE.Group | null)[]>([]);
-  const focus = useMemo(() => new THREE.Vector3(), []);
-  useFrame((state, dt) => {
+  useFrame((state) => {
     const t = state.clock.elapsedTime;
-    const f = focusPos?.();
-    if (f) focus.set(f.x, f.y + 0.4, f.z);
-    const k = 1 - Math.exp(-Math.min(0.1, dt) * 8);
     items.forEach((it, idx) => {
       // ---- construction ----
       const owned = !animator || !!view.owners[it.i];
@@ -436,20 +412,6 @@ export function SgLandmarks({ animator, boardId = 'city-gold', focusPos }: { ani
         const gone = easeIO(Math.min(1, Math.max(0, (it.built - 0.25) / 0.4)));
         site.visible = gone < 1;
         site.scale.y = Math.max(0.001, 1 - gone);
-      }
-      // ---- fade when it hides the active figure ----
-      const target = f && rise > 0 && hides(it, focus, camera.position) ? FADED : 1;
-      if (target === 1 && it.fade === 1) return;
-      it.fade += (target - it.fade) * k;
-      if (Math.abs(target - it.fade) < 0.01) it.fade = target;
-      const see = it.fade < 1;
-      for (const { mat } of it.parts) {
-        if (mat.transparent !== see) {
-          mat.transparent = see;
-          mat.depthWrite = !see;
-          mat.needsUpdate = true;
-        }
-        mat.opacity = it.fade;
       }
     });
   });
