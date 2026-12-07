@@ -2,6 +2,13 @@
 
 Newest first. Big patches have their own block, small ones a single line.
 
+## `v1.10.0` · 2026-12-07 · Stadtgold: Polizei, Dom und Landstraße
+
+- **Fix** · Die Polizei und die anderen Ecken schweben nicht mehr über dem Brett, sie stehen darauf
+- **Fix** · Landstraßer Hauptstraße: das Mansarddach ist wieder da, die Dachgauben sitzen darauf statt auf einem flachen Dach
+- **Fix** · Dom: kein goldener Streifen mehr auf dem Dach
+- **Fix** · Steueramt: die goldene Fahne ragt nicht mehr in den Dom
+
 ## `v1.9.0` · 2026-12-07 · Stadtgold: Flackern, Polizei und Ecken
 
 - **Fix** · Handelskai: der Fluss flackert nicht mehr und bleibt auf seinem Grundstück

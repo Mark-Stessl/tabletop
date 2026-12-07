@@ -1262,10 +1262,10 @@ def s39_dom():
             S.box(x, -0.04, 0, 0.04, 0.08, FL * 3.4, C['stone2'])
             S.cyl(x, -0.04, FL * 3.4, 0.022, 0.16, C['stone2'], seg=4, r2=0.0)
         S.box(0, -0.004, FL * 3.6 - 0.02, L + 0.01, 0.012, 0.02, C['stone2'])
-    # steep roof in zig-zag bands of yellow, green and dark tiles
+    # steep roof in bands of green and dark tiles (no gold band: it read as a loose yellow strip)
     for k in range(10):
         x = -L / 2 + (k + 0.5) * L / 10
-        gable(R, x, y0 + 0.3, FL * 3.6, L / 10 + 0.002, 0.62, 0.46, [C['gold'], C['greenD'], C['dark'], C['greenD']][k % 4], over=0.004)
+        gable(R, x, y0 + 0.3, FL * 3.6, L / 10 + 0.002, 0.62, 0.46, [C['greenD'], C['dark']][k % 2], over=0.004)
     # south tower: square stages tapering into the openwork spire
     with face(0.4, y0 + 0.1):
         z = 0

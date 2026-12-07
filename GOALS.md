@@ -26,11 +26,11 @@ room with its own look, smooth enough to play every day. All games and looks are
 - [x] Stadtgold: Varieté drum free on the right, bank clear of the start arch, cranes stay over their own lot, tower roofs without overlapping parts, Dom roof without floating tiles
 - [x] Stadtgold: smooth piggy bank, owner's seal and rope flat so figures walk over them
 - [x] Stadtgold: Handelskai river no longer flickers, police flag by the entrance instead of over the roof, no printed corner words peeking out under Start / camp / police
+- [x] Stadtgold: corners (police, Start, camp, jail) stand on the board instead of floating over it, Landstraßer Hauptstraße has its mansard roof under the dormers again, no gold roof band on the Dom, no gold flag sticking into it
 
 ## To do
 
 - [ ] Stadtgold: check the new buildings, roofs and plaster in the game (Mark)
-- [ ] Stadtgold: real baked textures for the city instead of shader patterns
 - [ ] Check every game on a phone (375–390 px) and with 7–8 players (Mark, on the deployed site)
 
 ## To fix

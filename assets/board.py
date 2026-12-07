@@ -722,7 +722,7 @@ def tax_office(lcx, p0, p1, pw):
     plain.box(lcx, fy - 0.12, z + 0.62, 0.96, 0.26, 0.07, C['white'])
     plain.gable(lcx, fy - 0.12, z + 0.69, 0.26, 0.98, 0.16, C['stone'], math.pi / 2)
     add_text('STEUERAMT', lcx, fy - 0.252, z + 0.655, 0.05, 0.0)
-    for (fx_, c) in ((lcx - pw / 2 + 0.12, C['gold']), (lcx + pw / 2 - 0.12, C['red'])):
+    for (fx_, c) in ((lcx + pw / 2 - 0.12, C['red']),):   # (the gold flag on the Dom side stuck out into the cathedral)
         metal.cyl(fx_, p0 + 0.2, z, 0.008, 0.7, C['silver'], seg=6); plain.box(fx_ + 0.07, p0 + 0.2, z + 0.58, 0.14, 0.004, 0.09, c)
     for q in range(16):   # a heap of coins on a pedestal in the forecourt
         metal.cyl(lcx + rng.uniform(-.05, .05), p0 + 0.22 + rng.uniform(-.04, .04), z + 0.08 + rng.uniform(0, 0.05), 0.035, 0.01, C['gold'], seg=14)
@@ -798,6 +798,8 @@ def real_lot(i, lcx, p0, p1, pw, station):
                 for v in vs: v.co.y += ny - cy
                 cy = ny
             big = b[5] - b[4] > 0.15 and max(b[1] - b[0], b[3] - b[2]) > 0.1
+            # a low roof (mansard and its flat top) goes with the body under it, else its dormers sit on a bare flat top
+            big = big or b[4] > 0.3 and max(b[1] - b[0], b[3] - b[2]) > 0.3
             if not (abs(cx) <= W2 and Y0 <= cy <= Y1 or   # a building body or roof that starts on the lot is cut at its back edge
                     big and abs(cx) <= W2 and cy >= Y0 and b[2] < Y1 - 0.08): dead += vs; continue   # (sideways: only if its middle is on it)
             if not station:
@@ -1157,8 +1159,10 @@ def corner(s):
     x0, x1, y0, y1 = IN, HALF, -HALF, -IN
     cx, cy = (x0 + x1) / 2, (y0 + y1) / 2
     field(cx, cy, CORNER, CORNER, s * 10)
-    z = TOP + 0.036
-    B2 = 0.43                       # half width of the way
+    # the preview's field slab ends at TOP + 0.036; the game prints the spaces itself (no slab), so there the
+    # corner stands just above the print instead of floating over it
+    z = TOP + 0.008 if EXPORT else TOP + 0.036
+    B2 = 0.43                      # half width of the way
     E = CORNER / 2 - 0.06           # half size of the usable square
     QI = (cx - (B2 + E) / 2, cy + (B2 + E) / 2)   # the quarter between the two arms (city side)
     def path_L(c, zz=0.004):
@@ -1985,6 +1989,8 @@ if only in ('cs',):   # all eight corner lots from the side, the Varieté
         shot(tuple(R_ @ Vector((4.4, -10.6, 2.2))), tuple(R_ @ Vector((6.7, -6.9, 0.45))), 30, '_s%d1' % a)
         shot(tuple(R_ @ Vector((-3.9, -10.6, 2.2))), tuple(R_ @ Vector((-6.3, -6.9, 0.45))), 30, '_s%d9' % a)
     R_ = Matrix.Rotation(-math.pi / 2, 4, 'Z'); shot(tuple(R_ @ Vector((-2.4, -10.8, 2.4))), tuple(R_ @ Vector((-5.07, -6.9, 0.5))), 30, '_variete')
+if only in ('lh',):   # Landstraßer Hauptstraße (lot 11) close up: roof and dormers
+    shot((-9.6, -5.4, 1.5), (-7.0, -6.9, 0.55), 30, '_lh'); shot((-6.0, -9.3, 1.6), (-7.0, -6.9, 0.55), 30, '_lh2')
 if only in ('dom',):
     R_ = Matrix.Rotation(-3 * math.pi / 2, 4, 'Z'); shot(tuple(R_ @ Vector((-4.6, -9.4, 1.6))), tuple(R_ @ Vector((-6.3, -6.8, 0.6))), 30, '_dom')
 if only in ('st',):   # start corner: arch and bank
