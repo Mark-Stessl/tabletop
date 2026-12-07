@@ -106,6 +106,19 @@ td:last-child{font-weight:700}
 @media(max-width:900px){.layout{grid-template-columns:1fr}.panel{gap:12px;padding:16px}.panel>.crest{display:none}#table{height:clamp(265px,66vw,420px)}.dock{padding:13px}td,th{padding:8px 4px}.layout>*{min-width:0}#message{font-size:14px;padding:7px 12px}#prompt{font-size:16px}.hand{gap:8px}.hand canvas{width:53px}}
 @media(max-width:550px){header{padding:12px 0}header .row{gap:6px}header a,header button{font-size:12px}header .crest{display:none}header button{padding:6px}h1{font-size:22px;letter-spacing:.04em}.stats{inset:9px 8px auto}#prompt b{font-size:11px}.layout{gap:12px}}
 @media(prefers-reduced-motion:reduce){.active .seal:after{animation:none}}
+
+.orbit{position:absolute;inset:-4px;border-radius:50%;border:1px solid #f5da99;box-shadow:0 0 10px #ecc78065}
+.orbit:before{content:'';position:absolute;top:-2px;left:12px;width:4px;height:4px;background:#fff4c2;transform:rotate(45deg)}
+#scores[hidden],#panel[hidden]{display:none}
+#scores td small{display:block;font-size:12px;font-weight:500}
+#scores td:first-child{white-space:nowrap}
+#scores .played{padding-left:32px}
+#scores td{padding-block:10px}
+[data-sonner-toaster] [data-sonner-toast][data-styled].spell{background:linear-gradient(110deg,#252344,#101632);border:1px solid #c6a46d;color:#ffdf96;box-shadow:0 4px 20px #03072588;pointer-events:none}
+.spell [data-title]{font:18px Georgia}
+[data-sonner-toaster] .spell [data-description]{color:#dfddfa}
+[data-sonner-toaster] button{min-height:0}
+@media(max-width:410px){#scores{padding-inline:10px}#scores td,#scores th{padding-inline:2px;font-size:12px}}
 </style>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="astrolabe" viewBox="0 0 100 100">
 <g stroke="#edcc8b" fill="none"><circle cx="50" cy="50" r="39" stroke-dasharray="1 4.1" stroke-width="4"/><circle cx="50" cy="50" r="34" fill="#171739"/><path d="M24 24L50 38 76 24 62 50 76 76 50 62 24 76 38 50Z" fill="#614caa"/>
@@ -115,6 +128,8 @@ td:last-child{font-weight:700}
 <div class="layout">
 <div><section class="stage"><canvas id="table" aria-label="3D-Spieltisch"></canvas><div class="stats" id="stats"></div><div id="message" aria-live="polite"></div></section><section class="dock" id="dock"></section></div>
 <aside class="panel" id="panel"></aside>
+<aside class="panel" id="scores" hidden></aside>
+<div id="notices" style="position:absolute"></div>
 </div>
 <dialog id="help"><h2>Spielregeln</h2>
 <p>Jede Runde bekommt ihr eine Karte mehr. Sagt vor dem Ausspielen an, wie viele Stiche ihr gewinnt. Links vom Geber beginnt die Ansage und der erste Stich.</p>
@@ -126,7 +141,8 @@ td:last-child{font-weight:700}
 </main>
 <script type="module">
 import * as THREE from 'three';
-import sheetUrl from './card-sheet.js';
+import {clearScores, updateScores} from './Scoreboard.jsx';
+
 // Rules. Each integer identifies one physical card, including the eight special cards.
 const suitNames=['Wasser','Wald','Feuer','Sonne'];
 const suit=id=>Math.floor(id/13);
@@ -365,6 +381,9 @@ function button(parent,text,fn,primary=false){
  if(primary)el.className='primary';parent.append(el);return el;
 }
 function setup(){
+ clearScores();
+ $('panel').hidden=false;
+ $('scores').hidden=true;
  document.querySelector('.layout').classList.remove('mine');
  clearTimeout(timer);game=null;viewer=null;paint(null);
  $('stats').style.removeProperty('--trump');
@@ -402,46 +421,24 @@ function render(){
  for(const text of ['Runde '+g.round+' / '+g.limit,'Trumpf · '+(phase==='trump'?'Wahl':g.trump===null?'Keiner':icons[g.trump]+' '+suitNames[g.trump])]){
   const tag=document.createElement('span');tag.textContent=text;$('stats').append(tag);
  }
- $('panel').innerHTML='<h2>Punktestand</h2><div id="phase"></div><div id="progress"><i></i></div><table><thead><tr><th>Spieler</th><th>Ansage</th><th>Stiche</th><th>Ges.</th></tr></thead><tbody></tbody></table>';
- const steps={trump:'Trumpfwahl',bid:'Ansagen',play:'Stich',trick:'Stich',round:'Rundenwertung',end:'Endstand'};
- const tally=g.players.filter(q=>q.bid!==null).length;
- const n=phase==='bid'?tally:phase==='play'?g.completed+1:g.completed;
- const max=phase==='bid'?g.count:g.round;
- $('phase').textContent=steps[phase]+(ended||phase==='trump'?'':' · '+n+' / '+max);
- $('progress').firstChild.style.width=100*n/max+'%';
- const body=$('panel').querySelector('tbody');
- g.players.forEach((seat,i)=>{
-  const row=body.insertRow();if(i===g.turn&&!ended)row.className='active';
-  for(const text of [seat.name+(i===g.dealer?' ✦':''),seat.bid??'–',seat.taken,seat.total])row.insertCell().textContent=text;
-  const seal=document.createElement('span');
-  seal.className='seal';seal.setAttribute('aria-hidden','true');
-  seal.style.setProperty('--tone',['#87eaff','#ffc782','#b3ffb9','#f5aaff','#ff9797','#c5b1ff'][i]);
-  seal.textContent=['☾','☀','✧','♢','✶','☄'][i];row.cells[0].prepend(seal);
-  if(row.classList.contains('active'))row.setAttribute('aria-current','true');
-  if(ended||(seat.bid!==null&&seat.taken>seat.bid)){
-   row.cells[2].className=seat.taken===seat.bid?'hit':'miss';
-   row.cells[2].append(seat.taken===seat.bid?' ✓':' ×');
-  }
+ $('panel').hidden=true;
+ $('scores').hidden=false;
+ const played=g.players.map((_,i)=>{
   const play=g.trick.find(item=>item.seat===i);
-  if(play){
-   const tag=document.createElement('small');tag.style.display='block';
-   tag.style.color=colors[suit(play.card)];tag.textContent=label(play.card);
-   row.cells[0].append(tag);
-  }
+  return play && {name:label(play.card),color:colors[suit(play.card)]};
  });
- const caption=document.createElement('small');caption.textContent='✦ Geber · '+(g.variant?'Erzwungene Abweichung':'Klassisch');$('panel').append(caption);
- paint(g);
+ updateScores(g,played);
+  paint(g);
  $('message').textContent='';
  if(ended){
   const high=Math.max(...g.players.map(q=>q.total));
   ask.textContent=phase==='end'?'Gewonnen: '+g.players.filter(q=>q.total===high).map(q=>q.name).join(' & ')+' · '+high+' Punkte':'Runde '+g.round+' beendet';
-  const results=document.createElement('p');results.className='note';
-  results.textContent=g.players.map(q=>q.name+' '+(q.delta>0?'+':'')+q.delta).join(' · ');dock.append(results);
+
   button(actions,phase==='end'?'Neue Partie':'Nächste Runde',()=>{if(phase==='end')setup();else{viewer=null;deal(g);render()}},true);return;
  }
  if(phase==='trick'){
   const win=winning(g.trick,g.trump);
-  $('message').textContent=p.name+' · '+label(win.card)+' · '+p.taken+' / '+p.bid+' Stiche';
+  $('message').textContent='Stich '+g.completed+' · '+label(win.card);
   ask.textContent=p.name+(p.name==='Du'?' gewinnst':' gewinnt')+' den Stich.';
   button(actions,g.completed===g.round?'Zur Wertung':'Nächster Stich',()=>{collect(g);render()},true);return;
  }
@@ -486,5 +483,5 @@ function render(){
 $('rules').onclick=()=>$('help').showModal();
 $('reset').onclick=()=>{if(!game||game.phase==='end'||confirm('Partie beenden und neu starten?'))setup()};
 sheet.onload=sheet.onerror=()=>setup();
-sheet.src=sheetUrl;
+import('./card-sheet.js').then(({default: url})=>{sheet.src=url}).catch(()=>setup());
 </script></html>
