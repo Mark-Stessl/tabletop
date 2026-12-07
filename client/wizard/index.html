@@ -66,6 +66,7 @@ dialog p{margin:12px 0}
 </main>
 <script type="module">
 import * as THREE from 'three';
+import sheetUrl from './card-sheet.js';
 // Rules. Each integer identifies one physical card, including the eight special cards.
 const suitNames=['Wasser','Wald','Feuer','Sonne'];
 const suit=id=>Math.floor(id/13);
@@ -167,11 +168,44 @@ const $=id=>document.getElementById(id);
 const colors=['#6ad6ff','#97d77c','#fa806a','#ffd46c','#efc88a','#c2afe4'];
 const icons=['♆','♧','♨','☼','✧','♢'];
 const prints=new Map();
+// Three source corners per card (upper left, upper right, lower left).
+// The supplied photo only shows part of the deck. Never reuse a different rank.
+const sheet=new Image();
+const faces=new Map([
+ [null,[990,753,1125,753,990,947]],
+ [52,[825,578,954,592,788,766]],
+ [50,[1482,762,1611,770,1460,947]]
+]);
+function row(first,count,x,y,dx,dy,bx,by){
+ for(let i=0;i<count;i++){
+  const u=x+i*dx,v=y+i*dy;
+  faces.set(first-i,[u,v,u+dx,v+dy,u+bx,v+by]);
+ }
+}
+row(4,5,1097,554,128,-33,62,177);
+row(25,5,0,596,130.5,-38.3,47,174);
+row(35,4,780,209,129,20,-40,167);
+row(46,5,170,219,120,-44,69,147);
+function drawFace(ctx,corners){
+ const [x,y,r,t,l,b]=corners;
+ const transform=new DOMMatrix([(r-x)/300,(t-y)/300,(l-x)/432,(b-y)/432,x,y]);
+ // Inset the printed edge to avoid neighboring cards and the white tabletop.
+ ctx.save();
+ ctx.beginPath();ctx.roundRect(0,0,300,432,16);ctx.clip();
+ ctx.translate(-8,-10);ctx.scale(316/300,452/432);
+ const m=transform.inverse();ctx.transform(m.a,m.b,m.c,m.d,m.e,m.f);
+ ctx.drawImage(sheet,0,0);
+ ctx.restore();
+}
 function artwork(id){
  const key=id===null?6:suit(id)>=4?wizard(id)?4:5:id+10;
  if(prints.has(key))return prints.get(key);
  const art=document.createElement('canvas');art.width=300;art.height=432;
  const ctx=art.getContext('2d'),kind=id===null?6:wizard(id)?4:jester(id)?5:suit(id);
+ const corners=faces.get(wizard(id)?52:id);
+ if(corners&&sheet.naturalWidth){
+  drawFace(ctx,corners);prints.set(key,art);return art;
+ }
  const tint=colors[kind]??'#ddbb78',mark=kind===6?'W':kind===4?'Z':kind===5?'N':String(rank(id));
  const wash=ctx.createRadialGradient(150,200,4,150,190,260);
  wash.addColorStop(0,tint+'72');wash.addColorStop(1,'#080f1c');
@@ -250,7 +284,8 @@ new ResizeObserver(resize).observe(table);
 function paint(g){
  for(const obj of onTable)scene.remove(obj);onTable.length=0;
  if(!g){
-  [0,1,4,2,3].forEach((kind,i)=>showCard(kind===4?52:kind*13+12,(i-2)*1.08,.19*Math.abs(i-2),-.19*(i-2),.09+.043*(2-Math.abs(i-2))));
+  [3,24,52,34,50].forEach((id,i)=>showCard(id,(i-2)*1.12,.19*Math.abs(i-2),-.19*(i-2),.09+.043*(2-Math.abs(i-2))));
+  for(let i=0;i<7;i++)showCard(null,0,2.25,-.09,.04+i*.032);
  }else{
   if(g.up!==null){
    const depth=Math.min(8,60-g.round*g.count);
@@ -351,5 +386,6 @@ function render(){
 }
 $('rules').onclick=()=>$('help').showModal();
 $('reset').onclick=()=>{if(!game||game.phase==='end'||confirm('Partie beenden und neu starten?'))setup()};
-setup();
+sheet.onload=sheet.onerror=()=>setup();
+sheet.src=sheetUrl;
 </script></html>
