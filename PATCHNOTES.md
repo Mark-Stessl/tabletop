@@ -2,6 +2,8 @@
 
 Newest first. Big patches have their own block, small ones a single line.
 
+- `v1.5.1` · 2026-12-07 · Stadtgold: **Fix** · Die Bank am Start steht nicht mehr im Pfeiler des Start-Tors (etwas kleiner und weiter hinten)
+
 ## `v1.5.0` · 2026-12-07 · Stadtgold: Randgrundstücke, Rückseiten und schnellerer Bau
 
 - **Fix** · Varieté: der runde Turm steht nicht mehr im Hauptgebäude

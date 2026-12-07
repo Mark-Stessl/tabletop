@@ -1171,8 +1171,10 @@ def corner(s):
         plain.box(gx, cy, z + 0.955, 0.016, 0.62, 0.13, C['red'])   # sign board between the two faces
         add_text('START', gx - 0.02, cy, z + 1.02, 0.1, -math.pi / 2); add_text('START', gx + 0.02, cy, z + 1.02, 0.1, math.pi / 2)
         for q in range(10): glow.sph(gx, cy - 0.45 + q * 0.1, z + 0.8, 0.014, C['lamp'])
-        # the bank in the city-side quarter: plinth, steps, portico with pediment, dome
-        bx_, by_ = QI
+        # the bank in the city-side quarter: plinth, steps, portico with pediment, dome. At 80 % and moved to the
+        # back of its quarter, so the arch's pillar stands clear of the portico
+        fm = FRAME_M[0]; FRAME_M[0] = fm @ Matrix.Translation((QI[0], cy + 0.95, z)) @ Matrix.Diagonal((0.8, 0.8, 0.8, 1)) @ Matrix.Translation((0, 0, -z))
+        frame(FRAME_M[0]); bx_, by_ = 0.0, 0.0
         plain.box(bx_, by_, z, 0.82, 0.82, 0.05, C['stone2'])
         for q in range(3): plain.box(bx_, by_ - 0.36 - q * 0.025, z, 0.5, 0.05, 0.05 - q * 0.016, C['stone'])
         bld.box(bx_, by_ + 0.07, z + 0.05, 0.66, 0.5, 0.46, C['sandst'])
@@ -1193,6 +1195,7 @@ def corner(s):
             metal.box(lx, ly, z, 0.012, 0.012, 0.3, C['dark']); glow.sph(lx, ly, z + 0.31, 0.022, C['lamp'])
         for q in range(7):   # a little pile of gold coins by the door
             metal.cyl(bx_ + 0.3 + rng.uniform(-.03, .03), by_ - 0.2 + rng.uniform(-.03, .03), z + 0.05 + q * 0.012, 0.03, 0.011, C['gold'], seg=14)
+        FRAME_M[0] = fm; frame(fm)
         # coin fountain on a round plaza in the outer quarter
         fx, fy = cx + (B2 + E) / 2, cy - (B2 + E) / 2
         plain.cyl(fx, fy, z, 0.42, 0.012, C['stone'], seg=36)
@@ -1944,6 +1947,9 @@ if only in ('B', 'B2'):   # street lots: front with café strip, back walls, the
     if only == 'B': shot((6.8, -11.5, 2.4), (6.8, -7.0, 0.4), 30, '_lot1')
     if only == 'B': shot((-6.3, -11.5, 2.4), (-6.3, -6.8, 0.4), 30, '_lot9')
     shot((-1.5, -1.5, 9.0), (-6.4, -2.0, 0.6), 34, '_back')
+if only in ('st',):   # start corner: arch and bank
+    shot((12.6, -5.6, 2.6), (8.9, -8.8, 0.3), 32, '_start')
+    shot((6.2, -6.2, 1.6), (8.4, -8.6, 0.5), 30, '_start2')
 if only in ('pw',):
     shot((-13.5, -3.0, 3.2), (-6.4, -5.07, 0.6), 30, '_power')
     shot((-10.5, -5.2, 4.2), (-6.4, -5.07, 0.4), 34, '_power2')
