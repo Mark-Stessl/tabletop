@@ -543,7 +543,9 @@ export class StadtgoldModule implements GameModule<SgRoom> {
     // once its figure stands on the space and everything has been shown
     // the very first throw of a match waits for the clients' opening flight over the city
     const intro = m.history.some((h) => h.event.type === 'diceRolled') ? 0 : INTRO_MS;
-    const delay = m.phase === 'auction' ? DELAYS.botRoll + 900 : botShowMs(m) + intro;
+    // after the roll for who starts the clients keep the shared tray (and its result) in view a moment
+    const look = m.history.some((h) => h.seq === m.seq && h.event.type === 'startDecided') ? START_LOOK_MS : 0;
+    const delay = m.phase === 'auction' ? DELAYS.botRoll + 900 : botShowMs(m) + intro + look;
     room.botTimer = this.deps.setTimeout(() => {
       room.botTimer = null;
       room.botKey = null;
@@ -666,8 +668,10 @@ const SHOW_SPEED: Record<string, number> = { slow: 1.45, normal: 1, fast: 0.6 };
  * walk, a drawn card being read, money notices), plus a short human pause, before a bot acts.
  * Rough on purpose: a little too long is fine, acting before the figure has arrived is not.
  */
-/** the clients' opening flight over the city (SgCamera INTRO_S) plus a moment */
-export const INTRO_MS = 7600;
+/** the clients' opening flight over the city (SgCamera INTRO_S, 7 s) plus the flight to the shared tray */
+export const INTRO_MS = 9000;
+/** client: the shared tray stays in view 2.5 s after the roll for who starts (SgScene) */
+export const START_LOOK_MS = 2800;
 
 export function botShowMs(m: { seq: number; history: readonly { seq: number; event: { type: string } & Record<string, unknown> }[]; settings: { animationSpeed: string } }): number {
   const k = SHOW_SPEED[m.settings.animationSpeed] ?? 1;

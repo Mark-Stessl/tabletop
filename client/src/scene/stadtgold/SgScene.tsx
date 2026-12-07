@@ -6,7 +6,7 @@
 //   SgProperties.tsx ownership plaques, houses/hotels  SgDice.tsx       two physical dice (../dice2)
 //   SgCamera.tsx     seat camera + orbit limits        SgEnvironment.tsx lights + room (room/: the attic)
 
-import { Suspense, useEffect, useLayoutEffect, useMemo, useRef } from 'react';
+import { Suspense, useEffect, useLayoutEffect, useMemo, useReducer, useRef } from 'react';
 import { trayAt } from '../dice2/tray';
 import { Canvas, useFrame } from '@react-three/fiber';
 import { SG_COLORS, SG_TOKENS, type SgSeat, type SgToken, type stadtgold } from '@tabletop/shared';
@@ -182,9 +182,25 @@ function SceneContent({
   // the roll for who starts goes into one shared tray (seat 1's) until it has been shown; then every
   // player throws into their own (canRoll changes when the animations end, so this re-renders then)
   const orderTray = useRef(false);
-  if (game?.phase === 'orderRoll') orderTray.current = true;
-  // (the batch that ends the roll-off is only played after this render, so wait until it has been)
-  else if (orderTray.current && seenSeq.current === eventsSeq && !animator.animating) orderTray.current = false;
+  const orderEnd = useRef<number | null>(null);
+  const [, bump] = useReducer((n: number) => n + 1, 0);
+  if (game?.phase === 'orderRoll') (orderTray.current = true), (orderEnd.current = null);
+  else if (orderTray.current) {
+    orderEnd.current ??= eventsSeq;
+    // a newer batch (the first real throw) always goes to its own tray
+    if (eventsSeq !== orderEnd.current) orderTray.current = false;
+  }
+  // the last throw of the roll-off has been played (that batch only plays after this render):
+  // the tray and its result stay in view a moment longer, then the camera goes back to the figures
+  const rollOffShown = orderTray.current && game?.phase !== 'orderRoll' && seenSeq.current === eventsSeq && !animator.animating;
+  useEffect(() => {
+    if (!rollOffShown) return;
+    const t = setTimeout(() => {
+      orderTray.current = false;
+      bump();
+    }, 2500); // the host's bot waits for this before its first throw (START_LOOK_MS)
+    return () => clearTimeout(t);
+  }, [rollOffShown]);
   const sharedTray = orderTray.current;
   // the shared tray is looked at while the start is rolled out, then the camera goes back to the figures
   const trayFocus = sharedTray && game ? trayAt(seatAzimuth(0, order.length)) : null;
