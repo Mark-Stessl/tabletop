@@ -549,22 +549,13 @@ function drawCorner(p: Painter, space: stadtgold.Space, lang: SgLang, L: Labels,
   const ix = -sx * Math.SQRT1_2;
   const iz = -sz * Math.SQRT1_2;
   const name = space.name[lang];
+  // Start, the camp and the police station are 3D models on the board that cover their corner and carry
+  // their own signs: printed words there only peeked out at the models' edges. The jail keeps its strips.
+  if (space.kind !== 'jail') return;
   ctx.save();
   ctx.translate(r.cx, r.cz);
 
   switch (space.kind) {
-    case 'go': {
-      // arrow along the outer strip, pointing the way tokens travel (toward space 1)
-      const ay = sz * (c / 2 - 0.36);
-      arrow(ctx, sx * (c / 2 - 0.2), ay, -sx * (c / 2 - 0.12), ay, 0.34, ACCENT);
-      ctx.save();
-      ctx.translate(-sx * 0.05, -sz * 0.3);
-      faceInward(ctx, ix, iz);
-      p.text(L.collect(goSalary), 0, -0.42, 0.15, { maxWidth: 1.7, color: INK, weight: 600 });
-      p.text(name.toUpperCase(), 0, 0.02, 0.44, { family: SERIF, weight: 800, color: ACCENT, stroke: shade(ACCENT, 0.55), strokeWidth: 0.02, maxWidth: 1.9 });
-      ctx.restore();
-      break;
-    }
     case 'jail': {
       const v = VISIT_STRIP;
       const j = JAIL_CELL;
@@ -607,33 +598,6 @@ function drawCorner(p: Painter, space: stadtgold.Space, lang: SgLang, L: Labels,
       ctx.translate(-sx * (v / 2), stripZ);
       faceInward(ctx, 0, -sz);
       p.text(w2.toUpperCase(), 0, 0, 0.17, { maxWidth: c - v - 0.2, weight: 800 });
-      ctx.restore();
-      break;
-    }
-    case 'freeParking': {
-      faceInward(ctx, ix, iz);
-      p.text(name.toUpperCase(), 0, -0.62, 0.22, { weight: 800, maxWidth: 1.8 });
-      ctx.save();
-      ctx.translate(0, 0.18);
-      iconCup(ctx, 0.52);
-      ctx.restore();
-      break;
-    }
-    case 'goToJail': {
-      faceInward(ctx, ix, iz);
-      const { lines, size } = layoutLines(p, name.toUpperCase(), 1.75, 0.2);
-      drawLines(p, lines, 0, -0.85, size, 1.75);
-      ctx.save();
-      ctx.translate(0.1, 0.3);
-      iconTower(ctx, 0.5);
-      ctx.restore();
-      ctx.save();
-      ctx.strokeStyle = ACCENT;
-      ctx.lineWidth = 0.07;
-      ctx.lineCap = 'round';
-      ctx.beginPath();
-      ctx.arc(-0.2, 0.42, 0.42, Math.PI * 0.55, Math.PI * 1.35);
-      ctx.stroke();
       ctx.restore();
       break;
     }

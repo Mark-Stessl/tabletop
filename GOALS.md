@@ -22,14 +22,20 @@ room with its own look, smooth enough to play every day. All games and looks are
 - [x] Stadtgold: buildings on the narrow and shallow corner lots cut to their lot instead of squeezed, windows on back and side walls
 - [x] Stadtgold: café tables, chairs and parasols on the pavement in front of the facades (they were cut off by the house row)
 - [x] Stadtgold: board export in about 10 seconds (was 25 minutes)
+- [x] Stadtgold: corner lots checked from the side (1, 9, 11, 19, 21, 29, 31, 39): whole buildings, nothing pressed into the main building (Freyung, Neubaugasse, Kärntner Straße)
+- [x] Stadtgold: Varieté drum free on the right, bank clear of the start arch, cranes stay over their own lot, tower roofs without overlapping parts, Dom roof without floating tiles
+- [x] Stadtgold: smooth piggy bank, owner's seal and rope flat so figures walk over them
+- [x] Stadtgold: Handelskai river no longer flickers, police flag by the entrance instead of over the roof, no printed corner words peeking out under Start / camp / police
 
 ## To do
 
 - [ ] Stadtgold: check the new buildings, roofs and plaster in the game (Mark)
 - [ ] Stadtgold: real baked textures for the city instead of shader patterns
 - [ ] Check every game on a phone (375–390 px) and with 7–8 players (Mark, on the deployed site)
-- [ ] Stadtgold: the snake still sinking into the board while it moves? (body raised a little, check in the game)
 
 ## To fix
 
+- [ ] Stadtgold: figures sinking into the board while moving (snake raised a little): check in the game (Mark)
+- [ ] Stadtgold: owner's seal and rope are flat now: check that figures walk over them (Mark)
+- [ ] Stadtgold: say which cards showed text coming out, if it is not the printed corner words fixed in v1.9.0 (Mark)
 - [ ] Download size of `board.glb` (2.2 MB, Draco) grew with the detail; keep an eye on load time on mobile

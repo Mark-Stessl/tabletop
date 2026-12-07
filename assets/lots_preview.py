@@ -660,7 +660,7 @@ def st_huetteldorf():
 def st_handelskai():
     """Handelskai: the elevated station on the steel bridge by the Danube: a glass box platform
     hall up on concrete piers, a lift tower, a long ramp, the train above and the river behind"""
-    GR.box(0, 1.45, -0.008, LW + 0.6, 0.4, 0.008, C['water'])
+    GR.box(0, 1.43, 0.001, LW - 0.04, 0.36, 0.003, C['water'])   # the river: inside the lot and just above its paving (no flicker)
     for k in range(5):
         x = -0.72 + k * 0.36
         S.box(x, 0.98, 0, 0.06, 0.4, 0.42, C['concrete'])

@@ -1413,7 +1413,8 @@ def corner(s):
         metal.cyl((ax0 + ax1) / 2, cy + 0.6, z + 0.65, 0.012, 0.6, C['silver'], seg=6)   # radio mast
         for k in range(3): metal.box((ax0 + ax1) / 2, cy + 0.6, z + 0.8 + k * 0.15, 0.12 - k * 0.03, 0.01, 0.01, C['silver'])
         glow.sph((ax0 + ax1) / 2, cy + 0.6, z + 1.26, 0.02, C['red'])
-        metal.cyl(ax0 - 0.05, cy - 0.7, z, 0.007, 0.7, C['silver'], seg=6); plain.box(ax0 - 0.05 - 0.07, cy - 0.7, z + 0.6, 0.13, 0.004, 0.08, C['cop'])
+        # flag by the entrance (its pole stood inside the south wing, the flag seemed to float over the roof)
+        metal.cyl(ax0 - 0.03, cy - 0.36, z, 0.007, 0.7, C['silver'], seg=6); plain.box(ax0 - 0.03 - 0.07, cy - 0.36, z + 0.6, 0.13, 0.004, 0.08, C['cop'])
         # car park between the arms
         qx, qy = QI
         for q in range(4): plain.box(qx - 0.33 + q * 0.22, qy, z + 0.004, 0.008, 0.6, 0.001, C['white'])

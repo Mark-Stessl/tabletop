@@ -2,6 +2,12 @@
 
 Newest first. Big patches have their own block, small ones a single line.
 
+## `v1.9.0` · 2026-12-07 · Stadtgold: Flackern, Polizei und Ecken
+
+- **Fix** · Handelskai: der Fluss flackert nicht mehr und bleibt auf seinem Grundstück
+- **Fix** · Polizei: die Fahne steht beim Eingang statt durch das Dach zu ragen
+- **Fix** · Keine gedruckten Wörter mehr, die unter Start, Rastplatz und Polizei hervorschauen
+
 ## `v1.8.0` · 2026-12-07 · Stadtgold: Siegel und Dom
 
 - **Fix** · Figuren gehen über das Wachssiegel und das Seil einer gekauften Straße statt durch sie hindurch (beide liegen jetzt flach)
