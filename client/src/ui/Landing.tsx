@@ -216,6 +216,7 @@ export function Landing({
                 <p className="hero__lead">Raum erstellen, Link teilen, loswürfeln. Freunde, Familie oder Bots – bis zu acht am Tisch.</p>
               </section>
 
+              <a className="btn btn--ghost" href="./wizard/">✧ Wizard · Lokal spielen · 3–6 Spieler</a>
               <section className="games games--three" role="radiogroup" aria-label="Spiel wählen">
                 <SpotlightCard
                   selected={game === 'mensch'}
