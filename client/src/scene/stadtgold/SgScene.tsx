@@ -6,7 +6,7 @@
 //   SgProperties.tsx ownership plaques, houses/hotels  SgDice.tsx       two physical dice (../dice2)
 //   SgCamera.tsx     seat camera + orbit limits        SgEnvironment.tsx lights + room (room/: the attic)
 
-import { Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { Suspense, useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import { trayAt } from '../dice2/tray';
 import { Canvas, useFrame } from '@react-three/fiber';
 import { SG_COLORS, SG_TOKENS, type SgSeat, type SgToken, type stadtgold } from '@tabletop/shared';
@@ -100,7 +100,6 @@ function SceneContent({
   cinematic,
 }: SgSceneExtraProps) {
   const truth: Truth = useMemo(() => truthFrom(game, seats), [game, seats]);
-  const [focus, setFocus] = useState({ space: -1, n: 0 });
 
   // seat order around the table: turn order in the game, seat list in the lobby
   const order = useMemo(() => (game ? game.players.map((p) => p.id) : seats.map((s) => s.id)), [game, seats]);
@@ -123,7 +122,6 @@ function SceneContent({
   cb.current = { onDiceSettled, onAnimatingChange, onEventsShown, onPassGo };
   useEffect(() => {
     animator.onPassGo = (p) => cb.current.onPassGo?.(p);
-    animator.onFocusSpace = (sp) => setFocus((f) => ({ space: sp, n: f.n + 1 }));
     animator.onShown = (seq) => cb.current.onEventsShown?.(seq);
     animator.onDiceSettled = (d) => cb.current.onDiceSettled?.(d);
     animator.onAnimatingChange = (a) => cb.current.onAnimatingChange?.(a);
@@ -252,7 +250,7 @@ function SceneContent({
         onDicePose={onDicePose}
         subscribeDicePose={subscribeDicePose}
       />
-      <SgCamera azimuth={azimuth} insets={insets} room view={cameraView} viewNonce={cameraNonce} introNonce={introNonce} focusSpace={focus} trayFocus={trayFocus} cinematic={cinematic} followPos={followPos} minePos={minePos} moverPos={moverPos} />
+      <SgCamera azimuth={azimuth} insets={insets} room view={cameraView} viewNonce={cameraNonce} introNonce={introNonce} trayFocus={trayFocus} cinematic={cinematic} followPos={followPos} minePos={minePos} moverPos={moverPos} />
     </>
   );
 }

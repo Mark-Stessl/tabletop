@@ -348,9 +348,6 @@ type Step =
 /** how long the local player's deck waits for a click before the card is drawn anyway */
 const CARD_WAIT_MINE_MS = 10 * 60_000;   // practically never: my card is drawn by my click
 const CARD_WAIT_OTHERS_MS = 1500;
-/** purchase shot: flight to the lot, then the sign going up is watched */
-export const SHOT_FLY_MS = 900;
-export const SHOT_HOLD_MS = 2200;
 
 /** coins flying from payer to payee (bank / pot = board centre) */
 export interface CoinFx {
@@ -527,8 +524,6 @@ export class SgAnimator {
     this.onShown?.(this.latestSeq);
   }
 
-  /** a street was bought: the camera shows its lot up close */
-  onFocusSpace?: (space: number) => void;
   /** a figure has just stepped onto (or over) Start */
   onPassGo?: (player: string) => void;
   /** called once the events of a batch have all been shown (its seq) */
@@ -855,18 +850,13 @@ export class SgAnimator {
           break;
         case 'bought':
         case 'auctionWon':
-          // a street-level shot of the lot while its sign goes up (the camera flies there first)
-          fx((t) => {
-            this.onFocusSpace?.(e.space);
-            return t + SHOT_FLY_MS;
-          });
           props((p) => (p.owners[e.space] = e.player));
           react(e.player, 'excited');
           // the sold sign drops in: a bright fanfare
           fx((t) => {
             play('build', { note: 1, delay: 0.3 });
             play('coins', { strength: 1, delay: 0.35 });
-            return t + SHOT_HOLD_MS;
+            return t;
           });
           break;
         case 'propertyTransferred':

@@ -10,7 +10,6 @@ import { useEffect, useLayoutEffect, useMemo, useRef, type ComponentRef } from '
 import * as THREE from 'three';
 import { useFrame, useThree } from '@react-three/fiber';
 import { OrbitControls } from '@react-three/drei';
-import { spaceRect, GARDEN_Z } from './geometry';
 import { BOARD_K, BOARD_SIZE, BOARD_TOP, CITY_SOLIDS, HALF, HOUSE_SOLIDS, LANDMARK_SOLIDS, PIGGY_SOLID, PRINT_Y, TOKEN_H, fromViewer, type Vec3 } from './geometry';
 import { atticRange, clampToAttic } from './room/bounds';
 import { diceHold } from '../dice2/tray';
@@ -70,8 +69,6 @@ function smoothDamp(cur: THREE.Vector3, to: THREE.Vector3, vel: THREE.Vector3, t
 }
 /** length of the opening flight over the city */
 export const INTRO_S = 7;
-/** how low (polar angle) the camera swings while it follows a walking figure: a cinematic street view */
-const ARRIVE_POLAR = 1.22;
 /** preview: the board's corner circle, so every angle fits while it turns */
 const ORBIT_POINTS: Vec3[] = Array.from({ length: 16 }, (_, i) => {
   const a = (i / 16) * Math.PI * 2;
@@ -232,8 +229,6 @@ export interface SgCameraProps {
   cinematic?: boolean;
   /** 'follow' view: where the active figure is right now */
   followPos?: () => THREE.Vector3 | null;
-  /** a bought street: a street-level shot of its lot, then back (plays when n changes) */
-  focusSpace?: { space: number; n: number };
   /** while set: look at this dice tray (the shared tray of the roll for who starts) */
   trayFocus?: { x: number; z: number } | null;
   /** opening flight over the city: plays whenever this changes (0 = none) */
@@ -262,7 +257,6 @@ export function SgCamera({
   moverPos,
   autoZoom = true,
   introNonce = 0,
-  focusSpace,
   trayFocus = null,
 }: SgCameraProps) {
   const camera = useThree((s) => s.camera) as THREE.PerspectiveCamera;
@@ -368,8 +362,9 @@ export function SgCamera({
   const dirTmp = useMemo(() => new THREE.Vector3(), []);
   useFrame(() => {
     const c = controls.current;
-    // (not while the camera glides along with a walking figure: that zoom is its own)
-    if (!room || !c || fly.current || freeView || beforeZoom.current) return;
+    // (also while the camera glides along with a walking figure, so any tilt happens softly on the way
+    // in and not as a jolt once the figure has landed)
+    if (!room || !c || fly.current || freeView) return;
     const polar = c.getPolarAngle();
     const az = c.getAzimuthalAngle();
     const prev = lastAngles.current;
@@ -400,7 +395,8 @@ export function SgCamera({
       }
       mp = lo;
     }
-    c.maxPolarAngle = mp;
+    // a tighter limit closes in softly (the controls would otherwise snap the camera to it)
+    c.maxPolarAngle = mp < c.maxPolarAngle ? c.maxPolarAngle + (mp - c.maxPolarAngle) * 0.08 : mp;
     let [tMin, tMax] = rangeAt(Math.min(polar, mp));
     // zooming in from a low angle would dip below the chair backs: tilt up just enough instead of
     // refusing to zoom (the camera rises along with the zoom)
@@ -413,10 +409,10 @@ export function SgCamera({
         else hi = mid;
       }
       tiltSph.setFromVector3(camera.position.clone().sub(c.target));
-      tiltSph.phi = lo;
+      tiltSph.phi += (lo - tiltSph.phi) * 0.12;
       camera.position.copy(c.target).add(new THREE.Vector3().setFromSpherical(tiltSph));
-      [tMin, tMax] = rangeAt(lo);
-      prev.polar = lo;
+      [tMin, tMax] = rangeAt(tiltSph.phi);
+      prev.polar = NaN; // keep easing next frame
     }
     c.maxDistance = Math.max(0.5, Math.min(dist * zoom[1], tMax));
     // the closest zoom is the one seen from straight above; lower angles tilt up when zooming past theirs
@@ -701,22 +697,12 @@ export function SgCamera({
     if (it.t >= 1) intro.current = null;
   });
 
-  // close-ups (a bought lot, the shared tray): fly there, hold the pose, fly back to where we were
+  // close-up of the shared tray: fly there, hold the pose, fly back to where we were
   const shot = useRef<{ pos: THREE.Vector3; target: THREE.Vector3; ms: number; until: number; back: { pos: THREE.Vector3; target: THREE.Vector3 } | null } | null>(null);
   // starts in the frame loop (after the opening flight, never during it)
   const beginShot = (pos: THREE.Vector3, tgt: THREE.Vector3, ms: number) => {
     shot.current = { pos, target: tgt, ms, until: -1, back: shot.current?.back ?? null };
   };
-  useEffect(() => {
-    if (!focusSpace || focusSpace.space < 0 || view === 'free') return;
-    const r = spaceRect(focusSpace.space);
-    const c = Math.cos(r.yaw);
-    const sn = Math.sin(r.yaw);
-    // space-local (x along the edge, z outwards) -> world, like the decor groups (rotation y = yaw)
-    const w = (x: number, y: number, z: number) => new THREE.Vector3(r.cx + x * c + z * sn, y, r.cz - x * sn + z * c);
-    // standing on the space, low, looking in at the lot and its street sign
-    beginShot(w(0, PRINT_Y + 0.75, 0.25), w(0.2, PRINT_Y + 0.8, GARDEN_Z - 1.3), 900 + 2200 + 400);
-  }, [focusSpace?.n]); // eslint-disable-line react-hooks/exhaustive-deps
   const trayKey = trayFocus ? `${trayFocus.x.toFixed(2)},${trayFocus.z.toFixed(2)}` : '';
   useEffect(() => {
     if (!trayFocus || view === 'free') return;
@@ -807,10 +793,8 @@ export function SgCamera({
         const want = dist * 0.1;
         c.minDistance = Math.min(c.minDistance, want);
         sph.setFromVector3(off);
+        // only the distance changes: the viewing angle stays as it is (no swing when the figure lands)
         sph.radius += (want - sph.radius) * k * 0.8;
-        // swing lower for a street-level look (only ever down, never above the allowed limit)
-        const low = Math.min(ARRIVE_POLAR, maxPolar);
-        if (sph.phi < low) sph.phi += (low - sph.phi) * k * 0.5;
         camera.position.copy(c.target).add(off.setFromSpherical(sph));
       }
     } else followVel.set(0, 0, 0);
