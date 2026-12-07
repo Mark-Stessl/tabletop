@@ -539,22 +539,24 @@ def site(cx, y0, y1, w, k):
     plain.box(cx + w * 0.3, ym - d * 0.33, TOP + 0.012, 0.3, 0.14, 0.13, C['white'])
     plain.box(cx + w * 0.3, ym - d * 0.33, TOP + 0.142, 0.31, 0.15, 0.01, C['crane'])
     # tower crane
-    hx, hy = cx - w * 0.3, ym + d * 0.3; H = 1.35 + (k % 3) * 0.2
+    a = 0.0 if k % 2 else math.pi   # jib along the street
+    # mast on the side the jib points away from, jib and counter-jib no longer than the lot: never over a neighbour's building
+    hx, hy = cx - (w * 0.22 if a == 0 else -w * 0.22), ym + d * 0.3; H = 1.35 + (k % 3) * 0.2
+    R_, C_ = w / 2 + w * 0.22 - 0.05, w / 2 - w * 0.22 - 0.05
     metal.box(hx, hy, TOP + 0.012, 0.09, 0.09, 0.03, C['concrete2'])
     for ox in (-0.03, 0.03):
         for oy in (-0.03, 0.03):
             metal.box(hx + ox, hy + oy, TOP + 0.04, 0.012, 0.012, H, C['crane'])
     for q in range(int(H / 0.08)):
         metal.box(hx, hy, TOP + 0.04 + q * 0.08, 0.072, 0.072, 0.008, C['crane'])
-    a = 0.0 if k % 2 else math.pi   # jib along the street, over the lots: never into the city's towers
     jib = Matrix.Translation((hx, hy, 0)) @ Matrix.Rotation(a, 4, 'Z')
     old = metal.M; metal.M = old @ jib
-    metal.box(0.45, 0, TOP + 0.04 + H, 1.0, 0.05, 0.05, C['crane'])
-    metal.box(-0.25, 0, TOP + 0.04 + H, 0.4, 0.05, 0.04, C['crane'])
-    metal.box(-0.38, 0, TOP + 0.0 + H, 0.12, 0.08, 0.07, C['concrete'])
+    metal.box((R_ - 0.05) / 2, 0, TOP + 0.04 + H, R_ + 0.05, 0.05, 0.05, C['crane'])
+    metal.box(-C_ / 2, 0, TOP + 0.04 + H, C_, 0.05, 0.04, C['crane'])
+    metal.box(-C_ + 0.07, 0, TOP + 0.0 + H, 0.12, 0.08, 0.07, C['concrete'])
     metal.box(0, 0, TOP + 0.09 + H, 0.04, 0.04, 0.16, C['crane'])
     metal.box(0.03, 0, TOP + 0.04 + H - 0.04, 0.07, 0.06, 0.05, C['white'])
-    metal.box(0.7, 0, TOP + 0.3, 0.004, 0.004, H - 0.26, C['dark'])
+    metal.box(R_ * 0.7, 0, TOP + 0.3, 0.004, 0.004, H - 0.26, C['dark'])
     metal.M = old
     site_extra(cx, ym, w, d, k)
     # fence: orange / white boards
@@ -796,8 +798,8 @@ def real_lot(i, lcx, p0, p1, pw, station):
                 for v in vs: v.co.y += ny - cy
                 cy = ny
             big = b[5] - b[4] > 0.15 and max(b[1] - b[0], b[3] - b[2]) > 0.1
-            if not (abs(cx) <= W2 and Y0 <= cy <= Y1 or   # a building body or roof that starts on the lot is cut at its edge
-                    big and cy >= Y0 and b[0] < W2 - 0.08 and b[1] > -W2 + 0.08 and b[2] < Y1 - 0.08): dead += vs; continue
+            if not (abs(cx) <= W2 and Y0 <= cy <= Y1 or   # a building body or roof that starts on the lot is cut at its back edge
+                    big and abs(cx) <= W2 and cy >= Y0 and b[2] < Y1 - 0.08): dead += vs; continue   # (sideways: only if its middle is on it)
             if not station:
                 for v in vs: v.co.x = min(W2, max(-W2, v.co.x)); v.co.y = min(Y1, v.co.y)
             b = box(vs)
@@ -891,7 +893,7 @@ def space(i):
             else: lot_part(i, 'own', lambda: owned_building(lcx, p0 + 0.42, p1, pw, rank))
             lot_part(i, 'site', lambda: site(lcx, p0 + 0.44, p1, pw, i))
             lot_box(i, lcx, (p0 + 0.42 + p1) / 2, pw / 2, (p1 - p0 - 0.42) / 2, REAL_TOP.get(i, TOP + 0.02 + 0.5 + rank * 0.11 + 0.25))
-        elif i in OWNED or only in ('B', 'B2', 'cl'):   # shot B: every street built
+        elif (i in OWNED or only in ('B', 'B2', 'cl', 'cs')) and not (only == 'cs' and i in (37, 38)):   # shot B: every street built
             n = OWNED.get(i, 0)
             if DETAIL: real_lot(i, lcx, p0, p1, pw, False)
             else: owned_building(lcx, p0 + 0.42, p1, pw, list(GROUP).index(i) // 3)
@@ -1976,6 +1978,12 @@ if only in ('cl',):   # the four shallow corner lots (1, 11, 21, 31) and a tower
     for a in range(4):
         R_ = Matrix.Rotation(-a * math.pi / 2, 4, 'Z')
         shot(tuple(R_ @ Vector((6.8, -11.2, 2.6))), tuple(R_ @ Vector((6.8, -7.0, 0.4))), 30, '_cl%d' % a)
+if only in ('cs',):   # all eight corner lots from the side, the Varieté
+    for a in range(4):
+        R_ = Matrix.Rotation(-a * math.pi / 2, 4, 'Z')
+        shot(tuple(R_ @ Vector((4.4, -10.6, 2.2))), tuple(R_ @ Vector((6.7, -6.9, 0.45))), 30, '_s%d1' % a)
+        shot(tuple(R_ @ Vector((-3.9, -10.6, 2.2))), tuple(R_ @ Vector((-6.3, -6.9, 0.45))), 30, '_s%d9' % a)
+    R_ = Matrix.Rotation(-math.pi / 2, 4, 'Z'); shot(tuple(R_ @ Vector((-2.4, -10.8, 2.4))), tuple(R_ @ Vector((-5.07, -6.9, 0.5))), 30, '_variete')
 if only in ('st',):   # start corner: arch and bank
     shot((12.6, -5.6, 2.6), (8.9, -8.8, 0.3), 32, '_start')
     shot((6.2, -6.2, 1.6), (8.4, -8.6, 0.5), 30, '_start2')

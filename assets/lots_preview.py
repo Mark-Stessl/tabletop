@@ -947,26 +947,26 @@ def s18_variete():
     a striped Ringelspiel (merry-go-round) on the pavement and a balloon seller"""
     y0 = 0.6
     P.box(-0.2, y0 + 0.4, 0, 1.0, 0.8, FL * 4, C['plasterY'])
-    P.cyl(-0.7, y0 + 0.1, 0, 0.2, FL * 4, C['plasterY'], seg=24)
+    P.cyl(0.53, y0 + 0.1, 0, 0.2, FL * 4, C['plasterY'], seg=24)   # the round drum stands free on the right
     with face(-0.2, y0):
         for f in range(1, 4):
-            for k in range(1, 7): win(-0.45 + k * 0.15, FL * f + 0.03, 0.06, 0.08, 'ped' if f == 1 else 'cap', C['white'])   # the corner drum covers the first bay
+            for k in range(7): win(-0.45 + k * 0.15, FL * f + 0.03, 0.06, 0.08, 'ped' if f == 1 else 'cap', C['white'])
         cornice(1.0, FL * 4, C['white'], depth=0.024)
         LIT.box(0.0, -0.0015, 0.02, 0.6, 0.002, 0.08, C['lamp'])
         PT.box(0, -0.03, FL * 0.9, 0.7, 0.06, 0.04, C['redD'])
         text('VARIETÉ', 0, -0.062, FL * 0.9 + 0.006, 0.03, C['lamp'], ext=0.004)
         for k in range(28): GW.sph(-0.34 + k * 0.025, -0.064, FL * 0.9 + 0.044, 0.005, C['lamp'] if k % 2 else C['red'])
-    with face(-0.7, y0 + 0.1):
+    with face(0.53, y0 + 0.1):
         for f in range(1, 4):
             for a in range(3):
-                ang = math.radians(200 + a * 35)
+                ang = math.radians(270 + a * 35)
                 with face(math.cos(ang) * 0.2, math.sin(ang) * 0.2, ang + math.pi / 2):
                     win(0, FL * f + 0.03, 0.05, 0.08, 'cap', C['white'])
         R.sph(0, 0, FL * 4, 0.2, C['copper'], sz=0.8, seg=20); MT.cyl(0, 0, FL * 4 + 0.15, 0.004, 0.1, C['gold'], seg=6)
         PT.cyl(0, 0, FL * 0.88, 0.21, 0.04, C['redD'], seg=24)
     mansard(R, -0.2, y0 + 0.4, FL * 4 + 0.012, 1.0, 0.8, 0.12, 0.05, C['roofS'], flat=C['zinc'])
     # merry-go-round
-    with face(0.45, 0.4):
+    with face(-0.5, 0.38):
         PT.cyl(0, 0, 0, 0.18, 0.02, C['wood'], seg=24)
         MT.cyl(0, 0, 0.02, 0.02, 0.2, C['gold'], seg=12)
         for k in range(16):

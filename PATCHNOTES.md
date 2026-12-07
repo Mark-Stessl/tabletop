@@ -2,6 +2,12 @@
 
 Newest first. Big patches have their own block, small ones a single line.
 
+## `v1.7.0` · 2026-12-07 · Stadtgold: Varieté und Ecken
+
+- **Fix** · Varieté: der runde Turm steht jetzt frei rechts neben dem Haus, das Ringelspiel links
+- **Fix** · Eckgrundstücke: Nachbarhäuser werden nicht mehr in das Hauptgebäude gedrückt (Kärntner Straße, Dom)
+- **Fix** · Baukräne: der Ausleger bleibt über dem eigenen Grundstück und ragt in kein Nachbargebäude mehr
+
 ## `v1.6.0` · 2026-12-07 · Stadtgold: Eckgrundstücke und Dächer
 
 - **Fix** · Freyung und die anderen schmalen Eckgrundstücke: das ganze Gebäude steht wieder da, nicht nur die Fassade
