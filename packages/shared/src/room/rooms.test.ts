@@ -511,7 +511,7 @@ describe('start roll-off', () => {
 });
 
 describe('bots', () => {
-  it('bots roll after botRoll and move after botMove', () => {
+  it('bots roll once the last die has landed, move after botMove, roll again after botRoll', () => {
     fresh();
     const code = env.lobby();
     env.send('h', { t: 'addBot' });
@@ -519,7 +519,8 @@ describe('bots', () => {
     env.dice = [1, 1, 1, 6, 4];
     for (let i = 0; i < 3; i++) env.send('h', { t: 'roll' });
     expect(env.state(code).turn).toBe(1);
-    env.advance(DELAYS.botRoll - 1);
+    // the human's last die is still in the air: the bot waits for it to land
+    env.advance(DELAYS.botMove - 1);
     expect(env.state(code).dice).toBeNull();
     env.advance(1);
     expect(env.state(code).dice).toBe(6);
@@ -541,7 +542,10 @@ describe('bots', () => {
     env.send('h', { t: 'start' });
     env.dice = [2, 2, 2, 3, 3, 3]; // human fails 3x, bot fails 3x (no 6)
     for (let i = 0; i < 3; i++) env.send('h', { t: 'roll' });
-    env.advance(DELAYS.botRoll * 3);
+    // each of the bot's tries waits until the previous die has landed
+    env.advance(DELAYS.botMove * 2);
+    expect(env.state(code).turn).toBe(1);
+    env.advance(DELAYS.botMove);
     expect(env.state(code).turn).toBe(0);
     expect(env.dice).toEqual([]);
     expect(env.pendingTimers).toBe(0); // human on turn: nothing scheduled
@@ -559,7 +563,7 @@ describe('bots', () => {
     env.advance(DELAYS.botRoll * 10);
     expect(env.dice).toEqual([5]); // untouched
     env.send('h2', { t: 'rejoin', code, playerId: h.playerId, secret: h.secret });
-    env.advance(DELAYS.botRoll);
+    env.advance(DELAYS.botMove);
     expect(env.dice).toEqual([]);
   });
 });
@@ -980,7 +984,7 @@ describe('onChange', () => {
     env.dice = [1, 1, 1, 1];
     for (let i = 0; i < 3; i++) env.send('h', { t: 'roll' });
     const n = env.changes.length;
-    env.advance(DELAYS.botRoll);
+    env.advance(DELAYS.botMove);
     expect(env.changes.length).toBe(n + 1);
   });
 });

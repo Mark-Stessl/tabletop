@@ -15,6 +15,7 @@ import { roomLink } from '../../net/session';
 import { LeaveButton } from '../Game';
 import { SceneBoundary, SceneLoading } from '../LazyScene';
 import { cardUrl } from '../../scene/hoppel/cardArt';
+import { afterTable } from '../../scene/hoppel/hpQueue';
 import { HpRules, StumpSide } from './HpRules';
 import { AcornIcon, RabbitIcon } from './HpIcons';
 
@@ -130,7 +131,8 @@ export function HpGame({ room, hp, error, myId, isHost, hostTab, onAction, onAga
     const ms = hoppel.animTime(hp.events);
     if (ms > 0) {
       setShowing(true);
-      const t = setTimeout(() => setShowing(false), ms);
+      // the HUD waits until the table has really finished (the rabbit has arrived), not just the estimate
+      const stop = afterTable(ms, () => setShowing(false));
       for (const e of hp.events) {
         if (e.type === 'turned' && e.fell.length)
           setTimeout(() => {
@@ -146,18 +148,21 @@ export function HpGame({ room, hp, error, myId, isHost, hostTab, onAction, onAga
         else if (e.type === 'won') setTimeout(() => play(e.player === myId ? 'finish' : 'gameOver'), ms);
       }
       if (myTurn && !wasMyTurn.current)
-        setTimeout(() => {
+        afterTable(ms, () => {
           play('yourTurn');
           showBanner('turn', 'Du bist dran!', 'Zieh eine Karte.');
-        }, ms);
+        });
       wasMyTurn.current = myTurn;
-      return () => clearTimeout(t);
+      return stop;
     }
-    if (myTurn && !wasMyTurn.current) {
-      play('yourTurn');
-      showBanner('turn', 'Du bist dran!', 'Zieh eine Karte.');
-    }
+    let stopTurn: (() => void) | undefined;
+    if (myTurn && !wasMyTurn.current)
+      stopTurn = afterTable(0, () => {
+        play('yourTurn');
+        showBanner('turn', 'Du bist dran!', 'Zieh eine Karte.');
+      });
     wasMyTurn.current = myTurn;
+    return stopTurn;
     // only when new events arrive
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [hp.eventsSeq]);
@@ -173,6 +178,8 @@ export function HpGame({ room, hp, error, myId, isHost, hostTab, onAction, onAga
     ? ''
     : showing && !myTurn
       ? `${cur?.name ?? '?'} ist dran …`
+      : showing && myTurn && g.phase === 'draw'
+        ? 'Gleich bist du dran …'
       : out
         ? `Du bist raus – ${cur?.name ?? '?'} ist dran.`
         : myTurn

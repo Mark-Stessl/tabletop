@@ -40,7 +40,7 @@ export interface MenschRoom extends RoomBase {
   autoplayFor: string | null;
   /** value the next roll of `playerId` will show (drawn when the roll became due) */
   pendingRoll: PendingRoll | null;
-  /** the last roll was a start roll-off throw: the next bot waits for that die to land */
+  /** the last action was a roll: the next bot waits for that die to land (cleared by a move) */
   slowRoll?: boolean;
 }
 
@@ -340,7 +340,9 @@ export class MenschModule implements GameModule<MenschRoom> {
     const pending = room.pendingRoll;
     const value = pending && pending.playerId === current?.id ? pending.value : this.deps.rollDie();
     room.pendingRoll = null;
-    room.slowRoll = !!room.state.opening;
+    // every die is picked up, thrown and lands before the next bot acts (a bot's three tries for a 6
+    // came 0.7 s apart and flew over each other, so nobody saw them)
+    room.slowRoll = true;
     const res = applyRoll(room.state, value);
     // A bad recording is dropped, but the roll still happens (clients then simulate their own flight).
     const rec = rawThrow === undefined ? null : validateThrow(rawThrow, value);
@@ -389,6 +391,7 @@ export class MenschModule implements GameModule<MenschRoom> {
   private doMove(room: MenschRoom, piece: number): void {
     const { state } = room;
     if (state.dice === null) throw new RequestError('ILLEGAL_MOVE', 'Erst würfeln.');
+    room.slowRoll = false;
     const color = state.players[state.turn].color;
     if (!legalMoves(state, color, state.dice).includes(piece)) {
       throw new RequestError('ILLEGAL_MOVE', 'Diese Figur darf nicht ziehen.');

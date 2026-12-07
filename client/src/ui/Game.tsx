@@ -111,7 +111,8 @@ export function Game({ room, state, events, eventsVersion, myColor, playerId, ho
   const playing = state.phase === 'playing';
   const myTurn = playing && !!myColor && current?.color === myColor;
   const waitingForServer = sentVersion === state.version;
-  const canRoll = myTurn && state.dice === null && !waitingForServer && !throwing;
+  // a die still in the air (the last try of the player before me) lands first
+  const canRoll = myTurn && state.dice === null && !waitingForServer && !throwing && !rolling;
   const canMove = myTurn && state.dice !== null && state.legalMoves.length > 0 && !rolling && !waitingForServer;
 
   const showFlash = useCallback((text: string) => {
@@ -303,6 +304,7 @@ export function Game({ room, state, events, eventsVersion, myColor, playerId, ho
     status = flash;
     tone = 'warn';
   } else if (!myTurn) status = current ? `${current.name} ist dran${current.isBot ? ' …' : ''}` : '';
+  else if (rolling && airborne && airborne !== myColor) status = `${nameOf(state, airborne)} würfelt…`;
   else {
     tone = 'mine';
     if (rolling || throwing) status = 'Würfelt…';

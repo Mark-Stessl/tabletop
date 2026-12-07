@@ -20,6 +20,7 @@ import layout from './layout.json';
 import { play } from '../../audio/sound';
 import { CARD_H, CARD_W, cardCanvas } from './cardArt';
 import { RabbitIcon } from '../../ui/hoppel/HpIcons';
+import { hpQueue } from './hpQueue';
 // Poly Haven (CC0) surface detail for the sawn tops and the bark
 
 type View = hoppel.View;
@@ -1264,6 +1265,7 @@ function Content({ game, events, eventsSeq, myId, choices, onMove, canDraw, onDr
       }
     }
     queueEnd.current = t;
+    hpQueue.until = performance.now() + Math.max(0, t - nowMs());
     if (add.length) setFlights((f) => [...f.filter((x) => nowMs() < x.start + FLY_UP + HOLD + FLY_DOWN), ...add]);
     // only when new events arrive
     // eslint-disable-next-line react-hooks/exhaustive-deps
