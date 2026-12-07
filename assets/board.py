@@ -186,9 +186,18 @@ def roof(x, y, w, d, z, big=False):
     r_ = rng.random()
     garden = 0.25 <= r_ < 0.45 and w > 0.3 and DETAIL   # detailed: a roof garden is the whole roof, nothing else on it
     plain.box(x, y, z, w - 0.02, d - 0.02, 0.006, C['grass'] if garden else roofc)
-    for (ax, ay, uw, ud, uh, uc) in ([] if garden else units): metal.box(ax, ay, z, uw, ud, uh, uc)
-    if tank and not garden:   # water tank on legs
-        tx, ty = x + w * 0.25, y - d * 0.2
+    tx, ty = x + w * 0.25, y - d * 0.2
+    solar = not garden and r_ < 0.25 and w > 0.3
+    # nothing on the roof may stand in another thing: solar panels leave the units and the tank free, no helipad
+    # among the panels, units and tank clear of the helipad (decided at the end, the random draws stay in order)
+    free = [(ax - uw / 2, ay - ud / 2, ax + uw / 2, ay + ud / 2) for (ax, ay, uw, ud, uh, uc) in ([] if garden else units)]
+    if tank and not garden: free.append((tx - 0.065, ty - 0.065, tx + 0.065, ty + 0.065))
+    def stuff():
+      R = min(w, d) * 0.35 + 0.01 if heli else -1
+      hit = lambda x0, y0, x1, y1: math.hypot(max(x0 - x, 0, x - x1), max(y0 - y, 0, y - y1)) < R
+      for (ax, ay, uw, ud, uh, uc) in ([] if garden else units):
+        if not hit(ax - uw / 2, ay - ud / 2, ax + uw / 2, ay + ud / 2): metal.box(ax, ay, z, uw, ud, uh, uc)
+      if tank and not garden and not hit(tx - 0.065, ty - 0.065, tx + 0.065, ty + 0.065):   # water tank on legs
         for lx in (-0.03, 0.03):
             for ly in (-0.03, 0.03): metal.box(tx + lx, ty + ly, z, 0.008, 0.008, 0.08, C['dark'])
         plain.cyl(tx, ty, z + 0.08, 0.055, 0.1, C['wood'], seg=12); plain.cyl(tx, ty, z + 0.18, 0.06, 0.04, C['roof'], seg=12, r2=0.005)
@@ -200,14 +209,18 @@ def roof(x, y, w, d, z, big=False):
     elif r_ < 0.25 and w > 0.3:              # solar panels
         for a in range(int((w - 0.1) / 0.09)):
             for b in range(int((d * 0.5) / 0.07)):
-                plain.box(x - w / 2 + 0.08 + a * 0.09, y - d * 0.3 + b * 0.07, z + 0.012, 0.08, 0.06, 0.008, C['solar'])
+                px, py = x - w / 2 + 0.08 + a * 0.09, y - d * 0.3 + b * 0.07
+                if any(px + 0.04 > f[0] and px - 0.04 < f[2] and py + 0.03 > f[1] and py - 0.03 < f[3] for f in free): continue
+                plain.box(px, py, z + 0.012, 0.08, 0.06, 0.008, C['solar'])
     elif r_ < 0.45 and w > 0.3:            # roof garden
         plain.box(x - w * 0.2, y + d * 0.15, z + 0.006, w * 0.45, d * 0.5, 0.012, C['grass'])
         for _ in range(3): tree(plain, x - w * 0.2 + rng.uniform(-w * .15, w * .15), y + d * 0.15 + rng.uniform(-d * .15, d * .15), z + 0.018, 0.45)
     elif r_ < 0.6 and not big:             # billboard
         for lx in (-0.08, 0.08): metal.box(x + lx, y, z, 0.01, 0.01, 0.1, C['dark'])
         glow.box(x, y, z + 0.1, 0.24, 0.012, 0.1, rng.choice([C['adR'], C['adB'], C['adY'], C['adG']]))
-    if big and rng.random() < 0.5 and not garden:        # helipad
+    heli = big and rng.random() < 0.5 and not garden and not solar
+    stuff()
+    if heli:        # helipad
         plain.cyl(x, y, z + 0.006, min(w, d) * 0.35, 0.006, C['dark'], seg=24)
         glow.cyl(x, y, z + 0.012, min(w, d) * 0.35, 0.002, C['gold'], seg=24); plain.cyl(x, y, z + 0.012, min(w, d) * 0.33, 0.003, C['dark'], seg=24)
 
@@ -759,6 +772,16 @@ def real_lot(i, lcx, p0, p1, pw, station):
     box = lambda vs: (min(v.co.x for v in vs), max(v.co.x for v in vs), min(v.co.y for v in vs), max(v.co.y for v in vs),
                       min(v.co.z for v in vs), max(v.co.z for v in vs))
     isl = {k: [(vs, box(vs)) for vs in islands(lb.bm)] for k, lb in LP.b.items()}
+    front = lambda: min([b[2] for k in ('plaster', 'stone') for vs, b in isl[k]
+                         if b[5] - b[4] > 0.2 and b[1] - b[0] > 0.15 and b[2] + b[3] >= 2 * Y0] or [9.0])
+    if not station and Y1 < LP.LD - 0.1 and 0.46 < front() < 9:
+        # shallow lot: the whole design behind the cut moves forward, the main building right behind the front garden
+        dy = front() - 0.46
+        for k in isl:
+            for n, (vs, b) in enumerate(isl[k]):
+                if b[2] + b[3] >= 2 * Y0:
+                    for v in vs: v.co.y -= dy
+                    isl[k][n] = (vs, box(vs))
     # front wall of the main building: the café strip ends there
     fac = min([b[2] for k in ('plaster', 'stone') for vs, b in isl[k]
                if b[5] - b[4] > 0.2 and b[1] - b[0] > 0.15 and b[2] + b[3] >= 2 * Y0] or [9.0]) - 0.02
@@ -772,7 +795,9 @@ def real_lot(i, lcx, p0, p1, pw, station):
                 ny = 0.45 + (cy - 0.28) / (fac - 0.28) * (fac - 0.45)   # café furniture: slide onto the pavement
                 for v in vs: v.co.y += ny - cy
                 cy = ny
-            if abs(cx) > W2 or not Y0 <= cy <= Y1: dead += vs; continue
+            big = b[5] - b[4] > 0.15 and max(b[1] - b[0], b[3] - b[2]) > 0.1
+            if not (abs(cx) <= W2 and Y0 <= cy <= Y1 or   # a building body or roof that starts on the lot is cut at its edge
+                    big and cy >= Y0 and b[0] < W2 - 0.08 and b[1] > -W2 + 0.08 and b[2] < Y1 - 0.08): dead += vs; continue
             if not station:
                 for v in vs: v.co.x = min(W2, max(-W2, v.co.x)); v.co.y = min(Y1, v.co.y)
             b = box(vs)
@@ -866,7 +891,7 @@ def space(i):
             else: lot_part(i, 'own', lambda: owned_building(lcx, p0 + 0.42, p1, pw, rank))
             lot_part(i, 'site', lambda: site(lcx, p0 + 0.44, p1, pw, i))
             lot_box(i, lcx, (p0 + 0.42 + p1) / 2, pw / 2, (p1 - p0 - 0.42) / 2, REAL_TOP.get(i, TOP + 0.02 + 0.5 + rank * 0.11 + 0.25))
-        elif i in OWNED or only in ('B', 'B2'):   # shot B: every street built
+        elif i in OWNED or only in ('B', 'B2', 'cl'):   # shot B: every street built
             n = OWNED.get(i, 0)
             if DETAIL: real_lot(i, lcx, p0, p1, pw, False)
             else: owned_building(lcx, p0 + 0.42, p1, pw, list(GROUP).index(i) // 3)
@@ -1947,6 +1972,10 @@ if only in ('B', 'B2'):   # street lots: front with café strip, back walls, the
     if only == 'B': shot((6.8, -11.5, 2.4), (6.8, -7.0, 0.4), 30, '_lot1')
     if only == 'B': shot((-6.3, -11.5, 2.4), (-6.3, -6.8, 0.4), 30, '_lot9')
     shot((-1.5, -1.5, 9.0), (-6.4, -2.0, 0.6), 34, '_back')
+if only in ('cl',):   # the four shallow corner lots (1, 11, 21, 31) and a tower roof
+    for a in range(4):
+        R_ = Matrix.Rotation(-a * math.pi / 2, 4, 'Z')
+        shot(tuple(R_ @ Vector((6.8, -11.2, 2.6))), tuple(R_ @ Vector((6.8, -7.0, 0.4))), 30, '_cl%d' % a)
 if only in ('st',):   # start corner: arch and bank
     shot((12.6, -5.6, 2.6), (8.9, -8.8, 0.3), 32, '_start')
     shot((6.2, -6.2, 1.6), (8.4, -8.6, 0.5), 30, '_start2')

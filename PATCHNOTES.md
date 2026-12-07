@@ -2,6 +2,11 @@
 
 Newest first. Big patches have their own block, small ones a single line.
 
+## `v1.6.0` · 2026-12-07 · Stadtgold: Eckgrundstücke und Dächer
+
+- **Fix** · Freyung und die anderen schmalen Eckgrundstücke: das ganze Gebäude steht wieder da, nicht nur die Fassade
+- **Fix** · Dächer der Hochhäuser: Solarpaneele, Lüftungen, Wassertank und Hubschrauberlandeplatz stecken nicht mehr ineinander
+
 - `v1.5.1` · 2026-12-07 · Stadtgold: **Fix** · Die Bank am Start steht nicht mehr im Pfeiler des Start-Tors (etwas kleiner und weiter hinten)
 
 ## `v1.5.0` · 2026-12-07 · Stadtgold: Randgrundstücke, Rückseiten und schnellerer Bau
