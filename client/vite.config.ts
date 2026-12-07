@@ -5,5 +5,6 @@ import react from '@vitejs/plugin-react';
 export default defineConfig({
   base: process.env.BASE_PATH ?? '/',
   plugins: [react()],
+  build: { rollupOptions: { input: { app: 'index.html', wizard: 'wizard/index.html' } } },
   server: { port: 5173, host: true },
 });
