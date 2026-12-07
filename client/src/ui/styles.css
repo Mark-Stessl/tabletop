@@ -7347,7 +7347,8 @@ p {
 .turn-badge {
   position: absolute;
   left: 50%;
-  top: 34%;
+  /* above the board, not on it */
+  top: max(130px, 17%);
   z-index: 6;
   transform: translate(-50%, -50%);
   pointer-events: none;
@@ -10784,4 +10785,38 @@ p {
   .sg-game .sg-order p {
     display: none;
   }
+}
+
+/* ---- Loading screen for Mensch, Hoppelstumpf, Farbblitz (built on the Stadtgold one) ---- */
+.game-loading {
+  position: fixed;
+  z-index: 200;
+}
+.game-loading .sg-loading__title {
+  max-width: 92vw;
+  font-size: clamp(34px, 6vw, 64px);
+}
+.game-loading[data-game='mensch'] {
+  background: radial-gradient(120% 90% at 50% 40%, #6b3f1f 0%, #3d2412 55%, #221309 100%);
+}
+.game-loading[data-game='mensch'] .sg-loading__title {
+  background-image: linear-gradient(180deg, #fff1dc, #f08a5c 60%, #c8463b);
+}
+.game-loading[data-game='hoppel'] {
+  background: radial-gradient(120% 90% at 50% 40%, #3f7a45 0%, #24502d 55%, #12301a 100%);
+}
+.game-loading[data-game='hoppel'] .sg-loading__eyebrow {
+  color: rgba(232, 246, 200, 0.8);
+}
+.game-loading[data-game='hoppel'] .sg-loading__title {
+  background-image: linear-gradient(180deg, #fbffe9, #c9e57a 60%, #8fb23c);
+}
+.game-loading[data-game='farbblitz'] {
+  background: radial-gradient(120% 90% at 50% 40%, #3a2a24 0%, #1f1613 55%, #0f0a09 100%);
+}
+.game-loading[data-game='farbblitz'] .sg-loading__title {
+  background-image: linear-gradient(90deg, #ff5d5d, #ffc94a 35%, #49d17d 65%, #4aa8ff);
+}
+.game-loading[data-game='farbblitz'] .sg-loading__bar span {
+  background: linear-gradient(90deg, transparent, #ff5d5d, #ffc94a, #49d17d, #4aa8ff, transparent);
 }

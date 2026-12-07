@@ -13,7 +13,7 @@ import { startMusic, stopMusic } from '../../audio/music';
 import { copyText, EASE_OUT, HostChip, LinkIcon, SPRING } from '../common';
 import { roomLink } from '../../net/session';
 import { LeaveButton } from '../Game';
-import { SceneBoundary, SceneLoading } from '../LazyScene';
+import { GameLoading, SceneBoundary, useSceneReady } from '../LazyScene';
 import { cardUrl } from '../../scene/hoppel/cardArt';
 import { afterTable } from '../../scene/hoppel/hpQueue';
 import { HpRules, StumpSide } from './HpRules';
@@ -42,6 +42,7 @@ const asState = (g: View): hoppel.State => ({ ...g, deck: [], discard: [] });
 
 export function HpGame({ room, hp, error, myId, isHost, hostTab, onAction, onAgain, onLeave }: Props) {
   const g = hp.game;
+  const [sceneReady, onSceneReady] = useSceneReady();
   const me = g.players.find((p) => p.id === myId) ?? null;
   const meIdx = g.players.findIndex((p) => p.id === myId);
   const cur = g.players[g.current];
@@ -197,10 +198,10 @@ export function HpGame({ room, hp, error, myId, isHost, hostTab, onAction, onAga
     <div className="hp-game">
       <div className="hp-game__scene">
         <SceneBoundary fallback={<div className="scene-fallback">3D-Ansicht nicht verfügbar</div>}>
-          <SceneLoading />
           <Suspense fallback={null}>
-            <HpScene game={g} events={hp.events} eventsSeq={hp.eventsSeq} myId={myId} choices={choices} onMove={move} canDraw={canDraw} onDraw={draw} canTurn={canTurn} onTurn={turn} />
+            <HpScene onReady={onSceneReady} game={g} events={hp.events} eventsSeq={hp.eventsSeq} myId={myId} choices={choices} onMove={move} canDraw={canDraw} onDraw={draw} canTurn={canTurn} onTurn={turn} />
           </Suspense>
+          <GameLoading game="hoppel" show={!sceneReady} />
         </SceneBoundary>
       </div>
 

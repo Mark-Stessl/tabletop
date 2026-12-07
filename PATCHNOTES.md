@@ -2,6 +2,13 @@
 
 Newest first. Big patches have their own block, small ones a single line.
 
+## `v1.12.0` · 2026-12-07 · Alle: Ladebildschirme und ruhigere Zugwechsel
+
+- **Neu** · Mensch, Hoppelstumpf und Farbblitz haben jetzt einen eigenen Ladebildschirm wie Stadtgold, der erst verschwindet, wenn der Tisch fertig gezeichnet ist
+- **Fix** · Mensch: „Du bist dran“ kommt erst, wenn die Figur des Bots auf ihrem Feld angekommen ist, und der Würfel ist bis dahin gesperrt
+- **Fix** · Mensch: das „Du bist dran“-Schild sitzt höher und verdeckt das Spielbrett nicht mehr
+- **Fix** · Stadtgold: auf dem Handy kann man nicht mehr aus dem Haus hinauszoomen
+
 - `v1.11.3` · 2026-12-07 · Stadtgold: **Fix** · Handy: die Spielerleiste oben überdeckt keine Knöpfe mehr (kompakte Spielerkarten, Host-Krone, Knöpfe rutschen darunter), die Figur steht tiefer im Bild statt leerem Tisch unten, Startwurf-Hinweis verdeckt die Würfel nicht mehr
 
 - `v1.11.2` · 2026-12-07 · Mensch ärgere dich nicht: **Fix** · Die drei Würfe eines Bots kommen nacheinander, jeder Würfel landet erst; du bist erst dran, wenn der letzte liegt

@@ -5,6 +5,7 @@
 // drop into the holes the bark lids uncover when the acorn turns. Drawn cards fly up, show their
 // face and land on the discard pile.
 
+import { SceneReady } from '../SceneReady';
 import { Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
@@ -27,6 +28,8 @@ type View = hoppel.View;
 type GameEvent = hoppel.GameEvent;
 
 export interface HpSceneProps {
+  /** the scene has loaded and drawn its first frames */
+  onReady?: () => void;
   game: View;
   events: GameEvent[];
   eventsSeq: number;
@@ -1099,6 +1102,7 @@ function SceneCanvas(props: HpSceneProps) {
         <Table />
         <PlayRoom seats={seatColors(props)} />
         <Content {...props} />
+        <SceneReady onReady={props.onReady} />
       </Suspense>
     </Canvas>
   );

@@ -36,6 +36,10 @@ export interface GameSceneProps {
   onDicePose?: (p: number[]) => void;
   /** live poses of the die in another player's hand; returns unsubscribe */
   subscribeDicePose?: (fn: (color: Color, p: number[]) => void) => () => void;
+  /** the scene has loaded and drawn its first frames (the loading screen fades out) */
+  onReady?: () => void;
+  /** the replayed events (dice, hops, captures) start or finish playing; called synchronously when new events start */
+  onAnimatingChange?: (busy: boolean) => void;
 }
 
 // The scene module must export:

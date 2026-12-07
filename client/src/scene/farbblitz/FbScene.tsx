@@ -5,6 +5,7 @@
 // at the edge in front of whoever's turn it is, and a big bold indicator over the piles when an
 // action card is played. Cards fly between hands and piles.
 
+import { SceneReady } from '../SceneReady';
 import { Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { Canvas, useFrame, useThree, type ThreeEvent } from '@react-three/fiber';
@@ -24,6 +25,8 @@ type GameEvent = farbblitz.GameEvent;
 let wildPose: { id: number; pos: THREE.Vector3; quat: THREE.Quaternion; s: number } | null = null;
 
 export interface FbSceneProps {
+  /** the scene has loaded and drawn its first frames */
+  onReady?: () => void;
   game: View;
   events: GameEvent[];
   /** game.seq the events belong to */
@@ -1238,6 +1241,7 @@ function SceneCanvas(props: FbSceneProps) {
         <Table />
         <LivingRoom seats={seatColors(props)} />
         <Content {...props} />
+        <SceneReady onReady={props.onReady} />
       </Suspense>
     </Canvas>
   );

@@ -107,12 +107,22 @@ export function Game({ room, state, events, eventsVersion, myColor, playerId, ho
     return () => clearTimeout(t);
   }, [badge]);
 
+  /** the scene is still playing moves (a bot's piece walking): my turn waits for it */
+  const animRef = useRef(false);
+  const [animating, setAnimating] = useState(false);
+  const onAnimatingChange = useCallback((b: boolean) => {
+    animRef.current = b;
+    setAnimating(b);
+  }, []);
+  const turnBadgeShown = useRef(false);
+
   const current = state.players[state.turn];
   const playing = state.phase === 'playing';
   const myTurn = playing && !!myColor && current?.color === myColor;
   const waitingForServer = sentVersion === state.version;
   // a die still in the air (the last try of the player before me) lands first
-  const canRoll = myTurn && state.dice === null && !waitingForServer && !throwing && !rolling;
+  const settling = myTurn && animating && state.dice === null && !throwing && !rolling;
+  const canRoll = myTurn && state.dice === null && !waitingForServer && !throwing && !rolling && !settling;
   const canMove = myTurn && state.dice !== null && state.legalMoves.length > 0 && !rolling && !waitingForServer;
 
   const showFlash = useCallback((text: string) => {
@@ -210,15 +220,21 @@ export function Game({ room, state, events, eventsVersion, myColor, playerId, ho
 
   // my turn starts: a big badge, like in Farbblitz
   useEffect(() => {
-    if (!myTurn || !myColor) return;
+    if (!myTurn || !myColor) {
+      turnBadgeShown.current = false;
+      return;
+    }
+    // the previous player's piece is still on its way: wait until it has arrived
+    if (turnBadgeShown.current || animRef.current) return;
+    turnBadgeShown.current = true;
     if (skipTurnBadge.current) {
       skipTurnBadge.current = false;
       return;
     }
     queueBadge({ text: 'Du bist dran!', sub: state.opening ? 'Würfle um den Start' : undefined, color: COLOR_HEX[myColor] });
-    // only when my turn begins
+    // only when my turn begins (and the moves before it have played)
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [myTurn]);
+  }, [myTurn, animating]);
 
   useEffect(
     () => () => {
@@ -305,6 +321,7 @@ export function Game({ room, state, events, eventsVersion, myColor, playerId, ho
     tone = 'warn';
   } else if (!myTurn) status = current ? `${current.name} ist dran${current.isBot ? ' …' : ''}` : '';
   else if (rolling && airborne && airborne !== myColor) status = `${nameOf(state, airborne)} würfelt…`;
+  else if (settling) status = 'Gleich bist du dran …';
   else {
     tone = 'mine';
     if (rolling || throwing) status = 'Würfelt…';
@@ -338,6 +355,7 @@ export function Game({ room, state, events, eventsVersion, myColor, playerId, ho
           onThrow={onThrow}
           onDicePose={sendDicePose}
           subscribeDicePose={subscribeDicePose}
+          onAnimatingChange={onAnimatingChange}
         />
       </div>
 

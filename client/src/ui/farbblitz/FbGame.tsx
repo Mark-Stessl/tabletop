@@ -13,7 +13,7 @@ import { startMusic, stopMusic } from '../../audio/music';
 import { copyText, EASE_OUT, HostChip, LinkIcon, SPRING, XIcon } from '../common';
 import { roomLink } from '../../net/session';
 import { LeaveButton } from '../Game';
-import { SceneBoundary, SceneLoading } from '../LazyScene';
+import { GameLoading, SceneBoundary, useSceneReady } from '../LazyScene';
 import { FbRules } from './FbRules';
 
 type Card = farbblitz.Card;
@@ -44,6 +44,7 @@ const DRAW_LABEL: Record<farbblitz.DrawKind, string> = { draw2: '+2', wild4: '+4
 
 export function FbGame({ room, fb, error, myId, isHost, hostTab, onAction, onAgain, onLeave }: Props) {
   const g = fb.game;
+  const [sceneReady, onSceneReady] = useSceneReady();
   const meIdx = g.players.findIndex((p) => p.id === myId);
   const me = meIdx >= 0 ? g.players[meIdx]! : null;
   const cur = g.players[g.current];
@@ -225,9 +226,9 @@ export function FbGame({ room, fb, error, myId, isHost, hostTab, onAction, onAga
     <div className="fb-game" data-mode={g.mode}>
       <div className="fb-game__scene">
         <SceneBoundary fallback={<div className="scene-fallback">3D-Ansicht nicht verfügbar</div>}>
-          <SceneLoading />
           <Suspense fallback={null}>
             <FbScene
+              onReady={onSceneReady}
               game={g}
               events={fb.events}
               eventsSeq={fb.eventsSeq}
@@ -240,6 +241,7 @@ export function FbGame({ room, fb, error, myId, isHost, hostTab, onAction, onAga
               onPickColor={(color) => (rouletteMine ? pickRoulette(color) : wild && playCard(wild, color))}
             />
           </Suspense>
+          <GameLoading game="farbblitz" show={!sceneReady} />
         </SceneBoundary>
       </div>
 

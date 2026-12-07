@@ -394,8 +394,15 @@ export function SgCamera({
     // their dice) never pushes the camera out or tilts it
     if (view === 'follow') {
       c.minDistance = Math.min(c.minDistance, dist * 0.08);
-      c.maxDistance = dist * zoom[1];
       c.maxPolarAngle = Math.min(maxPolar, FOLLOW_POLAR + 0.12);
+      // but never zoom out through the attic walls or roof (the fitted distance is large on a phone);
+      // past the wall the limit closes in softly instead of snapping
+      const fp = c.getPolarAngle();
+      const fa = c.getAzimuthalAngle();
+      const hi = atticRange(c.target, dirTmp.set(Math.sin(fp) * Math.sin(fa), Math.cos(fp), Math.sin(fp) * Math.cos(fa)))[1];
+      const fd = c.getDistance();
+      const cap = fd > hi ? fd - (fd - hi) * 0.1 : hi;
+      c.maxDistance = Math.max(0.5, Math.min(dist * zoom[1], cap));
       return;
     }
     const polar = c.getPolarAngle();

@@ -15,6 +15,7 @@ import { SPEED_FACTOR, SgAnimator, truthFrom, type Truth } from './animator';
 import { DECK_SPOTS, seatAzimuth } from './geometry';
 import { cardReveal } from './cardReveal';
 import { SgBoard } from './SgBoard';
+import { SceneReady } from '../SceneReady';
 import { SgCamera, type Insets } from './SgCamera';
 import { SgDice } from './SgDice';
 import { SgEnvironment } from './SgEnvironment';
@@ -51,24 +52,6 @@ export function SgScene(props: SgSceneExtraProps) {
       <SceneContent {...props} />
     </Canvas>
   );
-}
-
-/** Once everything above it has loaded: compiles every shader up front, then reports ready after a few
- * drawn frames, so the loading screen fades out onto a scene that already runs smoothly. */
-function SceneReady({ onReady }: { onReady?: () => void }) {
-  const { gl, scene, camera } = useThree();
-  const frames = useRef(-1);
-  const cb = useRef(onReady);
-  cb.current = onReady;
-  useEffect(() => {
-    gl.compile(scene, camera);
-    frames.current = 0;
-  }, [gl, scene, camera]);
-  useFrame(() => {
-    if (frames.current < 0 || frames.current > 4) return;
-    if (++frames.current === 4) cb.current?.();
-  });
-  return null;
 }
 
 /** Advances the timeline; mounted before tokens/dice so it runs first each frame. */

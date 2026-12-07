@@ -1,6 +1,8 @@
 // Code-split the three.js scene so the landing page paints before the 3D bundle arrives.
 
-import { Component, lazy, Suspense, type ReactNode } from 'react';
+import { Component, lazy, Suspense, useCallback, useState, type ReactNode } from 'react';
+import { AnimatePresence, motion } from 'motion/react';
+import { EASE_OUT } from './common';
 import type { Color } from '@tabletop/shared';
 import type { GameSceneProps } from '../scene/contract';
 
@@ -31,28 +33,53 @@ export class SceneBoundary extends Component<{ fallback: ReactNode; children: Re
   }
 }
 
-/**
- * Calm loading state. It sits *behind* the scene rather than in the Suspense fallback only:
- * the canvas stays transparent until its first frame (chunk download + shader compile), and the
- * scene paints an opaque background over this as soon as it really draws.
- */
-export function SceneLoading() {
+const LOADING = {
+  mensch: { title: 'Mensch ärgere dich nicht', line: 'Die Figuren stellen sich auf …' },
+  hoppel: { title: 'Hoppelstumpf', line: 'Die Hasen hoppeln an den Tisch …' },
+  farbblitz: { title: 'Farbblitz', line: 'Die Karten werden gemischt …' },
+} as const;
+
+/** Full loading screen over a game's scene until it has loaded and drawn its first frames
+ * (same as Stadtgold's), fading out onto the running table. */
+export function GameLoading({ game, show }: { game: keyof typeof LOADING; show: boolean }) {
+  const t = LOADING[game];
   return (
-    <div className="scene-loading" role="status">
-      <span className="scene-loading__ring" aria-hidden />
-      <span className="scene-loading__text">Lade Tisch …</span>
-    </div>
+    <AnimatePresence>
+      {show && (
+        <motion.div
+          key="loading"
+          className="sg-loading game-loading"
+          data-game={game}
+          role="status"
+          exit={{ opacity: 0, transition: { duration: 0.7, ease: EASE_OUT } }}
+        >
+          <span className="sg-loading__eyebrow">Willkommen bei</span>
+          <strong className="sg-loading__title">{t.title}</strong>
+          <span className="sg-loading__bar" aria-hidden>
+            <span />
+          </span>
+          <span className="sg-loading__line">{t.line}</span>
+        </motion.div>
+      )}
+    </AnimatePresence>
   );
+}
+
+/** ready flag for GameLoading plus a stable callback for the scene's onReady */
+export function useSceneReady(): [boolean, () => void] {
+  const [ready, setReady] = useState(false);
+  return [ready, useCallback(() => setReady(true), [])];
 }
 
 export function LazyGameScene(props: GameSceneProps) {
   const fallback = <div className="scene-fallback">3D-Ansicht nicht verfügbar</div>;
+  const [ready, onReady] = useSceneReady();
   return (
     <SceneBoundary fallback={fallback}>
-      <SceneLoading />
       <Suspense fallback={null}>
-        <GameSceneImpl {...props} />
+        <GameSceneImpl {...props} onReady={onReady} />
       </Suspense>
+      <GameLoading game="mensch" show={!ready} />
     </SceneBoundary>
   );
 }

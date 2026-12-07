@@ -2,7 +2,7 @@
 // reports clicks. See ./contract.ts.
 
 import { useEffect, useLayoutEffect, useMemo, useRef } from 'react';
-import { Canvas } from '@react-three/fiber';
+import { Canvas, useFrame } from '@react-three/fiber';
 import type { GameEvent } from '@tabletop/shared';
 import type { GameSceneProps } from './contract';
 import { SceneAnimator } from './animator';
@@ -10,6 +10,7 @@ import { VIEW_AZIMUTH } from './layout';
 import { AnimatorDriver, CameraRig, Stage } from './Stage';
 import { Piece } from './Piece';
 import { Dice } from './Dice';
+import { SceneReady } from './SceneReady';
 
 export type { GameSceneProps } from './contract';
 export { BoardPreview } from './BoardPreview';
@@ -54,6 +55,8 @@ function SceneContent({
   onThrow,
   onDicePose,
   subscribeDicePose,
+  onReady,
+  onAnimatingChange,
 }: GameSceneProps) {
   const animator = useMemo(() => {
     const a = new SceneAnimator(state.pieces);
@@ -74,12 +77,24 @@ function SceneContent({
     wasMyTurn.current = myTurn;
   }, [animator, myTurn]);
 
+  // tell the HUD while moves are still playing (my turn starts once the bot's piece has arrived)
+  const animCb = useRef(onAnimatingChange);
+  animCb.current = onAnimatingChange;
+  const reportedBusy = useRef(false);
+  const reportBusy = () => {
+    if (animator.busy === reportedBusy.current) return;
+    reportedBusy.current = animator.busy;
+    animCb.current?.(animator.busy);
+  };
+  useFrame(reportBusy);
+
   // Replay events only when eventsVersion changes; otherwise just follow the state.
   const seenVersion = useRef(eventsVersion);
   useLayoutEffect(() => {
     if (eventsVersion !== seenVersion.current) {
       seenVersion.current = eventsVersion;
       animator.play(events, state.pieces);
+      reportBusy();
     } else {
       animator.setTruth(state.pieces);
     }
@@ -105,6 +120,7 @@ function SceneContent({
     <>
       <AnimatorDriver animator={animator} />
       <Stage />
+      <SceneReady onReady={onReady} />
       {/* only seated colours get pieces: empty seats leave their base empty */}
       {state.players.map((p) =>
         [0, 1, 2, 3].map((i) => {
