@@ -1,0 +1,41 @@
+#!/usr/bin/env node
+// Adds an entry to PATCHNOTES.md (newest first). One per pushed patch.
+//
+//   node scripts/patchlog.mjs small <game> "What changed in one line"
+//   node scripts/patchlog.mjs big <game> "Title" "Change one" "Change two" ...
+//
+// <game>: Stadtgold, Mensch, Farbblitz, Hoppelstumpf or Alle. Small patches become one line under
+// today's date; big ones get their own titled block with a bullet per change. The version number
+// counts up by itself: a big patch raises the minor number (1.4 -> 1.5), a small one the patch (1.4.2 -> 1.4.3).
+
+import { readFileSync, writeFileSync, existsSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { dirname, join } from 'node:path';
+
+const FILE = join(dirname(fileURLToPath(import.meta.url)), '..', 'PATCHNOTES.md');
+const HEAD = '# Patch notes\n\nNewest first. Big patches have their own block, small ones a single line.\n';
+
+const [kind, game, title, ...items] = process.argv.slice(2);
+if (!['small', 'big'].includes(kind) || !game || !title || (kind === 'small' && items.length)) {
+  console.error('usage: patchlog.mjs small <game> "text"  |  patchlog.mjs big <game> "Title" "change" ...');
+  process.exit(1);
+}
+
+const old = existsSync(FILE) ? readFileSync(FILE, 'utf8') : HEAD;
+const body = old.startsWith(HEAD) ? old.slice(HEAD.length) : old.replace(/^# Patch notes\n/, '');
+
+// last version in the file (the newest entry is on top)
+const m = body.match(/`v(\d+)\.(\d+)\.(\d+)`/);
+let [maj, min, pat] = m ? m.slice(1).map(Number) : [1, 0, -1];
+if (kind === 'big') (min += 1), (pat = 0);
+else pat += 1;
+const v = `\`v${maj}.${min}.${pat}\``;
+const date = new Date().toISOString().slice(0, 10);
+
+const entry =
+  kind === 'big'
+    ? `\n## ${v} · ${date} · ${game}: ${title}\n\n${items.map((i) => `- ${i}`).join('\n') || '- ' + title}\n`
+    : `\n- ${v} · ${date} · ${game}: ${title}\n`;
+
+writeFileSync(FILE, HEAD + entry + body.replace(/^\n?/, '\n'));
+console.log(`PATCHNOTES.md: ${kind} ${v}`);
