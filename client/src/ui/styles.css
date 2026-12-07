@@ -10640,7 +10640,7 @@ p {
 /* ---- Stadtgold on a phone: everything that sat bottom-left on the desktop stacks above the full-width
    turn panel (its height is --sg-bottom-h, measured in SgGame); street list and hand open as bottom sheets ---- */
 @media (max-width: 640px) {
-  .sg-hand-btn {
+  .sg-game .sg-hand-btn {
     left: calc(var(--safe-l) + 10px);
     bottom: calc(var(--sg-bottom-h, 150px) + 8px);
     gap: 8px;
@@ -10648,16 +10648,16 @@ p {
     border-radius: 999px;
     font-size: 13px;
   }
-  .sg-hand-btn > span {
+  .sg-game .sg-hand-btn > span {
     display: none;
   }
-  .sg-rail-tab {
+  .sg-game .sg-rail-tab {
     left: auto;
     right: calc(var(--safe-r) + 10px);
     bottom: calc(var(--sg-bottom-h, 150px) + 8px);
     padding: 10px 14px;
   }
-  .sg-rail {
+  .sg-game .sg-rail {
     left: 0;
     right: 0;
     bottom: 0;
@@ -10669,57 +10669,119 @@ p {
     z-index: 34;
     transform-origin: center bottom;
   }
-  .sg-rail__close {
+  .sg-game .sg-rail__close {
     min-width: 44px;
     min-height: 44px;
   }
-  .sg-banner-slot {
+  .sg-game .sg-banner-slot {
     top: calc(var(--safe-t) + 132px);
     width: calc(100% - 20px);
     display: flex;
     justify-content: center;
   }
-  .sg-hand-backdrop {
+  .sg-game .sg-hand-backdrop {
     padding: 0;
     place-items: end stretch;
   }
-  .sg-hand {
+  .sg-game .sg-hand {
     width: 100%;
     max-height: 90dvh;
     border-radius: 20px 20px 0 0;
     padding-bottom: var(--safe-b);
   }
-  .sg-drawn {
+  .sg-game .sg-drawn {
     width: min(440px, calc(100vw - 32px), calc((100dvh - 140px) * 0.699));
   }
 }
 /* phone on its side: little height, the turn panel sits on the right, so the left keeps the hand and the list */
 @media (max-height: 500px) and (orientation: landscape) {
-  .sg-hand-btn {
+  .sg-game .sg-hand-btn {
     left: calc(var(--safe-l) + 10px);
     bottom: calc(var(--safe-b) + 10px);
     padding: 8px 12px;
     font-size: 12px;
   }
-  .sg-hand-btn .sg-kbd {
+  .sg-game .sg-hand-btn .sg-kbd {
     display: none;
   }
-  .sg-rail,
-  .sg-rail-tab {
+  .sg-game .sg-rail,
+  .sg-game .sg-rail-tab {
     left: calc(var(--safe-l) + 10px);
     bottom: calc(var(--safe-b) + 60px);
   }
-  .sg-rail {
+  .sg-game .sg-rail {
     width: 220px;
     max-height: calc(100dvh - 150px);
   }
-  .sg-banner-slot {
+  .sg-game .sg-banner-slot {
     top: calc(var(--safe-t) + 10px);
   }
-  .sg-hand {
+  .sg-game .sg-hand {
     max-height: 94dvh;
   }
-  .sg-drawn {
+  .sg-game .sg-drawn {
     width: min(440px, calc((100dvh - 40px) * 0.699));
+  }
+}
+
+/* ---- Stadtgold phone, top: a compact player strip; the buttons and the start-roll panel sit below it
+   (its bottom edge is --sg-top-h, measured in SgGame), the host chip shrinks to its crown ---- */
+@media (max-width: 640px) {
+  .sg-game .sg-player {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-rows: auto auto;
+    column-gap: 6px;
+    row-gap: 0;
+    align-items: center;
+    justify-items: start;
+    min-height: 44px;
+    min-width: 96px;
+    padding: 5px 10px 5px 6px;
+  }
+  .sg-game .sg-player__token {
+    grid-row: 1 / span 2;
+  }
+  .sg-game .sg-player__name {
+    justify-content: flex-start;
+    max-width: 100%;
+  }
+  .sg-game .sg-player .tag--bot {
+    position: absolute;
+    top: 3px;
+    right: 4px;
+    height: 14px;
+    padding: 0 4px;
+    font-size: 9px;
+    line-height: 14px;
+  }
+  .sg-game .sg-corner,
+  .sg-game .sg-dock-tabs {
+    top: calc(var(--sg-top-h, 70px) + 8px);
+  }
+  .sg-game .sg-corner .host-chip {
+    width: 36px;
+    padding: 0;
+    justify-content: center;
+  }
+  .sg-game .sg-corner .host-chip > span {
+    display: none;
+  }
+  .sg-game .sg-order {
+    top: calc(var(--sg-top-h, 70px) + 62px);
+  }
+  .sg-game .sg-banner-slot {
+    top: calc(var(--sg-top-h, 70px) + 62px);
+  }
+}
+/* phone: the start-roll list sits low, above the hand button, so the dice tray stays in view */
+@media (max-width: 640px) {
+  .sg-game .sg-order {
+    top: auto;
+    bottom: calc(var(--sg-bottom-h, 150px) + 60px);
+    padding: 10px 12px;
+  }
+  .sg-game .sg-order p {
+    display: none;
   }
 }

@@ -2,6 +2,8 @@
 
 Newest first. Big patches have their own block, small ones a single line.
 
+- `v1.11.3` · 2026-12-07 · Stadtgold: **Fix** · Handy: die Spielerleiste oben überdeckt keine Knöpfe mehr (kompakte Spielerkarten, Host-Krone, Knöpfe rutschen darunter), die Figur steht tiefer im Bild statt leerem Tisch unten, Startwurf-Hinweis verdeckt die Würfel nicht mehr
+
 - `v1.11.2` · 2026-12-07 · Mensch ärgere dich nicht: **Fix** · Die drei Würfe eines Bots kommen nacheinander, jeder Würfel landet erst; du bist erst dran, wenn der letzte liegt
 
 - `v1.11.1` · 2026-12-07 · Hoppelstumpf: **Fix** · Du bist erst dran, wenn der Hase vom Tisch fertig gehoppelt ist

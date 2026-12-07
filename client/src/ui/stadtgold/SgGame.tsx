@@ -615,8 +615,14 @@ export function SgGame({ room, sg, sgError, myId, isHost, hostTab, onAction, onA
     const el = bottomRef.current;
     const root = rootRef.current;
     if (!el || !root || typeof ResizeObserver === 'undefined') return;
-    const ro = new ResizeObserver(() => root.style.setProperty('--sg-bottom-h', `${Math.round(el.getBoundingClientRect().height)}px`));
+    // and the player strip's as --sg-top-h: on a phone it spans the top, the buttons go below it
+    const top = root.querySelector<HTMLElement>('.sg-players');
+    const ro = new ResizeObserver(() => {
+      root.style.setProperty('--sg-bottom-h', `${Math.round(el.getBoundingClientRect().height)}px`);
+      if (top) root.style.setProperty('--sg-top-h', `${Math.round(top.getBoundingClientRect().bottom)}px`);
+    });
     ro.observe(el);
+    if (top) ro.observe(top);
     return () => ro.disconnect();
   }, []);
 

@@ -72,6 +72,8 @@ const FOLLOW_POLAR = 0.95;
 /** card-deck close-up: this far out from the deck (on the side we looked from) and this high above it */
 const DECK_SHOT_OUT = 4.2;
 const DECK_SHOT_UP = 3.8;
+/** portrait follow: the view aims this share of the camera distance past the figure */
+const PORTRAIT_LEAD = 0.17;
 /** length of the opening flight over the city */
 export const INTRO_S = 7;
 /** preview: the board's corner circle, so every angle fits while it turns */
@@ -754,6 +756,7 @@ export function SgCamera({
   }, [trayKey]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const deckKey = useRef('');
+  const lead = useMemo(() => new THREE.Vector3(), []);
   const follow = useMemo(() => new THREE.Vector3(), []);
   const followVel = useMemo(() => new THREE.Vector3(), []);
   const want3 = useMemo(() => new THREE.Vector3(), []);
@@ -838,6 +841,12 @@ export function SgCamera({
       // soft, unhurried follow: a damped spring glides the view after the figure (no jolts on its hops)
       const k = 1 - Math.exp(-dt * 2.2);
       want3.set(track.x, TARGET_Y, track.z);
+      if (portrait) {
+        // a tall phone screen: look a little past the figure, so it stands in the lower part and the
+        // city fills the view instead of the empty table behind the board's edge
+        lead.copy(c.target).sub(camera.position).setY(0);
+        if (lead.lengthSq() > 1e-6) want3.addScaledVector(lead.normalize(), c.getDistance() * PORTRAIT_LEAD);
+      }
       smoothDamp(c.target, want3, followVel, mover ? 0.55 : 0.8, dt, next3);
       follow.copy(next3).sub(c.target);
       c.target.add(follow);
