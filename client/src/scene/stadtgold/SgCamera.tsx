@@ -156,6 +156,8 @@ const MAX_POLAR = 1.2;
 const ROOM_MAX_POLAR = 1.32;
 /** in the attic: straight down is allowed (passes between the two pendant lamps) */
 const ROOM_MIN_POLAR = 0.08;
+/** character camera distance as a share of the fitted board distance */
+const FOLLOW_R = 0.19;
 /**
  * In the attic the fitted distance must leave room under the collar beams: narrow portrait
  * screens get a wider lens instead of backing the camera into the roof.
@@ -445,6 +447,13 @@ export function SgCamera({
   // preset views: fly camera + target there in ~0.9 s. 'follow' keeps the target on the active
   // figure, 'mine' flies to the local player's figure, 'free' lets the user pan anywhere.
   const fly = useRef<{ from: THREE.Vector3; to: THREE.Vector3; tFrom: THREE.Vector3; tTo: THREE.Vector3; t: number } | null>(null);
+  /** character camera pose around a figure: the given viewing direction, its fixed distance, never grazing */
+  const followPose = (tgt: THREE.Vector3, dir: THREE.Vector3) => {
+    const o = new THREE.Spherical().setFromVector3(dir);
+    o.radius = dist * FOLLOW_R;
+    o.phi = Math.min(o.phi, FOLLOW_POLAR);
+    return tgt.clone().add(new THREE.Vector3().setFromSpherical(o));
+  };
   const startFly = (to: THREE.Vector3, tTo: THREE.Vector3) => {
     const c = controls.current;
     if (!c) return;
@@ -457,10 +466,7 @@ export function SgCamera({
     if (view === 'follow' || view === 'mine') {
       const p = view === 'mine' ? minePos?.() : followPos?.();
       const tTo = p ? new THREE.Vector3(p.x, TARGET_Y, p.z) : c.target.clone();
-      const o = new THREE.Spherical().setFromVector3(camera.position.clone().sub(c.target));
-      o.radius = dist * 0.16;
-      o.phi = Math.min(o.phi, FOLLOW_POLAR);
-      startFly(tTo.clone().add(new THREE.Vector3().setFromSpherical(o)), tTo);
+      startFly(followPose(tTo, camera.position.clone().sub(c.target)), tTo);
       return;
     }
     const pose = cameraPresetPose(view, { azimuth, target, fitDist: dist, defaultPolar: Math.PI / 2 - elev, room });
@@ -781,7 +787,8 @@ export function SgCamera({
           if (view === 'follow') {
             const p = followPos?.();
             const tt = p ? new THREE.Vector3(p.x, TARGET_Y, p.z) : sh.back.target;
-            startFly(tt.clone().add(sh.back.pos.clone().sub(sh.back.target)), tt);
+            // back to the character distance, not to the far pose the shot started from
+            startFly(followPose(tt, sh.back.pos.clone().sub(sh.back.target)), tt);
           } else startFly(sh.back.pos, sh.back.target);
         }
       }
@@ -815,7 +822,7 @@ export function SgCamera({
       if (mover) {
         const off = camera.position.clone().sub(c.target);
         // close behind the figure, like a camera crew walking along
-        const want = dist * 0.13;
+        const want = dist * FOLLOW_R * 0.82;
         c.minDistance = Math.min(c.minDistance, want);
         sph.setFromVector3(off);
         // a pleasant three-quarter view from above, never a grazing one along the board; it settles

@@ -12,8 +12,7 @@ import { Canvas, useFrame } from '@react-three/fiber';
 import { SG_COLORS, SG_TOKENS, type SgSeat, type SgToken, type stadtgold } from '@tabletop/shared';
 import type { SgSceneProps } from './contract';
 import { SPEED_FACTOR, SgAnimator, truthFrom, type Truth } from './animator';
-import { LANDMARK_SOLIDS, seatAzimuth } from './geometry';
-import * as THREE from 'three';
+import { seatAzimuth } from './geometry';
 import { SgBoard } from './SgBoard';
 import { SgCamera, type Insets } from './SgCamera';
 import { SgDice } from './SgDice';
@@ -188,19 +187,8 @@ function SceneContent({
   const sharedTray = orderTray.current;
   // the shared tray is looked at while the start is rolled out, then the camera goes back to the figures
   const trayFocus = sharedTray && game ? trayAt(seatAzimuth(0, order.length)) : null;
-  // follow camera: the active figure; while a street is for sale (buy decision / auction) and nothing
-  // moves any more, the point between the figure and that street's building, so both are in view
-  const forSale = game?.phase === 'awaitBuyDecision' ? game.pendingBuy : game?.phase === 'auction' ? (game.auction?.space ?? null) : null;
-  const saleTmp = useMemo(() => new THREE.Vector3(), []);
-  const followPos = useMemo(
-    () => () => {
-      const p = current ? (animator.motions.get(current)?.pos ?? null) : null;
-      const lm = forSale !== null && forSale !== undefined && !animator.animating ? LANDMARK_SOLIDS.find((l) => l.i === forSale) : undefined;
-      if (!p || !lm) return p;
-      return saleTmp.set((p.x + lm.x) / 2, p.y, (p.z + lm.z) / 2);
-    },
-    [animator, current, forSale, saleTmp],
-  );
+  // follow camera: the active figure (it stays on the figure while a street is for sale too)
+  const followPos = useMemo(() => () => (current ? (animator.motions.get(current)?.pos ?? null) : null), [animator, current]);
   const minePos = useMemo(() => () => (myId ? (animator.motions.get(myId)?.pos ?? null) : null), [animator, myId]);
   const moverPos = useMemo(
     () => () => {
