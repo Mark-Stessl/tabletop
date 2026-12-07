@@ -2,6 +2,13 @@
 
 Newest first. Big patches have their own block, small ones a single line.
 
+## `v1.3.0` · 2026-12-07 · Stadtgold: Eine Stadt für alle
+
+- Die österreichischen Gebäude (Kaffeehaus, Gemeindebau, Oper, Dom, Bahnhöfe …) stehen jetzt auf dem normalen Brett, der Schalter Klassisch / Detailreich ist weg
+- Die Hochhäuser der Stadt haben echte Fassadendetails: Fensterbänke, Gesimse, Sprossen, Ladenschilder mit Leuchtschrift, Türen mit Lampen
+- Ziegeldächer und Putz mit feiner Körnung überall
+- Neue Datei GOALS.md: was fertig ist, was noch kommt, was zu reparieren ist
+
 ## `v1.2.0` · 2026-12-07 · Stadtgold: Detailreiche Stadt
 
 - Neu in der Lobby: Stadt Klassisch oder Detailreich (jeder wählt für sich, Detailreich lädt etwas länger)

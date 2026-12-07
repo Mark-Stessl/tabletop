@@ -1,28 +1,24 @@
 // The board's model (models/board.glb, built by assets/board.py in Blender, Draco-compressed): the big
-// city round the plaza, the four corners, every lot's front garden and, per street, station and
-// utility, a building site and the finished building as separate meshes; plus the green house and
+// city round the plaza (towers with modelled facade detail), the four corners, every lot's front garden
+// and, per street, station and utility, a building site and the finished building (streets and stations:
+// their own from assets/lots_preview.py) as separate meshes; plus the green house and
 // the red hotel players build. Meshes are named <part>_<kind>; the kind picks the material:
 //   bld   facades: vertex colour, windows drawn from the world position (some lit)
 //   plain painted / stone surfaces   metal  shiny metal   glow  lamps and gold trim   glass  glass, water
-//   roof  (detailed board only) tiled / slate / copper roofs: tile courses drawn from the world position
-// models/board_real.glb is the detailed board (lobby look "Detailreich"): the same pieces, but every
-// street and station has its own building (assets/lots_preview.py) and the plaster gets a fine grain.
+//   roof  tiled / slate / copper roofs: tile courses drawn from the world position
 // The model's coordinates are the board's (Blender TOP = BOARD_TOP), lifted onto the print.
 
 import * as THREE from 'three';
 import { useGLTF } from '@react-three/drei';
 import boardUrl from './models/board.glb?url';
-import realUrl from './models/board_real.glb?url';
 import { PRINT_Y, BOARD_TOP, MODEL_S } from './geometry';
-import { getSgStyle, useSgStyle, type SgStyle } from './sgStyle';
 
 export type BoardNodes = Record<string, THREE.Mesh>;
 
 // the decoder ships with the site (public/draco)
 useGLTF.setDecoderPath(import.meta.env.BASE_URL + 'draco/');
-const urlOf = (s: SgStyle) => (s === 'real' ? realUrl : boardUrl);
-export const useBoardNodes = () => (useGLTF(urlOf(useSgStyle()), true) as unknown as { nodes: BoardNodes }).nodes;
-useGLTF.preload(urlOf(getSgStyle()), true);
+export const useBoardNodes = () => (useGLTF(boardUrl, true) as unknown as { nodes: BoardNodes }).nodes;
+useGLTF.preload(boardUrl, true);
 
 /** the model stands this much higher than built (Blender's board top is the wood, the print is a hair above) */
 export const BOARD_LIFT = PRINT_Y - BOARD_TOP;
@@ -73,7 +69,7 @@ ${HASH}`);
 };
 const S = MODEL_S.toFixed(4);
 
-/** detailed board: plaster and stone with a fine, blotchy grain (instead of a flat colour) */
+/** plaster and stone with a fine, blotchy grain (instead of a flat colour) */
 function grained(rough: number): THREE.MeshStandardMaterial {
   const m = new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: rough });
   m.onBeforeCompile = (sh) => {
@@ -91,7 +87,7 @@ function grained(rough: number): THREE.MeshStandardMaterial {
   return m;
 }
 
-/** detailed board: roofs in courses of tiles, each course shaded at its lower edge, joints staggered */
+/** roofs in courses of tiles, each course shaded at its lower edge, joints staggered */
 function tiled(): THREE.MeshStandardMaterial {
   const m = new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 0.58 });
   m.onBeforeCompile = (sh) => {
@@ -115,7 +111,6 @@ function tiled(): THREE.MeshStandardMaterial {
   return m;
 }
 
-const cache: Partial<Record<SgStyle, Record<Kind | 'text', THREE.Material>>> = {};
 /** a copy of a kind's material (own clipping / fading); keeps the facade shader */
 export function cloneMaterial(m: THREE.Material): THREE.Material {
   const c = m.clone();
@@ -123,13 +118,13 @@ export function cloneMaterial(m: THREE.Material): THREE.Material {
   return c;
 }
 
-/** one shared material per kind (for the board look picked on this device) */
-export function boardMaterials(style: SgStyle = getSgStyle()): Record<Kind | 'text', THREE.Material> {
-  let mats = cache[style];
+let mats: Record<Kind | 'text', THREE.Material> | undefined;
+/** one shared material per kind */
+export function boardMaterials(): Record<Kind | 'text', THREE.Material> {
   if (!mats)
-    mats = cache[style] = {
+    mats = {
       bld: facade(),
-      plain: style === 'real' ? grained(0.82) : new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 0.82 }),
+      plain: grained(0.82),
       roof: tiled(),
       metal: new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 0.32, metalness: 0.65 }),
       glow: new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false }),

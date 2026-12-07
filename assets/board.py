@@ -3,9 +3,8 @@
 # Game export:     blender --background --factory-startup --python assets/board.py -- <out_prefix> export
 #   writes <out_prefix>.glb (-> client/src/scene/stadtgold/models/board.glb) and <out_prefix>_meta.json
 #   (-> boardMeta.ts via: node assets/board_meta.cjs <out_prefix>_meta.json client/src/scene/stadtgold/boardMeta.ts)
-# Detailed board:  ... -- <out_prefix> export_real   (every street, station: its own building from
-#   assets/lots_preview.py; -> models/board_real.glb, the lobby's "Detailreich" look)
-#   its _meta.json -> boardMetaReal.ts via: node assets/board_meta_real.cjs <out_prefix>_meta.json client/src/scene/stadtgold/boardMetaReal.ts
+#   every street and station gets its own building from assets/lots_preview.py, the city towers modelled facade detail
+# A preview shot written 'R+<shot>' (e.g. R+d) renders the city with that facade detail.
 import bpy, bmesh, math, random, sys
 from mathutils import Matrix, Vector
 
@@ -14,8 +13,13 @@ OUT = argv[0]
 PIGGY = argv[2] if len(argv) > 2 else ''
 rng = random.Random(7)
 AUDIT = len(argv) > 1 and argv[1] == 'audit'   # overlap check only: prints what sticks into what, writes nothing
-EXPORT = len(argv) > 1 and argv[1] in ('export', 'audit', 'export_real')   # game export: no board body / fields / pawns / showcase, lots split per state
-REAL = len(argv) > 1 and argv[1] == 'export_real'
+EXPORT = len(argv) > 1 and argv[1] in ('export', 'audit')   # game export: no board body / fields / pawns / showcase, lots split per state
+REAL = len(argv) > 1 and argv[1] == 'export'
+# detailed city (export, or a preview shot written 'R+<shot>'): the towers get modelled sills, lintels,
+# mullions, spandrels, shop signs, dentils. Own random stream, so the city's layout stays the classic one.
+DETAIL = REAL or (len(argv) > 1 and argv[1].startswith('R+'))
+if len(argv) > 1 and argv[1].startswith('R+'): argv[1] = argv[1][2:]
+rd = random.Random(99)
 COLL = []; LOTS = {}; LOT_PARTS = []; AUD = []
 REAL_ROOF = {}; REAL_TOP = {}   # detailed board: roof meshes per lot part, the top of every new building
 LP = None
@@ -217,6 +221,58 @@ def balconies(x, y, w, d, z0, z1):
                 glass.box(px + nx * 0.028, py + ny * 0.028, bz, bw if along == 0 else 0.004, 0.004 if along == 0 else bd, 0.03, C['glassB'])
             k += 1
 
+# ------------------------------------------------------------------ detailed city (DETAIL): modelled facade relief
+def jitd(c, a=0.08):
+    k = 1 + rd.uniform(-a, a); return (min(1, c[0] * k), min(1, c[1] * k), min(1, c[2] * k), 1.0)
+SIGN = [C['navy'], C['redR'], C['greenR'], C['dark'], C['brick2'], C['wood']]
+def rings(x, y, w, d, z0, z1, at, out, hh, c, b):
+    """a thin ledge round the tier at height `at` (in storeys) of every floor between z0 and z1"""
+    k = math.ceil((z0 - TOP) / FLOOR - at)
+    while TOP + (k + at) * FLOOR < z1 - 0.01:
+        b.box(x, y, TOP + (k + at) * FLOOR - hh / 2, w + 2 * out, d + 2 * out, hh, c); k += 1
+
+def detail_tier(x, y, w, d, z0, h, col, style):
+    z1 = z0 + h
+    if style == 'glass':   # curtain wall: a mullion on every bay line, a spandrel on every floor
+        fins(x, y, w, d, z0, z1, C['frameM'], BAY, depth=0.012, thick=0.005)
+        rings(x, y, w, d, z0, z1, 0.0, 0.005, 0.014, C['frameM'], metal)
+    else:                  # masonry: stone sills and lintels frame every window row, reveals between the windows
+        trim = C['white'] if style == 'resi' else jitd(C['stone'], .03) if style == 'brick' else jitd(col, .05)
+        rings(x, y, w, d, z0, z1, 0.26, 0.007, 0.009, trim, plain)
+        rings(x, y, w, d, z0, z1, 0.86, 0.005, 0.012, trim, plain)
+        fins(x, y, w, d, z0, z1, jitd(col, .03), BAY, depth=0.008, thick=0.012, b=plain)
+
+def dentils(x, y, w, d, z, c):
+    for (cx, cy), L, (nx, ny), rz in faces(x, y, w, d):
+        n = int(L / 0.045)
+        for q in range(n):
+            u = -L / 2 + (q + 0.5) * L / n
+            px, py = (cx + u, cy + ny * 0.008) if ny else (cx + nx * 0.008, cy + u)
+            plain.box(px, py, z - 0.014, 0.012 if ny else 0.016, 0.016 if ny else 0.012, 0.014, c)
+
+def detail_ground(x, y, w, d, z, style):
+    """shop signs over the windows, framed doors with wall lamps, striped awnings, bollards and planters"""
+    for (cx, cy), L, (nx, ny), rz in faces(x, y, w, d):
+        n = max(1, int(L / 0.17))
+        for q in range(n):
+            u = -L / 2 + (q + 0.5) * L / n
+            px, py = (cx + u, cy + ny * 0.02) if ny else (cx + nx * 0.02, cy + u)
+            sw = L / n * 0.78
+            r_ = rd.random()
+            if r_ < 0.55:   # fascia sign with a lit name strip
+                plain.box(px, py, z + FLOOR * 1.12, sw if ny else 0.012, 0.012 if ny else sw, 0.032, rd.choice(SIGN))
+                glow.box(px + nx * 0.007, py + ny * 0.007, z + FLOOR * 1.12 + 0.01, (sw * 0.6) if ny else 0.004, 0.004 if ny else (sw * 0.6), 0.012, C['lamp'])
+            elif r_ < 0.8:  # entrance: framed door, a lamp each side
+                plain.box(px, py, z, 0.06 if ny else 0.01, 0.01 if ny else 0.06, 0.1, C['dark'])
+                metal.box(px, py, z + 0.1, 0.075 if ny else 0.014, 0.014 if ny else 0.075, 0.01, C['gold'])
+                for s_ in (-1, 1):
+                    lx, ly = (px + s_ * 0.05, py) if ny else (px, py + s_ * 0.05)
+                    glow.box(lx + nx * 0.006, ly + ny * 0.006, z + 0.07, 0.01, 0.01, 0.018, C['lamp'])
+            if rd.random() < 0.3:   # planter / bollard on the pavement
+                bx, by = (px, cy + ny * 0.075) if ny else (cx + nx * 0.075, py)
+                plain.box(bx, by, z - 0.02, 0.04, 0.04, 0.03, C['concrete'])
+                plain.sph(bx, by, z + 0.025, 0.025, jitd(C['leaf'], .12))
+
 def coll(x, y, hw, hd, top, rz=0.0):
     """a dice / camera collider box (current frame), stored in world coordinates"""
     c = bld.M @ Vector((x, y, 0)); a = math.atan2(bld.M[1][0], bld.M[0][0]) + rz
@@ -231,11 +287,14 @@ def building(x, y, w, d, h, near, z=TOP + 0.02):
                'deco': rng.choice([C['stone'], C['sandst']]), 'resi': rng.choice([C['plaster1'], C['plaster2'], C['plaster3'], C['stone']]),
                'brick': rng.choice([C['brick'], C['brick2']])}[style], .07)
     shops(x, y, w, d, z, awnings=style in ('resi', 'brick') or near)
+    if DETAIL: detail_ground(x, y, w, d, z, style)
     zb = z + FLOOR * 1.3 + 0.018
     if style == 'glass' and tall and rng.random() < 0.3:   # round glass tower on a podium
         plain.box(x, y, zb, w, d, FLOOR * 2, col); roof(x, y, w, d, zb + FLOOR * 2)
         r = min(w, d) / 2 - 0.04
         bld.cyl(x, y, zb, r, h, col, seg=36)
+        if DETAIL:   # a spandrel ring on every floor
+            for k in range(int(h / FLOOR)): metal.cyl(x, y, zb + k * FLOOR, r + 0.005, 0.012, C['frameM'], seg=36)
         for k in range(24):   # vertical fins round the drum
             a = k / 24 * math.tau
             metal.box(x + math.cos(a) * (r + 0.006), y + math.sin(a) * (r + 0.006), zb, 0.012, 0.012, h, C['frameM'])
@@ -251,6 +310,7 @@ def building(x, y, w, d, h, near, z=TOP + 0.02):
     for t in range(tiers):
         th = (h - (zb - z)) * ([1.0], [0.6, 0.4], [0.48, 0.3, 0.22])[tiers - 1][t]
         bld.box(x, y, cz, cw, cd, th, col)
+        if DETAIL: detail_tier(x, y, cw, cd, cz, th, col, style)
         if style == 'glass':
             fins(x, y, cw, cd, cz, cz + th, C['frameM'], BAY * 2, depth=0.018, thick=0.008)
             bands(x, y, cw, cd, cz, cz + th, 4, C['frameM'], out=0.006, hh=0.01)
@@ -261,6 +321,7 @@ def building(x, y, w, d, h, near, z=TOP + 0.02):
             balconies(x, y, cw, cd, cz, cz + th)
             bands(x, y, cw, cd, cz, cz + th, 1, jit(col, .06), out=0.004, hh=0.008)   # floor ledges
         metal.box(x, y, cz + th, cw + 0.03, cd + 0.03, 0.025, C['concrete2'] if style != 'deco' else C['gold'])   # cornice
+        if DETAIL: dentils(x, y, cw + 0.03, cd + 0.03, cz + th, C['concrete2'] if style != 'deco' else C['gold'])
         cz += th + 0.025
         if t < tiers - 1:   # terrace with planters on the setback
             nw, nd = cw * 0.78, cd * 0.78

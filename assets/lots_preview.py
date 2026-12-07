@@ -1,6 +1,6 @@
-# Stadtgold detailed board: concept previews of the lot buildings: one for every street (named
-# <index>_<street>) and the four stations. Not used by the game yet: these are the look to agree on before the
-# detailed board version (assets/board.py) gets them.
+# Stadtgold board: the lot buildings: one for every street (named
+# <index>_<street>) and the four stations. assets/board.py (export) puts them on the board; run alone it renders
+# previews of them.
 #   blender --background --factory-startup --python assets/lots_preview.py -- <out_prefix> [name ...]
 # writes <out_prefix>_<name>.png for every concept (or only the named ones).
 # Units are the board's (assets/board.py): a lot is about 1.65 wide, the building stands on its back
@@ -1322,7 +1322,7 @@ def reset():
     global P, S, R, G, LIT, MT, PT, CL, GR, CB, LF, GW
     b.update({k: B('lp_' + k) for k in KINDS}); P, S, R, G, LIT, MT, PT, CL, GR, CB, LF, GW = (b[k] for k in KINDS)
 
-# assets/board.py imports this file for the detailed board (export_real): only the render below is
+# assets/board.py imports this file for the game board (export): only the render below is
 # skipped then
 def main():
     # ---------------------------------------------------------------- materials

@@ -14,7 +14,6 @@
 // d/2 (outer edge)]; its colour bar sits at the inner edge.
 
 import { BOARD_META } from './boardMeta';
-import { REAL_LOT_TOPS } from './boardMetaReal';
 
 export type Vec3 = [number, number, number];
 export type Vec2 = [number, number];
@@ -207,11 +206,7 @@ export function fromViewer(x: number, z: number, az: number): Vec2 {
 export type Solid = { x: number; z: number; hw: number; hd: number; top: number; yaw: number };
 const solid = ([x, z, hw, hd, top, yaw]: readonly number[]): Solid => ({ x: x!, z: z!, hw: hw!, hd: hd!, top: top!, yaw: yaw! });
 /** every street's, station's and utility's lot (the building that rises once it is bought) */
-// as tall as the taller of the two looks' buildings (the detailed board's are often taller)
-export const LANDMARK_SOLIDS: (Solid & { i: number })[] = Object.entries(BOARD_META.lots).map(([i, v]) => {
-  const sd = solid(v);
-  return { i: +i, ...sd, top: Math.max(sd.top, REAL_LOT_TOPS[i] ?? 0) };
-});
+export const LANDMARK_SOLIDS: (Solid & { i: number })[] = Object.entries(BOARD_META.lots).map(([i, v]) => ({ i: +i, ...solid(v) }));
 /** stations and utilities: no houses, their lot reaches the space */
 export const NO_HOUSES = new Set([5, 12, 15, 25, 28, 35]);
 /** the house strips, as tall as the hotel (the camera keeps above them) */

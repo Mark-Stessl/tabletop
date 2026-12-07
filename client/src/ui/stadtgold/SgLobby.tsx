@@ -12,42 +12,6 @@ import { SoundToggle } from '../../audio/SoundToggle';
 import { play } from '../../audio/sound';
 import { copyText, DoorIcon, EASE_OUT, HostChip, LinkIcon, PlusIcon } from '../common';
 import { SettingsForm } from './SettingsForm';
-import { setSgStyle, useSgStyle, type SgStyle } from '../../scene/stadtgold/sgStyle';
-
-const LOOKS: { id: SgStyle; label: string; hint: string }[] = [
-  { id: 'classic', label: 'Klassisch', hint: 'Leichter, lädt schnell' },
-  { id: 'real', label: 'Detailreich', hint: 'Jede Straße ihr eigenes Gebäude, lädt länger' },
-];
-
-/** which board this device shows: classic or detailed (only here, every player picks their own) */
-function LookSwitch() {
-  const look = useSgStyle();
-  return (
-    <div className="sgl__look">
-      <span className="sgl__label">Stadt</span>
-      <div className="sgl__look-seg" role="radiogroup" aria-label="Aussehen der Stadt">
-        {LOOKS.map((l) => (
-          <button
-            key={l.id}
-            role="radio"
-            aria-checked={look === l.id}
-            title={l.hint}
-            className="sgl__look-opt"
-            data-on={look === l.id || undefined}
-            onClick={() => {
-              if (look === l.id) return;
-              play('click');
-              setSgStyle(l.id);
-            }}
-          >
-            {look === l.id && <motion.span layoutId="sgl-look-thumb" className="sgl__look-thumb" transition={{ type: 'spring', duration: 0.35, bounce: 0.2 }} />}
-            <span className="sgl__look-text">{l.label}</span>
-          </button>
-        ))}
-      </div>
-    </div>
-  );
-}
 
 const CharacterStage = lazy(() => import('./CharacterStage'));
 
@@ -221,7 +185,6 @@ export function SgLobby({ room, seats, settings, playerId, isHost, hostTab, onPi
           </div>
         </div>
         <p className="sgl__hint">{hint}</p>
-        <LookSwitch />
 
         <AnimatePresence initial={false}>
           {rulesOpen && (

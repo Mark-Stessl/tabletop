@@ -59,3 +59,5 @@ To try multiplayer on one computer, open `http://localhost:5173` and `http://127
 ## Patch notes
 
 Every change is logged in [PATCHNOTES.md](PATCHNOTES.md) (newest first), written with `node scripts/patchlog.mjs` (see its header).
+
+What is done, next and broken: [GOALS.md](GOALS.md).
