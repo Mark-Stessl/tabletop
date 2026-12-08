@@ -10527,7 +10527,9 @@ p {
   color: rgba(247, 217, 138, 0.8);
 }
 .sg-loading__title {
-  font: 800 clamp(40px, 6vw, 68px)/1.05 var(--font-display);
+  font: 800 clamp(40px, 6vw, 68px)/1.25 var(--font-display);
+  /* gradient text is only painted inside the box: room for the g and the ä dots */
+  padding: 0.04em 0.1em 0.14em;
   letter-spacing: 0.04em;
   background: linear-gradient(180deg, #fff3c9, #e0ae3a 60%, #b07d1f);
   -webkit-background-clip: text;
@@ -13437,15 +13439,32 @@ p {
   left: calc(var(--safe-l) + 36px);
   right: calc(var(--safe-r) + 36px);
 }
-/* the starlight block above made it position: relative, which dropped it into the top left corner */
+/* score on the left, inside the frame (absolute: the starlight block above sets position: relative) */
 .or-score {
   position: absolute;
   top: calc(var(--safe-t) + 84px);
-  right: calc(var(--safe-r) + 36px);
-}
-.or-side {
-  top: calc(var(--safe-t) + 84px);
   left: calc(var(--safe-l) + 36px);
+  right: auto;
+}
+/* the dealer sits in the top bar, right after the round */
+.or-top .or-dealer {
+  height: 34px;
+  padding: 0 12px 0 4px;
+  gap: 8px;
+}
+.or-top .or-dealer__sign {
+  width: 26px;
+  height: 26px;
+  padding: 5px;
+}
+.or-top .or-dealer__text {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+}
+.or-top .or-dealer__text b {
+  max-width: 120px;
+  font-size: 13px;
 }
 /* gradient titles: room for descenders (g, y) below the baseline */
 .or-ask__title {
@@ -13468,23 +13487,27 @@ p {
     top: calc(var(--safe-t) + 58px);
     left: calc(var(--safe-l) + 18px);
     right: calc(var(--safe-r) + 18px);
+    width: auto;
   }
-  .or-side {
-    top: calc(var(--safe-t) + 128px);
-    left: calc(var(--safe-l) + 18px);
+  /* phone: only the dealer's sign with its little card fan */
+  .or-top .or-dealer {
+    width: 34px;
+    padding: 0 0 0 3px;
+  }
+  .or-top .or-dealer__text {
+    display: none;
   }
 }
 
 /* ---- trump seal: a star ring with TRUMPF turning slowly around the trump colour, at the left edge ---- */
 .or-seal {
   position: absolute;
-  top: 50%;
-  left: calc(var(--safe-l) + 34px);
-  z-index: 9;
+  bottom: calc(var(--safe-b) + 34px);
+  left: calc(var(--safe-l) + 38px);
+  z-index: 7;
   display: grid;
   justify-items: center;
   gap: 4px;
-  margin-top: -70px;
   pointer-events: none;
 }
 .or-seal__disc {
@@ -13566,8 +13589,8 @@ p {
 }
 @media (max-width: 760px) {
   .or-seal {
+    bottom: calc(var(--safe-b) + 136px);
     left: calc(var(--safe-l) + 14px);
-    margin-top: -40px;
   }
   .or-seal__disc {
     width: 72px;

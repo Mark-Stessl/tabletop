@@ -107,11 +107,11 @@ export function useOrTable(game: View, events: GameEvent[], eventsSeq: number): 
       return n;
     });
     if (e) {
-      if (e.type === 'played') play('card');
-      else if (e.type === 'dealt') play('riffle');
-      else if (e.type === 'trickWon') play('coins', { strength: 0.3 });
-      else if (e.type === 'scored') play('cheer');
-      else if (e.type === 'gameOver') play('gameOver');
+      if (e.type === 'played') play('orCard');
+      else if (e.type === 'dealt') play('orDeal');
+      else if (e.type === 'trickWon') play('orTrick');
+      else if (e.type === 'scored') play('orScore');
+      else if (e.type === 'gameOver') play('orOver');
       if (e.type === 'trickWon') ms += HOLD.trickWon;
       if (e.type === 'scored') ms += HOLD.scored;
     }

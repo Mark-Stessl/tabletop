@@ -70,7 +70,7 @@ export function OrLobby({ room, seats, playerId, isHost, hostTab, onAddBot, onRe
   const ids = seats.map((s) => s.id).join(',');
   useEffect(() => {
     const now = new Set(ids ? ids.split(',') : []);
-    if (seen.current && [...now].some((id) => !seen.current!.has(id))) play('join');
+    if (seen.current && [...now].some((id) => !seen.current!.has(id))) play('orJoin');
     seen.current = now;
   }, [ids]);
 
@@ -157,7 +157,7 @@ export function OrLobby({ room, seats, playerId, isHost, hostTab, onAddBot, onRe
                 disabled={!me || taken}
                 onClick={() => {
                   if (mine || !me) return;
-                  play('click');
+                  play('orClick');
                   onSign(sign);
                 }}
               >
@@ -250,7 +250,7 @@ export function OrLobby({ room, seats, playerId, isHost, hostTab, onAddBot, onRe
                 disabled={!canStart}
                 whileTap={canStart ? { scale: 0.96 } : undefined}
                 onClick={() => {
-                  play('click');
+                  play('orClick');
                   onStart();
                 }}
               >

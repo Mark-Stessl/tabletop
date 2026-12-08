@@ -76,10 +76,80 @@ const SONGS = {
   },
 } satisfies Record<string, Song>;
 
-export type SongName = keyof typeof SONGS;
+export type SongName = keyof typeof SONGS | 'orakel';
+
+// ---- Orakel: an original, mysterious waltz in E minor (3/4, 120 BPM, no drums). Harp arpeggios in
+// eighths, a soft string pad and a low root on every downbeat; every other eight bars a celesta
+// melody with an echo. One step = an eighth note, 6 per bar, 8 bars per cycle.
+
+const OR_BPM = 120;
+const OR_BARS: { chord: number[]; root: number }[] = [
+  { chord: [52, 55, 59], root: 40 }, // Em
+  { chord: [52, 55, 60], root: 36 }, // C
+  { chord: [52, 57, 60], root: 45 }, // Am
+  { chord: [51, 54, 57, 59], root: 47 }, // B7
+  { chord: [52, 55, 59], root: 40 }, // Em
+  { chord: [50, 55, 59], root: 43 }, // G
+  { chord: [52, 57, 60], root: 45 }, // Am
+  { chord: [51, 54, 57, 59], root: 47 }, // B7
+];
+/** harp: which chord tone each eighth plucks (index into the chord, +10 = an octave up) */
+const OR_HARP = [0, 1, 2, 10, 12, 11];
+/** celesta melody over the eight bars: [eighth step, midi, length in eighths] */
+const OR_TUNE: [number, number, number][] = [
+  [0, 76, 2], [2, 79, 1], [3, 83, 3],
+  [6, 84, 2], [8, 83, 1], [9, 79, 3],
+  [12, 81, 1], [13, 84, 1], [14, 88, 2], [16, 86, 2],
+  [18, 87, 3], [21, 83, 3],
+  [24, 79, 2], [26, 78, 1], [27, 76, 3],
+  [30, 74, 1], [31, 79, 1], [32, 83, 2], [34, 86, 2],
+  [36, 84, 2], [38, 81, 1], [39, 78, 3],
+  [42, 75, 2], [44, 78, 1], [45, 83, 3],
+];
+
+function celesta(r: Rig, t: number, midi: number, len: number, gain: number) {
+  const to = r.echo ?? r.bus;
+  const f = hz(midi);
+  const ring = Math.max(0.9, len * r.step16 * 2.2);
+  voice(r, to, 'sine', f, t, ring, gain, 0.004);
+  voice(r, to, 'sine', f * 2, t, ring * 0.4, gain * 0.28, 0.003);
+  voice(r, to, 'sine', f * 4.07, t, 0.12, gain * 0.08, 0.002);
+}
+
+function scheduleWaltz(r: Rig, s: number, t: number) {
+  const bar = Math.floor(s / 6) % 8;
+  const inBar = s % 6;
+  const cycle = Math.floor(s / 48) % 2;
+  const { chord, root } = OR_BARS[bar]!;
+  const barLen = r.step16 * 6;
+
+  if (inBar === 0) {
+    voice(r, r.bus, 'sine', hz(root), t, barLen * 0.95, 0.26, 0.03);
+    // string pad: two detuned saws, slow swell, dark
+    for (const n of chord.slice(0, 3)) {
+      voice(r, r.bus, 'sawtooth', hz(n) * 1.003, t, barLen * 1.15, 0.016, 0.45, 1100);
+      voice(r, r.bus, 'sawtooth', hz(n) * 0.997, t, barLen * 1.15, 0.016, 0.45, 1100);
+    }
+  }
+  // harp: plucked triangle, an octave above the pad
+  const k = OR_HARP[inBar]!;
+  const n = (chord[k % 10] ?? chord[0]!) + 12 + (k >= 10 ? 12 : 0);
+  voice(r, r.bus, 'triangle', hz(n), t, 0.9, 0.06, 0.003, 2600);
+  voice(r, r.bus, 'sine', hz(n + 12), t, 0.25, 0.012, 0.002);
+
+  if (cycle === 1) {
+    const at = s % 48;
+    for (const [st, m, len] of OR_TUNE) if (st === at) celesta(r, t, m, len, 0.085);
+  } else if (inBar === 3 && bar % 2 === 1) {
+    // between the melodies: a single high bell now and then
+    celesta(r, t, chord[2]! + 24, 3, 0.03);
+  }
+}
 
 interface Rig {
-  song: Song;
+  song: Song | null;
+  /** Orakel's celesta goes through a feedback echo */
+  echo: GainNode | null;
   /** a 16th note, seconds */
   step16: number;
   ctx: AudioContext;
@@ -149,6 +219,7 @@ function scheduleStep(r: Rig, s: number, t: number) {
   const bar = Math.floor(s / 16) % 4;
   const inBar = s % 16;
   const cycle = Math.floor(s / 64) % 2; // every other four bars the hook plays
+  if (!r.song) return scheduleWaltz(r, s, t);
   const { bars, bass, hook, lead } = r.song;
   const STEP = r.step16;
   const { chord, root } = bars[bar]!;
@@ -201,17 +272,34 @@ function tick() {
 /** Start a party loop (fades in). Safe to call twice. */
 export function startMusic(name: SongName = 'farbblitz') {
   if (rig) return;
-  const song: Song = SONGS[name];
+  const song: Song | null = name === 'orakel' ? null : SONGS[name];
   const out = audioOut();
   if (!out) return;
   const { ctx, noise } = out;
   const bus = ctx.createGain();
   bus.gain.setValueAtTime(0, ctx.currentTime);
-  bus.gain.linearRampToValueAtTime(MUSIC_GAIN, ctx.currentTime + 2);
+  bus.gain.linearRampToValueAtTime(song ? MUSIC_GAIN : MUSIC_GAIN * 0.8, ctx.currentTime + (song ? 2 : 4));
   bus.connect(out.out);
   const pump = ctx.createGain();
   pump.connect(bus);
-  rig = { song, step16: 60 / song.bpm / 4, ctx, noise, bus, pump, timer: setInterval(tick, 60), next: ctx.currentTime + 0.1, step: 0 };
+  let echo: GainNode | null = null;
+  if (!song) {
+    // a dotted-quarter echo, darker with every repeat
+    echo = ctx.createGain();
+    const delay = ctx.createDelay(2);
+    delay.delayTime.value = (60 / OR_BPM) * 1.5;
+    const fb = ctx.createGain();
+    fb.gain.value = 0.33;
+    const dark = ctx.createBiquadFilter();
+    dark.type = 'lowpass';
+    dark.frequency.value = 2400;
+    echo.connect(bus);
+    echo.connect(delay).connect(dark).connect(fb).connect(delay);
+    fb.connect(bus);
+  }
+  // the waltz steps in eighths: the same field holds the step length
+  const step16 = song ? 60 / song.bpm / 4 : 60 / OR_BPM / 2;
+  rig = { song, echo, step16, ctx, noise, bus, pump, timer: setInterval(tick, 60), next: ctx.currentTime + 0.1, step: 0 };
   tick();
 }
 

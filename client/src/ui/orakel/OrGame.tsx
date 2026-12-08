@@ -8,6 +8,7 @@ import { orakel, type RoomInfo } from '@tabletop/shared';
 import type { OrRoomState, RoomError } from '../../net/useRoom';
 import { SoundToggle } from '../../audio/SoundToggle';
 import { play } from '../../audio/sound';
+import { startMusic, stopMusic } from '../../audio/music';
 import { CrownIcon, EASE_OUT, HostChip, SPRING } from '../common';
 import { LeaveButton } from '../Game';
 import { GameLoading, SceneBoundary, useSceneReady } from '../LazyScene';
@@ -52,6 +53,11 @@ export function OrGame({ or, error, myId, isHost, hostTab, onAction, onAgain, on
     setPendingCard(null);
   }, [error]);
   useEffect(() => setPendingCard(null), [v.seq]);
+  // the star tower's waltz while the table is open
+  useEffect(() => {
+    startMusic('orakel');
+    return stopMusic;
+  }, []);
   const live = !t.busy && v.seq === latest.seq;
   const myTurn = !!me && cur?.id === myId && v.phase !== 'gameOver';
   const canAct = live && myTurn && sentSeq !== latest.seq && sceneReady;
@@ -80,7 +86,7 @@ export function OrGame({ or, error, myId, isHost, hostTab, onAction, onAgain, on
     if (!turnKey || shownTurn.current === turnKey) return;
     // a new turn of mine (not every card of the same trick... each action of mine is its own turn)
     shownTurn.current = turnKey;
-    play('yourTurn');
+    play('orTurn');
     // the plaque at the top swings in (OrTurnPlaque); only when my turn begins
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [turnKey]);
@@ -183,6 +189,29 @@ export function OrGame({ or, error, myId, isHost, hostTab, onAction, onAgain, on
           <span className="or-chip">
             Runde <NumberFlow value={v.round} /> / {v.rounds}
           </span>
+          {/* who dealt: right next to the round */}
+          {dealerP && (
+            <AnimatePresence mode="popLayout" initial={false}>
+              <motion.div
+                key={`${v.round}:${dealerP.id}`}
+                className="or-dealer"
+                style={{ ['--sc' as string]: SIGN_COLOR[dealerP.sign] }}
+                initial={{ opacity: 0, x: -12 }}
+                animate={{ opacity: 1, x: 0 }}
+                exit={{ opacity: 0, x: -8 }}
+                transition={{ duration: 0.35, ease: EASE_OUT }}
+                title="Der Geber hat gemischt und ausgeteilt und sagt als Letzter an"
+              >
+                <span className="or-dealer__sign">
+                  <SignIcon sign={dealerP.sign} />
+                </span>
+                <span className="or-dealer__text">
+                  <small>Geber</small>
+                  <b className="truncate">{dealerP.id === myId ? 'Du' : dealerP.name}</b>
+                </span>
+              </motion.div>
+            </AnimatePresence>
+          )}
         </div>
         <div className="or-top__end">
           {hostTab && <HostChip />}
@@ -228,33 +257,6 @@ export function OrGame({ or, error, myId, isHost, hostTab, onAction, onAgain, on
           <b className="or-seal__name">{v.trump ? SUIT_LABEL[v.trump as OrSuit] : v.phase === 'trump' ? 'wird gewählt' : 'kein Trumpf'}</b>
         </motion.div>
       </AnimatePresence>
-
-      {/* ---- who dealt ---- */}
-      <div className="or-side">
-      {dealerP && (
-        <AnimatePresence mode="popLayout" initial={false}>
-          <motion.div
-            key={`${v.round}:${dealerP.id}`}
-            className="or-dealer"
-            style={{ ['--sc' as string]: SIGN_COLOR[dealerP.sign] }}
-            initial={{ opacity: 0, x: -12 }}
-            animate={{ opacity: 1, x: 0 }}
-            exit={{ opacity: 0, x: -8 }}
-            transition={{ duration: 0.35, ease: EASE_OUT }}
-            title="Der Geber hat gemischt und ausgeteilt und sagt als Letzter an"
-          >
-            <span className="or-dealer__sign">
-              <SignIcon sign={dealerP.sign} />
-            </span>
-            <span className="or-dealer__text">
-              <small>Geber</small>
-              <b className="truncate">{dealerP.id === myId ? 'Du' : dealerP.name}</b>
-            </span>
-          </motion.div>
-        </AnimatePresence>
-      )}
-      </div>
-
 
       {/* ---- score table ---- */}
       <aside className="or-score" aria-label="Punktestand">
@@ -321,7 +323,7 @@ export function OrGame({ or, error, myId, isHost, hostTab, onAction, onAgain, on
                     title={banned ? `Es fehlen noch ${v.minBid} Stiche – mindestens ${v.minBid} ansagen` : `${n} Stich${n === 1 ? '' : 'e'}`}
                     whileTap={{ scale: 0.92 }}
                     onClick={() => {
-                      play('click');
+                      play('orClick');
                       act({ type: 'bid', seq: latest.seq, bid: n });
                     }}
                   >
@@ -341,7 +343,7 @@ export function OrGame({ or, error, myId, isHost, hostTab, onAction, onAgain, on
                   style={{ ['--tc' as string]: SUIT_COLOR[s] }}
                   whileTap={{ scale: 0.92 }}
                   onClick={() => {
-                    play('click');
+                    play('orClick');
                     act({ type: 'trump', seq: latest.seq, suit: s });
                   }}
                 >

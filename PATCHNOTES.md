@@ -2,6 +2,13 @@
 
 Newest first. Big patches have their own block, small ones a single line.
 
+## `v1.19.0` · 2026-12-08 · Orakel: Zauberklänge und Sternturm-Walzer
+
+- **Neu** · eigene Musik für Orakel – ein geheimnisvoller Walzer in e-Moll mit Harfe, Streichern und Celesta-Melodie mit Echo
+- **Überarbeitung** · alle Orakel-Geräusche klingen jetzt magisch: Glasglocken, Harfenläufe, Sternenstaub und eine aufflammende Kerze in der Lobby
+- **Überarbeitung** · Punktestand links, Trumpf-Siegel unten links, Geber steht oben direkt neben der Runde
+- **Fix** · das g im Ladebildschirm-Titel (z. B. „Mensch ärgere dich nicht“) wird nicht mehr abgeschnitten
+
 ## `v1.18.0` · 2026-12-08 · Orakel: Trumpf-Siegel und echter Kartenstapel
 
 - **Überarbeitung** · Trumpf ist jetzt ein Siegel mit drehendem Sternenring am linken Rand statt eines Knopfs unter der Leiste

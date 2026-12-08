@@ -43,7 +43,16 @@ export type SoundName =
   | 'build' // a house or hotel is placed (opts.note = 1 for a hotel)
   | 'step' // character footstep (opts.note = voice family index, see VOICE_FAMILIES)
   | 'cheer' // character reacts happily
-  | 'sigh'; // character reacts disappointed
+  | 'sigh' // character reacts disappointed
+  // ---- Orakel: glassy bells, harp runs and soft air instead of wood ----
+  | 'orClick' // a tiny crystal bell
+  | 'orCard' // a card glides onto the cloth with a faint chime
+  | 'orDeal' // a harp run up the scale while the cards fly out
+  | 'orTrick' // a rolled bell chord when a trick is taken
+  | 'orTurn' // a rising celesta arpeggio with a shimmer tail
+  | 'orJoin' // a candle catches fire: a soft whoosh and a bell
+  | 'orScore' // stardust falling: a cascade of little bells
+  | 'orOver'; // a big bell chord that blooms and fades
 
 /** Character sound families (CharacterDef.voice), index = opts.note of 'step'. */
 export const VOICE_FAMILIES = ['tap', 'heavy', 'mech', 'glass', 'air', 'engine', 'slither', 'squeak', 'hop'] as const;
@@ -371,6 +380,14 @@ const GROUP_OF: Record<SoundName, Group> = {
   step: 'char',
   cheer: 'char',
   sigh: 'char',
+  orClick: 'ui',
+  orCard: 'cards',
+  orDeal: 'music',
+  orTrick: 'music',
+  orTurn: 'music',
+  orJoin: 'ui',
+  orScore: 'music',
+  orOver: 'music',
 };
 
 /** sounds on the character slider (everything else is SFX) */
@@ -559,6 +576,24 @@ function marimba(o: Out, t: number, freq: number, gain: number, decay = 0.6) {
   tone(o, t, { freq: f * 2, decay: decay * 0.25, gain: gain * 0.07, attack: 0.005 });
   burst(o, t, { freq: Math.min(1400, f * 2), type: 'lowpass', q: 0, decay: 0.012, gain: gain * 0.12, attack: 0.003 });
 }
+
+/** Celesta / glass bell: a pure fundamental with quickly fading bright partials and a tiny hammer. */
+function bell(o: Out, t: number, freq: number, gain: number, decay = 1.2) {
+  const f = freq * rnd(0.998, 1.002);
+  tone(o, t, { freq: f, decay, gain, attack: 0.004 });
+  tone(o, t, { freq: f * 2, decay: decay * 0.45, gain: gain * 0.3, attack: 0.003 });
+  tone(o, t, { freq: f * 3.01, decay: decay * 0.2, gain: gain * 0.12, attack: 0.003 });
+  tone(o, t, { freq: f * 4.07, decay: decay * 0.1, gain: gain * 0.07, attack: 0.002 });
+  burst(o, t, { freq: Math.min(5000, f * 4), type: 'highpass', q: 0.5, decay: 0.008, gain: gain * 0.08, attack: 0.001 });
+}
+
+/** soft air: a filtered noise swell that sweeps from one frequency to another */
+function air(o: Out, t: number, from: number, to: number, dur: number, gain: number) {
+  burst(o, t, { freq: from, freqTo: to, q: 0.8, decay: dur, gain, attack: dur * 0.35 });
+}
+
+/** E minor pentatonic over three octaves, for harp runs and stardust */
+const MAGIC = [-5, -2, 0, 2, 5, 7, 10, 12, 14, 17, 19, 22, 24].map((s) => 440 * Math.pow(2, s / 12));
 
 /** Three slightly different wood/felt timbres for the round-robin of piece taps. */
 const TAPS = [
@@ -855,6 +890,62 @@ const VOICES: Record<SoundName, Voice> = {
     const { t, p } = x;
     const o = out(x, 0.09 * x.v, 0.8, 0.3);
     tone(o, t, { freq: 360 * p, freqTo: 600 * p, glide: 0.05, decay: 0.1, gain: 0.8, attack: 0.006 });
+  },
+
+  // ---- Orakel ----
+  orClick(x) {
+    const o = out(x, 0.06 * x.v, 1, 0.5);
+    bell(o, x.t, MAGIC[9 + x.rr]!, 0.7, 0.4);
+  },
+  orCard(x) {
+    const { t, p } = x;
+    const o = out(x, 0.1 * x.v, 1.1, 0.9);
+    air(o, t, 700 * p, 2600 * p, 0.22, 0.5);
+    bell(o, t + 0.12, MAGIC[7 + x.rr]!, 0.35, 0.7);
+  },
+  orDeal(x) {
+    // harp run up the pentatonic, then a sparkle on top
+    const { t } = x;
+    const o = out(x, 0.08 * x.v, 1.4, 1.8);
+    air(o, t, 400, 1800, 0.5, 0.25);
+    for (let i = 0; i < 9; i++) bell(o, t + i * 0.055, MAGIC[i]!, 0.45 + i * 0.03, 0.9);
+    bell(o, t + 0.55, MAGIC[11]!, 0.4, 1);
+  },
+  orTrick(x) {
+    // a rolled E minor bell chord over a warm low tone
+    const { t } = x;
+    const o = out(x, 0.11 * x.v, 1.4, 1.8);
+    tone(o, t, { freq: MAGIC[0]! / 2, decay: 1.2, gain: 0.35, attack: 0.02 });
+    [5, 6, 8, 10].forEach((k, i) => bell(o, t + i * 0.05, MAGIC[k]!, 0.6, 1.3));
+  },
+  orTurn(x) {
+    // rising celesta arpeggio and a shimmer tail
+    const { t } = x;
+    const o = out(x, 0.12 * x.v, 1.5, 2);
+    [5, 6, 8, 10].forEach((k, i) => bell(o, t + i * 0.1, MAGIC[k]!, 0.75, 1.1));
+    for (let i = 0; i < 6; i++) bell(o, t + 0.45 + i * 0.07, MAGIC[12 - (i % 3)]!, 0.18, 0.5);
+  },
+  orJoin(x) {
+    // a candle catches: a soft "fwoomp" and one warm bell
+    const { t, p } = x;
+    const o = out(x, 0.1 * x.v, 1.1, 1.2);
+    burst(o, t, { freq: 260 * p, freqTo: 1400 * p, type: 'lowpass', q: 0.4, decay: 0.32, gain: 0.7, attack: 0.07 });
+    bell(o, t + 0.16, MAGIC[5 + x.rr]!, 0.6, 1);
+  },
+  orScore(x) {
+    // stardust: little bells falling down the scale
+    const { t } = x;
+    const o = out(x, 0.08 * x.v, 1.4, 1.8);
+    for (let i = 0; i < 10; i++) bell(o, t + i * rnd(0.05, 0.08), MAGIC[12 - i]!, 0.3 + rnd(0, 0.2), 0.6);
+  },
+  orOver(x) {
+    // a big bell chord that blooms: low E, then E minor turning to E major at the top
+    const { t } = x;
+    const o = out(x, 0.11 * x.v, 1.6, 3.2);
+    tone(o, t, { freq: MAGIC[0]! / 2, decay: 2.6, gain: 0.4, attack: 0.05 });
+    [0, 2, 5, 7, 10].forEach((k, i) => bell(o, t + i * 0.12, MAGIC[k]!, 0.6, 2));
+    bell(o, t + 0.75, note(11), 0.55, 2.2); // G#5: the bright turn
+    bell(o, t + 0.85, MAGIC[10]!, 0.5, 2.2);
   },
 };
 
