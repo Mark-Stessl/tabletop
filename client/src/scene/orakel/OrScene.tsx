@@ -10,6 +10,7 @@ import { OrbitControls, useGLTF } from '@react-three/drei';
 import { orakel } from '@tabletop/shared';
 import { PreviewWarmup, SceneReady } from '../SceneReady';
 import { cardBack, cardFace, medallion } from './cardArt';
+import { SUIT_COLOR, type OrSuit } from '../../ui/orakel/OrIcons';
 import towerUrl from './models/tower.glb?url';
 
 type Card = orakel.Card;
@@ -182,13 +183,12 @@ function Table({ players, meIdx, current, dealer }: { players: OrScenePlayer[]; 
   );
 }
 
-/** a chair at every seat but mine (the camera sits there) */
+/** a chair at every seat, mine too (it stands behind the camera, seen when the table is turned) */
 function Chairs({ n, meIdx }: { n: number; meIdx: number }) {
   const t = useTower();
   return (
     <group>
       {Array.from({ length: n }, (_, i) => {
-        if (i === meIdx) return null;
         const a = seatAngle(i, meIdx, n);
         const p = seatPos(a, 1.12);
         return <mesh key={i} geometry={t.tw_chair!.geometry} material={chairMat} position={[p.x, 0, p.z]} rotation-y={-a} castShadow receiveShadow />;
@@ -335,6 +335,23 @@ function Sweep({ players, meIdx, sweep }: { players: OrScenePlayer[]; meIdx: num
 }
 
 const DECK_AT = new THREE.Vector3(0.22, TOP, -0.32);
+/** the trump card's own spot, left of the deck */
+const TRUMP_AT = new THREE.Vector3(0.1, TOP + 0.0016, -0.36);
+/** a soft rounded glow (white, tinted by the material colour) under the trump card */
+const glowTex = (() => {
+  const c = document.createElement('canvas');
+  c.width = 128;
+  c.height = 160;
+  const x = c.getContext('2d')!;
+  x.filter = 'blur(9px)';
+  x.fillStyle = 'rgba(255,255,255,0.75)';
+  x.beginPath();
+  x.roundRect(20, 20, 88, 120, 14);
+  x.fill();
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+})();
 const PER_SLAB = 3;
 /** the card outline with round corners, lying flat once rotated (shape y -> -z, extruded up) */
 const DECK_SHAPE = (() => {
@@ -397,9 +414,14 @@ function Deck({ players, round, trumpCard, dealKey }: { players: number; round: 
         </group>
       )}
       {trumpCard && (
-        // the turned-up card lies face up on top of the stack (no cards are drawn during a round)
-        <Flying key={`${dealKey}:${trumpCard.id}`} from={DECK_AT.clone().setY(TOP + h + 0.01)} to={DECK_AT.clone().setY(TOP + h + 0.0015)} rotFrom={0.12} rotTo={0.12 - 0.32} ms={520} delay={500}>
-          <group scale={TRICK_SCALE}>
+        // the turned-up card slides off the stack and lies beside it, upright towards me, on a glow
+        // in the trump colour, so it reads at a glance
+        <Flying key={`${dealKey}:${trumpCard.id}`} from={DECK_AT.clone().setY(TOP + h + 0.01)} to={TRUMP_AT} rotFrom={0.12} rotTo={0} ms={620} delay={500}>
+          <mesh position-y={-0.0008} rotation-x={-Math.PI / 2}>
+            <planeGeometry args={[CARD_W * TRICK_SCALE * 1.5, CARD_H * TRICK_SCALE * 1.4]} />
+            <meshBasicMaterial map={glowTex} color={trumpCard.suit ? SUIT_COLOR[trumpCard.suit as OrSuit] : '#e8c46a'} transparent depthWrite={false} toneMapped={false} />
+          </mesh>
+          <group scale={TRICK_SCALE * 1.15}>
             <CardMesh card={trumpCard} />
           </group>
         </Flying>

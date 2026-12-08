@@ -175,7 +175,8 @@ export function cardFace(c: orakel.Card): THREE.CanvasTexture {
     ctx.restore();
   }
   const t = finish(key, cv);
-  if (c.suit === null) paintArt(t, cardArtUrl(c), c.rank === orakel.ORAKEL ? '#7b2cff' : '#ff4fc4');
+  // Orakel and Narr art has its own silver frame: no coloured rim on top
+  if (c.suit === null) paintArt(t, cardArtUrl(c));
   else paintArt(t, cardArtUrl(c), SUIT_COLOR[c.suit as OrSuit]);
   return t;
 }

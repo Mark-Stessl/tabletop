@@ -1,5 +1,12 @@
 # Patch notes
 
+## `v1.33.0` · 2026-12-08 · Orakel: Neue Narren, Trumpf gut sichtbar
+
+- **Neu** · vier neue Narr-Karten (N) im Gauklerstil
+- **Fix** · der Trumpf liegt jetzt neben dem Stapel, zu dir gedreht, etwas größer und mit Leuchten in der Trumpffarbe
+- **Fix** · Z- und N-Karten ohne lila bzw. pinken Rand (auch in den Regeln)
+- **Fix** · auch an deinem Platz steht jetzt ein Stuhl
+
 - `v1.32.6` · 2026-12-08 · Alle: **Fix** · neues Tab-Symbol erscheint jetzt auch bei schon besuchter Seite; Name und Logo oben auch am Computer entfernt
 
 - `v1.32.5` · 2026-12-08 · Alle: **Fix** · Patch notes nur noch mit einer Überschrift, ohne Hinweiszeile
