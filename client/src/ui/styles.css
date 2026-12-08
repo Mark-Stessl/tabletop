@@ -14901,3 +14901,194 @@ p {
     overflow-wrap: anywhere;
   }
 }
+
+/* ---------- phones: calmer, darker landing ----------
+   fewer effects (no rays on the cards, no shine sweeps, no glows), deeper colours and plainer gold,
+   so it reads like a printed game box in a dim room rather than a glossy template */
+@media (max-width: 640px) {
+  .bd-lid::after {
+    display: none;
+  }
+  .backdrop:has(.bd-lid) .backdrop__veil {
+    background: linear-gradient(180deg, rgba(6, 4, 3, 0.55), rgba(6, 4, 3, 0.78));
+  }
+
+  /* game lids: matte, deep colour, a single flat gold edge */
+  .games--three .game-card {
+    --lid-1: #6e0d16;
+    --lid-2: #2a0408;
+    border-width: 1.5px;
+    background:
+      linear-gradient(180deg, var(--lid-1), var(--lid-2)) padding-box,
+      linear-gradient(#a8843f, #a8843f) border-box;
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.06),
+      0 3px 0 #1c1208,
+      0 10px 18px -10px rgba(0, 0, 0, 0.9);
+  }
+  .games--three .game-card--sg {
+    --lid-1: #182a52;
+    --lid-2: #070b18;
+  }
+  .games--three .game-card--fb {
+    --lid-1: #124a2a;
+    --lid-2: #04170c;
+  }
+  .games--three .game-card--hp {
+    --lid-1: #5e3f20;
+    --lid-2: #231407;
+  }
+  .games--three .game-card--or {
+    --lid-1: #34175f;
+    --lid-2: #10051f;
+  }
+  .games--three .game-card::after {
+    border: 1px solid rgba(210, 178, 110, 0.14);
+  }
+  .games--three .game-card--active::before {
+    background: none;
+  }
+  .games--three .game-card:not(.game-card--active) {
+    filter: brightness(0.78);
+  }
+  .games--three .game-card--active {
+    transform: translateY(-2px);
+    background:
+      linear-gradient(180deg, var(--lid-1), var(--lid-2)) padding-box,
+      linear-gradient(#e0bd6e, #e0bd6e) border-box;
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.08),
+      0 3px 0 #1c1208,
+      0 12px 20px -10px rgba(0, 0, 0, 0.95);
+  }
+  /* the badge: small quiet type, no gold ribbon */
+  .games--three .game-card__badge,
+  .games--three .game-card--pick:not(.game-card--active) .game-card__badge {
+    padding: 0;
+    background: none;
+    color: rgba(232, 208, 150, 0.7);
+    font-size: 9px;
+    font-weight: 700;
+    letter-spacing: 0.16em;
+    box-shadow: none;
+  }
+  .games--three .game-card--active .game-card__badge {
+    color: #e0bd6e;
+  }
+  /* medallion: one thin ring, no stacked shadows */
+  .games--three .game-card__title--sg > span:first-child,
+  .games--three .game-card--hp .hp-logo,
+  .games--three .game-card--or .or-logo {
+    width: 48px;
+    height: 48px;
+    border: 0;
+    box-shadow:
+      0 0 0 1.5px #a8843f,
+      0 4px 8px -4px rgba(0, 0, 0, 0.8);
+  }
+  /* the name: set in the serif on the card itself, no gold plate */
+  .games--three .game-card__title > span:last-child {
+    padding: 0;
+    background: none;
+    color: #f1e4c6;
+    font-family: var(--font-display);
+    font-size: clamp(14px, 4.2vw, 16px);
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    text-transform: none;
+    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.7);
+    box-shadow: none;
+  }
+  .games--three .game-card__meta {
+    color: rgba(241, 228, 198, 0.62);
+  }
+
+  /* start panel: deep and matte, flat gold edge */
+  .start-panel {
+    --lid-1: #5a0b13;
+    --lid-2: #220307;
+    border-width: 1.5px;
+    background:
+      linear-gradient(180deg, var(--lid-1), var(--lid-2)) padding-box,
+      linear-gradient(#a8843f, #a8843f) border-box;
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.05),
+      0 3px 0 #1c1208,
+      0 18px 30px -16px rgba(0, 0, 0, 0.95);
+  }
+  .start-panel[data-game='stadtgold'] {
+    --lid-1: #15244a;
+    --lid-2: #060a16;
+  }
+  .start-panel[data-game='farbblitz'] {
+    --lid-1: #0f4024;
+    --lid-2: #03140a;
+  }
+  .start-panel[data-game='hoppel'] {
+    --lid-1: #503519;
+    --lid-2: #1e1106;
+  }
+  .start-panel[data-game='orakel'] {
+    --lid-1: #2d1453;
+    --lid-2: #0d041a;
+  }
+  .start-panel::after {
+    border: 1px solid rgba(210, 178, 110, 0.12);
+  }
+  .start-panel .field__label {
+    color: rgba(232, 208, 150, 0.75);
+  }
+  .start-panel .input {
+    border: 1px solid rgba(210, 178, 110, 0.35);
+    background: rgba(0, 0, 0, 0.4);
+  }
+  /* create: a plain brass plate, no glow, no sweep */
+  .start-panel > .btn--primary {
+    background: linear-gradient(180deg, #dcb766, #b58b3a);
+    text-shadow: none;
+    box-shadow:
+      inset 0 1px 0 rgba(255, 240, 200, 0.45),
+      0 3px 0 #4a3108,
+      0 10px 16px -10px rgba(0, 0, 0, 0.9);
+  }
+  .start-panel > .btn--primary::after {
+    display: none;
+  }
+  .start-panel > .btn--primary:active:not(:disabled) {
+    box-shadow:
+      inset 0 1px 0 rgba(255, 240, 200, 0.35),
+      0 0 0 #4a3108;
+  }
+  .start-panel__medal {
+    background: var(--lid-2);
+    box-shadow: 0 0 0 1.5px #4a3108;
+  }
+  .start-panel .divider::before,
+  .start-panel .divider::after {
+    background: rgba(210, 178, 110, 0.25);
+  }
+  .start-panel .divider {
+    color: rgba(241, 228, 198, 0.5);
+  }
+  /* code tiles: dull bone instead of bright ivory */
+  .start-panel .code-input__box {
+    background: #d9ccb0;
+    box-shadow:
+      inset 0 -2px 0 rgba(80, 60, 25, 0.3),
+      0 2px 0 rgba(20, 12, 3, 0.8);
+  }
+  .start-panel .code-input__box[data-active] {
+    box-shadow:
+      inset 0 -2px 0 rgba(80, 60, 25, 0.3),
+      0 2px 0 rgba(20, 12, 3, 0.8),
+      0 0 0 2px #e0bd6e;
+  }
+  .start-panel .join-row .btn {
+    border: 1px solid rgba(210, 178, 110, 0.4);
+    background: rgba(0, 0, 0, 0.3);
+    color: rgba(232, 208, 150, 0.85);
+  }
+  .start-panel .join-row .btn:not(:disabled) {
+    background: linear-gradient(180deg, #dcb766, #b58b3a);
+  }
+}
