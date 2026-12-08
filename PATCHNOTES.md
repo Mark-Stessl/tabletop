@@ -2,6 +2,8 @@
 
 Newest first. Big patches have their own block, small ones a single line.
 
+- `v1.32.2` · 2026-12-08 · Alle: **Neu** · Geteilte Links zeigen jetzt ein großes Vorschaubild mit allen fünf Spielen und einer Beschreibung
+
 - `v1.32.1` · 2026-12-08 · Alle: **Fix** · Handy: Startseite ragt nicht mehr über den rechten Rand, lange Knopftexte brechen um
 
 ## `v1.32.0` · 2026-12-08 · Alle: Startfeld im Schachtel-Look
