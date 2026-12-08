@@ -33,7 +33,7 @@ export function OrCardBack() {
 export function OrCard({ card, small, trump }: { card: Card; small?: boolean; trump?: boolean }) {
   const special = card.suit === null;
   const isOrakel = card.rank === orakel.ORAKEL;
-  const col = special ? (isOrakel ? '#9fc4ff' : '#d9b8ff') : SUIT_COLOR[card.suit as OrSuit];
+  const col = special ? (isOrakel ? '#9fc4ff' : '#ff4fc4') : SUIT_COLOR[card.suit as OrSuit];
   return (
     <span className="orc" data-small={small || undefined} data-trump={trump || undefined} data-kind={special ? (isOrakel ? 'orakel' : 'narr') : 'suit'} style={{ ['--cc' as string]: col }} aria-label={cardLabel(card) + (trump ? ' (Trumpf)' : '')}>
       <span className="orc__frame" />
@@ -59,13 +59,8 @@ export function OrCard({ card, small, trump }: { card: Card; small?: boolean; tr
       )}
       {/* the illustration covers the drawn placeholder once it has loaded */}
       <img className="orc__art" src={cardArtUrl(card)} alt="" draggable={false} decoding="async" onLoad={(e) => e.currentTarget.setAttribute('data-on', '')} />
-      {/* suit colour on top of the art: a coloured rim and a suit badge on the left edge, so suits tell apart at a glance */}
+      {/* suit colour rim on top of the art, so suits tell apart at a glance (Orakel: rainbow, Narr: magenta) */}
       <span className="orc__rim" />
-      {!special && (
-        <span className="orc__suit">
-          <SuitIcon suit={card.suit as OrSuit} colored={false} />
-        </span>
-      )}
     </span>
   );
 }

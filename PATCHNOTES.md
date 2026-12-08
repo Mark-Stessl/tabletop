@@ -2,6 +2,8 @@
 
 Newest first. Big patches have their own block, small ones a single line.
 
+- `v1.25.2` · 2026-12-08 · Orakel: **Fix** · Farbsymbol am Kartenrand entfernt (der farbige Rand reicht), Orakel mit Regenbogenrand, Narr in Magenta
+
 - `v1.25.1` · 2026-12-08 · Orakel: **Fix** · Farben der illustrierten Karten klarer – farbiger Rand und Farbsymbol am linken Kartenrand, in der Hand und auf dem Tisch
 
 ## `v1.25.0` · 2026-12-08 · Orakel: Illustrierte Karten

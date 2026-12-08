@@ -26,7 +26,7 @@ function finish(key: string, c: HTMLCanvasElement): THREE.CanvasTexture {
 }
 
 /** paints the illustrated card over the placeholder once the image has loaded */
-function paintArt(t: THREE.CanvasTexture, url: string, col?: string, glyph?: string) {
+function paintArt(t: THREE.CanvasTexture, url: string, col?: string) {
   const img = new Image();
   img.decoding = 'async';
   img.onload = () => {
@@ -39,26 +39,15 @@ function paintArt(t: THREE.CanvasTexture, url: string, col?: string, glyph?: str
     ctx.drawImage(img, 0, 0, W, H);
     ctx.restore();
     if (col) {
-      // suit colour rim, so suits tell apart at a glance
+      // suit colour rim, so suits tell apart at a glance; the Orakel's is a rainbow
       roundRect(ctx, 3, 3, W - 6, H - 6, 20);
       ctx.lineWidth = 7;
-      ctx.strokeStyle = col;
+      if (col === 'rainbow') {
+        const g = ctx.createConicGradient(0, W / 2, H / 2);
+        ['#ff5f6d', '#ffc75f', '#8cff7a', '#5fd4ff', '#a77bff', '#ff5fd2', '#ff5f6d'].forEach((c, i, a) => g.addColorStop(i / (a.length - 1), c));
+        ctx.strokeStyle = g;
+      } else ctx.strokeStyle = col;
       ctx.stroke();
-    }
-    if (col && glyph) {
-      // suit badge on the left edge
-      const r = W * 0.13;
-      const x = W * 0.05 + r;
-      const y = H * 0.3 + r;
-      ctx.beginPath();
-      ctx.arc(x, y, r + 2.5, 0, Math.PI * 2);
-      ctx.fillStyle = 'rgba(255,255,255,0.9)';
-      ctx.fill();
-      ctx.beginPath();
-      ctx.arc(x, y, r, 0, Math.PI * 2);
-      ctx.fillStyle = col;
-      ctx.fill();
-      drawGlyph(ctx, glyph, x, y, r * 1.35, '#160f06');
     }
     t.needsUpdate = true;
   };
@@ -190,8 +179,8 @@ export function cardFace(c: orakel.Card): THREE.CanvasTexture {
     ctx.restore();
   }
   const t = finish(key, cv);
-  if (c.suit === null) paintArt(t, cardArtUrl(c), c.rank === orakel.ORAKEL ? '#9fc4ff' : '#d9b8ff');
-  else paintArt(t, cardArtUrl(c), SUIT_COLOR[c.suit as OrSuit], SUIT_GLYPH[c.suit as OrSuit]);
+  if (c.suit === null) paintArt(t, cardArtUrl(c), c.rank === orakel.ORAKEL ? 'rainbow' : '#ff4fc4');
+  else paintArt(t, cardArtUrl(c), SUIT_COLOR[c.suit as OrSuit]);
   return t;
 }
 
