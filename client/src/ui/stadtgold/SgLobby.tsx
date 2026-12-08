@@ -11,7 +11,6 @@ import { roomLink } from '../../net/session';
 import { SoundToggle } from '../../audio/SoundToggle';
 import { play } from '../../audio/sound';
 import { copyText, DoorIcon, EASE_OUT, HostChip, LinkIcon, PlusIcon } from '../common';
-import { TokenStart } from '../tokens';
 import { SettingsForm } from './SettingsForm';
 
 const CharacterStage = lazy(() => import('./CharacterStage'));
@@ -162,17 +161,17 @@ export function SgLobby({ room, seats, settings, playerId, isHost, hostTab, onPi
               <span className="sgl__chev" aria-hidden data-open={rulesOpen || undefined}>▾</span>
             </button>
             {isHost ? (
-              <TokenStart
-                game="stadtgold"
-                ready={canStart}
-                icon={<span className="tk-start__glyph tk-start__glyph--taler">T</span>}
+              <button
+                className="sgl__start"
+                data-ready={canStart || undefined}
+                disabled={!canStart}
                 onClick={() => {
                   play('click');
                   onStart();
                 }}
               >
                 Spiel starten
-              </TokenStart>
+              </button>
             ) : (
               <div className="waiting sgl__waiting">
                 <span className="waiting__dots" aria-hidden>

@@ -2,6 +2,14 @@
 
 Newest first. Big patches have their own block, small ones a single line.
 
+## `v1.30.0` · 2026-12-08 · Alle: Neue Z-Karten, ruhige Kamera, lesbare Stapel
+
+- **Neu** · Orakel: die vier Z-Karten haben neue Bilder
+- **Fix** · Orakel: Stapel, Trumpfkarte und die verdeckten Karten der anderen sind so groß wie die Karten im Stich; „Dein Zug“ hängt auf dem Handy in der Mitte
+- **Fix** · Mensch: das Brett zuckt nicht mehr – die Kamera springt bei Zügen nicht mehr kurz auf die Grundeinstellung, und dein Zoom bleibt beim Größenwechsel erhalten
+- **Fix** · Farbblitz auf dem Handy: die Stapel in der Mitte liegen größer und die Kamera schaut steiler darauf, die Karte ist gut lesbar
+- **Fix** · Lobbys: der Start-Knopf ist wieder im alten Design; Du/Host-Schilder haben mehr Abstand
+
 ## `v1.29.0` · 2026-12-08 · Alle: Startseite auf dem Handy wie eine Spieleschachtel
 
 - **Überarbeitung** · Handy: jedes Spiel ist ein kleiner Schachteldeckel in seiner Farbe, mit Goldrahmen, Medaillon und Namensschild; das gewählte hebt sich leuchtend ab

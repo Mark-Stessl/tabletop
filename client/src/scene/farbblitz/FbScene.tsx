@@ -54,9 +54,11 @@ const FELT_Y = 0.7445;
 const SEAT_R = 0.86;
 const FAN_Y = 0.95;
 /** the cards in the middle are bigger, so they read well from the seats */
-const PILE_S = 1.6;
-const DRAW_POS = new THREE.Vector3(-0.13, FELT_Y, 0.03);
-const DISCARD_POS = new THREE.Vector3(0.12, FELT_Y, 0.01);
+/** the piles in the middle; on a narrow (phone) screen the table is far away, so they lie a lot bigger to stay readable */
+const NARROW = typeof window !== 'undefined' && !!window.matchMedia?.('(max-width: 640px)').matches;
+const PILE_S = NARROW ? 2.3 : 1.6;
+const DRAW_POS = new THREE.Vector3(NARROW ? -0.15 : -0.13, FELT_Y, 0.03);
+const DISCARD_POS = new THREE.Vector3(NARROW ? 0.14 : 0.12, FELT_Y, 0.01);
 /** my fan, in camera space */
 const MY_FAN = new THREE.Vector3(0, -0.13, -0.45);
 const MY_R = 0.2;
@@ -221,8 +223,15 @@ function CameraRig() {
     const vfov = THREE.MathUtils.clamp((2 * Math.atan(Math.tan(THREE.MathUtils.degToRad(44)) / aspect) * 180) / Math.PI, 52, 80);
     const back = aspect < 1 ? (1 - aspect) * 0.9 : 0;
     cam.fov = vfov;
-    cam.position.set(0, 1.3 + back * 0.6, 1.12 + back);
-    cam.lookAt(0, 0.68, -0.12);
+    if (aspect < 0.75) {
+      // tall phone screens: look down more steeply, so the cards in the middle are not squashed flat
+      // (my hand is glued to the camera, so it comes along)
+      cam.position.set(0, 1.62 + back * 0.75, 0.92 + back * 0.7);
+      cam.lookAt(0, 0.66, -0.06);
+    } else {
+      cam.position.set(0, 1.3 + back * 0.6, 1.12 + back);
+      cam.lookAt(0, 0.68, -0.12);
+    }
     cam.updateProjectionMatrix();
   }, [camera, size]);
   return null;

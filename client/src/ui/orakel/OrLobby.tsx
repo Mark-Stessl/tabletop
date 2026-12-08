@@ -11,7 +11,6 @@ import { roomLink } from '../../net/session';
 import { SoundToggle } from '../../audio/SoundToggle';
 import { play } from '../../audio/sound';
 import { BotIcon, copyText, CrownIcon, DoorIcon, EASE_OUT, HostChip, LinkIcon, PlusIcon, XIcon } from '../common';
-import { TokenStart } from '../tokens';
 import { OrakelOrb, SIGN_COLOR, SIGN_LABEL, SignIcon } from './OrIcons';
 
 interface Props {
@@ -258,17 +257,17 @@ export function OrLobby({ room, seats, playerId, isHost, hostTab, onAddBot, onRe
         <div className="orl__footer">
           {isHost ? (
             <>
-              <TokenStart
-                game="orakel"
-                ready={canStart}
-                icon={<span className="tk-start__glyph">✦</span>}
+              <motion.button
+                className="or-pill or-pill--go"
+                disabled={!canStart}
+                whileTap={canStart ? { scale: 0.96 } : undefined}
                 onClick={() => {
                   play('orClick');
                   onStart();
                 }}
               >
                 Karten mischen
-              </TokenStart>
+              </motion.button>
               <p className="orl__hint">{count < orakel.OR_MIN_PLAYERS ? `Mindestens ${orakel.OR_MIN_PLAYERS} Spieler` : `${orakel.roundsFor(count)} Runden`}</p>
             </>
           ) : (

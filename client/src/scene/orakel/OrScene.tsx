@@ -42,7 +42,7 @@ const TABLE_Y = 0.75;
 const CARD_W = 0.064;
 const CARD_H = 0.09;
 const TOP = TABLE_Y + 0.0021;
-/** cards in the trick are bigger than the deck and hands, and all face me, so they read from any seat */
+/** every card on the table (deck, trick, the others' hands) at this size; trick cards all face me */
 const TRICK_SCALE = 1.65;
 const TRICK_R = 0.2;
 
@@ -332,7 +332,7 @@ function Sweep({ players, meIdx, sweep }: { players: OrScenePlayer[]; meIdx: num
   );
 }
 
-const DECK_AT = new THREE.Vector3(0.3, TOP, -0.16);
+const DECK_AT = new THREE.Vector3(0.22, TOP, -0.32);
 const PER_SLAB = 3;
 /** the card outline with round corners, lying flat once rotated (shape y -> -z, extruded up) */
 const DECK_SHAPE = (() => {
@@ -379,7 +379,7 @@ function Deck({ players, round, trumpCard, dealKey }: { players: number; round: 
   return (
     <group>
       {left > 0 && (
-        <group position={[DECK_AT.x, TOP, DECK_AT.z]} rotation-y={0.12}>
+        <group position={[DECK_AT.x, TOP, DECK_AT.z]} rotation-y={0.12} scale={[TRICK_SCALE, 1, TRICK_SCALE]}>
           {Array.from({ length: slabs }, (_, i) => {
             const [dx, dz, r] = jitter(i);
             return (
@@ -397,7 +397,7 @@ function Deck({ players, round, trumpCard, dealKey }: { players: number; round: 
       {trumpCard && (
         // the turned-up card lies face up on top of the stack (no cards are drawn during a round)
         <Flying key={`${dealKey}:${trumpCard.id}`} from={DECK_AT.clone().setY(TOP + h + 0.01)} to={DECK_AT.clone().setY(TOP + h + 0.0015)} rotFrom={0.12} rotTo={0.12 - 0.32} ms={520} delay={500}>
-          <group scale={1.35}>
+          <group scale={TRICK_SCALE}>
             <CardMesh card={trumpCard} />
           </group>
         </Flying>
@@ -418,13 +418,15 @@ function Hands({ players, meIdx, dealKey }: { players: OrScenePlayer[]; meIdx: n
         return (
           <group key={p.id}>
             {Array.from({ length: shown }, (_, k) => {
-              const off = (k - (shown - 1) / 2) * 0.016;
+              const off = (k - (shown - 1) / 2) * 0.016 * TRICK_SCALE;
               const base = seatPos(a, 0.55);
               // fan sideways along the seat's tangent
               const to = new THREE.Vector3(base.x + Math.cos(a) * off, TOP + 0.0008 * (k + 1), base.z + Math.sin(a) * off);
               return (
                 <Flying key={`${dealKey}:${k}`} from={DECK_AT} to={to} rotFrom={0} rotTo={-a + (k - (shown - 1) / 2) * 0.06} ms={380} delay={(k * n + i) * 45}>
-                  <CardMesh card={null} faceUp={false} />
+                  <group scale={TRICK_SCALE}>
+                    <CardMesh card={null} faceUp={false} />
+                  </group>
                 </Flying>
               );
             })}

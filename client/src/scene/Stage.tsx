@@ -151,7 +151,10 @@ export function CameraRig({ azimuth, interactive = true, autoRotate = false }: C
 
   // on plain resizes keep the user's orbit angle, only refit target and distance
   const firstFit = useRef(true);
+  const lastDist = useRef(dist);
   useLayoutEffect(() => {
+    const prevDist = lastDist.current;
+    lastDist.current = dist;
     if (firstFit.current) {
       firstFit.current = false;
       return;
@@ -160,7 +163,9 @@ export function CameraRig({ azimuth, interactive = true, autoRotate = false }: C
     const pivot = c ? c.target : target;
     const dir = camera.position.clone().sub(pivot);
     if (dir.lengthSq() === 0) return;
-    camera.position.copy(target).add(dir.setLength(dist));
+    // keep the player's own zoom: scale it with the new fit instead of snapping back to the fitted
+    // distance (on phones the address bar coming and going resizes the canvas all the time)
+    camera.position.copy(target).add(dir.setLength(dir.length() * (dist / prevDist)));
     if (c) {
       c.target.copy(target);
       c.update();
@@ -174,10 +179,20 @@ export function CameraRig({ azimuth, interactive = true, autoRotate = false }: C
   useLayoutEffect(() => {
     lastAngles.current.polar = NaN;
   });
+  // before the first frame: sensible limits (the frame loop refines them)
+  useLayoutEffect(() => {
+    const c = controls.current;
+    if (!c || autoRotate) return;
+    c.maxPolarAngle = MAX_POLAR;
+    c.minDistance = dist * ZOOM_IN;
+    c.maxDistance = dist * 1.6;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [autoRotate]);
   const lookDir = useMemo(() => new THREE.Vector3(), []);
   // the zoom limits glide to their new values instead of jumping: seen from straight above the
   // azimuth swings with every tiny move, and a hard clamp that follows it made the board twitch
   const goal = useRef({ min: NaN, max: NaN });
+  const limitsSet = useRef(false);
   useFrame(() => {
     const c = controls.current;
     if (!c) return;
@@ -233,7 +248,8 @@ export function CameraRig({ azimuth, interactive = true, autoRotate = false }: C
     // pinch in up to about twice as close as the fitted view (small phone screens need it), out to 1.6x
     g.min = Math.min(minDist * ZOOM_IN, reach);
     g.max = Math.min(minDist * 1.6, reach);
-    if (Number.isNaN(c.minDistance)) {
+    if (!limitsSet.current) {
+      limitsSet.current = true;
       c.minDistance = g.min;
       c.maxDistance = g.max;
     }
@@ -252,9 +268,9 @@ export function CameraRig({ azimuth, interactive = true, autoRotate = false }: C
       rotateSpeed={0.55}
       zoomSpeed={0.6}
       minPolarAngle={MIN_POLAR}
-      maxPolarAngle={MAX_POLAR}
-      minDistance={dist * (autoRotate ? 0.55 : ZOOM_IN)}
-      maxDistance={dist * (autoRotate ? 1.35 : 1.6)}
+      // in a game the limits are only ever set in the frame loop below: as props, every re-render
+      // (each move of a piece) put them back to the defaults for a frame, and the camera snapped
+      {...(autoRotate ? { maxPolarAngle: MAX_POLAR, minDistance: dist * 0.55, maxDistance: dist * 1.35 } : null)}
       autoRotate={autoRotate}
       autoRotateSpeed={0.35}
     />

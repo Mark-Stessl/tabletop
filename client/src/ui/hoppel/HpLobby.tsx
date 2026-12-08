@@ -8,7 +8,6 @@ import { roomLink } from '../../net/session';
 import { SoundToggle } from '../../audio/SoundToggle';
 import { play } from '../../audio/sound';
 import { BotIcon, copyText, CrownIcon, DoorIcon, EASE_OUT, HostChip, LinkIcon, PlusIcon, XIcon } from '../common';
-import { TokenStart } from '../tokens';
 import { RabbitIcon } from './HpIcons';
 import { StumpSide } from './HpRules';
 import { setHpStyle, useHpStyle, type HpStyle } from '../../scene/hoppel/hpStyle';
@@ -181,17 +180,17 @@ export function HpLobby({ room, seats, playerId, isHost, hostTab, onAddBot, onRe
         <div className="hpl__footer">
           {isHost ? (
             <>
-              <TokenStart
-                game="hoppel"
-                ready={canStart}
-                icon={<RabbitIcon size={22} />}
+              <motion.button
+                className="hp-pill hp-pill--go"
+                disabled={!canStart}
+                whileTap={canStart ? { scale: 0.96 } : undefined}
                 onClick={() => {
                   play('click');
                   onStart();
                 }}
               >
                 Los geht's!
-              </TokenStart>
+              </motion.button>
               <p className="hpl__hint">{count < hoppel.HP_MIN_PLAYERS ? 'Mindestens 2 Spieler – lade jemanden ein oder füge einen Bot hinzu.' : `${count} von ${hoppel.HP_MAX_PLAYERS} Plätzen besetzt.`}</p>
             </>
           ) : (

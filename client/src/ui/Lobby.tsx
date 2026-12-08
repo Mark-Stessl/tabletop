@@ -8,7 +8,6 @@ import { roomLink } from '../net/session';
 import { SoundToggle } from '../audio/SoundToggle';
 import { play } from '../audio/sound';
 import { BotIcon, COLOR_NAME, copyText, CrownIcon, DoorIcon, EASE_OUT, HostChip, LinkIcon, pc, PlusIcon, XIcon } from './common';
-import { TokenStart } from './tokens';
 
 interface Props {
   room: RoomInfo;
@@ -122,17 +121,19 @@ export function Lobby({ room, state, playerId, isHost, hostTab, onAddBot, onRemo
         <div className="mel__footer">
           {isHost ? (
             <>
-              <TokenStart
-                game="mensch"
-                ready={canStart}
-                icon={<DieIcon />}
+              <motion.button
+                className="mel__start"
+                data-ready={canStart || undefined}
+                disabled={!canStart}
+                whileTap={canStart ? { scale: 0.96 } : undefined}
                 onClick={() => {
                   play('click');
                   onStart();
                 }}
               >
+                <DieIcon />
                 Spiel starten
-              </TokenStart>
+              </motion.button>
               <p className="mel__hint">
                 {count < MIN_PLAYERS ? 'Mindestens 2 Spieler – lade jemanden ein oder füge einen Bot hinzu.' : `${count} von 4 Plätzen besetzt.`}
               </p>

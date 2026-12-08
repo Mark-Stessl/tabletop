@@ -8,7 +8,6 @@ import { roomLink } from '../../net/session';
 import { SoundToggle } from '../../audio/SoundToggle';
 import { play } from '../../audio/sound';
 import { BotIcon, copyText, CrownIcon, DoorIcon, EASE_OUT, HostChip, LinkIcon, PlusIcon, SPRING, XIcon } from '../common';
-import { TokenStart } from '../tokens';
 
 interface Props {
   room: RoomInfo;
@@ -222,22 +221,21 @@ export function FbLobby({ room, seats, mode, onMode, playerId, isHost, hostTab, 
         <div className="fbl__footer">
           {isHost ? (
             <>
-              <TokenStart
-                game="farbblitz"
-                variant={harsh ? 'harsh' : undefined}
-                ready={canStart}
-                icon={
-                  <svg viewBox="0 0 48 48">
-                    <path d="M28 4 10 27h12l-4 17 20-25H26Z" fill="currentColor" />
-                  </svg>
-                }
+              <motion.button
+                className="fbl__start"
+                data-ready={canStart || undefined}
+                disabled={!canStart}
+                whileTap={canStart ? { scale: 0.96 } : undefined}
                 onClick={() => {
                   play('click');
                   onStart();
                 }}
               >
+                <svg viewBox="0 0 48 48" aria-hidden>
+                  <path d="M28 4 10 27h12l-4 17 20-25H26Z" />
+                </svg>
                 {harsh ? 'Gnadenlos starten' : 'Spiel starten'}
-              </TokenStart>
+              </motion.button>
               <p className="fbl__hint">
                 {count < FB_MIN_PLAYERS
                   ? 'Mindestens 2 Spieler – lade jemanden ein oder füge einen Bot hinzu.'
