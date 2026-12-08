@@ -11,6 +11,7 @@ import { roomLink } from '../../net/session';
 import { SoundToggle } from '../../audio/SoundToggle';
 import { play } from '../../audio/sound';
 import { copyText, DoorIcon, EASE_OUT, HostChip, LinkIcon, PlusIcon } from '../common';
+import { TokenBack, TokenCode, TokenStart } from '../tokens';
 import { SettingsForm } from './SettingsForm';
 
 const CharacterStage = lazy(() => import('./CharacterStage'));
@@ -99,9 +100,7 @@ export function SgLobby({ room, seats, settings, playerId, isHost, hostTab, onPi
   return (
     <div className="lobby sg-lobby sgl">
       <div className="lobby__top sg-lobby__top">
-        <button className="btn btn--ghost btn--sm" onClick={onLeave}>
-          <DoorIcon size={15} /> Zurück<span className="lobby__back-more"> zur Spieleauswahl</span>
-        </button>
+        <TokenBack game="stadtgold" onClick={onLeave} />
         <div className="lobby__top-end">
           {hostTab && <HostChip />}
           <SoundToggle />
@@ -139,12 +138,7 @@ export function SgLobby({ room, seats, settings, playerId, isHost, hostTab, onPi
 
         <div className="sgl__bar">
           <div className="sgl__code-wrap">
-            <span className="sgl__label">Raumcode</span>
-            <div className="sgl__code" aria-label={`Raumcode ${room.code.split('').join(' ')}`}>
-              {room.code.split('').map((ch, i) => (
-                <span key={i}>{ch}</span>
-              ))}
-            </div>
+            <TokenCode game="stadtgold" code={room.code} />
             <button className="sgl__btn" onClick={copyLink} title="Einladungslink kopieren">
               <LinkIcon size={15} /> Link
             </button>
@@ -161,17 +155,17 @@ export function SgLobby({ room, seats, settings, playerId, isHost, hostTab, onPi
               <span className="sgl__chev" aria-hidden data-open={rulesOpen || undefined}>▾</span>
             </button>
             {isHost ? (
-              <button
-                className="sgl__start"
-                data-ready={canStart || undefined}
-                disabled={!canStart}
+              <TokenStart
+                game="stadtgold"
+                ready={canStart}
+                icon={<span className="tk-start__glyph tk-start__glyph--taler">T</span>}
                 onClick={() => {
                   play('click');
                   onStart();
                 }}
               >
                 Spiel starten
-              </button>
+              </TokenStart>
             ) : (
               <div className="waiting sgl__waiting">
                 <span className="waiting__dots" aria-hidden>

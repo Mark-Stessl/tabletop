@@ -7,7 +7,8 @@ import { COLORS, MIN_PLAYERS, type Color, type GameState, type Player, type Room
 import { roomLink } from '../net/session';
 import { SoundToggle } from '../audio/SoundToggle';
 import { play } from '../audio/sound';
-import { BotIcon, COLOR_NAME, copyText, CrownIcon, DoorIcon, EASE_OUT, HostChip, LinkIcon, pc, PlusIcon, XIcon } from './common';
+import { BotIcon, COLOR_HEX, COLOR_NAME, copyText, CrownIcon, DoorIcon, EASE_OUT, HostChip, LinkIcon, pc, PlusIcon, XIcon } from './common';
+import { TokenBack, TokenCode, TokenStart } from './tokens';
 
 interface Props {
   room: RoomInfo;
@@ -48,9 +49,7 @@ export function Lobby({ room, state, playerId, isHost, hostTab, onAddBot, onRemo
   return (
     <div className="lobby mel">
       <div className="lobby__top">
-        <button className="btn btn--ghost btn--sm" onClick={onLeave}>
-          <DoorIcon size={15} /> Zurück<span className="lobby__back-more"> zur Spieleauswahl</span>
-        </button>
+        <TokenBack game="mensch" onClick={onLeave} />
         <div className="lobby__top-end">
           {hostTab && <HostChip />}
           <SoundToggle />
@@ -74,21 +73,7 @@ export function Lobby({ room, state, playerId, isHost, hostTab, onAddBot, onRemo
 
         {/* the room code as four dice */}
         <div className="mel__code-wrap">
-          <p className="mel__label">Raumcode</p>
-          <div className="mel__code" aria-label={`Raumcode ${room.code.split('').join(' ')}`}>
-            {room.code.split('').map((ch, i) => (
-              <motion.span
-                key={i}
-                className="mel__die"
-                style={{ ...pc(COLORS[i % 4]!), ['--tilt' as string]: `${(i % 2 ? 1 : -1) * (3 + i)}deg` }}
-                initial={{ opacity: 0, y: -40, rotate: -180, scale: 0.6 }}
-                animate={{ opacity: 1, y: 0, rotate: 0, scale: 1 }}
-                transition={{ delay: 0.1 + i * 0.08, type: 'spring', duration: 0.6, bounce: 0.4 }}
-              >
-                {ch}
-              </motion.span>
-            ))}
-          </div>
+          <TokenCode game="mensch" code={room.code} colors={COLORS.map((c) => COLOR_HEX[c])} />
           <button className="mel__copy" onClick={copyLink}>
             <LinkIcon size={15} /> Einladungslink kopieren
           </button>
@@ -121,19 +106,17 @@ export function Lobby({ room, state, playerId, isHost, hostTab, onAddBot, onRemo
         <div className="mel__footer">
           {isHost ? (
             <>
-              <motion.button
-                className="mel__start"
-                data-ready={canStart || undefined}
-                disabled={!canStart}
-                whileTap={canStart ? { scale: 0.96 } : undefined}
+              <TokenStart
+                game="mensch"
+                ready={canStart}
+                icon={<DieIcon />}
                 onClick={() => {
                   play('click');
                   onStart();
                 }}
               >
-                <DieIcon />
                 Spiel starten
-              </motion.button>
+              </TokenStart>
               <p className="mel__hint">
                 {count < MIN_PLAYERS ? 'Mindestens 2 Spieler – lade jemanden ein oder füge einen Bot hinzu.' : `${count} von 4 Plätzen besetzt.`}
               </p>

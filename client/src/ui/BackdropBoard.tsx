@@ -5,6 +5,7 @@
 
 import { useEffect, useState } from 'react';
 import { LOW_POWER } from '../scene/quality';
+import { BoxLid } from './BoxLid';
 
 /** true once the page is idle (plus a short pause); stays false on devices that should skip 3D */
 export function useIdleMount(delay = 600): boolean {
@@ -68,6 +69,8 @@ const ring = (n: number, r: number, start = 0) => Array.from({ length: n }, (_, 
 
 /** the drawn stand-in for each game's 3D backdrop, under the same blur */
 export function BackdropBoard({ kind = 'mensch' }: { kind?: string }) {
+  // phones: the still lid of the game's box instead of a drawn board waiting for a 3D one
+  if (LOW_POWER) return <BoxLid kind={kind} />;
   return (
     <div className="bd-board" data-kind={kind} aria-hidden>
       <svg key={kind} viewBox={`0 0 ${SIZE} ${SIZE}`} className="bd-board__svg">

@@ -2,6 +2,11 @@
 
 Newest first. Big patches have their own block, small ones a single line.
 
+## `v1.27.0` · 2026-12-08 · Alle: Spieleschachtel und Gold-Spielsteine
+
+- **Neu** · Auf dem Handy liegt hinter den Menüs der Deckel der Spieleschachtel – Goldrahmen, Medaillon mit den Figuren, ab und zu ein Glanz – statt eines 3D-Bretts
+- **Überarbeitung** · Zurück, Raumcode und Start-Knopf sehen in jeder Lobby wie goldgefasste Spielsteine aus: Raumcode als Münzen in den Spielerfarben, Start-Knopf mit Medaillon und Glanz, Drücken lässt den Stein einsinken
+
 - `v1.26.2` · 2026-12-08 · Alle: **Fix** · Host-Krone, Ton und Verlassen oben rechts sind auf dem Handy gleich groß; die Krone erklärt beim Darüberfahren oder Antippen, wofür sie steht
 
 - `v1.26.1` · 2026-12-08 · Alle: **Fix** · Mensch am Handy: kleine Spielerliste oben links statt Leiste über die ganze Breite; Verlassen-Symbol größer (war zusammengequetscht)

@@ -8,6 +8,7 @@ import { roomLink } from '../../net/session';
 import { SoundToggle } from '../../audio/SoundToggle';
 import { play } from '../../audio/sound';
 import { BotIcon, copyText, CrownIcon, DoorIcon, EASE_OUT, HostChip, LinkIcon, PlusIcon, XIcon } from '../common';
+import { TokenBack, TokenCode, TokenStart } from '../tokens';
 import { RabbitIcon } from './HpIcons';
 import { StumpSide } from './HpRules';
 import { setHpStyle, useHpStyle, type HpStyle } from '../../scene/hoppel/hpStyle';
@@ -82,9 +83,7 @@ export function HpLobby({ room, seats, playerId, isHost, hostTab, onAddBot, onRe
   return (
     <div className="lobby hpl">
       <div className="lobby__top">
-        <button className="btn btn--ghost btn--sm" onClick={onLeave}>
-          <DoorIcon size={15} /> Zurück<span className="lobby__back-more"> zur Spieleauswahl</span>
-        </button>
+        <TokenBack game="hoppel" onClick={onLeave} />
         <div className="lobby__top-end">
           {hostTab && <HostChip />}
           <SoundToggle />
@@ -101,21 +100,7 @@ export function HpLobby({ room, seats, playerId, isHost, hostTab, onAddBot, onRe
         </header>
 
         <div className="hpl__code-wrap">
-          <p className="hpl__label">Raumcode</p>
-          <div className="hpl__code" aria-label={`Raumcode ${room.code.split('').join(' ')}`}>
-            {room.code.split('').map((ch, i) => (
-              <motion.span
-                key={i}
-                className="hpl__block"
-                style={{ ['--cc' as string]: HP_SEAT_COLORS[i % 4], ['--tilt' as string]: `${(i - 1.5) * 3}deg` }}
-                initial={{ opacity: 0, y: -26 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: 0.1 + i * 0.07, type: 'spring', duration: 0.5, bounce: 0.45 }}
-              >
-                {ch}
-              </motion.span>
-            ))}
-          </div>
+          <TokenCode game="hoppel" code={room.code} colors={HP_SEAT_COLORS} />
           <button className="hp-pill" onClick={copyLink}>
             <LinkIcon size={15} /> Einladungslink kopieren
           </button>
@@ -180,17 +165,17 @@ export function HpLobby({ room, seats, playerId, isHost, hostTab, onAddBot, onRe
         <div className="hpl__footer">
           {isHost ? (
             <>
-              <motion.button
-                className="hp-pill hp-pill--go"
-                disabled={!canStart}
-                whileTap={canStart ? { scale: 0.96 } : undefined}
+              <TokenStart
+                game="hoppel"
+                ready={canStart}
+                icon={<RabbitIcon size={22} />}
                 onClick={() => {
                   play('click');
                   onStart();
                 }}
               >
                 Los geht's!
-              </motion.button>
+              </TokenStart>
               <p className="hpl__hint">{count < hoppel.HP_MIN_PLAYERS ? 'Mindestens 2 Spieler – lade jemanden ein oder füge einen Bot hinzu.' : `${count} von ${hoppel.HP_MAX_PLAYERS} Plätzen besetzt.`}</p>
             </>
           ) : (

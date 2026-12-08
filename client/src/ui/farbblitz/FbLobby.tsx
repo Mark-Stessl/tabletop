@@ -8,6 +8,7 @@ import { roomLink } from '../../net/session';
 import { SoundToggle } from '../../audio/SoundToggle';
 import { play } from '../../audio/sound';
 import { BotIcon, copyText, CrownIcon, DoorIcon, EASE_OUT, HostChip, LinkIcon, PlusIcon, SPRING, XIcon } from '../common';
+import { TokenBack, TokenCode, TokenStart } from '../tokens';
 
 interface Props {
   room: RoomInfo;
@@ -56,9 +57,7 @@ export function FbLobby({ room, seats, mode, onMode, playerId, isHost, hostTab, 
   return (
     <div className="lobby fbl" data-mode={mode}>
       <div className="lobby__top">
-        <button className="btn btn--ghost btn--sm" onClick={onLeave}>
-          <DoorIcon size={15} /> Zurück<span className="lobby__back-more"> zur Spieleauswahl</span>
-        </button>
+        <TokenBack game="farbblitz" onClick={onLeave} />
         <div className="lobby__top-end">
           {hostTab && <HostChip />}
           <SoundToggle />
@@ -86,23 +85,7 @@ export function FbLobby({ room, seats, mode, onMode, playerId, isHost, hostTab, 
 
         {/* the room code as four cards */}
         <div className="fbl__code-wrap">
-          <p className="fbl__label">Raumcode</p>
-          <div className="fbl__code" aria-label={`Raumcode ${room.code.split('').join(' ')}`}>
-            {room.code.split('').map((ch, i) => (
-              <motion.span
-                key={i}
-                className="fbl__code-card"
-                style={{ ['--cc' as string]: CODE_COLORS[i % 4], ['--tilt' as string]: `${(i - 1.5) * 4}deg` }}
-                initial={{ opacity: 0, y: -30, rotateY: 90 }}
-                animate={{ opacity: 1, y: 0, rotateY: 0 }}
-                transition={{ delay: 0.1 + i * 0.07, type: 'spring', duration: 0.5, bounce: 0.35 }}
-              >
-                <i aria-hidden>{ch}</i>
-                {ch}
-                <i aria-hidden>{ch}</i>
-              </motion.span>
-            ))}
-          </div>
+          <TokenCode game="farbblitz" code={room.code} colors={CODE_COLORS} />
           <button className="fb-pill-btn fbl__copy" onClick={copyLink}>
             <LinkIcon size={15} /> Einladungslink kopieren
           </button>
@@ -221,21 +204,22 @@ export function FbLobby({ room, seats, mode, onMode, playerId, isHost, hostTab, 
         <div className="fbl__footer">
           {isHost ? (
             <>
-              <motion.button
-                className="fbl__start"
-                data-ready={canStart || undefined}
-                disabled={!canStart}
-                whileTap={canStart ? { scale: 0.96 } : undefined}
+              <TokenStart
+                game="farbblitz"
+                variant={harsh ? 'harsh' : undefined}
+                ready={canStart}
+                icon={
+                  <svg viewBox="0 0 48 48">
+                    <path d="M28 4 10 27h12l-4 17 20-25H26Z" fill="currentColor" />
+                  </svg>
+                }
                 onClick={() => {
                   play('click');
                   onStart();
                 }}
               >
-                <svg viewBox="0 0 48 48" aria-hidden>
-                  <path d="M28 4 10 27h12l-4 17 20-25H26Z" />
-                </svg>
                 {harsh ? 'Gnadenlos starten' : 'Spiel starten'}
-              </motion.button>
+              </TokenStart>
               <p className="fbl__hint">
                 {count < FB_MIN_PLAYERS
                   ? 'Mindestens 2 Spieler – lade jemanden ein oder füge einen Bot hinzu.'

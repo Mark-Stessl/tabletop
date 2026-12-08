@@ -1,0 +1,104 @@
+// Phones: instead of a 3D board behind the menus, each game shows the lid of its own game box: a gold
+// frame, sun rays, a gold medallion with the game's pieces and its name on a gold plate. Still, with a
+// light passing over it now and then. The art is a fixed SVG string built here (no outside input).
+
+const shape = {
+  pawn: (c: string) =>
+    `<circle cx="50" cy="26" r="13" fill="${c}"/><path d="M38 44 Q50 36 62 44 L68 82 Q50 90 32 82 Z" fill="${c}"/><ellipse cx="50" cy="84" rx="22" ry="7" fill="${c}"/><circle cx="45" cy="21" r="4" fill="#fff" opacity=".35"/>`,
+  coin: (c: string) =>
+    `<circle cx="50" cy="50" r="34" fill="${c}"/><circle cx="50" cy="50" r="25" fill="none" stroke="#0004" stroke-width="4"/><text x="50" y="62" font-size="32" font-weight="800" text-anchor="middle" fill="#0005" font-family="Georgia,serif">T</text>`,
+  house: (c: string) => `<path d="M22 50 L50 24 L78 50 V82 H22 Z" fill="${c}"/><rect x="43" y="60" width="14" height="22" fill="#0004"/><rect x="28" y="56" width="9" height="9" fill="#f3d27a" opacity=".8"/>`,
+  card: (c: string) => `<rect x="26" y="16" width="48" height="68" rx="8" fill="${c}"/><rect x="32" y="22" width="36" height="56" rx="5" fill="none" stroke="#fff6" stroke-width="3"/>`,
+  bolt: (c: string) => `<path d="M56 10 L26 56 H48 L40 90 L74 42 H52 Z" fill="${c}" stroke="#7a5200" stroke-width="2"/>`,
+  rabbit: (c: string) =>
+    `<ellipse cx="40" cy="26" rx="7" ry="20" fill="${c}"/><ellipse cx="60" cy="26" rx="7" ry="20" fill="${c}"/><ellipse cx="40" cy="27" rx="3" ry="13" fill="#f4b6c2"/><ellipse cx="60" cy="27" rx="3" ry="13" fill="#f4b6c2"/><circle cx="50" cy="56" r="20" fill="${c}"/><circle cx="43" cy="53" r="2.5" fill="#333"/><circle cx="57" cy="53" r="2.5" fill="#333"/><ellipse cx="50" cy="82" rx="24" ry="10" fill="${c}"/>`,
+  acorn: (c: string) => `<path d="M30 44 Q50 26 70 44 Z" fill="#6b4423"/><rect x="48" y="24" width="4" height="10" fill="#6b4423"/><path d="M33 44 H67 Q66 74 50 84 Q34 74 33 44 Z" fill="${c}"/>`,
+  stump: (c: string) =>
+    `<path d="M28 40 H72 V80 Q50 88 28 80 Z" fill="${c}"/><ellipse cx="50" cy="40" rx="22" ry="8" fill="#d9b27a"/><ellipse cx="50" cy="40" rx="12" ry="4" fill="none" stroke="#8a6a3a" stroke-width="2"/>`,
+  orb: (c: string) => `<circle cx="50" cy="46" r="28" fill="${c}"/><circle cx="40" cy="36" r="8" fill="#fff5"/><path d="M30 76 H70 L64 88 H36 Z" fill="#c9a24a"/>`,
+  star: (c: string) => `<path d="M50 12 L60 40 L90 40 L66 58 L75 88 L50 70 L25 88 L34 58 L10 40 L40 40 Z" fill="${c}"/>`,
+};
+type Shape = keyof typeof shape;
+const g = (s: Shape, c: string, x: number, y: number, k: number, r = 0) => `<g transform="translate(${x} ${y}) rotate(${r}) scale(${k}) translate(-50 -50)">${shape[s](c)}</g>`;
+
+const LIDS: Record<string, { name: string; bg: [string, string]; medal: string; ink: string; art: string }> = {
+  mensch: {
+    name: 'Mensch',
+    bg: ['#b3121f', '#4a050c'],
+    medal: '#f4e7c8',
+    ink: '#7a0c14',
+    art: g('pawn', '#e23b3b', -34, 10, 0.5, -8) + g('pawn', '#2f7de1', -11, 4, 0.58) + g('pawn', '#2bb24c', 14, 6, 0.55, 6) + g('pawn', '#f2c230', 36, 12, 0.48, 10),
+  },
+  stadtgold: {
+    name: 'Stadtgold',
+    bg: ['#1b3264', '#060b1c'],
+    medal: '#e8c46a',
+    ink: '#13244a',
+    art: g('house', '#13244a', -30, 8, 0.5) + g('house', '#2b4683', 0, -2, 0.7) + g('house', '#13244a', 30, 10, 0.45) + g('coin', '#f3d27a', 0, 34, 0.4),
+  },
+  farbblitz: {
+    name: 'Farbblitz',
+    bg: ['#17723f', '#062c17'],
+    medal: '#f7f3e6',
+    ink: '#0d4d29',
+    art: g('card', '#e23b3b', -26, 10, 0.58, -20) + g('card', '#f2c230', -9, 4, 0.6, -7) + g('card', '#2f7de1', 9, 4, 0.6, 7) + g('card', '#2bb24c', 26, 10, 0.58, 20) + g('bolt', '#ffd23f', 0, -6, 0.5),
+  },
+  hoppel: {
+    name: 'Hoppelstumpf',
+    bg: ['#7fb6e0', '#2f5a2c'],
+    medal: '#f6ecd4',
+    ink: '#4b3418',
+    art: g('stump', '#8a5a2b', -24, 14, 0.55) + g('rabbit', '#ffffff', 16, 2, 0.7) + g('acorn', '#c98a3c', 34, 30, 0.32),
+  },
+  orakel: {
+    name: 'Orakel',
+    bg: ['#3a1670', '#0d0320'],
+    medal: '#1c0c3a',
+    ink: '#e8c46a',
+    art: g('orb', '#7b2cff', 0, 4, 0.75) + g('star', '#e8c46a', -30, -22, 0.2) + g('star', '#e8c46a', 32, -14, 0.16) + g('star', '#e8c46a', 26, 30, 0.12),
+  },
+};
+
+const CX = 195;
+const CY = 300;
+const rays = Array.from({ length: 24 }, (_, i) => {
+  const a = (i * Math.PI) / 12;
+  const b = ((i + 0.5) * Math.PI) / 12;
+  return `<path d="M${CX} ${CY} L${CX + 900 * Math.cos(a)} ${CY + 900 * Math.sin(a)} L${CX + 900 * Math.cos(b)} ${CY + 900 * Math.sin(b)} Z"/>`;
+}).join('');
+
+function lidSvg(kind: string): string {
+  const L = LIDS[kind] ?? LIDS.mensch!;
+  const id = `lid-${kind}`;
+  const corners = [
+    [26, 26],
+    [364, 26],
+    [26, 818],
+    [364, 818],
+  ]
+    .map(([x, y]) => `<circle cx="${x}" cy="${y}" r="7" fill="url(#${id}-g)"/>`)
+    .join('');
+  return `<svg viewBox="0 0 390 844" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg">
+<defs>
+<radialGradient id="${id}-bg" cx="50%" cy="36%" r="80%"><stop offset="0" stop-color="${L.bg[0]}"/><stop offset="1" stop-color="${L.bg[1]}"/></radialGradient>
+<linearGradient id="${id}-g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f7dc8e"/><stop offset=".5" stop-color="#b8892f"/><stop offset="1" stop-color="#f2d07a"/></linearGradient>
+</defs>
+<rect width="390" height="844" fill="url(#${id}-bg)"/>
+<g fill="#fff" opacity=".05">${rays}</g>
+<rect x="14" y="14" width="362" height="816" rx="20" fill="none" stroke="url(#${id}-g)" stroke-width="5"/>
+<rect x="26" y="26" width="338" height="792" rx="14" fill="none" stroke="url(#${id}-g)" stroke-width="1.5" opacity=".8"/>
+${corners}
+<circle cx="${CX}" cy="${CY}" r="128" fill="url(#${id}-g)"/>
+<circle cx="${CX}" cy="${CY}" r="117" fill="${L.medal}"/>
+<circle cx="${CX}" cy="${CY}" r="105" fill="none" stroke="${L.ink}" stroke-opacity=".25" stroke-width="2" stroke-dasharray="4 6"/>
+<g transform="translate(${CX} ${CY}) scale(1.9)">${L.art}</g>
+<rect x="85" y="452" width="220" height="44" rx="9" fill="url(#${id}-g)"/>
+<rect x="91" y="458" width="208" height="32" rx="6" fill="none" stroke="#6b4710" stroke-opacity=".5" stroke-width="1"/>
+<text x="${CX}" y="483" text-anchor="middle" font-family="Georgia,serif" font-size="${L.name.length > 9 ? 22 : 26}" font-weight="700" fill="#2a1a05" letter-spacing="2">${L.name.toUpperCase()}</text>
+</svg>`;
+}
+
+/** the game-box lid behind the menus on phones */
+export function BoxLid({ kind }: { kind: string }) {
+  return <div key={kind} className="bd-lid" data-kind={kind} aria-hidden dangerouslySetInnerHTML={{ __html: lidSvg(kind) }} />;
+}
