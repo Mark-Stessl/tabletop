@@ -2,6 +2,13 @@
 
 Newest first. Big patches have their own block, small ones a single line.
 
+## `v1.22.0` · 2026-12-08 · Tabletop: Hintergrund passend zum Spiel
+
+- **Neu** · auf der Startseite liegt im Hintergrund das Brett des gewählten Spiels – Mensch, Stadtgold, Farbblitz, Hoppelstumpf oder der Orakel-Turm
+- **Neu** · bis die 3D-Szene bereit ist, zeigt jedes Spiel eine gezeichnete Version seines Tisches
+- **Überarbeitung** · alle Spiel-Symbole auf der Startseite sind gleich große, abgerundete Kacheln
+- **Überarbeitung** · Farbblitz-Ziehstapel sieht aus wie echte, leicht versetzte Karten statt wie ein Block
+
 ## `v1.21.0` · 2026-12-08 · Tabletop: Startseite lädt ohne Ruckeln
 
 - **Überarbeitung** · die Startseite zeigt sofort ein gezeichnetes Spielbrett, das langsam schwebt; das 3D-Brett lädt erst, wenn der Browser Zeit hat, und blendet weich darüber, sobald es flüssig läuft

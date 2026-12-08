@@ -1063,7 +1063,7 @@ export function HpScene(props: HpSceneProps) {
 }
 
 /** the stump in the play room, slowly circling: the backdrop of the Hoppelstumpf lobby */
-export function HpBoardPreview({ seats }: { seats?: string[] }) {
+export function HpBoardPreview({ seats, onReady }: { seats?: string[]; onReady?: () => void }) {
   const colors = seats?.length ? seats : ['#4f86c6', '#e0574a', '#e8b43a', '#5fae6b'];
   return (
     <Canvas shadows dpr={[1, 1.5]} camera={{ fov: 46, near: 0.03, far: 30, position: [0, 1.25, 1.05] }} gl={{ antialias: true }} style={{ width: '100%', height: '100%' }}>
@@ -1073,6 +1073,7 @@ export function HpBoardPreview({ seats }: { seats?: string[] }) {
       <Suspense fallback={null}>
         <Table />
         <PlayRoom seats={colors} />
+        <SceneReady onReady={onReady} />
       </Suspense>
     </Canvas>
   );

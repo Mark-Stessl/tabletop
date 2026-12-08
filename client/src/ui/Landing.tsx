@@ -25,12 +25,14 @@ interface Props {
   onCreate: (name: string, game: GameId) => void;
   onJoin: (code: string, name: string) => void;
   onDismissInvite: () => void;
+  /** the picked game, for the backdrop */
+  onGameChange?: (game: GameId) => void;
 }
 
 const NAME_MAX = 16;
 const GAME_KEY = 'tabletop.game';
 
-function loadGame(): GameId {
+export function loadGame(): GameId {
   try {
     const g = localStorage.getItem(GAME_KEY);
     return g === 'stadtgold' || g === 'farbblitz' || g === 'hoppel' || g === 'orakel' ? g : 'mensch';
@@ -58,10 +60,13 @@ export function Landing({
   onCreate,
   onJoin,
   onDismissInvite,
+  onGameChange,
 }: Props) {
   const [name, setName] = useState(loadName);
   const [code, setCode] = useState('');
   const [game, setGame] = useState<GameId>(loadGame);
+  // the backdrop behind the page shows the picked game
+  useEffect(() => onGameChange?.(game), [game, onGameChange]);
   const [nameError, setNameError] = useState(false);
   const nameRef = useRef<HTMLInputElement>(null);
   const trimmed = name.trim();

@@ -9,7 +9,7 @@ import { SceneReady } from '../SceneReady';
 import { Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { Canvas, useFrame, useThree, type ThreeEvent } from '@react-three/fiber';
-import { Html, useGLTF } from '@react-three/drei';
+import { Html, OrbitControls, useGLTF } from '@react-three/drei';
 import { farbblitz } from '@tabletop/shared';
 import { tableGeometry, tableMaterials } from './tableLook';
 import modelUrl from './models/farbblitz.glb?url';
@@ -491,6 +491,12 @@ function Opponent({ p, k, n, current, shown }: { p: farbblitz.ViewPlayer; k: num
 
 // ---------- piles ----------
 const pileSide = new THREE.MeshStandardMaterial({ color: '#efe9de', roughness: 0.8 });
+/** every other little bundle of cards a shade darker, so the edges read as single cards */
+const pileSideDark = new THREE.MeshStandardMaterial({ color: '#d9d1c2', roughness: 0.85 });
+/** cards per bundle in the drawn pile */
+const PILE_BUNDLE = 3;
+/** a hand-squared pile: each bundle a little shifted and turned (fixed per height, so it never jitters) */
+const bundleJitter = (i: number): [number, number, number] => [Math.sin(i * 12.9898) * 0.0011, Math.sin(i * 78.233) * 0.0009, Math.sin(i * 37.719) * 0.03];
 /** the pile's top face: the card under the lifted top card shows the cover too */
 let pileCap: THREE.MeshStandardMaterial | null = null;
 const pileCapMat = () => (pileCap ??= new THREE.MeshStandardMaterial({ map: backTexture(), roughness: 0.5 }));
@@ -516,8 +522,11 @@ const glintTex = (() => {
 function DrawPile({ count, canDraw, onDraw }: { count: number; canDraw: boolean; onDraw: () => void }) {
   const h = Math.max(0.001, count * 0.00028);
   const top = useMemo(() => new THREE.MeshStandardMaterial({ map: backTexture(), emissiveMap: backTexture(), roughness: 0.5, emissive: '#ffffff', emissiveIntensity: 0 }), []);
-  // a block in the card's own rounded outline, lying flat (shape y -> -z, extruded up)
-  const geo = useMemo(() => cardUv(new THREE.ExtrudeGeometry(cardShape, { depth: h, bevelEnabled: false, curveSegments: 12 })), [h]);
+  // the pile is bundles of a few cards in the card's own rounded outline (shape y -> -z, extruded up),
+  // each a touch thinner than its slot so a fine line shows between them, and a little out of line
+  const bundles = Math.max(1, Math.ceil(count / PILE_BUNDLE));
+  const bh = h / bundles;
+  const geo = useMemo(() => cardUv(new THREE.ExtrudeGeometry(cardShape, { depth: bh * 0.86, bevelEnabled: false, curveSegments: 12 })), [bh]);
   useEffect(() => () => geo.dispose(), [geo]);
   const lift = useRef<THREE.Group>(null);
   const glint = useMemo(() => {
@@ -543,7 +552,14 @@ function DrawPile({ count, canDraw, onDraw }: { count: number; canDraw: boolean;
   if (count === 0) return null;
   return (
     <group position={DRAW_POS} rotation={[0, PILE_YAW, 0]} scale={PILE_S}>
-      <mesh geometry={geo} rotation={[-Math.PI / 2, 0, 0]} material={[pileCapMat(), pileSide]} castShadow receiveShadow />
+      {Array.from({ length: bundles }, (_, i) => {
+        const [dx, dz, r] = bundleJitter(i);
+        return (
+          <group key={i} position={[dx, i * bh, dz]} rotation={[0, r, 0]}>
+            <mesh geometry={geo} rotation={[-Math.PI / 2, 0, 0]} material={[pileCapMat(), i % 2 ? pileSideDark : pileSide]} castShadow={i === 0} receiveShadow />
+          </group>
+        );
+      })}
       {/* the top card on its own, so it can blink and lift */}
       <group ref={lift}>
       <mesh
@@ -1221,6 +1237,25 @@ export function FbScene(props: FbSceneProps) {
       <div ref={setHost} className="fb-overlay" />
       {host && <SceneCanvas {...props} />}
     </div>
+  );
+}
+
+/** the living-room table, slowly circling: the landing and lobby backdrop */
+export function FbBoardPreview({ onReady }: { onReady?: () => void }) {
+  const seats = ['#e0413a', '#f2b51d', '#2f9e5b', '#2f6fd6'];
+  harshDeck = false;
+  return (
+    <Canvas shadows dpr={[1, 1.5]} camera={{ fov: 50, near: 0.05, far: 30, position: [0, 1.45, 1.25] }} gl={{ antialias: true }} style={{ width: '100%', height: '100%', pointerEvents: 'none' }}>
+      <color attach="background" args={['#1c1411']} />
+      <OrbitControls target={[0, 0.72, 0]} enableZoom={false} enablePan={false} enableRotate={false} autoRotate autoRotateSpeed={0.35} />
+      <Lights />
+      <Suspense fallback={null}>
+        <Table />
+        <LivingRoom seats={seats} />
+        <DrawPile count={60} canDraw={false} onDraw={() => {}} />
+        <SceneReady onReady={onReady} />
+      </Suspense>
+    </Canvas>
   );
 }
 

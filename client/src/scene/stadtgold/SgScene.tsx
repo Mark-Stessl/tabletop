@@ -325,7 +325,7 @@ function previewTruth(): Truth {
 }
 
 /** Decorative, non-interactive, slowly rotating board for menus. */
-export function SgBoardPreview({ lang = 'de' }: { lang?: 'de' | 'en' } = {}) {
+export function SgBoardPreview({ lang = 'de', onReady }: { lang?: 'de' | 'en'; onReady?: () => void } = {}) {
   const animator = useMemo(() => {
     const a = new SgAnimator();
     a.setTruth(previewTruth(), true);
@@ -352,6 +352,9 @@ export function SgBoardPreview({ lang = 'de' }: { lang?: 'de' | 'en' } = {}) {
       <SgTokens animator={animator} players={PREVIEW_PLAYERS} />
       <SgDice animator={animator} />
       <SgCamera azimuth={-Math.PI / 5} interactive={false} autoRotate />
+      <Suspense fallback={null}>
+        <SceneReady onReady={onReady} />
+      </Suspense>
     </Canvas>
   );
 }

@@ -60,11 +60,134 @@ const PAWNS: { color: string; c: number; r: number }[] = [
   { color: '#d84a3c', c: 1, r: 1 },
 ];
 
-export function BackdropBoard() {
-  const size = PAD * 2 + CELL * N;
+const SIZE = PAD * 2 + CELL * N;
+const MID = SIZE / 2;
+const ring = (n: number, r: number, start = 0) => Array.from({ length: n }, (_, i) => [MID + Math.cos(start + (i / n) * Math.PI * 2) * r, MID + Math.sin(start + (i / n) * Math.PI * 2) * r] as const);
+
+/** the drawn stand-in for each game's 3D backdrop, under the same blur */
+export function BackdropBoard({ kind = 'mensch' }: { kind?: string }) {
   return (
-    <div className="bd-board" aria-hidden>
-      <svg viewBox={`0 0 ${size} ${size}`} className="bd-board__svg">
+    <div className="bd-board" data-kind={kind} aria-hidden>
+      <svg key={kind} viewBox={`0 0 ${SIZE} ${SIZE}`} className="bd-board__svg">
+        {kind === 'stadtgold' ? <CityBoard /> : kind === 'farbblitz' ? <CardTable /> : kind === 'hoppel' ? <Stump /> : kind === 'orakel' ? <StarTable /> : <RaceBoard />}
+      </svg>
+    </div>
+  );
+}
+
+/** Stadtgold: a square board, coloured street strips round the edge, a green park with houses in the middle */
+function CityBoard() {
+  const cols = ['#8a5a3c', '#7fb3d9', '#c9579a', '#e58a3a', '#d84a3c', '#e8c23a', '#4c9a5c', '#3f5fb4'];
+  const side = 9;
+  const cell = (SIZE - 80) / (side + 2 * 1.4);
+  const corner = cell * 1.4;
+  const strips: { x: number; y: number; w: number; h: number; c: string }[] = [];
+  for (let s = 0; s < 4; s++)
+    for (let i = 0; i < side; i++) {
+      const c = cols[(s * 2 + Math.floor(i / 4.5)) % cols.length]!;
+      const o = 40 + corner + i * cell;
+      if (s === 0) strips.push({ x: o, y: 40 + corner - 22, w: cell - 4, h: 20, c });
+      if (s === 1) strips.push({ x: SIZE - 40 - corner + 2, y: o, w: 20, h: cell - 4, c });
+      if (s === 2) strips.push({ x: o, y: SIZE - 40 - corner + 2, w: cell - 4, h: 20, c });
+      if (s === 3) strips.push({ x: 40 + corner - 22, y: o, w: 20, h: cell - 4, c });
+    }
+  return (
+    <>
+      <rect x="8" y="16" width={SIZE - 16} height={SIZE - 16} rx="20" fill="#000" opacity="0.35" />
+      <rect x="0" y="0" width={SIZE} height={SIZE} rx="20" fill="#e9e2cc" />
+      <rect x={40 + corner} y={40 + corner} width={SIZE - 80 - corner * 2} height={SIZE - 80 - corner * 2} fill="#5e9c5a" />
+      {strips.map((s, i) => (
+        <rect key={i} x={s.x} y={s.y} width={s.w} height={s.h} fill={s.c} />
+      ))}
+      {ring(10, 170, 0.3).map(([x, y], i) => (
+        <rect key={i} x={x - 26} y={y - 26} width="52" height="52" rx="6" fill={i % 3 ? '#f0e6cf' : '#d9b77a'} stroke="#6b5338" strokeWidth="3" />
+      ))}
+      <circle cx={MID} cy={MID} r="70" fill="#e8b43a" stroke="#8a6420" strokeWidth="6" />
+    </>
+  );
+}
+
+/** Farbblitz: a round green felt table with a wooden rim, the two piles and fans of cards at the seats */
+function CardTable() {
+  const seats = ['#e0413a', '#f2b51d', '#2f9e5b', '#2f6fd6'];
+  return (
+    <>
+      <circle cx={MID + 10} cy={MID + 18} r="440" fill="#000" opacity="0.35" />
+      <circle cx={MID} cy={MID} r="440" fill="#6b4126" />
+      <circle cx={MID} cy={MID} r="400" fill="#2f7a4a" />
+      <circle cx={MID} cy={MID} r="300" fill="none" stroke="#3f9160" strokeWidth="10" strokeDasharray="40 30" />
+      {[0, 1, 2, 3, 4].map((i) => (
+        <rect key={i} x={MID - 150 + i * 2} y={MID - 90 - i * 3} width="110" height="160" rx="12" fill="#232042" stroke="#fbf8f2" strokeWidth="8" />
+      ))}
+      <rect x={MID + 30} y={MID - 80} width="110" height="160" rx="12" fill="#e0413a" stroke="#fbf8f2" strokeWidth="8" transform={`rotate(12 ${MID + 85} ${MID})`} />
+      {ring(4, 330, Math.PI / 2).map(([x, y], k) => (
+        <g key={k} transform={`translate(${x} ${y}) rotate(${(k * 90 + 180) % 360})`}>
+          {[-2, -1, 0, 1, 2].map((j) => (
+            <rect key={j} x="-30" y="-46" width="60" height="88" rx="8" fill={j === 0 ? seats[k] : '#232042'} stroke="#fbf8f2" strokeWidth="5" transform={`rotate(${j * 12}) translate(0 -14)`} />
+          ))}
+        </g>
+      ))}
+    </>
+  );
+}
+
+/** Hoppelstumpf: a tree stump with year rings, a spiral path of coloured stones and the rabbits */
+function Stump() {
+  const path = Array.from({ length: 30 }, (_, i) => {
+    const a = i * 0.55;
+    const r = 380 - i * 10.5;
+    return [MID + Math.cos(a) * r, MID + Math.sin(a) * r] as const;
+  });
+  const cols = ['#4f86c6', '#e0574a', '#e8b43a', '#5fae6b'];
+  return (
+    <>
+      <circle cx={MID + 12} cy={MID + 20} r="440" fill="#000" opacity="0.3" />
+      <circle cx={MID} cy={MID} r="440" fill="#6b4a2c" />
+      {[400, 330, 260, 190, 120].map((r, i) => (
+        <circle key={r} cx={MID} cy={MID} r={r} fill={i % 2 ? '#c99a62' : '#d8ae74'} />
+      ))}
+      {path.map(([x, y], i) => (
+        <circle key={i} cx={x} cy={y} r="24" fill={i % 6 === 5 ? '#e8b43a' : '#f4ead6'} stroke="#7a5532" strokeWidth="4" />
+      ))}
+      {[3, 9, 15, 21].map((i, k) => (
+        <g key={k}>
+          <ellipse cx={path[i]![0] - 10} cy={path[i]![1] - 34} rx="8" ry="22" fill={cols[k]} />
+          <ellipse cx={path[i]![0] + 10} cy={path[i]![1] - 34} rx="8" ry="22" fill={cols[k]} />
+          <circle cx={path[i]![0]} cy={path[i]![1]} r="24" fill={cols[k]} />
+        </g>
+      ))}
+      <circle cx={MID} cy={MID} r="46" fill="#e8b43a" stroke="#8a6420" strokeWidth="6" />
+    </>
+  );
+}
+
+/** Orakel: a round slate table with a gold ring, candles round it and the deck in the middle */
+function StarTable() {
+  return (
+    <>
+      <circle cx={MID + 10} cy={MID + 18} r="420" fill="#000" opacity="0.4" />
+      <circle cx={MID} cy={MID} r="420" fill="#2a2f45" />
+      <circle cx={MID} cy={MID} r="380" fill="#363c58" />
+      <circle cx={MID} cy={MID} r="330" fill="none" stroke="#d8b46a" strokeWidth="5" />
+      <circle cx={MID} cy={MID} r="300" fill="none" stroke="#d8b46a" strokeWidth="2" strokeDasharray="6 14" />
+      <path d={`M${MID} ${MID - 220}L${MID + 60} ${MID - 60}L${MID + 220} ${MID}L${MID + 60} ${MID + 60}L${MID} ${MID + 220}L${MID - 60} ${MID + 60}L${MID - 220} ${MID}L${MID - 60} ${MID - 60}Z`} fill="none" stroke="#d8b46a" strokeWidth="3" opacity="0.7" />
+      {ring(12, 400).map(([x, y], i) => (
+        <g key={i}>
+          <circle cx={x} cy={y} r="60" fill="#ffb757" opacity="0.18" />
+          <circle cx={x} cy={y} r="18" fill="#f3e6c8" />
+          <circle cx={x} cy={y} r="8" fill="#ffd27a" />
+        </g>
+      ))}
+      <rect x={MID - 50} y={MID - 70} width="100" height="140" rx="10" fill="#1b2b5e" stroke="#d6b169" strokeWidth="6" />
+    </>
+  );
+}
+
+/** Mensch ärgere dich nicht: the cross-shaped race board */
+function RaceBoard() {
+  const size = SIZE;
+  return (
+    <>
         <defs>
           <radialGradient id="bd-pawn" cx="35%" cy="30%" r="70%">
             <stop offset="0%" stopColor="#fff" stopOpacity="0.55" />
@@ -92,7 +215,6 @@ export function BackdropBoard() {
             <circle cx={at(p.c)} cy={at(p.r)} r={CELL * 0.27} fill="url(#bd-pawn)" />
           </g>
         ))}
-      </svg>
-    </div>
+    </>
   );
 }

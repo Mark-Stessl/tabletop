@@ -3,15 +3,16 @@ import { AnimatePresence, MotionConfig, motion } from 'motion/react';
 import { Toaster, toast } from 'sonner';
 import { useRoom } from './net/useRoom';
 import { getUrlRoom, setUrlRoom } from './net/session';
-import { Landing } from './ui/Landing';
+import { Landing, loadGame } from './ui/Landing';
 import { Lobby } from './ui/Lobby';
 import { Game } from './ui/Game';
-import { LazyBoardPreview, LazyHpBoardPreview } from './ui/LazyScene';
+import { LazyBackdrop, type BackdropKind } from './ui/LazyScene';
 import { BackdropBoard, useIdleMount } from './ui/BackdropBoard';
+import type { GameId } from '@tabletop/shared';
 import { ConnectionBanner } from './ui/ConnectionBanner';
 import { SgLobby } from './ui/stadtgold/SgLobby';
 import { SgGame } from './ui/stadtgold/SgGame';
-import { LazySgBoardPreview } from './ui/stadtgold/LazySgScene';
+
 import { FbLobby } from './ui/farbblitz/FbLobby';
 import { FbGame } from './ui/farbblitz/FbGame';
 import { HpLobby } from './ui/hoppel/HpLobby';
@@ -81,7 +82,17 @@ export function App() {
   const showBackdrop = screen !== 'game' && screen !== 'sgGame' && screen !== 'fbGame' && screen !== 'hpGame' && screen !== 'orGame' && screen !== 'orLobby';
   // the 3D board waits until the page is idle; a drawn board shows meanwhile (and on weak devices)
   const idle = useIdleMount();
-  const [board3d, setBoard3d] = useState(false);
+  // the backdrop shows the game picked on the landing page, or the game of the lobby
+  const [landingGame, setLandingGame] = useState<GameId>(loadGame);
+  const kind: BackdropKind = screen === 'landing' ? landingGame : screen === 'hpLobby' ? 'hoppel' : screen === 'sgLobby' ? 'stadtgold' : screen === 'fbLobby' ? 'farbblitz' : 'mensch';
+  // quick clicking through the games only redraws the drawing; the 3D scene follows once you stop
+  const [kind3d, setKind3d] = useState<BackdropKind>(kind);
+  useEffect(() => {
+    const id = setTimeout(() => setKind3d(kind), 450);
+    return () => clearTimeout(id);
+  }, [kind]);
+  const [ready3d, setReady3d] = useState<BackdropKind | null>(null);
+  const board3d = ready3d === kind && kind3d === kind;
   const leave = () => {
     r.leave();
     setInvite(null);
@@ -92,8 +103,16 @@ export function App() {
       <div className="app" data-screen={screen}>
         <div className="backdrop" data-visible={showBackdrop || undefined} data-3d={board3d || undefined} aria-hidden>
           <div className="backdrop__board">
-            {showBackdrop && screen !== 'hpLobby' && screen !== 'sgLobby' && <BackdropBoard />}
-            {showBackdrop && idle && (screen === 'hpLobby' ? <LazyHpBoardPreview seats={r.hp?.seats.map((s) => s.color)} /> : screen === 'sgLobby' ? <LazySgBoardPreview /> : <LazyBoardPreview players={r.state?.players.map((p) => p.color)} onReady={() => setBoard3d(true)} />)}
+            {showBackdrop && <BackdropBoard kind={kind} />}
+            {showBackdrop && idle && (
+              <LazyBackdrop
+                key={kind3d}
+                kind={kind3d}
+                players={r.state?.players.map((p) => p.color)}
+                seats={r.hp?.seats.map((s) => s.color)}
+                onReady={() => setReady3d(kind3d)}
+              />
+            )}
           </div>
           <div className="backdrop__veil" />
         </div>
@@ -124,6 +143,7 @@ export function App() {
                 onCreate={r.create}
                 onJoin={r.join}
                 onDismissInvite={() => setInvite(null)}
+                onGameChange={setLandingGame}
               />
             </motion.div>
           )}

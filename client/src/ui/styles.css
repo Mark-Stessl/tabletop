@@ -13856,3 +13856,64 @@ p {
     animation: none;
   }
 }
+
+/* each game's drawn backdrop: its own table colour, cross-fading in when the pick changes */
+.bd-board[data-kind='stadtgold'] {
+  background: radial-gradient(90% 70% at 60% 45%, #5d6b4a 0%, #3e4a33 45%, #20261a 100%);
+}
+.bd-board[data-kind='farbblitz'] {
+  background: radial-gradient(90% 70% at 60% 45%, #4a3328 0%, #2e1f18 50%, #140d0a 100%);
+}
+.bd-board[data-kind='hoppel'] {
+  background: radial-gradient(90% 70% at 60% 45%, #7fae6a 0%, #4f7d45 50%, #24401f 100%);
+}
+.bd-board[data-kind='orakel'] {
+  background: radial-gradient(90% 70% at 60% 45%, #26305e 0%, #141a3a 50%, #070a1a 100%);
+}
+.bd-board {
+  transition: opacity 1.2s var(--ease-out), background 0.6s ease;
+}
+.bd-board__svg {
+  animation:
+    bd-in 0.6s var(--ease-out) both,
+    bd-drift 40s ease-in-out 0.6s infinite alternate;
+}
+@keyframes bd-in {
+  from {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .bd-board__svg {
+    animation: none;
+  }
+}
+
+/* landing: every game icon the same rounded tile, same size, same rim; only the colours differ */
+.games--three .game-card__title--sg > span:first-child,
+.games--three .game-card--hp .hp-logo,
+.games--three .game-card--or .or-logo {
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  border-radius: 12px;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.25),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.14),
+    0 0 0 1.5px rgba(255, 236, 210, 0.22),
+    0 8px 18px -8px rgba(0, 0, 0, 0.7);
+}
+.games--three .game-card__title--sg > span:first-child > svg {
+  width: 56%;
+  height: 56%;
+}
+@media (max-width: 640px) {
+  .games--three .game-card__title--sg > span:first-child,
+  .games--three .game-card--hp .hp-logo,
+  .games--three .game-card--or .or-logo {
+    width: 36px;
+    height: 36px;
+    border-radius: 10px;
+  }
+}

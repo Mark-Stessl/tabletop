@@ -73,6 +73,26 @@ export function OrScene(props: OrSceneProps) {
   );
 }
 
+const PREVIEW_PLAYERS: OrScenePlayer[] = ['aries', 'leo', 'libra', 'pisces'].map((sign, i) => ({ id: `p${i}`, name: '', sign, count: 0 }));
+
+/** the star tower, slowly circling the table: the landing backdrop */
+export function OrBoardPreview({ onReady }: { onReady?: () => void }) {
+  return (
+    <Canvas shadows dpr={[1, 1.5]} camera={{ fov: 46, near: 0.03, far: 40, position: [0, 1.7, 1.7] }} gl={{ antialias: true }} style={{ width: '100%', height: '100%', pointerEvents: 'none' }}>
+      <color attach="background" args={['#0b1024']} />
+      <OrbitControls target={[0, TABLE_Y, 0]} enableZoom={false} enablePan={false} enableRotate={false} autoRotate autoRotateSpeed={0.35} />
+      <Lights />
+      <Suspense fallback={null}>
+        <Room />
+        <Table players={PREVIEW_PLAYERS} meIdx={0} current={-1} dealer={0} />
+        <Chairs n={PREVIEW_PLAYERS.length} meIdx={0} />
+        <Deck players={4} round={1} trumpCard={null} dealKey={0} />
+        <SceneReady onReady={onReady} />
+      </Suspense>
+    </Canvas>
+  );
+}
+
 /** a phone held upright sees the table from higher up and further back */
 function CameraRig() {
   const { camera, size } = useThree();
