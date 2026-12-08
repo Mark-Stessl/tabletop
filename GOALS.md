@@ -8,6 +8,10 @@ room with its own look, smooth enough to play every day. All games and looks are
 
 Finished work, what we learned and which mistakes we fixed: [DONE.md](DONE.md). When something here is done, move it there.
 
+## General
+
+- [ ] Tailwind CSS (v4, Vite plugin) for new UI, so shadcn/ui components can be used; today everything is hand-written CSS in `client/src/ui/styles.css` (~13,600 lines). Move old screens over bit by bit, not all at once
+
 ## To do
 
 - [ ] Orakel: play the blind first round, the new bid minimum and the candle lobby on the deployed site (Mark)

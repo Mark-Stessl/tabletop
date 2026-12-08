@@ -2,6 +2,8 @@
 
 Newest first. Big patches have their own block, small ones a single line.
 
+- `v1.19.1` · 2026-12-08 · Orakel: **Fix** · die Regeln lassen sich wieder scrollen (Verstanden war abgeschnitten) und haben oben rechts ein X zum Schließen
+
 ## `v1.19.0` · 2026-12-08 · Orakel: Zauberklänge und Sternturm-Walzer
 
 - **Neu** · eigene Musik für Orakel – ein geheimnisvoller Walzer in e-Moll mit Harfe, Streichern und Celesta-Melodie mit Echo

@@ -566,6 +566,11 @@ function OrRules({ onClose }: { onClose: () => void }) {
   return (
     <motion.div className="or-rules" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={onClose}>
       <motion.div className="or-rules__card" initial={{ y: 16, scale: 0.97 }} animate={{ y: 0, scale: 1 }} exit={{ y: 10, opacity: 0 }} transition={{ duration: 0.25, ease: EASE_OUT }} onClick={(e) => e.stopPropagation()} role="dialog" aria-label="Spielregeln">
+        <button className="orr__close" onClick={onClose} aria-label="Regeln schließen" title="Schließen">
+          <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden>
+            <path d="M6 6l12 12M18 6L6 18" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" />
+          </svg>
+        </button>
         <header className="orr__head">
           <span className="orr__orb" aria-hidden>
             <OrakelOrb />
