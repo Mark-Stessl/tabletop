@@ -14379,8 +14379,7 @@ p {
    gold-trimmed game pieces. Gold rim, enamel face in the game's colour, an engraved line,
    and a press that sinks the token into the table.
    ===================================================================================== */
-.tk,
-.tk-code {
+.tk {
   --tk-gold: linear-gradient(160deg, #fff1b8 0%, #f2c75a 22%, #a87418 52%, #f6d77a 78%, #b98420 100%);
   --tk-gold-flat: #c9962f;
   --tk-edge: #6b4710;
@@ -14388,13 +14387,11 @@ p {
   --tk-face-2: #870c16;
   --tk-ink: #fff4dc;
 }
-[data-game='stadtgold'].tk,
-.tk-code[data-game='stadtgold'] {
+[data-game='stadtgold'].tk {
   --tk-face-1: #24407c;
   --tk-face-2: #0c1736;
 }
-[data-game='farbblitz'].tk,
-.tk-code[data-game='farbblitz'] {
+[data-game='farbblitz'].tk {
   --tk-face-1: #21944f;
   --tk-face-2: #0b4424;
 }
@@ -14402,13 +14399,11 @@ p {
   --tk-face-1: #8f1414;
   --tk-face-2: #2a0606;
 }
-[data-game='hoppel'].tk,
-.tk-code[data-game='hoppel'] {
+[data-game='hoppel'].tk {
   --tk-face-1: #5c9a45;
   --tk-face-2: #2a5420;
 }
-[data-game='orakel'].tk,
-.tk-code[data-game='orakel'] {
+[data-game='orakel'].tk {
   --tk-face-1: #6a2fc4;
   --tk-face-2: #23094f;
 }
@@ -14462,179 +14457,6 @@ p {
 .tk:focus-visible {
   outline: 2px solid #ffe08a;
   outline-offset: 4px;
-}
-
-/* ---- Zurück ---- */
-.tk-back {
-  height: 40px;
-  gap: 8px;
-  padding: 0 15px 0 4px;
-  font-size: 14px;
-  font-weight: 700;
-  letter-spacing: 0.02em;
-  white-space: nowrap;
-  text-shadow: 0 1px 0 rgba(0, 0, 0, 0.45);
-}
-.tk-back::before {
-  inset: 2px;
-}
-.tk-back__coin {
-  display: grid;
-  place-items: center;
-  width: 30px;
-  height: 30px;
-  border-radius: 50%;
-  background: var(--tk-gold);
-  color: #3a2600;
-  box-shadow:
-    inset 0 0 0 1.5px rgba(255, 245, 210, 0.7),
-    inset 0 -2px 3px rgba(90, 55, 0, 0.45),
-    0 1px 2px rgba(0, 0, 0, 0.4);
-  transition: transform 220ms var(--ease-out);
-}
-.tk-back__coin svg {
-  width: 16px;
-  height: 16px;
-}
-@media (hover: hover) {
-  .tk-back:hover .tk-back__coin {
-    transform: rotate(-12deg);
-  }
-}
-@media (max-width: 360px) {
-  .tk-back__text {
-    display: none;
-  }
-  .tk-back {
-    padding: 0 4px;
-  }
-}
-
-/* ---- the room code ---- */
-.tk-code {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  margin-inline: auto;
-  padding-top: 11px;
-}
-.tk-code__ribbon {
-  position: relative;
-  z-index: 1;
-  margin-bottom: -11px;
-  padding: 3px 14px 4px;
-  border-radius: 6px;
-  background: var(--tk-gold);
-  color: #3a2600;
-  font-family: var(--font-display);
-  font-size: 11px;
-  font-weight: 800;
-  letter-spacing: 0.22em;
-  text-transform: uppercase;
-  box-shadow: inset 0 0 0 1px rgba(255, 245, 210, 0.6), 0 3px 6px -2px rgba(0, 0, 0, 0.6);
-}
-.tk-code__plate {
-  display: flex;
-  gap: 9px;
-  padding: 18px 16px 14px;
-  border: 2px solid transparent;
-  border-radius: 20px;
-  background:
-    radial-gradient(120% 120% at 50% 0%, rgba(255, 255, 255, 0.1), transparent 60%) padding-box,
-    linear-gradient(180deg, #2a1c0c, #140c04) padding-box,
-    var(--tk-gold) border-box;
-  box-shadow:
-    inset 0 0 0 3px rgba(0, 0, 0, 0.25),
-    inset 0 0 0 4px rgba(255, 220, 140, 0.18),
-    0 5px 0 var(--tk-edge),
-    0 18px 32px -14px rgba(0, 0, 0, 0.8);
-  perspective: 500px;
-}
-.tk-code__coin {
-  position: relative;
-  display: grid;
-  place-items: center;
-  width: 50px;
-  height: 50px;
-  border-radius: 50%;
-  border: 3px solid transparent;
-  background:
-    radial-gradient(80% 80% at 35% 28%, color-mix(in srgb, var(--tk-face-1) 60%, #fff) 0%, var(--tk-face-1) 38%, var(--tk-face-2) 100%) padding-box,
-    var(--tk-gold) border-box;
-  rotate: var(--tilt);
-  box-shadow:
-    inset 0 0 0 2px rgba(0, 0, 0, 0.18),
-    inset 0 -4px 6px rgba(0, 0, 0, 0.35),
-    0 3px 0 var(--tk-edge),
-    0 8px 14px -6px rgba(0, 0, 0, 0.7);
-  transition: translate 200ms var(--ease-out), rotate 200ms var(--ease-out);
-}
-/* engraved ring on each coin */
-.tk-code__coin::after {
-  content: '';
-  position: absolute;
-  inset: 4px;
-  border-radius: 50%;
-  border: 1px dotted rgba(255, 226, 150, 0.55);
-}
-.tk-code__coin b {
-  position: relative;
-  font-family: var(--font-display);
-  font-size: 26px;
-  font-weight: 800;
-  line-height: 1;
-  color: var(--tk-ink);
-  text-shadow:
-    0 -1px 0 rgba(0, 0, 0, 0.55),
-    0 1px 0 rgba(255, 255, 255, 0.35);
-}
-@media (hover: hover) {
-  .tk-code__coin:hover {
-    translate: 0 -3px;
-    rotate: 0deg;
-  }
-}
-@media (max-width: 420px) {
-  .tk-code__plate {
-    gap: 7px;
-    padding: 17px 12px 12px;
-  }
-  .tk-code__coin {
-    width: 44px;
-    height: 44px;
-  }
-  .tk-code__coin b {
-    font-size: 22px;
-  }
-}
-/* Stadtgold: the code sits in a slim bar, so the plate gets small and the ribbon stands to its left */
-.sgl__code-wrap .tk-code {
-  flex-direction: row;
-  padding-top: 0;
-  margin: 0;
-  gap: 0;
-}
-.sgl__code-wrap .tk-code__ribbon {
-  margin: 0 -6px 0 0;
-  writing-mode: vertical-rl;
-  rotate: 180deg;
-  padding: 8px 3px;
-  font-size: 9px;
-  letter-spacing: 0.16em;
-}
-.sgl__code-wrap .tk-code__plate {
-  gap: 5px;
-  padding: 6px 9px;
-  border-radius: 14px;
-}
-.sgl__code-wrap .tk-code__coin {
-  width: 34px;
-  height: 34px;
-  border-width: 2px;
-}
-.sgl__code-wrap .tk-code__coin b {
-  font-size: 17px;
 }
 
 /* ---- the start button ---- */
@@ -14757,9 +14579,7 @@ p {
 
 @media (prefers-reduced-motion: reduce) {
   .tk,
-  .tk-back__coin,
-  .tk-start__medal,
-  .tk-code__coin {
+  .tk-start__medal {
     transition: none;
   }
   .tk-start[data-ready] .tk-start__gleam {
@@ -14820,8 +14640,4 @@ p {
     flex: 1 1 100%;
     width: 100%;
   }
-}
-/* light coin faces (yellow) keep their letter readable */
-.tk-code__coin b {
-  -webkit-text-stroke: 0.6px rgba(40, 20, 0, 0.45);
 }

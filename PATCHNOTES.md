@@ -2,6 +2,14 @@
 
 Newest first. Big patches have their own block, small ones a single line.
 
+## `v1.28.0` · 2026-12-08 · Alle: Neue Sonnenkarten, größere Stiche, ruhigere Kamera
+
+- **Neu** · Orakel: die gelben Sonnenkarten 1–13 sind neu gezeichnet und füllen die ganze Karte
+- **Fix** · Orakel: Karten im Stich liegen größer auf dem Tisch und zeigen alle zu dir, die Trumpfkarte ist größer
+- **Fix** · Mensch: das Brett zuckt nicht mehr, wenn man von oben schaut; auf dem Handy lässt sich doppelt so nah heranzoomen
+- **Fix** · Lobbys: Zurück und Raumcode wieder im alten Design, der neue Start-Knopf bleibt
+- **Fix** · Handy-Hintergrund: HOPPELSTUMPF passt auf das Schild
+
 ## `v1.27.0` · 2026-12-08 · Alle: Spieleschachtel und Gold-Spielsteine
 
 - **Neu** · Auf dem Handy liegt hinter den Menüs der Deckel der Spieleschachtel – Goldrahmen, Medaillon mit den Figuren, ab und zu ein Glanz – statt eines 3D-Bretts

@@ -11,7 +11,7 @@ import { roomLink } from '../../net/session';
 import { SoundToggle } from '../../audio/SoundToggle';
 import { play } from '../../audio/sound';
 import { copyText, DoorIcon, EASE_OUT, HostChip, LinkIcon, PlusIcon } from '../common';
-import { TokenBack, TokenCode, TokenStart } from '../tokens';
+import { TokenStart } from '../tokens';
 import { SettingsForm } from './SettingsForm';
 
 const CharacterStage = lazy(() => import('./CharacterStage'));
@@ -100,7 +100,9 @@ export function SgLobby({ room, seats, settings, playerId, isHost, hostTab, onPi
   return (
     <div className="lobby sg-lobby sgl">
       <div className="lobby__top sg-lobby__top">
-        <TokenBack game="stadtgold" onClick={onLeave} />
+        <button className="btn btn--ghost btn--sm" onClick={onLeave}>
+          <DoorIcon size={15} /> Zurück<span className="lobby__back-more"> zur Spieleauswahl</span>
+        </button>
         <div className="lobby__top-end">
           {hostTab && <HostChip />}
           <SoundToggle />
@@ -138,7 +140,12 @@ export function SgLobby({ room, seats, settings, playerId, isHost, hostTab, onPi
 
         <div className="sgl__bar">
           <div className="sgl__code-wrap">
-            <TokenCode game="stadtgold" code={room.code} />
+            <span className="sgl__label">Raumcode</span>
+            <div className="sgl__code" aria-label={`Raumcode ${room.code.split('').join(' ')}`}>
+              {room.code.split('').map((ch, i) => (
+                <span key={i}>{ch}</span>
+              ))}
+            </div>
             <button className="sgl__btn" onClick={copyLink} title="Einladungslink kopieren">
               <LinkIcon size={15} /> Link
             </button>

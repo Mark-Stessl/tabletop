@@ -42,6 +42,9 @@ const TABLE_Y = 0.75;
 const CARD_W = 0.064;
 const CARD_H = 0.09;
 const TOP = TABLE_Y + 0.0021;
+/** cards in the trick are bigger than the deck and hands, and all face me, so they read from any seat */
+const TRICK_SCALE = 1.65;
+const TRICK_R = 0.2;
 
 /** seat angle: me in front (towards the camera), the next player to my left */
 const seatAngle = (i: number, meIdx: number, n: number) => ((i - meIdx + n) % n) / n * Math.PI * 2;
@@ -280,10 +283,12 @@ function Trick({ players, meIdx, trick }: { players: OrScenePlayer[]; meIdx: num
         const i = players.findIndex((x) => x.id === p.player);
         const a = seatAngle(i, meIdx, n);
         const from = seatPos(a, 0.72).setY(TOP + 0.08);
-        const to = seatPos(a, 0.17).setY(TOP + 0.0006 * (k + 1));
+        const to = seatPos(a, TRICK_R).setY(TOP + 0.0006 * (k + 1));
         return (
-          <Flying key={p.card.id} from={from} to={to} rotFrom={-a} rotTo={-a + tilt(p.card.id)} ms={420}>
-            <CardMesh card={p.card} />
+          <Flying key={p.card.id} from={from} to={to} rotFrom={-a} rotTo={tilt(p.card.id) * 0.5} ms={420}>
+            <group scale={TRICK_SCALE}>
+              <CardMesh card={p.card} />
+            </group>
           </Flying>
         );
       })}
@@ -316,9 +321,9 @@ function Sweep({ players, meIdx, sweep }: { players: OrScenePlayer[]; meIdx: num
       {sweep.plays.map((p, k) => {
         const i = players.findIndex((x) => x.id === p.player);
         const a = seatAngle(i, meIdx, n);
-        const at = seatPos(a, 0.17).setY(TOP + 0.0006 * (k + 1));
+        const at = seatPos(a, TRICK_R).setY(TOP + 0.0006 * (k + 1));
         return (
-          <group key={p.card.id} position={at} rotation-y={-a + tilt(p.card.id)}>
+          <group key={p.card.id} position={at} rotation-y={tilt(p.card.id) * 0.5} scale={TRICK_SCALE}>
             <CardMesh card={p.card} />
           </group>
         );
@@ -392,7 +397,9 @@ function Deck({ players, round, trumpCard, dealKey }: { players: number; round: 
       {trumpCard && (
         // the turned-up card lies face up on top of the stack (no cards are drawn during a round)
         <Flying key={`${dealKey}:${trumpCard.id}`} from={DECK_AT.clone().setY(TOP + h + 0.01)} to={DECK_AT.clone().setY(TOP + h + 0.0015)} rotFrom={0.12} rotTo={0.12 - 0.32} ms={520} delay={500}>
-          <CardMesh card={trumpCard} />
+          <group scale={1.35}>
+            <CardMesh card={trumpCard} />
+          </group>
         </Flying>
       )}
     </group>

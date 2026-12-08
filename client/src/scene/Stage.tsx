@@ -70,6 +70,8 @@ const TARGET_Y = 0.3;
 // orbit range from straight above to a low look across the room
 const MIN_POLAR = 0.12;
 const MAX_POLAR = 1.25;
+/** how close a pinch may go, as a share of the fitted distance */
+const ZOOM_IN = 0.5;
 
 /**
  * Perspective camera angled over the board, turned to `azimuth`. The distance is solved from the
@@ -173,9 +175,18 @@ export function CameraRig({ azimuth, interactive = true, autoRotate = false }: C
     lastAngles.current.polar = NaN;
   });
   const lookDir = useMemo(() => new THREE.Vector3(), []);
+  // the zoom limits glide to their new values instead of jumping: seen from straight above the
+  // azimuth swings with every tiny move, and a hard clamp that follows it made the board twitch
+  const goal = useRef({ min: NaN, max: NaN });
   useFrame(() => {
     const c = controls.current;
     if (!c) return;
+    const g = goal.current;
+    if (!Number.isNaN(g.min)) {
+      const k = 0.12;
+      c.minDistance += Math.abs(g.min - c.minDistance) < 1e-3 ? g.min - c.minDistance : (g.min - c.minDistance) * k;
+      c.maxDistance += Math.abs(g.max - c.maxDistance) < 1e-3 ? g.max - c.maxDistance : (g.max - c.maxDistance) * k;
+    }
     const polar = c.getPolarAngle();
     const az = c.getAzimuthalAngle();
     const d = camera.position.distanceTo(c.target);
@@ -187,8 +198,8 @@ export function CameraRig({ azimuth, interactive = true, autoRotate = false }: C
     const reachAt = (p: number) =>
       roomReach(c.target, lookDir.set(Math.sin(p) * Math.sin(az), Math.cos(p), Math.sin(p) * Math.cos(az)));
     if (autoRotate) {
-      c.maxDistance = Math.min(dist * 1.35, reachAt(polar));
-      c.minDistance = Math.min(dist * 0.55, c.maxDistance);
+      g.max = Math.min(dist * 1.35, reachAt(polar));
+      g.min = Math.min(dist * 0.55, g.max);
       return;
     }
     const need = (p: number) =>
@@ -219,8 +230,13 @@ export function CameraRig({ azimuth, interactive = true, autoRotate = false }: C
     const p = Math.min(polar, maxPolar);
     const minDist = need(p);
     const reach = reachAt(p);
-    c.minDistance = Math.min(minDist, reach);
-    c.maxDistance = Math.min(minDist * 1.6, reach);
+    // pinch in up to about twice as close as the fitted view (small phone screens need it), out to 1.6x
+    g.min = Math.min(minDist * ZOOM_IN, reach);
+    g.max = Math.min(minDist * 1.6, reach);
+    if (Number.isNaN(c.minDistance)) {
+      c.minDistance = g.min;
+      c.maxDistance = g.max;
+    }
   });
 
   return (
@@ -237,7 +253,7 @@ export function CameraRig({ azimuth, interactive = true, autoRotate = false }: C
       zoomSpeed={0.6}
       minPolarAngle={MIN_POLAR}
       maxPolarAngle={MAX_POLAR}
-      minDistance={dist * (autoRotate ? 0.55 : 1)}
+      minDistance={dist * (autoRotate ? 0.55 : ZOOM_IN)}
       maxDistance={dist * (autoRotate ? 1.35 : 1.6)}
       autoRotate={autoRotate}
       autoRotateSpeed={0.35}

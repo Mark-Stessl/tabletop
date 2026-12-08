@@ -11,7 +11,7 @@ import { roomLink } from '../../net/session';
 import { SoundToggle } from '../../audio/SoundToggle';
 import { play } from '../../audio/sound';
 import { BotIcon, copyText, CrownIcon, DoorIcon, EASE_OUT, HostChip, LinkIcon, PlusIcon, XIcon } from '../common';
-import { TokenBack, TokenCode, TokenStart } from '../tokens';
+import { TokenStart } from '../tokens';
 import { OrakelOrb, SIGN_COLOR, SIGN_LABEL, SignIcon } from './OrIcons';
 
 interface Props {
@@ -87,7 +87,9 @@ export function OrLobby({ room, seats, playerId, isHost, hostTab, onAddBot, onRe
         <span className="orl__aurora" />
       </div>
       <div className="lobby__top">
-        <TokenBack game="orakel" onClick={onLeave} />
+        <button className="btn btn--ghost btn--sm" onClick={onLeave}>
+          <DoorIcon size={15} /> Zurück<span className="lobby__back-more"> zur Spieleauswahl</span>
+        </button>
         <div className="lobby__top-end">
           {hostTab && <HostChip />}
           <SoundToggle />
@@ -199,7 +201,26 @@ export function OrLobby({ room, seats, playerId, isHost, hostTab, onAddBot, onRe
       {/* ---- glass panel: code, link, bots, start ---- */}
       <motion.section className="orl__panel" initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.35, duration: 0.45, ease: EASE_OUT }}>
         <div className="orl__code-wrap">
-          <TokenCode game="orakel" code={room.code} />
+          <p className="orl__label">Raumcode</p>
+          <div className="orl__code" aria-label={`Raumcode ${room.code.split('').join(' ')}`}>
+            {/* every letter a small tarot card, turned over one after another and laid out as a fan */}
+            {room.code.split('').map((ch, i, all) => (
+              <motion.span
+                key={i}
+                className="orl__tarot"
+                style={{ ['--r' as string]: `${(i - (all.length - 1) / 2) * 5}deg`, ['--y' as string]: `${Math.abs(i - (all.length - 1) / 2) * 3}px` }}
+                initial={{ rotateY: 180, opacity: 0 }}
+                animate={{ rotateY: 0, opacity: 1 }}
+                transition={{ delay: 0.45 + i * 0.13, type: 'spring', duration: 0.9, bounce: 0.25 }}
+              >
+                <span className="orl__tarot-num">{['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII'][i]}</span>
+                <b className="orl__tarot-ch">{ch}</b>
+                <span className="orl__tarot-star" aria-hidden>
+                  ✦
+                </span>
+              </motion.span>
+            ))}
+          </div>
         </div>
 
         <div className="orl__seats">

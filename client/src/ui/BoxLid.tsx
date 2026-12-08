@@ -94,7 +94,7 @@ ${corners}
 <g transform="translate(${CX} ${CY}) scale(1.9)">${L.art}</g>
 <rect x="85" y="452" width="220" height="44" rx="9" fill="url(#${id}-g)"/>
 <rect x="91" y="458" width="208" height="32" rx="6" fill="none" stroke="#6b4710" stroke-opacity=".5" stroke-width="1"/>
-<text x="${CX}" y="483" text-anchor="middle" font-family="Georgia,serif" font-size="${L.name.length > 9 ? 22 : 26}" font-weight="700" fill="#2a1a05" letter-spacing="2">${L.name.toUpperCase()}</text>
+<text x="${CX}" y="483" text-anchor="middle" font-family="Georgia,serif" font-size="${L.name.length > 9 ? 19 : 26}" font-weight="700" fill="#2a1a05" letter-spacing="${L.name.length > 9 ? 0.5 : 2}"${L.name.length > 9 ? ' textLength="196" lengthAdjust="spacingAndGlyphs"' : ''}>${L.name.toUpperCase()}</text>
 </svg>`;
 }
 

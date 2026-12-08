@@ -30,6 +30,7 @@ which mistakes happened, why, and how they were fixed. Open work stays in GOALS.
 - Rules engine with bots for 3–6 players, always the full game; round 1 is blind; the last bidder must bid at least the missing tricks.
 - Round stone star tower from Blender (arched window with the floating orb, candles, banners, slate table, chairs per seat).
 - Candle-circle lobby with the twelve zodiac signs (a candle lights up for each player), celestial-glass HUD, buttons and toasts, trump sigil and trump-marked cards, a clear "my turn" glow, trump card lying on the deck.
+- Every card illustrated, the yellow Sonne suit redrawn in the full 2:3 card shape (2026-12-08); cards in the trick lie bigger and face you.
 - Checked by Mark on the deployed site (2026-12-08): the blind first round, the dealer's bid minimum and the candle lobby work.
 
 ## What we learned
