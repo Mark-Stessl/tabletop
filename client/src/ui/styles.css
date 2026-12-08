@@ -13430,3 +13430,40 @@ p {
     opacity: 0.7;
   }
 }
+
+/* the gold corner ornaments frame the top buttons and panels: everything sits inside them */
+.or-top {
+  top: calc(var(--safe-t) + 20px);
+  left: calc(var(--safe-l) + 24px);
+  right: calc(var(--safe-r) + 24px);
+}
+.or-score {
+  top: calc(var(--safe-t) + 76px);
+  right: calc(var(--safe-r) + 24px);
+}
+.or-side {
+  top: calc(var(--safe-t) + 72px);
+  left: calc(var(--safe-l) + 24px);
+}
+/* "sagt an …": room for the descenders of the gradient text */
+.or-stars__asking {
+  display: inline-block;
+  line-height: 1.4;
+  padding: 0 2px 2px;
+}
+@media (max-width: 760px) {
+  .or-top {
+    top: calc(var(--safe-t) + 14px);
+    left: calc(var(--safe-l) + 16px);
+    right: calc(var(--safe-r) + 16px);
+  }
+  .or-score {
+    top: calc(var(--safe-t) + 56px);
+    left: calc(var(--safe-l) + 14px);
+    right: calc(var(--safe-r) + 14px);
+  }
+  .or-side {
+    top: calc(var(--safe-t) + 126px);
+    left: calc(var(--safe-l) + 14px);
+  }
+}

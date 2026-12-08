@@ -32,11 +32,25 @@ const CX = 500;
 const CY = 330;
 const RX = 410;
 const RY = 215;
-/** candle spot of sign i, clockwise from the top */
-const spot = (i: number): [number, number] => {
-  const a = -Math.PI / 2 + (i / N) * Math.PI * 2;
-  return [CX + Math.cos(a) * RX, CY + Math.sin(a) * RY];
-};
+/** candle spots clockwise from the top, evenly spaced along the ellipse (equal arc length, not equal angle) */
+const SPOTS: [number, number][] = (() => {
+  const steps = 2400;
+  const pts: [number, number][] = [];
+  const len: number[] = [0];
+  for (let k = 0; k <= steps; k++) {
+    const a = -Math.PI / 2 + (k / steps) * Math.PI * 2;
+    pts.push([CX + Math.cos(a) * RX, CY + Math.sin(a) * RY]);
+    if (k) len.push(len[k - 1]! + Math.hypot(pts[k]![0] - pts[k - 1]![0], pts[k]![1] - pts[k - 1]![1]));
+  }
+  const total = len[steps]!;
+  return Array.from({ length: N }, (_, i) => {
+    const want = (i / N) * total;
+    let k = 0;
+    while (len[k]! < want) k++;
+    return pts[k]!;
+  });
+})();
+const spot = (i: number): [number, number] => SPOTS[i % N]!;
 /** a star line joining every fifth candle */
 const STAR = Array.from({ length: N + 1 }, (_, k) => {
   const [x, y] = spot((k * 5) % N);
@@ -86,7 +100,7 @@ export function OrLobby({ room, seats, playerId, isHost, hostTab, onAddBot, onRe
           <OrakelOrb />
         </span>
         <h1 className="orl__title">Orakel</h1>
-        <p className="orl__sub">{me ? 'Zünde eine Kerze an – ihr Zeichen wird deins.' : 'Sag voraus, wie viele Stiche du holst – und triff genau.'}</p>
+
       </motion.header>
 
       {/* ---- the candle circle: twelve zodiac candles around a dark table ---- */}
