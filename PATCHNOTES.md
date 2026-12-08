@@ -2,6 +2,8 @@
 
 Newest first. Big patches have their own block, small ones a single line.
 
+- `v1.25.3` · 2026-12-08 · Orakel: **Fix** · Ansage-Kugeln bleiben im Fenster (auch bei vielen Karten), Orakel-Karten mit lila Rand
+
 - `v1.25.2` · 2026-12-08 · Orakel: **Fix** · Farbsymbol am Kartenrand entfernt (der farbige Rand reicht), Orakel mit Regenbogenrand, Narr in Magenta
 
 - `v1.25.1` · 2026-12-08 · Orakel: **Fix** · Farben der illustrierten Karten klarer – farbiger Rand und Farbsymbol am linken Kartenrand, in der Hand und auf dem Tisch

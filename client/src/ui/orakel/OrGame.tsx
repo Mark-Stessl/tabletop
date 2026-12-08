@@ -311,7 +311,7 @@ export function OrGame({ or, error, myId, isHost, hostTab, onAction, onAgain, on
                 {v.round} Karte{v.round === 1 ? '' : 'n'} · bisher angesagt: {bidSum}
                 {v.minBid > 0 && <b> · mindestens {v.minBid}</b>}
               </p>
-              <div className="or-bids">
+              <div className="or-bids" data-many={v.round >= 10 || undefined} style={{ ['--h' as string]: Math.max(1, v.round / 2) }}>
               {Array.from({ length: v.round + 1 }, (_, n) => {
                 const banned = n < v.minBid;
                 return (
