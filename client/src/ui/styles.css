@@ -12121,7 +12121,7 @@ p {
   z-index: 7;
   pointer-events: none;
   opacity: 0;
-  box-shadow: inset 0 0 120px -20px var(--me), inset 0 0 0 2px color-mix(in srgb, var(--me) 45%, transparent);
+  box-shadow: inset 0 0 60px -14px var(--me);
   transition: opacity 0.5s ease;
 }
 .or-game[data-my-turn] .or-turnglow {
@@ -12864,7 +12864,7 @@ p {
 
 /* stronger screen-edge glow on my turn */
 .or-turnglow {
-  box-shadow: inset 0 0 160px -10px var(--me), inset 0 0 0 3px color-mix(in srgb, var(--me) 55%, transparent);
+  box-shadow: inset 0 0 70px -12px var(--me);
 }
 
 /* trump sigil: a few sparkles twinkling around it */
