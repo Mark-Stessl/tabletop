@@ -2,6 +2,11 @@
 
 Newest first. Big patches have their own block, small ones a single line.
 
+## `v1.32.0` · 2026-12-08 · Alle: Startfeld im Schachtel-Look
+
+- **Überarbeitung** · Handy: Name, Raum erstellen und Beitreten sitzen jetzt auf einer Platte in der Farbe des gewählten Spiels mit Goldrahmen
+- **Neu** · Goldene Raum-erstellen-Platte mit dem Zeichen des Spiels, Code-Felder als Spielsteine
+
 ## `v1.31.0` · 2026-12-08 · Alle: Lesbare Stiche, flimmerfreies Brett
 
 - **Fix** · Mensch: das Brett flimmert nicht mehr in Streifen (Druck und Holz kämpften auf dem Handy um die Tiefe)

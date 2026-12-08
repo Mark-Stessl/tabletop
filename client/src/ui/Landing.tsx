@@ -349,10 +349,16 @@ export function Landing({
                 </SpotlightCard>
               </section>
 
-              <section className="panel start-panel">
+              <section className="panel start-panel" data-game={game}>
                 {nameField}
                 <button className="btn btn--primary btn--lg" onClick={create} disabled={pending}>
-                  {pending ? <Spinner /> : null}
+                  {pending ? (
+                    <Spinner />
+                  ) : (
+                    <span className="start-panel__medal" aria-hidden>
+                      <GameGlyph game={game} />
+                    </span>
+                  )}
                   {pending ? 'Erstelle Raum…' : game === 'stadtgold' ? 'Stadtgold-Raum erstellen' : game === 'farbblitz' ? 'Farbblitz-Raum erstellen' : game === 'hoppel' ? 'Hoppelstumpf-Raum erstellen' : game === 'orakel' ? 'Orakel-Raum erstellen' : 'Raum erstellen'}
                 </button>
                 <div className="divider">
@@ -376,6 +382,25 @@ export function Landing({
         </AnimatePresence>
       </main>
     </div>
+  );
+}
+
+/** the picked game's sign for the create button's medallion (shown on phones) */
+function GameGlyph({ game }: { game: GameId }) {
+  if (game === 'orakel') return <OrakelOrb />;
+  const path =
+    game === 'stadtgold'
+      ? 'M4 19V9l4-3 4 3 4-3 4 3v10M10 19v-4h4v4'
+      : game === 'farbblitz'
+        ? 'M13.5 2 5 13.5h6L9.5 22 19 9.5h-6.2z'
+        : game === 'hoppel'
+          ? 'M9.2 2.5c1.3 0 2 2.6 2 5.2v1.5a5 5 0 0 1 1.6 0V7.7c0-2.6.7-5.2 2-5.2s1.7 3 1.1 6.1a5.5 5.5 0 0 1 .7 7.6c1.9.8 3 2.4 3 4.3 0 .9-.7 1.5-1.6 1.5H6c-.9 0-1.6-.6-1.6-1.5 0-1.9 1.1-3.5 3-4.3a5.5 5.5 0 0 1 .7-7.6c-.6-3.1-.2-6.1 1.1-6.1Z'
+          : 'M12 2.5a4.6 4.6 0 0 0-2.6 8.4C7.5 12.4 6.4 15 5.7 18.8c-.4 2.1 0 3.5 1.1 4.3 1.3 1 3.1 1.2 5.2 1.2s3.9-.2 5.2-1.2c1.1-.8 1.5-2.2 1.1-4.3-.7-3.8-1.8-6.4-3.7-7.9A4.6 4.6 0 0 0 12 2.5Z';
+  const stroke = game === 'stadtgold';
+  return (
+    <svg viewBox="0 0 24 26" width="18" height="18">
+      <path d={path} fill={stroke ? 'none' : 'currentColor'} stroke={stroke ? 'currentColor' : undefined} strokeWidth={stroke ? 2 : undefined} strokeLinejoin="round" />
+    </svg>
   );
 }
 

@@ -14639,3 +14639,230 @@ p {
   gap: 7px;
   flex-wrap: wrap;
 }
+
+/* the create button's game medallion only shows on phones */
+.start-panel__medal {
+  display: none;
+}
+
+/* ---------- phones: the start panel belongs to the box ----------
+   the picked game's colour with a thin gold frame and an engraved line, the name on a gold-edged
+   plate, a glowing gold "create" plate with the game's medallion, the code as four ivory tiles */
+@media (max-width: 640px) {
+  .start-panel {
+    --lid-1: #b3121f;
+    --lid-2: #3a040a;
+    position: relative;
+    gap: 14px;
+    padding: 22px 18px 20px;
+    border: 2px solid transparent;
+    border-radius: 18px;
+    background:
+      radial-gradient(120% 80% at 50% 0%, rgba(255, 255, 255, 0.08), transparent 60%) padding-box,
+      linear-gradient(180deg, var(--lid-1), var(--lid-2)) padding-box,
+      linear-gradient(160deg, #f7dc8e, #a87418 50%, #f2d07a) border-box;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.18),
+      0 5px 0 #5a3a0c,
+      0 22px 36px -16px rgba(0, 0, 0, 0.85);
+    transition: background 400ms ease;
+  }
+  .start-panel[data-game='stadtgold'] {
+    --lid-1: #213a72;
+    --lid-2: #060b1c;
+  }
+  .start-panel[data-game='farbblitz'] {
+    --lid-1: #1b7c44;
+    --lid-2: #052614;
+  }
+  .start-panel[data-game='hoppel'] {
+    --lid-1: #9c6a38;
+    --lid-2: #3a210c;
+  }
+  .start-panel[data-game='orakel'] {
+    --lid-1: #4f2196;
+    --lid-2: #12042a;
+  }
+  /* engraved line inside the frame */
+  .start-panel::after {
+    content: '';
+    position: absolute;
+    inset: 5px;
+    border-radius: 13px;
+    border: 1px dashed rgba(255, 226, 150, 0.35);
+    pointer-events: none;
+  }
+  .start-panel .field__label {
+    color: #f2d58a;
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+  }
+  /* the name on a dark plate with a gold edge */
+  .start-panel .input {
+    height: 50px;
+    border: 1.5px solid rgba(232, 196, 106, 0.55);
+    border-radius: 10px;
+    background: rgba(8, 5, 2, 0.45);
+    color: #fff4dc;
+    font-family: var(--font-display);
+    font-size: 18px;
+    font-weight: 600;
+    box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.55);
+  }
+  .start-panel .input::placeholder {
+    color: rgba(255, 244, 220, 0.35);
+    font-weight: 400;
+  }
+  .start-panel .input:focus {
+    border-color: #f2d58a;
+    box-shadow:
+      inset 0 2px 6px rgba(0, 0, 0, 0.55),
+      0 0 0 3px rgba(242, 213, 138, 0.22);
+  }
+  /* "create": a glowing gold plate with the game's medallion, a light passing over it now and then */
+  .start-panel > .btn--primary {
+    position: relative;
+    overflow: hidden;
+    height: 58px;
+    gap: 12px;
+    padding: 0 18px 0 8px;
+    justify-content: flex-start;
+    border: 0;
+    border-radius: 12px;
+    background: linear-gradient(170deg, #fbe7a6 0%, #eec45e 40%, #c8902c 100%);
+    color: #2a1a05;
+    font-family: var(--font-display);
+    font-size: 16px;
+    font-weight: 800;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    text-shadow: 0 1px 0 rgba(255, 245, 210, 0.6);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.7),
+      inset 0 -3px 6px rgba(120, 70, 0, 0.35),
+      0 4px 0 #6b4710,
+      0 0 26px rgba(255, 205, 100, 0.35),
+      0 16px 26px -12px rgba(0, 0, 0, 0.8);
+    transition:
+      transform 140ms var(--ease-out),
+      box-shadow 140ms var(--ease-out);
+  }
+  .start-panel > .btn--primary::after {
+    content: '';
+    position: absolute;
+    inset: -10% auto -10% 0;
+    width: 40%;
+    background: linear-gradient(100deg, transparent, rgba(255, 255, 255, 0.55), transparent);
+    translate: -150% 0;
+    animation: start-gleam 6s ease-in-out 1.5s infinite;
+    pointer-events: none;
+  }
+  @keyframes start-gleam {
+    0%,
+    75% {
+      translate: -150% 0;
+    }
+    100% {
+      translate: 380% 0;
+    }
+  }
+  .start-panel > .btn--primary:active:not(:disabled) {
+    transform: translateY(3px);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.6),
+      inset 0 -2px 4px rgba(120, 70, 0, 0.35),
+      0 1px 0 #6b4710,
+      0 0 18px rgba(255, 205, 100, 0.3);
+  }
+  .start-panel__medal {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 42px;
+    height: 42px;
+    border-radius: 50%;
+    background: radial-gradient(80% 80% at 35% 30%, color-mix(in srgb, var(--lid-1) 70%, #fff), var(--lid-1) 45%, var(--lid-2));
+    color: #fff4dc;
+    box-shadow:
+      0 0 0 2px #fff1b8,
+      0 0 0 3px rgba(107, 71, 16, 0.6),
+      inset 0 -3px 5px rgba(0, 0, 0, 0.35);
+  }
+  .start-panel__medal svg {
+    width: 20px;
+    height: 20px;
+  }
+  .start-panel__medal .or-orb,
+  .start-panel__medal > svg:only-child {
+    max-width: 22px;
+    max-height: 22px;
+  }
+  .start-panel .divider {
+    color: rgba(255, 236, 190, 0.65);
+    font-size: 11px;
+    letter-spacing: 0.08em;
+  }
+  .start-panel .divider::before,
+  .start-panel .divider::after {
+    height: 1px;
+    background: linear-gradient(90deg, transparent, rgba(232, 196, 106, 0.6), transparent);
+  }
+  /* the code: four ivory game tiles */
+  .start-panel .code-input {
+    gap: 7px;
+  }
+  .start-panel .code-input__box {
+    width: 44px;
+    height: 52px;
+    border: 0;
+    border-radius: 9px;
+    background: linear-gradient(180deg, #fbf4e2, #e6d7b3);
+    color: var(--lid-2);
+    font-family: var(--font-display);
+    font-size: 24px;
+    font-weight: 800;
+    box-shadow:
+      inset 0 1px 0 #fff,
+      inset 0 -3px 0 rgba(120, 90, 40, 0.25),
+      0 3px 0 rgba(60, 35, 5, 0.7),
+      0 8px 14px -8px rgba(0, 0, 0, 0.8);
+  }
+  .start-panel .code-input__box[data-active] {
+    box-shadow:
+      inset 0 1px 0 #fff,
+      inset 0 -3px 0 rgba(120, 90, 40, 0.25),
+      0 3px 0 rgba(60, 35, 5, 0.7),
+      0 0 0 3px #f2d58a,
+      0 0 16px rgba(255, 205, 100, 0.5);
+  }
+  .start-panel .code-input__caret {
+    background: var(--lid-2);
+  }
+  /* "Beitreten": a gold-edged dark plate, lights up once a code is in */
+  .start-panel .join-row .btn {
+    border: 1.5px solid rgba(232, 196, 106, 0.6);
+    border-radius: 10px;
+    background: rgba(8, 5, 2, 0.35);
+    color: #f2d58a;
+    font-family: var(--font-display);
+    font-weight: 700;
+    letter-spacing: 0.04em;
+  }
+  .start-panel .join-row .btn:not(:disabled) {
+    background: linear-gradient(170deg, #fbe7a6, #c8902c);
+    color: #2a1a05;
+    border-color: transparent;
+  }
+  .start-panel .join-row .btn:disabled {
+    opacity: 0.55;
+  }
+}
+@media (max-width: 640px) and (prefers-reduced-motion: reduce) {
+  .start-panel > .btn--primary::after {
+    animation: none;
+  }
+}
