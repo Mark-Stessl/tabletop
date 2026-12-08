@@ -57,7 +57,7 @@ export function FbLobby({ room, seats, mode, onMode, playerId, isHost, hostTab, 
     <div className="lobby fbl" data-mode={mode}>
       <div className="lobby__top">
         <button className="btn btn--ghost btn--sm" onClick={onLeave}>
-          <DoorIcon size={15} /> Zurück zur Spieleauswahl
+          <DoorIcon size={15} /> Zurück<span className="lobby__back-more"> zur Spieleauswahl</span>
         </button>
         <div className="lobby__top-end">
           {hostTab && <HostChip />}

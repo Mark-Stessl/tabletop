@@ -2,6 +2,18 @@
 
 Newest first. Big patches have their own block, small ones a single line.
 
+## `v1.26.0` · 2026-12-08 · Alle: Handy-Durchgang
+
+- **Fix** · Lobbys auf dem Handy nicht mehr herausgezoomt (Kopfleiste war breiter als der Bildschirm)
+- **Fix** · Kopfleisten von Orakel, Farbblitz und Co. passen auch auf 320 px – Host-Schild wird zur Krone
+- **Fix** · Namensschilder in Farbblitz und Hoppelstumpf bleiben am Bildschirmrand sichtbar
+- **Fix** · Mensch: Knöpfe oben verdecken keinen Spielernamen mehr
+- **Fix** · Stadtgold-Lobby: Bot-Namen lesbar, Entfernen-Knopf an der Kartenecke
+- **Fix** · Orakel: Zug-Schild fällt nicht mehr über die Kopfleiste
+- **Fix** · keine Leertaste-Hinweise auf Touch-Geräten
+- **Überarbeitung** · Startseite am Handy: erst Spiel wählen, dann Name und Raum erstellen
+- **Neu** · schonender 3D-Modus für Handys – weniger Pixel, kleinere Schatten, Schatten nur jedes zweite Bild, kein 3D-Brett hinter der Startseite
+
 - `v1.25.5` · 2026-12-08 · Orakel: **Überarbeitung** · Statusanzeige („… spielt“) im Stil des Ansage-Fensters, Rand-Leuchten sanfter, größere Handkarten
 
 - `v1.25.4` · 2026-12-08 · Orakel: **Fix** · Leuchten am Bildschirmrand ohne harte Linie und schmaler

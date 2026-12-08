@@ -5,6 +5,7 @@
 // at the edge in front of whoever's turn it is, and a big bold indicator over the piles when an
 // action card is played. Cards fly between hands and piles.
 
+import { LOW_POWER, SCENE_DPR } from '../quality';
 import { PreviewWarmup, SceneReady } from '../SceneReady';
 import { Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import * as THREE from 'three';
@@ -15,6 +16,8 @@ import { tableGeometry, tableMaterials } from './tableLook';
 import modelUrl from './models/farbblitz.glb?url';
 import roomUrl from './models/livingroom.glb?url';
 import { play } from '../../audio/sound';
+import { plateOnScreen } from '../onScreen';
+import { ShadowThrottle } from '../ShadowThrottle';
 import { backTexture, CARD_HEX, COLOR_LABEL, faceTexture } from './cardArt';
 
 type Card = farbblitz.Card;
@@ -470,7 +473,7 @@ function Opponent({ p, k, n, current, shown }: { p: farbblitz.ViewPlayer; k: num
           )}
         </group>
       </group>
-      <Html position={[0, 0.2, 0]} center zIndexRange={[20, 0]} portal={overlayHost}>
+      <Html position={[0, 0.2, 0]} center zIndexRange={[20, 0]} portal={overlayHost} calculatePosition={plateOnScreen}>
         <div
           className="fb-plate"
           data-current={current || undefined}
@@ -1272,13 +1275,14 @@ function SceneCanvas(props: FbSceneProps) {
   return (
     <Canvas
       shadows
-      dpr={[1, 2]}
+      dpr={SCENE_DPR}
       camera={{ fov: 55, near: 0.05, far: 30, position: [0, 1.3, 1.12] }}
       gl={{ antialias: true, powerPreference: 'high-performance' }}
       style={{ width: '100%', height: '100%', touchAction: 'none' }}
       onPointerMissed={() => (document.body.style.cursor = '')}
     >
       <color attach="background" args={['#1c1411']} />
+      {LOW_POWER && <ShadowThrottle />}
       <CameraRig />
       <Lights />
       <Suspense fallback={null}>

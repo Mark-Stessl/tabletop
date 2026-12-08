@@ -11,6 +11,8 @@ Finished work, what we learned and which mistakes we fixed: [DONE.md](DONE.md). 
 ## General
 
 - [ ] Tailwind CSS (v4, Vite plugin) for new UI, so shadcn/ui components can be used; today everything is hand-written CSS in `client/src/ui/styles.css` (~13,600 lines). Move old screens over bit by bit, not all at once
+- [ ] Phone performance: lighter models for phones (Blender preview first). Heaviest meshes: Hoppelstumpf `hp_tops` 133k triangles (stump tops), Stadtgold city mesh ~518k triangles; both are drawn again into the shadow map
+- [ ] Phones: check all five games on a real phone after the phone pass (top bars, name plates, Stadtgold lobby, game picker first on the start page) (Mark)
 
 ## To do
 

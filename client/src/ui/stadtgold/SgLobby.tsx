@@ -100,7 +100,7 @@ export function SgLobby({ room, seats, settings, playerId, isHost, hostTab, onPi
     <div className="lobby sg-lobby sgl">
       <div className="lobby__top sg-lobby__top">
         <button className="btn btn--ghost btn--sm" onClick={onLeave}>
-          <DoorIcon size={15} /> Zurück zur Spieleauswahl
+          <DoorIcon size={15} /> Zurück<span className="lobby__back-more"> zur Spieleauswahl</span>
         </button>
         <div className="lobby__top-end">
           {hostTab && <HostChip />}

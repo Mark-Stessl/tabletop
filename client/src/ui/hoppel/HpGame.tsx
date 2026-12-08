@@ -10,7 +10,7 @@ import type { HpRoomState, RoomError } from '../../net/useRoom';
 import { SoundToggle } from '../../audio/SoundToggle';
 import { play } from '../../audio/sound';
 import { startMusic, stopMusic } from '../../audio/music';
-import { copyText, EASE_OUT, HostChip, LinkIcon, SPRING } from '../common';
+import { copyText, EASE_OUT, HAS_KEYS, HostChip, LinkIcon, SPRING } from '../common';
 import { roomLink } from '../../net/session';
 import { LeaveButton } from '../Game';
 import { GameLoading, SceneBoundary, useSceneReady } from '../LazyScene';
@@ -185,9 +185,9 @@ export function HpGame({ room, hp, error, myId, isHost, hostTab, onAction, onAga
         ? `Du bist raus – ${cur?.name ?? '?'} ist dran.`
         : myTurn
           ? g.phase === 'draw'
-            ? 'Du bist dran! Zieh eine Karte (Leertaste).'
+            ? `Du bist dran! Zieh eine Karte${HAS_KEYS ? ' (Leertaste)' : ''}.`
             : g.phase === 'turn'
-              ? 'Eichel dreht! Dreh sie – klick die Eichel oder drück die Leertaste.'
+              ? `Eichel dreht! Dreh sie – ${HAS_KEYS ? 'klick die Eichel oder drück die Leertaste' : 'tipp die Eichel an'}.`
               : '' // picking a rabbit: no bar over the rabbits
           : g.phase === 'turn'
             ? `${cur?.name ?? '?'} muss die Eichel drehen …`
@@ -311,14 +311,14 @@ export function HpGame({ room, hp, error, myId, isHost, hostTab, onAction, onAga
             {canDraw && (
               <motion.button key="draw" className="hp-pill hp-pill--go" onClick={draw} initial={{ opacity: 0, y: 16, scale: 0.9 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, scale: 0.9, transition: { duration: 0.12 } }} transition={{ type: 'spring', duration: 0.4, bounce: 0.4 }} whileTap={{ scale: 0.95 }}>
                 Karte ziehen
-                <kbd>Leertaste</kbd>
+                {HAS_KEYS && <kbd>Leertaste</kbd>}
               </motion.button>
             )}
             {canTurn && (
               <motion.button key="turn" className="hp-pill hp-pill--acorn" onClick={turn} initial={{ opacity: 0, y: 16, scale: 0.9 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, scale: 0.9, transition: { duration: 0.12 } }} transition={{ type: 'spring', duration: 0.4, bounce: 0.4 }} whileTap={{ scale: 0.95, rotate: -6 }}>
                 <AcornIcon size={22} />
                 Eichel drehen
-                <kbd>Leertaste</kbd>
+                {HAS_KEYS && <kbd>Leertaste</kbd>}
               </motion.button>
             )}
             {choices.size > 0 && (

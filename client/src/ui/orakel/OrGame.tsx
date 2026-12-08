@@ -187,7 +187,7 @@ export function OrGame({ or, error, myId, isHost, hostTab, onAction, onAgain, on
             Regeln
           </button>
           <span className="or-chip">
-            Runde <NumberFlow value={v.round} /> / {v.rounds}
+            <span className="or-chip__word">Runde </span><NumberFlow value={v.round} /> / {v.rounds}
           </span>
           {/* who dealt: right next to the round */}
           {dealerP && (

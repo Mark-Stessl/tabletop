@@ -6,6 +6,8 @@
 //   SgProperties.tsx ownership plaques, houses/hotels  SgDice.tsx       two physical dice (../dice2)
 //   SgCamera.tsx     seat camera + orbit limits        SgEnvironment.tsx lights + room (room/: the attic)
 
+import { LOW_POWER, SCENE_DPR } from '../quality';
+import { ShadowThrottle } from '../ShadowThrottle';
 import { Suspense, useEffect, useLayoutEffect, useMemo, useReducer, useRef } from 'react';
 import { trayAt } from '../dice2/tray';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
@@ -43,7 +45,7 @@ export function SgScene(props: SgSceneExtraProps) {
   return (
     <Canvas
       shadows
-      dpr={[1, 2]}
+      dpr={SCENE_DPR}
       camera={{ fov: 36, near: 0.1, far: 250, position: [0, 18, 18] }}
       gl={{ antialias: true, powerPreference: 'high-performance' }}
       style={CANVAS_STYLE}
@@ -251,7 +253,8 @@ function SceneContent({
   return (
     <>
       <AnimatorDriver animator={animator} />
-      <SgEnvironment theme={DEFAULT_ATTIC_THEME} room={<AtticRoom theme={DEFAULT_ATTIC_THEME} />} />
+      <SgEnvironment theme={DEFAULT_ATTIC_THEME} room={<AtticRoom theme={DEFAULT_ATTIC_THEME} />} lite={LOW_POWER} />
+      {LOW_POWER && <ShadowThrottle />}
       <SgBoard
         lang={lang}
         boardId={game?.boardId}
@@ -335,7 +338,7 @@ export function SgBoardPreview({ lang = 'de', onReady, active = true }: { lang?:
   return (
     <Canvas
       shadows
-      dpr={[1, 2]}
+      dpr={SCENE_DPR}
       camera={{ fov: 36, near: 0.1, far: 250, position: [0, 18, 18] }}
       gl={{ antialias: true }}
       frameloop="never"

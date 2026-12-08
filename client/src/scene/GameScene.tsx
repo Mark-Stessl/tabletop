@@ -1,6 +1,7 @@
 // 3D Mensch ärgere dich nicht table. Pure view: renders `state`, replays `events` as animations,
 // reports clicks. See ./contract.ts.
 
+import { SCENE_DPR } from './quality';
 import { useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import { Canvas, useFrame } from '@react-three/fiber';
 import type { GameEvent } from '@tabletop/shared';
@@ -21,7 +22,7 @@ export function GameScene(props: GameSceneProps) {
   return (
     <Canvas
       shadows
-      dpr={[1, 2]}
+      dpr={SCENE_DPR}
       camera={{ fov: 38, near: 0.1, far: 200, position: [0, 14, 14] }}
       gl={{ antialias: true, powerPreference: 'high-performance' }}
       style={CANVAS_STYLE}

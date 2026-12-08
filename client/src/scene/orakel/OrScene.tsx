@@ -2,6 +2,7 @@
 // table, the trick being swept, the turned-up trump card and the other players' hand sizes.
 // The room, table and chairs come from models/tower.glb (assets/tower.py).
 
+import { SCENE_DPR } from '../quality';
 import { Suspense, useEffect, useMemo, useRef, type ReactNode } from 'react';
 import * as THREE from 'three';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
@@ -50,7 +51,7 @@ export function OrScene(props: OrSceneProps) {
   return (
     <Canvas
       shadows
-      dpr={[1, 2]}
+      dpr={SCENE_DPR}
       camera={{ fov: 42, near: 0.03, far: 40, position: [0, 1.45, 1.35] }}
       gl={{ antialias: true, powerPreference: 'high-performance' }}
       style={{ width: '100%', height: '100%', touchAction: 'none' }}

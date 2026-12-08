@@ -8,6 +8,9 @@
 import { PreviewWarmup, SceneReady } from '../SceneReady';
 import { Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import * as THREE from 'three';
+import { LOW_POWER, SCENE_DPR } from '../quality';
+import { plateOnScreen } from '../onScreen';
+import { ShadowThrottle } from '../ShadowThrottle';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { Html, OrbitControls, useGLTF } from '@react-three/drei';
 import { hoppel } from '@tabletop/shared';
@@ -394,7 +397,7 @@ function Lights() {
         intensity={0.7}
         color="#fff3dc"
         castShadow
-        shadow-mapSize={[2048, 2048]}
+        shadow-mapSize={LOW_POWER ? [1024, 1024] : [2048, 2048]}
         shadow-bias={-0.0005}
         shadow-normalBias={0.015}
         shadow-camera-left={-3}
@@ -411,7 +414,7 @@ function Lights() {
         distance={6}
         decay={1.6}
         color="#ffd6a0"
-        castShadow
+        castShadow={!LOW_POWER /* a point-light shadow renders the room six times: too much for a phone */}
         shadow-mapSize={[1024, 1024]}
         shadow-bias={-0.002}
         shadow-normalBias={0.02}
@@ -1035,7 +1038,7 @@ function Plate({ p, k, n, current }: { p: hoppel.Player; k: number; n: number; c
   const left = p.rabbits.filter((r) => r !== hoppel.FELL).length;
   const best = Math.max(0, ...p.rabbits);
   return (
-    <Html position={[x, 0.86, z]} center zIndexRange={[20, 0]} portal={overlayHost}>
+    <Html position={[x, 0.86, z]} center zIndexRange={[20, 0]} portal={overlayHost} calculatePosition={plateOnScreen}>
       <div className="hp-plate" data-current={current || undefined} data-out={p.out || undefined} style={{ ['--pc' as string]: p.color }}>
         <span className="hp-plate__log" />
         <span className="hp-plate__body">
@@ -1089,7 +1092,7 @@ function SceneCanvas(props: HpSceneProps) {
   return (
     <Canvas
       shadows
-      dpr={[1, 2]}
+      dpr={SCENE_DPR}
       camera={{ fov: 48, near: 0.03, far: 30, position: [0, 1.18, 0.92] }}
       gl={{ antialias: true, powerPreference: 'high-performance' }}
       style={{ width: '100%', height: '100%', touchAction: 'none' }}
@@ -1097,6 +1100,7 @@ function SceneCanvas(props: HpSceneProps) {
     >
       <color attach="background" args={['#d9ecf2']} />
       <CameraRig />
+      {LOW_POWER && <ShadowThrottle />}
       <OrbitControls makeDefault target={[0, 0.6, 0]} enablePan={false} minDistance={0.55} maxDistance={1.9} maxPolarAngle={1.32} minPolarAngle={0.25} enableDamping dampingFactor={0.08} rotateSpeed={0.6} zoomSpeed={0.7} />
       <Lights />
       <Suspense fallback={null}>

@@ -4,13 +4,15 @@
 // devices, with data saver or reduced motion it is never mounted and the drawing stays.
 
 import { useEffect, useState } from 'react';
+import { LOW_POWER } from '../scene/quality';
 
 /** true once the page is idle (plus a short pause); stays false on devices that should skip 3D */
 export function useIdleMount(delay = 600): boolean {
   const [on, setOn] = useState(false);
   useEffect(() => {
     const nav = navigator as Navigator & { deviceMemory?: number; connection?: { saveData?: boolean } };
-    const lite = window.matchMedia('(prefers-reduced-motion: reduce)').matches || nav.connection?.saveData === true || (nav.deviceMemory ?? 8) <= 2;
+    // phones and weak devices keep the drawn board: behind the blurred panels a live 3D board only costs battery
+    const lite = LOW_POWER || window.matchMedia('(prefers-reduced-motion: reduce)').matches || nav.connection?.saveData === true || (nav.deviceMemory ?? 8) <= 2;
     if (lite) return;
     let timer: ReturnType<typeof setTimeout> | undefined;
     const go = () => {

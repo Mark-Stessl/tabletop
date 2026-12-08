@@ -137,13 +137,16 @@ export function DoorIcon({ size = 16 }: IconProps) {
   );
 }
 
+/** true on devices with a keyboard and mouse: keyboard hints ("Leertaste") only make sense there */
+export const HAS_KEYS = typeof window !== 'undefined' && !!window.matchMedia?.('(hover: hover) and (pointer: fine)').matches;
+
 /** "This tab runs the room": closing it ends the game for everyone. */
 export function HostChip() {
   return (
     <span className="host-chip glass" role="note" title="Das Spiel läuft in diesem Tab. Wenn du ihn schließt, endet es für alle.">
       <CrownIcon size={12} />
       <span className="host-chip__long">Du bist Host – lass diesen Tab offen</span>
-      <span className="host-chip__short">Host · Tab offen lassen</span>
+      <span className="host-chip__short">Host<span className="host-chip__more"> · Tab offen lassen</span></span>
     </span>
   );
 }

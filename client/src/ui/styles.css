@@ -13706,12 +13706,13 @@ p {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
+/* narrow screens: pick the game first, then name and "create" (no scrolling down and back up) */
 @media (max-width: 860px) {
   .landing__stack {
     grid-template-areas:
       'hero'
-      'panel'
-      'games';
+      'games'
+      'panel';
   }
 }
 /* phone: two cards per row, smaller icon and type */
@@ -14116,5 +14117,94 @@ p {
     width: 80px;
     height: 112px;
     margin: 0 -13px;
+  }
+}
+
+/* phones: the lobby top bar must never be wider than the screen (it made phones zoom the whole lobby out) */
+@media (max-width: 480px) {
+  .lobby__back-more {
+    display: none;
+  }
+  .lobby__top {
+    min-width: 0;
+  }
+}
+@media (max-width: 400px) {
+  .host-chip__more {
+    display: none;
+  }
+}
+
+/* phones: the plaque drops in inside its own strip below the scores, never over the top bar */
+@media (max-width: 760px) {
+  .or-plaque-wrap {
+    overflow: clip;
+    padding: 0 10px 30px 30px;
+    right: var(--safe-r);
+  }
+}
+
+/* small phones: Orakel top bar keeps every button on screen (host chip shrinks to its crown) */
+@media (max-width: 420px) {
+  .or-top .host-chip > span {
+    display: none;
+  }
+  .or-top .host-chip {
+    padding: 0 9px;
+  }
+}
+@media (max-width: 360px) {
+  .or-chip__word {
+    display: none;
+  }
+}
+@media (max-width: 360px) {
+  .or-top,
+  .or-top__start,
+  .or-top__end {
+    gap: 4px;
+  }
+  .or-top .or-ghost,
+  .or-top .or-chip {
+    padding-inline: 9px;
+  }
+}
+
+/* small phones: every game's top bar keeps all its buttons on screen (host chip shrinks to its crown) */
+@media (max-width: 420px) {
+  :is(.fb-hud__top, .hp-hud__top, .hud__corner, .sg-corner) .host-chip > span {
+    display: none;
+  }
+  :is(.fb-hud__top, .hp-hud__top, .hud__corner, .sg-corner) .host-chip {
+    padding: 0 9px;
+  }
+}
+
+/* Mensch on phones: the host / sound / leave buttons get their own row above the players, so no name sits under them */
+@media (max-width: 640px) {
+  .hud__players {
+    padding: calc(var(--safe-t) + 52px) calc(var(--safe-r) + 8px) 8px calc(var(--safe-l) + 8px);
+  }
+}
+
+/* Stadtgold lobby on phones: the name gets the whole head; remove sits on the card's corner, the bot icon goes */
+@media (max-width: 480px) {
+  .sg-stage__head {
+    position: relative;
+    padding-inline: 3px;
+  }
+  .sg-stage__head > svg {
+    display: none;
+  }
+  .sg-stage__remove {
+    position: absolute;
+    top: -15px;
+    right: -9px;
+    z-index: 2;
+    width: 18px;
+    height: 18px;
+    margin: 0;
+    background: #3a2c1c;
+    box-shadow: 0 0 0 1.5px rgba(255, 255, 255, 0.7);
   }
 }

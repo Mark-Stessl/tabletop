@@ -10,7 +10,7 @@ import type { FbRoomState, RoomError } from '../../net/useRoom';
 import { SoundToggle } from '../../audio/SoundToggle';
 import { play } from '../../audio/sound';
 import { startMusic, stopMusic } from '../../audio/music';
-import { copyText, EASE_OUT, HostChip, LinkIcon, SPRING, XIcon } from '../common';
+import { copyText, EASE_OUT, HAS_KEYS, HostChip, LinkIcon, SPRING, XIcon } from '../common';
 import { roomLink } from '../../net/session';
 import { LeaveButton } from '../Game';
 import { GameLoading, SceneBoundary, useSceneReady } from '../LazyScene';
@@ -219,7 +219,7 @@ export function FbGame({ room, fb, error, myId, isHost, hostTab, onAction, onAga
                     : `+${g.pending} auf dich! Leg eine ${pendingText} drauf oder zieh ${g.pending} – danach darfst du noch legen.`
                   : g.drawn !== null
                     ? 'Die gezogene Karte passt – ausspielen oder behalten?'
-                    : `Du bist dran! Leg eine passende Karte oder zieh${harsh ? ', bis eine passt' : ''} (Leertaste).`
+                    : `Du bist dran! Leg eine passende Karte oder zieh${harsh ? ', bis eine passt' : ''}${HAS_KEYS ? ' (Leertaste)' : ''}.`
                 : `${cur?.name ?? '?'} ist dran${g.roulette ? ' (Farbroulette)' : g.deciding ? ' (hat gezogen)' : ''}`;
 
   return (
