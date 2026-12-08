@@ -4,11 +4,13 @@
 import { orakel } from '@tabletop/shared';
 
 const base = `${import.meta.env.BASE_URL}orakel-cards/`;
+/** bump when card art is replaced under the same file name, so browsers drop their cached copy */
+const V = '?v=3';
 
 export function cardArtUrl(c: orakel.Card): string {
-  if (c.rank === orakel.ORAKEL) return `${base}orakel-${((c.id - 52) % 4) + 1}.webp`;
-  if (c.rank === orakel.NARR) return `${base}narr-${((c.id - 56) % 4) + 1}.webp`;
-  return `${base}${c.suit}-${String(c.rank).padStart(2, '0')}.webp`;
+  if (c.rank === orakel.ORAKEL) return `${base}orakel-${((c.id - 52) % 4) + 1}.webp${V}`;
+  if (c.rank === orakel.NARR) return `${base}narr-${((c.id - 56) % 4) + 1}.webp${V}`;
+  return `${base}${c.suit}-${String(c.rank).padStart(2, '0')}.webp${V}`;
 }
 
 export const CARD_BACK_URL = `${base}back.webp`;

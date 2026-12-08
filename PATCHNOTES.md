@@ -1,5 +1,7 @@
 # Patch notes
 
+- `v1.33.1` · 2026-12-08 · Orakel: **Fix** · Trumpf liegt wieder wie vorher oben auf dem Stapel; neue Narren und Z ohne Farbrand jetzt auch in den Regeln (Browser lädt die neuen Bilder)
+
 ## `v1.33.0` · 2026-12-08 · Orakel: Neue Narren, Trumpf gut sichtbar
 
 - **Neu** · vier neue Narr-Karten (N) im Gauklerstil
