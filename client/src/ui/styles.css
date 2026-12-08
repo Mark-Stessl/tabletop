@@ -13646,3 +13646,164 @@ p {
 .orr__close:active {
   transform: scale(0.92);
 }
+
+/* ---------- landing v2: the dice icon, five even game cards in one row under hero and panel ---------- */
+.brand__icon {
+  display: block;
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  box-shadow: 0 4px 14px -6px rgba(0, 0, 0, 0.7);
+}
+.landing__stack {
+  grid-template-areas:
+    'hero panel'
+    'games games';
+}
+.games.games--three {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  align-items: stretch;
+}
+/* every card the same: label and dots on top, a big icon, the title, the line about the game */
+.games--three .game-card {
+  min-height: 176px;
+  padding: 40px 16px 16px;
+  justify-content: flex-start;
+  gap: 6px;
+}
+.games--three .game-card__title,
+.games--three .game-card__title--sg,
+.games--three .game-card--hp .game-card__title {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+  max-width: 100%;
+  font-size: 18px;
+  line-height: 1.2;
+  letter-spacing: 0.005em;
+  white-space: normal;
+  text-wrap: balance;
+}
+.games--three .game-card__title--sg > span:first-child,
+.games--three .game-card--hp .hp-logo,
+.games--three .game-card--or .or-logo {
+  width: 38px;
+  height: 38px;
+  margin-top: 0;
+  flex: none;
+}
+.games--three .game-card__meta {
+  margin-top: auto;
+  padding-top: 4px;
+  font-size: 12.5px;
+  line-height: 1.4;
+}
+@media (max-width: 1000px) {
+  .games.games--three {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+@media (max-width: 860px) {
+  .landing__stack {
+    grid-template-areas:
+      'hero'
+      'panel'
+      'games';
+  }
+}
+/* phone: two cards per row, smaller icon and type */
+@media (max-width: 640px) {
+  .games.games--three {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+  .games--three .game-card {
+    min-height: 150px;
+    padding: 36px 12px 12px;
+  }
+  .games--three .game-card__title,
+  .games--three .game-card__title--sg,
+  .games--three .game-card--hp .game-card__title {
+    gap: 8px;
+    font-size: 16px;
+  }
+  .games--three .game-card__title--sg > span:first-child,
+  .games--three .game-card--hp .hp-logo,
+  .games--three .game-card--or .or-logo {
+    width: 32px;
+    height: 32px;
+  }
+  .games--three .game-card__dots {
+    display: none;
+  }
+  .hero__title {
+    font-size: clamp(32px, 10vw, 38px);
+  }
+}
+
+/* ---------- scrollbars: thin, rounded, kept inside rounded panels ---------- */
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  border: 3px solid transparent;
+  border-radius: 999px;
+  background: rgba(255, 236, 210, 0.28) padding-box;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(255, 236, 210, 0.45) padding-box;
+}
+::-webkit-scrollbar-corner {
+  background: transparent;
+}
+@supports (-moz-appearance: none) {
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: rgba(255, 236, 210, 0.3) transparent;
+  }
+  .or-rules__card {
+    scrollbar-color: rgba(233, 199, 123, 0.6) transparent;
+  }
+}
+/* Orakel rules: a gold bar that stays clear of the rounded corners */
+.or-rules__card::-webkit-scrollbar-track {
+  margin: 22px 0;
+}
+.or-rules__card::-webkit-scrollbar-thumb {
+  background: linear-gradient(180deg, #f6dc98, #c9963f) padding-box;
+}
+.or-rules__card::-webkit-scrollbar-thumb:hover {
+  background: linear-gradient(180deg, #fff0c4, #e0ae5a) padding-box;
+}
+
+/* ---------- Orakel rules on a phone ---------- */
+@media (max-width: 640px) {
+  .or-rules {
+    padding: calc(var(--safe-t) + 10px) 10px calc(var(--safe-b) + 10px);
+  }
+  .or-rules__card {
+    max-height: calc(100dvh - var(--safe-t) - var(--safe-b) - 20px);
+    padding: 20px 14px 18px;
+    border-radius: 18px;
+  }
+  .or-rules__card h2 {
+    font-size: 22px;
+  }
+  .orr__cards {
+    gap: 4px;
+  }
+  .orr__mini {
+    width: 40px;
+    height: 56px;
+  }
+  .orr__close {
+    width: 32px;
+    height: 32px;
+    margin: -6px -2px -32px 0;
+  }
+}

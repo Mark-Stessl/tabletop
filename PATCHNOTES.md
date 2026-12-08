@@ -2,6 +2,13 @@
 
 Newest first. Big patches have their own block, small ones a single line.
 
+## `v1.20.0` · 2026-12-08 · Tabletop: Neues Icon und Startseite aufgeräumt
+
+- **Neu** · eigenes Tabletop-Icon (vier Würfel) als Logo, Browser-Tab-Symbol und App-Icon auf dem Handy
+- **Überarbeitung** · die fünf Spiele auf der Startseite sind gleich große Karten in einer Reihe, mit gleich großem Symbol und Titel; am Handy zwei pro Reihe
+- **Überarbeitung** · schmale, runde Scrollbalken passend zur Seite, in den Orakel-Regeln in Gold
+- **Fix** · Orakel-Regeln passen aufs Handy
+
 - `v1.19.1` · 2026-12-08 · Orakel: **Fix** · die Regeln lassen sich wieder scrollen (Verstanden war abgeschnitten) und haben oben rechts ein X zum Schließen
 
 ## `v1.19.0` · 2026-12-08 · Orakel: Zauberklänge und Sternturm-Walzer

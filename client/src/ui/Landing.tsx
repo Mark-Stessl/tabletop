@@ -131,11 +131,7 @@ export function Landing({
     <div className="landing">
       <header className="landing__header">
         <div className="brand">
-          <span className="brand__mark" aria-hidden>
-            {COLORS.map((c) => (
-              <i key={c} style={{ background: COLOR_HEX[c] }} />
-            ))}
-          </span>
+          <img className="brand__icon" src={`${import.meta.env.BASE_URL}favicon.svg`} alt="" width="30" height="30" aria-hidden />
           <span className="brand__name">Tabletop</span>
         </div>
         <ConnectionHint connection={connection} />
