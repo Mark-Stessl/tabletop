@@ -15,7 +15,8 @@ Finished work, what we learned and which mistakes we fixed: [DONE.md](DONE.md). 
 ## To do
 
 
-- [ ] Orakel: illustrated card art (placeholder cards with number and suit sign until then)
+- [ ] Orakel: redraw the yellow Sonne cards 1–8 and 13 in the 2:3 card shape (their sheet was too narrow; for now they sit on a blurred copy of themselves)
+- [ ] Orakel: check the illustrated cards in hand, on the table and in the deck (Mark)
 - [ ] Orakel: play a whole game on the deployed site, desktop and phone (Mark)
 - [ ] Stadtgold: check the new buildings, roofs and plaster in the game (Mark)
 - [ ] Check every game on a phone (375–390 px) and with 7–8 players (Mark, on the deployed site)

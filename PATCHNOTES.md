@@ -2,6 +2,11 @@
 
 Newest first. Big patches have their own block, small ones a single line.
 
+## `v1.25.0` · 2026-12-08 · Orakel: Illustrierte Karten
+
+- **Neu** · alle 60 Karten illustriert – Elfen (Wald), Zwerge (Feuer), Meervolk (Stern), Löwenvolk (Sonne), dazu Orakel und Narr
+- **Neu** · illustrierte Rückseite, in der Hand und auf dem 3D-Tisch
+
 ## `v1.24.0` · 2026-12-08 · Tabletop: Weichere Übergänge, Tarot-Raumcode
 
 - **Überarbeitung** · das 3D-Brett blendet langsamer und erst nach einer halben Sekunde ruhigem Lauf über die Zeichnung; die Zeichnung verschwindet erst, wenn sie ganz bedeckt ist (kein dunkles Flackern)

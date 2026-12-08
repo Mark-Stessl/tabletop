@@ -1,8 +1,9 @@
-// Placeholder Orakel card face (until the illustrated cards exist): suit colour, big number, suit
-// symbol; the Orakel shows the orb, the Narr the fool's cap. Same look as the 3D cards (cardArt.ts).
+// Orakel card face: the illustration (cardArtUrl) over a drawn placeholder (suit colour, big number,
+// suit symbol; the Orakel shows the orb, the Narr the fool's cap) that shows while the picture loads.
 
 import { orakel } from '@tabletop/shared';
 import { NarrMask, OrakelOrb, SUIT_COLOR, SuitIcon, type OrSuit } from './OrIcons';
+import { CARD_BACK_URL, cardArtUrl } from './cardArtUrl';
 
 type Card = orakel.Card;
 
@@ -24,6 +25,7 @@ export function OrCardBack() {
         </svg>
       </span>
       <span className="orc__name">?</span>
+      <img className="orc__art" src={CARD_BACK_URL} alt="" draggable={false} decoding="async" onLoad={(e) => e.currentTarget.setAttribute('data-on', '')} />
     </span>
   );
 }
@@ -55,6 +57,8 @@ export function OrCard({ card, small, trump }: { card: Card; small?: boolean; tr
           </span>
         </>
       )}
+      {/* the illustration covers the drawn placeholder once it has loaded */}
+      <img className="orc__art" src={cardArtUrl(card)} alt="" draggable={false} decoding="async" onLoad={(e) => e.currentTarget.setAttribute('data-on', '')} />
     </span>
   );
 }

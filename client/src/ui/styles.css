@@ -12890,6 +12890,7 @@ p {
   width: 45%;
   background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.35), transparent);
   transform: translateX(-120%) skewX(-20deg);
+  z-index: 2;
   pointer-events: none;
 }
 @media (hover: hover) {
@@ -14018,4 +14019,25 @@ p {
   .orl__tarot-ch {
     font-size: 21px;
   }
+}
+
+/* ---- Orakel: illustrated cards ---- */
+.orc__art {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+  object-fit: fill;
+  pointer-events: none;
+  user-select: none;
+  opacity: 0;
+  transition: opacity 0.25s ease;
+}
+.orc__art[data-on] {
+  opacity: 1;
+}
+.orc:has(.orc__art[data-on]) {
+  border-color: transparent;
 }

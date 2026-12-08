@@ -4,6 +4,7 @@
 import * as THREE from 'three';
 import { orakel } from '@tabletop/shared';
 import { glyphMode, GLYPH_PATHS, SIGN_COLOR, SUIT_COLOR, SUIT_GLYPH, type OrSuit } from '../../ui/orakel/OrIcons';
+import { CARD_BACK_URL, cardArtUrl } from '../../ui/orakel/cardArtUrl';
 
 const cache = new Map<string, THREE.CanvasTexture>();
 const W = 256;
@@ -22,6 +23,24 @@ function finish(key: string, c: HTMLCanvasElement): THREE.CanvasTexture {
   t.anisotropy = 8;
   cache.set(key, t);
   return t;
+}
+
+/** paints the illustrated card over the placeholder once the image has loaded */
+function paintArt(t: THREE.CanvasTexture, url: string) {
+  const img = new Image();
+  img.decoding = 'async';
+  img.onload = () => {
+    const cv = t.image as HTMLCanvasElement;
+    const ctx = cv.getContext('2d')!;
+    ctx.save();
+    ctx.clearRect(0, 0, W, H);
+    roundRect(ctx, 0, 0, W, H, 22);
+    ctx.clip();
+    ctx.drawImage(img, 0, 0, W, H);
+    ctx.restore();
+    t.needsUpdate = true;
+  };
+  img.src = url;
 }
 
 function roundRect(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number) {
@@ -148,7 +167,9 @@ export function cardFace(c: orakel.Card): THREE.CanvasTexture {
     drawGlyph(ctx, SUIT_GLYPH[suit], 42, 86, 28, col);
     ctx.restore();
   }
-  return finish(key, cv);
+  const t = finish(key, cv);
+  paintArt(t, cardArtUrl(c));
+  return t;
 }
 
 export function cardBack(): THREE.CanvasTexture {
@@ -184,7 +205,9 @@ export function cardBack(): THREE.CanvasTexture {
     ctx.fill();
   }
   ctx.globalAlpha = 1;
-  return finish('back', cv);
+  const t = finish('back', cv);
+  paintArt(t, CARD_BACK_URL);
+  return t;
 }
 
 /** round medallion with a sky sign, set into the table rim at each seat */
