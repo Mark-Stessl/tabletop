@@ -1,6 +1,6 @@
 # Patch notes
 
-Newest first. Big patches have their own block, small ones a single line.
+- `v1.32.5` · 2026-12-08 · Alle: **Fix** · Patch notes nur noch mit einer Überschrift, ohne Hinweiszeile
 
 - `v1.32.4` · 2026-12-08 · Alle: **Überarbeitung** · Tab-Symbol ohne dunklen Hintergrund, nur die vier Würfel
 
@@ -132,10 +132,6 @@ Newest first. Big patches have their own block, small ones a single line.
 - `v1.17.2` · 2026-12-08 · Orakel: **Fix** · „sagt an …“ wird nicht mehr unten abgeschnitten; Knöpfe, Punktestand und Trumpf sitzen innerhalb der goldenen Eckornamente; Lobby ohne Untertitel, die Kerzen stehen gleichmäßig verteilt um den Tisch
 
 - `v1.17.1` · 2026-12-08 · Orakel: **Fix** · Kerzenkreis wie vorher, nur die Linien in der Mitte leuchten jetzt rot; das Waage-Zeichen sitzt mittig in seinem Kreis
-
-# Patch notes
-
-Newest first. Big patches have their own block, small ones a single line.
 
 ## `v1.17.0` · 2026-12-08 · Orakel: Sternenmedaillon und Sternenbuch
 

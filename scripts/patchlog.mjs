@@ -16,7 +16,7 @@ import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 
 const FILE = join(dirname(fileURLToPath(import.meta.url)), '..', 'PATCHNOTES.md');
-const HEAD = '# Patch notes\n\nNewest first. Big patches have their own block, small ones a single line.\n';
+const HEAD = '# Patch notes\n';
 const TYPES = { fix: 'Fix', neu: 'Neu', new: 'Neu', redesign: 'Überarbeitung', überarbeitet: 'Überarbeitung', overhaul: 'Überarbeitung' };
 
 const [kind, game, title, ...items] = process.argv.slice(2);
@@ -38,7 +38,8 @@ function tag(line) {
 const lines = kind === 'big' ? items.map(tag) : [tag(title)];
 
 const old = existsSync(FILE) ? readFileSync(FILE, 'utf8') : HEAD;
-const body = old.startsWith(HEAD) ? old.slice(HEAD.length) : old.replace(/^# Patch notes\n/, '');
+// drop the title (and the old intro line) wherever it sits, also with Windows line endings
+const body = old.replace(/^# Patch notes\r?\n/gm, '').replace(/^Newest first\..*\r?\n/gm, '');
 
 // last version in the file (the newest entry is on top)
 const m = body.match(/`v(\d+)\.(\d+)\.(\d+)`/);
