@@ -8,10 +8,13 @@ import { VIEW_AZIMUTH } from './layout';
 import { AnimatorDriver, CameraRig, Stage } from './Stage';
 import { Piece } from './Piece';
 import { Dice } from './Dice';
+import { SceneReady } from './SceneReady';
 
 export interface BoardPreviewProps {
   /** colours whose pieces stand on the board (default: all four) */
   players?: Color[];
+  /** shaders compiled and a few frames drawn */
+  onReady?: () => void;
 }
 
 /** A plausible mid-game arrangement so the preview doesn't look empty. */
@@ -24,7 +27,7 @@ function demoPieces(): Pieces {
   };
 }
 
-export function BoardPreview({ players = [...COLORS] }: BoardPreviewProps) {
+export function BoardPreview({ players = [...COLORS], onReady }: BoardPreviewProps) {
   const animator = useMemo(() => {
     const a = new SceneAnimator(demoPieces());
     a.diceValue = 6;
@@ -47,6 +50,7 @@ export function BoardPreview({ players = [...COLORS] }: BoardPreviewProps) {
       )}
       <Dice animator={animator} azimuth={VIEW_AZIMUTH.yellow} />
       <CameraRig azimuth={VIEW_AZIMUTH.yellow} interactive={false} autoRotate />
+      <SceneReady onReady={onReady} />
     </Canvas>
   );
 }

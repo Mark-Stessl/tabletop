@@ -24,11 +24,13 @@ which mistakes happened, why, and how they were fixed. Open work stays in GOALS.
 - Walking figures with a follow camera, shared dice tray, art-deco cards, deeds, banker's tray, the camera glides to the card deck on Zufall / Gemeinschaft.
 - Phone layout: compact player strip, bottom sheets for hand and streets, camera can't leave the house.
 - Board export in about 10 seconds (was 25 minutes).
+- Checked by Mark on the deployed site (2026-12-08): figures walk over the flat owner's seals and ropes; no card text sticks out any more.
 
 **Orakel** (our own trick-taking game)
 - Rules engine with bots for 3–6 players, always the full game; round 1 is blind; the last bidder must bid at least the missing tricks.
 - Round stone star tower from Blender (arched window with the floating orb, candles, banners, slate table, chairs per seat).
 - Candle-circle lobby with the twelve zodiac signs (a candle lights up for each player), celestial-glass HUD, buttons and toasts, trump sigil and trump-marked cards, a clear "my turn" glow, trump card lying on the deck.
+- Checked by Mark on the deployed site (2026-12-08): the blind first round, the dealer's bid minimum and the candle lobby work.
 
 ## What we learned
 

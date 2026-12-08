@@ -7,6 +7,9 @@ import type { ConnectionStatus } from '../net/transport';
 import { loadName, saveName, setUrlRoom } from '../net/session';
 import { CodeInput } from './CodeInput';
 import { COLOR_HEX, EASE_OUT, Spinner, XIcon } from './common';
+
+/** the game added last: its card says "Neu" */
+const NEWEST_GAME: GameId = 'orakel';
 import { OrakelOrb, SUIT_COLOR } from './orakel/OrIcons';
 
 interface Props {
@@ -127,6 +130,9 @@ export function Landing({
     </label>
   );
 
+  /** the newest game is "Neu", every older one "Klassiker"; set NEWEST_GAME when a game is added */
+  const badge = (g: GameId) => (game === g ? 'Ausgewählt' : g === NEWEST_GAME ? 'Neu' : 'Klassiker');
+
   return (
     <div className="landing">
       <header className="landing__header">
@@ -210,7 +216,6 @@ export function Landing({
                   <br />
                   <em>ohne Aufräumen.</em>
                 </h1>
-                <p className="hero__lead">Raum erstellen, Link teilen, loswürfeln. Freunde, Familie oder Bots – bis zu acht am Tisch.</p>
               </section>
 
               <section className="games games--three" role="radiogroup" aria-label="Spiel wählen">
@@ -221,7 +226,7 @@ export function Landing({
                     saveGame('mensch');
                   }}
                 >
-                  <span className="game-card__badge">{game === 'mensch' ? 'Ausgewählt' : 'Klassiker'}</span>
+                  <span className="game-card__badge">{badge('mensch')}</span>
                   <span className="game-card__title game-card__title--sg">
                     <span className="mel-logo" aria-hidden>
                       <svg viewBox="0 0 32 40" width="64%" height="64%">
@@ -245,7 +250,7 @@ export function Landing({
                     saveGame('stadtgold');
                   }}
                 >
-                  <span className="game-card__badge">{game === 'stadtgold' ? 'Ausgewählt' : 'Neu'}</span>
+                  <span className="game-card__badge">{badge('stadtgold')}</span>
                   <span className="game-card__title game-card__title--sg">
                     <span className="sg-logo__coin" aria-hidden>
                       <svg viewBox="0 0 24 24" width="62%" height="62%">
@@ -269,7 +274,7 @@ export function Landing({
                     saveGame('farbblitz');
                   }}
                 >
-                  <span className="game-card__badge">{game === 'farbblitz' ? 'Ausgewählt' : 'Neu'}</span>
+                  <span className="game-card__badge">{badge('farbblitz')}</span>
                   <span className="game-card__title game-card__title--sg">
                     <span className="fb-logo__bolt" aria-hidden>
                       <svg viewBox="0 0 24 24" width="62%" height="62%">
@@ -293,7 +298,7 @@ export function Landing({
                     saveGame('hoppel');
                   }}
                 >
-                  <span className="game-card__badge">{game === 'hoppel' ? 'Ausgewählt' : 'Neu'}</span>
+                  <span className="game-card__badge">{badge('hoppel')}</span>
                   <span className="game-card__title game-card__title--sg">
                     <span className="hp-logo" aria-hidden>
                       <svg viewBox="0 0 32 32" width="62%" height="62%" fill="currentColor">
@@ -321,7 +326,7 @@ export function Landing({
                     saveGame('orakel');
                   }}
                 >
-                  <span className="game-card__badge">{game === 'orakel' ? 'Ausgewählt' : 'Neu'}</span>
+                  <span className="game-card__badge">{badge('orakel')}</span>
                   <span className="game-card__title game-card__title--sg">
                     <span className="or-logo" aria-hidden>
                       <OrakelOrb />

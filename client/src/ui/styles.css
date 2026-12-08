@@ -13807,3 +13807,52 @@ p {
     margin: -6px -2px -32px 0;
   }
 }
+
+/* ---------- landing backdrop: a drawn board while (or instead of) the 3D one loads ---------- */
+.board-fade--wait {
+  animation: none;
+  opacity: 0;
+  transition: opacity 1.1s var(--ease-out);
+}
+.board-fade--wait[data-ready] {
+  opacity: 1;
+}
+.bd-board {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  background:
+    radial-gradient(90% 70% at 60% 45%, #8a6038 0%, #6b4a2e 45%, #3a2616 100%);
+  perspective: 1400px;
+  transition: opacity 1.2s var(--ease-out);
+}
+.backdrop[data-3d] .bd-board {
+  opacity: 0;
+}
+.bd-board__svg {
+  position: absolute;
+  top: 50%;
+  left: 60%;
+  width: min(120vh, 100vw);
+  aspect-ratio: 1;
+  translate: -50% -50%;
+  transform: rotateX(52deg) rotateZ(-24deg);
+  animation: bd-drift 40s ease-in-out infinite alternate;
+}
+@keyframes bd-drift {
+  to {
+    transform: rotateX(52deg) rotateZ(-10deg) scale(1.04);
+  }
+}
+@media (max-width: 760px) {
+  .bd-board__svg {
+    left: 50%;
+    top: 62%;
+    width: 150vw;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .bd-board__svg {
+    animation: none;
+  }
+}

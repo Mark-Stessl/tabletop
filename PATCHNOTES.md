@@ -2,6 +2,13 @@
 
 Newest first. Big patches have their own block, small ones a single line.
 
+## `v1.21.0` · 2026-12-08 · Tabletop: Startseite lädt ohne Ruckeln
+
+- **Überarbeitung** · die Startseite zeigt sofort ein gezeichnetes Spielbrett, das langsam schwebt; das 3D-Brett lädt erst, wenn der Browser Zeit hat, und blendet weich darüber, sobald es flüssig läuft
+- **Neu** · auf schwachen Geräten, mit Datensparmodus oder reduzierter Bewegung bleibt das gezeichnete Brett
+- **Überarbeitung** · nur das neueste Spiel heißt „Neu“, alle älteren „Klassiker“
+- **Überarbeitung** · der Satz unter „Spieleabend, ohne Aufräumen.“ ist weg
+
 ## `v1.20.0` · 2026-12-08 · Tabletop: Neues Icon und Startseite aufgeräumt
 
 - **Neu** · eigenes Tabletop-Icon (vier Würfel) als Logo, Browser-Tab-Symbol und App-Icon auf dem Handy

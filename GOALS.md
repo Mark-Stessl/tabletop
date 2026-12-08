@@ -14,7 +14,7 @@ Finished work, what we learned and which mistakes we fixed: [DONE.md](DONE.md). 
 
 ## To do
 
-- [ ] Orakel: play the blind first round, the new bid minimum and the candle lobby on the deployed site (Mark)
+
 - [ ] Orakel: illustrated card art (placeholder cards with number and suit sign until then)
 - [ ] Orakel: play a whole game on the deployed site, desktop and phone (Mark)
 - [ ] Stadtgold: check the new buildings, roofs and plaster in the game (Mark)
@@ -23,8 +23,7 @@ Finished work, what we learned and which mistakes we fixed: [DONE.md](DONE.md). 
 ## To fix
 
 - [ ] Stadtgold: figures sinking into the board while moving (snake raised a little): check in the game (Mark)
-- [ ] Stadtgold: owner's seal and rope are flat now: check that figures walk over them (Mark)
-- [ ] Stadtgold: say which cards showed text coming out, if it is not the printed corner words fixed in v1.9.0 (Mark)
+
 - [ ] Download size of `board.glb` (2.2 MB, Draco) grew with the detail; keep an eye on load time on mobile
 
 ## Ideas

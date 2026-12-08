@@ -86,12 +86,20 @@ export function LazyGameScene(props: GameSceneProps) {
 }
 
 /** Decorative landing/lobby board: fades in once loaded instead of popping. */
-export function LazyBoardPreview({ players }: { players?: Color[] }) {
+export function LazyBoardPreview({ players, onReady }: { players?: Color[]; onReady?: () => void }) {
+  const [ready, setReady] = useState(false);
   return (
     <SceneBoundary fallback={null}>
       <Suspense fallback={null}>
-        <div className="board-fade">
-          <BoardPreviewImpl players={players} />
+        {/* stays invisible until the first smooth frames, then fades in over the drawn board */}
+        <div className="board-fade board-fade--wait" data-ready={ready || undefined}>
+          <BoardPreviewImpl
+            players={players}
+            onReady={() => {
+              setReady(true);
+              onReady?.();
+            }}
+          />
         </div>
       </Suspense>
     </SceneBoundary>

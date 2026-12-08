@@ -7,6 +7,7 @@ import { Landing } from './ui/Landing';
 import { Lobby } from './ui/Lobby';
 import { Game } from './ui/Game';
 import { LazyBoardPreview, LazyHpBoardPreview } from './ui/LazyScene';
+import { BackdropBoard, useIdleMount } from './ui/BackdropBoard';
 import { ConnectionBanner } from './ui/ConnectionBanner';
 import { SgLobby } from './ui/stadtgold/SgLobby';
 import { SgGame } from './ui/stadtgold/SgGame';
@@ -78,6 +79,9 @@ export function App() {
             ? 'lobby'
             : 'game';
   const showBackdrop = screen !== 'game' && screen !== 'sgGame' && screen !== 'fbGame' && screen !== 'hpGame' && screen !== 'orGame' && screen !== 'orLobby';
+  // the 3D board waits until the page is idle; a drawn board shows meanwhile (and on weak devices)
+  const idle = useIdleMount();
+  const [board3d, setBoard3d] = useState(false);
   const leave = () => {
     r.leave();
     setInvite(null);
@@ -86,9 +90,10 @@ export function App() {
   return (
     <MotionConfig reducedMotion="user">
       <div className="app" data-screen={screen}>
-        <div className="backdrop" data-visible={showBackdrop || undefined} aria-hidden>
+        <div className="backdrop" data-visible={showBackdrop || undefined} data-3d={board3d || undefined} aria-hidden>
           <div className="backdrop__board">
-            {showBackdrop && (screen === 'hpLobby' ? <LazyHpBoardPreview seats={r.hp?.seats.map((s) => s.color)} /> : screen === 'sgLobby' ? <LazySgBoardPreview /> : <LazyBoardPreview players={r.state?.players.map((p) => p.color)} />)}
+            {showBackdrop && screen !== 'hpLobby' && screen !== 'sgLobby' && <BackdropBoard />}
+            {showBackdrop && idle && (screen === 'hpLobby' ? <LazyHpBoardPreview seats={r.hp?.seats.map((s) => s.color)} /> : screen === 'sgLobby' ? <LazySgBoardPreview /> : <LazyBoardPreview players={r.state?.players.map((p) => p.color)} onReady={() => setBoard3d(true)} />)}
           </div>
           <div className="backdrop__veil" />
         </div>
