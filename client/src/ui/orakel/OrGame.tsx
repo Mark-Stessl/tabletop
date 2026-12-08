@@ -92,10 +92,12 @@ export function OrGame({ or, error, myId, isHost, hostTab, onAction, onAgain, on
       show(e.player === myId ? 'Du holst den Stich!' : `${w?.name ?? '?'} holt den Stich`, `Stich ${e.trickNo}`, w ? SIGN_COLOR[w.sign] : undefined);
     } else if (e.type === 'trumpChosen') {
       show(`Trumpf: ${SUIT_LABEL[e.suit]}`, `${nameOf(e.player)} ${e.player === myId ? 'hast' : 'hat'} gewählt`, SUIT_COLOR[e.suit]);
-    } else if (e.type === 'dealt' && e.round > 1 && !e.trumpCard) {
-      show('Letzte Runde', 'Alle Karten verteilt – kein Trumpf');
-    } else if (e.type === 'dealt' && orakel.isBlind(e.round)) {
-      show('Blinde Runde', 'Niemand sieht seine Karte – sag trotzdem an');
+    } else if (e.type === 'dealt') {
+      const d = v.players.find((p) => p.id === e.dealer);
+      const dealer = e.dealer === myId ? 'Du gibst' : `${d?.name ?? '?'} gibt`;
+      if (orakel.isBlind(e.round)) show('Blinde Runde', `${dealer} · niemand sieht seine Karte`, d ? SIGN_COLOR[d.sign] : undefined);
+      else if (!e.trumpCard) show('Letzte Runde', `${dealer} · alle Karten verteilt, kein Trumpf`, d ? SIGN_COLOR[d.sign] : undefined);
+      else show(`Runde ${e.round}`, `${dealer} die Karten aus`, d ? SIGN_COLOR[d.sign] : undefined);
     }
     // only when a new event is shown
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -127,6 +129,7 @@ export function OrGame({ or, error, myId, isHost, hostTab, onAction, onAgain, on
   }, [hand]);
 
   const standings = [...v.players].sort((a, b) => b.score - a.score);
+  const dealerP = v.phase === 'gameOver' ? null : v.players[v.dealer];
 
   return (
     <div className="or-game" data-my-turn={canAct || undefined} style={{ ['--me' as string]: me ? SIGN_COLOR[me.sign] : '#e9c77b' }}>
@@ -169,7 +172,8 @@ export function OrGame({ or, error, myId, isHost, hostTab, onAction, onAgain, on
         </div>
       </header>
 
-      {/* ---- trump sigil: which colour is trump ---- */}
+      {/* ---- trump sigil (which colour is trump) and who dealt ---- */}
+      <div className="or-side">
       <AnimatePresence mode="popLayout" initial={false}>
         <motion.div
           key={v.trump ?? (v.phase === 'trump' ? 'choosing' : 'none')}
@@ -191,6 +195,29 @@ export function OrGame({ or, error, myId, isHost, hostTab, onAction, onAgain, on
           </span>
         </motion.div>
       </AnimatePresence>
+      {dealerP && (
+        <AnimatePresence mode="popLayout" initial={false}>
+          <motion.div
+            key={`${v.round}:${dealerP.id}`}
+            className="or-dealer"
+            style={{ ['--sc' as string]: SIGN_COLOR[dealerP.sign] }}
+            initial={{ opacity: 0, x: -12 }}
+            animate={{ opacity: 1, x: 0 }}
+            exit={{ opacity: 0, x: -8 }}
+            transition={{ duration: 0.35, ease: EASE_OUT }}
+            title="Der Geber hat gemischt und ausgeteilt und sagt als Letzter an"
+          >
+            <span className="or-dealer__sign">
+              <SignIcon sign={dealerP.sign} />
+            </span>
+            <span className="or-dealer__text">
+              <small>Geber</small>
+              <b className="truncate">{dealerP.id === myId ? 'Du' : dealerP.name}</b>
+            </span>
+          </motion.div>
+        </AnimatePresence>
+      )}
+      </div>
 
 
       {/* ---- score table ---- */}
@@ -254,7 +281,13 @@ export function OrGame({ or, error, myId, isHost, hostTab, onAction, onAgain, on
         <p className="or-turn__status">{status}</p>
         <AnimatePresence initial={false}>
           {canAct && v.phase === 'bid' && (
-            <motion.div key="bid" className="or-bids" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 6 }} transition={{ duration: 0.22, ease: EASE_OUT }}>
+            <motion.div key="bid" className="or-ask" initial={{ opacity: 0, y: 16, scale: 0.96 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: 8 }} transition={{ type: 'spring', duration: 0.5, bounce: 0.25 }}>
+              <h3 className="or-ask__title">Sag deine Stiche an</h3>
+              <p className="or-ask__info">
+                {v.round} Karte{v.round === 1 ? '' : 'n'} · bisher angesagt: {bidSum}
+                {v.minBid > 0 && <b> · mindestens {v.minBid}</b>}
+              </p>
+              <div className="or-bids">
               {Array.from({ length: v.round + 1 }, (_, n) => {
                 const banned = n < v.minBid;
                 return (
@@ -273,6 +306,7 @@ export function OrGame({ or, error, myId, isHost, hostTab, onAction, onAgain, on
                   </motion.button>
                 );
               })}
+              </div>
             </motion.div>
           )}
           {canAct && v.phase === 'trump' && (
@@ -445,27 +479,96 @@ export function OrGame({ or, error, myId, isHost, hostTab, onAction, onAgain, on
   );
 }
 
+/** example cards for the rules: one of each suit, an Orakel and a Narr */
+const RULE_CARDS = [6, 25, 28, 48, 52, 56].map(orakel.cardById);
+
 function OrRules({ onClose }: { onClose: () => void }) {
   useEffect(() => {
     const k = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
     window.addEventListener('keydown', k);
     return () => window.removeEventListener('keydown', k);
   }, [onClose]);
+  const steps: [string, string, string][] = [
+    ['Geben', 'Der Geber teilt aus', 'Runde 1 bringt jedem 1 Karte, Runde 2 zwei, und so weiter. Der Geber wechselt jede Runde reihum. Runde 1 ist blind: niemand sieht seine Karte, bis sie liegt.'],
+    ['Trumpf', 'Die oberste Karte entscheidet', 'Sie liegt offen auf dem Stapel und gibt die Trumpffarbe vor. Ein Narr: kein Trumpf. Ein Orakel: der Geber wählt die Farbe.'],
+    ['Ansagen', 'Wie viele Stiche holst du?', 'Reihum, der Geber zuletzt. Zusammen müssen die Ansagen mindestens so viele Stiche sein, wie es Karten gibt: der Geber muss auffüllen, mehr ist erlaubt.'],
+    ['Spielen', 'Farbe bedienen', 'Wer ausspielt, gibt die Farbe vor. Hast du sie, musst du sie spielen. Orakel und Narr darfst du immer legen.'],
+  ];
   return (
     <motion.div className="or-rules" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={onClose}>
       <motion.div className="or-rules__card" initial={{ y: 16, scale: 0.97 }} animate={{ y: 0, scale: 1 }} exit={{ y: 10, opacity: 0 }} transition={{ duration: 0.25, ease: EASE_OUT }} onClick={(e) => e.stopPropagation()} role="dialog" aria-label="Spielregeln">
-        <h2>So spielst du Orakel</h2>
-        <ul>
-          <li>60 Karten: 1–13 in Wald, Stern, Feuer und Sonne, dazu 4 Orakel und 4 Narren.</li>
-          <li>In Runde 1 bekommt jeder 1 Karte, in Runde 2 zwei, und so weiter – bis alle Karten verteilt sind.</li>
-          <li>Die nächste Karte bestimmt Trumpf. Ein Narr: kein Trumpf. Ein Orakel: der Geber wählt die Farbe.</li>
-          <li>Runde 1 ist blind: niemand sieht seine Karte, bis sie ausgespielt ist.</li>
-          <li>Reihum sagt jeder an, wie viele Stiche er holt. Zusammen müssen die Ansagen mindestens die Kartenzahl der Runde erreichen: wer zuletzt ansagt (der Geber), muss die fehlenden Stiche mindestens ansagen – genau gleich ist erlaubt.</li>
-          <li>Ausgespielte Farbe bedienen, wenn du kannst. Orakel und Narr darfst du immer spielen.</li>
-          <li>Das erste Orakel holt den Stich, sonst der höchste Trumpf, sonst die höchste Karte der ausgespielten Farbe. Nur Narren: der erste Narr.</li>
-          <li>Genau getroffen: 20 Punkte + 10 pro Stich. Daneben: −10 pro Stich Abstand.</li>
-        </ul>
-        <button className="or-pill" onClick={onClose}>
+        <header className="orr__head">
+          <span className="orr__orb" aria-hidden>
+            <OrakelOrb />
+          </span>
+          <h2>So spielst du Orakel</h2>
+          <p>Sag voraus, wie viele Stiche du holst – und triff genau.</p>
+        </header>
+
+        <section className="orr__sec">
+          <h3>Das Deck · 60 Karten</h3>
+          <div className="orr__cards">
+            {RULE_CARDS.map((c, i) => (
+              <motion.span key={c.id} className="orr__mini" initial={{ opacity: 0, y: 10, rotate: 0 }} animate={{ opacity: 1, y: 0, rotate: (i - 2.5) * 3 }} transition={{ delay: 0.1 + i * 0.05 }}>
+                <OrCard card={c} small />
+              </motion.span>
+            ))}
+          </div>
+          <p className="orr__note">
+            Wald, Stern, Feuer und Sonne von 1 bis 13. Dazu 4 <b>Orakel</b> – sie holen immer den Stich – und 4 <b>Narren</b>, die nie gewinnen.
+          </p>
+        </section>
+
+        <section className="orr__sec">
+          <h3>Eine Runde</h3>
+          <ol className="orr__steps">
+            {steps.map(([tag, title, text], i) => (
+              <li key={tag}>
+                <span className="orr__num">{i + 1}</span>
+                <div>
+                  <small>{tag}</small>
+                  <b>{title}</b>
+                  <p>{text}</p>
+                </div>
+              </li>
+            ))}
+          </ol>
+        </section>
+
+        <section className="orr__sec">
+          <h3>Wer holt den Stich?</h3>
+          <ol className="orr__rank">
+            <li>
+              <i>1</i>das erste <b>Orakel</b>
+            </li>
+            <li>
+              <i>2</i>sonst der höchste <b>Trumpf</b>
+            </li>
+            <li>
+              <i>3</i>sonst die höchste Karte der <b>ausgespielten Farbe</b>
+            </li>
+          </ol>
+          <p className="orr__note">Liegen nur Narren, holt der erste Narr den Stich.</p>
+        </section>
+
+        <section className="orr__sec">
+          <h3>Punkte</h3>
+          <div className="orr__score">
+            <div data-good>
+              <b>Genau getroffen</b>
+              <span>20 + 10 pro Stich</span>
+              <small>2 angesagt, 2 geholt → +40</small>
+            </div>
+            <div>
+              <b>Daneben</b>
+              <span>−10 pro Stich Abstand</span>
+              <small>1 angesagt, 3 geholt → −20</small>
+            </div>
+          </div>
+          <p className="orr__note">Nach der letzten Runde gewinnt, wer die meisten Punkte hat.</p>
+        </section>
+
+        <button className="or-pill or-pill--go" onClick={onClose}>
           Verstanden
         </button>
       </motion.div>

@@ -120,9 +120,6 @@ export function OrLobby({ room, seats, playerId, isHost, hostTab, onAddBot, onRe
           })}
         </svg>
 
-        <div className="orl__orb" aria-hidden>
-          <OrakelOrb />
-        </div>
 
         {OR_SIGNS.map((sign, i) => {
           const owner = seats.find((s) => s.color === sign);
