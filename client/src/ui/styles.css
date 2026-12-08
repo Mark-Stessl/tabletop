@@ -10998,12 +10998,12 @@ p {
   text-wrap: balance;
 }
 
-/* the candle circle: a wooden table with a red tarot cloth, twelve candles on an ellipse (positions from the TSX) */
+/* the candle circle: a round table from above, twelve candles on an ellipse (positions in % from the TSX) */
 .orl__circle {
   position: relative;
   width: min(1000px, 100%);
   aspect-ratio: 1000 / 640;
-  margin: 26px 0 40px;
+  margin: 10px 0 6px;
 }
 .orl__table {
   position: absolute;
@@ -11013,9 +11013,11 @@ p {
   overflow: visible;
 }
 .orl__candle {
-  --cw: clamp(15px, 2.2vw, 22px);
+  --cw: clamp(16px, 2.4vw, 24px);
   position: absolute;
-  translate: -50% -100%;
+  display: grid;
+  justify-items: center;
+  translate: -50% -88%;
   scale: var(--s);
   transform-origin: 50% 100%;
 }
@@ -11023,7 +11025,7 @@ p {
   position: relative;
   display: grid;
   justify-items: center;
-  padding: 0 10px;
+  padding: 0 8px;
   border: 0;
   background: none;
   cursor: pointer;
@@ -11031,48 +11033,34 @@ p {
 .orl__wick:disabled {
   cursor: default;
 }
-/* the sign floating in the smoke above a lit flame */
-.orl__smoke {
-  position: absolute;
-  bottom: 100%;
-  left: 50%;
-  width: calc(var(--cw) * 1.5);
+.orl__glyph-float {
+  display: block;
+  width: calc(var(--cw) * 1.35);
   aspect-ratio: 1;
-  margin-left: calc(var(--cw) * -0.75);
-  color: var(--sc);
-  filter: drop-shadow(0 0 8px var(--sc));
+  margin-bottom: 4px;
+  color: #c9a45c;
+  filter: drop-shadow(0 0 6px color-mix(in srgb, var(--sc) 80%, transparent));
 }
-.orl__smoke > svg {
-  animation: orl-drift 4s ease-in-out infinite;
-}
-@keyframes orl-drift {
-  0%,
-  100% {
-    transform: translate(0, 0) rotate(0deg);
-  }
-  33% {
-    transform: translate(2px, -4px) rotate(3deg);
-  }
-  66% {
-    transform: translate(-2px, -2px) rotate(-3deg);
-  }
+.orl__candle:not([data-lit]) .orl__glyph-float {
+  filter: none;
 }
 .orl__flame-wrap {
   position: relative;
   display: block;
   width: var(--cw);
-  height: calc(var(--cw) * 1.3);
+  height: calc(var(--cw) * 1.25);
 }
+/* unlit: just the black wick */
 .orl__flame-wrap::after {
   content: '';
   position: absolute;
   left: 50%;
   bottom: 0;
   width: 2px;
-  height: 26%;
+  height: 28%;
   translate: -50% 0;
   border-radius: 2px;
-  background: #2a2018;
+  background: #2a2420;
 }
 .orl__flame {
   position: absolute;
@@ -11081,53 +11069,27 @@ p {
   transform-origin: 50% 100%;
 }
 .orl__flame::before {
+  /* the glow around the flame, tinted by the sign */
   content: '';
   position: absolute;
   left: 50%;
   top: 40%;
-  width: 420%;
+  width: 360%;
   aspect-ratio: 1;
   translate: -50% -50%;
   border-radius: 50%;
-  background: radial-gradient(circle, rgba(255, 200, 110, 0.45), color-mix(in srgb, var(--sc) 22%, transparent) 40%, transparent 68%);
+  background: radial-gradient(circle, color-mix(in srgb, var(--sc) 35%, rgba(255, 190, 90, 0.35)), transparent 65%);
   animation: orl-glow 2.6s ease-in-out infinite;
-}
-/* sparks drifting up from a lit flame */
-.orl__flame::after {
-  content: '';
-  position: absolute;
-  left: 50%;
-  bottom: 80%;
-  width: 3px;
-  height: 3px;
-  border-radius: 50%;
-  background: #ffd98a;
-  box-shadow: 5px -6px 0 -0.5px #ffe7b0, -4px -12px 0 -1px #ffcf70;
-  animation: orl-spark 2.2s ease-out infinite;
-}
-@keyframes orl-spark {
-  0% {
-    transform: translate(-50%, 0);
-    opacity: 0;
-  }
-  20% {
-    opacity: 1;
-  }
-  100% {
-    transform: translate(-50%, -26px);
-    opacity: 0;
-  }
 }
 .orl__flame i {
   position: absolute;
   left: 50%;
-  bottom: 14%;
-  width: 48%;
+  bottom: 12%;
+  width: 46%;
   height: 92%;
   translate: -50% 0;
   border-radius: 50% 50% 45% 45% / 62% 62% 38% 38%;
-  background: radial-gradient(ellipse at 50% 82%, #fff 0 16%, #ffe8ad 30%, #ffae3d 60%, rgba(255, 120, 40, 0) 76%);
-  box-shadow: 0 0 10px 2px rgba(255, 170, 60, 0.45);
+  background: radial-gradient(ellipse at 50% 80%, #fff 0 18%, #ffe3a0 32%, #ffab3d 62%, rgba(255, 120, 40, 0) 76%);
   transform-origin: 50% 100%;
   animation: orl-flicker 1.4s ease-in-out infinite;
 }
@@ -11148,115 +11110,68 @@ p {
     opacity: 0.7;
   }
 }
-/* ivory wax with a melted rim and a drip */
 .orl__wax {
-  position: relative;
   display: block;
   width: var(--cw);
-  height: calc(var(--cw) * 2.4);
-  border-radius: 40% 40% 3px 3px / 12% 12% 3px 3px;
-  background: linear-gradient(90deg, #b8a27e, #eadcbc 30%, #fbf3df 48%, #e2d0aa 75%, #a8916c);
-  box-shadow: inset 0 3px 3px -2px rgba(255, 255, 255, 0.7), 0 4px 8px -3px rgba(0, 0, 0, 0.7);
-  transition: filter 0.5s ease;
-}
-.orl__wax i {
-  position: absolute;
-  top: 6%;
-  left: 18%;
-  width: 22%;
-  height: 34%;
-  border-radius: 0 0 99px 99px;
-  background: linear-gradient(90deg, #f4e9cf, #fffaf0);
+  height: calc(var(--cw) * 2.3);
+  border-radius: 4px 4px 3px 3px;
+  background: linear-gradient(90deg, #b9a98a, #efe4c8 35%, #fff8e6 50%, #d9caa6 80%, #a8987a);
+  box-shadow: 0 6px 10px -4px rgba(0, 0, 0, 0.7);
+  transition: filter 0.4s ease;
 }
 .orl__candle:not([data-lit]) .orl__wax {
-  filter: brightness(0.62) saturate(0.85);
+  filter: brightness(0.55) saturate(0.6);
 }
 .orl__candle[data-lit] .orl__wax {
   background:
-    radial-gradient(80% 28% at 50% 0%, rgba(255, 230, 170, 0.95), transparent 85%),
-    linear-gradient(90deg, #c8ae84, #f6e7c4 30%, #fffaee 48%, #ecdab4 75%, #b49c74);
-}
-/* brass holder */
-.orl__dish {
-  display: block;
-  width: calc(var(--cw) * 2.1);
-  height: calc(var(--cw) * 0.55);
-  margin-top: -3px;
-  border-radius: 50%;
-  background: radial-gradient(ellipse at 50% 30%, #fbe3a2, #b8873a 55%, #6a4614);
-  box-shadow: 0 3px 6px -2px rgba(0, 0, 0, 0.8);
+    radial-gradient(70% 26% at 50% 0%, #fffbe9, transparent 80%),
+    linear-gradient(90deg, #c9b893, #f6ecd2 35%, #fffaf0 50%, #e5d6b2 80%, #b4a381);
 }
 @media (hover: hover) {
-  .orl__candle:not([data-lit]) .orl__wick:not(:disabled):hover .orl__wax {
-    filter: brightness(0.9);
-  }
-  .orl__candle:not([data-lit]) .orl__wick:not(:disabled):hover + .orl__plate .orl__plate-sign {
+  .orl__wick:not(:disabled):hover .orl__glyph-float {
+    opacity: 0.85 !important;
     color: #ffe7a6;
-    box-shadow: 0 0 0 1px #e9c77b, 0 0 16px -2px rgba(233, 199, 123, 0.8);
+  }
+  .orl__candle:not([data-lit]) .orl__wick:not(:disabled):hover .orl__wax {
+    filter: brightness(0.8);
   }
 }
 .orl__wick:not(:disabled):active .orl__wax {
   transform: scale(0.96);
 }
-/* plate in front of the candle: the sign and the name */
 .orl__plate {
-  position: absolute;
-  top: calc(100% + 4px);
-  left: 50%;
-  translate: -50% 0;
+  margin-top: 6px;
   display: grid;
   justify-items: center;
-  gap: 4px;
-  pointer-events: none;
-}
-.orl__plate-sign {
-  display: grid;
-  place-items: center;
-  width: calc(var(--cw) * 1.35);
-  height: calc(var(--cw) * 1.35);
-  padding: calc(var(--cw) * 0.26);
-  border-radius: 50%;
-  color: #b59255;
-  background: radial-gradient(circle at 40% 35%, #2c2014, #120b06);
-  box-shadow: 0 0 0 1px rgba(201, 164, 92, 0.6), 0 3px 6px -2px rgba(0, 0, 0, 0.8);
-  transition: color 0.2s ease, box-shadow 0.2s ease;
-}
-.orl__candle[data-lit] .orl__plate-sign {
-  box-shadow: 0 0 0 1.5px var(--sc), 0 0 16px -3px var(--sc);
 }
 .orl__sign-name {
-  color: rgba(226, 205, 160, 0.7);
+  color: rgba(214, 200, 160, 0.55);
   font: 700 9.5px/1 var(--font-display);
   letter-spacing: 0.12em;
   text-transform: uppercase;
-  white-space: nowrap;
-  text-shadow: 0 1px 3px #000;
+}
+.orl__candle[data-mine] .orl__who {
+  box-shadow: 0 0 0 1px var(--sc), 0 0 16px -3px var(--sc);
 }
 .orl__who {
   display: inline-flex;
   align-items: center;
   gap: 3px;
   max-width: 120px;
-  padding: 3px 8px;
+  padding: 3px 7px;
   border-radius: 999px;
-  border: 1px solid color-mix(in srgb, var(--sc) 55%, transparent);
-  background: rgba(12, 6, 10, 0.82);
+  border: 1px solid rgba(233, 199, 123, 0.25);
+  background: rgba(10, 8, 26, 0.72);
   color: #fff;
   font: 600 11px/1.1 var(--font-sans);
   white-space: nowrap;
-  pointer-events: auto;
 }
 .orl__who svg {
   flex: none;
   color: #e9c77b;
 }
-.orl__candle[data-mine] .orl__who {
-  box-shadow: 0 0 0 1px var(--sc), 0 0 16px -3px var(--sc);
-}
 .orl__kick {
   position: absolute;
-  top: 0;
-  right: -6px;
   z-index: 4;
   display: grid;
   place-items: center;
@@ -11279,11 +11194,13 @@ p {
     opacity: 0.75;
   }
 }
+.orl__candle .orl__kick {
+  top: 0;
+  right: -6px;
+}
 @media (prefers-reduced-motion: reduce) {
   .orl__flame i,
-  .orl__flame::before,
-  .orl__flame::after,
-  .orl__smoke > svg {
+  .orl__flame::before {
     animation: none;
   }
 }

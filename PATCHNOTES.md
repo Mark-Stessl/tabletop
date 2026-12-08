@@ -2,8 +2,6 @@
 
 Newest first. Big patches have their own block, small ones a single line.
 
-- `v1.17.1` · 2026-12-08 · Orakel: **Überarbeitung** · Kerzenkreis neu: Holztisch mit rotem Tarot-Samttuch, goldener Stickerei und Quasten; Kerzen aus Elfenbeinwachs mit Messingschale, vor jeder Kerze eine Messingplakette mit Zeichen und Name (die Zeichen schweben nicht mehr bei der falschen Kerze), Funken und das Zeichen im Rauch über brennenden Kerzen
-
 ## `v1.17.0` · 2026-12-08 · Orakel: Sternenmedaillon und Sternenbuch
 
 - **Überarbeitung** · Wer dran ist, hängt jetzt oben an zwei goldenen Ketten: ein Sternenmedaillon mit dem Sternzeichen in einem Ring aus Sternbildern schwingt herein. Bist du dran, kommt es groß mit Strahlenkranz und Hinweis, was zu tun ist, und bleibt danach als leuchtende Plakette mit Lichtstrahl am Rand
