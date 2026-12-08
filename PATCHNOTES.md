@@ -1,5 +1,7 @@
 # Patch notes
 
+- `v1.32.6` · 2026-12-08 · Alle: **Fix** · neues Tab-Symbol erscheint jetzt auch bei schon besuchter Seite; Name und Logo oben auch am Computer entfernt
+
 - `v1.32.5` · 2026-12-08 · Alle: **Fix** · Patch notes nur noch mit einer Überschrift, ohne Hinweiszeile
 
 - `v1.32.4` · 2026-12-08 · Alle: **Überarbeitung** · Tab-Symbol ohne dunklen Hintergrund, nur die vier Würfel
