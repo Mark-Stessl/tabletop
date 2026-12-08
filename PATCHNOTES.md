@@ -1,5 +1,7 @@
 # Patch notes
 
+- `v1.33.3` · 2026-12-08 · Orakel: **Fix** · Karten im Spiel geprüft: Bilder in Hand, Stich, Stapel und Regeln stimmen
+
 - `v1.33.2` · 2026-12-08 · Orakel: **Fix** · das Trumpf-Zeichen auf Handkarten ist jetzt ein kleines Goldschild oben in der Mitte, ganz lesbar statt am Rand abgeschnitten
 
 - `v1.33.1` · 2026-12-08 · Orakel: **Fix** · Trumpf liegt wieder wie vorher oben auf dem Stapel; neue Narren und Z ohne Farbrand jetzt auch in den Regeln (Browser lädt die neuen Bilder)

@@ -17,7 +17,6 @@ Finished work, what we learned and which mistakes we fixed: [DONE.md](DONE.md). 
 ## To do
 
 
-- [ ] Orakel: check the illustrated cards in hand, on the table and in the deck (Mark)
 - [ ] Orakel: play a whole game on the deployed site, desktop and phone (Mark)
 - [ ] Stadtgold: check the new buildings, roofs and plaster in the game (Mark)
 - [ ] Check every game on a phone (375–390 px) and with 7–8 players (Mark, on the deployed site)
