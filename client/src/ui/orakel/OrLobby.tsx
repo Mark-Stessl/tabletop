@@ -108,10 +108,10 @@ export function OrLobby({ room, seats, playerId, isHost, hostTab, onAddBot, onRe
           </defs>
           <ellipse cx={CX} cy={CY + 14} rx={RX + 60} ry={RY + 50} fill="#000" opacity="0.45" />
           <ellipse cx={CX} cy={CY} rx={RX + 56} ry={RY + 44} fill="url(#orl-wood)" stroke="#3b2a2a" strokeWidth="3" />
-          <ellipse cx={CX} cy={CY} rx={RX - 70} ry={RY - 42} fill="none" stroke="#c9a45c" strokeOpacity="0.35" strokeWidth="1.5" />
-          <ellipse cx={CX} cy={CY} rx={RX - 86} ry={RY - 52} fill="none" stroke="#c9a45c" strokeOpacity="0.18" strokeWidth="1" strokeDasharray="3 9" />
+          <ellipse cx={CX} cy={CY} rx={RX - 70} ry={RY - 42} fill="none" stroke="#e0344f" strokeOpacity="0.75" strokeWidth="1.6" />
+          <ellipse cx={CX} cy={CY} rx={RX - 86} ry={RY - 52} fill="none" stroke="#e0344f" strokeOpacity="0.5" strokeWidth="1.1" strokeDasharray="3 9" />
           {/* a twelve-pointed star line between the seats */}
-          <path d={STAR} fill="none" stroke="#c9a45c" strokeOpacity="0.16" strokeWidth="1.2" />
+          <path d={STAR} fill="none" stroke="#e0344f" strokeOpacity="0.5" strokeWidth="1.3" style={{ filter: "drop-shadow(0 0 4px rgba(224, 52, 79, 0.6))" }} />
           {/* warm light on the table under every lit candle */}
           {OR_SIGNS.map((sign, i) => {
             const owner = seats.find((s) => s.color === sign);

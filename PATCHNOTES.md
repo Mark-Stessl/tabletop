@@ -2,6 +2,12 @@
 
 Newest first. Big patches have their own block, small ones a single line.
 
+- `v1.17.1` · 2026-12-08 · Orakel: **Fix** · Kerzenkreis wie vorher, nur die Linien in der Mitte leuchten jetzt rot; das Waage-Zeichen sitzt mittig in seinem Kreis
+
+# Patch notes
+
+Newest first. Big patches have their own block, small ones a single line.
+
 ## `v1.17.0` · 2026-12-08 · Orakel: Sternenmedaillon und Sternenbuch
 
 - **Überarbeitung** · Wer dran ist, hängt jetzt oben an zwei goldenen Ketten: ein Sternenmedaillon mit dem Sternzeichen in einem Ring aus Sternbildern schwingt herein. Bist du dran, kommt es groß mit Strahlenkranz und Hinweis, was zu tun ist, und bleibt danach als leuchtende Plakette mit Lichtstrahl am Rand
