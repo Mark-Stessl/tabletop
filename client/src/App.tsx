@@ -31,6 +31,9 @@ const screenMotion = {
   transition: { duration: 0.25, ease: EASE_OUT },
 };
 
+/** 3D backdrops kept alive at once (each is a WebGL context): fewer on phones */
+const MAX_BACKDROPS = typeof window !== 'undefined' && window.matchMedia('(max-width: 760px)').matches ? 2 : 4;
+
 export function App() {
   const r = useRoom();
   const [invite, setInvite] = useState<string | null>(() => getUrlRoom());
@@ -85,14 +88,28 @@ export function App() {
   // the backdrop shows the game picked on the landing page, or the game of the lobby
   const [landingGame, setLandingGame] = useState<GameId>(loadGame);
   const kind: BackdropKind = screen === 'landing' ? landingGame : screen === 'hpLobby' ? 'hoppel' : screen === 'sgLobby' ? 'stadtgold' : screen === 'fbLobby' ? 'farbblitz' : 'mensch';
-  // quick clicking through the games only redraws the drawing; the 3D scene follows once you stop
-  const [kind3d, setKind3d] = useState<BackdropKind>(kind);
+  // 3D backdrops stay alive (paused) once loaded, so switching back is a plain cross-fade. A new one is
+  // only started once you stop clicking through the games; the drawing covers the wait.
+  const [mounted, setMounted] = useState<BackdropKind[]>([]);
+  const [ready3d, setReady3d] = useState<BackdropKind[]>([]);
   useEffect(() => {
-    const id = setTimeout(() => setKind3d(kind), 450);
+    if (!showBackdrop) {
+      // a game screen: give the GPU back to the game
+      if (mounted.length) {
+        setMounted([]);
+        setReady3d([]);
+      }
+      return;
+    }
+    if (mounted.includes(kind)) return;
+    const id = setTimeout(() => {
+      const next = mounted.slice(-(MAX_BACKDROPS - 1)).concat(kind);
+      setMounted(next);
+      setReady3d((rs) => rs.filter((k) => next.includes(k)));
+    }, 350);
     return () => clearTimeout(id);
-  }, [kind]);
-  const [ready3d, setReady3d] = useState<BackdropKind | null>(null);
-  const board3d = ready3d === kind && kind3d === kind;
+  }, [kind, showBackdrop, mounted]);
+  const board3d = mounted.includes(kind) && ready3d.includes(kind);
   const leave = () => {
     r.leave();
     setInvite(null);
@@ -104,15 +121,18 @@ export function App() {
         <div className="backdrop" data-visible={showBackdrop || undefined} data-3d={board3d || undefined} aria-hidden>
           <div className="backdrop__board">
             {showBackdrop && <BackdropBoard kind={kind} />}
-            {showBackdrop && idle && (
-              <LazyBackdrop
-                key={kind3d}
-                kind={kind3d}
-                players={r.state?.players.map((p) => p.color)}
-                seats={r.hp?.seats.map((s) => s.color)}
-                onReady={() => setReady3d(kind3d)}
-              />
-            )}
+            {showBackdrop &&
+              idle &&
+              mounted.map((k) => (
+                <LazyBackdrop
+                  key={k}
+                  kind={k}
+                  active={k === kind}
+                  players={r.state?.players.map((p) => p.color)}
+                  seats={r.hp?.seats.map((s) => s.color)}
+                  onReady={() => setReady3d((rs) => (rs.includes(k) ? rs : [...rs, k]))}
+                />
+              ))}
           </div>
           <div className="backdrop__veil" />
         </div>

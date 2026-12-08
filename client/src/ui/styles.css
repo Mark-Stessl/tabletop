@@ -13917,3 +13917,11 @@ p {
     border-radius: 10px;
   }
 }
+
+/* kept-alive 3D backdrops: only the shown game's scene is visible, switching is a cross-fade */
+.board-fade--keep {
+  transition: opacity 0.7s var(--ease-out);
+}
+.board-fade--keep[data-ready]:not([data-active]) {
+  opacity: 0;
+}

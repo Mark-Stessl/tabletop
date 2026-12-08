@@ -15,7 +15,7 @@ import { SPEED_FACTOR, SgAnimator, truthFrom, type Truth } from './animator';
 import { DECK_SPOTS, seatAzimuth } from './geometry';
 import { cardReveal } from './cardReveal';
 import { SgBoard } from './SgBoard';
-import { SceneReady } from '../SceneReady';
+import { PreviewWarmup, SceneReady } from '../SceneReady';
 import { SgCamera, type Insets } from './SgCamera';
 import { SgDice } from './SgDice';
 import { SgEnvironment } from './SgEnvironment';
@@ -325,7 +325,7 @@ function previewTruth(): Truth {
 }
 
 /** Decorative, non-interactive, slowly rotating board for menus. */
-export function SgBoardPreview({ lang = 'de', onReady }: { lang?: 'de' | 'en'; onReady?: () => void } = {}) {
+export function SgBoardPreview({ lang = 'de', onReady, active = true }: { lang?: 'de' | 'en'; onReady?: () => void; active?: boolean } = {}) {
   const animator = useMemo(() => {
     const a = new SgAnimator();
     a.setTruth(previewTruth(), true);
@@ -338,6 +338,7 @@ export function SgBoardPreview({ lang = 'de', onReady }: { lang?: 'de' | 'en'; o
       dpr={[1, 2]}
       camera={{ fov: 36, near: 0.1, far: 250, position: [0, 18, 18] }}
       gl={{ antialias: true }}
+      frameloop="never"
       style={{ width: '100%', height: '100%', pointerEvents: 'none' }}
     >
       <AnimatorDriver animator={animator} />
@@ -347,14 +348,12 @@ export function SgBoardPreview({ lang = 'de', onReady }: { lang?: 'de' | 'en'; o
         <SgCity />
         <SgPiggy />
         <SgLandmarks />
+        <PreviewWarmup active={active} onReady={onReady} />
       </Suspense>
       <SgProperties animator={animator} colors={colors} />
       <SgTokens animator={animator} players={PREVIEW_PLAYERS} />
       <SgDice animator={animator} />
       <SgCamera azimuth={-Math.PI / 5} interactive={false} autoRotate />
-      <Suspense fallback={null}>
-        <SceneReady onReady={onReady} />
-      </Suspense>
     </Canvas>
   );
 }

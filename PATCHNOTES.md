@@ -2,6 +2,12 @@
 
 Newest first. Big patches have their own block, small ones a single line.
 
+## `v1.23.0` · 2026-12-08 · Tabletop: Weiche Übergänge zwischen den Spielen
+
+- **Überarbeitung** · beim Wechseln des Spiels auf der Startseite blenden die Hintergründe weich ineinander; schon geladene Szenen bleiben pausiert im Speicher und kommen sofort zurück
+- **Fix** · neue 3D-Hintergründe bereiten ihre Shader im Hintergrund vor, statt die Seite kurz einfrieren zu lassen
+- **Überarbeitung** · Orakel-Stapel aus echten, leicht versetzten Karten mit runden Ecken und Goldrand, wie bei Farbblitz
+
 ## `v1.22.0` · 2026-12-08 · Tabletop: Hintergrund passend zum Spiel
 
 - **Neu** · auf der Startseite liegt im Hintergrund das Brett des gewählten Spiels – Mensch, Stadtgold, Farbblitz, Hoppelstumpf oder der Orakel-Turm

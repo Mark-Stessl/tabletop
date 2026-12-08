@@ -5,7 +5,7 @@
 // at the edge in front of whoever's turn it is, and a big bold indicator over the piles when an
 // action card is played. Cards fly between hands and piles.
 
-import { SceneReady } from '../SceneReady';
+import { PreviewWarmup, SceneReady } from '../SceneReady';
 import { Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { Canvas, useFrame, useThree, type ThreeEvent } from '@react-three/fiber';
@@ -1241,11 +1241,11 @@ export function FbScene(props: FbSceneProps) {
 }
 
 /** the living-room table, slowly circling: the landing and lobby backdrop */
-export function FbBoardPreview({ onReady }: { onReady?: () => void }) {
+export function FbBoardPreview({ onReady, active = true }: { onReady?: () => void; active?: boolean }) {
   const seats = ['#e0413a', '#f2b51d', '#2f9e5b', '#2f6fd6'];
   harshDeck = false;
   return (
-    <Canvas shadows dpr={[1, 1.5]} camera={{ fov: 50, near: 0.05, far: 30, position: [0, 1.45, 1.25] }} gl={{ antialias: true }} style={{ width: '100%', height: '100%', pointerEvents: 'none' }}>
+    <Canvas frameloop="never" shadows dpr={[1, 1.5]} camera={{ fov: 50, near: 0.05, far: 30, position: [0, 1.45, 1.25] }} gl={{ antialias: true }} style={{ width: '100%', height: '100%', pointerEvents: 'none' }}>
       <color attach="background" args={['#1c1411']} />
       <OrbitControls target={[0, 0.72, 0]} enableZoom={false} enablePan={false} enableRotate={false} autoRotate autoRotateSpeed={0.35} />
       <Lights />
@@ -1253,7 +1253,7 @@ export function FbBoardPreview({ onReady }: { onReady?: () => void }) {
         <Table />
         <LivingRoom seats={seats} />
         <DrawPile count={60} canDraw={false} onDraw={() => {}} />
-        <SceneReady onReady={onReady} />
+        <PreviewWarmup active={active} onReady={onReady} />
       </Suspense>
     </Canvas>
   );

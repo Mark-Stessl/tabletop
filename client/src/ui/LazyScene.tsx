@@ -130,7 +130,7 @@ const FbPreviewImpl = lazy(() => import('../scene/farbblitz/FbScene').then((m) =
 const OrPreviewImpl = lazy(() => import('../scene/orakel/OrScene').then((m) => ({ default: m.OrBoardPreview })));
 
 /** The 3D backdrop of one game: invisible until its first smooth frames, then it fades in over the drawn board. */
-export function LazyBackdrop({ kind, players, seats, onReady }: { kind: BackdropKind; players?: Color[]; seats?: string[]; onReady?: () => void }) {
+export function LazyBackdrop({ kind, active = true, players, seats, onReady }: { kind: BackdropKind; active?: boolean; players?: Color[]; seats?: string[]; onReady?: () => void }) {
   const [ready, setReady] = useState(false);
   const done = useCallback(() => {
     setReady(true);
@@ -139,17 +139,17 @@ export function LazyBackdrop({ kind, players, seats, onReady }: { kind: Backdrop
   return (
     <SceneBoundary fallback={null}>
       <Suspense fallback={null}>
-        <div className="board-fade board-fade--wait" data-ready={ready || undefined}>
+        <div className="board-fade board-fade--wait board-fade--keep" data-ready={ready || undefined} data-active={active || undefined}>
           {kind === 'stadtgold' ? (
-            <SgPreviewImpl onReady={done} />
+            <SgPreviewImpl onReady={done} active={active} />
           ) : kind === 'farbblitz' ? (
-            <FbPreviewImpl onReady={done} />
+            <FbPreviewImpl onReady={done} active={active} />
           ) : kind === 'hoppel' ? (
-            <HpBoardPreviewImpl seats={seats} onReady={done} />
+            <HpBoardPreviewImpl seats={seats} onReady={done} active={active} />
           ) : kind === 'orakel' ? (
-            <OrPreviewImpl onReady={done} />
+            <OrPreviewImpl onReady={done} active={active} />
           ) : (
-            <BoardPreviewImpl players={players} onReady={done} />
+            <BoardPreviewImpl players={players} onReady={done} active={active} />
           )}
         </div>
       </Suspense>

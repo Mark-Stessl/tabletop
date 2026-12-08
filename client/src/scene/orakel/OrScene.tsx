@@ -7,8 +7,8 @@ import * as THREE from 'three';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { OrbitControls, useGLTF } from '@react-three/drei';
 import { orakel } from '@tabletop/shared';
-import { SceneReady } from '../SceneReady';
-import { cardBack, cardEdges, cardFace, medallion } from './cardArt';
+import { PreviewWarmup, SceneReady } from '../SceneReady';
+import { cardBack, cardFace, medallion } from './cardArt';
 import towerUrl from './models/tower.glb?url';
 
 type Card = orakel.Card;
@@ -76,9 +76,9 @@ export function OrScene(props: OrSceneProps) {
 const PREVIEW_PLAYERS: OrScenePlayer[] = ['aries', 'leo', 'libra', 'pisces'].map((sign, i) => ({ id: `p${i}`, name: '', sign, count: 0 }));
 
 /** the star tower, slowly circling the table: the landing backdrop */
-export function OrBoardPreview({ onReady }: { onReady?: () => void }) {
+export function OrBoardPreview({ onReady, active = true }: { onReady?: () => void; active?: boolean }) {
   return (
-    <Canvas shadows dpr={[1, 1.5]} camera={{ fov: 46, near: 0.03, far: 40, position: [0, 1.7, 1.7] }} gl={{ antialias: true }} style={{ width: '100%', height: '100%', pointerEvents: 'none' }}>
+    <Canvas frameloop="never" shadows dpr={[1, 1.5]} camera={{ fov: 46, near: 0.03, far: 40, position: [0, 1.7, 1.7] }} gl={{ antialias: true }} style={{ width: '100%', height: '100%', pointerEvents: 'none' }}>
       <color attach="background" args={['#0b1024']} />
       <OrbitControls target={[0, TABLE_Y, 0]} enableZoom={false} enablePan={false} enableRotate={false} autoRotate autoRotateSpeed={0.35} />
       <Lights />
@@ -87,7 +87,7 @@ export function OrBoardPreview({ onReady }: { onReady?: () => void }) {
         <Table players={PREVIEW_PLAYERS} meIdx={0} current={-1} dealer={0} />
         <Chairs n={PREVIEW_PLAYERS.length} meIdx={0} />
         <Deck players={4} round={1} trumpCard={null} dealKey={0} />
-        <SceneReady onReady={onReady} />
+        <PreviewWarmup active={active} onReady={onReady} />
       </Suspense>
     </Canvas>
   );
@@ -327,7 +327,27 @@ function Sweep({ players, meIdx, sweep }: { players: OrScenePlayer[]; meIdx: num
 }
 
 const DECK_AT = new THREE.Vector3(0.3, TOP, -0.16);
-const PER_SLAB = 4;
+const PER_SLAB = 3;
+/** the card outline with round corners, lying flat once rotated (shape y -> -z, extruded up) */
+const DECK_SHAPE = (() => {
+  const w = CARD_W / 2;
+  const h = CARD_H / 2;
+  const r = 0.0055;
+  const s = new THREE.Shape();
+  s.moveTo(-w + r, -h);
+  s.lineTo(w - r, -h);
+  s.quadraticCurveTo(w, -h, w, -h + r);
+  s.lineTo(w, h - r);
+  s.quadraticCurveTo(w, h, w - r, h);
+  s.lineTo(-w + r, h);
+  s.quadraticCurveTo(-w, h, -w, h - r);
+  s.lineTo(-w, -h + r);
+  s.quadraticCurveTo(-w, -h, -w + r, -h);
+  return s;
+})();
+/** ivory card edges, every other bundle a shade darker so single cards read */
+const edgeLight = new THREE.MeshStandardMaterial({ color: '#efe6cf', roughness: 0.8 });
+const edgeDark = new THREE.MeshStandardMaterial({ color: '#d3c4a0', roughness: 0.85 });
 /** small fixed offsets per slab of the pile, so it looks hand-squared, not machine-cut */
 const jitter = (i: number): [number, number, number] => [Math.sin(i * 12.9898) * 0.0016, Math.sin(i * 78.233) * 0.0014, Math.sin(i * 37.719) * 0.035];
 
@@ -338,11 +358,17 @@ function Deck({ players, round, trumpCard, dealKey }: { players: number; round: 
   // a real pile: slabs of four cards, each a little shifted and turned, with card edges on the sides
   const slabs = Math.ceil(left / PER_SLAB);
   const sh = h / Math.max(1, slabs);
-  const edgeMats = useMemo(() => {
-    const side = new THREE.MeshStandardMaterial({ map: cardEdges(), roughness: 0.75 });
-    const flat = new THREE.MeshStandardMaterial({ color: '#141c40', roughness: 0.6 });
-    return [side, side, flat, flat, side, side];
-  }, []);
+  // bundles in the card's rounded outline, a touch thinner than their slot (a fine line between them);
+  // the caps carry the card back, mapped over the outline, so offset edges show the gold border
+  const geo = useMemo(() => {
+    const g = new THREE.ExtrudeGeometry(DECK_SHAPE, { depth: sh * 0.86, bevelEnabled: false, curveSegments: 8 });
+    const pos = g.attributes.position!;
+    const uv = g.attributes.uv!;
+    for (let i = 0; i < pos.count; i++) uv.setXY(i, pos.getX(i) / CARD_W + 0.5, pos.getY(i) / CARD_H + 0.5);
+    return g;
+  }, [sh]);
+  useEffect(() => () => geo.dispose(), [geo]);
+  const capMat = useMemo(() => new THREE.MeshStandardMaterial({ map: back, roughness: 0.6 }), [back]);
   const top = slabs > 0 ? jitter(slabs - 1) : [0, 0, 0];
   return (
     <group>
@@ -351,14 +377,14 @@ function Deck({ players, round, trumpCard, dealKey }: { players: number; round: 
           {Array.from({ length: slabs }, (_, i) => {
             const [dx, dz, r] = jitter(i);
             return (
-              <mesh key={i} position={[dx, sh * (i + 0.5), dz]} rotation-y={r} material={edgeMats} castShadow={i === 0} receiveShadow>
-                <boxGeometry args={[CARD_W, sh * 0.98, CARD_H]} />
-              </mesh>
+              <group key={i} position={[dx, sh * i, dz]} rotation-y={r}>
+                <mesh geometry={geo} rotation-x={-Math.PI / 2} material={[capMat, i % 2 ? edgeDark : edgeLight]} castShadow={i === 0} receiveShadow />
+              </group>
             );
           })}
           <mesh position={[top[0], h + 0.0002, top[1]]} rotation={[-Math.PI / 2, 0, top[2]]}>
             <planeGeometry args={[CARD_W, CARD_H]} />
-            <meshStandardMaterial map={back} roughness={0.55} />
+            <meshStandardMaterial map={back} roughness={0.55} transparent alphaTest={0.5} />
           </mesh>
         </group>
       )}

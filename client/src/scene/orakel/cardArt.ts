@@ -204,21 +204,3 @@ export function medallion(sign: string): THREE.CanvasTexture {
   return finish(key, cv);
 }
 
-/** the edge of a few stacked cards: paper lines with dark gaps, repeated up the side of a deck slab */
-export function cardEdges(): THREE.CanvasTexture {
-  const hit = cache.get('edges');
-  if (hit) return hit;
-  const [cv, ctx] = canvas(8, 32);
-  for (let i = 0; i < 4; i++) {
-    const y = i * 8;
-    ctx.fillStyle = '#2a2a52';
-    ctx.fillRect(0, y, 8, 8);
-    ctx.fillStyle = '#efe3c2';
-    ctx.fillRect(0, y + 1, 8, 5);
-    ctx.fillStyle = '#d6b169';
-    ctx.fillRect(0, y + 6, 8, 1);
-  }
-  const t = finish('edges', cv);
-  t.magFilter = THREE.LinearFilter;
-  return t;
-}

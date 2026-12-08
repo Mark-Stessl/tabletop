@@ -8,13 +8,15 @@ import { VIEW_AZIMUTH } from './layout';
 import { AnimatorDriver, CameraRig, Stage } from './Stage';
 import { Piece } from './Piece';
 import { Dice } from './Dice';
-import { SceneReady } from './SceneReady';
+import { PreviewWarmup } from './SceneReady';
 
 export interface BoardPreviewProps {
   /** colours whose pieces stand on the board (default: all four) */
   players?: Color[];
   /** shaders compiled and a few frames drawn */
   onReady?: () => void;
+  /** false: kept alive behind another game's backdrop, paused */
+  active?: boolean;
 }
 
 /** A plausible mid-game arrangement so the preview doesn't look empty. */
@@ -27,7 +29,7 @@ function demoPieces(): Pieces {
   };
 }
 
-export function BoardPreview({ players = [...COLORS], onReady }: BoardPreviewProps) {
+export function BoardPreview({ players = [...COLORS], onReady, active = true }: BoardPreviewProps) {
   const animator = useMemo(() => {
     const a = new SceneAnimator(demoPieces());
     a.diceValue = 6;
@@ -37,6 +39,7 @@ export function BoardPreview({ players = [...COLORS], onReady }: BoardPreviewPro
 
   return (
     <Canvas
+      frameloop="never"
       shadows
       dpr={[1, 2]}
       camera={{ fov: 38, near: 0.1, far: 200, position: [0, 14, 14] }}
@@ -50,7 +53,7 @@ export function BoardPreview({ players = [...COLORS], onReady }: BoardPreviewPro
       )}
       <Dice animator={animator} azimuth={VIEW_AZIMUTH.yellow} />
       <CameraRig azimuth={VIEW_AZIMUTH.yellow} interactive={false} autoRotate />
-      <SceneReady onReady={onReady} />
+      <PreviewWarmup active={active} onReady={onReady} />
     </Canvas>
   );
 }

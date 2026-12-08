@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 
 /** Mount inside the scene's Suspense, after everything that loads: compiles every shader up front,
@@ -15,6 +15,39 @@ export function SceneReady({ onReady }: { onReady?: () => void }) {
   }, [gl, scene, camera]);
   useFrame(() => {
     if (frames.current < 0 || frames.current > 4) return;
+    if (++frames.current === 4) cb.current?.();
+  });
+  return null;
+}
+
+/**
+ * For the backdrop previews: the canvas starts with frameloop "never"; this compiles every shader in
+ * the background (compileAsync, no stall), then lets the scene run while it is the shown backdrop and
+ * pauses it while another game's backdrop is shown (kept alive, so switching back is instant).
+ * Reports ready after a few drawn frames.
+ */
+export function PreviewWarmup({ active = true, onReady }: { active?: boolean; onReady?: () => void }) {
+  const { gl, scene, camera, setFrameloop } = useThree();
+  const [warm, setWarm] = useState(false);
+  const frames = useRef(0);
+  const cb = useRef(onReady);
+  cb.current = onReady;
+  useEffect(() => {
+    let dead = false;
+    const r = gl as typeof gl & { compileAsync?: (s: typeof scene, c: typeof camera) => Promise<unknown> };
+    const job = r.compileAsync ? r.compileAsync(scene, camera) : Promise.resolve(gl.compile(scene, camera));
+    job
+      .catch(() => undefined)
+      .then(() => {
+        if (!dead) setWarm(true);
+      });
+    return () => {
+      dead = true;
+    };
+  }, [gl, scene, camera]);
+  useEffect(() => setFrameloop(warm && active ? 'always' : 'never'), [warm, active, setFrameloop]);
+  useFrame(() => {
+    if (frames.current > 4) return;
     if (++frames.current === 4) cb.current?.();
   });
   return null;
