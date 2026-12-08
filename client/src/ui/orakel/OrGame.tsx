@@ -13,6 +13,7 @@ import { LeaveButton } from '../Game';
 import { GameLoading, SceneBoundary, useSceneReady } from '../LazyScene';
 import { useOrTable } from './useOrTable';
 import { OrCard, OrCardBack, cardLabel } from './OrCard';
+import { OrTurnPlaque } from './OrTurnPlaque';
 import { OrakelOrb, SIGN_COLOR, SignIcon, SUIT_COLOR, SUIT_LABEL, SuitIcon, type OrSuit } from './OrIcons';
 
 type View = orakel.View;
@@ -80,9 +81,7 @@ export function OrGame({ or, error, myId, isHost, hostTab, onAction, onAgain, on
     // a new turn of mine (not every card of the same trick... each action of mine is its own turn)
     shownTurn.current = turnKey;
     play('yourTurn');
-    const sub = v.phase === 'bid' ? (v.blind ? 'Sag blind an – du siehst deine Karte nicht' : 'Sag deine Stiche an') : v.phase === 'trump' ? 'Wähle die Trumpffarbe' : v.blind ? 'Spiel deine verdeckte Karte' : v.trick.length ? 'Spiel eine Karte' : 'Du spielst aus';
-    show('Du bist dran!', sub, me ? SIGN_COLOR[me.sign] : undefined, me?.sign ?? 'aries');
-    // only when my turn begins
+    // the plaque at the top swings in (OrTurnPlaque); only when my turn begins
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [turnKey]);
   useEffect(() => {
@@ -115,6 +114,9 @@ export function OrGame({ or, error, myId, isHost, hostTab, onAction, onAgain, on
     status = v.blind ? 'Deck deine Karte auf' : v.trick.length === 0 ? 'Du spielst aus' : led ? `Bediene ${orakel.SUIT_NAMES[led]} – wenn du kannst` : 'Spiel eine beliebige Karte';
   } else status = `${cur?.name} spielt …`;
 
+  const turnHint = v.phase === 'bid' ? (v.blind ? 'Sag blind an – du siehst deine Karte nicht' : 'Sag deine Stiche an') : v.phase === 'trump' ? 'Wähle die Trumpffarbe' : v.blind ? 'Spiel deine verdeckte Karte' : v.trick.length ? 'Spiel eine Karte' : 'Du spielst aus';
+  const plaqueWho = !t.busy && v.phase !== 'gameOver' && cur ? { id: cur.id, name: cur.id === myId ? 'Du' : cur.name, sign: cur.sign } : null;
+
   const hand = v.hand.filter((c) => c.id !== pendingCard);
   const hidden = pendingCard === orakel.BLIND_CARD ? Math.max(0, v.hidden - 1) : v.hidden;
   const playable = new Set(canAct && v.phase === 'play' ? v.playable : []);
@@ -135,6 +137,22 @@ export function OrGame({ or, error, myId, isHost, hostTab, onAction, onAgain, on
   return (
     <div className="or-game" data-my-turn={canAct || undefined} style={{ ['--me' as string]: me ? SIGN_COLOR[me.sign] : '#e9c77b' }}>
       <div className="or-turnglow" aria-hidden />
+      {/* slow stardust over the room and gold filigree in the corners */}
+      <div className="or-dust" aria-hidden>
+        <i />
+        <i />
+      </div>
+      <div className="or-frame" aria-hidden>
+        {['tl', 'tr', 'bl', 'br'].map((c) => (
+          <svg key={c} data-c={c} viewBox="0 0 120 120">
+            <path d="M4 116V40C4 20 20 4 40 4h76" />
+            <path d="M14 116V46c0-18 14-32 32-32h70" opacity="0.45" />
+            <circle cx="40" cy="4" r="3" />
+            <circle cx="4" cy="40" r="3" />
+            <path d="M22 22l3 7 7 3-7 3-3 7-3-7-7-3 7-3Z" />
+          </svg>
+        ))}
+      </div>
       <div className="or-game__scene">
         <SceneBoundary fallback={<div className="scene-fallback">3D-Ansicht nicht verfügbar</div>}>
           <Suspense fallback={null}>
@@ -172,6 +190,9 @@ export function OrGame({ or, error, myId, isHost, hostTab, onAction, onAgain, on
           <LeaveButton onLeave={onLeave} confirm={v.phase !== 'gameOver'} />
         </div>
       </header>
+
+      {/* ---- whose turn: a medallion hanging from the top ---- */}
+      <OrTurnPlaque who={plaqueWho} mine={canAct} soon={soonMine} hint={turnHint} turnKey={turnKey} />
 
       {/* ---- trump sigil (which colour is trump) and who dealt ---- */}
       <div className="or-side">
@@ -232,8 +253,7 @@ export function OrGame({ or, error, myId, isHost, hostTab, onAction, onAgain, on
         </div>
         <div className="or-score__head" aria-hidden>
           <span>Spieler</span>
-          <span>Ansage</span>
-          <span>Stiche</span>
+          <span>Stiche / Ansage</span>
           <span>Punkte</span>
         </div>
         <ul className="or-score__rows">
@@ -251,10 +271,8 @@ export function OrGame({ or, error, myId, isHost, hostTab, onAction, onAgain, on
                     {i === v.dealer && <em className="or-score__dealer">Geber</em>}
                   </span>
                 </span>
-                <span className="or-score__num or-score__bid">{p.bid ?? '–'}</span>
-                <span className="or-score__num" data-state={p.bid === null ? undefined : over ? 'over' : hit ? 'hit' : 'under'}>
-                  <NumberFlow value={p.tricks} />
-                  <span className="or-score__of">/{p.bid ?? '–'}</span>
+                <span className="or-score__stars" data-state={p.bid === null ? undefined : over ? 'over' : hit ? 'hit' : 'under'} aria-label={p.bid === null ? 'noch keine Ansage' : `${p.tricks} von ${p.bid} Stichen`}>
+                  <BidStars bid={p.bid} tricks={p.tricks} asking={v.phase === 'bid' && i === v.current && !t.busy} />
                 </span>
                 <span className="or-score__pts">
                   <NumberFlow value={p.score} />
@@ -267,18 +285,6 @@ export function OrGame({ or, error, myId, isHost, hostTab, onAction, onAgain, on
 
       {/* ---- turn panel: status + bid / trump choice ---- */}
       <section className="or-turn" data-mine={canAct || soonMine || undefined}>
-        <AnimatePresence initial={false}>
-          {canAct && (
-            <motion.span key="me" className="or-turn__badge" initial={{ opacity: 0, y: 8, scale: 0.9 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: 4 }} transition={{ type: 'spring', duration: 0.45, bounce: 0.35 }}>
-              {me && (
-                <i>
-                  <SignIcon sign={me.sign} />
-                </i>
-              )}
-              Du bist dran
-            </motion.span>
-          )}
-        </AnimatePresence>
         <p className="or-turn__status">{status}</p>
         <AnimatePresence initial={false}>
           {canAct && v.phase === 'bid' && (
@@ -294,7 +300,8 @@ export function OrGame({ or, error, myId, isHost, hostTab, onAction, onAgain, on
                 return (
                   <motion.button
                     key={n}
-                    className="or-bid"
+                    className="or-bid or-orb"
+                    style={{ ['--k' as string]: n - v.round / 2, ['--d' as string]: `${n * 0.04}s` }}
                     disabled={banned}
                     title={banned ? `Es fehlen noch ${v.minBid} Stiche – mindestens ${v.minBid} ansagen` : `${n} Stich${n === 1 ? '' : 'e'}`}
                     whileTap={{ scale: 0.92 }}
@@ -303,7 +310,7 @@ export function OrGame({ or, error, myId, isHost, hostTab, onAction, onAgain, on
                       act({ type: 'bid', seq: latest.seq, bid: n });
                     }}
                   >
-                    {n}
+                    <span>{n}</span>
                   </motion.button>
                 );
               })}
@@ -484,6 +491,43 @@ export function OrGame({ or, error, myId, isHost, hostTab, onAction, onAgain, on
 
       <AnimatePresence>{rules && <OrRules key="rules" onClose={() => setRules(false)} />}</AnimatePresence>
     </div>
+  );
+}
+
+/** a player's bid as stars: gold for each trick taken, hollow for the ones still missing, red past the bid */
+function BidStars({ bid, tricks, asking }: { bid: number | null; tricks: number; asking: boolean }) {
+  if (bid === null) return asking ? <span className="or-stars__asking">sagt an …</span> : <span className="or-stars__none">–</span>;
+  const n = Math.max(bid, tricks);
+  const count = (
+    <span className="or-stars__count">
+      <NumberFlow value={tricks} />/{bid}
+    </span>
+  );
+  if (bid === 0 && tricks === 0) {
+    return (
+      <>
+        <span className="or-stars__zero" title="0 Stiche angesagt" />
+        {count}
+      </>
+    );
+  }
+  if (n > 8) return count;
+  return (
+    <>
+      <span className="or-stars">
+        {Array.from({ length: n }, (_, k) => {
+          const state = k >= bid ? 'over' : k < tricks ? 'won' : 'open';
+          return (
+            <motion.i key={k} data-s={state} initial={{ scale: 0 }} animate={{ scale: 1 }} transition={{ type: 'spring', duration: 0.5, bounce: 0.5, delay: k * 0.04 }}>
+              <svg viewBox="0 0 24 24" aria-hidden>
+                <path d="M12 2.5 14.6 9.4 22 12 14.6 14.6 12 21.5 9.4 14.6 2 12 9.4 9.4Z" />
+              </svg>
+            </motion.i>
+          );
+        })}
+      </span>
+      {count}
+    </>
   );
 }
 
