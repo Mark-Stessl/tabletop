@@ -2,6 +2,13 @@
 
 Newest first. Big patches have their own block, small ones a single line.
 
+## `v1.16.0` · 2026-12-08 · Orakel: Mehr Zauber
+
+- **Fix** · Der Host-Hinweis ist jetzt wirklich golden (eine andere Regel hat ihn überdeckt), mit einem Lichtschimmer darüber
+- **Überarbeitung** · „Du bist dran!“ groß in der Mitte: dein Sternzeichen im Lichtkranz mit drehenden Strahlen, schimmernde Schrift
+- **Überarbeitung** · Das „Du bist dran“-Abzeichen ist größer und ein Lichtstrahl läuft um seinen Rand, ebenso um das Ansage-Feld; der Bildschirmrand leuchtet stärker
+- **Neu** · Funkeln um das Trumpf-Siegel, Glanz über spielbaren Karten beim Drüberfahren, Überschriften in wanderndem Gold
+
 ## `v1.15.0` · 2026-12-08 · Orakel: Geber, Ansagen und neue Regeln
 
 - **Neu** · Immer sichtbar, wer gibt: Geber-Anzeige links unter dem Trumpf, und zu jeder Runde eine Meldung „… gibt die Karten aus“

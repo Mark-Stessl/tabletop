@@ -61,15 +61,16 @@ export function OrGame({ or, error, myId, isHost, hostTab, onAction, onAgain, on
   };
 
   // ---- banners: my turn, won tricks ----
-  const [banner, setBanner] = useState<{ key: number; text: string; sub?: string; color?: string } | null>(null);
+  const [banner, setBanner] = useState<{ key: number; text: string; sub?: string; color?: string; sign?: string } | null>(null);
   const bannerKey = useRef(0);
-  const show = (text: string, sub?: string, color?: string) => {
+  /** `sign`: a big my-turn banner with my sky sign */
+  const show = (text: string, sub?: string, color?: string, sign?: string) => {
     bannerKey.current += 1;
-    setBanner({ key: bannerKey.current, text, sub, color });
+    setBanner({ key: bannerKey.current, text, sub, color, sign });
   };
   useEffect(() => {
     if (!banner) return;
-    const id = setTimeout(() => setBanner(null), BANNER_MS);
+    const id = setTimeout(() => setBanner(null), banner.sign ? 2300 : BANNER_MS);
     return () => clearTimeout(id);
   }, [banner]);
   const turnKey = canAct ? `${latest.seq}:${latest.phase}` : null;
@@ -80,7 +81,7 @@ export function OrGame({ or, error, myId, isHost, hostTab, onAction, onAgain, on
     shownTurn.current = turnKey;
     play('yourTurn');
     const sub = v.phase === 'bid' ? (v.blind ? 'Sag blind an – du siehst deine Karte nicht' : 'Sag deine Stiche an') : v.phase === 'trump' ? 'Wähle die Trumpffarbe' : v.blind ? 'Spiel deine verdeckte Karte' : v.trick.length ? 'Spiel eine Karte' : 'Du spielst aus';
-    show('Du bist dran!', sub, me ? SIGN_COLOR[me.sign] : undefined);
+    show('Du bist dran!', sub, me ? SIGN_COLOR[me.sign] : undefined, me?.sign ?? 'aries');
     // only when my turn begins
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [turnKey]);
@@ -398,13 +399,20 @@ export function OrGame({ or, error, myId, isHost, hostTab, onAction, onAgain, on
           <motion.div
             key={banner.key}
             className="or-banner"
+            data-kind={banner.sign ? 'turn' : undefined}
             style={{ ['--bc' as string]: banner.color ?? '#e9c77b' }}
-            initial={{ opacity: 0, y: -14, scale: 0.94, filter: 'blur(6px)' }}
+            initial={{ opacity: 0, y: -14, scale: banner.sign ? 0.7 : 0.94, filter: 'blur(6px)' }}
             animate={{ opacity: 1, y: 0, scale: 1, filter: 'blur(0px)' }}
-            exit={{ opacity: 0, y: -8, transition: { duration: 0.2 } }}
-            transition={{ duration: 0.35, ease: EASE_OUT }}
+            exit={{ opacity: 0, y: -8, scale: banner.sign ? 1.06 : 1, transition: { duration: 0.25 } }}
+            transition={banner.sign ? { type: 'spring', duration: 0.6, bounce: 0.4 } : { duration: 0.35, ease: EASE_OUT }}
             role="status"
           >
+            {banner.sign && (
+              <span className="or-banner__sigil" aria-hidden>
+                <span className="or-banner__rays" />
+                <SignIcon sign={banner.sign} />
+              </span>
+            )}
             <span className="or-banner__text">{banner.text}</span>
             {banner.sub && <span className="or-banner__sub">{banner.sub}</span>}
           </motion.div>

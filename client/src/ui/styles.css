@@ -11206,7 +11206,7 @@ p {
 }
 
 /* shared top-bar pieces (back, host chip, sound, leave) and toasts in Orakel's celestial glass */
-.app:is([data-screen='orLobby'], [data-screen='orGame']) :is(.host-chip, .sound-btn, .leave-btn, .lobby__top > .btn--ghost) {
+.app:is([data-screen='orLobby'], [data-screen='orGame']) :is(.sound-btn, .leave-btn, .lobby__top > .btn--ghost) {
   border: 1px solid rgba(233, 199, 123, 0.28);
   background: linear-gradient(180deg, rgba(52, 44, 120, 0.42), rgba(12, 10, 36, 0.62));
   color: #f3e7c6;
@@ -11218,10 +11218,6 @@ p {
 .app:is([data-screen='orLobby'], [data-screen='orGame']) .lobby__top > .btn--ghost {
   border-radius: 999px;
   padding: 0 16px;
-}
-.app:is([data-screen='orLobby'], [data-screen='orGame']) .host-chip {
-  color: #f6dc98;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1), 0 0 22px -8px rgba(233, 199, 123, 0.6);
 }
 .app:is([data-screen='orLobby'], [data-screen='orGame']) .sound-btn[data-muted] {
   color: rgba(243, 231, 198, 0.45);
@@ -12723,3 +12719,234 @@ p {
   }
 }
 
+/* ---- Orakel: more magic (ideas from Magic UI / Aceternity: border beam, shine, sparkles, aurora text) ---- */
+@property --or-ang {
+  syntax: '<angle>';
+  inherits: false;
+  initial-value: 0deg;
+}
+@keyframes or-beam {
+  to {
+    --or-ang: 360deg;
+  }
+}
+@keyframes or-shine {
+  0%,
+  55% {
+    transform: translateX(-120%) skewX(-20deg);
+  }
+  100% {
+    transform: translateX(220%) skewX(-20deg);
+  }
+}
+
+/* host chip: solid gold with a light sweeping over it */
+.app:is([data-screen='orLobby'], [data-screen='orGame']) .host-chip {
+  position: relative;
+  overflow: hidden;
+  height: 34px;
+  padding: 0 14px;
+  font-size: 13px;
+  letter-spacing: 0.01em;
+}
+.app:is([data-screen='orLobby'], [data-screen='orGame']) .host-chip::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  width: 40%;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.75), transparent);
+  animation: or-shine 3.6s ease-in-out infinite;
+  pointer-events: none;
+}
+
+/* the my-turn banner: big, my sign in a ring of light, rays turning behind it */
+.or-banner[data-kind='turn'] {
+  top: 30%;
+  gap: 8px;
+  padding: 24px 46px 22px;
+  border-radius: 26px;
+  border: 1.5px solid color-mix(in srgb, var(--bc) 75%, white);
+  box-shadow: var(--glass-shadow), 0 0 80px -10px var(--bc), 0 0 0 6px color-mix(in srgb, var(--bc) 16%, transparent);
+}
+.or-banner[data-kind='turn'] .or-banner__text {
+  font-size: 46px;
+  letter-spacing: 0.02em;
+  background: linear-gradient(100deg, #fff6dd 20%, var(--bc) 45%, #fff6dd 70%);
+  background-size: 220% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: or-aurora 2.4s ease-in-out infinite;
+}
+@keyframes or-aurora {
+  50% {
+    background-position: 100% 0;
+  }
+}
+.or-banner[data-kind='turn'] .or-banner__sub {
+  font-size: 15px;
+}
+.or-banner__sigil {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 68px;
+  height: 68px;
+  padding: 15px;
+  border-radius: 50%;
+  color: var(--bc);
+  background: radial-gradient(circle, color-mix(in srgb, var(--bc) 28%, #0c0a24), #0c0a24 72%);
+  box-shadow: 0 0 0 2px var(--bc), 0 0 40px -2px var(--bc);
+}
+.or-banner__rays {
+  position: absolute;
+  inset: -34px;
+  z-index: -1;
+  border-radius: 50%;
+  background: repeating-conic-gradient(from 0deg, color-mix(in srgb, var(--bc) 45%, transparent) 0 6deg, transparent 6deg 24deg);
+  -webkit-mask: radial-gradient(circle, #000 30%, transparent 70%);
+  mask: radial-gradient(circle, #000 30%, transparent 70%);
+  animation: or-spin 12s linear infinite;
+}
+
+/* the my-turn badge over the status: bigger, with a beam of light running around its edge */
+.or-turn__badge {
+  position: relative;
+  isolation: isolate;
+  gap: 10px;
+  padding: 10px 24px 10px 10px;
+  font-size: 21px;
+}
+.or-turn__badge::before {
+  content: '';
+  position: absolute;
+  inset: -3px;
+  z-index: -1;
+  border-radius: inherit;
+  background: conic-gradient(from var(--or-ang), transparent 0 62%, #fff 75%, var(--me) 86%, transparent 96%);
+  animation: or-beam 2.6s linear infinite;
+}
+.or-turn__badge::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  background: linear-gradient(180deg, #f8e2a2, #d9a94a);
+}
+.or-turn__badge i {
+  width: 34px;
+  height: 34px;
+  padding: 6px;
+  color: var(--me);
+}
+
+/* the bid card gets the same running beam */
+.or-ask {
+  position: relative;
+  isolation: isolate;
+}
+.or-ask::before {
+  content: '';
+  position: absolute;
+  inset: -1.5px;
+  z-index: -1;
+  border-radius: inherit;
+  padding: 1.5px;
+  background: conic-gradient(from var(--or-ang), transparent 0 70%, #fff6dd 80%, var(--me) 90%, transparent);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+  animation: or-beam 3s linear infinite;
+}
+
+/* stronger screen-edge glow on my turn */
+.or-turnglow {
+  box-shadow: inset 0 0 160px -10px var(--me), inset 0 0 0 3px color-mix(in srgb, var(--me) 55%, transparent);
+}
+
+/* trump sigil: a few sparkles twinkling around it */
+.or-trump__sigil::before {
+  content: '';
+  position: absolute;
+  inset: -10px;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle 1.5px at 12% 20%, #fff, transparent),
+    radial-gradient(circle 1.2px at 88% 30%, #fff, transparent),
+    radial-gradient(circle 1.6px at 70% 92%, #fff, transparent),
+    radial-gradient(circle 1px at 20% 80%, #fff, transparent);
+  animation: or-starlight 2.2s ease-in-out infinite;
+  pointer-events: none;
+}
+
+/* hand: a glint sweeps over a card you can play when you hover it */
+.or-hand__card .orc::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  width: 45%;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.35), transparent);
+  transform: translateX(-120%) skewX(-20deg);
+  pointer-events: none;
+}
+@media (hover: hover) {
+  .or-hand__card[data-playable]:hover .orc::after {
+    animation: or-shine 0.9s ease-out forwards;
+  }
+}
+
+/* score titles and the round summary in moving gold */
+.or-score__title,
+.or-round__title,
+.or-over__title {
+  background: linear-gradient(100deg, #f2dfae 20%, #fffaf0 45%, #e9c77b 70%);
+  background-size: 220% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: or-aurora 6s ease-in-out infinite;
+}
+.or-score__title::before,
+.or-score__title::after,
+.or-round__title::before,
+.or-round__title::after {
+  -webkit-background-clip: border-box;
+  background-clip: border-box;
+}
+@media (prefers-reduced-motion: reduce) {
+  .app:is([data-screen='orLobby'], [data-screen='orGame']) .host-chip::after,
+  .or-banner[data-kind='turn'] .or-banner__text,
+  .or-banner__rays,
+  .or-turn__badge::before,
+  .or-ask::before,
+  .or-trump__sigil::before,
+  .or-score__title,
+  .or-round__title,
+  .or-over__title {
+    animation: none;
+  }
+}
+@media (max-width: 760px) {
+  .or-banner[data-kind='turn'] {
+    top: 26%;
+    padding: 18px 26px 16px;
+  }
+  .or-banner[data-kind='turn'] .or-banner__text {
+    font-size: 34px;
+  }
+  .or-banner__sigil {
+    width: 54px;
+    height: 54px;
+    padding: 12px;
+  }
+  .or-turn__badge {
+    font-size: 17px;
+    padding: 8px 18px 8px 8px;
+  }
+  .or-turn__badge i {
+    width: 28px;
+    height: 28px;
+    padding: 5px;
+  }
+}
