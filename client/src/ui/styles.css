@@ -14866,3 +14866,38 @@ p {
     animation: none;
   }
 }
+
+/* phones: the page column never grows past the screen; long labels wrap or shrink instead */
+@media (max-width: 640px) {
+  .landing__stack {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .landing__stack > *,
+  .games--three .game-card {
+    min-width: 0;
+  }
+  .start-panel > .btn--primary {
+    height: auto;
+    min-height: 58px;
+    padding-block: 8px;
+    white-space: normal;
+    text-align: left;
+    line-height: 1.15;
+    font-size: clamp(12px, 3.9vw, 16px);
+    letter-spacing: 0.04em;
+  }
+  .start-panel .code-input {
+    gap: clamp(4px, 1.6vw, 7px);
+  }
+  .start-panel .code-input__box {
+    width: clamp(36px, 11.5vw, 44px);
+  }
+  .games--three .game-card__title > span:last-child {
+    font-size: clamp(11px, 3.4vw, 13px);
+    overflow-wrap: anywhere;
+    hyphens: auto;
+  }
+  .games--three .game-card__meta {
+    overflow-wrap: anywhere;
+  }
+}

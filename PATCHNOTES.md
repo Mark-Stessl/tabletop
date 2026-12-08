@@ -2,6 +2,8 @@
 
 Newest first. Big patches have their own block, small ones a single line.
 
+- `v1.32.1` · 2026-12-08 · Alle: **Fix** · Handy: Startseite ragt nicht mehr über den rechten Rand, lange Knopftexte brechen um
+
 ## `v1.32.0` · 2026-12-08 · Alle: Startfeld im Schachtel-Look
 
 - **Überarbeitung** · Handy: Name, Raum erstellen und Beitreten sitzen jetzt auf einer Platte in der Farbe des gewählten Spiels mit Goldrahmen
