@@ -135,7 +135,8 @@ export function CameraRig({ azimuth, interactive = true, autoRotate = false }: C
   // full reset when the seat changes or the layout flips between portrait and landscape
   useLayoutEffect(() => {
     camera.fov = fov;
-    camera.near = 0.1;
+    // the camera is never closer than a few units: a farther near plane keeps depth precise on phones
+    camera.near = 0.5;
     camera.far = 200;
     camera.updateProjectionMatrix();
     const horiz = dist * Math.cos(elev);

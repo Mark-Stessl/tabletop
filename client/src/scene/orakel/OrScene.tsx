@@ -102,7 +102,9 @@ function CameraRig() {
   const { camera, size } = useThree();
   useEffect(() => {
     const portrait = size.width / size.height < 0.9;
-    camera.position.set(0, portrait ? 2.35 : 1.45, portrait ? 1.6 : 1.35);
+    // like Farbblitz: look down steeply onto the middle of the table, so the played cards read
+    // (the hand is in the HUD; the other seats' name plates stay clamped on screen)
+    camera.position.set(0, portrait ? 2.03 : 1.62, portrait ? 0.72 : 0.95);
     (camera as THREE.PerspectiveCamera).fov = portrait ? 50 : 42;
     camera.updateProjectionMatrix();
   }, [camera, size.width, size.height]);

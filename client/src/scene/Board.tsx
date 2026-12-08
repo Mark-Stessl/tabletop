@@ -27,9 +27,11 @@ export function Board() {
         castShadow
         receiveShadow
       >
-        <meshStandardMaterial map={edge} color="#c08a52" roughness={0.55} metalness={0} />
+        <meshStandardMaterial map={edge} color="#c08a52" roughness={0.55} metalness={0} polygonOffset polygonOffsetFactor={2} polygonOffsetUnits={8} />
       </RoundedBox>
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, BOARD_TOP + 0.002, 0]} receiveShadow>
+      {/* the print lies a hair above the wood, and the wood is pushed back in depth: phones have less
+          depth precision, and without this the far half of the board flickered in stripes */}
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, BOARD_TOP + 0.004, 0]} receiveShadow>
         <planeGeometry args={[PRINT_SIZE, PRINT_SIZE]} />
         <meshPhysicalMaterial
           map={map}

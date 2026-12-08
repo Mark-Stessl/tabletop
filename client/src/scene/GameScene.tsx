@@ -23,7 +23,7 @@ export function GameScene(props: GameSceneProps) {
     <Canvas
       shadows
       dpr={SCENE_DPR}
-      camera={{ fov: 38, near: 0.1, far: 200, position: [0, 14, 14] }}
+      camera={{ fov: 38, near: 0.5, far: 200, position: [0, 14, 14] }}
       gl={{ antialias: true, powerPreference: 'high-performance' }}
       style={CANVAS_STYLE}
       onPointerMissed={() => (document.body.style.cursor = '')}
