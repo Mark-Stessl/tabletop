@@ -502,20 +502,30 @@ let pileCap: THREE.MeshStandardMaterial | null = null;
 const pileCapMat = () => (pileCap ??= new THREE.MeshStandardMaterial({ map: backTexture(), roughness: 0.5 }));
 
 /** a diagonal band of light (additive), swept across the top card by scrolling the texture */
+// a soft stripe that tiles: black at both ends, so the texture repeats without a seam. Turned to a
+// diagonal and scrolled forever (no reset), it glides across the card, leaves it, and comes back.
 const glintTex = (() => {
   const c = document.createElement('canvas');
-  c.width = c.height = 128;
+  c.width = 256;
+  c.height = 4;
   const g = c.getContext('2d')!;
-  const grad = g.createLinearGradient(0, 128, 128, 0);
-  grad.addColorStop(0.34, 'rgba(0,0,0,1)');
-  grad.addColorStop(0.47, 'rgba(255,240,190,1)');
+  const grad = g.createLinearGradient(0, 0, 256, 0);
+  grad.addColorStop(0, 'rgba(0,0,0,1)');
+  grad.addColorStop(0.38, 'rgba(0,0,0,1)');
+  grad.addColorStop(0.46, 'rgba(255,240,190,1)');
   grad.addColorStop(0.5, 'rgba(255,255,255,1)');
-  grad.addColorStop(0.53, 'rgba(255,240,190,1)');
-  grad.addColorStop(0.66, 'rgba(0,0,0,1)');
+  grad.addColorStop(0.54, 'rgba(255,240,190,1)');
+  grad.addColorStop(0.62, 'rgba(0,0,0,1)');
+  grad.addColorStop(1, 'rgba(0,0,0,1)');
   g.fillStyle = grad;
-  g.fillRect(0, 0, 128, 128);
+  g.fillRect(0, 0, 256, 4);
   const t = new THREE.CanvasTexture(c);
   t.colorSpace = THREE.SRGBColorSpace;
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  // one stripe per two card widths, so there is a pause between passes
+  t.repeat.set(0.5, 1);
+  t.center.set(0.5, 0.5);
+  t.rotation = -0.5;
   return t;
 })();
 
@@ -536,10 +546,9 @@ function DrawPile({ count, canDraw, onDraw }: { count: number; canDraw: boolean;
   }, []);
   useEffect(() => () => glint.dispose(), [glint]);
   useFrame((state, dt) => {
-    // a glint sweeps over the card every 1.6 s
-    const sweep = (state.clock.elapsedTime % 1.6) / 1.6;
-    glint.map!.offset.set(0.9 - sweep * 1.8, 0);
-    glint.opacity += ((canDraw ? 0.4 : 0) - glint.opacity) * Math.min(1, dt * 6);
+    // a glint glides over the card every 2.4 s: the tiling stripe scrolls on without ever jumping back
+    glint.map!.offset.set(-((state.clock.elapsedTime / 2.4) % 1), 0);
+    glint.opacity += ((canDraw ? 0.4 : 0) - glint.opacity) * Math.min(1, dt * 3);
     // my turn to draw: the top card blinks and rises a little
     const t = state.clock.elapsedTime;
     // a soft breathing glow (eased so it never snaps)

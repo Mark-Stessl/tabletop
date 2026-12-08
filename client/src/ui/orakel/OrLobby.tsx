@@ -202,9 +202,21 @@ export function OrLobby({ room, seats, playerId, isHost, hostTab, onAddBot, onRe
         <div className="orl__code-wrap">
           <p className="orl__label">Raumcode</p>
           <div className="orl__code" aria-label={`Raumcode ${room.code.split('').join(' ')}`}>
-            {room.code.split('').map((ch, i) => (
-              <motion.span key={i} className="orl__glyph" initial={{ opacity: 0, filter: 'blur(6px)' }} animate={{ opacity: 1, filter: 'blur(0px)' }} transition={{ delay: 0.4 + i * 0.09, duration: 0.5 }}>
-                {ch}
+            {/* every letter a small tarot card, turned over one after another and laid out as a fan */}
+            {room.code.split('').map((ch, i, all) => (
+              <motion.span
+                key={i}
+                className="orl__tarot"
+                style={{ ['--r' as string]: `${(i - (all.length - 1) / 2) * 5}deg`, ['--y' as string]: `${Math.abs(i - (all.length - 1) / 2) * 3}px` }}
+                initial={{ rotateY: 180, opacity: 0 }}
+                animate={{ rotateY: 0, opacity: 1 }}
+                transition={{ delay: 0.45 + i * 0.13, type: 'spring', duration: 0.9, bounce: 0.25 }}
+              >
+                <span className="orl__tarot-num">{['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII'][i]}</span>
+                <b className="orl__tarot-ch">{ch}</b>
+                <span className="orl__tarot-star" aria-hidden>
+                  ✦
+                </span>
               </motion.span>
             ))}
           </div>

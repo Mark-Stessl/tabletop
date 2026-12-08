@@ -2,6 +2,12 @@
 
 Newest first. Big patches have their own block, small ones a single line.
 
+## `v1.24.0` · 2026-12-08 · Tabletop: Weichere Übergänge, Tarot-Raumcode
+
+- **Überarbeitung** · das 3D-Brett blendet langsamer und erst nach einer halben Sekunde ruhigem Lauf über die Zeichnung; die Zeichnung verschwindet erst, wenn sie ganz bedeckt ist (kein dunkles Flackern)
+- **Fix** · der Glanz auf der Farbblitz-Ziehkarte gleitet jetzt endlos und nahtlos darüber, ohne sichtbaren Neustart
+- **Überarbeitung** · der Orakel-Raumcode liegt als Fächer kleiner Tarotkarten mit römischen Zahlen, die sich nacheinander umdrehen
+
 ## `v1.23.0` · 2026-12-08 · Tabletop: Weiche Übergänge zwischen den Spielen
 
 - **Überarbeitung** · beim Wechseln des Spiels auf der Startseite blenden die Hintergründe weich ineinander; schon geladene Szenen bleiben pausiert im Speicher und kommen sofort zurück

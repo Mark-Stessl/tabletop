@@ -47,8 +47,8 @@ export function PreviewWarmup({ active = true, onReady }: { active?: boolean; on
   }, [gl, scene, camera]);
   useEffect(() => setFrameloop(warm && active ? 'always' : 'never'), [warm, active, setFrameloop]);
   useFrame(() => {
-    if (frames.current > 4) return;
-    if (++frames.current === 4) cb.current?.();
+    if (frames.current > 30) return;
+    if (++frames.current === 30) cb.current?.(); // about half a second of running: texture uploads and the first hitches are over before the fade
   });
   return null;
 }
