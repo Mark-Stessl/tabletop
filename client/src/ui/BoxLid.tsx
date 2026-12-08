@@ -70,14 +70,6 @@ const rays = Array.from({ length: 24 }, (_, i) => {
 function lidSvg(kind: string): string {
   const L = LIDS[kind] ?? LIDS.mensch!;
   const id = `lid-${kind}`;
-  const corners = [
-    [26, 26],
-    [364, 26],
-    [26, 818],
-    [364, 818],
-  ]
-    .map(([x, y]) => `<circle cx="${x}" cy="${y}" r="7" fill="url(#${id}-g)"/>`)
-    .join('');
   return `<svg viewBox="0 0 390 844" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg">
 <defs>
 <radialGradient id="${id}-bg" cx="50%" cy="36%" r="80%"><stop offset="0" stop-color="${L.bg[0]}"/><stop offset="1" stop-color="${L.bg[1]}"/></radialGradient>
@@ -85,9 +77,6 @@ function lidSvg(kind: string): string {
 </defs>
 <rect width="390" height="844" fill="url(#${id}-bg)"/>
 <g fill="#fff" opacity=".05">${rays}</g>
-<rect x="14" y="14" width="362" height="816" rx="20" fill="none" stroke="url(#${id}-g)" stroke-width="5"/>
-<rect x="26" y="26" width="338" height="792" rx="14" fill="none" stroke="url(#${id}-g)" stroke-width="1.5" opacity=".8"/>
-${corners}
 <circle cx="${CX}" cy="${CY}" r="128" fill="url(#${id}-g)"/>
 <circle cx="${CX}" cy="${CY}" r="117" fill="${L.medal}"/>
 <circle cx="${CX}" cy="${CY}" r="105" fill="none" stroke="${L.ink}" stroke-opacity=".25" stroke-width="2" stroke-dasharray="4 6"/>

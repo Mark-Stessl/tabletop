@@ -145,7 +145,8 @@ export function Landing({
           <img className="brand__icon" src={`${import.meta.env.BASE_URL}favicon.svg`} alt="" width="30" height="30" aria-hidden />
           <span className="brand__name">Tabletop</span>
         </div>
-        <ConnectionHint connection={connection} />
+        {/* only shown when something is wrong: a green "ready" dot is noise */}
+        {connection !== 'open' && <ConnectionHint connection={connection} />}
       </header>
 
       <main className="landing__main">
@@ -225,6 +226,7 @@ export function Landing({
 
               <section className="games games--three" role="radiogroup" aria-label="Spiel wählen">
                 <SpotlightCard
+                  className="game-card--mel"
                   selected={game === 'mensch'}
                   onSelect={() => {
                     setGame('mensch');
@@ -262,7 +264,7 @@ export function Landing({
                         <path d="M4 19V9l4-3 4 3 4-3 4 3v10M10 19v-4h4v4" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" />
                       </svg>
                     </span>
-                    Stadtgold
+                    <span>Stadtgold</span>
                   </span>
                   <span className="game-card__meta">2–8 Spieler · Grundstücke, Handel, Versteigerungen</span>
                   <span className="game-card__dots" aria-hidden>
@@ -286,7 +288,7 @@ export function Landing({
                         <path d="M13.5 2 5 13.5h6L9.5 22 19 9.5h-6.2z" fill="currentColor" />
                       </svg>
                     </span>
-                    Farbblitz
+                    <span>Farbblitz</span>
                   </span>
                   <span className="game-card__meta">2–6 Spieler · Karten ablegen, Farben wechseln</span>
                   <span className="game-card__dots" aria-hidden>
@@ -314,7 +316,7 @@ export function Landing({
                         <circle cx="24.5" cy="25" r="2.6" />
                       </svg>
                     </span>
-                    Hoppelstumpf
+                    <span>Hoppelstumpf</span>
                   </span>
                   <span className="game-card__meta">2–4 Spieler · Hasen, Baumstumpf, goldene Eichel</span>
                   <span className="game-card__dots" aria-hidden>
@@ -336,7 +338,7 @@ export function Landing({
                     <span className="or-logo" aria-hidden>
                       <OrakelOrb />
                     </span>
-                    Orakel
+                    <span>Orakel</span>
                   </span>
                   <span className="game-card__meta">3–6 Spieler · Stiche ansagen, genau treffen</span>
                   <span className="game-card__dots" aria-hidden>

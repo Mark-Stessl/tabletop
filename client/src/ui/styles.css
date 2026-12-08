@@ -14641,3 +14641,198 @@ p {
     width: 100%;
   }
 }
+
+/* the lid's gold frame sits on the screen's own edge (drawn here, not in the art, so it fits every phone) */
+.bd-lid::before {
+  content: '';
+  position: absolute;
+  inset: 2px;
+  z-index: 1;
+  border: 4px solid transparent;
+  border-radius: 30px;
+  background:
+    linear-gradient(#000, #000) padding-box,
+    linear-gradient(160deg, #f7dc8e, #b8892f 50%, #f2d07a) border-box;
+  -webkit-mask:
+    linear-gradient(#000 0 0) padding-box exclude,
+    linear-gradient(#000 0 0) border-box;
+  mask:
+    linear-gradient(#000 0 0) padding-box exclude,
+    linear-gradient(#000 0 0) border-box;
+  box-shadow: inset 0 0 0 1px rgba(255, 240, 200, 0.4);
+  pointer-events: none;
+}
+.bd-lid {
+  border-radius: 0;
+}
+.bd-lid svg {
+  outline: 1px solid rgba(232, 196, 106, 0.55);
+  outline-offset: -12px;
+}
+
+/* phones: no site name or logo up top (the lid says it all), the headline in the middle */
+@media (max-width: 640px) {
+  .landing__header .brand {
+    display: none;
+  }
+  .hero {
+    text-align: center;
+    justify-self: center;
+  }
+  .hero__title {
+    margin-inline: auto;
+  }
+}
+
+/* ---------- phones: each game a small box lid ----------
+   enamel in the game's colour, a thin gold frame with an engraved line, the icon in a gold medallion,
+   the name on a gold plate. The picked lid lifts and its frame glows. */
+@media (max-width: 640px) {
+  .games--three .game-card {
+    --lid-1: #b3121f;
+    --lid-2: #4a050c;
+    min-height: 0;
+    padding: 30px 10px 12px;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 7px;
+    text-align: center;
+    border: 2px solid transparent;
+    border-radius: 14px;
+    background:
+      repeating-conic-gradient(from 0deg at 50% 38%, rgba(255, 255, 255, 0.05) 0 7.5deg, transparent 7.5deg 15deg) padding-box,
+      radial-gradient(90% 70% at 50% 35%, var(--lid-1), var(--lid-2)) padding-box,
+      linear-gradient(160deg, #f7dc8e, #a87418 50%, #f2d07a) border-box;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.2),
+      0 4px 0 #5a3a0c,
+      0 14px 24px -12px rgba(0, 0, 0, 0.8);
+    transition:
+      transform 220ms var(--ease-out),
+      box-shadow 220ms var(--ease-out),
+      filter 220ms var(--ease-out);
+  }
+  .games--three .game-card--sg {
+    --lid-1: #24407c;
+    --lid-2: #070d22;
+  }
+  .games--three .game-card--fb {
+    --lid-1: #1f8a4c;
+    --lid-2: #06301a;
+  }
+  .games--three .game-card--hp {
+    --lid-1: #b07a42;
+    --lid-2: #4a2a10;
+  }
+  .games--three .game-card--or {
+    --lid-1: #5b26a8;
+    --lid-2: #14042e;
+  }
+  /* engraved line inside the frame */
+  .games--three .game-card::after {
+    content: '';
+    position: absolute;
+    inset: 4px;
+    border-radius: 10px;
+    border: 1px dashed rgba(255, 226, 150, 0.4);
+    pointer-events: none;
+  }
+  .games--three .game-card--active::before {
+    background: radial-gradient(80% 60% at 50% 38%, rgba(255, 230, 160, 0.22), transparent 70%);
+  }
+  .games--three .game-card:not(.game-card--active) {
+    filter: saturate(0.75) brightness(0.82);
+  }
+  .games--three .game-card--active {
+    transform: translateY(-3px);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.25),
+      0 0 0 2px rgba(255, 222, 130, 0.55),
+      0 0 22px rgba(255, 200, 90, 0.45),
+      0 7px 0 #5a3a0c,
+      0 20px 30px -12px rgba(0, 0, 0, 0.85);
+  }
+  .games--three .game-card--pick:active {
+    transform: translateY(1px) scale(0.98);
+  }
+  /* the badge becomes a small gold ribbon at the top */
+  .games--three .game-card__badge,
+  .games--three .game-card--pick:not(.game-card--active) .game-card__badge {
+    top: 9px;
+    left: 50%;
+    translate: -50% 0;
+    padding: 1px 8px;
+    border-radius: 4px;
+    background: linear-gradient(160deg, #f7dc8e, #c9962f);
+    color: #3a2600;
+    font-size: 9px;
+    letter-spacing: 0.14em;
+    white-space: nowrap;
+    z-index: 1;
+  }
+  .games--three .game-card__title,
+  .games--three .game-card__title--sg,
+  .games--three .game-card--hp .game-card__title {
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+  }
+  /* the icon in a round gold medallion */
+  .games--three .game-card__title--sg > span:first-child,
+  .games--three .game-card--hp .hp-logo,
+  .games--three .game-card--or .or-logo {
+    width: 52px;
+    height: 52px;
+    border-radius: 50%;
+    border: 3px solid transparent;
+    background-clip: padding-box;
+    box-shadow:
+      0 0 0 3px #e2b85a,
+      0 0 0 4px rgba(90, 58, 12, 0.6),
+      inset 0 -3px 5px rgba(0, 0, 0, 0.3),
+      0 6px 10px -4px rgba(0, 0, 0, 0.7);
+  }
+  /* the name on a gold plate */
+  .games--three .game-card__title > span:last-child {
+    display: block;
+    width: 100%;
+    padding: 4px 6px;
+    border-radius: 6px;
+    background: linear-gradient(160deg, #f7dc8e, #c9962f 55%, #f2d07a);
+    color: #2a1a05;
+    font-size: 13px;
+    font-weight: 700;
+    line-height: 1.15;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    text-shadow: 0 1px 0 rgba(255, 240, 200, 0.5);
+    box-shadow: inset 0 0 0 1px rgba(90, 58, 12, 0.35);
+  }
+  .games--three .game-card__meta {
+    margin-top: 0;
+    padding-top: 0;
+    color: rgba(255, 244, 220, 0.85);
+    font-size: 11px;
+    line-height: 1.35;
+    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.6);
+  }
+  /* five games: the last lid gets the whole row, icon beside the words */
+  .games--three .game-card:last-child {
+    grid-column: 1 / -1;
+  }
+  .games--three .game-card:last-child .game-card__title > span:last-child {
+    width: auto;
+    min-width: 55%;
+  }
+}
+@media (max-width: 640px) and (prefers-reduced-motion: reduce) {
+  .games--three .game-card {
+    transition: none;
+  }
+}
+/* the lid's frame must stay gold to the edge: no dark vignette over it, an even veil instead */
+.backdrop:has(.bd-lid) .backdrop__veil {
+  background: linear-gradient(180deg, rgba(10, 7, 5, 0.2), rgba(10, 7, 5, 0.5));
+}

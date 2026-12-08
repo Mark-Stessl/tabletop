@@ -2,6 +2,12 @@
 
 Newest first. Big patches have their own block, small ones a single line.
 
+## `v1.29.0` · 2026-12-08 · Alle: Startseite auf dem Handy wie eine Spieleschachtel
+
+- **Überarbeitung** · Handy: jedes Spiel ist ein kleiner Schachteldeckel in seiner Farbe, mit Goldrahmen, Medaillon und Namensschild; das gewählte hebt sich leuchtend ab
+- **Überarbeitung** · Handy: der Goldrahmen des Hintergrunds sitzt direkt am Bildschirmrand, die Überschrift steht in der Mitte, Logo und Seitenname oben sind weg
+- **Fix** · der grüne Punkt oben rechts ist weg (er erscheint nur noch, wenn die Verbindung hakt)
+
 ## `v1.28.0` · 2026-12-08 · Alle: Neue Sonnenkarten, größere Stiche, ruhigere Kamera
 
 - **Neu** · Orakel: die gelben Sonnenkarten 1–13 sind neu gezeichnet und füllen die ganze Karte
