@@ -549,7 +549,7 @@ export function LeaveButton({ onLeave, confirm }: { onLeave: () => void; confirm
         aria-expanded={confirm ? armed : undefined}
         aria-controls={confirm ? 'leave-confirm' : undefined}
       >
-        <DoorIcon size={15} />
+        <DoorIcon size={18} />
         <span className="leave-btn__label">Verlassen</span>
       </button>
       <AnimatePresence>

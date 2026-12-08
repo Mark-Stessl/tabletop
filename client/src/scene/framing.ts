@@ -44,7 +44,7 @@ export interface Insets {
 /** HUD space to keep free (status pill + roll button below, player bar on top on phones),
  *  matching the layout in ui/styles.css (phone breakpoint 640px). */
 export function hudInsets(width: number): Insets {
-  return width <= 640 ? { top: 114, bottom: 152 } : { top: 56, bottom: 150 };
+  return width <= 640 ? { top: 70, bottom: 152 } : { top: 56, bottom: 150 };
 }
 
 interface FitInput {

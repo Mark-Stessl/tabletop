@@ -2,6 +2,8 @@
 
 Newest first. Big patches have their own block, small ones a single line.
 
+- `v1.26.1` · 2026-12-08 · Alle: **Fix** · Mensch am Handy: kleine Spielerliste oben links statt Leiste über die ganze Breite; Verlassen-Symbol größer (war zusammengequetscht)
+
 ## `v1.26.0` · 2026-12-08 · Alle: Handy-Durchgang
 
 - **Fix** · Lobbys auf dem Handy nicht mehr herausgezoomt (Kopfleiste war breiter als der Bildschirm)
