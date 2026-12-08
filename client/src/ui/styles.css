@@ -14260,3 +14260,116 @@ p {
     justify-content: center;
   }
 }
+
+/* host chip info bubble: on hover (mouse) or tap/focus (touch), says what the gold crown means */
+.host-tip {
+  position: relative;
+  display: inline-flex;
+}
+.host-tip .host-chip {
+  cursor: help;
+}
+.host-tip .host-chip:focus-visible {
+  outline: 2px solid #ffe066;
+  outline-offset: 2px;
+}
+.host-tip__bubble {
+  position: absolute;
+  top: calc(100% + 10px);
+  right: 0;
+  z-index: 60;
+  width: max-content;
+  max-width: min(240px, 70vw);
+  padding: 9px 12px;
+  border-radius: 12px;
+  background: rgba(20, 16, 10, 0.94);
+  border: 1px solid rgba(255, 210, 110, 0.45);
+  color: #f6ecd8;
+  font-size: 12.5px;
+  font-weight: 500;
+  line-height: 1.4;
+  white-space: normal;
+  text-align: left;
+  box-shadow: 0 14px 30px -12px rgba(0, 0, 0, 0.7);
+  opacity: 0;
+  transform: translateY(-4px) scale(0.97);
+  transform-origin: top right;
+  pointer-events: none;
+  transition: opacity 160ms ease-out, transform 180ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+.host-tip__bubble b {
+  color: #ffd25e;
+}
+.host-tip__bubble::before {
+  content: '';
+  position: absolute;
+  top: -6px;
+  right: 14px;
+  width: 10px;
+  height: 10px;
+  background: inherit;
+  border-left: inherit;
+  border-top: inherit;
+  transform: rotate(45deg);
+}
+@media (hover: hover) {
+  .host-tip:hover .host-tip__bubble {
+    opacity: 1;
+    transform: none;
+    transition-delay: 250ms;
+  }
+}
+.host-tip:focus-within .host-tip__bubble {
+  opacity: 1;
+  transform: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .host-tip__bubble {
+    transition: opacity 120ms;
+    transform: none;
+  }
+}
+
+/* game top bars: crown, speaker and door are one size, every button the same round square */
+:is(.fb-hud__top, .hp-hud__top, .hud__corner, .sg-corner, .or-top) :is(.sound-btn, .leave-btn, .host-chip) svg {
+  width: 18px;
+  height: 18px;
+}
+@media (max-width: 640px) {
+  :is(.fb-hud__top, .hp-hud__top, .hud__corner, .sg-corner, .or-top) :is(.sound-btn, .leave-btn, .host-chip) svg {
+    width: 20px;
+    height: 20px;
+  }
+}
+@media (max-width: 420px) {
+  :is(.fb-hud__top, .hp-hud__top, .hud__corner, .sg-corner, .or-top) .host-chip {
+    width: var(--btn-h, 34px);
+    height: var(--btn-h, 34px);
+    padding: 0;
+    justify-content: center;
+  }
+}
+@media (max-width: 640px) {
+  .leave-btn:has(.leave-btn__label) {
+    width: var(--btn-h, 34px);
+  }
+}
+/* phones: host crown, speaker and door are one exact size in every game's top bar */
+@media (max-width: 640px) {
+  :is(.fb-hud__top, .hp-hud__top, .hud__corner, .sg-corner, .or-top) :is(.sound-btn, .leave-btn, .host-chip) {
+    height: 36px;
+    min-height: 36px;
+  }
+  :is(.fb-hud__top, .hp-hud__top, .hud__corner, .sg-corner, .or-top) :is(.sound-btn, .leave-btn) {
+    width: 36px;
+    min-width: 36px;
+    padding: 0;
+    justify-content: center;
+  }
+}
+@media (max-width: 420px) {
+  :is(.fb-hud__top, .hp-hud__top, .hud__corner, .sg-corner, .or-top) .host-chip {
+    width: 36px;
+    min-width: 36px;
+  }
+}

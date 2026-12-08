@@ -143,10 +143,15 @@ export const HAS_KEYS = typeof window !== 'undefined' && !!window.matchMedia?.('
 /** "This tab runs the room": closing it ends the game for everyone. */
 export function HostChip() {
   return (
-    <span className="host-chip glass" role="note" title="Das Spiel läuft in diesem Tab. Wenn du ihn schließt, endet es für alle.">
-      <CrownIcon size={12} />
-      <span className="host-chip__long">Du bist Host – lass diesen Tab offen</span>
-      <span className="host-chip__short">Host<span className="host-chip__more"> · Tab offen lassen</span></span>
+    <span className="host-tip">
+      <span className="host-chip glass" role="note" tabIndex={0} aria-describedby="host-tip-text">
+        <CrownIcon size={12} />
+        <span className="host-chip__long">Du bist Host – lass diesen Tab offen</span>
+        <span className="host-chip__short">Host<span className="host-chip__more"> · Tab offen lassen</span></span>
+      </span>
+      <span className="host-tip__bubble" id="host-tip-text" role="tooltip">
+        <b>Du bist Host.</b> Das Spiel läuft in diesem Tab: schließt du ihn, endet es für alle.
+      </span>
     </span>
   );
 }
