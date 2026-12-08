@@ -8,7 +8,7 @@ import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { OrbitControls, useGLTF } from '@react-three/drei';
 import { orakel } from '@tabletop/shared';
 import { SceneReady } from '../SceneReady';
-import { cardBack, cardFace, medallion } from './cardArt';
+import { cardBack, cardEdges, cardFace, medallion } from './cardArt';
 import towerUrl from './models/tower.glb?url';
 
 type Card = orakel.Card;
@@ -307,20 +307,36 @@ function Sweep({ players, meIdx, sweep }: { players: OrScenePlayer[]; meIdx: num
 }
 
 const DECK_AT = new THREE.Vector3(0.3, TOP, -0.16);
+const PER_SLAB = 4;
+/** small fixed offsets per slab of the pile, so it looks hand-squared, not machine-cut */
+const jitter = (i: number): [number, number, number] => [Math.sin(i * 12.9898) * 0.0016, Math.sin(i * 78.233) * 0.0014, Math.sin(i * 37.719) * 0.035];
 
 function Deck({ players, round, trumpCard, dealKey }: { players: number; round: number; trumpCard: Card | null; dealKey: number }) {
   const left = Math.max(0, orakel.DECK_SIZE - players * round);
   const h = Math.max(0.002, left * 0.0006);
   const back = useMemo(() => cardBack(), []);
+  // a real pile: slabs of four cards, each a little shifted and turned, with card edges on the sides
+  const slabs = Math.ceil(left / PER_SLAB);
+  const sh = h / Math.max(1, slabs);
+  const edgeMats = useMemo(() => {
+    const side = new THREE.MeshStandardMaterial({ map: cardEdges(), roughness: 0.75 });
+    const flat = new THREE.MeshStandardMaterial({ color: '#141c40', roughness: 0.6 });
+    return [side, side, flat, flat, side, side];
+  }, []);
+  const top = slabs > 0 ? jitter(slabs - 1) : [0, 0, 0];
   return (
     <group>
       {left > 0 && (
-        <group position={[DECK_AT.x, TOP + h / 2, DECK_AT.z]} rotation-y={0.12}>
-          <mesh castShadow>
-            <boxGeometry args={[CARD_W, h, CARD_H]} />
-            <meshStandardMaterial color="#d8c9a3" roughness={0.8} />
-          </mesh>
-          <mesh position={[0, h / 2 + 0.0002, 0]} rotation-x={-Math.PI / 2}>
+        <group position={[DECK_AT.x, TOP, DECK_AT.z]} rotation-y={0.12}>
+          {Array.from({ length: slabs }, (_, i) => {
+            const [dx, dz, r] = jitter(i);
+            return (
+              <mesh key={i} position={[dx, sh * (i + 0.5), dz]} rotation-y={r} material={edgeMats} castShadow={i === 0} receiveShadow>
+                <boxGeometry args={[CARD_W, sh * 0.98, CARD_H]} />
+              </mesh>
+            );
+          })}
+          <mesh position={[top[0], h + 0.0002, top[1]]} rotation={[-Math.PI / 2, 0, top[2]]}>
             <planeGeometry args={[CARD_W, CARD_H]} />
             <meshStandardMaterial map={back} roughness={0.55} />
           </mesh>

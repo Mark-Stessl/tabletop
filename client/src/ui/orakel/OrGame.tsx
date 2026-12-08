@@ -194,29 +194,43 @@ export function OrGame({ or, error, myId, isHost, hostTab, onAction, onAgain, on
       {/* ---- whose turn: a medallion hanging from the top ---- */}
       <OrTurnPlaque who={plaqueWho} mine={canAct} soon={soonMine} hint={turnHint} turnKey={turnKey} />
 
-      {/* ---- trump sigil (which colour is trump) and who dealt ---- */}
-      <div className="or-side">
+      {/* ---- trump seal: a turning star ring with the trump colour, at the left edge of the table ---- */}
       <AnimatePresence mode="popLayout" initial={false}>
         <motion.div
           key={v.trump ?? (v.phase === 'trump' ? 'choosing' : 'none')}
-          className="or-trump"
+          className="or-seal"
           data-none={!v.trump || undefined}
           style={{ ['--tc' as string]: v.trump ? SUIT_COLOR[v.trump] : '#9aa6c8' }}
-          initial={{ opacity: 0, scale: 0.7, rotate: -20 }}
+          initial={{ opacity: 0, scale: 0.5, rotate: -120 }}
           animate={{ opacity: 1, scale: 1, rotate: 0 }}
-          exit={{ opacity: 0, scale: 0.8 }}
-          transition={{ type: 'spring', duration: 0.6, bounce: 0.35 }}
+          exit={{ opacity: 0, scale: 0.7, rotate: 60 }}
+          transition={{ type: 'spring', duration: 0.8, bounce: 0.3 }}
+          role="img"
           aria-label={v.trump ? `Trumpf: ${SUIT_LABEL[v.trump as OrSuit]}` : 'Kein Trumpf'}
         >
-          <span className="or-trump__sigil">
-            {v.trump ? <SuitIcon suit={v.trump as OrSuit} /> : <span className="or-trump__q">{v.phase === 'trump' ? '?' : '–'}</span>}
+          <span className="or-seal__disc">
+            <svg viewBox="0 0 100 100" className="or-seal__ring" aria-hidden>
+              <defs>
+                <path id="or-seal-arc" d="M50 50m-40 0a40 40 0 1 1 80 0a40 40 0 1 1-80 0" />
+              </defs>
+              <circle cx="50" cy="50" r="48.5" className="or-seal__rim" />
+              <circle cx="50" cy="50" r="32" className="or-seal__inner" />
+              <text>
+                <textPath href="#or-seal-arc" textLength="250" lengthAdjust="spacing">
+                  TRUMPF ✦ TRUMPF ✦ TRUMPF ✦ TRUMPF ✦
+                </textPath>
+              </text>
+            </svg>
+            <span className="or-seal__core">
+              {v.trump ? <SuitIcon suit={v.trump as OrSuit} /> : <span className="or-seal__q">{v.phase === 'trump' ? '?' : '–'}</span>}
+            </span>
           </span>
-          <span className="or-trump__text">
-            <small>Trumpf</small>
-            <b>{v.trump ? SUIT_LABEL[v.trump as OrSuit] : v.phase === 'trump' ? 'wird gewählt' : 'keiner'}</b>
-          </span>
+          <b className="or-seal__name">{v.trump ? SUIT_LABEL[v.trump as OrSuit] : v.phase === 'trump' ? 'wird gewählt' : 'kein Trumpf'}</b>
         </motion.div>
       </AnimatePresence>
+
+      {/* ---- who dealt ---- */}
+      <div className="or-side">
       {dealerP && (
         <AnimatePresence mode="popLayout" initial={false}>
           <motion.div
@@ -285,7 +299,8 @@ export function OrGame({ or, error, myId, isHost, hostTab, onAction, onAgain, on
 
       {/* ---- turn panel: status + bid / trump choice ---- */}
       <section className="or-turn" data-mine={canAct || soonMine || undefined}>
-        <p className="or-turn__status">{status}</p>
+        {/* on my bid the card below says it all */}
+        {!(canAct && v.phase === 'bid') && <p className="or-turn__status">{status}</p>}
         <AnimatePresence initial={false}>
           {canAct && v.phase === 'bid' && (
             <motion.div key="bid" className="or-ask" initial={{ opacity: 0, y: 16, scale: 0.96 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: 8 }} transition={{ type: 'spring', duration: 0.5, bounce: 0.25 }}>

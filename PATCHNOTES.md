@@ -2,6 +2,15 @@
 
 Newest first. Big patches have their own block, small ones a single line.
 
+## `v1.18.0` · 2026-12-08 · Orakel: Trumpf-Siegel und echter Kartenstapel
+
+- **Überarbeitung** · Trumpf ist jetzt ein Siegel mit drehendem Sternenring am linken Rand statt eines Knopfs unter der Leiste
+- **Überarbeitung** · der Stapel auf dem Tisch besteht aus einzelnen, leicht versetzten Karten mit sichtbaren Kanten
+- **Fix** · Punktestand sitzt wieder rechts im goldenen Rahmen statt links über dem Rand
+- **Fix** · Knöpfe oben links und rechts liegen ganz innerhalb der Goldecken
+- **Fix** · das g in „Sag deine Stiche an“ wird nicht mehr abgeschnitten
+- **Fix** · der doppelte Hinweis „Wie viele Stiche holst du?“ über der Ansage ist weg
+
 - `v1.17.2` · 2026-12-08 · Orakel: **Fix** · „sagt an …“ wird nicht mehr unten abgeschnitten; Knöpfe, Punktestand und Trumpf sitzen innerhalb der goldenen Eckornamente; Lobby ohne Untertitel, die Kerzen stehen gleichmäßig verteilt um den Tisch
 
 - `v1.17.1` · 2026-12-08 · Orakel: **Fix** · Kerzenkreis wie vorher, nur die Linien in der Mitte leuchten jetzt rot; das Waage-Zeichen sitzt mittig in seinem Kreis
