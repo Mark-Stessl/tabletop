@@ -59,6 +59,13 @@ export function OrCard({ card, small, trump }: { card: Card; small?: boolean; tr
       )}
       {/* the illustration covers the drawn placeholder once it has loaded */}
       <img className="orc__art" src={cardArtUrl(card)} alt="" draggable={false} decoding="async" onLoad={(e) => e.currentTarget.setAttribute('data-on', '')} />
+      {/* suit colour on top of the art: a coloured rim and a suit badge on the left edge, so suits tell apart at a glance */}
+      <span className="orc__rim" />
+      {!special && (
+        <span className="orc__suit">
+          <SuitIcon suit={card.suit as OrSuit} colored={false} />
+        </span>
+      )}
     </span>
   );
 }

@@ -2,6 +2,8 @@
 
 Newest first. Big patches have their own block, small ones a single line.
 
+- `v1.25.1` · 2026-12-08 · Orakel: **Fix** · Farben der illustrierten Karten klarer – farbiger Rand und Farbsymbol am linken Kartenrand, in der Hand und auf dem Tisch
+
 ## `v1.25.0` · 2026-12-08 · Orakel: Illustrierte Karten
 
 - **Neu** · alle 60 Karten illustriert – Elfen (Wald), Zwerge (Feuer), Meervolk (Stern), Löwenvolk (Sonne), dazu Orakel und Narr

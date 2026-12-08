@@ -26,7 +26,7 @@ function finish(key: string, c: HTMLCanvasElement): THREE.CanvasTexture {
 }
 
 /** paints the illustrated card over the placeholder once the image has loaded */
-function paintArt(t: THREE.CanvasTexture, url: string) {
+function paintArt(t: THREE.CanvasTexture, url: string, col?: string, glyph?: string) {
   const img = new Image();
   img.decoding = 'async';
   img.onload = () => {
@@ -38,6 +38,28 @@ function paintArt(t: THREE.CanvasTexture, url: string) {
     ctx.clip();
     ctx.drawImage(img, 0, 0, W, H);
     ctx.restore();
+    if (col) {
+      // suit colour rim, so suits tell apart at a glance
+      roundRect(ctx, 3, 3, W - 6, H - 6, 20);
+      ctx.lineWidth = 7;
+      ctx.strokeStyle = col;
+      ctx.stroke();
+    }
+    if (col && glyph) {
+      // suit badge on the left edge
+      const r = W * 0.13;
+      const x = W * 0.05 + r;
+      const y = H * 0.3 + r;
+      ctx.beginPath();
+      ctx.arc(x, y, r + 2.5, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(255,255,255,0.9)';
+      ctx.fill();
+      ctx.beginPath();
+      ctx.arc(x, y, r, 0, Math.PI * 2);
+      ctx.fillStyle = col;
+      ctx.fill();
+      drawGlyph(ctx, glyph, x, y, r * 1.35, '#160f06');
+    }
     t.needsUpdate = true;
   };
   img.src = url;
@@ -168,7 +190,8 @@ export function cardFace(c: orakel.Card): THREE.CanvasTexture {
     ctx.restore();
   }
   const t = finish(key, cv);
-  paintArt(t, cardArtUrl(c));
+  if (c.suit === null) paintArt(t, cardArtUrl(c), c.rank === orakel.ORAKEL ? '#9fc4ff' : '#d9b8ff');
+  else paintArt(t, cardArtUrl(c), SUIT_COLOR[c.suit as OrSuit], SUIT_GLYPH[c.suit as OrSuit]);
   return t;
 }
 
