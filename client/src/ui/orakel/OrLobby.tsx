@@ -1,4 +1,4 @@
-// Orakel lobby: a dark round table seen from above with twelve candles, one per zodiac sign. Free signs
+// Orakel lobby: a wooden round table with a red tarot cloth, seen from above, with twelve candles, one per zodiac sign. Free signs
 // are unlit candles with their sign faint above the wick; taking one lights it, the sign rises in the
 // smoke and warm light spreads on the table. Below it a frosted-glass panel holds the room code, invite
 // link, bots and the start button.
@@ -89,37 +89,66 @@ export function OrLobby({ room, seats, playerId, isHost, hostTab, onAddBot, onRe
         <p className="orl__sub">{me ? 'Zünde eine Kerze an – ihr Zeichen wird deins.' : 'Sag voraus, wie viele Stiche du holst – und triff genau.'}</p>
       </motion.header>
 
-      {/* ---- the candle circle: twelve zodiac candles around a dark table ---- */}
+      {/* ---- the candle circle: twelve zodiac candles on a wooden table with a red tarot cloth ---- */}
       <div className="orl__circle" role="radiogroup" aria-label="Sternzeichen wählen">
         <svg viewBox="0 0 1000 640" className="orl__table" aria-hidden>
           <defs>
-            <radialGradient id="orl-wood" cx="50%" cy="45%" r="60%">
-              <stop offset="0%" stopColor="#2a1d2e" />
-              <stop offset="70%" stopColor="#1a121f" />
-              <stop offset="100%" stopColor="#0f0a14" />
+            <radialGradient id="orl-wood" cx="50%" cy="40%" r="62%">
+              <stop offset="0%" stopColor="#3a2418" />
+              <stop offset="70%" stopColor="#24150e" />
+              <stop offset="100%" stopColor="#140b07" />
             </radialGradient>
+            <radialGradient id="orl-velvet" cx="50%" cy="42%" r="60%">
+              <stop offset="0%" stopColor="#8c1a2c" />
+              <stop offset="55%" stopColor="#5a0c1c" />
+              <stop offset="100%" stopColor="#2c0510" />
+            </radialGradient>
+            <linearGradient id="orl-gold" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stopColor="#fbe7b0" />
+              <stop offset="50%" stopColor="#c9963f" />
+              <stop offset="100%" stopColor="#f3d488" />
+            </linearGradient>
+            <filter id="orl-nap" x="0" y="0" width="100%" height="100%">
+              <feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2" seed="4" result="n" />
+              <feColorMatrix in="n" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 0.16 0" result="a" />
+              <feComposite in="a" in2="SourceGraphic" operator="in" />
+            </filter>
             {OR_SIGNS.map((sign) => (
               <radialGradient key={sign} id={`orl-pool-${sign}`}>
-                <stop offset="0%" stopColor={SIGN_COLOR[sign]} stopOpacity="0.5" />
-                <stop offset="35%" stopColor="#ffb757" stopOpacity="0.18" />
+                <stop offset="0%" stopColor="#ffd27a" stopOpacity="0.55" />
+                <stop offset="30%" stopColor={SIGN_COLOR[sign]} stopOpacity="0.2" />
                 <stop offset="100%" stopColor="#ffb757" stopOpacity="0" />
               </radialGradient>
             ))}
           </defs>
-          <ellipse cx={CX} cy={CY + 14} rx={RX + 60} ry={RY + 50} fill="#000" opacity="0.45" />
-          <ellipse cx={CX} cy={CY} rx={RX + 56} ry={RY + 44} fill="url(#orl-wood)" stroke="#3b2a2a" strokeWidth="3" />
-          <ellipse cx={CX} cy={CY} rx={RX - 70} ry={RY - 42} fill="none" stroke="#c9a45c" strokeOpacity="0.35" strokeWidth="1.5" />
-          <ellipse cx={CX} cy={CY} rx={RX - 86} ry={RY - 52} fill="none" stroke="#c9a45c" strokeOpacity="0.18" strokeWidth="1" strokeDasharray="3 9" />
-          {/* a twelve-pointed star line between the seats */}
-          <path d={STAR} fill="none" stroke="#c9a45c" strokeOpacity="0.16" strokeWidth="1.2" />
+          {/* table: shadow, wooden top, a bevel highlight */}
+          <ellipse cx={CX} cy={CY + 22} rx={RX + 66} ry={RY + 58} fill="#000" opacity="0.5" />
+          <ellipse cx={CX} cy={CY + 8} rx={RX + 58} ry={RY + 50} fill="#120905" />
+          <ellipse cx={CX} cy={CY} rx={RX + 56} ry={RY + 46} fill="url(#orl-wood)" />
+          <ellipse cx={CX} cy={CY} rx={RX + 52} ry={RY + 42} fill="none" stroke="#6a4630" strokeOpacity="0.6" strokeWidth="1.5" />
+          {/* the red tarot cloth with gold embroidery */}
+          <ellipse cx={CX} cy={CY + 4} rx={RX - 76} ry={RY - 40} fill="#1a0308" opacity="0.6" />
+          <ellipse cx={CX} cy={CY} rx={RX - 78} ry={RY - 44} fill="url(#orl-velvet)" />
+          <ellipse cx={CX} cy={CY} rx={RX - 78} ry={RY - 44} fill="#fff" filter="url(#orl-nap)" />
+          <ellipse cx={CX} cy={CY} rx={RX - 84} ry={RY - 48} fill="none" stroke="url(#orl-gold)" strokeWidth="2.5" />
+          <ellipse cx={CX} cy={CY} rx={RX - 92} ry={RY - 53} fill="none" stroke="url(#orl-gold)" strokeWidth="1" strokeDasharray="2 6" />
+          <path d={STAR} fill="none" stroke="url(#orl-gold)" strokeOpacity="0.55" strokeWidth="1.2" />
+          <ellipse cx={CX} cy={CY} rx={RX * 0.26} ry={RY * 0.26} fill="none" stroke="url(#orl-gold)" strokeOpacity="0.7" strokeWidth="1.4" />
+          <ellipse cx={CX} cy={CY} rx={RX * 0.22} ry={RY * 0.22} fill="none" stroke="url(#orl-gold)" strokeOpacity="0.4" strokeWidth="1" strokeDasharray="1 5" />
+          {/* gold tassels where the cloth meets each seat */}
+          {OR_SIGNS.map((sign, i) => {
+            const [x, y] = spot(i);
+            const tx = CX + (x - CX) * 0.8;
+            const ty = CY + (y - CY) * 0.79;
+            return <circle key={sign} cx={tx} cy={ty} r="3.2" fill="url(#orl-gold)" />;
+          })}
           {/* warm light on the table under every lit candle */}
           {OR_SIGNS.map((sign, i) => {
             const owner = seats.find((s) => s.color === sign);
             const [x, y] = spot(i);
-            return <motion.ellipse key={sign} cx={x} cy={y + 18} rx="120" ry="70" fill={`url(#orl-pool-${sign})`} initial={false} animate={{ opacity: owner ? 1 : 0 }} transition={{ duration: 0.8 }} />;
+            return <motion.ellipse key={sign} cx={x} cy={y} rx="130" ry="74" fill={`url(#orl-pool-${sign})`} style={{ mixBlendMode: 'screen' }} initial={false} animate={{ opacity: owner ? 1 : 0 }} transition={{ duration: 0.8 }} />;
           })}
         </svg>
-
 
         {OR_SIGNS.map((sign, i) => {
           const owner = seats.find((s) => s.color === sign);
@@ -131,7 +160,7 @@ export function OrLobby({ room, seats, playerId, isHost, hostTab, onAddBot, onRe
             <div
               key={sign}
               className="orl__candle"
-              style={{ left: `${x / 10}%`, top: `${(y / 640) * 100}%`, zIndex: 10 + Math.round(depth * 20), ['--s' as string]: 0.8 + depth * 0.3, ['--sc' as string]: SIGN_COLOR[sign] }}
+              style={{ left: `${x / 10}%`, top: `${(y / 640) * 100}%`, zIndex: 10 + Math.round(depth * 20), ['--s' as string]: 0.82 + depth * 0.28, ['--sc' as string]: SIGN_COLOR[sign] }}
               data-lit={!!owner || undefined}
               data-mine={mine || undefined}
             >
@@ -147,9 +176,14 @@ export function OrLobby({ room, seats, playerId, isHost, hostTab, onAddBot, onRe
                   onSign(sign);
                 }}
               >
-                <motion.span className="orl__glyph-float" initial={false} animate={owner ? { y: -8, opacity: 1, scale: 1 } : { y: 0, opacity: 0.35, scale: 0.85 }} transition={{ type: 'spring', duration: 0.8, bounce: 0.3 }}>
-                  <SignIcon sign={sign} colored={!!owner} />
-                </motion.span>
+                {/* the sign rises in the smoke of a lit candle */}
+                <AnimatePresence>
+                  {owner && (
+                    <motion.span key="smoke" className="orl__smoke" initial={{ opacity: 0, y: 14, scale: 0.6 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: -10 }} transition={{ delay: 0.25, type: 'spring', duration: 0.9, bounce: 0.3 }}>
+                      <SignIcon sign={sign} />
+                    </motion.span>
+                  )}
+                </AnimatePresence>
                 <span className="orl__flame-wrap">
                   <AnimatePresence>
                     {owner && (
@@ -159,9 +193,16 @@ export function OrLobby({ room, seats, playerId, isHost, hostTab, onAddBot, onRe
                     )}
                   </AnimatePresence>
                 </span>
-                <span className="orl__wax" />
+                <span className="orl__wax">
+                  <i />
+                </span>
+                <span className="orl__dish" />
               </button>
+              {/* brass plate in front of the candle: the sign and who holds it */}
               <span className="orl__plate">
+                <span className="orl__plate-sign">
+                  <SignIcon sign={sign} colored={!!owner} />
+                </span>
                 {owner ? (
                   <span className="orl__who">
                     {owner.id === room.hostId && <CrownIcon size={10} />}
