@@ -1,0 +1,625 @@
+/* Desktop landing: the table from above (see DeskLanding.tsx). Only rendered at ≥1000×600. */
+
+.desk {
+  --serif: 'Palatino Linotype', Palatino, 'Book Antiqua', Georgia, serif;
+  --hand: 'Segoe Print', 'Bradley Hand', 'Snell Roundhand', 'Comic Sans MS', cursive;
+  --ease-desk: cubic-bezier(0.2, 0.8, 0.2, 1);
+  position: relative;
+  height: 100dvh;
+  overflow: hidden;
+  background: #1b120b;
+  color: #f6ead0;
+}
+
+/* ---------- the table ---------- */
+.desk__table {
+  position: absolute;
+  inset: 0;
+  contain: strict;
+}
+.desk__wood {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.desk__table::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(70% 60% at 38% 30%, rgba(255, 214, 150, 0.16), transparent 60%),
+    radial-gradient(130% 100% at 50% 45%, transparent 55%, rgba(8, 4, 1, 0.72));
+}
+
+.desk__top {
+  position: absolute;
+  z-index: 30;
+  top: 16px;
+  left: 50%;
+  translate: -50% 0;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.desk__scroll {
+  position: absolute;
+  inset: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  z-index: 2;
+}
+.desk__content {
+  position: relative;
+  min-height: 100%;
+}
+
+.desk__head {
+  position: absolute;
+  margin: 0;
+  font-family: var(--serif);
+  font-size: clamp(44px, 4.6vw, 70px);
+  line-height: 1;
+  font-weight: 700;
+  letter-spacing: -0.005em;
+  color: #f6ead0;
+  text-shadow: 0 2px 0 rgba(0, 0, 0, 0.4), 0 0 30px rgba(0, 0, 0, 0.35);
+  pointer-events: none;
+}
+.desk__head em {
+  display: block;
+  font-weight: 400;
+  color: #e6bd6e;
+}
+
+/* ---------- pile labels: little paper tags ---------- */
+.desk-pile {
+  all: unset;
+  cursor: pointer;
+  position: absolute;
+  z-index: 20;
+  padding: 6px 12px 6px 16px;
+  background: #efe4c8;
+  color: #2a2216;
+  border-radius: 2px;
+  font: 600 14px var(--serif);
+  box-shadow: 0 8px 10px -6px rgba(0, 0, 0, 0.8);
+  rotate: -2deg;
+  transition: background 0.2s, translate 0.2s var(--ease-desk);
+}
+.desk-pile::before {
+  content: '';
+  position: absolute;
+  left: 6px;
+  top: 50%;
+  width: 5px;
+  height: 5px;
+  margin-top: -2.5px;
+  border-radius: 50%;
+  background: #5a4528;
+}
+.desk-pile i {
+  font-style: normal;
+  color: #8a7a5a;
+  font-size: 12px;
+  margin-left: 4px;
+}
+.desk-pile[aria-pressed='true'] {
+  background: #e6bd6e;
+}
+.desk-pile:hover {
+  translate: 0 -2px;
+}
+.desk-pile:focus-visible {
+  outline: 2px solid #e6bd6e;
+  outline-offset: 4px;
+}
+
+/* ---------- game boxes ---------- */
+.desk-box {
+  all: unset;
+  box-sizing: border-box;
+  position: absolute;
+  width: 236px;
+  height: 168px;
+  cursor: pointer;
+  transform-origin: 0 0;
+  transform: scale(var(--s)) rotate(var(--r));
+  transition:
+    left 0.5s var(--ease-desk),
+    top 0.5s var(--ease-desk),
+    transform 0.5s var(--ease-desk),
+    translate 0.3s var(--ease-desk);
+}
+.desk-box--deck {
+  width: 124px;
+  height: 176px;
+}
+.desk-box:focus-visible {
+  outline: 2px solid #e6bd6e;
+  outline-offset: 8px;
+  border-radius: 8px;
+}
+.desk-box:hover:not([data-open]) {
+  translate: 0 -5px;
+}
+.desk-box:active:not([data-open]) {
+  translate: 0 -2px;
+}
+
+/* the open tray and the board inside */
+.desk-box__tray {
+  position: absolute;
+  inset: 0;
+  border-radius: 6px;
+  background: var(--d);
+  box-shadow: 0 2px 0 rgba(0, 0, 0, 0.4), 0 22px 28px -12px rgba(0, 0, 0, 0.85);
+}
+.desk-box__tray::before {
+  content: '';
+  position: absolute;
+  inset: 8px;
+  border-radius: 3px;
+  background: #24170c;
+  box-shadow: inset 0 8px 14px rgba(0, 0, 0, 0.75);
+}
+.desk-box__board {
+  position: absolute;
+  inset: 14px;
+  border-radius: 2px;
+  background: #efe2c2;
+  box-shadow: 0 1px 0 #a88c58, inset 0 0 0 1px rgba(0, 0, 0, 0.08);
+}
+.desk-box__board svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+/* the lid */
+.desk-box__lid {
+  position: absolute;
+  inset: -3px;
+  border-radius: 7px;
+  background: var(--c);
+  overflow: hidden;
+  transition:
+    transform 0.55s var(--ease-desk),
+    box-shadow 0.55s;
+  box-shadow:
+    0 2px 0 var(--d),
+    0 4px 0 var(--d),
+    0 6px 0 rgba(0, 0, 0, 0.35),
+    0 24px 30px -12px rgba(0, 0, 0, 0.85);
+}
+.desk-box__lid::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='220' height='220'><filter id='p'><feTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' seed='3'/><feColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0.16 0'/></filter><rect width='220' height='220' filter='url(%23p)'/></svg>"),
+    linear-gradient(160deg, rgba(255, 255, 255, 0.09), transparent 45%, rgba(0, 0, 0, 0.18));
+}
+.desk-box__lid::after {
+  content: '';
+  position: absolute;
+  inset: 9px;
+  border: 1px solid rgba(240, 220, 170, 0.35);
+  border-radius: 3px;
+  pointer-events: none;
+}
+.desk-box__tag {
+  position: absolute;
+  left: 20px;
+  top: 17px;
+  font-size: 9.5px;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: rgba(246, 234, 208, 0.7);
+  font-weight: 700;
+}
+.desk-box__meta {
+  position: absolute;
+  right: 20px;
+  top: 16px;
+  font-size: 11px;
+  color: rgba(246, 234, 208, 0.72);
+}
+.desk-box__title {
+  position: absolute;
+  left: 20px;
+  right: 70px;
+  bottom: 18px;
+  color: #f6ead0;
+  font: 700 23px/1.05 var(--serif);
+  text-shadow: 0 1px 0 rgba(0, 0, 0, 0.35);
+}
+.desk-box__art {
+  position: absolute;
+  right: 18px;
+  bottom: 16px;
+  width: 52px;
+  height: 52px;
+  color: rgba(246, 234, 208, 0.92);
+}
+.desk-box__art svg {
+  width: 100%;
+  height: 100%;
+}
+.desk-box:hover:not([data-open]) .desk-box__lid {
+  box-shadow:
+    0 2px 0 var(--d),
+    0 4px 0 var(--d),
+    0 6px 0 rgba(0, 0, 0, 0.35),
+    0 34px 36px -12px rgba(0, 0, 0, 0.9);
+}
+/* picked: the lid slides off to the side and tilts, the board shows */
+.desk-box[data-open] {
+  z-index: 12 !important;
+}
+.desk-box[data-open] .desk-box__lid {
+  transform: translate(58%, -26%) rotate(11deg);
+  box-shadow:
+    0 2px 0 var(--d),
+    0 4px 0 var(--d),
+    0 30px 36px -10px rgba(0, 0, 0, 0.9);
+}
+
+/* card games: small tuck boxes; picked, the cards fan out */
+.desk-box--deck .desk-box__lid {
+  inset: -2px;
+  border-radius: 6px;
+}
+.desk-box--deck .desk-box__lid::after {
+  inset: 7px;
+}
+.desk-box--deck .desk-box__title {
+  left: 12px;
+  right: 12px;
+  bottom: 14px;
+  font-size: 19px;
+  text-align: center;
+}
+.desk-box--deck .desk-box__art {
+  left: 50%;
+  right: auto;
+  top: 52px;
+  bottom: auto;
+  translate: -50% 0;
+  width: 46px;
+  height: 46px;
+}
+.desk-box--deck .desk-box__tag {
+  left: 0;
+  right: 0;
+  top: 14px;
+  text-align: center;
+}
+.desk-box--deck .desk-box__meta {
+  left: 0;
+  right: 0;
+  top: auto;
+  bottom: 48px;
+  text-align: center;
+  font-size: 10px;
+}
+.desk-box__flap {
+  position: absolute;
+  left: 10%;
+  right: 10%;
+  top: -12px;
+  height: 16px;
+  border-radius: 10px 10px 0 0;
+  background: var(--c);
+  box-shadow: inset 0 -2px 0 rgba(0, 0, 0, 0.25);
+  transition: transform 0.45s var(--ease-desk);
+}
+.desk-box__card {
+  position: absolute;
+  inset: 6px;
+  border-radius: 7px;
+  background: #f4ecd5;
+  box-shadow: 0 1px 0 #cdbf9c, 0 10px 16px -8px rgba(0, 0, 0, 0.8);
+  transition: transform 0.55s var(--ease-desk);
+}
+.desk-box__card::before {
+  content: '';
+  position: absolute;
+  inset: 6px;
+  border-radius: 4px;
+  background: var(--cc);
+}
+.desk-box--deck[data-open] .desk-box__card:nth-child(1) {
+  transform: translate(70%, -8%) rotate(14deg);
+}
+.desk-box--deck[data-open] .desk-box__card:nth-child(2) {
+  transform: translate(48%, -4%) rotate(7deg);
+}
+.desk-box--deck[data-open] .desk-box__card:nth-child(3) {
+  transform: translate(26%, -1%) rotate(2deg);
+}
+.desk-box--deck[data-open] .desk-box__lid {
+  transform: none;
+}
+.desk-box--deck[data-open] .desk-box__flap {
+  transform: translateY(-6px) scaleY(0.4);
+}
+
+/* stacked in a pile: only the top box shows its name */
+.desk-box[data-stacked] .desk-box__tag,
+.desk-box[data-stacked] .desk-box__meta,
+.desk-box[data-stacked] .desk-box__art,
+.desk-box[data-stacked] .desk-box__title {
+  opacity: 0;
+  transition: opacity 0.2s;
+}
+.desk-box[data-stacked][data-top] .desk-box__title,
+.desk-box[data-stacked][data-top] .desk-box__art {
+  opacity: 1;
+}
+.desk-box[data-stacked] .desk-box__card {
+  opacity: 0;
+}
+
+/* ---------- envelope, invitation, wax seal, stamp ---------- */
+.desk-letter {
+  position: absolute;
+  z-index: 5;
+  width: 470px;
+  height: 740px;
+  rotate: -2deg;
+  transform-origin: 100% 0;
+}
+.desk-letter__back {
+  position: absolute;
+  left: 0;
+  top: 160px;
+  width: 460px;
+  height: 300px;
+  filter: drop-shadow(0 8px 10px rgba(0, 0, 0, 0.35));
+}
+.desk-letter__front {
+  position: absolute;
+  left: 0;
+  top: 306px;
+  width: 460px;
+  height: 280px;
+  z-index: 3;
+  filter: drop-shadow(0 26px 22px rgba(0, 0, 0, 0.6));
+  pointer-events: none;
+}
+
+.desk-letter__card {
+  position: absolute;
+  left: 82px;
+  top: 30px;
+  width: 300px;
+  height: 380px;
+  z-index: 2;
+  rotate: 1.5deg;
+  padding: 24px 28px 0;
+  box-sizing: border-box;
+  background: #f8f2e4;
+  color: #2a2216;
+  box-shadow: 0 0 0 1px #e2d6bc, 0 -2px 14px -6px rgba(0, 0, 0, 0.35);
+}
+.desk-letter__card::before {
+  content: '';
+  position: absolute;
+  inset: 12px;
+  border: 1px solid #c4a466;
+  pointer-events: none;
+}
+.desk-letter__orn {
+  text-align: center;
+  color: #b0894a;
+  font-size: 13px;
+  line-height: 1;
+}
+.desk-letter__kicker {
+  margin: 4px 0 0;
+  text-align: center;
+  font: 400 12px var(--serif);
+  letter-spacing: 0.42em;
+  text-transform: uppercase;
+  color: #7d2a22;
+}
+.desk-letter__title {
+  margin: 2px 0 6px;
+  text-align: center;
+  font: italic 400 29px/1.1 var(--serif);
+}
+.desk-letter__rule {
+  height: 1px;
+  margin: 0 auto 12px;
+  width: 60%;
+  background: linear-gradient(90deg, transparent, #b0894a, transparent);
+}
+.desk-letter__lbl {
+  display: block;
+  color: #7a6a4c;
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+}
+.desk-letter__name {
+  all: unset;
+  box-sizing: border-box;
+  display: block;
+  width: 100%;
+  color: #1d3f8a;
+  font: italic 23px var(--hand);
+  border-bottom: 1px solid #2a2216;
+  margin: 2px 0 12px;
+  padding-bottom: 2px;
+}
+.desk-letter__name::placeholder {
+  color: rgba(29, 63, 138, 0.35);
+}
+.desk-letter__name:focus-visible {
+  border-bottom-color: #b0894a;
+  box-shadow: 0 2px 0 -1px #b0894a;
+}
+.desk-letter__name[data-invalid] {
+  border-bottom-color: #b3261e;
+  margin-bottom: 2px;
+}
+.desk-letter__err {
+  display: block;
+  margin: 0 0 8px;
+  color: #b3261e;
+  font-size: 12px;
+}
+.desk-letter__join {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 6px;
+}
+.desk-letter .code-input {
+  gap: 7px;
+}
+.desk-letter .code-input__box {
+  width: 34px;
+  height: 40px;
+  border-radius: 0;
+  border: 1px solid #2a2216;
+  background: #fffdf6;
+  color: #2a2216;
+  font: 700 20px var(--serif);
+}
+.desk-letter .code-input__box[data-active] {
+  border-color: #b0894a;
+  box-shadow: 0 0 0 3px rgba(176, 137, 74, 0.25);
+}
+.desk-letter .code-input__caret {
+  background: #2a2216;
+}
+.desk-letter__go {
+  all: unset;
+  cursor: pointer;
+  font: 700 13px var(--serif);
+  color: #2a2216;
+  border-bottom: 1.5px solid currentColor;
+  padding-bottom: 1px;
+}
+.desk-letter__go:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+.desk-letter__go:focus-visible {
+  outline: 2px solid #b0894a;
+  outline-offset: 3px;
+}
+
+/* the wax seal = create a room */
+.desk-seal {
+  all: unset;
+  cursor: pointer;
+  position: absolute;
+  left: 130px;
+  top: 330px;
+  width: 200px;
+  height: 200px;
+  z-index: 4;
+  transition: transform 0.15s var(--ease-desk);
+}
+.desk-seal > svg {
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.desk-seal__gold {
+  stroke: #e6bd6e;
+  fill: #e6bd6e;
+  color: #e6bd6e;
+}
+.desk-seal__gold circle {
+  fill: none;
+}
+.desk-seal__icon svg {
+  width: 100%;
+  height: 100%;
+}
+.desk-seal__icon * {
+  stroke-width: inherit;
+}
+.desk-seal:hover:not(:disabled) {
+  transform: translateY(-2px);
+}
+.desk-seal:disabled {
+  cursor: progress;
+}
+.desk-seal:focus-visible {
+  outline: 2px dashed #b0894a;
+  outline-offset: 2px;
+  border-radius: 50%;
+}
+.desk-seal__txt {
+  position: absolute;
+  left: 50%;
+  top: 100%;
+  translate: -50% 4px;
+  white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font: 600 15px var(--serif);
+  color: #5a4528;
+  letter-spacing: 0.02em;
+}
+
+/* the stamp: lies beside the seal, comes down onto it when the seal is clicked */
+.desk-stamp {
+  position: absolute;
+  left: 200px;
+  top: 590px;
+  width: 310px;
+  rotate: -14deg;
+  z-index: 5;
+  transform-origin: 8% 50%;
+  pointer-events: none;
+}
+.desk-letter[data-pressing] .desk-stamp {
+  animation: desk-stamp 1.1s cubic-bezier(0.3, 0.7, 0.2, 1);
+}
+.desk-letter[data-pressing] .desk-seal {
+  animation: desk-press 0.9s ease;
+}
+@keyframes desk-stamp {
+  35% {
+    transform: translate(60px, -222px) rotate(-8deg) scale(1.12);
+  }
+  50% {
+    transform: translate(60px, -222px) rotate(-8deg) scale(0.98);
+  }
+  70% {
+    transform: translate(60px, -222px) rotate(-8deg) scale(1);
+  }
+}
+@keyframes desk-press {
+  0%,
+  42% {
+    transform: none;
+  }
+  52% {
+    transform: scale(0.93);
+  }
+  72% {
+    transform: scale(1.03);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .desk-box,
+  .desk-box__lid,
+  .desk-box__card,
+  .desk-box__flap {
+    transition: none;
+  }
+}

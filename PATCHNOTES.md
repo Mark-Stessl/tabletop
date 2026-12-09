@@ -1,5 +1,12 @@
 # Patch notes
 
+## `v1.34.0` · 2026-12-09 · Startseite: Desktop: der Spieltisch
+
+- **Überarbeitung** · Am Computer liegt die Startseite jetzt auf einem Holztisch: die Spiele liegen auf Stapeln nach Art (Brettspiele, Kartenspiele), ein Klick legt einen Stapel aus
+- **Neu** · Brettspiele als Schachteln, deren Deckel beim Auswählen zur Seite rutscht; Kartenspiele als kleine Kartenschachteln, deren Karten sich auffächern
+- **Neu** · Rechts ein geöffneter Briefumschlag mit Einladung (Name, Raumcode) und ein Wachssiegel in der Farbe des Spiels: ein Klick, der Messingstempel drückt drauf und der Raum wird erstellt
+- **Neu** · Hinter dem Tisch läuft kein 3D-Brett mehr (spart Grafikleistung); Handys bleiben wie bisher
+
 - `v1.33.3` · 2026-12-08 · Orakel: **Fix** · Karten im Spiel geprüft: Bilder in Hand, Stich, Stapel und Regeln stimmen
 
 - `v1.33.2` · 2026-12-08 · Orakel: **Fix** · das Trumpf-Zeichen auf Handkarten ist jetzt ein kleines Goldschild oben in der Mitte, ganz lesbar statt am Rand abgeschnitten

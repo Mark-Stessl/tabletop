@@ -6,6 +6,7 @@ import { COLORS, SG_COLORS, type GameId } from '@tabletop/shared';
 import type { ConnectionStatus } from '../net/transport';
 import { loadName, saveName, setUrlRoom } from '../net/session';
 import { CodeInput } from './CodeInput';
+import { DeskLanding, useDeskLayout } from './desk/DeskLanding';
 import { COLOR_HEX, EASE_OUT, Spinner, XIcon } from './common';
 
 /** the game added last: its card says "Neu" */
@@ -71,6 +72,7 @@ export function Landing({
   const nameRef = useRef<HTMLInputElement>(null);
   const trimmed = name.trim();
   const connecting = connection !== 'open';
+  const desk = useDeskLayout();
 
   useEffect(() => {
     if (joinFailed) setCode('');
@@ -137,6 +139,59 @@ export function Landing({
 
   /** the newest game is "Neu", every older one "Klassiker"; set NEWEST_GAME when a game is added */
   const badge = (g: GameId) => (game === g ? 'Ausgewählt' : g === NEWEST_GAME ? 'Neu' : 'Klassiker');
+  const createLabel =
+    game === 'stadtgold' ? 'Stadtgold-Raum erstellen' : game === 'farbblitz' ? 'Farbblitz-Raum erstellen' : game === 'hoppel' ? 'Hoppelstumpf-Raum erstellen' : game === 'orakel' ? 'Orakel-Raum erstellen' : 'Raum erstellen';
+
+  // wide screens: the table from above (an invite link keeps the plain invite panel)
+  if (desk && !inviteCode) {
+    return (
+      <DeskLanding
+        game={game}
+        newest={NEWEST_GAME}
+        onPick={(g) => {
+          setGame(g);
+          saveGame(g);
+        }}
+        name={name}
+        nameMax={NAME_MAX}
+        nameError={nameError}
+        nameRef={nameRef}
+        onName={(v) => {
+          setName(v);
+          if (nameError) setNameError(false);
+        }}
+        code={code}
+        onCode={setCode}
+        pending={pending}
+        connecting={connecting}
+        hasName={!!trimmed}
+        onCreate={create}
+        onJoin={join}
+        createLabel={game === 'mensch' ? 'Mensch-Raum erstellen' : createLabel}
+        top={
+          (connection !== 'open' || resumeCode) && (
+            <>
+              {connection !== 'open' && <ConnectionHint connection={connection} />}
+              {resumeCode && (
+                <div className="resume glass" role="region" aria-label="Laufendes Spiel">
+                  <span className="resume__dot" aria-hidden />
+                  <span className="resume__text">
+                    Laufendes Spiel in Raum <span className="mono-code">{resumeCode}</span>
+                  </span>
+                  <button className="btn btn--primary btn--sm" onClick={onResume} disabled={pending}>
+                    Weiterspielen
+                  </button>
+                  <button className="icon-btn" onClick={onDismissResume} aria-label="Hinweis ausblenden" title="Ausblenden">
+                    <XIcon />
+                  </button>
+                </div>
+              )}
+            </>
+          )
+        }
+      />
+    );
+  }
 
   return (
     <div className="landing">
@@ -359,7 +414,7 @@ export function Landing({
                       <GameGlyph game={game} />
                     </span>
                   )}
-                  {pending ? 'Erstelle Raum…' : game === 'stadtgold' ? 'Stadtgold-Raum erstellen' : game === 'farbblitz' ? 'Farbblitz-Raum erstellen' : game === 'hoppel' ? 'Hoppelstumpf-Raum erstellen' : game === 'orakel' ? 'Orakel-Raum erstellen' : 'Raum erstellen'}
+                  {pending ? 'Erstelle Raum…' : createLabel}
                 </button>
                 <div className="divider">
                   <span>oder mit Code beitreten</span>

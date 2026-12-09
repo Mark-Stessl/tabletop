@@ -4,6 +4,7 @@ import { Toaster, toast } from 'sonner';
 import { useRoom } from './net/useRoom';
 import { getUrlRoom, setUrlRoom } from './net/session';
 import { Landing, loadGame } from './ui/Landing';
+import { useDeskLayout } from './ui/desk/DeskLanding';
 import { Lobby } from './ui/Lobby';
 import { Game } from './ui/Game';
 import { LazyBackdrop, type BackdropKind } from './ui/LazyScene';
@@ -82,7 +83,9 @@ export function App() {
           : r.state?.phase === 'lobby'
             ? 'lobby'
             : 'game';
-  const showBackdrop = screen !== 'game' && screen !== 'sgGame' && screen !== 'fbGame' && screen !== 'hpGame' && screen !== 'orGame' && screen !== 'orLobby';
+  const desk = useDeskLayout();
+  // the wide landing draws its own table: no board behind it
+  const showBackdrop = !(screen === 'landing' && desk && !invite) && screen !== 'game' && screen !== 'sgGame' && screen !== 'fbGame' && screen !== 'hpGame' && screen !== 'orGame' && screen !== 'orLobby';
   // the 3D board waits until the page is idle; a drawn board shows meanwhile (and on weak devices)
   const idle = useIdleMount();
   // the backdrop shows the game picked on the landing page, or the game of the lobby
