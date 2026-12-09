@@ -1,5 +1,7 @@
 # Patch notes
 
+- `v1.35.2` · 2026-12-09 · Startseite: **Fix** · Die Spieleranzahl-Plakette auf den Deckeln: das Wort Spieler liegt jetzt ganz im Kreis
+
 - `v1.35.1` · 2026-12-09 · Startseite: **Fix** · Kartenspiel-Schachteln haben oben keine überstehende Lasche mehr
 
 ## `v1.35.0` · 2026-12-09 · Startseite: Spieltisch: Feinschliff

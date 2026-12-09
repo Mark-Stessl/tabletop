@@ -13,7 +13,7 @@ function logo(text: string, x: number, y: number, size: number, fill: string, ou
 
 /** the corner badge with the player count */
 function badge(x: number, y: number, label: string, k: string, sc = 1): string {
-  return `<g transform="translate(${x} ${y}) rotate(-8) scale(${sc})"><circle r="19" fill="rgba(0,0,0,.3)" transform="translate(1.5 3)"/><circle r="19" fill="#f6ead0" stroke="${k}" stroke-width="2.4"/><circle r="15" fill="none" stroke="${k}" stroke-width=".8"/><text y="2" text-anchor="middle" font-family="${SERIF}" font-size="13" font-weight="800" fill="${k}">${label}</text><text y="12" text-anchor="middle" font-family="Segoe UI,sans-serif" font-size="5.2" font-weight="700" letter-spacing=".6" fill="${k}">SPIELER</text></g>`;
+  return `<g transform="translate(${x} ${y}) rotate(-8) scale(${sc})"><circle r="19" fill="rgba(0,0,0,.3)" transform="translate(1.5 3)"/><circle r="19" fill="#f6ead0" stroke="${k}" stroke-width="2.4"/><circle r="15" fill="none" stroke="${k}" stroke-width=".8"/><text y="-.5" text-anchor="middle" font-family="${SERIF}" font-size="12.5" font-weight="800" fill="${k}">${label}</text><text y="8" text-anchor="middle" font-family="Segoe UI,sans-serif" font-size="4.6" font-weight="700" letter-spacing=".25" fill="${k}">SPIELER</text></g>`;
 }
 
 function frame(k: string, w = 340, h = 242, sc = 1): string {
