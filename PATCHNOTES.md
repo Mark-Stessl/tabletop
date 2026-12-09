@@ -1,5 +1,7 @@
 # Patch notes
 
+- `v1.35.3` · 2026-12-09 · Startseite: **Neu** · Die Spieleranzahl-Plakette auf den Brettspiel-Deckeln ist deutlich größer
+
 - `v1.35.2` · 2026-12-09 · Startseite: **Fix** · Die Spieleranzahl-Plakette auf den Deckeln: das Wort Spieler liegt jetzt ganz im Kreis
 
 - `v1.35.1` · 2026-12-09 · Startseite: **Fix** · Kartenspiel-Schachteln haben oben keine überstehende Lasche mehr

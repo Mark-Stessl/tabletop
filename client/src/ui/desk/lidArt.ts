@@ -79,7 +79,7 @@ ${pawn(id + 'b', 78, 152, 1.9, '', '', '')}${pawn(id + 'g', 268, 146, 1.8, '', '
 <g transform="translate(168 142) rotate(-14)"><rect x="-17" y="-17" width="34" height="34" rx="7" fill="#fff6e6" stroke="#b9a98a" stroke-width="1.2" filter="url(#${id}s)"/><rect x="-14" y="-14" width="28" height="12" rx="5" fill="#fff" opacity=".7"/>${[[-8, -8], [8, -8], [0, 0], [-8, 8], [8, 8]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="3.200" fill="#b0202c"/>`).join('')}</g>
 ${logo('MENSCH', 170, 52, 46, '#fff3d6', '#5e0a14', '#2e0509', 1.5)}
 <g transform="translate(170 76) rotate(-1.5)"><path d="M-118-9h236l-9 9 9 9h-236l9-9Z" fill="#f2d98a" stroke="#6a4a0e" stroke-width="1.4"/><text y="5.200" text-anchor="middle" font-family="${SERIF}" font-size="16.500" font-style="italic" font-weight="700" fill="#5e0a14">ärgere dich nicht</text></g>
-${badge(304, 206, '2–4', '#9a1824')}${frame('#f2d98a')}</svg>`;
+${badge(297, 199, '2–4', '#9a1824', 1.65)}${frame('#f2d98a')}</svg>`;
 }
 
 /** Stadtgold: a city at dusk with layered skylines, a tower, coin stacks and a row of lots */
@@ -121,7 +121,7 @@ ${s}${lots}
 ${stack(30, 222, 4)}${stack(306, 224, 3)}${coin(60, 120, 7, 20)}${coin(286, 100, 6, -25)}${coin(98, 84, 5, 40)}${coin(240, 70, 6, 10)}${coin(20, 88, 5, -10)}
 ${logo('STADTGOLD', 170, 80, 40, '#ffe39a', '#1b2a52', '#0b142e', 1.2)}
 <g transform="translate(170 104) rotate(-1)"><path d="M-84-8h168l-8 8 8 8h-168l8-8Z" fill="#e6bd6e" stroke="#6a4a0e" stroke-width="1.2"/><text y="4.400" text-anchor="middle" font-family="${SERIF}" font-size="12.500" font-style="italic" font-weight="700" fill="#1b2a52">Kaufen · Bauen · Kassieren</text></g>
-${badge(306, 160, '2–8', '#1b2a52')}${frame('#e6bd6e')}</svg>`;
+${badge(296, 152, '2–8', '#1b2a52', 1.65)}${frame('#e6bd6e')}</svg>`;
 }
 
 /** a sitting rabbit seen from the front, with a scarf */
@@ -164,7 +164,7 @@ ${rabbit(64, 206, 0.62, '#f1e8d4', '#fff8e8', '#4f86c6')}${rabbit(276, 208, 0.62
 ${mush(214, 214, 0.9)}${mush(228, 220, 0.6)}${mush(100, 218, 0.7)}${fly}
 <g transform="translate(170 40) rotate(-1.200)"><path d="M-136-24h272l8 8v32l-8 8h-272l-8-8v-32Z" fill="rgba(0,0,0,.35)" transform="translate(0 5)"/><path d="M-136-24h272l8 8v32l-8 8h-272l-8-8v-32Z" fill="url(#${id}plank)" stroke="#3a2210" stroke-width="2"/>${[-12, 0, 12].map((y) => `<path d="M-132 ${y}q40-4 80 0t90 0 92-2" stroke="#4a2c14" stroke-width=".9" fill="none" opacity=".5"/>`).join('')}<circle cx="-128" cy="-14" r="2.600" fill="#3a2210"/><circle cx="128" cy="-14" r="2.600" fill="#3a2210"/><circle cx="-128" cy="14" r="2.600" fill="#3a2210"/><circle cx="128" cy="14" r="2.600" fill="#3a2210"/></g>
 <g transform="translate(170 40) rotate(-1.200)">${logo('HOPPELSTUMPF', 0, 11, 29.500, '#fff3d0', '#3a2210', '#241406', 0.6)}</g>
-${badge(306, 120, '2–4', '#2f5a34')}${frame('#f2d98a')}</svg>`;
+${badge(296, 126, '2–4', '#2f5a34', 1.65)}${frame('#f2d98a')}</svg>`;
 }
 
 /** one drawn Farbblitz card (50 × 80 units), centred on its own middle */
