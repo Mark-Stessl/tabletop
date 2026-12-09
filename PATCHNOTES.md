@@ -1,5 +1,7 @@
 # Patch notes
 
+- `v1.34.1` · 2026-12-09 · Startseite: **Neu** · Neue Zeichnungen in den Schachteln: Mensch-Brett mit kleinen Häusern, Stadtgold-Brett mit Stadt, Hoppelstumpf mit Lichtung und Baumstumpf; Farbblitz-Karten mit Zahlen und Farbwahl-Karte, Orakel mit den echten Kartenbildern
+
 ## `v1.34.0` · 2026-12-09 · Startseite: Desktop: der Spieltisch
 
 - **Überarbeitung** · Am Computer liegt die Startseite jetzt auf einem Holztisch: die Spiele liegen auf Stapeln nach Art (Brettspiele, Kartenspiele), ein Klick legt einen Stapel aus

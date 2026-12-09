@@ -322,16 +322,27 @@
   position: absolute;
   inset: 6px;
   border-radius: 7px;
-  background: #f4ecd5;
-  box-shadow: 0 1px 0 #cdbf9c, 0 10px 16px -8px rgba(0, 0, 0, 0.8);
+  box-shadow: 0 10px 16px -8px rgba(0, 0, 0, 0.8);
   transition: transform 0.55s var(--ease-desk);
 }
-.desk-box__card::before {
-  content: '';
+.desk-box__card img,
+.desk-box__card .desk-box__art-svg {
   position: absolute;
-  inset: 6px;
-  border-radius: 4px;
-  background: var(--cc);
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border-radius: 7px;
+  object-fit: cover;
+  display: block;
+}
+.desk-box__card .desk-box__art-svg svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+.desk-box__board .desk-box__art-svg {
+  position: absolute;
+  inset: 0;
 }
 .desk-box--deck[data-open] .desk-box__card:nth-child(1) {
   transform: translate(70%, -8%) rotate(14deg);

@@ -7,6 +7,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type 
 import type { GameId } from '@tabletop/shared';
 import { CodeInput } from '../CodeInput';
 import { Spinner } from '../common';
+import { farbblitzCard, hoppelBoard, menschBoard, stadtgoldBoard } from './boardArt';
 import './desk.css';
 
 /** wide and tall enough for boxes on the left and the envelope on the right */
@@ -36,8 +37,8 @@ interface DeskGame {
   title: ReactNode;
   players: string;
   pile: PileId;
-  /** card games: colours of the three cards that fan out */
-  cards?: string[];
+  /** card games: how many cards fan out of the box */
+  cards?: number;
   /** wax colours: light, mid, dark */
   wax: [string, string, string];
 }
@@ -47,8 +48,8 @@ const GAMES: DeskGame[] = [
   { id: 'mensch', title: <>Mensch ärgere<br />dich nicht</>, players: '2–4 Spieler', pile: 'brett', wax: ['#d24a3f', '#9a1d26', '#5a0b12'] },
   { id: 'stadtgold', title: 'Stadtgold', players: '2–8 Spieler', pile: 'brett', wax: ['#4a6fb8', '#1e3363', '#0b142e'] },
   { id: 'hoppel', title: 'Hoppelstumpf', players: '2–4 Spieler', pile: 'brett', wax: ['#c48a4e', '#8c5b2f', '#3e250f'] },
-  { id: 'farbblitz', title: 'Farbblitz', players: '2–6 Spieler', pile: 'karten', cards: ['#c4453c', '#e2b04a', '#2f8a52'], wax: ['#3fa86a', '#1b6a3c', '#0a2c18'] },
-  { id: 'orakel', title: 'Orakel', players: '3–6 Spieler', pile: 'karten', cards: ['#5b2ea0', '#2a5fb0', '#c08a2c'], wax: ['#7a4ac8', '#3b1e6b', '#18092d'] },
+  { id: 'farbblitz', title: 'Farbblitz', players: '2–6 Spieler', pile: 'karten', cards: 3, wax: ['#3fa86a', '#1b6a3c', '#0a2c18'] },
+  { id: 'orakel', title: 'Orakel', players: '3–6 Spieler', pile: 'karten', cards: 3, wax: ['#7a4ac8', '#3b1e6b', '#18092d'] },
 ];
 
 const pileOf = (g: GameId): PileId => GAMES.find((x) => x.id === g)?.pile ?? 'brett';
@@ -97,52 +98,20 @@ function GameIcon({ game, size }: { game: GameId; size?: number }) {
   }
 }
 
-/** what you see in the open box: a tiny drawing of the board */
+/** what you see in the open box: a drawing of the board (see boardArt.ts) */
 function BoardArt({ game }: { game: GameId }) {
-  if (game === 'mensch') {
-    return (
-      <svg viewBox="0 0 100 70" aria-hidden>
-        <g fill="none" stroke="#2a2216" strokeWidth=".6">
-          {Array.from({ length: 11 }, (_, i) => (
-            <g key={i}>
-              <circle cx={30 + i * 4} cy="35" r="1.6" />
-              <circle cx="50" cy={15 + i * 4} r="1.6" />
-            </g>
-          ))}
-        </g>
-        <circle cx="20" cy="15" r="4" fill="#c4453c" />
-        <circle cx="80" cy="15" r="4" fill="#3a6fc4" />
-        <circle cx="20" cy="55" r="4" fill="#e2b04a" />
-        <circle cx="80" cy="55" r="4" fill="#2f8a52" />
-      </svg>
-    );
+  const html = game === 'mensch' ? menschBoard() : game === 'stadtgold' ? stadtgoldBoard() : hoppelBoard();
+  return <span className="desk-box__art-svg" dangerouslySetInnerHTML={{ __html: html }} />;
+}
+
+/** a card that fans out of a tuck box: drawn faces for Farbblitz, the real art for Orakel */
+function CardFace({ game, i }: { game: GameId; i: number }) {
+  if (game === 'orakel') {
+    const art = ['feuer-07', 'narr-1', 'orakel-1'][i] ?? 'back';
+    return <img src={`${import.meta.env.BASE_URL}orakel-cards/${art}.webp?v=3`} alt="" draggable={false} />;
   }
-  if (game === 'stadtgold') {
-    return (
-      <svg viewBox="0 0 100 70" aria-hidden>
-        <rect x="4" y="4" width="92" height="62" fill="none" stroke="#1e3363" />
-        <g fill="#1e3363">
-          <rect x="4" y="4" width="11" height="10" />
-          <rect x="85" y="4" width="11" height="10" />
-          <rect x="4" y="56" width="11" height="10" />
-          <rect x="85" y="56" width="11" height="10" />
-        </g>
-        <g fill="#c4453c"><rect x="18" y="4" width="9" height="3" /><rect x="29" y="4" width="9" height="3" /></g>
-        <g fill="#2f8a52"><rect x="52" y="4" width="9" height="3" /><rect x="63" y="4" width="9" height="3" /></g>
-        <g fill="#e2b04a"><rect x="18" y="63" width="9" height="3" /><rect x="29" y="63" width="9" height="3" /></g>
-        <text x="50" y="40" textAnchor="middle" fontFamily="Palatino Linotype, Palatino, Georgia, serif" fontSize="9" fontWeight="700" fill="#1e3363">STADTGOLD</text>
-      </svg>
-    );
-  }
-  // hoppel: the tree stump seen from above
-  return (
-    <svg viewBox="0 0 100 70" aria-hidden>
-      <circle cx="50" cy="35" r="24" fill="#a8743f" />
-      <circle cx="50" cy="35" r="18" fill="none" stroke="#7c5228" />
-      <circle cx="50" cy="35" r="11" fill="none" stroke="#7c5228" />
-      <circle cx="50" cy="35" r="4" fill="#e2b04a" />
-    </svg>
-  );
+  const [c, l] = [['#c4453c', '7'], ['#e2b04a', 'wild'], ['#2f8a52', '2']][i] ?? ['#3a6fc4', '9'];
+  return <span className="desk-box__art-svg" dangerouslySetInnerHTML={{ __html: farbblitzCard(c, l) }} />;
 }
 
 /** the table top: planks, each with its own grain, colour and seam; drawn once */
@@ -453,7 +422,11 @@ export function DeskLanding(p: Props) {
                   onClick={() => (at.stacked ? setOpenPile(x.pile) : pick(x))}
                 >
                   {x.cards ? (
-                    x.cards.map((c) => <span key={c} className="desk-box__card" style={{ '--cc': c } as CSSProperties} />)
+                    Array.from({ length: x.cards }, (_, i) => (
+                      <span key={i} className="desk-box__card">
+                        <CardFace game={x.id} i={i} />
+                      </span>
+                    ))
                   ) : (
                     <>
                       <span className="desk-box__tray" />
