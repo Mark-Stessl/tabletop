@@ -634,3 +634,11 @@
     transition: none;
   }
 }
+
+/* the lid that slid off must not block the box next to it (clicks fall through to what lies beneath) */
+.desk-box[data-open] .desk-box__lid {
+  pointer-events: none;
+}
+.desk-box[data-open] {
+  z-index: 11 !important;
+}
