@@ -298,6 +298,9 @@ export function DeskLanding(p: Props) {
   const [pressing, setPressing] = useState(false);
   const [hoverPile, setHoverPile] = useState<PileId | null>(null);
   const timers = useRef<number[]>([]);
+  // the stamp timer must call the newest onCreate (the picked game may have just changed)
+  const latest = useRef(p);
+  latest.current = p;
 
   useLayoutEffect(() => {
     const el = rootRef.current;
@@ -356,12 +359,12 @@ export function DeskLanding(p: Props) {
   function stamp() {
     if (p.pending) return;
     if (!p.hasName || matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      p.onCreate();
+      latest.current.onCreate();
       return;
     }
     setPressing(false);
     requestAnimationFrame(() => setPressing(true));
-    timers.current.push(window.setTimeout(p.onCreate, 560));
+    timers.current.push(window.setTimeout(() => latest.current.onCreate(), 560));
     timers.current.push(window.setTimeout(() => setPressing(false), 1250));
   }
 
@@ -430,6 +433,12 @@ export function DeskLanding(p: Props) {
                   data-hover={(at.stacked && hoverPile === x.pile) || undefined}
                   style={style}
                   onClick={() => (at.stacked ? setOpenPile(x.pile) : pick(x))}
+                  onDoubleClick={() => {
+                    if (at.stacked) return;
+                    pick(x);
+                    stamp();
+                  }}
+                  title={at.stacked ? undefined : 'Doppelklick: Raum erstellen'}
                   onPointerEnter={() => at.stacked && setHoverPile(x.pile)}
                   onPointerLeave={() => setHoverPile(null)}
                 >
