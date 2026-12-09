@@ -447,7 +447,6 @@ export function DeskLanding(p: Props) {
                       </span>
                     </>
                   )}
-                  {x.cards && <span className="desk-box__flap" />}
                   <span className="desk-box__lid" dangerouslySetInnerHTML={{ __html: LID_ART[x.id]?.() ?? '' }} />
                 </button>
               );

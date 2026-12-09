@@ -1,5 +1,7 @@
 # Patch notes
 
+- `v1.35.1` · 2026-12-09 · Startseite: **Fix** · Kartenspiel-Schachteln haben oben keine überstehende Lasche mehr
+
 ## `v1.35.0` · 2026-12-09 · Startseite: Spieltisch: Feinschliff
 
 - **Fix** · Kartenspiel-Deckel ohne Text unten, Spieleranzahl größer

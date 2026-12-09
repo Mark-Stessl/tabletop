@@ -704,3 +704,8 @@
 .desk-box {
   transition-duration: 0.42s, 0.42s, 0.42s, 0.16s;
 }
+
+/* the old tuck-flap sticking out above the lid is gone: the illustrated lid is the whole box */
+.desk-box__flap {
+  display: none;
+}
