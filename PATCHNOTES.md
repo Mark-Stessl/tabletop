@@ -1,5 +1,7 @@
 # Patch notes
 
+- `v1.34.3` · 2026-12-09 · Startseite: **Neu** · Neue Deckel am Computer: gezeichnete Bilder auf allen Schachteln (Mensch mit Spielfiguren und Würfel, Stadtgold mit Stadt bei Abend, Hoppelstumpf mit Wald und Hasen, Farbblitz mit Kartenfächer, Orakel mit goldener Kugel)
+
 - `v1.34.2` · 2026-12-09 · Startseite: **Fix** · Am Computer blockiert der abgeschobene Deckel die Nachbar-Schachtel nicht mehr, man kann sie direkt anklicken
 
 - `v1.34.1` · 2026-12-09 · Startseite: **Neu** · Neue Zeichnungen in den Schachteln: Mensch-Brett mit kleinen Häusern, Stadtgold-Brett mit Stadt, Hoppelstumpf mit Lichtung und Baumstumpf; Farbblitz-Karten mit Zahlen und Farbwahl-Karte, Orakel mit den echten Kartenbildern

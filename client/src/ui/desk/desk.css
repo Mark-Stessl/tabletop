@@ -642,3 +642,22 @@
 .desk-box[data-open] {
   z-index: 11 !important;
 }
+
+/* illustrated lids (lidArt.ts) fill the whole lid */
+.desk-box__lid svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+.desk-box__lid::after {
+  display: none;
+}
+.desk-box__lid::before {
+  z-index: 2;
+  opacity: 0.6;
+  background:
+    url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='220' height='220'><filter id='p'><feTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' seed='3'/><feColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0.16 0'/></filter><rect width='220' height='220' filter='url(%23p)'/></svg>"),
+    linear-gradient(160deg, rgba(255, 255, 255, 0.14), transparent 40%, rgba(0, 0, 0, 0.18));
+}

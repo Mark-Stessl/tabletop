@@ -8,6 +8,9 @@ import type { GameId } from '@tabletop/shared';
 import { CodeInput } from '../CodeInput';
 import { Spinner } from '../common';
 import { farbblitzCard, hoppelBoard, menschBoard, stadtgoldBoard } from './boardArt';
+import { farbblitzLid, hoppelLid, menschLid, orakelLid, stadtgoldLid } from './lidArt';
+
+const LID_ART: Record<string, () => string> = { mensch: menschLid, stadtgold: stadtgoldLid, hoppel: hoppelLid, farbblitz: farbblitzLid, orakel: orakelLid };
 import './desk.css';
 
 /** wide and tall enough for boxes on the left and the envelope on the right */
@@ -436,14 +439,7 @@ export function DeskLanding(p: Props) {
                     </>
                   )}
                   {x.cards && <span className="desk-box__flap" />}
-                  <span className="desk-box__lid">
-                    <span className="desk-box__tag">{x.id === p.newest ? (x.cards ? 'Karten · neu' : 'Neu') : x.cards ? 'Karten' : 'Klassiker'}</span>
-                    <span className="desk-box__meta">{x.players}</span>
-                    <span className="desk-box__art">
-                      <GameIcon game={x.id} />
-                    </span>
-                    <span className="desk-box__title">{x.title}</span>
-                  </span>
+                  <span className="desk-box__lid" dangerouslySetInnerHTML={{ __html: LID_ART[x.id]?.() ?? '' }} />
                 </button>
               );
             })}
