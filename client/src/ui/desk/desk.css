@@ -74,43 +74,74 @@
   color: #e6bd6e;
 }
 
-/* ---------- pile labels: little paper tags ---------- */
+/* ---------- pile labels: paper tabs, big and quick to hit ---------- */
 .desk-pile {
   all: unset;
+  box-sizing: border-box;
   cursor: pointer;
   position: absolute;
   z-index: 20;
-  padding: 6px 12px 6px 16px;
+  min-width: 190px;
+  min-height: 48px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 10px 18px 10px 30px;
   background: #efe4c8;
   color: #2a2216;
-  border-radius: 2px;
-  font: 600 14px var(--serif);
-  box-shadow: 0 8px 10px -6px rgba(0, 0, 0, 0.8);
-  rotate: -2deg;
-  transition: background 0.2s, translate 0.2s var(--ease-desk);
+  border-radius: 3px;
+  font: 700 18px var(--serif);
+  box-shadow: 0 10px 12px -6px rgba(0, 0, 0, 0.85), inset 0 -2px 0 rgba(120, 90, 40, 0.25);
+  rotate: -1.5deg;
+  transition: background 0.15s, translate 0.18s var(--ease-desk), scale 0.12s, box-shadow 0.18s, rotate 0.2s;
+  -webkit-tap-highlight-color: transparent;
+}
+/* a bigger invisible hit area around the tab */
+.desk-pile::after {
+  content: '';
+  position: absolute;
+  inset: -12px -10px;
 }
 .desk-pile::before {
   content: '';
   position: absolute;
-  left: 6px;
+  left: 11px;
   top: 50%;
-  width: 5px;
-  height: 5px;
-  margin-top: -2.5px;
+  width: 8px;
+  height: 8px;
+  margin-top: -4px;
   border-radius: 50%;
   background: #5a4528;
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.6);
 }
 .desk-pile i {
   font-style: normal;
-  color: #8a7a5a;
-  font-size: 12px;
-  margin-left: 4px;
+  display: grid;
+  place-items: center;
+  min-width: 26px;
+  height: 26px;
+  border-radius: 13px;
+  background: rgba(90, 69, 40, 0.14);
+  color: #5a4528;
+  font: 700 14px var(--serif);
 }
 .desk-pile[aria-pressed='true'] {
   background: #e6bd6e;
 }
-.desk-pile:hover {
-  translate: 0 -2px;
+.desk-pile[aria-pressed='true'] i {
+  background: rgba(60, 40, 8, 0.2);
+}
+.desk-pile:hover,
+.desk-pile[data-hover] {
+  translate: 0 -3px;
+  rotate: 0deg;
+  box-shadow: 0 16px 16px -8px rgba(0, 0, 0, 0.85), inset 0 -2px 0 rgba(120, 90, 40, 0.25);
+}
+.desk-pile:active {
+  translate: 0 1px;
+  scale: 0.96;
+  transition-duration: 0.06s;
 }
 .desk-pile:focus-visible {
   outline: 2px solid #e6bd6e;
@@ -262,7 +293,7 @@
   z-index: 12 !important;
 }
 .desk-box[data-open] .desk-box__lid {
-  transform: translate(58%, -26%) rotate(11deg);
+  transform: translate(24%, 84%) rotate(7deg);
   box-shadow:
     0 2px 0 var(--d),
     0 4px 0 var(--d),
@@ -660,4 +691,16 @@
   background:
     url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='220' height='220'><filter id='p'><feTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' seed='3'/><feColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0.16 0'/></filter><rect width='220' height='220' filter='url(%23p)'/></svg>"),
     linear-gradient(160deg, rgba(255, 255, 255, 0.14), transparent 40%, rgba(0, 0, 0, 0.18));
+}
+
+/* a pile lifts a little when you point at it or at its tab, and answers a press right away */
+.desk-box[data-stacked][data-hover] {
+  translate: 0 -8px;
+}
+.desk-box[data-stacked]:active {
+  translate: 0 -2px;
+  transition-duration: 0.06s;
+}
+.desk-box {
+  transition-duration: 0.42s, 0.42s, 0.42s, 0.16s;
 }

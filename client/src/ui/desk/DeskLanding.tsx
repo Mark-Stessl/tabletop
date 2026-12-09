@@ -296,6 +296,7 @@ export function DeskLanding(p: Props) {
   const [size, setSize] = useState({ w: 1440, h: 860 });
   const [openPile, setOpenPile] = useState<PileId>(() => pileOf(p.game));
   const [pressing, setPressing] = useState(false);
+  const [hoverPile, setHoverPile] = useState<PileId | null>(null);
   const timers = useRef<number[]>([]);
 
   useLayoutEffect(() => {
@@ -325,7 +326,7 @@ export function DeskLanding(p: Props) {
   let contentH = spreadTop;
   PILES.forEach((pile, pi) => {
     const items = GAMES.filter((g) => g.pile === pile.id);
-    const px = left + pi * 210;
+    const px = left + pi * 230;
     if (pile.id === openPile) {
       const deck = !!items[0]?.cards;
       const s = items.length > 6 ? 0.8 : 1;
@@ -388,8 +389,13 @@ export function DeskLanding(p: Props) {
                 type="button"
                 className="desk-pile"
                 aria-pressed={pile.id === openPile}
-                style={{ left: left + pi * 210 + 4, top: pileY + 112 }}
+                style={{ left: left + pi * 230 + 4, top: pileY + 108 }}
+                data-hover={hoverPile === pile.id || undefined}
                 onClick={() => setOpenPile(pile.id)}
+                onPointerEnter={() => setHoverPile(pile.id)}
+                onPointerLeave={() => setHoverPile(null)}
+                onFocus={() => setHoverPile(pile.id)}
+                onBlur={() => setHoverPile(null)}
               >
                 {pile.name} <i>{n}</i>
               </button>
@@ -421,8 +427,11 @@ export function DeskLanding(p: Props) {
                   data-open={open || undefined}
                   data-stacked={at.stacked || undefined}
                   data-top={at.top || undefined}
+                  data-hover={(at.stacked && hoverPile === x.pile) || undefined}
                   style={style}
                   onClick={() => (at.stacked ? setOpenPile(x.pile) : pick(x))}
+                  onPointerEnter={() => at.stacked && setHoverPile(x.pile)}
+                  onPointerLeave={() => setHoverPile(null)}
                 >
                   {x.cards ? (
                     Array.from({ length: x.cards }, (_, i) => (

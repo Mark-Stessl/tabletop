@@ -1,5 +1,11 @@
 # Patch notes
 
+## `v1.35.0` · 2026-12-09 · Startseite: Spieltisch: Feinschliff
+
+- **Fix** · Kartenspiel-Deckel ohne Text unten, Spieleranzahl größer
+- **Fix** · Der abgeschobene Deckel rutscht nach unten auf den leeren Tisch und liegt nicht mehr über den Kartenspielen
+- **Neu** · Die Stapel-Schilder sind größer, haben eine größere Klickfläche und reagieren sofort: der Stapel hebt sich beim Zeigen, beim Drücken gibt es Rückmeldung
+
 - `v1.34.3` · 2026-12-09 · Startseite: **Neu** · Neue Deckel am Computer: gezeichnete Bilder auf allen Schachteln (Mensch mit Spielfiguren und Würfel, Stadtgold mit Stadt bei Abend, Hoppelstumpf mit Wald und Hasen, Farbblitz mit Kartenfächer, Orakel mit goldener Kugel)
 
 - `v1.34.2` · 2026-12-09 · Startseite: **Fix** · Am Computer blockiert der abgeschobene Deckel die Nachbar-Schachtel nicht mehr, man kann sie direkt anklicken

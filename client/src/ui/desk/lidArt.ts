@@ -191,8 +191,7 @@ export function farbblitzLid(): string {
 <path d="M72 46 36 108h26l-9 38 40-56H70Z" fill="#ffd34a" stroke="#8a5a0a" stroke-width="2" stroke-linejoin="round" opacity=".95"/>
 <g filter="url(#${id}s)">${fbCard(62, 112, -34, '#3a6fc4', '9', 0.62)}${fbCard(62, 112, -17, '#2f8a52', '2', 0.62)}${fbCard(62, 112, 0, '#c4453c', '7', 0.62)}${fbCard(62, 112, 17, '#e2b04a', '5', 0.62)}${fbCard(62, 112, 34, '#fff', 'wild', 0.62)}</g>
 ${logo('FARBBLITZ', 62, 34, 17.500, '#fff3d6', '#14203a', '#070b14', 0.4)}
-<text x="62" y="162" text-anchor="middle" font-family="${SERIF}" font-size="8.500" font-style="italic" font-weight="700" fill="#f2d98a">Karten ablegen, Farben wechseln</text>
-${badge(104, 62, '2–6', '#14203a', 0.52)}${frame('#f2d98a', 124, 176, 0.62)}</svg>`;
+${badge(94, 148, '2–6', '#14203a', 1.05)}${frame('#f2d98a', 124, 176, 0.62)}</svg>`;
 }
 
 /** Orakel: a night sky with a golden ringed orb and rays (portrait tuck box, 124 × 176); "NEU" ribbon */
@@ -216,7 +215,6 @@ export function orakelLid(): string {
 <ellipse cx="62" cy="96" rx="42" ry="12" fill="none" stroke="#f2d98a" stroke-width="3" stroke-dasharray="66 66" stroke-dashoffset="-66" transform="rotate(-18 62 96)"/>
 <path d="M62 52v-9M62 140v9M18 96h-9M106 96h9" stroke="#f2d98a" stroke-width="1.600" stroke-linecap="round"/>
 ${logo('ORAKEL', 62, 28, 21, '#ffe9a8', '#2a1458', '#0d0620', 1)}
-<text x="62" y="164" text-anchor="middle" font-family="${SERIF}" font-size="8.500" font-style="italic" font-weight="700" fill="#f2d98a">Stiche ansagen, genau treffen</text>
-<g transform="translate(100 132) rotate(14)"><path d="M-21-6h42l-5 6 5 6h-42l5-6Z" fill="#c8553d" stroke="#5a1a0e" stroke-width="1"/><text y="3" text-anchor="middle" font-family="${SERIF}" font-size="8.500" font-weight="800" letter-spacing=".6" fill="#fff3d6">NEU</text></g>
-${badge(20, 62, '3–6', '#2a1458', 0.52)}${frame('#e2b86a', 124, 176, 0.62)}</svg>`;
+<g transform="translate(96 66) rotate(14)"><path d="M-21-6h42l-5 6 5 6h-42l5-6Z" fill="#c8553d" stroke="#5a1a0e" stroke-width="1"/><text y="3" text-anchor="middle" font-family="${SERIF}" font-size="8.500" font-weight="800" letter-spacing=".6" fill="#fff3d6">NEU</text></g>
+${badge(30, 148, '3–6', '#2a1458', 1.05)}${frame('#e2b86a', 124, 176, 0.62)}</svg>`;
 }
