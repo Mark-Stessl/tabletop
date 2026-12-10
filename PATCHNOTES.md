@@ -1,5 +1,7 @@
 # Patch notes
 
+- `v1.37.1` · 2026-12-10 · Farbblitz: **Fix** · Die Figuren haben nur noch ihre eigenen Hände: der alte Unterarm und die Manschette der schwebenden Hände sind weg, der Ärmel endet am Handgelenk
+
 ## `v1.37.0` · 2026-12-10 · Farbblitz: Spielfiguren am Tisch
 
 - **Neu** · Die Mitspieler sitzen jetzt als kleine Figuren auf ihren Stühlen (Glatze, riesige Augen, blauer Rollkragen, Latzhose in der Spielerfarbe), atmen, wackeln leicht mit dem Kopf und die Augen wandern; die Ärmel führen zu den Händen mit den Karten

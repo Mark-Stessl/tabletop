@@ -16,6 +16,7 @@ import { tableGeometry, tableMaterials } from './tableLook';
 import modelUrl from './models/farbblitz.glb?url';
 import roomUrl from './models/livingroom.glb?url';
 import charUrl from './models/fbchar.glb?url';
+import handsUrl from './models/fbhands.glb?url';
 import { play } from '../../audio/sound';
 import { plateOnScreen } from '../onScreen';
 import { ShadowThrottle } from '../ShadowThrottle';
@@ -449,6 +450,9 @@ const figTint = (color: string) => {
 const sleeveMat = new THREE.MeshStandardMaterial({ color: '#3f4c93', flatShading: true, roughness: 0.85 });
 const sleeveGeo = new THREE.CylinderGeometry(0.86, 1, 1, 8);
 const elbowGeo = new THREE.SphereGeometry(1, 8, 6);
+/** the wrist of the hands in models/fbhands.glb (assets/fb_hands_cut.py): where the sleeve ends */
+const WRIST_R: [number, number, number] = [-0.0544, -0.0963, -0.0614];
+const WRIST_L: [number, number, number] = [0.0544, -0.0963, -0.0614];
 const SHOULDER_X = 0.2;
 const SHOULDER_Y = 0.82;
 const ARM_UP = 0.25;
@@ -576,6 +580,8 @@ function oppFrame(k: number, n: number): { pos: THREE.Vector3; rotY: number } {
 
 function Opponent({ p, k, n, current, shown }: { p: farbblitz.ViewPlayer; k: number; n: number; current: boolean; /** cards in hand so far (flying cards not yet) */ shown: number }) {
   const { nodes } = useGLTF(modelUrl) as unknown as Model;
+  // with a figure the hands come without forearm and cuff: its sleeves end at the wrist
+  const { nodes: hn } = useGLTF(FIGURES ? handsUrl : modelUrl) as unknown as Model;
   const { pos, rotY } = useMemo(() => oppFrame(k, n), [k, n]);
   const count = Math.min(Math.max(0, shown), 30);
   const angles = fanAngles(count, 0.16, 1.3);
@@ -613,14 +619,30 @@ function Opponent({ p, k, n, current, shown }: { p: farbblitz.ViewPlayer; k: num
           {count > 0 && (
             <>
               <Glide pos={onCard(first, -CARD_W / 2 + 0.004, -CARD_H / 2 + 0.012)} rotZ={first}>
-                <group ref={wristR} />
-                <mesh geometry={nodes.fb_hand_r!.geometry} material={skinMat} castShadow />
-                <mesh geometry={nodes.fb_cuff_r!.geometry} material={cuff} castShadow />
+                {FIGURES ? (
+                  <>
+                    <group ref={wristR} position={WRIST_R} />
+                    <mesh geometry={hn.fbh_r!.geometry} material={skinMat} castShadow />
+                  </>
+                ) : (
+                  <>
+                    <mesh geometry={nodes.fb_hand_r!.geometry} material={skinMat} castShadow />
+                    <mesh geometry={nodes.fb_cuff_r!.geometry} material={cuff} castShadow />
+                  </>
+                )}
               </Glide>
               <Glide pos={onCard(last, CARD_W / 2 - 0.004, -CARD_H / 2 + 0.012)} rotZ={last}>
-                <group ref={wristL} />
-                <mesh geometry={nodes.fb_hand_l!.geometry} material={skinMat} castShadow />
-                <mesh geometry={nodes.fb_cuff_l!.geometry} material={cuff} castShadow />
+                {FIGURES ? (
+                  <>
+                    <group ref={wristL} position={WRIST_L} />
+                    <mesh geometry={hn.fbh_l!.geometry} material={skinMat} castShadow />
+                  </>
+                ) : (
+                  <>
+                    <mesh geometry={nodes.fb_hand_l!.geometry} material={skinMat} castShadow />
+                    <mesh geometry={nodes.fb_cuff_l!.geometry} material={cuff} castShadow />
+                  </>
+                )}
               </Glide>
             </>
           )}
@@ -1545,4 +1567,7 @@ function Content({ game, events, eventsSeq, myId, playable, onPlay, onDraw, canD
 
 useGLTF.preload(modelUrl);
 useGLTF.preload(roomUrl);
-if (FIGURES) useGLTF.preload(charUrl);
+if (FIGURES) {
+  useGLTF.preload(charUrl);
+  useGLTF.preload(handsUrl);
+}
