@@ -709,3 +709,10 @@
 .desk-box__flap {
   display: none;
 }
+
+.desk-letter__hint {
+  display: block;
+  margin: 0 0 8px;
+  color: #6b4a1e;
+  font-size: 12px;
+}

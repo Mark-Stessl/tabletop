@@ -281,6 +281,8 @@ interface Props {
   /** true when a name is typed: only then the stamp comes down */
   hasName: boolean;
   onCreate: () => void;
+  /** a double-click wanted a room but no name was there yet */
+  wantRoom: boolean;
   onJoin: (code: string) => void;
   createLabel: string;
   /** connection hint and the "game still running" note */
@@ -438,7 +440,7 @@ export function DeskLanding(p: Props) {
                     pick(x);
                     stamp();
                   }}
-                  title={at.stacked ? undefined : 'Doppelklick: Raum erstellen'}
+                  title={at.stacked ? undefined : 'Doppelklick: Raum erstellen und mitspielen'}
                   onPointerEnter={() => at.stacked && setHoverPile(x.pile)}
                   onPointerLeave={() => setHoverPile(null)}
                 >
@@ -506,9 +508,16 @@ export function DeskLanding(p: Props) {
             placeholder="z. B. Oma Hilde"
             autoComplete="nickname"
             autoFocus={!p.name}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' && p.hasName && !p.pending) {
+                e.preventDefault();
+                stamp();
+              }
+            }}
             onChange={(e) => p.onName(e.target.value)}
           />
-          {p.nameError && <span className="desk-letter__err">Bitte gib einen Namen ein.</span>}
+          {p.nameError && <span className="desk-letter__err">{p.wantRoom ? 'Erst ein Name, dann geht\u2019s los: tippe ihn ein und drücke Enter.' : 'Bitte gib einen Namen ein.'}</span>}
+          {p.wantRoom && !p.nameError && p.hasName && <span className="desk-letter__hint">Enter drücken – dann stempeln wir den Raum und du setzt dich dazu.</span>}
           <label className="desk-letter__lbl" htmlFor="desk-code">
             oder mit Code beitreten
           </label>

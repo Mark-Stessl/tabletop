@@ -1,5 +1,12 @@
 # Patch notes
 
+## `v1.36.0` · 2026-12-10 · Farbblitz: neue Anzeigen auf dem Tisch
+
+- **Überarbeitung** · Die Richtungsanzeige ist jetzt ein ruhiger Ring aus wenigen Pfeilen mit kurzer Spur, die langsam in Spielrichtung gleiten, in der Farbe, die gerade gilt
+- **Überarbeitung** · Wer dran ist, zeigt ein dünnes Randlicht mit kleinem Edelstein vor dem Platz
+- **Fix** · Das Licht unter dem Ablagestapel ist weg
+- **Neu** · Startseite: Doppelklick auf ein Spiel erstellt den Raum und du sitzt direkt mit am Tisch, auch auf der normalen Startseite und am Handy; fehlt der Name, fragt die Seite erst danach und Enter startet
+
 - `v1.35.4` · 2026-12-09 · Startseite: **Neu** · Doppelklick auf eine Schachtel erstellt direkt den Raum, der Stempel drückt aufs Siegel
 
 - `v1.35.3` · 2026-12-09 · Startseite: **Neu** · Die Spieleranzahl-Plakette auf den Brettspiel-Deckeln ist deutlich größer

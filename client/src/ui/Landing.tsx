@@ -69,6 +69,8 @@ export function Landing({
   // the backdrop behind the page shows the picked game
   useEffect(() => onGameChange?.(game), [game, onGameChange]);
   const [nameError, setNameError] = useState(false);
+  /** a double-click on a game (or the create button) came before a name: finish with Enter once it's typed */
+  const [wantRoom, setWantRoom] = useState(false);
   const nameRef = useRef<HTMLInputElement>(null);
   const trimmed = name.trim();
   const connecting = connection !== 'open';
@@ -90,7 +92,21 @@ export function Landing({
 
   function create() {
     const n = requireName();
-    if (n) onCreate(n, game);
+    if (n) {
+      setWantRoom(false);
+      onCreate(n, game);
+    } else setWantRoom(true);
+  }
+
+  /** double-click on a game: make the room for it and sit down (the name comes first, if it's still missing) */
+  function quick(g: GameId) {
+    setGame(g);
+    saveGame(g);
+    const n = requireName();
+    if (n) {
+      setWantRoom(false);
+      onCreate(n, g);
+    } else setWantRoom(true);
   }
 
   function join(c: string) {
@@ -115,12 +131,19 @@ export function Landing({
         placeholder="z. B. Oma Hilde"
         autoComplete="nickname"
         autoFocus={!!inviteCode || !name}
-        enterKeyHint={inviteCode ? 'go' : 'done'}
+        enterKeyHint="go"
+        onKeyDown={(e) => {
+          if (e.key === 'Enter' && !inviteCode && trimmed && !pending) {
+            e.preventDefault();
+            create();
+          }
+        }}
         onChange={(e) => {
           setName(e.target.value);
           if (nameError) setNameError(false);
         }}
       />
+      {wantRoom && !nameError && trimmed && !inviteCode && <span className="field__hint">Enter drücken – dann erstellen wir den Raum und du setzt dich dazu.</span>}
       <AnimatePresence initial={false}>
         {nameError && (
           <motion.span
@@ -130,7 +153,7 @@ export function Landing({
             exit={{ opacity: 0, height: 0 }}
             transition={{ duration: 0.18, ease: EASE_OUT }}
           >
-            Bitte gib einen Namen ein.
+            {wantRoom ? 'Erst ein Name, dann geht\u2019s los: tippe ihn ein und drücke Enter.' : 'Bitte gib einen Namen ein.'}
           </motion.span>
         )}
       </AnimatePresence>
@@ -166,6 +189,7 @@ export function Landing({
         connecting={connecting}
         hasName={!!trimmed}
         onCreate={create}
+        wantRoom={wantRoom}
         onJoin={join}
         createLabel={game === 'mensch' ? 'Mensch-Raum erstellen' : createLabel}
         top={
@@ -282,6 +306,7 @@ export function Landing({
               <section className="games games--three" role="radiogroup" aria-label="Spiel wählen">
                 <SpotlightCard
                   className="game-card--mel"
+                  onQuick={() => quick('mensch')}
                   selected={game === 'mensch'}
                   onSelect={() => {
                     setGame('mensch');
@@ -306,6 +331,7 @@ export function Landing({
                 </SpotlightCard>
                 <SpotlightCard
                   className="game-card--sg"
+                  onQuick={() => quick('stadtgold')}
                   selected={game === 'stadtgold'}
                   onSelect={() => {
                     setGame('stadtgold');
@@ -330,6 +356,7 @@ export function Landing({
                 </SpotlightCard>
                 <SpotlightCard
                   className="game-card--fb"
+                  onQuick={() => quick('farbblitz')}
                   selected={game === 'farbblitz'}
                   onSelect={() => {
                     setGame('farbblitz');
@@ -354,6 +381,7 @@ export function Landing({
                 </SpotlightCard>
                 <SpotlightCard
                   className="game-card--hp"
+                  onQuick={() => quick('hoppel')}
                   selected={game === 'hoppel'}
                   onSelect={() => {
                     setGame('hoppel');
@@ -382,6 +410,7 @@ export function Landing({
                 </SpotlightCard>
                 <SpotlightCard
                   className="game-card--or"
+                  onQuick={() => quick('orakel')}
                   selected={game === 'orakel'}
                   onSelect={() => {
                     setGame('orakel');
@@ -403,6 +432,7 @@ export function Landing({
                   </span>
                 </SpotlightCard>
               </section>
+              <p className="games__tip">Tipp: Doppelklick auf ein Spiel erstellt gleich den Raum, und du sitzt mit am Tisch.</p>
 
               <section className="panel start-panel" data-game={game}>
                 {nameField}
@@ -464,11 +494,14 @@ function SpotlightCard({
   children,
   selected,
   onSelect,
+  onQuick,
   className = '',
 }: {
   children: ReactNode;
   selected: boolean;
   onSelect: () => void;
+  /** double-click: create a room with this game and sit in */
+  onQuick?: () => void;
   className?: string;
 }) {
   const ref = useRef<HTMLButtonElement>(null);
@@ -488,6 +521,7 @@ function SpotlightCard({
       className={`game-card game-card--pick ${selected ? 'game-card--active' : ''} ${className}`}
       onPointerMove={onMove}
       onClick={onSelect}
+      onDoubleClick={onQuick}
     >
       {children}
     </button>

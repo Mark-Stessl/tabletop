@@ -19,6 +19,7 @@ import { play } from '../../audio/sound';
 import { plateOnScreen } from '../onScreen';
 import { ShadowThrottle } from '../ShadowThrottle';
 import { backTexture, CARD_HEX, COLOR_LABEL, faceTexture } from './cardArt';
+import { TableIndicators } from './Indicators';
 
 type Card = farbblitz.Card;
 type View = farbblitz.View;
@@ -849,66 +850,8 @@ const poolTex = radialTex([
   [0.7, 0.3],
   [1, 0],
 ]);
-const rippleTex = radialTex([
-  [0, 0],
-  [0.62, 0],
-  [0.82, 1],
-  [0.9, 0.5],
-  [1, 0],
-]);
-const POOL_R = 0.2;
 
-/**
- * The colour that has to be matched: the pile sits in a pool of light in that colour, breathing slowly.
- * When the colour changes, the pool blends over and a ripple of the new colour runs out from the pile.
- */
-function ColorPool({ active }: { active: farbblitz.FbColor }) {
-  const pool = useMemo(() => new THREE.MeshBasicMaterial({ map: poolTex, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false }), []);
-  const ripple = useMemo(() => new THREE.MeshBasicMaterial({ map: rippleTex, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false, opacity: 0 }), []);
-  useEffect(
-    () => () => {
-      pool.dispose();
-      ripple.dispose();
-    },
-    [pool, ripple],
-  );
-  const rip = useRef<THREE.Mesh>(null);
-  const cur = useRef(new THREE.Color(CARD_HEX[active]));
-  const want = useMemo(() => new THREE.Color(CARD_HEX[active]), [active]);
-  /** ripple progress 0..1 (>= 1: none) */
-  const ripT = useRef(1);
-  const first = useRef(true);
-  useEffect(() => {
-    if (first.current) return void (first.current = false);
-    ripT.current = 0;
-    ripple.color.copy(want);
-  }, [want, ripple]);
-  useFrame((state, dt) => {
-    cur.current.lerp(want, Math.min(1, dt * 3));
-    const breathe = 0.55 + 0.15 * Math.sin(state.clock.elapsedTime * 1.8);
-    pool.color.copy(cur.current).multiplyScalar(breathe);
-    ripT.current = Math.min(1, ripT.current + dt / 0.9);
-    const t = ripT.current;
-    const r = rip.current;
-    if (r) {
-      r.visible = t < 1;
-      r.scale.setScalar(0.5 + (1 - Math.pow(1 - t, 3)) * 2.2);
-    }
-    ripple.opacity = (1 - t) * 0.9;
-  });
-  return (
-    <group position={[DISCARD_POS.x, FELT_Y + 0.0006, DISCARD_POS.z]} rotation={[-Math.PI / 2, 0, 0]}>
-      <mesh material={pool} raycast={() => null}>
-        <planeGeometry args={[POOL_R * 2, POOL_R * 2]} />
-      </mesh>
-      <mesh ref={rip} material={ripple} visible={false} position={[0, 0, 0.0002]} raycast={() => null}>
-        <planeGeometry args={[POOL_R * 2, POOL_R * 2]} />
-      </mesh>
-    </group>
-  );
-}
-
-function DiscardPile({ top, hidden, active }: { top: Card[]; hidden: ReadonlySet<number>; active: farbblitz.FbColor }) {
+function DiscardPile({ top, hidden }: { top: Card[]; hidden: ReadonlySet<number> }) {
   return (
     <group>
       {top.map((c, i) =>
@@ -921,139 +864,6 @@ function DiscardPile({ top, hidden, active }: { top: Card[]; hidden: ReadonlySet
           </group>
         ),
       )}
-      <ColorPool active={active} />
-    </group>
-  );
-}
-
-// ---------- direction arrows + turn glow ----------
-/** soft-edged additive look, shared by the chevrons and the turn sparks (their brightness = instance colour) */
-const glowAdd = () => new THREE.MeshBasicMaterial({ transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false });
-const tmpObj = new THREE.Object3D();
-const tmpCol = new THREE.Color();
-
-const chevronGeo = (() => {
-  const s = new THREE.Shape();
-  // a fat ">" pointing along +x
-  s.moveTo(-0.016, -0.024);
-  s.lineTo(0.0, -0.024);
-  s.lineTo(0.022, 0);
-  s.lineTo(0.0, 0.024);
-  s.lineTo(-0.016, 0.024);
-  s.lineTo(0.006, 0);
-  s.closePath();
-  return new THREE.ShapeGeometry(s);
-})();
-
-const CHEVRONS = 27;
-const RING_R = 0.33;
-
-/** chevrons round the piles: three bright waves run the way play goes; the colour and a direction change blend smoothly */
-function DirectionRing({ dir, color }: { dir: 1 | -1; color: string }) {
-  const inst = useRef<THREE.InstancedMesh>(null);
-  const flip = useRef<THREE.Group>(null);
-  const mat = useMemo(glowAdd, []);
-  useEffect(() => () => mat.dispose(), [mat]);
-  const cur = useRef(new THREE.Color(color));
-  const target = useMemo(() => new THREE.Color(color), [color]);
-  useFrame((state, dt) => {
-    const m = inst.current;
-    const f = flip.current;
-    if (!m || !f) return;
-    const k = Math.min(1, dt * 4);
-    cur.current.lerp(target, k);
-    // clockwise seen from above (dir 1) mirrors the counter-clockwise ring; passing through 0 flattens it nicely
-    const want = dir === 1 ? -1 : 1;
-    f.scale.z += (want - f.scale.z) * Math.min(1, dt * 5);
-    const t = state.clock.elapsedTime;
-    for (let i = 0; i < CHEVRONS; i++) {
-      const th = (i / CHEVRONS) * Math.PI * 2;
-      // waves travel counter-clockwise (in the unmirrored ring)
-      const w = 0.5 + 0.5 * Math.sin(th * 3 - t * 2.6);
-      const b = 0.12 + 0.88 * Math.pow(w, 4);
-      tmpObj.position.set(Math.cos(th) * RING_R, Math.sin(th) * RING_R, 0);
-      tmpObj.rotation.set(0, 0, th + Math.PI / 2);
-      tmpObj.scale.setScalar(0.8 + 0.35 * Math.pow(w, 4));
-      tmpObj.updateMatrix();
-      m.setMatrixAt(i, tmpObj.matrix);
-      m.setColorAt(i, tmpCol.copy(cur.current).multiplyScalar(b * 1.1));
-    }
-    m.instanceMatrix.needsUpdate = true;
-    if (m.instanceColor) m.instanceColor.needsUpdate = true;
-  });
-  return (
-    <group position={[0, FELT_Y + 0.003, 0]}>
-      <group ref={flip} scale={[1, 1, dir === 1 ? -1 : 1]}>
-        <group rotation={[-Math.PI / 2, 0, 0]}>
-          <instancedMesh ref={inst} args={[chevronGeo, mat, CHEVRONS]} frustumCulled={false} />
-        </group>
-      </group>
-    </group>
-  );
-}
-
-const sparkGeo = new THREE.ShapeGeometry(roundedRect(0.024, 0.0055, 0.0055), 6);
-const SPARKS = 15;
-const GLOW_R = 0.645;
-const GLOW_ARC = 0.95;
-const turnBand = new THREE.RingGeometry(GLOW_R - 0.04, GLOW_R + 0.04, 48, 1, -GLOW_ARC / 2, GLOW_ARC);
-
-/** the edge in front of whoever's turn it is: a soft band with sparks running in from both ends towards the player */
-function TurnGlow({ k, n, color }: { k: number; n: number; color: string }) {
-  const g = useRef<THREE.Group>(null);
-  const inst = useRef<THREE.InstancedMesh>(null);
-  // seat k sits at (-sin a, cos a): turning +z there is a turn of -a about y
-  const target = -(k * Math.PI * 2) / n;
-  const mat = useMemo(glowAdd, []);
-  const band = useMemo(() => new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.22, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false }), []);
-  useEffect(
-    () => () => {
-      mat.dispose();
-      band.dispose();
-    },
-    [mat, band],
-  );
-  const cur = useRef(new THREE.Color(color));
-  const want = useMemo(() => new THREE.Color(color), [color]);
-  /** a little swell when the turn moves on */
-  const swell = useRef(0);
-  useEffect(() => void (swell.current = 1), [k]);
-  useFrame((state, dt) => {
-    const o = g.current;
-    const m = inst.current;
-    if (!o || !m) return;
-    let d = target - o.rotation.y;
-    d = Math.atan2(Math.sin(d), Math.cos(d));
-    o.rotation.y += d * (1 - Math.exp(-dt * 6));
-    cur.current.lerp(want, Math.min(1, dt * 5));
-    swell.current = Math.max(0, swell.current - dt * 1.6);
-    const t = state.clock.elapsedTime;
-    const breathe = 0.75 + 0.25 * Math.sin(t * 2.4);
-    band.color.copy(cur.current).multiplyScalar(breathe + swell.current * 0.8);
-    o.scale.setScalar(1 + swell.current * 0.05);
-    for (let i = 0; i < SPARKS; i++) {
-      const u = i / (SPARKS - 1) - 0.5; // -0.5 .. 0.5 along the arc
-      const th = u * GLOW_ARC;
-      // pulses run from both ends to the middle, the middle stays brightest
-      const run = 0.5 + 0.5 * Math.sin(Math.abs(u) * 14 + t * 5);
-      const b = (0.25 + 0.75 * Math.pow(run, 3)) * (1 - Math.abs(u) * 1.1) * breathe + swell.current * 0.6;
-      tmpObj.position.set(Math.cos(th) * GLOW_R, Math.sin(th) * GLOW_R, 0);
-      tmpObj.rotation.set(0, 0, th + Math.PI / 2);
-      tmpObj.scale.set(1, 0.8 + 0.5 * Math.pow(run, 3), 1);
-      tmpObj.updateMatrix();
-      m.setMatrixAt(i, tmpObj.matrix);
-      m.setColorAt(i, tmpCol.copy(cur.current).multiplyScalar(Math.max(0, b) * 1.3));
-    }
-    m.instanceMatrix.needsUpdate = true;
-    if (m.instanceColor) m.instanceColor.needsUpdate = true;
-  });
-  return (
-    <group ref={g} position={[0, FELT_Y + 0.002, 0]}>
-      {/* the arc is centred on +x in its own plane: turned to face seat 0 (+z) */}
-      <group rotation={[-Math.PI / 2, 0, -Math.PI / 2]}>
-        <mesh geometry={turnBand} material={band} />
-        <instancedMesh ref={inst} args={[sparkGeo, mat, SPARKS]} position={[0, 0, 0.0005]} frustumCulled={false} />
-      </group>
     </group>
   );
 }
@@ -1566,9 +1376,15 @@ function Content({ game, events, eventsSeq, myId, playable, onPlay, onDraw, canD
     <>
       <DrawPile count={pileGone ? 0 : game.drawCount} canDraw={canDraw} onDraw={onDraw} />
       <Shuffle start={shuffleAt} now={nowMs} height={Math.max(0.001, game.drawCount * 0.00028)} />
-      <DiscardPile top={game.top} hidden={hidden} active={game.activeColor} />
-      <DirectionRing dir={game.dir} color={CARD_HEX[game.activeColor]} />
-      {cur && game.phase === 'playing' && <TurnGlow k={rel(game.current)} n={n} color={cur.color} />}
+      <DiscardPile top={game.top} hidden={hidden} />
+      <TableIndicators
+        feltY={FELT_Y}
+        dir={game.dir}
+        ringColor={CARD_HEX[game.activeColor]}
+        n={n}
+        current={cur && game.phase === 'playing' ? rel(game.current) : null}
+        currentColor={cur?.color ?? '#ffffff'}
+      />
       {game.players.map((p, i) =>
         i === meIdx && p.id === myId ? null : (
           <Opponent key={p.id} p={p} k={rel(i)} n={n} current={game.phase === 'playing' && i === game.current} shown={p.count - (lag[p.id] ?? 0)} />
