@@ -459,10 +459,14 @@ const elbowGeo = new THREE.SphereGeometry(1, 8, 6);
 /** the wrist of the hands in models/fbhands.glb (assets/fb_hands_cut.py): where the sleeve ends */
 const WRIST_R: [number, number, number] = [-0.0581, -0.0716, -0.0624];
 const WRIST_L: [number, number, number] = [0.0581, -0.0716, -0.0624];
+/** direction of the forearm in the hand's space (away from the hand, right hand; the left one mirrors x) */
+const HAND_AXIS = [0.139, -0.989, 0.041] as const;
+const CUFF_LEN = 0.05;
+const qa = new THREE.Quaternion();
+const qb = new THREE.Quaternion();
 const SHOULDER_X = 0.2;
 const SHOULDER_Y = 0.82;
-const ARM_UP = 0.25;
-const ARM_LOW = 0.3;
+const ARM_LOW = 0.27;
 
 /** body, head and eyes: the head turns and the eyes follow whose turn it is, a breath, a small bob */
 function Figure({ k, color }: { k: number; color: string }) {
@@ -544,23 +548,16 @@ function Arms({ outer, wrists, show, color }: { outer: React.RefObject<THREE.Gro
       w.getWorldPosition(tmpB);
       o.worldToLocal(tmpB);
       tmpA.set(sx * SHOULDER_X, SHOULDER_Y + FIG_Y, FIG_Z);
-      // two-bone solve: the elbow drops down and out
-      tmpD.subVectors(tmpB, tmpA);
-      const dist = tmpD.length();
-      const d = THREE.MathUtils.clamp(dist, Math.abs(ARM_UP - ARM_LOW) + 0.02, ARM_UP + ARM_LOW - 0.005);
-      tmpD.multiplyScalar(1 / Math.max(dist, 1e-4));
-      const a = (ARM_UP * ARM_UP - ARM_LOW * ARM_LOW + d * d) / (2 * d);
-      const h = Math.sqrt(Math.max(0, ARM_UP * ARM_UP - a * a));
-      tmpP.set(sx * 0.6, -1, -0.35);
-      tmpP.addScaledVector(tmpD, -tmpP.dot(tmpD)).normalize();
-      tmpE.copy(tmpA).addScaledVector(tmpD, a).addScaledVector(tmpP, h);
+      // the forearm continues the hand's own wrist axis, so the sleeve meets the whole wrist and not just a corner
+      tmpD.set(sx * HAND_AXIS[0], HAND_AXIS[1], HAND_AXIS[2]).applyQuaternion(w.getWorldQuaternion(qa));
+      tmpD.applyQuaternion(o.getWorldQuaternion(qb).invert()).normalize();
+      tmpE.copy(tmpB).addScaledVector(tmpD, ARM_LOW);
       stretch(up, tmpA, tmpE, 0.055);
-      stretch(low, tmpE, tmpB, 0.044);
-      // a cuff in the seat colour right at the wrist, reaching a little into the hand
-      tmpD.subVectors(tmpB, tmpE).normalize();
-      tmpA.copy(tmpB).addScaledVector(tmpD, -0.04);
-      tmpP.copy(tmpB).addScaledVector(tmpD, 0.012);
-      stretch(cuff, tmpA, tmpP, 0.05);
+      // cuff in the seat colour over the wrist, reaching a little into the hand
+      tmpP.copy(tmpB).addScaledVector(tmpD, CUFF_LEN);
+      stretch(low, tmpE, tmpP, 0.044);
+      tmpA.copy(tmpB).addScaledVector(tmpD, -0.012);
+      stretch(cuff, tmpP, tmpA, 0.052);
       elbow.position.copy(tmpE);
       elbow.scale.setScalar(0.052);
     }
