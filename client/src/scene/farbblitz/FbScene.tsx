@@ -451,8 +451,8 @@ const sleeveMat = new THREE.MeshStandardMaterial({ color: '#3f4c93', flatShading
 const sleeveGeo = new THREE.CylinderGeometry(0.86, 1, 1, 8);
 const elbowGeo = new THREE.SphereGeometry(1, 8, 6);
 /** the wrist of the hands in models/fbhands.glb (assets/fb_hands_cut.py): where the sleeve ends */
-const WRIST_R: [number, number, number] = [-0.0544, -0.0963, -0.0614];
-const WRIST_L: [number, number, number] = [0.0544, -0.0963, -0.0614];
+const WRIST_R: [number, number, number] = [-0.0581, -0.0716, -0.0624];
+const WRIST_L: [number, number, number] = [0.0581, -0.0716, -0.0624];
 const SHOULDER_X = 0.2;
 const SHOULDER_Y = 0.82;
 const ARM_UP = 0.25;
@@ -548,7 +548,7 @@ function Arms({ outer, wrists, show }: { outer: React.RefObject<THREE.Group | nu
       tmpP.addScaledVector(tmpD, -tmpP.dot(tmpD)).normalize();
       tmpE.copy(tmpA).addScaledVector(tmpD, a).addScaledVector(tmpP, h);
       stretch(up, tmpA, tmpE, 0.055);
-      stretch(low, tmpE, tmpB, 0.05);
+      stretch(low, tmpE, tmpB, 0.044);
       elbow.position.copy(tmpE);
       elbow.scale.setScalar(0.052);
     }
