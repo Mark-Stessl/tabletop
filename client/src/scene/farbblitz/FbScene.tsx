@@ -256,7 +256,7 @@ function fanAngles(n: number, step: number, maxSpread: number): number[] {
 }
 
 /** a group that glides towards its target position / z rotation (fan re-layouts, hands following the fan) */
-function Glide({ pos, rotZ, speed = 9, children }: { pos: [number, number, number]; rotZ: number; speed?: number; children: React.ReactNode }) {
+function Glide({ pos, rotZ, rotX = 0, speed = 9, children }: { pos: [number, number, number]; rotZ: number; rotX?: number; speed?: number; children: React.ReactNode }) {
   const g = useRef<THREE.Group>(null);
   const first = useRef(true);
   useFrame((_, dt) => {
@@ -266,6 +266,7 @@ function Glide({ pos, rotZ, speed = 9, children }: { pos: [number, number, numbe
       first.current = false;
       o.position.set(...pos);
       o.rotation.z = rotZ;
+      o.rotation.x = rotX;
       return;
     }
     const k = 1 - Math.exp(-Math.min(dt, 0.05) * speed);
@@ -273,6 +274,7 @@ function Glide({ pos, rotZ, speed = 9, children }: { pos: [number, number, numbe
     o.position.y += (pos[1] - o.position.y) * k;
     o.position.z += (pos[2] - o.position.z) * k;
     o.rotation.z += (rotZ - o.rotation.z) * k;
+    o.rotation.x += (rotX - o.rotation.x) * k;
   });
   return <group ref={g}>{children}</group>;
 }
@@ -462,10 +464,15 @@ const WRIST_L: [number, number, number] = [0.0581, -0.0716, -0.0624];
 /** direction of the forearm in the hand's space (away from the hand, right hand; the left one mirrors x) */
 const HAND_AXIS = [0.139, -0.989, 0.041] as const;
 const CUFF_LEN = 0.05;
+/** a hand with no cards lies flat on the table: turned by a quarter turn (plus the lean of the fan frame) */
+const REST_ROT = Math.PI / 2 + 0.3;
+const tmpW = new THREE.Vector3();
+const tmpV = new THREE.Vector3();
 const qa = new THREE.Quaternion();
 const qb = new THREE.Quaternion();
 const SHOULDER_X = 0.2;
 const SHOULDER_Y = 0.82;
+const ARM_UP = 0.25;
 const ARM_LOW = 0.27;
 
 /** body, head and eyes: the head turns and the eyes follow whose turn it is, a breath, a small bob */
@@ -531,35 +538,43 @@ function stretch(m: THREE.Object3D, a: THREE.Vector3, b: THREE.Vector3, r: numbe
 }
 
 /** sleeves from each shoulder to the cuff of the hand that holds the cards: the elbow is solved every frame */
-function Arms({ outer, wrists, show, color }: { outer: React.RefObject<THREE.Group | null>; wrists: [React.RefObject<THREE.Object3D | null>, React.RefObject<THREE.Object3D | null>]; show: boolean; color: string }) {
+function Arms({ outer, wrists, color }: { outer: React.RefObject<THREE.Group | null>; wrists: [React.RefObject<THREE.Object3D | null>, React.RefObject<THREE.Object3D | null>]; color: string }) {
   const cuffM = cuffMat(color);
   const root = useRef<THREE.Group>(null);
   const parts = useRef<THREE.Mesh[][]>([[], []]);
   useFrame(() => {
     const o = outer.current;
     if (!o || !root.current) return;
-    root.current.visible = show;
-    if (!show) return;
     for (let side = 0; side < 2; side++) {
       const w = wrists[side].current;
-      const [up, low, elbow, cuff] = parts.current[side] ?? [];
-      if (!w || !up || !low || !elbow || !cuff) continue;
+      const [up, low, elbow, cuff, wrist] = parts.current[side] ?? [];
+      if (!w || !up || !low || !elbow || !cuff || !wrist) continue;
       const sx = side === 0 ? -1 : 1;
       w.getWorldPosition(tmpB);
       o.worldToLocal(tmpB);
       tmpA.set(sx * SHOULDER_X, SHOULDER_Y + FIG_Y, FIG_Z);
-      // the forearm continues the hand's own wrist axis, so the sleeve meets the whole wrist and not just a corner
+      // the cuff sits on the hand's own wrist axis, covering the whole wrist
       tmpD.set(sx * HAND_AXIS[0], HAND_AXIS[1], HAND_AXIS[2]).applyQuaternion(w.getWorldQuaternion(qa));
       tmpD.applyQuaternion(o.getWorldQuaternion(qb).invert()).normalize();
-      tmpE.copy(tmpB).addScaledVector(tmpD, ARM_LOW);
-      stretch(up, tmpA, tmpE, 0.055);
-      // cuff in the seat colour over the wrist, reaching a little into the hand
-      tmpP.copy(tmpB).addScaledVector(tmpD, CUFF_LEN);
-      stretch(low, tmpE, tmpP, 0.044);
+      tmpW.copy(tmpB).addScaledVector(tmpD, CUFF_LEN);
+      // two-bone arm from the shoulder to the end of the cuff: the elbow drops down, out and back
+      tmpV.subVectors(tmpW, tmpA);
+      const dist = tmpV.length();
+      const d = THREE.MathUtils.clamp(dist, Math.abs(ARM_UP - ARM_LOW) + 0.02, ARM_UP + ARM_LOW - 0.005);
+      tmpV.multiplyScalar(1 / Math.max(dist, 1e-4));
+      const a = (ARM_UP * ARM_UP - ARM_LOW * ARM_LOW + d * d) / (2 * d);
+      const h = Math.sqrt(Math.max(0, ARM_UP * ARM_UP - a * a));
+      tmpP.set(sx * 0.6, -1, -0.35);
+      tmpP.addScaledVector(tmpV, -tmpP.dot(tmpV)).normalize();
+      tmpE.copy(tmpA).addScaledVector(tmpV, a).addScaledVector(tmpP, h);
+      stretch(up, tmpA, tmpE, 0.05);
+      stretch(low, tmpE, tmpW, 0.043);
       tmpA.copy(tmpB).addScaledVector(tmpD, -0.012);
-      stretch(cuff, tmpP, tmpA, 0.052);
+      stretch(cuff, tmpW, tmpA, 0.05);
+      wrist.position.copy(tmpW);
+      wrist.scale.setScalar(0.047);
       elbow.position.copy(tmpE);
-      elbow.scale.setScalar(0.052);
+      elbow.scale.setScalar(0.051);
     }
   });
   const add = (side: number, i: number) => (m: THREE.Mesh | null) => {
@@ -573,6 +588,7 @@ function Arms({ outer, wrists, show, color }: { outer: React.RefObject<THREE.Gro
           <mesh ref={add(side, 1)} geometry={sleeveGeo} material={sleeveMat} castShadow />
           <mesh ref={add(side, 2)} geometry={elbowGeo} material={sleeveMat} castShadow />
           <mesh ref={add(side, 3)} geometry={sleeveGeo} material={cuffM} castShadow />
+          <mesh ref={add(side, 4)} geometry={elbowGeo} material={cuffM} castShadow />
         </group>
       ))}
     </group>
@@ -612,10 +628,17 @@ function Opponent({ p, k, n, current, shown }: { p: farbblitz.ViewPlayer; k: num
   };
   const first = angles[0] ?? 0;
   const last = angles[angles.length - 1] ?? 0;
+  const holding = count > 0;
+  /** no cards: the hands rest on the table edge in front of the figure (in the leaned frame of the fan) */
+  const rest = (sx: number): [number, number, number] => {
+    const y = FELT_Y + 0.035 - FAN_Y;
+    const z = 0.06;
+    return [sx * 0.15, y * Math.cos(0.3) - z * Math.sin(0.3), y * Math.sin(0.3) + z * Math.cos(0.3)];
+  };
   return (
     <group ref={outer} position={pos} rotation={[0, rotY, 0]}>
       {FIGURES && !p.out && <Figure k={k} color={p.color} />}
-      {FIGURES && !p.out && <Arms outer={outer} wrists={[wristR, wristL]} show={count > 0} color={p.color} />}
+      {FIGURES && !p.out && <Arms outer={outer} wrists={[wristR, wristL]} color={p.color} />}
       <group ref={bob}>
         {/* leaned back towards the holder (local -z), backs towards the table */}
         <group rotation={[-0.3, 0, 0]}>
@@ -626,9 +649,9 @@ function Opponent({ p, k, n, current, shown }: { p: farbblitz.ViewPlayer; k: num
               </group>
             </Glide>
           ))}
-          {count > 0 && (
+          {(holding || FIGURES) && (
             <>
-              <Glide pos={onCard(first, -CARD_W / 2 + 0.004, -CARD_H / 2 + 0.012)} rotZ={first}>
+              <Glide pos={holding ? onCard(first, -CARD_W / 2 + 0.004, -CARD_H / 2 + 0.012) : rest(-1)} rotZ={holding ? first : 0} rotX={holding ? 0 : REST_ROT}>
                 {FIGURES ? (
                   <>
                     <group ref={wristR} position={WRIST_R} />
@@ -641,7 +664,7 @@ function Opponent({ p, k, n, current, shown }: { p: farbblitz.ViewPlayer; k: num
                   </>
                 )}
               </Glide>
-              <Glide pos={onCard(last, CARD_W / 2 - 0.004, -CARD_H / 2 + 0.012)} rotZ={last}>
+              <Glide pos={holding ? onCard(last, CARD_W / 2 - 0.004, -CARD_H / 2 + 0.012) : rest(1)} rotZ={holding ? last : 0} rotX={holding ? 0 : REST_ROT}>
                 {FIGURES ? (
                   <>
                     <group ref={wristL} position={WRIST_L} />
