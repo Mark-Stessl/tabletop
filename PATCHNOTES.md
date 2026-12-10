@@ -1,5 +1,10 @@
 # Patch notes
 
+## `v1.37.0` · 2026-12-10 · Farbblitz: Spielfiguren am Tisch
+
+- **Neu** · Die Mitspieler sitzen jetzt als kleine Figuren auf ihren Stühlen (Glatze, riesige Augen, blauer Rollkragen, Latzhose in der Spielerfarbe), atmen, wackeln leicht mit dem Kopf und die Augen wandern; die Ärmel führen zu den Händen mit den Karten
+- **Neu** · Nur auf dem Computer: am Handy und auf schwachen Geräten bleiben es die schwebenden Hände wie bisher (mit `?figures=on` oder `?figures=off` in der Adresse erzwingbar)
+
 ## `v1.36.0` · 2026-12-10 · Farbblitz: neue Anzeigen auf dem Tisch
 
 - **Überarbeitung** · Die Richtungsanzeige ist jetzt ein ruhiger Ring aus wenigen Pfeilen mit kurzer Spur, die langsam in Spielrichtung gleiten, in der Farbe, die gerade gilt

@@ -15,6 +15,7 @@ import { farbblitz } from '@tabletop/shared';
 import { tableGeometry, tableMaterials } from './tableLook';
 import modelUrl from './models/farbblitz.glb?url';
 import roomUrl from './models/livingroom.glb?url';
+import charUrl from './models/fbchar.glb?url';
 import { play } from '../../audio/sound';
 import { plateOnScreen } from '../onScreen';
 import { ShadowThrottle } from '../ShadowThrottle';
@@ -429,6 +430,141 @@ function MyHand({
   );
 }
 
+// ---------- figures: a character on every opponent's chair (desktop only) ----------
+/** phones and weak devices keep the floating hands only; `?figures=on|off` forces it either way */
+const FIGURES = (() => {
+  const q = typeof location !== 'undefined' ? new URLSearchParams(location.search).get('figures') : null;
+  return q === 'on' ? true : q === 'off' ? false : !LOW_POWER;
+})();
+/** where the figure sits relative to the fan holder's frame: the chair is 1.12 from the centre, the fan 0.86 */
+const FIG_Z = -0.26;
+const FIG_Y = -FAN_Y;
+const figMat = new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 0.85 });
+const figTints = new Map<string, THREE.MeshStandardMaterial>();
+const figTint = (color: string) => {
+  let m = figTints.get(color);
+  if (!m) figTints.set(color, (m = new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 0.85, color })));
+  return m;
+};
+const sleeveMat = new THREE.MeshStandardMaterial({ color: '#3f4c93', flatShading: true, roughness: 0.85 });
+const sleeveGeo = new THREE.CylinderGeometry(0.86, 1, 1, 8);
+const elbowGeo = new THREE.SphereGeometry(1, 8, 6);
+const SHOULDER_X = 0.2;
+const SHOULDER_Y = 0.82;
+const ARM_UP = 0.25;
+const ARM_LOW = 0.3;
+
+/** body, head and eyes: the head turns and the eyes follow whose turn it is, a breath, a small bob */
+function Figure({ k, color }: { k: number; color: string }) {
+  const { nodes } = useGLTF(charUrl) as unknown as Model;
+  const chest = useRef<THREE.Group>(null);
+  const head = useRef<THREE.Group>(null);
+  const pl = useRef<THREE.Group>(null);
+  const pr = useRef<THREE.Group>(null);
+  const tint = figTint(color);
+  useFrame((state) => {
+    const t = state.clock.elapsedTime + k * 2.3;
+    const look = Math.sin(t * 0.35) * 0.5;
+    const breath = Math.sin(t * 1.5);
+    if (chest.current) chest.current.scale.set(1, 1 + breath * 0.006, 1 + breath * 0.009);
+    if (head.current) {
+      head.current.position.y = 0.9 + Math.sin(t * 1.5 + 0.4) * 0.004;
+      head.current.rotation.set(0, THREE.MathUtils.clamp(look, -1, 1) * 0.4, Math.sin(t * 0.7) * 0.03);
+    }
+    const dx = THREE.MathUtils.clamp(look * 0.02, -0.012, 0.012) + Math.sin(t * 0.9) * 0.002;
+    pl.current?.position.set(dx, 0, 0);
+    pr.current?.position.set(dx, 0, 0);
+  });
+  return (
+    <group position={[0, FIG_Y, FIG_Z]}>
+      <mesh geometry={nodes.fbc_low!.geometry} material={figMat} castShadow />
+      <mesh geometry={nodes.fbc_low_tint!.geometry} material={tint} castShadow />
+      <group ref={chest} position={[0, 0.47, 0]}>
+        <group position={[0, -0.47, 0]}>
+          <mesh geometry={nodes.fbc_chest!.geometry} material={figMat} castShadow />
+          <mesh geometry={nodes.fbc_chest_tint!.geometry} material={tint} castShadow />
+        </group>
+      </group>
+      <group ref={head} position={[0, 0.9, 0.005]}>
+        <group position={[0, -0.9, -0.005]}>
+          <mesh geometry={nodes.fbc_head!.geometry} material={figMat} castShadow />
+          <group ref={pl}>
+            <mesh geometry={nodes.fbc_pupil_l!.geometry} material={figMat} />
+          </group>
+          <group ref={pr}>
+            <mesh geometry={nodes.fbc_pupil_r!.geometry} material={figMat} />
+          </group>
+        </group>
+      </group>
+    </group>
+  );
+}
+
+const tmpA = new THREE.Vector3();
+const tmpB = new THREE.Vector3();
+const tmpD = new THREE.Vector3();
+const tmpP = new THREE.Vector3();
+const tmpE = new THREE.Vector3();
+const UP = new THREE.Vector3(0, 1, 0);
+
+/** put a unit cylinder between a and b, radius r */
+function stretch(m: THREE.Object3D, a: THREE.Vector3, b: THREE.Vector3, r: number) {
+  tmpD.subVectors(b, a);
+  const len = Math.max(1e-4, tmpD.length());
+  m.position.copy(a).addScaledVector(tmpD, 0.5);
+  m.quaternion.setFromUnitVectors(UP, tmpD.multiplyScalar(1 / len));
+  m.scale.set(r, len, r);
+}
+
+/** sleeves from each shoulder to the cuff of the hand that holds the cards: the elbow is solved every frame */
+function Arms({ outer, wrists, show }: { outer: React.RefObject<THREE.Group | null>; wrists: [React.RefObject<THREE.Object3D | null>, React.RefObject<THREE.Object3D | null>]; show: boolean }) {
+  const root = useRef<THREE.Group>(null);
+  const parts = useRef<THREE.Mesh[][]>([[], []]);
+  useFrame(() => {
+    const o = outer.current;
+    if (!o || !root.current) return;
+    root.current.visible = show;
+    if (!show) return;
+    for (let side = 0; side < 2; side++) {
+      const w = wrists[side].current;
+      const [up, low, elbow] = parts.current[side] ?? [];
+      if (!w || !up || !low || !elbow) continue;
+      const sx = side === 0 ? -1 : 1;
+      w.getWorldPosition(tmpB);
+      o.worldToLocal(tmpB);
+      tmpA.set(sx * SHOULDER_X, SHOULDER_Y + FIG_Y, FIG_Z);
+      // two-bone solve: the elbow drops down and out
+      tmpD.subVectors(tmpB, tmpA);
+      const dist = tmpD.length();
+      const d = THREE.MathUtils.clamp(dist, Math.abs(ARM_UP - ARM_LOW) + 0.02, ARM_UP + ARM_LOW - 0.005);
+      tmpD.multiplyScalar(1 / Math.max(dist, 1e-4));
+      const a = (ARM_UP * ARM_UP - ARM_LOW * ARM_LOW + d * d) / (2 * d);
+      const h = Math.sqrt(Math.max(0, ARM_UP * ARM_UP - a * a));
+      tmpP.set(sx * 0.6, -1, -0.35);
+      tmpP.addScaledVector(tmpD, -tmpP.dot(tmpD)).normalize();
+      tmpE.copy(tmpA).addScaledVector(tmpD, a).addScaledVector(tmpP, h);
+      stretch(up, tmpA, tmpE, 0.055);
+      stretch(low, tmpE, tmpB, 0.05);
+      elbow.position.copy(tmpE);
+      elbow.scale.setScalar(0.052);
+    }
+  });
+  const add = (side: number, i: number) => (m: THREE.Mesh | null) => {
+    if (m) (parts.current[side] ??= [])[i] = m;
+  };
+  return (
+    <group ref={root}>
+      {[0, 1].map((side) => (
+        <group key={side}>
+          <mesh ref={add(side, 0)} geometry={sleeveGeo} material={sleeveMat} castShadow />
+          <mesh ref={add(side, 1)} geometry={sleeveGeo} material={sleeveMat} castShadow />
+          <mesh ref={add(side, 2)} geometry={elbowGeo} material={sleeveMat} castShadow />
+        </group>
+      ))}
+    </group>
+  );
+}
+
 // ---------- opponents ----------
 const OPP_R = 0.13;
 
@@ -445,6 +581,9 @@ function Opponent({ p, k, n, current, shown }: { p: farbblitz.ViewPlayer; k: num
   const angles = fanAngles(count, 0.16, 1.3);
   const cuff = useMemo(() => new THREE.MeshStandardMaterial({ color: p.color, flatShading: true, roughness: 0.8 }), [p.color]);
   const bob = useRef<THREE.Group>(null);
+  const outer = useRef<THREE.Group>(null);
+  const wristR = useRef<THREE.Group>(null);
+  const wristL = useRef<THREE.Group>(null);
   useFrame((state) => {
     const o = bob.current;
     if (o) o.position.y = Math.sin(state.clock.elapsedTime * 1.3 + k * 1.7) * 0.004;
@@ -458,7 +597,9 @@ function Opponent({ p, k, n, current, shown }: { p: farbblitz.ViewPlayer; k: num
   const first = angles[0] ?? 0;
   const last = angles[angles.length - 1] ?? 0;
   return (
-    <group position={pos} rotation={[0, rotY, 0]}>
+    <group ref={outer} position={pos} rotation={[0, rotY, 0]}>
+      {FIGURES && !p.out && <Figure k={k} color={p.color} />}
+      {FIGURES && !p.out && <Arms outer={outer} wrists={[wristR, wristL]} show={count > 0} />}
       <group ref={bob}>
         {/* leaned back towards the holder (local -z), backs towards the table */}
         <group rotation={[-0.3, 0, 0]}>
@@ -472,10 +613,12 @@ function Opponent({ p, k, n, current, shown }: { p: farbblitz.ViewPlayer; k: num
           {count > 0 && (
             <>
               <Glide pos={onCard(first, -CARD_W / 2 + 0.004, -CARD_H / 2 + 0.012)} rotZ={first}>
+                <group ref={wristR} />
                 <mesh geometry={nodes.fb_hand_r!.geometry} material={skinMat} castShadow />
                 <mesh geometry={nodes.fb_cuff_r!.geometry} material={cuff} castShadow />
               </Glide>
               <Glide pos={onCard(last, CARD_W / 2 - 0.004, -CARD_H / 2 + 0.012)} rotZ={last}>
+                <group ref={wristL} />
                 <mesh geometry={nodes.fb_hand_l!.geometry} material={skinMat} castShadow />
                 <mesh geometry={nodes.fb_cuff_l!.geometry} material={cuff} castShadow />
               </Glide>
@@ -1402,3 +1545,4 @@ function Content({ game, events, eventsSeq, myId, playable, onPlay, onDraw, canD
 
 useGLTF.preload(modelUrl);
 useGLTF.preload(roomUrl);
+if (FIGURES) useGLTF.preload(charUrl);
