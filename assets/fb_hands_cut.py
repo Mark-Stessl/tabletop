@@ -24,7 +24,7 @@ for side in ('r', 'l'):
     anchor, axis, stub_c, stub_a = mir(ANCHOR), mir(AXIS), mir(STUB_C), mir(STUB_A)
     bm = bmesh.new()
     bm.from_mesh(o.data)
-    kill = [v for v in bm.verts if (v.co - stub_c).dot(stub_a) > -0.04 or (v.co - anchor).dot(axis) > 0.0]
+    kill = [v for v in bm.verts if (v.co - stub_c).dot(stub_a) > -0.04 or (v.co - anchor).dot(axis) > 0.015]
     bmesh.ops.delete(bm, geom=kill, context='VERTS')
     bm.to_mesh(o.data)
     bm.free()
