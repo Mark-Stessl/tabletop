@@ -1,5 +1,7 @@
 # Patch notes
 
+- `v1.37.6` · 2026-12-10 · Farbblitz: **Fix** · Die Hände der Figuren sitzen jetzt mittig in der Manschette: das Handgelenk liegt auf der echten Handachse, nicht mehr neben dem Ärmel
+
 - `v1.37.5` · 2026-12-10 · Farbblitz: **Fix** · Die Arme der Figuren sind von Anfang an da (auch vor dem Austeilen, die Hände liegen dann auf dem Tisch) und sehen natürlicher aus: Schulter, Ellbogen nach unten außen, Manschette um das Handgelenk
 
 - `v1.37.4` · 2026-12-10 · Farbblitz: **Fix** · Die Unterarme der Figuren setzen die Handachse fort: die Manschette sitzt rund um das ganze Handgelenk, die Hand hängt wie bei einem echten Arm am Arm
