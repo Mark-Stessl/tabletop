@@ -569,8 +569,8 @@ function Arms({ outer, wrists, color }: { outer: React.RefObject<THREE.Group | n
       tmpE.copy(tmpA).addScaledVector(tmpV, a).addScaledVector(tmpP, h);
       stretch(up, tmpA, tmpE, 0.05);
       stretch(low, tmpE, tmpW, 0.04);
-      tmpA.copy(tmpB).addScaledVector(tmpD, -0.008);
-      stretch(cuff, tmpW, tmpA, 0.046);
+      tmpA.copy(tmpB).addScaledVector(tmpD, -0.016);
+      stretch(cuff, tmpW, tmpA, 0.05);
       wrist.position.copy(tmpW);
       wrist.scale.setScalar(0.043);
       elbow.position.copy(tmpE);

@@ -1,5 +1,7 @@
 # Patch notes
 
+- `v1.37.8` · 2026-12-10 · Farbblitz: **Fix** · Handgelenk der Figuren: die Hand bleibt vollständig, die Manschette ist etwas größer und deckt den unteren Rand der Hand ab
+
 - `v1.37.7` · 2026-12-10 · Farbblitz: **Fix** · Am Handgelenk der Figuren schaut kein Stück Hand mehr aus der Manschette
 
 - `v1.37.6` · 2026-12-10 · Farbblitz: **Fix** · Die Hände der Figuren sitzen jetzt mittig in der Manschette: das Handgelenk liegt auf der echten Handachse, nicht mehr neben dem Ärmel
