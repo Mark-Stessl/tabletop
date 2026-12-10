@@ -1,5 +1,7 @@
 # Patch notes
 
+- `v1.37.4` · 2026-12-10 · Farbblitz: **Fix** · Die Unterarme der Figuren setzen die Handachse fort: die Manschette sitzt rund um das ganze Handgelenk, die Hand hängt wie bei einem echten Arm am Arm
+
 - `v1.37.3` · 2026-12-10 · Farbblitz: **Fix** · Die Figuren haben wieder eine Manschette in der Spielerfarbe am Handgelenk, die Ärmel und Hände sichtbar verbindet
 
 - `v1.37.2` · 2026-12-10 · Farbblitz: **Fix** · Die Hände der Figuren schweben nicht mehr: der Ärmel reicht jetzt bis in die Hand
