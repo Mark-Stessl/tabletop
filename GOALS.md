@@ -30,7 +30,8 @@ Finished work, what we learned and which mistakes we fixed: [DONE.md](DONE.md). 
 ## Ideas
 
 - [ ] Hoppelstumpf: new maps
-- [ ] Farbblitz: character models for the players
+- [ ] Farbblitz: character models for the players (preview built in Blender: bald low-poly figure with huge eyes, blue turtleneck, overalls in the seat colour, same body for everyone; still to do: put them in the game)
+  - [ ] Farbblitz characters: shocked eyes when someone gets +4 or more, a grin when they win (on top of the idle breathing, head tilt and eyes following the turn)
 
 ## New game ideas
 
