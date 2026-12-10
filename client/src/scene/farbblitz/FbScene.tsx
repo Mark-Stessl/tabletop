@@ -447,6 +447,12 @@ const figTint = (color: string) => {
   if (!m) figTints.set(color, (m = new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 0.85, color })));
   return m;
 };
+const cuffMats = new Map<string, THREE.MeshStandardMaterial>();
+const cuffMat = (color: string) => {
+  let m = cuffMats.get(color);
+  if (!m) cuffMats.set(color, (m = new THREE.MeshStandardMaterial({ color, flatShading: true, roughness: 0.85 })));
+  return m;
+};
 const sleeveMat = new THREE.MeshStandardMaterial({ color: '#3f4c93', flatShading: true, roughness: 0.85 });
 const sleeveGeo = new THREE.CylinderGeometry(0.86, 1, 1, 8);
 const elbowGeo = new THREE.SphereGeometry(1, 8, 6);
@@ -521,7 +527,8 @@ function stretch(m: THREE.Object3D, a: THREE.Vector3, b: THREE.Vector3, r: numbe
 }
 
 /** sleeves from each shoulder to the cuff of the hand that holds the cards: the elbow is solved every frame */
-function Arms({ outer, wrists, show }: { outer: React.RefObject<THREE.Group | null>; wrists: [React.RefObject<THREE.Object3D | null>, React.RefObject<THREE.Object3D | null>]; show: boolean }) {
+function Arms({ outer, wrists, show, color }: { outer: React.RefObject<THREE.Group | null>; wrists: [React.RefObject<THREE.Object3D | null>, React.RefObject<THREE.Object3D | null>]; show: boolean; color: string }) {
+  const cuffM = cuffMat(color);
   const root = useRef<THREE.Group>(null);
   const parts = useRef<THREE.Mesh[][]>([[], []]);
   useFrame(() => {
@@ -531,8 +538,8 @@ function Arms({ outer, wrists, show }: { outer: React.RefObject<THREE.Group | nu
     if (!show) return;
     for (let side = 0; side < 2; side++) {
       const w = wrists[side].current;
-      const [up, low, elbow] = parts.current[side] ?? [];
-      if (!w || !up || !low || !elbow) continue;
+      const [up, low, elbow, cuff] = parts.current[side] ?? [];
+      if (!w || !up || !low || !elbow || !cuff) continue;
       const sx = side === 0 ? -1 : 1;
       w.getWorldPosition(tmpB);
       o.worldToLocal(tmpB);
@@ -549,6 +556,11 @@ function Arms({ outer, wrists, show }: { outer: React.RefObject<THREE.Group | nu
       tmpE.copy(tmpA).addScaledVector(tmpD, a).addScaledVector(tmpP, h);
       stretch(up, tmpA, tmpE, 0.055);
       stretch(low, tmpE, tmpB, 0.044);
+      // a cuff in the seat colour right at the wrist, reaching a little into the hand
+      tmpD.subVectors(tmpB, tmpE).normalize();
+      tmpA.copy(tmpB).addScaledVector(tmpD, -0.04);
+      tmpP.copy(tmpB).addScaledVector(tmpD, 0.012);
+      stretch(cuff, tmpA, tmpP, 0.05);
       elbow.position.copy(tmpE);
       elbow.scale.setScalar(0.052);
     }
@@ -563,6 +575,7 @@ function Arms({ outer, wrists, show }: { outer: React.RefObject<THREE.Group | nu
           <mesh ref={add(side, 0)} geometry={sleeveGeo} material={sleeveMat} castShadow />
           <mesh ref={add(side, 1)} geometry={sleeveGeo} material={sleeveMat} castShadow />
           <mesh ref={add(side, 2)} geometry={elbowGeo} material={sleeveMat} castShadow />
+          <mesh ref={add(side, 3)} geometry={sleeveGeo} material={cuffM} castShadow />
         </group>
       ))}
     </group>
@@ -605,7 +618,7 @@ function Opponent({ p, k, n, current, shown }: { p: farbblitz.ViewPlayer; k: num
   return (
     <group ref={outer} position={pos} rotation={[0, rotY, 0]}>
       {FIGURES && !p.out && <Figure k={k} color={p.color} />}
-      {FIGURES && !p.out && <Arms outer={outer} wrists={[wristR, wristL]} show={count > 0} />}
+      {FIGURES && !p.out && <Arms outer={outer} wrists={[wristR, wristL]} show={count > 0} color={p.color} />}
       <group ref={bob}>
         {/* leaned back towards the holder (local -z), backs towards the table */}
         <group rotation={[-0.3, 0, 0]}>

@@ -1,5 +1,7 @@
 # Patch notes
 
+- `v1.37.3` · 2026-12-10 · Farbblitz: **Fix** · Die Figuren haben wieder eine Manschette in der Spielerfarbe am Handgelenk, die Ärmel und Hände sichtbar verbindet
+
 - `v1.37.2` · 2026-12-10 · Farbblitz: **Fix** · Die Hände der Figuren schweben nicht mehr: der Ärmel reicht jetzt bis in die Hand
 
 - `v1.37.1` · 2026-12-10 · Farbblitz: **Fix** · Die Figuren haben nur noch ihre eigenen Hände: der alte Unterarm und die Manschette der schwebenden Hände sind weg, der Ärmel endet am Handgelenk
