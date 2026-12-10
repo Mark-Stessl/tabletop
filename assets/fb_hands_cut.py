@@ -1,6 +1,8 @@
-# Cuts the forearm stub and cuff off the table's hands (models/farbblitz.glb) so a figure's sleeve can end at the wrist.
+# Cuts the forearm stub and cuff off the table's hands (models/farbblitz.glb) so a figure's cuff can sit on the wrist.
 # Run: blender -b --factory-startup --python assets/fb_hands_cut.py -- client/src/scene/farbblitz/models
-# Output: models/fbhands.glb with fbh_r / fbh_l (vertex colours kept). Prints the wrist point of each, in glTF (y up) hand space.
+# Output: models/fbhands.glb with fbh_r / fbh_l (vertex colours kept).
+# The original forearm stub is bent away from the palm, so the wrist is not on its axis: the anchor is the middle of the
+# palm's base and the axis runs from the middle of the hand through it (found with the analysis below, right hand, glTF y up).
 import bpy, bmesh, sys, os
 from mathutils import Vector
 
@@ -8,32 +10,24 @@ OUT = sys.argv[sys.argv.index('--') + 1]
 bpy.ops.wm.read_factory_settings(use_empty=True)
 bpy.ops.import_scene.gltf(filepath=os.path.join(OUT, 'farbblitz.glb'))
 
-CUT = -0.033  # distance along the forearm axis, from the middle of the stub (the wrist is near -0.045)
+# right hand, Blender axes (x, -z_gltf, y_gltf) of the glTF numbers WRIST_R / HAND_AXIS in FbScene.tsx
+ANCHOR = Vector((-0.0368, 0.0057, -0.0542))
+AXIS = Vector((-0.5059, 0.2521, -0.8249)).normalized()
+STUB_A = Vector((0.139, -0.041, -0.989)).normalized()  # the old stub direction, only used to drop the stub itself
+STUB_C = Vector((-0.05, 0.06, -0.129))
+
 keep = []
 for side in ('r', 'l'):
     o = bpy.data.objects['fb_hand_' + side]
     sx = 1 if side == 'r' else -1
-    pts = [v.co.copy() for v in o.data.vertices]
-    # forearm axis: the far points of the right hand (the left one is its mirror image)
-    far = [Vector((sx * p.x, p.y, p.z)) for p in pts if p.y > 0.045]
-    c = sum(far, Vector()) / len(far)
-    a = Vector((0, 0, -1))
-    for _ in range(20):
-        q = Vector()
-        for p in far:
-            d = p - c
-            q += d * d.dot(a)
-        a = q.normalized()
-    c = Vector((sx * c.x, c.y, c.z))
-    a = Vector((sx * a.x, a.y, a.z))
+    mir = lambda v: Vector((sx * v.x, v.y, v.z))
+    anchor, axis, stub_c, stub_a = mir(ANCHOR), mir(AXIS), mir(STUB_C), mir(STUB_A)
     bm = bmesh.new()
     bm.from_mesh(o.data)
-    kill = [v for v in bm.verts if (v.co - c).dot(a) > CUT]
+    kill = [v for v in bm.verts if (v.co - stub_c).dot(stub_a) > -0.04 or (v.co - anchor).dot(axis) > 0.015]
     bmesh.ops.delete(bm, geom=kill, context='VERTS')
     bm.to_mesh(o.data)
     bm.free()
-    w = c + a * CUT
-    print('WRIST', side, 'blender', tuple(round(x, 4) for x in w), 'gltf', (round(w.x, 4), round(w.z, 4), round(-w.y, 4)), 'axis gltf', (round(a.x, 3), round(a.z, 3), round(-a.y, 3)))
     o.name = 'fbh_' + side
     o.data.name = 'fbh_' + side
     keep.append(o)

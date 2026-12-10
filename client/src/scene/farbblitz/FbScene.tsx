@@ -459,10 +459,10 @@ const sleeveMat = new THREE.MeshStandardMaterial({ color: '#3f4c93', flatShading
 const sleeveGeo = new THREE.CylinderGeometry(0.86, 1, 1, 8);
 const elbowGeo = new THREE.SphereGeometry(1, 8, 6);
 /** the wrist of the hands in models/fbhands.glb (assets/fb_hands_cut.py): where the sleeve ends */
-const WRIST_R: [number, number, number] = [-0.0581, -0.0716, -0.0624];
-const WRIST_L: [number, number, number] = [0.0581, -0.0716, -0.0624];
+const WRIST_R: [number, number, number] = [-0.0368, -0.0542, -0.0057];
+const WRIST_L: [number, number, number] = [0.0368, -0.0542, -0.0057];
 /** direction of the forearm in the hand's space (away from the hand, right hand; the left one mirrors x) */
-const HAND_AXIS = [0.139, -0.989, 0.041] as const;
+const HAND_AXIS = [-0.506, -0.825, -0.252] as const;
 const CUFF_LEN = 0.05;
 /** a hand with no cards lies flat on the table: turned by a quarter turn (plus the lean of the fan frame) */
 const REST_ROT = Math.PI / 2 + 0.3;
@@ -554,7 +554,7 @@ function Arms({ outer, wrists, color }: { outer: React.RefObject<THREE.Group | n
       o.worldToLocal(tmpB);
       tmpA.set(sx * SHOULDER_X, SHOULDER_Y + FIG_Y, FIG_Z);
       // the cuff sits on the hand's own wrist axis, covering the whole wrist
-      tmpD.set(sx * HAND_AXIS[0], HAND_AXIS[1], HAND_AXIS[2]).applyQuaternion(w.getWorldQuaternion(qa));
+      tmpD.set(-sx * HAND_AXIS[0], HAND_AXIS[1], HAND_AXIS[2]).applyQuaternion(w.getWorldQuaternion(qa));
       tmpD.applyQuaternion(o.getWorldQuaternion(qb).invert()).normalize();
       tmpW.copy(tmpB).addScaledVector(tmpD, CUFF_LEN);
       // two-bone arm from the shoulder to the end of the cuff: the elbow drops down, out and back
@@ -568,11 +568,11 @@ function Arms({ outer, wrists, color }: { outer: React.RefObject<THREE.Group | n
       tmpP.addScaledVector(tmpV, -tmpP.dot(tmpV)).normalize();
       tmpE.copy(tmpA).addScaledVector(tmpV, a).addScaledVector(tmpP, h);
       stretch(up, tmpA, tmpE, 0.05);
-      stretch(low, tmpE, tmpW, 0.043);
-      tmpA.copy(tmpB).addScaledVector(tmpD, -0.012);
-      stretch(cuff, tmpW, tmpA, 0.05);
+      stretch(low, tmpE, tmpW, 0.04);
+      tmpA.copy(tmpB).addScaledVector(tmpD, 0.01);
+      stretch(cuff, tmpW, tmpA, 0.045);
       wrist.position.copy(tmpW);
-      wrist.scale.setScalar(0.047);
+      wrist.scale.setScalar(0.043);
       elbow.position.copy(tmpE);
       elbow.scale.setScalar(0.051);
     }
