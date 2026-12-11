@@ -1,13 +1,17 @@
-// "Ansicht" dock: the two camera modes (follow the active figure / free) and the volume sliders.
+// "Ansicht" dock: the camera modes (follow the active figure / from above / free), the camera on one
+// player's figure, and the volume sliders.
 
+import type { SgToken } from '@tabletop/shared';
 import type { SgSceneProps } from '../../scene/stadtgold/contract';
 import { play, setVolume, useVolumes, type VolumeChannel } from '../../audio/sound';
+import { TokenIcon } from './TokenIcon';
 
 export type CameraView = NonNullable<SgSceneProps['cameraView']>;
 
-const VIEWS: { id: CameraView; label: string }[] = [
-  { id: 'follow', label: 'Folgen' },
-  { id: 'free', label: 'Freie Kamera' },
+const VIEWS: { id: CameraView; label: string; key: string }[] = [
+  { id: 'follow', label: 'Folgen', key: '' },
+  { id: 'topDown', label: 'Von oben', key: 'T' },
+  { id: 'free', label: 'Freie Kamera', key: 'C' },
 ];
 
 const CHANNELS: { id: VolumeChannel; label: string }[] = [
@@ -17,12 +21,23 @@ const CHANNELS: { id: VolumeChannel; label: string }[] = [
   { id: 'ambient', label: 'Regen (Umgebung)' },
 ];
 
-export interface ViewPanelProps {
-  view: CameraView;
-  onView: (v: CameraView) => void;
+export interface ViewPlayer {
+  id: string;
+  name: string;
+  color: string;
+  token: SgToken | null;
 }
 
-export function ViewPanel({ view, onView }: ViewPanelProps) {
+export interface ViewPanelProps {
+  view: CameraView;
+  /** 'player' view: whose figure */
+  player?: string | null;
+  players?: ViewPlayer[];
+  myId?: string | null;
+  onView: (v: CameraView, player?: string) => void;
+}
+
+export function ViewPanel({ view, player = null, players = [], myId = null, onView }: ViewPanelProps) {
   const vol = useVolumes();
   return (
     <div className="sg-view">
@@ -41,9 +56,40 @@ export function ViewPanel({ view, onView }: ViewPanelProps) {
             }}
           >
             {v.label}
+            {v.key && <kbd className="sg-view__key">{v.key}</kbd>}
           </button>
         ))}
       </div>
+
+      {players.length > 0 && (
+        <>
+          <h3 className="sg-view__title">Kamera auf …</h3>
+          <ul className="sg-view__players" aria-label="Kamera auf einen Spieler">
+            {players.map((p) => {
+              const on = view === 'player' && player === p.id;
+              return (
+                <li key={p.id}>
+                  <button
+                    type="button"
+                    className="sg-view__player"
+                    data-active={on || undefined}
+                    aria-pressed={on}
+                    style={{ '--c': p.color } as React.CSSProperties}
+                    onClick={() => {
+                      play('click');
+                      onView('player', p.id);
+                    }}
+                  >
+                    <TokenIcon token={p.token} color={p.color} size={22} />
+                    <span className="truncate">{p.id === myId ? `${p.name} (du)` : p.name}</span>
+                    <EyeDot />
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+        </>
+      )}
 
       <h3 className="sg-view__title">Lautstärke</h3>
       {CHANNELS.map((c) => (
@@ -63,5 +109,14 @@ export function ViewPanel({ view, onView }: ViewPanelProps) {
         </label>
       ))}
     </div>
+  );
+}
+
+function EyeDot() {
+  return (
+    <svg className="sg-view__eye" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+      <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z" />
+      <circle cx="12" cy="12" r="3" />
+    </svg>
   );
 }

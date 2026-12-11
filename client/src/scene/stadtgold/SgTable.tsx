@@ -20,6 +20,7 @@ import { drawCardBack } from './cardArt';
 import { coinGeometry, coinMaterials } from './coinModel';
 import { BOARD_SIZE, DECK_SPOTS, DECK_Y, MODEL_S, PRINT_Y, lanePoint, seatAzimuth, seatSpot } from './geometry';
 import { TRAY, seatBase, setSeatCount, trayAt } from '../dice2/tray';
+import { guardHud } from './hudGuard';
 
 /** cards per deck stack and the height of one card */
 export const DECK_CARDS = 16;
@@ -217,7 +218,10 @@ function MoneyPile({ id, animator, cash, color, az, note, coin, mine }: { id: st
   // the visible count is capped; the plate always shows the exact amount
   const want = [Math.min(30, b[200]), Math.min(24, b[100]), Math.min(20, b[10]), Math.min(14, b[5]), Math.min(COIN_MAX, b[1])];
 
+  // the cash plate never sits on a HUD panel
+  const vault = useRef<HTMLDivElement>(null);
   useFrame((_, rawDt) => {
+    guardHud(vault.current);
     const s = st.current;
     const dt = Math.min(0.1, rawDt);
     for (let d = 0; d < 5; d++) {
@@ -262,7 +266,7 @@ function MoneyPile({ id, animator, cash, color, az, note, coin, mine }: { id: st
   return (
     <group position={[px, 0, pz]} rotation={[0, yaw, 0]} scale={MONEY_S}>
       <Html position={[0, 0.12, MT.d / 2 + 0.1]} center zIndexRange={[15, 0]} pointerEvents="none">
-        <div className={mine ? 'sg-vault sg-vault--mine' : 'sg-vault'} style={{ '--c': color } as React.CSSProperties}>
+        <div ref={vault} className={mine ? 'sg-vault sg-vault--mine sg-hud-guard' : 'sg-vault sg-hud-guard'} style={{ '--c': color } as React.CSSProperties}>
           <span className="sg-vault__seal" aria-hidden />
           <NumberFlow className="sg-vault__sum" value={cash} locales="de-DE" suffix={`\u202F${TALER}`} />
           {delta && (
@@ -961,6 +965,7 @@ function PathMarks({ animator, colors, boardId, lang }: { animator: SgAnimator; 
   const labelName = useRef<HTMLSpanElement>(null);
   const labelSteps = useRef<HTMLSpanElement>(null);
   const labelBox = useRef<HTMLDivElement>(null);
+  const labelGuard = useRef<HTMLDivElement>(null);
   const mats = useMemo(() => {
     const ringM = new THREE.MeshBasicMaterial({ map: ringTexture(), transparent: true, depthWrite: false, toneMapped: false, polygonOffset: true, polygonOffsetFactor: -4 });
     const poolM = new THREE.MeshBasicMaterial({ map: poolTexture(), transparent: true, depthWrite: false, toneMapped: false, blending: THREE.AdditiveBlending });
@@ -979,7 +984,9 @@ function PathMarks({ animator, colors, boardId, lang }: { animator: SgAnimator; 
   const needle = useMemo(() => needleTexture(), []);
   useEffect(() => () => needle.dispose(), [needle]);
 
-  useFrame(() => {
+  const look = useMemo(() => new THREE.Vector3(), []);
+  useFrame((state) => {
+    guardHud(labelGuard.current);
     const pm = animator.pathMarks;
     const now = animator.clock;
     const live = !!pm && now < pm.start + pm.ms + 900 && now > pm.start - 600;
@@ -1042,7 +1049,13 @@ function PathMarks({ animator, colors, boardId, lang }: { animator: SgAnimator; 
       lb.visible = showDest;
       if (showDest && pm) {
         const [dx, dz] = lanePoint(pm.spaces[n - 1]!);
-        lb.position.set(dx, PRINT_Y + 1.6 * MODEL_S, dz);
+        // seen from straight above the label would lie on the board: it moves just past the board's
+        // edge beside its space instead, out of the play area
+        if (state.camera.getWorldDirection(look).y < -0.94) {
+          const out = BOARD_SIZE / 2 + 0.9;
+          if (Math.abs(dx) >= Math.abs(dz)) lb.position.set(Math.sign(dx) * out, PRINT_Y, dz);
+          else lb.position.set(dx, PRINT_Y, Math.sign(dz) * out);
+        } else lb.position.set(dx, PRINT_Y + 1.6 * MODEL_S, dz);
       }
       if (labelBox.current) labelBox.current.style.opacity = showDest ? String(fade) : '0';
       if (showDest && pm) {
@@ -1070,10 +1083,12 @@ function PathMarks({ animator, colors, boardId, lang }: { animator: SgAnimator; 
       </group>
       <group ref={label} visible={false}>
         <Html center zIndexRange={[20, 0]} pointerEvents="none">
-          <div ref={labelBox} className="sg-dest-label" style={{ opacity: 0 }}>
-            <span className="sg-dest-label__tag">{lang === 'de' ? 'Landet hier' : 'Lands here'}</span>
-            <span ref={labelName} className="sg-dest-label__name" />
-            <span ref={labelSteps} className="sg-dest-label__steps" />
+          <div ref={labelGuard} className="sg-hud-guard">
+            <div ref={labelBox} className="sg-dest-label" style={{ opacity: 0 }}>
+              <span className="sg-dest-label__tag">{lang === 'de' ? 'Landet hier' : 'Lands here'}</span>
+              <span ref={labelName} className="sg-dest-label__name" />
+              <span ref={labelSteps} className="sg-dest-label__steps" />
+            </div>
           </div>
         </Html>
       </group>

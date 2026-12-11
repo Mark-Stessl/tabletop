@@ -237,7 +237,8 @@ function RentTable({ sp, level, game, owner }: { sp: stadtgold.OwnableSpace; lev
 }
 
 function manageHint(game: stadtgold.State, sp: stadtgold.OwnableSpace, level: number, mortgaged: boolean): string {
-  if (game.phase === 'auction' || game.phase === 'awaitBuyDecision') return 'Verwalten geht wieder, sobald die Kauf-Entscheidung gefallen ist.';
+  if (game.phase === 'auction') return 'Verwalten geht wieder, sobald die Versteigerung vorbei ist.';
+  if (game.phase === 'awaitBuyDecision') return 'Verwalten geht wieder, sobald die Kauf-Entscheidung gefallen ist.';
   // the card shows this hint to the owner only
   if (game.current !== game.owners[sp.index]) return 'Bauen und Hypotheken gehen nur, wenn du dran bist.';
   if (mortgaged) return 'Zum Ablösen fehlt gerade das Bargeld.';

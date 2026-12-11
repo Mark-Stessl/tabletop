@@ -515,6 +515,34 @@ describe('Stadtgold: turn timer', () => {
     expect(env.match(code).seq).toBe(0);
   });
 
+  it('routes an owner auction: the others bid, the seller is paid, the turn goes on', () => {
+    fresh();
+    const code = env.game(['g1', 'g2']);
+    const cur = env.match(code).current;
+    const conn = ['h', 'g1', 'g2'].find((c) => env.id(c) === cur)!;
+    withState(code, (s) => {
+      s.owners[3] = cur;
+      s.phase = 'awaitRoll';
+      delete s.startRolls;
+      delete s.startContenders;
+    });
+    ['h', 'g1', 'g2'].forEach((c) => env.send(c, { t: 'rejoin', code, playerId: env.id(c), secret: env.welcome(c).secret }));
+    const phase = env.match(code).phase;
+    env.act(conn, code, { type: 'auctionProperty', space: 3 });
+    let m = env.match(code);
+    expect(m.phase).toBe('auction');
+    expect(m.auction).toMatchObject({ space: 3, seller: cur });
+    expect(env.sg('h').events.find((e) => e.type === 'auctionStarted')).toMatchObject({ seller: cur });
+    const [a, b] = ['h', 'g1', 'g2'].filter((c) => c !== conn) as [string, string];
+    env.act(a, code, { type: 'bid', amount: 40 });
+    env.act(b, code, { type: 'passAuction' });
+    m = env.match(code);
+    expect(m.owners[3]).toBe(env.id(a));
+    expect(m.players.find((p) => p.id === cur)!.cash).toBe(1540);
+    expect(m.phase).toBe(phase);
+    expect(env.sg('h').events.find((e) => e.type === 'auctionWon')).toMatchObject({ seller: cur, player: env.id(a), price: 40 });
+  });
+
   it('lets every waiting player pass when an auction times out', () => {
     fresh();
     const code = env.game(['g1', 'g2'], timed);
@@ -750,6 +778,28 @@ describe('Stadtgold: snapshots', () => {
     expect(env2.sg('g1').seats.map((s) => s.token)).toEqual([SG_TOKENS[0], SG_TOKENS[1]]);
     env2.send('g1', { t: 'sgPickToken', token: SG_TOKENS[0] });
     expect(env2.lastError('g1')?.code).toBe('TOKEN_TAKEN');
+    env2.mgr.dispose();
+  });
+
+  it('migrates an old snapshot with one shared house supply to a supply per player', () => {
+    fresh();
+    const code = env.game(['g1']);
+    const snap = reload(env.mgr.exportRoom(code)!);
+    const g = snap.sg!.game! as State & { housesLeft?: number; hotelsLeft?: number };
+    const [h, g1] = g.players.map((p) => p.id) as [string, string];
+    g.owners[6] = h;
+    g.owners[8] = h;
+    g.owners[9] = h;
+    g.buildings[6] = 5;
+    g.buildings[8] = 2;
+    delete (g as Partial<State>).supply;
+    g.housesLeft = 30;
+    g.hotelsLeft = 11;
+    const env2 = new Env();
+    env2.mgr.importRoom(snap);
+    const m = env2.mgr.getRoom(code)!.sg!.game!;
+    expect(m.supply).toEqual({ [h]: { houses: 30, hotels: 11 }, [g1]: { houses: 32, hotels: 12 } });
+    expect('housesLeft' in m).toBe(false);
     env2.mgr.dispose();
   });
 

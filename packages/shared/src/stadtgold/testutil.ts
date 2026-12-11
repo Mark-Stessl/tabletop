@@ -19,13 +19,34 @@ export function newGame(n = 3, settings: SettingsInput = {}, seed = 1, now = 0):
   );
 }
 
-/** Deep-copy `s`, let `fn` mutate the copy, return it. */
+/**
+ * Deep-copy `s`, let `fn` mutate the copy, return it. Unless `fn` changed `supply` itself, every
+ * player's house/hotel supply is recomputed from their buildings (so setups that place buildings stay valid).
+ */
 export function edit(s: State, fn: (c: State) => void): State {
   const c = structuredClone(s);
+  const supplyBefore = JSON.stringify(c.supply);
   fn(c);
+  if (JSON.stringify(c.supply) === supplyBefore) syncSupply(c);
   // test setup may change cash directly: keep the bank balance consistent so the invariant stays meaningful
   c.bankBalance = -(c.players.reduce((a, p) => a + p.cash, 0) + c.pot);
   return c;
+}
+
+/** Set every player's supply to the full supply minus what they have built. */
+export function syncSupply(c: State): void {
+  c.supply = {};
+  for (const p of c.players) {
+    let houses = 0;
+    let hotels = 0;
+    c.owners.forEach((o, i) => {
+      if (o !== p.id) return;
+      const l = c.buildings[i] ?? 0;
+      if (l === 5) hotels++;
+      else houses += l;
+    });
+    c.supply[p.id] = { houses: c.settings.official.houseSupply - houses, hotels: c.settings.official.hotelSupply - hotels };
+  }
 }
 
 export const pl = (s: State, id: string) => s.players.find((p) => p.id === id)!;
@@ -86,22 +107,31 @@ export function checkInvariants(s: State, label = ''): void {
   const cash = s.players.reduce((a, p) => a + p.cash, 0);
   if (cash + s.pot + s.bankBalance !== 0) bad(`money not conserved: ${cash} + ${s.pot} + ${s.bankBalance}`);
   if (s.pot < 0) bad('negative pot');
-  let houses = 0;
-  let hotels = 0;
+  const houses: Record<string, number> = {};
+  const hotels: Record<string, number> = {};
   board.spaces.forEach((sp, i) => {
     const lvl = s.buildings[i]!;
     if (lvl > 0) {
       if (sp.kind !== 'property') bad(`building on non-property ${i}`);
       if (!s.owners[i]) bad(`building on unowned ${i}`);
       if (s.mortgaged[i]) bad(`building on mortgaged ${i}`);
-      if (lvl === 5) hotels++;
-      else houses += lvl;
+      const o = s.owners[i] ?? '';
+      if (lvl === 5) hotels[o] = (hotels[o] ?? 0) + 1;
+      else houses[o] = (houses[o] ?? 0) + lvl;
     }
     if (s.mortgaged[i] && !s.owners[i]) bad(`mortgaged but unowned ${i}`);
     if (s.owners[i] && !isOwnable(sp)) bad(`owner on non-ownable ${i}`);
   });
-  if (houses + s.housesLeft !== s.settings.official.houseSupply) bad(`house supply: ${houses} + ${s.housesLeft}`);
-  if (hotels + s.hotelsLeft !== s.settings.official.hotelSupply) bad(`hotel supply: ${hotels} + ${s.hotelsLeft}`);
+  // every player has an own supply: built + left === the per-player supply
+  for (const p of s.players) {
+    const sup = s.supply[p.id];
+    if (!sup) bad(`${p.id} has no building supply`);
+    const h = houses[p.id] ?? 0;
+    const H = hotels[p.id] ?? 0;
+    if (sup!.houses < 0 || sup!.hotels < 0) bad(`${p.id} negative supply`);
+    if (h + sup!.houses !== s.settings.official.houseSupply) bad(`${p.id} house supply: ${h} + ${sup!.houses}`);
+    if (H + sup!.hotels !== s.settings.official.hotelSupply) bad(`${p.id} hotel supply: ${H} + ${sup!.hotels}`);
+  }
   for (const p of s.players) {
     if (p.cash < 0) bad(`${p.id} has negative cash`);
     if (p.eliminated) {

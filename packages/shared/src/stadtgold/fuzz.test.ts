@@ -66,6 +66,7 @@ function play(n: number, seed: number, settings: SettingsInput = {}, withTrades 
         }
         // occasionally manage first
         if (pol.int(1, 3) === 1) manage(pid, owned);
+        if ((s.phase as string) === 'auction') break; // the owner put a property up for auction first
         if (!tryAct(pid, { type: 'roll' })) throw new Error('roll failed');
         break;
       }
@@ -112,6 +113,7 @@ function play(n: number, seed: number, settings: SettingsInput = {}, withTrades 
       }
       case 'awaitEndTurn': {
         manage(pid, owned);
+        if ((s.phase as string) === 'auction') break;
         if (!tryAct(pid, { type: 'endTurn' })) throw new Error('endTurn failed');
         break;
       }
@@ -141,6 +143,7 @@ function play(n: number, seed: number, settings: SettingsInput = {}, withTrades 
     for (const i of owned) {
       if (pol.int(1, 2) === 1) tryAct(pid, { type: 'build', space: i });
       else if (pol.int(1, 8) === 1) tryAct(pid, { type: 'unmortgage', space: i });
+      else if (pol.int(1, 6) === 1 && tryAct(pid, { type: 'auctionProperty', space: i })) return;
     }
   }
   return { s, steps, stats };

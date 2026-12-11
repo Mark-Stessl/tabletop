@@ -8,7 +8,9 @@ export interface OfficialRules {
   jailFine: number; // 50
   maxJailTurns: number; // 3 failed doubles attempts, then forced to pay
   maxDoubles: number; // 3 doubles in a row -> jail
+  /** Houses EACH player has in their own supply. */
   houseSupply: number; // 32
+  /** Hotels EACH player has in their own supply. */
   hotelSupply: number; // 12
   /** Interest on lifting a mortgage / receiving a mortgaged property, in percent (rounded up). */
   mortgageInterestPercent: number; // 10
@@ -28,7 +30,7 @@ export interface HouseRules {
    */
   turnTimerSeconds: number;
   /**
-   * Seconds each auction round waits for bids (0 = off). Every bid restarts the clock; when it runs
+   * Seconds each auction round (an owner auctioning a property) waits for bids (0 = off). Every bid restarts the clock; when it runs
    * out, everyone who has not outbid the leader passes. Published as state.turnDeadline during auctions.
    */
   auctionSeconds: number;
@@ -38,8 +40,6 @@ export interface HouseRules {
   doubleGoOnLanding: boolean;
   /** A player in jail collects no rent (landing players pay nothing; event `rentWaived`). */
   noRentInJail: boolean;
-  /** Not buying a property may simply skip it (no forced auction); the auction stays available. */
-  optionalAuction: boolean;
   /** Build freely on a full colour group: no even-building / even-selling rule. */
   freeBuilding: boolean;
   /** Game start: everyone rolls the dice, the highest total begins (ties roll again). Off: seat order. */
@@ -82,7 +82,6 @@ export function defaultSettings(): Settings {
       noBuildInJail: true,
       doubleGoOnLanding: true,
       noRentInJail: true,
-      optionalAuction: true,
       freeBuilding: true,
       rollForStart: true,
     },
@@ -113,7 +112,7 @@ export function mergeSettings(input: SettingsInput = {}): Settings {
     ['hotelSupply', s.official.hotelSupply, 0],
     ['mortgageInterestPercent', s.official.mortgageInterestPercent, 0],
   ];
-  for (const k of ['noBuildInJail', 'doubleGoOnLanding', 'noRentInJail', 'optionalAuction', 'freeBuilding', 'rollForStart'] as const) {
+  for (const k of ['noBuildInJail', 'doubleGoOnLanding', 'noRentInJail', 'freeBuilding', 'rollForStart'] as const) {
     if (typeof s.house[k] !== 'boolean') throw new Error(`Invalid setting ${k}: ${s.house[k]}`);
   }
   for (const [name, v, min] of ints) {

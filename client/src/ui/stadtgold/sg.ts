@@ -226,17 +226,21 @@ export function describeEvent(s: State, board: Board, ev: GameEvent, l: Lang): E
     case 'bought':
       return { text: `${n(ev.player)} kauft ${sp(ev.space)} für ${money(ev.price)}` };
     case 'auctionStarted':
-      return { text: `Versteigerung: ${sp(ev.space)}` };
+      return { text: ev.seller ? `${n(ev.seller)} versteigert ${sp(ev.space)}` : `Versteigerung: ${sp(ev.space)}` };
     case 'auctionBid':
       return { text: `${n(ev.player)} bietet ${money(ev.amount)}` };
     case 'auctionPassed':
       return { text: ev.auto ? `${n(ev.player)} kann nicht mehr mitbieten` : `${n(ev.player)} steigt aus` };
     case 'auctionWon':
-      return { text: `${n(ev.player)} ersteigert ${sp(ev.space)} für ${money(ev.price)}` };
+      return {
+        text: ev.seller
+          ? `${n(ev.player)} ersteigert ${sp(ev.space)} von ${n(ev.seller)} für ${money(ev.price)}`
+          : `${n(ev.player)} ersteigert ${sp(ev.space)} für ${money(ev.price)}`,
+      };
     case 'buySkipped':
       return { text: `${n(ev.player)} lässt ${sp(ev.space)} aus – bleibt frei` };
     case 'auctionNoSale':
-      return { text: `${sp(ev.space)} bleibt bei der Bank` };
+      return { text: ev.seller ? `Kein Gebot – ${sp(ev.space)} bleibt bei ${n(ev.seller)}` : `${sp(ev.space)} bleibt bei der Bank` };
     case 'cardDrawn': {
       const card = findCard(board, ev.deck, ev.cardId);
       return { text: `${n(ev.player)} zieht ${deckName(ev.deck, l)}: „${card?.text[l] ?? '…'}“` };
@@ -308,7 +312,7 @@ export const SG_ERROR_TEXT: Record<stadtgold.ErrorCode, string> = {
   insufficientFunds: 'Dafür reicht dein Geld nicht.',
   notOwner: 'Das gehört dir nicht.',
   notAllowed: 'Das ist nach den Regeln nicht erlaubt.',
-  noSupply: 'Die Bank hat keine Häuser oder Hotels mehr.',
+  noSupply: 'Du hast keine Häuser oder Hotels mehr übrig.',
   unknownPlayer: 'Unbekannter Spieler.',
   notFound: 'Das Angebot gibt es nicht mehr.',
 };

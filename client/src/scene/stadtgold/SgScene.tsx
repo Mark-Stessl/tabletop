@@ -99,6 +99,8 @@ function SceneContent({
   insets,
   cameraView,
   cameraNonce,
+  cameraPlayer,
+  safeArea,
   introNonce = 0,
   cinematic,
   onReady,
@@ -212,6 +214,7 @@ function SceneContent({
   // follow camera: the active figure (it stays on the figure while a street is for sale too)
   const followPos = useMemo(() => () => (current ? (animator.motions.get(current)?.pos ?? null) : null), [animator, current]);
   const minePos = useMemo(() => () => (myId ? (animator.motions.get(myId)?.pos ?? null) : null), [animator, myId]);
+  const playerPos = useMemo(() => () => (cameraPlayer ? (animator.motions.get(cameraPlayer)?.pos ?? null) : null), [animator, cameraPlayer]);
   const moverPos = useMemo(
     () => () => {
       const pm = animator.pathMarks;
@@ -286,7 +289,7 @@ function SceneContent({
         onDicePose={onDicePose}
         subscribeDicePose={subscribeDicePose}
       />
-      <SgCamera azimuth={azimuth} insets={insets} room view={cameraView} viewNonce={cameraNonce} introNonce={introNonce} trayFocus={trayFocus} deckFocus={deckFocus} cinematic={cinematic} followPos={followPos} minePos={minePos} moverPos={moverPos} />
+      <SgCamera azimuth={azimuth} insets={insets} room view={cameraView} viewNonce={cameraNonce} introNonce={introNonce} trayFocus={trayFocus} deckFocus={deckFocus} cinematic={cinematic} followPos={followPos} minePos={minePos} playerPos={playerPos} moverPos={moverPos} safeArea={safeArea} />
     </>
   );
 }

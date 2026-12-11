@@ -1,4 +1,5 @@
-// Auction card for everyone: property, current high bid / bidder, quick bids, custom bid, pass.
+// Auction card for everyone: who sells what, current high bid / bidder, quick bids, custom bid, pass.
+// An owner auctions one of their properties; the others bid and the winner pays the seller.
 
 import { useEffect, useState } from 'react';
 import { motion } from 'motion/react';
@@ -21,6 +22,8 @@ export function AuctionPanel({ ctx, left = null }: { ctx: SgCtx; left?: number |
   const amIn = !!myId && a.participants.includes(myId);
   const iPassed = !!myId && a.passed.includes(myId);
   const iLead = a.highBidder === myId;
+  const seller = a.seller ?? null;
+  const iSell = !!myId && seller === myId;
 
   // a new high bid makes a typed amount stale only if it's now too low
   useEffect(() => {
@@ -54,7 +57,10 @@ export function AuctionPanel({ ctx, left = null }: { ctx: SgCtx; left?: number |
               {spaceName(board, a.space, lang)}
             </button>
           </h2>
-          {sp && <span className="muted small">Listenpreis {money(sp.price)}</span>}
+          <span className="muted small">
+            {seller ? (iSell ? 'Du bietest es an' : `${playerName(game, ctx.seats, seller)} bietet es an`) : 'Von der Bank'}
+            {sp && ` · Listenpreis ${money(sp.price)}`}
+          </span>
         </div>
       </header>
 
@@ -148,7 +154,9 @@ export function AuctionPanel({ ctx, left = null }: { ctx: SgCtx; left?: number |
           </div>
         </div>
       ) : (
-        <p className="muted small sg-auction__note">{amIn ? 'Du bist ausgestiegen.' : 'Du schaust zu.'}</p>
+        <p className="muted small sg-auction__note">
+          {iSell ? 'Du verkaufst – das Höchstgebot geht an dich. Ohne Gebot behältst du es.' : amIn ? 'Du bist ausgestiegen.' : 'Du schaust zu.'}
+        </p>
       )}
     </motion.section>
   );

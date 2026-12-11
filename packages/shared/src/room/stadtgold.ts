@@ -17,6 +17,7 @@ import {
   createGame,
   isError,
   mergeSettings,
+  migrateState,
   rollDice,
   timeoutAction,
   type Action,
@@ -113,9 +114,10 @@ export function sanitizeSettings(current: Settings, raw: unknown): Settings {
       const v = Math.round(num(h.auctionSeconds, 'Bietzeit'));
       house.auctionSeconds = v <= 0 ? 0 : clamp(v, 5, 60);
     }
-    // houses may always be built freely (no even-building rule); the old switch is gone
+    // houses may always be built freely (no even-building rule); the old switch is gone.
+    // optionalAuction is gone too: declining to buy never starts an auction (old values are ignored)
     house.freeBuilding = true;
-    for (const k of ['noBuildInJail', 'doubleGoOnLanding', 'noRentInJail', 'optionalAuction', 'rollForStart'] as const) {
+    for (const k of ['noBuildInJail', 'doubleGoOnLanding', 'noRentInJail', 'rollForStart'] as const) {
       if (h[k] === undefined) continue;
       if (typeof h[k] !== 'boolean') throw new RequestError('BAD_REQUEST', 'Hausregel ist ungültig.');
       house[k] = h[k] as boolean;
@@ -325,7 +327,7 @@ export class StadtgoldModule implements GameModule<SgRoom> {
       emptyTimer: null,
       seats: copy.sg.seats.map((s) => ({ ...s, connected: !!s.isBot })),
       settings: copy.sg.settings,
-      match: copy.sg.game,
+      match: copy.sg.game ? migrateState(copy.sg.game) : null,
       rng: this.deps.sgRng?.() ?? cryptoRng(),
       paused: true,
       turnTimer: null,

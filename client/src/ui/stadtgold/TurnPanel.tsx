@@ -197,18 +197,13 @@ export function TurnPanel({ ctx, dice, rolling, turnLeft, onOpenAssets, onRoll, 
                 Kaufen · {money(buySpace.price)}
                 <Kbd>Enter</Kbd>
               </Btn>
-              <Btn tone="auction" disabled={busy || !has('declineBuy')} onClick={() => press({ type: 'declineBuy' })}>
-                Versteigern
+              <Btn tone="skip" disabled={busy || !has('declineBuy')} onClick={() => press({ type: 'declineBuy' })}>
+                Nicht kaufen
               </Btn>
-              {has('skipBuy') && (
-                <Btn tone="skip" disabled={busy} onClick={() => press({ type: 'skipBuy' })}>
-                  Überspringen
-                </Btn>
-              )}
               <Btn tone="card" onClick={() => ctx.inspect(game.pendingBuy!)}>
                 Karte
               </Btn>
-              {!has('buy') && <p className="sg-turn__hint">Zu wenig Bargeld – nimm eine Hypothek auf oder lass versteigern.</p>}
+              {!has('buy') && <p className="sg-turn__hint">Zu wenig Bargeld – nimm eine Hypothek auf oder lass es bei der Bank.</p>}
             </>
           )}
 

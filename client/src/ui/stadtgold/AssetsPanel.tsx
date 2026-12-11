@@ -1,6 +1,7 @@
 // Finances of one player (mine by default): cash, net worth, jail cards and properties grouped by
-// colour, with build / sell / mortgage shortcuts on my own.
+// colour, with build / sell / mortgage / auction shortcuts on my own, and the player's own house/hotel supply.
 
+import { useEffect, useState } from 'react';
 import NumberFlow from '@number-flow/react';
 import { stadtgold } from '@tabletop/shared';
 import { play } from '../../audio/sound';
@@ -20,6 +21,8 @@ export function AssetsPanel({ ctx, playerId, onPickPlayer }: Props) {
   const mine = p.id === ctx.myId;
   const owned = stadtgold.ownedSpaces(game, p.id);
   const worth = stadtgold.netWorth(game, p.id);
+  const supply = stadtgold.supplyOf(game, p.id);
+  const { houseSupply, hotelSupply } = game.settings.official;
   const byGroup = groupOrder(board)
     .map((k) => ({ key: k, spaces: owned.filter((i) => groupKey(board, i) === k) }))
     .filter((g) => g.spaces.length);
@@ -61,6 +64,12 @@ export function AssetsPanel({ ctx, playerId, onPickPlayer }: Props) {
             <NumberFlow value={worth} locales="de-DE" suffix={` ${TALER}`} />
           </span>
         </div>
+        <div>
+          <span className="eyebrow">{mine ? 'Deine Gebäude übrig' : 'Gebäude übrig'}</span>
+          <span className="sg-assets__worth" title="Jeder Spieler hat einen eigenen Vorrat an Häusern und Hotels">
+            Häuser {supply.houses}/{houseSupply} · Hotels {supply.hotels}/{hotelSupply}
+          </span>
+        </div>
         {p.getOutCards.length > 0 && (
           <div>
             <span className="eyebrow">Freikarten</span>
@@ -90,6 +99,7 @@ export function AssetsPanel({ ctx, playerId, onPickPlayer }: Props) {
                     const sell = mine ? findLegal(legal, 'sellBuilding', { space: i }) : undefined;
                     const mortA = mine ? findLegal(legal, 'mortgage', { space: i }) : undefined;
                     const unm = mine ? findLegal(legal, 'unmortgage', { space: i }) : undefined;
+                    const auc = mine ? findLegal(legal, 'auctionProperty', { space: i }) : undefined;
                     const name = spaceName(board, i, lang);
                     return (
                       <li key={i} className="sg-asset" data-mortgaged={mort || undefined}>
@@ -120,6 +130,7 @@ export function AssetsPanel({ ctx, playerId, onPickPlayer }: Props) {
                                 Lösen
                               </button>
                             )}
+                            {auc && <AuctionButton name={name} disabled={busy} onConfirm={() => press(auc)} />}
                           </span>
                         )}
                       </li>
@@ -132,6 +143,33 @@ export function AssetsPanel({ ctx, playerId, onPickPlayer }: Props) {
         </ul>
       )}
     </div>
+  );
+}
+
+/** "Versteigern" needs a second tap within 3 s (it starts an auction for everyone at once). */
+function AuctionButton({ name, disabled, onConfirm }: { name: string; disabled: boolean; onConfirm: () => void }) {
+  const [armed, setArmed] = useState(false);
+  useEffect(() => {
+    if (!armed) return;
+    const t = setTimeout(() => setArmed(false), 3000);
+    return () => clearTimeout(t);
+  }, [armed]);
+  return (
+    <button
+      type="button"
+      className="sg-mini sg-mini--wide"
+      data-armed={armed || undefined}
+      disabled={disabled}
+      onClick={() => {
+        if (!armed) return setArmed(true);
+        setArmed(false);
+        onConfirm();
+      }}
+      aria-label={armed ? `${name} wirklich versteigern? Nochmal tippen` : `${name} versteigern: die anderen bieten, das Höchstgebot geht an dich`}
+      title={armed ? 'Nochmal tippen zum Versteigern' : 'Versteigern: die anderen bieten, das Höchstgebot geht an dich'}
+    >
+      {armed ? 'Sicher?' : 'Versteigern'}
+    </button>
   );
 }
 

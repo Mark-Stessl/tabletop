@@ -69,9 +69,6 @@ function smoothDamp(cur: THREE.Vector3, to: THREE.Vector3, vel: THREE.Vector3, t
 }
 /** character camera: polar angle of its view (radians from straight down) */
 const FOLLOW_POLAR = 0.95;
-/** card-deck close-up: this far out from the deck (on the side we looked from) and this high above it */
-const DECK_SHOT_OUT = 4.2;
-const DECK_SHOT_UP = 3.8;
 /** portrait follow: the view aims this share of the camera distance past the figure */
 const PORTRAIT_LEAD = 0.17;
 /** length of the opening flight over the city */
@@ -251,9 +248,25 @@ export interface SgCameraProps {
   moverPos?: () => THREE.Vector3 | null;
   /** follow walking figures automatically */
   autoZoom?: boolean;
+  /** 'player' view: the chosen player's figure */
+  playerPos?: () => THREE.Vector3 | null;
+  /** px of the screen covered by HUD panels at each edge (the top-down view fits the board into the rest) */
+  safeArea?: SafeArea;
 }
 
-export type CameraView = CameraPresetName | 'follow' | 'mine' | 'free';
+export type CameraView = CameraPresetName | 'follow' | 'mine' | 'player' | 'free';
+
+export interface SafeArea {
+  top: number;
+  right: number;
+  bottom: number;
+  left: number;
+}
+
+/** top-down view: angle from straight down (a hair off, so "up" on screen stays the far side) */
+const TOP_POLAR = 0.1;
+/** top-down view: the board's half size plus its rim and the figures standing on the edge */
+const TOP_EXT = B * 1.05;
 
 export function SgCamera({
   azimuth,
@@ -271,6 +284,8 @@ export function SgCamera({
   introNonce = 0,
   trayFocus = null,
   deckFocus,
+  playerPos,
+  safeArea,
 }: SgCameraProps) {
   const camera = useThree((s) => s.camera) as THREE.PerspectiveCamera;
   const size = useThree((s) => s.size);
@@ -326,7 +341,11 @@ export function SgCamera({
 
   // character / own-figure / free views own the camera: a HUD panel resizing on someone else's turn
   // must not refit (zoom out) the picture there
-  const tracking = view === 'follow' || view === 'mine' || view === 'free';
+  // (the top-down view refits itself, see below)
+  const tracking = view === 'follow' || view === 'mine' || view === 'player' || view === 'free' || view === 'topDown';
+  /** views that stay with one figure (the active one or a chosen player's) */
+  const charView = view === 'follow' || view === 'player';
+  const charPos = view === 'player' ? playerPos : followPos;
   const trackingRef = useRef(tracking);
   trackingRef.current = tracking;
   const resetKey = useRef('');
@@ -392,7 +411,7 @@ export function SgCamera({
     if (!room || !c || fly.current || freeView) return;
     // character camera: fixed generous limits, so moving on to another figure (another player's turn,
     // their dice) never pushes the camera out or tilts it
-    if (view === 'follow') {
+    if (charView) {
       c.minDistance = Math.min(c.minDistance, dist * 0.08);
       c.maxPolarAngle = Math.min(maxPolar, FOLLOW_POLAR + 0.12);
       // but never zoom out through the attic walls or roof (the fitted distance is large on a phone);
@@ -476,19 +495,63 @@ export function SgCamera({
     fly.current = { from: camera.position.clone(), to, tFrom: c.target.clone(), tTo, t: 0 };
     lastAngles.current.polar = NaN;
   };
+  /** straight down onto the board, the whole board (and the figures on its edge) inside the screen
+   * area the HUD leaves free: the distance is solved from the lens, the target shifted so the board's
+   * centre sits in the middle of that area */
+  const safeRef = useRef(safeArea);
+  safeRef.current = safeArea;
+  const geomRef = useRef({ W, H, offsetY, insTop: ins.top, insBottom: ins.bottom });
+  geomRef.current = { W, H, offsetY, insTop: ins.top, insBottom: ins.bottom };
+  const topDownPose = () => {
+    const g = geomRef.current;
+    const s = safeRef.current ?? { top: g.insTop, bottom: g.insBottom, left: 0, right: 0 };
+    const tv = Math.tan((camera.fov * Math.PI) / 360);
+    const halfW = Math.max(90, (g.W - s.left - s.right) / 2);
+    const halfH = Math.max(90, (g.H - s.top - s.bottom) / 2);
+    // the board turned by the seat's angle: its screen extent grows towards the diagonal
+    const ext = TOP_EXT * (Math.abs(Math.cos(azimuth)) + Math.abs(Math.sin(azimuth)));
+    const h = (ext * g.H) / (2 * tv * Math.min(halfW, halfH) * 0.96);
+    const wpp = (2 * h * tv) / g.H;
+    // the lens' centre shows at H/2 - offsetY; the board's centre should be the free area's middle
+    const dx = (s.left - s.right) / 2;
+    const dy = (s.top + g.H - s.bottom) / 2 - (g.H / 2 - g.offsetY);
+    const right = new THREE.Vector3(Math.cos(azimuth), 0, -Math.sin(azimuth));
+    const up = new THREE.Vector3(-Math.sin(azimuth), 0, -Math.cos(azimuth));
+    const tgt = new THREE.Vector3(0, TARGET_Y, 0).addScaledVector(right, -dx * wpp).addScaledVector(up, dy * wpp);
+    const dir = new THREE.Vector3(Math.sin(TOP_POLAR) * Math.sin(azimuth), Math.cos(TOP_POLAR), Math.sin(TOP_POLAR) * Math.cos(azimuth));
+    let d = h;
+    if (room) {
+      const [lo, hi] = atticRange(tgt, dir);
+      d = Math.min(Math.max(d, lo), hi);
+    }
+    return { position: tgt.clone().addScaledVector(dir, d), target: tgt };
+  };
   useEffect(() => {
     const c = controls.current;
     if (!view || !c || view === 'free') return;
-    if (view === 'follow' || view === 'mine') {
-      const p = view === 'mine' ? minePos?.() : followPos?.();
+    if (view === 'follow' || view === 'mine' || view === 'player') {
+      const p = view === 'mine' ? minePos?.() : view === 'player' ? playerPos?.() : followPos?.();
       const tTo = p ? new THREE.Vector3(p.x, TARGET_Y, p.z) : c.target.clone();
       startFly(followPose(tTo, camera.position.clone().sub(c.target)), tTo);
       return;
     }
-    const pose = cameraPresetPose(view, { azimuth, target, fitDist: dist, defaultPolar: Math.PI / 2 - elev, room });
+    const pose = view === 'topDown' ? topDownPose() : cameraPresetPose(view, { azimuth, target, fitDist: dist, defaultPolar: Math.PI / 2 - elev, room });
     startFly(pose.position, pose.target);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [view, viewNonce]);
+  // the top-down view refits when the screen or the HUD around it changes (a panel opens, a resize)
+  const safeKey = safeArea ? `${Math.round(safeArea.top)},${Math.round(safeArea.right)},${Math.round(safeArea.bottom)},${Math.round(safeArea.left)}` : '';
+  const firstSafe = useRef(true);
+  useEffect(() => {
+    if (firstSafe.current) {
+      firstSafe.current = false;
+      return;
+    }
+    if (view !== 'topDown' || shot.current || intro.current) return;
+    const pose = topDownPose();
+    startFly(pose.position, pose.target);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [safeKey, W, H]);
 
   // ---- free camera: a fly camera of its own (the orbit controls are off). Drag looks around, right
   // drag slides, WASD / arrows fly where you look, Q E / R F down / up, the wheel glides forward /
@@ -497,6 +560,8 @@ export function SgCamera({
   // the whole attic (walls, roof and lamps stop it) and look in any direction. ----
   const gl = useThree((s) => s.gl);
   const held = useRef(new Set<string>());
+  /** an automatic shot moved the free camera: re-read its angles before flying on */
+  const freeResync = useRef(false);
   const fr = useRef({
     yaw: 0,
     pitch: 0,
@@ -628,6 +693,22 @@ export function SgCamera({
     const c = controls.current;
     if (!freeView || !c) return;
     const st = fr.current;
+    // my card's top-down shot (and the glide back) has the camera: pick up from wherever it left it
+    if (shot.current || fly.current) {
+      freeResync.current = true;
+      return;
+    }
+    if (freeResync.current) {
+      freeResync.current = false;
+      const d = new THREE.Vector3();
+      camera.getWorldDirection(d);
+      st.yaw = st.goalYaw = Math.atan2(-d.x, -d.z);
+      st.pitch = st.goalPitch = Math.asin(THREE.MathUtils.clamp(d.y, -1, 1));
+      st.vel.set(0, 0, 0);
+      st.pan.set(0, 0);
+      st.wheel = 0;
+      st.glide = null;
+    }
     const dt = Math.min(0.05, rawDt);
     const h = held.current;
     // glide to a double-clicked spot: look there, ease the position in
@@ -783,19 +864,17 @@ export function SgCamera({
     }
     // never inside a house or tower, whatever moved the camera there (orbit, zoom, free flight)
     if (intro.current) return;
-    // my card is due: glide over to its deck (keeping the side we look from), stay there while it is
-    // pulled and read, then the shot ends and the camera glides back to the figure
-    const df = view !== 'free' ? (deckFocus?.() ?? null) : null;
+    // my card is due (I landed on a card field): glide to the top-down view, where the deck and the
+    // whole board are easy to click, stay there while the card is pulled and read, then glide back to
+    // the view from before (the free camera too: it picks up where it was)
+    const df = deckFocus?.() ?? null;
     const dk = df ? `${df.x.toFixed(2)},${df.z.toFixed(2)}` : '';
     if (dk !== deckKey.current) {
       if (deckKey.current && shot.current) (shot.current.until = 0), (shot.current.ms = 0);
       deckKey.current = dk;
       if (df) {
-        const tgt = new THREE.Vector3(df.x, df.y, df.z);
-        const side = camera.position.clone().sub(tgt).setY(0);
-        if (side.lengthSq() < 1e-4) side.set(-df.x, 0, -df.z);
-        side.normalize();
-        beginShot(tgt.clone().addScaledVector(side, DECK_SHOT_OUT).setY(df.y + DECK_SHOT_UP), tgt, 1e9);
+        const pose = topDownPose();
+        beginShot(pose.position, pose.target, 1e9);
       }
     }
     const sh = shot.current;
@@ -812,16 +891,21 @@ export function SgCamera({
         if (!fly.current) {
           camera.position.copy(sh.pos);
           c2.target.copy(sh.target);
+          // the orbit controls are off in free mode: aim by hand
+          if (freeView) camera.lookAt(c2.target);
           return;
         }
       } else {
         shot.current = null;
-        if (sh.back && view !== 'free') {
-          if (view === 'follow') {
-            const p = followPos?.();
+        if (sh.back) {
+          if (charView) {
+            const p = charPos?.();
             const tt = p ? new THREE.Vector3(p.x, TARGET_Y, p.z) : sh.back.target;
             // back to the character distance, not to the far pose the shot started from
             startFly(followPose(tt, sh.back.pos.clone().sub(sh.back.target)), tt);
+          } else if (view === 'topDown') {
+            const pose = topDownPose();
+            startFly(pose.position, pose.target);
           } else startFly(sh.back.pos, sh.back.target);
         }
       }
@@ -837,12 +921,13 @@ export function SgCamera({
       const e = f.t * f.t * (3 - 2 * f.t);
       camera.position.lerpVectors(f.from, f.to, e);
       c.target.lerpVectors(f.tFrom, f.tTo, e);
+      if (freeView) camera.lookAt(c.target);
       if (f.t >= 1) fly.current = null;
       return;
     }
-    // while a figure walks (not in free mode): glide closer and keep it in the middle
-    const mover = view !== 'free' && autoZoom ? moverPos?.() : null;
-    const track = mover ?? (view === 'follow' ? followPos?.() : null);
+    // while a figure walks (not in free mode, not from above): glide closer and keep it in the middle
+    const mover = view !== 'free' && view !== 'topDown' && autoZoom ? moverPos?.() : null;
+    const track = mover ?? (charView ? charPos?.() : null);
     if (mover && !beforeZoom.current) beforeZoom.current = { pos: camera.position.clone(), target: c.target.clone(), minD: c.minDistance };
     if (track) {
       // soft, unhurried follow: a damped spring glides the view after the figure (no jolts on its hops)
@@ -877,7 +962,7 @@ export function SgCamera({
       beforeZoom.current = null;
       c.minDistance = Math.min(b.minD, c.getDistance());
       // the character camera stays close; the other views fly back to where they were
-      if (view !== 'follow') startFly(b.pos, b.target);
+      if (!charView) startFly(b.pos, b.target);
     }
   });
 
@@ -897,7 +982,7 @@ export function SgCamera({
       zoomSpeed={0.6}
       minPolarAngle={minPolar}
       maxPolarAngle={maxPolar}
-      minDistance={freeView ? FLY_D * 0.5 : view === 'follow' ? dist * 0.08 : dist * zoom[0]}
+      minDistance={freeView ? FLY_D * 0.5 : charView ? dist * 0.08 : dist * zoom[0]}
       maxDistance={dist * zoom[1]}
       autoRotate={autoRotate || cinematic}
       autoRotateSpeed={autoRotate ? 0.35 : 0.22}

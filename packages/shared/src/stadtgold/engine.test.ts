@@ -7,6 +7,7 @@ import {
   createRng,
   legalActions,
   mergeSettings,
+  migrateState,
   netWorth,
   rentFor,
   rollDice,
@@ -87,8 +88,7 @@ describe('settings, rng, createGame', () => {
   it('creates a conserving initial state', () => {
     const s = newGame(4, { house: { startingMoney: 1000 } });
     expect(s.players.map((p) => p.cash)).toEqual([1000, 1000, 1000, 1000]);
-    expect(s.housesLeft).toBe(32);
-    expect(s.hotelsLeft).toBe(12);
+    for (const p of s.players) expect(s.supply[p.id]).toEqual({ houses: 32, hotels: 12 });
     expect(s.phase).toBe('awaitRoll');
     expect(s.current).toBe('p1');
     checkInvariants(s);
@@ -234,58 +234,132 @@ describe('movement and buying', () => {
   });
 });
 
-describe('auctions', () => {
+describe('declining and owner auctions', () => {
   const landed = () => act(newGame(3), 'p1', { type: 'roll' }, [1, 2]).state;
-  it('declining starts an auction among everyone incl. the decliner; bids and winner pays', () => {
-    let r = act(landed(), 'p1', { type: 'declineBuy' });
+  /** p1 owns Brunnenweg (3), start of p1's turn */
+  const owned = (n = 3) => give(newGame(n), 'p1', [3]);
+  it('declining leaves the property with the bank and starts no auction (skipBuy is the same)', () => {
+    for (const type of ['declineBuy', 'skipBuy'] as const) {
+      const r = act(landed(), 'p1', { type });
+      expect(r.state.auction).toBeNull();
+      expect(r.state.owners[3]).toBeNull();
+      expect(find(r.events, 'auctionStarted')).toHaveLength(0);
+      expect(find(r.events, 'buySkipped')[0]).toMatchObject({ player: 'p1', space: 3 });
+      expect(r.state.phase).toBe('awaitEndTurn');
+      checkInvariants(r.state);
+    }
+  });
+  it('owner auction: the others bid, the winner pays the seller, the turn goes on where it was', () => {
+    let r = act(owned(), 'p1', { type: 'auctionProperty', space: 3 });
     expect(r.state.phase).toBe('auction');
-    expect(r.state.auction!.participants).toEqual(['p1', 'p2', 'p3']);
+    expect(r.state.auction).toMatchObject({ space: 3, seller: 'p1', resume: 'awaitRoll', participants: ['p2', 'p3'] });
+    expect(find(r.events, 'auctionStarted')[0]).toMatchObject({ space: 3, seller: 'p1', participants: ['p2', 'p3'] });
     let s = act(r.state, 'p2', { type: 'bid', amount: 10 }).state;
-    expect(actErr(s, 'p1', { type: 'bid', amount: 10 }).error).toBe('invalid'); // must exceed
-    expect(actErr(s, 'p1', { type: 'bid', amount: 5000 }).error).toBe('insufficientFunds');
+    expect(actErr(s, 'p3', { type: 'bid', amount: 10 }).error).toBe('invalid'); // must exceed
+    expect(actErr(s, 'p3', { type: 'bid', amount: 5000 }).error).toBe('insufficientFunds');
     expect(actErr(s, 'p2', { type: 'bid', amount: 20 }).error).toBe('notAllowed'); // high bidder
     expect(actErr(s, 'p2', { type: 'passAuction' }).error).toBe('notAllowed');
-    s = act(s, 'p1', { type: 'bid', amount: 11 }).state; // decliner may bid, +1 increments are fine
-    s = act(s, 'p3', { type: 'passAuction' }).state;
+    s = act(s, 'p3', { type: 'bid', amount: 11 }).state;
     r = act(s, 'p2', { type: 'passAuction' });
-    expect(find(r.events, 'auctionWon')[0]).toMatchObject({ player: 'p1', price: 11, space: 3 });
-    expect(r.state.owners[3]).toBe('p1');
-    expect(pl(r.state, 'p1').cash).toBe(1489);
-    expect(r.state.phase).toBe('awaitEndTurn');
+    expect(find(r.events, 'auctionWon')[0]).toMatchObject({ player: 'p3', price: 11, space: 3, seller: 'p1' });
+    expect(find(r.events, 'paid')[0]).toMatchObject({ from: 'p3', to: 'p1', amount: 11, reason: 'auction' });
+    expect(r.state.owners[3]).toBe('p3');
+    expect(pl(r.state, 'p1').cash).toBe(1511);
+    expect(pl(r.state, 'p3').cash).toBe(1489);
     expect(r.state.auction).toBeNull();
+    expect(r.state.phase).toBe('awaitRoll'); // p1 has not rolled yet
+    expect(r.state.current).toBe('p1');
     checkInvariants(r.state);
   });
-  it('stays with the bank when nobody bids', () => {
-    let s = act(landed(), 'p1', { type: 'declineBuy' }).state;
-    s = act(s, 'p1', { type: 'passAuction' }).state;
+  it('the owner cannot bid or pass; with no bids the property stays with the owner', () => {
+    let s = act(owned(), 'p1', { type: 'auctionProperty', space: 3 }).state;
+    expect(actErr(s, 'p1', { type: 'bid', amount: 10 }).error).toBe('notAllowed');
+    expect(actErr(s, 'p1', { type: 'passAuction' }).error).toBe('notAllowed');
+    expect(legalActions(s, 'p1')).toEqual([]);
     s = act(s, 'p2', { type: 'passAuction' }).state;
     const r = act(s, 'p3', { type: 'passAuction' });
-    expect(find(r.events, 'auctionNoSale')).toHaveLength(1);
-    expect(r.state.owners[3]).toBeNull();
-    expect(r.state.phase).toBe('awaitEndTurn');
+    expect(find(r.events, 'auctionNoSale')[0]).toMatchObject({ space: 3, seller: 'p1' });
+    expect(r.state.owners[3]).toBe('p1');
+    expect(r.state.players.map((p) => p.cash)).toEqual([1500, 1500, 1500]);
+    expect(r.state.phase).toBe('awaitRoll');
+    checkInvariants(r.state);
+  });
+  it('is refused for mortgaged property, a built group, foreign property, outside your turn or mid-resolution', () => {
+    expect(actErr(edit(owned(), (c) => (c.mortgaged[3] = true)), 'p1', { type: 'auctionProperty', space: 3 }).error).toBe('notAllowed');
+    const built = edit(give(newGame(), 'p1', GROUP_MOSS), (c) => (c.buildings[1] = 1));
+    expect(actErr(built, 'p1', { type: 'auctionProperty', space: 3 }).error).toBe('notAllowed');
+    expect(actErr(owned(), 'p1', { type: 'auctionProperty', space: 5 }).error).toBe('notOwner');
+    expect(actErr(owned(), 'p1', { type: 'auctionProperty', space: 0 }).error).toBe('invalid');
+    expect(actErr(owned(), 'p1', { type: 'auctionProperty', space: 99 }).error).toBe('invalid');
+    expect(actErr(owned(), 'p2', { type: 'auctionProperty', space: 3 }).error).toBe('notYourTurn');
+    const buying = act(owned(), 'p1', { type: 'roll' }, [2, 4]).state; // lands on 6, unowned
+    expect(buying.phase).toBe('awaitBuyDecision');
+    expect(actErr(buying, 'p1', { type: 'auctionProperty', space: 3 }).error).toBe('wrongPhase');
+    const running = act(give(owned(), 'p1', [5]), 'p1', { type: 'auctionProperty', space: 3 }).state;
+    expect(actErr(running, 'p1', { type: 'auctionProperty', space: 5 }).error).toBe('wrongPhase');
+    expect(legalActions(owned(), 'p1')).toContainEqual({ type: 'auctionProperty', space: 3 });
   });
   it('auto-passes players who cannot outbid and ends the auction', () => {
-    let s = act(landed(), 'p1', { type: 'declineBuy' }).state;
-    s = edit(s, (c) => {
+    let s = edit(owned(), (c) => {
       pl(c, 'p3').cash = 5;
     });
-    s = act(s, 'p2', { type: 'bid', amount: 50 }).state;
-    const r = act(s, 'p1', { type: 'bid', amount: 60 }); // p3 (cash 5) and p2 ... p2 can still outbid
-    expect(r.state.phase).toBe('auction');
-    expect(r.state.auction!.passed).toContain('p3');
-    const r2 = act(r.state, 'p2', { type: 'bid', amount: 1500 });
-    expect(find(r2.events, 'auctionPassed').some((e) => e.player === 'p1' && e.auto)).toBe(true);
-    expect(r2.state.owners[3]).toBe('p2');
-    expect(pl(r2.state, 'p2').cash).toBe(0);
-    checkInvariants(r2.state);
+    s = act(s, 'p1', { type: 'auctionProperty', space: 3 }).state;
+    const r = act(s, 'p2', { type: 'bid', amount: 50 });
+    expect(find(r.events, 'auctionPassed').some((e) => e.player === 'p3' && e.auto)).toBe(true);
+    expect(r.state.owners[3]).toBe('p2');
+    expect(pl(r.state, 'p1').cash).toBe(1550);
+    checkInvariants(r.state);
   });
   it('blocks management and trades during an auction', () => {
-    const s = act(landed(), 'p1', { type: 'declineBuy' }).state;
-    expect(actErr(s, 'p1', { type: 'endTurn' }).error).toBe('wrongPhase');
-    expect(actErr(s, 'p1', { type: 'build', space: 1 }).error).toBe('wrongPhase');
+    const s = act(owned(), 'p1', { type: 'auctionProperty', space: 3 }).state;
+    expect(actErr(s, 'p1', { type: 'roll' }).error).toBe('wrongPhase');
+    expect(actErr(s, 'p1', { type: 'mortgage', space: 3 }).error).toBe('wrongPhase');
     expect(
       actErr(s, 'p1', { type: 'proposeTrade', to: 'p2', give: { cash: 1, spaces: [], jailCards: 0 }, get: { cash: 0, spaces: [], jailCards: 0 } }).error,
     ).toBe('wrongPhase');
+  });
+  it('works after the roll and while raising funds (the debt stays)', () => {
+    const end = act(act(owned(), 'p1', { type: 'roll' }, [2, 4]).state, 'p1', { type: 'declineBuy' }).state;
+    expect(end.phase).toBe('awaitEndTurn');
+    let s = act(end, 'p1', { type: 'auctionProperty', space: 3 }).state;
+    s = act(s, 'p2', { type: 'bid', amount: 40 }).state;
+    s = act(s, 'p3', { type: 'passAuction' }).state;
+    expect(s.phase).toBe('awaitEndTurn');
+    expect(s.owners[3]).toBe('p2');
+    const debt = edit(owned(), (c) => {
+      c.phase = 'raiseFunds';
+      pl(c, 'p1').cash = 10;
+      c.debt = { debtor: 'p1', amount: 50, payees: [{ to: 'bank', amount: 50 }], reason: 'tax', after: null };
+    });
+    let d = act(debt, 'p1', { type: 'auctionProperty', space: 3 }).state;
+    d = act(d, 'p2', { type: 'bid', amount: 45 }).state;
+    d = act(d, 'p3', { type: 'passAuction' }).state;
+    expect(d.phase).toBe('raiseFunds');
+    expect(pl(d, 'p1').cash).toBe(55);
+    d = act(d, 'p1', { type: 'payDebt' }).state;
+    expect(d.phase).toBe('awaitEndTurn');
+    checkInvariants(d);
+  });
+  it('a two-player owner auction has a single bidder who wins at once', () => {
+    const s = act(owned(2), 'p1', { type: 'auctionProperty', space: 3 }).state;
+    expect(s.auction!.participants).toEqual(['p2']);
+    const r = act(s, 'p2', { type: 'bid', amount: 1 });
+    expect(r.state.owners[3]).toBe('p2');
+    expect(r.state.phase).toBe('awaitRoll');
+  });
+  it('an old bank auction (no seller) from a saved game still finishes: paid to the bank', () => {
+    const old = edit(landed(), (c) => {
+      c.pendingBuy = null;
+      c.phase = 'auction';
+      c.auction = { space: 3, currentBid: 0, highBidder: null, passed: [], participants: ['p1', 'p2', 'p3'] };
+    });
+    let s = act(old, 'p2', { type: 'bid', amount: 20 }).state;
+    s = act(s, 'p1', { type: 'passAuction' }).state;
+    const r = act(s, 'p3', { type: 'passAuction' });
+    expect(find(r.events, 'paid')[0]).toMatchObject({ from: 'p2', to: 'bank', amount: 20 });
+    expect(r.state.owners[3]).toBe('p2');
+    expect(r.state.phase).toBe('awaitEndTurn');
+    checkInvariants(r.state);
   });
 });
 
@@ -549,7 +623,7 @@ describe('building', () => {
     let s = sky((c) => (c.settings.house.freeBuilding = true));
     for (let i = 0; i < 5; i++) s = act(s, 'p1', { type: 'build', space: 6 }).state;
     expect([s.buildings[6], s.buildings[8], s.buildings[9]]).toEqual([5, 0, 0]);
-    expect(s.hotelsLeft).toBe(11);
+    expect(s.supply.p1!.hotels).toBe(11);
     s = act(s, 'p1', { type: 'build', space: 9 }).state;
     s = act(s, 'p1', { type: 'sellBuilding', space: 9 }).state;
     expect(s.buildings[9]).toBe(0);
@@ -565,7 +639,7 @@ describe('building', () => {
   it('classic rules: enforces the even-building rule for building and selling', () => {
     let s = act(sky((c) => (c.settings.house.freeBuilding = false)), 'p1', { type: 'build', space: 6 }).state;
     expect(s.buildings[6]).toBe(1);
-    expect(s.housesLeft).toBe(31);
+    expect(s.supply.p1!.houses).toBe(31);
     expect(pl(s, 'p1').cash).toBe(1450);
     expect(actErr(s, 'p1', { type: 'build', space: 6 }).error).toBe('notAllowed');
     s = act(s, 'p1', { type: 'build', space: 8 }).state;
@@ -574,59 +648,89 @@ describe('building', () => {
     expect(actErr(s, 'p1', { type: 'sellBuilding', space: 8 }).error).toBe('notAllowed');
     const r = act(s, 'p1', { type: 'sellBuilding', space: 6 });
     expect(pl(r.state, 'p1').cash).toBe(pl(s, 'p1').cash + 25);
-    expect(r.state.housesLeft).toBe(s.housesLeft + 1);
+    expect(r.state.supply.p1!.houses).toBe(s.supply.p1!.houses + 1);
     expect(find(r.events, 'soldBuilding')[0]).toMatchObject({ level: 1, proceeds: 25 });
     checkInvariants(r.state);
   });
   it('housing shortage blocks building', () => {
-    const s = sky((c) => (c.housesLeft = 1));
+    const s = sky((c) => (c.supply.p1!.houses = 1));
     const r = act(s, 'p1', { type: 'build', space: 6 });
-    expect(r.state.housesLeft).toBe(0);
+    expect(r.state.supply.p1!.houses).toBe(0);
     expect(actErr(r.state, 'p1', { type: 'build', space: 8 }).error).toBe('noSupply');
   });
   it('hotel replaces four houses (returned to the bank) and needs a hotel in supply', () => {
     const s = sky((c) => {
       for (const i of GROUP_SKY) c.buildings[i] = 4;
-      c.housesLeft = 32 - 12;
     });
     const r = act(s, 'p1', { type: 'build', space: 6 });
     expect(r.state.buildings[6]).toBe(5);
-    expect(r.state.housesLeft).toBe(24);
-    expect(r.state.hotelsLeft).toBe(11);
+    expect(r.state.supply.p1).toEqual({ houses: 24, hotels: 11 });
     checkInvariants(r.state);
-    expect(actErr(edit(s, (c) => (c.hotelsLeft = 0)), 'p1', { type: 'build', space: 6 }).error).toBe('noSupply');
+    expect(actErr(edit(s, (c) => (c.supply.p1!.hotels = 0)), 'p1', { type: 'build', space: 6 }).error).toBe('noSupply');
   });
   it('selling a hotel returns it and takes 4 houses from the bank', () => {
     const s = sky((c) => {
       for (const i of GROUP_SKY) c.buildings[i] = 5;
-      c.housesLeft = 32;
-      c.hotelsLeft = 12 - 3;
     });
     const r = act(s, 'p1', { type: 'sellBuilding', space: 6 });
     expect(r.state.buildings[6]).toBe(4);
-    expect(r.state.housesLeft).toBe(28);
-    expect(r.state.hotelsLeft).toBe(10);
+    expect(r.state.supply.p1).toEqual({ houses: 28, hotels: 10 });
     checkInvariants(r.state);
   });
   it('selling a hotel during a house shortage downgrades only as far as houses are available', () => {
     const s = sky((c) => {
       for (const i of GROUP_SKY) c.buildings[i] = 5;
-      c.housesLeft = 2;
-      c.hotelsLeft = 9;
+      c.supply.p1 = { houses: 2, hotels: 9 };
     });
     const r = act(s, 'p1', { type: 'sellBuilding', space: 6 });
     expect(r.state.buildings[6]).toBe(2);
-    expect(r.state.housesLeft).toBe(0);
-    expect(r.state.hotelsLeft).toBe(10);
+    expect(r.state.supply.p1).toEqual({ houses: 0, hotels: 10 });
     expect(find(r.events, 'soldBuilding')[0]).toMatchObject({ level: 2, levelsSold: 3, proceeds: 75 });
     expect(pl(r.state, 'p1').cash).toBe(1575);
     const none = act(sky((c) => {
       for (const i of GROUP_SKY) c.buildings[i] = 5;
-      c.housesLeft = 0;
-      c.hotelsLeft = 9;
+      c.supply.p1 = { houses: 0, hotels: 9 };
     }), 'p1', { type: 'sellBuilding', space: 6 });
     expect(none.state.buildings[6]).toBe(0);
     expect(pl(none.state, 'p1').cash).toBe(1500 + 125);
+  });
+  it('every player has an own supply: one player running out does not stop another', () => {
+    const base = give(give(newGame(), 'p1', GROUP_SKY), 'p2', GROUP_MOSS);
+    const out = (c: State) => (c.supply.p1 = { houses: 0, hotels: 12 });
+    expect(actErr(edit(base, out), 'p1', { type: 'build', space: 6 }).error).toBe('noSupply');
+    const s = edit(turnOf(base, 'p2'), out);
+    const r = act(s, 'p2', { type: 'build', space: 3 });
+    expect(r.state.supply.p2).toEqual({ houses: 31, hotels: 12 });
+    expect(r.state.supply.p1).toEqual({ houses: 0, hotels: 12 });
+  });
+  it('the per-player supply follows the settings (32 / 12 each by default)', () => {
+    const s = newGame(2, { official: { houseSupply: 3, hotelSupply: 1 } });
+    expect(s.supply).toEqual({ p1: { houses: 3, hotels: 1 }, p2: { houses: 3, hotels: 1 } });
+    let b = give(s, 'p1', GROUP_MOSS);
+    for (let i = 0; i < 3; i++) b = act(b, 'p1', { type: 'build', space: 1 }).state;
+    expect(actErr(b, 'p1', { type: 'build', space: 3 }).error).toBe('noSupply');
+    expect(actErr(b, 'p1', { type: 'build', space: 1 }).error).toBe('noSupply');
+    expect(b.supply.p2).toEqual({ houses: 3, hotels: 1 });
+  });
+  it('migrates an old save with one shared supply to a per-player supply', () => {
+    const s = edit(give(give(newGame(), 'p1', GROUP_SKY), 'p2', GROUP_MOSS), (c) => {
+      c.buildings[6] = 5;
+      c.buildings[8] = 2;
+      c.buildings[1] = 3;
+    });
+    const old = structuredClone(s) as State & { housesLeft?: number; hotelsLeft?: number };
+    delete (old as Partial<State>).supply;
+    old.housesLeft = 32 - 5;
+    old.hotelsLeft = 11;
+    const m = migrateState(old as State);
+    expect(m.supply).toEqual({ p1: { houses: 30, hotels: 11 }, p2: { houses: 29, hotels: 12 }, p3: { houses: 32, hotels: 12 } });
+    expect('housesLeft' in m).toBe(false);
+    checkInvariants(m);
+    // the engine migrates on its own, too
+    const r = act(old as State, 'p1', { type: 'build', space: 8 });
+    expect(r.state.supply.p1).toEqual({ houses: 29, hotels: 11 });
+    checkInvariants(r.state);
+    expect(migrateState(r.state)).toBe(r.state);
   });
   it('is not possible mid-resolution or when a group member is mortgaged', () => {
     const rolled = edit(act(sky(), 'p1', { type: 'roll' }, [1, 2]).state, () => {});
@@ -652,7 +756,6 @@ describe('mortgages', () => {
       c.buildings[8] = 1;
       c.buildings[6] = 1;
       c.buildings[9] = 1;
-      c.housesLeft -= 3;
     });
     expect(actErr(built, 'p1', { type: 'mortgage', space: 6 }).error).toBe('notAllowed');
     expect(actErr(s, 'p2', { type: 'mortgage', space: 6 }).error).toBe('notYourTurn');
@@ -806,7 +909,6 @@ describe('debts and bankruptcy', () => {
   it('selling buildings in raiseFunds', () => {
     const s = edit(give(newGame(), 'p1', GROUP_SKY), (c) => {
       for (const i of GROUP_SKY) c.buildings[i] = 1;
-      c.housesLeft = 29;
       pl(c, 'p1').cash = 100;
     });
     let r = act(turnOf(s, 'p1', 0), 'p1', { type: 'roll' }, [1, 3]);
@@ -823,12 +925,9 @@ describe('debts and bankruptcy', () => {
     const s = edit(give(give(newGame(), 'p1', [6, 11, 13, 14]), 'p2', [37, 39]), (c) => {
       c.mortgaged[6] = true;
       for (const i of [11, 13, 14]) c.buildings[i] = 1;
-      c.housesLeft = 29;
       for (const i of [37, 39]) c.buildings[i] = 0;
       c.buildings[39] = 5;
       c.buildings[37] = 4;
-      c.housesLeft -= 4;
-      c.hotelsLeft = 11;
       pl(c, 'p1').cash = 10;
       pl(c, 'p1').getOutCards = ['community'];
       c.decks.community.draw = c.decks.community.draw.filter((x) => x !== 'co05');
@@ -889,21 +988,6 @@ describe('debts and bankruptcy', () => {
   });
 });
 
-describe('house rule optionalAuction', () => {
-  it('skipping leaves the property unowned without an auction; classic rules forbid it', () => {
-    const s = act(newGame(), 'p1', { type: 'roll' }, [1, 2]).state;
-    expect(s.phase).toBe('awaitBuyDecision');
-    const r = act(s, 'p1', { type: 'skipBuy' });
-    expect(r.state.auction).toBeNull();
-    expect(r.state.owners[3]).toBeNull();
-    expect(find(r.events, 'buySkipped')[0]).toMatchObject({ player: 'p1', space: 3 });
-    expect(r.state.phase).toBe('awaitEndTurn');
-    const classic = act(newGame(3, { house: { optionalAuction: false } }), 'p1', { type: 'roll' }, [1, 2]).state;
-    expect(actErr(classic, 'p1', { type: 'skipBuy' }).error).toBe('notAllowed');
-    expect(timeoutAction(s)!.action.type).toBe('skipBuy');
-  });
-});
-
 describe('time limits and timers', () => {
   it('timeUp ends the game with the richest player winning, only when time is up', () => {
     const s = edit(give(newGame(3, { house: { timeLimitMinutes: 10 } }, 1, 1000), 'p2', [39, 37]), () => {});
@@ -916,15 +1000,15 @@ describe('time limits and timers', () => {
     expect(find(r.events, 'gameOver')[0]!.ranking[0]).toMatchObject({ player: 'p2', netWorth: 1500 + 750 });
   });
   it('turn deadline follows `now`; timeoutAction picks the safe default per phase', () => {
-    let s = newGame(3, { house: { turnTimerSeconds: 30, optionalAuction: false } }, 1, 1000);
+    let s = give(newGame(3, { house: { turnTimerSeconds: 30 } }, 1, 1000), 'p1', [1]);
     expect(s.turnDeadline).toBe(31_000);
     const r = applyAction(s, 'p1', { type: 'roll', seq: 0 }, scriptedRng([1, 2]), 5000);
     if ('error' in r) throw new Error(r.message);
     expect(r.state.turnDeadline).toBe(35_000);
     expect(timeoutAction(s)).toEqual({ playerId: 'p1', action: { type: 'roll' } });
     expect(timeoutAction(r.state)).toEqual({ playerId: 'p1', action: { type: 'declineBuy' } });
-    const a = act(r.state, 'p1', { type: 'declineBuy' }).state;
-    expect(timeoutAction(a)).toEqual({ playerId: 'p1', action: { type: 'passAuction' } });
+    const a = act(act(r.state, 'p1', { type: 'declineBuy' }).state, 'p1', { type: 'auctionProperty', space: 1 }).state;
+    expect(timeoutAction(a)).toEqual({ playerId: 'p2', action: { type: 'passAuction' } });
     s = edit(newGame(), (c) => {
       c.phase = 'awaitEndTurn';
     });
@@ -939,11 +1023,9 @@ describe('time limits and timers', () => {
     expect(newGame().turnDeadline).toBeNull();
   });
   it('auctions run on their own bid clock, restarted by every bid', () => {
-    const s = newGame(3, { house: { auctionSeconds: 10 } }, 1, 1000);
+    const s = give(newGame(3, { house: { auctionSeconds: 10 } }, 1, 1000), 'p1', [3]);
     expect(s.turnDeadline).toBeNull(); // no turn timer outside auctions
-    const r = applyAction(s, 'p1', { type: 'roll', seq: 0 }, scriptedRng([1, 2]), 2000);
-    if ('error' in r) throw new Error(r.message);
-    const a = applyAction(r.state, 'p1', { type: 'declineBuy', seq: r.state.seq }, scriptedRng([]), 3000);
+    const a = applyAction(s, 'p1', { type: 'auctionProperty', space: 3, seq: s.seq }, scriptedRng([]), 3000);
     if ('error' in a) throw new Error(a.message);
     expect(a.state.phase).toBe('auction');
     expect(a.state.turnDeadline).toBe(13_000);
@@ -953,8 +1035,9 @@ describe('time limits and timers', () => {
     // when it runs out, everyone but the leader passes (the room applies timeoutAction in a loop)
     let t = b.state;
     for (let i = 0; i < 5 && t.phase === 'auction'; i++) t = act(t, timeoutAction(t)!.playerId, timeoutAction(t)!.action).state;
-    expect(t.phase).not.toBe('auction');
-    expect(t.owners[SPACE.MUEHLBACH] ?? t.owners[3]).toBe('p2');
+    expect(t.phase).toBe('awaitRoll');
+    expect(t.owners[3]).toBe('p2');
+    expect(t.turnDeadline).toBeNull(); // back to the (switched off) turn timer
   });
   it('the timeout actions are actually legal', () => {
     let s = newGame(3, { house: { turnTimerSeconds: 30 } });
@@ -981,8 +1064,8 @@ describe('legalActions', () => {
     expect(legalActions(s, 'p1').map((a) => a.type)).toEqual(['roll']);
     expect(legalActions(s, 'p2')).toEqual([]);
     const buy = act(s, 'p1', { type: 'roll' }, [1, 2]).state;
-    expect(legalActions(buy, 'p1').map((a) => a.type).sort()).toEqual(['buy', 'declineBuy', 'skipBuy']);
-    const auction = act(buy, 'p1', { type: 'declineBuy' }).state;
+    expect(legalActions(buy, 'p1').map((a) => a.type).sort()).toEqual(['buy', 'declineBuy']);
+    const auction = act(give(s, 'p1', [1]), 'p1', { type: 'auctionProperty', space: 1 }).state;
     const l = legalActions(auction, 'p2');
     expect(l.map((a) => a.type).sort()).toEqual(['bid', 'passAuction']);
     expect(l.find((a) => a.type === 'bid')).toMatchObject({ amount: 1, maxAmount: 1500 });

@@ -833,7 +833,7 @@ def s09_markt():
         S.box(0, -0.006, FL * 1.6, L + 0.02, 0.014, 0.014, C['stone'])
         PT.box(0, -0.012, FL * 1.6 + 0.12, 0.4, 0.006, 0.04, C['greenD'])
         text('MARKTHALLE', 0, -0.016, FL * 1.6 + 0.128, 0.026, C['gold'])
-    G.cyl(-L / 2, y0 + Dh / 2, FL * 1.6, Dh / 2, L, C['glassL'], seg=24, ry=math.pi / 2)
+    G.cyl(-L / 2 + 0.003, y0 + Dh / 2, FL * 1.6, Dh / 2, L - 0.006, C['glassL'], seg=24, ry=math.pi / 2)   # ends just inside the brick gables (no z-fighting)
     for k in range(9): MT.cyl(-L / 2 + k * L / 8, y0 + Dh / 2, FL * 1.6, Dh / 2 + 0.004, 0.012, C['greenD'], seg=24, ry=math.pi / 2)
     S.box(0, y0 + Dh / 2, FL * 1.6 - 0.004, L, Dh, 0.004, C['brick'])
     # stalls on the pavement, two rows
@@ -978,7 +978,7 @@ def s19_apotheke():
     gz_house(-0.36, 0.84, 5, C['plasterW'], shops=[(-0.16, 0.36, C['woodD'], None, None, 'APOTHEKE'), (0.24, 0.22, C['navy'], C['canvasN'], None, None)])
     with face(-0.36 - 0.16 + 0.24, 0.56 - 0.04):
         MT.box(0, 0, FL * 1.0, 0.004, 0.04, 0.004, C['iron'])
-        GW.box(0, -0.03, FL * 0.95, 0.012, 0.05, 0.05, C['leaf2']); GW.box(0, -0.03, FL * 0.95 + 0.016, 0.012, 0.018, 0.018, C['white'])
+        GW.box(0, -0.03, FL * 0.95, 0.012, 0.05, 0.05, C['leaf2']); GW.box(0, -0.03, FL * 0.95 + 0.016, 0.016, 0.018, 0.018, C['white'])   # cross stands proud of the sign (no shared faces)
     with face(0.45, 0.6):
         P.box(0, 0.35, 0, 0.6, 0.7, FL * 6.2, C['white'])
         for f in range(1, 6):
