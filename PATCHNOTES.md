@@ -1,5 +1,7 @@
 # Patch notes
 
+- `v1.38.1` · 2026-12-11 · **Neu** · Mensch ärgere dich nicht: Ansicht „Von oben“ (T) · Stadtgold: Draufsicht zeigt genau die Brettmitte, das Regelbuch steht links und hat eigenen Scrollbalken und Schließen-Knopf im Spielstil
+
 - `v1.38.0` · 2026-12-11 · Stadtgold: **Neu** · Regelbuch („Regeln“), Ansicht „Von oben“ (T) und Kamera auf jede Figur, die Karte fliegt bei Karten-Feldern automatisch von oben und zurück, Geld-Schild/„Landet hier“/Kamera-Hilfe überdecken kein Fenster mehr · Kein automatisches Versteigern mehr; eigene Grundstücke lassen sich versteigern (Erlös an den Verkäufer) · Häuser und Hotels: jeder Spieler hat seinen eigenen Vorrat (32/12) · Fix: flackernde Fenster an Favoritenstraße/Herrengasse, Schlange von innen sichtbar
 
 - `v1.37.8` · 2026-12-10 · Farbblitz: **Fix** · Handgelenk der Figuren: die Hand bleibt vollständig, die Manschette ist etwas größer und deckt den unteren Rand der Hand ab

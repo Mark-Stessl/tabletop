@@ -15327,7 +15327,7 @@ p {
   inset: 0;
   z-index: 60;
   display: grid;
-  place-items: center;
+  place-items: center start;
   padding: 16px;
   background: rgb(5 9 18 / 0.62);
   backdrop-filter: blur(3px);
@@ -15396,7 +15396,6 @@ p {
   padding: 6px 20px 14px;
   overflow-y: auto;
   overscroll-behavior: contain;
-  scrollbar-width: thin;
 }
 .sg-rules__section {
   display: grid;
@@ -15479,4 +15478,84 @@ p {
   .sg-rules__toc button {
     transition: none;
   }
+}
+
+/* "Von oben" button of the games without their own camera menu */
+.td-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+.td-btn kbd {
+  padding: 0 5px;
+  border-radius: 5px;
+  border: 1px solid currentColor;
+  font: 700 10px/1.5 system-ui, sans-serif;
+  opacity: 0.7;
+}
+.td-btn[aria-pressed='true'] {
+  color: #1a1206;
+  border-color: #9a6a00;
+  background: linear-gradient(180deg, #f7d98a, #e0ae3a);
+}
+@media (max-width: 700px) {
+  .td-btn__label,
+  .td-btn kbd {
+    display: none;
+  }
+}
+
+/* Stadtgold rule book: left side, gold scrollbar and close button in the hall's style */
+.sg-rules-veil {
+  padding-left: calc(var(--safe-l, 0px) + 16px);
+}
+.sg-rules {
+  width: min(520px, 100%);
+}
+.sg-rules__body {
+  scrollbar-width: auto;
+  scrollbar-color: auto;
+}
+.sg-rules__body::-webkit-scrollbar {
+  width: 8px;
+}
+.sg-rules__body::-webkit-scrollbar-button {
+  display: none;
+  height: 0;
+}
+.sg-rules__body::-webkit-scrollbar-track {
+  margin: 6px 0;
+  border-radius: 999px;
+  background: rgb(255 255 255 / 0.05);
+}
+.sg-rules__body::-webkit-scrollbar-thumb {
+  border-radius: 999px;
+  background: linear-gradient(180deg, #f7d98a, #e0ae3a);
+  border: 1px solid #9a6a00;
+}
+.sg-rules__body::-webkit-scrollbar-thumb:hover {
+  background: #f7d98a;
+}
+.sg-rules .sg-rules__x {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border: 1px solid var(--gold, #e0ae3a);
+  border-radius: 999px;
+  background: var(--hall-2, #13203a);
+  color: var(--gold-hi, #f7d98a);
+  cursor: pointer;
+  transition: background-color 0.15s ease-out, transform 0.15s ease-out;
+}
+.sg-rules .sg-rules__x:hover {
+  background: #22355a;
+}
+.sg-rules .sg-rules__x:active {
+  transform: scale(0.92);
+}
+.sg-rules .sg-rules__x svg {
+  width: 13px;
+  height: 13px;
 }
