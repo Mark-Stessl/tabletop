@@ -65,11 +65,36 @@ function wood(c: C) {
         c.stroke();
       }
     }
+    const wash = c.createLinearGradient(0, y, 0, y + 100);
+    wash.addColorStop(0, '#2d100c55');
+    wash.addColorStop(0.08, '#ffb25b15');
+    wash.addColorStop(0.6, '#8e3e1009');
+    wash.addColorStop(1, '#37120352');
+    c.fillStyle = wash;
+    c.fillRect(0, y, 2048, 100);
     c.fillStyle = '#32150d';
     c.fillRect(0, y, 2048, 3);
     c.fillStyle = '#ffcb7577';
     c.fillRect(0, y + 3, 2048, 2);
   }
+  const shade = c.createRadialGradient(1024, 600, 160, 1024, 600, 1170);
+  shade.addColorStop(0, '#ffbc6717');
+  shade.addColorStop(0.65, '#4d170d17');
+  shade.addColorStop(1, '#160a0785');
+  c.fillStyle = shade;
+  c.fillRect(0, 0, 2048, 1200);
+  c.strokeStyle = '#e2a35a';
+  c.lineWidth = 3;
+  c.strokeRect(22, 22, 2004, 1156);
+  c.strokeRect(31, 31, 1986, 1138);
+  for (let i = 0; i < 58; i++)
+    for (const y of [51, 1149]) {
+      c.save();
+      c.translate(55 + i * 34, y);
+      c.rotate(Math.PI / 4);
+      c.strokeRect(-6, -6, 12, 12);
+      c.restore();
+    }
 }
 function wall(c: C) {
   c.fillStyle = '#d4935f';
@@ -166,8 +191,37 @@ function Flame({ x, y, z, s = 1 }: { x: number; y: number; z: number; s?: number
   return (
     <mesh ref={ref} position={[x, y, z]} scale={[s * 0.085, s * 0.2, s * 0.085]}>
       <sphereGeometry args={[1, 10, 8]} />
-      <meshBasicMaterial color={s > 1.5 ? (x > 0 ? "#ff9d23" : "#ffbd35") : "#ffdf72"} />
+      <meshBasicMaterial color={s > 1.5 ? (x > 0 ? '#ff9d23' : '#ffbd35') : '#ffdf72'} />
     </mesh>
+  );
+}
+function Sparks() {
+  const sparks = useRef<T.Points>(null);
+  const coords = useMemo(() => new Float32Array(26 * 3), []);
+  useFrame(({ clock }) => {
+    const t = clock.elapsedTime;
+    for (let i = 0; i < 26; i++) {
+      const p = (t * (0.33 + (i % 7) * 0.07) + i * 0.618) % 1;
+      coords[i * 3] = 6.3 + Math.sin(i * 15) * 0.71 * (1 - p * 0.45) + Math.cos(p * 8 + i) * 0.16;
+      coords[i * 3 + 1] = -0.18 + 1.93 * p;
+      coords[i * 3 + 2] = -8.64 + 0.1 * Math.sin(i * 4);
+    }
+    sparks.current!.geometry.attributes.position.needsUpdate = true;
+  });
+  return (
+    <points ref={sparks} frustumCulled={false}>
+      <bufferGeometry>
+        <bufferAttribute attach="attributes-position" args={[coords, 3]} />
+      </bufferGeometry>
+      <pointsMaterial
+        color="#ffbe58"
+        size={0.042}
+        transparent
+        opacity={0.88}
+        depthWrite={false}
+        blending={T.AdditiveBlending}
+      />
+    </points>
   );
 }
 function Hearth() {
@@ -345,9 +399,45 @@ export function Tavern() {
         />
       ))}
       <Hearth />
+      {!matchMedia('(prefers-reduced-motion: reduce)').matches && <Sparks />}
+      {[-1, 1].map((side) => (
+        <group key={side} position={[side * 9.3, -1.98, 7.7]}>
+          <Box w={3.5} d={1.3} h={0.86} y={0.43} color="#67331d" />
+          {[-1, 0, 1].map((x) => (
+            <group key={x} position={[x * 1.1, 0.94, 0]}>
+              <Box w={1.06} d={1.22} h={0.19} color="#8c2016" />
+              <Box w={1.07} d={1.23} h={0.026} color="#deb46e" />
+            </group>
+          ))}
+          <Jar x={-2.2 * side} y={0} z={0} s={1.96} />
+        </group>
+      ))}
+      <group position={[0, 0, 10.75]} rotation-y={Math.PI}>
+        <Box y={0.44} w={4.7} h={5.1} d={0.14} color="#25140f" />
+        {[-1, 1].map((x) => (
+          <group key={x} position-x={x * 1.11}>
+            <Box y={0.4} w={2.14} h={5} d={0.26} map={maps[0]} />
+            {[-1.42, 0.42, 2.13].map((y) => (
+              <Box key={y} y={y} z={0.16} w={2.15} h={0.21} d={0.09} color="#493123" />
+            ))}
+            <mesh position={[-0.66 * x, 0.21, 0.23]}>
+              <torusGeometry args={[0.21, 0.044, 8, 24]} />
+              <meshStandardMaterial color="#d79e49" metalness={0.3} />
+            </mesh>
+            <Box x={1.46 * x} y={0.56} w={0.61} d={0.72} h={5.5} color="#b98455" />
+          </group>
+        ))}
+        <Box y={3.28} w={6.02} d={0.92} h={0.5} color="#dcaa73" />
+      </group>
       <pointLight ref={fire} position={[6.3, 0.16, -7.96]} color="#ff7819" distance={7} />
       <sprite position={[6.3, 0.21, -8.4]} scale={[3.5, 2.6, 1]}>
-        <spriteMaterial opacity={.35} map={maps[3]} transparent depthWrite={false} blending={T.AdditiveBlending} />
+        <spriteMaterial
+          opacity={0.35}
+          map={maps[3]}
+          transparent
+          depthWrite={false}
+          blending={T.AdditiveBlending}
+        />
       </sprite>
       <group position={[12.6, 0, 0]} rotation-y={-Math.PI / 2}>
         <Box y={0.3} w={5} h={5} d={0.2} color="#172d52" />

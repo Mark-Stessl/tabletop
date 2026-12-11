@@ -1,3 +1,5 @@
+import actions from '../../ui/pecunia/actions.jpg';
+import { imageIndex } from '../../ui/pecunia/Actions';
 import { useEffect, useMemo, useRef } from 'react';
 import { Canvas, useFrame, useThree, useLoader } from '@react-three/fiber';
 import * as T from 'three';
@@ -94,13 +96,16 @@ function Tile({
   guest,
   back,
   label,
+  action,
   active = false,
 }: {
   guest?: P.Guest;
   back?: string;
   label?: string;
+  action?: P.Trick;
   active?: boolean;
 }) {
+  const symbols = useLoader(T.TextureLoader, actions).image as HTMLImageElement;
   const atlas = useLoader(T.TextureLoader, portraits).image as HTMLImageElement;
   const map = useMemo(
     () =>
@@ -156,13 +161,25 @@ function Tile({
           c.font = 'bold 32px Georgia';
           c.fillText(guest.group.toUpperCase(), 120, 282, 207);
         } else {
-          c.font = 'bold 56px Georgia';
-          c.fillText('☙', 120, 140);
-          c.font = 'bold 29px Georgia';
-          c.fillText(label ?? '', 120, 206, 210);
+          const icon = action ? imageIndex[action] : label === 'ROMA' ? 11 : 10;
+          const w = symbols.naturalWidth / 4,
+            h = symbols.naturalHeight / 3;
+          c.save();
+          if (back) {
+            c.strokeStyle = '#e5b55d';
+            c.lineWidth = 2;
+            c.strokeRect(16, 16, 208, 288);
+            c.beginPath();
+            c.arc(120, 142, 88, 0, Math.PI * 2);
+            c.clip();
+          } else c.globalCompositeOperation = 'multiply';
+          c.drawImage(symbols, w * (icon % 4), h * Math.floor(icon / 4), w, h, 26, 48, 188, 188);
+          c.restore();
+          c.font = 'bold 30px Georgia';
+          c.fillText(label ?? '', 120, 275, 198);
         }
       }),
-    [atlas, guest?.id, guest?.time, guest?.fee, guest?.group, back, label, active],
+    [symbols, action, atlas, guest?.id, guest?.time, guest?.fee, guest?.group, back, label, active],
   );
   useEffect(() => () => map.dispose(), [map]);
   return (
@@ -414,7 +431,7 @@ export default function Table(props: Props) {
             )}
             <group position={[i ? 1 : -1, 0.035, 0]}>
               {i
-                ? game.lastCard && <Tile label={P.tricks[game.lastCard][0]} />
+                ? game.lastCard && <Tile action={game.lastCard} label={P.tricks[game.lastCard][0]} />
                 : game.lastGuest && <Tile guest={game.lastGuest} />}
             </group>
           </group>

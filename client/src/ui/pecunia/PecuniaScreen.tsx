@@ -7,6 +7,7 @@ import { copyText, HostChip } from '../common';
 import { roomLink } from '../../net/session';
 import { play, useVolumes, setVolume } from '../../audio/sound';
 import { splash, tavernMusic } from './audio';
+import { Hand, reason } from './Actions';
 import { Rules } from './Rules';
 import './pecunia.css';
 
@@ -74,7 +75,7 @@ export function PecuniaScreen({
     if (!mine) return phase[g.phase];
     if (card)
       return !options.length
-        ? 'Gerade nicht spielbar. ' + P.tricks[card][1]
+        ? reason(card, g)
         : card === 'rumor'
           ? 'Wähle links einen Gegner.'
           : ids.length
@@ -137,6 +138,9 @@ export function PecuniaScreen({
       setChoice({ seq: g.seq, card, ids: [...ids, id] });
     }
   }
+  useEffect(() => {
+    if (card === 'rumor') setCompact(false);
+  }, [card]);
   const active = !!g && !over;
   useEffect(() => {
     if (active) return tavernMusic();
@@ -288,6 +292,7 @@ export function PecuniaScreen({
                 <strong>
                   {over ? cur?.name + ' gewinnt!' : mine ? 'Du bist dran' : cur?.name + ' ist dran'}
                 </strong>
+                {card && <b className="pn-selected">{P.tricks[card][0]}</b>}
                 <div className="pn-guide">{instruction()}</div>
               </div>
               {main && (
@@ -332,20 +337,18 @@ export function PecuniaScreen({
             </section>
           ) : (
             <>
-              <div className="pn-hand" hidden={setup}>
-                {g.hand.map((k, i) => (
-                  <button
-                    key={i}
-                    title={P.tricks[k][1]}
-                    disabled={!mine} aria-pressed={card === k}
-                    onClick={() => setChoice(card === k ? null : { seq: g.seq, card: k, ids: [] })}
-                  >
-                    <span>❦</span>
-                    {P.tricks[k][0]}
-                    <small>× {P.tricks[k][2]}</small>
-                  </button>
-                ))}
-              </div>
+              {!setup && (
+                <Hand
+                  key={g.seq}
+                  game={g}
+                  mine={mine}
+                  card={card}
+                  choose={(k) => {
+                    play('click');
+                    setChoice(card === k ? null : { seq: g.seq, card: k, ids: [] });
+                  }}
+                />
+              )}
             </>
           )}
         </>

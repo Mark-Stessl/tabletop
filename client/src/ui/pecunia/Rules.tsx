@@ -1,3 +1,4 @@
+import { Art } from './Actions';
 import { pecunia as P } from '@tabletop/shared';
 export function Rules() {
   return (
@@ -130,13 +131,17 @@ export function Rules() {
         20 Sesterzen.
       </p>
       <h3>Aktionskarten dieser Ausgabe</h3>
-      {Object.values(P.tricks).map(([name, text, n]) => (
-        <p key={name}>
-          <b>
-            {n} × {name}
-          </b>{' '}
-          · {text}
-        </p>
+      {(Object.keys(P.tricks) as P.Trick[]).map((k) => (
+        <div key={k} className="pn-entry">
+          <Art kind={k} />
+          <div>
+            <b>
+              {P.tricks[k][2]} × {P.tricks[k][0]}
+            </b>
+            <br />
+            {P.tricks[k][1]}
+          </div>
+        </div>
       ))}
       <p>
         Pro Latrine ist eine Villa gleichzeitig möglich. Ist der gesamte Aktionsstapel auf den Händen
