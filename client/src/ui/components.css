@@ -423,4 +423,168 @@
   .lobby__back-more {
     @apply max-[480px]:hidden;
   }
+  .screen {
+    @apply relative
+      z-[1]
+      min-h-[100dvh];
+  }
+
+  .screen--game {
+    @apply fixed
+      inset-0
+      min-h-[0];
+  }
+
+  .center {
+    @apply grid
+      [place-items:center];
+  }
+
+  .board-fade {
+    @apply absolute
+      inset-0
+      [animation:fade-in_900ms_var(--ease-out)_150ms_both];
+  }
+
+  .scene-fallback {
+    @apply absolute
+      inset-0
+      grid
+      [place-items:center]
+      text-faint;
+  }
+
+  .hud-player__highlight {
+    @apply absolute
+      inset-0
+      z-[-1]
+      rounded-[inherit]
+      [background:color-mix(in_oklab,_var(--pc)_18%,_transparent)]
+      [box-shadow:inset_0_0_0_1px_color-mix(in_oklab,_var(--pc)_45%,_transparent)];
+  }
+
+  .sound-btn {
+    @apply w-[var(--btn-h)]
+      p-[0]
+      rounded-[12px]
+      text-muted
+      data-[muted]:text-faint;
+  }
+
+  .leave-confirm {
+    @apply absolute
+      top-[calc(100%_+_8px)]
+      right-[0]
+      z-[5]
+      [color:#fff4ef]
+      [background:rgba(176,_58,_44,_0.92)]
+      [border-color:rgba(255,_170,_150,_0.35)]
+      [box-shadow:0_10px_24px_-10px_rgba(0,_0,_0,_0.7)]
+      [transform-origin:top_right]
+      hover:[background:rgba(196,_66,_50,_0.96)];
+  }
+
+  .hud__status-text {
+    @apply font-[600]
+      text-[15px]
+      whitespace-nowrap
+      max-[640px]:text-[14px]
+      max-[640px]:whitespace-normal
+      max-[640px]:[line-height:1.25];
+  }
+
+  .btn--roll {
+    @apply [--btn-h:60px]
+      min-w-[240px]
+      p-[0_28px]
+      rounded-[18px]
+      text-[20px]
+      font-[700]
+      [letter-spacing:0.01em]
+      [color:#1d130c]
+      [background:linear-gradient(180deg,_color-mix(in_oklab,_var(--pc)_70%,_white),_var(--pc))]
+      [box-shadow:inset_0_1px_0_rgba(255,_255,_255,_0.45),_inset_0_-2px_0_rgba(0,_0,_0,_0.18),_0_16px_36px_-12px_color-mix(in_oklab,_var(--pc)_85%,_transparent)]
+      hover:[box-shadow:inset_0_1px_0_rgba(255,_255,_255,_0.5),_inset_0_-2px_0_rgba(0,_0,_0,_0.18),_0_20px_44px_-12px_color-mix(in_oklab,_var(--pc)_95%,_transparent)]
+      max-[640px]:[--btn-h:56px]
+      max-[640px]:w-full
+      max-[640px]:min-w-[0];
+  }
+
+  .overlay {
+    @apply fixed
+      inset-0
+      z-[40]
+      grid
+      [place-items:center]
+      p-[calc(var(--safe-t)_+_16px)_calc(var(--safe-r)_+_16px)_calc(var(--safe-b)_+_16px)_calc(var(--safe-l)_+_16px)]
+      [background:rgba(10,_7,_5,_0.55)]
+      [-webkit-backdrop-filter:blur(4px)]
+      [backdrop-filter:blur(4px)];
+  }
+
+  .gameover {
+    @apply w-[min(460px,_100%)]
+      flex
+      flex-col
+      items-center
+      text-center
+      gap-[8px]
+      [background:var(--surface-strong)];
+  }
+
+  .podium__name {
+    @apply max-w-[100%]
+      font-[600]
+      text-[14px];
+  }
+
+  .podium__step {
+    @apply w-full
+      grid
+      [place-items:start_center]
+      pt-[10px]
+      [border-radius:12px_12px_4px_4px]
+      [background:linear-gradient(180deg,_color-mix(in_oklab,_var(--pc)_75%,_white_10%),_color-mix(in_oklab,_var(--pc)_45%,_#1b1410))]
+      [box-shadow:inset_0_1px_0_rgba(255,_255,_255,_0.35),_0_12px_30px_-14px_var(--pc)];
+  }
+
+  .sg-loading {
+    @apply absolute
+      inset-0
+      z-[90]
+      flex
+      flex-col
+      items-center
+      justify-center
+      gap-[10px]
+      [background:radial-gradient(120%_90%_at_50%_40%,_#1f3156_0%,_#111c33_55%,_#0a1222_100%)]
+      [color:#fff8ec]
+      text-center;
+  }
+
+  .game-loading {
+    @apply fixed
+      z-[200]
+      data-[game=mensch]:[background:radial-gradient(120%_90%_at_50%_40%,_#6b3f1f_0%,_#3d2412_55%,_#221309_100%)]
+      data-[game=hoppel]:[background:radial-gradient(120%_90%_at_50%_40%,_#3f7a45_0%,_#24502d_55%,_#12301a_100%)]
+      data-[game=farbblitz]:[background:radial-gradient(120%_90%_at_50%_40%,_#3a2a24_0%,_#1f1613_55%,_#0f0a09_100%)]
+      data-[game=orakel]:[background:radial-gradient(120%_90%_at_50%_40%,_#1d2f6e_0%,_#0f1838_55%,_#070b1d_100%)];
+  }
+
+  .screen--or {
+    @apply z-[2];
+  }
+
+  .board-fade--wait {
+    @apply [animation:none]
+      opacity-[0]
+      data-[ready]:opacity-[1]
+      [transition:opacity_1.6s_cubic-bezier(0.4,_0,_0.2,_1)];
+  }
+
+  .board-fade--keep {
+    @apply [transition:opacity_0.8s_cubic-bezier(0.4,_0,_0.2,_1)]
+      z-[1]
+      data-[active]:z-[2];
+  }
 }

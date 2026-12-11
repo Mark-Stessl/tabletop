@@ -120,9 +120,9 @@ export function App() {
 
   return (
     <MotionConfig reducedMotion="user">
-      <div className="app" data-screen={screen}>
-        <div className="backdrop" data-visible={showBackdrop || undefined} data-3d={board3d || undefined} aria-hidden>
-          <div className="backdrop__board">
+      <div className="app relative min-h-[100dvh] [isolation:isolate]" data-screen={screen}>
+        <div className="backdrop fixed inset-0 z-[0] opacity-[0] [transition:opacity_400ms_var(--ease-out)] pointer-events-none data-[visible]:opacity-[1]" data-visible={showBackdrop || undefined} data-3d={board3d || undefined} aria-hidden>
+          <div className="backdrop__board absolute [inset:-4%] [filter:blur(6px)_brightness(0.72)_saturate(0.9)] [transform:scale(1.04)]">
             {showBackdrop && <BackdropBoard kind={kind} />}
             {showBackdrop &&
               idle &&
@@ -137,14 +137,14 @@ export function App() {
                 />
               ))}
           </div>
-          <div className="backdrop__veil" />
+          <div className="backdrop__veil absolute inset-0 [background:radial-gradient(60%_45%_at_50%_8%,_rgba(255,_190,_120,_0.12),_transparent_70%),_radial-gradient(140%_100%_at_50%_40%,_transparent_35%,_rgba(10,_7,_5,_0.85)_100%),_linear-gradient(180deg,_rgba(18,_13,_10,_0.15),_rgba(18,_13,_10,_0.6))] after:content-[''] after:absolute after:inset-0 after:opacity-[0.06] after:[mix-blend-mode:overlay] after:[background-image:url('data:image/svg+xml,%3Csvg_xmlns='http://www.w3.org/2000/svg'_width='160'_height='160'%3E%3Cfilter_id='n'%3E%3CfeTurbulence_type='fractalNoise'_baseFrequency='.9'_numOctaves='2'_stitchTiles='stitch'/%3E%3C/filter%3E%3Crect_width='100%25'_height='100%25'_filter='url(%23n)'/%3E%3C/svg%3E')]" />
         </div>
 
         <AnimatePresence mode="wait">
           {screen === 'restoring' && (
             <motion.div key="restoring" className="screen center" {...screenMotion}>
-              <div className="restoring">
-                <span className="restoring__line">
+              <div className="flex flex-col items-center gap-[14px] text-muted">
+                <span className="inline-flex items-center gap-[10px]">
                   <Spinner /> Verbinde mit deinem Raum…
                 </span>
                 <button className="btn btn--ghost btn--sm" onClick={r.leave}>

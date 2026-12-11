@@ -21,7 +21,7 @@ export function TopDownButton() {
   return (
     <button
       type="button"
-      className="btn btn--ghost btn--sm glass leave-btn td-btn"
+      className="btn btn--ghost btn--sm glass leave-btn td-btn rounded-[12px] text-muted data-[armed]:text-danger data-[armed]:[border-color:rgba(240,_122,_106,_0.4)] max-[640px]:w-[40px] max-[640px]:p-[0] inline-flex items-center gap-[7px] aria-[pressed=true]:[color:#1a1206] aria-[pressed=true]:[border-color:#9a6a00] aria-[pressed=true]:[background:linear-gradient(180deg,_#f7d98a,_#e0ae3a)]"
       aria-pressed={on}
       onClick={() => (play('click'), toggleTopDown())}
       title={on ? 'Zurück zur vorigen Ansicht (T)' : 'Von oben ansehen (T)'}

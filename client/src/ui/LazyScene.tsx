@@ -21,7 +21,7 @@ export class SceneBoundary extends Component<{ fallback: ReactNode; children: Re
   render() {
     if (!this.state.failed) return this.props.children;
     return (
-      <div className="scene-failed">
+      <div className="scene-failed absolute inset-0 grid [place-content:center] [justify-items:center] gap-[12px]">
         {this.props.fallback}
         {this.props.fallback && (
           <button className="btn btn--secondary btn--sm" onClick={() => location.reload()}>
@@ -54,12 +54,12 @@ export function GameLoading({ game, show }: { game: keyof typeof LOADING; show: 
           role="status"
           exit={{ opacity: 0, transition: { duration: 0.7, ease: EASE_OUT } }}
         >
-          <span className="sg-loading__eyebrow">Willkommen bei</span>
+          <span className="sg-loading__eyebrow [font:800_12px/1_var(--font-display)] [letter-spacing:0.24em] uppercase [color:rgba(247,_217,_138,_0.8)]">Willkommen bei</span>
           <strong className="sg-loading__title">{t.title}</strong>
-          <span className="sg-loading__bar" aria-hidden>
+          <span className="sg-loading__bar relative w-[min(260px,_60vw)] h-[6px] mt-[10px] overflow-hidden rounded-[999px] [background:rgba(247,_217,_138,_0.14)] [box-shadow:inset_0_0_0_1px_rgba(247,_217,_138,_0.25)]" aria-hidden>
             <span />
           </span>
-          <span className="sg-loading__line">{t.line}</span>
+          <span className="[font:600_14px/1.3_var(--font-sans)] opacity-[0.75]">{t.line}</span>
         </motion.div>
       )}
     </AnimatePresence>

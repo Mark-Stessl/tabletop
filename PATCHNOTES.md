@@ -1,5 +1,7 @@
 # Patch notes
 
+- `v1.39.2` · 2026-12-12 · **Intern** · Tailwind Schritt 3: Mensch-Spielbildschirm (HUD, Spielerliste, Würfeln, Verlassen-Dialog, Game-Over, Ladeanzeige) auf Tailwind umgestellt; Aussehen unverändert (Computed-Styles vorher/nachher verglichen)
+
 - `v1.39.1` · 2026-12-11 · **Intern** · Tailwind Schritt 2: Landing, Lobbys, Buttons, Glas-Panels, Eingabefelder und Host-Chip sind auf Tailwind umgestellt (einmalige Klassen direkt im Markup, wiederverwendete wie `btn` und `glass` in `components.css`); der Reset liegt jetzt im `base`-Layer; Aussehen unverändert (Computed-Styles aller Landing- und Lobby-Elemente vorher/nachher verglichen)
 
 - `v1.39.0` · 2026-12-11 · **Intern** · Tailwind v4 ist eingerichtet (ohne Reset, neben dem alten CSS); als erster Schritt sind der Verbindungs-Hinweis und der Lade-Kringel umgestellt, das Aussehen bleibt gleich

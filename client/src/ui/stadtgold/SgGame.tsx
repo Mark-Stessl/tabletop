@@ -794,10 +794,10 @@ export function SgGame({ room, sg, sgError, myId, isHost, hostTab, onAction, onA
           )}
       </AnimatePresence>
 
-      <div className="hud sg-hud">
+      <div className="hud sg-hud absolute inset-0 pointer-events-none p-[calc(var(--safe-t)_+_16px)_calc(var(--safe-r)_+_16px)_calc(var(--safe-b)_+_16px)_calc(var(--safe-l)_+_16px)]">
         <PlayersPanel ctx={shownCtx} roomCode={room.code} onSelect={openAssets} onRules={() => (play('click'), setRules(true))} />
 
-        <div className="hud__corner sg-corner">
+        <div className="hud__corner sg-corner absolute [top:calc(var(--safe-t)_+_16px)] [right:calc(var(--safe-r)_+_16px)] flex items-center gap-[8px] max-[640px]:[top:calc(var(--safe-t)_+_10px)] max-[640px]:[right:calc(var(--safe-r)_+_8px)]">
           {limitLeft !== null && (
             <span className="sg-limit glass" title="Restzeit des Spiels" aria-label={`Restzeit ${clock(limitLeft)}`}>
               <ClockIcon /> {clock(limitLeft)}
@@ -924,12 +924,12 @@ export function SgGame({ room, sg, sgError, myId, isHost, hostTab, onAction, onA
             role="status"
             exit={{ opacity: 0, transition: { duration: 0.8, ease: EASE_OUT } }}
           >
-            <span className="sg-loading__eyebrow">Willkommen in</span>
+            <span className="sg-loading__eyebrow [font:800_12px/1_var(--font-display)] [letter-spacing:0.24em] uppercase [color:rgba(247,_217,_138,_0.8)]">Willkommen in</span>
             <strong className="sg-loading__title">Stadtgold</strong>
-            <span className="sg-loading__bar" aria-hidden>
+            <span className="sg-loading__bar relative w-[min(260px,_60vw)] h-[6px] mt-[10px] overflow-hidden rounded-[999px] [background:rgba(247,_217,_138,_0.14)] [box-shadow:inset_0_0_0_1px_rgba(247,_217,_138,_0.25)]" aria-hidden>
               <span />
             </span>
-            <span className="sg-loading__line">Die Stadt wird aufgebaut …</span>
+            <span className="[font:600_14px/1.3_var(--font-sans)] opacity-[0.75]">Die Stadt wird aufgebaut …</span>
           </motion.div>
         )}
       </AnimatePresence>
@@ -1022,7 +1022,7 @@ export function SgGame({ room, sg, sgError, myId, isHost, hostTab, onAction, onA
         )}
       </AnimatePresence>
       {game.phase === 'gameOver' && overHidden && (
-        <button className="btn btn--secondary btn--sm show-results" onClick={() => setOverHidden(false)}>
+        <button className="btn btn--secondary btn--sm absolute [top:calc(var(--safe-t)_+_64px)] [right:calc(var(--safe-r)_+_16px)] z-[5] max-[640px]:top-[auto] max-[640px]:right-[auto] max-[640px]:left-[50%] max-[640px]:[bottom:calc(var(--safe-b)_+_84px)] max-[640px]:[transform:translateX(-50%)]" onClick={() => setOverHidden(false)}>
           Ergebnis anzeigen
         </button>
       )}
