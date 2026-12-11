@@ -8,6 +8,7 @@ import { toast } from 'sonner';
 import { hoppel, type RoomInfo } from '@tabletop/shared';
 import type { HpRoomState, RoomError } from '../../net/useRoom';
 import { SoundToggle } from '../../audio/SoundToggle';
+import { TopDownButton } from '../TopDownButton';
 import { play } from '../../audio/sound';
 import { startMusic, stopMusic } from '../../audio/music';
 import { copyText, EASE_OUT, HAS_KEYS, HostChip, LinkIcon, SPRING } from '../common';
@@ -209,6 +210,7 @@ export function HpGame({ room, hp, error, myId, isHost, hostTab, onAction, onAga
         <span />
         <div className="hp-hud__row">
           {hostTab && <HostChip />}
+          <TopDownButton />
           <SoundToggle />
           <LeaveButton onLeave={onLeave} confirm={playing} />
         </div>

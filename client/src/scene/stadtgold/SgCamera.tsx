@@ -158,6 +158,8 @@ const MAX_POLAR = 1.2;
 const ROOM_MAX_POLAR = 1.32;
 /** in the attic: straight down is allowed (passes between the two pendant lamps) */
 const ROOM_MIN_POLAR = 0.08;
+/** the card shot: this share of the whole-board top-down distance (smaller = closer) */
+const CARD_ZOOM = 0.42;
 /** character camera distance as a share of the fitted board distance */
 const FOLLOW_R = 0.19;
 /**
@@ -502,7 +504,7 @@ export function SgCamera({
   safeRef.current = safeArea;
   const geomRef = useRef({ W, H, offsetY, insTop: ins.top, insBottom: ins.bottom });
   geomRef.current = { W, H, offsetY, insTop: ins.top, insBottom: ins.bottom };
-  const topDownPose = () => {
+  const topDownPose = (focus?: THREE.Vector3, zoom = 1) => {
     const g = geomRef.current;
     const s = safeRef.current ?? { top: g.insTop, bottom: g.insBottom, left: 0, right: 0 };
     const tv = Math.tan((camera.fov * Math.PI) / 360);
@@ -514,9 +516,9 @@ export function SgCamera({
     // the board turned by the seat's angle: its screen extent grows towards the diagonal
     const ext = TOP_EXT * (Math.abs(Math.cos(azimuth)) + Math.abs(Math.sin(azimuth)));
     const h = (ext * g.H) / (2 * tv * Math.min(halfW, halfH) * 0.96);
-    const tgt = new THREE.Vector3(0, TARGET_Y, 0);
+    const tgt = focus ? focus.clone() : new THREE.Vector3(0, TARGET_Y, 0);
     const dir = new THREE.Vector3(Math.sin(TOP_POLAR) * Math.sin(azimuth), Math.cos(TOP_POLAR), Math.sin(TOP_POLAR) * Math.cos(azimuth));
-    let d = h;
+    let d = h * zoom;
     if (room) {
       const [lo, hi] = atticRange(tgt, dir);
       d = Math.min(Math.max(d, lo), hi);
@@ -870,7 +872,8 @@ export function SgCamera({
       if (deckKey.current && shot.current) (shot.current.until = 0), (shot.current.ms = 0);
       deckKey.current = dk;
       if (df) {
-        const pose = topDownPose();
+        // close on the deck, straight above: the card is big and easy to hit
+        const pose = topDownPose(new THREE.Vector3(df.x, TARGET_Y, df.z), CARD_ZOOM);
         beginShot(pose.position, pose.target, 1e9);
       }
     }

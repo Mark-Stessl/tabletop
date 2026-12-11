@@ -27,6 +27,9 @@ export function useTopDown(): TopState {
   );
 }
 
+/** a scene that knows its board writes the exact top view here: the point to look at and the distance */
+export const topFit: { current: { target: [number, number, number]; dist: number } | null } = { current: null };
+
 const FLY_S = 0.9;
 /** polar angle of the top view: a hair off vertical keeps the camera's "up" well defined */
 const TOP_POLAR = 0.06;
@@ -36,7 +39,7 @@ interface Pose {
   target: THREE.Vector3;
 }
 
-export function TopDownRig({ target, height, scale = 1 }: { target?: [number, number, number]; height?: number; scale?: number }) {
+export function TopDownRig({ target, height, scale = 1, polar = TOP_POLAR }: { target?: [number, number, number]; height?: number; scale?: number; polar?: number }) {
   const camera = useThree((s) => s.camera);
   const controls = useThree((s) => s.controls) as unknown as
     | { target: THREE.Vector3; minPolarAngle: number; update: () => void }
@@ -54,6 +57,7 @@ export function TopDownRig({ target, height, scale = 1 }: { target?: [number, nu
       first.current = false;
       return;
     }
+    const fit = topFit.current;
     const here: Pose = {
       pos: camera.position.clone(),
       target: controls ? controls.target.clone() : new THREE.Vector3(...(target ?? [0, 0.6, 0])),
@@ -65,10 +69,12 @@ export function TopDownRig({ target, height, scale = 1 }: { target?: [number, nu
       if (flat.lengthSq() < 1e-6) flat.set(0, 0, 1);
       flat.normalize();
       // scale: a top view needs more distance than the tilted one to keep a square board inside the HUD
-      const d = Math.max(off.length() * scale, height ?? 0);
-      const to = here.target.clone().addScaledVector(flat, Math.sin(TOP_POLAR) * d).addScaledVector(new THREE.Vector3(0, 1, 0), Math.cos(TOP_POLAR) * d);
+      const d = fit ? fit.dist : Math.max(off.length() * scale, height ?? 0);
+      // the board's own middle, not wherever the tilted view happened to look
+      const mid = fit ? new THREE.Vector3(...fit.target) : here.target.clone();
+      const to = mid.clone().addScaledVector(flat, Math.sin(polar) * d).addScaledVector(new THREE.Vector3(0, 1, 0), Math.cos(polar) * d);
       if (controls) controls.minPolarAngle = 0;
-      fly.current = { from: here, to: { pos: to, target: here.target.clone() }, t: 0, restoreMin: false };
+      fly.current = { from: here, to: { pos: to, target: mid }, t: 0, restoreMin: false };
     } else if (saved.current) {
       fly.current = { from: here, to: saved.current.pose, t: 0, restoreMin: true };
     }
@@ -93,6 +99,7 @@ export function TopDownRig({ target, height, scale = 1 }: { target?: [number, nu
       controls.target.copy(tgt);
       controls.update();
     } else camera.lookAt(tgt);
+    invalidate();
     if (f.t >= 1) {
       fly.current = null;
       if (f.restoreMin && controls && saved.current) controls.minPolarAngle = saved.current.minPolar;

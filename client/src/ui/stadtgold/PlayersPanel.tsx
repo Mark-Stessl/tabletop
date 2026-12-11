@@ -14,9 +14,11 @@ interface Props {
   roomCode: string;
   /** open a player's finances */
   onSelect: (playerId: string) => void;
+  /** opens the rule book (the button sits at the foot of this panel, on the left) */
+  onRules?: () => void;
 }
 
-export function PlayersPanel({ ctx, roomCode, onSelect }: Props) {
+export function PlayersPanel({ ctx, roomCode, onSelect, onRules }: Props) {
   const { game, seats, myId } = ctx;
   const [open, setOpen] = useState(true);
   const over = game.phase === 'gameOver';
@@ -72,6 +74,15 @@ export function PlayersPanel({ ctx, roomCode, onSelect }: Props) {
           );
         })}
       </ul>
+      {onRules && open && (
+        <button type="button" className="sg-players__rules" onClick={onRules} title="Spielregeln">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+            <path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5z" />
+            <path d="M4 20.5A2.5 2.5 0 0 0 6.5 23H20v-5" />
+          </svg>
+          Regeln
+        </button>
+      )}
     </aside>
   );
 }

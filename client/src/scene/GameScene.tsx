@@ -154,7 +154,7 @@ function SceneContent({
         subscribeDicePose={subscribeDicePose}
       />
       <CameraRig azimuth={azimuth} />
-      <TopDownRig scale={1.3} />
+      <TopDownRig />
     </>
   );
 }

@@ -15559,3 +15559,88 @@ p {
   width: 13px;
   height: 13px;
 }
+
+/* ---- round 3: gold host chip everywhere, splash title descender, hall-style camera buttons, left rule book ---- */
+.host-chip.host-chip.host-chip {
+  color: #2a1a05;
+  border: 1px solid #9a6a00;
+  background: linear-gradient(180deg, #f7d98a, #e0ae3a);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.45), 0 2px 0 rgb(0 0 0 / 0.25);
+}
+.host-chip.host-chip svg {
+  color: #6b4500;
+}
+/* the gradient text is clipped to the glyph box: the "g" of Stadtgold needs room for its tail */
+.sg-intro__title {
+  line-height: 1.3;
+  padding-bottom: 0.12em;
+}
+/* camera mode buttons: navy and gold like the rest of the hall, the active one gold */
+.sg-game .sg-view__views {
+  grid-template-columns: repeat(2, 1fr);
+}
+.sg-game .sg-view__views .btn {
+  min-height: 38px;
+  border: 1px solid rgb(224 174 58 / 0.55);
+  border-radius: 10px;
+  background: var(--hall-2, #13203a);
+  color: var(--gold-hi, #f7d98a);
+  box-shadow: none;
+  outline: none;
+  transition: background-color 0.15s ease-out, color 0.15s ease-out, transform 0.12s ease-out;
+}
+.sg-game .sg-view__views .btn:active {
+  transform: scale(0.97);
+}
+@media (hover: hover) {
+  .sg-game .sg-view__views .btn:hover {
+    background: #22355a;
+  }
+}
+.sg-game .sg-view__views .btn[data-active] {
+  border-color: #9a6a00;
+  background: linear-gradient(180deg, #f7d98a, #e0ae3a);
+  color: #1a1206;
+  outline: none;
+}
+.sg-game .sg-view__views .btn[data-active] .sg-view__key {
+  border-color: rgb(26 18 6 / 0.6);
+}
+/* the Regeln button sits at the foot of the player list on the left */
+.sg-players__rules {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  width: calc(100% - 20px);
+  margin: 4px 10px 10px;
+  height: 32px;
+  border: 1px solid rgb(224 174 58 / 0.55);
+  border-radius: 9px;
+  background: var(--hall-2, #13203a);
+  color: var(--gold-hi, #f7d98a);
+  font: 650 13px/1 var(--font-sans, inherit);
+  cursor: pointer;
+  transition: background-color 0.15s ease-out, transform 0.12s ease-out;
+}
+.sg-players__rules:hover {
+  background: #22355a;
+}
+.sg-players__rules:active {
+  transform: scale(0.97);
+}
+/* rule book: a drawer on the left edge, the middle of the table stays visible */
+.sg-rules-veil {
+  display: block;
+  padding: 0;
+  background: rgb(5 9 18 / 0.35);
+  backdrop-filter: none;
+}
+.sg-rules {
+  position: absolute;
+  left: calc(var(--safe-l, 0px) + 16px);
+  top: calc(var(--safe-t, 0px) + 16px);
+  bottom: calc(var(--safe-b, 0px) + 16px);
+  width: min(480px, calc(100% - 32px));
+  max-height: none;
+}
