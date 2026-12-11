@@ -31,8 +31,8 @@ Finished work, what we learned and which mistakes we fixed: [DONE.md](DONE.md). 
 
 - [ ] Hoppelstumpf: new maps
 - [x] Farbblitz: character models for the players (desktop only; phones keep the floating hands)
-- [ ] Farbblitz: figures react (shocked eyes on +4, grin on win)
-- [ ] Farbblitz: figures on phones once they are checked on a real old phone
+- [x] Farbblitz: figures react (shocked eyes on +4, grin on win); the last card is announced automatically
+- [ ] Farbblitz: figures on phones once they are checked on a real old phone (Mark: check `?figures=on` on the old phone first)
 
 ## New game ideas
 

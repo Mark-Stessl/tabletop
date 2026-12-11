@@ -178,6 +178,8 @@ export type GameEvent =
   | { type: 'reversed'; dir: 1 | -1 }
   | { type: 'passed'; player: string }
   | { type: 'called'; player: string }
+  /** down to one card without having called: announced automatically (the catch rule still applies) */
+  | { type: 'lastCard'; player: string }
   | { type: 'caught'; player: string; by: string }
   /** a 7: `a` and `b` swapped hands */
   | { type: 'swapped'; a: string; b: string }
@@ -481,7 +483,10 @@ export function applyAction(state: State, playerId: string, action: Action, rng:
       if (extra.length) events.push({ type: 'discardedAll', player: p.id, cards: extra });
       if (p.hand.length === 0) finish(s, p, events);
       else {
-        if (p.hand.length === 1 && !p.called) p.exposed = true;
+        if (p.hand.length === 1 && !p.called) {
+          p.exposed = true;
+          events.push({ type: 'lastCard', player: p.id });
+        }
         const two = activeCount(s) === 2;
         if (card.kind === 'skip') {
           events.push({ type: 'skipped', player: s.players[nextIndex(s)]!.id });
