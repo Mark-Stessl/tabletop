@@ -506,18 +506,15 @@ export function SgCamera({
     const g = geomRef.current;
     const s = safeRef.current ?? { top: g.insTop, bottom: g.insBottom, left: 0, right: 0 };
     const tv = Math.tan((camera.fov * Math.PI) / 360);
-    const halfW = Math.max(90, (g.W - s.left - s.right) / 2);
-    const halfH = Math.max(90, (g.H - s.top - s.bottom) / 2);
+    // the camera looks at the board's exact middle, so the board is centred on the lens: it may grow
+    // only as far as the nearer HUD edge allows on each axis
+    const cy = g.H / 2 - g.offsetY;
+    const halfW = Math.max(90, Math.min(g.W / 2 - s.left, g.W / 2 - s.right));
+    const halfH = Math.max(90, Math.min(cy - s.top, g.H - s.bottom - cy));
     // the board turned by the seat's angle: its screen extent grows towards the diagonal
     const ext = TOP_EXT * (Math.abs(Math.cos(azimuth)) + Math.abs(Math.sin(azimuth)));
     const h = (ext * g.H) / (2 * tv * Math.min(halfW, halfH) * 0.96);
-    const wpp = (2 * h * tv) / g.H;
-    // the lens' centre shows at H/2 - offsetY; the board's centre should be the free area's middle
-    const dx = (s.left - s.right) / 2;
-    const dy = (s.top + g.H - s.bottom) / 2 - (g.H / 2 - g.offsetY);
-    const right = new THREE.Vector3(Math.cos(azimuth), 0, -Math.sin(azimuth));
-    const up = new THREE.Vector3(-Math.sin(azimuth), 0, -Math.cos(azimuth));
-    const tgt = new THREE.Vector3(0, TARGET_Y, 0).addScaledVector(right, -dx * wpp).addScaledVector(up, dy * wpp);
+    const tgt = new THREE.Vector3(0, TARGET_Y, 0);
     const dir = new THREE.Vector3(Math.sin(TOP_POLAR) * Math.sin(azimuth), Math.cos(TOP_POLAR), Math.sin(TOP_POLAR) * Math.cos(azimuth));
     let d = h;
     if (room) {

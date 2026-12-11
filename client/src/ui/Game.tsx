@@ -9,6 +9,7 @@ import type { Color, DiceThrow, GameEvent, GameState, RoomInfo } from '@tabletop
 import { sendDicePose, subscribeDicePose, usePreroll } from '../net/diceLink';
 import { LazyGameScene } from './LazyScene';
 import { SoundToggle } from '../audio/SoundToggle';
+import { TopDownButton } from './TopDownButton';
 import { play } from '../audio/sound';
 import { startMusic, stopMusic } from '../audio/music';
 import { GameOver } from './GameOver';
@@ -410,6 +411,7 @@ export function Game({ room, state, events, eventsVersion, myColor, playerId, ho
 
         <div className="hud__corner">
           {hostTab && <HostChip />}
+          <TopDownButton />
           <SoundToggle />
           <LeaveButton onLeave={onLeave} confirm={playing} />
         </div>
