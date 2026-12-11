@@ -120,8 +120,8 @@ export function Landing({
   }
 
   const nameField = (
-    <label className="field">
-      <span className="field__label">Dein Name</span>
+    <label className="flex flex-col gap-[6px]">
+      <span className="field__label text-[13px] font-[600] text-muted">Dein Name</span>
       <input
         ref={nameRef}
         className="input"
@@ -143,7 +143,7 @@ export function Landing({
           if (nameError) setNameError(false);
         }}
       />
-      {wantRoom && !nameError && trimmed && !inviteCode && <span className="field__hint">Enter drücken – dann erstellen wir den Raum und du setzt dich dazu.</span>}
+      {wantRoom && !nameError && trimmed && !inviteCode && <span className="text-[13px] [color:var(--muted,_#9fb3a8)]">Enter drücken – dann erstellen wir den Raum und du setzt dich dazu.</span>}
       <AnimatePresence initial={false}>
         {nameError && (
           <motion.span
@@ -198,8 +198,8 @@ export function Landing({
               {connection !== 'open' && <ConnectionHint connection={connection} />}
               {resumeCode && (
                 <div className="resume glass" role="region" aria-label="Laufendes Spiel">
-                  <span className="resume__dot" aria-hidden />
-                  <span className="resume__text">
+                  <span className="w-[8px] h-[8px] [flex:none] rounded-[50%] [background:var(--ok)] [box-shadow:0_0_0_4px_rgba(111,_207,_151,_0.14)]" aria-hidden />
+                  <span className="resume__text [flex:1] min-w-[0] text-muted">
                     Laufendes Spiel in Raum <span className="mono-code">{resumeCode}</span>
                   </span>
                   <button className="btn btn--primary btn--sm" onClick={onResume} disabled={pending}>
@@ -218,17 +218,17 @@ export function Landing({
   }
 
   return (
-    <div className="landing">
-      <header className="landing__header">
-        <div className="brand">
-          <img className="brand__icon" src={`${import.meta.env.BASE_URL}favicon.svg`} alt="" width="30" height="30" aria-hidden />
-          <span className="brand__name">Tabletop</span>
+    <div className="min-h-[100dvh] flex flex-col p-[calc(var(--safe-t)_+_20px)_calc(var(--safe-r)_+_24px)_calc(var(--safe-b)_+_32px)_calc(var(--safe-l)_+_24px)] max-[640px]:pl-[calc(var(--safe-l)_+_16px)] max-[640px]:pr-[calc(var(--safe-r)_+_16px)]">
+      <header className="landing__header flex items-center justify-between max-w-[1040px] w-full m-[0_auto]">
+        <div className="brand inline-flex items-center gap-[10px]">
+          <img className="block w-[30px] h-[30px] rounded-[8px] [box-shadow:0_4px_14px_-6px_rgba(0,_0,_0,_0.7)]" src={`${import.meta.env.BASE_URL}favicon.svg`} alt="" width="30" height="30" aria-hidden />
+          <span className="[font-family:var(--font-display)] text-[22px] font-[600] [letter-spacing:0.01em]">Tabletop</span>
         </div>
         {/* only shown when something is wrong: a green "ready" dot is noise */}
         {connection !== 'open' && <ConnectionHint connection={connection} />}
       </header>
 
-      <main className="landing__main">
+      <main className="[flex:1] grid [place-items:center] [align-content:center] [row-gap:20px] w-full max-w-[1040px] m-[0_auto] pt-[28px] max-[860px]:[place-items:start_center] max-[860px]:pt-[20px]">
         <AnimatePresence initial={false}>
           {resumeCode && (
             <motion.div
@@ -241,8 +241,8 @@ export function Landing({
               exit={{ opacity: 0, scale: 0.98, transition: { duration: 0.15 } }}
               transition={{ duration: 0.22, ease: EASE_OUT }}
             >
-              <span className="resume__dot" aria-hidden />
-              <span className="resume__text">
+              <span className="w-[8px] h-[8px] [flex:none] rounded-[50%] [background:var(--ok)] [box-shadow:0_0_0_4px_rgba(111,_207,_151,_0.14)]" aria-hidden />
+              <span className="resume__text [flex:1] min-w-[0] text-muted">
                 Laufendes Spiel in Raum <span className="mono-code">{resumeCode}</span>
               </span>
               <button className="btn btn--primary btn--sm" onClick={onResume} disabled={pending}>
@@ -266,7 +266,7 @@ export function Landing({
               transition={{ duration: 0.22, ease: EASE_OUT }}
             >
               <p className="eyebrow">Einladung</p>
-              <h1 className="invite__title">Du bist zu einer Runde eingeladen</h1>
+              <h1 className="[font-family:var(--font-display)] text-[30px] [line-height:1.1] font-[600] [text-wrap:balance]">Du bist zu einer Runde eingeladen</h1>
               <p className="muted">
                 Raum <span className="mono-code">{inviteCode}</span> · das Spiel wählt der Host
               </p>
@@ -295,15 +295,15 @@ export function Landing({
               exit={{ opacity: 0, y: -6 }}
               transition={{ duration: 0.22, ease: EASE_OUT }}
             >
-              <section className="hero">
-                <h1 className="hero__title">
+              <section className="[grid-area:hero] pt-[12px] max-[640px]:text-center max-[640px]:[justify-self:center]">
+                <h1 className="hero__title [font-family:var(--font-display)] [font-size:clamp(38px,_5.2vw,_60px)] [line-height:1.02] font-[600] [letter-spacing:-0.015em] [text-wrap:balance] max-[640px]:[font-size:clamp(32px,_10vw,_38px)] max-[640px]:[margin-inline:auto]">
                   Spieleabend,
                   <br />
                   <em>ohne Aufräumen.</em>
                 </h1>
               </section>
 
-              <section className="games games--three" role="radiogroup" aria-label="Spiel wählen">
+              <section className="games games--three [grid-area:games] grid [grid-template-columns:1fr_1fr_1fr] gap-[12px] max-[640px]:[grid-template-columns:1fr] max-[760px]:[grid-template-columns:1fr]" role="radiogroup" aria-label="Spiel wählen">
                 <SpotlightCard
                   className="game-card--mel"
                   onQuick={() => quick('mensch')}
@@ -315,7 +315,7 @@ export function Landing({
                 >
                   <span className="game-card__badge">{badge('mensch')}</span>
                   <span className="game-card__title game-card__title--sg">
-                    <span className="mel-logo" aria-hidden>
+                    <span className="inline-grid [place-items:center] w-[30px] h-[30px] [flex:none] rounded-[9px] [color:#d9473b] [background:linear-gradient(160deg,_#f8ecd0,_#ecd9b2)] [box-shadow:0_0_0_2px_#8a5a32,_0_6px_16px_-6px_rgba(217,_71,_59,_0.6)]" aria-hidden>
                       <svg viewBox="0 0 32 40" width="64%" height="64%">
                         <path d="M16 3a6.5 6.5 0 0 0-3.6 11.9C9.6 17 8 20.6 7 26c-.6 3 0 5 1.6 6.2C10.5 33.6 13 34 16 34s5.5-.4 7.4-1.8C25 31 25.6 29 25 26c-1-5.4-2.6-9-5.4-11.1A6.5 6.5 0 0 0 16 3Z" fill="currentColor" />
                       </svg>
@@ -340,7 +340,7 @@ export function Landing({
                 >
                   <span className="game-card__badge">{badge('stadtgold')}</span>
                   <span className="game-card__title game-card__title--sg">
-                    <span className="sg-logo__coin" aria-hidden>
+                    <span className="inline-grid [place-items:center] w-[30px] h-[30px] [flex:none] rounded-[50%] [color:var(--sg-ink)] [background:radial-gradient(circle_at_35%_30%,_#f7d98a,_var(--sg-gold)_55%,_var(--sg-gold-2))] [box-shadow:inset_0_-2px_3px_rgba(90,_55,_0,_0.35),_0_0_0_2px_rgba(47,_93,_58,_0.9),_0_6px_16px_-6px_rgba(224,_174,_58,_0.7)]" aria-hidden>
                       <svg viewBox="0 0 24 24" width="62%" height="62%">
                         <path d="M4 19V9l4-3 4 3 4-3 4 3v10M10 19v-4h4v4" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" />
                       </svg>
@@ -365,7 +365,7 @@ export function Landing({
                 >
                   <span className="game-card__badge">{badge('farbblitz')}</span>
                   <span className="game-card__title game-card__title--sg">
-                    <span className="fb-logo__bolt" aria-hidden>
+                    <span className="inline-grid [place-items:center] w-[30px] h-[30px] [flex:none] rounded-[9px] [color:#ffd23a] [background:linear-gradient(135deg,_#1b1d2e,_#2c2250)] [box-shadow:0_0_0_2px_rgba(255,_210,_58,_0.35),_0_6px_16px_-6px_rgba(255,_210,_58,_0.6)]" aria-hidden>
                       <svg viewBox="0 0 24 24" width="62%" height="62%">
                         <path d="M13.5 2 5 13.5h6L9.5 22 19 9.5h-6.2z" fill="currentColor" />
                       </svg>
@@ -390,7 +390,7 @@ export function Landing({
                 >
                   <span className="game-card__badge">{badge('hoppel')}</span>
                   <span className="game-card__title game-card__title--sg">
-                    <span className="hp-logo" aria-hidden>
+                    <span className="hp-logo inline-grid [place-items:center] w-[30px] h-[30px] [flex:none] rounded-[10px] [color:#fffaf1] [background:linear-gradient(135deg,_#7cc48a,_#3f7d4c)] [box-shadow:0_0_0_2px_rgba(232,_180,_58,_0.45),_0_6px_16px_-6px_rgba(95,_174,_107,_0.7)]" aria-hidden>
                       <svg viewBox="0 0 32 32" width="62%" height="62%" fill="currentColor">
                         <ellipse cx="11" cy="7" rx="2.6" ry="6.5" transform="rotate(-14 11 7)" />
                         <ellipse cx="17" cy="6.5" rx="2.6" ry="6.5" transform="rotate(10 17 6.5)" />
@@ -419,7 +419,7 @@ export function Landing({
                 >
                   <span className="game-card__badge">{badge('orakel')}</span>
                   <span className="game-card__title game-card__title--sg">
-                    <span className="or-logo" aria-hidden>
+                    <span className="or-logo inline-grid [place-items:center] w-[30px] h-[30px] [flex:none] rounded-[10px] [color:#bfe1ff] [background:radial-gradient(circle_at_40%_35%,_#2b4f9e,_#101a3d)] [box-shadow:inset_0_0_0_1px_rgba(233,_199,_123,_0.45)]" aria-hidden>
                       <OrakelOrb />
                     </span>
                     <span>Orakel</span>
@@ -432,7 +432,7 @@ export function Landing({
                   </span>
                 </SpotlightCard>
               </section>
-              <p className="games__tip">Tipp: Doppelklick auf ein Spiel erstellt gleich den Raum, und du sitzt mit am Tisch.</p>
+              <p className="m-[-4px_0_0] text-center text-[13px] [color:var(--muted,_#9fb3a8)]">Tipp: Doppelklick auf ein Spiel erstellt gleich den Raum, und du sitzt mit am Tisch.</p>
 
               <section className="panel start-panel" data-game={game}>
                 {nameField}
@@ -440,17 +440,17 @@ export function Landing({
                   {pending ? (
                     <Spinner />
                   ) : (
-                    <span className="start-panel__medal" aria-hidden>
+                    <span className="start-panel__medal hidden max-[640px]:grid max-[640px]:[place-items:center] max-[640px]:[flex:none] max-[640px]:w-[42px] max-[640px]:h-[42px] max-[640px]:rounded-[50%] max-[640px]:[background:var(--lid-2)] max-[640px]:[color:#fff4dc] max-[640px]:[box-shadow:0_0_0_1.5px_#4a3108]" aria-hidden>
                       <GameGlyph game={game} />
                     </span>
                   )}
                   {pending ? 'Erstelle Raum…' : createLabel}
                 </button>
-                <div className="divider">
+                <div className="divider flex items-center gap-[12px] text-[12px] text-faint before:content-[''] before:[flex:1] before:h-[1px] before:[background:var(--line)] after:content-[''] after:[flex:1] after:h-[1px] after:[background:var(--line)]">
                   <span>oder mit Code beitreten</span>
                 </div>
                 <form
-                  className="join-row"
+                  className="join-row flex items-center gap-[10px] flex-wrap"
                   onSubmit={(e) => {
                     e.preventDefault();
                     join(code);
@@ -531,7 +531,7 @@ function SpotlightCard({
 function ConnectionHint({ connection }: { connection: ConnectionStatus }) {
   const label = connection === 'open' ? 'Bereit' : connection === 'connecting' ? 'Verbinde…' : 'Verbindung unterbrochen';
   return (
-    <span className="conn-hint" data-status={connection} title={label}>
+    <span className="conn-hint inline-flex items-center gap-[8px] text-[12px] text-faint" data-status={connection} title={label}>
       <i aria-hidden />
       <span className="conn-hint__label">{label}</span>
     </span>

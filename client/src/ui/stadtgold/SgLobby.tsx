@@ -213,7 +213,7 @@ export function SgLobby({ room, seats, settings, playerId, isHost, hostTab, onPi
 export function SgLogo({ small = false }: { small?: boolean }) {
   return (
     <span className="sg-logo" data-small={small || undefined}>
-      <span className="sg-logo__coin" aria-hidden>
+      <span className="inline-grid [place-items:center] w-[30px] h-[30px] [flex:none] rounded-[50%] [color:var(--sg-ink)] [background:radial-gradient(circle_at_35%_30%,_#f7d98a,_var(--sg-gold)_55%,_var(--sg-gold-2))] [box-shadow:inset_0_-2px_3px_rgba(90,_55,_0,_0.35),_0_0_0_2px_rgba(47,_93,_58,_0.9),_0_6px_16px_-6px_rgba(224,_174,_58,_0.7)]" aria-hidden>
         <svg viewBox="0 0 24 24" width="62%" height="62%">
           <path d="M4 19V9l4-3 4 3 4-3 4 3v10" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" />
           <path d="M10 19v-4h4v4" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" />
