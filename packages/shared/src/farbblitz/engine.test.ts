@@ -185,10 +185,12 @@ describe('farbblitz last card', () => {
     const s = position([[num(1, 'red', 2), num(2, 'red', 3)], [num(6, 'blue', 1), num(7, 'blue', 2)]]);
     const r = ok(applyAction(s, 'p0', { type: 'play', seq: 1, card: 1 }, rng));
     expect(r.events.map((e) => e.type)).toContain('lastCard');
-    // called first: the call itself is the announcement, no second one
+    // called first: still announced once, when the last card really is the only one left
     const called = ok(applyAction(s, 'p0', { type: 'play', seq: 1, card: 1, call: true }, rng));
-    expect(called.events.map((e) => e.type)).toContain('called');
-    expect(called.events.map((e) => e.type)).not.toContain('lastCard');
+    expect(called.events.map((e) => e.type)).toContain('lastCard');
+    // two cards left: nothing to announce yet
+    const three = position([[num(1, 'red', 2), num(2, 'red', 3), num(3, 'red', 4)], [num(6, 'blue', 1), num(7, 'blue', 2)]]);
+    expect(ok(applyAction(three, 'p0', { type: 'play', seq: 1, card: 1 }, rng)).events.map((e) => e.type)).not.toContain('lastCard');
   });
 
   it('calling before, with or right after the play is safe', () => {

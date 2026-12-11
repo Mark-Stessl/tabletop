@@ -1,5 +1,7 @@
 # Patch notes
 
+- `v1.38.5` · 2026-12-11 · **Fix/Neu** · Farbblitz: „Farbblitz!“ wird nur noch angesagt, wenn wirklich nur noch EINE Karte in der Hand ist (nicht bei zwei), die Figuren reagieren sofort beim Ausspielen: erschrocken bei +4, traurig bei +2, genervt beim Aussetzen; der Namensschild schwebt über dem Kopf, das Gesicht bleibt frei · Stadtgold: Flug zur Draufsicht ruckelt weniger (niedrigere Auflösung während des Flugs, Obergrenze in der Draufsicht)
+
 - `v1.38.4` · 2026-12-11 · Farbblitz: **Neu** · Wer auf eine Karte herunterspielt, wird automatisch mit „Farbblitz!“ angesagt (Banner, Ton; die Fangregel bleibt) · Die Figuren reagieren: erschrocken bei +4 und beim Erwischtwerden (Pupillen klein, offener Mund), grinsend bei „Farbblitz!“ und beim Sieg
 
 - `v1.38.3` · 2026-12-11 · **Neu/Fix** · Alle Räume etwas dunkler (weniger Fülllicht, weicheres Licht) · Stadtgold: Tasten F (Folgen) und O (Übersicht), Regler und Schließen-Knöpfe im Spielstil (Gold), ?-Knopf für die Freie-Kamera-Hilfe oben bei den Kameraknöpfen, weicherer Flug zur Draufsicht ohne Zwischenstopp, Münze im Sparschwein mittig im Schlitz, Frosch: Arme liegen nicht mehr auf dem Bauch · Mensch/Hoppelstumpf: „Von oben“ sieht jetzt wie ein Knopf aus

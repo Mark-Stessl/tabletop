@@ -476,10 +476,11 @@ const SHOULDER_Y = 0.82;
 const ARM_UP = 0.25;
 const ARM_LOW = 0.27;
 
-type Mood = { kind: 'shock' | 'grin'; key: number };
+type Mood = { kind: 'shock' | 'grin' | 'sad' | 'angry'; key: number };
 const mouthMat = new THREE.MeshBasicMaterial({ color: '#3a1717' });
 const mouthOGeo = new THREE.SphereGeometry(0.02, 12, 8).scale(0.85, 1.15, 0.45);
 const smileGeo = new THREE.TorusGeometry(0.04, 0.0065, 6, 18, Math.PI);
+const frownGeo = new THREE.TorusGeometry(0.032, 0.0065, 6, 18, Math.PI);
 
 /** body, head and eyes: the head turns and the eyes follow whose turn it is, a breath, a small bob */
 function Figure({ k, color, mood }: { k: number; color: string; mood?: Mood }) {
@@ -491,6 +492,7 @@ function Figure({ k, color, mood }: { k: number; color: string; mood?: Mood }) {
   const tint = figTint(color);
   const mouthO = useRef<THREE.Mesh>(null);
   const smile = useRef<THREE.Mesh>(null);
+  const frown = useRef<THREE.Mesh>(null);
   const moodAt = useRef({ key: -1, start: 0 });
   useFrame((state) => {
     const t = state.clock.elapsedTime + k * 2.3;
@@ -500,13 +502,16 @@ function Figure({ k, color, mood }: { k: number; color: string; mood?: Mood }) {
     const m = mood ? Math.min(1, age / 0.14) * (1 - THREE.MathUtils.smoothstep(age, 1.3, 2.0)) : 0;
     const shock = mood?.kind === 'shock' ? m : 0;
     const grin = mood?.kind === 'grin' ? m : 0;
+    const sad = mood?.kind === 'sad' ? m : 0;
+    const angry = mood?.kind === 'angry' ? m : 0;
     const look = Math.sin(t * 0.35) * 0.5;
     const breath = Math.sin(t * 1.5);
     if (chest.current) chest.current.scale.set(1, 1 + breath * 0.006, 1 + breath * 0.009);
     if (head.current) {
       head.current.position.y = 0.9 + Math.sin(t * 1.5 + 0.4) * 0.004 + shock * 0.012 + grin * Math.abs(Math.sin(age * 11)) * 0.012;
       // shock: head jerks back and up; grin: a happy wobble
-      head.current.rotation.set(-shock * 0.2, THREE.MathUtils.clamp(look, -1, 1) * 0.4 * (1 - shock), Math.sin(t * 0.7) * 0.03 + grin * Math.sin(age * 14) * 0.07);
+      // sad: the head sinks forward; angry: a quick headshake
+      head.current.rotation.set(-shock * 0.2 + sad * 0.22, THREE.MathUtils.clamp(look, -1, 1) * 0.4 * (1 - shock) * (1 - angry) + angry * Math.sin(age * 20) * 0.32, Math.sin(t * 0.7) * 0.03 + grin * Math.sin(age * 14) * 0.07);
     }
     // shock: the pupils shrink to dots in wide-open eyes (scaled about their own centres)
     const ps = 1 - shock * 0.5;
@@ -518,6 +523,10 @@ function Figure({ k, color, mood }: { k: number; color: string; mood?: Mood }) {
     if (mouthO.current) {
       mouthO.current.visible = shock > 0.2;
       mouthO.current.scale.setScalar(Math.max(0.01, shock));
+    }
+    if (frown.current) {
+      frown.current.visible = sad + angry > 0.2;
+      frown.current.scale.set(0.8 + (sad + angry) * 0.3, 0.6 + (sad + angry) * 0.6, 1);
     }
     if (smile.current) {
       smile.current.visible = grin > 0.2;
@@ -547,6 +556,7 @@ function Figure({ k, color, mood }: { k: number; color: string; mood?: Mood }) {
           {/* the face overlays of a reaction: an open mouth (shock) and a wide smile (grin) */}
           <mesh ref={mouthO} geometry={mouthOGeo} material={mouthMat} position={[0, 0.968, 0.118]} visible={false} />
           <mesh ref={smile} geometry={smileGeo} material={mouthMat} position={[0, 0.992, 0.12]} rotation={[0, 0, Math.PI]} visible={false} />
+          <mesh ref={frown} geometry={frownGeo} material={mouthMat} position={[0, 0.956, 0.12]} visible={false} />
         </group>
       </group>
     </group>
@@ -713,7 +723,8 @@ function Opponent({ p, k, n, current, shown, mood }: { p: farbblitz.ViewPlayer; 
           )}
         </group>
       </group>
-      <Html position={[0, 0.2, 0]} center zIndexRange={[20, 0]} portal={overlayHost} calculatePosition={plateOnScreen}>
+      {/* with a figure the plate floats above its head, so the face (and its reactions) stay visible */}
+      <Html position={[0, FIGURES ? 0.44 : 0.2, 0]} center zIndexRange={[20, 0]} portal={overlayHost} calculatePosition={plateOnScreen}>
         <div
           className="fb-plate"
           data-current={current || undefined}
@@ -724,7 +735,7 @@ function Opponent({ p, k, n, current, shown, mood }: { p: farbblitz.ViewPlayer; 
           <span className="fb-plate__dot" />
           <span className="fb-plate__name">{p.name}</span>
           <span className="fb-plate__count">{p.out ? 'Raus' : Math.max(0, shown)}</span>
-          {p.called && p.count <= 2 && <span className="fb-plate__tag">Farbblitz!</span>}
+          {p.called && p.count === 1 && <span className="fb-plate__tag">Farbblitz!</span>}
           {p.exposed && <span className="fb-plate__tag fb-plate__tag--warn">1 Karte!</span>}
         </div>
       </Html>
@@ -1250,7 +1261,8 @@ function badgeFor(e: GameEvent, game: View, name: (id: string) => string): Omit<
   if (e.type === 'roulette') return { icon: 'wild', text: `${COLOR_LABEL[e.color]}!`, color: CARD_HEX[e.color], sub: `${name(e.player)} zieht bis ${COLOR_LABEL[e.color]}` };
   if (e.type === 'out') return { icon: 'caught', text: 'Raus!', color: '#ff5a4e', sub: `${name(e.player)} · ${e.count} Karten` };
   if (e.type === 'caught') return { icon: 'caught', text: 'Erwischt!', color: '#ff5a4e', sub: `${name(e.player)} zieht 2` };
-  if (e.type === 'called' || e.type === 'lastCard') return { icon: 'call', text: 'Farbblitz!', color: '#f2b51d', sub: name(e.player) };
+  // only the last card is announced (a call at two cards stays quiet until the player is really down to one)
+  if (e.type === 'lastCard') return { icon: 'call', text: 'Farbblitz!', color: '#f2b51d', sub: name(e.player) };
   return null;
 }
 
@@ -1427,9 +1439,11 @@ function Content({ game, events, eventsSeq, myId, playable, onPlay, onDraw, canD
       });
     events.forEach((e, ei) => {
       const b = badgeFor(e, game, name);
-      if (e.type === 'drew' && e.forced && e.count >= 4) react(e.player, 'shock', t + farbblitz.FB_ANIM.draw * 0.6, eventsSeq * 100 + ei);
+      // the moment the card lands: a +4 shocks its victim, a +2 sulks, a block annoys, a catch shocks
+      if (e.type === 'threat') react(e.player, e.amount >= 4 ? 'shock' : 'sad', t - 150, eventsSeq * 100 + ei);
+      else if (e.type === 'skipped') react(e.player, 'angry', t - 150, eventsSeq * 100 + ei);
       else if (e.type === 'caught') react(e.player, 'shock', t, eventsSeq * 100 + ei);
-      else if (e.type === 'won' || e.type === 'called' || e.type === 'lastCard') react(e.player, 'grin', t, eventsSeq * 100 + ei);
+      else if (e.type === 'won' || e.type === 'lastCard') react(e.player, 'grin', t, eventsSeq * 100 + ei);
       if (e.type === 'dealt') {
         const A = farbblitz.FB_ANIM;
         // a fresh table: nothing from the last game is still flying
