@@ -195,8 +195,8 @@ describe('farbblitz last card', () => {
 
   it('calling before, with or right after the play is safe', () => {
     const s = position([[num(1, 'red', 2), num(2, 'red', 3)], [num(6, 'blue', 1)]]);
-    const before = ok(applyAction(s, 'p0', { type: 'call' }, rng)).state;
-    expect(ok(applyAction(before, 'p0', { type: 'play', seq: before.seq, card: 1 }, rng)).state.players[0]!.exposed).toBe(false);
+    // a stand-alone call is only possible with the last card in hand
+    expect(applyAction(s, 'p0', { type: 'call' }, rng)).toMatchObject({ error: 'ILLEGAL' });
     expect(ok(applyAction(s, 'p0', { type: 'play', seq: 1, card: 1, call: true }, rng)).state.players[0]!.exposed).toBe(false);
     const late = ok(applyAction(s, 'p0', { type: 'play', seq: 1, card: 1 }, rng)).state;
     const saved = ok(applyAction(late, 'p0', { type: 'call' }, rng)).state;

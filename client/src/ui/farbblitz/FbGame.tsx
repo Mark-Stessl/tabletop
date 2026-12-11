@@ -199,7 +199,7 @@ export function FbGame({ room, fb, error, myId, isHost, hostTab, onAction, onAga
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [fb.eventsSeq]);
 
-  const canCall = playing && !!me && !out && me.count <= 2 && !me.called;
+  const canCall = playing && !!me && !out && me.count === 1 && !me.called;
   const pendingText = g.pendingKind ? DRAW_LABEL[g.pendingKind] : '+2';
   const exposed = g.players.filter((p) => p.exposed && p.id !== myId);
   const status = !playing
@@ -318,7 +318,7 @@ export function FbGame({ room, fb, error, myId, isHost, hostTab, onAction, onAga
             <motion.button
               key="call"
               className="fb-call"
-              data-urgent={me!.count === 1 || (myTurn && me!.count === 2) || undefined}
+              data-urgent
               initial={{ opacity: 0, y: 24, scale: 0.7, rotate: -4 }}
               animate={{ opacity: 1, y: 0, scale: 1, rotate: -2 }}
               exit={{ opacity: 0, scale: 1.25, filter: 'blur(6px)', transition: { duration: 0.2 } }}
@@ -412,7 +412,7 @@ export function FbGame({ room, fb, error, myId, isHost, hostTab, onAction, onAga
             <span className="fb-me glass" style={{ ['--pc' as string]: me.color }}>
               <i />
               {out ? 'Du · Raus' : `Du · ${me.count}${harsh ? ` / ${farbblitz.MERCY_LIMIT}` : ''} ${me.count === 1 ? 'Karte' : 'Karten'}`}
-              {me.called && me.count <= 2 && <b>Farbblitz!</b>}
+              {me.called && me.count === 1 && <b>Farbblitz!</b>}
             </span>
           </div>
         )}

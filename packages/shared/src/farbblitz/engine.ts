@@ -416,7 +416,7 @@ export function applyAction(state: State, playerId: string, action: Action, rng:
   const harsh = modeOf(s) === 'gnadenlos';
 
   if (action.type === 'call') {
-    if (p.hand.length > 2) return fail('ILLEGAL', 'Erst bei zwei Karten oder weniger.');
+    if (p.hand.length !== 1) return fail('ILLEGAL', 'Farbblitz gibt es erst bei der letzten Karte.');
     if (p.called) return fail('ILLEGAL', 'Schon gerufen.');
     p.called = true;
     p.exposed = false;

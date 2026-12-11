@@ -9,6 +9,7 @@ import { PreviewWarmup, SceneReady } from '../SceneReady';
 import { Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { LOW_POWER, SCENE_DPR } from '../quality';
+import { AdaptiveQuality } from '../AdaptiveQuality';
 import { Exposure } from '../Exposure';
 import { plateOnScreen } from '../onScreen';
 import { ShadowThrottle } from '../ShadowThrottle';
@@ -1102,6 +1103,7 @@ function SceneCanvas(props: HpSceneProps) {
     >
       <color attach="background" args={['#d9ecf2']} />
       <Exposure value={0.78} />
+      <AdaptiveQuality />
       <CameraRig />
       {/* a steep view from above, kept off the straight-down line (the pendant lamp hangs there) */}
       <TopDownRig polar={0.55} height={1.3} />
