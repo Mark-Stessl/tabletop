@@ -1,3 +1,4 @@
+import { Paper, Token } from './Materials';
 import actions from '../../ui/pecunia/actions.jpg';
 import { imageIndex } from '../../ui/pecunia/Actions';
 import { useEffect, useMemo, useRef, useLayoutEffect, useState } from 'react';
@@ -89,13 +90,26 @@ function Rig({ spot, top, reset }: { spot: Seat; top: boolean; reset: number }) 
     const [x, z, r] = spot,
       [yaw, pitch, zoom] = offset.current;
     const aspect = size.width / size.height,
-      scale = Math.max(1, 1.24 / aspect) * (1 + zoom);
+      scale = Math.max(1, 1.31 / aspect) * (1 + zoom);
     const a =
       start.current || matchMedia('(prefers-reduced-motion: reduce)').matches ? 1 : 1 - Math.exp(-dt * 8);
     start.current = false;
     const reach = Math.min(4.05, 2.95 * scale);
     const height = Math.sqrt((2.46 ** 2 + 2.95 ** 2) * scale ** 2 - reach ** 2);
-    const tilt = Math.atan2(height, reach) - 0.133;
+    // Reserve room below the front edge of the queue for the hand and the narrow-screen inspector.
+    const short = size.height <= 540;
+    const portrait = !short && aspect <= 1.05;
+    const reserved = short
+      ? 72
+      : portrait
+        ? size.height < 740
+          ? 204
+          : 255
+        : Math.max(114, size.height * 0.135 + 26);
+    const bottom = Math.max(0.56, 1 - reserved / size.height);
+    const queueAngle = Math.atan2(height - 0.05, reach - 1.425);
+    const maxDrop = Math.atan((2 * bottom - 1) * Math.tan((33 * Math.PI) / 180));
+    const tilt = Math.max(Math.atan2(height, reach) - 0.133, queueAngle - maxDrop);
     if (top) dest.set(0, Math.max(11.9, 14 / aspect) * (1 + zoom), 0);
     else dest.set(x + Math.sin(r) * reach, height, z + Math.cos(r) * reach);
     rot.setFromEuler(new T.Euler(top ? -Math.PI / 2 : -tilt + pitch, top ? 0 : r + yaw, 0, 'YXZ'));
@@ -109,19 +123,22 @@ function Tile({
   back,
   label,
   action,
+  count = 1,
   active = false,
 }: {
   guest?: P.Guest;
   back?: string;
   label?: string;
   action?: P.Trick;
+  count?: number;
   active?: boolean;
 }) {
   const symbols = useLoader(T.TextureLoader, actions).image as HTMLImageElement;
   const atlas = useLoader(T.TextureLoader, portrait(guest)).image as HTMLImageElement;
   const map = useMemo(
     () =>
-      paint(240, 320, (c) => {
+      paint(480, 640, (c) => {
+        c.scale(2, 2);
         const paper = c.createLinearGradient(0, 0, 200, 300);
         paper.addColorStop(0, back || '#f6ca83');
         paper.addColorStop(0.4, back || '#fff0d0');
@@ -129,8 +146,27 @@ function Tile({
         c.fillStyle = paper;
         c.fillRect(0, 0, 240, 320);
         c.strokeStyle = active ? '#ffbf05' : back ? '#edb554' : '#95582f';
-        c.lineWidth = active ? 13 : 4;
-        c.strokeRect(7, 7, 226, 306);
+        c.lineWidth = active ? 7 : 2;
+        c.beginPath();
+        c.roundRect(6, 6, 228, 308, 11);
+        c.stroke();
+        if (back) {
+          c.save();
+          c.strokeStyle = '#ffde9238';
+          c.lineWidth = 1;
+          c.beginPath();
+          c.roundRect(12, 12, 216, 296, 8);
+          c.clip();
+          for (let n = -320; n < 600; n += 18) {
+            c.beginPath();
+            c.moveTo(n, 0);
+            c.lineTo(n + 320, 320);
+            c.moveTo(n, 0);
+            c.lineTo(n - 320, 320);
+            c.stroke();
+          }
+          c.restore();
+        }
         c.textAlign = 'center';
         c.fillStyle = back ? '#edb554' : '#35170f';
         if (guest) {
@@ -160,21 +196,29 @@ function Tile({
           c.fillStyle = ['#7b183a', '#125458', '#89401e', '#3e3869'][row];
           c.fillRect(11, 249, 218, 58);
           c.fillStyle = '#35170f';
-          c.font = 'bold 53px Georgia';
-          c.fillText(String(guest.time), 34, 63);
-          c.fillText(String(guest.fee), 163, 63);
-          c.font = '38px Georgia';
-          c.fillStyle = '#942917';
+          c.font = 'bold 43px Georgia';
+          c.fillText(String(guest.time), 34, 54);
+          c.fillText(String(guest.fee), 175, 54);
+          c.save();
+          c.translate(66, 39);
+          c.fillStyle = '#8c251b';
           c.fill(
-            new Path2D('M64 20H96V25H93Q93 39 83 42Q93 48 93 58H96V63H64V58H67Q67 48 77 42Q67 39 67 25H64Z'),
+            new Path2D(
+              'M-10 -14H10V-11H8Q8 -4 3 0Q8 4 8 11H10V14H-10V11H-8Q-8 4 -3 0Q-8 -4 -8 -11H-10Z M-5 -10H5Q5 -6 0 -2Q-5 -6 -5 -10Z',
+            ),
+            'evenodd',
           );
-          c.fillStyle = '#d49314';
+          c.restore();
+          c.fillStyle = '#e2ab2b';
+          c.strokeStyle = '#94510d';
+          c.lineWidth = 2;
           c.beginPath();
-          c.arc(202, 43, 18, 0, 7);
+          c.arc(207, 39, 12, 0, Math.PI * 2);
           c.fill();
-          c.strokeStyle = '#975713';
-          c.lineWidth = 3;
           c.stroke();
+          c.fillStyle = '#734412';
+          c.font = 'bold 16px Georgia';
+          c.fillText('S', 207, 45);
           c.fillStyle = '#ffefbe';
           c.font = 'bold 28px Georgia';
           c.fillText(guest.group.toUpperCase(), 120, 274, 205);
@@ -188,7 +232,20 @@ function Tile({
           if (back) {
             c.strokeStyle = '#e5b55d';
             c.lineWidth = 2;
-            c.strokeRect(16, 16, 208, 288);
+            c.beginPath();
+            c.roundRect(14, 14, 212, 292, 7);
+            c.stroke();
+            c.fillStyle = back;
+            c.fillRect(20, 239, 200, 48);
+            c.fillStyle = '#edb554';
+            for (const x of [32, 208])
+              for (const y of [32, 288]) {
+                c.save();
+                c.translate(x, y);
+                c.rotate(Math.PI / 4);
+                c.fillRect(-6, -6, 12, 12);
+                c.restore();
+              }
             c.beginPath();
             c.arc(120, 142, 88, 0, Math.PI * 2);
             c.clip();
@@ -202,18 +259,7 @@ function Tile({
     [symbols, action, atlas, guest?.id, guest?.time, guest?.fee, guest?.group, back, label, active],
   );
   useEffect(() => () => map.dispose(), [map]);
-  return (
-    <mesh receiveShadow rotation-x={-Math.PI / 2}>
-      <planeGeometry args={[0.8, 1.07]} />
-      <meshStandardMaterial
-        map={map}
-        roughness={0.95}
-        emissiveMap={map}
-        emissive="#ffffff"
-        emissiveIntensity={0.22}
-      />
-    </mesh>
-  );
+  return <Paper map={map} count={count} />;
 }
 function Disc({
   x,
@@ -255,20 +301,7 @@ function Disc({
   });
   return (
     <group ref={ref} visible={origin === undefined || reduced()} position={[x, y, z]}>
-      <mesh castShadow receiveShadow>
-        <cylinderGeometry args={[gold ? 0.14 : 0.059, gold ? 0.14 : 0.059, 0.045, 24]} />
-        <meshStandardMaterial
-          color={gold ? '#ffbf35' : '#ae2418'}
-          metalness={gold ? 0.44 : 0}
-          roughness={0.42}
-        />
-      </mesh>
-      {gold && (
-        <mesh rotation-x={-Math.PI / 2} position-y={0.024}>
-          <ringGeometry args={[0.099, 0.113, 24]} />
-          <meshStandardMaterial color="#a75613" />
-        </mesh>
-      )}
+      <Token gold={gold} />
     </group>
   );
 }
@@ -365,20 +398,13 @@ function Piece({
         }
       }}
     >
-      {active && (
-        <mesh rotation-x={-Math.PI / 2} position-y={0.001}>
-          <planeGeometry args={[0.86, 1.14]} />
-          <meshBasicMaterial color="#ffdb42" />
-        </mesh>
-      )}
-      <Box w={0.81} h={0.027} d={1.08} color="#c48544" />
-      <group position-y={0.015}>
+      <group position-y={0.004}>
         <Tile guest={g} active={active} />
       </group>
       {slot >= 0 &&
         !leaving &&
         Array.from({ length: g.left }, (_, i) => (
-          <Disc key={i} x={-0.35} y={0.05 + Math.floor(i / 5) * 0.05} z={(i % 5) * 0.132 - 0.16} />
+          <Disc key={i} x={-0.35} y={0.028 + Math.floor(i / 5) * 0.05} z={(i % 5) * 0.132 - 0.16} />
         ))}
     </group>
   );
@@ -395,7 +421,7 @@ function Cards({ props, places, before }: { props: Props; places: Seat[]; before
         cards.push({
           ...prev,
           x: -2,
-          y: 0.055,
+          y: 0.014,
           z: 0,
           yaw: 0,
           owner: game.lastGuest?.id === prev.guest.id ? -2 : -1,
@@ -428,8 +454,8 @@ function Cards({ props, places, before }: { props: Props; places: Seat[]; before
 function ActionFlight({ before, game, places }: { before: P.View; game: P.View; places: Seat[] }) {
   const draw = game.event === 'draw';
   const seat = world(places[before.current], 0, 0.21, 1.56);
-  const from = draw ? { x: 1, y: 0.04 + before.remaining[1] * 0.008, z: 0, yaw: 0 } : seat;
-  const to = draw ? seat : { x: 2, y: 0.051, z: 0, yaw: 0 };
+  const from = draw ? { x: 1, y: 0.004 + before.remaining[1] * 0.008, z: 0, yaw: 0 } : seat;
+  const to = draw ? seat : { x: 2, y: 0.017, z: 0, yaw: 0 };
   const ref = useRef<T.Group>(null),
     age = useRef(0);
   useFrame((_, dt) => {
@@ -458,8 +484,7 @@ function ActionFlight({ before, game, places }: { before: P.View; game: P.View; 
     return null;
   return (
     <group ref={ref} position={[from.x, from.y, from.z]}>
-      <Box w={0.8} h={0.024} d={1.07} color="#c48544" />
-      <group position-y={0.014}>
+      <group position-y={0.004}>
         {draw ? (
           <Tile back="#86201b" label="AKTION" />
         ) : (
@@ -499,7 +524,7 @@ function ReleasedMarkers({ before, game, places }: { before: P.View; game: P.Vie
           pos = world(
             [a.x, a.z, a.yaw],
             -0.35,
-            a.y + 0.05 + Math.floor(i / 5) * 0.05,
+            a.y + 0.028 + Math.floor(i / 5) * 0.05,
             (i % 5) * 0.132 - 0.16,
           );
         return (
@@ -640,7 +665,7 @@ function Mat({
           delay={Math.min(0.58, Math.max(0, j - oldCount) * 0.079)}
           key={j}
           x={p.seats.length === 4 ? 2.16 : 1.99}
-          y={0.075 + 0.05 * (j % 10)}
+          y={0.068 + 0.05 * (j % 10)}
           z={-1.22 + 0.33 * Math.floor(j / 10)}
         />
       ))}
@@ -685,19 +710,16 @@ export default function Table(props: Props) {
         );
       })}
       {['#192849', '#86201b'].map((color, i) => {
-        const h = 0.025 + game.remaining[i] * 0.008;
+        const h = game.remaining[i] * 0.008;
         return (
           <group key={color} position={[i ? 1 : -1, 0, 0]}>
             {game.remaining[i] > 0 && (
-              <>
-                <Box w={0.81} d={1.08} h={h} y={h / 2} color="#bb8d58" />
-                <group position-y={h + 0.002}>
-                  <Tile back={color} label={i ? 'AKTION' : 'ROMA'} />
-                </group>
-              </>
+              <group position-y={h}>
+                <Tile count={game.remaining[i]} back={color} label={i ? 'AKTION' : 'ROMA'} />
+              </group>
             )}
             <group
-              position={[i ? 1 : -1, 0.035, 0]}
+              position={[i ? 1 : -1, 0.01, 0]}
               onClick={(e) => {
                 const face = i ? discard : spent;
                 if (face && e.button === 0 && e.delta < 6) {

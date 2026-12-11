@@ -1,3 +1,4 @@
+import { Mark, Laurel } from './Emblems';
 import { lazy, Suspense, useState, useRef, useEffect } from 'react';
 import { pecunia as P, type FbSeat, type RoomInfo } from '@tabletop/shared';
 import { toast } from 'sonner';
@@ -55,7 +56,13 @@ export function PecuniaScreen({
     [reset, setReset] = useState(0);
   const [panel, setPanel] = useState(''),
     [list, setList] = useState(false),
-    [compact, setCompact] = useState(false);
+    [compact, setCompact] = useState(() => matchMedia('(max-width: 820px), (max-height: 540px)').matches);
+  useEffect(() => {
+    const mq = matchMedia('(max-width: 820px), (max-height: 540px)');
+    const onSize = () => setCompact(mq.matches);
+    mq.addEventListener('change', onSize);
+    return () => mq.removeEventListener('change', onSize);
+  }, []);
   const [choice, setChoice] = useState<{ seq: number; card?: P.Trick; ids: string[] } | null>(null);
   const dialog = useRef<HTMLDialogElement>(null),
     vol = useVolumes();
@@ -236,6 +243,12 @@ export function PecuniaScreen({
     <main
       className="pn"
       onPointerDownCapture={(e) => {
+        if (
+          !compact &&
+          !(e.target as Element).closest('.pn-left') &&
+          matchMedia('(max-width:820px),(max-height:540px)').matches
+        )
+          setCompact(true);
         if (!(e.target as Element).closest('.pn-examine')) show(null);
       }}
     >
@@ -286,10 +299,25 @@ export function PecuniaScreen({
           </SceneBoundary>
           {detail && !over && !panel && <DetailView value={detail} close={() => show(null)} />}
           {list && ledger}
-          <aside className="pn-left">
+          <aside className="pn-left" data-fold={compact}>
             <div className="pn-brass">
-              <button className="pn-row" onClick={() => setCompact(!compact)}>
-                Spieler <b>◉ Ziel {g.target}</b>
+              <button
+                className="pn-row pn-roster"
+                aria-label={'Spieler · ' + g.players[me].coins + ' von ' + g.target + ' Sesterzen'}
+                aria-expanded={!compact}
+                onClick={() => setCompact(!compact)}
+              >
+                <Mark name="users" />
+                <span>Spieler</span>
+                <b>Ziel {g.target}</b>
+                {compact && (
+                  <output className="pn-tally" aria-label="Dein Stand">
+                    <em className="pn-coin" aria-hidden="true">
+                      S
+                    </em>
+                    {g.players[me].coins} / {g.target}
+                  </output>
+                )}
               </button>
               {g.players.map((p, i) =>
                 compact && i !== g.current ? null : (
@@ -299,7 +327,10 @@ export function PecuniaScreen({
                     title={p.cards + ' Aktionskarten · ' + p.tips + ' Trinkgeld'}
                     aria-current={i === g.current}
                     data-hot={high.includes('p' + i)}
-                    onClick={() => (high.includes('p' + i) ? select('p' + i) : inspect(i))}
+                    onClick={() => {
+                      high.includes('p' + i) ? select('p' + i) : inspect(i);
+                      if (matchMedia('(max-width:820px),(max-height:540px)').matches) setCompact(true);
+                    }}
                   >
                     <i style={{ background: colors[i] }} />
                     <span>
@@ -307,21 +338,31 @@ export function PecuniaScreen({
                       {i === me ? ' (Du)' : ''}
                     </span>
                     <b>
-                      ◉ <NumberFlow value={p.coins} />
+                      <em className="pn-coin" aria-hidden="true">
+                        S
+                      </em>{' '}
+                      <NumberFlow value={p.coins} />
                     </b>
                   </button>
                 ),
               )}
             </div>
-            <button onClick={() => setPanel('rules')}>Regelbuch</button>
+            <button aria-label="Regelbuch" onClick={() => setPanel('rules')}>
+              <Mark name="book" />
+              <span>Regelbuch</span>
+            </button>
           </aside>
           <header className="pn-turn" data-mine={mine && !over}>
             <div className="pn-brass" key={g.current + ':' + g.phase}>
               <div role="status" aria-live="polite" aria-atomic="true">
                 <strong>
-                  {over ? cur?.name + ' gewinnt!' : mine ? 'Du bist dran' : cur?.name + ' ist dran'}
+                  <Laurel />
+                  <span>
+                    {over ? cur?.name + ' gewinnt!' : mine ? 'Du bist dran' : cur?.name + ' ist dran'}
+                  </span>
+                  <Laurel />
                 </strong>
-                {card && <b className="pn-selected">{P.tricks[card][0]}</b>}
+                {card && !main && <b className="pn-selected">{P.tricks[card][0]}</b>}
                 <div className="pn-guide">{instruction()}</div>
               </div>
               {main && (
@@ -329,21 +370,40 @@ export function PecuniaScreen({
                   {buttonText}
                 </button>
               )}
-              {picked && <button onClick={() => setChoice(null)}>Auswahl aufheben</button>}
+              {picked && (
+                <button
+                  className="pn-cancel"
+                  aria-label="Auswahl aufheben"
+                  title="Auswahl aufheben"
+                  onClick={() => {
+                    show(null);
+                    setChoice(null);
+                  }}
+                >
+                  ×
+                </button>
+              )}
             </div>
             {hostTab && <HostChip />}
           </header>
           <nav className="pn-nav">
-            <button onClick={() => setTop(!top)}>{top ? 'Sitzplatz' : 'Von oben'}</button>
-            <button onClick={() => setPanel('view')}>⚙ Ansicht</button>
-            {(focus !== me || top || list) && (
+            <button aria-label={top ? 'Sitzplatz' : 'Von oben'} onClick={() => setTop(!top)}>
+              <Mark name={top ? 'seat' : 'top'} />
+              <span>{top ? 'Sitzplatz' : 'Von oben'}</span>
+            </button>
+            <button aria-label="Ansicht und Ton" title="Ansicht und Ton" onClick={() => setPanel('view')}>
+              <Mark name="adjust" />
+            </button>
+            {(focus !== me || list) && (
               <button
+                aria-label="Mein Platz"
                 onClick={() => {
                   home();
                   setList(false);
                 }}
               >
-                Mein Platz
+                <Mark name="seat" />
+                <span>Mein Platz</span>
               </button>
             )}
           </nav>

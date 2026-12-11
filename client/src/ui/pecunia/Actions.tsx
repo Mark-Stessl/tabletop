@@ -76,10 +76,7 @@ export function Hand({
             aria-label={P.tricks[k][0] + '. ' + P.tricks[k][1]}
           >
             <Art kind={k} />
-            <span>
-              {P.tricks[k][0]}
-              <small>× {P.tricks[k][2]} im Spiel</small>
-            </span>
+            <span>{P.tricks[k][0]}</span>
           </button>
         ))}
       </div>

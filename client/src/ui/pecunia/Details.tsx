@@ -1,3 +1,4 @@
+import { Mark } from './Emblems';
 import { pecunia as P } from '@tabletop/shared';
 import { portrait, guestName } from '../../scene/pecunia/guests';
 import { Art } from './Actions';
@@ -12,7 +13,7 @@ export function DetailView({ value, close }: { value: Detail; close: () => void 
       </button>
       {guest ? (
         <>
-          <small>ROMA · {guest.group.toUpperCase()}</small>
+          <small>{guest.group}</small>
           <div
             className="pn-portrait"
             style={{
@@ -25,12 +26,18 @@ export function DetailView({ value, close }: { value: Detail; close: () => void 
           <div className="pn-stats">
             <span>
               <b>
-                {guest.left} / {guest.time}
+                <Mark name="time" /> {guest.left} / {guest.time}
               </b>
               Runden übrig
             </span>
             <span>
-              <b>{guest.fee} HS</b>Auszahlung
+              <b>
+                <em aria-hidden="true" className="pn-coin">
+                  S
+                </em>
+                {guest.fee} HS
+              </b>
+              Auszahlung
             </span>
           </div>
           <p>
@@ -44,7 +51,7 @@ export function DetailView({ value, close }: { value: Detail; close: () => void 
       ) : (
         typeof value === 'string' && (
           <>
-            <small>ACTIO · {P.tricks[value][2]}× IM SPIEL</small>
+            <small>Aktion · {P.tricks[value][2]}×</small>
             <Art kind={value} />
             <h2>{P.tricks[value][0]}</h2>
             <p>{P.tricks[value][1]}</p>

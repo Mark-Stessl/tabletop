@@ -486,13 +486,86 @@ function Hearth() {
     </group>
   );
 }
-function Lamp({ x, y, z }: { x: number; y: number; z: number }) {
+function Candle({ height }: { height: number }) {
+  const base = useMemo(
+    () =>
+      [
+        [0, 0],
+        [0.27, 0],
+        [0.29, 0.032],
+        [0.23, 0.066],
+        [0.12, 0.071],
+        [0.096, 0.15],
+        [0.14, 0.2],
+        [0.29, 0.25],
+        [0.3, 0.29],
+        [0.27, 0.28],
+        [0.15, 0.24],
+        [0, 0.24],
+      ].map(([r, h]) => new T.Vector2(r, h)),
+    [],
+  );
+  const wax = useMemo(
+    () =>
+      [
+        [0.14, 0.24],
+        [0.14, height - 0.03],
+        [0.135, height],
+        [0.107, height - 0.005],
+        [0.065, height - 0.036],
+        [0, height - 0.04],
+      ].map(([r, h]) => new T.Vector2(r, h)),
+    [height],
+  );
+  return (
+    <group>
+      <mesh castShadow>
+        <latheGeometry args={[base, 36]} />
+        <meshStandardMaterial side={T.DoubleSide} color="#a2632a" roughness={0.3} metalness={0.55} />
+      </mesh>
+      {[0.033, 0.274].map((y) => (
+        <mesh key={y} position-y={y} rotation-x={Math.PI / 2}>
+          <torusGeometry args={[0.29, 0.015, 8, 36]} />
+          <meshStandardMaterial color="#f0bc63" metalness={0.4} />
+        </mesh>
+      ))}
+      <mesh castShadow>
+        <latheGeometry args={[wax, 32]} />
+        <meshStandardMaterial color="#ffe2a6" emissive="#a74a11" emissiveIntensity={0.42} />
+      </mesh>
+      {[0, 1, 2, 3, 4].map((i) => (
+        <mesh
+          key={i}
+          position={[0.136 * Math.sin(i * 2.7), height - 0.042 - 0.018 * i, 0.136 * Math.cos(i * 2.7)]}
+          scale={[0.028, 0.051 + i * 0.018, 0.028]}
+        >
+          <sphereGeometry args={[1, 10, 8]} />
+          <meshStandardMaterial color="#ffecbc" />
+        </mesh>
+      ))}
+      <mesh position-y={height}>
+        <cylinderGeometry args={[0.012, 0.017, 0.09, 8]} />
+        <meshStandardMaterial color="#31150b" />
+      </mesh>
+      <Flame x={0} y={height + 0.16} z={0} s={0.92} />
+    </group>
+  );
+}
+function Lamp({ x, y, z, wall = false }: { x: number; y: number; z: number; wall?: boolean }) {
   return (
     <group position={[x, y, z]}>
-      <mesh position-z={-0.19} rotation-x={Math.PI / 2}>
-        <cylinderGeometry args={[0.21, 0.2, 0.6, 12]} />
-        <meshStandardMaterial color="#532614" />
-      </mesh>
+      {wall && (
+        <group>
+          <mesh position={[0, -0.1, -0.28]} rotation-x={Math.PI / 2}>
+            <cylinderGeometry args={[0.066, 0.066, 0.58, 16]} />
+            <meshStandardMaterial color="#966031" metalness={0.52} />
+          </mesh>
+          <mesh position={[0, -0.1, -0.46]} rotation-x={Math.PI / 2}>
+            <cylinderGeometry args={[0.22, 0.25, 0.07, 24]} />
+            <meshStandardMaterial color="#a56c38" />
+          </mesh>
+        </group>
+      )}
       <mesh>
         <cylinderGeometry args={[0.31, 0.14, 0.24, 16]} />
         <meshStandardMaterial color="#b76d2c" metalness={0.3} />
@@ -593,7 +666,7 @@ export function Tavern() {
           <Box y={4.9} z={i % 2 ? -12.7 : -10.7} w={i % 2 ? 22 : 26} d={0.45} h={0.4} color="#4d2214" />
           {[-3, 3].map((x) => (
             <group key={x} position={[x, 1.35, i % 2 ? -12.36 : -10.36]}>
-              <Lamp x={0} y={-0.22} z={0} />
+              <Lamp wall x={0} y={-0.22} z={0} />
               <sprite position={[0, 0.22, 0.21]} scale={[2.8, 2.8, 1]}>
                 <spriteMaterial map={maps[3]} transparent depthWrite={false} blending={T.AdditiveBlending} />
               </sprite>
@@ -703,9 +776,9 @@ export function Tavern() {
       <WineCabinet timber={maps[0]} />
       {[-1, 1].flatMap((a) =>
         [-1, 1].map((b) => (
-          <group key={a + ':' + b} position={[a * 7.58, 0.04, b * 4.38]}>
-            <Lamp x={0} y={0.18} z={0} />
-            <sprite position={[0, 0.55, 0]} scale={[1.35, 1.35, 1]}>
+          <group key={a + ':' + b} position={[a * 7.58, 0.002, b * 4.38]}>
+            <Candle height={a === b ? 0.68 : 0.55} />
+            <sprite position={[0, a === b ? 0.83 : 0.7, 0]} scale={[1.04, 1.04, 1]}>
               <spriteMaterial map={maps[3]} transparent depthWrite={false} blending={T.AdditiveBlending} />
             </sprite>
             <mesh position-y={0.006} rotation-x={-Math.PI / 2}>

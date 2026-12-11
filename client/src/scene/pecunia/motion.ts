@@ -16,7 +16,7 @@ export function positions(g: P.View, spots: Seat[]) {
     const at = spots[owner];
     p.queue.forEach((guest, order) =>
       all.set(guest.id, {
-        ...world(at, (order - (p.queue.length - 1) / 2) * 0.9, 0.067, 0.89),
+        ...world(at, (order - (p.queue.length - 1) / 2) * 0.9, 0.047, 0.89),
         guest,
         owner,
         slot: -1,
@@ -29,7 +29,7 @@ export function positions(g: P.View, spots: Seat[]) {
           ...world(
             at,
             seatX(p.seats.length, slot),
-            0.225 + order * 0.09,
+            0.218 + order * 0.055,
             -0.72 + (a.length === 2 ? order * 0.33 - 0.165 : 0),
           ),
           guest,
@@ -45,10 +45,9 @@ export function positions(g: P.View, spots: Seat[]) {
 // A seat never receives a card from the draw pile, even during a simultaneous refill.
 export function origin(at: Location, old: Map<number, Location> | null, remaining: number) {
   const prior = old?.get(at.guest.id);
-  if (at.slot >= 0 && at.owner >= 0 && prior?.slot === -1)
-    return { kind: 'place' as const, pose: prior };
+  if (at.slot >= 0 && at.owner >= 0 && prior?.slot === -1) return { kind: 'place' as const, pose: prior };
   if (at.slot === -1 && old && !prior)
-    return { kind: 'deal' as const, pose: { x: -1, y: 0.025 + remaining * 0.008, z: 0, yaw: 0 } };
+    return { kind: 'deal' as const, pose: { x: -1, y: 0.004 + remaining * 0.008, z: 0, yaw: 0 } };
   return undefined;
 }
 // One entry per paid sesterce, including tips. Restored snapshots never replay income.
