@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef } from 'react';
+import { reduced } from './motion';
 import { useFrame } from '@react-three/fiber';
 import * as T from 'three';
 
@@ -33,7 +34,7 @@ export function Box({
   map?: T.Texture;
 }) {
   return (
-    <mesh position={[x, y, z]}>
+    <mesh castShadow={w < 17 && d < 14} receiveShadow position={[x, y, z]}>
       <boxGeometry args={[w, h, d]} />
       <meshStandardMaterial color={color} map={map ?? null} />
     </mesh>
@@ -164,7 +165,7 @@ function Jar({ x, y, z, s = 1 }: { x: number; y: number; z: number; s?: number }
   );
   return (
     <group position={[x, y, z]} scale={s}>
-      <mesh>
+      <mesh castShadow receiveShadow>
         <latheGeometry args={[points, 20]} />
         <meshStandardMaterial color="#b85229" side={T.DoubleSide} />
       </mesh>
@@ -181,18 +182,150 @@ function Jar({ x, y, z, s = 1 }: { x: number; y: number; z: number; s?: number }
     </group>
   );
 }
+// Layered tapered flames bend more near the tip, with a warmer outer mantle.
 function Flame({ x, y, z, s = 1 }: { x: number; y: number; z: number; s?: number }) {
-  const ref = useRef<T.Mesh>(null);
+  const ref = useRef<T.Group>(null);
+  const hearth = s > 1.5;
+  const profile = useMemo(
+    () =>
+      [
+        [0, 0],
+        [0.64, 0.08],
+        [1, 0.29],
+        [0.86, 0.48],
+        [0.5, 0.71],
+        [0.19, 0.87],
+        [0, 1],
+      ].map(([r, h]) => new T.Vector2(r, h)),
+    [],
+  );
   useFrame(({ clock }) => {
-    ref.current!.scale.y =
-      s *
-      (0.22 + 0.045 * Math.sin(clock.elapsedTime * 8 + x * 13) + 0.03 * Math.sin(clock.elapsedTime * 14 + x));
+    const t = reduced() ? 0 : clock.elapsedTime,
+      phase = x * 13 + y * 7;
+    const pulse = 0.83 + 0.17 * Math.sin(7 * t + phase) + 0.1 * Math.sin(13 * t + phase * 2);
+    ref.current!.scale.set(0.075 * s, (hearth ? 0.53 : 0.36) * s * pulse, 0.073 * s);
+    ref.current!.rotation.z = 0.15 * Math.sin(t * 5 + phase) + 0.12 * Math.cos(8 * t + phase);
   });
   return (
-    <mesh ref={ref} position={[x, y, z]} scale={[s * 0.085, s * 0.2, s * 0.085]}>
-      <sphereGeometry args={[1, 10, 8]} />
-      <meshBasicMaterial color={s > 1.5 ? (x > 0 ? '#ff9d23' : '#ffbd35') : '#ffdf72'} />
-    </mesh>
+    <group ref={ref} position={[x, y - s * (hearth ? 0.21 : 0.148), z]}>
+      <mesh>
+        <latheGeometry args={[profile, 10]} />
+        <meshBasicMaterial
+          color={hearth ? '#ff6119' : '#ffb326'}
+          transparent
+          opacity={0.76}
+          depthWrite={false}
+        />
+      </mesh>
+      <mesh scale={[0.69, 0.67, 0.69]} position-y={0.035}>
+        <latheGeometry args={[profile, 10]} />
+        <meshBasicMaterial color="#ffe46b" />
+      </mesh>
+    </group>
+  );
+}
+function Air() {
+  const ref = useRef<T.Points>(null);
+  const pos = useMemo(() => new Float32Array(126 * 3), []);
+  useFrame(({ clock }) => {
+    const t = clock.elapsedTime;
+    for (let i = 0; i < 126; i++) {
+      pos[3 * i] = Math.sin(i * 12.34) * 10.7 + Math.sin(t * 0.28 + i) * 0.3;
+      pos[3 * i + 1] = 0.55 + ((i * 0.371 + t * 0.082) % 4);
+      pos[3 * i + 2] = Math.cos(i * 26.73) * 9.4 + Math.sin(t * 0.3 + i) * 0.3;
+    }
+    ref.current!.geometry.attributes.position.needsUpdate = true;
+  });
+  return (
+    <points ref={ref} frustumCulled={false}>
+      <bufferGeometry>
+        <bufferAttribute attach="attributes-position" args={[pos, 3]} />
+      </bufferGeometry>
+      <pointsMaterial size={0.018} color="#ffdb92" transparent opacity={0.46} depthWrite={false} />
+    </points>
+  );
+}
+function Courtyard() {
+  const crown = useRef<T.Group>(null),
+    leaves = useRef<T.InstancedMesh>(null);
+  const sky = useMemo(
+    () =>
+      paint(512, 512, (c) => {
+        const grad = c.createLinearGradient(0, 0, 0, 512);
+        grad.addColorStop(0, '#0d1c47');
+        grad.addColorStop(0.64, '#31659e');
+        grad.addColorStop(1, '#93b7d0');
+        c.fillStyle = grad;
+        c.fillRect(0, 0, 512, 512);
+        c.fillStyle = '#ffedcd';
+        for (let i = 0; i < 83; i++) c.fillRect((i * 179) % 512, (i * 71) % 273, (i % 3) + 1, 1.7);
+        const moon = c.createRadialGradient(360, 120, 21, 360, 120, 85);
+        moon.addColorStop(0, '#fffde9');
+        moon.addColorStop(0.08, '#bde7ff9a');
+        moon.addColorStop(1, '#a6dcff00');
+        c.fillStyle = moon;
+        c.fillRect(255, 24, 220, 210);
+        for (let i = 0; i < 8; i++) {
+          const y = 316 + Math.sin(i * 35) * 35;
+          c.fillStyle = '#182842';
+          c.fillRect(i * 67, y, 68, 230);
+          c.beginPath();
+          c.moveTo(i * 67 - 3, y);
+          c.lineTo(i * 67 + 31, y - 27);
+          c.lineTo(i * 67 + 73, y);
+          c.fill();
+          c.fillStyle = '#ffce7e';
+          c.fillRect(i * 67 + 21, y + 22, 7, 13);
+        }
+      }),
+    [],
+  );
+  useEffect(() => () => sky.dispose(), [sky]);
+  useEffect(() => {
+    const d = new T.Object3D();
+    for (let i = 0; i < 360; i++) {
+      const j = i % 5,
+        angle = i * 2.39996,
+        r = 0.64 * Math.sqrt((i + 0.5) / 360);
+      d.position.set(
+        (j - 2) * 0.49 + Math.cos(angle) * r,
+        0.68 - Math.abs(j - 2) * 0.27 + Math.sin(angle) * r,
+        0.22 * Math.sin(i * 7.7),
+      );
+      d.scale.set(.071,.192,.042);
+      d.rotation.set(i * 0.3, Math.sin(i) * 0.45, angle);
+      d.updateMatrix();
+      leaves.current!.setMatrixAt(i, d.matrix);
+      leaves.current!.setColorAt(i, new T.Color(['#638243', '#819d57', '#294d37', '#537348'][i % 4]));
+    }
+    leaves.current!.instanceMatrix.needsUpdate = true;
+    if (leaves.current!.instanceColor) leaves.current!.instanceColor.needsUpdate = true;
+  }, []);
+  useFrame(({ clock }) => {
+    if (!reduced())
+      crown.current!.rotation.z =
+        Math.sin(clock.elapsedTime * 1.14) * 0.034 + Math.cos(clock.elapsedTime * 0.53) * 0.019;
+  });
+  return (
+    <>
+      <mesh position={[0, 0.32, 0.13]}>
+        <planeGeometry args={[5, 5]} />
+        <meshBasicMaterial map={sky} />
+      </mesh>
+      <group ref={crown} position={[-0.18, 0.56, 1]}>
+        {[-1, 0, 1].map((i) => (
+          <mesh key={i} position={[i * 0.45, -0.04, 0]} rotation-z={-i * 0.98}>
+            <cylinderGeometry args={[0.044, 0.086, 1.33, 9]} />
+            <meshStandardMaterial color="#583824" />
+          </mesh>
+        ))}
+        <instancedMesh ref={leaves} args={[undefined, undefined, 360]} castShadow>
+          <sphereGeometry args={[1, 6, 4]} />
+          <meshStandardMaterial roughness={0.89} />
+        </instancedMesh>
+      </group>
+      <Box y={2.99} w={5.8} h={0.42} d={0.86} color="#c9996c" />
+    </>
   );
 }
 function Sparks() {
@@ -330,15 +463,39 @@ export function Tavern() {
     [],
   );
   useEffect(() => () => maps.forEach((t) => t.dispose()), [maps]);
-  const fire = useRef<T.PointLight>(null);
+  const fire = useRef<T.PointLight>(null),
+    keyLight = useRef<T.DirectionalLight>(null);
   useFrame(({ clock }) => {
-    fire.current!.intensity = 23 + 4 * Math.sin(clock.elapsedTime * 8);
+    const t = reduced() ? 0 : clock.elapsedTime;
+    fire.current!.intensity = 21 + 3.1 * Math.sin(t * 7) + 2.3 * Math.sin(t * 11.37) + 1.4 * Math.cos(t * 17);
+    keyLight.current!.position.x = 5 + 0.11 * Math.sin(t * 2.5) + 0.055 * Math.cos(t * 4.8);
   });
   return (
     <>
       <ambientLight intensity={0.88} color="#ffe1c1" />
-      <directionalLight position={[2, 10, 3]} intensity={1.32} color="#fff4e3" />
+      {!reduced() && <Air />}
+      <directionalLight
+        ref={keyLight}
+        castShadow
+        position={[5, 10, -4]}
+        intensity={1.52}
+        color="#ffe6c3"
+        shadow-mapSize-width={typeof window !== 'undefined' && window.innerWidth < 740 ? 1024 : 2048}
+        shadow-mapSize-height={typeof window !== 'undefined' && window.innerWidth < 740 ? 1024 : 2048}
+        shadow-camera-left={-11}
+        shadow-camera-right={11}
+        shadow-camera-top={10}
+        shadow-camera-bottom={-10}
+        shadow-camera-near={0.3}
+        shadow-camera-far={32}
+        shadow-normalBias={0.009}
+        shadow-bias={-0.00013}
+        shadow-radius={2}
+      />
       <pointLight position={[0, 6, 0]} color="#ffce85" intensity={82} distance={14} />
+      <mesh position-y={6.41} rotation-x={Math.PI/2}>
+       <planeGeometry args={[26,22]}/><meshStandardMaterial map={maps[0]} color="#996344" />
+      </mesh>
       <Box y={-2.2} w={26} d={22} h={0.2} map={maps[2]} />
       {[0, 1, 2, 3].map((i) => (
         <group key={i} rotation-y={(i * Math.PI) / 2}>
@@ -399,6 +556,12 @@ export function Tavern() {
         />
       ))}
       <Hearth />
+      {[-1, 1].map((side) => (
+        <group key={side} position={[side * 9.72, 0, -8.5]}>
+          <Jar x={0} y={-2} z={0} s={2.7} />
+          <Jar x={side * 0.8} y={-2} z={0.75} s={1.7} />
+        </group>
+      ))}
       {!matchMedia('(prefers-reduced-motion: reduce)').matches && <Sparks />}
       {[-1, 1].map((side) => (
         <group key={side} position={[side * 9.3, -1.98, 7.7]}>
@@ -444,12 +607,7 @@ export function Tavern() {
         <pointLight position={[0, 2, 1]} intensity={40} color="#70baff" />
         <Jar x={0} y={-2} z={1} s={2} />
         <Box z={1} w={0.19} h={2.7} d={0.2} color="#603919" />
-        {[-1, 0, 1].map((i) => (
-          <mesh key={i} position={[i * 0.7, 1.4 - Math.abs(i * 0.5), 1]}>
-            <dodecahedronGeometry args={[0.86, 1]} />
-            <meshStandardMaterial color="#3f633e" />
-          </mesh>
-        ))}
+        <Courtyard />
         {[-1, 1].map((i) => (
           <Box key={i} x={i * 2.52} y={0.5} w={0.5} h={5.3} d={0.8} color="#e1af81" />
         ))}

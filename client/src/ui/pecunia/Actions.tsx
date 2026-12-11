@@ -49,11 +49,13 @@ export function reason(k: P.Trick, game: P.View) {
 export function Hand({
   game,
   mine,
+  me,
   card,
   choose,
 }: {
   game: P.View;
   mine: boolean;
+  me: number;
   card?: P.Trick;
   choose: (k: P.Trick) => void;
 }) {
@@ -80,6 +82,11 @@ export function Hand({
             key={i}
             aria-disabled={!mine}
             aria-pressed={card === k}
+            data-dealt={
+              game.event === 'draw' &&
+              (game.current + game.players.length - 1) % game.players.length === me &&
+              i === game.hand.length - 1
+            }
             data-ready={mine && can(k)}
             onMouseEnter={() => setHover(i)}
             onFocus={() => setHover(i)}

@@ -339,6 +339,7 @@ export function PecuniaScreen({
             <>
               {!setup && (
                 <Hand
+                  me={me}
                   key={g.seq}
                   game={g}
                   mine={mine}

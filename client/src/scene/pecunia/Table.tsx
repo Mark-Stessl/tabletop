@@ -1,6 +1,6 @@
 import actions from '../../ui/pecunia/actions.jpg';
 import { imageIndex } from '../../ui/pecunia/Actions';
-import { useEffect, useMemo, useRef } from 'react';
+import { useEffect, useMemo, useRef, useLayoutEffect, useState } from 'react';
 import { Canvas, useFrame, useThree, useLoader } from '@react-three/fiber';
 import * as T from 'three';
 import { pecunia as P } from '@tabletop/shared';
@@ -18,7 +18,18 @@ type Props = {
   high: string[];
   picked: string[];
 };
-type Seat = [number, number, number];
+import {
+  type Seat,
+  type Pose,
+  type Location,
+  world,
+  positions,
+  payouts,
+  seatX,
+  reduced,
+  shortest,
+  smooth,
+} from './motion';
 const spots: Seat[] = [
   [-2.5, 3.16, 0],
   [-6.73, 0, -Math.PI / 2],
@@ -183,76 +194,150 @@ function Tile({
   );
   useEffect(() => () => map.dispose(), [map]);
   return (
-    <mesh rotation-x={-Math.PI / 2}>
+    <mesh receiveShadow rotation-x={-Math.PI / 2}>
       <planeGeometry args={[0.8, 1.07]} />
-      <meshBasicMaterial map={map} />
-    </mesh>
-  );
-}
-function Disc({ x, y, z, gold = false }: { x: number; y: number; z: number; gold?: boolean }) {
-  const ref = useRef<T.Mesh>(null);
-  const age = useRef(0);
-  useFrame((_, dt) => {
-    if (age.current >= 1) return;
-    const t = (age.current = matchMedia('(prefers-reduced-motion: reduce)').matches
-      ? 1
-      : Math.min(1, age.current + dt * 2.7));
-    ref.current!.position.set(x - (gold ? 1 - t : 0), y + (1 - t) * 0.24 + Math.sin(Math.PI * t) * 0.38, z);
-  });
-  return (
-    <mesh ref={ref} position={[x, y, z]}>
-      <cylinderGeometry args={[gold ? 0.14 : 0.059, gold ? 0.14 : 0.059, 0.045, 24]} />
       <meshStandardMaterial
-        color={gold ? '#ffbc36' : '#b62115'}
-        metalness={gold ? 0.36 : 0}
-        roughness={0.5}
+        map={map}
+        roughness={0.95}
+        emissiveMap={map}
+        emissive="#ffffff"
+        emissiveIntensity={0.22}
       />
     </mesh>
   );
 }
-function Piece({
-  g,
+function Disc({
   x,
-  z,
   y,
-  active,
-  sitting,
-  choose,
+  z,
+  gold = false,
+  origin,
+  delay = 0,
 }: {
-  g: P.Guest;
   x: number;
-  z: number;
   y: number;
+  z: number;
+  gold?: boolean;
+  origin?: number;
+  delay?: number;
+}) {
+  const ref = useRef<T.Group>(null);
+  const progress = useRef(origin === undefined ? 1 : -delay);
+  useFrame((_, dt) => {
+    if (progress.current === 1) return;
+    const t = (progress.current = reduced() ? 1 : Math.min(1, progress.current + Math.min(dt, 0.092) / 0.56));
+    const object = ref.current!;
+    object.visible = t >= 0;
+    if (t < 0) return;
+    const arc = 4 * t * (1 - t),
+      u = smooth(t);
+    object.position.set(
+      T.MathUtils.lerp(origin!, x, u),
+      T.MathUtils.lerp(0.32, y, t) + arc * (0.54 + 0.12 * delay),
+      T.MathUtils.lerp(-0.72, z, u) + arc * 0.13,
+    );
+    object.rotation.x = t === 1 ? 0 : t * Math.PI * 2;
+    object.rotation.z = arc * 0.34;
+  });
+  return (
+    <group ref={ref} visible={origin === undefined || reduced()} position={[x, y, z]}>
+      <mesh castShadow receiveShadow>
+        <cylinderGeometry args={[gold ? 0.14 : 0.059, gold ? 0.14 : 0.059, 0.045, 24]} />
+        <meshStandardMaterial
+          color={gold ? '#ffbf35' : '#ae2418'}
+          metalness={gold ? 0.44 : 0}
+          roughness={0.42}
+        />
+      </mesh>
+      {gold && (
+        <mesh rotation-x={-Math.PI / 2} position-y={0.024}>
+          <ringGeometry args={[0.099, 0.113, 24]} />
+          <meshStandardMaterial color="#a75613" />
+        </mesh>
+      )}
+    </group>
+  );
+}
+function Piece({
+  at,
+  source,
+  active,
+  choose,
+  leaving = false,
+}: {
+  at: Location;
+  source?: Pose;
   active: boolean;
-  sitting?: boolean;
   choose: () => void;
+  leaving?: boolean;
 }) {
   const ref = useRef<T.Group>(null),
     over = useRef(false);
+  const { guest: g, x, y, z, yaw, slot, order } = at;
+  const start = useRef(source ?? at);
+  const flight = useRef({ age: 1, duration: 1, height: 0, turn: 0, delay: 0 });
+  useLayoutEffect(() => {
+    const obj = ref.current!;
+    const prev = (start.current = {
+      x: obj.position.x,
+      y: obj.position.y,
+      z: obj.position.z,
+      yaw: obj.rotation.y,
+    });
+    const distance = Math.hypot(x - prev.x, z - prev.z);
+    const deal = !!source;
+    flight.current = {
+      age: reduced() || distance < 0.001 ? 1 : 0,
+      duration: distance > 3 ? 0.54 : 0.39,
+      height: Math.min(1.05, 0.14 + distance * 0.19),
+      turn: shortest(prev.yaw, yaw),
+      delay: deal ? 0.04 * order : at.owner === -2 ? 0.07 : 0,
+    };
+  }, [x, y, z, yaw]);
   useFrame((_, dt) => {
-    const a = 1 - Math.exp(-14 * dt);
-    const pos = ref.current!.position;
-    pos.x += (x - pos.x) * a;
-    pos.z += (z - pos.z) * a;
-    pos.y += (y + (over.current ? 0.092 : active ? 0.045 : 0) - pos.y) * a;
+    const obj = ref.current!,
+      f = flight.current,
+      prev = start.current;
+    dt = Math.min(0.103, dt);
+    f.delay -= dt;
+    if (f.delay < 0) f.age = Math.min(1, f.age + dt / f.duration);
+    const t = f.age,
+      u = smooth(t),
+      lift = 4 * t * (1 - t);
+    const lean = lift * (0.12 + (g.id % 4) * 0.025);
+    obj.position.x = T.MathUtils.lerp(prev.x, x, u);
+    obj.position.z = T.MathUtils.lerp(prev.z, z, u);
+    if (t < 1) obj.position.y = T.MathUtils.lerp(prev.y, y, u) + lift * f.height;
+    else
+      obj.position.y =
+        reduced() || leaving
+          ? y
+          : T.MathUtils.damp(
+              obj.position.y,
+              y + (over.current && !leaving ? 0.092 : active ? 0.045 : 0),
+              22,
+              dt,
+            );
+    obj.rotation.set(-lean, prev.yaw + f.turn * u, lean * (g.id % 2 ? 1 : -1) * 0.52, 'YXZ');
+    if (leaving && t === 1) obj.visible = at.owner === -2;
   });
   return (
     <group
       ref={ref}
-      position={useMemo<[number, number, number]>(() => [x, y + 0.22, z], [])}
+      position={useMemo<[number, number, number]>(
+        () => [start.current.x, start.current.y, start.current.z],
+        [],
+      )}
+      rotation-y={useMemo(() => start.current.yaw, [])}
       onPointerOver={() => (over.current = true)}
       onPointerOut={() => (over.current = false)}
       onClick={(e) => {
-        if (e.button === 0 && e.delta < 6) {
+        if (!leaving && e.button === 0 && e.delta < 6) {
           e.stopPropagation();
           choose();
         }
       }}
     >
-      <mesh position={[0.018, -0.026, 0.018]} rotation-x={-Math.PI / 2}>
-        <planeGeometry args={[0.84, 1.11]} />
-        <meshBasicMaterial transparent opacity={0.38} color="#180800" />
-      </mesh>
       {active && (
         <mesh rotation-x={-Math.PI / 2} position-y={0.001}>
           <planeGeometry args={[0.86, 1.14]} />
@@ -263,15 +348,116 @@ function Piece({
       <group position-y={0.015}>
         <Tile guest={g} active={active} />
       </group>
-      {sitting &&
+      {slot >= 0 &&
+        !leaving &&
         Array.from({ length: g.left }, (_, i) => (
           <Disc key={i} x={-0.35} y={0.05 + Math.floor(i / 5) * 0.05} z={(i % 5) * 0.132 - 0.16} />
         ))}
     </group>
   );
 }
-function Mat({ p, i, props }: { p: P.View['players'][number]; i: number; props: Props }) {
+// Keep card identity across seats and queues. Local coordinates would teleport on reparenting.
+function Cards({ props, places, before }: { props: Props; places: Seat[]; before?: P.View }) {
+  const { game, me, inspect, select, high, picked } = props;
+  const here = useMemo(() => positions(game, places), [game]);
+  const old = useMemo(() => (before ? positions(before, places) : null), [before]);
+  const cards = [...here.values()];
+  if (old && game.event === 'coins')
+    for (const prev of old.values()) {
+      if (!here.has(prev.guest.id))
+        cards.push({
+          ...prev,
+          x: -2,
+          y: 0.055,
+          z: 0,
+          yaw: 0,
+          owner: game.lastGuest?.id === prev.guest.id ? -2 : -1,
+        });
+    }
+  return (
+    <>
+      {cards.map((at) => {
+        const id = 'g' + at.guest.id,
+          seat = 's' + at.slot;
+        const selected = high.includes(id) || picked.includes(id);
+        const place = at.owner === me && high.includes(seat);
+        const source =
+          old && !old.has(at.guest.id)
+            ? { x: -1, y: 0.025 + before!.remaining[0] * 0.008, z: 0, yaw: 0 }
+            : undefined;
+        return (
+          <Piece
+            key={at.guest.id}
+            at={at}
+            source={source}
+            leaving={at.owner < 0}
+            active={selected || place}
+            choose={() => (place ? select(seat) : selected ? select(id) : inspect(at.owner))}
+          />
+        );
+      })}
+    </>
+  );
+}
+// Draw face down so remote hands remain private. Only the public discard is shown face up.
+function ActionFlight({ before, game, places }: { before: P.View; game: P.View; places: Seat[] }) {
+  const draw = game.event === 'draw';
+  const seat = world(places[before.current], 0, 0.21, 1.56);
+  const from = draw ? { x: 1, y: 0.04 + before.remaining[1] * 0.008, z: 0, yaw: 0 } : seat;
+  const to = draw ? seat : { x: 2, y: 0.051, z: 0, yaw: 0 };
+  const ref = useRef<T.Group>(null),
+    age = useRef(0);
+  useFrame((_, dt) => {
+    const obj = ref.current!;
+    if (!obj || !obj.visible) return;
+    const t = (age.current = Math.min(1, age.current + Math.min(0.1, dt) / 0.48)),
+      u = smooth(t);
+    obj.position.set(
+      T.MathUtils.lerp(from.x, to.x, u),
+      T.MathUtils.lerp(from.y, to.y, u) + 3.6 * t * (1 - t),
+      T.MathUtils.lerp(from.z, to.z, u),
+    );
+    obj.rotation.set(
+      -0.19 * Math.sin(Math.PI * t),
+      from.yaw + shortest(from.yaw, to.yaw) * u,
+      0.13 * Math.sin(Math.PI * t),
+      'YXZ',
+    );
+    if (t === 1 && draw) obj.visible = false;
+  });
+  if (
+    reduced() ||
+    (!draw && !(game.event in P.tricks)) ||
+    (draw && game.players[before.current].cards <= before.players[before.current].cards)
+  )
+    return null;
+  return (
+    <group ref={ref} position={[from.x, from.y, from.z]}>
+      <Box w={0.8} h={0.024} d={1.07} color="#c48544" />
+      <group position-y={0.014}>
+        {draw ? (
+          <Tile back="#86201b" label="AKTION" />
+        ) : (
+          game.lastCard && <Tile action={game.lastCard} label={P.tricks[game.lastCard][0]} />
+        )}
+      </group>
+    </group>
+  );
+}
+function Mat({
+  p,
+  i,
+  props,
+  before,
+}: {
+  before?: P.View;
+  p: P.View['players'][number];
+  i: number;
+  props: Props;
+}) {
   const mine = i === props.me;
+  const origins = payouts(before, props.game, i);
+  const oldCount = before?.players[i].coins ?? p.coins;
   const hot = (id: string) => props.high.includes(id) || props.picked.includes(id);
   const click = (id: string) => (hot(id) ? props.select(id) : props.inspect(i));
   const [leather, stone] = useMemo(
@@ -319,7 +505,7 @@ function Mat({ p, i, props }: { p: P.View['players'][number]; i: number; props: 
       <Box w={width * p.seats.length + 0.23} d={1.61} y={0.048} z={-0.68} h={0.01} color="#41180c" />
       <Box w={width * p.seats.length + 0.17} d={1.52} y={0.103} z={-0.72} h={0.125} color="#be8857" />
       {p.seats.map((slot, j) => {
-        const x = (j - (p.seats.length - 1) / 2) * width,
+        const x = seatX(p.seats.length, j),
           id = 's' + j;
         return (
           <group
@@ -352,35 +538,15 @@ function Mat({ p, i, props }: { p: P.View['players'][number]; i: number; props: 
               <cylinderGeometry args={[0.194, 0.18, 0.01, 32]} />
               <meshBasicMaterial color="#31180e" />
             </mesh>
-            {slot.map((g, k) => (
-              <Piece
-                key={g.id}
-                g={g}
-                sitting
-                active={hot('g' + g.id)}
-                x={0}
-                y={0.225 + k * 0.09}
-                z={slot.length === 2 ? k * 0.33 - 0.165 : 0}
-                choose={() => click(mine && hot(id) ? id : 'g' + g.id)}
-              />
-            ))}
           </group>
         );
       })}
-      {p.queue.map((g, j) => (
-        <Piece
-          key={g.id}
-          g={g}
-          x={(j - (p.queue.length - 1) / 2) * 0.9}
-          z={0.89}
-          y={0.067}
-          active={hot('g' + g.id)}
-          choose={() => click('g' + g.id)}
-        />
-      ))}
+
       {Array.from({ length: p.coins }, (_, j) => (
         <Disc
           gold
+          origin={origins[j - oldCount]}
+          delay={Math.min(0.58, Math.max(0, j - oldCount) * 0.079)}
           key={j}
           x={p.seats.length === 4 ? 2.16 : 1.99}
           y={0.075 + 0.05 * (j % 10)}
@@ -392,9 +558,16 @@ function Mat({ p, i, props }: { p: P.View['players'][number]; i: number; props: 
 }
 export default function Table(props: Props) {
   const { game, focus, top, reset } = props;
+  const [history, remember] = useState<{ now: P.View; before?: P.View }>({ now: game });
+  if (game.seq !== history.now.seq)
+    remember({ now: game, before: game.seq === history.now.seq + 1 ? history.now : undefined });
+  const before = history.before;
+  const discard = before && !reduced() && game.event in P.tricks ? before.lastCard : game.lastCard;
+  const spent = before && game.event === 'coins' ? before.lastGuest : game.lastGuest;
   const places = layouts[game.players.length - 2].map((i) => spots[i]);
   return (
     <Canvas
+      shadows="percentage"
       dpr={[1, 1.6]}
       camera={{ fov: 66, near: 0.04, far: 65 }}
       onContextMenu={(e) => e.preventDefault()}
@@ -403,6 +576,8 @@ export default function Table(props: Props) {
       <color attach="background" args={['#34180e']} />
       <Rig spot={places[focus]} top={top} reset={reset} />
       <Tavern />
+      {before && <ActionFlight key={game.seq} before={before} game={game} places={places} />}
+      <Cards props={props} places={places} before={before} />
       {game.players.map((p, i) => {
         const [x, z, r] = places[i];
         return (
@@ -413,7 +588,7 @@ export default function Table(props: Props) {
                 <Box key={a + ':' + b} z={3.04 + b} x={a} y={-1.6} w={0.17} d={0.17} h={1} color="#531e0d" />
               )),
             )}
-            <Mat p={p} i={i} props={props} />
+            <Mat before={before} p={p} i={i} props={props} />
           </group>
         );
       })}
@@ -431,8 +606,8 @@ export default function Table(props: Props) {
             )}
             <group position={[i ? 1 : -1, 0.035, 0]}>
               {i
-                ? game.lastCard && <Tile action={game.lastCard} label={P.tricks[game.lastCard][0]} />
-                : game.lastGuest && <Tile guest={game.lastGuest} />}
+                ? discard && <Tile action={discard} label={P.tricks[discard][0]} />
+                : spent && <Tile guest={spent} />}
             </group>
           </group>
         );

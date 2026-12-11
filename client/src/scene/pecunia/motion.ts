@@ -1,0 +1,63 @@
+import type { pecunia as P } from '@tabletop/shared';
+export type Seat = [number, number, number];
+export type Pose = { x: number; y: number; z: number; yaw: number };
+export type Location = Pose & { guest: P.Guest; owner: number; slot: number; order: number };
+export function world([cx, cz, yaw]: Seat, x: number, y: number, z: number): Pose {
+  const c = Math.cos(yaw),
+    s = Math.sin(yaw);
+  return { x: cx + c * x + s * z, y, z: cz + c * z - s * x, yaw };
+}
+export function seatX(count: number, i: number) {
+  return (i - (count - 1) / 2) * (count === 4 ? 1 : 1.1);
+}
+export function positions(g: P.View, spots: Seat[]) {
+  const all = new Map<number, Location>();
+  g.players.forEach((p, owner) => {
+    const at = spots[owner];
+    p.queue.forEach((guest, order) =>
+      all.set(guest.id, {
+        ...world(at, (order - (p.queue.length - 1) / 2) * 0.9, 0.067, 0.89),
+        guest,
+        owner,
+        slot: -1,
+        order,
+      }),
+    );
+    p.seats.forEach((a, slot) =>
+      a.forEach((guest, order) =>
+        all.set(guest.id, {
+          ...world(
+            at,
+            seatX(p.seats.length, slot),
+            0.225 + order * 0.09,
+            -0.72 + (a.length === 2 ? order * 0.33 - 0.165 : 0),
+          ),
+          guest,
+          owner,
+          slot,
+          order,
+        }),
+      ),
+    );
+  });
+  return all;
+}
+// One entry per paid sesterce, including tips. Restored snapshots never replay income.
+export function payouts(before: P.View | undefined, after: P.View, i: number) {
+  if (!before || before.seq + 1 !== after.seq || after.event !== 'coins' || before.current !== i) return [];
+  const p = before.players[i],
+    origins: number[] = [];
+  p.seats.forEach((slot, j) =>
+    slot.forEach((g) => {
+      if (g.left === 0) for (let k = 0; k < g.fee; k++) origins.push(seatX(p.seats.length, j));
+    }),
+  );
+  while (origins.length < after.players[i].coins - p.coins) origins.push(origins[0] ?? 0);
+  return origins;
+}
+export function shortest(a: number, b: number) {
+  return Math.atan2(Math.sin(b - a), Math.cos(b - a));
+}
+export const smooth = (t: number) => t * t * (3 - 2 * t);
+let preference: MediaQueryList | undefined;
+export const reduced = () => (preference ??= window.matchMedia('(prefers-reduced-motion: reduce)')).matches;

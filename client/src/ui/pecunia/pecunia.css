@@ -513,3 +513,19 @@
     width: 4em;
   }
 }
+
+@media (prefers-reduced-motion: no-preference) {
+  .pn-hand button[data-dealt='true'] {
+    animation: pn-deal 0.32s 0.36s backwards cubic-bezier(0.18, 0.86, 0.27, 1);
+  }
+  @keyframes pn-deal {
+    from {
+      opacity: 0;
+      transform: translate(1em, 3.8em) rotate(9deg);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+}
