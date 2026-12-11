@@ -33,8 +33,27 @@ function mouthGeometry(): THREE.BufferGeometry {
 /** the frog is modelled small and scaled up a touch so it reads next to the taller figures */
 const SCALE = 1.15;
 
+/** the pale belly patch is painted into the body itself (vertex colours): no second shell that can poke through the skin */
+function paintBelly(g: THREE.BufferGeometry, skin: string, belly: string): THREE.BufferGeometry {
+  const pos = g.getAttribute('position') as THREE.BufferAttribute;
+  const a = new THREE.Color(skin);
+  const b = new THREE.Color(belly);
+  const c = new THREE.Color();
+  const col = new Float32Array(pos.count * 3);
+  for (let i = 0; i < pos.count; i++) {
+    const x = pos.getX(i), y = pos.getY(i), z = pos.getZ(i);
+    const d = Math.hypot(x / 0.1, (y - 0.135) / 0.12);
+    // soft edge, front of the body only
+    const t = THREE.MathUtils.smoothstep(1 - d, 0.02, 0.2) * THREE.MathUtils.smoothstep(z, 0.01, 0.06);
+    c.copy(a).lerp(b, t);
+    col.set([c.r, c.g, c.b], i * 3);
+  }
+  g.setAttribute('color', new THREE.BufferAttribute(col, 3));
+  return g;
+}
+
 const kit = geometryKit(() => ({
-  body: lathe([[0, 0.02], [0.12, 0.025], [0.155, 0.08], [0.152, 0.16], [0.125, 0.24], [0.08, 0.29], [0, 0.305]], 32, 36),
+  body: paintBelly(lathe([[0, 0.02], [0.12, 0.025], [0.155, 0.08], [0.152, 0.16], [0.125, 0.24], [0.08, 0.29], [0, 0.305]], 72, 36), '#5fae3e', '#dfe8a2'),
   head: blob(0.158, 0.095, 0.13, 2.3, (v, u) => {
     if (u.y < 0) v.y *= 0.85;
   }),
@@ -59,7 +78,6 @@ export const frog: CharacterDef = {
     const M = new Materials();
     const skin = M.vinyl('#5fae3e', 0.45, 0.55);
     const skinDark = M.vinyl('#3f8a2c', 0.5, 0.4);
-    const bellyMat = M.vinyl('#dfe8a2', 0.5, 0.3);
     const eyeW = M.gloss('#f7f3df', 0.15);
     const pupil = M.gloss('#0d0d0b', 0.08);
     const mouthMat = M.vinyl('#2a4a1e', 0.6, 0);
@@ -67,8 +85,7 @@ export const frog: CharacterDef = {
 
     const { object, spin, rig } = skeleton();
     spin.scale.setScalar(SCALE);
-    const body = mesh(rig, g.body, skin);
-    const belly = mesh(rig, g.ball, bellyMat, 0, 0.13, 0.105, 0.09, 0.115, 0.045);
+    const body = mesh(rig, g.body, M.phys({ color: '#ffffff', vertexColors: true, roughness: 0.45, clearcoat: 0.55, clearcoatRoughness: 0.35 }));
 
     const neck = node(rig, 0, 0.26, 0.02);
     const head = node(neck, 0, 0.07, 0.02);
@@ -251,9 +268,6 @@ export const frog: CharacterDef = {
       rig.rotation.set(rigRX, 0, rigRZ);
       rig.scale.set(sXZ, sY, sXZ);
       body.scale.set(1 + breath, 1 + breath * 0.5, 1 + breath);
-      // the belly patch breathes exactly with the body it sits on (its own pulsing pushed it through the skin)
-      belly.position.set(0, 0.13 * (1 + breath * 0.5), 0.105 * (1 + breath));
-      belly.scale.set(0.105 * (1 + breath), 0.12 * (1 + breath * 0.5), 0.05 * (1 + breath));
       neck.rotation.set(hRX, hRY, hRZ);
       for (let i = 0; i < 2; i++) {
         eyes[i].scale.setScalar(eyeS);

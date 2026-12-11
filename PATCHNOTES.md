@@ -1,5 +1,7 @@
 # Patch notes
 
+- `v1.38.7` · 2026-12-11 · **Fix** · Frosch: der helle Bauchfleck ist jetzt direkt in den Körper gemalt statt als zweite Form darüber, also kein Durchstoßen oder Zucken mehr
+
 - `v1.38.6` · 2026-12-11 · **Fix** · Farbblitz kann nur noch bei der letzten Karte gerufen werden (der Knopf erscheint erst dann), nicht schon bei zwei Karten · Frosch: der Bauchfleck atmet jetzt mit dem Körper statt allein zu pulsieren und durch die Haut zu drücken · Ruckeln: alle Szenen senken die Auflösung automatisch, wenn die Bildrate länger einbricht, und beim Flug zur „Von oben“-Ansicht (Mensch, Hoppelstumpf)
 
 - `v1.38.5` · 2026-12-11 · **Fix/Neu** · Farbblitz: „Farbblitz!“ wird nur noch angesagt, wenn wirklich nur noch EINE Karte in der Hand ist (nicht bei zwei), die Figuren reagieren sofort beim Ausspielen: erschrocken bei +4, traurig bei +2, genervt beim Aussetzen; der Namensschild schwebt über dem Kopf, das Gesicht bleibt frei · Stadtgold: Flug zur Draufsicht ruckelt weniger (niedrigere Auflösung während des Flugs, Obergrenze in der Draufsicht)
