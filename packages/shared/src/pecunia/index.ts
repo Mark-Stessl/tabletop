@@ -165,6 +165,7 @@ function options(s: State) {
           (r) => {
             p.queue.splice(p.queue.indexOf(g), 1);
             p.seats[i].push(g);
+            s.log = g.group + (i === 0 ? ' sitzt jetzt links.' : ' sitzt jetzt rechts.');
             if (p.queue.length) return;
             s.current = (s.current + 1) % s.players.length;
             if (s.players[s.current].queue.length === 0) {
@@ -207,6 +208,7 @@ function options(s: State) {
         'Platz ' + (i + 1),
         (r) => {
           a.push(p.queue.shift()!);
+          s.log = waiting.group + ' sitzt jetzt auf Platz ' + (i + 1) + '.';
           refill(s, p, r);
         },
         ['g' + waiting.id, 's' + i],

@@ -6,7 +6,8 @@ import { SceneBoundary } from '../LazyScene';
 import { copyText, HostChip } from '../common';
 import { roomLink } from '../../net/session';
 import { play, useVolumes, setVolume } from '../../audio/sound';
-import { splash, tavernMusic } from './audio';
+import { DetailView, Victory, type Detail } from './Details';
+import { splash, tavernMusic, cue, courtyard, readRoomLevel } from './audio';
 import { Hand, reason } from './Actions';
 import { Rules } from './Rules';
 import './pecunia.css';
@@ -46,6 +47,10 @@ export function PecuniaScreen({
   onLeave,
   onAction,
 }: Props) {
+  const [detail, show] = useState<{ value: Detail; pinned: boolean } | null>(null);
+  const [level, setLevel] = useState(readRoomLevel);
+  const peek = (value: Detail | null, pinned = false) =>
+    show((prev) => (prev?.pinned && !pinned ? prev : value ? { value, pinned } : null));
   const me = Math.max(0, g?.players.findIndex((p) => p.id === myId) ?? 0);
   const [watch, setWatch] = useState<number | null>(null),
     [top, setTop] = useState(false),
@@ -72,7 +77,12 @@ export function PecuniaScreen({
   const instruction = () => {
     if (!g || !cur) return '';
     if (over) return phase.gameOver;
-    if (!mine) return phase[g.phase];
+    if (!mine)
+      return g.event in P.tricks
+        ? P.tricks[g.event as P.Trick][0] + ' · ' + phase[g.phase]
+        : g.event === 'coins' || g.event === 'seat' || (g.event === 'setup' && cur.queue.length === 1)
+          ? g.log
+          : phase[g.phase];
     if (card)
       return !options.length
         ? reason(card, g)
@@ -134,7 +144,7 @@ export function PecuniaScreen({
     if (!next || !g) return;
     if (next.targets.length === ids.length + 1) move(next.key);
     else {
-      play('click');
+      cue('pickup');
       setChoice({ seq: g.seq, card, ids: [...ids, id] });
     }
   }
@@ -142,6 +152,12 @@ export function PecuniaScreen({
     if (card === 'rumor') setCompact(false);
   }, [card]);
   const active = !!g && !over;
+  useEffect(() => {
+    if (active) return courtyard(level);
+  }, [active, level]);
+  useEffect(() => {
+    show(null);
+  }, [g?.seq, panel, top, focus]);
   useEffect(() => {
     if (active) return tavernMusic();
   }, [active]);
@@ -152,16 +168,22 @@ export function PecuniaScreen({
   useEffect(() => {
     if (!g || g.seq === 1) return;
     if (mine && g.event === 'setup' && (g.phase === 'tick' || cur?.queue.length === 2)) play('yourTurn');
+    cue(g.event);
     if (g.event === 'coins') {
       play('coins');
       if (Math.random() < 0.24) splash();
-    } else play(g.event === 'draw' && mine ? 'yourTurn' : g.event === 'tick' ? 'place' : 'card');
+    } else if (!['seat', 'setup'].includes(g.event))
+      play(g.event === 'draw' && mine ? 'yourTurn' : g.event === 'tick' ? 'place' : 'card');
     if (over) play('finish');
     if (!['seat', 'tick', 'draw', 'pay', 'setup'].includes(g.event)) toast(g.log, { duration: 2200 });
   }, [g?.seq]);
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
       if (panel || e.repeat || e.ctrlKey || e.altKey || e.metaKey || !g) return;
+      if (e.key === 'Escape' && detail) {
+        show(null);
+        return;
+      }
       if (e.key.toLowerCase() === 't') setTop((v) => !v);
       if (e.code === 'Space' && !(e.target instanceof HTMLButtonElement)) {
         e.preventDefault();
@@ -174,7 +196,7 @@ export function PecuniaScreen({
     };
     window.addEventListener('keydown', key);
     return () => window.removeEventListener('keydown', key);
-  }, [panel, !!g]);
+  }, [panel, !!g, detail]);
   const msg = async (t: string) => {
     if (await copyText(t)) toast.success('Kopiert');
     else toast.error(t);
@@ -212,7 +234,12 @@ export function PecuniaScreen({
     </section>
   );
   return (
-    <main className="pn">
+    <main
+      className="pn"
+      onPointerDownCapture={(e) => {
+        if (!(e.target as Element).closest('.pn-examine')) show(null);
+      }}
+    >
       {!g ? (
         <section className="pn-lobby pn-brass">
           <small>ROMA · II – VI</small>
@@ -253,9 +280,10 @@ export function PecuniaScreen({
         <>
           <SceneBoundary fallback={ledger}>
             <Suspense fallback={<div className="pn-lobby">Taverne wird geöffnet …</div>}>
-              <Table {...{ game: g, me, focus, top, reset, inspect, select, high, picked: ids }} />
+              <Table {...{ game: g, me, focus, top, reset, inspect, select, peek, high, picked: ids }} />
             </Suspense>
           </SceneBoundary>
+          {detail && !over && !panel && <DetailView {...detail} close={() => show(null)} />}
           {list && ledger}
           <aside className="pn-left">
             <div className="pn-brass">
@@ -319,33 +347,29 @@ export function PecuniaScreen({
             )}
           </nav>
           {over ? (
-            <section className="pn-lobby pn-brass">
-              <h1>{cur?.name} gewinnt!</h1>
-              <p>{cur?.coins} Sesterzen</p>
-              {host && (
-                <button
-                  onClick={() => {
-                    home();
-                    setChoice(null);
-                    onStart();
-                  }}
-                >
-                  Noch einmal spielen
-                </button>
-              )}{' '}
-              <button onClick={onLeave}>Verlassen</button>
-            </section>
+            <Victory
+              game={g}
+              host={host}
+              restart={() => {
+                home();
+                setList(false);
+                setChoice(null);
+                onStart();
+              }}
+              leave={onLeave}
+            />
           ) : (
             <>
               {!setup && (
                 <Hand
+                  pin={(k) => peek(k, true)}
                   me={me}
                   key={g.seq}
                   game={g}
                   mine={mine}
                   card={card}
                   choose={(k) => {
-                    play('click');
+                    cue('pickup');
                     setChoice(card === k ? null : { seq: g.seq, card: k, ids: [] });
                   }}
                 />
@@ -369,8 +393,8 @@ export function PecuniaScreen({
           <>
             <h2>Ansicht</h2>
             <p>
-              Rechte Maustaste halten zum Umschauen · Mausrad zum Zoomen · T für Draufsicht · Leertaste für
-              deinen Platz
+              Rechtsklick für Kartendetails · Rechts ziehen zum Umschauen · Mausrad zum Zoomen · T für
+              Draufsicht · Leertaste für deinen Platz
             </p>
             <button
               onClick={() => {
@@ -402,6 +426,24 @@ export function PecuniaScreen({
                 />
               </label>
             ))}
+            <label>
+              Atmosphäre
+              <input
+                type="range"
+                min="0"
+                max="1"
+                step=".05"
+                value={level}
+                onChange={(e) => {
+                  setLevel(+e.target.value);
+                  try {
+                    localStorage.setItem('pecunia.room', e.target.value);
+                  } catch {
+                    /* session only */
+                  }
+                }}
+              />
+            </label>
             <button onClick={() => setPanel('leave')}>Spiel verlassen</button>
           </>
         )}

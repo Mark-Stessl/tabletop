@@ -141,6 +141,19 @@ function wall(c: C) {
         c.fill();
       }
   }
+  for (let n = 0; n < 32; n++) {
+    const x = n * 64;
+    c.strokeStyle = '#eab66c';
+    c.lineWidth = 6;
+    c.beginPath();
+    c.moveTo(x, 549);
+    c.lineTo(x + 53, 549);
+    c.lineTo(x + 53, 494);
+    c.lineTo(x + 23, 494);
+    c.lineTo(x + 23, 519);
+    c.lineTo(x + 37, 519);
+    c.stroke();
+  }
   for (let i = 0; i < 50000; i++) {
     c.fillStyle = i % 2 ? '#3e120d17' : '#ffce931a';
     c.fillRect(Math.random() * 2048, Math.random() * 768, 4, 3);
@@ -245,6 +258,139 @@ function Air() {
     </points>
   );
 }
+function Drapes() {
+  const ref = useRef<T.Mesh>(null);
+  const fabric = useMemo(
+    () =>
+      paint(512, 512, (c) => {
+        c.fillStyle = '#8c1821';
+        c.fillRect(0, 0, 512, 512);
+        for (const y of [15, 22, 452, 484, 490]) {
+          c.fillStyle = '#e7ae54';
+          c.fillRect(0, y, 512, 4);
+        }
+        for (let i = 0; i < 16; i++) {
+          c.save();
+          c.translate(i * 32 + 16, 470);
+          c.rotate(Math.PI / 4);
+          c.fillRect(-7, -7, 14, 14);
+          c.restore();
+        }
+      }),
+    [],
+  );
+  useEffect(() => () => fabric.dispose(), [fabric]);
+  useFrame(({ clock }) => {
+    const mesh = ref.current!,
+      pos = mesh.geometry.attributes.position,
+      t = reduced() ? 0 : clock.elapsedTime;
+    if (reduced() && mesh.userData.set) return;
+    for (let i = 0; i < pos.count; i++) {
+      const u = (i % 41) / 40,
+        v = Math.floor(i / 41) / 16;
+      const wave = Math.sin(t * 1.35 + v * 4);
+      pos.setXYZ(
+        i,
+        (u - 0.5) * (1.36 - 0.67 * Math.sin(v * Math.PI)) + 0.16 * v * wave,
+        -5 * v + 0.07 * v * Math.cos(u * 22),
+        0.13 * Math.sin(u * 29 + 0.7 * v * wave) + v * 0.14 * wave,
+      );
+    }
+    pos.needsUpdate = true;
+    mesh.geometry.computeVertexNormals();
+    mesh.userData.set = true;
+  });
+  return (
+    <mesh ref={ref} position-y={3.05}>
+      <planeGeometry args={[1.3, 5, 40, 16]} />
+      <meshStandardMaterial map={fabric} side={T.DoubleSide} />
+    </mesh>
+  );
+}
+function Supper() {
+  const goblet = useMemo(
+    () =>
+      [
+        [0, 0],
+        [0.19, 0.01],
+        [0.17, 0.045],
+        [0.045, 0.085],
+        [0.04, 0.23],
+        [0.16, 0.27],
+        [0.22, 0.37],
+        [0.24, 0.53],
+        [0.218, 0.53],
+        [0.19, 0.37],
+        [0, 0.3],
+      ].map(([x, y]) => new T.Vector2(x, y)),
+    [],
+  );
+  return (
+    <>
+      <mesh castShadow position={[0, 0.13, 0]}>
+        <cylinderGeometry args={[0.53, 0.39, 0.24, 24]} />
+        <meshStandardMaterial color="#874217" />
+      </mesh>
+      {[0, 1, 2, 3].map((i) => (
+        <mesh key={i} position-y={0.06 + i * 0.066} rotation-x={Math.PI / 2}>
+          <torusGeometry args={[0.42 + 0.035 * i, 0.034, 6, 36]} />
+          <meshStandardMaterial color={i % 2 ? '#c48842' : '#a45a21'} />
+        </mesh>
+      ))}
+      {[0, 1, 2].map((i) => (
+        <group key={i} position={[(i - 1) * 0.255, 0.27 + (i % 2) * 0.1, 0]} rotation-y={0.24 * i - 0.2}>
+          <mesh castShadow scale={[0.156, 0.15, 0.395]}>
+            <sphereGeometry args={[1, 14, 12]} />
+            <meshStandardMaterial color="#dc933e" />
+          </mesh>
+          {[-1, 0, 1].map((n) => (
+            <mesh
+              key={n}
+              position={[0, 0.143 - 0.016 * Math.abs(n), n * 0.146]}
+              scale={[0.09, 0.015, 0.029]}
+              rotation-y={0.37}
+            >
+              <sphereGeometry args={[1, 10, 6]} />
+              <meshStandardMaterial color="#ffdb8d" />
+            </mesh>
+          ))}
+        </group>
+      ))}
+      <group position={[0.82, 0, 0.25]}>
+        <mesh castShadow>
+          <latheGeometry args={[goblet, 32]} />
+          <meshStandardMaterial color="#efa944" metalness={0.5} roughness={0.31} side={T.DoubleSide} />
+        </mesh>
+        <mesh position-y={0.47} rotation-x={-Math.PI / 2}>
+          <circleGeometry args={[0.215, 32]} />
+          <meshStandardMaterial color="#660926" roughness={0.12} />
+        </mesh>
+      </group>
+    </>
+  );
+}
+function Mist() {
+  const ref = useRef<T.Points>(null);
+  const points = useMemo(() => new Float32Array(36 * 3), []);
+  useFrame(({ clock }) => {
+    const t = clock.elapsedTime;
+    for (let i = 0; i < 36; i++) {
+      const u = (t * 0.43 + i / 36) % 1;
+      points[i * 3] = u * 0.11 * Math.sin(7 * u + t * 1.6) + 0.012 * Math.sin(83 * i);
+      points[i * 3 + 1] = u * 1.16;
+      points[i * 3 + 2] = 0.04 * Math.sin(i + u);
+    }
+    ref.current!.geometry.attributes.position.needsUpdate = true;
+  });
+  return (
+    <points ref={ref} position-y={0.56} frustumCulled={false}>
+      <bufferGeometry>
+        <bufferAttribute attach="attributes-position" args={[points, 3]} />
+      </bufferGeometry>
+      <pointsMaterial color="#d4c3b0" transparent opacity={0.037} size={0.117} depthWrite={false} />
+    </points>
+  );
+}
 function Courtyard() {
   const crown = useRef<T.Group>(null),
     leaves = useRef<T.InstancedMesh>(null);
@@ -292,7 +438,7 @@ function Courtyard() {
         0.68 - Math.abs(j - 2) * 0.27 + Math.sin(angle) * r,
         0.22 * Math.sin(i * 7.7),
       );
-      d.scale.set(.071,.192,.042);
+      d.scale.set(0.071, 0.192, 0.042);
       d.rotation.set(i * 0.3, Math.sin(i) * 0.45, angle);
       d.updateMatrix();
       leaves.current!.setMatrixAt(i, d.matrix);
@@ -420,6 +566,7 @@ function Lamp({ x, y, z }: { x: number; y: number; z: number }) {
         <torusGeometry args={[0.295, 0.025, 8, 24]} />
         <meshStandardMaterial color="#ffc75e" />
       </mesh>
+      {!reduced() && <Mist />}
       <Flame x={0} y={0.37} z={0} s={1.28} />
     </group>
   );
@@ -444,6 +591,13 @@ export function Tavern() {
             c.fillStyle = i % 2 ? '#702719' : '#efb568';
             c.fillRect(92 + i * 20, 94, 18, 16);
             c.restore();
+          }
+        for (let i = 0; i < 128; i++)
+          for (let j = 0; j < 128; j++) {
+            const r = Math.hypot(i - 64, j - 64);
+            if (r < 42 || r > 48) continue;
+            c.fillStyle = r < 43 || r > 47 ? '#431e16' : (i + j) % 3 ? '#e7b271' : '#8b3724';
+            c.fillRect(i * 8, j * 8, 7.3, 7.3);
           }
         for (const n of [86, 117]) {
           c.strokeStyle = '#6c2417';
@@ -493,8 +647,9 @@ export function Tavern() {
         shadow-radius={2}
       />
       <pointLight position={[0, 6, 0]} color="#ffce85" intensity={82} distance={14} />
-      <mesh position-y={6.41} rotation-x={Math.PI/2}>
-       <planeGeometry args={[26,22]}/><meshStandardMaterial map={maps[0]} color="#996344" />
+      <mesh position-y={6.41} rotation-x={Math.PI / 2}>
+        <planeGeometry args={[26, 22]} />
+        <meshStandardMaterial map={maps[0]} color="#996344" />
       </mesh>
       <Box y={-2.2} w={26} d={22} h={0.2} map={maps[2]} />
       {[0, 1, 2, 3].map((i) => (
@@ -557,6 +712,14 @@ export function Tavern() {
       ))}
       <Hearth />
       {[-1, 1].map((side) => (
+        <group key={side} position={[side * 6.38, 0, side * 3.71]} rotation-y={side > 0 ? Math.PI : 0}>
+          <Supper />
+        </group>
+      ))}
+      <group position={[-6.75, 2.61, -10.31]}>
+        <Supper />
+      </group>
+      {[-1, 1].map((side) => (
         <group key={side} position={[side * 9.72, 0, -8.5]}>
           <Jar x={0} y={-2} z={0} s={2.7} />
           <Jar x={side * 0.8} y={-2} z={0.75} s={1.7} />
@@ -608,6 +771,11 @@ export function Tavern() {
         <Jar x={0} y={-2} z={1} s={2} />
         <Box z={1} w={0.19} h={2.7} d={0.2} color="#603919" />
         <Courtyard />
+        {[-1, 1].map((side) => (
+          <group key={side} position={[side * 2.08, 0, 1.3]}>
+            <Drapes />
+          </group>
+        ))}
         {[-1, 1].map((i) => (
           <Box key={i} x={i * 2.52} y={0.5} w={0.5} h={5.3} d={0.8} color="#e1af81" />
         ))}

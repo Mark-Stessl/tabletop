@@ -52,11 +52,13 @@ export function Hand({
   me,
   card,
   choose,
+  pin,
 }: {
   game: P.View;
   mine: boolean;
   me: number;
   card?: P.Trick;
+  pin: (k: P.Trick) => void;
   choose: (k: P.Trick) => void;
 }) {
   const [hover, setHover] = useState<number | null>(null);
@@ -88,6 +90,11 @@ export function Hand({
               i === game.hand.length - 1
             }
             data-ready={mine && can(k)}
+            onContextMenu={(e) => {
+              e.preventDefault();
+              setHover(null);
+              pin(k);
+            }}
             onMouseEnter={() => setHover(i)}
             onFocus={() => setHover(i)}
             onBlur={() => setHover(null)}

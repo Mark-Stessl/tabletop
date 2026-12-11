@@ -13,6 +13,7 @@ type Props = {
   focus: number;
   top: boolean;
   reset: number;
+  peek: (g: P.Guest | null, pinned?: boolean) => void;
   inspect: (i: number) => void;
   select: (id: string) => void;
   high: string[];
@@ -229,14 +230,19 @@ function Disc({
     const object = ref.current!;
     object.visible = t >= 0;
     if (t < 0) return;
-    const arc = 4 * t * (1 - t),
-      u = smooth(t);
+    const landing = Math.min(1, t / 0.78),
+      bounce = Math.max(0, (t - 0.78) / 0.22);
+    const arc = 4 * landing * (1 - landing),
+      u = smooth(landing);
     object.position.set(
       T.MathUtils.lerp(origin!, x, u),
-      T.MathUtils.lerp(0.32, y, t) + arc * (0.54 + 0.12 * delay),
+      T.MathUtils.lerp(0.32, y, landing) +
+        0.086 * Math.abs(Math.sin(bounce * 2 * Math.PI)) * (1 - bounce) +
+        arc * (0.54 + 0.12 * delay),
       T.MathUtils.lerp(-0.72, z, u) + arc * 0.13,
     );
-    object.rotation.x = t === 1 ? 0 : t * Math.PI * 2;
+    object.rotation.x =
+      t === 1 ? 0 : landing * Math.PI * 2 + 0.14 * Math.sin(bounce * Math.PI * 2) * (1 - bounce);
     object.rotation.z = arc * 0.34;
   });
   return (
@@ -261,11 +267,13 @@ function Disc({
 function Piece({
   at,
   source,
+  peek,
   active,
   choose,
   leaving = false,
 }: {
   at: Location;
+  peek: Props['peek'];
   source?: ReturnType<typeof origin>;
   active: boolean;
   choose: () => void;
@@ -274,17 +282,22 @@ function Piece({
   const ref = useRef<T.Group>(null),
     over = useRef(false);
   const { guest: g, x, y, z, yaw, slot, order } = at;
+  const timer = useRef<number | undefined>(undefined),
+    press = useRef<[number, number] | null>(null);
+  useEffect(() => () => clearTimeout(timer.current), [at.guest.id, g.left, x, y, z]);
   const start = useRef(source?.pose ?? at);
   const flight = useRef({ age: 1, duration: 1, height: 0, turn: 0, delay: 0 });
   useLayoutEffect(() => {
     const obj = ref.current!;
     const placing = source?.kind === 'place';
-    const prev = (start.current = placing ? source.pose : {
-      x: obj.position.x,
-      y: obj.position.y,
-      z: obj.position.z,
-      yaw: obj.rotation.y,
-    });
+    const prev = (start.current = placing
+      ? source.pose
+      : {
+          x: obj.position.x,
+          y: obj.position.y,
+          z: obj.position.z,
+          yaw: obj.rotation.y,
+        });
     const distance = Math.hypot(x - prev.x, z - prev.z);
     const deal = source?.kind === 'deal';
     flight.current = {
@@ -331,8 +344,37 @@ function Piece({
         [],
       )}
       rotation-y={useMemo(() => start.current.yaw, [])}
-      onPointerOver={() => (over.current = true)}
-      onPointerOut={() => (over.current = false)}
+      onPointerOver={(e) => {
+        if (leaving || e.buttons || e.pointerType === 'touch') return;
+        e.stopPropagation();
+        over.current = true;
+        clearTimeout(timer.current);
+        timer.current = window.setTimeout(() => peek(g), 620);
+      }}
+      onPointerOut={() => {
+        over.current = false;
+        clearTimeout(timer.current);
+        peek(null);
+      }}
+      onPointerDown={(e) => {
+        if (leaving) return;
+        e.stopPropagation();
+        clearTimeout(timer.current);
+        press.current = e.button === 2 ? [e.clientX, e.clientY] : null;
+      }}
+      onPointerUp={(e) => {
+        const start = press.current;
+        press.current = null;
+        if (
+          !leaving &&
+          start &&
+          e.button === 2 &&
+          Math.hypot(e.clientX - start[0], e.clientY - start[1]) < 5
+        ) {
+          e.stopPropagation();
+          peek(g, true);
+        }
+      }}
       onClick={(e) => {
         if (!leaving && e.button === 0 && e.delta < 6) {
           e.stopPropagation();
@@ -386,6 +428,7 @@ function Cards({ props, places, before }: { props: Props; places: Seat[]; before
         const source = origin(at, old, before?.remaining[0] ?? 0);
         return (
           <Piece
+            peek={props.peek}
             key={at.guest.id}
             at={at}
             source={source}
@@ -440,6 +483,50 @@ function ActionFlight({ before, game, places }: { before: P.View; game: P.View; 
           game.lastCard && <Tile action={game.lastCard} label={P.tricks[game.lastCard][0]} />
         )}
       </group>
+    </group>
+  );
+}
+function ReleasedMarkers({ before, game, places }: { before: P.View; game: P.View; places: Seat[] }) {
+  const ref = useRef<T.Group>(null),
+    age = useRef(0);
+  const removed = useMemo(() => {
+    const next = positions(game, places);
+    return [...positions(before, places).values()].filter((a) => {
+      const b = next.get(a.guest.id);
+      return a.slot >= 0 && b && b.guest.left < a.guest.left;
+    });
+  }, [game.seq]);
+  useFrame((_, dt) => {
+    if (!ref.current || !ref.current.visible) return;
+    age.current += Math.min(0.09, dt);
+    ref.current.children.forEach((node, i) => {
+      const t = T.MathUtils.clamp((age.current - 0.08 * i) / 0.34, 0, 1);
+      node.position.y = 0.48 * t;
+      const disc = node.children[0];
+      disc.rotation.z = t * 1.35;
+      disc.scale.setScalar(1 - t * t);
+    });
+    if (age.current > 0.34 + 0.08 * removed.length) ref.current.visible = false;
+  });
+  if (!removed.length || reduced()) return null;
+  return (
+    <group ref={ref}>
+      {removed.map((a) => {
+        const i = a.guest.left - 1,
+          pos = world(
+            [a.x, a.z, a.yaw],
+            -0.35,
+            a.y + 0.05 + Math.floor(i / 5) * 0.05,
+            (i % 5) * 0.132 - 0.16,
+          );
+        return (
+          <group key={a.guest.id} position={[pos.x, 0, pos.z]}>
+            <group position-y={pos.y}>
+              <Disc x={0} y={0} z={0} />
+            </group>
+          </group>
+        );
+      })}
     </group>
   );
 }
@@ -576,6 +663,7 @@ export default function Table(props: Props) {
       <Rig spot={places[focus]} top={top} reset={reset} />
       <Tavern />
       {before && <ActionFlight key={game.seq} before={before} game={game} places={places} />}
+      {before && <ReleasedMarkers key={'markers' + game.seq} before={before} game={game} places={places} />}
       <Cards props={props} places={places} before={before} />
       {game.players.map((p, i) => {
         const [x, z, r] = places[i];
