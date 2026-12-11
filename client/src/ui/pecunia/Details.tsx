@@ -1,29 +1,27 @@
 import { pecunia as P } from '@tabletop/shared';
-import portraits from '../../scene/pecunia/portraits.jpg';
+import { portrait, guestName } from '../../scene/pecunia/guests';
 import { Art } from './Actions';
 
 export type Detail = P.Guest | P.Trick;
-export function DetailView({ value, pinned, close }: { value: Detail; pinned: boolean; close: () => void }) {
+export function DetailView({ value, close }: { value: Detail; close: () => void }) {
   const guest = typeof value === 'string' ? null : value;
   return (
-    <aside className="pn-examine pn-brass" data-pin={pinned} role={pinned ? 'dialog' : 'tooltip'}>
-      {pinned && (
-        <button aria-label="Detail schließen" onClick={close}>
-          ×
-        </button>
-      )}
+    <aside className="pn-examine pn-brass" role="region" aria-label="Kartendetails">
+      <button aria-label="Detail schließen" onClick={close}>
+        ×
+      </button>
       {guest ? (
         <>
-          <small>SPQR · ROMA</small>
+          <small>ROMA · {guest.group.toUpperCase()}</small>
           <div
             className="pn-portrait"
             style={{
-              backgroundImage: 'url(' + portraits + ')',
+              backgroundImage: 'url(' + portrait(guest) + ')',
               backgroundPosition:
                 ((guest.id % 4) * 100) / 3 + '% ' + (P.groups.indexOf(guest.group) * 100) / 3 + '%',
             }}
           />
-          <h2>{guest.group}</h2>
+          <h2>{guestName(guest)}</h2>
           <div className="pn-stats">
             <span>
               <b>
@@ -53,7 +51,6 @@ export function DetailView({ value, pinned, close }: { value: Detail; pinned: bo
           </>
         )
       )}
-      <small>{pinned ? 'Esc zum Schließen' : 'Rechtsklick zum Festhalten'}</small>
     </aside>
   );
 }

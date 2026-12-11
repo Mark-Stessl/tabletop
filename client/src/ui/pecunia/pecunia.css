@@ -548,10 +548,8 @@
   font-size: clamp(13px, 1vw, 17px);
   padding: 1.2em;
 }
-.pn-examine[data-pin='true'] {
+.pn-examine button {
   pointer-events: auto;
-  max-height: 88dvh;
-  overflow: auto;
 }
 .pn-examine button {
   position: absolute;
@@ -672,4 +670,31 @@
 .pn-examine .pn-art {
   mix-blend-mode: normal;
   background-color: #f6dfa9;
+}
+
+@media (max-width: 850px) {
+  .pn-examine {
+    top: 25%;
+    transform: none;
+    width: min(92vw, 330px);
+    font-size: 12px;
+    padding: 12px 22px 10px 103px;
+    min-height: 110px;
+  }
+  .pn-examine .pn-art,
+  .pn-examine .pn-portrait {
+    position: absolute;
+    top: 11px;
+    left: 11px;
+    width: 80px;
+    margin: 0;
+  }
+  .pn-examine p,
+  .pn-examine h2 {
+    margin: 0.28em 0;
+  }
+  .pn-examine button {
+    top: 4px;
+    right: 4px;
+  }
 }

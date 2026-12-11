@@ -6,14 +6,14 @@ import * as T from 'three';
 import { pecunia as P } from '@tabletop/shared';
 import { Box, paint, Tavern } from './Tavern';
 
-import portraits from './portraits.jpg';
+import { portrait, guestName } from './guests';
 type Props = {
   game: P.View;
   me: number;
   focus: number;
   top: boolean;
   reset: number;
-  peek: (g: P.Guest | null, pinned?: boolean) => void;
+  peek: (g: P.Guest | P.Trick) => void;
   inspect: (i: number) => void;
   select: (id: string) => void;
   high: string[];
@@ -118,7 +118,7 @@ function Tile({
   active?: boolean;
 }) {
   const symbols = useLoader(T.TextureLoader, actions).image as HTMLImageElement;
-  const atlas = useLoader(T.TextureLoader, portraits).image as HTMLImageElement;
+  const atlas = useLoader(T.TextureLoader, portrait(guest)).image as HTMLImageElement;
   const map = useMemo(
     () =>
       paint(240, 320, (c) => {
@@ -138,6 +138,12 @@ function Tile({
             col = guest.id % 4;
           const size = atlas.naturalWidth / 4;
           c.save();
+          c.beginPath();
+          c.roundRect(30, 70, 180, 180, [88, 88, 0, 0]);
+          c.strokeStyle = '#c69454';
+          c.lineWidth = 5;
+          c.stroke();
+          c.clip();
           c.globalCompositeOperation = 'multiply';
           c.drawImage(
             atlas,
@@ -170,8 +176,10 @@ function Tile({
           c.lineWidth = 3;
           c.stroke();
           c.fillStyle = '#ffefbe';
-          c.font = 'bold 32px Georgia';
-          c.fillText(guest.group.toUpperCase(), 120, 282, 207);
+          c.font = 'bold 28px Georgia';
+          c.fillText(guest.group.toUpperCase(), 120, 274, 205);
+          c.font = 'italic 23px Georgia';
+          c.fillText(guestName(guest), 120, 299, 196);
         } else {
           const icon = action ? imageIndex[action] : label === 'ROMA' ? 11 : 10;
           const w = symbols.naturalWidth / 4,
@@ -282,9 +290,6 @@ function Piece({
   const ref = useRef<T.Group>(null),
     over = useRef(false);
   const { guest: g, x, y, z, yaw, slot, order } = at;
-  const timer = useRef<number | undefined>(undefined),
-    press = useRef<[number, number] | null>(null);
-  useEffect(() => () => clearTimeout(timer.current), [at.guest.id, g.left, x, y, z]);
   const start = useRef(source?.pose ?? at);
   const flight = useRef({ age: 1, duration: 1, height: 0, turn: 0, delay: 0 });
   useLayoutEffect(() => {
@@ -348,36 +353,14 @@ function Piece({
         if (leaving || e.buttons || e.pointerType === 'touch') return;
         e.stopPropagation();
         over.current = true;
-        clearTimeout(timer.current);
-        timer.current = window.setTimeout(() => peek(g), 620);
       }}
       onPointerOut={() => {
         over.current = false;
-        clearTimeout(timer.current);
-        peek(null);
-      }}
-      onPointerDown={(e) => {
-        if (leaving) return;
-        e.stopPropagation();
-        clearTimeout(timer.current);
-        press.current = e.button === 2 ? [e.clientX, e.clientY] : null;
-      }}
-      onPointerUp={(e) => {
-        const start = press.current;
-        press.current = null;
-        if (
-          !leaving &&
-          start &&
-          e.button === 2 &&
-          Math.hypot(e.clientX - start[0], e.clientY - start[1]) < 5
-        ) {
-          e.stopPropagation();
-          peek(g, true);
-        }
       }}
       onClick={(e) => {
         if (!leaving && e.button === 0 && e.delta < 6) {
           e.stopPropagation();
+          peek(g);
           choose();
         }
       }}
@@ -402,7 +385,7 @@ function Piece({
 }
 // Keep card identity across seats and queues. Local coordinates would teleport on reparenting.
 function Cards({ props, places, before }: { props: Props; places: Seat[]; before?: P.View }) {
-  const { game, me, inspect, select, high, picked } = props;
+  const { game, me, select, high, picked } = props;
   const here = useMemo(() => positions(game, places), [game]);
   const old = useMemo(() => (before ? positions(before, places) : null), [before]);
   const cards = [...here.values()];
@@ -434,7 +417,7 @@ function Cards({ props, places, before }: { props: Props; places: Seat[]; before
             source={source}
             leaving={at.owner < 0}
             active={selected || place}
-            choose={() => (place ? select(seat) : selected ? select(id) : inspect(at.owner))}
+            choose={() => (place ? select(seat) : selected ? select(id) : undefined)}
           />
         );
       })}
@@ -548,13 +531,31 @@ function Mat({
   const click = (id: string) => (hot(id) ? props.select(id) : props.inspect(i));
   const [leather, stone] = useMemo(
     () =>
-      ['#712415', '#e1b481'].map((col, i) =>
+      ['#662115', '#eed8ac'].map((col, i) =>
         paint(720, 460, (c) => {
           c.fillStyle = col;
           c.fillRect(0, 0, 720, 460);
           for (let n = 0; n < 64000; n++) {
             c.fillStyle = n % 2 ? '#ffdab51c' : '#3107001c';
             c.fillRect(Math.random() * 720, Math.random() * 460, Math.random() * 4, 2);
+          }
+          if (i) {
+            for (let n = 0; n < 16; n++) {
+              c.beginPath();
+              c.moveTo(n * 57 - 200, 0);
+              for (let j = 1; j <= 46; j++)
+                c.lineTo(n * 57 - 200 + 4 * j + 16 * Math.sin(n + j * 0.18) + 6 * Math.sin(n * j), 10 * j);
+              c.strokeStyle = n % 2 ? '#80562b21' : '#fffbea66';
+              c.lineWidth = (n % 4) + 1;
+              c.stroke();
+            }
+            c.fillStyle = '#77522d';
+            for (const x of [44, 676])
+              for (const y of [32, 428]) {
+                c.beginPath();
+                c.arc(x, y, 10, 0, Math.PI * 2);
+                c.fill();
+              }
           }
           c.strokeStyle = i ? '#ffe2ab' : '#ba6e35';
           c.setLineDash(i ? [] : [7, 4]);
@@ -617,8 +618,12 @@ function Mat({
               map={stone}
             />
             <mesh position-y={0.2} rotation-x={-Math.PI / 2}>
-              <ringGeometry args={[0.19, 0.25, 32]} />
-              <meshStandardMaterial color="#99613a" />
+              <ringGeometry args={[0.19, 0.254, 48]} />
+              <meshStandardMaterial color="#b38149" metalness={0.3} />
+            </mesh>
+            <mesh position-y={0.201} rotation-x={Math.PI / 2}>
+              <torusGeometry args={[0.241, 0.012, 8, 48]} />
+              <meshStandardMaterial color="#e7c182" metalness={0.35} />
             </mesh>
             <mesh position-y={0.2}>
               <cylinderGeometry args={[0.194, 0.18, 0.01, 32]} />
@@ -691,7 +696,16 @@ export default function Table(props: Props) {
                 </group>
               </>
             )}
-            <group position={[i ? 1 : -1, 0.035, 0]}>
+            <group
+              position={[i ? 1 : -1, 0.035, 0]}
+              onClick={(e) => {
+                const face = i ? discard : spent;
+                if (face && e.button === 0 && e.delta < 6) {
+                  e.stopPropagation();
+                  props.peek(face);
+                }
+              }}
+            >
               {i
                 ? discard && <Tile action={discard} label={P.tricks[discard][0]} />
                 : spent && <Tile guest={spent} />}

@@ -1,4 +1,3 @@
-import { useState } from 'react';
 import { pecunia as P } from '@tabletop/shared';
 import images from './actions.jpg';
 
@@ -52,37 +51,20 @@ export function Hand({
   me,
   card,
   choose,
-  pin,
 }: {
   game: P.View;
   mine: boolean;
   me: number;
   card?: P.Trick;
-  pin: (k: P.Trick) => void;
   choose: (k: P.Trick) => void;
 }) {
-  const [hover, setHover] = useState<number | null>(null);
-  const info = hover === null ? undefined : game.hand[hover];
   const can = (k: P.Trick) => game.choices.some((c) => c.card === k);
   return (
     <>
-      {info && (
-        <div className="pn-detail" role="tooltip">
-          <Art kind={info} />
-          <div>
-            <b>{P.tricks[info][0]}</b>
-            <p>{P.tricks[info][1]}</p>
-            <small>
-              {!mine ? 'Warte auf deinen Zug.' : can(info) ? 'Im eigenen Zug spielbar' : reason(info, game)}
-            </small>
-          </div>
-        </div>
-      )}
-      <div className="pn-hand" aria-label="Deine Aktionskarten" onMouseLeave={() => setHover(null)}>
+      <div className="pn-hand" aria-label="Deine Aktionskarten">
         {game.hand.map((k, i) => (
           <button
             key={i}
-            aria-disabled={!mine}
             aria-pressed={card === k}
             data-dealt={
               game.event === 'draw' &&
@@ -90,20 +72,7 @@ export function Hand({
               i === game.hand.length - 1
             }
             data-ready={mine && can(k)}
-            onContextMenu={(e) => {
-              e.preventDefault();
-              setHover(null);
-              pin(k);
-            }}
-            onMouseEnter={() => setHover(i)}
-            onFocus={() => setHover(i)}
-            onBlur={() => setHover(null)}
-            onClick={() => {
-              if (mine) {
-                setHover(null);
-                choose(k);
-              } else setHover(i);
-            }}
+            onClick={() => choose(k)}
             aria-label={P.tricks[k][0] + '. ' + P.tricks[k][1]}
           >
             <Art kind={k} />

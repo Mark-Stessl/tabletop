@@ -47,10 +47,8 @@ export function PecuniaScreen({
   onLeave,
   onAction,
 }: Props) {
-  const [detail, show] = useState<{ value: Detail; pinned: boolean } | null>(null);
+  const [detail, show] = useState<Detail | null>(null);
   const [level, setLevel] = useState(readRoomLevel);
-  const peek = (value: Detail | null, pinned = false) =>
-    show((prev) => (prev?.pinned && !pinned ? prev : value ? { value, pinned } : null));
   const me = Math.max(0, g?.players.findIndex((p) => p.id === myId) ?? 0);
   const [watch, setWatch] = useState<number | null>(null),
     [top, setTop] = useState(false),
@@ -181,6 +179,7 @@ export function PecuniaScreen({
     const key = (e: KeyboardEvent) => {
       if (panel || e.repeat || e.ctrlKey || e.altKey || e.metaKey || !g) return;
       if (e.key === 'Escape' && detail) {
+        setChoice(null);
         show(null);
         return;
       }
@@ -280,10 +279,12 @@ export function PecuniaScreen({
         <>
           <SceneBoundary fallback={ledger}>
             <Suspense fallback={<div className="pn-lobby">Taverne wird geöffnet …</div>}>
-              <Table {...{ game: g, me, focus, top, reset, inspect, select, peek, high, picked: ids }} />
+              <Table
+                {...{ game: g, me, focus, top, reset, inspect, select, peek: show, high, picked: ids }}
+              />
             </Suspense>
           </SceneBoundary>
-          {detail && !over && !panel && <DetailView {...detail} close={() => show(null)} />}
+          {detail && !over && !panel && <DetailView value={detail} close={() => show(null)} />}
           {list && ledger}
           <aside className="pn-left">
             <div className="pn-brass">
@@ -362,13 +363,14 @@ export function PecuniaScreen({
             <>
               {!setup && (
                 <Hand
-                  pin={(k) => peek(k, true)}
                   me={me}
                   key={g.seq}
                   game={g}
                   mine={mine}
                   card={card}
                   choose={(k) => {
+                    show(k);
+                    if (!mine) return;
                     cue('pickup');
                     setChoice(card === k ? null : { seq: g.seq, card: k, ids: [] });
                   }}
@@ -393,7 +395,7 @@ export function PecuniaScreen({
           <>
             <h2>Ansicht</h2>
             <p>
-              Rechtsklick für Kartendetails · Rechts ziehen zum Umschauen · Mausrad zum Zoomen · T für
+              Karte anklicken für Details · Rechts ziehen zum Umschauen · Mausrad zum Zoomen · T für
               Draufsicht · Leertaste für deinen Platz
             </p>
             <button

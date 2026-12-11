@@ -45,7 +45,7 @@ function wood(c: C) {
   const rand = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
   for (let i = 0; i < 12; i++) {
     const y = i * 100;
-    c.fillStyle = ['#a65c31', '#9a4f26', '#a96032', '#86401f'][i % 4];
+    c.fillStyle = ['#94552f', '#874324', '#9c5831', '#81421f'][i % 4];
     c.fillRect(0, y, 2048, 100);
     for (let n = 0; n < 175; n++) {
       c.strokeStyle = rand() > 0.5 ? '#ffcd7917' : '#42110030';
@@ -56,6 +56,12 @@ function wood(c: C) {
       c.moveTo(a, b);
       c.bezierCurveTo(a + 160, b + rand() * 31 - 15, a + 300, b - 18, a + 740, b + rand() * 4);
       c.stroke();
+    }
+    for (let n = 0; n < 340; n++) {
+      const x = rand() * 2048,
+        h = y + rand() * 99;
+      c.fillStyle = n % 4 ? '#270d0720' : '#ffce7740';
+      c.fillRect(x, h, rand() * 78 + 3, 0.4 + rand() * 0.95);
     }
     for (let j = 0; j < 4; j++) {
       const x = rand() * 2048;
@@ -78,6 +84,18 @@ function wood(c: C) {
     c.fillStyle = '#ffcb7577';
     c.fillRect(0, y + 3, 2048, 2);
   }
+  for (const x of [38, 2010])
+    for (let n = 0; n < 12; n++) {
+      const y = n * 100 + 50;
+      c.fillStyle = '#351508';
+      c.beginPath();
+      c.arc(x, y, 10, 0, 7);
+      c.fill();
+      c.fillStyle = '#c68138';
+      c.beginPath();
+      c.arc(x, y - 1, 7, 0, 7);
+      c.fill();
+    }
   const shade = c.createRadialGradient(1024, 600, 160, 1024, 600, 1170);
   shade.addColorStop(0, '#ffbc6717');
   shade.addColorStop(0.65, '#4d170d17');
@@ -258,53 +276,53 @@ function Air() {
     </points>
   );
 }
-function Drapes() {
-  const ref = useRef<T.Mesh>(null);
-  const fabric = useMemo(
-    () =>
-      paint(512, 512, (c) => {
-        c.fillStyle = '#8c1821';
-        c.fillRect(0, 0, 512, 512);
-        for (const y of [15, 22, 452, 484, 490]) {
-          c.fillStyle = '#e7ae54';
-          c.fillRect(0, y, 512, 4);
-        }
-        for (let i = 0; i < 16; i++) {
-          c.save();
-          c.translate(i * 32 + 16, 470);
-          c.rotate(Math.PI / 4);
-          c.fillRect(-7, -7, 14, 14);
-          c.restore();
-        }
-      }),
-    [],
-  );
-  useEffect(() => () => fabric.dispose(), [fabric]);
-  useFrame(({ clock }) => {
-    const mesh = ref.current!,
-      pos = mesh.geometry.attributes.position,
-      t = reduced() ? 0 : clock.elapsedTime;
-    if (reduced() && mesh.userData.set) return;
-    for (let i = 0; i < pos.count; i++) {
-      const u = (i % 41) / 40,
-        v = Math.floor(i / 41) / 16;
-      const wave = Math.sin(t * 1.35 + v * 4);
-      pos.setXYZ(
-        i,
-        (u - 0.5) * (1.36 - 0.67 * Math.sin(v * Math.PI)) + 0.16 * v * wave,
-        -5 * v + 0.07 * v * Math.cos(u * 22),
-        0.13 * Math.sin(u * 29 + 0.7 * v * wave) + v * 0.14 * wave,
-      );
-    }
-    pos.needsUpdate = true;
-    mesh.geometry.computeVertexNormals();
-    mesh.userData.set = true;
-  });
+function WineCabinet({ timber }: { timber: T.Texture }) {
   return (
-    <mesh ref={ref} position-y={3.05}>
-      <planeGeometry args={[1.3, 5, 40, 16]} />
-      <meshStandardMaterial map={fabric} side={T.DoubleSide} />
-    </mesh>
+    <group position={[12.48, 0, 0]} rotation-y={-Math.PI / 2}>
+      <Box w={5.06} h={5.64} d={0.24} y={0.72} color="#391a10" />
+      {[-1, 1].map((side) => (
+        <group key={side} position-x={side * 2.39}>
+          <Box w={0.29} h={5.57} d={1.21} y={0.71} z={0.55} map={timber} color="#995e46" />
+          <Box w={0.17} h={5.29} d={0.07} y={0.72} z={1.19} color="#69341d" />
+          {[-1.85, -0.37, 3.2].map((y) => (
+            <Box key={y} w={0.31} d={0.14} h={0.12} y={y} z={1.21} color="#c98b42" />
+          ))}
+        </group>
+      ))}
+      {[-1.98, -0.37, 0.91, 2.13, 3.43].map((y, i) => (
+        <group key={y} position-y={y}>
+          <Box w={i === 4 ? 5.4 : 5.03} h={0.16} d={1.36} z={0.61} map={timber} color="#ae7853" />
+          <Box w={i === 4 ? 5.32 : 4.96} h={0.033} d={0.045} z={1.302} color="#d79c51" />
+        </group>
+      ))}
+      <Box w={5.58} h={0.13} d={1.54} z={0.61} y={3.55} color="#55240f" />
+      {[-1, 1].map((side) => (
+        <group key={side} position={[side * 1.12, -1.17, 1.1]}>
+          <Box w={2.2} d={0.18} h={1.43} color="#6d351b" />
+          <Box w={1.93} d={0.12} h={1.17} z={0.09} map={timber} color="#c0865b" />
+          <Box w={1.72} d={0.08} h={0.96} z={0.14} color="#6a3419" />
+          <mesh position={[-side * 0.72, 0.07, 0.27]}>
+            <torusGeometry args={[0.092, 0.024, 8, 24]} />
+            <meshStandardMaterial color="#e1ae58" metalness={0.5} />
+          </mesh>
+          <Box w={0.105} d={0.13} h={0.11} z={0.22} x={-side * 0.72} y={0.16} color="#d4a457" />
+        </group>
+      ))}
+      {[-2, -1, 0, 1, 2].map((i) => (
+        <Jar key={i} x={i * 0.86} y={2.21} z={0.72} s={1.2 - 0.15 * Math.abs(i)} />
+      ))}
+      {[-1, 1].map((side) => (
+        <group key={side} position-x={1.64 * side}>
+          <Jar x={0} y={0.99} z={0.68} s={1.08} />
+          <Jar x={side * 0.17} y={-0.29} z={0.74} s={1.16} />
+        </group>
+      ))}
+      <group position={[0, -0.29, 0.62]}>
+        <Supper />
+      </group>
+      <Lamp x={0} y={1.12} z={0.81} />
+      <pointLight position={[0, 1.56, 1.18]} color="#ffac46" intensity={3.6} distance={3.5} />
+    </group>
   );
 }
 function Supper() {
@@ -389,89 +407,6 @@ function Mist() {
       </bufferGeometry>
       <pointsMaterial color="#d4c3b0" transparent opacity={0.037} size={0.117} depthWrite={false} />
     </points>
-  );
-}
-function Courtyard() {
-  const crown = useRef<T.Group>(null),
-    leaves = useRef<T.InstancedMesh>(null);
-  const sky = useMemo(
-    () =>
-      paint(512, 512, (c) => {
-        const grad = c.createLinearGradient(0, 0, 0, 512);
-        grad.addColorStop(0, '#0d1c47');
-        grad.addColorStop(0.64, '#31659e');
-        grad.addColorStop(1, '#93b7d0');
-        c.fillStyle = grad;
-        c.fillRect(0, 0, 512, 512);
-        c.fillStyle = '#ffedcd';
-        for (let i = 0; i < 83; i++) c.fillRect((i * 179) % 512, (i * 71) % 273, (i % 3) + 1, 1.7);
-        const moon = c.createRadialGradient(360, 120, 21, 360, 120, 85);
-        moon.addColorStop(0, '#fffde9');
-        moon.addColorStop(0.08, '#bde7ff9a');
-        moon.addColorStop(1, '#a6dcff00');
-        c.fillStyle = moon;
-        c.fillRect(255, 24, 220, 210);
-        for (let i = 0; i < 8; i++) {
-          const y = 316 + Math.sin(i * 35) * 35;
-          c.fillStyle = '#182842';
-          c.fillRect(i * 67, y, 68, 230);
-          c.beginPath();
-          c.moveTo(i * 67 - 3, y);
-          c.lineTo(i * 67 + 31, y - 27);
-          c.lineTo(i * 67 + 73, y);
-          c.fill();
-          c.fillStyle = '#ffce7e';
-          c.fillRect(i * 67 + 21, y + 22, 7, 13);
-        }
-      }),
-    [],
-  );
-  useEffect(() => () => sky.dispose(), [sky]);
-  useEffect(() => {
-    const d = new T.Object3D();
-    for (let i = 0; i < 360; i++) {
-      const j = i % 5,
-        angle = i * 2.39996,
-        r = 0.64 * Math.sqrt((i + 0.5) / 360);
-      d.position.set(
-        (j - 2) * 0.49 + Math.cos(angle) * r,
-        0.68 - Math.abs(j - 2) * 0.27 + Math.sin(angle) * r,
-        0.22 * Math.sin(i * 7.7),
-      );
-      d.scale.set(0.071, 0.192, 0.042);
-      d.rotation.set(i * 0.3, Math.sin(i) * 0.45, angle);
-      d.updateMatrix();
-      leaves.current!.setMatrixAt(i, d.matrix);
-      leaves.current!.setColorAt(i, new T.Color(['#638243', '#819d57', '#294d37', '#537348'][i % 4]));
-    }
-    leaves.current!.instanceMatrix.needsUpdate = true;
-    if (leaves.current!.instanceColor) leaves.current!.instanceColor.needsUpdate = true;
-  }, []);
-  useFrame(({ clock }) => {
-    if (!reduced())
-      crown.current!.rotation.z =
-        Math.sin(clock.elapsedTime * 1.14) * 0.034 + Math.cos(clock.elapsedTime * 0.53) * 0.019;
-  });
-  return (
-    <>
-      <mesh position={[0, 0.32, 0.13]}>
-        <planeGeometry args={[5, 5]} />
-        <meshBasicMaterial map={sky} />
-      </mesh>
-      <group ref={crown} position={[-0.18, 0.56, 1]}>
-        {[-1, 0, 1].map((i) => (
-          <mesh key={i} position={[i * 0.45, -0.04, 0]} rotation-z={-i * 0.98}>
-            <cylinderGeometry args={[0.044, 0.086, 1.33, 9]} />
-            <meshStandardMaterial color="#583824" />
-          </mesh>
-        ))}
-        <instancedMesh ref={leaves} args={[undefined, undefined, 360]} castShadow>
-          <sphereGeometry args={[1, 6, 4]} />
-          <meshStandardMaterial roughness={0.89} />
-        </instancedMesh>
-      </group>
-      <Box y={2.99} w={5.8} h={0.42} d={0.86} color="#c9996c" />
-    </>
   );
 }
 function Sparks() {
@@ -765,21 +700,7 @@ export function Tavern() {
           blending={T.AdditiveBlending}
         />
       </sprite>
-      <group position={[12.6, 0, 0]} rotation-y={-Math.PI / 2}>
-        <Box y={0.3} w={5} h={5} d={0.2} color="#172d52" />
-        <pointLight position={[0, 2, 1]} intensity={40} color="#70baff" />
-        <Jar x={0} y={-2} z={1} s={2} />
-        <Box z={1} w={0.19} h={2.7} d={0.2} color="#603919" />
-        <Courtyard />
-        {[-1, 1].map((side) => (
-          <group key={side} position={[side * 2.08, 0, 1.3]}>
-            <Drapes />
-          </group>
-        ))}
-        {[-1, 1].map((i) => (
-          <Box key={i} x={i * 2.52} y={0.5} w={0.5} h={5.3} d={0.8} color="#e1af81" />
-        ))}
-      </group>
+      <WineCabinet timber={maps[0]} />
       {[-1, 1].flatMap((a) =>
         [-1, 1].map((b) => (
           <group key={a + ':' + b} position={[a * 7.58, 0.04, b * 4.38]}>
