@@ -579,6 +579,12 @@ export function SgGame({ room, sg, sgError, myId, isHost, hostTab, onAction, onA
         toggleFree();
         return;
       }
+      // F / O: follow the figure / overview (F flies down in the free camera, so it only counts outside it)
+      if ((e.key === 'f' || e.key === 'F' || e.key === 'o' || e.key === 'O') && !typing && !e.repeat && !e.metaKey && !e.ctrlKey && !e.altKey && cam.view !== 'free') {
+        play('click');
+        pickView(e.key === 'f' || e.key === 'F' ? 'follow' : 'overview');
+        return;
+      }
       // T: view from straight above on / off (back to the view from before)
       if ((e.key === 't' || e.key === 'T') && !typing && !e.repeat && !e.metaKey && !e.ctrlKey && !e.altKey) {
         play('click');
@@ -595,7 +601,7 @@ export function SgGame({ room, sg, sgError, myId, isHost, hostTab, onAction, onA
     }
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [hand, editor, card, selected, dock, me, rules, toggleFree, toggleTop]);
+  }, [hand, editor, card, selected, dock, me, rules, toggleFree, toggleTop, pickView, cam.view]);
 
   // the turn moved on (timeout, game over) while a throw was under way: unlock
   useEffect(() => {
@@ -740,7 +746,7 @@ export function SgGame({ room, sg, sgError, myId, isHost, hostTab, onAction, onA
       {/* free camera: a calm, compact key card in the bottom-right corner (the dock ends above it) */}
       <AnimatePresence>
         {cam.view === 'free' &&
-          (freeHint ? (
+          freeHint && (
             <motion.aside
               key="help"
               ref={(el: HTMLElement | null) => rootRef.current?.style.setProperty('--sg-help-h', el ? `${el.offsetHeight}px` : '0px')}
@@ -785,22 +791,7 @@ export function SgGame({ room, sg, sgError, myId, isHost, hostTab, onAction, onA
                 <dd>hinfliegen</dd>
               </dl>
             </motion.aside>
-          ) : (
-            <motion.button
-              key="chip"
-              type="button"
-              className="sg-cam-help sg-cam-help--chip"
-              onClick={() => hideFreeHint(false)}
-              aria-label="So steuerst du die freie Kamera"
-              title="So steuerst du die freie Kamera"
-              initial={{ opacity: 0, scale: 0.9 }}
-              animate={{ opacity: 1, scale: 1 }}
-              exit={{ opacity: 0, scale: 0.9, transition: { duration: 0.12 } }}
-              transition={{ duration: 0.18, ease: EASE_OUT }}
-            >
-              <span aria-hidden>?</span>
-            </motion.button>
-          ))}
+          )}
       </AnimatePresence>
 
       <div className="hud sg-hud">
@@ -839,6 +830,18 @@ export function SgGame({ room, sg, sgError, myId, isHost, hostTab, onAction, onA
               <span className="sg-cam-btn__label">{cam.view === 'free' ? 'Zur Figur' : 'Freie Kamera'}</span>
               <kbd>C</kbd>
             </button>
+            {cam.view === 'free' && (
+              <button
+                type="button"
+                className="btn btn--sm sg-cam-btn sg-cam-info"
+                aria-pressed={freeHint}
+                onClick={() => (play('click'), hideFreeHint(freeHint))}
+                title="Steuerung der freien Kamera ein-/ausblenden"
+                aria-label="Steuerung der freien Kamera ein- oder ausblenden"
+              >
+                ?
+              </button>
+            )}
           </div>
           <LeaveButton onLeave={onLeave} confirm={game.phase !== 'gameOver'} />
         </div>

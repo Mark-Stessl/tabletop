@@ -1,5 +1,7 @@
 # Patch notes
 
+- `v1.38.3` · 2026-12-11 · **Neu/Fix** · Alle Räume etwas dunkler (weniger Fülllicht, weicheres Licht) · Stadtgold: Tasten F (Folgen) und O (Übersicht), Regler und Schließen-Knöpfe im Spielstil (Gold), ?-Knopf für die Freie-Kamera-Hilfe oben bei den Kameraknöpfen, weicherer Flug zur Draufsicht ohne Zwischenstopp, Münze im Sparschwein mittig im Schlitz, Frosch: Arme liegen nicht mehr auf dem Bauch · Mensch/Hoppelstumpf: „Von oben“ sieht jetzt wie ein Knopf aus
+
 - `v1.38.2` · 2026-12-11 · **Neu/Fix** · Stadtgold: neue Ansicht „Übersicht“, Kamerawahl im Spielstil (Gold statt Weiß), Regeln-Knopf links unter den Spielern, Regelbuch links, Ton-Knopf nur noch unter „Ansicht“, Karten-Kamera fährt näher an den Kartenstapel, „g“ im Titel nicht mehr abgeschnitten · Alle Spiele: „Du bist Host“ in Gold · Mensch: Draufsicht genau auf die Brettmitte · Hoppelstumpf: Ansicht „Von oben“ (steile Sicht von oben)
 
 - `v1.38.1` · 2026-12-11 · **Neu** · Mensch ärgere dich nicht: Ansicht „Von oben“ (T) · Stadtgold: Draufsicht zeigt genau die Brettmitte, das Regelbuch steht links und hat eigenen Scrollbalken und Schließen-Knopf im Spielstil

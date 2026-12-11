@@ -9,6 +9,7 @@ import { PreviewWarmup, SceneReady } from '../SceneReady';
 import { Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { LOW_POWER, SCENE_DPR } from '../quality';
+import { Exposure } from '../Exposure';
 import { plateOnScreen } from '../onScreen';
 import { ShadowThrottle } from '../ShadowThrottle';
 import { TopDownRig } from '../topDown';
@@ -391,7 +392,7 @@ function PlayRoom({ seats }: { seats: string[] }) {
 function Lights() {
   return (
     <>
-      <hemisphereLight args={['#ffeedd', '#4a3a2e', 0.5]} />
+      <hemisphereLight args={['#ffeedd', '#4a3a2e', 0.36]} />
       {/* a little daylight through the gap in the curtains (far wall); its shadows cover the whole room */}
       <directionalLight
         position={[-0.3, 2.6, -3.4]}
@@ -1100,6 +1101,7 @@ function SceneCanvas(props: HpSceneProps) {
       onPointerMissed={() => (document.body.style.cursor = '')}
     >
       <color attach="background" args={['#d9ecf2']} />
+      <Exposure value={0.78} />
       <CameraRig />
       {/* a steep view from above, kept off the straight-down line (the pendant lamp hangs there) */}
       <TopDownRig polar={0.55} height={1.3} />

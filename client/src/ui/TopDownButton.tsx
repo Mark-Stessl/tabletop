@@ -21,7 +21,7 @@ export function TopDownButton() {
   return (
     <button
       type="button"
-      className="btn btn--ghost btn--sm glass td-btn"
+      className="btn btn--ghost btn--sm glass leave-btn td-btn"
       aria-pressed={on}
       onClick={() => (play('click'), toggleTopDown())}
       title={on ? 'Zurück zur vorigen Ansicht (T)' : 'Von oben ansehen (T)'}
@@ -30,7 +30,7 @@ export function TopDownButton() {
         <rect x="4" y="4" width="16" height="16" rx="2" />
         <path d="M4 9h16M4 15h16M9 4v16M15 4v16" opacity=".55" />
       </svg>
-      <span className="td-btn__label">Von oben</span>
+      <span className="leave-btn__label">Von oben</span>
       <kbd>T</kbd>
     </button>
   );

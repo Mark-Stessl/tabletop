@@ -9,8 +9,8 @@ import { TokenIcon } from './TokenIcon';
 export type CameraView = NonNullable<SgSceneProps['cameraView']>;
 
 const VIEWS: { id: CameraView; label: string; key: string }[] = [
-  { id: 'follow', label: 'Folgen', key: '' },
-  { id: 'overview', label: 'Übersicht', key: '' },
+  { id: 'follow', label: 'Folgen', key: 'F' },
+  { id: 'overview', label: 'Übersicht', key: 'O' },
   { id: 'topDown', label: 'Von oben', key: 'T' },
   { id: 'free', label: 'Freie Kamera', key: 'C' },
 ];

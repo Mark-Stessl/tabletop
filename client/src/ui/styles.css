@@ -15644,3 +15644,60 @@ p {
   width: min(480px, calc(100% - 32px));
   max-height: none;
 }
+
+/* ---- round 4: gold sliders, hall-style close buttons, camera info button, top-down button when active ---- */
+.sg-game .sg-view__slider input[type='range'] {
+  accent-color: #e0ae3a;
+  cursor: pointer;
+}
+.sg-game .sg-view__slider output {
+  color: var(--gold-hi, #f7d98a);
+}
+.sg-game .sg-view__title {
+  color: var(--gold-hi, #f7d98a);
+  opacity: 0.85;
+}
+.sg-game .sg-dock__head .icon-btn,
+.sg-game .sg-rules .sg-rules__x {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border: 1px solid var(--gold, #e0ae3a);
+  border-radius: 999px;
+  background: var(--hall-2, #13203a);
+  color: var(--gold-hi, #f7d98a);
+  cursor: pointer;
+  transition: background-color 0.15s ease-out, transform 0.15s ease-out;
+}
+.sg-game .sg-dock__head .icon-btn:hover {
+  background: #22355a;
+}
+.sg-game .sg-dock__head .icon-btn:active {
+  transform: scale(0.92);
+}
+.sg-game .sg-dock__head .icon-btn::after {
+  display: none;
+}
+.sg-game .sg-dock__head .icon-btn svg {
+  width: 13px;
+  height: 13px;
+}
+.sg-game .sg-corner .sg-cam-info {
+  width: 36px;
+  min-width: 36px;
+  padding: 0;
+  justify-content: center;
+  font-weight: 800;
+}
+.sg-game .sg-corner .sg-cam-info[aria-pressed='true'] {
+  color: #1a1206;
+  border-color: #9a6a00;
+  background: linear-gradient(180deg, var(--gold-hi), var(--gold));
+}
+.td-btn.leave-btn.leave-btn[aria-pressed='true'] {
+  color: #1a1206;
+  border-color: #9a6a00;
+  background: linear-gradient(180deg, #f7d98a, #e0ae3a);
+}
