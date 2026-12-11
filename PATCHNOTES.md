@@ -1,5 +1,7 @@
 # Patch notes
 
+- `v1.38.8` · 2026-12-11 · **Neu** · Ruckel-Diagnose: Hängt man `&perf=1` an die Adresse, zeigt jede 3D-Szene ein fps-Feld sowie Draw-Calls, Dreiecke und die aktuelle Auflösung
+
 - `v1.38.7` · 2026-12-11 · **Fix** · Frosch: der helle Bauchfleck ist jetzt direkt in den Körper gemalt statt als zweite Form darüber, also kein Durchstoßen oder Zucken mehr
 
 - `v1.38.6` · 2026-12-11 · **Fix** · Farbblitz kann nur noch bei der letzten Karte gerufen werden (der Knopf erscheint erst dann), nicht schon bei zwei Karten · Frosch: der Bauchfleck atmet jetzt mit dem Körper statt allein zu pulsieren und durch die Haut zu drücken · Ruckeln: alle Szenen senken die Auflösung automatisch, wenn die Bildrate länger einbricht, und beim Flug zur „Von oben“-Ansicht (Mensch, Hoppelstumpf)
