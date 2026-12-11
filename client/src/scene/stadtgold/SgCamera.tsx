@@ -14,6 +14,7 @@ import { BOARD_K, BOARD_SIZE, BOARD_TOP, CITY_SOLIDS, HALF, HOUSE_SOLIDS, LANDMA
 import { atticRange, clampToAttic } from './room/bounds';
 import { diceHold } from '../dice2/tray';
 import { FLOOR_Y, TABLE } from './room/dims';
+import { SCENE_DPR } from '../quality';
 
 const B = BOARD_SIZE / 2;
 const TOP = PRINT_Y + TOKEN_H;
@@ -291,6 +292,8 @@ export function SgCamera({
 }: SgCameraProps) {
   const camera = useThree((s) => s.camera) as THREE.PerspectiveCamera;
   const size = useThree((s) => s.size);
+  const setDpr = useThree((s) => s.setDpr);
+  const regress = useThree((s) => s.performance.regress);
   const controls = useRef<ComponentRef<typeof OrbitControls>>(null);
 
   const W = Math.max(1, size.width);
@@ -538,6 +541,11 @@ export function SgCamera({
     startFly(pose.position, pose.target);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [view, viewNonce]);
+  // from straight above every pixel shows the detailed city (and its shadows): cap the resolution there
+  useEffect(() => {
+    const dpr = window.devicePixelRatio || 1;
+    setDpr(view === 'topDown' ? Math.min(dpr, 1.25) : Math.min(Math.max(dpr, SCENE_DPR[0]), SCENE_DPR[1]));
+  }, [view, setDpr]);
   // the top-down view refits when the screen or the HUD around it changes (a panel opens, a resize)
   const safeKey = safeArea ? `${Math.round(safeArea.top)},${Math.round(safeArea.right)},${Math.round(safeArea.bottom)},${Math.round(safeArea.left)}` : '';
   const firstSafe = useRef(true);
@@ -928,6 +936,8 @@ export function SgCamera({
     if (!freeView && camera.position.y < need) camera.position.y += (need - camera.position.y) * (1 - Math.exp(-dt * 10));
     const f = fly.current;
     if (f) {
+      // the whole city is on screen while the camera swings: render at a lower resolution until it lands
+      regress();
       f.t = Math.min(1, f.t + dt / 1.15);
       // smootherstep: no jolt at the start, a long soft landing
       const e = f.t * f.t * f.t * (f.t * (f.t * 6 - 15) + 10);

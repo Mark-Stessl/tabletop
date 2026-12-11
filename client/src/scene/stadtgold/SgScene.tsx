@@ -47,6 +47,7 @@ export function SgScene(props: SgSceneExtraProps) {
     <Canvas
       shadows
       dpr={SCENE_DPR}
+      performance={{ min: 0.55, debounce: 250 }}
       camera={{ fov: 36, near: 0.1, far: 250, position: [0, 18, 18] }}
       gl={{ antialias: true, powerPreference: 'high-performance' }}
       style={CANVAS_STYLE}
