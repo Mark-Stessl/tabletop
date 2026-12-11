@@ -1,5 +1,7 @@
 # Patch notes
 
+- `v1.39.0` · 2026-12-11 · **Intern** · Tailwind v4 ist eingerichtet (ohne Reset, neben dem alten CSS); als erster Schritt sind der Verbindungs-Hinweis und der Lade-Kringel umgestellt, das Aussehen bleibt gleich
+
 - `v1.38.8` · 2026-12-11 · **Neu** · Ruckel-Diagnose: Hängt man `&perf=1` an die Adresse, zeigt jede 3D-Szene ein fps-Feld sowie Draw-Calls, Dreiecke und die aktuelle Auflösung
 
 - `v1.38.7` · 2026-12-11 · **Fix** · Frosch: der helle Bauchfleck ist jetzt direkt in den Körper gemalt statt als zweite Form darüber, also kein Durchstoßen oder Zucken mehr

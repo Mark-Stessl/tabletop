@@ -1,0 +1,26 @@
+/* Tailwind v4, introduced step by step next to the old styles.css.
+   - no preflight: the old reset in styles.css stays in charge until the last screen is converted
+   - the old design tokens (:root in styles.css) are exposed as utilities (text-muted, bg-surface, ...) */
+@layer theme, base, components, utilities;
+@import 'tailwindcss/theme.css' layer(theme);
+@import 'tailwindcss/utilities.css' layer(utilities);
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-bg-2: var(--bg-2);
+  --color-surface: var(--surface);
+  --color-surface-strong: var(--surface-strong);
+  --color-surface-hi: var(--surface-hi);
+  --color-surface-hi-2: var(--surface-hi-2);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-text: var(--text);
+  --color-muted: var(--muted);
+  --color-faint: var(--faint);
+  --color-accent: var(--accent);
+  --color-accent-2: var(--accent-2);
+  --color-danger: var(--danger);
+  --color-ok: var(--ok);
+  --ease-out: var(--ease-out);
+  --ease-in-out: var(--ease-in-out);
+}

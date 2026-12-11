@@ -8,7 +8,7 @@ export function ConnectionBanner({ visible }: { visible: boolean }) {
     <AnimatePresence>
       {visible && (
         <motion.div
-          className="conn-banner"
+          className="fixed top-[calc(var(--safe-t)+12px)] left-1/2 z-60 inline-flex items-center gap-2.5 rounded-full border border-[rgba(240,165,92,0.4)] bg-[rgba(46,28,16,0.88)] px-4 py-2.5 text-sm font-semibold whitespace-nowrap text-[#ffd9b0] shadow-[0_12px_30px_-12px_rgba(0,0,0,0.7)] backdrop-blur-[16px]"
           role="status"
           aria-live="polite"
           initial={{ opacity: 0, y: -12, x: '-50%' }}
