@@ -68,7 +68,7 @@ export const frog: CharacterDef = {
     const { object, spin, rig } = skeleton();
     spin.scale.setScalar(SCALE);
     const body = mesh(rig, g.body, skin);
-    const belly = mesh(rig, g.ball, bellyMat, 0, 0.13, 0.11, 0.105, 0.12, 0.05);
+    const belly = mesh(rig, g.ball, bellyMat, 0, 0.13, 0.105, 0.09, 0.115, 0.045);
 
     const neck = node(rig, 0, 0.26, 0.02);
     const head = node(neck, 0, 0.07, 0.02);
@@ -94,11 +94,11 @@ export const frog: CharacterDef = {
     const arms: THREE.Group[] = [];
     const thighs: THREE.Group[] = [];
     for (const sx of [-1, 1]) {
-      const arm = node(rig, sx * 0.08, 0.19, 0.1);
+      const arm = node(rig, sx * 0.118, 0.19, 0.07);
       mesh(arm, g.limb, skin, 0, -0.085, 0, 0.022, 0.11, 0.022);
       mesh(arm, g.ball, skinDark, 0, -0.175, 0.02, 0.034, 0.011, 0.036);
       arms.push(arm);
-      const thigh = node(rig, sx * 0.105, 0.08, -0.02);
+      const thigh = node(rig, sx * 0.118, 0.08, -0.03);
       const th = mesh(thigh, g.ball, skin, sx * 0.01, 0, 0, 0.055, 0.065, 0.095);
       th.rotation.x = -0.3;
       const ft = mesh(thigh, g.ball, skinDark, sx * 0.02, -0.07, 0.07, 0.042, 0.01, 0.066);

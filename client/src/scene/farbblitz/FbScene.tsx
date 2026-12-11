@@ -6,6 +6,7 @@
 // action card is played. Cards fly between hands and piles.
 
 import { LOW_POWER, SCENE_DPR } from '../quality';
+import { Exposure } from '../Exposure';
 import { PreviewWarmup, SceneReady } from '../SceneReady';
 import { Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import * as THREE from 'three';
@@ -194,7 +195,7 @@ function FireLight() {
 function Lights() {
   return (
     <>
-      <hemisphereLight args={['#ffe9cf', '#2a1d16', 0.9]} />
+      <hemisphereLight args={['#ffe9cf', '#2a1d16', 0.65]} />
       <directionalLight
         position={[0.6, 3, 0.9]}
         intensity={2.2}
@@ -1276,6 +1277,7 @@ export function FbBoardPreview({ onReady, active = true }: { onReady?: () => voi
   return (
     <Canvas frameloop="never" shadows dpr={[1, 1.5]} camera={{ fov: 50, near: 0.05, far: 30, position: [0, 1.45, 1.25] }} gl={{ antialias: true }} style={{ width: '100%', height: '100%', pointerEvents: 'none' }}>
       <color attach="background" args={['#1c1411']} />
+      <Exposure value={0.78} />
       <OrbitControls target={[0, 0.72, 0]} enableZoom={false} enablePan={false} enableRotate={false} autoRotate autoRotateSpeed={0.35} />
       <Lights />
       <Suspense fallback={null}>

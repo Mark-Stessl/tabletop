@@ -36,7 +36,7 @@ export function Stage() {
         <Lightformer form="circle" intensity={2.2} color="#fff6e8" position={[3, 6, 8]} scale={2} />
         <Lightformer form="rect" intensity={0.4} color="#8a5a36" position={[0, -6, 0]} scale={[20, 20, 1]} />
       </Environment>
-      <hemisphereLight args={['#ffe9cc', '#5a3a22', 0.35]} />
+      <hemisphereLight args={['#ffe9cc', '#5a3a22', 0.26]} />
       {/* golden late-afternoon sun from the window side: the one shadow caster, sized to the table */}
       <directionalLight
         castShadow

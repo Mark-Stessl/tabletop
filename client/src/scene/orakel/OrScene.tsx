@@ -3,6 +3,7 @@
 // The room, table and chairs come from models/tower.glb (assets/tower.py).
 
 import { SCENE_DPR } from '../quality';
+import { Exposure } from '../Exposure';
 import { Suspense, useEffect, useMemo, useRef, type ReactNode } from 'react';
 import * as THREE from 'three';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
@@ -60,6 +61,7 @@ export function OrScene(props: OrSceneProps) {
       style={{ width: '100%', height: '100%', touchAction: 'none' }}
     >
       <color attach="background" args={['#0b1024']} />
+      <Exposure value={0.85} />
       <CameraRig />
       <OrbitControls makeDefault target={[0, TABLE_Y - 0.02, -0.05]} enablePan={false} minDistance={0.8} maxDistance={2.6} minPolarAngle={0.25} maxPolarAngle={1.2} enableDamping dampingFactor={0.08} rotateSpeed={0.5} zoomSpeed={0.7} />
       <Lights />
@@ -121,7 +123,7 @@ function Lights() {
   });
   return (
     <>
-      <hemisphereLight args={['#6c7fd0', '#1a1430', 0.55]} />
+      <hemisphereLight args={['#6c7fd0', '#1a1430', 0.42]} />
       <spotLight position={[0, 3.2, 0.4]} angle={0.55} penumbra={0.7} intensity={26} color="#ffe7c2" castShadow shadow-mapSize={[1024, 1024]} shadow-bias={-0.0004} />
       <pointLight ref={candle} position={[-2.45, 1.35, -2.2]} distance={4} decay={2} color="#ffb35c" intensity={1.1} />
       <pointLight ref={candle2} position={[2.45, 1.35, -2.2]} distance={4} decay={2} color="#ffb35c" intensity={1.1} />

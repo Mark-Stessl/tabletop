@@ -548,6 +548,17 @@ export function SgCamera({
     }
     if (view !== 'topDown' || shot.current || intro.current) return;
     const pose = topDownPose();
+    // a flight is already under way (the HUD settles while it runs): bend its goal instead of starting
+    // a new one, so the glide never stops halfway
+    const f = fly.current;
+    if (f) {
+      f.to = pose.position;
+      f.tTo = pose.target;
+      return;
+    }
+    // already there: only a tiny correction, no new glide
+    const c = controls.current;
+    if (c && camera.position.distanceTo(pose.position) < 0.05 && c.target.distanceTo(pose.target) < 0.05) return;
     startFly(pose.position, pose.target);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [safeKey, W, H]);
@@ -917,8 +928,9 @@ export function SgCamera({
     if (!freeView && camera.position.y < need) camera.position.y += (need - camera.position.y) * (1 - Math.exp(-dt * 10));
     const f = fly.current;
     if (f) {
-      f.t = Math.min(1, f.t + dt / 0.9);
-      const e = f.t * f.t * (3 - 2 * f.t);
+      f.t = Math.min(1, f.t + dt / 1.15);
+      // smootherstep: no jolt at the start, a long soft landing
+      const e = f.t * f.t * f.t * (f.t * (f.t * 6 - 15) + 10);
       camera.position.lerpVectors(f.from, f.to, e);
       c.target.lerpVectors(f.tFrom, f.tTo, e);
       if (freeView) camera.lookAt(c.target);
