@@ -181,6 +181,16 @@ describe('farbblitz last card', () => {
     expect(c.events.map((e) => e.type)).toEqual(['caught', 'drew']);
   });
 
+  it('is announced automatically when a player goes down to one card without calling', () => {
+    const s = position([[num(1, 'red', 2), num(2, 'red', 3)], [num(6, 'blue', 1), num(7, 'blue', 2)]]);
+    const r = ok(applyAction(s, 'p0', { type: 'play', seq: 1, card: 1 }, rng));
+    expect(r.events.map((e) => e.type)).toContain('lastCard');
+    // called first: the call itself is the announcement, no second one
+    const called = ok(applyAction(s, 'p0', { type: 'play', seq: 1, card: 1, call: true }, rng));
+    expect(called.events.map((e) => e.type)).toContain('called');
+    expect(called.events.map((e) => e.type)).not.toContain('lastCard');
+  });
+
   it('calling before, with or right after the play is safe', () => {
     const s = position([[num(1, 'red', 2), num(2, 'red', 3)], [num(6, 'blue', 1)]]);
     const before = ok(applyAction(s, 'p0', { type: 'call' }, rng)).state;

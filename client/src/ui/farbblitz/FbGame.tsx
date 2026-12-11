@@ -183,6 +183,8 @@ export function FbGame({ room, fb, error, myId, isHost, hostTab, onAction, onAga
         toast(e.player === myId ? 'Erwischt! Du ziehst 2 Karten.' : `${name(e.by)} erwischt ${name(e.player)}!`, {
           description: e.player === myId ? 'Ruf bei deiner vorletzten Karte „Farbblitz!“.' : undefined,
         });
+      } else if (e.type === 'called' || e.type === 'lastCard') {
+        play('cheer');
       } else if (e.type === 'won') {
         play(e.player === myId ? 'finish' : 'gameOver');
       } else if (e.type === 'swapped' || e.type === 'rotated') play('whoosh');

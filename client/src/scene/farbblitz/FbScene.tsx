@@ -476,26 +476,54 @@ const SHOULDER_Y = 0.82;
 const ARM_UP = 0.25;
 const ARM_LOW = 0.27;
 
+type Mood = { kind: 'shock' | 'grin'; key: number };
+const mouthMat = new THREE.MeshBasicMaterial({ color: '#3a1717' });
+const mouthOGeo = new THREE.SphereGeometry(0.02, 12, 8).scale(0.85, 1.15, 0.45);
+const smileGeo = new THREE.TorusGeometry(0.04, 0.0065, 6, 18, Math.PI);
+
 /** body, head and eyes: the head turns and the eyes follow whose turn it is, a breath, a small bob */
-function Figure({ k, color }: { k: number; color: string }) {
+function Figure({ k, color, mood }: { k: number; color: string; mood?: Mood }) {
   const { nodes } = useGLTF(charUrl) as unknown as Model;
   const chest = useRef<THREE.Group>(null);
   const head = useRef<THREE.Group>(null);
   const pl = useRef<THREE.Group>(null);
   const pr = useRef<THREE.Group>(null);
   const tint = figTint(color);
+  const mouthO = useRef<THREE.Mesh>(null);
+  const smile = useRef<THREE.Mesh>(null);
+  const moodAt = useRef({ key: -1, start: 0 });
   useFrame((state) => {
     const t = state.clock.elapsedTime + k * 2.3;
+    // a reaction: quick onset, short hold, soft fade (about 2 s)
+    if (mood && mood.key !== moodAt.current.key) moodAt.current = { key: mood.key, start: state.clock.elapsedTime };
+    const age = mood ? state.clock.elapsedTime - moodAt.current.start : 9;
+    const m = mood ? Math.min(1, age / 0.14) * (1 - THREE.MathUtils.smoothstep(age, 1.3, 2.0)) : 0;
+    const shock = mood?.kind === 'shock' ? m : 0;
+    const grin = mood?.kind === 'grin' ? m : 0;
     const look = Math.sin(t * 0.35) * 0.5;
     const breath = Math.sin(t * 1.5);
     if (chest.current) chest.current.scale.set(1, 1 + breath * 0.006, 1 + breath * 0.009);
     if (head.current) {
-      head.current.position.y = 0.9 + Math.sin(t * 1.5 + 0.4) * 0.004;
-      head.current.rotation.set(0, THREE.MathUtils.clamp(look, -1, 1) * 0.4, Math.sin(t * 0.7) * 0.03);
+      head.current.position.y = 0.9 + Math.sin(t * 1.5 + 0.4) * 0.004 + shock * 0.012 + grin * Math.abs(Math.sin(age * 11)) * 0.012;
+      // shock: head jerks back and up; grin: a happy wobble
+      head.current.rotation.set(-shock * 0.2, THREE.MathUtils.clamp(look, -1, 1) * 0.4 * (1 - shock), Math.sin(t * 0.7) * 0.03 + grin * Math.sin(age * 14) * 0.07);
     }
-    const dx = THREE.MathUtils.clamp(look * 0.02, -0.012, 0.012) + Math.sin(t * 0.9) * 0.002;
-    pl.current?.position.set(dx, 0, 0);
-    pr.current?.position.set(dx, 0, 0);
+    // shock: the pupils shrink to dots in wide-open eyes (scaled about their own centres)
+    const ps = 1 - shock * 0.5;
+    const dx = THREE.MathUtils.clamp(look * 0.02, -0.012, 0.012) * (1 - shock) + Math.sin(t * 0.9) * 0.002;
+    pl.current?.scale.setScalar(ps);
+    pr.current?.scale.setScalar(ps);
+    pl.current?.position.set(dx - 0.058 * (1 - ps), 1.115 * (1 - ps), 0.163 * (1 - ps));
+    pr.current?.position.set(dx + 0.058 * (1 - ps), 1.115 * (1 - ps), 0.163 * (1 - ps));
+    if (mouthO.current) {
+      mouthO.current.visible = shock > 0.2;
+      mouthO.current.scale.setScalar(Math.max(0.01, shock));
+    }
+    if (smile.current) {
+      smile.current.visible = grin > 0.2;
+      smile.current.scale.set(0.6 + grin * 0.5, 0.6 + grin * 0.7, 1);
+    }
+    if (chest.current && shock > 0) chest.current.scale.y += Math.sin(age * 30) * 0.004 * shock;
   });
   return (
     <group position={[0, FIG_Y, FIG_Z]}>
@@ -516,6 +544,9 @@ function Figure({ k, color }: { k: number; color: string }) {
           <group ref={pr}>
             <mesh geometry={nodes.fbc_pupil_r!.geometry} material={figMat} />
           </group>
+          {/* the face overlays of a reaction: an open mouth (shock) and a wide smile (grin) */}
+          <mesh ref={mouthO} geometry={mouthOGeo} material={mouthMat} position={[0, 0.968, 0.118]} visible={false} />
+          <mesh ref={smile} geometry={smileGeo} material={mouthMat} position={[0, 0.992, 0.12]} rotation={[0, 0, Math.PI]} visible={false} />
         </group>
       </group>
     </group>
@@ -605,7 +636,7 @@ function oppFrame(k: number, n: number): { pos: THREE.Vector3; rotY: number } {
   return { pos: new THREE.Vector3(x, FAN_Y, z), rotY: Math.atan2(-x, -z) };
 }
 
-function Opponent({ p, k, n, current, shown }: { p: farbblitz.ViewPlayer; k: number; n: number; current: boolean; /** cards in hand so far (flying cards not yet) */ shown: number }) {
+function Opponent({ p, k, n, current, shown, mood }: { p: farbblitz.ViewPlayer; k: number; n: number; current: boolean; /** cards in hand so far (flying cards not yet) */ shown: number; mood?: Mood }) {
   const { nodes } = useGLTF(modelUrl) as unknown as Model;
   // with a figure the hands come without forearm and cuff: its sleeves end at the wrist
   const { nodes: hn } = useGLTF(FIGURES ? handsUrl : modelUrl) as unknown as Model;
@@ -638,7 +669,7 @@ function Opponent({ p, k, n, current, shown }: { p: farbblitz.ViewPlayer; k: num
   };
   return (
     <group ref={outer} position={pos} rotation={[0, rotY, 0]}>
-      {FIGURES && !p.out && <Figure k={k} color={p.color} />}
+      {FIGURES && !p.out && <Figure k={k} color={p.color} mood={mood} />}
       {FIGURES && !p.out && <Arms outer={outer} wrists={[wristR, wristL]} color={p.color} />}
       <group ref={bob}>
         {/* leaned back towards the holder (local -z), backs towards the table */}
@@ -1219,7 +1250,7 @@ function badgeFor(e: GameEvent, game: View, name: (id: string) => string): Omit<
   if (e.type === 'roulette') return { icon: 'wild', text: `${COLOR_LABEL[e.color]}!`, color: CARD_HEX[e.color], sub: `${name(e.player)} zieht bis ${COLOR_LABEL[e.color]}` };
   if (e.type === 'out') return { icon: 'caught', text: 'Raus!', color: '#ff5a4e', sub: `${name(e.player)} · ${e.count} Karten` };
   if (e.type === 'caught') return { icon: 'caught', text: 'Erwischt!', color: '#ff5a4e', sub: `${name(e.player)} zieht 2` };
-  if (e.type === 'called') return { icon: 'call', text: 'Farbblitz!', color: '#f2b51d', sub: name(e.player) };
+  if (e.type === 'called' || e.type === 'lastCard') return { icon: 'call', text: 'Farbblitz!', color: '#f2b51d', sub: name(e.player) };
   return null;
 }
 
@@ -1329,6 +1360,9 @@ function Content({ game, events, eventsSeq, myId, playable, onPlay, onDraw, canD
   /** cards still flying to each player (their fans show them once they land) */
   const [lag, setLag] = useState<Readonly<Record<string, number>>>({});
   const [badge, setBadge] = useState<Badge | null>(null);
+  /** a figure's current reaction (shocked by a +4, grinning on a win or its last card) */
+  const [moods, setMoods] = useState<Record<string, Mood>>({});
+  const moodTimers = useRef<Record<string, ReturnType<typeof setTimeout>>>({});
   /** clock ms the last shuffle started */
   const [shuffleAt, setShuffleAt] = useState(-1e9);
   /** the new pile shows once the gathered discards have arrived */
@@ -1385,8 +1419,17 @@ function Content({ game, events, eventsSeq, myId, playable, onPlay, onDraw, canD
         badgeTimer.current = setTimeout(() => setBadge(null), BADGE_MS);
       });
     };
+    const react = (player: string, kind: Mood['kind'], at: number, key: number) =>
+      later(at, () => {
+        setMoods((m) => ({ ...m, [player]: { kind, key } }));
+        clearTimeout(moodTimers.current[player]);
+        moodTimers.current[player] = setTimeout(() => setMoods((m) => (m[player]?.key === key ? Object.fromEntries(Object.entries(m).filter(([id]) => id !== player)) : m)), 2300);
+      });
     events.forEach((e, ei) => {
       const b = badgeFor(e, game, name);
+      if (e.type === 'drew' && e.forced && e.count >= 4) react(e.player, 'shock', t + farbblitz.FB_ANIM.draw * 0.6, eventsSeq * 100 + ei);
+      else if (e.type === 'caught') react(e.player, 'shock', t, eventsSeq * 100 + ei);
+      else if (e.type === 'won' || e.type === 'called' || e.type === 'lastCard') react(e.player, 'grin', t, eventsSeq * 100 + ei);
       if (e.type === 'dealt') {
         const A = farbblitz.FB_ANIM;
         // a fresh table: nothing from the last game is still flying
@@ -1587,7 +1630,7 @@ function Content({ game, events, eventsSeq, myId, playable, onPlay, onDraw, canD
       />
       {game.players.map((p, i) =>
         i === meIdx && p.id === myId ? null : (
-          <Opponent key={p.id} p={p} k={rel(i)} n={n} current={game.phase === 'playing' && i === game.current} shown={p.count - (lag[p.id] ?? 0)} />
+          <Opponent key={p.id} p={p} k={rel(i)} n={n} current={game.phase === 'playing' && i === game.current} shown={p.count - (lag[p.id] ?? 0)} mood={moods[p.id]} />
         ),
       )}
       {me && me.id === myId && <MyHand hand={game.hand} playable={playable} myTurn={myTurn} onPlay={onPlay} color={me.color} arriving={arriving} held={wild?.id ?? null} />}
