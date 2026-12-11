@@ -54,6 +54,7 @@ export function botAction(s: State, id: string): ActionDraft | null {
 
   switch (s.phase) {
     case 'auction': {
+      // an owner auctions a property (the seller is never a participant); bots never sell this way
       const a = s.auction!;
       const sp = board.spaces[a.space];
       const limit = isOwnable(sp) ? Math.floor(sp.price * 0.8) : 0;
@@ -76,7 +77,7 @@ export function botAction(s: State, id: string): ActionDraft | null {
     case 'awaitBuyDecision': {
       const sp = s.pendingBuy !== null ? board.spaces[s.pendingBuy] : null;
       if (sp && isOwnable(sp) && has('buy') && me.cash - sp.price >= BUY_RESERVE) return { type: 'buy' };
-      if (has('skipBuy')) return { type: 'skipBuy' };
+      // not buying leaves it with the bank (no auction)
       return has('declineBuy') ? { type: 'declineBuy' } : null;
     }
     case 'raiseFunds': {

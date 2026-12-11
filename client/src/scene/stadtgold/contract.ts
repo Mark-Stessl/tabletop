@@ -51,9 +51,16 @@ export interface SgSceneProps {
   subscribeDicePose?: (fn: (playerId: string, p: number[]) => void) => () => void;
 
   // ---- camera (HUD buttons) ----
-  /** chosen view; the camera flies there when this or cameraNonce changes */
-  cameraView?: 'overview' | 'topDown' | 'roomOverview' | 'follow' | 'mine' | 'free';
+  /** chosen view; the camera flies there when this or cameraNonce changes.
+   * 'follow' = the active figure, 'mine' = my figure, 'player' = the figure of `cameraPlayer`,
+   * 'topDown' = straight down, the whole board inside `safeArea` */
+  cameraView?: 'overview' | 'topDown' | 'roomOverview' | 'follow' | 'mine' | 'player' | 'free';
   cameraNonce?: number;
+  /** 'player' view: whose figure the camera follows */
+  cameraPlayer?: string | null;
+  /** px of the screen edges covered by HUD panels; the top-down view (also the one my card glides to)
+   * fits the whole board into the rest. Default: the HUD bars' usual heights, nothing at the sides */
+  safeArea?: { top: number; right: number; bottom: number; left: number };
   /** changes when the opening flight over the city should play (0 = none) */
   introNonce?: number;
   /** called once the scene has loaded and drawn its first frames (the loading screen can go) */

@@ -42,6 +42,24 @@ describe('Stadtgold bots', () => {
   });
 });
 
+describe('Stadtgold bots in owner auctions', () => {
+  it('the seller is never asked to act; a bidding bot bids within its limit, then the turn goes back', () => {
+    const s0 = edit(newGame(2), (c) => (c.owners[3] = 'p1'));
+    const r = applyAction(s0, 'p1', { type: 'auctionProperty', space: 3, seq: s0.seq }, createRng(1));
+    if (isError(r)) throw new Error(r.message);
+    const bots = new Set(['p1', 'p2']);
+    expect(botActor(r.state, bots)).toBe('p2');
+    const bid = botAction(r.state, 'p2');
+    expect(bid).toMatchObject({ type: 'bid' });
+    const r2 = applyAction(r.state, 'p2', { ...bid!, seq: r.state.seq } as Action, createRng(1));
+    if (isError(r2)) throw new Error(r2.message);
+    expect(r2.state.owners[3]).toBe('p2');
+    expect(r2.state.phase).toBe('awaitRoll');
+    expect(botActor(r2.state, bots)).toBe('p1');
+    checkInvariants(r2.state);
+  });
+});
+
 describe('Stadtgold bot trades', () => {
   const offer = (give: number, getSpaces: number[], giveSpaces: number[] = []) =>
     edit(newGame(2), (c) => {

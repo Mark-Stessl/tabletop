@@ -26,6 +26,7 @@
 //    unmortgage / payDebt / declareBankruptcy: the current player only.
 //  * build, unmortgage: phases awaitRoll, awaitEndTurn, jailDecision. sellBuilding, mortgage: those plus raiseFunds.
 //    (Not while buying/auctioning; "mid-resolution" is closed to management.)
+//  * auctionProperty: the current player, phases awaitRoll / awaitEndTurn / jailDecision / raiseFunds.
 //  * Auction: any participating player, any time (bid / passAuction).
 //  * Trades: proposeTrade / acceptTrade / declineTrade / counterTrade / cancelTrade by any player in any phase
 //    except auction and gameOver. A trade is validated against the CURRENT state when accepted and applied atomically.
@@ -42,15 +43,20 @@
 //    to the creditor. Debt to the bank/pot, or to several players at once (payEach card): everything goes back to the
 //    bank — properties are returned unowned and unmortgaged (no auction), cards back to their decks.
 //  * Card "collectEach": every other player pays what they can afford at most (no debt state for non-current players).
-//  * Auction: starts for all non-eliminated players with cash >= 1; players who can no longer outbid are auto-passed;
-//    ends when only the high bidder is left (sale) or nobody is left (no sale, property stays with the bank).
-//    The high bidder cannot pass.
+//  * Declining to buy (declineBuy) leaves the property unowned with the bank; there is no auction.
+//  * Auction (auctionProperty): the owner puts an unmortgaged property without buildings in its colour group up
+//    for auction during their own turn. All other non-eliminated players bid; players who can no longer outbid are
+//    auto-passed; it ends when only the high bidder is left (sale: the winner pays the SELLER) or nobody is left
+//    (no sale, the property stays with its owner). The high bidder cannot pass. Afterwards the seller's turn
+//    continues in the phase it was in.
 //  * Trading mortgaged property: the receiver pays the 10% interest at once and keeps it mortgaged; the accepter may
 //    lift the mortgage immediately (`unmortgage: [spaces]` on acceptTrade) paying principal + the same 10% once.
 //    Lifting later costs principal + 10% again (normal unmortgage).
-//  * Sold hotel with a house shortage (< 4 houses in the bank): the hotel is sold down to as many houses as the
-//    bank has (possibly 0), paying half price for every level removed.
-//  * Houses/hotels: 32/12 supply, even-building rule for building and selling.
+//  * Houses/hotels: every player has an own supply (houseSupply / hotelSupply each, default 32 / 12) in
+//    state.supply[playerId]. Building takes from the builder's supply; a hotel returns its 4 houses to it;
+//    selling gives them back to the owner's supply.
+//  * Sold hotel with a house shortage (< 4 houses in the owner's supply): the hotel is sold down to as many houses
+//    as the owner has left (possibly 0), paying half price for every level removed.
 //  * Free parking jackpot (house rule): taxes, jail fines and card payments to the bank go to the pot;
 //    landing on the Rest Stop collects it.
 //  * Time limit: `timeUp {now}` is accepted from any player when now >= startedAt + limit; richest net worth wins.
@@ -68,6 +74,7 @@ import {
   POT,
   type Action,
   type ActionDraft,
+  type BuildingSupply,
   type ApplyResult,
   type Debt,
   type ErrorCode,
@@ -190,6 +197,43 @@ export function unmortgageCost(s: State, space: number): number {
   return sp.mortgage + interest(s, sp.mortgage);
 }
 
+/** A fresh, full supply for one player. */
+function fullSupply(s: Pick<State, 'settings'>): BuildingSupply {
+  return { houses: s.settings.official.houseSupply, hotels: s.settings.official.hotelSupply };
+}
+
+/** `playerId`'s own house/hotel supply (a full one if missing). */
+export function supplyOf(s: State, playerId: string): BuildingSupply {
+  return s.supply?.[playerId] ?? fullSupply(s);
+}
+
+/**
+ * Bring an older saved state up to date (returns the same object when nothing changed):
+ * the shared bank supply (housesLeft / hotelsLeft) becomes a per-player supply, each player's
+ * computed from their own buildings.
+ */
+export function migrateState(s: State): State {
+  const old = s as State & { housesLeft?: number; hotelsLeft?: number };
+  if (s.supply && s.players.every((p) => s.supply[p.id])) return s;
+  const out: State & { housesLeft?: number; hotelsLeft?: number } = { ...old, supply: { ...(s.supply ?? {}) } };
+  delete out.housesLeft;
+  delete out.hotelsLeft;
+  for (const p of s.players) {
+    if (out.supply[p.id]) continue;
+    let houses = 0;
+    let hotels = 0;
+    s.owners.forEach((o, i) => {
+      if (o !== p.id) return;
+      const l = s.buildings[i] ?? 0;
+      if (l === 5) hotels++;
+      else houses += l;
+    });
+    const full = fullSupply(s);
+    out.supply[p.id] = { houses: Math.max(0, full.houses - houses), hotels: Math.max(0, full.hotels - hotels) };
+  }
+  return out;
+}
+
 // ============================================================================
 // createGame
 // ============================================================================
@@ -235,8 +279,7 @@ export function createGame(
     owners: board.spaces.map(() => null),
     buildings: board.spaces.map(() => 0),
     mortgaged: board.spaces.map(() => false),
-    housesLeft: settings.official.houseSupply,
-    hotelsLeft: settings.official.hotelSupply,
+    supply: Object.fromEntries(players.map((p) => [p.id, { houses: settings.official.houseSupply, hotels: settings.official.hotelSupply }])),
     bankBalance: -start * players.length,
     pot: 0,
     decks: {
@@ -279,7 +322,7 @@ export function applyAction(
   rng: Rng,
   now?: number,
 ): ApplyResult {
-  const s = structuredClone(state);
+  const s = structuredClone(migrateState(state));
   const c: Ctx = { s, ev: [], rng, board: getBoard(s.boardId) };
   try {
     if (action.seq !== s.seq) fail('stale', `Stale action: expected seq ${s.seq}, got ${action.seq}`);
@@ -315,17 +358,16 @@ function dispatch(c: Ctx, pid: string, a: Action): void {
     case 'buy':
       return doBuy(c, pid);
     case 'declineBuy':
-      requireCurrent(c, pid, ['awaitBuyDecision']);
-      startAuction(c, s.pendingBuy!);
-      return proceed(c);
     case 'skipBuy': {
+      // not buying leaves the property with the bank; there is no auction
       requireCurrent(c, pid, ['awaitBuyDecision']);
-      if (!s.settings.house.optionalAuction) fail('notAllowed', 'Classic rules: an unbought property is auctioned');
       const space = s.pendingBuy!;
       s.pendingBuy = null;
       c.ev.push({ type: 'buySkipped', player: pid, space });
       return proceed(c);
     }
+    case 'auctionProperty':
+      return doAuctionProperty(c, pid, a.space);
     case 'bid':
       return doBid(c, pid, a.amount);
     case 'passAuction':
@@ -794,13 +836,41 @@ function doBuy(c: Ctx, pid: string): void {
   proceed(c);
 }
 
-function startAuction(c: Ctx, space: number): void {
+/** Why `owner` cannot auction `space` right now (null = allowed). Same asset rules as trading. */
+function auctionProblem(s: State, board: Board, owner: string, space: number): string | null {
+  const sp = board.spaces[space];
+  if (!Number.isInteger(space) || !sp || !isOwnable(sp)) return 'Not a property';
+  if (s.owners[space] !== owner) return 'You do not own that space';
+  if (s.mortgaged[space]) return 'Mortgaged properties cannot be auctioned';
+  if (sp.kind === 'property' && groupSpaces(board, sp.group).some((g) => s.buildings[g.index]! > 0))
+    return 'Sell all buildings of the group first';
+  return null;
+}
+
+/** The owner puts one of their properties up for auction; the others bid, the winner pays the owner. */
+function doAuctionProperty(c: Ctx, pid: string, space: number): void {
   const s = c.s;
-  s.pendingBuy = null;
-  const participants = activePlayers(s).map((p) => p.id);
-  s.auction = { space, currentBid: 0, highBidder: null, passed: [], participants };
-  c.ev.push({ type: 'auctionStarted', space, participants });
+  requireCurrent(c, pid, [...MANAGE_PHASES, 'raiseFunds']);
+  if (s.auction) fail('wrongPhase', 'An auction is already running');
+  const problem = auctionProblem(s, c.board, pid, space);
+  if (problem) fail(problem === 'You do not own that space' ? 'notOwner' : problem === 'Not a property' ? 'invalid' : 'notAllowed', problem);
+  const participants = activePlayers(s)
+    .filter((p) => p.id !== pid)
+    .map((p) => p.id);
+  const resume = s.phase;
+  s.auction = { space, currentBid: 0, highBidder: null, passed: [], participants, seller: pid, resume };
+  s.phase = 'auction';
+  c.ev.push({ type: 'auctionStarted', space, participants, seller: pid });
   settleAuction(c);
+  afterAuctionStep(c, resume);
+}
+
+/** Phase after a bid / pass / start: still bidding, back to the seller's turn, or (old bank auction) proceed. */
+function afterAuctionStep(c: Ctx, resume: Phase | undefined): void {
+  const s = c.s;
+  if (s.auction) s.phase = 'auction';
+  else if (resume) s.phase = s.debt ? 'raiseFunds' : resume;
+  else proceed(c);
 }
 
 /** Auto-pass players who cannot outbid, then close the auction if decided. */
@@ -816,13 +886,19 @@ function settleAuction(c: Ctx): void {
     }
   }
   const remaining = a.participants.filter((id) => !a.passed.includes(id));
+  const seller = a.seller && getPlayer(s, a.seller) && !getPlayer(s, a.seller)!.eliminated ? a.seller : undefined;
   if (remaining.length === 0) {
-    c.ev.push({ type: 'auctionNoSale', space: a.space });
+    // nobody bid: the property stays where it is (with the seller, or the bank in old bank auctions)
+    c.ev.push(seller ? { type: 'auctionNoSale', space: a.space, seller } : { type: 'auctionNoSale', space: a.space });
     s.auction = null;
   } else if (a.highBidder && remaining.every((id) => id === a.highBidder)) {
-    transfer(c, a.highBidder, BANK, a.currentBid, 'auction');
+    transfer(c, a.highBidder, seller ?? BANK, a.currentBid, 'auction');
     s.owners[a.space] = a.highBidder;
-    c.ev.push({ type: 'auctionWon', player: a.highBidder, space: a.space, price: a.currentBid });
+    c.ev.push(
+      seller
+        ? { type: 'auctionWon', player: a.highBidder, space: a.space, price: a.currentBid, seller }
+        : { type: 'auctionWon', player: a.highBidder, space: a.space, price: a.currentBid },
+    );
     s.auction = null;
   }
 }
@@ -843,7 +919,7 @@ function doBid(c: Ctx, pid: string, amount: number): void {
   a.highBidder = pid;
   c.ev.push({ type: 'auctionBid', player: pid, amount });
   settleAuction(c);
-  proceed(c);
+  afterAuctionStep(c, a.resume);
 }
 
 function doPassAuction(c: Ctx, pid: string): void {
@@ -852,7 +928,7 @@ function doPassAuction(c: Ctx, pid: string): void {
   a.passed.push(pid);
   c.ev.push({ type: 'auctionPassed', player: pid, auto: false });
   settleAuction(c);
-  proceed(c);
+  afterAuctionStep(c, a.resume);
 }
 
 // ============================================================================
@@ -878,14 +954,15 @@ function doBuild(c: Ctx, pid: string, space: number): void {
   const lvl = s.buildings[space]!;
   if (lvl >= 5) fail('notAllowed', 'Already a hotel');
   if (!s.settings.house.freeBuilding && lvl > Math.min(...group.map((g) => s.buildings[g.index]!))) fail('notAllowed', 'Build evenly across the group');
-  if (lvl < 4 && s.housesLeft < 1) fail('noSupply', 'No houses left in the bank');
-  if (lvl === 4 && s.hotelsLeft < 1) fail('noSupply', 'No hotels left in the bank');
+  const sup = (s.supply[pid] ??= fullSupply(s));
+  if (lvl < 4 && sup.houses < 1) fail('noSupply', 'You have no houses left');
+  if (lvl === 4 && sup.hotels < 1) fail('noSupply', 'You have no hotels left');
   if (p.cash < sp.houseCost) fail('insufficientFunds', `Building costs ${sp.houseCost} Taler`);
   transfer(c, pid, BANK, sp.houseCost, 'build');
-  if (lvl < 4) s.housesLeft -= 1;
+  if (lvl < 4) sup.houses -= 1;
   else {
-    s.hotelsLeft -= 1;
-    s.housesLeft += 4;
+    sup.hotels -= 1;
+    sup.houses += 4;
   }
   s.buildings[space] = lvl + 1;
   c.ev.push({ type: 'built', player: pid, space, level: lvl + 1 });
@@ -900,19 +977,21 @@ function doSellBuilding(c: Ctx, pid: string, space: number): void {
   if (lvl === 0) fail('notAllowed', 'No buildings to sell');
   const group = groupSpaces(c.board, sp.group);
   if (!s.settings.house.freeBuilding && lvl < Math.max(...group.map((g) => s.buildings[g.index]!))) fail('notAllowed', 'Sell evenly across the group');
-  sellLevels(c, pid, sp, lvl === 5 && s.housesLeft < 4 ? 5 - s.housesLeft : 1);
+  const houses = supplyOf(s, pid).houses;
+  sellLevels(c, pid, sp, lvl === 5 && houses < 4 ? 5 - houses : 1);
 }
 
-/** Remove `levels` building levels from a property (hotel -> houses uses the bank's house supply). */
+/** Remove `levels` building levels from a property (back to the owner's own supply; hotel -> houses takes from it). */
 function sellLevels(c: Ctx, pid: string, sp: PropertySpace, levels: number): void {
   const s = c.s;
+  const sup = (s.supply[pid] ??= fullSupply(s));
   const lvl = s.buildings[sp.index]!;
   const newLvl = lvl - levels;
   if (lvl === 5) {
-    s.hotelsLeft += 1;
-    s.housesLeft -= newLvl;
+    sup.hotels += 1;
+    sup.houses -= newLvl;
   } else {
-    s.housesLeft += levels;
+    sup.houses += levels;
   }
   s.buildings[sp.index] = newLvl;
   const proceeds = (levels * sp.houseCost) / 2;
@@ -1175,7 +1254,7 @@ export function timeoutAction(s: State): { playerId: string; action: ActionDraft
     case 'jailDecision':
       return { playerId: s.current, action: { type: 'roll' } };
     case 'awaitBuyDecision':
-      return { playerId: s.current, action: { type: s.settings.house.optionalAuction ? 'skipBuy' : 'declineBuy' } };
+      return { playerId: s.current, action: { type: 'declineBuy' } };
     case 'awaitEndTurn':
       return { playerId: s.current, action: { type: 'endTurn' } };
     case 'raiseFunds': {
@@ -1207,7 +1286,7 @@ export function legalActions(s: State, playerId: string): LegalAction[] {
   const board = getBoard(s.boardId);
   const cand: LegalAction[] = [];
   const add = (a: ActionDraft, maxAmount?: number) => cand.push(maxAmount === undefined ? a : { ...a, maxAmount });
-  for (const t of ['roll', 'payJailFine', 'useJailCard', 'buy', 'declineBuy', 'skipBuy', 'passAuction', 'endTurn', 'payDebt', 'declareBankruptcy'] as const)
+  for (const t of ['roll', 'payJailFine', 'useJailCard', 'buy', 'declineBuy', 'passAuction', 'endTurn', 'payDebt', 'declareBankruptcy'] as const)
     add({ type: t });
   if (s.auction) add({ type: 'bid', amount: s.auction.currentBid + 1 }, p.cash);
   for (const sp of board.spaces) {
@@ -1216,6 +1295,7 @@ export function legalActions(s: State, playerId: string): LegalAction[] {
     add({ type: 'sellBuilding', space: sp.index });
     add({ type: 'mortgage', space: sp.index });
     add({ type: 'unmortgage', space: sp.index });
+    add({ type: 'auctionProperty', space: sp.index });
   }
   for (const t of s.trades) {
     if (t.to === playerId) {

@@ -377,7 +377,9 @@ export function merge(geos: THREE.BufferGeometry[]): THREE.BufferGeometry {
 
 /**
  * Tube along a polyline whose points can change every frame (snake body, scarf ends). Rings are
- * elliptic (`flat` squashes the axis along the projected `ref` direction). No allocation in update.
+ * elliptic (`flat` squashes the axis along the projected `ref` direction). Triangles face outwards
+ * (single-sided materials cull the near inside, not the outside). `caps` closes both ends with a
+ * fan, so an open end never shows the hollow inside. No allocation in update.
  */
 export class Tube {
   readonly geometry = new THREE.BufferGeometry();
@@ -395,8 +397,11 @@ export class Tube {
     radius: (u: number) => number,
     private flat = 1,
     color?: (u: number, ang: number, out: THREE.Color) => void,
+    private readonly caps = false,
   ) {
-    const vc = rings * (radial + 1);
+    const side = rings * (radial + 1);
+    // with caps: one centre vertex per end after the side vertices
+    const vc = side + (caps ? 2 : 0);
     this.pos = new Float32Array(vc * 3);
     this.nor = new Float32Array(vc * 3);
     const uv = new Float32Array(vc * 2);
@@ -412,8 +417,20 @@ export class Tube {
         if (i < rings - 1 && j < radial) {
           const a = k;
           const b = k + radial + 1;
-          idx.push(a, b, a + 1, b, b + 1, a + 1);
+          // counter-clockwise seen from outside: front faces point away from the axis
+          idx.push(a, a + 1, b, b, a + 1, b + 1);
         }
+      }
+    }
+    if (caps) {
+      const last = (rings - 1) * (radial + 1);
+      uv[side * 2] = 0;
+      uv[side * 2 + 1] = 0.5;
+      uv[(side + 1) * 2] = 1;
+      uv[(side + 1) * 2 + 1] = 0.5;
+      for (let j = 0; j < radial; j++) {
+        idx.push(side, j + 1, j); // start cap faces back along the tube
+        idx.push(side + 1, last + j, last + j + 1); // end cap faces forward
       }
     }
     this.geometry.setIndex(idx);
@@ -430,6 +447,11 @@ export class Tube {
           col[k] = c.r;
           col[k + 1] = c.g;
           col[k + 2] = c.b;
+        }
+      if (caps)
+        for (let e = 0; e < 2; e++) {
+          color(e, 0, c);
+          col.set([c.r, c.g, c.b], (side + e) * 3);
         }
       this.geometry.setAttribute('color', new THREE.BufferAttribute(col, 3));
     }
@@ -491,6 +513,14 @@ export class Tube {
         this.nor[k + 1] = ny / l;
         this.nor[k + 2] = nz / l;
       }
+    }
+    if (this.caps) {
+      // centre of each end, normal along the tube (out of the end)
+      const s = n * (R + 1) * 3;
+      const p0 = pts[0];
+      const p1 = pts[n - 1];
+      this.pos.set([p0.x, p0.y, p0.z, p1.x, p1.y, p1.z], s);
+      this.nor.set([-T[0].x, -T[0].y, -T[0].z, T[n - 1].x, T[n - 1].y, T[n - 1].z], s);
     }
     (this.geometry.attributes.position as THREE.BufferAttribute).needsUpdate = true;
     (this.geometry.attributes.normal as THREE.BufferAttribute).needsUpdate = true;

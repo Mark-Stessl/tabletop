@@ -28,6 +28,10 @@ import { SettingsForm } from './SettingsForm';
 import { HandPanel } from './HandPanel';
 import { useBanners, type Banner } from './EventBanner';
 import { cardReveal } from '../../scene/stadtgold/cardReveal';
+import type { SgSceneProps } from '../../scene/stadtgold/contract';
+import { SgRules } from './SgRules';
+
+type SafeArea = NonNullable<SgSceneProps['safeArea']>;
 import { boardOf, clock, money, playerName, setLang, SG_ERROR_TEXT, spaceName, useLang } from './sg';
 
 interface Props {
@@ -76,7 +80,20 @@ export function SgGame({ room, sg, sgError, myId, isHost, hostTab, onAction, onA
 
   const [selected, setSelected] = useState<number | null>(null);
   const [dock, setDock] = useState<Dock | null>(null);
-  const [cam, setCam] = useState<{ view: CameraView; n: number }>({ view: 'follow', n: 0 });
+  // camera: the view, a nonce (pick the same view again = fly there again) and, for 'player', whose figure
+  const [cam, setCam] = useState<{ view: CameraView; n: number; player: string | null }>({ view: 'follow', n: 0, player: null });
+  const pickView = useCallback((view: CameraView, player: string | null = null) => setCam((c) => ({ view, n: c.n + 1, player })), []);
+  // T / "Von oben" toggles back to the view from before
+  const beforeTop = useRef<{ view: CameraView; player: string | null }>({ view: 'follow', player: null });
+  useEffect(() => {
+    if (cam.view !== 'topDown') beforeTop.current = { view: cam.view, player: cam.player };
+  }, [cam]);
+  const toggleTop = useCallback(
+    () => setCam((c) => (c.view === 'topDown' ? { ...beforeTop.current, n: c.n + 1 } : { view: 'topDown', n: c.n + 1, player: c.player })),
+    [],
+  );
+  const toggleFree = useCallback(() => setCam((c) => ({ view: c.view === 'free' ? 'follow' : 'free', n: c.n + 1, player: null })), []);
+  const [rules, setRules] = useState(false);
   // a fresh match opens with a flight over the city (SgCamera, INTRO_S = 7 s); nobody throws meanwhile
   const [introOn, setIntroOn] = useState(
     () =>
@@ -465,7 +482,7 @@ export function SgGame({ room, sg, sgError, myId, isHost, hostTab, onAction, onA
           break;
         }
         case 'auctionWon':
-          defer(() => toast.success(`${name(ev.player)} ${ev.player === myId ? 'ersteigerst' : 'ersteigert'} ${sp(ev.space)}`, { description: money(ev.price) }));
+          defer(() => toast.success(`${name(ev.player)} ${ev.player === myId ? 'ersteigerst' : 'ersteigert'} ${sp(ev.space)}`, { description: ev.seller ? `${money(ev.price)} an ${name(ev.seller)}` : money(ev.price) }));
           break;
         case 'startRollTie':
           defer(() => toast('Gleichstand!', { description: `${ev.players.map(name).join(' und ')} würfeln nochmal (${ev.total} Augen)` }));
@@ -484,7 +501,7 @@ export function SgGame({ room, sg, sgError, myId, isHost, hostTab, onAction, onA
           break;
         }
         case 'auctionNoSale':
-          defer(() => toast(`${sp(ev.space)} bleibt bei der Bank`));
+          defer(() => toast(ev.seller ? `Kein Gebot – ${sp(ev.space)} bleibt bei ${name(ev.seller)}` : `${sp(ev.space)} bleibt bei der Bank`));
           break;
         case 'sentToJail': {
           const b: Banner = { kind: 'jail', title: 'Ab in den Turm', line: `${name(ev.player)} ${ev.player === myId ? 'musst' : 'muss'} einsitzen${ev.reason === 'tripleDoubles' ? ' · drei Pasche' : ''}`, ...who(ev.player) };
@@ -560,11 +577,18 @@ export function SgGame({ room, sg, sgError, myId, isHost, hostTab, onAction, onA
       // C: free camera on / off (back to the figure)
       if ((e.key === 'c' || e.key === 'C') && !typing && !e.repeat && !e.metaKey && !e.ctrlKey && !e.altKey) {
         play('click');
-        setCam((c) => ({ view: c.view === 'free' ? 'follow' : 'free', n: c.n + 1 }));
+        toggleFree();
+        return;
+      }
+      // T: view from straight above on / off (back to the view from before)
+      if ((e.key === 't' || e.key === 'T') && !typing && !e.repeat && !e.metaKey && !e.ctrlKey && !e.altKey) {
+        play('click');
+        toggleTop();
         return;
       }
       if (e.key !== 'Escape') return;
-      if (hand) setHand(false);
+      if (rules) setRules(false);
+      else if (hand) setHand(false);
       else if (editor) setEditor(null);
       else if (card) setCard(null);
       else if (selected !== null) setSelected(null);
@@ -572,7 +596,7 @@ export function SgGame({ room, sg, sgError, myId, isHost, hostTab, onAction, onA
     }
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [hand, editor, card, selected, dock, me]);
+  }, [hand, editor, card, selected, dock, me, rules, toggleFree, toggleTop]);
 
   // the turn moved on (timeout, game over) while a throw was under way: unlock
   useEffect(() => {
@@ -601,6 +625,10 @@ export function SgGame({ room, sg, sgError, myId, isHost, hostTab, onAction, onA
   );
 
   const incoming = game.trades.filter((t) => t.to === myId).length;
+  // "Kamera auf …": everyone still in the game
+  const viewPlayers = game.players
+    .filter((p) => !p.eliminated)
+    .map((p) => ({ id: p.id, name: playerName(game, seats, p.id), color: p.color, token: seats.find((x) => x.id === p.id)?.token ?? null }));
   const openAssets = (id: string) => {
     setAssetsFor(id);
     setDock('assets');
@@ -625,6 +653,56 @@ export function SgGame({ room, sg, sgError, myId, isHost, hostTab, onAction, onA
     if (top) ro.observe(top);
     return () => ro.disconnect();
   }, []);
+
+  // the part of the screen no HUD panel covers: the top-down view (and my card's glide to it) fits
+  // the whole board in there. Each panel cuts the free rectangle from the side that keeps it most square.
+  const [safeArea, setSafeArea] = useState<SafeArea | undefined>(undefined);
+  const measureSafe = useCallback(() => {
+    const root = rootRef.current;
+    if (!root) return;
+    const R = root.getBoundingClientRect();
+    if (R.width < 1 || R.height < 1) return;
+    const f = { l: R.left, t: R.top, r: R.right, b: R.bottom };
+    const boxes = Array.from(root.querySelectorAll<HTMLElement>(SAFE_PANELS), (e) => e.getBoundingClientRect())
+      .filter((r) => r.width > 0 && r.height > 0)
+      .sort((a, b) => b.width * b.height - a.width * a.height);
+    const M = 12;
+    for (const x of boxes) {
+      const l = x.left - M;
+      const t = x.top - M;
+      const r = x.right + M;
+      const b = x.bottom + M;
+      if (r <= f.l || l >= f.r || b <= f.t || t >= f.b) continue;
+      let best: typeof f | null = null;
+      let score = -Infinity;
+      for (const o of [{ ...f, l: r }, { ...f, r: l }, { ...f, t: b }, { ...f, b: t }]) {
+        const w = o.r - o.l;
+        const h = o.b - o.t;
+        if (w <= 0 || h <= 0) continue;
+        const s = Math.min(w, h) * 1e5 + w * h;
+        if (s > score) (score = s), (best = o);
+      }
+      if (best) Object.assign(f, best);
+    }
+    const next = { top: f.t - R.top, right: R.right - f.r, bottom: R.bottom - f.b, left: f.l - R.left };
+    setSafeArea((p) =>
+      p && Math.abs(p.top - next.top) < 4 && Math.abs(p.right - next.right) < 4 && Math.abs(p.bottom - next.bottom) < 4 && Math.abs(p.left - next.left) < 4 ? p : next,
+    );
+  }, []);
+  useEffect(() => {
+    measureSafe();
+    // panels open and close with short animations, the street list folds in and out: a light re-check
+    const t = setInterval(measureSafe, 700);
+    window.addEventListener('resize', measureSafe);
+    return () => {
+      clearInterval(t);
+      window.removeEventListener('resize', measureSafe);
+    };
+  }, [measureSafe]);
+  useEffect(() => {
+    const t = setTimeout(measureSafe, 320);
+    return () => clearTimeout(t);
+  }, [measureSafe, dock, freeHint, cam.view, hand, game.phase]);
 
   return (
     <div ref={rootRef} className="game sg-game" data-my-turn={(game.current === myId && game.phase !== 'gameOver') || undefined}>
@@ -652,39 +730,79 @@ export function SgGame({ room, sg, sgError, myId, isHost, hostTab, onAction, onA
           subscribeDicePose={subscribeSgDicePose}
           cameraView={cam.view}
           cameraNonce={cam.n}
+          cameraPlayer={cam.player}
+          safeArea={safeArea}
           introNonce={introNonce}
           onReady={onSceneReady}
           cinematic={false}
         />
       </div>
 
-      {cam.view === 'free' && (
-        <div className="sg-back-to-figure">
-          {freeHint ? (
-            <div className="sg-free-guide" role="note" aria-label="Freie Kamera steuern">
-              <div className="sg-free-guide__head">
+      {/* free camera: a calm, compact key card in the bottom-right corner (the dock ends above it) */}
+      <AnimatePresence>
+        {cam.view === 'free' &&
+          (freeHint ? (
+            <motion.aside
+              key="help"
+              ref={(el: HTMLElement | null) => rootRef.current?.style.setProperty('--sg-help-h', el ? `${el.offsetHeight}px` : '0px')}
+              className="sg-cam-help"
+              aria-label="Freie Kamera steuern"
+              initial={{ opacity: 0, y: 8, scale: 0.98 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={{ opacity: 0, y: 6, scale: 0.98, transition: { duration: 0.15 } }}
+              transition={{ duration: 0.22, ease: EASE_OUT }}
+            >
+              <header className="sg-cam-help__head">
                 <span>Freie Kamera</span>
-                <button type="button" className="sg-free-guide__x" onClick={() => hideFreeHint(true)} aria-label="Anleitung ausblenden" title="Ausblenden">
+                <button type="button" className="sg-cam-help__x" onClick={() => hideFreeHint(true)} aria-label="Anleitung ausblenden" title="Ausblenden">
                   <XIcon />
                 </button>
-              </div>
-              <ul>
-                <li><b>Maus ziehen</b> umschauen</li>
-                <li><b>Rechts ziehen</b> verschieben</li>
-                <li><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> fliegen</li>
-                <li><kbd>E</kbd><kbd>Q</kbd> hoch / runter</li>
-                <li><b>Mausrad</b> vor / zurück gleiten</li>
-                <li><kbd>Shift</kbd> schneller · <kbd>Alt</kbd> langsamer</li>
-                <li><b>Doppelklick</b> hinfliegen</li>
-              </ul>
-            </div>
+              </header>
+              <dl className="sg-cam-help__keys">
+                <dt>Ziehen</dt>
+                <dd>umschauen</dd>
+                <dt>Rechts ziehen</dt>
+                <dd>verschieben</dd>
+                <dt>
+                  <kbd>W</kbd>
+                  <kbd>A</kbd>
+                  <kbd>S</kbd>
+                  <kbd>D</kbd>
+                </dt>
+                <dd>fliegen</dd>
+                <dt>
+                  <kbd>E</kbd>
+                  <kbd>Q</kbd>
+                </dt>
+                <dd>hoch / runter</dd>
+                <dt>Mausrad</dt>
+                <dd>vor / zurück</dd>
+                <dt>
+                  <kbd>⇧</kbd>
+                  <kbd>Alt</kbd>
+                </dt>
+                <dd>schneller / langsamer</dd>
+                <dt>Doppelklick</dt>
+                <dd>hinfliegen</dd>
+              </dl>
+            </motion.aside>
           ) : (
-            <button type="button" className="btn btn--sm glass sg-free-guide__show" onClick={() => hideFreeHint(false)} aria-label="So steuerst du die freie Kamera" title="So steuerst du die freie Kamera">
+            <motion.button
+              key="chip"
+              type="button"
+              className="sg-cam-help sg-cam-help--chip"
+              onClick={() => hideFreeHint(false)}
+              aria-label="So steuerst du die freie Kamera"
+              title="So steuerst du die freie Kamera"
+              initial={{ opacity: 0, scale: 0.9 }}
+              animate={{ opacity: 1, scale: 1 }}
+              exit={{ opacity: 0, scale: 0.9, transition: { duration: 0.12 } }}
+              transition={{ duration: 0.18, ease: EASE_OUT }}
+            >
               <span aria-hidden>?</span>
-            </button>
-          )}
-        </div>
-      )}
+            </motion.button>
+          ))}
+      </AnimatePresence>
 
       <div className="hud sg-hud">
         <PlayersPanel ctx={shownCtx} roomCode={room.code} onSelect={openAssets} />
@@ -696,20 +814,37 @@ export function SgGame({ room, sg, sgError, myId, isHost, hostTab, onAction, onA
             </span>
           )}
           {hostTab && <HostChip />}
-          <button
-            type="button"
-            className="btn btn--sm sg-cam-btn"
-            aria-pressed={cam.view === 'free'}
-            onClick={() => setCam((c) => ({ view: c.view === 'free' ? 'follow' : 'free', n: c.n + 1 }))}
-            title={cam.view === 'free' ? 'Zurück zur Figur (C)' : 'Freie Kamera (C)'}
-          >
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-              <path d="M3 8a2 2 0 0 1 2-2h2l2-2h6l2 2h2a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />
-              <circle cx="12" cy="12.5" r="3.5" />
-            </svg>
-            <span className="sg-cam-btn__label">{cam.view === 'free' ? 'Zur Figur' : 'Freie Kamera'}</span>
-            <kbd>C</kbd>
+          <button type="button" className="btn btn--sm sg-cam-btn sg-rules-btn" onClick={() => (play('click'), setRules(true))} title="Spielregeln">
+            <BookIcon />
+            <span className="sg-cam-btn__label">Regeln</span>
           </button>
+          <div className="sg-cam-group" role="group" aria-label="Kamera">
+            <button
+              type="button"
+              className="btn btn--sm sg-cam-btn"
+              aria-pressed={cam.view === 'topDown'}
+              onClick={() => (play('click'), toggleTop())}
+              title={cam.view === 'topDown' ? 'Zurück zur vorigen Ansicht (T)' : 'Das ganze Brett von oben (T)'}
+            >
+              <TopIcon />
+              <span className="sg-cam-btn__label">Von oben</span>
+              <kbd>T</kbd>
+            </button>
+            <button
+              type="button"
+              className="btn btn--sm sg-cam-btn"
+              aria-pressed={cam.view === 'free'}
+              onClick={() => (play('click'), toggleFree())}
+              title={cam.view === 'free' ? 'Zurück zur Figur (C)' : 'Freie Kamera (C)'}
+            >
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+                <path d="M3 8a2 2 0 0 1 2-2h2l2-2h6l2 2h2a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />
+                <circle cx="12" cy="12.5" r="3.5" />
+              </svg>
+              <span className="sg-cam-btn__label">{cam.view === 'free' ? 'Zur Figur' : 'Freie Kamera'}</span>
+              <kbd>C</kbd>
+            </button>
+          </div>
           <SoundToggle />
           <LeaveButton onLeave={onLeave} confirm={game.phase !== 'gameOver'} />
         </div>
@@ -744,7 +879,7 @@ export function SgGame({ room, sg, sgError, myId, isHost, hostTab, onAction, onA
                   <TradeList ctx={ctx} onNew={() => setEditor({ initial: null })} onCounter={(d) => setEditor({ initial: d })} />
                 )}
                 {dock === 'view' && (
-                  <ViewPanel view={cam.view} onView={(v) => setCam((c) => ({ view: v, n: c.n + 1 }))} />
+                  <ViewPanel view={cam.view} player={cam.player} players={viewPlayers} myId={myId} onView={(v, p) => pickView(v, p ?? null)} />
                 )}
                 {dock === 'history' && <HistoryList game={game} board={board} lang={lang} />}
               </div>
@@ -880,6 +1015,8 @@ export function SgGame({ room, sg, sgError, myId, isHost, hostTab, onAction, onA
         </AnimatePresence>
       </div>
 
+      <AnimatePresence>{rules && <SgRules key="rules" game={game} board={board} onClose={() => setRules(false)} />}</AnimatePresence>
+
       <AnimatePresence>{editor && me && <TradeEditor key="editor" ctx={ctx} initial={editor.initial} onClose={() => setEditor(null)} />}</AnimatePresence>
 
       <AnimatePresence>
@@ -895,6 +1032,9 @@ export function SgGame({ room, sg, sgError, myId, isHost, hostTab, onAction, onA
     </div>
   );
 }
+
+/** HUD panels the top-down view keeps the board clear of */
+const SAFE_PANELS = '.sg-players, .sg-corner, .sg-dock-tabs, .sg-dock, .sg-bottom, .sg-cam-help, .sg-rail, .sg-hand-btn';
 
 const DOCK_TITLE: Record<Dock, string> = { assets: 'Besitz & Finanzen', trade: 'Handel', history: 'Verlauf', view: 'Ansicht & Ton' };
 
@@ -941,6 +1081,22 @@ function EyeIcon() {
     <svg {...ic}>
       <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z" />
       <circle cx="12" cy="12" r="3" />
+    </svg>
+  );
+}
+function BookIcon() {
+  return (
+    <svg {...ic} width={16} height={16}>
+      <path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5z" />
+      <path d="M4 20.5A2.5 2.5 0 0 0 6.5 23H20v-5" />
+    </svg>
+  );
+}
+function TopIcon() {
+  return (
+    <svg {...ic} width={16} height={16}>
+      <rect x="4" y="4" width="16" height="16" rx="2" />
+      <path d="M4 9h16M4 15h16M9 4v16M15 4v16" opacity=".55" />
     </svg>
   );
 }

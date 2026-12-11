@@ -25,8 +25,8 @@ export type Phase =
   | 'orderRoll' // game start: every player rolls once, the highest total starts (ties roll again)
   | 'awaitRoll' // current player must roll (also again after doubles)
   | 'jailDecision' // current player is in jail: payJailFine | useJailCard | roll
-  | 'awaitBuyDecision' // landed on an unowned space: buy | declineBuy
-  | 'auction' // everyone may bid / passAuction
+  | 'awaitBuyDecision' // landed on an unowned space: buy | declineBuy (stays with the bank, no auction)
+  | 'auction' // an owner auctions a property: everyone else may bid / passAuction
   | 'raiseFunds' // a debt is pending: sell/mortgage/trade, then payDebt or declareBankruptcy
   | 'awaitEndTurn' // turn is done; management still possible; endTurn
   | 'gameOver';
@@ -39,6 +39,19 @@ export interface AuctionState {
   passed: string[];
   /** Players that were allowed to take part when the auction started. */
   participants: string[];
+  /**
+   * The owner who put the property up for auction (gets the winning bid, cannot bid).
+   * Missing only in old saves where the bank auctioned an unbought property.
+   */
+  seller?: string;
+  /** Phase the seller's turn returns to when the auction ends. */
+  resume?: Phase;
+}
+
+/** Houses and hotels a player still has in their own supply. */
+export interface BuildingSupply {
+  houses: number;
+  hotels: number;
 }
 
 export interface TradeSide {
@@ -118,8 +131,11 @@ export interface State {
   /** 0..4 houses, 5 = hotel. */
   buildings: number[];
   mortgaged: boolean[];
-  housesLeft: number;
-  hotelsLeft: number;
+  /**
+   * Every player's own house/hotel supply (settings.official.houseSupply / hotelSupply each).
+   * Old saves had one shared `housesLeft` / `hotelsLeft`; `migrateState` converts them.
+   */
+  supply: Record<string, BuildingSupply>;
   /** Net money issued by the bank (negative). sum(cash) + pot + bankBalance === 0 always. */
   bankBalance: number;
   /** Free Parking pot (only grows with the jackpot house rule). */
@@ -153,8 +169,9 @@ export type Action =
   | A<'payJailFine'>
   | A<'useJailCard'>
   | A<'buy'>
-  | A<'declineBuy'> // start the auction
-  | A<'skipBuy'> // house rule optionalAuction: leave the property unowned, no auction
+  | A<'declineBuy'> // leave the property unowned with the bank (no auction)
+  | A<'skipBuy'> // old name of declineBuy (kept for older clients)
+  | A<'auctionProperty', { space: number }> // owner puts one of their properties up for auction
   | A<'bid', { amount: number }>
   | A<'passAuction'>
   | A<'endTurn'>
@@ -223,11 +240,14 @@ export type GameEvent =
   | { type: 'paid'; from: Party; to: Party; amount: number; reason: PayReason }
   | { type: 'bought'; player: string; space: number; price: number }
   | { type: 'buySkipped'; player: string; space: number }
-  | { type: 'auctionStarted'; space: number; participants: string[] }
+  /** `seller` = the owner auctioning the property (missing only for old bank auctions) */
+  | { type: 'auctionStarted'; space: number; participants: string[]; seller?: string }
   | { type: 'auctionBid'; player: string; amount: number }
   | { type: 'auctionPassed'; player: string; auto: boolean }
-  | { type: 'auctionWon'; player: string; space: number; price: number }
-  | { type: 'auctionNoSale'; space: number }
+  /** the winner paid `price` to `seller` (to the bank when there is no seller) */
+  | { type: 'auctionWon'; player: string; space: number; price: number; seller?: string }
+  /** nobody bid: the property stays with `seller` (with the bank when there is no seller) */
+  | { type: 'auctionNoSale'; space: number; seller?: string }
   | { type: 'cardDrawn'; player: string; deck: DeckId; cardId: string }
   | { type: 'sentToJail'; player: string; reason: 'space' | 'card' | 'tripleDoubles' }
   | { type: 'jailRollFailed'; player: string; jailTurns: number }

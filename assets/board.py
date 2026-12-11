@@ -816,6 +816,7 @@ def real_lot(i, lcx, p0, p1, pw, station):
                     for v in vs: v.co.y += ny - cy
                     isl[k][n] = (vs, box(vs))
     solid = []                                  # bodies left on the lot (back / side windows, what hides them)
+    panes = []                                  # the design's own window panes / murals (walls it already dressed)
     for k, lb in LP.b.items():
         dead = []
         for vs, b in isl[k]:
@@ -826,12 +827,16 @@ def real_lot(i, lcx, p0, p1, pw, station):
             if not (abs(cx) <= W2 and Y0 <= cy <= Y1 or   # a building body or roof that starts on the lot is cut at its back edge
                     big and abs(cx) <= W2 and cy >= Y0 and b[2] < Y1 - 0.08): dead += vs; continue   # (sideways: only if its middle is on it)
             if not station:
-                for v in vs: v.co.x = min(W2, max(-W2, v.co.x)); v.co.y = min(Y1, v.co.y)
+                # the cut: walls end on the lot edge, roofs and the rest a hair inside (else the cut faces z-fight)
+                e = 0.0 if k in ('plaster', 'stone') else 0.001 if k == 'roof' else 0.002
+                for v in vs: v.co.x = min(W2 - e, max(-W2 + e, v.co.x)); v.co.y = min(Y1 - e, v.co.y)
             b = box(vs)
             if b[5] - b[4] > 0.15 and b[1] - b[0] > 0.1 and b[3] - b[2] > 0.1:
                 solid.append((b, k in ('plaster', 'stone') and len(vs) == 8 and b[5] - b[4] > 0.2))
+            if (k in ('glass', 'lit') or k == 'paint' and b[5] - b[4] > 0.1) and min(b[1] - b[0], b[3] - b[2]) < 0.006:
+                panes.append(b)
         if dead: bmesh.ops.delete(lb.bm, geom=dead, context='VERTS')   # one call: per-piece deletes were the slow part of the export
-    back_windows(solid, W2, Y1)
+    back_windows(solid, W2, Y1, panes)
     roof = REAL_ROOF.setdefault((i, 'own'), B()) if EXPORT else plain
     to = {'plaster': plain, 'stone': plain, 'roof': roof, 'glass': glass, 'lit': glow, 'metal': metal, 'paint': plain,
           'cloth': plain, 'ground': plain, 'cobble': plain, 'leaf': plain, 'glow': glow}
@@ -858,13 +863,21 @@ def real_lot(i, lcx, p0, p1, pw, station):
         cu = o.data; bpy.data.objects.remove(o); bpy.data.curves.remove(cu)
     REAL_TOP[i] = top[0] + 0.02
 
-def back_windows(solid, W2, Y1):
-    """window rows on the back (+y) and side walls of the plaster / stone bodies (the designs only dress
-    their fronts): glass in front of the wall, a frame behind it, a stone sill; none where another body
-    or the lot edge is right outside"""
+def back_windows(solid, W2, Y1, panes=()):
+    """window rows on the back (+y) and side walls of the plaster / stone bodies (the designs mostly
+    dress only their fronts): glass in front of the wall, a frame behind it, a stone sill; none where
+    another body or the lot edge is right outside, and none on a wall the design already gave windows
+    (`panes`, thin glass boxes): a second pane in the same plane would z-fight (flickering windows)"""
     def hidden(x, y, z):
         return not (-W2 - 0.03 <= x <= W2 + 0.03 and y <= Y1 + 0.03) or any(
             b[0] - 0.005 <= x <= b[1] + 0.005 and b[2] - 0.005 <= y <= b[3] + 0.005 and b[4] <= z <= b[5] for b, _ in solid)
+    def dressed(b, nx, ny):
+        x0, x1, y0, y1, z0, z1 = b
+        for p in panes:
+            if not (p[4] < z1 and z0 < p[5]): continue
+            if ny and abs((p[2] + p[3]) / 2 - y1) < 0.012 and p[0] < x1 and x0 < p[1]: return True
+            if nx and abs((p[0] + p[1]) / 2 - (x1 if nx > 0 else x0)) < 0.012 and p[2] < y1 and y0 < p[3]: return True
+        return False
     for b, body in solid:
         if not body: continue
         x0, x1, y0, y1, z0, z1 = b
@@ -873,7 +886,7 @@ def back_windows(solid, W2, Y1):
                                       (x1, (y0 + y1) / 2, y1 - y0, math.pi / 2, 1, 0),
                                       (x0, (y0 + y1) / 2, y1 - y0, -math.pi / 2, -1, 0)):
             n = int((L - 0.06) / 0.14)
-            if n < 1: continue
+            if n < 1 or dressed(b, nx, ny): continue
             with LP.face(wx, wy, rz):
                 f = 0
                 while z0 + f * LP.FL + 0.105 < z1 - 0.015:

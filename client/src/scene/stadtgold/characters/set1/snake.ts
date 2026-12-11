@@ -82,7 +82,7 @@ function create({ color }: { color: string }) {
     const f = bands - Math.floor(bands);
     const mark = smooth(0.3, 0.5, up) * smooth(0.36, 0.3, Math.abs(f - 0.5)) * smooth(0.95, 0.8, u) * smooth(0.06, 0.12, u);
     out.lerp(seat, mark);
-  });
+  }, true); // closed ends: the neck end never shows the hollow body when the head turns or pitches
 
   const root = new THREE.Group();
   root.name = 'snake';
