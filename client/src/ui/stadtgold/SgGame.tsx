@@ -8,7 +8,6 @@ import { toast } from 'sonner';
 import { stadtgold, type DiceThrow2, type RoomInfo } from '@tabletop/shared';
 import type { SgActionError, SgRoomState } from '../../net/useRoom';
 import { sendSgDicePose, subscribeSgDicePose, useSgPreroll } from '../../net/sgDiceLink';
-import { SoundToggle } from '../../audio/SoundToggle';
 import { play } from '../../audio/sound';
 import { EASE_OUT, ERROR_TOAST_MS, HostChip, XIcon } from '../common';
 import { LeaveButton } from '../Game';
@@ -805,7 +804,7 @@ export function SgGame({ room, sg, sgError, myId, isHost, hostTab, onAction, onA
       </AnimatePresence>
 
       <div className="hud sg-hud">
-        <PlayersPanel ctx={shownCtx} roomCode={room.code} onSelect={openAssets} />
+        <PlayersPanel ctx={shownCtx} roomCode={room.code} onSelect={openAssets} onRules={() => (play('click'), setRules(true))} />
 
         <div className="hud__corner sg-corner">
           {limitLeft !== null && (
@@ -814,10 +813,6 @@ export function SgGame({ room, sg, sgError, myId, isHost, hostTab, onAction, onA
             </span>
           )}
           {hostTab && <HostChip />}
-          <button type="button" className="btn btn--sm sg-cam-btn sg-rules-btn" onClick={() => (play('click'), setRules(true))} title="Spielregeln">
-            <BookIcon />
-            <span className="sg-cam-btn__label">Regeln</span>
-          </button>
           <div className="sg-cam-group" role="group" aria-label="Kamera">
             <button
               type="button"
@@ -845,7 +840,6 @@ export function SgGame({ room, sg, sgError, myId, isHost, hostTab, onAction, onA
               <kbd>C</kbd>
             </button>
           </div>
-          <SoundToggle />
           <LeaveButton onLeave={onLeave} confirm={game.phase !== 'gameOver'} />
         </div>
 

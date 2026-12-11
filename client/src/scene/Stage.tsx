@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import { Board, Table } from './Board';
 import type { SceneAnimator } from './animator';
 import { fromViewerSpace } from './layout';
+import { topFit } from './topDown';
 import { ORBIT_POINTS, SEAT_POINTS, fitCamera, hudInsets } from './framing';
 import { roomReach } from './room/dims';
 
@@ -113,6 +114,19 @@ export function CameraRig({ azimuth, interactive = true, autoRotate = false }: C
     [autoRotate, elev, fov, aspect, heightFrac],
   );
   const { dist } = fit;
+  // the view from straight above: looks at the board's exact middle, distance fits the board, the pieces
+  // in the bases and the die into the free area between the HUD bars
+  const topDist = useMemo(
+    () => fitCamera({ points: SEAT_POINTS, elev: Math.PI / 2 - 0.06, fovDeg: fov, aspect, heightFrac, targetY: TARGET_Y, targetZ: 0 }).dist,
+    [fov, aspect, heightFrac],
+  );
+  useEffect(() => {
+    if (autoRotate) return;
+    topFit.current = { target: [0, TARGET_Y, 0], dist: topDist };
+    return () => {
+      topFit.current = null;
+    };
+  }, [topDist, autoRotate]);
   const target = useMemo(
     () => new THREE.Vector3(...fromViewerSpace([0, TARGET_Y, fit.targetZ], azimuth)),
     [azimuth, fit.targetZ],

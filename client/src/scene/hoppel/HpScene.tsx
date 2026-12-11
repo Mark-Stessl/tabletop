@@ -11,6 +11,7 @@ import * as THREE from 'three';
 import { LOW_POWER, SCENE_DPR } from '../quality';
 import { plateOnScreen } from '../onScreen';
 import { ShadowThrottle } from '../ShadowThrottle';
+import { TopDownRig } from '../topDown';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { Html, OrbitControls, useGLTF } from '@react-three/drei';
 import { hoppel } from '@tabletop/shared';
@@ -1100,6 +1101,8 @@ function SceneCanvas(props: HpSceneProps) {
     >
       <color attach="background" args={['#d9ecf2']} />
       <CameraRig />
+      {/* a steep view from above, kept off the straight-down line (the pendant lamp hangs there) */}
+      <TopDownRig polar={0.55} height={1.3} />
       {LOW_POWER && <ShadowThrottle />}
       <OrbitControls makeDefault target={[0, 0.6, 0]} enablePan={false} minDistance={0.55} maxDistance={1.9} maxPolarAngle={1.32} minPolarAngle={0.25} enableDamping dampingFactor={0.08} rotateSpeed={0.6} zoomSpeed={0.7} />
       <Lights />
