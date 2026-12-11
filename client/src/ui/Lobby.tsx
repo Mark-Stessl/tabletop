@@ -65,17 +65,17 @@ export function Lobby({ room, state, playerId, isHost, hostTab, onAddBot, onRemo
       >
         {/* the four home corners of the board */}
         {COLORS.map((c) => (
-          <span key={c} className="mel__corner" data-c={c} style={pc(c)} aria-hidden />
+          <span key={c} className="mel__corner absolute w-[120px] h-[120px] rounded-[50%] [background:radial-gradient(circle,_color-mix(in_srgb,_var(--pc)_35%,_transparent)_40%,_transparent_41%),_var(--pc)] opacity-[0.85] [box-shadow:inset_0_0_0_4px_rgba(255,_255,_255,_0.35)] data-[c=red]:top-[-60px] data-[c=red]:left-[-60px] data-[c=blue]:top-[-60px] data-[c=blue]:right-[-60px] data-[c=green]:bottom-[-60px] data-[c=green]:right-[-60px] data-[c=yellow]:bottom-[-60px] data-[c=yellow]:left-[-60px] max-[600px]:w-[84px] max-[600px]:h-[84px] max-[600px]:data-[c=red]:top-[-42px] max-[600px]:data-[c=blue]:top-[-42px] max-[600px]:data-[c=green]:bottom-[-42px] max-[600px]:data-[c=yellow]:bottom-[-42px] max-[600px]:data-[c=red]:left-[-42px] max-[600px]:data-[c=yellow]:left-[-42px] max-[600px]:data-[c=blue]:right-[-42px] max-[600px]:data-[c=green]:right-[-42px]" data-c={c} style={pc(c)} aria-hidden />
         ))}
 
         <header className="mel__head">
-          <h1 className="mel__title">Mensch ärgere dich nicht</h1>
+          <h1 className="m-[0] p-[6px_22px_8px] rounded-[14px] [background:#d9473b] [color:#fff8ec] [font-family:var(--font-display)] text-[26px] font-[700] [line-height:1.15] text-center [transform:rotate(-1.5deg)] [box-shadow:0_5px_0_#8f2a21,_0_14px_26px_-12px_rgba(140,_40,_30,_0.7)] max-[600px]:text-[21px]">Mensch ärgere dich nicht</h1>
         </header>
 
         {/* the room code as four dice */}
-        <div className="mel__code-wrap">
-          <p className="mel__label">Raumcode</p>
-          <div className="mel__code" aria-label={`Raumcode ${room.code.split('').join(' ')}`}>
+        <div className="grid [justify-items:center] gap-[10px]">
+          <p className="m-[0] text-[11px] font-[800] [letter-spacing:0.2em] uppercase [color:rgba(58,_38,_20,_0.6)]">Raumcode</p>
+          <div className="flex gap-[12px]" aria-label={`Raumcode ${room.code.split('').join(' ')}`}>
             {room.code.split('').map((ch, i) => (
               <motion.span
                 key={i}
@@ -94,11 +94,11 @@ export function Lobby({ room, state, playerId, isHost, hostTab, onAddBot, onRemo
           </button>
         </div>
 
-        <ul className="mel__seats" aria-label="Plätze">
+        <ul className="[list-style:none] m-[0] p-[0] w-full grid [grid-template-columns:1fr_1fr] gap-[12px] max-[600px]:[grid-template-columns:1fr] max-[600px]:gap-[10px]" aria-label="Plätze">
           {COLORS.map((color) => {
             const player = state.players.find((p) => p.color === color);
             return (
-              <li key={color} className="mel__slot" style={pc(color)}>
+              <li key={color} className="min-w-[0]" style={pc(color)}>
                 <AnimatePresence mode="popLayout" initial={false}>
                   {player ? (
                     <Seat
@@ -118,7 +118,7 @@ export function Lobby({ room, state, playerId, isHost, hostTab, onAddBot, onRemo
           })}
         </ul>
 
-        <div className="mel__footer">
+        <div className="w-full grid [justify-items:center] gap-[10px]">
           {isHost ? (
             <>
               <motion.button
@@ -134,12 +134,12 @@ export function Lobby({ room, state, playerId, isHost, hostTab, onAddBot, onRemo
                 <DieIcon />
                 Spiel starten
               </motion.button>
-              <p className="mel__hint">
+              <p className="m-[0] text-[13px] [color:rgba(58,_38,_20,_0.72)]">
                 {count < MIN_PLAYERS ? 'Mindestens 2 Spieler – lade jemanden ein oder füge einen Bot hinzu.' : `${count} von 4 Plätzen besetzt.`}
               </p>
             </>
           ) : (
-            <div className="waiting mel__hint">
+            <div className="waiting m-[0] text-[13px] [color:rgba(58,_38,_20,_0.72)]">
               <span className="waiting__dots" aria-hidden>
                 <i />
                 <i />
@@ -157,7 +157,7 @@ export function Lobby({ room, state, playerId, isHost, hostTab, onAddBot, onRemo
 /** a die showing five */
 function DieIcon() {
   return (
-    <svg className="mel__die-icon" viewBox="0 0 24 24" aria-hidden>
+    <svg className="mel__die-icon w-[28px] h-[28px]" viewBox="0 0 24 24" aria-hidden>
       <rect x="2.5" y="2.5" width="19" height="19" rx="5" />
       {[
         [8, 8],
@@ -175,10 +175,10 @@ function DieIcon() {
 /** a little game pawn in the seat's colour */
 function Pawn({ ghost = false }: { ghost?: boolean }) {
   return (
-    <svg className="mel__pawn" data-ghost={ghost || undefined} viewBox="0 0 32 40" aria-hidden>
-      <ellipse cx="16" cy="36" rx="12" ry="3.5" className="mel__pawn-shadow" />
+    <svg className="mel__pawn w-[28px] h-[35px] mt-[4px] [fill:var(--pc)] [filter:drop-shadow(0_2px_0_color-mix(in_srgb,_var(--pc)_55%,_#000))] data-[ghost]:[fill:transparent] data-[ghost]:[stroke:color-mix(in_srgb,_var(--pc)_70%,_#3a2614)] data-[ghost]:[stroke-width:1.6] data-[ghost]:[stroke-dasharray:3_2.5] data-[ghost]:[filter:none] data-[ghost]:opacity-[0.7]" data-ghost={ghost || undefined} viewBox="0 0 32 40" aria-hidden>
+      <ellipse cx="16" cy="36" rx="12" ry="3.5" className="mel__pawn-shadow [fill:rgba(60,_30,_10,_0.25)]" />
       <path d="M16 3a6.5 6.5 0 0 0-3.6 11.9C9.6 17 8 20.6 7 26c-.6 3 0 5 1.6 6.2C10.5 33.6 13 34 16 34s5.5-.4 7.4-1.8C25 31 25.6 29 25 26c-1-5.4-2.6-9-5.4-11.1A6.5 6.5 0 0 0 16 3Z" />
-      <ellipse cx="13.5" cy="8" rx="2" ry="1.4" className="mel__pawn-shine" />
+      <ellipse cx="13.5" cy="8" rx="2" ry="1.4" className="mel__pawn-shine [fill:rgba(255,_255,_255,_0.6)]" />
     </svg>
   );
 }
@@ -209,16 +209,16 @@ function Seat({
       exit={{ opacity: 0, scale: 0.94, transition: { duration: 0.15 } }}
       transition={{ type: 'spring', duration: 0.45, bounce: 0.35 }}
     >
-      <span className="mel__home">
+      <span className="grid [place-items:center] w-[54px] h-[54px] [flex:none] rounded-[50%] [background:radial-gradient(circle,_#fffaf0_55%,_color-mix(in_srgb,_var(--pc)_40%,_#fffaf0)_56%)] [box-shadow:inset_0_2px_4px_rgba(60,_30,_10,_0.2)]">
         <motion.span initial={{ y: -18, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={{ delay: 0.12, type: 'spring', duration: 0.5, bounce: 0.5 }}>
           <Pawn />
         </motion.span>
       </span>
-      <div className="mel__seat-body">
-        <div className="mel__seat-name">
+      <div className="[flex:1] min-w-[0] grid gap-[4px] text-left">
+        <div className="min-w-[0] text-[16px] font-[800]">
           <span className="truncate">{player.name}</span>
         </div>
-        <div className="mel__seat-tags">
+        <div className="mel__seat-tags flex flex-wrap gap-[4px]">
           <span className="mel__tag" data-tone="color">
             {COLOR_NAME[player.color]}
           </span>
@@ -259,12 +259,12 @@ function EmptySeat({ ref, color, canAdd, onAdd }: { ref?: Ref<HTMLDivElement>; c
       exit={{ opacity: 0, transition: { duration: 0.1 } }}
       transition={{ duration: 0.2 }}
     >
-      <span className="mel__home">
+      <span className="grid [place-items:center] w-[54px] h-[54px] [flex:none] rounded-[50%] [background:radial-gradient(circle,_#fffaf0_55%,_color-mix(in_srgb,_var(--pc)_40%,_#fffaf0)_56%)] [box-shadow:inset_0_2px_4px_rgba(60,_30,_10,_0.2)]">
         <Pawn ghost />
       </span>
-      <div className="mel__seat-body">
-        <div className="mel__seat-name">Freier Platz</div>
-        <div className="mel__seat-tags">
+      <div className="[flex:1] min-w-[0] grid gap-[4px] text-left">
+        <div className="min-w-[0] text-[16px] font-[800]">Freier Platz</div>
+        <div className="mel__seat-tags flex flex-wrap gap-[4px]">
           <span className="mel__tag" data-tone="color">
             {COLOR_NAME[color]}
           </span>

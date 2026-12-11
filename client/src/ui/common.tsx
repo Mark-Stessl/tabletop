@@ -143,13 +143,13 @@ export const HAS_KEYS = typeof window !== 'undefined' && !!window.matchMedia?.('
 /** "This tab runs the room": closing it ends the game for everyone. */
 export function HostChip() {
   return (
-    <span className="host-tip">
+    <span className="host-tip relative inline-flex">
       <span className="host-chip glass" role="note" tabIndex={0} aria-describedby="host-tip-text">
         <CrownIcon size={12} />
-        <span className="host-chip__long">Du bist Host – lass diesen Tab offen</span>
-        <span className="host-chip__short">Host<span className="host-chip__more"> · Tab offen lassen</span></span>
+        <span className="max-[640px]:hidden">Du bist Host – lass diesen Tab offen</span>
+        <span className="hidden max-[640px]:inline">Host<span className="max-[400px]:hidden"> · Tab offen lassen</span></span>
       </span>
-      <span className="host-tip__bubble" id="host-tip-text" role="tooltip">
+      <span className="host-tip__bubble absolute top-[calc(100%_+_10px)] right-[0] z-[60] w-[max-content] max-w-[min(240px,_70vw)] p-[9px_12px] rounded-[12px] [background:rgba(20,_16,_10,_0.94)] [border:1px_solid_rgba(255,_210,_110,_0.45)] [color:#f6ecd8] text-[12.5px] font-[500] [line-height:1.4] whitespace-normal text-left [box-shadow:0_14px_30px_-12px_rgba(0,_0,_0,_0.7)] opacity-[0] [transform:translateY(-4px)_scale(0.97)] [transform-origin:top_right] pointer-events-none [transition:opacity_160ms_ease-out,_transform_180ms_cubic-bezier(0.23,_1,_0.32,_1)] before:content-[''] before:absolute before:top-[-6px] before:right-[14px] before:w-[10px] before:h-[10px] before:[background:inherit] before:[border-left:inherit] before:[border-top:inherit] before:[transform:rotate(45deg)] motion-reduce:[transition:opacity_120ms] motion-reduce:[transform:none]" id="host-tip-text" role="tooltip">
         <b>Du bist Host.</b> Das Spiel läuft in diesem Tab: schließt du ihn, endet es für alle.
       </span>
     </span>

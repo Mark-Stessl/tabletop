@@ -2,6 +2,7 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { App } from './App';
 import './ui/tailwind.css';
+import './ui/components.css';
 import './ui/styles.css';
 
 // After a new deploy an open tab still asks for the old code chunks, which are gone: reload once
