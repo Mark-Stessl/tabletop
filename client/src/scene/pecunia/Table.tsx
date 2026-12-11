@@ -1,9 +1,10 @@
 import { useEffect, useMemo, useRef } from 'react';
-import { Canvas, useFrame, useThree } from '@react-three/fiber';
+import { Canvas, useFrame, useThree, useLoader } from '@react-three/fiber';
 import * as T from 'three';
 import { pecunia as P } from '@tabletop/shared';
 import { Box, paint, Tavern } from './Tavern';
 
+import portraits from './portraits.jpg';
 type Props = {
   game: P.View;
   me: number;
@@ -100,6 +101,7 @@ function Tile({
   label?: string;
   active?: boolean;
 }) {
+  const atlas = useLoader(T.TextureLoader, portraits).image as HTMLImageElement;
   const map = useMemo(
     () =>
       paint(240, 320, (c) => {
@@ -115,6 +117,26 @@ function Tile({
         c.textAlign = 'center';
         c.fillStyle = back ? '#edb554' : '#35170f';
         if (guest) {
+          const row = P.groups.indexOf(guest.group),
+            col = guest.id % 4;
+          const size = atlas.naturalWidth / 4;
+          c.save();
+          c.globalCompositeOperation = 'multiply';
+          c.drawImage(
+            atlas,
+            col * size,
+            (row * atlas.naturalHeight) / 4,
+            size,
+            atlas.naturalHeight / 4,
+            30,
+            70,
+            180,
+            180,
+          );
+          c.restore();
+          c.fillStyle = ['#7b183a', '#125458', '#89401e', '#3e3869'][row];
+          c.fillRect(11, 249, 218, 58);
+          c.fillStyle = '#35170f';
           c.font = 'bold 53px Georgia';
           c.fillText(String(guest.time), 34, 63);
           c.fillText(String(guest.fee), 163, 63);
@@ -130,7 +152,7 @@ function Tile({
           c.strokeStyle = '#975713';
           c.lineWidth = 3;
           c.stroke();
-          c.fillStyle = '#421d0c';
+          c.fillStyle = '#ffefbe';
           c.font = 'bold 32px Georgia';
           c.fillText(guest.group.toUpperCase(), 120, 282, 207);
         } else {
@@ -140,7 +162,7 @@ function Tile({
           c.fillText(label ?? '', 120, 206, 210);
         }
       }),
-    [guest?.time, guest?.fee, guest?.group, back, label, active],
+    [atlas, guest?.id, guest?.time, guest?.fee, guest?.group, back, label, active],
   );
   useEffect(() => () => map.dispose(), [map]);
   return (
@@ -162,7 +184,7 @@ function Disc({ x, y, z, gold = false }: { x: number; y: number; z: number; gold
   });
   return (
     <mesh ref={ref} position={[x, y, z]}>
-      <cylinderGeometry args={[gold ? 0.14 : 0.067, gold ? 0.14 : 0.067, 0.045, 24]} />
+      <cylinderGeometry args={[gold ? 0.14 : 0.059, gold ? 0.14 : 0.059, 0.045, 24]} />
       <meshStandardMaterial
         color={gold ? '#ffbc36' : '#b62115'}
         metalness={gold ? 0.36 : 0}
@@ -214,18 +236,19 @@ function Piece({
         <planeGeometry args={[0.84, 1.11]} />
         <meshBasicMaterial transparent opacity={0.38} color="#180800" />
       </mesh>
+      {active && (
+        <mesh rotation-x={-Math.PI / 2} position-y={0.001}>
+          <planeGeometry args={[0.86, 1.14]} />
+          <meshBasicMaterial color="#ffdb42" />
+        </mesh>
+      )}
       <Box w={0.81} h={0.027} d={1.08} color="#c48544" />
       <group position-y={0.015}>
         <Tile guest={g} active={active} />
       </group>
       {sitting &&
         Array.from({ length: g.left }, (_, i) => (
-          <Disc
-            key={i}
-            x={(i % 3) * 0.16 - 0.16}
-            y={0.05 + Math.floor(i / 6) * 0.05}
-            z={Math.floor((i % 6) / 3) * 0.16 - 0.05}
-          />
+          <Disc key={i} x={-0.35} y={0.05 + Math.floor(i / 5) * 0.05} z={(i % 5) * 0.132 - 0.16} />
         ))}
     </group>
   );

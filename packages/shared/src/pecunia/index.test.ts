@@ -1,24 +1,53 @@
 import { describe, it, expect } from 'vitest';
 import { createGame, viewFor, applyAction, botAction, tricks, type Trick } from './index';
 import { createRng } from '../stadtgold/rng';
-const setup = (n = 2, seed = 1) => {
+const setup = (n = 2, seed = 1, raw = false) => {
   const rng = createRng(seed);
-  const game = createGame(
+  let game = createGame(
     Array.from({ length: n }, (_, i) => ({ id: String(i), name: 'P' + i })),
     rng,
   );
+  if (!raw)
+    while (game.phase === 'setup')
+      game = applyAction(game, game.players[game.current].id, botAction(game)!, rng)!;
   const p = game.players[game.current],
     q = game.players[(game.current + 1) % n];
   return { rng, game, p, q };
 };
 describe('Pecunia', () => {
+  it('requires both outside seats, never pays during setup, and returns to the starter', () => {
+    let { game, rng, p } = setup(3, 10, true);
+    expect(p.seats.flat()).toHaveLength(0);
+    expect(applyAction(game, p.id, { seq: 1, key: 'pay' }, rng)).toBeNull();
+    const g = p.queue[1];
+    expect(applyAction(game, p.id, { seq: 1, key: 'setup/g' + g.id + '/s1' }, rng)).toBeNull();
+    game = applyAction(game, p.id, { seq: 1, key: 'setup/g' + g.id + '/s2' }, rng)!;
+    expect(game.players[game.current].seats[2]).toEqual([g]);
+    expect(viewFor(game, p.id).choices).toHaveLength(1);
+    while (game.phase === 'setup')
+      game = applyAction(game, game.players[game.current].id, botAction(game)!, rng)!;
+    expect(game.players[game.current].id).toBe(p.id);
+    for (const q of game.players) {
+      expect(q.coins).toBe(0);
+      expect(q.queue).toHaveLength(5);
+      expect(q.seats.map((a) => a.length)).toEqual([1, 0, 1]);
+      for (const a of q.seats.flat()) expect(a.left).toBe(a.time);
+    }
+  });
+  it('pays two one-round guests only after tick and collection', () => {
+    const { game, rng, p } = setup();
+    for (const g of p.seats.flat()) g.left = g.fee = 1;
+    const next = applyAction(game, p.id, { seq: game.seq, key: 'tick' }, rng)!;
+    expect(next.players[next.current].coins).toBe(0);
+    expect(applyAction(next, p.id, { seq: next.seq, key: 'pay' }, rng)!.players[next.current].coins).toBe(2);
+  });
   it('deals, hides private cards and rejects forged or repeated moves', () => {
     const { game, p, q, rng } = setup();
     expect(p.seats.map((a) => a.length)).toEqual([1, 0, 1]);
     expect(game.deck.length).toBe(36);
     expect(viewFor(game, q.id).choices).toEqual([]);
     expect(viewFor(game, p.id).players[0]).not.toHaveProperty('hand');
-    const a = { seq: 1, key: 'tick' };
+    const a = { seq: game.seq, key: 'tick' };
     expect(applyAction(game, q.id, a, rng)).toBeNull();
     const next = applyAction(game, p.id, a, rng)!;
     expect(applyAction(next, p.id, a, rng)).toBeNull();
@@ -38,7 +67,7 @@ describe('Pecunia', () => {
     p.seats[0][0].group = p.queue[0].group = 'Römerin';
     p.queue.length = 1;
     const c = actions().find((a) => a.targets[1] === 's0')!;
-    const after = applyAction(game, p.id, { seq: 1, key: c.key }, rng)!.players[game.current];
+    const after = applyAction(game, p.id, { seq: game.seq, key: c.key }, rng)!.players[game.current];
     expect(after.queue).toHaveLength(5);
     expect(after.seats[0]).toHaveLength(2);
   });
@@ -51,7 +80,7 @@ describe('Pecunia', () => {
       g.left = 0;
       g.fee = 2;
     }
-    const out = applyAction(game, p.id, { seq: 1, key: 'pay' }, rng)!;
+    const out = applyAction(game, p.id, { seq: game.seq, key: 'pay' }, rng)!;
     expect(out.players[game.current].coins).toBe(7);
     expect(out.players[game.current].seats).toEqual([[], [], []]);
   });
@@ -60,7 +89,7 @@ describe('Pecunia', () => {
     p.hand = [k];
     p.coins = 1;
     const c = viewFor(game, p.id).choices.find((a) => a.card === k)!;
-    const next = applyAction(game, p.id, { key: c.key, seq: 1 }, rng)!;
+    const next = applyAction(game, p.id, { key: c.key, seq: game.seq }, rng)!;
     expect(next.discard.at(-1)).toBe(k);
     expect(next.phase).toBe('tick');
   });
@@ -70,7 +99,7 @@ describe('Pecunia', () => {
       const wins = Array(n).fill(0);
       let turns = 0;
       for (let seed = 1; seed <= 20; seed++) {
-        const { game, rng } = setup(n, seed * 193);
+        const { game, rng } = setup(n, seed * 193, true);
         let s = game;
         while (s.phase !== 'gameOver' && s.seq < 1500) {
           const a = botAction(s)!;

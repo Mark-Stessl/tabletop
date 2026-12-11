@@ -25,6 +25,7 @@ interface Props {
   onAction: (a: P.Action) => void;
 }
 const phase = {
+  setup: 'Startplätze belegen',
   tick: 'Rundenmarker entfernen',
   pay: 'Sesterzen kassieren',
   seat: 'Latrine besetzen',
@@ -64,6 +65,53 @@ export function PecuniaScreen({
   const options = g?.choices.filter((o) => o.card === card && ids.every((v, i) => v === o.targets[i])) ?? [];
   const high = Array.from(new Set(options.map((o) => o.targets[ids.length]).filter(Boolean)));
   const main = options.find((o) => !o.targets.length);
+  const leaving = cur?.seats.flat().filter((a) => !a.left) ?? [];
+  const amount = leaving.length ? leaving.reduce((sum, a) => sum + a.fee, cur?.tips ?? 0) : 0;
+  const setup = g?.phase === 'setup';
+  const instruction = () => {
+    if (!g || !cur) return '';
+    if (over) return phase.gameOver;
+    if (!mine) return phase[g.phase];
+    if (card)
+      return !options.length
+        ? 'Gerade nicht spielbar. ' + P.tricks[card][1]
+        : card === 'rumor'
+          ? 'Wähle links einen Gegner.'
+          : ids.length
+            ? 'Wähle den zweiten markierten Gast.'
+            : P.tricks[card][1];
+    if (setup)
+      return ids.length
+        ? high.length > 1
+          ? 'Wähle links oder rechts den goldenen Platz.'
+          : high[0] === 's0'
+            ? 'Setze den Gast links hin.'
+            : 'Setze den Gast rechts hin.'
+        : cur.queue.length === 2
+          ? 'Wähle eine deiner beiden Startkarten.'
+          : 'Wähle die zweite Startkarte.';
+    if (g.phase === 'tick') return 'Entferne bei jedem Gast einen Rundenmarker.';
+    if (g.phase === 'pay')
+      return amount
+        ? leaving.length + (leaving.length === 1 ? ' Gast zahlt.' : ' Gäste zahlen.')
+        : 'Noch kein Gast ist fertig.';
+    if (ids.length) return 'Wähle einen goldenen Platz.';
+    if (high.length)
+      return main
+        ? 'Optional eine Römerin dazusetzen oder ziehen.'
+        : 'Wähle die erste Karte links in der Warteschlange.';
+    return cur.seats.some((a) => !a.length)
+      ? 'Der erste Gast darf hier nicht sitzen.'
+      : 'Die Latrine ist voll.';
+  };
+  const buttonText =
+    main?.key === 'pay'
+      ? amount
+        ? amount + ' HS kassieren'
+        : 'Weiter zur Platzwahl'
+      : main?.key === 'draw'
+        ? 'Karte ziehen & Zug beenden'
+        : main?.label;
   const home = () => {
     setTop(false);
     setWatch(null);
@@ -99,12 +147,13 @@ export function PecuniaScreen({
   }, [panel]);
   useEffect(() => {
     if (!g || g.seq === 1) return;
+    if (mine && g.event === 'setup' && (g.phase === 'tick' || cur?.queue.length === 2)) play('yourTurn');
     if (g.event === 'coins') {
       play('coins');
       if (Math.random() < 0.24) splash();
     } else play(g.event === 'draw' && mine ? 'yourTurn' : g.event === 'tick' ? 'place' : 'card');
     if (over) play('finish');
-    if (!['seat', 'tick', 'draw', 'pay'].includes(g.event)) toast(g.log, { duration: 2200 });
+    if (!['seat', 'tick', 'draw', 'pay', 'setup'].includes(g.event)) toast(g.log, { duration: 2200 });
   }, [g?.seq]);
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
@@ -233,10 +282,20 @@ export function PecuniaScreen({
             </div>
             <button onClick={() => setPanel('rules')}>Regelbuch</button>
           </aside>
-          <header className="pn-turn">
-            <div className="pn-brass" role="status">
-              <strong>{over ? cur?.name + ' gewinnt!' : mine ? 'Dein Zug' : cur?.name}</strong>
-              {phase[g.phase]}
+          <header className="pn-turn" data-mine={mine && !over}>
+            <div className="pn-brass" key={g.current + ':' + g.phase}>
+              <div role="status" aria-live="polite" aria-atomic="true">
+                <strong>
+                  {over ? cur?.name + ' gewinnt!' : mine ? 'Du bist dran' : cur?.name + ' ist dran'}
+                </strong>
+                <div className="pn-guide">{instruction()}</div>
+              </div>
+              {main && (
+                <button className="pn-gold" onClick={() => move(main.key)}>
+                  {buttonText}
+                </button>
+              )}
+              {picked && <button onClick={() => setChoice(null)}>Auswahl aufheben</button>}
             </div>
             {hostTab && <HostChip />}
           </header>
@@ -273,12 +332,12 @@ export function PecuniaScreen({
             </section>
           ) : (
             <>
-              <div className="pn-hand">
+              <div className="pn-hand" hidden={setup}>
                 {g.hand.map((k, i) => (
                   <button
                     key={i}
                     title={P.tricks[k][1]}
-                    aria-pressed={card === k}
+                    disabled={!mine} aria-pressed={card === k}
                     onClick={() => setChoice(card === k ? null : { seq: g.seq, card: k, ids: [] })}
                   >
                     <span>❦</span>
@@ -286,23 +345,6 @@ export function PecuniaScreen({
                     <small>× {P.tricks[k][2]}</small>
                   </button>
                 ))}
-              </div>
-              <div className="pn-action">
-                {card && (
-                  <div className="pn-brass">
-                    {P.tricks[card][1]}
-                    <br />
-                    {!options.length ? 'Zurzeit nicht spielbar' : high.length ? 'Goldenes Ziel wählen' : ''}
-                  </div>
-                )}
-                {!picked && mine && high.length > 0 && <div className="pn-brass">Ersten Gast auswählen</div>}
-                {ids.length > 0 && !card && <div className="pn-brass">Freien Platz wählen</div>}
-                {main && (
-                  <button className="pn-gold" onClick={() => move(main.key)}>
-                    {main.label}
-                  </button>
-                )}
-                {picked && <button onClick={() => setChoice(null)}>× Auswahl aufheben</button>}
               </div>
             </>
           )}

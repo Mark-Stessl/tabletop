@@ -27,7 +27,7 @@ type Player = {
 export type State = {
   players: Player[];
   current: number;
-  phase: 'tick' | 'pay' | 'seat' | 'gameOver';
+  phase: 'setup' | 'tick' | 'pay' | 'seat' | 'gameOver';
   seq: number;
   target: number;
   supply: Guest[];
@@ -108,7 +108,7 @@ export function createGame(seats: { id: string; name: string; color?: string }[]
   const s: State = {
     seq: 1,
     players: [],
-    phase: 'tick',
+    phase: 'setup',
     current: rng.int(0, n - 1),
     target: n === 2 ? 30 : n === 3 ? 25 : 20,
     deck: rng.shuffle(cards),
@@ -123,14 +123,13 @@ export function createGame(seats: { id: string; name: string; color?: string }[]
     s.players.push({
       id,
       name,
-      seats: [[s.supply.pop()!], [], [s.supply.pop()!]],
+      seats: [[], [], []],
       coins: 0,
       tips: 0,
       hand: [],
-      queue: [],
+      queue: [s.supply.pop()!, s.supply.pop()!],
     });
   for (const p of s.players) {
-    refill(s, p, rng);
     deal(s, p, rng);
     deal(s, p, rng);
   }
@@ -155,6 +154,29 @@ function options(s: State) {
     const key = [name, ...targets].join('/');
     ops.set(key, { choice: { key, label, targets, card }, run });
   };
+  // Deal the public queues only after everyone has seated both starting guests.
+  if (s.phase === 'setup') {
+    for (const g of p.queue)
+      for (const i of [0, 2]) {
+        if (p.seats[i].length) continue;
+        add(
+          'setup',
+          i === 0 ? 'Links' : 'Rechts',
+          (r) => {
+            p.queue.splice(p.queue.indexOf(g), 1);
+            p.seats[i].push(g);
+            if (p.queue.length) return;
+            s.current = (s.current + 1) % s.players.length;
+            if (s.players[s.current].queue.length === 0) {
+              for (const q of s.players) refill(s, q, r);
+              s.phase = 'tick';
+            }
+          },
+          ['g' + g.id, 's' + i],
+        );
+      }
+    return ops;
+  }
   if (s.phase === 'tick')
     add('tick', 'Rundenmarker entfernen', () => {
       for (const g of sitting) g.left = Math.max(0, g.left - 1);
@@ -283,6 +305,7 @@ export function applyAction(state: State, id: string, a: Action, rng: Rng) {
   return s;
 }
 export function botAction(s: State): Action | null {
+  if (s.phase === 'setup') return { seq: s.seq, key: options(s).keys().next().value! };
   const choices = [...options(s).values()].map((o) => o.choice),
     p = s.players[s.current];
   // Resolve ties clockwise from the acting seat, never by absolute seat number.

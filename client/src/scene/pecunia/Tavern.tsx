@@ -166,8 +166,75 @@ function Flame({ x, y, z, s = 1 }: { x: number; y: number; z: number; s?: number
   return (
     <mesh ref={ref} position={[x, y, z]} scale={[s * 0.085, s * 0.2, s * 0.085]}>
       <sphereGeometry args={[1, 10, 8]} />
-      <meshBasicMaterial color="#ffdf72" />
+      <meshBasicMaterial color={s > 1.5 ? (x > 0 ? "#ff9d23" : "#ffbd35") : "#ffdf72"} />
     </mesh>
+  );
+}
+function Hearth() {
+  const blocks = ['#ac6843', '#975638', '#b6794e', '#9e623e'];
+  return (
+    <group position={[6.3, -1.98, -9.6]}>
+      <Box w={3.86} y={2.2} d={1.04} h={4.6} color="#2a100a" />
+      {[-1, 1].map((side) => (
+        <group key={side} position-x={1.62 * side}>
+          {Array.from({ length: 5 }, (_, i) => (
+            <Box key={i} w={0.64} d={1.95} y={i * 0.46 + 0.23} h={0.448} color={blocks[i % 4]} />
+          ))}
+          <Box y={2.32} w={0.84} h={0.22} d={2.18} color="#c38b60" />
+        </group>
+      ))}
+      {Array.from({ length: 13 }, (_, i) => {
+        return (
+          <mesh key={i} position={[0, 2.4, 0.51]} rotation-z={(i * Math.PI) / 13}>
+            <ringGeometry args={[1.3, 1.96, 2, 1, 0.005, Math.PI / 13 - 0.01]} />
+            <meshStandardMaterial color={blocks[i % 4]} />
+          </mesh>
+        );
+      })}
+      {Array.from({ length: 13 }, (_, i) => {
+        const a = ((i + 0.5) * Math.PI) / 13;
+        return (
+          <group key={i} position={[Math.cos(a) * 1.62, 2.4 + Math.sin(a) * 1.62, 0.75]} rotation-z={a}>
+            <Box w={i === 6 ? 0.87 : 0.65} h={0.365} d={i === 6 ? 0.86 : 0.64} color={blocks[i % 4]} />
+          </group>
+        );
+      })}
+      <Box w={4.35} h={0.24} y={4.52} d={2.1} color="#bc865f" />
+      <Box w={4.2} h={0.41} y={0.22} d={2.18} color="#9d6040" />
+      {[-1, 1].map((i) => (
+        <group key={i} position={[0, 1.38, 0.83]} rotation-z={i * 0.24}>
+          <Box w={2.42} h={0.23} d={0.49} color="#481b0b" />
+        </group>
+      ))}
+      {Array.from({ length: 11 }, (_, i) => (
+        <Flame
+          key={i}
+          x={i * 0.195 - 0.97}
+          y={1.76 + 0.17 * Math.sin(i * 12)}
+          z={0.75}
+          s={1.65 + (i % 4) * 0.51}
+        />
+      ))}
+    </group>
+  );
+}
+function Lamp({ x, y, z }: { x: number; y: number; z: number }) {
+  return (
+    <group position={[x, y, z]}>
+      <mesh position-z={-0.19} rotation-x={Math.PI / 2}>
+        <cylinderGeometry args={[0.21, 0.2, 0.6, 12]} />
+        <meshStandardMaterial color="#532614" />
+      </mesh>
+      <mesh>
+        <cylinderGeometry args={[0.31, 0.14, 0.24, 16]} />
+        <meshStandardMaterial color="#b76d2c" metalness={0.3} />
+      </mesh>
+      <mesh position-y={0.13} rotation-x={Math.PI / 2}>
+        <torusGeometry args={[0.295, 0.025, 8, 24]} />
+        <meshStandardMaterial color="#ffc75e" />
+      </mesh>
+      <Flame x={0} y={0.37} z={0} s={1.28} />
+    </group>
   );
 }
 export function Tavern() {
@@ -181,11 +248,29 @@ export function Tavern() {
             c.fillStyle = ['#b36a3c', '#b97950', '#ab633e'][(i * 7 + j) % 3];
             c.fillRect(i * 64, j * 64, 63, 63);
           }
-        for (const n of [100, 113]) {
+        for (let i = 0; i < 42; i++)
+          for (let j = 0; j < 4; j++) {
+            c.save();
+            c.translate(512, 512);
+            c.rotate((j * Math.PI) / 2);
+            c.translate(-512, -512);
+            c.fillStyle = i % 2 ? '#702719' : '#efb568';
+            c.fillRect(92 + i * 20, 94, 18, 16);
+            c.restore();
+          }
+        for (const n of [86, 117]) {
           c.strokeStyle = '#6c2417';
           c.lineWidth = 7;
           c.strokeRect(n, n, 1024 - n * 2, 1024 - n * 2);
         }
+      }),
+      paint(128, 128, (c) => {
+        const glow = c.createRadialGradient(64, 64, 0, 64, 64, 64);
+        glow.addColorStop(0, '#fff7bbee');
+        glow.addColorStop(0.21, '#ffaa3966');
+        glow.addColorStop(1, '#ff630000');
+        c.fillStyle = glow;
+        c.fillRect(0, 0, 128, 128);
       }),
     ],
     [],
@@ -193,13 +278,13 @@ export function Tavern() {
   useEffect(() => () => maps.forEach((t) => t.dispose()), [maps]);
   const fire = useRef<T.PointLight>(null);
   useFrame(({ clock }) => {
-    fire.current!.intensity = 45 + 7 * Math.sin(clock.elapsedTime * 8);
+    fire.current!.intensity = 23 + 4 * Math.sin(clock.elapsedTime * 8);
   });
   return (
     <>
-      <ambientLight intensity={1.15} color="#ffe1c1" />
-      <directionalLight position={[2, 10, 3]} intensity={1.6} color="#fff4e3" />
-      <pointLight position={[0, 6, 0]} color="#ffce85" intensity={62} distance={14} />
+      <ambientLight intensity={0.88} color="#ffe1c1" />
+      <directionalLight position={[2, 10, 3]} intensity={1.32} color="#fff4e3" />
+      <pointLight position={[0, 6, 0]} color="#ffce85" intensity={82} distance={14} />
       <Box y={-2.2} w={26} d={22} h={0.2} map={maps[2]} />
       {[0, 1, 2, 3].map((i) => (
         <group key={i} rotation-y={(i * Math.PI) / 2}>
@@ -207,12 +292,35 @@ export function Tavern() {
           <Box y={4.9} z={i % 2 ? -12.7 : -10.7} w={i % 2 ? 22 : 26} d={0.45} h={0.4} color="#4d2214" />
           {[-3, 3].map((x) => (
             <group key={x} position={[x, 1.35, i % 2 ? -12.36 : -10.36]}>
-              <Box y={-0.2} w={0.43} d={0.65} h={0.16} color="#714019" />
-              <Flame x={0} y={0.07} z={0} />
+              <Lamp x={0} y={-0.22} z={0} />
+              <sprite position={[0, 0.22, 0.21]} scale={[2.8, 2.8, 1]}>
+                <spriteMaterial map={maps[3]} transparent depthWrite={false} blending={T.AdditiveBlending} />
+              </sprite>
               <pointLight position={[0, 0.28, 0.45]} color="#ff8c28" intensity={11} distance={5} />
             </group>
           ))}
         </group>
+      ))}
+      {[-10.6, -4.1, 3.54, 9.12].map((x) => (
+        <group key={x} position={[x, 0, -10.33]}>
+          <mesh position-y={1.18}>
+            <cylinderGeometry args={[0.29, 0.37, 6.52, 16]} />
+            <meshStandardMaterial color="#c0895e" flatShading />
+          </mesh>
+          {[0.23, 0.49, 3.62, 3.99, 4.35].map((y, i) => (
+            <Box
+              key={y}
+              w={i === 4 ? 1.12 : 0.84}
+              h={0.16}
+              d={0.86}
+              y={y}
+              color={i % 2 ? '#884624' : '#e0af72'}
+            />
+          ))}
+        </group>
+      ))}
+      {[-11.8, 11.8].map((x) => (
+        <Box key={x} x={x} y={5.32} z={0} w={0.32} d={21.8} h={0.5} color="#4d2214" />
       ))}
       <Box x={-6.8} z={-9.65} y={-1} w={6} d={1.75} h={2.2} color="#923e22" />
       {[-0.05, 1.23, 2.52].map((y) => (
@@ -236,17 +344,11 @@ export function Tavern() {
           s={0.85 + (i % 3) * 0.2}
         />
       ))}
-      <group position={[6.3, -2, -9.6]}>
-        <Box w={3.6} y={1.8} d={1} h={4} color="#34140e" />
-        <Box w={4.1} y={3.6} d={2.1} h={0.42} color="#b07952" />
-        {[-1, 1].map((k) => (
-          <Box key={k} x={1.68 * k} y={1.7} w={0.58} d={1.9} h={3.4} color="#c78e66" />
-        ))}
-        {Array.from({ length: 9 }, (_, i) => (
-          <Flame key={i} x={i * 0.26 - 1} y={0.54} z={0.7} s={2 + (i % 3)} />
-        ))}
-        <pointLight ref={fire} position={[0, 1, 1.45]} color="#ff641b" distance={8} />
-      </group>
+      <Hearth />
+      <pointLight ref={fire} position={[6.3, 0.16, -7.96]} color="#ff7819" distance={7} />
+      <sprite position={[6.3, 0.21, -8.4]} scale={[3.5, 2.6, 1]}>
+        <spriteMaterial opacity={.35} map={maps[3]} transparent depthWrite={false} blending={T.AdditiveBlending} />
+      </sprite>
       <group position={[12.6, 0, 0]} rotation-y={-Math.PI / 2}>
         <Box y={0.3} w={5} h={5} d={0.2} color="#172d52" />
         <pointLight position={[0, 2, 1]} intensity={40} color="#70baff" />
@@ -262,6 +364,20 @@ export function Tavern() {
           <Box key={i} x={i * 2.52} y={0.5} w={0.5} h={5.3} d={0.8} color="#e1af81" />
         ))}
       </group>
+      {[-1, 1].flatMap((a) =>
+        [-1, 1].map((b) => (
+          <group key={a + ':' + b} position={[a * 7.58, 0.04, b * 4.38]}>
+            <Lamp x={0} y={0.18} z={0} />
+            <sprite position={[0, 0.55, 0]} scale={[1.35, 1.35, 1]}>
+              <spriteMaterial map={maps[3]} transparent depthWrite={false} blending={T.AdditiveBlending} />
+            </sprite>
+            <mesh position-y={0.006} rotation-x={-Math.PI / 2}>
+              <planeGeometry args={[2.3, 2.3]} />
+              <meshBasicMaterial transparent depthWrite={false} map={maps[3]} blending={T.AdditiveBlending} />
+            </mesh>
+          </group>
+        )),
+      )}
       <Box w={16.6} d={10.4} h={0.4} y={-0.2} map={maps[0]} />
       {[-1, 1].flatMap((a) =>
         [-1, 1].map((b) => (

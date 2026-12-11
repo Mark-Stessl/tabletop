@@ -73,9 +73,13 @@ describe('Pecunia rooms', () => {
       expect(view.choices.length > 0).toBe(game.current === i);
     }
     const player = game.current ? 'c2' : 'c1';
-    const msg = { t: 'pnAction', action: { key: 'tick', seq: game.seq } } as const;
+    const msg = {
+      t: 'pnAction',
+      action: { key: env.last(player).game!.choices[0].key, seq: game.seq },
+    } as const;
     env.send(player, msg);
-    expect(env.match().phase).toBe('pay');
+    expect(env.match().phase).toBe('setup');
+    expect(env.match().players[game.current].seats.flat()).toHaveLength(1);
     env.send(player, msg);
     expect(env.lastError(player)).toBeDefined();
     const snapshot = env.mgr.exportRoom(env.code())!;
