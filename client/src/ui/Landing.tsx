@@ -10,7 +10,7 @@ import { DeskLanding, useDeskLayout } from './desk/DeskLanding';
 import { COLOR_HEX, EASE_OUT, Spinner, XIcon } from './common';
 
 /** the game added last: its card says "Neu" */
-const NEWEST_GAME: GameId = 'orakel';
+const NEWEST_GAME: GameId = 'pecunia';
 import { OrakelOrb, SUIT_COLOR } from './orakel/OrIcons';
 
 interface Props {
@@ -36,7 +36,7 @@ const GAME_KEY = 'tabletop.game';
 export function loadGame(): GameId {
   try {
     const g = localStorage.getItem(GAME_KEY);
-    return g === 'stadtgold' || g === 'farbblitz' || g === 'hoppel' || g === 'orakel' ? g : 'mensch';
+    return g === 'stadtgold' || g === 'farbblitz' || g === 'hoppel' || g === 'orakel' || g === 'pecunia' ? g : 'mensch';
   } catch {
     return 'mensch';
   }
@@ -163,7 +163,7 @@ export function Landing({
   /** the newest game is "Neu", every older one "Klassiker"; set NEWEST_GAME when a game is added */
   const badge = (g: GameId) => (game === g ? 'Ausgewählt' : g === NEWEST_GAME ? 'Neu' : 'Klassiker');
   const createLabel =
-    game === 'stadtgold' ? 'Stadtgold-Raum erstellen' : game === 'farbblitz' ? 'Farbblitz-Raum erstellen' : game === 'hoppel' ? 'Hoppelstumpf-Raum erstellen' : game === 'orakel' ? 'Orakel-Raum erstellen' : 'Raum erstellen';
+    game === 'pecunia' ? 'Pecunia-Raum erstellen' : game === 'stadtgold' ? 'Stadtgold-Raum erstellen' : game === 'farbblitz' ? 'Farbblitz-Raum erstellen' : game === 'hoppel' ? 'Hoppelstumpf-Raum erstellen' : game === 'orakel' ? 'Orakel-Raum erstellen' : 'Raum erstellen';
 
   // wide screens: the table from above (an invite link keeps the plain invite panel)
   if (desk && !inviteCode) {
@@ -431,6 +431,9 @@ export function Landing({
                     ))}
                   </span>
                 </SpotlightCard>
+                <SpotlightCard className="game-card--pn" onQuick={() => quick('pecunia')} selected={game === 'pecunia'} onSelect={()=>{setGame('pecunia');saveGame('pecunia')}}>
+                  <span className="game-card__badge">{badge('pecunia')}</span><span className="game-card__title">Pecunia non olet</span><span className="game-card__meta">2–6 Spieler · Latrinen, Gäste und Sesterzen</span>
+                </SpotlightCard>
               </section>
               <p className="games__tip">Tipp: Doppelklick auf ein Spiel erstellt gleich den Raum, und du sitzt mit am Tisch.</p>
 
@@ -472,6 +475,7 @@ export function Landing({
 
 /** the picked game's sign for the create button's medallion (shown on phones) */
 function GameGlyph({ game }: { game: GameId }) {
+  if (game === 'pecunia') return <span aria-hidden>HS</span>;
   if (game === 'orakel') return <OrakelOrb />;
   const path =
     game === 'stadtgold'

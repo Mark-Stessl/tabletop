@@ -1,0 +1,322 @@
+import type { Rng } from '../stadtgold/rng';
+
+export const groups = ['Senator', 'Bürger', 'Sklave', 'Römerin'] as const;
+export type Guest = { id: number; group: (typeof groups)[number]; time: number; fee: number; left: number };
+export const tricks = {
+  haste: ['Große Hast', 'Entferne einen Marker bei einem eigenen Gast.', 5],
+  front: ['Vordrängler', 'Stelle einen Wartenden an die Spitze seiner Schlange.', 5],
+  fish: ['Fischvergiftung', 'Ein fremder Gast bleibt eine Runde länger.', 4],
+  villa: ['Villa Dixius', 'Öffne einen separaten Platz bis zur Abreise eines Gastes.', 4],
+  swap: ['Latrinenwechsel', 'Tausche zwei Wartende unterschiedlicher Schlangen.', 4],
+  tip: ['Trinkgeld', 'Bei der nächsten Auszahlung erhältst du eine Sesterze extra.', 4],
+  back: ['Rauswurf', 'Stelle einen Wartenden ans Ende seiner Schlange.', 4],
+  bribe: ['Bestechung', 'Zahle eine Sesterze und ziehe zwei Aktionskarten.', 4],
+  clean: ['Frühjahrsputz', 'Entferne bei zwei eigenen Gästen je einen Marker.', 3],
+  rumor: ['Schlechte Gerüchte', 'Ein Gegner verliert eine zufällige Aktionskarte.', 3],
+} as const;
+export type Trick = keyof typeof tricks;
+type Player = {
+  id: string;
+  name: string;
+  seats: Guest[][];
+  queue: Guest[];
+  coins: number;
+  tips: number;
+  hand: Trick[];
+};
+export type State = {
+  players: Player[];
+  current: number;
+  phase: 'tick' | 'pay' | 'seat' | 'gameOver';
+  seq: number;
+  target: number;
+  supply: Guest[];
+  used: Guest[];
+  deck: Trick[];
+  discard: Trick[];
+  log: string;
+  event: string;
+  plays: number;
+};
+export type Action = { seq: number; key: string };
+type Choice = { key: string; label: string; card?: Trick; targets: string[] };
+export type View = Pick<State, 'current' | 'phase' | 'seq' | 'target' | 'log' | 'event'> & {
+  players: (Omit<Player, 'hand'> & { cards: number })[];
+  hand: Trick[];
+  choices: Choice[];
+  lastGuest?: Guest;
+  lastCard?: Trick;
+  remaining: number[];
+};
+const profiles = [
+  [
+    [2, 3],
+    [3, 4],
+    [4, 5],
+    [5, 5],
+    [3, 3],
+  ],
+  [
+    [1, 1],
+    [2, 2],
+    [3, 3],
+    [2, 3],
+    [4, 3],
+  ],
+  [
+    [1, 1],
+    [2, 1],
+    [2, 2],
+    [3, 2],
+    [1, 1],
+  ],
+  [
+    [1, 1],
+    [2, 2],
+    [3, 3],
+    [3, 2],
+    [4, 3],
+  ],
+];
+function draw<T>(pile: T[], spent: T[], rng: Rng) {
+  if (!pile.length) pile.push(...rng.shuffle(spent.splice(0)));
+  return pile.pop();
+}
+function refill(s: State, p: Player, rng: Rng) {
+  if (p.queue.length) return;
+  for (let i = 0; i < 5; i++) {
+    const g = draw(s.supply, s.used, rng);
+    if (g) p.queue.push({ ...g, left: g.time });
+  }
+}
+function deal(s: State, p: Player, rng: Rng) {
+  const card = draw(s.deck, s.discard, rng);
+  if (card) p.hand.push(card);
+  return !!card;
+}
+export function createGame(seats: { id: string; name: string; color?: string }[], rng: Rng): State {
+  const n = seats.length;
+  if (n < 2 || n > 6) throw Error('2–6 Spieler erforderlich');
+  const guests: Guest[] = [];
+  groups.forEach((group, k) => {
+    for (let i = 0; i < [15, 20, 20, 15][k]; i++) {
+      const [time, fee] = profiles[k][i % 5];
+      guests.push({ id: guests.length, group, time, fee, left: time });
+    }
+  });
+  const cards = (Object.keys(tricks) as Trick[]).flatMap((k) => Array<Trick>(tricks[k][2]).fill(k));
+  const s: State = {
+    seq: 1,
+    players: [],
+    phase: 'tick',
+    current: rng.int(0, n - 1),
+    target: n === 2 ? 30 : n === 3 ? 25 : 20,
+    deck: rng.shuffle(cards),
+    supply: rng.shuffle(guests),
+    discard: [],
+    used: [],
+    log: 'Die Taverne öffnet.',
+    event: 'start',
+    plays: 0,
+  };
+  for (const { id, name } of seats)
+    s.players.push({
+      id,
+      name,
+      seats: [[s.supply.pop()!], [], [s.supply.pop()!]],
+      coins: 0,
+      tips: 0,
+      hand: [],
+      queue: [],
+    });
+  for (const p of s.players) {
+    refill(s, p, rng);
+    deal(s, p, rng);
+    deal(s, p, rng);
+  }
+  return s;
+}
+function fits(p: Player, i: number, g: Guest) {
+  const spot = p.seats[i];
+  if (spot.length) return i < 3 && spot.length === 1 && g.group === 'Römerin' && spot[0].group === g.group;
+  if (i === 3) return true;
+  const forbidden = g.group === 'Senator' ? 'Sklave' : g.group === 'Sklave' ? 'Senator' : null;
+  return !p.seats.some((a, j) => j < 3 && Math.abs(i - j) === 1 && a.some((h) => h.group === forbidden));
+}
+
+// Enumerate commands on the host. A client submits only the sequence and the opaque key.
+function options(s: State) {
+  const ops = new Map<string, { choice: Choice; run: (rng: Rng) => void }>();
+  if (s.phase === 'gameOver') return ops;
+  const p = s.players[s.current],
+    sitting = p.seats.flat(),
+    waiting = p.queue[0];
+  const add = (name: string, label: string, run: (r: Rng) => void, targets: string[] = [], card?: Trick) => {
+    const key = [name, ...targets].join('/');
+    ops.set(key, { choice: { key, label, targets, card }, run });
+  };
+  if (s.phase === 'tick')
+    add('tick', 'Rundenmarker entfernen', () => {
+      for (const g of sitting) g.left = Math.max(0, g.left - 1);
+      s.phase = 'pay';
+    });
+  if (s.phase === 'pay')
+    add('pay', 'Sesterzen kassieren', () => {
+      const leaving = sitting.filter((g) => !g.left);
+      if (leaving.length) {
+        const amount = leaving.reduce((a, g) => a + g.fee, p.tips);
+        p.coins += amount;
+        p.tips = 0;
+        s.used.push(...leaving);
+        if (p.seats[3]?.some((g) => !g.left)) p.seats.pop();
+        p.seats = p.seats.map((a) => a.filter((g) => g.left));
+        s.log = p.name + ' kassiert ' + amount + ' HS.';
+        s.event = 'coins';
+      }
+      s.phase = p.coins >= s.target ? 'gameOver' : 'seat';
+    });
+  if (s.phase === 'seat') {
+    let must = false;
+    p.seats.forEach((a, i) => {
+      if (!waiting || !fits(p, i, waiting)) return;
+      if (!a.length) must = true;
+      add(
+        'seat',
+        'Platz ' + (i + 1),
+        (r) => {
+          a.push(p.queue.shift()!);
+          refill(s, p, r);
+        },
+        ['g' + waiting.id, 's' + i],
+      );
+    });
+    if (!must)
+      add('draw', 'Aktionskarte ziehen', (r) => {
+        if (!deal(s, p, r)) s.log = 'Alle Aktionskarten sind auf der Hand. Zug beendet.';
+        s.current = (s.current + 1) % s.players.length;
+        s.phase = 'tick';
+        s.plays = 0;
+      });
+  }
+  for (const k of new Set(p.hand)) {
+    const card = (ids: string[], run: (r: Rng) => void) =>
+      add(
+        k,
+        tricks[k][0],
+        (r) => {
+          p.hand.splice(p.hand.indexOf(k), 1);
+          run(r);
+          s.discard.push(k);
+          s.plays++;
+        },
+        ids,
+        k,
+      );
+    if (k === 'tip') card([], () => p.tips++);
+    if (k === 'villa' && p.seats.length === 3) card([], () => p.seats.push([]));
+    if (k === 'bribe' && p.coins && s.deck.length + s.discard.length >= 2)
+      card([], (r) => {
+        p.coins--;
+        deal(s, p, r);
+        deal(s, p, r);
+      });
+    if (k === 'haste' || k === 'clean')
+      for (const g of sitting) {
+        if (!g.left) continue;
+        if (k === 'haste') card(['g' + g.id], () => g.left--);
+        else
+          for (const h of sitting)
+            if (h !== g && h.left)
+              card(['g' + g.id, 'g' + h.id], () => {
+                g.left--;
+                h.left--;
+              });
+      }
+    s.players.forEach((q, i) => {
+      if (k === 'rumor' && p !== q && q.hand.length)
+        card(['p' + i], (r) => s.discard.push(...q.hand.splice(r.int(0, q.hand.length - 1), 1)));
+      if (k === 'fish' && p !== q) for (const g of q.seats.flat()) card(['g' + g.id], () => g.left++);
+      q.queue.forEach((g, j) => {
+        if (k === 'front' && j) card(['g' + g.id], () => q.queue.unshift(...q.queue.splice(j, 1)));
+        if (k === 'back' && j < q.queue.length - 1)
+          card(['g' + g.id], () => q.queue.push(...q.queue.splice(j, 1)));
+        if (k === 'swap')
+          for (const o of s.players)
+            if (o !== q)
+              o.queue.forEach((h, l) =>
+                card(['g' + g.id, 'g' + h.id], () => {
+                  q.queue[j] = h;
+                  o.queue[l] = g;
+                }),
+              );
+      });
+    });
+  }
+  return ops;
+}
+export function viewFor(s: State, id: string): View {
+  const { current, phase, seq, target, log, event } = s;
+  return {
+    current,
+    phase,
+    seq,
+    target,
+    log,
+    event,
+    players: s.players.map(({ hand, ...p }) => ({ ...p, cards: hand.length })),
+    hand: s.players.find((p) => p.id === id)?.hand ?? [],
+    choices: s.players[current].id === id ? [...options(s).values()].map((o) => o.choice) : [],
+    lastGuest: s.used.at(-1),
+    lastCard: s.discard.at(-1),
+    remaining: [s.supply.length, s.deck.length],
+  };
+}
+export function applyAction(state: State, id: string, a: Action, rng: Rng) {
+  if (state.seq !== a.seq || state.players[state.current].id !== id) return null;
+  const s = structuredClone(state),
+    op = options(s).get(a.key);
+  if (!op) return null;
+  s.seq++;
+  s.log = s.players[s.current].name + ' · ' + op.choice.label;
+  s.event = a.key.split('/')[0];
+  op.run(rng);
+  return s;
+}
+export function botAction(s: State): Action | null {
+  const choices = [...options(s).values()].map((o) => o.choice),
+    p = s.players[s.current];
+  // Resolve ties clockwise from the acting seat, never by absolute seat number.
+  const rivals = [...s.players.slice(s.current + 1), ...s.players.slice(0, s.current)];
+  const leader = rivals.sort((a, b) => b.coins - a.coins)[0];
+  const useful = choices
+    .filter((c) => c.card !== 'fish' || leader.seats.flat().some((g) => c.targets[0] === 'g' + g.id))
+    .filter((c) => c.card !== 'rumor' || c.targets[0] === 'p' + s.players.indexOf(leader))
+    .find(
+      (c) =>
+        c.card &&
+        (['tip', 'villa', 'fish', 'rumor', 'bribe'].includes(c.card) ||
+          (s.phase === 'pay' && ['haste', 'clean'].includes(c.card))),
+    );
+  const best = choices
+    .filter((c) => c.key.startsWith('seat/'))
+    .sort((a, b) => p.seats[+b.targets[1][1]].length - p.seats[+a.targets[1][1]].length)[0];
+  const blocked = s.phase === 'seat' && !best && p.seats.some((a) => !a.length);
+  const rescue =
+    blocked &&
+    choices.find((c) => {
+      if (!c.card || !['front', 'back', 'swap'].includes(c.card)) return false;
+      const findGuest = (key: string) => s.players.flatMap((q) => q.queue).find((g) => 'g' + g.id === key);
+      const head = 'g' + p.queue[0]?.id;
+      const candidate =
+        c.card === 'front'
+          ? p.queue.find((g) => 'g' + g.id === c.targets[0])
+          : c.targets[0] !== head
+            ? undefined
+            : c.card === 'back'
+              ? p.queue[1]
+              : findGuest(c.targets[1]);
+      return candidate && p.seats.some((a, i) => !a.length && fits(p, i, candidate));
+    });
+  const pick = (s.plays < 2 && (useful || rescue)) || best || choices.find((c) => !c.card);
+  return pick ? { seq: s.seq, key: pick.key } : null;
+}

@@ -20,6 +20,7 @@ import {
   type FbSeat,
   type farbblitz,
   type hoppel,
+  type pecunia,
   type orakel,
   type OrSeat,
   type OrSign,
@@ -123,6 +124,7 @@ interface RoomData {
   /** Hoppelstumpf snapshot (null in other rooms) */
   hp: HpRoomState | null;
   /** Orakel snapshot (null in other rooms) */
+  pn: { seats: OrSeat[]; game: pecunia.View | null } | null;
   or: OrRoomState | null;
   playerId: string | null;
   /** Mensch Color, or an SG_COLORS hex string in Stadtgold rooms */
@@ -169,6 +171,7 @@ function init(session: Session | null): RoomData {
     sgError: null,
     fb: null,
     hp: null,
+    pn: null,
     or: null,
     playerId: session?.playerId ?? null,
     welcomeColor: null,
@@ -238,6 +241,7 @@ function reducer(d: RoomData, a: Action): RoomData {
           pending: false,
         };
       }
+      if (m.t === 'pnState') return {...d, room:m.room, pn:{seats:m.seats,game:m.game}, restoring:false, pending:false};
       if (m.t === 'orState') {
         return {
           ...d,
@@ -253,7 +257,7 @@ function reducer(d: RoomData, a: Action): RoomData {
       if (m.t === 'error') {
         const error = { code: m.code, message: m.message, id: (d.error?.id ?? 0) + 1 };
         // a failed rejoin: the room is gone or our seat was taken away
-        if (d.restoring && !d.state && !d.sg && !d.fb && !d.hp && !d.or) return { ...init(null), error };
+        if (d.restoring && !d.state && !d.sg && !d.fb && !d.hp && !d.or && !d.pn) return { ...init(null), error };
         return { ...d, pending: false, error };
       }
       return d;
@@ -369,7 +373,7 @@ export function useRoom() {
             return;
           }
           hasStateRef.current = true;
-        } else if (msg.t === 'sgState' || msg.t === 'fbState' || msg.t === 'hpState' || msg.t === 'orState') {
+        } else if (msg.t === 'sgState' || msg.t === 'fbState' || msg.t === 'hpState' || msg.t === 'orState' || msg.t === 'pnState') {
           const s = sessionRef.current;
           if (!s) return;
           if (!msg.seats.some((p) => p.id === s.playerId)) {
@@ -487,6 +491,7 @@ export function useRoom() {
       // ---- Hoppelstumpf ----
       hpAction: (action: hoppel.Action) => send({ t: 'hpAction', action }),
       // ---- Orakel ----
+      pnAction: (action: pecunia.Action) => send({ t: 'pnAction', action }),
       orAction: (action: orakel.Action) => send({ t: 'orAction', action }),
       orSign: (sign: OrSign) => send({ t: 'orSign', sign }),
       leave: () => {
@@ -520,7 +525,7 @@ export function useRoom() {
   const myColor: Color | null = me?.color ?? (wc && (COLORS as readonly string[]).includes(wc) ? (wc as Color) : null);
   const isHost = !!data.room && !!data.playerId && data.room.hostId === data.playerId;
   /** which game the room plays (null before the first snapshot) */
-  const game: GameId | null = data.room?.game ?? (data.sg ? 'stadtgold' : data.fb ? 'farbblitz' : data.hp ? 'hoppel' : data.or ? 'orakel' : data.state ? 'mensch' : null);
+  const game: GameId | null = data.room?.game ?? (data.sg ? 'stadtgold' : data.fb ? 'farbblitz' : data.hp ? 'hoppel' : data.pn ? 'pecunia' : data.or ? 'orakel' : data.state ? 'mensch' : null);
   const mySeat = data.sg?.seats.find((s) => s.id === data.playerId) ?? null;
 
   return { ...data, lastSession, me, myColor, mySeat, myId: data.playerId, game, isHost, hostTab, ...actions };

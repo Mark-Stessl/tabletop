@@ -10,7 +10,7 @@ import { Spinner } from '../common';
 import { farbblitzCard, hoppelBoard, menschBoard, stadtgoldBoard } from './boardArt';
 import { farbblitzLid, hoppelLid, menschLid, orakelLid, stadtgoldLid } from './lidArt';
 
-const LID_ART: Record<string, () => string> = { mensch: menschLid, stadtgold: stadtgoldLid, hoppel: hoppelLid, farbblitz: farbblitzLid, orakel: orakelLid };
+const LID_ART: Record<string, () => string> = { pecunia: () => '<span class="pn-cover">❦<br/>PECUNIA<br/>NON OLET</span>', mensch: menschLid, stadtgold: stadtgoldLid, hoppel: hoppelLid, farbblitz: farbblitzLid, orakel: orakelLid };
 import './desk.css';
 
 /** wide and tall enough for boxes on the left and the envelope on the right */
@@ -52,6 +52,7 @@ const GAMES: DeskGame[] = [
   { id: 'stadtgold', title: 'Stadtgold', players: '2–8 Spieler', pile: 'brett', wax: ['#4a6fb8', '#1e3363', '#0b142e'] },
   { id: 'hoppel', title: 'Hoppelstumpf', players: '2–4 Spieler', pile: 'brett', wax: ['#c48a4e', '#8c5b2f', '#3e250f'] },
   { id: 'farbblitz', title: 'Farbblitz', players: '2–6 Spieler', pile: 'karten', cards: 3, wax: ['#3fa86a', '#1b6a3c', '#0a2c18'] },
+  { id: 'pecunia', title: 'Pecunia non olet', players: '2–6 Spieler', pile: 'karten', cards: 3, wax: ['#c39553','#963c31','#41271d'] },
   { id: 'orakel', title: 'Orakel', players: '3–6 Spieler', pile: 'karten', cards: 3, wax: ['#7a4ac8', '#3b1e6b', '#18092d'] },
 ];
 
@@ -109,6 +110,7 @@ function BoardArt({ game }: { game: GameId }) {
 
 /** a card that fans out of a tuck box: drawn faces for Farbblitz, the real art for Orakel */
 function CardFace({ game, i }: { game: GameId; i: number }) {
+  if (game === 'pecunia') return <span className="pn-cover">❦</span>;
   if (game === 'orakel') {
     const art = ['feuer-07', 'narr-1', 'orakel-1'][i] ?? 'back';
     return <img src={`${import.meta.env.BASE_URL}orakel-cards/${art}.webp?v=3`} alt="" draggable={false} />;

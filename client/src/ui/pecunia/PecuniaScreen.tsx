@@ -1,0 +1,365 @@
+import { lazy, Suspense, useState, useRef, useEffect } from 'react';
+import { pecunia as P, type FbSeat, type RoomInfo } from '@tabletop/shared';
+import { toast } from 'sonner';
+import NumberFlow from '@number-flow/react';
+import { SceneBoundary } from '../LazyScene';
+import { copyText, HostChip } from '../common';
+import { roomLink } from '../../net/session';
+import { play, useVolumes, setVolume } from '../../audio/sound';
+import { splash, tavernMusic } from './audio';
+import { Rules } from './Rules';
+import './pecunia.css';
+
+const Table = lazy(() => import('../../scene/pecunia/Table'));
+interface Props {
+  room: RoomInfo;
+  seats: FbSeat[];
+  game: P.View | null;
+  myId: string | null;
+  host: boolean;
+  hostTab: boolean;
+  onAdd: () => void;
+  onRemove: (id: string) => void;
+  onStart: () => void;
+  onLeave: () => void;
+  onAction: (a: P.Action) => void;
+}
+const phase = {
+  tick: 'Rundenmarker entfernen',
+  pay: 'Sesterzen kassieren',
+  seat: 'Latrine besetzen',
+  gameOver: 'Spielende',
+};
+const colors = ['#ec5142', '#559bed', '#80b654', '#b17dcf', '#e6cbaa', '#eda12e'];
+export function PecuniaScreen({
+  room,
+  seats,
+  game: g,
+  myId,
+  host,
+  hostTab,
+  onAdd,
+  onRemove,
+  onStart,
+  onLeave,
+  onAction,
+}: Props) {
+  const me = Math.max(0, g?.players.findIndex((p) => p.id === myId) ?? 0);
+  const [watch, setWatch] = useState<number | null>(null),
+    [top, setTop] = useState(false),
+    [reset, setReset] = useState(0);
+  const [panel, setPanel] = useState(''),
+    [list, setList] = useState(false),
+    [compact, setCompact] = useState(false);
+  const [choice, setChoice] = useState<{ seq: number; card?: P.Trick; ids: string[] } | null>(null);
+  const dialog = useRef<HTMLDialogElement>(null),
+    vol = useVolumes();
+  const focus = watch ?? me,
+    mine = g?.current === me,
+    over = g?.phase === 'gameOver',
+    cur = g?.players[g.current];
+  const picked = choice && choice.seq === g?.seq ? choice : null;
+  const ids = picked?.ids ?? [],
+    card = picked?.card;
+  const options = g?.choices.filter((o) => o.card === card && ids.every((v, i) => v === o.targets[i])) ?? [];
+  const high = Array.from(new Set(options.map((o) => o.targets[ids.length]).filter(Boolean)));
+  const main = options.find((o) => !o.targets.length);
+  const home = () => {
+    setTop(false);
+    setWatch(null);
+    setReset((r) => r + 1);
+  };
+  const inspect = (i: number) => {
+    setWatch(i);
+    setTop(false);
+    setReset((r) => r + 1);
+  };
+  function move(key: string) {
+    if (g && mine) {
+      setChoice(null);
+      onAction({ seq: g.seq, key });
+    }
+  }
+  function select(id: string) {
+    const next = options.find((o) => o.targets[ids.length] === id);
+    if (!next || !g) return;
+    if (next.targets.length === ids.length + 1) move(next.key);
+    else {
+      play('click');
+      setChoice({ seq: g.seq, card, ids: [...ids, id] });
+    }
+  }
+  const active = !!g && !over;
+  useEffect(() => {
+    if (active) return tavernMusic();
+  }, [active]);
+  useEffect(() => {
+    if (panel) dialog.current?.showModal();
+    else dialog.current?.close();
+  }, [panel]);
+  useEffect(() => {
+    if (!g || g.seq === 1) return;
+    if (g.event === 'coins') {
+      play('coins');
+      if (Math.random() < 0.24) splash();
+    } else play(g.event === 'draw' && mine ? 'yourTurn' : g.event === 'tick' ? 'place' : 'card');
+    if (over) play('finish');
+    if (!['seat', 'tick', 'draw', 'pay'].includes(g.event)) toast(g.log, { duration: 2200 });
+  }, [g?.seq]);
+  useEffect(() => {
+    const key = (e: KeyboardEvent) => {
+      if (panel || e.repeat || e.ctrlKey || e.altKey || e.metaKey || !g) return;
+      if (e.key.toLowerCase() === 't') setTop((v) => !v);
+      if (e.code === 'Space' && !(e.target instanceof HTMLButtonElement)) {
+        e.preventDefault();
+        home();
+      }
+      if (e.key === 'Escape') {
+        setChoice(null);
+        home();
+      }
+    };
+    window.addEventListener('keydown', key);
+    return () => window.removeEventListener('keydown', key);
+  }, [panel, !!g]);
+  const msg = async (t: string) => {
+    if (await copyText(t)) toast.success('Kopiert');
+    else toast.error(t);
+  };
+  const ledger = g && (
+    <section className="pn-ledger">
+      {g.players.map((p, i) => (
+        <div key={p.id}>
+          <strong>
+            {p.name} · {p.coins} HS
+          </strong>
+          <div>
+            {p.seats.map((slot, j) => (
+              <span key={j}>
+                {slot.map((a) => (
+                  <button key={a.id} disabled={!high.includes('g' + a.id)} onClick={() => select('g' + a.id)}>
+                    {a.group} · {a.left} Rd. · {a.fee} HS
+                  </button>
+                ))}
+                {i === me && high.includes('s' + j) && (
+                  <button onClick={() => select('s' + j)}>Platz {j + 1}</button>
+                )}
+              </span>
+            ))}
+          </div>
+          <div>
+            {p.queue.map((a) => (
+              <button key={a.id} disabled={!high.includes('g' + a.id)} onClick={() => select('g' + a.id)}>
+                {a.group} · {a.time} / {a.fee}
+              </button>
+            ))}
+          </div>
+        </div>
+      ))}
+    </section>
+  );
+  return (
+    <main className="pn">
+      {!g ? (
+        <section className="pn-lobby pn-brass">
+          <small>ROMA · II – VI</small>
+          <h1>Pecunia non olet</h1>
+          <p>Geld stinkt nicht</p>
+          <button onClick={() => msg(room.code)}>Raumcode {room.code}</button>{' '}
+          <button onClick={() => msg(roomLink(room.code))}>Link kopieren</button>
+          {seats.map((s) => (
+            <div key={s.id}>
+              {s.name}
+              {s.id === myId ? ' · Du' : ''}
+              {host && s.id !== myId && (
+                <button aria-label={s.name + ' entfernen'} onClick={() => onRemove(s.id)}>
+                  ×
+                </button>
+              )}
+            </div>
+          ))}
+          {host ? (
+            <>
+              <button disabled={seats.length >= 6} onClick={onAdd}>
+                Bot hinzufügen
+              </button>{' '}
+              <button className="pn-gold" disabled={seats.length < 2} onClick={onStart}>
+                Spiel beginnen
+              </button>
+            </>
+          ) : (
+            <p>Warte auf den Host …</p>
+          )}
+          <footer>
+            <button onClick={() => setPanel('rules')}>Regelbuch</button>{' '}
+            <button onClick={onLeave}>Verlassen</button>
+          </footer>
+          {hostTab && <HostChip />}
+        </section>
+      ) : (
+        <>
+          <SceneBoundary fallback={ledger}>
+            <Suspense fallback={<div className="pn-lobby">Taverne wird geöffnet …</div>}>
+              <Table {...{ game: g, me, focus, top, reset, inspect, select, high, picked: ids }} />
+            </Suspense>
+          </SceneBoundary>
+          {list && ledger}
+          <aside className="pn-left">
+            <div className="pn-brass">
+              <button className="pn-row" onClick={() => setCompact(!compact)}>
+                Spieler <b>◉ Ziel {g.target}</b>
+              </button>
+              {g.players.map((p, i) =>
+                compact && i !== g.current ? null : (
+                  <button
+                    className="pn-row"
+                    key={p.id}
+                    title={p.cards + ' Aktionskarten · ' + p.tips + ' Trinkgeld'}
+                    aria-current={i === g.current}
+                    data-hot={high.includes('p' + i)}
+                    onClick={() => (high.includes('p' + i) ? select('p' + i) : inspect(i))}
+                  >
+                    <i style={{ background: colors[i] }} />
+                    <span>
+                      {p.name}
+                      {i === me ? ' (Du)' : ''}
+                    </span>
+                    <b>
+                      ◉ <NumberFlow value={p.coins} />
+                    </b>
+                  </button>
+                ),
+              )}
+            </div>
+            <button onClick={() => setPanel('rules')}>Regelbuch</button>
+          </aside>
+          <header className="pn-turn">
+            <div className="pn-brass" role="status">
+              <strong>{over ? cur?.name + ' gewinnt!' : mine ? 'Dein Zug' : cur?.name}</strong>
+              {phase[g.phase]}
+            </div>
+            {hostTab && <HostChip />}
+          </header>
+          <nav className="pn-nav">
+            <button onClick={() => setTop(!top)}>{top ? 'Sitzplatz' : 'Von oben'}</button>
+            <button onClick={() => setPanel('view')}>⚙ Ansicht</button>
+            {(focus !== me || top || list) && (
+              <button
+                onClick={() => {
+                  home();
+                  setList(false);
+                }}
+              >
+                Mein Platz
+              </button>
+            )}
+          </nav>
+          {over ? (
+            <section className="pn-lobby pn-brass">
+              <h1>{cur?.name} gewinnt!</h1>
+              <p>{cur?.coins} Sesterzen</p>
+              {host && (
+                <button
+                  onClick={() => {
+                    home();
+                    setChoice(null);
+                    onStart();
+                  }}
+                >
+                  Noch einmal spielen
+                </button>
+              )}{' '}
+              <button onClick={onLeave}>Verlassen</button>
+            </section>
+          ) : (
+            <>
+              <div className="pn-hand">
+                {g.hand.map((k, i) => (
+                  <button
+                    key={i}
+                    title={P.tricks[k][1]}
+                    aria-pressed={card === k}
+                    onClick={() => setChoice(card === k ? null : { seq: g.seq, card: k, ids: [] })}
+                  >
+                    <span>❦</span>
+                    {P.tricks[k][0]}
+                    <small>× {P.tricks[k][2]}</small>
+                  </button>
+                ))}
+              </div>
+              <div className="pn-action">
+                {card && (
+                  <div className="pn-brass">
+                    {P.tricks[card][1]}
+                    <br />
+                    {!options.length ? 'Zurzeit nicht spielbar' : high.length ? 'Goldenes Ziel wählen' : ''}
+                  </div>
+                )}
+                {!picked && mine && high.length > 0 && <div className="pn-brass">Ersten Gast auswählen</div>}
+                {ids.length > 0 && !card && <div className="pn-brass">Freien Platz wählen</div>}
+                {main && (
+                  <button className="pn-gold" onClick={() => move(main.key)}>
+                    {main.label}
+                  </button>
+                )}
+                {picked && <button onClick={() => setChoice(null)}>× Auswahl aufheben</button>}
+              </div>
+            </>
+          )}
+        </>
+      )}
+      <dialog ref={dialog} onCancel={() => setPanel('')} className="pn-brass">
+        <button className="pn-close" onClick={() => setPanel('')}>
+          Schließen ×
+        </button>
+        {panel === 'rules' ? (
+          <Rules />
+        ) : panel === 'leave' ? (
+          <>
+            <h2>Spiel verlassen?</h2>
+            <button onClick={onLeave}>Verlassen</button>
+          </>
+        ) : (
+          <>
+            <h2>Ansicht</h2>
+            <p>
+              Rechte Maustaste halten zum Umschauen · Mausrad zum Zoomen · T für Draufsicht · Leertaste für
+              deinen Platz
+            </p>
+            <button
+              onClick={() => {
+                home();
+                setPanel('');
+              }}
+            >
+              Kamera zurücksetzen
+            </button>{' '}
+            <button
+              onClick={() => {
+                setList(!list);
+                setPanel('');
+              }}
+            >
+              {list ? '3D-Tisch' : 'Kartenliste'}
+            </button>
+            <h3>Ton</h3>
+            {(['master', 'ambient', 'sfx'] as const).map((ch, i) => (
+              <label key={ch}>
+                {['Gesamt', 'Musik', 'Effekte'][i]}
+                <input
+                  type="range"
+                  min="0"
+                  max="1"
+                  step=".05"
+                  value={vol[ch]}
+                  onChange={(e) => setVolume(ch, +e.target.value)}
+                />
+              </label>
+            ))}
+            <button onClick={() => setPanel('leave')}>Spiel verlassen</button>
+          </>
+        )}
+      </dialog>
+    </main>
+  );
+}

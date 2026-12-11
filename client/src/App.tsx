@@ -18,6 +18,7 @@ import { FbLobby } from './ui/farbblitz/FbLobby';
 import { FbGame } from './ui/farbblitz/FbGame';
 import { HpLobby } from './ui/hoppel/HpLobby';
 import { HpGame } from './ui/hoppel/HpGame';
+import { PecuniaScreen } from './ui/pecunia/PecuniaScreen';
 import { OrLobby } from './ui/orakel/OrLobby';
 import { OrGame } from './ui/orakel/OrGame';
 import { EASE_OUT, ERROR_TEXT, ERROR_TOAST_MS, Spinner, TOAST_MS } from './ui/common';
@@ -39,7 +40,7 @@ export function App() {
   const r = useRoom();
   const [invite, setInvite] = useState<string | null>(() => getUrlRoom());
   const [joinFailed, setJoinFailed] = useState(0);
-  const hasState = !!r.state || !!r.sg || !!r.fb || !!r.hp || !!r.or;
+  const hasState = !!r.state || !!r.sg || !!r.fb || !!r.hp || !!r.or || !!r.pn;
 
   useEffect(() => {
     if (!r.error) return;
@@ -64,7 +65,7 @@ export function App() {
       ? 'restoring'
       : !inRoom
         ? 'landing'
-        : orRoom
+        : r.pn ? 'pecunia' : orRoom
           ? r.or!.game
             ? 'orGame'
             : 'orLobby'
@@ -85,12 +86,13 @@ export function App() {
             : 'game';
   const desk = useDeskLayout();
   // the wide landing draws its own table: no board behind it
-  const showBackdrop = !(screen === 'landing' && desk && !invite) && screen !== 'game' && screen !== 'sgGame' && screen !== 'fbGame' && screen !== 'hpGame' && screen !== 'orGame' && screen !== 'orLobby';
+  const [landingGame, setLandingGame] = useState<GameId>(loadGame);
+  const romanLanding = screen === 'landing' && landingGame === 'pecunia';
+  const showBackdrop = !romanLanding && !(screen === 'landing' && desk && !invite) && screen !== 'game' && screen !== 'sgGame' && screen !== 'fbGame' && screen !== 'hpGame' && screen !== 'orGame' && screen !== 'orLobby' && screen !== 'pecunia';
   // the 3D board waits until the page is idle; a drawn board shows meanwhile (and on weak devices)
   const idle = useIdleMount();
   // the backdrop shows the game picked on the landing page, or the game of the lobby
-  const [landingGame, setLandingGame] = useState<GameId>(loadGame);
-  const kind: BackdropKind = screen === 'landing' ? landingGame : screen === 'hpLobby' ? 'hoppel' : screen === 'sgLobby' ? 'stadtgold' : screen === 'fbLobby' ? 'farbblitz' : 'mensch';
+  const kind: BackdropKind = screen === 'landing' ? landingGame === 'pecunia' ? 'orakel' : landingGame : screen === 'hpLobby' ? 'hoppel' : screen === 'sgLobby' ? 'stadtgold' : screen === 'fbLobby' ? 'farbblitz' : 'mensch';
   // 3D backdrops stay alive (paused) once loaded, so switching back is a plain cross-fade. A new one is
   // only started once you stop clicking through the games; the drawing covers the wait.
   const [mounted, setMounted] = useState<BackdropKind[]>([]);
@@ -140,6 +142,7 @@ export function App() {
           <div className="backdrop__veil" />
         </div>
 
+        {romanLanding && !desk && <div aria-hidden className="pn-landing-art"/>}
         <AnimatePresence mode="wait">
           {screen === 'restoring' && (
             <motion.div key="restoring" className="screen center" {...screenMotion}>
@@ -302,6 +305,7 @@ export function App() {
               />
             </motion.div>
           )}
+          {screen === 'pecunia' && r.room && r.pn && <PecuniaScreen room={r.room} seats={r.pn.seats} game={r.pn.game} myId={r.playerId} host={r.isHost} hostTab={r.hostTab} onAdd={r.addBot} onRemove={r.removePlayer} onStart={r.start} onAction={r.pnAction} onLeave={leave} />}
           {screen === 'orLobby' && r.room && r.or && (
             <motion.div key="or-lobby" className="screen screen--or" {...screenMotion}>
               <OrLobby
