@@ -251,7 +251,9 @@ export const frog: CharacterDef = {
       rig.rotation.set(rigRX, 0, rigRZ);
       rig.scale.set(sXZ, sY, sXZ);
       body.scale.set(1 + breath, 1 + breath * 0.5, 1 + breath);
-      belly.scale.set(0.105 * (1 + throat * 0.6), 0.12 * (1 + throat * 0.3), 0.05 * (1 + throat * 1.6));
+      // the belly patch breathes exactly with the body it sits on (its own pulsing pushed it through the skin)
+      belly.position.set(0, 0.13 * (1 + breath * 0.5), 0.105 * (1 + breath));
+      belly.scale.set(0.105 * (1 + breath), 0.12 * (1 + breath * 0.5), 0.05 * (1 + breath));
       neck.rotation.set(hRX, hRY, hRZ);
       for (let i = 0; i < 2; i++) {
         eyes[i].scale.setScalar(eyeS);

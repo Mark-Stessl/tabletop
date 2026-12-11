@@ -45,6 +45,7 @@ export function TopDownRig({ target, height, scale = 1, polar = TOP_POLAR }: { t
     | { target: THREE.Vector3; minPolarAngle: number; update: () => void }
     | null;
   const invalidate = useThree((s) => s.invalidate);
+  const regress = useThree((s) => s.performance.regress);
   const st = useTopDown();
   const saved = useRef<{ pose: Pose; minPolar: number } | null>(null);
   const fly = useRef<{ from: Pose; to: Pose; t: number; restoreMin: boolean } | null>(null);
@@ -86,6 +87,8 @@ export function TopDownRig({ target, height, scale = 1, polar = TOP_POLAR }: { t
   useFrame((_, dt) => {
     const f = fly.current;
     if (!f) return;
+    // the swing shows the whole table at once: render fewer pixels until the camera has landed
+    regress();
     f.t = Math.min(1, f.t + Math.min(0.05, dt) / FLY_S);
     const e = f.t * f.t * (3 - 2 * f.t);
     const tgt = tmp.current.lerpVectors(f.from.target, f.to.target, e);

@@ -3,6 +3,7 @@
 // The room, table and chairs come from models/tower.glb (assets/tower.py).
 
 import { SCENE_DPR } from '../quality';
+import { AdaptiveQuality } from '../AdaptiveQuality';
 import { Exposure } from '../Exposure';
 import { Suspense, useEffect, useMemo, useRef, type ReactNode } from 'react';
 import * as THREE from 'three';
@@ -62,6 +63,7 @@ export function OrScene(props: OrSceneProps) {
     >
       <color attach="background" args={['#0b1024']} />
       <Exposure value={0.85} />
+      <AdaptiveQuality />
       <CameraRig />
       <OrbitControls makeDefault target={[0, TABLE_Y - 0.02, -0.05]} enablePan={false} minDistance={0.8} maxDistance={2.6} minPolarAngle={0.25} maxPolarAngle={1.2} enableDamping dampingFactor={0.08} rotateSpeed={0.5} zoomSpeed={0.7} />
       <Lights />
