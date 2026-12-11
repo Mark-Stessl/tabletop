@@ -157,5 +157,5 @@ export function HostChip() {
 }
 
 export function Spinner() {
-  return <span className="spinner" aria-hidden />;
+  return <span className="size-3.5 flex-none animate-[spin_700ms_linear_infinite] rounded-full border-2 border-current border-r-transparent opacity-80" aria-hidden />;
 }
