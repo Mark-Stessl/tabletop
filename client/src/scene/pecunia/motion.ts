@@ -42,6 +42,15 @@ export function positions(g: P.View, spots: Seat[]) {
   });
   return all;
 }
+// A seat never receives a card from the draw pile, even during a simultaneous refill.
+export function origin(at: Location, old: Map<number, Location> | null, remaining: number) {
+  const prior = old?.get(at.guest.id);
+  if (at.slot >= 0 && at.owner >= 0 && prior?.slot === -1)
+    return { kind: 'place' as const, pose: prior };
+  if (at.slot === -1 && old && !prior)
+    return { kind: 'deal' as const, pose: { x: -1, y: 0.025 + remaining * 0.008, z: 0, yaw: 0 } };
+  return undefined;
+}
 // One entry per paid sesterce, including tips. Restored snapshots never replay income.
 export function payouts(before: P.View | undefined, after: P.View, i: number) {
   if (!before || before.seq + 1 !== after.seq || after.event !== 'coins' || before.current !== i) return [];

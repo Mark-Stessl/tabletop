@@ -20,10 +20,10 @@ type Props = {
 };
 import {
   type Seat,
-  type Pose,
   type Location,
   world,
   positions,
+  origin,
   payouts,
   seatX,
   reduced,
@@ -266,7 +266,7 @@ function Piece({
   leaving = false,
 }: {
   at: Location;
-  source?: Pose;
+  source?: ReturnType<typeof origin>;
   active: boolean;
   choose: () => void;
   leaving?: boolean;
@@ -274,24 +274,25 @@ function Piece({
   const ref = useRef<T.Group>(null),
     over = useRef(false);
   const { guest: g, x, y, z, yaw, slot, order } = at;
-  const start = useRef(source ?? at);
+  const start = useRef(source?.pose ?? at);
   const flight = useRef({ age: 1, duration: 1, height: 0, turn: 0, delay: 0 });
   useLayoutEffect(() => {
     const obj = ref.current!;
-    const prev = (start.current = {
+    const placing = source?.kind === 'place';
+    const prev = (start.current = placing ? source.pose : {
       x: obj.position.x,
       y: obj.position.y,
       z: obj.position.z,
       yaw: obj.rotation.y,
     });
     const distance = Math.hypot(x - prev.x, z - prev.z);
-    const deal = !!source;
+    const deal = source?.kind === 'deal';
     flight.current = {
       age: reduced() || distance < 0.001 ? 1 : 0,
-      duration: distance > 3 ? 0.54 : 0.39,
-      height: Math.min(1.05, 0.14 + distance * 0.19),
+      duration: placing ? 0.48 : distance > 3 ? 0.54 : 0.39,
+      height: placing ? 0.16 : Math.min(1.05, 0.14 + distance * 0.19),
       turn: shortest(prev.yaw, yaw),
-      delay: deal ? 0.04 * order : at.owner === -2 ? 0.07 : 0,
+      delay: deal ? 0.49 + 0.045 * order : at.owner === -2 ? 0.07 : slot < 0 ? 0.12 : 0,
     };
   }, [x, y, z, yaw]);
   useFrame((_, dt) => {
@@ -300,6 +301,7 @@ function Piece({
       prev = start.current;
     dt = Math.min(0.103, dt);
     f.delay -= dt;
+    if (!leaving) obj.visible = f.age === 1 || f.delay <= 0 || source?.kind !== 'deal';
     if (f.delay < 0) f.age = Math.min(1, f.age + dt / f.duration);
     const t = f.age,
       u = smooth(t),
@@ -381,10 +383,7 @@ function Cards({ props, places, before }: { props: Props; places: Seat[]; before
           seat = 's' + at.slot;
         const selected = high.includes(id) || picked.includes(id);
         const place = at.owner === me && high.includes(seat);
-        const source =
-          old && !old.has(at.guest.id)
-            ? { x: -1, y: 0.025 + before!.remaining[0] * 0.008, z: 0, yaw: 0 }
-            : undefined;
+        const source = origin(at, old, before?.remaining[0] ?? 0);
         return (
           <Piece
             key={at.guest.id}
