@@ -111,7 +111,7 @@ export function FbLobby({ room, seats, mode, onMode, playerId, isHost, hostTab, 
               </motion.span>
             ))}
           </div>
-          <button className="fb-pill-btn fbl__copy" onClick={copyLink}>
+          <button className="fbl__copy inline-flex items-center justify-center gap-[6px] rounded-[12px] [border:2px_solid_#ffd23a] [background:#1b1d2e] [color:#ffd23a] font-[900] cursor-pointer [box-shadow:0_3px_0_#a8841a,_0_10px_16px_-10px_rgba(0,_0,_0,_0.7)] [transition:transform_0.15s_var(--ease-out),_background-color_0.15s,_color_0.15s] hover:[background:#ffd23a] hover:[color:#1b1d2e] active:[transform:translateY(2px)] active:[box-shadow:0_1px_0_#a8841a] p-[7px_16px] text-[13px]" onClick={copyLink}>
             <span className="relative inline-grid size-[15px] [place-items:center]">
               <AnimatePresence initial={false} mode="popLayout">
                 <motion.span
@@ -207,7 +207,7 @@ export function FbLobby({ room, seats, mode, onMode, playerId, isHost, hostTab, 
                       </div>
                       {!s.isBot && <span className="conn-dot" data-on={s.connected || undefined} title={s.connected ? 'Online' : 'Getrennt'} />}
                       {isHost && s.id !== playerId && (
-                        <button className="icon-btn absolute bottom-[4px] right-[4px] [color:rgba(27,_29,_46,_0.55)]" onClick={() => onRemove(s.id)} aria-label={`${s.name} entfernen`} title="Entfernen">
+                        <button className="absolute top-[-7px] right-[-7px] z-[2] grid [place-items:center] size-[22px] p-[0] rounded-[50%] [border:2px_solid_#ffd23a] [background:#1b1d2e] [color:#ffd23a] cursor-pointer [box-shadow:0_2px_0_#a8841a,_0_6px_10px_-4px_rgba(0,_0,_0,_0.6)] [transition:transform_0.15s_var(--ease-out),_background-color_0.15s,_color_0.15s] hover:[background:#e0413a] hover:[border-color:#fff8ec] hover:[color:#fff] active:[transform:scale(0.9)] [&>svg]:size-[11px]" onClick={() => onRemove(s.id)} aria-label={`${s.name} entfernen`} title="Entfernen">
                           <XIcon />
                         </button>
                       )}
@@ -228,7 +228,7 @@ export function FbLobby({ room, seats, mode, onMode, playerId, isHost, hostTab, 
                       </span>
                       <span className="[flex:1] min-w-[0] whitespace-nowrap overflow-hidden [text-overflow:ellipsis] text-[13px] font-[700]">Freier Platz</span>
                       {isHost && color === firstEmpty && (
-                        <button className="fb-pill-btn p-[6px_12px]! text-[13px]!" onClick={onAddBot} aria-label="Bot hinzufügen" title="Bot hinzufügen">
+                        <button className="inline-flex items-center justify-center gap-[6px] rounded-[12px] [border:2px_solid_#ffd23a] [background:#1b1d2e] [color:#ffd23a] font-[900] cursor-pointer [box-shadow:0_3px_0_#a8841a,_0_10px_16px_-10px_rgba(0,_0,_0,_0.7)] [transition:transform_0.15s_var(--ease-out),_background-color_0.15s,_color_0.15s] hover:[background:#ffd23a] hover:[color:#1b1d2e] active:[transform:translateY(2px)] active:[box-shadow:0_1px_0_#a8841a] p-[5px_12px] text-[13px]" onClick={onAddBot} aria-label="Bot hinzufügen" title="Bot hinzufügen">
                           <PlusIcon size={14} /> Bot
                         </button>
                       )}

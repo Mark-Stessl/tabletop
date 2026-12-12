@@ -1,6 +1,6 @@
 # Patch notes
 
-- `v1.41.2` · 2026-12-12 · Farbblitz-Lobby: Link-Knopf zeigt nach dem Kopieren ein Häkchen, "Spiel starten" glänzt, sobald es losgehen kann, die Zeile "x von 6 Plätzen besetzt" ist weg
+- `v1.41.2` · 2026-12-12 · Farbblitz-Lobby: Link-Knopf zeigt nach dem Kopieren ein Häkchen, "Spiel starten" glänzt, sobald es losgehen kann, die Zeile "x von 6 Plätzen besetzt" ist weg; "+ Bot" und "Einladungslink kopieren" im Gold-Dunkel-Look der Lobby, das X zum Entfernen sitzt als goldener Knopf in der oberen rechten Ecke des Platzes
 
 - `v1.41.1` · 2026-12-12 · Hoppelstumpf-Lobby: Link-Knopf zeigt nach dem Kopieren ein Häkchen, die Platzanzahl rollt beim Beitreten, "Los geht's!" ist größer und glänzt, sobald es losgehen kann; "Zurück" und "Du bist Host" sind gleich groß, der Host-Hinweis am Platz ist golden, der Untertitel und die Platzanzahl sind weg, das X zum Entfernen passt jetzt zum Holz-Look; Hoppelstumpf: gelbe Buchstaben im Raumcode sind besser lesbar; Stadtgold-Lobby: Hinweis "Mindestens 2 Spieler" entfernt; Bietzeit höchstens 20 Sekunden (30 Sek. gibt es nicht mehr)
 

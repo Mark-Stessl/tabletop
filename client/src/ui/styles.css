@@ -2258,7 +2258,7 @@
 }
 .fbl__seat .conn-dot {
   position: absolute;
-  top: 8px;
+  bottom: 8px;
   right: 8px;
 }
 .fbl__back svg {
