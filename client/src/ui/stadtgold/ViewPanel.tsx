@@ -41,9 +41,9 @@ export interface ViewPanelProps {
 export function ViewPanel({ view, player = null, players = [], myId = null, onView }: ViewPanelProps) {
   const vol = useVolumes();
   return (
-    <div className="sg-view">
+    <div className="grid gap-[10px]">
       <h3 className="sg-view__title">Kamera</h3>
-      <div className="sg-view__views" role="group" aria-label="Kameraansicht">
+      <div className="sg-view__views grid [grid-template-columns:repeat(3,_1fr)] gap-[6px]" role="group" aria-label="Kameraansicht">
         {VIEWS.map((v) => (
           <button
             key={v.id}
@@ -65,7 +65,7 @@ export function ViewPanel({ view, player = null, players = [], myId = null, onVi
       {players.length > 0 && (
         <>
           <h3 className="sg-view__title">Kamera auf …</h3>
-          <ul className="sg-view__players" aria-label="Kamera auf einen Spieler">
+          <ul className="grid gap-[4px] m-[0] p-[0] [list-style:none]" aria-label="Kamera auf einen Spieler">
             {players.map((p) => {
               const on = view === 'player' && player === p.id;
               return (
@@ -94,7 +94,7 @@ export function ViewPanel({ view, player = null, players = [], myId = null, onVi
 
       <h3 className="sg-view__title">Lautstärke</h3>
       {CHANNELS.map((c) => (
-        <label key={c.id} className="sg-view__slider">
+        <label key={c.id} className="sg-view__slider grid [grid-template-columns:1fr_2fr_2.2em] items-center gap-[8px] text-[0.9rem] max-[640px]:[grid-template-columns:1fr_1.6fr_2em]">
           <span>{c.label}</span>
           <input
             type="range"
@@ -115,7 +115,7 @@ export function ViewPanel({ view, player = null, players = [], myId = null, onVi
 
 function EyeDot() {
   return (
-    <svg className="sg-view__eye" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+    <svg className="sg-view__eye opacity-[0.45]" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
       <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z" />
       <circle cx="12" cy="12" r="3" />
     </svg>

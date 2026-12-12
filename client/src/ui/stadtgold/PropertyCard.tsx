@@ -45,30 +45,30 @@ export function PropertyCard({ ctx, space, onClose }: Props) {
       exit={{ opacity: 0, y: 8, scale: 0.98, transition: { duration: 0.15 } }}
       transition={{ duration: 0.22, ease: EASE_OUT }}
     >
-      <header className="sg-card__band" data-kind={sp.kind}>
-        <div className="sg-card__titles">
-          <span className="sg-card__kind">{kindLabel(sp)}</span>
-          <h2 id="sg-card-title" className="sg-card__title">
+      <header className="flex items-start gap-[8px] p-[14px_12px_12px_16px] [background:linear-gradient(180deg,_color-mix(in_oklab,_var(--pc)_70%,_#1a120d),_color-mix(in_oklab,_var(--pc)_40%,_#1a120d))] [border-bottom:1px_solid_color-mix(in_oklab,_var(--pc)_50%,_transparent)]" data-kind={sp.kind}>
+        <div className="[flex:1] min-w-[0] flex flex-col">
+          <span className="text-[12px] font-[700] [letter-spacing:0.1em] uppercase [color:rgba(255,_248,_236,_0.85)]">{kindLabel(sp)}</span>
+          <h2 id="sg-card-title" className="m-[0] [font-family:var(--font-display)] text-[25px] font-[700] [line-height:1.15] [color:#fff8ec] [text-shadow:0_1px_2px_rgba(0,_0,_0,_0.35)]">
             {spaceName(board, space, lang)}
           </h2>
-          {otherName !== sp.name[lang] && <span className="sg-card__alt">{otherName}</span>}
+          {otherName !== sp.name[lang] && <span className="text-[13px] [color:rgba(255,_248,_236,_0.8)]">{otherName}</span>}
         </div>
-        <button type="button" className="icon-btn sg-card__close" onClick={onClose} aria-label="Karte schließen">
+        <button type="button" className="icon-btn [color:#fff8ec] [background:rgba(0,_0,_0,_0.2)] w-[36px] h-[36px]" onClick={onClose} aria-label="Karte schließen">
           <XIcon />
         </button>
       </header>
 
-      <div className="sg-card__body">
+      <div className="flex flex-col gap-[14px] p-[14px_18px_18px] [overflow-y:auto] [overscroll-behavior:contain]">
         {stadtgold.isOwnable(sp) ? (
           <>
-            <dl className="sg-card__facts">
+            <dl className="sg-card__facts grid [grid-template-columns:repeat(auto-fit,_minmax(90px,_1fr))] gap-[10px] m-[0]">
               <div>
                 <dt>Preis</dt>
                 <dd>{money(sp.price)}</dd>
               </div>
               <div>
                 <dt>Besitzer</dt>
-                <dd style={ownerP ? pcs(ownerP.color) : undefined} className={ownerP ? 'sg-owner' : undefined}>
+                <dd style={ownerP ? pcs(ownerP.color) : undefined} className={ownerP ? 'sg-owner flex items-center gap-[6px]' : undefined}>
                   {ownerP ? (
                     <>
                       <TokenIcon token={ctx.seats.find((s) => s.id === owner)?.token ?? null} color={ownerP.color} size={20} /> {playerName(game, ctx.seats, owner!)}
@@ -88,7 +88,7 @@ export function PropertyCard({ ctx, space, onClose }: Props) {
 
             <RentTable sp={sp} level={owner ? level : -1} game={game} owner={owner} />
 
-            <dl className="sg-card__facts sg-card__facts--small">
+            <dl className="sg-card__facts sg-card__facts--small grid [grid-template-columns:repeat(auto-fit,_minmax(90px,_1fr))] gap-[10px] m-[0]">
               <div>
                 <dt>Hypothek</dt>
                 <dd>{money(sp.mortgage)}</dd>
@@ -106,14 +106,14 @@ export function PropertyCard({ ctx, space, onClose }: Props) {
             </dl>
 
             {(mortgaged || level > 0) && (
-              <div className="sg-card__flags">
+              <div className="flex gap-[6px] flex-wrap">
                 {mortgaged && <span className="sg-badge sg-badge--mortgage">Mit Hypothek belastet</span>}
                 {level > 0 && <span className="sg-badge sg-badge--build">{level >= 5 ? 'Hotel' : `${level} ${level === 1 ? 'Haus' : 'Häuser'}`}</span>}
               </div>
             )}
 
             {(build || sell || mort || unmort) && (
-              <div className="sg-card__actions">
+              <div className="sg-card__actions flex flex-col gap-[6px]">
                 {build && sp.kind === 'property' && (
                   <button type="button" className="btn btn--primary btn--sm sg-btn-gold" disabled={busy} onClick={() => doIt(build)}>
                     {level >= 4 ? 'Hotel bauen' : 'Haus bauen'} · {money(sp.houseCost)}
@@ -141,7 +141,7 @@ export function PropertyCard({ ctx, space, onClose }: Props) {
             )}
           </>
         ) : (
-          <p className="sg-card__desc">{describeSpecial(sp, game)}</p>
+          <p className="text-text [text-wrap:pretty] text-[15px] [line-height:1.5]">{describeSpecial(sp, game)}</p>
         )}
       </div>
     </motion.section>
@@ -192,7 +192,7 @@ function RentTable({ sp, level, game, owner }: { sp: stadtgold.OwnableSpace; lev
             <tr key={label} data-on={on || undefined}>
               <th scope="row">
                 {label}
-                {on && <span className="sg-rent__now">jetzt</span>}
+                {on && <span className="ml-[8px] p-[1px_7px] rounded-[999px] text-[11px] font-[800] [letter-spacing:0.06em] uppercase [color:#1a120d] [background:#e3b54e] [vertical-align:2px]">jetzt</span>}
               </th>
               <td>{money(v)}</td>
             </tr>

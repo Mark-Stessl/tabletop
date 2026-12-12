@@ -54,7 +54,7 @@ export function HandPanel({ ctx, onClose }: { ctx: SgCtx; onClose: () => void })
         exit={{ opacity: 0, y: 16, scale: 0.98, transition: { duration: 0.15 } }}
         transition={{ duration: 0.28, ease: EASE_OUT }}
       >
-        <header className="sg-hand__head">
+        <header className="sg-hand__head flex items-center justify-between p-[14px_18px_8px]">
           <h2>{own ? 'Deine Hand' : `Hand · ${p.name}`}</h2>
           <button type="button" className="icon-btn" onClick={onClose} aria-label="Hand schließen (Esc)">
             <XIcon />
@@ -78,26 +78,26 @@ export function HandPanel({ ctx, onClose }: { ctx: SgCtx; onClose: () => void })
           )}
         </AnimatePresence>
 
-        <div className="sg-hand__body">
+        <div className="grid [grid-template-columns:240px_1fr_330px] gap-[16px] p-[6px_18px_18px] overflow-auto min-h-[0] max-[900px]:[grid-template-columns:1fr]">
           <div className="sg-hand__money">
-            <div className="sg-hand__total">
+            <div className="flex flex-col text-[2rem] font-[800] [font-variant-numeric:tabular-nums] [color:var(--sg-gold)]">
               <span className="muted small">Bargeld</span>
               <NumberFlow value={p.cash} suffix=" T" />
             </div>
-            <ul className="sg-hand__denoms">
+            <ul className="sg-hand__denoms [list-style:none] m-[12px_0_0] p-[0] grid gap-[8px]">
               {DENOMS.map((d) => (
                 <li key={d.v} style={{ '--c': d.color } as React.CSSProperties}>
-                  <span className={d.kind === 'coin' ? 'sg-hand__coin' : 'sg-hand__note'}>{d.v}</span>
-                  <span className="sg-hand__count">× {b[d.v]}</span>
+                  <span className={d.kind === 'coin' ? 'grid [place-items:center] font-[800] [color:#2b2416] [font-family:Georgia,_serif] w-[34px] h-[34px] [justify-self:center] rounded-[50%] [background:radial-gradient(circle_at_35%_30%,_#ffe9a8,_var(--c)_60%,_#8a6a1c)] [box-shadow:0_3px_0_#7a5a14]' : 'grid [place-items:center] font-[800] [color:#2b2416] [font-family:Georgia,_serif] h-[32px] rounded-[4px] [background:linear-gradient(90deg,_var(--c)_0_22%,_color-mix(in_srgb,_var(--c)_25%,_#f3ecd8)_22%)] [box-shadow:0_2px_0_rgba(0,_0,_0,_0.25),_0_4px_0_color-mix(in_srgb,_var(--c)_40%,_#f3ecd8)]'}>{d.v}</span>
+                  <span className="font-[700] [font-variant-numeric:tabular-nums]">× {b[d.v]}</span>
                   <span className="muted small">{money(b[d.v] * d.v)}</span>
                 </li>
               ))}
             </ul>
             {p.getOutCards.length > 0 && (
-              <div className="sg-hand__special">
+              <div className="mt-[16px] grid gap-[6px]">
                 <span className="muted small">Sonderkarten</span>
                 {p.getOutCards.map((deck, i) => (
-                  <span key={i} className="sg-hand__jail" data-deck={deck}>
+                  <span key={i} className="p-[8px_10px] rounded-[8px] text-[0.85rem] font-[700] [background:#fbf5e8] [color:#2b2520] [border-left:6px_solid_#e07a2f] data-[deck=community]:[border-left-color:#2f6f9f]" data-deck={deck}>
                     Raus aus dem Turm ({deck === 'chance' ? 'Zufall' : 'Gemeinschaft'})
                   </span>
                 ))}
@@ -112,7 +112,7 @@ export function HandPanel({ ctx, onClose }: { ctx: SgCtx; onClose: () => void })
               {sel !== null ? (
                 <PropertyCard key={sel} ctx={inner} space={sel} onClose={() => setSel(null)} />
               ) : (
-                <p className="muted small sg-hand__hint">Tippe auf eine Straße, um ihre Besitzurkunde mit allen Mieten, Baukosten und der Hypothek zu sehen.</p>
+                <p className="muted small p-[12px] [border:1px_dashed_var(--line-strong)] rounded-[12px]">Tippe auf eine Straße, um ihre Besitzurkunde mit allen Mieten, Baukosten und der Hypothek zu sehen.</p>
               )}
             </AnimatePresence>
           </div>

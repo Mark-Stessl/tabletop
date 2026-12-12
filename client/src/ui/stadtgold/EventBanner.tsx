@@ -39,7 +39,7 @@ export function useBanners(): { push: (b: Banner) => void; clear: () => void; no
     return () => clearTimeout(t);
   }, [cur, next, queue.length]);
   const node = (
-    <div className="sg-banner-slot" aria-live="polite">
+    <div className="sg-banner-slot absolute [top:calc(var(--safe-t)_+_78px)] left-[50%] z-[24] [transform:translateX(-50%)] pointer-events-none" aria-live="polite">
       <AnimatePresence mode="wait">{cur && <BannerView key={cur.key} b={cur} onClick={next} />}</AnimatePresence>
     </div>
   );
@@ -66,22 +66,22 @@ function BannerView({ b, onClick }: { b: Banner; onClick: () => void }) {
       exit={{ opacity: 0, y: -10, scale: 0.98, transition: { duration: 0.45, ease: EASE_OUT } }}
       transition={{ type: 'spring', stiffness: 160, damping: 24, opacity: { duration: 0.45, ease: EASE_OUT } }}
     >
-      <span className="sg-banner__emblem" aria-hidden>
+      <span className="sg-banner__emblem [flex:none] grid [place-items:center] w-[54px] h-[54px] rounded-[50%] [color:#2b1d08] [background:radial-gradient(circle_at_35%_30%,_#fff3c8,_#f2c45a_55%,_#b9821f)] [box-shadow:0_0_0_3px_#13203a,_0_0_0_5px_var(--tone),_0_0_22px_color-mix(in_srgb,_var(--tone)_55%,_transparent)] max-[640px]:w-[42px] max-[640px]:h-[42px]" aria-hidden>
         <Emblem kind={b.kind} />
       </span>
-      <span className="sg-banner__text">
-        <span className="sg-banner__title">{b.title}</span>
-        <span className="sg-banner__line">
+      <span className="flex flex-col gap-[3px] min-w-[0]">
+        <span className="[font:900_20px/1_var(--font-display)] [letter-spacing:0.1em] uppercase [color:var(--tone)] [text-shadow:0_2px_0_rgba(0,_0,_0,_0.5)] max-[640px]:text-[16px]">{b.title}</span>
+        <span className="flex items-center gap-[6px] [font:600_14px/1.25_var(--font-body,_inherit)] [color:rgba(255,_248,_236,_0.9)]">
           {b.token && <TokenIcon token={b.token} color={b.color} size={20} className="sg-banner__token" />}
           {b.line}
         </span>
       </span>
       {b.amount !== undefined && b.amount > 0 && (
-        <span className="sg-banner__amount">
+        <span className="ml-[auto] pl-[10px] [font:900_26px/1_var(--font-display)] [font-variant-numeric:tabular-nums] [color:var(--tone)] whitespace-nowrap [text-shadow:0_2px_0_rgba(0,_0,_0,_0.5)] max-[640px]:text-[20px]">
           <NumberFlow value={shown} locales="de-DE" prefix={b.dir === 'in' ? '+' : b.dir === 'out' ? '−' : ''} suffix={`\u202F${TALER}`} />
         </span>
       )}
-      <span className="sg-banner__shine" aria-hidden />
+      <span className="absolute inset-0 [background:linear-gradient(105deg,_transparent_35%,_rgba(255,_255,_255,_0.16)_50%,_transparent_65%)] [transform:translateX(-100%)] [animation:sg-banner-shine_1.1s_0.15s_cubic-bezier(0.22,_1,_0.36,_1)_forwards] pointer-events-none motion-reduce:[animation:none]" aria-hidden />
     </motion.button>
   );
 }
