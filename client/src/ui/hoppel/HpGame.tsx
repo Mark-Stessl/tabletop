@@ -196,8 +196,8 @@ export function HpGame({ room, hp, error, myId, isHost, hostTab, onAction, onAga
   const winner = g.players.find((p) => p.id === g.winner);
 
   return (
-    <div className="hp-game">
-      <div className="hp-game__scene">
+    <div className="hp-game [--hp-paper:#fffaf1] [--hp-ink:#4a3a32] [--hp-ink-2:#8a7466] [--hp-sage:#7fb08a] [--hp-coral:#ef7a5e] [--hp-shadow:0_4px_0_rgba(74,_58,_50,_0.22),_0_16px_30px_-18px_rgba(40,_30,_20,_0.55)] fixed inset-0 overflow-hidden [--hp-wood:#f4c88a] [--hp-wood-2:#e8a95e] [--hp-bark:#9a4f24] [--hp-bark-2:#6e3517] [--hp-moss:#4f8a3e] [--hp-gold:#e8b43a] [--hp-grain:repeating-linear-gradient(176deg,_transparent_0_7px,_rgba(130,_66,_22,_0.07)_7px_8px,_transparent_8px_15px,_rgba(255,_240,_210,_0.18)_15px_16px)] select-none [-webkit-user-select:none] [--hp-rings:repeating-radial-gradient(circle_at_50%_45%,_transparent_0_9px,_rgba(150,_80,_28,_0.11)_9px_10.5px,_transparent_10.5px_15px,_rgba(150,_80,_28,_0.06)_15px_16px),_radial-gradient(circle_at_50%_45%,_#fce8c3,_#f3cd91_70%,_#e8b577)] [--hp-barkface:repeating-linear-gradient(90deg,_#7a3f1c_0_6px,_#5a2c12_6px_8px,_#8e4c24_8px_13px,_#4c240e_13px_14.5px,_#7a3f1c_14.5px_19px)] [--hp-sapwood:inset_0_0_0_3px_#eab676,_inset_0_0_0_5px_#b8743c,_inset_0_0_14px_6px_rgba(160,_90,_30,_0.16)]">
+      <div className="absolute inset-0">
         <SceneBoundary fallback={<div className="scene-fallback">3D-Ansicht nicht verfügbar</div>}>
           <Suspense fallback={null}>
             <HpScene onReady={onSceneReady} game={g} events={hp.events} eventsSeq={hp.eventsSeq} myId={myId} choices={choices} onMove={move} canDraw={canDraw} onDraw={draw} canTurn={canTurn} onTurn={turn} />
@@ -206,9 +206,9 @@ export function HpGame({ room, hp, error, myId, isHost, hostTab, onAction, onAga
         </SceneBoundary>
       </div>
 
-      <div className="hp-hud__top">
+      <div className="hp-hud__top absolute [top:calc(var(--safe-t)_+_12px)] [left:calc(var(--safe-l)_+_12px)] [right:calc(var(--safe-r)_+_12px)] flex justify-between items-start pointer-events-none z-[40]">
         <span />
-        <div className="hp-hud__row">
+        <div className="flex gap-[8px] items-center pointer-events-auto">
           {hostTab && <HostChip />}
           <TopDownButton />
           <SoundToggle />
@@ -217,10 +217,10 @@ export function HpGame({ room, hp, error, myId, isHost, hostTab, onAction, onAga
       </div>
 
       {/* one stump slice: room code, rules and the players with the rabbits they have left */}
-      <section className="hp-board">
-        <header className="hp-board__head">
+      <section className="hp-board absolute [top:calc(var(--safe-t)_+_12px)] [left:calc(var(--safe-l)_+_12px)] z-[30] w-[236px] p-[10px_10px_8px] [border:7px_solid_transparent] rounded-[30px] [background:var(--hp-rings)_padding-box,_var(--hp-barkface)_border-box] [box-shadow:var(--hp-sapwood),_0_5px_0_#3f1d0a,_0_22px_36px_-18px_rgba(20,_10,_0,_0.75)] [color:#4a2611] max-[520px]:w-[178px] max-[520px]:p-[8px_7px_6px]">
+        <header className="flex justify-between gap-[6px] m-[0_0_7px] p-[0_0_9px] [border-bottom:2px_dashed_rgba(154,_79,_36,_0.32)]">
           <button
-            className="hp-chip hp-top-code"
+            className="hp-chip hp-top-code inline-flex items-center gap-[5px] h-[30px] p-[0_11px] rounded-[999px] [border:2px_solid_var(--hp-bark)] [background:var(--hp-grain),_linear-gradient(180deg,_var(--hp-wood),_var(--hp-wood-2))] [color:#4a2611] [font:800_13px/1_system-ui,_sans-serif] [box-shadow:inset_0_1px_0_rgba(255,_245,_225,_0.6),_0_3px_0_var(--hp-bark-2)] cursor-pointer [transition:transform_0.16s_cubic-bezier(0.23,_1,_0.32,_1),_box-shadow_0.16s] hover:[transform:translateY(-1px)] active:[transform:translateY(2px)] active:[box-shadow:inset_0_1px_0_rgba(255,_245,_225,_0.6),_0_1px_0_var(--hp-bark-2)] aria-[disabled]:cursor-default aria-[disabled]:[transform:none] max-[520px]:h-[27px] max-[520px]:p-[0_8px] max-[520px]:text-[12px] [letter-spacing:0.18em]"
             aria-disabled={playing || undefined}
             onClick={playing ? undefined : copyInvite}
             title={playing ? 'Raumcode · neue Spieler kommen erst nach dieser Runde dazu' : 'Einladungslink kopieren'}
@@ -228,7 +228,7 @@ export function HpGame({ room, hp, error, myId, isHost, hostTab, onAction, onAga
             {!playing && <LinkIcon size={13} />}
             {room.code}
           </button>
-          <button className="hp-chip" onClick={() => setRules(true)}>
+          <button className="hp-chip inline-flex items-center gap-[5px] h-[30px] p-[0_11px] rounded-[999px] [border:2px_solid_var(--hp-bark)] [background:var(--hp-grain),_linear-gradient(180deg,_var(--hp-wood),_var(--hp-wood-2))] [color:#4a2611] [font:800_13px/1_system-ui,_sans-serif] [box-shadow:inset_0_1px_0_rgba(255,_245,_225,_0.6),_0_3px_0_var(--hp-bark-2)] cursor-pointer [transition:transform_0.16s_cubic-bezier(0.23,_1,_0.32,_1),_box-shadow_0.16s] hover:[transform:translateY(-1px)] active:[transform:translateY(2px)] active:[box-shadow:inset_0_1px_0_rgba(255,_245,_225,_0.6),_0_1px_0_var(--hp-bark-2)] aria-[disabled]:cursor-default aria-[disabled]:[transform:none] max-[520px]:h-[27px] max-[520px]:p-[0_8px] max-[520px]:text-[12px]" onClick={() => setRules(true)}>
             <AcornIcon size={15} /> Regeln
           </button>
         </header>
@@ -236,13 +236,13 @@ export function HpGame({ room, hp, error, myId, isHost, hostTab, onAction, onAga
           {g.players.map((p, i) => {
             const left = p.rabbits.filter((r) => r !== hoppel.FELL).length;
             return (
-              <li key={p.id} className="hp-player" data-current={(playing && i === g.current) || undefined} data-out={p.out || undefined} style={{ ['--pc' as string]: p.color }}>
-                <span className="hp-player__log" aria-hidden />
-                <span className="hp-player__name truncate">
+              <li key={p.id} className="hp-player grid [grid-template-columns:1fr_auto] gap-[3px_6px] p-[6px_8px] rounded-[12px] [color:var(--hp-ink)] [transition:background_0.25s] data-[current]:[background:color-mix(in_srgb,_var(--pc)_18%,_transparent)] data-[out]:opacity-[0.5]" data-current={(playing && i === g.current) || undefined} data-out={p.out || undefined} style={{ ['--pc' as string]: p.color }}>
+                <span className="hp-player__log w-[17px] h-[17px] rounded-[50%] [border:3px_solid_#6e3517] [background:radial-gradient(circle,_var(--pc)_0_34%,_#f3cd91_36%_56%,_rgba(150,_80,_28,_0.5)_58%_64%,_#f3cd91_66%)]" aria-hidden />
+                <span className="hp-player__name truncate [font:800_13px/1.2_system-ui,_sans-serif]">
                   {p.name}
                   {p.id === myId && <small> · Du</small>}
                 </span>
-                <span className="hp-player__bunnies" aria-label={`${left} Hasen übrig`}>
+                <span className="hp-player__bunnies flex gap-[1px] [color:var(--pc)]" aria-label={`${left} Hasen übrig`}>
                   {p.out ? (
                     <small>raus</small>
                   ) : (
@@ -276,8 +276,8 @@ export function HpGame({ room, hp, error, myId, isHost, hostTab, onAction, onAga
             transition={{ type: 'spring', duration: 0.7, bounce: 0.4, rotate: { duration: 0.9 } }}
             style={{ ['--pc' as string]: banner.kind === 'turn' ? (me?.color ?? '#e8b43a') : '#c2412f' }}
           >
-            <span className="hp-banner__icon">{banner.kind === 'turn' ? <RabbitIcon size={30} /> : <HoleIcon />}</span>
-            <span className="hp-banner__text">
+            <span className="hp-banner__icon grid [place-items:center] w-[50px] h-[50px] [flex:none] rounded-[50%] [background:var(--pc)] [color:#fff] [box-shadow:inset_0_-4px_0_rgba(0,_0,_0,_0.18),_0_0_0_3px_#fffaf1]">{banner.kind === 'turn' ? <RabbitIcon size={30} /> : <HoleIcon />}</span>
+            <span className="grid">
               <b>{banner.text}</b>
               <small>{banner.sub}</small>
             </span>
@@ -285,10 +285,10 @@ export function HpGame({ room, hp, error, myId, isHost, hostTab, onAction, onAga
         )}
       </AnimatePresence>
 
-      <div className="hp-hud__bottom">
+      <div className="absolute left-[50%] [bottom:calc(var(--safe-b)_+_14px)] [transform:translateX(-50%)] flex flex-col items-center gap-[10px] w-[min(600px,_calc(100vw_-_24px))] pointer-events-none z-[40]">
         {playing && status && (
           <motion.div layout transition={{ layout: { duration: 0.35, ease: EASE_OUT } }} className="hp-status" data-mine={myTurn || undefined} style={{ ['--pc' as string]: cur?.color ?? '#fff' }}>
-            <span className="hp-status__chip">
+            <span className="grid [place-items:center] w-[26px] h-[26px] [flex:none] rounded-[50%] [background:var(--pc)] [color:#fff]">
               <RabbitIcon size={14} />
             </span>
             <AnimatePresence mode="popLayout" initial={false}>
@@ -305,7 +305,7 @@ export function HpGame({ room, hp, error, myId, isHost, hostTab, onAction, onAga
             </AnimatePresence>
           </motion.div>
         )}
-        <div className="hp-actions">
+        <div className="flex items-end justify-center gap-[12px] flex-wrap pointer-events-auto">
           <AnimatePresence mode="popLayout">
             {g.phase !== 'draw' && g.phase !== 'gameOver' && g.card && !showing && (
               <motion.img key={`card-${g.seq}`} src={cardUrl(g.card)} alt={CARD_TEXT[g.card]} className="hp-card" initial={{ opacity: 0, y: 30, rotate: -8, scale: 0.8 }} animate={{ opacity: 1, y: 0, rotate: -4, scale: 1 }} exit={{ opacity: 0, y: 20, scale: 0.9 }} transition={SPRING} />
@@ -355,13 +355,13 @@ export function HpGame({ room, hp, error, myId, isHost, hostTab, onAction, onAga
               initial={{ y: 24, scale: 0.9, opacity: 0 }}
               animate={{ y: 0, scale: 1, opacity: 1, transition: { delay: 0.6, type: 'spring', duration: 0.5, bounce: 0.35 } }}
             >
-              <div className="hp-stump__top">
+              <div className="relative z-[1] max-h-[calc(100dvh_-_100px)] overflow-auto p-[26px_28px_20px] [border:11px_solid_transparent] rounded-[46px] [background:var(--hp-rings)_padding-box,_var(--hp-barkface)_border-box] [box-shadow:inset_0_0_0_4px_#eab676,_inset_0_0_0_6px_#b8743c,_inset_0_0_34px_12px_rgba(160,_90,_30,_0.14)] [color:#4a2611]">
               <motion.span className="hp-over__acorn" initial={{ scale: 0, rotate: -40 }} animate={{ scale: 1, rotate: 0, transition: { delay: 0.85, type: 'spring', duration: 0.6, bounce: 0.5 } }}>
                 <AcornIcon size={56} />
               </motion.span>
-              <p className="hp-over__eyebrow">Spielende</p>
-              <p className="hp-over__title">{g.winner === myId ? 'Du hast die Eichel erreicht!' : `${winner?.name ?? '?'} gewinnt!`}</p>
-              <div className="hp-over__actions">
+              <p className="hp-over__eyebrow m-[0] [color:#8a7466] [font:800_12px/1_system-ui,_sans-serif] [letter-spacing:0.14em] uppercase">Spielende</p>
+              <p className="m-[8px_0_18px] [color:var(--pc)] [font:900_26px/1.2_system-ui,_sans-serif] [text-shadow:0_2px_0_rgba(74,_58,_50,_0.15)]">{g.winner === myId ? 'Du hast die Eichel erreicht!' : `${winner?.name ?? '?'} gewinnt!`}</p>
+              <div className="flex justify-center items-center gap-[10px] flex-wrap">
                 {isHost ? (
                   <button className="hp-pill hp-pill--go" onClick={onAgain}>
                     Nochmal spielen
