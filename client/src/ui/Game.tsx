@@ -360,9 +360,9 @@ export function Game({ room, state, events, eventsVersion, myColor, playerId, ho
         />
       </div>
 
-      <div className="hud">
-        <aside className="hud__players glass" aria-label="Spieler">
-          <div className="hud__room">
+      <div className="hud absolute inset-0 pointer-events-none p-[calc(var(--safe-t)_+_16px)_calc(var(--safe-r)_+_16px)_calc(var(--safe-b)_+_16px)_calc(var(--safe-l)_+_16px)]">
+        <aside className="hud__players glass absolute [top:calc(var(--safe-t)_+_16px)] [left:calc(var(--safe-l)_+_16px)] w-[260px] p-[12px_8px_8px] max-[640px]:top-[0] max-[640px]:left-[0] max-[640px]:right-[0] max-[640px]:w-[auto] max-[640px]:p-[calc(var(--safe-t)_+_8px)_calc(var(--safe-r)_+_56px)_8px_calc(var(--safe-l)_+_8px)] max-[640px]:[border-radius:0_0_16px_16px] max-[640px]:[border-top:0]" aria-label="Spieler">
+          <div className="hud__room p-[0_8px_8px] text-[12px] max-[640px]:hidden">
             <span className="eyebrow">Raum</span> <span className="mono-code">{room.code}</span>
           </div>
           <ul>
@@ -371,14 +371,14 @@ export function Game({ room, state, events, eventsVersion, myColor, playerId, ho
               const place = state.ranking.indexOf(p.color);
               const home = homeCount(state, p.color);
               return (
-                <li key={p.id} className="hud-player" data-active={active || undefined} data-done={place >= 0 || undefined} style={pc(p.color)}>
+                <li key={p.id} className="hud-player relative flex items-center gap-[10px] p-[8px_10px] rounded-[11px] min-w-[0] [transition:opacity_200ms_var(--ease-out)] data-[done]:opacity-[0.6] max-[640px]:[flex:none] max-[640px]:min-w-[0] max-[640px]:flex-row max-[640px]:items-center max-[640px]:gap-[6px] max-[640px]:p-[3px_6px] max-[640px]:rounded-[8px]" data-active={active || undefined} data-done={place >= 0 || undefined} style={pc(p.color)}>
                   {active && <motion.span layoutId="turn-highlight" className="hud-player__highlight" transition={SPRING} />}
-                  <span className="hud-player__token" aria-hidden />
-                  <span className="hud-player__name truncate">
+                  <span className="hud-player__token relative w-[14px] h-[14px] [flex:none] rounded-[50%] [background:radial-gradient(circle_at_35%_30%,_color-mix(in_oklab,_var(--pc)_55%,_white),_var(--pc)_60%)] max-[640px]:w-[12px] max-[640px]:h-[12px]" aria-hidden />
+                  <span className="hud-player__name truncate [flex:1] flex items-center gap-[6px] font-[600] text-[14px] max-[640px]:w-[auto] max-[640px]:justify-start max-[640px]:text-[12px] max-[640px]:gap-[3px]">
                     {p.name}
-                    {p.id === playerId && <span className="tag tag--me">Du</span>}
+                    {p.id === playerId && <span className="tag tag--me [color:#2b1708] [background:var(--accent)]">Du</span>}
                     {p.isBot && (
-                      <span className="tag tag--icon" title="Bot">
+                      <span className="tag p-[0_4px]!" title="Bot">
                         <BotIcon size={11} />
                       </span>
                     )}
@@ -395,9 +395,9 @@ export function Game({ room, state, events, eventsVersion, myColor, playerId, ho
                       out={p.color !== openingDone.winner && p.color !== airborne}
                     />
                   ) : place >= 0 ? (
-                    <span className="hud-player__place">{place + 1}.</span>
+                    <span className="[font-family:var(--font-display)] font-[700] [color:var(--pc)]">{place + 1}.</span>
                   ) : (
-                    <span className="hud-player__home" title={`${home} von 4 im Ziel`} aria-label={`${home} von 4 im Ziel`}>
+                    <span className="hud-player__home inline-flex gap-[3px] [flex:none]" title={`${home} von 4 im Ziel`} aria-label={`${home} von 4 im Ziel`}>
                       {[0, 1, 2, 3].map((k) => (
                         <i key={k} data-on={k < home || undefined} />
                       ))}
@@ -409,15 +409,15 @@ export function Game({ room, state, events, eventsVersion, myColor, playerId, ho
           </ul>
         </aside>
 
-        <div className="hud__corner">
+        <div className="hud__corner absolute [top:calc(var(--safe-t)_+_16px)] [right:calc(var(--safe-r)_+_16px)] flex items-center gap-[8px] max-[640px]:[top:calc(var(--safe-t)_+_10px)] max-[640px]:[right:calc(var(--safe-r)_+_8px)]">
           {hostTab && <HostChip />}
           <TopDownButton />
           <SoundToggle />
           <LeaveButton onLeave={onLeave} confirm={playing} />
         </div>
 
-        <div className="hud__bottom">
-          <div className="hud__status glass" data-tone={tone}>
+        <div className="hud__bottom absolute left-[50%] [bottom:calc(var(--safe-b)_+_20px)] [transform:translateX(-50%)] flex flex-col items-center gap-[12px] w-[max-content] max-w-[calc(100%_-_32px)] pointer-events-none max-[640px]:left-[0] max-[640px]:right-[0] max-[640px]:bottom-[0] max-[640px]:[transform:none] max-[640px]:w-[auto] max-[640px]:max-w-[none] max-[640px]:p-[0_calc(var(--safe-r)_+_12px)_calc(var(--safe-b)_+_12px)_calc(var(--safe-l)_+_12px)] max-[640px]:items-stretch max-[640px]:gap-[8px]">
+          <div className="hud__status glass flex items-center gap-[12px] p-[7px_16px_7px_7px] rounded-[16px] min-h-[58px] min-w-[260px] [transition:border-color_250ms_var(--ease-out)] data-[tone=mine]:[border-color:color-mix(in_oklab,_var(--pc)_45%,_transparent)] data-[tone=warn]:[border-color:rgba(240,_165,_92,_0.45)] max-[640px]:min-w-[0] max-[640px]:min-h-[52px]" data-tone={tone}>
             <DiceTile reveal={reveal} rolling={rolling} />
             <AnimatePresence mode="popLayout" initial={false}>
               <motion.span
@@ -431,7 +431,7 @@ export function Game({ room, state, events, eventsVersion, myColor, playerId, ho
                 {status}
               </motion.span>
             </AnimatePresence>
-            {canMove && state.legalMoves.length > 1 && <span className="kbd-hint">Taste 1–4</span>}
+            {canMove && state.legalMoves.length > 1 && <span className="kbd-hint text-[11px] font-[600] text-faint p-[2px_6px] rounded-[6px] [border:1px_solid_var(--line)] whitespace-nowrap max-[640px]:hidden [@media_(hover:_none)]:hidden">Taste 1–4</span>}
           </div>
 
           <AnimatePresence>
@@ -449,7 +449,7 @@ export function Game({ room, state, events, eventsVersion, myColor, playerId, ho
                 transition={SPRING}
               >
                 Würfeln
-                <span className="kbd-hint kbd-hint--on-btn">Leertaste</span>
+                <span className="kbd-hint text-[11px] font-[600] [color:rgba(30,_18,_10,_0.6)] p-[2px_6px] rounded-[6px] [border:1px_solid_var(--line)] whitespace-nowrap max-[640px]:hidden [@media_(hover:_none)]:hidden [border-color:rgba(30,_18,_10,_0.2)]">Leertaste</span>
               </motion.button>
             )}
           </AnimatePresence>
@@ -460,30 +460,30 @@ export function Game({ room, state, events, eventsVersion, myColor, playerId, ho
         <div className="turn-badge" aria-live="polite">
           <div key={badge.key} className="mb" style={{ ['--bc' as string]: badge.color, ['--bms' as string]: `${BADGE_MS}ms` }}>
             {/* four start fields in the players' colours pop out from behind the plaque */}
-            <div className="mb__dots" aria-hidden>
+            <div className="mb__dots absolute [inset:50%_auto_auto_50%] z-[-1]" aria-hidden>
               {Object.values(COLOR_HEX).map((c, i) => (
                 <i key={i} style={{ background: c, ['--a' as string]: `${i * 90 + 45}deg` }} />
               ))}
             </div>
-            <div className="mb__plaque">
-              <span className="mb__piece" aria-hidden>
+            <div className="relative flex flex-col items-center gap-[10px] p-[44px_34px_18px] [border:6px_solid_#8a5a32] rounded-[26px] [background:radial-gradient(circle,_rgba(120,_80,_40,_0.13)_1.4px,_transparent_1.8px)_0_0_/_20px_20px,_linear-gradient(160deg,_#f8ecd0,_#ecd9b2)] [box-shadow:inset_0_0_0_2px_rgba(255,_235,_200,_0.6),_0_6px_0_#5e3b1e,_0_26px_50px_-18px_rgba(0,_0,_0,_0.8),_0_0_60px_-10px_color-mix(in_srgb,_var(--bc)_60%,_transparent)]">
+              <span className="mb__piece absolute top-[-34px] left-[50%] w-[62px] h-[70px] ml-[-31px] grid [place-items:center] [animation:mb-hop_0.75s_cubic-bezier(0.3,_0,_0.3,_1)_0.05s_both]" aria-hidden>
                 {badge.icon === 'die' ? (
                   <svg viewBox="0 0 40 40">
-                    <rect x="4" y="4" width="32" height="32" rx="8" className="mb__die" />
+                    <rect x="4" y="4" width="32" height="32" rx="8" className="[fill:#fffaf0] [stroke:#8a5a32] [stroke-width:3]" />
                     <circle cx="13" cy="13" r="3.3" />
                     <circle cx="20" cy="20" r="3.3" />
                     <circle cx="27" cy="27" r="3.3" />
                   </svg>
                 ) : (
                   <svg viewBox="0 0 32 40">
-                    <ellipse cx="16" cy="37" rx="11" ry="3" className="mb__shadow" />
-                    <path d="M16 3a6.5 6.5 0 0 0-3.6 11.9C9.6 17 8 20.6 7 26c-.6 3 0 5 1.6 6.2C10.5 33.6 13 34 16 34s5.5-.4 7.4-1.8C25 31 25.6 29 25 26c-1-5.4-2.6-9-5.4-11.1A6.5 6.5 0 0 0 16 3Z" className="mb__pawn" />
-                    <ellipse cx="13.5" cy="8" rx="2" ry="1.4" className="mb__shine" />
+                    <ellipse cx="16" cy="37" rx="11" ry="3" className="[fill:rgba(58,_38,_20,_0.25)]" />
+                    <path d="M16 3a6.5 6.5 0 0 0-3.6 11.9C9.6 17 8 20.6 7 26c-.6 3 0 5 1.6 6.2C10.5 33.6 13 34 16 34s5.5-.4 7.4-1.8C25 31 25.6 29 25 26c-1-5.4-2.6-9-5.4-11.1A6.5 6.5 0 0 0 16 3Z" className="[fill:var(--bc)] [stroke:color-mix(in_srgb,_var(--bc)_55%,_#3a2614)] [stroke-width:1.5]" />
+                    <ellipse cx="13.5" cy="8" rx="2" ry="1.4" className="[fill:rgba(255,_255,_255,_0.55)]" />
                   </svg>
                 )}
               </span>
-              <span className="mb__text">{badge.text}</span>
-              {badge.sub && <span className="mb__sub">{badge.sub}</span>}
+              <span className="p-[6px_22px_9px] rounded-[14px] [background:var(--bc)] [color:#fff8ec] [font-family:var(--font-display)] [font-size:clamp(34px,_6vw,_60px)] font-[700] [line-height:1.05] whitespace-nowrap [transform:rotate(-2deg)] [text-shadow:0_2px_0_color-mix(in_srgb,_var(--bc)_55%,_#000)] [box-shadow:0_5px_0_color-mix(in_srgb,_var(--bc)_55%,_#3a2614),_0_14px_26px_-12px_color-mix(in_srgb,_var(--bc)_70%,_transparent)] [animation:mb-plate_0.5s_cubic-bezier(0.34,_1.6,_0.64,_1)_0.12s_both]">{badge.text}</span>
+              {badge.sub && <span className="[color:#3a2614] text-[16px] font-[800] whitespace-nowrap [animation:mb-sub_0.4s_var(--ease-out)_0.25s_both]">{badge.sub}</span>}
             </div>
           </div>
         </div>
@@ -495,7 +495,7 @@ export function Game({ room, state, events, eventsVersion, myColor, playerId, ho
         )}
       </AnimatePresence>
       {state.phase === 'finished' && overlayHidden && (
-        <button className="btn btn--secondary btn--sm show-results" onClick={() => setOverlayHidden(false)}>
+        <button className="btn btn--secondary btn--sm absolute [top:calc(var(--safe-t)_+_64px)] [right:calc(var(--safe-r)_+_16px)] z-[5] max-[640px]:top-[auto] max-[640px]:right-[auto] max-[640px]:left-[50%] max-[640px]:[bottom:calc(var(--safe-b)_+_84px)] max-[640px]:[transform:translateX(-50%)]" onClick={() => setOverlayHidden(false)}>
           Ergebnis anzeigen
         </button>
       )}
@@ -506,7 +506,7 @@ export function Game({ room, state, events, eventsVersion, myColor, playerId, ho
 /** the start roll-off value next to a player's name: '?' still to roll, greyed once out of the running */
 function OpeningRoll({ value, out }: { value?: number; out: boolean }) {
   return (
-    <span className="hud-player__roll" data-out={out || undefined} data-empty={value === undefined || undefined} aria-label={value === undefined ? 'Würfelt noch' : `Gewürfelt: ${value}`}>
+    <span className="grid [place-items:center] [flex:none] w-[26px] h-[26px] rounded-[7px] font-[900] text-[15px] [color:#3a2614] [background:#fffaf0] [box-shadow:inset_0_0_0_2px_color-mix(in_srgb,_var(--pc)_70%,_#8a5a32),_0_2px_0_#8a5a32] [animation:fb-badge-icon_0.45s_cubic-bezier(0.34,_1.6,_0.64,_1)_both] data-[empty]:[color:rgba(58,_38,_20,_0.45)] data-[empty]:[background:rgba(58,_38,_20,_0.06)] data-[empty]:[box-shadow:inset_0_0_0_1.5px_rgba(58,_38,_20,_0.2)] data-[empty]:[animation:none] data-[out]:opacity-[0.4] data-[out]:[filter:grayscale(0.8)] max-[640px]:w-[20px] max-[640px]:h-[20px] max-[640px]:rounded-[5px] max-[640px]:text-[12px]" data-out={out || undefined} data-empty={value === undefined || undefined} aria-label={value === undefined ? 'Würfelt noch' : `Gewürfelt: ${value}`}>
       {value ?? '?'}
     </span>
   );
@@ -515,7 +515,7 @@ function OpeningRoll({ value, out }: { value?: number; out: boolean }) {
 function DiceTile({ reveal, rolling }: { reveal: Reveal | null; rolling: boolean }) {
   return (
     <span
-      className="dice-tile"
+      className="dice-tile [--dc:var(--accent)] grid [place-items:center] w-[44px] h-[44px] [flex:none] rounded-[11px] [background:linear-gradient(180deg,_#fbf5ec,_#e9dccb)] [color:#23170f] text-[24px] font-[800] [font-variant-numeric:tabular-nums] [box-shadow:inset_0_-2px_0_rgba(0,_0,_0,_0.12),_0_0_0_2px_color-mix(in_oklab,_var(--dc)_70%,_transparent),_0_6px_16px_-6px_color-mix(in_oklab,_var(--dc)_80%,_transparent)] [transition:box-shadow_250ms_var(--ease-out)] data-[empty]:[background:var(--surface-hi-2)] data-[empty]:text-faint data-[empty]:[box-shadow:inset_0_0_0_1px_var(--line)] data-[rolling]:[animation:dice-wobble_500ms_var(--ease-in-out)_infinite] max-[640px]:w-[38px] max-[640px]:h-[38px] max-[640px]:text-[21px]"
       data-rolling={rolling || undefined}
       data-empty={!reveal || undefined}
       style={reveal ? { ['--dc' as string]: COLOR_HEX[reveal.color] } : undefined}
@@ -544,7 +544,7 @@ export function LeaveButton({ onLeave, confirm }: { onLeave: () => void; confirm
   return (
     <div className="leave">
       <button
-        className="btn btn--ghost btn--sm glass leave-btn"
+        className="btn btn--ghost btn--sm glass leave-btn rounded-[12px] text-muted data-[armed]:text-danger data-[armed]:[border-color:rgba(240,_122,_106,_0.4)] max-[640px]:w-[40px] max-[640px]:p-[0]"
         data-armed={armed || undefined}
         onClick={() => (!confirm || armed ? onLeave() : setArmed(true))}
         aria-label="Spiel verlassen"
@@ -581,7 +581,7 @@ export function LeaveButton({ onLeave, confirm }: { onLeave: () => void; confirm
 
 function ToastDots({ a, b }: { a: Color; b?: Color }) {
   return (
-    <span className="toast-dots" aria-hidden>
+    <span className="toast-dots inline-flex" aria-hidden>
       <i style={{ background: COLOR_HEX[a] }} />
       {b && <i style={{ background: COLOR_HEX[b] }} />}
     </span>

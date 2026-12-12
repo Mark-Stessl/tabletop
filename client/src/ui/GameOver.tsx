@@ -42,16 +42,16 @@ export function GameOver({ state, myColor, onHome, onViewBoard }: Props) {
         transition={{ duration: 0.25, ease: EASE_OUT }}
       >
         <p className="eyebrow">Spiel beendet</p>
-        <h2 id="gameover-title" className="gameover__title">
+        <h2 id="gameover-title" className="[font-family:var(--font-display)] text-[32px] font-[600] [line-height:1.1] [text-wrap:balance] max-[640px]:text-[26px]">
           {title}
         </h2>
         {myPlace > 0 && <p className="muted">Du bist auf Platz {myPlace + 1}.</p>}
 
-        <div className="podium">
+        <div className="flex items-end justify-center gap-[10px] w-full m-[18px_0_6px]">
           {podium.map((i, order) => {
             const color = ranking[i];
             return (
-              <div key={color} className="podium__col" style={pc(color)} data-me={color === myColor || undefined}>
+              <div key={color} className="podium__col flex flex-col items-center gap-[8px] w-[104px] min-w-[0] max-[640px]:w-[92px]" style={pc(color)} data-me={color === myColor || undefined}>
                 <motion.span
                   className="podium__name truncate"
                   initial={{ opacity: 0, y: 6 }}
@@ -67,7 +67,7 @@ export function GameOver({ state, myColor, onHome, onViewBoard }: Props) {
                   animate={{ scaleY: 1, opacity: 1 }}
                   transition={{ delay: 0.12 + order * 0.06, duration: 0.25, ease: EASE_OUT }}
                 >
-                  <span className="podium__place">{i + 1}</span>
+                  <span className="[font-family:var(--font-display)] text-[30px] font-[700] [color:rgba(20,_12,_8,_0.75)]">{i + 1}</span>
                 </motion.div>
               </div>
             );
@@ -75,7 +75,7 @@ export function GameOver({ state, myColor, onHome, onViewBoard }: Props) {
         </div>
 
         {rest.length > 0 && (
-          <ol className="podium__rest" start={4}>
+          <ol className="podium__rest m-[4px_0_0] p-[0] [list-style-position:inside] text-muted text-[14px]" start={4}>
             {rest.map((c) => (
               <li key={c} style={pc(c)}>
                 <i aria-hidden /> {nameOf(state, c)}
@@ -84,7 +84,7 @@ export function GameOver({ state, myColor, onHome, onViewBoard }: Props) {
           </ol>
         )}
 
-        <div className="gameover__actions">
+        <div className="w-full flex flex-col gap-[6px] mt-[14px]">
           <button className="btn btn--primary btn--lg" onClick={onHome}>
             Zur Startseite
           </button>

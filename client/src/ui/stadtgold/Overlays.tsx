@@ -156,7 +156,7 @@ export function SgGameOver({
         transition={{ duration: 0.25, ease: EASE_OUT }}
       >
         <p className="eyebrow">{ev?.reason === 'timeLimit' ? 'Zeit abgelaufen' : 'Spiel beendet'}</p>
-        <h2 id="sg-over-title" className="gameover__title">
+        <h2 id="sg-over-title" className="[font-family:var(--font-display)] text-[32px] font-[600] [line-height:1.1] [text-wrap:balance] max-[640px]:text-[26px]">
           {title}
         </h2>
         <ol className="sg-rank">
@@ -181,7 +181,7 @@ export function SgGameOver({
             );
           })}
         </ol>
-        <div className="gameover__actions">
+        <div className="w-full flex flex-col gap-[6px] mt-[14px]">
           {isHost && (
             <button className="btn btn--primary btn--lg sg-btn-gold" onClick={onAgain}>
               Nochmal spielen
