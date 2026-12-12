@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import type { stadtgold } from '@tabletop/shared';
-import { EASE_OUT } from '../common';
+import { EASE_IN_OUT } from '../common';
 import { MONEY_CHOICES, money, TIME_LIMIT_CHOICES, TURN_TIMER_CHOICES, AUCTION_TIMER_CHOICES } from './sg';
 
 interface Props {
@@ -119,6 +119,8 @@ function SelectRow({
 /** A dropdown in the town-hall look (the native option list can't be styled and didn't fit). */
 function Dropdown({ id, value, choices, format, onChange }: { id: string; value: number; choices: number[]; format: (v: number) => string; onChange: (v: number) => void }) {
   const [open, setOpen] = useState(false);
+  // not enough room below the button (short window, panel at the bottom): open upwards
+  const [up, setUp] = useState(false);
   const [hi, setHi] = useState(() => Math.max(0, choices.indexOf(value)));
   const wrap = useRef<HTMLDivElement>(null);
   const btn = useRef<HTMLButtonElement>(null);
@@ -163,7 +165,10 @@ function Dropdown({ id, value, choices, format, onChange }: { id: string; value:
         aria-haspopup="listbox"
         aria-expanded={open}
         data-open={open || undefined}
-        onClick={() => setOpen((o) => !o)}
+        onClick={() => {
+          if (!open && btn.current) setUp(window.innerHeight - btn.current.getBoundingClientRect().bottom < Math.min(260, choices.length * 38 + 14) + 16);
+          setOpen((o) => !o);
+        }}
       >
         <span>{format(value)}</span>
         <svg viewBox="0 0 24 24" aria-hidden>
@@ -173,13 +178,13 @@ function Dropdown({ id, value, choices, format, onChange }: { id: string; value:
       <AnimatePresence>
         {open && (
           <motion.ul
-            className="sg-dd__list"
+            className={'sg-dd__list' + (up ? ' !top-auto bottom-[calc(100%_+_6px)] [transform-origin:bottom_right]' : '')}
             role="listbox"
             aria-labelledby={id}
-            initial={{ opacity: 0, y: -6, scale: 0.97 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: -4, scale: 0.98, transition: { duration: 0.1 } }}
-            transition={{ duration: 0.16, ease: EASE_OUT }}
+            initial={{ opacity: 0, clipPath: up ? 'inset(100% 0 0 0)' : 'inset(0 0 100% 0)' }}
+            animate={{ opacity: 1, clipPath: up ? 'inset(0% 0 0 0)' : 'inset(0 0 0% 0)', transitionEnd: { clipPath: 'none' } }}
+            exit={{ opacity: 0, clipPath: up ? 'inset(100% 0 0 0)' : 'inset(0 0 100% 0)', transition: { duration: 0.28, ease: EASE_IN_OUT } }}
+            transition={{ clipPath: { duration: 0.45, ease: EASE_IN_OUT }, opacity: { duration: 0.35, ease: 'easeOut' } }}
           >
             {choices.map((c, i) => (
               <li

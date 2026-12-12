@@ -1,6 +1,6 @@
 # Patch notes
 
-- `v1.41.0` · 2026-12-12 · Mehr Feinschliff: Startseite: "ohne Aufräumen." glänzt dezent in Gold; Stadtgold-Lobby: Raumcode-Schilder springen nacheinander ein, Platzzähler (z. B. 2 / 8) rollt beim Beitreten, Link-Knopf zeigt nach dem Kopieren ein Häkchen, "Spiel starten" glänzt, sobald alle bereit sind; Spielregeln klappen sanft auf, die Einstellung "Animationen" und der Hinweis "alle haben eine Figur" sind weg, das X zum Entfernen von Bots ist größer
+- `v1.41.0` · 2026-12-12 · Mehr Feinschliff: Startseite: "ohne Aufräumen." glänzt dezent in Gold; Stadtgold-Lobby: Raumcode-Schilder springen nacheinander ein, Platzzähler (z. B. 2 / 8) rollt beim Beitreten, Link-Knopf zeigt nach dem Kopieren ein Häkchen, "Spiel starten" glänzt, sobald alle bereit sind; Spielregeln klappen sanft auf, die Einstellung "Animationen" und der Hinweis "alle haben eine Figur" sind weg, das X zum Entfernen von Bots sitzt jetzt goldig ganz rechts im Namensschild; Auswahllisten in den Regeln öffnen sanft und nach oben, wenn unten kein Platz ist
 
 - `v1.40.2` · 2026-12-12 · Orakel: Während die Punkte verteilt werden, steht nicht mehr "Gleich bist du dran"; Host-Anzeige ("Du bist Host"): goldener, plastischer und mit hartem Schatten unten, steht mehr heraus; Rotschopf: Rucksack entfernt; Wanderer: Hut war von außen durchsichtig, ist jetzt wieder massiv
 
