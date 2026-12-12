@@ -111,7 +111,7 @@ export function FbLobby({ room, seats, mode, onMode, playerId, isHost, hostTab, 
               </motion.span>
             ))}
           </div>
-          <button className="fbl__copy inline-flex items-center justify-center gap-[6px] rounded-[12px] [border:2px_solid_#ffd23a] [background:#1b1d2e] [color:#ffd23a] font-[900] cursor-pointer [box-shadow:0_3px_0_#a8841a,_0_10px_16px_-10px_rgba(0,_0,_0,_0.7)] [transition:transform_0.15s_var(--ease-out),_background-color_0.15s,_color_0.15s] hover:[background:#ffd23a] hover:[color:#1b1d2e] active:[transform:translateY(2px)] active:[box-shadow:0_1px_0_#a8841a] p-[7px_16px] text-[13px]" onClick={copyLink}>
+          <button className="fbl__copy inline-flex items-center justify-center gap-[6px] rounded-[12px] [border:1.5px_solid_rgba(255,_210,_58,_0.7)] [background:rgba(255,_210,_58,_0.14)] [color:#ffd23a] font-[800] cursor-pointer [transition:transform_0.15s_var(--ease-out),_background-color_0.15s,_color_0.15s] hover:[background:#ffd23a] hover:[color:#2a1c00] active:[transform:scale(0.95)] p-[7px_16px] text-[13px]" onClick={copyLink}>
             <span className="relative inline-grid size-[15px] [place-items:center]">
               <AnimatePresence initial={false} mode="popLayout">
                 <motion.span
@@ -228,8 +228,8 @@ export function FbLobby({ room, seats, mode, onMode, playerId, isHost, hostTab, 
                       </span>
                       <span className="[flex:1] min-w-[0] whitespace-nowrap overflow-hidden [text-overflow:ellipsis] text-[13px] font-[700]">Freier Platz</span>
                       {isHost && color === firstEmpty && (
-                        <button className="inline-flex items-center justify-center gap-[6px] rounded-[12px] [border:2px_solid_#ffd23a] [background:#1b1d2e] [color:#ffd23a] font-[900] cursor-pointer [box-shadow:0_3px_0_#a8841a,_0_10px_16px_-10px_rgba(0,_0,_0,_0.7)] [transition:transform_0.15s_var(--ease-out),_background-color_0.15s,_color_0.15s] hover:[background:#ffd23a] hover:[color:#1b1d2e] active:[transform:translateY(2px)] active:[box-shadow:0_1px_0_#a8841a] p-[5px_12px] text-[13px]" onClick={onAddBot} aria-label="Bot hinzufügen" title="Bot hinzufügen">
-                          <PlusIcon size={14} /> Bot
+                        <button className="inline-flex items-center justify-center gap-[6px] rounded-[10px] [border:1.5px_solid_rgba(255,_210,_58,_0.7)] [background:rgba(255,_210,_58,_0.14)] [color:#ffd23a] font-[800] cursor-pointer [transition:transform_0.15s_var(--ease-out),_background-color_0.15s,_color_0.15s] hover:[background:#ffd23a] hover:[color:#2a1c00] active:[transform:scale(0.95)] p-[2px_9px] text-[12px]" onClick={onAddBot} aria-label="Bot hinzufügen" title="Bot hinzufügen">
+                          <PlusIcon size={12} /> Bot
                         </button>
                       )}
                     </motion.div>
