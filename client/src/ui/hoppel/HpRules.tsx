@@ -26,15 +26,15 @@ export function HpRules({ onClose }: { onClose: () => void }) {
         transition={{ duration: 0.3, ease: EASE_OUT }}
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="hp-stump__top">
-        <button className="icon-btn hp-rules__x" onClick={onClose} aria-label="Schließen">
+        <div className="relative z-[1] max-h-[calc(100dvh_-_100px)] overflow-auto p-[26px_28px_20px] [border:11px_solid_transparent] rounded-[46px] [background:var(--hp-rings)_padding-box,_var(--hp-barkface)_border-box] [box-shadow:inset_0_0_0_4px_#eab676,_inset_0_0_0_6px_#b8743c,_inset_0_0_34px_12px_rgba(160,_90,_30,_0.14)] [color:#4a2611]">
+        <button className="icon-btn hp-rules__x absolute top-[14px] right-[14px] [color:#4a3a32]" onClick={onClose} aria-label="Schließen">
           <XIcon />
         </button>
-        <h2 className="hp-rules__title">So spielt man Hoppelstumpf</h2>
-        <ul className="hp-rules__list">
+        <h2 className="hp-rules__title m-[0_0_14px] [font:900_22px/1.2_system-ui,_sans-serif]">So spielt man Hoppelstumpf</h2>
+        <ul className="hp-rules__list grid gap-[12px] m-[0] p-[0] [list-style:none]">
           {RULES.map((r) => (
             <li key={r.title}>
-              {r.card ? <img src={cardUrl(r.card)} alt="" className="hp-rules__card" /> : <span className="hp-rules__dot" aria-hidden />}
+              {r.card ? <img src={cardUrl(r.card)} alt="" className="w-[48px] rounded-[5px] [box-shadow:0_4px_10px_-4px_rgba(0,_0,_0,_0.4)]" /> : <span className="hp-rules__dot [justify-self:center] w-[16px] h-[16px] mt-[3px] rounded-[50%] [background:#e8b43a] [box-shadow:0_0_0_4px_rgba(232,_180,_58,_0.25)]" aria-hidden />}
               <div>
                 <b>{r.title}</b>
                 <p>{r.text}</p>
@@ -42,7 +42,7 @@ export function HpRules({ onClose }: { onClose: () => void }) {
             </li>
           ))}
         </ul>
-        <p className="hp-rules__keys">Leertaste: Karte ziehen / Eichel drehen · 1–4: Hase wählen · Maus ziehen: Tisch drehen</p>
+        <p className="hp-rules__keys m-[16px_0_0] [color:#8a7466] text-[12px] font-[700]">Leertaste: Karte ziehen / Eichel drehen · 1–4: Hase wählen · Maus ziehen: Tisch drehen</p>
         </div>
         <StumpSide />
       </motion.div>
@@ -53,7 +53,7 @@ export function HpRules({ onClose }: { onClose: () => void }) {
 /** the bark side of the stump under the cut top, with roots and a bit of moss */
 export function StumpSide() {
   return (
-    <div className="hp-stump__side" aria-hidden>
+    <div className="hp-stump__side relative h-[62px] m-[-32px_18px_0]" aria-hidden>
       <svg viewBox="0 0 400 60" preserveAspectRatio="none">
         <path d="M0 0h400v30c-6 8-18 12-30 14 10 6 22 9 30 14H0c8-5 20-8 30-14-12-2-24-6-30-14z" fill="#6e3517" />
         <path d="M60 0v44M110 0v52M170 0v40M230 0v50M290 0v42M345 0v48" stroke="#4f260f" strokeWidth="5" strokeLinecap="round" opacity=".55" />
