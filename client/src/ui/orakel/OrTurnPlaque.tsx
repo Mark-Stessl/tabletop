@@ -55,7 +55,7 @@ export function OrTurnPlaque({ who, mine, soon, hint, turnKey }: Props) {
   const key = mine ? 'mine' : soon ? 'soon' : (who?.id ?? 'none');
 
   return (
-    <div className="or-plaque-wrap" aria-live="polite">
+    <div className="absolute top-[0] left-[50%] z-[14] [translate:-50%_0] grid [justify-items:center] pointer-events-none max-[760px]:[top:calc(var(--safe-t)_+_116px)] max-[760px]:left-[50%] max-[760px]:right-[auto] max-[760px]:[translate:-50%_0] max-[760px]:[justify-items:center] max-[760px]:[overflow:clip] max-[760px]:p-[0_30px_30px] max-[760px]:w-[max-content] max-[760px]:max-w-[100vw]" aria-live="polite">
       <AnimatePresence mode="wait">
         {show && (
           <motion.div
@@ -70,12 +70,12 @@ export function OrTurnPlaque({ who, mine, soon, hint, turnKey }: Props) {
             transition={{ type: 'spring', duration: 0.75, bounce: 0.4, rotate: { duration: 1.1 } }}
             role="status"
           >
-            <span className="or-plaque__chain or-plaque__chain--l" aria-hidden />
-            <span className="or-plaque__chain or-plaque__chain--r" aria-hidden />
+            <span className="absolute top-[-40px] [bottom:calc(100%_-_var(--safe-t)_-_30px)] w-[4px] [background:repeating-linear-gradient(180deg,_#f6dc98_0_5px,_#9c7330_5px_6px,_#e9c77b_6px_10px,_transparent_10px_11px)] [filter:drop-shadow(0_2px_2px_rgba(0,_0,_0,_0.6))] max-[760px]:top-[-10px] max-[760px]:bottom-[calc(100%_-_14px)] left-[26%]" aria-hidden />
+            <span className="absolute top-[-40px] [bottom:calc(100%_-_var(--safe-t)_-_30px)] w-[4px] [background:repeating-linear-gradient(180deg,_#f6dc98_0_5px,_#9c7330_5px_6px,_#e9c77b_6px_10px,_transparent_10px_11px)] [filter:drop-shadow(0_2px_2px_rgba(0,_0,_0,_0.6))] max-[760px]:top-[-10px] max-[760px]:bottom-[calc(100%_-_14px)] right-[26%]" aria-hidden />
             <motion.div layout className="or-plaque__body" transition={{ layout: { type: 'spring', duration: 0.6, bounce: 0.25 } }}>
               <motion.span layout className="or-plaque__medal" aria-hidden>
-                {mine && <span className="or-plaque__rays" />}
-                <svg viewBox="0 0 100 100" className="or-plaque__ring">
+                {mine && <span className="absolute [inset:-40px] rounded-[50%] [background:repeating-conic-gradient(from_0deg,_color-mix(in_srgb,_var(--pc)_40%,_transparent)_0_5deg,_transparent_5deg_22deg)] [-webkit-mask:radial-gradient(circle,_#000_25%,_transparent_68%)] [mask:radial-gradient(circle,_#000_25%,_transparent_68%)] [animation:or-spin_14s_linear_infinite] pointer-events-none motion-reduce:[animation:none]" />}
+                <svg viewBox="0 0 100 100" className="or-plaque__ring absolute [inset:-6px] w-[calc(100%_+_12px)] h-[calc(100%_+_12px)] overflow-visible [fill:#f6dc98] [stroke:rgba(246,_220,_152,_0.55)] [stroke-width:0.8]">
                   <circle cx="50" cy="50" r="47" />
                   {LINES.map(([a, b], i) => (
                     <motion.line
@@ -93,7 +93,7 @@ export function OrTurnPlaque({ who, mine, soon, hint, turnKey }: Props) {
                     <motion.circle key={i} cx={x} cy={y} r={i % 3 === 0 ? 2.2 : 1.4} initial={{ scale: 0 }} animate={{ scale: 1 }} transition={{ delay: 0.25 + i * 0.04 }} />
                   ))}
                 </svg>
-                <span className="or-plaque__sign">
+                <span className="relative w-[52%] h-[52%] [color:var(--pc)] [filter:drop-shadow(0_0_6px_var(--pc))]">
                   <SignIcon sign={sign} />
                 </span>
               </motion.span>

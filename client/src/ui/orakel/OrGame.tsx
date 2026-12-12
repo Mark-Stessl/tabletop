@@ -141,10 +141,10 @@ export function OrGame({ or, error, myId, isHost, hostTab, onAction, onAgain, on
   const dealerP = v.phase === 'gameOver' ? null : v.players[v.dealer];
 
   return (
-    <div className="or-game" data-my-turn={canAct || undefined} style={{ ['--me' as string]: me ? SIGN_COLOR[me.sign] : '#e9c77b' }}>
-      <div className="or-turnglow" aria-hidden />
+    <div className="or-game fixed inset-0 overflow-hidden [color:#e6ecff] [--glass:linear-gradient(180deg,_rgba(52,_44,_120,_0.34),_rgba(12,_10,_36,_0.58))] [--glass-line:rgba(233,_199,_123,_0.26)] [--glass-shadow:inset_0_1px_0_rgba(255,_255,_255,_0.1),_0_24px_60px_-28px_rgba(0,_0,_0,_0.9)]" data-my-turn={canAct || undefined} style={{ ['--me' as string]: me ? SIGN_COLOR[me.sign] : '#e9c77b' }}>
+      <div className="or-turnglow absolute inset-0 z-[7] pointer-events-none opacity-[0] [box-shadow:inset_0_0_56px_-16px_color-mix(in_srgb,_var(--me)_60%,_transparent)] [transition:opacity_0.5s_ease]" aria-hidden />
       {/* slow stardust over the room and gold filigree in the corners */}
-      <div className="or-dust" aria-hidden>
+      <div className="or-dust absolute inset-0 z-[1] overflow-hidden pointer-events-none" aria-hidden>
         <i />
         <i />
       </div>
@@ -159,7 +159,7 @@ export function OrGame({ or, error, myId, isHost, hostTab, onAction, onAgain, on
           </svg>
         ))}
       </div>
-      <div className="or-game__scene">
+      <div className="absolute inset-0">
         <SceneBoundary fallback={<div className="scene-fallback">3D-Ansicht nicht verfügbar</div>}>
           <Suspense fallback={null}>
             <OrScene
@@ -181,13 +181,13 @@ export function OrGame({ or, error, myId, isHost, hostTab, onAction, onAgain, on
       </div>
 
       {/* ---- top bar ---- */}
-      <header className="or-top">
-        <div className="or-top__start">
-          <button className="or-ghost" onClick={() => setRules(true)}>
+      <header className="or-top absolute [top:calc(var(--safe-t)_+_26px)] [left:calc(var(--safe-l)_+_36px)] [right:calc(var(--safe-r)_+_36px)] z-[10] flex items-center gap-[10px] pointer-events-none max-[760px]:[top:calc(var(--safe-t)_+_16px)] max-[760px]:[left:calc(var(--safe-l)_+_20px)] max-[760px]:[right:calc(var(--safe-r)_+_20px)] max-[360px]:gap-[4px]">
+        <div className="flex items-center gap-[8px] max-[360px]:gap-[4px]">
+          <button className="or-ghost min-h-[34px] p-[0_14px] rounded-[10px] [border:1px_solid_rgba(191,_210,_255,_0.22)] [background:var(--glass)] [color:#dfe7ff] [font:600_13px/1_var(--font-sans)] cursor-pointer [backdrop-filter:blur(18px)_saturate(1.3)] [transition:background_0.18s_ease] hover:[background:rgba(30,_44,_96,_0.75)] [border-color:var(--glass-line)] [box-shadow:var(--glass-shadow)] [-webkit-backdrop-filter:blur(18px)_saturate(1.3)]" onClick={() => setRules(true)}>
             Regeln
           </button>
-          <span className="or-chip">
-            <span className="or-chip__word">Runde </span><NumberFlow value={v.round} /> / {v.rounds}
+          <span className="or-chip inline-flex items-center gap-[6px] h-[32px] p-[0_12px] rounded-[10px] [border:1px_solid_rgba(191,_210,_255,_0.2)] [background:var(--glass)] [backdrop-filter:blur(18px)_saturate(1.3)] [font:600_13px/1_var(--font-sans)] whitespace-nowrap [border-color:var(--glass-line)] [box-shadow:var(--glass-shadow)] [-webkit-backdrop-filter:blur(18px)_saturate(1.3)] max-[760px]:h-[30px] max-[760px]:p-[0_9px] max-[760px]:text-[12px]">
+            <span className="max-[360px]:hidden">Runde </span><NumberFlow value={v.round} /> / {v.rounds}
           </span>
           {/* who dealt: right next to the round */}
           {dealerP && (
@@ -202,10 +202,10 @@ export function OrGame({ or, error, myId, isHost, hostTab, onAction, onAgain, on
                 transition={{ duration: 0.35, ease: EASE_OUT }}
                 title="Der Geber hat gemischt und ausgeteilt und sagt als Letzter an"
               >
-                <span className="or-dealer__sign">
+                <span className="or-dealer__sign relative grid [place-items:center] w-[30px] h-[30px] p-[6px] rounded-[50%] [background:#0c0a24] [box-shadow:0_0_0_1.5px_var(--sc)] before:content-[''] before:absolute before:right-[-7px] before:bottom-[-3px] before:w-[11px] before:h-[15px] before:rounded-[2px] before:[border:1px_solid_#e9c77b] before:[background:#241a4f] before:[rotate:14deg] after:content-[''] after:absolute after:right-[-3px] after:bottom-[-3px] after:w-[11px] after:h-[15px] after:rounded-[2px] after:[border:1px_solid_#e9c77b] after:[background:#241a4f] after:[rotate:-4deg] max-[760px]:w-[24px] max-[760px]:h-[24px] max-[760px]:p-[4px]">
                   <SignIcon sign={dealerP.sign} />
                 </span>
-                <span className="or-dealer__text">
+                <span className="or-dealer__text grid gap-[2px] min-w-[0]">
                   <small>Geber</small>
                   <b className="truncate">{dealerP.id === myId ? 'Du' : dealerP.name}</b>
                 </span>
@@ -213,7 +213,7 @@ export function OrGame({ or, error, myId, isHost, hostTab, onAction, onAgain, on
             </AnimatePresence>
           )}
         </div>
-        <div className="or-top__end">
+        <div className="flex items-center gap-[8px] ml-[auto] max-[360px]:gap-[4px]">
           {hostTab && <HostChip />}
           <SoundToggle />
           <LeaveButton onLeave={onLeave} confirm={v.phase !== 'gameOver'} />
@@ -237,60 +237,60 @@ export function OrGame({ or, error, myId, isHost, hostTab, onAction, onAgain, on
           role="img"
           aria-label={v.trump ? `Trumpf: ${SUIT_LABEL[v.trump as OrSuit]}` : 'Kein Trumpf'}
         >
-          <span className="or-seal__disc">
-            <svg viewBox="0 0 100 100" className="or-seal__ring" aria-hidden>
+          <span className="relative grid [place-items:center] w-[108px] h-[108px] before:content-[''] before:absolute before:[inset:6px] before:rounded-[50%] before:[background:radial-gradient(circle,_color-mix(in_srgb,_var(--tc)_30%,_transparent),_transparent_70%)] before:[filter:blur(6px)] max-[760px]:w-[72px] max-[760px]:h-[72px]">
+            <svg viewBox="0 0 100 100" className="or-seal__ring absolute inset-0 overflow-visible [animation:or-spin_48s_linear_infinite] motion-reduce:[animation:none]" aria-hidden>
               <defs>
                 <path id="or-seal-arc" d="M50 50m-40 0a40 40 0 1 1 80 0a40 40 0 1 1-80 0" />
               </defs>
-              <circle cx="50" cy="50" r="48.5" className="or-seal__rim" />
-              <circle cx="50" cy="50" r="32" className="or-seal__inner" />
+              <circle cx="50" cy="50" r="48.5" className="[fill:rgba(12,_10,_36,_0.62)] [stroke:rgba(233,_199,_123,_0.55)] [stroke-width:1]" />
+              <circle cx="50" cy="50" r="32" className="[fill:none] [stroke:color-mix(in_srgb,_var(--tc)_70%,_transparent)] [stroke-width:0.8] [stroke-dasharray:1.5_3]" />
               <text>
                 <textPath href="#or-seal-arc" textLength="250" lengthAdjust="spacing">
                   TRUMPF ✦ TRUMPF ✦ TRUMPF ✦ TRUMPF ✦
                 </textPath>
               </text>
             </svg>
-            <span className="or-seal__core">
-              {v.trump ? <SuitIcon suit={v.trump as OrSuit} /> : <span className="or-seal__q">{v.phase === 'trump' ? '?' : '–'}</span>}
+            <span className="or-seal__core relative grid [place-items:center] w-[54px] h-[54px] p-[13px] rounded-[50%] [color:var(--tc)] [background:radial-gradient(circle_at_35%_30%,_color-mix(in_srgb,_var(--tc)_42%,_#1c1648),_#0b0920_75%)] [box-shadow:inset_0_2px_5px_rgba(255,_255,_255,_0.18),_0_0_0_1.5px_var(--tc),_0_0_24px_-2px_var(--tc)] max-[760px]:w-[36px] max-[760px]:h-[36px] max-[760px]:p-[8px]">
+              {v.trump ? <SuitIcon suit={v.trump as OrSuit} /> : <span className="[font:800_22px/1_var(--font-display)]">{v.phase === 'trump' ? '?' : '–'}</span>}
             </span>
           </span>
-          <b className="or-seal__name">{v.trump ? SUIT_LABEL[v.trump as OrSuit] : v.phase === 'trump' ? 'wird gewählt' : 'kein Trumpf'}</b>
+          <b className="or-seal__name p-[3px_12px_4px] rounded-[999px] [border:1px_solid_color-mix(in_srgb,_var(--tc)_50%,_transparent)] [background:rgba(12,_10,_36,_0.7)] [color:var(--tc)] [font:800_15px/1.25_var(--font-display)] whitespace-nowrap [text-shadow:0_0_12px_color-mix(in_srgb,_var(--tc)_55%,_transparent)] max-[760px]:p-[2px_8px_3px] max-[760px]:text-[12px]">{v.trump ? SUIT_LABEL[v.trump as OrSuit] : v.phase === 'trump' ? 'wird gewählt' : 'kein Trumpf'}</b>
         </motion.div>
       </AnimatePresence>
 
       {/* ---- score table ---- */}
       <aside className="or-score" aria-label="Punktestand">
         <h2 className="or-score__title">Punktestand</h2>
-        <p className="or-score__sub">
+        <p className="m-[8px_0_6px] text-center [font:700_11px/1_var(--font-sans)] [letter-spacing:0.14em] uppercase [color:rgba(191,_210,_255,_0.7)] max-[760px]:hidden">
           {v.phase === 'bid' || v.phase === 'trump' ? `Ansagen · ${bidSum} von ${v.round}` : `Stich ${Math.min(v.trickNo + (v.trick.length ? 1 : 0), v.round)} / ${v.round}`}
         </p>
-        <div className="or-score__bar" aria-hidden>
+        <div className="or-score__bar h-[3px] m-[0_6px_10px] rounded-[99px] [background:rgba(191,_210,_255,_0.14)] overflow-hidden max-[760px]:hidden" aria-hidden>
           <motion.span animate={{ scaleX: v.round ? (v.phase === 'play' ? v.trickNo / v.round : allBid ? 1 : 0) : 0 }} transition={SPRING} />
         </div>
-        <div className="or-score__head" aria-hidden>
+        <div className="or-score__head grid [grid-template-columns:minmax(0,_1fr)_minmax(96px,_auto)_50px] items-center gap-[4px] p-[0_8px_6px] [font:600_11px/1_var(--font-sans)] [color:rgba(191,_210,_255,_0.6)] max-[760px]:hidden" aria-hidden>
           <span>Spieler</span>
           <span>Stiche / Ansage</span>
           <span>Punkte</span>
         </div>
-        <ul className="or-score__rows">
+        <ul className="[list-style:none] m-[0] p-[0] grid gap-[2px] max-[760px]:flex max-[760px]:gap-[4px] max-[760px]:[overflow-x:auto] max-[760px]:[scrollbar-width:none]">
           {v.players.map((p, i) => {
             const hit = p.bid !== null && p.tricks === p.bid;
             const over = p.bid !== null && p.tricks > p.bid;
             return (
-              <li key={p.id} className="or-score__row" data-current={(!t.busy && i === v.current && v.phase !== 'gameOver') || undefined} data-me={p.id === myId || undefined} style={{ ['--sc' as string]: SIGN_COLOR[p.sign] }}>
-                <span className="or-score__who">
-                  <span className="or-score__sign">
+              <li key={p.id} className="or-score__row grid [grid-template-columns:minmax(0,_1fr)_minmax(96px,_auto)_50px] items-center gap-[4px] p-[8px] rounded-[10px] [transition:background_0.25s_ease,_box-shadow_0.25s_ease] data-[current]:[background:linear-gradient(90deg,_color-mix(in_srgb,_var(--sc)_26%,_transparent),_transparent)] data-[current]:[box-shadow:inset_3px_0_0_var(--sc)] max-[760px]:[flex:1_0_0] max-[760px]:min-w-[76px] max-[760px]:[grid-template-columns:auto_auto] max-[760px]:[grid-template-areas:'who_who'_'num_pts'] max-[760px]:gap-[2px_6px] max-[760px]:p-[6px]" data-current={(!t.busy && i === v.current && v.phase !== 'gameOver') || undefined} data-me={p.id === myId || undefined} style={{ ['--sc' as string]: SIGN_COLOR[p.sign] }}>
+                <span className="flex items-center gap-[8px] min-w-[0] max-[760px]:[grid-area:who] max-[760px]:gap-[5px]">
+                  <span className="or-score__sign [flex:none] grid [place-items:center] w-[26px] h-[26px] p-[4px] rounded-[50%] [background:rgba(6,_10,_28,_0.8)] [box-shadow:0_0_0_1px_var(--sc)] max-[760px]:w-[20px] max-[760px]:h-[20px] max-[760px]:p-[3px]">
                     <SignIcon sign={p.sign} />
                   </span>
-                  <span className="or-score__name">
+                  <span className="or-score__name grid min-w-[0] [font:600_13px/1.2_var(--font-sans)] max-[760px]:text-[11px]">
                     <span className="truncate">{p.id === myId ? 'Du' : p.name}</span>
                     {i === v.dealer && <em className="or-score__dealer">Geber</em>}
                   </span>
                 </span>
-                <span className="or-score__stars" data-state={p.bid === null ? undefined : over ? 'over' : hit ? 'hit' : 'under'} aria-label={p.bid === null ? 'noch keine Ansage' : `${p.tricks} von ${p.bid} Stichen`}>
+                <span className="or-score__stars flex items-center justify-center gap-[6px] min-h-[22px] max-[760px]:[grid-area:num] max-[760px]:justify-start max-[760px]:gap-[4px]" data-state={p.bid === null ? undefined : over ? 'over' : hit ? 'hit' : 'under'} aria-label={p.bid === null ? 'noch keine Ansage' : `${p.tricks} von ${p.bid} Stichen`}>
                   <BidStars bid={p.bid} tricks={p.tricks} asking={v.phase === 'bid' && i === v.current && !t.busy} />
                 </span>
-                <span className="or-score__pts">
+                <span className="text-center [font:600_14px/1_var(--font-sans)] [font-variant-numeric:tabular-nums] font-[800] [color:#f6e7c1] max-[760px]:text-[12px] max-[760px]:text-left">
                   <NumberFlow value={p.score} />
                 </span>
               </li>
@@ -300,14 +300,14 @@ export function OrGame({ or, error, myId, isHost, hostTab, onAction, onAgain, on
       </aside>
 
       {/* ---- turn panel: status + bid / trump choice ---- */}
-      <section className="or-turn" data-mine={canAct || soonMine || undefined}>
+      <section className="or-turn absolute left-[50%] [bottom:calc(var(--safe-b)_+_176px)] z-[8] [transform:translateX(-50%)] grid [justify-items:center] gap-[10px] w-[min(560px,_calc(100vw_-_24px))] pointer-events-none max-[760px]:[bottom:calc(var(--safe-b)_+_128px)]" data-mine={canAct || soonMine || undefined}>
         {/* on my bid the card below says it all */}
-        {!(canAct && v.phase === 'bid') && <p className="or-turn__status">{status}</p>}
+        {!(canAct && v.phase === 'bid') && <p className="or-turn__status m-[0] p-[10px_26px_11px] rounded-[16px] [border:1px_solid_rgba(246,_220,_152,_0.55)] [background:var(--glass)] [backdrop-filter:blur(18px)_saturate(1.3)] [font:700_17px/1.2_var(--font-display)] text-center [transition:border-color_0.25s_ease,_box-shadow_0.25s_ease] [border-color:var(--glass-line)] [box-shadow:var(--glass-shadow),_0_0_0_3px_rgba(233,_199,_123,_0.08)] [-webkit-backdrop-filter:blur(18px)_saturate(1.3)] relative [color:#f6e7c1] [letter-spacing:0.01em] [text-shadow:0_1px_8px_rgba(0,_0,_0,_0.6)] before:[content:'✦'] before:absolute before:top-[50%] before:[translate:0_-50%] before:[color:#e9c77b] before:text-[9px] before:opacity-[0.8] after:[content:'✦'] after:absolute after:top-[50%] after:[translate:0_-50%] after:[color:#e9c77b] after:text-[9px] after:opacity-[0.8] before:left-[10px] after:right-[10px]">{status}</p>}
         <AnimatePresence initial={false}>
           {canAct && v.phase === 'bid' && (
             <motion.div key="bid" className="or-ask" initial={{ opacity: 0, y: 16, scale: 0.96 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: 8 }} transition={{ type: 'spring', duration: 0.5, bounce: 0.25 }}>
               <h3 className="or-ask__title">Sag deine Stiche an</h3>
-              <p className="or-ask__info">
+              <p className="or-ask__info m-[0_0_6px] [color:rgba(226,_230,_255,_0.78)] [font:600_13px/1.2_var(--font-sans)]">
                 {v.round} Karte{v.round === 1 ? '' : 'n'} · bisher angesagt: {bidSum}
                 {v.minBid > 0 && <b> · mindestens {v.minBid}</b>}
               </p>
@@ -360,7 +360,7 @@ export function OrGame({ or, error, myId, isHost, hostTab, onAction, onAgain, on
 
       {/* ---- my hand ---- */}
       {me && (
-        <div className="or-hand" aria-label="Deine Karten" data-live={(canAct && v.phase === 'play') || undefined}>
+        <div className="or-hand absolute left-[50%] [bottom:calc(var(--safe-b)_+_14px)] z-[8] [transform:translateX(-50%)] flex justify-center w-[min(900px,_calc(100vw_-_24px))] h-[150px] pointer-events-none max-[760px]:h-[116px]" aria-label="Deine Karten" data-live={(canAct && v.phase === 'play') || undefined}>
           <AnimatePresence initial={false}>
             {Array.from({ length: hidden }, (_, i) => {
               const ok = playable.has(orakel.BLIND_CARD);
@@ -432,13 +432,13 @@ export function OrGame({ or, error, myId, isHost, hostTab, onAction, onAgain, on
             role="status"
           >
             {banner.sign && (
-              <span className="or-banner__sigil" aria-hidden>
-                <span className="or-banner__rays" />
+              <span className="relative grid [place-items:center] w-[68px] h-[68px] p-[15px] rounded-[50%] [color:var(--bc)] [background:radial-gradient(circle,_color-mix(in_srgb,_var(--bc)_28%,_#0c0a24),_#0c0a24_72%)] [box-shadow:0_0_0_2px_var(--bc),_0_0_40px_-2px_var(--bc)] max-[760px]:w-[54px] max-[760px]:h-[54px] max-[760px]:p-[12px]" aria-hidden>
+                <span className="absolute [inset:-34px] z-[-1] rounded-[50%] [background:repeating-conic-gradient(from_0deg,_color-mix(in_srgb,_var(--bc)_45%,_transparent)_0_6deg,_transparent_6deg_24deg)] [-webkit-mask:radial-gradient(circle,_#000_30%,_transparent_70%)] [mask:radial-gradient(circle,_#000_30%,_transparent_70%)] [animation:or-spin_12s_linear_infinite] motion-reduce:[animation:none]" />
                 <SignIcon sign={banner.sign} />
               </span>
             )}
-            <span className="or-banner__text">{banner.text}</span>
-            {banner.sub && <span className="or-banner__sub">{banner.sub}</span>}
+            <span className="or-banner__text [font:800_26px/1.1_var(--font-display)] [color:var(--bc)] max-[760px]:text-[21px]">{banner.text}</span>
+            {banner.sub && <span className="or-banner__sub [font:600_13px/1.2_var(--font-sans)] [color:rgba(226,_232,_255,_0.8)]">{banner.sub}</span>}
           </motion.div>
         )}
       </AnimatePresence>
@@ -448,14 +448,14 @@ export function OrGame({ or, error, myId, isHost, hostTab, onAction, onAgain, on
         {t.scored && v.phase !== 'gameOver' && (
           <motion.div key={`sc-${t.scored.round}`} className="or-round" initial={{ opacity: 0, scale: 0.96 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.98 }} transition={{ duration: 0.3, ease: EASE_OUT }}>
             <h3 className="or-round__title">Runde {t.scored.round}</h3>
-            <ul className="or-round__rows">
+            <ul className="or-round__rows [list-style:none] m-[0] p-[0] grid gap-[4px]">
               {t.scored.results.map((r, i) => {
                 const p = v.players.find((x) => x.id === r.player);
                 return (
                   <motion.li key={r.player} initial={{ opacity: 0, x: -8 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 0.1 + i * 0.07 }} style={{ ['--sc' as string]: p ? SIGN_COLOR[p.sign] : '#fff' }}>
-                    <span className="or-round__sign">{p && <SignIcon sign={p.sign} />}</span>
+                    <span className="w-[22px] h-[22px]">{p && <SignIcon sign={p.sign} />}</span>
                     <span className="truncate">{r.player === myId ? 'Du' : p?.name}</span>
-                    <span className="or-round__bid">
+                    <span className="[color:rgba(191,_210,_255,_0.7)] [font-variant-numeric:tabular-nums]">
                       {r.tricks} / {r.bid}
                     </span>
                     <b data-plus={r.delta > 0 || undefined}>{r.delta > 0 ? `+${r.delta}` : r.delta}</b>
@@ -472,15 +472,15 @@ export function OrGame({ or, error, myId, isHost, hostTab, onAction, onAgain, on
         {v.phase === 'gameOver' && !t.busy && (
           <motion.div key="over" className="or-over" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
             <motion.div className="or-over__card" initial={{ y: 20, scale: 0.95 }} animate={{ y: 0, scale: 1 }} transition={{ type: 'spring', duration: 0.6, bounce: 0.3 }}>
-              <span className="or-over__orb" aria-hidden>
+              <span className="grid [place-items:center] w-[64px] h-[64px] rounded-[50%] [color:#9cc8ff] [background:radial-gradient(circle_at_40%_35%,_#23408a,_#0b1230)] [box-shadow:0_0_40px_-6px_rgba(90,_150,_255,_0.8)]" aria-hidden>
                 <OrakelOrb />
               </span>
               <h2 className="or-over__title">{v.winners.includes(myId ?? '') ? (v.winners.length > 1 ? 'Geteilter Sieg!' : 'Du gewinnst!') : `${standings[0]?.name} gewinnt`}</h2>
-              <ol className="or-over__list">
+              <ol className="or-over__list [list-style:none] w-full m-[0] p-[0] grid gap-[4px]">
                 {standings.map((p, i) => (
                   <li key={p.id} style={{ ['--sc' as string]: SIGN_COLOR[p.sign] }} data-win={v.winners.includes(p.id) || undefined}>
-                    <span className="or-over__place">{i + 1}.</span>
-                    <span className="or-score__sign">
+                    <span className="w-[18px] [color:rgba(191,_210,_255,_0.6)]">{i + 1}.</span>
+                    <span className="or-score__sign [flex:none] grid [place-items:center] w-[26px] h-[26px] p-[4px] rounded-[50%] [background:rgba(6,_10,_28,_0.8)] [box-shadow:0_0_0_1px_var(--sc)] max-[760px]:w-[20px] max-[760px]:h-[20px] max-[760px]:p-[3px]">
                       <SignIcon sign={p.sign} />
                     </span>
                     <span className="truncate">{p.id === myId ? 'Du' : p.name}</span>
@@ -489,7 +489,7 @@ export function OrGame({ or, error, myId, isHost, hostTab, onAction, onAgain, on
                   </li>
                 ))}
               </ol>
-              <div className="or-over__actions">
+              <div className="flex flex-wrap justify-center items-center gap-[10px]">
                 {isHost ? (
                   <button className="or-pill or-pill--go" onClick={onAgain}>
                     Nochmal spielen
@@ -497,7 +497,7 @@ export function OrGame({ or, error, myId, isHost, hostTab, onAction, onAgain, on
                 ) : (
                   <p className="orl__hint">Warten auf den Host …</p>
                 )}
-                <button className="or-ghost" onClick={onLeave}>
+                <button className="or-ghost min-h-[34px] p-[0_14px] rounded-[10px] [border:1px_solid_rgba(191,_210,_255,_0.22)] [background:var(--glass)] [color:#dfe7ff] [font:600_13px/1_var(--font-sans)] cursor-pointer [backdrop-filter:blur(18px)_saturate(1.3)] [transition:background_0.18s_ease] hover:[background:rgba(30,_44,_96,_0.75)] [border-color:var(--glass-line)] [box-shadow:var(--glass-shadow)] [-webkit-backdrop-filter:blur(18px)_saturate(1.3)]" onClick={onLeave}>
                   Zur Spieleauswahl
                 </button>
               </div>
@@ -513,17 +513,17 @@ export function OrGame({ or, error, myId, isHost, hostTab, onAction, onAgain, on
 
 /** a player's bid as stars: gold for each trick taken, hollow for the ones still missing, red past the bid */
 function BidStars({ bid, tricks, asking }: { bid: number | null; tricks: number; asking: boolean }) {
-  if (bid === null) return asking ? <span className="or-stars__asking">sagt an …</span> : <span className="or-stars__none">–</span>;
+  if (bid === null) return asking ? <span className="or-stars__asking">sagt an …</span> : <span className="[color:rgba(214,_224,_255,_0.35)]">–</span>;
   const n = Math.max(bid, tricks);
   const count = (
-    <span className="or-stars__count">
+    <span className="or-stars__count [font:700_12px/1_var(--font-sans)] [font-variant-numeric:tabular-nums] [color:rgba(214,_224,_255,_0.7)] max-[760px]:text-[10.5px]">
       <NumberFlow value={tricks} />/{bid}
     </span>
   );
   if (bid === 0 && tricks === 0) {
     return (
       <>
-        <span className="or-stars__zero" title="0 Stiche angesagt" />
+        <span className="w-[14px] h-[14px] rounded-[50%] [border:1.6px_dashed_rgba(246,_220,_152,_0.7)]" title="0 Stiche angesagt" />
         {count}
       </>
     );
@@ -531,7 +531,7 @@ function BidStars({ bid, tricks, asking }: { bid: number | null; tricks: number;
   if (n > 8) return count;
   return (
     <>
-      <span className="or-stars">
+      <span className="or-stars flex flex-wrap justify-center gap-[1px] max-w-[76px] max-[760px]:max-w-[52px]">
         {Array.from({ length: n }, (_, k) => {
           const state = k >= bid ? 'over' : k < tricks ? 'won' : 'open';
           return (
@@ -566,13 +566,13 @@ function OrRules({ onClose }: { onClose: () => void }) {
   return (
     <motion.div className="or-rules" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={onClose}>
       <motion.div className="or-rules__card" initial={{ y: 16, scale: 0.97 }} animate={{ y: 0, scale: 1 }} exit={{ y: 10, opacity: 0 }} transition={{ duration: 0.25, ease: EASE_OUT }} onClick={(e) => e.stopPropagation()} role="dialog" aria-label="Spielregeln">
-        <button className="orr__close" onClick={onClose} aria-label="Regeln schließen" title="Schließen">
+        <button className="sticky top-[0] z-[3] [justify-self:end] grid [place-items:center] w-[36px] h-[36px] m-[-10px_-6px_-36px_0] rounded-[50%] [border:1px_solid_rgba(233,_199,_123,_0.45)] [background:rgba(12,_10,_36,_0.85)] [color:#f2dfae] cursor-pointer [-webkit-backdrop-filter:blur(8px)] [backdrop-filter:blur(8px)] [transition:transform_0.15s_ease,_border-color_0.15s_ease,_box-shadow_0.15s_ease] hover:[border-color:#f2dfae] hover:[box-shadow:0_0_16px_-4px_rgba(233,_199,_123,_0.8)] hover:[transform:rotate(90deg)] active:[transform:scale(0.92)] max-[640px]:w-[32px] max-[640px]:h-[32px] max-[640px]:m-[-6px_-2px_-32px_0]" onClick={onClose} aria-label="Regeln schließen" title="Schließen">
           <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden>
             <path d="M6 6l12 12M18 6L6 18" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" />
           </svg>
         </button>
-        <header className="orr__head">
-          <span className="orr__orb" aria-hidden>
+        <header className="orr__head grid [justify-items:center] gap-[6px] text-center">
+          <span className="grid [place-items:center] w-[52px] h-[52px] rounded-[50%] [color:#9cc8ff] [background:radial-gradient(circle_at_40%_35%,_#23408a,_#0b1230)] [box-shadow:0_0_0_1px_rgba(233,_199,_123,_0.5),_0_0_30px_-4px_rgba(90,_150,_255,_0.7)]" aria-hidden>
             <OrakelOrb />
           </span>
           <h2>So spielst du Orakel</h2>
@@ -581,7 +581,7 @@ function OrRules({ onClose }: { onClose: () => void }) {
 
         <section className="orr__sec">
           <h3>Das Deck · 60 Karten</h3>
-          <div className="orr__cards">
+          <div className="flex justify-center gap-[6px] p-[6px_0_2px] max-[640px]:gap-[4px]">
             {RULE_CARDS.map((c, i) => (
               <motion.span key={c.id} className="orr__mini" initial={{ opacity: 0, y: 10, rotate: 0 }} animate={{ opacity: 1, y: 0, rotate: (i - 2.5) * 3 }} transition={{ delay: 0.1 + i * 0.05 }}>
                 <OrCard card={c} small />
@@ -595,10 +595,10 @@ function OrRules({ onClose }: { onClose: () => void }) {
 
         <section className="orr__sec">
           <h3>Eine Runde</h3>
-          <ol className="orr__steps">
+          <ol className="orr__steps [list-style:none] m-[0] p-[0] grid gap-[10px]">
             {steps.map(([tag, title, text], i) => (
               <li key={tag}>
-                <span className="orr__num">{i + 1}</span>
+                <span className="grid [place-items:center] w-[32px] h-[32px] rounded-[50%] [border:1px_solid_rgba(233,_199,_123,_0.6)] [background:rgba(233,_199,_123,_0.1)] [color:#f6dc98] [font:800_16px/1_var(--font-display)]">{i + 1}</span>
                 <div>
                   <small>{tag}</small>
                   <b>{title}</b>
@@ -611,7 +611,7 @@ function OrRules({ onClose }: { onClose: () => void }) {
 
         <section className="orr__sec">
           <h3>Wer holt den Stich?</h3>
-          <ol className="orr__rank">
+          <ol className="orr__rank [list-style:none] m-[0] p-[0] grid gap-[6px]">
             <li>
               <i>1</i>das erste <b>Orakel</b>
             </li>
@@ -627,7 +627,7 @@ function OrRules({ onClose }: { onClose: () => void }) {
 
         <section className="orr__sec">
           <h3>Punkte</h3>
-          <div className="orr__score">
+          <div className="orr__score grid [grid-template-columns:1fr_1fr] gap-[10px] max-[760px]:[grid-template-columns:1fr]">
             <div data-good>
               <b>Genau getroffen</b>
               <span>20 + 10 pro Stich</span>
