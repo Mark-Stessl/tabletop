@@ -1,12 +1,12 @@
 // Farbblitz lobby: room code + invite link, six seats (people or bots), host starts the game.
 
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { toast } from 'sonner';
 import { FB_MAX_PLAYERS, FB_MIN_PLAYERS, FB_SEAT_COLORS, type farbblitz, type FbSeat, type RoomInfo } from '@tabletop/shared';
 import { roomLink } from '../../net/session';
 import { play } from '../../audio/sound';
-import { BotIcon, copyText, CrownIcon, DoorIcon, EASE_OUT, HostChip, LinkIcon, PlusIcon, SPRING, XIcon } from '../common';
+import { BotIcon, CheckIcon, copyText, CrownIcon, DoorIcon, EASE_OUT, HostChip, LinkIcon, PlusIcon, SPRING, XIcon } from '../common';
 
 interface Props {
   room: RoomInfo;
@@ -43,9 +43,19 @@ export function FbLobby({ room, seats, mode, onMode, playerId, isHost, hostTab, 
     seen.current = now;
   }, [ids]);
 
+  const [copied, setCopied] = useState(false);
+  useEffect(() => {
+    if (!copied) return;
+    const t = setTimeout(() => setCopied(false), 1800);
+    return () => clearTimeout(t);
+  }, [copied]);
+
   async function copyLink() {
     const link = roomLink(room.code);
-    if (await copyText(link)) toast.success('Link kopiert', { description: 'Schick ihn an deine Mitspieler.' });
+    if (await copyText(link)) {
+      setCopied(true);
+      toast.success('Link kopiert', { description: 'Schick ihn an deine Mitspieler.' });
+    }
     else toast('Link zum Teilen', { description: link, duration: 10_000 });
   }
 
@@ -102,7 +112,21 @@ export function FbLobby({ room, seats, mode, onMode, playerId, isHost, hostTab, 
             ))}
           </div>
           <button className="fb-pill-btn fbl__copy" onClick={copyLink}>
-            <LinkIcon size={15} /> Einladungslink kopieren
+            <span className="relative inline-grid size-[15px] [place-items:center]">
+              <AnimatePresence initial={false} mode="popLayout">
+                <motion.span
+                  key={copied ? 'ok' : 'link'}
+                  className="inline-grid [place-items:center]"
+                  initial={{ opacity: 0, scale: 0.4, rotate: -30 }}
+                  animate={{ opacity: 1, scale: 1, rotate: 0 }}
+                  exit={{ opacity: 0, scale: 0.4, rotate: 30 }}
+                  transition={{ type: 'spring', stiffness: 500, damping: 26 }}
+                >
+                  {copied ? <CheckIcon size={15} /> : <LinkIcon size={15} />}
+                </motion.span>
+              </AnimatePresence>
+            </span>
+            {copied ? 'Link kopiert' : 'Einladungslink kopieren'}
           </button>
         </div>
 
@@ -220,7 +244,7 @@ export function FbLobby({ room, seats, mode, onMode, playerId, isHost, hostTab, 
           {isHost ? (
             <>
               <motion.button
-                className="fbl__start"
+                className="fbl__start relative overflow-hidden"
                 data-ready={canStart || undefined}
                 disabled={!canStart}
                 whileTap={canStart ? { scale: 0.96 } : undefined}
@@ -233,12 +257,9 @@ export function FbLobby({ room, seats, mode, onMode, playerId, isHost, hostTab, 
                   <path d="M28 4 10 27h12l-4 17 20-25H26Z" />
                 </svg>
                 {harsh ? 'Gnadenlos starten' : 'Spiel starten'}
+                {canStart && <span aria-hidden className="animate-shine pointer-events-none absolute inset-y-0 left-0 w-[34%] [background:linear-gradient(90deg,transparent,rgba(255,_255,_255,_0.5),transparent)]" />}
               </motion.button>
-              <p className="m-[0] text-[13px] [color:rgba(255,_248,_236,_0.7)]">
-                {count < FB_MIN_PLAYERS
-                  ? 'Mindestens 2 Spieler – lade jemanden ein oder füge einen Bot hinzu.'
-                  : `${count} von ${FB_MAX_PLAYERS} Plätzen besetzt.`}
-              </p>
+              {count < FB_MIN_PLAYERS && <p className="m-[0] text-[13px] [color:rgba(255,_248,_236,_0.7)]">Mindestens 2 Spieler – lade jemanden ein oder füge einen Bot hinzu.</p>}
             </>
           ) : (
             <div className="waiting m-[0] text-[13px] [color:rgba(255,_248,_236,_0.7)]!">
