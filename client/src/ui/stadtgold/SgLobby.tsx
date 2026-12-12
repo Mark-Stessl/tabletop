@@ -38,6 +38,8 @@ export function SgLobby({ room, seats, settings, playerId, isHost, hostTab, onPi
   const canStart = isHost && count >= SG_MIN_PLAYERS && missingToken.length === 0;
   const host = seats.find((s) => s.id === room.hostId);
   const [rulesOpen, setRulesOpen] = useState(false);
+  // the panel clips while it grows, then lets the dropdown lists reach out of it
+  const [rulesSettled, setRulesSettled] = useState(false);
 
   // the figure I flipped to, shown at once while the host confirms it
   const [wanted, setWanted] = useState<SgToken | null>(null);
@@ -186,7 +188,7 @@ export function SgLobby({ room, seats, settings, playerId, isHost, hostTab, onPi
           </div>
 
           <div className="flex items-center gap-[10px] flex-wrap">
-            <button className="sgl__btn" aria-expanded={rulesOpen} onClick={() => (play('click'), setRulesOpen((o) => !o))}>
+            <button className="sgl__btn" aria-expanded={rulesOpen} onClick={() => (play('click'), setRulesSettled(false), setRulesOpen((o) => !o))}>
               <span aria-hidden>⚙</span> Spielregeln
               <span className="[transition:transform_0.2s_var(--ease-out)] data-[open]:[transform:rotate(180deg)]" aria-hidden data-open={rulesOpen || undefined}>▾</span>
             </button>
@@ -223,10 +225,11 @@ export function SgLobby({ room, seats, settings, playerId, isHost, hostTab, onPi
               key="rules"
               className="sgl__rules"
               aria-label="Spielregeln"
-              style={{ overflow: 'hidden' }}
+              style={{ overflow: rulesSettled ? 'visible' : 'hidden' }}
+              onAnimationComplete={() => setRulesSettled(true)}
               initial={{ height: 0, opacity: 0 }}
-              animate={{ height: 'auto', opacity: 1, transitionEnd: { overflow: 'visible' } }}
-              exit={{ height: 0, opacity: 0, overflow: 'hidden', transition: { duration: 0.3, ease: EASE_IN_OUT } }}
+              animate={{ height: 'auto', opacity: 1 }}
+              exit={{ height: 0, opacity: 0, transition: { duration: 0.3, ease: EASE_IN_OUT } }}
               transition={{ height: { duration: 0.45, ease: EASE_IN_OUT }, opacity: { duration: 0.35, ease: 'easeOut' } }}
             >
               <div className="mt-[14px] p-[16px_18px] rounded-[16px] [background:rgba(11,_20,_38,_0.55)] [box-shadow:inset_0_0_0_1px_rgba(247,_217,_138,_0.25)]">
