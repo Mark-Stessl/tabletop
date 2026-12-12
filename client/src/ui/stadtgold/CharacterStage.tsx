@@ -89,7 +89,7 @@ export default function CharacterStage({ seats, meId, hostId, preview, onCycle, 
                 {s?.isBot && <BotIcon size={12} />}
                 {s && s.id === hostId && <CrownIcon size={11} />}
                 {s && onRemove && canRemove?.(s.id) && (
-                  <button className="sg-stage__remove absolute right-[5px] top-[50%] [transform:translateY(-50%)] grid [place-items:center] w-[24px] h-[24px] p-[0] [border:1px_solid_rgba(247,_217,_138,_0.45)] rounded-[50%] [background:rgba(247,_217,_138,_0.1)] [color:#f6d675] cursor-pointer pointer-events-auto [transition:background-color_0.15s,_color_0.15s,_border-color_0.15s] hover:[background:#e0ae3a] hover:[color:#2a1c00] hover:[border-color:#e0ae3a] active:[transform:translateY(-50%)_scale(0.92)]" onClick={() => onRemove(s.id)} aria-label={`${s.name} entfernen`} title="Entfernen">
+                  <button className="sg-stage__remove absolute right-[5px] top-[calc(50%_-_1.5px)] [transform:translateY(-50%)] grid [place-items:center] w-[24px] h-[24px] p-[0] [border:1px_solid_rgba(247,_217,_138,_0.45)] rounded-[50%] [background:rgba(247,_217,_138,_0.1)] [color:#f6d675] cursor-pointer pointer-events-auto [transition:background-color_0.15s,_color_0.15s,_border-color_0.15s] hover:[background:#e0ae3a] hover:[color:#2a1c00] hover:[border-color:#e0ae3a] active:[transform:translateY(-50%)_scale(0.92)]" onClick={() => onRemove(s.id)} aria-label={`${s.name} entfernen`} title="Entfernen">
                     <XIcon size={12} />
                   </button>
                 )}

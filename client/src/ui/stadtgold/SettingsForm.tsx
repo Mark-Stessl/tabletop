@@ -166,7 +166,12 @@ function Dropdown({ id, value, choices, format, onChange }: { id: string; value:
         aria-expanded={open}
         data-open={open || undefined}
         onClick={() => {
-          if (!open && btn.current) setUp(window.innerHeight - btn.current.getBoundingClientRect().bottom < Math.min(260, choices.length * 38 + 14) + 16);
+          if (!open && btn.current) {
+            // open towards the side with more room, upwards only if the list doesn't fit below
+            const rect = btn.current.getBoundingClientRect();
+            const below = window.innerHeight - rect.bottom;
+            setUp(below < Math.min(260, choices.length * 42 + 14) + 28 && rect.top > below);
+          }
           setOpen((o) => !o);
         }}
       >
