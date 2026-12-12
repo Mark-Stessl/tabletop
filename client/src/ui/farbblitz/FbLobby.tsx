@@ -111,7 +111,7 @@ export function FbLobby({ room, seats, mode, onMode, playerId, isHost, hostTab, 
               </motion.span>
             ))}
           </div>
-          <button className="fbl__copy inline-flex items-center justify-center gap-[6px] rounded-[12px] [border:2px_solid_var(--b-ink)] [background:linear-gradient(180deg,_var(--b-1),_var(--b-2))] [color:var(--b-ink)] font-[900] italic cursor-pointer [box-shadow:0_3px_0_var(--b-lip),_0_8px_14px_-8px_rgba(0,_0,_0,_0.6)] [transition:transform_0.15s_var(--ease-out),_box-shadow_0.15s,_filter_0.15s] hover:[filter:brightness(1.07)] active:[transform:translateY(3px)] active:[box-shadow:0_0_0_var(--b-lip)] p-[7px_16px] text-[13px]" onClick={copyLink}>
+          <button className="fbl__copy inline-flex items-center justify-center gap-[6px] rounded-[12px] [border:2px_solid_#1b1d2e] [background:linear-gradient(180deg,_var(--b-1),_var(--b-2))] [color:var(--b-ink)] font-[900] italic cursor-pointer [box-shadow:0_3px_0_var(--b-lip),_0_8px_14px_-8px_rgba(0,_0,_0,_0.6)] [transition:transform_0.15s_var(--ease-out),_box-shadow_0.15s,_filter_0.15s] hover:[filter:brightness(1.07)] active:[transform:translateY(3px)] active:[box-shadow:0_0_0_var(--b-lip)] p-[7px_16px] text-[13px]" onClick={copyLink}>
             <span className="relative inline-grid size-[15px] [place-items:center]">
               <AnimatePresence initial={false} mode="popLayout">
                 <motion.span
@@ -207,7 +207,7 @@ export function FbLobby({ room, seats, mode, onMode, playerId, isHost, hostTab, 
                       </div>
                       {!s.isBot && <span className="conn-dot" data-on={s.connected || undefined} title={s.connected ? 'Online' : 'Getrennt'} />}
                       {isHost && s.id !== playerId && (
-                        <button className="absolute top-[-7px] right-[-7px] z-[2] grid [place-items:center] size-[22px] p-[0] rounded-[50%] [border:2px_solid_var(--b-ink)] [background:linear-gradient(180deg,_var(--b-1),_var(--b-2))] [color:var(--b-ink)] cursor-pointer [box-shadow:0_2px_0_var(--b-lip),_0_6px_10px_-4px_rgba(0,_0,_0,_0.6)] [transition:transform_0.15s_var(--ease-out),_background_0.15s,_color_0.15s] hover:[background:#e0413a] hover:[color:#fff] active:[transform:scale(0.9)] [&>svg]:size-[11px]" onClick={() => onRemove(s.id)} aria-label={`${s.name} entfernen`} title="Entfernen">
+                        <button className="absolute top-[-7px] right-[-7px] z-[2] grid [place-items:center] size-[22px] p-[0] rounded-[50%] [border:2px_solid_#1b1d2e] [background:linear-gradient(180deg,_var(--b-1),_var(--b-2))] [color:var(--b-ink)] cursor-pointer [box-shadow:0_2px_0_var(--b-lip),_0_6px_10px_-4px_rgba(0,_0,_0,_0.6)] [transition:transform_0.15s_var(--ease-out),_background_0.15s,_color_0.15s] hover:[background:#e0413a] hover:[color:#fff] active:[transform:scale(0.9)] [&>svg]:size-[11px]" onClick={() => onRemove(s.id)} aria-label={`${s.name} entfernen`} title="Entfernen">
                           <XIcon />
                         </button>
                       )}
@@ -228,7 +228,7 @@ export function FbLobby({ room, seats, mode, onMode, playerId, isHost, hostTab, 
                       </span>
                       <span className="[flex:1] min-w-[0] whitespace-nowrap overflow-hidden [text-overflow:ellipsis] text-[13px] font-[700]">Freier Platz</span>
                       {isHost && color === firstEmpty && (
-                        <button className="inline-flex items-center justify-center gap-[6px] rounded-[10px] [border:2px_solid_var(--b-ink)] [background:linear-gradient(180deg,_var(--b-1),_var(--b-2))] [color:var(--b-ink)] font-[900] italic cursor-pointer [box-shadow:0_3px_0_var(--b-lip),_0_8px_14px_-8px_rgba(0,_0,_0,_0.6)] [transition:transform_0.15s_var(--ease-out),_box-shadow_0.15s,_filter_0.15s] hover:[filter:brightness(1.07)] active:[transform:translateY(3px)] active:[box-shadow:0_0_0_var(--b-lip)] p-[2px_9px] text-[12px]" onClick={onAddBot} aria-label="Bot hinzufügen" title="Bot hinzufügen">
+                        <button className="inline-flex items-center justify-center gap-[6px] rounded-[10px] [border:2px_solid_#1b1d2e] [background:linear-gradient(180deg,_var(--b-1),_var(--b-2))] [color:var(--b-ink)] font-[900] italic cursor-pointer [box-shadow:0_3px_0_var(--b-lip),_0_8px_14px_-8px_rgba(0,_0,_0,_0.6)] [transition:transform_0.15s_var(--ease-out),_box-shadow_0.15s,_filter_0.15s] hover:[filter:brightness(1.07)] active:[transform:translateY(3px)] active:[box-shadow:0_0_0_var(--b-lip)] p-[2px_9px] text-[12px]" onClick={onAddBot} aria-label="Bot hinzufügen" title="Bot hinzufügen">
                           <PlusIcon size={12} /> Bot
                         </button>
                       )}
