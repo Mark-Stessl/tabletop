@@ -112,7 +112,7 @@ export function sanitizeSettings(current: Settings, raw: unknown): Settings {
     }
     if (h.auctionSeconds !== undefined) {
       const v = Math.round(num(h.auctionSeconds, 'Bietzeit'));
-      house.auctionSeconds = v <= 0 ? 0 : clamp(v, 5, 60);
+      house.auctionSeconds = v <= 0 ? 0 : clamp(v, 5, 20);
     }
     // houses may always be built freely (no even-building rule); the old switch is gone.
     // optionalAuction is gone too: declining to buy never starts an auction (old values are ignored)
