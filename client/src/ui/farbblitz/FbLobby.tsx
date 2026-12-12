@@ -1,12 +1,12 @@
 // Farbblitz lobby: room code + invite link, six seats (people or bots), host starts the game.
 
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { toast } from 'sonner';
 import { FB_MAX_PLAYERS, FB_MIN_PLAYERS, FB_SEAT_COLORS, type farbblitz, type FbSeat, type RoomInfo } from '@tabletop/shared';
 import { roomLink } from '../../net/session';
 import { play } from '../../audio/sound';
-import { BotIcon, copyText, CrownIcon, DoorIcon, EASE_OUT, HostChip, LinkIcon, PlusIcon, SPRING, XIcon } from '../common';
+import { BotIcon, CheckIcon, copyText, CrownIcon, DoorIcon, EASE_OUT, HostChip, LinkIcon, PlusIcon, SPRING, XIcon } from '../common';
 
 interface Props {
   room: RoomInfo;
@@ -43,9 +43,19 @@ export function FbLobby({ room, seats, mode, onMode, playerId, isHost, hostTab, 
     seen.current = now;
   }, [ids]);
 
+  const [copied, setCopied] = useState(false);
+  useEffect(() => {
+    if (!copied) return;
+    const t = setTimeout(() => setCopied(false), 1800);
+    return () => clearTimeout(t);
+  }, [copied]);
+
   async function copyLink() {
     const link = roomLink(room.code);
-    if (await copyText(link)) toast.success('Link kopiert', { description: 'Schick ihn an deine Mitspieler.' });
+    if (await copyText(link)) {
+      setCopied(true);
+      toast.success('Link kopiert', { description: 'Schick ihn an deine Mitspieler.' });
+    }
     else toast('Link zum Teilen', { description: link, duration: 10_000 });
   }
 
@@ -53,7 +63,7 @@ export function FbLobby({ room, seats, mode, onMode, playerId, isHost, hostTab, 
   const CODE_COLORS = ['#e0413a', '#f2b51d', '#2f9e5b', '#2f6fd6'];
 
   return (
-    <div className="lobby fbl [--felt-1:#1f6a47] [--felt-2:#0e3624] [--glow:rgba(242,_181,_29,_0.35)] data-[mode=gnadenlos]:[--felt-1:#4a1712] data-[mode=gnadenlos]:[--felt-2:#170606] data-[mode=gnadenlos]:[--glow:rgba(255,_50,_30,_0.45)]" data-mode={mode}>
+    <div className="lobby fbl [--b-1:#ffe066] [--b-2:#ffb800] [--b-ink:#1b1d2e] [--b-lip:#9a6a00] data-[mode=gnadenlos]:[--b-1:#ff6b5e] data-[mode=gnadenlos]:[--b-2:#d8281d] data-[mode=gnadenlos]:[--b-ink:#fff] data-[mode=gnadenlos]:[--b-lip:#7a1009] [--felt-1:#1f6a47] [--felt-2:#0e3624] [--glow:rgba(242,_181,_29,_0.35)] data-[mode=gnadenlos]:[--felt-1:#4a1712] data-[mode=gnadenlos]:[--felt-2:#170606] data-[mode=gnadenlos]:[--glow:rgba(255,_50,_30,_0.45)]" data-mode={mode}>
       <div className="lobby__top">
         <button className="btn btn--ghost btn--sm" onClick={onLeave}>
           <DoorIcon size={15} /> Zurück<span className="lobby__back-more"> zur Spieleauswahl</span>
@@ -101,8 +111,22 @@ export function FbLobby({ room, seats, mode, onMode, playerId, isHost, hostTab, 
               </motion.span>
             ))}
           </div>
-          <button className="fb-pill-btn fbl__copy" onClick={copyLink}>
-            <LinkIcon size={15} /> Einladungslink kopieren
+          <button className="fbl__copy inline-flex items-center justify-center gap-[6px] rounded-[12px] [border:2px_solid_#1b1d2e] [background:linear-gradient(180deg,_var(--b-1),_var(--b-2))] [color:var(--b-ink)] font-[900] italic cursor-pointer [box-shadow:0_3px_0_var(--b-lip),_0_8px_14px_-8px_rgba(0,_0,_0,_0.6)] [transition:transform_0.15s_var(--ease-out),_box-shadow_0.15s,_filter_0.15s] hover:[filter:brightness(1.07)] active:[transform:translateY(3px)] active:[box-shadow:0_0_0_var(--b-lip)] p-[7px_16px] text-[13px]" onClick={copyLink}>
+            <span className="relative inline-grid size-[15px] [place-items:center]">
+              <AnimatePresence initial={false} mode="popLayout">
+                <motion.span
+                  key={copied ? 'ok' : 'link'}
+                  className="inline-grid [place-items:center]"
+                  initial={{ opacity: 0, scale: 0.4, rotate: -30 }}
+                  animate={{ opacity: 1, scale: 1, rotate: 0 }}
+                  exit={{ opacity: 0, scale: 0.4, rotate: 30 }}
+                  transition={{ type: 'spring', stiffness: 500, damping: 26 }}
+                >
+                  {copied ? <CheckIcon size={15} /> : <LinkIcon size={15} />}
+                </motion.span>
+              </AnimatePresence>
+            </span>
+            {copied ? 'Link kopiert' : 'Einladungslink kopieren'}
           </button>
         </div>
 
@@ -183,7 +207,7 @@ export function FbLobby({ room, seats, mode, onMode, playerId, isHost, hostTab, 
                       </div>
                       {!s.isBot && <span className="conn-dot" data-on={s.connected || undefined} title={s.connected ? 'Online' : 'Getrennt'} />}
                       {isHost && s.id !== playerId && (
-                        <button className="icon-btn absolute bottom-[4px] right-[4px] [color:rgba(27,_29,_46,_0.55)]" onClick={() => onRemove(s.id)} aria-label={`${s.name} entfernen`} title="Entfernen">
+                        <button className="absolute top-[-7px] right-[-7px] z-[2] grid [place-items:center] size-[22px] p-[0] rounded-[50%] [border:2px_solid_#1b1d2e] [background:linear-gradient(180deg,_var(--b-1),_var(--b-2))] [color:var(--b-ink)] cursor-pointer [box-shadow:0_2px_0_var(--b-lip),_0_6px_10px_-4px_rgba(0,_0,_0,_0.6)] [transition:transform_0.15s_var(--ease-out),_background_0.15s,_color_0.15s] hover:[background:#1b1d2e] hover:[color:#fff8ec] active:[transform:scale(0.9)] [&>svg]:size-[11px]" onClick={() => onRemove(s.id)} aria-label={`${s.name} entfernen`} title="Entfernen">
                           <XIcon />
                         </button>
                       )}
@@ -204,8 +228,8 @@ export function FbLobby({ room, seats, mode, onMode, playerId, isHost, hostTab, 
                       </span>
                       <span className="[flex:1] min-w-[0] whitespace-nowrap overflow-hidden [text-overflow:ellipsis] text-[13px] font-[700]">Freier Platz</span>
                       {isHost && color === firstEmpty && (
-                        <button className="fb-pill-btn p-[6px_12px]! text-[13px]!" onClick={onAddBot} aria-label="Bot hinzufügen" title="Bot hinzufügen">
-                          <PlusIcon size={14} /> Bot
+                        <button className="inline-flex items-center justify-center gap-[6px] rounded-[10px] [border:2px_solid_#1b1d2e] [background:linear-gradient(180deg,_var(--b-1),_var(--b-2))] [color:var(--b-ink)] font-[900] italic cursor-pointer [box-shadow:0_3px_0_var(--b-lip),_0_8px_14px_-8px_rgba(0,_0,_0,_0.6)] [transition:transform_0.15s_var(--ease-out),_box-shadow_0.15s,_filter_0.15s] hover:[filter:brightness(1.07)] active:[transform:translateY(3px)] active:[box-shadow:0_0_0_var(--b-lip)] p-[2px_9px] text-[12px]" onClick={onAddBot} aria-label="Bot hinzufügen" title="Bot hinzufügen">
+                          <PlusIcon size={12} /> Bot
                         </button>
                       )}
                     </motion.div>
@@ -220,7 +244,7 @@ export function FbLobby({ room, seats, mode, onMode, playerId, isHost, hostTab, 
           {isHost ? (
             <>
               <motion.button
-                className="fbl__start"
+                className="fbl__start relative overflow-hidden"
                 data-ready={canStart || undefined}
                 disabled={!canStart}
                 whileTap={canStart ? { scale: 0.96 } : undefined}
@@ -233,12 +257,9 @@ export function FbLobby({ room, seats, mode, onMode, playerId, isHost, hostTab, 
                   <path d="M28 4 10 27h12l-4 17 20-25H26Z" />
                 </svg>
                 {harsh ? 'Gnadenlos starten' : 'Spiel starten'}
+                {canStart && <span aria-hidden className="animate-shine pointer-events-none absolute inset-y-0 left-0 w-[34%] [background:linear-gradient(90deg,transparent,rgba(255,_255,_255,_0.5),transparent)]" />}
               </motion.button>
-              <p className="m-[0] text-[13px] [color:rgba(255,_248,_236,_0.7)]">
-                {count < FB_MIN_PLAYERS
-                  ? 'Mindestens 2 Spieler – lade jemanden ein oder füge einen Bot hinzu.'
-                  : `${count} von ${FB_MAX_PLAYERS} Plätzen besetzt.`}
-              </p>
+              {count < FB_MIN_PLAYERS && <p className="m-[0] text-[13px] [color:rgba(255,_248,_236,_0.7)]">Mindestens 2 Spieler – lade jemanden ein oder füge einen Bot hinzu.</p>}
             </>
           ) : (
             <div className="waiting m-[0] text-[13px] [color:rgba(255,_248,_236,_0.7)]!">
