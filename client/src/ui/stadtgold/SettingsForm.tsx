@@ -19,7 +19,7 @@ export function SettingsForm({ settings, readOnly, onChange }: Props) {
   const house = (patch: Partial<stadtgold.HouseRules>) => onChange?.({ house: patch });
 
   return (
-    <div className="sg-settings" data-readonly={readOnly || undefined}>
+    <div className="sg-settings flex flex-col gap-[2px]" data-readonly={readOnly || undefined}>
       <SelectRow
         id="sg-money"
         label="Startgeld"
@@ -63,14 +63,14 @@ export function SettingsForm({ settings, readOnly, onChange }: Props) {
         <span className="sg-settings__label" id="sg-speed-label">
           Animationen
         </span>
-        <div className="sg-seg" role="radiogroup" aria-labelledby="sg-speed-label">
+        <div className="inline-flex p-[3px] rounded-[11px] [background:#0f1a30] [border:2px_solid_rgba(247,_217,_138,_0.35)]" role="radiogroup" aria-labelledby="sg-speed-label">
           {SPEEDS.map((s) => (
             <button
               key={s}
               type="button"
               role="radio"
               aria-checked={settings.animationSpeed === s}
-              className="sg-seg__btn"
+              className="sg-seg__btn disabled:cursor-default h-[32px] p-[0_11px] [border:0] rounded-[8px] [background:none] text-[13px] font-[600] [color:rgba(255,_241,_196,_0.75)] [transition:background-color_180ms_var(--ease-out),_color_180ms_var(--ease-out)] aria-[checked=true]:[color:#2a1c00] aria-[checked=true]:[background:linear-gradient(180deg,_#f7d98a,_#e0ae3a)] aria-[checked=true]:[box-shadow:0_2px_0_#8a5d00]"
               disabled={readOnly}
               onClick={() => onChange?.({ animationSpeed: s })}
             >
@@ -88,10 +88,10 @@ function SwitchRow({ id, label, hint, checked, readOnly, onChange }: { id: strin
     <div className="sg-settings__row">
       <span className="sg-settings__label" id={id + '-label'}>
         {label}
-        {hint && <span className="sg-settings__hint">{hint}</span>}
+        {hint && <span className="text-[12px] font-[400] text-faint [text-wrap:pretty]">{hint}</span>}
       </span>
-      <button type="button" role="switch" className="sg-switch" aria-checked={checked} aria-labelledby={id + '-label'} disabled={readOnly} onClick={() => onChange(!checked)}>
-        <span className="sg-switch__thumb" />
+      <button type="button" role="switch" className="sg-switch relative w-[46px] h-[28px] [flex:none] p-[0] rounded-[999px] [border:2px_solid_rgba(247,_217,_138,_0.45)] [background:#0f1a30] [transition:background-color_200ms_var(--ease-out)] aria-[checked=true]:[background:linear-gradient(180deg,_#f7d98a,_#e0ae3a_60%,_#c98f1c)] aria-[checked=true]:[border-color:#e0ae3a] disabled:cursor-default [box-shadow:inset_0_2px_4px_rgba(0,_0,_0,_0.5)] aria-[checked=true]:[box-shadow:inset_0_1px_0_rgba(255,_255,_255,_0.5),_0_0_12px_-3px_rgba(224,_174,_58,_0.8)]" aria-checked={checked} aria-labelledby={id + '-label'} disabled={readOnly} onClick={() => onChange(!checked)}>
+        <span className="sg-switch__thumb absolute top-[3px] left-[3px] w-[20px] h-[20px] rounded-[50%] [background:#fff8ec] [box-shadow:0_2px_4px_rgba(0,_0,_0,_0.45)] [transition:transform_200ms_var(--ease-out)]" />
       </button>
     </div>
   );
@@ -124,10 +124,10 @@ function SelectRow({
     <div className="sg-settings__row">
       <label className="sg-settings__label" htmlFor={id}>
         {label}
-        {hint && <span className="sg-settings__hint">{hint}</span>}
+        {hint && <span className="text-[12px] font-[400] text-faint [text-wrap:pretty]">{hint}</span>}
       </label>
       {readOnly ? (
-        <span className="sg-settings__value" id={id}>
+        <span className="font-[800] [color:#f7d98a] whitespace-nowrap" id={id}>
           {format(value)}
         </span>
       ) : (
@@ -175,7 +175,7 @@ function Dropdown({ id, value, choices, format, onChange }: { id: string; value:
   }
 
   return (
-    <div className="sg-dd" ref={wrap} onKeyDown={onKey}>
+    <div className="relative [flex:none]" ref={wrap} onKeyDown={onKey}>
       <button
         ref={btn}
         id={id}
@@ -208,7 +208,7 @@ function Dropdown({ id, value, choices, format, onChange }: { id: string; value:
                 role="option"
                 aria-selected={c === value}
                 data-hi={i === hi || undefined}
-                className="sg-dd__opt"
+                className="sg-dd__opt flex items-center justify-between gap-[10px] p-[8px_10px] rounded-[8px] [color:#fff1c4] text-[14px] font-[600] whitespace-nowrap cursor-pointer data-[hi]:[background:rgba(247,_217,_138,_0.14)] aria-[selected=true]:[color:#f7d98a] aria-[selected=true]:font-[800]"
                 onPointerEnter={() => setHi(i)}
                 onClick={() => pick(c)}
               >

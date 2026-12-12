@@ -106,7 +106,7 @@ export function SgRules({ game, board, onClose }: Props) {
       body: (
         <>
           <p>Landest du auf einer freien Straße, einem Bahnhof oder einem Werk, kannst du es zum aufgedruckten Preis kaufen – oder ablehnen.</p>
-          <p className="sg-rules__note">
+          <p className="m-[6px_0_0] p-[8px_10px] [border-left:3px_solid_var(--gold,_#e0ae3a)] rounded-[6px] [background:rgb(224_174_58_/_0.1)]">
             Ein abgelehntes Grundstück bleibt bei der Bank. Es gibt <b>keine automatische Versteigerung</b>: Wer als Nächstes dort landet, darf es kaufen.
           </p>
         </>
@@ -283,13 +283,13 @@ export function SgRules({ game, board, onClose }: Props) {
         transition={{ duration: 0.3, ease: EASE_OUT }}
         onClick={(e) => e.stopPropagation()}
       >
-        <header className="sg-rules__head">
-          <button className="icon-btn sg-rules__x" onClick={onClose} aria-label="Schließen">
+        <header className="relative p-[18px_20px_12px] [border-bottom:1px_solid_rgb(224_174_58_/_0.3)]">
+          <button className="icon-btn sg-rules__x absolute top-[12px] right-[12px]" onClick={onClose} aria-label="Schließen">
             <XIcon />
           </button>
-          <p className="sg-rules__eyebrow">Stadtgold · Regeln</p>
-          <h2 className="sg-rules__title">Regelbuch</h2>
-          <nav className="sg-rules__toc" aria-label="Abschnitte">
+          <p className="m-[0] text-[11px] font-[700] [letter-spacing:0.12em] uppercase [color:var(--gold-hi,_#f7d98a)]">Stadtgold · Regeln</p>
+          <h2 className="m-[2px_0_10px] [font-family:var(--font-display,_inherit)] text-[28px] [line-height:1.1]">Regelbuch</h2>
+          <nav className="sg-rules__toc flex flex-wrap gap-[6px]" aria-label="Abschnitte">
             {sections.map((s) => (
               <button key={s.id} type="button" onClick={() => jump(s.id)}>
                 {s.title}
@@ -297,7 +297,7 @@ export function SgRules({ game, board, onClose }: Props) {
             ))}
           </nav>
         </header>
-        <div ref={scroller} className="sg-rules__body">
+        <div ref={scroller} className="sg-rules__body [flex:1] min-h-[0] p-[6px_20px_14px] [overflow-y:auto] [overscroll-behavior:contain] [scrollbar-width:auto] [scrollbar-color:auto]">
           {sections.map((s, i) => (
             <motion.section
               key={s.id}
@@ -307,7 +307,7 @@ export function SgRules({ game, board, onClose }: Props) {
               animate={{ opacity: 1, y: 0 }}
               transition={{ delay: 0.06 + Math.min(i, 6) * 0.03, duration: 0.25, ease: EASE_OUT }}
             >
-              <span className="sg-rules__tag" aria-hidden>
+              <span className="grid [place-items:center] w-[34px] h-[34px] [border:1px_solid_var(--gold,_#e0ae3a)] rounded-[10px] [background:rgb(224_174_58_/_0.12)] [color:var(--gold-hi,_#f7d98a)] text-[17px] max-[640px]:w-[28px] max-[640px]:h-[28px]" aria-hidden>
                 {s.tag}
               </span>
               <div>
@@ -317,7 +317,7 @@ export function SgRules({ game, board, onClose }: Props) {
             </motion.section>
           ))}
         </div>
-        <footer className="sg-rules__foot">
+        <footer className="flex justify-end p-[10px_16px_14px] [border-top:1px_solid_rgb(224_174_58_/_0.3)]">
           <button className="btn btn--primary sg-rules__go" onClick={onClose} autoFocus>
             Weiterspielen
           </button>

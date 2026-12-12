@@ -97,8 +97,8 @@ export function SgLobby({ room, seats, settings, playerId, isHost, hostTab, onPi
   else hint = `${count} von ${SG_MAX_PLAYERS} Plätzen besetzt – alle haben eine Figur.`;
 
   return (
-    <div className="lobby sg-lobby sgl">
-      <div className="lobby__top sg-lobby__top">
+    <div className="lobby sg-lobby sgl justify-center [--hall:#1c2b45] [--hall-2:#13203a] [--gold:#e0ae3a] [--gold-hi:#f7d98a]">
+      <div className="lobby__top w-[min(1080px,_100%)]">
         <button className="btn btn--ghost btn--sm" onClick={onLeave}>
           <DoorIcon size={15} /> Zurück<span className="lobby__back-more"> zur Spieleauswahl</span>
         </button>
@@ -116,7 +116,7 @@ export function SgLobby({ room, seats, settings, playerId, isHost, hostTab, onPi
       >
         {/* the town-hall gable with the game's name */}
         <header className="sgl__gable">
-          <span className="sgl__coin" aria-hidden>
+          <span className="sgl__coin grid [place-items:center] w-[40px] h-[40px] rounded-[50%] [background:radial-gradient(circle_at_35%_30%,_var(--gold-hi),_var(--gold)_55%,_#c98f1c)] [box-shadow:inset_0_-3px_4px_rgba(90,_55,_0,_0.35),_0_0_0_3px_rgba(11,_20,_38,_0.9),_0_0_18px_-2px_rgba(224,_174,_58,_0.8)]" aria-hidden>
             <svg viewBox="0 0 24 24">
               <path d="M4 19V9l4-3 4 3 4-3 4 3v10" />
               <path d="M10 19v-4h4v4" />
@@ -125,7 +125,7 @@ export function SgLobby({ room, seats, settings, playerId, isHost, hostTab, onPi
           <h1 className="sgl__title">Stadtgold</h1>
         </header>
 
-        <Suspense fallback={<div className="sg-stage" aria-hidden />}>
+        <Suspense fallback={<div className="sg-stage relative w-[min(1080px,_100%)] h-[clamp(260px,_34vw,_380px)] m-[0_0_16px] rounded-[18px] overflow-hidden [background:linear-gradient(180deg,_#0a1124,_#16264a_60%,_#0c1530)] [box-shadow:0_18px_40px_-18px_rgba(0,_0,_0,_0.7),_inset_0_0_0_1px_rgba(255,_255,_255,_0.25)]" aria-hidden />}>
           <CharacterStage
             seats={seats}
             meId={playerId}
@@ -137,10 +137,10 @@ export function SgLobby({ room, seats, settings, playerId, isHost, hostTab, onPi
           />
         </Suspense>
 
-        <div className="sgl__bar">
-          <div className="sgl__code-wrap">
-            <span className="sgl__label">Raumcode</span>
-            <div className="sgl__code" aria-label={`Raumcode ${room.code.split('').join(' ')}`}>
+        <div className="flex flex-wrap items-center justify-between gap-[12px] mt-[16px] p-[10px_12px] rounded-[16px] [background:rgba(11,_20,_38,_0.55)] [box-shadow:inset_0_0_0_1px_rgba(247,_217,_138,_0.25)] max-[640px]:justify-center">
+          <div className="flex items-center gap-[10px] flex-wrap">
+            <span className="[color:rgba(247,_217,_138,_0.75)] text-[11px] font-[800] [letter-spacing:0.12em] uppercase">Raumcode</span>
+            <div className="sgl__code flex gap-[5px]" aria-label={`Raumcode ${room.code.split('').join(' ')}`}>
               {room.code.split('').map((ch, i) => (
                 <span key={i}>{ch}</span>
               ))}
@@ -150,7 +150,7 @@ export function SgLobby({ room, seats, settings, playerId, isHost, hostTab, onPi
             </button>
           </div>
 
-          <div className="sgl__actions">
+          <div className="flex items-center gap-[10px] flex-wrap">
             {isHost && onAddBot && count < SG_MAX_PLAYERS && (
               <button className="sgl__btn" onClick={onAddBot}>
                 <PlusIcon size={14} /> Bot
@@ -158,11 +158,11 @@ export function SgLobby({ room, seats, settings, playerId, isHost, hostTab, onPi
             )}
             <button className="sgl__btn" aria-expanded={rulesOpen} onClick={() => (play('click'), setRulesOpen((o) => !o))}>
               <span aria-hidden>⚙</span> Spielregeln
-              <span className="sgl__chev" aria-hidden data-open={rulesOpen || undefined}>▾</span>
+              <span className="[transition:transform_0.2s_var(--ease-out)] data-[open]:[transform:rotate(180deg)]" aria-hidden data-open={rulesOpen || undefined}>▾</span>
             </button>
             {isHost ? (
               <button
-                className="sgl__start"
+                className="h-[46px] p-[0_26px] [border:0] rounded-[999px] [background:linear-gradient(180deg,_var(--gold-hi),_var(--gold)_55%,_#c98f1c)] [color:#2a1c00] [font-family:var(--font-display)] text-[19px] font-[700] cursor-pointer [box-shadow:inset_0_1px_0_rgba(255,_255,_255,_0.6),_0_4px_0_#8a5d00,_0_12px_28px_-10px_rgba(224,_174,_58,_0.8)] [transition:transform_0.15s_var(--ease-out),_box-shadow_0.15s,_filter_0.15s] data-[ready]:hover:[transform:translateY(-2px)] data-[ready]:hover:[filter:brightness(1.06)] data-[ready]:hover:[box-shadow:inset_0_1px_0_rgba(255,_255,_255,_0.6),_0_6px_0_#8a5d00,_0_16px_34px_-10px_rgba(224,_174,_58,_0.95)] data-[ready]:active:[transform:translateY(2px)] data-[ready]:active:[box-shadow:inset_0_1px_0_rgba(255,_255,_255,_0.6),_0_2px_0_#8a5d00] disabled:[filter:grayscale(0.7)_brightness(0.7)] disabled:cursor-not-allowed"
                 data-ready={canStart || undefined}
                 disabled={!canStart}
                 onClick={() => {
@@ -173,7 +173,7 @@ export function SgLobby({ room, seats, settings, playerId, isHost, hostTab, onPi
                 Spiel starten
               </button>
             ) : (
-              <div className="waiting sgl__waiting">
+              <div className="waiting [color:var(--gold-hi)]!">
                 <span className="waiting__dots" aria-hidden>
                   <i />
                   <i />
@@ -184,7 +184,7 @@ export function SgLobby({ room, seats, settings, playerId, isHost, hostTab, onPi
             )}
           </div>
         </div>
-        <p className="sgl__hint">{hint}</p>
+        <p className="m-[10px_0_0] text-center [color:rgba(255,_241,_196,_0.7)] text-[13px]">{hint}</p>
 
         <AnimatePresence initial={false}>
           {rulesOpen && (
@@ -197,8 +197,8 @@ export function SgLobby({ room, seats, settings, playerId, isHost, hostTab, onPi
               exit={{ opacity: 0, y: -6, transition: { duration: 0.15 } }}
               transition={{ duration: 0.25, ease: EASE_OUT }}
             >
-              <div className="sgl__rules-inner">
-                {!isHost && <p className="sgl__rules-note">Die Regeln legt der Host fest – du kannst sie dir hier ansehen.</p>}
+              <div className="mt-[14px] p-[16px_18px] rounded-[16px] [background:rgba(11,_20,_38,_0.55)] [box-shadow:inset_0_0_0_1px_rgba(247,_217,_138,_0.25)]">
+                {!isHost && <p className="m-[0_0_10px] [color:var(--gold-hi)] text-[13px] font-[700]">Die Regeln legt der Host fest – du kannst sie dir hier ansehen.</p>}
                 <SettingsForm settings={settings} readOnly={!isHost} onChange={onSettings} />
               </div>
             </motion.section>
@@ -212,7 +212,7 @@ export function SgLobby({ room, seats, settings, playerId, isHost, hostTab, onPi
 /** Wordmark: a little gold coin and "Stadtgold" in the display face. */
 export function SgLogo({ small = false }: { small?: boolean }) {
   return (
-    <span className="sg-logo" data-small={small || undefined}>
+    <span className="sg-logo inline-flex items-center gap-[10px]" data-small={small || undefined}>
       <span className="inline-grid [place-items:center] w-[30px] h-[30px] [flex:none] rounded-[50%] [color:var(--sg-ink)] [background:radial-gradient(circle_at_35%_30%,_#f7d98a,_var(--sg-gold)_55%,_var(--sg-gold-2))] [box-shadow:inset_0_-2px_3px_rgba(90,_55,_0,_0.35),_0_0_0_2px_rgba(47,_93,_58,_0.9),_0_6px_16px_-6px_rgba(224,_174,_58,_0.7)]" aria-hidden>
         <svg viewBox="0 0 24 24" width="62%" height="62%">
           <path d="M4 19V9l4-3 4 3 4-3 4 3v10" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" />
