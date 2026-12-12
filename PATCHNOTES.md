@@ -1,6 +1,6 @@
 # Patch notes
 
-- `v1.40.2` · 2026-12-12 · Orakel: Während die Punkte verteilt werden, steht nicht mehr "Gleich bist du dran"; Host-Anzeige ("Du bist Host"): goldener, plastischer und mit hartem Schatten unten, steht mehr heraus
+- `v1.40.2` · 2026-12-12 · Orakel: Während die Punkte verteilt werden, steht nicht mehr "Gleich bist du dran"; Host-Anzeige ("Du bist Host"): goldener, plastischer und mit hartem Schatten unten, steht mehr heraus; Rotschopf: Rucksack entfernt; Wanderer: Hut war von außen durchsichtig, ist jetzt wieder massiv
 
 - `v1.40.1` · 2026-12-12 · Rotschopf: Rucksack neu und sauber (glatter Stoff, flache Träger, kein Flimmern mehr); Wanderer: Strohhut ohne Zacken an der Spitze und kräftigere Flechtstruktur; Lobbys: Ton-Knopf entfernt (dort läuft keine Musik); Hoppelstumpf-Lobby sitzt jetzt auf derselben Höhe wie Mensch ärgere dich nicht und Farbblitz
 
