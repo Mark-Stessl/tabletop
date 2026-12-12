@@ -81,9 +81,9 @@ export function OrLobby({ room, seats, playerId, isHost, hostTab, onAddBot, onRe
   }
 
   return (
-    <div className="lobby orl">
-      <div className="orl__sky" aria-hidden>
-        <span className="orl__aurora" />
+    <div className="lobby orl relative [isolation:isolate] [color:#e6ecff] gap-[18px] max-[860px]:gap-[10px]">
+      <div className="fixed inset-0 z-[-1] overflow-hidden [background:radial-gradient(1px_1px_at_12%_18%,_#fff8,_transparent),_radial-gradient(1px_1px_at_72%_12%,_#fff9,_transparent),_radial-gradient(1.5px_1.5px_at_88%_46%,_#fffa,_transparent),_radial-gradient(1px_1px_at_33%_76%,_#fff7,_transparent),_radial-gradient(1.5px_1.5px_at_58%_88%,_#fff8,_transparent),_radial-gradient(1px_1px_at_6%_62%,_#fff6,_transparent),_radial-gradient(70%_55%_at_50%_110%,_rgba(150,_90,_220,_0.3),_transparent_70%),_radial-gradient(60%_45%_at_50%_30%,_rgba(58,_98,_200,_0.22),_transparent_70%),_linear-gradient(180deg,_#08091f,_#120c2c_55%,_#0b0a1f)]" aria-hidden>
+        <span className="absolute [inset:-20%] [background:conic-gradient(from_0deg_at_50%_60%,_transparent_0_20%,_rgba(233,_199,_123,_0.08)_28%,_transparent_36%_60%,_rgba(120,_150,_255,_0.1)_70%,_transparent_80%)] [filter:blur(40px)] [animation:orl-aurora_40s_linear_infinite] motion-reduce:[animation:none]" />
       </div>
       <div className="lobby__top">
         <button className="btn btn--ghost btn--sm" onClick={onLeave}>
@@ -96,7 +96,7 @@ export function OrLobby({ room, seats, playerId, isHost, hostTab, onAddBot, onRe
       </div>
 
       <motion.header className="orl__head" initial={{ opacity: 0, y: -8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5, ease: EASE_OUT }}>
-        <span className="orl__logo" aria-hidden>
+        <span className="grid [place-items:center] w-[48px] h-[48px] rounded-[50%] [color:#9cc8ff] [background:radial-gradient(circle_at_40%_35%,_#23408a,_#0b1230)] [box-shadow:0_0_0_1px_rgba(233,_199,_123,_0.5),_0_0_30px_-4px_rgba(90,_150,_255,_0.7)]" aria-hidden>
           <OrakelOrb />
         </span>
         <h1 className="orl__title">Orakel</h1>
@@ -104,8 +104,8 @@ export function OrLobby({ room, seats, playerId, isHost, hostTab, onAddBot, onRe
       </motion.header>
 
       {/* ---- the candle circle: twelve zodiac candles around a dark table ---- */}
-      <div className="orl__circle" role="radiogroup" aria-label="Sternzeichen wählen">
-        <svg viewBox="0 0 1000 640" className="orl__table" aria-hidden>
+      <div className="relative w-[min(1000px,_100%)] [aspect-ratio:1000_/_640] m-[10px_0_6px]" role="radiogroup" aria-label="Sternzeichen wählen">
+        <svg viewBox="0 0 1000 640" className="absolute inset-0 w-full h-full overflow-visible" aria-hidden>
           <defs>
             <radialGradient id="orl-wood" cx="50%" cy="45%" r="60%">
               <stop offset="0%" stopColor="#2a1d2e" />
@@ -144,13 +144,13 @@ export function OrLobby({ room, seats, playerId, isHost, hostTab, onAddBot, onRe
           return (
             <div
               key={sign}
-              className="orl__candle"
+              className="orl__candle [--cw:clamp(16px,_2.4vw,_24px)] absolute grid [justify-items:center] [translate:-50%_-88%] [scale:var(--s)] [transform-origin:50%_100%] max-[860px]:[--cw:13px]"
               style={{ left: `${x / 10}%`, top: `${(y / 640) * 100}%`, zIndex: 10 + Math.round(depth * 20), ['--s' as string]: 0.8 + depth * 0.3, ['--sc' as string]: SIGN_COLOR[sign] }}
               data-lit={!!owner || undefined}
               data-mine={mine || undefined}
             >
               <button
-                className="orl__wick"
+                className="orl__wick relative grid [justify-items:center] p-[0_8px] [border:0] [background:none] cursor-pointer disabled:cursor-default"
                 role="radio"
                 aria-checked={mine}
                 aria-label={owner ? `${SIGN_LABEL[sign]} – ${owner.name}` : `${SIGN_LABEL[sign]} – frei, anzünden`}
@@ -164,7 +164,7 @@ export function OrLobby({ room, seats, playerId, isHost, hostTab, onAddBot, onRe
                 <motion.span className="orl__glyph-float" initial={false} animate={owner ? { y: -8, opacity: 1, scale: 1 } : { y: 0, opacity: 0.35, scale: 0.85 }} transition={{ type: 'spring', duration: 0.8, bounce: 0.3 }}>
                   <SignIcon sign={sign} colored={!!owner} />
                 </motion.span>
-                <span className="orl__flame-wrap">
+                <span className="relative block w-[var(--cw)] [height:calc(var(--cw)_*_1.25)] after:content-[''] after:absolute after:left-[50%] after:bottom-[0] after:w-[2px] after:h-[28%] after:[translate:-50%_0] after:rounded-[2px] after:[background:#2a2420]">
                   <AnimatePresence>
                     {owner && (
                       <motion.span key="f" className="orl__flame" initial={{ scaleY: 0, opacity: 0 }} animate={{ scaleY: 1, opacity: 1 }} exit={{ scaleY: 0, opacity: 0, transition: { duration: 0.3 } }} transition={{ type: 'spring', duration: 0.6, bounce: 0.4 }}>
@@ -173,22 +173,22 @@ export function OrLobby({ room, seats, playerId, isHost, hostTab, onAddBot, onRe
                     )}
                   </AnimatePresence>
                 </span>
-                <span className="orl__wax" />
+                <span className="orl__wax block w-[var(--cw)] [height:calc(var(--cw)_*_2.3)] [border-radius:4px_4px_3px_3px] [background:linear-gradient(90deg,_#b9a98a,_#efe4c8_35%,_#fff8e6_50%,_#d9caa6_80%,_#a8987a)] [box-shadow:0_6px_10px_-4px_rgba(0,_0,_0,_0.7)] [transition:filter_0.4s_ease]" />
               </button>
-              <span className="orl__plate">
+              <span className="mt-[6px] grid [justify-items:center]">
                 {owner ? (
-                  <span className="orl__who">
+                  <span className="orl__who inline-flex items-center gap-[3px] max-w-[120px] p-[3px_7px] rounded-[999px] [border:1px_solid_rgba(233,_199,_123,_0.25)] [background:rgba(10,_8,_26,_0.72)] [color:#fff] [font:600_11px/1.1_var(--font-sans)] whitespace-nowrap max-[860px]:text-[9.5px] max-[860px]:p-[2px_5px]">
                     {owner.id === room.hostId && <CrownIcon size={10} />}
                     {owner.isBot && <BotIcon size={11} />}
                     <span className="truncate">{mine ? 'Du' : owner.name}</span>
                     {!owner.isBot && <span className="conn-dot" data-on={owner.connected || undefined} title={owner.connected ? 'Online' : 'Getrennt'} />}
                   </span>
                 ) : (
-                  <span className="orl__sign-name">{SIGN_LABEL[sign]}</span>
+                  <span className="[color:rgba(214,_200,_160,_0.55)] [font:700_9.5px/1_var(--font-display)] [letter-spacing:0.12em] uppercase max-[860px]:text-[7.5px]">{SIGN_LABEL[sign]}</span>
                 )}
               </span>
               {isHost && owner && owner.id !== playerId && (
-                <button className="orl__kick" onClick={() => onRemove(owner.id)} aria-label={`${owner.name} entfernen`} title="Entfernen">
+                <button className="orl__kick absolute z-[4] grid [place-items:center] w-[20px] h-[20px] rounded-[50%] [border:1px_solid_rgba(233,_199,_123,_0.4)] [background:rgba(10,_8,_30,_0.95)] [color:#cbd3f2] cursor-pointer opacity-[0] [transition:opacity_0.15s_ease] focus-visible:opacity-[0.9] [@media_(hover:_none)]:opacity-[0.75]" onClick={() => onRemove(owner.id)} aria-label={`${owner.name} entfernen`} title="Entfernen">
                   <XIcon />
                 </button>
               )}
@@ -200,8 +200,8 @@ export function OrLobby({ room, seats, playerId, isHost, hostTab, onAddBot, onRe
       {/* ---- glass panel: code, link, bots, start ---- */}
       <motion.section className="orl__panel" initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.35, duration: 0.45, ease: EASE_OUT }}>
         <div className="orl__code-wrap">
-          <p className="orl__label">Raumcode</p>
-          <div className="orl__code" aria-label={`Raumcode ${room.code.split('').join(' ')}`}>
+          <p className="orl__label m-[0_0_8px] [color:rgba(214,_224,_255,_0.6)] [font:700_11px/1_var(--font-sans)] [letter-spacing:0.14em] uppercase">Raumcode</p>
+          <div className="flex gap-[6px] p-[6px_4px_10px] [perspective:700px]" aria-label={`Raumcode ${room.code.split('').join(' ')}`}>
             {/* every letter a small tarot card, turned over one after another and laid out as a fan */}
             {room.code.split('').map((ch, i, all) => (
               <motion.span
@@ -212,9 +212,9 @@ export function OrLobby({ room, seats, playerId, isHost, hostTab, onAddBot, onRe
                 animate={{ rotateY: 0, opacity: 1 }}
                 transition={{ delay: 0.45 + i * 0.13, type: 'spring', duration: 0.9, bounce: 0.25 }}
               >
-                <span className="orl__tarot-num">{['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII'][i]}</span>
+                <span className="mt-[3px] [color:rgba(233,_199,_123,_0.8)] [font:700_7.5px/1_var(--font-display)] [letter-spacing:0.12em]">{['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII'][i]}</span>
                 <b className="orl__tarot-ch">{ch}</b>
-                <span className="orl__tarot-star" aria-hidden>
+                <span className="mb-[3px] [color:#e9c77b] text-[8px] [line-height:1] opacity-[0.85]" aria-hidden>
                   ✦
                 </span>
               </motion.span>
@@ -222,15 +222,15 @@ export function OrLobby({ room, seats, playerId, isHost, hostTab, onAddBot, onRe
           </div>
         </div>
 
-        <div className="orl__seats">
-          <p className="orl__label">
+        <div className="grid [justify-items:center]">
+          <p className="orl__label m-[0_0_8px] [color:rgba(214,_224,_255,_0.6)] [font:700_11px/1_var(--font-sans)] [letter-spacing:0.14em] uppercase">
             Spieler · {count} / {orakel.OR_MAX_PLAYERS}
           </p>
-          <div className="orl__dots" aria-hidden>
+          <div className="flex gap-[8px] mb-[10px]" aria-hidden>
             {Array.from({ length: orakel.OR_MAX_PLAYERS }, (_, i) => {
               const s = seats[i];
               return (
-                <span key={i} className="orl__dot" data-on={!!s || undefined} style={s ? { ['--sc' as string]: SIGN_COLOR[s.color] } : undefined}>
+                <span key={i} className="orl__dot grid [place-items:center] w-[28px] h-[28px] rounded-[50%] [border:1px_dashed_rgba(214,_224,_255,_0.22)] data-[on]:[border:1px_solid_var(--sc)] data-[on]:[background:rgba(8,_8,_28,_0.6)] data-[on]:[box-shadow:0_0_14px_-3px_var(--sc)]" data-on={!!s || undefined} style={s ? { ['--sc' as string]: SIGN_COLOR[s.color] } : undefined}>
                   <AnimatePresence>
                     {s && (
                       <motion.i key={s.id} initial={{ scale: 0 }} animate={{ scale: 1 }} exit={{ scale: 0 }} transition={{ type: 'spring', duration: 0.4, bounce: 0.4 }}>
@@ -242,7 +242,7 @@ export function OrLobby({ room, seats, playerId, isHost, hostTab, onAddBot, onRe
               );
             })}
           </div>
-          <div className="orl__actions">
+          <div className="flex gap-[8px]">
             <button className="or-pill or-pill--small" onClick={copyLink}>
               <LinkIcon size={13} /> Einladen
             </button>
@@ -254,7 +254,7 @@ export function OrLobby({ room, seats, playerId, isHost, hostTab, onAddBot, onRe
           </div>
         </div>
 
-        <div className="orl__footer">
+        <div className="grid [justify-items:center] gap-[8px]">
           {isHost ? (
             <>
               <motion.button

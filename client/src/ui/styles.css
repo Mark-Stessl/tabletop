@@ -9235,124 +9235,15 @@
 }
 
 /* shared buttons */
-.or-pill {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  min-height: 40px;
-  padding: 0 18px;
-  border-radius: 999px;
-  border: 1px solid rgba(233, 199, 123, 0.45);
-  background: rgba(20, 30, 66, 0.7);
-  color: #f3e7c6;
-  font: 600 14px/1 var(--font-sans);
-  cursor: pointer;
-  transition: background 0.18s ease, border-color 0.18s ease, transform 0.12s ease;
-}
-.or-pill:hover:not(:disabled) {
-  background: rgba(36, 52, 108, 0.85);
-  border-color: rgba(233, 199, 123, 0.75);
-}
-.or-pill:active:not(:disabled) {
-  transform: scale(0.97);
-}
-.or-pill:disabled {
-  opacity: 0.45;
-  cursor: not-allowed;
-}
-.or-pill--small {
-  min-height: 30px;
-  padding: 0 12px;
-  font-size: 12px;
-}
-.or-pill--go {
-  min-height: 48px;
-  padding: 0 28px;
-  font: 700 16px/1 var(--font-display);
-  letter-spacing: 0.02em;
-  color: #1b1405;
-  border: 0;
-  background: linear-gradient(180deg, #f6dc98, #d9a94a);
-  box-shadow: 0 8px 24px -8px rgba(233, 180, 80, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.6);
-}
-.or-pill--go:hover:not(:disabled) {
-  background: linear-gradient(180deg, #fbe5ad, #e2b459);
-}
-.or-ghost {
-  min-height: 34px;
-  padding: 0 14px;
-  border-radius: 10px;
-  border: 1px solid rgba(191, 210, 255, 0.22);
-  background: rgba(14, 22, 52, 0.55);
-  color: #dfe7ff;
-  font: 600 13px/1 var(--font-sans);
-  cursor: pointer;
-  backdrop-filter: blur(8px);
-  transition: background 0.18s ease;
-}
-.or-ghost:hover {
-  background: rgba(30, 44, 96, 0.75);
-}
 
 /* ---- lobby: tarot spread of the zodiac ---- */
-.orl {
-  position: relative;
-  isolation: isolate;
-  color: #e6ecff;
-  gap: 18px;
-}
-.orl__sky {
-  position: fixed;
-  inset: 0;
-  z-index: -1;
-  overflow: hidden;
-  background:
-    radial-gradient(1px 1px at 12% 18%, #fff8, transparent),
-    radial-gradient(1px 1px at 72% 12%, #fff9, transparent),
-    radial-gradient(1.5px 1.5px at 88% 46%, #fffa, transparent),
-    radial-gradient(1px 1px at 33% 76%, #fff7, transparent),
-    radial-gradient(1.5px 1.5px at 58% 88%, #fff8, transparent),
-    radial-gradient(1px 1px at 6% 62%, #fff6, transparent),
-    radial-gradient(70% 55% at 50% 110%, rgba(150, 90, 220, 0.3), transparent 70%),
-    radial-gradient(60% 45% at 50% 30%, rgba(58, 98, 200, 0.22), transparent 70%),
-    linear-gradient(180deg, #08091f, #120c2c 55%, #0b0a1f);
-}
-.orl__aurora {
-  position: absolute;
-  inset: -20%;
-  background: conic-gradient(from 0deg at 50% 60%, transparent 0 20%, rgba(233, 199, 123, 0.08) 28%, transparent 36% 60%, rgba(120, 150, 255, 0.1) 70%, transparent 80%);
-  filter: blur(40px);
-  animation: orl-aurora 40s linear infinite;
-}
 @keyframes orl-aurora {
   to {
     transform: rotate(360deg);
   }
 }
-@media (prefers-reduced-motion: reduce) {
-  .orl__aurora {
-    animation: none;
-  }
-}
 .orl .lobby__top {
   width: min(1180px, 100%);
-}
-.orl__head {
-  display: grid;
-  justify-items: center;
-  gap: 6px;
-  text-align: center;
-}
-.orl__logo {
-  display: grid;
-  place-items: center;
-  width: 48px;
-  height: 48px;
-  border-radius: 50%;
-  color: #9cc8ff;
-  background: radial-gradient(circle at 40% 35%, #23408a, #0b1230);
-  box-shadow: 0 0 0 1px rgba(233, 199, 123, 0.5), 0 0 30px -4px rgba(90, 150, 255, 0.7);
 }
 .orl__title {
   margin: 2px 0 0;
@@ -9372,69 +9263,10 @@
 }
 
 /* the candle circle: a round table from above, twelve candles on an ellipse (positions in % from the TSX) */
-.orl__circle {
-  position: relative;
-  width: min(1000px, 100%);
-  aspect-ratio: 1000 / 640;
-  margin: 10px 0 6px;
-}
-.orl__table {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  overflow: visible;
-}
-.orl__candle {
-  --cw: clamp(16px, 2.4vw, 24px);
-  position: absolute;
-  display: grid;
-  justify-items: center;
-  translate: -50% -88%;
-  scale: var(--s);
-  transform-origin: 50% 100%;
-}
-.orl__wick {
-  position: relative;
-  display: grid;
-  justify-items: center;
-  padding: 0 8px;
-  border: 0;
-  background: none;
-  cursor: pointer;
-}
-.orl__wick:disabled {
-  cursor: default;
-}
-.orl__glyph-float {
-  display: block;
-  width: calc(var(--cw) * 1.35);
-  aspect-ratio: 1;
-  margin-bottom: 4px;
-  color: #c9a45c;
-  filter: drop-shadow(0 0 6px color-mix(in srgb, var(--sc) 80%, transparent));
-}
 .orl__candle:not([data-lit]) .orl__glyph-float {
   filter: none;
 }
-.orl__flame-wrap {
-  position: relative;
-  display: block;
-  width: var(--cw);
-  height: calc(var(--cw) * 1.25);
-}
 /* unlit: just the black wick */
-.orl__flame-wrap::after {
-  content: '';
-  position: absolute;
-  left: 50%;
-  bottom: 0;
-  width: 2px;
-  height: 28%;
-  translate: -50% 0;
-  border-radius: 2px;
-  background: #2a2420;
-}
 .orl__flame {
   position: absolute;
   inset: 0;
@@ -9483,15 +9315,6 @@
     opacity: 0.7;
   }
 }
-.orl__wax {
-  display: block;
-  width: var(--cw);
-  height: calc(var(--cw) * 2.3);
-  border-radius: 4px 4px 3px 3px;
-  background: linear-gradient(90deg, #b9a98a, #efe4c8 35%, #fff8e6 50%, #d9caa6 80%, #a8987a);
-  box-shadow: 0 6px 10px -4px rgba(0, 0, 0, 0.7);
-  transition: filter 0.4s ease;
-}
 .orl__candle:not([data-lit]) .orl__wax {
   filter: brightness(0.55) saturate(0.6);
 }
@@ -9512,60 +9335,15 @@
 .orl__wick:not(:disabled):active .orl__wax {
   transform: scale(0.96);
 }
-.orl__plate {
-  margin-top: 6px;
-  display: grid;
-  justify-items: center;
-}
-.orl__sign-name {
-  color: rgba(214, 200, 160, 0.55);
-  font: 700 9.5px/1 var(--font-display);
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-}
 .orl__candle[data-mine] .orl__who {
   box-shadow: 0 0 0 1px var(--sc), 0 0 16px -3px var(--sc);
-}
-.orl__who {
-  display: inline-flex;
-  align-items: center;
-  gap: 3px;
-  max-width: 120px;
-  padding: 3px 7px;
-  border-radius: 999px;
-  border: 1px solid rgba(233, 199, 123, 0.25);
-  background: rgba(10, 8, 26, 0.72);
-  color: #fff;
-  font: 600 11px/1.1 var(--font-sans);
-  white-space: nowrap;
 }
 .orl__who svg {
   flex: none;
   color: #e9c77b;
 }
-.orl__kick {
-  position: absolute;
-  z-index: 4;
-  display: grid;
-  place-items: center;
-  width: 20px;
-  height: 20px;
-  border-radius: 50%;
-  border: 1px solid rgba(233, 199, 123, 0.4);
-  background: rgba(10, 8, 30, 0.95);
-  color: #cbd3f2;
-  cursor: pointer;
-  opacity: 0;
-  transition: opacity 0.15s ease;
-}
-.orl__candle:hover .orl__kick,
-.orl__kick:focus-visible {
+.orl__candle:hover .orl__kick {
   opacity: 0.9;
-}
-@media (hover: none) {
-  .orl__kick {
-    opacity: 0.75;
-  }
 }
 .orl__candle .orl__kick {
   top: 0;
@@ -9622,31 +9400,6 @@
 }
 
 /* glass panel */
-.orl__panel {
-  display: grid;
-  grid-template-columns: auto 1fr auto;
-  align-items: center;
-  gap: 28px;
-  width: min(900px, 100%);
-  padding: 20px 26px;
-  border-radius: 22px;
-  background: linear-gradient(180deg, rgba(40, 34, 90, 0.5), rgba(14, 12, 40, 0.62));
-  border: 1px solid rgba(233, 199, 123, 0.26);
-  box-shadow: 0 30px 80px -30px rgba(0, 0, 0, 0.8), inset 0 1px 0 rgba(255, 255, 255, 0.08);
-  backdrop-filter: blur(16px) saturate(1.2);
-  -webkit-backdrop-filter: blur(16px) saturate(1.2);
-}
-.orl__label {
-  margin: 0 0 8px;
-  color: rgba(214, 224, 255, 0.6);
-  font: 700 11px/1 var(--font-sans);
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-}
-.orl__code {
-  display: flex;
-  gap: 7px;
-}
 .orl__glyph {
   display: grid;
   place-items: center;
@@ -9659,71 +9412,14 @@
   font: 800 24px/1 var(--font-display);
   text-shadow: 0 0 14px rgba(233, 199, 123, 0.5);
 }
-.orl__seats {
-  display: grid;
-  justify-items: center;
-}
-.orl__dots {
-  display: flex;
-  gap: 8px;
-  margin-bottom: 10px;
-}
-.orl__dot {
-  display: grid;
-  place-items: center;
-  width: 28px;
-  height: 28px;
-  border-radius: 50%;
-  border: 1px dashed rgba(214, 224, 255, 0.22);
-}
-.orl__dot[data-on] {
-  border: 1px solid var(--sc);
-  background: rgba(8, 8, 28, 0.6);
-  box-shadow: 0 0 14px -3px var(--sc);
-}
 .orl__dot i {
   display: block;
   width: 16px;
   height: 16px;
 }
-.orl__actions {
-  display: flex;
-  gap: 8px;
-}
-.orl__footer {
-  display: grid;
-  justify-items: center;
-  gap: 8px;
-}
-.orl__hint {
-  margin: 0;
-  color: rgba(214, 224, 255, 0.6);
-  font-size: 13px;
-  text-align: center;
-}
 @media (max-width: 860px) {
-  .orl {
-    gap: 10px;
-  }
   .orl__title {
     font-size: 26px;
-  }
-  .orl__candle {
-    --cw: 13px;
-  }
-  .orl__sign-name {
-    font-size: 7.5px;
-  }
-  .orl__who {
-    font-size: 9.5px;
-    padding: 2px 5px;
-  }
-  .orl__panel {
-    grid-template-columns: 1fr;
-    justify-items: center;
-    gap: 16px;
-    padding: 18px 16px;
-    text-align: center;
   }
   .orl__code-wrap .orl__label {
     text-align: center;
@@ -9731,56 +9427,13 @@
 }
 
 /* ---- game screen ---- */
-.or-game {
-  position: fixed;
-  inset: 0;
-  overflow: hidden;
-  color: #e6ecff;
-}
-.or-game__scene {
-  position: absolute;
-  inset: 0;
-}
-.or-top {
-  position: absolute;
-  top: calc(var(--safe-t) + 12px);
-  left: calc(var(--safe-l) + 12px);
-  right: calc(var(--safe-r) + 12px);
-  z-index: 10;
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  pointer-events: none;
-}
 .or-top > * {
   pointer-events: auto;
-}
-.or-top__start,
-.or-top__end {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-.or-top__end {
-  margin-left: auto;
 }
 .or-top__chips {
   display: flex;
   gap: 8px;
   margin-left: 8px;
-}
-.or-chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  height: 32px;
-  padding: 0 12px;
-  border-radius: 10px;
-  border: 1px solid rgba(191, 210, 255, 0.2);
-  background: rgba(10, 16, 40, 0.68);
-  backdrop-filter: blur(8px);
-  font: 600 13px/1 var(--font-sans);
-  white-space: nowrap;
 }
 .or-chip--trump {
   border-color: color-mix(in srgb, var(--tc) 60%, transparent);
@@ -9811,79 +9464,14 @@
   font: 700 22px/1 var(--font-display);
   color: #f2dfae;
 }
-.or-score__sub {
-  margin: 8px 0 6px;
-  text-align: center;
-  font: 700 11px/1 var(--font-sans);
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  color: rgba(191, 210, 255, 0.7);
-}
-.or-score__bar {
-  height: 3px;
-  margin: 0 6px 10px;
-  border-radius: 99px;
-  background: rgba(191, 210, 255, 0.14);
-  overflow: hidden;
-}
 .or-score__bar span {
   display: block;
   height: 100%;
   background: linear-gradient(90deg, #9cc8ff, #e9c77b);
   transform-origin: left;
 }
-.or-score__head,
-.or-score__row {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 44px 44px 50px;
-  align-items: center;
-  gap: 4px;
-}
-.or-score__head {
-  padding: 0 8px 6px;
-  font: 600 11px/1 var(--font-sans);
-  color: rgba(191, 210, 255, 0.6);
-}
 .or-score__head span:not(:first-child) {
   text-align: center;
-}
-.or-score__rows {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: grid;
-  gap: 2px;
-}
-.or-score__row {
-  padding: 8px;
-  border-radius: 10px;
-  transition: background 0.25s ease, box-shadow 0.25s ease;
-}
-.or-score__row[data-current] {
-  background: rgba(120, 150, 255, 0.14);
-  box-shadow: inset 2px 0 0 var(--sc);
-}
-.or-score__who {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  min-width: 0;
-}
-.or-score__sign {
-  flex: none;
-  display: grid;
-  place-items: center;
-  width: 26px;
-  height: 26px;
-  padding: 4px;
-  border-radius: 50%;
-  background: rgba(6, 10, 28, 0.8);
-  box-shadow: 0 0 0 1px var(--sc);
-}
-.or-score__name {
-  display: grid;
-  min-width: 0;
-  font: 600 13px/1.2 var(--font-sans);
 }
 .or-score__row[data-me] .or-score__name {
   color: #fff;
@@ -9893,8 +9481,7 @@
   font-style: normal;
   color: #e9c77b;
 }
-.or-score__num,
-.or-score__pts {
+.or-score__num {
   text-align: center;
   font: 600 14px/1 var(--font-sans);
   font-variant-numeric: tabular-nums;
@@ -9909,110 +9496,17 @@
   display: none;
   opacity: 0.6;
 }
-.or-score__pts {
-  font-weight: 800;
-  color: #f6e7c1;
-}
-
-.or-turn {
-  position: absolute;
-  left: 50%;
-  bottom: calc(var(--safe-b) + 176px);
-  z-index: 8;
-  transform: translateX(-50%);
-  display: grid;
-  justify-items: center;
-  gap: 10px;
-  width: min(560px, calc(100vw - 24px));
-  pointer-events: none;
-}
 .or-turn > * {
   pointer-events: auto;
-}
-.or-turn__status {
-  margin: 0;
-  padding: 9px 18px;
-  border-radius: 999px;
-  border: 1px solid rgba(191, 210, 255, 0.2);
-  background: rgba(10, 16, 40, 0.72);
-  backdrop-filter: blur(10px);
-  font: 600 14px/1.2 var(--font-sans);
-  text-align: center;
-  transition: border-color 0.25s ease, box-shadow 0.25s ease;
 }
 .or-turn[data-mine] .or-turn__status {
   border-color: rgba(233, 199, 123, 0.7);
   box-shadow: 0 0 24px -6px rgba(233, 199, 123, 0.6);
   color: #fbeccb;
 }
-.or-bids {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 8px;
-}
-.or-bid {
-  min-width: 44px;
-  height: 44px;
-  padding: 0 10px;
-  border-radius: 12px;
-  border: 1px solid rgba(233, 199, 123, 0.5);
-  background: linear-gradient(180deg, rgba(36, 52, 110, 0.95), rgba(18, 26, 62, 0.95));
-  color: #f6e7c1;
-  font: 800 18px/1 var(--font-display);
-  cursor: pointer;
-  box-shadow: 0 6px 18px -8px rgba(0, 0, 0, 0.8);
-  transition: background 0.15s ease, border-color 0.15s ease;
-}
-.or-bid:hover:not(:disabled) {
-  border-color: #f6dc98;
-  background: linear-gradient(180deg, rgba(50, 70, 140, 0.95), rgba(24, 34, 80, 0.95));
-}
-.or-bid:disabled {
-  opacity: 0.3;
-  cursor: not-allowed;
-  text-decoration: line-through;
-}
-.or-bid--suit {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  font: 700 15px/1 var(--font-sans);
-  border-color: color-mix(in srgb, var(--tc) 70%, transparent);
-  color: var(--tc);
-}
 .or-bid--suit i {
   width: 20px;
   height: 20px;
-}
-
-.or-hand {
-  position: absolute;
-  left: 50%;
-  bottom: calc(var(--safe-b) + 14px);
-  z-index: 8;
-  transform: translateX(-50%);
-  display: flex;
-  justify-content: center;
-  width: min(900px, calc(100vw - 24px));
-  height: 150px;
-  pointer-events: none;
-}
-.or-hand__card {
-  flex: none;
-  width: 96px;
-  height: 134px;
-  margin: 0 -14px;
-  padding: 0;
-  border: 0;
-  background: none;
-  transform-origin: 50% 120%;
-  pointer-events: auto;
-  cursor: default;
-  filter: drop-shadow(0 10px 14px rgba(0, 0, 0, 0.55));
-}
-.or-hand__card[data-playable] {
-  cursor: pointer;
 }
 .or-hand__card[data-playable] .orc {
   box-shadow: 0 0 0 2px #f6dc98, 0 0 22px -2px rgba(246, 220, 152, 0.8);
@@ -10022,94 +9516,12 @@
 }
 
 /* placeholder card face */
-.orc {
-  position: relative;
-  display: block;
-  width: 100%;
-  height: 100%;
-  border-radius: 10px;
-  overflow: hidden;
-  background: radial-gradient(circle at 50% 50%, color-mix(in srgb, var(--cc) 30%, transparent), transparent 70%), linear-gradient(180deg, #1d2a52, #0f1733);
-  border: 2px solid #d6b169;
-  color: var(--cc);
-  transition: box-shadow 0.2s ease, filter 0.2s ease;
-}
-.orc__frame {
-  position: absolute;
-  inset: 5px;
-  border-radius: 6px;
-  border: 1.5px solid var(--cc);
-  opacity: 0.85;
-}
-.orc__big {
-  position: absolute;
-  inset: 0 0 18% 0;
-  display: grid;
-  place-items: center;
-  font: 800 46px/1 var(--font-display);
-}
-.orc__big--icon {
-  inset: 0 0 22% 0;
-}
-.orc__glyph {
-  position: absolute;
-  left: 50%;
-  bottom: 12%;
-  width: 26px;
-  height: 26px;
-  transform: translateX(-50%);
-}
-.orc__corner {
-  position: absolute;
-  top: 9px;
-  left: 9px;
-  display: grid;
-  justify-items: center;
-  gap: 2px;
-}
 .orc__corner b {
   font: 800 15px/1 var(--font-display);
 }
 .orc__corner i {
   width: 12px;
   height: 12px;
-}
-.orc__name {
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 12%;
-  text-align: center;
-  font: 700 12px/1 var(--font-display);
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  color: #f2dfae;
-}
-
-.or-banner {
-  position: absolute;
-  top: calc(var(--safe-t) + 70px);
-  left: 50%;
-  z-index: 20;
-  translate: -50% 0;
-  display: grid;
-  justify-items: center;
-  gap: 4px;
-  padding: 14px 30px;
-  border-radius: 16px;
-  border: 1px solid color-mix(in srgb, var(--bc) 60%, transparent);
-  background: linear-gradient(180deg, rgba(22, 32, 72, 0.92), rgba(10, 16, 40, 0.94));
-  box-shadow: 0 0 40px -10px var(--bc), 0 20px 50px -20px rgba(0, 0, 0, 0.8);
-  pointer-events: none;
-  text-align: center;
-}
-.or-banner__text {
-  font: 800 26px/1.1 var(--font-display);
-  color: var(--bc);
-}
-.or-banner__sub {
-  font: 600 13px/1.2 var(--font-sans);
-  color: rgba(226, 232, 255, 0.8);
 }
 
 .or-round {
@@ -10131,13 +9543,6 @@
   font: 800 22px/1 var(--font-display);
   color: #f2dfae;
 }
-.or-round__rows {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: grid;
-  gap: 4px;
-}
 .or-round__rows li {
   display: grid;
   grid-template-columns: 24px minmax(0, 1fr) auto 56px;
@@ -10148,14 +9553,6 @@
   background: rgba(255, 255, 255, 0.03);
   font: 600 14px/1 var(--font-sans);
 }
-.or-round__sign {
-  width: 22px;
-  height: 22px;
-}
-.or-round__bid {
-  color: rgba(191, 210, 255, 0.7);
-  font-variant-numeric: tabular-nums;
-}
 .or-round__rows b {
   text-align: right;
   color: #ff8f7a;
@@ -10163,18 +9560,6 @@
 }
 .or-round__rows b[data-plus] {
   color: #7fe0a0;
-}
-
-.or-over,
-.or-rules {
-  position: absolute;
-  inset: 0;
-  z-index: 30;
-  display: grid;
-  place-items: center;
-  padding: 16px;
-  background: rgba(4, 7, 20, 0.6);
-  backdrop-filter: blur(4px);
 }
 .or-over__card,
 .or-rules__card {
@@ -10188,29 +9573,11 @@
   background: linear-gradient(180deg, rgba(22, 32, 72, 0.96), rgba(10, 16, 40, 0.98));
   box-shadow: 0 40px 90px -30px rgba(0, 0, 0, 0.9);
 }
-.or-over__orb {
-  display: grid;
-  place-items: center;
-  width: 64px;
-  height: 64px;
-  border-radius: 50%;
-  color: #9cc8ff;
-  background: radial-gradient(circle at 40% 35%, #23408a, #0b1230);
-  box-shadow: 0 0 40px -6px rgba(90, 150, 255, 0.8);
-}
 .or-over__title {
   margin: 0;
   font: 800 28px/1.1 var(--font-display);
   color: #f2dfae;
   text-align: center;
-}
-.or-over__list {
-  list-style: none;
-  width: 100%;
-  margin: 0;
-  padding: 0;
-  display: grid;
-  gap: 4px;
 }
 .or-over__list li {
   display: flex;
@@ -10228,17 +9595,6 @@
 .or-over__list b {
   margin-left: auto;
   font-variant-numeric: tabular-nums;
-}
-.or-over__place {
-  width: 18px;
-  color: rgba(191, 210, 255, 0.6);
-}
-.or-over__actions {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  align-items: center;
-  gap: 10px;
 }
 .or-rules__card {
   justify-items: stretch;
@@ -10266,16 +9622,7 @@
 }
 
 /* ---- celestial glass: frosted panels, gold hairlines, starlight ---- */
-.or-game {
-  --glass: linear-gradient(180deg, rgba(52, 44, 120, 0.34), rgba(12, 10, 36, 0.58));
-  --glass-line: rgba(233, 199, 123, 0.26);
-  --glass-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1), 0 24px 60px -28px rgba(0, 0, 0, 0.9);
-}
-.or-chip,
-.or-ghost,
 .or-score,
-.or-turn__status,
-.or-banner,
 .or-round,
 .or-over__card,
 .or-rules__card,
@@ -10377,10 +9724,6 @@
 .or-round__title::after {
   transform: scaleX(-1);
 }
-.or-score__row[data-current] {
-  background: linear-gradient(90deg, color-mix(in srgb, var(--sc) 26%, transparent), transparent);
-  box-shadow: inset 3px 0 0 var(--sc);
-}
 .or-score__row[data-current] .or-score__sign {
   animation: or-pulse 1.6s ease-in-out infinite;
 }
@@ -10455,46 +9798,8 @@
 }
 
 /* trump cards in the hand: a gold ribbon and a glow in the suit colour */
-.orc__trump {
-  position: absolute;
-  top: 8px;
-  right: -24px;
-  z-index: 2;
-  width: 80px;
-  padding: 2px 0;
-  rotate: 45deg;
-  background: linear-gradient(180deg, #f6dc98, #d9a94a);
-  color: #2a1c05;
-  font: 800 8.5px/1.2 var(--font-sans);
-  letter-spacing: 0.1em;
-  text-align: center;
-  text-transform: uppercase;
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.5);
-}
-.orc[data-trump] {
-  box-shadow: 0 0 0 1px color-mix(in srgb, var(--cc) 70%, transparent), 0 0 20px -4px var(--cc);
-}
-.orc--back {
-  --cc: #e9c77b;
-  background: repeating-conic-gradient(from 0deg at 50% 46%, rgba(233, 199, 123, 0.08) 0 4deg, transparent 4deg 15deg), linear-gradient(160deg, #241a4f, #120d2c);
-}
-.orc__back-star {
-  position: absolute;
-  inset: 22% 20% 30%;
-  color: #e9c77b;
-  filter: drop-shadow(0 0 8px rgba(233, 199, 123, 0.6));
-}
 
 /* my turn: a soft glow around the screen in my sign's colour, a badge over the status, cards wake up */
-.or-turnglow {
-  position: absolute;
-  inset: 0;
-  z-index: 7;
-  pointer-events: none;
-  opacity: 0;
-  box-shadow: inset 0 0 60px -14px var(--me);
-  transition: opacity 0.5s ease;
-}
 .or-game[data-my-turn] .or-turnglow {
   opacity: 1;
   animation: or-breathe 2.4s ease-in-out infinite;
@@ -10538,14 +9843,6 @@
     box-shadow: 0 0 0 2px #f6dc98, 0 0 30px 2px rgba(246, 220, 152, 0.75);
   }
 }
-.or-bid {
-  background: var(--glass);
-  border-color: rgba(233, 199, 123, 0.45);
-  backdrop-filter: blur(12px);
-}
-.or-bid:disabled {
-  opacity: 0.25;
-}
 @media (max-width: 760px) {
   .or-trump {
     top: calc(var(--safe-t) + 124px);
@@ -10568,11 +9865,6 @@
 
 /* ---- Orakel on a phone: the score table becomes a strip under the top bar ---- */
 @media (max-width: 760px) {
-  .or-chip {
-    height: 30px;
-    padding: 0 9px;
-    font-size: 12px;
-  }
   .or-score {
     top: calc(var(--safe-t) + 54px);
     left: calc(var(--safe-l) + 8px);
@@ -10581,37 +9873,8 @@
     padding: 6px;
     border-radius: 14px;
   }
-  .or-score__title,
-  .or-score__sub,
-  .or-score__bar,
-  .or-score__head {
+  .or-score__title {
     display: none;
-  }
-  .or-score__rows {
-    display: flex;
-    gap: 4px;
-    overflow-x: auto;
-    scrollbar-width: none;
-  }
-  .or-score__row {
-    flex: 1 0 0;
-    min-width: 76px;
-    grid-template-columns: auto auto;
-    grid-template-areas: 'who who' 'num pts';
-    gap: 2px 6px;
-    padding: 6px;
-  }
-  .or-score__who {
-    grid-area: who;
-    gap: 5px;
-  }
-  .or-score__sign {
-    width: 20px;
-    height: 20px;
-    padding: 3px;
-  }
-  .or-score__name {
-    font-size: 11px;
   }
   .or-score__dealer {
     display: none;
@@ -10622,8 +9885,7 @@
   .or-score__of {
     display: inline;
   }
-  .or-score__num,
-  .or-score__pts {
+  .or-score__num {
     font-size: 12px;
     text-align: left;
   }
@@ -10633,41 +9895,12 @@
     font-size: 10px;
     opacity: 0.6;
   }
-  .or-turn {
-    bottom: calc(var(--safe-b) + 128px);
-  }
-  .or-hand {
-    height: 116px;
-  }
-  .or-hand__card {
-    width: 70px;
-    height: 98px;
-    margin: 0 -12px;
-  }
-  .orc__big {
-    font-size: 32px;
-  }
-  .orc__glyph {
-    width: 18px;
-    height: 18px;
-  }
-  .orc__corner {
-    top: 6px;
-    left: 6px;
-  }
   .orc__corner b {
     font-size: 11px;
   }
   .orc__corner i {
     width: 9px;
     height: 9px;
-  }
-  .or-banner {
-    top: calc(var(--safe-t) + 176px);
-    padding: 10px 20px;
-  }
-  .or-banner__text {
-    font-size: 21px;
   }
 }
 
@@ -10712,53 +9945,7 @@
   top: auto;
   left: auto;
 }
-.or-dealer {
-  display: flex;
-  align-items: center;
-  gap: 9px;
-  max-width: 200px;
-  padding: 5px 14px 5px 6px;
-  border-radius: 999px;
-  border: 1px solid color-mix(in srgb, var(--sc) 50%, transparent);
-  background: var(--glass);
-  box-shadow: var(--glass-shadow);
-  -webkit-backdrop-filter: blur(18px) saturate(1.3);
-  backdrop-filter: blur(18px) saturate(1.3);
-}
-.or-dealer__sign {
-  position: relative;
-  display: grid;
-  place-items: center;
-  width: 30px;
-  height: 30px;
-  padding: 6px;
-  border-radius: 50%;
-  background: #0c0a24;
-  box-shadow: 0 0 0 1.5px var(--sc);
-}
 /* a tiny card fan behind the dealer's sign */
-.or-dealer__sign::before,
-.or-dealer__sign::after {
-  content: '';
-  position: absolute;
-  right: -7px;
-  bottom: -3px;
-  width: 11px;
-  height: 15px;
-  border-radius: 2px;
-  border: 1px solid #e9c77b;
-  background: #241a4f;
-  rotate: 14deg;
-}
-.or-dealer__sign::after {
-  right: -3px;
-  rotate: -4deg;
-}
-.or-dealer__text {
-  display: grid;
-  gap: 2px;
-  min-width: 0;
-}
 .or-dealer__text small {
   font: 700 10px/1 var(--font-sans);
   letter-spacing: 0.16em;
@@ -10791,11 +9978,6 @@
   background-clip: text;
   color: transparent;
 }
-.or-ask__info {
-  margin: 0 0 6px;
-  color: rgba(226, 230, 255, 0.78);
-  font: 600 13px/1.2 var(--font-sans);
-}
 .or-ask__info b {
   color: #f6dc98;
 }
@@ -10826,22 +10008,6 @@
   width: min(600px, 100%);
   padding: 26px 26px 22px;
 }
-.orr__head {
-  display: grid;
-  justify-items: center;
-  gap: 6px;
-  text-align: center;
-}
-.orr__orb {
-  display: grid;
-  place-items: center;
-  width: 52px;
-  height: 52px;
-  border-radius: 50%;
-  color: #9cc8ff;
-  background: radial-gradient(circle at 40% 35%, #23408a, #0b1230);
-  box-shadow: 0 0 0 1px rgba(233, 199, 123, 0.5), 0 0 30px -4px rgba(90, 150, 255, 0.7);
-}
 .orr__head h2 {
   margin: 0;
   font: 800 26px/1.1 var(--font-display);
@@ -10852,12 +10018,6 @@
   color: rgba(226, 230, 255, 0.75);
   font-size: 14px;
 }
-.orr__sec {
-  display: grid;
-  gap: 10px;
-  padding-top: 14px;
-  border-top: 1px solid rgba(233, 199, 123, 0.18);
-}
 .orr__sec h3 {
   margin: 0;
   color: #e9c77b;
@@ -10865,25 +10025,8 @@
   letter-spacing: 0.16em;
   text-transform: uppercase;
 }
-.orr__note {
-  margin: 0;
-  color: rgba(226, 230, 255, 0.82);
-  font-size: 14px;
-  line-height: 1.5;
-}
 .orr__note b {
   color: #fff;
-}
-.orr__cards {
-  display: flex;
-  justify-content: center;
-  gap: 6px;
-  padding: 6px 0 2px;
-}
-.orr__mini {
-  display: block;
-  width: 54px;
-  height: 76px;
 }
 .orr__mini .orc__big {
   font-size: 26px;
@@ -10898,29 +10041,11 @@
 .orr__mini .orc__name {
   font-size: 7px;
 }
-.orr__steps {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: grid;
-  gap: 10px;
-}
 .orr__steps li {
   display: grid;
   grid-template-columns: 32px 1fr;
   gap: 12px;
   align-items: start;
-}
-.orr__num {
-  display: grid;
-  place-items: center;
-  width: 32px;
-  height: 32px;
-  border-radius: 50%;
-  border: 1px solid rgba(233, 199, 123, 0.6);
-  background: rgba(233, 199, 123, 0.1);
-  color: #f6dc98;
-  font: 800 16px/1 var(--font-display);
 }
 .orr__steps small {
   display: block;
@@ -10940,13 +10065,6 @@
   color: rgba(226, 230, 255, 0.8);
   font-size: 13.5px;
   line-height: 1.5;
-}
-.orr__rank {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: grid;
-  gap: 6px;
 }
 .orr__rank li {
   display: flex;
@@ -10971,11 +10089,6 @@
   color: #241805;
   font: 800 12px/1 var(--font-sans);
   font-style: normal;
-}
-.orr__score {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 10px;
 }
 .orr__score div {
   display: grid;
@@ -11013,14 +10126,6 @@
     left: calc(var(--safe-l) + 8px);
     gap: 6px;
   }
-  .or-dealer {
-    padding: 3px 10px 3px 4px;
-  }
-  .or-dealer__sign {
-    width: 24px;
-    height: 24px;
-    padding: 4px;
-  }
   .or-dealer__text b {
     font-size: 12px;
   }
@@ -11037,13 +10142,6 @@
   }
   .or-rules__card {
     padding: 20px 16px 18px;
-  }
-  .orr__mini {
-    width: 44px;
-    height: 62px;
-  }
-  .orr__score {
-    grid-template-columns: 1fr;
   }
 }
 
@@ -11133,14 +10231,6 @@
 }
 
 /* the my-turn banner: big, my sign in a ring of light, rays turning behind it */
-.or-banner[data-kind='turn'] {
-  top: 30%;
-  gap: 8px;
-  padding: 24px 46px 22px;
-  border-radius: 26px;
-  border: 1.5px solid color-mix(in srgb, var(--bc) 75%, white);
-  box-shadow: var(--glass-shadow), 0 0 80px -10px var(--bc), 0 0 0 6px color-mix(in srgb, var(--bc) 16%, transparent);
-}
 .or-banner[data-kind='turn'] .or-banner__text {
   font-size: 46px;
   letter-spacing: 0.02em;
@@ -11158,28 +10248,6 @@
 }
 .or-banner[data-kind='turn'] .or-banner__sub {
   font-size: 15px;
-}
-.or-banner__sigil {
-  position: relative;
-  display: grid;
-  place-items: center;
-  width: 68px;
-  height: 68px;
-  padding: 15px;
-  border-radius: 50%;
-  color: var(--bc);
-  background: radial-gradient(circle, color-mix(in srgb, var(--bc) 28%, #0c0a24), #0c0a24 72%);
-  box-shadow: 0 0 0 2px var(--bc), 0 0 40px -2px var(--bc);
-}
-.or-banner__rays {
-  position: absolute;
-  inset: -34px;
-  z-index: -1;
-  border-radius: 50%;
-  background: repeating-conic-gradient(from 0deg, color-mix(in srgb, var(--bc) 45%, transparent) 0 6deg, transparent 6deg 24deg);
-  -webkit-mask: radial-gradient(circle, #000 30%, transparent 70%);
-  mask: radial-gradient(circle, #000 30%, transparent 70%);
-  animation: or-spin 12s linear infinite;
 }
 
 /* the my-turn badge over the status: bigger, with a beam of light running around its edge */
@@ -11234,9 +10302,6 @@
 }
 
 /* screen-edge glow on my turn: soft and thin */
-.or-turnglow {
-  box-shadow: inset 0 0 56px -16px color-mix(in srgb, var(--me) 60%, transparent);
-}
 
 /* trump sigil: a few sparkles twinkling around it */
 .or-trump__sigil::before {
@@ -11289,30 +10354,13 @@
   background-clip: border-box;
 }
 @media (prefers-reduced-motion: reduce) {
-  .app:is([data-screen='orLobby'], [data-screen='orGame']) .host-chip::after,
-  .or-banner[data-kind='turn'] .or-banner__text,
-  .or-banner__rays,
-  .or-turn__badge::before,
-  .or-ask::before,
-  .or-trump__sigil::before,
-  .or-score__title,
-  .or-round__title,
-  .or-over__title {
+  .app:is([data-screen='orLobby'], [data-screen='orGame']) .host-chip::after, .or-banner[data-kind='turn'] .or-banner__text, .or-turn__badge::before, .or-ask::before, .or-trump__sigil::before, .or-score__title, .or-round__title, .or-over__title {
     animation: none;
   }
 }
 @media (max-width: 760px) {
-  .or-banner[data-kind='turn'] {
-    top: 26%;
-    padding: 18px 26px 16px;
-  }
   .or-banner[data-kind='turn'] .or-banner__text {
     font-size: 34px;
-  }
-  .or-banner__sigil {
-    width: 54px;
-    height: 54px;
-    padding: 12px;
   }
   .or-turn__badge {
     font-size: 17px;
@@ -11326,97 +10374,10 @@
 }
 
 /* ==== Orakel: the turn medallion hanging from the top, star score, crystal bid orbs, stardust ==== */
-.or-plaque-wrap {
-  position: absolute;
-  top: 0;
-  left: 50%;
-  z-index: 14;
-  translate: -50% 0;
-  display: grid;
-  justify-items: center;
-  pointer-events: none;
-}
-.or-plaque {
-  position: relative;
-  padding-top: calc(var(--safe-t) + 18px);
-  transform-origin: 50% -60px;
-}
-.or-plaque__chain {
-  position: absolute;
-  top: -40px;
-  bottom: calc(100% - var(--safe-t) - 30px);
-  width: 4px;
-  background: repeating-linear-gradient(180deg, #f6dc98 0 5px, #9c7330 5px 6px, #e9c77b 6px 10px, transparent 10px 11px);
-  filter: drop-shadow(0 2px 2px rgba(0, 0, 0, 0.6));
-}
-.or-plaque__chain--l {
-  left: 26%;
-}
-.or-plaque__chain--r {
-  right: 26%;
-}
-.or-plaque__body {
-  position: relative;
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 8px 20px 8px 8px;
-  border-radius: 999px;
-  border: 1px solid color-mix(in srgb, var(--pc) 50%, #e9c77b);
-  background:
-    radial-gradient(120% 140% at 20% 0%, color-mix(in srgb, var(--pc) 26%, transparent), transparent 60%),
-    linear-gradient(180deg, rgba(46, 36, 104, 0.82), rgba(14, 10, 38, 0.92));
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14), 0 0 0 4px rgba(10, 8, 28, 0.55), 0 0 0 5px rgba(233, 199, 123, 0.35), 0 20px 40px -16px rgba(0, 0, 0, 0.9);
-  -webkit-backdrop-filter: blur(16px);
-  backdrop-filter: blur(16px);
-}
-.or-plaque__medal {
-  position: relative;
-  flex: none;
-  display: grid;
-  place-items: center;
-  width: 46px;
-  height: 46px;
-  border-radius: 50%;
-  background: radial-gradient(circle, color-mix(in srgb, var(--pc) 30%, #0c0a24), #0c0a24 72%);
-  box-shadow: 0 0 0 1.5px var(--pc), 0 0 24px -4px var(--pc);
-}
-.or-plaque__ring {
-  position: absolute;
-  inset: -6px;
-  width: calc(100% + 12px);
-  height: calc(100% + 12px);
-  overflow: visible;
-  fill: #f6dc98;
-  stroke: rgba(246, 220, 152, 0.55);
-  stroke-width: 0.8;
-}
 .or-plaque__ring circle:first-child {
   fill: none;
   stroke: rgba(246, 220, 152, 0.35);
   stroke-dasharray: 1.5 4;
-}
-.or-plaque__sign {
-  position: relative;
-  width: 52%;
-  height: 52%;
-  color: var(--pc);
-  filter: drop-shadow(0 0 6px var(--pc));
-}
-.or-plaque__rays {
-  position: absolute;
-  inset: -40px;
-  border-radius: 50%;
-  background: repeating-conic-gradient(from 0deg, color-mix(in srgb, var(--pc) 40%, transparent) 0 5deg, transparent 5deg 22deg);
-  -webkit-mask: radial-gradient(circle, #000 25%, transparent 68%);
-  mask: radial-gradient(circle, #000 25%, transparent 68%);
-  animation: or-spin 14s linear infinite;
-  pointer-events: none;
-}
-.or-plaque__text {
-  display: grid;
-  gap: 1px;
-  min-width: 0;
 }
 .or-plaque__text small {
   font: 700 10px/1.2 var(--font-sans);
@@ -11489,31 +10450,10 @@
 }
 
 /* event banners sit lower now that the turn hangs at the top */
-.or-banner {
-  top: 27%;
-}
 
 /* score: stars instead of bare numbers */
 .or-score {
   width: 320px;
-}
-.or-score__head,
-.or-score__row {
-  grid-template-columns: minmax(0, 1fr) minmax(96px, auto) 50px;
-}
-.or-score__stars {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  min-height: 22px;
-}
-.or-stars {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 1px;
-  max-width: 76px;
 }
 .or-stars i {
   display: block;
@@ -11542,25 +10482,11 @@
   fill: #9ff0b8;
   filter: drop-shadow(0 0 4px rgba(127, 224, 160, 0.9));
 }
-.or-stars__count {
-  font: 700 12px/1 var(--font-sans);
-  font-variant-numeric: tabular-nums;
-  color: rgba(214, 224, 255, 0.7);
-}
 .or-score__stars[data-state='hit'] .or-stars__count {
   color: #7fe0a0;
 }
 .or-score__stars[data-state='over'] .or-stars__count {
   color: #ff8f7a;
-}
-.or-stars__zero {
-  width: 14px;
-  height: 14px;
-  border-radius: 50%;
-  border: 1.6px dashed rgba(246, 220, 152, 0.7);
-}
-.or-stars__none {
-  color: rgba(214, 224, 255, 0.35);
 }
 .or-stars__asking {
   font: 600 11px/1 var(--font-sans);
@@ -11635,13 +10561,6 @@
 }
 
 /* stardust drifting slowly over the room */
-.or-dust {
-  position: absolute;
-  inset: 0;
-  z-index: 1;
-  overflow: hidden;
-  pointer-events: none;
-}
 .or-dust i {
   position: absolute;
   inset: -100% 0 0;
@@ -11710,41 +10629,17 @@
   filter: drop-shadow(0 0 10px var(--me));
 }
 @media (prefers-reduced-motion: reduce) {
-  .or-plaque__rays,
   .or-plaque[data-mine] .or-plaque__body::before,
   .or-plaque[data-mine] .or-plaque__text b,
-  .or-stars__asking,
   .or-ask .or-bid.or-orb,
-  .or-dust i {
+  .or-dust i,
+  .or-stars__asking {
     animation: none;
   }
 }
 
 @media (max-width: 760px) {
   /* on a phone the plaque hangs below the score strip, on the right (trump and dealer sit left) */
-  .or-plaque-wrap {
-    top: calc(var(--safe-t) + 116px);
-    left: auto;
-    right: calc(var(--safe-r) + 8px);
-    translate: none;
-    justify-items: end;
-  }
-  .or-plaque {
-    padding-top: 8px;
-    transform-origin: 70% -40px;
-  }
-  .or-plaque__chain {
-    top: -10px;
-    bottom: calc(100% - 14px);
-  }
-  .or-plaque__body {
-    gap: 8px;
-    padding: 5px 12px 5px 5px;
-  }
-  .or-plaque__medal {
-    width: 32px;
-    height: 32px;
-  }
   .or-plaque__text b {
     max-width: 110px;
     font-size: 14px;
@@ -11773,26 +10668,9 @@
     white-space: normal;
     max-width: 180px;
   }
-  .or-banner {
-    top: calc(var(--safe-t) + 200px);
-  }
-  .or-score__row {
-    grid-template-columns: auto auto;
-  }
-  .or-score__stars {
-    grid-area: num;
-    justify-content: flex-start;
-    gap: 4px;
-  }
-  .or-stars {
-    max-width: 52px;
-  }
   .or-stars i {
     width: 10px;
     height: 10px;
-  }
-  .or-stars__count {
-    font-size: 10.5px;
   }
   .or-ask .or-bid.or-orb {
     width: 46px;
@@ -11807,11 +10685,6 @@
 }
 
 /* the gold corner ornaments frame the top buttons and panels: everything sits inside the inner line */
-.or-top {
-  top: calc(var(--safe-t) + 26px);
-  left: calc(var(--safe-l) + 36px);
-  right: calc(var(--safe-r) + 36px);
-}
 /* score on the left, inside the frame (absolute: the starlight block above sets position: relative) */
 .or-score {
   position: absolute;
@@ -11851,11 +10724,6 @@
   padding: 0 2px 2px;
 }
 @media (max-width: 760px) {
-  .or-top {
-    top: calc(var(--safe-t) + 16px);
-    left: calc(var(--safe-l) + 20px);
-    right: calc(var(--safe-r) + 20px);
-  }
   .or-score {
     top: calc(var(--safe-t) + 58px);
     left: calc(var(--safe-l) + 18px);
@@ -11873,86 +10741,16 @@
 }
 
 /* ---- trump seal: a star ring with TRUMPF turning slowly around the trump colour, at the left edge ---- */
-.or-seal {
-  position: absolute;
-  bottom: calc(var(--safe-b) + 34px);
-  left: calc(var(--safe-l) + 38px);
-  z-index: 7;
-  display: grid;
-  justify-items: center;
-  gap: 4px;
-  pointer-events: none;
-}
-.or-seal__disc {
-  position: relative;
-  display: grid;
-  place-items: center;
-  width: 108px;
-  height: 108px;
-}
 /* soft halo in the trump colour */
-.or-seal__disc::before {
-  content: '';
-  position: absolute;
-  inset: 6px;
-  border-radius: 50%;
-  background: radial-gradient(circle, color-mix(in srgb, var(--tc) 30%, transparent), transparent 70%);
-  filter: blur(6px);
-}
-.or-seal__ring {
-  position: absolute;
-  inset: 0;
-  overflow: visible;
-  animation: or-spin 48s linear infinite;
-}
-.or-seal__rim {
-  fill: rgba(12, 10, 36, 0.62);
-  stroke: rgba(233, 199, 123, 0.55);
-  stroke-width: 1;
-}
-.or-seal__inner {
-  fill: none;
-  stroke: color-mix(in srgb, var(--tc) 70%, transparent);
-  stroke-width: 0.8;
-  stroke-dasharray: 1.5 3;
-}
 .or-seal__ring text {
   fill: #f2dfae;
   font: 700 8px/1 var(--font-sans);
   letter-spacing: 0.08em;
 }
-.or-seal__core {
-  position: relative;
-  display: grid;
-  place-items: center;
-  width: 54px;
-  height: 54px;
-  padding: 13px;
-  border-radius: 50%;
-  color: var(--tc);
-  background: radial-gradient(circle at 35% 30%, color-mix(in srgb, var(--tc) 42%, #1c1648), #0b0920 75%);
-  box-shadow:
-    inset 0 2px 5px rgba(255, 255, 255, 0.18),
-    0 0 0 1.5px var(--tc),
-    0 0 24px -2px var(--tc);
-}
 .or-seal__core > svg {
   width: 100%;
   height: 100%;
   filter: drop-shadow(0 0 6px var(--tc));
-}
-.or-seal__q {
-  font: 800 22px/1 var(--font-display);
-}
-.or-seal__name {
-  padding: 3px 12px 4px;
-  border-radius: 999px;
-  border: 1px solid color-mix(in srgb, var(--tc) 50%, transparent);
-  background: rgba(12, 10, 36, 0.7);
-  color: var(--tc);
-  font: 800 15px/1.25 var(--font-display);
-  white-space: nowrap;
-  text-shadow: 0 0 12px color-mix(in srgb, var(--tc) 55%, transparent);
 }
 .or-seal[data-none] .or-seal__name {
   color: #c4cbe6;
@@ -11960,64 +10758,11 @@
 .or-seal[data-none] .or-seal__ring {
   opacity: 0.6;
 }
-@media (max-width: 760px) {
-  .or-seal {
-    bottom: calc(var(--safe-b) + 136px);
-    left: calc(var(--safe-l) + 14px);
-  }
-  .or-seal__disc {
-    width: 72px;
-    height: 72px;
-  }
-  .or-seal__core {
-    width: 36px;
-    height: 36px;
-    padding: 8px;
-  }
-  .or-seal__name {
-    padding: 2px 8px 3px;
-    font-size: 12px;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .or-seal__ring {
-    animation: none;
-  }
-}
 /* rules: the card scrolls (the starlight block sets overflow: hidden), with a close button that stays in view */
 .or-rules__card {
   overflow-x: hidden;
   overflow-y: auto;
   overscroll-behavior: contain;
-}
-.orr__close {
-  position: sticky;
-  top: 0;
-  z-index: 3;
-  justify-self: end;
-  display: grid;
-  place-items: center;
-  width: 36px;
-  height: 36px;
-  margin: -10px -6px -36px 0;
-  border-radius: 50%;
-  border: 1px solid rgba(233, 199, 123, 0.45);
-  background: rgba(12, 10, 36, 0.85);
-  color: #f2dfae;
-  cursor: pointer;
-  -webkit-backdrop-filter: blur(8px);
-  backdrop-filter: blur(8px);
-  transition: transform 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
-}
-@media (hover: hover) {
-  .orr__close:hover {
-    border-color: #f2dfae;
-    box-shadow: 0 0 16px -4px rgba(233, 199, 123, 0.8);
-    transform: rotate(90deg);
-  }
-}
-.orr__close:active {
-  transform: scale(0.92);
 }
 
 /* ---------- landing v2: the dice icon, five even game cards in one row under hero and panel ---------- */
@@ -12134,9 +10879,6 @@
 
 /* ---------- Orakel rules on a phone ---------- */
 @media (max-width: 640px) {
-  .or-rules {
-    padding: calc(var(--safe-t) + 10px) 10px calc(var(--safe-b) + 10px);
-  }
   .or-rules__card {
     max-height: calc(100dvh - var(--safe-t) - var(--safe-b) - 20px);
     padding: 20px 14px 18px;
@@ -12144,18 +10886,6 @@
   }
   .or-rules__card h2 {
     font-size: 22px;
-  }
-  .orr__cards {
-    gap: 4px;
-  }
-  .orr__mini {
-    width: 40px;
-    height: 56px;
-  }
-  .orr__close {
-    width: 32px;
-    height: 32px;
-    margin: -6px -2px -32px 0;
   }
 }
 
@@ -12223,40 +10953,6 @@
 }
 
 /* ---- Orakel room code: a fan of small tarot cards ---- */
-.orl__code {
-  gap: 6px;
-  padding: 6px 4px 10px;
-  perspective: 700px;
-}
-.orl__tarot {
-  position: relative;
-  display: grid;
-  grid-template-rows: auto 1fr auto;
-  justify-items: center;
-  width: 44px;
-  height: 70px;
-  padding: 5px 0 4px;
-  border-radius: 7px;
-  rotate: var(--r);
-  translate: 0 var(--y);
-  background:
-    radial-gradient(120% 70% at 50% 0%, rgba(120, 140, 255, 0.28), transparent 60%),
-    linear-gradient(170deg, #1d2a5e, #0c1230 75%);
-  box-shadow:
-    inset 0 0 0 1.5px #d6b169,
-    inset 0 0 0 4px #0c1230,
-    inset 0 0 0 5px rgba(214, 177, 105, 0.55),
-    0 10px 18px -8px rgba(0, 0, 0, 0.8);
-  backface-visibility: hidden;
-  transform-style: preserve-3d;
-  transition: translate 0.25s var(--ease-out), box-shadow 0.25s var(--ease-out);
-}
-.orl__tarot-num {
-  margin-top: 3px;
-  color: rgba(233, 199, 123, 0.8);
-  font: 700 7.5px/1 var(--font-display);
-  letter-spacing: 0.12em;
-}
 .orl__tarot-ch {
   align-self: center;
   font: 800 25px/1.1 var(--font-display);
@@ -12266,64 +10962,18 @@
   color: transparent;
   filter: drop-shadow(0 0 8px rgba(233, 199, 123, 0.45));
 }
-.orl__tarot-star {
-  margin-bottom: 3px;
-  color: #e9c77b;
-  font-size: 8px;
-  line-height: 1;
-  opacity: 0.85;
-}
-@media (hover: hover) {
-  .orl__tarot:hover {
-    translate: 0 calc(var(--y) - 6px);
-    box-shadow:
-      inset 0 0 0 1.5px #f6dc98,
-      inset 0 0 0 4px #0c1230,
-      inset 0 0 0 5px rgba(246, 220, 152, 0.75),
-      0 14px 24px -8px rgba(0, 0, 0, 0.85),
-      0 0 18px -4px rgba(233, 199, 123, 0.6);
-  }
-}
 @media (max-width: 860px) {
-  .orl__tarot {
-    width: 38px;
-    height: 60px;
-  }
   .orl__tarot-ch {
     font-size: 21px;
   }
 }
 
 /* ---- Orakel: illustrated cards ---- */
-.orc__art {
-  position: absolute;
-  inset: 0;
-  z-index: 1;
-  width: 100%;
-  height: 100%;
-  border-radius: inherit;
-  object-fit: fill;
-  pointer-events: none;
-  user-select: none;
-  opacity: 0;
-  transition: opacity 0.25s ease;
-}
-.orc__art[data-on] {
-  opacity: 1;
-}
 .orc:has(.orc__art[data-on]) {
   border-color: transparent;
 }
 
 /* suit colour over the illustrated cards: rim + badge on the left edge (visible in a fanned hand) */
-.orc__rim {
-  position: absolute;
-  inset: 0;
-  z-index: 2;
-  border-radius: inherit;
-  box-shadow: inset 0 0 0 3px var(--cc), inset 0 0 14px -2px var(--cc);
-  pointer-events: none;
-}
 .orc--back .orc__rim,
 .orc[data-kind='narr']:has(.orc__art[data-on]) .orc__rim,
 .orc[data-kind='orakel']:has(.orc__art[data-on]) .orc__rim {
@@ -12350,59 +11000,12 @@
 }
 
 /* status pill in the same style as the ask panel: rounded glass card, gold hairline, display font */
-.or-turn__status {
-  position: relative;
-  padding: 10px 26px 11px;
-  border-radius: 16px;
-  border: 1px solid rgba(246, 220, 152, 0.55);
-  background: var(--glass);
-  box-shadow: var(--glass-shadow), 0 0 0 3px rgba(233, 199, 123, 0.08);
-  color: #f6e7c1;
-  font: 700 17px/1.2 var(--font-display);
-  letter-spacing: 0.01em;
-  text-shadow: 0 1px 8px rgba(0, 0, 0, 0.6);
-}
-.or-turn__status::before,
-.or-turn__status::after {
-  content: '✦';
-  position: absolute;
-  top: 50%;
-  translate: 0 -50%;
-  color: #e9c77b;
-  font-size: 9px;
-  opacity: 0.8;
-}
-.or-turn__status::before {
-  left: 10px;
-}
-.or-turn__status::after {
-  right: 10px;
-}
 
 /* bigger cards in the hand */
-.or-hand__card {
-  width: 112px;
-  height: 157px;
-  margin: 0 -16px;
-}
-@media (max-width: 760px) {
-  .or-hand__card {
-    width: 80px;
-    height: 112px;
-    margin: 0 -13px;
-  }
-}
 
 /* phones: the lobby top bar must never be wider than the screen (it made phones zoom the whole lobby out) */
 
 /* phones: the plaque drops in inside its own strip below the scores, never over the top bar */
-@media (max-width: 760px) {
-  .or-plaque-wrap {
-    overflow: clip;
-    padding: 0 10px 30px 30px;
-    right: var(--safe-r);
-  }
-}
 
 /* small phones: Orakel top bar keeps every button on screen (host chip shrinks to its crown) */
 @media (max-width: 420px) {
@@ -12414,16 +11017,6 @@
   }
 }
 @media (max-width: 360px) {
-  .or-chip__word {
-    display: none;
-  }
-}
-@media (max-width: 360px) {
-  .or-top,
-  .or-top__start,
-  .or-top__end {
-    gap: 4px;
-  }
   .or-top .or-ghost,
   .or-top .or-chip {
     padding-inline: 9px;
@@ -12764,20 +11357,6 @@
 }
 
 /* phones: "Dein Zug" hangs in the middle below the scores (not off to the right) */
-@media (max-width: 760px) {
-  .or-plaque-wrap {
-    left: 50%;
-    right: auto;
-    translate: -50% 0;
-    justify-items: center;
-    width: max-content;
-    padding: 0 30px 30px;
-    max-width: 100vw;
-  }
-  .or-plaque {
-    transform-origin: 50% -40px;
-  }
-}
 
 /* lobby seats: "Du", "Host" and "Bot" tags get a little air between them */
 :is(.fbl__seat-tags, .mel__seat-tags) {
@@ -13143,28 +11722,6 @@
 
 /* Orakel: the trump mark is a small gold tab at the top centre, whole and above the art
    (the old diagonal ribbon was clipped by the card edge and hidden under the picture) */
-.orc__trump {
-  top: 5px;
-  right: auto;
-  left: 50%;
-  z-index: 4;
-  width: auto;
-  padding: 2px 7px 2px 6px;
-  rotate: none;
-  translate: -50% 0;
-  border-radius: 999px;
-  background: linear-gradient(180deg, #fbe7a6, #d9a94a);
-  color: #241703;
-  font: 800 9px/1.25 var(--font-sans);
-  letter-spacing: 0.08em;
-  white-space: nowrap;
-  box-shadow:
-    0 0 0 1px rgba(60, 38, 4, 0.55),
-    0 2px 6px rgba(0, 0, 0, 0.6);
-}
-.orc__trump::before {
-  content: '✦ ';
-}
 .orc[data-small] .orc__trump {
   font-size: 7.5px;
   padding: 1px 5px;
