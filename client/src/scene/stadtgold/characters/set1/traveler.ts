@@ -64,6 +64,26 @@ function hatTextures() {
   return { map, normal };
 }
 
+/**
+ * The hat profile runs tip → rim → underside (downwards), so the lathe builds its triangles facing inwards and
+ * the outer shell is culled: you see straight through the hat. Turn winding and normals round.
+ */
+function outward<T extends THREE.BufferGeometry>(geo: T): T {
+  const idx = geo.getIndex();
+  if (idx) {
+    for (let k = 0; k < idx.count; k += 3) {
+      const t = idx.getX(k + 1);
+      idx.setX(k + 1, idx.getX(k + 2));
+      idx.setX(k + 2, t);
+    }
+    idx.needsUpdate = true;
+  }
+  const n = geo.getAttribute('normal') as THREE.BufferAttribute;
+  for (let k = 0; k < n.count; k++) n.setXYZ(k, -n.getX(k), -n.getY(k), -n.getZ(k));
+  n.needsUpdate = true;
+  return geo;
+}
+
 const kit = sharedKit((bag) => {
   const g = <T extends THREE.BufferGeometry>(x: T) => bag.add(x);
   const tex = hatTextures();
@@ -164,21 +184,23 @@ const kit = sharedKit((bag) => {
     eye: g(ellipsoid(0.0125, 0.017, 0.008, 16, 12)),
     blush: g(merge([at(ellipsoid(0.017, 0.009, 0.004, 12, 8), 0.06, 0.08, 0.083, 0, 0.62, 0), at(ellipsoid(0.017, 0.009, 0.004, 12, 8), -0.06, 0.08, 0.083, 0, -0.62, 0)])),
     hat: g(
-      lathe(
-        [
-          [0, 0.112],
-          [0.016, 0.106],
-          [0.09, 0.056],
-          [0.172, 0.006],
-          [0.181, -0.001],
-          [0.174, -0.007],
-          [0.09, 0.038],
-          [0.02, 0.078],
-          [0, 0.082],
-        ],
-        48,
-        48,
-      ),
+      outward(
+        lathe(
+          [
+            [0, 0.112],
+            [0.016, 0.106],
+            [0.09, 0.056],
+            [0.172, 0.006],
+            [0.181, -0.001],
+            [0.174, -0.007],
+            [0.09, 0.038],
+            [0.02, 0.078],
+            [0, 0.082],
+          ],
+          48,
+          48,
+        ),
+        ),
     ),
     strap: g(at(new THREE.TorusGeometry(0.108, 0.0035, 6, 32, Math.PI), 0, 0.12, 0.012, -0.32, 0, Math.PI)),
   };

@@ -1,5 +1,7 @@
 # Patch notes
 
+- `v1.40.2` · 2026-12-12 · Orakel: Während die Punkte verteilt werden, steht nicht mehr "Gleich bist du dran"; Host-Anzeige ("Du bist Host"): goldener, plastischer und mit hartem Schatten unten, steht mehr heraus; Rotschopf: Rucksack entfernt; Wanderer: Hut war von außen durchsichtig, ist jetzt wieder massiv
+
 - `v1.40.1` · 2026-12-12 · Rotschopf: Rucksack neu und sauber (glatter Stoff, flache Träger, kein Flimmern mehr); Wanderer: Strohhut ohne Zacken an der Spitze und kräftigere Flechtstruktur; Lobbys: Ton-Knopf entfernt (dort läuft keine Musik); Hoppelstumpf-Lobby sitzt jetzt auf derselben Höhe wie Mensch ärgere dich nicht und Farbblitz
 
 - `v1.40.0` · 2026-12-12 · Frosch: Unterarme hängen jetzt außen am Körper statt darin; Eisbär: Ohren sitzen unter dem Mützenrand und ragen nicht mehr heraus; Rotschopf: Rucksack größer mit zwei Trägern über die Schultern; Stadtgold: Würfeln / Zug beenden ist ein breiter Knopf unten in der blauen Zugkarte (gleiche Stelle jede Runde); Stadtgold-Lobby: der Bot-Knopf sitzt direkt auf den leeren Podesten, auf Höhe der Figuren-Pfeile
