@@ -85,8 +85,8 @@ export function TradeEditor({ ctx, initial, onClose }: { ctx: SgCtx; initial: Tr
         exit={{ opacity: 0, y: 8, scale: 0.98 }}
         transition={{ duration: 0.22, ease: EASE_OUT }}
       >
-        <header className="sg-trade__head">
-          <h2 id="sg-trade-title" className="sg-panel-title">
+        <header className="flex items-center justify-between">
+          <h2 id="sg-trade-title" className="[font-family:var(--font-display)] text-[19px] font-[600] [line-height:1.2] m-[0]">
             {counterOf !== undefined ? 'Gegenangebot' : 'Handeln'}
           </h2>
           <button type="button" className="icon-btn" onClick={onClose} aria-label="Schließen">
@@ -95,14 +95,14 @@ export function TradeEditor({ ctx, initial, onClose }: { ctx: SgCtx; initial: Tr
         </header>
 
         {counterOf === undefined && (
-          <div className="sg-trade__partners" role="radiogroup" aria-label="Mit wem handeln?">
+          <div className="flex gap-[6px] flex-wrap" role="radiogroup" aria-label="Mit wem handeln?">
             {others.map((p) => (
               <button
                 key={p.id}
                 type="button"
                 role="radio"
                 aria-checked={to === p.id}
-                className="sg-trade__partner"
+                className="inline-flex items-center gap-[8px] max-w-[180px] h-[44px] p-[0_12px_0_8px] rounded-[12px] [border:1px_solid_var(--line)] [background:var(--surface-hi)] font-[600] text-[14px] [transition:background-color_160ms_var(--ease-out),_border-color_160ms_var(--ease-out)] aria-[checked=true]:[border-color:color-mix(in_oklab,_var(--pc)_60%,_transparent)] aria-[checked=true]:[background:color-mix(in_oklab,_var(--pc)_18%,_transparent)]"
                 style={pcs(p.color)}
                 onClick={() => {
                   if (to !== p.id) setGet(EMPTY);
@@ -118,7 +118,7 @@ export function TradeEditor({ ctx, initial, onClose }: { ctx: SgCtx; initial: Tr
         )}
 
         {them ? (
-          <div className="sg-trade__cols">
+          <div className="grid [grid-template-columns:1fr_1fr] gap-[12px] min-h-[0] [overflow-y:auto] [overscroll-behavior:contain] max-[640px]:[grid-template-columns:1fr]">
             <SideEditor ctx={ctx} title="Du gibst" owner={me} side={give} onChange={setGive} />
             <SideEditor ctx={ctx} title={`Du bekommst von ${them.name}`} owner={them} side={get} onChange={setGet} />
           </div>
@@ -127,14 +127,14 @@ export function TradeEditor({ ctx, initial, onClose }: { ctx: SgCtx; initial: Tr
         )}
 
         {them && problems.length > 0 && (
-          <ul className="sg-trade__problems" aria-live="polite">
+          <ul className="m-[0] p-[8px_12px_8px_28px] rounded-[12px] text-[13px] [color:#ffd0c7] [background:rgba(200,_85,_61,_0.14)]" aria-live="polite">
             {problems.map((p) => (
               <li key={p}>{p}</li>
             ))}
           </ul>
         )}
 
-        <div className="sg-trade__foot">
+        <div className="flex justify-end gap-[8px]">
           <button type="button" className="btn btn--ghost" onClick={onClose}>
             Abbrechen
           </button>
@@ -167,9 +167,9 @@ function SideEditor({
   const idBase = `sg-side-${owner.id}`;
 
   return (
-    <fieldset className="sg-side" style={pcs(owner.color)}>
-      <legend className="sg-side__title">{title}</legend>
-      <div className="sg-side__cash">
+    <fieldset className="min-w-[0] m-[0] p-[12px] rounded-[14px] [border:1px_solid_color-mix(in_oklab,_var(--pc)_28%,_transparent)] [background:var(--surface-hi)]" style={pcs(owner.color)}>
+      <legend className="p-[0_6px] font-[700] text-[14px]">{title}</legend>
+      <div className="sg-side__cash grid [grid-template-columns:auto_1fr] items-center gap-[2px_10px] mb-[8px]">
         <label htmlFor={`${idBase}-cash`}>Bargeld</label>
         <input
           id={`${idBase}-cash`}
@@ -186,7 +186,7 @@ function SideEditor({
         <span className="muted small">von {money(owner.cash)}</span>
       </div>
       {owner.getOutCards.length > 0 && (
-        <div className="sg-side__cash">
+        <div className="sg-side__cash grid [grid-template-columns:auto_1fr] items-center gap-[2px_10px] mb-[8px]">
           <label htmlFor={`${idBase}-jail`}>Freikarten</label>
           <input
             id={`${idBase}-jail`}
@@ -203,18 +203,18 @@ function SideEditor({
       {owned.length === 0 ? (
         <p className="muted small">Keine Grundstücke.</p>
       ) : (
-        <ul className="sg-side__list">
+        <ul className="[list-style:none] m-[0] p-[0]">
           {owned.map((i) => {
             const blocked = groupHasBuildings(game, board, i);
             const checked = side.spaces.includes(i);
             return (
               <li key={i}>
-                <label className="sg-check" data-blocked={blocked || undefined} style={pcs(spaceColor(board, i))}>
+                <label className="sg-check [--pc:#888] flex items-center gap-[8px] min-h-[40px] p-[0_8px] rounded-[10px] text-[14px] cursor-pointer [transition:background-color_160ms_var(--ease-out)] data-[blocked]:opacity-[0.5] data-[blocked]:cursor-not-allowed max-[640px]:min-h-[44px]" data-blocked={blocked || undefined} style={pcs(spaceColor(board, i))}>
                   <input type="checkbox" checked={checked} disabled={blocked && !checked} onChange={() => toggle(i)} />
                   <i aria-hidden />
                   <span className="truncate">{spaceName(board, i, lang)}</span>
                   {game.mortgaged[i] && <span className="sg-badge sg-badge--mortgage">Hyp.</span>}
-                  {blocked && <span className="sg-check__why">Gebäude</span>}
+                  {blocked && <span className="ml-[auto] text-[11px] text-faint">Gebäude</span>}
                 </label>
               </li>
             );
@@ -237,9 +237,9 @@ export function TradeList({ ctx, onNew, onCounter }: { ctx: SgCtx; onNew: () => 
   const canTrade = !!ctx.me && !ctx.me.eliminated;
 
   return (
-    <div className="sg-trades">
+    <div className="flex flex-col gap-[8px]">
       {canTrade && (
-        <button type="button" className="btn btn--primary sg-btn-gold sg-trades__new" disabled={!!closed} onClick={onNew}>
+        <button type="button" className="btn btn--primary sg-btn-gold w-full" disabled={!!closed} onClick={onNew}>
           Neues Angebot
         </button>
       )}
@@ -300,22 +300,22 @@ function TradeItem({
   };
 
   return (
-    <article className="sg-offer" style={pcs(from?.color ?? '#888')} data-mode={mode}>
-      <header className="sg-offer__head">
-        <span className="sg-offer__who" style={pcs(from?.color ?? '#888')}>
+    <article className="sg-offer flex flex-col gap-[10px] p-[12px] rounded-[14px] [background:var(--surface-hi)] [border:1px_solid_color-mix(in_oklab,_var(--pc)_30%,_transparent)] data-[mode=incoming]:[border-color:rgba(224,_174,_58,_0.45)] data-[mode=incoming]:[background:linear-gradient(180deg,_rgba(224,_174,_58,_0.08),_transparent),_var(--surface-hi)]" style={pcs(from?.color ?? '#888')} data-mode={mode}>
+      <header className="sg-offer__head flex items-center gap-[8px] font-[600] text-[14px]">
+        <span className="grid [place-items:center] w-[40px] h-[40px] rounded-[50%] [background:radial-gradient(circle_at_35%_30%,_color-mix(in_oklab,_var(--pc)_70%,_#fff),_var(--pc))] [box-shadow:0_0_0_2px_var(--gold),_0_0_0_4px_#121e38,_0_4px_10px_rgba(0,_0,_0,_0.5)]" style={pcs(from?.color ?? '#888')}>
           <TokenIcon token={seats.find((x) => x.id === trade.from)?.token ?? null} color={from?.color ?? '#888'} size={30} />
         </span>
-        <span className="sg-offer__title">
-          <span className="sg-offer__eyebrow">{mode === 'incoming' ? 'Neues Angebot' : mode === 'outgoing' ? 'Dein Angebot' : 'Handel'}</span>
+        <span className="sg-offer__title flex flex-col min-w-[0] [line-height:1.25]">
+          <span className="[font:700_10px/1.4_system-ui,_sans-serif] [letter-spacing:0.22em] uppercase [color:var(--gold-hi)]">{mode === 'incoming' ? 'Neues Angebot' : mode === 'outgoing' ? 'Dein Angebot' : 'Handel'}</span>
           {mode === 'incoming' ? `${fromName} bietet dir an` : mode === 'outgoing' ? `An ${toName}` : `${fromName} → ${toName}`}
         </span>
-        <span className="sg-offer__who" style={pcs(to?.color ?? '#888')}>
+        <span className="grid [place-items:center] w-[40px] h-[40px] rounded-[50%] [background:radial-gradient(circle_at_35%_30%,_color-mix(in_oklab,_var(--pc)_70%,_#fff),_var(--pc))] [box-shadow:0_0_0_2px_var(--gold),_0_0_0_4px_#121e38,_0_4px_10px_rgba(0,_0,_0,_0.5)]" style={pcs(to?.color ?? '#888')}>
           <TokenIcon token={seats.find((x) => x.id === trade.to)?.token ?? null} color={to?.color ?? '#888'} size={30} />
         </span>
       </header>
-      <div className="sg-offer__cols">
+      <div className="sg-offer__cols grid [grid-template-columns:1fr_1fr] gap-[10px] max-[640px]:[grid-template-columns:1fr]">
         <SideView ctx={ctx} label={mode === 'incoming' ? 'Du bekommst' : mode === 'outgoing' ? 'Du gibst' : `${fromName} gibt`} side={trade.give} />
-        <span className="sg-offer__swap" aria-hidden>
+        <span className="[align-self:center] grid [place-items:center] w-[34px] h-[34px] rounded-[50%] [color:#3a2600] [background:radial-gradient(circle_at_35%_30%,_#fff1b0,_#e0ae3a_70%)] [box-shadow:0_0_0_2px_#9a6a00,_0_3px_8px_rgba(0,_0,_0,_0.45)] max-[520px]:[justify-self:center] max-[520px]:[transform:rotate(90deg)]" aria-hidden>
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
             <path d="M4 8h14l-4-4M20 16H6l4 4" />
           </svg>
@@ -324,14 +324,14 @@ function TradeItem({
       </div>
 
       {mode === 'incoming' && mortgagedIn.length > 0 && (
-        <div className="sg-offer__lift">
+        <div className="flex flex-col gap-[4px]">
           <p className="small muted">
             Belastete Grundstücke kosten beim Übernehmen {game.settings.official.mortgageInterestPercent}% Zinsen. Gleich ablösen?
           </p>
           {mortgagedIn.map((i) => {
             const sp = board.spaces[i] as stadtgold.OwnableSpace;
             return (
-              <label key={i} className="sg-check" style={pcs(spaceColor(board, i))}>
+              <label key={i} className="sg-check [--pc:#888] flex items-center gap-[8px] min-h-[40px] p-[0_8px] rounded-[10px] text-[14px] cursor-pointer [transition:background-color_160ms_var(--ease-out)] data-[blocked]:opacity-[0.5] data-[blocked]:cursor-not-allowed max-[640px]:min-h-[44px]" style={pcs(spaceColor(board, i))}>
                 <input type="checkbox" checked={lift.includes(i)} onChange={() => setLift((l) => (l.includes(i) ? l.filter((x) => x !== i) : [...l, i]))} />
                 <i aria-hidden />
                 <span className="truncate">{spaceName(board, i, ctx.lang)}</span>
@@ -344,7 +344,7 @@ function TradeItem({
       )}
 
       {mode === 'incoming' && (
-        <div className="sg-offer__acts">
+        <div className="sg-offer__acts flex items-center flex-wrap gap-[6px]">
           <button
             type="button"
             className="btn btn--primary btn--sm sg-btn-gold"
@@ -359,11 +359,11 @@ function TradeItem({
           <button type="button" className="btn btn--ghost btn--sm" disabled={busy || !decline} onClick={() => press({ type: 'declineTrade', tradeId: trade.id })}>
             Ablehnen
           </button>
-          {!accept && !tradingClosed(game) && <p className="small sg-danger-text">So kannst du gerade nicht annehmen (Bargeld oder Zinsen reichen nicht).</p>}
+          {!accept && !tradingClosed(game) && <p className="small text-danger">So kannst du gerade nicht annehmen (Bargeld oder Zinsen reichen nicht).</p>}
         </div>
       )}
       {mode === 'outgoing' && (
-        <div className="sg-offer__acts">
+        <div className="sg-offer__acts flex items-center flex-wrap gap-[6px]">
           <span className="muted small">Warte auf {toName}…</span>
           <button type="button" className="btn btn--ghost btn--sm" disabled={busy || !cancel} onClick={() => press({ type: 'cancelTrade', tradeId: trade.id })}>
             Zurückziehen
@@ -377,18 +377,18 @@ function TradeItem({
 function SideView({ ctx, label, side }: { ctx: SgCtx; label: string; side: Side }) {
   const { board, lang, game } = ctx;
   return (
-    <div className="sg-offer__side">
+    <div className="sg-offer__side min-w-[0]">
       <span className="eyebrow">{label}</span>
       {isEmpty(side) ? (
         <span className="muted small">nichts</span>
       ) : (
         <ul>
-          {side.cash > 0 && <li className="sg-offer__cash">{money(side.cash)}</li>}
+          {side.cash > 0 && <li className="sg-offer__cash font-[700] [color:#f3d58a]">{money(side.cash)}</li>}
           {side.jailCards > 0 && <li>{side.jailCards === 1 ? '1 Freikarte' : `${side.jailCards} Freikarten`}</li>}
           {side.spaces.map((i) => (
-            <li key={i} style={pcs(spaceColor(board, i))} className="sg-offer__space">
+            <li key={i} style={pcs(spaceColor(board, i))} className="sg-offer__space flex items-center gap-[6px] min-w-[0]">
               <i aria-hidden />
-              <button type="button" className="sg-linklike truncate" onClick={() => ctx.inspect(i)}>
+              <button type="button" className="sg-linklike truncate p-[0] [border:0] [background:none] [font:inherit] [color:inherit] text-left underline [text-decoration-color:rgba(255,_232,_204,_0.25)] [text-underline-offset:3px] cursor-pointer" onClick={() => ctx.inspect(i)}>
                 {spaceName(board, i, lang)}
               </button>
               {game.mortgaged[i] && <span className="sg-badge sg-badge--mortgage">Hyp.</span>}

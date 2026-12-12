@@ -757,13 +757,13 @@ export function SgGame({ room, sg, sgError, myId, isHost, hostTab, onAction, onA
               exit={{ opacity: 0, y: 6, scale: 0.98, transition: { duration: 0.15 } }}
               transition={{ duration: 0.22, ease: EASE_OUT }}
             >
-              <header className="sg-cam-help__head">
+              <header className="flex items-center justify-between mb-[6px] [color:var(--gold-hi,_#f7d98a)] text-[11px] font-[700] [letter-spacing:0.08em] uppercase">
                 <span>Freie Kamera</span>
-                <button type="button" className="sg-cam-help__x" onClick={() => hideFreeHint(true)} aria-label="Anleitung ausblenden" title="Ausblenden">
+                <button type="button" className="sg-cam-help__x grid [place-items:center] w-[22px] h-[22px] [border:0] rounded-[999px] [background:transparent] [color:inherit] cursor-pointer [transition:background-color_0.15s_ease-out,_transform_0.15s_ease-out] hover:[background:rgb(255_255_255_/_0.1)] active:[transform:scale(0.92)]" onClick={() => hideFreeHint(true)} aria-label="Anleitung ausblenden" title="Ausblenden">
                   <XIcon />
                 </button>
               </header>
-              <dl className="sg-cam-help__keys">
+              <dl className="sg-cam-help__keys grid [grid-template-columns:auto_1fr] gap-[5px_12px] m-[0] items-center">
                 <dt>Ziehen</dt>
                 <dd>umschauen</dd>
                 <dt>Rechts ziehen</dt>
@@ -799,12 +799,12 @@ export function SgGame({ room, sg, sgError, myId, isHost, hostTab, onAction, onA
 
         <div className="hud__corner sg-corner absolute [top:calc(var(--safe-t)_+_16px)] [right:calc(var(--safe-r)_+_16px)] flex items-center gap-[8px] max-[640px]:[top:calc(var(--safe-t)_+_10px)] max-[640px]:[right:calc(var(--safe-r)_+_8px)]">
           {limitLeft !== null && (
-            <span className="sg-limit glass" title="Restzeit des Spiels" aria-label={`Restzeit ${clock(limitLeft)}`}>
+            <span className="sg-limit glass inline-flex items-center gap-[6px] h-[34px] p-[0_10px] rounded-[10px] text-[13px] font-[600] [font-variant-numeric:tabular-nums] [color:var(--sg-sage)]" title="Restzeit des Spiels" aria-label={`Restzeit ${clock(limitLeft)}`}>
               <ClockIcon /> {clock(limitLeft)}
             </span>
           )}
           {hostTab && <HostChip />}
-          <div className="sg-cam-group" role="group" aria-label="Kamera">
+          <div className="inline-flex gap-[6px]" role="group" aria-label="Kamera">
             <button
               type="button"
               className="btn btn--sm sg-cam-btn"
@@ -813,7 +813,7 @@ export function SgGame({ room, sg, sgError, myId, isHost, hostTab, onAction, onA
               title={cam.view === 'topDown' ? 'Zurück zur vorigen Ansicht (T)' : 'Das ganze Brett von oben (T)'}
             >
               <TopIcon />
-              <span className="sg-cam-btn__label">Von oben</span>
+              <span className="max-[700px]:hidden">Von oben</span>
               <kbd>T</kbd>
             </button>
             <button
@@ -827,7 +827,7 @@ export function SgGame({ room, sg, sgError, myId, isHost, hostTab, onAction, onA
                 <path d="M3 8a2 2 0 0 1 2-2h2l2-2h6l2 2h2a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />
                 <circle cx="12" cy="12.5" r="3.5" />
               </svg>
-              <span className="sg-cam-btn__label">{cam.view === 'free' ? 'Zur Figur' : 'Freie Kamera'}</span>
+              <span className="max-[700px]:hidden">{cam.view === 'free' ? 'Zur Figur' : 'Freie Kamera'}</span>
               <kbd>C</kbd>
             </button>
             {cam.view === 'free' && (
@@ -864,13 +864,13 @@ export function SgGame({ room, sg, sgError, myId, isHost, hostTab, onAction, onA
               exit={{ opacity: 0, x: 12, transition: { duration: 0.15 } }}
               transition={{ duration: 0.22, ease: EASE_OUT }}
             >
-              <header className="sg-dock__head">
-                <h2 className="sg-panel-title">{DOCK_TITLE[dock]}</h2>
+              <header className="sg-dock__head flex items-center justify-between gap-[8px] p-[14px_14px_8px_18px]">
+                <h2 className="[font-family:var(--font-display)] text-[19px] font-[600] [line-height:1.2] m-[0]">{DOCK_TITLE[dock]}</h2>
                 <button type="button" className="icon-btn" onClick={() => setDock(null)} aria-label="Bereich schließen">
                   <XIcon />
                 </button>
               </header>
-              <div className="sg-dock__body">
+              <div className="p-[4px_14px_16px_18px] [overflow-y:auto] [overscroll-behavior:contain] [scrollbar-width:thin]">
                 {dock === 'assets' && <AssetsPanel ctx={shownCtx} playerId={assetsFor} onPickPlayer={setAssetsFor} />}
                 {dock === 'trade' && (
                   <TradeList ctx={ctx} onNew={() => setEditor({ initial: null })} onCounter={(d) => setEditor({ initial: d })} />
@@ -911,7 +911,7 @@ export function SgGame({ room, sg, sgError, myId, isHost, hostTab, onAction, onA
           <HandIcon />
           <span>Deine Hand</span>
           <strong>{money(shownCtx.me?.cash ?? me.cash)}</strong>
-          <span className="sg-kbd">H</span>
+          <span className="sg-kbd ml-[8px] p-[1px_5px] rounded-[4px] [border:1px_solid_currentColor] [font:600_10px/1.3_var(--font-mono)] opacity-[0.45] [vertical-align:1px] [@media_(hover:_none)]:hidden">H</span>
         </button>
       )}
       <AnimatePresence>{hand && <HandPanel key="hand" ctx={shownCtx} onClose={() => setHand(false)} />}</AnimatePresence>
@@ -944,10 +944,10 @@ export function SgGame({ room, sg, sgError, myId, isHost, hostTab, onAction, onA
             exit={{ opacity: 0, y: -10, scale: 1.02 }}
             transition={{ duration: 0.6, ease: EASE_OUT }}
           >
-            <span className="sg-intro__eyebrow">Willkommen in</span>
+            <span className="[font:800_12px/1_var(--font-display)] [letter-spacing:0.24em] uppercase [color:rgba(247,_217,_138,_0.8)]">Willkommen in</span>
             <strong className="sg-intro__title">Stadtgold</strong>
-            <span className="sg-intro__line">{game.phase === 'orderRoll' ? 'Gleich wird ausgewürfelt, wer anfängt' : 'Gleich geht es los'}</span>
-            <span className="sg-intro__skip">Klicken zum Überspringen</span>
+            <span className="[font:600_14px/1.3_var(--font-sans)] opacity-[0.85]">{game.phase === 'orderRoll' ? 'Gleich wird ausgewürfelt, wer anfängt' : 'Gleich geht es los'}</span>
+            <span className="mt-[6px] [font:600_11px/1_var(--font-sans)] opacity-[0.5]">Klicken zum Überspringen</span>
           </motion.div>
         )}
       </AnimatePresence>
@@ -965,11 +965,11 @@ export function SgGame({ room, sg, sgError, myId, isHost, hostTab, onAction, onA
             role="status"
           >
             {/* an art-deco turn plate: the player's portrait in a gold ring between two fans */}
-            <span className="sg-announce__rays" aria-hidden />
-            <span className="sg-announce__medal" aria-hidden>
+            <span className="absolute [inset:8px] rounded-[20px] overflow-hidden opacity-[0.35] [background:repeating-conic-gradient(from_270deg_at_0%_100%,_rgba(247,_217,_138,_0.5)_0_1.2deg,_transparent_1.2deg_7deg),_repeating-conic-gradient(from_0deg_at_100%_100%,_rgba(247,_217,_138,_0.5)_0_1.2deg,_transparent_1.2deg_7deg)] [mask-image:linear-gradient(180deg,_transparent,_#000_70%)]" aria-hidden />
+            <span className="sg-announce__medal absolute top-[0] left-[50%] [translate:-50%_-50%] grid [place-items:center] w-[84px] h-[84px] rounded-[50%] [background:radial-gradient(circle_at_35%_30%,_color-mix(in_oklab,_var(--c)_35%,_#fff8ec),_color-mix(in_oklab,_var(--c)_65%,_#13203a))] [box-shadow:0_0_0_3px_#e0ae3a,_0_0_0_7px_#111a2e,_0_0_0_8px_rgba(247,_217,_138,_0.45),_0_0_40px_-4px_var(--c)]" aria-hidden>
               <TokenIcon token={seats.find((st) => st.id === announce.player)?.token ?? null} color={game.players.find((p) => p.id === announce.player)?.color ?? '#ffd166'} size={announce.kind === 'other' ? 40 : 58} />
             </span>
-            <span className="sg-announce__eyebrow">{announce.kind === 'doubles' ? 'Pasch' : announce.kind === 'mine' ? 'Dein Zug' : 'Am Zug'}</span>
+            <span className="relative [font:700_12px/1.2_var(--font-display)] [letter-spacing:0.32em] uppercase [color:#f7d98a]">{announce.kind === 'doubles' ? 'Pasch' : announce.kind === 'mine' ? 'Dein Zug' : 'Am Zug'}</span>
             <span className="sg-announce__title">
               {announce.kind === 'mine' && 'Du bist dran'}
               {announce.kind === 'other' && playerName(game, seats, announce.player)}
@@ -979,13 +979,13 @@ export function SgGame({ room, sg, sgError, myId, isHost, hostTab, onAction, onA
         )}
       </AnimatePresence>
       {hand && myRollDue && !announce && (
-        <div className="sg-hand-turn" role="status">
+        <div className="absolute left-[50%] top-[14px] [transform:translateX(-50%)] z-[31] p-[8px_16px] rounded-[999px] font-[700] [background:var(--sg-gold)] [color:#2b1d0c] [box-shadow:0_6px_20px_rgba(0,_0,_0,_0.35)]" role="status">
           Du bist dran! Schließe deine Hand, um zu würfeln.
         </div>
       )}
 
       {game.phase === 'orderRoll' && !introOn && (
-        <div className="sg-order glass" role="status" aria-label="Startreihenfolge">
+        <div className="sg-order glass absolute [top:calc(max(72px,_env(safe-area-inset-top))_+_44px)] left-[50%] [transform:translateX(-50%)] z-[6] w-[min(380px,_calc(100%_-_32px))] p-[14px_16px] rounded-[16px]" role="status" aria-label="Startreihenfolge">
           <h2>Wer fängt an?</h2>
           <p className="muted small">Jeder würfelt einmal – der höchste Wurf beginnt. Bei Gleichstand würfeln nur die Gleichen nochmal.</p>
           <ol>
@@ -996,8 +996,8 @@ export function SgGame({ room, sg, sgError, myId, isHost, hostTab, onAction, onA
                 const waiting = game.startContenders?.includes(p.id) && r === undefined;
                 return (
                   <li key={p.id} style={{ '--c': p.color } as React.CSSProperties} data-now={game.current === p.id || undefined}>
-                    <span className="sg-order__dot" />
-                    <span className="sg-order__name">{p.id === myId ? 'Du' : playerName(game, seats, p.id)}</span>
+                    <span className="w-[12px] h-[12px] rounded-[50%] [background:var(--c)]" />
+                    <span className="[flex:1]">{p.id === myId ? 'Du' : playerName(game, seats, p.id)}</span>
                     <strong>{r ?? (game.current === p.id ? 'würfelt…' : waiting ? 'wartet' : '–')}</strong>
                   </li>
                 );
@@ -1006,7 +1006,7 @@ export function SgGame({ room, sg, sgError, myId, isHost, hostTab, onAction, onA
         </div>
       )}
 
-      <div className="sg-drawn-wrap">
+      <div className="absolute inset-0 grid [place-items:center] pointer-events-none [perspective:900px] z-[30]">
         <AnimatePresence>
           {card && <CardOverlay key={card.key} card={card} game={game} seats={seats} board={board} lang={lang} myId={myId} onClose={() => setCard(null)} />}
         </AnimatePresence>
@@ -1037,11 +1037,11 @@ const DOCK_TITLE: Record<Dock, string> = { assets: 'Besitz & Finanzen', trade: '
 
 function DockTab({ id, dock, onClick, label, icon, badge = 0 }: { id: Dock; dock: Dock | null; onClick: () => void; label: string; icon: ReactNode; badge?: number }) {
   return (
-    <button type="button" className="sg-dock-tab" aria-pressed={dock === id} aria-controls="sg-dock" onClick={onClick}>
+    <button type="button" className="sg-dock-tab relative inline-flex items-center gap-[6px] h-[36px] p-[0_11px] [border:0] rounded-[10px] [background:none] text-[13px] font-[600] text-muted [transition:background-color_160ms_var(--ease-out),_color_160ms_var(--ease-out),_transform_160ms_var(--ease-out)] active:[transform:scale(0.96)] aria-[pressed=true]:text-text aria-[pressed=true]:[background:rgba(63,_122,_76,_0.35)] aria-[pressed=true]:[box-shadow:inset_0_0_0_1px_rgba(169,_196,_164,_0.25)] max-[1100px]:w-[44px] max-[1100px]:justify-center max-[1100px]:p-[0] max-[640px]:w-[44px] max-[640px]:h-[40px] motion-reduce:active:[transform:none] max-[380px]:w-[40px] max-[380px]:h-[38px]" aria-pressed={dock === id} aria-controls="sg-dock" onClick={onClick}>
       {icon}
-      <span className="sg-dock-tab__label">{label}</span>
+      <span className="max-[1100px]:hidden">{label}</span>
       {badge > 0 && (
-        <span className="sg-dock-tab__badge" aria-label={`${badge} neue`}>
+        <span className="inline-grid [place-items:center] min-w-[18px] h-[18px] p-[0_5px] rounded-[999px] text-[11px] [color:var(--sg-ink)] [background:var(--sg-gold)] [animation:sg-pop_250ms_var(--ease-out)] max-[1100px]:absolute max-[1100px]:top-[2px] max-[1100px]:right-[2px] max-[1100px]:min-w-[16px] max-[1100px]:h-[16px] max-[1100px]:text-[10px]" aria-label={`${badge} neue`}>
           {badge}
         </span>
       )}

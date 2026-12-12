@@ -1,5 +1,7 @@
 # Patch notes
 
+- `v1.39.7` · 2026-12-12 · **Intern** · Tailwind Schritt 7b: Stadtgold-Spielbildschirm (Spielerleiste, Zugpanel, Handel, Versteigerung, Handkarten, Grundstückskarten, Overlays) auf Tailwind umgestellt; Aussehen unverändert (Computed-Styles vorher/nachher verglichen)
+
 - `v1.39.6` · 2026-12-12 · **Intern** · Tailwind Schritt 7a: Stadtgold-Lobby, Einstellungen, Figurenwahl, Regeln und Spielstein-Icons auf Tailwind umgestellt; Aussehen unverändert (Computed-Styles vorher/nachher verglichen)
 
 - `v1.39.5` · 2026-12-12 · **Intern** · Tailwind Schritt 6: Hoppelstumpf (Lobby, Spielbildschirm, Regeln) auf Tailwind umgestellt; Aussehen unverändert (Computed-Styles vorher/nachher verglichen)

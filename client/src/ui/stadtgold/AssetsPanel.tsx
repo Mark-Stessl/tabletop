@@ -32,15 +32,15 @@ export function AssetsPanel({ ctx, playerId, onPickPlayer }: Props) {
   };
 
   return (
-    <div className="sg-assets">
-      <div className="sg-assets__who" role="tablist" aria-label="Spieler wählen">
+    <div className="flex flex-col gap-[12px]">
+      <div className="flex gap-[4px] flex-wrap" role="tablist" aria-label="Spieler wählen">
         {game.players.map((x) => (
           <button
             key={x.id}
             type="button"
             role="tab"
             aria-selected={x.id === p.id}
-            className="sg-assets__who-btn"
+            className="grid [place-items:center] w-[40px] h-[40px] p-[0] [border:0] rounded-[12px] [background:none] opacity-[0.55] [transition:opacity_160ms_var(--ease-out),_background-color_160ms_var(--ease-out)] aria-[selected=true]:opacity-[1] aria-[selected=true]:[background:color-mix(in_oklab,_var(--pc)_20%,_transparent)] aria-[selected=true]:[box-shadow:inset_0_0_0_1px_color-mix(in_oklab,_var(--pc)_50%,_transparent)]"
             style={pcs(x.color)}
             onClick={() => onPickPlayer(x.id)}
             title={x.name}
@@ -51,10 +51,10 @@ export function AssetsPanel({ ctx, playerId, onPickPlayer }: Props) {
         ))}
       </div>
 
-      <div className="sg-assets__sum" style={pcs(p.color)}>
+      <div className="sg-assets__sum flex gap-[18px] flex-wrap p-[12px_14px] rounded-[14px] [background:linear-gradient(90deg,_color-mix(in_oklab,_var(--pc)_14%,_transparent),_transparent_80%),_var(--surface-hi)]" style={pcs(p.color)}>
         <div>
           <span className="eyebrow">{mine ? 'Dein Bargeld' : `Bargeld · ${p.name}`}</span>
-          <span className="sg-assets__cash">
+          <span className="[font-family:var(--font-display)] text-[26px] font-[700] [line-height:1.1] [color:#f3d58a]">
             <NumberFlow value={p.cash} locales="de-DE" suffix={` ${TALER}`} />
           </span>
         </div>
@@ -81,12 +81,12 @@ export function AssetsPanel({ ctx, playerId, onPickPlayer }: Props) {
       {byGroup.length === 0 ? (
         <p className="muted small sg-empty">{mine ? 'Du besitzt noch nichts.' : `${p.name} besitzt noch nichts.`}</p>
       ) : (
-        <ul className="sg-assets__groups">
+        <ul className="[list-style:none] m-[0] p-[0] flex flex-col gap-[10px]">
           {byGroup.map((g) => {
             const full = g.key !== 'station' && g.key !== 'utility' && stadtgold.ownsFullGroup(game, p.id, g.key);
             return (
               <li key={g.key} className="sg-assets__group">
-                <div className="sg-assets__group-head" style={pcs(spaceColor(board, g.spaces[0]!))}>
+                <div className="sg-assets__group-head flex items-center gap-[8px] text-[12px] font-[700] [letter-spacing:0.06em] uppercase text-muted mb-[2px]" style={pcs(spaceColor(board, g.spaces[0]!))}>
                   <i aria-hidden />
                   {groupLabel(board, g.key)}
                   {full && <span className="sg-badge sg-badge--full">komplett</span>}
@@ -102,14 +102,14 @@ export function AssetsPanel({ ctx, playerId, onPickPlayer }: Props) {
                     const auc = mine ? findLegal(legal, 'auctionProperty', { space: i }) : undefined;
                     const name = spaceName(board, i, lang);
                     return (
-                      <li key={i} className="sg-asset" data-mortgaged={mort || undefined}>
-                        <button type="button" className="sg-asset__name" onClick={() => ctx.inspect(i)}>
+                      <li key={i} className="sg-asset flex items-center gap-[6px] rounded-[10px]" data-mortgaged={mort || undefined}>
+                        <button type="button" className="sg-asset__name [flex:1] min-w-[0] flex items-center gap-[6px] min-h-[40px] p-[0_8px] [border:0] rounded-[10px] [background:none] text-left text-[14px] [transition:background-color_160ms_var(--ease-out)] hover:[background:var(--surface-hi)] max-[640px]:min-h-[44px]" onClick={() => ctx.inspect(i)}>
                           <span className="truncate">{name}</span>
                           <Level level={level} />
                           {mort && <span className="sg-badge sg-badge--mortgage">Hypothek</span>}
                         </button>
                         {mine && (
-                          <span className="sg-asset__acts">
+                          <span className="inline-flex gap-[4px] [flex:none]">
                             {build && (
                               <button type="button" className="sg-mini" disabled={busy} onClick={() => press(build)} aria-label={`${name}: bauen`} title="Bauen">
                                 +
@@ -177,12 +177,12 @@ function Level({ level }: { level: number }) {
   if (level <= 0) return null;
   if (level >= 5)
     return (
-      <span className="sg-level sg-level--hotel" aria-label="Hotel">
+      <span className="sg-level inline-grid gap-[2px] [flex:none] [place-items:center] w-[16px] h-[14px] rounded-[3px] text-[10px] font-[800] [color:#fff] [background:#c8553d]" aria-label="Hotel">
         H
       </span>
     );
   return (
-    <span className="sg-level" aria-label={`${level} ${level === 1 ? 'Haus' : 'Häuser'}`}>
+    <span className="sg-level inline-flex gap-[2px] [flex:none]" aria-label={`${level} ${level === 1 ? 'Haus' : 'Häuser'}`}>
       {Array.from({ length: level }, (_, k) => (
         <i key={k} />
       ))}

@@ -127,15 +127,15 @@ export function TurnPanel({ ctx, dice, rolling, turnLeft, onOpenAssets, onRoll, 
   const buySpace = game.pendingBuy !== null ? ownable(board, game.pendingBuy) : null;
 
   return (
-    <div className="sg-turn glass" data-mine={myTurn || undefined} data-phase={game.phase} aria-live="polite" style={{ '--pc': cur.color } as React.CSSProperties}>
+    <div className="sg-turn glass flex flex-col gap-[10px] p-[10px_12px] rounded-[18px] [background:var(--surface-strong)] [transition:box-shadow_250ms_var(--ease-out),_border-color_250ms_var(--ease-out)] data-[mine]:[border-color:rgba(224,_174,_58,_0.35)] data-[mine]:[box-shadow:var(--shadow-panel),_0_0_0_1px_rgba(224,_174,_58,_0.12),_0_16px_40px_-18px_rgba(224,_174,_58,_0.45)]" data-mine={myTurn || undefined} data-phase={game.phase} aria-live="polite" style={{ '--pc': cur.color } as React.CSSProperties}>
       {/* a slow band of light passes over the plate whenever the turn changes hands */}
-      <span key={game.current} className="sg-turn__sweep" aria-hidden />
-      <div className="sg-turn__top">
-        <span className="sg-turn__who" aria-hidden>
+      <span key={game.current} className="absolute inset-0 pointer-events-none [background:linear-gradient(105deg,_transparent_30%,_rgba(247,_217,_138,_0.16)_45%,_rgba(255,_248,_236,_0.26)_50%,_rgba(247,_217,_138,_0.16)_55%,_transparent_70%)] [transform:translateX(-110%)] [animation:sg-turn-sweep_1.6s_cubic-bezier(0.33,_1,_0.68,_1)_0.15s_forwards] motion-reduce:[animation:none]" aria-hidden />
+      <div className="flex items-center gap-[12px] min-h-[44px] relative">
+        <span className="sg-turn__who [flex:none] grid [place-items:center] w-[50px] h-[50px] rounded-[50%] [background:radial-gradient(circle_at_35%_30%,_color-mix(in_oklab,_var(--pc)_35%,_#fff8ec),_color-mix(in_oklab,_var(--pc)_60%,_#13203a))] [box-shadow:0_0_0_2px_var(--gold,_#e0ae3a),_0_0_0_5px_rgba(19,_32,_58,_0.9),_0_0_0_6px_rgba(247,_217,_138,_0.35),_0_0_18px_-2px_var(--pc)]" aria-hidden>
           <TokenIcon token={ctx.seats.find((st) => st.id === game.current)?.token ?? null} color={cur.color} size={38} />
         </span>
-        <div className="sg-turn__text">
-          <span className="sg-turn__eyebrow">{game.phase === 'gameOver' ? 'Ende' : myTurn ? 'Dein Zug' : `Am Zug · ${curName}`}</span>
+        <div className="sg-turn__text [flex:1] min-w-[0] flex flex-col">
+          <span className="[font:700_10.5px/1.3_var(--font-display)] [letter-spacing:0.22em] uppercase [color:color-mix(in_oklab,_var(--pc)_45%,_#f7d98a)] opacity-[0.9]">{game.phase === 'gameOver' ? 'Ende' : myTurn ? 'Dein Zug' : `Am Zug · ${curName}`}</span>
           <AnimatePresence mode="popLayout" initial={false}>
             <motion.span
               key={status}
@@ -148,18 +148,18 @@ export function TurnPanel({ ctx, dice, rolling, turnLeft, onOpenAssets, onRoll, 
               {status}
             </motion.span>
           </AnimatePresence>
-          {sub && <span className="sg-turn__sub">{sub}</span>}
+          {sub && <span className="sg-turn__sub text-[12.5px] text-muted">{sub}</span>}
         </div>
         <DicePair dice={dice?.dice ?? null} rolling={rolling} />
         {turnLeft !== null && (
-          <span className="sg-timer" data-low={turnLeft < 10_000 || undefined} title="Zugzeit" aria-label={`Zugzeit ${Math.ceil(turnLeft / 1000)} Sekunden`}>
+          <span className="[flex:none] min-w-[52px] h-[30px] inline-grid [place-items:center] p-[0_8px] rounded-[9px] text-[13px] font-[700] [font-variant-numeric:tabular-nums] [color:var(--sg-sage)] [background:rgba(63,_122,_76,_0.22)] [transition:color_200ms_var(--ease-out),_background-color_200ms_var(--ease-out)] data-[low]:[color:#ffd0c7] data-[low]:[background:rgba(200,_85,_61,_0.3)]" data-low={turnLeft < 10_000 || undefined} title="Zugzeit" aria-label={`Zugzeit ${Math.ceil(turnLeft / 1000)} Sekunden`}>
             {clock(turnLeft)}
           </span>
         )}
       </div>
 
       {myTurn && (
-        <div className="sg-turn__actions">
+        <div className="flex flex-wrap gap-[8px] relative">
           {game.phase === 'orderRoll' && (
             <Btn primary disabled={rollDisabled} onClick={pressRoll}>
               Um den Start würfeln
@@ -203,15 +203,15 @@ export function TurnPanel({ ctx, dice, rolling, turnLeft, onOpenAssets, onRoll, 
               <Btn tone="card" onClick={() => ctx.inspect(game.pendingBuy!)}>
                 Karte
               </Btn>
-              {!has('buy') && <p className="sg-turn__hint">Zu wenig Bargeld – nimm eine Hypothek auf oder lass es bei der Bank.</p>}
+              {!has('buy') && <p className="sg-turn__hint [flex-basis:100%] text-[12.5px] text-muted">Zu wenig Bargeld – nimm eine Hypothek auf oder lass es bei der Bank.</p>}
             </>
           )}
 
           {game.phase === 'raiseFunds' && debt && settled && (
             <>
-              <div className="sg-debt" role="alert">
-                <span className="sg-debt__amount">{money(debt.amount)}</span>
-                <span className="sg-debt__text">
+              <div className="[flex-basis:100%] flex items-center gap-[12px] p-[10px_12px] rounded-[12px] [background:rgba(200,_85,_61,_0.14)] [border:1px_solid_rgba(240,_122,_106,_0.3)]" role="alert">
+                <span className="[font-family:var(--font-display)] text-[22px] font-[700] [color:#ffb4a8] whitespace-nowrap">{money(debt.amount)}</span>
+                <span className="text-[12.5px] text-muted">
                   Schulden · du hast {money(cur.cash)}. Verkaufe Gebäude, nimm Hypotheken auf oder handle.
                 </span>
               </div>
@@ -292,13 +292,13 @@ function BankruptButton({
   }, [armed]);
   if (!armed)
     return (
-      <button type="button" className="btn btn--ghost sg-turn__btn sg-danger-text" disabled={disabled} onClick={onArm}>
+      <button type="button" className="btn btn--ghost sg-turn__btn text-danger" disabled={disabled} onClick={onArm}>
         Bankrott erklären
       </button>
     );
   return (
-    <span className="sg-confirm" role="group" aria-label="Bankrott bestätigen">
-      <button ref={ref} type="button" className="btn sg-turn__btn sg-btn-danger" disabled={disabled} onClick={onConfirm}>
+    <span className="flex gap-[8px] [flex:1_1_100%]" role="group" aria-label="Bankrott bestätigen">
+      <button ref={ref} type="button" className="btn sg-turn__btn [color:#fff3ef] [background:linear-gradient(180deg,_#e3705f,_#b9483a)]" disabled={disabled} onClick={onConfirm}>
         Wirklich aufgeben?
       </button>
       <button type="button" className="btn btn--ghost sg-turn__btn" onClick={onCancel}>
@@ -320,9 +320,9 @@ const PIPS: Record<number, [number, number][]> = {
 function DicePair({ dice, rolling }: { dice: [number, number] | null; rolling: boolean }) {
   const label = dice ? `Gewürfelt: ${dice[0]} und ${dice[1]}` : 'Noch nicht gewürfelt';
   return (
-    <span className="sg-dice" data-rolling={rolling || undefined} data-doubles={(dice && dice[0] === dice[1]) || undefined} role="img" aria-label={label}>
+    <span className="sg-dice inline-flex gap-[5px] [flex:none]" data-rolling={rolling || undefined} data-doubles={(dice && dice[0] === dice[1]) || undefined} role="img" aria-label={label}>
       {[0, 1].map((k) => (
-        <span key={k} className="sg-die">
+        <span key={k} className="sg-die grid [place-items:center] w-[38px] h-[38px] rounded-[9px] [background:linear-gradient(180deg,_#fbf3e6,_#e6d8c2)] [box-shadow:inset_0_-2px_3px_rgba(90,_60,_30,_0.25),_0_4px_10px_-4px_rgba(0,_0,_0,_0.6)] overflow-hidden max-[640px]:w-[32px] max-[640px]:h-[32px]">
           <AnimatePresence mode="popLayout" initial={false}>
             <motion.svg
               key={dice ? `${dice[k]}-${k}` : 'none'}
@@ -345,7 +345,7 @@ function DicePair({ dice, rolling }: { dice: [number, number] | null; rolling: b
 /** subtle keyboard-shortcut hint inside a button (hidden on touch screens) */
 function Kbd({ children }: { children: ReactNode }) {
   return (
-    <kbd className="sg-kbd" aria-hidden>
+    <kbd className="sg-kbd ml-[8px] p-[1px_5px] rounded-[4px] [border:1px_solid_currentColor] [font:600_10px/1.3_var(--font-mono)] opacity-[0.45] [vertical-align:1px] [@media_(hover:_none)]:hidden" aria-hidden>
       {children}
     </kbd>
   );

@@ -65,22 +65,22 @@ export function StreetsRail({ ctx }: { ctx: SgCtx }) {
           exit={{ opacity: 0, x: -16, scale: 0.98 }}
           transition={{ duration: 0.2, ease: EASE_OUT }}
         >
-          <header className="sg-rail__head">
-            <span className="sg-rail__title">Meine Straßen</span>
-            <span className="sg-rail__count">{owned.length}</span>
-            <button type="button" className="sg-rail__close" onClick={() => toggle(false)} aria-label="Liste einklappen">
+          <header className="sg-rail__head flex items-center gap-[8px] p-[9px_10px_7px_14px] [border-bottom:1px_solid_rgba(247,_217,_138,_0.2)]">
+            <span className="[font:800_13px/1_var(--font-display)] [letter-spacing:0.08em] uppercase [color:#f7d98a]">Meine Straßen</span>
+            <span className="min-w-[20px] p-[2px_6px] rounded-[999px] [background:rgba(224,_174,_58,_0.2)] [color:#f7d98a] [font:800_12px/1.2_var(--font-display)] text-center">{owned.length}</span>
+            <button type="button" className="sg-rail__close ml-[auto] w-[26px] h-[26px] rounded-[8px] [border:0] [background:transparent] [color:rgba(255,_248,_236,_0.7)] text-[20px] [line-height:1] cursor-pointer [transition:background_140ms,_color_140ms,_transform_120ms] hover:[background:rgba(255,_255,_255,_0.08)] hover:[color:#fff] active:[transform:scale(0.92)] motion-reduce:[transition:none]" onClick={() => toggle(false)} aria-label="Liste einklappen">
               ×
             </button>
           </header>
           {groups.length === 0 ? (
-            <p className="sg-rail__empty">Noch nichts gekauft – halte auf einer freien Straße und schlag zu.</p>
+            <p className="m-[0] p-[12px_14px_14px] text-[13px] [color:rgba(255,_248,_236,_0.7)]">Noch nichts gekauft – halte auf einer freien Straße und schlag zu.</p>
           ) : (
-            <ul className="sg-rail__list sg-file">
+            <ul className="sg-file [list-style:none] m-[0] p-[6px_6px_8px] [overflow-y:auto] [scrollbar-width:thin]">
               {groups.map((g) => (
                 <li key={g.key} className="sg-file__group">
-                  <span className="sg-file__label">
+                  <span className="sg-file__label flex justify-between p-[0_4px_4px] [font:800_10.5px/1.2_var(--font-display)] [letter-spacing:0.1em] uppercase [color:rgba(247,_217,_138,_0.75)]">
                     {groupLabel(board, g.key)}
-                    <span className={g.spaces.length === g.all ? 'sg-rail__full' : 'sg-rail__part'}>
+                    <span className={g.spaces.length === g.all ? '[color:#8fe3a5]' : '[color:rgba(255,_248,_236,_0.5)]'}>
                       {g.spaces.length}/{g.all}
                     </span>
                   </span>
@@ -102,15 +102,15 @@ export function StreetsRail({ ctx }: { ctx: SgCtx }) {
                         transition={{ type: 'spring', stiffness: 520, damping: 32 }}
                         aria-label={spaceName(board, i, lang) + (mine ? ' – gehört dir' : '')}
                       >
-                        <span className="sg-file__band" aria-hidden />
-                        <span className="sg-file__name">{spaceName(board, i, lang)}</span>
+                        <span className="absolute left-[8px] right-[8px] top-[5px] h-[6px] rounded-[3px] [background:var(--sw)] [box-shadow:inset_0_-1px_0_rgba(0,_0,_0,_0.2)]" aria-hidden />
+                        <span className="sg-file__name [flex:1] min-w-[0] overflow-hidden [text-overflow:ellipsis] whitespace-nowrap [font:700_15px/1.2_Georgia,_'Times_New_Roman',_serif]">{spaceName(board, i, lang)}</span>
                         {mine && lvl > 0 && (
-                          <span className="sg-rail__build" aria-label={lvl === 5 ? 'Hotel' : lvl + ' Häuser'}>
-                            {lvl === 5 ? <i className="sg-rail__hotel" /> : Array.from({ length: lvl }, (_, k) => <i key={k} className="sg-rail__house" />)}
+                          <span className="inline-flex gap-[2px]" aria-label={lvl === 5 ? 'Hotel' : lvl + ' Häuser'}>
+                            {lvl === 5 ? <i className="inline-block w-[16px] h-[9px] [background:#d2463a] [clip-path:polygon(50%_0,_100%_45%,_100%_100%,_0_100%,_0_45%)]" /> : Array.from({ length: lvl }, (_, k) => <i key={k} className="inline-block w-[9px] h-[9px] [background:#3fae5a] [clip-path:polygon(50%_0,_100%_45%,_100%_100%,_0_100%,_0_45%)]" />)}
                           </span>
                         )}
-                        {mort && <span className="sg-rail__mort">Hyp.</span>}
-                        <span className="sg-file__mark" aria-hidden>
+                        {mort && <span className="p-[1px_5px] rounded-[5px] [background:#c8463b] [color:#fff] [font:800_10px/1.3_var(--font-display)]">Hyp.</span>}
+                        <span className="sg-file__mark [flex:none] grid [place-items:center] w-[20px] h-[20px] rounded-[50%] [border:2px_solid_#2b1d10]" aria-hidden>
                           {mine && (
                             <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="#fff" strokeWidth="3.4" strokeLinecap="round" strokeLinejoin="round">
                               <path d="M5 12.5l4.5 4.5L19 7.5" />

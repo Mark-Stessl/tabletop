@@ -4,7 +4,7 @@
 //   (navigate the same tab to the other origin, run again, then)  __H.diff()
 window.__H = (() => {
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-  const VOLATILE = new Set(['transform', 'opacity', 'filter', 'perspective-origin', 'transform-origin', 'translate', 'rotate', 'scale', 'clip-path', 'inline-size', 'block-size', 'width', 'height', 'min-width', 'min-height', 'max-width', 'max-height', 'inset-inline-start', 'inset-inline-end', 'inset-block-start', 'inset-block-end', 'padding-block-start', 'padding-block-end', 'padding-inline-start', 'padding-inline-end', 'margin-block-start', 'margin-block-end', 'margin-inline-start', 'margin-inline-end', 'border-block-start-width', 'border-block-end-width', 'border-inline-start-width', 'border-inline-end-width', 'border-block-start-color', 'border-block-end-color', 'border-inline-start-color', 'border-inline-end-color', 'border-block-start-style', 'border-block-end-style', 'border-inline-start-style', 'border-inline-end-style', 'caret-color']);
+  const VOLATILE = new Set(['transform', 'opacity', 'filter', 'perspective-origin', 'transform-origin', 'translate', 'rotate', 'scale', 'clip-path', 'inline-size', 'block-size', 'width', 'height', 'min-width', 'min-height', 'max-width', 'max-height', 'inset-inline-start', 'inset-inline-end', 'inset-block-start', 'inset-block-end', 'padding-block-start', 'padding-block-end', 'padding-inline-start', 'padding-inline-end', 'margin-block-start', 'margin-block-end', 'margin-inline-start', 'margin-inline-end', 'border-block-start-width', 'border-block-end-width', 'border-inline-start-width', 'border-inline-end-width', 'border-block-start-color', 'border-block-end-color', 'border-inline-start-color', 'border-inline-end-color', 'border-block-start-style', 'border-block-end-style', 'border-inline-start-style', 'border-inline-end-style', 'caret-color', 'z-index']);
   const probes = {};
   const defaults = (tag) => {
     if (probes[tag]) return probes[tag];
@@ -105,8 +105,11 @@ window.__H = (() => {
       if (states.includes('game')) {
         try {
           if (g === 'Orakel') { click(/Bot/); await sleep(1200); }
+          if (g === 'Stadtgold') { click(/Nächste Figur/); await sleep(800); }
           click(/Spiel starten|Karten mischen|Los geht/);
           await sleep(7000);
+          for (let i = 0; i < 40 && document.querySelector('.sg-loading, .sg-intro'); i++) await sleep(500);
+          await sleep(1500);
           res[`game-${g}`] = await snap();
         } catch (e) {
           res[`game-${g}`] = { error: String(e) };
