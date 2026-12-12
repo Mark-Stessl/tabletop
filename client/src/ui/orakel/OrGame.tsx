@@ -112,7 +112,7 @@ export function OrGame({ or, error, myId, isHost, hostTab, onAction, onAgain, on
   // ---- status line ----
   let status = '';
   if (v.phase === 'gameOver') status = 'Spiel vorbei';
-  else if (soonMine) status = 'Gleich bist du dran …';
+  else if (soonMine) status = ''; // points are still being handed out: no "you're next" yet
   else if (v.phase === 'trump') status = myTurn ? 'Ein Orakel liegt oben – wähle die Trumpffarbe' : `${cur?.name} wählt Trumpf …`;
   else if (v.phase === 'bid') status = myTurn ? (v.minBid > 0 ? `Es fehlen noch ${v.minBid} Stich${v.minBid === 1 ? '' : 'e'} – sag mindestens ${v.minBid} an` : v.blind ? 'Blind: wie viele Stiche holst du?' : 'Wie viele Stiche holst du?') : `${cur?.name} sagt an …`;
   else if (myTurn) {
@@ -221,7 +221,7 @@ export function OrGame({ or, error, myId, isHost, hostTab, onAction, onAgain, on
       </header>
 
       {/* ---- whose turn: a medallion hanging from the top ---- */}
-      <OrTurnPlaque who={plaqueWho} mine={canAct} soon={soonMine} hint={turnHint} turnKey={turnKey} />
+      <OrTurnPlaque who={plaqueWho} mine={canAct} soon={false} hint={turnHint} turnKey={turnKey} />
 
       {/* ---- trump seal: a turning star ring with the trump colour, at the left edge of the table ---- */}
       <AnimatePresence mode="popLayout" initial={false}>
@@ -302,7 +302,7 @@ export function OrGame({ or, error, myId, isHost, hostTab, onAction, onAgain, on
       {/* ---- turn panel: status + bid / trump choice ---- */}
       <section className="or-turn absolute left-[50%] [bottom:calc(var(--safe-b)_+_176px)] z-[8] [transform:translateX(-50%)] grid [justify-items:center] gap-[10px] w-[min(560px,_calc(100vw_-_24px))] pointer-events-none max-[760px]:[bottom:calc(var(--safe-b)_+_128px)]" data-mine={canAct || soonMine || undefined}>
         {/* on my bid the card below says it all */}
-        {!(canAct && v.phase === 'bid') && <p className="or-turn__status m-[0] p-[10px_26px_11px] rounded-[16px] [border:1px_solid_rgba(246,_220,_152,_0.55)] [background:var(--glass)] [backdrop-filter:blur(18px)_saturate(1.3)] [font:700_17px/1.2_var(--font-display)] text-center [transition:border-color_0.25s_ease,_box-shadow_0.25s_ease] [border-color:var(--glass-line)] [box-shadow:var(--glass-shadow),_0_0_0_3px_rgba(233,_199,_123,_0.08)] [-webkit-backdrop-filter:blur(18px)_saturate(1.3)] relative [color:#f6e7c1] [letter-spacing:0.01em] [text-shadow:0_1px_8px_rgba(0,_0,_0,_0.6)] before:[content:'✦'] before:absolute before:top-[50%] before:[translate:0_-50%] before:[color:#e9c77b] before:text-[9px] before:opacity-[0.8] after:[content:'✦'] after:absolute after:top-[50%] after:[translate:0_-50%] after:[color:#e9c77b] after:text-[9px] after:opacity-[0.8] before:left-[10px] after:right-[10px]">{status}</p>}
+        {status && !(canAct && v.phase === 'bid') && <p className="or-turn__status m-[0] p-[10px_26px_11px] rounded-[16px] [border:1px_solid_rgba(246,_220,_152,_0.55)] [background:var(--glass)] [backdrop-filter:blur(18px)_saturate(1.3)] [font:700_17px/1.2_var(--font-display)] text-center [transition:border-color_0.25s_ease,_box-shadow_0.25s_ease] [border-color:var(--glass-line)] [box-shadow:var(--glass-shadow),_0_0_0_3px_rgba(233,_199,_123,_0.08)] [-webkit-backdrop-filter:blur(18px)_saturate(1.3)] relative [color:#f6e7c1] [letter-spacing:0.01em] [text-shadow:0_1px_8px_rgba(0,_0,_0,_0.6)] before:[content:'✦'] before:absolute before:top-[50%] before:[translate:0_-50%] before:[color:#e9c77b] before:text-[9px] before:opacity-[0.8] after:[content:'✦'] after:absolute after:top-[50%] after:[translate:0_-50%] after:[color:#e9c77b] after:text-[9px] after:opacity-[0.8] before:left-[10px] after:right-[10px]">{status}</p>}
         <AnimatePresence initial={false}>
           {canAct && v.phase === 'bid' && (
             <motion.div key="bid" className="or-ask" initial={{ opacity: 0, y: 16, scale: 0.96 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: 8 }} transition={{ type: 'spring', duration: 0.5, bounce: 0.25 }}>
