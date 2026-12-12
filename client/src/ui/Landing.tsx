@@ -299,7 +299,7 @@ export function Landing({
                 <h1 className="hero__title [font-family:var(--font-display)] [font-size:clamp(38px,_5.2vw,_60px)] [line-height:1.02] font-[600] [letter-spacing:-0.015em] [text-wrap:balance] max-[640px]:[font-size:clamp(32px,_10vw,_38px)] max-[640px]:[margin-inline:auto]">
                   Spieleabend,
                   <br />
-                  <em>ohne Aufräumen.</em>
+                  <em className="animate-shimmer ![background-image:linear-gradient(100deg,#f6c08a_0%,var(--accent-2)_38%,#fff3d2_50%,var(--accent-2)_62%,#f6c08a_100%)] ![background-size:250%_100%] ![background-clip:text] ![-webkit-background-clip:text]">ohne Aufräumen.</em>
                 </h1>
               </section>
 

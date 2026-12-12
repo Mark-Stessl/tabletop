@@ -3,8 +3,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import type { stadtgold } from '@tabletop/shared';
-import { EASE_OUT } from '../common';
-import { MONEY_CHOICES, money, SPEED_LABEL, TIME_LIMIT_CHOICES, TURN_TIMER_CHOICES, AUCTION_TIMER_CHOICES } from './sg';
+import { EASE_IN_OUT } from '../common';
+import { MONEY_CHOICES, money, TIME_LIMIT_CHOICES, TURN_TIMER_CHOICES, AUCTION_TIMER_CHOICES } from './sg';
 
 interface Props {
   settings: stadtgold.Settings;
@@ -12,7 +12,6 @@ interface Props {
   onChange?: (patch: stadtgold.SettingsInput) => void;
 }
 
-const SPEEDS: stadtgold.AnimationSpeed[] = ['slow', 'normal', 'fast'];
 
 export function SettingsForm({ settings, readOnly, onChange }: Props) {
   const h = settings.house;
@@ -59,26 +58,6 @@ export function SettingsForm({ settings, readOnly, onChange }: Props) {
         readOnly={readOnly}
         onChange={(v) => house({ auctionSeconds: v })}
       />
-      <div className="sg-settings__row">
-        <span className="sg-settings__label" id="sg-speed-label">
-          Animationen
-        </span>
-        <div className="inline-flex p-[3px] rounded-[11px] [background:#0f1a30] [border:2px_solid_rgba(247,_217,_138,_0.35)]" role="radiogroup" aria-labelledby="sg-speed-label">
-          {SPEEDS.map((s) => (
-            <button
-              key={s}
-              type="button"
-              role="radio"
-              aria-checked={settings.animationSpeed === s}
-              className="sg-seg__btn disabled:cursor-default h-[32px] p-[0_11px] [border:0] rounded-[8px] [background:none] text-[13px] font-[600] [color:rgba(255,_241,_196,_0.75)] [transition:background-color_180ms_var(--ease-out),_color_180ms_var(--ease-out)] aria-[checked=true]:[color:#2a1c00] aria-[checked=true]:[background:linear-gradient(180deg,_#f7d98a,_#e0ae3a)] aria-[checked=true]:[box-shadow:0_2px_0_#8a5d00]"
-              disabled={readOnly}
-              onClick={() => onChange?.({ animationSpeed: s })}
-            >
-              {SPEED_LABEL[s]}
-            </button>
-          ))}
-        </div>
-      </div>
     </div>
   );
 }
@@ -195,12 +174,13 @@ function Dropdown({ id, value, choices, format, onChange }: { id: string; value:
         {open && (
           <motion.ul
             className="sg-dd__list"
+            ref={(el) => el?.scrollIntoView({ block: 'nearest', behavior: 'smooth' })}
             role="listbox"
             aria-labelledby={id}
-            initial={{ opacity: 0, y: -6, scale: 0.97 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: -4, scale: 0.98, transition: { duration: 0.1 } }}
-            transition={{ duration: 0.16, ease: EASE_OUT }}
+            initial={{ opacity: 0, clipPath: 'inset(0 0 100% 0)' }}
+            animate={{ opacity: 1, clipPath: 'inset(0 0 0% 0)', transitionEnd: { clipPath: 'none' } }}
+            exit={{ opacity: 0, clipPath: 'inset(0 0 100% 0)', transition: { duration: 0.28, ease: EASE_IN_OUT } }}
+            transition={{ clipPath: { duration: 0.45, ease: EASE_IN_OUT }, opacity: { duration: 0.35, ease: 'easeOut' } }}
           >
             {choices.map((c, i) => (
               <li

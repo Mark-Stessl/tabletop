@@ -5,11 +5,12 @@
 
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
+import NumberFlow from '@number-flow/react';
 import { toast } from 'sonner';
 import { SG_MAX_PLAYERS, SG_MIN_PLAYERS, SG_TOKENS, type RoomInfo, type SgSeat, type SgToken, type stadtgold } from '@tabletop/shared';
 import { roomLink } from '../../net/session';
 import { play } from '../../audio/sound';
-import { copyText, DoorIcon, EASE_OUT, HostChip, LinkIcon } from '../common';
+import { CheckIcon, copyText, DoorIcon, EASE_IN_OUT, EASE_OUT, HostChip, LinkIcon } from '../common';
 import { SettingsForm } from './SettingsForm';
 
 const CharacterStage = lazy(() => import('./CharacterStage'));
@@ -37,6 +38,8 @@ export function SgLobby({ room, seats, settings, playerId, isHost, hostTab, onPi
   const canStart = isHost && count >= SG_MIN_PLAYERS && missingToken.length === 0;
   const host = seats.find((s) => s.id === room.hostId);
   const [rulesOpen, setRulesOpen] = useState(false);
+  // the panel clips while it grows, then lets the dropdown lists reach out of it
+  const [rulesSettled, setRulesSettled] = useState(false);
 
   // the figure I flipped to, shown at once while the host confirms it
   const [wanted, setWanted] = useState<SgToken | null>(null);
@@ -84,16 +87,26 @@ export function SgLobby({ room, seats, settings, playerId, isHost, hostTab, onPi
     seen.current = now;
   }, [ids]);
 
+  const [copied, setCopied] = useState(false);
+  useEffect(() => {
+    if (!copied) return;
+    const t = setTimeout(() => setCopied(false), 1800);
+    return () => clearTimeout(t);
+  }, [copied]);
+
   async function copyLink() {
     const link = roomLink(room.code);
-    if (await copyText(link)) toast.success('Link kopiert', { description: 'Schick ihn an deine Mitspieler.' });
+    if (await copyText(link)) {
+      setCopied(true);
+      toast.success('Link kopiert', { description: 'Schick ihn an deine Mitspieler.' });
+    }
     else toast('Link zum Teilen', { description: link, duration: 10_000 });
   }
 
   let hint: string;
   if (count < SG_MIN_PLAYERS) hint = 'Mindestens 2 Spieler – teile den Link oder hol dir einen Bot.';
   else if (missingToken.length) hint = `Noch ohne Figur: ${missingToken.map((s) => s.name).join(', ')}`;
-  else hint = `${count} von ${SG_MAX_PLAYERS} Plätzen besetzt – alle haben eine Figur.`;
+  else hint = '';
 
   return (
     <div className="lobby sg-lobby sgl justify-center [--hall:#1c2b45] [--hall-2:#13203a] [--gold:#e0ae3a] [--gold-hi:#f7d98a]">
@@ -141,22 +154,47 @@ export function SgLobby({ room, seats, settings, playerId, isHost, hostTab, onPi
             <span className="[color:rgba(247,_217,_138,_0.75)] text-[11px] font-[800] [letter-spacing:0.12em] uppercase">Raumcode</span>
             <div className="sgl__code flex gap-[5px]" aria-label={`Raumcode ${room.code.split('').join(' ')}`}>
               {room.code.split('').map((ch, i) => (
-                <span key={i}>{ch}</span>
+                <motion.span
+                  key={i}
+                  initial={{ opacity: 0, y: -12, scale: 0.7 }}
+                  animate={{ opacity: 1, y: 0, scale: 1 }}
+                  transition={{ type: 'spring', stiffness: 420, damping: 22, delay: 0.25 + i * 0.07 }}
+                >
+                  {ch}
+                </motion.span>
               ))}
             </div>
             <button className="sgl__btn" onClick={copyLink} title="Einladungslink kopieren">
-              <LinkIcon size={15} /> Link
+              <span className="relative inline-grid size-[15px] [place-items:center]">
+                <AnimatePresence initial={false} mode="popLayout">
+                  <motion.span
+                    key={copied ? 'ok' : 'link'}
+                    className="inline-grid [place-items:center]"
+                    initial={{ opacity: 0, scale: 0.4, rotate: -30 }}
+                    animate={{ opacity: 1, scale: 1, rotate: 0 }}
+                    exit={{ opacity: 0, scale: 0.4, rotate: 30 }}
+                    transition={{ type: 'spring', stiffness: 500, damping: 26 }}
+                  >
+                    {copied ? <CheckIcon size={15} /> : <LinkIcon size={15} />}
+                  </motion.span>
+                </AnimatePresence>
+              </span>
+              {copied ? 'Kopiert' : 'Link'}
             </button>
+            <span className="inline-flex items-center gap-[5px] h-[38px] p-[0_13px] rounded-[999px] [background:rgba(11,_20,_38,_0.55)] [box-shadow:inset_0_0_0_1px_rgba(247,_217,_138,_0.25)] [color:var(--gold-hi)] text-[13px] font-[800] [font-variant-numeric:tabular-nums]" title="Besetzte Plätze">
+              <NumberFlow value={count} /> / {SG_MAX_PLAYERS}
+              <span className="font-[600] opacity-[0.7]">Spieler</span>
+            </span>
           </div>
 
           <div className="flex items-center gap-[10px] flex-wrap">
-            <button className="sgl__btn" aria-expanded={rulesOpen} onClick={() => (play('click'), setRulesOpen((o) => !o))}>
+            <button className="sgl__btn" aria-expanded={rulesOpen} onClick={() => (play('click'), setRulesSettled(false), setRulesOpen((o) => !o))}>
               <span aria-hidden>⚙</span> Spielregeln
               <span className="[transition:transform_0.2s_var(--ease-out)] data-[open]:[transform:rotate(180deg)]" aria-hidden data-open={rulesOpen || undefined}>▾</span>
             </button>
             {isHost ? (
               <button
-                className="h-[46px] p-[0_26px] [border:0] rounded-[999px] [background:linear-gradient(180deg,_var(--gold-hi),_var(--gold)_55%,_#c98f1c)] [color:#2a1c00] [font-family:var(--font-display)] text-[19px] font-[700] cursor-pointer [box-shadow:inset_0_1px_0_rgba(255,_255,_255,_0.6),_0_4px_0_#8a5d00,_0_12px_28px_-10px_rgba(224,_174,_58,_0.8)] [transition:transform_0.15s_var(--ease-out),_box-shadow_0.15s,_filter_0.15s] data-[ready]:hover:[transform:translateY(-2px)] data-[ready]:hover:[filter:brightness(1.06)] data-[ready]:hover:[box-shadow:inset_0_1px_0_rgba(255,_255,_255,_0.6),_0_6px_0_#8a5d00,_0_16px_34px_-10px_rgba(224,_174,_58,_0.95)] data-[ready]:active:[transform:translateY(2px)] data-[ready]:active:[box-shadow:inset_0_1px_0_rgba(255,_255,_255,_0.6),_0_2px_0_#8a5d00] disabled:[filter:grayscale(0.7)_brightness(0.7)] disabled:cursor-not-allowed"
+                className="relative overflow-hidden h-[46px] p-[0_26px] [border:0] rounded-[999px] [background:linear-gradient(180deg,_var(--gold-hi),_var(--gold)_55%,_#c98f1c)] [color:#2a1c00] [font-family:var(--font-display)] text-[19px] font-[700] cursor-pointer [box-shadow:inset_0_1px_0_rgba(255,_255,_255,_0.6),_0_4px_0_#8a5d00,_0_12px_28px_-10px_rgba(224,_174,_58,_0.8)] [transition:transform_0.15s_var(--ease-out),_box-shadow_0.15s,_filter_0.15s] data-[ready]:hover:[transform:translateY(-2px)] data-[ready]:hover:[filter:brightness(1.06)] data-[ready]:hover:[box-shadow:inset_0_1px_0_rgba(255,_255,_255,_0.6),_0_6px_0_#8a5d00,_0_16px_34px_-10px_rgba(224,_174,_58,_0.95)] data-[ready]:active:[transform:translateY(2px)] data-[ready]:active:[box-shadow:inset_0_1px_0_rgba(255,_255,_255,_0.6),_0_2px_0_#8a5d00] disabled:[filter:grayscale(0.7)_brightness(0.7)] disabled:cursor-not-allowed"
                 data-ready={canStart || undefined}
                 disabled={!canStart}
                 onClick={() => {
@@ -165,6 +203,7 @@ export function SgLobby({ room, seats, settings, playerId, isHost, hostTab, onPi
                 }}
               >
                 Spiel starten
+                {canStart && <span aria-hidden className="animate-shine pointer-events-none absolute inset-y-0 left-0 w-[34%] [background:linear-gradient(90deg,transparent,rgba(255,_255,_255,_0.55),transparent)]" />}
               </button>
             ) : (
               <div className="waiting [color:var(--gold-hi)]!">
@@ -178,7 +217,7 @@ export function SgLobby({ room, seats, settings, playerId, isHost, hostTab, onPi
             )}
           </div>
         </div>
-        <p className="m-[10px_0_0] text-center [color:rgba(255,_241,_196,_0.7)] text-[13px]">{hint}</p>
+        {hint && <p className="m-[10px_0_0] text-center [color:rgba(255,_241,_196,_0.7)] text-[13px]">{hint}</p>}
 
         <AnimatePresence initial={false}>
           {rulesOpen && (
@@ -186,10 +225,12 @@ export function SgLobby({ room, seats, settings, playerId, isHost, hostTab, onPi
               key="rules"
               className="sgl__rules"
               aria-label="Spielregeln"
-              initial={{ opacity: 0, y: -8 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -6, transition: { duration: 0.15 } }}
-              transition={{ duration: 0.25, ease: EASE_OUT }}
+              style={{ overflow: rulesSettled ? 'visible' : 'hidden' }}
+              onAnimationComplete={() => setRulesSettled(true)}
+              initial={{ height: 0, opacity: 0 }}
+              animate={{ height: 'auto', opacity: 1 }}
+              exit={{ height: 0, opacity: 0, transition: { duration: 0.3, ease: EASE_IN_OUT } }}
+              transition={{ height: { duration: 0.45, ease: EASE_IN_OUT }, opacity: { duration: 0.35, ease: 'easeOut' } }}
             >
               <div className="mt-[14px] p-[16px_18px] rounded-[16px] [background:rgba(11,_20,_38,_0.55)] [box-shadow:inset_0_0_0_1px_rgba(247,_217,_138,_0.25)]">
                 {!isHost && <p className="m-[0_0_10px] [color:var(--gold-hi)] text-[13px] font-[700]">Die Regeln legt der Host fest – du kannst sie dir hier ansehen.</p>}

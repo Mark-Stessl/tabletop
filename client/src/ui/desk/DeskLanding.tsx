@@ -383,7 +383,7 @@ export function DeskLanding(p: Props) {
         <div className="desk__content" style={{ height: contentH }}>
           <h1 className="desk__head" style={{ left, top: headTop }}>
             Spieleabend,
-            <em>ohne Aufräumen.</em>
+            <em className="animate-shimmer [text-shadow:none] [filter:drop-shadow(0_2px_0_rgba(0,0,0,0.4))] ![background-image:linear-gradient(100deg,#e6bd6e_0%,#e6bd6e_38%,#fff3cf_50%,#e6bd6e_62%,#e6bd6e_100%)] ![background-size:250%_100%] ![background-clip:text] ![-webkit-background-clip:text] ![color:transparent]">ohne Aufräumen.</em>
           </h1>
 
           {PILES.map((pile, pi) => {

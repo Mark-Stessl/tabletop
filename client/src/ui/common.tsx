@@ -56,6 +56,7 @@ export const ERROR_TOAST_MS = 4000;
 
 /** Emil-style curves: strong ease-out for entering, short springs for presence. */
 export const EASE_OUT = [0.23, 1, 0.32, 1] as const;
+export const EASE_IN_OUT = [0.65, 0, 0.35, 1] as const;
 export const SPRING = { type: 'spring', duration: 0.25, bounce: 0.18 } as const;
 
 export async function copyText(text: string): Promise<boolean> {
@@ -100,6 +101,14 @@ export function LinkIcon({ size = 16 }: IconProps) {
     <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
       <path d="M10 13a5 5 0 0 0 7.07 0l3-3a5 5 0 0 0-7.07-7.07l-1.5 1.5" />
       <path d="M14 11a5 5 0 0 0-7.07 0l-3 3a5 5 0 0 0 7.07 7.07l1.5-1.5" />
+    </svg>
+  );
+}
+
+export function CheckIcon({ size = 16 }: IconProps) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+      <path d="m5 12.5 4.5 4.5L19 7" />
     </svg>
   );
 }
