@@ -366,6 +366,11 @@ for (let pass = 0; pass < 8 && promote(); pass++);
 function mergeTokens(tokens) {
   const out = [];
   const chosen = new Map(); // (variants|property) -> util: the rule that comes last in styles.css wins, like the cascade
+  // classes that stay as plain names (not converted) keep their rules unlayered in styles.css, which beat every
+  // utility; a converted utility on the same element that sets one of their properties must be !important
+  const legacy = new Set();
+  for (const t of tokens) if (!doIt.has(t) && info.has(t) && !kept.get(t)?.has('not used in any className string')) for (const u of info.get(t).utils) legacy.add(u.prop);
+  const clash = (p) => [...legacy].some((q) => q === p || q.startsWith(p + '-') || p.startsWith(q + '-'));
   for (const t of tokens) {
     if (!doIt.has(t) || shared.has(t)) {
       out.push(t);
@@ -377,7 +382,7 @@ function mergeTokens(tokens) {
       if (!prev || u.order >= prev.order) chosen.set(u.key, u);
     }
   }
-  for (const u of chosen.values()) out.push(u.token);
+  for (const u of chosen.values()) out.push(clash(u.prop) ? u.token + '!' : u.token);
   return out.filter((x, i, arr) => arr.indexOf(x) === i);
 }
 const touchedClasses = new Set();
