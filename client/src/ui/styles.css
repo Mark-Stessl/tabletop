@@ -3250,8 +3250,8 @@
   color: var(--gold-hi);
 }
 .sg-stage__remove svg {
-  width: 11px;
-  height: 11px;
+  width: 16px;
+  height: 16px;
 }
 /* arrows either side of my pedestal */
 .sg-stage__arrow svg {

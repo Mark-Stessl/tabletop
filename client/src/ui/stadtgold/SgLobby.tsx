@@ -10,7 +10,7 @@ import { toast } from 'sonner';
 import { SG_MAX_PLAYERS, SG_MIN_PLAYERS, SG_TOKENS, type RoomInfo, type SgSeat, type SgToken, type stadtgold } from '@tabletop/shared';
 import { roomLink } from '../../net/session';
 import { play } from '../../audio/sound';
-import { CheckIcon, copyText, DoorIcon, EASE_OUT, HostChip, LinkIcon } from '../common';
+import { CheckIcon, copyText, DoorIcon, EASE_IN_OUT, EASE_OUT, HostChip, LinkIcon } from '../common';
 import { SettingsForm } from './SettingsForm';
 
 const CharacterStage = lazy(() => import('./CharacterStage'));
@@ -104,7 +104,7 @@ export function SgLobby({ room, seats, settings, playerId, isHost, hostTab, onPi
   let hint: string;
   if (count < SG_MIN_PLAYERS) hint = 'Mindestens 2 Spieler – teile den Link oder hol dir einen Bot.';
   else if (missingToken.length) hint = `Noch ohne Figur: ${missingToken.map((s) => s.name).join(', ')}`;
-  else hint = `${count} von ${SG_MAX_PLAYERS} Plätzen besetzt – alle haben eine Figur.`;
+  else hint = '';
 
   return (
     <div className="lobby sg-lobby sgl justify-center [--hall:#1c2b45] [--hall-2:#13203a] [--gold:#e0ae3a] [--gold-hi:#f7d98a]">
@@ -215,7 +215,7 @@ export function SgLobby({ room, seats, settings, playerId, isHost, hostTab, onPi
             )}
           </div>
         </div>
-        <p className="m-[10px_0_0] text-center [color:rgba(255,_241,_196,_0.7)] text-[13px]">{hint}</p>
+        {hint && <p className="m-[10px_0_0] text-center [color:rgba(255,_241,_196,_0.7)] text-[13px]">{hint}</p>}
 
         <AnimatePresence initial={false}>
           {rulesOpen && (
@@ -223,10 +223,11 @@ export function SgLobby({ room, seats, settings, playerId, isHost, hostTab, onPi
               key="rules"
               className="sgl__rules"
               aria-label="Spielregeln"
-              initial={{ opacity: 0, y: -8 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -6, transition: { duration: 0.15 } }}
-              transition={{ duration: 0.25, ease: EASE_OUT }}
+              style={{ overflow: 'hidden' }}
+              initial={{ height: 0, opacity: 0 }}
+              animate={{ height: 'auto', opacity: 1, transitionEnd: { overflow: 'visible' } }}
+              exit={{ height: 0, opacity: 0, overflow: 'hidden', transition: { duration: 0.3, ease: EASE_IN_OUT } }}
+              transition={{ height: { duration: 0.45, ease: EASE_IN_OUT }, opacity: { duration: 0.35, ease: 'easeOut' } }}
             >
               <div className="mt-[14px] p-[16px_18px] rounded-[16px] [background:rgba(11,_20,_38,_0.55)] [box-shadow:inset_0_0_0_1px_rgba(247,_217,_138,_0.25)]">
                 {!isHost && <p className="m-[0_0_10px] [color:var(--gold-hi)] text-[13px] font-[700]">Die Regeln legt der Host fest – du kannst sie dir hier ansehen.</p>}

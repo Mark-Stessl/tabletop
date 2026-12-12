@@ -56,6 +56,7 @@ export const ERROR_TOAST_MS = 4000;
 
 /** Emil-style curves: strong ease-out for entering, short springs for presence. */
 export const EASE_OUT = [0.23, 1, 0.32, 1] as const;
+export const EASE_IN_OUT = [0.65, 0, 0.35, 1] as const;
 export const SPRING = { type: 'spring', duration: 0.25, bounce: 0.18 } as const;
 
 export async function copyText(text: string): Promise<boolean> {

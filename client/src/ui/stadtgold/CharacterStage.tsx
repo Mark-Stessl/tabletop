@@ -89,7 +89,7 @@ export default function CharacterStage({ seats, meId, hostId, preview, onCycle, 
                 {s?.isBot && <BotIcon size={12} />}
                 {s && s.id === hostId && <CrownIcon size={11} />}
                 {s && onRemove && canRemove?.(s.id) && (
-                  <button className="sg-stage__remove grid [place-items:center] w-[20px] h-[20px] ml-[2px] p-[0] [border:0] rounded-[50%] [background:rgba(0,_0,_0,_0.25)] [color:#fff] cursor-pointer pointer-events-auto hover:[background:#cc3a2e] max-[480px]:absolute max-[480px]:top-[-15px] max-[480px]:right-[-9px] max-[480px]:z-[2] max-[480px]:w-[18px] max-[480px]:h-[18px] max-[480px]:m-[0] max-[480px]:[background:#3a2c1c] max-[480px]:[box-shadow:0_0_0_1.5px_rgba(255,_255,_255,_0.7)]" onClick={() => onRemove(s.id)} aria-label={`${s.name} entfernen`} title="Entfernen">
+                  <button className="sg-stage__remove grid [place-items:center] w-[28px] h-[28px] ml-[2px] p-[0] [border:0] rounded-[50%] [background:rgba(0,_0,_0,_0.3)] [color:#fff] cursor-pointer pointer-events-auto hover:[background:#cc3a2e] max-[480px]:absolute max-[480px]:top-[-17px] max-[480px]:right-[-11px] max-[480px]:z-[2] max-[480px]:w-[24px] max-[480px]:h-[24px] max-[480px]:m-[0] max-[480px]:[background:#3a2c1c] max-[480px]:[box-shadow:0_0_0_1.5px_rgba(255,_255,_255,_0.7)]" onClick={() => onRemove(s.id)} aria-label={`${s.name} entfernen`} title="Entfernen">
                     <XIcon />
                   </button>
                 )}
