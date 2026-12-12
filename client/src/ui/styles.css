@@ -820,12 +820,6 @@
 
 /* ---------- logo ---------- */
 
-.sg-logo {
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-}
-
 .sg-logo__word {
   font-family: var(--font-display);
   font-size: 26px;
@@ -936,34 +930,12 @@
 }
 
 /* character chip */
-.sg-token {
-  --pc: #888;
-  display: inline-grid;
-  place-items: center;
-  flex: none;
-  border-radius: 50%;
-  color: #fff8ec;
-  background: radial-gradient(circle at 35% 28%, color-mix(in oklab, var(--pc) 55%, white), var(--pc) 58%, color-mix(in oklab, var(--pc) 60%, black));
-  box-shadow:
-    0 4px 10px -3px color-mix(in oklab, var(--pc) 60%, transparent),
-    inset 0 -2px 4px rgba(0, 0, 0, 0.25);
-}
-
-.sg-token[data-empty] {
-  background: transparent;
-  border: 2px dashed rgba(255, 232, 204, 0.2);
-  box-shadow: none;
-}
 
 .sg-token svg {
   filter: drop-shadow(0 1px 0 rgba(0, 0, 0, 0.25));
 }
 
 /* ---------- lobby ---------- */
-
-.sg-lobby__top {
-  width: min(1080px, 100%);
-}
 
 .sg-lobby__grid {
   width: min(1080px, 100%);
@@ -1092,46 +1064,6 @@
 }
 
 /* settings */
-.sg-settings {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-
-.sg-settings__row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  min-height: 48px;
-  padding: 6px 0;
-  border-bottom: 1px solid var(--line);
-}
-
-.sg-settings__row:last-child {
-  border-bottom: 0;
-}
-
-.sg-settings__label {
-  display: flex;
-  flex-direction: column;
-  font-size: 14px;
-  font-weight: 600;
-  min-width: 0;
-}
-
-.sg-settings__hint {
-  font-size: 12px;
-  font-weight: 400;
-  color: var(--faint);
-  text-wrap: pretty;
-}
-
-.sg-settings__value {
-  font-weight: 600;
-  color: var(--sg-sage);
-  white-space: nowrap;
-}
 
 .sg-select {
   height: 40px;
@@ -1157,69 +1089,8 @@
   background: #241a14;
 }
 
-.sg-switch {
-  position: relative;
-  width: 46px;
-  height: 28px;
-  flex: none;
-  padding: 0;
-  border-radius: 999px;
-  border: 1px solid var(--line-strong);
-  background: var(--surface-hi-2);
-  transition: background-color 200ms var(--ease-out);
-}
-
-.sg-switch[aria-checked='true'] {
-  background: var(--sg-forest-2);
-  border-color: rgba(169, 196, 164, 0.4);
-}
-
-.sg-switch__thumb {
-  position: absolute;
-  top: 3px;
-  left: 3px;
-  width: 20px;
-  height: 20px;
-  border-radius: 50%;
-  background: #f5ece2;
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
-  transition: transform 200ms var(--ease-out);
-}
-
 .sg-switch[aria-checked='true'] .sg-switch__thumb {
   transform: translateX(18px);
-}
-
-.sg-switch:disabled,
-.sg-seg__btn:disabled {
-  cursor: default;
-}
-
-.sg-seg {
-  display: inline-flex;
-  padding: 3px;
-  border-radius: 11px;
-  background: var(--surface-hi-2);
-  border: 1px solid var(--line);
-}
-
-.sg-seg__btn {
-  height: 32px;
-  padding: 0 11px;
-  border: 0;
-  border-radius: 8px;
-  background: none;
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--muted);
-  transition:
-    background-color 180ms var(--ease-out),
-    color 180ms var(--ease-out);
-}
-
-.sg-seg__btn[aria-checked='true'] {
-  color: var(--sg-ink);
-  background: var(--sg-gold);
 }
 
 .sg-settings[data-readonly] .sg-seg__btn:not([aria-checked='true']) {
@@ -2896,22 +2767,6 @@
 }
 
 /* ---- character preview caption, own row, owner chip ---- */
-.sg-preview__caption {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 2px;
-  text-align: center;
-  padding: 4px 8px 8px;
-}
-.sg-preview__name {
-  font-family: var(--font-display);
-  font-size: 1.05rem;
-}
-.sg-preview__tagline {
-  font-size: 0.85rem;
-  opacity: 0.75;
-}
 .sg-player[data-me] .sg-player__token {
   box-shadow: 0 0 0 2px var(--pc, var(--accent)), 0 0 10px color-mix(in srgb, var(--pc, var(--accent)) 60%, transparent);
 }
@@ -3309,32 +3164,9 @@
 
 /* ---------- lobby: Figurenwahl stage ---------- */
 
-.sg-stage {
-  position: relative;
-  width: min(1080px, 100%);
-  height: clamp(260px, 34vw, 380px);
-  margin: 0 0 16px;
-  border-radius: 18px;
-  overflow: hidden;
-  background: linear-gradient(180deg, #7cc4f2 0%, #a9dbf5 55%, #e9f4f2 100%);
-  box-shadow: 0 18px 40px -18px rgba(0, 0, 0, 0.7), inset 0 0 0 1px rgba(255, 255, 255, 0.25);
-}
-
 .sg-stage__canvas {
   position: absolute !important;
   inset: 0;
-}
-
-.sg-stage__banner {
-  position: absolute;
-  z-index: 3;
-  top: 12px;
-  left: -8px;
-  padding: 6px 26px 6px 24px;
-  background: linear-gradient(180deg, #e2483c, #b8322a);
-  clip-path: polygon(0 0, 100% 0, calc(100% - 14px) 100%, 0 100%);
-  box-shadow: 0 6px 14px -6px rgba(0, 0, 0, 0.5);
-  pointer-events: none;
 }
 
 .sg-stage__banner span {
@@ -3345,78 +3177,8 @@
   text-shadow: 0 2px 0 rgba(0, 0, 0, 0.25);
 }
 
-.sg-stage__cards {
-  position: absolute;
-  inset: 54px 0 10px;
-  z-index: 2;
-  display: grid;
-  grid-template-columns: repeat(var(--cols), minmax(0, 1fr));
-  pointer-events: none;
-}
-
-.sg-stage__card {
-  --c: #9a8f80;
-  position: relative;
-  margin: 0 6px;
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  border-radius: 14px;
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.28), rgba(255, 255, 255, 0.08) 40%, rgba(255, 255, 255, 0.04));
-  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.55), 0 10px 24px -14px rgba(0, 0, 0, 0.55);
-  transition: transform 0.25s cubic-bezier(0.23, 1, 0.32, 1), box-shadow 0.25s;
-}
-
-.sg-stage__card[data-me] {
-  box-shadow: inset 0 0 0 2px var(--c), 0 0 0 3px rgba(255, 255, 255, 0.5), 0 14px 30px -14px rgba(0, 0, 0, 0.6);
-  transform: translateY(-3px);
-}
-
-.sg-stage__card[data-empty] {
-  background: rgba(255, 255, 255, 0.12);
-  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.3);
-}
-
-.sg-stage__head {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 5px;
-  padding: 7px 8px;
-  border-radius: 14px 14px 0 0;
-  background: var(--c);
-  color: #fff;
-  font: 700 13px/1.2 var(--font-display);
-  text-shadow: 0 1px 0 rgba(0, 0, 0, 0.3);
-}
-
 .sg-stage__card[data-empty] .sg-stage__head {
   background: rgba(120, 120, 120, 0.45);
-}
-
-.sg-stage__foot {
-  align-self: center;
-  margin-bottom: 6px;
-  padding: 3px 10px;
-  border-radius: 999px;
-  background: rgba(24, 20, 14, 0.55);
-  color: #fff8ec;
-  font: 600 12px/1.3 var(--font-sans);
-  white-space: nowrap;
-}
-
-@media (max-width: 640px) {
-  .sg-stage__head {
-    font-size: 11px;
-    padding: 5px 4px;
-  }
-  .sg-stage__card {
-    margin: 0 3px;
-  }
-  .sg-stage__foot {
-    font-size: 10px;
-    padding: 2px 6px;
-  }
 }
 
 /* ---------- Stadtgold: "Deine Hand", turn announcement ---------- */
@@ -5451,13 +5213,6 @@
 }
 
 /* ---------- Stadtgold lobby: the town hall on the market square ---------- */
-.sgl {
-  justify-content: center;
-  --hall: #1c2b45;
-  --hall-2: #13203a;
-  --gold: #e0ae3a;
-  --gold-hi: #f7d98a;
-}
 .sgl .lobby__top {
   width: min(1080px, 100%);
   margin-bottom: 14px;
@@ -5496,22 +5251,6 @@
 }
 
 /* the hall: navy façade with a gold cornice, the stage sits in it like a big shop window */
-.sgl__hall {
-  position: relative;
-  width: min(1080px, 100%);
-  padding: 0 18px 18px;
-  border-radius: 22px;
-  border: 3px solid var(--gold);
-  background:
-    repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.025) 0 2px, transparent 2px 44px),
-    linear-gradient(180deg, var(--hall), var(--hall-2));
-  box-shadow:
-    inset 0 0 0 5px var(--hall-2),
-    inset 0 0 0 6px rgba(247, 217, 138, 0.35),
-    0 8px 0 #0b1426,
-    0 34px 80px -24px rgba(0, 0, 0, 0.9),
-    0 0 90px -30px rgba(224, 174, 58, 0.45);
-}
 .sgl__gable {
   position: relative;
   display: flex;
@@ -5543,15 +5282,6 @@
 }
 .sgl__gable::after {
   right: 12px;
-}
-.sgl__coin {
-  display: grid;
-  place-items: center;
-  width: 40px;
-  height: 40px;
-  border-radius: 50%;
-  background: radial-gradient(circle at 35% 30%, var(--gold-hi), var(--gold) 55%, #c98f1c);
-  box-shadow: inset 0 -3px 4px rgba(90, 55, 0, 0.35), 0 0 0 3px rgba(11, 20, 38, 0.9), 0 0 18px -2px rgba(224, 174, 58, 0.8);
 }
 .sgl__coin svg {
   width: 62%;
@@ -5592,59 +5322,11 @@
 .sgl .sg-stage__banner span {
   color: var(--gold-hi);
 }
-.sg-stage__remove {
-  display: grid;
-  place-items: center;
-  width: 20px;
-  height: 20px;
-  margin-left: 2px;
-  padding: 0;
-  border: 0;
-  border-radius: 50%;
-  background: rgba(0, 0, 0, 0.25);
-  color: #fff;
-  cursor: pointer;
-  pointer-events: auto;
-}
-.sg-stage__remove:hover {
-  background: #cc3a2e;
-}
 .sg-stage__remove svg {
   width: 11px;
   height: 11px;
 }
 /* arrows either side of my pedestal */
-.sg-stage__pick {
-  position: absolute;
-  inset: 42% -4px auto;
-  display: flex;
-  justify-content: space-between;
-  pointer-events: none;
-}
-.sg-stage__arrow {
-  display: grid;
-  place-items: center;
-  width: 36px;
-  height: 36px;
-  padding: 0;
-  border: 2px solid var(--gold, #e0ae3a);
-  border-radius: 50%;
-  background: linear-gradient(180deg, #2c4170, #13203a);
-  color: #f7d98a;
-  cursor: pointer;
-  pointer-events: auto;
-  box-shadow: 0 3px 0 #0b1426, 0 8px 16px -8px rgba(0, 0, 0, 0.7);
-  transition:
-    transform 0.15s var(--ease-out),
-    background 0.15s;
-}
-.sg-stage__arrow:hover {
-  transform: scale(1.1);
-  background: linear-gradient(180deg, #3a5590, #1a2c50);
-}
-.sg-stage__arrow:active {
-  transform: scale(0.92);
-}
 .sg-stage__arrow svg {
   width: 18px;
   height: 18px;
@@ -5660,37 +5342,7 @@
 }
 
 /* the slim bar under the stage */
-.sgl__bar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  margin-top: 16px;
-  padding: 10px 12px;
-  border-radius: 16px;
-  background: rgba(11, 20, 38, 0.55);
-  box-shadow: inset 0 0 0 1px rgba(247, 217, 138, 0.25);
-}
-.sgl__code-wrap,
-.sgl__actions {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  flex-wrap: wrap;
-}
-.sgl__label {
-  color: rgba(247, 217, 138, 0.75);
-  font-size: 11px;
-  font-weight: 800;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-}
 /* the code as little street-name signs */
-.sgl__code {
-  display: flex;
-  gap: 5px;
-}
 .sgl__code span {
   display: grid;
   place-items: center;
@@ -5731,86 +5383,7 @@
 .sgl__btn:active {
   transform: scale(0.96);
 }
-.sgl__chev {
-  transition: transform 0.2s var(--ease-out);
-}
-.sgl__chev[data-open] {
-  transform: rotate(180deg);
-}
 /* the gold coin button */
-.sgl__start {
-  height: 46px;
-  padding: 0 26px;
-  border: 0;
-  border-radius: 999px;
-  background: linear-gradient(180deg, var(--gold-hi), var(--gold) 55%, #c98f1c);
-  color: #2a1c00;
-  font-family: var(--font-display);
-  font-size: 19px;
-  font-weight: 700;
-  cursor: pointer;
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.6),
-    0 4px 0 #8a5d00,
-    0 12px 28px -10px rgba(224, 174, 58, 0.8);
-  transition:
-    transform 0.15s var(--ease-out),
-    box-shadow 0.15s,
-    filter 0.15s;
-}
-.sgl__start[data-ready]:hover {
-  transform: translateY(-2px);
-  filter: brightness(1.06);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.6),
-    0 6px 0 #8a5d00,
-    0 16px 34px -10px rgba(224, 174, 58, 0.95);
-}
-.sgl__start[data-ready]:active {
-  transform: translateY(2px);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.6), 0 2px 0 #8a5d00;
-}
-.sgl__start:disabled {
-  filter: grayscale(0.7) brightness(0.7);
-  cursor: not-allowed;
-}
-.sgl__waiting {
-  color: var(--gold-hi);
-}
-.sgl__hint {
-  margin: 10px 0 0;
-  text-align: center;
-  color: rgba(255, 241, 196, 0.7);
-  font-size: 13px;
-}
-.sgl__rules {
-  overflow: visible;
-}
-.sgl__rules-inner {
-  margin-top: 14px;
-  padding: 16px 18px;
-  border-radius: 16px;
-  background: rgba(11, 20, 38, 0.55);
-  box-shadow: inset 0 0 0 1px rgba(247, 217, 138, 0.25);
-}
-.sgl__rules-note {
-  margin: 0 0 10px;
-  color: var(--gold-hi);
-  font-size: 13px;
-  font-weight: 700;
-}
-@media (max-width: 640px) {
-  .sgl__hall {
-    padding: 0 10px 12px;
-  }
-  .sgl__bar {
-    justify-content: center;
-  }
-  .sg-stage__arrow {
-    width: 30px;
-    height: 30px;
-  }
-}
 
 /* ---------- Stadtgold game HUD in the lobby's town-hall look: navy panels with a gold trim ---------- */
 .sg-game {
@@ -5935,10 +5508,6 @@
 }
 
 /* ---------- Stadtgold rules form: town-hall dropdowns, gold switches ---------- */
-.sg-dd {
-  position: relative;
-  flex: none;
-}
 .sg-dd__btn {
   display: inline-flex;
   align-items: center;
@@ -5983,77 +5552,7 @@
 .sg-dd__btn[data-open] svg {
   transform: rotate(180deg);
 }
-.sg-dd__list {
-  position: absolute;
-  z-index: 30;
-  top: calc(100% + 6px);
-  right: 0;
-  min-width: 100%;
-  max-height: 260px;
-  overflow-y: auto;
-  margin: 0;
-  padding: 5px;
-  list-style: none;
-  border: 2px solid #e0ae3a;
-  border-radius: 12px;
-  background: linear-gradient(180deg, #1c2b45, #13203a);
-  box-shadow: 0 4px 0 #0b1426, 0 20px 40px -14px rgba(0, 0, 0, 0.9);
-  transform-origin: top right;
-}
-.sg-dd__opt {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  padding: 8px 10px;
-  border-radius: 8px;
-  color: #fff1c4;
-  font-size: 14px;
-  font-weight: 600;
-  white-space: nowrap;
-  cursor: pointer;
-}
-.sg-dd__opt[data-hi] {
-  background: rgba(247, 217, 138, 0.14);
-}
-.sg-dd__opt[aria-selected='true'] {
-  color: #f7d98a;
-  font-weight: 800;
-}
 /* switches: navy track, a gold track with a cream knob when on */
-.sg-switch {
-  border: 2px solid rgba(247, 217, 138, 0.45);
-  background: #0f1a30;
-  box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.5);
-}
-.sg-switch[aria-checked='true'] {
-  border-color: #e0ae3a;
-  background: linear-gradient(180deg, #f7d98a, #e0ae3a 60%, #c98f1c);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.5), 0 0 12px -3px rgba(224, 174, 58, 0.8);
-}
-.sg-switch__thumb {
-  background: #fff8ec;
-  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.45);
-}
-.sg-settings__value {
-  color: #f7d98a;
-  font-weight: 800;
-}
-.sg-settings__row {
-  border-color: rgba(247, 217, 138, 0.14);
-}
-.sg-seg {
-  border: 2px solid rgba(247, 217, 138, 0.35);
-  background: #0f1a30;
-}
-.sg-seg__btn {
-  color: rgba(255, 241, 196, 0.75);
-}
-.sg-seg__btn[aria-checked='true'] {
-  color: #2a1c00;
-  background: linear-gradient(180deg, #f7d98a, #e0ae3a);
-  box-shadow: 0 2px 0 #8a5d00;
-}
 
 /* Stadtgold: auction, property card, trade and game-over panels and the toasts in the town-hall look */
 .sg-game :is(.sg-auction, .sg-card),
@@ -7391,41 +6890,14 @@
 }
 
 /* Figurenwahl: night-blue deco hall, gilded nameplates, the cards are thin gold frames */
-.sg-stage,
 .sgl .sg-stage {
   background: linear-gradient(180deg, #0a1124, #16264a 60%, #0c1530);
-}
-.sg-stage__card {
-  background: linear-gradient(180deg, rgba(227, 181, 78, 0.07), transparent 35%);
-  box-shadow: inset 0 0 0 1px rgba(227, 181, 78, 0.35), 0 10px 24px -14px rgba(0, 0, 0, 0.7);
-}
-.sg-stage__card[data-me] {
-  box-shadow: inset 0 0 0 2px var(--gold, #e0ae3a), 0 0 22px -4px rgba(246, 214, 117, 0.45), 0 14px 30px -14px rgba(0, 0, 0, 0.7);
-}
-.sg-stage__card[data-empty] {
-  background: transparent;
-  box-shadow: inset 0 0 0 1px rgba(227, 181, 78, 0.16);
-}
-.sg-stage__head {
-  margin: 8px 8px 0;
-  border-radius: 8px;
-  border: 1px solid var(--gold, #e0ae3a);
-  background: linear-gradient(180deg, #24365a, #121e38);
-  color: #f6d675;
-  letter-spacing: 0.04em;
-  box-shadow: inset 0 -3px 0 var(--c), 0 4px 10px -4px rgba(0, 0, 0, 0.6);
-  text-shadow: none;
 }
 .sg-stage__card[data-empty] .sg-stage__head {
   background: rgba(18, 30, 56, 0.6);
   border-color: rgba(227, 181, 78, 0.35);
   color: rgba(246, 214, 117, 0.55);
   box-shadow: none;
-}
-.sg-stage__foot {
-  border: 1px solid rgba(227, 181, 78, 0.55);
-  background: rgba(10, 17, 36, 0.8);
-  color: #f6d675;
 }
 .sg-stage__card[data-empty] .sg-stage__foot {
   border-color: rgba(227, 181, 78, 0.2);
@@ -9719,23 +9191,8 @@
 
 /* Stadtgold lobby on phones: the name gets the whole head; remove sits on the card's corner, the bot icon goes */
 @media (max-width: 480px) {
-  .sg-stage__head {
-    position: relative;
-    padding-inline: 3px;
-  }
   .sg-stage__head > svg {
     display: none;
-  }
-  .sg-stage__remove {
-    position: absolute;
-    top: -15px;
-    right: -9px;
-    z-index: 2;
-    width: 18px;
-    height: 18px;
-    margin: 0;
-    background: #3a2c1c;
-    box-shadow: 0 0 0 1.5px rgba(255, 255, 255, 0.7);
   }
 }
 
@@ -10569,57 +10026,6 @@
 }
 
 /* rule book */
-.sg-rules-veil {
-  position: fixed;
-  inset: 0;
-  z-index: 60;
-  display: grid;
-  place-items: center start;
-  padding: 16px;
-  background: rgb(5 9 18 / 0.62);
-  backdrop-filter: blur(3px);
-}
-.sg-rules {
-  display: flex;
-  flex-direction: column;
-  width: min(640px, 100%);
-  max-height: min(760px, 100%);
-  border: 2px solid var(--gold, #e0ae3a);
-  border-radius: 16px;
-  background: linear-gradient(180deg, var(--hall, #1c2b45), var(--hall-2, #13203a));
-  color: #fff8ec;
-  box-shadow: inset 0 0 0 3px var(--hall-2, #13203a), inset 0 0 0 4px rgb(247 217 138 / 0.28), 0 30px 60px -20px rgb(0 0 0 / 0.9);
-  overflow: hidden;
-}
-.sg-rules__head {
-  position: relative;
-  padding: 18px 20px 12px;
-  border-bottom: 1px solid rgb(224 174 58 / 0.3);
-}
-.sg-rules__x {
-  position: absolute;
-  top: 12px;
-  right: 12px;
-}
-.sg-rules__eyebrow {
-  margin: 0;
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  color: var(--gold-hi, #f7d98a);
-}
-.sg-rules__title {
-  margin: 2px 0 10px;
-  font-family: var(--font-display, inherit);
-  font-size: 28px;
-  line-height: 1.1;
-}
-.sg-rules__toc {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-}
 .sg-rules__toc button {
   padding: 3px 10px;
   border: 1px solid rgb(224 174 58 / 0.4);
@@ -10636,35 +10042,6 @@
 }
 .sg-rules__toc button:active {
   transform: scale(0.96);
-}
-.sg-rules__body {
-  flex: 1;
-  min-height: 0;
-  padding: 6px 20px 14px;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-}
-.sg-rules__section {
-  display: grid;
-  grid-template-columns: 34px 1fr;
-  gap: 12px;
-  padding: 14px 0;
-  border-bottom: 1px solid rgb(255 255 255 / 0.08);
-  scroll-margin-top: 4px;
-}
-.sg-rules__section:last-child {
-  border-bottom: 0;
-}
-.sg-rules__tag {
-  display: grid;
-  place-items: center;
-  width: 34px;
-  height: 34px;
-  border: 1px solid var(--gold, #e0ae3a);
-  border-radius: 10px;
-  background: rgb(224 174 58 / 0.12);
-  color: var(--gold-hi, #f7d98a);
-  font-size: 17px;
 }
 .sg-rules__section h3 {
   margin: 4px 0 6px;
@@ -10696,29 +10073,6 @@
   border-radius: 5px;
   font: 700 11px/1.5 var(--font-mono, monospace);
 }
-.sg-rules__note {
-  margin: 6px 0 0;
-  padding: 8px 10px;
-  border-left: 3px solid var(--gold, #e0ae3a);
-  border-radius: 6px;
-  background: rgb(224 174 58 / 0.1);
-}
-.sg-rules__foot {
-  display: flex;
-  justify-content: flex-end;
-  padding: 10px 16px 14px;
-  border-top: 1px solid rgb(224 174 58 / 0.3);
-}
-@media (max-width: 640px) {
-  .sg-rules__section {
-    grid-template-columns: 1fr;
-    gap: 6px;
-  }
-  .sg-rules__tag {
-    width: 28px;
-    height: 28px;
-  }
-}
 @media (prefers-reduced-motion: reduce) {
   .sg-hud-guard,
   .sg-view__player,
@@ -10743,16 +10097,6 @@
 }
 
 /* Stadtgold rule book: left side, gold scrollbar and close button in the hall's style */
-.sg-rules-veil {
-  padding-left: calc(var(--safe-l, 0px) + 16px);
-}
-.sg-rules {
-  width: min(520px, 100%);
-}
-.sg-rules__body {
-  scrollbar-width: auto;
-  scrollbar-color: auto;
-}
 .sg-rules__body::-webkit-scrollbar {
   width: 8px;
 }
@@ -10867,20 +10211,6 @@
   transform: scale(0.97);
 }
 /* rule book: a drawer on the left edge, the middle of the table stays visible */
-.sg-rules-veil {
-  display: block;
-  padding: 0;
-  background: rgb(5 9 18 / 0.35);
-  backdrop-filter: none;
-}
-.sg-rules {
-  position: absolute;
-  left: calc(var(--safe-l, 0px) + 16px);
-  top: calc(var(--safe-t, 0px) + 16px);
-  bottom: calc(var(--safe-b, 0px) + 16px);
-  width: min(480px, calc(100% - 32px));
-  max-height: none;
-}
 
 /* ---- round 4: gold sliders, hall-style close buttons, camera info button, top-down button when active ---- */
 .sg-game .sg-view__slider input[type='range'] {
