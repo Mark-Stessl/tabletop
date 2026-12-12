@@ -13,7 +13,7 @@ import { SG_MAX_PLAYERS, type SgSeat, type SgToken } from '@tabletop/shared';
 import { profileOf } from '../../scene/stadtgold/characters/runtime/resolve';
 import { newAnimState, prefersReducedMotion, safeUpdate, useCharacterInstance } from '../../scene/stadtgold/characters/runtime/useCharacter';
 import { REACTION_SECONDS, type ReactionKind } from '../../scene/stadtgold/characters/types';
-import { BotIcon, CrownIcon, SPRING, XIcon } from '../common';
+import { BotIcon, CrownIcon, PlusIcon, SPRING, XIcon } from '../common';
 import { pcs, TOKEN_NAME } from './sg';
 
 export interface CharacterStageProps {
@@ -27,13 +27,15 @@ export interface CharacterStageProps {
   /** host: may this seat be removed, and remove it */
   canRemove?: (id: string) => boolean;
   onRemove?: (id: string) => void;
+  /** host: put a bot on an empty podium (the button sits right on it) */
+  onAddBot?: () => void;
 }
 
 /** world units per column */
 const COL_W = 1.5;
 const FIG_H = 0.95;
 
-export default function CharacterStage({ seats, meId, hostId, preview, onCycle, canRemove, onRemove }: CharacterStageProps) {
+export default function CharacterStage({ seats, meId, hostId, preview, onCycle, canRemove, onRemove, onAddBot }: CharacterStageProps) {
   const wrap = useRef<HTMLDivElement>(null);
   const [onScreen, setOnScreen] = useState(true);
   useEffect(() => {
@@ -92,6 +94,11 @@ export default function CharacterStage({ seats, meId, hostId, preview, onCycle, 
                   </button>
                 )}
               </div>
+              {!s && onAddBot && (
+                <button type="button" className="sg-stage__arrow absolute left-[50%] top-[42%] [transform:translateX(-50%)] inline-flex items-center gap-[6px] h-[36px] p-[0_16px] [border:2px_solid_var(--gold,_#e0ae3a)] rounded-[999px] [background:linear-gradient(180deg,_#2c4170,_#13203a)] [color:#f7d98a] [font:700_14px/1_var(--font-display)] cursor-pointer pointer-events-auto whitespace-nowrap [box-shadow:0_3px_0_#0b1426,_0_8px_16px_-8px_rgba(0,_0,_0,_0.7)] [transition:transform_0.15s_var(--ease-out),_background_0.15s] hover:[transform:translateX(-50%)_scale(1.1)] hover:[background:linear-gradient(180deg,_#3a5590,_#1a2c50)] active:[transform:translateX(-50%)_scale(0.92)] max-[640px]:h-[30px] max-[640px]:p-[0_10px] max-[640px]:text-[12px]" onClick={onAddBot} aria-label="Bot hinzufügen" title="Bot hinzufügen">
+                  <PlusIcon size={14} /> Bot
+                </button>
+              )}
               {s && s.id === meId && onCycle && (
                 <div className="absolute [inset:42%_-4px_auto] flex justify-between pointer-events-none">
                   <button className="sg-stage__arrow grid [place-items:center] w-[36px] h-[36px] p-[0] [border:2px_solid_var(--gold,_#e0ae3a)] rounded-[50%] [background:linear-gradient(180deg,_#2c4170,_#13203a)] [color:#f7d98a] cursor-pointer pointer-events-auto [box-shadow:0_3px_0_#0b1426,_0_8px_16px_-8px_rgba(0,_0,_0,_0.7)] [transition:transform_0.15s_var(--ease-out),_background_0.15s] hover:[transform:scale(1.1)] hover:[background:linear-gradient(180deg,_#3a5590,_#1a2c50)] active:[transform:scale(0.92)] max-[640px]:w-[30px] max-[640px]:h-[30px]" onClick={() => onCycle(-1)} aria-label="Vorherige Figur" title="Vorherige Figur (←)">

@@ -10,7 +10,7 @@ import { SG_MAX_PLAYERS, SG_MIN_PLAYERS, SG_TOKENS, type RoomInfo, type SgSeat, 
 import { roomLink } from '../../net/session';
 import { SoundToggle } from '../../audio/SoundToggle';
 import { play } from '../../audio/sound';
-import { copyText, DoorIcon, EASE_OUT, HostChip, LinkIcon, PlusIcon } from '../common';
+import { copyText, DoorIcon, EASE_OUT, HostChip, LinkIcon } from '../common';
 import { SettingsForm } from './SettingsForm';
 
 const CharacterStage = lazy(() => import('./CharacterStage'));
@@ -134,6 +134,7 @@ export function SgLobby({ room, seats, settings, playerId, isHost, hostTab, onPi
             onCycle={me ? cycle : undefined}
             canRemove={(id) => isHost && id !== playerId}
             onRemove={onRemove}
+            onAddBot={isHost && onAddBot && count < SG_MAX_PLAYERS ? onAddBot : undefined}
           />
         </Suspense>
 
@@ -151,11 +152,6 @@ export function SgLobby({ room, seats, settings, playerId, isHost, hostTab, onPi
           </div>
 
           <div className="flex items-center gap-[10px] flex-wrap">
-            {isHost && onAddBot && count < SG_MAX_PLAYERS && (
-              <button className="sgl__btn" onClick={onAddBot}>
-                <PlusIcon size={14} /> Bot
-              </button>
-            )}
             <button className="sgl__btn" aria-expanded={rulesOpen} onClick={() => (play('click'), setRulesOpen((o) => !o))}>
               <span aria-hidden>⚙</span> Spielregeln
               <span className="[transition:transform_0.2s_var(--ease-out)] data-[open]:[transform:rotate(180deg)]" aria-hidden data-open={rulesOpen || undefined}>▾</span>

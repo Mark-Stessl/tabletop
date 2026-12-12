@@ -1,5 +1,7 @@
 # Patch notes
 
+- `v1.40.0` · 2026-12-12 · Frosch: Unterarme hängen jetzt außen am Körper statt darin; Eisbär: Ohren sitzen unter dem Mützenrand und ragen nicht mehr heraus; Rotschopf: Rucksack größer mit zwei Trägern über die Schultern; Stadtgold: Würfeln / Zug beenden ist ein breiter Knopf unten in der blauen Zugkarte (gleiche Stelle jede Runde); Stadtgold-Lobby: der Bot-Knopf sitzt direkt auf den leeren Podesten, auf Höhe der Figuren-Pfeile
+
 - `v1.39.8` · 2026-12-12 · **Intern** · Tailwind Aufräumen: rund 1.000 Zeilen alter CSS-Regeln entfernt, die auf Klassen zielten, die nirgends mehr im Code vorkommen; keine sichtbare Änderung
 
 - `v1.39.7` · 2026-12-12 · **Intern** · Tailwind Schritt 7b: Stadtgold-Spielbildschirm (Spielerleiste, Zugpanel, Handel, Versteigerung, Handkarten, Grundstückskarten, Overlays) auf Tailwind umgestellt; Aussehen unverändert (Computed-Styles vorher/nachher verglichen)
