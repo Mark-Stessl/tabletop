@@ -126,6 +126,24 @@ export function TurnPanel({ ctx, dice, rolling, turnLeft, onOpenAssets, onRoll, 
   const canPayDebt = has('payDebt');
   const buySpace = game.pendingBuy !== null ? ownable(board, game.pendingBuy) : null;
 
+  // the one main action (roll / end turn) is a big full-width button at the foot of the card: same spot every turn
+  const bigAction = myTurn && game.phase === 'orderRoll' ? (
+    <Btn big primary disabled={rollDisabled} onClick={pressRoll}>
+      Um den Start würfeln
+      <Kbd>Leertaste</Kbd>
+    </Btn>
+  ) : myTurn && game.phase === 'awaitRoll' ? (
+    <Btn big primary disabled={rollDisabled} onClick={pressRoll}>
+      {game.rollAgain ? 'Nochmal würfeln' : 'Würfeln'}
+      <Kbd>Leertaste</Kbd>
+    </Btn>
+  ) : myTurn && game.phase === 'awaitEndTurn' ? (
+    <Btn big primary disabled={busy || !has('endTurn')} onClick={() => press({ type: 'endTurn' })}>
+      Zug beenden
+      <Kbd>E</Kbd>
+    </Btn>
+  ) : null;
+
   return (
     <div className="sg-turn glass flex flex-col gap-[10px] p-[10px_12px] rounded-[18px] [background:var(--surface-strong)] [transition:box-shadow_250ms_var(--ease-out),_border-color_250ms_var(--ease-out)] data-[mine]:[border-color:rgba(224,_174,_58,_0.35)] data-[mine]:[box-shadow:var(--shadow-panel),_0_0_0_1px_rgba(224,_174,_58,_0.12),_0_16px_40px_-18px_rgba(224,_174,_58,_0.45)]" data-mine={myTurn || undefined} data-phase={game.phase} aria-live="polite" style={{ '--pc': cur.color } as React.CSSProperties}>
       {/* a slow band of light passes over the plate whenever the turn changes hands */}
@@ -158,22 +176,8 @@ export function TurnPanel({ ctx, dice, rolling, turnLeft, onOpenAssets, onRoll, 
         )}
       </div>
 
-      {myTurn && (
+      {myTurn && !bigAction && (
         <div className="flex flex-wrap gap-[8px] relative">
-          {game.phase === 'orderRoll' && (
-            <Btn primary disabled={rollDisabled} onClick={pressRoll}>
-              Um den Start würfeln
-              <Kbd>Leertaste</Kbd>
-            </Btn>
-          )}
-
-          {game.phase === 'awaitRoll' && (
-            <Btn primary disabled={rollDisabled} onClick={pressRoll}>
-              {game.rollAgain ? 'Nochmal würfeln' : 'Würfeln'}
-              <Kbd>Leertaste</Kbd>
-            </Btn>
-          )}
-
           {game.phase === 'jailDecision' && (
             <>
               <Btn primary disabled={rollDisabled} onClick={pressRoll}>
@@ -229,21 +233,17 @@ export function TurnPanel({ ctx, dice, rolling, turnLeft, onOpenAssets, onRoll, 
               />
             </>
           )}
-
-          {game.phase === 'awaitEndTurn' && (
-            <Btn primary disabled={busy || !has('endTurn')} onClick={() => press({ type: 'endTurn' })}>
-              Zug beenden
-              <Kbd>E</Kbd>
-            </Btn>
-          )}
         </div>
       )}
+
+      {bigAction}
     </div>
   );
 }
 
 function Btn({
   children,
+  big,
   primary,
   ghost,
   tone,
@@ -251,6 +251,7 @@ function Btn({
   onClick,
 }: {
   children: ReactNode;
+  big?: boolean;
   primary?: boolean;
   ghost?: boolean;
   /** a colour of its own so neighbouring choices are told apart at a glance */
@@ -261,7 +262,7 @@ function Btn({
   return (
     <motion.button
       type="button"
-      className={`btn sg-turn__btn ${tone ? `sg-tone sg-tone--${tone} ` : ''}${primary ? 'btn--primary sg-btn-gold' : ghost ? 'btn--ghost' : 'btn--secondary'}`}
+      className={`btn sg-turn__btn ${big ? 'w-full [--btn-h:56px] rounded-[14px] text-[19px] font-[700] ' : ''}${tone ? `sg-tone sg-tone--${tone} ` : ''}${primary ? 'btn--primary sg-btn-gold' : ghost ? 'btn--ghost' : 'btn--secondary'}`}
       disabled={disabled}
       onClick={onClick}
       initial={{ opacity: 0, y: 10, scale: 0.98 }}

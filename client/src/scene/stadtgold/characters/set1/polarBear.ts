@@ -135,7 +135,8 @@ function create({ color }: { color: string }) {
     return e;
   });
   const ears = [-1, 1].map((sx) => {
-    const e = part(head, G.ear, M.fur, sx * 0.096, 0.2, -0.004);
+    // the ears sit just under the beanie's rim, close to the head, so they no longer poke out of the knit
+    const e = part(head, G.ear, M.fur, sx * 0.112, 0.098, -0.004);
     e.rotation.set(0, sx * 0.35, -sx * 0.5);
     return e;
   });

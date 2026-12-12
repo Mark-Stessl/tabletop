@@ -111,9 +111,12 @@ export const frog: CharacterDef = {
     const arms: THREE.Group[] = [];
     const thighs: THREE.Group[] = [];
     for (const sx of [-1, 1]) {
-      const arm = node(rig, sx * 0.118, 0.19, 0.07);
-      mesh(arm, g.limb, skin, 0, -0.085, 0, 0.022, 0.11, 0.022);
-      mesh(arm, g.ball, skinDark, 0, -0.175, 0.02, 0.034, 0.011, 0.036);
+      // the shoulder sits on the skin and the arm hangs a little out and forward, so the forearm clears the belly
+      const arm = node(rig, sx * 0.14, 0.19, 0.06);
+      const limb = node(arm);
+      limb.rotation.set(-0.25, 0, sx * 0.28);
+      mesh(limb, g.limb, skin, 0, -0.085, 0, 0.022, 0.11, 0.022);
+      mesh(limb, g.ball, skinDark, 0, -0.175, 0.02, 0.034, 0.011, 0.036);
       arms.push(arm);
       const thigh = node(rig, sx * 0.118, 0.08, -0.03);
       const th = mesh(thigh, g.ball, skin, sx * 0.01, 0, 0, 0.055, 0.065, 0.095);
