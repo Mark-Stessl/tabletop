@@ -26,3 +26,17 @@
   --ease-out: var(--ease-out);
   --ease-in-out: var(--ease-in-out);
 }
+
+/* subtle motion used by the title, the Stadtgold start button */
+@theme {
+  --animate-shimmer: shimmer 8s ease-in-out infinite;
+  --animate-shine: shine 3.6s ease-in-out infinite;
+  @keyframes shimmer {
+    0% { background-position: 150% 0; }
+    55%, 100% { background-position: -50% 0; }
+  }
+  @keyframes shine {
+    0%, 55% { transform: translateX(-160%) skewX(-20deg); }
+    100% { transform: translateX(560%) skewX(-20deg); }
+  }
+}

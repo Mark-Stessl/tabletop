@@ -1,5 +1,7 @@
 # Patch notes
 
+- `v1.41.0` · 2026-12-12 · Mehr Feinschliff: Startseite: "ohne Aufräumen." glänzt dezent in Gold; Stadtgold-Lobby: Raumcode-Schilder springen nacheinander ein, Platzzähler (z. B. 2 / 8) rollt beim Beitreten, Link-Knopf zeigt nach dem Kopieren ein Häkchen, "Spiel starten" glänzt, sobald alle bereit sind
+
 - `v1.40.2` · 2026-12-12 · Orakel: Während die Punkte verteilt werden, steht nicht mehr "Gleich bist du dran"; Host-Anzeige ("Du bist Host"): goldener, plastischer und mit hartem Schatten unten, steht mehr heraus; Rotschopf: Rucksack entfernt; Wanderer: Hut war von außen durchsichtig, ist jetzt wieder massiv
 
 - `v1.40.1` · 2026-12-12 · Rotschopf: Rucksack neu und sauber (glatter Stoff, flache Träger, kein Flimmern mehr); Wanderer: Strohhut ohne Zacken an der Spitze und kräftigere Flechtstruktur; Lobbys: Ton-Knopf entfernt (dort läuft keine Musik); Hoppelstumpf-Lobby sitzt jetzt auf derselben Höhe wie Mensch ärgere dich nicht und Farbblitz
