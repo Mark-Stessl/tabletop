@@ -1,12 +1,13 @@
 // Hoppelstumpf lobby: room code + invite link, four seats (people or bots), host starts the game.
 
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
+import NumberFlow from '@number-flow/react';
 import { toast } from 'sonner';
 import { hoppel, HP_SEAT_COLORS, type HpSeat, type RoomInfo } from '@tabletop/shared';
 import { roomLink } from '../../net/session';
 import { play } from '../../audio/sound';
-import { BotIcon, copyText, CrownIcon, DoorIcon, EASE_OUT, HostChip, LinkIcon, PlusIcon, XIcon } from '../common';
+import { BotIcon, CheckIcon, copyText, CrownIcon, DoorIcon, EASE_OUT, HostChip, LinkIcon, PlusIcon, XIcon } from '../common';
 import { RabbitIcon } from './HpIcons';
 import { StumpSide } from './HpRules';
 import { setHpStyle, useHpStyle, type HpStyle } from '../../scene/hoppel/hpStyle';
@@ -72,9 +73,19 @@ export function HpLobby({ room, seats, playerId, isHost, hostTab, onAddBot, onRe
     seen.current = now;
   }, [ids]);
 
+  const [copied, setCopied] = useState(false);
+  useEffect(() => {
+    if (!copied) return;
+    const t = setTimeout(() => setCopied(false), 1800);
+    return () => clearTimeout(t);
+  }, [copied]);
+
   async function copyLink() {
     const link = roomLink(room.code);
-    if (await copyText(link)) toast.success('Link kopiert', { description: 'Schick ihn an deine Mitspieler.' });
+    if (await copyText(link)) {
+      setCopied(true);
+      toast.success('Link kopiert', { description: 'Schick ihn an deine Mitspieler.' });
+    }
     else toast('Link zum Teilen', { description: link, duration: 10_000 });
   }
 
@@ -115,7 +126,21 @@ export function HpLobby({ room, seats, playerId, isHost, hostTab, onAddBot, onRe
             ))}
           </div>
           <button className="hp-pill" onClick={copyLink}>
-            <LinkIcon size={15} /> Einladungslink kopieren
+            <span className="relative inline-grid size-[15px] [place-items:center]">
+              <AnimatePresence initial={false} mode="popLayout">
+                <motion.span
+                  key={copied ? 'ok' : 'link'}
+                  className="inline-grid [place-items:center]"
+                  initial={{ opacity: 0, scale: 0.4, rotate: -30 }}
+                  animate={{ opacity: 1, scale: 1, rotate: 0 }}
+                  exit={{ opacity: 0, scale: 0.4, rotate: 30 }}
+                  transition={{ type: 'spring', stiffness: 500, damping: 26 }}
+                >
+                  {copied ? <CheckIcon size={15} /> : <LinkIcon size={15} />}
+                </motion.span>
+              </AnimatePresence>
+            </span>
+            {copied ? 'Link kopiert' : 'Einladungslink kopieren'}
           </button>
         </div>
 
@@ -179,7 +204,7 @@ export function HpLobby({ room, seats, playerId, isHost, hostTab, onAddBot, onRe
           {isHost ? (
             <>
               <motion.button
-                className="hp-pill hp-pill--go"
+                className="hp-pill hp-pill--go relative overflow-hidden"
                 disabled={!canStart}
                 whileTap={canStart ? { scale: 0.96 } : undefined}
                 onClick={() => {
@@ -188,8 +213,9 @@ export function HpLobby({ room, seats, playerId, isHost, hostTab, onAddBot, onRe
                 }}
               >
                 Los geht's!
+                {canStart && <span aria-hidden className="animate-shine pointer-events-none absolute inset-y-0 left-0 w-[34%] [background:linear-gradient(90deg,transparent,rgba(255,_255,_255,_0.45),transparent)]" />}
               </motion.button>
-              <p className="hpl__hint m-[0] [color:var(--hp-ink-2)] text-[13px]">{count < hoppel.HP_MIN_PLAYERS ? 'Mindestens 2 Spieler – lade jemanden ein oder füge einen Bot hinzu.' : `${count} von ${hoppel.HP_MAX_PLAYERS} Plätzen besetzt.`}</p>
+              <p className="hpl__hint m-[0] [color:var(--hp-ink-2)] text-[13px]">{count < hoppel.HP_MIN_PLAYERS ? 'Mindestens 2 Spieler – lade jemanden ein oder füge einen Bot hinzu.' : <><NumberFlow value={count} /> von {hoppel.HP_MAX_PLAYERS} Plätzen besetzt.</>}</p>
             </>
           ) : (
             <div className="waiting hpl__hint m-[0] [color:var(--hp-ink-2)]! text-[13px]">
