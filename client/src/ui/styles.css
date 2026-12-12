@@ -3954,6 +3954,11 @@
 /* the controls at the top right and in the lobby: wooden too */
 .hp-game .hp-hud__top :is(.sound-btn, .leave-btn, .host-chip),
 .hpl .lobby__top :is(.btn, .host-chip, .sound-btn) {
+  height: 40px;
+  padding: 0 16px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 800;
   background: var(--hp-grain), linear-gradient(180deg, var(--hp-wood), var(--hp-wood-2));
   border: 2px solid var(--hp-bark);
   color: #4a2611;

@@ -104,7 +104,7 @@ export function SgLobby({ room, seats, settings, playerId, isHost, hostTab, onPi
   }
 
   let hint: string;
-  if (count < SG_MIN_PLAYERS) hint = 'Mindestens 2 Spieler – teile den Link oder hol dir einen Bot.';
+  if (count < SG_MIN_PLAYERS) hint = '';
   else if (missingToken.length) hint = `Noch ohne Figur: ${missingToken.map((s) => s.name).join(', ')}`;
   else hint = '';
 

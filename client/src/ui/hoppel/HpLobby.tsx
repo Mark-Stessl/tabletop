@@ -106,8 +106,7 @@ export function HpLobby({ room, seats, playerId, isHost, hostTab, onAddBot, onRe
             <RabbitIcon size={30} />
           </span>
           <h1 className="m-[10px_0_4px] [font:900_30px/1.1_system-ui,_sans-serif] [letter-spacing:-0.01em]">Hoppelstumpf</h1>
-          <p className="hpl__sub m-[0] [color:var(--hp-ink-2)] text-[14px]">Hoppel den Baumstumpf hinauf zur goldenen Eichel – aber Vorsicht vor den Löchern!</p>
-        </header>
+                  </header>
 
         <div className="grid [justify-items:center] gap-[10px] m-[20px_0]">
           <p className="hpl__label m-[0] [color:var(--hp-ink-2)] [font:800_12px/1_system-ui,_sans-serif] [letter-spacing:0.14em] uppercase">Raumcode</p>
@@ -168,7 +167,7 @@ export function HpLobby({ room, seats, playerId, isHost, hostTab, onAddBot, onRe
                         <span className="flex gap-[4px]">
                           {s.id === playerId && <span className="hpl__tag">Du</span>}
                           {s.id === room.hostId && (
-                            <span className="hpl__tag">
+                            <span className="hpl__tag !bg-[linear-gradient(180deg,#ffe9a6,#e8b13c)] !text-[#4a2a00] [box-shadow:0_0_0_1px_#9a6a00,_0_1px_0_#9a6a00]">
                               <CrownIcon size={10} /> Host
                             </span>
                           )}
@@ -177,7 +176,7 @@ export function HpLobby({ room, seats, playerId, isHost, hostTab, onAddBot, onRe
                       </div>
                       {!s.isBot && <span className="conn-dot" data-on={s.connected || undefined} title={s.connected ? 'Online' : 'Getrennt'} />}
                       {isHost && s.id !== playerId && (
-                        <button className="icon-btn" onClick={() => onRemove(s.id)} aria-label={`${s.name} entfernen`} title="Entfernen">
+                        <button className="grid [place-items:center] size-[28px] [flex:none] p-[0] rounded-[50%] [background:var(--hp-grain),_linear-gradient(180deg,_var(--hp-wood),_var(--hp-wood-2))] [border:2px_solid_var(--hp-bark)] [color:#6e3517] cursor-pointer [box-shadow:0_2px_0_var(--hp-bark-2)] [transition:transform_0.15s_var(--ease-out),_background-color_0.15s,_color_0.15s] hover:[background:#ef7a5e] hover:[border-color:#a8331f] hover:[color:#fff] active:[transform:translateY(2px)] active:[box-shadow:none]" onClick={() => onRemove(s.id)} aria-label={`${s.name} entfernen`} title="Entfernen">
                           <XIcon />
                         </button>
                       )}
@@ -204,7 +203,7 @@ export function HpLobby({ room, seats, playerId, isHost, hostTab, onAddBot, onRe
           {isHost ? (
             <>
               <motion.button
-                className="hp-pill hp-pill--go relative overflow-hidden"
+                className="hp-pill hp-pill--go relative overflow-hidden h-[60px] p-[0_52px] text-[22px] rounded-[18px]"
                 disabled={!canStart}
                 whileTap={canStart ? { scale: 0.96 } : undefined}
                 onClick={() => {
@@ -215,7 +214,7 @@ export function HpLobby({ room, seats, playerId, isHost, hostTab, onAddBot, onRe
                 Los geht's!
                 {canStart && <span aria-hidden className="animate-shine pointer-events-none absolute inset-y-0 left-0 w-[34%] [background:linear-gradient(90deg,transparent,rgba(255,_255,_255,_0.45),transparent)]" />}
               </motion.button>
-              <p className="hpl__hint m-[0] [color:var(--hp-ink-2)] text-[13px]">{count < hoppel.HP_MIN_PLAYERS ? 'Mindestens 2 Spieler – lade jemanden ein oder füge einen Bot hinzu.' : <><NumberFlow value={count} /> von {hoppel.HP_MAX_PLAYERS} Plätzen besetzt.</>}</p>
+              {count < hoppel.HP_MIN_PLAYERS && <p className="hpl__hint m-[0] [color:var(--hp-ink-2)] text-[13px]">Mindestens 2 Spieler – lade jemanden ein oder füge einen Bot hinzu.</p>}
             </>
           ) : (
             <div className="waiting hpl__hint m-[0] [color:var(--hp-ink-2)]! text-[13px]">
