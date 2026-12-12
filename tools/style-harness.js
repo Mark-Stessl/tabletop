@@ -104,7 +104,7 @@ window.__H = (() => {
       if (states.includes('lobby-bot')) res[`lobby-bot-${g}`] = await snap();
       if (states.includes('game')) {
         try {
-          if (g === 'Orakel' || g === 'Farbblitz') { click(/Bot/); await sleep(1200); }
+          if (g === 'Orakel') { click(/Bot/); await sleep(1200); }
           click(/Spiel starten|Karten mischen|Los geht/);
           await sleep(7000);
           res[`game-${g}`] = await snap();

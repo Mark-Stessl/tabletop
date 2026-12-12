@@ -1,5 +1,7 @@
 # Patch notes
 
+- `v1.39.4` · 2026-12-12 · **Intern** · Tailwind Schritt 5: Farbblitz (Lobby und Spielbildschirm) auf Tailwind umgestellt; der Umsteller setzt jetzt `!` wo eine alte, nicht umgestellte Klasse sonst gewinnen würde; Aussehen unverändert (Computed-Styles vorher/nachher verglichen)
+
 - `v1.39.3` · 2026-12-12 · **Intern** · Tailwind Schritt 4: Orakel (Lobby, Tisch, Karten, Ansagen, Wertung, Regeln) auf Tailwind umgestellt; Aussehen unverändert (Computed-Styles vorher/nachher verglichen)
 
 - `v1.39.2` · 2026-12-12 · **Intern** · Tailwind Schritt 3: Mensch-Spielbildschirm (HUD, Spielerliste, Würfeln, Verlassen-Dialog, Game-Over, Ladeanzeige) auf Tailwind umgestellt; Aussehen unverändert (Computed-Styles vorher/nachher verglichen)
