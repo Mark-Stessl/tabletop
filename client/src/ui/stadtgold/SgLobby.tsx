@@ -8,7 +8,6 @@ import { AnimatePresence, motion } from 'motion/react';
 import { toast } from 'sonner';
 import { SG_MAX_PLAYERS, SG_MIN_PLAYERS, SG_TOKENS, type RoomInfo, type SgSeat, type SgToken, type stadtgold } from '@tabletop/shared';
 import { roomLink } from '../../net/session';
-import { SoundToggle } from '../../audio/SoundToggle';
 import { play } from '../../audio/sound';
 import { copyText, DoorIcon, EASE_OUT, HostChip, LinkIcon } from '../common';
 import { SettingsForm } from './SettingsForm';
@@ -104,7 +103,6 @@ export function SgLobby({ room, seats, settings, playerId, isHost, hostTab, onPi
         </button>
         <div className="lobby__top-end">
           {hostTab && <HostChip />}
-          <SoundToggle />
         </div>
       </div>
 

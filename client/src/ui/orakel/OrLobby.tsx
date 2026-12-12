@@ -8,7 +8,6 @@ import { AnimatePresence, motion } from 'motion/react';
 import { toast } from 'sonner';
 import { orakel, OR_SIGNS, type OrSeat, type OrSign, type RoomInfo } from '@tabletop/shared';
 import { roomLink } from '../../net/session';
-import { SoundToggle } from '../../audio/SoundToggle';
 import { play } from '../../audio/sound';
 import { BotIcon, copyText, CrownIcon, DoorIcon, EASE_OUT, HostChip, LinkIcon, PlusIcon, XIcon } from '../common';
 import { OrakelOrb, SIGN_COLOR, SIGN_LABEL, SignIcon } from './OrIcons';
@@ -91,7 +90,6 @@ export function OrLobby({ room, seats, playerId, isHost, hostTab, onAddBot, onRe
         </button>
         <div className="lobby__top-end">
           {hostTab && <HostChip />}
-          <SoundToggle />
         </div>
       </div>
 

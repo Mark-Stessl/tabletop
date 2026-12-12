@@ -5,7 +5,6 @@ import { AnimatePresence, motion } from 'motion/react';
 import { toast } from 'sonner';
 import { FB_MAX_PLAYERS, FB_MIN_PLAYERS, FB_SEAT_COLORS, type farbblitz, type FbSeat, type RoomInfo } from '@tabletop/shared';
 import { roomLink } from '../../net/session';
-import { SoundToggle } from '../../audio/SoundToggle';
 import { play } from '../../audio/sound';
 import { BotIcon, copyText, CrownIcon, DoorIcon, EASE_OUT, HostChip, LinkIcon, PlusIcon, SPRING, XIcon } from '../common';
 
@@ -61,7 +60,6 @@ export function FbLobby({ room, seats, mode, onMode, playerId, isHost, hostTab, 
         </button>
         <div className="lobby__top-end">
           {hostTab && <HostChip />}
-          <SoundToggle />
         </div>
       </div>
 
