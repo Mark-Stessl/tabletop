@@ -5,7 +5,6 @@ import { AnimatePresence, motion } from 'motion/react';
 import { toast } from 'sonner';
 import { COLORS, MIN_PLAYERS, type Color, type GameState, type Player, type RoomInfo } from '@tabletop/shared';
 import { roomLink } from '../net/session';
-import { SoundToggle } from '../audio/SoundToggle';
 import { play } from '../audio/sound';
 import { BotIcon, COLOR_NAME, copyText, CrownIcon, DoorIcon, EASE_OUT, HostChip, LinkIcon, pc, PlusIcon, XIcon } from './common';
 
@@ -53,7 +52,6 @@ export function Lobby({ room, state, playerId, isHost, hostTab, onAddBot, onRemo
         </button>
         <div className="lobby__top-end">
           {hostTab && <HostChip />}
-          <SoundToggle />
         </div>
       </div>
 

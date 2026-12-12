@@ -5,7 +5,6 @@ import { AnimatePresence, motion } from 'motion/react';
 import { toast } from 'sonner';
 import { hoppel, HP_SEAT_COLORS, type HpSeat, type RoomInfo } from '@tabletop/shared';
 import { roomLink } from '../../net/session';
-import { SoundToggle } from '../../audio/SoundToggle';
 import { play } from '../../audio/sound';
 import { BotIcon, copyText, CrownIcon, DoorIcon, EASE_OUT, HostChip, LinkIcon, PlusIcon, XIcon } from '../common';
 import { RabbitIcon } from './HpIcons';
@@ -80,14 +79,13 @@ export function HpLobby({ room, seats, playerId, isHost, hostTab, onAddBot, onRe
   }
 
   return (
-    <div className="lobby hpl [--hp-paper:#fffaf1] [--hp-ink:#4a3a32] [--hp-ink-2:#8a7466] [--hp-sage:#7fb08a] [--hp-coral:#ef7a5e] [--hp-shadow:0_4px_0_rgba(74,_58,_50,_0.22),_0_16px_30px_-18px_rgba(40,_30,_20,_0.55)] [--hp-wood:#f4c88a] [--hp-wood-2:#e8a95e] [--hp-bark:#9a4f24] [--hp-bark-2:#6e3517] [--hp-moss:#4f8a3e] [--hp-gold:#e8b43a] [--hp-grain:repeating-linear-gradient(176deg,_transparent_0_7px,_rgba(130,_66,_22,_0.07)_7px_8px,_transparent_8px_15px,_rgba(255,_240,_210,_0.18)_15px_16px)] select-none [-webkit-user-select:none] [--hp-rings:repeating-radial-gradient(circle_at_50%_45%,_transparent_0_9px,_rgba(150,_80,_28,_0.11)_9px_10.5px,_transparent_10.5px_15px,_rgba(150,_80,_28,_0.06)_15px_16px),_radial-gradient(circle_at_50%_45%,_#fce8c3,_#f3cd91_70%,_#e8b577)] [--hp-barkface:repeating-linear-gradient(90deg,_#7a3f1c_0_6px,_#5a2c12_6px_8px,_#8e4c24_8px_13px,_#4c240e_13px_14.5px,_#7a3f1c_14.5px_19px)] [--hp-sapwood:inset_0_0_0_3px_#eab676,_inset_0_0_0_5px_#b8743c,_inset_0_0_14px_6px_rgba(160,_90,_30,_0.16)]">
+    <div className="lobby hpl justify-center [--hp-paper:#fffaf1] [--hp-ink:#4a3a32] [--hp-ink-2:#8a7466] [--hp-sage:#7fb08a] [--hp-coral:#ef7a5e] [--hp-shadow:0_4px_0_rgba(74,_58,_50,_0.22),_0_16px_30px_-18px_rgba(40,_30,_20,_0.55)] [--hp-wood:#f4c88a] [--hp-wood-2:#e8a95e] [--hp-bark:#9a4f24] [--hp-bark-2:#6e3517] [--hp-moss:#4f8a3e] [--hp-gold:#e8b43a] [--hp-grain:repeating-linear-gradient(176deg,_transparent_0_7px,_rgba(130,_66,_22,_0.07)_7px_8px,_transparent_8px_15px,_rgba(255,_240,_210,_0.18)_15px_16px)] select-none [-webkit-user-select:none] [--hp-rings:repeating-radial-gradient(circle_at_50%_45%,_transparent_0_9px,_rgba(150,_80,_28,_0.11)_9px_10.5px,_transparent_10.5px_15px,_rgba(150,_80,_28,_0.06)_15px_16px),_radial-gradient(circle_at_50%_45%,_#fce8c3,_#f3cd91_70%,_#e8b577)] [--hp-barkface:repeating-linear-gradient(90deg,_#7a3f1c_0_6px,_#5a2c12_6px_8px,_#8e4c24_8px_13px,_#4c240e_13px_14.5px,_#7a3f1c_14.5px_19px)] [--hp-sapwood:inset_0_0_0_3px_#eab676,_inset_0_0_0_5px_#b8743c,_inset_0_0_14px_6px_rgba(160,_90,_30,_0.16)]">
       <div className="lobby__top">
         <button className="btn btn--ghost btn--sm" onClick={onLeave}>
           <DoorIcon size={15} /> Zurück<span className="lobby__back-more"> zur Spieleauswahl</span>
         </button>
         <div className="lobby__top-end">
           {hostTab && <HostChip />}
-          <SoundToggle />
         </div>
       </div>
 

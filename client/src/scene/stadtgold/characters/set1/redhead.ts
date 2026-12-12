@@ -31,7 +31,7 @@ const kit = sharedKit((bag) => {
     ),
     sneaker: bag.add(new THREE.MeshPhysicalMaterial({ color: '#f4f3ee', roughness: 0.5, clearcoat: 0.2 })),
     lace: bag.add(new THREE.MeshStandardMaterial({ color: '#efe6d6', roughness: 0.7 })),
-    canvas: bag.add(new THREE.MeshPhysicalMaterial({ color: '#6c7a4c', roughness: 0.85, normalMap: cloth, normalScale: new THREE.Vector2(0.3, 0.3), sheen: 0.4, sheenColor: new THREE.Color('#c4d39a') })),
+    canvas: bag.add(new THREE.MeshStandardMaterial({ color: '#7a8a52', roughness: 0.92, metalness: 0, emissive: new THREE.Color('#33401f'), emissiveIntensity: 0.6 })),
   };
 
   const tufts: THREE.BufferGeometry[] = [];
@@ -59,22 +59,6 @@ const kit = sharedKit((bag) => {
     freckles.push(at(new THREE.SphereGeometry(0.0034, 6, 4), ...onHead(x, y)));
     freckles.push(at(new THREE.SphereGeometry(0.0034, 6, 4), ...onHead(-x * 0.95, y - 0.002)));
   }
-
-  // a shoulder strap follows the hoodie's surface from the pack up over the shoulder and down the chest
-  const hoodR = (y: number) => {
-    const p: [number, number][] = [[0.1, 0.092], [0.2, 0.097], [0.25, 0.098], [0.29, 0.085], [0.318, 0.05], [0.335, 0.03]];
-    if (y <= p[0][0]) return p[0][1];
-    for (let i = 1; i < p.length; i++) if (y <= p[i][0]) return p[i - 1][1] + ((p[i][1] - p[i - 1][1]) * (y - p[i - 1][0])) / (p[i][0] - p[i - 1][0]);
-    return p[p.length - 1][1];
-  };
-  const strap = (x: number): THREE.BufferGeometry => {
-    const zs = (y: number) => Math.sqrt(Math.max(hoodR(y) ** 2 - x * x, 0)) + 0.009;
-    const pts: THREE.Vector3[] = [];
-    for (let y = 0.1; y <= 0.3; y += 0.04) pts.push(new THREE.Vector3(x, y, -zs(y)));
-    pts.push(new THREE.Vector3(x, 0.322, 0));
-    for (let y = 0.3; y >= 0.2; y -= 0.05) pts.push(new THREE.Vector3(x, y, zs(y)));
-    return new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 36, 0.0085, 8, false);
-  };
 
   const geos = {
     leg: g(limb(0.04, 0.036, 0.2)),
@@ -113,13 +97,16 @@ const kit = sharedKit((bag) => {
         at(new THREE.SphereGeometry(0.006, 8, 6), -0.02, 0.222, 0.1),
       ]),
     ),
-    pack: g(merge([
-      at(new RoundedBoxGeometry(0.15, 0.17, 0.07, 4, 0.03), 0, 0.15, -0.125),
-      at(ellipsoid(0.07, 0.03, 0.04, 16, 10), 0, 0.227, -0.127),
-      at(new RoundedBoxGeometry(0.09, 0.055, 0.02, 3, 0.01), 0, 0.105, -0.162),
-      strap(-0.045),
-      strap(0.045),
-    ])),
+    // a tidy little rucksack: body, a lid over the top, a front pocket and two flat shoulder straps
+    pack: g(
+      merge([
+        at(new RoundedBoxGeometry(0.14, 0.15, 0.065, 4, 0.022), 0, 0.14, -0.126),
+        at(new RoundedBoxGeometry(0.146, 0.052, 0.072, 4, 0.018), 0, 0.208, -0.126),
+        at(new RoundedBoxGeometry(0.09, 0.055, 0.024, 3, 0.01), 0, 0.1, -0.168),
+        at(new RoundedBoxGeometry(0.022, 0.09, 0.01, 2, 0.004), -0.05, 0.246, -0.092, 0.14, 0, 0),
+        at(new RoundedBoxGeometry(0.022, 0.09, 0.01, 2, 0.004), 0.05, 0.246, -0.092, 0.14, 0, 0),
+      ]),
+    ),
     upper: g(limb(0.031, 0.029, UPPER_ARM)),
     fore: g(merge([limb(0.029, 0.027, FORE_ARM - 0.03), at(new THREE.TorusGeometry(0.026, 0.007, 6, 18), 0, -FORE_ARM + 0.032, 0, Math.PI / 2, 0, 0)])),
     hand: g(at(ellipsoid(0.026, 0.029, 0.024, 16, 12), 0, -FORE_ARM, 0)),
