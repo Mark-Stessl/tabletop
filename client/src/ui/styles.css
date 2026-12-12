@@ -115,27 +115,6 @@
   initial-value: 0deg;
 }
 
-.btn--shine {
-  position: relative;
-  isolation: isolate;
-}
-
-.btn--shine[data-ready]::before {
-  content: '';
-  position: absolute;
-  inset: -1px;
-  padding: 1.5px;
-  border-radius: inherit;
-  background: conic-gradient(from var(--shine-angle), transparent 0 62%, rgba(255, 246, 225, 0.95) 76%, transparent 88%);
-  -webkit-mask:
-    linear-gradient(#000 0 0) content-box,
-    linear-gradient(#000 0 0);
-  -webkit-mask-composite: xor;
-  mask-composite: exclude;
-  animation: shine-spin 4s linear infinite;
-  pointer-events: none;
-}
-
 @keyframes shine-spin {
   to {
     --shine-angle: 360deg;
@@ -162,11 +141,6 @@
   color: var(--muted);
   background: var(--surface-hi-2);
   flex: none;
-}
-
-.tag--host {
-  color: #f3c66b;
-  background: rgba(243, 198, 107, 0.12);
 }
 
 /* ---------- fields ---------- */
@@ -215,20 +189,6 @@
 
 /* ---------- landing ---------- */
 
-.brand__mark {
-  display: grid;
-  grid-template-columns: repeat(2, 8px);
-  gap: 3px;
-  transform: rotate(45deg);
-}
-
-.brand__mark i {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  box-shadow: inset 0 -2px 2px rgba(0, 0, 0, 0.3);
-}
-
 .conn-hint i {
   width: 7px;
   height: 7px;
@@ -261,31 +221,11 @@
   color: transparent;
 }
 
-.hero__lead {
-  margin-top: 16px;
-  max-width: 44ch;
-  color: var(--muted);
-  font-size: 16px;
-  text-wrap: pretty;
-}
-
 .game-card__dots i {
   width: 10px;
   height: 10px;
   border-radius: 50%;
   box-shadow: inset 0 -2px 3px rgba(0, 0, 0, 0.35);
-}
-
-.game-card--soon {
-  border-style: dashed;
-  border-color: var(--line-strong);
-  background: rgba(30, 22, 17, 0.3);
-  color: var(--faint);
-}
-
-.game-card--soon .game-card__title {
-  font-size: 17px;
-  color: var(--muted);
 }
 
 .join-row .btn {
@@ -302,38 +242,6 @@
 
 /* ---------- lobby ---------- */
 
-.lobby__panel {
-  width: min(620px, 100%);
-  margin: auto 0;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  text-align: center;
-  gap: 14px;
-  padding: 28px;
-}
-
-.room-code {
-  display: flex;
-  gap: 8px;
-  margin-top: 2px;
-}
-
-.room-code span {
-  display: grid;
-  place-items: center;
-  width: 62px;
-  height: 74px;
-  border-radius: 14px;
-  background: linear-gradient(180deg, rgba(255, 238, 214, 0.1), rgba(255, 238, 214, 0.03));
-  border: 1px solid var(--line-strong);
-  box-shadow: inset 0 1px 0 rgba(255, 240, 220, 0.08);
-  font-family: var(--font-display);
-  font-size: 44px;
-  font-weight: 600;
-  line-height: 1;
-}
-
 .seats {
   list-style: none;
   margin: 10px 0 0;
@@ -343,15 +251,6 @@
   grid-template-columns: 1fr 1fr;
   gap: 10px;
   text-align: left;
-}
-
-.seat-slot {
-  display: grid;
-  min-height: 68px;
-}
-
-.seat-slot > * {
-  grid-area: 1 / 1;
 }
 
 .seat {
@@ -367,69 +266,6 @@
 
 .seat[data-me] {
   border-color: color-mix(in oklab, var(--pc) 50%, transparent);
-}
-
-.seat__token {
-  width: 30px;
-  height: 30px;
-  flex: none;
-  border-radius: 50%;
-  background: radial-gradient(circle at 35% 30%, color-mix(in oklab, var(--pc) 55%, white), var(--pc) 55%, color-mix(in oklab, var(--pc) 60%, black));
-  box-shadow:
-    0 4px 10px -2px color-mix(in oklab, var(--pc) 55%, transparent),
-    inset 0 -2px 4px rgba(0, 0, 0, 0.25);
-}
-
-.seat__token--empty {
-  background: transparent;
-  border: 2px dashed color-mix(in oklab, var(--pc) 45%, transparent);
-  box-shadow: none;
-}
-
-.seat__body {
-  flex: 1;
-  min-width: 0;
-}
-
-.seat__name {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  font-weight: 600;
-  min-width: 0;
-}
-
-.seat__name--empty {
-  color: var(--faint);
-  font-weight: 500;
-}
-
-.seat__meta {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 12px;
-  color: var(--faint);
-  margin-top: 2px;
-}
-
-.seat--empty {
-  background: transparent;
-  border: 1px dashed var(--line-strong);
-}
-
-.seat__add {
-  color: var(--text);
-  background: var(--surface-hi-2);
-}
-
-.lobby__footer {
-  width: 100%;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 10px;
-  margin-top: 8px;
 }
 
 .waiting {
@@ -482,38 +318,7 @@
   inset: 0;
 }
 
-.scene-loading {
-  position: absolute;
-  inset: 0;
-  display: grid;
-  place-content: center;
-  justify-items: center;
-  gap: 14px;
-  color: var(--muted);
-  font-size: 14px;
-  letter-spacing: 0.01em;
-  background: radial-gradient(50% 40% at 50% 50%, rgba(240, 165, 92, 0.1), transparent 70%);
-  /* don't flash for fast loads */
-  animation: fade-in 400ms var(--ease-out) 250ms both;
-}
-
-.scene-loading__ring {
-  width: 28px;
-  height: 28px;
-  border-radius: 50%;
-  border: 2px solid rgba(255, 232, 204, 0.12);
-  border-top-color: var(--accent);
-  animation: spin 900ms linear infinite;
-}
-
 /* soft shimmer sweeping across the label */
-.scene-loading__text {
-  background: linear-gradient(90deg, var(--faint) 0%, var(--text) 50%, var(--faint) 100%) 0 0 / 200% 100%;
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-  animation: shimmer 1.8s linear infinite;
-}
 
 @keyframes shimmer {
   from {
@@ -674,31 +479,9 @@
 /* ---------- responsive ---------- */
 
 @media (max-width: 640px) {
-  .hero__lead {
-    font-size: 15px;
-  }
-  .game-card--soon {
-    min-height: 0;
-    flex-direction: row;
-    align-items: baseline;
-    gap: 8px;
-    padding: 14px 18px;
-  }
-
-  .lobby__panel {
-    padding: 20px 16px;
-  }
-  .room-code span {
-    width: 54px;
-    height: 64px;
-    font-size: 38px;
-  }
   .seats {
     grid-template-columns: 1fr;
     gap: 8px;
-  }
-  .seat-slot {
-    min-height: 60px;
   }
   .seat {
     padding: 10px;
@@ -749,10 +532,6 @@
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
   }
-  .scene-loading__text {
-    background: none;
-    color: var(--muted);
-  }
 }
 
 /* =============================================================================================
@@ -769,10 +548,6 @@
 }
 
 /* ---------- landing: two selectable game cards ---------- */
-
-.games--two {
-  grid-template-columns: 1fr 1fr;
-}
 
 .game-card--pick:not(.game-card--active) .game-card__badge {
   color: var(--faint);
@@ -836,157 +611,7 @@
 
 /* ---------- lobby ---------- */
 
-.sg-lobby__grid {
-  width: min(1080px, 100%);
-  margin: auto 0;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr);
-  gap: 16px;
-  align-items: start;
-}
-
-.sg-lobby__main {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 14px;
-  padding: 24px;
-}
-
-.sg-lobby__head {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 10px;
-  text-align: center;
-}
-
-.sg-lobby__side {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-  min-width: 0;
-}
-
-.sg-seats {
-  list-style: none;
-  margin: 4px 0 0;
-  padding: 0;
-  width: 100%;
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 8px;
-}
-
-.sg-seats .seat-slot {
-  min-height: 60px;
-}
-
-.sg-seat {
-  gap: 10px;
-  padding: 10px;
-}
-
-.sg-picker,
-.sg-lobby__settings {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  padding: 20px;
-}
-
-.sg-picker__grid {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 8px;
-}
-
-.sg-pick {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 6px;
-  min-height: 92px;
-  padding: 10px 4px 8px;
-  border-radius: 14px;
-  border: 1px solid var(--line);
-  background: var(--surface-hi);
-  text-align: center;
-  transition:
-    transform 160ms var(--ease-out),
-    background-color 180ms var(--ease-out),
-    border-color 180ms var(--ease-out),
-    opacity 180ms var(--ease-out);
-}
-
-.sg-pick:active:not(:disabled) {
-  transform: scale(0.96);
-}
-
-.sg-pick__name {
-  font-size: 11.5px;
-  font-weight: 600;
-  line-height: 1.2;
-  color: var(--muted);
-  text-wrap: balance;
-}
-
-.sg-pick__owner {
-  max-width: 100%;
-  font-size: 10.5px;
-  color: var(--faint);
-}
-
-.sg-pick[data-mine] {
-  border-color: color-mix(in oklab, var(--pc) 70%, transparent);
-  background: linear-gradient(180deg, color-mix(in oklab, var(--pc) 22%, transparent), transparent), var(--surface-hi);
-  box-shadow: 0 0 0 3px color-mix(in oklab, var(--pc) 22%, transparent);
-}
-
-.sg-pick[data-mine] .sg-pick__name,
-.sg-pick[data-mine] .sg-pick__owner {
-  color: var(--text);
-}
-
-.sg-pick[data-taken] {
-  opacity: 0.45;
-  filter: grayscale(0.7);
-  cursor: not-allowed;
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .sg-pick:not(:disabled):not([data-mine]):hover {
-    background: var(--surface-hi-2);
-    border-color: var(--line-strong);
-  }
-}
-
 /* settings */
-
-.sg-select {
-  height: 40px;
-  min-width: 132px;
-  padding: 0 34px 0 12px;
-  border-radius: 10px;
-  border: 1px solid var(--line-strong);
-  color: var(--text);
-  font: inherit;
-  font-size: 14px;
-  appearance: none;
-  background:
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23bba995' stroke-width='2.5' stroke-linecap='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") right 12px center no-repeat,
-    var(--surface-hi-2);
-  transition: border-color 160ms var(--ease-out);
-}
-
-.sg-select:hover {
-  border-color: rgba(224, 174, 58, 0.4);
-}
-
-.sg-select option {
-  background: #241a14;
-}
 
 .sg-switch[aria-checked='true'] .sg-switch__thumb {
   transform: translateX(18px);
@@ -1020,33 +645,6 @@
 
 .sg-corner {
   z-index: 3;
-}
-
-.sg-lang {
-  display: inline-flex;
-  padding: 3px;
-  height: 34px;
-  border-radius: 10px;
-}
-
-.sg-lang button {
-  min-width: 32px;
-  padding: 0 6px;
-  border: 0;
-  border-radius: 7px;
-  background: none;
-  font-size: 12px;
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  color: var(--muted);
-  transition:
-    background-color 160ms var(--ease-out),
-    color 160ms var(--ease-out);
-}
-
-.sg-lang button[aria-checked='true'] {
-  color: var(--sg-ink);
-  background: var(--sg-gold);
 }
 
 /* dock (assets / trade / history / rules) */
@@ -1084,10 +682,6 @@
   flex-direction: column;
   background: var(--surface-strong);
   z-index: 2;
-}
-
-.sg-rules-note {
-  margin-top: 10px;
 }
 
 /* bottom: auction + turn panel */
@@ -1352,26 +946,6 @@
 
 /* drawn card */
 
-.sg-drawn__deck {
-  font-size: 12px;
-  font-weight: 800;
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
-  color: var(--sg-forest);
-}
-
-.sg-drawn[data-deck='chance'] .sg-drawn__deck {
-  color: #a5650e;
-}
-
-.sg-drawn__text {
-  font-family: var(--font-display);
-  font-size: 19px;
-  font-weight: 600;
-  line-height: 1.3;
-  text-wrap: balance;
-}
-
 /* auto-close countdown: shrinks, closes the card when done, pauses while hovered */
 
 @keyframes sg-drawn-timer {
@@ -1386,13 +960,6 @@
 /* keyboard shortcut hint inside a button */
 
 /* payment notices: a coloured edge for money in / out */
-.sg-pay--in {
-  box-shadow: inset 3px 0 0 #5fae63 !important;
-}
-
-.sg-pay--out {
-  box-shadow: inset 3px 0 0 #d9644a !important;
-}
 
 /* history */
 
@@ -1444,9 +1011,6 @@
 }
 
 @media (max-width: 900px) {
-  .sg-lobby__grid {
-    grid-template-columns: 1fr;
-  }
   .sg-bottom {
     left: auto;
     right: calc(var(--safe-r) + 16px);
@@ -1456,37 +1020,6 @@
 }
 
 @media (max-width: 640px) {
-  .games--two {
-    grid-template-columns: 1fr;
-  }
-
-  .sg-seats {
-    gap: 6px;
-  }
-  .sg-seat {
-    padding: 8px;
-    gap: 8px;
-  }
-  .sg-seat .seat__meta {
-    display: none;
-  }
-  .sg-picker,
-  .sg-lobby__settings {
-    padding: 16px;
-  }
-  .sg-picker__grid {
-    gap: 6px;
-  }
-  .sg-pick {
-    min-height: 84px;
-    padding: 8px 2px 6px;
-  }
-  .sg-pick__name {
-    font-size: 10.5px;
-  }
-  .sg-select {
-    min-width: 112px;
-  }
 
   /* HUD: strip on top, tabs below it, sheets from the bottom */
   .sg-players {
@@ -1579,17 +1112,11 @@
   .sg-auction__foot .btn {
     --btn-h: 44px;
   }
-  .sg-lang {
-    height: 40px;
-  }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .sg-dice[data-rolling] .sg-die {
     animation: none;
-  }
-  .sg-pick:active:not(:disabled) {
-    transform: none;
   }
 }
 
@@ -1597,12 +1124,6 @@
 .sg-view__views .btn[data-active] {
   outline: 2px solid currentColor;
   outline-offset: -2px;
-}
-.sg-view__toggle {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  font-size: 0.9rem;
 }
 .sg-view__slider input {
   width: 100%;
@@ -1642,133 +1163,11 @@
 
 /* free camera: floating way back to the own figure */
 /* camera toggle: tucked to the right edge, out of the picture's middle */
-.sg-back-to-figure {
-  position: absolute;
-  right: max(14px, env(safe-area-inset-right));
-  top: 50%;
-  transform: translateY(-50%);
-  z-index: 5;
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  gap: 6px;
-}
-.sg-back-to-figure kbd {
-  margin-left: 8px;
-  padding: 1px 6px;
-  border-radius: 5px;
-  border: 1px solid rgba(255, 255, 255, 0.28);
-  font: 600 11px/1.4 system-ui, sans-serif;
-  opacity: 0.75;
-}
 
 /* the free-camera guide: a town-hall card, one control per row, hideable */
-.sg-free-guide {
-  min-width: 250px;
-  padding: 10px 14px 12px;
-  border: 2px solid var(--gold);
-  border-radius: 12px;
-  background: var(--hall);
-  box-shadow: inset 0 0 0 3px var(--hall-2), inset 0 0 0 4px rgb(224 174 58 / 0.25), 0 4px 0 #0b1426;
-  color: #f4ead2;
-  font-size: 13.5px;
-  line-height: 1.35;
-  animation: sg-tip-in 0.2s ease-out;
-}
-
-.sg-free-guide__head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin-bottom: 6px;
-  color: var(--gold-hi);
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  font-size: 12px;
-}
-
-.sg-free-guide__x {
-  display: grid;
-  place-items: center;
-  width: 24px;
-  height: 24px;
-  border: 1px solid rgb(224 174 58 / 0.5);
-  border-radius: 999px;
-  background: var(--hall-2);
-  color: var(--gold-hi);
-  cursor: pointer;
-  transition: transform 0.15s ease-out, background-color 0.15s ease-out;
-}
-
-.sg-free-guide__x:hover {
-  background: #22355a;
-}
-
-.sg-free-guide__x:active {
-  transform: scale(0.92);
-}
-
-.sg-free-guide__x svg {
-  width: 12px;
-  height: 12px;
-}
-
-.sg-free-guide ul {
-  display: grid;
-  gap: 5px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.sg-free-guide li {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-}
-
-.sg-free-guide b {
-  margin-right: 4px;
-  color: var(--gold-hi);
-  font-weight: 650;
-}
-
-.sg-free-guide kbd {
-  min-width: 22px;
-  padding: 1px 5px;
-  border: 1px solid var(--gold);
-  border-bottom-width: 3px;
-  border-radius: 5px;
-  background: var(--hall-2);
-  color: var(--gold-hi);
-  font: 700 12px/1.4 var(--font-mono);
-  text-align: center;
-}
-
-.sg-free-guide kbd:last-of-type {
-  margin-right: 4px;
-}
-
-.sg-free-guide__show {
-  width: 32px;
-  font-weight: 800;
-}
-
-@media (hover: none) {
-  .sg-free-guide,
-  .sg-free-guide__show {
-    display: none;
-  }
-}
 
 /* ---- responsive polish ---- */
 @media (max-width: 640px) {
-  .sg-back-to-figure {
-    top: auto;
-    bottom: calc(var(--safe-b, 0px) + 170px);
-    transform: none;
-  }
   .sg-view__views .btn {
     --btn-h: 44px;
   }
@@ -1837,20 +1236,6 @@
 }
 
 /* cash over each money pile, and the amount that just came in / went out */
-.sg-cash-label {
-  position: relative;
-  padding: 3px 10px 4px;
-  border-radius: 999px;
-  white-space: nowrap;
-  color: #fff8ec;
-  background: rgba(24, 20, 14, 0.74);
-  box-shadow:
-    inset 0 -2px 0 var(--c, #ffe08a),
-    0 6px 16px -6px rgba(0, 0, 0, 0.6);
-  font: 700 14px/1.2 var(--font-display);
-  font-variant-numeric: tabular-nums;
-  user-select: none;
-}
 
 /* the banker's tray's engraved plate: dark walnut, a gold frame, the amount in gold that rolls to every new value */
 .sg-vault {
@@ -2068,29 +1453,6 @@
 }
 .sg-announce--other .sg-announce__title {
   font-size: clamp(1.3rem, 3vw, 1.9rem);
-}
-.sg-rules-toggle {
-  width: 100%;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 12px 14px;
-  border-radius: 12px;
-  border: 1px solid var(--line-strong);
-  background: var(--surface-hi);
-  color: var(--text);
-  font-weight: 700;
-  cursor: pointer;
-  text-align: left;
-}
-.sg-rules-toggle:hover {
-  background: var(--surface-hi-2);
-}
-.sg-rules-toggle__chev {
-  margin-left: auto;
-}
-.sg-rules-toggle + * {
-  margin-top: 12px;
 }
 .sg-order h2 {
   margin: 0 0 2px;
@@ -4294,39 +3656,12 @@
 .hp-plate[data-out] {
   opacity: 0.55;
 }
-.hp-plate__dot {
-  width: 12px;
-  height: 12px;
-  border-radius: 50%;
-  background: var(--pc);
-}
 .hp-plate__count {
   color: #8a7466;
   font-weight: 600;
 }
 
 /* top bar */
-.hp-top-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  height: 36px;
-  padding: 0 14px;
-  border-radius: 999px;
-  border: 2px solid rgba(74, 58, 50, 0.15);
-  background: var(--hp-paper);
-  color: var(--hp-ink);
-  font: 800 14px/1 system-ui, sans-serif;
-  box-shadow: var(--hp-shadow);
-  cursor: pointer;
-  transition: transform 0.16s cubic-bezier(0.23, 1, 0.32, 1);
-}
-.hp-top-btn:hover {
-  transform: translateY(-1px);
-}
-.hp-top-btn:active {
-  transform: translateY(1px) scale(0.97);
-}
 
 /* player list */
 .hp-players {
@@ -4359,19 +3694,6 @@
   opacity: 0.18;
   transform: translateY(3px) scale(0.8);
 }
-.hp-player__bar {
-  grid-column: 1 / -1;
-  height: 6px;
-  border-radius: 99px;
-  background: rgba(74, 58, 50, 0.1);
-  overflow: hidden;
-}
-.hp-player__bar i {
-  display: block;
-  height: 100%;
-  border-radius: inherit;
-  background: var(--pc);
-}
 
 /* bottom: status, card, buttons */
 .hp-pill kbd {
@@ -4397,12 +3719,6 @@
 }
 
 /* the forest look: sawn wood, bark rims, moss and the golden acorn */
-:is(.hp-game, .hpl) .hp-top-btn {
-  background: var(--hp-grain), linear-gradient(180deg, var(--hp-wood), var(--hp-wood-2));
-  border: 2px solid var(--hp-bark);
-  color: #4a2611;
-  box-shadow: inset 0 1px 0 rgba(255, 245, 225, 0.6), 0 3px 0 var(--hp-bark-2), 0 12px 22px -14px rgba(40, 20, 5, 0.7);
-}
 /* the player list: a slice of the stump, growth rings and a bark rim */
 :is(.hp-game, .hpl) .hp-players {
   background:
@@ -4876,67 +4192,10 @@
   overflow: hidden;
   transform-origin: left bottom;
 }
-.sg-rail__group + .sg-rail__group {
-  margin-top: 6px;
-}
-.sg-rail__group-name {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 2px 8px 3px;
-  font: 700 11px/1.2 var(--font-display);
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: rgba(247, 217, 138, 0.7);
-}
-.sg-rail__item {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  width: 100%;
-  padding: 6px 8px;
-  border: 0;
-  border-radius: 9px;
-  background: transparent;
-  color: inherit;
-  font: 600 13.5px/1.2 var(--font-body, inherit);
-  text-align: left;
-  cursor: pointer;
-  transition: background 140ms, transform 120ms;
-}
-.sg-rail__item:hover {
-  background: rgba(255, 255, 255, 0.07);
-}
-.sg-rail__item:active {
-  transform: scale(0.98);
-}
-.sg-rail__item[data-mortgaged] {
-  opacity: 0.55;
-}
-.sg-rail__swatch {
-  flex: none;
-  width: 10px;
-  height: 22px;
-  border-radius: 3px;
-  background: var(--sw);
-  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.25);
-}
-.sg-rail__name {
-  flex: 1;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
 @media (max-width: 640px) {
   .sg-rail {
     width: 200px;
     max-height: 32vh;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .sg-rail__item {
-    transition: none;
   }
 }
 
@@ -5215,18 +4474,6 @@
 .sg-game .sg-turn__btn.btn.sg-tone:hover:not(:disabled) { filter: brightness(1.12); border-color: rgba(255, 255, 255, 0.5); }
 
 /* free camera help: a big, clear gold question mark */
-.sg-game .sg-free-guide__show {
-  width: 44px;
-  height: 44px;
-  padding: 0;
-  border-radius: 50%;
-  display: grid;
-  place-items: center;
-  color: #ffd98a;
-  font: 800 24px/1 var(--font-display);
-  text-shadow: 0 1px 0 rgba(0, 0, 0, 0.6);
-}
-.sg-game .sg-free-guide__show:hover { color: #fff3c9; transform: translateY(-1px); }
 
 /* ---- Meine Straßen as a card file: parchment index cards with a colour band, stacked in a walnut drawer ---- */
 .sg-game .sg-rail {
@@ -5557,12 +4804,6 @@
   background-clip: text;
   color: transparent;
 }
-.orl__sub {
-  margin: 0;
-  color: rgba(214, 224, 255, 0.72);
-  font-size: 14px;
-  text-wrap: balance;
-}
 
 /* the candle circle: a round table from above, twelve candles on an ellipse (positions in % from the TSX) */
 .orl__candle:not([data-lit]) .orl__glyph-float {
@@ -5702,18 +4943,6 @@
 }
 
 /* glass panel */
-.orl__glyph {
-  display: grid;
-  place-items: center;
-  width: 38px;
-  height: 46px;
-  border-radius: 10px;
-  border: 1px solid rgba(233, 199, 123, 0.4);
-  background: rgba(8, 8, 28, 0.55);
-  color: #f6e3b0;
-  font: 800 24px/1 var(--font-display);
-  text-shadow: 0 0 14px rgba(233, 199, 123, 0.5);
-}
 .orl__dot i {
   display: block;
   width: 16px;
@@ -5731,20 +4960,6 @@
 /* ---- game screen ---- */
 .or-top > * {
   pointer-events: auto;
-}
-.or-top__chips {
-  display: flex;
-  gap: 8px;
-  margin-left: 8px;
-}
-.or-chip--trump {
-  border-color: color-mix(in srgb, var(--tc) 60%, transparent);
-  color: var(--tc);
-}
-.or-chip__ico {
-  display: inline-block;
-  width: 16px;
-  height: 16px;
 }
 
 .or-score {
@@ -5782,21 +4997,6 @@
   font: 600 10px/1.2 var(--font-sans);
   font-style: normal;
   color: #e9c77b;
-}
-.or-score__num {
-  text-align: center;
-  font: 600 14px/1 var(--font-sans);
-  font-variant-numeric: tabular-nums;
-}
-.or-score__num[data-state='hit'] {
-  color: #7fe0a0;
-}
-.or-score__num[data-state='over'] {
-  color: #ff8f7a;
-}
-.or-score__of {
-  display: none;
-  opacity: 0.6;
 }
 .or-turn > * {
   pointer-events: auto;
@@ -5927,8 +5127,7 @@
 .or-score,
 .or-round,
 .or-over__card,
-.or-rules__card,
-.or-trump {
+.or-rules__card {
   background: var(--glass);
   border-color: var(--glass-line);
   box-shadow: var(--glass-shadow);
@@ -6040,63 +5239,10 @@
 }
 
 /* trump sigil: the trump colour, always in view (top left under the bar) */
-.or-trump {
-  position: absolute;
-  top: calc(var(--safe-t) + 60px);
-  left: calc(var(--safe-l) + 12px);
-  z-index: 9;
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 7px 14px 7px 7px;
-  border-radius: 999px;
-  border: 1px solid color-mix(in srgb, var(--tc) 55%, transparent);
-  box-shadow: var(--glass-shadow), 0 0 28px -8px var(--tc);
-}
-.or-trump__sigil {
-  position: relative;
-  display: grid;
-  place-items: center;
-  width: 40px;
-  height: 40px;
-  padding: 9px;
-  border-radius: 50%;
-  color: var(--tc);
-  background: radial-gradient(circle, color-mix(in srgb, var(--tc) 30%, #0c0a24), #0c0a24 70%);
-  box-shadow: 0 0 0 1.5px var(--tc), 0 0 18px -2px var(--tc);
-}
-.or-trump__sigil::after {
-  content: '';
-  position: absolute;
-  inset: -5px;
-  border-radius: 50%;
-  border: 1px dashed color-mix(in srgb, var(--tc) 60%, transparent);
-  animation: or-spin 18s linear infinite;
-}
 @keyframes or-spin {
   to {
     transform: rotate(360deg);
   }
-}
-.or-trump__q {
-  font: 800 18px/1 var(--font-display);
-}
-.or-trump__text {
-  display: grid;
-  gap: 2px;
-}
-.or-trump__text small {
-  font: 700 10px/1 var(--font-sans);
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
-  color: rgba(214, 224, 255, 0.65);
-}
-.or-trump__text b {
-  font: 800 17px/1 var(--font-display);
-  color: var(--tc);
-}
-.or-trump[data-none] .or-trump__text b {
-  color: #c4cbe6;
 }
 
 /* trump cards in the hand: a gold ribbon and a glow in the suit colour */
@@ -6111,27 +5257,6 @@
     opacity: 0.55;
   }
 }
-.or-turn__badge {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  padding: 7px 16px 7px 8px;
-  border-radius: 999px;
-  background: linear-gradient(180deg, #f6dc98, #d9a94a);
-  color: #241805;
-  font: 800 15px/1 var(--font-display);
-  letter-spacing: 0.04em;
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--me) 45%, transparent), 0 10px 30px -8px rgba(233, 180, 80, 0.8);
-}
-.or-turn__badge i {
-  display: grid;
-  place-items: center;
-  width: 24px;
-  height: 24px;
-  padding: 4px;
-  border-radius: 50%;
-  background: #120d2c;
-}
 .or-turn[data-mine] .or-turn__status {
   border-color: color-mix(in srgb, var(--me) 70%, transparent);
   box-shadow: var(--glass-shadow), 0 0 26px -6px var(--me);
@@ -6143,25 +5268,6 @@
 @keyframes or-wake {
   50% {
     box-shadow: 0 0 0 2px #f6dc98, 0 0 30px 2px rgba(246, 220, 152, 0.75);
-  }
-}
-@media (max-width: 760px) {
-  .or-trump {
-    top: calc(var(--safe-t) + 124px);
-    left: calc(var(--safe-l) + 8px);
-    padding: 5px 10px 5px 5px;
-    gap: 7px;
-  }
-  .or-trump__sigil {
-    width: 30px;
-    height: 30px;
-    padding: 6px;
-  }
-  .or-trump__text b {
-    font-size: 13px;
-  }
-  .or-turn__badge {
-    font-size: 13px;
   }
 }
 
@@ -6180,22 +5286,6 @@
   }
   .or-score__dealer {
     display: none;
-  }
-  .or-score__bid {
-    display: none;
-  }
-  .or-score__of {
-    display: inline;
-  }
-  .or-score__num {
-    font-size: 12px;
-    text-align: left;
-  }
-  .or-score__num::before {
-    content: 'Stiche ';
-    font-weight: 500;
-    font-size: 10px;
-    opacity: 0.6;
   }
   .orc__corner b {
     font-size: 11px;
@@ -6233,20 +5323,6 @@
 }
 
 /* trump sigil and the dealer stacked top left */
-.or-side {
-  position: absolute;
-  top: calc(var(--safe-t) + 60px);
-  left: calc(var(--safe-l) + 12px);
-  z-index: 9;
-  display: grid;
-  justify-items: start;
-  gap: 8px;
-}
-.or-side .or-trump {
-  position: relative;
-  top: auto;
-  left: auto;
-}
 /* a tiny card fan behind the dealer's sign */
 .or-dealer__text small {
   font: 700 10px/1 var(--font-sans);
@@ -6423,11 +5499,6 @@
   justify-self: center;
 }
 @media (max-width: 760px) {
-  .or-side {
-    top: calc(var(--safe-t) + 124px);
-    left: calc(var(--safe-l) + 8px);
-    gap: 6px;
-  }
   .or-dealer__text b {
     font-size: 12px;
   }
@@ -6553,36 +5624,6 @@
 }
 
 /* the my-turn badge over the status: bigger, with a beam of light running around its edge */
-.or-turn__badge {
-  position: relative;
-  isolation: isolate;
-  gap: 10px;
-  padding: 10px 24px 10px 10px;
-  font-size: 21px;
-}
-.or-turn__badge::before {
-  content: '';
-  position: absolute;
-  inset: -3px;
-  z-index: -1;
-  border-radius: inherit;
-  background: conic-gradient(from var(--or-ang), transparent 0 62%, #fff 75%, var(--me) 86%, transparent 96%);
-  animation: or-beam 2.6s linear infinite;
-}
-.or-turn__badge::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  border-radius: inherit;
-  background: linear-gradient(180deg, #f8e2a2, #d9a94a);
-}
-.or-turn__badge i {
-  width: 34px;
-  height: 34px;
-  padding: 6px;
-  color: var(--me);
-}
 
 /* the bid card gets the same running beam */
 .or-ask {
@@ -6606,19 +5647,6 @@
 /* screen-edge glow on my turn: soft and thin */
 
 /* trump sigil: a few sparkles twinkling around it */
-.or-trump__sigil::before {
-  content: '';
-  position: absolute;
-  inset: -10px;
-  border-radius: 50%;
-  background:
-    radial-gradient(circle 1.5px at 12% 20%, #fff, transparent),
-    radial-gradient(circle 1.2px at 88% 30%, #fff, transparent),
-    radial-gradient(circle 1.6px at 70% 92%, #fff, transparent),
-    radial-gradient(circle 1px at 20% 80%, #fff, transparent);
-  animation: or-starlight 2.2s ease-in-out infinite;
-  pointer-events: none;
-}
 
 /* hand: a glint sweeps over a card you can play when you hover it */
 .or-hand__card .orc::after {
@@ -6656,22 +5684,13 @@
   background-clip: border-box;
 }
 @media (prefers-reduced-motion: reduce) {
-  .app:is([data-screen='orLobby'], [data-screen='orGame']) .host-chip::after, .or-banner[data-kind='turn'] .or-banner__text, .or-turn__badge::before, .or-ask::before, .or-trump__sigil::before, .or-score__title, .or-round__title, .or-over__title {
+  .app:is([data-screen='orLobby'], [data-screen='orGame']) .host-chip::after, .or-banner[data-kind='turn'] .or-banner__text, .or-ask::before, .or-score__title, .or-round__title, .or-over__title {
     animation: none;
   }
 }
 @media (max-width: 760px) {
   .or-banner[data-kind='turn'] .or-banner__text {
     font-size: 34px;
-  }
-  .or-turn__badge {
-    font-size: 17px;
-    padding: 8px 18px 8px 8px;
-  }
-  .or-turn__badge i {
-    width: 28px;
-    height: 28px;
-    padding: 5px;
   }
 }
 
@@ -8070,14 +7089,6 @@
   font: 700 11px/1.5 var(--font-mono, monospace);
   text-align: center;
 }
-.sg-cam-help--chip {
-  width: 32px;
-  height: 32px;
-  padding: 0;
-  border-radius: 10px;
-  font-weight: 800;
-  cursor: pointer;
-}
 /* the dock stops above the help card so they never overlap */
 .sg-game .sg-dock {
   max-height: calc(100dvh - var(--safe-t, 0px) - var(--safe-b, 0px) - 130px - var(--sg-help-h, 0px));
@@ -8206,7 +7217,6 @@
   opacity: 0.7;
 }
 @media (max-width: 700px) {
-  .td-btn__label,
   .td-btn kbd {
     display: none;
   }
