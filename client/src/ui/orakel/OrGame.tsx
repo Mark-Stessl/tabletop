@@ -9,7 +9,7 @@ import type { OrRoomState, RoomError } from '../../net/useRoom';
 import { SoundToggle } from '../../audio/SoundToggle';
 import { play } from '../../audio/sound';
 import { startMusic, stopMusic } from '../../audio/music';
-import { CrownIcon, EASE_OUT, HostChip, SPRING } from '../common';
+import { CrownIcon, EASE_OUT, HostChip, SPRING, RULES_CARD, RULES_VEIL } from '../common';
 import { LeaveButton } from '../Game';
 import { GameLoading, SceneBoundary, useSceneReady } from '../LazyScene';
 import { useOrTable } from './useOrTable';
@@ -564,8 +564,8 @@ function OrRules({ onClose }: { onClose: () => void }) {
     ['Spielen', 'Farbe bedienen', 'Wer ausspielt, gibt die Farbe vor. Hast du sie, musst du sie spielen. Orakel und Narr darfst du immer legen.'],
   ];
   return (
-    <motion.div className="or-rules" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={onClose}>
-      <motion.div className="or-rules__card" initial={{ y: 16, scale: 0.97 }} animate={{ y: 0, scale: 1 }} exit={{ y: 10, opacity: 0 }} transition={{ duration: 0.25, ease: EASE_OUT }} onClick={(e) => e.stopPropagation()} role="dialog" aria-label="Spielregeln">
+    <motion.div className="or-rules" {...RULES_VEIL} onClick={onClose}>
+      <motion.div className="or-rules__card" {...RULES_CARD} onClick={(e) => e.stopPropagation()} role="dialog" aria-label="Spielregeln">
         <button className="sticky top-[0] z-[3] [justify-self:end] grid [place-items:center] w-[36px] h-[36px] m-[-10px_-6px_-36px_0] rounded-[50%] [border:1px_solid_rgba(233,_199,_123,_0.45)] [background:rgba(12,_10,_36,_0.85)] [color:#f2dfae] cursor-pointer [-webkit-backdrop-filter:blur(8px)] [backdrop-filter:blur(8px)] [transition:transform_0.15s_ease,_border-color_0.15s_ease,_box-shadow_0.15s_ease] hover:[border-color:#f2dfae] hover:[box-shadow:0_0_16px_-4px_rgba(233,_199,_123,_0.8)] hover:[transform:rotate(90deg)] active:[transform:scale(0.92)] max-[640px]:w-[32px] max-[640px]:h-[32px] max-[640px]:m-[-6px_-2px_-32px_0]" onClick={onClose} aria-label="Regeln schließen" title="Schließen">
           <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden>
             <path d="M6 6l12 12M18 6L6 18" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" />

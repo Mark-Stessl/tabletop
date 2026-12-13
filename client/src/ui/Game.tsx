@@ -13,7 +13,7 @@ import { TopDownButton } from './TopDownButton';
 import { play } from '../audio/sound';
 import { startMusic, stopMusic } from '../audio/music';
 import { GameOver } from './GameOver';
-import { BotIcon, COLOR_HEX, DoorIcon, EASE_OUT, homeCount, HostChip, nameOf, pc, SPRING } from './common';
+import { CodeTip, BotIcon, COLOR_HEX, DoorIcon, EASE_OUT, homeCount, HostChip, nameOf, pc, SPRING } from './common';
 
 interface Props {
   room: RoomInfo;
@@ -363,7 +363,10 @@ export function Game({ room, state, events, eventsVersion, myColor, playerId, ho
       <div className="hud absolute inset-0 pointer-events-none p-[calc(var(--safe-t)_+_16px)_calc(var(--safe-r)_+_16px)_calc(var(--safe-b)_+_16px)_calc(var(--safe-l)_+_16px)]">
         <aside className="hud__players glass absolute [top:calc(var(--safe-t)_+_16px)] [left:calc(var(--safe-l)_+_16px)] w-[260px] p-[12px_8px_8px] max-[640px]:top-[0] max-[640px]:left-[0] max-[640px]:right-[0] max-[640px]:w-[auto] max-[640px]:p-[calc(var(--safe-t)_+_8px)_calc(var(--safe-r)_+_56px)_8px_calc(var(--safe-l)_+_8px)] max-[640px]:[border-radius:0_0_16px_16px] max-[640px]:[border-top:0]" aria-label="Spieler">
           <div className="hud__room p-[0_8px_8px] text-[12px] max-[640px]:hidden">
-            <span className="eyebrow">Raum</span> <span className="mono-code">{room.code}</span>
+            <span className="group relative inline-block cursor-help">
+              <span className="eyebrow">Raum</span> <span className="mono-code">{room.code}</span>
+              <CodeTip playing />
+            </span>
           </div>
           <ul>
             {state.players.map((p, i) => {

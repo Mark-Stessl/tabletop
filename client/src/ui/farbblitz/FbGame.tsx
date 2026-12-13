@@ -11,13 +11,12 @@ import type { FbRoomState, RoomError } from '../../net/useRoom';
 import { SoundToggle } from '../../audio/SoundToggle';
 import { play } from '../../audio/sound';
 import { startMusic, stopMusic } from '../../audio/music';
-import { copyText, EASE_OUT, HAS_KEYS, HostChip, LinkIcon, SPRING, XIcon } from '../common';
+import { CodeTip, copyText, EASE_OUT, HAS_KEYS, HostChip, LinkIcon, SPRING, XIcon } from '../common';
 import { roomLink } from '../../net/session';
 import { LeaveButton } from '../Game';
 import { GameLoading, SceneBoundary, useSceneReady } from '../LazyScene';
 import { FbRules } from './FbRules';
 import { FbConfetti } from './FbConfetti';
-import { HOST_LOOK } from './fbLook';
 
 type Card = farbblitz.Card;
 type View = farbblitz.View;
@@ -231,7 +230,7 @@ export function FbGame({ room, fb, error, myId, isHost, hostTab, onAction, onAga
                 : `${cur?.name ?? '?'} ist dran${g.roulette ? ' (Farbroulette)' : g.deciding ? ' (hat gezogen)' : ''}`;
 
   return (
-    <div className={`${HOST_LOOK} fb-game fixed inset-0 overflow-hidden [--b-1:#ffe066] [--b-2:#ffb800] [--b-ink:#1b1d2e] [--b-lip:#9a6a00] data-[mode=gnadenlos]:[--b-1:#ff6b5e] data-[mode=gnadenlos]:[--b-2:#d8281d] data-[mode=gnadenlos]:[--b-ink:#fff] data-[mode=gnadenlos]:[--b-lip:#7a1009]`} data-mode={g.mode}>
+    <div className={`fb-game data-[mode=gnadenlos]:[--accent:#ff5a4e] data-[mode=gnadenlos]:[--tip-bg:#220a08] fixed inset-0 overflow-hidden [--b-1:#ffe066] [--b-2:#ffb800] [--b-ink:#1b1d2e] [--b-lip:#9a6a00] data-[mode=gnadenlos]:[--b-1:#ff6b5e] data-[mode=gnadenlos]:[--b-2:#d8281d] data-[mode=gnadenlos]:[--b-ink:#fff] data-[mode=gnadenlos]:[--b-lip:#7a1009]`} data-mode={g.mode}>
       <div className="absolute inset-0">
         <SceneBoundary fallback={<div className="scene-fallback">3D-Ansicht nicht verfügbar</div>}>
           <Suspense fallback={null}>
@@ -261,7 +260,6 @@ export function FbGame({ room, fb, error, myId, isHost, hostTab, onAction, onAga
             data-static={playing || undefined}
             aria-disabled={playing || undefined}
             onClick={playing ? undefined : copyInvite}
-            aria-describedby="fb-code-tip"
           >
             {!playing && <LinkIcon size={14} />}
             <span className="fb-top-code__cards inline-flex gap-[3px]" aria-label={`Raum ${room.code}`}>
@@ -271,14 +269,7 @@ export function FbGame({ room, fb, error, myId, isHost, hostTab, onAction, onAga
                 </i>
               ))}
             </span>
-            <span
-              id="fb-code-tip"
-              role="tooltip"
-              className="pointer-events-none absolute left-0 top-[calc(100%_+_10px)] z-[50] whitespace-nowrap rounded-[14px] p-[9px_14px] text-left text-[13px] font-[700] [color:#fff8ec] [border:2px_solid_#5a3a22] [background:radial-gradient(120%_160%_at_50%_0%,_#1f6a47,_#0e3624_80%)] [box-shadow:0_4px_0_#3c2716,_0_14px_26px_-14px_rgba(0,_0,_0,_0.85)] opacity-0 -translate-y-[6px] [transition:opacity_0.25s_var(--ease-out),_translate_0.25s_var(--ease-out)] group-hover:opacity-100 group-hover:translate-y-0 group-focus-visible:opacity-100 group-focus-visible:translate-y-0 [.fb-game[data-mode=gnadenlos]_&]:[background:radial-gradient(120%_160%_at_50%_0%,_#4a1712,_#170606_80%)] [.fb-game[data-mode=gnadenlos]_&]:[border-color:#f5c518]"
-            >
-              <b className="block italic [color:var(--b-1)]">{playing ? 'Runde läuft' : 'Einladen'}</b>
-              {playing ? 'Neue Spieler kommen erst in der nächsten Runde dazu' : 'Klick kopiert den Einladungslink'}
-            </span>
+            <CodeTip playing={playing} />
           </button>
           <button className="fb-top-btn" onClick={() => setRules(true)}>
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>

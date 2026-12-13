@@ -150,20 +150,60 @@ export function DoorIcon({ size = 16 }: IconProps) {
 export const HAS_KEYS = typeof window !== 'undefined' && !!window.matchMedia?.('(hover: hover) and (pointer: fine)').matches;
 
 /** "This tab runs the room": closing it ends the game for everyone. */
+/**
+ * "You are the host": on every screen the same shape, dark with a ring and a crown coin in the game's
+ * accent, so it stands apart from the buttons. --accent and --tip-bg come from the screen (App.tsx).
+ */
 export function HostChip() {
   return (
-    <span className="host-tip relative inline-flex">
-      <span className="host-chip glass" role="note" tabIndex={0} aria-describedby="host-tip-text">
-        <CrownIcon size={12} />
+    <span className="host-tip group/host relative inline-flex">
+      <span
+        className="host-badge inline-flex items-center gap-[9px] h-[38px] p-[0_15px_0_4px] rounded-[999px] [border:2px_solid_var(--accent,_#ffd23a)] [background:var(--tip-bg,_#17120d)] [color:#fff] text-[13px] font-[700] not-italic [letter-spacing:0.01em] whitespace-nowrap cursor-help pointer-events-auto [box-shadow:0_0_0_3px_color-mix(in_srgb,_var(--accent,_#ffd23a)_28%,_transparent),_0_8px_20px_-8px_rgba(0,_0,_0,_0.8)]"
+        role="note"
+        tabIndex={0}
+        aria-describedby="host-tip-text"
+      >
+        <span className="grid [place-items:center] size-[26px] [flex:none] rounded-[50%] [background:var(--accent,_#ffd23a)] [color:#17120d]">
+          <CrownIcon size={14} />
+        </span>
         <span className="max-[640px]:hidden">Du bist Host – lass diesen Tab offen</span>
-        <span className="hidden max-[640px]:inline">Host<span className="max-[400px]:hidden"> · Tab offen lassen</span></span>
+        <span className="hidden max-[640px]:inline">
+          Host<span className="max-[400px]:hidden"> · Tab offen lassen</span>
+        </span>
       </span>
-      <span className="host-tip__bubble absolute top-[calc(100%_+_10px)] right-[0] z-[60] w-[max-content] max-w-[min(240px,_70vw)] p-[9px_12px] rounded-[12px] [background:rgba(20,_16,_10,_0.94)] [border:1px_solid_rgba(255,_210,_110,_0.45)] [color:#f6ecd8] text-[12.5px] font-[500] [line-height:1.4] whitespace-normal text-left [box-shadow:0_14px_30px_-12px_rgba(0,_0,_0,_0.7)] opacity-[0] [transform:translateY(-4px)_scale(0.97)] [transform-origin:top_right] pointer-events-none [transition:opacity_160ms_ease-out,_transform_180ms_cubic-bezier(0.23,_1,_0.32,_1)] before:content-[''] before:absolute before:top-[-6px] before:right-[14px] before:w-[10px] before:h-[10px] before:[background:inherit] before:[border-left:inherit] before:[border-top:inherit] before:[transform:rotate(45deg)] motion-reduce:[transition:opacity_120ms] motion-reduce:[transform:none]" id="host-tip-text" role="tooltip">
-        <b>Du bist Host.</b> Das Spiel läuft in diesem Tab: schließt du ihn, endet es für alle.
+      <span
+        id="host-tip-text"
+        role="tooltip"
+        className={`${TIP} right-[0] top-[calc(100%_+_12px)] w-[max-content] max-w-[min(260px,_70vw)] whitespace-normal group-hover/host:opacity-100 group-hover/host:translate-y-0 group-focus-within/host:opacity-100 group-focus-within/host:translate-y-0`}
+      >
+        <b className="block text-[14px] [color:var(--accent,_#ffd23a)]">Du bist Host.</b> Das Spiel läuft in diesem Tab: schließt du ihn, endet es für alle.
       </span>
     </span>
   );
 }
+
+/** the look of the small explanations that appear on hover */
+const TIP =
+  'pointer-events-none absolute z-[60] rounded-[14px] p-[10px_14px] text-left text-[13px] font-[600] not-italic [line-height:1.4] normal-case [letter-spacing:0] [color:#fff] [border:2px_solid_var(--accent,_#ffd23a)] [background:var(--tip-bg,_#17120d)] [box-shadow:0_14px_30px_-12px_rgba(0,_0,_0,_0.85)] opacity-0 -translate-y-[6px] [transition:opacity_0.25s_var(--ease-out),_translate_0.25s_var(--ease-out)]';
+
+/** hover explanation for a room code in a running game; its parent needs `group relative` */
+export function CodeTip({ playing, className = '' }: { playing: boolean; className?: string }) {
+  return (
+    <span role="tooltip" className={`${TIP} left-[0] top-[calc(100%_+_10px)] w-[max-content] max-w-[min(280px,_80vw)] whitespace-normal group-hover:opacity-100 group-hover:translate-y-0 group-focus-visible:opacity-100 group-focus-visible:translate-y-0 ${className}`}>
+      <b className="block text-[14px] [color:var(--accent,_#ffd23a)]">{playing ? 'Runde läuft' : 'Einladen'}</b>
+      {playing ? 'Neue Spieler kommen erst in der nächsten Runde dazu.' : 'Klick kopiert den Einladungslink.'}
+    </span>
+  );
+}
+
+/** how every rule book opens and closes: the veil fades, the book rises into place */
+export const RULES_VEIL = { initial: { opacity: 0 }, animate: { opacity: 1 }, exit: { opacity: 0 }, transition: { duration: 0.4, ease: 'easeInOut' } } as const;
+export const RULES_CARD = {
+  initial: { opacity: 0, y: 48, scale: 0.92 },
+  animate: { opacity: 1, y: 0, scale: 1 },
+  exit: { opacity: 0, y: 24, scale: 0.95, transition: { duration: 0.25, ease: 'easeIn' } },
+  transition: { duration: 0.55, ease: [0.22, 1, 0.36, 1] },
+} as const;
 
 export function Spinner() {
   return <span className="size-3.5 flex-none animate-[spin_700ms_linear_infinite] rounded-full border-2 border-current border-r-transparent opacity-80" aria-hidden />;

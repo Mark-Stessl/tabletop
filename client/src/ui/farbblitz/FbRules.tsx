@@ -2,7 +2,7 @@
 
 import { motion } from 'motion/react';
 import type { farbblitz } from '@tabletop/shared';
-import { EASE_OUT, XIcon } from '../common';
+import { EASE_OUT, XIcon, RULES_CARD, RULES_VEIL } from '../common';
 
 interface Rule {
   tag: string;
@@ -48,17 +48,14 @@ export function FbRules({ mode, hints, onHints, onClose }: Props) {
   const harsh = mode === 'gnadenlos';
   const rules = [...BASICS, ...(harsh ? HARSH : CLASSIC)];
   return (
-    <motion.div className="fb-rules-veil" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.4, ease: 'easeInOut' }} onClick={onClose}>
+    <motion.div className="fb-rules-veil" {...RULES_VEIL} onClick={onClose}>
       <motion.div
         className="fb-rules glass"
         data-mode={mode}
         role="dialog"
         aria-modal
         aria-label="Spielregeln"
-        initial={{ opacity: 0, y: 48, scale: 0.92 }}
-        animate={{ opacity: 1, y: 0, scale: 1 }}
-        exit={{ opacity: 0, y: 24, scale: 0.95, transition: { duration: 0.25, ease: 'easeIn' } }}
-        transition={{ duration: 0.55, ease: [0.22, 1, 0.36, 1] }}
+        {...RULES_CARD}
         onClick={(e) => e.stopPropagation()}
       >
         <button className="icon-btn fb-rules__x absolute top-[12px] right-[12px]" onClick={onClose} aria-label="Schließen">

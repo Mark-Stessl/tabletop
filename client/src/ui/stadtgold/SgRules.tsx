@@ -5,7 +5,7 @@
 import { useRef, type ReactNode } from 'react';
 import { motion } from 'motion/react';
 import type { stadtgold } from '@tabletop/shared';
-import { EASE_OUT, XIcon } from '../common';
+import { EASE_OUT, XIcon, RULES_CARD, RULES_VEIL } from '../common';
 import { money } from './sg';
 
 interface Props {
@@ -271,16 +271,13 @@ export function SgRules({ game, board, onClose }: Props) {
   };
 
   return (
-    <motion.div className="sg-rules-veil" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={onClose}>
+    <motion.div className="sg-rules-veil" {...RULES_VEIL} onClick={onClose}>
       <motion.div
         className="sg-rules"
         role="dialog"
         aria-modal
         aria-label="Spielregeln"
-        initial={{ y: 18, scale: 0.96 }}
-        animate={{ y: 0, scale: 1 }}
-        exit={{ y: 10, scale: 0.97 }}
-        transition={{ duration: 0.3, ease: EASE_OUT }}
+        {...RULES_CARD}
         onClick={(e) => e.stopPropagation()}
       >
         <header className="relative p-[18px_20px_12px] [border-bottom:1px_solid_rgb(224_174_58_/_0.3)]">

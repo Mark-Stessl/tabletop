@@ -297,20 +297,6 @@
       gap-[4px];
   }
 
-  .host-chip {
-    @apply inline-flex
-      items-center
-      gap-[6px]
-      h-[30px]
-      p-[0_11px]
-      rounded-[999px]
-      text-[12px]
-      font-[500]
-      [color:#f3c66b]
-      whitespace-nowrap
-      [box-shadow:none];
-  }
-
   .lobby__top-end {
     @apply flex
       items-center

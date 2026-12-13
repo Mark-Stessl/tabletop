@@ -2,7 +2,7 @@
 
 import { motion } from 'motion/react';
 import { hoppel } from '@tabletop/shared';
-import { EASE_OUT, XIcon } from '../common';
+import { EASE_OUT, XIcon, RULES_CARD, RULES_VEIL } from '../common';
 import { cardUrl } from '../../scene/hoppel/cardArt';
 
 const RULES: { card?: hoppel.HpCard; title: string; text: string }[] = [
@@ -15,15 +15,12 @@ const RULES: { card?: hoppel.HpCard; title: string; text: string }[] = [
 
 export function HpRules({ onClose }: { onClose: () => void }) {
   return (
-    <motion.div className="hp-rules-veil" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={onClose}>
+    <motion.div className="hp-rules-veil" {...RULES_VEIL} onClick={onClose}>
       <motion.div
         className="hp-rules hp-stump"
         role="dialog"
         aria-label="Regeln"
-        initial={{ y: 24, scale: 0.95, opacity: 0 }}
-        animate={{ y: 0, scale: 1, opacity: 1 }}
-        exit={{ y: 12, scale: 0.97, opacity: 0, transition: { duration: 0.15 } }}
-        transition={{ duration: 0.3, ease: EASE_OUT }}
+        {...RULES_CARD}
         onClick={(e) => e.stopPropagation()}
       >
         <div className="relative z-[1] max-h-[calc(100dvh_-_100px)] overflow-auto p-[26px_28px_20px] [border:11px_solid_transparent] rounded-[46px] [background:var(--hp-rings)_padding-box,_var(--hp-barkface)_border-box] [box-shadow:inset_0_0_0_4px_#eab676,_inset_0_0_0_6px_#b8743c,_inset_0_0_34px_12px_rgba(160,_90,_30,_0.14)] [color:#4a2611]">
