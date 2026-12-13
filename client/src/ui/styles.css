@@ -3224,7 +3224,7 @@
   --gold: #e0ae3a;
   --gold-hi: #f7d98a;
 }
-.sg-game :is(.sg-players, .sg-turn, .sg-dock, .sg-dock-tabs, .sg-order, .sg-hand, .sg-limit, .sg-free-guide__show, .sg-hand-btn, .sg-rail-tab) {
+.sg-game :is(.sg-players, .sg-turn, .sg-dock, .sg-dock-tabs, .sg-order, .sg-hand, .sg-limit, .sg-free-guide__show, .sg-hand-btn, .sg-rail-tab, .sg-rail) {
   border: 2px solid var(--gold);
   background:
     repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.02) 0 2px, transparent 2px 36px),
