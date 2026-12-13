@@ -1098,22 +1098,6 @@
       [border:2px_dashed_color-mix(in_srgb,_var(--pc)_55%,_transparent)]
       [box-shadow:none];
   }
-  .hp-status {
-    @apply flex
-      pointer-events-none
-      items-center
-      gap-[8px]
-      max-w-[100%]
-      p-[8px_16px_8px_8px]
-      rounded-[999px]
-      [background:var(--hp-paper)]
-      [color:var(--hp-ink)]
-      [font:700_14px/1.3_system-ui,_sans-serif]
-      [box-shadow:var(--hp-shadow)]
-      [border:2px_solid_color-mix(in_srgb,_var(--pc)_45%,_transparent)]
-      data-[mine]:[border-color:var(--pc)];
-  }
-
   .hp-card {
     @apply w-[74px]
       rounded-[8px]
@@ -1156,40 +1140,12 @@
       text-[13px];
   }
 
-  .hp-pick {
-    @apply flex
-      gap-[8px]
-      flex-wrap
-      justify-center;
-  }
-
-  .hp-pick__btn {
-    @apply grid
-      [grid-template-columns:auto_auto]
-      items-center
-      gap-[0_8px]
-      p-[8px_14px_8px_8px]
-      rounded-[16px]
-      [border:2px_solid_var(--pc)]
-      [background:var(--hp-paper)]
-      [color:var(--hp-ink)]
-      [font:700_13px/1.2_system-ui,_sans-serif]
-      [box-shadow:var(--hp-shadow)]
-      cursor-pointer
-      [transition:transform_0.16s_cubic-bezier(0.23,_1,_0.32,_1)]
-      hover:[transform:translateY(-2px)]
-      data-[danger]:[border-color:#e0574a]
-      data-[danger]:[background:#fff1ec];
-  }
-
   .hp-pill--acorn {
-    @apply [background:radial-gradient(120%_140%_at_30%_0%,_#ffe39a,_#e8b43a_55%,_#c98a1f)]
-      [color:#4a2a08]
-      [border:2px_solid_#9a6414]
-      [box-shadow:inset_0_1px_0_rgba(255,_250,_220,_0.7),_0_4px_0_#8a5610,_0_0_26px_-4px_rgba(255,_200,_80,_0.75)]
-      [animation:hp-acorn-glow_1.9s_ease-in-out_infinite]
-      active:enabled:[box-shadow:0_1px_0_#8a5610]
-      motion-reduce:[animation:none];
+    @apply [background:repeating-radial-gradient(circle_at_50%_50%,_transparent_0_9px,_rgba(255,_255,_255,_0.08)_9px_11px),_linear-gradient(180deg,_#a85a2a,_#7a3c19)]
+      [color:#fff3dc]
+      [border:2px_solid_#4c240e]
+      [box-shadow:inset_0_1px_0_rgba(255,_220,_180,_0.45),_0_5px_0_#4c240e,_0_14px_26px_-14px_rgba(60,_28,_8,_0.9)]
+      active:enabled:[box-shadow:0_1px_0_#4c240e];
   }
 
   .hp-over-veil {

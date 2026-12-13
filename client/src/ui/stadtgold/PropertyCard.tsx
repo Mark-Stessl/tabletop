@@ -51,7 +51,7 @@ export function PropertyCard({ ctx, space, onClose }: Props) {
             {spaceName(board, space, lang)}
           </h2>
         </div>
-        <button type="button" className="group grid [place-items:center] flex-none size-[36px] p-[0] rounded-full cursor-pointer [border:2px_solid_#e0ae3a] [background:linear-gradient(180deg,_#24365a,_#13203a)] [color:#f7d98a] [box-shadow:0_3px_0_#0b1426] [transition:transform_160ms_cubic-bezier(0.23,_1,_0.32,_1),_box-shadow_160ms] hover:[background:linear-gradient(180deg,_#2c4170,_#172848)] active:[transform:translateY(2px)_scale(0.95)] active:[box-shadow:0_1px_0_#0b1426]" onClick={onClose} aria-label="Karte schließen">
+        <button type="button" className="icon-btn" onClick={onClose} aria-label="Karte schließen">
           <XIcon />
         </button>
       </header>
