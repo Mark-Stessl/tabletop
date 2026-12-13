@@ -23,7 +23,6 @@ export function PropertyCard({ ctx, space, onClose }: Props) {
   const mortgaged = !!game.mortgaged[space];
   const ownerP = owner ? game.players.find((p) => p.id === owner) : null;
   const color = spaceColor(board, space);
-  const otherName = lang === 'de' ? sp.name.en : sp.name.de;
 
   const doIt = (draft: stadtgold.ActionDraft) => {
     play('click');
@@ -51,7 +50,6 @@ export function PropertyCard({ ctx, space, onClose }: Props) {
           <h2 id="sg-card-title" className="m-[0] [font-family:var(--font-display)] text-[25px] font-[700] [line-height:1.15] [color:#fff8ec] [text-shadow:0_1px_2px_rgba(0,_0,_0,_0.35)]">
             {spaceName(board, space, lang)}
           </h2>
-          {otherName !== sp.name[lang] && <span className="text-[13px] [color:rgba(255,_248,_236,_0.8)]">{otherName}</span>}
         </div>
         <button type="button" className="group grid [place-items:center] flex-none size-[36px] p-[0] rounded-full cursor-pointer [border:2px_solid_#e0ae3a] [background:linear-gradient(180deg,_#24365a,_#13203a)] [color:#f7d98a] [box-shadow:0_3px_0_#0b1426] [transition:transform_160ms_cubic-bezier(0.23,_1,_0.32,_1),_box-shadow_160ms] hover:[background:linear-gradient(180deg,_#2c4170,_#172848)] active:[transform:translateY(2px)_scale(0.95)] active:[box-shadow:0_1px_0_#0b1426]" onClick={onClose} aria-label="Karte schließen">
           <XIcon />
@@ -250,7 +248,9 @@ function describeSpecial(sp: stadtgold.Space, game: stadtgold.State): string {
   const o = game.settings.official;
   switch (sp.kind) {
     case 'go':
-      return `Wer über Start zieht oder hier landet, bekommt ${money(o.goSalary)}.`;
+      return game.settings.house.doubleGoOnLanding
+        ? `Wer über Start zieht, bekommt ${money(o.goSalary)}. Wer genau hier landet, bekommt ${money(o.goSalary * 2)}.`
+        : `Wer über Start zieht oder hier landet, bekommt ${money(o.goSalary)}.`;
     case 'chance':
       return 'Hier wird eine Zufall-Karte gezogen.';
     case 'community':
@@ -260,7 +260,9 @@ function describeSpecial(sp: stadtgold.Space, game: stadtgold.State): string {
     case 'jail':
       return `Nur zu Besuch – oder eingesperrt. Raus kommt man mit ${money(o.jailFine)}, einer Freikarte oder einem Pasch (höchstens ${o.maxJailTurns} Versuche).`;
     case 'freeParking':
-      return game.settings.house.freeParkingJackpot ? `Rastplatz: Wer hier hält, bekommt den Topf – gerade ${money(game.pot)}.` : 'Rastplatz: Hier passiert nichts. Kurz durchatmen.';
+      return game.settings.house.freeParkingJackpot
+        ? `Wer hier landet, bekommt den Topf (gerade ${money(game.pot)}) und dazu eine Überraschung vom Würstelstand.`
+        : 'Am Würstelstand wartet eine Überraschung: Du bekommst Geld oder musst etwas zahlen.';
     case 'goToJail':
       return 'Ab in den Turm! Direkt, ohne über Start zu ziehen.';
     default:
