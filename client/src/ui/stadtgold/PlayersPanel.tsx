@@ -39,7 +39,7 @@ export function PlayersPanel({ ctx, roomCode, onSelect, onRules }: Props) {
         <span className="sg-players__count ml-[auto] text-faint">{game.players.filter((p) => !p.eliminated).length} im Spiel</span>
         <Chevron open={open} />
       </button>
-      <ul id="sg-players-list" className="sg-players__list [list-style:none] m-[0] p-[0] grid gap-[2px] max-h-[calc(100dvh_-_240px)] [overflow-y:auto] [scrollbar-width:thin] max-[640px]:flex max-[640px]:max-h-[none] max-[640px]:[overflow-x:auto] max-[640px]:[overflow-y:hidden] max-[640px]:[scrollbar-width:none] max-[640px]:gap-[4px]">
+      <ul id="sg-players-list" className="sg-players__list [list-style:none] m-[0] p-[0] grid gap-[2px] max-h-[calc(100dvh_-_240px)] [overflow-y:auto] [scrollbar-width:thin] min-[641px]:max-h-none min-[641px]:[overflow:visible] max-[640px]:flex max-[640px]:max-h-[none] max-[640px]:[overflow-x:auto] max-[640px]:[overflow-y:hidden] max-[640px]:[scrollbar-width:none] max-[640px]:gap-[4px]">
         {game.players.map((p) => {
           const seat = seats.find((s) => s.id === p.id);
           const active = !over && p.id === game.current;
@@ -62,7 +62,7 @@ export function PlayersPanel({ ctx, roomCode, onSelect, onRules }: Props) {
                   {p.name}
                 </span>
                 {p.inJail && !p.eliminated && (
-                  <span className="sg-badge sg-badge--jail" title="Im Turm">
+                  <span className="sg-badge sg-badge--jail">
                     Turm
                   </span>
                 )}
@@ -108,7 +108,7 @@ function CashDelta({ cash }: { cash: number }) {
       {delta && (
         <motion.span
           key={delta.at}
-          className={`pointer-events-none absolute right-[0] top-[-10px] z-[2] rounded-[999px] p-[1px_7px] text-[11.5px] font-[800] whitespace-nowrap [color:#fff] ${delta.n > 0 ? '[background:#2f9e4c]' : '[background:#c8463b]'}`}
+          className={`pointer-events-none absolute right-[-4px] top-[-14px] z-[40] rounded-[999px] p-[2px_9px] text-[13px] [box-shadow:0_2px_8px_rgba(0,_0,_0,_0.5)] font-[800] whitespace-nowrap [color:#fff] ${delta.n > 0 ? '[background:#2f9e4c]' : '[background:#c8463b]'}`}
           initial={{ opacity: 0, y: 8, scale: 0.7 }}
           animate={{ opacity: 1, y: -4, scale: 1 }}
           exit={{ opacity: 0, y: -16 }}

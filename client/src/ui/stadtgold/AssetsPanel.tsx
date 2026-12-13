@@ -66,7 +66,7 @@ export function AssetsPanel({ ctx, playerId, onPickPlayer }: Props) {
         </div>
         <div>
           <span className="eyebrow">{mine ? 'Deine Gebäude übrig' : 'Gebäude übrig'}</span>
-          <span className="sg-assets__worth" title="Jeder Spieler hat einen eigenen Vorrat an Häusern und Hotels">
+          <span className="sg-assets__worth">
             Häuser {supply.houses}/{houseSupply} · Hotels {supply.hotels}/{hotelSupply}
           </span>
         </div>
@@ -166,7 +166,6 @@ function AuctionButton({ name, disabled, onConfirm }: { name: string; disabled: 
         onConfirm();
       }}
       aria-label={armed ? `${name} wirklich versteigern? Nochmal tippen` : `${name} versteigern: die anderen bieten, das Höchstgebot geht an dich`}
-      title={armed ? 'Nochmal tippen zum Versteigern' : 'Versteigern: die anderen bieten, das Höchstgebot geht an dich'}
     >
       {armed ? 'Sicher?' : 'Versteigern'}
     </button>

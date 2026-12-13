@@ -13,7 +13,7 @@ import { groupKey, groupLabel, groupOrder, spaceColor, spaceName } from './sg';
 
 const KEY = 'sg-streets-rail';
 
-export function StreetsRail({ ctx, selected = null }: { ctx: SgCtx; selected?: number | null }) {
+export function StreetsRail({ ctx, selected = null, onFold }: { ctx: SgCtx; selected?: number | null; onFold?: () => void }) {
   const [open, setOpen] = useState(() => {
     try {
       // on a phone the list is a sheet over the turn panel: it starts closed
@@ -26,6 +26,8 @@ export function StreetsRail({ ctx, selected = null }: { ctx: SgCtx; selected?: n
   const toggle = (v: boolean) => {
     play('click');
     setOpen(v);
+    // folding the drawer away puts the opened card away with it
+    if (!v) onFold?.();
     try {
       localStorage.setItem(KEY, v ? '1' : '0');
     } catch {

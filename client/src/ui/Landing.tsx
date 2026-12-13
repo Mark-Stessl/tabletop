@@ -205,7 +205,7 @@ export function Landing({
                   <button className="btn btn--primary btn--sm" onClick={onResume} disabled={pending}>
                     Weiterspielen
                   </button>
-                  <button className="icon-btn" onClick={onDismissResume} aria-label="Hinweis ausblenden" title="Ausblenden">
+                  <button className="icon-btn" onClick={onDismissResume} aria-label="Hinweis ausblenden">
                     <XIcon />
                   </button>
                 </div>
@@ -248,7 +248,7 @@ export function Landing({
               <button className="btn btn--primary btn--sm" onClick={onResume} disabled={pending}>
                 Weiterspielen
               </button>
-              <button className="icon-btn" onClick={onDismissResume} aria-label="Hinweis ausblenden" title="Ausblenden">
+              <button className="icon-btn" onClick={onDismissResume} aria-label="Hinweis ausblenden">
                 <XIcon />
               </button>
             </motion.div>

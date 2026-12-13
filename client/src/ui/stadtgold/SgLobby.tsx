@@ -164,7 +164,7 @@ export function SgLobby({ room, seats, settings, playerId, isHost, hostTab, onPi
                 </motion.span>
               ))}
             </div>
-            <button className="sgl__btn" onClick={copyLink} title="Einladungslink kopieren">
+            <button className="sgl__btn" onClick={copyLink}>
               <span className="relative inline-grid size-[15px] [place-items:center]">
                 <AnimatePresence initial={false} mode="popLayout">
                   <motion.span

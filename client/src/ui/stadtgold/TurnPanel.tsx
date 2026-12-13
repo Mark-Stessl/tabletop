@@ -126,6 +126,8 @@ export function TurnPanel({ ctx, dice, rolling, turnLeft, onOpenAssets, onRoll, 
   const buySpace = game.pendingBuy !== null ? ownable(board, game.pendingBuy) : null;
 
   // the one main action (roll / end turn) is a big full-width button at the foot of the card: same spot every turn
+  // buying is the big decision: larger words and buttons
+  const buying = myTurn && game.phase === 'awaitBuyDecision' && !!buySpace && settled;
   const bigAction = myTurn && game.phase === 'orderRoll' ? (
     <Btn big primary disabled={rollDisabled} onClick={pressRoll}>
       Um den Start würfeln
@@ -164,7 +166,7 @@ export function TurnPanel({ ctx, dice, rolling, turnLeft, onOpenAssets, onRoll, 
           <AnimatePresence mode="popLayout" initial={false}>
             <motion.span
               key={status}
-              className="sg-turn__status"
+              className={`sg-turn__status ${buying ? '!text-[27px] !leading-[1.25]' : ''}`}
               initial={{ opacity: 0, y: 8, filter: 'blur(3px)' }}
               animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
               exit={{ opacity: 0, y: -6, filter: 'blur(3px)', transition: { duration: 0.28, ease: EASE_OUT } }}
@@ -173,7 +175,7 @@ export function TurnPanel({ ctx, dice, rolling, turnLeft, onOpenAssets, onRoll, 
               {status}
             </motion.span>
           </AnimatePresence>
-          {sub && <span className="sg-turn__sub text-[12.5px] text-muted">{sub}</span>}
+          {sub && <span className={`sg-turn__sub ${buying ? 'text-[17px] font-[700] [color:#f7d98a]' : 'text-[12.5px] text-muted'}`}>{sub}</span>}
         </div>
         <DicePair dice={dice?.dice ?? null} rolling={rolling} />
         {turnLeft !== null && (
@@ -184,7 +186,7 @@ export function TurnPanel({ ctx, dice, rolling, turnLeft, onOpenAssets, onRoll, 
       </div>
 
       {myTurn && !bigAction && (
-        <div className="flex flex-wrap gap-[8px] relative">
+        <div className={`flex flex-wrap gap-[8px] relative ${buying ? 'gap-[10px] [&_.sg-turn__btn]:![--btn-h:52px] [&_.sg-turn__btn]:text-[17px] [&_.btn--primary]:![--btn-h:62px] [&_.btn--primary]:!text-[21px]' : ''}`}>
           {game.phase === 'jailDecision' && (
             <>
               <Btn primary disabled={rollDisabled} onClick={pressRoll}>
@@ -204,7 +206,7 @@ export function TurnPanel({ ctx, dice, rolling, turnLeft, onOpenAssets, onRoll, 
 
           {game.phase === 'awaitBuyDecision' && buySpace && settled && (
             <>
-              <Btn primary disabled={busy || !has('buy')} onClick={() => press({ type: 'buy' })}>
+              <Btn big primary disabled={busy || !has('buy')} onClick={() => press({ type: 'buy' })}>
                 Kaufen · {money(buySpace.price)}
                 <Kbd>Enter</Kbd>
               </Btn>
@@ -354,7 +356,7 @@ function DicePair({ dice, rolling }: { dice: [number, number] | null; rolling: b
 /** subtle keyboard-shortcut hint inside a button (hidden on touch screens) */
 function Kbd({ children }: { children: ReactNode }) {
   return (
-    <kbd className="sg-kbd ml-[8px] p-[1px_5px] rounded-[4px] [border:1px_solid_currentColor] [font:600_10px/1.3_var(--font-mono)] opacity-[0.45] [vertical-align:1px] [@media_(hover:_none)]:hidden" aria-hidden>
+    <kbd className="sg-kbd ml-[6px] inline-block [@media_(hover:_none)]:hidden" aria-hidden>
       {children}
     </kbd>
   );
