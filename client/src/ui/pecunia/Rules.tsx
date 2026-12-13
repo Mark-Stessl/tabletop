@@ -41,7 +41,7 @@ export function Rules() {
             </p>
             <ol>
               {[
-                'Entferne bei jedem sitzenden Gast einen roten Marker.',
+                'Zu Beginn deines Zugs wird bei jedem sitzenden Gast automatisch ein roter Marker entfernt.',
                 'Gäste ohne Marker zahlen automatisch und verlassen ihre Plätze.',
                 'Setze den ersten Wartenden auf einen freien, erlaubten Platz. Wiederhole das, solange es geht.',
                 'Ziehe eine Aktionskarte. Damit endet dein Zug.',
@@ -131,7 +131,7 @@ export function Rules() {
             </p>
 
             <aside>
-              Ein Klick auf „Rundenmarker entfernen“ erledigt die ersten beiden Schritte. Wenn niemand Platz
+              Die ersten beiden Schritte laufen zu Beginn deines Zugs automatisch ab. Wenn niemand Platz
               nehmen kann, kannst du noch Aktionskarten spielen. Erst „Karte ziehen &amp; Zug beenden“ gibt
               den Zug weiter.
             </aside>
@@ -218,10 +218,8 @@ export function Rules() {
               den Aktionskarten gibt an, wie oft die jeweilige Karte im Spiel vorhanden ist.
             </p>
             <p>
-              Das Ausspielen von Aktionskarten darf nur im eigenen Zug erfolgen. Der Zugspieler entscheidet,
-              wie viele Aktionskarten er ausspielt und zu welchem Zeitpunkt in seinem Zug. So könnte er etwa
-              eine Aktionskarte ausspielen, dann seinen eigentlichen Spielzug beginnen (Rundenmarker
-              entfernen), 2 weitere Aktionskarten ausspielen, seinen eigentlichen Spielzug fortsetzen, usw.
+              Nach dem automatischen Zugbeginn kannst du beliebig viele Aktionskarten spielen, auch zwischen
+              zwei Platzierungen. Erst wenn du eine Karte ziehst, endet dein Zug.
             </p>
             <p>
               Ausgespielte Aktionskarten werden in einem offenen Ablagestapel gesammelt. Ist der

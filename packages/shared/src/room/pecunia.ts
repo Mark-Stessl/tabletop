@@ -1,6 +1,6 @@
 import { FB_SEAT_COLORS as COLORS, type FbSeat } from '../protocol';
 import { lobbyState } from './mensch';
-import { applyAction, botAction, createGame, viewFor, type State, type Action } from '../pecunia';
+import { applyAction, botAction, turnStart, createGame, viewFor, type State, type Action } from '../pecunia';
 import type { Rng } from '../stadtgold/rng';
 import type { GameState } from '../mensch/types';
 import { DELAYS, RequestError, cryptoRng, isObject, type GameModule, type Host, type RoomBase, type RoomSnapshot, type TimerHandle } from './shared';
@@ -11,7 +11,7 @@ export interface PnRoom extends RoomBase {
   /** null in the lobby */
   match: State | null;
   rng: Rng;
-  /** pending bot / takeover move, keyed by seq */
+  /** pending turn start / bot / takeover move, keyed by seq */
   actTimer: TimerHandle | null;
   actKey: string | null;
   /** host clock until which the table is still animating the last events (bots wait for it) */
@@ -50,6 +50,7 @@ export class PecuniaModule implements GameModule<PnRoom> {
       case 'pnAction': {
         const m = room.match;
         if (!m || m.phase === 'gameOver') throw new RequestError('BAD_REQUEST', 'Das Spiel läuft nicht.');
+        if (turnStart(m)) throw new RequestError('ILLEGAL_MOVE', 'Der Zug beginnt automatisch.');
         const r = applyAction(m, playerId, cleanAction(msg.action), room.rng);
         if (!r) throw new RequestError('ILLEGAL_MOVE', 'Dieser Zug ist nicht möglich.');
         this.commitResult(room, r);
@@ -227,7 +228,8 @@ export class PecuniaModule implements GameModule<PnRoom> {
     if (!m || m.phase === 'gameOver' || room.conns.size === 0) return this.clearTimer(room);
     const cur = m.players[m.current]!;
     const seat = room.seats.find((s) => s.id === cur.id);
-    const delay = seat?.isBot ? DELAYS.orBot + Math.max(0, room.busyUntil - this.host.now()) : seat && !seat.connected ? DELAYS.takeover : null;
+    const automatic = turnStart(m);
+    const delay = automatic ? automatic.delay : seat?.isBot ? DELAYS.orBot + Math.max(0, room.busyUntil - this.host.now()) : seat && !seat.connected ? DELAYS.takeover : null;
     const key = delay === null ? null : `${m.seq}:${cur.id}`;
     if (key === room.actKey) return;
     this.clearTimer(room);
@@ -238,7 +240,7 @@ export class PecuniaModule implements GameModule<PnRoom> {
       room.actKey = null;
       const now = room.match;
       if (!this.host.isLive(room) || !now || `${now.seq}:${now.players[now.current]!.id}` !== key) return;
-      const a = botAction(now);
+      const a = automatic?.action ?? botAction(now);
       if (!a) return;
       const r = applyAction(now, cur.id, a, room.rng);
       if (!r) return;

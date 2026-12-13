@@ -152,14 +152,17 @@ describe('Pecunia', () => {
     expect(out.players[game.current].coins).toBe(7);
     expect(out.players[game.current].seats).toEqual([[], [], []]);
   });
-  it.each(Object.keys(tricks) as Trick[])('can play %s before the first tick', (k) => {
+  it.each(Object.keys(tricks) as Trick[])('can play %s after the automatic tick', (k) => {
     const { game, p, rng } = setup();
     p.hand = [k];
     p.coins = 1;
-    const c = viewFor(game, p.id).choices.find((a) => a.card === k)!;
-    const next = applyAction(game, p.id, { key: c.key, seq: game.seq }, rng)!;
+    for (const g of p.seats.flat()) g.left = 2;
+    expect(viewFor(game, p.id).choices).toEqual([]);
+    const ready = applyAction(game, p.id, botAction(game)!, rng)!;
+    const c = viewFor(ready, p.id).choices.find((a) => a.card === k)!;
+    const next = applyAction(ready, p.id, { key: c.key, seq: ready.seq }, rng)!;
     expect(next.discard.at(-1)).toBe(k);
-    expect(next.phase).toBe('tick');
+    expect(next.phase).toBe('seat');
   });
   it.each([2, 3, 4, 5, 6])(
     'finishes 20 seeded games with %i players',

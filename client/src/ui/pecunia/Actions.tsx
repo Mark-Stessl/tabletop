@@ -99,6 +99,7 @@ export function Hand({
         {game.hand.map((k, i) => (
           <button
             key={i}
+            disabled={mine && (game.phase === 'tick' || game.phase === 'pay')}
             aria-pressed={card === k && i === from.i}
             data-lifted={preview === k && from.i === i}
             data-dealt={

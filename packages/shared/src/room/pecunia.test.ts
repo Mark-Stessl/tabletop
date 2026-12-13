@@ -94,6 +94,45 @@ describe('Pecunia rooms', () => {
     env.mgr.importRoom(snapshot);
     expect(env.match()).toEqual(snapshot.pn!.game);
   });
+  it('automatically settles exactly once after setup and each draw, never auto-draws for humans', () => {
+    env = new Env();
+    env.send('c1', { t: 'create', name: 'Mark', game: 'pecunia' });
+    env.send('c2', { t: 'join', code: env.code(), name: 'Ida' });
+    env.send('c1', { t: 'start' });
+    function play() {
+      const c = env.match().current ? 'c2' : 'c1',
+        v = env.last(c).game!;
+      const command = v.choices.find((a) => !a.card)!;
+      env.send(c, { t: 'pnAction', action: { key: command.key, seq: v.seq } });
+    }
+    for (let i = 0; i < 32 && env.match().phase !== 'tick'; i++) play();
+    for (let round = 0; round < 2; round++) {
+      const before = env.match(),
+        id = before.current;
+      expect(before.phase).toBe('tick');
+      expect(env.last(id ? 'c2' : 'c1').game!.choices).toEqual([]);
+      env.advance(5000);
+      const ready = env.match();
+      expect(ready.seq).toBe(before.seq + 1);
+      expect(ready.current).toBe(id);
+      expect(ready.phase).toBe('seat');
+      expect(ready.deck).toEqual(before.deck);
+      expect(ready.players[id].seats.flat().map((g) => g.left)).toEqual(
+        before.players[id].seats
+          .flat()
+          .map((g) => g.left - 1)
+          .filter((n) => n > 0),
+      );
+      for (let i = 0; i < 8 && env.match().phase === 'seat'; i++) {
+        const seq = env.match().seq;
+        env.advance(5000);
+        expect(env.match().seq).toBe(seq);
+        play();
+      }
+      expect(env.match().event).toBe('draw');
+      expect(env.match().current).not.toBe(id);
+    }
+  });
   it('can fill all six seats but refuses a seventh', () => {
     env = new Env();
     env.send('c1', { t: 'create', name: 'Mark', game: 'pecunia' });

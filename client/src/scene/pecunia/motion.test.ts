@@ -80,7 +80,7 @@ describe('Pecunia table transitions', () => {
   for (const kind of ['front', 'back', 'swap'] as const)
     it('moves ' + kind + ' from the original queue, never from a deck', () => {
       const { game, p, rng } = fixture();
-      game.phase = 'tick';
+      game.phase = 'seat';
       p.queue = p.seats.flat();
       p.seats = [[], [], []];
       p.hand = [kind];

@@ -81,8 +81,7 @@ export function PecuniaScreen({
   const options = g?.choices.filter((o) => o.card === card && ids.every((v, i) => v === o.targets[i])) ?? [];
   const high = Array.from(new Set(options.map((o) => o.targets[ids.length]).filter(Boolean)));
   const main = options.find((o) => !o.targets.length);
-  const leaving = cur?.seats.flat().filter((a) => !a.left) ?? [];
-  const amount = leaving.length ? leaving.reduce((sum, a) => sum + a.fee, cur?.tips ?? 0) : 0;
+  const automatic = g?.phase === 'tick' || g?.phase === 'pay';
   const setup = g?.phase === 'setup';
   const firstGuest =
     card === 'swap' && ids.length
@@ -131,11 +130,7 @@ export function PecuniaScreen({
         : cur.queue.length === 2
           ? 'Wähle eine deiner beiden Startkarten.'
           : 'Wähle die zweite Startkarte.';
-    if (g.phase === 'tick') return 'Gäste ohne Marker zahlen automatisch.';
-    if (g.phase === 'pay')
-      return amount
-        ? leaving.length + (leaving.length === 1 ? ' Gast zahlt.' : ' Gäste zahlen.')
-        : 'Noch kein Gast ist fertig.';
+    if (automatic) return 'Marker werden entfernt und Sesterzen kassiert …';
     if (ids.length) return 'Wähle einen goldenen Platz.';
     if (high.length)
       return main
@@ -145,14 +140,7 @@ export function PecuniaScreen({
       ? 'Kein passender Platz. Aktion spielen oder Karte ziehen.'
       : 'Alle Plätze belegt. Aktion spielen oder Karte ziehen.';
   };
-  const buttonText =
-    main?.key === 'pay'
-      ? amount
-        ? amount + ' HS kassieren'
-        : 'Weiter zur Platzwahl'
-      : main?.key === 'draw'
-        ? 'Karte ziehen & Zug beenden'
-        : main?.label;
+  const buttonText = main?.key === 'draw' ? 'Karte ziehen & Zug beenden' : main?.label;
   const home = () => {
     setTop(false);
     setWatch(null);
@@ -491,7 +479,7 @@ export function PecuniaScreen({
                 )}
                 {main && (
                   <button className="pn-gold" onClick={() => move(main.key)}>
-                    <Mark name={main.key === 'tick' ? 'time' : main.key === 'pay' ? 'coin' : 'cards'} />
+                    <Mark name="cards" />
                     {buttonText}
                     <span aria-hidden="true">›</span>
                   </button>

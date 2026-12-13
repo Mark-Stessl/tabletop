@@ -230,6 +230,7 @@ function options(s: State) {
       }
       s.phase = p.coins >= s.target ? 'gameOver' : 'seat';
     });
+    return ops;
   }
   if (s.phase === 'seat') {
     let must = false;
@@ -311,6 +312,12 @@ function options(s: State) {
   }
   return ops;
 }
+// Wait for the opening deal or the previous player's draw to land. Only the
+// host advances this phase, once per sequence, including restored matches.
+export function turnStart(s: State) {
+  if (s.phase !== 'tick' && s.phase !== 'pay') return null;
+  return { action: { seq: s.seq, key: s.phase }, delay: s.event === 'setup' ? 1350 : 550 };
+}
 export function viewFor(s: State, id: string): View {
   const { current, phase, seq, target, log, event } = s;
   return {
@@ -323,7 +330,8 @@ export function viewFor(s: State, id: string): View {
     event,
     players: s.players.map(({ hand, ...p }) => ({ ...p, cards: hand.length })),
     hand: s.players.find((p) => p.id === id)?.hand ?? [],
-    choices: s.players[current].id === id ? [...options(s).values()].map((o) => o.choice) : [],
+    choices:
+      !turnStart(s) && s.players[current].id === id ? [...options(s).values()].map((o) => o.choice) : [],
     lastGuest: s.used.at(-1),
     lastCard: s.discard.at(-1),
     remaining: [s.supply.length, s.deck.length],
@@ -341,6 +349,8 @@ export function applyAction(state: State, id: string, a: Action, rng: Rng) {
   return s;
 }
 export function botAction(s: State): Action | null {
+  const automatic = turnStart(s);
+  if (automatic) return automatic.action;
   if (s.phase === 'roll' || s.phase === 'setup') return { seq: s.seq, key: options(s).keys().next().value! };
   const choices = [...options(s).values()].map((o) => o.choice),
     p = s.players[s.current];
@@ -353,8 +363,7 @@ export function botAction(s: State): Action | null {
     .find(
       (c) =>
         c.card &&
-        (['tip', 'villa', 'fish', 'rumor', 'bribe'].includes(c.card) ||
-          (['tick', 'pay'].includes(s.phase) && ['haste', 'clean'].includes(c.card))),
+        (['tip', 'villa', 'fish', 'rumor', 'bribe'].includes(c.card) || ['haste', 'clean'].includes(c.card)),
     );
   const best = choices
     .filter((c) => c.key.startsWith('seat/'))
