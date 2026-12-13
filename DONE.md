@@ -12,6 +12,7 @@ which mistakes happened, why, and how they were fixed. Open work stays in GOALS.
 - Patch notes with a script (`scripts/patchlog.mjs`, every line marked Fix / Neu / Überarbeitung) and GOALS.md; the script also lists the open goals a change may have finished (`scripts/goals.mjs`).
 - Tailwind v4: all screens moved over step by step (v1.39.x), old CSS shrunk from ~13,600 to ~8,800 lines; new UI uses Tailwind utilities only.
 - In-game overhaul (v1.41–v1.49) for all five games: a clear turn display with the action button in one place, staged game-over screens with confetti, one turning close button everywhere.
+- Orakel look (v1.50): brass-and-stars plates and lobby, one score plate, cards dealt from the deck, the oracle's verdict after each round. Mistakes fixed: two turn displays at once (only the hanging plaque now), rules button misplaced twice (ask when a position is unclear), mixed star rules for bids.
 - Orakel: a star wheel shows who deals first; bigger hand cards that lean towards the mouse.
 
 **Mensch ärgere dich nicht**: wooden board in an attic; "Du bist dran" waits for the bot's piece and sits above the board.

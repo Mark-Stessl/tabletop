@@ -13,8 +13,6 @@ interface Props {
   mine: boolean;
   /** "Gleich bist du dran" while the table catches up */
   soon: boolean;
-  /** what to do now (my turn) */
-  hint: string;
   /** changes with every new turn of mine, so the big plaque swings in again */
   turnKey: string | null;
 }
@@ -37,7 +35,7 @@ const LINES = [
   [10, 0],
 ];
 
-export function OrTurnPlaque({ who, mine, soon, hint, turnKey }: Props) {
+export function OrTurnPlaque({ who, mine, soon, turnKey }: Props) {
   const [big, setBig] = useState(false);
   useEffect(() => {
     if (!turnKey) {
@@ -55,7 +53,7 @@ export function OrTurnPlaque({ who, mine, soon, hint, turnKey }: Props) {
   const key = mine ? 'mine' : soon ? 'soon' : (who?.id ?? 'none');
 
   return (
-    <div className="absolute top-[0] left-[50%] z-[14] [translate:-50%_0] grid [justify-items:center] pointer-events-none max-[760px]:[top:calc(var(--safe-t)_+_116px)] max-[760px]:left-[50%] max-[760px]:right-[auto] max-[760px]:[translate:-50%_0] max-[760px]:[justify-items:center] max-[760px]:[overflow:clip] max-[760px]:p-[0_30px_30px] max-[760px]:w-[max-content] max-[760px]:max-w-[100vw]" aria-live="polite">
+    <div className="absolute top-[0] left-[50%] z-[14] [translate:-50%_0] grid [justify-items:center] pointer-events-none max-[760px]:[top:calc(var(--safe-t)_+_198px)] max-[760px]:left-[50%] max-[760px]:right-[auto] max-[760px]:[translate:-50%_0] max-[760px]:[justify-items:center] max-[760px]:[overflow:clip] max-[760px]:p-[0_30px_30px] max-[760px]:w-[max-content] max-[760px]:max-w-[100vw]" aria-live="polite">
       <AnimatePresence mode="wait">
         {show && (
           <motion.div
@@ -100,13 +98,6 @@ export function OrTurnPlaque({ who, mine, soon, hint, turnKey }: Props) {
               <motion.span layout="position" className="or-plaque__text">
                 <small>{mine ? 'Dein Zug' : soon ? 'Gleich' : 'Am Zug'}</small>
                 <b>{mine ? 'Du bist dran' : soon ? 'bist du dran' : (who?.name ?? '')}</b>
-                <AnimatePresence initial={false}>
-                  {mine && big && (
-                    <motion.em key="hint" initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }} exit={{ opacity: 0, height: 0 }} transition={{ duration: 0.3 }}>
-                      {hint}
-                    </motion.em>
-                  )}
-                </AnimatePresence>
               </motion.span>
             </motion.div>
           </motion.div>

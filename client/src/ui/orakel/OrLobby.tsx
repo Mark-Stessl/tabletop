@@ -12,6 +12,7 @@ import { roomLink } from '../../net/session';
 import { play } from '../../audio/sound';
 import { BotIcon, CheckIcon, copyText, CrownIcon, DoorIcon, EASE_OUT, HostChip, LinkIcon, PlusIcon, XIcon } from '../common';
 import { OrakelOrb, SIGN_COLOR, SIGN_LABEL, SignIcon } from './OrIcons';
+import { BRASS, BRASS_BTN, CornerStars } from './brass';
 
 interface Props {
   room: RoomInfo;
@@ -95,7 +96,7 @@ export function OrLobby({ room, seats, playerId, isHost, hostTab, onAddBot, onRe
       <div className="fixed inset-0 z-[-1] overflow-hidden [background:radial-gradient(1px_1px_at_12%_18%,_#fff8,_transparent),_radial-gradient(1px_1px_at_72%_12%,_#fff9,_transparent),_radial-gradient(1.5px_1.5px_at_88%_46%,_#fffa,_transparent),_radial-gradient(1px_1px_at_33%_76%,_#fff7,_transparent),_radial-gradient(1.5px_1.5px_at_58%_88%,_#fff8,_transparent),_radial-gradient(1px_1px_at_6%_62%,_#fff6,_transparent),_radial-gradient(70%_55%_at_50%_110%,_rgba(150,_90,_220,_0.3),_transparent_70%),_radial-gradient(60%_45%_at_50%_30%,_rgba(58,_98,_200,_0.22),_transparent_70%),_linear-gradient(180deg,_#08091f,_#120c2c_55%,_#0b0a1f)]" aria-hidden>
         <span className="absolute [inset:-20%] [background:conic-gradient(from_0deg_at_50%_60%,_transparent_0_20%,_rgba(233,_199,_123,_0.08)_28%,_transparent_36%_60%,_rgba(120,_150,_255,_0.1)_70%,_transparent_80%)] [filter:blur(40px)] [animation:orl-aurora_40s_linear_infinite] motion-reduce:[animation:none]" />
       </div>
-      <div className="lobby__top">
+      <div className="lobby__top [&_:is(.btn,.host-chip)]:![border:1px_solid_#e9c77b] [&_:is(.btn,.host-chip)]:![background:radial-gradient(130%_130%_at_50%_0%,_#2c2364,_#100c29_72%)] [&_:is(.btn,.host-chip)]:![color:#f6dc98] [&_:is(.btn,.host-chip)]:![box-shadow:0_0_0_3px_#0c0a22,_0_0_0_4px_rgba(233,199,123,0.6),_0_12px_22px_-12px_#000] [&_.btn:hover]:![box-shadow:0_0_0_3px_#0c0a22,_0_0_0_4px_#f6dc98,_0_0_22px_0_rgba(246,220,152,0.7)]">
         <button className="btn btn--ghost btn--sm" onClick={onLeave}>
           <DoorIcon size={15} /> Zurück<span className="lobby__back-more"> zur Spieleauswahl</span>
         </button>
@@ -130,7 +131,8 @@ export function OrLobby({ room, seats, playerId, isHost, hostTab, onAddBot, onRe
             ))}
           </defs>
           <ellipse cx={CX} cy={CY + 14} rx={RX + 60} ry={RY + 50} fill="#000" opacity="0.45" />
-          <ellipse cx={CX} cy={CY} rx={RX + 56} ry={RY + 44} fill="url(#orl-wood)" stroke="#3b2a2a" strokeWidth="3" />
+          <ellipse cx={CX} cy={CY} rx={RX + 56} ry={RY + 44} fill="url(#orl-wood)" stroke="#e9c77b" strokeOpacity="0.75" strokeWidth="2.5" />
+          <ellipse cx={CX} cy={CY} rx={RX + 46} ry={RY + 35} fill="none" stroke="#e9c77b" strokeOpacity="0.35" strokeWidth="1.2" />
           <ellipse cx={CX} cy={CY} rx={RX - 70} ry={RY - 42} fill="none" stroke="#e0344f" strokeOpacity="0.75" strokeWidth="1.6" />
           <ellipse cx={CX} cy={CY} rx={RX - 86} ry={RY - 52} fill="none" stroke="#e0344f" strokeOpacity="0.5" strokeWidth="1.1" strokeDasharray="3 9" />
           {/* a twelve-pointed star line between the seats */}
@@ -207,7 +209,8 @@ export function OrLobby({ room, seats, playerId, isHost, hostTab, onAddBot, onRe
       </div>
 
       {/* ---- glass panel: code, link, bots, start ---- */}
-      <motion.section className="orl__panel" initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.35, duration: 0.45, ease: EASE_OUT }}>
+      <motion.section className={`orl__panel relative ${BRASS}`} initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.35, duration: 0.45, ease: EASE_OUT }}>
+        <CornerStars />
         <div className="orl__code-wrap">
           <p className="orl__label m-[0_0_8px] [color:rgba(214,_224,_255,_0.6)] [font:700_11px/1_var(--font-sans)] [letter-spacing:0.14em] uppercase">Raumcode</p>
           <div className="flex gap-[6px] p-[6px_4px_10px] [perspective:700px]" aria-label={`Raumcode ${room.code.split('').join(' ')}`}>
@@ -252,7 +255,7 @@ export function OrLobby({ room, seats, playerId, isHost, hostTab, onAddBot, onRe
             })}
           </div>
           <div className="flex gap-[8px]">
-            <button className="or-pill or-pill--small" onClick={copyLink}>
+            <button className={`or-pill or-pill--small !min-h-[34px] ${BRASS_BTN}`} onClick={copyLink}>
               <span className="relative inline-grid size-[13px] [place-items:center]">
                 <AnimatePresence initial={false} mode="popLayout">
                   <motion.span
@@ -270,7 +273,7 @@ export function OrLobby({ room, seats, playerId, isHost, hostTab, onAddBot, onRe
               {copied ? 'Kopiert' : 'Einladen'}
             </button>
             {isHost && !full && (
-              <button className="or-pill or-pill--small" onClick={onAddBot}>
+              <button className={`or-pill or-pill--small !min-h-[34px] ${BRASS_BTN}`} onClick={onAddBot}>
                 <PlusIcon size={13} /> Bot
               </button>
             )}
@@ -281,7 +284,7 @@ export function OrLobby({ room, seats, playerId, isHost, hostTab, onAddBot, onRe
           {isHost ? (
             <>
               <motion.button
-                className="or-pill or-pill--go relative overflow-hidden"
+                className="or-pill or-pill--go relative overflow-hidden [box-shadow:0_0_0_3px_#0c0a22,_0_0_0_4px_#f6dc98,_0_0_26px_-4px_rgba(246,220,152,0.8)]! disabled:[box-shadow:0_0_0_3px_#0c0a22,_0_0_0_4px_rgba(233,199,123,0.45)]!"
                 disabled={!canStart}
                 whileTap={canStart ? { scale: 0.96 } : undefined}
                 onClick={() => {

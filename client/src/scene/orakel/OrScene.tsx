@@ -36,6 +36,8 @@ export interface OrSceneProps {
   trumpCard: Card | null;
   trump: orakel.Suit | null;
   dealKey: number;
+  /** filled with the deck's place on screen (px), so the hand can be dealt from there */
+  deckAt?: { current: { x: number; y: number } | null };
   round: number;
   onReady?: () => void;
 }
@@ -72,6 +74,7 @@ export function OrScene(props: OrSceneProps) {
         <Table players={props.players} meIdx={props.meIdx} current={props.current} dealer={props.dealer} />
         <Chairs n={props.players.length} meIdx={props.meIdx} />
         <Deck players={props.players.length} round={props.round} trumpCard={props.trumpCard} dealKey={props.dealKey} />
+        {props.deckAt && <DeckProbe at={props.deckAt} />}
         <Hands players={props.players} meIdx={props.meIdx} dealKey={props.dealKey} />
         <Trick players={props.players} meIdx={props.meIdx} trick={props.trick} />
         {props.sweep && <Sweep key={props.sweep.key} players={props.players} meIdx={props.meIdx} sweep={props.sweep} />}
@@ -102,6 +105,17 @@ export function OrBoardPreview({ onReady, active = true }: { onReady?: () => voi
 }
 
 /** a phone held upright sees the table from higher up and further back */
+function DeckProbe({ at }: { at: { current: { x: number; y: number } | null } }) {
+  const { camera, gl } = useThree();
+  const p = useMemo(() => new THREE.Vector3(), []);
+  useFrame(() => {
+    p.copy(DECK_AT).project(camera);
+    const box = gl.domElement.getBoundingClientRect();
+    at.current = { x: box.left + ((p.x + 1) / 2) * box.width, y: box.top + ((1 - p.y) / 2) * box.height };
+  });
+  return null;
+}
+
 function CameraRig() {
   const { camera, size } = useThree();
   useEffect(() => {

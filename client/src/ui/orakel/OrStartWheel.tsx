@@ -15,9 +15,12 @@ export function OrStartWheel({ players, dealer }: { players: { id: string; name:
   }, []);
   const step = 360 / players.length;
   const color = (i: number) => SIGN_COLOR[players[i]!.sign] ?? '#e9c77b';
-  // segment i is centred on angle i * step; each one is split in two so neighbours stay apart
-  const slices = players.map((_, i) => `color-mix(in srgb, ${color(i)} ${i % 2 ? 22 : 34}%, #130f33) ${i * step}deg ${(i + 1) * step}deg`).join(', ');
+  // segment i is centred on angle i * step, with a gold bar where it ends
+  const slices = players.map((_, i) => `#f6dc98 ${i * step}deg ${i * step + 1.6}deg, color-mix(in srgb, ${color(i)} ${i % 2 ? 24 : 38}%, #130f33) ${i * step + 1.6}deg ${(i + 1) * step}deg`).join(', ');
   const winner = players[dealer]!;
+  // the winning segment's outline: a slice at the top, under the pointer
+  const at = (deg: number) => `${50 + 49 * Math.sin((deg * Math.PI) / 180)} ${50 - 49 * Math.cos((deg * Math.PI) / 180)}`;
+  const slice = `M50 50L${at(-step / 2)}A49 49 0 0 1 ${at(step / 2)}Z`;
 
   return (
     <motion.div
@@ -52,7 +55,12 @@ export function OrStartWheel({ players, dealer }: { players: { id: string; name:
             </span>
           ))}
         </motion.div>
-        <span className="absolute top-[-14px] left-[50%] ml-[-13px] w-[26px] h-[30px] [clip-path:polygon(0_0,_100%_0,_50%_100%)] [background:linear-gradient(180deg,_#fff0c4,_#c9963f)]" aria-hidden />
+        {done && (
+          <svg viewBox="0 0 100 100" className="absolute inset-0 overflow-visible pointer-events-none [filter:drop-shadow(0_0_6px_#f6dc98)]" aria-hidden>
+            <motion.path d={slice} fill="rgba(246,220,152,0.12)" stroke="#fff0c4" strokeWidth="2.2" strokeLinejoin="round" initial={{ pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ duration: 0.55, ease: 'easeOut' }} />
+          </svg>
+        )}
+        <span className="absolute top-[-18px] left-[50%] ml-[-17px] w-[34px] h-[40px] [filter:drop-shadow(0_3px_4px_#000)] [clip-path:polygon(0_0,_100%_0,_50%_100%)] [background:linear-gradient(180deg,_#fff0c4,_#c9963f)]" aria-hidden />
         <span className="absolute [inset:34%] grid [place-items:center] rounded-[50%] [background:#120d2c] [border:2px_solid_#e9c77b] [color:#f6dc98] text-[9cqw]" aria-hidden>
           ✦
         </span>
