@@ -7,7 +7,7 @@
 - **Neu** · Von weit hinten nimmt der Hase den Tunnel zum Start
 - **Überarbeitung** · Sprünge über Hasen und Löcher sind kurz und natürlich
 - **Überarbeitung** · Größere Zug-Tafel, Eichel-Knopf im Rindenbraun mit Holzringen
-- **Fix** · Die gezogene Karte ist nicht mehr dunkel, und kein Hase läuft durch die wartenden Hasen
+- **Fix** · Die gezogene Karte ist nicht mehr dunkel, und kein Hase läuft durch die wartenden Hasen; der Ziel-Ring verschwindet nicht mehr in den Stufen
 
 ## `v1.45.0` · 2026-12-13 · Hoppelstumpf: Zug-Tafel und Endbildschirm
 

@@ -828,7 +828,7 @@ function Rabbit({
       m.scale.setScalar(1 + Math.sin(el * 6) * 0.08);
     }
   });
-  const markerMat = useMemo(() => new THREE.MeshBasicMaterial({ color: danger ? '#ff4d3d' : '#7dff9a', transparent: true, opacity: 0.9, toneMapped: false, depthWrite: false }), [danger]);
+  const markerMat = useMemo(() => new THREE.MeshBasicMaterial({ color: danger ? '#ff4d3d' : '#7dff9a', transparent: true, opacity: 0.9, toneMapped: false, depthWrite: false, depthTest: false }), [danger]);
   useEffect(() => () => markerMat.dispose(), [markerMat]);
   return (
     <group ref={g} visible={false}>
@@ -873,7 +873,7 @@ function Rabbit({
           <cylinderGeometry args={[0.022, 0.022, 0.06, 8]} />
         </mesh>
       </group>
-      <mesh ref={marker} geometry={markerGeo} material={markerMat} visible={false} raycast={() => null} />
+      <mesh ref={marker} geometry={markerGeo} material={markerMat} visible={false} renderOrder={10} raycast={() => null} />
       {movable && <MovableGlow accent={accent} />}
     </group>
   );
