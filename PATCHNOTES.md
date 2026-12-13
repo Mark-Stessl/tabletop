@@ -1,5 +1,11 @@
 # Patch notes
 
+## `v1.49.0` · 2026-12-13 · Orakel: Sternenrad und größere Karten
+
+- **Neu** · Zum Spielstart dreht sich ein Sternenrad und zeigt, wer zuerst gibt
+- **Überarbeitung** · Handkarten deutlich größer; beim Drüberfahren hebt sich die Karte und neigt sich zur Maus
+
+
 ## `v1.48.0` · 2026-12-13 · Orakel: Endbildschirm
 
 - **Überarbeitung** · Endbildschirm deckt die Plätze vom letzten zum ersten auf, mit Konfetti

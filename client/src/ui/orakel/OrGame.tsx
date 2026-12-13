@@ -15,6 +15,7 @@ import { GameLoading, SceneBoundary, useSceneReady } from '../LazyScene';
 import { useOrTable } from './useOrTable';
 import { OrCard, OrCardBack, cardLabel } from './OrCard';
 import { OrTurnPlaque } from './OrTurnPlaque';
+import { OrStartWheel } from './OrStartWheel';
 import { FbConfetti } from '../farbblitz/FbConfetti';
 import { OrakelOrb, SIGN_COLOR, SignIcon, SUIT_COLOR, SUIT_LABEL, SuitIcon, type OrSuit } from './OrIcons';
 
@@ -59,7 +60,19 @@ export function OrGame({ or, error, myId, isHost, hostTab, onAction, onAgain, on
     startMusic('orakel');
     return stopMusic;
   }, []);
-  const live = !t.busy && v.seq === latest.seq;
+  // a new game: the wheel shows who deals first
+  const fresh = sceneReady && latest.seq === 0 && latest.round === 1;
+  const [wheel, setWheel] = useState(false);
+  useEffect(() => {
+    if (!fresh) return;
+    setWheel(true);
+    const id = setTimeout(() => setWheel(false), orakel.OR_ANIM.wheel);
+    return () => {
+      clearTimeout(id);
+      setWheel(false);
+    };
+  }, [fresh]);
+  const live = !t.busy && !wheel && v.seq === latest.seq;
   const myTurn = !!me && cur?.id === myId && v.phase !== 'gameOver';
   const canAct = live && myTurn && sentSeq !== latest.seq && sceneReady;
   const soonMine = t.busy && !!me && latest.players[latest.current]?.id === myId && latest.phase !== 'gameOver';
@@ -122,7 +135,7 @@ export function OrGame({ or, error, myId, isHost, hostTab, onAction, onAgain, on
   } else status = `${cur?.name} spielt …`;
 
   const turnHint = v.phase === 'bid' ? (v.blind ? 'Sag blind an – du siehst deine Karte nicht' : 'Sag deine Stiche an') : v.phase === 'trump' ? 'Wähle die Trumpffarbe' : v.blind ? 'Spiel deine verdeckte Karte' : v.trick.length ? 'Spiel eine Karte' : 'Du spielst aus';
-  const plaqueWho = !t.busy && v.phase !== 'gameOver' && cur ? { id: cur.id, name: cur.id === myId ? 'Du' : cur.name, sign: cur.sign } : null;
+  const plaqueWho = !t.busy && !wheel && v.phase !== 'gameOver' && cur ? { id: cur.id, name: cur.id === myId ? 'Du' : cur.name, sign: cur.sign } : null;
 
   const hand = v.hand.filter((c) => c.id !== pendingCard);
   const hidden = pendingCard === orakel.BLIND_CARD ? Math.max(0, v.hidden - 1) : v.hidden;
@@ -303,7 +316,7 @@ export function OrGame({ or, error, myId, isHost, hostTab, onAction, onAgain, on
       </aside>
 
       {/* ---- turn panel: status + bid / trump choice ---- */}
-      <section className="or-turn absolute left-[50%] [bottom:calc(var(--safe-b)_+_176px)] z-[8] [transform:translateX(-50%)] grid [justify-items:center] gap-[10px] w-[min(560px,_calc(100vw_-_24px))] pointer-events-none max-[760px]:[bottom:calc(var(--safe-b)_+_128px)]" data-mine={canAct || soonMine || undefined}>
+      <section className="or-turn absolute left-[50%] [bottom:calc(var(--safe-b)_+_232px)] z-[8] [transform:translateX(-50%)] grid [justify-items:center] gap-[10px] w-[min(560px,_calc(100vw_-_24px))] pointer-events-none max-[760px]:[bottom:calc(var(--safe-b)_+_152px)]" data-mine={canAct || soonMine || undefined}>
         {/* on my bid the card below says it all */}
         {status && !(canAct && v.phase === 'bid') && <p className="or-turn__status m-[0] p-[10px_26px_11px] rounded-[16px] [border:1px_solid_rgba(246,_220,_152,_0.55)] [background:var(--glass)] [backdrop-filter:blur(18px)_saturate(1.3)] [font:700_17px/1.2_var(--font-display)] text-center [transition:border-color_0.25s_ease,_box-shadow_0.25s_ease] [border-color:var(--glass-line)] [box-shadow:var(--glass-shadow),_0_0_0_3px_rgba(233,_199,_123,_0.08)] [-webkit-backdrop-filter:blur(18px)_saturate(1.3)] relative [color:#f6e7c1] [letter-spacing:0.01em] [text-shadow:0_1px_8px_rgba(0,_0,_0,_0.6)] before:[content:'✦'] before:absolute before:top-[50%] before:[translate:0_-50%] before:[color:#e9c77b] before:text-[9px] before:opacity-[0.8] after:[content:'✦'] after:absolute after:top-[50%] after:[translate:0_-50%] after:[color:#e9c77b] after:text-[9px] after:opacity-[0.8] before:left-[10px] after:right-[10px]">{status}</p>}
         <AnimatePresence initial={false}>
@@ -363,7 +376,7 @@ export function OrGame({ or, error, myId, isHost, hostTab, onAction, onAgain, on
 
       {/* ---- my hand ---- */}
       {me && (
-        <div className="or-hand absolute left-[50%] [bottom:calc(var(--safe-b)_+_14px)] z-[8] [transform:translateX(-50%)] flex justify-center w-[min(900px,_calc(100vw_-_24px))] h-[150px] pointer-events-none max-[760px]:h-[116px]" aria-label="Deine Karten" data-live={(canAct && v.phase === 'play') || undefined}>
+        <div style={{ ['--n' as string]: Math.max(1, hand.length + hidden) }} className="or-hand absolute left-[50%] [bottom:calc(var(--safe-b)_+_14px)] z-[8] [transform:translateX(-50%)] flex justify-center w-[min(1100px,_calc(100vw_-_24px))] h-[204px] items-end pointer-events-none max-[760px]:h-[133px]" aria-label="Deine Karten" data-live={(canAct && v.phase === 'play') || undefined}>
           <AnimatePresence initial={false}>
             {Array.from({ length: hidden }, (_, i) => {
               const ok = playable.has(orakel.BLIND_CARD);
@@ -395,7 +408,9 @@ export function OrGame({ or, error, myId, isHost, hostTab, onAction, onAgain, on
                 <motion.button
                   key={c.id}
                   layout
-                  className="or-hand__card"
+                  className="or-hand__card group [@media(hover:hover)]:data-[playable]:hover:![z-index:40]"
+                  onPointerMove={ok ? lean : undefined}
+                  onPointerLeave={straighten}
                   data-playable={ok || undefined}
                   data-dim={(canAct && v.phase === 'play' && !ok) || undefined}
                   disabled={!ok}
@@ -405,20 +420,27 @@ export function OrGame({ or, error, myId, isHost, hostTab, onAction, onAgain, on
                   animate={{ opacity: 1, y: lift, rotate: rot }}
                   exit={{ opacity: 0, y: -120, scale: 0.8, transition: { duration: 0.25 } }}
                   transition={{ type: 'spring', duration: 0.45, bounce: 0.2, delay: t.busy ? i * 0.04 : 0 }}
-                  whileHover={ok ? { y: lift - 18 } : undefined}
+                  whileHover={ok ? { y: lift - 36, rotate: 0, scale: 1.16 } : undefined}
+                  whileTap={ok ? { scale: 1.08 } : undefined}
                   onClick={() => {
                     if (!ok) return;
                     setPendingCard(c.id);
                     act({ type: 'play', seq: latest.seq, card: c.id });
                   }}
                 >
-                  <OrCard card={c} trump={!!v.trump && c.suit === v.trump} />
+                  <span className="block w-full h-full [transform:perspective(600px)_rotateX(var(--rx,0deg))_rotateY(var(--ry,0deg))] [transition:transform_0.12s_ease-out] motion-reduce:![transform:none]">
+                    <OrCard card={c} trump={!!v.trump && c.suit === v.trump} />
+                  </span>
                 </motion.button>
               );
             })}
           </AnimatePresence>
         </div>
       )}
+
+      <AnimatePresence>
+        {wheel && <OrStartWheel key="wheel" players={latest.players.map((p) => ({ id: p.id, sign: p.sign, name: p.id === myId ? 'Du' : p.name }))} dealer={latest.dealer} />}
+      </AnimatePresence>
 
       {/* ---- banner ---- */}
       <AnimatePresence>
@@ -513,6 +535,18 @@ export function OrGame({ or, error, myId, isHost, hostTab, onAction, onAgain, on
       <AnimatePresence>{rules && <OrRules key="rules" onClose={() => setRules(false)} />}</AnimatePresence>
     </div>
   );
+}
+
+/** the hovered card leans towards the pointer */
+function lean(e: React.PointerEvent<HTMLElement>) {
+  if (e.pointerType !== 'mouse') return;
+  const b = e.currentTarget.getBoundingClientRect();
+  e.currentTarget.style.setProperty('--ry', `${((e.clientX - b.left) / b.width - 0.5) * 26}deg`);
+  e.currentTarget.style.setProperty('--rx', `${(0.5 - (e.clientY - b.top) / b.height) * 22}deg`);
+}
+function straighten(e: React.PointerEvent<HTMLElement>) {
+  e.currentTarget.style.removeProperty('--rx');
+  e.currentTarget.style.removeProperty('--ry');
 }
 
 /** a player's bid as stars: gold for each trick taken, hollow for the ones still missing, red past the bid */

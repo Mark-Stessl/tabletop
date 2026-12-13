@@ -69,6 +69,8 @@ export const OR_ANIM = {
   play: 650,
   trick: 1500,
   scored: 3800,
+  /** the wheel that shows who deals first */
+  wheel: 4600,
 };
 
 export interface RoundResult {
@@ -152,6 +154,7 @@ export function animTime(events: GameEvent[]): number {
     else if (e.type === 'played') t += OR_ANIM.play;
     else if (e.type === 'trickWon') t += OR_ANIM.trick;
     else if (e.type === 'scored') t += OR_ANIM.scored;
+    else if (e.type === 'started') t += OR_ANIM.wheel;
   }
   return t;
 }
