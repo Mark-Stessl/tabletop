@@ -336,6 +336,8 @@ export function Game({ room, state, events, eventsVersion, myColor, playerId, ho
   }
 
   const showRollButton = canRoll && !flash;
+  /** the small line on top of the turn plate */
+  const eyebrow = !playing ? 'Ende' : opening ? 'Start' : myTurn ? 'Dein Zug' : 'Am Zug';
 
   return (
     <div className="game" data-my-turn={myTurn || undefined} style={myColor ? pc(myColor) : undefined}>
@@ -419,43 +421,63 @@ export function Game({ room, state, events, eventsVersion, myColor, playerId, ho
           <LeaveButton onLeave={onLeave} confirm={playing} />
         </div>
 
-        <div className="hud__bottom absolute left-[50%] [bottom:calc(var(--safe-b)_+_20px)] [transform:translateX(-50%)] flex flex-col items-center gap-[12px] w-[max-content] max-w-[calc(100%_-_32px)] pointer-events-none max-[640px]:left-[0] max-[640px]:right-[0] max-[640px]:bottom-[0] max-[640px]:[transform:none] max-[640px]:w-[auto] max-[640px]:max-w-[none] max-[640px]:p-[0_calc(var(--safe-r)_+_12px)_calc(var(--safe-b)_+_12px)_calc(var(--safe-l)_+_12px)] max-[640px]:items-stretch max-[640px]:gap-[8px]">
-          <div className="hud__status glass flex items-center gap-[12px] p-[7px_16px_7px_7px] rounded-[16px] min-h-[58px] min-w-[260px] [transition:border-color_250ms_var(--ease-out)] data-[tone=mine]:[border-color:color-mix(in_oklab,_var(--pc)_45%,_transparent)] data-[tone=warn]:[border-color:rgba(240,_165,_92,_0.45)] max-[640px]:min-w-[0] max-[640px]:min-h-[52px]" data-tone={tone}>
-            <DiceTile reveal={reveal} rolling={rolling} />
-            <AnimatePresence mode="popLayout" initial={false}>
-              <motion.span
-                key={status}
-                className="hud__status-text"
-                initial={{ opacity: 0, y: 6, filter: 'blur(2px)' }}
-                animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
-                exit={{ opacity: 0, y: -6, filter: 'blur(2px)', transition: { duration: 0.12 } }}
-                transition={{ duration: 0.2, ease: EASE_OUT }}
-              >
-                {status}
-              </motion.span>
-            </AnimatePresence>
-            {canMove && state.legalMoves.length > 1 && <span className="kbd-hint text-[11px] font-[600] text-faint p-[2px_6px] rounded-[6px] [border:1px_solid_var(--line)] whitespace-nowrap max-[640px]:hidden [@media_(hover:_none)]:hidden">Taste 1–4</span>}
-          </div>
+        <div className="hud__bottom absolute left-[50%] [bottom:calc(var(--safe-b)_+_18px)] [transform:translateX(-50%)] flex flex-col items-center w-[min(440px,_calc(100%_-_32px))] pointer-events-none max-[640px]:left-[0] max-[640px]:right-[0] max-[640px]:bottom-[0] max-[640px]:[transform:none] max-[640px]:w-[auto] max-[640px]:p-[0_calc(var(--safe-r)_+_12px)_calc(var(--safe-b)_+_12px)_calc(var(--safe-l)_+_12px)]">
+          {/* one plate: the die, whose turn it is, and the button always in the same spot */}
+          <motion.div layout transition={{ layout: { duration: 0.3, ease: EASE_OUT } }} className="hud__status glass w-full grid gap-[12px] p-[12px_14px_14px] !rounded-[24px] [transition:border-color_250ms_var(--ease-out)] data-[tone=warn]:![border-color:#d9822b]" data-tone={tone}>
+            <motion.div layout="position" className="flex items-center gap-[14px]">
+              <span className="flex-none [&>.dice-tile]:!size-[58px] [&>.dice-tile]:!rounded-[15px] [&>.dice-tile]:!text-[30px]">
+                <DiceTile reveal={reveal} rolling={rolling} />
+              </span>
+              <span className="grid flex-1 min-w-[0]">
+                <span className="flex items-center gap-[6px] text-[12px] font-[800] [letter-spacing:0.14em] uppercase [color:rgba(58,_38,_20,_0.6)]">
+                  {playing && current && <i className="size-[9px] rounded-[50%]" style={{ background: COLOR_HEX[current.color] }} aria-hidden />}
+                  {eyebrow}
+                </span>
+                <AnimatePresence mode="popLayout" initial={false}>
+                  <motion.span
+                    key={status}
+                    className="hud__status-text !text-[20px] !font-[800] !whitespace-normal [line-height:1.2] [color:#3a2614] max-[640px]:!text-[17px]"
+                    initial={{ opacity: 0, y: 8, filter: 'blur(3px)' }}
+                    animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
+                    exit={{ opacity: 0, y: -8, filter: 'blur(3px)', transition: { duration: 0.12 } }}
+                    transition={{ duration: 0.22, ease: EASE_OUT }}
+                  >
+                    {status}
+                  </motion.span>
+                </AnimatePresence>
+              </span>
+              {canMove && state.legalMoves.length > 1 && <span className="kbd-hint text-[11px] font-[700] p-[3px_7px] rounded-[6px] [border:1px_solid_var(--line)] whitespace-nowrap max-[640px]:hidden [@media_(hover:_none)]:hidden">Taste 1–4</span>}
+              {playing && !myTurn && (
+                <span className="flex gap-[4px] pr-[4px]" aria-hidden>
+                  {[0, 1, 2].map((i) => (
+                    <motion.i key={i} className="size-[6px] rounded-[50%] [background:#8a5a32]" animate={{ y: [0, -5, 0] }} transition={{ duration: 0.9, repeat: Infinity, delay: i * 0.15, ease: 'easeInOut' }} />
+                  ))}
+                </span>
+              )}
+            </motion.div>
 
-          <AnimatePresence>
-            {showRollButton && (
-              <motion.button
-                key="roll"
-                className="btn btn--roll"
-                onClick={() => {
-                  play('click');
-                  roll();
-                }}
-                initial={{ opacity: 0, y: 12, scale: 0.96 }}
-                animate={{ opacity: 1, y: 0, scale: 1 }}
-                exit={{ opacity: 0, y: 8, scale: 0.97, transition: { duration: 0.12 } }}
-                transition={SPRING}
-              >
-                Würfeln
-                <span className="kbd-hint text-[11px] font-[600] [color:rgba(30,_18,_10,_0.6)] p-[2px_6px] rounded-[6px] [border:1px_solid_var(--line)] whitespace-nowrap max-[640px]:hidden [@media_(hover:_none)]:hidden [border-color:rgba(30,_18,_10,_0.2)]">Leertaste</span>
-              </motion.button>
-            )}
-          </AnimatePresence>
+            <AnimatePresence mode="popLayout" initial={false}>
+              {showRollButton && (
+                <motion.button
+                  key="roll"
+                  layout="position"
+                  className="btn btn--roll relative overflow-hidden !w-full !min-w-[0] ![--btn-h:64px] !text-[23px]"
+                  onClick={() => {
+                    play('click');
+                    roll();
+                  }}
+                  initial={{ opacity: 0, scale: 0.95 }}
+                  animate={{ opacity: 1, scale: 1 }}
+                  exit={{ opacity: 0, scale: 0.95, transition: { duration: 0.12 } }}
+                  transition={SPRING}
+                >
+                  Würfeln
+                  <span className="kbd-hint text-[11px] font-[700] [color:rgba(30,_18,_10,_0.6)] p-[2px_6px] rounded-[6px] [border:1px_solid_rgba(30,_18,_10,_0.25)] whitespace-nowrap max-[640px]:hidden [@media_(hover:_none)]:hidden">Leertaste</span>
+                  <span className="pointer-events-none absolute inset-y-[0] left-[0] w-[18%] animate-shine [background:linear-gradient(90deg,_transparent,_rgba(255,_255,_255,_0.45),_transparent)] motion-reduce:hidden" aria-hidden />
+                </motion.button>
+              )}
+            </AnimatePresence>
+          </motion.div>
         </div>
       </div>
 
