@@ -1,5 +1,11 @@
 # Patch notes
 
+## `v1.48.0` · 2026-12-13 · Orakel: Endbildschirm
+
+- **Überarbeitung** · Endbildschirm deckt die Plätze vom letzten zum ersten auf, mit Konfetti
+- **Überarbeitung** · Ruhiger blaugrauer Scrollbalken in den Regeln
+
+
 ## `v1.47.0` · 2026-12-13 · Mensch: Zug-Tafel und Endbildschirm
 
 - **Überarbeitung** · Unten eine Holztafel mit Würfel, wer dran ist und dem Würfeln-Knopf darin

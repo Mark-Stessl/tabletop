@@ -11,7 +11,7 @@ which mistakes happened, why, and how they were fixed. Open work stays in GOALS.
 - A loading screen for every game that stays up until the 3D table is really drawn.
 - Patch notes with a script (`scripts/patchlog.mjs`, every line marked Fix / Neu / Überarbeitung) and GOALS.md; the script also lists the open goals a change may have finished (`scripts/goals.mjs`).
 - Tailwind v4: all screens moved over step by step (v1.39.x), old CSS shrunk from ~13,600 to ~8,800 lines; new UI uses Tailwind utilities only.
-- In-game overhaul (v1.41–v1.47) for Farbblitz, Stadtgold, Hoppelstumpf and Mensch: a clear turn display with the action button in one place, staged game-over screens with confetti, one turning close button everywhere.
+- In-game overhaul (v1.41–v1.48) for all five games: a clear turn display with the action button in one place, staged game-over screens with confetti, one turning close button everywhere.
 
 **Mensch ärgere dich nicht**: wooden board in an attic; "Du bist dran" waits for the bot's piece and sits above the board.
 

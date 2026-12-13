@@ -9,10 +9,6 @@ room with its own look, smooth enough to play every day. All games and looks are
 
 Finished work, what we learned and which mistakes we fixed: [DONE.md](DONE.md). When something here is done, move it there.
 
-## In-game overhaul (one game after the other)
-
-- [ ] Orakel: the game screen (Farbblitz, Stadtgold, Hoppelstumpf and Mensch are done)
-
 ## General
 
 - [ ] Phone performance: lighter models for phones (Blender preview first). Heaviest meshes: Hoppelstumpf `hp_tops` 133k triangles (stump tops), Stadtgold city mesh ~518k triangles; both are drawn again into the shadow map

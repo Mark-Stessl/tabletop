@@ -5875,10 +5875,10 @@
   margin: 22px 0;
 }
 .or-rules__card::-webkit-scrollbar-thumb {
-  background: linear-gradient(180deg, #f6dc98, #c9963f) padding-box;
+  background: rgb(190 205 240 / 0.28) padding-box;
 }
 .or-rules__card::-webkit-scrollbar-thumb:hover {
-  background: linear-gradient(180deg, #fff0c4, #e0ae5a) padding-box;
+  background: rgb(190 205 240 / 0.45) padding-box;
 }
 
 /* ---------- Orakel rules on a phone ---------- */
