@@ -225,6 +225,10 @@ function Tile({
   useEffect(() => () => map.dispose(), [map]);
   return <Paper map={map} count={count} />;
 }
+// Keep the physical counters clear of both printed seals and the type line.
+function markerOffset(index: number) {
+  return { x: -0.32, y: 0.028 + Math.floor(index / 4) * 0.045, z: -0.111 + (index % 4) * 0.135 };
+}
 function Disc({
   x,
   y,
@@ -387,9 +391,7 @@ function Piece({
       </group>
       {slot >= 0 &&
         !leaving &&
-        Array.from({ length: g.left }, (_, i) => (
-          <Disc key={i} x={-0.35} y={0.028 + Math.floor(i / 5) * 0.05} z={(i % 5) * 0.132 - 0.16} />
-        ))}
+        Array.from({ length: g.left }, (_, i) => <Disc key={i} {...markerOffset(i)} />)}
     </group>
   );
 }
@@ -504,13 +506,8 @@ function ReleasedMarkers({ before, game, places }: { before: P.View; game: P.Vie
   return (
     <group ref={ref}>
       {removed.map((a) => {
-        const i = a.guest.left - 1,
-          pos = world(
-            [a.x, a.z, a.yaw],
-            -0.35,
-            a.y + 0.028 + Math.floor(i / 5) * 0.05,
-            (i % 5) * 0.132 - 0.16,
-          );
+        const offset = markerOffset(a.guest.left - 1),
+          pos = world([a.x, a.z, a.yaw], offset.x, a.y + offset.y, offset.z);
         return (
           <group key={a.guest.id} position={[pos.x, 0, pos.z]}>
             <group position-y={pos.y}>

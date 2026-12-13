@@ -481,8 +481,12 @@ export function PecuniaScreen({
             </div>
             {hostTab && <HostChip />}
           </header>
-          <nav className="pn-nav">
-            <button aria-label={top ? 'Sitzplatz' : 'Von oben'} onClick={() => setTop(!top)}>
+          <nav className="pn-nav" aria-label="Kamera und Einstellungen">
+            <button
+              title={top ? 'Zum Sitzplatz (T)' : 'Von oben (T)'}
+              aria-label={top ? 'Sitzplatz' : 'Von oben'}
+              onClick={() => setTop(!top)}
+            >
               <Mark name={top ? 'seat' : 'top'} />
               <span>{top ? 'Sitzplatz' : 'Von oben'}</span>
             </button>
@@ -496,7 +500,12 @@ export function PecuniaScreen({
             >
               <Mark name="reset" />
             </button>
-            <button aria-label="Ansicht und Ton" title="Ansicht und Ton" onClick={() => setPanel('view')}>
+            <button
+              aria-label="Ansicht und Ton"
+              title="Ansicht und Ton"
+              aria-expanded={panel === 'view'}
+              onClick={() => setPanel('view')}
+            >
               <Mark name="adjust" />
             </button>
           </nav>

@@ -43,20 +43,39 @@ export function printGuest(
   c.fillText(guestName(guest).toUpperCase().split('').join(' '), 120, 33, 202);
   c.font = 'bold 23px Georgia';
   c.fillText(guest.group.toUpperCase().split('').join(' '), 120, 295, 205);
-  for (const left of [true, false]) {
-    const x = left ? 30 : 210;
-    c.fillStyle = left ? '#f2dfd5' : '#f9e9b6';
-    c.strokeStyle = left ? '#9c4735' : '#947338';
+  valueSeal(c, 39, guest.time, false);
+  valueSeal(c, 201, guest.fee, true);
+  c.restore();
+}
+// A complete enamel counter and struck coin, inside the printable area.
+function valueSeal(c: CanvasRenderingContext2D, x: number, value: number, gold: boolean) {
+  c.save();
+  c.translate(x, 70);
+  const disk = (r: number, fill: string | CanvasGradient, y = 0) => {
+    c.fillStyle = fill;
     c.beginPath();
-    c.arc(x, 60, 31, 0, Math.PI * 2);
+    c.arc(0, y, r, 0, Math.PI * 2);
     c.fill();
-    c.setLineDash([2, 3]);
-    c.lineWidth = 3;
-    c.stroke();
-    c.setLineDash([]);
-    c.fillStyle = left ? '#682c25' : '#4c391c';
-    c.font = 'bold 40px Georgia';
-    c.fillText(String(left ? guest.time : guest.fee), x + (left ? 1 : -1), 77);
+  };
+  const metal = c.createLinearGradient(-18, -24, 14, 24);
+  ['#fff0ae', '#b5782e', '#fff3b1', '#c3842e', '#88501a'].forEach((col, i) => metal.addColorStop(i / 4, col));
+  disk(26, '#48250644', 2);
+  disk(26, '#743c19');
+  disk(24.8, metal);
+  disk(22, gold ? '#bc7a21' : '#681410');
+  const enamel = c.createRadialGradient(-7, -12, 1, 1, 0, 22);
+  enamel.addColorStop(0, gold ? '#fff5b0' : '#cf462b');
+  enamel.addColorStop(1, gold ? '#efb846' : '#8c1b13');
+  disk(20, enamel);
+  for (let i = 0; i < 24; i++) {
+    c.rotate(Math.PI / 12);
+    disk(0.94, '#ffecac', 22.6);
   }
+  c.font = 'bold 34px Georgia';
+  c.textAlign = 'center';
+  c.fillStyle = gold ? '#fff4b7' : '#4c100e';
+  c.fillText(String(value), 0, 13);
+  c.fillStyle = gold ? '#512506' : '#fff7dd';
+  c.fillText(String(value), 0, 11);
   c.restore();
 }
