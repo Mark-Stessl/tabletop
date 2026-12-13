@@ -40,10 +40,10 @@ export function PropertyCard({ ctx, space, onClose }: Props) {
       className="sg-card glass"
       style={pcs(color)}
       aria-labelledby="sg-card-title"
-      initial={{ opacity: 0, y: 12, scale: 0.97 }}
-      animate={{ opacity: 1, y: 0, scale: 1 }}
-      exit={{ opacity: 0, y: 8, scale: 0.98, transition: { duration: 0.15 } }}
-      transition={{ duration: 0.22, ease: EASE_OUT }}
+      initial={{ opacity: 0, x: -48, scale: 0.94 }}
+      animate={{ opacity: 1, x: 0, scale: 1 }}
+      exit={{ opacity: 0, x: -28, scale: 0.97, transition: { duration: 0.18, ease: EASE_OUT } }}
+      transition={{ type: 'spring', stiffness: 300, damping: 30 }}
     >
       <header className="flex items-start gap-[8px] p-[14px_12px_12px_16px] [background:linear-gradient(180deg,_color-mix(in_oklab,_var(--pc)_70%,_#1a120d),_color-mix(in_oklab,_var(--pc)_40%,_#1a120d))] [border-bottom:1px_solid_color-mix(in_oklab,_var(--pc)_50%,_transparent)]" data-kind={sp.kind}>
         <div className="[flex:1] min-w-[0] flex flex-col">
@@ -53,7 +53,7 @@ export function PropertyCard({ ctx, space, onClose }: Props) {
           </h2>
           {otherName !== sp.name[lang] && <span className="text-[13px] [color:rgba(255,_248,_236,_0.8)]">{otherName}</span>}
         </div>
-        <button type="button" className="icon-btn [color:#fff8ec] [background:rgba(0,_0,_0,_0.2)] w-[36px] h-[36px]" onClick={onClose} aria-label="Karte schließen">
+        <button type="button" className="group grid [place-items:center] flex-none size-[36px] p-[0] rounded-full cursor-pointer [border:2px_solid_#e0ae3a] [background:linear-gradient(180deg,_#24365a,_#13203a)] [color:#f7d98a] [box-shadow:0_3px_0_#0b1426] [transition:transform_160ms_cubic-bezier(0.23,_1,_0.32,_1),_box-shadow_160ms] hover:[background:linear-gradient(180deg,_#2c4170,_#172848)] active:[transform:translateY(2px)_scale(0.95)] active:[box-shadow:0_1px_0_#0b1426]" onClick={onClose} aria-label="Karte schließen">
           <XIcon />
         </button>
       </header>

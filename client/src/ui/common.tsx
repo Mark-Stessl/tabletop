@@ -113,9 +113,10 @@ export function CheckIcon({ size = 16 }: IconProps) {
   );
 }
 
+/** the close cross; it turns a quarter when its button is hovered, in every game */
 export function XIcon({ size = 14 }: IconProps) {
   return (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.25" strokeLinecap="round" aria-hidden>
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.25" strokeLinecap="round" className="[transition:rotate_220ms_cubic-bezier(0.23,_1,_0.32,_1)] [button:hover_&]:[rotate:90deg] motion-reduce:[transition:none]" aria-hidden>
       <path d="M6 6l12 12M18 6 6 18" />
     </svg>
   );

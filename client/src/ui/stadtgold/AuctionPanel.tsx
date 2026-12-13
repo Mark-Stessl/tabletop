@@ -7,6 +7,7 @@ import NumberFlow from '@number-flow/react';
 import { play } from '../../audio/sound';
 import { EASE_OUT } from '../common';
 import { findLegal, type SgCtx } from './ctx';
+import { TokenIcon } from './TokenIcon';
 import { TALER, money, ownable, pcs, playerName, spaceColor, spaceName } from './sg';
 
 /**  = ms until the bid clock runs out (null = no clock) */
@@ -65,12 +66,25 @@ export function AuctionPanel({ ctx, left = null }: { ctx: SgCtx; left?: number |
       </header>
 
       <div className="flex items-baseline gap-[12px] flex-wrap" aria-live="polite">
-        <span className="sg-auction__amount [font-family:var(--font-display)] text-[32px] font-[700] [line-height:1] [color:#f3d58a] max-[640px]:text-[26px]">
+        <motion.span
+          key={a.currentBid}
+          className="sg-auction__amount inline-block [font-family:var(--font-display)] text-[44px] font-[800] [line-height:1] [color:#f7d98a] max-[640px]:text-[30px]"
+          initial={{ scale: a.currentBid ? 1.35 : 1 }}
+          animate={{ scale: 1 }}
+          transition={{ type: 'spring', stiffness: 420, damping: 18 }}
+        >
           <NumberFlow value={a.currentBid} locales="de-DE" suffix={` ${TALER}`} />
-        </span>
-        <span className="sg-auction__leader text-[13px] text-muted">
-          {a.highBidder ? (iLead ? 'Du führst' : `Höchstgebot: ${playerName(game, ctx.seats, a.highBidder)}`) : 'Noch kein Gebot'}
-        </span>
+        </motion.span>
+        <motion.span
+          key={a.highBidder ?? 'none'}
+          className="sg-auction__leader inline-flex items-center gap-[6px] p-[4px_10px_4px_6px] rounded-[999px] text-[13px] font-[700] [background:rgba(255,_248,_236,_0.08)] data-[mine]:[background:#e0ae3a] data-[mine]:[color:#2a1c00]"
+          data-mine={iLead || undefined}
+          initial={{ opacity: 0, x: -8 }}
+          animate={{ opacity: 1, x: 0 }}
+        >
+          {a.highBidder && <TokenIcon token={ctx.seats.find((s) => s.id === a.highBidder)?.token ?? null} color={game.players.find((p) => p.id === a.highBidder)?.color ?? '#888'} size={22} />}
+          {a.highBidder ? (iLead ? 'Du führst' : playerName(game, ctx.seats, a.highBidder)) : 'Noch kein Gebot'}
+        </motion.span>
       </div>
 
       {left !== null && (
@@ -125,7 +139,7 @@ export function AuctionPanel({ ctx, left = null }: { ctx: SgCtx; left?: number |
             </label>
             <input
               id="sg-bid"
-              className="input sg-input"
+              className="input sg-input [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
               inputMode="numeric"
               type="number"
               min={min}

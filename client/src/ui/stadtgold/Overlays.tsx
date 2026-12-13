@@ -1,3 +1,4 @@
+import { FbConfetti } from '../farbblitz/FbConfetti';
 // Drawn-card overlay, turn history and the game-over ranking.
 
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -137,6 +138,9 @@ export function SgGameOver({
   const winner = game.winner ?? rows[0]?.id ?? null;
   const title = winner === myId ? 'Du hast gewonnen!' : winner ? `${playerName(game, seats, winner)} gewinnt!` : 'Spiel beendet';
 
+  /** the last place shows first, the winner last */
+  const revealAt = (i: number) => 0.25 + (rows.length - 1 - i) * 0.35;
+
   return (
     <motion.div
       className="overlay"
@@ -148,6 +152,7 @@ export function SgGameOver({
       aria-modal
       aria-labelledby="sg-over-title"
     >
+      <FbConfetti delay={revealAt(0)} />
       <motion.div
         className="panel gameover sg-over"
         initial={{ opacity: 0, y: 16, scale: 0.97 }}
@@ -169,9 +174,10 @@ export function SgGameOver({
                 style={pcs(p?.color ?? '#888')}
                 data-me={r.id === myId || undefined}
                 data-first={i === 0 || undefined}
-                initial={{ opacity: 0, y: 8 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ ...SPRING, delay: 0.1 + i * 0.05 }}
+                className={i === 0 ? '!py-[14px] text-[18px] [box-shadow:0_0_0_2px_#f7d98a,_0_0_24px_-4px_rgba(247,_217,_138,_0.8)]' : undefined}
+                initial={{ opacity: 0, x: -30, scale: 0.9 }}
+                animate={{ opacity: 1, x: 0, scale: 1 }}
+                transition={{ ...SPRING, delay: revealAt(i) }}
               >
                 <span className="w-[22px] [font-family:var(--font-display)] font-[700] text-muted">{i + 1}.</span>
                 <TokenIcon token={seat?.token ?? null} color={p?.color ?? '#888'} size={28} />

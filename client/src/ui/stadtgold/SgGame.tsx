@@ -4,6 +4,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
+import NumberFlow from '@number-flow/react';
 import { toast } from 'sonner';
 import { stadtgold, type DiceThrow2, type RoomInfo } from '@tabletop/shared';
 import type { SgActionError, SgRoomState } from '../../net/useRoom';
@@ -31,7 +32,7 @@ import type { SgSceneProps } from '../../scene/stadtgold/contract';
 import { SgRules } from './SgRules';
 
 type SafeArea = NonNullable<SgSceneProps['safeArea']>;
-import { boardOf, clock, money, playerName, setLang, SG_ERROR_TEXT, spaceName, useLang } from './sg';
+import { TALER, boardOf, clock, money, playerName, setLang, SG_ERROR_TEXT, spaceName, useLang } from './sg';
 
 interface Props {
   room: RoomInfo;
@@ -230,11 +231,18 @@ export function SgGame({ room, sg, sgError, myId, isHost, hostTab, onAction, onA
   }, [sgError]);
 
   const inspect = useCallback((space: number) => setSelected(space), []);
+  const auctioning = game.phase === 'auction' ? game.auction?.space : undefined;
+  useEffect(() => {
+    if (auctioning === undefined) return;
+    setHand(false);
+    setSelected(null);
+  }, [auctioning]);
 
   const ctx: SgCtx = { game, seats, board, lang, myId, me, legal, busy, act, inspect };
   // the money shown changes only once the scene is done (the figure has arrived, the coins have flown):
   // the cash from before the latest events is held until then
   const lastCash = useRef<Record<string, number>>({});
+  const holdGen = useRef(0);
   const [heldCash, setHeldCash] = useState<Record<string, number> | null>(null);
   const shownPlayers = heldCash ? game.players.map((p) => (p.id in heldCash ? { ...p, cash: heldCash[p.id]! } : p)) : null;
   const shownCtx: SgCtx = shownPlayers ? { ...ctx, game: { ...game, players: shownPlayers }, me: shownPlayers.find((p) => p.id === myId) ?? null } : ctx;
@@ -249,18 +257,20 @@ export function SgGame({ room, sg, sgError, myId, isHost, hostTab, onAction, onA
   // (what was already there when the game screen opened counts as shown: the scene does not replay it)
   const wantSeq = useRef(sg.eventsSeq);
   const shownSeq = useRef(sg.eventsSeq);
-  const flush = useCallback((force = false) => {
+  const flush = useCallback((force = false, upto?: () => void) => {
     if (animatingRef.current && !force) return;
     if (!force && shownSeq.current < wantSeq.current && !cardReveal.waiting) return;
     // everything up to my own waiting card shows now; what the card caused waits until I have drawn it
-    const q = queue.current;
+    const end = upto ? queue.current.indexOf(upto) + 1 : queue.current.length;
+    const q = queue.current.slice(0, end);
+    const rest = queue.current.slice(end);
     // safety: if the card never shows (the scene skipped ahead), let go after a few idle retries
     if (cardHold.current > 0 && !cardReveal.waiting && !animatingRef.current) cardHold.current++;
     if (cardHold.current > 10) cardHold.current = 0;
     const stop = cardHold.current > 0 ? q.indexOf(CARD_HOLD) : -1;
     const run = stop >= 0 ? q.slice(0, stop) : q.filter((f) => f !== CARD_HOLD);
-    queue.current = stop >= 0 ? q.slice(stop) : [];
-    if (stop >= 0) timers.current.push(setTimeout(() => flush(force), 800));
+    queue.current = stop >= 0 ? [...q.slice(stop), ...rest] : rest;
+    if (stop >= 0) timers.current.push(setTimeout(() => flush(force, upto), 800));
     run.forEach((f) => f());
   }, []);
   flushRef.current = flush;
@@ -269,7 +279,7 @@ export function SgGame({ room, sg, sgError, myId, isHost, hostTab, onAction, onA
       queue.current.push(f);
       // the scene marks itself animating right after it receives the events: give it a moment
       timers.current.push(setTimeout(() => flush(), 180));
-      timers.current.push(setTimeout(() => flush(true), DEFER_FALLBACK_MS));
+      timers.current.push(setTimeout(() => queue.current.includes(f) && flush(true, f), DEFER_FALLBACK_MS));
     },
     [flush],
   );
@@ -337,7 +347,9 @@ export function SgGame({ room, sg, sgError, myId, isHost, hostTab, onAction, onA
       setHeldCash((h) => h ?? before);
       // money a card of mine moves shows only after I have drawn that card
       if (events.some((e) => e.type === 'cardDrawn' && e.player === myId)) queue.current.push(CARD_HOLD);
-      defer(() => setHeldCash(null));
+      // only the newest release counts: an older one must not show money still on its way
+      const gen = ++holdGen.current;
+      defer(() => gen === holdGen.current && setHeldCash(null));
     }
   }, [events, game, defer]);
   useEffect(() => {
@@ -410,6 +422,7 @@ export function SgGame({ room, sg, sgError, myId, isHost, hostTab, onAction, onA
           break;
         }
         case 'paid': {
+          if (ev.reason === 'card' && events.some((e) => e.type === 'snack') && !events.some((e) => e.type === 'cardDrawn')) break;
           const label = PAY_LABEL[ev.reason];
           if (!label || ev.amount <= 0) break;
           // taxes, rent, the Start salary and the Tower fine get a banner
@@ -504,6 +517,23 @@ export function SgGame({ room, sg, sgError, myId, isHost, hostTab, onAction, onA
           break;
         case 'sentToJail': {
           const b: Banner = { kind: 'jail', title: 'Ab in den Turm', line: `${name(ev.player)} ${ev.player === myId ? 'musst' : 'muss'} einsitzen${ev.reason === 'tripleDoubles' ? ' · drei Pasche' : ''}`, ...who(ev.player) };
+          defer(() => banners.push(b));
+          break;
+        }
+        case 'snack': {
+          const snack = stadtgold.snackById(ev.snack);
+          if (!snack) break;
+          const mine = ev.player === myId;
+          const gain = snack.kind === 'gain' || snack.kind === 'fromAll';
+          const others = game.players.filter((p) => p.id !== ev.player && !p.eliminated).length;
+          const b: Banner = {
+            kind: 'snack',
+            title: 'Würstelstand',
+            line: `${mine ? 'Du' : playerName(game, seats, ev.player)}: ${snack.text}`,
+            amount: snack.kind === 'fromAll' || snack.kind === 'toAll' ? snack.amount * others : snack.amount,
+            dir: gain ? 'in' : 'out',
+            ...who(ev.player),
+          };
           defer(() => banners.push(b));
           break;
         }
@@ -710,7 +740,7 @@ export function SgGame({ room, sg, sgError, myId, isHost, hostTab, onAction, onA
   }, [measureSafe, dock, freeHint, cam.view, hand, game.phase]);
 
   return (
-    <div ref={rootRef} className="game sg-game" data-my-turn={(game.current === myId && game.phase !== 'gameOver') || undefined}>
+    <div ref={rootRef} className="game sg-game [&_*]:[scrollbar-color:#b98a26_transparent] [&_.sg-kbd]:![opacity:1] [&_.sg-kbd]:![border:0] [&_.sg-kbd]:![height:22px] [&_.sg-kbd]:![min-width:22px] [&_.sg-kbd]:![padding:0_8px] [&_.sg-kbd]:![font:700_12px/22px_var(--font-sans)] [&_.sg-kbd]:![text-align:center] [&_.sg-kbd]:![border-radius:7px] [&_.sg-kbd]:![background:#13203a] [&_.sg-kbd]:![color:#fff8ec] [&_.sg-kbd]:![box-shadow:0_0_0_1px_rgba(247,_217,_138,_0.55),_0_2px_0_rgba(0,_0,_0,_0.4)]" data-my-turn={(game.current === myId && game.phase !== 'gameOver') || undefined}>
       <div className="game__scene">
         <LazySgScene
           game={game}
@@ -752,10 +782,10 @@ export function SgGame({ room, sg, sgError, myId, isHost, hostTab, onAction, onA
               ref={(el: HTMLElement | null) => rootRef.current?.style.setProperty('--sg-help-h', el ? `${el.offsetHeight}px` : '0px')}
               className="sg-cam-help"
               aria-label="Freie Kamera steuern"
-              initial={{ opacity: 0, y: 8, scale: 0.98 }}
-              animate={{ opacity: 1, y: 0, scale: 1 }}
-              exit={{ opacity: 0, y: 6, scale: 0.98, transition: { duration: 0.15 } }}
-              transition={{ duration: 0.22, ease: EASE_OUT }}
+              initial={{ opacity: 0, y: 16 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: 8, transition: { duration: 0.18, ease: EASE_OUT } }}
+              transition={{ duration: 0.5, delay: 0.2, ease: [0.32, 0.72, 0, 1] }}
             >
               <header className="flex items-center justify-between mb-[6px] [color:var(--gold-hi,_#f7d98a)] text-[11px] font-[700] [letter-spacing:0.08em] uppercase">
                 <span>Freie Kamera</span>
@@ -810,7 +840,6 @@ export function SgGame({ room, sg, sgError, myId, isHost, hostTab, onAction, onA
               className="btn btn--sm sg-cam-btn"
               aria-pressed={cam.view === 'free'}
               onClick={() => (play('click'), toggleFree())}
-              title={cam.view === 'free' ? 'Zurück zur Figur (C)' : 'Freie Kamera (C)'}
             >
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
                 <path d="M3 8a2 2 0 0 1 2-2h2l2-2h6l2 2h2a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />
@@ -819,18 +848,29 @@ export function SgGame({ room, sg, sgError, myId, isHost, hostTab, onAction, onA
               <span className="max-[700px]:hidden">{cam.view === 'free' ? 'Zur Figur' : 'Freie Kamera'}</span>
               <kbd>C</kbd>
             </button>
-            {cam.view === 'free' && (
-              <button
-                type="button"
-                className="btn btn--sm sg-cam-btn sg-cam-info"
-                aria-pressed={freeHint}
-                onClick={() => (play('click'), hideFreeHint(freeHint))}
-                title="Steuerung der freien Kamera ein-/ausblenden"
-                aria-label="Steuerung der freien Kamera ein- oder ausblenden"
-              >
-                ?
-              </button>
-            )}
+            {/* the help button slides out of the camera button instead of popping up */}
+            <AnimatePresence initial={false}>
+              {cam.view === 'free' && (
+                <motion.span
+                  key="cam-info"
+                  className="inline-flex justify-end"
+                  initial={{ width: 0, opacity: 0, scale: 0.6 }}
+                  animate={{ width: 36, opacity: 1, scale: 1 }}
+                  exit={{ width: 0, opacity: 0, scale: 0.6, transition: { duration: 0.22, ease: EASE_OUT } }}
+                  transition={{ duration: 0.45, delay: 0.08, ease: [0.32, 0.72, 0, 1] }}
+                >
+                  <button
+                    type="button"
+                    className="btn btn--sm sg-cam-btn sg-cam-info"
+                    aria-pressed={freeHint}
+                    onClick={() => (play('click'), hideFreeHint(freeHint))}
+                    aria-label="Steuerung der freien Kamera ein- oder ausblenden"
+                  >
+                    ?
+                  </button>
+                </motion.span>
+              )}
+            </AnimatePresence>
           </div>
           <LeaveButton onLeave={onLeave} confirm={game.phase !== 'gameOver'} />
         </div>
@@ -873,11 +913,11 @@ export function SgGame({ room, sg, sgError, myId, isHost, hostTab, onAction, onA
           )}
         </AnimatePresence>
 
-        <div className="sg-card-wrap">
+        <div className="sg-card-wrap min-[1200px]:[.sg-game:has(.sg-rail)_&]:![left:calc(var(--safe-l)_+_332px)]">
           <AnimatePresence>{selected !== null && <PropertyCard key={selected} ctx={ctx} space={selected} onClose={() => setSelected(null)} />}</AnimatePresence>
         </div>
 
-        <div ref={bottomRef} className="sg-bottom" style={introOn ? { visibility: 'hidden' } : undefined}>
+        <div ref={bottomRef} className={`sg-bottom ${game.phase === 'awaitBuyDecision' && game.current === myId ? 'min-[641px]:!w-[min(600px,_calc(100%_-_32px))]' : ''}`} style={introOn ? { visibility: 'hidden' } : undefined}>
           <AnimatePresence>{game.phase === 'auction' && game.auction && <AuctionPanel key={`auction-${game.auction.space}`} ctx={ctx} left={turnLeft} />}</AnimatePresence>
           <TurnPanel
             ctx={ctx}
@@ -894,13 +934,14 @@ export function SgGame({ room, sg, sgError, myId, isHost, hostTab, onAction, onA
       </div>
 
       {banners.node}
-      {me && !hand && selected === null && <StreetsRail ctx={shownCtx} />}
+      {/* on a wide screen the drawer stays and the card opens beside it; on smaller ones the card takes its place */}
+      {me && !hand && (selected === null || window.innerWidth >= 1200) && <StreetsRail ctx={shownCtx} selected={selected} onFold={() => setSelected(null)} />}
       {me && !hand && selected === null && (
-        <button type="button" className="sg-hand-btn" onClick={() => (play('click'), setHand(true))}>
+        <button type="button" className="sg-hand-btn min-[641px]:![min-width:330px] min-[641px]:![min-height:68px] min-[641px]:justify-center min-[641px]:![padding:16px_26px] min-[641px]:![font-size:16px] ![font-weight:700] ![letter-spacing:0.04em] [&>strong]:[font-weight:700]" onClick={() => (play('click'), setHand(true))}>
           <HandIcon />
           <span>Deine Hand</span>
-          <strong>{money(shownCtx.me?.cash ?? me.cash)}</strong>
-          <span className="sg-kbd ml-[8px] p-[1px_5px] rounded-[4px] [border:1px_solid_currentColor] [font:600_10px/1.3_var(--font-mono)] opacity-[0.45] [vertical-align:1px] [@media_(hover:_none)]:hidden">H</span>
+          <strong><NumberFlow value={shownCtx.me?.cash ?? me.cash} locales="de-DE" suffix={` ${TALER}`} /></strong>
+          <span className="sg-kbd ml-[6px] inline-block [@media_(hover:_none)]:hidden">H</span>
         </button>
       )}
       <AnimatePresence>{hand && <HandPanel key="hand" ctx={shownCtx} onClose={() => setHand(false)} />}</AnimatePresence>

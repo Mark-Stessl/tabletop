@@ -109,7 +109,6 @@ export function TurnPanel({ ctx, dice, rolling, turnLeft, onOpenAssets, onRoll, 
     }
     case 'awaitEndTurn':
       status = myTurn ? 'Fertig? Dann Zug beenden' : `${curName} ist dran`;
-      if (myTurn) sub = 'Du kannst noch bauen, handeln oder Hypotheken aufnehmen.';
       break;
     case 'gameOver':
       status = 'Spiel beendet';
@@ -127,6 +126,8 @@ export function TurnPanel({ ctx, dice, rolling, turnLeft, onOpenAssets, onRoll, 
   const buySpace = game.pendingBuy !== null ? ownable(board, game.pendingBuy) : null;
 
   // the one main action (roll / end turn) is a big full-width button at the foot of the card: same spot every turn
+  // buying is the big decision: larger words and buttons
+  const buying = myTurn && game.phase === 'awaitBuyDecision' && !!buySpace && settled;
   const bigAction = myTurn && game.phase === 'orderRoll' ? (
     <Btn big primary disabled={rollDisabled} onClick={pressRoll}>
       Um den Start würfeln
@@ -149,15 +150,23 @@ export function TurnPanel({ ctx, dice, rolling, turnLeft, onOpenAssets, onRoll, 
       {/* a slow band of light passes over the plate whenever the turn changes hands */}
       <span key={game.current} className="absolute inset-0 pointer-events-none [background:linear-gradient(105deg,_transparent_30%,_rgba(247,_217,_138,_0.16)_45%,_rgba(255,_248,_236,_0.26)_50%,_rgba(247,_217,_138,_0.16)_55%,_transparent_70%)] [transform:translateX(-110%)] [animation:sg-turn-sweep_1.6s_cubic-bezier(0.33,_1,_0.68,_1)_0.15s_forwards] motion-reduce:[animation:none]" aria-hidden />
       <div className="flex items-center gap-[12px] min-h-[44px] relative">
+        <motion.span
+          key={myTurn ? 'mine' : 'theirs'}
+          className="[flex:none] rounded-[50%]"
+          initial={{ scale: 0.6 }}
+          animate={{ scale: 1 }}
+          transition={{ type: 'spring', stiffness: 380, damping: 14 }}
+        >
         <span className="sg-turn__who [flex:none] grid [place-items:center] w-[50px] h-[50px] rounded-[50%] [background:radial-gradient(circle_at_35%_30%,_color-mix(in_oklab,_var(--pc)_35%,_#fff8ec),_color-mix(in_oklab,_var(--pc)_60%,_#13203a))] [box-shadow:0_0_0_2px_var(--gold,_#e0ae3a),_0_0_0_5px_rgba(19,_32,_58,_0.9),_0_0_0_6px_rgba(247,_217,_138,_0.35),_0_0_18px_-2px_var(--pc)]" aria-hidden>
           <TokenIcon token={ctx.seats.find((st) => st.id === game.current)?.token ?? null} color={cur.color} size={38} />
         </span>
+        </motion.span>
         <div className="sg-turn__text [flex:1] min-w-[0] flex flex-col">
           <span className="[font:700_10.5px/1.3_var(--font-display)] [letter-spacing:0.22em] uppercase [color:color-mix(in_oklab,_var(--pc)_45%,_#f7d98a)] opacity-[0.9]">{game.phase === 'gameOver' ? 'Ende' : myTurn ? 'Dein Zug' : `Am Zug · ${curName}`}</span>
           <AnimatePresence mode="popLayout" initial={false}>
             <motion.span
               key={status}
-              className="sg-turn__status"
+              className={`sg-turn__status ${buying ? '!text-[27px] !leading-[1.25]' : ''}`}
               initial={{ opacity: 0, y: 8, filter: 'blur(3px)' }}
               animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
               exit={{ opacity: 0, y: -6, filter: 'blur(3px)', transition: { duration: 0.28, ease: EASE_OUT } }}
@@ -166,7 +175,7 @@ export function TurnPanel({ ctx, dice, rolling, turnLeft, onOpenAssets, onRoll, 
               {status}
             </motion.span>
           </AnimatePresence>
-          {sub && <span className="sg-turn__sub text-[12.5px] text-muted">{sub}</span>}
+          {sub && <span className={`sg-turn__sub ${buying ? 'text-[17px] font-[700] [color:#f7d98a]' : 'text-[12.5px] text-muted'}`}>{sub}</span>}
         </div>
         <DicePair dice={dice?.dice ?? null} rolling={rolling} />
         {turnLeft !== null && (
@@ -177,7 +186,7 @@ export function TurnPanel({ ctx, dice, rolling, turnLeft, onOpenAssets, onRoll, 
       </div>
 
       {myTurn && !bigAction && (
-        <div className="flex flex-wrap gap-[8px] relative">
+        <div className={`flex flex-wrap gap-[8px] relative ${buying ? 'gap-[10px] [&_.sg-turn__btn]:![--btn-h:52px] [&_.sg-turn__btn]:text-[17px] [&_.btn--primary]:![--btn-h:62px] [&_.btn--primary]:!text-[21px]' : ''}`}>
           {game.phase === 'jailDecision' && (
             <>
               <Btn primary disabled={rollDisabled} onClick={pressRoll}>
@@ -197,7 +206,7 @@ export function TurnPanel({ ctx, dice, rolling, turnLeft, onOpenAssets, onRoll, 
 
           {game.phase === 'awaitBuyDecision' && buySpace && settled && (
             <>
-              <Btn primary disabled={busy || !has('buy')} onClick={() => press({ type: 'buy' })}>
+              <Btn big primary disabled={busy || !has('buy')} onClick={() => press({ type: 'buy' })}>
                 Kaufen · {money(buySpace.price)}
                 <Kbd>Enter</Kbd>
               </Btn>
@@ -207,7 +216,7 @@ export function TurnPanel({ ctx, dice, rolling, turnLeft, onOpenAssets, onRoll, 
               <Btn tone="card" onClick={() => ctx.inspect(game.pendingBuy!)}>
                 Karte
               </Btn>
-              {!has('buy') && <p className="sg-turn__hint [flex-basis:100%] text-[12.5px] text-muted">Zu wenig Bargeld – nimm eine Hypothek auf oder lass es bei der Bank.</p>}
+              {!has('buy') && <p className="sg-turn__hint [flex-basis:100%] text-[12.5px] text-muted">Zu wenig Bargeld – lass es bei der Bank.</p>}
             </>
           )}
 
@@ -262,7 +271,7 @@ function Btn({
   return (
     <motion.button
       type="button"
-      className={`btn sg-turn__btn ${big ? 'w-full [--btn-h:56px] rounded-[14px] text-[19px] font-[700] ' : ''}${tone ? `sg-tone sg-tone--${tone} ` : ''}${primary ? 'btn--primary sg-btn-gold' : ghost ? 'btn--ghost' : 'btn--secondary'}`}
+      className={`btn sg-turn__btn ${big ? 'relative overflow-hidden w-full [--btn-h:56px] rounded-[14px] text-[19px] font-[700] ' : ''}${tone ? `sg-tone sg-tone--${tone} ` : ''}${primary ? 'btn--primary sg-btn-gold' : ghost ? 'btn--ghost' : 'btn--secondary'}`}
       disabled={disabled}
       onClick={onClick}
       initial={{ opacity: 0, y: 10, scale: 0.98 }}
@@ -270,6 +279,7 @@ function Btn({
       transition={CALM}
     >
       {children}
+      {big && !disabled && <span className="pointer-events-none absolute inset-y-[0] left-[0] w-[18%] animate-shine [background:linear-gradient(90deg,_transparent,_rgba(255,_255,_255,_0.45),_transparent)] motion-reduce:hidden" aria-hidden />}
     </motion.button>
   );
 }
@@ -346,7 +356,7 @@ function DicePair({ dice, rolling }: { dice: [number, number] | null; rolling: b
 /** subtle keyboard-shortcut hint inside a button (hidden on touch screens) */
 function Kbd({ children }: { children: ReactNode }) {
   return (
-    <kbd className="sg-kbd ml-[8px] p-[1px_5px] rounded-[4px] [border:1px_solid_currentColor] [font:600_10px/1.3_var(--font-mono)] opacity-[0.45] [vertical-align:1px] [@media_(hover:_none)]:hidden" aria-hidden>
+    <kbd className="sg-kbd ml-[6px] inline-block [@media_(hover:_none)]:hidden" aria-hidden>
       {children}
     </kbd>
   );

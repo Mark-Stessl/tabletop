@@ -292,7 +292,9 @@ export function describeEvent(s: State, board: Board, ev: GameEvent, l: Lang): E
     case 'bankrupt':
       return { text: `${n(ev.player)} ist bankrott` };
     case 'rentWaived':
-      return { text: `Keine Miete – ${n(ev.owner)} sitzt im Gefängnis` };
+      return { text: `Keine Miete – ${n(ev.owner)} sitzt im Gefängnis` };
+    case 'snack':
+      return { text: `Würstelstand: ${n(ev.player)} – ${stadtgold.snackById(ev.snack)?.text ?? ''}` };
     case 'potCollected':
       return { text: `${n(ev.player)} räumt den Topf ab: ${money(ev.amount)}` };
     case 'gameOver':

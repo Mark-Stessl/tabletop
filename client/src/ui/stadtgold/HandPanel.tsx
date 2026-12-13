@@ -42,17 +42,19 @@ export function HandPanel({ ctx, onClose }: { ctx: SgCtx; onClose: () => void })
       className="sg-hand-backdrop"
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
-      exit={{ opacity: 0, transition: { duration: 0.15 } }}
+      exit={{ opacity: 0, transition: { duration: 0.22, ease: EASE_OUT } }}
+      transition={{ duration: 0.35, ease: EASE_OUT }}
+      style={{ backdropFilter: 'none' }}
       onClick={(e) => e.target === e.currentTarget && onClose()}
     >
       <motion.section
-        className="sg-hand glass"
+        className="sg-hand glass ![backdrop-filter:none] ![-webkit-backdrop-filter:none] ![background:linear-gradient(180deg,_#1d2c4d,_#111a2e)] min-[901px]:![height:min(720px,_88dvh)]"
         role="dialog"
         aria-label="Deine Hand"
-        initial={{ opacity: 0, y: 24, scale: 0.97 }}
-        animate={{ opacity: 1, y: 0, scale: 1 }}
-        exit={{ opacity: 0, y: 16, scale: 0.98, transition: { duration: 0.15 } }}
-        transition={{ duration: 0.28, ease: EASE_OUT }}
+        initial={{ opacity: 0, y: 56 }}
+        animate={{ opacity: 1, y: 0 }}
+        exit={{ opacity: 0, y: 32, transition: { duration: 0.22, ease: EASE_OUT } }}
+        transition={{ duration: 0.48, ease: [0.32, 0.72, 0, 1] }}
       >
         <header className="sg-hand__head flex items-center justify-between p-[14px_18px_8px]">
           <h2>{own ? 'Deine Hand' : `Hand · ${p.name}`}</h2>
@@ -105,7 +107,10 @@ export function HandPanel({ ctx, onClose }: { ctx: SgCtx; onClose: () => void })
             )}
           </div>
           <div className="sg-hand__props">
-            <AssetsPanel ctx={inner} playerId={p.id} onPickPlayer={(id) => { setWho(id); setSel(null); }} />
+            {/* the window keeps its size; only what is in it fades over */}
+            <motion.div key={p.id} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.22, ease: EASE_OUT }}>
+              <AssetsPanel ctx={inner} playerId={p.id} onPickPlayer={(id) => { setWho(id); setSel(null); }} />
+            </motion.div>
           </div>
           <div className="sg-hand__detail">
             <AnimatePresence mode="wait">

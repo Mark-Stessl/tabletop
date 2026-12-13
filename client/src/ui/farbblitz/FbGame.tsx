@@ -416,7 +416,6 @@ export function FbGame({ room, fb, error, myId, isHost, hostTab, onAction, onAga
             <button
               className="grid [place-items:center] [flex:none] w-[24px] h-[24px] [border:none] rounded-[50%] [background:transparent] [color:rgba(255,_248,_236,_0.5)] cursor-pointer [transition:background_0.15s,_color_0.15s] hover:[background:rgba(255,_255,_255,_0.1)] hover:[color:#fff8ec]"
               aria-label="Hinweise ausblenden"
-              title="Hinweise ausblenden"
               onClick={() => {
                 setHints(false);
                 toast('Hinweise ausgeblendet', { description: 'Unter „Regeln“ kannst du sie wieder einschalten.' });

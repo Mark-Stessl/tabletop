@@ -268,6 +268,8 @@ export type GameEvent =
   | { type: 'raiseFunds'; player: string; amount: number; creditor: Party; reason: PayReason }
   | { type: 'bankrupt'; player: string; creditor: Party }
   | { type: 'potCollected'; player: string; amount: number }
+  /** the sausage stand at the rest stop (snacks.ts) */
+  | { type: 'snack'; player: string; snack: string }
   | { type: 'gameOver'; winner: string; reason: 'lastStanding' | 'timeLimit'; ranking: { player: string; netWorth: number }[] };
 
 export type EventType = GameEvent['type'];

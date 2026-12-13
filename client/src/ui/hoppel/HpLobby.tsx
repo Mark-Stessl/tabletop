@@ -185,7 +185,7 @@ export function HpLobby({ room, seats, playerId, isHost, hostTab, onAddBot, onRe
                     <motion.div key={`empty-${color}`} className="hpl__seat hpl__seat--empty" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0, transition: { duration: 0.12 } }}>
                       <span className="hpl__free [color:var(--hp-ink-2)] font-[700]">Freier Platz</span>
                       {isHost && color === firstEmpty && (
-                        <button className="hp-pill hp-pill--small" onClick={onAddBot} aria-label="Bot hinzufügen" title="Bot hinzufügen">
+                        <button className="hp-pill hp-pill--small" onClick={onAddBot} aria-label="Bot hinzufügen">
                           <PlusIcon size={14} /> Bot
                         </button>
                       )}
