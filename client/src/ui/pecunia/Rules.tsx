@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { PrintedGuest } from './Details';
 import { Art } from './Actions';
 import { pecunia as P } from '@tabletop/shared';
 const chapters = ['Schnellstart', 'Aufbau', 'Dein Zug', 'Sitzordnung', 'Aktionen', 'Spielende'];
@@ -51,6 +52,19 @@ export function Rules() {
               Beispiel　Ein Gast mit zwei Markern und drei Sesterzen zahlt nach deinem zweiten Marker-Schritt.
               Erst beim Kassieren verlässt er seinen Platz.
             </aside>
+            <div className="pn-lesson">
+              <PrintedGuest guest={{ id: 0, group: 'Senator', time: 2, left: 2, fee: 3 }} />
+              <div>
+                <h3>Eine Karte lesen</h3>
+                <p>
+                  <b>Rot links</b> zeigt die Dauer beim Hinsetzen. Die roten Steine auf dem Tisch zählen die
+                  verbleibenden Runden.
+                </p>
+                <p>
+                  <b>Gold rechts</b> zeigt die Auszahlung beim Verlassen der Latrine.
+                </p>
+              </div>
+            </div>
             <h3>Bedienung</h3>
             <p>
               Klicke auf eine Karte, um sie anzusehen. Wähle dann ihr Ziel oder bestätige die Aktion. Mit Esc
@@ -206,6 +220,13 @@ export function Rules() {
               verdeckter Nachziehstapel verwendet.
             </p>
 
+            <aside>
+              <b>Latrinenwechsel</b>
+              <br />
+              Klicke zuerst auf einen Wartenden. Wähle im Banner eine andere Schlange, um dorthin zu schauen.
+              Klicke dann auf einen gold markierten Wartenden. Die beiden tauschen sofort ihre Plätze.
+              Sitzende Gäste bleiben, wo sie sind. Esc bricht die Auswahl ab.
+            </aside>
             <h3>Aktionskarten dieser Ausgabe</h3>
             {(Object.keys(P.tricks) as P.Trick[]).map((k) => (
               <div key={k} className="pn-entry">

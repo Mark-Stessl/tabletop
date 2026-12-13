@@ -7,13 +7,15 @@ import * as T from 'three';
 import { pecunia as P } from '@tabletop/shared';
 import { Box, paint, Tavern } from './Tavern';
 
-import { portrait, guestName } from './guests';
+import { printGuest } from './printGuest';
+import { portrait } from './guests';
 type Props = {
   game: P.View;
   me: number;
   focus: number;
   top: boolean;
   reset: number;
+  action?: P.Trick;
   peek: (g: P.Guest | P.Trick) => void;
   inspect: (i: number) => void;
   select: (id: string) => void;
@@ -134,11 +136,15 @@ function Tile({
   active?: boolean;
 }) {
   const symbols = useLoader(T.TextureLoader, actions).image as HTMLImageElement;
-  const atlas = useLoader(T.TextureLoader, portrait(guest)).image as HTMLImageElement;
+  const atlas = useLoader(T.TextureLoader, portrait()).image as HTMLImageElement;
   const map = useMemo(
     () =>
       paint(480, 640, (c) => {
         c.scale(2, 2);
+        if (guest) {
+          printGuest(c, guest, atlas, active);
+          return;
+        }
         const paper = c.createLinearGradient(0, 0, 200, 300);
         paper.addColorStop(0, back || '#efd7a1');
         paper.addColorStop(0.4, back || '#fff7df');
@@ -169,99 +175,7 @@ function Tile({
         }
         c.textAlign = 'center';
         c.fillStyle = back ? '#edb554' : '#35170f';
-        if (guest) {
-          const row = P.groups.indexOf(guest.group),
-            col = guest.id % 4;
-          const size = atlas.naturalWidth / 4;
-          const ink = ['#751839', '#175154', '#813621', '#413766'][row];
-          c.save();
-          c.strokeStyle = ink;
-          c.lineWidth = 2;
-          c.beginPath();
-          c.roundRect(12, 12, 216, 296, 8);
-          c.stroke();
-          c.fillStyle = ink;
-          for (const x of [18, 222]) {
-            c.fillRect(x - 2, 88, 4, 162);
-            for (let i = 0; i < 13; i++) {
-              c.save();
-              c.translate(x, 94 + 12 * i);
-              c.rotate(Math.PI / 4);
-              c.fillRect(-3, -3, 6, 6);
-              c.restore();
-            }
-          }
-          c.fillStyle = '#956531';
-          c.font = 'bold 14px Georgia';
-          c.fillText('SPQR', 120, 33);
-          c.beginPath();
-          c.roundRect(26, 52, 188, 198, [94, 94, 0, 0]);
-          c.strokeStyle = ink;
-          c.lineWidth = 7;
-          c.stroke();
-          c.beginPath();
-          c.roundRect(26, 52, 188, 198, [94, 94, 0, 0]);
-          c.strokeStyle = '#c69454';
-          c.lineWidth = 5;
-          c.stroke();
-          c.clip();
-          c.globalCompositeOperation = 'multiply';
-          c.drawImage(
-            atlas,
-            col * size,
-            (row * atlas.naturalHeight) / 4,
-            size,
-            atlas.naturalHeight / 4,
-            26,
-            58,
-            188,
-            188,
-          );
-          c.restore();
-          c.fillStyle = ink;
-          c.strokeStyle = '#c39847';
-          c.lineWidth = 2;
-          const ribbon = new Path2D('M11 248L25 238H215L229 248V281L215 287H25L11 281Z');
-          c.fill(ribbon);
-          c.stroke(ribbon);
-          for (const x of [51, 190]) {
-            c.fillStyle = '#fff4d8';
-            c.beginPath();
-            c.roundRect(x - 37, 14, 74, 49, 10);
-            c.fill();
-            c.stroke();
-          }
-          c.fillStyle = '#35170f';
-          c.font = 'bold 40px Georgia';
-          c.fillText(String(guest.time), 34, 54);
-          c.fillText(String(guest.fee), 175, 54);
-          c.save();
-          c.translate(66, 39);
-          c.fillStyle = '#8c251b';
-          c.fill(
-            new Path2D(
-              'M-10 -14H10V-11H8Q8 -4 3 0Q8 4 8 11H10V14H-10V11H-8Q-8 4 -3 0Q-8 -4 -8 -11H-10Z M-5 -10H5Q5 -6 0 -2Q-5 -6 -5 -10Z',
-            ),
-            'evenodd',
-          );
-          c.restore();
-          c.fillStyle = '#e2ab2b';
-          c.strokeStyle = '#94510d';
-          c.lineWidth = 2;
-          c.beginPath();
-          c.arc(207, 39, 12, 0, Math.PI * 2);
-          c.fill();
-          c.stroke();
-          c.fillStyle = '#734412';
-          c.font = 'bold 16px Georgia';
-          c.fillText('S', 207, 45);
-          c.fillStyle = '#ffefbe';
-          c.font = 'bold 31px Georgia';
-          c.fillText(guestName(guest), 120, 274, 192);
-          c.fillStyle = ink;
-          c.font = 'bold 17px Georgia';
-          c.fillText(guest.group.toUpperCase().split('').join(' '), 120, 304, 193);
-        } else {
+        {
           const icon = action ? imageIndex[action] : label === 'ROMA' ? 11 : 10;
           const w = symbols.naturalWidth / 4,
             h = symbols.naturalHeight / 3;
@@ -287,12 +201,13 @@ function Tile({
             c.arc(120, 142, 88, 0, Math.PI * 2);
             c.clip();
           } else c.globalCompositeOperation = 'multiply';
+          if (action) c.filter = 'grayscale(85%)';
           c.drawImage(symbols, w * (icon % 4), h * Math.floor(icon / 4), w, h, 26, 48, 188, 188);
           c.restore();
           if (action) {
-            c.fillStyle = '#7d241b';
+            c.fillStyle = '#e8c995';
             c.fillRect(10, 236, 220, 53);
-            c.fillStyle = '#ffedc8';
+            c.fillStyle = '#402414';
             c.font = 'bold 25px Georgia';
             c.fillText(label ?? '', 120, 270, 205);
             c.fillStyle = '#762d19';
@@ -377,7 +292,7 @@ function Piece({
   useLayoutEffect(() => {
     const obj = ref.current!;
     const placing = source?.kind === 'place';
-    const prev = (start.current = placing
+    const prev = (start.current = source
       ? source.pose
       : {
           x: obj.position.x,
@@ -389,8 +304,28 @@ function Piece({
     const deal = source?.kind === 'deal';
     flight.current = {
       age: reduced() || distance < 0.001 ? 1 : 0,
-      duration: placing ? 0.48 : distance > 3 ? 0.54 : 0.39,
-      height: placing ? 0.16 : Math.min(1.05, 0.14 + distance * 0.19),
+      duration:
+        source?.kind === 'exchange'
+          ? 0.74
+          : source?.kind === 'slide'
+            ? 0.46
+            : placing
+              ? 0.48
+              : distance > 3
+                ? 0.54
+                : 0.39,
+      height:
+        source?.kind === 'slide'
+          ? distance > 1
+            ? 0.235
+            : 0.038
+          : source?.kind === 'exchange'
+            ? at.owner > source.pose.owner
+              ? 1.03
+              : 0.49
+            : placing
+              ? 0.16
+              : Math.min(1.05, 0.14 + distance * 0.19),
       turn: shortest(prev.yaw, yaw),
       delay: deal ? 0.49 + 0.045 * order : at.owner === -2 ? 0.07 : slot < 0 ? 0.12 : 0,
     };
@@ -463,7 +398,7 @@ function Cards({ props, places, before }: { props: Props; places: Seat[]; before
   const { game, me, select, high, picked } = props;
   const here = useMemo(() => positions(game, places), [game]);
   const old = useMemo(() => (before ? positions(before, places) : null), [before]);
-  const cards = [...here.values()];
+  const cards = [...here.values()].sort((a, b) => a.guest.id - b.guest.id);
   if (old && game.event === 'coins')
     for (const prev of old.values()) {
       if (!here.has(prev.guest.id))
@@ -486,7 +421,7 @@ function Cards({ props, places, before }: { props: Props; places: Seat[]; before
         const source = origin(at, old, before?.remaining[0] ?? 0);
         return (
           <Piece
-            peek={props.peek}
+            peek={props.action ? () => {} : props.peek}
             key={at.guest.id}
             at={at}
             source={source}
@@ -727,7 +662,10 @@ export default function Table(props: Props) {
   if (game.seq !== history.now.seq)
     remember({ now: game, before: game.seq === history.now.seq + 1 ? history.now : undefined });
   const before = history.before;
-  const discard = before && !reduced() && game.event in P.tricks ? before.lastCard : game.lastCard;
+  // Queue actions are resolved on the mats. Update the discard in place.
+  const queueChange = ['front', 'back', 'swap'].includes(game.event);
+  const discard =
+    before && !queueChange && !reduced() && game.event in P.tricks ? before.lastCard : game.lastCard;
   const spent = before && game.event === 'coins' ? before.lastGuest : game.lastGuest;
   const places = layouts[game.players.length - 2].map((i) => spots[i]);
   return (
@@ -741,7 +679,7 @@ export default function Table(props: Props) {
       <color attach="background" args={['#34180e']} />
       <Rig spot={places[focus]} top={top} reset={reset} />
       <Tavern />
-      {before && <ActionFlight key={game.seq} before={before} game={game} places={places} />}
+      {before && !queueChange && <ActionFlight key={game.seq} before={before} game={game} places={places} />}
       {before && <ReleasedMarkers key={'markers' + game.seq} before={before} game={game} places={places} />}
       <Cards props={props} places={places} before={before} />
       {game.players.map((p, i) => {
@@ -771,7 +709,7 @@ export default function Table(props: Props) {
               position={[i ? 1 : -1, 0.01, 0]}
               onClick={(e) => {
                 const face = i ? discard : spent;
-                if (face && e.button === 0 && e.delta < 6) {
+                if (!props.action && face && e.button === 0 && e.delta < 6) {
                   e.stopPropagation();
                   props.peek(face);
                 }

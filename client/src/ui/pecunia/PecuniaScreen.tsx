@@ -1,3 +1,4 @@
+import { guestName } from '../../scene/pecunia/guests';
 import { Mark, Laurel } from './Emblems';
 import { lazy, Suspense, useState, useRef, useEffect } from 'react';
 import { pecunia as P, type FbSeat, type RoomInfo } from '@tabletop/shared';
@@ -81,6 +82,10 @@ export function PecuniaScreen({
   const leaving = cur?.seats.flat().filter((a) => !a.left) ?? [];
   const amount = leaving.length ? leaving.reduce((sum, a) => sum + a.fee, cur?.tips ?? 0) : 0;
   const setup = g?.phase === 'setup';
+  const firstGuest =
+    card === 'swap' && ids.length
+      ? g?.players.flatMap((p) => p.queue).find((a) => 'g' + a.id === ids[0])
+      : undefined;
   const instruction = () => {
     if (!g || !cur) return '';
     if (over) return phase.gameOver;
@@ -90,6 +95,20 @@ export function PecuniaScreen({
         : g.event === 'coins' || g.event === 'seat' || (g.event === 'setup' && cur.queue.length === 1)
           ? g.log
           : phase[g.phase];
+    if (card && options.length) {
+      if (card === 'swap')
+        return firstGuest
+          ? '2/2 · Tausche ' + guestName(firstGuest) + ' mit einem Gast aus einer anderen Schlange.'
+          : '1/2 · Wähle einen wartenden Gast.';
+      if (card === 'back') return 'Wer soll ans Ende seiner Warteschlange?';
+      if (card === 'front') return 'Wer soll in seiner Warteschlange nach vorne?';
+      if (card === 'clean')
+        return ids.length
+          ? '2/2 · Wähle einen weiteren eigenen Sitzgast.'
+          : '1/2 · Wähle einen eigenen Gast mit Marker.';
+      if (card === 'fish') return 'Wähle einen sitzenden Gast bei einem Gegner.';
+      if (card === 'haste') return 'Wähle einen eigenen Sitzgast mit Marker.';
+    }
     if (card)
       return !options.length
         ? reason(card, g)
@@ -149,6 +168,10 @@ export function PecuniaScreen({
     }
   }
   function select(id: string) {
+    if (card && g && ids.includes(id)) {
+      setChoice({ seq: g.seq, card, ids: [] });
+      return;
+    }
     const next = options.find((o) => o.targets[ids.length] === id);
     if (!next || !g) return;
     if (next.targets.length === ids.length + 1) move(next.key);
@@ -320,7 +343,19 @@ export function PecuniaScreen({
           <SceneBoundary fallback={ledger}>
             <Suspense fallback={<div className="pn-lobby">Taverne wird geöffnet …</div>}>
               <Table
-                {...{ game: g, me, focus, top, reset, inspect, select, peek: show, high, picked: ids }}
+                {...{
+                  game: g,
+                  me,
+                  focus,
+                  top,
+                  reset,
+                  inspect,
+                  select,
+                  peek: show,
+                  action: card,
+                  high,
+                  picked: ids,
+                }}
               />
             </Suspense>
           </SceneBoundary>
@@ -353,7 +388,9 @@ export function PecuniaScreen({
                     key={p.id}
                     title={p.cards + ' Aktionskarten · ' + p.tips + ' Trinkgeld'}
                     aria-current={i === g.current}
-                    data-hot={high.includes('p' + i)}
+                    data-hot={
+                      high.includes('p' + i) || !!(card && p.queue.some((a) => high.includes('g' + a.id)))
+                    }
                     onClick={() => {
                       high.includes('p' + i) ? select('p' + i) : inspect(i);
                       if (matchMedia('(max-width:820px),(max-height:540px)').matches) setCompact(true);
@@ -408,6 +445,19 @@ export function PecuniaScreen({
                 {card && !main && <b className="pn-selected">{P.tricks[card][0]}</b>}
                 <div className="pn-guide">{instruction()}</div>
               </div>
+              {firstGuest && (
+                <div className="pn-exchange">
+                  {g.players.map(
+                    (p, i) =>
+                      p.queue.some((a) => high.includes('g' + a.id)) && (
+                        <button key={p.id} aria-pressed={i === focus && !top} onClick={() => inspect(i)}>
+                          {i === me ? 'Meine Schlange' : p.name}
+                        </button>
+                      ),
+                  )}
+                  <button onClick={() => select(ids[0])}>↶ Neu wählen</button>
+                </div>
+              )}
               {main && (
                 <button className="pn-gold" onClick={() => move(main.key)}>
                   <Mark name={main.key === 'tick' ? 'time' : main.key === 'pay' ? 'coin' : 'cards'} />

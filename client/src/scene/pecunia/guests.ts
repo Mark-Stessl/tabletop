@@ -1,6 +1,5 @@
 import type { pecunia as P } from '@tabletop/shared';
-import classic from './portraits.jpg';
-import extra from './portraits2.jpg';
+import forum from './forum.jpg';
 
 const names = [
   'Lucius',
@@ -75,4 +74,4 @@ const names = [
   'Sabina',
 ];
 export const guestName = (g: P.Guest) => names[g.id] ?? g.group;
-export const portrait = (g?: P.Guest) => (g && g.id % 8 >= 4 ? extra : classic);
+export const portrait = () => forum;

@@ -46,6 +46,12 @@ export function positions(g: P.View, spots: Seat[]) {
 export function origin(at: Location, old: Map<number, Location> | null, remaining: number) {
   const prior = old?.get(at.guest.id);
   if (at.slot >= 0 && at.owner >= 0 && prior?.slot === -1) return { kind: 'place' as const, pose: prior };
+  if (
+    at.slot === -1 &&
+    prior?.slot === -1 &&
+    (prior.owner !== at.owner || prior.order !== at.order || prior.x !== at.x || prior.z !== at.z)
+  )
+    return { kind: prior.owner === at.owner ? ('slide' as const) : ('exchange' as const), pose: prior };
   if (at.slot === -1 && old && !prior)
     return { kind: 'deal' as const, pose: { x: -1, y: 0.004 + remaining * 0.008, z: 0, yaw: 0 } };
   return undefined;

@@ -592,8 +592,10 @@ function Lucerna() {
     <>
       <pointLight ref={pool} position={[0, 4.14, 0]} color="#ffd89a" distance={10} />
       <group ref={fixture} position-y={4.46}>
-        <mesh position-y={1.85}>
-          <cylinderGeometry args={[0.21, 0.16, 0.17, 16]} />
+        {/* Beam underside y=5.875. The collar is fastened flush to its underside. */}
+        <Box y={1.388} w={0.37} d={0.53} h={0.054} color="#b77938" />
+        <mesh position-y={1.276}>
+          <cylinderGeometry args={[0.171, 0.085, 0.17, 16]} />
           <meshStandardMaterial color="#b68042" />
         </mesh>
         {[0, 0.17].map((y) => (
@@ -609,8 +611,8 @@ function Lucerna() {
         {Array.from({ length: 8 }, (_, i) => (
           <group key={i} rotation-y={(i * Math.PI) / 4}>
             {i % 2 === 0 && (
-              <mesh position={[0.575, 0.99, 0]} rotation-z={0.615}>
-                <cylinderGeometry args={[0.022, 0.025, 1.995, 8]} />
+              <mesh position={[0.575, 0.708, 0]} rotation-z={0.806}>
+                <cylinderGeometry args={[0.024, 0.029, 1.597, 8]} />
                 <meshStandardMaterial color="#bf8e4a" />
               </mesh>
             )}
@@ -755,12 +757,6 @@ export function Tavern() {
       {[-9, 0, 9].map((x) => (
         <group key={x} position={[x, 6.14, 0]}>
           <Box w={0.37} d={21.88} h={0.53} color="#814629" map={maps[0]} />
-          {[-1, 1].map((side) => (
-            <group key={side} position-z={side * 10.54}>
-              <Box w={0.59} d={0.79} h={0.18} y={-0.35} color="#985d3e" />
-              <Box w={0.42} d={0.51} h={0.36} y={-0.61} color="#734328" />
-            </group>
-          ))}
         </group>
       ))}
       <Box x={-6.8} z={-9.65} y={-1} w={6} d={1.75} h={2.2} color="#923e22" />

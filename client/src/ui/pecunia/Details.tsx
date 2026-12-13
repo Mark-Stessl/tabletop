@@ -3,6 +3,36 @@ import { pecunia as P } from '@tabletop/shared';
 import { portrait, guestName } from '../../scene/pecunia/guests';
 import { Art } from './Actions';
 
+import { useEffect, useRef } from 'react';
+import { printGuest } from '../../scene/pecunia/printGuest';
+export function PrintedGuest({ guest }: { guest: P.Guest }) {
+  const ref = useRef<HTMLCanvasElement>(null);
+  useEffect(() => {
+    const canvas = ref.current!,
+      img = new Image();
+    img.onload = () => {
+      const c = canvas.getContext('2d')!;
+      c.setTransform(2, 0, 0, 2, 0, 0);
+      printGuest(c, guest, img);
+    };
+    img.src = portrait();
+    return () => {
+      img.onload = null;
+    };
+  }, [guest.id, guest.time, guest.fee, guest.group]);
+  return (
+    <canvas
+      className="pn-print"
+      ref={ref}
+      width={480}
+      height={640}
+      role="img"
+      aria-label={
+        guest.group + ' ' + guestName(guest) + ', ' + guest.time + ' Runden, ' + guest.fee + ' Sesterzen'
+      }
+    />
+  );
+}
 export type Detail = P.Guest | P.Trick;
 export function DetailView({ value, close }: { value: Detail; close: () => void }) {
   const guest = typeof value === 'string' ? null : value;
@@ -13,16 +43,7 @@ export function DetailView({ value, close }: { value: Detail; close: () => void 
       </button>
       {guest ? (
         <>
-          <small>{guest.group}</small>
-          <div
-            className="pn-portrait"
-            style={{
-              backgroundImage: 'url(' + portrait(guest) + ')',
-              backgroundPosition:
-                ((guest.id % 4) * 100) / 3 + '% ' + (P.groups.indexOf(guest.group) * 100) / 3 + '%',
-            }}
-          />
-          <h2>{guestName(guest)}</h2>
+          <PrintedGuest guest={guest} />
           <div className="pn-stats">
             <span>
               <b>

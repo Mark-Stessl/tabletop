@@ -52,7 +52,11 @@ describe('Pecunia table transitions', () => {
   for (const phase of ['setup', 'seat'] as const) {
     it('places from the exact queue position during ' + phase, () => {
       const { game, p, rng } = fixture();
-      const spots: Seat[] = [[-2.5, 3.16, 0], [1, -3, Math.PI], [6, 0, Math.PI / 2]];
+      const spots: Seat[] = [
+        [-2.5, 3.16, 0],
+        [1, -3, Math.PI],
+        [6, 0, Math.PI / 2],
+      ];
       p.queue = p.seats.flat();
       p.seats = [[], [], []];
       game.phase = phase;
@@ -67,11 +71,40 @@ describe('Pecunia table transitions', () => {
       expect(origin(seated, new Map(), 60)).toBeUndefined();
       if (phase === 'seat') {
         expect(next.players[0].queue).toHaveLength(5);
-        for (const g of next.players[0].queue)
-          expect(origin(after.get(g.id)!, old, 60)?.kind).toBe('deal');
+        for (const g of next.players[0].queue) expect(origin(after.get(g.id)!, old, 60)?.kind).toBe('deal');
       }
     });
   }
+  for (const kind of ['front', 'back', 'swap'] as const)
+    it('moves ' + kind + ' from the original queue, never from a deck', () => {
+      const { game, p, rng } = fixture();
+      game.phase = 'tick';
+      p.queue = p.seats.flat();
+      p.seats = [[], [], []];
+      p.hand = [kind];
+      const spots: Seat[] = [
+        [1, 3, 0],
+        [-1, -3, Math.PI],
+        [6, 0, Math.PI / 2],
+      ];
+      const before = P.viewFor(game, p.id),
+        old = positions(before, spots);
+      const a = before.choices.find(
+        (o) => o.card === kind && o.targets[0] === 'g' + p.queue[kind === 'front' ? 1 : 0].id,
+      )!;
+      const next = P.applyAction(game, p.id, { seq: game.seq, key: a.key }, rng)!;
+      const after = P.viewFor(next, p.id),
+        now = positions(after, spots);
+      expect(after.remaining[0]).toBe(before.remaining[0]);
+      expect(now.size).toBe(old.size);
+      for (const id of a.targets) {
+        const n = Number(id.slice(1));
+        expect(origin(now.get(n)!, old, 40)).toEqual({
+          kind: kind === 'swap' ? 'exchange' : 'slide',
+          pose: old.get(n),
+        });
+      }
+    });
   it('turns the short way when passing the back edge of the table', () => {
     expect(shortest(Math.PI, -Math.PI / 2)).toBeCloseTo(Math.PI / 2);
     expect(world([2, 4, Math.PI], 1, 0.5, 2).z).toBeCloseTo(2);
