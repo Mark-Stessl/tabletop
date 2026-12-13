@@ -11,7 +11,7 @@ import type { FbRoomState, RoomError } from '../../net/useRoom';
 import { SoundToggle } from '../../audio/SoundToggle';
 import { play } from '../../audio/sound';
 import { startMusic, stopMusic } from '../../audio/music';
-import { CodeTip, copyText, EASE_OUT, HAS_KEYS, HostChip, LinkIcon, SPRING, XIcon } from '../common';
+import { CheckIcon, CodeTip, copyText, EASE_OUT, HAS_KEYS, HostChip, LinkIcon, SPRING, XIcon } from '../common';
 import { roomLink } from '../../net/session';
 import { LeaveButton } from '../Game';
 import { GameLoading, SceneBoundary, useSceneReady } from '../LazyScene';
@@ -127,7 +127,8 @@ export function FbGame({ room, fb, error, myId, isHost, hostTab, onAction, onAga
     }
   }, [myTurn, wild, seven, g.hand]);
 
-  const playable = useMemo(() => new Set(myTurn && !busy ? g.hand.filter((c) => canPlay(g, c)).map((c) => c.id) : []), [g, myTurn, busy]);
+  // a wild card on the table is played: nothing else can be chosen, only its colour
+  const playable = useMemo(() => new Set(myTurn && !busy && !wild ? g.hand.filter((c) => canPlay(g, c)).map((c) => c.id) : []), [g, myTurn, busy, wild]);
 
   const send = (a: farbblitz.Action) => {
     if ('seq' in a) setSentSeq(a.seq);
@@ -149,16 +150,15 @@ export function FbGame({ room, fb, error, myId, isHost, hostTab, onAction, onAga
     send({ type: 'play', seq: g.seq, card: c.id, ...(color ? { color } : {}), ...(target ? { target } : {}) });
   };
   const pickRoulette = (color: FbColor) => rouletteMine && !busy && send({ type: 'roulette', seq: g.seq, color });
-  const draw = () => myTurn && !busy && g.drawn === null && !g.roulette && send({ type: 'draw', seq: g.seq });
+  const draw = () => myTurn && !busy && !wild && g.drawn === null && !g.roulette && send({ type: 'draw', seq: g.seq });
   const pass = () => myTurn && !busy && g.drawn !== null && send({ type: 'pass', seq: g.seq });
 
-  // Space draws (like clicking the draw pile), Escape takes a wild card back
+  // Space draws (like clicking the draw pile), Escape takes a 7 back
   const drawRef = useRef(draw);
   drawRef.current = draw;
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.code === 'Escape') {
-        setWild(null);
         setSeven(null);
         return;
       }
@@ -343,6 +343,26 @@ export function FbGame({ room, fb, error, myId, isHost, hostTab, onAction, onAga
         </AnimatePresence>
       </div>
 
+      {/* a drawn card can be played or kept: keeping it is a big button beside the hand, not a pill under it */}
+      <AnimatePresence>
+        {myTurn && g.drawn !== null && !wild && !seven && (
+          <motion.div
+            key="keep"
+            className="pointer-events-none absolute z-[20] grid justify-items-center gap-[8px] [bottom:30dvh] right-[max(16px,11vw)] max-[640px]:right-[0] max-[640px]:left-[0]"
+            initial={{ opacity: 0, y: 24, scale: 0.85 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, scale: 0.9, transition: { duration: 0.18 } }}
+            transition={{ type: 'spring', stiffness: 380, damping: 26 }}
+          >
+            <span className="rounded-[999px] p-[5px_12px] text-[13px] font-[700] [color:#fff8ec] [background:rgba(22,_14,_10,_0.88)]">Gezogene Karte spielen oder …</span>
+            <button className={`fb-pill-btn pointer-events-auto !text-[20px] !p-[14px_34px] !gap-[10px] ${ACTION}`} disabled={busy} onClick={pass}>
+              <CheckIcon size={20} />
+              Behalten
+            </button>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
       <div className="fb-hud__bottom absolute left-[50%] [bottom:calc(var(--safe-b)_+_14px)] [transform:translateX(-50%)] flex flex-col items-center gap-[8px] w-[min(560px,_calc(100vw_-_24px))] pointer-events-none z-[40]">
         <AnimatePresence>
           {exposed.map((p) => (
@@ -408,20 +428,14 @@ export function FbGame({ room, fb, error, myId, isHost, hostTab, onAction, onAga
         )}
         {playing && me && (
           <div className="flex flex-wrap justify-center items-center gap-[8px]">
-            {(wild || seven) && (
+            {seven && (
               <button
                 className={`fb-pill-btn ${ACTION}`}
                 onClick={() => {
-                  setWild(null);
                   setSeven(null);
                 }}
               >
                 Andere Karte
-              </button>
-            )}
-            {myTurn && g.drawn !== null && (
-              <button className={`fb-pill-btn ${ACTION}`} disabled={busy} onClick={pass}>
-                Behalten
               </button>
             )}
             <span className="fb-me glass inline-flex items-center gap-[7px] p-[8px_14px] rounded-[999px] text-[14px] font-[700] [color:#fff8ec] [background:rgba(22,_14,_10,_0.88)] [border-color:rgba(255,_240,_220,_0.16)]" style={{ ['--pc' as string]: me.color }}>
