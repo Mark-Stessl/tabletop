@@ -7,7 +7,7 @@ import * as T from 'three';
 import { pecunia as P } from '@tabletop/shared';
 import { Box, paint, Tavern } from './Tavern';
 
-import { printGuest } from './printGuest';
+import { cardBorder, printGuest } from './printGuest';
 import { portrait } from './guests';
 type Props = {
   game: P.View;
@@ -214,7 +214,8 @@ function Tile({
             c.fillStyle = '#762d19';
             c.font = 'bold 17px Georgia';
             c.fillText('ACTIO', 120, 34);
-            c.fillText(P.tricks[action][2] + '×', 205, 308);
+            c.fillText(P.tricks[action][2] + '×', 205, 305);
+            cardBorder(c, '#832318');
           } else {
             c.font = 'bold 30px Georgia';
             c.fillText(label ?? '', 120, 275, 198);

@@ -579,56 +579,67 @@ function Lamp({ x, y, z, wall = false }: { x: number; y: number; z: number; wall
     </group>
   );
 }
-function Lucerna() {
-  const fixture = useRef<T.Group>(null),
+function Ceiling({ timber }: { timber: T.Texture }) {
+  const roof = useRef<T.Group>(null),
     pool = useRef<T.PointLight>(null);
   useFrame(({ camera, clock }) => {
     // Keep the light in place while the camera passes the fixture.
-    fixture.current!.visible = camera.position.y < 4.08;
+    roof.current!.visible = camera.position.y < 4.08;
     const t = reduced() ? 0 : clock.elapsedTime;
     pool.current!.intensity = 36 + 1.4 * Math.sin(5.1 * t) + 0.85 * Math.sin(9 * t);
   });
   return (
     <>
       <pointLight ref={pool} position={[0, 4.14, 0]} color="#ffd89a" distance={10} />
-      <group ref={fixture} position-y={4.46}>
-        {/* Beam underside y=5.875. The collar is fastened flush to its underside. */}
-        <Box y={1.388} w={0.37} d={0.53} h={0.054} color="#b77938" />
-        <mesh position-y={1.276}>
-          <cylinderGeometry args={[0.171, 0.085, 0.17, 16]} />
-          <meshStandardMaterial color="#b68042" />
+      <group ref={roof}>
+        <mesh position-y={6.41} rotation-x={Math.PI / 2}>
+          <planeGeometry args={[26, 22]} />
+          <meshStandardMaterial map={timber} color="#996344" />
         </mesh>
-        {[0, 0.17].map((y) => (
-          <mesh key={y} position-y={y} rotation-x={Math.PI / 2}>
-            <torusGeometry args={[1.15, 0.048, 8, 56]} />
-            <meshStandardMaterial metalness={0.44} color="#c4863a" />
-          </mesh>
-        ))}
-        <mesh position-y={0.08}>
-          <cylinderGeometry args={[1.15, 1.15, 0.15, 48, 1, true]} />
-          <meshStandardMaterial side={T.DoubleSide} color="#713814" />
-        </mesh>
-        {Array.from({ length: 8 }, (_, i) => (
-          <group key={i} rotation-y={(i * Math.PI) / 4}>
-            {i % 2 === 0 && (
-              <mesh position={[0.575, 0.708, 0]} rotation-z={0.806}>
-                <cylinderGeometry args={[0.024, 0.029, 1.597, 8]} />
-                <meshStandardMaterial color="#bf8e4a" />
-              </mesh>
-            )}
-            <group position={[1.15, 0.22, 0]}>
-              <mesh>
-                <cylinderGeometry args={[0.205, 0.1, 0.14, 18]} />
-                <meshStandardMaterial metalness={0.35} color="#e2a04b" />
-              </mesh>
-              <Flame x={0} y={0.22} z={0} s={1.07} />
-              <mesh position={[0.05, -0.14, 0]}>
-                <sphereGeometry args={[0.048, 10, 8]} />
-                <meshStandardMaterial color="#f0c07c" />
-              </mesh>
-            </group>
+        {[-9, 0, 9].map((x) => (
+          <group key={x} position={[x, 6.14, 0]}>
+            <Box w={0.37} d={21.88} h={0.53} color="#814629" map={timber} />
           </group>
         ))}
+        <group position-y={4.46}>
+          {/* Beam underside y=5.875. The collar is fastened flush to its underside. */}
+          <Box y={1.388} w={0.37} d={0.53} h={0.054} color="#b77938" />
+          <mesh position-y={1.276}>
+            <cylinderGeometry args={[0.171, 0.085, 0.17, 16]} />
+            <meshStandardMaterial color="#b68042" />
+          </mesh>
+          {[0, 0.17].map((y) => (
+            <mesh key={y} position-y={y} rotation-x={Math.PI / 2}>
+              <torusGeometry args={[1.15, 0.048, 8, 56]} />
+              <meshStandardMaterial metalness={0.44} color="#c4863a" />
+            </mesh>
+          ))}
+          <mesh position-y={0.08}>
+            <cylinderGeometry args={[1.15, 1.15, 0.15, 48, 1, true]} />
+            <meshStandardMaterial side={T.DoubleSide} color="#713814" />
+          </mesh>
+          {Array.from({ length: 8 }, (_, i) => (
+            <group key={i} rotation-y={(i * Math.PI) / 4}>
+              {i % 2 === 0 && (
+                <mesh position={[0.575, 0.708, 0]} rotation-z={0.806}>
+                  <cylinderGeometry args={[0.024, 0.029, 1.597, 8]} />
+                  <meshStandardMaterial color="#bf8e4a" />
+                </mesh>
+              )}
+              <group position={[1.15, 0.22, 0]}>
+                <mesh>
+                  <cylinderGeometry args={[0.205, 0.1, 0.14, 18]} />
+                  <meshStandardMaterial metalness={0.35} color="#e2a04b" />
+                </mesh>
+                <Flame x={0} y={0.22} z={0} s={1.07} />
+                <mesh position={[0.05, -0.14, 0]}>
+                  <sphereGeometry args={[0.048, 10, 8]} />
+                  <meshStandardMaterial color="#f0c07c" />
+                </mesh>
+              </group>
+            </group>
+          ))}
+        </group>
       </group>
     </>
   );
@@ -716,16 +727,12 @@ export function Tavern() {
         shadow-bias={-0.00013}
         shadow-radius={2}
       />
-      <Lucerna />
-      <mesh position-y={6.41} rotation-x={Math.PI / 2}>
-        <planeGeometry args={[26, 22]} />
-        <meshStandardMaterial map={maps[0]} color="#996344" />
-      </mesh>
+      <Ceiling timber={maps[0]} />
       <Box y={-2.2} w={26} d={22} h={0.2} map={maps[2]} />
       {[0, 1, 2, 3].map((i) => (
         <group key={i} rotation-y={(i * Math.PI) / 2}>
           <Box y={2} z={i % 2 ? -13 : -11} w={i % 2 ? 22 : 26} d={0.3} h={9} map={maps[1]} />
-          {[-3, 3].map((x) => (
+          {(i === 2 ? [-4.4, 4.4] : [-3, 3]).map((x) => (
             <group key={x} position={[x, 1.35, i % 2 ? -12.36 : -10.36]}>
               <Lamp wall x={0} y={-0.22} z={0} />
               <sprite position={[0, 0.22, 0.21]} scale={[2.8, 2.8, 1]}>
@@ -752,11 +759,6 @@ export function Tavern() {
               color={i % 2 ? '#884624' : '#e0af72'}
             />
           ))}
-        </group>
-      ))}
-      {[-9, 0, 9].map((x) => (
-        <group key={x} position={[x, 6.14, 0]}>
-          <Box w={0.37} d={21.88} h={0.53} color="#814629" map={maps[0]} />
         </group>
       ))}
       <Box x={-6.8} z={-9.65} y={-1} w={6} d={1.75} h={2.2} color="#923e22" />
