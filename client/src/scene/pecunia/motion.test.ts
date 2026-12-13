@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { pecunia as P } from '@tabletop/shared';
 import { createRng } from '../../../../packages/shared/src/stadtgold/rng';
-import { origin, payouts, positions, world, shortest, type Seat } from './motion';
+import { flightLean, origin, payouts, positions, world, shortest, type Seat } from './motion';
 
 function fixture() {
   const rng = createRng(5);
@@ -105,6 +105,17 @@ describe('Pecunia table transitions', () => {
         });
       }
     });
+  it('keeps every corner above the mat when the next guest advances', () => {
+    for (const id of [0, 1, 2, 3])
+      for (const height of [0.038, 0.235])
+        for (let i = 0; i <= 40; i++) {
+          const t = i / 40,
+            lift = 4 * t * (1 - t),
+            angle = flightLean(lift, height, id);
+          const drop = 0.535 * Math.sin(angle) + 0.4 * Math.sin(angle * 0.52);
+          expect(0.047 + height * lift - drop - 0.003).toBeGreaterThan(0.042);
+        }
+  });
   it('turns the short way when passing the back edge of the table', () => {
     expect(shortest(Math.PI, -Math.PI / 2)).toBeCloseTo(Math.PI / 2);
     expect(world([2, 4, Math.PI], 1, 0.5, 2).z).toBeCloseTo(2);

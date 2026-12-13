@@ -7,6 +7,8 @@ const setup = (n = 2, seed = 1, raw = false) => {
     Array.from({ length: n }, (_, i) => ({ id: String(i), name: 'P' + i })),
     rng,
   );
+  while (game.phase === 'roll')
+    game = applyAction(game, game.players[game.current].id, botAction(game)!, rng)!;
   if (!raw)
     while (game.phase === 'setup')
       game = applyAction(game, game.players[game.current].id, botAction(game)!, rng)!;
@@ -15,13 +17,43 @@ const setup = (n = 2, seed = 1, raw = false) => {
   return { rng, game, p, q };
 };
 describe('Pecunia', () => {
+  it('only lets the tied leaders roll again, then seats the winner first', () => {
+    const rng = createRng(7);
+    let game = createGame(
+      ['a', 'b', 'c'].map((id) => ({ id, name: id })),
+      rng,
+    );
+    const roll = (value: number) => {
+      game = applyAction(
+        game,
+        game.players[game.current].id,
+        { seq: game.seq, key: 'roll' },
+        { ...rng, int: () => value },
+      )!;
+    };
+    expect(applyAction(game, 'b', { seq: 1, key: 'roll' }, rng)).toBeNull();
+    expect(applyAction(game, 'a', { seq: 1, key: 'begin' }, rng)).toBeNull();
+    roll(5);
+    roll(3);
+    roll(5);
+    expect(game.opening?.dice).toEqual([0, -1, 0]);
+    roll(1);
+    expect(game.current).toBe(2);
+    roll(4);
+    expect(game.opening?.winner).toBe(2);
+    expect(viewFor(game, 'a').opening).toEqual(game.opening);
+    expect(applyAction(game, 'c', { seq: game.seq, key: 'roll' }, rng)).toBeNull();
+    game = applyAction(game, 'c', botAction(game)!, rng)!;
+    expect(game.phase).toBe('setup');
+    expect(game.current).toBe(2);
+  });
   it('requires both outside seats, never pays during setup, and returns to the starter', () => {
     let { game, rng, p } = setup(3, 10, true);
     expect(p.seats.flat()).toHaveLength(0);
-    expect(applyAction(game, p.id, { seq: 1, key: 'pay' }, rng)).toBeNull();
+    expect(applyAction(game, p.id, { seq: game.seq, key: 'pay' }, rng)).toBeNull();
     const g = p.queue[1];
-    expect(applyAction(game, p.id, { seq: 1, key: 'setup/g' + g.id + '/s1' }, rng)).toBeNull();
-    game = applyAction(game, p.id, { seq: 1, key: 'setup/g' + g.id + '/s2' }, rng)!;
+    expect(applyAction(game, p.id, { seq: game.seq, key: 'setup/g' + g.id + '/s1' }, rng)).toBeNull();
+    game = applyAction(game, p.id, { seq: game.seq, key: 'setup/g' + g.id + '/s2' }, rng)!;
     expect(game.players[game.current].seats[2]).toEqual([g]);
     expect(viewFor(game, p.id).choices).toHaveLength(1);
     while (game.phase === 'setup')

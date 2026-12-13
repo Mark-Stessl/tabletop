@@ -75,3 +75,9 @@ export function shortest(a: number, b: number) {
 export const smooth = (t: number) => t * t * (3 - 2 * t);
 let preference: MediaQueryList | undefined;
 export const reduced = () => (preference ??= window.matchMedia('(prefers-reduced-motion: reduce)')).matches;
+
+// The projected edge drop is bounded by the half-length plus the rolled half-width.
+// Limit pitch by the available lift so even a short queue slide clears the mat.
+export function flightLean(lift: number, height: number, id: number) {
+  return lift * Math.min(0.12 + (id % 4) * 0.025, (height / (0.535 + 0.4 * 0.52)) * 0.8);
+}

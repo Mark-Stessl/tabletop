@@ -10,6 +10,7 @@ import { roomLink } from '../../net/session';
 import { play, useVolumes, setVolume } from '../../audio/sound';
 import { DetailView, Victory, type Detail } from './Details';
 import { splash, tavernMusic, cue, courtyard, readRoomLevel } from './audio';
+import { Opening } from './Opening';
 import { Hand, reason } from './Actions';
 import { Rules } from './Rules';
 import './pecunia.css';
@@ -30,6 +31,7 @@ interface Props {
   onAction: (a: P.Action) => void;
 }
 const phase = {
+  roll: 'Startwurf',
   setup: 'Startplätze belegen',
   tick: 'Rundenmarker entfernen',
   pay: 'Sesterzen kassieren',
@@ -200,6 +202,14 @@ export function PecuniaScreen({
   }, [panel]);
   useEffect(() => {
     if (!g || g.seq === 1) return;
+    if (g.event === 'roll') {
+      play(g.opening?.winner === me ? 'yourTurn' : 'place');
+      return;
+    }
+    if (g.event === 'begin') {
+      toast(g.log, { duration: 1800 });
+      return;
+    }
     if (mine && g.event === 'setup' && (g.phase === 'tick' || cur?.queue.length === 2)) play('yourTurn');
     cue(g.event);
     if (g.event === 'coins') {
@@ -213,6 +223,7 @@ export function PecuniaScreen({
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
       if (panel || e.repeat || e.ctrlKey || e.altKey || e.metaKey || !g) return;
+      if (g.phase === 'roll') return;
       if (e.key === 'Escape' && list) {
         e.preventDefault();
         setList(false);
@@ -241,7 +252,7 @@ export function PecuniaScreen({
     };
     window.addEventListener('keydown', key);
     return () => window.removeEventListener('keydown', key);
-  }, [panel, !!g, detail, list, picked, handPeek]);
+  }, [panel, g?.phase, detail, list, picked, handPeek]);
   const msg = async (t: string) => {
     if (await copyText(t)) toast.success('Kopiert');
     else toast.error(t);
@@ -416,71 +427,87 @@ export function PecuniaScreen({
               <span>Regelbuch</span>
             </button>
           </aside>
-          <header className="pn-turn" data-mine={mine && !over} data-phase={g.phase}>
-            <div className="pn-pole" aria-hidden="true" />
+          {g.phase === 'roll' ? (
+            <Opening game={g} me={me} move={move} />
+          ) : (
+            <header className="pn-turn" data-mine={mine && !over} data-phase={g.phase}>
+              <div className="pn-pole" aria-hidden="true" />
 
-            <div className="pn-brass" key={g.current + ':' + g.phase}>
-              <div role="status" aria-live="polite" aria-atomic="true">
-                {!over && (
-                  <div className="pn-stage" aria-label={phase[g.phase]}>
-                    {setup
-                      ? 'Aufbau'
-                      : (['tick', 'pay', 'seat', 'draw'] as const).map((step, i) => (
-                          <i
-                            key={step}
-                            data-now={(main?.key === 'draw' && !high.length ? 'draw' : g.phase) === step}
-                          >
-                            {['I', 'II', 'III', 'IV'][i]}
-                          </i>
-                        ))}
+              <div className="pn-brass" key={g.current + ':' + g.phase}>
+                <div role="status" aria-live="polite" aria-atomic="true">
+                  {!over && (
+                    <div className="pn-stage" aria-label={phase[g.phase]}>
+                      {setup
+                        ? 'Aufbau'
+                        : (['tick', 'pay', 'seat', 'draw'] as const).map((step, i) => (
+                            <i
+                              key={step}
+                              data-now={(main?.key === 'draw' && !high.length ? 'draw' : g.phase) === step}
+                            >
+                              {['I', 'II', 'III', 'IV'][i]}
+                            </i>
+                          ))}
+                    </div>
+                  )}
+                  <strong>
+                    <Laurel />
+                    <span>
+                      {over ? cur?.name + ' gewinnt!' : mine ? 'Du bist dran' : cur?.name + ' ist dran'}
+                    </span>
+                    <Laurel />
+                  </strong>
+                  {card && !main && <b className="pn-selected">{P.tricks[card][0]}</b>}
+                  <div className="pn-guide">{instruction()}</div>
+                </div>
+                {card && (
+                  <button
+                    className="pn-undo"
+                    onClick={() => {
+                      setChoice(null);
+                      setHandPeek(undefined);
+                      show(null);
+                    }}
+                  >
+                    ↶ Abbrechen <kbd>Esc</kbd>
+                  </button>
+                )}
+                {firstGuest && (
+                  <div className="pn-exchange">
+                    {g.players.map(
+                      (p, i) =>
+                        p.queue.some((a) => high.includes('g' + a.id)) && (
+                          <button key={p.id} aria-pressed={i === focus && !top} onClick={() => inspect(i)}>
+                            {i === me ? 'Meine Schlange' : p.name}
+                          </button>
+                        ),
+                    )}
+                    <button onClick={() => select(ids[0])}>↶ Neu wählen</button>
                   </div>
                 )}
-                <strong>
-                  <Laurel />
-                  <span>
-                    {over ? cur?.name + ' gewinnt!' : mine ? 'Du bist dran' : cur?.name + ' ist dran'}
-                  </span>
-                  <Laurel />
-                </strong>
-                {card && !main && <b className="pn-selected">{P.tricks[card][0]}</b>}
-                <div className="pn-guide">{instruction()}</div>
+                {main && (
+                  <button className="pn-gold" onClick={() => move(main.key)}>
+                    <Mark name={main.key === 'tick' ? 'time' : main.key === 'pay' ? 'coin' : 'cards'} />
+                    {buttonText}
+                    <span aria-hidden="true">›</span>
+                  </button>
+                )}
+                {picked && !card && (
+                  <button
+                    className="pn-cancel"
+                    aria-label="Auswahl aufheben"
+                    title="Auswahl aufheben"
+                    onClick={() => {
+                      show(null);
+                      setChoice(null);
+                    }}
+                  >
+                    ×
+                  </button>
+                )}
               </div>
-              {firstGuest && (
-                <div className="pn-exchange">
-                  {g.players.map(
-                    (p, i) =>
-                      p.queue.some((a) => high.includes('g' + a.id)) && (
-                        <button key={p.id} aria-pressed={i === focus && !top} onClick={() => inspect(i)}>
-                          {i === me ? 'Meine Schlange' : p.name}
-                        </button>
-                      ),
-                  )}
-                  <button onClick={() => select(ids[0])}>↶ Neu wählen</button>
-                </div>
-              )}
-              {main && (
-                <button className="pn-gold" onClick={() => move(main.key)}>
-                  <Mark name={main.key === 'tick' ? 'time' : main.key === 'pay' ? 'coin' : 'cards'} />
-                  {buttonText}
-                  <span aria-hidden="true">›</span>
-                </button>
-              )}
-              {picked && (
-                <button
-                  className="pn-cancel"
-                  aria-label="Auswahl aufheben"
-                  title="Auswahl aufheben"
-                  onClick={() => {
-                    show(null);
-                    setChoice(null);
-                  }}
-                >
-                  ×
-                </button>
-              )}
-            </div>
-            {hostTab && <HostChip />}
-          </header>
+              {hostTab && <HostChip />}
+            </header>
+          )}
           <nav className="pn-nav" aria-label="Kamera und Einstellungen">
             <button
               title={top ? 'Zum Sitzplatz (T)' : 'Von oben (T)'}
@@ -523,7 +550,7 @@ export function PecuniaScreen({
             />
           ) : (
             <>
-              {!setup && (
+              {!setup && g.phase !== 'roll' && (
                 <Hand
                   preview={handPeek}
                   close={() => {

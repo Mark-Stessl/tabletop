@@ -31,6 +31,7 @@ import {
   payouts,
   seatX,
   reduced,
+  flightLean,
   shortest,
   smooth,
 } from './motion';
@@ -325,10 +326,10 @@ function Piece({
             : 0.038
           : source?.kind === 'exchange'
             ? at.owner > source.pose.owner
-              ? 1.03
-              : 0.49
+              ? 1.25
+              : 0.89
             : placing
-              ? 0.16
+              ? 0.34
               : Math.min(1.05, 0.14 + distance * 0.19),
       turn: shortest(prev.yaw, yaw),
       delay: deal ? 0.49 + 0.045 * order : at.owner === -2 ? 0.07 : slot < 0 ? 0.12 : 0,
@@ -345,7 +346,7 @@ function Piece({
     const t = f.age,
       u = smooth(t),
       lift = 4 * t * (1 - t);
-    const lean = lift * (0.12 + (g.id % 4) * 0.025);
+    const lean = flightLean(lift, f.height, g.id);
     obj.position.x = T.MathUtils.lerp(prev.x, x, u);
     obj.position.z = T.MathUtils.lerp(prev.z, z, u);
     if (t < 1) obj.position.y = T.MathUtils.lerp(prev.y, y, u) + lift * f.height;

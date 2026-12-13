@@ -32,6 +32,10 @@ export function Rules() {
           <>
             <h3>So spielst du deine erste Runde</h3>
             <p>
+              Würfelt reihum. Wer die höchste Zahl würfelt, beginnt. Bei Gleichstand würfeln nur die Führenden
+              erneut.
+            </p>
+            <p>
               Setze deine beiden Startgäste links und rechts. Die Mitte bleibt frei. Die Warteschlange beginnt
               ganz links.
             </p>
@@ -113,8 +117,8 @@ export function Rules() {
             </p>
             <p>
               Die 40 Aktionskarten werden ebenfalls gemischt und als verdeckter Nachziehstapel bereitgelegt.
-              Jeder Spieler zieht 2 Aktionskarten und nimmt diese auf die Hand. Ein Startspieler wird
-              bestimmt.
+              Jeder Spieler zieht 2 Aktionskarten und nimmt diese auf die Hand. Der höchste Würfelwurf
+              bestimmt den Startspieler. Bei Gleichstand würfeln nur die Führenden erneut.
             </p>
           </>
         )}

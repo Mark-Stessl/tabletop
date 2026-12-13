@@ -65,6 +65,14 @@ describe('Pecunia rooms', () => {
     env.send('c1', { t: 'create', name: 'Mark', game: 'pecunia' });
     env.send('c2', { t: 'join', code: env.code(), name: 'Ida' });
     env.send('c1', { t: 'start' });
+    expect(env.match().phase).toBe('roll');
+    for (let i = 0; i < 32 && env.match().phase === 'roll'; i++) {
+      const c = env.match().current ? 'c2' : 'c1',
+        v = env.last(c).game!;
+      const command = { t: 'pnAction', action: { key: v.choices[0].key, seq: v.seq } } as const;
+      env.send(c, command);
+      expect(env.last('c1').game!.opening).toEqual(env.last('c2').game!.opening);
+    }
     const game = env.match();
     for (const [i, c] of ['c1', 'c2'].entries()) {
       const view = env.last(c).game!;

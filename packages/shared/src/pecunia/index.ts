@@ -27,7 +27,8 @@ type Player = {
 export type State = {
   players: Player[];
   current: number;
-  phase: 'setup' | 'tick' | 'pay' | 'seat' | 'gameOver';
+  opening?: { round: number; dice: number[]; winner?: number; tiedAt?: number };
+  phase: 'roll' | 'setup' | 'tick' | 'pay' | 'seat' | 'gameOver';
   seq: number;
   target: number;
   supply: Guest[];
@@ -40,7 +41,7 @@ export type State = {
 };
 export type Action = { seq: number; key: string };
 type Choice = { key: string; label: string; card?: Trick; targets: string[] };
-export type View = Pick<State, 'current' | 'phase' | 'seq' | 'target' | 'log' | 'event'> & {
+export type View = Pick<State, 'opening' | 'current' | 'phase' | 'seq' | 'target' | 'log' | 'event'> & {
   players: (Omit<Player, 'hand'> & { cards: number })[];
   hand: Trick[];
   choices: Choice[];
@@ -108,8 +109,9 @@ export function createGame(seats: { id: string; name: string; color?: string }[]
   const s: State = {
     seq: 1,
     players: [],
-    phase: 'setup',
-    current: rng.int(0, n - 1),
+    phase: 'roll',
+    opening: { round: 1, dice: seats.map(() => 0) },
+    current: 0,
     target: n === 2 ? 30 : n === 3 ? 25 : 20,
     deck: rng.shuffle(cards),
     supply: rng.shuffle(guests),
@@ -154,6 +156,37 @@ function options(s: State) {
     const key = [name, ...targets].join('/');
     ops.set(key, { choice: { key, label, targets, card }, run });
   };
+  if (s.phase === 'roll') {
+    const opening = s.opening!;
+    if (opening.winner !== undefined)
+      add('begin', 'Zum Aufbau', () => {
+        s.phase = 'setup';
+        s.log = p.name + ' beginnt.';
+        delete s.opening;
+      });
+    else
+      add('roll', 'Würfeln', (r) => {
+        // Zero is a pending roll, -1 marks a player eliminated in the previous round.
+        const dice = opening.dice;
+        dice[s.current] = r.int(1, 6);
+        s.log = p.name + ' würfelt eine ' + dice[s.current] + '.';
+        const pending = dice.indexOf(0);
+        if (pending >= 0) {
+          s.current = pending;
+          return;
+        }
+        const best = Math.max(...dice);
+        s.current = dice.indexOf(best);
+        if (dice.lastIndexOf(best) === s.current) {
+          opening.winner = s.current;
+          return;
+        }
+        opening.round++;
+        opening.tiedAt = best;
+        opening.dice = dice.map((d) => (d === best ? 0 : -1));
+      });
+    return ops;
+  }
   // Deal the public queues only after everyone has seated both starting guests.
   if (s.phase === 'setup') {
     for (const g of p.queue)
@@ -282,6 +315,7 @@ export function viewFor(s: State, id: string): View {
   const { current, phase, seq, target, log, event } = s;
   return {
     current,
+    opening: s.opening,
     phase,
     seq,
     target,
@@ -307,7 +341,7 @@ export function applyAction(state: State, id: string, a: Action, rng: Rng) {
   return s;
 }
 export function botAction(s: State): Action | null {
-  if (s.phase === 'setup') return { seq: s.seq, key: options(s).keys().next().value! };
+  if (s.phase === 'roll' || s.phase === 'setup') return { seq: s.seq, key: options(s).keys().next().value! };
   const choices = [...options(s).values()].map((o) => o.choice),
     p = s.players[s.current];
   // Resolve ties clockwise from the acting seat, never by absolute seat number.

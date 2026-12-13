@@ -71,11 +71,15 @@ function valueSeal(c: CanvasRenderingContext2D, x: number, value: number, gold: 
     c.rotate(Math.PI / 12);
     disk(0.94, '#ffecac', 22.6);
   }
-  c.font = 'bold 34px Georgia';
+  c.font = 'bold 32px Arial, sans-serif';
   c.textAlign = 'center';
+  const label = String(value),
+    box = c.measureText(label);
+  const cx = (box.actualBoundingBoxLeft - box.actualBoundingBoxRight) / 2;
+  const cy = (box.actualBoundingBoxAscent - box.actualBoundingBoxDescent) / 2;
   c.fillStyle = gold ? '#fff4b7' : '#4c100e';
-  c.fillText(String(value), 0, 13);
+  c.fillText(label, cx, cy + 1.25);
   c.fillStyle = gold ? '#512506' : '#fff7dd';
-  c.fillText(String(value), 0, 11);
+  c.fillText(label, cx, cy);
   c.restore();
 }

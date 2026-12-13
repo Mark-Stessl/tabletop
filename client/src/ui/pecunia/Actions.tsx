@@ -83,8 +83,8 @@ export function Hand({
           aria-label="Aktionskarte"
           style={{ '--from-x': from.x + 'px', '--from-y': from.y + 'px' } as CSSProperties}
         >
-          <button aria-label="Kartenvorschau schließen" onClick={close}>
-            ×
+          <button title="Zurück auf die Hand (Esc)" onClick={close}>
+            ↶ Zurück
           </button>
           <Art kind={preview} />
           <div>
