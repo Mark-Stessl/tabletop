@@ -4,6 +4,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
+import NumberFlow from '@number-flow/react';
 import { toast } from 'sonner';
 import { stadtgold, type DiceThrow2, type RoomInfo } from '@tabletop/shared';
 import type { SgActionError, SgRoomState } from '../../net/useRoom';
@@ -31,7 +32,7 @@ import type { SgSceneProps } from '../../scene/stadtgold/contract';
 import { SgRules } from './SgRules';
 
 type SafeArea = NonNullable<SgSceneProps['safeArea']>;
-import { boardOf, clock, money, playerName, setLang, SG_ERROR_TEXT, spaceName, useLang } from './sg';
+import { TALER, boardOf, clock, money, playerName, setLang, SG_ERROR_TEXT, spaceName, useLang } from './sg';
 
 interface Props {
   room: RoomInfo;
@@ -899,7 +900,7 @@ export function SgGame({ room, sg, sgError, myId, isHost, hostTab, onAction, onA
         <button type="button" className="sg-hand-btn" onClick={() => (play('click'), setHand(true))}>
           <HandIcon />
           <span>Deine Hand</span>
-          <strong>{money(shownCtx.me?.cash ?? me.cash)}</strong>
+          <strong><NumberFlow value={shownCtx.me?.cash ?? me.cash} locales="de-DE" suffix={` ${TALER}`} /></strong>
           <span className="sg-kbd ml-[8px] p-[1px_5px] rounded-[4px] [border:1px_solid_currentColor] [font:600_10px/1.3_var(--font-mono)] opacity-[0.45] [vertical-align:1px] [@media_(hover:_none)]:hidden">H</span>
         </button>
       )}

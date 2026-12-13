@@ -1,8 +1,8 @@
 // Player list: token chip, name, colour, cash, turn highlight, jail / bankrupt badges, connection.
 // Desktop: collapsible card top-left. Phone: horizontal strip along the top.
 
-import { useState } from 'react';
-import { motion } from 'motion/react';
+import { useEffect, useRef, useState } from 'react';
+import { AnimatePresence, motion } from 'motion/react';
 import NumberFlow from '@number-flow/react';
 import { CodeTip, SPRING } from '../common';
 import type { SgCtx } from './ctx';
@@ -69,8 +69,9 @@ export function PlayersPanel({ ctx, roomCode, onSelect, onRules }: Props) {
                 {p.eliminated && <span className="sg-badge sg-badge--out">Pleite</span>}
                 {seat?.isBot && <span className="tag tag--bot [color:#a8d8c8]! [background:rgba(120,_200,_170,_0.12)]! gap-[3px]!">Bot</span>}
                 {seat && !seat.connected && <span className="conn-dot" title="Getrennt" />}
-                <span className="sg-player__cash [flex:none] text-[13px] font-[600] [font-variant-numeric:tabular-nums] [color:#f3d58a] max-[640px]:text-[11.5px]" aria-hidden>
+                <span className="sg-player__cash relative [flex:none] text-[13px] font-[600] [font-variant-numeric:tabular-nums] [color:#f3d58a] max-[640px]:text-[11.5px]" aria-hidden>
                   <NumberFlow value={p.eliminated ? 0 : p.cash} locales="de-DE" suffix={` ${TALER}`} />
+                  <CashDelta cash={p.cash} />
                 </span>
               </button>
             </li>
@@ -87,6 +88,37 @@ export function PlayersPanel({ ctx, roomCode, onSelect, onRules }: Props) {
         </button>
       )}
     </aside>
+  );
+}
+
+/** how much just came in or went out, floating off the balance */
+function CashDelta({ cash }: { cash: number }) {
+  const before = useRef(cash);
+  const [delta, setDelta] = useState<{ n: number; at: number } | null>(null);
+  useEffect(() => {
+    const n = cash - before.current;
+    before.current = cash;
+    if (!n) return;
+    setDelta({ n, at: Date.now() });
+    const t = setTimeout(() => setDelta(null), 2200);
+    return () => clearTimeout(t);
+  }, [cash]);
+  return (
+    <AnimatePresence>
+      {delta && (
+        <motion.span
+          key={delta.at}
+          className={`pointer-events-none absolute right-[0] top-[-10px] z-[2] rounded-[999px] p-[1px_7px] text-[11.5px] font-[800] whitespace-nowrap [color:#fff] ${delta.n > 0 ? '[background:#2f9e4c]' : '[background:#c8463b]'}`}
+          initial={{ opacity: 0, y: 8, scale: 0.7 }}
+          animate={{ opacity: 1, y: -4, scale: 1 }}
+          exit={{ opacity: 0, y: -16 }}
+          transition={{ type: 'spring', stiffness: 380, damping: 22 }}
+        >
+          {delta.n > 0 ? '+' : '−'}
+          {Math.abs(delta.n)}
+        </motion.span>
+      )}
+    </AnimatePresence>
   );
 }
 
