@@ -151,19 +151,19 @@ export const HAS_KEYS = typeof window !== 'undefined' && !!window.matchMedia?.('
 
 /** "This tab runs the room": closing it ends the game for everyone. */
 /**
- * "You are the host": on every screen the same shape with a crown coin, so it stands apart from the
- * buttons, in that game's own materials (the --tip-* and --coin variables from App.tsx).
+ * "You are the host": shaped like that game's other buttons (the --tip-* variables from App.tsx), with a
+ * soft breathing glow (--glow) and a lit crown coin, so it reads as the important one.
  */
 export function HostChip() {
   return (
     <span className="host-tip group/host relative inline-flex">
       <span
-        className="host-badge inline-flex items-center gap-[9px] h-[38px] p-[0_15px_0_4px] rounded-[999px] [border:2px_solid_var(--tip-line,_#ffd23a)] [background:var(--tip-bg,_#17120d)] [color:var(--tip-ink,_#fff)] text-[13px] font-[700] not-italic [letter-spacing:0.01em] whitespace-nowrap cursor-help pointer-events-auto [box-shadow:0_3px_0_color-mix(in_srgb,_var(--tip-line,_#ffd23a)_60%,_#000),_0_10px_20px_-10px_rgba(0,_0,_0,_0.7)]"
+        className="host-badge inline-flex items-center gap-[9px] h-[38px] p-[0_15px_0_4px] rounded-[999px] [border:var(--host-bw,_2px)_solid_var(--tip-line,_#ffd23a)] [background:var(--tip-bg,_#17120d)] [color:var(--tip-ink,_#fff)] text-[13px] font-[700] not-italic [letter-spacing:0.01em] whitespace-nowrap cursor-help pointer-events-auto [box-shadow:0_0_0_1px_rgb(var(--glow)_/_0.7),_0_0_8px_1px_rgb(var(--glow)_/_0.3),_var(--lip)] animate-host-glow motion-reduce:animate-none"
         role="note"
         tabIndex={0}
         aria-describedby="host-tip-text"
       >
-        <span className="host-coin grid [place-items:center] size-[26px] [flex:none] rounded-[50%] [background:var(--coin,_#ffd23a)] [color:var(--coin-ink,_#17120d)]">
+        <span className="grid [place-items:center] size-[26px] [flex:none] rounded-[50%] [background:radial-gradient(circle_at_35%_30%,_color-mix(in_srgb,_var(--coin,_#ffd23a)_35%,_#fff),_var(--coin,_#ffd23a)_62%)] [color:var(--coin-ink,_#17120d)] [box-shadow:0_0_7px_1px_rgb(var(--glow)_/_0.55)] [&>svg]:animate-host-crown [&>svg]:motion-reduce:animate-none">
           <CrownIcon size={14} />
         </span>
         <span className="max-[640px]:hidden">Du bist Host – lass diesen Tab offen</span>

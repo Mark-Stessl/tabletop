@@ -17,7 +17,7 @@ import { LeaveButton } from '../Game';
 import { GameLoading, SceneBoundary, useSceneReady } from '../LazyScene';
 import { FbRules } from './FbRules';
 import { FbConfetti } from './FbConfetti';
-import { HOST_LOOK } from './fbLook';
+import { HARSH_LOOK } from './fbLook';
 
 type Card = farbblitz.Card;
 type View = farbblitz.View;
@@ -231,7 +231,7 @@ export function FbGame({ room, fb, error, myId, isHost, hostTab, onAction, onAga
                 : `${cur?.name ?? '?'} ist dran${g.roulette ? ' (Farbroulette)' : g.deciding ? ' (hat gezogen)' : ''}`;
 
   return (
-    <div className={`${harsh ? '' : HOST_LOOK} fb-game data-[mode=gnadenlos]:[--tip-bg:#220a08] data-[mode=gnadenlos]:[--tip-line:#fff8ec] data-[mode=gnadenlos]:[--coin:#ff5a4e] data-[mode=gnadenlos]:[--coin-ink:#fff] data-[mode=gnadenlos]:[--tip-head:#ff8a7e] fixed inset-0 overflow-hidden [--b-1:#ffe066] [--b-2:#ffb800] [--b-ink:#1b1d2e] [--b-lip:#9a6a00] data-[mode=gnadenlos]:[--b-1:#ff6b5e] data-[mode=gnadenlos]:[--b-2:#d8281d] data-[mode=gnadenlos]:[--b-ink:#fff] data-[mode=gnadenlos]:[--b-lip:#7a1009]`} data-mode={g.mode}>
+    <div className={`${harsh ? HARSH_LOOK : ''} fb-game fixed inset-0 overflow-hidden [--b-1:#ffe066] [--b-2:#ffb800] [--b-ink:#1b1d2e] [--b-lip:#9a6a00] data-[mode=gnadenlos]:[--b-1:#ff6b5e] data-[mode=gnadenlos]:[--b-2:#d8281d] data-[mode=gnadenlos]:[--b-ink:#fff] data-[mode=gnadenlos]:[--b-lip:#7a1009]`} data-mode={g.mode}>
       <div className="absolute inset-0">
         <SceneBoundary fallback={<div className="scene-fallback">3D-Ansicht nicht verfügbar</div>}>
           <Suspense fallback={null}>
@@ -287,18 +287,6 @@ export function FbGame({ room, fb, error, myId, isHost, hostTab, onAction, onAga
         </div>
       </div>
 
-      {/* while it is my turn the edge of the screen glows, strongest behind my hand */}
-      <AnimatePresence>
-        {myTurn && (
-          <motion.div key="turn-glow" className="pointer-events-none absolute inset-0" aria-hidden initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0, transition: { duration: 0.25 } }}>
-            <motion.div
-              className="h-full [box-shadow:inset_0_-110px_120px_-60px_var(--b-2),_inset_0_-5px_0_var(--b-1),_inset_0_0_110px_-45px_var(--b-2)]"
-              animate={{ opacity: [0.55, 1, 0.55] }}
-              transition={{ duration: 2.2, repeat: Infinity, ease: 'easeInOut' }}
-            />
-          </motion.div>
-        )}
-      </AnimatePresence>
 
       {/* big prompts right above my hand */}
       <div className="fb-prompt absolute left-[50%] [bottom:calc(var(--safe-b)_+_41%)] [transform:translateX(-50%)] z-[45] grid [justify-items:center] w-[min(640px,_calc(100vw_-_24px))] pointer-events-none">
