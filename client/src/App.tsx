@@ -34,8 +34,8 @@ const ACCENT: Record<string, string> = {
   me: '[--tip-bg:#fffaf0] [--tip-ink:#3a2614] [--tip-line:#d9473b] [--coin:#d9473b] [--coin-ink:#fff8ec] [--tip-head:#b8362c]',
   // the navy and gold of the town's plaques
   sg: '[--tip-bg:#16223f] [--tip-ink:#f6e7c1] [--tip-line:#e0ae3a] [--coin:#e0ae3a] [--coin-ink:#2a1c00] [--tip-head:#f7d98a]',
-  // the navy title card with its yellow bolt
-  fb: '[--tip-bg:#1b1d2e] [--tip-ink:#fff8ec] [--tip-line:#fff8ec] [--coin:#ffd23a] [--coin-ink:#1b1d2e] [--tip-head:#ffd23a]',
+  // the table turned around: wood inside, felt green around it (Gnadenlos keeps its own, set in the screen)
+  fb: '[--tip-bg:linear-gradient(180deg,_#6b4527,_#4a2f1b)] [--tip-ink:#fff8ec] [--tip-line:#3fae74] [--coin:#3fae74] [--coin-ink:#0e2a1c] [--tip-head:#8fe0b4]',
   // light wood with a bark rim and the leaf green of the go button
   hp: '[--tip-bg:#fff3dc] [--tip-ink:#4a2611] [--tip-line:#6e3517] [--coin:#4f8f42] [--coin-ink:#fffaf0] [--tip-head:#3f7d34]',
   // the night violet and old gold of the table
