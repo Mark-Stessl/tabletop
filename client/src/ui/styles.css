@@ -2258,7 +2258,7 @@
 }
 .fbl__seat .conn-dot {
   position: absolute;
-  bottom: 8px;
+  top: 8px;
   right: 8px;
 }
 .fbl__back svg {
@@ -2341,32 +2341,6 @@
   position: relative;
 }
 /* coloured home quarters in the four corners, like on the board */
-.mel__copy {
-  /* the dice cast a 6px shadow: this keeps the button visually halfway between dice and seats */
-  margin-top: 6px;
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 8px 16px;
-  border-radius: 999px;
-  border: 2px solid rgba(58, 38, 20, 0.2);
-  background: #fffaf0;
-  color: #3a2614;
-  font: inherit;
-  font-size: 14px;
-  font-weight: 700;
-  cursor: pointer;
-  box-shadow: 0 3px 0 rgba(58, 38, 20, 0.15);
-  transition:
-    transform 0.15s var(--ease-out),
-    border-color 0.15s;
-}
-.mel__copy:hover {
-  border-color: rgba(58, 38, 20, 0.4);
-}
-.mel__copy:active {
-  transform: scale(0.96);
-}
 .mel__pawn[data-ghost] .mel__pawn-shadow,
 .mel__pawn[data-ghost] .mel__pawn-shine {
   display: none;
@@ -2378,26 +2352,6 @@
 }
 .mel__seat--empty .mel__tag[data-tone='color'] {
   opacity: 0.7;
-}
-.mel__add {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  flex: none;
-  padding: 7px 13px;
-  border-radius: 999px;
-  border: none;
-  background: #3a2614;
-  color: #fff8ec;
-  font: inherit;
-  font-size: 13px;
-  font-weight: 800;
-  cursor: pointer;
-  box-shadow: 0 3px 0 rgba(0, 0, 0, 0.3);
-  transition: transform 0.15s var(--ease-out);
-}
-.mel__add:active {
-  transform: scale(0.95);
 }
 .mel__start {
   display: inline-flex;

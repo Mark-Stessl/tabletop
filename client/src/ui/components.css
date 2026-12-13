@@ -396,13 +396,6 @@
       data-[tone=host]:[color:#3a2600];
   }
 
-  .mel__remove {
-    @apply absolute
-      bottom-[6px]
-      right-[6px]
-      [color:rgba(58,_38,_20,_0.55)];
-  }
-
   .mel__seat--empty {
     @apply [background:rgba(255,_250,_240,_0.55)]
       [border-style:dashed]

@@ -1,12 +1,12 @@
 // Lobby: big room code + copy link, four colour seats, host controls, start.
 
-import { useEffect, useRef, type Ref } from 'react';
+import { useEffect, useRef, useState, type Ref } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { toast } from 'sonner';
 import { COLORS, MIN_PLAYERS, type Color, type GameState, type Player, type RoomInfo } from '@tabletop/shared';
 import { roomLink } from '../net/session';
 import { play } from '../audio/sound';
-import { BotIcon, COLOR_NAME, copyText, CrownIcon, DoorIcon, EASE_OUT, HostChip, LinkIcon, pc, PlusIcon, XIcon } from './common';
+import { BotIcon, CheckIcon, COLOR_NAME, copyText, CrownIcon, DoorIcon, EASE_OUT, HostChip, LinkIcon, pc, PlusIcon, XIcon } from './common';
 
 interface Props {
   room: RoomInfo;
@@ -37,9 +37,19 @@ export function Lobby({ room, state, playerId, isHost, hostTab, onAddBot, onRemo
     seen.current = now;
   }, [ids]);
 
+  const [copied, setCopied] = useState(false);
+  useEffect(() => {
+    if (!copied) return;
+    const t = setTimeout(() => setCopied(false), 1800);
+    return () => clearTimeout(t);
+  }, [copied]);
+
   async function copyLink() {
     const link = roomLink(room.code);
-    if (await copyText(link)) toast.success('Link kopiert', { description: 'Schick ihn an deine Mitspieler.' });
+    if (await copyText(link)) {
+      setCopied(true);
+      toast.success('Link kopiert', { description: 'Schick ihn an deine Mitspieler.' });
+    }
     // copying failed: keep the link up long enough to copy it by hand
     else toast('Link zum Teilen', { description: link, duration: 10_000 });
   }
@@ -87,8 +97,22 @@ export function Lobby({ room, state, playerId, isHost, hostTab, onAddBot, onRemo
               </motion.span>
             ))}
           </div>
-          <button className="mel__copy" onClick={copyLink}>
-            <LinkIcon size={15} /> Einladungslink kopieren
+          <button className="mt-[6px] inline-flex items-center justify-center gap-[6px] rounded-[999px] p-[7px_16px] text-[14px] [border:2px_solid_#6d1f18] [background:linear-gradient(180deg,_#ef5a4c,_#cc3a2e)] [color:#fff8ec] font-[800] cursor-pointer [box-shadow:0_3px_0_#8f2a21,_0_10px_16px_-10px_rgba(140,_40,_30,_0.7)] [transition:transform_0.15s_var(--ease-out),_box-shadow_0.15s,_filter_0.15s] hover:[filter:brightness(1.08)] active:[transform:translateY(3px)] active:[box-shadow:0_0_0_#8f2a21]" onClick={copyLink}>
+            <span className="relative inline-grid size-[15px] [place-items:center]">
+              <AnimatePresence initial={false} mode="popLayout">
+                <motion.span
+                  key={copied ? 'ok' : 'link'}
+                  className="inline-grid [place-items:center]"
+                  initial={{ opacity: 0, scale: 0.4, rotate: -30 }}
+                  animate={{ opacity: 1, scale: 1, rotate: 0 }}
+                  exit={{ opacity: 0, scale: 0.4, rotate: 30 }}
+                  transition={{ type: 'spring', stiffness: 500, damping: 26 }}
+                >
+                  {copied ? <CheckIcon size={15} /> : <LinkIcon size={15} />}
+                </motion.span>
+              </AnimatePresence>
+            </span>
+            {copied ? 'Link kopiert' : 'Einladungslink kopieren'}
           </button>
         </div>
 
@@ -131,10 +155,9 @@ export function Lobby({ room, state, playerId, isHost, hostTab, onAddBot, onRemo
               >
                 <DieIcon />
                 Spiel starten
+                {canStart && <span aria-hidden className="animate-shine pointer-events-none absolute inset-y-0 left-0 w-[34%] [background:linear-gradient(90deg,transparent,rgba(255,_255,_255,_0.4),transparent)]" />}
               </motion.button>
-              <p className="m-[0] text-[13px] [color:rgba(58,_38,_20,_0.72)]">
-                {count < MIN_PLAYERS ? 'Mindestens 2 Spieler – lade jemanden ein oder füge einen Bot hinzu.' : `${count} von 4 Plätzen besetzt.`}
-              </p>
+              {count < MIN_PLAYERS && <p className="m-[0] text-[13px] [color:rgba(58,_38,_20,_0.72)]">Mindestens 2 Spieler – lade jemanden ein oder füge einen Bot hinzu.</p>}
             </>
           ) : (
             <div className="waiting m-[0] text-[13px] [color:rgba(58,_38,_20,_0.72)]">
@@ -237,9 +260,9 @@ function Seat({
           )}
         </div>
       </div>
-      {!player.isBot && <span className="conn-dot" data-on={player.connected || undefined} title={player.connected ? 'Online' : 'Getrennt'} />}
+      {!player.isBot && <span className={canRemove ? 'conn-dot !right-[36px] !top-[13px]' : 'conn-dot'} data-on={player.connected || undefined} title={player.connected ? 'Online' : 'Getrennt'} />}
       {canRemove && (
-        <button className="icon-btn mel__remove" onClick={onRemove} aria-label={`${player.name} entfernen`} title="Entfernen">
+        <button className="absolute top-[6px] right-[6px] z-[2] grid [place-items:center] size-[22px] p-[0] rounded-[50%] [border:2px_solid_#6d1f18] [background:linear-gradient(180deg,_#ef5a4c,_#cc3a2e)] [color:#fff8ec] cursor-pointer [box-shadow:0_2px_0_#8f2a21,_0_6px_10px_-4px_rgba(60,_20,_10,_0.6)] [transition:transform_0.15s_var(--ease-out),_background_0.15s] hover:[background:#8f2a21] active:[transform:scale(0.9)] [&>svg]:size-[10px]" onClick={onRemove} aria-label={`${player.name} entfernen`} title="Entfernen">
           <XIcon />
         </button>
       )}
@@ -269,8 +292,8 @@ function EmptySeat({ ref, color, canAdd, onAdd }: { ref?: Ref<HTMLDivElement>; c
         </div>
       </div>
       {canAdd && (
-        <button className="mel__add" onClick={onAdd} aria-label="Bot hinzufügen" title="Bot hinzufügen">
-          <PlusIcon size={14} /> Bot
+        <button className="inline-flex flex-none items-center gap-[4px] rounded-[999px] p-[4px_11px] text-[12px] [border:2px_solid_#6d1f18] [background:linear-gradient(180deg,_#ef5a4c,_#cc3a2e)] [color:#fff8ec] font-[800] cursor-pointer [box-shadow:0_3px_0_#8f2a21,_0_10px_16px_-10px_rgba(140,_40,_30,_0.7)] [transition:transform_0.15s_var(--ease-out),_box-shadow_0.15s,_filter_0.15s] hover:[filter:brightness(1.08)] active:[transform:translateY(3px)] active:[box-shadow:0_0_0_#8f2a21]" onClick={onAdd} aria-label="Bot hinzufügen" title="Bot hinzufügen">
+          <PlusIcon size={12} /> Bot
         </button>
       )}
     </motion.div>

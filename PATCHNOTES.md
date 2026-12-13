@@ -1,5 +1,7 @@
 # Patch notes
 
+- `v1.41.4` · 2026-12-13 · Mensch-Lobby: Link-Knopf zeigt nach dem Kopieren ein Häkchen, "Spiel starten" glänzt, sobald es losgehen kann, "+ Bot", "Einladungslink kopieren" und das X (oben rechts am Platz) im Rot des Start-Knopfs, die Zeile "x von 4 Plätzen besetzt" ist weg; in Mensch, Farbblitz und Hoppelstumpf sitzen der Online-Punkt und das X jetzt oben rechts in der Platzkarte
+
 - `v1.41.3` · 2026-12-13 · Orakel-Lobby: "Einladen" zeigt nach dem Kopieren ein Häkchen, die Spielerzahl rollt beim Beitreten, "Karten mischen" glänzt, sobald es losgehen kann, das X zum Entfernen ist golden und immer sichtbar
 
 - `v1.41.2` · 2026-12-12 · Farbblitz-Lobby: Link-Knopf zeigt nach dem Kopieren ein Häkchen, "Spiel starten" glänzt, sobald es losgehen kann, die Zeile "x von 6 Plätzen besetzt" ist weg; "+ Bot" und "Einladungslink kopieren" im Look des Start-Knopfs (gelb, in Gnadenlos rot; "+ Bot" klein), das X zum Entfernen sitzt als goldener Knopf in der oberen rechten Ecke des Platzes
