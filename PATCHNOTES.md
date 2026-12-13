@@ -1,11 +1,19 @@
 # Patch notes
 
+## `v1.45.0` · 2026-12-13 · Hoppelstumpf: Zug-Tafel und Endbildschirm
+
+- **Überarbeitung** · Eine Holztafel unten zeigt, wer dran ist, mit dem Knopf immer an derselben Stelle
+- **Neu** · Eine Eichel in der Spielerliste wandert zum Spieler, der dran ist
+- **Neu** · Endbildschirm deckt die Plätze nacheinander auf, mit Konfetti
+- **Überarbeitung** · Hasen-Auswahl kommt weich herein, Scrollbalken im Holz-Look
+
+
 ## `v1.44.2` · 2026-12-13 · Stadtgold: Deine Hand
 
-- **Fix** · Alle Knöpfe sind gold, keiner mehr orange
+- **Fix** · Alle Knöpfe sind gold, keiner mehr orange; das Bargeld sieht überall gleich aus
 - **Fix** · Jedes X hat denselben Look (blau mit Goldrand, dreht sich beim Drüberfahren)
 - **Überarbeitung** · Scrollbalken sind dezent statt gelb
-- **Überarbeitung** · „Du bist dran!“ steht gold neben „Deine Hand“; der Hinweis ganz oben ist weg
+- **Überarbeitung** · „Du bist dran!“ in der Hand ist gold; der zweite Hinweis ganz oben ist weg
 
 - `v1.44.1` · 2026-12-13 · Stadtgold: **Fix** · Feld-Infos zu Rastplatz und Start stimmen jetzt, ohne englische Untertitel
 

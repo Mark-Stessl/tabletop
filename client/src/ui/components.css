@@ -1098,22 +1098,6 @@
       [border:2px_dashed_color-mix(in_srgb,_var(--pc)_55%,_transparent)]
       [box-shadow:none];
   }
-  .hp-status {
-    @apply flex
-      pointer-events-none
-      items-center
-      gap-[8px]
-      max-w-[100%]
-      p-[8px_16px_8px_8px]
-      rounded-[999px]
-      [background:var(--hp-paper)]
-      [color:var(--hp-ink)]
-      [font:700_14px/1.3_system-ui,_sans-serif]
-      [box-shadow:var(--hp-shadow)]
-      [border:2px_solid_color-mix(in_srgb,_var(--pc)_45%,_transparent)]
-      data-[mine]:[border-color:var(--pc)];
-  }
-
   .hp-card {
     @apply w-[74px]
       rounded-[8px]

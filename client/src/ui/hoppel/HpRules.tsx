@@ -24,7 +24,7 @@ export function HpRules({ onClose }: { onClose: () => void }) {
         {...RULES_CARD}
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="relative z-[1] max-h-[calc(100dvh_-_100px)] overflow-auto p-[26px_28px_20px] [border:11px_solid_transparent] rounded-[46px] [background:var(--hp-rings)_padding-box,_var(--hp-barkface)_border-box] [box-shadow:inset_0_0_0_4px_#eab676,_inset_0_0_0_6px_#b8743c,_inset_0_0_34px_12px_rgba(160,_90,_30,_0.14)] [color:#4a2611]">
+        <div className="relative z-[1] max-h-[calc(100dvh_-_100px)] overflow-auto [&::-webkit-scrollbar-thumb]:[background:rgba(154,_79,_36,_0.4)_padding-box] [&::-webkit-scrollbar-track]:[margin:30px_0] p-[26px_28px_20px] [border:11px_solid_transparent] rounded-[46px] [background:var(--hp-rings)_padding-box,_var(--hp-barkface)_border-box] [box-shadow:inset_0_0_0_4px_#eab676,_inset_0_0_0_6px_#b8743c,_inset_0_0_34px_12px_rgba(160,_90,_30,_0.14)] [color:#4a2611]">
         <button
           className="absolute top-[16px] right-[16px] z-[2] grid [place-items:center] size-[34px] p-[0] rounded-[50%] [border:2px_solid_#6e3517] [background:var(--hp-grain),_linear-gradient(180deg,_var(--hp-wood),_var(--hp-wood-2))] [color:#4a2611] cursor-pointer [box-shadow:0_3px_0_var(--hp-bark-2)] [transition:transform_0.15s_var(--ease-out),_box-shadow_0.15s,_color_0.15s] hover:[background:#ef7a5e] hover:[color:#fff] active:[transform:translateY(3px)] active:[box-shadow:none] [&>svg]:size-[14px]"
           onClick={onClose}
