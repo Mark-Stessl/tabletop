@@ -3,13 +3,14 @@
 // smoke and warm light spreads on the table. Below it a frosted-glass panel holds the room code, invite
 // link, bots and the start button.
 
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
+import NumberFlow from '@number-flow/react';
 import { toast } from 'sonner';
 import { orakel, OR_SIGNS, type OrSeat, type OrSign, type RoomInfo } from '@tabletop/shared';
 import { roomLink } from '../../net/session';
 import { play } from '../../audio/sound';
-import { BotIcon, copyText, CrownIcon, DoorIcon, EASE_OUT, HostChip, LinkIcon, PlusIcon, XIcon } from '../common';
+import { BotIcon, CheckIcon, copyText, CrownIcon, DoorIcon, EASE_OUT, HostChip, LinkIcon, PlusIcon, XIcon } from '../common';
 import { OrakelOrb, SIGN_COLOR, SIGN_LABEL, SignIcon } from './OrIcons';
 
 interface Props {
@@ -73,9 +74,19 @@ export function OrLobby({ room, seats, playerId, isHost, hostTab, onAddBot, onRe
     seen.current = now;
   }, [ids]);
 
+  const [copied, setCopied] = useState(false);
+  useEffect(() => {
+    if (!copied) return;
+    const t = setTimeout(() => setCopied(false), 1800);
+    return () => clearTimeout(t);
+  }, [copied]);
+
   async function copyLink() {
     const link = roomLink(room.code);
-    if (await copyText(link)) toast.success('Link kopiert', { description: 'Schick ihn an deine Mitspieler.' });
+    if (await copyText(link)) {
+      setCopied(true);
+      toast.success('Link kopiert', { description: 'Schick ihn an deine Mitspieler.' });
+    }
     else toast('Link zum Teilen', { description: link, duration: 10_000 });
   }
 
@@ -186,7 +197,7 @@ export function OrLobby({ room, seats, playerId, isHost, hostTab, onAddBot, onRe
                 )}
               </span>
               {isHost && owner && owner.id !== playerId && (
-                <button className="orl__kick absolute z-[4] grid [place-items:center] w-[20px] h-[20px] rounded-[50%] [border:1px_solid_rgba(233,_199,_123,_0.4)] [background:rgba(10,_8,_30,_0.95)] [color:#cbd3f2] cursor-pointer opacity-[0] [transition:opacity_0.15s_ease] focus-visible:opacity-[0.9] [@media_(hover:_none)]:opacity-[0.75]" onClick={() => onRemove(owner.id)} aria-label={`${owner.name} entfernen`} title="Entfernen">
+                <button className="orl__kick absolute z-[4] grid [place-items:center] size-[20px] p-[0] rounded-[50%] [border:1px_solid_#7a5a1c] [background:linear-gradient(180deg,_#f6dc98,_#d9a94a)] [color:#1b1405] cursor-pointer [box-shadow:0_4px_12px_-2px_rgba(233,_180,_80,_0.6),_inset_0_1px_0_rgba(255,_255,_255,_0.6)] [transition:transform_0.15s_var(--ease-out),_background_0.15s,_color_0.15s] hover:[background:#1b1405] hover:[color:#f6dc98] active:[transform:scale(0.9)] [&>svg]:size-[10px]" onClick={() => onRemove(owner.id)} aria-label={`${owner.name} entfernen`} title="Entfernen">
                   <XIcon />
                 </button>
               )}
@@ -222,7 +233,7 @@ export function OrLobby({ room, seats, playerId, isHost, hostTab, onAddBot, onRe
 
         <div className="grid [justify-items:center]">
           <p className="orl__label m-[0_0_8px] [color:rgba(214,_224,_255,_0.6)] [font:700_11px/1_var(--font-sans)] [letter-spacing:0.14em] uppercase">
-            Spieler · {count} / {orakel.OR_MAX_PLAYERS}
+            Spieler · <NumberFlow value={count} /> / {orakel.OR_MAX_PLAYERS}
           </p>
           <div className="flex gap-[8px] mb-[10px]" aria-hidden>
             {Array.from({ length: orakel.OR_MAX_PLAYERS }, (_, i) => {
@@ -242,7 +253,21 @@ export function OrLobby({ room, seats, playerId, isHost, hostTab, onAddBot, onRe
           </div>
           <div className="flex gap-[8px]">
             <button className="or-pill or-pill--small" onClick={copyLink}>
-              <LinkIcon size={13} /> Einladen
+              <span className="relative inline-grid size-[13px] [place-items:center]">
+                <AnimatePresence initial={false} mode="popLayout">
+                  <motion.span
+                    key={copied ? 'ok' : 'link'}
+                    className="inline-grid [place-items:center]"
+                    initial={{ opacity: 0, scale: 0.4, rotate: -30 }}
+                    animate={{ opacity: 1, scale: 1, rotate: 0 }}
+                    exit={{ opacity: 0, scale: 0.4, rotate: 30 }}
+                    transition={{ type: 'spring', stiffness: 500, damping: 26 }}
+                  >
+                    {copied ? <CheckIcon size={13} /> : <LinkIcon size={13} />}
+                  </motion.span>
+                </AnimatePresence>
+              </span>
+              {copied ? 'Kopiert' : 'Einladen'}
             </button>
             {isHost && !full && (
               <button className="or-pill or-pill--small" onClick={onAddBot}>
@@ -256,7 +281,7 @@ export function OrLobby({ room, seats, playerId, isHost, hostTab, onAddBot, onRe
           {isHost ? (
             <>
               <motion.button
-                className="or-pill or-pill--go"
+                className="or-pill or-pill--go relative overflow-hidden"
                 disabled={!canStart}
                 whileTap={canStart ? { scale: 0.96 } : undefined}
                 onClick={() => {
@@ -265,6 +290,7 @@ export function OrLobby({ room, seats, playerId, isHost, hostTab, onAddBot, onRe
                 }}
               >
                 Karten mischen
+                {canStart && <span aria-hidden className="animate-shine pointer-events-none absolute inset-y-0 left-0 w-[34%] [background:linear-gradient(90deg,transparent,rgba(255,_255,_255,_0.5),transparent)]" />}
               </motion.button>
               <p className="orl__hint">{count < orakel.OR_MIN_PLAYERS ? `Mindestens ${orakel.OR_MIN_PLAYERS} Spieler` : `${orakel.roundsFor(count)} Runden`}</p>
             </>
