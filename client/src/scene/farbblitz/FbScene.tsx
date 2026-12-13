@@ -282,7 +282,7 @@ function Glide({ pos, rotZ, rotX = 0, speed = 9, children }: { pos: [number, num
 }
 
 const calm = () => typeof window !== 'undefined' && !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-const SHAKE_MS = 420;
+const SHAKE_MS = 320;
 /** the part under a lifted card that still counts as hovering it, so the lift never flickers */
 const hoverTailGeo = new THREE.PlaneGeometry(CARD_W, 0.045);
 const hoverTailMat = new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false });
@@ -300,6 +300,7 @@ function MyCard({
   hiddenUntil,
   lockedUntil,
   aside,
+  top,
   onHover,
 }: {
   card: Card;
@@ -314,6 +315,8 @@ function MyCard({
   lockedUntil: number;
   /** extra fan angle: making room for the hovered neighbour */
   aside: number;
+  /** how far forward the hovered card comes: clear of every other card, even while it leans */
+  top: number;
   onHover: (id: number, over: boolean) => void;
 }) {
   const g = useRef<THREE.Group>(null);
@@ -339,10 +342,11 @@ function MyCard({
     const r = MY_R + lift;
     const tx = -Math.sin(fan) * r;
     const ty = Math.cos(fan) * r - MY_R;
-    const tz = index * 0.0016 + (up ? 0.009 : 0);
+    const slotZ = index * 0.0016;
+    const tz = up ? top : slotZ;
     // the hovered card stands a bit straighter
     const rz = up ? fan * 0.55 : fan;
-    const d = o.userData as { x: number; turn: number };
+    const d = o.userData as { x: number; turn: number; tip: number };
     if (start.current) {
       // the flight ends exactly in the slot
       start.current = false;
@@ -350,18 +354,24 @@ function MyCard({
       o.rotation.set(0, 0, rz);
       d.x = tx;
       d.turn = 0;
+      d.tip = 0;
     }
     const k = 1 - Math.exp(-Math.min(dt, 0.05) * 11);
     const since = state.clock.elapsedTime * 1000 - shake.current;
     const wobble = since < SHAKE_MS && !still ? Math.sin(since * 0.055) * (1 - since / SHAKE_MS) : 0;
     d.x += (tx - d.x) * k;
-    d.turn += ((up && !still ? lean.current.x * 0.28 : 0) - d.turn) * k;
-    o.position.x = d.x + wobble * 0.009;
+    // cards only lean once they are out in front (flat cards can never cut into each other), and stop at once
+    const quick = 1 - Math.exp(-Math.min(dt, 0.05) * (up ? 11 : 30));
+    d.turn += ((up && !still ? lean.current.x * 0.12 : 0) - d.turn) * quick;
+    d.tip += ((up && !still ? -lean.current.y * 0.1 : 0) - d.tip) * quick;
+    const out = THREE.MathUtils.clamp((o.position.z - slotZ) / Math.max(0.001, top - slotZ), 0, 1) ** 3;
+    o.position.x = d.x + wobble * 0.0035;
     o.position.y += (ty - o.position.y) * k;
-    o.position.z += (tz - o.position.z) * k;
+    o.position.z += (tz - o.position.z) * (1 - Math.exp(-Math.min(dt, 0.05) * 16));
     o.rotation.z += (rz - o.rotation.z) * k;
-    o.rotation.x += ((up && !still ? -lean.current.y * 0.22 : 0) - o.rotation.x) * k;
-    o.rotation.y = d.turn + wobble * 0.3;
+    o.rotation.x = d.tip * out;
+    o.rotation.y = d.turn * out;
+    o.rotation.z += wobble * 0.008;
     o.scale.setScalar(o.scale.x + ((up ? 1.12 : 1) - o.scale.x) * k);
     o.updateMatrixWorld();
     let m = myCardWorld.get(card.id);
@@ -459,7 +469,7 @@ function MyHand({
   return (
     <group ref={root}>
       {sorted.map((c, i) => (
-        <MyCard key={c.id} card={c} angle={angles[i]!} index={i} playable={playable.has(c.id)} myTurn={myTurn} onPlay={onPlay} hiddenUntil={c.id === held ? Infinity : (arriving.get(c.id) ?? 0)} lockedUntil={landed} aside={aside(i)} onHover={onHover} />
+        <MyCard key={c.id} card={c} angle={angles[i]!} index={i} playable={playable.has(c.id)} myTurn={myTurn} onPlay={onPlay} hiddenUntil={c.id === held ? Infinity : (arriving.get(c.id) ?? 0)} lockedUntil={landed} aside={aside(i)} top={(sorted.length - 1) * 0.0016 + 0.012} onHover={onHover} />
       ))}
       {showHands && (
         <>
@@ -1173,9 +1183,7 @@ interface Flight {
   toS?: number;
   /** card id to un-hide on the discard pile when it lands */
   reveal?: number;
-  /** how high the arc goes (default 0.1) */
-  arc?: number;
-  /** it rolls on the way and bounces once where it lands */
+  /** it rolls a little on the way and settles with a small hop */
   bounce?: boolean;
 }
 
@@ -1186,7 +1194,8 @@ function FlyingCard({ f, now }: { f: Flight; now: () => number }) {
     if (!o) return;
     const t = THREE.MathUtils.clamp((now() - f.start) / f.dur, 0, 1);
     o.visible = now() >= f.start;
-    o.visible = o.visible && t < 1;
+    // a discard stays until the card on the pile has taken over, so nothing blinks
+    o.visible = o.visible && now() < f.start + f.dur + (f.reveal === undefined ? 0 : 120);
     const live = f.target?.();
     if (live) {
       f.to.copy(live.pos);
@@ -1195,15 +1204,18 @@ function FlyingCard({ f, now }: { f: Flight; now: () => number }) {
     // smooth start and soft landing
     const bounce = f.bounce && !calm();
     // with a bounce the card arrives early and uses the rest of the time to hop once
-    const go = bounce ? Math.min(1, t / 0.8) : t;
-    const hop = bounce && t > 0.8 ? Math.sin((Math.PI * (t - 0.8)) / 0.2) : 0;
+    const go = bounce ? Math.min(1, t / 0.85) : t;
+    const hop = bounce && t > 0.85 && t < 1 ? Math.sin((Math.PI * (t - 0.85)) / 0.15) : 0;
     const e = 0.5 - Math.cos(Math.PI * go) / 2;
     const e2 = 1 - Math.pow(1 - go, 3);
     o.position.lerpVectors(f.from, f.to, e);
-    o.position.y += Math.sin(Math.PI * go) * (f.arc ?? 0.1) + hop * 0.022;
+    o.position.y += Math.sin(Math.PI * go) * 0.1 + hop * 0.005;
     o.quaternion.slerpQuaternions(f.fromQ, f.toQ, e2 * 0.6 + e * 0.4);
-    if (bounce) o.rotateZ(Math.sin(Math.PI * go) * 0.6);
-    o.scale.setScalar(THREE.MathUtils.lerp(f.fromS ?? 1, f.toS ?? 1, e) * (1 + hop * 0.07));
+    if (bounce) o.rotateZ(Math.sin(Math.PI * go) * 0.18);
+    const size = THREE.MathUtils.lerp(f.fromS ?? 1, f.toS ?? 1, e);
+    o.scale.setScalar(size * (1 + hop * 0.02));
+    // while it is still tilted near the pile, its lower edge stays above it
+    if (bounce && go > 0.5) o.position.y = Math.max(o.position.y, f.to.y + 0.0004 + (CARD_H / 2) * size * Math.sin(Math.min(o.quaternion.angleTo(f.toQ), Math.PI / 2)));
   });
   return (
     <group ref={g} visible={false}>
@@ -1519,7 +1531,8 @@ function Content({ game, events, eventsSeq, myId, playable, onPlay, onDraw, canD
         moodTimers.current[player] = setTimeout(() => setMoods((m) => (m[player]?.key === key ? Object.fromEntries(Object.entries(m).filter(([id]) => id !== player)) : m)), 2300);
       });
     events.forEach((e, ei) => {
-      const b = badgeFor(e, game, name);
+      // a draw card that leaves a total open shows it over the pile, not as a banner too
+      const b = e.type === 'played' && farbblitz.DRAW_VALUE[e.card.kind] !== undefined && game.pending > 0 ? null : badgeFor(e, game, name);
       // the moment the card lands: a +4 shocks its victim, a +2 sulks, a block annoys, a catch shocks
       if (e.type === 'threat') react(e.player, e.amount >= 4 ? 'shock' : 'sad', t - 150, eventsSeq * 100 + ei);
       else if (e.type === 'skipped') react(e.player, 'angry', t - 150, eventsSeq * 100 + ei);
@@ -1651,7 +1664,7 @@ function Content({ game, events, eventsSeq, myId, playable, onPlay, onDraw, canD
           from = { pos, quat };
         } else from = seatPose(e.player);
         const dur = farbblitz.FB_ANIM.play;
-        add.push({ card: e.card, from: from.pos, fromQ: from.quat, fromS: placed ? placed.s : mineS, to: to.pos, toQ: to.quat, toS: PILE_S, start: t, dur, reveal: e.card.id, arc: 0.17, bounce: true });
+        add.push({ card: e.card, from: from.pos, fromQ: from.quat, fromS: placed ? placed.s : mineS, to: to.pos, toQ: to.quat, toS: PILE_S, start: t, dur, reveal: e.card.id, bounce: true });
         const id = e.card.id;
         setHidden((h) => new Set([...h, id]));
         later(t + dur, () =>
@@ -1686,8 +1699,6 @@ function Content({ game, events, eventsSeq, myId, playable, onPlay, onDraw, canD
             target: card ? liveSlot(card.id) : undefined,
             start,
             dur,
-            arc: 0.15,
-            bounce: true,
           });
           if (card) setArriving((a) => new Map(a).set(card.id, start + dur));
           else later(start + dur, () => setLag((l) => ({ ...l, [player]: Math.max(0, (l[player] ?? 0) - 1) })));
@@ -1703,7 +1714,7 @@ function Content({ game, events, eventsSeq, myId, playable, onPlay, onDraw, canD
     const meP = game.players.find((p) => p.id === myId);
     if (mineNow && !wasMine.current && meP)
       showBadge(
-        { icon: 'turn', text: 'Du bist dran!', color: meP.color, sub: game.pending > 0 ? `+${game.pending}: leg nach oder zieh` : undefined },
+        { icon: 'turn', text: 'Du bist dran!', color: meP.color },
         Math.max(t + 120, badgeSeen),
         eventsSeq * 100 + 99,
       );

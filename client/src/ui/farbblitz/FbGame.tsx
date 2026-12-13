@@ -11,7 +11,7 @@ import type { FbRoomState, RoomError } from '../../net/useRoom';
 import { SoundToggle } from '../../audio/SoundToggle';
 import { play } from '../../audio/sound';
 import { startMusic, stopMusic } from '../../audio/music';
-import { CodeTip, copyText, EASE_OUT, HAS_KEYS, HostChip, LinkIcon, SPRING, XIcon } from '../common';
+import { CheckIcon, CodeTip, copyText, EASE_OUT, HAS_KEYS, HostChip, LinkIcon, SPRING, XIcon } from '../common';
 import { roomLink } from '../../net/session';
 import { LeaveButton } from '../Game';
 import { GameLoading, SceneBoundary, useSceneReady } from '../LazyScene';
@@ -343,6 +343,26 @@ export function FbGame({ room, fb, error, myId, isHost, hostTab, onAction, onAga
         </AnimatePresence>
       </div>
 
+      {/* a drawn card can be played or kept: keeping it is a big button beside the hand, not a pill under it */}
+      <AnimatePresence>
+        {myTurn && g.drawn !== null && !wild && !seven && (
+          <motion.div
+            key="keep"
+            className="pointer-events-none absolute z-[20] grid justify-items-center gap-[8px] [bottom:30dvh] right-[max(16px,11vw)] max-[640px]:right-[0] max-[640px]:left-[0]"
+            initial={{ opacity: 0, y: 24, scale: 0.85 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, scale: 0.9, transition: { duration: 0.18 } }}
+            transition={{ type: 'spring', stiffness: 380, damping: 26 }}
+          >
+            <span className="rounded-[999px] p-[5px_12px] text-[13px] font-[700] [color:#fff8ec] [background:rgba(22,_14,_10,_0.88)]">Gezogene Karte spielen oder …</span>
+            <button className={`fb-pill-btn pointer-events-auto !text-[20px] !p-[14px_34px] !gap-[10px] ${ACTION}`} disabled={busy} onClick={pass}>
+              <CheckIcon size={20} />
+              Behalten
+            </button>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
       <div className="fb-hud__bottom absolute left-[50%] [bottom:calc(var(--safe-b)_+_14px)] [transform:translateX(-50%)] flex flex-col items-center gap-[8px] w-[min(560px,_calc(100vw_-_24px))] pointer-events-none z-[40]">
         <AnimatePresence>
           {exposed.map((p) => (
@@ -417,11 +437,6 @@ export function FbGame({ room, fb, error, myId, isHost, hostTab, onAction, onAga
                 }}
               >
                 Andere Karte
-              </button>
-            )}
-            {myTurn && g.drawn !== null && (
-              <button className={`fb-pill-btn ${ACTION}`} disabled={busy} onClick={pass}>
-                Behalten
               </button>
             )}
             <span className="fb-me glass inline-flex items-center gap-[7px] p-[8px_14px] rounded-[999px] text-[14px] font-[700] [color:#fff8ec] [background:rgba(22,_14,_10,_0.88)] [border-color:rgba(255,_240,_220,_0.16)]" style={{ ['--pc' as string]: me.color }}>
