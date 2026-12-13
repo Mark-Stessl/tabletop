@@ -68,7 +68,7 @@ export const OR_ANIM = {
   bid: 500,
   play: 650,
   trick: 1500,
-  scored: 3800,
+  scored: 4600,
   /** the wheel that shows who deals first */
   wheel: 4600,
 };
