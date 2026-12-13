@@ -85,7 +85,7 @@ export function FbRules({ mode, hints, onHints, onClose }: Props) {
         </ul>
         <label className="fb-rules__hints flex items-center gap-[10px] m-[0_0_12px] text-[14px] text-muted cursor-pointer select-none">
           <input type="checkbox" checked={hints} onChange={(e) => onHints(e.target.checked)} />
-          <span className="fb-rules__switch relative w-[38px] h-[22px] [flex:none] rounded-[999px] [background:rgba(255,_255,_255,_0.14)] [transition:background_0.2s_var(--ease-out)] after:content-[''] after:absolute after:top-[3px] after:left-[3px] after:w-[16px] after:h-[16px] after:rounded-[50%] after:[background:#fff8ec] after:[transition:transform_0.2s_var(--ease-out)]" aria-hidden />
+          <span className="fb-rules__switch relative w-[38px] h-[22px] [flex:none] rounded-[999px] [background:rgba(255,_255,_255,_0.14)] [transition:background_0.4s_cubic-bezier(0.65,_0,_0.35,_1)] after:content-[''] after:absolute after:top-[3px] after:left-[3px] after:w-[16px] after:h-[16px] after:rounded-[50%] after:[background:#fff8ec] after:[box-shadow:0_1px_4px_rgba(0,_0,_0,_0.35)] after:[transition:transform_0.4s_cubic-bezier(0.65,_0,_0.35,_1)]" aria-hidden />
           Hinweise am unteren Rand anzeigen
         </label>
         <button className="btn btn--primary fb-rules__go w-full" onClick={onClose} autoFocus>
