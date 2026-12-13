@@ -1,5 +1,11 @@
 # Patch notes
 
+## `v1.47.0` · 2026-12-13 · Mensch: Zug-Tafel und Endbildschirm
+
+- **Überarbeitung** · Unten eine Holztafel mit Würfel, wer dran ist und dem Würfeln-Knopf darin
+- **Überarbeitung** · Endbildschirm deckt die Plätze vom letzten zum ersten auf, mit Konfetti
+
+
 ## `v1.46.0` · 2026-12-13 · Hoppelstumpf: Würfeln um den Start und neue Hasen-Wahl
 
 - **Neu** · Am Anfang würfeln alle, die höchste Zahl beginnt
