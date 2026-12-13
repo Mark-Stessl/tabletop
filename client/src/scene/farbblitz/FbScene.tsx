@@ -10,7 +10,6 @@ import { AdaptiveQuality } from '../AdaptiveQuality';
 import { Exposure } from '../Exposure';
 import { PreviewWarmup, SceneReady } from '../SceneReady';
 import { Suspense, useEffect, useMemo, useRef, useState } from 'react';
-import NumberFlow from '@number-flow/react';
 import * as THREE from 'three';
 import { Canvas, useFrame, useThree, type ThreeEvent } from '@react-three/fiber';
 import { Html, OrbitControls, useGLTF } from '@react-three/drei';
@@ -736,7 +735,7 @@ function Opponent({ p, k, n, current, shown, mood }: { p: farbblitz.ViewPlayer; 
         >
           <span className="fb-plate__dot" />
           <span className="fb-plate__name">{p.name}</span>
-          <span className="fb-plate__count inline-grid [place-items:center] ![min-width:24px] !h-[20px] !rounded-[999px] !font-[900] italic ![border:2px_solid_#1b1d2e] ![background:linear-gradient(180deg,_var(--b-1),_var(--b-2))] !text-[color:var(--b-ink)] [box-shadow:0_2px_0_var(--b-lip)] [.fb-plate[data-danger]_&]:![background:#fff8ec] [.fb-plate[data-danger]_&]:!text-[color:#d8281d]">{p.out ? 'Raus' : <NumberFlow value={Math.max(0, shown)} />}</span>
+          {p.out && <span className="fb-plate__tag">Raus</span>}
           {p.called && p.count === 1 && <span className="fb-plate__tag">Farbblitz!</span>}
           {p.exposed && <span className="fb-plate__tag fb-plate__tag--warn">1 Karte!</span>}
         </div>
