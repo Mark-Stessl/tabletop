@@ -5784,15 +5784,23 @@
     scrollbar-color: rgba(233, 199, 123, 0.6) transparent;
   }
 }
-/* Orakel rules: a gold bar that stays clear of the rounded corners */
+/* Orakel rules: a midnight bar with gold rims, like the plates; clear of the rounded corners */
+.or-rules__card::-webkit-scrollbar {
+  width: 12px;
+}
 .or-rules__card::-webkit-scrollbar-track {
   margin: 22px 0;
+  border: 1px solid rgba(233, 199, 123, 0.5);
+  border-radius: 999px;
+  background: #0c0a22;
 }
 .or-rules__card::-webkit-scrollbar-thumb {
-  background: rgb(190 205 240 / 0.28) padding-box;
+  border: 1px solid #e9c77b;
+  background: linear-gradient(180deg, #43378f, #1d1750);
 }
 .or-rules__card::-webkit-scrollbar-thumb:hover {
-  background: rgb(190 205 240 / 0.45) padding-box;
+  border-color: #fff0c4;
+  background: linear-gradient(180deg, #5a4bb8, #2a2170);
 }
 
 /* ---------- Orakel rules on a phone ---------- */
