@@ -152,7 +152,7 @@ export function HpLobby({ room, seats, playerId, isHost, hostTab, onAddBot, onRe
                   {s ? (
                     <motion.div
                       key={s.id}
-                      className="hpl__seat"
+                      className="hpl__seat relative"
                       data-me={s.id === playerId || undefined}
                       initial={{ y: 14, opacity: 0, scale: 0.9 }}
                       animate={{ y: 0, opacity: 1, scale: 1 }}
@@ -174,9 +174,9 @@ export function HpLobby({ room, seats, playerId, isHost, hostTab, onAddBot, onRe
                           {s.isBot && <span className="hpl__tag">Bot</span>}
                         </span>
                       </div>
-                      {!s.isBot && <span className="conn-dot" data-on={s.connected || undefined} title={s.connected ? 'Online' : 'Getrennt'} />}
+                      {!s.isBot && <span className={isHost && s.id !== playerId ? 'conn-dot !absolute !top-[12px] !right-[32px]' : 'conn-dot !absolute !top-[8px] !right-[8px]'} data-on={s.connected || undefined} title={s.connected ? 'Online' : 'Getrennt'} />}
                       {isHost && s.id !== playerId && (
-                        <button className="grid [place-items:center] size-[28px] [flex:none] p-[0] rounded-[50%] [background:var(--hp-grain),_linear-gradient(180deg,_var(--hp-wood),_var(--hp-wood-2))] [border:2px_solid_var(--hp-bark)] [color:#6e3517] cursor-pointer [box-shadow:0_2px_0_var(--hp-bark-2)] [transition:transform_0.15s_var(--ease-out),_background-color_0.15s,_color_0.15s] hover:[background:#ef7a5e] hover:[border-color:#a8331f] hover:[color:#fff] active:[transform:translateY(2px)] active:[box-shadow:none]" onClick={() => onRemove(s.id)} aria-label={`${s.name} entfernen`} title="Entfernen">
+                        <button className="absolute top-[5px] right-[5px] grid [place-items:center] size-[22px] [&>svg]:size-[10px] p-[0] rounded-[50%] [background:var(--hp-grain),_linear-gradient(180deg,_var(--hp-wood),_var(--hp-wood-2))] [border:2px_solid_var(--hp-bark)] [color:#6e3517] cursor-pointer [box-shadow:0_2px_0_var(--hp-bark-2)] [transition:transform_0.15s_var(--ease-out),_background-color_0.15s,_color_0.15s] hover:[background:#ef7a5e] hover:[border-color:#a8331f] hover:[color:#fff] active:[transform:translateY(2px)] active:[box-shadow:none]" onClick={() => onRemove(s.id)} aria-label={`${s.name} entfernen`} title="Entfernen">
                           <XIcon />
                         </button>
                       )}
