@@ -256,11 +256,11 @@ export function FbGame({ room, fb, error, myId, isHost, hostTab, onAction, onAga
         <div className="flex items-center gap-[8px]">
           {/* nobody new can join a running game: the invite link only copies between rounds */}
           <button
-            className="fb-top-btn fb-top-code p-[0_10px_0_12px]!"
+            className="fb-top-btn fb-top-code group relative p-[0_10px_0_12px]!"
             data-static={playing || undefined}
             aria-disabled={playing || undefined}
             onClick={playing ? undefined : copyInvite}
-            title={playing ? 'Raumcode · neue Spieler kommen erst nach dieser Runde dazu' : 'Einladungslink kopieren'}
+            aria-describedby="fb-code-tip"
           >
             {!playing && <LinkIcon size={14} />}
             <span className="fb-top-code__cards inline-flex gap-[3px]" aria-label={`Raum ${room.code}`}>
@@ -269,6 +269,14 @@ export function FbGame({ room, fb, error, myId, isHost, hostTab, onAction, onAga
                   {ch}
                 </i>
               ))}
+            </span>
+            <span
+              id="fb-code-tip"
+              role="tooltip"
+              className="pointer-events-none absolute left-0 top-[calc(100%_+_10px)] z-[50] whitespace-nowrap rounded-[14px] p-[9px_14px] text-left text-[13px] font-[700] [color:#fff8ec] [border:2px_solid_#5a3a22] [background:radial-gradient(120%_160%_at_50%_0%,_#1f6a47,_#0e3624_80%)] [box-shadow:0_4px_0_#3c2716,_0_14px_26px_-14px_rgba(0,_0,_0,_0.85)] opacity-0 -translate-y-[6px] [transition:opacity_0.25s_var(--ease-out),_translate_0.25s_var(--ease-out)] group-hover:opacity-100 group-hover:translate-y-0 group-focus-visible:opacity-100 group-focus-visible:translate-y-0 [.fb-game[data-mode=gnadenlos]_&]:[background:radial-gradient(120%_160%_at_50%_0%,_#4a1712,_#170606_80%)] [.fb-game[data-mode=gnadenlos]_&]:[border-color:#f5c518]"
+            >
+              <b className="block italic [color:var(--b-1)]">{playing ? 'Runde läuft' : 'Einladen'}</b>
+              {playing ? 'Neue Spieler kommen erst in der nächsten Runde dazu' : 'Klick kopiert den Einladungslink'}
             </span>
           </button>
           <button className="fb-top-btn" onClick={() => setRules(true)}>

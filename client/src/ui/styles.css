@@ -3936,11 +3936,6 @@
 .hpl .lobby__top .host-chip svg {
   color: #9a6414;
 }
-.hp-game .leave-confirm {
-  background: linear-gradient(180deg, #e0574a, #b9392b);
-  border: 2px solid #7a1f14;
-  box-shadow: 0 3px 0 #5a160e, 0 12px 24px -10px rgba(0, 0, 0, 0.6);
-}
 
 /* name tags over the other seats: a little log with a plank */
 .hp-game .hp-plate {
@@ -5267,20 +5262,6 @@
 .app:is([data-screen='orLobby'], [data-screen='orGame']) .host-chip svg {
   color: #7a4f08;
 }
-.app:is([data-screen='orLobby'], [data-screen='orGame']) .leave-confirm {
-  border-radius: 999px;
-  border: 1px solid rgba(255, 170, 150, 0.6);
-  background: linear-gradient(180deg, rgba(150, 40, 60, 0.82), rgba(70, 14, 36, 0.9));
-  color: #ffe9e2;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18), 0 0 24px -6px rgba(255, 110, 100, 0.7), 0 14px 30px -14px rgba(0, 0, 0, 0.9);
-  -webkit-backdrop-filter: blur(16px);
-  backdrop-filter: blur(16px);
-}
-@media (hover: hover) and (pointer: fine) {
-  .app:is([data-screen='orLobby'], [data-screen='orGame']) .leave-confirm:hover {
-    background: linear-gradient(180deg, rgba(180, 50, 70, 0.9), rgba(90, 18, 44, 0.94));
-  }
-}
 
 /* trump sigil and the dealer stacked top left */
 /* a tiny card fan behind the dealer's sign */
@@ -5479,49 +5460,6 @@
 }
 
 /* ---- "Wirklich verlassen?" in each game's own look ---- */
-.game .hud__corner .leave-confirm {
-  border-radius: 999px;
-  border: 3px solid #8f2a21;
-  background: linear-gradient(180deg, #ef5a4c, #cc3a2e);
-  color: #fff;
-  box-shadow: 0 3px 0 #5e3b1e, 0 12px 22px -12px rgba(0, 0, 0, 0.7);
-}
-.fb-hud__top .leave-confirm {
-  border-radius: 999px;
-  border: 3px solid #5a3a22;
-  background: linear-gradient(180deg, #ff6b5e, #d8281d);
-  color: #fff;
-  box-shadow: inset 0 0 0 1px rgba(255, 220, 160, 0.25), 0 4px 0 #3c2716, 0 12px 22px -12px rgba(0, 0, 0, 0.8);
-}
-.fb-game[data-mode='gnadenlos'] .fb-hud__top .leave-confirm {
-  border-color: transparent;
-  background:
-    linear-gradient(180deg, #ff6b5e, #d8281d) padding-box,
-    repeating-linear-gradient(45deg, #f5c518 0 6px, #16161a 6px 12px) border-box;
-  box-shadow: 0 4px 0 #2a0a06, 0 12px 22px -12px rgba(0, 0, 0, 0.8);
-}
-.sg-game .sg-corner .leave-confirm {
-  border-radius: 999px;
-  border: 2px solid var(--gold);
-  background: linear-gradient(180deg, #ef5a4c, #cc3a2e);
-  color: #fff;
-  box-shadow: 0 3px 0 #0b1426, 0 12px 22px -12px rgba(0, 0, 0, 0.8);
-  -webkit-backdrop-filter: none;
-  backdrop-filter: none;
-}
-.hp-game .leave-confirm {
-  border-radius: 999px;
-}
-@media (hover: hover) and (pointer: fine) {
-  :is(.game .hud__corner, .fb-hud__top, .sg-game .sg-corner) .leave-confirm:hover {
-    background: linear-gradient(180deg, #f56b5d, #d4402f);
-  }
-  .fb-game[data-mode='gnadenlos'] .fb-hud__top .leave-confirm:hover {
-    background:
-      linear-gradient(180deg, #f56b5d, #d4402f) padding-box,
-      repeating-linear-gradient(45deg, #f5c518 0 6px, #16161a 6px 12px) border-box;
-  }
-}
 
 /* ---- Orakel: more magic (ideas from Magic UI / Aceternity: border beam, shine, sparkles, aurora text) ---- */
 @property --or-ang {

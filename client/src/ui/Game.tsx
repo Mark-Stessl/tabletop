@@ -529,10 +529,8 @@ function DiceTile({ reveal, rolling }: { reveal: Reveal | null; rolling: boolean
 /** Leave; mid-game a small confirm chip floats below the button so the HUD layout never shifts. */
 export function LeaveButton({ onLeave, confirm }: { onLeave: () => void; confirm: boolean }) {
   const [armed, setArmed] = useState(false);
-  const confirmRef = useRef<HTMLButtonElement>(null);
   useEffect(() => {
     if (!armed) return;
-    confirmRef.current?.focus({ preventScroll: true });
     const t = setTimeout(() => setArmed(false), 4000);
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setArmed(false);
     window.addEventListener('keydown', onKey);
@@ -541,40 +539,35 @@ export function LeaveButton({ onLeave, confirm }: { onLeave: () => void; confirm
       window.removeEventListener('keydown', onKey);
     };
   }, [armed]);
+  // one button: the first press turns it into the question, the second one leaves
   return (
     <div className="leave">
-      <button
-        className="btn btn--ghost btn--sm glass leave-btn rounded-[12px] text-muted data-[armed]:text-danger data-[armed]:[border-color:rgba(240,_122,_106,_0.4)] max-[640px]:w-[40px] max-[640px]:p-[0]"
+      <motion.button
+        layout
+        transition={{ layout: { duration: 0.25, ease: EASE_OUT } }}
+        className="btn btn--ghost btn--sm glass leave-btn rounded-[12px] text-muted data-[armed]:![background:linear-gradient(180deg,_#ff6b5e,_#d8281d)] data-[armed]:![color:#fff] data-[armed]:![border-color:#7a1009] max-[640px]:w-[40px] max-[640px]:p-[0] data-[armed]:max-[640px]:!w-auto data-[armed]:max-[640px]:!px-[10px]"
         data-armed={armed || undefined}
         onClick={() => (!confirm || armed ? onLeave() : setArmed(true))}
-        aria-label="Spiel verlassen"
-        aria-expanded={confirm ? armed : undefined}
-        aria-controls={confirm ? 'leave-confirm' : undefined}
+        onBlur={() => setArmed(false)}
+        aria-label={armed ? 'Wirklich verlassen?' : 'Spiel verlassen'}
       >
-        <DoorIcon size={18} />
-        <span className="leave-btn__label">Verlassen</span>
-      </button>
-      <AnimatePresence>
-        {armed && (
-          <motion.button
-            ref={confirmRef}
-            id="leave-confirm"
-            key="confirm"
-            className="btn btn--sm leave-confirm"
-            onClick={onLeave}
-            onBlur={(e) => {
-              // tapping the door again confirms too; anything else closes the chip
-              if (!(e.relatedTarget as HTMLElement | null)?.closest('.leave')) setArmed(false);
-            }}
-            initial={{ opacity: 0, y: -4, scale: 0.96 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, scale: 0.97, transition: { duration: 0.12 } }}
+        <motion.span layout="position" className="inline-grid">
+          <DoorIcon size={18} />
+        </motion.span>
+        <AnimatePresence mode="popLayout" initial={false}>
+          <motion.span
+            key={armed ? 'sure' : 'leave'}
+            layout="position"
+            className={armed ? 'whitespace-nowrap font-[800]' : 'leave-btn__label'}
+            initial={{ opacity: 0, y: 8 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -8 }}
             transition={{ duration: 0.18, ease: EASE_OUT }}
           >
-            Wirklich verlassen?
-          </motion.button>
-        )}
-      </AnimatePresence>
+            {armed ? 'Sicher?' : 'Verlassen'}
+          </motion.span>
+        </AnimatePresence>
+      </motion.button>
     </div>
   );
 }

@@ -464,19 +464,6 @@
       data-[muted]:text-faint;
   }
 
-  .leave-confirm {
-    @apply absolute
-      top-[calc(100%_+_8px)]
-      right-[0]
-      z-[5]
-      [color:#fff4ef]
-      [background:rgba(176,_58,_44,_0.92)]
-      [border-color:rgba(255,_170,_150,_0.35)]
-      [box-shadow:0_10px_24px_-10px_rgba(0,_0,_0,_0.7)]
-      [transform-origin:top_right]
-      hover:[background:rgba(196,_66,_50,_0.96)];
-  }
-
   .hud__status-text {
     @apply font-[600]
       text-[15px]

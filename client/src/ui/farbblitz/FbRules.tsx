@@ -48,17 +48,17 @@ export function FbRules({ mode, hints, onHints, onClose }: Props) {
   const harsh = mode === 'gnadenlos';
   const rules = [...BASICS, ...(harsh ? HARSH : CLASSIC)];
   return (
-    <motion.div className="fb-rules-veil" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={onClose}>
+    <motion.div className="fb-rules-veil" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.4, ease: 'easeInOut' }} onClick={onClose}>
       <motion.div
         className="fb-rules glass"
         data-mode={mode}
         role="dialog"
         aria-modal
         aria-label="Spielregeln"
-        initial={{ y: 18, scale: 0.96 }}
-        animate={{ y: 0, scale: 1 }}
-        exit={{ y: 10, scale: 0.97 }}
-        transition={{ duration: 0.3, ease: EASE_OUT }}
+        initial={{ opacity: 0, y: 48, scale: 0.92 }}
+        animate={{ opacity: 1, y: 0, scale: 1 }}
+        exit={{ opacity: 0, y: 24, scale: 0.95, transition: { duration: 0.25, ease: 'easeIn' } }}
+        transition={{ duration: 0.55, ease: [0.22, 1, 0.36, 1] }}
         onClick={(e) => e.stopPropagation()}
       >
         <button className="icon-btn fb-rules__x absolute top-[12px] right-[12px]" onClick={onClose} aria-label="Schließen">
@@ -72,7 +72,7 @@ export function FbRules({ mode, hints, onHints, onClose }: Props) {
               key={r.title}
               initial={{ opacity: 0, y: 6 }}
               animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: 0.08 + i * 0.03, duration: 0.25, ease: EASE_OUT }}
+              transition={{ delay: 0.18 + i * 0.035, duration: 0.4, ease: EASE_OUT }}
             >
               <span className="fb-rules__tag grid [place-items:center] h-[40px] rounded-[10px] [background:rgba(255,_255,_255,_0.08)] [border:1px_solid_var(--line)] [color:var(--text,_#fff)] font-[900] text-[15px] data-[tone=hot]:[background:linear-gradient(180deg,_#ff5a4e,_#b8221a)] data-[tone=hot]:[border-color:transparent] data-[tone=hot]:[box-shadow:0_0_16px_-4px_rgba(255,_60,_40,_0.8)] data-[tone=wild]:[background:conic-gradient(#e0413a_0_25%,_#f2b51d_0_50%,_#2f9e5b_0_75%,_#2f6fd6_0)] data-[tone=wild]:[border-color:transparent] data-[tone=wild]:[text-shadow:0_1px_2px_#000]" data-tone={r.tone}>
                 {r.tag}
