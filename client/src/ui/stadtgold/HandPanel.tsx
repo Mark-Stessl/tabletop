@@ -56,29 +56,28 @@ export function HandPanel({ ctx, onClose }: { ctx: SgCtx; onClose: () => void })
         exit={{ opacity: 0, y: 32, transition: { duration: 0.22, ease: EASE_OUT } }}
         transition={{ duration: 0.48, ease: [0.32, 0.72, 0, 1] }}
       >
-        <header className="sg-hand__head flex items-center justify-between p-[14px_18px_8px]">
+        <header className="sg-hand__head flex flex-wrap items-center gap-[12px] p-[14px_18px_8px]">
           <h2>{own ? 'Deine Hand' : `Hand · ${p.name}`}</h2>
-          <button type="button" className="icon-btn" onClick={onClose} aria-label="Hand schließen (Esc)">
+          <AnimatePresence>
+            {(rollDue || decision) && (
+              <motion.div
+                className="flex flex-1 flex-wrap items-center justify-between gap-[10px]"
+                initial={{ opacity: 0, x: -8 }}
+                animate={{ opacity: 1, x: 0 }}
+                exit={{ opacity: 0 }}
+                transition={{ duration: 0.22, ease: EASE_OUT }}
+              >
+                <strong className="[font-family:var(--font-display)] text-[1.15rem] [color:var(--gold-hi,_#f7d98a)]">{rollDue ? 'Du bist dran!' : 'Eine Entscheidung wartet'}</strong>
+                <button type="button" className="btn btn--sm btn--primary" onClick={onClose}>
+                  {rollDue ? 'Hand schließen & würfeln' : 'Zur Aktion'}
+                </button>
+              </motion.div>
+            )}
+          </AnimatePresence>
+          <button type="button" className="icon-btn ml-auto" onClick={onClose} aria-label="Hand schließen (Esc)">
             <XIcon />
           </button>
         </header>
-
-        <AnimatePresence>
-          {(rollDue || decision) && (
-            <motion.div
-              className="sg-hand__notice"
-              initial={{ opacity: 0, height: 0 }}
-              animate={{ opacity: 1, height: 'auto' }}
-              exit={{ opacity: 0, height: 0 }}
-            >
-              <strong>{rollDue ? 'Du bist dran!' : 'Eine Entscheidung wartet auf dich'}</strong>
-              <span>{rollDue ? 'Schau in Ruhe fertig – gewürfelt wird, sobald du die Hand schließt.' : 'Schließe die Hand, um zur Aktion zu gehen.'}</span>
-              <button type="button" className="btn btn--sm btn--primary" onClick={onClose}>
-                {rollDue ? 'Hand schließen & würfeln' : 'Zur Aktion'}
-              </button>
-            </motion.div>
-          )}
-        </AnimatePresence>
 
         <div className="grid [grid-template-columns:240px_1fr_330px] gap-[16px] p-[6px_18px_18px] overflow-auto min-h-[0] max-[900px]:[grid-template-columns:1fr]">
           <div className="sg-hand__money">
