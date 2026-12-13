@@ -135,7 +135,7 @@ export function StreetsRail({ ctx, selected = null, onFold }: { ctx: SgCtx; sele
         <motion.button
           key="closed"
           type="button"
-          className="sg-rail-tab min-[641px]:w-[250px] justify-between p-[13px_16px] text-[14px]"
+          className="sg-rail-tab min-[641px]:w-[300px] min-[641px]:![min-height:56px] justify-between p-[16px_20px] text-[17px]"
           onClick={() => toggle(true)}
           initial={{ opacity: 0, y: 10 }}
           animate={{ opacity: 1, y: 0 }}

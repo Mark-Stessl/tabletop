@@ -740,7 +740,7 @@ export function SgGame({ room, sg, sgError, myId, isHost, hostTab, onAction, onA
   }, [measureSafe, dock, freeHint, cam.view, hand, game.phase]);
 
   return (
-    <div ref={rootRef} className="game sg-game [&_*]:[scrollbar-color:#b98a26_transparent] [&_.sg-kbd]:![opacity:1] [&_.sg-kbd]:![border:0] [&_.sg-kbd]:![height:22px] [&_.sg-kbd]:![min-width:22px] [&_.sg-kbd]:![padding:0_8px] [&_.sg-kbd]:![font:700_12px/22px_var(--font-sans)] [&_.sg-kbd]:![text-align:center] [&_.sg-kbd]:![border-radius:7px] [&_.sg-kbd]:![background:#fbf4e4] [&_.sg-kbd]:![color:#13203a] [&_.sg-kbd]:![box-shadow:0_2px_0_rgba(0,_0,_0,_0.4)] [&_.sg-btn-gold_.sg-kbd]:![background:#13203a] [&_.sg-btn-gold_.sg-kbd]:![color:#fff8ec]" data-my-turn={(game.current === myId && game.phase !== 'gameOver') || undefined}>
+    <div ref={rootRef} className="game sg-game [&_*]:[scrollbar-color:#b98a26_transparent] [&_.sg-kbd]:![opacity:1] [&_.sg-kbd]:![border:0] [&_.sg-kbd]:![height:22px] [&_.sg-kbd]:![min-width:22px] [&_.sg-kbd]:![padding:0_8px] [&_.sg-kbd]:![font:700_12px/22px_var(--font-sans)] [&_.sg-kbd]:![text-align:center] [&_.sg-kbd]:![border-radius:7px] [&_.sg-kbd]:![background:#13203a] [&_.sg-kbd]:![color:#fff8ec] [&_.sg-kbd]:![box-shadow:0_0_0_1px_rgba(247,_217,_138,_0.55),_0_2px_0_rgba(0,_0,_0,_0.4)]" data-my-turn={(game.current === myId && game.phase !== 'gameOver') || undefined}>
       <div className="game__scene">
         <LazySgScene
           game={game}
@@ -846,7 +846,7 @@ export function SgGame({ room, sg, sgError, myId, isHost, hostTab, onAction, onA
                 <circle cx="12" cy="12.5" r="3.5" />
               </svg>
               <span className="max-[700px]:hidden">{cam.view === 'free' ? 'Zur Figur' : 'Freie Kamera'}</span>
-              <kbd>C</kbd>
+              <kbd className="sg-kbd">C</kbd>
             </button>
             {/* the help button slides out of the camera button instead of popping up */}
             <AnimatePresence initial={false}>
@@ -913,7 +913,7 @@ export function SgGame({ room, sg, sgError, myId, isHost, hostTab, onAction, onA
           )}
         </AnimatePresence>
 
-        <div className="sg-card-wrap min-[1200px]:[.sg-game:has(.sg-rail)_&]:![left:calc(var(--safe-l)_+_304px)]">
+        <div className="sg-card-wrap min-[1200px]:[.sg-game:has(.sg-rail)_&]:![left:calc(var(--safe-l)_+_332px)]">
           <AnimatePresence>{selected !== null && <PropertyCard key={selected} ctx={ctx} space={selected} onClose={() => setSelected(null)} />}</AnimatePresence>
         </div>
 
@@ -937,7 +937,7 @@ export function SgGame({ room, sg, sgError, myId, isHost, hostTab, onAction, onA
       {/* on a wide screen the drawer stays and the card opens beside it; on smaller ones the card takes its place */}
       {me && !hand && (selected === null || window.innerWidth >= 1200) && <StreetsRail ctx={shownCtx} selected={selected} onFold={() => setSelected(null)} />}
       {me && !hand && selected === null && (
-        <button type="button" className="sg-hand-btn min-[641px]:![padding:9px_16px] min-[641px]:![font-size:13px] ![font-weight:700] ![letter-spacing:0.04em] [&>strong]:[font-weight:700]" onClick={() => (play('click'), setHand(true))}>
+        <button type="button" className="sg-hand-btn min-[641px]:![padding:14px_22px] min-[641px]:![font-size:17px] ![font-weight:700] ![letter-spacing:0.04em] [&>strong]:[font-weight:700]" onClick={() => (play('click'), setHand(true))}>
           <HandIcon />
           <span>Deine Hand</span>
           <strong><NumberFlow value={shownCtx.me?.cash ?? me.cash} locales="de-DE" suffix={` ${TALER}`} /></strong>
