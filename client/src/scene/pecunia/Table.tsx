@@ -140,9 +140,9 @@ function Tile({
       paint(480, 640, (c) => {
         c.scale(2, 2);
         const paper = c.createLinearGradient(0, 0, 200, 300);
-        paper.addColorStop(0, back || '#f6ca83');
-        paper.addColorStop(0.4, back || '#fff0d0');
-        paper.addColorStop(1, back || '#f2d39d');
+        paper.addColorStop(0, back || '#efd7a1');
+        paper.addColorStop(0.4, back || '#fff7df');
+        paper.addColorStop(1, back || '#f4e1b5');
         c.fillStyle = paper;
         c.fillRect(0, 0, 240, 320);
         c.strokeStyle = active ? '#ffbf05' : back ? '#edb554' : '#95582f';
@@ -173,9 +173,34 @@ function Tile({
           const row = P.groups.indexOf(guest.group),
             col = guest.id % 4;
           const size = atlas.naturalWidth / 4;
+          const ink = ['#751839', '#175154', '#813621', '#413766'][row];
           c.save();
+          c.strokeStyle = ink;
+          c.lineWidth = 2;
           c.beginPath();
-          c.roundRect(30, 70, 180, 180, [88, 88, 0, 0]);
+          c.roundRect(12, 12, 216, 296, 8);
+          c.stroke();
+          c.fillStyle = ink;
+          for (const x of [18, 222]) {
+            c.fillRect(x - 2, 88, 4, 162);
+            for (let i = 0; i < 13; i++) {
+              c.save();
+              c.translate(x, 94 + 12 * i);
+              c.rotate(Math.PI / 4);
+              c.fillRect(-3, -3, 6, 6);
+              c.restore();
+            }
+          }
+          c.fillStyle = '#956531';
+          c.font = 'bold 14px Georgia';
+          c.fillText('SPQR', 120, 33);
+          c.beginPath();
+          c.roundRect(26, 52, 188, 198, [94, 94, 0, 0]);
+          c.strokeStyle = ink;
+          c.lineWidth = 7;
+          c.stroke();
+          c.beginPath();
+          c.roundRect(26, 52, 188, 198, [94, 94, 0, 0]);
           c.strokeStyle = '#c69454';
           c.lineWidth = 5;
           c.stroke();
@@ -187,16 +212,27 @@ function Tile({
             (row * atlas.naturalHeight) / 4,
             size,
             atlas.naturalHeight / 4,
-            30,
-            70,
-            180,
-            180,
+            26,
+            58,
+            188,
+            188,
           );
           c.restore();
-          c.fillStyle = ['#7b183a', '#125458', '#89401e', '#3e3869'][row];
-          c.fillRect(11, 249, 218, 58);
+          c.fillStyle = ink;
+          c.strokeStyle = '#c39847';
+          c.lineWidth = 2;
+          const ribbon = new Path2D('M11 248L25 238H215L229 248V281L215 287H25L11 281Z');
+          c.fill(ribbon);
+          c.stroke(ribbon);
+          for (const x of [51, 190]) {
+            c.fillStyle = '#fff4d8';
+            c.beginPath();
+            c.roundRect(x - 37, 14, 74, 49, 10);
+            c.fill();
+            c.stroke();
+          }
           c.fillStyle = '#35170f';
-          c.font = 'bold 43px Georgia';
+          c.font = 'bold 40px Georgia';
           c.fillText(String(guest.time), 34, 54);
           c.fillText(String(guest.fee), 175, 54);
           c.save();
@@ -220,10 +256,11 @@ function Tile({
           c.font = 'bold 16px Georgia';
           c.fillText('S', 207, 45);
           c.fillStyle = '#ffefbe';
-          c.font = 'bold 28px Georgia';
-          c.fillText(guest.group.toUpperCase(), 120, 274, 205);
-          c.font = 'italic 23px Georgia';
-          c.fillText(guestName(guest), 120, 299, 196);
+          c.font = 'bold 31px Georgia';
+          c.fillText(guestName(guest), 120, 274, 192);
+          c.fillStyle = ink;
+          c.font = 'bold 17px Georgia';
+          c.fillText(guest.group.toUpperCase().split('').join(' '), 120, 304, 193);
         } else {
           const icon = action ? imageIndex[action] : label === 'ROMA' ? 11 : 10;
           const w = symbols.naturalWidth / 4,
@@ -252,8 +289,20 @@ function Tile({
           } else c.globalCompositeOperation = 'multiply';
           c.drawImage(symbols, w * (icon % 4), h * Math.floor(icon / 4), w, h, 26, 48, 188, 188);
           c.restore();
-          c.font = 'bold 30px Georgia';
-          c.fillText(label ?? '', 120, 275, 198);
+          if (action) {
+            c.fillStyle = '#7d241b';
+            c.fillRect(10, 236, 220, 53);
+            c.fillStyle = '#ffedc8';
+            c.font = 'bold 25px Georgia';
+            c.fillText(label ?? '', 120, 270, 205);
+            c.fillStyle = '#762d19';
+            c.font = 'bold 17px Georgia';
+            c.fillText('ACTIO', 120, 34);
+            c.fillText(P.tricks[action][2] + '×', 205, 308);
+          } else {
+            c.font = 'bold 30px Georgia';
+            c.fillText(label ?? '', 120, 275, 198);
+          }
         }
       }),
     [symbols, action, atlas, guest?.id, guest?.time, guest?.fee, guest?.group, back, label, active],

@@ -579,6 +579,66 @@ function Lamp({ x, y, z, wall = false }: { x: number; y: number; z: number; wall
     </group>
   );
 }
+function Lucerna() {
+  const fixture = useRef<T.Group>(null),
+    pool = useRef<T.PointLight>(null);
+  useFrame(({ camera, clock }) => {
+    // Keep the light in place while the camera passes the fixture.
+    fixture.current!.visible = camera.position.y < 4.08;
+    const t = reduced() ? 0 : clock.elapsedTime;
+    pool.current!.intensity = 36 + 1.4 * Math.sin(5.1 * t) + 0.85 * Math.sin(9 * t);
+  });
+  return (
+    <>
+      <pointLight ref={pool} position={[0, 4.14, 0]} color="#ffd89a" distance={10} />
+      <group ref={fixture} position-y={4.46}>
+        <mesh position-y={1.85}>
+          <cylinderGeometry args={[0.21, 0.16, 0.17, 16]} />
+          <meshStandardMaterial color="#b68042" />
+        </mesh>
+        {[0, 0.17].map((y) => (
+          <mesh key={y} position-y={y} rotation-x={Math.PI / 2}>
+            <torusGeometry args={[1.15, 0.048, 8, 56]} />
+            <meshStandardMaterial metalness={0.44} color="#c4863a" />
+          </mesh>
+        ))}
+        <mesh position-y={0.08}>
+          <cylinderGeometry args={[1.15, 1.15, 0.15, 48, 1, true]} />
+          <meshStandardMaterial side={T.DoubleSide} color="#713814" />
+        </mesh>
+        {Array.from({ length: 8 }, (_, i) => (
+          <group key={i} rotation-y={(i * Math.PI) / 4}>
+            {i % 2 === 0 && (
+              <mesh position={[0.575, 0.99, 0]} rotation-z={0.615}>
+                <cylinderGeometry args={[0.022, 0.025, 1.995, 8]} />
+                <meshStandardMaterial color="#bf8e4a" />
+              </mesh>
+            )}
+            <group position={[1.15, 0.22, 0]}>
+              <mesh>
+                <cylinderGeometry args={[0.205, 0.1, 0.14, 18]} />
+                <meshStandardMaterial metalness={0.35} color="#e2a04b" />
+              </mesh>
+              <Flame x={0} y={0.22} z={0} s={1.07} />
+              <mesh position={[0.05, -0.14, 0]}>
+                <sphereGeometry args={[0.048, 10, 8]} />
+                <meshStandardMaterial color="#f0c07c" />
+              </mesh>
+            </group>
+          </group>
+        ))}
+      </group>
+    </>
+  );
+}
+function CandleLight({ x, z }: { x: number; z: number }) {
+  const ref = useRef<T.PointLight>(null);
+  useFrame(({ clock }) => {
+    const t = reduced() ? 0 : clock.elapsedTime;
+    ref.current!.intensity = 4.6 + 0.47 * Math.sin(t * 7.3 + x) + 0.27 * Math.cos(t * 13.4 + z);
+  });
+  return <pointLight ref={ref} position={[x, 0.93, z]} color="#ffac46" distance={5.8} />;
+}
 export function Tavern() {
   const maps = useMemo(
     () => [
@@ -634,13 +694,13 @@ export function Tavern() {
   });
   return (
     <>
-      <ambientLight intensity={0.88} color="#ffe1c1" />
+      <ambientLight intensity={0.32} color="#ffdbbf" />
       {!reduced() && <Air />}
       <directionalLight
         ref={keyLight}
         castShadow
         position={[5, 10, -4]}
-        intensity={1.52}
+        intensity={0.74}
         color="#ffe6c3"
         shadow-mapSize-width={typeof window !== 'undefined' && window.innerWidth < 740 ? 1024 : 2048}
         shadow-mapSize-height={typeof window !== 'undefined' && window.innerWidth < 740 ? 1024 : 2048}
@@ -654,7 +714,7 @@ export function Tavern() {
         shadow-bias={-0.00013}
         shadow-radius={2}
       />
-      <pointLight position={[0, 6, 0]} color="#ffce85" intensity={82} distance={14} />
+      <Lucerna />
       <mesh position-y={6.41} rotation-x={Math.PI / 2}>
         <planeGeometry args={[26, 22]} />
         <meshStandardMaterial map={maps[0]} color="#996344" />
@@ -663,14 +723,13 @@ export function Tavern() {
       {[0, 1, 2, 3].map((i) => (
         <group key={i} rotation-y={(i * Math.PI) / 2}>
           <Box y={2} z={i % 2 ? -13 : -11} w={i % 2 ? 22 : 26} d={0.3} h={9} map={maps[1]} />
-          <Box y={4.9} z={i % 2 ? -12.7 : -10.7} w={i % 2 ? 22 : 26} d={0.45} h={0.4} color="#4d2214" />
           {[-3, 3].map((x) => (
             <group key={x} position={[x, 1.35, i % 2 ? -12.36 : -10.36]}>
               <Lamp wall x={0} y={-0.22} z={0} />
               <sprite position={[0, 0.22, 0.21]} scale={[2.8, 2.8, 1]}>
                 <spriteMaterial map={maps[3]} transparent depthWrite={false} blending={T.AdditiveBlending} />
               </sprite>
-              <pointLight position={[0, 0.28, 0.45]} color="#ff8c28" intensity={11} distance={5} />
+              <pointLight position={[0, 0.28, 0.45]} color="#ff8c28" intensity={7} distance={4.8} />
             </group>
           ))}
         </group>
@@ -693,8 +752,16 @@ export function Tavern() {
           ))}
         </group>
       ))}
-      {[-11.8, 11.8].map((x) => (
-        <Box key={x} x={x} y={5.32} z={0} w={0.32} d={21.8} h={0.5} color="#4d2214" />
+      {[-9, 0, 9].map((x) => (
+        <group key={x} position={[x, 6.14, 0]}>
+          <Box w={0.37} d={21.88} h={0.53} color="#814629" map={maps[0]} />
+          {[-1, 1].map((side) => (
+            <group key={side} position-z={side * 10.54}>
+              <Box w={0.59} d={0.79} h={0.18} y={-0.35} color="#985d3e" />
+              <Box w={0.42} d={0.51} h={0.36} y={-0.61} color="#734328" />
+            </group>
+          ))}
+        </group>
       ))}
       <Box x={-6.8} z={-9.65} y={-1} w={6} d={1.75} h={2.2} color="#923e22" />
       {[-0.05, 1.23, 2.52].map((y) => (
@@ -777,6 +844,7 @@ export function Tavern() {
       {[-1, 1].flatMap((a) =>
         [-1, 1].map((b) => (
           <group key={a + ':' + b} position={[a * 7.58, 0.002, b * 4.38]}>
+            <CandleLight x={0} z={0} />
             <Candle height={a === b ? 0.68 : 0.55} />
             <sprite position={[0, a === b ? 0.83 : 0.7, 0]} scale={[1.04, 1.04, 1]}>
               <spriteMaterial map={maps[3]} transparent depthWrite={false} blending={T.AdditiveBlending} />

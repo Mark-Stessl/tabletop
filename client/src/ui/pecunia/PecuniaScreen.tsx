@@ -12,6 +12,7 @@ import { splash, tavernMusic, cue, courtyard, readRoomLevel } from './audio';
 import { Hand, reason } from './Actions';
 import { Rules } from './Rules';
 import './pecunia.css';
+import './forum.css';
 
 const Table = lazy(() => import('../../scene/pecunia/Table'));
 interface Props {
@@ -54,6 +55,7 @@ export function PecuniaScreen({
   const [watch, setWatch] = useState<number | null>(null),
     [top, setTop] = useState(false),
     [reset, setReset] = useState(0);
+  const [handPeek, setHandPeek] = useState<P.Trick>();
   const [panel, setPanel] = useState(''),
     [list, setList] = useState(false),
     [compact, setCompact] = useState(() => matchMedia('(max-width: 820px), (max-height: 540px)').matches);
@@ -95,7 +97,9 @@ export function PecuniaScreen({
           ? 'Wähle links einen Gegner.'
           : ids.length
             ? 'Wähle den zweiten markierten Gast.'
-            : P.tricks[card][1];
+            : main
+              ? 'Bestätige die Aktion oder wähle eine andere Karte.'
+              : 'Wähle einen gold markierten Gast.';
     if (setup)
       return ids.length
         ? high.length > 1
@@ -162,7 +166,8 @@ export function PecuniaScreen({
   }, [active, level]);
   useEffect(() => {
     show(null);
-  }, [g?.seq, panel, top, focus]);
+    setHandPeek(undefined);
+  }, [g?.seq, panel, top, focus, list]);
   useEffect(() => {
     if (active) return tavernMusic();
   }, [active]);
@@ -185,7 +190,18 @@ export function PecuniaScreen({
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
       if (panel || e.repeat || e.ctrlKey || e.altKey || e.metaKey || !g) return;
-      if (e.key === 'Escape' && detail) {
+      if (e.key === 'Escape' && list) {
+        e.preventDefault();
+        setList(false);
+        return;
+      }
+      if (e.key.toLowerCase() === 'r') {
+        home();
+        setList(false);
+        return;
+      }
+      if (e.key === 'Escape' && (detail || picked || handPeek)) {
+        setHandPeek(undefined);
         setChoice(null);
         show(null);
         return;
@@ -202,18 +218,27 @@ export function PecuniaScreen({
     };
     window.addEventListener('keydown', key);
     return () => window.removeEventListener('keydown', key);
-  }, [panel, !!g, detail]);
+  }, [panel, !!g, detail, list, picked, handPeek]);
   const msg = async (t: string) => {
     if (await copyText(t)) toast.success('Kopiert');
     else toast.error(t);
   };
   const ledger = g && (
-    <section className="pn-ledger">
+    <section className="pn-ledger" aria-label="Kartenliste">
+      <header>
+        <h2>Kartenliste</h2>
+        {list && (
+          <button aria-label="Kartenliste schließen" onClick={() => setList(false)}>
+            Zurück zum Tisch　<kbd>Esc</kbd> ×
+          </button>
+        )}
+      </header>
       {g.players.map((p, i) => (
         <div key={p.id}>
           <strong>
             {p.name} · {p.coins} HS
           </strong>
+          <small>Sitzplätze</small>
           <div>
             {p.seats.map((slot, j) => (
               <span key={j}>
@@ -228,6 +253,7 @@ export function PecuniaScreen({
               </span>
             ))}
           </div>
+          <small>Warteschlange</small>
           <div>
             {p.queue.map((a) => (
               <button key={a.id} disabled={!high.includes('g' + a.id)} onClick={() => select('g' + a.id)}>
@@ -250,6 +276,7 @@ export function PecuniaScreen({
         )
           setCompact(true);
         if (!(e.target as Element).closest('.pn-examine')) show(null);
+        if (!(e.target as Element).closest('.pn-raised,.pn-hand')) setHandPeek(undefined);
       }}
     >
       {!g ? (
@@ -352,9 +379,25 @@ export function PecuniaScreen({
               <span>Regelbuch</span>
             </button>
           </aside>
-          <header className="pn-turn" data-mine={mine && !over}>
+          <header className="pn-turn" data-mine={mine && !over} data-phase={g.phase}>
+            <div className="pn-pole" aria-hidden="true" />
+
             <div className="pn-brass" key={g.current + ':' + g.phase}>
               <div role="status" aria-live="polite" aria-atomic="true">
+                {!over && (
+                  <div className="pn-stage" aria-label={phase[g.phase]}>
+                    {setup
+                      ? 'Aufbau'
+                      : (['tick', 'pay', 'seat', 'draw'] as const).map((step, i) => (
+                          <i
+                            key={step}
+                            data-now={(main?.key === 'draw' && !high.length ? 'draw' : g.phase) === step}
+                          >
+                            {['I', 'II', 'III', 'IV'][i]}
+                          </i>
+                        ))}
+                  </div>
+                )}
                 <strong>
                   <Laurel />
                   <span>
@@ -367,7 +410,9 @@ export function PecuniaScreen({
               </div>
               {main && (
                 <button className="pn-gold" onClick={() => move(main.key)}>
+                  <Mark name={main.key === 'tick' ? 'time' : main.key === 'pay' ? 'coin' : 'cards'} />
                   {buttonText}
+                  <span aria-hidden="true">›</span>
                 </button>
               )}
               {picked && (
@@ -391,21 +436,19 @@ export function PecuniaScreen({
               <Mark name={top ? 'seat' : 'top'} />
               <span>{top ? 'Sitzplatz' : 'Von oben'}</span>
             </button>
+            <button
+              aria-label="Kamera zurücksetzen"
+              title="Kamera zurücksetzen (R)"
+              onClick={() => {
+                home();
+                setList(false);
+              }}
+            >
+              <Mark name="reset" />
+            </button>
             <button aria-label="Ansicht und Ton" title="Ansicht und Ton" onClick={() => setPanel('view')}>
               <Mark name="adjust" />
             </button>
-            {(focus !== me || list) && (
-              <button
-                aria-label="Mein Platz"
-                onClick={() => {
-                  home();
-                  setList(false);
-                }}
-              >
-                <Mark name="seat" />
-                <span>Mein Platz</span>
-              </button>
-            )}
           </nav>
           {over ? (
             <Victory
@@ -423,16 +466,22 @@ export function PecuniaScreen({
             <>
               {!setup && (
                 <Hand
+                  preview={handPeek}
+                  close={() => {
+                    setHandPeek(undefined);
+                    setChoice(null);
+                  }}
                   me={me}
                   key={g.seq}
                   game={g}
                   mine={mine}
                   card={card}
                   choose={(k) => {
-                    show(k);
+                    show(null);
+                    setHandPeek(k);
                     if (!mine) return;
                     cue('pickup');
-                    setChoice(card === k ? null : { seq: g.seq, card: k, ids: [] });
+                    setChoice({ seq: g.seq, card: k, ids: [] });
                   }}
                 />
               )}
@@ -440,7 +489,13 @@ export function PecuniaScreen({
           )}
         </>
       )}
-      <dialog ref={dialog} onCancel={() => setPanel('')} className="pn-brass">
+      <dialog
+        ref={dialog}
+        data-page={panel}
+        aria-label={panel === 'rules' ? 'Regelbuch' : 'Einstellungen'}
+        onCancel={() => setPanel('')}
+        className="pn-brass"
+      >
         <button className="pn-close" onClick={() => setPanel('')}>
           Schließen ×
         </button>
@@ -453,10 +508,10 @@ export function PecuniaScreen({
           </>
         ) : (
           <>
-            <h2>Ansicht</h2>
+            <h2>Ansicht und Ton</h2>
             <p>
               Karte anklicken für Details · Rechts ziehen zum Umschauen · Mausrad zum Zoomen · T für
-              Draufsicht · Leertaste für deinen Platz
+              Draufsicht · R für deinen Platz
             </p>
             <button
               onClick={() => {

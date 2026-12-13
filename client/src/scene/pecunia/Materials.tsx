@@ -35,7 +35,7 @@ export function Paper({ map, count = 1 }: { map: T.Texture; count?: number }) {
         roughness: 0.84,
         emissiveMap: map,
         emissive: '#ffffff',
-        emissiveIntensity: 0.21,
+        emissiveIntensity: 0.34,
       }),
       edge,
     ],
@@ -56,7 +56,9 @@ export function Paper({ map, count = 1 }: { map: T.Texture; count?: number }) {
     mesh.instanceMatrix.needsUpdate = true;
     mesh.instanceColor!.needsUpdate = true;
     mesh.computeBoundingSphere();
-    return () => { mesh.dispose(); };
+    return () => {
+      mesh.dispose();
+    };
   }, [count, faces]);
   return (
     <instancedMesh
