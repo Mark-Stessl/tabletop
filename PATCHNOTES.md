@@ -1,5 +1,13 @@
 # Patch notes
 
+## `v1.50.0` · 2026-12-13 · Orakel: Messing und Sterne
+
+- **Überarbeitung** · Knöpfe, Tafeln, Lobby und Regelbuch mit doppeltem Goldrand; Punktestand mit Runde, Geber und Regeln in einer Tafel
+- **Neu** · Karten werden vom Stapel in die Hand ausgeteilt
+- **Überarbeitung** · Rundenende als Orakelspruch mit einer Karte pro Spieler
+- **Fix** · Nur noch eine Zug-Anzeige; der Hinweis über der Hand wird nicht mehr verdeckt
+
+
 ## `v1.49.0` · 2026-12-13 · Orakel: Sternenrad und größere Karten
 
 - **Neu** · Zum Spielstart dreht sich ein Sternenrad und zeigt, wer zuerst gibt

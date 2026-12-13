@@ -9,12 +9,6 @@ room with its own look, smooth enough to play every day. All games and looks are
 
 Finished work, what we learned and which mistakes we fixed: [DONE.md](DONE.md). When something here is done, move it there.
 
-## Orakel look (preview on a branch, waiting for Mark)
-
-- [ ] Brass-and-stars plates and buttons, one score plate with round and dealer
-- [ ] Cards are dealt from the deck into the hand
-- [ ] New round-end screen (the oracle's verdict)
-
 ## General
 
 - [ ] Phone performance: lighter models for phones (Blender preview first). Heaviest meshes: Hoppelstumpf `hp_tops` 133k triangles (stump tops), Stadtgold city mesh ~518k triangles; both are drawn again into the shadow map
