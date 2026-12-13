@@ -163,7 +163,7 @@ export function HostChip() {
         tabIndex={0}
         aria-describedby="host-tip-text"
       >
-        <span className="grid [place-items:center] size-[26px] [flex:none] rounded-[50%] [background:var(--coin,_#ffd23a)] [color:var(--coin-ink,_#17120d)]">
+        <span className="host-coin grid [place-items:center] size-[26px] [flex:none] rounded-[50%] [background:var(--coin,_#ffd23a)] [color:var(--coin-ink,_#17120d)]">
           <CrownIcon size={14} />
         </span>
         <span className="max-[640px]:hidden">Du bist Host – lass diesen Tab offen</span>
