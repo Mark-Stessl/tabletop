@@ -846,7 +846,7 @@ export function SgGame({ room, sg, sgError, myId, isHost, hostTab, onAction, onA
                 <circle cx="12" cy="12.5" r="3.5" />
               </svg>
               <span className="max-[700px]:hidden">{cam.view === 'free' ? 'Zur Figur' : 'Freie Kamera'}</span>
-              <kbd className="sg-kbd">C</kbd>
+              <kbd>C</kbd>
             </button>
             {/* the help button slides out of the camera button instead of popping up */}
             <AnimatePresence initial={false}>
@@ -937,7 +937,7 @@ export function SgGame({ room, sg, sgError, myId, isHost, hostTab, onAction, onA
       {/* on a wide screen the drawer stays and the card opens beside it; on smaller ones the card takes its place */}
       {me && !hand && (selected === null || window.innerWidth >= 1200) && <StreetsRail ctx={shownCtx} selected={selected} onFold={() => setSelected(null)} />}
       {me && !hand && selected === null && (
-        <button type="button" className="sg-hand-btn min-[641px]:![padding:14px_22px] min-[641px]:![font-size:17px] ![font-weight:700] ![letter-spacing:0.04em] [&>strong]:[font-weight:700]" onClick={() => (play('click'), setHand(true))}>
+        <button type="button" className="sg-hand-btn min-[641px]:![min-width:330px] min-[641px]:![min-height:68px] min-[641px]:justify-center min-[641px]:![padding:16px_26px] min-[641px]:![font-size:20px] ![font-weight:700] ![letter-spacing:0.04em] [&>strong]:[font-weight:700]" onClick={() => (play('click'), setHand(true))}>
           <HandIcon />
           <span>Deine Hand</span>
           <strong><NumberFlow value={shownCtx.me?.cash ?? me.cash} locales="de-DE" suffix={` ${TALER}`} /></strong>

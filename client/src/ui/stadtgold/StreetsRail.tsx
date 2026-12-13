@@ -56,7 +56,7 @@ export function StreetsRail({ ctx, selected = null, onFold }: { ctx: SgCtx; sele
       {open ? (
         <motion.aside
           key="open"
-          className="sg-rail"
+          className="sg-rail min-[641px]:![bottom:calc(var(--safe-b)_+_100px)]"
           aria-label="Meine Straßen"
           initial={{ opacity: 0, y: 40, scale: 0.96 }}
           animate={{ opacity: 1, y: 0, scale: 1 }}
@@ -66,7 +66,7 @@ export function StreetsRail({ ctx, selected = null, onFold }: { ctx: SgCtx; sele
           {/* the whole head folds the drawer away */}
           <button type="button" className="sg-rail__close flex w-full items-center gap-[9px] p-[10px_12px] [border:0] [border-bottom:1px_solid_rgba(247,_217,_138,_0.25)] [background:transparent] [color:inherit] [font:inherit] text-left cursor-pointer hover:[background:rgba(247,_217,_138,_0.08)]" onClick={() => toggle(false)} aria-label="Liste einklappen">
             <span className="[font:800_13px/1_var(--font-display)] [letter-spacing:0.08em] uppercase [color:#f7d98a]">Meine Straßen</span>
-            <span className="min-w-[22px] p-[2px_7px] rounded-[999px] [background:#e0ae3a] [color:#2a1c00] [font:800_12px/1.3_var(--font-display)] text-center">{owned.length}</span>
+            <span className="grid [place-items:center] size-[30px] flex-none rounded-full [background:linear-gradient(180deg,_#f7d98a,_#e0ae3a)] [color:#2a1c00] [font:800_17px/1_var(--font-sans)] [font-variant-numeric:tabular-nums] [box-shadow:0_0_0_2px_#0b1426,_0_0_0_3px_rgba(247,_217,_138,_0.7)]">{owned.length}</span>
             <Caret className="ml-[auto] [color:#f7d98a]" />
           </button>
           {groups.length === 0 ? (
@@ -135,14 +135,14 @@ export function StreetsRail({ ctx, selected = null, onFold }: { ctx: SgCtx; sele
         <motion.button
           key="closed"
           type="button"
-          className="sg-rail-tab min-[641px]:w-[300px] min-[641px]:![min-height:56px] justify-between p-[16px_20px] text-[17px]"
+          className="sg-rail-tab min-[641px]:w-[280px] min-[641px]:![min-height:52px] min-[641px]:![bottom:calc(var(--safe-b)_+_100px)] justify-between p-[10px_16px] text-[16px]"
           onClick={() => toggle(true)}
           initial={{ opacity: 0, y: 10 }}
           animate={{ opacity: 1, y: 0 }}
           exit={{ opacity: 0, y: 10 }}
           transition={{ duration: 0.18, ease: EASE_OUT }}
         >
-          Meine Straßen <strong className="p-[1px_7px] rounded-[999px] [background:#e0ae3a] [color:#2a1c00]">{owned.length}</strong>
+          Meine Straßen <strong className="grid [place-items:center] size-[30px] flex-none rounded-full [background:linear-gradient(180deg,_#f7d98a,_#e0ae3a)] [color:#2a1c00] [font:800_17px/1_var(--font-sans)] [font-variant-numeric:tabular-nums] [box-shadow:0_0_0_2px_#0b1426,_0_0_0_3px_rgba(247,_217,_138,_0.7)]">{owned.length}</strong>
           <Caret className="rotate-180" />
         </motion.button>
       )}
