@@ -2347,7 +2347,7 @@
 }
 .mel__seat .conn-dot {
   position: absolute;
-  bottom: 9px;
+  top: 9px;
   right: 9px;
 }
 .mel__seat--empty .mel__tag[data-tone='color'] {

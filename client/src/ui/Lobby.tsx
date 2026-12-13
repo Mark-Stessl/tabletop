@@ -260,9 +260,9 @@ function Seat({
           )}
         </div>
       </div>
-      {!player.isBot && <span className="conn-dot" data-on={player.connected || undefined} title={player.connected ? 'Online' : 'Getrennt'} />}
+      {!player.isBot && <span className={canRemove ? 'conn-dot !right-[36px] !top-[13px]' : 'conn-dot'} data-on={player.connected || undefined} title={player.connected ? 'Online' : 'Getrennt'} />}
       {canRemove && (
-        <button className="absolute top-[-8px] right-[-8px] z-[2] grid [place-items:center] size-[22px] p-[0] rounded-[50%] [border:2px_solid_#6d1f18] [background:linear-gradient(180deg,_#ef5a4c,_#cc3a2e)] [color:#fff8ec] cursor-pointer [box-shadow:0_2px_0_#8f2a21,_0_6px_10px_-4px_rgba(60,_20,_10,_0.6)] [transition:transform_0.15s_var(--ease-out),_background_0.15s] hover:[background:#3a2614] active:[transform:scale(0.9)] [&>svg]:size-[11px]" onClick={onRemove} aria-label={`${player.name} entfernen`} title="Entfernen">
+        <button className="absolute top-[6px] right-[6px] z-[2] grid [place-items:center] size-[22px] p-[0] rounded-[50%] [border:2px_solid_#6d1f18] [background:linear-gradient(180deg,_#ef5a4c,_#cc3a2e)] [color:#fff8ec] cursor-pointer [box-shadow:0_2px_0_#8f2a21,_0_6px_10px_-4px_rgba(60,_20,_10,_0.6)] [transition:transform_0.15s_var(--ease-out),_background_0.15s] hover:[background:#8f2a21] active:[transform:scale(0.9)] [&>svg]:size-[11px]" onClick={onRemove} aria-label={`${player.name} entfernen`} title="Entfernen">
           <XIcon />
         </button>
       )}
