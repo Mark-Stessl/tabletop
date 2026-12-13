@@ -24,7 +24,8 @@
 // Who may do what, and when
 //  * roll / payJailFine / useJailCard / buy / declineBuy / endTurn / build / sellBuilding / mortgage /
 //    unmortgage / payDebt / declareBankruptcy: the current player only.
-//  * build, unmortgage: phases awaitRoll, awaitEndTurn, jailDecision. sellBuilding, mortgage: those plus raiseFunds.
+//  * build, unmortgage: phases awaitRoll, awaitEndTurn, jailDecision. sellBuilding: those plus raiseFunds.
+//    mortgage: raiseFunds only (to pay a debt).
 //    (Not while buying/auctioning; "mid-resolution" is closed to management.)
 //  * auctionProperty: the current player, phases awaitRoll / awaitEndTurn / jailDecision / raiseFunds.
 //  * Auction: any participating player, any time (bid / passAuction).
@@ -1001,7 +1002,8 @@ function sellLevels(c: Ctx, pid: string, sp: PropertySpace, levels: number): voi
 
 function doMortgage(c: Ctx, pid: string, space: number): void {
   const s = c.s;
-  requireCurrent(c, pid, [...MANAGE_PHASES, 'raiseFunds']);
+  // only to raise money that is owed, never just for spending
+  requireCurrent(c, pid, ['raiseFunds']);
   const sp = ownedProperty(c, pid, space) as OwnableSpace;
   if (s.mortgaged[space]) fail('notAllowed', 'Already mortgaged');
   if (sp.kind === 'property' && groupSpaces(c.board, sp.group).some((g) => s.buildings[g.index]! > 0))

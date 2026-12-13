@@ -1,6 +1,6 @@
 # Patch notes
 
-- `v1.44.0` · 2026-12-13 · Stadtgold im Spiel: „Meine Straßen“ ist eine Schublade mit kleinen Besitzkarten und Fortschritt je Farbgruppe; dein Zug ist klarer und der Würfelknopf glänzt; beim Kaufen liegt die Karte mit Preis, Miete und Restgeld im Feld; in der Versteigerung springt das Gebot und zeigt, wer führt; Geld rein und raus schwebt neben dem Kontostand; der Endbildschirm deckt die Plätze nacheinander auf, mit Konfetti
+- `v1.44.0` · 2026-12-13 · Stadtgold im Spiel: „Meine Straßen“ ist eine Schublade mit kleinen Besitzkarten, die geöffnete Karte gleitet daneben heraus; Hypotheken gibt es nur noch, um Schulden zu bezahlen; „Deine Hand“ behält beim Spielerwechsel ihre Größe und schließt, wenn eine Versteigerung startet; in der Versteigerung springt das Gebot und zeigt, wer führt; Geld rein und raus schwebt neben dem Kontostand; Kartenstapel am Tisch fächern beim Drüberfahren auf, mit neuem Hinweisfeld; Tastenhinweise und Scrollbalken sind lesbar und im Stadtgold-Look; keine Pfeile mehr in Zahlenfeldern; der Endbildschirm deckt die Plätze nacheinander auf, mit Konfetti
 
 - `v1.43.0` · 2026-12-13 · Farbblitz-Karten bewegen sich: beim Drüberfahren hebt und neigt sich die Karte und die Nachbarn weichen aus; eine unspielbare Karte wackelt beim Klick; gelegte Karten drehen sich im Flug leicht und setzen sanft auf; der offene +2/+4-Stapel steht groß über der Ablage statt zusätzlich im Banner; „Behalten“ ist ein großer Knopf neben der Hand
 

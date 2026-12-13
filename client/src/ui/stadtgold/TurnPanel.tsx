@@ -6,7 +6,7 @@ import { AnimatePresence, motion } from 'motion/react';
 import { play } from '../../audio/sound';
 import { EASE_OUT, SPRING } from '../common';
 import { findLegal, type SgCtx } from './ctx';
-import { clock, money, ownable, playerName, spaceColor, spaceName } from './sg';
+import { clock, money, ownable, playerName, spaceName } from './sg';
 import { TokenIcon } from './TokenIcon';
 
 /** soft, unhurried entrances (no snap) */
@@ -109,7 +109,6 @@ export function TurnPanel({ ctx, dice, rolling, turnLeft, onOpenAssets, onRoll, 
     }
     case 'awaitEndTurn':
       status = myTurn ? 'Fertig? Dann Zug beenden' : `${curName} ist dran`;
-      if (myTurn) sub = 'Du kannst noch bauen, handeln oder Hypotheken aufnehmen.';
       break;
     case 'gameOver':
       status = 'Spiel beendet';
@@ -161,13 +160,11 @@ export function TurnPanel({ ctx, dice, rolling, turnLeft, onOpenAssets, onRoll, 
         </span>
         </motion.span>
         <div className="sg-turn__text [flex:1] min-w-[0] flex flex-col">
-          <span className="[font:700_10.5px/1.3_var(--font-display)] [letter-spacing:0.22em] uppercase [color:color-mix(in_oklab,_var(--pc)_45%,_#f7d98a)] opacity-[0.9]">
-            {game.phase !== 'gameOver' && myTurn ? <b className="inline-block p-[1px_9px] rounded-[999px] [background:var(--gold,_#e0ae3a)] [color:#2a1c00] [letter-spacing:0.14em]">Dein Zug</b> : game.phase === 'gameOver' ? 'Ende' : `Am Zug · ${curName}`}
-          </span>
+          <span className="[font:700_10.5px/1.3_var(--font-display)] [letter-spacing:0.22em] uppercase [color:color-mix(in_oklab,_var(--pc)_45%,_#f7d98a)] opacity-[0.9]">{game.phase === 'gameOver' ? 'Ende' : myTurn ? 'Dein Zug' : `Am Zug · ${curName}`}</span>
           <AnimatePresence mode="popLayout" initial={false}>
             <motion.span
               key={status}
-              className={`sg-turn__status ${myTurn ? '!text-[18px]' : ''}`}
+              className="sg-turn__status"
               initial={{ opacity: 0, y: 8, filter: 'blur(3px)' }}
               animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
               exit={{ opacity: 0, y: -6, filter: 'blur(3px)', transition: { duration: 0.28, ease: EASE_OUT } }}
@@ -207,7 +204,6 @@ export function TurnPanel({ ctx, dice, rolling, turnLeft, onOpenAssets, onRoll, 
 
           {game.phase === 'awaitBuyDecision' && buySpace && settled && (
             <>
-              <Deed color={spaceColor(board, game.pendingBuy!)} name={spaceName(board, game.pendingBuy!, lang)} price={money(buySpace.price)} rent={buySpace.kind === 'utility' ? `${buySpace.multipliers[0]} × Würfel` : money(buySpace.rent[0])} left={cur.cash - buySpace.price} />
               <Btn primary disabled={busy || !has('buy')} onClick={() => press({ type: 'buy' })}>
                 Kaufen · {money(buySpace.price)}
                 <Kbd>Enter</Kbd>
@@ -218,7 +214,7 @@ export function TurnPanel({ ctx, dice, rolling, turnLeft, onOpenAssets, onRoll, 
               <Btn tone="card" onClick={() => ctx.inspect(game.pendingBuy!)}>
                 Karte
               </Btn>
-              {!has('buy') && <p className="sg-turn__hint [flex-basis:100%] text-[12.5px] text-muted">Zu wenig Bargeld – nimm eine Hypothek auf oder lass es bei der Bank.</p>}
+              {!has('buy') && <p className="sg-turn__hint [flex-basis:100%] text-[12.5px] text-muted">Zu wenig Bargeld – lass es bei der Bank.</p>}
             </>
           )}
 
@@ -249,30 +245,6 @@ export function TurnPanel({ ctx, dice, rolling, turnLeft, onOpenAssets, onRoll, 
 
       {bigAction}
     </div>
-  );
-}
-
-/** the space on offer as a small deed: colour, price, first rent and what stays in my pocket */
-function Deed({ color, name, price, rent, left }: { color: string; name: string; price: string; rent: string; left: number }) {
-  return (
-    <motion.div
-      className="[flex-basis:100%] overflow-hidden rounded-[12px] [background:#fbf4e4] [color:#22170b] [box-shadow:0_3px_0_rgba(0,_0,_0,_0.35)]"
-      initial={{ opacity: 0, rotateX: -60, y: 10 }}
-      animate={{ opacity: 1, rotateX: 0, y: 0 }}
-      transition={{ type: 'spring', stiffness: 260, damping: 20 }}
-    >
-      <div className="h-[10px]" style={{ background: color }} />
-      <div className="flex items-center gap-[12px] p-[8px_12px]">
-        <div className="[flex:1] min-w-[0]">
-          <b className="block truncate [font:700_17px/1.25_Georgia,_'Times_New_Roman',_serif]">{name}</b>
-          <span className="text-[12px] font-[600] opacity-[0.7]">Miete ab {rent}</span>
-        </div>
-        <div className="text-right">
-          <b className="block [font-family:var(--font-display)] text-[22px] font-[800] [line-height:1.1]">{price}</b>
-          <span className={`text-[11.5px] font-[700] ${left < 0 ? '[color:#b8362c]' : 'opacity-[0.65]'}`}>{left < 0 ? 'zu wenig Bargeld' : `danach ${money(left)}`}</span>
-        </div>
-      </div>
-    </motion.div>
   );
 }
 

@@ -173,7 +173,7 @@ function SideEditor({
         <label htmlFor={`${idBase}-cash`}>Bargeld</label>
         <input
           id={`${idBase}-cash`}
-          className="input sg-input"
+          className="input sg-input [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
           type="number"
           inputMode="numeric"
           min={0}
@@ -190,7 +190,7 @@ function SideEditor({
           <label htmlFor={`${idBase}-jail`}>Freikarten</label>
           <input
             id={`${idBase}-jail`}
-            className="input sg-input"
+            className="input sg-input [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
             type="number"
             min={0}
             max={owner.getOutCards.length}
@@ -378,9 +378,9 @@ function SideView({ ctx, label, side }: { ctx: SgCtx; label: string; side: Side 
   const { board, lang, game } = ctx;
   return (
     <div className="sg-offer__side min-w-[0]">
-      <span className="eyebrow">{label}</span>
+      <span className="eyebrow block">{label}</span>
       {isEmpty(side) ? (
-        <span className="muted small">nichts</span>
+        <span className="muted small block mt-[4px]">nichts</span>
       ) : (
         <ul>
           {side.cash > 0 && <li className="sg-offer__cash font-[700] [color:#f3d58a]">{money(side.cash)}</li>}

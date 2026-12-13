@@ -173,7 +173,7 @@ export function SgRules({ game, board, onClose }: Props) {
       title: 'Hypotheken',
       body: (
         <ul>
-          <li>Brauchst du Geld, kannst du ein Grundstück belasten und bekommst sofort den Hypothekenwert (den halben Preis). Vorher müssen alle Gebäude seiner Farbgruppe verkauft sein.</li>
+          <li>Nur wenn du etwas zahlen musst und das Bargeld nicht reicht, kannst du ein Grundstück belasten und bekommst sofort den Hypothekenwert (den halben Preis). Vorher müssen alle Gebäude seiner Farbgruppe verkauft sein.</li>
           <li>
             Auslösen kostet den Hypothekenwert plus <b>{o.mortgageInterestPercent} % Zinsen</b>.
           </li>

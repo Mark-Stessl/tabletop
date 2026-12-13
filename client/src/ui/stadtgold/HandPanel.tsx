@@ -46,7 +46,7 @@ export function HandPanel({ ctx, onClose }: { ctx: SgCtx; onClose: () => void })
       onClick={(e) => e.target === e.currentTarget && onClose()}
     >
       <motion.section
-        className="sg-hand glass"
+        className="sg-hand glass min-[901px]:![height:min(720px,_88dvh)]"
         role="dialog"
         aria-label="Deine Hand"
         initial={{ opacity: 0, y: 24, scale: 0.97 }}
@@ -105,7 +105,10 @@ export function HandPanel({ ctx, onClose }: { ctx: SgCtx; onClose: () => void })
             )}
           </div>
           <div className="sg-hand__props">
-            <AssetsPanel ctx={inner} playerId={p.id} onPickPlayer={(id) => { setWho(id); setSel(null); }} />
+            {/* the window keeps its size; only what is in it fades over */}
+            <motion.div key={p.id} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.22, ease: EASE_OUT }}>
+              <AssetsPanel ctx={inner} playerId={p.id} onPickPlayer={(id) => { setWho(id); setSel(null); }} />
+            </motion.div>
           </div>
           <div className="sg-hand__detail">
             <AnimatePresence mode="wait">

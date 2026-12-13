@@ -139,7 +139,7 @@ export function AuctionPanel({ ctx, left = null }: { ctx: SgCtx; left?: number |
             </label>
             <input
               id="sg-bid"
-              className="input sg-input"
+              className="input sg-input [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
               inputMode="numeric"
               type="number"
               min={min}

@@ -13,7 +13,7 @@ import { groupKey, groupLabel, groupOrder, spaceColor, spaceName } from './sg';
 
 const KEY = 'sg-streets-rail';
 
-export function StreetsRail({ ctx }: { ctx: SgCtx }) {
+export function StreetsRail({ ctx, selected = null }: { ctx: SgCtx; selected?: number | null }) {
   const [open, setOpen] = useState(() => {
     try {
       // on a phone the list is a sheet over the turn panel: it starts closed
@@ -32,7 +32,6 @@ export function StreetsRail({ ctx }: { ctx: SgCtx }) {
       /* private mode */
     }
   };
-  const [pulled, setPulled] = useState<number | null>(null);
   const { game, board, myId, lang } = ctx;
   if (!myId) return null;
   const owned = stadtgold.ownedSpaces(game, myId);
@@ -43,14 +42,10 @@ export function StreetsRail({ ctx }: { ctx: SgCtx }) {
       return { key: k, all, every, spaces: owned.filter((i) => groupKey(board, i) === k) };
     })
     .filter((g) => g.spaces.length);
-  // pressing a card pulls it out of the file, then its full card opens
+  // the card slides out to the right of the drawer, which stays where it is
   const pick = (i: number) => {
     play('click');
-    setPulled(i);
-    setTimeout(() => {
-      ctx.inspect(i);
-      setPulled(null);
-    }, 260);
+    ctx.inspect(i);
   };
 
   const rise = { type: 'spring', stiffness: 420, damping: 34 } as const;
@@ -75,7 +70,7 @@ export function StreetsRail({ ctx }: { ctx: SgCtx }) {
           {groups.length === 0 ? (
             <p className="m-[0] p-[14px] text-[13px] [color:rgba(255,_248,_236,_0.75)]">Noch nichts gekauft – halte auf einer freien Straße und schlag zu.</p>
           ) : (
-            <ul className="[list-style:none] m-[0] p-[8px] grid gap-[8px] [overflow-y:auto] [scrollbar-width:thin]">
+            <ul className="[list-style:none] m-[0] p-[8px] grid gap-[8px] [overflow-y:auto] [overflow-x:hidden]">
               {groups.map((g, gi) => {
                 const full = g.spaces.length === g.all;
                 const sw = spaceColor(board, g.every[0]!);
@@ -107,12 +102,12 @@ export function StreetsRail({ ctx }: { ctx: SgCtx }) {
                           <motion.button
                             key={i}
                             type="button"
-                            className="relative flex w-full min-h-[34px] items-center gap-[8px] p-[5px_9px_5px_14px] overflow-hidden rounded-[9px] [border:0] text-left cursor-pointer [background:#fbf4e4] [color:#22170b] [box-shadow:0_2px_0_rgba(0,_0,_0,_0.35)] data-[mortgaged]:[background:#cfc7b6] before:content-[''] before:absolute before:left-[0] before:top-[0] before:bottom-[0] before:w-[7px] before:[background:var(--sw)]"
+                            className="relative flex w-full min-h-[34px] items-center gap-[8px] p-[5px_9px_5px_14px] overflow-hidden rounded-[9px] [border:0] text-left cursor-pointer [background:#fbf4e4] [color:#22170b] [box-shadow:0_2px_0_rgba(0,_0,_0,_0.35)] data-[mortgaged]:[background:#cfc7b6] data-[open]:[box-shadow:0_0_0_2px_#f7d98a,_0_0_14px_-2px_rgba(247,_217,_138,_0.9)] before:content-[''] before:absolute before:left-[0] before:top-[0] before:bottom-[0] before:w-[7px] before:[background:var(--sw)]"
                             data-mortgaged={mort || undefined}
+                            data-open={selected === i || undefined}
                             onClick={() => pick(i)}
-                            whileHover={pulled === null ? { x: 4 } : undefined}
+                            whileHover={{ x: 3 }}
                             whileTap={{ scale: 0.97 }}
-                            animate={pulled === i ? { x: 40, scale: 1.04 } : { x: 0, scale: 1 }}
                             transition={{ type: 'spring', stiffness: 520, damping: 32 }}
                           >
                             <span className="[flex:1] min-w-[0] truncate [font:700_14px/1.2_Georgia,_'Times_New_Roman',_serif]">{spaceName(board, i, lang)}</span>

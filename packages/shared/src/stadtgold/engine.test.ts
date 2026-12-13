@@ -746,8 +746,18 @@ describe('building', () => {
 });
 
 describe('mortgages', () => {
-  it('mortgage pays half price; only without buildings in the group; mortgaged space cannot be mortgaged twice', () => {
+  /** p1 owes more than they have: the only time a mortgage is allowed */
+  const owing = (s: State) =>
+    edit(s, (c) => {
+      c.phase = 'raiseFunds';
+      c.debt = { debtor: 'p1', amount: 5000, payees: [{ to: 'bank', amount: 5000 }], reason: 'tax', after: null };
+    });
+  it('is only possible to raise money that is owed', () => {
     const s = give(newGame(), 'p1', GROUP_SKY);
+    expect(actErr(s, 'p1', { type: 'mortgage', space: 6 }).error).toBe('wrongPhase');
+  });
+  it('mortgage pays half price; only without buildings in the group; mortgaged space cannot be mortgaged twice', () => {
+    const s = owing(give(newGame(), 'p1', GROUP_SKY));
     const r = act(s, 'p1', { type: 'mortgage', space: 6 });
     expect(pl(r.state, 'p1').cash).toBe(1550);
     expect(r.state.mortgaged[6]).toBe(true);
@@ -763,7 +773,12 @@ describe('mortgages', () => {
   });
   it('unmortgage costs mortgage + 10% rounded up', () => {
     let s = give(newGame(), 'p1', [6, 12]);
-    s = act(act(s, 'p1', { type: 'mortgage', space: 6 }).state, 'p1', { type: 'mortgage', space: 12 }).state;
+    const paid = act(act(owing(s), 'p1', { type: 'mortgage', space: 6 }).state, 'p1', { type: 'mortgage', space: 12 }).state;
+    // the debt is settled: lifting happens on a normal turn
+    s = edit(paid, (c) => {
+      c.phase = 'awaitRoll';
+      c.debt = null;
+    });
     expect(unmortgageCost(s, 6)).toBe(55);
     expect(unmortgageCost(s, 12)).toBe(83); // 75 + ceil(7.5)
     const r = act(s, 'p1', { type: 'unmortgage', space: 12 });
@@ -1073,7 +1088,8 @@ describe('legalActions', () => {
   it('lists build/mortgage options on your turn', () => {
     const s = give(newGame(), 'p1', GROUP_SKY);
     const types = legalActions(s, 'p1').map((a) => a.type);
-    expect(types).toEqual(expect.arrayContaining(['roll', 'build', 'mortgage']));
+    expect(types).toEqual(expect.arrayContaining(['roll', 'build']));
+    expect(types).not.toContain('mortgage');
     expect(types).not.toContain('sellBuilding');
   });
 });

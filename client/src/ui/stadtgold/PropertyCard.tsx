@@ -40,10 +40,10 @@ export function PropertyCard({ ctx, space, onClose }: Props) {
       className="sg-card glass"
       style={pcs(color)}
       aria-labelledby="sg-card-title"
-      initial={{ opacity: 0, y: 12, scale: 0.97 }}
-      animate={{ opacity: 1, y: 0, scale: 1 }}
-      exit={{ opacity: 0, y: 8, scale: 0.98, transition: { duration: 0.15 } }}
-      transition={{ duration: 0.22, ease: EASE_OUT }}
+      initial={{ opacity: 0, x: -48, scale: 0.94 }}
+      animate={{ opacity: 1, x: 0, scale: 1 }}
+      exit={{ opacity: 0, x: -28, scale: 0.97, transition: { duration: 0.18, ease: EASE_OUT } }}
+      transition={{ type: 'spring', stiffness: 300, damping: 30 }}
     >
       <header className="flex items-start gap-[8px] p-[14px_12px_12px_16px] [background:linear-gradient(180deg,_color-mix(in_oklab,_var(--pc)_70%,_#1a120d),_color-mix(in_oklab,_var(--pc)_40%,_#1a120d))] [border-bottom:1px_solid_color-mix(in_oklab,_var(--pc)_50%,_transparent)]" data-kind={sp.kind}>
         <div className="[flex:1] min-w-[0] flex flex-col">

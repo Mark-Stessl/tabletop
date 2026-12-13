@@ -231,6 +231,12 @@ export function SgGame({ room, sg, sgError, myId, isHost, hostTab, onAction, onA
   }, [sgError]);
 
   const inspect = useCallback((space: number) => setSelected(space), []);
+  const auctioning = game.phase === 'auction' ? game.auction?.space : undefined;
+  useEffect(() => {
+    if (auctioning === undefined) return;
+    setHand(false);
+    setSelected(null);
+  }, [auctioning]);
 
   const ctx: SgCtx = { game, seats, board, lang, myId, me, legal, busy, act, inspect };
   // the money shown changes only once the scene is done (the figure has arrived, the coins have flown):
@@ -711,7 +717,7 @@ export function SgGame({ room, sg, sgError, myId, isHost, hostTab, onAction, onA
   }, [measureSafe, dock, freeHint, cam.view, hand, game.phase]);
 
   return (
-    <div ref={rootRef} className="game sg-game" data-my-turn={(game.current === myId && game.phase !== 'gameOver') || undefined}>
+    <div ref={rootRef} className="game sg-game [&_*]:[scrollbar-color:#b98a26_transparent] [&_:is(kbd,.sg-kbd)]:![opacity:1] [&_:is(kbd,.sg-kbd)]:![border-width:2px] [&_:is(kbd,.sg-kbd)]:![font-size:12px] [&_:is(kbd,.sg-kbd)]:![font-weight:800] [&_:is(kbd,.sg-kbd)]:![background:rgba(0,_0,_0,_0.14)]" data-my-turn={(game.current === myId && game.phase !== 'gameOver') || undefined}>
       <div className="game__scene">
         <LazySgScene
           game={game}
@@ -874,7 +880,7 @@ export function SgGame({ room, sg, sgError, myId, isHost, hostTab, onAction, onA
           )}
         </AnimatePresence>
 
-        <div className="sg-card-wrap">
+        <div className="sg-card-wrap min-[1200px]:[.sg-game:has(.sg-rail)_&]:![left:calc(var(--safe-l)_+_304px)]">
           <AnimatePresence>{selected !== null && <PropertyCard key={selected} ctx={ctx} space={selected} onClose={() => setSelected(null)} />}</AnimatePresence>
         </div>
 
@@ -895,7 +901,8 @@ export function SgGame({ room, sg, sgError, myId, isHost, hostTab, onAction, onA
       </div>
 
       {banners.node}
-      {me && !hand && selected === null && <StreetsRail ctx={shownCtx} />}
+      {/* on a wide screen the drawer stays and the card opens beside it; on smaller ones the card takes its place */}
+      {me && !hand && (selected === null || window.innerWidth >= 1200) && <StreetsRail ctx={shownCtx} selected={selected} />}
       {me && !hand && selected === null && (
         <button type="button" className="sg-hand-btn" onClick={() => (play('click'), setHand(true))}>
           <HandIcon />
