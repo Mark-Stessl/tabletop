@@ -32,6 +32,7 @@ import {
   seatX,
   reduced,
   flightLean,
+  markerProgress,
   shortest,
   smooth,
 } from './motion';
@@ -294,10 +295,17 @@ function Piece({
     over = useRef(false);
   const { guest: g, x, y, z, yaw, slot, order } = at;
   const start = useRef(source?.pose ?? at);
+  const counters = useRef<T.Group>(null);
+  const markerClock = useRef<number | null>(null);
   const flight = useRef({ age: 1, duration: 1, height: 0, turn: 0, delay: 0 });
   useLayoutEffect(() => {
     const obj = ref.current!;
     const placing = source?.kind === 'place';
+    if (placing && !reduced()) {
+      markerClock.current = -1;
+      if (counters.current) counters.current.visible = false;
+    }
+    if (!counters.current) markerClock.current = null;
     const prev = (start.current = source
       ? source.pose
       : {
@@ -353,7 +361,7 @@ function Piece({
     if (t < 1) obj.position.y = T.MathUtils.lerp(prev.y, y, u) + lift * f.height;
     else
       obj.position.y =
-        reduced() || leaving
+        reduced() || leaving || markerClock.current !== null
           ? y
           : T.MathUtils.damp(
               obj.position.y,
@@ -362,6 +370,23 @@ function Piece({
               dt,
             );
     obj.rotation.set(-lean, prev.yaw + f.turn * u, lean * (g.id % 2 ? 1 : -1) * 0.52, 'YXZ');
+    // Only advance after the actual flight finishes. A later game snapshot may
+    // arrive before touchdown, so use the piece's own clock instead of game.seq.
+    const group = counters.current;
+    if (group && markerClock.current !== null) {
+      group.visible = t === 1;
+      if (t === 1) {
+        const elapsed = reduced() ? Infinity : markerClock.current < 0 ? 0 : markerClock.current + dt;
+        markerClock.current = elapsed;
+        group.children.forEach((disc, i) => {
+          const progress = markerProgress(elapsed, i);
+          disc.visible = progress > 0;
+          disc.position.y = markerOffset(i).y + 0.29 * (1 - progress) ** 2;
+          disc.scale.setScalar(0.65 + 0.35 * smooth(progress));
+        });
+        if (markerProgress(elapsed, group.children.length - 1) === 1) markerClock.current = null;
+      }
+    }
     if (leaving && t === 1) obj.visible = at.owner === -2;
   });
   return (
@@ -391,9 +416,18 @@ function Piece({
       <group position-y={0.004}>
         <Tile guest={g} active={active} />
       </group>
-      {slot >= 0 &&
-        !leaving &&
-        Array.from({ length: g.left }, (_, i) => <Disc key={i} {...markerOffset(i)} />)}
+      {slot >= 0 && !leaving && (
+        <group ref={counters}>
+          {Array.from({ length: g.left }, (_, i) => {
+            const m = markerOffset(i);
+            return (
+              <group key={i} position={[m.x, m.y, m.z]}>
+                <Token gold={false} />
+              </group>
+            );
+          })}
+        </group>
+      )}
     </group>
   );
 }

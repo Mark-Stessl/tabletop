@@ -81,3 +81,8 @@ export const reduced = () => (preference ??= window.matchMedia('(prefers-reduced
 export function flightLean(lift: number, height: number, id: number) {
   return lift * Math.min(0.12 + (id % 4) * 0.025, (height / (0.535 + 0.4 * 0.52)) * 0.8);
 }
+
+// The first frame at the seat is always the bare card, regardless of frame rate.
+export function markerProgress(secondsAfterLanding: number, index: number) {
+  return Math.max(0, Math.min(1, (secondsAfterLanding - 0.09 - index * 0.115) / 0.17));
+}
