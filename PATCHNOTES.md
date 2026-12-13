@@ -1,27 +1,83 @@
 # Patch notes
 
-- `v1.44.1` · 2026-12-13 · Stadtgold: die Feld-Infos zu Rastplatz und Start stimmen jetzt, ohne englische Untertitel
-- `v1.44.0` · 2026-12-13 · Stadtgold im Spiel: „Meine Straßen“ ist eine Schublade mit kleinen Besitzkarten, die geöffnete Karte gleitet daneben heraus; Hypotheken gibt es nur noch, um Schulden zu bezahlen; „Deine Hand“ behält beim Spielerwechsel ihre Größe und schließt, wenn eine Versteigerung startet; in der Versteigerung springt das Gebot und zeigt, wer führt; Geld rein und raus schwebt neben dem Kontostand; Kartenstapel am Tisch fächern beim Drüberfahren auf, mit neuem Hinweisfeld; Tastenhinweise und Scrollbalken sind lesbar und im Stadtgold-Look; keine Pfeile mehr in Zahlenfeldern; der Endbildschirm deckt die Plätze nacheinander auf, mit Konfetti; größeres Kauf-Menü; Miete wird erst angezeigt, wenn die Figur angekommen ist; weniger Hover-Texte in allen Spielen; am Rastplatz steht jetzt ein Würstelstand mit kleinen Überraschungen; die Kirche in der Kärntner Straße ist neu gebaut; der Hilfe-Knopf der freien Kamera gleitet weich herein; „Meine Straßen“ als Platte mit kleinem Kartenfächer und Anzahl; das X dreht sich in allen Spielen beim Drüberfahren
+## `v1.44.2` · 2026-12-13 · Stadtgold: Deine Hand
 
-- `v1.43.0` · 2026-12-13 · Farbblitz-Karten bewegen sich: beim Drüberfahren hebt und neigt sich die Karte und die Nachbarn weichen aus; eine unspielbare Karte wackelt beim Klick; gelegte Karten drehen sich im Flug leicht und setzen sanft auf; der offene +2/+4-Stapel steht groß über der Ablage statt zusätzlich im Banner; „Behalten“ ist ein großer Knopf neben der Hand
+- **Fix** · Alle Knöpfe sind gold, keiner mehr orange
+- **Fix** · Jedes X hat denselben Look (blau mit Goldrand, dreht sich beim Drüberfahren)
+- **Überarbeitung** · Scrollbalken sind dezent statt gelb
+- **Überarbeitung** · „Du bist dran!“ steht gold neben „Deine Hand“; der Hinweis ganz oben ist weg
 
-- `v1.42.0` · 2026-12-13 · Farbblitz im Spiel: "Du bist dran!" ist kleiner und kürzer und spielbare Karten stehen höher; Buttons im Gelb (Gnadenlos: Rot) der Lobby; die Kartenzahl an den Namensschildern ist weg, deine eigene rollt beim Ändern; die Hinweiszeile zeigt Überschrift und Anleitung in zwei Zeilen; der Hinweise-Schalter in den Regeln gleitet weicher; die Regeln öffnen weicher; der Raumcode hat einen eigenen Hinweis im Tisch-Look; in allen Spielen fragt "Verlassen" im selben Knopf "Sicher?" statt einen zweiten darunter zu zeigen; in allen Spielen ist "Du bist Host" jetzt wie die Knöpfe des Spiels gebaut, mit sanftem Leuchten und funkelnder Krone, das Hover-Feld am Raumcode sieht aus wie die Fläche darunter, das Stadtgold-Regelbuch ist eine aufklappbare Themenliste, „Von oben“ liegt bei Stadtgold nur noch unter „Ansicht“ (Taste T bleibt), dort hat „Bei anderen zuschauen“ einen eigenen Abschnitt mit „Ansehen“ bei jedem Spieler, das Ton-Symbol in Hoppelstumpf ist wieder da und Regel-Fußzeile und X dort passen zum Buch, der Raumcode erklärt sich beim Darüberfahren und die Regelbücher öffnen gleich weich; Endbildschirm deckt die Plätze nacheinander auf, mit Konfetti
+- `v1.44.1` · 2026-12-13 · Stadtgold: **Fix** · Feld-Infos zu Rastplatz und Start stimmen jetzt, ohne englische Untertitel
 
-- `v1.41.4` · 2026-12-13 · Mensch-Lobby: Link-Knopf zeigt nach dem Kopieren ein Häkchen, "Spiel starten" glänzt, sobald es losgehen kann, "+ Bot", "Einladungslink kopieren" und das X (oben rechts am Platz) im Rot des Start-Knopfs, die Zeile "x von 4 Plätzen besetzt" ist weg; in Mensch, Farbblitz und Hoppelstumpf sitzen der Online-Punkt und das X jetzt oben rechts in der Platzkarte
+## `v1.44.0` · 2026-12-13 · Stadtgold: Neues Spielgefühl
 
-- `v1.41.3` · 2026-12-13 · Orakel-Lobby: "Einladen" zeigt nach dem Kopieren ein Häkchen, die Spielerzahl rollt beim Beitreten, "Karten mischen" glänzt, sobald es losgehen kann, das X zum Entfernen ist golden und immer sichtbar
+- **Neu** · Würstelstand am Rastplatz mit kleinen Überraschungen
+- **Neu** · Endbildschirm deckt die Plätze nacheinander auf, mit Konfetti
+- **Überarbeitung** · „Meine Straßen“ ist eine Schublade mit kleinen Besitzkarten, die geöffnete Karte gleitet daneben heraus
+- **Überarbeitung** · „Deine Hand“ behält beim Spielerwechsel ihre Größe und schließt, wenn eine Versteigerung startet
+- **Überarbeitung** · In der Versteigerung springt das Gebot und zeigt, wer führt
+- **Überarbeitung** · Größeres Kauf-Menü; Geld rein und raus schwebt neben dem Kontostand
+- **Überarbeitung** · Kartenstapel fächern beim Drüberfahren auf; lesbare Tastenhinweise; weniger Hover-Texte
+- **Überarbeitung** · Die Kirche in der Kärntner Straße ist neu gebaut
+- **Überarbeitung** · In allen Spielen dreht sich das X beim Drüberfahren
+- **Fix** · Hypotheken gibt es nur noch, um Schulden zu bezahlen
+- **Fix** · Miete wird erst angezeigt, wenn die Figur angekommen ist; keine Pfeile mehr in Zahlenfeldern
+- **Fix** · Der Hilfe-Knopf der freien Kamera gleitet ohne Ruckeln herein
 
-- `v1.41.2` · 2026-12-12 · Farbblitz-Lobby: Link-Knopf zeigt nach dem Kopieren ein Häkchen, "Spiel starten" glänzt, sobald es losgehen kann, die Zeile "x von 6 Plätzen besetzt" ist weg; "+ Bot" und "Einladungslink kopieren" im Look des Start-Knopfs (gelb, in Gnadenlos rot; "+ Bot" klein), das X zum Entfernen sitzt als goldener Knopf in der oberen rechten Ecke des Platzes
+## `v1.43.0` · 2026-12-13 · Farbblitz: Karten in Bewegung
 
-- `v1.41.1` · 2026-12-12 · Hoppelstumpf-Lobby: Link-Knopf zeigt nach dem Kopieren ein Häkchen, die Platzanzahl rollt beim Beitreten, "Los geht's!" ist größer und glänzt, sobald es losgehen kann; "Zurück" und "Du bist Host" sind gleich groß, der Host-Hinweis am Platz ist golden, der Untertitel und die Platzanzahl sind weg, das X zum Entfernen passt jetzt zum Holz-Look; Hoppelstumpf: gelbe Buchstaben im Raumcode sind besser lesbar; Stadtgold-Lobby: Hinweis "Mindestens 2 Spieler" entfernt; Bietzeit höchstens 20 Sekunden (30 Sek. gibt es nicht mehr)
+- **Neu** · Karten heben und neigen sich beim Drüberfahren, die Nachbarn weichen aus; unspielbare Karten wackeln
+- **Neu** · Gelegte Karten drehen sich im Flug und setzen sanft auf
+- **Überarbeitung** · Der offene +2/+4-Stapel steht groß über der Ablage; „Behalten“ ist ein großer Knopf neben der Hand
 
-- `v1.41.0` · 2026-12-12 · Mehr Feinschliff: Startseite: "ohne Aufräumen." glänzt dezent in Gold; Stadtgold-Lobby: Raumcode-Schilder springen nacheinander ein, Platzzähler (z. B. 2 / 8) rollt beim Beitreten, Link-Knopf zeigt nach dem Kopieren ein Häkchen, "Spiel starten" glänzt, sobald alle bereit sind; Spielregeln klappen sanft auf, die Einstellung "Animationen" und der Hinweis "alle haben eine Figur" sind weg, das X zum Entfernen von Bots sitzt jetzt goldig ganz rechts im Namensschild; Auswahllisten in den Regeln öffnen sanft nach unten und werden nicht mehr abgeschnitten
+## `v1.42.0` · 2026-12-13 · Farbblitz im Spiel und Feinschliff für alle
 
-- `v1.40.2` · 2026-12-12 · Orakel: Während die Punkte verteilt werden, steht nicht mehr "Gleich bist du dran"; Host-Anzeige ("Du bist Host"): goldener, plastischer und mit hartem Schatten unten, steht mehr heraus; Rotschopf: Rucksack entfernt; Wanderer: Hut war von außen durchsichtig, ist jetzt wieder massiv
+Farbblitz:
 
-- `v1.40.1` · 2026-12-12 · Rotschopf: Rucksack neu und sauber (glatter Stoff, flache Träger, kein Flimmern mehr); Wanderer: Strohhut ohne Zacken an der Spitze und kräftigere Flechtstruktur; Lobbys: Ton-Knopf entfernt (dort läuft keine Musik); Hoppelstumpf-Lobby sitzt jetzt auf derselben Höhe wie Mensch ärgere dich nicht und Farbblitz
+- **Überarbeitung** · „Du bist dran!“ kleiner und kürzer, spielbare Karten stehen höher
+- **Überarbeitung** · Knöpfe im Gelb (Gnadenlos: Rot) der Lobby; Hinweiszeile in zwei Zeilen
+- **Überarbeitung** · Die Kartenzahl an den Namensschildern ist weg, deine eigene rollt beim Ändern
 
-- `v1.40.0` · 2026-12-12 · Frosch: Unterarme hängen jetzt außen am Körper statt darin; Eisbär: Ohren sitzen unter dem Mützenrand und ragen nicht mehr heraus; Rotschopf: Rucksack größer mit zwei Trägern über die Schultern; Stadtgold: Würfeln / Zug beenden ist ein breiter Knopf unten in der blauen Zugkarte (gleiche Stelle jede Runde); Stadtgold-Lobby: der Bot-Knopf sitzt direkt auf den leeren Podesten, auf Höhe der Figuren-Pfeile
+Alle Spiele:
+
+- **Überarbeitung** · „Verlassen“ fragt im selben Knopf „Sicher?“
+- **Überarbeitung** · „Du bist Host“ und der Raumcode-Hinweis passen zum Tisch; Regeln öffnen weicher
+- **Neu** · Endbildschirm deckt die Plätze nacheinander auf, mit Konfetti
+
+Stadtgold und Hoppelstumpf:
+
+- **Überarbeitung** · Regelbuch als aufklappbare Themenliste; „Von oben“ nur noch unter „Ansicht“ (Taste T bleibt)
+- **Neu** · „Bei anderen zuschauen“ mit eigenem Abschnitt
+- **Fix** · Ton-Symbol in Hoppelstumpf ist wieder da; Regel-Fußzeile und X passen zum Buch
+
+- `v1.41.4` · 2026-12-13 · Mensch: **Überarbeitung** · Lobby mit Häkchen beim Link-Kopieren, glänzendem Start-Knopf und roten Knöpfen; Online-Punkt und X oben rechts in der Platzkarte (auch Farbblitz und Hoppelstumpf)
+
+- `v1.41.3` · 2026-12-13 · Orakel: **Überarbeitung** · Lobby mit Häkchen beim Einladen, rollender Spielerzahl, glänzendem „Karten mischen“ und goldenem X
+
+- `v1.41.2` · 2026-12-12 · Farbblitz: **Überarbeitung** · Lobby mit Häkchen beim Link-Kopieren, glänzendem Start-Knopf, Knöpfen im gleichen Look und goldenem X
+
+## `v1.41.1` · 2026-12-12 · Hoppelstumpf: Lobby
+
+- **Überarbeitung** · Häkchen beim Link-Kopieren, rollende Platzanzahl, größerer glänzender „Los geht's!“-Knopf, X im Holz-Look
+- **Fix** · Gelbe Buchstaben im Raumcode sind besser lesbar
+- **Überarbeitung** · Stadtgold-Lobby ohne „Mindestens 2 Spieler“; Bietzeit höchstens 20 Sekunden
+
+## `v1.41.0` · 2026-12-12 · Alle: Mehr Feinschliff
+
+- **Neu** · Startseite: „ohne Aufräumen.“ glänzt dezent in Gold
+- **Neu** · Stadtgold-Lobby: Raumcode-Schilder springen ein, Platzzähler rollt, Häkchen beim Kopieren, Start-Knopf glänzt
+- **Überarbeitung** · Spielregeln klappen sanft auf, Auswahllisten werden nicht mehr abgeschnitten; X für Bots ganz rechts
+
+- `v1.40.2` · 2026-12-12 · Alle: **Fix** · Orakel zeigt beim Punkteverteilen nicht mehr „Gleich bist du dran“; Wanderer-Hut ist wieder massiv; „Du bist Host“ plastischer, Rotschopf ohne Rucksack
+
+- `v1.40.1` · 2026-12-12 · Alle: **Fix** · Rotschopf-Rucksack ohne Flimmern, Strohhut ohne Zacken, Lobbys ohne Ton-Knopf, Hoppelstumpf-Lobby auf gleicher Höhe wie die anderen
+
+## `v1.40.0` · 2026-12-12 · Alle: Figuren und Würfel-Knopf
+
+- **Fix** · Frosch-Unterarme außen am Körper; Eisbär-Ohren ragen nicht mehr heraus
+- **Überarbeitung** · Rotschopf-Rucksack größer mit zwei Trägern
+- **Überarbeitung** · Stadtgold: Würfeln / Zug beenden ist ein breiter Knopf, immer an derselben Stelle
+- **Überarbeitung** · Stadtgold-Lobby: Bot-Knopf direkt auf den leeren Podesten
 
 - `v1.39.8` · 2026-12-12 · **Intern** · Tailwind Aufräumen: rund 1.000 Zeilen alter CSS-Regeln entfernt, die auf Klassen zielten, die nirgends mehr im Code vorkommen; keine sichtbare Änderung
 
