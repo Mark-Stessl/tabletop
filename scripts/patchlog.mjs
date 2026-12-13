@@ -11,6 +11,7 @@
 // today's date; big ones get their own titled block with a bullet per change. The version number
 // counts up by itself: a big patch raises the minor number (1.4 -> 1.5), a small one the patch (1.4.2 -> 1.4.3).
 
+import { execFileSync } from 'node:child_process';
 import { readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
@@ -56,3 +57,4 @@ const entry =
 
 writeFileSync(FILE, HEAD + entry + body.replace(/^\n?/, '\n'));
 console.log(`PATCHNOTES.md: ${kind} ${v}`);
+execFileSync(process.execPath, [join(dirname(FILE), 'scripts', 'goals.mjs'), game], { stdio: 'inherit' });
