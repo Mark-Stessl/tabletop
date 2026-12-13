@@ -684,10 +684,10 @@
       data-[playable]:cursor-pointer
       w-[146px]
       h-[204px]
-      [margin:0_min(-22px,_calc((min(1100px,_100vw_-_24px)_-_var(--n)_*_146px)_/_(2_*_var(--n))))]
+      [margin:0_min(-22px,_calc(((min(1100px,_100vw_-_120px)_-_146px)_/_var(--n1)_-_146px)_/_2))]
       max-[760px]:w-[92px]
       max-[760px]:h-[129px]
-      max-[760px]:[margin:0_min(-15px,_calc((100vw_-_24px_-_var(--n)_*_92px)_/_(2_*_var(--n))))];
+      max-[760px]:[margin:0_min(-15px,_calc(((100vw_-_44px_-_92px)_/_var(--n1)_-_92px)_/_2))];
   }
 
   .or-banner {
@@ -836,7 +836,7 @@
       [justify-items:center]
       gap-[4px]
       pointer-events-none
-      max-[760px]:[bottom:calc(var(--safe-b)_+_136px)]
+      max-[760px]:[bottom:calc(var(--safe-b)_+_274px)]
       max-[760px]:[left:calc(var(--safe-l)_+_14px)];
   }
 

@@ -5,6 +5,9 @@ export const BRASS = '![border:1px_solid_#e9c77b] ![background:radial-gradient(1
 
 export const BRASS_BTN = `${BRASS} ![color:#f6dc98] cursor-pointer [transition:box-shadow_0.2s_ease,_color_0.2s_ease,_translate_0.2s_ease] hover:![color:#fff6dd] hover:![box-shadow:inset_0_1px_0_rgba(255,255,255,0.22),_0_0_0_3px_#0c0a22,_0_0_0_4px_#f6dc98,_0_0_24px_0_rgba(246,220,152,0.7)] hover:[translate:0_-1px] active:[translate:0_1px]`;
 
+/** the big gold double rim of the rule book and the final card */
+export const BRASS_FRAME = '![border:2px_solid_#e9c77b] ![box-shadow:0_0_0_4px_#0c0a22,_0_0_0_6px_#e9c77b,_0_0_40px_-4px_rgba(233,199,123,0.45),_0_34px_80px_-24px_#000]';
+
 /** four little engraved stars in a plate's corners */
 export function CornerStars() {
   return (
