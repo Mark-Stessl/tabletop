@@ -50,6 +50,8 @@ export function StreetsRail({ ctx, selected = null, onFold }: { ctx: SgCtx; sele
     ctx.inspect(i);
   };
 
+  // my sets' colours show on the little fan of deeds, the newest on top
+  const colors = groups.map((g) => spaceColor(board, g.spaces[0]!)).slice(-3);
   const rise = { type: 'spring', stiffness: 420, damping: 34 } as const;
   return (
     <AnimatePresence initial={false} mode="wait">
@@ -65,7 +67,7 @@ export function StreetsRail({ ctx, selected = null, onFold }: { ctx: SgCtx; sele
         >
           {/* the whole head folds the drawer away */}
           <button type="button" className="sg-rail__close flex w-full items-center gap-[12px] p-[9px_12px] [border:0] [border-bottom:1px_solid_rgba(247,_217,_138,_0.25)] [background:transparent] [color:inherit] [font:inherit] text-left cursor-pointer hover:[background:rgba(247,_217,_138,_0.08)]" onClick={() => toggle(false)} aria-label="Liste einklappen">
-            <Title count={owned.length} />
+            <Title count={owned.length} colors={colors} />
             <Caret className="[color:#f7d98a]" />
           </button>
           {groups.length === 0 ? (
@@ -134,14 +136,14 @@ export function StreetsRail({ ctx, selected = null, onFold }: { ctx: SgCtx; sele
         <motion.button
           key="closed"
           type="button"
-          className="sg-rail-tab min-[641px]:w-[280px] min-[641px]:![min-height:50px] min-[641px]:![bottom:calc(var(--safe-b)_+_100px)] gap-[10px] p-[0_18px] ![font:700_15px/1_var(--font-sans)] ![letter-spacing:0.04em] ![color:#fff8ec]"
+          className="sg-rail-tab min-[641px]:w-[280px] min-[641px]:![min-height:56px] min-[641px]:![bottom:calc(var(--safe-b)_+_100px)] gap-[12px] p-[5px_18px_5px_14px] ![font:700_15px/1_var(--font-sans)] ![letter-spacing:0.04em] ![color:#fff8ec]"
           onClick={() => toggle(true)}
           initial={{ opacity: 0, y: 10 }}
           animate={{ opacity: 1, y: 0 }}
           exit={{ opacity: 0, y: 10 }}
           transition={{ duration: 0.18, ease: EASE_OUT }}
         >
-          <Title count={owned.length} />
+          <Title count={owned.length} colors={colors} />
           <Caret className="rotate-180" />
         </motion.button>
       )}
@@ -149,18 +151,33 @@ export function StreetsRail({ ctx, selected = null, onFold }: { ctx: SgCtx; sele
   );
 }
 
-/** icon, name, how many: read left to right like the hand button below it */
-function Title({ count }: { count: number }) {
+/** how many I own on a fan of little deeds, then the name in the hand button's lettering */
+function Title({ count, colors }: { count: number; colors: string[] }) {
   return (
     <>
-      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" className="flex-none" aria-hidden>
-        <path d="M3 11 12 4l9 7" />
-        <path d="M5.5 9.5V20h13V9.5" />
-        <path d="M10 20v-5h4v5" />
-      </svg>
-      <span className="[font:700_15px/1_var(--font-sans)] [letter-spacing:0.04em] uppercase whitespace-nowrap [color:#fff8ec]">Meine Straßen</span>
-      <span className="ml-[auto] [font:800_17px/1_var(--font-sans)] [font-variant-numeric:tabular-nums] [color:var(--gold-hi,_#f7d98a)]">{count}</span>
+      <DeedFan colors={colors} count={count} />
+      <span className="flex-1 text-left [font:700_15px/1_var(--font-sans)] [letter-spacing:0.04em] uppercase whitespace-nowrap [color:#fff8ec]">Meine Straßen</span>
     </>
+  );
+}
+
+/** title deeds in my sets' colours, the number on the front one (wide enough for two digits) */
+function DeedFan({ colors, count }: { colors: string[]; count: number }) {
+  const card = 'absolute left-[8px] top-[2px] w-[30px] h-[36px] rounded-[4px] [background:#fbf4e4] [box-shadow:0_0_0_1px_rgba(0,_0,_0,_0.35),_0_2px_4px_rgba(0,_0,_0,_0.4)] [transform-origin:50%_100%]';
+  const band = 'absolute left-[3px] right-[3px] top-[3px] h-[7px] rounded-[2px]';
+  const front = colors[colors.length - 1] ?? '#c9bfa8';
+  return (
+    <span className="relative block w-[46px] h-[40px] flex-none">
+      {colors.slice(0, -1).map((c, i, back) => (
+        <span key={i} className={card} style={{ rotate: `${(back.length - i) * -13}deg`, translate: `${(back.length - i) * -4}px 0` }} aria-hidden>
+          <i className={band} style={{ background: c }} />
+        </span>
+      ))}
+      <span className={`${card} rotate-[6deg]`}>
+        <i className={band} style={{ background: front }} />
+        <b className="absolute inset-x-[0] bottom-[5px] text-center [font:800_17px/1_var(--font-sans)] [letter-spacing:-0.02em] [font-variant-numeric:tabular-nums] [color:#2a1c00]">{count}</b>
+      </span>
+    </span>
   );
 }
 
