@@ -50,8 +50,6 @@ export function StreetsRail({ ctx, selected = null, onFold }: { ctx: SgCtx; sele
     ctx.inspect(i);
   };
 
-  // my sets' colours show on the little fan of deeds, the newest on top
-  const colors = groups.map((g) => spaceColor(board, g.spaces[0]!)).slice(-3);
   const rise = { type: 'spring', stiffness: 420, damping: 34 } as const;
   return (
     <AnimatePresence initial={false} mode="wait">
@@ -67,9 +65,8 @@ export function StreetsRail({ ctx, selected = null, onFold }: { ctx: SgCtx; sele
         >
           {/* the whole head folds the drawer away */}
           <button type="button" className="sg-rail__close flex w-full items-center gap-[12px] p-[9px_12px] [border:0] [border-bottom:1px_solid_rgba(247,_217,_138,_0.25)] [background:transparent] [color:inherit] [font:inherit] text-left cursor-pointer hover:[background:rgba(247,_217,_138,_0.08)]" onClick={() => toggle(false)} aria-label="Liste einklappen">
-            <DeedFan colors={colors} count={owned.length} />
-            <StreetSign />
-            <Caret className="ml-[auto] [color:#f7d98a]" />
+            <Title count={owned.length} />
+            <Caret className="[color:#f7d98a]" />
           </button>
           {groups.length === 0 ? (
             <p className="m-[0] p-[14px] text-[13px] [color:rgba(255,_248,_236,_0.75)]">Noch nichts gekauft – halte auf einer freien Straße und schlag zu.</p>
@@ -137,15 +134,14 @@ export function StreetsRail({ ctx, selected = null, onFold }: { ctx: SgCtx; sele
         <motion.button
           key="closed"
           type="button"
-          className="sg-rail-tab min-[641px]:w-[280px] min-[641px]:![min-height:58px] min-[641px]:![bottom:calc(var(--safe-b)_+_100px)] gap-[12px] p-[7px_16px_7px_14px] rounded-[14px] normal-case [letter-spacing:0]"
+          className="sg-rail-tab min-[641px]:w-[280px] min-[641px]:![min-height:50px] min-[641px]:![bottom:calc(var(--safe-b)_+_100px)] gap-[10px] p-[0_18px] ![font:700_15px/1_var(--font-sans)] ![letter-spacing:0.04em] ![color:#fff8ec]"
           onClick={() => toggle(true)}
           initial={{ opacity: 0, y: 10 }}
           animate={{ opacity: 1, y: 0 }}
           exit={{ opacity: 0, y: 10 }}
           transition={{ duration: 0.18, ease: EASE_OUT }}
         >
-          <DeedFan colors={colors} count={owned.length} />
-          <StreetSign />
+          <Title count={owned.length} />
           <Caret className="rotate-180" />
         </motion.button>
       )}
@@ -153,35 +149,18 @@ export function StreetsRail({ ctx, selected = null, onFold }: { ctx: SgCtx; sele
   );
 }
 
-/** the title as one of the city's enamel street signs: navy, a white inner rim, two screws */
-function StreetSign() {
-  const screw = 'absolute top-[50%] size-[4px] mt-[-2px] rounded-full [background:#c9d3e6]';
+/** icon, name, how many: read left to right like the hand button below it */
+function Title({ count }: { count: number }) {
   return (
-    <span className="relative flex-1 rounded-[6px] [background:linear-gradient(180deg,_#2a4a86,_#1c3562)] [box-shadow:inset_0_0_0_2px_#1c3562,_inset_0_0_0_3px_#f4f1e6,_0_2px_0_rgba(0,_0,_0,_0.4)] p-[9px_14px] text-center whitespace-nowrap [font:700_16px/1.2_Georgia,_'Times_New_Roman',_serif] [color:#fffdf5]">
-      <i className={`${screw} left-[7px]`} aria-hidden />
-      Meine Straßen
-      <i className={`${screw} right-[7px]`} aria-hidden />
-    </span>
-  );
-}
-
-/** how many I own: a hand of little title deeds in my sets' colours, the number on the front one */
-function DeedFan({ colors, count }: { colors: string[]; count: number }) {
-  const card = 'absolute left-[8px] top-[2px] w-[28px] h-[36px] rounded-[4px] [background:#fbf4e4] [box-shadow:0_0_0_1px_rgba(0,_0,_0,_0.35),_0_2px_4px_rgba(0,_0,_0,_0.4)] [transform-origin:50%_100%]';
-  const band = 'absolute left-[3px] right-[3px] top-[3px] h-[7px] rounded-[2px]';
-  const front = colors[colors.length - 1] ?? '#c9bfa8';
-  return (
-    <span className="relative block w-[44px] h-[40px] flex-none">
-      {colors.slice(0, -1).map((c, i, back) => (
-        <span key={i} className={card} style={{ rotate: `${(back.length - i) * -13}deg`, translate: `${(back.length - i) * -4}px 0` }} aria-hidden>
-          <i className={band} style={{ background: c }} />
-        </span>
-      ))}
-      <span className={`${card} rotate-[6deg]`}>
-        <i className={band} style={{ background: front }} />
-        <b className="absolute inset-x-[0] bottom-[4px] text-center [font:800_18px/1_Georgia,_'Times_New_Roman',_serif] [font-variant-numeric:lining-nums_tabular-nums] [color:#2a1c00]">{count}</b>
-      </span>
-    </span>
+    <>
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" className="flex-none" aria-hidden>
+        <path d="M3 11 12 4l9 7" />
+        <path d="M5.5 9.5V20h13V9.5" />
+        <path d="M10 20v-5h4v5" />
+      </svg>
+      <span className="[font:700_15px/1_var(--font-sans)] [letter-spacing:0.04em] uppercase whitespace-nowrap [color:#fff8ec]">Meine Straßen</span>
+      <span className="ml-[auto] [font:800_17px/1_var(--font-sans)] [font-variant-numeric:tabular-nums] [color:var(--gold-hi,_#f7d98a)]">{count}</span>
+    </>
   );
 }
 
