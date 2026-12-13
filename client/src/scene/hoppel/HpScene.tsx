@@ -9,6 +9,8 @@ import { PreviewWarmup, SceneReady } from '../SceneReady';
 import { Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { LOW_POWER, SCENE_DPR } from '../quality';
+import { AdaptiveQuality } from '../AdaptiveQuality';
+import { Exposure } from '../Exposure';
 import { plateOnScreen } from '../onScreen';
 import { ShadowThrottle } from '../ShadowThrottle';
 import { TopDownRig } from '../topDown';
@@ -59,6 +61,8 @@ const NORMALS = layout.normals.map(V);
 const ACORN = V(layout.acorn);
 const TOP_SPOT = V(layout.topSpot);
 const MEADOW_R = 0.465;
+/** the lane between the waiting rabbits and the foot of the stump */
+const MEADOW_WAY_R = 0.395;
 /** the trail from space k to k + 1 (0: from the table, 24: to the acorn) */
 const LEGS = (layout.legs as number[][][]).map((l) => l.map(V));
 /** the way a rabbit hops from `from` to `to` along the trail, starting where it stands */
@@ -74,23 +78,36 @@ function trailPath(from: number, to: number, start: THREE.Vector3): THREE.Vector
     const a0 = Math.atan2(start.z, start.x);
     const a1 = Math.atan2(end.z, end.x);
     const da = Math.atan2(Math.sin(a1 - a0), Math.cos(a1 - a0));
-    const r = Math.max(0.37, Math.hypot(start.x, start.z));
+    const r = MEADOW_WAY_R;
     const n = Math.ceil((Math.abs(da) * r) / 0.03);
-    for (let i = 1; i <= n; i++) {
+    for (let i = 0; i <= n; i++) {
       const a = a0 + (da * i) / n;
-      const rr = THREE.MathUtils.lerp(Math.hypot(start.x, start.z), r, Math.min(1, i / 2));
-      pts.push(new THREE.Vector3(Math.cos(a) * rr, start.y, Math.sin(a) * rr));
+      pts.push(new THREE.Vector3(Math.cos(a) * r, start.y, Math.sin(a) * r));
     }
     pts.push(end.clone());
   }
   return pts;
+}
+/** a leap between two spots: round the stump's axis (never through a tier), rising early if it goes up */
+function leapPath(from: THREE.Vector3, to: THREE.Vector3): THREE.Vector3[] {
+  const a0 = Math.atan2(from.z, from.x);
+  const da = Math.atan2(Math.sin(Math.atan2(to.z, to.x) - a0), Math.cos(Math.atan2(to.z, to.x) - a0));
+  const r0 = Math.hypot(from.x, from.z);
+  const r1 = Math.hypot(to.x, to.z);
+  return Array.from({ length: 13 }, (_, i) => {
+    const t = i / 12;
+    const a = a0 + da * t;
+    const r = THREE.MathUtils.lerp(r0, r1, t);
+    const y = THREE.MathUtils.lerp(from.y, to.y, to.y > from.y ? Math.min(1, t * 1.6) : t);
+    return new THREE.Vector3(Math.cos(a) * r, y, Math.sin(a) * r);
+  });
 }
 const SEAT_R = 0.98;
 const DECK_POS = new THREE.Vector3(-0.43, TABLE_Y, 0.4);
 const DISCARD_POS = new THREE.Vector3(0.43, TABLE_Y, 0.4);
 const PILE_S = 1.5;
 /** where a drawn card is shown, above the stump on my side */
-const SHOW_POS = new THREE.Vector3(0, 0.98, 0.3);
+const SHOW_POS = new THREE.Vector3(0, 0.9, 0.3);
 
 /** seat k places after me (k = 0: me, nearest the camera) */
 function seatAngle(k: number, n: number) {
@@ -118,7 +135,7 @@ function restPose(pos: number, k: number, n: number, rabbit: number): Pose {
     return { pos: p.clone(), yaw: yawTo(next.x - p.x, next.z - p.z) };
   }
   // the meadow: four spots in a little arc in front of the player, facing the stump
-  const a = seatAngle(k, n) + (rabbit - 1.5) * 0.15;
+  const a = seatAngle(k, n) + (1.5 - rabbit) * 0.15;
   const x = -Math.sin(a) * MEADOW_R;
   const z = Math.cos(a) * MEADOW_R;
   return { pos: new THREE.Vector3(x, TABLE_Y + 0.001, z), yaw: yawTo(-x, -z) };
@@ -391,7 +408,7 @@ function PlayRoom({ seats }: { seats: string[] }) {
 function Lights() {
   return (
     <>
-      <hemisphereLight args={['#ffeedd', '#4a3a2e', 0.5]} />
+      <hemisphereLight args={['#ffeedd', '#4a3a2e', 0.36]} />
       {/* a little daylight through the gap in the curtains (far wall); its shadows cover the whole room */}
       <directionalLight
         position={[-0.3, 2.6, -3.4]}
@@ -435,9 +452,15 @@ function CameraRig() {
     const cam = camera as THREE.PerspectiveCamera;
     const aspect = size.width / Math.max(1, size.height);
     const back = aspect < 1 ? (1 - aspect) * 1.1 : 0;
-    cam.fov = aspect < 1 ? 62 : 48;
+    cam.fov = aspect < 1 ? 62 : 55;
     cam.position.set(0, 1.18 + back * 0.6, 0.92 + back);
     cam.updateProjectionMatrix();
+  }, [camera, size]);
+  // the picture sits a little high, so the turn plate at the bottom leaves my waiting rabbits in view
+  useEffect(() => {
+    const cam = camera as THREE.PerspectiveCamera;
+    cam.setViewOffset(size.width, size.height, 0, size.height * 0.1, size.width, size.height);
+    return () => cam.clearViewOffset();
   }, [camera, size]);
   return null;
 }
@@ -622,7 +645,8 @@ function Acorn({ turn, now, canTurn, onTurn }: { turn: React.RefObject<AcornTurn
 
 // ---------- rabbits ----------
 interface RabbitAnim {
-  kind: 'hop' | 'fall';
+  /** 'dig': down into the meadow and up again near the first space */
+  kind: 'hop' | 'fall' | 'dig';
   from: Pose;
   to: Pose;
   start: number;
@@ -663,6 +687,7 @@ function Rabbit({
   dest: Pose | null;
   onMove: () => void;
 }) {
+  const burrow = useRef<THREE.Mesh>(null);
   const g = useRef<THREE.Group>(null);
   const body = useRef<THREE.Group>(null);
   const head = useRef<THREE.Group>(null);
@@ -686,6 +711,9 @@ function Rabbit({
     let visible = !!rest;
     let sink = 0;
     let shrink = 1;
+    let dip = 0;
+    let pitch = 0;
+    let digging = false;
     // where the queued animations put it right now
     const cur = list.find((a) => t >= a.start && t < a.start + a.dur);
     const before = list.find((a) => t < a.start);
@@ -693,7 +721,24 @@ function Rabbit({
     if (cur) {
       const u = (t - cur.start) / cur.dur;
       visible = true;
-      if (cur.kind === 'hop' && cur.path && cur.cum) {
+      if (cur.kind === 'dig') {
+        digging = true;
+        const out = u >= 0.5;
+        const v = out ? (u - 0.5) * 2 : u * 2;
+        const end = out ? cur.to : cur.from;
+        pose = { pos: end.pos.clone(), yaw: 0 };
+        wantYaw = end.yaw;
+        if (!out) {
+          // a little jump, then head first into the ground
+          dip = v < 0.45 ? Math.sin(Math.PI * (v / 0.45)) * 0.022 : (-(v - 0.45) / 0.55) * 0.045;
+          pitch = v < 0.45 ? 0 : ((v - 0.45) / 0.55) * 0.9;
+          shrink = v < 0.65 ? 1 : 1 - (v - 0.65) / 0.35;
+        } else {
+          dip = v < 0.45 ? -0.045 * (1 - v / 0.45) : Math.sin(Math.PI * ((v - 0.45) / 0.55)) * 0.03;
+          pitch = v < 0.45 ? -0.6 * (1 - v / 0.45) : 0;
+          shrink = Math.min(1, v / 0.35);
+        }
+      } else if (cur.kind === 'hop' && cur.path && cur.cum) {
         // calm jumps along the trail: push off, a soft arc, land (one per space, a big one over a rabbit or an open hole)
         const cum = cur.cum;
         const total = cum[cum.length - 1]! || 1e-6;
@@ -712,6 +757,8 @@ function Rabbit({
         const p = new THREE.Vector3().lerpVectors(a, b2, f);
         p.y += Math.sin(Math.PI * fly) * (cur.h ?? 0.024);
         pose = { pos: p, yaw: 0 };
+        // a big leap: nose up going off, nose down coming in
+        if ((cur.h ?? 0) > 0.04 && fly > 0 && fly < 1) pitch = -Math.cos(Math.PI * fly) * 0.32;
         if (b2.distanceToSquared(a) > 1e-8) wantYaw = yawTo(b2.x - a.x, b2.z - a.z);
         squash = w < 0.12 ? -(w / 0.12) * 0.14 : w > 0.92 ? -((w - 0.92) / 0.08) * 0.12 : Math.sin(Math.PI * fly) * 0.12;
       } else if (cur.kind === 'hop') {
@@ -750,7 +797,9 @@ function Rabbit({
     const idle = Math.sin(el * 2.2) * 0.012;
     const ready = movable && !cur ? Math.max(0, Math.sin(el * 6)) * (hover ? 0.1 : 0.05) : 0;
     b.scale.set((1 - squash * 0.5) * shrink, (1 + squash + idle + ready) * shrink, (1 - squash * 0.5) * shrink);
-    b.position.y = movable && !cur && hover ? 0.008 : 0;
+    b.position.y = movable && !cur && hover ? 0.008 : dip;
+    b.rotation.x = pitch;
+    if (burrow.current) burrow.current.visible = digging;
     b.rotation.z = sink ? Math.sin(sink * 20) * 0.3 : 0;
     // alive: the head looks about, the eyes blink, the ears twitch, flop back in a jump and perk up when it may go
     const h = head.current;
@@ -779,10 +828,15 @@ function Rabbit({
       m.scale.setScalar(1 + Math.sin(el * 6) * 0.08);
     }
   });
-  const markerMat = useMemo(() => new THREE.MeshBasicMaterial({ color: danger ? '#ff4d3d' : '#7dff9a', transparent: true, opacity: 0.9, toneMapped: false, depthWrite: false }), [danger]);
+  const markerMat = useMemo(() => new THREE.MeshBasicMaterial({ color: danger ? '#ff4d3d' : '#7dff9a', transparent: true, opacity: 0.9, toneMapped: false, depthWrite: false, depthTest: false }), [danger]);
   useEffect(() => () => markerMat.dispose(), [markerMat]);
   return (
     <group ref={g} visible={false}>
+      {/* the hole it dives into and climbs out of */}
+      <mesh ref={burrow} position={[0, 0.0016, 0]} rotation={[-Math.PI / 2, 0, 0]} visible={false} raycast={() => null}>
+        <circleGeometry args={[0.026, 24]} />
+        <meshBasicMaterial color="#3a2314" />
+      </mesh>
       <group
         ref={body}
         onPointerOver={(e) => {
@@ -819,7 +873,7 @@ function Rabbit({
           <cylinderGeometry args={[0.022, 0.022, 0.06, 8]} />
         </mesh>
       </group>
-      <mesh ref={marker} geometry={markerGeo} material={markerMat} visible={false} raycast={() => null} />
+      <mesh ref={marker} geometry={markerGeo} material={markerMat} visible={false} renderOrder={10} raycast={() => null} />
       {movable && <MovableGlow accent={accent} />}
     </group>
   );
@@ -882,10 +936,10 @@ const cardMat = (c: hoppel.HpCard | 'back') => {
 };
 const pileSide = new THREE.MeshStandardMaterial({ color: '#f4ecdc', roughness: 0.85 });
 
-function CardMesh({ card }: { card: hoppel.HpCard | null }) {
+function CardMesh({ card, front }: { card: hoppel.HpCard | null; front?: THREE.Material }) {
   return (
     <>
-      <mesh geometry={cardGeo} material={cardMat(card ?? 'back')} position={[0, 0, 0.0002]} castShadow />
+      <mesh geometry={cardGeo} material={front ?? cardMat(card ?? 'back')} position={[0, 0, 0.0002]} castShadow />
       <mesh geometry={cardGeo} material={cardMat('back')} rotation={[0, Math.PI, 0]} position={[0, 0, -0.0002]} castShadow />
     </>
   );
@@ -995,12 +1049,18 @@ const FLY_DOWN = 420;
 /** a drawn card: up off the deck, flipping to face the players, a moment to read it, onto the discard pile */
 function FlyingCard({ f, now }: { f: CardFlight; now: () => number }) {
   const g = useRef<THREE.Group>(null);
+  const face = useMemo(() => new THREE.MeshStandardMaterial({ map: cardTexture(f.card), emissiveMap: cardTexture(f.card), emissive: '#ffffff', emissiveIntensity: 0, roughness: 0.55 }), [f.card]);
+  useEffect(() => () => face.dispose(), [face]);
   useFrame(() => {
     const o = g.current;
     if (!o) return;
     const t = now() - f.start;
     o.visible = t >= 0 && t < FLY_UP + HOLD + FLY_DOWN;
     if (!o.visible) return;
+    // 1 while held up, fading back to the room's light on the way to the pile
+    const lit = t < FLY_UP ? t / FLY_UP : t < FLY_UP + HOLD ? 1 : 1 - (t - FLY_UP - HOLD) / FLY_DOWN;
+    face.emissiveIntensity = 0.85 * lit;
+    face.color.setScalar(1 - 0.85 * lit);
     if (t < FLY_UP) {
       const u = t / FLY_UP;
       const e = 1 - Math.pow(1 - u, 3);
@@ -1026,7 +1086,7 @@ function FlyingCard({ f, now }: { f: CardFlight; now: () => number }) {
   });
   return (
     <group ref={g} visible={false}>
-      <CardMesh card={f.card} />
+      <CardMesh card={f.card} front={face} />
     </group>
   );
 }
@@ -1100,6 +1160,8 @@ function SceneCanvas(props: HpSceneProps) {
       onPointerMissed={() => (document.body.style.cursor = '')}
     >
       <color attach="background" args={['#d9ecf2']} />
+      <Exposure value={0.78} />
+      <AdaptiveQuality />
       <CameraRig />
       {/* a steep view from above, kept off the straight-down line (the pendant lamp hangs there) */}
       <TopDownRig polar={0.55} height={1.3} />
@@ -1241,12 +1303,14 @@ function Content({ game, events, eventsSeq, myId, choices, onMove, canDraw, onDr
           if (!last && holes.includes(space)) return;
           const steps = i - prevIdx;
           const to = poseOf(e.player, e.rabbit, space);
-          const hopAlong = (path: THREE.Vector3[], dest: Pose, over: boolean, n: number) => {
+          const hopAlong = (way: THREE.Vector3[], dest: Pose, over: boolean, n: number) => {
+            // over a rabbit or a hole: one crisp leap round the stump, not a long float along the trail
+            const path = over ? leapPath(prev.pos, dest.pos) : way;
             const cum = [0];
             for (let j = 1; j < path.length; j++) cum.push(cum[j - 1]! + path[j]!.distanceTo(path[j - 1]!));
             const arcs = over ? 1 : Math.max(1, n);
-            const dur = (over ? Math.max(1, n) : arcs) * A.hop;
-            pushAnim(key, { kind: 'hop', from: prev, to: dest, start: at, dur, path, cum, arcs, h: over ? 0.055 : 0.024 });
+            const dur = (over ? 1.35 : arcs) * A.hop;
+            pushAnim(key, { kind: 'hop', from: prev, to: dest, start: at, dur, path, cum, arcs, h: over ? 0.045 + prev.pos.distanceTo(dest.pos) * 0.18 : 0.024 });
             play(last || !over ? 'hopLand' : 'hop', { delay: Math.max(0, (at + dur * 0.9 - nowMs()) / 1000) });
             at += dur;
             prev = dest;
@@ -1255,14 +1319,26 @@ function Content({ game, events, eventsSeq, myId, choices, onMove, canDraw, onDr
             // in from the meadow round the stump's foot; if the first spaces are taken it walks up to them and jumps over the rabbits there
             const walk = trailPath(0, 1, prev.pos);
             const total = walk.reduce((d, q, j) => d + (j ? q.distanceTo(walk[j - 1]!) : 0), 0);
-            if (space === 1) hopAlong(walk, to, false, Math.max(2, Math.round(total / 0.12)));
+            const mid = walk[walk.length - 2]!;
+            const midPose = { pos: mid.clone(), yaw: yawTo(SPACES[0]!.x - mid.x, SPACES[0]!.z - mid.z) };
+            const turnBy = Math.atan2(mid.z, mid.x) - Math.atan2(prev.pos.z, prev.pos.x);
+            // from the far side of the stump the walk would take ages: take the burrow instead
+            const far = Math.abs(Math.atan2(Math.sin(turnBy), Math.cos(turnBy))) > 1.2;
+            if (!far && space === 1) hopAlong(walk, to, false, Math.max(2, Math.round(total / 0.12)));
             else {
-              const mid = walk[walk.length - 2]!;
-              const part = walk.slice(0, -1);
-              const pd = part.reduce((d, q, j) => d + (j ? q.distanceTo(part[j - 1]!) : 0), 0);
-              hopAlong(part, { pos: mid.clone(), yaw: yawTo(SPACES[0]!.x - mid.x, SPACES[0]!.z - mid.z) }, false, Math.max(1, Math.round(pd / 0.12)));
-              const jump = [mid.clone(), ...trailPath(1, space, SPACES[0]!)];
-              hopAlong(jump, to, true, Math.min(4, space));
+              if (far) {
+                pushAnim(key, { kind: 'dig', from: prev, to: midPose, start: at, dur: 2 * A.hop });
+                play('hop', { delay: Math.max(0, (at - nowMs()) / 1000) });
+                at += 2 * A.hop;
+                prev = midPose;
+              } else {
+                const part = walk.slice(0, -1);
+                const pd = part.reduce((d, q, j) => d + (j ? q.distanceTo(part[j - 1]!) : 0), 0);
+                hopAlong(part, midPose, false, Math.max(1, Math.round(pd / 0.12)));
+              }
+              if (space === 1) hopAlong([mid.clone(), SPACES[0]!.clone()], to, false, 1);
+              else if (space <= 4) hopAlong([], to, true, 1);
+              else hopAlong([mid.clone(), ...trailPath(1, space, SPACES[0]!)], to, false, space);
             }
           } else hopAlong(trailPath(prevPos, space, prev.pos), to, steps > 1 || space - prevPos > 1, steps);
           prevPos = space;

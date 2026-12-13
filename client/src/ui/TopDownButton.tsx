@@ -21,16 +21,15 @@ export function TopDownButton() {
   return (
     <button
       type="button"
-      className="btn btn--ghost btn--sm glass td-btn"
+      className="btn btn--ghost btn--sm glass leave-btn td-btn rounded-[12px] text-muted data-[armed]:text-danger data-[armed]:[border-color:rgba(240,_122,_106,_0.4)] max-[640px]:w-[40px] max-[640px]:p-[0] inline-flex items-center gap-[7px] aria-[pressed=true]:[color:#1a1206] aria-[pressed=true]:[border-color:#9a6a00] aria-[pressed=true]:[background:linear-gradient(180deg,_#f7d98a,_#e0ae3a)]"
       aria-pressed={on}
       onClick={() => (play('click'), toggleTopDown())}
-      title={on ? 'Zurück zur vorigen Ansicht (T)' : 'Von oben ansehen (T)'}
     >
       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
         <rect x="4" y="4" width="16" height="16" rx="2" />
         <path d="M4 9h16M4 15h16M9 4v16M15 4v16" opacity=".55" />
       </svg>
-      <span className="td-btn__label">Von oben</span>
+      <span className="leave-btn__label">Von oben</span>
       <kbd>T</kbd>
     </button>
   );

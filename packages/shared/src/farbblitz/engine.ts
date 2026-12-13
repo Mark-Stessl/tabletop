@@ -178,6 +178,10 @@ export type GameEvent =
   | { type: 'reversed'; dir: 1 | -1 }
   | { type: 'passed'; player: string }
   | { type: 'called'; player: string }
+  /** down to ONE card (called or not): announced automatically; the catch rule still applies to a player who did not call */
+  | { type: 'lastCard'; player: string }
+  /** a +2 / +4 was played: `player` must now draw `amount` (unless they stack) */
+  | { type: 'threat'; player: string; amount: number }
   | { type: 'caught'; player: string; by: string }
   /** a 7: `a` and `b` swapped hands */
   | { type: 'swapped'; a: string; b: string }
@@ -412,7 +416,7 @@ export function applyAction(state: State, playerId: string, action: Action, rng:
   const harsh = modeOf(s) === 'gnadenlos';
 
   if (action.type === 'call') {
-    if (p.hand.length > 2) return fail('ILLEGAL', 'Erst bei zwei Karten oder weniger.');
+    if (p.hand.length !== 1) return fail('ILLEGAL', 'Farbblitz gibt es erst bei der letzten Karte.');
     if (p.called) return fail('ILLEGAL', 'Schon gerufen.');
     p.called = true;
     p.exposed = false;
@@ -481,7 +485,10 @@ export function applyAction(state: State, playerId: string, action: Action, rng:
       if (extra.length) events.push({ type: 'discardedAll', player: p.id, cards: extra });
       if (p.hand.length === 0) finish(s, p, events);
       else {
-        if (p.hand.length === 1 && !p.called) p.exposed = true;
+        if (p.hand.length === 1) {
+          if (!p.called) p.exposed = true;
+          events.push({ type: 'lastCard', player: p.id });
+        }
         const two = activeCount(s) === 2;
         if (card.kind === 'skip') {
           events.push({ type: 'skipped', player: s.players[nextIndex(s)]!.id });
@@ -532,6 +539,7 @@ export function applyAction(state: State, playerId: string, action: Action, rng:
             s.pendingKind = card.kind;
           }
           advance(s, 1);
+          if (isDraw(card.kind)) events.push({ type: 'threat', player: s.players[s.current]!.id, amount: s.pending });
         }
       }
     } else {

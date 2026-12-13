@@ -34,28 +34,54 @@ function hatTextures() {
   // u = around the cone, v = along the profile (tip → rim → underside)
   const strands = 64;
   const rings = 16;
+  // the weave fades out towards the tip and the middle of the underside, where all the strands run together: there it only shows as dark pinched streaks
+  const calm = (v: number) => {
+    const a = Math.min(1, Math.max(0, (v - 0.04) / 0.26));
+    const b = Math.min(1, Math.max(0, (v - 0.86) / 0.1));
+    return a * a * (3 - 2 * a) * (1 - b * b * (3 - 2 * b));
+  };
   const ridge = (u: number, v: number) => {
     const fr = v * rings - Math.floor(v * rings);
     const ring = Math.pow(1 - Math.min(1, Math.abs(fr - 0.5) * 2), 6);
     const su = u * strands;
     const fs = su - Math.floor(su);
-    return Math.sin(fs * Math.PI) * 0.6 + ring * 0.9;
+    return (Math.sin(fs * Math.PI) * 0.6 + ring * 0.9) * calm(v);
   };
   const map = colorTex(256, 256, (u, v, o) => {
     const su = u * strands;
     const strand = Math.floor(su);
     const fs = su - strand;
-    const tone = 0.93 + hash(strand * 3.7) * 0.1;
+    const tone = 0.88 + hash(strand * 3.7) * 0.16;
     const seam = 0.86 + 0.14 * Math.sin(fs * Math.PI);
     const fr = v * rings - Math.floor(v * rings);
-    const ring = 1 - 0.22 * Math.pow(1 - Math.min(1, Math.abs(fr - 0.5) * 2), 8);
-    const k = tone * seam * ring;
-    o[0] = 0.86 * k;
-    o[1] = 0.74 * k;
-    o[2] = 0.5 * k;
+    const ring = 1 - 0.32 * Math.pow(1 - Math.min(1, Math.abs(fr - 0.5) * 2), 8);
+    const k = 1 - (1 - tone * seam * ring) * calm(v);
+    o[0] = 0.92 * k;
+    o[1] = 0.76 * k;
+    o[2] = 0.42 * k;
   });
   const normal = normalFromHeight(256, 256, ridge, 4);
   return { map, normal };
+}
+
+/**
+ * The hat profile runs tip → rim → underside (downwards), so the lathe builds its triangles facing inwards and
+ * the outer shell is culled: you see straight through the hat. Turn winding and normals round.
+ */
+function outward<T extends THREE.BufferGeometry>(geo: T): T {
+  const idx = geo.getIndex();
+  if (idx) {
+    for (let k = 0; k < idx.count; k += 3) {
+      const t = idx.getX(k + 1);
+      idx.setX(k + 1, idx.getX(k + 2));
+      idx.setX(k + 2, t);
+    }
+    idx.needsUpdate = true;
+  }
+  const n = geo.getAttribute('normal') as THREE.BufferAttribute;
+  for (let k = 0; k < n.count; k++) n.setXYZ(k, -n.getX(k), -n.getY(k), -n.getZ(k));
+  n.needsUpdate = true;
+  return geo;
 }
 
 const kit = sharedKit((bag) => {
@@ -80,7 +106,7 @@ const kit = sharedKit((bag) => {
     ),
     shoe: bag.add(new THREE.MeshStandardMaterial({ color: '#3a2f29', roughness: 0.7 })),
     leather: bag.add(new THREE.MeshPhysicalMaterial({ color: '#7a4a2a', roughness: 0.55, clearcoat: 0.3, clearcoatRoughness: 0.5 })),
-    hat: bag.add(new THREE.MeshPhysicalMaterial({ map: tex.map, normalMap: tex.normal, normalScale: new THREE.Vector2(0.6, 0.6), roughness: 0.72, sheen: 0.35, sheenColor: new THREE.Color('#fff0c8') })),
+    hat: bag.add(new THREE.MeshPhysicalMaterial({ map: tex.map, normalMap: tex.normal, normalScale: new THREE.Vector2(0.85, 0.85), roughness: 0.7, sheen: 0.4, sheenColor: new THREE.Color('#fff0c8') })),
   };
 
   const geos = {
@@ -158,21 +184,23 @@ const kit = sharedKit((bag) => {
     eye: g(ellipsoid(0.0125, 0.017, 0.008, 16, 12)),
     blush: g(merge([at(ellipsoid(0.017, 0.009, 0.004, 12, 8), 0.06, 0.08, 0.083, 0, 0.62, 0), at(ellipsoid(0.017, 0.009, 0.004, 12, 8), -0.06, 0.08, 0.083, 0, -0.62, 0)])),
     hat: g(
-      lathe(
-        [
-          [0, 0.112],
-          [0.016, 0.106],
-          [0.09, 0.056],
-          [0.172, 0.006],
-          [0.181, -0.001],
-          [0.174, -0.007],
-          [0.09, 0.038],
-          [0.02, 0.078],
-          [0, 0.082],
-        ],
-        48,
-        48,
-      ),
+      outward(
+        lathe(
+          [
+            [0, 0.112],
+            [0.016, 0.106],
+            [0.09, 0.056],
+            [0.172, 0.006],
+            [0.181, -0.001],
+            [0.174, -0.007],
+            [0.09, 0.038],
+            [0.02, 0.078],
+            [0, 0.082],
+          ],
+          48,
+          48,
+        ),
+        ),
     ),
     strap: g(at(new THREE.TorusGeometry(0.108, 0.0035, 6, 32, Math.PI), 0, 0.12, 0.012, -0.32, 0, Math.PI)),
   };

@@ -56,6 +56,7 @@ export const ERROR_TOAST_MS = 4000;
 
 /** Emil-style curves: strong ease-out for entering, short springs for presence. */
 export const EASE_OUT = [0.23, 1, 0.32, 1] as const;
+export const EASE_IN_OUT = [0.65, 0, 0.35, 1] as const;
 export const SPRING = { type: 'spring', duration: 0.25, bounce: 0.18 } as const;
 
 export async function copyText(text: string): Promise<boolean> {
@@ -104,9 +105,18 @@ export function LinkIcon({ size = 16 }: IconProps) {
   );
 }
 
+export function CheckIcon({ size = 16 }: IconProps) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+      <path d="m5 12.5 4.5 4.5L19 7" />
+    </svg>
+  );
+}
+
+/** the close cross; it turns a quarter when its button is hovered, in every game */
 export function XIcon({ size = 14 }: IconProps) {
   return (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.25" strokeLinecap="round" aria-hidden>
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.25" strokeLinecap="round" className="[transition:rotate_220ms_cubic-bezier(0.23,_1,_0.32,_1)] [button:hover_&]:[rotate:90deg] motion-reduce:[transition:none]" aria-hidden>
       <path d="M6 6l12 12M18 6 6 18" />
     </svg>
   );
@@ -141,21 +151,65 @@ export function DoorIcon({ size = 16 }: IconProps) {
 export const HAS_KEYS = typeof window !== 'undefined' && !!window.matchMedia?.('(hover: hover) and (pointer: fine)').matches;
 
 /** "This tab runs the room": closing it ends the game for everyone. */
+/**
+ * "You are the host": shaped like that game's other buttons (the --tip-* variables from App.tsx), with a
+ * soft breathing glow (--glow) and a lit crown coin, so it reads as the important one.
+ */
 export function HostChip() {
   return (
-    <span className="host-tip">
-      <span className="host-chip glass" role="note" tabIndex={0} aria-describedby="host-tip-text">
-        <CrownIcon size={12} />
-        <span className="host-chip__long">Du bist Host – lass diesen Tab offen</span>
-        <span className="host-chip__short">Host<span className="host-chip__more"> · Tab offen lassen</span></span>
+    <span className="host-tip group/host relative inline-flex">
+      <span
+        className="host-badge inline-flex items-center gap-[9px] h-[38px] p-[0_15px_0_4px] rounded-[999px] [border:var(--host-bw,_2px)_solid_var(--tip-line,_#ffd23a)] [background:var(--tip-bg,_#17120d)] [color:var(--tip-ink,_#fff)] text-[13px] font-[700] not-italic [letter-spacing:0.01em] whitespace-nowrap cursor-help pointer-events-auto [box-shadow:0_0_0_1px_rgb(var(--glow)_/_0.7),_0_0_8px_1px_rgb(var(--glow)_/_0.3),_var(--lip)] animate-host-glow motion-reduce:animate-none"
+        role="note"
+        tabIndex={0}
+        aria-describedby="host-tip-text"
+      >
+        <span className="grid [place-items:center] size-[26px] [flex:none] rounded-[50%] [background:radial-gradient(circle_at_35%_30%,_color-mix(in_srgb,_var(--coin,_#ffd23a)_35%,_#fff),_var(--coin,_#ffd23a)_62%)] [color:var(--coin-ink,_#17120d)] [box-shadow:0_0_7px_1px_rgb(var(--glow)_/_0.55)] [&>svg]:animate-host-crown [&>svg]:motion-reduce:animate-none">
+          <CrownIcon size={14} />
+        </span>
+        <span className="max-[640px]:hidden">Du bist Host – lass diesen Tab offen</span>
+        <span className="hidden max-[640px]:inline">
+          Host<span className="max-[400px]:hidden"> · Tab offen lassen</span>
+        </span>
       </span>
-      <span className="host-tip__bubble" id="host-tip-text" role="tooltip">
-        <b>Du bist Host.</b> Das Spiel läuft in diesem Tab: schließt du ihn, endet es für alle.
+      <span
+        id="host-tip-text"
+        role="tooltip"
+        className={`${TIP} [color:var(--tip-ink,_#fff)] [border:2px_solid_var(--tip-line,_#ffd23a)] [background:var(--tip-bg,_#17120d)] right-[0] top-[calc(100%_+_12px)] w-[max-content] max-w-[min(260px,_70vw)] whitespace-normal group-hover/host:opacity-100 group-hover/host:translate-y-0 group-focus-within/host:opacity-100 group-focus-within/host:translate-y-0`}
+      >
+        <b className="block text-[14px] [color:var(--tip-head,_#ffd23a)]">Du bist Host.</b> Das Spiel läuft in diesem Tab: schließt du ihn, endet es für alle.
       </span>
     </span>
   );
 }
 
+/** the look of the small explanations that appear on hover */
+const TIP =
+  'pointer-events-none absolute z-[60] rounded-[14px] p-[10px_14px] text-left text-[13px] font-[600] not-italic [line-height:1.4] normal-case [letter-spacing:0] [box-shadow:0_14px_30px_-12px_rgba(0,_0,_0,_0.85)] opacity-0 -translate-y-[6px] [transition:opacity_0.25s_var(--ease-out),_translate_0.25s_var(--ease-out)]';
+
+/**
+ * Hover explanation for a room code in a running game; its parent needs `group relative`. It wears the
+ * surface the code sits on (not the host badge's colours): pass --code-bg, --code-ink, --code-line and
+ * --code-head in className.
+ */
+export function CodeTip({ playing, className = '' }: { playing: boolean; className?: string }) {
+  return (
+    <span role="tooltip" className={`${TIP} [color:var(--code-ink,_#fff8ec)] [border:2px_solid_var(--code-line,_#5a3a22)] [background:var(--code-bg,_#17120d)] left-[0] top-[calc(100%_+_10px)] w-[max-content] max-w-[min(280px,_80vw)] whitespace-normal group-hover:opacity-100 group-hover:translate-y-0 group-focus-visible:opacity-100 group-focus-visible:translate-y-0 ${className}`}>
+      <b className="block text-[14px] [color:var(--code-head,_inherit)]">{playing ? 'Runde läuft' : 'Einladen'}</b>
+      {playing ? 'Neue Spieler kommen erst in der nächsten Runde dazu.' : 'Klick kopiert den Einladungslink.'}
+    </span>
+  );
+}
+
+/** how every rule book opens and closes: the veil fades, the book rises into place */
+export const RULES_VEIL = { initial: { opacity: 0 }, animate: { opacity: 1 }, exit: { opacity: 0 }, transition: { duration: 0.4, ease: 'easeInOut' } } as const;
+export const RULES_CARD = {
+  initial: { opacity: 0, y: 48, scale: 0.92 },
+  animate: { opacity: 1, y: 0, scale: 1 },
+  exit: { opacity: 0, y: 24, scale: 0.95, transition: { duration: 0.25, ease: 'easeIn' } },
+  transition: { duration: 0.55, ease: [0.22, 1, 0.36, 1] },
+} as const;
+
 export function Spinner() {
-  return <span className="spinner" aria-hidden />;
+  return <span className="size-3.5 flex-none animate-[spin_700ms_linear_infinite] rounded-full border-2 border-current border-r-transparent opacity-80" aria-hidden />;
 }

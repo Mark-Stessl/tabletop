@@ -7,6 +7,8 @@
 //   SgCamera.tsx     seat camera + orbit limits        SgEnvironment.tsx lights + room (room/: the attic)
 
 import { LOW_POWER, SCENE_DPR } from '../quality';
+import { AdaptiveQuality } from '../AdaptiveQuality';
+import { Exposure } from '../Exposure';
 import { ShadowThrottle } from '../ShadowThrottle';
 import { Suspense, useEffect, useLayoutEffect, useMemo, useReducer, useRef } from 'react';
 import { trayAt } from '../dice2/tray';
@@ -46,11 +48,14 @@ export function SgScene(props: SgSceneExtraProps) {
     <Canvas
       shadows
       dpr={SCENE_DPR}
+      performance={{ min: 0.55, debounce: 250 }}
       camera={{ fov: 36, near: 0.1, far: 250, position: [0, 18, 18] }}
       gl={{ antialias: true, powerPreference: 'high-performance' }}
       style={CANVAS_STYLE}
       onPointerMissed={() => (document.body.style.cursor = '')}
     >
+      <Exposure value={0.8} />
+      <AdaptiveQuality />
       <SceneContent {...props} />
     </Canvas>
   );

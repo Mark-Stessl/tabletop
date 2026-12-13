@@ -19,10 +19,10 @@ export function CodeInput({ value, onChange, onComplete, length = 4, autoFocus, 
   const active = Math.min(value.length, boxes - 1);
 
   return (
-    <div className="code-input" data-focused={focused || undefined}>
+    <div className="code-input relative flex gap-[8px] max-[640px]:gap-[6px]" data-focused={focused || undefined}>
       <input
         id={id}
-        className="code-input__native"
+        className="absolute inset-0 w-full h-full opacity-[0] [border:0] text-[16px] [caret-color:transparent] [cursor:text] z-[1]"
         value={value}
         maxLength={max}
         autoFocus={autoFocus}
@@ -44,8 +44,8 @@ export function CodeInput({ value, onChange, onComplete, length = 4, autoFocus, 
         const ch = value[i] ?? '';
         const isActive = focused && i === active;
         return (
-          <div key={i} className="code-input__box" data-filled={ch ? '' : undefined} data-active={isActive || undefined} aria-hidden>
-            {ch ? <span className="code-input__char">{ch}</span> : isActive ? <span className="code-input__caret" /> : null}
+          <div key={i} className="code-input__box grid [place-items:center] w-[46px] h-[52px] rounded-[12px] [border:1px_solid_var(--line-strong)] [background:rgba(10,_7,_5,_0.35)] [font-family:var(--font-mono)] text-[22px] font-[700] [transition:border-color_160ms_var(--ease-out),_box-shadow_160ms_var(--ease-out)] data-[active]:[border-color:rgba(240,_165,_92,_0.75)] data-[active]:[box-shadow:0_0_0_4px_rgba(240,_165,_92,_0.14)] max-[640px]:w-[44px]" data-filled={ch ? '' : undefined} data-active={isActive || undefined} aria-hidden>
+            {ch ? <span className="[animation:char-in_180ms_var(--ease-out)]">{ch}</span> : isActive ? <span className="code-input__caret w-[2px] h-[22px] rounded-[1px] [background:var(--accent)] [animation:caret_1s_steps(1)_infinite]" /> : null}
           </div>
         );
       })}

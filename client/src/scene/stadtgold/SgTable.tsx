@@ -15,7 +15,7 @@ import { stadtgold } from '@tabletop/shared';
 import propsUrl from './models/props.glb?url';
 import type { SgAnimator } from './animator';
 import type { SgLang } from './contract';
-import { TALER, cashBreakdown, money } from '../../ui/stadtgold/sg';
+import { TALER, cashBreakdown, money, spaceColor } from '../../ui/stadtgold/sg';
 import { drawCardBack } from './cardArt';
 import { coinGeometry, coinMaterials } from './coinModel';
 import { BOARD_SIZE, DECK_SPOTS, DECK_Y, MODEL_S, PRINT_Y, lanePoint, seatAzimuth, seatSpot } from './geometry';
@@ -462,6 +462,8 @@ function JailCards({ cards, az, geo, lang, boardId }: { cards: stadtgold.DeckId[
 const DEED_S = 0.42;
 const DEED_GAP = 0.72;
 const DEED_FAN = 0.2;
+/** a hovered stack opens this far, so every card of it is easy to reach */
+const DEED_OPEN = 0.54;
 const DEED_Z = 2.0;
 
 interface DeedSlot {
@@ -469,6 +471,9 @@ interface DeedSlot {
   x: number;
   z: number;
   y: number;
+  /** its colour group (one stack) and place in it */
+  stack: number;
+  k: number;
 }
 
 function Deeds({ game, pid, az, geo, lang }: { game: stadtgold.State; pid: string; az: number; geo: THREE.BufferGeometry; lang: SgLang }) {
@@ -490,16 +495,25 @@ function Deeds({ game, pid, az, geo, lang }: { game: stadtgold.State; pid: strin
     list.forEach((g, gi) =>
       g.forEach((space, k) => {
         // the first card of a group lies on top, nearest the player; the others peek out behind it
-        out.push({ space, x: x0 + gi * DEED_GAP, z: DEED_Z - k * DEED_FAN, y: 0.004 + (g.length - 1 - k) * 0.004 });
+        out.push({ space, x: x0 + gi * DEED_GAP, z: DEED_Z - k * DEED_FAN, y: 0.004 + (g.length - 1 - k) * 0.004, stack: gi, k });
       }),
     );
     return out;
   }, [board, game.owners, pid]);
   const { x: px, z: pz, yaw } = moneySpot(az);
+  // the open stack closes a moment after the pointer has left all of its cards
+  const [open, setOpen] = useState(-1);
+  const closing = useRef<ReturnType<typeof setTimeout>>(undefined);
+  useEffect(() => () => clearTimeout(closing.current), []);
+  const onStack = (stack: number, over: boolean) => {
+    clearTimeout(closing.current);
+    if (over) setOpen(stack);
+    else closing.current = setTimeout(() => setOpen(-1), 350);
+  };
   return (
     <group position={[px, 0, pz]} rotation={[0, yaw, 0]} scale={MONEY_S}>
       {slots.map((sl) => (
-        <DeedCard key={sl.space} slot={sl} game={game} board={board} geo={geo} lang={lang} />
+        <DeedCard key={sl.space} slot={open === sl.stack ? { ...sl, z: DEED_Z - sl.k * DEED_OPEN } : sl} onStack={onStack} game={game} board={board} geo={geo} lang={lang} />
       ))}
     </group>
   );
@@ -526,7 +540,7 @@ function rentText(game: stadtgold.State, board: stadtgold.Board, space: number, 
   return '';
 }
 
-function DeedCard({ slot, game, board, geo, lang }: { slot: DeedSlot; game: stadtgold.State; board: stadtgold.Board; geo: THREE.BufferGeometry; lang: SgLang }) {
+function DeedCard({ slot, onStack, game, board, geo, lang }: { slot: DeedSlot; onStack: (stack: number, over: boolean) => void; game: stadtgold.State; board: stadtgold.Board; geo: THREE.BufferGeometry; lang: SgLang }) {
   const g = useRef<THREE.Group>(null);
   const [hover, setHover] = useState(false);
   const level = game.buildings[slot.space] ?? 0;
@@ -549,7 +563,7 @@ function DeedCard({ slot, game, board, geo, lang }: { slot: DeedSlot; game: stad
     s.z += (slot.z - s.z) * k;
     const u = Math.min(1, (t - s.born) / 0.75);
     const e = u * u * (3 - 2 * u);
-    o.position.set(s.x, slot.y + (1 - e) * 1.6 + (hover ? 0.08 : 0), s.z);
+    o.position.set(s.x, slot.y + (1 - e) * 1.6 + (hover ? 0.05 : 0), s.z);
     o.rotation.set(0, (1 - e) * 2.4, 0);
   });
   const sp = board.spaces[slot.space]!;
@@ -560,17 +574,20 @@ function DeedCard({ slot, game, board, geo, lang }: { slot: DeedSlot; game: stad
         scale={DEED_S}
         castShadow
         receiveShadow
-        onPointerOver={(e) => (e.stopPropagation(), setHover(true))}
-        onPointerOut={() => setHover(false)}
-        onClick={(e) => (e.stopPropagation(), setHover((h) => !h))}
+        onPointerOver={(e) => (e.stopPropagation(), setHover(true), onStack(slot.stack, true))}
+        onPointerOut={() => (setHover(false), onStack(slot.stack, false))}
+        onClick={(e) => (e.stopPropagation(), setHover((h) => !h), onStack(slot.stack, true))}
       >
         <meshStandardMaterial map={tex} roughness={0.7} />
       </mesh>
       {hover && (
         <Html center position={[0, 0.7, 0]} zIndexRange={[25, 0]} pointerEvents="none">
-          <div className="sg-jailcard-tip">
-            <strong>{sp.name[lang]}</strong>
-            <span>{rentText(game, board, slot.space, lang)}</span>
+          <div className="w-[190px] overflow-hidden rounded-[12px] [border:2px_solid_#e0ae3a] [background:linear-gradient(180deg,_#1d2c4d,_#131d36)] text-center [box-shadow:0_4px_0_#0b1426,_0_14px_26px_-12px_rgba(0,_0,_0,_0.8)]">
+            <div className="h-[8px]" style={{ background: spaceColor(board, slot.space) }} />
+            <div className="p-[7px_10px_9px]">
+              <b className="block [font:700_15px/1.25_Georgia,_'Times_New_Roman',_serif] [color:#fff8ec]">{sp.name[lang]}</b>
+              <span className="mt-[3px] inline-block rounded-[999px] p-[2px_10px] text-[12px] font-[800] [background:#e0ae3a] [color:#2a1c00]">{rentText(game, board, slot.space, lang)}</span>
+            </div>
           </div>
         </Html>
       )}

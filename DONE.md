@@ -9,11 +9,15 @@ which mistakes happened, why, and how they were fixed. Open work stays in GOALS.
 **Platform**
 - Site on GitHub Pages; online rooms over Supabase Realtime, end-to-end encrypted, survive a reload, bots fill seats.
 - A loading screen for every game that stays up until the 3D table is really drawn.
-- Patch notes with a script (`scripts/patchlog.mjs`, every line marked Fix / Neu / Überarbeitung) and GOALS.md.
+- Patch notes with a script (`scripts/patchlog.mjs`, every line marked Fix / Neu / Überarbeitung) and GOALS.md; the script also lists the open goals a change may have finished (`scripts/goals.mjs`).
+- Tailwind v4: all screens moved over step by step (v1.39.x), old CSS shrunk from ~13,600 to ~8,800 lines; new UI uses Tailwind utilities only.
+- In-game overhaul (v1.41–v1.49) for all five games: a clear turn display with the action button in one place, staged game-over screens with confetti, one turning close button everywhere.
+- Orakel look (v1.50): brass-and-stars plates and lobby, one score plate, cards dealt from the deck, the oracle's verdict after each round. Mistakes fixed: two turn displays at once (only the hanging plaque now), rules button misplaced twice (ask when a position is unclear), mixed star rules for bids.
+- Orakel: a star wheel shows who deals first; bigger hand cards that lean towards the mouse.
 
 **Mensch ärgere dich nicht**: wooden board in an attic; "Du bist dran" waits for the bot's piece and sits above the board.
 
-**Farbblitz**: colour card game at a round living-room table (felt, wood grain, animated piles).
+**Farbblitz**: colour card game at a round living-room table (felt, wood grain, animated piles); little figures of the players at the table (desktop) that react to +4 and wins; the last card is announced by itself.
 
 **Hoppelstumpf**: rabbit race up a tree stump, cartoon and realistic look switchable in the lobby; your turn waits for the rabbit.
 
@@ -24,6 +28,7 @@ which mistakes happened, why, and how they were fixed. Open work stays in GOALS.
 - Walking figures with a follow camera, shared dice tray, art-deco cards, deeds, banker's tray, the camera glides to the card deck on Zufall / Gemeinschaft.
 - Phone layout: compact player strip, bottom sheets for hand and streets, camera can't leave the house.
 - Board export in about 10 seconds (was 25 minutes).
+- New buildings, roofs and plaster checked by Mark in the game (2026-12-13).
 - Checked by Mark on the deployed site (2026-12-08): figures walk over the flat owner's seals and ropes; no card text sticks out any more.
 
 **Orakel** (our own trick-taking game)
@@ -61,6 +66,10 @@ which mistakes happened, why, and how they were fixed. Open work stays in GOALS.
 | Camera zoomed out while following a figure; phone could zoom outside the house | no guard while tracking; zoom limits only for desktop | `tracking` guard in `SgCamera.tsx`, phone zoom limited to the room |
 | "Du bist dran" while the bot's piece was still moving; bot dice overlapped | the turn started when the state changed, not when the animation ended | turns and bots wait for the animations to finish |
 | Shared dice tray vanished before everyone saw the throw | the tray closed on a timer | it stays until every throw was seen (`eventsSeq` / `seenSeq`) |
+| GOALS.md still said Tailwind was open long after it was done | goals were only updated by hand, when someone thought of it | `patchlog.mjs` prints the open goals after every patch note |
+| Stadtgold hand header rebuilt although only the top banner should go | changed more than asked | change only what was asked |
+| New button and scrollbar looks only on some screens | the change was made where it was noticed | change every instance of an element |
+| Hoppelstumpf turn plate covered rabbits; far rabbits slow and floaty | camera and hop timing were not checked for the far side | camera view offset, flat leaps and a burrow for far seats |
 | Orakel: the first bidder couldn't bid 0 | the old "may not add up" rule disabled one bid | replaced by Mark's rule: only the last bidder has a minimum, everyone else may bid 0 (tested) |
 | Orakel phone strip showed the wrong numbers | a `:first-of-type` selector hit the wrong span | own classes `.or-score__bid` / `.or-score__of` |
 | A docs edit failed halfway | the file had CRLF line endings, the edit assumed LF | edit scripts normalise line endings and write them back the same way |

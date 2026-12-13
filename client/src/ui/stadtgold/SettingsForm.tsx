@@ -3,8 +3,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import type { stadtgold } from '@tabletop/shared';
-import { EASE_OUT } from '../common';
-import { MONEY_CHOICES, money, SPEED_LABEL, TIME_LIMIT_CHOICES, TURN_TIMER_CHOICES, AUCTION_TIMER_CHOICES } from './sg';
+import { EASE_IN_OUT } from '../common';
+import { MONEY_CHOICES, money, TIME_LIMIT_CHOICES, TURN_TIMER_CHOICES, AUCTION_TIMER_CHOICES } from './sg';
 
 interface Props {
   settings: stadtgold.Settings;
@@ -12,14 +12,13 @@ interface Props {
   onChange?: (patch: stadtgold.SettingsInput) => void;
 }
 
-const SPEEDS: stadtgold.AnimationSpeed[] = ['slow', 'normal', 'fast'];
 
 export function SettingsForm({ settings, readOnly, onChange }: Props) {
   const h = settings.house;
   const house = (patch: Partial<stadtgold.HouseRules>) => onChange?.({ house: patch });
 
   return (
-    <div className="sg-settings" data-readonly={readOnly || undefined}>
+    <div className="sg-settings flex flex-col gap-[2px]" data-readonly={readOnly || undefined}>
       <SelectRow
         id="sg-money"
         label="Startgeld"
@@ -59,26 +58,6 @@ export function SettingsForm({ settings, readOnly, onChange }: Props) {
         readOnly={readOnly}
         onChange={(v) => house({ auctionSeconds: v })}
       />
-      <div className="sg-settings__row">
-        <span className="sg-settings__label" id="sg-speed-label">
-          Animationen
-        </span>
-        <div className="sg-seg" role="radiogroup" aria-labelledby="sg-speed-label">
-          {SPEEDS.map((s) => (
-            <button
-              key={s}
-              type="button"
-              role="radio"
-              aria-checked={settings.animationSpeed === s}
-              className="sg-seg__btn"
-              disabled={readOnly}
-              onClick={() => onChange?.({ animationSpeed: s })}
-            >
-              {SPEED_LABEL[s]}
-            </button>
-          ))}
-        </div>
-      </div>
     </div>
   );
 }
@@ -88,10 +67,10 @@ function SwitchRow({ id, label, hint, checked, readOnly, onChange }: { id: strin
     <div className="sg-settings__row">
       <span className="sg-settings__label" id={id + '-label'}>
         {label}
-        {hint && <span className="sg-settings__hint">{hint}</span>}
+        {hint && <span className="text-[12px] font-[400] text-faint [text-wrap:pretty]">{hint}</span>}
       </span>
-      <button type="button" role="switch" className="sg-switch" aria-checked={checked} aria-labelledby={id + '-label'} disabled={readOnly} onClick={() => onChange(!checked)}>
-        <span className="sg-switch__thumb" />
+      <button type="button" role="switch" className="sg-switch relative w-[46px] h-[28px] [flex:none] p-[0] rounded-[999px] [border:2px_solid_rgba(247,_217,_138,_0.45)] [background:#0f1a30] [transition:background-color_200ms_var(--ease-out)] aria-[checked=true]:[background:linear-gradient(180deg,_#f7d98a,_#e0ae3a_60%,_#c98f1c)] aria-[checked=true]:[border-color:#e0ae3a] disabled:cursor-default [box-shadow:inset_0_2px_4px_rgba(0,_0,_0,_0.5)] aria-[checked=true]:[box-shadow:inset_0_1px_0_rgba(255,_255,_255,_0.5),_0_0_12px_-3px_rgba(224,_174,_58,_0.8)]" aria-checked={checked} aria-labelledby={id + '-label'} disabled={readOnly} onClick={() => onChange(!checked)}>
+        <span className="sg-switch__thumb absolute top-[3px] left-[3px] w-[20px] h-[20px] rounded-[50%] [background:#fff8ec] [box-shadow:0_2px_4px_rgba(0,_0,_0,_0.45)] [transition:transform_200ms_var(--ease-out)]" />
       </button>
     </div>
   );
@@ -124,10 +103,10 @@ function SelectRow({
     <div className="sg-settings__row">
       <label className="sg-settings__label" htmlFor={id}>
         {label}
-        {hint && <span className="sg-settings__hint">{hint}</span>}
+        {hint && <span className="text-[12px] font-[400] text-faint [text-wrap:pretty]">{hint}</span>}
       </label>
       {readOnly ? (
-        <span className="sg-settings__value" id={id}>
+        <span className="font-[800] [color:#f7d98a] whitespace-nowrap" id={id}>
           {format(value)}
         </span>
       ) : (
@@ -175,7 +154,7 @@ function Dropdown({ id, value, choices, format, onChange }: { id: string; value:
   }
 
   return (
-    <div className="sg-dd" ref={wrap} onKeyDown={onKey}>
+    <div className="relative [flex:none]" ref={wrap} onKeyDown={onKey}>
       <button
         ref={btn}
         id={id}
@@ -195,12 +174,13 @@ function Dropdown({ id, value, choices, format, onChange }: { id: string; value:
         {open && (
           <motion.ul
             className="sg-dd__list"
+            ref={(el) => el?.scrollIntoView({ block: 'nearest', behavior: 'smooth' })}
             role="listbox"
             aria-labelledby={id}
-            initial={{ opacity: 0, y: -6, scale: 0.97 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: -4, scale: 0.98, transition: { duration: 0.1 } }}
-            transition={{ duration: 0.16, ease: EASE_OUT }}
+            initial={{ opacity: 0, clipPath: 'inset(0 0 100% 0)' }}
+            animate={{ opacity: 1, clipPath: 'inset(0 0 0% 0)', transitionEnd: { clipPath: 'none' } }}
+            exit={{ opacity: 0, clipPath: 'inset(0 0 100% 0)', transition: { duration: 0.28, ease: EASE_IN_OUT } }}
+            transition={{ clipPath: { duration: 0.45, ease: EASE_IN_OUT }, opacity: { duration: 0.35, ease: 'easeOut' } }}
           >
             {choices.map((c, i) => (
               <li
@@ -208,7 +188,7 @@ function Dropdown({ id, value, choices, format, onChange }: { id: string; value:
                 role="option"
                 aria-selected={c === value}
                 data-hi={i === hi || undefined}
-                className="sg-dd__opt"
+                className="sg-dd__opt flex items-center justify-between gap-[10px] p-[8px_10px] rounded-[8px] [color:#fff1c4] text-[14px] font-[600] whitespace-nowrap cursor-pointer data-[hi]:[background:rgba(247,_217,_138,_0.14)] aria-[selected=true]:[color:#f7d98a] aria-[selected=true]:font-[800]"
                 onPointerEnter={() => setHi(i)}
                 onClick={() => pick(c)}
               >

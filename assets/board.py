@@ -832,11 +832,13 @@ def real_lot(i, lcx, p0, p1, pw, station):
                 for v in vs: v.co.x = min(W2 - e, max(-W2 + e, v.co.x)); v.co.y = min(Y1 - e, v.co.y)
             b = box(vs)
             if b[5] - b[4] > 0.15 and b[1] - b[0] > 0.1 and b[3] - b[2] > 0.1:
-                solid.append((b, k in ('plaster', 'stone') and len(vs) == 8 and b[5] - b[4] > 0.2))
+                # only true boxes get windows: a gable wedge also has 8 corners, its windows would hang in the air
+                boxy = all(min(abs(v.co[a] - b[2 * a]), abs(v.co[a] - b[2 * a + 1])) < 0.004 for v in vs for a in range(3))
+                solid.append((b, k in ('plaster', 'stone') and len(vs) == 8 and boxy and b[5] - b[4] > 0.2))
             if (k in ('glass', 'lit') or k == 'paint' and b[5] - b[4] > 0.1) and min(b[1] - b[0], b[3] - b[2]) < 0.006:
                 panes.append(b)
         if dead: bmesh.ops.delete(lb.bm, geom=dead, context='VERTS')   # one call: per-piece deletes were the slow part of the export
-    back_windows(solid, W2, Y1, panes)
+    if i != 39: back_windows(solid, W2, Y1, panes)   # the cathedral dresses all its walls itself
     roof = REAL_ROOF.setdefault((i, 'own'), B()) if EXPORT else plain
     to = {'plaster': plain, 'stone': plain, 'roof': roof, 'glass': glass, 'lit': glow, 'metal': metal, 'paint': plain,
           'cloth': plain, 'ground': plain, 'cobble': plain, 'leaf': plain, 'glow': glow}

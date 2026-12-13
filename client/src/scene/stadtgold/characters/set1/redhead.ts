@@ -1,8 +1,7 @@
 // 6 · Redhead — relaxed, adventurous: tousled ginger hair, freckles, a fleece hoodie in the seat
-// colour, jeans, white sneakers and a small canvas backpack. Natural walk, lively reactions.
+// colour, jeans, white sneakers. Natural walk, lively reactions.
 
 import * as THREE from 'three';
-import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import type { CharacterDef } from '../types';
 import { FORE_ARM, HumanPose, UPPER_ARM, applyHumanPose, eyeMaterial, humanBase, makeHumanRig, skinMaterial } from './human';
 import { TAU, at, blink, bump, ellipsoid, env, fuzzNormal, lathe, limb, makeInstance, merge, part, sharedKit, smooth } from './lib';
@@ -31,7 +30,6 @@ const kit = sharedKit((bag) => {
     ),
     sneaker: bag.add(new THREE.MeshPhysicalMaterial({ color: '#f4f3ee', roughness: 0.5, clearcoat: 0.2 })),
     lace: bag.add(new THREE.MeshStandardMaterial({ color: '#efe6d6', roughness: 0.7 })),
-    canvas: bag.add(new THREE.MeshPhysicalMaterial({ color: '#6c7a4c', roughness: 0.85, normalMap: cloth, normalScale: new THREE.Vector2(0.3, 0.3), sheen: 0.4, sheenColor: new THREE.Color('#c4d39a') })),
   };
 
   const tufts: THREE.BufferGeometry[] = [];
@@ -97,7 +95,6 @@ const kit = sharedKit((bag) => {
         at(new THREE.SphereGeometry(0.006, 8, 6), -0.02, 0.222, 0.1),
       ]),
     ),
-    pack: g(merge([at(new RoundedBoxGeometry(0.13, 0.15, 0.06, 3, 0.022), 0, 0.15, -0.115), at(ellipsoid(0.06, 0.026, 0.035, 16, 10), 0, 0.215, -0.118), at(new RoundedBoxGeometry(0.08, 0.05, 0.02, 2, 0.008), 0, 0.1, -0.148)])),
     upper: g(limb(0.031, 0.029, UPPER_ARM)),
     fore: g(merge([limb(0.029, 0.027, FORE_ARM - 0.03), at(new THREE.TorusGeometry(0.026, 0.007, 6, 18), 0, -FORE_ARM + 0.032, 0, Math.PI / 2, 0, 0)])),
     hand: g(at(ellipsoid(0.026, 0.029, 0.024, 16, 12), 0, -FORE_ARM, 0)),
@@ -160,7 +157,6 @@ function create({ color }: { color: string }) {
   }
   part(r.spine, G.hoodie, hoodMat);
   part(r.spine, G.strings, M.lace, 0, 0, 0, false);
-  part(r.spine, G.pack, M.canvas);
   for (const [arm, fore] of [
     [r.armL, r.foreL],
     [r.armR, r.foreR],

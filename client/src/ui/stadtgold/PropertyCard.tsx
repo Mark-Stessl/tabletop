@@ -23,7 +23,6 @@ export function PropertyCard({ ctx, space, onClose }: Props) {
   const mortgaged = !!game.mortgaged[space];
   const ownerP = owner ? game.players.find((p) => p.id === owner) : null;
   const color = spaceColor(board, space);
-  const otherName = lang === 'de' ? sp.name.en : sp.name.de;
 
   const doIt = (draft: stadtgold.ActionDraft) => {
     play('click');
@@ -40,35 +39,34 @@ export function PropertyCard({ ctx, space, onClose }: Props) {
       className="sg-card glass"
       style={pcs(color)}
       aria-labelledby="sg-card-title"
-      initial={{ opacity: 0, y: 12, scale: 0.97 }}
-      animate={{ opacity: 1, y: 0, scale: 1 }}
-      exit={{ opacity: 0, y: 8, scale: 0.98, transition: { duration: 0.15 } }}
-      transition={{ duration: 0.22, ease: EASE_OUT }}
+      initial={{ opacity: 0, x: -48, scale: 0.94 }}
+      animate={{ opacity: 1, x: 0, scale: 1 }}
+      exit={{ opacity: 0, x: -28, scale: 0.97, transition: { duration: 0.18, ease: EASE_OUT } }}
+      transition={{ type: 'spring', stiffness: 300, damping: 30 }}
     >
-      <header className="sg-card__band" data-kind={sp.kind}>
-        <div className="sg-card__titles">
-          <span className="sg-card__kind">{kindLabel(sp)}</span>
-          <h2 id="sg-card-title" className="sg-card__title">
+      <header className="flex items-start gap-[8px] p-[14px_12px_12px_16px] [background:linear-gradient(180deg,_color-mix(in_oklab,_var(--pc)_70%,_#1a120d),_color-mix(in_oklab,_var(--pc)_40%,_#1a120d))] [border-bottom:1px_solid_color-mix(in_oklab,_var(--pc)_50%,_transparent)]" data-kind={sp.kind}>
+        <div className="[flex:1] min-w-[0] flex flex-col">
+          <span className="text-[12px] font-[700] [letter-spacing:0.1em] uppercase [color:rgba(255,_248,_236,_0.85)]">{kindLabel(sp)}</span>
+          <h2 id="sg-card-title" className="m-[0] [font-family:var(--font-display)] text-[25px] font-[700] [line-height:1.15] [color:#fff8ec] [text-shadow:0_1px_2px_rgba(0,_0,_0,_0.35)]">
             {spaceName(board, space, lang)}
           </h2>
-          {otherName !== sp.name[lang] && <span className="sg-card__alt">{otherName}</span>}
         </div>
-        <button type="button" className="icon-btn sg-card__close" onClick={onClose} aria-label="Karte schließen">
+        <button type="button" className="icon-btn" onClick={onClose} aria-label="Karte schließen">
           <XIcon />
         </button>
       </header>
 
-      <div className="sg-card__body">
+      <div className="flex flex-col gap-[14px] p-[14px_18px_18px] [overflow-y:auto] [overscroll-behavior:contain]">
         {stadtgold.isOwnable(sp) ? (
           <>
-            <dl className="sg-card__facts">
+            <dl className="sg-card__facts grid [grid-template-columns:repeat(auto-fit,_minmax(90px,_1fr))] gap-[10px] m-[0]">
               <div>
                 <dt>Preis</dt>
                 <dd>{money(sp.price)}</dd>
               </div>
               <div>
                 <dt>Besitzer</dt>
-                <dd style={ownerP ? pcs(ownerP.color) : undefined} className={ownerP ? 'sg-owner' : undefined}>
+                <dd style={ownerP ? pcs(ownerP.color) : undefined} className={ownerP ? 'sg-owner flex items-center gap-[6px]' : undefined}>
                   {ownerP ? (
                     <>
                       <TokenIcon token={ctx.seats.find((s) => s.id === owner)?.token ?? null} color={ownerP.color} size={20} /> {playerName(game, ctx.seats, owner!)}
@@ -88,7 +86,7 @@ export function PropertyCard({ ctx, space, onClose }: Props) {
 
             <RentTable sp={sp} level={owner ? level : -1} game={game} owner={owner} />
 
-            <dl className="sg-card__facts sg-card__facts--small">
+            <dl className="sg-card__facts sg-card__facts--small grid [grid-template-columns:repeat(auto-fit,_minmax(90px,_1fr))] gap-[10px] m-[0]">
               <div>
                 <dt>Hypothek</dt>
                 <dd>{money(sp.mortgage)}</dd>
@@ -106,14 +104,14 @@ export function PropertyCard({ ctx, space, onClose }: Props) {
             </dl>
 
             {(mortgaged || level > 0) && (
-              <div className="sg-card__flags">
+              <div className="flex gap-[6px] flex-wrap">
                 {mortgaged && <span className="sg-badge sg-badge--mortgage">Mit Hypothek belastet</span>}
                 {level > 0 && <span className="sg-badge sg-badge--build">{level >= 5 ? 'Hotel' : `${level} ${level === 1 ? 'Haus' : 'Häuser'}`}</span>}
               </div>
             )}
 
             {(build || sell || mort || unmort) && (
-              <div className="sg-card__actions">
+              <div className="sg-card__actions flex flex-col gap-[6px]">
                 {build && sp.kind === 'property' && (
                   <button type="button" className="btn btn--primary btn--sm sg-btn-gold" disabled={busy} onClick={() => doIt(build)}>
                     {level >= 4 ? 'Hotel bauen' : 'Haus bauen'} · {money(sp.houseCost)}
@@ -141,7 +139,7 @@ export function PropertyCard({ ctx, space, onClose }: Props) {
             )}
           </>
         ) : (
-          <p className="sg-card__desc">{describeSpecial(sp, game)}</p>
+          <p className="text-text [text-wrap:pretty] text-[15px] [line-height:1.5]">{describeSpecial(sp, game)}</p>
         )}
       </div>
     </motion.section>
@@ -192,7 +190,7 @@ function RentTable({ sp, level, game, owner }: { sp: stadtgold.OwnableSpace; lev
             <tr key={label} data-on={on || undefined}>
               <th scope="row">
                 {label}
-                {on && <span className="sg-rent__now">jetzt</span>}
+                {on && <span className="ml-[8px] p-[1px_7px] rounded-[999px] text-[11px] font-[800] [letter-spacing:0.06em] uppercase [color:#1a120d] [background:#e3b54e] [vertical-align:2px]">jetzt</span>}
               </th>
               <td>{money(v)}</td>
             </tr>
@@ -250,7 +248,9 @@ function describeSpecial(sp: stadtgold.Space, game: stadtgold.State): string {
   const o = game.settings.official;
   switch (sp.kind) {
     case 'go':
-      return `Wer über Start zieht oder hier landet, bekommt ${money(o.goSalary)}.`;
+      return game.settings.house.doubleGoOnLanding
+        ? `Wer über Start zieht, bekommt ${money(o.goSalary)}. Wer genau hier landet, bekommt ${money(o.goSalary * 2)}.`
+        : `Wer über Start zieht oder hier landet, bekommt ${money(o.goSalary)}.`;
     case 'chance':
       return 'Hier wird eine Zufall-Karte gezogen.';
     case 'community':
@@ -260,7 +260,9 @@ function describeSpecial(sp: stadtgold.Space, game: stadtgold.State): string {
     case 'jail':
       return `Nur zu Besuch – oder eingesperrt. Raus kommt man mit ${money(o.jailFine)}, einer Freikarte oder einem Pasch (höchstens ${o.maxJailTurns} Versuche).`;
     case 'freeParking':
-      return game.settings.house.freeParkingJackpot ? `Rastplatz: Wer hier hält, bekommt den Topf – gerade ${money(game.pot)}.` : 'Rastplatz: Hier passiert nichts. Kurz durchatmen.';
+      return game.settings.house.freeParkingJackpot
+        ? `Wer hier landet, bekommt den Topf (gerade ${money(game.pot)}) und dazu eine Überraschung vom Würstelstand.`
+        : 'Am Würstelstand wartet eine Überraschung: Du bekommst Geld oder musst etwas zahlen.';
     case 'goToJail':
       return 'Ab in den Turm! Direkt, ohne über Start zu ziehen.';
     default:

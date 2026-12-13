@@ -110,9 +110,9 @@ export default function CharacterPreview({ token, color, lang }: CharacterPrevie
       >
         <PreviewScene token={token} color={color} drag={drag} reduced={reduced} kick={kick} />
       </Canvas>
-      <div className="sg-preview__caption" aria-live="polite">
-        <strong className="sg-preview__name">{def.name[lang]}</strong>
-        <span className="sg-preview__tagline">{def.tagline[lang]}</span>
+      <div className="flex flex-col items-center gap-[2px] text-center p-[4px_8px_8px]" aria-live="polite">
+        <strong className="[font-family:var(--font-display)] text-[1.05rem]">{def.name[lang]}</strong>
+        <span className="text-[0.85rem] opacity-[0.75]">{def.tagline[lang]}</span>
       </div>
     </div>
   );

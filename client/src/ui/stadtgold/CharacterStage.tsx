@@ -13,7 +13,7 @@ import { SG_MAX_PLAYERS, type SgSeat, type SgToken } from '@tabletop/shared';
 import { profileOf } from '../../scene/stadtgold/characters/runtime/resolve';
 import { newAnimState, prefersReducedMotion, safeUpdate, useCharacterInstance } from '../../scene/stadtgold/characters/runtime/useCharacter';
 import { REACTION_SECONDS, type ReactionKind } from '../../scene/stadtgold/characters/types';
-import { BotIcon, CrownIcon, SPRING, XIcon } from '../common';
+import { BotIcon, CrownIcon, PlusIcon, SPRING, XIcon } from '../common';
 import { pcs, TOKEN_NAME } from './sg';
 
 export interface CharacterStageProps {
@@ -27,13 +27,15 @@ export interface CharacterStageProps {
   /** host: may this seat be removed, and remove it */
   canRemove?: (id: string) => boolean;
   onRemove?: (id: string) => void;
+  /** host: put a bot on an empty podium (the button sits right on it) */
+  onAddBot?: () => void;
 }
 
 /** world units per column */
 const COL_W = 1.5;
 const FIG_H = 0.95;
 
-export default function CharacterStage({ seats, meId, hostId, preview, onCycle, canRemove, onRemove }: CharacterStageProps) {
+export default function CharacterStage({ seats, meId, hostId, preview, onCycle, canRemove, onRemove, onAddBot }: CharacterStageProps) {
   const wrap = useRef<HTMLDivElement>(null);
   const [onScreen, setOnScreen] = useState(true);
   useEffect(() => {
@@ -55,8 +57,8 @@ export default function CharacterStage({ seats, meId, hostId, preview, onCycle, 
   const shown = seats.map((s) => ({ seat: s, token: s.id === meId && preview ? preview : s.token }));
 
   return (
-    <div ref={wrap} className="sg-stage" style={{ '--cols': cols } as React.CSSProperties}>
-      <div className="sg-stage__banner">
+    <div ref={wrap} className="sg-stage relative w-[min(1080px,_100%)] h-[clamp(260px,_34vw,_380px)] m-[0_0_16px] rounded-[18px] overflow-hidden [background:linear-gradient(180deg,_#0a1124,_#16264a_60%,_#0c1530)] [box-shadow:0_18px_40px_-18px_rgba(0,_0,_0,_0.7),_inset_0_0_0_1px_rgba(255,_255,_255,_0.25)]" style={{ '--cols': cols } as React.CSSProperties}>
+      <div className="sg-stage__banner absolute z-[3] top-[12px] left-[-8px] p-[6px_26px_6px_24px] [background:linear-gradient(180deg,_#e2483c,_#b8322a)] [clip-path:polygon(0_0,_100%_0,_calc(100%_-_14px)_100%,_0_100%)] [box-shadow:0_6px_14px_-6px_rgba(0,_0,_0,_0.5)] pointer-events-none">
         <span>Figurenwahl</span>
       </div>
       <Canvas
@@ -77,29 +79,34 @@ export default function CharacterStage({ seats, meId, hostId, preview, onCycle, 
           return <Pedestal key={i} x={(i + 0.5 - cols / 2) * COL_W} token={s?.token ?? null} color={s?.seat.color ?? '#9a8f80'} />;
         })}
       </Canvas>
-      <div className="sg-stage__cards">
+      <div className="absolute [inset:54px_0_10px] z-[2] grid [grid-template-columns:repeat(var(--cols),_minmax(0,_1fr))] pointer-events-none">
         {Array.from({ length: cols }, (_, i) => {
           const s = seats[i];
           return (
-            <div key={s?.id ?? `free-${i}`} className="sg-stage__card" data-empty={!s || undefined} data-me={s?.id === meId || undefined} style={s ? pcs(s.color) : undefined}>
-              <div className="sg-stage__head">
+            <div key={s?.id ?? `free-${i}`} className="sg-stage__card [--c:#9a8f80] relative m-[0_6px] flex flex-col justify-between rounded-[14px] [background:linear-gradient(180deg,_rgba(227,_181,_78,_0.07),_transparent_35%)] [box-shadow:inset_0_0_0_1px_rgba(227,_181,_78,_0.35),_0_10px_24px_-14px_rgba(0,_0,_0,_0.7)] [transition:transform_0.25s_cubic-bezier(0.23,_1,_0.32,_1),_box-shadow_0.25s] data-[me]:[box-shadow:inset_0_0_0_2px_var(--gold,_#e0ae3a),_0_0_22px_-4px_rgba(246,_214,_117,_0.45),_0_14px_30px_-14px_rgba(0,_0,_0,_0.7)] data-[me]:[transform:translateY(-3px)] data-[empty]:[background:transparent] data-[empty]:[box-shadow:inset_0_0_0_1px_rgba(227,_181,_78,_0.16)] max-[640px]:m-[0_3px]" data-empty={!s || undefined} data-me={s?.id === meId || undefined} style={s ? pcs(s.color) : undefined}>
+              <div data-rm={(s && onRemove && canRemove?.(s.id)) || undefined} className="sg-stage__head relative data-[rm]:![padding-inline:32px] flex items-center justify-center gap-[5px] p-[7px_8px] rounded-[8px] [background:linear-gradient(180deg,_#24365a,_#121e38)] [color:#f6d675] [font:700_13px/1.2_var(--font-display)] [text-shadow:none] max-[640px]:text-[11px] max-[640px]:p-[5px_4px] m-[8px_8px_0] [border:1px_solid_var(--gold,_#e0ae3a)] [letter-spacing:0.04em] [box-shadow:inset_0_-3px_0_var(--c),_0_4px_10px_-4px_rgba(0,_0,_0,_0.6)] max-[480px]:relative max-[480px]:[padding-inline:3px]">
                 <span className="truncate">{s ? s.name : 'Frei'}</span>
                 {s?.isBot && <BotIcon size={12} />}
                 {s && s.id === hostId && <CrownIcon size={11} />}
                 {s && onRemove && canRemove?.(s.id) && (
-                  <button className="sg-stage__remove" onClick={() => onRemove(s.id)} aria-label={`${s.name} entfernen`} title="Entfernen">
-                    <XIcon />
+                  <button className="sg-stage__remove absolute right-[5px] top-[calc(50%_-_1.5px)] [transform:translateY(-50%)] grid [place-items:center] w-[24px] h-[24px] p-[0] [border:1px_solid_rgba(247,_217,_138,_0.45)] rounded-[50%] [background:rgba(247,_217,_138,_0.1)] [color:#f6d675] cursor-pointer pointer-events-auto [transition:background-color_0.15s,_color_0.15s,_border-color_0.15s] hover:[background:#e0ae3a] hover:[color:#2a1c00] hover:[border-color:#e0ae3a] active:[transform:translateY(-50%)_scale(0.92)]" onClick={() => onRemove(s.id)} aria-label={`${s.name} entfernen`} title="Entfernen">
+                    <XIcon size={12} />
                   </button>
                 )}
               </div>
+              {!s && onAddBot && (
+                <button type="button" className="sg-stage__arrow absolute left-[50%] top-[42%] [transform:translateX(-50%)] inline-flex items-center gap-[6px] h-[36px] p-[0_16px] [border:2px_solid_var(--gold,_#e0ae3a)] rounded-[999px] [background:linear-gradient(180deg,_#2c4170,_#13203a)] [color:#f7d98a] [font:700_14px/1_var(--font-display)] cursor-pointer pointer-events-auto whitespace-nowrap [box-shadow:0_3px_0_#0b1426,_0_8px_16px_-8px_rgba(0,_0,_0,_0.7)] [transition:transform_0.15s_var(--ease-out),_background_0.15s] hover:[transform:translateX(-50%)_scale(1.1)] hover:[background:linear-gradient(180deg,_#3a5590,_#1a2c50)] active:[transform:translateX(-50%)_scale(0.92)] max-[640px]:h-[30px] max-[640px]:p-[0_10px] max-[640px]:text-[12px]" onClick={onAddBot} aria-label="Bot hinzufügen" title="Bot hinzufügen">
+                  <PlusIcon size={14} /> Bot
+                </button>
+              )}
               {s && s.id === meId && onCycle && (
-                <div className="sg-stage__pick">
-                  <button className="sg-stage__arrow" onClick={() => onCycle(-1)} aria-label="Vorherige Figur" title="Vorherige Figur (←)">
+                <div className="absolute [inset:42%_-4px_auto] flex justify-between pointer-events-none">
+                  <button className="sg-stage__arrow grid [place-items:center] w-[36px] h-[36px] p-[0] [border:2px_solid_var(--gold,_#e0ae3a)] rounded-[50%] [background:linear-gradient(180deg,_#2c4170,_#13203a)] [color:#f7d98a] cursor-pointer pointer-events-auto [box-shadow:0_3px_0_#0b1426,_0_8px_16px_-8px_rgba(0,_0,_0,_0.7)] [transition:transform_0.15s_var(--ease-out),_background_0.15s] hover:[transform:scale(1.1)] hover:[background:linear-gradient(180deg,_#3a5590,_#1a2c50)] active:[transform:scale(0.92)] max-[640px]:w-[30px] max-[640px]:h-[30px]" onClick={() => onCycle(-1)} aria-label="Vorherige Figur" title="Vorherige Figur (←)">
                     <svg viewBox="0 0 24 24" aria-hidden>
                       <path d="M15 5 8 12l7 7" />
                     </svg>
                   </button>
-                  <button className="sg-stage__arrow" onClick={() => onCycle(1)} aria-label="Nächste Figur" title="Nächste Figur (→)">
+                  <button className="sg-stage__arrow grid [place-items:center] w-[36px] h-[36px] p-[0] [border:2px_solid_var(--gold,_#e0ae3a)] rounded-[50%] [background:linear-gradient(180deg,_#2c4170,_#13203a)] [color:#f7d98a] cursor-pointer pointer-events-auto [box-shadow:0_3px_0_#0b1426,_0_8px_16px_-8px_rgba(0,_0,_0,_0.7)] [transition:transform_0.15s_var(--ease-out),_background_0.15s] hover:[transform:scale(1.1)] hover:[background:linear-gradient(180deg,_#3a5590,_#1a2c50)] active:[transform:scale(0.92)] max-[640px]:w-[30px] max-[640px]:h-[30px]" onClick={() => onCycle(1)} aria-label="Nächste Figur" title="Nächste Figur (→)">
                     <svg viewBox="0 0 24 24" aria-hidden>
                       <path d="m9 5 7 7-7 7" />
                     </svg>

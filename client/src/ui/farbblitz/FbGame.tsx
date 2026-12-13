@@ -4,22 +4,28 @@
 
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
+import NumberFlow from '@number-flow/react';
 import { toast } from 'sonner';
 import { farbblitz, type RoomInfo } from '@tabletop/shared';
 import type { FbRoomState, RoomError } from '../../net/useRoom';
 import { SoundToggle } from '../../audio/SoundToggle';
 import { play } from '../../audio/sound';
 import { startMusic, stopMusic } from '../../audio/music';
-import { copyText, EASE_OUT, HAS_KEYS, HostChip, LinkIcon, SPRING, XIcon } from '../common';
+import { CheckIcon, CodeTip, copyText, EASE_OUT, HAS_KEYS, HostChip, LinkIcon, SPRING, XIcon } from '../common';
 import { roomLink } from '../../net/session';
 import { LeaveButton } from '../Game';
 import { GameLoading, SceneBoundary, useSceneReady } from '../LazyScene';
 import { FbRules } from './FbRules';
+import { FbConfetti } from './FbConfetti';
+import { HARSH_LOOK } from './fbLook';
 
 type Card = farbblitz.Card;
 type View = farbblitz.View;
 type FbColor = farbblitz.FbColor;
 
+/** same look as the lobby's buttons; the colours come from the --b-* variables on the game root */
+const ACTION =
+  '![border:2px_solid_#1b1d2e] ![background:linear-gradient(180deg,_var(--b-1),_var(--b-2))] !text-[color:var(--b-ink)] !font-[900] !italic ![box-shadow:0_3px_0_var(--b-lip),_0_10px_18px_-10px_rgba(0,_0,_0,_0.7)] hover:![filter:brightness(1.07)] active:![transform:translateY(3px)] active:![box-shadow:0_0_0_var(--b-lip)]';
 const FbScene = lazy(() => import('../../scene/farbblitz/FbScene').then((m) => ({ default: m.FbScene })));
 
 /** a request the host never answered unlocks the controls again */
@@ -121,7 +127,8 @@ export function FbGame({ room, fb, error, myId, isHost, hostTab, onAction, onAga
     }
   }, [myTurn, wild, seven, g.hand]);
 
-  const playable = useMemo(() => new Set(myTurn && !busy ? g.hand.filter((c) => canPlay(g, c)).map((c) => c.id) : []), [g, myTurn, busy]);
+  // a wild card on the table is played: nothing else can be chosen, only its colour
+  const playable = useMemo(() => new Set(myTurn && !busy && !wild ? g.hand.filter((c) => canPlay(g, c)).map((c) => c.id) : []), [g, myTurn, busy, wild]);
 
   const send = (a: farbblitz.Action) => {
     if ('seq' in a) setSentSeq(a.seq);
@@ -143,16 +150,15 @@ export function FbGame({ room, fb, error, myId, isHost, hostTab, onAction, onAga
     send({ type: 'play', seq: g.seq, card: c.id, ...(color ? { color } : {}), ...(target ? { target } : {}) });
   };
   const pickRoulette = (color: FbColor) => rouletteMine && !busy && send({ type: 'roulette', seq: g.seq, color });
-  const draw = () => myTurn && !busy && g.drawn === null && !g.roulette && send({ type: 'draw', seq: g.seq });
+  const draw = () => myTurn && !busy && !wild && g.drawn === null && !g.roulette && send({ type: 'draw', seq: g.seq });
   const pass = () => myTurn && !busy && g.drawn !== null && send({ type: 'pass', seq: g.seq });
 
-  // Space draws (like clicking the draw pile), Escape takes a wild card back
+  // Space draws (like clicking the draw pile), Escape takes a 7 back
   const drawRef = useRef(draw);
   drawRef.current = draw;
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.code === 'Escape') {
-        setWild(null);
         setSeven(null);
         return;
       }
@@ -183,6 +189,8 @@ export function FbGame({ room, fb, error, myId, isHost, hostTab, onAction, onAga
         toast(e.player === myId ? 'Erwischt! Du ziehst 2 Karten.' : `${name(e.by)} erwischt ${name(e.player)}!`, {
           description: e.player === myId ? 'Ruf bei deiner vorletzten Karte „Farbblitz!“.' : undefined,
         });
+      } else if (e.type === 'lastCard') {
+        play('cheer');
       } else if (e.type === 'won') {
         play(e.player === myId ? 'finish' : 'gameOver');
       } else if (e.type === 'swapped' || e.type === 'rotated') play('whoosh');
@@ -197,7 +205,7 @@ export function FbGame({ room, fb, error, myId, isHost, hostTab, onAction, onAga
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [fb.eventsSeq]);
 
-  const canCall = playing && !!me && !out && me.count <= 2 && !me.called;
+  const canCall = playing && !!me && !out && me.count === 1 && !me.called;
   const pendingText = g.pendingKind ? DRAW_LABEL[g.pendingKind] : '+2';
   const exposed = g.players.filter((p) => p.exposed && p.id !== myId);
   const status = !playing
@@ -223,8 +231,8 @@ export function FbGame({ room, fb, error, myId, isHost, hostTab, onAction, onAga
                 : `${cur?.name ?? '?'} ist dran${g.roulette ? ' (Farbroulette)' : g.deciding ? ' (hat gezogen)' : ''}`;
 
   return (
-    <div className="fb-game" data-mode={g.mode}>
-      <div className="fb-game__scene">
+    <div className={`${harsh ? HARSH_LOOK : ''} fb-game fixed inset-0 overflow-hidden [--b-1:#ffe066] [--b-2:#ffb800] [--b-ink:#1b1d2e] [--b-lip:#9a6a00] data-[mode=gnadenlos]:[--b-1:#ff6b5e] data-[mode=gnadenlos]:[--b-2:#d8281d] data-[mode=gnadenlos]:[--b-ink:#fff] data-[mode=gnadenlos]:[--b-lip:#7a1009]`} data-mode={g.mode}>
+      <div className="absolute inset-0">
         <SceneBoundary fallback={<div className="scene-fallback">3D-Ansicht nicht verfügbar</div>}>
           <Suspense fallback={null}>
             <FbScene
@@ -245,24 +253,24 @@ export function FbGame({ room, fb, error, myId, isHost, hostTab, onAction, onAga
         </SceneBoundary>
       </div>
 
-      <div className="fb-hud__top">
-        <div className="fb-hud__top-end">
+      <div className="fb-hud__top absolute [top:calc(var(--safe-t)_+_12px)] [left:calc(var(--safe-l)_+_12px)] [right:calc(var(--safe-r)_+_12px)] flex justify-between items-start pointer-events-none z-[40]">
+        <div className="flex items-center gap-[8px]">
           {/* nobody new can join a running game: the invite link only copies between rounds */}
           <button
-            className="fb-top-btn fb-top-code"
+            className="fb-top-btn fb-top-code group relative p-[0_10px_0_12px]!"
             data-static={playing || undefined}
             aria-disabled={playing || undefined}
             onClick={playing ? undefined : copyInvite}
-            title={playing ? 'Raumcode · neue Spieler kommen erst nach dieser Runde dazu' : 'Einladungslink kopieren'}
           >
             {!playing && <LinkIcon size={14} />}
-            <span className="fb-top-code__cards" aria-label={`Raum ${room.code}`}>
+            <span className="fb-top-code__cards inline-flex gap-[3px]" aria-label={`Raum ${room.code}`}>
               {room.code.split('').map((ch, i) => (
                 <i key={i} style={{ ['--cc' as string]: ['#e0413a', '#f2b51d', '#2f9e5b', '#2f6fd6'][i % 4] }}>
                   {ch}
                 </i>
               ))}
             </span>
+            <CodeTip playing={playing} className={harsh ? '[--code-bg:radial-gradient(120%_140%_at_50%_0%,_#4a1712,_#170606_80%)] [--code-line:#f5c518] [--code-head:#ff8a7e]' : '[--code-bg:radial-gradient(120%_140%_at_50%_0%,_#1f6a47,_#0e3624_80%)] [--code-line:#5a3a22] [--code-head:#ffd23a]'} />
           </button>
           <button className="fb-top-btn" onClick={() => setRules(true)}>
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
@@ -272,15 +280,16 @@ export function FbGame({ room, fb, error, myId, isHost, hostTab, onAction, onAga
             Regeln
           </button>
         </div>
-        <div className="fb-hud__top-end">
+        <div className="flex items-center gap-[8px]">
           {hostTab && <HostChip />}
           <SoundToggle />
           <LeaveButton onLeave={onLeave} confirm={playing} />
         </div>
       </div>
 
+
       {/* big prompts right above my hand */}
-      <div className="fb-prompt">
+      <div className="fb-prompt absolute left-[50%] [bottom:calc(var(--safe-b)_+_41%)] [transform:translateX(-50%)] z-[45] grid [justify-items:center] w-[min(640px,_calc(100vw_-_24px))] pointer-events-none">
         <AnimatePresence mode="popLayout">
           {seven ? (
             <motion.div
@@ -291,8 +300,8 @@ export function FbGame({ room, fb, error, myId, isHost, hostTab, onAction, onAga
               exit={{ opacity: 0, y: 12, scale: 0.9, transition: { duration: 0.15 } }}
               transition={{ type: 'spring', duration: 0.45, bounce: 0.35 }}
             >
-              <p className="fb-swap__title">Tauschen! Mit wem?</p>
-              <div className="fb-swap__row">
+              <p className="m-[0] [font-size:clamp(26px,_5vw,_40px)] font-[900] [letter-spacing:-0.01em] [color:#ffd23a] [text-shadow:0_3px_0_#7a4a00,_0_0_24px_rgba(255,_200,_40,_0.6)] [transform:rotate(-2deg)]">Tauschen! Mit wem?</p>
+              <div className="flex flex-wrap justify-center gap-[10px]">
                 {g.players
                   .filter((p) => p.id !== myId && !p.out)
                   .map((p, i) => (
@@ -315,8 +324,8 @@ export function FbGame({ room, fb, error, myId, isHost, hostTab, onAction, onAga
           ) : canCall ? (
             <motion.button
               key="call"
-              className="fb-call"
-              data-urgent={me!.count === 1 || (myTurn && me!.count === 2) || undefined}
+              className={`fb-call ${harsh ? '![background:linear-gradient(180deg,_#ff6b5e,_#d8281d)] !text-white [&_svg]:!fill-white ![box-shadow:0_6px_0_#7a1009,_0_20px_50px_-10px_rgba(255,_40,_20,_0.85)]' : ''}`}
+              data-urgent
               initial={{ opacity: 0, y: 24, scale: 0.7, rotate: -4 }}
               animate={{ opacity: 1, y: 0, scale: 1, rotate: -2 }}
               exit={{ opacity: 0, scale: 1.25, filter: 'blur(6px)', transition: { duration: 0.2 } }}
@@ -334,12 +343,32 @@ export function FbGame({ room, fb, error, myId, isHost, hostTab, onAction, onAga
         </AnimatePresence>
       </div>
 
-      <div className="fb-hud__bottom">
+      {/* a drawn card can be played or kept: keeping it is a big button beside the hand, not a pill under it */}
+      <AnimatePresence>
+        {myTurn && g.drawn !== null && !wild && !seven && (
+          <motion.div
+            key="keep"
+            className="pointer-events-none absolute z-[20] grid justify-items-center gap-[8px] [bottom:30dvh] right-[max(16px,11vw)] max-[640px]:right-[0] max-[640px]:left-[0]"
+            initial={{ opacity: 0, y: 24, scale: 0.85 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, scale: 0.9, transition: { duration: 0.18 } }}
+            transition={{ type: 'spring', stiffness: 380, damping: 26 }}
+          >
+            <span className="rounded-[999px] p-[5px_12px] text-[13px] font-[700] [color:#fff8ec] [background:rgba(22,_14,_10,_0.88)]">Gezogene Karte spielen oder …</span>
+            <button className={`fb-pill-btn pointer-events-auto !text-[20px] !p-[14px_34px] !gap-[10px] ${ACTION}`} disabled={busy} onClick={pass}>
+              <CheckIcon size={20} />
+              Behalten
+            </button>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      <div className="fb-hud__bottom absolute left-[50%] [bottom:calc(var(--safe-b)_+_14px)] [transform:translateX(-50%)] flex flex-col items-center gap-[8px] w-[min(560px,_calc(100vw_-_24px))] pointer-events-none z-[40]">
         <AnimatePresence>
           {exposed.map((p) => (
             <motion.button
               key={p.id}
-              className="btn fb-catch"
+              className={`btn fb-catch ${ACTION}`}
               initial={{ opacity: 0, scale: 0.8 }}
               animate={{ opacity: 1, scale: 1 }}
               exit={{ opacity: 0, scale: 0.9 }}
@@ -354,7 +383,7 @@ export function FbGame({ room, fb, error, myId, isHost, hostTab, onAction, onAga
           <motion.div
             layout
             transition={{ layout: { duration: 0.35, ease: EASE_OUT } }}
-            className="fb-status glass"
+            className="fb-status glass !text-[15px] !font-[700] !py-[10px] !pl-[16px] !pr-[12px] !gap-[13px]"
             data-mine={myTurn || undefined}
             style={{ ['--pc' as string]: cur?.color ?? '#fff' }}
           >
@@ -373,13 +402,20 @@ export function FbGame({ room, fb, error, myId, isHost, hostTab, onAction, onAga
                 exit={{ opacity: 0, y: -10, filter: 'blur(4px)' }}
                 transition={{ duration: 0.3, ease: EASE_OUT }}
               >
-                {status}
+                {/* "Headline! What to do." reads as two lines */}
+                {status.includes('! ') ? (
+                  <>
+                    <strong className="block text-[17px] font-[900] italic [color:var(--b-1)]">{status.slice(0, status.indexOf('! ') + 1)}</strong>
+                    <span className="block text-[13px] font-[600] opacity-[0.85]">{status.slice(status.indexOf('! ') + 2)}</span>
+                  </>
+                ) : (
+                  status
+                )}
               </motion.span>
             </AnimatePresence>
             <button
-              className="fb-status__x"
+              className="grid [place-items:center] [flex:none] w-[24px] h-[24px] [border:none] rounded-[50%] [background:transparent] [color:rgba(255,_248,_236,_0.5)] cursor-pointer [transition:background_0.15s,_color_0.15s] hover:[background:rgba(255,_255,_255,_0.1)] hover:[color:#fff8ec]"
               aria-label="Hinweise ausblenden"
-              title="Hinweise ausblenden"
               onClick={() => {
                 setHints(false);
                 toast('Hinweise ausgeblendet', { description: 'Unter „Regeln“ kannst du sie wieder einschalten.' });
@@ -390,27 +426,28 @@ export function FbGame({ room, fb, error, myId, isHost, hostTab, onAction, onAga
           </motion.div>
         )}
         {playing && me && (
-          <div className="fb-actions">
-            {(wild || seven) && (
+          <div className="flex flex-wrap justify-center items-center gap-[8px]">
+            {seven && (
               <button
-                className="fb-pill-btn"
+                className={`fb-pill-btn ${ACTION}`}
                 onClick={() => {
-                  setWild(null);
                   setSeven(null);
                 }}
               >
                 Andere Karte
               </button>
             )}
-            {myTurn && g.drawn !== null && (
-              <button className="fb-pill-btn" data-accent disabled={busy} onClick={pass}>
-                Behalten
-              </button>
-            )}
-            <span className="fb-me glass" style={{ ['--pc' as string]: me.color }}>
+            <span className="fb-me glass inline-flex items-center gap-[7px] p-[8px_14px] rounded-[999px] text-[14px] font-[700] [color:#fff8ec] [background:rgba(22,_14,_10,_0.88)] [border-color:rgba(255,_240,_220,_0.16)]" style={{ ['--pc' as string]: me.color }}>
               <i />
-              {out ? 'Du · Raus' : `Du · ${me.count}${harsh ? ` / ${farbblitz.MERCY_LIMIT}` : ''} ${me.count === 1 ? 'Karte' : 'Karten'}`}
-              {me.called && me.count <= 2 && <b>Farbblitz!</b>}
+              {out ? (
+                'Du · Raus'
+              ) : (
+                <span>
+                  Du · <NumberFlow value={me.count} />
+                  {harsh ? ` / ${farbblitz.MERCY_LIMIT}` : ''} {me.count === 1 ? 'Karte' : 'Karten'}
+                </span>
+              )}
+              {me.called && me.count === 1 && <b>Farbblitz!</b>}
             </span>
           </div>
         )}
@@ -435,13 +472,14 @@ export function FbGame({ room, fb, error, myId, isHost, hostTab, onAction, onAga
       <AnimatePresence>
         {g.phase === 'gameOver' && (
           <motion.div className="fb-over-veil" initial={{ opacity: 0 }} animate={{ opacity: 1, transition: { delay: 0.8 } }} exit={{ opacity: 0 }}>
+            <FbConfetti delay={1.1 + (g.ranking.length - 1) * 0.22} />
             <motion.div
               className="fb-over"
               style={{ ['--pc' as string]: g.players.find((x) => x.id === g.ranking[0])?.color ?? '#ffd23a' }}
               initial={{ y: 24, scale: 0.9, opacity: 0 }}
               animate={{ y: 0, scale: 1, opacity: 1, transition: { delay: 0.8, type: 'spring', duration: 0.5, bounce: 0.3 } }}
             >
-              <div className="fb-over__hero">
+              <div className="relative p-[26px_22px_20px] text-center [background:radial-gradient(120%_90%_at_50%_0%,_color-mix(in_srgb,_var(--pc)_55%,_transparent),_transparent_70%),_linear-gradient(180deg,_color-mix(in_srgb,_var(--pc)_22%,_#1b130e),_#1b130e)]">
                 <motion.span
                   className="fb-over__bolt"
                   initial={{ scale: 0, rotate: -30 }}
@@ -451,10 +489,10 @@ export function FbGame({ room, fb, error, myId, isHost, hostTab, onAction, onAga
                     <path d="M28 4 10 27h12l-4 17 20-25H26Z" />
                   </svg>
                 </motion.span>
-                <p className="fb-over__eyebrow">{g.mode === 'gnadenlos' ? 'Gnadenlos · Spielende' : 'Spielende'}</p>
-                <p className="fb-over__title">{g.ranking[0] === myId ? 'Gewonnen!' : `${name(g.ranking[0] ?? '')} gewinnt!`}</p>
+                <p className="m-[0] text-[11px] font-[700] [letter-spacing:0.16em] uppercase [color:rgba(255,_248,_236,_0.6)]">{g.mode === 'gnadenlos' ? 'Gnadenlos · Spielende' : 'Spielende'}</p>
+                <p className="m-[4px_0_0] [font-family:var(--font-display)] text-[30px] font-[800] [color:#fff8ec] [text-shadow:0_2px_16px_color-mix(in_srgb,_var(--pc)_70%,_transparent)]">{g.ranking[0] === myId ? 'Gewonnen!' : `${name(g.ranking[0] ?? '')} gewinnt!`}</p>
               </div>
-              <ol className="fb-over__list">
+              <ol className="fb-over__list [list-style:none] m-[4px_16px_16px] p-[0] grid gap-[6px]">
                 {g.ranking.map((id, i) => {
                   const p = g.players.find((x) => x.id === id);
                   return (
@@ -463,25 +501,26 @@ export function FbGame({ room, fb, error, myId, isHost, hostTab, onAction, onAga
                       data-me={id === myId || undefined}
                       data-place={i < 3 ? i + 1 : undefined}
                       style={{ ['--pc' as string]: p?.color }}
-                      initial={{ opacity: 0, x: -12 }}
-                      animate={{ opacity: 1, x: 0, transition: { delay: 1.05 + i * 0.07, duration: 0.3, ease: EASE_OUT } }}
+                      className={i === 0 ? '!py-[13px] !text-[17px] [box-shadow:0_8px_22px_-10px_var(--pc)]' : undefined}
+                      initial={{ opacity: 0, x: -28, scale: 0.94 }}
+                      animate={{ opacity: 1, x: 0, scale: 1, transition: { delay: 1.05 + (g.ranking.length - 1 - i) * 0.22, type: 'spring', duration: 0.45, bounce: i === 0 ? 0.45 : 0.2 } }}
                     >
-                      <span className="fb-over__place">{i + 1}</span>
-                      <span className="fb-over__dot" />
-                      <span className="fb-over__name">
+                      <span className="fb-over__place grid [place-items:center] w-[26px] h-[26px] [flex:none] rounded-[50%] [background:rgba(255,_255,_255,_0.08)] [color:rgba(255,_248,_236,_0.7)] text-[13px] font-[900]">{i + 1}</span>
+                      <span className="w-[10px] h-[10px] [flex:none] rounded-[50%] [background:var(--pc)] [box-shadow:0_0_10px_var(--pc)]" />
+                      <span className="fb-over__name [flex:1] min-w-[0] font-[700] [color:#fff8ec]">
                         {p?.name}
                         {id === myId && <small>Du</small>}
                       </span>
-                      <span className="fb-over__left" data-out={(i > 0 && p?.out) || undefined}>
+                      <span className="fb-over__left p-[2px_9px] rounded-[999px] [background:rgba(255,_255,_255,_0.07)] text-[12px] font-[700] [color:rgba(255,_248,_236,_0.7)] data-[out]:[background:rgba(255,_90,_78,_0.16)] data-[out]:[color:#ff7a6e]" data-out={(i > 0 && p?.out) || undefined}>
                         {i === 0 ? 'Sieg' : p?.out ? 'Raus' : `${p?.count ?? 0} ${p?.count === 1 ? 'Karte' : 'Karten'}`}
                       </span>
                     </motion.li>
                   );
                 })}
               </ol>
-              <div className="fb-over__actions">
+              <div className="flex justify-between items-center gap-[8px] m-[0_16px]">
                 {isHost ? (
-                  <button className="btn btn--primary" onClick={onAgain}>
+                  <button className={`btn btn--primary ${ACTION}`} onClick={onAgain}>
                     Nochmal spielen
                   </button>
                 ) : (

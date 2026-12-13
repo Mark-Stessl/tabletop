@@ -1,5 +1,157 @@
 # Patch notes
 
+## `v1.50.0` · 2026-12-13 · Orakel: Messing und Sterne
+
+- **Überarbeitung** · Knöpfe, Tafeln, Lobby und Regelbuch mit doppeltem Goldrand; Punktestand mit Runde, Geber und Regeln in einer Tafel
+- **Neu** · Karten werden vom Stapel in die Hand ausgeteilt
+- **Überarbeitung** · Rundenende als Orakelspruch mit einer Karte pro Spieler
+- **Fix** · Nur noch eine Zug-Anzeige; der Hinweis über der Hand wird nicht mehr verdeckt
+
+
+## `v1.49.0` · 2026-12-13 · Orakel: Sternenrad und größere Karten
+
+- **Neu** · Zum Spielstart dreht sich ein Sternenrad und zeigt, wer zuerst gibt
+- **Überarbeitung** · Handkarten deutlich größer; beim Drüberfahren hebt sich die Karte und neigt sich zur Maus
+
+
+## `v1.48.0` · 2026-12-13 · Orakel: Endbildschirm
+
+- **Überarbeitung** · Endbildschirm deckt die Plätze vom letzten zum ersten auf, mit Konfetti
+- **Überarbeitung** · Ruhiger blaugrauer Scrollbalken in den Regeln
+
+
+## `v1.47.0` · 2026-12-13 · Mensch: Zug-Tafel und Endbildschirm
+
+- **Überarbeitung** · Unten eine Holztafel mit Würfel, wer dran ist und dem Würfeln-Knopf darin
+- **Überarbeitung** · Endbildschirm deckt die Plätze vom letzten zum ersten auf, mit Konfetti
+
+
+## `v1.46.0` · 2026-12-13 · Hoppelstumpf: Würfeln um den Start und neue Hasen-Wahl
+
+- **Neu** · Am Anfang würfeln alle, die höchste Zahl beginnt
+- **Überarbeitung** · Die Hasen-Wahl ist eine Karte rechts, mit dem Weg jedes Hasen; vorne wartet immer der erste
+- **Neu** · Von weit hinten nimmt der Hase den Tunnel zum Start
+- **Überarbeitung** · Sprünge über Hasen und Löcher sind kurz und natürlich
+- **Überarbeitung** · Größere Zug-Tafel, Eichel-Knopf im Rindenbraun mit Holzringen
+- **Fix** · Die gezogene Karte ist nicht mehr dunkel, und kein Hase läuft durch die wartenden Hasen; der Ziel-Ring verschwindet nicht mehr in den Stufen
+
+## `v1.45.0` · 2026-12-13 · Hoppelstumpf: Zug-Tafel und Endbildschirm
+
+- **Überarbeitung** · Eine Holztafel unten zeigt, wer dran ist, mit dem Knopf immer an derselben Stelle
+- **Neu** · Eine Eichel in der Spielerliste wandert zum Spieler, der dran ist
+- **Neu** · Endbildschirm deckt die Plätze nacheinander auf, mit Konfetti
+- **Überarbeitung** · Hasen-Auswahl kommt weich herein, Scrollbalken im Holz-Look
+
+
+## `v1.44.2` · 2026-12-13 · Stadtgold: Deine Hand
+
+- **Fix** · Alle Knöpfe sind gold, keiner mehr orange; das Bargeld sieht überall gleich aus
+- **Fix** · Jedes X hat denselben Look (blau mit Goldrand, dreht sich beim Drüberfahren)
+- **Überarbeitung** · Scrollbalken sind dezent statt gelb
+- **Überarbeitung** · „Du bist dran!“ in der Hand ist gold; der zweite Hinweis ganz oben ist weg
+
+- `v1.44.1` · 2026-12-13 · Stadtgold: **Fix** · Feld-Infos zu Rastplatz und Start stimmen jetzt, ohne englische Untertitel
+
+## `v1.44.0` · 2026-12-13 · Stadtgold: Neues Spielgefühl
+
+- **Neu** · Würstelstand am Rastplatz mit kleinen Überraschungen
+- **Neu** · Endbildschirm deckt die Plätze nacheinander auf, mit Konfetti
+- **Überarbeitung** · „Meine Straßen“ ist eine Schublade mit kleinen Besitzkarten, die geöffnete Karte gleitet daneben heraus
+- **Überarbeitung** · „Deine Hand“ behält beim Spielerwechsel ihre Größe und schließt, wenn eine Versteigerung startet
+- **Überarbeitung** · In der Versteigerung springt das Gebot und zeigt, wer führt
+- **Überarbeitung** · Größeres Kauf-Menü; Geld rein und raus schwebt neben dem Kontostand
+- **Überarbeitung** · Kartenstapel fächern beim Drüberfahren auf; lesbare Tastenhinweise; weniger Hover-Texte
+- **Überarbeitung** · Die Kirche in der Kärntner Straße ist neu gebaut
+- **Überarbeitung** · In allen Spielen dreht sich das X beim Drüberfahren
+- **Fix** · Hypotheken gibt es nur noch, um Schulden zu bezahlen
+- **Fix** · Miete wird erst angezeigt, wenn die Figur angekommen ist; keine Pfeile mehr in Zahlenfeldern
+- **Fix** · Der Hilfe-Knopf der freien Kamera gleitet ohne Ruckeln herein
+
+## `v1.43.0` · 2026-12-13 · Farbblitz: Karten in Bewegung
+
+- **Neu** · Karten heben und neigen sich beim Drüberfahren, die Nachbarn weichen aus; unspielbare Karten wackeln
+- **Neu** · Gelegte Karten drehen sich im Flug und setzen sanft auf
+- **Überarbeitung** · Der offene +2/+4-Stapel steht groß über der Ablage; „Behalten“ ist ein großer Knopf neben der Hand
+
+## `v1.42.0` · 2026-12-13 · Farbblitz im Spiel und Feinschliff für alle
+
+Farbblitz:
+
+- **Überarbeitung** · „Du bist dran!“ kleiner und kürzer, spielbare Karten stehen höher
+- **Überarbeitung** · Knöpfe im Gelb (Gnadenlos: Rot) der Lobby; Hinweiszeile in zwei Zeilen
+- **Überarbeitung** · Die Kartenzahl an den Namensschildern ist weg, deine eigene rollt beim Ändern
+
+Alle Spiele:
+
+- **Überarbeitung** · „Verlassen“ fragt im selben Knopf „Sicher?“
+- **Überarbeitung** · „Du bist Host“ und der Raumcode-Hinweis passen zum Tisch; Regeln öffnen weicher
+- **Neu** · Endbildschirm deckt die Plätze nacheinander auf, mit Konfetti
+
+Stadtgold und Hoppelstumpf:
+
+- **Überarbeitung** · Regelbuch als aufklappbare Themenliste; „Von oben“ nur noch unter „Ansicht“ (Taste T bleibt)
+- **Neu** · „Bei anderen zuschauen“ mit eigenem Abschnitt
+- **Fix** · Ton-Symbol in Hoppelstumpf ist wieder da; Regel-Fußzeile und X passen zum Buch
+
+- `v1.41.4` · 2026-12-13 · Mensch: **Überarbeitung** · Lobby mit Häkchen beim Link-Kopieren, glänzendem Start-Knopf und roten Knöpfen; Online-Punkt und X oben rechts in der Platzkarte (auch Farbblitz und Hoppelstumpf)
+
+- `v1.41.3` · 2026-12-13 · Orakel: **Überarbeitung** · Lobby mit Häkchen beim Einladen, rollender Spielerzahl, glänzendem „Karten mischen“ und goldenem X
+
+- `v1.41.2` · 2026-12-12 · Farbblitz: **Überarbeitung** · Lobby mit Häkchen beim Link-Kopieren, glänzendem Start-Knopf, Knöpfen im gleichen Look und goldenem X
+
+## `v1.41.1` · 2026-12-12 · Hoppelstumpf: Lobby
+
+- **Überarbeitung** · Häkchen beim Link-Kopieren, rollende Platzanzahl, größerer glänzender „Los geht's!“-Knopf, X im Holz-Look
+- **Fix** · Gelbe Buchstaben im Raumcode sind besser lesbar
+- **Überarbeitung** · Stadtgold-Lobby ohne „Mindestens 2 Spieler“; Bietzeit höchstens 20 Sekunden
+
+## `v1.41.0` · 2026-12-12 · Alle: Mehr Feinschliff
+
+- **Neu** · Startseite: „ohne Aufräumen.“ glänzt dezent in Gold
+- **Neu** · Stadtgold-Lobby: Raumcode-Schilder springen ein, Platzzähler rollt, Häkchen beim Kopieren, Start-Knopf glänzt
+- **Überarbeitung** · Spielregeln klappen sanft auf, Auswahllisten werden nicht mehr abgeschnitten; X für Bots ganz rechts
+
+- `v1.40.2` · 2026-12-12 · Alle: **Fix** · Orakel zeigt beim Punkteverteilen nicht mehr „Gleich bist du dran“; Wanderer-Hut ist wieder massiv; „Du bist Host“ plastischer, Rotschopf ohne Rucksack
+
+- `v1.40.1` · 2026-12-12 · Alle: **Fix** · Rotschopf-Rucksack ohne Flimmern, Strohhut ohne Zacken, Lobbys ohne Ton-Knopf, Hoppelstumpf-Lobby auf gleicher Höhe wie die anderen
+
+## `v1.40.0` · 2026-12-12 · Alle: Figuren und Würfel-Knopf
+
+- **Fix** · Frosch-Unterarme außen am Körper; Eisbär-Ohren ragen nicht mehr heraus
+- **Überarbeitung** · Rotschopf-Rucksack größer mit zwei Trägern
+- **Überarbeitung** · Stadtgold: Würfeln / Zug beenden ist ein breiter Knopf, immer an derselben Stelle
+- **Überarbeitung** · Stadtgold-Lobby: Bot-Knopf direkt auf den leeren Podesten
+
+- `v1.39.8` · 2026-12-12 · **Intern** · Tailwind Aufräumen: rund 1.000 Zeilen alter CSS-Regeln entfernt, die auf Klassen zielten, die nirgends mehr im Code vorkommen; keine sichtbare Änderung
+
+- `v1.39.7` · 2026-12-12 · **Intern** · Tailwind Schritt 7b: Stadtgold-Spielbildschirm (Spielerleiste, Zugpanel, Handel, Versteigerung, Handkarten, Grundstückskarten, Overlays) auf Tailwind umgestellt; Aussehen unverändert (Computed-Styles vorher/nachher verglichen)
+
+- `v1.39.6` · 2026-12-12 · **Intern** · Tailwind Schritt 7a: Stadtgold-Lobby, Einstellungen, Figurenwahl, Regeln und Spielstein-Icons auf Tailwind umgestellt; Aussehen unverändert (Computed-Styles vorher/nachher verglichen)
+
+- `v1.39.5` · 2026-12-12 · **Intern** · Tailwind Schritt 6: Hoppelstumpf (Lobby, Spielbildschirm, Regeln) auf Tailwind umgestellt; Aussehen unverändert (Computed-Styles vorher/nachher verglichen)
+
+- `v1.39.4` · 2026-12-12 · **Intern** · Tailwind Schritt 5: Farbblitz (Lobby und Spielbildschirm) auf Tailwind umgestellt; der Umsteller setzt jetzt `!` wo eine alte, nicht umgestellte Klasse sonst gewinnen würde; Aussehen unverändert (Computed-Styles vorher/nachher verglichen)
+
+- `v1.39.3` · 2026-12-12 · **Intern** · Tailwind Schritt 4: Orakel (Lobby, Tisch, Karten, Ansagen, Wertung, Regeln) auf Tailwind umgestellt; Aussehen unverändert (Computed-Styles vorher/nachher verglichen)
+
+- `v1.39.2` · 2026-12-12 · **Intern** · Tailwind Schritt 3: Mensch-Spielbildschirm (HUD, Spielerliste, Würfeln, Verlassen-Dialog, Game-Over, Ladeanzeige) auf Tailwind umgestellt; Aussehen unverändert (Computed-Styles vorher/nachher verglichen)
+
+- `v1.39.1` · 2026-12-11 · **Intern** · Tailwind Schritt 2: Landing, Lobbys, Buttons, Glas-Panels, Eingabefelder und Host-Chip sind auf Tailwind umgestellt (einmalige Klassen direkt im Markup, wiederverwendete wie `btn` und `glass` in `components.css`); der Reset liegt jetzt im `base`-Layer; Aussehen unverändert (Computed-Styles aller Landing- und Lobby-Elemente vorher/nachher verglichen)
+
+- `v1.39.0` · 2026-12-11 · **Intern** · Tailwind v4 ist eingerichtet (ohne Reset, neben dem alten CSS); als erster Schritt sind der Verbindungs-Hinweis und der Lade-Kringel umgestellt, das Aussehen bleibt gleich
+
+- `v1.38.8` · 2026-12-11 · **Neu** · Ruckel-Diagnose: Hängt man `&perf=1` an die Adresse, zeigt jede 3D-Szene ein fps-Feld sowie Draw-Calls, Dreiecke und die aktuelle Auflösung
+
+- `v1.38.7` · 2026-12-11 · **Fix** · Frosch: der helle Bauchfleck ist jetzt direkt in den Körper gemalt statt als zweite Form darüber, also kein Durchstoßen oder Zucken mehr
+
+- `v1.38.6` · 2026-12-11 · **Fix** · Farbblitz kann nur noch bei der letzten Karte gerufen werden (der Knopf erscheint erst dann), nicht schon bei zwei Karten · Frosch: der Bauchfleck atmet jetzt mit dem Körper statt allein zu pulsieren und durch die Haut zu drücken · Ruckeln: alle Szenen senken die Auflösung automatisch, wenn die Bildrate länger einbricht, und beim Flug zur „Von oben“-Ansicht (Mensch, Hoppelstumpf)
+
+- `v1.38.5` · 2026-12-11 · **Fix/Neu** · Farbblitz: „Farbblitz!“ wird nur noch angesagt, wenn wirklich nur noch EINE Karte in der Hand ist (nicht bei zwei), die Figuren reagieren sofort beim Ausspielen: erschrocken bei +4, traurig bei +2, genervt beim Aussetzen; der Namensschild schwebt über dem Kopf, das Gesicht bleibt frei · Stadtgold: Flug zur Draufsicht ruckelt weniger (niedrigere Auflösung während des Flugs, Obergrenze in der Draufsicht)
+
+- `v1.38.4` · 2026-12-11 · Farbblitz: **Neu** · Wer auf eine Karte herunterspielt, wird automatisch mit „Farbblitz!“ angesagt (Banner, Ton; die Fangregel bleibt) · Die Figuren reagieren: erschrocken bei +4 und beim Erwischtwerden (Pupillen klein, offener Mund), grinsend bei „Farbblitz!“ und beim Sieg
+
+- `v1.38.3` · 2026-12-11 · **Neu/Fix** · Alle Räume etwas dunkler (weniger Fülllicht, weicheres Licht) · Stadtgold: Tasten F (Folgen) und O (Übersicht), Regler und Schließen-Knöpfe im Spielstil (Gold), ?-Knopf für die Freie-Kamera-Hilfe oben bei den Kameraknöpfen, weicherer Flug zur Draufsicht ohne Zwischenstopp, Münze im Sparschwein mittig im Schlitz, Frosch: Arme liegen nicht mehr auf dem Bauch · Mensch/Hoppelstumpf: „Von oben“ sieht jetzt wie ein Knopf aus
+
 - `v1.38.2` · 2026-12-11 · **Neu/Fix** · Stadtgold: neue Ansicht „Übersicht“, Kamerawahl im Spielstil (Gold statt Weiß), Regeln-Knopf links unter den Spielern, Regelbuch links, Ton-Knopf nur noch unter „Ansicht“, Karten-Kamera fährt näher an den Kartenstapel, „g“ im Titel nicht mehr abgeschnitten · Alle Spiele: „Du bist Host“ in Gold · Mensch: Draufsicht genau auf die Brettmitte · Hoppelstumpf: Ansicht „Von oben“ (steile Sicht von oben)
 
 - `v1.38.1` · 2026-12-11 · **Neu** · Mensch ärgere dich nicht: Ansicht „Von oben“ (T) · Stadtgold: Draufsicht zeigt genau die Brettmitte, das Regelbuch steht links und hat eigenen Scrollbalken und Schließen-Knopf im Spielstil

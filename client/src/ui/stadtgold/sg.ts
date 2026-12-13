@@ -292,7 +292,9 @@ export function describeEvent(s: State, board: Board, ev: GameEvent, l: Lang): E
     case 'bankrupt':
       return { text: `${n(ev.player)} ist bankrott` };
     case 'rentWaived':
-      return { text: `Keine Miete – ${n(ev.owner)} sitzt im Gefängnis` };
+      return { text: `Keine Miete – ${n(ev.owner)} sitzt im Gefängnis` };
+    case 'snack':
+      return { text: `Würstelstand: ${n(ev.player)} – ${stadtgold.snackById(ev.snack)?.text ?? ''}` };
     case 'potCollected':
       return { text: `${n(ev.player)} räumt den Topf ab: ${money(ev.amount)}` };
     case 'gameOver':
@@ -323,7 +325,7 @@ export const SG_ERROR_TEXT: Record<stadtgold.ErrorCode, string> = {
 export const MONEY_CHOICES = [1000, 1500, 2000, 2500, 3000];
 export const TIME_LIMIT_CHOICES = [0, 30, 45, 60, 90, 120];
 export const TURN_TIMER_CHOICES = [0, 30, 60, 90, 120];
-export const AUCTION_TIMER_CHOICES = [0, 10, 15, 20, 30];
+export const AUCTION_TIMER_CHOICES = [0, 10, 15, 20];
 export const SPEED_LABEL: Record<stadtgold.AnimationSpeed, string> = { slow: 'Gemütlich', normal: 'Normal', fast: 'Flott' };
 
 export function clock(ms: number): string {

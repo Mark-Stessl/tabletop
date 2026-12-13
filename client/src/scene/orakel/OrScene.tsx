@@ -3,6 +3,8 @@
 // The room, table and chairs come from models/tower.glb (assets/tower.py).
 
 import { SCENE_DPR } from '../quality';
+import { AdaptiveQuality } from '../AdaptiveQuality';
+import { Exposure } from '../Exposure';
 import { Suspense, useEffect, useMemo, useRef, type ReactNode } from 'react';
 import * as THREE from 'three';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
@@ -34,6 +36,8 @@ export interface OrSceneProps {
   trumpCard: Card | null;
   trump: orakel.Suit | null;
   dealKey: number;
+  /** filled with the deck's place on screen (px), so the hand can be dealt from there */
+  deckAt?: { current: { x: number; y: number } | null };
   round: number;
   onReady?: () => void;
 }
@@ -60,6 +64,8 @@ export function OrScene(props: OrSceneProps) {
       style={{ width: '100%', height: '100%', touchAction: 'none' }}
     >
       <color attach="background" args={['#0b1024']} />
+      <Exposure value={0.85} />
+      <AdaptiveQuality />
       <CameraRig />
       <OrbitControls makeDefault target={[0, TABLE_Y - 0.02, -0.05]} enablePan={false} minDistance={0.8} maxDistance={2.6} minPolarAngle={0.25} maxPolarAngle={1.2} enableDamping dampingFactor={0.08} rotateSpeed={0.5} zoomSpeed={0.7} />
       <Lights />
@@ -68,6 +74,7 @@ export function OrScene(props: OrSceneProps) {
         <Table players={props.players} meIdx={props.meIdx} current={props.current} dealer={props.dealer} />
         <Chairs n={props.players.length} meIdx={props.meIdx} />
         <Deck players={props.players.length} round={props.round} trumpCard={props.trumpCard} dealKey={props.dealKey} />
+        {props.deckAt && <DeckProbe at={props.deckAt} />}
         <Hands players={props.players} meIdx={props.meIdx} dealKey={props.dealKey} />
         <Trick players={props.players} meIdx={props.meIdx} trick={props.trick} />
         {props.sweep && <Sweep key={props.sweep.key} players={props.players} meIdx={props.meIdx} sweep={props.sweep} />}
@@ -98,6 +105,17 @@ export function OrBoardPreview({ onReady, active = true }: { onReady?: () => voi
 }
 
 /** a phone held upright sees the table from higher up and further back */
+function DeckProbe({ at }: { at: { current: { x: number; y: number } | null } }) {
+  const { camera, gl } = useThree();
+  const p = useMemo(() => new THREE.Vector3(), []);
+  useFrame(() => {
+    p.copy(DECK_AT).project(camera);
+    const box = gl.domElement.getBoundingClientRect();
+    at.current = { x: box.left + ((p.x + 1) / 2) * box.width, y: box.top + ((1 - p.y) / 2) * box.height };
+  });
+  return null;
+}
+
 function CameraRig() {
   const { camera, size } = useThree();
   useEffect(() => {
@@ -121,7 +139,7 @@ function Lights() {
   });
   return (
     <>
-      <hemisphereLight args={['#6c7fd0', '#1a1430', 0.55]} />
+      <hemisphereLight args={['#6c7fd0', '#1a1430', 0.42]} />
       <spotLight position={[0, 3.2, 0.4]} angle={0.55} penumbra={0.7} intensity={26} color="#ffe7c2" castShadow shadow-mapSize={[1024, 1024]} shadow-bias={-0.0004} />
       <pointLight ref={candle} position={[-2.45, 1.35, -2.2]} distance={4} decay={2} color="#ffb35c" intensity={1.1} />
       <pointLight ref={candle2} position={[2.45, 1.35, -2.2]} distance={4} decay={2} color="#ffb35c" intensity={1.1} />

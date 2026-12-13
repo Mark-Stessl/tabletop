@@ -3,6 +3,7 @@ import {
   CITY_GOLD_BOARD,
   SPACE,
   applyAction,
+  SNACKS,
   createGame,
   createRng,
   legalActions,
@@ -227,8 +228,8 @@ describe('movement and buying', () => {
     checkInvariants(r.state);
     const s2 = turnOf(r.state, 'p2', 14);
     const r2 = act(s2, 'p2', { type: 'roll' }, [2, 4]);
-    expect(pl(r2.state, 'p2').cash).toBe(1700);
-    expect(r2.state.pot).toBe(0);
+    expect(find(r2.events, 'paid')[0]).toMatchObject({ from: 'pot', to: 'p2', amount: 200 });
+    expect(find(r2.events, 'snack')).toHaveLength(1);
     expect(find(r2.events, 'potCollected')[0]).toMatchObject({ amount: 200 });
     checkInvariants(r2.state);
   });
@@ -746,8 +747,18 @@ describe('building', () => {
 });
 
 describe('mortgages', () => {
-  it('mortgage pays half price; only without buildings in the group; mortgaged space cannot be mortgaged twice', () => {
+  /** p1 owes more than they have: the only time a mortgage is allowed */
+  const owing = (s: State) =>
+    edit(s, (c) => {
+      c.phase = 'raiseFunds';
+      c.debt = { debtor: 'p1', amount: 5000, payees: [{ to: 'bank', amount: 5000 }], reason: 'tax', after: null };
+    });
+  it('is only possible to raise money that is owed', () => {
     const s = give(newGame(), 'p1', GROUP_SKY);
+    expect(actErr(s, 'p1', { type: 'mortgage', space: 6 }).error).toBe('wrongPhase');
+  });
+  it('mortgage pays half price; only without buildings in the group; mortgaged space cannot be mortgaged twice', () => {
+    const s = owing(give(newGame(), 'p1', GROUP_SKY));
     const r = act(s, 'p1', { type: 'mortgage', space: 6 });
     expect(pl(r.state, 'p1').cash).toBe(1550);
     expect(r.state.mortgaged[6]).toBe(true);
@@ -763,7 +774,12 @@ describe('mortgages', () => {
   });
   it('unmortgage costs mortgage + 10% rounded up', () => {
     let s = give(newGame(), 'p1', [6, 12]);
-    s = act(act(s, 'p1', { type: 'mortgage', space: 6 }).state, 'p1', { type: 'mortgage', space: 12 }).state;
+    const paid = act(act(owing(s), 'p1', { type: 'mortgage', space: 6 }).state, 'p1', { type: 'mortgage', space: 12 }).state;
+    // the debt is settled: lifting happens on a normal turn
+    s = edit(paid, (c) => {
+      c.phase = 'awaitRoll';
+      c.debt = null;
+    });
     expect(unmortgageCost(s, 6)).toBe(55);
     expect(unmortgageCost(s, 12)).toBe(83); // 75 + ceil(7.5)
     const r = act(s, 'p1', { type: 'unmortgage', space: 12 });
@@ -1073,7 +1089,8 @@ describe('legalActions', () => {
   it('lists build/mortgage options on your turn', () => {
     const s = give(newGame(), 'p1', GROUP_SKY);
     const types = legalActions(s, 'p1').map((a) => a.type);
-    expect(types).toEqual(expect.arrayContaining(['roll', 'build', 'mortgage']));
+    expect(types).toEqual(expect.arrayContaining(['roll', 'build']));
+    expect(types).not.toContain('mortgage');
     expect(types).not.toContain('sellBuilding');
   });
 });
@@ -1183,5 +1200,21 @@ describe('opening roll (rollForStart)', () => {
   it('the timer and bots roll for the start', () => {
     const s = start();
     expect(timeoutAction(s)).toEqual({ playerId: 'p1', action: { type: 'roll' } });
+  });
+});
+
+describe('sausage stand at the rest stop', () => {
+  it.each(SNACKS.map((x, i) => [x.id, i] as const))('%s moves the money it says', (id, i) => {
+    const s = edit(newGame(), (c) => (pl(c, 'p1').position = 17));
+    const dice = [1, 2];
+    const rng = { ...createRng(1), int: (_min: number, max: number) => (max === 6 ? dice.shift()! : i) };
+    const r = applyAction(s, 'p1', { type: 'roll', seq: s.seq }, rng);
+    if ('error' in r) throw new Error(r.message);
+    expect(r.events).toContainEqual({ type: 'snack', player: 'p1', snack: id });
+    const snack = SNACKS[i]!;
+    const others = s.players.length - 1;
+    const want = { gain: snack.amount, pay: -snack.amount, fromAll: snack.amount * others, toAll: -snack.amount * others }[snack.kind];
+    expect(pl(r.state, 'p1').cash - pl(s, 'p1').cash).toBe(want);
+    checkInvariants(r.state);
   });
 });

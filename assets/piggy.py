@@ -77,7 +77,8 @@ for k in range(6):
 # coin slot and a gold coin half way in
 res = bmesh.ops.create_cube(bm, size=1, matrix=Matrix.Translation((-0.02, 0, BZ + 0.355)) @ Matrix.Diagonal((0.24, 0.05, 0.03, 1)))
 paint(res['verts'], BLACK)
-cyl(-0.02, -0.012, BZ + 0.4, 0.09, 0.024, GOLD, seg=40, rot=Matrix.Rotation(math.pi / 2, 4, 'X'))
+# (the cylinder grows towards -y after the quarter turn, so start half its thickness on the +y side: centred on the slot)
+cyl(-0.02, 0.012, BZ + 0.4, 0.09, 0.024, GOLD, seg=40, rot=Matrix.Rotation(math.pi / 2, 4, 'X'))
 
 me = bpy.data.meshes.new('piggy')
 bm.to_mesh(me)

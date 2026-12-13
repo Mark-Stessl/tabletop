@@ -6,6 +6,8 @@
 // action card is played. Cards fly between hands and piles.
 
 import { LOW_POWER, SCENE_DPR } from '../quality';
+import { AdaptiveQuality } from '../AdaptiveQuality';
+import { Exposure } from '../Exposure';
 import { PreviewWarmup, SceneReady } from '../SceneReady';
 import { Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import * as THREE from 'three';
@@ -194,7 +196,7 @@ function FireLight() {
 function Lights() {
   return (
     <>
-      <hemisphereLight args={['#ffe9cf', '#2a1d16', 0.9]} />
+      <hemisphereLight args={['#ffe9cf', '#2a1d16', 0.65]} />
       <directionalLight
         position={[0.6, 3, 0.9]}
         intensity={2.2}
@@ -279,6 +281,12 @@ function Glide({ pos, rotZ, rotX = 0, speed = 9, children }: { pos: [number, num
   return <group ref={g}>{children}</group>;
 }
 
+const calm = () => typeof window !== 'undefined' && !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+const SHAKE_MS = 320;
+/** the part under a lifted card that still counts as hovering it, so the lift never flickers */
+const hoverTailGeo = new THREE.PlaneGeometry(CARD_W, 0.045);
+const hoverTailMat = new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false });
+
 /** world matrices of my cards, for flights that start or end in my hand */
 const myCardWorld = new Map<number, THREE.Matrix4>();
 
@@ -291,6 +299,9 @@ function MyCard({
   onPlay,
   hiddenUntil,
   lockedUntil,
+  aside,
+  top,
+  onHover,
 }: {
   card: Card;
   angle: number;
@@ -302,8 +313,18 @@ function MyCard({
   hiddenUntil: number;
   /** clock ms until the whole hand has landed: no hover lift or play before that */
   lockedUntil: number;
+  /** extra fan angle: making room for the hovered neighbour */
+  aside: number;
+  /** how far forward the hovered card comes: clear of every other card, even while it leans */
+  top: number;
+  onHover: (id: number, over: boolean) => void;
 }) {
   const g = useRef<THREE.Group>(null);
+  /** clock ms an unplayable card was clicked */
+  const shake = useRef(-1e9);
+  /** where the pointer is on the card, -1..1: it leans towards it */
+  const lean = useRef({ x: 0, y: 0 });
+  const clock = useThree((s) => s.clock);
   const [hover, setHover] = useState(false);
   const locked = useRef(true);
   const start = useRef(true);
@@ -314,22 +335,44 @@ function MyCard({
     o.visible = !waiting;
     if (waiting) start.current = true;
     locked.current = state.clock.elapsedTime * 1000 < lockedUntil;
-    const lift = (hover && playable && !locked.current ? 0.028 : 0) + (playable && myTurn ? 0.008 : 0);
+    const up = hover && !locked.current;
+    const still = calm();
+    const fan = angle + aside;
+    const lift = (up ? (playable ? 0.012 : 0.008) : 0) + (playable && myTurn ? 0.014 : 0);
     const r = MY_R + lift;
-    const tx = -Math.sin(angle) * r;
-    const ty = Math.cos(angle) * r - MY_R;
-    const tz = index * 0.0016;
+    const tx = -Math.sin(fan) * r;
+    const ty = Math.cos(fan) * r - MY_R;
+    const slotZ = index * 0.0016;
+    const tz = up ? top : slotZ;
+    // the hovered card stands a bit straighter
+    const rz = up ? fan * 0.55 : fan;
+    const d = o.userData as { x: number; turn: number; tip: number };
     if (start.current) {
       // the flight ends exactly in the slot
       start.current = false;
       o.position.set(tx, ty, tz);
-      o.rotation.z = angle;
+      o.rotation.set(0, 0, rz);
+      d.x = tx;
+      d.turn = 0;
+      d.tip = 0;
     }
-    const k = 1 - Math.exp(-Math.min(dt, 0.05) * 9);
-    o.position.x += (tx - o.position.x) * k;
+    const k = 1 - Math.exp(-Math.min(dt, 0.05) * 11);
+    const since = state.clock.elapsedTime * 1000 - shake.current;
+    const wobble = since < SHAKE_MS && !still ? Math.sin(since * 0.055) * (1 - since / SHAKE_MS) : 0;
+    d.x += (tx - d.x) * k;
+    // cards only lean once they are out in front (flat cards can never cut into each other), and stop at once
+    const quick = 1 - Math.exp(-Math.min(dt, 0.05) * (up ? 11 : 30));
+    d.turn += ((up && !still ? lean.current.x * 0.12 : 0) - d.turn) * quick;
+    d.tip += ((up && !still ? -lean.current.y * 0.1 : 0) - d.tip) * quick;
+    const out = THREE.MathUtils.clamp((o.position.z - slotZ) / Math.max(0.001, top - slotZ), 0, 1) ** 3;
+    o.position.x = d.x + wobble * 0.0035;
     o.position.y += (ty - o.position.y) * k;
-    o.position.z = tz;
-    o.rotation.z += (angle - o.rotation.z) * k;
+    o.position.z += (tz - o.position.z) * (1 - Math.exp(-Math.min(dt, 0.05) * 16));
+    o.rotation.z += (rz - o.rotation.z) * k;
+    o.rotation.x = d.tip * out;
+    o.rotation.y = d.turn * out;
+    o.rotation.z += wobble * 0.008;
+    o.scale.setScalar(o.scale.x + ((up ? 1.08 : 1) - o.scale.x) * k);
     o.updateMatrixWorld();
     let m = myCardWorld.get(card.id);
     if (!m) myCardWorld.set(card.id, (m = new THREE.Matrix4()));
@@ -342,18 +385,29 @@ function MyCard({
       onPointerOver={(e: ThreeEvent<PointerEvent>) => {
         e.stopPropagation();
         setHover(true);
+        onHover(card.id, true);
         if (!locked.current) document.body.style.cursor = playable ? 'pointer' : 'not-allowed';
+      }}
+      onPointerMove={(e: ThreeEvent<PointerEvent>) => {
+        // the tail below the card is not part of the lean
+        if (!e.uv || (e.object as THREE.Mesh).geometry === hoverTailGeo) return;
+        lean.current.x = THREE.MathUtils.clamp(e.uv.x * 2 - 1, -1, 1);
+        lean.current.y = THREE.MathUtils.clamp(e.uv.y * 2 - 1, -1, 1);
       }}
       onPointerOut={() => {
         setHover(false);
+        onHover(card.id, false);
         document.body.style.cursor = '';
       }}
       onClick={(e: ThreeEvent<MouseEvent>) => {
         e.stopPropagation();
-        if (playable && !locked.current) onPlay(card);
+        if (locked.current) return;
+        if (playable) onPlay(card);
+        else shake.current = clock.elapsedTime * 1000;
       }}
     >
       <CardMesh card={card} dim={myTurn && !playable} shadow={false} />
+      {hover && <mesh geometry={hoverTailGeo} material={hoverTailMat} position={[0, -CARD_H / 2 - 0.022, -0.0004]} />}
     </group>
   );
 }
@@ -387,6 +441,11 @@ function MyHand({
   // narrow screens: a tighter fan
   const spread = Math.min(1.5, aspect < 1 ? 0.9 + aspect * 0.4 : 1.5);
   const angles = fanAngles(sorted.length, 0.17, spread);
+  const [over, setOver] = useState<number | null>(null);
+  const onHover = (id: number, on: boolean) => setOver((cur) => (on ? id : cur === id ? null : cur));
+  const at = sorted.findIndex((c) => c.id === over);
+  /** the neighbours of the hovered card step aside, the near ones further (index 0 is leftmost: positive angle) */
+  const aside = (i: number) => (at < 0 || i === at ? 0 : ((i < at ? 1 : -1) * 0.075) / (1 + (Math.abs(i - at) - 1) * 0.8));
   const first = angles[0] ?? 0;
   const last = angles[angles.length - 1] ?? 0;
   useFrame(() => {
@@ -410,7 +469,7 @@ function MyHand({
   return (
     <group ref={root}>
       {sorted.map((c, i) => (
-        <MyCard key={c.id} card={c} angle={angles[i]!} index={i} playable={playable.has(c.id)} myTurn={myTurn} onPlay={onPlay} hiddenUntil={c.id === held ? Infinity : (arriving.get(c.id) ?? 0)} lockedUntil={landed} />
+        <MyCard key={c.id} card={c} angle={angles[i]!} index={i} playable={playable.has(c.id)} myTurn={myTurn} onPlay={onPlay} hiddenUntil={c.id === held ? Infinity : (arriving.get(c.id) ?? 0)} lockedUntil={landed} aside={aside(i)} top={(sorted.length - 1) * 0.0016 + 0.012} onHover={onHover} />
       ))}
       {showHands && (
         <>
@@ -475,26 +534,63 @@ const SHOULDER_Y = 0.82;
 const ARM_UP = 0.25;
 const ARM_LOW = 0.27;
 
+type Mood = { kind: 'shock' | 'grin' | 'sad' | 'angry'; key: number };
+const mouthMat = new THREE.MeshBasicMaterial({ color: '#3a1717' });
+const mouthOGeo = new THREE.SphereGeometry(0.02, 12, 8).scale(0.85, 1.15, 0.45);
+const smileGeo = new THREE.TorusGeometry(0.04, 0.0065, 6, 18, Math.PI);
+const frownGeo = new THREE.TorusGeometry(0.032, 0.0065, 6, 18, Math.PI);
+
 /** body, head and eyes: the head turns and the eyes follow whose turn it is, a breath, a small bob */
-function Figure({ k, color }: { k: number; color: string }) {
+function Figure({ k, color, mood }: { k: number; color: string; mood?: Mood }) {
   const { nodes } = useGLTF(charUrl) as unknown as Model;
   const chest = useRef<THREE.Group>(null);
   const head = useRef<THREE.Group>(null);
   const pl = useRef<THREE.Group>(null);
   const pr = useRef<THREE.Group>(null);
   const tint = figTint(color);
+  const mouthO = useRef<THREE.Mesh>(null);
+  const smile = useRef<THREE.Mesh>(null);
+  const frown = useRef<THREE.Mesh>(null);
+  const moodAt = useRef({ key: -1, start: 0 });
   useFrame((state) => {
     const t = state.clock.elapsedTime + k * 2.3;
+    // a reaction: quick onset, short hold, soft fade (about 2 s)
+    if (mood && mood.key !== moodAt.current.key) moodAt.current = { key: mood.key, start: state.clock.elapsedTime };
+    const age = mood ? state.clock.elapsedTime - moodAt.current.start : 9;
+    const m = mood ? Math.min(1, age / 0.14) * (1 - THREE.MathUtils.smoothstep(age, 1.3, 2.0)) : 0;
+    const shock = mood?.kind === 'shock' ? m : 0;
+    const grin = mood?.kind === 'grin' ? m : 0;
+    const sad = mood?.kind === 'sad' ? m : 0;
+    const angry = mood?.kind === 'angry' ? m : 0;
     const look = Math.sin(t * 0.35) * 0.5;
     const breath = Math.sin(t * 1.5);
     if (chest.current) chest.current.scale.set(1, 1 + breath * 0.006, 1 + breath * 0.009);
     if (head.current) {
-      head.current.position.y = 0.9 + Math.sin(t * 1.5 + 0.4) * 0.004;
-      head.current.rotation.set(0, THREE.MathUtils.clamp(look, -1, 1) * 0.4, Math.sin(t * 0.7) * 0.03);
+      head.current.position.y = 0.9 + Math.sin(t * 1.5 + 0.4) * 0.004 + shock * 0.012 + grin * Math.abs(Math.sin(age * 11)) * 0.012;
+      // shock: head jerks back and up; grin: a happy wobble
+      // sad: the head sinks forward; angry: a quick headshake
+      head.current.rotation.set(-shock * 0.2 + sad * 0.22, THREE.MathUtils.clamp(look, -1, 1) * 0.4 * (1 - shock) * (1 - angry) + angry * Math.sin(age * 20) * 0.32, Math.sin(t * 0.7) * 0.03 + grin * Math.sin(age * 14) * 0.07);
     }
-    const dx = THREE.MathUtils.clamp(look * 0.02, -0.012, 0.012) + Math.sin(t * 0.9) * 0.002;
-    pl.current?.position.set(dx, 0, 0);
-    pr.current?.position.set(dx, 0, 0);
+    // shock: the pupils shrink to dots in wide-open eyes (scaled about their own centres)
+    const ps = 1 - shock * 0.5;
+    const dx = THREE.MathUtils.clamp(look * 0.02, -0.012, 0.012) * (1 - shock) + Math.sin(t * 0.9) * 0.002;
+    pl.current?.scale.setScalar(ps);
+    pr.current?.scale.setScalar(ps);
+    pl.current?.position.set(dx - 0.058 * (1 - ps), 1.115 * (1 - ps), 0.163 * (1 - ps));
+    pr.current?.position.set(dx + 0.058 * (1 - ps), 1.115 * (1 - ps), 0.163 * (1 - ps));
+    if (mouthO.current) {
+      mouthO.current.visible = shock > 0.2;
+      mouthO.current.scale.setScalar(Math.max(0.01, shock));
+    }
+    if (frown.current) {
+      frown.current.visible = sad + angry > 0.2;
+      frown.current.scale.set(0.8 + (sad + angry) * 0.3, 0.6 + (sad + angry) * 0.6, 1);
+    }
+    if (smile.current) {
+      smile.current.visible = grin > 0.2;
+      smile.current.scale.set(0.6 + grin * 0.5, 0.6 + grin * 0.7, 1);
+    }
+    if (chest.current && shock > 0) chest.current.scale.y += Math.sin(age * 30) * 0.004 * shock;
   });
   return (
     <group position={[0, FIG_Y, FIG_Z]}>
@@ -515,6 +611,10 @@ function Figure({ k, color }: { k: number; color: string }) {
           <group ref={pr}>
             <mesh geometry={nodes.fbc_pupil_r!.geometry} material={figMat} />
           </group>
+          {/* the face overlays of a reaction: an open mouth (shock) and a wide smile (grin) */}
+          <mesh ref={mouthO} geometry={mouthOGeo} material={mouthMat} position={[0, 0.968, 0.118]} visible={false} />
+          <mesh ref={smile} geometry={smileGeo} material={mouthMat} position={[0, 0.992, 0.12]} rotation={[0, 0, Math.PI]} visible={false} />
+          <mesh ref={frown} geometry={frownGeo} material={mouthMat} position={[0, 0.956, 0.12]} visible={false} />
         </group>
       </group>
     </group>
@@ -604,7 +704,7 @@ function oppFrame(k: number, n: number): { pos: THREE.Vector3; rotY: number } {
   return { pos: new THREE.Vector3(x, FAN_Y, z), rotY: Math.atan2(-x, -z) };
 }
 
-function Opponent({ p, k, n, current, shown }: { p: farbblitz.ViewPlayer; k: number; n: number; current: boolean; /** cards in hand so far (flying cards not yet) */ shown: number }) {
+function Opponent({ p, k, n, current, shown, mood }: { p: farbblitz.ViewPlayer; k: number; n: number; current: boolean; /** cards in hand so far (flying cards not yet) */ shown: number; mood?: Mood }) {
   const { nodes } = useGLTF(modelUrl) as unknown as Model;
   // with a figure the hands come without forearm and cuff: its sleeves end at the wrist
   const { nodes: hn } = useGLTF(FIGURES ? handsUrl : modelUrl) as unknown as Model;
@@ -637,7 +737,7 @@ function Opponent({ p, k, n, current, shown }: { p: farbblitz.ViewPlayer; k: num
   };
   return (
     <group ref={outer} position={pos} rotation={[0, rotY, 0]}>
-      {FIGURES && !p.out && <Figure k={k} color={p.color} />}
+      {FIGURES && !p.out && <Figure k={k} color={p.color} mood={mood} />}
       {FIGURES && !p.out && <Arms outer={outer} wrists={[wristR, wristL]} color={p.color} />}
       <group ref={bob}>
         {/* leaned back towards the holder (local -z), backs towards the table */}
@@ -681,7 +781,8 @@ function Opponent({ p, k, n, current, shown }: { p: farbblitz.ViewPlayer; k: num
           )}
         </group>
       </group>
-      <Html position={[0, 0.2, 0]} center zIndexRange={[20, 0]} portal={overlayHost} calculatePosition={plateOnScreen}>
+      {/* with a figure the plate floats above its head, so the face (and its reactions) stay visible */}
+      <Html position={[0, FIGURES ? 0.44 : 0.2, 0]} center zIndexRange={[20, 0]} portal={overlayHost} calculatePosition={plateOnScreen}>
         <div
           className="fb-plate"
           data-current={current || undefined}
@@ -691,8 +792,8 @@ function Opponent({ p, k, n, current, shown }: { p: farbblitz.ViewPlayer; k: num
         >
           <span className="fb-plate__dot" />
           <span className="fb-plate__name">{p.name}</span>
-          <span className="fb-plate__count">{p.out ? 'Raus' : Math.max(0, shown)}</span>
-          {p.called && p.count <= 2 && <span className="fb-plate__tag">Farbblitz!</span>}
+          {p.out && <span className="fb-plate__tag">Raus</span>}
+          {p.called && p.count === 1 && <span className="fb-plate__tag">Farbblitz!</span>}
           {p.exposed && <span className="fb-plate__tag fb-plate__tag--warn">1 Karte!</span>}
         </div>
       </Html>
@@ -1082,6 +1183,8 @@ interface Flight {
   toS?: number;
   /** card id to un-hide on the discard pile when it lands */
   reveal?: number;
+  /** it rolls a little on the way and settles with a small hop */
+  bounce?: boolean;
 }
 
 function FlyingCard({ f, now }: { f: Flight; now: () => number }) {
@@ -1091,19 +1194,28 @@ function FlyingCard({ f, now }: { f: Flight; now: () => number }) {
     if (!o) return;
     const t = THREE.MathUtils.clamp((now() - f.start) / f.dur, 0, 1);
     o.visible = now() >= f.start;
-    o.visible = o.visible && t < 1;
+    // a discard stays until the card on the pile has taken over, so nothing blinks
+    o.visible = o.visible && now() < f.start + f.dur + (f.reveal === undefined ? 0 : 120);
     const live = f.target?.();
     if (live) {
       f.to.copy(live.pos);
       f.toQ.copy(live.quat);
     }
     // smooth start and soft landing
-    const e = 0.5 - Math.cos(Math.PI * t) / 2;
-    const e2 = 1 - Math.pow(1 - t, 3);
+    const bounce = f.bounce && !calm();
+    // with a bounce the card arrives early and uses the rest of the time to hop once
+    const go = bounce ? Math.min(1, t / 0.85) : t;
+    const hop = bounce && t > 0.85 && t < 1 ? Math.sin((Math.PI * (t - 0.85)) / 0.15) : 0;
+    const e = 0.5 - Math.cos(Math.PI * go) / 2;
+    const e2 = 1 - Math.pow(1 - go, 3);
     o.position.lerpVectors(f.from, f.to, e);
-    o.position.y += Math.sin(Math.PI * t) * 0.1;
+    o.position.y += Math.sin(Math.PI * go) * 0.1 + hop * 0.005;
     o.quaternion.slerpQuaternions(f.fromQ, f.toQ, e2 * 0.6 + e * 0.4);
-    o.scale.setScalar(THREE.MathUtils.lerp(f.fromS ?? 1, f.toS ?? 1, e));
+    if (bounce) o.rotateZ(Math.sin(Math.PI * go) * 0.18);
+    const size = THREE.MathUtils.lerp(f.fromS ?? 1, f.toS ?? 1, e);
+    o.scale.setScalar(size * (1 + hop * 0.02));
+    // while it is still tilted near the pile, its lower edge stays above it
+    if (bounce && go > 0.5) o.position.y = Math.max(o.position.y, f.to.y + 0.0004 + (CARD_H / 2) * size * Math.sin(Math.min(o.quaternion.angleTo(f.toQ), Math.PI / 2)));
   });
   return (
     <group ref={g} visible={false}>
@@ -1122,6 +1234,8 @@ interface Badge {
   icon: BadgeIcon;
 }
 
+/** "your turn" is only a quick flash: the glow around my hand keeps saying it */
+const TURN_BADGE_MS = 1200;
 /** how long a badge stays (matches the fb-badge animations in styles.css) */
 const BADGE_MS = 1900;
 
@@ -1218,15 +1332,18 @@ function badgeFor(e: GameEvent, game: View, name: (id: string) => string): Omit<
   if (e.type === 'roulette') return { icon: 'wild', text: `${COLOR_LABEL[e.color]}!`, color: CARD_HEX[e.color], sub: `${name(e.player)} zieht bis ${COLOR_LABEL[e.color]}` };
   if (e.type === 'out') return { icon: 'caught', text: 'Raus!', color: '#ff5a4e', sub: `${name(e.player)} · ${e.count} Karten` };
   if (e.type === 'caught') return { icon: 'caught', text: 'Erwischt!', color: '#ff5a4e', sub: `${name(e.player)} zieht 2` };
-  if (e.type === 'called') return { icon: 'call', text: 'Farbblitz!', color: '#f2b51d', sub: name(e.player) };
+  // only the last card is announced (a call at two cards stays quiet until the player is really down to one)
+  if (e.type === 'lastCard') return { icon: 'call', text: 'Farbblitz!', color: '#f2b51d', sub: name(e.player) };
   return null;
 }
 
 function Indicator({ badge }: { badge: Badge | null }) {
   if (!badge) return null;
+  const turn = badge.icon === 'turn';
   return (
     <Html position={[0, 0.98, 0]} center zIndexRange={[30, 0]} style={{ pointerEvents: 'none' }} portal={overlayHost}>
-      <div key={badge.key} className="fb-badge" style={{ ['--bc' as string]: badge.color, ['--bms' as string]: `${BADGE_MS}ms` }}>
+      <div className={turn ? String.raw`-translate-y-[17vh] [&_.fb-badge\_\_plate]:![font-size:clamp(24px,3.4vw,38px)] [&_.fb-badge\_\_burst]:!hidden [&_.fb-badge\_\_sub]:!text-[13px]` : undefined}>
+      <div key={badge.key} className="fb-badge" style={{ ['--bc' as string]: badge.color, ['--bms' as string]: `${turn ? TURN_BADGE_MS : BADGE_MS}ms` }}>
         <div className="fb-badge__burst">
           {Array.from({ length: 12 }, (_, i) => (
             <i key={i} style={{ ['--a' as string]: `${i * 30 + (i % 2) * 8}deg`, ['--l' as string]: i % 2 ? 0.7 : 1 }} />
@@ -1237,6 +1354,24 @@ function Indicator({ badge }: { badge: Badge | null }) {
           <span className="fb-badge__text">{badge.text}</span>
         </div>
         {badge.sub && <span className="fb-badge__sub">{badge.sub}</span>}
+      </div>
+      </div>
+    </Html>
+  );
+}
+
+/** how many cards are waiting for whoever cannot stack on top: it pops each time it grows */
+function PendingTotal({ n }: { n: number }) {
+  return (
+    <Html position={[DISCARD_POS.x, FELT_Y + 0.12, DISCARD_POS.z]} center zIndexRange={[25, 0]} style={{ pointerEvents: 'none' }} portal={overlayHost}>
+      <div
+        key={n}
+        className="animate-stack-pop motion-reduce:animate-none select-none whitespace-nowrap text-[clamp(44px,6vw,76px)] font-[900] [line-height:1] tabular-nums [color:#ffd23a] [-webkit-text-stroke:6px_#1b1d2e] [paint-order:stroke_fill] [filter:drop-shadow(0_6px_0_rgba(27,_29,_46,_0.55))] data-[harsh]:[color:#ff5a4e]"
+        data-harsh={harshDeck || undefined}
+        role="status"
+        aria-label={`${n} Karten liegen an`}
+      >
+        +{n}
       </div>
     </Html>
   );
@@ -1276,6 +1411,8 @@ export function FbBoardPreview({ onReady, active = true }: { onReady?: () => voi
   return (
     <Canvas frameloop="never" shadows dpr={[1, 1.5]} camera={{ fov: 50, near: 0.05, far: 30, position: [0, 1.45, 1.25] }} gl={{ antialias: true }} style={{ width: '100%', height: '100%', pointerEvents: 'none' }}>
       <color attach="background" args={['#1c1411']} />
+      <Exposure value={0.78} />
+      <AdaptiveQuality />
       <OrbitControls target={[0, 0.72, 0]} enableZoom={false} enablePan={false} enableRotate={false} autoRotate autoRotateSpeed={0.35} />
       <Lights />
       <Suspense fallback={null}>
@@ -1327,6 +1464,9 @@ function Content({ game, events, eventsSeq, myId, playable, onPlay, onDraw, canD
   /** cards still flying to each player (their fans show them once they land) */
   const [lag, setLag] = useState<Readonly<Record<string, number>>>({});
   const [badge, setBadge] = useState<Badge | null>(null);
+  /** a figure's current reaction (shocked by a +4, grinning on a win or its last card) */
+  const [moods, setMoods] = useState<Record<string, Mood>>({});
+  const moodTimers = useRef<Record<string, ReturnType<typeof setTimeout>>>({});
   /** clock ms the last shuffle started */
   const [shuffleAt, setShuffleAt] = useState(-1e9);
   /** the new pile shows once the gathered discards have arrived */
@@ -1376,15 +1516,28 @@ function Content({ game, events, eventsSeq, myId, playable, onPlay, onDraw, canD
     /** when the last badge queued here has been seen long enough */
     let badgeSeen = 0;
     const showBadge = (b: Omit<Badge, 'key'>, at: number, key: number) => {
-      badgeSeen = at + 1300;
+      const ms = b.icon === 'turn' ? TURN_BADGE_MS : BADGE_MS;
+      badgeSeen = at + Math.min(ms, 1300);
       return later(at, () => {
         setBadge({ ...b, key });
         clearTimeout(badgeTimer.current);
-        badgeTimer.current = setTimeout(() => setBadge(null), BADGE_MS);
+        badgeTimer.current = setTimeout(() => setBadge(null), ms);
       });
     };
+    const react = (player: string, kind: Mood['kind'], at: number, key: number) =>
+      later(at, () => {
+        setMoods((m) => ({ ...m, [player]: { kind, key } }));
+        clearTimeout(moodTimers.current[player]);
+        moodTimers.current[player] = setTimeout(() => setMoods((m) => (m[player]?.key === key ? Object.fromEntries(Object.entries(m).filter(([id]) => id !== player)) : m)), 2300);
+      });
     events.forEach((e, ei) => {
-      const b = badgeFor(e, game, name);
+      // a draw card that leaves a total open shows it over the pile, not as a banner too
+      const b = e.type === 'played' && farbblitz.DRAW_VALUE[e.card.kind] !== undefined && game.pending > 0 ? null : badgeFor(e, game, name);
+      // the moment the card lands: a +4 shocks its victim, a +2 sulks, a block annoys, a catch shocks
+      if (e.type === 'threat') react(e.player, e.amount >= 4 ? 'shock' : 'sad', t - 150, eventsSeq * 100 + ei);
+      else if (e.type === 'skipped') react(e.player, 'angry', t - 150, eventsSeq * 100 + ei);
+      else if (e.type === 'caught') react(e.player, 'shock', t, eventsSeq * 100 + ei);
+      else if (e.type === 'won' || e.type === 'lastCard') react(e.player, 'grin', t, eventsSeq * 100 + ei);
       if (e.type === 'dealt') {
         const A = farbblitz.FB_ANIM;
         // a fresh table: nothing from the last game is still flying
@@ -1496,6 +1649,8 @@ function Content({ game, events, eventsSeq, myId, playable, onPlay, onDraw, canD
         const layer = Math.max(0, game.top.findIndex((c) => c.id === e.card.id));
         const to = discardTarget(e.card.id, layer);
         let from: { pos: THREE.Vector3; quat: THREE.Quaternion };
+        /** my card leaves at the size it was hovered at */
+        let mineS = 1;
         const mine = myCardWorld.get(e.card.id);
         const placed = wildPose && wildPose.id === e.card.id ? wildPose : null;
         wildPose = null;
@@ -1503,11 +1658,13 @@ function Content({ game, events, eventsSeq, myId, playable, onPlay, onDraw, canD
         else if (e.player === myId && mine) {
           const pos = new THREE.Vector3();
           const quat = new THREE.Quaternion();
-          mine.decompose(pos, quat, new THREE.Vector3());
+          const scale = new THREE.Vector3();
+          mine.decompose(pos, quat, scale);
+          mineS = scale.x;
           from = { pos, quat };
         } else from = seatPose(e.player);
         const dur = farbblitz.FB_ANIM.play;
-        add.push({ card: e.card, from: from.pos, fromQ: from.quat, fromS: placed ? placed.s : 1, to: to.pos, toQ: to.quat, toS: PILE_S, start: t, dur, reveal: e.card.id });
+        add.push({ card: e.card, from: from.pos, fromQ: from.quat, fromS: placed ? placed.s : mineS, to: to.pos, toQ: to.quat, toS: PILE_S, start: t, dur, reveal: e.card.id, bounce: true });
         const id = e.card.id;
         setHidden((h) => new Set([...h, id]));
         later(t + dur, () =>
@@ -1557,7 +1714,7 @@ function Content({ game, events, eventsSeq, myId, playable, onPlay, onDraw, canD
     const meP = game.players.find((p) => p.id === myId);
     if (mineNow && !wasMine.current && meP)
       showBadge(
-        { icon: 'turn', text: 'Du bist dran!', color: meP.color, sub: game.pending > 0 ? `+${game.pending}: leg nach oder zieh` : undefined },
+        { icon: 'turn', text: 'Du bist dran!', color: meP.color },
         Math.max(t + 120, badgeSeen),
         eventsSeq * 100 + 99,
       );
@@ -1568,6 +1725,15 @@ function Content({ game, events, eventsSeq, myId, playable, onPlay, onDraw, canD
     // only when new events arrive
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [eventsSeq]);
+
+  /** the pending total as shown: it grows once the card that raised it has landed */
+  const [stack, setStack] = useState(0);
+  useEffect(() => {
+    const wait = game.pending ? Math.max(0, queueEnd.current - nowMs()) : 0;
+    const timer = setTimeout(() => setStack(game.pending), wait);
+    return () => clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [game.pending, eventsSeq]);
 
   const cur = game.players[game.current];
   return (
@@ -1585,7 +1751,7 @@ function Content({ game, events, eventsSeq, myId, playable, onPlay, onDraw, canD
       />
       {game.players.map((p, i) =>
         i === meIdx && p.id === myId ? null : (
-          <Opponent key={p.id} p={p} k={rel(i)} n={n} current={game.phase === 'playing' && i === game.current} shown={p.count - (lag[p.id] ?? 0)} />
+          <Opponent key={p.id} p={p} k={rel(i)} n={n} current={game.phase === 'playing' && i === game.current} shown={p.count - (lag[p.id] ?? 0)} mood={moods[p.id]} />
         ),
       )}
       {me && me.id === myId && <MyHand hand={game.hand} playable={playable} myTurn={myTurn} onPlay={onPlay} color={me.color} arriving={arriving} held={wild?.id ?? null} />}
@@ -1594,6 +1760,7 @@ function Content({ game, events, eventsSeq, myId, playable, onPlay, onDraw, canD
         <FlyingCard key={`${f.start}-${i}`} f={f} now={nowMs} />
       ))}
       <Indicator badge={badge} />
+      {stack > 0 && !wild && game.phase === 'playing' && <PendingTotal n={stack} />}
     </>
   );
 }

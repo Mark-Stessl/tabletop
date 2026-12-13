@@ -1,3 +1,4 @@
+import { FbConfetti } from '../farbblitz/FbConfetti';
 // Drawn-card overlay, turn history and the game-over ranking.
 
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -78,11 +79,11 @@ export function CardOverlay({
     >
       {/* arrives showing its cover (where the 3D card left off), then flips open */}
       <motion.span className="sg-drawn__flip" initial={{ rotateY: 180 }} animate={{ rotateY: 0 }} transition={{ duration: 0.75, delay: 0.12, ease: [0.22, 1, 0.36, 1] }}>
-        <img className="sg-drawn__art" src={art} alt="" draggable={false} />
-        <img className="sg-drawn__art sg-drawn__cover" src={cover} alt="" draggable={false} />
+        <img className="absolute inset-0 w-full h-full rounded-[22px] [backface-visibility:hidden] [box-shadow:0_40px_80px_-24px_rgba(0,_0,_0,_0.8),_0_0_0_1px_rgba(212,_175,_55,_0.35),_0_0_60px_-10px_rgba(243,_210,_122,_0.35)]" src={art} alt="" draggable={false} />
+        <img className="absolute inset-0 w-full h-full rounded-[22px] [backface-visibility:hidden] [box-shadow:0_40px_80px_-24px_rgba(0,_0,_0,_0.8),_0_0_0_1px_rgba(212,_175,_55,_0.35),_0_0_60px_-10px_rgba(243,_210,_122,_0.35)] [transform:rotateY(180deg)]" src={cover} alt="" draggable={false} />
       </motion.span>
-      <span className="sg-drawn__who">{who} diese Karte</span>
-      <span className="sg-drawn__timer" style={{ animationDuration: `${ms}ms` }} data-paused={paused || undefined} />
+      <span className="text-[12px] text-text [text-shadow:0_1px_3px_rgba(0,_0,_0,_0.7)]">{who} diese Karte</span>
+      <span className="absolute left-[0] right-[0] bottom-[0] h-[3px] [background:currentColor] opacity-[0.28] [transform-origin:left] [animation:sg-drawn-timer_linear_forwards] data-[paused]:[animation-play-state:paused]" style={{ animationDuration: `${ms}ms` }} data-paused={paused || undefined} />
     </motion.button>
   );
 }
@@ -97,7 +98,7 @@ export function HistoryList({ game, board, lang }: { game: stadtgold.State; boar
     .filter((x) => x.d);
   if (!items.length) return <p className="muted small sg-empty">Noch ist nichts passiert.</p>;
   return (
-    <ol className="sg-history" aria-label="Verlauf, neueste zuerst">
+    <ol className="sg-history [list-style:none] m-[0] p-[0] text-[13px] [line-height:1.4]" aria-label="Verlauf, neueste zuerst">
       {items.map((x, k) => (
         <li key={`${x.seq}-${k}`} data-divider={x.d!.divider || undefined}>
           {x.d!.text}
@@ -137,6 +138,9 @@ export function SgGameOver({
   const winner = game.winner ?? rows[0]?.id ?? null;
   const title = winner === myId ? 'Du hast gewonnen!' : winner ? `${playerName(game, seats, winner)} gewinnt!` : 'Spiel beendet';
 
+  /** the last place shows first, the winner last */
+  const revealAt = (i: number) => 0.25 + (rows.length - 1 - i) * 0.35;
+
   return (
     <motion.div
       className="overlay"
@@ -148,6 +152,7 @@ export function SgGameOver({
       aria-modal
       aria-labelledby="sg-over-title"
     >
+      <FbConfetti delay={revealAt(0)} />
       <motion.div
         className="panel gameover sg-over"
         initial={{ opacity: 0, y: 16, scale: 0.97 }}
@@ -156,10 +161,10 @@ export function SgGameOver({
         transition={{ duration: 0.25, ease: EASE_OUT }}
       >
         <p className="eyebrow">{ev?.reason === 'timeLimit' ? 'Zeit abgelaufen' : 'Spiel beendet'}</p>
-        <h2 id="sg-over-title" className="gameover__title">
+        <h2 id="sg-over-title" className="[font-family:var(--font-display)] text-[32px] font-[600] [line-height:1.1] [text-wrap:balance] max-[640px]:text-[26px]">
           {title}
         </h2>
-        <ol className="sg-rank">
+        <ol className="sg-rank [list-style:none] m-[8px_0] p-[0] w-full flex flex-col gap-[6px]">
           {rows.map((r, i) => {
             const p = game.players.find((x) => x.id === r.id);
             const seat = seats.find((s) => s.id === r.id);
@@ -169,19 +174,20 @@ export function SgGameOver({
                 style={pcs(p?.color ?? '#888')}
                 data-me={r.id === myId || undefined}
                 data-first={i === 0 || undefined}
-                initial={{ opacity: 0, y: 8 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ ...SPRING, delay: 0.1 + i * 0.05 }}
+                className={i === 0 ? '!py-[14px] text-[18px] [box-shadow:0_0_0_2px_#f7d98a,_0_0_24px_-4px_rgba(247,_217,_138,_0.8)]' : undefined}
+                initial={{ opacity: 0, x: -30, scale: 0.9 }}
+                animate={{ opacity: 1, x: 0, scale: 1 }}
+                transition={{ ...SPRING, delay: revealAt(i) }}
               >
-                <span className="sg-rank__place">{i + 1}.</span>
+                <span className="w-[22px] [font-family:var(--font-display)] font-[700] text-muted">{i + 1}.</span>
                 <TokenIcon token={seat?.token ?? null} color={p?.color ?? '#888'} size={28} />
-                <span className="sg-rank__name truncate">{p?.name ?? '?'}</span>
-                <span className="sg-rank__worth">{r.worth === null ? 'bankrott' : money(r.worth)}</span>
+                <span className="sg-rank__name truncate [flex:1] font-[600]">{p?.name ?? '?'}</span>
+                <span className="[font-variant-numeric:tabular-nums] font-[600] text-muted">{r.worth === null ? 'bankrott' : money(r.worth)}</span>
               </motion.li>
             );
           })}
         </ol>
-        <div className="gameover__actions">
+        <div className="w-full flex flex-col gap-[6px] mt-[14px]">
           {isHost && (
             <button className="btn btn--primary btn--lg sg-btn-gold" onClick={onAgain}>
               Nochmal spielen

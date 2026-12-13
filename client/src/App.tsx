@@ -26,6 +26,24 @@ import { EASE_OUT, ERROR_TEXT, ERROR_TOAST_MS, Spinner, TOAST_MS } from './ui/co
 /** errors that mean "this room can't be joined" — drop the stale invite / code */
 const JOIN_ERRORS = new Set(['ROOM_NOT_FOUND', 'ROOM_FULL', 'ALREADY_STARTED', 'ROOM_CLOSED', 'HOST_GONE']);
 
+/**
+ * The host badge (and its hover field) is built like each game's own buttons (by the screen name's first
+ * letters): --tip-bg/--tip-ink/--tip-line/--host-bw/--lip the button, --glow its halo, --coin/--coin-ink
+ * the crown, --tip-head the hover headline.
+ */
+const ACCENT: Record<string, string> = {
+  // cream buttons in a wooden rim, the board's red
+  me: '[--tip-bg:#fffaf0] [--tip-ink:#3a2614] [--tip-line:#8a5a32] [--host-bw:3px] [--lip:0_3px_0_#5e3b1e] [--glow:217_71_59] [--coin:#d9473b] [--coin-ink:#fff8ec] [--tip-head:#b8362c]',
+  // the navy and gold of the town's buttons
+  sg: '[--tip-bg:linear-gradient(180deg,_#1d2c4d,_#131d36)] [--tip-ink:#fff8ec] [--tip-line:#e0ae3a] [--lip:0_8px_18px_-10px_#000] [--glow:247_217_138] [--coin:#e0ae3a] [--coin-ink:#2a1c00] [--tip-head:#f7d98a]',
+  // the felt buttons of the table (Gnadenlos: fbLook.ts)
+  fb: '[--tip-bg:radial-gradient(120%_140%_at_50%_0%,_#1f6a47,_#0e3624_80%)] [--tip-ink:#fff8ec] [--tip-line:#5a3a22] [--host-bw:3px] [--lip:0_4px_0_#3c2716] [--glow:255_210_58] [--coin:#ffd23a] [--coin-ink:#1b1d2e] [--tip-head:#ffd23a]',
+  // light wood with a bark rim, the leaf green of the go button
+  hp: '[--tip-bg:linear-gradient(180deg,_#f7d9a6,_#eab676)] [--tip-ink:#4a2611] [--tip-line:#6e3517] [--lip:0_3px_0_#4f260f] [--glow:126_196_98] [--coin:#4f8f42] [--coin-ink:#fffaf0] [--tip-head:#2f6a27]',
+  // the night glass of the table with old gold
+  or: '[--tip-bg:rgba(22,_28,_68,_0.88)] [--tip-ink:#dfe7ff] [--tip-line:rgba(191,_210,_255,_0.3)] [--host-bw:1px] [--lip:0_8px_20px_-12px_#000] [--glow:233_199_123] [--coin:#e9c77b] [--coin-ink:#1b1405] [--tip-head:#e9c77b]',
+};
+
 const screenMotion = {
   initial: { opacity: 0, y: 8, filter: 'blur(4px)' },
   animate: { opacity: 1, y: 0, filter: 'blur(0px)' },
@@ -122,9 +140,9 @@ export function App() {
 
   return (
     <MotionConfig reducedMotion="user">
-      <div className="app" data-screen={screen}>
-        <div className="backdrop" data-visible={showBackdrop || undefined} data-3d={board3d || undefined} aria-hidden>
-          <div className="backdrop__board">
+      <div className={`app relative min-h-[100dvh] [isolation:isolate] ${ACCENT[screen.slice(0, 2)] ?? ACCENT.me}`} data-screen={screen}>
+        <div className="backdrop fixed inset-0 z-[0] opacity-[0] [transition:opacity_400ms_var(--ease-out)] pointer-events-none data-[visible]:opacity-[1]" data-visible={showBackdrop || undefined} data-3d={board3d || undefined} aria-hidden>
+          <div className="backdrop__board absolute [inset:-4%] [filter:blur(6px)_brightness(0.72)_saturate(0.9)] [transform:scale(1.04)]">
             {showBackdrop && <BackdropBoard kind={kind} />}
             {showBackdrop &&
               idle &&
@@ -139,15 +157,15 @@ export function App() {
                 />
               ))}
           </div>
-          <div className="backdrop__veil" />
+          <div className="backdrop__veil absolute inset-0 [background:radial-gradient(60%_45%_at_50%_8%,_rgba(255,_190,_120,_0.12),_transparent_70%),_radial-gradient(140%_100%_at_50%_40%,_transparent_35%,_rgba(10,_7,_5,_0.85)_100%),_linear-gradient(180deg,_rgba(18,_13,_10,_0.15),_rgba(18,_13,_10,_0.6))] after:content-[''] after:absolute after:inset-0 after:opacity-[0.06] after:[mix-blend-mode:overlay] after:[background-image:url('data:image/svg+xml,%3Csvg_xmlns='http://www.w3.org/2000/svg'_width='160'_height='160'%3E%3Cfilter_id='n'%3E%3CfeTurbulence_type='fractalNoise'_baseFrequency='.9'_numOctaves='2'_stitchTiles='stitch'/%3E%3C/filter%3E%3Crect_width='100%25'_height='100%25'_filter='url(%23n)'/%3E%3C/svg%3E')]" />
         </div>
 
         {romanLanding && !desk && <div aria-hidden className="pn-landing-art"/>}
         <AnimatePresence mode="wait">
           {screen === 'restoring' && (
             <motion.div key="restoring" className="screen center" {...screenMotion}>
-              <div className="restoring">
-                <span className="restoring__line">
+              <div className="flex flex-col items-center gap-[14px] text-muted">
+                <span className="inline-flex items-center gap-[10px]">
                   <Spinner /> Verbinde mit deinem Raum…
                 </span>
                 <button className="btn btn--ghost btn--sm" onClick={r.leave}>

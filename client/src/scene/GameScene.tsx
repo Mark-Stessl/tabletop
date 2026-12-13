@@ -10,6 +10,8 @@ import { SceneAnimator } from './animator';
 import { VIEW_AZIMUTH } from './layout';
 import { AnimatorDriver, CameraRig, Stage } from './Stage';
 import { TopDownRig } from './topDown';
+import { AdaptiveQuality } from './AdaptiveQuality';
+import { Exposure } from './Exposure';
 import { Piece } from './Piece';
 import { Dice } from './Dice';
 import { SceneReady } from './SceneReady';
@@ -154,6 +156,8 @@ function SceneContent({
         subscribeDicePose={subscribeDicePose}
       />
       <CameraRig azimuth={azimuth} />
+      <Exposure value={0.85} />
+      <AdaptiveQuality />
       <TopDownRig />
     </>
   );

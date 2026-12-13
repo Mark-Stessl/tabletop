@@ -24,7 +24,8 @@
 // Who may do what, and when
 //  * roll / payJailFine / useJailCard / buy / declineBuy / endTurn / build / sellBuilding / mortgage /
 //    unmortgage / payDebt / declareBankruptcy: the current player only.
-//  * build, unmortgage: phases awaitRoll, awaitEndTurn, jailDecision. sellBuilding, mortgage: those plus raiseFunds.
+//  * build, unmortgage: phases awaitRoll, awaitEndTurn, jailDecision. sellBuilding: those plus raiseFunds.
+//    mortgage: raiseFunds only (to pay a debt).
 //    (Not while buying/auctioning; "mid-resolution" is closed to management.)
 //  * auctionProperty: the current player, phases awaitRoll / awaitEndTurn / jailDecision / raiseFunds.
 //  * Auction: any participating player, any time (bid / passAuction).
@@ -69,6 +70,7 @@ import { getBoard } from './boards';
 import { isOwnable, type Board, type Card, type DeckId, type OwnableSpace, type PropertySpace } from './board';
 import { mergeSettings, type SettingsInput } from './settings';
 import { rollDice, createRng, type Rng } from './rng';
+import { SNACKS } from './snacks';
 import {
   BANK,
   POT,
@@ -624,10 +626,26 @@ function land(c: Ctx, p: PlayerState, nearest?: 'station' | 'utility'): void {
         transfer(c, POT, p.id, amount, 'pot');
         c.ev.push({ type: 'potCollected', player: p.id, amount });
       }
-      return;
+      return sausageStand(c, p);
     default:
       return;
   }
+}
+
+/** The rest stop's little surprise. Others only give what they have; my own costs can leave a debt. */
+function sausageStand(c: Ctx, p: PlayerState): void {
+  const s = c.s;
+  const snack = SNACKS[c.rng.int(0, SNACKS.length - 1)]!;
+  c.ev.push({ type: 'snack', player: p.id, snack: snack.id });
+  const others = s.players.filter((o) => o.id !== p.id && !o.eliminated);
+  if (snack.kind === 'gain') transfer(c, BANK, p.id, snack.amount, 'card');
+  else if (snack.kind === 'fromAll') {
+    for (const o of others) {
+      const amount = Math.min(snack.amount, o.cash);
+      if (amount > 0) transfer(c, o.id, p.id, amount, 'card');
+    }
+  } else if (snack.kind === 'pay') charge(c, p, [{ to: feeTarget(s), amount: snack.amount }], 'card');
+  else charge(c, p, others.map((o) => ({ to: o.id, amount: snack.amount })), 'card');
 }
 
 // ============================================================================
@@ -1001,7 +1019,8 @@ function sellLevels(c: Ctx, pid: string, sp: PropertySpace, levels: number): voi
 
 function doMortgage(c: Ctx, pid: string, space: number): void {
   const s = c.s;
-  requireCurrent(c, pid, [...MANAGE_PHASES, 'raiseFunds']);
+  // only to raise money that is owed, never just for spending
+  requireCurrent(c, pid, ['raiseFunds']);
   const sp = ownedProperty(c, pid, space) as OwnableSpace;
   if (s.mortgaged[space]) fail('notAllowed', 'Already mortgaged');
   if (sp.kind === 'property' && groupSpaces(c.board, sp.group).some((g) => s.buildings[g.index]! > 0))

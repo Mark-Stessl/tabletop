@@ -3,7 +3,7 @@
 
 import { HP_SEAT_COLORS, type HpSeat } from '../protocol';
 import { lobbyState } from './mensch';
-import { HP_MAX_PLAYERS, HP_MIN_PLAYERS, animTime, applyAction, botAction, createGame, isError, viewFor, type Action, type GameEvent, type State } from '../hoppel';
+import { HP_MAX_PLAYERS, HP_MIN_PLAYERS, animTime, applyAction, botAction, createGame, isError, rollForStart, viewFor, type Action, type GameEvent, type State } from '../hoppel';
 import type { Rng } from '../stadtgold/rng';
 import type { GameState } from '../mensch/types';
 import { DELAYS, RequestError, cryptoRng, isObject, type GameModule, type Host, type RoomBase, type RoomSnapshot, type TimerHandle } from './shared';
@@ -196,12 +196,15 @@ export class HoppelModule implements GameModule<HpRoom> {
     if (room.match && room.match.phase !== 'gameOver') throw new RequestError('ALREADY_STARTED', 'Das Spiel läuft schon.');
     if (room.seats.length < HP_MIN_PLAYERS) throw new RequestError('BAD_REQUEST', `Mindestens ${HP_MIN_PLAYERS} Spieler nötig.`);
     this.clearTimer(room);
-    const game = createGame(
-      room.seats.map((s) => ({ id: s.id, name: s.name, color: s.color })),
+    const { state: game, event } = rollForStart(
+      createGame(
+        room.seats.map((s) => ({ id: s.id, name: s.name, color: s.color })),
+        room.rng,
+      ),
       room.rng,
     );
     room.busyUntil = 0;
-    this.commitResult(room, game, [{ type: 'started', players: game.players.map((p) => p.id) }]);
+    this.commitResult(room, game, [{ type: 'started', players: game.players.map((p) => p.id) }, event]);
   }
 
   private addBot(room: HpRoom, playerId: string): void {
