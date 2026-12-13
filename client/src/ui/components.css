@@ -682,12 +682,12 @@
       cursor-default
       [filter:drop-shadow(0_10px_14px_rgba(0,_0,_0,_0.55))]
       data-[playable]:cursor-pointer
-      w-[112px]
-      h-[157px]
-      m-[0_-16px]
-      max-[760px]:w-[80px]
-      max-[760px]:h-[112px]
-      max-[760px]:m-[0_-13px];
+      w-[146px]
+      h-[204px]
+      [margin:0_min(-22px,_calc((min(1100px,_100vw_-_24px)_-_var(--n)_*_146px)_/_(2_*_var(--n))))]
+      max-[760px]:w-[92px]
+      max-[760px]:h-[129px]
+      max-[760px]:[margin:0_min(-15px,_calc((100vw_-_24px_-_var(--n)_*_92px)_/_(2_*_var(--n))))];
   }
 
   .or-banner {
