@@ -15,6 +15,7 @@ import { GameLoading, SceneBoundary, useSceneReady } from '../LazyScene';
 import { useOrTable } from './useOrTable';
 import { OrCard, OrCardBack, cardLabel } from './OrCard';
 import { OrTurnPlaque } from './OrTurnPlaque';
+import { FbConfetti } from '../farbblitz/FbConfetti';
 import { OrakelOrb, SIGN_COLOR, SignIcon, SUIT_COLOR, SUIT_LABEL, SuitIcon, type OrSuit } from './OrIcons';
 
 type View = orakel.View;
@@ -138,6 +139,8 @@ export function OrGame({ or, error, myId, isHost, hostTab, onAction, onAgain, on
   }, [hand]);
 
   const standings = [...v.players].sort((a, b) => b.score - a.score);
+  /** places are uncovered from the last to the first */
+  const revealAt = (i: number) => 0.45 + (standings.length - 1 - i) * 0.4;
   const dealerP = v.phase === 'gameOver' ? null : v.players[v.dealer];
 
   return (
@@ -478,7 +481,7 @@ export function OrGame({ or, error, myId, isHost, hostTab, onAction, onAgain, on
               <h2 className="or-over__title">{v.winners.includes(myId ?? '') ? (v.winners.length > 1 ? 'Geteilter Sieg!' : 'Du gewinnst!') : `${standings[0]?.name} gewinnt`}</h2>
               <ol className="or-over__list [list-style:none] w-full m-[0] p-[0] grid gap-[4px]">
                 {standings.map((p, i) => (
-                  <li key={p.id} style={{ ['--sc' as string]: SIGN_COLOR[p.sign] }} data-win={v.winners.includes(p.id) || undefined}>
+                  <motion.li key={p.id} initial={{ opacity: 0, x: -18, scale: 0.94 }} animate={{ opacity: 1, x: 0, scale: 1 }} transition={{ delay: revealAt(i), type: 'spring', duration: 0.6, bounce: 0.35 }} style={{ ['--sc' as string]: SIGN_COLOR[p.sign] }} data-win={v.winners.includes(p.id) || undefined}>
                     <span className="w-[18px] [color:rgba(191,_210,_255,_0.6)]">{i + 1}.</span>
                     <span className="or-score__sign [flex:none] grid [place-items:center] w-[26px] h-[26px] p-[4px] rounded-[50%] [background:rgba(6,_10,_28,_0.8)] [box-shadow:0_0_0_1px_var(--sc)] max-[760px]:w-[20px] max-[760px]:h-[20px] max-[760px]:p-[3px]">
                       <SignIcon sign={p.sign} />
@@ -486,7 +489,7 @@ export function OrGame({ or, error, myId, isHost, hostTab, onAction, onAgain, on
                     <span className="truncate">{p.id === myId ? 'Du' : p.name}</span>
                     {v.winners.includes(p.id) && <CrownIcon size={13} />}
                     <b>{p.score}</b>
-                  </li>
+                  </motion.li>
                 ))}
               </ol>
               <div className="flex flex-wrap justify-center items-center gap-[10px]">
@@ -502,6 +505,7 @@ export function OrGame({ or, error, myId, isHost, hostTab, onAction, onAgain, on
                 </button>
               </div>
             </motion.div>
+            <FbConfetti delay={revealAt(0) + 0.25} />
           </motion.div>
         )}
       </AnimatePresence>
