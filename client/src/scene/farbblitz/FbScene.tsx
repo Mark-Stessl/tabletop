@@ -10,6 +10,7 @@ import { AdaptiveQuality } from '../AdaptiveQuality';
 import { Exposure } from '../Exposure';
 import { PreviewWarmup, SceneReady } from '../SceneReady';
 import { Suspense, useEffect, useMemo, useRef, useState } from 'react';
+import NumberFlow from '@number-flow/react';
 import * as THREE from 'three';
 import { Canvas, useFrame, useThree, type ThreeEvent } from '@react-three/fiber';
 import { Html, OrbitControls, useGLTF } from '@react-three/drei';
@@ -316,7 +317,7 @@ function MyCard({
     o.visible = !waiting;
     if (waiting) start.current = true;
     locked.current = state.clock.elapsedTime * 1000 < lockedUntil;
-    const lift = (hover && playable && !locked.current ? 0.028 : 0) + (playable && myTurn ? 0.008 : 0);
+    const lift = (hover && playable && !locked.current ? 0.024 : 0) + (playable && myTurn ? 0.022 : 0);
     const r = MY_R + lift;
     const tx = -Math.sin(angle) * r;
     const ty = Math.cos(angle) * r - MY_R;
@@ -735,7 +736,7 @@ function Opponent({ p, k, n, current, shown, mood }: { p: farbblitz.ViewPlayer; 
         >
           <span className="fb-plate__dot" />
           <span className="fb-plate__name">{p.name}</span>
-          <span className="fb-plate__count">{p.out ? 'Raus' : Math.max(0, shown)}</span>
+          <span className="fb-plate__count">{p.out ? 'Raus' : <NumberFlow value={Math.max(0, shown)} />}</span>
           {p.called && p.count === 1 && <span className="fb-plate__tag">Farbblitz!</span>}
           {p.exposed && <span className="fb-plate__tag fb-plate__tag--warn">1 Karte!</span>}
         </div>
@@ -1166,6 +1167,8 @@ interface Badge {
   icon: BadgeIcon;
 }
 
+/** "your turn" is only a quick flash: the glow around my hand keeps saying it */
+const TURN_BADGE_MS = 1200;
 /** how long a badge stays (matches the fb-badge animations in styles.css) */
 const BADGE_MS = 1900;
 
@@ -1269,9 +1272,11 @@ function badgeFor(e: GameEvent, game: View, name: (id: string) => string): Omit<
 
 function Indicator({ badge }: { badge: Badge | null }) {
   if (!badge) return null;
+  const turn = badge.icon === 'turn';
   return (
     <Html position={[0, 0.98, 0]} center zIndexRange={[30, 0]} style={{ pointerEvents: 'none' }} portal={overlayHost}>
-      <div key={badge.key} className="fb-badge" style={{ ['--bc' as string]: badge.color, ['--bms' as string]: `${BADGE_MS}ms` }}>
+      <div className={turn ? String.raw`-translate-y-[17vh] [&_.fb-badge\_\_plate]:![font-size:clamp(24px,3.4vw,38px)] [&_.fb-badge\_\_burst]:!hidden [&_.fb-badge\_\_sub]:!text-[13px]` : undefined}>
+      <div key={badge.key} className="fb-badge" style={{ ['--bc' as string]: badge.color, ['--bms' as string]: `${turn ? TURN_BADGE_MS : BADGE_MS}ms` }}>
         <div className="fb-badge__burst">
           {Array.from({ length: 12 }, (_, i) => (
             <i key={i} style={{ ['--a' as string]: `${i * 30 + (i % 2) * 8}deg`, ['--l' as string]: i % 2 ? 0.7 : 1 }} />
@@ -1282,6 +1287,7 @@ function Indicator({ badge }: { badge: Badge | null }) {
           <span className="fb-badge__text">{badge.text}</span>
         </div>
         {badge.sub && <span className="fb-badge__sub">{badge.sub}</span>}
+      </div>
       </div>
     </Html>
   );
@@ -1426,11 +1432,12 @@ function Content({ game, events, eventsSeq, myId, playable, onPlay, onDraw, canD
     /** when the last badge queued here has been seen long enough */
     let badgeSeen = 0;
     const showBadge = (b: Omit<Badge, 'key'>, at: number, key: number) => {
-      badgeSeen = at + 1300;
+      const ms = b.icon === 'turn' ? TURN_BADGE_MS : BADGE_MS;
+      badgeSeen = at + Math.min(ms, 1300);
       return later(at, () => {
         setBadge({ ...b, key });
         clearTimeout(badgeTimer.current);
-        badgeTimer.current = setTimeout(() => setBadge(null), BADGE_MS);
+        badgeTimer.current = setTimeout(() => setBadge(null), ms);
       });
     };
     const react = (player: string, kind: Mood['kind'], at: number, key: number) =>

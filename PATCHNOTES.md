@@ -1,5 +1,7 @@
 # Patch notes
 
+- `v1.42.0` · 2026-12-13 · Farbblitz im Spiel: "Du bist dran!" ist kleiner und kürzer, dafür glüht der Bildschirmrand, solange du dran bist, und spielbare Karten stehen höher; Buttons im Gelb (Gnadenlos: Rot) der Lobby; Kartenzahlen rollen; Endbildschirm deckt die Plätze nacheinander auf, mit Konfetti
+
 - `v1.41.4` · 2026-12-13 · Mensch-Lobby: Link-Knopf zeigt nach dem Kopieren ein Häkchen, "Spiel starten" glänzt, sobald es losgehen kann, "+ Bot", "Einladungslink kopieren" und das X (oben rechts am Platz) im Rot des Start-Knopfs, die Zeile "x von 4 Plätzen besetzt" ist weg; in Mensch, Farbblitz und Hoppelstumpf sitzen der Online-Punkt und das X jetzt oben rechts in der Platzkarte
 
 - `v1.41.3` · 2026-12-13 · Orakel-Lobby: "Einladen" zeigt nach dem Kopieren ein Häkchen, die Spielerzahl rollt beim Beitreten, "Karten mischen" glänzt, sobald es losgehen kann, das X zum Entfernen ist golden und immer sichtbar
