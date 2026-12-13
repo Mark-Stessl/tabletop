@@ -22,6 +22,17 @@ const DENOMS = [
 
 const DECISION_PHASES = new Set(['awaitBuyDecision', 'raiseFunds', 'jailDecision', 'auction']);
 
+/** a die showing five */
+function DieFace() {
+  return (
+    <svg viewBox="0 0 24 24" width="28" height="28" fill="currentColor" aria-hidden>
+      {[[6, 6], [18, 6], [12, 12], [6, 18], [18, 18]].map(([x, y]) => (
+        <circle key={`${x}-${y}`} cx={x} cy={y} r="2.4" />
+      ))}
+    </svg>
+  );
+}
+
 export function HandPanel({ ctx, onClose }: { ctx: SgCtx; onClose: () => void }) {
   const { game, myId, me } = ctx;
   const [sel, setSel] = useState<number | null>(null);
@@ -66,15 +77,37 @@ export function HandPanel({ ctx, onClose }: { ctx: SgCtx; onClose: () => void })
         <AnimatePresence>
           {(rollDue || decision) && (
             <motion.div
-              className="sg-hand__notice"
+              className="sg-hand__notice relative !gap-[14px] !p-[12px_14px] !rounded-[18px] ![border:2px_solid_#e0ae3a] ![background:linear-gradient(180deg,_#22345a,_#13203a)] [box-shadow:inset_0_0_0_3px_#13203a,_inset_0_0_0_4px_rgba(247,_217,_138,_0.3),_0_4px_0_#0b1426]"
               initial={{ opacity: 0, height: 0 }}
               animate={{ opacity: 1, height: 'auto' }}
               exit={{ opacity: 0, height: 0 }}
             >
-              <strong className="[color:var(--gold-hi,_#f7d98a)]">{rollDue ? 'Du bist dran!' : 'Eine Entscheidung wartet auf dich'}</strong>
-              <span>{rollDue ? 'Schau in Ruhe fertig – gewürfelt wird, sobald du die Hand schließt.' : 'Schließe die Hand, um zur Aktion zu gehen.'}</span>
-              <button type="button" className="btn btn--sm btn--primary" onClick={onClose}>
+              {/* the same art-deco fan as the turn sign */}
+              <i className="pointer-events-none absolute inset-0 opacity-[0.18] [background:repeating-conic-gradient(from_0deg_at_0%_100%,_rgba(247,_217,_138,_0.7)_0_1.5deg,_transparent_1.5deg_9deg)] [mask-image:linear-gradient(90deg,_#000,_transparent_45%)]" aria-hidden />
+              <motion.i
+                className="relative grid [place-items:center] flex-none size-[46px] rounded-[13px] [color:#13203a] [background:linear-gradient(160deg,_#fff8ec,_#f1dfae)] [box-shadow:0_0_0_2px_#e0ae3a,_0_4px_0_#8a5d00]"
+                animate={{ rotate: [-6, -6, 10, -12, -6] }}
+                transition={{ duration: 2.6, times: [0, 0.7, 0.8, 0.9, 1], repeat: Infinity, ease: 'easeInOut' }}
+                aria-hidden
+              >
+                {rollDue ? <DieFace /> : <b className="not-italic text-[26px] font-[800] leading-[1]">!</b>}
+              </motion.i>
+              <div className="relative flex-[1_1_200px] grid gap-[2px]">
+                <strong className="[font-family:var(--font-display)] text-[21px] [line-height:1.15] [color:#f7d98a]">{rollDue ? 'Du bist dran!' : 'Eine Entscheidung wartet auf dich'}</strong>
+                <span className="text-[13px] [color:rgba(255,_248,_236,_0.72)]">{rollDue ? 'Schau in Ruhe fertig – gewürfelt wird, sobald du die Hand schließt.' : 'Schließe die Hand, um zur Aktion zu gehen.'}</span>
+              </div>
+              <button
+                type="button"
+                className="group relative overflow-hidden flex items-center gap-[12px] min-h-[52px] p-[0_10px_0_24px] [border:0] rounded-full cursor-pointer [font-family:var(--font-display)] text-[17px] font-[700] [color:#2a1c00] [background:linear-gradient(180deg,_#f7d98a,_#e0ae3a_55%,_#c98f1c)] [box-shadow:inset_0_1px_0_rgba(255,_255,_255,_0.6),_0_5px_0_#8a5d00,_0_14px_26px_-10px_rgba(224,_174,_58,_0.8)] [transition:transform_160ms_cubic-bezier(0.23,_1,_0.32,_1),_box-shadow_160ms,_filter_160ms] hover:[transform:translateY(-1px)] hover:[filter:brightness(1.06)] active:[transform:translateY(3px)] active:[box-shadow:inset_0_1px_0_rgba(255,_255,_255,_0.6),_0_2px_0_#8a5d00]"
+                onClick={onClose}
+              >
                 {rollDue ? 'Hand schließen & würfeln' : 'Zur Aktion'}
+                <i className="grid [place-items:center] size-[34px] rounded-full [background:#13203a] [color:#f7d98a]" aria-hidden>
+                  <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" className="[transition:translate_200ms_cubic-bezier(0.23,_1,_0.32,_1)] group-hover:[translate:3px_0]">
+                    <path d="M5 12h14M13 6l6 6-6 6" />
+                  </svg>
+                </i>
+                <span className="pointer-events-none absolute inset-y-[0] left-[0] w-[18%] animate-shine [background:linear-gradient(90deg,_transparent,_rgba(255,_255,_255,_0.55),_transparent)] motion-reduce:hidden" aria-hidden />
               </button>
             </motion.div>
           )}

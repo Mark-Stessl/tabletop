@@ -1409,11 +1409,6 @@
   letter-spacing: 0.08em;
   text-transform: uppercase;
 }
-.sg-hand__notice span {
-  flex: 1 1 220px;
-  color: var(--muted);
-  font-size: 0.9rem;
-}
 .sg-hand__denoms li {
   display: grid;
   grid-template-columns: 64px 1fr auto;
