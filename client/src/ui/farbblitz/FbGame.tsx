@@ -393,7 +393,15 @@ export function FbGame({ room, fb, error, myId, isHost, hostTab, onAction, onAga
                 exit={{ opacity: 0, y: -10, filter: 'blur(4px)' }}
                 transition={{ duration: 0.3, ease: EASE_OUT }}
               >
-                {status}
+                {/* "Headline! What to do." reads as two lines */}
+                {status.includes('! ') ? (
+                  <>
+                    <strong className="block text-[17px] font-[900] italic [color:var(--b-1)]">{status.slice(0, status.indexOf('! ') + 1)}</strong>
+                    <span className="block text-[13px] font-[600] opacity-[0.85]">{status.slice(status.indexOf('! ') + 2)}</span>
+                  </>
+                ) : (
+                  status
+                )}
               </motion.span>
             </AnimatePresence>
             <button
