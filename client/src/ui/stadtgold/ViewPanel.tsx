@@ -62,17 +62,26 @@ export function ViewPanel({ view, player = null, players = [], myId = null, onVi
         ))}
       </div>
 
+      {/* watching someone else is easy to miss: its own gold box, and every row says what a tap does */}
       {players.length > 0 && (
-        <>
-          <h3 className="sg-view__title">Kamera auf …</h3>
-          <ul className="grid gap-[4px] m-[0] p-[0] [list-style:none]" aria-label="Kamera auf einen Spieler">
+        <section className="rounded-[14px] p-[10px] [border:2px_solid_var(--gold,_#e0ae3a)] [background:linear-gradient(180deg,_rgb(224_174_58_/_0.2),_rgb(224_174_58_/_0.06))] [box-shadow:0_0_14px_-2px_rgb(247_217_138_/_0.35)]">
+          <div className="flex items-center gap-[10px] mb-[8px]">
+            <span className="grid [place-items:center] [flex:none] size-[32px] rounded-[50%] [background:var(--gold,_#e0ae3a)] [color:#2a1c00]" aria-hidden>
+              <Eye size={18} />
+            </span>
+            <div>
+              <h3 className="m-[0] text-[15px] [color:var(--gold-hi,_#f7d98a)]">Bei anderen zuschauen</h3>
+              <p className="m-[0] text-[12px] [color:rgb(255_248_236_/_0.8)]">Tippe auf einen Spieler, die Kamera folgt der Figur.</p>
+            </div>
+          </div>
+          <ul className="grid gap-[6px] m-[0] p-[0] [list-style:none]" aria-label="Kamera auf einen Spieler">
             {players.map((p) => {
               const on = view === 'player' && player === p.id;
               return (
                 <li key={p.id}>
                   <button
                     type="button"
-                    className="sg-view__player"
+                    className="sg-view__player group"
                     data-active={on || undefined}
                     aria-pressed={on}
                     style={{ '--c': p.color } as React.CSSProperties}
@@ -83,13 +92,16 @@ export function ViewPanel({ view, player = null, players = [], myId = null, onVi
                   >
                     <TokenIcon token={p.token} color={p.color} size={22} />
                     <span className="truncate">{p.id === myId ? `${p.name} (du)` : p.name}</span>
-                    <EyeDot />
+                    <span className="inline-flex items-center gap-[5px] [flex:none] rounded-[999px] p-[3px_10px] text-[11.5px] font-[800] [border:1px_solid_var(--gold,_#e0ae3a)] [color:var(--gold-hi,_#f7d98a)] [transition:background_0.18s_var(--ease-out),_color_0.18s] group-hover:[background:var(--gold,_#e0ae3a)] group-hover:[color:#2a1c00] group-aria-pressed:[background:var(--gold,_#e0ae3a)] group-aria-pressed:[color:#2a1c00]">
+                      <Eye size={13} />
+                      {on ? 'Aktiv' : 'Ansehen'}
+                    </span>
                   </button>
                 </li>
               );
             })}
           </ul>
-        </>
+        </section>
       )}
 
       <h3 className="sg-view__title">Lautstärke</h3>
@@ -113,9 +125,9 @@ export function ViewPanel({ view, player = null, players = [], myId = null, onVi
   );
 }
 
-function EyeDot() {
+function Eye({ size }: { size: number }) {
   return (
-    <svg className="sg-view__eye opacity-[0.45]" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
       <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z" />
       <circle cx="12" cy="12" r="3" />
     </svg>

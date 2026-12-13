@@ -6904,9 +6904,6 @@
   border-color: var(--c, var(--gold));
   background: color-mix(in srgb, var(--c, var(--gold)) 22%, transparent);
 }
-.sg-view__player[data-active] .sg-view__eye {
-  opacity: 1;
-}
 @media (hover: hover) {
   .sg-view__player:hover {
     background: rgb(255 255 255 / 0.1);
