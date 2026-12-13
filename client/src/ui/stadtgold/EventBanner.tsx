@@ -11,7 +11,7 @@ import { EASE_OUT } from '../common';
 import { TokenIcon } from './TokenIcon';
 import { TALER } from './sg';
 
-export type BannerKind = 'tax' | 'rent' | 'go' | 'jail' | 'jailFine' | 'bought' | 'bankrupt' | 'card' | 'pay';
+export type BannerKind = 'tax' | 'rent' | 'go' | 'jail' | 'jailFine' | 'bought' | 'bankrupt' | 'card' | 'pay' | 'snack';
 
 export interface Banner {
   kind: BannerKind;
@@ -142,6 +142,13 @@ function Emblem({ kind }: { kind: BannerKind }) {
           <path d="M6 22v-4c0-1.7 3.1-3 7-3s7 1.3 7 3v4" />
           <ellipse cx="20" cy="11" rx="7" ry="3" />
           <path d="M13 11v-0M27 11v4c0 1.4-2 2.5-4.8 2.9" />
+        </svg>
+      );
+    case 'snack':
+      return (
+        <svg viewBox="0 0 32 32" {...p}>
+          <path d="M5 22c-1.5-3 0-5 3-6l13-7c3-1.5 6-.5 6.5 2s-1 4-4 5.500L11 23c-3 1.500-5 1.500-6-1z" />
+          <path d="m11 17 2 3M16 14.500l2 3M21 12l2 3M9 9c-1-2 1-3 0-5M14 8c-1-2 1-3 0-5" />
         </svg>
       );
     case 'bankrupt':

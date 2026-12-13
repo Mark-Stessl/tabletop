@@ -3,6 +3,7 @@ import {
   CITY_GOLD_BOARD,
   SPACE,
   applyAction,
+  SNACKS,
   createGame,
   createRng,
   legalActions,
@@ -227,8 +228,8 @@ describe('movement and buying', () => {
     checkInvariants(r.state);
     const s2 = turnOf(r.state, 'p2', 14);
     const r2 = act(s2, 'p2', { type: 'roll' }, [2, 4]);
-    expect(pl(r2.state, 'p2').cash).toBe(1700);
-    expect(r2.state.pot).toBe(0);
+    expect(find(r2.events, 'paid')[0]).toMatchObject({ from: 'pot', to: 'p2', amount: 200 });
+    expect(find(r2.events, 'snack')).toHaveLength(1);
     expect(find(r2.events, 'potCollected')[0]).toMatchObject({ amount: 200 });
     checkInvariants(r2.state);
   });
@@ -1199,5 +1200,21 @@ describe('opening roll (rollForStart)', () => {
   it('the timer and bots roll for the start', () => {
     const s = start();
     expect(timeoutAction(s)).toEqual({ playerId: 'p1', action: { type: 'roll' } });
+  });
+});
+
+describe('sausage stand at the rest stop', () => {
+  it.each(SNACKS.map((x, i) => [x.id, i] as const))('%s moves the money it says', (id, i) => {
+    const s = edit(newGame(), (c) => (pl(c, 'p1').position = 17));
+    const dice = [1, 2];
+    const rng = { ...createRng(1), int: (_min: number, max: number) => (max === 6 ? dice.shift()! : i) };
+    const r = applyAction(s, 'p1', { type: 'roll', seq: s.seq }, rng);
+    if ('error' in r) throw new Error(r.message);
+    expect(r.events).toContainEqual({ type: 'snack', player: 'p1', snack: id });
+    const snack = SNACKS[i]!;
+    const others = s.players.length - 1;
+    const want = { gain: snack.amount, pay: -snack.amount, fromAll: snack.amount * others, toAll: -snack.amount * others }[snack.kind];
+    expect(pl(r.state, 'p1').cash - pl(s, 'p1').cash).toBe(want);
+    checkInvariants(r.state);
   });
 });

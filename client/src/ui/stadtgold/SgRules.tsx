@@ -144,7 +144,7 @@ export function SgRules({ game, board, onClose }: Props) {
           )}
           <li>
             <b>{restName}:</b>{' '}
-            {h.freeParkingJackpot ? 'Steuern, Turm-Strafen und Kartenzahlungen an die Bank landen im Topf – wer hier landet, räumt ihn ab.' : 'Hier ruhst du dich aus, es passiert nichts.'}
+            {h.freeParkingJackpot ? 'Steuern, Turm-Strafen und Kartenzahlungen an die Bank landen im Topf – wer hier landet, räumt ihn ab. Danach gibt es noch eine Überraschung vom Würstelstand.' : 'Hier ruhst du dich aus, es passiert nichts.'}
           </li>
         </ul>
       ),

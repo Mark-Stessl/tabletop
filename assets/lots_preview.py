@@ -1226,60 +1226,112 @@ def s37_graben():
     for k in range(10): person(-0.7 + k * 0.16, 0.2 + 0.08 * (k % 2))
     for x in (-0.72, 0.4): tree(x, 0.16, 0.7)
 
-def s39_dom():
-    """Kärntner Straße: the Gothic cathedral at its end: a long nave under a steep roof of zig-zag
-    coloured tiles, pointed windows between buttresses with pinnacles, the tall south tower with its
-    spire, and a Fiaker (horse carriage) waiting on the square"""
-    y0, L = 0.62, 1.3
-    S.box(0, y0 + 0.3, 0, L, 0.6, FL * 3.6, C['stoneD'])
-    with face(0, y0):
-        for k in range(8):
-            x = -L / 2 + (k + 0.5) * L / 8
-            G.box(x, -0.0015, FL * 0.8, 0.07, 0.002, FL * 2.2, C['glassL'])
-            with face(x, -0.0015, 0, FL * 3.0):
-                G.prism([(-0.035, 0, 0), (0.035, 0, 0), (0.035, 0.002, 0), (-0.035, 0.002, 0)], [(-0.001, 0, 0.06), (0.001, 0, 0.06), (0.001, 0.002, 0.06), (-0.001, 0.002, 0.06)], C['glassL'])
-            for q in range(3): MT.box(x - 0.025 + q * 0.025, -0.003, FL * 0.8, 0.004, 0.004, FL * 2.2, C['stone2'])
-        for k in range(9):
-            x = -L / 2 + k * L / 8
-            S.box(x, -0.04, 0, 0.04, 0.08, FL * 3.4, C['stone2'])
-            S.cyl(x, -0.04, FL * 3.4, 0.022, 0.16, C['stone2'], seg=4, r2=0.0)
-        S.box(0, -0.004, FL * 3.6 - 0.02, L + 0.01, 0.012, 0.02, C['stone2'])
-    # steep roof in bands of green and dark tiles (no gold band: it read as a loose yellow strip)
-    for k in range(10):
-        x = -L / 2 + (k + 0.5) * L / 10
-        gable(R, x, y0 + 0.3, FL * 3.6, L / 10 + 0.002, 0.62, 0.46, [C['greenD'], C['dark']][k % 2], over=0.004)
-    # south tower: square stages tapering into the openwork spire
-    with face(0.4, y0 + 0.1):
-        z = 0
-        for q, (w, h) in enumerate(((0.3, 0.4), (0.26, 0.36), (0.22, 0.3), (0.18, 0.18))):
-            S.box(0, 0, z, w, w, h, C['stoneD'])
-            for sx in (-1, 1): S.cyl(sx * w / 2, -w / 2, z + h, 0.014, 0.08, C['stone2'], seg=4, r2=0.0)
-            with face(0, -w / 2):
-                G.box(0, -0.0015, z + h * 0.25, w * 0.3, 0.002, h * 0.55, C['glass'])
-                S.prism([(-w * 0.2, -0.004, z + h * 0.82), (w * 0.2, -0.004, z + h * 0.82), (w * 0.2, 0.0, z + h * 0.82), (-w * 0.2, 0.0, z + h * 0.82)],
-                        [(-0.002, -0.004, z + h * 1.0), (0.002, -0.004, z + h * 1.0), (0.002, 0.0, z + h * 1.0), (-0.002, 0.0, z + h * 1.0)], C['stone2'])
-            z += h
-        S.cyl(0, 0, z, 0.1, 0.62, C['stoneD'], seg=8, r2=0.0)
-        for k in range(6): S.cyl(0, 0, z + k * 0.1, 0.1 - k * 0.016 + 0.006, 0.01, C['stone2'], seg=8)
-        MT.cyl(0, 0, z + 0.62, 0.004, 0.05, C['gold'], seg=6)
-    # west front with the giant door and two little towers
-    with face(-L / 2 - 0.02, y0 + 0.3, -math.pi / 2):
-        for sx in (-1, 1): S.cyl(sx * 0.2, 0, 0, 0.06, FL * 5, C['stoneD'], seg=8); S.cyl(sx * 0.2, 0, FL * 5, 0.06, 0.12, C['stone2'], seg=8, r2=0.0)
-    with face(-0.3, y0, 0):
-        door(0, 0.09, 0.16, C['woodD'], arch=True, lamp=False)
-    # square, Fiaker, people
-    CB.box(0, 0.32, 0, 1.6, 0.5, 0.003, C['cobble'])
-    with face(-0.35, 0.22):
-        PT.box(0, 0, 0.04, 0.12, 0.07, 0.05, C['black']); PT.box(-0.02, 0, 0.09, 0.08, 0.07, 0.006, C['black'])
+def _dom():
+    """Kärntner Straße: the Gothic cathedral at its end, built for the narrow, deep lot: the west front
+    with rose window and two turrets on the street, the nave running back under a steep zig-zag roof to a
+    polygonal apse, buttresses with pinnacles, and the tall south tower with its spire beside the front.
+    Everything stays on the lot (x -0.59 .. 0.59, y >= 0.42), and every wall has its own windows."""
+    nx, W = -0.13, 0.58          # nave: centre, width
+    y0, y1 = 0.66, 1.62          # nave: west front, start of the apse
+    H, RH = 0.48, 0.42           # wall height, roof height
+    L, ym = y1 - y0, (y0 + y1) / 2
+
+    def wedge(bb, x, ya, yb, w, z, h, c):
+        """a ridged roof piece, ridge running along y"""
+        bb.prism([(x - w / 2, ya, z), (x + w / 2, ya, z), (x + w / 2, yb, z), (x - w / 2, yb, z)],
+                 [(x - 0.001, ya, z + h), (x + 0.001, ya, z + h), (x + 0.001, yb, z + h), (x - 0.001, yb, z + h)], c)
+
+    def lancet(u, z, w, h):
+        """a pointed window in the wall's own frame"""
+        G.box(u, -0.0015, z, w, 0.002, h, C['glassL'])
+        G.prism([(u - w / 2, -0.0025, z + h), (u + w / 2, -0.0025, z + h), (u + w / 2, -0.0005, z + h), (u - w / 2, -0.0005, z + h)],
+                [(u - 0.001, -0.0025, z + h + w * 0.8), (u + 0.001, -0.0025, z + h + w * 0.8), (u + 0.001, -0.0005, z + h + w * 0.8), (u - 0.001, -0.0005, z + h + w * 0.8)], C['glassL'])
+        PT.box(u, -0.003, z, 0.005, 0.004, h + w * 0.5, C['stone2'])
+        for sx in (-1, 1): PT.box(u + sx * (w / 2 + 0.005), -0.003, z - 0.004, 0.009, 0.008, h + 0.006, C['stone'])
+        PT.box(u, -0.006, z - 0.014, w + 0.028, 0.014, 0.01, C['stone'])
+
+    def pinnacle(x, y, z, r=0.022, h=0.14):
+        PT.box(x, y, z, r * 2, r * 2, 0.04, C['stone'])
+        PT.cyl(x, y, z + 0.04, r, h, C['stone2'], seg=4, r2=0.0)
+
+    # nave walls and the steep roof of green and dark zig-zag bands
+    S.box(nx, ym, 0, W, L, H, C['stone'])
+    PT.box(nx, ym, H - 0.015, W + 0.03, L + 0.02, 0.02, C['stone2'])
+    n = 12
+    for k in range(n):
+        ya, yb = y0 + k * L / n, y0 + (k + 1) * L / n
+        wedge(R, nx, ya, yb + 0.001, W + 0.05, H + 0.005, RH, [C['greenD'], C['copper'], C['greenD'], C['dark']][k % 4])
+    PT.box(nx, ym, H + RH - 0.006, 0.016, L, 0.014, C['gold'])
+    # sides: tall windows between buttresses with pinnacles
+    bays = 5
+    for side in (-1, 1):
+        with face(nx + side * W / 2, ym, side * math.pi / 2):
+            for k in range(bays):
+                lancet(-L / 2 + (k + 0.5) * L / bays, 0.13, 0.08, 0.22)
+        for k in range(bays + 1):
+            y = y0 + k * L / bays
+            x = nx + side * (W / 2 + 0.03)
+            PT.box(x, y, 0, 0.06, 0.045, H - 0.04, C['stone2'])
+            pinnacle(x, y, H - 0.04)
+    # apse: a polygonal choir with its own pointed roof
+    PT.cyl(nx, y1, 0, W / 2 - 0.02, H, C['stone'], seg=8)
+    R.cyl(nx, y1, H, W / 2, RH * 0.85, C['greenD'], seg=8, r2=0.0)
+    with face(nx, y1 + (W / 2 - 0.02) * math.cos(math.pi / 8), math.pi):
+        lancet(0, 0.13, 0.07, 0.22)
+    # west front: stone gable, rose window, giant door, two slim turrets
+    PT.prism([(nx - W / 2 - 0.02, y0 - 0.03, H), (nx + W / 2 + 0.02, y0 - 0.03, H), (nx + W / 2 + 0.02, y0 + 0.012, H), (nx - W / 2 - 0.02, y0 + 0.012, H)],
+             [(nx - 0.002, y0 - 0.03, H + RH + 0.06), (nx + 0.002, y0 - 0.03, H + RH + 0.06), (nx + 0.002, y0 + 0.012, H + RH + 0.06), (nx - 0.002, y0 + 0.012, H + RH + 0.06)], C['stone'])
+    MT.cyl(nx, y0 - 0.01, H + RH + 0.05, 0.005, 0.08, C['gold'], seg=6)
+    MT.box(nx, y0 - 0.01, H + RH + 0.1, 0.04, 0.006, 0.006, C['gold'])
+    with face(nx, y0 - 0.031):
+        PT.cyl(0, -0.001, H + 0.13, 0.085, 0.006, C['stone2'], seg=24, rx=math.pi / 2)
+        G.cyl(0, -0.006, H + 0.13, 0.066, 0.004, C['glassL'], seg=24, rx=math.pi / 2)
+        for k in range(4):
+            PT.box(0, -0.012, H + 0.13 - 0.003, 0.13, 0.002, 0.006, C['stone2']) if k == 0 else None
+        PT.box(0, -0.012, H + 0.065, 0.006, 0.002, 0.13, C['stone2'])
+    with face(nx, y0):
+        door(0, 0.14, 0.2, C['woodD'], arch=True, lamp=False)
+        PT.prism([(-0.11, -0.02, 0.24), (0.11, -0.02, 0.24), (0.11, -0.004, 0.24), (-0.11, -0.004, 0.24)],
+                 [(-0.002, -0.02, 0.38), (0.002, -0.02, 0.38), (0.002, -0.004, 0.38), (-0.002, -0.004, 0.38)], C['stone2'])
+        for sx in (-1, 1): lancet(sx * 0.18, 0.14, 0.055, 0.18)
+    for sx in (-1, 1):
+        x = nx + sx * (W / 2 + 0.01)
+        PT.cyl(x, y0, 0, 0.055, H + 0.2, C['stone'], seg=8)
+        PT.cyl(x, y0, H + 0.2, 0.066, 0.016, C['stone2'], seg=8)
+        R.cyl(x, y0, H + 0.216, 0.055, 0.24, C['greenD'], seg=8, r2=0.0)
+        MT.sph(x, y0, H + 0.46, 0.012, C['gold'])
+    # south tower: three stone stages, a crown of little gables, the tall spire
+    tx, ty = 0.36, 0.86
+    z = 0
+    for q, (w, h) in enumerate(((0.32, 0.56), (0.28, 0.42), (0.23, 0.32))):
+        S.box(tx, ty, z, w, w, h, C['stone'])
+        PT.box(tx, ty, z + h - 0.01, w + 0.03, w + 0.03, 0.022, C['stone2'])
+        for rz, ox, oy in ((0, 0, -1), (math.pi, 0, 1), (math.pi / 2, 1, 0), (-math.pi / 2, -1, 0)):
+            with face(tx + ox * w / 2, ty + oy * w / 2, rz):
+                lancet(0, z + h * 0.22, w * 0.3, h * 0.45)
         for sx in (-1, 1):
-            for sy in (-1, 1): PT.cyl(sx * 0.04, sy * 0.04, 0.03, 0.03, 0.006, C['woodD'], seg=14, rx=math.pi / 2)
-        for sy in (-0.022, 0.022):
-            PT.box(0.15, sy, 0.05, 0.08, 0.026, 0.035, C['woodD'])
-            for sx in (-1, 1): PT.box(0.15 + sx * 0.03, sy, 0, 0.008, 0.008, 0.05, C['woodD'])
-            PT.box(0.2, sy, 0.075, 0.03, 0.02, 0.035, C['woodD'])
-        person(-0.02, 0, C['black'], 0.8)
-    for k in range(12): person(-0.1 + k * 0.07, 0.3 + 0.05 * (k % 3))
-    for x in (-0.75, 0.75): lamp(x, 0.14, 0.26)
+            for sy in (-1, 1): pinnacle(tx + sx * w / 2, ty + sy * w / 2, z + h, 0.018, 0.11)
+        z += h
+    with face(tx, ty - 0.115, 0):
+        PT.cyl(0, -0.004, z - 0.07, 0.05, 0.006, C['white'], seg=24, rx=math.pi / 2)
+        PT.box(0, -0.009, z - 0.07, 0.005, 0.002, 0.038, C['dark']); PT.box(0.012, -0.009, z - 0.07, 0.026, 0.002, 0.005, C['dark'])
+    R.cyl(tx, ty, z, 0.13, 0.72, C['stoneD'], seg=8, r2=0.0)
+    for k in range(1, 5):
+        R.cyl(tx, ty, z + k * 0.12, 0.13 * (1 - k * 0.12 / 0.72) + 0.012, 0.012, C['stone2'], seg=8)
+    MT.sph(tx, ty, z + 0.73, 0.02, C['gold'])
+    MT.cyl(tx, ty, z + 0.72, 0.005, 0.11, C['gold'], seg=6)
+    MT.box(tx, ty, z + 0.8, 0.045, 0.006, 0.006, C['gold'])
+    # the little square before the door
+    CB.box(0, 0.54, 0, 1.12, 0.2, 0.003, C['cobble'])
+    for k in range(5): person(-0.42 + k * 0.2, 0.52 + 0.04 * (k % 2))
+    for x in (-0.5, 0.5): lamp(x, 0.48, 0.24)
+
+def s39_dom():
+    """the cathedral pressed onto its lot, which is only 0.78 wide and ends at y 1.63"""
+    sx, sy = 0.73, 0.82
+    with face(-0.025 * sx, 0.45 - 0.44 * sy):
+        M[0] = M[0] @ Matrix.Diagonal((sx, sy, 0.88, 1.0))
+        _dom()
 
 # street index -> its building (the earlier concepts are kept where they fit)
 CONCEPTS = [

@@ -70,6 +70,7 @@ import { getBoard } from './boards';
 import { isOwnable, type Board, type Card, type DeckId, type OwnableSpace, type PropertySpace } from './board';
 import { mergeSettings, type SettingsInput } from './settings';
 import { rollDice, createRng, type Rng } from './rng';
+import { SNACKS } from './snacks';
 import {
   BANK,
   POT,
@@ -625,10 +626,26 @@ function land(c: Ctx, p: PlayerState, nearest?: 'station' | 'utility'): void {
         transfer(c, POT, p.id, amount, 'pot');
         c.ev.push({ type: 'potCollected', player: p.id, amount });
       }
-      return;
+      return sausageStand(c, p);
     default:
       return;
   }
+}
+
+/** The rest stop's little surprise. Others only give what they have; my own costs can leave a debt. */
+function sausageStand(c: Ctx, p: PlayerState): void {
+  const s = c.s;
+  const snack = SNACKS[c.rng.int(0, SNACKS.length - 1)]!;
+  c.ev.push({ type: 'snack', player: p.id, snack: snack.id });
+  const others = s.players.filter((o) => o.id !== p.id && !o.eliminated);
+  if (snack.kind === 'gain') transfer(c, BANK, p.id, snack.amount, 'card');
+  else if (snack.kind === 'fromAll') {
+    for (const o of others) {
+      const amount = Math.min(snack.amount, o.cash);
+      if (amount > 0) transfer(c, o.id, p.id, amount, 'card');
+    }
+  } else if (snack.kind === 'pay') charge(c, p, [{ to: feeTarget(s), amount: snack.amount }], 'card');
+  else charge(c, p, others.map((o) => ({ to: o.id, amount: snack.amount })), 'card');
 }
 
 // ============================================================================
