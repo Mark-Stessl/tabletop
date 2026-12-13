@@ -127,7 +127,8 @@ export function FbGame({ room, fb, error, myId, isHost, hostTab, onAction, onAga
     }
   }, [myTurn, wild, seven, g.hand]);
 
-  const playable = useMemo(() => new Set(myTurn && !busy ? g.hand.filter((c) => canPlay(g, c)).map((c) => c.id) : []), [g, myTurn, busy]);
+  // a wild card on the table is played: nothing else can be chosen, only its colour
+  const playable = useMemo(() => new Set(myTurn && !busy && !wild ? g.hand.filter((c) => canPlay(g, c)).map((c) => c.id) : []), [g, myTurn, busy, wild]);
 
   const send = (a: farbblitz.Action) => {
     if ('seq' in a) setSentSeq(a.seq);
@@ -149,16 +150,15 @@ export function FbGame({ room, fb, error, myId, isHost, hostTab, onAction, onAga
     send({ type: 'play', seq: g.seq, card: c.id, ...(color ? { color } : {}), ...(target ? { target } : {}) });
   };
   const pickRoulette = (color: FbColor) => rouletteMine && !busy && send({ type: 'roulette', seq: g.seq, color });
-  const draw = () => myTurn && !busy && g.drawn === null && !g.roulette && send({ type: 'draw', seq: g.seq });
+  const draw = () => myTurn && !busy && !wild && g.drawn === null && !g.roulette && send({ type: 'draw', seq: g.seq });
   const pass = () => myTurn && !busy && g.drawn !== null && send({ type: 'pass', seq: g.seq });
 
-  // Space draws (like clicking the draw pile), Escape takes a wild card back
+  // Space draws (like clicking the draw pile), Escape takes a 7 back
   const drawRef = useRef(draw);
   drawRef.current = draw;
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.code === 'Escape') {
-        setWild(null);
         setSeven(null);
         return;
       }
@@ -428,11 +428,10 @@ export function FbGame({ room, fb, error, myId, isHost, hostTab, onAction, onAga
         )}
         {playing && me && (
           <div className="flex flex-wrap justify-center items-center gap-[8px]">
-            {(wild || seven) && (
+            {seven && (
               <button
                 className={`fb-pill-btn ${ACTION}`}
                 onClick={() => {
-                  setWild(null);
                   setSeven(null);
                 }}
               >

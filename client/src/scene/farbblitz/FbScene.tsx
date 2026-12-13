@@ -338,7 +338,7 @@ function MyCard({
     const up = hover && !locked.current;
     const still = calm();
     const fan = angle + aside;
-    const lift = (up ? (playable ? 0.034 : 0.012) : 0) + (playable && myTurn ? 0.022 : 0);
+    const lift = (up ? (playable ? 0.012 : 0.008) : 0) + (playable && myTurn ? 0.014 : 0);
     const r = MY_R + lift;
     const tx = -Math.sin(fan) * r;
     const ty = Math.cos(fan) * r - MY_R;
@@ -372,7 +372,7 @@ function MyCard({
     o.rotation.x = d.tip * out;
     o.rotation.y = d.turn * out;
     o.rotation.z += wobble * 0.008;
-    o.scale.setScalar(o.scale.x + ((up ? 1.12 : 1) - o.scale.x) * k);
+    o.scale.setScalar(o.scale.x + ((up ? 1.08 : 1) - o.scale.x) * k);
     o.updateMatrixWorld();
     let m = myCardWorld.get(card.id);
     if (!m) myCardWorld.set(card.id, (m = new THREE.Matrix4()));
