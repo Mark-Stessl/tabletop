@@ -2,6 +2,7 @@
 // state; nothing is secret but the order of the deck, which views leave out).
 //
 // Rules
+// - Everyone rolls a die first; the highest number starts (ties roll again among themselves).
 // - 2–4 players, 4 rabbits each, waiting in the meadow at the foot of the stump (position 0).
 // - The path spirals up the stump: spaces 1..PATH_LEN, then the acorn on top (TOP). Some spaces are
 //   loose bark (TRAP_SPACES): when the acorn turns, a few of them open (depending on the notch it
@@ -49,6 +50,9 @@ export const HP_ANIM = {
   hop: 760,
   turn: 1500,
   fall: 900,
+  /** the dice for who starts, and each tie that rolls again */
+  startRoll: 3300,
+  reroll: 2000,
 };
 
 export interface Player {
@@ -75,6 +79,8 @@ export interface State {
   winner: string | null;
   /** bumps with every accepted action */
   seq: number;
+  /** the dice for who starts: one round per throw, a face per player (0: not in that round) */
+  startRolls?: number[][];
 }
 
 export type Action = { type: 'draw'; seq: number } | { type: 'turn'; seq: number } | { type: 'move'; seq: number; rabbit: number };
@@ -87,6 +93,7 @@ export interface Fallen {
 
 export type GameEvent =
   | { type: 'started'; players: string[] }
+  | { type: 'startRoll'; rounds: number[][]; first: string }
   | { type: 'drew'; player: string; card: HpCard }
   | { type: 'reshuffled'; count: number }
   | { type: 'turned'; notch: number; open: number[]; fell: Fallen[] }
@@ -121,6 +128,20 @@ export function createGame(seats: { id: string; name: string; color: string }[],
     winner: null,
     seq: 0,
   };
+}
+
+/** Roll for who starts: highest wins, a tie is rolled again by the tied players only. */
+export function rollForStart(s: State, rng: Rng): { state: State; event: GameEvent } {
+  const rounds: number[][] = [];
+  let tied = s.players.map((_, i) => i);
+  while (tied.length > 1) {
+    const faces = s.players.map((_, i) => (tied.includes(i) ? rng.int(1, 6) : 0));
+    rounds.push(faces);
+    const best = Math.max(...faces);
+    tied = tied.filter((i) => faces[i] === best);
+  }
+  const first = tied[0]!;
+  return { state: { ...s, current: first, startRolls: rounds }, event: { type: 'startRoll', rounds, first: s.players[first]!.id } };
 }
 
 const clone = (s: State): State => ({ ...s, players: s.players.map((p) => ({ ...p, rabbits: [...p.rabbits] })), deck: [...s.deck], discard: [...s.discard] });
@@ -264,7 +285,8 @@ export function viewFor(s: State): View {
 export function animTime(events: GameEvent[]): number {
   let t = 0;
   for (const e of events) {
-    if (e.type === 'drew') t += HP_ANIM.draw;
+    if (e.type === 'startRoll') t += HP_ANIM.startRoll + (e.rounds.length - 1) * HP_ANIM.reroll;
+    else if (e.type === 'drew') t += HP_ANIM.draw;
     else if (e.type === 'turned') t += HP_ANIM.turn + (e.fell.length ? HP_ANIM.fall : 0);
     // from the meadow it takes a few more hops round the stump's foot
     else if (e.type === 'moved') t += (e.path.length + (e.from === 0 ? 4 : 0)) * HP_ANIM.hop + (e.fell ? HP_ANIM.fall : 0);

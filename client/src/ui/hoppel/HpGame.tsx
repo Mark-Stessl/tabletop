@@ -54,6 +54,8 @@ export function HpGame({ room, hp, error, myId, isHost, hostTab, onAction, onAga
   /** the table is still showing what just happened */
   const [showing, setShowing] = useState(false);
   const [rules, setRules] = useState(false);
+  /** the dice for who starts, while they roll */
+  const [intro, setIntro] = useState(() => g.seq === 0 && !!g.startRolls);
   /** a big sign for what matters to me: my turn, my rabbit fell */
   // one after the other: "my rabbit fell" stays up a good while before "my turn" follows
   const [banners, setBanners] = useState<{ id: number; kind: 'turn' | 'fell'; text: string; sub: string }[]>([]);
@@ -66,7 +68,7 @@ export function HpGame({ room, hp, error, myId, isHost, hostTab, onAction, onAga
     const t = setTimeout(() => setBanners((q) => q.filter((b) => b.id !== banner.id)), banner.kind === 'fell' ? 4200 : 2200);
     return () => clearTimeout(t);
   }, [banner]);
-  const busy = sentSeq === g.seq || showing;
+  const busy = sentSeq === g.seq || showing || intro;
   const name = (id: string) => g.players.find((p) => p.id === id)?.name ?? '?';
 
   useEffect(() => {
@@ -124,7 +126,7 @@ export function HpGame({ room, hp, error, myId, isHost, hostTab, onAction, onAga
   const lastSeq = useRef(hp.eventsSeq);
   const wasMyTurn = useRef(myTurn);
   useEffect(() => {
-    if (myTurn && g.phase === 'draw') showBanner('turn', 'Du bist dran!', 'Zieh eine Karte.');
+    if (myTurn && g.phase === 'draw' && !intro) showBanner('turn', 'Du bist dran!', 'Zieh eine Karte.');
     // once, when the game screen opens
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -147,10 +149,11 @@ export function HpGame({ room, hp, error, myId, isHost, hostTab, onAction, onAga
         else if (e.type === 'moved' && e.fell)
           setTimeout(() => (e.player === myId ? showBanner('fell', 'Plumps!', 'Oh nein – dein Hase ist ins Loch gehoppelt.') : toast(`${name(e.player)} hoppelt ins Loch!`)), e.path.length * hoppel.HP_ANIM.hop + hoppel.HP_ANIM.draw);
         else if (e.type === 'out') setTimeout(() => toast(e.player === myId ? 'Du hast keine Hasen mehr – du bist raus.' : `${name(e.player)} ist raus.`), ms);
+        else if (e.type === 'startRoll') setIntro(true);
         else if (e.type === 'reshuffled') toast('Der Stapel ist leer – die Karten werden neu gemischt.');
         else if (e.type === 'won') setTimeout(() => play(e.player === myId ? 'finish' : 'gameOver'), ms);
       }
-      if (myTurn && !wasMyTurn.current)
+      if (myTurn && !wasMyTurn.current && !hp.events.some((e) => e.type === 'startRoll'))
         afterTable(ms, () => {
           play('yourTurn');
           showBanner('turn', 'Du bist dran!', 'Zieh eine Karte.');
@@ -184,10 +187,10 @@ export function HpGame({ room, hp, error, myId, isHost, hostTab, onAction, onAga
       : showing && g.phase === 'draw'
         ? ['Dein Zug', 'Gleich bist du dran …']
         : myTurn
-          ? ['Dein Zug', g.phase === 'turn' ? 'Eichel dreht!' : 'Zieh eine Karte']
+          ? ['Dein Zug', g.phase === 'turn' ? 'Eichel dreht!' : g.phase === 'draw' && !showing ? 'Zieh eine Karte' : 'Moment …']
           : [out ? 'Du bist raus' : 'Am Zug', g.phase === 'turn' ? `${cur?.name ?? '?'} dreht die Eichel` : (cur?.name ?? '?')];
   /** picking a rabbit: nothing over the rabbits */
-  const plate = playing && !(myTurn && !showing && g.phase === 'move');
+  const plate = playing && !intro && !(myTurn && !showing && g.phase === 'move');
   const winner = g.players.find((p) => p.id === g.winner);
   const rabbitsLeft = (p: View['players'][number]) => p.rabbits.filter((r) => r !== hoppel.FELL);
   /** the winner first, then whoever has more rabbits left and higher up */
@@ -295,14 +298,14 @@ export function HpGame({ room, hp, error, myId, isHost, hostTab, onAction, onAga
 
       <div className="absolute left-[50%] [bottom:calc(var(--safe-b)_+_14px)] [transform:translateX(-50%)] flex items-end justify-center gap-[12px] w-[min(640px,_calc(100vw_-_24px))] pointer-events-none z-[40] max-[520px]:flex-wrap">
         <AnimatePresence mode="popLayout">
-          {g.phase !== 'draw' && g.phase !== 'gameOver' && g.card && !showing && (
-            <motion.img key={`card-${g.seq}`} layout src={cardUrl(g.card)} alt={CARD_TEXT[g.card]} className="hp-card pointer-events-auto" initial={{ opacity: 0, y: 30, rotate: -8, scale: 0.8 }} animate={{ opacity: 1, y: 0, rotate: -4, scale: 1 }} exit={{ opacity: 0, y: 20, scale: 0.9 }} transition={SPRING} />
+          {g.phase !== 'draw' && g.phase !== 'gameOver' && g.card && !showing && choices.size === 0 && (
+            <motion.img key={`card-${g.seq}`} layout src={cardUrl(g.card)} alt={CARD_TEXT[g.card]} className="hp-card pointer-events-auto !w-[86px]" initial={{ opacity: 0, y: 30, rotate: -8, scale: 0.8 }} animate={{ opacity: 1, y: 0, rotate: -4, scale: 1 }} exit={{ opacity: 0, y: 20, scale: 0.9 }} transition={SPRING} />
           )}
           {plate && (
             <motion.div
               key="plate"
               layout
-              className="pointer-events-auto w-[min(340px,_100%)] p-[10px_12px_12px] rounded-[22px] [border:3px_solid_var(--hp-bark)] [background:var(--hp-grain),_linear-gradient(180deg,_#fce8c3,_#f0c98a)] [color:#4a2611] [box-shadow:inset_0_0_0_2px_rgba(255,_245,_225,_0.6),_0_5px_0_var(--hp-bark-2),_0_18px_30px_-16px_rgba(40,_20,_5,_0.8)] [transition:box-shadow_0.3s] data-[mine]:[box-shadow:inset_0_0_0_2px_rgba(255,_245,_225,_0.6),_0_5px_0_var(--hp-bark-2),_0_0_0_4px_color-mix(in_srgb,_var(--pc)_55%,_transparent),_0_18px_30px_-16px_rgba(40,_20,_5,_0.8)]"
+              className="pointer-events-auto w-[min(470px,_100%)] p-[14px_18px_18px] rounded-[28px] [border:3px_solid_var(--hp-bark)] [background:var(--hp-grain),_linear-gradient(180deg,_#fce8c3,_#f0c98a)] [color:#4a2611] [box-shadow:inset_0_0_0_2px_rgba(255,_245,_225,_0.6),_0_5px_0_var(--hp-bark-2),_0_18px_30px_-16px_rgba(40,_20,_5,_0.8)] [transition:box-shadow_0.3s] data-[mine]:[box-shadow:inset_0_0_0_2px_rgba(255,_245,_225,_0.6),_0_5px_0_var(--hp-bark-2),_0_0_0_4px_color-mix(in_srgb,_var(--pc)_55%,_transparent),_0_18px_30px_-16px_rgba(40,_20,_5,_0.8)]"
               data-mine={myTurn || undefined}
               style={{ ['--pc' as string]: cur?.color ?? '#e8b43a' }}
               role="status"
@@ -311,14 +314,14 @@ export function HpGame({ room, hp, error, myId, isHost, hostTab, onAction, onAga
               exit={{ opacity: 0, y: 16, transition: { duration: 0.18, ease: EASE_OUT } }}
               transition={{ type: 'spring', duration: 0.45, bounce: 0.2 }}
             >
-              <motion.div layout="position" className="flex items-center gap-[10px]">
-                <motion.span key={cur?.id} initial={{ scale: 0.6, rotate: -20 }} animate={{ scale: 1, rotate: 0 }} transition={{ type: 'spring', duration: 0.5, bounce: 0.45 }} className="grid [place-items:center] flex-none size-[42px] rounded-[50%] [background:var(--pc)] [color:#fff] [box-shadow:inset_0_-3px_0_rgba(0,_0,_0,_0.18),_0_0_0_3px_#fffaf1,_0_0_0_5px_var(--hp-bark)]">
-                  <RabbitIcon size={22} />
+              <motion.div layout="position" className="flex items-center gap-[14px]">
+                <motion.span key={cur?.id} initial={{ scale: 0.6, rotate: -20 }} animate={{ scale: 1, rotate: 0 }} transition={{ type: 'spring', duration: 0.5, bounce: 0.45 }} className="grid [place-items:center] flex-none size-[58px] rounded-[50%] [background:var(--pc)] [color:#fff] [box-shadow:inset_0_-3px_0_rgba(0,_0,_0,_0.18),_0_0_0_3px_#fffaf1,_0_0_0_5px_var(--hp-bark)]">
+                  <RabbitIcon size={32} />
                 </motion.span>
                 <span className="grid min-w-[0] flex-1">
-                  <span className="[font:800_11px/1.3_system-ui,_sans-serif] [letter-spacing:0.14em] uppercase [color:#9a4f24]">{eyebrow}</span>
+                  <span className="[font:800_13px/1.3_system-ui,_sans-serif] [letter-spacing:0.14em] uppercase [color:#9a4f24]">{eyebrow}</span>
                   <AnimatePresence mode="popLayout" initial={false}>
-                    <motion.b key={line} className="truncate [font:900_18px/1.25_system-ui,_sans-serif]" initial={{ opacity: 0, y: 8, filter: 'blur(3px)' }} animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }} exit={{ opacity: 0, y: -8, filter: 'blur(3px)' }} transition={{ duration: 0.25, ease: EASE_OUT }}>
+                    <motion.b key={line} className="truncate [font:900_25px/1.25_system-ui,_sans-serif]" initial={{ opacity: 0, y: 8, filter: 'blur(3px)' }} animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }} exit={{ opacity: 0, y: -8, filter: 'blur(3px)' }} transition={{ duration: 0.25, ease: EASE_OUT }}>
                       {line}
                     </motion.b>
                   </AnimatePresence>
@@ -333,15 +336,15 @@ export function HpGame({ room, hp, error, myId, isHost, hostTab, onAction, onAga
               </motion.div>
               <AnimatePresence mode="popLayout" initial={false}>
                 {canDraw && (
-                  <motion.button key="draw" layout="position" className="hp-pill hp-pill--go relative overflow-hidden justify-center w-full mt-[10px] !min-h-[48px] !text-[18px]" onClick={draw} initial={{ opacity: 0, scale: 0.94 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.94, transition: { duration: 0.12 } }} transition={{ type: 'spring', duration: 0.4, bounce: 0.4 }} whileTap={{ scale: 0.97 }}>
+                  <motion.button key="draw" layout="position" className="hp-pill hp-pill--go relative overflow-hidden justify-center w-full mt-[14px] !h-[64px] !text-[22px]" onClick={draw} initial={{ opacity: 0, scale: 0.94 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.94, transition: { duration: 0.12 } }} transition={{ type: 'spring', duration: 0.4, bounce: 0.4 }} whileTap={{ scale: 0.97 }}>
                     Karte ziehen
                     {HAS_KEYS && <kbd>Leertaste</kbd>}
                     <span className="pointer-events-none absolute inset-y-[0] left-[0] w-[18%] animate-shine [background:linear-gradient(90deg,_transparent,_rgba(255,_255,_255,_0.35),_transparent)] motion-reduce:hidden" aria-hidden />
                   </motion.button>
                 )}
                 {canTurn && (
-                  <motion.button key="turn" layout="position" className="hp-pill hp-pill--acorn justify-center w-full mt-[10px] !min-h-[48px] !text-[18px]" onClick={turn} initial={{ opacity: 0, scale: 0.94 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.94, transition: { duration: 0.12 } }} transition={{ type: 'spring', duration: 0.4, bounce: 0.4 }} whileTap={{ scale: 0.97, rotate: -3 }}>
-                    <AcornIcon size={22} />
+                  <motion.button key="turn" layout="position" className="hp-pill hp-pill--acorn justify-center w-full mt-[14px] !h-[64px] !text-[22px]" onClick={turn} initial={{ opacity: 0, scale: 0.94 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.94, transition: { duration: 0.12 } }} transition={{ type: 'spring', duration: 0.4, bounce: 0.4 }} whileTap={{ scale: 0.97, rotate: -3 }}>
+                    <AcornIcon size={30} />
                     Eichel drehen
                     {HAS_KEYS && <kbd>Leertaste</kbd>}
                   </motion.button>
@@ -349,25 +352,30 @@ export function HpGame({ room, hp, error, myId, isHost, hostTab, onAction, onAga
               </AnimatePresence>
             </motion.div>
           )}
-          {choices.size > 0 && (
-            <motion.div key="pick" className="hp-pick pointer-events-auto" initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, transition: { duration: 0.12 } }} transition={SPRING}>
-              {me!.rabbits.map((pos, r) => {
-                const c = choices.get(r);
-                if (!c) return null;
-                return (
-                  <motion.button key={r} className="hp-pick__btn" data-danger={c.danger || undefined} onClick={() => move(r)} initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} whileHover={{ y: -4 }} whileTap={{ scale: 0.94 }} style={{ ['--pc' as string]: me!.color }}>
-                    <b>{r + 1}</b>
-                    <span>
-                      {pos === 0 ? 'Wiese' : pos} → {c.to >= hoppel.TOP ? 'Eichel!' : c.to}
-                    </span>
-                    {c.danger && <small>Loch!</small>}
-                  </motion.button>
-                );
-              })}
-            </motion.div>
-          )}
         </AnimatePresence>
       </div>
+
+      <AnimatePresence>
+        {choices.size > 0 && g.card && <RabbitPicker key="pick" card={g.card} rabbits={me!.rabbits} choices={choices} color={me!.color} onPick={move} />}
+      </AnimatePresence>
+
+      <AnimatePresence>
+        {intro && g.startRolls && (
+          <StartRoll
+            key="start"
+            players={g.players}
+            rounds={g.startRolls}
+            myId={myId}
+            onDone={() => {
+              setIntro(false);
+              if (myTurn) {
+                play('yourTurn');
+                showBanner('turn', 'Du bist dran!', 'Zieh eine Karte.');
+              }
+            }}
+          />
+        )}
+      </AnimatePresence>
 
       <AnimatePresence>{rules && <HpRules key="rules" onClose={() => setRules(false)} />}</AnimatePresence>
 
@@ -425,6 +433,159 @@ export function HpGame({ room, hp, error, myId, isHost, hostTab, onAction, onAga
         )}
       </AnimatePresence>
     </div>
+  );
+}
+
+const PIPS: Record<number, number[]> = { 1: [4], 2: [0, 8], 3: [0, 4, 8], 4: [0, 2, 6, 8], 5: [0, 2, 4, 6, 8], 6: [0, 2, 3, 5, 6, 8] };
+
+/** "Wer fängt an?": everyone's die tumbles and settles, a tie rolls again, then the starter is named */
+function StartRoll({ players, rounds, myId, onDone }: { players: View['players']; rounds: number[][]; myId: string | null; onDone: () => void }) {
+  const [round, setRound] = useState(0);
+  const [rolling, setRolling] = useState(true);
+  const [tick, setTick] = useState(0);
+  const [won, setWon] = useState(false);
+  const done = useRef(onDone);
+  done.current = onDone;
+  useEffect(() => {
+    setRolling(true);
+    play('diceRattle');
+    const timers = [
+      setTimeout(() => {
+        setRolling(false);
+        play('diceSettle');
+      }, 1300),
+      setTimeout(() => (round < rounds.length - 1 ? setRound(round + 1) : setWon(true)), 2000),
+    ];
+    return () => timers.forEach(clearTimeout);
+  }, [round, rounds.length]);
+  useEffect(() => {
+    if (!rolling) return;
+    const t = setInterval(() => setTick((x) => x + 1), 90);
+    return () => clearInterval(t);
+  }, [rolling]);
+  useEffect(() => {
+    if (!won) return;
+    const t = setTimeout(() => done.current(), 1300);
+    return () => clearTimeout(t);
+  }, [won]);
+
+  /** the face a player shows now: their last throw up to this round */
+  const faceOf = (i: number) => rounds.slice(0, round + 1).reduce((f, r) => r[i] || f, 1);
+  const top = Math.max(...rounds[rounds.length - 1]!);
+  const first = players[rounds[rounds.length - 1]!.indexOf(top)]!;
+  return (
+    <motion.div className="absolute inset-0 z-[60] grid [place-items:center] p-[16px] [background:rgba(30,_16,_6,_0.45)]" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0, transition: { duration: 0.25 } }}>
+      <motion.section
+        className="w-[min(420px,_100%)] p-[20px_22px_22px] rounded-[30px] [border:4px_solid_var(--hp-bark)] [background:var(--hp-grain),_linear-gradient(180deg,_#fce8c3,_#f0c98a)] [color:#4a2611] text-center [box-shadow:inset_0_0_0_2px_rgba(255,_245,_225,_0.6),_0_6px_0_var(--hp-bark-2),_0_30px_50px_-20px_rgba(20,_10,_0,_0.85)]"
+        role="status"
+        initial={{ y: 30, scale: 0.92 }}
+        animate={{ y: 0, scale: 1 }}
+        transition={{ type: 'spring', duration: 0.5, bounce: 0.35 }}
+      >
+        <h2 className="m-[0_0_14px] [font:900_24px/1.2_system-ui,_sans-serif]">{won ? (first.id === myId ? 'Du fängst an!' : `${first.name} fängt an!`) : round ? 'Gleichstand – nochmal!' : 'Wer fängt an?'}</h2>
+        <ul className="grid gap-[8px] m-[0] p-[0] [list-style:none] text-left">
+          {players.map((p, i) => {
+            const out = !rounds[round]![i];
+            const spin = rolling && !out;
+            const face = spin ? ((tick * 5 + i * 2) % 6) + 1 : faceOf(i);
+            return (
+              <li
+                key={p.id}
+                className="flex items-center gap-[12px] p-[8px_12px] rounded-[16px] [background:rgba(255,_248,_232,_0.65)] [transition:opacity_0.3s,_box-shadow_0.3s] data-[out]:opacity-[0.4] data-[first]:[background:#fff6df] data-[first]:[box-shadow:0_0_0_3px_#e8b43a,_0_4px_0_#b8743c]"
+                data-out={(out && !won) || undefined}
+                data-first={(won && p.id === first.id) || undefined}
+              >
+                <span className="grid [place-items:center] size-[36px] rounded-[50%] [color:#fff]" style={{ background: p.color }}>
+                  <RabbitIcon size={21} />
+                </span>
+                <span className="flex-1 truncate [font:800_16px/1.2_system-ui,_sans-serif]">{p.name}</span>
+                <motion.span
+                  className="grid [grid-template-columns:repeat(3,_1fr)] size-[44px] p-[7px] rounded-[11px] [background:#fffaf1] [box-shadow:0_0_0_2px_var(--hp-bark),_0_4px_0_var(--hp-bark-2)]"
+                  animate={spin ? { rotate: [0, -14, 12, 0], y: [0, -6, 0] } : { rotate: 0, y: 0 }}
+                  transition={spin ? { duration: 0.36, repeat: Infinity } : { type: 'spring', duration: 0.45, bounce: 0.5 }}
+                  aria-label={spin ? undefined : `${face}`}
+                >
+                  {Array.from({ length: 9 }, (_, k) => (
+                    <i key={k} className="m-auto size-[7px] rounded-[50%] data-[on]:[background:#4a2611]" data-on={PIPS[face]!.includes(k) || undefined} />
+                  ))}
+                </motion.span>
+              </li>
+            );
+          })}
+        </ul>
+      </motion.section>
+    </motion.div>
+  );
+}
+
+/** Which rabbit hops: a stump card with one row per choice, each with its way up to the acorn. All
+ *  rabbits still on the meadow are the same choice, so they share a row. */
+function RabbitPicker({ card, rabbits, choices, color, onPick }: { card: hoppel.HpCard; rabbits: number[]; choices: Map<number, { to: number; danger: boolean }>; color: string; onPick: (r: number) => void }) {
+  const rows: { r: number; from: number; to: number; danger: boolean; count: number }[] = [];
+  for (const [r, c] of choices) {
+    const from = rabbits[r]!;
+    const same = from === 0 ? rows.find((x) => x.from === 0) : undefined;
+    if (same) same.count++;
+    else rows.push({ r, from, to: c.to, danger: c.danger, count: 1 });
+  }
+  rows.sort((a, b) => b.from - a.from);
+  const pct = (pos: number) => `${(Math.min(pos, hoppel.TOP) / hoppel.TOP) * 100}%`;
+  return (
+    <motion.section
+      className="hp-pick absolute z-[41] [right:calc(var(--safe-r)_+_14px)] top-[50%] [translate:0_-50%] w-[340px] max-h-[calc(100dvh_-_140px)] overflow-auto p-[14px] rounded-[28px] [border:3px_solid_var(--hp-bark)] [background:var(--hp-grain),_linear-gradient(180deg,_#fce8c3,_#f0c98a)] [color:#4a2611] [box-shadow:inset_0_0_0_2px_rgba(255,_245,_225,_0.6),_0_5px_0_var(--hp-bark-2),_0_22px_36px_-18px_rgba(40,_20,_5,_0.85)] max-[640px]:top-[auto] max-[640px]:[translate:0_0] max-[640px]:[right:calc(var(--safe-r)_+_10px)] max-[640px]:[left:calc(var(--safe-l)_+_10px)] max-[640px]:[bottom:calc(var(--safe-b)_+_10px)] max-[640px]:w-[auto] max-[640px]:max-h-[46dvh]"
+      aria-label="Hase wählen"
+      initial={{ opacity: 0, x: 40 }}
+      animate={{ opacity: 1, x: 0 }}
+      exit={{ opacity: 0, x: 40, transition: { duration: 0.18, ease: EASE_OUT } }}
+      transition={{ type: 'spring', duration: 0.5, bounce: 0.25 }}
+    >
+      <header className="flex items-center gap-[12px] m-[0_0_12px]">
+        <motion.img src={cardUrl(card)} alt={CARD_TEXT[card]} className="w-[62px] rounded-[7px] [border:2px_solid_#fffaf1] [box-shadow:0_3px_0_var(--hp-bark-2)]" initial={{ rotate: -14, scale: 0.8 }} animate={{ rotate: -5, scale: 1 }} transition={SPRING} />
+        <span className="grid">
+          <span className="[font:800_12px/1.3_system-ui,_sans-serif] [letter-spacing:0.14em] uppercase [color:#9a4f24]">{CARD_TEXT[card]}</span>
+          <b className="[font:900_21px/1.2_system-ui,_sans-serif]">Wer hüpft?</b>
+        </span>
+      </header>
+      <div className="grid gap-[9px]">
+        {rows.map((row, i) => (
+          <motion.button
+            key={row.r}
+            type="button"
+            className="group grid [grid-template-columns:auto_1fr_auto] items-center gap-[12px] w-full p-[10px_12px] text-left cursor-pointer rounded-[18px] [border:2px_solid_var(--hp-bark)] [background:#fff8e8] [color:#4a2611] [box-shadow:0_4px_0_var(--hp-bark-2)] data-[danger]:[border-color:#c2412f] data-[danger]:[background:#ffe4d8] data-[danger]:[box-shadow:0_4px_0_#8f2f22]"
+            data-danger={row.danger || undefined}
+            onClick={() => onPick(row.r)}
+            initial={{ opacity: 0, x: 24 }}
+            animate={{ opacity: 1, x: 0, transition: { delay: 0.08 + i * 0.06 } }}
+            whileHover={{ x: -6 }}
+            whileTap={{ scale: 0.96 }}
+          >
+            <span className="relative grid [place-items:center] size-[46px] rounded-[50%] [color:#fff] [box-shadow:inset_0_-3px_0_rgba(0,_0,_0,_0.18)] [transition:translate_200ms_cubic-bezier(0.23,_1,_0.32,_1)] group-hover:[translate:0_-3px]" style={{ background: color }}>
+              <RabbitIcon size={28} />
+              {HAS_KEYS && <kbd className="absolute -right-[4px] -bottom-[4px] grid [place-items:center] size-[19px] rounded-[6px] [background:#4a2611] [color:#fff8e8] [font:800_11px/1_system-ui,_sans-serif]">{row.r + 1}</kbd>}
+            </span>
+            <span className="grid gap-[7px] min-w-[0]">
+              <span className="[font:800_14px/1.2_system-ui,_sans-serif]">
+                {row.from === 0 ? 'Von der Wiese' : `Von Feld ${row.from}`}
+                {row.count > 1 && <small className="[color:#9a4f24]"> · {row.count} warten</small>}
+              </span>
+              {/* the way up: where it is, the hop in the player's colour, the acorn at the end */}
+              <span className="relative block h-[8px] mr-[8px] rounded-full [background:rgba(154,_79,_36,_0.2)]" aria-hidden>
+                <span className="absolute inset-y-[0] left-[0] rounded-full [background:#9a4f24]" style={{ width: pct(row.from) }} />
+                <span className="absolute inset-y-[0] rounded-full opacity-[0.8]" style={{ left: pct(row.from), width: `calc(${pct(row.to)} - ${pct(row.from)})`, background: color }} />
+                <i className="absolute top-[50%] size-[14px] rounded-[50%] [translate:-50%_-50%] [border:3px_solid_#fff] [box-shadow:0_1px_3px_rgba(0,_0,_0,_0.4)]" style={{ left: pct(row.to), background: color }} />
+                <span className="absolute -right-[12px] top-[50%] flex [translate:0_-50%]">
+                  <AcornIcon size={16} />
+                </span>
+              </span>
+            </span>
+            <span className="grid [justify-items:center] min-w-[46px]">
+              <b className="[font:900_24px/1_system-ui,_sans-serif]">{row.to >= hoppel.TOP ? <AcornIcon size={28} /> : row.to}</b>
+              <small className="[font:800_11px/1.4_system-ui,_sans-serif] uppercase [color:#9a4f24] group-data-[danger]:[color:#c2412f]">{row.to >= hoppel.TOP ? 'Ziel' : row.danger ? 'Loch!' : 'Feld'}</small>
+            </span>
+          </motion.button>
+        ))}
+      </div>
+    </motion.section>
   );
 }
 

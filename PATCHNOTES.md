@@ -1,5 +1,14 @@
 # Patch notes
 
+## `v1.46.0` · 2026-12-13 · Hoppelstumpf: Würfeln um den Start und neue Hasen-Wahl
+
+- **Neu** · Am Anfang würfeln alle, die höchste Zahl beginnt
+- **Überarbeitung** · Die Hasen-Wahl ist eine Karte rechts, mit dem Weg jedes Hasen; vorne wartet immer der erste
+- **Neu** · Von weit hinten nimmt der Hase den Tunnel zum Start
+- **Überarbeitung** · Sprünge über Hasen und Löcher sind kurz und natürlich
+- **Überarbeitung** · Größere Zug-Tafel, Eichel-Knopf im Rindenbraun mit Holzringen
+- **Fix** · Die gezogene Karte ist nicht mehr dunkel, und kein Hase läuft durch die wartenden Hasen
+
 ## `v1.45.0` · 2026-12-13 · Hoppelstumpf: Zug-Tafel und Endbildschirm
 
 - **Überarbeitung** · Eine Holztafel unten zeigt, wer dran ist, mit dem Knopf immer an derselben Stelle

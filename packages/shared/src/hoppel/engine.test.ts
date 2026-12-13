@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createRng } from '../stadtgold/rng';
-import { FELL, NOTCHES, PATH_LEN, TOP, TRAP_SPACES, applyAction, botAction, createGame, hopPath, isError, makeDeck, viewFor, type HpCard, type State } from './engine';
+import { FELL, NOTCHES, PATH_LEN, TOP, TRAP_SPACES, applyAction, botAction, createGame, hopPath, isError, makeDeck, rollForStart, viewFor, type HpCard, type State } from './engine';
 
 const seats = [
   { id: 'a', name: 'A', color: '#f00' },
@@ -20,6 +20,19 @@ describe('hoppel engine', () => {
     expect(s.deck).toHaveLength(makeDeck().length);
     expect(s.players.every((p) => p.rabbits.every((r) => r === 0))).toBe(true);
     expect(s.phase).toBe('draw');
+  });
+
+  it('the highest die starts, and a tie is rolled again by the tied only', () => {
+    const faces = [4, 4, 2, 6, 2];
+    const rng = { ...createRng(1), int: () => faces.shift()! };
+    const s = createGame([...seats, { id: 'c', name: 'C', color: '#0f0' }], createRng(1));
+    const { state, event } = rollForStart(s, rng);
+    expect(state.startRolls).toEqual([
+      [4, 4, 2],
+      [6, 2, 0],
+    ]);
+    expect(state.current).toBe(0);
+    expect(event).toMatchObject({ type: 'startRoll', first: 'a' });
   });
 
   it('every notch opens only trap spaces', () => {
