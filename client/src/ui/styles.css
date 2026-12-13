@@ -3849,13 +3849,15 @@
 }
 
 /* the controls at the top right and in the lobby: wooden too */
-.hp-game .hp-hud__top :is(.sound-btn, .leave-btn, .host-chip),
-.hpl .lobby__top :is(.btn, .host-chip, .sound-btn) {
+.hpl .lobby__top .btn {
   height: 40px;
   padding: 0 16px;
   border-radius: 999px;
   font-size: 13px;
   font-weight: 800;
+}
+.hp-game .hp-hud__top :is(.sound-btn, .leave-btn, .host-chip),
+.hpl .lobby__top :is(.btn, .host-chip, .sound-btn) {
   background: var(--hp-grain), linear-gradient(180deg, var(--hp-wood), var(--hp-wood-2));
   border: 2px solid var(--hp-bark);
   color: #4a2611;
@@ -3951,11 +3953,6 @@
   display: block;
   width: 100%;
   height: 100%;
-}
-.hp-stump .hp-rules__x {
-  top: 12px;
-  right: 14px;
-  color: #6e3517;
 }
 .hp-stump .hp-rules__title {
   color: #4a2611;
@@ -6917,23 +6914,6 @@
 }
 
 /* rule book */
-.sg-rules__toc button {
-  padding: 3px 10px;
-  border: 1px solid rgb(224 174 58 / 0.4);
-  border-radius: 999px;
-  background: transparent;
-  color: inherit;
-  font: inherit;
-  font-size: 12px;
-  cursor: pointer;
-  transition: background-color 0.15s ease-out, transform 0.12s ease-out;
-}
-.sg-rules__toc button:hover {
-  background: rgb(224 174 58 / 0.18);
-}
-.sg-rules__toc button:active {
-  transform: scale(0.96);
-}
 .sg-rules__section h3 {
   margin: 4px 0 6px;
   font-size: 16px;
@@ -6966,8 +6946,7 @@
 }
 @media (prefers-reduced-motion: reduce) {
   .sg-hud-guard,
-  .sg-view__player,
-  .sg-rules__toc button {
+  .sg-view__player {
     transition: none;
   }
 }

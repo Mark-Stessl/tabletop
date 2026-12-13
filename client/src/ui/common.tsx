@@ -151,19 +151,19 @@ export const HAS_KEYS = typeof window !== 'undefined' && !!window.matchMedia?.('
 
 /** "This tab runs the room": closing it ends the game for everyone. */
 /**
- * "You are the host": on every screen the same shape, dark with a ring and a crown coin in the game's
- * accent, so it stands apart from the buttons. --accent and --tip-bg come from the screen (App.tsx).
+ * "You are the host": on every screen the same shape with a crown coin, so it stands apart from the
+ * buttons, in that game's own materials (the --tip-* and --coin variables from App.tsx).
  */
 export function HostChip() {
   return (
     <span className="host-tip group/host relative inline-flex">
       <span
-        className="host-badge inline-flex items-center gap-[9px] h-[38px] p-[0_15px_0_4px] rounded-[999px] [border:2px_solid_var(--accent,_#ffd23a)] [background:var(--tip-bg,_#17120d)] [color:#fff] text-[13px] font-[700] not-italic [letter-spacing:0.01em] whitespace-nowrap cursor-help pointer-events-auto [box-shadow:0_0_0_3px_color-mix(in_srgb,_var(--accent,_#ffd23a)_28%,_transparent),_0_8px_20px_-8px_rgba(0,_0,_0,_0.8)]"
+        className="host-badge inline-flex items-center gap-[9px] h-[38px] p-[0_15px_0_4px] rounded-[999px] [border:2px_solid_var(--tip-line,_#ffd23a)] [background:var(--tip-bg,_#17120d)] [color:var(--tip-ink,_#fff)] text-[13px] font-[700] not-italic [letter-spacing:0.01em] whitespace-nowrap cursor-help pointer-events-auto [box-shadow:0_3px_0_color-mix(in_srgb,_var(--tip-line,_#ffd23a)_60%,_#000),_0_10px_20px_-10px_rgba(0,_0,_0,_0.7)]"
         role="note"
         tabIndex={0}
         aria-describedby="host-tip-text"
       >
-        <span className="grid [place-items:center] size-[26px] [flex:none] rounded-[50%] [background:var(--accent,_#ffd23a)] [color:#17120d]">
+        <span className="grid [place-items:center] size-[26px] [flex:none] rounded-[50%] [background:var(--coin,_#ffd23a)] [color:var(--coin-ink,_#17120d)]">
           <CrownIcon size={14} />
         </span>
         <span className="max-[640px]:hidden">Du bist Host – lass diesen Tab offen</span>
@@ -174,9 +174,9 @@ export function HostChip() {
       <span
         id="host-tip-text"
         role="tooltip"
-        className={`${TIP} right-[0] top-[calc(100%_+_12px)] w-[max-content] max-w-[min(260px,_70vw)] whitespace-normal group-hover/host:opacity-100 group-hover/host:translate-y-0 group-focus-within/host:opacity-100 group-focus-within/host:translate-y-0`}
+        className={`${TIP} [color:var(--tip-ink,_#fff)] [border:2px_solid_var(--tip-line,_#ffd23a)] [background:var(--tip-bg,_#17120d)] right-[0] top-[calc(100%_+_12px)] w-[max-content] max-w-[min(260px,_70vw)] whitespace-normal group-hover/host:opacity-100 group-hover/host:translate-y-0 group-focus-within/host:opacity-100 group-focus-within/host:translate-y-0`}
       >
-        <b className="block text-[14px] [color:var(--accent,_#ffd23a)]">Du bist Host.</b> Das Spiel läuft in diesem Tab: schließt du ihn, endet es für alle.
+        <b className="block text-[14px] [color:var(--tip-head,_#ffd23a)]">Du bist Host.</b> Das Spiel läuft in diesem Tab: schließt du ihn, endet es für alle.
       </span>
     </span>
   );
@@ -184,13 +184,17 @@ export function HostChip() {
 
 /** the look of the small explanations that appear on hover */
 const TIP =
-  'pointer-events-none absolute z-[60] rounded-[14px] p-[10px_14px] text-left text-[13px] font-[600] not-italic [line-height:1.4] normal-case [letter-spacing:0] [color:#fff] [border:2px_solid_var(--accent,_#ffd23a)] [background:var(--tip-bg,_#17120d)] [box-shadow:0_14px_30px_-12px_rgba(0,_0,_0,_0.85)] opacity-0 -translate-y-[6px] [transition:opacity_0.25s_var(--ease-out),_translate_0.25s_var(--ease-out)]';
+  'pointer-events-none absolute z-[60] rounded-[14px] p-[10px_14px] text-left text-[13px] font-[600] not-italic [line-height:1.4] normal-case [letter-spacing:0] [box-shadow:0_14px_30px_-12px_rgba(0,_0,_0,_0.85)] opacity-0 -translate-y-[6px] [transition:opacity_0.25s_var(--ease-out),_translate_0.25s_var(--ease-out)]';
 
-/** hover explanation for a room code in a running game; its parent needs `group relative` */
+/**
+ * Hover explanation for a room code in a running game; its parent needs `group relative`. It wears the
+ * surface the code sits on (not the host badge's colours): pass --code-bg, --code-ink, --code-line and
+ * --code-head in className.
+ */
 export function CodeTip({ playing, className = '' }: { playing: boolean; className?: string }) {
   return (
-    <span role="tooltip" className={`${TIP} left-[0] top-[calc(100%_+_10px)] w-[max-content] max-w-[min(280px,_80vw)] whitespace-normal group-hover:opacity-100 group-hover:translate-y-0 group-focus-visible:opacity-100 group-focus-visible:translate-y-0 ${className}`}>
-      <b className="block text-[14px] [color:var(--accent,_#ffd23a)]">{playing ? 'Runde läuft' : 'Einladen'}</b>
+    <span role="tooltip" className={`${TIP} [color:var(--code-ink,_#fff8ec)] [border:2px_solid_var(--code-line,_#5a3a22)] [background:var(--code-bg,_#17120d)] left-[0] top-[calc(100%_+_10px)] w-[max-content] max-w-[min(280px,_80vw)] whitespace-normal group-hover:opacity-100 group-hover:translate-y-0 group-focus-visible:opacity-100 group-focus-visible:translate-y-0 ${className}`}>
+      <b className="block text-[14px] [color:var(--code-head,_inherit)]">{playing ? 'Runde läuft' : 'Einladen'}</b>
       {playing ? 'Neue Spieler kommen erst in der nächsten Runde dazu.' : 'Klick kopiert den Einladungslink.'}
     </span>
   );

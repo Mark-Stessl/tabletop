@@ -230,7 +230,7 @@ export function FbGame({ room, fb, error, myId, isHost, hostTab, onAction, onAga
                 : `${cur?.name ?? '?'} ist dran${g.roulette ? ' (Farbroulette)' : g.deciding ? ' (hat gezogen)' : ''}`;
 
   return (
-    <div className={`fb-game data-[mode=gnadenlos]:[--accent:#ff5a4e] data-[mode=gnadenlos]:[--tip-bg:#220a08] fixed inset-0 overflow-hidden [--b-1:#ffe066] [--b-2:#ffb800] [--b-ink:#1b1d2e] [--b-lip:#9a6a00] data-[mode=gnadenlos]:[--b-1:#ff6b5e] data-[mode=gnadenlos]:[--b-2:#d8281d] data-[mode=gnadenlos]:[--b-ink:#fff] data-[mode=gnadenlos]:[--b-lip:#7a1009]`} data-mode={g.mode}>
+    <div className={`fb-game data-[mode=gnadenlos]:[--tip-bg:#220a08] data-[mode=gnadenlos]:[--coin:#ff5a4e] data-[mode=gnadenlos]:[--coin-ink:#fff] data-[mode=gnadenlos]:[--tip-head:#ff8a7e] fixed inset-0 overflow-hidden [--b-1:#ffe066] [--b-2:#ffb800] [--b-ink:#1b1d2e] [--b-lip:#9a6a00] data-[mode=gnadenlos]:[--b-1:#ff6b5e] data-[mode=gnadenlos]:[--b-2:#d8281d] data-[mode=gnadenlos]:[--b-ink:#fff] data-[mode=gnadenlos]:[--b-lip:#7a1009]`} data-mode={g.mode}>
       <div className="absolute inset-0">
         <SceneBoundary fallback={<div className="scene-fallback">3D-Ansicht nicht verfügbar</div>}>
           <Suspense fallback={null}>
@@ -269,7 +269,7 @@ export function FbGame({ room, fb, error, myId, isHost, hostTab, onAction, onAga
                 </i>
               ))}
             </span>
-            <CodeTip playing={playing} />
+            <CodeTip playing={playing} className={harsh ? '[--code-bg:radial-gradient(120%_140%_at_50%_0%,_#4a1712,_#170606_80%)] [--code-line:#f5c518] [--code-head:#ff8a7e]' : '[--code-bg:radial-gradient(120%_140%_at_50%_0%,_#1f6a47,_#0e3624_80%)] [--code-line:#5a3a22] [--code-head:#ffd23a]'} />
           </button>
           <button className="fb-top-btn" onClick={() => setRules(true)}>
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>

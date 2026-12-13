@@ -25,13 +25,21 @@ import { EASE_OUT, ERROR_TEXT, ERROR_TOAST_MS, Spinner, TOAST_MS } from './ui/co
 /** errors that mean "this room can't be joined" — drop the stale invite / code */
 const JOIN_ERRORS = new Set(['ROOM_NOT_FOUND', 'ROOM_FULL', 'ALREADY_STARTED', 'ROOM_CLOSED', 'HOST_GONE']);
 
-/** the game's accent and dark tone for the host badge and hover tips (by the screen name's first letters) */
+/**
+ * The host badge and hover tips wear each game's own materials (by the screen name's first letters):
+ * --tip-bg/--tip-ink/--tip-line the plate, --coin/--coin-ink the crown, --tip-head the tip's headline.
+ */
 const ACCENT: Record<string, string> = {
-  me: '[--accent:#ff6b5e] [--tip-bg:#2a1a10]',
-  sg: '[--accent:#5fd3ff] [--tip-bg:#0e1830]',
-  fb: '[--accent:#ffd23a] [--tip-bg:#10271b]',
-  hp: '[--accent:#8fe07a] [--tip-bg:#2e1c0e]',
-  or: '[--accent:#c4a5ff] [--tip-bg:#141033]',
+  // cream board with the red of the title plaque
+  me: '[--tip-bg:#fffaf0] [--tip-ink:#3a2614] [--tip-line:#d9473b] [--coin:#d9473b] [--coin-ink:#fff8ec] [--tip-head:#b8362c]',
+  // the navy and gold of the town's plaques
+  sg: '[--tip-bg:#16223f] [--tip-ink:#f6e7c1] [--tip-line:#e0ae3a] [--coin:#e0ae3a] [--coin-ink:#2a1c00] [--tip-head:#f7d98a]',
+  // the navy title card with its yellow bolt
+  fb: '[--tip-bg:#1b1d2e] [--tip-ink:#fff8ec] [--tip-line:#fff8ec] [--coin:#ffd23a] [--coin-ink:#1b1d2e] [--tip-head:#ffd23a]',
+  // light wood with a bark rim and the leaf green of the go button
+  hp: '[--tip-bg:#fff3dc] [--tip-ink:#4a2611] [--tip-line:#6e3517] [--coin:#4f8f42] [--coin-ink:#fffaf0] [--tip-head:#3f7d34]',
+  // the night violet and old gold of the table
+  or: '[--tip-bg:#1d1746] [--tip-ink:#f3e7c6] [--tip-line:#e9c77b] [--coin:#e9c77b] [--coin-ink:#1b1405] [--tip-head:#e9c77b]',
 };
 
 const screenMotion = {

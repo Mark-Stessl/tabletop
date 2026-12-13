@@ -2,8 +2,8 @@
 // Farbblitz one: a veil, a card that eases in, Esc / click outside / × to close). Every number comes
 // from the running game's settings and board, so house rules and other editions read right.
 
-import { useRef, type ReactNode } from 'react';
-import { motion } from 'motion/react';
+import { Fragment, useState, type ReactNode } from 'react';
+import { AnimatePresence, motion } from 'motion/react';
 import type { stadtgold } from '@tabletop/shared';
 import { EASE_OUT, XIcon, RULES_CARD, RULES_VEIL } from '../common';
 import { money } from './sg';
@@ -21,9 +21,13 @@ interface Section {
   body: ReactNode;
 }
 
+/** the headline above the first chapter of each group */
+const GROUPS: Record<string, string> = { ziel: 'Grundlagen', kaufen: 'Grundstücke', handel: 'Geschäfte & Karten', bankrott: 'Ende & Bedienung' };
+
 export function SgRules({ game, board, onClose }: Props) {
   const { official: o, house: h } = game.settings;
-  const scroller = useRef<HTMLDivElement>(null);
+  // one chapter open at a time: the closed list is the table of contents
+  const [open, setOpen] = useState<string | null>('ziel');
   const taxes = board.spaces.filter((s): s is stadtgold.TaxSpace => s.kind === 'tax');
   const station = board.spaces.find((s): s is stadtgold.StationSpace => s.kind === 'station');
   const utility = board.spaces.find((s): s is stadtgold.UtilitySpace => s.kind === 'utility');
@@ -248,7 +252,7 @@ export function SgRules({ game, board, onClose }: Props) {
             <b>Folgen:</b> Die Kamera bleibt bei der Figur, die am Zug ist. Unter „Ansicht“ kannst du sie auch auf eine bestimmte Figur setzen.
           </li>
           <li>
-            <b>Von oben</b> <kbd>T</kbd>: das ganze Brett auf einen Blick, frei von allen Bedienfeldern.
+            <b>Von oben</b> <kbd>T</kbd> (auch unter „Ansicht“): das ganze Brett auf einen Blick, frei von allen Bedienfeldern.
           </li>
           <li>
             <b>Freie Kamera</b> <kbd>C</kbd>: Maus ziehen schaut um, rechts ziehen verschiebt, <kbd>W</kbd>
@@ -265,11 +269,6 @@ export function SgRules({ game, board, onClose }: Props) {
     },
   ];
 
-  const jump = (id: string) => {
-    const el = scroller.current?.querySelector<HTMLElement>(`[data-section="${id}"]`);
-    el?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-  };
-
   return (
     <motion.div className="sg-rules-veil" {...RULES_VEIL} onClick={onClose}>
       <motion.div
@@ -285,34 +284,63 @@ export function SgRules({ game, board, onClose }: Props) {
             <XIcon />
           </button>
           <p className="m-[0] text-[11px] font-[700] [letter-spacing:0.12em] uppercase [color:var(--gold-hi,_#f7d98a)]">Stadtgold · Regeln</p>
-          <h2 className="m-[2px_0_10px] [font-family:var(--font-display,_inherit)] text-[28px] [line-height:1.1]">Regelbuch</h2>
-          <nav className="sg-rules__toc flex flex-wrap gap-[6px]" aria-label="Abschnitte">
-            {sections.map((s) => (
-              <button key={s.id} type="button" onClick={() => jump(s.id)}>
-                {s.title}
-              </button>
-            ))}
-          </nav>
+          <h2 className="m-[2px_0_0] [font-family:var(--font-display,_inherit)] text-[28px] [line-height:1.1]">Regelbuch</h2>
+          <p className="m-[4px_0_0] text-[13px] [color:rgb(255_248_236_/_0.7)]">Tippe auf ein Thema.</p>
         </header>
-        <div ref={scroller} className="sg-rules__body [flex:1] min-h-[0] p-[6px_20px_14px] [overflow-y:auto] [overscroll-behavior:contain] [scrollbar-width:auto] [scrollbar-color:auto]">
-          {sections.map((s, i) => (
-            <motion.section
-              key={s.id}
-              data-section={s.id}
-              className="sg-rules__section"
-              initial={{ opacity: 0, y: 6 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: 0.06 + Math.min(i, 6) * 0.03, duration: 0.25, ease: EASE_OUT }}
-            >
-              <span className="grid [place-items:center] w-[34px] h-[34px] [border:1px_solid_var(--gold,_#e0ae3a)] rounded-[10px] [background:rgb(224_174_58_/_0.12)] [color:var(--gold-hi,_#f7d98a)] text-[17px] max-[640px]:w-[28px] max-[640px]:h-[28px]" aria-hidden>
-                {s.tag}
-              </span>
-              <div>
-                <h3>{s.title}</h3>
-                {s.body}
-              </div>
-            </motion.section>
-          ))}
+        <div className="sg-rules__body [flex:1] min-h-[0] p-[4px_14px_14px] [overflow-y:auto] [overscroll-behavior:contain] [scrollbar-width:auto] [scrollbar-color:auto]">
+          {sections.map((s, i) => {
+            const isOpen = open === s.id;
+            return (
+              <Fragment key={s.id}>
+                {GROUPS[s.id] && (
+                  <p className="m-[12px_6px_6px] text-[11px] font-[800] [letter-spacing:0.12em] uppercase [color:rgb(247_217_138_/_0.75)]">{GROUPS[s.id]}</p>
+                )}
+                <motion.section
+                  data-section={s.id}
+                  className="sg-rules__section mb-[6px] rounded-[12px] [border:1px_solid_rgb(224_174_58_/_0.25)] [background:rgb(255_255_255_/_0.04)] data-[open]:[border-color:var(--gold,_#e0ae3a)] data-[open]:[background:rgb(224_174_58_/_0.08)]"
+                  data-open={isOpen || undefined}
+                  initial={{ opacity: 0, y: 6 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ delay: 0.06 + Math.min(i, 6) * 0.03, duration: 0.25, ease: EASE_OUT }}
+                >
+                  <h3 className="!m-[0]">
+                    <button
+                      type="button"
+                      className="flex w-full items-center gap-[11px] p-[8px_10px] [border:0] rounded-[12px] [background:transparent] [color:inherit] [font:inherit] text-left cursor-pointer hover:[background:rgb(224_174_58_/_0.12)]"
+                      aria-expanded={isOpen}
+                      onClick={(e) => {
+                        setOpen(isOpen ? null : s.id);
+                        const row = e.currentTarget;
+                        // once the other chapter has closed, keep this one in view
+                        setTimeout(() => row.scrollIntoView({ behavior: 'smooth', block: 'nearest' }), 320);
+                      }}
+                    >
+                      <span className="grid [place-items:center] [flex:none] size-[30px] [border:1px_solid_var(--gold,_#e0ae3a)] rounded-[9px] [background:rgb(224_174_58_/_0.12)] text-[15px]" aria-hidden>
+                        {s.tag}
+                      </span>
+                      <span className="[flex:1] min-w-[0]">{s.title}</span>
+                      <svg className={`[flex:none] [transition:rotate_0.3s_var(--ease-out)] ${isOpen ? 'rotate-180' : ''}`} width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+                        <path d="m6 9 6 6 6-6" />
+                      </svg>
+                    </button>
+                  </h3>
+                  <AnimatePresence initial={false}>
+                    {isOpen && (
+                      <motion.div
+                        className="overflow-hidden"
+                        initial={{ height: 0, opacity: 0 }}
+                        animate={{ height: 'auto', opacity: 1 }}
+                        exit={{ height: 0, opacity: 0 }}
+                        transition={{ duration: 0.3, ease: EASE_OUT }}
+                      >
+                        <div className="p-[2px_14px_12px]">{s.body}</div>
+                      </motion.div>
+                    )}
+                  </AnimatePresence>
+                </motion.section>
+              </Fragment>
+            );
+          })}
         </div>
         <footer className="flex justify-end p-[10px_16px_14px] [border-top:1px_solid_rgb(224_174_58_/_0.3)]">
           <button className="btn btn--primary sg-rules__go" onClick={onClose} autoFocus>

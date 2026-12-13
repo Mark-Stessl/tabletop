@@ -365,7 +365,7 @@ export function Game({ room, state, events, eventsVersion, myColor, playerId, ho
           <div className="hud__room p-[0_8px_8px] text-[12px] max-[640px]:hidden">
             <span className="group relative inline-block cursor-help">
               <span className="eyebrow">Raum</span> <span className="mono-code">{room.code}</span>
-              <CodeTip playing />
+              <CodeTip playing className="[--code-bg:linear-gradient(180deg,_#fffaf0,_#f3e4c6)] [--code-ink:#3a2614] [--code-line:#8a5a32] [--code-head:#3a2614]" />
             </span>
           </div>
           <ul>

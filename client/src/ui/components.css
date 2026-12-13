@@ -1423,17 +1423,6 @@
       [bottom:calc(var(--safe-b,_0px)_+_16px)];
   }
 
-  .sg-rules__section {
-    @apply grid
-      [grid-template-columns:34px_1fr]
-      gap-[12px]
-      p-[14px_0]
-      [border-bottom:1px_solid_rgb(255_255_255_/_0.08)]
-      [scroll-margin-top:4px]
-      last:[border-bottom:0]
-      max-[640px]:[grid-template-columns:1fr]
-      max-[640px]:gap-[6px];
-  }
   .sr-only {
     @apply absolute
       w-[1px]
