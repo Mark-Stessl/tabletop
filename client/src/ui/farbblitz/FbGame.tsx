@@ -374,7 +374,7 @@ export function FbGame({ room, fb, error, myId, isHost, hostTab, onAction, onAga
           <motion.div
             layout
             transition={{ layout: { duration: 0.35, ease: EASE_OUT } }}
-            className="fb-status glass !text-[15px] !font-[700] !py-[10px]"
+            className="fb-status glass !text-[15px] !font-[700] !py-[10px] !pl-[16px] !pr-[12px] !gap-[13px]"
             data-mine={myTurn || undefined}
             style={{ ['--pc' as string]: cur?.color ?? '#fff' }}
           >
