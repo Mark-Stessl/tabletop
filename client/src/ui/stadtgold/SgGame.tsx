@@ -808,17 +808,6 @@ export function SgGame({ room, sg, sgError, myId, isHost, hostTab, onAction, onA
             <button
               type="button"
               className="btn btn--sm sg-cam-btn"
-              aria-pressed={cam.view === 'topDown'}
-              onClick={() => (play('click'), toggleTop())}
-              title={cam.view === 'topDown' ? 'Zurück zur vorigen Ansicht (T)' : 'Das ganze Brett von oben (T)'}
-            >
-              <TopIcon />
-              <span className="max-[700px]:hidden">Von oben</span>
-              <kbd>T</kbd>
-            </button>
-            <button
-              type="button"
-              className="btn btn--sm sg-cam-btn"
               aria-pressed={cam.view === 'free'}
               onClick={() => (play('click'), toggleFree())}
               title={cam.view === 'free' ? 'Zurück zur Figur (C)' : 'Freie Kamera (C)'}
@@ -1088,16 +1077,7 @@ function BookIcon() {
       <path d="M4 20.5A2.5 2.5 0 0 0 6.5 23H20v-5" />
     </svg>
   );
-}
-function TopIcon() {
-  return (
-    <svg {...ic} width={16} height={16}>
-      <rect x="4" y="4" width="16" height="16" rx="2" />
-      <path d="M4 9h16M4 15h16M9 4v16M15 4v16" opacity=".55" />
-    </svg>
-  );
-}
-function HandIcon() {
+}function HandIcon() {
   return (
     <svg {...ic} width={20} height={20}>
       <rect x="3" y="6" width="11" height="15" rx="1.5" transform="rotate(-12 8.5 13.5)" />

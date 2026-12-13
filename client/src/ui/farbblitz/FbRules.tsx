@@ -2,7 +2,7 @@
 
 import { motion } from 'motion/react';
 import type { farbblitz } from '@tabletop/shared';
-import { EASE_OUT, XIcon } from '../common';
+import { EASE_OUT, XIcon, RULES_CARD, RULES_VEIL } from '../common';
 
 interface Rule {
   tag: string;
@@ -48,17 +48,14 @@ export function FbRules({ mode, hints, onHints, onClose }: Props) {
   const harsh = mode === 'gnadenlos';
   const rules = [...BASICS, ...(harsh ? HARSH : CLASSIC)];
   return (
-    <motion.div className="fb-rules-veil" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={onClose}>
+    <motion.div className="fb-rules-veil" {...RULES_VEIL} onClick={onClose}>
       <motion.div
         className="fb-rules glass"
         data-mode={mode}
         role="dialog"
         aria-modal
         aria-label="Spielregeln"
-        initial={{ y: 18, scale: 0.96 }}
-        animate={{ y: 0, scale: 1 }}
-        exit={{ y: 10, scale: 0.97 }}
-        transition={{ duration: 0.3, ease: EASE_OUT }}
+        {...RULES_CARD}
         onClick={(e) => e.stopPropagation()}
       >
         <button className="icon-btn fb-rules__x absolute top-[12px] right-[12px]" onClick={onClose} aria-label="Schließen">
@@ -72,7 +69,7 @@ export function FbRules({ mode, hints, onHints, onClose }: Props) {
               key={r.title}
               initial={{ opacity: 0, y: 6 }}
               animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: 0.08 + i * 0.03, duration: 0.25, ease: EASE_OUT }}
+              transition={{ delay: 0.18 + i * 0.035, duration: 0.4, ease: EASE_OUT }}
             >
               <span className="fb-rules__tag grid [place-items:center] h-[40px] rounded-[10px] [background:rgba(255,_255,_255,_0.08)] [border:1px_solid_var(--line)] [color:var(--text,_#fff)] font-[900] text-[15px] data-[tone=hot]:[background:linear-gradient(180deg,_#ff5a4e,_#b8221a)] data-[tone=hot]:[border-color:transparent] data-[tone=hot]:[box-shadow:0_0_16px_-4px_rgba(255,_60,_40,_0.8)] data-[tone=wild]:[background:conic-gradient(#e0413a_0_25%,_#f2b51d_0_50%,_#2f9e5b_0_75%,_#2f6fd6_0)] data-[tone=wild]:[border-color:transparent] data-[tone=wild]:[text-shadow:0_1px_2px_#000]" data-tone={r.tone}>
                 {r.tag}
@@ -85,7 +82,7 @@ export function FbRules({ mode, hints, onHints, onClose }: Props) {
         </ul>
         <label className="fb-rules__hints flex items-center gap-[10px] m-[0_0_12px] text-[14px] text-muted cursor-pointer select-none">
           <input type="checkbox" checked={hints} onChange={(e) => onHints(e.target.checked)} />
-          <span className="fb-rules__switch relative w-[38px] h-[22px] [flex:none] rounded-[999px] [background:rgba(255,_255,_255,_0.14)] [transition:background_0.2s_var(--ease-out)] after:content-[''] after:absolute after:top-[3px] after:left-[3px] after:w-[16px] after:h-[16px] after:rounded-[50%] after:[background:#fff8ec] after:[transition:transform_0.2s_var(--ease-out)]" aria-hidden />
+          <span className="fb-rules__switch relative w-[38px] h-[22px] [flex:none] rounded-[999px] [background:rgba(255,_255,_255,_0.14)] [transition:background_0.4s_cubic-bezier(0.65,_0,_0.35,_1)] after:content-[''] after:absolute after:top-[3px] after:left-[3px] after:w-[16px] after:h-[16px] after:rounded-[50%] after:[background:#fff8ec] after:[box-shadow:0_1px_4px_rgba(0,_0,_0,_0.35)] after:[transition:transform_0.4s_cubic-bezier(0.65,_0,_0.35,_1)]" aria-hidden />
           Hinweise am unteren Rand anzeigen
         </label>
         <button className="btn btn--primary fb-rules__go w-full" onClick={onClose} autoFocus>

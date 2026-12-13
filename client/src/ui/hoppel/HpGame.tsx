@@ -11,7 +11,7 @@ import { SoundToggle } from '../../audio/SoundToggle';
 import { TopDownButton } from '../TopDownButton';
 import { play } from '../../audio/sound';
 import { startMusic, stopMusic } from '../../audio/music';
-import { copyText, EASE_OUT, HAS_KEYS, HostChip, LinkIcon, SPRING } from '../common';
+import { CodeTip, copyText, EASE_OUT, HAS_KEYS, HostChip, LinkIcon, SPRING } from '../common';
 import { roomLink } from '../../net/session';
 import { LeaveButton } from '../Game';
 import { GameLoading, SceneBoundary, useSceneReady } from '../LazyScene';
@@ -220,13 +220,13 @@ export function HpGame({ room, hp, error, myId, isHost, hostTab, onAction, onAga
       <section className="hp-board absolute [top:calc(var(--safe-t)_+_12px)] [left:calc(var(--safe-l)_+_12px)] z-[30] w-[236px] p-[10px_10px_8px] [border:7px_solid_transparent] rounded-[30px] [background:var(--hp-rings)_padding-box,_var(--hp-barkface)_border-box] [box-shadow:var(--hp-sapwood),_0_5px_0_#3f1d0a,_0_22px_36px_-18px_rgba(20,_10,_0,_0.75)] [color:#4a2611] max-[520px]:w-[178px] max-[520px]:p-[8px_7px_6px]">
         <header className="flex justify-between gap-[6px] m-[0_0_7px] p-[0_0_9px] [border-bottom:2px_dashed_rgba(154,_79,_36,_0.32)]">
           <button
-            className="hp-chip hp-top-code inline-flex items-center gap-[5px] h-[30px] p-[0_11px] rounded-[999px] [border:2px_solid_var(--hp-bark)] [background:var(--hp-grain),_linear-gradient(180deg,_var(--hp-wood),_var(--hp-wood-2))] [color:#4a2611] [font:800_13px/1_system-ui,_sans-serif] [box-shadow:inset_0_1px_0_rgba(255,_245,_225,_0.6),_0_3px_0_var(--hp-bark-2)] cursor-pointer [transition:transform_0.16s_cubic-bezier(0.23,_1,_0.32,_1),_box-shadow_0.16s] hover:[transform:translateY(-1px)] active:[transform:translateY(2px)] active:[box-shadow:inset_0_1px_0_rgba(255,_245,_225,_0.6),_0_1px_0_var(--hp-bark-2)] aria-[disabled]:cursor-default aria-[disabled]:[transform:none] max-[520px]:h-[27px] max-[520px]:p-[0_8px] max-[520px]:text-[12px] [letter-spacing:0.18em]"
+            className="hp-chip hp-top-code group relative inline-flex items-center gap-[5px] h-[30px] p-[0_11px] rounded-[999px] [border:2px_solid_var(--hp-bark)] [background:var(--hp-grain),_linear-gradient(180deg,_var(--hp-wood),_var(--hp-wood-2))] [color:#4a2611] [font:800_13px/1_system-ui,_sans-serif] [box-shadow:inset_0_1px_0_rgba(255,_245,_225,_0.6),_0_3px_0_var(--hp-bark-2)] cursor-pointer [transition:transform_0.16s_cubic-bezier(0.23,_1,_0.32,_1),_box-shadow_0.16s] hover:[transform:translateY(-1px)] active:[transform:translateY(2px)] active:[box-shadow:inset_0_1px_0_rgba(255,_245,_225,_0.6),_0_1px_0_var(--hp-bark-2)] aria-[disabled]:cursor-default aria-[disabled]:[transform:none] max-[520px]:h-[27px] max-[520px]:p-[0_8px] max-[520px]:text-[12px] [letter-spacing:0.18em]"
             aria-disabled={playing || undefined}
             onClick={playing ? undefined : copyInvite}
-            title={playing ? 'Raumcode · neue Spieler kommen erst nach dieser Runde dazu' : 'Einladungslink kopieren'}
           >
             {!playing && <LinkIcon size={13} />}
             {room.code}
+            <CodeTip playing={playing} className="[--code-bg:var(--hp-grain),_linear-gradient(180deg,_var(--hp-wood),_var(--hp-wood-2))] [--code-ink:#4a2611] [--code-line:var(--hp-bark)] [--code-head:#4a2611]" />
           </button>
           <button className="hp-chip inline-flex items-center gap-[5px] h-[30px] p-[0_11px] rounded-[999px] [border:2px_solid_var(--hp-bark)] [background:var(--hp-grain),_linear-gradient(180deg,_var(--hp-wood),_var(--hp-wood-2))] [color:#4a2611] [font:800_13px/1_system-ui,_sans-serif] [box-shadow:inset_0_1px_0_rgba(255,_245,_225,_0.6),_0_3px_0_var(--hp-bark-2)] cursor-pointer [transition:transform_0.16s_cubic-bezier(0.23,_1,_0.32,_1),_box-shadow_0.16s] hover:[transform:translateY(-1px)] active:[transform:translateY(2px)] active:[box-shadow:inset_0_1px_0_rgba(255,_245,_225,_0.6),_0_1px_0_var(--hp-bark-2)] aria-[disabled]:cursor-default aria-[disabled]:[transform:none] max-[520px]:h-[27px] max-[520px]:p-[0_8px] max-[520px]:text-[12px]" onClick={() => setRules(true)}>
             <AcornIcon size={15} /> Regeln

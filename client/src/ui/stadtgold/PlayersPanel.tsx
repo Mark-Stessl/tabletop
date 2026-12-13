@@ -4,7 +4,7 @@
 import { useState } from 'react';
 import { motion } from 'motion/react';
 import NumberFlow from '@number-flow/react';
-import { SPRING } from '../common';
+import { CodeTip, SPRING } from '../common';
 import type { SgCtx } from './ctx';
 import { TokenIcon } from './TokenIcon';
 import { TALER, pcs } from './sg';
@@ -32,7 +32,10 @@ export function PlayersPanel({ ctx, roomCode, onSelect, onRules }: Props) {
         aria-expanded={open}
         aria-controls="sg-players-list"
       >
-        <span className="eyebrow">Raum</span> <span className="mono-code">{roomCode}</span>
+        <span className="group relative inline-block">
+          <span className="eyebrow">Raum</span> <span className="mono-code">{roomCode}</span>
+          <CodeTip playing={!over} className="[--code-bg:linear-gradient(180deg,_#1d2c4d,_#131d36)] [--code-ink:#fff8ec] [--code-line:var(--gold,_#e0ae3a)] [--code-head:var(--gold-hi,_#f7d98a)]" />
+        </span>
         <span className="sg-players__count ml-[auto] text-faint">{game.players.filter((p) => !p.eliminated).length} im Spiel</span>
         <Chevron open={open} />
       </button>

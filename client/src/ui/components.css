@@ -297,20 +297,6 @@
       gap-[4px];
   }
 
-  .host-chip {
-    @apply inline-flex
-      items-center
-      gap-[6px]
-      h-[30px]
-      p-[0_11px]
-      rounded-[999px]
-      text-[12px]
-      font-[500]
-      [color:#f3c66b]
-      whitespace-nowrap
-      [box-shadow:none];
-  }
-
   .lobby__top-end {
     @apply flex
       items-center
@@ -462,19 +448,6 @@
       rounded-[12px]
       text-muted
       data-[muted]:text-faint;
-  }
-
-  .leave-confirm {
-    @apply absolute
-      top-[calc(100%_+_8px)]
-      right-[0]
-      z-[5]
-      [color:#fff4ef]
-      [background:rgba(176,_58,_44,_0.92)]
-      [border-color:rgba(255,_170,_150,_0.35)]
-      [box-shadow:0_10px_24px_-10px_rgba(0,_0,_0,_0.7)]
-      [transform-origin:top_right]
-      hover:[background:rgba(196,_66,_50,_0.96)];
   }
 
   .hud__status-text {
@@ -1450,17 +1423,6 @@
       [bottom:calc(var(--safe-b,_0px)_+_16px)];
   }
 
-  .sg-rules__section {
-    @apply grid
-      [grid-template-columns:34px_1fr]
-      gap-[12px]
-      p-[14px_0]
-      [border-bottom:1px_solid_rgb(255_255_255_/_0.08)]
-      [scroll-margin-top:4px]
-      last:[border-bottom:0]
-      max-[640px]:[grid-template-columns:1fr]
-      max-[640px]:gap-[6px];
-  }
   .sr-only {
     @apply absolute
       w-[1px]

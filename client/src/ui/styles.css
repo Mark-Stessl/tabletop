@@ -386,10 +386,6 @@
 
 /* "Du bist Host – lass diesen Tab offen" */
 
-.host-chip svg {
-  flex: none;
-}
-
 .leave {
   position: relative;
 }
@@ -1068,7 +1064,6 @@
     right: calc(var(--safe-r) + 8px);
     gap: 6px;
   }
-  .sg-corner .host-chip,
   .sg-limit svg {
     display: none;
   }
@@ -2483,10 +2478,7 @@
 }
 
 /* game top bars (Farbblitz and Mensch): one family of solid pills */
-:is(.fb-hud__top, .hud__corner) .fb-top-btn,
-:is(.fb-hud__top, .hud__corner) .sound-btn,
-:is(.fb-hud__top, .hud__corner) .leave-btn,
-:is(.fb-hud__top, .hud__corner) .host-chip {
+:is(.fb-hud__top, .hud__corner) .fb-top-btn, :is(.fb-hud__top, .hud__corner) .sound-btn, :is(.fb-hud__top, .hud__corner) .leave-btn {
   height: 36px;
   border-radius: 999px;
   border: 1px solid rgba(255, 240, 220, 0.16);
@@ -2534,16 +2526,6 @@
 :is(.fb-hud__top, .hud__corner) .leave-btn[data-armed] {
   color: #ff8a7e;
   border-color: rgba(255, 90, 78, 0.5);
-}
-:is(.fb-hud__top, .hud__corner) .host-chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 0 14px;
-  color: #ffd23a;
-  font-size: 12px;
-  font-weight: 700;
-  border-color: rgba(255, 210, 58, 0.3);
 }
 
 /* Klassisch rulebook: the lobby's card table */
@@ -2599,8 +2581,7 @@
 /* Farbblitz top bar in the lobby's look: felt pills in a wooden rim, the room code as little cards */
 .fb-hud__top .fb-top-btn,
 .fb-hud__top .sound-btn,
-.fb-hud__top .leave-btn,
-.fb-hud__top .host-chip {
+.fb-hud__top .leave-btn {
   border: 3px solid #5a3a22;
   background: radial-gradient(120% 140% at 50% 0%, #1f6a47, #0e3624 80%);
   box-shadow:
@@ -2613,14 +2594,6 @@
 .fb-hud__top .leave-btn:hover {
   border-color: #7a5233;
   background: radial-gradient(120% 140% at 50% 0%, #26805a, #11402b 80%);
-}
-.fb-hud__top .host-chip {
-  border-color: #9a6a00;
-  background: linear-gradient(180deg, #ffe066, #ffb800);
-  color: #1b1d2e;
-  box-shadow:
-    0 4px 0 #9a6a00,
-    0 12px 22px -12px rgba(0, 0, 0, 0.8);
 }
 .fb-hud__top .leave-btn:hover,
 .fb-hud__top .leave-btn[data-armed] {
@@ -2834,12 +2807,6 @@
   border-color: #8f2a21;
   background: linear-gradient(180deg, #ef5a4c, #cc3a2e);
 }
-.game .hud__corner .host-chip {
-  border: 3px solid #9a6a00;
-  background: linear-gradient(180deg, #ffe066, #ffb800);
-  color: #3a2600;
-  box-shadow: 0 3px 0 #9a6a00, 0 12px 22px -12px rgba(0, 0, 0, 0.7);
-}
 
 /* ---------- Mensch: start roll-off and "your turn" indicators ---------- */
 .turn-badge {
@@ -2905,15 +2872,6 @@
 }
 :is(.mel, .fbl) .lobby__top .btn:active {
   transform: scale(0.96);
-}
-:is(.mel, .fbl) .lobby__top .host-chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  border: 3px solid #9a6a00;
-  background: linear-gradient(180deg, #ffe066, #ffb800);
-  color: #3a2600;
-  box-shadow: 0 3px 0 #9a6a00, 0 12px 22px -12px rgba(0, 0, 0, 0.7);
 }
 /* Mensch: cream board in a wooden rim */
 .mel .lobby__top .btn {
@@ -3120,15 +3078,6 @@
 .sgl .lobby__top .sound-btn {
   width: 38px;
   padding: 0;
-}
-.sgl .lobby__top .host-chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  border: 2px solid #9a6a00;
-  background: linear-gradient(180deg, #ffe066, #ffb800);
-  color: #3a2600;
-  box-shadow: 0 3px 0 #9a6a00;
 }
 
 /* the hall: navy façade with a gold cornice, the stage sits in it like a big shop window */
@@ -3379,13 +3328,6 @@
   color: #fff;
   border-color: #8f2a21;
   background: linear-gradient(180deg, #ef5a4c, #cc3a2e);
-}
-.sg-game .sg-corner .host-chip {
-  border: 2px solid #9a6a00;
-  border-radius: 999px;
-  background: linear-gradient(180deg, #ffe066, #ffb800);
-  color: #3a2600;
-  box-shadow: 0 3px 0 #9a6a00;
 }
 
 /* ---------- Stadtgold rules form: town-hall dropdowns, gold switches ---------- */
@@ -3907,13 +3849,15 @@
 }
 
 /* the controls at the top right and in the lobby: wooden too */
-.hp-game .hp-hud__top :is(.sound-btn, .leave-btn, .host-chip),
-.hpl .lobby__top :is(.btn, .host-chip, .sound-btn) {
+.hpl .lobby__top .btn {
   height: 40px;
   padding: 0 16px;
   border-radius: 999px;
   font-size: 13px;
   font-weight: 800;
+}
+.hp-game .hp-hud__top :is(.sound-btn, .leave-btn, .host-chip),
+.hpl .lobby__top :is(.btn, .host-chip, .sound-btn) {
   background: var(--hp-grain), linear-gradient(180deg, var(--hp-wood), var(--hp-wood-2));
   border: 2px solid var(--hp-bark);
   color: #4a2611;
@@ -3931,15 +3875,6 @@
   background: linear-gradient(180deg, #f9c3b0, #ef8f73);
   border-color: #a8331f;
   color: #5a1508;
-}
-.hp-game .hp-hud__top .host-chip svg,
-.hpl .lobby__top .host-chip svg {
-  color: #9a6414;
-}
-.hp-game .leave-confirm {
-  background: linear-gradient(180deg, #e0574a, #b9392b);
-  border: 2px solid #7a1f14;
-  box-shadow: 0 3px 0 #5a160e, 0 12px 24px -10px rgba(0, 0, 0, 0.6);
 }
 
 /* name tags over the other seats: a little log with a plank */
@@ -4018,11 +3953,6 @@
   display: block;
   width: 100%;
   height: 100%;
-}
-.hp-stump .hp-rules__x {
-  top: 12px;
-  right: 14px;
-  color: #6e3517;
 }
 .hp-stump .hp-rules__title {
   color: #4a2611;
@@ -4680,14 +4610,6 @@
   .sg-game .sg-dock-tabs {
     top: calc(var(--sg-top-h, 70px) + 8px);
   }
-  .sg-game .sg-corner .host-chip {
-    width: 36px;
-    padding: 0;
-    justify-content: center;
-  }
-  .sg-game .sg-corner .host-chip > span {
-    display: none;
-  }
   .sg-game .sg-order {
     top: calc(var(--sg-top-h, 70px) + 62px);
   }
@@ -5257,30 +5179,6 @@
 }
 
 /* ---- Orakel: host chip in gold, leave confirm in glass ---- */
-.app:is([data-screen='orLobby'], [data-screen='orGame']) .host-chip {
-  border: 1px solid #fff0c2;
-  background: linear-gradient(180deg, #f8e2a2, #d9a94a);
-  color: #241805;
-  font-weight: 700;
-  box-shadow: 0 0 0 3px rgba(233, 199, 123, 0.22), 0 0 26px -4px rgba(246, 210, 120, 0.75), inset 0 1px 0 rgba(255, 255, 255, 0.7);
-}
-.app:is([data-screen='orLobby'], [data-screen='orGame']) .host-chip svg {
-  color: #7a4f08;
-}
-.app:is([data-screen='orLobby'], [data-screen='orGame']) .leave-confirm {
-  border-radius: 999px;
-  border: 1px solid rgba(255, 170, 150, 0.6);
-  background: linear-gradient(180deg, rgba(150, 40, 60, 0.82), rgba(70, 14, 36, 0.9));
-  color: #ffe9e2;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18), 0 0 24px -6px rgba(255, 110, 100, 0.7), 0 14px 30px -14px rgba(0, 0, 0, 0.9);
-  -webkit-backdrop-filter: blur(16px);
-  backdrop-filter: blur(16px);
-}
-@media (hover: hover) and (pointer: fine) {
-  .app:is([data-screen='orLobby'], [data-screen='orGame']) .leave-confirm:hover {
-    background: linear-gradient(180deg, rgba(180, 50, 70, 0.9), rgba(90, 18, 44, 0.94));
-  }
-}
 
 /* trump sigil and the dealer stacked top left */
 /* a tiny card fan behind the dealer's sign */
@@ -5479,49 +5377,6 @@
 }
 
 /* ---- "Wirklich verlassen?" in each game's own look ---- */
-.game .hud__corner .leave-confirm {
-  border-radius: 999px;
-  border: 3px solid #8f2a21;
-  background: linear-gradient(180deg, #ef5a4c, #cc3a2e);
-  color: #fff;
-  box-shadow: 0 3px 0 #5e3b1e, 0 12px 22px -12px rgba(0, 0, 0, 0.7);
-}
-.fb-hud__top .leave-confirm {
-  border-radius: 999px;
-  border: 3px solid #5a3a22;
-  background: linear-gradient(180deg, #ff6b5e, #d8281d);
-  color: #fff;
-  box-shadow: inset 0 0 0 1px rgba(255, 220, 160, 0.25), 0 4px 0 #3c2716, 0 12px 22px -12px rgba(0, 0, 0, 0.8);
-}
-.fb-game[data-mode='gnadenlos'] .fb-hud__top .leave-confirm {
-  border-color: transparent;
-  background:
-    linear-gradient(180deg, #ff6b5e, #d8281d) padding-box,
-    repeating-linear-gradient(45deg, #f5c518 0 6px, #16161a 6px 12px) border-box;
-  box-shadow: 0 4px 0 #2a0a06, 0 12px 22px -12px rgba(0, 0, 0, 0.8);
-}
-.sg-game .sg-corner .leave-confirm {
-  border-radius: 999px;
-  border: 2px solid var(--gold);
-  background: linear-gradient(180deg, #ef5a4c, #cc3a2e);
-  color: #fff;
-  box-shadow: 0 3px 0 #0b1426, 0 12px 22px -12px rgba(0, 0, 0, 0.8);
-  -webkit-backdrop-filter: none;
-  backdrop-filter: none;
-}
-.hp-game .leave-confirm {
-  border-radius: 999px;
-}
-@media (hover: hover) and (pointer: fine) {
-  :is(.game .hud__corner, .fb-hud__top, .sg-game .sg-corner) .leave-confirm:hover {
-    background: linear-gradient(180deg, #f56b5d, #d4402f);
-  }
-  .fb-game[data-mode='gnadenlos'] .fb-hud__top .leave-confirm:hover {
-    background:
-      linear-gradient(180deg, #f56b5d, #d4402f) padding-box,
-      repeating-linear-gradient(45deg, #f5c518 0 6px, #16161a 6px 12px) border-box;
-  }
-}
 
 /* ---- Orakel: more magic (ideas from Magic UI / Aceternity: border beam, shine, sparkles, aurora text) ---- */
 @property --or-ang {
@@ -5545,23 +5400,6 @@
 }
 
 /* host chip: solid gold with a light sweeping over it */
-.app:is([data-screen='orLobby'], [data-screen='orGame']) .host-chip {
-  position: relative;
-  overflow: hidden;
-  height: 34px;
-  padding: 0 14px;
-  font-size: 13px;
-  letter-spacing: 0.01em;
-}
-.app:is([data-screen='orLobby'], [data-screen='orGame']) .host-chip::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  width: 40%;
-  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.75), transparent);
-  animation: or-shine 3.6s ease-in-out infinite;
-  pointer-events: none;
-}
 
 /* the my-turn banner: big, my sign in a ring of light, rays turning behind it */
 .or-banner[data-kind='turn'] .or-banner__text {
@@ -5644,7 +5482,7 @@
   background-clip: border-box;
 }
 @media (prefers-reduced-motion: reduce) {
-  .app:is([data-screen='orLobby'], [data-screen='orGame']) .host-chip::after, .or-banner[data-kind='turn'] .or-banner__text, .or-ask::before, .or-score__title, .or-round__title, .or-over__title {
+  .or-banner[data-kind='turn'] .or-banner__text, .or-ask::before, .or-score__title, .or-round__title, .or-over__title {
     animation: none;
   }
 }
@@ -6289,14 +6127,6 @@
 /* phones: the plaque drops in inside its own strip below the scores, never over the top bar */
 
 /* small phones: Orakel top bar keeps every button on screen (host chip shrinks to its crown) */
-@media (max-width: 420px) {
-  .or-top .host-chip > span {
-    display: none;
-  }
-  .or-top .host-chip {
-    padding: 0 9px;
-  }
-}
 @media (max-width: 360px) {
   .or-top .or-ghost,
   .or-top .or-chip {
@@ -6305,14 +6135,6 @@
 }
 
 /* small phones: every game's top bar keeps all its buttons on screen (host chip shrinks to its crown) */
-@media (max-width: 420px) {
-  :is(.fb-hud__top, .hp-hud__top, .hud__corner, .sg-corner) .host-chip > span {
-    display: none;
-  }
-  :is(.fb-hud__top, .hp-hud__top, .hud__corner, .sg-corner) .host-chip {
-    padding: 0 9px;
-  }
-}
 
 /* Mensch on phones: a small player list in the top-left corner (one row per player), the buttons stay top right */
 @media (max-width: 640px) {
@@ -6362,13 +6184,6 @@
 }
 
 /* host chip info bubble: on hover (mouse) or tap/focus (touch), says what the gold crown means */
-.host-tip .host-chip {
-  cursor: help;
-}
-.host-tip .host-chip:focus-visible {
-  outline: 2px solid #ffe066;
-  outline-offset: 2px;
-}
 .host-tip__bubble b {
   color: #ffd25e;
 }
@@ -6395,14 +6210,6 @@
     height: 20px;
   }
 }
-@media (max-width: 420px) {
-  :is(.fb-hud__top, .hp-hud__top, .hud__corner, .sg-corner, .or-top) .host-chip {
-    width: var(--btn-h, 34px);
-    height: var(--btn-h, 34px);
-    padding: 0;
-    justify-content: center;
-  }
-}
 @media (max-width: 640px) {
   .leave-btn:has(.leave-btn__label) {
     width: var(--btn-h, 34px);
@@ -6419,12 +6226,6 @@
     min-width: 36px;
     padding: 0;
     justify-content: center;
-  }
-}
-@media (max-width: 420px) {
-  :is(.fb-hud__top, .hp-hud__top, .hud__corner, .sg-corner, .or-top) .host-chip {
-    width: 36px;
-    min-width: 36px;
   }
 }
 
@@ -7103,9 +6904,6 @@
   border-color: var(--c, var(--gold));
   background: color-mix(in srgb, var(--c, var(--gold)) 22%, transparent);
 }
-.sg-view__player[data-active] .sg-view__eye {
-  opacity: 1;
-}
 @media (hover: hover) {
   .sg-view__player:hover {
     background: rgb(255 255 255 / 0.1);
@@ -7113,23 +6911,6 @@
 }
 
 /* rule book */
-.sg-rules__toc button {
-  padding: 3px 10px;
-  border: 1px solid rgb(224 174 58 / 0.4);
-  border-radius: 999px;
-  background: transparent;
-  color: inherit;
-  font: inherit;
-  font-size: 12px;
-  cursor: pointer;
-  transition: background-color 0.15s ease-out, transform 0.12s ease-out;
-}
-.sg-rules__toc button:hover {
-  background: rgb(224 174 58 / 0.18);
-}
-.sg-rules__toc button:active {
-  transform: scale(0.96);
-}
 .sg-rules__section h3 {
   margin: 4px 0 6px;
   font-size: 16px;
@@ -7162,8 +6943,7 @@
 }
 @media (prefers-reduced-motion: reduce) {
   .sg-hud-guard,
-  .sg-view__player,
-  .sg-rules__toc button {
+  .sg-view__player {
     transition: none;
   }
 }
@@ -7228,21 +7008,6 @@
 }
 
 /* ---- round 3: gold host chip everywhere, splash title descender, hall-style camera buttons, left rule book ---- */
-.host-chip.host-chip.host-chip {
-  color: #2a1a05;
-  font-weight: 700;
-  border: 2px solid #9a6a00;
-  background: linear-gradient(180deg, #ffe9a6 0%, #e8b13c 100%);
-  box-shadow:
-    inset 0 2px 0 rgb(255 255 255 / 0.65),
-    inset 0 -3px 0 rgb(154 106 0 / 0.35),
-    0 4px 0 #8a5a00,
-    0 10px 18px -8px rgb(0 0 0 / 0.65);
-  text-shadow: 0 1px 0 rgb(255 255 255 / 0.5);
-}
-.host-chip.host-chip svg {
-  color: #6b4500;
-}
 /* the gradient text is clipped to the glyph box: the "g" of Stadtgold needs room for its tail */
 .sg-intro__title {
   line-height: 1.3;
