@@ -131,7 +131,7 @@ export function PecuniaScreen({
         : cur.queue.length === 2
           ? 'Wähle eine deiner beiden Startkarten.'
           : 'Wähle die zweite Startkarte.';
-    if (g.phase === 'tick') return 'Entferne bei jedem Gast einen Rundenmarker.';
+    if (g.phase === 'tick') return 'Gäste ohne Marker zahlen automatisch.';
     if (g.phase === 'pay')
       return amount
         ? leaving.length + (leaving.length === 1 ? ' Gast zahlt.' : ' Gäste zahlen.')
@@ -142,8 +142,8 @@ export function PecuniaScreen({
         ? 'Optional eine Römerin dazusetzen oder ziehen.'
         : 'Wähle die erste Karte links in der Warteschlange.';
     return cur.seats.some((a) => !a.length)
-      ? 'Der erste Gast darf hier nicht sitzen.'
-      : 'Die Latrine ist voll.';
+      ? 'Kein passender Platz. Aktion spielen oder Karte ziehen.'
+      : 'Alle Plätze belegt. Aktion spielen oder Karte ziehen.';
   };
   const buttonText =
     main?.key === 'pay'
@@ -436,7 +436,12 @@ export function PecuniaScreen({
               <div className="pn-brass" key={g.current + ':' + g.phase}>
                 <div role="status" aria-live="polite" aria-atomic="true">
                   {!over && (
-                    <div className="pn-stage" aria-label={phase[g.phase]}>
+                    <div
+                      className="pn-stage"
+                      aria-label={
+                        main?.key === 'draw' && !high.length ? 'Aktionskarte ziehen' : phase[g.phase]
+                      }
+                    >
                       {setup
                         ? 'Aufbau'
                         : (['tick', 'pay', 'seat', 'draw'] as const).map((step, i) => (

@@ -61,9 +61,10 @@ export function payouts(before: P.View | undefined, after: P.View, i: number) {
   if (!before || before.seq + 1 !== after.seq || after.event !== 'coins' || before.current !== i) return [];
   const p = before.players[i],
     origins: number[] = [];
+  const remaining = new Set(after.players[i].seats.flat().map((g) => g.id));
   p.seats.forEach((slot, j) =>
     slot.forEach((g) => {
-      if (g.left === 0) for (let k = 0; k < g.fee; k++) origins.push(seatX(p.seats.length, j));
+      if (!remaining.has(g.id)) for (let k = 0; k < g.fee; k++) origins.push(seatX(p.seats.length, j));
     }),
   );
   while (origins.length < after.players[i].coins - p.coins) origins.push(origins[0] ?? 0);

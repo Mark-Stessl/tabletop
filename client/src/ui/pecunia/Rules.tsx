@@ -42,7 +42,7 @@ export function Rules() {
             <ol>
               {[
                 'Entferne bei jedem sitzenden Gast einen roten Marker.',
-                'Kassiere für alle Gäste ohne Marker die Sesterzen oben rechts.',
+                'Gäste ohne Marker zahlen automatisch und verlassen ihre Plätze.',
                 'Setze den ersten Wartenden auf einen freien, erlaubten Platz. Wiederhole das, solange es geht.',
                 'Ziehe eine Aktionskarte. Damit endet dein Zug.',
               ].map((t, i) => (
@@ -54,7 +54,7 @@ export function Rules() {
             </ol>
             <aside>
               Beispiel　Ein Gast mit zwei Markern und drei Sesterzen zahlt nach deinem zweiten Marker-Schritt.
-              Erst beim Kassieren verlässt er seinen Platz.
+              Du kannst den freien Platz direkt neu besetzen.
             </aside>
             <div className="pn-lesson">
               <PrintedGuest guest={{ id: 0, group: 'Senator', time: 2, left: 2, fee: 3 }} />
@@ -130,6 +130,11 @@ export function Rules() {
               ist (der sogenannte Zugspieler), geht nach folgendem Spielablauf vor.
             </p>
 
+            <aside>
+              Ein Klick auf „Rundenmarker entfernen“ erledigt die ersten beiden Schritte. Wenn niemand Platz
+              nehmen kann, kannst du noch Aktionskarten spielen. Erst „Karte ziehen &amp; Zug beenden“ gibt
+              den Zug weiter.
+            </aside>
             <h3>1. Rundenmarker entfernen</h3>
             <p>
               Der Zugspieler nimmt einen Rundenmarker von jeder Römerkarte in seiner Latrine und legt diese

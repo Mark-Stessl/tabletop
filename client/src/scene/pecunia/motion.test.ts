@@ -25,8 +25,10 @@ describe('Pecunia table transitions', () => {
   it('starts coins at both paying seats, counts tips and ignores other players', () => {
     const { game, p, rng } = fixture();
     p.tips = 1;
+    game.phase = 'tick';
+    for (const guest of p.seats.flat()) guest.left = 1;
     const before = P.viewFor(game, p.id);
-    const next = P.applyAction(game, p.id, { seq: game.seq, key: 'pay' }, rng)!;
+    const next = P.applyAction(game, p.id, { seq: game.seq, key: 'tick' }, rng)!;
     const after = P.viewFor(next, p.id);
     expect(payouts(before, after, 0)).toEqual([-1.1, 1.1, -1.1]);
     expect(payouts(before, after, 1)).toEqual([]);

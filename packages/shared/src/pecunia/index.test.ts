@@ -66,12 +66,48 @@ describe('Pecunia', () => {
       for (const a of q.seats.flat()) expect(a.left).toBe(a.time);
     }
   });
-  it('pays two one-round guests only after tick and collection', () => {
+  it('collects automatically with tick and opens seating without drawing', () => {
     const { game, rng, p } = setup();
     for (const g of p.seats.flat()) g.left = g.fee = 1;
     const next = applyAction(game, p.id, { seq: game.seq, key: 'tick' }, rng)!;
-    expect(next.players[next.current].coins).toBe(0);
-    expect(applyAction(next, p.id, { seq: next.seq, key: 'pay' }, rng)!.players[next.current].coins).toBe(2);
+    expect(next.players[next.current].coins).toBe(2);
+    expect(next.phase).toBe('seat');
+    const choices = viewFor(next, p.id).choices;
+    expect(choices.some((c) => c.key.startsWith('seat/'))).toBe(true);
+    expect(choices.some((c) => c.key === 'draw')).toBe(false);
+    expect(applyAction(next, p.id, { seq: next.seq, key: 'pay' }, rng)).toBeNull();
+  });
+  it.each(['full', 'blocked'])('waits for explicit draw and allows actions when %s', (scenario) => {
+    const { game, p, rng } = setup();
+    p.hand = ['tip', 'villa'];
+    if (scenario === 'full') p.seats[1].push(p.queue.shift()!);
+    else {
+      p.seats[0][0].group = 'Senator';
+      p.queue[0].group = 'Sklave';
+    }
+    p.queue[0].group = scenario === 'full' ? 'Bürger' : 'Sklave';
+    for (const g of p.seats.flat()) g.left = 3;
+    const next = applyAction(game, p.id, { seq: game.seq, key: 'tick' }, rng)!;
+    expect(next.current).toBe(game.current);
+    expect(next.deck).toEqual(game.deck);
+    expect(next.players[next.current].hand).toEqual(p.hand);
+    expect(next.players[next.current].seats.flat().every((g) => g.left === 2)).toBe(true);
+    expect(viewFor(next, p.id).choices.map((c) => c.key)).toEqual(['draw', 'tip', 'villa']);
+    const tipped = applyAction(next, p.id, { seq: next.seq, key: 'tip' }, rng)!;
+    expect(tipped.current).toBe(next.current);
+    const drawn = applyAction(tipped, p.id, { seq: tipped.seq, key: 'draw' }, rng)!;
+    expect(drawn.current).not.toBe(next.current);
+    expect(drawn.deck.length).toBe(game.deck.length - 1);
+    const villa = applyAction(next, p.id, { seq: next.seq, key: 'villa' }, rng)!;
+    expect(viewFor(villa, p.id).choices.some((c) => c.key === 'draw')).toBe(false);
+  });
+  it('wins immediately on automatic payment', () => {
+    const { game, p, rng } = setup();
+    p.coins = game.target - 1;
+    p.seats[0][0].left = 1;
+    const next = applyAction(game, p.id, { seq: game.seq, key: 'tick' }, rng)!;
+    expect(next.phase).toBe('gameOver');
+    expect(viewFor(next, p.id).choices).toEqual([]);
   });
   it('deals, hides private cards and rejects forged or repeated moves', () => {
     const { game, p, q, rng } = setup();

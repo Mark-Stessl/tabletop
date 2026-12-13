@@ -211,13 +211,12 @@ function options(s: State) {
       }
     return ops;
   }
-  if (s.phase === 'tick')
-    add('tick', 'Rundenmarker entfernen', () => {
-      for (const g of sitting) g.left = Math.max(0, g.left - 1);
-      s.phase = 'pay';
-    });
-  if (s.phase === 'pay')
-    add('pay', 'Sesterzen kassieren', () => {
+  // Removing counters and paying guests is a single host command. A restored
+  // pre-V14 match may already have removed the counters and only need payment.
+  if (s.phase === 'tick' || s.phase === 'pay') {
+    const tick = s.phase === 'tick';
+    add(tick ? 'tick' : 'pay', tick ? 'Rundenmarker entfernen' : 'Sesterzen kassieren', () => {
+      if (tick) for (const g of sitting) g.left = Math.max(0, g.left - 1);
       const leaving = sitting.filter((g) => !g.left);
       if (leaving.length) {
         const amount = leaving.reduce((a, g) => a + g.fee, p.tips);
@@ -231,6 +230,7 @@ function options(s: State) {
       }
       s.phase = p.coins >= s.target ? 'gameOver' : 'seat';
     });
+  }
   if (s.phase === 'seat') {
     let must = false;
     p.seats.forEach((a, i) => {
@@ -354,7 +354,7 @@ export function botAction(s: State): Action | null {
       (c) =>
         c.card &&
         (['tip', 'villa', 'fish', 'rumor', 'bribe'].includes(c.card) ||
-          (s.phase === 'pay' && ['haste', 'clean'].includes(c.card))),
+          (['tick', 'pay'].includes(s.phase) && ['haste', 'clean'].includes(c.card))),
     );
   const best = choices
     .filter((c) => c.key.startsWith('seat/'))

@@ -381,8 +381,7 @@ function Piece({
         group.children.forEach((disc, i) => {
           const progress = markerProgress(elapsed, i);
           disc.visible = progress > 0;
-          disc.position.y = markerOffset(i).y + 0.29 * (1 - progress) ** 2;
-          disc.scale.setScalar(0.65 + 0.35 * smooth(progress));
+          disc.position.y = markerOffset(i).y + 0.16 * (1 - progress) ** 2;
         });
         if (markerProgress(elapsed, group.children.length - 1) === 1) markerClock.current = null;
       }
@@ -523,7 +522,7 @@ function ReleasedMarkers({ before, game, places }: { before: P.View; game: P.Vie
     const next = positions(game, places);
     return [...positions(before, places).values()].filter((a) => {
       const b = next.get(a.guest.id);
-      return a.slot >= 0 && b && b.guest.left < a.guest.left;
+      return a.slot >= 0 && a.guest.left > 0 && (b ? b.guest.left < a.guest.left : game.event === 'coins');
     });
   }, [game.seq]);
   useFrame((_, dt) => {
@@ -531,10 +530,8 @@ function ReleasedMarkers({ before, game, places }: { before: P.View; game: P.Vie
     age.current += Math.min(0.09, dt);
     ref.current.children.forEach((node, i) => {
       const t = T.MathUtils.clamp((age.current - 0.08 * i) / 0.34, 0, 1);
-      node.position.y = 0.48 * t;
-      const disc = node.children[0];
-      disc.rotation.z = t * 1.35;
-      disc.scale.setScalar(1 - t * t);
+      node.visible = t < 1;
+      node.position.y = 0.19 * smooth(t);
     });
     if (age.current > 0.34 + 0.08 * removed.length) ref.current.visible = false;
   });
