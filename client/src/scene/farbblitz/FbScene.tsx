@@ -749,7 +749,8 @@ function Opponent({ p, k, n, current, shown, mood }: { p: farbblitz.ViewPlayer; 
               </group>
             </Glide>
           ))}
-          {(holding || FIGURES) && (
+          {/* who is out has left the table: no hands without a figure, the chair is just empty */}
+          {!p.out && (holding || FIGURES) && (
             <>
               <Glide pos={holding ? onCard(first, -CARD_W / 2 + 0.004, -CARD_H / 2 + 0.012) : rest(-1)} rotZ={holding ? first : 0} rotX={holding ? 0 : REST_ROT}>
                 {FIGURES ? (

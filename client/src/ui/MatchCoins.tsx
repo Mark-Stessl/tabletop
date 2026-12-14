@@ -1,15 +1,12 @@
-// Coins for a finished match: tells the database when a match starts and how it ended, then counts
-// up what it paid. Signed-in players only; everything else is silent.
-import { useEffect, useState } from 'react';
-import { AnimatePresence, motion } from 'motion/react';
+// Coins for a finished match: tells the database when a match starts and how it ended. Each game's
+// end screen shows what it paid with <CoinLine />. Signed-in players only; everything else is silent.
+import { useEffect, useState, useSyncExternalStore } from 'react';
+import { motion } from 'motion/react';
 import NumberFlow from '@number-flow/react';
 import { fbPlaces, hpPlaces, menschPlaces, orPlaces, pnPlaces, sgPlaces, stadtgold, type Place } from '@tabletop/shared';
 import { coinsReport, coinsStart, useAccount } from '../net/account';
 import type { useRoom } from '../net/useRoom';
 
-/** the last piece is still on its way when the result arrives */
-const REVEAL_MS = 3500;
-const SHOW_MS = 8000;
 /** others may confirm a moment later, which can raise the amount */
 const ASK_AGAIN_MS = [0, 5000, 15000];
 
@@ -34,6 +31,20 @@ function placesOf(r: ReturnType<typeof useRoom>): Place[] | null {
   }
 }
 
+/** what the current match has paid me so far (0: nothing) */
+let earned = 0;
+const listeners = new Set<() => void>();
+function setEarned(coins: number) {
+  if (coins === earned) return;
+  earned = coins;
+  listeners.forEach((l) => l());
+}
+const subscribe = (l: () => void) => {
+  listeners.add(l);
+  return () => void listeners.delete(l);
+};
+
+/** Renders nothing: reports the match. */
 export function MatchCoins({ room }: { room: ReturnType<typeof useRoom> }) {
   const account = useAccount();
   const signedIn = account.status === 'in';
@@ -41,8 +52,6 @@ export function MatchCoins({ room }: { room: ReturnType<typeof useRoom> }) {
   const me = room.playerId;
   const places = placesOf(room);
   const result = places?.some((p) => p[0] === me) ? JSON.stringify(places) : null;
-  const [paid, setPaid] = useState<{ match: string; coins: number } | null>(null);
-  const [shown, setShown] = useState(0);
 
   useEffect(() => {
     if (signedIn && match && me) void coinsStart(match, me);
@@ -50,50 +59,57 @@ export function MatchCoins({ room }: { room: ReturnType<typeof useRoom> }) {
 
   useEffect(() => {
     if (!signedIn || !match || !result) return;
+    let live = true;
     const timers = ASK_AGAIN_MS.map((ms) =>
       setTimeout(async () => {
         const coins = await coinsReport(match, JSON.parse(result) as Place[]);
-        if (coins > 0) setPaid({ match, coins });
+        if (live && coins > 0) setEarned(coins);
       }, ms),
     );
-    return () => timers.forEach(clearTimeout);
+    return () => {
+      live = false;
+      timers.forEach(clearTimeout);
+      setEarned(0);
+    };
   }, [signedIn, match, result]);
 
-  // shown once the table has settled, gone again after a while or with the next match
-  const current = paid && paid.match === match && result ? paid.coins : 0;
-  useEffect(() => {
-    if (!current) return setShown(0);
-    const up = setTimeout(() => setShown(current), REVEAL_MS);
-    const down = setTimeout(() => setShown(0), REVEAL_MS + SHOW_MS);
-    return () => {
-      clearTimeout(up);
-      clearTimeout(down);
-    };
-  }, [current]);
-
-  return <AnimatePresence>{shown > 0 && <Reward coins={shown} />}</AnimatePresence>;
+  return null;
 }
 
-function Reward({ coins }: { coins: number }) {
+/** One line inside an end screen, in that screen's own ink and type. */
+export function CoinLine({ className = '' }: { className?: string }) {
+  const coins = useSyncExternalStore(subscribe, () => earned);
+  if (!coins) return null;
+  return <Line coins={coins} className={className} />;
+}
+
+const HAIR = 'h-[1px] flex-1 opacity-30';
+
+function Line({ coins, className }: { coins: number; className: string }) {
   const [value, setValue] = useState(0);
   useEffect(() => {
-    const t = setTimeout(() => setValue(coins), 250);
+    const t = setTimeout(() => setValue(coins), 1300);
     return () => clearTimeout(t);
   }, [coins]);
   return (
-    <motion.div
+    <motion.p
       role="status"
-      initial={{ opacity: 0, y: -18, scale: 0.92 }}
-      animate={{ opacity: 1, y: 0, scale: 1 }}
-      exit={{ opacity: 0, y: -10, scale: 0.96 }}
-      transition={{ type: 'spring', duration: 0.5, bounce: 0.3 }}
-      className="pointer-events-none fixed inset-x-0 top-[max(16px,7vh)] z-[1200] mx-auto flex w-fit items-center gap-[10px] rounded-full py-[8px] pr-[20px] pl-[10px] [border:2px_solid_#e0ae3a] [background:linear-gradient(180deg,#23345a,#131d36)] [color:#fff8ec] [box-shadow:0_16px_34px_-14px_rgba(0,0,0,0.8)]"
+      initial={{ opacity: 0, y: 8 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ delay: 1, duration: 0.3, ease: [0.23, 1, 0.32, 1] }}
+      className={`!m-0 flex w-full items-center justify-center gap-[10px] py-[8px] ${className}`}
     >
-      <span aria-hidden className="grid size-[34px] place-items-center rounded-full [border:2px_solid_#a8761c] [background:radial-gradient(circle_at_35%_30%,#ffe9a8,#e0ae3a_70%)] [color:#6b4708] [font:800_17px/1_Georgia,serif]">
-        M
+      <span aria-hidden className={`${HAIR} [background:linear-gradient(90deg,transparent,currentColor)]`} />
+      <motion.svg aria-hidden viewBox="0 0 24 24" className="size-[22px] flex-none" initial={{ rotateY: -540 }} animate={{ rotateY: 0 }} transition={{ delay: 1.1, duration: 0.9, ease: [0.23, 1, 0.32, 1] }}>
+        <circle cx="12" cy="12" r="11" fill="#e8b43a" stroke="#9a6a10" strokeWidth="1.5" />
+        <circle cx="12" cy="12" r="7.5" fill="none" stroke="#fbe29a" strokeWidth="1.2" />
+        <path d="m12 7.2 1.4 3 3.2.4-2.4 2.2.6 3.2-2.8-1.6-2.8 1.6.6-3.2-2.4-2.2 3.2-.4Z" fill="#9a6a10" />
+      </motion.svg>
+      <span className="flex items-baseline gap-[5px] whitespace-nowrap">
+        <NumberFlow value={value} prefix="+" locales="de-DE" className="text-[19px] font-[800] [font-variant-numeric:tabular-nums]" />
+        <span className="text-[13px] font-[700] opacity-75">Münzen</span>
       </span>
-      <NumberFlow value={value} prefix="+" className="[font:800_24px/1_Georgia,serif] [color:#f7d98a]" />
-      <span className="[font:700_13px/1_var(--font-sans)] [letter-spacing:0.04em]">Münzen</span>
-    </motion.div>
+      <span aria-hidden className={`${HAIR} [background:linear-gradient(90deg,currentColor,transparent)]`} />
+    </motion.p>
   );
 }

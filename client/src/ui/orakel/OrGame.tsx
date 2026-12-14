@@ -1,6 +1,7 @@
 // Orakel game screen: the 3D tower table behind, the score table (bids, tricks, points), my hand,
 // bidding / trump choice, banners for my turn and won tricks, the round summary and the final standings.
 
+import { CoinLine } from '../MatchCoins';
 import { useHolding } from '../../net/loading';
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
@@ -517,6 +518,7 @@ export function OrGame({ or, error, myId, isHost, hostTab, onAction, onAgain, on
                   </motion.li>
                 ))}
               </ol>
+              <CoinLine className="[color:#dfe7ff]" />
               <div className="flex flex-wrap justify-center items-center gap-[10px]">
                 {isHost ? (
                   <button className="or-pill or-pill--go" onClick={onAgain}>

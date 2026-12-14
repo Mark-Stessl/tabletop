@@ -1,5 +1,6 @@
 // Game-over overlay with a ranking podium.
 
+import { CoinLine } from './MatchCoins';
 import { motion } from 'motion/react';
 import type { Color, GameState } from '@tabletop/shared';
 import { EASE_OUT, nameOf, pc } from './common';
@@ -87,6 +88,8 @@ export function GameOver({ state, myColor, onHome, onViewBoard }: Props) {
             ))}
           </ol>
         )}
+
+        <CoinLine />
 
         <div className="w-full flex flex-col gap-[6px] mt-[14px]">
           <button className="btn btn--primary btn--lg" onClick={onHome}>
