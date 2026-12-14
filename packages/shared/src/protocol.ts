@@ -102,6 +102,8 @@ export type ClientMessage =
   | { t: 'sgAction'; action: SG.Action; throw?: DiceThrow2 }
   /** Stadtgold, current player only, while holding/shaking the dice: both poses (SG_DICE_POSE_SIZE floats), ≤ ~15/s */
   | { t: 'sgDicePose'; p: number[] }
+  /** Stadtgold, current player only, after the roll: still busy, restart the auto end-of-turn clock */
+  | { t: 'sgBusy' }
   // ---- Farbblitz ----
   /** play / draw / pass carry the view's seq; call and catch may come at any time */
   | { t: 'fbAction'; action: FB.Action }

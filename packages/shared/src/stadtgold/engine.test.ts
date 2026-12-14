@@ -319,7 +319,7 @@ describe('declining and owner auctions', () => {
       actErr(s, 'p1', { type: 'proposeTrade', to: 'p2', give: { cash: 1, spaces: [], jailCards: 0 }, get: { cash: 0, spaces: [], jailCards: 0 } }).error,
     ).toBe('wrongPhase');
   });
-  it('works after the roll and while raising funds (the debt stays)', () => {
+  it('works after the roll, but not while raising funds', () => {
     const end = act(act(owned(), 'p1', { type: 'roll' }, [2, 4]).state, 'p1', { type: 'declineBuy' }).state;
     expect(end.phase).toBe('awaitEndTurn');
     let s = act(end, 'p1', { type: 'auctionProperty', space: 3 }).state;
@@ -332,14 +332,7 @@ describe('declining and owner auctions', () => {
       pl(c, 'p1').cash = 10;
       c.debt = { debtor: 'p1', amount: 50, payees: [{ to: 'bank', amount: 50 }], reason: 'tax', after: null };
     });
-    let d = act(debt, 'p1', { type: 'auctionProperty', space: 3 }).state;
-    d = act(d, 'p2', { type: 'bid', amount: 45 }).state;
-    d = act(d, 'p3', { type: 'passAuction' }).state;
-    expect(d.phase).toBe('raiseFunds');
-    expect(pl(d, 'p1').cash).toBe(55);
-    d = act(d, 'p1', { type: 'payDebt' }).state;
-    expect(d.phase).toBe('awaitEndTurn');
-    checkInvariants(d);
+    expect(actErr(debt, 'p1', { type: 'auctionProperty', space: 3 }).error).toBe('wrongPhase');
   });
   it('a two-player owner auction has a single bidder who wins at once', () => {
     const s = act(owned(2), 'p1', { type: 'auctionProperty', space: 3 }).state;
@@ -618,6 +611,14 @@ describe('cards', () => {
   });
 });
 
+/** p1 owes the bank more than they have: the only time houses are sold */
+// (a plain copy: edit() would recount the house supply the test has just set)
+const owing = (s: State): State => ({
+  ...structuredClone(s),
+  phase: 'raiseFunds',
+  debt: { debtor: 'p1', amount: 9999, payees: [{ to: 'bank', amount: 9999 }], reason: 'tax', after: null },
+});
+
 describe('building', () => {
   const sky = (extra?: (c: State) => void) => edit(give(newGame(), 'p1', GROUP_SKY), (c) => extra?.(c));
   it('house rule freeBuilding: build and sell on one property alone, up to a hotel', () => {
@@ -626,7 +627,9 @@ describe('building', () => {
     expect([s.buildings[6], s.buildings[8], s.buildings[9]]).toEqual([5, 0, 0]);
     expect(s.supply.p1!.hotels).toBe(11);
     s = act(s, 'p1', { type: 'build', space: 9 }).state;
-    s = act(s, 'p1', { type: 'sellBuilding', space: 9 }).state;
+    // houses are only sold to pay a debt
+    expect(actErr(s, 'p1', { type: 'sellBuilding', space: 9 }).error).toBe('wrongPhase');
+    s = act(owing(s), 'p1', { type: 'sellBuilding', space: 9 }).state;
     expect(s.buildings[9]).toBe(0);
     checkInvariants(s);
   });
@@ -646,6 +649,7 @@ describe('building', () => {
     s = act(s, 'p1', { type: 'build', space: 8 }).state;
     s = act(s, 'p1', { type: 'build', space: 9 }).state;
     s = act(s, 'p1', { type: 'build', space: 6 }).state;
+    s = owing(s);
     expect(actErr(s, 'p1', { type: 'sellBuilding', space: 8 }).error).toBe('notAllowed');
     const r = act(s, 'p1', { type: 'sellBuilding', space: 6 });
     expect(pl(r.state, 'p1').cash).toBe(pl(s, 'p1').cash + 25);
@@ -670,28 +674,28 @@ describe('building', () => {
     expect(actErr(edit(s, (c) => (c.supply.p1!.hotels = 0)), 'p1', { type: 'build', space: 6 }).error).toBe('noSupply');
   });
   it('selling a hotel returns it and takes 4 houses from the bank', () => {
-    const s = sky((c) => {
+    const s = owing(sky((c) => {
       for (const i of GROUP_SKY) c.buildings[i] = 5;
-    });
+    }));
     const r = act(s, 'p1', { type: 'sellBuilding', space: 6 });
     expect(r.state.buildings[6]).toBe(4);
     expect(r.state.supply.p1).toEqual({ houses: 28, hotels: 10 });
     checkInvariants(r.state);
   });
   it('selling a hotel during a house shortage downgrades only as far as houses are available', () => {
-    const s = sky((c) => {
+    const s = owing(sky((c) => {
       for (const i of GROUP_SKY) c.buildings[i] = 5;
       c.supply.p1 = { houses: 2, hotels: 9 };
-    });
+    }));
     const r = act(s, 'p1', { type: 'sellBuilding', space: 6 });
     expect(r.state.buildings[6]).toBe(2);
     expect(r.state.supply.p1).toEqual({ houses: 0, hotels: 10 });
     expect(find(r.events, 'soldBuilding')[0]).toMatchObject({ level: 2, levelsSold: 3, proceeds: 75 });
     expect(pl(r.state, 'p1').cash).toBe(1575);
-    const none = act(sky((c) => {
+    const none = act(owing(sky((c) => {
       for (const i of GROUP_SKY) c.buildings[i] = 5;
       c.supply.p1 = { houses: 0, hotels: 9 };
-    }), 'p1', { type: 'sellBuilding', space: 6 });
+    })), 'p1', { type: 'sellBuilding', space: 6 });
     expect(none.state.buildings[6]).toBe(0);
     expect(pl(none.state, 'p1').cash).toBe(1500 + 125);
   });
@@ -885,18 +889,18 @@ describe('trading', () => {
     expect(actErr(poor, 'p2', { type: 'acceptTrade', tradeId: 1 }).error).toBe('insufficientFunds'); // 5 + 8 = 13
     checkInvariants(a.state);
   });
-  it('traded trades while raising funds help to pay the debt', () => {
+  it('nobody trades with a player who is in debt (no give-aways before going broke)', () => {
     let s = edit(give(newGame(), 'p2', [37]), (c) => {
       pl(c, 'p1').cash = 100;
     });
     s = turnOf(s, 'p1', 0);
     let r = act(s, 'p1', { type: 'roll' }, [1, 3]); // tax 200
     expect(r.state.phase).toBe('raiseFunds');
-    r = act(r.state, 'p3', { type: 'proposeTrade', to: 'p1', give: side(300), get: side() });
-    r = act(r.state, 'p1', { type: 'acceptTrade', tradeId: 1 });
-    r = act(r.state, 'p1', { type: 'payDebt' });
-    expect(pl(r.state, 'p1').cash).toBe(200);
-    expect(r.state.phase).toBe('awaitEndTurn');
+    expect(actErr(r.state, 'p3', { type: 'proposeTrade', to: 'p1', give: side(300), get: side() }).error).toBe('notAllowed');
+    expect(actErr(r.state, 'p1', { type: 'proposeTrade', to: 'p3', give: side(50), get: side() }).error).toBe('notAllowed');
+    // the others still trade among themselves
+    r = act(r.state, 'p3', { type: 'proposeTrade', to: 'p2', give: side(10), get: side() });
+    expect(r.state.trades).toHaveLength(1);
     checkInvariants(r.state);
   });
 });

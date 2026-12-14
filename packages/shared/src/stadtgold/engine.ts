@@ -24,13 +24,13 @@
 // Who may do what, and when
 //  * roll / payJailFine / useJailCard / buy / declineBuy / endTurn / build / sellBuilding / mortgage /
 //    unmortgage / payDebt / declareBankruptcy: the current player only.
-//  * build, unmortgage: phases awaitRoll, awaitEndTurn, jailDecision. sellBuilding: those plus raiseFunds.
+//  * build, unmortgage: phases awaitRoll, awaitEndTurn, jailDecision. sellBuilding: raiseFunds only (to pay a debt).
 //    mortgage: raiseFunds only (to pay a debt).
 //    (Not while buying/auctioning; "mid-resolution" is closed to management.)
-//  * auctionProperty: the current player, phases awaitRoll / awaitEndTurn / jailDecision / raiseFunds.
+//  * auctionProperty: the current player, phases awaitRoll / awaitEndTurn / jailDecision (not while in debt).
 //  * Auction: any participating player, any time (bid / passAuction).
 //  * Trades: proposeTrade / acceptTrade / declineTrade / counterTrade / cancelTrade by any player in any phase
-//    except auction and gameOver. A trade is validated against the CURRENT state when accepted and applied atomically.
+//    except auction and gameOver, never with a player who is in debt. A trade is validated against the CURRENT state when accepted and applied atomically.
 //    Trades whose assets became invalid are silently removed (tradeCancelled, why 'invalid').
 //
 // Rules choices (documented where the standard rules are ambiguous)
@@ -868,7 +868,7 @@ function auctionProblem(s: State, board: Board, owner: string, space: number): s
 /** The owner puts one of their properties up for auction; the others bid, the winner pays the owner. */
 function doAuctionProperty(c: Ctx, pid: string, space: number): void {
   const s = c.s;
-  requireCurrent(c, pid, [...MANAGE_PHASES, 'raiseFunds']);
+  requireCurrent(c, pid, MANAGE_PHASES);
   if (s.auction) fail('wrongPhase', 'An auction is already running');
   const problem = auctionProblem(s, c.board, pid, space);
   if (problem) fail(problem === 'You do not own that space' ? 'notOwner' : problem === 'Not a property' ? 'invalid' : 'notAllowed', problem);
@@ -988,7 +988,7 @@ function doBuild(c: Ctx, pid: string, space: number): void {
 
 function doSellBuilding(c: Ctx, pid: string, space: number): void {
   const s = c.s;
-  requireCurrent(c, pid, [...MANAGE_PHASES, 'raiseFunds']);
+  requireCurrent(c, pid, ['raiseFunds']);
   const sp = ownedProperty(c, pid, space);
   if (sp.kind !== 'property') fail('notAllowed', 'No buildings here');
   const lvl = s.buildings[space]!;
@@ -1050,6 +1050,12 @@ function requireTradePhase(c: Ctx): void {
   if (c.s.phase === 'auction') fail('wrongPhase', 'No trading during an auction');
 }
 
+/** Whoever cannot pay a debt may not move anything to or from other players (no give-aways before going broke). */
+function requireNoDebtor(c: Ctx, a: string, b: string): void {
+  const debtor = c.s.debt?.debtor;
+  if (debtor === a || debtor === b) fail('notAllowed', 'No trading with a player who is in debt');
+}
+
 function findTrade(c: Ctx, id: number): Trade {
   const t = c.s.trades.find((x) => x.id === id);
   return t ?? fail('notFound', `No such trade ${id}`);
@@ -1093,6 +1099,7 @@ function checkTradeAssets(c: Ctx, t: Trade): void {
 function doProposeTrade(c: Ctx, pid: string, to: string, give: TradeSide, get: TradeSide): void {
   const s = c.s;
   requireTradePhase(c);
+  requireNoDebtor(c, pid, to);
   const other = getPlayer(s, to);
   if (!other || other.eliminated || to === pid) fail('invalid', 'Invalid trade partner');
   const t: Trade = { id: s.nextTradeId, from: pid, to, give: cleanSide(give), get: cleanSide(get) };
@@ -1111,6 +1118,7 @@ function doCounterTrade(c: Ctx, pid: string, tradeId: number, give: TradeSide, g
   requireTradePhase(c);
   const old = findTrade(c, tradeId);
   if (old.to !== pid) fail('notAllowed', 'Only the recipient can counter');
+  requireNoDebtor(c, pid, old.from);
   const t: Trade = { id: s.nextTradeId, from: pid, to: old.from, give: cleanSide(give), get: cleanSide(get) };
   checkTradeAssets(c, t);
   if (t.give.cash > getPlayer(s, pid)!.cash) fail('insufficientFunds', 'You cannot offer more cash than you have');
@@ -1125,6 +1133,7 @@ function doAcceptTrade(c: Ctx, pid: string, tradeId: number, lift: number[]): vo
   requireTradePhase(c);
   const t = findTrade(c, tradeId);
   if (t.to !== pid) fail('notAllowed', 'Only the recipient can accept');
+  requireNoDebtor(c, pid, t.from);
   checkTradeAssets(c, t);
   for (const i of lift) if (!t.give.spaces.includes(i) || !s.mortgaged[i]) fail('invalid', 'Cannot lift that mortgage');
 

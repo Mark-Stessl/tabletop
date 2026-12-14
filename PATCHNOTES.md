@@ -1,5 +1,20 @@
 # Patch notes
 
+- `v1.54.10` · 2026-12-14 · Stadtgold: 🔴 **Fix** · Beim Versteigern kann man den Betrag wieder eintippen
+
+- `v1.54.9` · 2026-12-14 · Stadtgold: 🟡 **Überarbeitung** · Ein Tipp auf einen Mitspieler öffnet seine Hand statt des alten Fensters
+
+- `v1.54.8` · 2026-12-14 · Stadtgold: 🟡 **Überarbeitung** · Angebote zwischen anderen Spielern sind nicht mehr sichtbar
+
+- `v1.54.7` · 2026-12-14 · Stadtgold: 🟢 **Neu** · Handelsangebote erscheinen als große goldene Karte mit Ton
+
+- `v1.54.6` · 2026-12-14 · Stadtgold: 🟢 **Neu** · Nach dem Würfeln endet der Zug von selbst, wenn 20 Sekunden lang nichts passiert
+
+- `v1.54.5` · 2026-12-14 · Stadtgold: 🟡 **Überarbeitung** · Häuser und Hotels lassen sich nur noch verkaufen, wenn du deine Schulden nicht bar zahlen kannst
+
+- `v1.54.4` · 2026-12-14 · Stadtgold: 🟡 **Überarbeitung** · Schulden: nur noch Häuser verkaufen und Hypotheken aufnehmen, kein Handeln, Versteigern oder Verschenken mehr
+
+
 - `v1.54.3` · 2026-12-14 · Alle: 🟢 **Neu** · Beim Drüberfahren wird der Name unterstrichen
 
 - `v1.54.2` · 2026-12-14 · Alle: 🔴 **Fix** · Spielfiguren im Farbbogen der Profilseite werden angezeigt

@@ -26,10 +26,10 @@ export function AuctionPanel({ ctx, left = null }: { ctx: SgCtx; left?: number |
   const seller = a.seller ?? null;
   const iSell = !!myId && seller === myId;
 
-  // a new high bid makes a typed amount stale only if it's now too low
+  // a new high bid makes a typed amount stale only if it's now too low (never while typing: "1" of "150")
   useEffect(() => {
-    if (custom && Number(custom) < min) setCustom('');
-  }, [min, custom]);
+    setCustom((c) => (c && Number(c) < min ? '' : c));
+  }, [min]);
 
   const bid = (amount: number) => {
     if (!bidLegal || amount < min || amount > max) return;

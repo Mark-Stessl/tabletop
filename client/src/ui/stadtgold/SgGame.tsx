@@ -9,7 +9,7 @@ import NumberFlow from '@number-flow/react';
 import { toast } from 'sonner';
 import { stadtgold, type DiceThrow2, type RoomInfo } from '@tabletop/shared';
 import type { SgActionError, SgRoomState } from '../../net/useRoom';
-import { sendSgDicePose, subscribeSgDicePose, useSgPreroll } from '../../net/sgDiceLink';
+import { sendSgBusy, sendSgDicePose, subscribeSgDicePose, useSgPreroll } from '../../net/sgDiceLink';
 import { play } from '../../audio/sound';
 import { EASE_OUT, ERROR_TOAST_MS, HostChip, XIcon } from '../common';
 import { LeaveButton } from '../Game';
@@ -23,7 +23,7 @@ import { PropertyCard } from './PropertyCard';
 import { AssetsPanel } from './AssetsPanel';
 import { StreetsRail } from './StreetsRail';
 import { TokenIcon } from './TokenIcon';
-import { TradeEditor, TradeList, type TradeDraft } from './Trades';
+import { TradeAlert, TradeEditor, TradeList, type TradeDraft } from './Trades';
 import { CardOverlay, HistoryList, SgGameOver, type DrawnCard } from './Overlays';
 import { SettingsForm } from './SettingsForm';
 import { HandPanel } from './HandPanel';
@@ -151,6 +151,8 @@ export function SgGame({ room, sg, sgError, myId, isHost, hostTab, onAction, onA
   const [overHidden, setOverHidden] = useState(false);
   /** "Deine Hand" inventory; while it is open my dice stay locked */
   const [hand, setHand] = useState(false);
+  /** whose hand is shown (null = mine) */
+  const [handWho, setHandWho] = useState<string | null>(null);
   // the free-camera guide: hideable for people who know it (remembered)
   const [freeHint, setFreeHint] = useState(() => {
     try {
@@ -552,11 +554,8 @@ export function SgGame({ room, sg, sgError, myId, isHost, hostTab, onAction, onA
         }
         case 'tradeProposed':
         case 'tradeCountered':
-          if (ev.trade.to === myId)
-            toast(`${playerName(game, seats, ev.trade.from)} ${ev.type === 'tradeCountered' ? 'macht dir ein Gegenangebot' : 'bietet dir einen Tausch an'}`, {
-              id: `trade-${ev.trade.id}`,
-              action: { label: 'Ansehen', onClick: () => setDock('trade') },
-            });
+          // the gold offer card (TradeAlert) shows it
+          if (ev.trade.to === myId) play('yourTurn');
           break;
         case 'tradeAccepted':
           if (ev.trade.from === myId) toast.success(`${playerName(game, seats, ev.trade.to)} nimmt dein Angebot an`);
@@ -605,7 +604,7 @@ export function SgGame({ room, sg, sgError, myId, isHost, hostTab, onAction, onA
       const typing = !!t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || t.isContentEditable);
       if ((e.key === 'h' || e.key === 'H') && !typing && !e.repeat && !e.metaKey && !e.ctrlKey && !e.altKey && me) {
         play('click');
-        setHand((o) => !o);
+        setHandWho(null), setHand((o) => !o);
         return;
       }
       // C: free camera on / off (back to the figure)
@@ -664,21 +663,42 @@ export function SgGame({ room, sg, sgError, myId, isHost, hostTab, onAction, onA
     [game.seq, onAction],
   );
 
+  // my turn is over but for "end turn": while I click or type around (not just the camera) it stays mine
+  const mayLinger = game.phase === 'awaitEndTurn' && game.current === myId;
+  useEffect(() => {
+    if (!mayLinger) return;
+    let last = 0;
+    const touch = (e: Event) => {
+      if (e.target instanceof HTMLCanvasElement) return;
+      const now = Date.now();
+      if (now - last < 4000) return;
+      last = now;
+      sendSgBusy();
+    };
+    const kinds = ['pointerdown', 'keydown', 'wheel', 'input'] as const;
+    kinds.forEach((k) => window.addEventListener(k, touch, { capture: true, passive: true }));
+    return () => kinds.forEach((k) => window.removeEventListener(k, touch, { capture: true }));
+  }, [mayLinger]);
+
   const incoming = game.trades.filter((t) => t.to === myId).length;
   // "Kamera auf …": everyone still in the game
   const viewPlayers = game.players
     .filter((p) => !p.eliminated)
     .map((p) => ({ id: p.id, name: playerName(game, seats, p.id), color: p.color, token: seats.find((x) => x.id === p.id)?.token ?? null }));
+  // every player strip entry opens "Deine Hand", on that player
   const openAssets = (id: string) => {
-    if (id === myId) {
+    if (me) {
       play('click');
       setSelected(null);
+      setHandWho(id);
       setHand(true);
       return;
     }
     setAssetsFor(id);
     setDock('assets');
   };
+  const [laterTrades, setLaterTrades] = useState<number[]>([]);
+  const offers = game.trades.filter((t) => t.to === myId && !laterTrades.includes(t.id));
   const toggleDock = (d: Dock) => setDock((cur) => (cur === d ? null : d));
 
   // the turn panel's height as --sg-bottom-h: on a phone it spans the width, so the hand button,
@@ -921,7 +941,7 @@ export function SgGame({ room, sg, sgError, myId, isHost, hostTab, onAction, onA
                 {dock === 'view' && (
                   <ViewPanel view={cam.view} player={cam.player} players={viewPlayers} myId={myId} onView={(v, p) => pickView(v, p ?? null)} />
                 )}
-                {dock === 'history' && <HistoryList game={game} board={board} lang={lang} />}
+                {dock === 'history' && <HistoryList game={game} board={board} lang={lang} myId={myId} />}
               </div>
             </motion.section>
           )}
@@ -952,14 +972,14 @@ export function SgGame({ room, sg, sgError, myId, isHost, hostTab, onAction, onA
       {/* on a wide screen the drawer stays and the card opens beside it; on smaller ones the card takes its place */}
       {me && !hand && (selected === null || window.innerWidth > 640) && <StreetsRail ctx={shownCtx} selected={selected} onFold={() => setSelected(null)} />}
       {me && !hand && (selected === null || window.innerWidth > 640) && (
-        <button type="button" className="sg-hand-btn min-[641px]:![min-width:300px] min-[641px]:![min-height:68px] min-[641px]:justify-center min-[641px]:![padding:16px_26px] min-[641px]:![font-size:16px] ![font-weight:700] ![letter-spacing:0.04em] [&>strong]:[font-weight:700]" onClick={() => (play('click'), setHand(true))}>
+        <button type="button" className="sg-hand-btn min-[641px]:![min-width:300px] min-[641px]:![min-height:68px] min-[641px]:justify-center min-[641px]:![padding:16px_26px] min-[641px]:![font-size:16px] ![font-weight:700] ![letter-spacing:0.04em] [&>strong]:[font-weight:700]" onClick={() => (play('click'), setHandWho(null), setHand(true))}>
           <HandIcon />
           <span>Deine Hand</span>
           <strong><NumberFlow value={shownCtx.me?.cash ?? me.cash} locales="de-DE" suffix={` ${TALER}`} /></strong>
           <span className="sg-kbd ml-[6px] inline-block [@media_(hover:_none)]:hidden">H</span>
         </button>
       )}
-      <AnimatePresence>{hand && <HandPanel key="hand" ctx={shownCtx} onClose={() => setHand(false)} />}</AnimatePresence>
+      <AnimatePresence>{hand && <HandPanel key="hand" ctx={shownCtx} initialWho={handWho} onClose={() => setHand(false)} />}</AnimatePresence>
 
       <AnimatePresence>
         {!ready && (
@@ -1051,6 +1071,19 @@ export function SgGame({ room, sg, sgError, myId, isHost, hostTab, onAction, onA
           {card && <CardOverlay key={card.key} card={card} game={game} seats={seats} board={board} lang={lang} myId={myId} onClose={() => setCard(null)} />}
         </AnimatePresence>
       </div>
+
+      <AnimatePresence>
+        {offers.length > 0 && dock !== 'trade' && !editor && !introOn && game.phase !== 'gameOver' && (
+          <TradeAlert
+            key={offers[0]!.id}
+            ctx={ctx}
+            trade={offers[0]!}
+            more={offers.length - 1}
+            onOpen={() => (play('click'), setHand(false), setDock('trade'))}
+            onLater={() => (play('click'), setLaterTrades((l) => [...l, offers[0]!.id]))}
+          />
+        )}
+      </AnimatePresence>
 
       <AnimatePresence>{rules && <SgRules key="rules" game={game} board={board} onClose={() => setRules(false)} />}</AnimatePresence>
 
