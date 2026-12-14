@@ -1,5 +1,8 @@
 # Patch notes
 
+- `v1.53.31` · 2026-12-14 · Alle: **Überarbeitung** · Neue Profilseite als Inventar: 30 Avatare zu allen Spielen, viele Farben, gesperrte Sachen mit Vorschau, Abmelden und Löschen im Zahnrad
+
+
 - `v1.53.30` · 2026-12-14 · Farbblitz: **Fix** · Bei „Alles ablegen“ legen sich die Karten eine nach der anderen aufeinander, die Aktionskarte zuletzt obenauf
 
 

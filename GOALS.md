@@ -11,15 +11,17 @@ room with its own look, smooth enough to play every day. All games and looks are
 
 Finished work, what we learned and which mistakes we fixed: [DONE.md](DONE.md). When something here is done, move it there.
 
-## Profile page (next)
+## Profile page
 
-- [ ] Profile page is built: run supabase/accounts.sql once more, then try avatar, colour and name on the deployed site (Mark)
+- [ ] Try the new profile (inventory layout) on the deployed site: figure, colour, name, locked things, gear menu (Mark)
+- [ ] Fill the empty slots: title, dice, game figure, card backs
+- [ ] A colour picker for the profile
 - [ ] Show the avatar to other players in all six lobbies, and give them their favourite colour where it is free (after the profile page)
 
 ## Skins, coins, shop, achievements (after accounts)
 
 - [ ] Skins for dice and for game characters
-- [ ] A shop to spend them
+- [ ] A shop to spend them: buy locked avatars and colours (the prices shown are placeholders; the database must then accept colours above 11)
 - [ ] Achievements
 - [ ] Coins and unlocked things are decided on the server side, so they cannot be faked
 
