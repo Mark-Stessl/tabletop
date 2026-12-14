@@ -28,6 +28,8 @@ export function Lobby({ room, state, playerId, isHost, hostTab, onAddBot, onBoar
   // the server picks the colour, so offer "add bot" only on the next free seat
   const board = state.board ?? 4;
   const colors = boardColors(board);
+  // shown with the classic four first, so switching boards only adds or takes away at the end
+  const seats: readonly Color[] = board === 6 ? [...COLORS, 'orange', 'purple'] : COLORS;
   const firstEmpty = colors.find((c) => !state.players.some((p) => p.color === c));
   const host = state.players.find((p) => p.id === room.hostId);
 
@@ -120,31 +122,45 @@ export function Lobby({ room, state, playerId, isHost, hostTab, onAddBot, onBoar
         </div>
 
         {/* the host picks the board; the others see which one is on the table */}
-        <div className="flex gap-[4px] p-[4px] rounded-[999px] [background:rgba(90,_58,_32,_0.14)]" role="radiogroup" aria-label="Brett">
+        <div className="relative grid grid-cols-2 p-[4px] rounded-[999px] [background:rgba(217,_71,_59,_0.14)]" role="radiogroup" aria-label="Brett">
+          {/* the red plate slides under the chosen board */}
+          <span
+            aria-hidden
+            className={`absolute top-[4px] bottom-[4px] left-[4px] w-[calc(50%_-_4px)] rounded-[999px] [background:linear-gradient(180deg,_#ef5a4c,_#cc3a2e)] [box-shadow:0_3px_0_#6d1f18] [transition:translate_320ms_cubic-bezier(0.32,_0.72,_0,_1)] motion-reduce:[transition:none] ${board === 6 ? 'translate-x-full' : ''}`}
+          />
           {([4, 6] as const).map((size) => (
             <button
               key={size}
               role="radio"
               aria-checked={board === size}
               disabled={!isHost || (size === 4 && count > 4)}
-              className="relative m-[0] border-0 bg-transparent rounded-[999px] p-[7px_18px] text-[14px] font-[800] [color:#3a2614] cursor-pointer [transition:transform_120ms_var(--ease-out),color_160ms] active:enabled:[transform:scale(0.96)] disabled:cursor-default aria-checked:[color:#fff8ec] disabled:aria-[checked=false]:opacity-50"
+              className="relative m-[0] border-0 bg-transparent rounded-[999px] p-[7px_20px] text-[14px] font-[800] [color:#6d1f18] cursor-pointer [transition:transform_120ms_var(--ease-out),color_320ms] active:enabled:[transform:scale(0.96)] disabled:cursor-default aria-checked:[color:#fff8ec] disabled:aria-[checked=false]:opacity-50"
               onClick={() => {
                 if (board === size) return;
                 play('click');
                 onBoard(size);
               }}
             >
-              {board === size && <motion.span layoutId="board-pick" className="absolute inset-0 rounded-[999px] [background:linear-gradient(180deg,#a8743f,#7a4d27)] [box-shadow:0_2px_0_#4e2f16]" transition={{ type: 'spring', stiffness: 500, damping: 36 }} />}
-              <span className="relative">{size}er-Brett</span>
+              {size}er-Brett
             </button>
           ))}
         </div>
 
         <ul className="[list-style:none] m-[0] p-[0] w-full grid [grid-template-columns:1fr_1fr] gap-[12px] max-[600px]:[grid-template-columns:1fr] max-[600px]:gap-[10px]" aria-label="Plätze">
-          {colors.map((color) => {
+          <AnimatePresence initial={false}>
+          {seats.map((color) => {
             const player = state.players.find((p) => p.color === color);
             return (
-              <li key={color} className="min-w-[0]" style={pc(color)}>
+              <motion.li
+                key={color}
+                className="min-w-[0]"
+                style={pc(color)}
+                // the two extra seats of the big board unfold below the four
+                initial={{ opacity: 0, height: 0, scale: 0.9, overflow: 'hidden' }}
+                animate={{ opacity: 1, height: 'auto', scale: 1, transitionEnd: { overflow: 'visible' } }}
+                exit={{ opacity: 0, height: 0, scale: 0.9, overflow: 'hidden' }}
+                transition={{ duration: 0.34, ease: EASE_OUT }}
+              >
                 <AnimatePresence mode="popLayout" initial={false}>
                   {player ? (
                     <Seat
@@ -159,9 +175,10 @@ export function Lobby({ room, state, playerId, isHost, hostTab, onAddBot, onBoar
                     <EmptySeat key={`empty-${color}`} color={color} canAdd={isHost && color === firstEmpty} onAdd={onAddBot} />
                   )}
                 </AnimatePresence>
-              </li>
+              </motion.li>
             );
           })}
+          </AnimatePresence>
         </ul>
 
         <div className="w-full grid [justify-items:center] gap-[10px]">

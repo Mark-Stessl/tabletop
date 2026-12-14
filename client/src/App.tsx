@@ -165,6 +165,7 @@ export function App() {
                   kind={k}
                   active={k === kind}
                   players={r.state?.players.map((p) => p.color)}
+                  board={r.state?.board ?? 4}
                   seats={r.hp?.seats.map((s) => s.color)}
                   onReady={() => setReady3d((rs) => (rs.includes(k) ? rs : [...rs, k]))}
                 />

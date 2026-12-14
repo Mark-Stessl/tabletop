@@ -1,5 +1,8 @@
 # Patch notes
 
+- `v1.52.1` · 2026-12-14 · Mensch: **Fix** · Brettauswahl in Rot mit weichem Übergang (auch das Brett im Hintergrund wechselt mit), Schutzfelder mit Ring und S statt Schild
+
+
 ## `v1.52.0` · 2026-12-14 · Mensch: Sechseck-Brett für bis zu 6
 
 - **Neu** · Der Host wählt in der Lobby das 4er- oder das 6er-Brett, mit Lila und Orange als neuen Farben
