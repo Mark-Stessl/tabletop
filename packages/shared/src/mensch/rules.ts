@@ -34,12 +34,15 @@
 
 import {
   BASE,
-  COLORS,
-  GOAL_END,
-  GOAL_START,
   PIECES_PER_PLAYER,
-  START_OFFSET,
-  TRACK_LENGTH,
+  SIX_COLORS,
+  boardColors,
+  goalEnd,
+  goalStart,
+  isSafeField,
+  startOffset,
+  trackLength,
+  type BoardSize,
   type Color,
   type GameEvent,
   type GameState,
@@ -48,15 +51,16 @@ import {
 
 type Pieces = Record<Color, number[]>;
 
-function clonePieces(p: Pieces): Pieces {
-  return { red: [...p.red], blue: [...p.blue], green: [...p.green], yellow: [...p.yellow] };
+/** a full table of pieces; colours without one start in their base */
+export function piecesOf(from?: Partial<Pieces>): Pieces {
+  return Object.fromEntries(SIX_COLORS.map((c) => [c, [...(from?.[c] ?? Array<number>(PIECES_PER_PLAYER).fill(BASE))]])) as Pieces;
 }
 
 function cloneState(state: GameState): GameState {
   return {
     ...state,
     players: state.players.map((p) => ({ ...p })),
-    pieces: clonePieces(state.pieces),
+    pieces: piecesOf(state.pieces),
     legalMoves: [...state.legalMoves],
     ranking: [...state.ranking],
     opening: state.opening ? { rolls: { ...state.opening.rolls }, contenders: [...state.opening.contenders] } : null,
@@ -68,24 +72,24 @@ export function currentPlayer(state: GameState): Player {
   return state.players[state.turn];
 }
 
-export function absoluteField(color: Color, progress: number): number | null {
-  if (progress < 0 || progress >= TRACK_LENGTH) return null;
-  return (START_OFFSET[color] + progress) % TRACK_LENGTH;
+export function absoluteField(color: Color, progress: number, board?: BoardSize): number | null {
+  if (progress < 0 || progress >= trackLength(board)) return null;
+  return (startOffset(color, board) + progress) % trackLength(board);
 }
 
-export function createGame(players: Player[]): GameState {
-  if (players.length < 2 || players.length > 4) throw new Error('A game needs 2 to 4 players');
+export function createGame(players: Player[], board: BoardSize = 4): GameState {
+  if (players.length < 2 || players.length > board) throw new Error(`A game needs 2 to ${board} players`);
   const seen = new Set<Color>();
   for (const p of players) {
-    if (!COLORS.includes(p.color)) throw new Error(`Unknown colour: ${p.color}`);
+    if (!boardColors(board).includes(p.color)) throw new Error(`Unknown colour: ${p.color}`);
     if (seen.has(p.color)) throw new Error(`Duplicate colour: ${p.color}`);
     seen.add(p.color);
   }
-  const base = () => Array<number>(PIECES_PER_PLAYER).fill(BASE);
   return {
+    ...(board === 6 ? { board } : {}),
     phase: 'playing',
     players: players.map((p) => ({ ...p })),
-    pieces: { red: base(), blue: base(), green: base(), yellow: base() },
+    pieces: piecesOf(),
     turn: 0,
     dice: null,
     rollsLeft: 3,
@@ -96,14 +100,16 @@ export function createGame(players: Player[]): GameState {
 }
 
 /** Can this single piece move by `dice` (ignoring the base/start-field priority rules)? */
-function canStep(own: number[], i: number, dice: number): boolean {
+function canStep(own: number[], i: number, dice: number, color: Color, board?: BoardSize): boolean {
   const p = own[i];
   if (p < 0) return false;
   const target = p + dice;
-  if (target > GOAL_END) return false;
-  // no own piece on target, none jumped over inside the goal
-  for (let f = Math.max(p + 1, GOAL_START); f < target; f++) if (own.includes(f)) return false;
-  return !own.includes(target);
+  if (target > goalEnd(board)) return false;
+  // none of my own jumped over inside the goal
+  for (let f = Math.max(p + 1, goalStart(board)); f < target; f++) if (own.includes(f)) return false;
+  // and none on the target, unless it is a safe field where pieces stand side by side
+  const field = absoluteField(color, target, board);
+  return !own.includes(target) || (field !== null && isSafeField(field, board));
 }
 
 export function legalMoves(state: GameState, color: Color, dice: number): number[] {
@@ -113,23 +119,23 @@ export function legalMoves(state: GameState, color: Color, dice: number): number
   const startIdx = own.indexOf(0);
   if (baseIdx.length > 0) {
     if (dice === 6 && startIdx === -1) return baseIdx; // rule 1
-    if (startIdx !== -1 && canStep(own, startIdx, dice)) return [startIdx]; // rule 2
+    if (startIdx !== -1 && canStep(own, startIdx, dice, color, state.board)) return [startIdx]; // rule 2
   }
   const result: number[] = [];
-  for (let i = 0; i < own.length; i++) if (canStep(own, i, dice)) result.push(i);
+  for (let i = 0; i < own.length; i++) if (canStep(own, i, dice, color, state.board)) result.push(i);
   return result;
 }
 
-function isFinished(own: number[]): boolean {
-  return own.every((p) => p >= GOAL_START);
+function isFinished(own: number[], board?: BoardSize): boolean {
+  return own.every((p) => p >= goalStart(board));
 }
 
 /** Rule 9: 3 rolls when nothing can move without first rolling a 6, otherwise 1. */
-function rollsFor(own: number[]): number {
+function rollsFor(own: number[], board?: BoardSize): number {
   const stuck = own.every((p) => {
     if (p === BASE) return true;
-    if (p < GOAL_START) return false;
-    for (let f = p + 1; f <= GOAL_END; f++) if (!own.includes(f)) return false;
+    if (p < goalStart(board)) return false;
+    for (let f = p + 1; f <= goalEnd(board); f++) if (!own.includes(f)) return false;
     return true;
   });
   return stuck ? 3 : 1;
@@ -167,7 +173,7 @@ function openingRoll(s: GameState, color: Color, value: number, events: GameEven
   }
   s.opening = null;
   s.turn = seatOf(s, top[0]);
-  s.rollsLeft = rollsFor(s.pieces[top[0]]);
+  s.rollsLeft = rollsFor(s.pieces[top[0]], s.board);
   events.push({ type: 'openingWinner', color: top[0], value: best, rolls: { ...o.rolls } }, { type: 'turnPassed', to: top[0] });
 }
 
@@ -185,7 +191,7 @@ function passTurn(s: GameState, events: GameEvent[]): void {
   s.dice = null;
   s.legalMoves = [];
   const c = s.players[s.turn].color;
-  s.rollsLeft = rollsFor(s.pieces[c]);
+  s.rollsLeft = rollsFor(s.pieces[c], s.board);
   events.push({ type: 'turnPassed', to: c });
 }
 
@@ -237,12 +243,12 @@ export function applyMove(
   s.pieces[color][piece] = to;
   events.push({ type: 'moved', color, piece, from, to });
 
-  const abs = absoluteField(color, to);
-  if (abs !== null) {
+  const abs = absoluteField(color, to, s.board);
+  if (abs !== null && !isSafeField(abs, s.board)) {
     for (const pl of s.players) {
       if (pl.color === color) continue;
       s.pieces[pl.color].forEach((q, qi) => {
-        if (absoluteField(pl.color, q) === abs) {
+        if (absoluteField(pl.color, q, s.board) === abs) {
           s.pieces[pl.color][qi] = BASE;
           events.push({ type: 'captured', color: pl.color, piece: qi, by: color });
         }
@@ -251,7 +257,7 @@ export function applyMove(
   }
 
   let finishedNow = false;
-  if (isFinished(s.pieces[color])) {
+  if (isFinished(s.pieces[color], s.board)) {
     finishedNow = true;
     s.ranking.push(color);
     events.push({ type: 'finished', color, place: s.ranking.length });
@@ -270,7 +276,7 @@ export function applyMove(
   s.dice = null;
   s.legalMoves = [];
   if (dice === 6 && !finishedNow) {
-    s.rollsLeft = rollsFor(s.pieces[color]);
+    s.rollsLeft = rollsFor(s.pieces[color], s.board);
   } else {
     passTurn(s, events);
   }
@@ -286,12 +292,12 @@ export function chooseBotMove(state: GameState): number {
   const others = state.players.filter((p) => p.color !== color);
 
   const threatened = (abs: number | null): boolean => {
-    if (abs === null) return false;
+    if (abs === null || isSafeField(abs, state.board)) return false;
     return others.some((pl) =>
       state.pieces[pl.color].some((q) => {
-        const a = absoluteField(pl.color, q);
+        const a = absoluteField(pl.color, q, state.board);
         if (a === null) return false;
-        const dist = (abs - a + TRACK_LENGTH) % TRACK_LENGTH;
+        const dist = (abs - a + trackLength(state.board)) % trackLength(state.board);
         return dist >= 1 && dist <= 6;
       }),
     );
@@ -302,15 +308,16 @@ export function chooseBotMove(state: GameState): number {
   for (const i of state.legalMoves) {
     const from = own[i];
     const to = from === BASE ? 0 : from + dice;
-    const abs = absoluteField(color, to);
+    const abs = absoluteField(color, to, state.board);
     let score = to; // furthest ahead
     const captures =
       abs !== null &&
-      others.some((pl) => state.pieces[pl.color].some((q) => absoluteField(pl.color, q) === abs));
+      !isSafeField(abs, state.board) &&
+      others.some((pl) => state.pieces[pl.color].some((q) => absoluteField(pl.color, q, state.board) === abs));
     if (captures) score += 10000;
     if (from === BASE) score += 5000;
-    if (to >= GOAL_START && from < GOAL_START) score += 3000;
-    if (threatened(absoluteField(color, from))) score += 1000;
+    if (to >= goalStart(state.board) && from < goalStart(state.board)) score += 3000;
+    if (threatened(absoluteField(color, from, state.board))) score += 1000;
     if (threatened(abs)) score -= 500;
     if (score > bestScore) {
       bestScore = score;

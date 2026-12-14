@@ -58,6 +58,7 @@ type AnyRoom = MenschRoom | SgRoom | FbRoom | HpRoom | OrRoom | PnRoom;
 /** Message types that need the sender to be seated in a room. */
 const ROOM_ACTIONS = new Set([
   'addBot',
+  'menschBoard',
   'removePlayer',
   'start',
   'roll',

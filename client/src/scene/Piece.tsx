@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef } from 'react';
 import * as THREE from 'three';
 import { useFrame, type ThreeEvent } from '@react-three/fiber';
 import type { Color } from '@tabletop/shared';
-import { BOARD_TOP, PIECE_COLORS, piecePosition } from './layout';
+import { BOARD_TOP, PIECE_COLORS } from './layout';
 import { pieceKey, type SceneAnimator } from './animator';
 import { KnockFx } from './capture/KnockFx';
 import { FOOT_RADIUS, HEAD_R, HEAD_Y, PIECE_PROFILE, PIECE_SCALE } from './pieceShape';
@@ -352,7 +352,7 @@ export function Piece({ color, index, animator, legal = false, dimmed = false, o
   const pos = useMemo(
     () =>
       animator.positions.get(key) ??
-      new THREE.Vector3(...piecePosition(color, animator.restProgress(color, index), index)),
+      new THREE.Vector3(...animator.restPosition(color, index)),
     [animator, key, color, index],
   );
   useEffect(() => {
@@ -367,7 +367,7 @@ export function Piece({ color, index, animator, legal = false, dimmed = false, o
     const g = group.current;
     if (!g) return;
     if (!animator.tweenPosition(key, pos)) {
-      tmp.set(...piecePosition(color, animator.restProgress(color, index), index));
+      tmp.set(...animator.restPosition(color, index));
       pos.lerp(tmp, 1 - Math.exp(-dt * 12));
     }
     const still = reducedMotion?.matches ?? false;

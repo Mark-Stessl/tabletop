@@ -6,6 +6,8 @@ which mistakes happened, why, and how they were fixed. Open work stays in GOALS.
 
 ## What is done
 
+- Mensch ärgere dich nicht for up to six: hexagon board, safe fields four after each start, lila and orange (v1.52.0)
+
 **Platform**
 - Site on GitHub Pages; online rooms over Supabase Realtime, end-to-end encrypted, survive a reload, bots fill seats.
 - A loading screen for every game that stays up until the 3D table is really drawn.

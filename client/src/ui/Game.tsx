@@ -7,6 +7,7 @@ import { AnimatePresence, motion } from 'motion/react';
 import NumberFlow from '@number-flow/react';
 import { toast } from 'sonner';
 import type { Color, DiceThrow, GameEvent, GameState, RoomInfo } from '@tabletop/shared';
+import { boardColors } from '@tabletop/shared';
 import { sendDicePose, subscribeDicePose, usePreroll } from '../net/diceLink';
 import { LazyGameScene } from './LazyScene';
 import { SoundToggle } from '../audio/SoundToggle';
@@ -488,8 +489,8 @@ export function Game({ room, state, events, eventsVersion, myColor, playerId, ho
           <div key={badge.key} className="mb" style={{ ['--bc' as string]: badge.color, ['--bms' as string]: `${BADGE_MS}ms` }}>
             {/* four start fields in the players' colours pop out from behind the plaque */}
             <div className="mb__dots absolute [inset:50%_auto_auto_50%] z-[-1]" aria-hidden>
-              {Object.values(COLOR_HEX).map((c, i) => (
-                <i key={i} style={{ background: c, ['--a' as string]: `${i * 90 + 45}deg` }} />
+              {boardColors(state.board).map((c, i, all) => (
+                <i key={c} style={{ background: COLOR_HEX[c], ['--a' as string]: `${(i * 360) / all.length + 45}deg` }} />
               ))}
             </div>
             <div className="relative flex flex-col items-center gap-[10px] p-[44px_34px_18px] [border:6px_solid_#8a5a32] rounded-[26px] [background:radial-gradient(circle,_rgba(120,_80,_40,_0.13)_1.4px,_transparent_1.8px)_0_0_/_20px_20px,_linear-gradient(160deg,_#f8ecd0,_#ecd9b2)] [box-shadow:inset_0_0_0_2px_rgba(255,_235,_200,_0.6),_0_6px_0_#5e3b1e,_0_26px_50px_-18px_rgba(0,_0,_0,_0.8),_0_0_60px_-10px_color-mix(in_srgb,_var(--bc)_60%,_transparent)]">

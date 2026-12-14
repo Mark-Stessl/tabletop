@@ -7,7 +7,7 @@ import { Canvas, useFrame } from '@react-three/fiber';
 import type { GameEvent } from '@tabletop/shared';
 import type { GameSceneProps } from './contract';
 import { SceneAnimator } from './animator';
-import { VIEW_AZIMUTH } from './layout';
+import { viewAzimuth } from './layout';
 import { AnimatorDriver, CameraRig, Stage } from './Stage';
 import { TopDownRig } from './topDown';
 import { AdaptiveQuality } from './AdaptiveQuality';
@@ -63,7 +63,7 @@ function SceneContent({
   onAnimatingChange,
 }: GameSceneProps) {
   const animator = useMemo(() => {
-    const a = new SceneAnimator(state.pieces);
+    const a = new SceneAnimator(state.pieces, state.board);
     a.diceValue = state.dice ?? lastRoll(events) ?? 6;
     a.sounds = true;
     return a;
@@ -118,12 +118,13 @@ function SceneContent({
     if (!canMove && !canRoll) document.body.style.cursor = '';
   }, [canMove, canRoll]);
 
-  const azimuth = VIEW_AZIMUTH[myColor ?? 'red'];
+  const board = state.board ?? 4;
+  const azimuth = viewAzimuth(myColor ?? 'red', board);
 
   return (
     <>
       <AnimatorDriver animator={animator} />
-      <Stage />
+      <Stage board={board} />
       <SceneReady onReady={onReady} />
       {/* only seated colours get pieces: empty seats leave their base empty */}
       {state.players.map((p) =>
@@ -155,7 +156,7 @@ function SceneContent({
         onDicePose={onDicePose}
         subscribeDicePose={subscribeDicePose}
       />
-      <CameraRig azimuth={azimuth} />
+      <CameraRig azimuth={azimuth} board={board} />
       <Exposure value={0.85} />
       <AdaptiveQuality />
       <TopDownRig />

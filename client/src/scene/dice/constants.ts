@@ -3,6 +3,7 @@
 // simulation and the replay, so the die in the hand and the die in flight behave as one object.
 
 import { BOARD_SIZE, BOARD_TOP } from '../layout';
+import { onHex } from '../hex';
 import { TABLE } from '../room/dims';
 
 export const DIE_SIZE = 0.62;
@@ -26,9 +27,19 @@ export const HOLD_Y = 2.4;
 export const BOARD_HALF = BOARD_SIZE / 2;
 export { BOARD_TOP };
 
+/** which board lies on the table (the scene sets it) */
+export let diceBoard = 4;
+export function setDiceBoard(board: number) {
+  diceBoard = board;
+}
+
+export function onBoard(x: number, z: number): boolean {
+  return diceBoard === 6 ? onHex(x, z) : Math.abs(x) <= BOARD_HALF && Math.abs(z) <= BOARD_HALF;
+}
+
 /** surface height (table or board) under a point */
 export function surfaceAt(x: number, z: number): number {
-  return Math.abs(x) <= BOARD_HALF && Math.abs(z) <= BOARD_HALF ? BOARD_TOP : 0;
+  return onBoard(x, z) ? BOARD_TOP : 0;
 }
 
 /** release speed limits (units/s): a gentle roll … a hard throw */

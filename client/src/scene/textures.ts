@@ -1,14 +1,15 @@
 // Procedural canvas textures (no image assets, works offline): wood grain and the painted board top.
 
 import * as THREE from 'three';
-import { COLORS, START_OFFSET, type Color } from '@tabletop/shared';
+import { COLORS, SIX_COLORS, startOffset } from '@tabletop/shared';
+import { HEX_FRAME_R, HEX_PRINT_R, HEX_TRACK, armAngle, hexBase, hexCorners, hexGoal, type Point } from './hex';
 import {
   BASE_CELLS,
   BOARD_SIZE,
   GOAL_CELLS,
   PAINT_COLORS,
   TRACK_CELLS,
-  VIEW_AZIMUTH,
+  viewAzimuth,
 } from './layout';
 
 /** Deterministic PRNG so textures look the same every load. */
@@ -145,7 +146,7 @@ export function makeBoardTextures(size = 2048): BoardTextures {
   {
     const [cx, cy] = toPx([5, 5]);
     // each quadrant faces its colour's goal lane
-    const dir: Record<Color, number> = { red: Math.PI, blue: -Math.PI / 2, green: 0, yellow: Math.PI / 2 };
+    const dir: Record<(typeof COLORS)[number], number> = { red: Math.PI, blue: -Math.PI / 2, green: 0, yellow: Math.PI / 2 };
     COLORS.forEach((col) => {
       ctx.fillStyle = PAINT_COLORS[col];
       ctx.beginPath();
@@ -161,51 +162,17 @@ export function makeBoardTextures(size = 2048): BoardTextures {
     ctx.stroke();
   }
 
-  const field = (cell: [number, number], fill: string, ring: string, ringW = 0.06) => {
-    const [x, y] = toPx(cell);
-    // soft painted shadow edge
-    ctx.fillStyle = 'rgba(40, 22, 10, 0.25)';
-    ctx.beginPath();
-    ctx.arc(x, y, R + 0.035 * k, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.fillStyle = fill;
-    ctx.beginPath();
-    ctx.arc(x, y, R, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.strokeStyle = ring;
-    ctx.lineWidth = ringW * k;
-    ctx.beginPath();
-    ctx.arc(x, y, R - (ringW * k) / 2, 0, Math.PI * 2);
-    ctx.stroke();
-    // subtle highlight
-    const g = ctx.createRadialGradient(x - R * 0.3, y - R * 0.3, R * 0.1, x, y, R);
-    g.addColorStop(0, 'rgba(255,255,255,0.18)');
-    g.addColorStop(1, 'rgba(255,255,255,0)');
-    ctx.fillStyle = g;
-    ctx.beginPath();
-    ctx.arc(x, y, R, 0, Math.PI * 2);
-    ctx.fill();
-  };
+  const paint = fieldPainter(ctx, k);
+  const field = (cell: [number, number], fill: string, ring: string, ringW = 0.06) => paint(toPx(cell), fill, ring, ringW);
 
   const cream = '#f4ead2';
   const ink = '#2a1a10';
 
   TRACK_CELLS.forEach((cell, i) => {
-    const owner = COLORS.find((col) => START_OFFSET[col] === i);
+    const owner = COLORS.find((col) => startOffset(col) === i);
     if (owner) {
       field(cell, PAINT_COLORS[owner], ink);
-      const [x, y] = toPx(cell);
-      ctx.save();
-      // canvas y = world +z; turn the letter so it reads upright for the player seated at `owner`
-      // (camera on the azimuth side, see layout.VIEW_AZIMUTH): a canvas rotation of -azimuth
-      ctx.translate(x, y);
-      ctx.rotate(-VIEW_AZIMUTH[owner]);
-      ctx.fillStyle = 'rgba(255,255,255,0.92)';
-      ctx.font = `bold ${Math.round(R * 1.1)}px Georgia, 'Times New Roman', serif`;
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.fillText('A', 0, R * 0.06);
-      ctx.restore();
+      startLetter(ctx, toPx(cell), R, viewAzimuth(owner));
     } else {
       field(cell, cream, ink);
     }
@@ -234,24 +201,156 @@ export function makeBoardTextures(size = 2048): BoardTextures {
     ctx.globalAlpha = 1;
     for (const cell of cells) field(cell, PAINT_COLORS[col], ink, 0.05);
   }
+  const all: Point[] = [...TRACK_CELLS, ...COLORS.flatMap((col) => [...GOAL_CELLS[col], ...BASE_CELLS[col]])];
+  return boardTextures(c, k, all.map(toPx));
+}
 
+/** the printed face of the hexagon for six, in the same style; the canvas covers its bounding square */
+export function makeHexTextures(size = 2048): BoardTextures {
+  const S = 2 * HEX_PRINT_R;
+  const k = size / S;
+  const toPx = ([x, z]: Point): Point => [(x + S / 2) * k, (z + S / 2) * k];
+  const R = FIELD_RADIUS * k;
+  const ink = '#2a1a10';
+  const [c, ctx] = canvas(size, size);
+  paintWood(ctx, size, size, { ...BOARD_WOOD, rings: 260 });
+
+  const path = (points: Point[]) => {
+    ctx.beginPath();
+    points.map(toPx).forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)));
+    ctx.closePath();
+  };
+  ctx.strokeStyle = 'rgba(70, 40, 20, 0.55)';
+  ctx.lineWidth = 0.035 * k;
+  path(hexCorners(HEX_FRAME_R));
+  ctx.stroke();
+  ctx.strokeStyle = ink;
+  ctx.globalAlpha = 0.85;
+  ctx.lineWidth = 0.07 * k;
+  ctx.lineJoin = 'round';
+  path(HEX_TRACK);
+  ctx.stroke();
+  ctx.globalAlpha = 1;
+
+  // centre rosette, one slice towards each goal lane
+  const [cx, cy] = toPx([0, 0]);
+  SIX_COLORS.forEach((col, i) => {
+    const mid = (armAngle(i) * Math.PI) / 180;
+    ctx.fillStyle = PAINT_COLORS[col];
+    ctx.beginPath();
+    ctx.moveTo(cx, cy);
+    ctx.arc(cx, cy, 0.8 * k, mid - Math.PI / 6, mid + Math.PI / 6);
+    ctx.closePath();
+    ctx.fill();
+  });
+  ctx.strokeStyle = ink;
+  ctx.lineWidth = 0.05 * k;
+  ctx.beginPath();
+  ctx.arc(cx, cy, 0.8 * k, 0, Math.PI * 2);
+  ctx.stroke();
+
+  const field = fieldPainter(ctx, k);
+  HEX_TRACK.forEach((p, i) => {
+    const owner = SIX_COLORS.find((col) => startOffset(col, 6) === i);
+    field(toPx(p), owner ? PAINT_COLORS[owner] : '#f4ead2', ink);
+    if (owner) startLetter(ctx, toPx(p), R, viewAzimuth(owner, 6));
+    // safe field: a shield
+    if (i % 10 === 4) shield(ctx, toPx(p), R);
+  });
+
+  SIX_COLORS.forEach((col, i) => {
+    for (const p of hexGoal(i)) field(toPx(p), PAINT_COLORS[col], ink, 0.05);
+    const cells = hexBase(i);
+    const [mx, my] = toPx([(cells[0]![0] + cells[2]![0]) / 2, (cells[0]![1] + cells[2]![1]) / 2]);
+    ctx.save();
+    ctx.translate(mx, my);
+    ctx.rotate(((armAngle(i) + 30) * Math.PI) / 180);
+    ctx.fillStyle = PAINT_COLORS[col];
+    ctx.strokeStyle = PAINT_COLORS[col];
+    ctx.lineWidth = 0.04 * k;
+    const half = 0.45 * k + R * 1.3;
+    roundRect(ctx, -half, -half, 2 * half, 2 * half, R * 0.6);
+    ctx.globalAlpha = 0.22;
+    ctx.fill();
+    ctx.globalAlpha = 0.7;
+    ctx.stroke();
+    ctx.restore();
+    for (const p of cells) field(toPx(p), PAINT_COLORS[col], ink, 0.05);
+  });
+
+  const all: Point[] = [...HEX_TRACK, ...SIX_COLORS.flatMap((_, i) => [...hexGoal(i), ...hexBase(i)])];
+  return boardTextures(c, k, all.map(toPx));
+}
+
+/** a painted field: soft shadow edge, fill, ring and a small highlight */
+function fieldPainter(ctx: CanvasRenderingContext2D, k: number) {
+  const R = FIELD_RADIUS * k;
+  return ([x, y]: Point, fill: string, ring: string, ringW = 0.06) => {
+    // soft painted shadow edge
+    ctx.fillStyle = 'rgba(40, 22, 10, 0.25)';
+    ctx.beginPath();
+    ctx.arc(x, y, R + 0.035 * k, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = fill;
+    ctx.beginPath();
+    ctx.arc(x, y, R, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = ring;
+    ctx.lineWidth = ringW * k;
+    ctx.beginPath();
+    ctx.arc(x, y, R - (ringW * k) / 2, 0, Math.PI * 2);
+    ctx.stroke();
+    // subtle highlight
+    const g = ctx.createRadialGradient(x - R * 0.3, y - R * 0.3, R * 0.1, x, y, R);
+    g.addColorStop(0, 'rgba(255,255,255,0.18)');
+    g.addColorStop(1, 'rgba(255,255,255,0)');
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.arc(x, y, R, 0, Math.PI * 2);
+    ctx.fill();
+  };
+}
+
+/** the white A on a start field, upright for the player seated on that side (canvas y = world +z) */
+function startLetter(ctx: CanvasRenderingContext2D, [x, y]: Point, R: number, azimuth: number) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(-azimuth);
+  ctx.fillStyle = 'rgba(255,255,255,0.92)';
+  ctx.font = `bold ${Math.round(R * 1.1)}px Georgia, 'Times New Roman', serif`;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText('A', 0, R * 0.06);
+  ctx.restore();
+}
+
+/** a small shield on a safe field */
+function shield(ctx: CanvasRenderingContext2D, [x, y]: Point, R: number) {
+  const s = R * 0.55;
+  ctx.fillStyle = 'rgba(70, 40, 20, 0.75)';
+  ctx.beginPath();
+  ctx.moveTo(x - s, y - s * 0.85);
+  ctx.lineTo(x + s, y - s * 0.85);
+  ctx.quadraticCurveTo(x + s, y + s * 0.55, x, y + s * 1.1);
+  ctx.quadraticCurveTo(x - s, y + s * 0.55, x - s, y - s * 0.85);
+  ctx.fill();
+}
+
+/** finishes a painted board: the colour map, and a bump map that sinks the fields a little */
+function boardTextures(c: HTMLCanvasElement, k: number, fields: Point[]): BoardTextures {
   const map = new THREE.CanvasTexture(c);
   map.colorSpace = THREE.SRGBColorSpace;
   map.anisotropy = 8;
 
   // bump: fields are slightly recessed with a raised rim
-  const bs = size / 2;
+  const bs = c.width / 2;
   const [bc, b] = canvas(bs, bs);
   const kb = k / 2;
   b.fillStyle = '#808080';
   b.fillRect(0, 0, bs, bs);
-  const all: [number, number][] = [
-    ...TRACK_CELLS,
-    ...COLORS.flatMap((col) => [...GOAL_CELLS[col], ...BASE_CELLS[col]]),
-  ];
-  for (const cell of all) {
-    const x = ((cell[0] - 5) + PRINT_SIZE / 2) * kb;
-    const y = ((cell[1] - 5) + PRINT_SIZE / 2) * kb;
+  for (const [px, py] of fields) {
+    const x = px / 2;
+    const y = py / 2;
     const r = FIELD_RADIUS * kb;
     b.fillStyle = '#a0a0a0';
     b.beginPath();
@@ -264,7 +363,6 @@ export function makeBoardTextures(size = 2048): BoardTextures {
   }
   const bump = new THREE.CanvasTexture(bc);
   bump.anisotropy = 4;
-
   return { map, bump };
 }
 

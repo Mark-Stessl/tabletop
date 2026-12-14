@@ -4,6 +4,7 @@
 
 import { BOARD_SIZE, BOARD_TOP, type Vec3 } from './layout';
 import { DIE_REST, DIE_SIZE } from './Dice';
+import { HEX_R, hexCorners } from './hex';
 
 const B = BOARD_SIZE / 2;
 const PIECE_TOP = BOARD_TOP + 0.95; // head of a lifted piece
@@ -26,6 +27,22 @@ export const SEAT_POINTS: Vec3[] = [
   [DIE_REST[0] + 0.6, 0, DIE_REST[2] + 0.6],
   [DIE_REST[0] + 0.6, 0, DIE_REST[2] - 0.6],
   [DIE_REST[0], DIE_SIZE + 0.2, DIE_REST[2]],
+];
+
+const DIE_POINTS: Vec3[] = [
+  // die at rest plus its glow ring
+  [DIE_REST[0] - 0.6, 0, DIE_REST[2] + 0.6],
+  [DIE_REST[0] + 0.6, 0, DIE_REST[2] + 0.6],
+  [DIE_REST[0] + 0.6, 0, DIE_REST[2] - 0.6],
+  [DIE_REST[0], DIE_SIZE + 0.2, DIE_REST[2]],
+];
+
+/** the same for the hexagon: its corners (they look the same from all six seats) and the pieces in the houses */
+export const HEX_SEAT_POINTS: Vec3[] = [
+  ...hexCorners(HEX_R).map(([x, z]) => [x, BOARD_TOP, z] as Vec3),
+  ...hexCorners(HEX_R).map(([x, z]) => [x, 0, z] as Vec3),
+  ...hexCorners(6.5).map(([x, z]) => [x, PIECE_TOP, z] as Vec3),
+  ...DIE_POINTS,
 ];
 
 /** For the auto-rotating preview: the board's corner circle, so every angle fits. */

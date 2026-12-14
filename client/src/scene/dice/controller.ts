@@ -13,8 +13,8 @@ import * as THREE from 'three';
 import { POSE_SIZE, THROW_FPS, type Color, type DiceThrow } from '@tabletop/shared';
 import { play as playSound } from '../../audio/sound';
 import type { DiceRoll, SceneAnimator } from '../animator';
-import { VIEW_AZIMUTH } from '../layout';
-import { BOARD_HALF } from './constants';
+import { viewAzimuth } from '../layout';
+import { onBoard } from './constants';
 import { makeGesture, simulateAutoThrow, type Gesture } from './gesture';
 import { HoldController } from './hold';
 import { loadPhysics, physicsReady, simulateThrow, type ReleaseState } from './physics';
@@ -229,7 +229,7 @@ export class DieController {
   private obstacles(): THREE.Vector3[] {
     const out: THREE.Vector3[] = [];
     for (const p of this.env.animator.positions.values()) {
-      if (Math.abs(p.x) < BOARD_HALF && Math.abs(p.z) < BOARD_HALF) out.push(p.clone());
+      if (onBoard(p.x, p.z)) out.push(p.clone());
     }
     return out;
   }
@@ -328,7 +328,7 @@ export class DieController {
     const go = () => {
       if (this.handled !== roll) return;
       const quick = roll.color !== this.env.myColor;
-      const sim = simulateAutoThrow(this.pos, this.quat, VIEW_AZIMUTH[roll.color], this.obstacles(), quick);
+      const sim = simulateAutoThrow(this.pos, this.quat, viewAzimuth(roll.color, this.env.animator.board), this.obstacles(), quick);
       const offset = chooseFaceOffset(roll.value, sim.restQuat, this.pip);
       this.flight = this.newFlight(sim.frames, sim.flightStart, sim.restQuat, { roll, offset, value: roll.value });
       this.mode = 'flight';

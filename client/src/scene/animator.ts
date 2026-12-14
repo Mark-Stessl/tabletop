@@ -5,7 +5,7 @@
 // step). When idle, pieces rest at `truth` (= state.pieces): state is always the source of truth.
 
 import * as THREE from 'three';
-import { COLORS, GOAL_START, THROW_MAX_SECONDS, type Color, type DiceThrow, type GameEvent } from '@tabletop/shared';
+import { SIX_COLORS, THROW_MAX_SECONDS, boardColors, goalStart, isSafeField, type BoardSize, type Color, type DiceThrow, type GameEvent } from '@tabletop/shared';
 import { play as playSound, type PlayOptions, type SoundName } from '../audio/sound';
 import { absoluteFieldOf, hopPath, piecePosition, progressOfField, type Vec3 } from './layout';
 import {
@@ -115,7 +115,7 @@ export interface DiceRoll {
 export const pieceKey = (color: Color, piece: number) => `${color}-${piece}`;
 
 const clone = (p: Pieces): Pieces =>
-  Object.fromEntries(COLORS.map((c) => [c, [...(p[c] ?? [])]])) as Pieces;
+  Object.fromEntries(SIX_COLORS.map((c) => [c, [...(p[c] ?? [])]])) as Pieces;
 
 export const easeOutCubic = (t: number) => 1 - Math.pow(1 - t, 3);
 const smooth01 = (t: number) => {
@@ -129,15 +129,15 @@ const scratchPos = new THREE.Vector3();
 const scratchQuat = new THREE.Quaternion();
 
 /** Board position before `events` were applied, derived backwards from the resulting state. */
-export function piecesBefore(after: Pieces, events: GameEvent[]): Pieces {
+export function piecesBefore(after: Pieces, events: GameEvent[], board?: BoardSize): Pieces {
   const pre = clone(after);
   for (let i = events.length - 1; i >= 0; i--) {
     const e = events[i];
     if (e.type === 'moved') pre[e.color][e.piece] = e.from;
     else if (e.type === 'captured') {
       const mover = findCapturingMove(events, i, e.by);
-      const field = mover ? absoluteFieldOf(mover.color, mover.to) : null;
-      pre[e.color][e.piece] = field == null ? -1 : progressOfField(e.color, field);
+      const field = mover ? absoluteFieldOf(mover.color, mover.to, board) : null;
+      pre[e.color][e.piece] = field == null ? -1 : progressOfField(e.color, field, board);
     }
   }
   return pre;
@@ -185,7 +185,10 @@ export class SceneAnimator {
   private current: { step: Step; end: number } | null = null;
   private now = 0;
 
-  constructor(pieces: Pieces) {
+  constructor(
+    pieces: Pieces,
+    readonly board: BoardSize = 4,
+  ) {
     this.truth = clone(pieces);
     this.display = clone(pieces);
   }
@@ -199,6 +202,27 @@ export class SceneAnimator {
   /** clock time (ms) of the last update() */
   get time() {
     return this.now;
+  }
+
+  /** where a piece stands at rest: on a safe field, several stand side by side */
+  restPosition(color: Color, piece: number): Vec3 {
+    const src = this.busy ? this.display : this.truth;
+    return this.spot(color, piece, this.restProgress(color, piece), src);
+  }
+
+  private spot(color: Color, piece: number, progress: number, src: Pieces): Vec3 {
+    const at = piecePosition(color, progress, piece, this.board);
+    const field = absoluteFieldOf(color, progress, this.board);
+    if (field === null || !isSafeField(field, this.board)) return at;
+    const self = pieceKey(color, piece);
+    const here = boardColors(this.board).flatMap((c) =>
+      (src[c] ?? []).flatMap((p, i) => (pieceKey(c, i) === self || absoluteFieldOf(c, p, this.board) === field ? [pieceKey(c, i)] : [])),
+    );
+    if (here.length < 2) return at;
+    // two stand across the path (seen from the middle), more in a little circle
+    const turn = Math.atan2(at[2], at[0]) + Math.PI / 2 + (here.indexOf(self) / here.length) * Math.PI * 2;
+    const r = here.length === 2 ? 0.3 : 0.4;
+    return [at[0] + Math.cos(turn) * r, at[1], at[2] + Math.sin(turn) * r];
   }
 
   setTruth(pieces: Pieces) {
@@ -265,7 +289,7 @@ export class SceneAnimator {
       this.busy = !!flying;
       if (flying) this.display = clone(after);
     } else {
-      this.display = piecesBefore(after, events);
+      this.display = piecesBefore(after, events, this.board);
       this.queue = steps;
       this.busy = true;
     }
@@ -285,7 +309,7 @@ export class SceneAnimator {
       const color = key.slice(0, dash) as Color;
       const piece = Number(key.slice(dash + 1));
       if (!pos || !this.truth[color]) continue;
-      const rest = v3(piecePosition(color, this.restProgress(color, piece), piece));
+      const rest = v3(this.restPosition(color, piece));
       if (pos.distanceTo(rest) < 0.02) continue;
       const points = [pos.clone(), rest];
       const plan = glidePlan(points[0], rest, this.obstacles([key]), reduced);
@@ -303,11 +327,11 @@ export class SceneAnimator {
   private obstacles(exclude: string[]): Obstacle[] {
     const src = this.busy ? this.display : this.truth;
     const out: Obstacle[] = [];
-    for (const c of COLORS) {
+    for (const c of boardColors(this.board)) {
       (src[c] ?? []).forEach((progress, i) => {
         const key = pieceKey(c, i);
         if (exclude.includes(key)) return;
-        const [x, , z] = piecePosition(c, progress, i);
+        const [x, , z] = this.spot(c, i, progress, src);
         out.push({ key, x, z });
       });
     }
@@ -418,8 +442,8 @@ export class SceneAnimator {
         else this.cue(at, 'hopLand');
       });
       const last = arcs[arcs.length - 1];
-      if (last && step.to >= GOAL_START && step.from < GOAL_START) {
-        this.cue(now + last.t0 + last.ms + 30, 'goal', { note: step.to - GOAL_START });
+      if (last && step.to >= goalStart(this.board) && step.from < goalStart(this.board)) {
+        this.cue(now + last.t0 + last.ms + 30, 'goal', { note: step.to - goalStart(this.board) });
       }
     }
   }
@@ -474,9 +498,9 @@ export class SceneAnimator {
     }
     const key = pieceKey(step.color, step.piece);
     const startPos = this.positions.get(key)?.clone()
-      ?? v3(piecePosition(step.color, this.display[step.color][step.piece], step.piece));
+      ?? v3(this.spot(step.color, step.piece, this.display[step.color][step.piece]!, this.display));
     if (step.kind === 'fly') {
-      const to = v3(piecePosition(step.color, -1, step.piece));
+      const to = v3(piecePosition(step.color, -1, step.piece, this.board));
       // tumbling home high over everything (higher still if a piece is in the way)
       const { h, ghosts } = solveLift(flySampler(startPos, to, 1), this.obstacles([key]), FLY_H, 3.4);
       const ms = FLY_MS * Math.max(1, Math.sqrt(h / FLY_H));
@@ -484,7 +508,9 @@ export class SceneAnimator {
       this.addGhosts(ghostSpans(ghosts, 0, ms), now, key);
       return ms + 40;
     }
-    const points = [startPos, ...hopPath(step.color, step.piece, step.from, step.to).map(v3)];
+    const points = [startPos, ...hopPath(step.color, step.piece, step.from, step.to, this.board).map(v3)];
+    // landing beside whoever already stands on a safe field
+    points[points.length - 1] = v3(this.spot(step.color, step.piece, step.to, this.display));
     if (step.victim) return this.beginCapture(step, step.victim, now, points);
     const obstacles = this.obstacles([key]);
     if (step.from < 0) {
@@ -533,8 +559,8 @@ export class SceneAnimator {
     this.addGhosts(plan.ghosts, start, key);
 
     const from = this.positions.get(vkey)?.clone()
-      ?? v3(piecePosition(victim.color, this.display[victim.color][victim.piece], victim.piece));
-    const home = v3(piecePosition(victim.color, -1, victim.piece));
+      ?? v3(piecePosition(victim.color, this.display[victim.color][victim.piece]!, victim.piece, this.board));
+    const home = v3(piecePosition(victim.color, -1, victim.piece, this.board));
     const travel = points[points.length - 1].clone().sub(lastFrom);
     // knocked: the attacker stands on the victim's field when it hops home. Reduced motion: the
     // attacker has not set off yet, so it is an ordinary obstacle where it stands.

@@ -5,7 +5,8 @@
 import * as THREE from 'three';
 import type RAPIER_NS from '@dimforge/rapier3d-compat';
 import { POSE_SIZE, THROW_FPS, THROW_MAX_SECONDS } from '@tabletop/shared';
-import { AREA_X, AREA_Z, BOARD_HALF, BOARD_TOP, DIE_EDGE_RADIUS, DIE_HALF, GRAVITY } from './constants';
+import { HEX_R, hexCorners } from '../hex';
+import { AREA_X, AREA_Z, BOARD_HALF, BOARD_TOP, diceBoard, DIE_EDGE_RADIUS, DIE_HALF, GRAVITY } from './constants';
 import { topLocalAxis } from './steer';
 
 type Rapier = typeof RAPIER_NS;
@@ -69,9 +70,8 @@ function createWorld(R: Rapier): PhysicsWorld {
   const fixed = (desc: RAPIER_NS.ColliderDesc, x: number, y: number, z: number, friction: number, restitution: number) =>
     world.createCollider(desc.setTranslation(x, y, z).setFriction(friction).setRestitution(restitution));
 
-  // table (top at y = 0) and board (top at BOARD_TOP)
+  // table (top at y = 0); the board (top at BOARD_TOP) comes with each throw, as it can be either
   fixed(R.ColliderDesc.cuboid(40, 1, 40), 0, -1, 0, 0.55, 0.32);
-  fixed(R.ColliderDesc.cuboid(BOARD_HALF, BOARD_TOP / 2, BOARD_HALF), 0, BOARD_TOP / 2, 0, 0.5, 0.36);
   // invisible walls and a lid: the die never leaves the play area
   const T = 1;
   const HH = 6;
@@ -115,6 +115,12 @@ export function simulateThrow(rel: ReleaseState, obstacles: THREE.Vector3[] = []
       R.ColliderDesc.cylinder(0.36, 0.25).setTranslation(o.x, Math.max(o.y, 0) + 0.36, o.z).setFriction(0.4).setRestitution(0.3),
     ),
   );
+
+  const board =
+    diceBoard === 6
+      ? R.ColliderDesc.convexHull(new Float32Array(hexCorners(HEX_R).flatMap(([x, z]) => [x, 0, z, x, BOARD_TOP, z])))!
+      : R.ColliderDesc.cuboid(BOARD_HALF, BOARD_TOP / 2, BOARD_HALF).setTranslation(0, BOARD_TOP / 2, 0);
+  pieces.push(world.createCollider(board.setFriction(0.5).setRestitution(0.36)));
 
   const lx = AREA_X - DIE_HALF * 1.8;
   const lz = AREA_Z - DIE_HALF * 1.8;

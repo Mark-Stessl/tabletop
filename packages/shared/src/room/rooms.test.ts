@@ -298,6 +298,20 @@ describe('create / join / rejoin', () => {
 });
 
 describe('host-only actions', () => {
+  it('lets the host put the six-player board on the table, and back only with four or fewer', () => {
+    fresh();
+    const code = env.lobby(['g']);
+    env.send('g', { t: 'menschBoard', board: 6 });
+    expect(env.lastError('g')?.code).toBe('NOT_HOST');
+    env.send('h', { t: 'menschBoard', board: 6 });
+    for (let i = 0; i < 4; i++) env.send('h', { t: 'addBot' });
+    expect(env.state(code).players.map((p) => p.color)).toEqual(['red', 'blue', 'orange', 'green', 'yellow', 'purple']);
+    env.send('h', { t: 'menschBoard', board: 4 });
+    expect(env.lastError('h')?.code).toBe('BAD_REQUEST');
+    env.send('h', { t: 'start' });
+    expect(env.state(code).board).toBe(6);
+  });
+
   it('non-hosts get NOT_HOST for addBot, removePlayer, start', () => {
     fresh();
     const code = env.lobby(['g']);

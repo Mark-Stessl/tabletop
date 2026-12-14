@@ -9,7 +9,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 
 /** code id -> [name in patch notes, name, players, what it is] */
 const GAMES = {
-  mensch: ['Mensch', 'Mensch ärgere dich nicht', '2–4', 'The classic race home, on a wooden board in an attic'],
+  mensch: ['Mensch', 'Mensch ärgere dich nicht', '2–6', 'The classic race home, on a wooden board in an attic'],
   stadtgold: ['Stadtgold', 'Stadtgold', '2–8', 'Original property game with Taler: buy streets, build, trade and auction on a 3D city board, with a walking figure per player, animated cards and dice trays on the table'],
   farbblitz: ['Farbblitz', 'Farbblitz', '2–6', 'Original colour-matching card game (shed your cards first) at a round table in a living room'],
   hoppel: ['Hoppelstumpf', 'Hoppelstumpf', '2–4', "Original rabbit race up a tree stump whose loose bark opens when the acorn turns, in a kids' playroom"],
