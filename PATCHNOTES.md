@@ -1,5 +1,8 @@
 # Patch notes
 
+- `v1.53.25` · 2026-12-14 · Farbblitz: **Überarbeitung** · Die Kartenzahl steht ohne Kästchen, dick und farbig am Namensschild
+
+
 - `v1.53.24` · 2026-12-14 · Farbblitz: **Überarbeitung** · Beim Tausch wandern alle Karten einzeln und flüssiger, und die Kartenzahl am Namensschild passt farblich zum Spiel
 
 
