@@ -18,7 +18,11 @@ const PRESS = '[transition:translate_0.14s_cubic-bezier(0.23,1,0.32,1),scale_0.1
 /** the page's own buttons: the same dark, pressed-in look as its slots */
 const BTN = `cursor-pointer rounded-[13px] [border:2px_solid_#ffffff1f] [background:#2c2013] [color:#f4ead0] [font:700_13px/1_var(--font-sans)] [box-shadow:0_4px_0_#0009] hover:[border-color:#ffffff55] hover:[translate:0_-1px] active:[translate:0_3px] active:[box-shadow:0_1px_0_#0009] ${PRESS}`;
 const SLOT = `relative grid aspect-square w-full cursor-pointer place-items-center rounded-[12px] p-0 [border:2px_solid_#0006] [background:#2c2013] [color:#f4ead0] [box-shadow:inset_0_3px_10px_#0009] hover:[translate:0_-2px] hover:[border-color:#ffffff66] aria-pressed:[border-color:#ffd23a] aria-pressed:[box-shadow:0_0_0_2px_#ffd23a,0_0_18px_-2px_#ffd23a] ${PRESS}`;
-const PANEL = 'rounded-[22px] [box-shadow:inset_0_0_0_2px_#ffffff14]';
+/** one card holds the whole page; only fine lines inside */
+const CARD = 'relative rounded-[26px] [background:linear-gradient(180deg,#221810,#17100a)] [box-shadow:inset_0_1px_0_#ffffff33,0_0_0_1px_#f7d98a55,0_40px_70px_-30px_#000]';
+/** behind it: an arch in my colour with a gold edge, game pieces pressed into it (still layers, no animation) */
+const ARCH = 'absolute left-[-30vw] right-[-30vw] top-[-62vh] h-[122vh] rounded-[50%] [background:radial-gradient(40%_34%_at_50%_66%,#ffffff4d,#0000_70%),linear-gradient(180deg,color-mix(in_srgb,var(--pf-me)_70%,#000)_45%,var(--pf-me)_75%,color-mix(in_srgb,var(--pf-me)_78%,#fff)_100%)] [box-shadow:0_2px_0_#f7d98a,0_8px_0_#17100a,0_9px_0_#f7d98a66,0_40px_90px_-20px_color-mix(in_srgb,var(--pf-me)_70%,#0000)]';
+const PIECES = `absolute inset-x-0 top-0 h-[55vh] opacity-[0.11] [mask-image:linear-gradient(180deg,#000_30%,#0000)] [background-image:url("data:image/svg+xml,%3Csvg_xmlns='http://www.w3.org/2000/svg'_width='180'_height='180'_viewBox='0_0_180_180'_fill='white'%3E%3Cpath_d='M40_18a10_10_0_0_1_6_18l8_24H26l8-24a10_10_0_0_1_6-18Z'/%3E%3Cpath_fill-rule='evenodd'_d='M122_104h28a6_6_0_0_1_6_6v28a6_6_0_0_1-6_6h-28a6_6_0_0_1-6-6v-28a6_6_0_0_1_6-6Zm8_8a5_5_0_1_0_.1_0Zm12_14a5_5_0_1_0_.1_0Z'/%3E%3Cpath_d='M136_22l6_13_14_2-10_10_3_14-13-7-13_7_3-14-10-10_14-2Z'/%3E%3Crect_x='30'_y='108'_width='26'_height='38'_rx='4'_transform='rotate(-14_43_127)'/%3E%3C/svg%3E")]`;
 const SILHOUETTE = '[filter:brightness(0)_invert(1)] opacity-20';
 /** each game's category tile: its colour and the figure that stands for it */
 const SET_LOOK: Record<string, { color: string; icon: number }> = Object.fromEntries(
@@ -101,36 +105,39 @@ export function ProfilePage({ me, onClose, from }: { me: Extract<Account, { stat
       role="dialog"
       aria-modal="true"
       aria-label="Dein Profil"
-      className="fixed inset-0 z-[1000] overflow-y-auto [color:#f4ead0] [transition:--pf-me_0.7s_cubic-bezier(0.4,0,0.2,1)] [background-image:radial-gradient(130%_80%_at_50%_0%,color-mix(in_srgb,var(--pf-me)_30%,#4a3620),#1c140b_72%)] [background-color:#1c140b]"
+      className="fixed inset-0 z-[1000] overflow-y-auto [color:#f4ead0] [transition:--pf-me_0.7s_cubic-bezier(0.4,0,0.2,1)] [background-color:#17100a]"
       style={{ '--pf-me': color, transformOrigin: at } as CSSProperties}
       initial={{ opacity: 0, scale: still ? 1 : 0.9 }}
       animate={{ opacity: 1, scale: 1, transition: { duration: 0.3, ease: [0.23, 1, 0.32, 1] } }}
       exit={{ opacity: 0, scale: still ? 1 : 0.94, transition: { duration: 0.18 } }}
     >
       <MotionConfig reducedMotion="user">
+        <div className="relative min-h-full overflow-clip">
+        <div aria-hidden className="pointer-events-none absolute inset-0 overflow-clip">
+          <div className={ARCH} />
+          <div className={PIECES} />
+        </div>
         <motion.div
           initial={{ opacity: 0, scale: 0.97, y: 14 }}
           animate={{ opacity: 1, scale: 1, y: 0, transition: { delay: 0.1, duration: 0.45, ease: [0.23, 1, 0.32, 1] } }}
           exit={{ opacity: 0, scale: 0.98, transition: { duration: 0.2 } }}
-          className="mx-auto grid min-h-full w-[min(980px,100%)] content-center gap-[14px] p-[16px_14px_40px] min-[1200px]:w-[min(1180px,100%)] min-[1200px]:gap-[20px]">
-          <header className="flex items-center justify-between gap-[12px]">
-            <button type="button" className={`${BTN} flex h-[42px] items-center gap-[7px] p-[0_16px_0_12px]`} onClick={onClose} autoFocus>
+          className="relative mx-auto grid min-h-[100dvh] w-[min(980px,100%)] content-center p-[16px_14px_40px] max-[760px]:content-start max-[760px]:pt-[96px] min-[1200px]:w-[min(1180px,100%)]">
+          <div className={CARD}>
+          <header className="relative z-[40] flex items-center justify-between gap-[12px] p-[14px_16px] [border-bottom:1px_solid_#ffffff17] max-[760px]:absolute max-[760px]:inset-x-0 max-[760px]:top-0 max-[760px]:border-0">
+            <button type="button" className={`${BTN} flex h-[42px] items-center gap-[7px] p-[0_16px_0_12px] max-[760px]:w-[42px] max-[760px]:justify-center max-[760px]:p-0`} onClick={onClose} autoFocus aria-label="Zurück">
               <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                 <path d="M15 5l-7 7 7 7" />
               </svg>
-              Zurück
+              <span className="max-[760px]:sr-only">Zurück</span>
             </button>
-            <span className="inline-flex h-[40px] items-center gap-[9px] rounded-full pl-[4px] pr-[18px] [background:linear-gradient(#2c2013,#1a120a)] [border:2px_solid_#c98f0099] [box-shadow:inset_0_2px_6px_#0009,0_4px_0_#0009,0_0_18px_-6px_#ffcc33]" aria-label={`${me.coins} Münzen`}>
-              <Coin className="size-[32px] [filter:drop-shadow(0_2px_2px_#0008)]" />
-              <NumberFlow value={me.coins} locales="de-DE" className="[color:#ffe38a] [font:800_18px/1_var(--font-sans)] [font-variant-numeric:tabular-nums_lining-nums]" />
-            </span>
+            <Coins amount={me.coins} className="max-[760px]:hidden" />
             <SettingsMenu email={me.email} open={menu} setOpen={setMenu} />
           </header>
 
-          <div className="grid items-stretch gap-[18px] grid-cols-[1fr_340px] max-[760px]:grid-cols-1 min-[1200px]:grid-cols-[1fr_440px]">
+          <div className="grid items-stretch grid-cols-[1fr_340px] max-[760px]:grid-cols-1 min-[1200px]:grid-cols-[1fr_440px]">
             <section
               ref={stage}
-              className={`${PANEL} grid grid-cols-[84px_1fr_84px] items-center gap-[10px] p-[18px] [background:radial-gradient(70%_55%_at_50%_45%,color-mix(in_srgb,var(--pf-me)_55%,#3a2a18),#1f160c)] max-[520px]:grid-cols-[60px_1fr_60px] max-[520px]:p-[12px] min-[1200px]:grid-cols-[112px_1fr_112px] min-[1200px]:p-[30px]`}
+              className="grid grid-cols-[84px_1fr_84px] items-center gap-[10px] p-[18px] max-[760px]:items-start max-[760px]:pt-[84px] max-[520px]:grid-cols-[60px_1fr_60px] max-[520px]:px-[12px] min-[1200px]:grid-cols-[112px_1fr_112px] min-[1200px]:p-[30px]"
             >
               <div className="grid gap-[14px] min-[1200px]:gap-[26px]">
                 {gear('avatar', 'Avatar', <Avatar index={me.avatar} className="size-full" />)}
@@ -138,10 +145,11 @@ export function ProfilePage({ me, onClose, from }: { me: Extract<Account, { stat
                 {gear('titel', 'Titel', <Glyph d="M32 6 40 24 60 26 45 39 50 58 32 48 14 58 19 39 4 26 24 24Z" />, true)}
               </div>
 
-              <div className="grid min-w-0 justify-items-center">
+              {/* on a phone the figure sticks out of the card, up into the arch */}
+              <div className="relative z-[30] grid min-w-0 justify-items-center max-[760px]:mt-[-159px]">
                 <motion.div
                   key={peekAvatar ? `peek-${peekAvatar.index}` : me.avatar}
-                  className="grid aspect-square w-[min(190px,100%)] place-items-center rounded-full min-[1200px]:w-[min(300px,100%)]"
+                  className="grid aspect-square w-[min(190px,100%)] place-items-center rounded-full max-[760px]:w-[min(150px,100%)] min-[1200px]:w-[min(300px,100%)]"
                   style={{
                     background: peekAvatar ? `radial-gradient(circle at 50% 40%, ${RARITY[peekAvatar.rarity].color}55, #1a120a 75%)` : 'radial-gradient(circle at 50% 35%, #fff8e6, color-mix(in srgb, var(--pf-me) 45%, #efe4c8))',
                     boxShadow: `0 0 0 5px ${peekAvatar ? RARITY[peekAvatar.rarity].color : 'var(--pf-me)'}, 0 0 0 6.5px #ffffff59, 0 16px 26px -12px #000b`,
@@ -185,6 +193,7 @@ export function ProfilePage({ me, onClose, from }: { me: Extract<Account, { stat
                     )}
                   </AnimatePresence>
                 </div>
+                <Coins amount={me.coins} className="min-[761px]:hidden" />
               </div>
 
               <div className="grid gap-[14px] min-[1200px]:gap-[26px]">
@@ -194,7 +203,7 @@ export function ProfilePage({ me, onClose, from }: { me: Extract<Account, { stat
               </div>
             </section>
 
-            <section className={`${PANEL} grid content-start gap-[12px] p-[16px] [background:#2a1e11]`}>
+            <section className="grid content-start gap-[12px] p-[16px] [border-left:1px_solid_#ffffff17] max-[760px]:border-l-0 max-[760px]:[border-top:1px_solid_#ffffff17]">
               <header className="flex h-[42px] items-center justify-between gap-[8px]">
                 <h2 className="![margin:0] !text-[18px] ![color:#f4ead0] [font-family:Georgia,serif]">{TITLES[slot]}</h2>
                 {slot === 'farbe' && <span className={NOTE}>{peekColor?.name ?? PROFILE_COLORS[me.color]?.name}</span>}
@@ -300,9 +309,20 @@ export function ProfilePage({ me, onClose, from }: { me: Extract<Account, { stat
               </div>
             </section>
           </div>
+          </div>
         </motion.div>
+        </div>
       </MotionConfig>
     </motion.div>
+  );
+}
+
+function Coins({ amount, className }: { amount: number; className: string }) {
+  return (
+    <span className={`inline-flex h-[40px] items-center gap-[9px] rounded-full pl-[4px] pr-[18px] [background:linear-gradient(#2c2013,#1a120a)] [border:2px_solid_#c98f0099] [box-shadow:inset_0_2px_6px_#0009,0_4px_0_#0009,0_0_18px_-6px_#ffcc33] ${className}`} aria-label={`${amount} Münzen`}>
+      <Coin className="size-[32px] [filter:drop-shadow(0_2px_2px_#0008)]" />
+      <NumberFlow value={amount} locales="de-DE" className="[color:#ffe38a] [font:800_18px/1_var(--font-sans)] [font-variant-numeric:tabular-nums_lining-nums]" />
+    </span>
   );
 }
 
