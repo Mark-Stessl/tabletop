@@ -270,7 +270,8 @@ export class DieController {
   private resolveLocal() {
     const f = this.flight;
     if (!f || !f.local) return;
-    const value = f.roll?.value ?? this.env.preroll;
+    // once the throw is sent, the pre-roll on offer is already the next one's: only the roll counts then
+    const value = f.roll?.value ?? (f.sent ? null : this.env.preroll);
     if (value != null && f.value !== value) {
       f.value = value;
       f.offset = chooseFaceOffset(value, f.restQuat, f.prevPip);

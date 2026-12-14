@@ -363,7 +363,8 @@ export class DiceSetController {
   private resolveLocal() {
     const f = this.flight;
     if (!f || !f.local) return;
-    const values = f.roll?.values ?? this.env.preroll;
+    // once the throw is sent, the pre-roll on offer is already the next one's: only the roll counts then
+    const values = f.roll?.values ?? (f.sent ? null : this.env.preroll);
     if (values && values.length >= this.count && (!f.values || f.values.some((v, i) => v !== values[i]))) {
       f.values = values;
       f.offsets = this.steer(values, f.restQuats, f.prevPips);
