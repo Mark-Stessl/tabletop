@@ -29,6 +29,14 @@ test('Vienna lots, verge planting and card tables respect the printed divisions'
           }
           continue;
         }
+        if ([1, 9].includes(i % 10)) {
+          const house = lot.children.find(child => child.name.startsWith('Haus'))!;
+          const facade = new Box3().setFromObject(house, true).getSize(new Vector3());
+          expect(facade.y, lot.name).toBeGreaterThan(4);
+          expect(Math.max(facade.x, facade.z), lot.name).toBeGreaterThan(1.3);
+          const opposite = groups.find(g => g.userData.spaceIndex === (i + (i % 10 === 1 ? 38 : 2)) % 40)!;
+          expect(bounds.intersectsBox(new Box3().setFromObject(opposite, true)), lot.name).toBe(false);
+        }
         const verge = groups.find(g => g.userData.vergeIndex === i);
         if (verge) bounds.expandByObject(verge, true);
         const local = new Matrix4().makeRotationY(-rect.yaw).multiply(new Matrix4().makeTranslation(-rect.cx, 0, -rect.cz));

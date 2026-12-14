@@ -37,7 +37,7 @@ export const DECK_SCALE = .8;
 export const CORNER_PAD = SHOULDER + END_WIDTH / 2;
 export const END_STRIP = INSET - SHOULDER - END_WIDTH;
 export const END_CENTER = INSET - END_STRIP / 2;
-export const END_HOUSE = SHOULDER + END_WIDTH - .64;
+export const END_HOUSE = SHOULDER + END_WIDTH - .745;
 export const isEndLot = (index: number) => index % 10 === 1 || index % 10 === 9;
 const corner = CORNER_PAD;
 const sizes = { w: DECK_SPOTS.chance.w * DECK_SCALE, d: DECK_SPOTS.chance.d * DECK_SCALE };

@@ -1,3 +1,5 @@
+const END_BUILD_SCALE = .685;
+
 import { cityLife } from './viennaLife';
 import { buildCorners } from './viennaCorners';
 import { LOT_DEPTH, CITY_SCALE, CORE_EDGE, END_WIDTH, INSET, CORNER_PAD, SHOULDER, END_STRIP, END_CENTER, END_HOUSE, isEndLot as isEnd } from './cityView';
@@ -771,7 +773,9 @@ export function makeVienna(spaces, lang = 'de') {
         39: ['GRAND HOTEL', 'Hotel Stadtgold', 0xf2bc73, 0x293146, 6, 4, 'grand', 0x952834]
     };
     function townhouse(i) {
-        const [shop, title, c, t, baseFloors, cols, style, accent] = designs[i], n = Math.min(baseFloors, [1, 9].includes(i % 10) ? 4 : 5), H = 1.6 + (n - 1) * 1.038, F = .691, B = 0xffefcf;
+        // Keep the shopfront fixed and bring the rear wall forward on shallow corner lots.
+        const end = isEnd(i), midZ = end ? .266 : 0;
+        const [shop, title, c, t, baseFloors, cols, style, accent] = designs[i], n = end ? 5 : Math.min(baseFloors, 5), H = 1.6 + (n - 1) * 1.038, F = .691, B = 0xffefcf;
         g.userData.architecture = title;
         const panel = (x, y, w, h, col, z = .72, d = .065) => box(x, y, z, w, h, d, col, false);
         const disk = (x, y, r, col, z = .84) => cyl(x, y, z, r, r, .074, col, 16, pi / 2);
@@ -789,12 +793,12 @@ export function makeVienna(spaces, lang = 'de') {
             for (let j = 0; j <= 6; j++)
                 panel(x + w * (j / 6 - .5), y + .14, .023, .24, ink, .98);
         }
-        box(0, H / 2, 0, 1.91, H, 1.38, c);
+        box(0, H / 2, midZ, 1.91, H, 1.38 - 2 * midZ, c);
         for (let s of [-1, 1]) {
             panel(.9 * s, H * .5, .1, H, B);
             for (let j = 0; j < n; j++)
-                for (let q of [-1, 1])
-                    box(s * .96, .82 + j * 1.04, q * .291, .022, .59, .292, glass, false);
+                for (const z of end ? [midZ] : [-.291, .291])
+                    box(s * .96, .82 + j * 1.04, z, .022, .59, .292, glass, false);
         }
         for (let j = 1; j < n; j++) {
             let y = 1.6 + (j - .5) * 1.038;
@@ -805,7 +809,7 @@ export function makeVienna(spaces, lang = 'de') {
                 panel(x, y + .12, w, .036, B, .788);
                 panel(x, y - .05, .024, .52, B, .788);
                 panel(x, y - .348, w + .099, .06, B, .788, .135);
-                panel(x, y, w, .61, glass, -.702);
+                panel(x, y, w, .61, glass, -.702 + 2 * midZ);
                 if (['flora', 'icing', 'rose', 'twin'].includes(style)) {
                     panel(x, y - .305, w + .08, .105, 0x166a42, .867);
                     for (let l = -1; l <= 1; l++)
@@ -826,14 +830,16 @@ export function makeVienna(spaces, lang = 'de') {
         sign(shop, 0, 1.54, .88, 1.87, .295, '#' + accent.toString(16).padStart(6, '0'));
         for (let j = -5; j <= 5; j++)
             panel(j * .171, 1.272, .17, .113, j % 2 || ['deco', 'gem', 'grand', 'cinema'].includes(style) ? accent : B, .893, .38);
-        box(0, H, 0, 2.01, .165, 1.53, B);
+        box(0, H, midZ, 2.01, .165, 1.53 - 2 * midZ, B);
         if (!['twin', 'saw', 'step', 'loft', 'deco', 'cinema', 'dome', 'grand', 'violin', 'columns'].includes(style))
-            hip(0, H + .071, 0, 2.03, .68, 1.52, t, .75);
-        trimHouse(i, H, n, cols, accent, style);
-        courtyard(i, H, n, cols, accent);
+            hip(0, H + .071, midZ, 2.03, .68, 1.52 - 2 * midZ, t, .75);
+        trimHouse(i, H, n, cols, accent, style, midZ);
+        if (!end) courtyard(i, H, n, cols, accent);
+        else for (let j = 1; j < n; j++)
+            box(0, 1.56 + (j - 1) * 1.038, -.185, 1.94, .072, .084, B, false);
         switch (style) {
             case 'saw':
-                hip(0, H + .071, 0, 2.01, .721, 1.521, t, .716);
+                hip(0, H + .071, midZ, 2.01, .721, 1.521 - 2 * midZ, t, .716);
                 for (let x of [-.47, .47]) {
                     box(x, H + .25, .524, .419, .379, .451, c);
                     panel(x, H + .254, .311, .287, B, .763);
@@ -841,9 +847,9 @@ export function makeVienna(spaces, lang = 'de') {
                     panel(x, H + .254, .027, .224, B, .837);
                     hip(x, H + .437, .52, .509, .209, .509, 0x98502f, .06);
                 }
-                box(.548, H + .517, -.298, .247, .892, .278, c);
-                box(.548, H + .967, -.298, .321, .095, .349, B);
-                box(.548, H + 1.018, -.298, .192, .019, .204, ink, false);
+                box(.548, H + .517, .11, .247, .892, .278, c);
+                box(.548, H + .967, .11, .321, .095, .349, B);
+                box(.548, H + 1.018, .11, .192, .019, .204, ink, false);
                 for (let j = 2; j < n; j++)
                     panel(0, 1.6 + (j - 1) * 1.038, 1.86, .068, 0xf2ac73, .794);
                 break;
@@ -885,8 +891,8 @@ export function makeVienna(spaces, lang = 'de') {
                 break;
             case 'curl':
                 for (let s of [-1, 1]) {
-                    cyl(s * .745, H + .25, 0, .212, .212, .39, B);
-                    ball(s * .745, H + .5, 0, .261, .326, .261, teal, 1);
+                    cyl(s * .745, H + .25, midZ, .212, .212, .39, B);
+                    ball(s * .745, H + .5, midZ, .261, .326, .261, teal, 1);
                 }
                 disk(0, H, .4, B);
                 disk(0, H, .29, accent, .897);
@@ -929,13 +935,13 @@ export function makeVienna(spaces, lang = 'de') {
                 break;
             case 'loft':
                 {
-                    box(0, H + .143, 0, 1.96, .141, 1.487, teal);
-                    box(0, H + .278, 0, 1.756, .167, 1.196, ink);
-                    hip(0, H + .354, 0, 1.814, .474, 1.275, 0x57a4aa, .85);
-                    box(0, H + .836, 0, 1.611, .053, .359, ink);
+                    box(0, H + .143, midZ, 1.96, .141, 1.487 - 2 * midZ, teal);
+                    box(0, H + .278, midZ, 1.756, .167, 1.196 - 2 * midZ, ink);
+                    hip(0, H + .354, midZ, 1.814, .474, 1.275 - 2 * midZ, 0x57a4aa, .85);
+                    box(0, H + .836, midZ, 1.611, .053, .359, ink);
                     for (let j = -2; j <= 2; j++)
                         for (let q of [-1, 1]) {
-                            add(new T.BoxGeometry(.033, .035, .681), j * .288, H + .599, q * .408, ink, false, 0, q * .795);
+                            add(new T.BoxGeometry(.033, .035, .512), j * .288, H + .599, midZ + q * .228, ink, false, 0, q * 1.19);
                         }
                     for (let k = -1; k <= 1; k++)
                         panel(k * .65, H * .5 + .8, .079, H - 1.58, ink, .835);
@@ -993,11 +999,11 @@ export function makeVienna(spaces, lang = 'de') {
                     turret(x, H + .07, .227, .451);
                 break;
             case 'twin': {
-                hip(0, H + .072, 0, 2.035, .788, 1.556, t, .648);
-                box(0, H + .871, 0, 1.352, .068, .113, 0xa13c28, false);
-                box(.578, H + .557, -.269, .207, .957, .216, c);
-                box(.578, H + 1.037, -.269, .291, .092, .296, B);
-                box(.578, H + 1.087, -.269, .157, .017, .168, ink, false);
+                hip(0, H + .072, midZ, 2.035, .788, 1.556 - 2 * midZ, t, .648);
+                box(0, H + .871, midZ, 1.352, .068, .113, 0xa13c28, false);
+                box(.578, H + .557, .11, .207, .957, .216, c);
+                box(.578, H + 1.037, .11, .291, .092, .296, B);
+                box(.578, H + 1.087, .11, .157, .017, .168, ink, false);
                 // A single, joined market-house dormer with a copper pediment.
                 box(0, H + .281, .521, .843, .434, .456, B);
                 for (let x of [-.178, .178]) {
@@ -1034,7 +1040,7 @@ export function makeVienna(spaces, lang = 'de') {
                 panel(.111, H + .473, .274, .053, ink, .973);
                 break;
             case 'grand':
-                hip(0, H + .075, 0, 2.03, .86, 1.53, t, .77);
+                hip(0, H + .075, midZ, 2.03, .86, 1.53 - 2 * midZ, t, .77);
                 for (let k = -1; k <= 1; k++) {
                     let x = k * .596;
                     box(x, H + .296, .535, .359, .47, .413, B);
@@ -1058,19 +1064,19 @@ export function makeVienna(spaces, lang = 'de') {
     board.add(core);
     core.scale.multiplyScalar(fit);
     const lots = {};
-    function trimHouse(i, H, n, cols, accent, style) {
+    function trimHouse(i, H, n, cols, accent, style, midZ) {
         const sand = 0xffe6bc;
         for (let s of [-1, 1]) {
             for (let j = 0; j < Math.floor(H / .35); j++)
                 box(s * .899, .185 + j * .35, .774, .135, .281, .066, sand, false);
             for (let j = 1; j < n; j++) {
                 let y = 1.6 + (j - .5) * 1.038;
-                for (let z of [-.29, .29]) {
+                for (const z of midZ ? [midZ] : [-.29, .29]) {
                     box(s * .994, y - .239, z, .086, .055, .345, sand, false);
                     box(s * .982, y + .131, z, .035, .038, .291, sand, false);
                 }
             }
-            cyl(s * .978, H / 2, -.54, .035, .035, H, 0x59665f, 6);
+            cyl(s * .978, H / 2, -.54 + 2 * midZ, .035, .035, H, 0x59665f, 6);
             box(s * .307, .61, .834, .053, 1.22, .066, sand, false);
             box(s * .12, .634, .836, .203, .97, .053, 0x443425, false);
             box(s * .12, .812, .867, .154, .468, .033, 0x468093, false);
@@ -1113,8 +1119,8 @@ export function makeVienna(spaces, lang = 'de') {
             }
         }
         if (!['dome', 'saw', 'clock', 'loft', 'twin', 'deco', 'step', 'cinema'].includes(style)) {
-            box(-.49, H + .498, -.29, .185, .891, .217, 0xb25837);
-            box(-.49, H + .953, -.29, .269, .092, .271, sand);
+            box(style === 'ribbon' ? .49 : -.49, H + .498, midZ ? .1 : -.29, .185, .891, .217, 0xb25837);
+            box(style === 'ribbon' ? .49 : -.49, H + .953, midZ ? .1 : -.29, .269, .092, .271, sand);
         }
     }
     function courtyard(i, H, n, cols, accent) {
@@ -1352,6 +1358,12 @@ export function makeVienna(spaces, lang = 'de') {
         begin('Baustelle · ' + names[i]);
         const digging = g;
         site(i);
+        if (isEnd(i)) {
+            // Fit the crane independently, keeping the site centred during construction.
+            const ratio = (END_STRIP - .055) / (2.11 * END_BUILD_SCALE);
+            const fit = new T.Matrix4().makeScale(ratio, ratio, ratio).setPosition(0, 0, -4.217 * (1 - ratio));
+            for (const part of [...parts, ...edges, ...digging.children]) part.applyMatrix4(fit);
+        }
         finish();
         checkDecor(digging, i);
         parent.add(digging);
@@ -1572,8 +1584,8 @@ export function makeVienna(spaces, lang = 'de') {
         let mp = parts.length, me = edges.length, mn = g.children.length;
         function moveBehind() {
             const dx = 0;
-            const scale = property ? ([1, 9].includes(j) ? .874 : .925) : p.kind === 'station' ? .853 : p.kind === 'tax' ? .834 : .813;
-            const dz = property ? -4.215 : -(CORNER + depth) / 2 + (p.kind === 'tax' ? -.125 : scale);
+            const scale = property ? (isEnd(i) ? 1 : .925) : p.kind === 'station' ? .853 : p.kind === 'tax' ? .834 : .813;
+            const dz = property ? (isEnd(i) ? -4.217 - .425 : -4.215) : -(CORNER + depth) / 2 + (p.kind === 'tax' ? -.125 : scale);
             const transform = new T.Matrix4().makeScale(scale, scale, scale).setPosition(dx, 0, dz);
             let bounds = new T.Box3();
             for (let b of [...parts.slice(mp), ...edges.slice(me)]) {
@@ -1724,7 +1736,7 @@ export function makeVienna(spaces, lang = 'de') {
         const tile = spaceRect(i);
         const along = tile.cx * Math.cos(a) - tile.cz * Math.sin(a);
         const end = isEnd(i);
-        const scale = !j ? END_WIDTH / depth : end ? (short - .055) / 2.11
+        const scale = !j ? END_WIDTH / depth : end ? END_BUILD_SCALE
             : nearEnd ? (INSET - shoulder) / depth : band / depth;
         const x = !j ? CORNER_PAD + offset * scale : end ? Math.sign(along) * END_HOUSE : along;
         const center = end ? END_CENTER : nearEnd ? (shoulder + INSET) / 2 : CORE_EDGE + band / 2;
@@ -1734,7 +1746,7 @@ export function makeVienna(spaces, lang = 'de') {
             // The compact houses sit beyond the corner pad. Only the flat
             // grass base changes aspect ratio, never a house or a crane.
             const base = g.children.find(o => o.isMesh);
-            base.scale.x = 1.21 / (SPACE_W * scale);
+            base.scale.x = 1.47 / (SPACE_W * scale);
             base.scale.z = short / (depth * scale);
             base.position.z = offset * base.scale.z - 4.217;
         }
@@ -1770,8 +1782,8 @@ export function makeVienna(spaces, lang = 'de') {
                 ball(px, .322, pz, .064, .052, .064, u === v ? white : red, 1);
             }
             for (const axis of [-1, 1]) {
-                const d = shoulder + .123;
-                borderBed(axis > 0 ? d : c, axis > 0 ? c : d, axis > 0 ? .185 : .84, axis > 0 ? .84 : .185, 4);
+                const d = shoulder + .046;
+                box(axis > 0 ? d : c, .012, axis > 0 ? c : d, axis > 0 ? .076 : .84, .032, axis > 0 ? .84 : .076, stone, false);
                 if (i === 10 || i === 30) {
                     if (axis === 1) playgroundPath(i === 10);
                     continue;
