@@ -29,11 +29,11 @@ Finished work, what we learned and which mistakes we fixed: [DONE.md](DONE.md). 
 
 - [ ] Mensch ärgere dich nicht: play a game on the 6er board on the deployed site (look, safe fields, player bar with six) (Mark)
 - [ ] Orakel: play a whole game on the deployed site (Mark)
-- [ ] Check the games with 7–8 players (Mark, on the deployed site)
+- [ ] Play a game with 7–8 real players (Mark)
 
 ## Ideas
 
-- [ ] Hoppelstumpf map "Bachlauf": play a game on the deployed site (look, lily pads and whirls, start places) (Mark)
+- [ ] Hoppelstumpf map "Bachlauf": play one game to the very end (finish at the carrot, game-over screen) (Mark)
 - [ ] Hoppelstumpf map "Hängebrücken" (concept 5): Mark likes it too, kept for later
 
 ## New game ideas

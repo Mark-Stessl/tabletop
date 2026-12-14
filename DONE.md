@@ -49,6 +49,7 @@ which mistakes happened, why, and how they were fixed. Open work stays in GOALS.
 - Accounts: optional Google sign-in with a profile name, sign-out and account deletion, row level security (supabase/accounts.sql); switched on and working on the deployed site
 - Account safety: tried the usual attacks on the live site (strangers reading or changing data, other sign-up ways, forged tokens, redirects elsewhere); all refused. Sign-in codes work once, "Abmelden" ends the session everywhere; no passwords, so nothing to reset
 - Room safety: guests only accept the real host, and empty connections cannot block a room (client/src/net/attack.test.ts)
+- Checked by Mark (2026-12-14): the Bachlauf map plays well on the deployed site, and there is enough space with 8 players
 
 ## What we learned
 
