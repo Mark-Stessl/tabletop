@@ -15,6 +15,7 @@
 // the intro as a quote, "Patch-Details", then areas (📦 Inhalt, 🎮 Steuerung, 🎲 Spielablauf,
 // 🪟 Oberfläche, 🎨 Grafik & Kamera, 🔧 Sonstiges) with bullets, and a line under the patch.
 // Every bullet keeps its type and names the game in brackets; details go indented under it.
+// "## Alle" (everything that concerns all games) always comes first, wherever it was given.
 // An item "## Farbblitz" starts a game (its coloured bar, docs/patch/<game>.svg), "# Steuerung" an
 // area. A patch covering several games is sorted by game first, so the bullets need no [Game] tag.
 //
@@ -48,7 +49,11 @@ function tag(line) {
 }
 const bar = (line) => line.match(/^##\s*(.+)$/)?.[1];
 const area = (line) => line.match(/^#(?!#)\s*(.+)$/)?.[1];
-const lines = kind === 'big' ? items.map((i) => (bar(i) ? `\n---\n\n![${bar(i)}](docs/patch/${bar(i).toLowerCase()}.svg)\n` : area(i) ? `\n### ${area(i)}\n` : `- ${tag(i)}`)) : [tag(title)];
+// cut in front of every game, then the block for all games goes to the top (the sort keeps the rest)
+const games = items.reduce((g, i) => (bar(i) || !g.length ? [...g, [i]] : [...g.slice(0, -1), [...g.at(-1), i]]), []);
+const forAll = (g) => (bar(g[0]) === 'Alle' ? 0 : 1);
+const sorted = games.sort((x, y) => forAll(x) - forAll(y)).flat();
+const lines = kind === 'big' ? sorted.map((i) => (bar(i) ? `\n---\n\n![${bar(i)}](docs/patch/${bar(i).toLowerCase()}.svg)\n` : area(i) ? `\n### ${area(i)}\n` : `- ${tag(i)}`)) : [tag(title)];
 
 const old = existsSync(FILE) ? readFileSync(FILE, 'utf8') : HEAD;
 // drop the title (and the old intro line) wherever it sits, also with Windows line endings
