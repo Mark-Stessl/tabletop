@@ -11,6 +11,11 @@ room with its own look, smooth enough to play every day. All games and looks are
 
 Finished work, what we learned and which mistakes we fixed: [DONE.md](DONE.md). When something here is done, move it there.
 
+## Profile page (next)
+
+- [ ] A profile page of its own: name, avatar, favourite colour, coming-soon places for coins, skins and achievements, sign out, delete account
+- [ ] Show the avatar and colour to other players in all six lobbies (after the profile page)
+
 ## Skins, coins, shop, achievements (after accounts)
 
 - [ ] Skins for dice and for game characters
