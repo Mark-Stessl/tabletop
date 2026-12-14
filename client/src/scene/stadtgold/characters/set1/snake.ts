@@ -7,6 +7,7 @@ import * as THREE from 'three';
 import type { CharacterDef } from '../types';
 import { TAU, Tube, at, blink, bump, clamp01, ellipsoid, env, hash, makeInstance, merge, node, normalFromHeight, part, sharedKit, smooth, wander } from './lib';
 
+const SIZE = 1.45;
 const SEED = 5.9;
 const N = 40;
 const BODY_R = 0.034;
@@ -167,8 +168,14 @@ function create({ color }: { color: string }) {
     }
   }
 
+  // half again as big: the rig is scaled inside a holder, which the animator moves
+  const holder = new THREE.Group();
+  holder.name = 'snake';
+  root.scale.setScalar(SIZE);
+  holder.add(root);
+
   return makeInstance({
-    root,
+    root: holder,
     owned: [tube],
     release: kit.release,
     update(_dt, s, d) {
@@ -305,8 +312,8 @@ export const snake: CharacterDef = {
   id: 'snake',
   name: { de: 'Schlange', en: 'Snake' },
   tagline: { de: 'Schlängelt sich durch jede Verhandlung.', en: 'Wriggles through every negotiation.' },
-  footprint: 0.18,
-  height: 0.36,
+  footprint: 0.18 * SIZE,
+  height: 0.36 * SIZE,
   locomotion: 'slither',
   voice: 'slither',
   create,

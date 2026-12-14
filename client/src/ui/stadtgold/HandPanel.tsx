@@ -38,6 +38,17 @@ export function HandPanel({ ctx, onClose }: { ctx: SgCtx; onClose: () => void })
   const [sel, setSel] = useState<number | null>(null);
   const [who, setWho] = useState(myId);
   const inner: SgCtx = useMemo(() => ({ ...ctx, inspect: setSel }), [ctx]);
+  // read while the button is still on screen (it leaves in this same render)
+  const [from] = useState(() => {
+    const r = document.querySelector('.sg-hand-btn')?.getBoundingClientRect() ?? new DOMRect(16, window.innerHeight - 84, 330, 68);
+    return {
+      x: r.x + r.width / 2 - window.innerWidth / 2,
+      y: r.y + r.height / 2 - window.innerHeight / 2,
+      scaleX: r.width / Math.min(1100, window.innerWidth * 0.94),
+      scaleY: r.height / Math.min(720, window.innerHeight * 0.88),
+      opacity: 0,
+    };
+  });
   if (!me || !myId) return null;
   const p = game.players.find((x) => x.id === who) ?? me;
   const own = p.id === myId;
@@ -53,7 +64,7 @@ export function HandPanel({ ctx, onClose }: { ctx: SgCtx; onClose: () => void })
       className="sg-hand-backdrop"
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
-      exit={{ opacity: 0, transition: { duration: 0.22, ease: EASE_OUT } }}
+      exit={{ opacity: 0, transition: { duration: 0.2, delay: 0.26, ease: 'linear' } }}
       transition={{ duration: 0.35, ease: EASE_OUT }}
       style={{ backdropFilter: 'none' }}
       onClick={(e) => e.target === e.currentTarget && onClose()}
@@ -62,10 +73,10 @@ export function HandPanel({ ctx, onClose }: { ctx: SgCtx; onClose: () => void })
         className="sg-hand glass ![backdrop-filter:none] ![-webkit-backdrop-filter:none] ![background:linear-gradient(180deg,_#1d2c4d,_#111a2e)] min-[901px]:![height:min(720px,_88dvh)]"
         role="dialog"
         aria-label="Deine Hand"
-        initial={{ opacity: 0, y: 56 }}
-        animate={{ opacity: 1, y: 0 }}
-        exit={{ opacity: 0, y: 32, transition: { duration: 0.22, ease: EASE_OUT } }}
-        transition={{ duration: 0.48, ease: [0.32, 0.72, 0, 1] }}
+        initial={from}
+        animate={{ x: 0, y: 0, scaleX: 1, scaleY: 1, opacity: 1 }}
+        exit={{ ...from, transition: { duration: 0.46, ease: [0.32, 0.72, 0, 1], opacity: { duration: 0.18, delay: 0.28 } } }}
+        transition={{ duration: 0.5, ease: [0.32, 0.72, 0, 1], opacity: { duration: 0.2 } }}
       >
         <header className="sg-hand__head flex items-center justify-between p-[14px_18px_8px]">
           <h2>{own ? 'Deine Hand' : `Hand · ${p.name}`}</h2>
@@ -92,21 +103,16 @@ export function HandPanel({ ctx, onClose }: { ctx: SgCtx; onClose: () => void })
               >
                 {rollDue ? <DieFace /> : <b className="not-italic text-[26px] font-[800] leading-[1]">!</b>}
               </motion.i>
-              <div className="relative flex-[1_1_200px] grid gap-[2px]">
+              <div className="relative flex-[1_1_calc(100%_-_70px)] min-w-0 grid gap-[2px]">
                 <strong className="[font-family:var(--font-display)] text-[21px] [line-height:1.15] [color:#f7d98a]">{rollDue ? 'Du bist dran!' : 'Eine Entscheidung wartet auf dich'}</strong>
                 <span className="text-[13px] [color:rgba(255,_248,_236,_0.72)]">{rollDue ? 'Schau in Ruhe fertig – gewürfelt wird, sobald du die Hand schließt.' : 'Schließe die Hand, um zur Aktion zu gehen.'}</span>
               </div>
               <button
                 type="button"
-                className="group relative overflow-hidden flex items-center gap-[12px] min-h-[52px] p-[0_10px_0_24px] [border:0] rounded-full cursor-pointer [font-family:var(--font-display)] text-[17px] font-[700] [color:#2a1c00] [background:linear-gradient(180deg,_#f7d98a,_#e0ae3a_55%,_#c98f1c)] [box-shadow:inset_0_1px_0_rgba(255,_255,_255,_0.6),_0_5px_0_#8a5d00,_0_14px_26px_-10px_rgba(224,_174,_58,_0.8)] [transition:transform_160ms_cubic-bezier(0.23,_1,_0.32,_1),_box-shadow_160ms,_filter_160ms] hover:[transform:translateY(-1px)] hover:[filter:brightness(1.06)] active:[transform:translateY(3px)] active:[box-shadow:inset_0_1px_0_rgba(255,_255,_255,_0.6),_0_2px_0_#8a5d00]"
+                className="group relative overflow-hidden flex items-center justify-center mx-auto min-h-[52px] p-[0_44px] [border:0] rounded-full cursor-pointer [font-family:var(--font-display)] text-[17px] font-[700] [color:#2a1c00] [background:linear-gradient(180deg,_#f7d98a,_#e0ae3a_55%,_#c98f1c)] [box-shadow:inset_0_1px_0_rgba(255,_255,_255,_0.6),_0_5px_0_#8a5d00,_0_14px_26px_-10px_rgba(224,_174,_58,_0.8)] [transition:transform_160ms_cubic-bezier(0.23,_1,_0.32,_1),_box-shadow_160ms,_filter_160ms] hover:[transform:translateY(-1px)] hover:[filter:brightness(1.06)] active:[transform:translateY(3px)] active:[box-shadow:inset_0_1px_0_rgba(255,_255,_255,_0.6),_0_2px_0_#8a5d00]"
                 onClick={onClose}
               >
                 {rollDue ? 'Hand schließen & würfeln' : 'Zur Aktion'}
-                <i className="grid [place-items:center] size-[34px] rounded-full [background:#13203a] [color:#f7d98a]" aria-hidden>
-                  <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" className="[transition:translate_200ms_cubic-bezier(0.23,_1,_0.32,_1)] group-hover:[translate:3px_0]">
-                    <path d="M5 12h14M13 6l6 6-6 6" />
-                  </svg>
-                </i>
                 <span className="pointer-events-none absolute inset-y-[0] left-[0] w-[18%] animate-shine [background:linear-gradient(90deg,_transparent,_rgba(255,_255,_255,_0.55),_transparent)] motion-reduce:hidden" aria-hidden />
               </button>
             </motion.div>

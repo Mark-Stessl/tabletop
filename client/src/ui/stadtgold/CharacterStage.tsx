@@ -31,11 +31,32 @@ export interface CharacterStageProps {
   onAddBot?: () => void;
 }
 
-/** world units per column */
+/** narrowest column in world units; a wide row spreads its columns further apart */
 const COL_W = 1.5;
+/** world units a row must at least show in height (figure, pedestal, air above) */
+const VIEW_H = 2.6;
+/** places side by side; from the fifth player on a second row opens underneath */
+const PER_ROW = 4;
 const FIG_H = 0.95;
 
-export default function CharacterStage({ seats, meId, hostId, preview, onCycle, canRemove, onRemove, onAddBot }: CharacterStageProps) {
+export default function CharacterStage(props: CharacterStageProps) {
+  // two rows of four keep every figure large and on screen, also with eight players
+  const rows = props.seats.length >= PER_ROW && SG_MAX_PLAYERS > PER_ROW ? 2 : 1;
+  return (
+    <div className="sg-stage relative w-[min(1080px,_100%)] m-[0_0_16px] rounded-[18px] overflow-hidden [background:linear-gradient(180deg,_#0a1124,_#16264a_60%,_#0c1530)] [box-shadow:0_18px_40px_-18px_rgba(0,_0,_0,_0.7),_inset_0_0_0_1px_rgba(255,_255,_255,_0.25)]" data-rows={rows}>
+      {rows === 1 && (
+        <div className="sg-stage__banner absolute z-[3] top-[12px] left-[-8px] p-[6px_26px_6px_24px] [background:linear-gradient(180deg,_#e2483c,_#b8322a)] [clip-path:polygon(0_0,_100%_0,_calc(100%_-_14px)_100%,_0_100%)] [box-shadow:0_6px_14px_-6px_rgba(0,_0,_0,_0.5)] pointer-events-none">
+          <span>Figurenwahl</span>
+        </div>
+      )}
+      {Array.from({ length: rows }, (_, r) => (
+        <Row key={r} {...props} seats={props.seats.slice(r * PER_ROW, (r + 1) * PER_ROW)} single={rows === 1} />
+      ))}
+    </div>
+  );
+}
+
+function Row({ seats, meId, hostId, preview, onCycle, canRemove, onRemove, onAddBot, single }: CharacterStageProps & { single: boolean }) {
   const wrap = useRef<HTMLDivElement>(null);
   const [onScreen, setOnScreen] = useState(true);
   useEffect(() => {
@@ -52,21 +73,31 @@ export default function CharacterStage({ seats, meId, hostId, preview, onCycle, 
     };
   }, []);
 
-  // all seats plus one free place (up to the maximum), at least four columns
-  const cols = Math.max(4, Math.min(SG_MAX_PLAYERS, seats.length + (seats.length < SG_MAX_PLAYERS ? 1 : 0)));
+  const cols = PER_ROW;
+  // the camera shows at least VIEW_H in height; what is left of the width goes between the columns
+  const [box, setBox] = useState({ w: 1080, h: 400 });
+  useEffect(() => {
+    const el = wrap.current;
+    if (!el) return;
+    const ro = new ResizeObserver(() => setBox({ w: el.clientWidth, h: el.clientHeight }));
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+  const zoom = Math.max(1, Math.min(box.w / (cols * COL_W), box.h / VIEW_H));
+  const colW = box.w / (cols * zoom);
   const shown = seats.map((s) => ({ seat: s, token: s.id === meId && preview ? preview : s.token }));
 
   // one pedestal per column, known by who stands on it: it slides when the others move up,
   // and a removed one stays a moment longer to sink into the floor
   const list = Array.from({ length: cols }, (_, i) => ({
     id: shown[i]?.seat.id ?? `free-${i}`,
-    x: (i + 0.5 - cols / 2) * COL_W,
+    x: (i + 0.5 - cols / 2) * colW,
     token: shown[i]?.token ?? null,
     color: shown[i]?.seat.color ?? '#9a8f80',
   }));
   const [last, setLast] = useState(list);
   const [gone, setGone] = useState<typeof list>([]);
-  if (list.map((p) => p.id).join() !== last.map((p) => p.id).join()) {
+  if (list.map((p) => p.id + p.x).join() !== last.map((p) => p.id + p.x).join()) {
     setLast(list);
     const left = last.filter((p) => p.token && !list.some((q) => q.id === p.id));
     if (left.length) setGone([...gone, ...left]);
@@ -78,10 +109,7 @@ export default function CharacterStage({ seats, meId, hostId, preview, onCycle, 
   }, [gone]);
 
   return (
-    <div ref={wrap} className="sg-stage relative w-[min(1080px,_100%)] h-[clamp(260px,_34vw,_380px)] m-[0_0_16px] rounded-[18px] overflow-hidden [background:linear-gradient(180deg,_#0a1124,_#16264a_60%,_#0c1530)] [box-shadow:0_18px_40px_-18px_rgba(0,_0,_0,_0.7),_inset_0_0_0_1px_rgba(255,_255,_255,_0.25)]" style={{ '--cols': cols } as React.CSSProperties}>
-      <div className="sg-stage__banner absolute z-[3] top-[12px] left-[-8px] p-[6px_26px_6px_24px] [background:linear-gradient(180deg,_#e2483c,_#b8322a)] [clip-path:polygon(0_0,_100%_0,_calc(100%_-_14px)_100%,_0_100%)] [box-shadow:0_6px_14px_-6px_rgba(0,_0,_0,_0.5)] pointer-events-none">
-        <span>Figurenwahl</span>
-      </div>
+    <div ref={wrap} className="sg-stage__row relative" style={{ '--cols': cols } as React.CSSProperties}>
       <Canvas
         className="sg-stage__canvas"
         dpr={[1, 1.5]}
@@ -90,23 +118,23 @@ export default function CharacterStage({ seats, meId, hostId, preview, onCycle, 
         camera={{ position: [0, 1.6, 12], near: 0.1, far: 60, zoom: 60 }}
         gl={{ antialias: true, alpha: true, powerPreference: 'low-power' }}
       >
-        <StageCamera cols={cols} />
+        <StageCamera zoom={zoom} />
         <hemisphereLight args={['#b9c6ff', '#140f1c', 0.75]} />
         <directionalLight position={[2, 6, 6]} intensity={1.7} color="#ffe6c0" />
         <directionalLight position={[-3, 4, -4]} intensity={0.9} color="#e3b54e" />
-        <DecoHall cols={cols} colors={Array.from({ length: cols }, (_, i) => shown[i]?.seat.color ?? null)} />
+        <DecoHall cols={cols} colW={colW} colors={Array.from({ length: cols }, (_, i) => shown[i]?.seat.color ?? null)} />
         {[...list, ...gone.filter((g) => !list.some((p) => p.id === g.id))].map((p) => (
           <Pedestal key={p.id} x={p.x} token={p.token} color={p.color} leaving={!list.some((q) => q.id === p.id)} />
         ))}
       </Canvas>
-      <div className="absolute [inset:54px_0_10px] z-[2] grid [grid-template-columns:repeat(var(--cols),_minmax(0,_1fr))] pointer-events-none">
+      <div className={`absolute ${single ? '[inset:54px_0_10px]' : '[inset:10px_0_8px]'} z-[2] grid [grid-template-columns:repeat(var(--cols),_minmax(0,_1fr))] pointer-events-none`}>
         <AnimatePresence mode="popLayout" initial={false}>
         {Array.from({ length: cols }, (_, i) => {
           const s = seats[i];
           return (
             <Slot key={s?.id ?? `free-${i}`}>
-            <div className="sg-stage__card [--c:#9a8f80] relative m-[0_6px] flex flex-col justify-between rounded-[14px] [background:linear-gradient(180deg,_rgba(227,_181,_78,_0.07),_transparent_35%)] [box-shadow:inset_0_0_0_1px_rgba(227,_181,_78,_0.35),_0_10px_24px_-14px_rgba(0,_0,_0,_0.7)] [transition:transform_0.25s_cubic-bezier(0.23,_1,_0.32,_1),_box-shadow_0.25s] data-[me]:[box-shadow:inset_0_0_0_2px_var(--gold,_#e0ae3a),_0_0_22px_-4px_rgba(246,_214,_117,_0.45),_0_14px_30px_-14px_rgba(0,_0,_0,_0.7)] data-[me]:[transform:translateY(-3px)] data-[empty]:[background:transparent] data-[empty]:[box-shadow:inset_0_0_0_1px_rgba(227,_181,_78,_0.16)] max-[640px]:m-[0_3px]" data-empty={!s || undefined} data-me={s?.id === meId || undefined} style={s ? pcs(s.color) : undefined}>
-              <div data-rm={(s && onRemove && canRemove?.(s.id)) || undefined} className="sg-stage__head relative data-[rm]:![padding-inline:32px] flex items-center justify-center gap-[5px] p-[7px_8px] rounded-[8px] [background:linear-gradient(180deg,_#24365a,_#121e38)] [color:#f6d675] [font:700_13px/1.2_var(--font-display)] [text-shadow:none] max-[640px]:text-[11px] max-[640px]:p-[5px_4px] m-[8px_8px_0] [border:1px_solid_var(--gold,_#e0ae3a)] [letter-spacing:0.04em] [box-shadow:inset_0_-3px_0_var(--c),_0_4px_10px_-4px_rgba(0,_0,_0,_0.6)] max-[480px]:relative max-[480px]:[padding-inline:3px]">
+            <div className="sg-stage__card [--c:#9a8f80] relative min-w-0 m-[0_6px] flex flex-col justify-between rounded-[14px] [background:linear-gradient(180deg,_rgba(227,_181,_78,_0.07),_transparent_35%)] [box-shadow:inset_0_0_0_1px_rgba(227,_181,_78,_0.35),_0_10px_24px_-14px_rgba(0,_0,_0,_0.7)] [transition:transform_0.25s_cubic-bezier(0.23,_1,_0.32,_1),_box-shadow_0.25s] data-[me]:[box-shadow:inset_0_0_0_2px_var(--gold,_#e0ae3a),_0_0_22px_-4px_rgba(246,_214,_117,_0.45),_0_14px_30px_-14px_rgba(0,_0,_0,_0.7)] data-[me]:[transform:translateY(-3px)] data-[empty]:[background:transparent] data-[empty]:[box-shadow:inset_0_0_0_1px_rgba(227,_181,_78,_0.16)] max-[640px]:m-[0_3px]" data-empty={!s || undefined} data-me={s?.id === meId || undefined} style={s ? pcs(s.color) : undefined}>
+              <div data-rm={(s && onRemove && canRemove?.(s.id)) || undefined} className="sg-stage__head relative min-[641px]:data-[rm]:![padding-inline:32px] flex items-center justify-center gap-[5px] p-[7px_8px] rounded-[8px] [background:linear-gradient(180deg,_#24365a,_#121e38)] [color:#f6d675] [font:700_13px/1.2_var(--font-display)] [text-shadow:none] max-[640px]:text-[11px] max-[640px]:p-[5px_4px] m-[8px_8px_0] [border:1px_solid_var(--gold,_#e0ae3a)] [letter-spacing:0.04em] [box-shadow:inset_0_-3px_0_var(--c),_0_4px_10px_-4px_rgba(0,_0,_0,_0.6)] max-[480px]:relative max-[480px]:[padding-inline:3px]">
                 <span className="truncate">{s ? s.name : 'Frei'}</span>
                 {s?.isBot && <BotIcon size={12} />}
                 {s && s.id === hostId && <CrownIcon size={11} />}
@@ -175,18 +203,18 @@ function Slot({ children, ref }: { children: ReactNode; ref?: React.Ref<HTMLDivE
 }
 
 /** fit exactly `cols` columns across the canvas width, ground near the bottom */
-function StageCamera({ cols }: { cols: number }) {
+function StageCamera({ zoom }: { zoom: number }) {
   const { camera, size } = useThree();
   useEffect(() => {
     const cam = camera as THREE.OrthographicCamera;
-    cam.zoom = size.width / (cols * COL_W);
+    cam.zoom = zoom;
     // keep the pedestals in the lower part of the card, the houses behind
     const h = size.height / cam.zoom;
     // a little from above (rotation about x only keeps the columns exact)
     cam.position.set(0, h / 2 - 0.62 + 3, 12);
     cam.lookAt(0, h / 2 - 0.62, 0);
     cam.updateProjectionMatrix();
-  }, [camera, size.width, size.height, cols]);
+  }, [camera, size.width, size.height, zoom]);
   return null;
 }
 
@@ -317,12 +345,12 @@ function shaftTexture(): THREE.CanvasTexture {
   return new THREE.CanvasTexture(c);
 }
 
-function DecoHall({ cols, colors }: { cols: number; colors: (string | null)[] }) {
+function DecoHall({ cols, colW, colors }: { cols: number; colW: number; colors: (string | null)[] }) {
   const back = useMemo(() => backdropTexture(cols), [cols]);
   const { floor, pool, shaft } = useMemo(() => ({ floor: floorTexture(), pool: poolTexture(), shaft: shaftTexture() }), []);
   useEffect(() => () => back.dispose(), [back]);
   useEffect(() => () => (floor.dispose(), pool.dispose(), shaft.dispose()), [floor, pool, shaft]);
-  const w = cols * COL_W;
+  const w = cols * colW;
   floor.repeat.set((w + 4) / 1.2, 6 / 1.2);
   return (
     <group>
@@ -340,7 +368,7 @@ function DecoHall({ cols, colors }: { cols: number; colors: (string | null)[] })
         <meshStandardMaterial color="#c99a4a" metalness={0.85} roughness={0.3} />
       </mesh>
       {colors.map((col, i) => {
-        const px = (i + 0.5 - cols / 2) * COL_W;
+        const px = (i + 0.5 - cols / 2) * colW;
         return (
           <group key={i} position={[px, 0, 0.6]}>
             <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.004, 0]} renderOrder={1}>

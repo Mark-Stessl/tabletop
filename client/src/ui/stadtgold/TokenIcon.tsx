@@ -28,7 +28,7 @@ export const GLYPH: Record<SgToken, ReactNode> = {
   ),
   // the chonky one: a wide white body behind a small round head
   bigBear: (
-    <>
+    <g transform="translate(-1.1 -1.4)">
       <ellipse cx="13.4" cy="13.4" rx="9.6" ry="7.6" fill="#f4f4f0" {...O} />
       <circle cx="5" cy="9.200" r="1.800" fill="#f4f4f0" {...O} />
       <circle cx="11.6" cy="9.200" r="1.800" fill="#f4f4f0" {...O} />
@@ -36,7 +36,7 @@ export const GLYPH: Record<SgToken, ReactNode> = {
       <ellipse cx="8.3" cy="15.200" rx="1.200" ry=".9" fill={INK} />
       {eye(6.3, 13)}
       {eye(10.3, 13)}
-    </>
+    </g>
   ),
   polarBear: (
     <>
