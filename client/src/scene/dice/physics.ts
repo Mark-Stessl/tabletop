@@ -127,11 +127,17 @@ function simulateOnce(rel: ReleaseState, obstacles: THREE.Vector3[]): SimResult 
     ),
   );
 
-  const board =
+  // the hexagon is three crossed slabs, not one hull: on a hull the die got a single contact point
+  // and kept spinning on the spot after landing
+  const boards =
     diceBoard === 6
-      ? R.ColliderDesc.convexHull(new Float32Array(hexCorners(HEX_R).flatMap(([x, z]) => [x, 0, z, x, BOARD_TOP, z])))!
-      : R.ColliderDesc.cuboid(BOARD_HALF, BOARD_TOP / 2, BOARD_HALF).setTranslation(0, BOARD_TOP / 2, 0);
-  pieces.push(world.createCollider(board.setFriction(0.5).setRestitution(0.36)));
+      ? [0, 1, 2].map((i) =>
+          R.ColliderDesc.cuboid(HEX_R / 2, BOARD_TOP / 2, (HEX_R * Math.sqrt(3)) / 2)
+            .setTranslation(0, BOARD_TOP / 2, 0)
+            .setRotation({ x: 0, y: Math.sin((i * Math.PI) / 6), z: 0, w: Math.cos((i * Math.PI) / 6) }),
+        )
+      : [R.ColliderDesc.cuboid(BOARD_HALF, BOARD_TOP / 2, BOARD_HALF).setTranslation(0, BOARD_TOP / 2, 0)];
+  for (const b of boards) pieces.push(world.createCollider(b.setFriction(0.5).setRestitution(0.36)));
 
   const lx = AREA_X - DIE_HALF * 1.8;
   const lz = AREA_Z - DIE_HALF * 1.8;

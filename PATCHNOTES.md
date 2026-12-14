@@ -1,5 +1,8 @@
 # Patch notes
 
+- `v1.53.7` · 2026-12-14 · Mensch: **Fix** · Auf dem 6er-Brett dreht sich der Würfel nach dem Landen nicht mehr auf der Stelle weiter
+
+
 - `v1.53.6` · 2026-12-14 · Mensch: **Fix** · Der Würfel wird nach dem Liegenbleiben nicht mehr angestupst, und der Bot-Knopf sitzt am nächsten freien Platz
 
 
