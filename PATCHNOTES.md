@@ -1,5 +1,8 @@
 # Patch notes
 
+- `v1.53.61` · 2026-12-14 · Stadtgold: **Fix** · „Zur Aktion“ kleiner und mittig
+
+
 - `v1.53.60` · 2026-12-14 · Stadtgold: **Fix** · Straßenkarte steht bündig über „Meine Straßen“, Startwurf-Liste mit Abstand, „Zur Aktion“ wieder rechts
 
 

@@ -109,7 +109,7 @@ export function HandPanel({ ctx, onClose }: { ctx: SgCtx; onClose: () => void })
               </div>
               <button
                 type="button"
-                className="group relative overflow-hidden flex items-center justify-center min-h-[52px] p-[0_44px] [border:0] rounded-full cursor-pointer [font-family:var(--font-display)] text-[17px] font-[700] [color:#2a1c00] [background:linear-gradient(180deg,_#f7d98a,_#e0ae3a_55%,_#c98f1c)] [box-shadow:inset_0_1px_0_rgba(255,_255,_255,_0.6),_0_5px_0_#8a5d00,_0_14px_26px_-10px_rgba(224,_174,_58,_0.8)] [transition:transform_160ms_cubic-bezier(0.23,_1,_0.32,_1),_box-shadow_160ms,_filter_160ms] hover:[transform:translateY(-1px)] hover:[filter:brightness(1.06)] active:[transform:translateY(3px)] active:[box-shadow:inset_0_1px_0_rgba(255,_255,_255,_0.6),_0_2px_0_#8a5d00]"
+                className="group relative overflow-hidden flex items-center justify-center min-h-[40px] mb-[3px] p-[0_26px] [border:0] rounded-full cursor-pointer [font-family:var(--font-display)] text-[15px] font-[700] [color:#2a1c00] [background:linear-gradient(180deg,_#f7d98a,_#e0ae3a_55%,_#c98f1c)] [box-shadow:inset_0_1px_0_rgba(255,_255,_255,_0.6),_0_3px_0_#8a5d00,_0_10px_18px_-10px_rgba(224,_174,_58,_0.8)] [transition:transform_160ms_cubic-bezier(0.23,_1,_0.32,_1),_box-shadow_160ms,_filter_160ms] hover:[transform:translateY(-1px)] hover:[filter:brightness(1.06)] active:[transform:translateY(3px)] active:[box-shadow:inset_0_1px_0_rgba(255,_255,_255,_0.6),_0_2px_0_#8a5d00]"
                 onClick={onClose}
               >
                 {rollDue ? 'Hand schließen & würfeln' : 'Zur Aktion'}
