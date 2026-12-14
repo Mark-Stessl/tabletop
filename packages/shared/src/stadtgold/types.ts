@@ -19,6 +19,8 @@ export interface PlayerState extends PlayerInit {
   /** One entry per held "get out of jail free" card: the deck it came from. */
   getOutCards: DeckId[];
   eliminated: boolean;
+  /** 1 for the first to go bankrupt, 2 for the next ... */
+  outRank?: number;
 }
 
 export type Phase =

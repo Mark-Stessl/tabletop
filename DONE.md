@@ -6,6 +6,7 @@ which mistakes happened, why, and how they were fixed. Open work stays in GOALS.
 
 ## What is done
 
+- Coins: every finished match pays by place and length to signed-in players, shown at the end and in the profile; the amount is worked out in the database (needs supabase/accounts.sql run again)
 - Hoppelstumpf second map "Bachlauf": a stream to the carrot, picked by the host in the lobby
 - Mensch ärgere dich nicht for up to six: hexagon board, safe fields four after each start, lila and orange (v1.52.0)
 

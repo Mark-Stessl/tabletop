@@ -1240,6 +1240,7 @@ function bankrupt(c: Ctx, pid: string): void {
     }
   }
   p.getOutCards = [];
+  p.outRank = s.players.filter((x) => x.eliminated).length + 1;
   p.eliminated = true;
   p.inJail = false;
   s.debt = null;

@@ -62,6 +62,8 @@ export interface Player {
   /** per rabbit: 0 meadow, 1..PATH_LEN path, TOP acorn, FELL fallen */
   rabbits: number[];
   out: boolean;
+  /** 1 for the first to drop out, 2 for the next ... */
+  outRank?: number;
 }
 
 /** draw a card; 'turn': an acorn card waits for the player to turn the acorn; 'move': a hop card waits for a rabbit */
@@ -252,6 +254,7 @@ function refill(s: State, events: GameEvent[], rng: Rng) {
 function endTurn(s: State, events: GameEvent[]) {
   for (const p of s.players)
     if (!p.out && !alive(p)) {
+      p.outRank = s.players.filter((x) => x.out).length + 1;
       p.out = true;
       events.push({ type: 'out', player: p.id });
     }

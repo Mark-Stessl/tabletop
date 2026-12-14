@@ -4,6 +4,7 @@ import { Toaster, toast } from 'sonner';
 import { useRoom } from './net/useRoom';
 import { Holding, useAnyTableUp } from './net/loading';
 import { Waiting } from './ui/Waiting';
+import { MatchCoins } from './ui/MatchCoins';
 import { getUrlRoom, setUrlRoom } from './net/session';
 import { Landing, loadGame } from './ui/Landing';
 import { useDeskLayout } from './ui/desk/DeskLanding';
@@ -379,6 +380,7 @@ export function App() {
 
         <AnimatePresence>{waitingFor.length > 0 && <Waiting key="waiting" names={waitingFor} />}</AnimatePresence>
         <ConnectionBanner visible={r.connection === 'reconnecting' && (inRoom || r.restoring)} />
+        <MatchCoins room={r} />
         <Toaster
           theme="dark"
           position="top-center"

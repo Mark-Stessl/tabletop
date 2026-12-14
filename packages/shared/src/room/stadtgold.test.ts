@@ -755,7 +755,7 @@ describe('Stadtgold: snapshots', () => {
     const env2 = new Env();
     env2.mgr.importRoom(snap);
     const room = env2.mgr.getRoom(code)!;
-    expect(room.info).toEqual({ code, hostId: env.id('h'), game: 'stadtgold' });
+    expect(room.info).toEqual({ code, hostId: env.id('h'), game: 'stadtgold', match: snap.match });
     expect(room.sg!.game).toEqual(before);
     expect(room.sg!.seats.every((s) => !s.connected)).toBe(true);
     env2.send('g1', { t: 'rejoin', code, playerId: env.id('g1'), secret: env.welcome('g1').secret });

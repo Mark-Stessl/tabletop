@@ -121,9 +121,15 @@ export function ProfilePage({ me, onClose }: { me: Extract<Account, { status: 'i
         </div>
 
         <section className={CARD}>
+          <h2 className={LABEL}>Münzen</h2>
+          <NumberFlow value={me.coins} locales="de-DE" className="[font:700_34px/1_Georgia,serif] [color:#8a5f0c]" />
+          <p className="![margin:6px_0_0] [font:500_13px/1.4_var(--font-sans)] [color:#7a6a4a]">Für jeden, den du in einem Spiel hinter dir lässt. Lange Spiele geben mehr.</p>
+        </section>
+
+        <section className={CARD}>
           <h2 className={LABEL}>Bald</h2>
-          <div className="grid grid-cols-3 gap-[12px]">
-            {['Münzen', 'Skins', 'Erfolge'].map((t) => (
+          <div className="grid grid-cols-2 gap-[12px]">
+            {['Skins', 'Erfolge'].map((t) => (
               <div key={t} className="grid justify-items-center gap-[2px] rounded-[10px] p-[14px_6px] [border:1px_dashed_#9b8a66] [color:#7a6a4a] [font:600_13px/1.3_var(--font-sans)]">
                 <NumberFlow value={0} className="[font:700_22px/1_Georgia,serif]" />
                 {t}
