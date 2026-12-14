@@ -15,7 +15,8 @@
 // the intro as a quote, "Patch-Details", then areas (📦 Inhalt, 🎮 Steuerung, 🎲 Spielablauf,
 // 🪟 Oberfläche, 🎨 Grafik & Kamera, 🔧 Sonstiges) with bullets, and a line under the patch.
 // Every bullet keeps its type and names the game in brackets; details go indented under it.
-// An item "# Steuerung" starts an area.
+// An item "## Farbblitz" starts a game (its coloured bar, docs/patch/<game>.svg), "# Steuerung" an
+// area. A patch covering several games is sorted by game first, so the bullets need no [Game] tag.
 //
 // Bundles: once 30 small lines have piled up (60 at most), merge them by hand into one titled patch in
 // that layout. A bundle is not a big release: it takes the next patch number (1.54.1, not 1.55.0).
@@ -45,8 +46,9 @@ function tag(line) {
   }
   return `${{ Fix: '🔴', Neu: '🟢', Überarbeitung: '🟡' }[t]} **${t}** · ${m[2].trim()}`;
 }
-const area = (line) => line.match(/^#\s*(.+)$/)?.[1];
-const lines = kind === 'big' ? items.map((i) => (area(i) ? `\n### ${area(i)}\n` : `- ${tag(i)}`)) : [tag(title)];
+const bar = (line) => line.match(/^##\s*(.+)$/)?.[1];
+const area = (line) => line.match(/^#(?!#)\s*(.+)$/)?.[1];
+const lines = kind === 'big' ? items.map((i) => (bar(i) ? `\n---\n\n![${bar(i)}](docs/patch/${bar(i).toLowerCase()}.svg)\n` : area(i) ? `\n### ${area(i)}\n` : `- ${tag(i)}`)) : [tag(title)];
 
 const old = existsSync(FILE) ? readFileSync(FILE, 'utf8') : HEAD;
 // drop the title (and the old intro line) wherever it sits, also with Windows line endings

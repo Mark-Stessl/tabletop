@@ -108,13 +108,14 @@ export function ViewPanel({ view, player = null, players = [], myId = null, onVi
             type="range"
             min={0}
             max={100}
-            step={5}
+            step={1}
             value={Math.round(vol[c.id] * 100)}
+            style={{ '--p': `${Math.round(vol[c.id] * 100)}%` } as React.CSSProperties}
             onChange={(e) => setVolume(c.id, Number(e.target.value) / 100)}
             onPointerUp={() => c.id !== 'ambient' && play(c.id === 'character' ? 'cheer' : 'click')}
             aria-valuetext={`${Math.round(vol[c.id] * 100)} %`}
           />
-          <output>{Math.round(vol[c.id] * 100)}</output>
+          <output className="tabular-nums text-right">{Math.round(vol[c.id] * 100)}</output>
         </label>
       ))}
     </div>
