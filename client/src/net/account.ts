@@ -17,7 +17,7 @@ const KEY_ENV: string = (import.meta.env.VITE_SUPABASE_ANON_KEY ?? '').trim();
 const STORAGE_KEY = 'tabletop.auth';
 const NAME_LIMIT = 16;
 
-export type Account = { status: 'off' } | { status: 'out' } | { status: 'in'; id: string; email: string; name: string };
+export type Account = { status: 'off' } | { status: 'out' } | { status: 'in'; id: string; email: string; name: string; avatar: number; color: number };
 
 let state: Account = { status: 'off' };
 const listeners = new Set<() => void>();
@@ -61,7 +61,8 @@ async function apply(sb: SupabaseClient, user: User | null) {
   if (!user) return set({ status: 'out' });
   if (state.status === 'in' && state.id === user.id) return; // token refresh
   const email = user.email ?? '';
-  const { data, error } = await sb.from('profiles').select('name').eq('id', user.id).maybeSingle<{ name: string }>();
+  // '*' so a database without the newer columns still returns the name
+  const { data, error } = await sb.from('profiles').select('*').eq('id', user.id).maybeSingle<{ name: string; avatar?: number; color?: number }>();
   let name = data?.name ?? '';
   if (!name && !error) {
     // first sign-in: keep the name already typed on this device, else the first name from Google
@@ -70,7 +71,7 @@ async function apply(sb: SupabaseClient, user: User | null) {
     await sb.from('profiles').insert({ id: user.id, name });
   }
   if (name) saveName(name);
-  set({ status: 'in', id: user.id, email, name });
+  set({ status: 'in', id: user.id, email, name, avatar: data?.avatar ?? 0, color: data?.color ?? 0 });
 }
 
 function localName(): string {
@@ -149,5 +150,17 @@ export async function saveProfileName(raw: string) {
   if (me.status !== 'in' || !name || name === me.name) return;
   const sb = await getClient();
   const { error } = await sb.from('profiles').update({ name }).eq('id', me.id);
-  if (!error) set({ ...me, name });
+  if (!error && state.status === 'in') set({ ...state, name });
+}
+
+/** Avatar and colour: shown at once, taken back if the database refuses. */
+export async function saveLook(patch: { avatar?: number; color?: number }) {
+  if (state.status !== 'in') return;
+  const before = state;
+  set({ ...before, ...patch });
+  const sb = await getClient();
+  const { error } = await sb.from('profiles').update(patch).eq('id', before.id);
+  if (!error) return;
+  if (state.status === 'in') set({ ...state, avatar: before.avatar, color: before.color });
+  toast.error('Konnte nicht gespeichert werden');
 }

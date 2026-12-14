@@ -1,18 +1,16 @@
-// Next to "Dein Name": sign in with Google, or the signed-in player's small menu.
-import { useEffect, useRef, useState } from 'react';
-import { AnimatePresence, motion } from 'motion/react';
-import { deleteAccount, signInWithGoogle, signOut, useAccount } from '../net/account';
+// Next to "Dein Name": sign in with Google, or the way to the player's profile page.
+import { useCallback, useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
+import { AnimatePresence } from 'motion/react';
+import { signInWithGoogle, useAccount } from '../net/account';
+import { Avatar } from './profile/avatars';
+import { ProfilePage } from './profile/ProfilePage';
 
 const CHIP =
   'inline-flex items-center gap-[6px] rounded-full px-[9px] py-[4px] cursor-pointer [border:1px_solid_#d8ccb0] [background:#fffdf8] [color:#2a2216] [font:600_12px/1.2_var(--font-sans)] [transition:translate_0.15s_ease,box-shadow_0.15s_ease] hover:[translate:0_-1px] hover:[box-shadow:0_4px_10px_-6px_rgba(0,0,0,0.5)] active:[translate:0_1px]';
-const ITEM =
-  'w-full rounded-[7px] border-0 bg-transparent px-[10px] py-[7px] text-left cursor-pointer [color:#2a2216] [font:600_13px/1.2_var(--font-sans)] [transition:background_0.15s_ease] hover:[background:#f0e6cf]';
-
 export function AccountChip({ onName }: { onName: (name: string) => void }) {
   const account = useAccount();
   const [open, setOpen] = useState(false);
-  const [sure, setSure] = useState(false);
-  const box = useRef<HTMLDivElement>(null);
   const name = account.status === 'in' ? account.name : '';
 
   // the profile name fills the name field once it has loaded
@@ -20,18 +18,20 @@ export function AccountChip({ onName }: { onName: (name: string) => void }) {
     if (name) onName(name);
   }, [name]);
 
+  // the profile is its own page: the browser's back button closes it too
   useEffect(() => {
-    if (!open) return setSure(false);
-    const away = (e: Event) => {
-      if (e instanceof KeyboardEvent ? e.key === 'Escape' : !box.current?.contains(e.target as Node)) setOpen(false);
-    };
-    document.addEventListener('pointerdown', away);
-    document.addEventListener('keydown', away);
-    return () => {
-      document.removeEventListener('pointerdown', away);
-      document.removeEventListener('keydown', away);
-    };
+    if (!open) return;
+    history.pushState({ ...history.state, profile: true }, '');
+    const back = () => setOpen(false);
+    window.addEventListener('popstate', back);
+    return () => window.removeEventListener('popstate', back);
   }, [open]);
+  const close = useCallback(() => history.back(), []);
+
+  // signed out or account deleted while the page was open
+  useEffect(() => {
+    if (open && account.status !== 'in') history.back();
+  }, [open, account.status]);
 
   if (account.status === 'off') return null;
 
@@ -44,31 +44,13 @@ export function AccountChip({ onName }: { onName: (name: string) => void }) {
     );
 
   return (
-    <div ref={box} className="relative">
-      <button type="button" className={CHIP} aria-expanded={open} aria-haspopup="true" onClick={() => setOpen(!open)}>
-        <GoogleMark />
-        Angemeldet ▾
+    <>
+      <button type="button" className={CHIP} onClick={() => setOpen(true)}>
+        <Avatar index={account.avatar} className="size-[18px]" />
+        Profil
       </button>
-      <AnimatePresence>
-        {open && (
-          <motion.div
-            className="absolute right-0 top-[calc(100%+6px)] z-20 grid w-[220px] gap-[2px] rounded-[10px] p-[6px] origin-top-right [border:1px_solid_#d8ccb0] [background:#fffdf8] [box-shadow:0_14px_30px_-14px_rgba(0,0,0,0.55)]"
-            initial={{ opacity: 0, scale: 0.95, y: -4 }}
-            animate={{ opacity: 1, scale: 1, y: 0 }}
-            exit={{ opacity: 0, scale: 0.95, y: -4 }}
-            transition={{ duration: 0.16, ease: [0.23, 1, 0.32, 1] }}
-          >
-            <span className="truncate px-[10px] py-[5px] [color:#6b5d42] [font:500_12px/1.2_var(--font-sans)]">{account.email}</span>
-            <button type="button" className={ITEM} onClick={() => void signOut()}>
-              Abmelden
-            </button>
-            <button type="button" className={`${ITEM} ![color:#9c2a1e]`} onClick={() => (sure ? void deleteAccount() : setSure(true))}>
-              {sure ? 'Sicher? Konto löschen' : 'Konto löschen'}
-            </button>
-          </motion.div>
-        )}
-      </AnimatePresence>
-    </div>
+      {createPortal(<AnimatePresence>{open && <ProfilePage key="profile" me={account} onClose={close} />}</AnimatePresence>, document.body)}
+    </>
   );
 }
 
