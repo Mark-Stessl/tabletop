@@ -531,6 +531,12 @@ export class StadtgoldModule implements GameModule<SgRoom> {
   }
 
   /** A bot has to act: do it after a human-like pause (long enough for the dice and the walk to play). */
+  /** the turn clock did not run for players who were still loading */
+  release(room: SgRoom, heldMs: number): void {
+    const m = room.match;
+    if (m?.turnDeadline) room.match = { ...m, turnDeadline: m.turnDeadline + heldMs };
+  }
+
   private scheduleBot(room: SgRoom): void {
     const m = room.match!;
     const bots = new Set(room.seats.filter((s) => s.isBot).map((s) => s.id));

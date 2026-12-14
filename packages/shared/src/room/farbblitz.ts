@@ -185,6 +185,10 @@ export class FarbblitzModule implements GameModule<FbRoom> {
     }
   }
 
+  release(room: FbRoom, heldMs: number): void {
+    room.busyUntil += heldMs;
+  }
+
   afterChange(room: FbRoom): void {
     this.schedule(room);
   }

@@ -2,6 +2,7 @@
 // the players' rabbits, game over). Draw / move carry game.seq; while one is in flight, or while the
 // table still shows what just happened, the controls wait.
 
+import { useHolding } from '../../net/loading';
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { toast } from 'sonner';
@@ -45,6 +46,7 @@ const asState = (g: View): hoppel.State => ({ ...g, deck: [], discard: [] });
 export function HpGame({ room, hp, error, myId, isHost, hostTab, onAction, onAgain, onLeave }: Props) {
   const g = hp.game;
   const [sceneReady, onSceneReady] = useSceneReady();
+  const holding = useHolding();
   const me = g.players.find((p) => p.id === myId) ?? null;
   const meIdx = g.players.findIndex((p) => p.id === myId);
   const cur = g.players[g.current];
@@ -360,7 +362,7 @@ export function HpGame({ room, hp, error, myId, isHost, hostTab, onAction, onAga
       </AnimatePresence>
 
       <AnimatePresence>
-        {intro && g.startRolls && (
+        {intro && !holding && g.startRolls && (
           <StartRoll
             key="start"
             players={g.players}

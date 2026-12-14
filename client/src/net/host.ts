@@ -143,7 +143,7 @@ export class HostTransport implements Transport {
       if (manager !== this.manager || this.disposed) return;
       if (connId === LOCAL) this.deliverLocal(msg);
       else this.sendTo(connId, msg);
-    });
+    }, { loadTimeoutMs: 30_000 });
     manager.onChange = () => {
       if (manager === this.manager) this.scheduleSave();
     };

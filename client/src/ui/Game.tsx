@@ -1,6 +1,7 @@
 // Game screen: full-screen 3D scene + glass HUD (players, turn, dice, status, roll button),
 // keyboard shortcuts, capture/finish toasts and the game-over podium.
 
+import { useHolding } from '../net/loading';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import NumberFlow from '@number-flow/react';
@@ -110,6 +111,7 @@ export function Game({ room, state, events, eventsVersion, myColor, playerId, ho
 
   /** the scene is still playing moves (a bot's piece walking): my turn waits for it */
   const animRef = useRef(false);
+  const holding = useHolding();
   const [animating, setAnimating] = useState(false);
   const onAnimatingChange = useCallback((b: boolean) => {
     animRef.current = b;
@@ -226,7 +228,7 @@ export function Game({ room, state, events, eventsVersion, myColor, playerId, ho
       return;
     }
     // the previous player's piece is still on its way: wait until it has arrived
-    if (turnBadgeShown.current || animRef.current) return;
+    if (turnBadgeShown.current || animRef.current || holding) return;
     turnBadgeShown.current = true;
     if (skipTurnBadge.current) {
       skipTurnBadge.current = false;
@@ -235,7 +237,7 @@ export function Game({ room, state, events, eventsVersion, myColor, playerId, ho
     queueBadge({ text: 'Du bist dran!', sub: state.opening ? 'Würfle um den Start' : undefined, color: COLOR_HEX[myColor] });
     // only when my turn begins (and the moves before it have played)
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [myTurn, animating]);
+  }, [myTurn, animating, holding]);
 
   useEffect(
     () => () => {

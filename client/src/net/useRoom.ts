@@ -476,6 +476,7 @@ export function useRoom() {
       addBot: () => send({ t: 'addBot' }),
       removePlayer: (playerId: string) => send({ t: 'removePlayer', playerId }),
       start: () => send({ t: 'start' }),
+      ready: () => send({ t: 'ready' }),
       /** `t` = the recorded physical throw (absent: the host's value is used without a recording) */
       roll: (t?: DiceThrow) => send(t ? { t: 'roll', throw: t } : { t: 'roll' }),
       move: (piece: number) => send({ t: 'move', piece }),

@@ -73,7 +73,19 @@ const ROOM_ACTIONS = new Set([
   'pnAction',
   'orAction',
   'orSign',
+  'ready',
 ]);
+
+/** what a player can do to the game itself: ignored while others are still loading */
+const GAME_ACTIONS = new Set(['roll', 'move', 'dicePose', 'sgAction', 'sgDicePose', 'fbAction', 'hpAction', 'pnAction', 'orAction']);
+
+/** the wait for slow tables at the start of a match (`timer` is set while it lasts) */
+interface Gate {
+  playing: boolean;
+  ready: Set<string>;
+  since: number;
+  timer: unknown;
+}
 
 interface ConnInfo {
   code: string;
@@ -83,6 +95,7 @@ interface ConnInfo {
 export class RoomManager {
   private rooms = new Map<string, AnyRoom>();
   private connections = new Map<string, ConnInfo>();
+  private gates = new Map<string, Gate>();
   private deps: RoomDeps;
   private modules: Record<GameId, GameModule<any>>;
   /** Called after every state change (and when a room is deleted for being empty). */
@@ -198,6 +211,8 @@ export class RoomManager {
     const room = mod?.importRoom(copy);
     if (!room) throw new Error('Unknown room snapshot');
     this.rooms.set(room.code, room);
+    // a match that was already running does not wait again
+    if (!mod.isLobby(room)) this.gates.set(room.code, { playing: true, ready: new Set(), since: 0, timer: null });
     this.updateEmptyTimer(room);
     mod.afterImport(room);
   }
@@ -241,6 +256,16 @@ export class RoomManager {
     if (msg.t === 'removePlayer') {
       return this.removePlayer(room, playerId, cleanString(msg.playerId, 'Spieler-ID'));
     }
+    const gate = this.gates.get(room.code);
+    const held = !!gate && gate.timer !== null;
+    if (msg.t === 'ready') {
+      if (held && !gate.ready.has(playerId)) {
+        gate.ready.add(playerId);
+        this.changed(room, []);
+      }
+      return;
+    }
+    if (held && GAME_ACTIONS.has(msg.t)) return;
     const mod = this.mod(room);
     if (!mod.handles(msg.t)) throw new RequestError('BAD_REQUEST', 'Das gibt es in diesem Spiel nicht.');
     mod.handle(room, playerId, connId, msg);
@@ -308,11 +333,50 @@ export class RoomManager {
   /** Every state change goes through here: bump version, broadcast, reschedule. */
   private changed(room: AnyRoom, events: unknown[]): void {
     const mod = this.mod(room);
+    this.updateGate(room);
     mod.prepare?.(room);
     mod.commit(room, events);
-    mod.afterChange(room);
+    // no bots and no timers while somebody is still loading
+    if (!this.gates.get(room.code)?.timer) mod.afterChange(room);
     this.updateEmptyTimer(room);
     this.onChange?.(room.code);
+  }
+
+  /** connected players whose table is not up yet */
+  private stillLoading(room: AnyRoom, gate: Gate): string[] {
+    return [...room.conns.keys()].filter((id) => !gate.ready.has(id));
+  }
+
+  private updateGate(room: AnyRoom): void {
+    const ms = this.deps.loadTimeoutMs;
+    if (!ms) return;
+    const mod = this.mod(room);
+    let gate = this.gates.get(room.code);
+    if (!gate) this.gates.set(room.code, (gate = { playing: false, ready: new Set(), since: 0, timer: null }));
+    if (mod.isLobby(room)) {
+      this.stopGate(gate);
+      gate.playing = false;
+    } else if (!gate.playing) {
+      gate.playing = true;
+      gate.ready.clear();
+      if (!room.conns.size) return;
+      const g = gate;
+      g.since = (this.deps.now ?? Date.now)();
+      // somebody who never gets there (broken 3D, tab in the background) does not stop the others for good
+      g.timer = this.deps.setTimeout(() => {
+        if (this.rooms.get(room.code) !== room || g.timer === null) return;
+        for (const id of room.conns.keys()) g.ready.add(id);
+        this.changed(room, []);
+      }, ms);
+    } else if (gate.timer !== null && !this.stillLoading(room, gate).length) {
+      this.stopGate(gate);
+      mod.release?.(room, (this.deps.now ?? Date.now)() - gate.since);
+    }
+  }
+
+  private stopGate(gate: Gate): void {
+    if (gate.timer !== null) this.deps.clearTimeout(gate.timer);
+    gate.timer = null;
   }
 
   private updateEmptyTimer(room: AnyRoom): void {
@@ -335,6 +399,9 @@ export class RoomManager {
   private deleteRoom(room: AnyRoom): void {
     if (room.emptyTimer !== null) this.deps.clearTimeout(room.emptyTimer);
     room.emptyTimer = null;
+    const gate = this.gates.get(room.code);
+    if (gate) this.stopGate(gate);
+    this.gates.delete(room.code);
     const connIds = [...room.conns.values()];
     this.mod(room).dispose(room, connIds);
     for (const connId of connIds) this.connections.delete(connId);
@@ -411,7 +478,9 @@ export class RoomManager {
   }
 
   private info(room: RoomBase): RoomInfo {
-    return { code: room.code, hostId: room.hostId, game: room.kind };
+    const gate = this.gates.get(room.code);
+    const loading = gate && gate.timer !== null ? this.stillLoading(room as AnyRoom, gate) : [];
+    return { code: room.code, hostId: room.hostId, game: room.kind, ...(loading.length ? { loading } : {}) };
   }
 
   private requireMember(connId: string): { room: AnyRoom; playerId: string } {

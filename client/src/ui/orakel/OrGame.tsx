@@ -1,6 +1,7 @@
 // Orakel game screen: the 3D tower table behind, the score table (bids, tricks, points), my hand,
 // bidding / trump choice, banners for my turn and won tricks, the round summary and the final standings.
 
+import { useHolding } from '../../net/loading';
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import NumberFlow from '@number-flow/react';
@@ -63,7 +64,8 @@ export function OrGame({ or, error, myId, isHost, hostTab, onAction, onAgain, on
     return stopMusic;
   }, []);
   // a new game: the wheel shows who deals first
-  const fresh = sceneReady && latest.seq === 0 && latest.round === 1;
+  const holding = useHolding();
+  const fresh = sceneReady && !holding && latest.seq === 0 && latest.round === 1;
   const [wheel, setWheel] = useState(false);
   useEffect(() => {
     if (!fresh) return;

@@ -1,5 +1,8 @@
 # Patch notes
 
+- `v1.51.1` · 2026-12-14 · Alle: **Fix** · Ein Spiel beginnt erst, wenn alle Mitspieler den Tisch geladen haben
+
+
 ## `v1.51.0` · 2026-12-14 · Pecunia: Pecunia non olet ist da
 
 - **Neu** · Sechstes Spiel: Pecunia non olet für 2–6 Spieler, mit Lobby, Regelbuch und Bots
