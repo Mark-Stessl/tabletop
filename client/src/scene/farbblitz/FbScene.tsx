@@ -710,6 +710,8 @@ function Opponent({ p, k, n, current, shown, mood }: { p: farbblitz.ViewPlayer; 
   const { nodes: hn } = useGLTF(FIGURES ? handsUrl : modelUrl) as unknown as Model;
   const { pos, rotY } = useMemo(() => oppFrame(k, n), [k, n]);
   const count = Math.min(Math.max(0, shown), 30);
+  /** out, and the cards are already laid down */
+  const gone = !!p.out && count === 0;
   const angles = fanAngles(count, 0.16, 1.3);
   const cuff = useMemo(() => new THREE.MeshStandardMaterial({ color: p.color, flatShading: true, roughness: 0.8 }), [p.color]);
   const bob = useRef<THREE.Group>(null);
@@ -737,8 +739,8 @@ function Opponent({ p, k, n, current, shown, mood }: { p: farbblitz.ViewPlayer; 
   };
   return (
     <group ref={outer} position={pos} rotation={[0, rotY, 0]}>
-      {FIGURES && !p.out && <Figure k={k} color={p.color} mood={mood} />}
-      {FIGURES && !p.out && <Arms outer={outer} wrists={[wristR, wristL]} color={p.color} />}
+      {FIGURES && !gone && <Figure k={k} color={p.color} mood={mood} />}
+      {FIGURES && !gone && <Arms outer={outer} wrists={[wristR, wristL]} color={p.color} />}
       <group ref={bob}>
         {/* leaned back towards the holder (local -z), backs towards the table */}
         <group rotation={[-0.3, 0, 0]}>
@@ -750,7 +752,7 @@ function Opponent({ p, k, n, current, shown, mood }: { p: farbblitz.ViewPlayer; 
             </Glide>
           ))}
           {/* who is out has left the table: no hands without a figure, the chair is just empty */}
-          {!p.out && (holding || FIGURES) && (
+          {!gone && (holding || FIGURES) && (
             <>
               <Glide pos={holding ? onCard(first, -CARD_W / 2 + 0.004, -CARD_H / 2 + 0.012) : rest(-1)} rotZ={holding ? first : 0} rotX={holding ? 0 : REST_ROT}>
                 {FIGURES ? (
@@ -1465,6 +1467,8 @@ function Content({ game, events, eventsSeq, myId, playable, onPlay, onDraw, canD
   /** cards still flying to each player (their fans show them once they land) */
   const [lag, setLag] = useState<Readonly<Record<string, number>>>({});
   const [badge, setBadge] = useState<Badge | null>(null);
+  /** knocked-out players whose cards have been laid down ("events:player"); until then they still sit there */
+  const [laid, setLaid] = useState<ReadonlySet<string>>(new Set());
   /** a figure's current reaction (shocked by a +4, grinning on a win or its last card) */
   const [moods, setMoods] = useState<Record<string, Mood>>({});
   const moodTimers = useRef<Record<string, ReturnType<typeof setTimeout>>>({});
@@ -1614,9 +1618,11 @@ function Content({ game, events, eventsSeq, myId, playable, onPlay, onDraw, canD
         }
         // my new hand shows once it has arrived
         const land = t + dur + 180;
+        // (worked out now: the state updater runs later, when prevHand is already the new hand)
+        const incoming = game.hand.filter((c) => !prevHand.current.has(c.id));
         setArriving((m) => {
           const next = new Map(m);
-          for (const c of game.hand) if (!prevHand.current.has(c.id)) next.set(c.id, land);
+          for (const c of incoming) next.set(c.id, land);
           return next;
         });
         if (b) showBadge(b, t, eventsSeq * 100 + ei);
@@ -1627,6 +1633,8 @@ function Content({ game, events, eventsSeq, myId, playable, onPlay, onDraw, canD
         const to = pileTop(0);
         const n = Math.min(8, e.count);
         for (let k = 0; k < n; k++) add.push({ card: null, from: from.pos.clone(), fromQ: from.quat.clone(), to: to.pos.clone(), toQ: to.quat.clone(), toS: PILE_S, start: t + 250 + k * 70, dur: 600 });
+        const key = `${eventsSeq}:${e.player}`;
+        later(t + 250, () => setLaid((l) => new Set(l).add(key)));
         if (b) showBadge(b, t, eventsSeq * 100 + ei);
         t += farbblitz.FB_ANIM.out;
       } else if (e.type === 'reshuffled') {
@@ -1677,6 +1685,10 @@ function Content({ game, events, eventsSeq, myId, playable, onPlay, onDraw, canD
         );
         if (b) showBadge(b, t + dur * 0.8, eventsSeq * 100 + ei);
         t += dur;
+      } else if (e.type === 'drew' && farbblitz.doomed(events, ei)) {
+        // no point dealing cards to somebody who is out with them
+        if (b) showBadge(b, t, eventsSeq * 100 + ei);
+        t += farbblitz.DOOMED_MS;
       } else if (e.type === 'drew') {
         if (b) showBadge(b, t, eventsSeq * 100 + ei);
         const gap = farbblitz.FB_ANIM.drawGap(e.count);
@@ -1736,6 +1748,13 @@ function Content({ game, events, eventsSeq, myId, playable, onPlay, onDraw, canD
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [game.pending, eventsSeq]);
 
+  /** cards a player who just got knocked out still holds until they are laid down (0: none) */
+  const stillHeld = (id: string) => {
+    const out = events.find((e) => e.type === 'out' && e.player === id);
+    if (!out || out.type !== 'out' || laid.has(`${eventsSeq}:${id}`)) return 0;
+    return out.count - events.reduce((sum, e) => sum + (e.type === 'drew' && e.player === id ? e.count : 0), 0);
+  };
+
   const cur = game.players[game.current];
   return (
     <>
@@ -1752,7 +1771,7 @@ function Content({ game, events, eventsSeq, myId, playable, onPlay, onDraw, canD
       />
       {game.players.map((p, i) =>
         i === meIdx && p.id === myId ? null : (
-          <Opponent key={p.id} p={p} k={rel(i)} n={n} current={game.phase === 'playing' && i === game.current} shown={p.count - (lag[p.id] ?? 0)} mood={moods[p.id]} />
+          <Opponent key={p.id} p={p} k={rel(i)} n={n} current={game.phase === 'playing' && i === game.current} shown={stillHeld(p.id) || p.count - (lag[p.id] ?? 0)} mood={moods[p.id]} />
         ),
       )}
       {me && me.id === myId && <MyHand hand={game.hand} playable={playable} myTurn={myTurn} onPlay={onPlay} color={me.color} arriving={arriving} held={wild?.id ?? null} />}
