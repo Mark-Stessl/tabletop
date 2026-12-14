@@ -19,6 +19,7 @@ import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeom
 import { stadtgold } from '@tabletop/shared';
 import type { SgAnimator } from './animator';
 import type { SgLang } from './contract';
+import { useVienna, isEndLot, END_CENTER } from './cityView';
 import { COLOR_BAR, GARDEN_Z, LANDMARK_SOLIDS, MODEL_S, PRINT_Y, SPACE_W, houseRow, spaceRect } from './geometry';
 import { BOARD_LIFT, boardMaterials, cloneMaterial, partMeshes, useBoardNodes, type Kind } from './boardModel';
 
@@ -570,7 +571,11 @@ function SpaceDecor({ index, animator, color, token, mortgaged, level, name, lan
     return () => tex?.dispose();
   }, [token, color, portraitMat]);
   // the street sign stands in the front garden behind the colour bar, facing the players
-  const signAt = { x: r.w / 2 - SIGN.w / 2 - 0.1, z: GARDEN_Z, k: 1 };
+  const compact = useVienna() && isEndLot(index);
+  const outward = index % 10 === 1 ? 1 : -1;
+  const signAt = compact
+    ? { x: outward * (END_CENTER - 4 * SPACE_W - .107), z: -r.d / 2 - .15, k: .58 }
+    : { x: r.w / 2 - SIGN.w / 2 - 0.1, z: GARDEN_Z, k: 1 };
   const dust = useRef<THREE.Group>(null);
   const dustMat = useMemo(() => new THREE.MeshStandardMaterial({ color: '#e6dccb', roughness: 1, transparent: true, opacity: 0, depthWrite: false }), []);
   useEffect(() => () => dustMat.dispose(), [dustMat]);
@@ -735,7 +740,7 @@ function SpaceDecor({ index, animator, color, token, mortgaged, level, name, lan
     if (sign.current) {
       const v = Math.max(0, s.sign.value);
       sign.current.visible = v > 0.001;
-      sign.current.scale.setScalar(v * 1.3);
+      sign.current.scale.setScalar(v * (compact ? .58 : 1.3));
       sign.current.position.y = PRINT_Y + (1 - Math.min(1, v)) * 0.35 * (s.sign.target ? 1 : 0);
     }
     // crossed barrier tapes: unroll over the space while it is mortgaged
@@ -814,7 +819,7 @@ function SpaceDecor({ index, animator, color, token, mortgaged, level, name, lan
           </mesh>
         ))}
       </group>
-      <group ref={sign} position={[-r.w / 2 + 0.45, PRINT_Y + 0.02, GARDEN_Z]} rotation={[0, -0.12, 0.05]} visible={false}>
+      <group ref={sign} position={[compact ? -outward * 1.06 : -r.w / 2 + 0.45, PRINT_Y + 0.02, compact ? signAt.z : GARDEN_Z]} rotation={[0, -0.12, 0.05]} visible={false}>
         <Suspense fallback={null}>
           <MortgageSign lang={lang} />
         </Suspense>

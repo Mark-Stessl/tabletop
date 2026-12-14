@@ -1,3 +1,4 @@
+import { useVienna, cityDecks } from './cityView';
 // 3D Stadtgold table. Pure view: renders `game`, replays `events` as animations, reports clicks.
 // See ./contract.ts. Building blocks:
 //   geometry.ts      space positions / rects / facing, token slots, seats   (reuse in later stages)
@@ -10,13 +11,13 @@ import { LOW_POWER, SCENE_DPR } from '../quality';
 import { AdaptiveQuality } from '../AdaptiveQuality';
 import { Exposure } from '../Exposure';
 import { ShadowThrottle } from '../ShadowThrottle';
-import { Suspense, useEffect, useLayoutEffect, useMemo, useReducer, useRef } from 'react';
+import { lazy, Suspense, useEffect, useLayoutEffect, useMemo, useReducer, useRef } from 'react';
 import { trayAt } from '../dice2/tray';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { SG_COLORS, SG_TOKENS, type SgSeat, type SgToken, type stadtgold } from '@tabletop/shared';
 import type { SgSceneProps } from './contract';
 import { SPEED_FACTOR, SgAnimator, truthFrom, type Truth } from './animator';
-import { DECK_SPOTS, seatAzimuth } from './geometry';
+import { seatAzimuth } from './geometry';
 import { cardReveal } from './cardReveal';
 import { SgBoard } from './SgBoard';
 import { PreviewWarmup, SceneReady } from '../SceneReady';
@@ -34,6 +35,7 @@ import { SgTokens, type TokenInfo } from './SgTokens';
 
 export type { SgSceneProps } from './contract';
 
+const SgVienna = lazy(() => import('./SgVienna'));
 const CANVAS_STYLE = { width: '100%', height: '100%', touchAction: 'none' } as const;
 
 /**
@@ -232,6 +234,7 @@ function SceneContent({
   // my card is due: the camera looks at its deck while I pull it and while it is open, then goes back.
   // After the pull, the drawn card's flight may take a moment to arrive from the host: a short grace.
   const deckHold = useRef<{ deck: stadtgold.DeckId; seen: boolean; since: number } | null>(null);
+  const vienna = useVienna();
   const deckFocus = useMemo(
     () => () => {
       const w = animator.cardWait;
@@ -247,10 +250,10 @@ function SceneContent({
           return null;
         }
       }
-      const s = DECK_SPOTS[h.deck];
+      const s = cityDecks(vienna)[h.deck];
       return { x: s.x, y: DECK_TOP_Y, z: s.z };
     },
-    [animator],
+    [animator, vienna],
   );
 
   // rain on the roof while the game scene is open (ambient slider)
@@ -265,6 +268,7 @@ function SceneContent({
       <SgEnvironment theme={DEFAULT_ATTIC_THEME} room={<AtticRoom theme={DEFAULT_ATTIC_THEME} />} lite={LOW_POWER} />
       {LOW_POWER && <ShadowThrottle />}
       <SgBoard
+        vienna={vienna}
         lang={lang}
         boardId={game?.boardId}
         goSalary={game?.settings.official.goSalary}
@@ -275,9 +279,13 @@ function SceneContent({
       <SgTokens animator={animator} players={tokens} current={current} />
       <SgFx animator={animator} boardId={game?.boardId} lang={lang} />
       <Suspense fallback={null}>
-        <SgCity />
-        <SgPiggy animator={animator} />
-        <SgLandmarks animator={animator} boardId={game?.boardId} />
+        {vienna ? <SgVienna animator={animator} lang={lang} /> : (
+          <>
+            <SgCity />
+            <SgPiggy animator={animator} />
+            <SgLandmarks animator={animator} boardId={game?.boardId} />
+          </>
+        )}
         <SgTable animator={animator} game={game} colors={colors} lang={lang} myId={myId ?? null} heldCash={heldCash} />
         <SceneReady onReady={onReady} />
       </Suspense>

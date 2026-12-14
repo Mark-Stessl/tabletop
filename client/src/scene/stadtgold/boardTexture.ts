@@ -843,10 +843,11 @@ export interface BoardPrintOptions {
   lang: SgLang;
   size?: number;
   goSalary?: number;
+  vienna?: boolean;
 }
 
 /** Paint the whole board into a canvas (size x size px). */
-export function paintBoard(canvas: HTMLCanvasElement, { board, lang, size = 2048, goSalary = 200 }: BoardPrintOptions) {
+export function paintBoard(canvas: HTMLCanvasElement, { board, lang, size = 2048, vienna = false, goSalary = 200 }: BoardPrintOptions) {
   canvas.width = size;
   canvas.height = size;
   const ctx = canvas.getContext('2d')!;
@@ -867,7 +868,76 @@ export function paintBoard(canvas: HTMLCanvasElement, { board, lang, size = 2048
 
   drawCentre(p, L);
   for (const s of board.spaces) {
-    if (s.index % 10 === 0) drawCorner(p, s, lang, L, goSalary);
+    if (vienna && s.index % 10 === 0) {
+      const r = spaceRect(s.index);
+      ctx.save();
+      ctx.translate(r.cx, r.cz);
+      ctx.rotate(-r.yaw);
+      const start = s.index === 0;
+      const prison = s.index === 10;
+      const camp = s.index === 20;
+      ctx.fillStyle = ['#c39566', '#595e62', '#84b84c', '#9c9993'][s.index / 10];
+      ctx.fillRect(-CORNER / 2, -CORNER / 2, CORNER, CORNER);
+      // Paving stops at the tile boundary. The walking path is drawn over it.
+      if (!camp) {
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(-CORNER / 2, -CORNER / 2, CORNER, CORNER);
+        ctx.clip();
+        const paving = start ? ['#efdaa7', '#ddbf8a', '#f8eaca'] :
+          prison ? ['#787d81', '#6b7176', '#858886'] : ['#b2b5b4', '#d2cfbf', '#c5c6ba'];
+        for (let row = 0; row < 17; row++) {
+          for (let col = -1; col < 10; col++) {
+            ctx.fillStyle = paving[(row * 7 + col * 2 + 3) % 3];
+            ctx.fillRect(-CORNER / 2 + (col + (row % 2) / 2) * .221, -CORNER / 2 + row * .132, .212, .124);
+          }
+        }
+        ctx.restore();
+      }
+      const bands: [number, string][] = start
+        ? [[.809, '#15574a'], [.759, '#ffce67'], [.696, '#782238'], [.603, '#eab459'], [.574, '#bc3642']]
+        : camp ? [[.72, '#ad946e'], [.655, '#f4dfb6']]
+        : prison ? [[.673, '#29303b'], [.636, '#ffba34'], [.57, '#dfd4af']]
+        : [[.727, '#f8f6df'], [.671, '#434c59']];
+      for (const [width, color] of bands) {
+        ctx.strokeStyle = color;
+        ctx.lineWidth = width;
+        ctx.lineJoin = 'round';
+        ctx.beginPath();
+        ctx.moveTo(-CORNER / 2, 0);
+        ctx.lineTo(0, 0);
+        ctx.lineTo(0, -CORNER / 2);
+        ctx.stroke();
+      }
+      if (start) {
+        ctx.fillStyle = '#ffdb83';
+        for (let i = 0; i < 2; i++) {
+          ctx.save();
+          if (i === 1) { ctx.rotate(Math.PI / 2); ctx.scale(-1, 1); }
+          for (const x of i ? [.831, .577, .323] : [-.398, -.194]) {
+            ctx.beginPath();
+            ctx.moveTo(x + .086, -.132);
+            ctx.lineTo(x - .056, 0);
+            ctx.lineTo(x + .086, .132);
+            ctx.lineTo(x + .008, .132);
+            ctx.lineTo(x - .144, 0);
+            ctx.lineTo(x + .008, -.132);
+            ctx.fill();
+          }
+          ctx.restore();
+        }
+      } else if (s.index === 30) {
+        ctx.strokeStyle = '#f9efce';
+        ctx.lineWidth = .026;
+        ctx.setLineDash([.139, .094]);
+        ctx.stroke();
+        ctx.setLineDash([]);
+      }
+      if (s.kind === 'jail') {
+        p.text(lang === 'de' ? 'ZU BESUCH' : 'VISITING', -.538, 0, .107, { color: '#674d32', maxWidth: .83 });
+      }
+      ctx.restore();
+    } else if (s.index % 10 === 0) drawCorner(p, s, lang, L, goSalary);
     else drawSideSpace(p, s, lang, L);
   }
 

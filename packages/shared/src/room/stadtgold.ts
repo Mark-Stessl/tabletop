@@ -9,6 +9,7 @@ import {
   type SgSeat,
   type SgToken,
 } from '../protocol';
+import { SG_MAPS, type SgMap } from '../protocol';
 import { lobbyState } from './mensch';
 import {
   applyAction,
@@ -47,6 +48,7 @@ export interface SgRoom extends RoomBase {
   kind: 'stadtgold';
   seats: SgSeat[];
   settings: Settings;
+  map: SgMap;
   /** null in the lobby */
   match: State | null;
   rng: Rng;
@@ -158,7 +160,7 @@ export class StadtgoldModule implements GameModule<SgRoom> {
   }
 
   handles(t: string): boolean {
-    return t === 'start' || t === 'addBot' || t === 'sgPickToken' || t === 'sgSettings' || t === 'sgAction' || t === 'sgDicePose';
+    return t === 'start' || t === 'addBot' || t === 'sgPickToken' || t === 'sgSettings' || t === 'sgMap' || t === 'sgAction' || t === 'sgDicePose';
   }
 
   handle(room: SgRoom, playerId: string, connId: string, msg: Record<string, unknown>): void {
@@ -171,6 +173,8 @@ export class StadtgoldModule implements GameModule<SgRoom> {
         return this.pickToken(room, playerId, msg.token);
       case 'sgSettings':
         return this.setSettings(room, playerId, msg.settings);
+      case 'sgMap':
+        return this.setMap(room, playerId, msg.map);
       case 'sgAction':
         return this.action(room, playerId, msg.action, msg.throw);
       case 'sgDicePose':
@@ -194,6 +198,7 @@ export class StadtgoldModule implements GameModule<SgRoom> {
       emptyTimer: null,
       seats: [seat],
       settings: mergeSettings(),
+      map: SG_MAPS[0],
       match: null,
       rng: this.deps.sgRng?.() ?? cryptoRng(),
       paused: false,
@@ -270,6 +275,7 @@ export class StadtgoldModule implements GameModule<SgRoom> {
       room: this.host.info(room),
       seats: room.seats,
       settings: room.settings,
+      map: room.map,
       game: room.match,
       events: events as GameEvent[],
     });
@@ -299,7 +305,7 @@ export class StadtgoldModule implements GameModule<SgRoom> {
       secrets: Object.fromEntries(room.secrets),
       version: room.version,
       autoplayFor: null,
-      sg: { seats: room.seats, settings: room.settings, game: room.match, pendingRoll: room.pendingRoll },
+      sg: { seats: room.seats, settings: room.settings, map: room.map, game: room.match, pendingRoll: room.pendingRoll },
     };
   }
 
@@ -327,6 +333,7 @@ export class StadtgoldModule implements GameModule<SgRoom> {
       emptyTimer: null,
       seats: copy.sg.seats.map((s) => ({ ...s, connected: !!s.isBot })),
       settings: copy.sg.settings,
+      map: copy.sg.map === 'vienna' ? 'vienna' : 'classic',
       match: copy.sg.game ? migrateState(copy.sg.game) : null,
       rng: this.deps.sgRng?.() ?? cryptoRng(),
       paused: true,
@@ -371,6 +378,14 @@ export class StadtgoldModule implements GameModule<SgRoom> {
     this.host.requireHost(room, playerId);
     this.requireLobby(room);
     room.settings = sanitizeSettings(room.settings, raw);
+    this.host.changed(room, []);
+  }
+
+  private setMap(room: SgRoom, playerId: string, raw: unknown): void {
+    this.host.requireHost(room, playerId);
+    this.requireLobby(room);
+    if (!SG_MAPS.includes(raw as SgMap)) throw new RequestError('BAD_REQUEST', 'Diese Karte gibt es nicht.');
+    room.map = raw as SgMap;
     this.host.changed(room, []);
   }
 

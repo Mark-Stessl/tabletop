@@ -1,3 +1,4 @@
+import { useVienna, cityDecks } from './cityView';
 // Money and card effects driven by the animator (animator.coinFx / cardFx):
 //  - coins: a little stream of gold coins arcs from payer to payee (bank / pot = board centre)
 //  - card: the drawn card lifts off its deck and flies to the camera, where the big flat card takes
@@ -12,7 +13,7 @@ import { Billboard, Html } from '@react-three/drei';
 import { stadtgold } from '@tabletop/shared';
 import type { SgLang } from './contract';
 import type { SgAnimator } from './animator';
-import { DECK_SPOTS, MODEL_S, PRINT_Y, spaceRect } from './geometry';
+import { MODEL_S, PRINT_Y, spaceRect } from './geometry';
 import { BOARD_META } from './boardMeta';
 import { DECK_TOP_Y } from './SgTable';
 import { cardIndex, drawCardBack, drawCardFace } from './cardArt';
@@ -36,6 +37,7 @@ const vC = new THREE.Vector3();
 const flipY = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), Math.PI);
 
 export function SgFx({ animator, boardId, lang }: { animator: SgAnimator; boardId?: string; lang: SgLang }) {
+  const vienna = useVienna();
   const camera = useThree((s) => s.camera);
   const faceKey = useRef('');
   const coins = useRef<THREE.InstancedMesh>(null);
@@ -105,7 +107,7 @@ export function SgFx({ animator, boardId, lang }: { animator: SgAnimator; boardI
       setFace(f.deck, f.cardId);
     }
     if (!g) return;
-    const spot = DECK_SPOTS[s.deck];
+    const spot = cityDecks(vienna)[s.deck];
     // on the deck: lying face down (cover up), long side along the deck
     vA.set(spot.x, DECK_TOP_Y + 0.01, spot.z);
     qA.setFromEuler(new THREE.Euler(-Math.PI / 2, spot.yaw, 0, 'YXZ')).multiply(flipY);
@@ -198,13 +200,13 @@ export function SgFx({ animator, boardId, lang }: { animator: SgAnimator; boardI
     }
   }
 
-  const w = DECK_SPOTS.chance.w * 0.82;
-  const h = DECK_SPOTS.chance.d * 0.82;
+  const w = cityDecks(vienna).chance.w * 0.82;
+  const h = cityDecks(vienna).chance.d * 0.82;
   return (
     <>
       <instancedMesh ref={coins} args={[coinGeo, coinMaterials(), MAX_COINS]} count={0} castShadow frustumCulled={false} />
       <DeckCue animator={animator} lang={lang} />
-      <KioskSigns boardId={boardId} />
+      {!vienna && <KioskSigns boardId={boardId} />}
       <group ref={card} visible={false}>
         <mesh>
           <planeGeometry args={[w, h]} />
@@ -240,6 +242,7 @@ const ringGeo = new THREE.RingGeometry(0.92, 1.08, 48).rotateX(-Math.PI / 2);
 
 /** a card is due: bouncing arrow over the deck, a pulsing ring around it, click to draw */
 function DeckCue({ animator, lang }: { animator: SgAnimator; lang: SgLang }) {
+  const vienna = useVienna();
   const group = useRef<THREE.Group>(null);
   const arrow = useRef<THREE.Group>(null);
   const ring = useRef<THREE.Mesh>(null);
@@ -258,7 +261,7 @@ function DeckCue({ animator, lang }: { animator: SgAnimator; lang: SgLang }) {
       g.visible = false;
       return;
     }
-    const spot = DECK_SPOTS[w.deck];
+    const spot = cityDecks(vienna)[w.deck];
     g.visible = true;
     g.position.set(spot.x, DECK_TOP_Y, spot.z);
     const t = (animator.clock - w.start) / 1000;
@@ -275,7 +278,7 @@ function DeckCue({ animator, lang }: { animator: SgAnimator; lang: SgLang }) {
     }
   });
 
-  const spot = DECK_SPOTS.chance;
+  const spot = cityDecks(vienna).chance;
   return (
     <group ref={group} visible={false}>
       <group ref={arrow}>

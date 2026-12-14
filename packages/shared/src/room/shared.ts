@@ -160,6 +160,8 @@ export interface SgPendingRoll {
 export interface SgSnapshotData {
   seats: SgSeat[];
   settings: SG.Settings;
+  /** absent in snapshots written before the Vienna board (= classic) */
+  map?: 'classic' | 'vienna';
   game: SG.State | null;
   /** optional for snapshots written before physical dice existed */
   pendingRoll?: SgPendingRoll | null;

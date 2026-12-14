@@ -21,12 +21,13 @@ export interface SgBoardProps {
   lang: SgLang;
   boardId?: string;
   goSalary?: number;
+  vienna?: boolean;
   selectedSpace?: number | null;
   /** omit for a non-interactive board */
   onSpaceClick?: (space: number) => void;
 }
 
-export function SgBoard({ lang, boardId = 'city-gold', goSalary = 200, selectedSpace = null, onSpaceClick }: SgBoardProps) {
+export function SgBoard({ lang, vienna = false, boardId = 'city-gold', goSalary = 200, selectedSpace = null, onSpaceClick }: SgBoardProps) {
   const gl = useThree((s) => s.gl);
   const board = useMemo(() => {
     try {
@@ -52,11 +53,11 @@ export function SgBoard({ lang, boardId = 'city-gold', goSalary = 200, selectedS
   const print = useMemo(
     () =>
       makeBoardTexture(
-        { board, lang, goSalary, size: printResolution(gl.capabilities.maxTextureSize) },
+        { board, lang, goSalary, vienna, size: printResolution(gl.capabilities.maxTextureSize) },
         Math.min(8, gl.capabilities.getMaxAnisotropy()),
       ),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [board, lang, goSalary, gl, fontTick],
+    [board, lang, goSalary, vienna, gl, fontTick],
   );
   useEffect(() => () => print.dispose(), [print]);
   const edge = useMemo(() => makeWoodTexture(EDGE_WOOD, 2), []);

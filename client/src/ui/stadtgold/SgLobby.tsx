@@ -7,7 +7,7 @@ import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import NumberFlow from '@number-flow/react';
 import { toast } from 'sonner';
-import { SG_MAX_PLAYERS, SG_MIN_PLAYERS, SG_TOKENS, type RoomInfo, type SgSeat, type SgToken, type stadtgold } from '@tabletop/shared';
+import { SG_MAPS, SG_MAX_PLAYERS, SG_MIN_PLAYERS, SG_TOKENS, type RoomInfo, type SgMap, type SgSeat, type SgToken, type stadtgold } from '@tabletop/shared';
 import { roomLink } from '../../net/session';
 import { play } from '../../audio/sound';
 import { CheckIcon, copyText, DoorIcon, EASE_IN_OUT, EASE_OUT, HostChip, LinkIcon } from '../common';
@@ -15,7 +15,40 @@ import { SettingsForm } from './SettingsForm';
 
 const CharacterStage = lazy(() => import('./CharacterStage'));
 
+const MAP_NAMES: Record<SgMap, string> = { classic: 'Klassisch', vienna: 'Wien' };
+
+/** which city the game is played on: the host picks for everybody */
+function MapSwitch({ map, isHost, onMap }: { map: SgMap; isHost: boolean; onMap: (map: SgMap) => void }) {
+  return (
+    <div className="relative grid grid-cols-2 p-[4px] rounded-[999px] [background:rgba(11,20,38,0.55)] [box-shadow:inset_0_0_0_1px_rgba(247,217,138,0.25)]" role="radiogroup" aria-label="Spielbrett">
+      <span
+        aria-hidden
+        className={`absolute top-[4px] bottom-[4px] left-[4px] w-[calc(50%_-_4px)] rounded-[999px] [background:linear-gradient(180deg,var(--gold-hi),var(--gold))] [transition:translate_320ms_cubic-bezier(0.32,0.72,0,1)] motion-reduce:[transition:none] ${map === 'classic' ? 'translate-x-full' : ''}`}
+      />
+      {SG_MAPS.map((m) => (
+        <button
+          key={m}
+          type="button"
+          role="radio"
+          aria-checked={map === m}
+          disabled={!isHost}
+          className="relative m-[0] border-0 bg-transparent rounded-[999px] p-[6px_14px] text-[13px] font-[800] [color:var(--gold-hi)] cursor-pointer [transition:transform_120ms_var(--ease-out),color_320ms] active:enabled:[transform:scale(0.96)] disabled:cursor-default aria-checked:[color:#2a1c00]"
+          onClick={() => {
+            if (map === m) return;
+            play('click');
+            onMap(m);
+          }}
+        >
+          {MAP_NAMES[m]}
+        </button>
+      ))}
+    </div>
+  );
+}
+
 interface Props {
+  map: SgMap;
+  onMap: (map: SgMap) => void;
   room: RoomInfo;
   seats: SgSeat[];
   settings: stadtgold.Settings;
@@ -31,7 +64,7 @@ interface Props {
   onLeave: () => void;
 }
 
-export function SgLobby({ room, seats, settings, playerId, isHost, hostTab, onPickToken, onSettings, onRemove, onAddBot, onStart, onLeave }: Props) {
+export function SgLobby({ map, onMap, room, seats, settings, playerId, isHost, hostTab, onPickToken, onSettings, onRemove, onAddBot, onStart, onLeave }: Props) {
   const count = seats.length;
   const me = seats.find((s) => s.id === playerId) ?? null;
   const missingToken = seats.filter((s) => !s.token);
@@ -188,6 +221,7 @@ export function SgLobby({ room, seats, settings, playerId, isHost, hostTab, onPi
           </div>
 
           <div className="flex items-center gap-[10px] flex-wrap">
+            <MapSwitch map={map} isHost={isHost} onMap={onMap} />
             <button className="sgl__btn" aria-expanded={rulesOpen} onClick={() => (play('click'), setRulesSettled(false), setRulesOpen((o) => !o))}>
               <span aria-hidden>⚙</span> Spielregeln
               <span className="[transition:transform_0.2s_var(--ease-out)] data-[open]:[transform:rotate(180deg)]" aria-hidden data-open={rulesOpen || undefined}>▾</span>
