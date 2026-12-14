@@ -22,7 +22,11 @@ const SLOT = `relative grid aspect-square w-full cursor-pointer place-items-cent
 const CARD = 'relative rounded-[26px] [background:linear-gradient(180deg,#221810,#17100a)] [box-shadow:inset_0_1px_0_#ffffff33,0_0_0_1px_#f7d98a55,0_40px_70px_-30px_#000]';
 /** behind it: an arch in my colour with a gold edge, game pieces pressed into it (still layers, no animation) */
 const ARCH = 'absolute left-[-30vw] right-[-30vw] top-[-62vh] h-[122vh] rounded-[50%] [background:radial-gradient(40%_34%_at_50%_66%,#ffffff4d,#0000_70%),linear-gradient(180deg,color-mix(in_srgb,var(--pf-me)_70%,#000)_45%,var(--pf-me)_75%,color-mix(in_srgb,var(--pf-me)_78%,#fff)_100%)] [box-shadow:0_2px_0_#f7d98a,0_8px_0_#17100a,0_9px_0_#f7d98a66,0_40px_90px_-20px_color-mix(in_srgb,var(--pf-me)_70%,#0000)]';
-const PIECES = `absolute inset-x-0 top-0 h-[55vh] opacity-[0.11] [mask-image:linear-gradient(180deg,#000_30%,#0000)] [background-image:url("data:image/svg+xml,%3Csvg_xmlns='http://www.w3.org/2000/svg'_width='180'_height='180'_viewBox='0_0_180_180'_fill='white'%3E%3Cpath_d='M40_18a10_10_0_0_1_6_18l8_24H26l8-24a10_10_0_0_1_6-18Z'/%3E%3Cpath_fill-rule='evenodd'_d='M122_104h28a6_6_0_0_1_6_6v28a6_6_0_0_1-6_6h-28a6_6_0_0_1-6-6v-28a6_6_0_0_1_6-6Zm8_8a5_5_0_1_0_.1_0Zm12_14a5_5_0_1_0_.1_0Z'/%3E%3Cpath_d='M136_22l6_13_14_2-10_10_3_14-13-7-13_7_3-14-10-10_14-2Z'/%3E%3Crect_x='30'_y='108'_width='26'_height='38'_rx='4'_transform='rotate(-14_43_127)'/%3E%3C/svg%3E")]`;
+const PIECES = 'absolute inset-x-0 top-0 h-[55vh] opacity-[0.14] [mask-image:linear-gradient(180deg,#000_45%,#0000)]';
+/** pawn, die, star and card, tiled; a style value because Tailwind would leave its "_" inside url() */
+const PIECES_ART = `url("data:image/svg+xml,${encodeURIComponent(
+  "<svg xmlns='http://www.w3.org/2000/svg' width='180' height='180' fill='white'><path d='M40 18a10 10 0 0 1 6 18l8 24H26l8-24a10 10 0 0 1 6-18Z'/><path fill-rule='evenodd' d='M122 104h28a6 6 0 0 1 6 6v28a6 6 0 0 1-6 6h-28a6 6 0 0 1-6-6v-28a6 6 0 0 1 6-6Zm8 8a5 5 0 1 0 .1 0Zm12 14a5 5 0 1 0 .1 0Z'/><path d='M136 22l6 13 14 2-10 10 3 14-13-7-13 7 3-14-10-10 14-2Z'/><rect x='30' y='108' width='26' height='38' rx='4' transform='rotate(-14 43 127)'/></svg>",
+)}")`;
 const SILHOUETTE = '[filter:brightness(0)_invert(1)] opacity-20';
 /** each game's category tile: its colour and the figure that stands for it */
 const SET_LOOK: Record<string, { color: string; icon: number }> = Object.fromEntries(
@@ -108,18 +112,18 @@ export function ProfilePage({ me, onClose, from }: { me: Extract<Account, { stat
       className="fixed inset-0 z-[1000] overflow-y-auto [color:#f4ead0] [transition:--pf-me_0.7s_cubic-bezier(0.4,0,0.2,1)] [background-color:#17100a]"
       style={{ '--pf-me': color, transformOrigin: at } as CSSProperties}
       initial={{ opacity: 0, scale: still ? 1 : 0.9 }}
-      animate={{ opacity: 1, scale: 1, transition: { duration: 0.3, ease: [0.23, 1, 0.32, 1] } }}
-      exit={{ opacity: 0, scale: still ? 1 : 0.94, transition: { duration: 0.18 } }}
+      animate={{ opacity: 1, scale: 1, transition: { duration: 0.55, ease: [0.4, 0, 0.2, 1] } }}
+      exit={{ opacity: 0, scale: still ? 1 : 0.94, transition: { duration: 0.3, ease: [0.4, 0, 0.2, 1] } }}
     >
       <MotionConfig reducedMotion="user">
         <div className="relative min-h-full overflow-clip">
         <div aria-hidden className="pointer-events-none absolute inset-0 overflow-clip">
           <div className={ARCH} />
-          <div className={PIECES} />
+          <div className={PIECES} style={{ backgroundImage: PIECES_ART }} />
         </div>
         <motion.div
           initial={{ opacity: 0, scale: 0.97, y: 14 }}
-          animate={{ opacity: 1, scale: 1, y: 0, transition: { delay: 0.1, duration: 0.45, ease: [0.23, 1, 0.32, 1] } }}
+          animate={{ opacity: 1, scale: 1, y: 0, transition: { delay: 0.2, duration: 0.5, ease: [0.23, 1, 0.32, 1] } }}
           exit={{ opacity: 0, scale: 0.98, transition: { duration: 0.2 } }}
           className="relative mx-auto grid min-h-[100dvh] w-[min(980px,100%)] content-center p-[16px_14px_40px] max-[760px]:content-start max-[760px]:pt-[96px] min-[1200px]:w-[min(1180px,100%)]">
           <div className={CARD}>

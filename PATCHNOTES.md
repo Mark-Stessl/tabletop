@@ -1,5 +1,12 @@
 # Patch notes
 
+- `v1.54.3` · 2026-12-14 · Alle: 🟢 **Neu** · Beim Drüberfahren zeigt der Name „Profil →“
+
+- `v1.54.2` · 2026-12-14 · Alle: 🔴 **Fix** · Spielfiguren im Farbbogen der Profilseite werden angezeigt
+
+- `v1.54.1` · 2026-12-14 · Alle: 🔴 **Fix** · Profil blendet wieder sichtbar weich ein und aus
+
+
 # 🚀 `v1.54.0` · 2026-12-14 · Alle: Willkommen in Wien – neue Stadt, Profil und Münzen
 
 > Dieser Patch bringt Wien, das Profil und Münzen und behebt viele Fehler.
