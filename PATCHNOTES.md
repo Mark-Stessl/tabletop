@@ -1,5 +1,8 @@
 # Patch notes
 
+- `v1.53.35` · 2026-12-14 · Alle: **Überarbeitung** · Weicher Übergang von der Spieleauswahl in die Lobby und zurück; Sammlungs-Anzeige im Profil entfernt
+
+
 - `v1.53.34` · 2026-12-14 · Alle: **Überarbeitung** · Profilseite: ruhige Tab-Wechsel in gleicher Höhe, neue Sammlungs-Anzeige, dunkle Farben gut sichtbar
 
 

@@ -48,7 +48,6 @@ export function ProfilePage({ me, onClose, from }: { me: Extract<Account, { stat
   const peekAvatar = peek?.kind === 'avatar' ? AVATARS[peek.i]! : null;
   const peekColor = peek?.kind === 'color' ? PROFILE_COLORS[peek.i]! : null;
   const color = (peekColor ?? PROFILE_COLORS[me.color] ?? PROFILE_COLORS[0]!).hex;
-  const free = AVATARS.filter((a) => !a.price).length;
   const shown = AVATAR_SETS.find((s) => s.id === set)!;
 
   useEffect(() => setDraft(me.name), [me.name]);
@@ -198,7 +197,6 @@ export function ProfilePage({ me, onClose, from }: { me: Extract<Account, { stat
             <section className={`${PANEL} grid content-start gap-[12px] p-[16px] [background:#2a1e11]`}>
               <header className="flex h-[42px] items-center justify-between gap-[8px]">
                 <h2 className="![margin:0] !text-[18px] ![color:#f4ead0] [font-family:Georgia,serif]">{TITLES[slot]}</h2>
-                {slot === 'avatar' && <Collection have={free} of={AVATARS.length} />}
                 {slot === 'farbe' && <span className={NOTE}>{peekColor?.name ?? PROFILE_COLORS[me.color]?.name}</span>}
               </header>
 
@@ -305,25 +303,6 @@ export function ProfilePage({ me, onClose, from }: { me: Extract<Account, { stat
         </motion.div>
       </MotionConfig>
     </motion.div>
-  );
-}
-
-/** how much of the collection is mine: a gold ring that fills up */
-function Collection({ have, of }: { have: number; of: number }) {
-  return (
-    <span className="flex items-center gap-[9px]" aria-label={`${have} von ${of} Avataren frei`}>
-      <span className="grid text-right" aria-hidden="true">
-        <span className="uppercase [color:#ffe38a] [font:800_10px/1.4_var(--font-sans)] [letter-spacing:0.16em]">Sammlung</span>
-        <span className="[color:#f4ead0] [font:600_11px/1.2_var(--font-sans)] opacity-75">von {of}</span>
-      </span>
-      <span className="relative grid size-[42px] place-items-center" aria-hidden="true">
-        <svg viewBox="0 0 36 36" className="absolute inset-0 -rotate-90">
-          <circle cx="18" cy="18" r="15.5" fill="#1a120a" stroke="#ffffff1f" strokeWidth="3.5" />
-          <motion.circle cx="18" cy="18" r="15.5" fill="none" stroke="#ffd23a" strokeWidth="3.5" strokeLinecap="round" initial={{ pathLength: 0 }} animate={{ pathLength: have / of }} transition={{ delay: 0.35, duration: 0.9, ease: [0.23, 1, 0.32, 1] }} />
-        </svg>
-        <NumberFlow value={have} className="relative [color:#ffe38a] [font:800_15px/1_var(--font-sans)] [font-variant-numeric:tabular-nums]" />
-      </span>
-    </span>
   );
 }
 
