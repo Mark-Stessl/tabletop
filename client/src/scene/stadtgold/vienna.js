@@ -1445,14 +1445,32 @@ export function makeVienna(spaces, lang = 'de') {
     function flag(x, z) { cyl(x, 1.78, z, .027, .039, 3.55, ink, 7); for (let n = 0; n < 3; n++)
         box(x + .39, 3.4 - n * .154, z, .76, .158, .039, n === 1 ? white : red, false); }
     const swings = [];
+    // Gate offsets in the play area's local coordinates. Each approach is
+    // one continuous surface from the street edge to the rubber mat.
+    const gateOffset = slide => slide ? -.43 : -.85;
+    function playgroundPath(slide) {
+        const scale = END_WIDTH / depth;
+        const gate = CORNER_PAD + gateOffset(slide) * scale;
+        const matEdge = CORNER_PAD + (slide ? -1.34 : -.779) * scale;
+        const street = (slide ? 8.83 : 8.97) * .917 * fit;
+        const start = 12.35 * .917 * fit;
+        const turn = SHOULDER - .17, half = .126;
+        const outline = [
+            [start, street - half], [turn + half, street - half],
+            [turn + half, gate - half], [matEdge, gate - half],
+            [matEdge, gate + half], [turn - half, gate + half],
+            [turn - half, street + half], [start, street + half],
+        ];
+        const shape = new T.Shape(outline.map(([x, z]) =>
+            slide ? new T.Vector2(x, -z) : new T.Vector2(z, -x)));
+        const paving = new T.ExtrudeGeometry(shape, { depth: .146 * scale, bevelEnabled: false });
+        add(paving, 0, 0, 0, 0xe9ce99, false, 0, -pi / 2);
+    }
     function playground(c, slide) {
-        const timber = 0xb46a32, sand = 0xffda88, path = 0xe9ce99, blue = 0x2784b4;
+        const timber = 0xb46a32, sand = 0xffda88, blue = 0x2784b4;
         oriented(c, c, 0, () => {
             box(0, .074, 0, 3.45, .076, 3.45, grass, false);
             box(.12, .122, .391, 2.92, .048, 2.34, slide ? 0x56b9b2 : 0xe98859, false);
-            // Two open gates join at a paved landing inside the fence.
-            box(-1.12, .133, -.85, 1.28, .043, .71, path, false);
-            box(-.85, .134, -1.12, .71, .044, 1.28, path, false);
             for (const axis of [-1, 1]) {
                 function rail(edge, a, b) {
                     const x = t => axis > 0 ? t : edge;
@@ -1468,8 +1486,12 @@ export function makeVienna(spaces, lang = 'de') {
                             .063, axis > 0 ? .06 : b - a, 0xf2b65c, false);
                 }
                 rail(1.655, -1.59, 1.59);
-                rail(-1.655, -1.59, -1.24);
-                rail(-1.655, -.46, 1.59);
+                if (axis === (slide ? -1 : 1)) {
+                    rail(-1.655, -1.59, gateOffset(slide) - .39);
+                    rail(-1.655, gateOffset(slide) + .39, 1.59);
+                } else {
+                    rail(-1.655, -1.59, 1.59);
+                }
             }
             if (slide) {
                 // A covered climbing tower, ladder and curved slide with a flat runout.
@@ -1751,19 +1773,7 @@ export function makeVienna(spaces, lang = 'de') {
                 const d = shoulder + .123;
                 borderBed(axis > 0 ? d : c, axis > 0 ? c : d, axis > 0 ? .185 : .84, axis > 0 ? .84 : .185, 4);
                 if (i === 10 || i === 30) {
-                    // The lane runs to the bridge approach or the street at the edge of town.
-                    const gate = CORNER_PAD - .85 * END_WIDTH / depth;
-                    const street = (axis > 0 ? 8.83 : 8.97) * .917 * fit;
-                    const m = shoulder - .17;
-                    const walk = (x, z, w, d) => box(axis > 0 ? x : z, .02, axis > 0 ? z : x,
-                        axis > 0 ? w : d, .071, axis > 0 ? d : w, 0xe9ce99, false);
-                    // On the canal side, lead both gates around the corner
-                    // to the bridge instead of terminating at the water.
-                    const connects = i === 10 ? axis > 0 : axis < 0;
-                    const start = connects ? street : m;
-                    walk(m, (start + gate) / 2, .272, gate - start + .272);
-                    if (connects) walk((CORE_EDGE + m) / 2, street, m - CORE_EDGE + .114, .26);
-                    walk((m + shoulder) / 2, gate, shoulder - m + .035, .326);
+                    if (axis === 1) playgroundPath(i === 10);
                     continue;
                 }
                 const m = (CORE_EDGE + shoulder) / 2;
@@ -1777,7 +1787,7 @@ export function makeVienna(spaces, lang = 'de') {
             box(0, -.033, 0, SPACE_W, .048, nearEnd ? INSET - shoulder : band, grass, false);
             if (nearEnd) {
                 for (const side of [-1, 1]) {
-                    const gate = [8, 12, 28, 32].includes(i) && side === Math.sign(along);
+                    const gate = [12, 28].includes(i) && side === Math.sign(along);
                     borderBed(side * 1.078, gate ? .351 : 0, .263, INSET - shoulder - (gate ? .845 : .143), gate ? 6 : 8);
                 }
             }
