@@ -261,23 +261,21 @@ function face(card: hoppel.HpCard): HTMLCanvasElement {
   meadow(g);
   if (card === 'turn') {
     // the acorn turning: motion arcs round it
-    acorn(g, W / 2, 190, 1.35, true);
+    const carrots = hpMap() === 'bach';
+    acorn(g, W / 2, carrots ? 200 : 190, carrots ? 1.2 : 1.35, true);
     g.strokeStyle = '#6b4520';
     g.lineWidth = 7;
     g.lineCap = 'round';
-    for (const [a0, a1] of [
-      [-2.6, -1.7],
-      [-0.4, 0.5],
-    ]) {
+    // the carrot's leaves stand tall: its two arrows sit left and right, clear of them
+    const arcs: [number, number][] = carrots ? [[2.7, 3.6], [-0.45, 0.45]] : [[-2.6, -1.7], [-0.4, 0.5]];
+    for (const [a0, a1] of arcs) {
       g.beginPath();
       g.arc(W / 2, 200, 120, a0, a1);
       g.stroke();
     }
     g.fillStyle = '#6b4520';
-    for (const [a, dir] of [
-      [-1.7, 1],
-      [0.5, 1],
-    ]) {
+    for (const [, a] of arcs) {
+      const dir = 1;
       const x = W / 2 + Math.cos(a) * 120;
       const y = 200 + Math.sin(a) * 120;
       g.save();
