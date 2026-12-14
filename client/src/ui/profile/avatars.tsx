@@ -1,98 +1,134 @@
-// The drawn figures a player can pick (our own). The database stores only the index.
-import type { ReactNode } from 'react';
+// The drawn figures and colours a player can pick (all our own). The database stores only the
+// index, so never reorder or remove an entry: add new ones at the end.
 
-const INK = '#2a2216';
-const eyes = (y = 33, dx = 9) => (
-  <>
-    <circle cx={32 - dx} cy={y} r="2.8" fill={INK} />
-    <circle cx={32 + dx} cy={y} r="2.8" fill={INK} />
-  </>
-);
+import { COLOR_HEX } from '../common';
+import { SIX_COLORS } from '@tabletop/shared';
 
-export const AVATARS: { name: string; art: ReactNode }[] = [
+export type Rarity = 'frei' | 'gewoehnlich' | 'selten' | 'legendaer';
+export const RARITY: Record<Rarity, { name: string; color: string }> = {
+  frei: { name: 'Frei', color: '#6fbf5a' },
+  gewoehnlich: { name: 'Gewöhnlich', color: '#9aa4ad' },
+  selten: { name: 'Selten', color: '#4aa3ff' },
+  legendaer: { name: 'Legendär', color: '#ffb020' },
+};
+
+// static markup of our own, drawn on a 64×64 grid
+const SETS: { id: string; name: string; short: string; list: [string, string][] }[] = [
   {
-    name: 'Fuchs',
-    art: (
-      <>
-        <path d="M10 8 L26 18 L38 18 L54 8 L52 32 Q50 52 32 56 Q14 52 12 32Z" fill="#e0742a" />
-        <path d="M14 34 Q24 34 32 46 Q40 34 50 34 Q46 52 32 56 Q18 52 14 34Z" fill="#fbf1de" />
-        {eyes(32)}
-        <circle cx="32" cy="47" r="3.4" fill={INK} />
-      </>
-    ),
+    id: 'tiere',
+    name: 'Tiere',
+    short: 'Tiere',
+    list: [
+      ['Fuchs', '<path d="M10 8 L26 18 H38 L54 8 L52 32 Q50 52 32 56 Q14 52 12 32Z" fill="#e0742a"/><path d="M14 34 Q24 34 32 46 Q40 34 50 34 Q46 52 32 56 Q18 52 14 34Z" fill="#fbf1de"/><circle cx="23" cy="32" r="2.8" fill="#2a2216"/><circle cx="41" cy="32" r="2.8" fill="#2a2216"/><circle cx="32" cy="47" r="3.4" fill="#2a2216"/>'],
+      ['Frosch', '<circle cx="19" cy="20" r="10" fill="#5c9a3c"/><circle cx="45" cy="20" r="10" fill="#5c9a3c"/><ellipse cx="32" cy="38" rx="24" ry="18" fill="#6fae45"/><circle cx="19" cy="20" r="6" fill="#fbf1de"/><circle cx="45" cy="20" r="6" fill="#fbf1de"/><circle cx="19" cy="20" r="2.8" fill="#2a2216"/><circle cx="45" cy="20" r="2.8" fill="#2a2216"/><path d="M19 41 Q32 51.4 45 41" fill="none" stroke="#2a2216" stroke-width="2.6" stroke-linecap="round"/>'],
+      ['Eisbär', '<circle cx="16" cy="17" r="8" fill="#f4f7f8"/><circle cx="48" cy="17" r="8" fill="#f4f7f8"/><circle cx="32" cy="35" r="22" fill="#f4f7f8"/><ellipse cx="32" cy="43" rx="11" ry="8" fill="#dbe6ea"/><circle cx="23" cy="31" r="2.8" fill="#2a2216"/><circle cx="41" cy="31" r="2.8" fill="#2a2216"/><ellipse cx="32" cy="39" rx="4" ry="3" fill="#2a2216"/>'],
+      ['Hase', '<ellipse cx="22" cy="18" rx="6" ry="16" fill="#b08a68"/><ellipse cx="42" cy="18" rx="6" ry="16" fill="#b08a68"/><ellipse cx="22" cy="18" rx="2.6" ry="11" fill="#e9b8a8"/><ellipse cx="42" cy="18" rx="2.6" ry="11" fill="#e9b8a8"/><circle cx="32" cy="40" r="19" fill="#c29c78"/><circle cx="24" cy="37" r="2.8" fill="#2a2216"/><circle cx="40" cy="37" r="2.8" fill="#2a2216"/><circle cx="32" cy="45" r="2.8" fill="#8a3b3b"/><path d="M29 49 H35 V54 H29Z" fill="#fbf1de"/>'],
+      ['Eule', '<path d="M12 10 L24 17 H40 L52 10 V38 Q52 56 32 56 Q12 56 12 38Z" fill="#7a5a9e"/><circle cx="23" cy="30" r="10" fill="#fbf1de"/><circle cx="41" cy="30" r="10" fill="#fbf1de"/><circle cx="23" cy="30" r="2.8" fill="#2a2216"/><circle cx="41" cy="30" r="2.8" fill="#2a2216"/><path d="M27 39 H37 L32 46Z" fill="#e0a526"/>'],
+      ['Katze', '<path d="M12 8 L28 20 L14 30Z M52 8 L36 20 L50 30Z" fill="#4c4a52"/><circle cx="32" cy="36" r="21" fill="#5b5963"/><circle cx="23" cy="33" r="2.8" fill="#ffd23a"/><circle cx="41" cy="33" r="2.8" fill="#ffd23a"/><path d="M29 42 H35 L32 46Z" fill="#e9a0a0"/><path d="M8 40 L22 43 M8 49 L22 47 M56 40 L42 43 M56 49 L42 47" stroke="#fbf1de" stroke-width="1.6" stroke-linecap="round"/>'],
+    ],
   },
   {
-    name: 'Frosch',
-    art: (
-      <>
-        <circle cx="19" cy="20" r="10" fill="#5c9a3c" />
-        <circle cx="45" cy="20" r="10" fill="#5c9a3c" />
-        <ellipse cx="32" cy="38" rx="24" ry="18" fill="#6fae45" />
-        <circle cx="19" cy="20" r="6" fill="#fbf1de" />
-        <circle cx="45" cy="20" r="6" fill="#fbf1de" />
-        {eyes(20, 13)}
-        <path d="M18 40 Q32 52 46 40" fill="none" stroke={INK} strokeWidth="2.6" strokeLinecap="round" />
-      </>
-    ),
+    id: 'mensch',
+    name: 'Mensch ärgere dich nicht',
+    short: 'Mensch',
+    list: [
+      ['Kegel', '<ellipse cx="32" cy="54" rx="19" ry="6" fill="#8f241a"/><path d="M15 54 Q20 40 26 32 H38 Q44 40 49 54Z" fill="#d0392b"/><ellipse cx="32" cy="32" rx="10" ry="4" fill="#8f241a"/><circle cx="32" cy="20" r="13" fill="#d0392b"/><circle cx="27" cy="15" r="4" fill="#fff" opacity=".45"/>'],
+      ['Würfel', '<rect x="10" y="10" width="44" height="44" rx="10" fill="#fbf1de" stroke="#c9b48a" stroke-width="2"/><g fill="#2a2216"><circle cx="21" cy="21" r="4.4"/><circle cx="43" cy="21" r="4.4"/><circle cx="32" cy="32" r="4.4"/><circle cx="21" cy="43" r="4.4"/><circle cx="43" cy="43" r="4.4"/></g>'],
+      ['Frecher Kegel', '<ellipse cx="32" cy="54" rx="19" ry="6" fill="#1e4a8f"/><path d="M15 54 Q20 40 26 32 H38 Q44 40 49 54Z" fill="#2f6fd0"/><ellipse cx="32" cy="32" rx="10" ry="4" fill="#1e4a8f"/><circle cx="32" cy="20" r="13" fill="#2f6fd0"/><circle cx="27" cy="15" r="4" fill="#fff" opacity=".45"/><circle cx="27" cy="19" r="2.8" fill="#fff"/><circle cx="37" cy="19" r="2.8" fill="#fff"/><path d="M26 26 Q32 30 38 23" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/>'],
+      ['Goldkegel', '<ellipse cx="32" cy="54" rx="19" ry="6" fill="#b77f0c"/><path d="M15 54 Q20 40 26 32 H38 Q44 40 49 54Z" fill="#f0b429"/><ellipse cx="32" cy="32" rx="10" ry="4" fill="#b77f0c"/><circle cx="32" cy="20" r="13" fill="#f0b429"/><circle cx="27" cy="15" r="4" fill="#fff" opacity=".45"/><path d="M21 11 L22 1 L28 7 L32 0 L36 7 L42 1 L43 11Z" fill="#ffdf6b" stroke="#b77f0c" stroke-width="1.5"/>'],
+    ],
   },
   {
-    name: 'Eisbär',
-    art: (
-      <>
-        <circle cx="16" cy="17" r="8" fill="#f4f7f8" />
-        <circle cx="48" cy="17" r="8" fill="#f4f7f8" />
-        <circle cx="32" cy="35" r="22" fill="#f4f7f8" />
-        <ellipse cx="32" cy="43" rx="11" ry="8" fill="#dbe6ea" />
-        {eyes(31)}
-        <ellipse cx="32" cy="39" rx="4" ry="3" fill={INK} />
-      </>
-    ),
+    id: 'stadtgold',
+    name: 'Stadtgold',
+    short: 'Stadtgold',
+    list: [
+      ['Roboter', '<path d="M32 16 V7" stroke="#6c7f8c" stroke-width="3"/><circle cx="32" cy="7" r="4" fill="#ff5b4a"/><rect x="11" y="16" width="42" height="38" rx="11" fill="#a9bcc8"/><rect x="17" y="23" width="30" height="17" rx="8" fill="#22303a"/><circle cx="25" cy="31" r="2.8" fill="#6ff0d8"/><circle cx="39" cy="31" r="2.8" fill="#6ff0d8"/><path d="M24 47 H40" stroke="#4d5f6b" stroke-width="3" stroke-linecap="round"/><rect x="5" y="28" width="6" height="14" rx="3" fill="#6c7f8c"/><rect x="53" y="28" width="6" height="14" rx="3" fill="#6c7f8c"/>'],
+      ['Bierkrug', '<path d="M45 26 H52 Q58 27 57 37 Q56 46 45 46" fill="none" stroke="#e8c265" stroke-width="5"/><rect x="14" y="20" width="33" height="36" rx="6" fill="#f0b429"/><path d="M12 24 Q10 12 20 14 Q24 4 33 11 Q44 5 46 15 Q54 16 48 25 Q42 30 36 24 Q30 30 24 24 Q18 30 12 24Z" fill="#fffaf0"/><circle cx="25" cy="37" r="2.8" fill="#2a2216"/><circle cx="39" cy="37" r="2.8" fill="#2a2216"/><path d="M26 44 Q32 48.8 38 44" fill="none" stroke="#2a2216" stroke-width="2.6" stroke-linecap="round"/>'],
+      ['Waschbär', '<circle cx="15" cy="19" r="8" fill="#6d6a70"/><circle cx="49" cy="19" r="8" fill="#6d6a70"/><ellipse cx="32" cy="36" rx="23" ry="20" fill="#a3a0a6"/><path d="M10 34 Q18 22 30 32 Q24 42 14 41Z M54 34 Q46 22 34 32 Q40 42 50 41Z" fill="#3b383f"/><circle cx="21" cy="33" r="2.8" fill="#fff"/><circle cx="43" cy="33" r="2.8" fill="#fff"/><ellipse cx="32" cy="44" rx="9" ry="8" fill="#efeae3"/><circle cx="32" cy="41" r="3.4" fill="#2a2216"/>'],
+      ['Astronaut', '<circle cx="32" cy="32" r="25" fill="#eef2f5"/><rect x="13" y="19" width="38" height="27" rx="13" fill="#25324f"/><path d="M19 27 Q24 22 31 23" stroke="#8fb3ff" stroke-width="3" fill="none" stroke-linecap="round"/><circle cx="51" cy="14" r="5" fill="#e07a2f"/><rect x="22" y="53" width="20" height="7" rx="3.5" fill="#c3ccd4"/>'],
+    ],
   },
   {
-    name: 'Hase',
-    art: (
-      <>
-        <ellipse cx="22" cy="18" rx="6" ry="16" fill="#b08a68" />
-        <ellipse cx="42" cy="18" rx="6" ry="16" fill="#b08a68" />
-        <ellipse cx="22" cy="18" rx="2.6" ry="11" fill="#e9b8a8" />
-        <ellipse cx="42" cy="18" rx="2.6" ry="11" fill="#e9b8a8" />
-        <circle cx="32" cy="40" r="19" fill="#c29c78" />
-        {eyes(37, 8)}
-        <circle cx="32" cy="45" r="2.8" fill="#8a3b3b" />
-        <path d="M29 49 H35 V54 H29Z" fill="#fbf1de" />
-      </>
-    ),
+    id: 'farbblitz',
+    name: 'Farbblitz',
+    short: 'Farbblitz',
+    list: [
+      ['Blitz', '<circle cx="32" cy="32" r="27" fill="#241d3a"/><path d="M36 6 L14 36 H29 L25 58 L50 26 H34Z" fill="#ffd23a" stroke="#fff3b0" stroke-width="2" stroke-linejoin="round"/>'],
+      ['Blitzkarte', '<rect x="14" y="6" width="36" height="52" rx="7" fill="#e5402f" transform="rotate(-8 32 32)"/><rect x="18" y="10" width="28" height="44" rx="5" fill="none" stroke="#fff" stroke-width="2.4" transform="rotate(-8 32 32)"/><circle cx="25" cy="27" r="2.8" fill="#fff"/><circle cx="39" cy="27" r="2.8" fill="#fff"/><path d="M24 37 Q32 43.4 40 37" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/>'],
+      ['Farbwirbel', '<circle cx="32" cy="32" r="26" fill="#e5402f"/><path d="M32 32 L32 6 A26 26 0 0 1 58 32Z" fill="#2f6fd0"/><path d="M32 32 L58 32 A26 26 0 0 1 32 58Z" fill="#3aa04a"/><path d="M32 32 L32 58 A26 26 0 0 1 6 32Z" fill="#f2b81f"/><circle cx="32" cy="32" r="12" fill="#fbf1de"/><circle cx="28" cy="30" r="2.8" fill="#2a2216"/><circle cx="36" cy="30" r="2.8" fill="#2a2216"/><path d="M28 35 Q32 38.2 36 35" fill="none" stroke="#2a2216" stroke-width="2.6" stroke-linecap="round"/>'],
+      ['Gnadenlos', '<path d="M12 8 Q14 22 24 22 M52 8 Q50 22 40 22" fill="none" stroke="#7d0f10" stroke-width="7" stroke-linecap="round"/><circle cx="32" cy="36" r="22" fill="#d92d20"/><path d="M19 29 L29 34 M45 29 L35 34" stroke="#2a2216" stroke-width="3" stroke-linecap="round"/><circle cx="24" cy="37" r="2.8" fill="#2a2216"/><circle cx="40" cy="37" r="2.8" fill="#2a2216"/><path d="M20 45 Q32 57 44 45Z" fill="#2a2216"/><path d="M25 46 L28 51 L31 47Z M33 47 L36 51 L39 46Z" fill="#fff"/>'],
+    ],
   },
   {
-    name: 'Eule',
-    art: (
-      <>
-        <path d="M12 10 L24 17 H40 L52 10 V38 Q52 56 32 56 Q12 56 12 38Z" fill="#7a5a9e" />
-        <circle cx="23" cy="30" r="10" fill="#fbf1de" />
-        <circle cx="41" cy="30" r="10" fill="#fbf1de" />
-        {eyes(30)}
-        <path d="M27 39 H37 L32 46Z" fill="#e0a526" />
-      </>
-    ),
+    id: 'hoppel',
+    name: 'Hoppelstumpf',
+    short: 'Hoppelstumpf',
+    list: [
+      ['Rennhase', '<path d="M23 30 Q8 6 17 4 Q27 6 30 27Z M41 30 Q56 6 47 4 Q37 6 34 27Z" fill="#f2ece4"/><circle cx="32" cy="41" r="19" fill="#f7f2ea"/><path d="M13 33 Q32 24 51 33 L49 38 Q32 31 15 38Z" fill="#e5402f"/><circle cx="24" cy="43" r="2.8" fill="#2a2216"/><circle cx="40" cy="43" r="2.8" fill="#2a2216"/><circle cx="32" cy="50" r="2.8" fill="#d9707a"/>'],
+      ['Eichel', '<path d="M17 28 Q17 56 32 58 Q47 56 47 28Z" fill="#c98a3d"/><path d="M11 29 Q12 12 32 12 Q52 12 53 29 Q32 35 11 29Z" fill="#7a4f24"/><path d="M32 12 Q32 5 39 4" stroke="#5a3a18" stroke-width="4" fill="none" stroke-linecap="round"/><circle cx="25" cy="39" r="2.8" fill="#2a2216"/><circle cx="39" cy="39" r="2.8" fill="#2a2216"/><path d="M26 46 Q32 50.8 38 46" fill="none" stroke="#2a2216" stroke-width="2.6" stroke-linecap="round"/>'],
+      ['Karotte', '<path d="M22 20 Q14 6 24 6 Q28 8 30 18 M34 18 Q36 2 44 6 Q46 12 38 20" fill="#3f9142"/><path d="M19 21 Q32 13 45 21 Q42 42 32 60 Q22 42 19 21Z" fill="#ef7d22"/><path d="M22 30 H30 M36 44 H30 M42 33 H36" stroke="#b85a0e" stroke-width="2" stroke-linecap="round"/><circle cx="26" cy="30" r="2.8" fill="#2a2216"/><circle cx="38" cy="30" r="2.8" fill="#2a2216"/><path d="M27 36 Q32 40 37 36" fill="none" stroke="#2a2216" stroke-width="2.6" stroke-linecap="round"/>'],
+      ['Goldkarotte', '<path d="M22 20 Q14 6 24 6 Q28 8 30 18 M34 18 Q36 2 44 6 Q46 12 38 20" fill="#8fbf3f"/><path d="M19 21 Q32 13 45 21 Q42 42 32 60 Q22 42 19 21Z" fill="#ffc93c"/><path d="M26 25 Q25 36 30 47" stroke="#fff3b0" stroke-width="4" fill="none" stroke-linecap="round"/><path d="M50 30 l3 6 6 3 -6 3 -3 6 -3 -6 -6 -3 6 -3Z" fill="#fff3b0"/>'],
+    ],
   },
   {
-    name: 'Katze',
-    art: (
-      <>
-        <path d="M12 8 L28 20 L14 30Z M52 8 L36 20 L50 30Z" fill="#4c4a52" />
-        <circle cx="32" cy="36" r="21" fill="#5b5963" />
-        {eyes(33)}
-        <path d="M29 42 H35 L32 46Z" fill="#e9a0a0" />
-        <path d="M8 40 L22 43 M8 49 L22 47 M56 40 L42 43 M56 49 L42 47" stroke="#fbf1de" strokeWidth="1.6" strokeLinecap="round" />
-      </>
-    ),
+    id: 'orakel',
+    name: 'Orakel',
+    short: 'Orakel',
+    list: [
+      ['Waldvolk', '<path d="M32 5 Q58 24 50 46 Q42 60 32 60 Q22 60 14 46 Q6 24 32 5Z" fill="#3f8f4f"/><path d="M32 12 V30" stroke="#bfe3a8" stroke-width="2.4" stroke-linecap="round"/><circle cx="24" cy="38" r="2.8" fill="#fff"/><circle cx="40" cy="38" r="2.8" fill="#fff"/><path d="M25 46 Q32 51.6 39 46" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/>'],
+      ['Sternenvolk', '<path d="M32 4 L40 22 L60 24 L45 38 L50 58 L32 47 L14 58 L19 38 L4 24 L24 22Z" fill="#5b7fe0" stroke="#a9c0ff" stroke-width="2" stroke-linejoin="round"/><circle cx="26" cy="32" r="2.8" fill="#fff"/><circle cx="38" cy="32" r="2.8" fill="#fff"/><path d="M27 38 Q32 42 37 38" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/>'],
+      ['Feuervolk', '<path d="M33 3 Q38 18 49 27 Q58 40 48 52 Q41 60 32 60 Q14 58 14 41 Q14 30 22 22 Q22 30 28 31 Q24 16 33 3Z" fill="#e5572b"/><path d="M32 34 Q46 46 32 57 Q18 46 32 34Z" fill="#ffc93c"/><circle cx="25" cy="42" r="2.8" fill="#2a2216"/><circle cx="39" cy="42" r="2.8" fill="#2a2216"/><path d="M27 48 Q32 52 37 48" fill="none" stroke="#2a2216" stroke-width="2.6" stroke-linecap="round"/>'],
+      ['Das Orakel', '<path d="M16 56 Q16 49 32 49 Q48 49 48 56 V60 H16Z" fill="#8a6b2c"/><circle cx="32" cy="29" r="22" fill="#7a5ad0"/><circle cx="32" cy="29" r="22" fill="none" stroke="#c9b3ff" stroke-width="2"/><path d="M16 29 Q32 14 48 29 Q32 44 16 29Z" fill="#fbf1de"/><circle cx="32" cy="29" r="7" fill="#3a2a6e"/><circle cx="35" cy="26" r="2.4" fill="#fff"/>'],
+    ],
+  },
+  {
+    id: 'pecunia',
+    name: 'Pecunia non olet',
+    short: 'Pecunia',
+    list: [
+      ['Senator', '<circle cx="32" cy="30" r="19" fill="#e3b08a"/><path d="M10 62 Q14 45 32 45 Q50 45 54 62Z" fill="#fbf6ea"/><path d="M24 47 L46 62 H38 L20 49Z" fill="#8e2f4a"/><path d="M13 27 Q14 8 32 9 Q50 8 51 27 Q44 17 32 18 Q20 17 13 27Z" fill="#cfcabf"/><circle cx="25" cy="30" r="2.8" fill="#2a2216"/><circle cx="39" cy="30" r="2.8" fill="#2a2216"/><path d="M27 38 Q32 42 37 38" fill="none" stroke="#2a2216" stroke-width="2.6" stroke-linecap="round"/>'],
+      ['Sesterz', '<circle cx="32" cy="32" r="27" fill="#d8a53a"/><circle cx="32" cy="32" r="21" fill="none" stroke="#8f6614" stroke-width="2.4"/><path d="M38 17 Q26 18 26 30 L22 34 L27 36 Q27 47 38 47" fill="none" stroke="#8f6614" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><circle cx="34" cy="28" r="2.6" fill="#8f6614"/>'],
+      ['Amphore', '<path d="M24 14 Q10 16 15 30 M40 14 Q54 16 49 30" fill="none" stroke="#a94f2a" stroke-width="4"/><path d="M25 6 H39 V16 Q52 26 47 42 Q42 56 32 60 Q22 56 17 42 Q12 26 25 16Z" fill="#c8673a"/><path d="M17 34 H47" stroke="#3b2016" stroke-width="5"/><circle cx="26" cy="26" r="2.8" fill="#2a2216"/><circle cx="38" cy="26" r="2.8" fill="#2a2216"/>'],
+      ['Caesar', '<circle cx="32" cy="34" r="20" fill="#e3b08a"/><g fill="#d9b23a"><ellipse cx="13" cy="28" rx="4" ry="8" transform="rotate(20 13 28)"/><ellipse cx="18" cy="18" rx="4" ry="8" transform="rotate(48 18 18)"/><ellipse cx="28" cy="13" rx="4" ry="8" transform="rotate(78 28 13)"/><ellipse cx="51" cy="28" rx="4" ry="8" transform="rotate(-20 51 28)"/><ellipse cx="46" cy="18" rx="4" ry="8" transform="rotate(-48 46 18)"/><ellipse cx="36" cy="13" rx="4" ry="8" transform="rotate(-78 36 13)"/></g><circle cx="25" cy="34" r="2.8" fill="#2a2216"/><circle cx="39" cy="34" r="2.8" fill="#2a2216"/><path d="M26 43 Q32 47.8 38 43" fill="none" stroke="#2a2216" stroke-width="2.6" stroke-linecap="round"/>'],
+    ],
   },
 ];
 
+/** what the n-th figure of a game costs once the shop is there; the animals are free */
+const TIERS: [Rarity, number][] = [['gewoehnlich', 100], ['gewoehnlich', 100], ['selten', 250], ['legendaer', 500]];
+
+export interface AvatarItem {
+  index: number;
+  set: string;
+  name: string;
+  art: string;
+  rarity: Rarity;
+  /** coins; 0 = free */
+  price: number;
+}
+
+export const AVATARS: AvatarItem[] = SETS.flatMap((s) => s.list.map(([name, art], n) => ({ set: s.id, name, art, n }))).map(({ n, ...a }, index) => {
+  const [rarity, price] = a.set === 'tiere' ? (['frei', 0] as const) : TIERS[n]!;
+  return { ...a, index, rarity, price };
+});
+
+export const AVATAR_SETS = SETS.map(({ id, name, short }) => ({ id, name, short, items: AVATARS.filter((a) => a.set === id) }));
+
+export const COLOR_PRICE = 50;
+/** the first six are the players' colours in the games; only the first eight are free */
+export const PROFILE_COLORS: { name: string; hex: string; price: number }[] = [
+  ...SIX_COLORS.map((c, i) => ({ name: ['Rot', 'Blau', 'Orange', 'Grün', 'Gelb', 'Lila'][i]!, hex: COLOR_HEX[c] })),
+  ...(
+    [
+      ['Türkis', '#17a9a0'], ['Pink', '#f27aa8'], ['Koralle', '#ff6f61'], ['Bernstein', '#e8a317'], ['Limette', '#9ccc2f'],
+      ['Tannengrün', '#1f6a47'], ['Minze', '#6fd3a8'], ['Cyan', '#2ec5e8'], ['Himmelblau', '#8ec2f5'], ['Nachtblau', '#1e3a70'],
+      ['Indigo', '#4b46b5'], ['Flieder', '#b39ddb'], ['Magenta', '#c2338a'], ['Weinrot', '#8e2440'], ['Braun', '#8a5a33'],
+      ['Sand', '#cdb27a'], ['Weiß', '#ffffff'], ['Hellgrau', '#c3c5c9'], ['Grau', '#85888f'], ['Dunkelgrau', '#44474e'], ['Schwarz', '#17171a'],
+    ] as const
+  ).map(([name, hex]) => ({ name, hex })),
+].map((c, i) => ({ ...c, price: i < 8 ? 0 : COLOR_PRICE }));
+
 export function Avatar({ index, className }: { index: number; className?: string }) {
-  return (
-    <svg viewBox="0 0 64 64" className={className} aria-hidden="true">
-      {(AVATARS[index] ?? AVATARS[0]!).art}
-    </svg>
-  );
+  return <svg viewBox="0 0 64 64" className={className} aria-hidden="true" dangerouslySetInnerHTML={{ __html: (AVATARS[index] ?? AVATARS[0]!).art }} />;
 }

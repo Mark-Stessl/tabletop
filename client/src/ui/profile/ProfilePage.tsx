@@ -1,30 +1,52 @@
-// The player's own page: cream paper and ink, like the invitation on the desk.
-import { useEffect, useState } from 'react';
-import { motion } from 'motion/react';
+// The player's own page, laid out like a game's inventory: the figure on stage with its equipment
+// slots around it, and a drawer with what fits the chosen slot. Locked things can be looked at:
+// the stage shows them as a silhouette with their price.
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { AnimatePresence, motion, MotionConfig } from 'motion/react';
 import NumberFlow from '@number-flow/react';
 import { cleanName, deleteAccount, saveLook, saveProfileName, signOut, type Account } from '../../net/account';
 import { saveName } from '../../net/session';
-import { SIX_COLORS } from '@tabletop/shared';
-import { COLOR_HEX } from '../common';
-import { Avatar, AVATARS } from './avatars';
+import { Avatar, AVATARS, AVATAR_SETS, PROFILE_COLORS, RARITY } from './avatars';
 
-const COLOR_NAMES = ['Rot', 'Blau', 'Orange', 'Grün', 'Gelb', 'Lila'];
-const CARD = 'rounded-[12px] p-[22px] [border:1px_solid_#e2d6bc] [background:#f8f2e4] [box-shadow:0_14px_30px_-20px_rgba(40,26,8,0.7)]';
-const LABEL = '![margin:0_0_10px] [font:700_11px/1_var(--font-sans)] [letter-spacing:0.18em] uppercase [color:#7a6a4a]';
-const BTN =
-  'rounded-full px-[16px] py-[9px] cursor-pointer [border:1px_solid_#2a2216] [background:#f8f2e4] [color:#2a2216] [font:600_13px/1.2_var(--font-sans)] [box-shadow:0_2px_0_#2a2216] [transition:translate_0.15s_ease,box-shadow_0.15s_ease] hover:[translate:0_-1px] hover:[box-shadow:0_3px_0_#2a2216] active:[translate:0_2px] active:[box-shadow:0_0_0_#2a2216]';
+type Slot = 'avatar' | 'farbe' | 'titel' | 'wuerfel' | 'figur' | 'karten';
+/** a locked thing the player is looking at */
+type Peek = { kind: 'avatar' | 'color'; i: number } | null;
+
+const TITLES: Record<Slot, string> = { avatar: 'Avatare', farbe: 'Farben', titel: 'Titel', wuerfel: 'Würfel', figur: 'Spielfiguren', karten: 'Kartenrücken' };
+const PRESS = '[transition:translate_0.14s_cubic-bezier(0.23,1,0.32,1),scale_0.14s_cubic-bezier(0.23,1,0.32,1),box-shadow_0.14s_ease,border-color_0.15s_ease] active:[scale:0.95] motion-reduce:[transition:none]';
+const BTN = `rounded-full px-[16px] py-[9px] cursor-pointer [border:1px_solid_#241d12] [background:#f8f2e4] [color:#241d12] [font:600_13px/1.2_var(--font-sans)] [box-shadow:0_3px_0_#000a] hover:[translate:0_-1px] ${PRESS}`;
+const SLOT = `relative grid aspect-square w-full cursor-pointer place-items-center rounded-[12px] p-0 [border:2px_solid_#0006] [background:#2c2013] [color:#f4ead0] [box-shadow:inset_0_3px_10px_#0009] hover:[translate:0_-2px] hover:[border-color:#ffffff66] aria-pressed:[border-color:#ffd23a] aria-pressed:[box-shadow:0_0_0_2px_#ffd23a,0_0_18px_-2px_#ffd23a] ${PRESS}`;
+const PANEL = 'rounded-[22px] [box-shadow:inset_0_0_0_2px_#ffffff14]';
+const SILHOUETTE = '[filter:brightness(0)_invert(1)] opacity-20';
+const SOFT = { type: 'spring', duration: 0.45, bounce: 0.3 } as const;
 
 export function ProfilePage({ me, onClose }: { me: Extract<Account, { status: 'in' }>; onClose: () => void }) {
   const [draft, setDraft] = useState(me.name);
-  const [sure, setSure] = useState(false);
-  const color = COLOR_HEX[SIX_COLORS[me.color] ?? 'red'];
+  const [slot, setSlot] = useState<Slot>('avatar');
+  const [set, setSet] = useState(AVATARS[me.avatar]?.set ?? 'tiere');
+  const [peek, setPeek] = useState<Peek>(null);
+  const [menu, setMenu] = useState(false);
+  const stage = useRef<HTMLElement>(null);
+
+  const peekAvatar = peek?.kind === 'avatar' ? AVATARS[peek.i]! : null;
+  const peekColor = peek?.kind === 'color' ? PROFILE_COLORS[peek.i]! : null;
+  const color = (peekColor ?? PROFILE_COLORS[me.color] ?? PROFILE_COLORS[0]!).hex;
+  const free = AVATARS.filter((a) => !a.price).length;
 
   useEffect(() => setDraft(me.name), [me.name]);
   useEffect(() => {
-    const esc = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
+    const esc = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return;
+      if (menu) setMenu(false);
+      else onClose();
+    };
     document.addEventListener('keydown', esc);
     return () => document.removeEventListener('keydown', esc);
-  }, [onClose]);
+  }, [onClose, menu]);
+  // on a narrow screen the stage may be above the drawer: bring the looked-at thing into view
+  useEffect(() => {
+    if (peek) stage.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+  }, [peek]);
 
   function rename() {
     const name = cleanName(draft);
@@ -32,120 +54,271 @@ export function ProfilePage({ me, onClose }: { me: Extract<Account, { status: 'i
     saveName(name);
     void saveProfileName(name);
   }
+  function open(next: Slot) {
+    setSlot(next);
+    setPeek(null);
+  }
+  function pickAvatar(i: number) {
+    if (AVATARS[i]!.price) return setPeek({ kind: 'avatar', i });
+    setPeek(null);
+    void saveLook({ avatar: i });
+  }
+  function pickColor(i: number) {
+    if (PROFILE_COLORS[i]!.price) return setPeek({ kind: 'color', i });
+    setPeek(null);
+    void saveLook({ color: i });
+  }
+
+  const gear = (key: Slot, label: string, art: ReactNode, locked = false) => (
+    <div className="grid justify-items-center gap-[5px]">
+      <button type="button" className={SLOT} aria-pressed={slot === key} aria-label={locked ? `${label} (gesperrt)` : label} onClick={() => open(key)}>
+        <span className={`grid size-[68%] place-items-center ${locked ? SILHOUETTE : ''}`}>{art}</span>
+        {locked && <Lock />}
+      </button>
+      <span className="[font:600_11px/1_var(--font-sans)] opacity-75">{label}</span>
+    </div>
+  );
 
   return (
     <motion.div
       role="dialog"
       aria-modal="true"
       aria-label="Dein Profil"
-      className="fixed inset-0 z-[1000] overflow-y-auto [color:#2a2216] [background:radial-gradient(120%_80%_at_50%_0%,#e8dcc0,#cbbb96)]"
+      className="fixed inset-0 z-[1000] overflow-y-auto [color:#f4ead0] [transition:background-color_0.3s_ease] [background-image:radial-gradient(130%_80%_at_50%_0%,color-mix(in_srgb,var(--me)_30%,#4a3620),#1c140b_72%)] [background-color:#1c140b]"
+      style={{ '--me': color } as CSSProperties}
       initial={{ opacity: 0, y: 18 }}
       animate={{ opacity: 1, y: 0 }}
       exit={{ opacity: 0, y: 12 }}
       transition={{ duration: 0.24, ease: [0.23, 1, 0.32, 1] }}
     >
-      <div className="mx-auto grid w-[min(820px,100%)] gap-[18px] p-[22px]">
-        <header className="flex items-center justify-between gap-[12px]">
-          <button type="button" className={BTN} onClick={onClose} autoFocus>
-            ← Zurück
-          </button>
-          <h1 className="![margin:0] text-center !text-[clamp(24px,4vw,34px)] ![color:#2a2216] [font-family:Georgia,serif]">Dein Profil</h1>
-          <button type="button" className={BTN} onClick={() => void signOut()}>
-            Abmelden
-          </button>
-        </header>
+      <MotionConfig reducedMotion="user">
+        <div className="mx-auto grid min-h-full w-[min(980px,100%)] content-center gap-[14px] p-[16px_14px_40px] min-[1200px]:w-[min(1180px,100%)] min-[1200px]:gap-[20px]">
+          <header className="flex items-center justify-between gap-[12px]">
+            <button type="button" className={BTN} onClick={onClose} autoFocus>
+              ← Zurück
+            </button>
+            <span className="inline-flex items-center gap-[7px] rounded-full [background:#0007] p-[7px_15px_7px_8px] [color:#ffd23a] [font:700_19px/1_Georgia,serif]" aria-label={`${me.coins} Münzen`}>
+              <Coin />
+              <NumberFlow value={me.coins} locales="de-DE" />
+            </span>
+            <SettingsMenu email={me.email} open={menu} setOpen={setMenu} />
+          </header>
 
-        <div className="grid grid-cols-2 items-start gap-[18px] max-[640px]:grid-cols-1">
-          <section className={`${CARD} grid justify-items-center gap-[14px]`}>
-            <motion.div
-              key={me.avatar}
-              className="grid size-[128px] place-items-center rounded-full [background:#efe4c8] [transition:box-shadow_0.3s_ease]"
-              style={{ boxShadow: `0 0 0 5px ${color}` }}
-              initial={{ scale: 0.86, rotate: -6 }}
-              animate={{ scale: 1, rotate: 0 }}
-              transition={{ type: 'spring', duration: 0.5, bounce: 0.4 }}
+          <div className="grid items-stretch gap-[18px] grid-cols-[1fr_340px] max-[760px]:grid-cols-1 min-[1200px]:grid-cols-[1fr_440px]">
+            <section
+              ref={stage}
+              className={`${PANEL} grid grid-cols-[84px_1fr_84px] items-center gap-[10px] p-[18px] [background:radial-gradient(70%_55%_at_50%_45%,color-mix(in_srgb,var(--me)_55%,#3a2a18),#1f160c)] max-[520px]:grid-cols-[60px_1fr_60px] max-[520px]:p-[12px] min-[1200px]:grid-cols-[112px_1fr_112px] min-[1200px]:p-[30px]`}
             >
-              <Avatar index={me.avatar} className="size-[96px]" />
-            </motion.div>
-            <label className="grid w-full gap-[4px]">
-              <span className={LABEL}>Dein Name</span>
-              <input
-                className="w-full border-0 bg-transparent p-[0_0_3px] text-center outline-none [border-bottom:1px_solid_#2a2216] [color:#1d3f8a] [font:italic_26px_'Segoe_Print','Bradley_Hand',cursive] focus:[border-bottom-width:2px]"
-                value={draft}
-                maxLength={16}
-                onChange={(e) => setDraft(e.target.value)}
-                onBlur={rename}
-                onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()}
-              />
-            </label>
-            <span className="max-w-full truncate [color:#6b5d42] [font:500_13px/1.2_var(--font-sans)]">{me.email}</span>
-          </section>
+              <div className="grid gap-[14px] min-[1200px]:gap-[26px]">
+                {gear('avatar', 'Avatar', <Avatar index={me.avatar} className="size-full" />)}
+                {gear('farbe', 'Farbe', <span className="block size-[80%] rounded-full [border:3px_solid_#0006]" style={{ background: PROFILE_COLORS[me.color]?.hex }} />)}
+                {gear('titel', 'Titel', <Glyph d="M32 6 40 24 60 26 45 39 50 58 32 48 14 58 19 39 4 26 24 24Z" />, true)}
+              </div>
 
-          <div className="grid gap-[18px]">
-            <section className={CARD}>
-              <h2 className={LABEL}>Avatar</h2>
-              <div className="grid grid-cols-3 gap-[10px]">
-                {AVATARS.map((a, i) => (
-                  <button
-                    key={a.name}
-                    type="button"
-                    aria-pressed={me.avatar === i}
-                    className="relative isolate grid cursor-pointer justify-items-center gap-[2px] rounded-[10px] border-0 bg-transparent p-[8px_4px] [color:#2a2216] [font:600_12px/1.2_var(--font-sans)] [transition:translate_0.15s_ease] hover:[translate:0_-2px] active:[translate:0_1px]"
-                    onClick={() => void saveLook({ avatar: i })}
-                  >
-                    {me.avatar === i && <motion.span layoutId="profile-avatar" className="absolute inset-0 z-[-1] rounded-[10px] [background:#eadcb8] [border:1px_solid_#2a2216]" transition={{ type: 'spring', duration: 0.4, bounce: 0.2 }} />}
-                    <Avatar index={i} className="size-[52px]" />
-                    {a.name}
-                  </button>
-                ))}
+              <div className="grid min-w-0 justify-items-center">
+                <motion.div
+                  key={peekAvatar ? `peek-${peekAvatar.index}` : me.avatar}
+                  className="grid aspect-square w-[min(190px,100%)] place-items-center rounded-full min-[1200px]:w-[min(300px,100%)]"
+                  style={{
+                    background: peekAvatar ? `radial-gradient(circle at 50% 40%, ${RARITY[peekAvatar.rarity].color}55, #1a120a 75%)` : 'radial-gradient(circle at 50% 35%, #fff8e6, color-mix(in srgb, var(--me) 45%, #efe4c8))',
+                    boxShadow: `0 0 0 5px ${peekAvatar ? RARITY[peekAvatar.rarity].color : 'var(--me)'}, 0 16px 26px -12px #000b`,
+                  }}
+                  initial={{ scale: 0.84, rotate: -7 }}
+                  animate={{ scale: 1, rotate: 0 }}
+                  transition={SOFT}
+                >
+                  <Avatar index={peekAvatar?.index ?? me.avatar} className={`size-[74%] ${peekAvatar ? '[filter:brightness(0)_invert(1)] opacity-40' : ''}`} />
+                </motion.div>
+                <div className="mt-[14px] h-[30px] w-[min(210px,100%)] rounded-[50%] [background:radial-gradient(#000a,#0000_70%)]" />
+
+                <div className="grid min-h-[104px] w-full content-start justify-items-center">
+                  <AnimatePresence mode="popLayout" initial={false}>
+                    {peek ? (
+                      <motion.div key={`${peek.kind}-${peek.i}`} className="grid justify-items-center gap-[6px] text-center" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ duration: 0.18 }}>
+                        <span className="uppercase [font:800_11px/1_var(--font-sans)] [letter-spacing:0.14em]" style={{ color: peekAvatar ? RARITY[peekAvatar.rarity].color : '#f4ead0' }}>
+                          {peekAvatar ? RARITY[peekAvatar.rarity].name : 'Farbe'}
+                        </span>
+                        <span className="[font:700_22px/1.1_Georgia,serif]">{peekAvatar?.name ?? peekColor?.name}</span>
+                        <span className="inline-flex items-center gap-[6px] [color:#ffd23a] [font:700_16px/1_Georgia,serif]">
+                          <Coin />
+                          {peekAvatar?.price ?? peekColor?.price}
+                        </span>
+                        <span className="rounded-full [background:#0007] p-[5px_12px] [font:600_12px/1.2_var(--font-sans)] opacity-80">Gesperrt · bald kaufbar</span>
+                      </motion.div>
+                    ) : (
+                      <motion.input
+                        key="name"
+                        aria-label="Dein Name"
+                        className="w-full max-w-[220px] border-0 bg-transparent p-[0_0_3px] text-center outline-none [border-bottom:1px_solid_#f4ead088] [color:#fff6da] [font:italic_27px_'Segoe_Print','Bradley_Hand',cursive] focus:[border-bottom:2px_solid_#ffd23a]"
+                        value={draft}
+                        maxLength={16}
+                        onChange={(e) => setDraft(e.target.value)}
+                        onBlur={rename}
+                        onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()}
+                        initial={{ opacity: 0 }}
+                        animate={{ opacity: 1 }}
+                        exit={{ opacity: 0 }}
+                      />
+                    )}
+                  </AnimatePresence>
+                </div>
+              </div>
+
+              <div className="grid gap-[14px] min-[1200px]:gap-[26px]">
+                {gear('wuerfel', 'Würfel', <Glyph d="M14 8H50a6 6 0 0 1 6 6V50a6 6 0 0 1-6 6H14a6 6 0 0 1-6-6V14a6 6 0 0 1 6-6Z" />, true)}
+                {gear('figur', 'Figur', <Glyph d="M32 6a12 12 0 0 1 7 22l10 26H15l10-26a12 12 0 0 1 7-22Z" />, true)}
+                {gear('karten', 'Karten', <Glyph d="M18 6H46a4 4 0 0 1 4 4V54a4 4 0 0 1-4 4H18a4 4 0 0 1-4-4V10a4 4 0 0 1 4-4Z" />, true)}
               </div>
             </section>
 
-            <section className={CARD}>
-              <h2 className={LABEL}>Lieblingsfarbe</h2>
-              <div className="flex flex-wrap gap-[12px]">
-                {SIX_COLORS.map((c, i) => (
-                  <button
-                    key={c}
-                    type="button"
-                    aria-label={COLOR_NAMES[i]}
-                    aria-pressed={me.color === i}
-                    className="size-[34px] cursor-pointer rounded-full border-0 p-0 [transition:scale_0.15s_ease,outline-offset_0.15s_ease] [outline:2px_solid_transparent] hover:[scale:1.12] active:[scale:0.94] aria-pressed:[outline-color:#2a2216] aria-pressed:[outline-offset:3px]"
-                    style={{ background: COLOR_HEX[c] }}
-                    onClick={() => void saveLook({ color: i })}
-                  />
-                ))}
-              </div>
+            <section className={`${PANEL} grid content-start gap-[12px] p-[16px] [background:#2a1e11]`}>
+              <h2 className="![margin:0] flex items-baseline justify-between gap-[8px] !text-[18px] ![color:#f4ead0] [font-family:Georgia,serif]">
+                {TITLES[slot]}
+                {slot === 'avatar' && (
+                  <small className="[font:600_12px/1_var(--font-sans)] opacity-60">
+                    {free} von {AVATARS.length} frei
+                  </small>
+                )}
+                {slot === 'farbe' && <small className="[font:600_12px/1_var(--font-sans)] opacity-60">{peekColor?.name ?? PROFILE_COLORS[me.color]?.name}</small>}
+              </h2>
+
+              {slot === 'avatar' && (
+                <>
+                  <div className="flex flex-wrap gap-[6px]">
+                    {AVATAR_SETS.map((s) => (
+                      <button
+                        key={s.id}
+                        type="button"
+                        aria-pressed={set === s.id}
+                        title={s.name}
+                        className={`relative isolate cursor-pointer rounded-full border-0 [background:#0005] px-[12px] py-[6px] [color:#f4ead0] [font:600_12px/1.2_var(--font-sans)] aria-pressed:[color:#241d12] ${PRESS}`}
+                        onClick={() => setSet(s.id)}
+                      >
+                        {set === s.id && <motion.span layoutId="profile-set" className="absolute inset-0 z-[-1] rounded-full [background:#f8f2e4]" transition={{ type: 'spring', duration: 0.35, bounce: 0.15 }} />}
+                        {s.short}
+                      </button>
+                    ))}
+                  </div>
+                  <motion.div key={set} className="grid grid-cols-4 content-start gap-[8px]" initial="out" animate="in" transition={{ staggerChildren: 0.03 }}>
+                    {AVATAR_SETS.find((s) => s.id === set)!.items.map((a) => (
+                      <motion.div key={a.index} variants={{ out: { opacity: 0, y: 8 }, in: { opacity: 1, y: 0 } }} transition={{ duration: 0.22, ease: [0.23, 1, 0.32, 1] }}>
+                        <button
+                          type="button"
+                          className={`${SLOT} ${peek?.kind === 'avatar' && peek.i === a.index ? '![border-color:#fff]' : ''}`}
+                          aria-pressed={me.avatar === a.index}
+                          aria-label={a.price ? `${a.name} (gesperrt, ${a.price} Münzen)` : a.name}
+                          title={a.name}
+                          onClick={() => pickAvatar(a.index)}
+                        >
+                          <Avatar index={a.index} className={`size-[70%] ${a.price ? SILHOUETTE : ''}`} />
+                          {a.price > 0 && <Lock />}
+                          {a.price > 0 && <span className="absolute inset-x-[8px] bottom-0 h-[3px] rounded-full" style={{ background: RARITY[a.rarity].color }} />}
+                        </button>
+                      </motion.div>
+                    ))}
+                  </motion.div>
+                </>
+              )}
+
+              {slot === 'farbe' && (
+                <div className="grid justify-items-center gap-[11px] grid-cols-[repeat(auto-fill,minmax(36px,1fr))]">
+                  {PROFILE_COLORS.map((c, i) => (
+                    <button
+                      key={c.name}
+                      type="button"
+                      aria-pressed={me.color === i}
+                      aria-label={c.price ? `${c.name} (gesperrt, ${c.price} Münzen)` : c.name}
+                      title={c.name}
+                      className={`relative grid size-[34px] cursor-pointer place-items-center rounded-full p-0 [border:2px_solid_#0005] [box-shadow:inset_0_3px_6px_#fff5,inset_0_-4px_8px_#0006] hover:[scale:1.15] aria-pressed:[outline:3px_solid_#ffd23a] aria-pressed:[outline-offset:2px] ${PRESS}`}
+                      style={{ background: c.hex }}
+                      onClick={() => pickColor(i)}
+                    >
+                      {c.price > 0 && <Lock />}
+                    </button>
+                  ))}
+                </div>
+              )}
+
+              {slot !== 'avatar' && slot !== 'farbe' && (
+                <>
+                  <div className="grid grid-cols-4 gap-[8px]">
+                    {Array.from({ length: 12 }, (_, i) => (
+                      <div key={i} className="aspect-square rounded-[12px] [background:#2c2013] [box-shadow:inset_0_3px_10px_#0009] opacity-50" />
+                    ))}
+                  </div>
+                  <p className="![margin:0] [font:500_13px/1.4_var(--font-sans)] opacity-70">Kommt mit dem Shop.</p>
+                </>
+              )}
             </section>
           </div>
         </div>
-
-        <section className={CARD}>
-          <h2 className={LABEL}>Münzen</h2>
-          <NumberFlow value={me.coins} locales="de-DE" className="[font:700_34px/1_Georgia,serif] [color:#8a5f0c]" />
-        </section>
-
-        <section className={CARD}>
-          <h2 className={LABEL}>Bald</h2>
-          <div className="grid grid-cols-2 gap-[12px]">
-            {['Skins', 'Erfolge'].map((t) => (
-              <div key={t} className="grid justify-items-center gap-[2px] rounded-[10px] p-[14px_6px] [border:1px_dashed_#9b8a66] [color:#7a6a4a] [font:600_13px/1.3_var(--font-sans)]">
-                <NumberFlow value={0} className="[font:700_22px/1_Georgia,serif]" />
-                {t}
-              </div>
-            ))}
-          </div>
-        </section>
-
-        <button
-          type="button"
-          className="justify-self-end cursor-pointer border-0 bg-transparent p-[6px] underline [color:#9c2a1e] [font:600_13px/1.2_var(--font-sans)]"
-          onClick={() => (sure ? void deleteAccount() : setSure(true))}
-          onBlur={() => setSure(false)}
-        >
-          {sure ? 'Sicher? Konto endgültig löschen' : 'Konto löschen'}
-        </button>
-      </div>
+      </MotionConfig>
     </motion.div>
+  );
+}
+
+function SettingsMenu({ email, open, setOpen }: { email: string; open: boolean; setOpen: (open: boolean) => void }) {
+  const [sure, setSure] = useState(false);
+  const box = useRef<HTMLDivElement>(null);
+  const ITEM = 'w-full cursor-pointer rounded-[9px] border-0 bg-transparent p-[10px] text-left [font:600_13px/1.2_var(--font-sans)] hover:[background:#ece0c2]';
+
+  useEffect(() => {
+    if (!open) return setSure(false);
+    const outside = (e: PointerEvent) => !box.current?.contains(e.target as Node) && setOpen(false);
+    document.addEventListener('pointerdown', outside);
+    return () => document.removeEventListener('pointerdown', outside);
+  }, [open, setOpen]);
+
+  return (
+    <div ref={box} className="relative">
+      <button type="button" className={`${BTN} grid size-[40px] place-items-center !p-0`} aria-label="Einstellungen" aria-expanded={open} onClick={() => setOpen(!open)}>
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="[transition:rotate_0.3s_cubic-bezier(0.23,1,0.32,1)]" style={{ rotate: open ? '60deg' : '0deg' }}>
+          <circle cx="12" cy="12" r="3" />
+          <path d="M19.4 15a1.6 1.6 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.6 1.6 0 0 0-2.7 1.1V21a2 2 0 1 1-4 0v-.1a1.6 1.6 0 0 0-2.7-1.1l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.6 1.6 0 0 0-1.1-2.7H3a2 2 0 1 1 0-4h.1a1.6 1.6 0 0 0 1.1-2.7l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.6 1.6 0 0 0 2.7-1.1V3a2 2 0 1 1 4 0v.1a1.6 1.6 0 0 0 2.7 1.1l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.6 1.6 0 0 0 1.1 2.7h.1a2 2 0 1 1 0 4h-.1a1.6 1.6 0 0 0-1.3 1.3Z" />
+        </svg>
+      </button>
+      <AnimatePresence>
+        {open && (
+          <motion.div
+            className="absolute right-0 top-[48px] z-[20] w-[230px] rounded-[14px] [background:#f8f2e4] p-[6px] [color:#241d12] [box-shadow:0_20px_44px_-14px_#000c] [transform-origin:top_right]"
+            initial={{ opacity: 0, scale: 0.94 }}
+            animate={{ opacity: 1, scale: 1 }}
+            exit={{ opacity: 0, scale: 0.96 }}
+            transition={{ duration: 0.16, ease: [0.23, 1, 0.32, 1] }}
+          >
+            <div className="truncate p-[8px_10px] [color:#7a6a4a] [font:500_12px/1.2_var(--font-sans)]">{email}</div>
+            <button type="button" className={`${ITEM} [color:#241d12]`} onClick={() => void signOut()}>
+              Abmelden
+            </button>
+            <div className="m-[4px_0] [border-top:1px_solid_#e0d3b4]" />
+            <button type="button" className={`${ITEM} [color:#a3291c]`} onClick={() => (sure ? void deleteAccount() : setSure(true))}>
+              {sure ? 'Sicher? Endgültig löschen' : 'Konto löschen'}
+            </button>
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </div>
+  );
+}
+
+function Coin() {
+  return <span className="inline-block size-[18px] flex-none rounded-full [background:radial-gradient(circle_at_35%_30%,#ffe680,#e0a200)] [box-shadow:inset_0_0_0_3px_#c98f00]" />;
+}
+
+function Lock() {
+  return (
+    <span className="absolute bottom-[3px] right-[3px] grid size-[17px] place-items-center rounded-[6px] [background:#000b]">
+      <svg viewBox="0 0 24 24" width="11" height="11" fill="#ffd23a" aria-hidden="true">
+        <path d="M7 10V8a5 5 0 0 1 10 0v2h1a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2zm2 0h6V8a3 3 0 0 0-6 0z" />
+      </svg>
+    </span>
+  );
+}
+
+function Glyph({ d }: { d: string }) {
+  return (
+    <svg viewBox="0 0 64 64" className="size-full" aria-hidden="true">
+      <path d={d} fill="currentColor" />
+    </svg>
   );
 }
