@@ -53,3 +53,6 @@ Finished work, what we learned and which mistakes we fixed: [DONE.md](DONE.md). 
 - [ ] Malefiz
 - [ ] Lambs and Tigers (board game)
 - [ ] Volleyball in first person
+- [ ] Affenalarm
+- [ ] Kroko Doc (the crocodile with the sore tooth)
+- [ ] Schiffe versenken

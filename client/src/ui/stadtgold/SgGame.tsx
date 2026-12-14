@@ -670,6 +670,12 @@ export function SgGame({ room, sg, sgError, myId, isHost, hostTab, onAction, onA
     .filter((p) => !p.eliminated)
     .map((p) => ({ id: p.id, name: playerName(game, seats, p.id), color: p.color, token: seats.find((x) => x.id === p.id)?.token ?? null }));
   const openAssets = (id: string) => {
+    if (id === myId) {
+      play('click');
+      setSelected(null);
+      setHand(true);
+      return;
+    }
     setAssetsFor(id);
     setDock('assets');
   };
@@ -745,7 +751,7 @@ export function SgGame({ room, sg, sgError, myId, isHost, hostTab, onAction, onA
   }, [measureSafe, dock, freeHint, cam.view, hand, game.phase]);
 
   return (
-    <div ref={rootRef} className="game sg-game [&_*::-webkit-scrollbar-thumb]:[background:rgb(190_205_240/0.28)_padding-box] [&_*::-webkit-scrollbar-thumb:hover]:[background:rgb(190_205_240/0.45)_padding-box] [&_.sg-kbd]:![opacity:1] [&_.sg-kbd]:![border:0] [&_.sg-kbd]:![height:22px] [&_.sg-kbd]:![min-width:22px] [&_.sg-kbd]:![padding:0_8px] [&_.sg-kbd]:![font:700_12px/22px_var(--font-sans)] [&_.sg-kbd]:![text-align:center] [&_.sg-kbd]:![border-radius:7px] [&_.sg-kbd]:![background:#13203a] [&_.sg-kbd]:![color:#fff8ec] [&_.sg-kbd]:![box-shadow:0_0_0_1px_rgba(247,_217,_138,_0.55),_0_2px_0_rgba(0,_0,_0,_0.4)]" data-my-turn={(game.current === myId && game.phase !== 'gameOver') || undefined}>
+    <div ref={rootRef} className="game sg-game [&_.sg-kbd]:![opacity:1] [&_.sg-kbd]:![border:0] [&_.sg-kbd]:![height:22px] [&_.sg-kbd]:![min-width:22px] [&_.sg-kbd]:![padding:0_8px] [&_.sg-kbd]:![font:700_12px/22px_var(--font-sans)] [&_.sg-kbd]:![text-align:center] [&_.sg-kbd]:![border-radius:7px] [&_.sg-kbd]:![background:#13203a] [&_.sg-kbd]:![color:#fff8ec] [&_.sg-kbd]:![box-shadow:0_0_0_1px_rgba(247,_217,_138,_0.55),_0_2px_0_rgba(0,_0,_0,_0.4)]" data-my-turn={(game.current === myId && game.phase !== 'gameOver') || undefined}>
       <div className="game__scene">
         <LazySgScene
           game={game}
@@ -1019,9 +1025,9 @@ export function SgGame({ room, sg, sgError, myId, isHost, hostTab, onAction, onA
       </AnimatePresence>
 
       {game.phase === 'orderRoll' && !introOn && (
-        <div className="sg-order glass absolute [top:calc(max(72px,_env(safe-area-inset-top))_+_44px)] left-[50%] [transform:translateX(-50%)] z-[6] w-[min(380px,_calc(100%_-_32px))] p-[14px_16px] rounded-[16px]" role="status" aria-label="Startreihenfolge">
+        <div className="sg-order glass absolute [top:calc(var(--safe-t)_+_112px)] [right:calc(var(--safe-r)_+_16px)] z-[6] w-[min(250px,_calc(100%_-_32px))] p-[12px_14px] rounded-[16px]" role="status" aria-label="Startreihenfolge">
           <h2>Wer fängt an?</h2>
-          <p className="muted small">Jeder würfelt einmal – der höchste Wurf beginnt. Bei Gleichstand würfeln nur die Gleichen nochmal.</p>
+          <p className="muted small">Der höchste Wurf beginnt.</p>
           <ol>
             {[...game.players]
               .sort((a, b) => (game.startRolls?.[b.id] ?? -1) - (game.startRolls?.[a.id] ?? -1))

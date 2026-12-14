@@ -1452,17 +1452,18 @@
 }
 .sg-order ol {
   list-style: none;
-  margin: 10px 0 0;
+  margin: 8px 0 0;
   padding: 0;
   display: grid;
-  gap: 6px;
+  gap: 4px;
 }
 .sg-order li {
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 6px 10px;
-  border-radius: 10px;
+  gap: 9px;
+  padding: 4px 10px;
+  border-radius: 9px;
+  font-size: 0.9rem;
   background: var(--surface-hi);
   transition: background 200ms;
 }
@@ -3143,6 +3144,38 @@
   filter: drop-shadow(0 2px 0 #0b1426);
 }
 
+.sg-stage__row {
+  height: 100%;
+}
+.sgl .sg-stage[data-rows='2'] {
+  height: auto;
+}
+.sg-stage[data-rows='2'] .sg-stage__row {
+  height: clamp(200px, 32vh, 330px);
+}
+/* phone: four narrow places, so the name gets the whole plate and the cross sits below it */
+@media (max-width: 640px) {
+  .sg-stage .sg-stage__card {
+    margin: 0 2px;
+  }
+  .sg-stage .sg-stage__head {
+    padding: 5px 2px !important;
+    font-size: 10.5px;
+  }
+  .sg-stage .sg-stage__head > svg {
+    display: none;
+  }
+  .sg-stage .sg-stage__remove {
+    top: calc(100% + 4px);
+    right: 2px;
+    width: 20px;
+    height: 20px;
+  }
+}
+.sg-stage[data-rows='2'] .sg-stage__row + .sg-stage__row {
+  border-top: 2px solid rgb(224 174 58 / 0.5);
+}
+
 /* the stage: bigger, framed in gold */
 .sgl .sg-stage {
   width: 100%;
@@ -4524,8 +4557,14 @@
 @media (max-width: 640px) {
   .sg-game .sg-order {
     top: auto;
+    left: 8px;
+    right: 8px;
+    width: auto;
     bottom: calc(var(--sg-bottom-h, 150px) + 60px);
     padding: 10px 12px;
+  }
+  .sg-game .sg-order ol {
+    grid-template-columns: 1fr 1fr;
   }
   .sg-game .sg-order p {
     display: none;
@@ -6925,4 +6964,32 @@
 }
 .app[data-screen='landing'] [data-sonner-toaster] [data-sonner-toast].toast [data-icon] {
   color: #9b2c22;
+}
+
+/* ---- Stadtgold scroll bars: a gold rail in every list of the game ---- */
+.sg-game ::-webkit-scrollbar {
+  width: 9px;
+  height: 9px;
+}
+.sg-game ::-webkit-scrollbar-button {
+  display: none;
+}
+.sg-game ::-webkit-scrollbar-track {
+  margin: 4px 0;
+  border-radius: 999px;
+  background: rgb(247 217 138 / 0.1);
+  box-shadow: inset 0 0 0 1px rgb(247 217 138 / 0.18);
+}
+.sg-game ::-webkit-scrollbar-thumb {
+  border: 1px solid #8a5d00;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #ffe8a8, #e0ae3a 55%, #b9861f);
+}
+.sg-game ::-webkit-scrollbar-thumb:hover {
+  background: linear-gradient(90deg, #fff1c6, #f0c250 55%, #cc9a2c);
+}
+@supports (-moz-appearance: none) {
+  .sg-game * {
+    scrollbar-color: #e0ae3a rgb(247 217 138 / 0.1);
+  }
 }

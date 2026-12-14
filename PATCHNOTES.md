@@ -1,5 +1,20 @@
 # Patch notes
 
+- `v1.53.59` · 2026-12-14 · Stadtgold: **Fix** · Avatar und Icon des dicken Eisbären mittig
+
+- `v1.53.58` · 2026-12-14 · Stadtgold: **Überarbeitung** · die Schlange ist größer
+
+- `v1.53.57` · 2026-12-14 · Stadtgold: **Neu** · Leertaste würfelt und beendet den Zug
+
+- `v1.53.56` · 2026-12-14 · Stadtgold: **Überarbeitung** · goldene Scrollleisten, „Zur Aktion“ mittig ohne Pfeil
+
+- `v1.53.55` · 2026-12-14 · Stadtgold: **Neu** · eigene Figur in der Spielerliste öffnet „Deine Hand“; sie klappt zurück in ihren Knopf
+
+- `v1.53.54` · 2026-12-14 · Stadtgold: **Überarbeitung** · Startwurf-Liste steht am Rand, die Würfelfläche bleibt frei
+
+- `v1.53.53` · 2026-12-14 · Stadtgold: **Überarbeitung** · Lobby mit zwei Reihen ab fünf Spielern, alle Figuren groß und ganz sichtbar
+
+
 - `v1.53.52` · 2026-12-14 · Alle: **Neu** · Avatar „Dicker Eisbär“ (noch gesperrt)
 
 - `v1.53.51` · 2026-12-14 · Stadtgold: **Fix** · Icon des dicken Eisbären ganz weiß

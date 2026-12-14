@@ -64,7 +64,7 @@ export function TurnPanel({ ctx, dice, rolling, turnLeft, onOpenAssets, onRoll, 
       if (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return;
       // a focused button already reacts to Space / Enter itself
       if (t?.tagName === 'BUTTON' && (e.key === ' ' || e.key === 'Enter')) return;
-      const f = e.key === ' ' ? keys.current.roll : e.key === 'Enter' ? keys.current.main : e.key === 'e' || e.key === 'E' ? keys.current.end : undefined;
+      const f = e.key === ' ' ? (keys.current.roll ?? keys.current.end) : e.key === 'Enter' ? keys.current.main : undefined;
       if (!f) return;
       e.preventDefault();
       f();
@@ -144,7 +144,7 @@ export function TurnPanel({ ctx, dice, rolling, turnLeft, onOpenAssets, onRoll, 
   ) : myTurn && game.phase === 'awaitEndTurn' ? (
     <Btn big primary disabled={busy || !settled || !has('endTurn')} onClick={() => press({ type: 'endTurn' })}>
       Zug beenden
-      <Kbd>E</Kbd>
+      <Kbd>Leertaste</Kbd>
     </Btn>
   ) : null;
 
