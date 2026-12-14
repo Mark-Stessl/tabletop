@@ -1,5 +1,8 @@
 # Patch notes
 
+- `v1.53.23` · 2026-12-14 · Farbblitz: **Fix** · Du siehst bei jedem wieder Name und Kartenanzahl, auch beim Spieler gegenüber
+
+
 - `v1.53.22` · 2026-12-14 · Farbblitz: **Fix** · Nach einem Kartentausch hältst du die neuen Karten erst, wenn sie bei dir angekommen sind
 
 - `v1.53.21` · 2026-12-14 · Farbblitz: **Überarbeitung** · Der Hinweis über „Behalten“ passt jetzt zum Spiel
