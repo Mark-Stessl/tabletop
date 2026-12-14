@@ -102,10 +102,10 @@ export function ProfilePage({ me, onClose, from }: { me: Extract<Account, { stat
       aria-modal="true"
       aria-label="Dein Profil"
       className="fixed inset-0 z-[1000] overflow-y-auto [color:#f4ead0] [transition:--pf-me_0.7s_cubic-bezier(0.4,0,0.2,1)] [background-image:radial-gradient(130%_80%_at_50%_0%,color-mix(in_srgb,var(--pf-me)_30%,#4a3620),#1c140b_72%)] [background-color:#1c140b]"
-      style={{ '--pf-me': color } as CSSProperties}
-      initial={still ? { opacity: 0 } : { clipPath: `circle(0% at ${at})` }}
-      animate={still ? { opacity: 1 } : { clipPath: `circle(150% at ${at})`, transition: { duration: 0.7, ease: [0.65, 0, 0.35, 1] } }}
-      exit={still ? { opacity: 0 } : { clipPath: `circle(0% at ${at})`, transition: { duration: 0.55, ease: [0.65, 0, 0.35, 1] } }}
+      style={{ '--pf-me': color, transformOrigin: at } as CSSProperties}
+      initial={{ opacity: 0, scale: still ? 1 : 0.9 }}
+      animate={{ opacity: 1, scale: 1, transition: { duration: 0.3, ease: [0.23, 1, 0.32, 1] } }}
+      exit={{ opacity: 0, scale: still ? 1 : 0.94, transition: { duration: 0.18 } }}
     >
       <MotionConfig reducedMotion="user">
         <motion.div

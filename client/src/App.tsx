@@ -49,23 +49,23 @@ const ACCENT: Record<string, string> = {
 };
 
 const screenMotion = {
-  initial: { opacity: 0, y: 8, filter: 'blur(4px)' },
-  animate: { opacity: 1, y: 0, filter: 'blur(0px)' },
-  exit: { opacity: 0, y: -4, filter: 'blur(4px)', transition: { duration: 0.15 } },
+  initial: { opacity: 0, y: 8 },
+  animate: { opacity: 1, y: 0 },
+  exit: { opacity: 0, y: -4, transition: { duration: 0.15 } },
   transition: { duration: 0.25, ease: EASE_OUT },
 };
 
-// Stepping from the desk into a room and back: the desk comes towards you and fades, the room
-// rises into place. The filter stays as before (fixed children of a screen hang on it).
+// Stepping from the desk into a room and back. Only opacity and transform: blurring or clipping a
+// whole screen is repainted every frame and stutters.
 const deskMotion = {
-  initial: { opacity: 0, scale: 1.08, filter: 'blur(6px)' },
-  animate: { opacity: 1, scale: 1, filter: 'blur(0px)', transition: { duration: 0.55, ease: EASE_OUT } },
-  exit: { opacity: 0, scale: 1.12, filter: 'blur(8px)', transition: { duration: 0.34, ease: [0.55, 0, 0.8, 0.4] } },
+  initial: { opacity: 0, scale: 1.04 },
+  animate: { opacity: 1, scale: 1, transition: { duration: 0.3, ease: EASE_OUT } },
+  exit: { opacity: 0, scale: 1.05, transition: { duration: 0.18 } },
 } as const;
 const roomMotion = {
-  initial: { opacity: 0, y: 26, scale: 0.94, filter: 'blur(6px)' },
-  animate: { opacity: 1, y: 0, scale: 1, filter: 'blur(0px)', transition: { duration: 0.6, ease: EASE_OUT } },
-  exit: { opacity: 0, scale: 0.95, filter: 'blur(5px)', transition: { duration: 0.24 } },
+  initial: { opacity: 0, y: 16, scale: 0.97 },
+  animate: { opacity: 1, y: 0, scale: 1, transition: { duration: 0.32, ease: EASE_OUT } },
+  exit: { opacity: 0, scale: 0.98, transition: { duration: 0.16 } },
 } as const;
 
 /** 3D backdrops kept alive at once (each is a WebGL context): fewer on phones */
@@ -168,7 +168,7 @@ export function App() {
   return (
     <MotionConfig reducedMotion="user">
       <div className={`app relative min-h-[100dvh] [isolation:isolate] ${ACCENT[screen.slice(0, 2)] ?? ACCENT.me}`} data-screen={screen}>
-        <div className="backdrop fixed inset-0 z-[0] opacity-[0] [transition:opacity_700ms_var(--ease-out)] pointer-events-none data-[visible]:opacity-[1]" data-visible={showBackdrop || undefined} data-3d={board3d || undefined} aria-hidden>
+        <div className="backdrop fixed inset-0 z-[0] opacity-[0] [transition:opacity_400ms_var(--ease-out)] pointer-events-none data-[visible]:opacity-[1]" data-visible={showBackdrop || undefined} data-3d={board3d || undefined} aria-hidden>
           <div className="backdrop__board absolute [inset:-4%] [filter:blur(6px)_brightness(0.72)_saturate(0.9)] [transform:scale(1.04)]">
             {showBackdrop && <BackdropBoard kind={kind} />}
             {showBackdrop &&

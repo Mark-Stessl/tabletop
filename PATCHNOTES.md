@@ -1,5 +1,8 @@
 # Patch notes
 
+- `v1.53.36` · 2026-12-14 · Alle: **Fix** · Die Übergänge zwischen Auswahl, Lobby und Profil ruckeln nicht mehr
+
+
 - `v1.53.35` · 2026-12-14 · Alle: **Überarbeitung** · Weicher Übergang von der Spieleauswahl in die Lobby und zurück; Sammlungs-Anzeige im Profil entfernt
 
 
