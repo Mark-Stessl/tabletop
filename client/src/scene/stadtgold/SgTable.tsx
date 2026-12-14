@@ -1,3 +1,4 @@
+import { useVienna, cityDecks } from './cityView';
 // Things on the table around the play: the two card decks in the middle of the board, every
 // player's banker's tray with their money just off the board's edge in front of their seat, their
 // title deeds (one card per street, station or works they own, stacked by colour group, with the full
@@ -18,7 +19,7 @@ import type { SgLang } from './contract';
 import { TALER, cashBreakdown, money, spaceColor } from '../../ui/stadtgold/sg';
 import { drawCardBack } from './cardArt';
 import { coinGeometry, coinMaterials } from './coinModel';
-import { BOARD_SIZE, DECK_SPOTS, DECK_Y, MODEL_S, PRINT_Y, lanePoint, seatAzimuth, seatSpot } from './geometry';
+import { BOARD_SIZE, DECK_Y, MODEL_S, PRINT_Y, lanePoint, seatAzimuth, seatSpot } from './geometry';
 import { TRAY, seatBase, setSeatCount, trayAt } from '../dice2/tray';
 import { guardHud } from './hudGuard';
 
@@ -96,7 +97,7 @@ const DECK_STYLE = {
 } as const;
 
 function Deck({ deck, geo, lang }: { deck: stadtgold.DeckId; geo: THREE.BufferGeometry; lang: SgLang }) {
-  const spot = DECK_SPOTS[deck];
+  const spot = cityDecks(useVienna())[deck];
   const mesh = useRef<THREE.InstancedMesh>(null);
   const tex = useMemo(() => cardBack(DECK_STYLE[deck].color, DECK_STYLE[deck].glyph, DECK_STYLE[deck][lang]), [deck, lang]);
   useEffect(() => () => tex.dispose(), [tex]);
