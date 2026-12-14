@@ -62,6 +62,37 @@ which mistakes happened, why, and how they were fixed. Open work stays in GOALS.
 - **Hidden information stays on the host.** Each player gets their own view (`viewFor`, `eventsFor`), so nobody's browser ever has other hands.
 - **Editing files:** shell one-liners break `\n` inside strings, and most files are CRLF; use the edit tool or a small script that keeps the line endings.
 
+## What we learned from each game
+
+**Stadtgold**
+- A 3D city gets slow to build fast: reuse cached shapes (the export went from 25 minutes to about 10 seconds).
+- Fit a building to its lot by cutting it at the border, not by squeezing it, and look at the corner lots from the side.
+- Money and rent are shown only once the figure has arrived, or the result spoils the walk.
+
+**Mensch ärgere dich nicht**
+- The physics floor matters: the hexagon board as one hull let the die spin on the spot (133 of 300 throws); three simple boxes brought it to 0.
+- Once a die is thrown or lies still, nothing may touch it: no nudge and no value prepared for the next turn.
+- Measure a physics bug over hundreds of throws on the exact board before calling it fixed.
+
+**Farbblitz**
+- Arms and hands of the table figures must share one axis; fixing the gap between them piece by piece took eight patches.
+- Call "Farbblitz!" only when exactly one card is left.
+
+**Hoppelstumpf**
+- Blender shows both sides of a face, the browser only one: check new models with backface culling, or water simply vanishes.
+- Look at the game from every seat: far rabbits need their own camera, hops and waiting places.
+- Walking paths have to go round whatever a new map puts in the way (the mill on Bachlauf).
+- The realistic look did not stay; the cartoon one did. Its design is kept in archive/hoppel-real.
+
+**Orakel**
+- One turn display is enough; two at once confuse.
+- A new house rule (only the last bidder has a minimum bid) needs its own test.
+- Draw card art in the card's real shape from the start.
+
+**Pecunia non olet**
+- Things that must be read (the room code) need contrast: cream tiles on a cream panel disappear.
+- Outlines drawn as shadows get cut off at the edge of a scrolling list; leave a little space below the last row.
+
 ## Mistakes, why they happened, how we fixed them
 
 | Mistake | Why | Fix |
