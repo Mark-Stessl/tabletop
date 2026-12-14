@@ -110,10 +110,10 @@ export function ProfilePage({ me, onClose, from }: { me: Extract<Account, { stat
       aria-modal="true"
       aria-label="Dein Profil"
       className="fixed inset-0 z-[1000] overflow-y-auto [color:#f4ead0] [transition:--pf-me_0.7s_cubic-bezier(0.4,0,0.2,1)] [background-color:#17100a]"
-      style={{ '--pf-me': color, transformOrigin: at } as CSSProperties}
-      initial={{ opacity: 0, scale: still ? 1 : 0.9 }}
-      animate={{ opacity: 1, scale: 1, transition: { duration: 0.55, ease: [0.4, 0, 0.2, 1] } }}
-      exit={{ opacity: 0, scale: still ? 1 : 0.94, transition: { duration: 0.3, ease: [0.4, 0, 0.2, 1] } }}
+      style={{ '--pf-me': color } as CSSProperties}
+      initial={still ? { opacity: 0 } : { clipPath: `circle(0% at ${at})` }}
+      animate={still ? { opacity: 1 } : { clipPath: `circle(150% at ${at})`, transition: { duration: 0.7, ease: [0.65, 0, 0.35, 1] } }}
+      exit={still ? { opacity: 0 } : { clipPath: `circle(0% at ${at})`, transition: { duration: 0.55, ease: [0.65, 0, 0.35, 1] } }}
     >
       <MotionConfig reducedMotion="user">
         <div className="relative min-h-full overflow-clip">
@@ -123,7 +123,7 @@ export function ProfilePage({ me, onClose, from }: { me: Extract<Account, { stat
         </div>
         <motion.div
           initial={{ opacity: 0, scale: 0.97, y: 14 }}
-          animate={{ opacity: 1, scale: 1, y: 0, transition: { delay: 0.2, duration: 0.5, ease: [0.23, 1, 0.32, 1] } }}
+          animate={{ opacity: 1, scale: 1, y: 0, transition: { delay: 0.1, duration: 0.45, ease: [0.23, 1, 0.32, 1] } }}
           exit={{ opacity: 0, scale: 0.98, transition: { duration: 0.2 } }}
           className="relative mx-auto grid min-h-[100dvh] w-[min(980px,100%)] content-center p-[16px_14px_40px] max-[760px]:content-start max-[760px]:pt-[96px] min-[1200px]:w-[min(1180px,100%)]">
           <div className={CARD}>

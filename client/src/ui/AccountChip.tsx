@@ -24,16 +24,12 @@ export function ProfileName({ id, className }: { id: string; className: string }
     <button
       type="button"
       id={id}
-      className={`group flex cursor-pointer items-center gap-[8px] text-left ${className}`}
+      className={`group flex cursor-pointer items-center text-left ${className}`}
       aria-label={`${account.name}: Profil öffnen`}
       onClick={(e) => window.dispatchEvent(new CustomEvent<Spot>(OPEN, { detail: middle(e.currentTarget) }))}
     >
       <span className="min-w-0 truncate [background:linear-gradient(currentColor,currentColor)_left_bottom/0%_2px_no-repeat] [transition:background-size_0.25s_cubic-bezier(0.23,1,0.32,1)] group-hover:[background-size:100%_2px] group-focus-visible:[background-size:100%_2px]">
         {account.name}
-      </span>
-      {/* says that a click leads somewhere; on touch screens it is there from the start */}
-      <span aria-hidden className="ml-auto flex-none rounded-full px-[9px] py-[4px] [background:#2a2216] [color:#fff6da] [font:700_11px/1_var(--font-sans)] [transition:opacity_0.2s_ease,translate_0.25s_cubic-bezier(0.23,1,0.32,1)] [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:[translate:-6px_0] group-hover:!opacity-100 group-hover:![translate:0_0] group-focus-visible:!opacity-100 group-focus-visible:![translate:0_0]">
-        Profil →
       </span>
     </button>
   );
