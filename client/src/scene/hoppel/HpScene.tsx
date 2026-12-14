@@ -1231,12 +1231,16 @@ function Content({ game, events, eventsSeq, myId, choices, onMove, canDraw, onDr
         }
         notch.current = 0;
       } else if (e.type === 'drew') {
-        const quat = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().lookAt(camera.position, SHOW_POS, UP));
+        // the card is led to whoever drew it: mine to the middle, theirs up in front of their seat
+        const seat = rel(Math.max(0, game.players.findIndex((p) => p.id === e.player)));
+        const [sx, sz] = seatXZ(seat, n, 0.36);
+        const show = seat === 0 ? SHOW_POS.clone() : new THREE.Vector3(sx, SHOW_POS.y - 0.06, sz);
+        const quat = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().lookAt(camera.position, show, UP));
         add.push({
           card: e.card,
           start: t,
           from: { pos: T().deck.clone().add(new THREE.Vector3(0, deckH(game.deckCount + 1) * PILE_S + 0.002, 0)), quat: FACE_DOWN.clone() },
-          show: { pos: SHOW_POS.clone(), quat },
+          show: { pos: show, quat },
         });
         play('card', { delay: Math.max(0, (t - nowMs()) / 1000) });
         const card = e.card;

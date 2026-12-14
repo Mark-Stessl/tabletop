@@ -1,3 +1,4 @@
+import { CoinLine } from '../MatchCoins';
 import { Mark } from './Emblems';
 import { motion } from 'motion/react';
 import { XIcon } from '../common';
@@ -258,6 +259,7 @@ export function Victory({
               <Count to={winner.coins} after={crowned + 0.3} />
               <span className="text-[14px] [color:#ffefc9]">Sesterzen</span>
             </b>
+            <CoinLine className="max-w-[320px] [color:#ffefc9]" />
           </motion.div>
 
           <ol className="!m-0 grid w-full list-none gap-[8px] !p-0">

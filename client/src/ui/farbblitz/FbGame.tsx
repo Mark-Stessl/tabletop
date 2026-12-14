@@ -2,6 +2,7 @@
 // call, catching players who forgot to call, the colour picker for wild cards, game over).
 // Play / draw / pass carry game.seq; while one is in flight the controls wait for the answer.
 
+import { CoinLine } from '../MatchCoins';
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import NumberFlow from '@number-flow/react';
@@ -341,27 +342,26 @@ export function FbGame({ room, fb, error, myId, isHost, hostTab, onAction, onAga
             </motion.button>
           ) : null}
         </AnimatePresence>
+        {/* a drawn card can be played or kept: the button sits right above my hand, under the call */}
+        <AnimatePresence>
+          {myTurn && g.drawn !== null && !wild && !seven && (
+            <motion.div
+              key="keep"
+              className="mt-[10px] grid justify-items-center gap-[8px]"
+              initial={{ opacity: 0, y: 24, scale: 0.85 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={{ opacity: 0, scale: 0.9, transition: { duration: 0.18 } }}
+              transition={{ type: 'spring', stiffness: 380, damping: 26 }}
+            >
+              <span className="rounded-[999px] p-[5px_12px] text-[13px] font-[700] [color:#fff8ec] [background:rgba(22,_14,_10,_0.88)]">Gezogene Karte spielen oder …</span>
+              <button className={`fb-pill-btn pointer-events-auto !text-[20px] !p-[14px_34px] !gap-[10px] ${ACTION}`} disabled={busy} onClick={pass}>
+                <CheckIcon size={20} />
+                Behalten
+              </button>
+            </motion.div>
+          )}
+        </AnimatePresence>
       </div>
-
-      {/* a drawn card can be played or kept: keeping it is a big button beside the hand, not a pill under it */}
-      <AnimatePresence>
-        {myTurn && g.drawn !== null && !wild && !seven && (
-          <motion.div
-            key="keep"
-            className="pointer-events-none absolute z-[20] grid justify-items-center gap-[8px] [bottom:30dvh] right-[max(16px,11vw)] max-[640px]:right-[0] max-[640px]:left-[0]"
-            initial={{ opacity: 0, y: 24, scale: 0.85 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, scale: 0.9, transition: { duration: 0.18 } }}
-            transition={{ type: 'spring', stiffness: 380, damping: 26 }}
-          >
-            <span className="rounded-[999px] p-[5px_12px] text-[13px] font-[700] [color:#fff8ec] [background:rgba(22,_14,_10,_0.88)]">Gezogene Karte spielen oder …</span>
-            <button className={`fb-pill-btn pointer-events-auto !text-[20px] !p-[14px_34px] !gap-[10px] ${ACTION}`} disabled={busy} onClick={pass}>
-              <CheckIcon size={20} />
-              Behalten
-            </button>
-          </motion.div>
-        )}
-      </AnimatePresence>
 
       <div className="fb-hud__bottom absolute left-[50%] [bottom:calc(var(--safe-b)_+_14px)] [transform:translateX(-50%)] flex flex-col items-center gap-[8px] w-[min(560px,_calc(100vw_-_24px))] pointer-events-none z-[40]">
         <AnimatePresence>
@@ -518,6 +518,7 @@ export function FbGame({ room, fb, error, myId, isHost, hostTab, onAction, onAga
                   );
                 })}
               </ol>
+              <CoinLine className="!px-[16px] [color:#fff8ec]" />
               <div className="flex justify-between items-center gap-[8px] m-[0_16px]">
                 {isHost ? (
                   <button className={`btn btn--primary ${ACTION}`} onClick={onAgain}>

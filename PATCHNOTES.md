@@ -1,5 +1,14 @@
 # Patch notes
 
+- `v1.53.19` · 2026-12-14 · Alle: **Überarbeitung** · Gewonnene Münzen stehen direkt im Siegerbildschirm
+
+- `v1.53.18` · 2026-12-14 · Hoppelstumpf: **Überarbeitung** · Die Karte fliegt zu dem, der sie gezogen hat, und die Hasenwahl liegt unten in der Mitte
+
+- `v1.53.17` · 2026-12-14 · Farbblitz: **Fix** · Wer raus ist, lässt keine Hände mehr auf dem Tisch
+
+- `v1.53.16` · 2026-12-14 · Farbblitz: **Überarbeitung** · „Behalten“ sitzt jetzt direkt über deinen Karten
+
+
 - `v1.53.15` · 2026-12-14 · Alle: **Neu** · Münzen für jedes Spiel, wenn du angemeldet bist
 
 
