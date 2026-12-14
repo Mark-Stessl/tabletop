@@ -55,6 +55,19 @@ const screenMotion = {
   transition: { duration: 0.25, ease: EASE_OUT },
 };
 
+// Stepping from the desk into a room and back: the desk comes towards you and fades, the room
+// rises into place. The filter stays as before (fixed children of a screen hang on it).
+const deskMotion = {
+  initial: { opacity: 0, scale: 1.08, filter: 'blur(6px)' },
+  animate: { opacity: 1, scale: 1, filter: 'blur(0px)', transition: { duration: 0.55, ease: EASE_OUT } },
+  exit: { opacity: 0, scale: 1.12, filter: 'blur(8px)', transition: { duration: 0.34, ease: [0.55, 0, 0.8, 0.4] } },
+} as const;
+const roomMotion = {
+  initial: { opacity: 0, y: 26, scale: 0.94, filter: 'blur(6px)' },
+  animate: { opacity: 1, y: 0, scale: 1, filter: 'blur(0px)', transition: { duration: 0.6, ease: EASE_OUT } },
+  exit: { opacity: 0, scale: 0.95, filter: 'blur(5px)', transition: { duration: 0.24 } },
+} as const;
+
 /** 3D backdrops kept alive at once (each is a WebGL context): fewer on phones */
 const MAX_BACKDROPS = typeof window !== 'undefined' && window.matchMedia('(max-width: 760px)').matches ? 2 : 4;
 
@@ -143,7 +156,7 @@ export function App() {
       const next = mounted.slice(-(MAX_BACKDROPS - 1)).concat(kind);
       setMounted(next);
       setReady3d((rs) => rs.filter((k) => next.includes(k)));
-    }, 350);
+    }, 750);
     return () => clearTimeout(id);
   }, [kind, showBackdrop, mounted]);
   const board3d = mounted.includes(kind) && ready3d.includes(kind);
@@ -155,7 +168,7 @@ export function App() {
   return (
     <MotionConfig reducedMotion="user">
       <div className={`app relative min-h-[100dvh] [isolation:isolate] ${ACCENT[screen.slice(0, 2)] ?? ACCENT.me}`} data-screen={screen}>
-        <div className="backdrop fixed inset-0 z-[0] opacity-[0] [transition:opacity_400ms_var(--ease-out)] pointer-events-none data-[visible]:opacity-[1]" data-visible={showBackdrop || undefined} data-3d={board3d || undefined} aria-hidden>
+        <div className="backdrop fixed inset-0 z-[0] opacity-[0] [transition:opacity_700ms_var(--ease-out)] pointer-events-none data-[visible]:opacity-[1]" data-visible={showBackdrop || undefined} data-3d={board3d || undefined} aria-hidden>
           <div className="backdrop__board absolute [inset:-4%] [filter:blur(6px)_brightness(0.72)_saturate(0.9)] [transform:scale(1.04)]">
             {showBackdrop && <BackdropBoard kind={kind} />}
             {showBackdrop &&
@@ -192,7 +205,7 @@ export function App() {
             </motion.div>
           )}
           {screen === 'landing' && (
-            <motion.div key="landing" className="screen" {...screenMotion}>
+            <motion.div key="landing" className="screen" {...deskMotion}>
               <Landing
                 connection={r.connection}
                 pending={r.pending}
@@ -209,7 +222,7 @@ export function App() {
             </motion.div>
           )}
           {screen === 'lobby' && r.room && r.state && (
-            <motion.div key="lobby" className="screen" {...screenMotion}>
+            <motion.div key="lobby" className="screen" {...roomMotion}>
               <Lobby
                 room={r.room}
                 state={r.state}
@@ -247,7 +260,7 @@ export function App() {
             </motion.div>
           )}
           {screen === 'sgLobby' && r.room && r.sg && (
-            <motion.div key="sg-lobby" className="screen" {...screenMotion}>
+            <motion.div key="sg-lobby" className="screen" {...roomMotion}>
               <SgLobby
                 room={r.room}
                 seats={r.sg.seats}
@@ -282,7 +295,7 @@ export function App() {
             </motion.div>
           )}
           {screen === 'fbLobby' && r.room && r.fb && (
-            <motion.div key="fb-lobby" className="screen" {...screenMotion}>
+            <motion.div key="fb-lobby" className="screen" {...roomMotion}>
               <FbLobby
                 room={r.room}
                 seats={r.fb.seats}
@@ -314,7 +327,7 @@ export function App() {
             </motion.div>
           )}
           {screen === 'hpLobby' && r.room && r.hp && (
-            <motion.div key="hp-lobby" className="screen" {...screenMotion}>
+            <motion.div key="hp-lobby" className="screen" {...roomMotion}>
               <HpLobby
                 room={r.room}
                 seats={r.hp.seats}
@@ -345,9 +358,14 @@ export function App() {
               />
             </motion.div>
           )}
-          {screen === 'pecunia' && r.room && r.pn && <PecuniaScreen room={r.room} seats={r.pn.seats} game={r.pn.game} myId={r.playerId} host={r.isHost} hostTab={r.hostTab} onAdd={r.addBot} onRemove={r.removePlayer} onStart={r.start} onAction={r.pnAction} onLeave={leave} />}
+          {screen === 'pecunia' && r.room && r.pn && (
+            // no blur here: the table itself lives inside, and a lasting filter would move its fixed parts
+            <motion.div key="pecunia" initial={{ opacity: 0, y: 26, scale: 0.94 }} animate={{ opacity: 1, y: 0, scale: 1, transition: roomMotion.animate.transition }} exit={roomMotion.exit}>
+              <PecuniaScreen room={r.room} seats={r.pn.seats} game={r.pn.game} myId={r.playerId} host={r.isHost} hostTab={r.hostTab} onAdd={r.addBot} onRemove={r.removePlayer} onStart={r.start} onAction={r.pnAction} onLeave={leave} />
+            </motion.div>
+          )}
           {screen === 'orLobby' && r.room && r.or && (
-            <motion.div key="or-lobby" className="screen screen--or" {...screenMotion}>
+            <motion.div key="or-lobby" className="screen screen--or" {...roomMotion}>
               <OrLobby
                 room={r.room}
                 seats={r.or.seats}
