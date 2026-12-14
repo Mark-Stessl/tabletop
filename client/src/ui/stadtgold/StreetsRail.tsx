@@ -3,7 +3,7 @@
 // opens the space's card; H (or the button below) opens the whole hand. It can be folded away to a
 // small pill, and stays folded / open across reloads.
 
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { stadtgold } from '@tabletop/shared';
 import { play } from '../../audio/sound';
@@ -35,6 +35,23 @@ export function StreetsRail({ ctx, selected = null, onFold }: { ctx: SgCtx; sele
     }
   };
   const { game, board, myId, lang } = ctx;
+  // tell the property card where the drawer ends, so it can stand right on it
+  const rail = useRef<HTMLElement>(null);
+  useEffect(() => {
+    const el = rail.current;
+    const game = el?.closest<HTMLElement>('.sg-game');
+    if (!el || !game) return;
+    const measure = () => {
+      // layout values, not the painted box: a running animation must not shift the card
+      const bottom = parseFloat(getComputedStyle(el).bottom) || 0;
+      game.style.setProperty('--sg-rail-top', `${Math.round(bottom + el.offsetHeight)}px`);
+      game.style.setProperty('--sg-rail-w', `${el.offsetWidth}px`);
+    };
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    return () => ro.disconnect();
+  });
   if (!myId) return null;
   const owned = stadtgold.ownedSpaces(game, myId);
   const groups = groupOrder(board)
@@ -55,6 +72,7 @@ export function StreetsRail({ ctx, selected = null, onFold }: { ctx: SgCtx; sele
   const rise = { type: 'spring', stiffness: 420, damping: 34 } as const;
   return (
     <motion.aside
+      ref={rail}
       className="sg-rail min-[641px]:![bottom:calc(var(--safe-b)_+_100px)]"
       data-open={open || undefined}
       aria-label="Meine Straßen"
