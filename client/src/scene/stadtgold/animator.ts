@@ -844,6 +844,7 @@ export class SgAnimator {
             if (!v || v.space < 0 || e.reason === 'jail') return t;
             const { passed } = routeOf(v.space, e);
             const ms = PATH_PREVIEW_MS * this.speed;
+            play('sgGo', { delay: ms / 1000 });
             this.pathMarks = { player: e.player, from: v.space, spaces: [...passed, e.to], start: t + ms, ms: (passed.length + 1) * 320 * this.speed };
             return t + ms;
           });
@@ -872,11 +873,12 @@ export class SgAnimator {
           props((p) => (p.owners[e.space] = e.player));
           react(e.player, 'excited');
           // the sold sign drops in: a bright fanfare
-          fx((t) => {
-            play('build', { note: 1, delay: 0.3 });
-            play('coins', { strength: 1, delay: 0.35 });
-            return t;
-          });
+          if (e.type === 'bought')
+            fx((t) => {
+              play('build', { note: 1, delay: 0.3 });
+              play('coins', { strength: 1, delay: 0.35 });
+              return t;
+            });
           break;
         case 'propertyTransferred':
           props((p) => (p.owners[e.space] = e.to));

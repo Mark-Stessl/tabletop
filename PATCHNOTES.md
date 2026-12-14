@@ -1,5 +1,14 @@
 # Patch notes
 
+- `v1.54.26` · 2026-12-14 · Stadtgold: 🔴 **Fix** · „Hand schließen & würfeln“ sitzt rechts in der Karte
+
+- `v1.54.25` · 2026-12-14 · Stadtgold: 🔴 **Fix** · Auf dem Gewinn-Bildschirm ist die Figur mit ihrem Sockel ganz zu sehen
+
+- `v1.54.24` · 2026-12-14 · Stadtgold: 🟢 **Neu** · Eigene Klänge für Loslaufen, Versteigerung, Gebot, Zuschlag und Pleite
+
+- `v1.54.23` · 2026-12-14 · Stadtgold: 🟡 **Überarbeitung** · Versteigerung als kleines Auktionshaus: Bieterkellen schnellen hoch, Münz-Knöpfe zum Überbieten, „Zum Ersten … zum Zweiten …“ und ein „Verkauft!“-Stempel
+
+
 - `v1.54.22` · 2026-12-14 · Stadtgold: 🔴 **Fix** · „Hand schließen & würfeln“ steht in der Mitte der Karte
 
 - `v1.54.21` · 2026-12-14 · Stadtgold: 🔴 **Fix** · Das Hypothek-Schild verdeckt im Angebot nicht mehr den Straßennamen
