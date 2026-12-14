@@ -1,5 +1,8 @@
 # Patch notes
 
+- `v1.53.6` · 2026-12-14 · Mensch: **Fix** · Der Würfel wird nach dem Liegenbleiben nicht mehr angestupst, und der Bot-Knopf sitzt am nächsten freien Platz
+
+
 - `v1.53.5` · 2026-12-14 · Alle: **Fix** · Der Würfel dreht sich nach dem Wurf nicht mehr von selbst auf eine andere Zahl
 
 

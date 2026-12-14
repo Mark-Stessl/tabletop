@@ -107,6 +107,17 @@ const UP = new THREE.Vector3(0, 1, 0);
  * into. Needs loadPhysics() to have resolved.
  */
 export function simulateThrow(rel: ReleaseState, obstacles: THREE.Vector3[] = []): SimResult {
+  // a die that stops leaning gets tipped over, which looks like it turns again on its own: throw it
+  // with a slightly different spin until it lands flat by itself
+  let sim = simulateOnce(rel, obstacles);
+  for (let i = 1; i <= 8 && sim.nudges; i++) {
+    const w = rel.w.clone().add(new THREE.Vector3(Math.sin(i * 2.1), Math.sin(i * 3.7), Math.sin(i * 5.3)).multiplyScalar(1.5));
+    sim = simulateOnce({ ...rel, w }, obstacles);
+  }
+  return { frames: sim.frames, restQuat: sim.restQuat };
+}
+
+function simulateOnce(rel: ReleaseState, obstacles: THREE.Vector3[]): SimResult & { nudges: number } {
   if (!ready) throw new Error('physics not loaded');
   const { R, world, die } = ready;
 
@@ -180,5 +191,5 @@ export function simulateThrow(rel: ReleaseState, obstacles: THREE.Vector3[] = []
 
   const n = frames.length;
   const restQuat = new THREE.Quaternion(frames[n - 4], frames[n - 3], frames[n - 2], frames[n - 1]).normalize();
-  return { frames, restQuat };
+  return { frames, restQuat, nudges };
 }

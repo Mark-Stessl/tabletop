@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState, type Ref } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { toast } from 'sonner';
-import { COLORS, MIN_PLAYERS, boardColors, type BoardSize, type Color, type GameState, type Player, type RoomInfo } from '@tabletop/shared';
+import { COLORS, MIN_PLAYERS, seatOrder, type BoardSize, type Color, type GameState, type Player, type RoomInfo } from '@tabletop/shared';
 import { roomLink } from '../net/session';
 import { play } from '../audio/sound';
 import { BotIcon, CheckIcon, COLOR_NAME, copyText, CrownIcon, DoorIcon, EASE_OUT, HostChip, LinkIcon, pc, PlusIcon, XIcon } from './common';
@@ -27,10 +27,9 @@ export function Lobby({ room, state, playerId, isHost, hostTab, onAddBot, onBoar
   const canStart = isHost && count >= MIN_PLAYERS;
   // the server picks the colour, so offer "add bot" only on the next free seat
   const board = state.board ?? 4;
-  const colors = boardColors(board);
-  // shown with the classic four first, so switching boards only adds or takes away at the end
-  const seats: readonly Color[] = board === 6 ? [...COLORS, 'orange', 'purple'] : COLORS;
-  const firstEmpty = colors.find((c) => !state.players.some((p) => p.color === c));
+  // the classic four first, so switching boards only adds or takes away at the end
+  const seats = seatOrder(board);
+  const firstEmpty = seats.find((c) => !state.players.some((p) => p.color === c));
   const host = state.players.find((p) => p.id === room.hostId);
 
   // soft pop whenever someone (or a bot) takes a seat — not for the seats already there on entry

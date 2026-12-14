@@ -3,6 +3,7 @@
 import { applyMove, applyRoll, chooseBotMove, createGame, legalMoves, piecesOf, withOpening } from '../mensch/rules';
 import {
   boardColors,
+  seatOrder,
   DIE_FACE_NORMALS,
   POSE_SIZE,
   THROW_FPS,
@@ -477,7 +478,7 @@ export class MenschModule implements GameModule<MenschRoom> {
 
   private freeColor(room: MenschRoom): Color | undefined {
     const used = new Set(room.state.players.map((p) => p.color));
-    return boardColors(room.state.board).find((c) => !used.has(c));
+    return seatOrder(room.state.board).find((c) => !used.has(c));
   }
 
   private requireLobby(room: MenschRoom): void {
