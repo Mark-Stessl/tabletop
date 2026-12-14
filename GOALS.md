@@ -15,9 +15,8 @@ Finished work, what we learned and which mistakes we fixed: [DONE.md](DONE.md). 
 
 - [ ] Phone performance: lighter models for phones (Blender preview first). Heaviest meshes: Hoppelstumpf `hp_tops` 133k triangles (stump tops), Stadtgold city mesh ~518k triangles; both are drawn again into the shadow map
 
-## Accounts (next)
+## Accounts
 
-- [ ] Google sign-in is built: switch it on once (steps in supabase/README.md), then sign in, rename, sign out and delete on the deployed site (Mark)
 - [ ] Everything stored for an account is safe: row level security on every table, nothing secret in the client, the database never trusts what the browser claims
 - [ ] Sign-in links and tokens work only once; a session ends for good on sign-out (and on password reset, should passwords ever be added)
 
