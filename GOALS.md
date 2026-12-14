@@ -50,4 +50,5 @@ Finished work, what we learned and which mistakes we fixed: [DONE.md](DONE.md). 
 - [ ] Exploding Kittens
 - [ ] Risiko
 - [ ] Malefiz
-- [ ] Lambs and Tigers: a volleyball game in first person
+- [ ] Lambs and Tigers (board game)
+- [ ] Volleyball in first person
