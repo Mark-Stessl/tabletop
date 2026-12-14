@@ -83,6 +83,13 @@ const TABLES = {
   bach: tableOf(bach, bach.ground, 0.475, 0.452, [0.45, 0.45]),
 };
 const T = () => TABLES[hpMap()];
+/** on the stream map the lane bends inward round the mill house and its wheel (at about 155°) */
+function laneRadius(a: number, r: number): number {
+  if (hpMap() !== 'bach') return r;
+  const deg = ((a * 180) / Math.PI + 360) % 360;
+  const near = THREE.MathUtils.smoothstep(deg, 132, 144) * (1 - THREE.MathUtils.smoothstep(deg, 168, 182));
+  return THREE.MathUtils.lerp(r, 0.375, near);
+}
 /** the way a rabbit hops from `from` to `to` along the trail, starting where it stands */
 function trailPath(from: number, to: number, start: THREE.Vector3): THREE.Vector3[] {
   const pts = [start.clone()];
@@ -97,10 +104,10 @@ function trailPath(from: number, to: number, start: THREE.Vector3): THREE.Vector
     const a0 = Math.atan2(start.z, start.x);
     const a1 = Math.atan2(end.z, end.x);
     const da = Math.atan2(Math.sin(a1 - a0), Math.cos(a1 - a0));
-    const r = wayR;
-    const n = Math.ceil((Math.abs(da) * r) / 0.03);
+    const n = Math.ceil((Math.abs(da) * wayR) / 0.03);
     for (let i = 0; i <= n; i++) {
       const a = a0 + (da * i) / n;
+      const r = laneRadius(a, wayR);
       pts.push(new THREE.Vector3(Math.cos(a) * r, start.y, Math.sin(a) * r));
     }
     pts.push(end.clone());

@@ -1,5 +1,8 @@
 # Patch notes
 
+- `v1.53.2` · 2026-12-14 · Hoppelstumpf: **Fix** · Beim Bachlauf hüpfen die Hasen um die Mühle herum, und die Karte „Karotte dreht!“ ist aufgeräumter
+
+
 - `v1.53.1` · 2026-12-14 · Hoppelstumpf: **Fix** · Beim Bachlauf fehlte das Wasser, und die Karotte war viel zu dunkel
 
 
