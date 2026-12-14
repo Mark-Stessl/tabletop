@@ -1,6 +1,6 @@
 import { cityLife } from './viennaLife';
 import { buildCorners } from './viennaCorners';
-import { LOT_DEPTH, CITY_SCALE, CORE_EDGE, END_WIDTH, INSET, CORNER_PAD } from './cityView';
+import { LOT_DEPTH, CITY_SCALE, CORE_EDGE, END_WIDTH, INSET, CORNER_PAD, SHOULDER, END_STRIP, END_CENTER, END_HOUSE, isEndLot as isEnd } from './cityView';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import * as T from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
@@ -1272,7 +1272,6 @@ export function makeVienna(spaces, lang = 'de') {
             box(.414, .512, -1, .694, .186, .055, wood);
         }
     }
-    const isEnd = i => i % 10 === 1 || i % 10 === 9;
     function site(i) {
         const yel = 0xffb217, metal = 0x516374, wood = 0xb77a44, brick = 0xc04f2c;
         const z = -4.198;
@@ -1643,8 +1642,8 @@ export function makeVienna(spaces, lang = 'de') {
         const band = INSET - CORE_EDGE;
         // The second lots meet at right angles. Give them a square inner
         // boundary and reserve the intervening strip for the end houses.
-        const shoulder = 3 * SPACE_W + .93;
-        const short = INSET - END_WIDTH - shoulder;
+        const shoulder = SHOULDER;
+        const short = END_STRIP;
         const nearEnd = j === 2 || j === 8;
         const offset = (CORNER + depth) / 2;
         const tile = spaceRect(i);
@@ -1652,8 +1651,8 @@ export function makeVienna(spaces, lang = 'de') {
         const end = isEnd(i);
         const scale = !j ? END_WIDTH / depth : end ? (short - .055) / 2.11
             : nearEnd ? 1.84 / SPACE_W : band / depth;
-        const x = j ? along : CORNER_PAD + offset * scale;
-        const center = end ? shoulder + short / 2 : nearEnd ? (shoulder + INSET) / 2 : CORE_EDGE + band / 2;
+        const x = !j ? CORNER_PAD + offset * scale : end ? Math.sign(along) * END_HOUSE : along;
+        const center = end ? END_CENTER : nearEnd ? (shoulder + INSET) / 2 : CORE_EDGE + band / 2;
         const z = !j ? x : end ? center + 4.217 * scale : center + offset * scale;
         g.userData.spaceIndex = i;
         if (end) {
@@ -1669,22 +1668,23 @@ export function makeVienna(spaces, lang = 'de') {
         if (!j) {
             // A continuous garden fills the two paths around each pad.
             begin('Eckgarten', 0, 0, a);
-            const inner = shoulder, path = INSET - END_WIDTH - inner;
-            const c = inner + path / 2;
+            const c = END_CENTER;
             box((INSET + CORE_EDGE) / 2, -.032, (INSET + CORE_EDGE) / 2, band, .047, band, grass, false);
             for (const axis of [-1, 1]) {
                 const mid = (CORE_EDGE + shoulder) / 2, pos = (CORE_EDGE + 2.5 * SPACE_W) / 2;
                 box(axis > 0 ? mid : pos, -.031, axis > 0 ? pos : mid, axis > 0 ? shoulder - CORE_EDGE : CORE_EDGE - 2.5 * SPACE_W,
                     .046, axis > 0 ? CORE_EDGE - 2.5 * SPACE_W : shoulder - CORE_EDGE, grass, false);
             }
-            tree(c, c, .86);
-            for (const side of [-1, 1]) {
-                for (let k = 0; k < 6; k++) {
-                    const d = INSET - .16 - k * .304;
-                    box(side > 0 ? c : d, .014, side > 0 ? d : c, path * .41, .034, path * .41, cream, false);
-                }
-                const d = INSET - .174, row = shoulder + short / 2;
-                borderBed(side > 0 ? d : row, side > 0 ? row : d, side > 0 ? .29 : .857, side > 0 ? .857 : .29, 4);
+            // A paved corner supports the two player signs. The narrow
+            // planting strips finish the edge beside each town house.
+            box(c, .002, c, short, .036, short, pavement, false);
+            for (const axis of [-1, 1]) {
+                const d = shoulder + .296;
+                borderBed(axis > 0 ? d : c, axis > 0 ? c : d, axis > 0 ? .47 : .86, axis > 0 ? .86 : .47, 4);
+                const length = END_WIDTH - .14;
+                const m = (CORE_EDGE + shoulder) / 2;
+                borderBed(axis > 0 ? m : CORNER_PAD, axis > 0 ? CORNER_PAD : m,
+                    axis > 0 ? .28 : length, axis > 0 ? length : .28, 6);
             }
             finish();
         } else if (!end) {

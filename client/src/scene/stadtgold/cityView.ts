@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from 'react';
-import { DECK_SPOTS, INNER_HALF } from './geometry';
+import { DECK_SPOTS, INNER_HALF, SPACE_W } from './geometry';
 
 const key = 'stadtgold.city';
 const observers = new Set<() => void>();
@@ -28,7 +28,14 @@ export const INSET = INNER_HALF - 0.025;
 export const CORE_EDGE = 8.12;
 export const END_WIDTH = 1.86;
 export const CITY_SCALE = CORE_EDGE / INNER_HALF;
-export const CORNER_PAD = INSET - END_WIDTH / 2;
+// Keep the cards in the inner square and the two perpendicular shopfronts
+// in separate strips between that square and their respective colour bars.
+export const SHOULDER = 3 * SPACE_W + .93;
+export const CORNER_PAD = SHOULDER + END_WIDTH / 2;
+export const END_STRIP = INSET - SHOULDER - END_WIDTH;
+export const END_CENTER = INSET - END_STRIP / 2;
+export const END_HOUSE = SHOULDER + END_WIDTH - .64;
+export const isEndLot = (index: number) => index % 10 === 1 || index % 10 === 9;
 const corner = CORNER_PAD;
 const viennaDecks = {
   chance: { ...DECK_SPOTS.chance, x: corner, z: corner, yaw: 0 },
