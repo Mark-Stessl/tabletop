@@ -1533,8 +1533,8 @@ function Content({ game, events, eventsSeq, myId, playable, onPlay, onDraw, canD
   // ---- a swap of hands: my old cards stay in my fan until each one sets off ----
   const [seen, setSeen] = useState({ seq: eventsSeq, hand: game.hand, before: game.hand });
   if (seen.seq !== eventsSeq || seen.hand !== game.hand) setSeen({ seq: eventsSeq, hand: game.hand, before: seen.seq !== eventsSeq ? seen.hand : seen.before });
-  /** how many of the old cards have left */
-  const [gave, setGave] = useState({ seq: -1, n: 0 });
+  /** kept apart from the events: another message (a call, a catch) may well arrive mid-swap */
+  const [trade, setTrade] = useState<{ seq: number; cards: Card[]; left: number }>({ seq: -1, cards: [], left: 0 });
   const toGive = useMemo(() => {
     const trades = events.some((e) => (e.type === 'rotated' ? e.players.includes(myId ?? '') : e.type === 'swapped' && (e.a === myId || e.b === myId)));
     if (!trades) return [];
@@ -1542,9 +1542,9 @@ function Content({ game, events, eventsSeq, myId, playable, onPlay, onDraw, canD
     const down = new Set(events.flatMap((e) => (e.type === 'played' ? [e.card.id] : e.type === 'discardedAll' ? e.cards.map((c) => c.id) : [])));
     return seen.before.filter((c) => !down.has(c.id)).sort(handOrder);
   }, [events, myId, seen.before]);
-  const left = gave.seq === eventsSeq ? gave.n : 0;
-  const giving = left < toGive.length;
-  const shownHand = giving ? toGive.slice(left) : game.hand;
+  if (toGive.length && trade.seq !== eventsSeq && seen.seq === eventsSeq && seen.hand === game.hand) setTrade({ seq: eventsSeq, cards: toGive, left: 0 });
+  const giving = trade.left < trade.cards.length;
+  const shownHand = giving ? trade.cards.slice(trade.left) : game.hand;
 
   // replay what just happened, slowly and in order
   useEffect(() => {
@@ -1671,7 +1671,7 @@ function Content({ game, events, eventsSeq, myId, playable, onPlay, onDraw, canD
             const inc = bId === myId ? (game.hand[k] ?? null) : null;
             add.push({ card: out ?? inc, from: from.pos.clone(), fromQ: from.quat.clone(), source: out ? liveSlot(out.id) : undefined, to: to.pos.clone(), toQ: to.quat.clone(), target: inc ? liveSlot(inc.id) : undefined, start, dur });
             if (inc) land.set(inc.id, start + dur);
-            if (out) later(start, () => setGave({ seq: eventsSeq, n: k + 1 }));
+            if (out) later(start, () => setTrade((s) => (s.seq === eventsSeq ? { ...s, left: Math.max(s.left, k + 1) } : s)));
             if (a !== myId) later(start, () => bump(a, 1));
             if (bId !== myId) later(start + dur, () => bump(bId, -1));
             if (k % 3 === 0) play('deal', { delay: (start - nowMs()) / 1000, volume: 0.6 });

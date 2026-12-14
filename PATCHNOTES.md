@@ -1,5 +1,8 @@
 # Patch notes
 
+- `v1.53.29` · 2026-12-14 · Farbblitz: **Fix** · Beim Tausch mit der Sieben bleiben deine Karten in der Hand, bis sie weitergegeben werden, auch wenn gerade jemand etwas ruft
+
+
 - `v1.53.28` · 2026-12-14 · Farbblitz: **Überarbeitung** · Beim Tausch fliegen die Karten direkt aus deiner Hand weiter, und danach kommen die neuen
 
 
