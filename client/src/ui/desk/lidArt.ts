@@ -218,3 +218,24 @@ ${logo('ORAKEL', 62, 28, 21, '#ffe9a8', '#2a1458', '#0d0620', 1)}
 <g transform="translate(96 66) rotate(14)"><path d="M-21-6h42l-5 6 5 6h-42l5-6Z" fill="#c8553d" stroke="#5a1a0e" stroke-width="1"/><text y="3" text-anchor="middle" font-family="${SERIF}" font-size="8.500" font-weight="800" letter-spacing=".6" fill="#fff3d6">NEU</text></g>
 ${badge(30, 148, '3–6', '#2a1458', 1.05)}${frame('#e2b86a', 124, 176, 0.62)}</svg>`;
 }
+
+/** Pecunia non olet: the tavern wall, a marble latrine bench with three Romans in laurels and stacks of coins */
+export function pecuniaLid(): string {
+  const id = 'pl';
+  const guest = (x: number, toga: string) =>
+    `<g transform="translate(${x} 150)"><path d="M-30 34C-30 4-16-6 0-6S30 4 30 34Z" fill="${toga}" stroke="rgba(0,0,0,.35)"/><path d="M-20 -2L8 34H-8L-27 8Z" fill="#fff" opacity=".22"/><circle cy="-26" r="19" fill="#efd3ae" stroke="rgba(0,0,0,.35)"/><path d="M-19-27C-21-44-9-51 0-51S21-44 19-27C13-36 6-32 0-40C-7-32-13-36-19-27Z" fill="#6b4a2a"/><g fill="#e8b43a" stroke="#8a6412" stroke-width=".6">${[-1, 1]
+      .map((s) => [0, 1, 2, 3].map((i) => `<ellipse cx="${s * (20 - i * 4.4)}" cy="${-30 - i * 5.4}" rx="6" ry="2.6" transform="rotate(${s * (68 - i * 17)} ${s * (20 - i * 4.4)} ${-30 - i * 5.4})"/>`).join(''))
+      .join('')}</g><circle cx="-6" cy="-24" r="2" fill="#3a170c"/><circle cx="6" cy="-24" r="2" fill="#3a170c"/><path d="M-6-15Q0-11 6-15" fill="none" stroke="#3a170c" stroke-width="1.6" stroke-linecap="round"/></g>`;
+  const coins = (x: number, n: number) =>
+    Array.from({ length: n }, (_, i) => `<ellipse cx="${x}" cy="${226 - i * 6}" rx="17" ry="6" fill="#f2c24e" stroke="#8a6412" stroke-width="1.4"/>`).join('');
+  const hole = (x: number) => `<ellipse cx="${x}" cy="189" rx="24" ry="6" fill="#3a2414"/><path d="M${x - 4} 194h8v18a4 4 0 0 1-8 0Z" fill="#3a2414"/>`;
+  return `<svg viewBox="0 0 340 242" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs><linearGradient id="${id}w" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e2ad72"/><stop offset="1" stop-color="#c7804c"/></linearGradient></defs>
+<rect width="340" height="242" fill="url(#${id}w)"/><rect width="340" height="78" fill="#8c2a1b"/><rect y="78" width="340" height="5" fill="#f2be76"/><rect y="188" width="340" height="54" fill="#922f20"/><rect y="183" width="340" height="5" fill="#f2be76"/>
+${[26, 306].map((x) => `<rect x="${x}" width="9" height="242" fill="#7a2015"/><rect x="${x + 3}" width="2" height="242" fill="#f1c474"/>`).join('')}
+${guest(100, '#2f6fb8')}${guest(170, '#f4ecd8')}${guest(240, '#4f7f3a')}
+<rect x="46" y="182" width="248" height="16" rx="3" fill="#f8f2e4" stroke="rgba(0,0,0,.35)"/><rect x="54" y="198" width="232" height="26" fill="#d8ccb0" stroke="rgba(0,0,0,.3)"/>
+${hole(100)}${hole(170)}${hole(240)}${coins(62, 5)}${coins(282, 3)}
+<g transform="translate(170 40)">${logo('PECUNIA', 0, 8, 40, '#ffefc9', '#5a150c', '#2c0a05', 4)}</g>
+<text x="170" y="70" text-anchor="middle" font-family="${SERIF}" font-size="13" font-weight="700" letter-spacing="6" fill="#f2be76">NON OLET</text>
+${badge(300, 126, '2–6', '#8c2a1b', 1.2)}${frame('#f2be76')}</svg>`;
+}

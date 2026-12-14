@@ -1,6 +1,7 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { App } from './App';
+import { installKeyPress } from './ui/keyPress';
 import './ui/tailwind.css';
 import './ui/components.css';
 import './ui/styles.css';
@@ -19,6 +20,7 @@ window.addEventListener('vite:preloadError', (e) => {
   location.reload();
 });
 
+installKeyPress();
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <App />

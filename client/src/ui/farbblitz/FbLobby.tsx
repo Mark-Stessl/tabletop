@@ -132,7 +132,7 @@ export function FbLobby({ room, seats, mode, onMode, playerId, isHost, hostTab, 
         </div>
 
         {/* the rules: the host picks, everybody sees */}
-        <div className="grid [grid-template-columns:1fr_1fr] gap-[14px] w-full max-[600px]:[grid-template-columns:1fr] max-[600px]:gap-[12px]" role="radiogroup" aria-label="Spielmodus">
+        <div className="grid [grid-template-columns:1fr_1fr] gap-[14px] w-full mt-[16px] max-[600px]:[grid-template-columns:1fr] max-[600px]:gap-[12px]" role="radiogroup" aria-label="Spielmodus">
           {MODES.map((m) => (
             <button
               key={m.id}

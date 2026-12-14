@@ -1,5 +1,15 @@
 # Patch notes
 
+## `v1.51.0` · 2026-12-14 · Pecunia: Pecunia non olet ist da
+
+- **Neu** · Sechstes Spiel: Pecunia non olet für 2–6 Spieler, mit Lobby, Regelbuch und Bots
+- **Neu** · Karten werden vom Tisch ausgeteilt, gespielt und gemischt; gestaffelter Siegerbildschirm
+- **Neu** · Alle einzeln stehenden Knöpfe sinken beim Drücken ein und klicken
+- **Überarbeitung** · „Von oben“ in Hoppelstumpf sitzt in einer Baumkrone, bei Mensch in Nussholz
+- **Überarbeitung** · Stadtgold: Bots gehen weich aus der Figurenwahl, neues X im Namensschild
+- **Fix** · „Verlassen“ und „Von oben“ verlieren beim Drüberfahren ihre Schrift nicht mehr
+
+
 ## `v1.50.0` · 2026-12-13 · Orakel: Messing und Sterne
 
 - **Überarbeitung** · Knöpfe, Tafeln, Lobby und Regelbuch mit doppeltem Goldrand; Punktestand mit Runde, Geber und Regeln in einer Tafel

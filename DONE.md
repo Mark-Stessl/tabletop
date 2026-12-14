@@ -21,10 +21,15 @@ which mistakes happened, why, and how they were fixed. Open work stays in GOALS.
 
 **Hoppelstumpf**: rabbit race up a tree stump, cartoon and realistic look switchable in the lobby; your turn waits for the rabbit.
 
+**Pecunia non olet** (v1.51): red and beige tavern-wall lobby and in-game UI, all Tailwind, two players face to face, smaller images, tried with 6 players; cards dealt and played with flights and flips, shuffling, a staged victory screen; approved by Mark.
+
+**Buttons everywhere**: every button that stands on its own sinks and clicks (`ui/keyPress.ts`); "Von oben" has its own pressed look per game (Hoppelstumpf: a tree crown, Mensch: walnut with pegs).
+
 **Stadtgold**
 - Full rules (buy, build, rent, trade, auction, mortgage, cards, jail) with bots.
 - 3D city board from Blender with Vienna streets and the stations Westbahnhof, Hütteldorf, Handelskai, Wien Hauptbahnhof.
 - Every street its own Austrian building (café, Gemeindebau, opera, Dom …), towers with modelled facades, tiled roofs, plaster grain, café tables and parasols on the pavement.
+- Figures no longer sink into the board while moving (checked in the game).
 - Walking figures with a follow camera, shared dice tray, art-deco cards, deeds, banker's tray, the camera glides to the card deck on Zufall / Gemeinschaft.
 - Phone layout: compact player strip, bottom sheets for hand and streets, camera can't leave the house.
 - Board export in about 10 seconds (was 25 minutes).
@@ -71,5 +76,7 @@ which mistakes happened, why, and how they were fixed. Open work stays in GOALS.
 | New button and scrollbar looks only on some screens | the change was made where it was noticed | change every instance of an element |
 | Hoppelstumpf turn plate covered rabbits; far rabbits slow and floaty | camera and hop timing were not checked for the far side | camera view offset, flat leaps and a burrow for far seats |
 | Orakel: the first bidder couldn't bid 0 | the old "may not add up" rule disabled one bid | replaced by Mark's rule: only the last bidder has a minimum, everyone else may bid 0 (tested) |
+| Hoppelstumpf leaf crown showed as a tiny bush in the corner | `.leave-btn svg` fixes every icon at 18px and beat the utilities | `!` on the crown's size; check for element selectors before adding an svg to a button |
+| "Von oben" turned white on hover | the red hover ground was deleted together with the armed one | hover rules restored |
 | Orakel phone strip showed the wrong numbers | a `:first-of-type` selector hit the wrong span | own classes `.or-score__bid` / `.or-score__of` |
 | A docs edit failed halfway | the file had CRLF line endings, the edit assumed LF | edit scripts normalise line endings and write them back the same way |

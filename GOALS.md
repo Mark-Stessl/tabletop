@@ -1,7 +1,9 @@
 # Goals
 
 What Tabletop is for, what is done, what is next, what is broken. Keep it current: move finished things to DONE.md and
-add new ones with every patch. Bigger work (an overhaul, a new look) gets its own section here, split into points.
+add new ones with every patch.
+A new game goes into the README game table (`scripts/readme.mjs`) and gets its own section here; whatever is
+not right yet is added as an open point, and finished points and game ideas are removed. Bigger work (an overhaul, a new look) gets its own section here, split into points.
 `node scripts/goals.mjs <game>` lists the open goals a change may have finished; `patchlog.mjs` runs it by itself. Changes: [PATCHNOTES.md](PATCHNOTES.md).
 
 **The goal:** board and card games in 3D that friends play together online in the browser, each in its own
@@ -20,17 +22,18 @@ Finished work, what we learned and which mistakes we fixed: [DONE.md](DONE.md). 
 
 ## To fix
 
-- [ ] Stadtgold: figures sinking into the board while moving (snake raised a little): check in the game (Mark)
 - [ ] Download size of `board.glb` (2.2 MB, Draco) grew with the detail; keep an eye on load time on mobile
+
+## Pecunia non olet
+
+- [ ] Own name before publishing (a bought card game has the same name)
 
 ## Ideas
 
 - [ ] Hoppelstumpf: new maps
-- [ ] Farbblitz: figures on phones once they are checked on a real old phone (Mark: check `?figures=on` on the old phone first)
 
 ## New game ideas
 
-- [ ] Pecunia non olet
 - [ ] Snake
 - [ ] Reise nach Jerusalem
 - [ ] Das Spiel des Lebens

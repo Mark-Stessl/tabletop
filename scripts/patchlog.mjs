@@ -7,7 +7,7 @@
 // Every line starts with its type: fix (a bug fix), neu / new (something new) or redesign /
 // überarbeitet (an overhaul of something that was there); it is written as **Fix**, **Neu** or
 // **Überarbeitung**.
-// <game>: Stadtgold, Mensch, Farbblitz, Hoppelstumpf or Alle. Small patches become one line under
+// <game>: Stadtgold, Mensch, Farbblitz, Hoppelstumpf, Orakel, Pecunia or Alle. Small patches become one line under
 // today's date; big ones get their own titled block with a bullet per change. The version number
 // counts up by itself: a big patch raises the minor number (1.4 -> 1.5), a small one the patch (1.4.2 -> 1.4.3).
 
@@ -57,4 +57,6 @@ const entry =
 
 writeFileSync(FILE, HEAD + entry + body.replace(/^\n?/, '\n'));
 console.log(`PATCHNOTES.md: ${kind} ${v}`);
+// the first note of a new game takes its "(not released yet)" out of the README
+execFileSync(process.execPath, [join(dirname(FILE), 'scripts', 'readme.mjs')], { stdio: 'inherit' });
 execFileSync(process.execPath, [join(dirname(FILE), 'scripts', 'goals.mjs'), game], { stdio: 'inherit' });

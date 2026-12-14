@@ -7,13 +7,14 @@ import type { Color, DiceThrow, GameEvent, GameState } from './mensch/types';
 import type * as SG from './stadtgold';
 import type * as FB from './farbblitz';
 import type * as HP from './hoppel';
+import type * as PN from './pecunia';
 import type * as OR from './orakel';
 
 export const DEFAULT_SERVER_PORT = 8787;
 export const MAX_PLAYERS = 4;
 export const MIN_PLAYERS = 2;
 
-export type GameId = 'mensch' | 'stadtgold' | 'farbblitz' | 'hoppel' | 'orakel';
+export type GameId = 'mensch' | 'stadtgold' | 'farbblitz' | 'hoppel' | 'orakel' | 'pecunia';
 
 /** Orakel seats: 3–6 players, each with a sky sign (unique in the room; seat.color holds it). */
 /** Orakel seats: the twelve signs of the zodiac */
@@ -102,6 +103,7 @@ export type ClientMessage =
   | { t: 'hpAction'; action: HP.Action }
   // ---- Orakel ----
   /** trump / bid / play carry the view's seq */
+  | { t: 'pnAction'; action: PN.Action }
   | { t: 'orAction'; action: OR.Action }
   /** lobby only: pick a free sky sign */
   | { t: 'orSign'; sign: OrSign }
@@ -129,6 +131,7 @@ export type ServerMessage =
   /** Hoppelstumpf: full snapshot after every change. `game` is null in the lobby. */
   | { t: 'hpState'; room: RoomInfo; seats: HpSeat[]; game: HP.View | null; events: HP.GameEvent[] }
   /** Orakel: full snapshot for this player (own hand only) after every change. `game` is null in the lobby. */
+  | { t: 'pnState'; room: RoomInfo; seats: FbSeat[]; game: PN.View | null }
   | { t: 'orState'; room: RoomInfo; seats: OrSeat[]; game: OR.View | null; events: OR.GameEvent[] }
   /** Stadtgold: an action of yours was rejected by the rules engine */
   | { t: 'sgError'; code: SG.ErrorCode; message: string; seq: number }
