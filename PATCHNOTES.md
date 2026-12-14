@@ -1,5 +1,10 @@
 # Patch notes
 
+- `v1.53.47` · 2026-12-14 · Stadtgold: **Fix** · Figuren stehen auf den Eckfeldern am Boden statt in der Luft
+
+- `v1.53.46` · 2026-12-14 · Stadtgold: **Überarbeitung** · Wiener Bahnhöfe neu gebaut (Handelskai, Hauptbahnhof)
+
+
 - `v1.53.45` · 2026-12-14 · Stadtgold: **Neu** · zweite Eisbär-Figur – der dicke Eisbär
 
 
