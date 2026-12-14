@@ -13,8 +13,8 @@ Finished work, what we learned and which mistakes we fixed: [DONE.md](DONE.md). 
 
 ## Profile page (next)
 
-- [ ] A profile page of its own: name, avatar, favourite colour, coming-soon places for coins, skins and achievements, sign out, delete account
-- [ ] Show the avatar and colour to other players in all six lobbies (after the profile page)
+- [ ] Profile page is built: run supabase/accounts.sql once more, then try avatar, colour and name on the deployed site (Mark)
+- [ ] Show the avatar to other players in all six lobbies, and give them their favourite colour where it is free (after the profile page)
 
 ## Skins, coins, shop, achievements (after accounts)
 
