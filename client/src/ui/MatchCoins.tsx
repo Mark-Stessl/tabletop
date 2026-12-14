@@ -5,6 +5,7 @@ import { motion } from 'motion/react';
 import NumberFlow from '@number-flow/react';
 import { fbPlaces, hpPlaces, menschPlaces, orPlaces, pnPlaces, sgPlaces, stadtgold, type Place } from '@tabletop/shared';
 import { coinsReport, coinsStart, useAccount } from '../net/account';
+import { Coin } from './Coin';
 import type { useRoom } from '../net/useRoom';
 
 /** others may confirm a moment later, which can raise the amount */
@@ -100,11 +101,9 @@ function Line({ coins, className }: { coins: number; className: string }) {
       className={`!m-0 flex w-full items-center justify-center gap-[10px] py-[8px] ${className}`}
     >
       <span aria-hidden className={`${HAIR} [background:linear-gradient(90deg,transparent,currentColor)]`} />
-      <motion.svg aria-hidden viewBox="0 0 24 24" className="size-[22px] flex-none" initial={{ rotateY: -540 }} animate={{ rotateY: 0 }} transition={{ delay: 1.1, duration: 0.9, ease: [0.23, 1, 0.32, 1] }}>
-        <circle cx="12" cy="12" r="11" fill="#e8b43a" stroke="#9a6a10" strokeWidth="1.5" />
-        <circle cx="12" cy="12" r="7.5" fill="none" stroke="#fbe29a" strokeWidth="1.2" />
-        <path d="m12 7.2 1.4 3 3.2.4-2.4 2.2.6 3.2-2.8-1.6-2.8 1.6.6-3.2-2.4-2.2 3.2-.4Z" fill="#9a6a10" />
-      </motion.svg>
+      <motion.span aria-hidden className="flex" initial={{ rotateY: -540 }} animate={{ rotateY: 0 }} transition={{ delay: 1.1, duration: 0.9, ease: [0.23, 1, 0.32, 1] }}>
+        <Coin className="size-[24px]" />
+      </motion.span>
       <span className="flex items-baseline gap-[5px] whitespace-nowrap">
         <NumberFlow value={value} prefix="+" locales="de-DE" className="text-[19px] font-[800] [font-variant-numeric:tabular-nums]" />
         <span className="text-[13px] font-[700] opacity-75">Münzen</span>

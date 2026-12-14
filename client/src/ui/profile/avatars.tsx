@@ -1,8 +1,11 @@
-// The drawn figures and colours a player can pick (all our own). The database stores only the
-// index, so never reorder or remove an entry: add new ones at the end.
+// The figures and colours a player can pick (all our own). The database stores only the index:
+// never move a free one. Locked ones cannot be saved yet, so their order is still open.
 
+import type { ReactNode } from 'react';
+import { SG_TOKENS, SIX_COLORS } from '@tabletop/shared';
 import { COLOR_HEX } from '../common';
-import { SIX_COLORS } from '@tabletop/shared';
+import { TOKEN_NAME } from '../stadtgold/sg';
+import { GLYPH } from '../stadtgold/TokenIcon';
 
 export type Rarity = 'frei' | 'gewoehnlich' | 'selten' | 'legendaer';
 export const RARITY: Record<Rarity, { name: string; color: string }> = {
@@ -12,8 +15,18 @@ export const RARITY: Record<Rarity, { name: string; color: string }> = {
   legendaer: { name: 'Legendär', color: '#ffb020' },
 };
 
-// static markup of our own, drawn on a 64×64 grid
-const SETS: { id: string; name: string; short: string; list: [string, string][] }[] = [
+/** a name with either our own markup on a 64×64 grid, or a ready picture with its own grid */
+type Entry = [name: string, art: string] | { name: string; node: ReactNode; viewBox: string; photo?: boolean };
+
+/** a face cut out of an Orakel card (400×600) */
+const card = (name: string, file: string, x: number, y: number, size: number): Entry => ({
+  name,
+  node: <image href={`${import.meta.env.BASE_URL}orakel-cards/${file}.webp`} width="400" height="600" />,
+  viewBox: `${x} ${y} ${size} ${size}`,
+  photo: true,
+});
+
+const SETS: { id: string; name: string; short: string; list: Entry[] }[] = [
   {
     id: 'tiere',
     name: 'Tiere',
@@ -42,12 +55,8 @@ const SETS: { id: string; name: string; short: string; list: [string, string][] 
     id: 'stadtgold',
     name: 'Stadtgold',
     short: 'Stadtgold',
-    list: [
-      ['Roboter', '<path d="M32 16 V7" stroke="#6c7f8c" stroke-width="3"/><circle cx="32" cy="7" r="4" fill="#ff5b4a"/><rect x="11" y="16" width="42" height="38" rx="11" fill="#a9bcc8"/><rect x="17" y="23" width="30" height="17" rx="8" fill="#22303a"/><circle cx="25" cy="31" r="2.8" fill="#6ff0d8"/><circle cx="39" cy="31" r="2.8" fill="#6ff0d8"/><path d="M24 47 H40" stroke="#4d5f6b" stroke-width="3" stroke-linecap="round"/><rect x="5" y="28" width="6" height="14" rx="3" fill="#6c7f8c"/><rect x="53" y="28" width="6" height="14" rx="3" fill="#6c7f8c"/>'],
-      ['Bierkrug', '<path d="M45 26 H52 Q58 27 57 37 Q56 46 45 46" fill="none" stroke="#e8c265" stroke-width="5"/><rect x="14" y="20" width="33" height="36" rx="6" fill="#f0b429"/><path d="M12 24 Q10 12 20 14 Q24 4 33 11 Q44 5 46 15 Q54 16 48 25 Q42 30 36 24 Q30 30 24 24 Q18 30 12 24Z" fill="#fffaf0"/><circle cx="25" cy="37" r="2.8" fill="#2a2216"/><circle cx="39" cy="37" r="2.8" fill="#2a2216"/><path d="M26 44 Q32 48.8 38 44" fill="none" stroke="#2a2216" stroke-width="2.6" stroke-linecap="round"/>'],
-      ['Waschbär', '<circle cx="15" cy="19" r="8" fill="#6d6a70"/><circle cx="49" cy="19" r="8" fill="#6d6a70"/><ellipse cx="32" cy="36" rx="23" ry="20" fill="#a3a0a6"/><path d="M10 34 Q18 22 30 32 Q24 42 14 41Z M54 34 Q46 22 34 32 Q40 42 50 41Z" fill="#3b383f"/><circle cx="21" cy="33" r="2.8" fill="#fff"/><circle cx="43" cy="33" r="2.8" fill="#fff"/><ellipse cx="32" cy="44" rx="9" ry="8" fill="#efeae3"/><circle cx="32" cy="41" r="3.4" fill="#2a2216"/>'],
-      ['Astronaut', '<circle cx="32" cy="32" r="25" fill="#eef2f5"/><rect x="13" y="19" width="38" height="27" rx="13" fill="#25324f"/><path d="M19 27 Q24 22 31 23" stroke="#8fb3ff" stroke-width="3" fill="none" stroke-linecap="round"/><circle cx="51" cy="14" r="5" fill="#e07a2f"/><rect x="22" y="53" width="20" height="7" rx="3.5" fill="#c3ccd4"/>'],
-    ],
+    // the game's own portraits, every character
+    list: SG_TOKENS.map((t) => ({ name: TOKEN_NAME[t], node: GLYPH[t], viewBox: '0 0 24 24' })),
   },
   {
     id: 'farbblitz',
@@ -76,10 +85,14 @@ const SETS: { id: string; name: string; short: string; list: [string, string][] 
     name: 'Orakel',
     short: 'Orakel',
     list: [
-      ['Waldvolk', '<path d="M32 5 Q58 24 50 46 Q42 60 32 60 Q22 60 14 46 Q6 24 32 5Z" fill="#3f8f4f"/><path d="M32 12 V30" stroke="#bfe3a8" stroke-width="2.4" stroke-linecap="round"/><circle cx="24" cy="38" r="2.8" fill="#fff"/><circle cx="40" cy="38" r="2.8" fill="#fff"/><path d="M25 46 Q32 51.6 39 46" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/>'],
-      ['Sternenvolk', '<path d="M32 4 L40 22 L60 24 L45 38 L50 58 L32 47 L14 58 L19 38 L4 24 L24 22Z" fill="#5b7fe0" stroke="#a9c0ff" stroke-width="2" stroke-linejoin="round"/><circle cx="26" cy="32" r="2.8" fill="#fff"/><circle cx="38" cy="32" r="2.8" fill="#fff"/><path d="M27 38 Q32 42 37 38" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/>'],
-      ['Feuervolk', '<path d="M33 3 Q38 18 49 27 Q58 40 48 52 Q41 60 32 60 Q14 58 14 41 Q14 30 22 22 Q22 30 28 31 Q24 16 33 3Z" fill="#e5572b"/><path d="M32 34 Q46 46 32 57 Q18 46 32 34Z" fill="#ffc93c"/><circle cx="25" cy="42" r="2.8" fill="#2a2216"/><circle cx="39" cy="42" r="2.8" fill="#2a2216"/><path d="M27 48 Q32 52 37 48" fill="none" stroke="#2a2216" stroke-width="2.6" stroke-linecap="round"/>'],
-      ['Das Orakel', '<path d="M16 56 Q16 49 32 49 Q48 49 48 56 V60 H16Z" fill="#8a6b2c"/><circle cx="32" cy="29" r="22" fill="#7a5ad0"/><circle cx="32" cy="29" r="22" fill="none" stroke="#c9b3ff" stroke-width="2"/><path d="M16 29 Q32 14 48 29 Q32 44 16 29Z" fill="#fbf1de"/><circle cx="32" cy="29" r="7" fill="#3a2a6e"/><circle cx="35" cy="26" r="2.4" fill="#fff"/>'],
+      card('Waldkönig', 'wald-13', 110, 30, 230),
+      card('Waldkönigin', 'wald-12', 115, 65, 220),
+      card('Feuerkönig', 'feuer-13', 90, 35, 240),
+      card('Sternenkönig', 'stern-13', 95, 40, 240),
+      card('Sternenkönigin', 'stern-12', 110, 55, 230),
+      card('Sonnenkönig', 'sonne-13', 95, 35, 240),
+      card('Das Orakel', 'orakel-1', 60, 30, 270),
+      card('Der Narr', 'narr-1', 110, 40, 200),
     ],
   },
   {
@@ -102,15 +115,19 @@ export interface AvatarItem {
   index: number;
   set: string;
   name: string;
-  art: string;
+  art: ReactNode;
+  viewBox: string;
+  /** a picture, not a drawing: locked ones are dimmed, a silhouette would be a plain square */
+  photo: boolean;
   rarity: Rarity;
   /** coins; 0 = free */
   price: number;
 }
 
-export const AVATARS: AvatarItem[] = SETS.flatMap((s) => s.list.map(([name, art], n) => ({ set: s.id, name, art, n }))).map(({ n, ...a }, index) => {
-  const [rarity, price] = a.set === 'tiere' ? (['frei', 0] as const) : TIERS[n]!;
-  return { ...a, index, rarity, price };
+export const AVATARS: AvatarItem[] = SETS.flatMap((s) => s.list.map((e, n) => ({ set: s.id, e, n }))).map(({ set, e, n }, index) => {
+  const [rarity, price] = set === 'tiere' ? (['frei', 0] as const) : TIERS[n % TIERS.length]!;
+  const look = Array.isArray(e) ? { name: e[0], art: <g dangerouslySetInnerHTML={{ __html: e[1] }} />, viewBox: '0 0 64 64', photo: false } : { name: e.name, art: e.node, viewBox: e.viewBox, photo: !!e.photo };
+  return { ...look, set, index, rarity, price };
 });
 
 export const AVATAR_SETS = SETS.map(({ id, name, short }) => ({ id, name, short, items: AVATARS.filter((a) => a.set === id) }));
@@ -129,6 +146,11 @@ export const PROFILE_COLORS: { name: string; hex: string; price: number }[] = [
   ).map(([name, hex]) => ({ name, hex })),
 ].map((c, i) => ({ ...c, price: i < 8 ? 0 : COLOR_PRICE }));
 
-export function Avatar({ index, className }: { index: number; className?: string }) {
-  return <svg viewBox="0 0 64 64" className={className} aria-hidden="true" dangerouslySetInnerHTML={{ __html: (AVATARS[index] ?? AVATARS[0]!).art }} />;
+export function Avatar({ index, className = '' }: { index: number; className?: string }) {
+  const a = AVATARS[index] ?? AVATARS[0]!;
+  return (
+    <svg viewBox={a.viewBox} className={`${a.photo ? 'rounded-[28%]' : ''} ${className}`} aria-hidden="true">
+      {a.art}
+    </svg>
+  );
 }
