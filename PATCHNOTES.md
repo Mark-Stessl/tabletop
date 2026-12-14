@@ -1,5 +1,8 @@
 # Patch notes
 
+- `v1.53.34` · 2026-12-14 · Alle: **Überarbeitung** · Profilseite: ruhige Tab-Wechsel in gleicher Höhe, neue Sammlungs-Anzeige, dunkle Farben gut sichtbar
+
+
 - `v1.53.33` · 2026-12-14 · Alle: **Überarbeitung** · Profilseite: Eisbär und Rennhase mit Kontur, weiches Zahnrad-Menü, Spiele als Kategorie-Kacheln
 
 
