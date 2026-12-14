@@ -14,6 +14,7 @@ import { BOARD_K, BOARD_SIZE, BOARD_TOP, CITY_SOLIDS, HALF, HOUSE_SOLIDS, LANDMA
 import { atticRange, clampToAttic } from './room/bounds';
 import { diceHold } from '../dice2/tray';
 import { FLOOR_Y, TABLE } from './room/dims';
+import { moveFreeCamera } from './freeCameraCollision';
 import { SCENE_DPR } from '../quality';
 
 const B = BOARD_SIZE / 2;
@@ -576,6 +577,7 @@ export function SgCamera({
   // back, Shift faster, Alt slower, double-click glides to a spot. Everything eases in and out:
   // looking follows the mouse with a short lag, flying speeds up and coasts to a stop. It may roam
   // the whole attic (walls, roof and lamps stop it) and look in any direction. ----
+  const scene = useThree(s => s.scene);
   const gl = useThree((s) => s.gl);
   const held = useRef(new Set<string>());
   /** an automatic shot moved the free camera: re-read its angles before flying on */
@@ -729,6 +731,8 @@ export function SgCamera({
     }
     const dt = Math.min(0.05, rawDt);
     const h = held.current;
+    const start = camera.position.clone();
+    const buildings = scene.userData.viennaSolids ?? SOLIDS;
     // glide to a double-clicked spot: look there, ease the position in
     if (st.glide) {
       const k = 1 - Math.exp(-dt * 3.2);
@@ -778,6 +782,7 @@ export function SgCamera({
     st.vel.lerp(wish, ka);
     if (st.vel.lengthSq() < 1e-6 && !st.glide) {
       if (room) clampToAttic(camera.position);
+      moveFreeCamera(start, camera.position, st.vel, buildings);
       c.target.copy(camera.position).addScaledVector(fwd, FLY_D);
       return;
     }
@@ -807,6 +812,7 @@ export function SgCamera({
       if (r > max) camera.position.multiplyScalar(max / r);
       camera.position.y = Math.min(camera.position.y, 30);
     }
+    if (moveFreeCamera(start, camera.position, st.vel, buildings)) st.glide = null;
     c.target.copy(camera.position).addScaledVector(fwd, FLY_D);
   });
 
