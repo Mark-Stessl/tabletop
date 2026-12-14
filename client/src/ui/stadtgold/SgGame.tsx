@@ -24,7 +24,8 @@ import { AssetsPanel } from './AssetsPanel';
 import { StreetsRail } from './StreetsRail';
 import { TokenIcon } from './TokenIcon';
 import { TradeAlert, TradeEditor, TradeList, type TradeDraft } from './Trades';
-import { CardOverlay, HistoryList, SgGameOver, type DrawnCard } from './Overlays';
+import { CardOverlay, HistoryList, type DrawnCard } from './Overlays';
+import { SgGameOver } from './WinScreen';
 import { SettingsForm } from './SettingsForm';
 import { HandPanel } from './HandPanel';
 import { useBanners, type Banner } from './EventBanner';
@@ -44,7 +45,6 @@ interface Props {
   hostTab: boolean;
   /** `t` = recorded physical throw of both dice (roll actions only) */
   onAction: (a: stadtgold.Action, t?: DiceThrow2) => void;
-  onAgain: () => void;
   onLeave: () => void;
 }
 
@@ -73,7 +73,7 @@ const PAY_LABEL: Partial<Record<stadtgold.PayReason, string>> = {
   pot: 'Topf',
 };
 
-export function SgGame({ room, sg, sgError, myId, isHost, hostTab, onAction, onAgain, onLeave }: Props) {
+export function SgGame({ room, sg, sgError, myId, isHost, hostTab, onAction, onLeave }: Props) {
   const { game, seats, events } = sg;
   const lang = useLang();
   const board = useMemo(() => boardOf(game), [game]);
@@ -1091,7 +1091,7 @@ export function SgGame({ room, sg, sgError, myId, isHost, hostTab, onAction, onA
 
       <AnimatePresence>
         {game.phase === 'gameOver' && !overHidden && (
-          <SgGameOver game={game} seats={seats} myId={myId} isHost={isHost} onAgain={onAgain} onHome={onLeave} onViewBoard={() => setOverHidden(true)} />
+          <SgGameOver game={game} seats={seats} myId={myId} onHome={onLeave} onViewBoard={() => setOverHidden(true)} />
         )}
       </AnimatePresence>
       {game.phase === 'gameOver' && overHidden && (

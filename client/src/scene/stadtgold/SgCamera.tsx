@@ -163,7 +163,7 @@ const ROOM_MIN_POLAR = 0.08;
 /** the card shot: this share of the whole-board top-down distance (smaller = closer) */
 const CARD_ZOOM = 0.088;
 /** character camera distance as a share of the fitted board distance */
-const FOLLOW_R = 0.27;
+const FOLLOW_R = 0.34;
 /**
  * In the attic the fitted distance must leave room under the collar beams: narrow portrait
  * screens get a wider lens instead of backing the camera into the roof.

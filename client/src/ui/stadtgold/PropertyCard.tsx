@@ -56,7 +56,7 @@ export function PropertyCard({ ctx, space, onClose }: Props) {
         </button>
       </header>
 
-      <div className="flex flex-col gap-[14px] p-[14px_18px_18px] [overflow-y:auto] [overscroll-behavior:contain]">
+      <div className="flex min-h-0 flex-1 flex-col gap-[10px] overflow-y-auto p-[10px_14px_12px]">
         {stadtgold.isOwnable(sp) ? (
           <>
             <dl className="sg-card__facts grid [grid-template-columns:repeat(auto-fit,_minmax(90px,_1fr))] gap-[10px] m-[0]">
@@ -110,30 +110,6 @@ export function PropertyCard({ ctx, space, onClose }: Props) {
               </div>
             )}
 
-            {(build || sell || mort || unmort) && (
-              <div className="sg-card__actions flex flex-col gap-[6px]">
-                {build && sp.kind === 'property' && (
-                  <button type="button" className="btn btn--primary btn--sm sg-btn-gold" disabled={busy} onClick={() => doIt(build)}>
-                    {level >= 4 ? 'Hotel bauen' : 'Haus bauen'} · {money(sp.houseCost)}
-                  </button>
-                )}
-                {sell && sp.kind === 'property' && (
-                  <button type="button" className="btn btn--secondary btn--sm" disabled={busy} onClick={() => doIt(sell)}>
-                    {level >= 5 ? 'Hotel' : 'Haus'} verkaufen · +{money(Math.floor(sp.houseCost / 2))}
-                  </button>
-                )}
-                {mort && (
-                  <button type="button" className="btn btn--secondary btn--sm" disabled={busy} onClick={() => doIt(mort)}>
-                    Hypothek aufnehmen · +{money(sp.mortgage)}
-                  </button>
-                )}
-                {unmort && (
-                  <button type="button" className="btn btn--secondary btn--sm" disabled={busy} onClick={() => doIt(unmort)}>
-                    Hypothek ablösen · {money(stadtgold.unmortgageCost(game, space))}
-                  </button>
-                )}
-              </div>
-            )}
             {owner === ctx.myId && !build && !sell && !mort && !unmort && (
               <p className="muted small">{manageHint(game, sp, level, mortgaged)}</p>
             )}
@@ -142,6 +118,31 @@ export function PropertyCard({ ctx, space, onClose }: Props) {
           <p className="text-text [text-wrap:pretty] text-[15px] [line-height:1.5]">{describeSpecial(sp, game)}</p>
         )}
       </div>
+
+      {stadtgold.isOwnable(sp) && (build || sell || mort || unmort) && (
+        <div className="sg-card__actions flex flex-none flex-col gap-[6px] p-[8px_14px_10px] [border-top:1px_solid_rgba(247,_217,_138,_0.3)]">
+          {build && sp.kind === 'property' && (
+            <button type="button" className="btn btn--primary btn--sm sg-btn-gold" disabled={busy} onClick={() => doIt(build)}>
+              {level >= 4 ? 'Hotel bauen' : 'Haus bauen'} · {money(sp.houseCost)}
+            </button>
+          )}
+          {sell && sp.kind === 'property' && (
+            <button type="button" className="btn btn--secondary btn--sm" disabled={busy} onClick={() => doIt(sell)}>
+              {level >= 5 ? 'Hotel' : 'Haus'} verkaufen · +{money(Math.floor(sp.houseCost / 2))}
+            </button>
+          )}
+          {mort && (
+            <button type="button" className="btn btn--secondary btn--sm" disabled={busy} onClick={() => doIt(mort)}>
+              Hypothek aufnehmen · +{money(sp.mortgage)}
+            </button>
+          )}
+          {unmort && (
+            <button type="button" className="btn btn--secondary btn--sm" disabled={busy} onClick={() => doIt(unmort)}>
+              Hypothek ablösen · {money(stadtgold.unmortgageCost(game, space))}
+            </button>
+          )}
+        </div>
+      )}
     </motion.section>
   );
 }
