@@ -513,6 +513,7 @@ const useStream = () => useGLTF(bachUrl) as unknown as { nodes: Record<string, T
 const carrotMat = vcol({ roughness: 0.6, side: THREE.DoubleSide, emissive: '#5a2a00', emissiveIntensity: 0 });
 const landMat = vcol({ roughness: 0.72 });
 const whirlMat = vcol({ roughness: 0.3 });
+const flapMat = vcol({ roughness: 0.72, side: THREE.DoubleSide });
 
 function StreamTable() {
   const { nodes } = useBoard();
@@ -525,40 +526,49 @@ function StreamTable() {
   );
 }
 
-/** a lily pad on a trap space: when the hole is open it tips under and a whirl turns in its place */
+/** a lily pad on a trap space: the ring stays, its middle folds open over a turning whirl */
 function Pad({ space, open }: { space: number; open: boolean }) {
   const stream = useStream();
-  const pad = useRef<THREE.Group>(null);
+  const flaps = useRef<(THREE.Group | null)[]>([]);
   const whirl = useRef<THREE.Mesh>(null);
-  const amt = useRef(open ? 1 : 0);
+  // seconds since the start of the move, towards open (1) or closed (0)
+  const t = useRef(open ? 1 : 0);
   const p = TABLES.bach.spaces[space - 1]!;
   const water = bach.ground + 0.002;
   useFrame((_, dt) => {
-    amt.current += ((open ? 1 : 0) - amt.current) * Math.min(1, dt * 6);
-    const a = amt.current;
-    const g = pad.current;
-    if (g) {
-      g.position.y = water - a * 0.02;
-      g.scale.setScalar(1 - a * 0.55);
-      g.rotation.x = a * 1.1;
-      g.visible = a < 0.96;
+    t.current = THREE.MathUtils.clamp(t.current + (open ? dt : -dt) / 0.6, 0, 1);
+    // each flap a moment after its neighbour
+    for (let k = 0; k < 6; k++) {
+      const u = THREE.MathUtils.smootherstep(t.current, k * 0.07, 0.65 + k * 0.07);
+      const f = flaps.current[k];
+      if (f) f.rotation.z = u * 1.75;
     }
     const w = whirl.current;
     if (w) {
+      const a = THREE.MathUtils.smootherstep(t.current, 0.1, 1);
       w.rotation.y += dt * 3.2;
-      w.scale.setScalar(0.4 + 0.6 * a);
-      w.visible = a > 0.05;
+      w.scale.setScalar(0.75 * (0.55 + 0.45 * a));
+      w.visible = t.current > 0.02;
     }
   });
   return (
     <>
       <mesh ref={whirl} geometry={stream.nodes.bm_whirl!.geometry} material={whirlMat} position={[p.x, water, p.z]} />
-      <group ref={pad} position={[p.x, water, p.z]} rotation={[0, space * 1.7, 0]}>
+      <group position={[p.x, water, p.z]} rotation={[0, space * 1.7, 0]}>
         <mesh geometry={stream.nodes.bm_pad!.geometry} material={landMat} castShadow receiveShadow />
+        {Array.from({ length: 6 }, (_, k) => (
+          <group key={k} rotation={[0, (k * Math.PI) / 3, 0]}>
+            <group ref={(g) => void (flaps.current[k] = g)} position={[FLAP_R, bach.padTop - water - 0.0002, 0]}>
+              <mesh geometry={stream.nodes.bm_flap!.geometry} material={flapMat} receiveShadow />
+            </group>
+          </group>
+        ))}
       </group>
     </>
   );
 }
+/** the radius of the pad's opening (assets/bach.py) */
+const FLAP_R = 0.026;
 
 /** where each team waits: a strip in the seat colour under its four rabbits, with a little flag */
 function StartPads({ seats }: { seats: string[] }) {

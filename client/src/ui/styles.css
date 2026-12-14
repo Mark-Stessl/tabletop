@@ -2519,7 +2519,8 @@
 :is(.fb-hud__top, .hud__corner) .leave-btn {
   padding: 0 14px;
 }
-:is(.fb-hud__top, .hud__corner) .leave-btn:hover,
+/* the red is the door's; "Von oben" hovers like the speaker */
+:is(.fb-hud__top, .hud__corner) .leave-btn:not(.td-btn):hover,
 :is(.fb-hud__top, .hud__corner) .leave-btn[data-armed] {
   color: #ff8a7e;
   border-color: rgba(255, 90, 78, 0.5);
@@ -2799,12 +2800,12 @@
   background: #fff;
   border-color: #a06c3e;
 }
-.game .hud__corner .leave-btn:hover,
+.game .hud__corner .leave-btn:not(.td-btn):hover,
 .game .hud__corner .leave-btn[data-armed] {
   color: #fff;
   border-color: #8f2a21;
 }
-.game .hud__corner .leave-btn:hover {
+.game .hud__corner .leave-btn:not(.td-btn):hover {
   background: linear-gradient(180deg, #ef5a4c, #cc3a2e);
 }
 

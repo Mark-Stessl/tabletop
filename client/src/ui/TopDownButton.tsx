@@ -59,7 +59,7 @@ export function TopDownButton({ leafy = false }: { leafy?: boolean }) {
   return (
     <button
       type="button"
-      className={(leafy ? LEAVES : WOOD) + ' ' + "btn btn--ghost btn--sm glass leave-btn td-btn rounded-[12px] text-muted data-[armed]:text-danger data-[armed]:[border-color:rgba(240,_122,_106,_0.4)] max-[640px]:w-[40px] max-[640px]:p-[0] inline-flex items-center gap-[7px]"}
+      className={(leafy ? LEAVES : WOOD) + ' ' + "btn btn--ghost btn--sm glass leave-btn td-btn rounded-[12px] data-[armed]:text-danger data-[armed]:[border-color:rgba(240,_122,_106,_0.4)] max-[640px]:w-[40px] max-[640px]:p-[0] inline-flex items-center gap-[7px]"}
       data-leafy={leafy || undefined}
       aria-pressed={on}
       onClick={() => (play('click'), toggleTopDown())}

@@ -119,7 +119,7 @@ class Mesh:
             self._new(cap, c, False)
 
 
-land, carrot, pad, whirl = Mesh(), Mesh(), Mesh(), Mesh()
+land, carrot, pad, whirl, flap = Mesh(), Mesh(), Mesh(), Mesh(), Mesh()
 
 
 # ---------- the way ----------
@@ -168,16 +168,41 @@ for k, i in enumerate(stops):
         land.disc(P(p.x, G + 0.008, p.z), 0.034, 0.016, random.choice(['#c9c3b6', '#bdb6a8', '#d5cfc0']), 11, False, 0.0045,
                   squash=(random.uniform(0.94, 1.08), random.uniform(0.94, 1.08)), turn=random.uniform(0, 6))
 
-# the lily pad (its own mesh: it sinks when the hole opens) and the whirl under it
+# the lily pad: a green ring that stays (its own mesh) and six flaps over the middle that fold down
+# into the water when the hole opens (one mesh, hinge at its origin, reaching towards -x)
 h = PAD - (G + 0.002)
-pad.disc(P(0, h / 2, 0), 0.035, h, '#3f8a39', 28, False, 0.003)
-pad.disc(P(0, h, 0), 0.028, 0.0008, '#56a548', 28, False, 0.0003)
-for a in (0.3, 1.5, 2.6, 3.9, 5.2):
-    pad.box(P(math.cos(a) * 0.014, h + 0.0006, math.sin(a) * 0.014), (0.028, 0.0006, 0.0017), '#2f6b2a', a)
+INNER = 0.026
+
+
+def ring(r0, r1, y0, y1, c):
+    def make():
+        n = 36
+        V = lambda r, y, i: pad.bm.verts.new(B(P(math.cos(i * math.tau / n) * r, y, math.sin(i * math.tau / n) * r)))
+        for i in range(n):
+            j = i + 1
+            pad.bm.faces.new((V(r0, y1, i), V(r0, y1, j), V(r1, y1, j), V(r1, y1, i)))  # top
+            pad.bm.faces.new((V(r1, y1, i), V(r1, y1, j), V(r1, y0, j), V(r1, y0, i)))  # outer side
+            pad.bm.faces.new((V(r0, y1, i), V(r0, y0, i), V(r0, y0, j), V(r0, y1, j)))  # inner side
+    pad._new(make, c, False)
+
+
+ring(INNER, 0.035, 0.0, h, '#3f8a39')
 for j in range(6):
     a = j * math.tau / 6
-    pad.ball(P(0.013 + math.cos(a) * 0.0065, h + 0.004, -0.01 + math.sin(a) * 0.0065), 0.0048, '#f4a8c4', (1, 0.65, 1))
-pad.ball(P(0.013, h + 0.006, -0.01), 0.0042, '#ffd34a')
+    pad.ball(P(0.0305 + math.cos(a) * 0.0055, h + 0.003, math.sin(a) * 0.0055), 0.0042, '#f4a8c4', (1, 0.65, 1))
+pad.ball(P(0.0305, h + 0.005, 0), 0.0038, '#ffd34a')
+
+
+def wedge(a0, a1, y, c):
+    def make():
+        pts = [P(-INNER, y, 0)] + [P(math.cos(a0 + (a1 - a0) * i / 6) * INNER - INNER, y, math.sin(a0 + (a1 - a0) * i / 6) * INNER) for i in range(7)]
+        flap.bm.faces.new([flap.bm.verts.new(B(q)) for q in pts][::-1])  # facing up
+    flap._new(make, c, False)
+
+
+third = math.pi / 6
+wedge(-third, third, 0.0, '#56a548')
+wedge(-third, -third + 0.07, 0.0003, '#2f6b2a')  # the seam between two flaps reads as a leaf vein
 whirl.disc(P(0, 0.0004, 0), 0.036, 0.0008, '#0f3a5c', 32, False, 0.0003)
 whirl.disc(P(0, 0.0012, 0), 0.012, 0.0008, '#061c30', 24, False, 0.0003)
 for arm in range(3):
@@ -310,11 +335,12 @@ json.dump({
     'topSpot': r3(top_spot),
     'legs': [[r3(p) for p in leg] for leg in legs],
     'ground': G,
+    'padTop': PAD,
 }, open(os.path.join(ROOT, 'bach.json'), 'w'), separators=(',', ':'))
 
 # ---------- export ----------
 objs = []
-for name, m in (('bm_land', land), ('bm_carrot', carrot), ('bm_pad', pad), ('bm_whirl', whirl)):
+for name, m in (('bm_land', land), ('bm_carrot', carrot), ('bm_pad', pad), ('bm_flap', flap), ('bm_whirl', whirl)):
     me = bpy.data.meshes.new(name)
     pass
     m.bm.to_mesh(me)
