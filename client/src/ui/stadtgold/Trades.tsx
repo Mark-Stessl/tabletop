@@ -214,7 +214,7 @@ function SideEditor({
                   <input type="checkbox" checked={checked} disabled={blocked && !checked} onChange={() => toggle(i)} />
                   <i aria-hidden />
                   <span className="truncate">{spaceName(board, i, lang)}</span>
-                  {game.mortgaged[i] && <span className="sg-badge sg-badge--mortgage">Hyp.</span>}
+                  {game.mortgaged[i] && <span className="ml-[14px] basis-full"><span className="rounded-[6px] bg-[#a5362a] px-[6px] py-[1px] text-[10px] font-extrabold uppercase tracking-[0.08em] text-[#fff8ec]">Hypothek</span></span>}
                   {blocked && <span className="ml-[auto] text-[11px] text-faint">Gebäude</span>}
                 </label>
               </li>
@@ -434,12 +434,12 @@ function SideView({ ctx, label, side }: { ctx: SgCtx; label: string; side: Side 
           {side.cash > 0 && <li className="sg-offer__cash font-[700] [color:#f3d58a]">{money(side.cash)}</li>}
           {side.jailCards > 0 && <li>{side.jailCards === 1 ? '1 Freikarte' : `${side.jailCards} Freikarten`}</li>}
           {side.spaces.map((i) => (
-            <li key={i} style={pcs(spaceColor(board, i))} className="sg-offer__space flex items-center gap-[6px] min-w-[0]">
+            <li key={i} style={pcs(spaceColor(board, i))} className="sg-offer__space flex flex-wrap items-center gap-x-[6px] gap-y-[2px] min-w-[0]">
               <i aria-hidden />
-              <button type="button" className="sg-linklike truncate p-[0] [border:0] [background:none] [font:inherit] [color:inherit] text-left underline [text-decoration-color:rgba(255,_232,_204,_0.25)] [text-underline-offset:3px] cursor-pointer" onClick={() => ctx.inspect(i)}>
+              <button type="button" className="sg-linklike min-w-0 flex-1 [overflow-wrap:anywhere] p-[0] [border:0] [background:none] [font:inherit] [color:inherit] text-left underline [text-decoration-color:rgba(255,_232,_204,_0.25)] [text-underline-offset:3px] cursor-pointer" onClick={() => ctx.inspect(i)}>
                 {spaceName(board, i, lang)}
               </button>
-              {game.mortgaged[i] && <span className="sg-badge sg-badge--mortgage">Hyp.</span>}
+              {game.mortgaged[i] && <span className="ml-[14px] basis-full"><span className="rounded-[6px] bg-[#a5362a] px-[6px] py-[1px] text-[10px] font-extrabold uppercase tracking-[0.08em] text-[#fff8ec]">Hypothek</span></span>}
             </li>
           ))}
         </ul>

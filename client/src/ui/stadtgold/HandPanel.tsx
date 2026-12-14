@@ -88,13 +88,14 @@ export function HandPanel({ ctx, initialWho, onClose }: { ctx: SgCtx; initialWho
         <AnimatePresence>
           {(rollDue || decision) && (
             <motion.div
-              className="sg-hand__notice relative !gap-[14px] !p-[12px_14px] !rounded-[18px] ![border:2px_solid_#e0ae3a] ![background:linear-gradient(180deg,_#22345a,_#13203a)] [box-shadow:inset_0_0_0_3px_#13203a,_inset_0_0_0_4px_rgba(247,_217,_138,_0.3),_0_4px_0_#0b1426]"
+              className="sg-hand__notice relative !grid !grid-cols-[1fr_auto_1fr] max-[760px]:!grid-cols-1 max-[760px]:justify-items-center !gap-[14px] !p-[12px_14px] !rounded-[18px] ![border:2px_solid_#e0ae3a] ![background:linear-gradient(180deg,_#22345a,_#13203a)] [box-shadow:inset_0_0_0_3px_#13203a,_inset_0_0_0_4px_rgba(247,_217,_138,_0.3),_0_4px_0_#0b1426]"
               initial={{ opacity: 0, height: 0 }}
               animate={{ opacity: 1, height: 'auto' }}
               exit={{ opacity: 0, height: 0 }}
             >
               {/* the same art-deco fan as the turn sign */}
               <i className="pointer-events-none absolute inset-0 opacity-[0.18] [background:repeating-conic-gradient(from_0deg_at_0%_100%,_rgba(247,_217,_138,_0.7)_0_1.5deg,_transparent_1.5deg_9deg)] [mask-image:linear-gradient(90deg,_#000,_transparent_45%)]" aria-hidden />
+              <div className="relative flex items-center gap-[14px] min-w-0">
               <motion.i
                 className="relative grid [place-items:center] flex-none size-[46px] rounded-[13px] [color:#13203a] [background:linear-gradient(160deg,_#fff8ec,_#f1dfae)] [box-shadow:0_0_0_2px_#e0ae3a,_0_4px_0_#8a5d00]"
                 animate={{ rotate: [-6, -6, 10, -12, -6] }}
@@ -103,9 +104,10 @@ export function HandPanel({ ctx, initialWho, onClose }: { ctx: SgCtx; initialWho
               >
                 {rollDue ? <DieFace /> : <b className="not-italic text-[26px] font-[800] leading-[1]">!</b>}
               </motion.i>
-              <div className="relative flex-[1_1_200px] grid gap-[2px]">
+              <div className="relative grid gap-[2px]">
                 <strong className="[font-family:var(--font-display)] text-[21px] [line-height:1.15] [color:#f7d98a]">{rollDue ? 'Du bist dran!' : 'Eine Entscheidung wartet auf dich'}</strong>
                 <span className="text-[13px] [color:rgba(255,_248,_236,_0.72)]">{rollDue ? 'Schau in Ruhe fertig – gewürfelt wird, sobald du die Hand schließt.' : 'Schließe die Hand, um zur Aktion zu gehen.'}</span>
+              </div>
               </div>
               <button
                 type="button"

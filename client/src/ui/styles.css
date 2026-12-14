@@ -4341,22 +4341,46 @@
 .sg-rail__list {
   max-height: calc(min(46vh, 430px) - 60px);
 }
-/* the property card floats above the drawer, the hand button and (beside the open drawer) the turn panel */
-/* the property card stands right on "Meine Straßen": same left edge, same width (--sg-rail-* are
-   measured by the drawer itself) */
+/* the property card opens beside the left column (players, street drawer, hand button), above the turn
+   panel, so nothing lies on top of anything (--sg-rail-w is measured by the drawer itself) */
 @media (min-width: 641px) and (min-height: 501px) {
   .sg-game .sg-card-wrap {
-    left: calc(var(--safe-l) + 16px);
-    bottom: calc(var(--sg-rail-top, 200px) + 12px);
-    width: var(--sg-rail-w, 300px);
+    left: calc(var(--safe-l) + var(--sg-rail-w, 300px) + 30px);
+    bottom: calc(var(--safe-b) + var(--sg-bottom-h, 150px) + 28px);
+    width: 300px;
     z-index: 8;
   }
   .sg-game .sg-card-wrap .sg-card {
-    max-height: calc(100dvh - var(--sg-rail-top, 200px) - var(--safe-t) - 28px);
-    overflow-y: auto;
+    max-height: calc(100dvh - var(--sg-bottom-h, 150px) - var(--safe-t) - var(--safe-b) - 44px);
   }
-  .sg-game:has(.sg-card-wrap .sg-card) .sg-rail__list {
-    max-height: 18vh;
+}
+.sg-game .sg-card .sg-rent :is(th, td) {
+  padding-block: 5px;
+}
+/* the turn plate (and the player whose turn it is) wear that player's colour */
+.sg-game .sg-turn {
+  border-color: var(--pc);
+  box-shadow:
+    inset 0 0 0 3px var(--hall-2),
+    inset 0 0 0 4px color-mix(in oklab, var(--pc) 70%, transparent),
+    0 4px 0 #0b1426,
+    0 0 28px -4px var(--pc);
+}
+.sg-game .sg-turn[data-mine] {
+  animation: sg-turn-tint 2.4s ease-in-out infinite;
+}
+@keyframes sg-turn-tint {
+  50% {
+    box-shadow:
+      inset 0 0 0 3px var(--hall-2),
+      inset 0 0 0 4px var(--pc),
+      0 4px 0 #0b1426,
+      0 0 44px 0 var(--pc);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sg-game .sg-turn[data-mine] {
+    animation: none;
   }
 }
 /* the property card keeps its content inside the gold double rim */

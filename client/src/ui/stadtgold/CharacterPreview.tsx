@@ -18,6 +18,8 @@ export interface CharacterPreviewProps {
   /** seat colour applied to the figure's accent and the pedestal ring */
   color: string;
   lang: 'de' | 'en';
+  /** only the figure, filling its box (no name underneath) */
+  bare?: boolean;
 }
 
 interface DragState {
@@ -33,7 +35,7 @@ interface DragState {
 
 const CANVAS_STYLE = { width: '100%', height: '100%' } as const;
 
-export default function CharacterPreview({ token, color, lang }: CharacterPreviewProps) {
+export default function CharacterPreview({ token, color, lang, bare }: CharacterPreviewProps) {
   const wrap = useRef<HTMLDivElement>(null);
   const [onScreen, setOnScreen] = useState(true);
   const [reduced] = useState(prefersReducedMotion);
@@ -93,7 +95,7 @@ export default function CharacterPreview({ token, color, lang }: CharacterPrevie
   return (
     <div
       ref={wrap}
-      className="sg-preview__stage"
+      className={bare ? 'h-full w-full cursor-grab touch-none' : 'sg-preview__stage'}
       onPointerDown={onDown}
       onPointerMove={onMove}
       onPointerUp={onUp}
@@ -110,10 +112,12 @@ export default function CharacterPreview({ token, color, lang }: CharacterPrevie
       >
         <PreviewScene token={token} color={color} drag={drag} reduced={reduced} kick={kick} />
       </Canvas>
-      <div className="flex flex-col items-center gap-[2px] text-center p-[4px_8px_8px]" aria-live="polite">
-        <strong className="[font-family:var(--font-display)] text-[1.05rem]">{def.name[lang]}</strong>
-        <span className="text-[0.85rem] opacity-[0.75]">{def.tagline[lang]}</span>
-      </div>
+      {!bare && (
+        <div className="flex flex-col items-center gap-[2px] text-center p-[4px_8px_8px]" aria-live="polite">
+          <strong className="[font-family:var(--font-display)] text-[1.05rem]">{def.name[lang]}</strong>
+          <span className="text-[0.85rem] opacity-[0.75]">{def.tagline[lang]}</span>
+        </div>
+      )}
     </div>
   );
 }

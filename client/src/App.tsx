@@ -287,7 +287,6 @@ export function App() {
                 isHost={r.isHost}
                 hostTab={r.hostTab}
                 onAction={r.sgAction}
-                onAgain={r.start}
                 onLeave={leave}
               />
             </motion.div>

@@ -1,5 +1,22 @@
 # Patch notes
 
+- `v1.54.22` · 2026-12-14 · Stadtgold: 🔴 **Fix** · „Hand schließen & würfeln“ steht in der Mitte der Karte
+
+- `v1.54.21` · 2026-12-14 · Stadtgold: 🔴 **Fix** · Das Hypothek-Schild verdeckt im Angebot nicht mehr den Straßennamen
+
+- `v1.54.20` · 2026-12-14 · Stadtgold: 🔴 **Fix** · In der Grundstückskarte scrollt das Mausrad wieder
+
+- `v1.54.19` · 2026-12-14 · Stadtgold: 🔴 **Fix** · Die Grundstückskarte öffnet sich neben Spielerliste und Straßen, die Kaufknöpfe bleiben sichtbar
+
+- `v1.54.18` · 2026-12-14 · Stadtgold: 🟡 **Überarbeitung** · Die Zug-Karte unten leuchtet in der Farbe des Spielers, der dran ist
+
+- `v1.54.17` · 2026-12-14 · Stadtgold: 🟡 **Überarbeitung** · Versteigerung neu gebaut, nichts überlappt mehr
+
+- `v1.54.16` · 2026-12-14 · Stadtgold: 🟡 **Überarbeitung** · Am Spielende gibt es „Zur Startseite“ statt „Spieleauswahl“; „Nochmal spielen“ ist weg
+
+- `v1.54.15` · 2026-12-14 · Stadtgold: 🟢 **Neu** · Neuer Gewinn-Bildschirm mit deiner Figur, Krone, Goldregen und deinen Zahlen
+
+
 - `v1.54.14` · 2026-12-14 · Stadtgold: 🟡 **Überarbeitung** · Beim Kartenziehen geht die Kamera näher an den Stapel
 
 - `v1.54.13` · 2026-12-14 · Stadtgold: 🟡 **Überarbeitung** · Freie Kamera: Ziehen ist umgedreht und läuft weicher, mit Nachschwung
