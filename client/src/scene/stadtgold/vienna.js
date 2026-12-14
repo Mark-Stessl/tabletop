@@ -348,8 +348,8 @@ export function makeVienna(spaces, lang = 'de') {
         const [wall, frame, roof, enamel] = {
             5: [0xd48c62, 0x753928, 0x405370, '#703324'],
             15: [0xffda92, 0x17574e, 0x248875, '#135345'],
-            25: [0xc1dbdf, 0x214668, 0x286b91, '#153959'],
-            35: [0xefe3cd, 0x762338, 0x394659, '#852037']
+            25: [0xc76c49, 0x273b53, 0x394e6d, '#203954'],
+            35: [0xffda99, 0x762338, 0x207264, '#852037']
         }[i];
         const brass = 0xffc15d, pane = 0x72acc3, light = new T.Color(0xffda8c).multiplyScalar(3);
         const ivory = new T.Color(cream).multiplyScalar(1.9);
@@ -365,6 +365,7 @@ export function makeVienna(spaces, lang = 'de') {
             for (const x of [-1.17, 1.17])
                 detail(x, 2.24, -1.05+s*.777, .109, 4.129, .094, cream);
             for (const y of [2.478, 3.664]) {
+                if (s > 0 && (i === 25 || i === 35)) continue;
                 for (let k=-2;k<=2;k++) {
                     const x=k*.447;
                     detail(x, y, -1.05+s*.785, .362, .818, .062, frame);
@@ -422,20 +423,68 @@ export function makeVienna(spaces, lang = 'de') {
         box(0, 2.26, .623, 2.598, .395, .125, frame);
         sign(p.name.de.toUpperCase(), 0, 2.26, .696, 2.535, .355, enamel, '#fffadd');
         detail(0, 2.472, .623, 2.613, .049, .156, brass);
-        // Distinct silhouettes: tiled dormers, copper pavilion, barrel vault and folded roof.
-        if (i === 25) {
-            for (let j=-4;j<=4;j++) {
-                const a=j*.221;
-                box(1.554*Math.sin(a), 3.57+1.554*Math.cos(a), -1.05, .354, .085, 1.755, roof, false, 0, -a);
-                for (const z of [-1.915, -.185])
-                    box(1.554*Math.sin(a), 3.57+1.554*Math.cos(a), z, .355, .107, .079, cream, false, 0, -a);
-                const h=1.5*Math.cos(a)-.76;
-                detail(1.5*Math.sin(a), 4.336+h/2, -1.05, .31, h, 1.592, pane);
+        // A central clock bay joins the entrance to the roof on both larger stations.
+        const x = 0;
+        if (i === 25 || i === 35) {
+            const central = i === 35;
+            const trim = central ? ivory : cream;
+            const arch = (cx, y, z, radius, color) => {
+                add(new T.TorusGeometry(radius, .041, 6, 24, pi), cx, y, z, color, false);
+            };
+            // Three double-height arched windows replace the stacked front windows.
+            detail(0, 3.358, -.226, 2.396, 1.864, .162, wall);
+            for (const k of [-1, 0, 1]) {
+                const cx = k * .764, r = central ? .29 : .272;
+                const y = k === 0 ? 3.91 : 3.787;
+                const tint = k === 0 ? light : pane;
+                add(new T.CircleGeometry(r, 24, 0, pi), cx, y, -.0975, tint, false);
+                detail(cx, (y + 2.519) / 2, -.12, r * 2, y - 2.519, .045, tint);
+                arch(cx, y, -.077, r, trim);
+                detail(cx, 2.507, -.089, .718, .083, .166, trim);
+                for (const side of [-1, 1]) {
+                    detail(cx + side * r, (y + 2.519) / 2, -.075, .082, y - 2.519, .08, trim);
+                    detail(cx + side * r, y, -.074, .131, .094, .117, trim);
+                    detail(cx + side * .107, (y + 2.519) / 2, -.079, .032, y - 2.519, .049, frame);
+                    box(cx + side * .093, y + .09, -.074, .028, .254, .039, frame, false, 0, -side * pi / 4);
+                }
+                for (const level of [y, 3.043])
+                    detail(cx, level, -.079, 2 * r, .054, .041, frame);
+                detail(cx, y + r, -.05, .096, .126, .105, brass);
             }
-        } else if (i === 35) {
-            for (let j=-1;j<=1;j++) {
-                hip(j*.87, 4.382, -1.05, .868, .567, 1.779, roof, .041);
-                detail(j*.87, 4.952, -1.05, .063, .044, 1.802, cream);
+            detail(0, 4.322, -.157, 2.568, .122, .202, trim);
+            detail(0, 4.402, -.157, 2.581, .041, .213, brass);
+            hip(0, 4.413, -1.05, 2.621, central ? .557 : .702, 1.769, roof, .75);
+            for (const s of [-1, 1]) {
+                const side = s * .89;
+                detail(s * 1.168, 3.339, -.097, .127, 1.843, .141, trim);
+                for (const level of [2.523, 4.192])
+                    detail(s * 1.168, level, -.092, .197, .117, .196, trim);
+                box(side, 4.582, -.563, .432, .331, .608, wall);
+                detail(side, 4.594, -.247, .317, .24, .042, frame);
+                detail(side, 4.594, -.217, .227, .171, .03, light);
+                detail(side, 4.594, -.191, .032, .171, .024, trim);
+                hip(side, 4.748, -.563, .523, .207, .708, roof, .058);
+            }
+            box(0, 4.782, -.463, 1.035, .929, .74, wall);
+            for (const s of [-1, 1])
+                detail(s * .488, 4.765, -.092, .092, .841, .116, trim);
+            detail(0, 5.184, -.461, 1.157, .112, .896, trim);
+            if (central) {
+                // A patinated copper cupola on a short octagonal drum.
+                cyl(0, 5.31, -.508, .492, .492, .161, roof, 16);
+                cyl(0, 5.395, -.508, .511, .511, .057, brass, 32);
+                add(new T.SphereGeometry(.493, 32, 12, 0, pi * 2, 0, pi / 2), 0, 5.411, -.508, roof, false);
+                cyl(0, 5.932, -.508, .045, .093, .146, brass);
+                ball(0, 6.028, -.508, .069, .075, .069, brass, 1);
+            } else {
+                // Brick clock gable with a limestone pediment and two rear chimneys.
+                hip(0, 5.239, -.461, 1.226, .37, .966, roof, .035);
+                for (const s of [-1, 1]) {
+                    box(s * .297, 5.426, .029, .719, .066, .075, trim, false, 0, -s * .554);
+                    box(s * .919, 4.908, -1.454, .244, .669, .287, wall);
+                    detail(s * .919, 5.229, -1.454, .31, .092, .352, trim);
+                    detail(s * .919, 5.281, -1.454, .192, .029, .221, ink);
+                }
             }
         } else {
             hip(0, 4.38, -1.05, 2.621, .784, 1.769, roof, .727);
@@ -444,12 +493,11 @@ export function makeVienna(spaces, lang = 'de') {
                 detail(s*.892, 4.535, -.287, .281, .258, .044, pane);
                 hip(s*.892, 4.717, -.61, .507, .233, .714, roof, .04);
             }
+            box(x, 4.691, -.419, .922, .836, .654, wall);
+            detail(x, 5.121, -.419, 1.018, .085, .754, cream);
+            hip(x, 5.163, -.419, 1.039, i === 15 ? .536 : .254, .783, roof, i === 15 ? .131 : .73);
+            if (i === 15) ball(x, 5.733, -.419, .076, .094, .076, brass, 1);
         }
-        const x=i === 35 ? -.796 : i === 25 ? .79 : 0;
-        box(x, 4.691, -.419, .922, .836, .654, wall);
-        detail(x, 5.121, -.419, 1.018, .085, .754, cream);
-        hip(x, 5.163, -.419, 1.039, i === 15 ? .536 : .254, .783, roof, i === 15 ? .131 : .73);
-        if (i === 15) ball(x, 5.733, -.419, .076, .094, .076, brass, 1);
         disk(x, 4.711, -.069, .412, frame);
         disk(x, 4.711, -.035, .371, brass);
         disk(x, 4.711, -.006, .341, ivory);
