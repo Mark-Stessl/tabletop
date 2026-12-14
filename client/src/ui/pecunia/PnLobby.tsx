@@ -214,7 +214,7 @@ export function PnLobby({ room, seats, myId, host, hostTab, onAdd, onRemove, onS
             {room.code.split('').map((ch, i) => (
               <motion.b
                 key={i}
-                className={`grid place-items-center w-[44px] h-[52px] rounded-[6px] [background:linear-gradient(160deg,#fbeccb,#dcb884)] [box-shadow:inset_0_0_0_1px_#c07a28,0_4px_0_#8c5a2a] text-[27px] ${CHISEL} [letter-spacing:0]`}
+                className={`grid place-items-center w-[50px] h-[62px] rounded-[9px] [border:2px_solid_#f2be76] [background:linear-gradient(180deg,#b9452c,#8c2a1b_65%,#751f12)] [box-shadow:0_5px_0_#4d130a,0_10px_14px_-8px_rgba(30,6,2,0.8)] text-[38px] uppercase [color:#ffdf8a] [text-shadow:0_2px_0_#4d130a] ${SERIF}`}
                 initial={{ opacity: 0, rotateX: 90 }}
                 animate={{ opacity: 1, rotateX: 0 }}
                 transition={{ delay: 0.3 + i * 0.09, type: 'spring', duration: 0.7, bounce: 0.3 }}
