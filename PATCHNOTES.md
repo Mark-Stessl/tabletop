@@ -1,74 +1,75 @@
 # Patch notes
 
-## `v1.54.0` · 2026-12-14 · Alle: Willkommen in Wien – neue Stadt, Profil und Münzen
+# 🚀 `v1.54.0` · 2026-12-14 · Alle: Willkommen in Wien – neue Stadt, Profil und Münzen
 
-Dieser Patch bringt Wien, das Profil und Münzen und behebt viele Fehler.
-Verfügbar: jetzt im Browser (Seite neu laden).
+> Dieser Patch bringt Wien, das Profil und Münzen und behebt viele Fehler.
+> **Verfügbar: jetzt im Browser (Seite neu laden).**
 
-### Patch-Details
+## 📋 Patch-Details
 
-#### Inhalt
+### 📦 Inhalt
 
-- **Neu** · [Stadtgold] Gespielt wird jetzt in Wien, mit neu gebauten Bahnhöfen
-- **Neu** · [Stadtgold] Zweite Eisbär-Figur: der dicke Eisbär
-- **Neu** · [Alle] Freiwillige Anmeldung mit Google und eigenem Spielernamen
-- **Neu** · [Alle] Münzen für jedes Spiel, mit echten Mitspielern schon ab der ersten Minute
-- **Neu** · [Alle] Profilseite als Inventar
+- 🟢 **Neu** · [Stadtgold] Gespielt wird jetzt in Wien, mit neu gebauten Bahnhöfen
+- 🟢 **Neu** · [Stadtgold] Zweite Eisbär-Figur: der dicke Eisbär
+- 🟢 **Neu** · [Alle] Freiwillige Anmeldung mit Google und eigenem Spielernamen
+- 🟢 **Neu** · [Alle] Münzen für jedes Spiel, mit echten Mitspielern schon ab der ersten Minute
+- 🟢 **Neu** · [Alle] Profilseite als Inventar
   - Avatare und Farben, gesperrte Sachen mit Vorschau
   - Neuer Avatar „Dicker Eisbär“ (noch gesperrt)
-- **Überarbeitung** · [Stadtgold] Größere Schlange
-- **Überarbeitung** · [Hoppelstumpf] Nur noch der Cartoon-Baumstumpf
+- 🟡 **Überarbeitung** · [Stadtgold] Größere Schlange
+- 🟡 **Überarbeitung** · [Hoppelstumpf] Nur noch der Cartoon-Baumstumpf
 
-#### Steuerung
+### 🎮 Steuerung
 
-- **Neu** · [Stadtgold] Leertaste würfelt und beendet den Zug
-- **Neu** · [Stadtgold] Die eigene Figur in der Spielerliste öffnet „Deine Hand“
+- 🟢 **Neu** · [Stadtgold] Leertaste würfelt und beendet den Zug
+- 🟢 **Neu** · [Stadtgold] Die eigene Figur in der Spielerliste öffnet „Deine Hand“
 
-#### Oberfläche
+### 🪟 Oberfläche
 
-- **Überarbeitung** · [Stadtgold] Straße kaufen neu aufgebaut
+- 🟡 **Überarbeitung** · [Stadtgold] Straße kaufen neu aufgebaut
   - Kaufen links, Nicht kaufen rechts
   - Kleine Straßenkarte in der Straßenfarbe zum Ansehen
-- **Überarbeitung** · [Stadtgold] Lobby mit zwei Reihen ab fünf Spielern, alle Figuren groß und ganz sichtbar
-- **Überarbeitung** · [Stadtgold] Weichere Fenster
+- 🟡 **Überarbeitung** · [Stadtgold] Lobby mit zwei Reihen ab fünf Spielern, alle Figuren groß und ganz sichtbar
+- 🟡 **Überarbeitung** · [Stadtgold] Weichere Fenster
   - „Meine Straßen“ wird zum kleinen Knopf, „Deine Hand“ klappt in ihren Knopf zurück
   - Handel, Ansicht und Verlauf klappen nach unten auf
-- **Überarbeitung** · [Stadtgold] Goldene Scrollleisten
-- **Überarbeitung** · [Alle] Angemeldet steht dein Profilname auf der Einladung, ein Klick führt ins Profil
-- **Überarbeitung** · [Alle] Gewonnene Münzen im Siegerbildschirm, Meldungen der Startseite im Papier-Look
-- **Überarbeitung** · [Alle] Weiche Übergänge zwischen Spieleauswahl, Lobby und Profil
-- **Überarbeitung** · [Farbblitz] „Behalten“ sitzt über deinen Karten und zeigt dort auch den Hinweis
-- **Überarbeitung** · [Farbblitz] Kleinere Namensschilder mit farbiger Kartenzahl
-- **Überarbeitung** · [Pecunia] Raumcode auf roten Steinen mit goldener Schrift
-- **Fix** · [Stadtgold] Die Straßenkarte steht bündig über „Meine Straßen“ und bleibt im Rahmen
-- **Fix** · [Stadtgold] „Zur Aktion“ in der Hand ist kleiner und mittig
-- **Fix** · [Farbblitz] Name und Kartenzahl sind bei allen Spielern sichtbar
-- **Fix** · [Hoppelstumpf] „Von oben“ und „Verlassen“ werden beim Drüberfahren nicht mehr rot
-- **Fix** · [Pecunia] Im Regelbuch haben die untersten Aktionskarten wieder ihren dunklen Rand
+- 🟡 **Überarbeitung** · [Stadtgold] Goldene Scrollleisten
+- 🟡 **Überarbeitung** · [Alle] Angemeldet steht dein Profilname auf der Einladung, ein Klick führt ins Profil
+- 🟡 **Überarbeitung** · [Alle] Gewonnene Münzen im Siegerbildschirm, Meldungen der Startseite im Papier-Look
+- 🟡 **Überarbeitung** · [Alle] Weiche Übergänge zwischen Spieleauswahl, Lobby und Profil
+- 🟡 **Überarbeitung** · [Farbblitz] „Behalten“ sitzt über deinen Karten und zeigt dort auch den Hinweis
+- 🟡 **Überarbeitung** · [Farbblitz] Kleinere Namensschilder mit farbiger Kartenzahl
+- 🟡 **Überarbeitung** · [Pecunia] Raumcode auf roten Steinen mit goldener Schrift
+- 🔴 **Fix** · [Stadtgold] Die Straßenkarte steht bündig über „Meine Straßen“ und bleibt im Rahmen
+- 🔴 **Fix** · [Stadtgold] „Zur Aktion“ in der Hand ist kleiner und mittig
+- 🔴 **Fix** · [Farbblitz] Name und Kartenzahl sind bei allen Spielern sichtbar
+- 🔴 **Fix** · [Hoppelstumpf] „Von oben“ und „Verlassen“ werden beim Drüberfahren nicht mehr rot
+- 🔴 **Fix** · [Pecunia] Im Regelbuch haben die untersten Aktionskarten wieder ihren dunklen Rand
 
-#### Spielablauf
+### 🎲 Spielablauf
 
-- **Überarbeitung** · [Farbblitz] Beim Tausch wandern die Karten einzeln und flüssig aus deiner Hand weiter
-- **Überarbeitung** · [Hoppelstumpf] Die Karte fliegt zu dem, der sie gezogen hat, die Hasenwahl liegt unten in der Mitte
-- **Fix** · [Stadtgold] Start-Gehalt und Geld ändern sich erst, wenn die Figur angekommen ist
-- **Fix** · [Farbblitz] Karten beim Tauschen und Ablegen
+- 🟡 **Überarbeitung** · [Farbblitz] Beim Tausch wandern die Karten einzeln und flüssig aus deiner Hand weiter
+- 🟡 **Überarbeitung** · [Hoppelstumpf] Die Karte fliegt zu dem, der sie gezogen hat, die Hasenwahl liegt unten in der Mitte
+- 🔴 **Fix** · [Stadtgold] Start-Gehalt und Geld ändern sich erst, wenn die Figur angekommen ist
+- 🔴 **Fix** · [Farbblitz] Karten beim Tauschen und Ablegen
   - Neue Karten hältst du erst, wenn sie angekommen sind
   - „Alles ablegen“ stapelt der Reihe nach, wer ausscheidet, lässt keine Hand liegen
-- **Fix** · [Farbblitz] Wer das Rufen vergisst, kann erst nach 2 Sekunden erwischt werden
+- 🔴 **Fix** · [Farbblitz] Wer das Rufen vergisst, kann erst nach 2 Sekunden erwischt werden
 
-#### Grafik & Kamera
+### 🎨 Grafik & Kamera
 
-- **Fix** · [Stadtgold] Die Kamera bleibt beim Kartenstapel nah dran
-- **Fix** · [Stadtgold] Beim Startwurf bleibt die Würfelfläche frei
-- **Fix** · [Stadtgold] Figuren stehen auf den Eckfeldern am Boden
-- **Fix** · [Hoppelstumpf] Bachlauf: Wasser, hellere Karotte, Seerosenblätter und Hasen hüpfen um die Mühle
-- **Fix** · [Alle] Der Würfel dreht sich nach dem Wurf nicht mehr auf eine andere Zahl
-- **Fix** · [Mensch] Der Würfel bleibt auf dem 6er-Brett ruhig liegen, der Bot-Knopf sitzt am nächsten freien Platz
+- 🔴 **Fix** · [Stadtgold] Die Kamera bleibt beim Kartenstapel nah dran
+- 🔴 **Fix** · [Stadtgold] Beim Startwurf bleibt die Würfelfläche frei
+- 🔴 **Fix** · [Stadtgold] Figuren stehen auf den Eckfeldern am Boden
+- 🔴 **Fix** · [Hoppelstumpf] Bachlauf: Wasser, hellere Karotte, Seerosenblätter und Hasen hüpfen um die Mühle
+- 🔴 **Fix** · [Alle] Der Würfel dreht sich nach dem Wurf nicht mehr auf eine andere Zahl
+- 🔴 **Fix** · [Mensch] Der Würfel bleibt auf dem 6er-Brett ruhig liegen, der Bot-Knopf sitzt am nächsten freien Platz
 
-#### Sonstiges
+### 🔧 Sonstiges
 
-- **Fix** · [Alle] Niemand kann sich als Gastgeber ausgeben, leere Verbindungen blockieren keinen Raum
+- 🔴 **Fix** · [Alle] Niemand kann sich als Gastgeber ausgeben, leere Verbindungen blockieren keinen Raum
 
+---
 
 ## `v1.53.0` · 2026-12-14 · Hoppelstumpf: Zweite Karte: Bachlauf
 
