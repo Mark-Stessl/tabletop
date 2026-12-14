@@ -3830,11 +3830,6 @@
   color: #4a2611;
   border-color: var(--hp-bark);
 }
-.hp-game .hp-hud__top .leave-btn:hover {
-  background: linear-gradient(180deg, #f9c3b0, #ef8f73);
-  border-color: #a8331f;
-  color: #5a1508;
-}
 
 /* name tags over the other seats: a little log with a plank */
 .hp-game .hp-plate {
