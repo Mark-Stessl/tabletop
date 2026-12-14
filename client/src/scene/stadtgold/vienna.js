@@ -67,6 +67,7 @@ export function makeVienna(spaces, lang = 'de') {
         if (flat)
             mesh.rotation.x = -pi / 2;
         g.add(mesh);
+        return mesh;
     }
     const footprints = [], avenueTrees = [];
     function tree(x, z, h, y = 0) {

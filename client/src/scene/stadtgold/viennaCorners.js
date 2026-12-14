@@ -55,30 +55,81 @@ export function buildCorners({ begin, finish, box, cyl, ball, hip, tree, lamp, b
         for (const y of [.182, .35]) box(2.23, y, .085, .06, .064, 3.9, wood, false);
     }
 
+    function flag(x, z, h) {
+        cyl(x, h / 2, z, .023, .039, h, ink, 10);
+        ball(x, h, z, .061, .07, .061, brass, 1);
+        for (let i = 0; i < 3; i++)
+            box(x + .336, h - .11 - i * .135, z, .672, .136, .035, i === 1 ? cream : red, false);
+    }
+
     function jail() {
-        // Match arrangeOnSpace(10, ..., 'jail'): the long axis of the
-        // courtyard is local X. Visitors use the path outside its bars.
-        const left = -.82, right = 2.08, front = .714, back = 2.023;
-        box(.63, .012, 1.369, 2.89, .054, 1.304, 0xbdb9ad, false);
-        for (let k = 0; k < 6; k++) box(-.61 + k * .493, .04, 1.369, .012, .002, 1.24, stone, false);
-        for (const z of [front, back]) {
-            box(.63, .133, z, 2.96, .18, .076, stone);
-            box(.63, 1.044, z, 2.96, .072, .075, ink);
-            for (let j = 1; j < 16; j++) {
-                box(left + (right - left) * j / 16, .607, z, .028, .877, .033, ink, false);
+        // The court occupies the full outer arm. The additional bay to the
+        // left of the original prisoner slots contains the mess table.
+        const left = -2.02, right = 2.035, front = .68, back = 2.025;
+        const cy = (front + back) / 2;
+        box(0, -0.006, cy, 4.07, .05, 1.36, 0xbbb5a2, false);
+        box(.62, 0.021, cy, 2.72, .008, 1.25, 0x317a79, false);
+        for (const s of [-1, 1]) {
+            const x = .62 + s * 1.286;
+            box(x, 0.027, cy, .022, .004, 1.119, cream, false);
+            box(.62, 0.027, cy + s * .55, 2.58, .004, .023, cream, false);
+            box(x - s * .26, 0.027, cy, .49, .004, .538, 0xcd693e, false);
+            for (const j of [-1, 1]) box(x - s * .258, 0.032, cy + j * .28, .52, .005, .021, cream, false);
+            box(x - s * .514, 0.032, cy, .021, .005, .574, cream, false);
+        }
+        box(.62, 0.031, cy, .022, .006, 1.10, cream, false);
+        function ring(x, y, radius, color, width) {
+            for (let k = 0; k < 24; k++) {
+                const a = k * Math.PI / 12;
+                box(x + radius * Math.sin(a), y, cy + radius * Math.cos(a),
+                    radius * .27, width, width, color, false, a);
             }
-            for (const x of [left, right, .08, .992]) {
-                box(x, .59, z, .083, 1.118, .092, ink);
-                box(x, 1.17, z, .122, .075, .122, brass);
+        }
+        ring(.62, .033, .237, cream, .012);
+        // High backboard and rim leave the figure slots underneath clear.
+        box(2.087, .901, cy, .075, 1.763, .08, ink);
+        box(1.989, 1.636, cy, .207, .083, .083, ink);
+        box(1.892, 1.585, cy, .056, .45, .667, cream);
+        for (const s of [-1, 1]) {
+            box(1.86, 1.572 + s * .089, cy, .018, .021, .232, red, false);
+            box(1.86, 1.572, cy + s * .11, .018, .197, .02, red, false);
+        }
+        ring(1.714, 1.463, .148, 0xef5527, .029);
+        for (let j = 0; j < 8; j++) {
+            const a = j * Math.PI / 4;
+            cyl(1.714 + Math.sin(a) * .128, 1.377, cy + Math.cos(a) * .128, .008, .006, .164, cream, 5);
+        }
+        ring(1.714, 1.295, .126, cream, .013);
+        // Bolted steel table, attached seats and two meal trays.
+        for (const s of [-1, 1]) {
+            box(-1.403 + s * .31, .224, cy, .088, .4, .115, ink);
+            box(-1.403, .205, cy + s * .358, .952, .084, .183, wood);
+            box(-1.403 + s * .31, .122, cy, .086, .078, .831, ink);
+        }
+        box(-1.403, .43, cy, .988, .084, .434, 0xdfa667);
+        for (const s of [-1, 1]) {
+            const x = -1.403 + s * .224;
+            box(x, .486, cy, .361, .025, .276, stone);
+            cyl(x, .504, cy, .105, .086, .03, cream);
+            ball(x, .536, cy, .071, .032, .058, 0xc47632, 1);
+            cyl(x + s * .133, .557, cy - .052, .044, .038, .114, 0x507993);
+        }
+        for (const z of [front, back]) {
+            box(0, .09, z, 4.12, .122, .06, stone);
+            box(0, .906, z, 4.12, .048, .054, ink);
+            for (let j = 1; j < 21; j++)
+                box(left + (right - left) * j / 21, .508, z, .024, .758, .025, ink, false);
+            for (const x of [left, -.773, .108, .973, right]) {
+                box(x, .516, z, .068, 1, .069, ink);
+                box(x, 1.036, z, .104, .06, .097, brass);
             }
         }
         for (const x of [left, right]) {
-            for (let j = 1; j < 8; j++) box(x, .56, front + j * .164, .034, 1, .034, ink, false);
-            for (const y of [.14, 1.042]) box(x, y, 1.368, .072, .072, 1.361, ink);
+            for (let j = 1; j < 7; j++) box(x, .518, front + j * .192, .028, .763, .028, ink, false);
+            for (const y of [.106, .906]) box(x, y, cy, .055, .061, 1.359, ink);
         }
-        // Stone watchtower with a glazed observation floor.
-        const x = -1.457, z = 1.414;
-        box(x, .756, z, .997, 1.477, 1.044, 0x8c939b);
+        const x = -1.368, z = -1.402;
+        box(x, .743, z, .996, 1.449, 1.044, 0x8c939b);
         for (const y of [.18, .624, 1.035, 1.468]) box(x, y, z, 1.047, .084, 1.087, 0xc7c1af);
         for (const side of [-1, 1]) {
             box(x, .953, z + side * .529, .4, .425, .04, ink);
@@ -90,56 +141,110 @@ export function buildCorners({ begin, finish, box, cyl, ball, hip, tree, lamp, b
         box(x, 1.57, z, 1.211, .124, 1.229, brass);
         hip(x, 2.15, z, 1.227, .43, 1.253, 0x364459);
         ball(x, 2.64, z, .086, .111, .086, red, 1);
-        bench(-1.33, -1.48);
-        lamp(-1.835, -.956);
-        borderBed(1.775, -1.014, .525, 1.72, 7);
+        lamp(1.915, -.12);
+        borderBed(1.775, -1.157, .525, 1.37, 7);
     }
 
     function start() {
-        // A finish line between two timing posts leaves the air over the lane open.
-        for (const z of [-1.04, 1.04]) {
-            cyl(-1.37, 1.064, z, .042, .063, 2.059, ink, 10);
-            cyl(-1.37, .168, z, .143, .208, .312, brass, 10);
-            for (let i = 0; i < 3; i++)
-                box(-1.065, 2.006 - i * .13, z, .617, .132, .039, i === 1 ? cream : red, false);
-            ball(-1.37, 2.146, z, .077, .081, .077, brass, 1);
+        const verdigris = 0x177467, trim = 0xffc654, wine = 0x9d1830;
+        // A Stadtbahn-style gateway straddles the outgoing route.
+        for (const z of [-1.025, 1.025]) {
+            box(-1.377, .225, z, .533, .399, .449, cream);
+            box(-1.377, 1.015, z, .318, 1.34, .303, verdigris);
+            for (const s of [-1, 1]) box(-1.207, 1.03, z + s * .097, .025, 1.187, .024, trim, false);
+            for (const y of [.441, 1.634, 1.82]) box(-1.377, y, z, .476, .092, .41, brass);
+            box(-1.377, 1.732, z, .438, .146, .389, cream);
+            hip(-1.377, 1.848, z, .525, .241, .48, verdigris);
+            ball(-1.377, 2.167, z, .087, .116, .087, trim, 1);
+        }
+        box(-1.374, 1.775, 0, .313, .424, 1.858, verdigris);
+        for (const y of [1.579, 1.981]) box(-1.374, y, 0, .371, .047, 1.864, trim);
+        for (const s of [-1, 1]) {
+            const label = sign('START', -1.374 + s * .162, 1.779, 0, 1.521, .327, '#13564d', '#fff1be');
+            label.rotation.y = s * Math.PI / 2;
         }
         for (let i = 0; i < 8; i++) for (let j = 0; j < 2; j++)
-            box(-1.488 + j * .216, .034, (i - 3.5) * .216, .216, .011, .216, (i + j) % 2 ? ink : cream, false);
-        borderBed(1.835, -.45, .452, 2.865, 11);
-        for (const x of [-.395, .337, 1.068]) {
-            for (let i = 0; i < (x < 0 ? 3 : x < 1 ? 6 : 4); i++)
-                cyl(x, .098 + .077 * i, 1.462, .308, .308, .075, i % 2 ? 0xf2a622 : 0xffcd48, 24);
+            box(-1.461 + j * .16, .034, (i - 3.5) * .16, .16, .011, .16, (i + j) % 2 ? ink : cream, false);
+        // Prize podium and laurel planters.
+        for (let k = -1; k <= 1; k++) {
+            const x = .215 + k * .721, h = [.26, .564, .18][k + 1];
+            box(x, h / 2, 1.473, .695, h, .682, wine);
+            box(x, h, 1.473, .711, .059, .709, trim);
+            sign(['II', 'I', 'III'][k + 1], x, h * .49, 1.819, .39, h * .721, '#9d1830', '#ffe8af');
+            for (let i = 0; i < (k ? 3 : 6); i++)
+                cyl(x, h + .069 + i * .064, 1.473, .226, .226, .062, i % 2 ? brass : trim, 24);
         }
-        tree(1.47, 1.004, 1.3);
-        lamp(-1.842, 1.686);
+        flag(.955, 1.872, 1.984);
+        for (const z of [-1.565, -.537, .522]) {
+            cyl(1.579, .211, z, .278, .182, .392, 0xa05130, 10);
+            cyl(1.579, .413, z, .295, .295, .071, brass, 10);
+            cyl(1.579, .608, z, .037, .058, .49, wood, 8);
+            ball(1.579, .962, z, .344, .41, .344, pine, 1);
+        }
+        borderBed(.877, -.66, .32, 2.592, 10);
+        lamp(-.995, 1.719);
     }
 
+
     function police() {
-        const x = 1.302, z = 1.36;
-        box(x, .22, z, 1.552, .21, .693, ink);
-        box(x, .421, z, 1.619, .335, .757, cream);
-        box(x, .702, z, .914, .359, .681, ink);
-        box(x, .89, z, .958, .095, .71, cream);
-        box(x, .999, z, .381, .133, .314, 0x1e87ef);
+        // Viennese corner station with stone plinth, rendered facade and
+        // dark blue fascia. Its public entrance faces the patrol car.
+        const wall = 0xffdfa6, glass = 0x254967, slate = 0x354858;
+        const x = 1.382, z = -.47;
+        box(x, .987, z, 1.208, 1.939, 2.883, wall);
+        for (const y of [.133, 1.182, 1.952])
+            box(x, y, z, 1.277, .112, 2.985, y < .3 ? stone : cream);
+        hip(x, 2.004, z, 1.335, .498, 3.017, slate, .52);
         for (const s of [-1, 1]) {
-            box(x, .444, z + .382 * s, 1.603, .105, .024, blue, false);
-            box(x, .71, z + .348 * s, .061, .343, .021, cream, false);
+            for (const q of [-1, 1]) box(x + s * .59, .991, z + q * 1.399, .103, 1.918, .101, cream);
+            for (const y of [.572, 1.589]) for (const dz of [-.949, -.318, .318, .949]) {
+                box(x + s * .605, y, z + dz, .062, .558, .405, cream, false);
+                box(x + s * .643, y, z + dz, .033, .473, .338, glass, false);
+                box(x + s * .665, y + .064, z + dz, .023, .033, .338, cream, false);
+                box(x + s * .665, y, z + dz, .024, .471, .024, cream, false);
+                box(x + s * .67, y - .269, z + dz, .133, .043, .459, cream, false);
+            }
+            box(x + s * .64, .989, z, .118, .351, 2.867, blue);
+            box(x + s * .71, .833, z, .019, .042, 2.877, red, false);
+        }
+        sign('POLIZEI', x + .71, .998, z, 1.879, .276, '#163968', '#ffffff').rotation.y = Math.PI / 2;
+        box(x, .684, 1.383, 1.253, 1.276, .849, cream);
+        box(x, .504, 1.815, .784, .891, .047, glass);
+        for (const a of [-1, 0, 1]) box(x + a * .391, .52, 1.849, .038, .87, .04, brass, false);
+        box(x, 1.135, 1.821, 1.338, .389, .144, blue);
+        sign('POLIZEI', x, 1.145, 1.902, 1.285, .316, '#163968', '#ffffff');
+        box(x, 1.357, 1.442, 1.386, .084, 1.018, slate);
+        for (let i = 0; i < 3; i++)
+            box(x, 1.504 + .109 * i, .999, .577, .111, .078, i === 1 ? cream : red, false);
+        flag(.893, 1.529, 2.658);
+        tree(-1.416, -1.392, 1.561);
+        lamp(-.928, -.842);
+
+        // Austrian silver patrol car with a red stripe and blue light bar.
+        const cx = -.937, cz = 1.378;
+        box(cx, .22, cz, 1.552, .21, .693, ink);
+        box(cx, .421, cz, 1.619, .335, .757, 0xd9e1e2);
+        box(cx, .702, cz, .914, .359, .681, ink);
+        box(cx, .89, cz, .958, .095, .71, 0xf4f8ff);
+        box(cx, .967, cz, .157, .08, .657, ink);
+        for (const s of [-1, 1]) {
+            box(cx, 1.028, cz + s * .208, .137, .102, .224, 0x1686fe);
+            box(cx, .444, cz + .382 * s, 1.603, .155, .024, blue, false);
+            box(cx, .541, cz + .384 * s, 1.603, .037, .025, red, false);
+            box(cx, .71, cz + .348 * s, .061, .343, .021, cream, false);
             for (const q of [-1, 1]) {
-                cyl(x + .509 * q, .217, z + .363 * s, .189, .189, .109, ink, 14, Math.PI / 2);
-                cyl(x + .509 * q, .217, z + .432 * s, .093, .093, .03, stone, 14, Math.PI / 2);
+                cyl(cx + .509 * q, .217, cz + .363 * s, .189, .189, .109, ink, 14, Math.PI / 2);
+                cyl(cx + .509 * q, .217, cz + .432 * s, .093, .093, .03, stone, 14, Math.PI / 2);
             }
         }
-        for (let i = 0; i < 3; i++) {
-            const x = -1.704 + .59 * i;
-            box(x, .078, 1.439, .284, .067, .28, ink);
-            cyl(x, .258, 1.439, .034, .13, .334, 0xf06021, 8);
-            cyl(x, .263, 1.439, .082, .098, .061, cream, 8);
+        sign('POLIZEI', cx, .443, cz + .398, .56, .139, '#163968', '#ffffff');
+        for (const z of [.99, 1.614]) {
+            box(.329, .078, z, .284, .067, .28, ink);
+            cyl(.329, .258, z, .034, .13, .334, 0xf06021, 8);
+            cyl(.329, .263, z, .082, .098, .061, cream, 8);
         }
-        lamp(1.803, -.51);
-        borderBed(1.677, -1.436, .651, .992, 4);
-        tree(-1.353, -1.35, 1.53);
     }
+
 
     [start, jail, campsite, police].forEach((draw, side) => {
         const r = spaceRect(side * 10);
