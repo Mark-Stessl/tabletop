@@ -1,6 +1,6 @@
 import { cityLife } from './viennaLife';
 import { buildCorners } from './viennaCorners';
-import { LOT_DEPTH, CITY_SCALE, CORE_EDGE, END_WIDTH, INSET, PITCH } from './cityView';
+import { LOT_DEPTH, CITY_SCALE, CORE_EDGE, END_WIDTH, INSET, CORNER_PAD } from './cityView';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import * as T from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
@@ -91,7 +91,7 @@ export function makeVienna(spaces, lang = 'de') {
     }
     const blue = 0x148db4, grass = 0x83c744, road = 0x536178, pavement = 0xf5dfb5;
     function block(x, z, w, d, h, c, t, id, shop = '') {
-        footprints.push({ x, z, halfW: w / 2 + .18, halfD: d / 2 + .26 });
+        footprints.push({ x, z, height: h + .93, halfW: w / 2 + .18, halfD: d / 2 + .26 });
         const e = id % 3, rows = Math.round(h / 1.18), n = w > 2.65 ? 4 : 3, step = h / rows;
         box(x, h / 2, z, w, h, d, c);
         box(x, .12, z, w + .055, .24, d + .055, 0xd1b699, false);
@@ -692,35 +692,57 @@ export function makeVienna(spaces, lang = 'de') {
     box(tx, 14.08, tz, .36, .067, .067, gold);
     finish();
     begin('Wiener Riesenrad', 6.82, -2.14, -.066);
-    const R = 4.78, Y = 5.63;
+    const R = 4.78, Y = 5.75;
     for (let s of [-1, 1]) {
         for (let k of [-1, 1]) {
-            box(s * .87, Y / 2, k * .61, .23, 5.93, .212, 0x9e3430, true, 0, .31 * s);
+            box(s * .87, Y / 2, k * .61, .23, 6.05, .212, 0x9e3430, true, 0, .31 * s);
             box(s * 1.76, .161, k * .61, .78, .32, .75, cream);
         }
         box(0, 1.58, s * .61, 2.49, .124, .173, red);
-        for (let radius of [R, R - .37])
-            add(new T.TorusGeometry(radius, .073, 6, 60), 0, Y, s * .393, red, false);
     }
-    for (let i = 0; i < 30; i++) {
-        let a = pi * i / 15, x = Math.cos(a) * R, y = Math.sin(a) * R;
-        box(x / 2, Y + y / 2, 0, R, .047, .048, 0x583743, false, 0, a);
-        box(x, Y + y, 0, .085, .085, .927, gold, false);
-        for (let s of [-1, 1])
-            box(x * .959, Y + y * .959, s * .39, .599, .045, .045, 0xff7844, false, 0, a + (i % 2 ? .87 : -.87));
-        if (i % 2 === 0)
-            continue;
-        box(x, Y + y - .168, 0, .11, .44, .121, ink);
-        box(x, Y + y - .497, 0, 1.01, .672, .893, red);
-        box(x, Y + y - .433, 0, 1.019, .31, .905, glass);
-        for (let k of [-1, 1])
-            for (let v of [-1, 1])
-                box(x + k * .235, Y + y - .428, v * .46, .048, .329, .037, cream, false);
-        box(x, Y + y - .103, 0, 1.097, .108, .988, white);
-    }
+    const wheel = g;
     cyl(0, Y, 0, .515, .515, 1.669, red, 16, pi / 2);
     cyl(0, Y, 0, .343, .343, 1.73, gold, 16, pi / 2);
     finish();
+    begin('Radkranz');
+    const rim = g;
+    wheel.add(rim);
+    rim.position.y = Y;
+    for (const side of [-1, 1])
+        for (const radius of [R, R - .37])
+            add(new T.TorusGeometry(radius, .073, 6, 60), 0, 0, side * .393, red, false);
+    for (let i = 0; i < 30; i++) {
+        const a = pi * i / 15, x = Math.cos(a) * R, y = Math.sin(a) * R;
+        box(x / 2, y / 2, 0, R, .047, .048, 0x583743, false, 0, a);
+        box(x, y, 0, .085, .085, .927, gold, false);
+        for (const side of [-1, 1])
+            box(x * .959, y * .959, side * .39, .599, .045, .045, 0xff7844, false, 0, a + (i % 2 ? .87 : -.87));
+    }
+    finish();
+    // Translation-only instances follow the rotating pins without tilting.
+    box(0, -.168, 0, .11, .44, .121, ink, false);
+    box(0, -.497, 0, 1.01, .672, .893, red, false);
+    box(0, -.433, 0, 1.019, .31, .905, glass, false);
+    for (const k of [-1, 1]) for (const v of [-1, 1])
+        box(k * .235, -.428, v * .46, .048, .329, .037, cream, false);
+    box(0, -.103, 0, 1.097, .108, .988, white, false);
+    const cabins = new T.InstancedMesh(mergeGeometries(parts), mat, 15);
+    parts = [];
+    cabins.name = 'Gondeln';
+    cabins.castShadow = cabins.receiveShadow = true;
+    cabins.instanceMatrix.setUsage(T.DynamicDrawUsage);
+    cabins.boundingSphere = new T.Sphere(new T.Vector3(0, Y, 0), R + 1.2);
+    wheel.add(cabins);
+    const pin = new T.Matrix4();
+    function turnWheel(dt) {
+        rim.rotation.z = (rim.rotation.z + dt * 2 * pi / 64) % (2 * pi);
+        for (let i = 0; i < cabins.count; i++) {
+            const a = rim.rotation.z + pi * (2 * i + 1) / cabins.count;
+            cabins.setMatrixAt(i, pin.makeTranslation(R * Math.cos(a), Y + R * Math.sin(a), 0));
+        }
+        cabins.instanceMatrix.needsUpdate = true;
+    }
+    turnWheel(0);
     const designs = {
         1: ['RÖSTEREI', 'Ziegelhof', 0xb85a43, 0x354651, 5, 3, 'saw', 0x234550],
         3: ['BLUMEN', 'Rosenhaus', 0xffd69a, 0x286b5a, 5, 2, 'flora', 0xb72d50],
@@ -1250,6 +1272,7 @@ export function makeVienna(spaces, lang = 'de') {
             box(.414, .512, -1, .694, .186, .055, wood);
         }
     }
+    const isEnd = i => i % 10 === 1 || i % 10 === 9;
     function site(i) {
         const yel = 0xffb217, metal = 0x516374, wood = 0xb77a44, brick = 0xc04f2c;
         const z = -4.198;
@@ -1298,6 +1321,7 @@ export function makeVienna(spaces, lang = 'de') {
         for (let j = 0; j < 13; j++)
             box((j - 6) * .169, .538, z + .824, .168, .212, .088, j % 2 ? white : red, false);
         sign('BAUSTELLE', 0, .548, z + .881, 1.101, .246, '#ffb51c', '#202535');
+        if (isEnd(i)) return;
         for (let x of [-.88, .907]) {
             box(x, .078, -2.633, .311, .081, .314, ink);
             cyl(x, .316, -2.633, .033, .133, .411, 0xff5824, 8);
@@ -1319,7 +1343,7 @@ export function makeVienna(spaces, lang = 'de') {
         const built = g;
         for (let child of parent.children.slice(mn))
             built.add(child);
-        forecourt(i);
+        if (!isEnd(i)) forecourt(i);
         finish();
         checkDecor(built, i);
         parent.add(built);
@@ -1351,10 +1375,20 @@ export function makeVienna(spaces, lang = 'de') {
             }
         }
         box(-.414, 1.052, -.708, 1.772, 1.836, 1.834, 0xab4c32);
+        // One pitched hall roof with folded zinc seams and glazed skylights.
+        hip(-.414, 1.965, -.708, 1.864, .462, 1.978, steel, .018);
+        box(-.414, 2.423, -.708, .096, .075, 2.01, 0x8299a1, false);
+        const slope = Math.atan2(.462, .932 * .982);
+        for (const side of [-1, 1]) {
+            for (const dz of [-.949, -.468, 0, .468, .949])
+                box(-.414 + side * .474, 2.206, -.708 + dz, 1.027, .032, .036, 0x72838e, false, 0, -side * slope);
+            for (const dz of [-.7, -.235, .235, .7]) {
+                box(-.414 + side * .474, 2.214, -.708 + dz, .548, .051, .351, 0x96a9b0, false, 0, -side * slope);
+                box(-.414 + side * .49, 2.242, -.708 + dz, .482, .019, .29, 0x45768b, false, 0, -side * slope);
+            }
+        }
         for (let k = 0; k < 3; k++) {
             let x = -1.003 + k * .579;
-            hip(x, 1.965, -.708, .579, .527, 1.946, steel, .025);
-            box(x, 2.495, -.708, .066, .049, .551, teal, false);
             box(x, 1.205, .239, .412, .95, .097, cream, false);
             box(x, 1.2, .302, .328, .849, .049, glass, false);
             for (let l of [-.194, .118])
@@ -1375,7 +1409,6 @@ export function makeVienna(spaces, lang = 'de') {
         }
         box(-.415, 1.854, .329, 1.693, .353, .068, ink);
         sign('SIMMERING', -.415, 1.854, .371, 1.636, .315, '#243849', '#ffda7c');
-        sign('ϟ', .902, 1.837, -.296, .448, .467, '#ffb820', '#11283e');
         for (let x of [-1.115, 1.114]) {
             box(x, .237, .498, .473, .187, .312, cream, false);
             ball(x, .421, .498, .226, .221, .143, teal);
@@ -1418,7 +1451,7 @@ export function makeVienna(spaces, lang = 'de') {
         if (j) {
             const z = -(CORNER + depth) / 2;
             box(0, -.023, z, w, .041, depth - .025, 0x849779, false);
-            lotGarden(i, p.kind, z);
+            if (!isEnd(i)) lotGarden(i, p.kind, z);
         }
         else {
             const offset = -(CORNER + depth) / 2;
@@ -1605,54 +1638,204 @@ export function makeVienna(spaces, lang = 'de') {
             }
         }
         finish();
-        // Locate each model by the centre of its lot, not its preview pivot.
-        const end = j === 1 || j === 9;
+        // Use the print's centreline on all four sides. The seven full
+        // lots share a uniform model scale; grass fills their side margins.
         const band = INSET - CORE_EDGE;
-        const short = band - END_WIDTH;
+        // The second lots meet at right angles. Give them a square inner
+        // boundary and reserve the intervening strip for the end houses.
+        const shoulder = 3 * SPACE_W + .93;
+        const short = INSET - END_WIDTH - shoulder;
+        const nearEnd = j === 2 || j === 8;
         const offset = (CORNER + depth) / 2;
-        const sx = j === 0 ? END_WIDTH / depth : (end ? END_WIDTH : PITCH) / SPACE_W;
-        const sz = (j === 0 ? END_WIDTH : end ? short : band) / depth;
-        const cx = CORE_EDGE + END_WIDTH / 2;
-        const x = j === 0 ? cx + offset * sx : end ? Math.sign(5 - j) * cx : (5 - j) * PITCH;
-        const z = (j === 0 ? cx : end ? INSET - short / 2 : CORE_EDGE + band / 2) + offset * sz;
-        g.scale.set(sx, end ? .641 : sz, sz);
+        const tile = spaceRect(i);
+        const along = tile.cx * Math.cos(a) - tile.cz * Math.sin(a);
+        const end = isEnd(i);
+        const scale = !j ? END_WIDTH / depth : end ? (short - .055) / 2.11
+            : nearEnd ? 1.84 / SPACE_W : band / depth;
+        const x = j ? along : CORNER_PAD + offset * scale;
+        const center = end ? shoulder + short / 2 : nearEnd ? (shoulder + INSET) / 2 : CORE_EDGE + band / 2;
+        const z = !j ? x : end ? center + 4.217 * scale : center + offset * scale;
+        g.userData.spaceIndex = i;
+        if (end) {
+            // The compact houses sit beyond the corner pad. Only the flat
+            // grass base changes aspect ratio, never a house or a crane.
+            const base = g.children.find(o => o.isMesh);
+            base.scale.x = 1.21 / (SPACE_W * scale);
+            base.scale.z = short / (depth * scale);
+            base.position.z = offset * base.scale.z - 4.217;
+        }
+        g.scale.setScalar(scale);
         g.position.set(x * Math.cos(a) + z * Math.sin(a), 0, z * Math.cos(a) - x * Math.sin(a));
-        if (j === 0) {
-            const c = INSET - short / 2;
-            begin('Eckgarten', c * (Math.cos(a) + Math.sin(a)), c * (Math.cos(a) - Math.sin(a)), a);
-            box(0, .04, 0, short, .08, short, grass, false);
-            tree(0, 0, 1.17, .08);
-            borderBed(0, .51, 1.2, .22, 5);
+        if (!j) {
+            // A continuous garden fills the two paths around each pad.
+            begin('Eckgarten', 0, 0, a);
+            const inner = shoulder, path = INSET - END_WIDTH - inner;
+            const c = inner + path / 2;
+            box((INSET + CORE_EDGE) / 2, -.032, (INSET + CORE_EDGE) / 2, band, .047, band, grass, false);
+            for (const axis of [-1, 1]) {
+                const mid = (CORE_EDGE + shoulder) / 2, pos = (CORE_EDGE + 2.5 * SPACE_W) / 2;
+                box(axis > 0 ? mid : pos, -.031, axis > 0 ? pos : mid, axis > 0 ? shoulder - CORE_EDGE : CORE_EDGE - 2.5 * SPACE_W,
+                    .046, axis > 0 ? CORE_EDGE - 2.5 * SPACE_W : shoulder - CORE_EDGE, grass, false);
+            }
+            tree(c, c, .86);
+            for (const side of [-1, 1]) {
+                for (let k = 0; k < 6; k++) {
+                    const d = INSET - .16 - k * .304;
+                    box(side > 0 ? c : d, .014, side > 0 ? d : c, path * .41, .034, path * .41, cream, false);
+                }
+                const d = INSET - .174, row = shoulder + short / 2;
+                borderBed(side > 0 ? d : row, side > 0 ? row : d, side > 0 ? .29 : .857, side > 0 ? .857 : .29, 4);
+            }
+            finish();
+        } else if (!end) {
+            begin('Grünstreifen', along * Math.cos(a) + center * Math.sin(a), center * Math.cos(a) - along * Math.sin(a), a);
+            const span = nearEnd ? shoulder - 2.5 * SPACE_W : SPACE_W;
+            box(nearEnd ? -Math.sign(along) * (SPACE_W - span) / 2 : 0, -.033, 0,
+                span, .048, nearEnd ? INSET - shoulder : band, grass, false);
+            if (nearEnd) {
+                borderBed(-Math.sign(along) * 1.083, 0, .291, 2.61, 8);
+                box(0, .008, 1.34, 1.85, .038, .151, pavement, false);
+            }
             finish();
         }
     }
-    buildCorners({ begin, finish, box, cyl, ball, hip, tree, lamp, bench, sign, borderBed }, lang);
+    function oriented(x, z, yaw, draw) {
+        const first = parts.length, edge = edges.length;
+        draw();
+        for (const mesh of [...parts.slice(first), ...edges.slice(edge)])
+            mesh.rotateY(yaw).translate(x, 0, z);
+    }
+    buildCorners({ begin, finish, box, cyl, ball, hip, tree, lamp, bench, sign, borderBed, oriented }, lang);
     board.position.y = PRINT_Y + .023;
+    board.updateMatrixWorld(true);
+    const solids = board.userData.solids = [];
+    function obstacle(group, x, z, w, d, h) {
+        const pos = group.localToWorld(new T.Vector3(x, h, z));
+        const scale = group.getWorldScale(new T.Vector3());
+        const yaw = new T.Euler().setFromQuaternion(group.getWorldQuaternion(new T.Quaternion()), 'YXZ').y;
+        const solid = { x: pos.x, z: pos.z, hw: w * scale.x / 2, hd: d * scale.z / 2, yaw, top: pos.y };
+        solids.push(solid);
+        return solid;
+    }
+    for (const b of footprints) obstacle(core, b.x, b.z, b.halfW * 2, b.halfD * 2, b.height);
+    const cathedral = core.getObjectByName('Stephansdom');
+    obstacle(cathedral, 0, 0, 3.2, 6.05, 6.62);
+    obstacle(cathedral, tx, tz, 1.57, 1.57, 14.33);
+    for (const x of [-.989, .989]) for (const z of [-2.49, 2.49])
+        obstacle(cathedral, x, z, 1.02, 1.02, 8.1);
+    obstacle(wheel, 0, 0, 9.84, 1.55, Y + R + .1);
+    obstacle(core.getObjectByName('Sparschwein'), 0, 0, 4.26, 5.86, 4.84);
+    const corners = board.children.slice(-4);
+    obstacle(corners[1], -1.368, -1.402, 1.23, 1.26, 2.7);
+    obstacle(corners[3], 1.382, -.04, 1.41, 3.84, 2.51);
+    for (const group of board.children) {
+        const i = group.userData.spaceIndex;
+        if (i == null) continue;
+        if (i % 10 === 0) {
+            const c = -(CORNER + depth) / 2;
+            obstacle(group, c, c, 2.84, 3.39, i % 20 ? 3.9 : 1.4);
+            continue;
+        }
+        const [left, right, back, front] = group.userData.footprint;
+        const lot = lots[i];
+        const maxY = lot ? lot.built.userData.bounds[1][1] :
+            new T.Box3().setFromObject(group, true).max.y / group.scale.y - board.position.y / group.scale.y;
+        const wall = obstacle(group, (left + right) / 2, (back + front) / 2, right - left, front - back, maxY);
+        if (lot) {
+            lot.wall = wall;
+            lot.roof = wall.top;
+            lot.crane = board.position.y + lot.digging.userData.bounds[1][1] * group.scale.y;
+        }
+    }
     const pig = core.getObjectByName('Sparschwein');
     const material = pig.children.find(o => o.name.includes('Porzellan')).material;
     material.emissive.set(0xffcc66);
     material.emissiveIntensity = 0;
+    // Clip only the purchased model, including its signs and outlines.
+    // The thin brass frame follows the build height like a moving scaffold.
+    function construction(lot) {
+        const plane = new T.Plane(new T.Vector3(0, -1, 0), board.position.y);
+        const originals = [];
+        lot.built.traverse(o => {
+            if (!o.material) return;
+            originals.push([o, o.material]);
+            o.material = o.material.clone();
+            o.material.clippingPlanes = [plane];
+            o.material.clipShadows = true;
+        });
+        const [l, r, back, front] = lot.built.parent.userData.footprint;
+        const frame = new T.Group();
+        const glow = new T.MeshBasicMaterial({ color: 0xffca53 });
+        for (const side of [-1, 1]) {
+            const bar = new T.Mesh(new T.BoxGeometry(r - l + .07, .047, .035), glow);
+            bar.position.set((l + r) / 2, 0, side > 0 ? front + .028 : back - .028);
+            frame.add(bar);
+            const end = new T.Mesh(new T.BoxGeometry(.035, .047, front - back + .08), glow);
+            end.position.set(side > 0 ? r + .028 : l - .028, 0, (front + back) / 2);
+            frame.add(end);
+        }
+        lot.built.add(frame);
+        return {
+            reveal(progress) {
+                const phase = T.MathUtils.clamp((progress - .1) / .86, 0, 1);
+                const steps = phase * 5;
+                const fraction = steps % 1;
+                const height = (Math.floor(steps) + T.MathUtils.smoothstep(fraction, 0, 1)) / 5;
+                plane.constant = board.position.y + (lot.roof - board.position.y) * height + .003;
+                frame.position.y = height * lot.built.userData.bounds[1][1];
+                frame.scale.y = 1 - T.MathUtils.smoothstep(phase, .92, 1);
+                lot.built.visible = phase > 0;
+                lot.digging.visible = progress < .13;
+                lot.digging.scale.y = Math.max(.001, 1 - T.MathUtils.smoothstep(progress, 0, .13));
+                lot.wall.top = Math.max(plane.constant, board.position.y + (lot.crane - board.position.y) * lot.digging.scale.y);
+            },
+            close() {
+                frame.removeFromParent();
+                for (const child of frame.children) child.geometry.dispose();
+                glow.dispose();
+                for (const [o, material] of originals) {
+                    o.material.dispose();
+                    o.material = material;
+                }
+                lot.digging.scale.y = 1;
+            }
+        };
+    }
     function frame(owners, dt, hit, hop, paused) {
         if (!paused && !still.matches) {
             railTime = (railTime + Math.min(dt, .09)) % 32;
             runTrams(railTime);
             animateCity(Math.min(dt, .09));
+            turnWheel(Math.min(dt, .09));
         }
         pig.position.y = hop * .32;
         material.emissiveIntensity = hit * .64;
         for (const i in lots) {
             const lot = lots[i], on = !!owners[i];
             if (lot.owned !== on) {
-                lot.rise = on && lot.owned === false && !still.matches ? 0 : 1;
+                const purchased = on && lot.owned === false && !still.matches;
+                lot.build?.close();
+                lot.build = purchased ? construction(lot) : null;
+                lot.rise = purchased ? 0 : 1;
                 lot.owned = on;
                 lot.built.visible = on;
                 lot.digging.visible = !on;
+                lot.wall.top = on ? lot.roof : lot.crane;
+            } else if (lot.build && !paused) {
+                lot.rise = still.matches ? 1 : Math.min(1, lot.rise + dt / 2.5);
             }
-            lot.rise = Math.min(1, lot.rise + dt * 1.25);
-            lot.built.scale.y = 1 - (1 - lot.rise) ** 3;
+            if (lot.build) {
+                lot.build.reveal(lot.rise);
+                if (lot.rise >= 1) {
+                    lot.build.close();
+                    lot.build = null;
+                    lot.wall.top = lot.roof;
+                }
+            }
         }
     }
     function dispose() {
+        for (const lot of Object.values(lots)) lot.build?.close();
         const resources = new Set();
         board.traverse(o => { if (o.isInstancedMesh) o.dispose(); if (o.geometry)
             resources.add(o.geometry); if (o.material) {

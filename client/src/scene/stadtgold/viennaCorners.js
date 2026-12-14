@@ -2,7 +2,7 @@ import { BOARD_MARGIN, CORNER, spaceRect } from './geometry';
 
 // Each local +x and +z faces an outer edge. The two negative axes carry
 // the L-shaped walking route and must stay open in every corner.
-export function buildCorners({ begin, finish, box, cyl, ball, hip, tree, lamp, bench, sign, borderBed }, lang) {
+export function buildCorners({ begin, finish, box, cyl, ball, hip, tree, lamp, bench, sign, borderBed, oriented }, lang) {
     const cream = 0xffedc9, brass = 0xdca349, ink = 0x203347, stone = 0x818893;
     const red = 0xc5352c, pine = 0x20664a, wood = 0x904923, blue = 0x204983;
     const edge = CORNER / 2 + BOARD_MARGIN - .23;
@@ -32,8 +32,8 @@ export function buildCorners({ begin, finish, box, cyl, ball, hip, tree, lamp, b
     }
 
     function campsite() {
-        tent(-1.36, 1.34, 0xe87529, .96);
-        tent(1.38, 1.4, 0x238a87, .87);
+        oriented(-1.36, 1.34, Math.PI / 2, () => tent(0, 0, 0xe87529, .96));
+        oriented(1.38, 1.4, -Math.PI / 2, () => tent(0, 0, 0x238a87, .87));
         conifer(-1.55, -1.51, 1.65);
         conifer(-.99, -1.33, 1.09);
         conifer(1.95, .53, 1.34);
@@ -86,20 +86,22 @@ export function buildCorners({ begin, finish, box, cyl, ball, hip, tree, lamp, b
             }
         }
         ring(.62, .033, .237, cream, .012);
-        // High backboard and rim leave the figure slots underneath clear.
-        box(2.087, .901, cy, .075, 1.763, .08, ink);
-        box(1.989, 1.636, cy, .207, .083, .083, ink);
-        box(1.892, 1.585, cy, .056, .45, .667, cream);
+        // Keep the entire upright inside the fence, clear of the last player slot.
+        const post = right - .097, boardX = post - .144, hoop = boardX - .164;
+        box(post, .82, cy, .064, 1.57, .071, ink);
+        box(post, .076, cy, .107, .083, .172, stone);
+        box((post + boardX) / 2, 1.49, cy, .162, .068, .071, ink);
+        box(boardX, 1.447, cy, .048, .395, .582, cream);
         for (const s of [-1, 1]) {
-            box(1.86, 1.572 + s * .089, cy, .018, .021, .232, red, false);
-            box(1.86, 1.572, cy + s * .11, .018, .197, .02, red, false);
+            box(boardX - .029, 1.437 + s * .077, cy, .016, .018, .203, red, false);
+            box(boardX - .029, 1.437, cy + s * .095, .016, .17, .018, red, false);
         }
-        ring(1.714, 1.463, .148, 0xef5527, .029);
+        ring(hoop, 1.34, .133, 0xef5527, .026);
         for (let j = 0; j < 8; j++) {
             const a = j * Math.PI / 4;
-            cyl(1.714 + Math.sin(a) * .128, 1.377, cy + Math.cos(a) * .128, .008, .006, .164, cream, 5);
+            cyl(hoop + Math.sin(a) * .12, 1.267, cy + Math.cos(a) * .12, .008, .006, .145, cream, 5);
         }
-        ring(1.714, 1.295, .126, cream, .013);
+        ring(hoop, 1.194, .115, cream, .013);
         // Bolted steel table, attached seats and two meal trays.
         for (const s of [-1, 1]) {
             box(-1.403 + s * .31, .224, cy, .088, .4, .115, ink);
@@ -283,6 +285,29 @@ export function buildCorners({ begin, finish, box, cyl, ball, hip, tree, lamp, b
         flag(.893, 1.529, 2.658);
         tree(-1.416, -1.392, 1.561);
         lamp(-.928, -.842);
+
+        // Two officers on the paved apron, clear of the driving lane.
+        function officer(face) {
+            for (const s of [-1, 1]) {
+                box(.059 * s, .188, 0, .084, .276, .104, ink, false);
+                box(.059 * s, .069, .019, .096, .075, .152, 0x141d2a, false);
+                ball(.138 * s, .423, 0, .054, .131, .064, blue, 1);
+                ball(.144 * s, .304, .02, .041, .051, .042, face, 1);
+                box(.161 * s, .467, .036, .045, .032, .046, red, false);
+                ball(.043 * s, .648, .102, .013, .016, .012, ink, 1);
+            }
+            box(0, .422, 0, .245, .282, .168, blue, false);
+            box(0, .334, 0, .259, .051, .184, ink, false);
+            box(0, .334, .097, .046, .037, .017, brass, false);
+            box(-.069, .479, .092, .053, .057, .013, brass, false);
+            ball(0, .651, 0, .113, .125, .109, face, 1);
+            cyl(0, .756, 0, .139, .114, .087, ink, 12);
+            cyl(0, .73, 0, .126, .125, .022, red, 12);
+            box(0, .722, .113, .181, .021, .112, ink, false);
+            box(0, .765, .129, .038, .046, .012, brass, false);
+        }
+        oriented(-1.739, -.83, 1.36, () => officer(0xffc28a));
+        oriented(-1.327, -.802, -1.08, () => officer(0xbd805b));
 
         // Austrian silver patrol car with a red stripe and blue light bar.
         const cx = -.937, cz = 1.378;
