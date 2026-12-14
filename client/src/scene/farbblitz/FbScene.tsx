@@ -412,6 +412,8 @@ function MyCard({
   );
 }
 
+const NONE: ReadonlySet<number> = new Set();
+
 function MyHand({
   hand,
   playable,
@@ -1187,6 +1189,8 @@ interface Flight {
   target?: () => { pos: THREE.Vector3; quat: THREE.Quaternion } | null;
   start: number;
   dur: number;
+  /** where it really leaves from, read once as it sets off (a card still gliding in my hand) */
+  source?: () => { pos: THREE.Vector3; quat: THREE.Quaternion } | null;
   /** card scale at the start / end (piles are bigger), default 1 */
   fromS?: number;
   toS?: number;
@@ -1198,9 +1202,18 @@ interface Flight {
 
 function FlyingCard({ f, now }: { f: Flight; now: () => number }) {
   const g = useRef<THREE.Group>(null);
+  const left = useRef(false);
   useFrame(() => {
     const o = g.current;
     if (!o) return;
+    if (f.source && !left.current && now() >= f.start) {
+      left.current = true;
+      const at = f.source();
+      if (at) {
+        f.from.copy(at.pos);
+        f.fromQ.copy(at.quat);
+      }
+    }
     const t = THREE.MathUtils.clamp((now() - f.start) / f.dur, 0, 1);
     o.visible = now() >= f.start;
     // a discard stays until the card on the pile has taken over, so nothing blinks
@@ -1517,6 +1530,22 @@ function Content({ game, events, eventsSeq, myId, playable, onPlay, onDraw, canD
     return { pos, quat };
   };
 
+  // ---- a swap of hands: my old cards stay in my fan until each one sets off ----
+  const [seen, setSeen] = useState({ seq: eventsSeq, hand: game.hand, before: game.hand });
+  if (seen.seq !== eventsSeq || seen.hand !== game.hand) setSeen({ seq: eventsSeq, hand: game.hand, before: seen.seq !== eventsSeq ? seen.hand : seen.before });
+  /** how many of the old cards have left */
+  const [gave, setGave] = useState({ seq: -1, n: 0 });
+  const toGive = useMemo(() => {
+    const trades = events.some((e) => (e.type === 'rotated' ? e.players.includes(myId ?? '') : e.type === 'swapped' && (e.a === myId || e.b === myId)));
+    if (!trades) return [];
+    // without what I put down in the same move
+    const down = new Set(events.flatMap((e) => (e.type === 'played' ? [e.card.id] : e.type === 'discardedAll' ? e.cards.map((c) => c.id) : [])));
+    return seen.before.filter((c) => !down.has(c.id)).sort(handOrder);
+  }, [events, myId, seen.before]);
+  const left = gave.seq === eventsSeq ? gave.n : 0;
+  const giving = left < toGive.length;
+  const shownHand = giving ? toGive.slice(left) : game.hand;
+
   // replay what just happened, slowly and in order
   useEffect(() => {
     if (!events.length) return;
@@ -1622,20 +1651,27 @@ function Content({ game, events, eventsSeq, myId, playable, onPlay, onDraw, canD
         /** my new cards fly into their own slots and show only once they are there */
         const land = new Map<number, number>();
         let spread = 0;
+        const gapFor = (n: number) => Math.min(70, farbblitz.FB_ANIM.swapSpread / Math.max(1, n - 1));
+        /** my new cards set off once my old ones are on their way */
+        const myTurnover = toGive.length ? (toGive.length - 1) * gapFor(toGive.length) + 60 : 0;
         for (const [a, bId] of pairs) {
           // what `a` hands over is what `bId` holds afterwards
           const n = held(bId);
-          const gap = Math.min(70, farbblitz.FB_ANIM.swapSpread / Math.max(1, n - 1));
-          spread = Math.max(spread, (n - 1) * gap);
+          const gap = gapFor(n);
+          const wait = bId === myId ? myTurnover : 0;
+          spread = Math.max(spread, wait + (n - 1) * gap);
           const from = seatPose(a);
           const to = seatPose(bId);
           // until its cards leave, a hand still shows what it is about to give away
           if (a !== myId) bump(a, held(a) - n);
           for (let k = 0; k < n; k++) {
-            const start = t + k * gap;
-            const card = bId === myId ? (game.hand[k] ?? null) : null;
-            add.push({ card, from: from.pos.clone(), fromQ: from.quat.clone(), to: to.pos.clone(), toQ: to.quat.clone(), target: card ? liveSlot(card.id) : undefined, start, dur });
-            if (card) land.set(card.id, start + dur);
+            const start = t + wait + k * gap;
+            /** one of mine leaving its own slot, or one coming to me */
+            const out = a === myId ? (toGive[k] ?? null) : null;
+            const inc = bId === myId ? (game.hand[k] ?? null) : null;
+            add.push({ card: out ?? inc, from: from.pos.clone(), fromQ: from.quat.clone(), source: out ? liveSlot(out.id) : undefined, to: to.pos.clone(), toQ: to.quat.clone(), target: inc ? liveSlot(inc.id) : undefined, start, dur });
+            if (inc) land.set(inc.id, start + dur);
+            if (out) later(start, () => setGave({ seq: eventsSeq, n: k + 1 }));
             if (a !== myId) later(start, () => bump(a, 1));
             if (bId !== myId) later(start + dur, () => bump(bId, -1));
             if (k % 3 === 0) play('deal', { delay: (start - nowMs()) / 1000, volume: 0.6 });
@@ -1790,7 +1826,7 @@ function Content({ game, events, eventsSeq, myId, playable, onPlay, onDraw, canD
           <Opponent key={p.id} p={p} k={rel(i)} n={n} current={game.phase === 'playing' && i === game.current} shown={stillHeld(p.id) || p.count - (lag[p.id] ?? 0)} limit={game.mode === 'gnadenlos' ? farbblitz.MERCY_LIMIT : 0} mood={moods[p.id]} />
         ),
       )}
-      {me && me.id === myId && <MyHand hand={game.hand} playable={playable} myTurn={myTurn} onPlay={onPlay} color={me.color} arriving={arriving} held={wild?.id ?? null} />}
+      {me && me.id === myId && <MyHand hand={shownHand} playable={giving ? NONE : playable} myTurn={myTurn} onPlay={onPlay} color={me.color} arriving={arriving} held={wild?.id ?? null} />}
       {wild && <WildPicker key={wild.id} card={wild} onPick={onPickColor} />}
       {flights.map((f, i) => (
         <FlyingCard key={`${f.start}-${i}`} f={f} now={nowMs} />

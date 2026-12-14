@@ -1,5 +1,8 @@
 # Patch notes
 
+- `v1.53.28` · 2026-12-14 · Farbblitz: **Überarbeitung** · Beim Tausch fliegen die Karten direkt aus deiner Hand weiter, und danach kommen die neuen
+
+
 - `v1.53.27` · 2026-12-14 · Farbblitz: **Überarbeitung** · Der Hinweis zur gezogenen Karte steht jetzt im „Behalten“-Knopf und verdeckt nichts mehr
 
 

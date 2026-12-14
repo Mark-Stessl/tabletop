@@ -112,7 +112,7 @@ export function animTime(events: GameEvent[]): number {
     else if (e.type === 'dealt') t += dealTime(e.players.length * e.count);
     else if (e.type === 'reshuffled') t += reshuffleTime(e.count);
     else if (e.type === 'discardedAll') t += e.cards.length * FB_ANIM.discardGap + FB_ANIM.play * 0.5;
-    else if (e.type === 'swapped' || e.type === 'rotated') t += FB_ANIM.swap + FB_ANIM.swapSpread;
+    else if (e.type === 'swapped' || e.type === 'rotated') t += FB_ANIM.swap + 2 * FB_ANIM.swapSpread;
     else if (e.type === 'out') t += FB_ANIM.out;
   }
   return t;
