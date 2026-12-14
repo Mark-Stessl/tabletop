@@ -6,7 +6,7 @@ which mistakes happened, why, and how they were fixed. Open work stays in GOALS.
 
 ## What is done
 
-- Profile page as an inventory: 30 drawn avatars for all six games and 27 colours; the animals and eight colours are free, locked ones can be looked at with their price
+- Profile page as an inventory: 45 avatars for all six games, all Stadtgold characters and Orakel card portraits among them and 27 colours; the animals and eight colours are free, locked ones can be looked at with their price
 
 - Coins: every finished match pays by place and length to signed-in players, shown at the end and in the profile; the amount is worked out in the database (needs supabase/accounts.sql run again)
 - Hoppelstumpf second map "Bachlauf": a stream to the carrot, picked by the host in the lobby

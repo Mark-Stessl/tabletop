@@ -21,7 +21,7 @@ Finished work, what we learned and which mistakes we fixed: [DONE.md](DONE.md). 
 ## Skins, coins, shop, achievements (after accounts)
 
 - [ ] Skins for dice and for game characters
-- [ ] A shop to spend them: buy locked avatars and colours (the prices shown are placeholders; the database must then accept colours above 11)
+- [ ] A shop to spend them: buy locked avatars and colours (the prices shown are placeholders; the database must then accept colours above 11 and avatars above 31)
 - [ ] Achievements
 - [ ] Coins and unlocked things are decided on the server side, so they cannot be faked
 
