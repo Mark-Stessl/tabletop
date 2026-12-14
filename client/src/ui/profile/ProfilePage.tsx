@@ -26,6 +26,11 @@ const SET_LOOK: Record<string, { color: string; icon: number }> = Object.fromEnt
     ([id, [color, n]]) => [id, { color, icon: AVATAR_SETS.find((s) => s.id === id)!.items[n]!.index }],
   ),
 );
+/** slots in the drawer: the biggest set (Stadtgold, 15) rounded up to full rows */
+const CELLS = 16;
+const EMPTY = 'aspect-square rounded-[12px] [background:#2c2013] [box-shadow:inset_0_3px_10px_#0009] opacity-40';
+/** a new view of the drawer fades up in place: no waiting for the old one to leave */
+const SWAP = '[animation:pf-swap_0.28s_cubic-bezier(0.23,1,0.32,1)] motion-reduce:[animation:none]';
 const NOTE = 'rounded-full [background:#00000059] p-[5px_10px] [color:#fff6da] [font:700_12px/1_var(--font-sans)]';
 const SOFT = { type: 'spring', duration: 0.45, bounce: 0.3 } as const;
 
@@ -44,6 +49,7 @@ export function ProfilePage({ me, onClose, from }: { me: Extract<Account, { stat
   const peekColor = peek?.kind === 'color' ? PROFILE_COLORS[peek.i]! : null;
   const color = (peekColor ?? PROFILE_COLORS[me.color] ?? PROFILE_COLORS[0]!).hex;
   const free = AVATARS.filter((a) => !a.price).length;
+  const shown = AVATAR_SETS.find((s) => s.id === set)!;
 
   useEffect(() => setDraft(me.name), [me.name]);
   useEffect(() => {
@@ -129,7 +135,7 @@ export function ProfilePage({ me, onClose, from }: { me: Extract<Account, { stat
             >
               <div className="grid gap-[14px] min-[1200px]:gap-[26px]">
                 {gear('avatar', 'Avatar', <Avatar index={me.avatar} className="size-full" />)}
-                {gear('farbe', 'Farbe', <span className="block size-[80%] rounded-full [border:3px_solid_#0006]" style={{ background: PROFILE_COLORS[me.color]?.hex }} />)}
+                {gear('farbe', 'Farbe', <span className="block size-[80%] rounded-full [border:2px_solid_#ffffff73]" style={{ background: PROFILE_COLORS[me.color]?.hex }} />)}
                 {gear('titel', 'Titel', <Glyph d="M32 6 40 24 60 26 45 39 50 58 32 48 14 58 19 39 4 26 24 24Z" />, true)}
               </div>
 
@@ -139,7 +145,7 @@ export function ProfilePage({ me, onClose, from }: { me: Extract<Account, { stat
                   className="grid aspect-square w-[min(190px,100%)] place-items-center rounded-full min-[1200px]:w-[min(300px,100%)]"
                   style={{
                     background: peekAvatar ? `radial-gradient(circle at 50% 40%, ${RARITY[peekAvatar.rarity].color}55, #1a120a 75%)` : 'radial-gradient(circle at 50% 35%, #fff8e6, color-mix(in srgb, var(--pf-me) 45%, #efe4c8))',
-                    boxShadow: `0 0 0 5px ${peekAvatar ? RARITY[peekAvatar.rarity].color : 'var(--pf-me)'}, 0 16px 26px -12px #000b`,
+                    boxShadow: `0 0 0 5px ${peekAvatar ? RARITY[peekAvatar.rarity].color : 'var(--pf-me)'}, 0 0 0 6.5px #ffffff59, 0 16px 26px -12px #000b`,
                   }}
                   initial={{ scale: 0.84, rotate: -7 }}
                   animate={{ scale: 1, rotate: 0 }}
@@ -190,95 +196,134 @@ export function ProfilePage({ me, onClose, from }: { me: Extract<Account, { stat
             </section>
 
             <section className={`${PANEL} grid content-start gap-[12px] p-[16px] [background:#2a1e11]`}>
-              <h2 className="![margin:0] flex items-baseline justify-between gap-[8px] !text-[18px] ![color:#f4ead0] [font-family:Georgia,serif]">
-                {TITLES[slot]}
-                {slot === 'avatar' && (
-                  <span className={NOTE}>
-                    {free} von {AVATARS.length} frei
-                  </span>
-                )}
+              <header className="flex h-[42px] items-center justify-between gap-[8px]">
+                <h2 className="![margin:0] !text-[18px] ![color:#f4ead0] [font-family:Georgia,serif]">{TITLES[slot]}</h2>
+                {slot === 'avatar' && <Collection have={free} of={AVATARS.length} />}
                 {slot === 'farbe' && <span className={NOTE}>{peekColor?.name ?? PROFILE_COLORS[me.color]?.name}</span>}
-              </h2>
+              </header>
 
-              {slot === 'avatar' && (
-                <>
+              <div className="grid">
+                {/* holds the room of the fullest view, so nothing jumps when the content changes */}
+                <div aria-hidden className="invisible grid content-start gap-[12px] [grid-area:1/1]">
                   <div className="grid grid-cols-7 gap-[6px]">
-                    {AVATAR_SETS.map((s) => (
-                      <button
-                        key={s.id}
-                        type="button"
-                        aria-pressed={set === s.id}
-                        aria-label={s.name}
-                        title={s.name}
-                        className={`group relative grid aspect-square cursor-pointer place-items-center rounded-[11px] border-0 p-0 [box-shadow:inset_0_-4px_0_#0006] hover:[translate:0_-2px] ${PRESS}`}
-                        style={{ background: `linear-gradient(160deg, ${SET_LOOK[s.id]!.color}, #1f160c 135%)` }}
-                        onClick={() => setSet(s.id)}
-                      >
-                        <Avatar index={SET_LOOK[s.id]!.icon} className="size-[70%] [filter:drop-shadow(0_2px_2px_#0009)] opacity-60 [transition:opacity_0.15s_ease] group-hover:opacity-100 group-aria-pressed:opacity-100" />
-                        {set === s.id && <motion.span layoutId="profile-set" className="pointer-events-none absolute inset-[-2px] rounded-[13px] [border:2px_solid_#ffd23a] [box-shadow:0_0_14px_-3px_#ffd23a]" transition={{ type: 'spring', duration: 0.4, bounce: 0.2 }} />}
-                      </button>
-                    ))}
+                    <span className="aspect-square" />
                   </div>
-                  <div className="flex items-center gap-[8px] [font:700_13px/1_Georgia,serif] [color:#fff6da]">
-                    <span className="h-[2px] w-[14px] rounded-full" style={{ background: SET_LOOK[set]!.color }} />
-                    {AVATAR_SETS.find((s) => s.id === set)!.name}
-                    <span className="h-[1px] flex-1 [background:linear-gradient(90deg,#ffffff33,transparent)]" />
-                  </div>
-                  <motion.div key={set} className="grid grid-cols-4 content-start gap-[8px]" initial="out" animate="in" transition={{ staggerChildren: 0.03 }}>
-                    {AVATAR_SETS.find((s) => s.id === set)!.items.map((a) => (
-                      <motion.div key={a.index} variants={{ out: { opacity: 0, y: 8 }, in: { opacity: 1, y: 0 } }} transition={{ duration: 0.22, ease: [0.23, 1, 0.32, 1] }}>
-                        <button
-                          type="button"
-                          className={`${SLOT} ${peek?.kind === 'avatar' && peek.i === a.index ? '![border-color:#fff]' : ''}`}
-                          aria-pressed={me.avatar === a.index}
-                          aria-label={a.price ? `${a.name} (gesperrt, ${a.price} Münzen)` : a.name}
-                          title={a.name}
-                          onClick={() => pickAvatar(a.index)}
-                        >
-                          <Avatar index={a.index} className={`${a.photo ? 'size-[84%]' : 'size-[70%]'} ${a.price ? (a.photo ? '[filter:grayscale(1)_brightness(0.5)]' : SILHOUETTE) : ''}`} />
-                          {a.price > 0 && <Lock />}
-                          {a.price > 0 && <span className="absolute inset-x-[8px] bottom-0 h-[3px] rounded-full" style={{ background: RARITY[a.rarity].color }} />}
-                        </button>
-                      </motion.div>
-                    ))}
-                  </motion.div>
-                </>
-              )}
-
-              {slot === 'farbe' && (
-                <div className="grid justify-items-center gap-[11px] grid-cols-[repeat(auto-fill,minmax(36px,1fr))]">
-                  {PROFILE_COLORS.map((c, i) => (
-                    <button
-                      key={c.name}
-                      type="button"
-                      aria-pressed={me.color === i}
-                      aria-label={c.price ? `${c.name} (gesperrt, ${c.price} Münzen)` : c.name}
-                      title={c.name}
-                      className={`relative grid size-[34px] cursor-pointer place-items-center rounded-full p-0 [border:2px_solid_#0005] [box-shadow:inset_0_3px_6px_#fff5,inset_0_-4px_8px_#0006] hover:[scale:1.15] aria-pressed:[outline:3px_solid_#ffd23a] aria-pressed:[outline-offset:2px] ${PRESS}`}
-                      style={{ background: c.hex }}
-                      onClick={() => pickColor(i)}
-                    >
-                      {c.price > 0 && <Lock />}
-                    </button>
-                  ))}
-                </div>
-              )}
-
-              {slot !== 'avatar' && slot !== 'farbe' && (
-                <>
+                  <div className="h-[13px]" />
                   <div className="grid grid-cols-4 gap-[8px]">
-                    {Array.from({ length: 12 }, (_, i) => (
-                      <div key={i} className="aspect-square rounded-[12px] [background:#2c2013] [box-shadow:inset_0_3px_10px_#0009] opacity-50" />
+                    {Array.from({ length: CELLS }, (_, i) => (
+                      <span key={i} className="aspect-square" />
                     ))}
                   </div>
-                  <p className="![margin:0] [font:500_13px/1.4_var(--font-sans)] opacity-70">Kommt mit dem Shop.</p>
-                </>
-              )}
+                </div>
+
+                <div className="min-w-0 [grid-area:1/1]">
+                  <div key={slot} className={`grid content-start gap-[12px] ${SWAP}`}>
+                      {slot === 'avatar' && (
+                        <>
+                          <div className="grid grid-cols-7 gap-[6px]">
+                            {AVATAR_SETS.map((s) => (
+                              <button
+                                key={s.id}
+                                type="button"
+                                aria-pressed={set === s.id}
+                                aria-label={s.name}
+                                title={s.name}
+                                className={`group relative grid aspect-square cursor-pointer place-items-center rounded-[11px] border-0 p-0 [box-shadow:inset_0_-4px_0_#0006] hover:[translate:0_-2px] ${PRESS}`}
+                                style={{ background: `linear-gradient(160deg, ${SET_LOOK[s.id]!.color}, #1f160c 135%)` }}
+                                onClick={() => setSet(s.id)}
+                              >
+                                <Avatar index={SET_LOOK[s.id]!.icon} className="size-[70%] [filter:drop-shadow(0_2px_2px_#0009)] opacity-60 [transition:opacity_0.15s_ease] group-hover:opacity-100 group-aria-pressed:opacity-100" />
+                                {set === s.id && <motion.span layoutId="profile-set" className="pointer-events-none absolute inset-[-2px] rounded-[13px] [border:2px_solid_#ffd23a] [box-shadow:0_0_14px_-3px_#ffd23a]" transition={{ type: 'spring', duration: 0.4, bounce: 0.2 }} />}
+                              </button>
+                            ))}
+                          </div>
+                          <div className="flex h-[13px] items-center gap-[8px] [font:700_13px/1_Georgia,serif] [color:#fff6da]">
+                            <span className="h-[2px] w-[14px] rounded-full [transition:background-color_0.3s_ease]" style={{ backgroundColor: SET_LOOK[set]!.color }} />
+                            {shown.name}
+                            <span className="h-[1px] flex-1 [background:linear-gradient(90deg,#ffffff33,transparent)]" />
+                            <span className="[font:700_11px/1_var(--font-sans)] [color:#ffe38a]">
+                              {shown.items.filter((a) => !a.price).length}/{shown.items.length}
+                            </span>
+                          </div>
+                          <div key={set} className={`grid grid-cols-4 content-start gap-[8px] ${SWAP}`}>
+                              {shown.items.map((a) => (
+                                <button
+                                  key={a.index}
+                                  type="button"
+                                  className={`${SLOT} ${peek?.kind === 'avatar' && peek.i === a.index ? '![border-color:#fff]' : ''}`}
+                                  aria-pressed={me.avatar === a.index}
+                                  aria-label={a.price ? `${a.name} (gesperrt, ${a.price} Münzen)` : a.name}
+                                  title={a.name}
+                                  onClick={() => pickAvatar(a.index)}
+                                >
+                                  <Avatar index={a.index} className={`${a.photo ? 'size-[84%]' : 'size-[70%]'} ${a.price ? (a.photo ? '[filter:grayscale(1)_brightness(0.5)]' : SILHOUETTE) : ''}`} />
+                                  {a.price > 0 && <Lock />}
+                                  {a.price > 0 && <span className="absolute inset-x-[8px] bottom-0 h-[3px] rounded-full" style={{ background: RARITY[a.rarity].color }} />}
+                                </button>
+                              ))}
+                              {Array.from({ length: Math.max(0, CELLS - shown.items.length) }, (_, i) => (
+                                <span key={`empty-${i}`} className={EMPTY} />
+                              ))}
+                            </div>
+                        </>
+                      )}
+
+                      {slot === 'farbe' && (
+                        <div className="grid justify-items-center gap-[11px] grid-cols-[repeat(auto-fill,minmax(36px,1fr))]">
+                          {PROFILE_COLORS.map((c, i) => (
+                            <button
+                              key={c.name}
+                              type="button"
+                              aria-pressed={me.color === i}
+                              aria-label={c.price ? `${c.name} (gesperrt, ${c.price} Münzen)` : c.name}
+                              title={c.name}
+                              className={`relative grid size-[34px] cursor-pointer place-items-center rounded-full p-0 [border:2px_solid_#ffffff73] [box-shadow:inset_0_3px_6px_#fff5,inset_0_-4px_8px_#0006] hover:[scale:1.15] aria-pressed:[outline:3px_solid_#ffd23a] aria-pressed:[outline-offset:2px] ${PRESS}`}
+                              style={{ background: c.hex }}
+                              onClick={() => pickColor(i)}
+                            >
+                              {c.price > 0 && <Lock />}
+                            </button>
+                          ))}
+                        </div>
+                      )}
+
+                      {slot !== 'avatar' && slot !== 'farbe' && (
+                        <>
+                          <div className="grid grid-cols-4 gap-[8px]">
+                            {Array.from({ length: CELLS }, (_, i) => (
+                              <span key={i} className={EMPTY} />
+                            ))}
+                          </div>
+                          <p className="![margin:0] [font:500_13px/1.4_var(--font-sans)] opacity-70">Kommt mit dem Shop.</p>
+                        </>
+                      )}
+                    </div>
+                </div>
+              </div>
             </section>
           </div>
         </motion.div>
       </MotionConfig>
     </motion.div>
+  );
+}
+
+/** how much of the collection is mine: a gold ring that fills up */
+function Collection({ have, of }: { have: number; of: number }) {
+  return (
+    <span className="flex items-center gap-[9px]" aria-label={`${have} von ${of} Avataren frei`}>
+      <span className="grid text-right" aria-hidden="true">
+        <span className="uppercase [color:#ffe38a] [font:800_10px/1.4_var(--font-sans)] [letter-spacing:0.16em]">Sammlung</span>
+        <span className="[color:#f4ead0] [font:600_11px/1.2_var(--font-sans)] opacity-75">von {of}</span>
+      </span>
+      <span className="relative grid size-[42px] place-items-center" aria-hidden="true">
+        <svg viewBox="0 0 36 36" className="absolute inset-0 -rotate-90">
+          <circle cx="18" cy="18" r="15.5" fill="#1a120a" stroke="#ffffff1f" strokeWidth="3.5" />
+          <motion.circle cx="18" cy="18" r="15.5" fill="none" stroke="#ffd23a" strokeWidth="3.5" strokeLinecap="round" initial={{ pathLength: 0 }} animate={{ pathLength: have / of }} transition={{ delay: 0.35, duration: 0.9, ease: [0.23, 1, 0.32, 1] }} />
+        </svg>
+        <NumberFlow value={have} className="relative [color:#ffe38a] [font:800_15px/1_var(--font-sans)] [font-variant-numeric:tabular-nums]" />
+      </span>
+    </span>
   );
 }
 

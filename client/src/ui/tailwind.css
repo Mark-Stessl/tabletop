@@ -72,3 +72,11 @@
   inherits: true;
   initial-value: #4c8df6;
 }
+
+/* one view of the profile drawer takes over from the next */
+@keyframes pf-swap {
+  from {
+    opacity: 0;
+    translate: 0 10px;
+  }
+}
