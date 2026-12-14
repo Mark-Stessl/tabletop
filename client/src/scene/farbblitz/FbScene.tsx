@@ -1196,6 +1196,8 @@ interface Flight {
   toS?: number;
   /** card id to un-hide on the discard pile when it lands */
   reveal?: number;
+  /** clock ms it stays lying where it landed (a card the pile does not draw any more) */
+  until?: number;
   /** it rolls a little on the way and settles with a small hop */
   bounce?: boolean;
 }
@@ -1217,7 +1219,7 @@ function FlyingCard({ f, now }: { f: Flight; now: () => number }) {
     const t = THREE.MathUtils.clamp((now() - f.start) / f.dur, 0, 1);
     o.visible = now() >= f.start;
     // a discard stays until the card on the pile has taken over, so nothing blinks
-    o.visible = o.visible && now() < f.start + f.dur + (f.reveal === undefined ? 0 : 120);
+    o.visible = o.visible && now() < Math.max(f.until ?? 0, f.start + f.dur) + (f.reveal === undefined ? 0 : 120);
     const live = f.target?.();
     if (live) {
       f.to.copy(live.pos);
@@ -1534,17 +1536,28 @@ function Content({ game, events, eventsSeq, myId, playable, onPlay, onDraw, canD
   const [seen, setSeen] = useState({ seq: eventsSeq, hand: game.hand, before: game.hand });
   if (seen.seq !== eventsSeq || seen.hand !== game.hand) setSeen({ seq: eventsSeq, hand: game.hand, before: seen.seq !== eventsSeq ? seen.hand : seen.before });
   /** kept apart from the events: another message (a call, a catch) may well arrive mid-swap */
-  const [trade, setTrade] = useState<{ seq: number; cards: Card[]; left: number }>({ seq: -1, cards: [], left: 0 });
-  const toGive = useMemo(() => {
+  const [trade, setTrade] = useState<{ seq: number; hand: Card[]; cards: Card[]; left: number }>({ seq: -1, hand: [], cards: [], left: 0 });
+  /** `hand`: what I hold as the first card leaves; `cards`: those leaving, in order */
+  const leaving = useMemo(() => {
     const trades = events.some((e) => (e.type === 'rotated' ? e.players.includes(myId ?? '') : e.type === 'swapped' && (e.a === myId || e.b === myId)));
-    if (!trades) return [];
-    // without what I put down in the same move
-    const down = new Set(events.flatMap((e) => (e.type === 'played' ? [e.card.id] : e.type === 'discardedAll' ? e.cards.map((c) => c.id) : [])));
-    return seen.before.filter((c) => !down.has(c.id)).sort(handOrder);
+    const all = events.find((e) => e.type === 'discardedAll' && e.player === myId);
+    const extra = new Set(all && all.type === 'discardedAll' ? all.cards.map((c) => c.id) : []);
+    const played = events.find((e) => e.type === 'played' && e.player === myId);
+    const last = played && played.type === 'played' ? played.card.id : null;
+    if (all) {
+      // the others of that colour first, one by one, the card itself on top
+      const cards = [...seen.before.filter((c) => extra.has(c.id)).sort(handOrder), ...seen.before.filter((c) => c.id === last)];
+      return { hand: seen.before, cards };
+    }
+    // a swap: everything but what I put down in the same move
+    const cards = trades ? seen.before.filter((c) => c.id !== last).sort(handOrder) : [];
+    return { hand: cards, cards };
   }, [events, myId, seen.before]);
-  if (toGive.length && trade.seq !== eventsSeq && seen.seq === eventsSeq && seen.hand === game.hand) setTrade({ seq: eventsSeq, cards: toGive, left: 0 });
+  const toGive = leaving.cards;
+  if (toGive.length && trade.seq !== eventsSeq && seen.seq === eventsSeq && seen.hand === game.hand) setTrade({ seq: eventsSeq, ...leaving, left: 0 });
   const giving = trade.left < trade.cards.length;
-  const shownHand = giving ? trade.cards.slice(trade.left) : game.hand;
+  const gone = new Set(trade.cards.slice(0, trade.left).map((c) => c.id));
+  const shownHand = giving ? trade.hand.filter((c) => !gone.has(c.id)) : game.hand;
 
   // replay what just happened, slowly and in order
   useEffect(() => {
@@ -1626,20 +1639,9 @@ function Content({ game, events, eventsSeq, myId, playable, onPlay, onDraw, canD
         }
         t += A.flip;
       } else if (e.type === 'discardedAll') {
-        // the other cards of that colour follow one after the other
-        const from = seatFrom(e.player);
-        e.cards.forEach((card, k) => {
-          const layer = Math.max(0, game.top.findIndex((c) => c.id === card.id));
-          const to = discardTarget(card.id, layer);
-          const start = t + k * farbblitz.FB_ANIM.discardGap;
-          add.push({ card, from: from.pos.clone(), fromQ: from.quat.clone(), to: to.pos, toQ: to.quat, toS: PILE_S, start, dur: farbblitz.FB_ANIM.play * 0.8 });
-          const id = card.id;
-          setHidden((h) => new Set([...h, id]));
-          later(start + farbblitz.FB_ANIM.play * 0.8, () => setHidden((h) => { const n = new Set(h); n.delete(id); return n; }));
-          play('deal', { delay: (start - nowMs()) / 1000, volume: 0.8 });
-        });
+        // its cards already went down with the played one
         if (b) showBadge(b, t, eventsSeq * 100 + ei);
-        t += e.cards.length * farbblitz.FB_ANIM.discardGap + farbblitz.FB_ANIM.play * 0.5;
+        t += farbblitz.FB_ANIM.play * 0.5;
       } else if (e.type === 'swapped' || e.type === 'rotated') {
         // every card changes seats, one after the other
         const pairs: [string, string][] =
@@ -1708,7 +1710,37 @@ function Content({ game, events, eventsSeq, myId, playable, onPlay, onDraw, canD
         for (let pass = 0; pass < 3; pass++) play('riffle', { delay: (t - nowMs() + (pass * A.shuffle) / 3) / 1000 + 0.17 });
         t += A.shuffle;
       } else if (e.type === 'played') {
-        const layer = Math.max(0, game.top.findIndex((c) => c.id === e.card.id));
+        const next = events[ei + 1];
+        const extra = next?.type === 'discardedAll' && next.player === e.player ? [...next.cards].sort(handOrder) : [];
+        /** lowest layer of this move: every card lands on the one before it, the played one last */
+        const base = Math.max(0, game.top.length - extra.length - 1);
+        const layer = extra.length ? base + extra.length : Math.max(0, game.top.findIndex((c) => c.id === e.card.id));
+        if (extra.length) {
+          const gap = farbblitz.FB_ANIM.discardGap;
+          const fly = farbblitz.FB_ANIM.play * 0.8;
+          const fan = seatFrom(e.player);
+          const mineToo = e.player === myId;
+          // the other players' fans lose the cards one by one as well
+          const player = e.player;
+          if (!mineToo) setLag((l) => ({ ...l, [player]: (l[player] ?? 0) - extra.length - 1 }));
+          /** the played card sets off after the last of the others */
+          const last = t + extra.length * gap + 100;
+          extra.forEach((card, k) => {
+            const start = t + k * gap;
+            const to = discardTarget(card.id, base + k);
+            const inPile = game.top.some((c) => c.id === card.id);
+            add.push({ card, from: fan.pos.clone(), fromQ: fan.quat.clone(), source: mineToo ? liveSlot(card.id) : undefined, to: to.pos, toQ: to.quat, toS: PILE_S, start, dur: fly, reveal: inPile ? card.id : undefined, until: inPile ? undefined : last + farbblitz.FB_ANIM.play });
+            const id = card.id;
+            setHidden((h) => new Set([...h, id]));
+            later(start + fly, () => setHidden((h) => { const n = new Set(h); n.delete(id); return n; }));
+            if (mineToo) later(start, () => setTrade((s) => (s.seq === eventsSeq ? { ...s, left: Math.max(s.left, k + 1) } : s)));
+            else later(start, () => setLag((l) => ({ ...l, [player]: (l[player] ?? 0) + 1 })));
+            play('deal', { delay: (start - nowMs()) / 1000, volume: 0.8 });
+          });
+          if (mineToo) later(last, () => setTrade((s) => (s.seq === eventsSeq ? { ...s, left: s.cards.length } : s)));
+          else later(last, () => setLag((l) => ({ ...l, [player]: (l[player] ?? 0) + 1 })));
+          t = last;
+        }
         const to = discardTarget(e.card.id, layer);
         let from: { pos: THREE.Vector3; quat: THREE.Quaternion };
         /** my card leaves at the size it was hovered at */
@@ -1726,7 +1758,7 @@ function Content({ game, events, eventsSeq, myId, playable, onPlay, onDraw, canD
           from = { pos, quat };
         } else from = seatPose(e.player);
         const dur = farbblitz.FB_ANIM.play;
-        add.push({ card: e.card, from: from.pos, fromQ: from.quat, fromS: placed ? placed.s : mineS, to: to.pos, toQ: to.quat, toS: PILE_S, start: t, dur, reveal: e.card.id, bounce: true });
+        add.push({ card: e.card, from: from.pos, fromQ: from.quat, fromS: placed ? placed.s : mineS, source: extra.length && e.player === myId ? liveSlot(e.card.id) : undefined, to: to.pos, toQ: to.quat, toS: PILE_S, start: t, dur, reveal: e.card.id, bounce: true });
         const id = e.card.id;
         setHidden((h) => new Set([...h, id]));
         later(t + dur, () =>
