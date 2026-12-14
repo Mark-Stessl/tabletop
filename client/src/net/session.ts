@@ -4,6 +4,8 @@ export interface Session {
   code: string;
   playerId: string;
   secret: string;
+  /** fingerprint of the host's key: a rejoin only ever talks to that host */
+  hostKey?: string;
 }
 
 const SESSION_KEY = 'tabletop.session';
@@ -19,7 +21,7 @@ function read(store: () => Storage): Session | null {
     if (!raw) return null;
     const s = JSON.parse(raw) as Partial<Session>;
     if (typeof s.code === 'string' && typeof s.playerId === 'string' && typeof s.secret === 'string') {
-      return { code: s.code, playerId: s.playerId, secret: s.secret };
+      return { code: s.code, playerId: s.playerId, secret: s.secret, ...(typeof s.hostKey === 'string' && { hostKey: s.hostKey }) };
     }
   } catch {
     /* ignore broken storage */
@@ -95,10 +97,32 @@ export function getUrlRoom(): string | null {
   return ROOM_CODE_RE.test(v) ? v : null;
 }
 
+/** Fingerprint of the current room's host; goes into invite links as `k`. */
+let linkKey = '';
+
+export function getLinkKey(): string {
+  return linkKey;
+}
+
+export function setLinkKey(k: string) {
+  linkKey = k;
+  if (typeof location !== 'undefined' && getUrlRoom()) setUrlRoom(getUrlRoom());
+}
+
+/** The host fingerprint of the invite link in the address bar, if it is for this room. */
+export function getUrlKey(code: string): string | undefined {
+  const k = getUrlRoom() === code ? new URLSearchParams(location.search).get('k') : null;
+  return k && /^[A-Za-z0-9_-]{16}$/.test(k) ? k : undefined;
+}
+
 export function setUrlRoom(code: string | null) {
   const url = new URL(location.href);
+  // keep the link's fingerprint until we know the host ourselves
+  const k = linkKey || (code && getUrlKey(code));
+  url.searchParams.delete('k');
   if (code) url.searchParams.set('room', code);
   else url.searchParams.delete('room');
+  if (code && k) url.searchParams.set('k', k);
   history.replaceState(history.state, '', url);
 }
 
@@ -108,5 +132,6 @@ export function roomLink(code: string): string {
   url.search = '';
   url.hash = '';
   url.searchParams.set('room', code);
+  if (linkKey) url.searchParams.set('k', linkKey);
   return url.toString();
 }

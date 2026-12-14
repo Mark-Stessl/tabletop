@@ -10,7 +10,7 @@ import type { ClientMessage, ServerMessage } from '@tabletop/shared';
 export type ConnectionStatus = 'connecting' | 'open' | 'reconnecting';
 
 /** Fatal transport failures; the transport is dead afterwards. */
-export type TransportFailure = 'ROOM_NOT_FOUND' | 'HOST_UNREACHABLE' | 'HOST_GONE';
+export type TransportFailure = 'ROOM_NOT_FOUND' | 'HOST_UNREACHABLE' | 'HOST_GONE' | 'IMPOSTOR';
 
 export interface TransportEvents {
   /** called on every (re)connect; return a message (e.g. rejoin) to send before anything queued */

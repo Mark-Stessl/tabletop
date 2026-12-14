@@ -36,7 +36,7 @@ import { GuestTransport } from './guest';
 import { HostTransport } from './host';
 import { hostSnapshotFor } from './hostStore';
 import { onlineSupport, type OnlineSupport } from './relay';
-import { clearSession, dismissLastSession, getUrlRoom, loadLastSession, loadSession, saveSession, setUrlRoom, type Session } from './session';
+import { clearSession, dismissLastSession, getLinkKey, getUrlKey, getUrlRoom, loadLastSession, loadSession, saveSession, setLinkKey, setUrlRoom, type Session } from './session';
 import type { ConnectionStatus, Transport, TransportEvents, TransportFailure } from './transport';
 
 export type { ConnectionStatus } from './transport';
@@ -53,6 +53,7 @@ const FAILURE_TEXT: Record<TransportFailure, string> = {
   ROOM_NOT_FOUND: 'Diesen Raum gibt es nicht (mehr).',
   HOST_UNREACHABLE: 'Verbindung zum Host nicht möglich. Prüf deine Internetverbindung.',
   HOST_GONE: 'Der Host ist nicht mehr da.',
+  IMPOSTOR: 'Der Gastgeber konnte nicht bestätigt werden. Tritt über einen frischen Einladungslink bei oder erstellt einen neuen Raum.',
 };
 
 const UNAVAILABLE_TEXT: Record<Exclude<OnlineSupport, 'ok'>, string> = {
@@ -287,6 +288,7 @@ export function useRoom() {
     hasStateRef.current = false;
     clearSession(s);
     setLastSession(loadLastSession());
+    setLinkKey('');
     setUrlRoom(null);
   }, []);
 
@@ -360,7 +362,8 @@ export function useRoom() {
           if (!due || msg.events.some((e) => e.type === 'diceRolled' && !e.forRent)) setSgPreroll(null);
         }
         if (msg.t === 'welcome') {
-          const s = { code: msg.room.code, playerId: msg.playerId, secret: msg.secret };
+          const hostKey = getLinkKey() || sessionRef.current?.hostKey;
+          const s = { code: msg.room.code, playerId: msg.playerId, secret: msg.secret, ...(hostKey && { hostKey }) };
           sessionRef.current = s;
           saveSession(s);
           setLastSession(null);
@@ -411,7 +414,7 @@ export function useRoom() {
         const snapshot = session ? hostSnapshotFor(session) : null;
         t = new HostTransport(ev, snapshot ?? undefined);
       } else {
-        t = new GuestTransport(code!, ev, resume);
+        t = new GuestTransport(code!, ev, resume, session ? session.hostKey : getUrlKey(code!));
       }
       transportRef.current = ev.bind(t);
       setHostTab(kind === 'host');

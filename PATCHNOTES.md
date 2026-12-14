@@ -1,5 +1,8 @@
 # Patch notes
 
+- `v1.53.12` · 2026-12-14 · Alle: **Fix** · Niemand kann sich mehr als Gastgeber ausgeben, und leere Verbindungen blockieren keinen Raum mehr
+
+
 - `v1.53.11` · 2026-12-14 · Alle: **Neu** · Freiwillige Anmeldung mit Google und eigenem Spielernamen (erscheint, sobald sie freigeschaltet ist)
 
 

@@ -2,6 +2,7 @@
 // can bring the room back with RoomManager.importRoom on the same room channel.
 
 import type { RoomSnapshot } from '@tabletop/shared';
+import type { SavedKeyPair } from './secure';
 import type { Session } from './session';
 
 const KEY = 'tabletop.hostRoom';
@@ -16,6 +17,8 @@ export interface HostSnapshot {
   /** RoomManager.exportRoom(code) */
   room: RoomSnapshot;
   savedAt: number;
+  /** the host's key, so guests recognise this room again after a reload */
+  key?: SavedKeyPair;
 }
 
 export function loadHostSnapshot(): HostSnapshot | null {

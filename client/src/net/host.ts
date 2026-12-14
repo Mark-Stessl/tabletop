@@ -6,8 +6,8 @@
 import { RoomManager, type ClientMessage, type ServerMessage } from '@tabletop/shared';
 import { clearHostSnapshot, saveHostSnapshot, type HostSnapshot } from './hostStore';
 import { openRelay, type Relay } from './relay';
-import { deriveConnKey, newKeyPair, parseWire, randomId, seal, unseal, type KeyPair, type Wire } from './secure';
-import type { Session } from './session';
+import { deriveConnKey, exportKeyPair, importKeyPair, keyFingerprint, newKeyPair, parseWire, randomId, seal, unseal, type KeyPair, type SavedKeyPair, type Wire } from './secure';
+import { setLinkKey, type Session } from './session';
 import { HEARTBEAT_TIMEOUT, type Transport, type TransportEvents } from './transport';
 
 const LOCAL = 'local';
@@ -16,7 +16,7 @@ const RETRY_MIN = 1_000;
 const RETRY_MAX = 8_000;
 /** after joining the channel, wait this long for presence before claiming the code anyway */
 const CLAIM_WAIT_MS = 2_000;
-/** more open guest connections than this is someone flooding the channel */
+/** most guest connections kept open; when full, the oldest one that never sat down makes room */
 const MAX_CONNS = 32;
 
 interface GuestConn {
@@ -45,7 +45,8 @@ export class HostTransport implements Transport {
   private claimed = false;
   /** this tab's presence key */
   private readonly instanceId = randomId();
-  private keys: Promise<KeyPair> | null = null;
+  private keys!: Promise<KeyPair>;
+  private savedKey?: SavedKeyPair;
   private conns = new Map<string, GuestConn>();
   private handshaking = new Set<string>();
   private code: string | null = null;
@@ -66,6 +67,7 @@ export class HostTransport implements Transport {
     restore?: HostSnapshot,
   ) {
     this.newManager();
+    this.loadKeys(restore?.key);
     if (restore) {
       try {
         this.manager.importRoom(restore.room);
@@ -194,7 +196,7 @@ export class HostTransport implements Transport {
       clearHostSnapshot(this.code);
       return;
     }
-    saveHostSnapshot({ v: 1, code: this.code, session: this.session, room, savedAt: Date.now() });
+    saveHostSnapshot({ v: 1, code: this.code, session: this.session, room, savedAt: Date.now(), key: this.savedKey });
   };
 
   // ---------- relay ----------
@@ -299,7 +301,8 @@ export class HostTransport implements Transport {
       if (existing.pub === w.pub) this.sendWire({ type: 'hello-ack', connId: w.connId, pub: (await this.keyPair()).pub });
       return;
     }
-    if (this.handshaking.has(w.connId) || this.conns.size + this.handshaking.size >= MAX_CONNS) return;
+    if (this.handshaking.has(w.connId)) return;
+    if (this.conns.size + this.handshaking.size >= MAX_CONNS && !this.evictIdle()) return;
     const gen = this.relayGen;
     this.handshaking.add(w.connId);
     try {
@@ -316,8 +319,29 @@ export class HostTransport implements Transport {
   }
 
   private keyPair(): Promise<KeyPair> {
-    this.keys ??= newKeyPair();
     return this.keys;
+  }
+
+  private loadKeys(saved?: SavedKeyPair) {
+    this.savedKey = saved; // an early save must not lose it
+    this.keys = saved ? importKeyPair(saved).catch(() => newKeyPair(true)) : newKeyPair(true);
+    void this.keys
+      .then(async (k) => {
+        const [exported, print] = await Promise.all([exportKeyPair(k), keyFingerprint(k.pub)]);
+        if (this.disposed) return;
+        this.savedKey = exported;
+        setLinkKey(print);
+        this.scheduleSave();
+      })
+      .catch(() => {});
+  }
+
+  /** Free the oldest connection that has not taken a seat. */
+  private evictIdle(): boolean {
+    for (const connId of this.conns.keys()) {
+      if (!this.manager.isSeated(connId)) return this.conns.delete(connId);
+    }
+    return false;
   }
 
   private sendWire(w: Wire) {
