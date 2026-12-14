@@ -22,7 +22,7 @@ which mistakes happened, why, and how they were fixed. Open work stays in GOALS.
 
 **Farbblitz**: colour card game at a round living-room table (felt, wood grain, animated piles); little figures of the players at the table (desktop) that react to +4 and wins; the last card is announced by itself.
 
-**Hoppelstumpf**: rabbit race up a tree stump, cartoon and realistic look switchable in the lobby; your turn waits for the rabbit.
+**Hoppelstumpf**: rabbit race up a tree stump (cartoon look; the realistic one is archived in archive/hoppel-real); your turn waits for the rabbit.
 
 **Pecunia non olet** (v1.51): red and beige tavern-wall lobby and in-game UI, all Tailwind, two players face to face, smaller images, tried with 6 players; cards dealt and played with flights and flips, shuffling, a staged victory screen; approved by Mark.
 
