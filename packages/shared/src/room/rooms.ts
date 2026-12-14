@@ -158,6 +158,11 @@ export class RoomManager {
     return base;
   }
 
+  /** has this connection taken a seat in a room? */
+  isSeated(connId: string): boolean {
+    return this.connections.has(connId);
+  }
+
   /** Entry point for raw text from a socket. Never throws. */
   handleMessage(connId: string, raw: string): void {
     let msg: unknown;

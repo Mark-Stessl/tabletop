@@ -41,7 +41,7 @@ export function homeCount(state: GameState, color: Color): number {
 }
 
 /** Fixed texts per error code; codes without one (ROOM_CLOSED) show the message they carry. */
-export const ERROR_TEXT: Partial<Record<string, string>> & Record<ErrorCode | 'KICKED' | 'HOST_UNREACHABLE' | 'HOST_GONE', string> = {
+export const ERROR_TEXT: Partial<Record<string, string>> & Record<ErrorCode | 'KICKED' | 'HOST_UNREACHABLE' | 'HOST_GONE' | 'IMPOSTOR', string> = {
   ROOM_NOT_FOUND: 'Diesen Raum gibt es nicht (mehr).',
   ROOM_FULL: 'Der Raum ist schon voll.',
   ALREADY_STARTED: 'Das Spiel läuft schon.',
@@ -53,6 +53,7 @@ export const ERROR_TEXT: Partial<Record<string, string>> & Record<ErrorCode | 'K
   KICKED: 'Du wurdest aus dem Raum entfernt.',
   HOST_UNREACHABLE: 'Verbindung zum Host nicht möglich. Prüf deine Internetverbindung.',
   HOST_GONE: 'Der Host ist nicht mehr da.',
+  IMPOSTOR: 'Der Gastgeber konnte nicht bestätigt werden. Tritt über einen frischen Einladungslink bei oder erstellt einen neuen Raum.',
 };
 
 /** Toast lifetimes: short info, a little longer for errors. Never Infinity. */

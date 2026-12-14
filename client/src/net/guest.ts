@@ -5,7 +5,8 @@
 
 import type { ClientMessage, ServerMessage } from '@tabletop/shared';
 import { openRelay, type Relay } from './relay';
-import { deriveConnKey, newKeyPair, parseWire, randomId, seal, unseal, type KeyPair, type Wire } from './secure';
+import { deriveConnKey, keyFingerprint, newKeyPair, parseWire, randomId, seal, unseal, type KeyPair, type Wire } from './secure';
+import { setLinkKey } from './session';
 import { HEARTBEAT_MS, HEARTBEAT_TIMEOUT, type ConnectionStatus, type Transport, type TransportEvents } from './transport';
 
 /** first contact: the relay itself must be reachable within this */
@@ -20,13 +21,17 @@ const ATTEMPT_TIMEOUT_MS = 10_000;
 const HELLO_REPEAT_MS = 2_000;
 const BACKOFF_MIN = 500;
 const BACKOFF_MAX = 5_000;
+/** host not known yet (typed code): wait this long for a second, contradicting answer */
+const ACK_SETTLE_MS = 1_500;
 
 /** One handshake attempt: a fresh key pair and connId each time. */
 interface Attempt {
   connId: string;
   keys: Promise<KeyPair>;
   key: CryptoKey | null;
-  deriving: boolean;
+  /** public keys that answered this attempt's hello */
+  answers: Set<string>;
+  settle?: ReturnType<typeof setTimeout>;
   txSeq: number;
   rxSeq: number;
   tx: Promise<void>;
@@ -49,6 +54,8 @@ export class GuestTransport implements Transport {
   private deadline: number;
   private attempt = 0;
   private lastHeard = 0;
+  /** somebody answered with a key that is not the host's */
+  private mismatch = false;
   private attemptTimer: ReturnType<typeof setTimeout> | undefined;
   private noHostTimer: ReturnType<typeof setTimeout> | undefined;
   private helloTimer: ReturnType<typeof setInterval> | undefined;
@@ -61,6 +68,8 @@ export class GuestTransport implements Transport {
     private ev: TransportEvents,
     /** a stored seat is being restored (reload): the host may be reloading too */
     resume: boolean,
+    /** fingerprint of the host's key, once known; answers from anyone else are ignored */
+    private pin?: string,
   ) {
     this.everOpened = resume;
     this.deadline = Date.now() + (resume ? RECONNECT_WINDOW_MS : JOIN_TIMEOUT_MS);
@@ -134,7 +143,7 @@ export class GuestTransport implements Transport {
     this.relayWasDown = false;
     if (!this.everOpened && !this.noHostTimer) {
       this.noHostTimer = setTimeout(() => {
-        if (!this.open && !this.everOpened) this.fail('ROOM_NOT_FOUND');
+        if (!this.open && !this.everOpened) this.fail(this.mismatch ? 'IMPOSTOR' : 'ROOM_NOT_FOUND');
       }, NO_HOST_MS);
     }
     this.hello();
@@ -168,7 +177,7 @@ export class GuestTransport implements Transport {
       connId: randomId(),
       keys: newKeyPair(),
       key: null,
-      deriving: false,
+      answers: new Set(),
       txSeq: 0,
       rxSeq: 0,
       tx: Promise.resolve(),
@@ -212,16 +221,34 @@ export class GuestTransport implements Transport {
   }
 
   private async onAck(a: Attempt, w: Extract<Wire, { type: 'hello-ack' }>) {
-    if (a.key || a.deriving) return;
-    a.deriving = true;
+    if (a.key) return;
     let key: CryptoKey;
+    let print: string;
     try {
       key = await deriveConnKey(await a.keys, w.pub, a.connId);
+      print = await keyFingerprint(w.pub);
     } catch {
-      a.deriving = false; // a bogus ack: keep waiting for the real one
+      return; // a bogus ack: keep waiting for the real one
+    }
+    if (a !== this.cur || this.disposed || a.key) return;
+    if (this.pin) {
+      if (print === this.pin) this.accept(a, key, print);
+      else this.mismatch = true;
       return;
     }
-    if (a !== this.cur || this.disposed) return;
+    a.answers.add(w.pub);
+    if (a.settle) return;
+    clearTimeout(this.noHostTimer);
+    a.settle = setTimeout(() => {
+      if (a !== this.cur || this.disposed) return;
+      if (a.answers.size > 1) this.fail('IMPOSTOR');
+      else this.accept(a, key, print);
+    }, ACK_SETTLE_MS);
+  }
+
+  private accept(a: Attempt, key: CryptoKey, print: string) {
+    this.pin = print;
+    setLinkKey(print);
     a.key = key;
     clearTimeout(this.attemptTimer);
     clearTimeout(this.noHostTimer);
@@ -292,7 +319,7 @@ export class GuestTransport implements Transport {
   }
 
   private giveUp() {
-    this.fail(this.everOpened ? 'HOST_GONE' : 'HOST_UNREACHABLE');
+    this.fail(this.mismatch ? 'IMPOSTOR' : this.everOpened ? 'HOST_GONE' : 'HOST_UNREACHABLE');
   }
 
   private fail(failure: Parameters<TransportEvents['onFail']>[0]) {

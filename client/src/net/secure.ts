@@ -3,6 +3,11 @@
 // Handshake (plain JSON on the room channel):
 //   guest → { type: 'hello',     connId, pub }   fresh ECDH P-256 key pair + random 128-bit connId
 //   host  → { type: 'hello-ack', connId, pub }
+//
+// The relay cannot say who answered, so the guest checks the host's public key: an invite link
+// (and a stored seat) carries its fingerprint, and only a matching 'hello-ack' is accepted. With a
+// typed code there is nothing to compare yet: two different answers mean somebody is posing as host.
+//
 // Both sides derive the same AES-GCM-256 key: ECDH → HKDF-SHA-256 (salt = connId).
 // Everything after that is { type: 'msg', connId, iv, data } (base64). The plaintext is
 // { s: sequence, m: message }; the direction ('g' guest→host, 'h' host→guest) and the connId are
@@ -60,10 +65,31 @@ export interface KeyPair {
   pub: string;
 }
 
-export async function newKeyPair(): Promise<KeyPair> {
-  const kp = await crypto.subtle.generateKey({ name: 'ECDH', namedCurve: 'P-256' }, false, ['deriveBits']);
+/** `extractable`: only the host, whose key has to survive a reload. */
+export async function newKeyPair(extractable = false): Promise<KeyPair> {
+  const kp = await crypto.subtle.generateKey({ name: 'ECDH', namedCurve: 'P-256' }, extractable, ['deriveBits']);
   const raw = await crypto.subtle.exportKey('raw', kp.publicKey);
   return { priv: kp.privateKey, pub: toB64(new Uint8Array(raw)) };
+}
+
+export interface SavedKeyPair {
+  jwk: JsonWebKey;
+  pub: string;
+}
+
+export async function exportKeyPair(kp: KeyPair): Promise<SavedKeyPair> {
+  return { jwk: await crypto.subtle.exportKey('jwk', kp.priv), pub: kp.pub };
+}
+
+export async function importKeyPair(s: SavedKeyPair): Promise<KeyPair> {
+  const priv = await crypto.subtle.importKey('jwk', s.jwk, { name: 'ECDH', namedCurve: 'P-256' }, true, ['deriveBits']);
+  return { priv, pub: s.pub };
+}
+
+/** Short, URL-safe name of a public key (96 bits of SHA-256). Public: it proves who, it grants nothing. */
+export async function keyFingerprint(pub: string): Promise<string> {
+  const hash = await crypto.subtle.digest('SHA-256', fromB64(pub));
+  return toB64(new Uint8Array(hash).subarray(0, 12)).replace(/\+/g, '-').replace(/\//g, '_');
 }
 
 /** The shared AES-GCM key of one connection; throws on a bad peer key. */
