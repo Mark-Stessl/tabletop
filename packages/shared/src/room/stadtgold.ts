@@ -755,7 +755,8 @@ export function botShowMs(m: { seq: number; history: readonly { seq: number; eve
     else if (e.type === 'paid' || e.type === 'bought') ms += 1800;
     else if (e.type === 'sentToJail') ms += 700;
   }
-  // the dice are thrown, tumble and settle first; a new turn starts with its announcement
-  ms += rolled ? 2800 * k : 2300;
+  // the dice are thrown, tumble and settle first (the follow camera looks and swings back);
+  // a new turn starts with its announcement
+  ms += rolled ? 4800 * k : 2300;
   return Math.min(26_000, ms + 600);
 }

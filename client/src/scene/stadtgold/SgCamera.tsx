@@ -161,9 +161,9 @@ const ROOM_MAX_POLAR = 1.32;
 /** in the attic: straight down is allowed (passes between the two pendant lamps) */
 const ROOM_MIN_POLAR = 0.08;
 /** the card shot: this share of the whole-board top-down distance (smaller = closer) */
-const CARD_ZOOM = 0.12;
+const CARD_ZOOM = 0.088;
 /** character camera distance as a share of the fitted board distance */
-const FOLLOW_R = 0.19;
+const FOLLOW_R = 0.27;
 /**
  * In the attic the fitted distance must leave room under the collar beams: narrow portrait
  * screens get a wider lens instead of backing the camera into the roof.
@@ -248,10 +248,8 @@ export interface SgCameraProps {
   introNonce?: number;
   /** 'mine' view: the local player's figure */
   minePos?: () => THREE.Vector3 | null;
-  /** the figure that is walking right now (null = nobody); the camera zooms along unless in free mode */
-  moverPos?: () => THREE.Vector3 | null;
-  /** follow walking figures automatically */
-  autoZoom?: boolean;
+  /** while set: the follow camera looks into this dice tray */
+  diceFocus?: () => { x: number; z: number } | null;
   /** 'player' view: the chosen player's figure */
   playerPos?: () => THREE.Vector3 | null;
   /** px of the screen covered by HUD panels at each edge (the top-down view fits the board into the rest) */
@@ -283,8 +281,7 @@ export function SgCamera({
   cinematic = false,
   followPos,
   minePos,
-  moverPos,
-  autoZoom = true,
+  diceFocus,
   introNonce = 0,
   trayFocus = null,
   deckFocus,
@@ -489,9 +486,9 @@ export function SgCamera({
   // figure, 'mine' flies to the local player's figure, 'free' lets the user pan anywhere.
   const fly = useRef<{ from: THREE.Vector3; to: THREE.Vector3; tFrom: THREE.Vector3; tTo: THREE.Vector3; t: number } | null>(null);
   /** character camera pose around a figure: the given viewing direction, its fixed distance, never grazing */
-  const followPose = (tgt: THREE.Vector3, dir: THREE.Vector3) => {
+  const followPose = (tgt: THREE.Vector3, dir: THREE.Vector3, zoom = dist * FOLLOW_R) => {
     const o = new THREE.Spherical().setFromVector3(dir);
-    o.radius = dist * FOLLOW_R;
+    o.radius = zoom;
     o.phi = Math.min(o.phi, FOLLOW_POLAR);
     return tgt.clone().add(new THREE.Vector3().setFromSpherical(o));
   };
@@ -590,6 +587,8 @@ export function SgCamera({
     vel: new THREE.Vector3(),
     pan: new THREE.Vector2(),
     wheel: 0,
+    spin: new THREE.Vector2(),
+    dragging: false,
     glide: null as null | { to: THREE.Vector3; look: THREE.Vector3 },
   });
   useEffect(() => {
@@ -632,11 +631,13 @@ export function SgCamera({
       if (k === 'alt') e.preventDefault();
     };
     const blur = () => held.current.clear();
-    let drag: { id: number; button: number; x: number; y: number } | null = null;
+    let drag: { id: number; button: number; x: number; y: number; t: number } | null = null;
     const pdown = (e: PointerEvent) => {
       // a grab of the dice is the dice's, not the camera's
       if (drag || diceHold.held) return;
-      drag = { id: e.pointerId, button: e.button, x: e.clientX, y: e.clientY };
+      drag = { id: e.pointerId, button: e.button, x: e.clientX, y: e.clientY, t: performance.now() };
+      st.spin.set(0, 0);
+      st.dragging = true;
       el.setPointerCapture(e.pointerId);
       st.glide = null;
     };
@@ -651,15 +652,24 @@ export function SgCamera({
       drag.x = e.clientX;
       drag.y = e.clientY;
       if (drag.button === 0) {
-        st.goalYaw -= dx * 0.0042;
-        st.goalPitch = THREE.MathUtils.clamp(st.goalPitch - dy * 0.0042, -1.5, 1.5);
+        st.goalYaw += dx * 0.0036;
+        st.goalPitch = THREE.MathUtils.clamp(st.goalPitch + dy * 0.0036, -1.5, 1.5);
+        // remember the swing, so it coasts out after letting go
+        const now = performance.now();
+        const ms = Math.max(8, now - drag.t);
+        st.spin.set((dx * 0.0036 * 1000) / ms, (dy * 0.0036 * 1000) / ms).clampScalar(-3, 3);
+        drag.t = now;
       } else {
         st.pan.x -= dx;
         st.pan.y += dy;
       }
     };
     const pup = (e: PointerEvent) => {
-      if (drag && e.pointerId === drag.id) drag = null;
+      if (!drag || e.pointerId !== drag.id) return;
+      // held still before letting go: no coasting
+      if (performance.now() - drag.t > 80) st.spin.set(0, 0);
+      drag = null;
+      st.dragging = false;
     };
     const menu = (e: MouseEvent) => e.preventDefault();
     const ray = new THREE.Raycaster();
@@ -742,8 +752,14 @@ export function SgCamera({
       st.goalPitch = Math.asin(THREE.MathUtils.clamp(d.y, -1, 1));
       if (camera.position.distanceToSquared(st.glide.to) < 1e-4) st.glide = null;
     }
+    // a flick keeps turning and dies out
+    if (!st.dragging && st.spin.lengthSq() > 1e-4) {
+      st.goalYaw += st.spin.x * dt;
+      st.goalPitch = THREE.MathUtils.clamp(st.goalPitch + st.spin.y * dt, -1.5, 1.5);
+      st.spin.multiplyScalar(Math.exp(-dt * 5));
+    }
     // look: follow the mouse with a short, smooth lag (shortest way round for the yaw)
-    const kl = 1 - Math.exp(-dt * 16);
+    const kl = 1 - Math.exp(-dt * 12);
     let dy = st.goalYaw - st.yaw;
     dy = Math.atan2(Math.sin(dy), Math.cos(dy));
     st.yaw += dy * kl;
@@ -770,7 +786,7 @@ export function SgCamera({
     wish.multiplyScalar(speed);
     // the wheel and a right-drag add a push that coasts out
     if (st.wheel) {
-      st.vel.addScaledVector(fwd, st.wheel * 0.012 * speed);
+      st.vel.addScaledVector(fwd, st.wheel * 0.008 * speed);
       st.wheel = 0;
     }
     if (st.pan.x || st.pan.y) {
@@ -778,7 +794,7 @@ export function SgCamera({
       st.pan.set(0, 0);
     }
     // speed up quickly, coast to a stop softly
-    const ka = 1 - Math.exp(-dt * (wish.lengthSq() > 0 ? 7 : 3.5));
+    const ka = 1 - Math.exp(-dt * (wish.lengthSq() > 0 ? 5 : 2.8));
     st.vel.lerp(wish, ka);
     if (st.vel.lengthSq() < 1e-6 && !st.glide) {
       if (room) clampToAttic(camera.position);
@@ -873,9 +889,10 @@ export function SgCamera({
   const followVel = useMemo(() => new THREE.Vector3(), []);
   const want3 = useMemo(() => new THREE.Vector3(), []);
   const next3 = useMemo(() => new THREE.Vector3(), []);
-  /** camera pose before an automatic move-zoom, restored afterwards */
-  const beforeZoom = useRef<{ pos: THREE.Vector3; target: THREE.Vector3; minD: number } | null>(null);
-  const sph = useMemo(() => new THREE.Spherical(), []);
+  /** follow camera at the dice: the tray it looks at and the view (direction and zoom) to come back to */
+  const diceKey = useRef('');
+  const diceBack = useRef<THREE.Vector3 | null>(null);
+  const zoomKept = useRef(false);
   useFrame((_, rawDt) => {
     const c = controls.current;
     if (!c) return;
@@ -906,8 +923,7 @@ export function SgCamera({
     if (sh) {
       const c2 = controls.current!;
       if (sh.until < 0 && sh.ms > 0) {
-        sh.back ??= beforeZoom.current ? { pos: beforeZoom.current.pos.clone(), target: beforeZoom.current.target.clone() } : { pos: camera.position.clone(), target: c2.target.clone() };
-        beforeZoom.current = null;
+        sh.back ??= { pos: camera.position.clone(), target: c2.target.clone() };
         sh.until = performance.now() + sh.ms;
         startFly(sh.pos, sh.target);
       }
@@ -927,7 +943,8 @@ export function SgCamera({
             const p = charPos?.();
             const tt = p ? new THREE.Vector3(p.x, TARGET_Y, p.z) : sh.back.target;
             // back to the character distance, not to the far pose the shot started from
-            startFly(followPose(tt, sh.back.pos.clone().sub(sh.back.target)), tt);
+            const off = sh.back.pos.clone().sub(sh.back.target);
+            startFly(followPose(tt, off, off.length()), tt);
           } else if (view === 'topDown') {
             const pose = topDownPose();
             startFly(pose.position, pose.target);
@@ -936,6 +953,31 @@ export function SgCamera({
       }
     }
     const dt = Math.min(1 / 20, rawDt);
+    // follow camera: over to the dice to watch the throw, then back to the figure with my own zoom
+    const tray = view === 'follow' && !shot.current ? (diceFocus?.() ?? null) : null;
+    const tk = tray ? `${tray.x.toFixed(2)},${tray.z.toFixed(2)}` : '';
+    if (tk !== diceKey.current) {
+      if (tray) {
+        if (!diceKey.current) {
+          const off = camera.position.clone().sub(c.target);
+          // the first time it settles at the follow distance; after that the player's zoom stays
+          if (!zoomKept.current) off.setLength(dist * FOLLOW_R);
+          zoomKept.current = true;
+          diceBack.current = off;
+        }
+        const tgt = new THREE.Vector3(tray.x, BOARD_TOP, tray.z);
+        const inward = new THREE.Vector3(-tray.x, 0, -tray.z).normalize();
+        const far = portrait ? 1.5 : 1;
+        startFly(tgt.clone().addScaledVector(inward, 6 * far).setY(BOARD_TOP + 8.5 * far), tgt);
+      } else if (view === 'follow' && diceBack.current) {
+        const p = charPos?.();
+        if (p) {
+          const tt = new THREE.Vector3(p.x, TARGET_Y, p.z);
+          startFly(followPose(tt, diceBack.current, diceBack.current.length()), tt);
+        }
+      }
+      diceKey.current = tk;
+    }
     // never inside a house or tower: rise over it softly instead of popping up
     // (OrbitControls updates itself every frame; a second update here doubled its damping and stuttered)
     const need = clearHeight(camera.position);
@@ -953,13 +995,10 @@ export function SgCamera({
       if (f.t >= 1) fly.current = null;
       return;
     }
-    // while a figure walks (not in free mode, not from above): glide closer and keep it in the middle
-    const mover = view !== 'free' && view !== 'topDown' && autoZoom ? moverPos?.() : null;
-    const track = mover ?? (charView ? charPos?.() : null);
-    if (mover && !beforeZoom.current) beforeZoom.current = { pos: camera.position.clone(), target: c.target.clone(), minD: c.minDistance };
+    // the character camera keeps the figure in the middle; the zoom stays whatever the player chose
+    const track = charView && !diceKey.current ? charPos?.() : null;
     if (track) {
       // soft, unhurried follow: a damped spring glides the view after the figure (no jolts on its hops)
-      const k = 1 - Math.exp(-dt * 2.2);
       want3.set(track.x, TARGET_Y, track.z);
       if (portrait) {
         // a tall phone screen: look a little past the figure, so it stands in the lower part and the
@@ -967,31 +1006,11 @@ export function SgCamera({
         lead.copy(c.target).sub(camera.position).setY(0);
         if (lead.lengthSq() > 1e-6) want3.addScaledVector(lead.normalize(), c.getDistance() * PORTRAIT_LEAD);
       }
-      smoothDamp(c.target, want3, followVel, mover ? 0.55 : 0.8, dt, next3);
+      smoothDamp(c.target, want3, followVel, 0.55, dt, next3);
       follow.copy(next3).sub(c.target);
       c.target.add(follow);
       camera.position.add(follow);
-      if (mover) {
-        const off = camera.position.clone().sub(c.target);
-        // close behind the figure, like a camera crew walking along
-        const want = dist * FOLLOW_R * 0.82;
-        c.minDistance = Math.min(c.minDistance, want);
-        sph.setFromVector3(off);
-        // a pleasant three-quarter view from above, never a grazing one along the board; it settles
-        // during the walk and is kept afterwards (no swing when the figure lands)
-        sph.radius += (want - sph.radius) * k * 0.8;
-        if (sph.phi > FOLLOW_POLAR) sph.phi += (FOLLOW_POLAR - sph.phi) * k * 0.6;
-        camera.position.copy(c.target).add(off.setFromSpherical(sph));
-      }
     } else followVel.set(0, 0, 0);
-    if (!mover && beforeZoom.current) {
-      // arrived: back to the view from before the walk
-      const b = beforeZoom.current;
-      beforeZoom.current = null;
-      c.minDistance = Math.min(b.minD, c.getDistance());
-      // the character camera stays close; the other views fly back to where they were
-      if (!charView) startFly(b.pos, b.target);
-    }
   });
 
   return (

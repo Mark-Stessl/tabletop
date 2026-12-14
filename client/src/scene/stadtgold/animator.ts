@@ -96,6 +96,11 @@ export interface DiceRoll {
   settled?: boolean;
 }
 
+/** follow camera: how long it stays on the thrown dice, and how long its way back to the figure takes;
+ *  the figure only sets off once the camera is with it again */
+const DICE_LOOK_MS = 800;
+const CAM_BACK_MS = 1200;
+
 /** physical dice: a roll step ends when both dice rest (settleDice); this is only the safety net */
 const DICE_WAIT_MAX_MS = 14_000;
 
@@ -478,8 +483,21 @@ export class SgAnimator {
     if (roll.settled) return;
     roll.settled = true;
     if (this.dice === roll && this.current?.kind === 'dice') {
-      this.currentEnd = Math.min(this.currentEnd, this.now + STEP_SETTLE_MS * this.speed);
+      const rested = this.now + STEP_SETTLE_MS * this.speed;
+      this.lookUntil = rested + (this.diceCam ? DICE_LOOK_MS : 0);
+      this.currentEnd = Math.min(this.currentEnd, rested + this.diceCamMs);
     }
+  }
+
+  /** set by the scene: the camera follows the figure, so it also goes to look at the dice */
+  diceCam = false;
+  private lookUntil = 0;
+  private get diceCamMs() {
+    return this.diceCam ? DICE_LOOK_MS + CAM_BACK_MS : 0;
+  }
+  /** the tray (seat azimuth) whose thrown dice are worth looking at right now, else null */
+  diceOnCamera(): number | null {
+    return this.current?.kind === 'dice' && this.dice && this.now < this.lookUntil ? this.dice.az : null;
   }
 
   // ---------- React bindings ----------
@@ -924,7 +942,9 @@ export class SgAnimator {
         const ms = this.physicalDice ? DICE_WAIT_MAX_MS : DICE_MS * sp;
         this.diceAz = this.seatAz(step.player);
         this.dice = { id: ++this.diceId, values: step.dice, start: t, ms, az: this.diceAz, player: step.player, throw: step.throw };
-        return t + ms + STEP_SETTLE_MS * sp;
+        // physical dice: replaced by settleDice with the moment they really rest
+        this.lookUntil = t + ms + (this.physicalDice ? 0 : STEP_SETTLE_MS * sp + DICE_LOOK_MS);
+        return t + ms + STEP_SETTLE_MS * sp + (this.physicalDice ? 0 : this.diceCamMs);
       }
       case 'props': {
         const p = this.props;

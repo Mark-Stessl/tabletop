@@ -223,12 +223,17 @@ function SceneContent({
   const followPos = useMemo(() => () => (current ? (animator.motions.get(current)?.pos ?? null) : null), [animator, current]);
   const minePos = useMemo(() => () => (myId ? (animator.motions.get(myId)?.pos ?? null) : null), [animator, myId]);
   const playerPos = useMemo(() => () => (cameraPlayer ? (animator.motions.get(cameraPlayer)?.pos ?? null) : null), [animator, cameraPlayer]);
-  const moverPos = useMemo(
+
+  // follow camera: at the dice while the current player has to throw and until they rest, then back
+  animator.diceCam = cameraView === 'follow';
+  const rollDue = !!game && (game.phase === 'awaitRoll' || game.phase === 'jailDecision');
+  const dueAz = current ? seatAzimuth(Math.max(0, order.indexOf(current)), order.length) : null;
+  const diceFocus = useMemo(
     () => () => {
-      const pm = animator.pathMarks;
-      return pm && animator.clock < pm.start + pm.ms ? (animator.motions.get(pm.player)?.pos ?? null) : null;
+      const az = animator.diceOnCamera() ?? (rollDue && !animator.animating ? dueAz : null);
+      return az === null ? null : trayAt(az);
     },
-    [animator],
+    [animator, rollDue, dueAz],
   );
 
   // my card is due: the camera looks at its deck while I pull it and while it is open, then goes back.
@@ -303,7 +308,7 @@ function SceneContent({
         onDicePose={onDicePose}
         subscribeDicePose={subscribeDicePose}
       />
-      <SgCamera azimuth={azimuth} insets={insets} room view={cameraView} viewNonce={cameraNonce} introNonce={introNonce} trayFocus={trayFocus} deckFocus={deckFocus} cinematic={cinematic} followPos={followPos} minePos={minePos} playerPos={playerPos} moverPos={moverPos} safeArea={safeArea} />
+      <SgCamera azimuth={azimuth} insets={insets} room view={cameraView} viewNonce={cameraNonce} introNonce={introNonce} trayFocus={trayFocus} deckFocus={deckFocus} cinematic={cinematic} followPos={followPos} minePos={minePos} playerPos={playerPos} diceFocus={diceFocus} safeArea={safeArea} />
     </>
   );
 }
