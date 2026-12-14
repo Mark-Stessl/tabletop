@@ -1,5 +1,8 @@
 # Patch notes
 
+- `v1.53.11` · 2026-12-14 · Alle: **Neu** · Freiwillige Anmeldung mit Google und eigenem Spielernamen (erscheint, sobald sie freigeschaltet ist)
+
+
 - `v1.53.10` · 2026-12-14 · Pecunia: **Fix** · Im Regelbuch haben die untersten Aktionskarten wieder ihren dunklen Rand
 
 
