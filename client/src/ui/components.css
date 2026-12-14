@@ -1262,13 +1262,6 @@
       max-[520px]:p-[9px_18px_9px_10px];
   }
 
-  .hp-look__thumb {
-    @apply absolute
-      inset-0
-      rounded-[999px]
-      [background:var(--hp-paper,_#fffaf1)]
-      [box-shadow:0_2px_0_rgba(74,_58,_50,_0.22),_0_6px_14px_-8px_rgba(0,_0,_0,_0.45)];
-  }
   .sg-token {
     @apply [--pc:#888]
       inline-grid

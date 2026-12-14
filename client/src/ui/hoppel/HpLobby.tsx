@@ -10,42 +10,6 @@ import { play } from '../../audio/sound';
 import { BotIcon, CheckIcon, copyText, CrownIcon, DoorIcon, EASE_OUT, HostChip, LinkIcon, PlusIcon, XIcon } from '../common';
 import { RabbitIcon } from './HpIcons';
 import { StumpSide } from './HpRules';
-import { setHpStyle, useHpStyle, type HpStyle } from '../../scene/hoppel/hpStyle';
-
-const LOOKS: { id: HpStyle; label: string; hint: string }[] = [
-  { id: 'toon', label: 'Cartoon', hint: 'Bunt und lädt schnell' },
-  { id: 'real', label: 'Realistisch', hint: 'Detailreich, lädt länger' },
-];
-
-/** how the stump looks on this device: cartoon or realistic (the board behind the lobby switches right away) */
-function LookSwitch() {
-  const look = useHpStyle();
-  return (
-    <div className="hp-look flex items-center justify-center gap-[12px] mt-[4px]">
-      <span className="hpl__label m-[0] [color:var(--hp-ink-2)] [font:800_12px/1_system-ui,_sans-serif] [letter-spacing:0.14em] uppercase">Aussehen</span>
-      <div className="inline-flex p-[4px] rounded-[999px] [background:rgba(74,_58,_50,_0.1)] [box-shadow:inset_0_1px_2px_rgba(74,_58,_50,_0.18)]" role="radiogroup" aria-label="Aussehen des Baumstumpfs">
-        {LOOKS.map((l) => (
-          <button
-            key={l.id}
-            role="radio"
-            aria-checked={look === l.id}
-            title={l.hint}
-            className="hp-look__opt"
-            data-on={look === l.id || undefined}
-            onClick={() => {
-              if (look === l.id) return;
-              play('click');
-              setHpStyle(l.id);
-            }}
-          >
-            {look === l.id && <motion.span layoutId="hp-look-thumb" className="hp-look__thumb" transition={{ type: 'spring', duration: 0.35, bounce: 0.2 }} />}
-            <span className="relative">{l.label}</span>
-          </button>
-        ))}
-      </div>
-    </div>
-  );
-}
 
 const MAP_NAMES: Record<HpMap, string> = { stump: 'Baumstumpf', bach: 'Bachlauf' };
 
@@ -233,14 +197,6 @@ export function HpLobby({ room, seats, map, onMap, playerId, isHost, hostTab, on
         </ul>
 
         <MapSwitch map={map} isHost={isHost} onMap={onMap} />
-        {/* cartoon or realistic only changes the stump */}
-        <AnimatePresence initial={false}>
-          {map === 'stump' && (
-            <motion.div key="look" initial={{ height: 0, opacity: 0, overflow: 'hidden' }} animate={{ height: 'auto', opacity: 1, transitionEnd: { overflow: 'visible' } }} exit={{ height: 0, opacity: 0, overflow: 'hidden' }} transition={{ duration: 0.3, ease: EASE_OUT }}>
-              <LookSwitch />
-            </motion.div>
-          )}
-        </AnimatePresence>
 
         <div className="grid [justify-items:center] gap-[8px] mt-[20px]">
           {isHost ? (

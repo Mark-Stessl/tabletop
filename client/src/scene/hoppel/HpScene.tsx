@@ -18,10 +18,6 @@ import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { Html, OrbitControls, useGLTF } from '@react-three/drei';
 import { hoppel } from '@tabletop/shared';
 import modelUrl from './models/hoppel.glb?url';
-import realUrl from './models/hoppel_real.glb?url';
-import barkNorUrl from './textures/bark_brown_02_nor_gl_1k.jpg?url';
-import barkRoughUrl from './textures/bark_brown_02_rough_1k.jpg?url';
-import { getHpStyle, useHpStyle, type HpStyle } from './hpStyle';
 import roomUrl from './models/playroom.glb?url';
 import layout from './layout.json';
 import bach from './bach.json';
@@ -32,7 +28,6 @@ import { play } from '../../audio/sound';
 import { CARD_H, CARD_W, cardCanvas } from './cardArt';
 import { RabbitIcon } from '../../ui/hoppel/HpIcons';
 import { hpQueue } from './hpQueue';
-// Poly Haven (CC0) surface detail for the sawn tops and the bark
 
 type View = hoppel.View;
 type GameEvent = hoppel.GameEvent;
@@ -206,182 +201,9 @@ const endGrain = (() => {
   t.anisotropy = 8;
   return t;
 })();
-/** sawn, weathered end grain over the whole stump (the tops' UVs are centred on its heart): uneven growth rings
- *  whose soft early wood has worn back between the hard late-wood ridges, fibres, rays, the pith and lots of drying
- *  cracks (radial checks from the heart and in from the rims, a few ring shakes); a colour map and a height map */
-const makeRealGrain = () => {
-  const S = 2048;
-  const mk = () => {
-    const c = document.createElement('canvas');
-    c.width = c.height = S;
-    return [c, c.getContext('2d')!] as const;
-  };
-  const [c, g] = mk();
-  const [cb, gb] = mk();
-  const img = g.createImageData(S, S);
-  const imb = gb.createImageData(S, S);
-  const d = img.data;
-  const db = imb.data;
-  const rnd = (i: number) => {
-    const x = Math.sin(i * 127.1 + 311.7) * 43758.5453;
-    return x - Math.floor(x);
-  };
-  const vn = (x: number) => {
-    const i = Math.floor(x);
-    const f = x - i;
-    const u = f * f * (3 - 2 * f);
-    return rnd(i) * (1 - u) + rnd(i + 1) * u;
-  };
-  const px = 0.68 / S; // metres per pixel
-  for (let y = 0; y < S; y++) {
-    for (let x = 0; x < S; x++) {
-      const dx = (x - S / 2) * px;
-      const dy = (y - S / 2) * px;
-      const r = Math.hypot(dx, dy);
-      const a = Math.atan2(dy, dx);
-      const wob = 0.003 * (vn(a * 3 + 10) - 0.5) + 0.0016 * (vn(a * 9 + r * 30) - 0.5) + 0.0005 * (vn(a * 40 + r * 200) - 0.5);
-      // uneven ring widths: good and lean years
-      const ring = (r + wob) / 0.0036 + 2.2 * vn(r * 70);
-      const f = ring - Math.floor(ring);
-      const late = Math.pow(Math.max(0, 1 - Math.abs(f - 0.9) / 0.12), 1.5);
-      const fib = vn(a * (260 + 40 * rnd(Math.floor(ring))) + Math.floor(ring) * 13.1); // fibres along each ring
-      const grit = vn(x * 0.9 + y * 0.37) * 0.5 + vn(y * 0.8 - x * 0.41) * 0.5;
-      let v = 0.86 + 0.14 * f - 0.3 * late;
-      v *= 0.94 + 0.06 * vn(a * 120 + Math.floor(ring) * 7.3); // rays
-      v *= 0.9 + 0.1 * fib;
-      v *= 0.93 + 0.07 * grit;
-      // weathered darker towards each tier's rim and in patches
-      v *= 0.9 + 0.1 * vn(a * 5 + r * 25);
-      const k = (y * S + x) * 4;
-      const o = Math.round(255 * Math.min(1, v));
-      d[k] = o;
-      d[k + 1] = Math.round(o * 0.95);
-      d[k + 2] = Math.round(o * 0.88);
-      d[k + 3] = 255;
-      // height: the late-wood ridges stand, the early wood between them is worn back and torn into fibres
-      const h = 0.35 + 0.45 * late + 0.12 * fib * (1 - late) + 0.08 * grit - 0.12 * Math.pow(Math.sin(Math.PI * f), 6);
-      const hb = Math.round(255 * Math.max(0, Math.min(1, h)));
-      db[k] = db[k + 1] = db[k + 2] = hb;
-      db[k + 3] = 255;
-    }
-  }
-  g.putImageData(img, 0, 0);
-  gb.putImageData(imb, 0, 0);
-  g.lineCap = gb.lineCap = 'round';
-  g.lineJoin = gb.lineJoin = 'round';
-  let seed = 7;
-  const rr = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-  const P = (r: number, ang: number) => [S / 2 + (Math.cos(ang) * r) / px, S / 2 + (Math.sin(ang) * r) / px] as const;
-  // no cracks where the trail runs (its cups and the notches it climbs through): canvas x/y are the table's x/z
-  const trail: [number, number][] = [];
-  for (const l of TABLES.stump.legs)
-    for (let i = 1; i < l.length; i++)
-      for (let t = 0; t < 1; t += 0.1) trail.push([l[i - 1]!.x + (l[i]!.x - l[i - 1]!.x) * t, l[i - 1]!.z + (l[i]!.z - l[i - 1]!.z) * t]);
-  const onTrail = (q: readonly [number, number]) => {
-    const x = (q[0] - S / 2) * px;
-    const z = (q[1] - S / 2) * px;
-    return trail.some(([tx, tz]) => (tx - x) ** 2 + (tz - z) ** 2 < 0.036 ** 2);
-  };
-  /** a jagged crack, wide at its start, drawn dark into the colour and deep into the height */
-  const crack = (r0: number, a0: number, len: number, w: number, depth = 1) => {
-    let ang = a0;
-    let pr = P(r0, ang);
-    const n = Math.max(6, Math.round(Math.abs(len) / 0.002));
-    for (let i = 1; i <= n; i++) {
-      const t = i / n;
-      ang += (rr() - 0.5) * 0.05;
-      const q = P(r0 + len * t, ang);
-      if (onTrail(q) || onTrail(pr)) return;
-      const lw = w * (1 - t) + 0.5;
-      for (const [cx, col, wm] of [
-        [gb, 'rgba(0,0,0,0.9)', 1.6],
-        [g, 'rgba(40,22,10,0.55)', 1.8],
-        [g, 'rgba(25,12,5,0.85)', 0.9],
-      ] as const) {
-        cx.strokeStyle = col;
-        cx.lineWidth = lw * wm * depth;
-        cx.beginPath();
-        cx.moveTo(pr[0], pr[1]);
-        cx.lineTo(q[0], q[1]);
-        cx.stroke();
-      }
-      // now and then a hair-fine branch
-      if (rr() < 0.06 && lw > 1.2) {
-        const save = seed;
-        crack(r0 + len * t, ang, len * (0.15 + rr() * 0.2), lw * 0.5, 0.8);
-        seed = save + 1;
-      }
-      pr = q;
-    }
-  };
-  // radial checks out of the heart
-  for (let i = 0; i < 9; i++) crack(0.002, rr() * Math.PI * 2, 0.02 + rr() * 0.05, 4.5);
-  // checks running in from each tier's rim (and a few just inside them)
-  for (const R of [0.105, 0.205, 0.31]) {
-    const n = Math.round(R * 150);
-    for (let i = 0; i < n; i++) crack(R - 0.002 - rr() * 0.004, rr() * Math.PI * 2, -(0.006 + rr() * 0.028), 1.5 + rr() * 3);
-  }
-  // hair-fine checks all over
-  for (let i = 0; i < 140; i++) {
-    const r0 = 0.01 + rr() * 0.3;
-    crack(r0, rr() * Math.PI * 2, (rr() < 0.5 ? -1 : 1) * (0.003 + rr() * 0.01), 0.8 + rr());
-  }
-  // a few ring shakes: splits along a ring
-  for (let i = 0; i < 7; i++) {
-    const r0 = 0.03 + rr() * 0.25;
-    const a0 = rr() * Math.PI * 2;
-    const span = 0.2 + rr() * 0.5;
-    let hit = false;
-    for (let t = 0; t <= 1.0001; t += 0.05) hit ||= onTrail(P(r0, a0 + span * t));
-    if (hit) continue;
-    g.strokeStyle = 'rgba(35,18,8,0.7)';
-    gb.strokeStyle = 'rgba(0,0,0,0.85)';
-    for (const cx of [g, gb]) {
-      cx.lineWidth = 1.6;
-      cx.beginPath();
-      for (let t = 0; t <= 1.0001; t += 0.05) {
-        const q = P(r0 + (rr() - 0.5) * 0.0006, a0 + span * t);
-        if (t === 0) cx.moveTo(q[0], q[1]);
-        else cx.lineTo(q[0], q[1]);
-      }
-      cx.stroke();
-    }
-  }
-  // the pith
-  g.fillStyle = 'rgba(80,45,22,0.85)';
-  g.beginPath();
-  g.arc(S / 2, S / 2, 6, 0, Math.PI * 2);
-  g.fill();
-  const t = new THREE.CanvasTexture(c);
-  t.colorSpace = THREE.SRGBColorSpace;
-  t.anisotropy = 8;
-  const tb = new THREE.CanvasTexture(cb);
-  tb.anisotropy = 8;
-  return [t, tb] as const;
-};
-const loader = new THREE.TextureLoader();
-const detail = (url: string) => {
-  const t = loader.load(url);
-  t.wrapS = t.wrapT = THREE.RepeatWrapping;
-  t.anisotropy = 8;
-  return t;
-};
-/** the stump's wood and bark in each look (the realistic ones are only made once that look is picked) */
-const toonMats = { tops: vcol({ roughness: 0.7, map: endGrain }), stump: vcol({ roughness: 0.75 }) };
-let realMats: typeof toonMats | null = null;
-const stumpMats = (style: HpStyle) => {
-  if (style === 'toon') return toonMats;
-  if (!realMats) {
-    const [g, b] = makeRealGrain();
-    realMats = {
-      tops: vcol({ roughness: 0.86, map: g, bumpMap: b, bumpScale: 2.2 }),
-      stump: vcol({ roughness: 1, roughnessMap: detail(barkRoughUrl), normalMap: detail(barkNorUrl), normalScale: new THREE.Vector2(1.2, 1.2) }),
-    };
-  }
-  return realMats;
-};
-/** the board model in the look picked in the lobby */
-const useBoard = () => useGLTF(useHpStyle() === 'real' ? realUrl : modelUrl) as unknown as Model;
+/** the stump's wood and bark */
+const stumpMats = { tops: vcol({ roughness: 0.7, map: endGrain }), stump: vcol({ roughness: 0.75 }) };
+const useBoard = () => useGLTF(modelUrl) as unknown as Model;
 const decoMat = vcol({ roughness: 0.75, side: THREE.DoubleSide });
 const brassMat = new THREE.MeshStandardMaterial({ color: '#c9a24a', roughness: 0.35, metalness: 0.8 });
 const knuckleGeo = new THREE.CylinderGeometry(0.0018, 0.0018, 0.008, 12).rotateX(Math.PI / 2);
@@ -494,13 +316,12 @@ function CameraRig() {
 // ---------- stump, lids, acorn ----------
 function Table() {
   const { nodes } = useBoard();
-  const mats = stumpMats(useHpStyle());
   if (hpMap() === 'bach') return <StreamTable />;
   return (
     <group>
       <mesh geometry={nodes.hp_table!.geometry} material={tableMat} castShadow receiveShadow />
-      <mesh geometry={nodes.hp_stump!.geometry} material={mats.stump} castShadow receiveShadow />
-      <mesh geometry={nodes.hp_tops!.geometry} material={mats.tops} castShadow receiveShadow />
+      <mesh geometry={nodes.hp_stump!.geometry} material={stumpMats.stump} castShadow receiveShadow />
+      <mesh geometry={nodes.hp_tops!.geometry} material={stumpMats.tops} castShadow receiveShadow />
       <mesh geometry={nodes.hp_deco!.geometry} material={decoMat} castShadow receiveShadow />
     </group>
   );
@@ -1570,7 +1391,7 @@ function Content({ game, events, eventsSeq, myId, choices, onMove, canDraw, onDr
 // the table and room are Draco-compressed (much smaller downloads); the decoder ships with the site
 useGLTF.setDecoderPath(import.meta.env.BASE_URL + 'draco/');
 useGLTF.preload(bachUrl);
-useGLTF.preload(getHpStyle() === 'real' ? realUrl : modelUrl);
+useGLTF.preload(modelUrl);
 useGLTF.preload(roomUrl);
 
 const texs = new Map<string, THREE.CanvasTexture>();

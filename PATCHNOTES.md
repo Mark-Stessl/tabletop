@@ -1,5 +1,8 @@
 # Patch notes
 
+- `v1.53.8` · 2026-12-14 · Hoppelstumpf: **Überarbeitung** · Es gibt nur noch den Cartoon-Baumstumpf, die realistische Variante ist raus
+
+
 - `v1.53.7` · 2026-12-14 · Mensch: **Fix** · Auf dem 6er-Brett dreht sich der Würfel nach dem Landen nicht mehr auf der Stelle weiter
 
 
