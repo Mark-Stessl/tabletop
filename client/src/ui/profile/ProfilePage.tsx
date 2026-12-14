@@ -20,6 +20,12 @@ const BTN = `cursor-pointer rounded-[13px] [border:2px_solid_#ffffff1f] [backgro
 const SLOT = `relative grid aspect-square w-full cursor-pointer place-items-center rounded-[12px] p-0 [border:2px_solid_#0006] [background:#2c2013] [color:#f4ead0] [box-shadow:inset_0_3px_10px_#0009] hover:[translate:0_-2px] hover:[border-color:#ffffff66] aria-pressed:[border-color:#ffd23a] aria-pressed:[box-shadow:0_0_0_2px_#ffd23a,0_0_18px_-2px_#ffd23a] ${PRESS}`;
 const PANEL = 'rounded-[22px] [box-shadow:inset_0_0_0_2px_#ffffff14]';
 const SILHOUETTE = '[filter:brightness(0)_invert(1)] opacity-20';
+/** each game's category tile: its colour and the figure that stands for it */
+const SET_LOOK: Record<string, { color: string; icon: number }> = Object.fromEntries(
+  Object.entries({ tiere: ['#5d7a3a', 0], mensch: ['#a06a3c', 0], stadtgold: ['#2a7f86', 2], farbblitz: ['#1f6a47', 0], hoppel: ['#8a5a33', 0], orakel: ['#4d3876', 0], pecunia: ['#9c3b2b', 1] } as const).map(
+    ([id, [color, n]]) => [id, { color, icon: AVATAR_SETS.find((s) => s.id === id)!.items[n]!.index }],
+  ),
+);
 const NOTE = 'rounded-full [background:#00000059] p-[5px_10px] [color:#fff6da] [font:700_12px/1_var(--font-sans)]';
 const SOFT = { type: 'spring', duration: 0.45, bounce: 0.3 } as const;
 
@@ -196,20 +202,27 @@ export function ProfilePage({ me, onClose, from }: { me: Extract<Account, { stat
 
               {slot === 'avatar' && (
                 <>
-                  <div className="flex flex-wrap gap-[6px]">
+                  <div className="grid grid-cols-7 gap-[6px]">
                     {AVATAR_SETS.map((s) => (
                       <button
                         key={s.id}
                         type="button"
                         aria-pressed={set === s.id}
+                        aria-label={s.name}
                         title={s.name}
-                        className={`relative isolate cursor-pointer rounded-full border-0 [background:#0005] px-[12px] py-[6px] [color:#f4ead0] [font:600_12px/1.2_var(--font-sans)] aria-pressed:[color:#241d12] ${PRESS}`}
+                        className={`group relative grid aspect-square cursor-pointer place-items-center rounded-[11px] border-0 p-0 [box-shadow:inset_0_-4px_0_#0006] hover:[translate:0_-2px] ${PRESS}`}
+                        style={{ background: `linear-gradient(160deg, ${SET_LOOK[s.id]!.color}, #1f160c 135%)` }}
                         onClick={() => setSet(s.id)}
                       >
-                        {set === s.id && <motion.span layoutId="profile-set" className="absolute inset-0 z-[-1] rounded-full [background:#f8f2e4]" transition={{ type: 'spring', duration: 0.35, bounce: 0.15 }} />}
-                        {s.short}
+                        <Avatar index={SET_LOOK[s.id]!.icon} className="size-[70%] [filter:drop-shadow(0_2px_2px_#0009)] opacity-60 [transition:opacity_0.15s_ease] group-hover:opacity-100 group-aria-pressed:opacity-100" />
+                        {set === s.id && <motion.span layoutId="profile-set" className="pointer-events-none absolute inset-[-2px] rounded-[13px] [border:2px_solid_#ffd23a] [box-shadow:0_0_14px_-3px_#ffd23a]" transition={{ type: 'spring', duration: 0.4, bounce: 0.2 }} />}
                       </button>
                     ))}
+                  </div>
+                  <div className="flex items-center gap-[8px] [font:700_13px/1_Georgia,serif] [color:#fff6da]">
+                    <span className="h-[2px] w-[14px] rounded-full" style={{ background: SET_LOOK[set]!.color }} />
+                    {AVATAR_SETS.find((s) => s.id === set)!.name}
+                    <span className="h-[1px] flex-1 [background:linear-gradient(90deg,#ffffff33,transparent)]" />
                   </div>
                   <motion.div key={set} className="grid grid-cols-4 content-start gap-[8px]" initial="out" animate="in" transition={{ staggerChildren: 0.03 }}>
                     {AVATAR_SETS.find((s) => s.id === set)!.items.map((a) => (
@@ -269,6 +282,8 @@ export function ProfilePage({ me, onClose, from }: { me: Extract<Account, { stat
   );
 }
 
+const ROW = { shut: { opacity: 0, x: 10 }, open: { opacity: 1, x: 0 } };
+
 function SettingsMenu({ email, open, setOpen }: { email: string; open: boolean; setOpen: (open: boolean) => void }) {
   const [sure, setSure] = useState(false);
   const box = useRef<HTMLDivElement>(null);
@@ -284,7 +299,7 @@ function SettingsMenu({ email, open, setOpen }: { email: string; open: boolean; 
   return (
     <div ref={box} className="relative">
       <button type="button" className={`${BTN} grid size-[42px] place-items-center p-0`} aria-label="Einstellungen" aria-expanded={open} onClick={() => setOpen(!open)}>
-        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="[transition:rotate_0.3s_cubic-bezier(0.23,1,0.32,1)]" style={{ rotate: open ? '60deg' : '0deg' }}>
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="[transition:rotate_0.55s_cubic-bezier(0.34,1.3,0.5,1)] motion-reduce:[transition:none]" style={{ rotate: open ? '135deg' : '0deg' }}>
           <circle cx="12" cy="12" r="3" />
           <path d="M19.4 15a1.6 1.6 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.6 1.6 0 0 0-2.7 1.1V21a2 2 0 1 1-4 0v-.1a1.6 1.6 0 0 0-2.7-1.1l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.6 1.6 0 0 0-1.1-2.7H3a2 2 0 1 1 0-4h.1a1.6 1.6 0 0 0 1.1-2.7l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.6 1.6 0 0 0 2.7-1.1V3a2 2 0 1 1 4 0v.1a1.6 1.6 0 0 0 2.7 1.1l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.6 1.6 0 0 0 1.1 2.7h.1a2 2 0 1 1 0 4h-.1a1.6 1.6 0 0 0-1.3 1.3Z" />
         </svg>
@@ -293,19 +308,24 @@ function SettingsMenu({ email, open, setOpen }: { email: string; open: boolean; 
         {open && (
           <motion.div
             className="absolute right-0 top-[48px] z-[20] w-[230px] rounded-[14px] [background:#2a1e11] p-[6px] [color:#f4ead0] [border:2px_solid_#ffffff1f] [box-shadow:0_20px_44px_-14px_#000c] [transform-origin:top_right]"
-            initial={{ opacity: 0, scale: 0.94 }}
-            animate={{ opacity: 1, scale: 1 }}
-            exit={{ opacity: 0, scale: 0.96 }}
-            transition={{ duration: 0.16, ease: [0.23, 1, 0.32, 1] }}
+            initial="shut"
+            animate="open"
+            exit="shut"
+            variants={{
+              shut: { opacity: 0, scale: 0.8, y: -10, transition: { duration: 0.18, ease: [0.4, 0, 1, 1] } },
+              open: { opacity: 1, scale: 1, y: 0, transition: { type: 'spring', duration: 0.45, bounce: 0.22, staggerChildren: 0.05, delayChildren: 0.06 } },
+            }}
           >
-            <div className="truncate p-[8px_10px] opacity-60 [font:500_12px/1.2_var(--font-sans)]">{email}</div>
-            <button type="button" className={`${ITEM} [color:#f4ead0]`} onClick={() => void signOut()}>
+            <motion.div variants={ROW} className="truncate p-[8px_10px] [color:#f4ead099] [font:500_12px/1.2_var(--font-sans)]">
+              {email}
+            </motion.div>
+            <motion.button variants={ROW} type="button" className={`${ITEM} [color:#f4ead0]`} onClick={() => void signOut()}>
               Abmelden
-            </button>
+            </motion.button>
             <div className="m-[4px_0] [border-top:1px_solid_#ffffff1f]" />
-            <button type="button" className={`${ITEM} [color:#ff8a7a]`} onClick={() => (sure ? void deleteAccount() : setSure(true))}>
+            <motion.button variants={ROW} type="button" className={`${ITEM} [color:#ff8a7a]`} onClick={() => (sure ? void deleteAccount() : setSure(true))}>
               {sure ? 'Sicher? Endgültig löschen' : 'Konto löschen'}
-            </button>
+            </motion.button>
           </motion.div>
         )}
       </AnimatePresence>
