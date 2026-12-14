@@ -13,7 +13,7 @@ import { Billboard, Html } from '@react-three/drei';
 import { stadtgold } from '@tabletop/shared';
 import type { SgLang } from './contract';
 import type { SgAnimator } from './animator';
-import { DECK_SPOTS, MODEL_S, PRINT_Y, spaceRect } from './geometry';
+import { MODEL_S, PRINT_Y, spaceRect } from './geometry';
 import { BOARD_META } from './boardMeta';
 import { DECK_TOP_Y } from './SgTable';
 import { cardIndex, drawCardBack, drawCardFace } from './cardArt';
@@ -200,8 +200,8 @@ export function SgFx({ animator, boardId, lang }: { animator: SgAnimator; boardI
     }
   }
 
-  const w = DECK_SPOTS.chance.w * 0.82;
-  const h = DECK_SPOTS.chance.d * 0.82;
+  const w = cityDecks(vienna).chance.w * 0.82;
+  const h = cityDecks(vienna).chance.d * 0.82;
   return (
     <>
       <instancedMesh ref={coins} args={[coinGeo, coinMaterials(), MAX_COINS]} count={0} castShadow frustumCulled={false} />

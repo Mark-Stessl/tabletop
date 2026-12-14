@@ -1597,43 +1597,16 @@ export function makeVienna(spaces, lang = 'de') {
                     borderBed(offset, offset + 1.58, 2.2, .22, 7);
             }
             else {
-                const first = parts.length, edge = edges.length;
-                if (i === 10) {
-                    box(-1, 1.17, -1, 1.56, 2.34, 1.56, stone);
-                    for (let s of [-1.54, -1, -.46]) {
-                        box(s, 1.24, -.2, .36, .83, .08, ink);
-                        box(-.2, 1.24, s, .08, .83, .36, ink);
-                        for (let k of [-.08, .08]) {
-                            box(s + k, 1.24, -.14, .033, .85, .047, white, false);
-                            box(-.14, 1.24, s + k, .047, .85, .033, white, false);
-                        }
-                    }
-                    box(-1, 2.37, -1, 1.76, .18, 1.75, roof);
-                    box(-1, 2.76, -1, 1.21, .63, 1.21, glass);
-                    hip(-1, 3.1, -1, 1.61, .56, 1.61, roof, .15);
+                // Pocket gardens replace the duplicate inner police and prison.
+                const c = offset;
+                box(c, .069, c, 2.71, .052, 3.22, grass, false);
+                box(c, .096, c + .55, 2.71, .041, .71, 0xead6ac, false);
+                for (const side of [-1, 1]) {
+                    tree(c + side * .847, c - .827, side === 1 ? 1.71 : 1.32, .096);
+                    borderBed(c + side * .875, c + 1.216, .886, .393, 4);
                 }
-                else {
-                    box(-1, 1.29, -1, 1.62, 2.58, 1.62, white);
-                    hip(-1, 2.6, -1, 1.83, .57, 1.83, roof);
-                    for (let x of [-1.54, -1, -.46])
-                        for (let y of [.6, 1.68]) {
-                            box(x, y, -.173, .34, .68, .055, glass);
-                            box(-.173, y, x, .055, .68, .34, glass);
-                        }
-                    for (let a of [0, pi / 2, pi, -pi / 2]) {
-                        let x = -1 + .869 * Math.sin(a), z = -1 + .869 * Math.cos(a);
-                        box(x, 2.417, z, 1.709, .53, .085, ink, false, a);
-                        sign('POLIZEI', x + .051 * Math.sin(a), 2.417, z + .051 * Math.cos(a), 1.65, .473, '#13335f', '#ffffff');
-                        g.children.at(-1).rotation.y = a;
-                    }
-                    box(-1, 3.19, -1, 1.3, .12, .43, ink);
-                    for (let s of [-1, 1])
-                        cyl(-1 + s * .45, 3.4, -1, .17, .22, .36, 0x007fff);
-                }
-                for (const b of [...parts.slice(first), ...edges.slice(edge)])
-                    b.translate(offset + 1, .057, offset + 1);
-                for (const obj of g.children)
-                    obj.position.add(new T.Vector3(offset + 1, .057, offset + 1));
+                bench(c, c + .087);
+                borderBed(c, c - 1.18, .774, .435, 3);
             }
         }
         finish();
@@ -1650,7 +1623,7 @@ export function makeVienna(spaces, lang = 'de') {
         const along = tile.cx * Math.cos(a) - tile.cz * Math.sin(a);
         const end = isEnd(i);
         const scale = !j ? END_WIDTH / depth : end ? (short - .055) / 2.11
-            : nearEnd ? 1.84 / SPACE_W : band / depth;
+            : nearEnd ? (INSET - shoulder) / depth : band / depth;
         const x = !j ? CORNER_PAD + offset * scale : end ? Math.sign(along) * END_HOUSE : along;
         const center = end ? END_CENTER : nearEnd ? (shoulder + INSET) / 2 : CORE_EDGE + band / 2;
         const z = !j ? x : end ? center + 4.217 * scale : center + offset * scale;
@@ -1666,35 +1639,49 @@ export function makeVienna(spaces, lang = 'de') {
         g.scale.setScalar(scale);
         g.position.set(x * Math.cos(a) + z * Math.sin(a), 0, z * Math.cos(a) - x * Math.sin(a));
         if (!j) {
-            // A continuous garden fills the two paths around each pad.
+            // Keep the square corner lawn and its two verges separate.
             begin('Eckgarten', 0, 0, a);
             const c = END_CENTER;
-            box((INSET + CORE_EDGE) / 2, -.032, (INSET + CORE_EDGE) / 2, band, .047, band, grass, false);
+            const lawn = INSET - shoulder;
+            box(shoulder + lawn / 2, -.032, shoulder + lawn / 2, lawn, .047, lawn, grass, false);
+            const verge = shoulder - CORE_EDGE;
+            const margin = CORE_EDGE + verge / 2;
+            box(margin, -.032, margin, verge, .047, verge, grass, false);
+            for (const axis of [-1, 1])
+                box(axis > 0 ? margin : c - END_WIDTH / 2, -.032, axis > 0 ? c - END_WIDTH / 2 : margin,
+                    axis > 0 ? verge : lawn, .047, axis > 0 ? lawn : verge, grass, false);
             for (const axis of [-1, 1]) {
                 const mid = (CORE_EDGE + shoulder) / 2, pos = (CORE_EDGE + 2.5 * SPACE_W) / 2;
                 box(axis > 0 ? mid : pos, -.031, axis > 0 ? pos : mid, axis > 0 ? shoulder - CORE_EDGE : CORE_EDGE - 2.5 * SPACE_W,
                     .046, axis > 0 ? CORE_EDGE - 2.5 * SPACE_W : shoulder - CORE_EDGE, grass, false);
             }
-            // A paved corner supports the two player signs. The narrow
-            // planting strips finish the edge beside each town house.
-            box(c, .002, c, short, .036, short, pavement, false);
+            // The paired street signs share a tiled island. Planting stays
+            // below their lettering even before either property is sold.
+            for (let u = -1; u <= 1; u++) for (let v = -1; v <= 1; v++)
+                box(c + u * .32, .002, c + v * .32, .314, .037, .314,
+                    (u + v) % 2 ? 0xbda991 : 0xe7d3b0, false);
+            box(c - .157, .067, c - .157, .598, .105, .598, stone, false);
+            box(c - .157, .128, c - .157, .619, .036, .619, 0xd8ae60, false);
+            for (const u of [-.143, .143]) for (const v of [-.143, .143]) {
+                const px = c - .157 + u, pz = c - .157 + v;
+                ball(px, .219, pz, .156, .124, .156, 0x288052, 1);
+                ball(px, .322, pz, .064, .052, .064, u === v ? white : red, 1);
+            }
             for (const axis of [-1, 1]) {
-                const d = shoulder + .296;
-                borderBed(axis > 0 ? d : c, axis > 0 ? c : d, axis > 0 ? .47 : .86, axis > 0 ? .86 : .47, 4);
-                const length = END_WIDTH - .14;
+                const d = shoulder + .123;
+                borderBed(axis > 0 ? d : c, axis > 0 ? c : d, axis > 0 ? .185 : .84, axis > 0 ? .84 : .185, 4);
                 const m = (CORE_EDGE + shoulder) / 2;
                 borderBed(axis > 0 ? m : CORNER_PAD, axis > 0 ? CORNER_PAD : m,
-                    axis > 0 ? .28 : length, axis > 0 ? length : .28, 6);
+                    axis > 0 ? .52 : END_WIDTH - .14, axis > 0 ? END_WIDTH - .14 : .52, 5);
             }
             finish();
         } else if (!end) {
             begin('Grünstreifen', along * Math.cos(a) + center * Math.sin(a), center * Math.cos(a) - along * Math.sin(a), a);
-            const span = nearEnd ? shoulder - 2.5 * SPACE_W : SPACE_W;
-            box(nearEnd ? -Math.sign(along) * (SPACE_W - span) / 2 : 0, -.033, 0,
-                span, .048, nearEnd ? INSET - shoulder : band, grass, false);
+            g.userData.vergeIndex = i;
+            box(0, -.033, 0, SPACE_W, .048, nearEnd ? INSET - shoulder : band, grass, false);
             if (nearEnd) {
-                borderBed(-Math.sign(along) * 1.083, 0, .291, 2.61, 8);
-                box(0, .008, 1.34, 1.85, .038, .151, pavement, false);
+                for (const side of [-1, 1])
+                    borderBed(side * 1.078, 0, .263, INSET - shoulder - .143, 8);
             }
             finish();
         }
@@ -1733,7 +1720,7 @@ export function makeVienna(spaces, lang = 'de') {
         if (i == null) continue;
         if (i % 10 === 0) {
             const c = -(CORNER + depth) / 2;
-            obstacle(group, c, c, 2.84, 3.39, i % 20 ? 3.9 : 1.4);
+            if (i % 20 === 0) obstacle(group, c, c, 2.84, 3.39, 1.4);
             continue;
         }
         const [left, right, back, front] = group.userData.footprint;

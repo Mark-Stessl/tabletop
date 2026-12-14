@@ -1,4 +1,4 @@
-import { useVienna, cityDecks } from './cityView';
+import { useVienna, cityDecks, DECK_SCALE } from './cityView';
 // Things on the table around the play: the two card decks in the middle of the board, every
 // player's banker's tray with their money just off the board's edge in front of their seat, their
 // title deeds (one card per street, station or works they own, stacked by colour group, with the full
@@ -97,7 +97,9 @@ const DECK_STYLE = {
 } as const;
 
 function Deck({ deck, geo, lang }: { deck: stadtgold.DeckId; geo: THREE.BufferGeometry; lang: SgLang }) {
-  const spot = cityDecks(useVienna())[deck];
+  const vienna = useVienna();
+  const spot = cityDecks(vienna)[deck];
+  const k = DECK_K * (vienna ? DECK_SCALE : 1);
   const mesh = useRef<THREE.InstancedMesh>(null);
   const tex = useMemo(() => cardBack(DECK_STYLE[deck].color, DECK_STYLE[deck].glyph, DECK_STYLE[deck][lang]), [deck, lang]);
   useEffect(() => () => tex.dispose(), [tex]);
@@ -118,7 +120,7 @@ function Deck({ deck, geo, lang }: { deck: stadtgold.DeckId; geo: THREE.BufferGe
   }, [deck]);
   return (
     <group position={[spot.x, DECK_BASE_Y, spot.z]} rotation={[0, spot.yaw, 0]}>
-      <instancedMesh ref={mesh} args={[geo, undefined, DECK_CARDS]} scale={[DECK_K, 1, DECK_K]} castShadow receiveShadow>
+      <instancedMesh ref={mesh} args={[geo, undefined, DECK_CARDS]} scale={[k, 1, k]} castShadow receiveShadow>
         <meshStandardMaterial map={tex} roughness={0.72} />
       </instancedMesh>
     </group>
