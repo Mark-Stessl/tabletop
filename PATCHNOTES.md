@@ -1,5 +1,8 @@
 # Patch notes
 
+- `v1.53.9` · 2026-12-14 · Pecunia: **Überarbeitung** · Der Raumcode in der Lobby steht auf roten Steinen mit goldener Schrift
+
+
 - `v1.53.8` · 2026-12-14 · Hoppelstumpf: **Überarbeitung** · Es gibt nur noch den Cartoon-Baumstumpf, die realistische Variante ist raus
 
 
