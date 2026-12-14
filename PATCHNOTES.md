@@ -1,5 +1,16 @@
 # Patch notes
 
+- `v1.53.52` · 2026-12-14 · Alle: **Neu** · Avatar „Dicker Eisbär“ (noch gesperrt)
+
+- `v1.53.51` · 2026-12-14 · Stadtgold: **Fix** · Icon des dicken Eisbären ganz weiß
+
+- `v1.53.50` · 2026-12-14 · Stadtgold: **Überarbeitung** · Handel, Ansicht und Verlauf klappen weich nach unten auf
+
+- `v1.53.49` · 2026-12-14 · Stadtgold: **Fix** · Kamera bei Karten viel näher am Stapel
+
+- `v1.53.48` · 2026-12-14 · Stadtgold: **Überarbeitung** · Straße kaufen – Kaufen links, Nicht kaufen rechts, kleine Straßenkarte zum Ansehen
+
+
 - `v1.53.47` · 2026-12-14 · Stadtgold: **Fix** · Figuren stehen auf den Eckfeldern am Boden statt in der Luft
 
 - `v1.53.46` · 2026-12-14 · Stadtgold: **Überarbeitung** · Wiener Bahnhöfe neu gebaut (Handelskai, Hauptbahnhof)

@@ -6,7 +6,7 @@ import { AnimatePresence, motion } from 'motion/react';
 import { play } from '../../audio/sound';
 import { EASE_OUT, SPRING } from '../common';
 import { findLegal, type SgCtx } from './ctx';
-import { clock, money, ownable, playerName, spaceName } from './sg';
+import { clock, money, ownable, playerName, spaceColor, spaceName } from './sg';
 import { TokenIcon } from './TokenIcon';
 
 /** soft, unhurried entrances (no snap) */
@@ -26,9 +26,11 @@ interface Props {
   canRoll?: boolean;
   /** the scene finished animating the latest events (the figure stands on its space) */
   settled?: boolean;
+  /** my card lies on its deck, waiting to be drawn */
+  drawing?: boolean;
 }
 
-export function TurnPanel({ ctx, dice, rolling, turnLeft, onOpenAssets, onRoll, canRoll = true, settled = true }: Props) {
+export function TurnPanel({ ctx, dice, rolling, turnLeft, onOpenAssets, onRoll, canRoll = true, settled = true, drawing = false }: Props) {
   const { game, board, lang, myId, legal, busy, act } = ctx;
   const cur = game.players.find((p) => p.id === game.current)!;
   const myTurn = !!myId && game.current === myId && game.phase !== 'gameOver';
@@ -119,6 +121,7 @@ export function TurnPanel({ ctx, dice, rolling, turnLeft, onOpenAssets, onRoll, 
     status = `${curName} ist unterwegs…`;
     sub = null;
   }
+  if (drawing && myTurn) status = 'Zieh deine Karte!';
   if (rolling) status = myTurn ? 'Würfelt…' : `${curName} würfelt…`;
 
   const debt = game.debt;
@@ -150,6 +153,27 @@ export function TurnPanel({ ctx, dice, rolling, turnLeft, onOpenAssets, onRoll, 
       {/* a slow band of light passes over the plate whenever the turn changes hands */}
       <span key={game.current} className="absolute inset-0 pointer-events-none [background:linear-gradient(105deg,_transparent_30%,_rgba(247,_217,_138,_0.16)_45%,_rgba(255,_248,_236,_0.26)_50%,_rgba(247,_217,_138,_0.16)_55%,_transparent_70%)] [transform:translateX(-110%)] [animation:sg-turn-sweep_1.6s_cubic-bezier(0.33,_1,_0.68,_1)_0.15s_forwards] motion-reduce:[animation:none]" aria-hidden />
       <div className="flex items-center gap-[12px] min-h-[44px] relative">
+        {buying ? (
+          <motion.button
+            key="deed"
+            type="button"
+            className="group relative flex [flex:none] flex-col w-[54px] h-[72px] p-[0] overflow-hidden rounded-[8px] [border:0] [background:#fbf4e4] [box-shadow:0_6px_14px_-4px_rgba(0,_0,_0,_0.65)] cursor-pointer"
+            initial={{ rotateY: 90, rotate: -12, y: 8 }}
+            animate={{ rotateY: 0, rotate: -6, y: 0 }}
+            whileHover={{ rotate: 0, y: -5, scale: 1.08 }}
+            whileTap={{ scale: 0.95 }}
+            transition={{ type: 'spring', stiffness: 320, damping: 20 }}
+            onClick={() => ctx.inspect(game.pendingBuy!)}
+            aria-label="Karte ansehen"
+          >
+            <span className="block h-[20px] [flex:none]" style={{ background: spaceColor(board, game.pendingBuy!) }} />
+            <span className="mx-[8px] mt-[8px] h-[3px] rounded-full [background:#22170b] opacity-70" />
+            <span className="mx-[11px] mt-[5px] h-[3px] rounded-full [background:#22170b] opacity-25" />
+            <span className="mx-[11px] mt-[4px] h-[3px] rounded-full [background:#22170b] opacity-25" />
+            <span className="mt-[auto] pb-[6px] [font:800_9.5px/1_var(--font-sans)] [letter-spacing:0.08em] uppercase [color:#22170b]">Karte</span>
+            <span className="pointer-events-none absolute inset-y-[0] left-[0] w-[35%] animate-shine [background:linear-gradient(90deg,_transparent,_rgba(255,_255,_255,_0.7),_transparent)] motion-reduce:hidden" aria-hidden />
+          </motion.button>
+        ) : (
         <motion.span
           key={myTurn ? 'mine' : 'theirs'}
           className="[flex:none] rounded-[50%]"
@@ -161,6 +185,7 @@ export function TurnPanel({ ctx, dice, rolling, turnLeft, onOpenAssets, onRoll, 
           <TokenIcon token={ctx.seats.find((st) => st.id === game.current)?.token ?? null} color={cur.color} size={38} />
         </span>
         </motion.span>
+        )}
         <div className="sg-turn__text [flex:1] min-w-[0] flex flex-col">
           <span className="[font:700_10.5px/1.3_var(--font-display)] [letter-spacing:0.22em] uppercase [color:color-mix(in_oklab,_var(--pc)_45%,_#f7d98a)] opacity-[0.9]">{game.phase === 'gameOver' ? 'Ende' : myTurn ? 'Dein Zug' : `Am Zug · ${curName}`}</span>
           <AnimatePresence mode="popLayout" initial={false}>
@@ -186,7 +211,7 @@ export function TurnPanel({ ctx, dice, rolling, turnLeft, onOpenAssets, onRoll, 
       </div>
 
       {myTurn && !bigAction && (
-        <div className={`flex flex-wrap gap-[8px] relative [&>.sg-turn\_\_btn:not(.w-full)]:flex-1 ${buying ? 'gap-[10px] [&_.sg-turn__btn]:![--btn-h:52px] [&_.sg-turn__btn]:text-[17px] [&_.btn--primary]:![--btn-h:62px] [&_.btn--primary]:!text-[21px]' : ''}`}>
+        <div className={`relative gap-[8px] ${buying ? 'grid grid-cols-[2fr_1fr] gap-[10px] [&>button]:![--btn-h:62px] [&>button]:rounded-[14px] [&>button]:text-[18px] [&>.btn--primary]:!text-[21px]' : 'flex flex-wrap [&>button]:flex-1'}`}>
           {game.phase === 'jailDecision' && (
             <>
               <Btn primary disabled={rollDisabled} onClick={pressRoll}>
@@ -206,17 +231,14 @@ export function TurnPanel({ ctx, dice, rolling, turnLeft, onOpenAssets, onRoll, 
 
           {game.phase === 'awaitBuyDecision' && buySpace && settled && (
             <>
-              <Btn big primary disabled={busy || !has('buy')} onClick={() => press({ type: 'buy' })}>
+              <Btn primary disabled={busy || !has('buy')} onClick={() => press({ type: 'buy' })}>
                 Kaufen · {money(buySpace.price)}
                 <Kbd>Enter</Kbd>
               </Btn>
               <Btn tone="skip" disabled={busy || !has('declineBuy')} onClick={() => press({ type: 'declineBuy' })}>
                 Nicht kaufen
               </Btn>
-              <Btn tone="card" onClick={() => ctx.inspect(game.pendingBuy!)}>
-                Karte
-              </Btn>
-              {!has('buy') && <p className="sg-turn__hint [flex-basis:100%] text-[12.5px] text-muted">Zu wenig Bargeld – lass es bei der Bank.</p>}
+              {!has('buy') && <p className="sg-turn__hint col-span-2 text-[12.5px] text-muted">Zu wenig Bargeld – lass es bei der Bank.</p>}
             </>
           )}
 
