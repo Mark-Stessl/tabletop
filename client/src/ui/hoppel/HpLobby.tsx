@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import NumberFlow from '@number-flow/react';
 import { toast } from 'sonner';
-import { hoppel, HP_SEAT_COLORS, type HpSeat, type RoomInfo } from '@tabletop/shared';
+import { hoppel, HP_MAPS, HP_SEAT_COLORS, type HpMap, type HpSeat, type RoomInfo } from '@tabletop/shared';
 import { roomLink } from '../../net/session';
 import { play } from '../../audio/sound';
 import { BotIcon, CheckIcon, copyText, CrownIcon, DoorIcon, EASE_OUT, HostChip, LinkIcon, PlusIcon, XIcon } from '../common';
@@ -47,9 +47,44 @@ function LookSwitch() {
   );
 }
 
+const MAP_NAMES: Record<HpMap, string> = { stump: 'Baumstumpf', bach: 'Bachlauf' };
+
+/** the host picks the table; the others see which one it is */
+function MapSwitch({ map, isHost, onMap }: { map: HpMap; isHost: boolean; onMap: (map: HpMap) => void }) {
+  return (
+    <div className="flex items-center justify-center gap-[12px] mt-[16px]">
+      <span className="hpl__label m-[0] [color:var(--hp-ink-2)] [font:800_12px/1_system-ui,_sans-serif] [letter-spacing:0.14em] uppercase">Karte</span>
+      <div className="relative grid grid-cols-2 p-[4px] rounded-[999px] [background:rgba(74,_58,_50,_0.1)] [box-shadow:inset_0_1px_2px_rgba(74,_58,_50,_0.18)]" role="radiogroup" aria-label="Karte">
+        <span
+          aria-hidden
+          className={`absolute top-[4px] bottom-[4px] left-[4px] w-[calc(50%_-_4px)] rounded-[999px] [background:linear-gradient(180deg,_#7cc48a,_#3f7d4c)] [box-shadow:0_3px_0_#2f5e39] [transition:translate_320ms_cubic-bezier(0.32,_0.72,_0,_1)] motion-reduce:[transition:none] ${map === 'bach' ? 'translate-x-full' : ''}`}
+        />
+        {HP_MAPS.map((m) => (
+          <button
+            key={m}
+            role="radio"
+            aria-checked={map === m}
+            disabled={!isHost}
+            className="relative m-[0] border-0 bg-transparent rounded-[999px] p-[7px_14px] text-[14px] font-[800] [color:var(--hp-ink)] cursor-pointer [transition:transform_120ms_var(--ease-out),color_320ms] active:enabled:[transform:scale(0.96)] disabled:cursor-default aria-checked:[color:#fffaf1]"
+            onClick={() => {
+              if (map === m) return;
+              play('click');
+              onMap(m);
+            }}
+          >
+            {MAP_NAMES[m]}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 interface Props {
   room: RoomInfo;
   seats: HpSeat[];
+  map: HpMap;
+  onMap: (map: HpMap) => void;
   playerId: string | null;
   isHost: boolean;
   hostTab: boolean;
@@ -59,7 +94,7 @@ interface Props {
   onLeave: () => void;
 }
 
-export function HpLobby({ room, seats, playerId, isHost, hostTab, onAddBot, onRemove, onStart, onLeave }: Props) {
+export function HpLobby({ room, seats, map, onMap, playerId, isHost, hostTab, onAddBot, onRemove, onStart, onLeave }: Props) {
   const count = seats.length;
   const canStart = isHost && count >= hoppel.HP_MIN_PLAYERS;
   const firstEmpty = HP_SEAT_COLORS.find((c) => !seats.some((s) => s.color === c));
@@ -197,7 +232,15 @@ export function HpLobby({ room, seats, playerId, isHost, hostTab, onAddBot, onRe
           })}
         </ul>
 
-        <LookSwitch />
+        <MapSwitch map={map} isHost={isHost} onMap={onMap} />
+        {/* cartoon or realistic only changes the stump */}
+        <AnimatePresence initial={false}>
+          {map === 'stump' && (
+            <motion.div key="look" initial={{ height: 0, opacity: 0, overflow: 'hidden' }} animate={{ height: 'auto', opacity: 1, transitionEnd: { overflow: 'visible' } }} exit={{ height: 0, opacity: 0, overflow: 'hidden' }} transition={{ duration: 0.3, ease: EASE_OUT }}>
+              <LookSwitch />
+            </motion.div>
+          )}
+        </AnimatePresence>
 
         <div className="grid [justify-items:center] gap-[8px] mt-[20px]">
           {isHost ? (

@@ -59,6 +59,7 @@ type AnyRoom = MenschRoom | SgRoom | FbRoom | HpRoom | OrRoom | PnRoom;
 const ROOM_ACTIONS = new Set([
   'addBot',
   'menschBoard',
+  'hpMap',
   'removePlayer',
   'start',
   'roll',

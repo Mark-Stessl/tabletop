@@ -8,6 +8,7 @@ import {
   SIX_COLORS,
   type ClientMessage,
   type BoardSize,
+  type HpMap,
   type Color,
   type DiceThrow,
   type DiceThrow2,
@@ -84,6 +85,7 @@ export interface FbRoomState {
 /** Hoppelstumpf room snapshot (lobby: game === null). */
 export interface HpRoomState {
   seats: HpSeat[];
+  map: HpMap;
   game: hoppel.View | null;
   events: hoppel.GameEvent[];
   /** counts every snapshot, so the same events are never replayed twice */
@@ -237,7 +239,7 @@ function reducer(d: RoomData, a: Action): RoomData {
         return {
           ...d,
           room: m.room,
-          hp: { seats: m.seats, game: m.game, events: m.events, eventsSeq: (d.hp?.eventsSeq ?? 0) + 1 },
+          hp: { seats: m.seats, map: m.map ?? 'stump', game: m.game, events: m.events, eventsSeq: (d.hp?.eventsSeq ?? 0) + 1 },
           restoring: false,
           pending: false,
         };
@@ -493,6 +495,7 @@ export function useRoom() {
       fbMode: (mode: farbblitz.FbMode) => send({ t: 'fbMode', mode }),
       // ---- Hoppelstumpf ----
       hpAction: (action: hoppel.Action) => send({ t: 'hpAction', action }),
+      hpMap: (map: HpMap) => send({ t: 'hpMap', map }),
       // ---- Orakel ----
       pnAction: (action: pecunia.Action) => send({ t: 'pnAction', action }),
       orAction: (action: orakel.Action) => send({ t: 'orAction', action }),

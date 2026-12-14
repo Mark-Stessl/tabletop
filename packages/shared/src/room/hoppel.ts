@@ -1,7 +1,7 @@
 // Hoppelstumpf: lobby (2-4 seats, bots), start / play again, draw and hop actions, bots, takeover for
 // disconnected players. Nothing is secret but the deck order: everyone gets the same view.
 
-import { HP_SEAT_COLORS, type HpSeat } from '../protocol';
+import { HP_MAPS, HP_SEAT_COLORS, type HpMap, type HpSeat } from '../protocol';
 import { lobbyState } from './mensch';
 import { HP_MAX_PLAYERS, HP_MIN_PLAYERS, animTime, applyAction, botAction, createGame, isError, rollForStart, viewFor, type Action, type GameEvent, type State } from '../hoppel';
 import type { Rng } from '../stadtgold/rng';
@@ -11,6 +11,7 @@ import { DELAYS, RequestError, cryptoRng, isObject, type GameModule, type Host, 
 export interface HpRoom extends RoomBase {
   kind: 'hoppel';
   seats: HpSeat[];
+  map: HpMap;
   /** null in the lobby */
   match: State | null;
   rng: Rng;
@@ -42,7 +43,7 @@ export class HoppelModule implements GameModule<HpRoom> {
   }
 
   handles(t: string): boolean {
-    return t === 'start' || t === 'addBot' || t === 'hpAction';
+    return t === 'start' || t === 'addBot' || t === 'hpAction' || t === 'hpMap';
   }
 
   handle(room: HpRoom, playerId: string, _connId: string, msg: Record<string, unknown>): void {
@@ -51,6 +52,8 @@ export class HoppelModule implements GameModule<HpRoom> {
         return this.start(room, playerId);
       case 'addBot':
         return this.addBot(room, playerId);
+      case 'hpMap':
+        return this.setMap(room, playerId, msg.map);
       case 'hpAction': {
         const m = room.match;
         if (!m || m.phase === 'gameOver') throw new RequestError('BAD_REQUEST', 'Das Spiel läuft nicht.');
@@ -77,6 +80,7 @@ export class HoppelModule implements GameModule<HpRoom> {
       version: 1,
       emptyTimer: null,
       seats: [seat],
+      map: 'stump',
       match: null,
       rng: this.deps.sgRng?.() ?? cryptoRng(),
       actTimer: null,
@@ -135,6 +139,7 @@ export class HoppelModule implements GameModule<HpRoom> {
       t: 'hpState',
       room: this.host.info(room),
       seats: room.seats,
+      map: room.map,
       game: room.match ? viewFor(room.match) : null,
       events: events as GameEvent[],
     });
@@ -162,7 +167,7 @@ export class HoppelModule implements GameModule<HpRoom> {
       secrets: Object.fromEntries(room.secrets),
       version: room.version,
       autoplayFor: null,
-      hp: { seats: room.seats, game: room.match },
+      hp: { seats: room.seats, game: room.match, map: room.map },
     };
   }
 
@@ -178,6 +183,7 @@ export class HoppelModule implements GameModule<HpRoom> {
       emptyTimer: null,
       seats: copy.hp.seats.map((s) => ({ ...s, connected: !!s.isBot })),
       match: copy.hp.game,
+      map: copy.hp.map ?? 'stump',
       rng: this.deps.sgRng?.() ?? cryptoRng(),
       actTimer: null,
       actKey: null,
@@ -209,6 +215,14 @@ export class HoppelModule implements GameModule<HpRoom> {
     );
     room.busyUntil = 0;
     this.commitResult(room, game, [{ type: 'started', players: game.players.map((p) => p.id) }, event]);
+  }
+
+  private setMap(room: HpRoom, playerId: string, raw: unknown): void {
+    this.host.requireHost(room, playerId);
+    if (room.match) throw new RequestError('ALREADY_STARTED', 'Das Spiel läuft schon.');
+    if (!HP_MAPS.includes(raw as HpMap)) throw new RequestError('BAD_REQUEST', 'Diese Karte gibt es nicht.');
+    room.map = raw as HpMap;
+    this.host.changed(room, []);
   }
 
   private addBot(room: HpRoom, playerId: string): void {

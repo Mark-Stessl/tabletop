@@ -5,7 +5,7 @@ import { AnimatePresence, motion } from 'motion/react';
 import { EASE_OUT } from './common';
 import { useTableUp } from '../net/loading';
 import type { Color } from '@tabletop/shared';
-import type { BoardSize } from '@tabletop/shared';
+import type { BoardSize, HpMap } from '@tabletop/shared';
 import type { GameSceneProps } from '../scene/contract';
 
 const GameSceneImpl = lazy(() => import('../scene/GameScene').then((m) => ({ default: m.GameScene })));
@@ -134,7 +134,7 @@ const FbPreviewImpl = lazy(() => import('../scene/farbblitz/FbScene').then((m) =
 const OrPreviewImpl = lazy(() => import('../scene/orakel/OrScene').then((m) => ({ default: m.OrBoardPreview })));
 
 /** The 3D backdrop of one game: invisible until its first smooth frames, then it fades in over the drawn board. */
-export function LazyBackdrop({ kind, active = true, players, board, seats, onReady }: { kind: BackdropKind; active?: boolean; players?: Color[]; board?: BoardSize; seats?: string[]; onReady?: () => void }) {
+export function LazyBackdrop({ kind, active = true, players, board, seats, map, onReady }: { kind: BackdropKind; active?: boolean; players?: Color[]; board?: BoardSize; seats?: string[]; map?: HpMap; onReady?: () => void }) {
   const [ready, setReady] = useState(false);
   const done = useCallback(() => {
     setReady(true);
@@ -149,7 +149,7 @@ export function LazyBackdrop({ kind, active = true, players, board, seats, onRea
           ) : kind === 'farbblitz' ? (
             <FbPreviewImpl onReady={done} active={active} />
           ) : kind === 'hoppel' ? (
-            <HpBoardPreviewImpl seats={seats} onReady={done} active={active} />
+            <HpBoardPreviewImpl seats={seats} map={map} onReady={done} active={active} />
           ) : kind === 'orakel' ? (
             <OrPreviewImpl onReady={done} active={active} />
           ) : (

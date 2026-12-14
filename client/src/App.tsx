@@ -167,6 +167,7 @@ export function App() {
                   players={r.state?.players.map((p) => p.color)}
                   board={r.state?.board ?? 4}
                   seats={r.hp?.seats.map((s) => s.color)}
+                  map={r.hp?.map}
                   onReady={() => setReady3d((rs) => (rs.includes(k) ? rs : [...rs, k]))}
                 />
               ))}
@@ -314,6 +315,8 @@ export function App() {
               <HpLobby
                 room={r.room}
                 seats={r.hp.seats}
+                map={r.hp.map}
+                onMap={r.hpMap}
                 playerId={r.playerId}
                 isHost={r.isHost}
                 hostTab={r.hostTab}

@@ -401,7 +401,7 @@ export function Landing({
                     </span>
                     <span>Hoppelstumpf</span>
                   </span>
-                  <span className="game-card__meta">2–4 Spieler · Hasen, Baumstumpf, goldene Eichel</span>
+                  <span className="game-card__meta">2–4 Spieler · Hasen, goldene Eichel oder Karotte</span>
                   <span className="game-card__dots" aria-hidden>
                     {['#4f86c6', '#e0574a', '#e8b43a', '#5fae6b'].map((c) => (
                       <i key={c} style={{ background: c }} />

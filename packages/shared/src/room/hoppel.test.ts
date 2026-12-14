@@ -104,3 +104,16 @@ describe('hoppel rooms', () => {
     expect(env.mgr.getRoom(env.code())!.hp!.game!.players).toHaveLength(2);
   });
 });
+
+describe('Hoppelstumpf maps', () => {
+  it('lets only the host pick the map, and keeps it for the game', () => {
+    env = new Env();
+    env.send('h', { t: 'create', name: 'H', game: 'hoppel' });
+    env.send('g', { t: 'join', code: env.code(), name: 'G' });
+    env.send('g', { t: 'hpMap', map: 'bach' });
+    expect(env.lastError('g')).toMatchObject({ code: 'NOT_HOST' });
+    env.send('h', { t: 'hpMap', map: 'bach' });
+    env.send('h', { t: 'start' });
+    expect(env.last('g').map).toBe('bach');
+  });
+});
