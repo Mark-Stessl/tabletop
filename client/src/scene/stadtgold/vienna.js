@@ -343,7 +343,9 @@ export function makeVienna(spaces, lang = 'de') {
     }
     function lotGarden(i, kind, z) {
         for (let s of [-1, 1]) {
-            borderBed(1.105 * s, z - .399, .225, 2.44, 9);
+            const entry = (i === 7 && s < 0) || (i === 33 && s > 0);
+            if (entry) borderBed(1.105 * s, z + .032, .225, 1.578, 6);
+            else borderBed(1.105 * s, z - .399, .225, 2.44, 9);
         }
         if (kind === 'property')
             return;
@@ -352,7 +354,8 @@ export function makeVienna(spaces, lang = 'de') {
         if (event) {
             cyl(0, .052, z, .946, .991, .062, cream, 24);
             for (let s of [-1, 1]) {
-                tree(.659 * s, z - 1.189, 1.026 + .24 * s, .035);
+                if ((i !== 7 || s > 0) && (i !== 33 || s < 0))
+                    tree(.659 * s, z - 1.189, 1.026 + .24 * s, .035);
                 borderBed(.745 * s, z + 1.246, .796, .596, 3);
             }
             box(0, .063, z + 1.228, .591, .049, .991, 0xe9cc9d, false);
@@ -1441,6 +1444,92 @@ export function makeVienna(spaces, lang = 'de') {
     const names = [];
     function flag(x, z) { cyl(x, 1.78, z, .027, .039, 3.55, ink, 7); for (let n = 0; n < 3; n++)
         box(x + .39, 3.4 - n * .154, z, .76, .158, .039, n === 1 ? white : red, false); }
+    const swings = [];
+    function playground(c, slide) {
+        const timber = 0xb46a32, sand = 0xffda88, path = 0xe9ce99, blue = 0x2784b4;
+        oriented(c, c, 0, () => {
+            box(0, .074, 0, 3.45, .076, 3.45, grass, false);
+            box(.12, .122, .391, 2.92, .048, 2.34, slide ? 0x56b9b2 : 0xe98859, false);
+            // Two open gates join at a paved landing inside the fence.
+            box(-1.12, .133, -.85, 1.28, .043, .71, path, false);
+            box(-.85, .134, -1.12, .71, .044, 1.28, path, false);
+            for (const axis of [-1, 1]) {
+                function rail(edge, a, b) {
+                    const x = t => axis > 0 ? t : edge;
+                    const z = t => axis > 0 ? edge : t;
+                    const n = Math.ceil((b - a) / .315);
+                    for (let k = 0; k <= n; k++) {
+                        const t = a + (b - a) * k / n;
+                        box(x(t), .326, z(t), .081, .454, .081, timber, false);
+                        ball(x(t), .554, z(t), .058, .042, .058, cream);
+                    }
+                    for (const y of [.218, .46])
+                        box(x((a + b) / 2), y, z((a + b) / 2), axis > 0 ? b - a : .06,
+                            .063, axis > 0 ? .06 : b - a, 0xf2b65c, false);
+                }
+                rail(1.655, -1.59, 1.59);
+                rail(-1.655, -1.59, -1.24);
+                rail(-1.655, -.46, 1.59);
+            }
+            if (slide) {
+                // A covered climbing tower, ladder and curved slide with a flat runout.
+                for (const x of [.465, 1.188]) for (const z of [.054, .82])
+                    box(x, .974, z, .093, 1.69, .093, timber);
+                box(.826, 1.004, .437, .891, .11, .911, gold);
+                hip(.826, 1.779, .437, 1.099, .448, 1.124, red, .06);
+                for (const z of [.054, .82]) {
+                    box(.826, 1.42, z, .761, .081, .078, teal);
+                    for (const x of [.65, .826, 1.002])
+                        box(x, 1.214, z, .046, .32, .046, cream, false);
+                }
+                for (let k = 0; k < 4; k++)
+                    box(1.214, .304 + k * .192, .437, .132, .066, .737, blue, false);
+                const points = [[-1.11, .259], [-.81, .259], [-.61, .325], [.201, .982], [.467, 1.031]];
+                for (let k = 1; k < points.length; k++) {
+                    const [x, y] = points[k - 1], [u, v] = points[k];
+                    const angle = Math.atan2(v - y, u - x), length = Math.hypot(u - x, v - y) + .032;
+                    box((x + u) / 2, (y + v) / 2, .437, length, .071, .572, blue, false, 0, angle);
+                    for (const side of [-1, 1])
+                        box((x + u) / 2, (y + v) / 2 + .08, .437 + side * .285, length, .161, .057, gold, false, 0, angle);
+                }
+                // Timber sandpit with a pail and a tiny sandcastle.
+                box(.636, .144, -1.057, 1.52, .072, .862, sand, false);
+                for (const s of [-1, 1]) {
+                    box(.636 + .742 * s, .195, -1.057, .081, .165, .886, timber);
+                    box(.636, .195, -1.057 + s * .421, 1.51, .165, .082, timber);
+                    cyl(.818 + s * .158, .307, -1.054, .107, .135, .25, 0xeab04a, 8);
+                }
+                cyl(.236, .292, -1.074, .146, .102, .219, red);
+                cyl(.236, .405, -1.074, .119, .119, .015, 0x802a24);
+            } else {
+                // Clear the full sweep of the swings on both sides of the beam.
+                for (const x of [-.983, 1.15]) {
+                    for (const s of [-1, 1])
+                        box(x, .955, .355 + s * .34, 1.801, .109, .112, timber, true, Math.PI / 2, Math.atan2(1.62, .68 * s));
+                    box(x, .641, .355, .085, .083, 1.016, teal);
+                }
+                box(.084, 1.783, .355, 2.446, .149, .151, teal);
+                for (const x of [-.41, .574]) {
+                    const first = parts.length;
+                    for (const side of [-1, 1])
+                        cyl(side * .237, -.61, 0, .022, .022, 1.22, ink, 7);
+                    box(0, -1.233, 0, .568, .084, .3, x < 0 ? gold : red, false);
+                    const seat = new T.Mesh(mergeGeometries(parts.splice(first)), mat);
+                    seat.position.set(c + x, 1.783, c + .355);
+                    seat.castShadow = true;
+                    g.add(seat);
+                    swings.push(seat);
+                }
+                // Low balance posts.
+                for (let k = 0; k < 5; k++) {
+                    const x = -.114 + k * .351, z = -1.116 + .097 * Math.cos(k * Math.PI);
+                    const h = .188 + (k % 3) * .083;
+                    cyl(x, .11 + h / 2, z, .128, .148, h, timber, 10);
+                    cyl(x, .128 + h, z, .132, .132, .047, [blue, gold, red][k % 3], 10);
+                }
+            }
+        });
+    }
     for (let p of spaces) {
         let i = p.index, j = i % 10, a = -Math.floor(i / 10) * pi / 2, u = j ? (5 - j) * SPACE_W : INNER_HALF + depth + CORNER / 2, v = INNER_HALF + depth + CORNER / 2;
         let name = ({ 0: 'START', 10: 'GEFÄNGNIS', 20: 'RASTPLATZ', 30: 'POLIZEI' })[i] || p.name.de;
@@ -1455,7 +1544,7 @@ export function makeVienna(spaces, lang = 'de') {
         else {
             const offset = -(CORNER + depth) / 2;
             box(offset, .021, offset, depth, .065, depth, 0x93bd57, false);
-            for (let sign of [-1, 1])
+            if (i % 20 === 0) for (let sign of [-1, 1])
                 borderBed(offset + sign * 1.52, offset, .32, 3.37, 8);
         }
         let mp = parts.length, me = edges.length, mn = g.children.length;
@@ -1597,16 +1686,7 @@ export function makeVienna(spaces, lang = 'de') {
                     borderBed(offset, offset + 1.58, 2.2, .22, 7);
             }
             else {
-                // Pocket gardens replace the duplicate inner police and prison.
-                const c = offset;
-                box(c, .069, c, 2.71, .052, 3.22, grass, false);
-                box(c, .096, c + .55, 2.71, .041, .71, 0xead6ac, false);
-                for (const side of [-1, 1]) {
-                    tree(c + side * .847, c - .827, side === 1 ? 1.71 : 1.32, .096);
-                    borderBed(c + side * .875, c + 1.216, .886, .393, 4);
-                }
-                bench(c, c + .087);
-                borderBed(c, c - 1.18, .774, .435, 3);
+                playground(offset, i === 10);
             }
         }
         finish();
@@ -1670,6 +1750,22 @@ export function makeVienna(spaces, lang = 'de') {
             for (const axis of [-1, 1]) {
                 const d = shoulder + .123;
                 borderBed(axis > 0 ? d : c, axis > 0 ? c : d, axis > 0 ? .185 : .84, axis > 0 ? .84 : .185, 4);
+                if (i === 10 || i === 30) {
+                    // The lane runs to the bridge approach or the street at the edge of town.
+                    const gate = CORNER_PAD - .85 * END_WIDTH / depth;
+                    const street = (axis > 0 ? 8.83 : 8.97) * .917 * fit;
+                    const m = shoulder - .17;
+                    const walk = (x, z, w, d) => box(axis > 0 ? x : z, .02, axis > 0 ? z : x,
+                        axis > 0 ? w : d, .071, axis > 0 ? d : w, 0xe9ce99, false);
+                    // On the canal side, lead both gates around the corner
+                    // to the bridge instead of terminating at the water.
+                    const connects = i === 10 ? axis > 0 : axis < 0;
+                    const start = connects ? street : m;
+                    walk(m, (start + gate) / 2, .272, gate - start + .272);
+                    if (connects) walk((CORE_EDGE + m) / 2, street, m - CORE_EDGE + .114, .26);
+                    walk((m + shoulder) / 2, gate, shoulder - m + .035, .326);
+                    continue;
+                }
                 const m = (CORE_EDGE + shoulder) / 2;
                 borderBed(axis > 0 ? m : CORNER_PAD, axis > 0 ? CORNER_PAD : m,
                     axis > 0 ? .52 : END_WIDTH - .14, axis > 0 ? END_WIDTH - .14 : .52, 5);
@@ -1680,8 +1776,10 @@ export function makeVienna(spaces, lang = 'de') {
             g.userData.vergeIndex = i;
             box(0, -.033, 0, SPACE_W, .048, nearEnd ? INSET - shoulder : band, grass, false);
             if (nearEnd) {
-                for (const side of [-1, 1])
-                    borderBed(side * 1.078, 0, .263, INSET - shoulder - .143, 8);
+                for (const side of [-1, 1]) {
+                    const gate = [8, 12, 28, 32].includes(i) && side === Math.sign(along);
+                    borderBed(side * 1.078, gate ? .351 : 0, .263, INSET - shoulder - (gate ? .845 : .143), gate ? 6 : 8);
+                }
             }
             finish();
         }
@@ -1794,6 +1892,9 @@ export function makeVienna(spaces, lang = 'de') {
             runTrams(railTime);
             animateCity(Math.min(dt, .09));
             turnWheel(Math.min(dt, .09));
+            swings.forEach((seat, i) => {
+                seat.rotation.x = .197 * Math.sin(railTime * pi * (i ? .75 : .8125) + i * 1.7);
+            });
         }
         pig.position.y = hop * .32;
         material.emissiveIntensity = hit * .64;
