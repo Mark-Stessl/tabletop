@@ -7,7 +7,7 @@ Board and card games in 3D, played online with friends (or bots) in the browser.
 <!-- games: written by scripts/readme.mjs -->
 | Game | Players | What it is |
 |---|---|---|
-| **Mensch ärgere dich nicht** | 2–4 | The classic race home, on a wooden board in an attic |
+| **Mensch ärgere dich nicht** | 2–6 | The classic race home, on a wooden board in an attic |
 | **Stadtgold** | 2–8 | Original property game with Taler: buy streets, build, trade and auction on a 3D city board, with a walking figure per player, animated cards and dice trays on the table |
 | **Farbblitz** | 2–6 | Original colour-matching card game (shed your cards first) at a round table in a living room |
 | **Hoppelstumpf** | 2–4 | Original rabbit race up a tree stump whose loose bark opens when the acorn turns, in a kids' playroom |

@@ -1,19 +1,20 @@
 // Mensch ärgere dich nicht: lobby rules (bots, colours), start, roll/move handling, bots and takeover.
 
-import { applyMove, applyRoll, chooseBotMove, createGame, legalMoves, withOpening } from '../mensch/rules';
+import { applyMove, applyRoll, chooseBotMove, createGame, legalMoves, piecesOf, withOpening } from '../mensch/rules';
 import {
-  COLORS,
+  boardColors,
   DIE_FACE_NORMALS,
   POSE_SIZE,
   THROW_FPS,
   THROW_MAX_SECONDS,
+  type BoardSize,
   type Color,
   type DiceThrow,
   type GameEvent,
   type GameState,
   type Player,
 } from '../mensch/types';
-import { MAX_PLAYERS, MIN_PLAYERS, type ServerMessage } from '../protocol';
+import { MIN_PLAYERS, type ServerMessage } from '../protocol';
 import {
   DELAYS,
   RequestError,
@@ -96,16 +97,13 @@ export function validateThrow(raw: unknown, value: number): DiceThrow | null {
   };
 }
 
-function emptyPieces(): Record<Color, number[]> {
-  return { red: [-1, -1, -1, -1], blue: [-1, -1, -1, -1], green: [-1, -1, -1, -1], yellow: [-1, -1, -1, -1] };
-}
-
 /** An empty Mensch lobby state (also the placeholder in Stadtgold snapshots). */
-export function lobbyState(players: Player[], version: number): GameState {
+export function lobbyState(players: Player[], version: number, board?: BoardSize): GameState {
   return {
+    ...(board === 6 ? { board } : {}),
     phase: 'lobby',
     players,
-    pieces: emptyPieces(),
+    pieces: piecesOf(),
     turn: 0,
     dice: null,
     rollsLeft: 3,
@@ -129,7 +127,7 @@ export class MenschModule implements GameModule<MenschRoom> {
   }
 
   handles(t: string): boolean {
-    return t === 'addBot' || t === 'start' || t === 'roll' || t === 'dicePose' || t === 'move';
+    return t === 'addBot' || t === 'menschBoard' || t === 'start' || t === 'roll' || t === 'dicePose' || t === 'move';
   }
 
   handle(room: MenschRoom, playerId: string, connId: string, msg: Record<string, unknown>): void {
@@ -138,6 +136,8 @@ export class MenschModule implements GameModule<MenschRoom> {
         return this.addBot(room, playerId);
       case 'start':
         return this.start(room, playerId);
+      case 'menschBoard':
+        return this.setBoard(room, playerId, msg.board);
       case 'roll':
         this.requireTurn(room, playerId);
         return this.doRoll(room, msg.throw);
@@ -321,13 +321,34 @@ export class MenschModule implements GameModule<MenschRoom> {
     this.host.changed(room, []);
   }
 
+  /** the host picks the classic board or the hexagon; going back needs four players at most */
+  private setBoard(room: MenschRoom, playerId: string, raw: unknown): void {
+    this.host.requireHost(room, playerId);
+    this.requireLobby(room);
+    if (raw !== 4 && raw !== 6) throw new RequestError('BAD_REQUEST', 'Dieses Brett gibt es nicht.');
+    const players = room.state.players;
+    if (players.length > raw) throw new RequestError('BAD_REQUEST', 'Am 4er-Brett spielen höchstens 4. Entferne erst jemanden.');
+    // a colour the new board does not have moves to a free one
+    const colors = boardColors(raw);
+    const taken = new Set(players.map((p) => p.color).filter((c) => colors.includes(c)));
+    const moved = players.map((p) => {
+      if (colors.includes(p.color)) return p;
+      const color = colors.find((c) => !taken.has(c))!;
+      taken.add(color);
+      return { ...p, color };
+    });
+    room.state = lobbyState(room.state.players, room.state.version, raw);
+    this.setPlayers(room, moved);
+    this.host.changed(room, []);
+  }
+
   private start(room: MenschRoom, playerId: string): void {
     this.host.requireHost(room, playerId);
     if (room.state.phase !== 'lobby') throw new RequestError('ALREADY_STARTED', 'Das Spiel läuft schon.');
     if (room.state.players.length < MIN_PLAYERS) {
       throw new RequestError('BAD_REQUEST', `Mindestens ${MIN_PLAYERS} Spieler nötig.`);
     }
-    room.state = withOpening(createGame(room.state.players));
+    room.state = withOpening(createGame(room.state.players, room.state.board));
     room.autoplayFor = null;
     this.host.changed(room, []);
   }
@@ -445,7 +466,8 @@ export class MenschModule implements GameModule<MenschRoom> {
 
   private setPlayers(room: MenschRoom, players: Player[]): void {
     // Seat order follows the board clockwise (red, blue, green, yellow).
-    const sorted = [...players].sort((a, b) => COLORS.indexOf(a.color) - COLORS.indexOf(b.color));
+    const order = boardColors(room.state.board);
+    const sorted = [...players].sort((a, b) => order.indexOf(a.color) - order.indexOf(b.color));
     room.state = { ...room.state, players: sorted };
   }
 
@@ -454,9 +476,8 @@ export class MenschModule implements GameModule<MenschRoom> {
   }
 
   private freeColor(room: MenschRoom): Color | undefined {
-    if (room.state.players.length >= MAX_PLAYERS) return undefined;
     const used = new Set(room.state.players.map((p) => p.color));
-    return COLORS.find((c) => !used.has(c));
+    return boardColors(room.state.board).find((c) => !used.has(c));
   }
 
   private requireLobby(room: MenschRoom): void {

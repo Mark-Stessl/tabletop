@@ -9,15 +9,26 @@
 //     40..43    = in the goal (Ziel), 40 = first goal field, 43 = last
 // - Absolute track field = (START_OFFSET[color] + progress) % 40  (only for 0..39).
 
+/** the four colours of the classic board */
 export const COLORS = ['red', 'blue', 'green', 'yellow'] as const;
-export type Color = (typeof COLORS)[number];
+/** the six of the hexagon board, clockwise */
+export const SIX_COLORS = ['red', 'blue', 'orange', 'green', 'yellow', 'purple'] as const;
+export type Color = (typeof SIX_COLORS)[number];
 
-export const START_OFFSET: Record<Color, number> = { red: 0, blue: 10, green: 20, yellow: 30 };
-export const TRACK_LENGTH = 40;
+/** which board: the classic one for 2–4, or the hexagon for up to 6 */
+export type BoardSize = 4 | 6;
+export const boardColors = (board?: BoardSize): readonly Color[] => (board === 6 ? SIX_COLORS : COLORS);
+/** every colour has ten track fields of its own */
+export const trackLength = (board?: BoardSize) => (board === 6 ? 60 : 40);
+export const startOffset = (color: Color, board?: BoardSize) => boardColors(board).indexOf(color) * 10;
+/** hexagon only: four fields after every start nobody can be thrown out, and pieces may share the field */
+export const isSafeField = (field: number, board?: BoardSize) => board === 6 && field % 10 === 4;
+
 export const PIECES_PER_PLAYER = 4;
 export const BASE = -1;
-export const GOAL_START = 40; // progress 40..43
-export const GOAL_END = 43;
+/** first and last goal field (progress), right after the track */
+export const goalStart = (board?: BoardSize) => trackLength(board);
+export const goalEnd = (board?: BoardSize) => trackLength(board) + 3;
 
 export interface Player {
   id: string; // stable player id (server-issued)
@@ -88,6 +99,8 @@ export interface Opening {
 }
 
 export interface GameState {
+  /** absent = the classic board */
+  board?: BoardSize;
   phase: Phase;
   players: Player[]; // seat order = turn order
   /** progress per piece, indexed by colour; only colours in `players` are meaningful */

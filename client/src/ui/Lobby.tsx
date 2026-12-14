@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState, type Ref } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { toast } from 'sonner';
-import { COLORS, MIN_PLAYERS, type Color, type GameState, type Player, type RoomInfo } from '@tabletop/shared';
+import { COLORS, MIN_PLAYERS, boardColors, type BoardSize, type Color, type GameState, type Player, type RoomInfo } from '@tabletop/shared';
 import { roomLink } from '../net/session';
 import { play } from '../audio/sound';
 import { BotIcon, CheckIcon, COLOR_NAME, copyText, CrownIcon, DoorIcon, EASE_OUT, HostChip, LinkIcon, pc, PlusIcon, XIcon } from './common';
@@ -16,16 +16,19 @@ interface Props {
   /** this tab runs the room */
   hostTab: boolean;
   onAddBot: () => void;
+  onBoard: (board: BoardSize) => void;
   onRemove: (playerId: string) => void;
   onStart: () => void;
   onLeave: () => void;
 }
 
-export function Lobby({ room, state, playerId, isHost, hostTab, onAddBot, onRemove, onStart, onLeave }: Props) {
+export function Lobby({ room, state, playerId, isHost, hostTab, onAddBot, onBoard, onRemove, onStart, onLeave }: Props) {
   const count = state.players.length;
   const canStart = isHost && count >= MIN_PLAYERS;
   // the server picks the colour, so offer "add bot" only on the next free seat
-  const firstEmpty = COLORS.find((c) => !state.players.some((p) => p.color === c));
+  const board = state.board ?? 4;
+  const colors = boardColors(board);
+  const firstEmpty = colors.find((c) => !state.players.some((p) => p.color === c));
   const host = state.players.find((p) => p.id === room.hostId);
 
   // soft pop whenever someone (or a bot) takes a seat — not for the seats already there on entry
@@ -116,8 +119,29 @@ export function Lobby({ room, state, playerId, isHost, hostTab, onAddBot, onRemo
           </button>
         </div>
 
+        {/* the host picks the board; the others see which one is on the table */}
+        <div className="flex gap-[4px] p-[4px] rounded-[999px] [background:rgba(90,_58,_32,_0.14)]" role="radiogroup" aria-label="Brett">
+          {([4, 6] as const).map((size) => (
+            <button
+              key={size}
+              role="radio"
+              aria-checked={board === size}
+              disabled={!isHost || (size === 4 && count > 4)}
+              className="relative m-[0] border-0 bg-transparent rounded-[999px] p-[7px_18px] text-[14px] font-[800] [color:#3a2614] cursor-pointer [transition:transform_120ms_var(--ease-out),color_160ms] active:enabled:[transform:scale(0.96)] disabled:cursor-default aria-checked:[color:#fff8ec] disabled:aria-[checked=false]:opacity-50"
+              onClick={() => {
+                if (board === size) return;
+                play('click');
+                onBoard(size);
+              }}
+            >
+              {board === size && <motion.span layoutId="board-pick" className="absolute inset-0 rounded-[999px] [background:linear-gradient(180deg,#a8743f,#7a4d27)] [box-shadow:0_2px_0_#4e2f16]" transition={{ type: 'spring', stiffness: 500, damping: 36 }} />}
+              <span className="relative">{size}er-Brett</span>
+            </button>
+          ))}
+        </div>
+
         <ul className="[list-style:none] m-[0] p-[0] w-full grid [grid-template-columns:1fr_1fr] gap-[12px] max-[600px]:[grid-template-columns:1fr] max-[600px]:gap-[10px]" aria-label="Plätze">
-          {COLORS.map((color) => {
+          {colors.map((color) => {
             const player = state.players.find((p) => p.color === color);
             return (
               <li key={color} className="min-w-[0]" style={pc(color)}>

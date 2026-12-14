@@ -17,6 +17,7 @@ Finished work, what we learned and which mistakes we fixed: [DONE.md](DONE.md). 
 
 ## To do
 
+- [ ] Mensch ärgere dich nicht: play a game on the 6er board on the deployed site, desktop and phone (look, safe fields, player bar with six) (Mark)
 - [ ] Orakel: play a whole game on the deployed site, desktop and phone (Mark)
 - [ ] Check every game on a real phone (375–390 px: top bars, name plates, Stadtgold lobby, game picker first on the start page) and with 7–8 players (Mark, on the deployed site)
 

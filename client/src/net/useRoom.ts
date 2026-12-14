@@ -5,8 +5,9 @@
 
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react';
 import {
-  COLORS,
+  SIX_COLORS,
   type ClientMessage,
+  type BoardSize,
   type Color,
   type DiceThrow,
   type DiceThrow2,
@@ -474,6 +475,7 @@ export function useRoom() {
         startTransport('guest', c, false, null).send({ t: 'join', code: c, name });
       },
       addBot: () => send({ t: 'addBot' }),
+      menschBoard: (board: BoardSize) => send({ t: 'menschBoard', board }),
       removePlayer: (playerId: string) => send({ t: 'removePlayer', playerId }),
       start: () => send({ t: 'start' }),
       ready: () => send({ t: 'ready' }),
@@ -523,7 +525,7 @@ export function useRoom() {
 
   const me = data.state?.players.find((p) => p.id === data.playerId) ?? null;
   const wc = data.welcomeColor;
-  const myColor: Color | null = me?.color ?? (wc && (COLORS as readonly string[]).includes(wc) ? (wc as Color) : null);
+  const myColor: Color | null = me?.color ?? (wc && (SIX_COLORS as readonly string[]).includes(wc) ? (wc as Color) : null);
   const isHost = !!data.room && !!data.playerId && data.room.hostId === data.playerId;
   /** which game the room plays (null before the first snapshot) */
   const game: GameId | null = data.room?.game ?? (data.sg ? 'stadtgold' : data.fb ? 'farbblitz' : data.hp ? 'hoppel' : data.pn ? 'pecunia' : data.or ? 'orakel' : data.state ? 'mensch' : null);

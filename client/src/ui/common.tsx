@@ -2,12 +2,15 @@
 
 import type { CSSProperties } from 'react';
 import type { Color, ErrorCode, GameState, Player } from '@tabletop/shared';
+import { goalStart } from '@tabletop/shared';
 
 export const COLOR_HEX: Record<Color, string> = {
   red: '#e5534b',
   blue: '#4c8df6',
   green: '#3fb27f',
   yellow: '#f2c14e',
+  orange: '#f0862f',
+  purple: '#a865d6',
 };
 
 export const COLOR_NAME: Record<Color, string> = {
@@ -15,6 +18,8 @@ export const COLOR_NAME: Record<Color, string> = {
   blue: 'Blau',
   green: 'Grün',
   yellow: 'Gelb',
+  orange: 'Orange',
+  purple: 'Lila',
 };
 
 /** sets --pc (player colour) for CSS */
@@ -30,9 +35,9 @@ export function nameOf(state: GameState, color: Color): string {
   return playerByColor(state, color)?.name ?? COLOR_NAME[color];
 }
 
-/** pieces in the goal (progress 40..43) */
+/** pieces in the goal */
 export function homeCount(state: GameState, color: Color): number {
-  return (state.pieces[color] ?? []).filter((p) => p >= 40).length;
+  return (state.pieces[color] ?? []).filter((p) => p >= goalStart(state.board)).length;
 }
 
 /** Fixed texts per error code; codes without one (ROOM_CLOSED) show the message they carry. */

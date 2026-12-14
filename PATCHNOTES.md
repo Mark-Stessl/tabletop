@@ -1,5 +1,12 @@
 # Patch notes
 
+## `v1.52.0` · 2026-12-14 · Mensch: Sechseck-Brett für bis zu 6
+
+- **Neu** · Der Host wählt in der Lobby das 4er- oder das 6er-Brett, mit Lila und Orange als neuen Farben
+- **Neu** · Sechseckiges Holzbrett, jeder sitzt an seinem Arm und die A auf den Startfeldern zeigen zu ihrem Spieler
+- **Neu** · Schutzfelder vier Felder nach jedem Start: dort wird niemand rausgeworfen und Figuren stehen nebeneinander
+
+
 - `v1.51.1` · 2026-12-14 · Alle: **Fix** · Ein Spiel beginnt erst, wenn alle Mitspieler den Tisch geladen haben
 
 

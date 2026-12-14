@@ -214,6 +214,7 @@ export function App() {
                 isHost={r.isHost}
                 hostTab={r.hostTab}
                 onAddBot={r.addBot}
+                onBoard={r.menschBoard}
                 onRemove={r.removePlayer}
                 onStart={r.start}
                 onLeave={() => {

@@ -1,8 +1,9 @@
 // Board geometry for Mensch ärgere dich nicht: maps (colour, progress, piece) to world positions.
-// The board is a classic 11 x 11 grid; one grid cell = FIELD world units. Grid (col,row) -> world
+// Six players use the hexagon (./hex.ts). The classic board is a classic 11 x 11 grid; one grid cell = FIELD world units. Grid (col,row) -> world
 // x = (col - 5) * FIELD, z = (row - 5) * FIELD. Board top surface sits at y = BOARD_TOP.
 
-import { COLORS, START_OFFSET, TRACK_LENGTH, type Color } from '@tabletop/shared';
+import { COLORS, SIX_COLORS, startOffset, trackLength, type BoardSize, type Color } from '@tabletop/shared';
+import { armAngle, hexBase, hexGoal, HEX_TRACK } from './hex';
 
 export const FIELD = 1;
 export const BOARD_SIZE = 12.4; // outer board width/depth
@@ -30,14 +31,16 @@ export const TRACK_CELLS: Cell[] = (() => {
   return c;
 })();
 
-export const GOAL_CELLS: Record<Color, Cell[]> = {
+type Classic = (typeof COLORS)[number];
+
+export const GOAL_CELLS: Record<Classic, Cell[]> = {
   red: [[1, 5], [2, 5], [3, 5], [4, 5]],
   blue: [[5, 1], [5, 2], [5, 3], [5, 4]],
   green: [[9, 5], [8, 5], [7, 5], [6, 5]],
   yellow: [[5, 9], [5, 8], [5, 7], [5, 6]],
 };
 
-export const BASE_CELLS: Record<Color, Cell[]> = {
+export const BASE_CELLS: Record<Classic, Cell[]> = {
   red: [[0, 0], [1, 0], [0, 1], [1, 1]],
   blue: [[9, 0], [10, 0], [9, 1], [10, 1]],
   green: [[9, 9], [10, 9], [9, 10], [10, 10]],
@@ -49,6 +52,8 @@ export const PIECE_COLORS: Record<Color, string> = {
   blue: '#1d56c4',
   green: '#178a3c',
   yellow: '#f2b705',
+  orange: '#f06a12',
+  purple: '#8a3fb8',
 };
 
 /** Paint colours for the board (slightly muted, like printed ink). */
@@ -57,49 +62,57 @@ export const PAINT_COLORS: Record<Color, string> = {
   blue: '#2457a8',
   green: '#2a7d40',
   yellow: '#e0aa12',
+  orange: '#e56b1f',
+  purple: '#7b3fa0',
 };
 
 export function cellToWorld([col, row]: Cell, y = BOARD_TOP): Vec3 {
   return [(col - 5) * FIELD, y, (row - 5) * FIELD];
 }
 
-export function absoluteFieldOf(color: Color, progress: number): number | null {
-  if (progress < 0 || progress >= TRACK_LENGTH) return null;
-  return (START_OFFSET[color] + progress) % TRACK_LENGTH;
+export function absoluteFieldOf(color: Color, progress: number, board?: BoardSize): number | null {
+  if (progress < 0 || progress >= trackLength(board)) return null;
+  return (startOffset(color, board) + progress) % trackLength(board);
 }
 
-/** Progress (0..39) a given absolute track field has for `color`. */
-export function progressOfField(color: Color, field: number): number {
-  return (field - START_OFFSET[color] + TRACK_LENGTH) % TRACK_LENGTH;
+/** Progress a given absolute track field has for `color`. */
+export function progressOfField(color: Color, field: number, board?: BoardSize): number {
+  return (field - startOffset(color, board) + trackLength(board)) % trackLength(board);
 }
 
-/** Cell a piece occupies for a progress value. */
-export function cellFor(color: Color, progress: number, piece: number): Cell {
-  if (progress < 0) return BASE_CELLS[color][piece % 4];
-  if (progress >= TRACK_LENGTH) return GOAL_CELLS[color][Math.min(progress - TRACK_LENGTH, 3)];
-  return TRACK_CELLS[absoluteFieldOf(color, progress)!];
-}
-
-export function piecePosition(color: Color, progress: number, piece: number): Vec3 {
-  return cellToWorld(cellFor(color, progress, piece));
+export function piecePosition(color: Color, progress: number, piece: number, board?: BoardSize): Vec3 {
+  const goal = Math.min(progress - trackLength(board), 3);
+  if (board === 6) {
+    const i = SIX_COLORS.indexOf(color);
+    const [x, z] = progress < 0 ? hexBase(i)[piece % 4]! : goal >= 0 ? hexGoal(i)[goal]! : HEX_TRACK[absoluteFieldOf(color, progress, board)!]!;
+    return [x * FIELD, BOARD_TOP, z * FIELD];
+  }
+  const c = color as Classic;
+  return cellToWorld(progress < 0 ? BASE_CELLS[c][piece % 4]! : goal >= 0 ? GOAL_CELLS[c][goal]! : TRACK_CELLS[absoluteFieldOf(color, progress)!]!);
 }
 
 /** Waypoints (excluding the start position) a piece visits moving from -> to, one per field. */
-export function hopPath(color: Color, piece: number, from: number, to: number): Vec3[] {
-  if (from < 0) return [piecePosition(color, Math.max(0, to), piece)];
+export function hopPath(color: Color, piece: number, from: number, to: number, board?: BoardSize): Vec3[] {
+  if (from < 0) return [piecePosition(color, Math.max(0, to), piece, board)];
   const out: Vec3[] = [];
-  for (let p = from + 1; p <= to; p++) out.push(piecePosition(color, p, piece));
-  if (out.length === 0) out.push(piecePosition(color, to, piece));
+  for (let p = from + 1; p <= to; p++) out.push(piecePosition(color, p, piece, board));
+  if (out.length === 0) out.push(piecePosition(color, to, piece, board));
   return out;
 }
 
 /** Camera azimuth (radians, around +Y, 0 = camera on +z) so `color`'s base is nearest the viewer. */
-export const VIEW_AZIMUTH: Record<Color, number> = {
+const CLASSIC_AZIMUTH: Record<Classic, number> = {
   red: -Math.PI / 2,
   blue: Math.PI,
   green: Math.PI / 2,
   yellow: 0,
 };
+
+/** on the hexagon the viewer sits at the end of their colour's arm */
+export function viewAzimuth(color: Color, board?: BoardSize): number {
+  if (board === 6) return ((90 - armAngle(SIX_COLORS.indexOf(color))) * Math.PI) / 180;
+  return CLASSIC_AZIMUTH[color as Classic];
+}
 
 /** Rotate a point given in "viewer space" (viewer on +z) into world space for an azimuth. */
 export function fromViewerSpace([x, y, z]: Vec3, azimuth: number): Vec3 {

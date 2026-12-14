@@ -322,7 +322,7 @@ export function Landing({
                     </span>
                     <span>Mensch ärgere dich nicht</span>
                   </span>
-                  <span className="game-card__meta">2–4 Spieler · ca. 30 Min</span>
+                  <span className="game-card__meta">2–6 Spieler · ca. 30 Min</span>
                   <span className="game-card__dots" aria-hidden>
                     {COLORS.map((c) => (
                       <i key={c} style={{ background: COLOR_HEX[c] }} />

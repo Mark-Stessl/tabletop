@@ -3,7 +3,7 @@
 // rules engines (./mensch/rules.ts, ./stadtgold/engine.ts).
 
 import type { DiceThrow2 } from './dice2';
-import type { Color, DiceThrow, GameEvent, GameState } from './mensch/types';
+import type { BoardSize, Color, DiceThrow, GameEvent, GameState } from './mensch/types';
 import type * as SG from './stadtgold';
 import type * as FB from './farbblitz';
 import type * as HP from './hoppel';
@@ -80,6 +80,7 @@ export type ClientMessage =
   /** reconnect after reload: id + secret were issued in the 'welcome' message */
   | { t: 'rejoin'; code: string; playerId: string; secret: string }
   | { t: 'addBot' } // host only, lobby only (Mensch only)
+  | { t: 'menschBoard'; board: BoardSize } // host only, lobby only
   | { t: 'removePlayer'; playerId: string } // host only, lobby only (bots or humans)
   | { t: 'start' } // host only, needs the game's minimum players
   /** Mensch, current player only; `throw` = recorded physical throw that must end with the pre-rolled value on top */

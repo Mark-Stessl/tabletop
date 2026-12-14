@@ -6,7 +6,9 @@ import { Board, Table } from './Board';
 import type { SceneAnimator } from './animator';
 import { fromViewerSpace } from './layout';
 import { topFit } from './topDown';
-import { ORBIT_POINTS, SEAT_POINTS, fitCamera, hudInsets } from './framing';
+import { HEX_SEAT_POINTS, ORBIT_POINTS, SEAT_POINTS, fitCamera, hudInsets } from './framing';
+import { setDiceBoard } from './dice/constants';
+import type { BoardSize } from '@tabletop/shared';
 import { roomReach } from './room/dims';
 
 
@@ -17,7 +19,8 @@ const FOG = '#2a1d14';
  * Room with the game table, board, lighting. Environment is built from Lightformers so it needs
  * no network.
  */
-export function Stage() {
+export function Stage({ board = 4 }: { board?: BoardSize }) {
+  setDiceBoard(board);
   return (
     <>
       <color attach="background" args={[BG]} />
@@ -50,7 +53,7 @@ export function Stage() {
         <orthographicCamera attach="shadow-camera" args={[-28, 28, 28, -28, 10, 110]} />
       </directionalLight>
       <Table />
-      <Board />
+      <Board key={board} board={board} />
     </>
   );
 }
@@ -65,6 +68,7 @@ interface CameraRigProps {
   azimuth: number;
   interactive?: boolean;
   autoRotate?: boolean;
+  board?: BoardSize;
 }
 
 const TARGET_Y = 0.3;
@@ -80,7 +84,8 @@ const ZOOM_IN = 0.5;
  * between the HUD bars, on any screen. A view offset centres the picture in that free area.
  * Orbiting is allowed, but never closer than the fitted distance for the current angle.
  */
-export function CameraRig({ azimuth, interactive = true, autoRotate = false }: CameraRigProps) {
+export function CameraRig({ azimuth, interactive = true, autoRotate = false, board = 4 }: CameraRigProps) {
+  const seatPoints = board === 6 ? HEX_SEAT_POINTS : SEAT_POINTS;
   const camera = useThree((s) => s.camera) as THREE.PerspectiveCamera;
   const size = useThree((s) => s.size);
   const controls = useRef<ComponentRef<typeof OrbitControls>>(null);
@@ -102,7 +107,7 @@ export function CameraRig({ azimuth, interactive = true, autoRotate = false }: C
   const fit = useMemo(
     () =>
       fitCamera({
-        points: autoRotate ? ORBIT_POINTS : SEAT_POINTS,
+        points: autoRotate ? ORBIT_POINTS : seatPoints,
         elev,
         fovDeg: fov,
         aspect,
@@ -111,14 +116,14 @@ export function CameraRig({ azimuth, interactive = true, autoRotate = false }: C
         targetZ: 0,
         solveTarget: !autoRotate,
       }),
-    [autoRotate, elev, fov, aspect, heightFrac],
+    [autoRotate, elev, fov, aspect, heightFrac, seatPoints],
   );
   const { dist } = fit;
   // the view from straight above: looks at the board's exact middle, distance fits the board, the pieces
   // in the bases and the die into the free area between the HUD bars
   const topDist = useMemo(
-    () => fitCamera({ points: SEAT_POINTS, elev: Math.PI / 2 - 0.06, fovDeg: fov, aspect, heightFrac, targetY: TARGET_Y, targetZ: 0 }).dist,
-    [fov, aspect, heightFrac],
+    () => fitCamera({ points: seatPoints, elev: Math.PI / 2 - 0.06, fovDeg: fov, aspect, heightFrac, targetY: TARGET_Y, targetZ: 0 }).dist,
+    [fov, aspect, heightFrac, seatPoints],
   );
   useEffect(() => {
     if (autoRotate) return;
@@ -234,7 +239,7 @@ export function CameraRig({ azimuth, interactive = true, autoRotate = false }: C
     }
     const need = (p: number) =>
       fitCamera({
-        points: SEAT_POINTS,
+        points: seatPoints,
         yaw: azimuth - az,
         elev: Math.PI / 2 - p,
         fovDeg: fov,

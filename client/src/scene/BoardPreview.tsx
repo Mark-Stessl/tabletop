@@ -5,7 +5,7 @@ import { useEffect, useMemo } from 'react';
 import { Canvas } from '@react-three/fiber';
 import { COLORS, type Color } from '@tabletop/shared';
 import { SceneAnimator, type Pieces } from './animator';
-import { VIEW_AZIMUTH } from './layout';
+import { viewAzimuth } from './layout';
 import { AnimatorDriver, CameraRig, Stage } from './Stage';
 import { Piece } from './Piece';
 import { Dice } from './Dice';
@@ -23,6 +23,8 @@ export interface BoardPreviewProps {
 /** A plausible mid-game arrangement so the preview doesn't look empty. */
 function demoPieces(): Pieces {
   return {
+    orange: [],
+    purple: [],
     red: [6, 23, -1, -1],
     blue: [3, -1, -1, 41],
     green: [14, -1, -1, -1],
@@ -52,8 +54,8 @@ export function BoardPreview({ players = [...COLORS], onReady, active = true }: 
       {players.map((c) =>
         [0, 1, 2, 3].map((i) => <Piece key={`${c}-${i}`} color={c} index={i} animator={animator} />),
       )}
-      <Dice animator={animator} azimuth={VIEW_AZIMUTH.yellow} />
-      <CameraRig azimuth={VIEW_AZIMUTH.yellow} interactive={false} autoRotate />
+      <Dice animator={animator} azimuth={viewAzimuth('yellow')} />
+      <CameraRig azimuth={viewAzimuth('yellow')} interactive={false} autoRotate />
       <PreviewWarmup active={active} onReady={onReady} />
     </Canvas>
   );
