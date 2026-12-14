@@ -39,7 +39,6 @@ Finished work, what we learned and which mistakes we fixed: [DONE.md](DONE.md). 
 
 ## Ideas
 
-- [ ] Hoppelstumpf map "Bachlauf": play one game to the very end (finish at the carrot, game-over screen) (Mark)
 - [ ] Hoppelstumpf map "Hängebrücken" (concept 5): Mark likes it too, kept for later
 
 ## New game ideas
