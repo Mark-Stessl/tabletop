@@ -19,6 +19,7 @@ import { GameLoading, SceneBoundary, useSceneReady } from '../LazyScene';
 import { cardUrl } from '../../scene/hoppel/cardArt';
 import { afterTable } from '../../scene/hoppel/hpQueue';
 import { HpRules, StumpSide } from './HpRules';
+import { goalWord, setHpMap } from '../../scene/hoppel/hpMap';
 import { AcornIcon, RabbitIcon } from './HpIcons';
 import { FbConfetti } from '../farbblitz/FbConfetti';
 
@@ -40,11 +41,12 @@ interface Props {
   onLeave: () => void;
 }
 
-const CARD_TEXT: Record<hoppel.HpCard, string> = { hop1: '1 Hopser', hop2: '2 Hopser', hop3: '3 Hopser', turn: 'Eichel dreht!' };
+const cardText = (card: hoppel.HpCard) => (card === 'turn' ? `${goalWord()} dreht!` : `${card.slice(3)} Hopser`);
 const asState = (g: View): hoppel.State => ({ ...g, deck: [], discard: [] });
 
 export function HpGame({ room, hp, error, myId, isHost, hostTab, onAction, onAgain, onLeave }: Props) {
   const g = hp.game;
+  setHpMap(hp.map);
   const [sceneReady, onSceneReady] = useSceneReady();
   const holding = useHolding();
   const me = g.players.find((p) => p.id === myId) ?? null;
@@ -189,8 +191,8 @@ export function HpGame({ room, hp, error, myId, isHost, hostTab, onAction, onAga
       : showing && g.phase === 'draw'
         ? ['Dein Zug', 'Gleich bist du dran …']
         : myTurn
-          ? ['Dein Zug', g.phase === 'turn' ? 'Eichel dreht!' : g.phase === 'draw' && !showing ? 'Zieh eine Karte' : 'Moment …']
-          : [out ? 'Du bist raus' : 'Am Zug', g.phase === 'turn' ? `${cur?.name ?? '?'} dreht die Eichel` : (cur?.name ?? '?')];
+          ? ['Dein Zug', g.phase === 'turn' ? `${goalWord()} dreht!` : g.phase === 'draw' && !showing ? 'Zieh eine Karte' : 'Moment …']
+          : [out ? 'Du bist raus' : 'Am Zug', g.phase === 'turn' ? `${cur?.name ?? '?'} dreht die ${goalWord()}` : (cur?.name ?? '?')];
   /** picking a rabbit: nothing over the rabbits */
   const plate = playing && !intro && !(myTurn && !showing && g.phase === 'move');
   const winner = g.players.find((p) => p.id === g.winner);
@@ -301,7 +303,7 @@ export function HpGame({ room, hp, error, myId, isHost, hostTab, onAction, onAga
       <div className="absolute left-[50%] [bottom:calc(var(--safe-b)_+_14px)] [transform:translateX(-50%)] flex items-end justify-center gap-[12px] w-[min(640px,_calc(100vw_-_24px))] pointer-events-none z-[40] max-[520px]:flex-wrap">
         <AnimatePresence mode="popLayout">
           {g.phase !== 'draw' && g.phase !== 'gameOver' && g.card && !showing && choices.size === 0 && (
-            <motion.img key={`card-${g.seq}`} layout src={cardUrl(g.card)} alt={CARD_TEXT[g.card]} className="hp-card pointer-events-auto !w-[86px]" initial={{ opacity: 0, y: 30, rotate: -8, scale: 0.8 }} animate={{ opacity: 1, y: 0, rotate: -4, scale: 1 }} exit={{ opacity: 0, y: 20, scale: 0.9 }} transition={SPRING} />
+            <motion.img key={`card-${g.seq}`} layout src={cardUrl(g.card)} alt={cardText(g.card)} className="hp-card pointer-events-auto !w-[86px]" initial={{ opacity: 0, y: 30, rotate: -8, scale: 0.8 }} animate={{ opacity: 1, y: 0, rotate: -4, scale: 1 }} exit={{ opacity: 0, y: 20, scale: 0.9 }} transition={SPRING} />
           )}
           {plate && (
             <motion.div
@@ -347,7 +349,7 @@ export function HpGame({ room, hp, error, myId, isHost, hostTab, onAction, onAga
                 {canTurn && (
                   <motion.button key="turn" layout="position" className="hp-pill hp-pill--acorn justify-center w-full mt-[14px] !h-[64px] !text-[22px]" onClick={turn} initial={{ opacity: 0, scale: 0.94 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.94, transition: { duration: 0.12 } }} transition={{ type: 'spring', duration: 0.4, bounce: 0.4 }} whileTap={{ scale: 0.97, rotate: -3 }}>
                     <AcornIcon size={30} />
-                    Eichel drehen
+                    {goalWord()} drehen
                     {HAS_KEYS && <kbd>Leertaste</kbd>}
                   </motion.button>
                 )}
@@ -395,7 +397,7 @@ export function HpGame({ room, hp, error, myId, isHost, hostTab, onAction, onAga
                 <AcornIcon size={56} />
               </motion.span>
               <p className="hp-over__eyebrow m-[0] [color:#8a7466] [font:800_12px/1_system-ui,_sans-serif] [letter-spacing:0.14em] uppercase">Spielende</p>
-              <p className="m-[8px_0_18px] [color:var(--pc)] [font:900_26px/1.2_system-ui,_sans-serif] [text-shadow:0_2px_0_rgba(74,_58,_50,_0.15)]">{g.winner === myId ? 'Du hast die Eichel erreicht!' : `${winner?.name ?? '?'} gewinnt!`}</p>
+              <p className="m-[8px_0_18px] [color:var(--pc)] [font:900_26px/1.2_system-ui,_sans-serif] [text-shadow:0_2px_0_rgba(74,_58,_50,_0.15)]">{g.winner === myId ? `Du hast die ${goalWord()} erreicht!` : `${winner?.name ?? '?'} gewinnt!`}</p>
               <ol className="m-[0_0_18px] p-[0] grid gap-[6px] [list-style:none] text-left min-w-[260px]">
                 {ranking.map((p, place) => (
                   <motion.li
@@ -542,9 +544,9 @@ function RabbitPicker({ card, rabbits, choices, color, onPick }: { card: hoppel.
       transition={{ type: 'spring', duration: 0.5, bounce: 0.25 }}
     >
       <header className="flex items-center gap-[12px] m-[0_0_12px]">
-        <motion.img src={cardUrl(card)} alt={CARD_TEXT[card]} className="w-[62px] rounded-[7px] [border:2px_solid_#fffaf1] [box-shadow:0_3px_0_var(--hp-bark-2)]" initial={{ rotate: -14, scale: 0.8 }} animate={{ rotate: -5, scale: 1 }} transition={SPRING} />
+        <motion.img src={cardUrl(card)} alt={cardText(card)} className="w-[62px] rounded-[7px] [border:2px_solid_#fffaf1] [box-shadow:0_3px_0_var(--hp-bark-2)]" initial={{ rotate: -14, scale: 0.8 }} animate={{ rotate: -5, scale: 1 }} transition={SPRING} />
         <span className="grid">
-          <span className="[font:800_12px/1.3_system-ui,_sans-serif] [letter-spacing:0.14em] uppercase [color:#9a4f24]">{CARD_TEXT[card]}</span>
+          <span className="[font:800_12px/1.3_system-ui,_sans-serif] [letter-spacing:0.14em] uppercase [color:#9a4f24]">{cardText(card)}</span>
           <b className="[font:900_21px/1.2_system-ui,_sans-serif]">Wer hüpft?</b>
         </span>
       </header>

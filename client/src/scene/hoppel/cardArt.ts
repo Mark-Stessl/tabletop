@@ -3,6 +3,7 @@
 // with tree rings and an acorn). Used as textures on the table and as images in the HUD.
 
 import type { hoppel } from '@tabletop/shared';
+import { goalWord, hpMap } from './hpMap';
 
 export const CARD_W = 0.063;
 export const CARD_H = 0.088;
@@ -109,7 +110,46 @@ function paw(g: CanvasRenderingContext2D, x: number, y: number, s: number, col: 
   g.restore();
 }
 
+/** the goal of the stream map, drawn in the acorn's place and size */
+function carrot(g: CanvasRenderingContext2D, x: number, y: number, s: number) {
+  g.save();
+  g.translate(x, y);
+  g.scale(s, s);
+  g.lineWidth = 4;
+  g.strokeStyle = '#3f6e2a';
+  g.fillStyle = '#6fb448';
+  for (const a of [-0.75, 0, 0.75]) {
+    g.save();
+    g.translate(0, -26);
+    g.rotate(a);
+    g.beginPath();
+    g.moveTo(0, 0);
+    g.bezierCurveTo(-26, -22, -18, -64, 0, -70);
+    g.bezierCurveTo(18, -64, 26, -22, 0, 0);
+    g.fill();
+    g.stroke();
+    g.restore();
+  }
+  g.fillStyle = '#f5831f';
+  g.strokeStyle = '#8a4310';
+  g.beginPath();
+  g.moveTo(-42, -10);
+  g.bezierCurveTo(-42, -38, 42, -38, 42, -10);
+  g.bezierCurveTo(40, 24, 12, 62, 0, 82);
+  g.bezierCurveTo(-12, 62, -40, 24, -42, -10);
+  g.fill();
+  g.stroke();
+  for (const [a, b, c] of [[-30, 4, -8], [10, 24, 28], [-14, 44, 2]] as const) {
+    g.beginPath();
+    g.moveTo(a, b);
+    g.lineTo(c, b + 4);
+    g.stroke();
+  }
+  g.restore();
+}
+
 function acorn(g: CanvasRenderingContext2D, x: number, y: number, s: number, glow = false) {
+  if (hpMap() === 'bach') return carrot(g, x, y, s);
   g.save();
   g.translate(x, y);
   g.scale(s, s);
@@ -273,7 +313,7 @@ function face(card: hoppel.HpCard): HTMLCanvasElement {
     g.font = '800 33px system-ui, sans-serif';
     g.textAlign = 'center';
     g.textBaseline = 'middle';
-    g.fillText('Eichel dreht!', W / 2 - 30, by + 26); // clear of the corner number
+    g.fillText(`${goalWord()} dreht!`, W / 2 - 30, by + 26); // clear of the corner number
   } else {
     const n = card === 'hop1' ? 1 : card === 'hop2' ? 2 : 3;
     // clear of the corner number on the right
@@ -337,16 +377,18 @@ function back(): HTMLCanvasElement {
 
 const cache = new Map<string, HTMLCanvasElement>();
 export function cardCanvas(card: hoppel.HpCard | 'back'): HTMLCanvasElement {
-  let c = cache.get(card);
-  if (!c) cache.set(card, (c = card === 'back' ? back() : face(card)));
+  const key = `${card}:${hpMap()}`;
+  let c = cache.get(key);
+  if (!c) cache.set(key, (c = card === 'back' ? back() : face(card)));
   return c;
 }
 
 const urls = new Map<string, string>();
 /** a data URL of the card (for the HUD) */
 export function cardUrl(card: hoppel.HpCard | 'back'): string {
-  let u = urls.get(card);
-  if (!u) urls.set(card, (u = cardCanvas(card).toDataURL('image/png')));
+  const key = `${card}:${hpMap()}`;
+  let u = urls.get(key);
+  if (!u) urls.set(key, (u = cardCanvas(card).toDataURL('image/png')));
   return u;
 }
 

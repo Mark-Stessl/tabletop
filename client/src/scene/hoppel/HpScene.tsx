@@ -24,6 +24,10 @@ import barkRoughUrl from './textures/bark_brown_02_rough_1k.jpg?url';
 import { getHpStyle, useHpStyle, type HpStyle } from './hpStyle';
 import roomUrl from './models/playroom.glb?url';
 import layout from './layout.json';
+import bach from './bach.json';
+import bachUrl from './models/bach.glb?url';
+import { hpMap, setHpMap } from './hpMap';
+import type { HpMap } from '@tabletop/shared';
 import { play } from '../../audio/sound';
 import { CARD_H, CARD_W, cardCanvas } from './cardArt';
 import { RabbitIcon } from '../../ui/hoppel/HpIcons';
@@ -56,29 +60,44 @@ export const HP_FUR = ['#f4f0ea', '#c98a4b', '#5d544d', '#ecc4d2'] as const;
 // ---------- layout ----------
 const V = (a: number[]) => new THREE.Vector3(a[0]!, a[1]!, a[2]!);
 const TABLE_Y = layout.topZ;
-const SPACES = layout.spaces.map(V);
-const NORMALS = layout.normals.map(V);
-const ACORN = V(layout.acorn);
-const TOP_SPOT = V(layout.topSpot);
-const MEADOW_R = 0.465;
-/** the lane between the waiting rabbits and the foot of the stump */
-const MEADOW_WAY_R = 0.395;
-/** the trail from space k to k + 1 (0: from the table, 24: to the acorn) */
-const LEGS = (layout.legs as number[][][]).map((l) => l.map(V));
+/** everything a table needs to know about where things are (stump: layout.json, stream: bach.json) */
+function tableOf(j: { spaces: number[][]; normals: number[][]; acorn: number[]; topSpot: number[]; legs: number[][][] }, meadowY: number, meadowR: number, wayR: number, pile: [number, number]) {
+  return {
+    spaces: j.spaces.map(V),
+    normals: j.normals.map(V),
+    /** the acorn, or the carrot */
+    acorn: V(j.acorn),
+    topSpot: V(j.topSpot),
+    /** the trail from space k to k + 1 (0: from the table, 24: to the acorn) */
+    legs: j.legs.map((l) => l.map(V)),
+    /** where the waiting rabbits sit, and the lane they take to the first space */
+    meadowY,
+    meadowR,
+    wayR,
+    deck: new THREE.Vector3(-pile[0], TABLE_Y, pile[1]),
+    discard: new THREE.Vector3(pile[0], TABLE_Y, pile[1]),
+  };
+}
+const TABLES = {
+  stump: tableOf(layout, TABLE_Y, 0.465, 0.395, [0.43, 0.4]),
+  bach: tableOf(bach, bach.ground, 0.475, 0.452, [0.45, 0.45]),
+};
+const T = () => TABLES[hpMap()];
 /** the way a rabbit hops from `from` to `to` along the trail, starting where it stands */
 function trailPath(from: number, to: number, start: THREE.Vector3): THREE.Vector3[] {
   const pts = [start.clone()];
-  for (let k = from; k < to && k < LEGS.length; k++) {
+  const { legs, wayR } = T();
+  for (let k = from; k < to && k < legs.length; k++) {
     if (k > 0) {
-      pts.push(...LEGS[k]!.slice(1));
+      pts.push(...legs[k]!.slice(1));
       continue;
     }
     // from the meadow straight to the first space: round the stump's foot (not through it), then in
-    const end = LEGS[0]![LEGS[0]!.length - 1]!;
+    const end = legs[0]![legs[0]!.length - 1]!;
     const a0 = Math.atan2(start.z, start.x);
     const a1 = Math.atan2(end.z, end.x);
     const da = Math.atan2(Math.sin(a1 - a0), Math.cos(a1 - a0));
-    const r = MEADOW_WAY_R;
+    const r = wayR;
     const n = Math.ceil((Math.abs(da) * r) / 0.03);
     for (let i = 0; i <= n; i++) {
       const a = a0 + (da * i) / n;
@@ -103,8 +122,6 @@ function leapPath(from: THREE.Vector3, to: THREE.Vector3): THREE.Vector3[] {
   });
 }
 const SEAT_R = 0.98;
-const DECK_POS = new THREE.Vector3(-0.43, TABLE_Y, 0.4);
-const DISCARD_POS = new THREE.Vector3(0.43, TABLE_Y, 0.4);
 const PILE_S = 1.5;
 /** where a drawn card is shown, above the stump on my side */
 const SHOW_POS = new THREE.Vector3(0, 0.9, 0.3);
@@ -127,18 +144,19 @@ const yawTo = (dx: number, dz: number) => Math.atan2(dx, dz);
 
 /** where a rabbit rests at `pos` (0 meadow, 1..24 trail, TOP acorn) */
 function restPose(pos: number, k: number, n: number, rabbit: number): Pose {
-  if (pos >= hoppel.TOP) return { pos: TOP_SPOT.clone(), yaw: yawTo(ACORN.x - TOP_SPOT.x, ACORN.z - TOP_SPOT.z) };
+  const t = T();
+  if (pos >= hoppel.TOP) return { pos: t.topSpot.clone(), yaw: yawTo(t.acorn.x - t.topSpot.x, t.acorn.z - t.topSpot.z) };
   if (pos >= 1) {
-    const p = SPACES[pos - 1]!;
-    const next = pos < hoppel.PATH_LEN ? SPACES[pos]! : ACORN;
+    const p = t.spaces[pos - 1]!;
+    const next = pos < hoppel.PATH_LEN ? t.spaces[pos]! : t.acorn;
     // in its cup, or on the lid of a hole (layout.json has where it stands)
     return { pos: p.clone(), yaw: yawTo(next.x - p.x, next.z - p.z) };
   }
   // the meadow: four spots in a little arc in front of the player, facing the stump
   const a = seatAngle(k, n) + (1.5 - rabbit) * 0.15;
-  const x = -Math.sin(a) * MEADOW_R;
-  const z = Math.cos(a) * MEADOW_R;
-  return { pos: new THREE.Vector3(x, TABLE_Y + 0.001, z), yaw: yawTo(-x, -z) };
+  const x = -Math.sin(a) * t.meadowR;
+  const z = Math.cos(a) * t.meadowR;
+  return { pos: new THREE.Vector3(x, t.meadowY + 0.001, z), yaw: yawTo(-x, -z) };
 }
 
 // ---------- materials ----------
@@ -249,7 +267,7 @@ const makeRealGrain = () => {
   const P = (r: number, ang: number) => [S / 2 + (Math.cos(ang) * r) / px, S / 2 + (Math.sin(ang) * r) / px] as const;
   // no cracks where the trail runs (its cups and the notches it climbs through): canvas x/y are the table's x/z
   const trail: [number, number][] = [];
-  for (const l of LEGS)
+  for (const l of TABLES.stump.legs)
     for (let i = 1; i < l.length; i++)
       for (let t = 0; t < 1; t += 0.1) trail.push([l[i - 1]!.x + (l[i]!.x - l[i - 1]!.x) * t, l[i - 1]!.z + (l[i]!.z - l[i - 1]!.z) * t]);
   const onTrail = (q: readonly [number, number]) => {
@@ -401,6 +419,7 @@ function PlayRoom({ seats }: { seats: string[] }) {
         const [x, z] = seatXZ(k, n, SEAT_R);
         return <mesh key={k} geometry={r.pr_seat!.geometry} material={tint(color, 0.95)} position={[x, 0, z]} castShadow receiveShadow />;
       })}
+      {hpMap() === 'bach' && <StartPads seats={seats} />}
     </group>
   );
 }
@@ -469,6 +488,7 @@ function CameraRig() {
 function Table() {
   const { nodes } = useBoard();
   const mats = stumpMats(useHpStyle());
+  if (hpMap() === 'bach') return <StreamTable />;
   return (
     <group>
       <mesh geometry={nodes.hp_table!.geometry} material={tableMat} castShadow receiveShadow />
@@ -480,6 +500,114 @@ function Table() {
 }
 
 const UP = new THREE.Vector3(0, 1, 0);
+
+// ---------- the stream map (models/bach.glb, assets/bach.py) ----------
+const useStream = () => useGLTF(bachUrl) as unknown as { nodes: Record<string, THREE.Mesh> };
+const carrotMat = vcol({ roughness: 0.6, side: THREE.DoubleSide, emissive: '#5a2a00', emissiveIntensity: 0 });
+const landMat = vcol({ roughness: 0.72 });
+const whirlMat = vcol({ roughness: 0.3 });
+
+function StreamTable() {
+  const { nodes } = useBoard();
+  const stream = useStream();
+  return (
+    <group>
+      <mesh geometry={nodes.hp_table!.geometry} material={tableMat} castShadow receiveShadow />
+      <mesh geometry={stream.nodes.bm_land!.geometry} material={landMat} castShadow receiveShadow />
+    </group>
+  );
+}
+
+/** a lily pad on a trap space: when the hole is open it tips under and a whirl turns in its place */
+function Pad({ space, open }: { space: number; open: boolean }) {
+  const stream = useStream();
+  const pad = useRef<THREE.Group>(null);
+  const whirl = useRef<THREE.Mesh>(null);
+  const amt = useRef(open ? 1 : 0);
+  const p = TABLES.bach.spaces[space - 1]!;
+  const water = bach.ground + 0.002;
+  useFrame((_, dt) => {
+    amt.current += ((open ? 1 : 0) - amt.current) * Math.min(1, dt * 6);
+    const a = amt.current;
+    const g = pad.current;
+    if (g) {
+      g.position.y = water - a * 0.02;
+      g.scale.setScalar(1 - a * 0.55);
+      g.rotation.x = a * 1.1;
+      g.visible = a < 0.96;
+    }
+    const w = whirl.current;
+    if (w) {
+      w.rotation.y += dt * 3.2;
+      w.scale.setScalar(0.4 + 0.6 * a);
+      w.visible = a > 0.05;
+    }
+  });
+  return (
+    <>
+      <mesh ref={whirl} geometry={stream.nodes.bm_whirl!.geometry} material={whirlMat} position={[p.x, water, p.z]} />
+      <group ref={pad} position={[p.x, water, p.z]} rotation={[0, space * 1.7, 0]}>
+        <mesh geometry={stream.nodes.bm_pad!.geometry} material={landMat} castShadow receiveShadow />
+      </group>
+    </>
+  );
+}
+
+/** where each team waits: a strip in the seat colour under its four rabbits, with a little flag */
+function StartPads({ seats }: { seats: string[] }) {
+  const { meadowR: r, meadowY } = TABLES.bach;
+  const geos = useMemo(() => {
+    const flag = new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute([0, 0.07, 0, 0, 0.044, 0, 0.034, 0.057, 0], 3));
+    flag.computeVertexNormals();
+    return { flag, pole: new THREE.CylinderGeometry(0.0028, 0.0028, 0.07, 8).translate(0, 0.035, 0) };
+  }, []);
+  const strips = useMemo(
+    () =>
+      seats.map((_, k) =>
+        [
+          [0.27, 0.033],
+          [0.262, 0.027],
+        ].map(([half, width]) => {
+          const mid = seatAngle(k, seats.length);
+          const pts: THREE.Vector2[] = [];
+          // shape y is -z; the band runs along the circle with a round end on both sides
+          const put = (a: number, radius: number, along = 0) => pts.push(new THREE.Vector2(-Math.sin(a) * radius - Math.cos(a) * along, -Math.cos(a) * radius + Math.sin(a) * along));
+          for (let i = 0; i <= 24; i++) put(mid - half! + (2 * half! * i) / 24, r + width!);
+          for (let i = 1; i < 10; i++) put(mid + half!, r + width! * Math.cos((Math.PI * i) / 10), width! * Math.sin((Math.PI * i) / 10));
+          for (let i = 24; i >= 0; i--) put(mid - half! + (2 * half! * i) / 24, r - width!);
+          for (let i = 9; i > 0; i--) put(mid - half!, r + width! * Math.cos((Math.PI * i) / 10), -width! * Math.sin((Math.PI * i) / 10));
+          return new THREE.ShapeGeometry(new THREE.Shape(pts)).rotateX(-Math.PI / 2);
+        }),
+      ),
+    [seats.join(), r],
+  );
+  useEffect(() => () => strips.flat().forEach((g) => g.dispose()), [strips]);
+  return (
+    <>
+      {seats.map((color, k) => {
+        const a = seatAngle(k, seats.length) + 0.305;
+        const [x, z] = [-Math.sin(a) * r, Math.cos(a) * r];
+        return (
+          <group key={k}>
+            <mesh geometry={strips[k]![0]} material={flat('#fff6e4')} position={[0, meadowY + 0.0004, 0]} receiveShadow />
+            <mesh geometry={strips[k]![1]} material={flat(color)} position={[0, meadowY + 0.0008, 0]} receiveShadow />
+            <group position={[x, meadowY, z]} rotation={[0, Math.atan2(z, -x), 0]}>
+              <mesh geometry={geos.pole} material={flat('#7a5230')} castShadow />
+              <mesh geometry={geos.flag} material={flagMat(color)} castShadow />
+            </group>
+          </group>
+        );
+      })}
+    </>
+  );
+}
+const flags = new Map<string, THREE.MeshStandardMaterial>();
+const flagMat = (color: string) => {
+  let m = flags.get(color);
+  if (!m) flags.set(color, (m = new THREE.MeshStandardMaterial({ color, roughness: 0.6, side: THREE.DoubleSide })));
+  return m;
+};
+
 /** the hinge sits on the hole's rim; the lid is about 6 mm thick */
 const HINGE = 0.0205;
 const LID_H = 0.0062;
@@ -519,7 +647,7 @@ const numberMat = new THREE.MeshBasicMaterial({ map: numberTex, transparent: tru
 function SpaceNumbers() {
   const geos = useMemo(
     () =>
-      SPACES.map((_, k) => {
+      Array.from({ length: hoppel.PATH_LEN }, (_, k) => {
         const i = k + 1;
         const g = new THREE.PlaneGeometry(0.02, 0.02);
         const u0 = ((i - 1) % 6) / 6;
@@ -533,9 +661,9 @@ function SpaceNumbers() {
   useEffect(() => () => geos.forEach((g) => g.dispose()), [geos]);
   return (
     <>
-      {SPACES.map((p, k) => {
+      {T().spaces.map((p, k) => {
         if ((hoppel.TRAP_SPACES as readonly number[]).includes(k + 1)) return null;
-        const n = NORMALS[k]!;
+        const n = T().normals[k]!;
         // the number reads upright for someone looking up the trail from outside
         const out = new THREE.Vector3(p.x, 0, p.z).normalize().negate();
         const m = surfaceBasis(p.clone().addScaledVector(n, 0.0028), n, out);
@@ -551,8 +679,8 @@ function Lid({ space, open }: { space: number; open: boolean }) {
   const hinge = useRef<THREE.Group>(null);
   const amt = useRef(open ? 1 : 0);
   const { pos, quat } = useMemo(() => {
-    const n = NORMALS[space - 1]!;
-    const c = SPACES[space - 1]!.clone().addScaledVector(n, -0.0065);
+    const n = TABLES.stump.normals[space - 1]!;
+    const c = TABLES.stump.spaces[space - 1]!.clone().addScaledVector(n, -0.0065);
     const out = new THREE.Vector3(c.x, 0, c.z).normalize();
     // turn about the normal first so local -x points outwards (the hinge), then tip onto the slope
     const yaw = new THREE.Quaternion().setFromAxisAngle(UP, Math.atan2(out.z, -out.x));
@@ -601,8 +729,11 @@ function turnEase(t: number) {
 
 function Acorn({ turn, now, canTurn, onTurn }: { turn: React.RefObject<AcornTurn>; now: () => number; canTurn: boolean; onTurn: () => void }) {
   const { nodes } = useBoard();
+  const stream = useStream();
+  const isStream = hpMap() === 'bach';
   const g = useRef<THREE.Group>(null);
   const light = useRef<THREE.PointLight>(null);
+  const home = T().acorn;
   useFrame((state) => {
     const o = g.current;
     const a = turn.current;
@@ -613,19 +744,20 @@ function Acorn({ turn, now, canTurn, onTurn }: { turn: React.RefObject<AcornTurn
     const active = t > 0 && t < 1;
     // it sits in its hollow; while turning it rises just a little out of it
     const lift = active ? Math.sin(Math.PI * Math.min(1, t * 1.15)) : 0;
-    o.position.set(ACORN.x, ACORN.y + Math.max(0, lift) * 0.005, ACORN.z);
+    o.position.set(home.x, home.y + Math.max(0, lift) * (isStream ? 0.012 : 0.005), home.z);
     const pulse = canTurn ? Math.pow(0.5 + 0.5 * Math.sin(state.clock.elapsedTime * 3.2), 2) : 0;
     // only a soft shine while it may be turned; no glow while or after it turns
     acornMat.emissiveIntensity = pulse * 0.06;
     acornMat.roughness = acornBase.roughness - (canTurn ? 0.22 : 0);
     acornMat.metalness = acornBase.metalness + (canTurn ? 0.25 : 0);
+    carrotMat.emissiveIntensity = pulse * 0.16;
     if (light.current) light.current.intensity = pulse * 0.06;
   });
   return (
     <>
       <group
         ref={g}
-        position={ACORN}
+        position={home}
         onClick={(e) => {
           e.stopPropagation();
           if (canTurn) onTurn();
@@ -633,12 +765,18 @@ function Acorn({ turn, now, canTurn, onTurn }: { turn: React.RefObject<AcornTurn
         onPointerOver={() => (document.body.style.cursor = canTurn ? 'pointer' : '')}
         onPointerOut={() => (document.body.style.cursor = '')}
       >
-        <mesh geometry={nodes.hp_acorn!.geometry} material={acornMat} castShadow />
-        <mesh geometry={nodes.hp_acorn_cup!.geometry} material={cupMat} castShadow receiveShadow />
-        {/* an oak leaf on the stalk, so the acorn's turn can be seen */}
-        <mesh geometry={nodes.hp_acorn_leaf!.geometry} material={leafMat} castShadow />
+        {isStream ? (
+          <mesh geometry={stream.nodes.bm_carrot!.geometry} material={carrotMat} castShadow receiveShadow />
+        ) : (
+          <>
+            <mesh geometry={nodes.hp_acorn!.geometry} material={acornMat} castShadow />
+            <mesh geometry={nodes.hp_acorn_cup!.geometry} material={cupMat} castShadow receiveShadow />
+            {/* an oak leaf on the stalk, so the acorn's turn can be seen */}
+            <mesh geometry={nodes.hp_acorn_leaf!.geometry} material={leafMat} castShadow />
+          </>
+        )}
       </group>
-      <pointLight ref={light} position={[ACORN.x, ACORN.y + 0.12, ACORN.z + 0.05]} distance={0.6} decay={2} color="#ffd37a" />
+      <pointLight ref={light} position={[home.x, home.y + (isStream ? 0.2 : 0.12), home.z + 0.05]} distance={0.6} decay={2} color="#ffd37a" />
     </>
   );
 }
@@ -967,7 +1105,7 @@ function Deck({ count, canDraw, onDraw }: { count: number; canDraw: boolean; onD
     if (canDraw) onDraw();
   };
   return (
-    <group position={DECK_POS} rotation={[0, 0.1, 0]} scale={PILE_S}>
+    <group position={T().deck} rotation={[0, 0.1, 0]} scale={PILE_S}>
       <mesh geometry={geo} rotation={[-Math.PI / 2, 0, 0]} material={[cardMat('back'), pileSide]} castShadow receiveShadow />
       <group ref={lift}>
         <mesh geometry={cardGeo} position={[0, h + 0.0004, 0]} rotation={[-Math.PI / 2, 0, 0]} material={top} castShadow />
@@ -996,7 +1134,7 @@ const jit = (i: number, k: number) => {
 function DiscardPile({ count, top }: { count: number; top: hoppel.HpCard | null }) {
   const n = Math.min(count, TOTAL_CARDS);
   return (
-    <group position={DISCARD_POS} scale={PILE_S}>
+    <group position={T().discard} scale={PILE_S}>
       {Array.from({ length: n }, (_, i) => {
         const last = i === n - 1;
         const card = last && top ? top : KINDS[i % KINDS.length]!;
@@ -1015,8 +1153,8 @@ const SHUF_GAP = 55;
 /** a used card going back onto the deck when the deck ran out */
 function ShuffleCard({ start, i, now }: { start: number; i: number; now: () => number }) {
   const g = useRef<THREE.Group>(null);
-  const from = useMemo(() => DISCARD_POS.clone().add(new THREE.Vector3(0, 0.01, 0)), []);
-  const to = useMemo(() => DECK_POS.clone().add(new THREE.Vector3(0, 0.002 + i * 0.0006, 0)), [i]);
+  const from = useMemo(() => T().discard.clone().add(new THREE.Vector3(0, 0.01, 0)), []);
+  const to = useMemo(() => T().deck.clone().add(new THREE.Vector3(0, 0.002 + i * 0.0006, 0)), [i]);
   const spin = useMemo(() => new THREE.Quaternion().setFromEuler(new THREE.Euler(Math.PI / 2, 0.1 + jit(i, 4) * 0.5, 0, 'YXZ')), [i]);
   useFrame(() => {
     const o = g.current;
@@ -1077,7 +1215,7 @@ function FlyingCard({ f, now }: { f: CardFlight; now: () => number }) {
     } else {
       const u = (t - FLY_UP - HOLD) / FLY_DOWN;
       const e = u < 0.5 ? 2 * u * u : 1 - Math.pow(-2 * u + 2, 2) / 2;
-      const to = DISCARD_POS.clone().add(new THREE.Vector3(0, 0.004, 0));
+      const to = T().discard.clone().add(new THREE.Vector3(0, 0.004, 0));
       o.position.lerpVectors(f.show.pos, to, e);
       o.position.y += Math.sin(Math.PI * u) * 0.04;
       o.quaternion.slerpQuaternions(f.show.quat, FACE_UP, e);
@@ -1127,19 +1265,31 @@ export function HpScene(props: HpSceneProps) {
 }
 
 /** the stump in the play room, slowly circling: the backdrop of the Hoppelstumpf lobby */
-export function HpBoardPreview({ seats, onReady, active = true }: { seats?: string[]; onReady?: () => void; active?: boolean }) {
+export function HpBoardPreview({ seats, map = 'stump', onReady, active = true }: { seats?: string[]; map?: HpMap; onReady?: () => void; active?: boolean }) {
   const colors = seats?.length ? seats : ['#4f86c6', '#e0574a', '#e8b43a', '#5fae6b'];
+  // switching tables: fade out, swap, fade back in
+  const [shown, setShown] = useState(map);
+  const [visible, setVisible] = useState(true);
+  useEffect(() => {
+    const swap = map !== shown;
+    if (swap) setVisible(false);
+    const t = setTimeout(() => (swap ? setShown(map) : setVisible(true)), swap ? 350 : 150);
+    return () => clearTimeout(t);
+  }, [map, shown]);
+  setHpMap(shown);
   return (
+    <div className={`size-full [transition:opacity_350ms_var(--ease-out),scale_450ms_var(--ease-out)] ${visible ? 'opacity-100' : 'opacity-0 scale-[0.96]'}`}>
     <Canvas frameloop="never" shadows dpr={[1, 1.5]} camera={{ fov: 46, near: 0.03, far: 30, position: [0, 1.25, 1.05] }} gl={{ antialias: true }} style={{ width: '100%', height: '100%' }}>
       <color attach="background" args={['#2a2018']} />
       <OrbitControls target={[0, 0.62, 0]} enableZoom={false} enablePan={false} enableRotate={false} autoRotate autoRotateSpeed={0.35} />
       <Lights />
       <Suspense fallback={null}>
-        <Table />
+        <Table key={shown} />
         <PlayRoom seats={colors} />
         <PreviewWarmup active={active} onReady={onReady} />
       </Suspense>
     </Canvas>
+    </div>
   );
 }
 
@@ -1247,7 +1397,7 @@ function Content({ game, events, eventsSeq, myId, choices, onMove, canDraw, onDr
         add.push({
           card: e.card,
           start: t,
-          from: { pos: DECK_POS.clone().add(new THREE.Vector3(0, deckH(game.deckCount + 1) * PILE_S + 0.002, 0)), quat: FACE_DOWN.clone() },
+          from: { pos: T().deck.clone().add(new THREE.Vector3(0, deckH(game.deckCount + 1) * PILE_S + 0.002, 0)), quat: FACE_DOWN.clone() },
           show: { pos: SHOW_POS.clone(), quat },
         });
         play('card', { delay: Math.max(0, (t - nowMs()) / 1000) });
@@ -1317,10 +1467,11 @@ function Content({ game, events, eventsSeq, myId, choices, onMove, canDraw, onDr
           };
           if (prevPos === 0) {
             // in from the meadow round the stump's foot; if the first spaces are taken it walks up to them and jumps over the rabbits there
+            const first = T().spaces[0]!;
             const walk = trailPath(0, 1, prev.pos);
             const total = walk.reduce((d, q, j) => d + (j ? q.distanceTo(walk[j - 1]!) : 0), 0);
             const mid = walk[walk.length - 2]!;
-            const midPose = { pos: mid.clone(), yaw: yawTo(SPACES[0]!.x - mid.x, SPACES[0]!.z - mid.z) };
+            const midPose = { pos: mid.clone(), yaw: yawTo(first.x - mid.x, first.z - mid.z) };
             const turnBy = Math.atan2(mid.z, mid.x) - Math.atan2(prev.pos.z, prev.pos.x);
             // from the far side of the stump the walk would take ages: take the burrow instead
             const far = Math.abs(Math.atan2(Math.sin(turnBy), Math.cos(turnBy))) > 1.2;
@@ -1336,9 +1487,9 @@ function Content({ game, events, eventsSeq, myId, choices, onMove, canDraw, onDr
                 const pd = part.reduce((d, q, j) => d + (j ? q.distanceTo(part[j - 1]!) : 0), 0);
                 hopAlong(part, midPose, false, Math.max(1, Math.round(pd / 0.12)));
               }
-              if (space === 1) hopAlong([mid.clone(), SPACES[0]!.clone()], to, false, 1);
+              if (space === 1) hopAlong([mid.clone(), first.clone()], to, false, 1);
               else if (space <= 4) hopAlong([], to, true, 1);
-              else hopAlong([mid.clone(), ...trailPath(1, space, SPACES[0]!)], to, false, space);
+              else hopAlong([mid.clone(), ...trailPath(1, space, first)], to, false, space);
             }
           } else hopAlong(trailPath(prevPos, space, prev.pos), to, steps > 1 || space - prevPos > 1, steps);
           prevPos = space;
@@ -1361,9 +1512,7 @@ function Content({ game, events, eventsSeq, myId, choices, onMove, canDraw, onDr
 
   return (
     <>
-      {hoppel.TRAP_SPACES.map((s) => (
-        <Lid key={s} space={s} open={open.includes(s)} />
-      ))}
+      {hoppel.TRAP_SPACES.map((s) => (hpMap() === 'bach' ? <Pad key={s} space={s} open={open.includes(s)} /> : <Lid key={s} space={s} open={open.includes(s)} />))}
       <Acorn turn={turn} now={nowMs} canTurn={canTurn} onTurn={onTurn} />
       <SpaceNumbers />
       {game.players.map((p, i) =>
@@ -1403,17 +1552,19 @@ function Content({ game, events, eventsSeq, myId, choices, onMove, canDraw, onDr
 
 // the table and room are Draco-compressed (much smaller downloads); the decoder ships with the site
 useGLTF.setDecoderPath(import.meta.env.BASE_URL + 'draco/');
+useGLTF.preload(bachUrl);
 useGLTF.preload(getHpStyle() === 'real' ? realUrl : modelUrl);
 useGLTF.preload(roomUrl);
 
 const texs = new Map<string, THREE.CanvasTexture>();
 function cardTexture(card: hoppel.HpCard | 'back'): THREE.CanvasTexture {
-  let t = texs.get(card);
+  const key = `${card}:${hpMap()}`;
+  let t = texs.get(key);
   if (!t) {
     t = new THREE.CanvasTexture(cardCanvas(card));
     t.colorSpace = THREE.SRGBColorSpace;
     t.anisotropy = 8;
-    texs.set(card, t);
+    texs.set(key, t);
   }
   return t;
 }

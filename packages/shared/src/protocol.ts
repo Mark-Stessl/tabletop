@@ -24,6 +24,10 @@ export type OrSign = (typeof OR_SIGNS)[number];
 export type OrSeat = FbSeat;
 
 /** Hoppelstumpf seats: 2–4 players, seat colours in seat order (the rabbits' bases, UI; the fur differs per seat). */
+/** the Hoppelstumpf tables: the tree stump (default) or the stream with the carrot */
+export const HP_MAPS = ['stump', 'bach'] as const;
+export type HpMap = (typeof HP_MAPS)[number];
+
 export const HP_SEAT_COLORS = ['#4f86c6', '#e0574a', '#e8b43a', '#5fae6b'] as const;
 /** Hoppelstumpf lobby seat (same shape as Farbblitz's). */
 export type HpSeat = FbSeat;
@@ -104,6 +108,7 @@ export type ClientMessage =
   // ---- Hoppelstumpf ----
   /** draw / move carry the state's seq */
   | { t: 'hpAction'; action: HP.Action }
+  | { t: 'hpMap'; map: HpMap } // host only, lobby only
   // ---- Orakel ----
   /** trump / bid / play carry the view's seq */
   | { t: 'pnAction'; action: PN.Action }
@@ -134,7 +139,7 @@ export type ServerMessage =
   /** Farbblitz: full snapshot for this player (own hand only) after every change. `game` is null in the lobby. */
   | { t: 'fbState'; room: RoomInfo; seats: FbSeat[]; mode: FB.FbMode; game: FB.View | null; events: FB.GameEvent[] }
   /** Hoppelstumpf: full snapshot after every change. `game` is null in the lobby. */
-  | { t: 'hpState'; room: RoomInfo; seats: HpSeat[]; game: HP.View | null; events: HP.GameEvent[] }
+  | { t: 'hpState'; room: RoomInfo; seats: HpSeat[]; map?: HpMap; game: HP.View | null; events: HP.GameEvent[] }
   /** Orakel: full snapshot for this player (own hand only) after every change. `game` is null in the lobby. */
   | { t: 'pnState'; room: RoomInfo; seats: FbSeat[]; game: PN.View | null }
   | { t: 'orState'; room: RoomInfo; seats: OrSeat[]; game: OR.View | null; events: OR.GameEvent[] }

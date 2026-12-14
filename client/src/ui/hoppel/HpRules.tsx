@@ -5,14 +5,18 @@ import { motion } from 'motion/react';
 import { hoppel } from '@tabletop/shared';
 import { EASE_OUT, XIcon, RULES_CARD, RULES_VEIL } from '../common';
 import { cardUrl } from '../../scene/hoppel/cardArt';
+import { goalWord, hpMap } from '../../scene/hoppel/hpMap';
 
-const RULES: { card?: hoppel.HpCard; title: string; text: string }[] = [
-  { title: 'Ziel', text: 'Bring als Erster einen Hasen ganz nach oben zur goldenen Eichel.' },
-  { card: 'hop1', title: '1, 2 oder 3 Hopser', text: `Zieh eine Karte und hoppel mit einem deiner Hasen so viele Felder den Pfad hinauf. Besetzte Felder werden übersprungen und nicht mitgezählt. ${hoppel.DECK_MIX.hop1 + hoppel.DECK_MIX.hop2 + hoppel.DECK_MIX.hop3} Hopser-Karten sind im Stapel.` },
-  { card: 'turn', title: 'Eichel dreht!', text: 'Dreh die Eichel ein Stück weiter – klick sie an oder drück die Leertaste. Dabei klappen Rindenstücke auf und zu – sitzt ein Hase auf einem offenen Loch, plumpst er hinein und ist aus dem Spiel.' },
-  { title: 'Offene Löcher', text: 'Landet ein Hase auf einem offenen Loch, fällt er sofort hinein. Beim Zielen zeigt dir ein roter Ring, dass es gefährlich wird.' },
-  { title: 'Raus', text: 'Wer keinen Hasen mehr hat, ist raus. Bleibt nur einer übrig, gewinnt er.' },
-];
+const rules = (): { card?: hoppel.HpCard; title: string; text: string }[] => {
+  const stream = hpMap() === 'bach';
+  return [
+    { title: 'Ziel', text: stream ? 'Bring als Erster einen Hasen den Bach entlang bis zur Karotte in der Mitte.' : 'Bring als Erster einen Hasen ganz nach oben zur goldenen Eichel.' },
+    { card: 'hop1', title: '1, 2 oder 3 Hopser', text: `Zieh eine Karte und hoppel mit einem deiner Hasen so viele Felder den Pfad hinauf. Besetzte Felder werden übersprungen und nicht mitgezählt. ${hoppel.DECK_MIX.hop1 + hoppel.DECK_MIX.hop2 + hoppel.DECK_MIX.hop3} Hopser-Karten sind im Stapel.` },
+    { card: 'turn', title: `${goalWord()} dreht!`, text: `Dreh die ${goalWord()} ein Stück weiter – klick sie an oder drück die Leertaste. Dabei ${stream ? 'tauchen Seerosenblätter unter und wieder auf' : 'klappen Rindenstücke auf und zu'} – sitzt ein Hase auf ${stream ? 'einem Strudel' : 'einem offenen Loch'}, plumpst er hinein und ist aus dem Spiel.` },
+    { title: stream ? 'Strudel' : 'Offene Löcher', text: `Landet ein Hase auf ${stream ? 'einem Strudel' : 'einem offenen Loch'}, fällt er sofort hinein. Beim Zielen zeigt dir ein roter Ring, dass es gefährlich wird.` },
+    { title: 'Raus', text: 'Wer keinen Hasen mehr hat, ist raus. Bleibt nur einer übrig, gewinnt er.' },
+  ];
+};
 
 export function HpRules({ onClose }: { onClose: () => void }) {
   return (
@@ -34,7 +38,7 @@ export function HpRules({ onClose }: { onClose: () => void }) {
         </button>
         <h2 className="hp-rules__title m-[0_0_14px] !pr-[44px] [font:900_22px/1.2_system-ui,_sans-serif]">So spielt man Hoppelstumpf</h2>
         <ul className="hp-rules__list grid gap-[12px] m-[0] p-[0] [list-style:none]">
-          {RULES.map((r) => (
+          {rules().map((r) => (
             <li key={r.title}>
               {r.card ? <img src={cardUrl(r.card)} alt="" className="w-[48px] rounded-[5px] [box-shadow:0_4px_10px_-4px_rgba(0,_0,_0,_0.4)]" /> : <span className="hp-rules__dot [justify-self:center] w-[16px] h-[16px] mt-[3px] rounded-[50%] [background:#e8b43a] [box-shadow:0_0_0_4px_rgba(232,_180,_58,_0.25)]" aria-hidden />}
               <div>
@@ -49,7 +53,7 @@ export function HpRules({ onClose }: { onClose: () => void }) {
           <b className="block mb-[8px] text-[14px] [color:#4a2611]">Steuerung</b>
           <dl className="m-[0] grid [grid-template-columns:auto_1fr] items-center gap-[8px_12px] text-[14px] [color:#6b3d1f]">
             {[
-              ['Leertaste', 'Karte ziehen oder Eichel drehen'],
+              ['Leertaste', `Karte ziehen oder ${goalWord()} drehen`],
               ['1 – 4', 'Hase wählen'],
               ['Maus ziehen', 'Tisch drehen'],
             ].map(([key, what]) => (

@@ -27,7 +27,7 @@ Finished work, what we learned and which mistakes we fixed: [DONE.md](DONE.md). 
 
 ## Ideas
 
-- [ ] Hoppelstumpf map "Bachlauf" (concept 1): render it in the room first, build it into the game only after Mark's OK
+- [ ] Hoppelstumpf map "Bachlauf": play a game on the deployed site, desktop and phone (look, lily pads and whirls, start places) (Mark)
 - [ ] Hoppelstumpf map "Hängebrücken" (concept 5): Mark likes it too, kept for later
 
 ## New game ideas
