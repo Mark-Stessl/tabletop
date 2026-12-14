@@ -110,7 +110,8 @@ export function setVolume(ch: VolumeChannel, value: number) {
   } catch {
     /* private mode */
   }
-  applyLevels();
+  // a dragged slider is heard at once; the rain only fades slowly when it starts and stops
+  applyLevels(0.03);
   listeners.forEach((l) => l());
 }
 
@@ -119,7 +120,7 @@ export function useVolumes(): Volumes {
 }
 
 /** master and ambience gains follow mute + sliders */
-function applyLevels() {
+function applyLevels(ambientFade = 0.6) {
   if (!ctx) return;
   const t = ctx.currentTime;
   if (master) {
@@ -128,7 +129,7 @@ function applyLevels() {
   }
   if (ambBus) {
     ambBus.gain.cancelScheduledValues(t);
-    ambBus.gain.setTargetAtTime(ambienceOn ? AMBIENT_GAIN * volumes.ambient : 0, t, 0.6);
+    ambBus.gain.setTargetAtTime(ambienceOn ? AMBIENT_GAIN * volumes.ambient : 0, t, ambientFade);
   }
 }
 const listeners = new Set<() => void>();
