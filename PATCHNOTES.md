@@ -1,5 +1,8 @@
 # Patch notes
 
+- `v1.53.30` · 2026-12-14 · Farbblitz: **Fix** · Bei „Alles ablegen“ legen sich die Karten eine nach der anderen aufeinander, die Aktionskarte zuletzt obenauf
+
+
 - `v1.53.29` · 2026-12-14 · Farbblitz: **Fix** · Beim Tausch mit der Sieben bleiben deine Karten in der Hand, bis sie weitergegeben werden, auch wenn gerade jemand etwas ruft
 
 
