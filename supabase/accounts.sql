@@ -47,3 +47,112 @@ $$;
 
 revoke all on function public.delete_my_account() from public, anon;
 grant execute on function public.delete_my_account() to authenticated;
+
+-- Coins. The balance only ever changes inside the two functions below: no column grant lets the
+-- browser write it, and it never sends an amount.
+alter table public.profiles add column if not exists coins integer not null default 0 check (coins >= 0);
+
+create table if not exists public.match_players (
+  match text not null check (match ~ '^[0-9a-f]{32}$'),
+  user_id uuid not null references auth.users (id) on delete cascade,
+  seat text not null check (char_length(seat) between 1 and 64),
+  joined_at timestamptz not null default now(),
+  result jsonb,
+  reported_at timestamptz,
+  awarded integer not null default 0,
+  primary key (match, user_id),
+  unique (match, seat)
+);
+alter table public.match_players enable row level security;
+revoke all on table public.match_players from public, anon, authenticated;
+
+-- a match began and the caller sits at this seat
+create or replace function public.coins_start(p_match text, p_seat text) returns void
+language plpgsql security definer set search_path = ''
+as $$
+begin
+  if auth.uid() is null then
+    raise exception 'not signed in';
+  end if;
+  insert into public.match_players (match, user_id, seat) values (p_match, auth.uid(), p_seat)
+    on conflict do nothing;
+end;
+$$;
+
+-- a match ended with these places: [[seat, place, isBot], ...]. Returns the caller's coins for it.
+create or replace function public.coins_report(p_match text, p_result jsonb) returns integer
+language plpgsql security definer set search_path = ''
+as $$
+declare
+  me public.match_players;
+  p public.match_players;
+  mine jsonb;
+  since timestamptz;
+  minutes numeric;
+  worth integer;
+  beaten numeric;
+  total integer;
+begin
+  if auth.uid() is null then
+    raise exception 'not signed in';
+  end if;
+  if jsonb_typeof(p_result) is distinct from 'array' or jsonb_array_length(p_result) not between 2 and 8 then
+    raise exception 'bad result';
+  end if;
+  if exists (
+    select 1 from jsonb_array_elements(p_result) e
+    where jsonb_typeof(e) <> 'array' or jsonb_array_length(e) <> 3 or jsonb_typeof(e -> 0) <> 'string'
+      or jsonb_typeof(e -> 1) <> 'number' or (e ->> 1)::numeric not between 1 and 8 or jsonb_typeof(e -> 2) <> 'boolean'
+  ) or (select count(distinct e ->> 0) from jsonb_array_elements(p_result) e) <> jsonb_array_length(p_result) then
+    raise exception 'bad result';
+  end if;
+
+  -- reports of one match are handled one after the other
+  perform 1 from public.match_players where match = p_match order by user_id for update;
+  select * into me from public.match_players where match = p_match and user_id = auth.uid();
+  if not found then
+    return 0;
+  end if;
+  if me.result is null then
+    update public.match_players set result = p_result, reported_at = clock_timestamp()
+      where match = p_match and user_id = me.user_id;
+  elsif me.result <> p_result then
+    return me.awarded;
+  end if;
+  if not exists (select 1 from jsonb_array_elements(p_result) e where e ->> 0 = me.seat and not (e ->> 2)::boolean)
+    or exists (select 1 from public.match_players where match = p_match and result <> p_result) then
+    return me.awarded;
+  end if;
+
+  for p in select * from public.match_players where match = p_match and result = p_result order by user_id loop
+    select e into mine from jsonb_array_elements(p_result) e where e ->> 0 = p.seat and not (e ->> 2)::boolean;
+    continue when mine is null;
+    -- time already paid for in another match does not count twice
+    select greatest(p.joined_at, coalesce(max(reported_at), p.joined_at)) into since from public.match_players
+      where user_id = p.user_id and match <> p_match and awarded > 0 and reported_at <= p.reported_at;
+    minutes := extract(epoch from (p.reported_at - since)) / 60;
+    worth := case when minutes < 3 then 0 when minutes < 15 then 5 when minutes < 30 then 10
+      when minutes < 60 then 20 when minutes < 90 then 30 else 40 end;
+    -- everybody placed behind: a bot is a third, and so is an account that has not confirmed
+    select coalesce(sum(case
+        when (e ->> 2)::boolean then 1.0 / 3
+        when o.user_id is not null and o.result is null then 1.0 / 3
+        else 1 end), 0) into beaten
+      from jsonb_array_elements(p_result) e
+      left join public.match_players o on o.match = p_match and o.seat = e ->> 0
+      where (e ->> 1)::numeric > (mine ->> 1)::numeric;
+    total := round(beaten * worth);
+    if total > p.awarded then
+      update public.profiles set coins = coins + total - p.awarded where id = p.user_id;
+      update public.match_players set awarded = total where match = p_match and user_id = p.user_id;
+    end if;
+  end loop;
+
+  return (select awarded from public.match_players where match = p_match and user_id = auth.uid());
+end;
+$$;
+
+revoke all on function public.coins_start(text, text) from public, anon;
+grant execute on function public.coins_start(text, text) to authenticated;
+revoke all on function public.coins_report(text, jsonb) from public, anon;
+grant execute on function public.coins_report(text, jsonb) to authenticated;

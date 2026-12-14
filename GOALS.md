@@ -19,7 +19,6 @@ Finished work, what we learned and which mistakes we fixed: [DONE.md](DONE.md). 
 ## Skins, coins, shop, achievements (after accounts)
 
 - [ ] Skins for dice and for game characters
-- [ ] Coins players can collect
 - [ ] A shop to spend them
 - [ ] Achievements
 - [ ] Coins and unlocked things are decided on the server side, so they cannot be faked
