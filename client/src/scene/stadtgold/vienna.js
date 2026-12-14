@@ -1,3 +1,4 @@
+import { cityLife } from './viennaLife';
 import { buildCorners } from './viennaCorners';
 import { LOT_DEPTH, CITY_SCALE, CORE_EDGE, END_WIDTH, INSET, PITCH } from './cityView';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
@@ -307,24 +308,6 @@ export function makeVienna(spaces, lang = 'de') {
             for (let x of [1.84, 2.13, 2.42])
                 ball(s * x, .203, t * 3.4, .175, .208, .182, 0x48914a, 1);
         }
-    }
-    function visitor(x, z, c, hat) {
-        for (let j of [-1, 1]) {
-            box(x + .052 * j, .215, z + .029 * j, .065, .185, .07, ink, false);
-            ball(x + j * .107, .348, z, .041, .092, .048, c, 1);
-        }
-        cyl(x, .339, z, .088, .109, .21, c, 8);
-        ball(x, .524, z, .093, .106, .094, 0xf5b781, 1);
-        cyl(x, .601, z, .082, .107, .079, hat, 10);
-    }
-    visitor(-1.26, 2.78, red, ink);
-    visitor(-1.54, 2.69, teal, gold);
-    visitor(2.95, .824, 0xffbe38, red);
-    visitor(.65, -3.04, blue, cream);
-    for (let [x, z] of [[-.55, 3.08], [-.28, 2.96], [-.71, 2.91], [2.99, -.48], [3.16, -.29]]) {
-        ball(x, .214, z, .107, .067, .067, 0x777e99, 1);
-        ball(x - .068, .282, z, .053, .058, .053, 0x324965, 1);
-        ball(x - .126, .286, z, .029, .019, .025, gold);
     }
     // Quays and bridge approaches
     for (let s of [-1, 1]) {
@@ -1046,6 +1029,7 @@ export function makeVienna(spaces, lang = 'de') {
     for (let obj of board.children.slice())
         core.add(obj);
     core.scale.set(.917, .944, .917);
+    const animateCity = cityLife(core);
     board.add(core);
     core.scale.multiplyScalar(fit);
     const lots = {};
@@ -1652,6 +1636,7 @@ export function makeVienna(spaces, lang = 'de') {
         if (!paused && !still.matches) {
             railTime = (railTime + Math.min(dt, .09)) % 32;
             runTrams(railTime);
+            animateCity(Math.min(dt, .09));
         }
         pig.position.y = hop * .32;
         material.emissiveIntensity = hit * .64;
@@ -1669,7 +1654,7 @@ export function makeVienna(spaces, lang = 'de') {
     }
     function dispose() {
         const resources = new Set();
-        board.traverse(o => { if (o.geometry)
+        board.traverse(o => { if (o.isInstancedMesh) o.dispose(); if (o.geometry)
             resources.add(o.geometry); if (o.material) {
             resources.add(o.material);
             if (o.material.map)
