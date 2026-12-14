@@ -135,6 +135,28 @@ describe('farbblitz rooms', () => {
     expect(after.exposed).toBe(false);
   });
 
+  it('whoever forgot to call has a moment before anybody can catch them', () => {
+    game(false);
+    const room = (env.mgr as unknown as { rooms: Map<string, { match: State; busyUntil: number }> }).rooms.get(env.code())!;
+    const m = room.match;
+    const cur = m.players[m.current]!;
+    const [me, other] = cur.name === 'Host' ? ['h', 'g'] : ['g', 'h'];
+    // two cards left, one of them certainly playable
+    const color = m.activeColor;
+    cur.hand = [{ id: 901, kind: 'num', n: 2, color }, { id: 902, kind: 'num', n: 3, color }];
+    room.busyUntil = 0;
+    env.send(me, { t: 'fbAction', action: { type: 'play', seq: m.seq, card: 901 } });
+    const shown = () => env.last(other).game!.players.find((p) => p.id === cur.id)!.exposed;
+    expect(env.match().players.find((p) => p.id === cur.id)!.exposed).toBe(true);
+    expect(shown()).toBe(false);
+    env.send(other, { t: 'fbAction', action: { type: 'catch', target: cur.id } });
+    expect(env.match().players.find((p) => p.id === cur.id)!.hand).toHaveLength(1);
+    env.advance(DELAYS.fbCallGrace + 20_000);
+    expect(shown()).toBe(true);
+    env.send(other, { t: 'fbAction', action: { type: 'catch', target: cur.id } });
+    expect(env.match().players.find((p) => p.id === cur.id)!.hand).toHaveLength(3);
+  });
+
   it('play again after the game is over', () => {
     game(false);
     const room = (env.mgr as unknown as { rooms: Map<string, { match: State }> }).rooms.get(env.code())!;
