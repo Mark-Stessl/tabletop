@@ -2,10 +2,11 @@
 // slots around it, and a drawer with what fits the chosen slot. Locked things can be looked at:
 // the stage shows them as a silhouette with their price.
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
-import { AnimatePresence, motion, MotionConfig } from 'motion/react';
+import { AnimatePresence, motion, MotionConfig, useReducedMotion } from 'motion/react';
 import NumberFlow from '@number-flow/react';
 import { cleanName, deleteAccount, saveLook, saveProfileName, signOut, type Account } from '../../net/account';
 import { saveName } from '../../net/session';
+import { Coin } from '../Coin';
 import { Avatar, AVATARS, AVATAR_SETS, PROFILE_COLORS, RARITY } from './avatars';
 
 type Slot = 'avatar' | 'farbe' | 'titel' | 'wuerfel' | 'figur' | 'karten';
@@ -14,13 +15,18 @@ type Peek = { kind: 'avatar' | 'color'; i: number } | null;
 
 const TITLES: Record<Slot, string> = { avatar: 'Avatare', farbe: 'Farben', titel: 'Titel', wuerfel: 'Würfel', figur: 'Spielfiguren', karten: 'Kartenrücken' };
 const PRESS = '[transition:translate_0.14s_cubic-bezier(0.23,1,0.32,1),scale_0.14s_cubic-bezier(0.23,1,0.32,1),box-shadow_0.14s_ease,border-color_0.15s_ease] active:[scale:0.95] motion-reduce:[transition:none]';
-const BTN = `rounded-full px-[16px] py-[9px] cursor-pointer [border:1px_solid_#241d12] [background:#f8f2e4] [color:#241d12] [font:600_13px/1.2_var(--font-sans)] [box-shadow:0_3px_0_#000a] hover:[translate:0_-1px] ${PRESS}`;
+/** the page's own buttons: the same dark, pressed-in look as its slots */
+const BTN = `cursor-pointer rounded-[13px] [border:2px_solid_#ffffff1f] [background:#2c2013] [color:#f4ead0] [font:700_13px/1_var(--font-sans)] [box-shadow:0_4px_0_#0009] hover:[border-color:#ffffff55] hover:[translate:0_-1px] active:[translate:0_3px] active:[box-shadow:0_1px_0_#0009] ${PRESS}`;
 const SLOT = `relative grid aspect-square w-full cursor-pointer place-items-center rounded-[12px] p-0 [border:2px_solid_#0006] [background:#2c2013] [color:#f4ead0] [box-shadow:inset_0_3px_10px_#0009] hover:[translate:0_-2px] hover:[border-color:#ffffff66] aria-pressed:[border-color:#ffd23a] aria-pressed:[box-shadow:0_0_0_2px_#ffd23a,0_0_18px_-2px_#ffd23a] ${PRESS}`;
 const PANEL = 'rounded-[22px] [box-shadow:inset_0_0_0_2px_#ffffff14]';
 const SILHOUETTE = '[filter:brightness(0)_invert(1)] opacity-20';
+const NOTE = 'rounded-full [background:#00000059] p-[5px_10px] [color:#fff6da] [font:700_12px/1_var(--font-sans)]';
 const SOFT = { type: 'spring', duration: 0.45, bounce: 0.3 } as const;
 
-export function ProfilePage({ me, onClose }: { me: Extract<Account, { status: 'in' }>; onClose: () => void }) {
+/** `from`: where the page opens out of and closes back into (the Profil button) */
+export function ProfilePage({ me, onClose, from }: { me: Extract<Account, { status: 'in' }>; onClose: () => void; from?: { x: number; y: number } }) {
+  const still = useReducedMotion();
+  const at = from ? `${from.x}px ${from.y}px` : '50% 0px';
   const [draft, setDraft] = useState(me.name);
   const [slot, setSlot] = useState<Slot>('avatar');
   const [set, setSet] = useState(AVATARS[me.avatar]?.set ?? 'tiere');
@@ -84,22 +90,28 @@ export function ProfilePage({ me, onClose }: { me: Extract<Account, { status: 'i
       role="dialog"
       aria-modal="true"
       aria-label="Dein Profil"
-      className="fixed inset-0 z-[1000] overflow-y-auto [color:#f4ead0] [transition:background-color_0.3s_ease] [background-image:radial-gradient(130%_80%_at_50%_0%,color-mix(in_srgb,var(--me)_30%,#4a3620),#1c140b_72%)] [background-color:#1c140b]"
-      style={{ '--me': color } as CSSProperties}
-      initial={{ opacity: 0, y: 18 }}
-      animate={{ opacity: 1, y: 0 }}
-      exit={{ opacity: 0, y: 12 }}
-      transition={{ duration: 0.24, ease: [0.23, 1, 0.32, 1] }}
+      className="fixed inset-0 z-[1000] overflow-y-auto [color:#f4ead0] [transition:--pf-me_0.7s_cubic-bezier(0.4,0,0.2,1)] [background-image:radial-gradient(130%_80%_at_50%_0%,color-mix(in_srgb,var(--pf-me)_30%,#4a3620),#1c140b_72%)] [background-color:#1c140b]"
+      style={{ '--pf-me': color } as CSSProperties}
+      initial={still ? { opacity: 0 } : { clipPath: `circle(0% at ${at})` }}
+      animate={still ? { opacity: 1 } : { clipPath: `circle(150% at ${at})`, transition: { duration: 0.7, ease: [0.65, 0, 0.35, 1] } }}
+      exit={still ? { opacity: 0 } : { clipPath: `circle(0% at ${at})`, transition: { duration: 0.55, ease: [0.65, 0, 0.35, 1] } }}
     >
       <MotionConfig reducedMotion="user">
-        <div className="mx-auto grid min-h-full w-[min(980px,100%)] content-center gap-[14px] p-[16px_14px_40px] min-[1200px]:w-[min(1180px,100%)] min-[1200px]:gap-[20px]">
+        <motion.div
+          initial={{ opacity: 0, scale: 0.97, y: 14 }}
+          animate={{ opacity: 1, scale: 1, y: 0, transition: { delay: 0.1, duration: 0.45, ease: [0.23, 1, 0.32, 1] } }}
+          exit={{ opacity: 0, scale: 0.98, transition: { duration: 0.2 } }}
+          className="mx-auto grid min-h-full w-[min(980px,100%)] content-center gap-[14px] p-[16px_14px_40px] min-[1200px]:w-[min(1180px,100%)] min-[1200px]:gap-[20px]">
           <header className="flex items-center justify-between gap-[12px]">
-            <button type="button" className={BTN} onClick={onClose} autoFocus>
-              ← Zurück
+            <button type="button" className={`${BTN} flex h-[42px] items-center gap-[7px] p-[0_16px_0_12px]`} onClick={onClose} autoFocus>
+              <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="M15 5l-7 7 7 7" />
+              </svg>
+              Zurück
             </button>
-            <span className="inline-flex items-center gap-[7px] rounded-full [background:#0007] p-[7px_15px_7px_8px] [color:#ffd23a] [font:700_19px/1_Georgia,serif]" aria-label={`${me.coins} Münzen`}>
-              <Coin />
-              <NumberFlow value={me.coins} locales="de-DE" />
+            <span className="inline-flex h-[40px] items-center gap-[9px] rounded-full pl-[4px] pr-[18px] [background:linear-gradient(#2c2013,#1a120a)] [border:2px_solid_#c98f0099] [box-shadow:inset_0_2px_6px_#0009,0_4px_0_#0009,0_0_18px_-6px_#ffcc33]" aria-label={`${me.coins} Münzen`}>
+              <Coin className="size-[32px] [filter:drop-shadow(0_2px_2px_#0008)]" />
+              <NumberFlow value={me.coins} locales="de-DE" className="[color:#ffe38a] [font:800_18px/1_var(--font-sans)] [font-variant-numeric:tabular-nums_lining-nums]" />
             </span>
             <SettingsMenu email={me.email} open={menu} setOpen={setMenu} />
           </header>
@@ -107,7 +119,7 @@ export function ProfilePage({ me, onClose }: { me: Extract<Account, { status: 'i
           <div className="grid items-stretch gap-[18px] grid-cols-[1fr_340px] max-[760px]:grid-cols-1 min-[1200px]:grid-cols-[1fr_440px]">
             <section
               ref={stage}
-              className={`${PANEL} grid grid-cols-[84px_1fr_84px] items-center gap-[10px] p-[18px] [background:radial-gradient(70%_55%_at_50%_45%,color-mix(in_srgb,var(--me)_55%,#3a2a18),#1f160c)] max-[520px]:grid-cols-[60px_1fr_60px] max-[520px]:p-[12px] min-[1200px]:grid-cols-[112px_1fr_112px] min-[1200px]:p-[30px]`}
+              className={`${PANEL} grid grid-cols-[84px_1fr_84px] items-center gap-[10px] p-[18px] [background:radial-gradient(70%_55%_at_50%_45%,color-mix(in_srgb,var(--pf-me)_55%,#3a2a18),#1f160c)] max-[520px]:grid-cols-[60px_1fr_60px] max-[520px]:p-[12px] min-[1200px]:grid-cols-[112px_1fr_112px] min-[1200px]:p-[30px]`}
             >
               <div className="grid gap-[14px] min-[1200px]:gap-[26px]">
                 {gear('avatar', 'Avatar', <Avatar index={me.avatar} className="size-full" />)}
@@ -120,14 +132,14 @@ export function ProfilePage({ me, onClose }: { me: Extract<Account, { status: 'i
                   key={peekAvatar ? `peek-${peekAvatar.index}` : me.avatar}
                   className="grid aspect-square w-[min(190px,100%)] place-items-center rounded-full min-[1200px]:w-[min(300px,100%)]"
                   style={{
-                    background: peekAvatar ? `radial-gradient(circle at 50% 40%, ${RARITY[peekAvatar.rarity].color}55, #1a120a 75%)` : 'radial-gradient(circle at 50% 35%, #fff8e6, color-mix(in srgb, var(--me) 45%, #efe4c8))',
-                    boxShadow: `0 0 0 5px ${peekAvatar ? RARITY[peekAvatar.rarity].color : 'var(--me)'}, 0 16px 26px -12px #000b`,
+                    background: peekAvatar ? `radial-gradient(circle at 50% 40%, ${RARITY[peekAvatar.rarity].color}55, #1a120a 75%)` : 'radial-gradient(circle at 50% 35%, #fff8e6, color-mix(in srgb, var(--pf-me) 45%, #efe4c8))',
+                    boxShadow: `0 0 0 5px ${peekAvatar ? RARITY[peekAvatar.rarity].color : 'var(--pf-me)'}, 0 16px 26px -12px #000b`,
                   }}
                   initial={{ scale: 0.84, rotate: -7 }}
                   animate={{ scale: 1, rotate: 0 }}
                   transition={SOFT}
                 >
-                  <Avatar index={peekAvatar?.index ?? me.avatar} className={`size-[74%] ${peekAvatar ? '[filter:brightness(0)_invert(1)] opacity-40' : ''}`} />
+                  <Avatar index={peekAvatar?.index ?? me.avatar} className={`${AVATARS[peekAvatar?.index ?? me.avatar]?.photo ? 'size-[92%] !rounded-full' : 'size-[74%]'} ${peekAvatar ? (peekAvatar.photo ? '[filter:grayscale(1)_brightness(0.6)]' : '[filter:brightness(0)_invert(1)] opacity-40') : ''}`} />
                 </motion.div>
                 <div className="mt-[14px] h-[30px] w-[min(210px,100%)] rounded-[50%] [background:radial-gradient(#000a,#0000_70%)]" />
 
@@ -139,8 +151,8 @@ export function ProfilePage({ me, onClose }: { me: Extract<Account, { status: 'i
                           {peekAvatar ? RARITY[peekAvatar.rarity].name : 'Farbe'}
                         </span>
                         <span className="[font:700_22px/1.1_Georgia,serif]">{peekAvatar?.name ?? peekColor?.name}</span>
-                        <span className="inline-flex items-center gap-[6px] [color:#ffd23a] [font:700_16px/1_Georgia,serif]">
-                          <Coin />
+                        <span className="inline-flex items-center gap-[6px] [color:#ffe38a] [font:800_16px/1_var(--font-sans)] [font-variant-numeric:tabular-nums]">
+                          <Coin className="size-[20px]" />
                           {peekAvatar?.price ?? peekColor?.price}
                         </span>
                         <span className="rounded-full [background:#0007] p-[5px_12px] [font:600_12px/1.2_var(--font-sans)] opacity-80">Gesperrt · bald kaufbar</span>
@@ -175,11 +187,11 @@ export function ProfilePage({ me, onClose }: { me: Extract<Account, { status: 'i
               <h2 className="![margin:0] flex items-baseline justify-between gap-[8px] !text-[18px] ![color:#f4ead0] [font-family:Georgia,serif]">
                 {TITLES[slot]}
                 {slot === 'avatar' && (
-                  <small className="[font:600_12px/1_var(--font-sans)] opacity-60">
+                  <span className={NOTE}>
                     {free} von {AVATARS.length} frei
-                  </small>
+                  </span>
                 )}
-                {slot === 'farbe' && <small className="[font:600_12px/1_var(--font-sans)] opacity-60">{peekColor?.name ?? PROFILE_COLORS[me.color]?.name}</small>}
+                {slot === 'farbe' && <span className={NOTE}>{peekColor?.name ?? PROFILE_COLORS[me.color]?.name}</span>}
               </h2>
 
               {slot === 'avatar' && (
@@ -210,7 +222,7 @@ export function ProfilePage({ me, onClose }: { me: Extract<Account, { status: 'i
                           title={a.name}
                           onClick={() => pickAvatar(a.index)}
                         >
-                          <Avatar index={a.index} className={`size-[70%] ${a.price ? SILHOUETTE : ''}`} />
+                          <Avatar index={a.index} className={`${a.photo ? 'size-[84%]' : 'size-[70%]'} ${a.price ? (a.photo ? '[filter:grayscale(1)_brightness(0.5)]' : SILHOUETTE) : ''}`} />
                           {a.price > 0 && <Lock />}
                           {a.price > 0 && <span className="absolute inset-x-[8px] bottom-0 h-[3px] rounded-full" style={{ background: RARITY[a.rarity].color }} />}
                         </button>
@@ -251,7 +263,7 @@ export function ProfilePage({ me, onClose }: { me: Extract<Account, { status: 'i
               )}
             </section>
           </div>
-        </div>
+        </motion.div>
       </MotionConfig>
     </motion.div>
   );
@@ -260,7 +272,7 @@ export function ProfilePage({ me, onClose }: { me: Extract<Account, { status: 'i
 function SettingsMenu({ email, open, setOpen }: { email: string; open: boolean; setOpen: (open: boolean) => void }) {
   const [sure, setSure] = useState(false);
   const box = useRef<HTMLDivElement>(null);
-  const ITEM = 'w-full cursor-pointer rounded-[9px] border-0 bg-transparent p-[10px] text-left [font:600_13px/1.2_var(--font-sans)] hover:[background:#ece0c2]';
+  const ITEM = 'w-full cursor-pointer rounded-[9px] border-0 bg-transparent p-[10px] text-left [font:600_13px/1.2_var(--font-sans)] hover:[background:#ffffff14]';
 
   useEffect(() => {
     if (!open) return setSure(false);
@@ -271,7 +283,7 @@ function SettingsMenu({ email, open, setOpen }: { email: string; open: boolean; 
 
   return (
     <div ref={box} className="relative">
-      <button type="button" className={`${BTN} grid size-[40px] place-items-center !p-0`} aria-label="Einstellungen" aria-expanded={open} onClick={() => setOpen(!open)}>
+      <button type="button" className={`${BTN} grid size-[42px] place-items-center p-0`} aria-label="Einstellungen" aria-expanded={open} onClick={() => setOpen(!open)}>
         <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="[transition:rotate_0.3s_cubic-bezier(0.23,1,0.32,1)]" style={{ rotate: open ? '60deg' : '0deg' }}>
           <circle cx="12" cy="12" r="3" />
           <path d="M19.4 15a1.6 1.6 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.6 1.6 0 0 0-2.7 1.1V21a2 2 0 1 1-4 0v-.1a1.6 1.6 0 0 0-2.7-1.1l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.6 1.6 0 0 0-1.1-2.7H3a2 2 0 1 1 0-4h.1a1.6 1.6 0 0 0 1.1-2.7l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.6 1.6 0 0 0 2.7-1.1V3a2 2 0 1 1 4 0v.1a1.6 1.6 0 0 0 2.7 1.1l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.6 1.6 0 0 0 1.1 2.7h.1a2 2 0 1 1 0 4h-.1a1.6 1.6 0 0 0-1.3 1.3Z" />
@@ -280,18 +292,18 @@ function SettingsMenu({ email, open, setOpen }: { email: string; open: boolean; 
       <AnimatePresence>
         {open && (
           <motion.div
-            className="absolute right-0 top-[48px] z-[20] w-[230px] rounded-[14px] [background:#f8f2e4] p-[6px] [color:#241d12] [box-shadow:0_20px_44px_-14px_#000c] [transform-origin:top_right]"
+            className="absolute right-0 top-[48px] z-[20] w-[230px] rounded-[14px] [background:#2a1e11] p-[6px] [color:#f4ead0] [border:2px_solid_#ffffff1f] [box-shadow:0_20px_44px_-14px_#000c] [transform-origin:top_right]"
             initial={{ opacity: 0, scale: 0.94 }}
             animate={{ opacity: 1, scale: 1 }}
             exit={{ opacity: 0, scale: 0.96 }}
             transition={{ duration: 0.16, ease: [0.23, 1, 0.32, 1] }}
           >
-            <div className="truncate p-[8px_10px] [color:#7a6a4a] [font:500_12px/1.2_var(--font-sans)]">{email}</div>
-            <button type="button" className={`${ITEM} [color:#241d12]`} onClick={() => void signOut()}>
+            <div className="truncate p-[8px_10px] opacity-60 [font:500_12px/1.2_var(--font-sans)]">{email}</div>
+            <button type="button" className={`${ITEM} [color:#f4ead0]`} onClick={() => void signOut()}>
               Abmelden
             </button>
-            <div className="m-[4px_0] [border-top:1px_solid_#e0d3b4]" />
-            <button type="button" className={`${ITEM} [color:#a3291c]`} onClick={() => (sure ? void deleteAccount() : setSure(true))}>
+            <div className="m-[4px_0] [border-top:1px_solid_#ffffff1f]" />
+            <button type="button" className={`${ITEM} [color:#ff8a7a]`} onClick={() => (sure ? void deleteAccount() : setSure(true))}>
               {sure ? 'Sicher? Endgültig löschen' : 'Konto löschen'}
             </button>
           </motion.div>
@@ -299,10 +311,6 @@ function SettingsMenu({ email, open, setOpen }: { email: string; open: boolean; 
       </AnimatePresence>
     </div>
   );
-}
-
-function Coin() {
-  return <span className="inline-block size-[18px] flex-none rounded-full [background:radial-gradient(circle_at_35%_30%,#ffe680,#e0a200)] [box-shadow:inset_0_0_0_3px_#c98f00]" />;
 }
 
 function Lock() {

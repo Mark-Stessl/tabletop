@@ -65,3 +65,10 @@
     100% { transform: translateX(560%) skewX(-20deg); }
   }
 }
+
+/* the profile's colour is a real colour to the browser, so its gradients can fade from one to the next */
+@property --pf-me {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: #4c8df6;
+}

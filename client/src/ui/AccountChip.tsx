@@ -11,6 +11,8 @@ const CHIP =
 export function AccountChip({ onName }: { onName: (name: string) => void }) {
   const account = useAccount();
   const [open, setOpen] = useState(false);
+  /** the Profil button's middle: the page opens out of it */
+  const [from, setFrom] = useState<{ x: number; y: number }>();
   const name = account.status === 'in' ? account.name : '';
 
   // the profile name fills the name field once it has loaded
@@ -45,11 +47,19 @@ export function AccountChip({ onName }: { onName: (name: string) => void }) {
 
   return (
     <>
-      <button type="button" className={CHIP} onClick={() => setOpen(true)}>
+      <button
+        type="button"
+        className={CHIP}
+        onClick={(e) => {
+          const r = e.currentTarget.getBoundingClientRect();
+          setFrom({ x: r.x + r.width / 2, y: r.y + r.height / 2 });
+          setOpen(true);
+        }}
+      >
         <Avatar index={account.avatar} className="size-[18px]" />
         Profil
       </button>
-      {createPortal(<AnimatePresence>{open && <ProfilePage key="profile" me={account} onClose={close} />}</AnimatePresence>, document.body)}
+      {createPortal(<AnimatePresence>{open && <ProfilePage key="profile" me={account} onClose={close} from={from} />}</AnimatePresence>, document.body)}
     </>
   );
 }

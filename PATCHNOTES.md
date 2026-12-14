@@ -1,5 +1,8 @@
 # Patch notes
 
+- `v1.53.32` · 2026-12-14 · Alle: **Überarbeitung** · Profilseite: neue Münze, passende Knöpfe, weicher Übergang und Farbwechsel, alle Stadtgold-Figuren und Orakel-Porträts als Avatare
+
+
 - `v1.53.31` · 2026-12-14 · Alle: **Überarbeitung** · Neue Profilseite als Inventar: 30 Avatare zu allen Spielen, viele Farben, gesperrte Sachen mit Vorschau, Abmelden und Löschen im Zahnrad
 
 
