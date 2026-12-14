@@ -16,7 +16,8 @@ OUT_DIR = os.path.abspath(os.path.join(ROOT, '..', 'client', 'src', 'scene', 'ho
 # two looks of the same board: HP_STYLE=toon (default, cartoon, small) or HP_STYLE=real (realistic, detailed)
 STYLE = os.environ.get('HP_STYLE', 'toon')
 REAL = STYLE == 'real'
-OUT = os.path.join(OUT_DIR, 'models', 'hoppel_real.glb' if REAL else 'hoppel.glb')
+# the realistic look is no longer in the game; its build lands in the archive
+OUT = os.path.join(ROOT, '..', 'archive', 'hoppel-real', 'hoppel_real.glb') if REAL else os.path.join(OUT_DIR, 'models', 'hoppel.glb')
 os.makedirs(os.path.dirname(OUT), exist_ok=True)
 
 def lin(h):
