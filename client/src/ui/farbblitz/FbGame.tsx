@@ -353,7 +353,7 @@ export function FbGame({ room, fb, error, myId, isHost, hostTab, onAction, onAga
               exit={{ opacity: 0, scale: 0.9, transition: { duration: 0.18 } }}
               transition={{ type: 'spring', stiffness: 380, damping: 26 }}
             >
-              <span className="rounded-[999px] p-[5px_12px] text-[13px] font-[700] [color:#fff8ec] [background:rgba(22,_14,_10,_0.88)]">Gezogene Karte spielen oder …</span>
+              <p className="m-[0] text-center [font-size:clamp(20px,_3.4vw,_28px)] font-[900] italic [letter-spacing:-0.01em] [color:#ffd23a] [text-shadow:0_2px_0_#1b1d2e,_0_4px_14px_rgba(0,_0,_0,_0.55)] [transform:rotate(-2deg)]">Gezogene Karte spielen oder …</p>
               <button className={`fb-pill-btn pointer-events-auto !text-[20px] !p-[14px_34px] !gap-[10px] ${ACTION}`} disabled={busy} onClick={pass}>
                 <CheckIcon size={20} />
                 Behalten
