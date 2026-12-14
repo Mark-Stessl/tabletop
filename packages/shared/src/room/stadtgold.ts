@@ -160,7 +160,7 @@ export class StadtgoldModule implements GameModule<SgRoom> {
   }
 
   handles(t: string): boolean {
-    return t === 'start' || t === 'addBot' || t === 'sgPickToken' || t === 'sgSettings' || t === 'sgMap' || t === 'sgAction' || t === 'sgDicePose';
+    return t === 'start' || t === 'addBot' || t === 'sgPickToken' || t === 'sgSettings' || t === 'sgMap' || t === 'sgAction' || t === 'sgDicePose' || t === 'sgBusy';
   }
 
   handle(room: SgRoom, playerId: string, connId: string, msg: Record<string, unknown>): void {
@@ -179,6 +179,8 @@ export class StadtgoldModule implements GameModule<SgRoom> {
         return this.action(room, playerId, msg.action, msg.throw);
       case 'sgDicePose':
         return this.relayPose(room, playerId, connId, msg.p);
+      case 'sgBusy':
+        return this.busy(room, playerId);
       default:
         throw new RequestError('BAD_REQUEST', 'Unbekannte Nachricht.');
     }
@@ -263,7 +265,9 @@ export class StadtgoldModule implements GameModule<SgRoom> {
     room.paused = false;
     const m = room.match;
     const secs = m && m.phase === 'auction' && (m.settings.house.auctionSeconds ?? 0) > 0 ? m.settings.house.auctionSeconds : (m?.settings.house.turnTimerSeconds ?? 0);
-    if (m && m.phase !== 'gameOver' && secs > 0) {
+    if (m && m.phase === 'awaitEndTurn') {
+      room.match = { ...m, turnDeadline: this.host.now() + idleEndMs(m) };
+    } else if (m && m.phase !== 'gameOver' && secs > 0) {
       room.match = { ...m, turnDeadline: this.host.now() + secs * 1000 };
     }
   }
@@ -441,7 +445,7 @@ export class StadtgoldModule implements GameModule<SgRoom> {
       }
       return false;
     }
-    room.match = r.state;
+    room.match = this.withIdleClock(m, r.state, r.events, playerId);
     let events = r.events;
     if (action.type === 'roll') {
       room.pendingRoll = null; // used up; the next one is drawn when a roll is due again
@@ -451,6 +455,34 @@ export class StadtgoldModule implements GameModule<SgRoom> {
     }
     this.host.changed(room, events);
     return true;
+  }
+
+  /**
+   * After rolling (and buying) the turn ends by itself when the current player does nothing for a
+   * while. Only their own actions (or an offer for them) restart that clock, not what the others do.
+   */
+  private withIdleClock(before: State, after: State, events: readonly GameEvent[], by: string): State {
+    if (after.phase !== 'awaitEndTurn') return after;
+    const entering = before.phase !== 'awaitEndTurn';
+    const forMe = events.some(
+      (e) =>
+        ((e.type === 'tradeProposed' || e.type === 'tradeCountered') && e.trade.to === after.current) ||
+        (e.type === 'tradeAccepted' && e.trade.from === after.current),
+    );
+    if (!entering && by !== after.current && !forMe) return { ...after, turnDeadline: before.turnDeadline };
+    // the clock must not run while the dice still roll and the figure still walks
+    const show = entering ? botShowMs(after) : 0;
+    return { ...after, turnDeadline: this.host.now() + show + idleEndMs(after) };
+  }
+
+  /** The current player is still at it (reading, building, putting an offer together): start over. */
+  private busy(room: SgRoom, playerId: string): void {
+    const m = room.match;
+    if (!m || m.phase !== 'awaitEndTurn' || m.current !== playerId || m.turnDeadline === null) return;
+    const until = this.host.now() + idleEndMs(m);
+    if (until - m.turnDeadline < 3000) return; // restarted a moment ago
+    room.match = { ...m, turnDeadline: until };
+    this.host.changed(room, []);
   }
 
   /** The rng for an action: a roll of the player whose values were pre-rolled uses those values. */
@@ -696,6 +728,13 @@ const SHOW_SPEED: Record<string, number> = { slow: 1.45, normal: 1, fast: 0.6 };
 export const INTRO_MS = 12_000;
 /** client: the shared tray stays in view 2.5 s after the roll for who starts (SgScene) */
 export const START_LOOK_MS = 2800;
+
+/** how long the current player may sit on a finished turn (a shorter turn timer still wins) */
+export const SG_IDLE_END_SECONDS = 20;
+const idleEndMs = (m: { settings: { house: { turnTimerSeconds: number } } }) => {
+  const t = m.settings.house.turnTimerSeconds;
+  return (t > 0 ? Math.min(t, SG_IDLE_END_SECONDS) : SG_IDLE_END_SECONDS) * 1000;
+};
 
 export function botShowMs(m: { seq: number; history: readonly { seq: number; event: { type: string } & Record<string, unknown> }[]; settings: { animationSpeed: string } }): number {
   const k = SHOW_SPEED[m.settings.animationSpeed] ?? 1;

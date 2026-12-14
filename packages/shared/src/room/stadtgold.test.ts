@@ -682,7 +682,26 @@ describe('Stadtgold: disconnected players', () => {
     env.send('h', { t: 'rejoin', code, playerId: env.id('h'), secret: env.welcome('h').secret });
     env.advance(30 * 60_000); // g1 (trade target) is away, the current player h is here
     expect(env.match(code).trades).toHaveLength(1);
+    // h did nothing with the finished turn, so it moved on by itself
+    expect(env.match(code).phase).toBe('awaitRoll');
+  });
+
+  it('ends a finished turn after 20 idle seconds; being busy restarts the clock', () => {
+    fresh();
+    const code = env.game(['g1']);
+    withState(code, (s) => {
+      s.phase = 'awaitEndTurn';
+    });
+    env.send('h', { t: 'rejoin', code, playerId: env.id('h'), secret: env.welcome('h').secret });
+    expect(env.match(code).turnDeadline).toBe(env.now + 20_000);
+    env.advance(15_000);
+    env.send('g1', { t: 'sgBusy' }); // not their turn: ignored
+    env.send('h', { t: 'sgBusy' });
+    expect(env.match(code).turnDeadline).toBe(env.now + 20_000);
+    env.advance(19_000);
     expect(env.match(code).phase).toBe('awaitEndTurn');
+    env.advance(2_000);
+    expect(env.match(code).phase).toBe('awaitRoll');
   });
 });
 

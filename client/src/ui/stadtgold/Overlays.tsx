@@ -92,9 +92,11 @@ export function CardOverlay({
 // ---------------------------------------------------------------------------------------------
 // history
 
-export function HistoryList({ game, board, lang }: { game: stadtgold.State; board: stadtgold.Board; lang: Lang }) {
+export function HistoryList({ game, board, lang, myId }: { game: stadtgold.State; board: stadtgold.Board; lang: Lang; myId: string | null }) {
   const items = [...game.history]
     .reverse()
+    // offers between others are their business
+    .filter(({ event: e }) => !('trade' in e) || e.type === 'tradeAccepted' || e.trade.from === myId || e.trade.to === myId)
     .map((e) => ({ seq: e.seq, d: describeEvent(game, board, e.event, lang), i: 0 }))
     .filter((x) => x.d);
   if (!items.length) return <p className="muted small sg-empty">Noch ist nichts passiert.</p>;

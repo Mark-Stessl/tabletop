@@ -33,10 +33,10 @@ function DieFace() {
   );
 }
 
-export function HandPanel({ ctx, onClose }: { ctx: SgCtx; onClose: () => void }) {
+export function HandPanel({ ctx, initialWho, onClose }: { ctx: SgCtx; initialWho?: string | null; onClose: () => void }) {
   const { game, myId, me } = ctx;
   const [sel, setSel] = useState<number | null>(null);
-  const [who, setWho] = useState(myId);
+  const [who, setWho] = useState(initialWho ?? myId);
   const inner: SgCtx = useMemo(() => ({ ...ctx, inspect: setSel }), [ctx]);
   // read while the button is still on screen (it leaves in this same render)
   const [from] = useState(() => {

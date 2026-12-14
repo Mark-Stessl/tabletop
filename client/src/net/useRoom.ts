@@ -33,7 +33,7 @@ import {
 } from '@tabletop/shared';
 import { setVienna } from '../scene/stadtgold/cityView';
 import { emitRemotePose, setPoseSender, setPreroll } from './diceLink';
-import { emitSgRemotePose, setSgPoseSender, setSgPreroll } from './sgDiceLink';
+import { emitSgRemotePose, setSgBusySender, setSgPoseSender, setSgPreroll } from './sgDiceLink';
 import { GuestTransport } from './guest';
 import { HostTransport } from './host';
 import { hostSnapshotFor } from './hostStore';
@@ -462,10 +462,12 @@ export function useRoom() {
   useEffect(() => {
     setPoseSender((p) => transportRef.current?.send({ t: 'dicePose', p }));
     setSgPoseSender((p) => transportRef.current?.send({ t: 'sgDicePose', p }));
+    setSgBusySender(() => transportRef.current?.send({ t: 'sgBusy' }));
     return () => {
       setPoseSender(null);
       setPreroll(null);
       setSgPoseSender(null);
+      setSgBusySender(null);
       setSgPreroll(null);
     };
   }, []);

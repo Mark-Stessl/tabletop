@@ -57,6 +57,17 @@ export function setSgPoseSender(fn: ((p: number[]) => void) | null) {
   poseSender = fn;
 }
 
+let busySender: (() => void) | null = null;
+
+export function setSgBusySender(fn: (() => void) | null) {
+  busySender = fn;
+}
+
+/** I am still using my finished turn: do not end it yet. */
+export function sendSgBusy() {
+  busySender?.();
+}
+
 /** Send the pose of both dice in my hand (SG_DICE_POSE_SIZE floats). */
 export function sendSgDicePose(p: number[]) {
   poseSender?.(p);

@@ -247,7 +247,7 @@ export function TurnPanel({ ctx, dice, rolling, turnLeft, onOpenAssets, onRoll, 
               <div className="[flex-basis:100%] flex items-center gap-[12px] p-[10px_12px] rounded-[12px] [background:rgba(200,_85,_61,_0.14)] [border:1px_solid_rgba(240,_122,_106,_0.3)]" role="alert">
                 <span className="[font-family:var(--font-display)] text-[22px] font-[700] [color:#ffb4a8] whitespace-nowrap">{money(debt.amount)}</span>
                 <span className="text-[12.5px] text-muted">
-                  Schulden · du hast {money(cur.cash)}. Verkaufe Gebäude, nimm Hypotheken auf oder handle.
+                  Schulden · du hast {money(cur.cash)}. Verkaufe Gebäude oder nimm Hypotheken auf.
                 </span>
               </div>
               <Btn primary disabled={busy || !canPayDebt} onClick={() => press({ type: 'payDebt' })}>

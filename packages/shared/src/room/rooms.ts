@@ -70,6 +70,7 @@ const ROOM_ACTIONS = new Set([
   'sgMap',
   'sgAction',
   'sgDicePose',
+  'sgBusy',
   'fbAction',
   'fbMode',
   'hpAction',
@@ -80,7 +81,7 @@ const ROOM_ACTIONS = new Set([
 ]);
 
 /** what a player can do to the game itself: ignored while others are still loading */
-const GAME_ACTIONS = new Set(['roll', 'move', 'dicePose', 'sgAction', 'sgDicePose', 'fbAction', 'hpAction', 'pnAction', 'orAction']);
+const GAME_ACTIONS = new Set(['roll', 'move', 'dicePose', 'sgAction', 'sgDicePose', 'sgBusy', 'fbAction', 'hpAction', 'pnAction', 'orAction']);
 
 /** the wait for slow tables at the start of a match (`timer` is set while it lasts) */
 interface Gate {

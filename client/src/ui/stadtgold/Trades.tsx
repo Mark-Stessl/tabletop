@@ -28,7 +28,8 @@ function interestOf(game: stadtgold.State, board: stadtgold.Board, i: number): n
   return Math.ceil((sp.mortgage * game.settings.official.mortgageInterestPercent) / 100);
 }
 
-export function tradingClosed(game: stadtgold.State): string | null {
+export function tradingClosed(game: stadtgold.State, ...parties: (string | null | undefined)[]): string | null {
+  if (game.debt && parties.includes(game.debt.debtor)) return 'Mit jemandem, der Schulden hat, wird nicht gehandelt.';
   if (game.phase === 'auction') return 'Während einer Versteigerung wird nicht gehandelt.';
   if (game.phase === 'gameOver') return 'Das Spiel ist vorbei.';
   return null;
@@ -48,7 +49,7 @@ export function TradeEditor({ ctx, initial, onClose }: { ctx: SgCtx; initial: Tr
   const counterOf = initial?.counterOf;
 
   const problems: string[] = [];
-  const closed = tradingClosed(game);
+  const closed = tradingClosed(game, myId, to);
   if (closed) problems.push(closed);
   if (give.cash > me.cash) problems.push(`Du hast nur ${money(me.cash)} Bargeld.`);
   if (them && get.cash > them.cash) problems.push(`${them.name} hat nur ${money(them.cash)} Bargeld.`);
@@ -226,14 +227,65 @@ function SideEditor({
 }
 
 // ---------------------------------------------------------------------------------------------
+// an offer for me: a gold card at the top that stays until I look at it or push it away
+
+export function TradeAlert({ ctx, trade, more, onOpen, onLater }: { ctx: SgCtx; trade: stadtgold.Trade; more: number; onOpen: () => void; onLater: () => void }) {
+  const { game, seats } = ctx;
+  const from = game.players.find((p) => p.id === trade.from);
+  return (
+    <motion.aside
+      role="alert"
+      className="pointer-events-auto absolute left-1/2 top-[calc(var(--safe-t)_+_74px)] z-[45] w-[min(470px,_calc(100%_-_24px))] rounded-[20px] border-2 border-solid border-[#e0ae3a] [background:linear-gradient(180deg,_#22345a,_#111a2e)] p-[14px] text-[#fff8ec] shadow-[0_0_0_5px_#111a2e,_0_0_0_6px_rgba(247,217,138,0.4),_0_22px_46px_-12px_rgba(0,0,0,0.75)]"
+      initial={{ opacity: 0, x: '-50%', y: -28, scale: 0.94 }}
+      animate={{ opacity: 1, x: '-50%', y: 0, scale: 1 }}
+      exit={{ opacity: 0, x: '-50%', y: -16, scale: 0.97, transition: { duration: 0.18 } }}
+      transition={{ type: 'spring', stiffness: 320, damping: 24 }}
+    >
+      {/* a gold ring that breathes a few times, so the card is noticed from the corner of the eye */}
+      <motion.i
+        className="pointer-events-none absolute -inset-[7px] rounded-[25px] border-2 border-solid border-[#f7d98a] motion-reduce:hidden"
+        aria-hidden
+        initial={{ opacity: 0 }}
+        animate={{ opacity: [0, 0.9, 0], scale: [1, 1.035, 1.06] }}
+        transition={{ duration: 1.4, repeat: 3 }}
+      />
+      <div className="flex items-center gap-[12px]">
+        <span className="grid size-[52px] flex-none place-items-center rounded-full shadow-[0_0_0_2px_#e0ae3a]" style={{ background: from?.color ?? '#888' }}>
+          <TokenIcon token={seats.find((x) => x.id === trade.from)?.token ?? null} color={from?.color ?? '#888'} size={40} />
+        </span>
+        <span className="flex min-w-0 flex-1 flex-col leading-tight">
+          <span className="text-[11px] font-bold uppercase tracking-[0.2em] text-[#f7d98a]">Handelsangebot{more > 0 ? ` · +${more}` : ''}</span>
+          <strong className="truncate text-[20px] [font-family:var(--font-display)]">{playerName(game, seats, trade.from)} will handeln</strong>
+        </span>
+      </div>
+      <div className="mt-[10px] grid grid-cols-2 gap-[8px]">
+        <div className="rounded-[12px] bg-[rgba(98,180,116,0.14)] p-[8px_10px]">
+          <SideView ctx={ctx} label="Du bekommst" side={trade.give} />
+        </div>
+        <div className="rounded-[12px] bg-[rgba(240,122,106,0.14)] p-[8px_10px]">
+          <SideView ctx={ctx} label="Du gibst" side={trade.get} />
+        </div>
+      </div>
+      <div className="mt-[12px] flex items-center justify-end gap-[8px]">
+        <button type="button" className="btn btn--ghost btn--sm" onClick={onLater}>
+          Später
+        </button>
+        <button type="button" className="btn btn--primary sg-btn-gold" onClick={onOpen}>
+          Angebot ansehen
+        </button>
+      </div>
+    </motion.aside>
+  );
+}
+
+// ---------------------------------------------------------------------------------------------
 // open offers
 
 export function TradeList({ ctx, onNew, onCounter }: { ctx: SgCtx; onNew: () => void; onCounter: (d: TradeDraft) => void }) {
   const { game, myId } = ctx;
   const incoming = game.trades.filter((t) => t.to === myId);
   const outgoing = game.trades.filter((t) => t.from === myId);
-  const others = game.trades.filter((t) => t.from !== myId && t.to !== myId);
-  const closed = tradingClosed(game);
+  const closed = tradingClosed(game, myId);
   const canTrade = !!ctx.me && !ctx.me.eliminated;
 
   return (
@@ -253,11 +305,7 @@ export function TradeList({ ctx, onNew, onCounter }: { ctx: SgCtx; onNew: () => 
       {outgoing.map((t) => (
         <TradeItem key={t.id} ctx={ctx} trade={t} mode="outgoing" onCounter={onCounter} />
       ))}
-      {others.length > 0 && <h3 className="sg-sub">Zwischen anderen</h3>}
-      {others.map((t) => (
-        <TradeItem key={t.id} ctx={ctx} trade={t} mode="watch" onCounter={onCounter} />
-      ))}
-      {game.trades.length === 0 && <p className="muted small sg-empty">Gerade keine offenen Angebote.</p>}
+      {incoming.length + outgoing.length === 0 && <p className="muted small sg-empty">Gerade keine offenen Angebote.</p>}
     </div>
   );
 }
@@ -270,7 +318,7 @@ function TradeItem({
 }: {
   ctx: SgCtx;
   trade: stadtgold.Trade;
-  mode: 'incoming' | 'outgoing' | 'watch';
+  mode: 'incoming' | 'outgoing';
   onCounter: (d: TradeDraft) => void;
 }) {
   const { game, board, legal, busy, act, seats } = ctx;
@@ -306,21 +354,21 @@ function TradeItem({
           <TokenIcon token={seats.find((x) => x.id === trade.from)?.token ?? null} color={from?.color ?? '#888'} size={30} />
         </span>
         <span className="sg-offer__title flex flex-col min-w-[0] [line-height:1.25]">
-          <span className="[font:700_10px/1.4_system-ui,_sans-serif] [letter-spacing:0.22em] uppercase [color:var(--gold-hi)]">{mode === 'incoming' ? 'Neues Angebot' : mode === 'outgoing' ? 'Dein Angebot' : 'Handel'}</span>
-          {mode === 'incoming' ? `${fromName} bietet dir an` : mode === 'outgoing' ? `An ${toName}` : `${fromName} → ${toName}`}
+          <span className="[font:700_10px/1.4_system-ui,_sans-serif] [letter-spacing:0.22em] uppercase [color:var(--gold-hi)]">{mode === 'incoming' ? 'Neues Angebot' : 'Dein Angebot'}</span>
+          {mode === 'incoming' ? `${fromName} bietet dir an` : `An ${toName}`}
         </span>
         <span className="grid [place-items:center] w-[40px] h-[40px] rounded-[50%] [background:radial-gradient(circle_at_35%_30%,_color-mix(in_oklab,_var(--pc)_70%,_#fff),_var(--pc))] [box-shadow:0_0_0_2px_var(--gold),_0_0_0_4px_#121e38,_0_4px_10px_rgba(0,_0,_0,_0.5)]" style={pcs(to?.color ?? '#888')}>
           <TokenIcon token={seats.find((x) => x.id === trade.to)?.token ?? null} color={to?.color ?? '#888'} size={30} />
         </span>
       </header>
       <div className="sg-offer__cols grid [grid-template-columns:1fr_1fr] gap-[10px] max-[640px]:[grid-template-columns:1fr]">
-        <SideView ctx={ctx} label={mode === 'incoming' ? 'Du bekommst' : mode === 'outgoing' ? 'Du gibst' : `${fromName} gibt`} side={trade.give} />
+        <SideView ctx={ctx} label={mode === 'incoming' ? 'Du bekommst' : 'Du gibst'} side={trade.give} />
         <span className="[align-self:center] grid [place-items:center] w-[34px] h-[34px] rounded-[50%] [color:#3a2600] [background:radial-gradient(circle_at_35%_30%,_#fff1b0,_#e0ae3a_70%)] [box-shadow:0_0_0_2px_#9a6a00,_0_3px_8px_rgba(0,_0,_0,_0.45)] max-[520px]:[justify-self:center] max-[520px]:[transform:rotate(90deg)]" aria-hidden>
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
             <path d="M4 8h14l-4-4M20 16H6l4 4" />
           </svg>
         </span>
-        <SideView ctx={ctx} label={mode === 'incoming' ? 'Du gibst' : mode === 'outgoing' ? 'Du bekommst' : `${toName} gibt`} side={trade.get} />
+        <SideView ctx={ctx} label={mode === 'incoming' ? 'Du gibst' : 'Du bekommst'} side={trade.get} />
       </div>
 
       {mode === 'incoming' && mortgagedIn.length > 0 && (
@@ -353,13 +401,13 @@ function TradeItem({
           >
             Annehmen
           </button>
-          <button type="button" className="btn btn--secondary btn--sm" disabled={busy || !!tradingClosed(game)} onClick={() => onCounter({ to: trade.from, give: trade.get, get: trade.give, counterOf: trade.id })}>
+          <button type="button" className="btn btn--secondary btn--sm" disabled={busy || !!tradingClosed(game, trade.from, trade.to)} onClick={() => onCounter({ to: trade.from, give: trade.get, get: trade.give, counterOf: trade.id })}>
             Gegenangebot
           </button>
           <button type="button" className="btn btn--ghost btn--sm" disabled={busy || !decline} onClick={() => press({ type: 'declineTrade', tradeId: trade.id })}>
             Ablehnen
           </button>
-          {!accept && !tradingClosed(game) && <p className="small text-danger">So kannst du gerade nicht annehmen (Bargeld oder Zinsen reichen nicht).</p>}
+          {!accept && <p className="small text-danger">{tradingClosed(game, trade.from, trade.to) ?? 'So kannst du gerade nicht annehmen (Bargeld oder Zinsen reichen nicht).'}</p>}
         </div>
       )}
       {mode === 'outgoing' && (

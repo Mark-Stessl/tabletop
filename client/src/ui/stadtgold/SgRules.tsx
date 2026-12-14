@@ -163,7 +163,7 @@ export function SgRules({ game, board, onClose }: Props) {
           <li>
             Jeder hat einen <b>eigenen Vorrat</b> von {o.houseSupply} Häusern und {o.hotelSupply} Hotels. Ein Hotel gibt seine 4 Häuser in deinen Vorrat zurück.
           </li>
-          <li>Verkaufte Gebäude bringen den halben Baupreis zurück.</li>
+          <li>Verkauft werden Gebäude nur, wenn du Schulden nicht bar zahlen kannst. Sie bringen den halben Baupreis zurück.</li>
         </ul>
       ),
     },
@@ -186,7 +186,7 @@ export function SgRules({ game, board, onClose }: Props) {
       title: 'Handel',
       body: (
         <ul>
-          <li>Unter „Handel“ bietest du jederzeit Grundstücke, Taler und Freikarten an – außer während einer Versteigerung. Der andere nimmt an, lehnt ab oder macht ein Gegenangebot.</li>
+          <li>Unter „Handel“ bietest du jederzeit Grundstücke, Taler und Freikarten an – außer während einer Versteigerung und nie mit jemandem, der gerade Schulden hat. Der andere nimmt an, lehnt ab oder macht ein Gegenangebot.</li>
           <li>Straßen einer Farbgruppe mit Gebäuden lassen sich erst handeln, wenn die Gebäude verkauft sind.</li>
           <li>
             Wer ein belastetes Grundstück bekommt, zahlt sofort {o.mortgageInterestPercent} % Zinsen und darf die Hypothek gleich mit auslösen.
@@ -200,7 +200,7 @@ export function SgRules({ game, board, onClose }: Props) {
       title: 'Versteigern',
       body: (
         <ul>
-          <li>In deinem Zug kannst du ein eigenes Grundstück versteigern – wenn es nicht belastet ist und in seiner Farbgruppe keine Gebäude stehen.</li>
+          <li>In deinem Zug kannst du ein eigenes Grundstück versteigern – wenn es nicht belastet ist und in seiner Farbgruppe keine Gebäude stehen. Mit Schulden geht das nicht.</li>
           <li>
             Alle anderen bieten, du selbst bietest nicht mit.
             {h.auctionSeconds > 0 && ` Jede Bietrunde läuft ${h.auctionSeconds} Sekunden, jedes Gebot startet die Uhr neu.`} Wer nicht mehr überbieten kann oder will, steigt aus.
@@ -232,7 +232,7 @@ export function SgRules({ game, board, onClose }: Props) {
       title: 'Bankrott und Spielende',
       body: (
         <ul>
-          <li>Kannst du nicht zahlen, beschaffst du erst Geld: Gebäude verkaufen, Hypotheken aufnehmen, handeln oder versteigern. Dann zahlst du die Schuld.</li>
+          <li>Kannst du nicht zahlen, beschaffst du erst Geld: Gebäude verkaufen und Hypotheken aufnehmen. Handeln und Versteigern sind dann gesperrt. Danach zahlst du die Schuld.</li>
           <li>
             Geht das nicht, bist du <b>bankrott</b>. Schuldest du einem Spieler, bekommt er dein Geld, deine Grundstücke (Hypotheken bleiben, er zahlt die Zinsen) und Freikarten; deine Gebäude kauft die Bank zum halben Preis. Schuldest du der Bank, geht alles an die Bank zurück.
           </li>
