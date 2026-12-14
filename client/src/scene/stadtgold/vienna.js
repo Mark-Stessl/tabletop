@@ -34,7 +34,7 @@ export function makeVienna(spaces, lang = 'de') {
         parts.push(b);
     }
     function box(x, y, z, w, h, d, c, o = true, a = 0, b = 0) { add(new T.BoxGeometry(w, h, d), x, y, z, c, o, a, 0, b); }
-    function cyl(x, y, z, t, u, h, c, n = 12, b = 0) { add(new T.CylinderGeometry(t, u, h, n), x, y, z, c, true, 0, b); }
+    function cyl(x, y, z, t, u, h, c, n = 12, bx = 0, bz = 0) { add(new T.CylinderGeometry(t, u, h, n), x, y, z, c, true, 0, bx, bz); }
     function ball(x, y, z, w, h, d, c, n = 0) { add(new T.IcosahedronGeometry(1, n).scale(w, h, d), x, y, z, c, false); }
     function sign(s, x, y, z, w, h, col = '#153148', fg = '#fff8dc', flat = false) {
         const can = document.createElement('canvas');

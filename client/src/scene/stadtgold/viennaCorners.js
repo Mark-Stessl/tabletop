@@ -144,17 +144,28 @@ export function buildCorners({ begin, finish, box, cyl, ball, hip, tree, lamp, b
         box(mid, .006, (front + far) / 2, right - turn, .035, front - far, 0x516273, false);
         for (let i = 0; i < 4; i++)
             box(mid, .026, far + .34 + i * .665, 1.19, .009, .633, i % 2 ? 0x647888 : 0x718594, false);
+        // Bar, collars and plates share one transverse axis above the head pad.
+        const barY = .54, barZ = .058;
+        function barPart(offset, radius, length, color) {
+            cyl(mid + offset, barY, barZ, radius, radius, length, color, 16, 0, Math.PI / 2);
+        }
+        barPart(0, .027, 1.174, 0xdce5ea);
         for (const side of [-1, 1]) {
             const x = mid + side * .399;
             box(x, .683, -1.594, .056, 1.309, .056, ink);
             box(x, .064, -1.594, .113, .067, .628, stone);
-            box(x, .215, .091, .059, .364, .067, ink);
-            box(x, .083, .091, .103, .091, .467, ink);
-            for (const d of [.429, .498])
-                cyl(mid + side * d, .41, .091, .157, .157, .061, ink, 14, Math.PI / 2);
+            const post = mid + side * .319;
+            box(post, .083, barZ, .103, .091, .467, ink);
+            box(post, .284, barZ, .059, .412, .067, stone);
+            box(post, barY - .05, barZ, .082, .046, .14, ink);
+            for (const lip of [-1, 1])
+                box(post, barY - .012, barZ + lip * .058, .082, .076, .024, ink);
+            barPart(side * .39, .061, .044, brass);
+            barPart(side * .446, .157, .068, ink);
+            barPart(side * .509, .132, .058, 0x374756);
+            barPart(side * .55, .058, .024, brass);
         }
         box(mid, 1.343, -1.594, .902, .052, .06, brass);
-        cyl(mid, .41, .091, .031, .031, 1.15, cream, 8, Math.PI / 2);
         box(mid, .165, -.304, .32, .102, .888, 0x9d4937);
         for (const z of [-.61, -.015]) box(mid, .088, z, .189, .119, .087, ink);
         const x = -1.368, z = -1.402;
