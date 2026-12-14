@@ -1,5 +1,8 @@
 # Patch notes
 
+- `v1.53.14` · 2026-12-14 · Stadtgold: **Fix** · Das Geld auf dem Tisch ändert sich erst, wenn die Figur angekommen ist
+
+
 - `v1.53.13` · 2026-12-14 · Alle: **Neu** · Profilseite mit Avatar, Lieblingsfarbe und eigenem Namen (nach der Anmeldung über „Profil“)
 
 

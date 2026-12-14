@@ -16,6 +16,8 @@ export interface SgSceneProps {
   eventsSeq: number;
   /** local player id (camera sits on that player's side), null = spectator */
   myId: string | null;
+  /** money shown on the table while the events that moved it are still being acted out */
+  heldCash?: Record<string, number> | null;
   lang: SgLang;
   /** 'slow' | 'normal' | 'fast' from settings */
   animationSpeed: stadtgold.Settings['animationSpeed'];
