@@ -38,3 +38,4 @@ Finished work, what we learned and which mistakes we fixed: [DONE.md](DONE.md). 
 - [ ] 3D chess
 - [ ] Exploding Kittens
 - [ ] Risiko
+- [ ] Malefiz
