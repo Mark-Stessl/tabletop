@@ -1,5 +1,8 @@
 # Patch notes
 
+- `v1.53.27` · 2026-12-14 · Farbblitz: **Überarbeitung** · Der Hinweis zur gezogenen Karte steht jetzt im „Behalten“-Knopf und verdeckt nichts mehr
+
+
 - `v1.53.26` · 2026-12-14 · Farbblitz: **Überarbeitung** · Die Namensschilder sind etwas kleiner
 
 
