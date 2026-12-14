@@ -894,10 +894,12 @@ export function SgGame({ room, sg, sgError, myId, isHost, hostTab, onAction, onA
               id="sg-dock"
               className="sg-dock glass"
               aria-label={DOCK_TITLE[dock]}
-              initial={{ opacity: 0, x: 16, y: 0 }}
-              animate={{ opacity: 1, x: 0, y: 0 }}
-              exit={{ opacity: 0, x: 12, transition: { duration: 0.15 } }}
-              transition={{ duration: 0.22, ease: EASE_OUT }}
+              // unfolds downwards out of its tab and folds back into it
+              style={{ transformOrigin: `${{ trade: '30%', view: '62%', history: '92%', assets: '62%' }[dock]} top` }}
+              initial={{ opacity: 0, y: -10, scale: 0.96, clipPath: 'inset(0% 0% 100% 0% round 16px)' }}
+              animate={{ opacity: 1, y: 0, scale: 1, clipPath: 'inset(0% 0% 0% 0% round 16px)', transitionEnd: { clipPath: 'none' } }}
+              exit={{ opacity: 0, y: -8, scale: 0.97, clipPath: 'inset(0% 0% 100% 0% round 16px)', transition: { duration: 0.24, ease: EASE_OUT } }}
+              transition={{ duration: 0.38, ease: EASE_OUT }}
             >
               <header className="sg-dock__head flex items-center justify-between gap-[8px] p-[14px_14px_8px_18px]">
                 <h2 className="[font-family:var(--font-display)] text-[19px] font-[600] [line-height:1.2] m-[0]">{DOCK_TITLE[dock]}</h2>
@@ -935,6 +937,7 @@ export function SgGame({ room, sg, sgError, myId, isHost, hostTab, onAction, onA
             canRoll={canRoll}
             // nothing about the landing space (buying, debts) before my drawn card has been opened and shown
             settled={!animating && !cardReveal.waiting && cardHold.current === 0 && !card}
+            drawing={cardReveal.waiting && !animating}
           />
         </div>
       </div>

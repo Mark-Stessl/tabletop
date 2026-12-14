@@ -26,6 +26,9 @@ const card = (name: string, file: string, x: number, y: number, size: number): E
   photo: true,
 });
 
+/** the chonky polar bear gets a portrait of its own instead of the game's small icon */
+const BIG_BEAR = '<circle cx="32" cy="32" r="30" fill="#bfe0ee"/><path d="M5 45 Q18 38 32 43 Q48 49 59 43 Q53 62 32 62 Q11 62 5 45Z" fill="#e6f4fa"/><ellipse cx="32" cy="42" rx="25" ry="18" fill="#fdfdfb" stroke="#8ea6b4" stroke-width="1.6"/><circle cx="19" cy="15" r="6" fill="#fdfdfb" stroke="#8ea6b4" stroke-width="1.6"/><circle cx="19" cy="15.5" r="2.6" fill="#f2bfc4"/><circle cx="45" cy="15" r="6" fill="#fdfdfb" stroke="#8ea6b4" stroke-width="1.6"/><circle cx="45" cy="15.5" r="2.6" fill="#f2bfc4"/><ellipse cx="32" cy="27" rx="18" ry="16" fill="#fdfdfb" stroke="#8ea6b4" stroke-width="1.6"/><ellipse cx="32" cy="33" rx="8" ry="6" fill="#f1f3f1"/><circle cx="24.500" cy="25" r="2.700" fill="#20222a"/><circle cx="39.500" cy="25" r="2.700" fill="#20222a"/><circle cx="25.400" cy="24" r=".9" fill="#fff"/><circle cx="40.400" cy="24" r=".9" fill="#fff"/><ellipse cx="32" cy="30.800" rx="3" ry="2.200" fill="#20222a"/><path d="M28.500 35 Q30.200 37 32 35 Q33.800 37 35.500 35" fill="none" stroke="#20222a" stroke-width="1.400" stroke-linecap="round"/><circle cx="20.500" cy="32" r="2.600" fill="#f7c3c9" opacity=".7"/><circle cx="43.500" cy="32" r="2.600" fill="#f7c3c9" opacity=".7"/><ellipse cx="20" cy="56" rx="7" ry="4.500" fill="#fdfdfb" stroke="#8ea6b4" stroke-width="1.500"/><ellipse cx="44" cy="56" rx="7" ry="4.500" fill="#fdfdfb" stroke="#8ea6b4" stroke-width="1.500"/>';
+
 const SETS: { id: string; name: string; short: string; list: Entry[] }[] = [
   {
     id: 'tiere',
@@ -56,7 +59,7 @@ const SETS: { id: string; name: string; short: string; list: Entry[] }[] = [
     name: 'Stadtgold',
     short: 'Stadtgold',
     // the game's own portraits, every character
-    list: SG_TOKENS.map((t) => ({ name: TOKEN_NAME[t], node: GLYPH[t], viewBox: '0 0 24 24' })),
+    list: SG_TOKENS.map((t): Entry => (t === 'bigBear' ? [TOKEN_NAME[t], BIG_BEAR] : { name: TOKEN_NAME[t], node: GLYPH[t], viewBox: '0 0 24 24' })),
   },
   {
     id: 'farbblitz',
@@ -125,7 +128,8 @@ export interface AvatarItem {
 }
 
 export const AVATARS: AvatarItem[] = SETS.flatMap((s) => s.list.map((e, n) => ({ set: s.id, e, n }))).map(({ set, e, n }, index) => {
-  const [rarity, price] = set === 'tiere' ? (['frei', 0] as const) : TIERS[n % TIERS.length]!;
+  const top = Array.isArray(e) && e[1] === BIG_BEAR;
+  const [rarity, price] = set === 'tiere' ? (['frei', 0] as const) : TIERS[top ? TIERS.length - 1 : n % TIERS.length]!;
   const look = Array.isArray(e) ? { name: e[0], art: <g dangerouslySetInnerHTML={{ __html: e[1] }} />, viewBox: '0 0 64 64', photo: false } : { name: e.name, art: e.node, viewBox: e.viewBox, photo: !!e.photo };
   return { ...look, set, index, rarity, price };
 });
