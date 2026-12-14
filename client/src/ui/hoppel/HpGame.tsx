@@ -2,6 +2,7 @@
 // the players' rabbits, game over). Draw / move carry game.seq; while one is in flight, or while the
 // table still shows what just happened, the controls wait.
 
+import { CoinLine } from '../MatchCoins';
 import { useHolding } from '../../net/loading';
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
@@ -417,6 +418,7 @@ export function HpGame({ room, hp, error, myId, isHost, hostTab, onAction, onAga
                   </motion.li>
                 ))}
               </ol>
+              <CoinLine className="[color:#4a2611]" />
               <div className="flex justify-center items-center gap-[10px] flex-wrap">
                 {isHost ? (
                   <button className="hp-pill hp-pill--go" onClick={onAgain}>
@@ -536,31 +538,31 @@ function RabbitPicker({ card, rabbits, choices, color, onPick }: { card: hoppel.
   const pct = (pos: number) => `${(Math.min(pos, hoppel.TOP) / hoppel.TOP) * 100}%`;
   return (
     <motion.section
-      className="hp-pick absolute z-[41] [right:calc(var(--safe-r)_+_14px)] top-[50%] [translate:0_-50%] w-[340px] max-h-[calc(100dvh_-_140px)] overflow-auto p-[14px] rounded-[28px] [border:3px_solid_var(--hp-bark)] [background:var(--hp-grain),_linear-gradient(180deg,_#fce8c3,_#f0c98a)] [color:#4a2611] [box-shadow:inset_0_0_0_2px_rgba(255,_245,_225,_0.6),_0_5px_0_var(--hp-bark-2),_0_22px_36px_-18px_rgba(40,_20,_5,_0.85)] max-[640px]:top-[auto] max-[640px]:[translate:0_0] max-[640px]:[right:calc(var(--safe-r)_+_10px)] max-[640px]:[left:calc(var(--safe-l)_+_10px)] max-[640px]:[bottom:calc(var(--safe-b)_+_10px)] max-[640px]:w-[auto] max-[640px]:max-h-[46dvh]"
+      className="hp-pick absolute z-[41] left-[50%] [bottom:calc(var(--safe-b)_+_12px)] [translate:-50%_0] w-max max-w-[calc(100vw_-_20px)] max-h-[46dvh] overflow-auto p-[10px_12px_14px] rounded-[26px] [border:3px_solid_var(--hp-bark)] [background:var(--hp-grain),_linear-gradient(180deg,_#fce8c3,_#f0c98a)] [color:#4a2611] [box-shadow:inset_0_0_0_2px_rgba(255,_245,_225,_0.6),_0_5px_0_var(--hp-bark-2),_0_22px_36px_-18px_rgba(40,_20,_5,_0.85)]"
       aria-label="Hase wählen"
-      initial={{ opacity: 0, x: 40 }}
-      animate={{ opacity: 1, x: 0 }}
-      exit={{ opacity: 0, x: 40, transition: { duration: 0.18, ease: EASE_OUT } }}
+      initial={{ opacity: 0, y: 40 }}
+      animate={{ opacity: 1, y: 0 }}
+      exit={{ opacity: 0, y: 30, transition: { duration: 0.18, ease: EASE_OUT } }}
       transition={{ type: 'spring', duration: 0.5, bounce: 0.25 }}
     >
-      <header className="flex items-center gap-[12px] m-[0_0_12px]">
-        <motion.img src={cardUrl(card)} alt={cardText(card)} className="w-[62px] rounded-[7px] [border:2px_solid_#fffaf1] [box-shadow:0_3px_0_var(--hp-bark-2)]" initial={{ rotate: -14, scale: 0.8 }} animate={{ rotate: -5, scale: 1 }} transition={SPRING} />
+      <header className="flex items-center justify-center gap-[10px] m-[0_0_10px]">
+        <motion.img src={cardUrl(card)} alt={cardText(card)} className="w-[34px] rounded-[5px] [border:2px_solid_#fffaf1] [box-shadow:0_3px_0_var(--hp-bark-2)]" initial={{ rotate: -14, scale: 0.8 }} animate={{ rotate: -5, scale: 1 }} transition={SPRING} />
         <span className="grid">
           <span className="[font:800_12px/1.3_system-ui,_sans-serif] [letter-spacing:0.14em] uppercase [color:#9a4f24]">{cardText(card)}</span>
           <b className="[font:900_21px/1.2_system-ui,_sans-serif]">Wer hüpft?</b>
         </span>
       </header>
-      <div className="grid gap-[9px]">
+      <div className="flex flex-wrap justify-center gap-[9px]">
         {rows.map((row, i) => (
           <motion.button
             key={row.r}
             type="button"
-            className="group grid [grid-template-columns:auto_1fr_auto] items-center gap-[12px] w-full p-[10px_12px] text-left cursor-pointer rounded-[18px] [border:2px_solid_var(--hp-bark)] [background:#fff8e8] [color:#4a2611] [box-shadow:0_4px_0_var(--hp-bark-2)] data-[danger]:[border-color:#c2412f] data-[danger]:[background:#ffe4d8] data-[danger]:[box-shadow:0_4px_0_#8f2f22]"
+            className="group grid [grid-template-columns:auto_1fr_auto] items-center gap-[10px] w-[232px] max-[520px]:w-full p-[9px_11px] text-left cursor-pointer rounded-[18px] [border:2px_solid_var(--hp-bark)] [background:#fff8e8] [color:#4a2611] [box-shadow:0_4px_0_var(--hp-bark-2)] data-[danger]:[border-color:#c2412f] data-[danger]:[background:#ffe4d8] data-[danger]:[box-shadow:0_4px_0_#8f2f22]"
             data-danger={row.danger || undefined}
             onClick={() => onPick(row.r)}
-            initial={{ opacity: 0, x: 24 }}
-            animate={{ opacity: 1, x: 0, transition: { delay: 0.08 + i * 0.06 } }}
-            whileHover={{ x: -6 }}
+            initial={{ opacity: 0, y: 18 }}
+            animate={{ opacity: 1, y: 0, transition: { delay: 0.08 + i * 0.06 } }}
+            whileHover={{ y: -4 }}
             whileTap={{ scale: 0.96 }}
           >
             <span className="relative grid [place-items:center] size-[46px] rounded-[50%] [color:#fff] [box-shadow:inset_0_-3px_0_rgba(0,_0,_0,_0.18)] [transition:translate_200ms_cubic-bezier(0.23,_1,_0.32,_1)] group-hover:[translate:0_-3px]" style={{ background: color }}>

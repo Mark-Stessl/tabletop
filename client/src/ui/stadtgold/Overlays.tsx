@@ -1,3 +1,4 @@
+import { CoinLine } from '../MatchCoins';
 import { FbConfetti } from '../farbblitz/FbConfetti';
 // Drawn-card overlay, turn history and the game-over ranking.
 
@@ -187,6 +188,7 @@ export function SgGameOver({
             );
           })}
         </ol>
+        <CoinLine />
         <div className="w-full flex flex-col gap-[6px] mt-[14px]">
           {isHost && (
             <button className="btn btn--primary btn--lg sg-btn-gold" onClick={onAgain}>
