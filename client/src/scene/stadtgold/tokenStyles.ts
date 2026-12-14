@@ -49,6 +49,7 @@ const P = (
 /** Emblems: all within ~0.26 above the pawn, facing local +z. Unit shapes have radius / half-size 1. */
 export const EMBLEMS: Record<SgToken, EmblemPart[]> = {
   traveler: [P('sphere', '#f1c9a5', [0, 0.1, 0], 0.1), P('cyl', '#5b3a29', [0, 0.18, 0], [0.065, 0.045, 0.065]), P('cyl', '#5b3a29', [0, 0.14, 0], [0.13, 0.008, 0.13])],
+  bigBear: [P('sphere', '#f4f4f0', [0, 0.11, -0.02], 0.13), P('sphere', '#f4f4f0', [0, 0.13, 0.09], 0.07), P('sphere', '#f4f4f0', [-0.055, 0.195, 0.09], 0.025), P('sphere', '#f4f4f0', [0.055, 0.195, 0.09], 0.025), P('sphere', '#222', [0, 0.12, 0.16], 0.018)],
   polarBear: [P('sphere', '#f4f4f0', [0, 0.11, 0], 0.11), P('sphere', '#f4f4f0', [-0.075, 0.2, 0], 0.035), P('sphere', '#f4f4f0', [0.075, 0.2, 0], 0.035), P('sphere', '#222', [0, 0.1, 0.105], 0.02)],
   robot: [P('box', '#b8c2cc', [0, 0.1, 0], [0.09, 0.08, 0.08], undefined, true), P('cyl', '#7d8790', [0, 0.21, 0], [0.008, 0.04, 0.008], undefined, true), P('sphere', '#e74c3c', [0, 0.255, 0], 0.022), P('box', '#4fd1ff', [0, 0.11, 0.081], [0.06, 0.018, 0.004])],
   snake: [P('torus', '#4caf50', [0, 0.04, 0], [0.085, 0.085, 0.085], [Math.PI / 2, 0, 0]), P('torus', '#43a047', [0, 0.1, 0], [0.06, 0.06, 0.06], [Math.PI / 2, 0, 0]), P('sphere', '#66bb6a', [0, 0.17, 0.02], [0.045, 0.04, 0.06])],
