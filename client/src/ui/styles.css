@@ -2685,14 +2685,15 @@
   font-weight: 700;
 }
 .fb-game .fb-plate__count {
-  min-width: 20px;
-  padding: 0 6px;
-  border-radius: 6px;
-  background: linear-gradient(180deg, #ffe066, #ffb800);
-  box-shadow: 0 2px 0 #9a6a00;
-  color: #1b1d2e;
-  text-align: center;
+  min-width: 0;
+  padding: 0;
+  background: none;
+  color: #ffd23a;
+  font-size: 16px;
   font-weight: 900;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  text-shadow: 0 2px 0 rgba(0, 0, 0, 0.55);
 }
 .fb-game .fb-plate[data-current] {
   border-color: #ffd23a;
@@ -2713,8 +2714,7 @@
   box-shadow: 0 4px 0 #2a0a06, 0 0 24px -2px #ff3b2f;
 }
 .fb-game[data-mode='gnadenlos'] .fb-plate[data-danger] .fb-plate__count {
-  background: #ff3b2f;
-  color: #fff;
+  color: #ff6b5e;
 }
 
 /* ---------- Mensch ärgere dich nicht HUD: the board look of its lobby ---------- */
