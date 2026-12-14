@@ -1,33 +1,56 @@
 import { useState } from 'react';
+import { AnimatePresence, motion } from 'motion/react';
 import { PrintedGuest } from './Details';
 import { Art } from './Actions';
 import { pecunia as P } from '@tabletop/shared';
-const chapters = ['Schnellstart', 'Aufbau', 'Dein Zug', 'Sitzordnung', 'Aktionen', 'Spielende'];
-const nums = ['I', 'II', 'III', 'IV', 'V', 'VI'];
-export function Rules() {
-  const [page, go] = useState(0);
+import { BTN, CHISEL, LABEL } from './marble';
+export const chapters = ['Schnellstart', 'Aufbau', 'Dein Zug', 'Sitzordnung', 'Aktionen', 'Spielende', 'Steuerung', 'Kartenliste'];
+const nums = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII'];
+export function Rules({ start = 0 }: { start?: number }) {
+  const [[page, dir], set] = useState([start, 1]);
+  const go = (next: number) => set([next, next > page ? 1 : -1]);
   return (
-    <section className="pn-codex">
-      <header>
-        <small>PECUNIA NON OLET</small>
-        <h2>Regelbuch</h2>
+    <section className="flex min-h-0 flex-1 flex-col gap-[12px]">
+      <header className="text-center">
+        <small className={LABEL}>Pecunia non olet</small>
+        <h2 className={`![margin:4px_0_0] !text-[26px] ${CHISEL}`}>Regelbuch</h2>
       </header>
-      <nav aria-label="Kapitel">
+      <nav aria-label="Kapitel" className="flex flex-none flex-wrap justify-center gap-[8px] p-[2px_2px_12px] [border-bottom:1px_solid_#c99a63]">
         {chapters.map((name, i) => (
           <button
             key={name}
             aria-current={page === i ? 'page' : undefined}
+            className="flex flex-none items-center gap-[6px] rounded-[999px] px-[18px] py-[11px] max-[560px]:px-[12px] max-[560px]:py-[9px] [border:1px_solid_#c99a63] [background:#fbeccb] ![color:#6e2a14] ![font:700_15px/1_var(--font-sans)] max-[560px]:![font-size:13px] whitespace-nowrap cursor-pointer [transition:background_0.15s_ease] hover:[background:#f0d6a4] relative isolate [transition:color_0.3s_ease,translate_0.2s_ease] hover:[translate:0_-2px] active:[translate:0_1px] aria-[current=page]:![color:#ffefc9] aria-[current=page]:[border-color:#c07a28]"
             onClick={(e) => {
               go(i);
               e.currentTarget.scrollIntoView({ block: 'nearest', inline: 'nearest' });
             }}
           >
-            <i>{nums[i]}</i>
+            {page === i && (
+              <motion.span layoutId="pn-tab" className="absolute inset-0 z-[-1] rounded-[999px] [background:#8c2a1b]" transition={{ type: 'spring', duration: 0.5, bounce: 0.22 }} />
+            )}
+            <i className="not-italic opacity-60">{nums[i]}</i>
             {name}
           </button>
         ))}
       </nav>
-      <article key={page} tabIndex={0} aria-label={chapters[page]}>
+      <AnimatePresence mode="wait" initial={false} custom={dir}>
+      <motion.article
+        key={page}
+        custom={dir}
+        variants={{
+          enter: (d: number) => ({ opacity: 0, x: d * 60, scale: 0.98 }),
+          here: { opacity: 1, x: 0, scale: 1 },
+          leave: (d: number) => ({ opacity: 0, x: d * -60, scale: 0.98 }),
+        }}
+        initial="enter"
+        animate="here"
+        exit="leave"
+        transition={{ duration: 0.24, ease: [0.23, 1, 0.32, 1] }}
+        tabIndex={0}
+        aria-label={chapters[page]}
+        className="min-h-0 flex-1 overflow-y-auto pr-[10px] text-left text-[14.5px] leading-[1.6] [scrollbar-width:thin] [scrollbar-color:#c07a28_transparent] [&_h3]:![margin:14px_0_6px] [&_h3]:!text-[17px] [&_h3]:[color:#8c2a1b] [&_h3]:[font-family:'Palatino_Linotype',Palatino,Georgia,serif] [&_p]:![margin:0_0_10px] [&_aside]:my-[10px] [&_aside]:rounded-[8px] [&_aside]:p-[10px_14px] [&_aside]:[background:#f0d6a4] [&_aside]:[border-left:3px_solid_#c07a28] [&_ol]:!m-0 [&_ol]:list-none [&_ol]:!p-0 [&_li]:mb-[8px] [&_li]:flex [&_li]:gap-[10px] [&_li>b]:grid [&_li>b]:size-[24px] [&_li>b]:flex-none [&_li>b]:place-items-center [&_li>b]:rounded-full [&_li>b]:text-[11px] [&_li>b]:[background:#8c2a1b] [&_li>b]:[color:#ffefc9]"
+      >
         {page === 0 && (
           <>
             <h3>So spielst du deine erste Runde</h3>
@@ -56,7 +79,7 @@ export function Rules() {
               Beispiel　Ein Gast mit zwei Markern und drei Sesterzen zahlt nach deinem zweiten Marker-Schritt.
               Du kannst den freien Platz direkt neu besetzen.
             </aside>
-            <div className="pn-lesson">
+            <div className="my-[14px] flex items-center gap-[16px] max-[520px]:flex-col [&>canvas]:w-[130px]">
               <PrintedGuest guest={{ id: 0, group: 'Senator', time: 2, left: 2, fee: 3 }} />
               <div>
                 <h3>Eine Karte lesen</h3>
@@ -69,11 +92,6 @@ export function Rules() {
                 </p>
               </div>
             </div>
-            <h3>Bedienung</h3>
-            <p>
-              Klicke auf eine Karte, um sie anzusehen. Wähle dann ihr Ziel oder bestätige die Aktion. Mit Esc
-              schließt du die aktuelle Ansicht. T wechselt die Perspektive, R setzt die Kamera zurück.
-            </p>
           </>
         )}
         {page === 1 && (
@@ -236,8 +254,8 @@ export function Rules() {
             </aside>
             <h3>Aktionskarten dieser Ausgabe</h3>
             {(Object.keys(P.tricks) as P.Trick[]).map((k) => (
-              <div key={k} className="pn-entry">
-                <Art kind={k} />
+              <div key={k} className="mb-[12px] flex items-center gap-[14px]">
+                <Art kind={k} className="w-[64px]" />
                 <div>
                   <b>
                     {P.tricks[k][2]} × {P.tricks[k][0]}
@@ -263,13 +281,70 @@ export function Rules() {
             </p>
           </>
         )}
-      </article>
-      <footer>
-        <button disabled={!page} onClick={() => go(page - 1)}>
+        {page === 6 && (
+          <>
+            <h3>Steuerung</h3>
+            <p>
+              Klicke auf eine Karte, um sie anzusehen. Wähle dann ihr Ziel oder bestätige die Aktion.
+            </p>
+            <ul className="!m-0 grid list-none gap-[8px] !p-0">
+              {[
+                ['Rechte Maustaste ziehen', 'Umschauen (am Handy mit dem Finger)'],
+                ['Mausrad', 'Zoomen'],
+                ['T', 'Draufsicht ein und aus'],
+                ['R oder Leertaste', 'Zurück auf deinen Platz'],
+                ['Esc', 'Auswahl abbrechen'],
+              ].map(([key, does]) => (
+                <li key={key} className="!m-0 items-center">
+                  <kbd className="min-w-[170px] rounded-[7px] px-[10px] py-[5px] text-center [font:700_12.5px/1.2_var(--font-sans)] [background:#fbeccb] [box-shadow:inset_0_0_0_1px_#c99a63,0_3px_0_#c99a63] max-[560px]:min-w-[120px]">
+                    {key}
+                  </kbd>
+                  <span>{does}</span>
+                </li>
+              ))}
+            </ul>
+          </>
+        )}
+        {page === 7 && (
+          <>
+            <h3>Gäste · 70 Karten</h3>
+            {P.guestKinds.map((kinds) => (
+              <div key={kinds[0]!.group} className="mb-[14px]">
+                <p>
+                  <b>{kinds[0]!.group}</b> · {kinds.reduce((n, k) => n + k.count, 0)} Karten
+                </p>
+                <div className="grid grid-cols-5 gap-[8px] max-[560px]:grid-cols-3">
+                  {kinds.map((g) => (
+                    <figure key={g.id} className="m-0 grid justify-items-center gap-[4px]">
+                      <PrintedGuest guest={g} />
+                      <figcaption className="[font:800_12px/1_var(--font-sans)] [color:#8c2a1b]">{g.count}×</figcaption>
+                    </figure>
+                  ))}
+                </div>
+              </div>
+            ))}
+            <h3>Aktionen · 40 Karten</h3>
+            <div className="grid grid-cols-2 gap-[10px] max-[560px]:grid-cols-1">
+              {(Object.keys(P.tricks) as P.Trick[]).map((k) => (
+                <figure key={k} className="m-0 grid justify-items-center gap-[6px] rounded-[10px] p-[10px] text-center [background:#fbeccb] [box-shadow:inset_0_0_0_1px_#8c2a1b,inset_0_0_0_4px_#f2be76]">
+                  <Art kind={k} className="w-[110px]" />
+                  <b className="[color:#8c2a1b]">
+                    {P.tricks[k][2]}× {P.tricks[k][0]}
+                  </b>
+                  <figcaption className="text-[12.5px] leading-[1.4]">{P.tricks[k][1]}</figcaption>
+                </figure>
+              ))}
+            </div>
+          </>
+        )}
+      </motion.article>
+      </AnimatePresence>
+      <footer className="flex flex-none items-center justify-between">
+        <button className={BTN} disabled={!page} onClick={() => go(page - 1)}>
           ← Zurück
         </button>
-        <span>{page + 1} / 6</span>
-        <button disabled={page === 5} onClick={() => go(page + 1)}>
+        <span>{page + 1} / {chapters.length}</span>
+        <button className={BTN} disabled={page === chapters.length - 1} onClick={() => go(page + 1)}>
           Weiter →
         </button>
       </footer>

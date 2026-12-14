@@ -1,20 +1,22 @@
-import { guestName } from '../../scene/pecunia/guests';
-import { Mark, Laurel } from './Emblems';
 import { lazy, Suspense, useState, useRef, useEffect } from 'react';
+import { AnimatePresence, motion } from 'motion/react';
 import { pecunia as P, type FbSeat, type RoomInfo } from '@tabletop/shared';
-import { toast } from 'sonner';
 import NumberFlow from '@number-flow/react';
-import { SceneBoundary } from '../LazyScene';
-import { copyText, HostChip } from '../common';
-import { roomLink } from '../../net/session';
-import { play, useVolumes, setVolume } from '../../audio/sound';
-import { DetailView, Victory, type Detail } from './Details';
+import { guestName } from '../../scene/pecunia/guests';
+import { resetTopDown, toggleTopDown, useTopDown } from '../../scene/topDown';
+import { GameLoading, SceneBoundary, useSceneReady } from '../LazyScene';
+import { CodeTip, HostChip, RULES_CARD, RULES_VEIL, XIcon } from '../common';
+import { LeaveButton } from '../Game';
+import { play, useVolumes, setVolume, toggleMuted, useSoundMuted } from '../../audio/sound';
+import { Mark } from './Emblems';
+import { DetailView, prewarm, Victory, type Detail } from './Details';
 import { splash, tavernMusic, cue, courtyard, readRoomLevel } from './audio';
 import { Opening } from './Opening';
-import { Hand, reason } from './Actions';
+import { Hand, reason, type Target } from './Actions';
+import { PlayFx } from './PlayFx';
 import { Rules } from './Rules';
-import './pecunia.css';
-import './forum.css';
+import { PnLobby } from './PnLobby';
+import { BTN, CHISEL, CLOSE, Coin, COLORS, PRIMARY, LABEL, Laurel, PANEL } from './marble';
 
 const Table = lazy(() => import('../../scene/pecunia/Table'));
 interface Props {
@@ -38,7 +40,6 @@ const phase = {
   seat: 'Latrine besetzen',
   gameOver: 'Spielende',
 };
-const colors = ['#ec5142', '#559bed', '#80b654', '#b17dcf', '#e6cbaa', '#eda12e'];
 export function PecuniaScreen({
   room,
   seats,
@@ -56,9 +57,15 @@ export function PecuniaScreen({
   const [level, setLevel] = useState(readRoomLevel);
   const me = Math.max(0, g?.players.findIndex((p) => p.id === myId) ?? 0);
   const [watch, setWatch] = useState<number | null>(null),
-    [top, setTop] = useState(false),
     [reset, setReset] = useState(0);
+  const top = useTopDown().on;
+  const [ready, onReady] = useSceneReady();
+  const leaveTop = () => {
+    if (top) toggleTopDown();
+  };
+  useEffect(() => () => resetTopDown(), []);
   const [handPeek, setHandPeek] = useState<P.Trick>();
+  const [rulesStart, setRulesStart] = useState(0);
   const [panel, setPanel] = useState(''),
     [list, setList] = useState(false),
     [compact, setCompact] = useState(() => matchMedia('(max-width: 820px), (max-height: 540px)').matches);
@@ -69,8 +76,8 @@ export function PecuniaScreen({
     return () => mq.removeEventListener('change', onSize);
   }, []);
   const [choice, setChoice] = useState<{ seq: number; card?: P.Trick; ids: string[] } | null>(null);
-  const dialog = useRef<HTMLDialogElement>(null),
-    vol = useVolumes();
+  const vol = useVolumes(),
+    muted = useSoundMuted();
   const focus = watch ?? me,
     mine = g?.current === me,
     over = g?.phase === 'gameOver',
@@ -91,9 +98,7 @@ export function PecuniaScreen({
     if (!g || !cur) return '';
     if (over) return phase.gameOver;
     if (!mine)
-      return g.event in P.tricks
-        ? P.tricks[g.event as P.Trick][0] + ' · ' + phase[g.phase]
-        : g.event === 'coins' || g.event === 'seat' || (g.event === 'setup' && cur.queue.length === 1)
+      return g.event in P.tricks || g.event === 'coins' || g.event === 'seat' || (g.event === 'setup' && cur.queue.length === 1)
           ? g.log
           : phase[g.phase];
     if (card && options.length) {
@@ -114,12 +119,12 @@ export function PecuniaScreen({
       return !options.length
         ? reason(card, g)
         : card === 'rumor'
-          ? 'Wähle links einen Gegner.'
+          ? 'Wähle einen Gegner.'
           : ids.length
-            ? 'Wähle den zweiten markierten Gast.'
+            ? 'Wähle den zweiten Gast.'
             : main
               ? 'Bestätige die Aktion oder wähle eine andere Karte.'
-              : 'Wähle einen gold markierten Gast.';
+              : 'Wähle einen Gast.';
     if (setup)
       return ids.length
         ? high.length > 1
@@ -142,13 +147,13 @@ export function PecuniaScreen({
   };
   const buttonText = main?.key === 'draw' ? 'Karte ziehen & Zug beenden' : main?.label;
   const home = () => {
-    setTop(false);
+    leaveTop();
     setWatch(null);
     setReset((r) => r + 1);
   };
   const inspect = (i: number) => {
     setWatch(i);
-    setTop(false);
+    leaveTop();
     setReset((r) => r + 1);
   };
   function move(key: string) {
@@ -175,6 +180,9 @@ export function PecuniaScreen({
   }, [card]);
   const active = !!g && !over;
   useEffect(() => {
+    if (g) return prewarm(g.players.flatMap((p) => [...p.seats.flat(), ...p.queue]));
+  }, [g?.seq]);
+  useEffect(() => {
     if (active) return courtyard(level);
   }, [active, level]);
   useEffect(() => {
@@ -185,19 +193,12 @@ export function PecuniaScreen({
     if (active) return tavernMusic();
   }, [active]);
   useEffect(() => {
-    if (panel) dialog.current?.showModal();
-    else dialog.current?.close();
-  }, [panel]);
-  useEffect(() => {
     if (!g || g.seq === 1) return;
     if (g.event === 'roll') {
       play(g.opening?.winner === me ? 'yourTurn' : 'place');
       return;
     }
-    if (g.event === 'begin') {
-      toast(g.log, { duration: 1800 });
-      return;
-    }
+    if (g.event === 'begin') return;
     if (mine && g.event === 'setup' && (g.phase === 'tick' || cur?.queue.length === 2)) play('yourTurn');
     cue(g.event);
     if (g.event === 'coins') {
@@ -206,11 +207,14 @@ export function PecuniaScreen({
     } else if (!['seat', 'setup'].includes(g.event))
       play(g.event === 'draw' && mine ? 'yourTurn' : g.event === 'tick' ? 'place' : 'card');
     if (over) play('finish');
-    if (!['seat', 'tick', 'draw', 'pay', 'setup'].includes(g.event)) toast(g.log, { duration: 2200 });
   }, [g?.seq]);
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
-      if (panel || e.repeat || e.ctrlKey || e.altKey || e.metaKey || !g) return;
+      if (panel && e.key === 'Escape') {
+        setPanel('');
+        return;
+      }
+      if ((panel === 'rules' && e.key !== 'Escape') || e.repeat || e.ctrlKey || e.altKey || e.metaKey || !g) return;
       if (g.phase === 'roll') return;
       if (e.key === 'Escape' && list) {
         e.preventDefault();
@@ -228,7 +232,7 @@ export function PecuniaScreen({
         show(null);
         return;
       }
-      if (e.key.toLowerCase() === 't') setTop((v) => !v);
+      if (e.key.toLowerCase() === 't') toggleTopDown();
       if (e.code === 'Space' && !(e.target instanceof HTMLButtonElement)) {
         e.preventDefault();
         home();
@@ -240,45 +244,63 @@ export function PecuniaScreen({
     };
     window.addEventListener('keydown', key);
     return () => window.removeEventListener('keydown', key);
-  }, [panel, g?.phase, detail, list, picked, handPeek]);
-  const msg = async (t: string) => {
-    if (await copyText(t)) toast.success('Kopiert');
-    else toast.error(t);
-  };
+  }, [panel, g?.phase, detail, list, picked, handPeek, top]);
+  /** a target of the chosen card, with just what is needed to choose it */
+  function target(id: string): Target {
+    const who = (i: number) => ({ owner: i, ownerName: i === me ? 'Bei dir' : g!.players[i]!.name, color: COLORS[i]! });
+    if (id[0] === 'p') {
+      const i = +id.slice(1);
+      return { id, ...who(i), cards: g!.players[i]!.cards };
+    }
+    for (const [i, p] of g!.players.entries()) {
+      const sits = p.seats.flat().find((a) => 'g' + a.id === id);
+      if (sits) return { id, ...who(i), guest: sits, note: sits.left === 1 ? 'noch 1 Runde' : 'noch ' + sits.left + ' Runden' };
+      const at = p.queue.findIndex((a) => 'g' + a.id === id);
+      if (at >= 0) return { id, ...who(i), guest: p.queue[at]!, note: 'Platz ' + (at + 1) };
+    }
+    return { id, ...who(me) };
+  }
+  const chip =
+    'rounded-[8px] px-[9px] py-[5px] cursor-pointer [border:1px_solid_#c07a28] [background:#fbeccb] ![color:#4a1a0c] ![font:600_12px/1.2_var(--font-sans)] disabled:cursor-default disabled:[border-color:#c99a63] disabled:[background:#e9d0a2] enabled:[box-shadow:0_0_10px_#ffd66e]';
   const ledger = g && (
-    <section className="pn-ledger" aria-label="Kartenliste">
-      <header>
-        <h2>Kartenliste</h2>
+    <section
+      className={`absolute left-1/2 top-1/2 z-[15] grid max-h-[82vh] w-[min(560px,94vw)] -translate-x-1/2 -translate-y-1/2 gap-[12px] overflow-y-auto p-[18px] ${PANEL}`}
+      aria-label="Kartenliste"
+    >
+      <header className="flex items-center justify-between gap-[10px]">
+        <h2 className={`![margin:0] !text-[20px] ${CHISEL}`}>Kartenliste</h2>
         {list && (
-          <button aria-label="Kartenliste schließen" onClick={() => setList(false)}>
-            Zurück zum Tisch　<kbd>Esc</kbd> ×
+          <button className={BTN} aria-label="Kartenliste schließen" onClick={() => setList(false)}>
+            Zurück zum Tisch ×
           </button>
         )}
       </header>
       {g.players.map((p, i) => (
-        <div key={p.id}>
-          <strong>
+        <div key={p.id} className="grid gap-[5px] pt-[8px] [border-top:1px_solid_#c99a63]">
+          <strong style={{ color: COLORS[i] }}>
             {p.name} · {p.coins} HS
           </strong>
-          <small>Sitzplätze</small>
-          <div>
+          <small className={LABEL}>Sitzplätze</small>
+          <div className="flex flex-wrap gap-[6px]">
             {p.seats.map((slot, j) => (
-              <span key={j}>
+              <span key={j} className="contents">
                 {slot.map((a) => (
-                  <button key={a.id} disabled={!high.includes('g' + a.id)} onClick={() => select('g' + a.id)}>
+                  <button className={chip} key={a.id} disabled={!high.includes('g' + a.id)} onClick={() => select('g' + a.id)}>
                     {a.group} · {a.left} Rd. · {a.fee} HS
                   </button>
                 ))}
                 {i === me && high.includes('s' + j) && (
-                  <button onClick={() => select('s' + j)}>Platz {j + 1}</button>
+                  <button className={chip} onClick={() => select('s' + j)}>
+                    Platz {j + 1}
+                  </button>
                 )}
               </span>
             ))}
           </div>
-          <small>Warteschlange</small>
-          <div>
+          <small className={LABEL}>Warteschlange</small>
+          <div className="flex flex-wrap gap-[6px]">
             {p.queue.map((a) => (
-              <button key={a.id} disabled={!high.includes('g' + a.id)} onClick={() => select('g' + a.id)}>
+              <button className={chip} key={a.id} disabled={!high.includes('g' + a.id)} onClick={() => select('g' + a.id)}>
                 {a.group} · {a.time} / {a.fee}
               </button>
             ))}
@@ -287,363 +309,366 @@ export function PecuniaScreen({
       ))}
     </section>
   );
-  return (
-    <main
-      className="pn"
-      onPointerDownCapture={(e) => {
-        if (
-          !compact &&
-          !(e.target as Element).closest('.pn-left') &&
-          matchMedia('(max-width:820px),(max-height:540px)').matches
-        )
-          setCompact(true);
-        if (!(e.target as Element).closest('.pn-examine')) show(null);
-        if (!(e.target as Element).closest('.pn-raised,.pn-hand')) setHandPeek(undefined);
-      }}
-    >
-      {!g ? (
-        <section className="pn-lobby pn-brass">
-          <small>ROMA · II – VI</small>
-          <h1>Pecunia non olet</h1>
-          <p>Geld stinkt nicht</p>
-          <button onClick={() => msg(room.code)}>Raumcode {room.code}</button>{' '}
-          <button onClick={() => msg(roomLink(room.code))}>Link kopieren</button>
-          {seats.map((s) => (
-            <div key={s.id}>
-              {s.name}
-              {s.id === myId ? ' · Du' : ''}
-              {host && s.id !== myId && (
-                <button aria-label={s.name + ' entfernen'} onClick={() => onRemove(s.id)}>
-                  ×
-                </button>
-              )}
-            </div>
-          ))}
-          {host ? (
-            <>
-              <button disabled={seats.length >= 6} onClick={onAdd}>
-                Bot hinzufügen
-              </button>{' '}
-              <button className="pn-gold" disabled={seats.length < 2} onClick={onStart}>
-                Spiel beginnen
-              </button>
-            </>
-          ) : (
-            <p>Warte auf den Host …</p>
-          )}
-          <footer>
-            <button onClick={() => setPanel('rules')}>Regelbuch</button>{' '}
-            <button onClick={onLeave}>Verlassen</button>
-          </footer>
-          {hostTab && <HostChip />}
-        </section>
-      ) : (
-        <>
-          <SceneBoundary fallback={ledger}>
-            <Suspense fallback={<div className="pn-lobby">Taverne wird geöffnet …</div>}>
-              <Table
-                {...{
-                  game: g,
-                  me,
-                  focus,
-                  top,
-                  reset,
-                  inspect,
-                  select,
-                  peek: show,
-                  action: card,
-                  high,
-                  picked: ids,
-                }}
-              />
-            </Suspense>
-          </SceneBoundary>
-          {detail && !over && !panel && <DetailView value={detail} close={() => show(null)} />}
-          {list && ledger}
-          <aside className="pn-left" data-fold={compact}>
-            <div className="pn-brass">
-              <button
-                className="pn-row pn-roster"
-                aria-label={'Spieler · ' + g.players[me].coins + ' von ' + g.target + ' Sesterzen'}
-                aria-expanded={!compact}
-                onClick={() => setCompact(!compact)}
-              >
-                <Mark name="users" />
-                <span>Spieler</span>
-                <b>Ziel {g.target}</b>
-                {compact && (
-                  <output className="pn-tally" aria-label="Dein Stand">
-                    <em className="pn-coin" aria-hidden="true">
-                      S
-                    </em>
-                    {g.players[me].coins} / {g.target}
-                  </output>
-                )}
-              </button>
-              {g.players.map((p, i) =>
-                compact && i !== g.current ? null : (
-                  <button
-                    className="pn-row"
-                    key={p.id}
-                    title={p.cards + ' Aktionskarten · ' + p.tips + ' Trinkgeld'}
-                    aria-current={i === g.current}
-                    data-hot={
-                      high.includes('p' + i) || !!(card && p.queue.some((a) => high.includes('g' + a.id)))
-                    }
-                    onClick={() => {
-                      high.includes('p' + i) ? select('p' + i) : inspect(i);
-                      if (matchMedia('(max-width:820px),(max-height:540px)').matches) setCompact(true);
-                    }}
-                  >
-                    <i style={{ background: colors[i] }} />
-                    <span>
-                      {p.name}
-                      {i === me ? ' (Du)' : ''}
-                    </span>
-                    <b>
-                      <em className="pn-coin" aria-hidden="true">
-                        S
-                      </em>{' '}
-                      <NumberFlow value={p.coins} />
-                    </b>
-                  </button>
-                ),
-              )}
-            </div>
-            <button aria-label="Regelbuch" onClick={() => setPanel('rules')}>
-              <Mark name="book" />
-              <span>Regelbuch</span>
-            </button>
-          </aside>
-          {g.phase === 'roll' ? (
-            <Opening game={g} me={me} move={move} />
-          ) : (
-            <header className="pn-turn" data-mine={mine && !over} data-phase={g.phase}>
-              <div className="pn-pole" aria-hidden="true" />
-
-              <div className="pn-brass" key={g.current + ':' + g.phase}>
-                <div role="status" aria-live="polite" aria-atomic="true">
-                  {!over && (
-                    <div
-                      className="pn-stage"
-                      aria-label={
-                        main?.key === 'draw' && !high.length ? 'Aktionskarte ziehen' : phase[g.phase]
-                      }
-                    >
-                      {setup
-                        ? 'Aufbau'
-                        : (['tick', 'pay', 'seat', 'draw'] as const).map((step, i) => (
-                            <i
-                              key={step}
-                              data-now={(main?.key === 'draw' && !high.length ? 'draw' : g.phase) === step}
-                            >
-                              {['I', 'II', 'III', 'IV'][i]}
-                            </i>
-                          ))}
-                    </div>
-                  )}
-                  <strong>
-                    <Laurel />
-                    <span>
-                      {over ? cur?.name + ' gewinnt!' : mine ? 'Du bist dran' : cur?.name + ' ist dran'}
-                    </span>
-                    <Laurel />
-                  </strong>
-                  {card && !main && <b className="pn-selected">{P.tricks[card][0]}</b>}
-                  <div className="pn-guide">{instruction()}</div>
-                </div>
-                {card && (
-                  <button
-                    className="pn-undo"
-                    onClick={() => {
-                      setChoice(null);
-                      setHandPeek(undefined);
-                      show(null);
-                    }}
-                  >
-                    ↶ Abbrechen <kbd>Esc</kbd>
-                  </button>
-                )}
-                {firstGuest && (
-                  <div className="pn-exchange">
-                    {g.players.map(
-                      (p, i) =>
-                        p.queue.some((a) => high.includes('g' + a.id)) && (
-                          <button key={p.id} aria-pressed={i === focus && !top} onClick={() => inspect(i)}>
-                            {i === me ? 'Meine Schlange' : p.name}
-                          </button>
-                        ),
-                    )}
-                    <button onClick={() => select(ids[0])}>↶ Neu wählen</button>
-                  </div>
-                )}
-                {main && (
-                  <button className="pn-gold" onClick={() => move(main.key)}>
-                    <Mark name="cards" />
-                    {buttonText}
-                    <span aria-hidden="true">›</span>
-                  </button>
-                )}
-                {picked && !card && (
-                  <button
-                    className="pn-cancel"
-                    aria-label="Auswahl aufheben"
-                    title="Auswahl aufheben"
-                    onClick={() => {
-                      show(null);
-                      setChoice(null);
-                    }}
-                  >
-                    ×
-                  </button>
-                )}
-              </div>
-              {hostTab && <HostChip />}
-            </header>
-          )}
-          <nav className="pn-nav" aria-label="Kamera und Einstellungen">
+  const sliders: [string, number, (v: number) => void][] = [
+    ['Gesamt', vol.master, (v) => setVolume('master', v)],
+    ['Musik', vol.ambient, (v) => setVolume('ambient', v)],
+    ['Effekte', vol.sfx, (v) => setVolume('sfx', v)],
+    [
+      'Atmosphäre',
+      level,
+      (v) => {
+        setLevel(v);
+        try {
+          localStorage.setItem('pecunia.room', String(v));
+        } catch {
+          /* session only */
+        }
+      },
+    ],
+  ];
+  useEffect(() => {
+    if (!panel) setRulesStart(0);
+  }, [panel]);
+  const sheet = (
+    <AnimatePresence>
+      {panel === 'rules' && (
+        <motion.div
+          key="veil"
+          className="fixed inset-0 z-[40] grid place-items-center p-[14px] [background:rgba(28,8,3,0.66)]"
+          {...RULES_VEIL}
+          onPointerDown={(e) => e.target === e.currentTarget && setPanel('')}
+        >
+          <motion.div
+            className={`relative flex h-[720px] max-h-[90dvh] w-full max-w-[720px] flex-col gap-[12px] p-[22px] max-[560px]:p-[14px] ${PANEL}`}
+            role="dialog"
+            aria-modal="true"
+            aria-label="Regelbuch"
+            {...RULES_CARD}
+          >
             <button
-              title={top ? 'Zum Sitzplatz (T)' : 'Von oben (T)'}
-              aria-label={top ? 'Sitzplatz' : 'Von oben'}
-              onClick={() => setTop(!top)}
+              className={`absolute right-[12px] top-[12px] z-[2] size-[36px] ${CLOSE}`}
+              aria-label="Regelbuch schließen"
+              onClick={() => setPanel('')}
             >
-              <Mark name={top ? 'seat' : 'top'} />
-              <span>{top ? 'Sitzplatz' : 'Von oben'}</span>
+              <XIcon />
             </button>
-            <button
-              aria-label="Kamera zurücksetzen"
-              title="Kamera zurücksetzen (R)"
-              onClick={() => {
-                home();
-                setList(false);
-              }}
-            >
-              <Mark name="reset" />
-            </button>
-            <button
-              aria-label="Ansicht und Ton"
-              title="Ansicht und Ton"
-              aria-expanded={panel === 'view'}
-              onClick={() => setPanel('view')}
-            >
-              <Mark name="adjust" />
-            </button>
-          </nav>
-          {over ? (
-            <Victory
-              game={g}
-              host={host}
-              restart={() => {
-                home();
-                setList(false);
-                setChoice(null);
-                onStart();
-              }}
-              leave={onLeave}
-            />
-          ) : (
-            <>
-              {!setup && g.phase !== 'roll' && (
-                <Hand
-                  preview={handPeek}
-                  close={() => {
-                    setHandPeek(undefined);
-                    setChoice(null);
-                  }}
-                  me={me}
-                  key={g.seq}
-                  game={g}
-                  mine={mine}
-                  card={card}
-                  choose={(k) => {
-                    show(null);
-                    setHandPeek(k);
-                    if (!mine) return;
-                    cue('pickup');
-                    setChoice({ seq: g.seq, card: k, ids: [] });
-                  }}
-                />
-              )}
-            </>
-          )}
-        </>
+            <Rules start={rulesStart} />
+          </motion.div>
+        </motion.div>
       )}
-      <dialog
-        ref={dialog}
-        data-page={panel}
-        aria-label={panel === 'rules' ? 'Regelbuch' : 'Einstellungen'}
-        onCancel={() => setPanel('')}
-        className="pn-brass"
-      >
-        <button className="pn-close" onClick={() => setPanel('')}>
-          Schließen ×
-        </button>
-        {panel === 'rules' ? (
-          <Rules />
-        ) : panel === 'leave' ? (
-          <>
-            <h2>Spiel verlassen?</h2>
-            <button onClick={onLeave}>Verlassen</button>
-          </>
-        ) : (
-          <>
-            <h2>Ansicht und Ton</h2>
-            <p>
-              Karte anklicken für Details · Rechts ziehen zum Umschauen · Mausrad zum Zoomen · T für
-              Draufsicht · R für deinen Platz
-            </p>
-            <button
-              onClick={() => {
-                home();
-                setPanel('');
-              }}
-            >
-              Kamera zurücksetzen
-            </button>{' '}
-            <button
-              onClick={() => {
-                setList(!list);
-                setPanel('');
-              }}
-            >
-              {list ? '3D-Tisch' : 'Kartenliste'}
-            </button>
-            <h3>Ton</h3>
-            {(['master', 'ambient', 'sfx'] as const).map((ch, i) => (
-              <label key={ch}>
-                {['Gesamt', 'Musik', 'Effekte'][i]}
-                <input
-                  type="range"
-                  min="0"
-                  max="1"
-                  step=".05"
-                  value={vol[ch]}
-                  onChange={(e) => setVolume(ch, +e.target.value)}
-                />
-              </label>
-            ))}
-            <label>
-              Atmosphäre
+    </AnimatePresence>
+  );
+  const item = `${BTN} w-full !rounded-[10px]`;
+  const rise = { shut: { opacity: 0, y: -8 }, open: { opacity: 1, y: 0 } };
+  const viewMenu = (
+    <AnimatePresence>
+      {panel === 'view' && (
+        <motion.div
+          className={`absolute right-0 top-[50px] z-[2] grid w-[250px] max-h-[calc(100dvh-90px)] origin-top-right gap-[9px] overflow-y-auto p-[14px] ${PANEL}`}
+          role="dialog"
+          aria-label="Ansicht"
+          initial="shut"
+          animate="open"
+          exit="shut"
+          variants={{
+            shut: { opacity: 0, scale: 0.85, y: -14, transition: { duration: 0.22, ease: 'easeIn' } },
+            open: { opacity: 1, scale: 1, y: 0, transition: { type: 'spring', duration: 0.55, bounce: 0.2, staggerChildren: 0.05, delayChildren: 0.08 } },
+          }}
+        >
+          <motion.button variants={rise} className={item} aria-pressed={top} onClick={toggleTopDown}>
+            <Mark name={top ? 'seat' : 'top'} />
+            {top ? 'Zum Sitzplatz' : 'Von oben'}
+          </motion.button>
+          <motion.button
+            variants={rise}
+            className={item}
+            onClick={() => {
+              home();
+              setList(false);
+            }}
+          >
+            <Mark name="reset" />
+            Kamera zurücksetzen
+          </motion.button>
+          {sliders.map(([name, value, change]) => (
+            <motion.label variants={rise} key={name} className="grid grid-cols-[84px_1fr] items-center gap-[8px] text-[12.5px] font-semibold">
+              {name}
               <input
+                className="w-full h-[8px] cursor-pointer appearance-none rounded-full [box-shadow:inset_0_1px_3px_rgba(60,10,4,0.4)] [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:size-[18px] [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:[background:#8c2a1b] [&::-webkit-slider-thumb]:[border:2px_solid_#f2be76] [&::-webkit-slider-thumb]:[transition:scale_0.18s_ease,box-shadow_0.18s_ease] [&:hover::-webkit-slider-thumb]:[scale:1.18] [&:active::-webkit-slider-thumb]:[scale:1.3] [&:active::-webkit-slider-thumb]:[box-shadow:0_0_0_7px_rgba(140,42,27,0.2)] [&::-moz-range-thumb]:size-[14px] [&::-moz-range-thumb]:rounded-full [&::-moz-range-thumb]:[background:#8c2a1b] [&::-moz-range-thumb]:[border:2px_solid_#f2be76]"
+                style={{ background: `linear-gradient(90deg,#8c2a1b ${value * 100}%,#dcb884 ${value * 100}%)` }}
                 type="range"
                 min="0"
                 max="1"
-                step=".05"
-                value={level}
+                step="0.005"
+                value={value}
                 onChange={(e) => {
-                  setLevel(+e.target.value);
-                  try {
-                    localStorage.setItem('pecunia.room', e.target.value);
-                  } catch {
-                    /* session only */
-                  }
+                  if (muted) toggleMuted();
+                  change(+e.target.value);
                 }}
               />
-            </label>
-            <button onClick={() => setPanel('leave')}>Spiel verlassen</button>
-          </>
+            </motion.label>
+          ))}
+        </motion.div>
+      )}
+    </AnimatePresence>
+  );
+
+  if (!g)
+    return (
+      <>
+        <PnLobby
+          {...{ room, seats, myId, host, hostTab, onAdd, onRemove, onStart, onLeave }}
+          onRules={(chapter) => {
+            setRulesStart(chapter);
+            setPanel('rules');
+          }}
+        />
+        {sheet}
+      </>
+    );
+
+  return (
+    <main
+      className="fixed inset-0 overflow-hidden select-none [background:#34180e] [color:#3a170c] [--tip-bg:#fbeccb] [--tip-ink:#4a1a0c] [--tip-line:#8c2a1b] [--coin:#d9a935] [--coin-ink:#2a1c04] [--glow:242_190_118] [--lip:0_2px_0_#8c2a1b]"
+      onPointerDownCapture={(e) => {
+        const at = e.target as Element;
+        if (!compact && !at.closest('[data-pn="plate"]') && matchMedia('(max-width:820px),(max-height:540px)').matches)
+          setCompact(true);
+        if (panel === 'view' && !at.closest('[data-pn="view"]')) setPanel('');
+        if (!at.closest('[data-pn="examine"]')) show(null);
+        if (!at.closest('[data-pn="hand"]')) setHandPeek(undefined);
+      }}
+    >
+      <div className="absolute inset-0">
+        <SceneBoundary fallback={ledger}>
+          <Suspense fallback={null}>
+            <Table
+              {...{
+                game: g,
+                me,
+                focus,
+                top,
+                reset,
+                inspect,
+                select,
+                onReady,
+                peek: show,
+                action: card,
+                high,
+                picked: ids,
+              }}
+            />
+          </Suspense>
+        </SceneBoundary>
+        <GameLoading game="pecunia" show={!ready} />
+      </div>
+      {detail && !over && !panel && <DetailView value={detail} close={() => show(null)} />}
+      {list && ledger}
+
+      {/* ---- players and rules ---- */}
+      <aside
+        data-pn="plate"
+        className={`absolute left-[calc(var(--safe-l)+14px)] top-[calc(var(--safe-t)+14px)] z-[13] grid w-[236px] gap-[5px] p-[10px] max-[820px]:left-[calc(var(--safe-l)+8px)] max-[820px]:top-[calc(var(--safe-t)+10px)] max-[820px]:w-[160px] max-[820px]:p-[7px] ${PANEL}`}
+      >
+        <div className="flex items-center gap-[6px] pb-[6px] [border-bottom:1px_solid_#c99a63] max-[820px]:flex-wrap">
+        <button
+          className="flex flex-1 items-center gap-[7px] cursor-pointer [border:0] [background:none] p-[2px_4px] ![font:800_11px/1_var(--font-sans)] [letter-spacing:0.14em] uppercase ![color:#9a4a1c]"
+          aria-label={'Spieler · ' + g.players[me]!.coins + ' von ' + g.target + ' Sesterzen'}
+          aria-expanded={!compact}
+          onClick={() => setCompact(!compact)}
+        >
+          <Mark name="users" />
+          <span>Spieler</span>
+        </button>
+        <span className="group relative inline-block cursor-help" tabIndex={0}>
+          <span className="block rounded-[8px] px-[8px] py-[5px] [border:1px_solid_#8c2a1b] [background:#fbeccb] [color:#6e1d10] [font:800_12px/1_var(--font-sans)] [letter-spacing:0.12em]">
+            {room.code}
+          </span>
+          <CodeTip playing className="z-[30] [--code-bg:linear-gradient(170deg,#f6e2b8,#e6c38a)] [--code-ink:#3a170c] [--code-line:#8c2a1b] [--code-head:#8c2a1b]" />
+        </span>
+        </div>
+        {/* whoever has the most coins is on top */}
+        {g.players
+          .map((p, i) => ({ p, i }))
+          .sort((a, b) => b.p.coins - a.p.coins)
+          .map(({ p, i }) =>
+          compact && i !== g.current ? null : (
+            <motion.button
+              layout
+              transition={{ layout: { duration: 0.6, ease: [0.65, 0, 0.35, 1] } }}
+              data-watched={(watch === i && i !== me) || undefined}
+              className="flex items-center gap-[8px] rounded-[9px] p-[7px_9px] cursor-pointer [border:1px_solid_transparent] [background:transparent] ![color:#3a170c] ![font:600_13px/1.1_var(--font-sans)] [transition:background_0.2s_ease] hover:[background:#f0d6a4] aria-[current=true]:[background:#8c2a1b] aria-[current=true]:![color:#ffefc9] aria-[current=true]:[border-color:#d9a935] data-[hot]:[box-shadow:0_0_0_2px_#d9a935,0_0_14px_#ffd66e] data-[watched]:[border-color:#8c2a1b] data-[watched]:[border-style:dashed] max-[820px]:p-[5px_7px] max-[820px]:!text-[12px]"
+              key={p.id}
+              title={p.cards + ' Aktionskarten · ' + p.tips + ' Trinkgeld'}
+              aria-current={i === g.current}
+              data-hot={high.includes('p' + i) || !!(card && p.queue.some((a) => high.includes('g' + a.id))) || undefined}
+              onClick={() => {
+                high.includes('p' + i) ? select('p' + i) : inspect(i);
+                if (matchMedia('(max-width:820px),(max-height:540px)').matches) setCompact(true);
+              }}
+            >
+              <i className="size-[10px] flex-none rounded-full [box-shadow:0_0_0_1.5px_#fff]" style={{ background: COLORS[i] }} />
+              <span className="truncate">
+                {p.name}
+                {i === me ? ' (Du)' : ''}
+              </span>
+              {watch === i && i !== me && (
+                <motion.svg initial={{ scale: 0 }} animate={{ scale: 1 }} className="size-[15px] flex-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" aria-label="angesehen">
+                  <path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12Z" />
+                  <circle cx="12" cy="12" r="2.6" />
+                </motion.svg>
+              )}
+              <b className="ml-auto flex items-center gap-[5px] [font-variant-numeric:tabular-nums]">
+                <Coin className="size-[16px]" />
+                <NumberFlow value={p.coins} />
+              </b>
+            </motion.button>
+          ),
         )}
-      </dialog>
+        <p className="![margin:2px_0] flex items-center justify-center gap-[6px] rounded-[9px] p-[7px_6px] whitespace-nowrap [background:#8c2a1b] [color:#ffefc9] [font:800_13px/1_var(--font-sans)] max-[820px]:![font-size:11.5px]">
+          Ziel: {g.target}
+          <Coin className="size-[15px]" />
+          <span className="max-[820px]:hidden">Sesterzen</span>
+        </p>
+        <button className={`${BTN} w-full !min-h-[34px]`} onClick={() => setPanel('rules')}>
+          <Mark name="book" />
+          Regeln
+        </button>
+      </aside>
+
+      {/* ---- top right: host, view menu, leave ---- */}
+      <header className="absolute right-[calc(var(--safe-r)+14px)] top-[calc(var(--safe-t)+14px)] z-[13] flex items-center justify-end gap-[10px] max-[820px]:right-[calc(var(--safe-r)+8px)] max-[820px]:top-[calc(var(--safe-t)+10px)] max-[820px]:gap-[7px] [&_.leave-btn]:!h-[40px] [&_.leave-btn]:!rounded-[999px] [&_.leave-btn:not([data-armed])]:![border:1px_solid_#8c2a1b] [&_.leave-btn:not([data-armed])]:![background:linear-gradient(170deg,#f6e2b8,#e6c38a)] [&_.leave-btn:not([data-armed])]:![color:#6e1d10] [&_.leave-btn:not([data-armed])]:![box-shadow:0_2px_0_#8c2a1b,0_8px_16px_-10px_rgba(30,6,2,0.85)] [&_.leave-btn[data-armed]]:![box-shadow:0_0_0_2px_#f2be76]">
+        {hostTab && <HostChip />}
+        <div className="relative" data-pn="view">
+          <button className={BTN} aria-expanded={panel === 'view'} onClick={() => setPanel(panel === 'view' ? '' : 'view')}>
+            <Mark name="adjust" />
+            <span className="max-[640px]:hidden">Ansicht</span>
+          </button>
+          {viewMenu}
+        </div>
+        <LeaveButton onLeave={onLeave} confirm={!over} />
+      </header>
+
+      {/* ---- whose turn ---- */}
+      {g.phase === 'roll' ? (
+        <Opening game={g} me={me} move={move} />
+      ) : (
+        <header
+          className="absolute inset-x-0 top-[calc(var(--safe-t)+10px)] z-[11] flex justify-center px-[8px] pointer-events-none max-[1500px]:top-[calc(var(--safe-t)+68px)] max-[820px]:top-[calc(var(--safe-t)+66px)] max-[820px]:pl-[172px] max-[560px]:top-[calc(var(--safe-t)+200px)] max-[560px]:pl-[8px] [@media(max-height:540px)]:top-[calc(var(--safe-t)+56px)] [@media(max-height:540px)]:px-[180px]"
+          data-phase={g.phase}
+        >
+          <motion.div
+            key={g.current + ':' + g.phase}
+            className={`grid w-[min(460px,100%)] justify-items-center gap-[8px] p-[12px_18px_14px] text-center pointer-events-auto max-[820px]:w-[min(340px,100%)] max-[820px]:p-[8px_10px] [@media(max-height:540px)]:gap-[4px] [@media(max-height:540px)]:p-[6px_10px] ${PANEL} ${mine && !over ? '![box-shadow:0_0_0_3px_#f7f3ea,0_0_0_5px_#d9a935,0_0_28px_4px_rgba(255,214,110,0.6)]' : ''}`}
+            initial={{ y: -16, opacity: 0 }}
+            animate={{ y: 0, opacity: 1 }}
+            transition={{ type: 'spring', duration: 0.5, bounce: 0.3 }}
+          >
+            <div role="status" aria-live="polite" aria-atomic="true" className="grid w-full justify-items-center gap-[6px]">
+              {!over && (
+                <div
+                  className={`flex gap-[5px] ${LABEL}`}
+                  aria-label={main?.key === 'draw' && !high.length ? 'Aktionskarte ziehen' : phase[g.phase]}
+                >
+                  {setup
+                    ? 'Aufbau'
+                    : (['tick', 'pay', 'seat', 'draw'] as const).map((step, i) => (
+                        <i
+                          key={step}
+                          className="grid h-[18px] min-w-[26px] place-items-center rounded-[4px] not-italic [letter-spacing:0] [background:#dcb884] data-[now]:[background:#c07a28] data-[now]:[color:#fff]"
+                          data-now={(main?.key === 'draw' && !high.length ? 'draw' : g.phase) === step || undefined}
+                        >
+                          {['I', 'II', 'III', 'IV'][i]}
+                        </i>
+                      ))}
+                </div>
+              )}
+              <strong
+                className={`flex w-full items-center justify-center gap-[8px] rounded-[8px] px-[10px] py-[9px] !text-[22px] max-[820px]:!text-[17px] ${CHISEL} [letter-spacing:0.07em] [text-shadow:none] ${mine && !over ? '[background:#8c2a1b] [color:#ffefc9]' : ''}`}
+              >
+                <Laurel className="w-[34px] [scale:-1_1]" />
+                <span className="truncate">{over ? cur?.name + ' gewinnt!' : mine ? 'Du bist dran' : cur?.name + ' ist dran'}</span>
+                <Laurel className="w-[34px]" />
+              </strong>
+              {card && !main && <b className="[font:800_13px/1_var(--font-sans)] [color:#8c2a1b]">{P.tricks[card][0]}</b>}
+              <div className="text-[14px] leading-[1.4] max-[820px]:text-[12px]">{instruction()}</div>
+            </div>
+            {card && (
+              <button
+                className={`${BTN} !min-h-[32px]`}
+                onClick={() => {
+                  setChoice(null);
+                  setHandPeek(undefined);
+                  show(null);
+                }}
+              >
+                ↶ Abbrechen
+              </button>
+            )}
+            {main && !card && (
+              <button className={`${PRIMARY} !min-h-[40px] [@media(max-height:540px)]:!min-h-[32px]`} onClick={() => move(main.key)}>
+                <Mark name="cards" />
+                {buttonText}
+              </button>
+            )}
+            {picked && !card && (
+              <button
+                className={`${BTN} !min-h-[30px]`}
+                onClick={() => {
+                  show(null);
+                  setChoice(null);
+                }}
+              >
+                Auswahl aufheben
+              </button>
+            )}
+          </motion.div>
+        </header>
+      )}
+
+      {over ? (
+        <Victory
+          game={g}
+          host={host}
+          restart={() => {
+            home();
+            setList(false);
+            setChoice(null);
+            onStart();
+          }}
+          leave={onLeave}
+        />
+      ) : (
+        !setup &&
+        g.phase !== 'roll' && (
+          <Hand
+            preview={card ?? handPeek}
+            targets={card && mine ? high.map(target) : []}
+            hint={instruction()}
+            back={card && ids.length ? () => setChoice({ seq: g.seq, card, ids: [] }) : undefined}
+            first={card && ids.length ? g.players.flatMap((p) => [...p.seats.flat(), ...p.queue]).find((a) => 'g' + a.id === ids[0]) : undefined}
+            pick={select}
+            play={() => main && move(main.key)}
+            close={() => {
+              setHandPeek(undefined);
+              setChoice(null);
+            }}
+            me={me}
+            game={g}
+            mine={mine}
+            card={card}
+            choose={(k) => {
+              show(null);
+              setHandPeek(k);
+              if (!mine) return;
+              cue('pickup');
+              setChoice({ seq: g.seq, card: k, ids: [] });
+            }}
+          />
+        )
+      )}
+      <PlayFx game={g} me={me} aside={!!(card ?? handPeek) || !!detail} />
+      {sheet}
     </main>
   );
 }

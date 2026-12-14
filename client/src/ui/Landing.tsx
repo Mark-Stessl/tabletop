@@ -432,7 +432,7 @@ export function Landing({
                   </span>
                 </SpotlightCard>
                 <SpotlightCard className="game-card--pn" onQuick={() => quick('pecunia')} selected={game === 'pecunia'} onSelect={()=>{setGame('pecunia');saveGame('pecunia')}}>
-                  <span className="game-card__badge">{badge('pecunia')}</span><span className="game-card__title">Pecunia non olet</span><span className="game-card__meta">2–6 Spieler · Latrinen, Gäste und Sesterzen</span>
+                  <span className="game-card__badge">{badge('pecunia')}</span><span className="game-card__title game-card__title--sg"><span className="inline-grid [place-items:center] w-[30px] h-[30px] [flex:none] rounded-[10px] [color:#ffefc9] [background:linear-gradient(135deg,#b9452c,#751f12)] [box-shadow:0_0_0_2px_rgba(242,190,118,0.6)] [font:800_15px/1_Georgia,serif]" aria-hidden>S</span><span>Pecunia non olet</span></span><span className="game-card__meta">2–6 Spieler · Latrinen, Gäste und Sesterzen</span><span className="game-card__dots" aria-hidden>{['#80211d', '#175452', '#77401f', '#57315e'].map((c) => <i key={c} style={{ background: c }} />)}</span>
                 </SpotlightCard>
               </section>
               <p className="m-[-4px_0_0] text-center text-[13px] [color:var(--muted,_#9fb3a8)]">Tipp: Doppelklick auf ein Spiel erstellt gleich den Raum, und du sitzt mit am Tisch.</p>

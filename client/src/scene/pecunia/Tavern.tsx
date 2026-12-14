@@ -23,6 +23,7 @@ export function Box({
   d,
   color,
   map,
+  shadow = true,
 }: {
   x?: number;
   y?: number;
@@ -32,9 +33,10 @@ export function Box({
   d: number;
   color?: string;
   map?: T.Texture;
+  shadow?: boolean;
 }) {
   return (
-    <mesh castShadow={w < 17 && d < 14} receiveShadow position={[x, y, z]}>
+    <mesh castShadow={shadow && w < 17 && d < 14} receiveShadow position={[x, y, z]}>
       <boxGeometry args={[w, h, d]} />
       <meshStandardMaterial color={color} map={map ?? null} />
     </mesh>
@@ -603,7 +605,8 @@ function Ceiling({ timber }: { timber: T.Texture }) {
         ))}
         <group position-y={4.46}>
           {/* Beam underside y=5.875. The collar is fastened flush to its underside. */}
-          <Box y={1.388} w={0.37} d={0.53} h={0.054} color="#b77938" />
+          {/* no shadow: up there it would fall as a lone square onto a seat */}
+          <Box shadow={false} y={1.388} w={0.37} d={0.53} h={0.054} color="#b77938" />
           <mesh position-y={1.276}>
             <cylinderGeometry args={[0.171, 0.085, 0.17, 16]} />
             <meshStandardMaterial color="#b68042" />

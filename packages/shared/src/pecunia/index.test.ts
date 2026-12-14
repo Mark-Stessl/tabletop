@@ -161,7 +161,10 @@ describe('Pecunia', () => {
     const ready = applyAction(game, p.id, botAction(game)!, rng)!;
     const c = viewFor(ready, p.id).choices.find((a) => a.card === k)!;
     const next = applyAction(ready, p.id, { key: c.key, seq: ready.seq }, rng)!;
-    expect(next.discard.at(-1)).toBe(k);
+    // a rumor puts the card the other player lost on top of itself
+    expect(next.discard.at(next.lost ? -2 : -1)).toBe(k);
+    if (next.lost) expect(next.discard.at(-1)).toBe(next.lost.card);
+    expect(!!next.lost).toBe(k === 'rumor');
     expect(next.phase).toBe('seat');
   });
   it.each([2, 3, 4, 5, 6])(
@@ -192,4 +195,20 @@ describe('Pecunia', () => {
     },
     30000,
   );
+});
+
+describe('a guest who loses the last counter through a card', () => {
+  it('pays and leaves at once', () => {
+    const s = createGame([{ id: 'a', name: 'A' }, { id: 'b', name: 'B' }], createRng(1));
+    s.phase = 'seat';
+    delete s.opening;
+    const p = s.players[0]!;
+    p.seats = [[{ id: 0, group: 'Bürger', time: 1, fee: 4, left: 1 }], [], []];
+    p.queue = [];
+    p.hand = ['haste'];
+    const next = applyAction(s, 'a', { seq: s.seq, key: 'haste/g0' }, createRng(1))!;
+    expect(next.players[0]!.seats.flat()).toHaveLength(0);
+    expect(next.players[0]!.coins).toBe(4);
+    expect(next.event).toBe('haste');
+  });
 });

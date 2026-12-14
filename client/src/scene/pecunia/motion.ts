@@ -8,7 +8,7 @@ export function world([cx, cz, yaw]: Seat, x: number, y: number, z: number): Pos
   return { x: cx + c * x + s * z, y, z: cz + c * z - s * x, yaw };
 }
 export function seatX(count: number, i: number) {
-  return (i - (count - 1) / 2) * (count === 4 ? 1 : 1.1);
+  return (i - (count - 1) / 2) * (count === 4 ? 0.95 : 1.1);
 }
 export function positions(g: P.View, spots: Seat[]) {
   const all = new Map<number, Location>();
@@ -28,7 +28,7 @@ export function positions(g: P.View, spots: Seat[]) {
         all.set(guest.id, {
           ...world(
             at,
-            seatX(p.seats.length, slot),
+            seatX(p.seats.length, slot) + (a.length === 2 ? (order ? 0.12 : -0.12) : 0),
             0.218 + order * 0.055,
             -0.72 + (a.length === 2 ? order * 0.33 - 0.165 : 0),
           ),
@@ -58,7 +58,7 @@ export function origin(at: Location, old: Map<number, Location> | null, remainin
 }
 // One entry per paid sesterce, including tips. Restored snapshots never replay income.
 export function payouts(before: P.View | undefined, after: P.View, i: number) {
-  if (!before || before.seq + 1 !== after.seq || after.event !== 'coins' || before.current !== i) return [];
+  if (!before || before.seq + 1 !== after.seq || !['coins', 'haste', 'clean'].includes(after.event) || before.current !== i) return [];
   const p = before.players[i],
     origins: number[] = [];
   const remaining = new Set(after.players[i].seats.flat().map((g) => g.id));

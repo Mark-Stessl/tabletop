@@ -1,13 +1,14 @@
 import { Paper, Token } from './Materials';
 import actions from '../../ui/pecunia/actions.jpg';
-import { imageIndex } from '../../ui/pecunia/Actions';
 import { useEffect, useMemo, useRef, useLayoutEffect, useState } from 'react';
 import { Canvas, useFrame, useThree, useLoader } from '@react-three/fiber';
 import * as T from 'three';
 import { pecunia as P } from '@tabletop/shared';
 import { Box, paint, Tavern } from './Tavern';
 
-import { cardBorder, printGuest } from './printGuest';
+import { printGuest } from './printGuest';
+import { paintCard } from './cardFace';
+import { FLIGHT_TIME, handSpot, SHUFFLE_TIME } from './deal';
 import { portrait } from './guests';
 type Props = {
   game: P.View;
@@ -21,7 +22,16 @@ type Props = {
   select: (id: string) => void;
   high: string[];
   picked: string[];
+  onReady?: () => void;
 };
+/** tells the loading screen that the table has drawn a few frames */
+function Ready({ onReady }: { onReady?: () => void }) {
+  const frames = useRef(0);
+  useFrame(() => {
+    if (++frames.current === 3) onReady?.();
+  });
+  return null;
+}
 import {
   type Seat,
   type Location,
@@ -43,9 +53,12 @@ const spots: Seat[] = [
   [2.5, -3.16, Math.PI],
   [6.73, 0, Math.PI / 2],
   [2.5, 3.16, 0],
+  // only for two players: face to face in the middle
+  [0, 3.16, 0],
+  [0, -3.16, Math.PI],
 ];
 const layouts = [
-  [0, 3],
+  [6, 7],
   [0, 2, 4],
   [0, 2, 3, 5],
   [0, 1, 2, 3, 4],
@@ -55,8 +68,10 @@ function Rig({ spot, top, reset }: { spot: Seat; top: boolean; reset: number }) 
   const { camera, gl, size } = useThree();
   const offset = useRef([0, 0, 0]),
     start = useRef(true);
+  const glide = useRef<{ t: number; pos: T.Vector3; rot: T.Quaternion } | null>(null);
   useEffect(() => {
     offset.current = [0, 0, 0];
+    if (!start.current) glide.current = { t: 0, pos: camera.position.clone(), rot: camera.quaternion.clone() };
   }, [spot, top, reset]);
   useEffect(() => {
     const el = gl.domElement;
@@ -109,7 +124,7 @@ function Rig({ spot, top, reset }: { spot: Seat; top: boolean; reset: number }) 
         ? size.height < 740
           ? 204
           : 255
-        : Math.max(114, size.height * 0.135 + 26);
+        : Math.max(140, size.height * 0.17 + 30);
     const bottom = Math.max(0.56, 1 - reserved / size.height);
     const queueAngle = Math.atan2(height - 0.05, reach - 1.425);
     const maxDrop = Math.atan((2 * bottom - 1) * Math.tan((33 * Math.PI) / 180));
@@ -117,8 +132,18 @@ function Rig({ spot, top, reset }: { spot: Seat; top: boolean; reset: number }) 
     if (top) dest.set(0, Math.max(11.9, 14 / aspect) * (1 + zoom), 0);
     else dest.set(x + Math.sin(r) * reach, height, z + Math.cos(r) * reach);
     rot.setFromEuler(new T.Euler(top ? -Math.PI / 2 : -tilt + pitch, top ? 0 : r + yaw, 0, 'YXZ'));
-    camera.position.lerp(dest, a);
-    camera.quaternion.slerp(rot, a);
+    const g = glide.current;
+    if (g && !reduced()) {
+      g.t = Math.min(1, g.t + Math.min(dt, 0.05) / 1.25);
+      // ease in and out
+      const e = g.t * g.t * g.t * (g.t * (g.t * 6 - 15) + 10);
+      camera.position.lerpVectors(g.pos, dest, e);
+      camera.quaternion.slerpQuaternions(g.rot, rot, e);
+      if (g.t === 1) glide.current = null;
+    } else {
+      camera.position.lerp(dest, a);
+      camera.quaternion.slerp(rot, a);
+    }
   });
   return null;
 }
@@ -147,81 +172,7 @@ function Tile({
           printGuest(c, guest, atlas, active);
           return;
         }
-        const paper = c.createLinearGradient(0, 0, 200, 300);
-        paper.addColorStop(0, back || '#efd7a1');
-        paper.addColorStop(0.4, back || '#fff7df');
-        paper.addColorStop(1, back || '#f4e1b5');
-        c.fillStyle = paper;
-        c.fillRect(0, 0, 240, 320);
-        c.strokeStyle = active ? '#ffbf05' : back ? '#edb554' : '#95582f';
-        c.lineWidth = active ? 7 : 2;
-        c.beginPath();
-        c.roundRect(6, 6, 228, 308, 11);
-        c.stroke();
-        if (back) {
-          c.save();
-          c.strokeStyle = '#ffde9238';
-          c.lineWidth = 1;
-          c.beginPath();
-          c.roundRect(12, 12, 216, 296, 8);
-          c.clip();
-          for (let n = -320; n < 600; n += 18) {
-            c.beginPath();
-            c.moveTo(n, 0);
-            c.lineTo(n + 320, 320);
-            c.moveTo(n, 0);
-            c.lineTo(n - 320, 320);
-            c.stroke();
-          }
-          c.restore();
-        }
-        c.textAlign = 'center';
-        c.fillStyle = back ? '#edb554' : '#35170f';
-        {
-          const icon = action ? imageIndex[action] : label === 'ROMA' ? 11 : 10;
-          const w = symbols.naturalWidth / 4,
-            h = symbols.naturalHeight / 3;
-          c.save();
-          if (back) {
-            c.strokeStyle = '#e5b55d';
-            c.lineWidth = 2;
-            c.beginPath();
-            c.roundRect(14, 14, 212, 292, 7);
-            c.stroke();
-            c.fillStyle = back;
-            c.fillRect(20, 239, 200, 48);
-            c.fillStyle = '#edb554';
-            for (const x of [32, 208])
-              for (const y of [32, 288]) {
-                c.save();
-                c.translate(x, y);
-                c.rotate(Math.PI / 4);
-                c.fillRect(-6, -6, 12, 12);
-                c.restore();
-              }
-            c.beginPath();
-            c.arc(120, 142, 88, 0, Math.PI * 2);
-            c.clip();
-          } else c.globalCompositeOperation = 'multiply';
-          if (action) c.filter = 'grayscale(85%)';
-          c.drawImage(symbols, w * (icon % 4), h * Math.floor(icon / 4), w, h, 26, 48, 188, 188);
-          c.restore();
-          if (action) {
-            c.fillStyle = '#e8c995';
-            c.fillRect(10, 236, 220, 53);
-            c.fillStyle = '#402414';
-            c.font = 'bold 25px Georgia';
-            c.fillText(label ?? '', 120, 270, 205);
-            c.fillStyle = '#762d19';
-            c.font = 'bold 17px Georgia';
-            c.fillText('ACTIO', 120, 34);
-            c.fillText(P.tricks[action][2] + '×', 205, 305);
-            cardBorder(c, '#832318');
-          } else {
-            c.font = 'bold 30px Georgia';
-            c.fillText(label ?? '', 120, 275, 198);
-          }
-        }
+        paintCard(c, symbols, { back, label, action, active });
       }),
     [symbols, action, atlas, guest?.id, guest?.time, guest?.fee, guest?.group, back, label, active],
   );
@@ -320,14 +271,14 @@ function Piece({
       age: reduced() || distance < 0.001 ? 1 : 0,
       duration:
         source?.kind === 'exchange'
-          ? 0.74
+          ? 1.5
           : source?.kind === 'slide'
-            ? 0.46
+            ? 0.85
             : placing
-              ? 0.48
+              ? 0.58
               : distance > 3
-                ? 0.54
-                : 0.39,
+                ? 0.72
+                : 0.55,
       height:
         source?.kind === 'slide'
           ? distance > 1
@@ -353,7 +304,8 @@ function Piece({
     if (!leaving) obj.visible = f.age === 1 || f.delay <= 0 || source?.kind !== 'deal';
     if (f.delay < 0) f.age = Math.min(1, f.age + dt / f.duration);
     const t = f.age,
-      u = smooth(t),
+      // smoother than smoothstep: no jolt at the start or the landing
+      u = t * t * t * (t * (t * 6 - 15) + 10),
       lift = 4 * t * (1 - t);
     const lean = flightLean(lift, f.height, g.id);
     obj.position.x = T.MathUtils.lerp(prev.x, x, u);
@@ -413,7 +365,8 @@ function Piece({
       }}
     >
       <group position-y={0.004}>
-        <Tile guest={g} active={active} />
+        <Tile guest={g} />
+        {active && !leaving && <Glow />}
       </group>
       {slot >= 0 && !leaving && (
         <group ref={counters}>
@@ -430,13 +383,68 @@ function Piece({
     </group>
   );
 }
+/** another player's action cards: only the backs, so you see how many they hold */
+function HandBacks({ count: held, seat, wait }: { count: number; seat: Seat; wait: number }) {
+  const [x, z, r] = seat;
+  const [count, set] = useState(held);
+  useEffect(() => {
+    if (held <= count || reduced()) return set(held);
+    const t = setTimeout(() => set(held), wait * 1000);
+    return () => clearTimeout(t);
+  }, [held]);
+  const step = Math.min(0.4, 2.4 / Math.max(1, count - 1));
+  return (
+    <group position={[x, 0, z]} rotation-y={r}>
+      {Array.from({ length: count }, (_, i) => {
+        const off = i - (count - 1) / 2;
+        return (
+          <group key={i} position={[off * step, 0.03 + i * 0.008, -2.14 + Math.abs(off) * 0.022]} rotation-y={-off * 0.09} scale={0.6}>
+            <Tile back="#86201b" label="AKTION" />
+          </group>
+        );
+      })}
+    </group>
+  );
+}
+/** a thin, softly pulsing gold outline around a card that can be picked */
+function Glow() {
+  const ref = useRef<T.Mesh>(null);
+  const ring = useMemo(() => {
+    const box = (s: T.Shape | T.Path, x: number, z: number, r: number) => {
+      s.moveTo(-x + r, -z);
+      s.lineTo(x - r, -z);
+      s.quadraticCurveTo(x, -z, x, -z + r);
+      s.lineTo(x, z - r);
+      s.quadraticCurveTo(x, z, x - r, z);
+      s.lineTo(-x + r, z);
+      s.quadraticCurveTo(-x, z, -x, z - r);
+      s.lineTo(-x, -z + r);
+      s.quadraticCurveTo(-x, -z, -x + r, -z);
+    };
+    const shape = new T.Shape(),
+      hole = new T.Path();
+    box(shape, 0.428, 0.563, 0.066);
+    box(hole, 0.406, 0.541, 0.05);
+    shape.holes.push(hole);
+    return new T.ShapeGeometry(shape, 6);
+  }, []);
+  useEffect(() => () => ring.dispose(), [ring]);
+  useFrame(({ clock }) => {
+    (ref.current!.material as T.MeshBasicMaterial).opacity = reduced() ? 0.9 : 0.65 + (Math.sin(clock.elapsedTime * 4) + 1) * 0.175;
+  });
+  return (
+    <mesh ref={ref} geometry={ring} position-y={0.001} rotation-x={-Math.PI / 2}>
+      <meshBasicMaterial color="#ffd86b" transparent depthWrite={false} toneMapped={false} />
+    </mesh>
+  );
+}
 // Keep card identity across seats and queues. Local coordinates would teleport on reparenting.
 function Cards({ props, places, before }: { props: Props; places: Seat[]; before?: P.View }) {
   const { game, me, select, high, picked } = props;
   const here = useMemo(() => positions(game, places), [game]);
   const old = useMemo(() => (before ? positions(before, places) : null), [before]);
   const cards = [...here.values()].sort((a, b) => a.guest.id - b.guest.id);
-  if (old && game.event === 'coins')
+  if (old && paid(game))
     for (const prev of old.values()) {
       if (!here.has(prev.guest.id))
         cards.push({
@@ -476,13 +484,16 @@ function ActionFlight({ before, game, places }: { before: P.View; game: P.View; 
   const draw = game.event === 'draw';
   const seat = world(places[before.current], 0, 0.21, 1.56);
   const from = draw ? { x: 1, y: 0.004 + before.remaining[1] * 0.008, z: 0, yaw: 0 } : seat;
-  const to = draw ? seat : { x: 2, y: 0.017, z: 0, yaw: 0 };
+  const to = draw ? world(places[before.current], 0, 0.05, -2.14) : { x: 2, y: 0.017, z: 0, yaw: 0 };
+  // an empty deck is shuffled first
+  const wait = draw && game.remaining[1] > before.remaining[1] ? SHUFFLE_TIME : 0;
   const ref = useRef<T.Group>(null),
-    age = useRef(0);
+    age = useRef(-wait);
   useFrame((_, dt) => {
     const obj = ref.current!;
     if (!obj || !obj.visible) return;
-    const t = (age.current = Math.min(1, age.current + Math.min(0.1, dt) / 0.48)),
+    age.current = age.current < 0 ? age.current + Math.min(0.1, dt) : Math.min(1, age.current + Math.min(0.1, dt) / (draw ? FLIGHT_TIME : 0.6));
+    const t = Math.max(0, age.current),
       u = smooth(t);
     obj.position.set(
       T.MathUtils.lerp(from.x, to.x, u),
@@ -504,17 +515,101 @@ function ActionFlight({ before, game, places }: { before: P.View; game: P.View; 
   )
     return null;
   return (
-    <group ref={ref} position={[from.x, from.y, from.z]}>
+    <group ref={ref} position={[from.x, from.y, from.z]} scale={draw ? 0.8 : 1}>
       <group position-y={0.004}>
         {draw ? (
           <Tile back="#86201b" label="AKTION" />
         ) : (
-          game.lastCard && <Tile action={game.lastCard} label={P.tricks[game.lastCard][0]} />
+          !draw && <Tile action={game.event as P.Trick} label={P.tricks[game.event as P.Trick][0]} />
         )}
       </group>
     </group>
   );
 }
+function HandSpot({ seat }: { seat: Seat }) {
+  const { camera, gl } = useThree();
+  const at = useMemo(() => new T.Vector3(), []);
+  useFrame(() => {
+    const p = world(seat, 0, 0.05, -2.14);
+    at.set(p.x, p.y, p.z).project(camera);
+    const box = gl.domElement.getBoundingClientRect();
+    handSpot.x = box.left + ((at.x + 1) / 2) * box.width;
+    handSpot.y = box.top + ((1 - at.y) / 2) * box.height;
+    handSpot.known = true;
+  });
+  return null;
+}
+/** stays out of sight for a moment */
+function Pile({ hide, children }: { hide: number; children: React.ReactNode }) {
+  const ref = useRef<T.Group>(null),
+    age = useRef(0);
+  useFrame((_, dt) => {
+    age.current += Math.min(0.1, dt);
+    ref.current!.visible = age.current >= hide;
+  });
+  return (
+    <group ref={ref} visible={!hide}>
+      {children}
+    </group>
+  );
+}
+/** the discard goes back: two halves slide apart, riffle into each other and square up as a face-down pile */
+function Shuffle({ pile, count }: { pile: number; count: number }) {
+  const ref = useRef<T.Group>(null),
+    age = useRef(0);
+  const cards = Math.min(14, Math.max(6, count));
+  useFrame((_, dt) => {
+    const group = ref.current!;
+    age.current = Math.min(1, age.current + Math.min(0.1, dt) / SHUFFLE_TIME);
+    const t = age.current;
+    group.visible = t < 1;
+    group.children.forEach((card, i) => {
+      const side = i % 2 ? 1 : -1;
+      // fly over from the discard, split, then drop in one by one from left and right
+      const gather = smooth(Math.min(1, t / 0.24)),
+        split = smooth(Math.min(1, Math.max(0, (t - 0.24) / 0.18))),
+        drop = smooth(Math.min(1, Math.max(0, (t - 0.46 - (i / cards) * 0.34) / 0.18)));
+      const apart = split * (1 - drop);
+      card.position.set((1 - gather) * (pile ? 1 : -1) + side * 0.62 * apart, 0.02 + i * 0.011 + 0.34 * Math.sin(Math.PI * drop) + 0.18 * apart, 0);
+      card.rotation.set(0, side * 0.16 * apart, -side * 0.34 * apart, 'YXZ');
+    });
+  });
+  return (
+    <group ref={ref} position={[pile ? 1 : -1, 0, 0]}>
+      {Array.from({ length: cards }, (_, i) => (
+        <group key={i}>
+          <Tile back={pile ? '#86201b' : '#192849'} label={pile ? 'AKTION' : 'ROMA'} />
+        </group>
+      ))}
+    </group>
+  );
+}
+/** a card taken by a rumor: from its owner's place onto the discard pile, turning face up */
+function LostFlight({ lost, seat }: { lost: { player: number; card: P.Trick }; seat: Seat }) {
+  const from = world(seat, 0, 0.05, -2.14);
+  const ref = useRef<T.Group>(null),
+    age = useRef(-0.7);
+  useFrame((_, dt) => {
+    age.current = Math.min(1, age.current + Math.min(0.1, dt) / (age.current < 0 ? 1 : FLIGHT_TIME));
+    const obj = ref.current!;
+    const u = smooth(Math.max(0, age.current));
+    obj.visible = age.current < 1;
+    obj.position.set(T.MathUtils.lerp(from.x, 2, u), 0.03 + 1.6 * u * (1 - u), T.MathUtils.lerp(from.z, 0, u));
+    obj.rotation.set(0, from.yaw * (1 - u), Math.PI * (1 - u), 'YXZ');
+  });
+  return (
+    <group ref={ref} position={[from.x, from.y, from.z]}>
+      <group position-y={0.012}>
+        <Tile action={lost.card} label={P.tricks[lost.card][0]} />
+      </group>
+      <group position-y={-0.012} rotation-z={Math.PI}>
+        <Tile back="#86201b" label="AKTION" />
+      </group>
+    </group>
+  );
+}
+/** events after which a guest may have paid and left */
+const paid = (g: P.View) => ['coins', 'haste', 'clean'].includes(g.event);
 function ReleasedMarkers({ before, game, places }: { before: P.View; game: P.View; places: Seat[] }) {
   const ref = useRef<T.Group>(null),
     age = useRef(0);
@@ -522,7 +617,7 @@ function ReleasedMarkers({ before, game, places }: { before: P.View; game: P.Vie
     const next = positions(game, places);
     return [...positions(before, places).values()].filter((a) => {
       const b = next.get(a.guest.id);
-      return a.slot >= 0 && a.guest.left > 0 && (b ? b.guest.left < a.guest.left : game.event === 'coins');
+      return a.slot >= 0 && a.guest.left > 0 && (b ? b.guest.left < a.guest.left : paid(game));
     });
   }, [game.seq]);
   useFrame((_, dt) => {
@@ -617,7 +712,7 @@ function Mat({
     },
     [leather, stone],
   );
-  const width = p.seats.length === 4 ? 1 : 1.1;
+  const width = p.seats.length === 4 ? 0.95 : 1.1;
   return (
     <group
       onClick={(e) => {
@@ -643,17 +738,17 @@ function Mat({
             }}
           >
             <Box
-              w={width - 0.05}
+              w={width - (mine && hot(id) ? 0.03 : 0.05)}
               h={0.024}
               y={0.17}
-              d={1.42}
+              d={mine && hot(id) ? 1.45 : 1.42}
               color={mine && hot(id) ? '#ffbf05' : '#ac7445'}
             />
             <Box
-              w={width - (mine && hot(id) ? 0.21 : 0.12)}
+              w={width - 0.12}
               h={0.02}
               y={0.185}
-              d={mine && hot(id) ? 1.26 : 1.35}
+              d={1.35}
               map={stone}
             />
             <mesh position-y={0.2} rotation-x={-Math.PI / 2}>
@@ -678,7 +773,7 @@ function Mat({
           origin={origins[j - oldCount]}
           delay={Math.min(0.58, Math.max(0, j - oldCount) * 0.079)}
           key={j}
-          x={p.seats.length === 4 ? 2.16 : 1.99}
+          x={p.seats.length === 4 ? 2.21 : 1.99}
           y={0.068 + 0.05 * (j % 10)}
           z={-1.22 + 0.33 * Math.floor(j / 10)}
         />
@@ -696,7 +791,7 @@ export default function Table(props: Props) {
   const queueChange = ['front', 'back', 'swap'].includes(game.event);
   const discard =
     before && !queueChange && !reduced() && game.event in P.tricks ? before.lastCard : game.lastCard;
-  const spent = before && game.event === 'coins' ? before.lastGuest : game.lastGuest;
+  const spent = before && paid(game) ? before.lastGuest : game.lastGuest;
   const places = layouts[game.players.length - 2].map((i) => spots[i]);
   return (
     <Canvas
@@ -707,11 +802,26 @@ export default function Table(props: Props) {
       gl={{ antialias: true }}
     >
       <color attach="background" args={['#34180e']} />
+      <Ready onReady={props.onReady} />
       <Rig spot={places[focus]} top={top} reset={reset} />
       <Tavern />
       {before && !queueChange && <ActionFlight key={game.seq} before={before} game={game} places={places} />}
+      {before && game.lost && game.event === 'rumor' && !reduced() && <LostFlight key={'lost' + game.seq} lost={game.lost} seat={places[game.lost.player]} />}
       {before && <ReleasedMarkers key={'markers' + game.seq} before={before} game={game} places={places} />}
       <Cards props={props} places={places} before={before} />
+      {game.players.map((p, i) => (
+        <HandBacks
+          key={'hand' + p.id}
+          count={p.cards}
+          seat={places[i]}
+          wait={FLIGHT_TIME + (before && game.remaining[1] > before.remaining[1] ? SHUFFLE_TIME : 0)}
+        />
+      ))}
+      <HandSpot seat={places[props.me]} />
+      {before &&
+        [0, 1].map((i) =>
+          game.remaining[i] > before.remaining[i] && !reduced() ? <Shuffle key={i + ':' + game.seq} pile={i} count={game.remaining[i]} /> : null,
+        )}
       {game.players.map((p, i) => {
         const [x, z, r] = places[i];
         return (
@@ -731,9 +841,14 @@ export default function Table(props: Props) {
         return (
           <group key={color} position={[i ? 1 : -1, 0, 0]}>
             {game.remaining[i] > 0 && (
+              <Pile
+                key={before && game.remaining[i] > before.remaining[i] ? 'fresh' + game.seq : 'pile'}
+                hide={before && game.remaining[i] > before.remaining[i] && !reduced() ? SHUFFLE_TIME : 0}
+              >
               <group position-y={h}>
                 <Tile count={game.remaining[i]} back={color} label={i ? 'AKTION' : 'ROMA'} />
               </group>
+              </Pile>
             )}
             <group
               position={[i ? 1 : -1, 0.01, 0]}

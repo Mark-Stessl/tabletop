@@ -569,29 +569,45 @@ export function LeaveButton({ onLeave, confirm }: { onLeave: () => void; confirm
     <div className="leave">
       <motion.button
         layout
-        transition={{ layout: { duration: 0.25, ease: EASE_OUT } }}
-        className="btn btn--ghost btn--sm glass leave-btn rounded-[12px] text-muted data-[armed]:![background:linear-gradient(180deg,_#ff6b5e,_#d8281d)] data-[armed]:![color:#fff] data-[armed]:![border-color:#7a1009] max-[640px]:w-[40px] max-[640px]:p-[0] data-[armed]:max-[640px]:!w-auto data-[armed]:max-[640px]:!px-[10px]"
+        transition={{ layout: { duration: 0.5, ease: [0.65, 0, 0.35, 1] } }}
+        style={{ borderRadius: 999 }}
+        className="btn btn--ghost btn--sm glass leave-btn relative isolate text-muted [transition:color_0.5s_ease,border-color_0.5s_ease,box-shadow_0.5s_ease] data-[armed]:![color:#fff] data-[armed]:![border-color:#7a1009] max-[640px]:w-[40px] max-[640px]:p-[0] data-[armed]:max-[640px]:!w-auto data-[armed]:max-[640px]:!px-[10px]"
         data-armed={armed || undefined}
         onClick={() => (!confirm || armed ? onLeave() : setArmed(true))}
         onBlur={() => setArmed(false)}
         aria-label={armed ? 'Wirklich verlassen?' : 'Spiel verlassen'}
       >
+        {/* the red fades and grows in behind the label */}
+        <AnimatePresence>
+          {armed && (
+            <motion.span
+              aria-hidden
+              className="absolute inset-[-1px] z-[-1] rounded-[inherit] [background:linear-gradient(180deg,#ff6b5e,#d8281d)]"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: 0.5, ease: 'easeInOut' }}
+            />
+          )}
+        </AnimatePresence>
         <motion.span layout="position" className="inline-grid">
           <DoorIcon size={18} />
         </motion.span>
-        <AnimatePresence mode="popLayout" initial={false}>
-          <motion.span
-            key={armed ? 'sure' : 'leave'}
-            layout="position"
-            className={armed ? 'whitespace-nowrap font-[800]' : 'leave-btn__label'}
-            initial={{ opacity: 0, y: 8 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -8 }}
-            transition={{ duration: 0.18, ease: EASE_OUT }}
-          >
-            {armed ? 'Sicher?' : 'Verlassen'}
-          </motion.span>
-        </AnimatePresence>
+        {/* both words share one spot, so the button keeps its width and they only cross-fade */}
+        <span className={`grid justify-items-center ${armed ? '' : 'leave-btn__label'}`}>
+          {['Verlassen', 'Sicher?'].map((word, i) => {
+            const on = (i === 1) === armed;
+            return (
+              <span
+                key={word}
+                aria-hidden={!on}
+                className={`[grid-area:1/1] whitespace-nowrap [transition:opacity_0.45s_ease,translate_0.45s_cubic-bezier(0.65,0,0.35,1)] ${i ? 'font-[800]' : ''} ${on ? 'opacity-100' : i ? 'opacity-0 [translate:0_9px]' : 'opacity-0 [translate:0_-9px]'}`}
+              >
+                {word}
+              </span>
+            );
+          })}
+        </span>
       </motion.button>
     </div>
   );

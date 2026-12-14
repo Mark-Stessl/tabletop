@@ -14,7 +14,7 @@ const paths = {
 export function Mark({ name }: { name: keyof typeof paths }) {
   return (
     <svg
-      className="pn-mark"
+      className="size-[18px] flex-none"
       aria-hidden="true"
       viewBox="0 0 24 24"
       fill="none"
@@ -24,20 +24,6 @@ export function Mark({ name }: { name: keyof typeof paths }) {
       strokeLinejoin="round"
     >
       <path d={paths[name]} />
-    </svg>
-  );
-}
-export function Laurel() {
-  return (
-    <svg aria-hidden="true" viewBox="0 0 48 24" className="pn-laurel" fill="currentColor">
-      <path d="M1 21Q26 20 46 3Q27 22 1 22" />
-      {[0, 1, 2, 3, 4].map((i) => (
-        <path
-          key={i}
-          transform={'translate(' + (9 + i * 7) + ' ' + (21 - i * i * 0.58) + ') rotate(' + -i * 7 + ')'}
-          d="M0 0Q-5 -3 -5 -9Q0 -7 0 0M0 1Q7 0 10 3Q4 6 0 1"
-        />
-      ))}
     </svg>
   );
 }

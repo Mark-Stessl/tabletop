@@ -2596,6 +2596,8 @@
 .fb-hud__top .leave-btn[data-armed] {
   color: #fff;
   border-color: #7a1009;
+}
+.fb-hud__top .leave-btn:hover {
   background: linear-gradient(180deg, #ff6b5e, #d8281d);
 }
 .fb-top-code__cards i {
@@ -2632,8 +2634,7 @@
     radial-gradient(120% 140% at 50% 0%, #5c1e17, #220909 80%) padding-box,
     repeating-linear-gradient(45deg, #f5c518 0 6px, #16161a 6px 12px) border-box;
 }
-.fb-game[data-mode='gnadenlos'] .fb-hud__top .leave-btn:hover,
-.fb-game[data-mode='gnadenlos'] .fb-hud__top .leave-btn[data-armed] {
+.fb-game[data-mode='gnadenlos'] .fb-hud__top .leave-btn:hover {
   background:
     linear-gradient(180deg, #ff6b5e, #d8281d) padding-box,
     repeating-linear-gradient(45deg, #f5c518 0 6px, #16161a 6px 12px) border-box;
@@ -2802,6 +2803,8 @@
 .game .hud__corner .leave-btn[data-armed] {
   color: #fff;
   border-color: #8f2a21;
+}
+.game .hud__corner .leave-btn:hover {
   background: linear-gradient(180deg, #ef5a4c, #cc3a2e);
 }
 
@@ -3324,6 +3327,8 @@
 .sg-game .sg-corner .leave-btn[data-armed] {
   color: #fff;
   border-color: #8f2a21;
+}
+.sg-game .sg-corner .leave-btn:hover {
   background: linear-gradient(180deg, #ef5a4c, #cc3a2e);
 }
 
@@ -3824,7 +3829,7 @@
   color: #4a2611;
   border-color: var(--hp-bark);
 }
-.hp-game .hp-hud__top :is(.leave-btn:hover, .leave-btn[data-armed]) {
+.hp-game .hp-hud__top .leave-btn:hover {
   background: linear-gradient(180deg, #f9c3b0, #ef8f73);
   border-color: #a8331f;
   color: #5a1508;
@@ -6884,9 +6889,4 @@
   color: #1a1206;
   border-color: #9a6a00;
   background: linear-gradient(180deg, var(--gold-hi), var(--gold));
-}
-.td-btn.leave-btn.leave-btn[aria-pressed='true'] {
-  color: #1a1206;
-  border-color: #9a6a00;
-  background: linear-gradient(180deg, #f7d98a, #e0ae3a);
 }

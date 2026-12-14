@@ -19,6 +19,7 @@ import { FbGame } from './ui/farbblitz/FbGame';
 import { HpLobby } from './ui/hoppel/HpLobby';
 import { HpGame } from './ui/hoppel/HpGame';
 import { PecuniaScreen } from './ui/pecunia/PecuniaScreen';
+import { TOAST as PN_TOAST } from './ui/pecunia/marble';
 import { OrLobby } from './ui/orakel/OrLobby';
 import { OrGame } from './ui/orakel/OrGame';
 import { EASE_OUT, ERROR_TEXT, ERROR_TOAST_MS, Spinner, TOAST_MS } from './ui/common';
@@ -160,7 +161,7 @@ export function App() {
           <div className="backdrop__veil absolute inset-0 [background:radial-gradient(60%_45%_at_50%_8%,_rgba(255,_190,_120,_0.12),_transparent_70%),_radial-gradient(140%_100%_at_50%_40%,_transparent_35%,_rgba(10,_7,_5,_0.85)_100%),_linear-gradient(180deg,_rgba(18,_13,_10,_0.15),_rgba(18,_13,_10,_0.6))] after:content-[''] after:absolute after:inset-0 after:opacity-[0.06] after:[mix-blend-mode:overlay] after:[background-image:url('data:image/svg+xml,%3Csvg_xmlns='http://www.w3.org/2000/svg'_width='160'_height='160'%3E%3Cfilter_id='n'%3E%3CfeTurbulence_type='fractalNoise'_baseFrequency='.9'_numOctaves='2'_stitchTiles='stitch'/%3E%3C/filter%3E%3Crect_width='100%25'_height='100%25'_filter='url(%23n)'/%3E%3C/svg%3E')]" />
         </div>
 
-        {romanLanding && !desk && <div aria-hidden className="pn-landing-art"/>}
+        {romanLanding && !desk && <div aria-hidden className="pointer-events-none fixed inset-0 z-[-1] overflow-hidden [background:radial-gradient(ellipse_at_50%_20%,rgba(255,244,214,0.35),transparent_60%),linear-gradient(180deg,#7a2015,#3d0f09_60%,#160a07)]"/>}
         <AnimatePresence mode="wait">
           {screen === 'restoring' && (
             <motion.div key="restoring" className="screen center" {...screenMotion}>
@@ -364,7 +365,7 @@ export function App() {
           offset={{ top: 'calc(env(safe-area-inset-top) + 16px)' }}
           mobileOffset={{ top: 'calc(env(safe-area-inset-top) + 64px)' }}
           duration={TOAST_MS}
-          toastOptions={{ className: 'toast', duration: TOAST_MS }}
+          toastOptions={{ className: screen === 'pecunia' ? `toast ${PN_TOAST}` : 'toast', duration: TOAST_MS }}
           visibleToasts={3}
         />
       </div>

@@ -166,3 +166,14 @@ export function farbblitzCard(color: string, label: string): string {
   const corner = `<text x="6.5" y="13.5" font-family="Palatino Linotype,serif" font-size="9" font-weight="700" fill="#fff">${label}</text>`;
   return `<svg viewBox="0 0 50 80" aria-hidden="true"><rect x="1" y="1" width="48" height="78" rx="5.5" fill="#fff6e6"/><rect x="3.4" y="3.4" width="43.2" height="73.2" rx="3.6" fill="${color}"/><ellipse cx="25" cy="40" rx="15" ry="26" fill="#fff6e6" transform="rotate(28 25 40)"/>${mark}${corner}</svg>`;
 }
+
+/** Pecunia: a marble latrine with three seats, the queue of guest cards below and a few coins */
+export function pecuniaBoard(): string {
+  let s = `<rect x="14" y="6" width="172" height="128" rx="10" fill="#662115" stroke="#ce8b40" stroke-width="3"/><rect x="26" y="16" width="148" height="56" rx="6" fill="#eed8ac" stroke="#8c5a2a" stroke-width="2"/>`;
+  for (const x of [54, 100, 146]) s += `<circle cx="${x}" cy="40" r="15" fill="#e7c182"/><circle cx="${x}" cy="40" r="10" fill="#31180e"/><rect x="${x - 3}" y="50" width="6" height="14" rx="3" fill="#31180e"/>`;
+  ['#80211d', '#175452', '#77401f', '#57315e', '#175452'].forEach((c, i) => {
+    s += `<g transform="translate(${32 + i * 28} 82)"><rect width="22" height="32" rx="3" fill="${c}" stroke="#f2be76"/><circle cx="11" cy="13" r="6" fill="#efd3ae"/><path d="M3 28q8-10 16 0z" fill="#fff" opacity=".7"/></g>`;
+  });
+  for (const x of [40, 56, 144, 160]) s += `<circle cx="${x}" cy="124" r="6" fill="#f2c24e" stroke="#8a6412" stroke-width="1.5"/>`;
+  return `<svg viewBox="0 0 200 140" aria-hidden="true">${s}</svg>`;
+}

@@ -58,7 +58,7 @@ export function FbRules({ mode, hints, onHints, onClose }: Props) {
         {...RULES_CARD}
         onClick={(e) => e.stopPropagation()}
       >
-        <button className="icon-btn fb-rules__x absolute top-[12px] right-[12px]" onClick={onClose} aria-label="Schließen">
+        <button className="icon-btn fb-rules__x absolute top-[12px] right-[12px] z-[2] grid place-items-center !size-[38px] !p-0 !rounded-[11px] !rotate-[7deg] ![border:3px_solid_#1b1d2e] ![background:linear-gradient(180deg,#ff6b5e,#d8281d)] ![color:#fff] ![box-shadow:inset_0_0_0_2px_#fff6,0_4px_0_#1b1d2e] [transition:rotate_0.2s_ease] hover:!rotate-[-6deg] [&>svg]:![stroke-width:3.5]" onClick={onClose} aria-label="Schließen">
           <XIcon />
         </button>
         <p className="eyebrow">Farbblitz · Regeln</p>

@@ -1,6 +1,6 @@
 import { FB_SEAT_COLORS as COLORS, type FbSeat } from '../protocol';
 import { lobbyState } from './mensch';
-import { applyAction, botAction, turnStart, createGame, viewFor, type State, type Action } from '../pecunia';
+import { applyAction, botAction, turnStart, createGame, viewFor, tricks, type State, type Action } from '../pecunia';
 import type { Rng } from '../stadtgold/rng';
 import type { GameState } from '../mensch/types';
 import { DELAYS, RequestError, cryptoRng, isObject, type GameModule, type Host, type RoomBase, type RoomSnapshot, type TimerHandle } from './shared';
@@ -229,7 +229,9 @@ export class PecuniaModule implements GameModule<PnRoom> {
     const cur = m.players[m.current]!;
     const seat = room.seats.find((s) => s.id === cur.id);
     const automatic = turnStart(m);
-    const delay = automatic ? automatic.delay : seat?.isBot ? DELAYS.orBot + Math.max(0, room.busyUntil - this.host.now()) : seat && !seat.connected ? DELAYS.takeover : null;
+    // the next move on its own or by a bot starts after what is still being shown
+    const busy = Math.max(0, room.busyUntil - this.host.now());
+    const delay = automatic ? automatic.delay + busy : seat?.isBot ? DELAYS.orBot + busy : seat && !seat.connected ? DELAYS.takeover : null;
     const key = delay === null ? null : `${m.seq}:${cur.id}`;
     if (key === room.actKey) return;
     this.clearTimer(room);
@@ -249,8 +251,13 @@ export class PecuniaModule implements GameModule<PnRoom> {
   }
 
   private commitResult(room: PnRoom, state: State): void {
+    const shuffled = !!room.match && state.deck.length > room.match.deck.length;
     room.match = state;
-    room.busyUntil = Math.max(room.busyUntil, this.host.now()) + 280;
+    // one animation after the other: a played card, or cards dealt to a person, are watched to the end
+    const drawer = state.players[(state.current + state.players.length - 1) % state.players.length]!.id;
+    const human = !room.seats.find((s) => s.id === drawer)?.isBot;
+    const busy = state.event in tricks ? 2800 : state.event === 'draw' ? (human ? 4200 : 1200) : 280;
+    room.busyUntil = Math.max(room.busyUntil, this.host.now()) + busy + (shuffled ? 2200 : 0);
     this.host.changed(room, []);
   }
 

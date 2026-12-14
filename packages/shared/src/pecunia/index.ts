@@ -38,7 +38,9 @@ export type State = {
   log: string;
   event: string;
   plays: number;
+  lost?: Lost;
 };
+type Lost = { player: number; card: Trick };
 export type Action = { seq: number; key: string };
 type Choice = { key: string; label: string; card?: Trick; targets: string[] };
 export type View = Pick<State, 'opening' | 'current' | 'phase' | 'seq' | 'target' | 'log' | 'event'> & {
@@ -47,6 +49,8 @@ export type View = Pick<State, 'opening' | 'current' | 'phase' | 'seq' | 'target
   choices: Choice[];
   lastGuest?: Guest;
   lastCard?: Trick;
+  /** the card a player just lost to a rumor; it is on top of the discard pile */
+  lost?: Lost;
   remaining: number[];
 };
 const profiles = [
@@ -79,6 +83,12 @@ const profiles = [
     [4, 3],
   ],
 ];
+/** every kind of guest card in the box, with how often it is there (for the card list) */
+export const guestKinds = groups.map((group, k) => {
+  const size = [15, 20, 20, 15];
+  const first = size.slice(0, k).reduce((a, b) => a + b, 0);
+  return profiles[k]!.map(([time, fee], i) => ({ id: first + i, group, time: time!, fee: fee!, left: time!, count: size[k]! / 5 }));
+});
 function draw<T>(pile: T[], spent: T[], rng: Rng) {
   if (!pile.length) pile.push(...rng.shuffle(spent.splice(0)));
   return pile.pop();
@@ -89,6 +99,19 @@ function refill(s: State, p: Player, rng: Rng) {
     const g = draw(s.supply, s.used, rng);
     if (g) p.queue.push({ ...g, left: g.time });
   }
+}
+/** guests without counters pay their owner and leave the latrine */
+function settle(s: State, p: Player) {
+  const leaving = p.seats.flat().filter((g) => !g.left);
+  if (!leaving.length) return false;
+  const amount = leaving.reduce((a, g) => a + g.fee, p.tips);
+  p.coins += amount;
+  p.tips = 0;
+  s.used.push(...leaving);
+  if (p.seats[3]?.some((g) => !g.left)) p.seats.pop();
+  p.seats = p.seats.map((a) => a.filter((g) => g.left));
+  s.log = p.name + ' kassiert ' + amount + ' HS.';
+  return true;
 }
 function deal(s: State, p: Player, rng: Rng) {
   const card = draw(s.deck, s.discard, rng);
@@ -217,17 +240,7 @@ function options(s: State) {
     const tick = s.phase === 'tick';
     add(tick ? 'tick' : 'pay', tick ? 'Rundenmarker entfernen' : 'Sesterzen kassieren', () => {
       if (tick) for (const g of sitting) g.left = Math.max(0, g.left - 1);
-      const leaving = sitting.filter((g) => !g.left);
-      if (leaving.length) {
-        const amount = leaving.reduce((a, g) => a + g.fee, p.tips);
-        p.coins += amount;
-        p.tips = 0;
-        s.used.push(...leaving);
-        if (p.seats[3]?.some((g) => !g.left)) p.seats.pop();
-        p.seats = p.seats.map((a) => a.filter((g) => g.left));
-        s.log = p.name + ' kassiert ' + amount + ' HS.';
-        s.event = 'coins';
-      }
+      if (settle(s, p)) s.event = 'coins';
       s.phase = p.coins >= s.target ? 'gameOver' : 'seat';
     });
     return ops;
@@ -265,11 +278,17 @@ function options(s: State) {
           p.hand.splice(p.hand.indexOf(k), 1);
           run(r);
           s.discard.push(k);
+          // the lost card lands on top of the rumor, for all to see
+          if (s.lost) s.discard.push(s.lost.card);
           s.plays++;
         },
         ids,
         k,
       );
+    // the event stays the card, so everyone still sees it being played
+    const paid = () => {
+      if (settle(s, p) && p.coins >= s.target) s.phase = 'gameOver';
+    };
     if (k === 'tip') card([], () => p.tips++);
     if (k === 'villa' && p.seats.length === 3) card([], () => p.seats.push([]));
     if (k === 'bribe' && p.coins && s.deck.length + s.discard.length >= 2)
@@ -281,18 +300,23 @@ function options(s: State) {
     if (k === 'haste' || k === 'clean')
       for (const g of sitting) {
         if (!g.left) continue;
-        if (k === 'haste') card(['g' + g.id], () => g.left--);
+        if (k === 'haste')
+          card(['g' + g.id], () => {
+            g.left--;
+            paid();
+          });
         else
           for (const h of sitting)
             if (h !== g && h.left)
               card(['g' + g.id, 'g' + h.id], () => {
                 g.left--;
                 h.left--;
+                paid();
               });
       }
     s.players.forEach((q, i) => {
       if (k === 'rumor' && p !== q && q.hand.length)
-        card(['p' + i], (r) => s.discard.push(...q.hand.splice(r.int(0, q.hand.length - 1), 1)));
+        card(['p' + i], (r) => (s.lost = { player: i, card: q.hand.splice(r.int(0, q.hand.length - 1), 1)[0]! }));
       if (k === 'fish' && p !== q) for (const g of q.seats.flat()) card(['g' + g.id], () => g.left++);
       q.queue.forEach((g, j) => {
         if (k === 'front' && j) card(['g' + g.id], () => q.queue.unshift(...q.queue.splice(j, 1)));
@@ -315,6 +339,8 @@ function options(s: State) {
 // Wait for the opening deal or the previous player's draw to land. Only the
 // host advances this phase, once per sequence, including restored matches.
 export function turnStart(s: State) {
+  // everyone has rolled: a short look at the dice, then on to the setup
+  if (s.phase === 'roll' && s.opening?.winner !== undefined) return { action: { seq: s.seq, key: 'begin' }, delay: 1900 };
   if (s.phase !== 'tick' && s.phase !== 'pay') return null;
   return { action: { seq: s.seq, key: s.phase }, delay: s.event === 'setup' ? 1350 : 550 };
 }
@@ -334,6 +360,7 @@ export function viewFor(s: State, id: string): View {
       !turnStart(s) && s.players[current].id === id ? [...options(s).values()].map((o) => o.choice) : [],
     lastGuest: s.used.at(-1),
     lastCard: s.discard.at(-1),
+    lost: s.lost,
     remaining: [s.supply.length, s.deck.length],
   };
 }
@@ -345,6 +372,7 @@ export function applyAction(state: State, id: string, a: Action, rng: Rng) {
   s.seq++;
   s.log = s.players[s.current].name + ' · ' + op.choice.label;
   s.event = a.key.split('/')[0];
+  delete s.lost;
   op.run(rng);
   return s;
 }

@@ -17,7 +17,7 @@ const set = (next: TopState) => {
   subs.forEach((f) => f());
 };
 export const toggleTopDown = () => set({ on: !state.on, n: state.n + 1 });
-const resetTopDown = () => {
+export const resetTopDown = () => {
   if (state.on) set({ on: false, n: state.n + 1 });
 };
 export function useTopDown(): TopState {

@@ -214,7 +214,7 @@ export function HpGame({ room, hp, error, myId, isHost, hostTab, onAction, onAga
         <span />
         <div className="flex gap-[8px] items-center pointer-events-auto">
           {hostTab && <HostChip />}
-          <TopDownButton />
+          <TopDownButton leafy />
           <SoundToggle />
           <LeaveButton onLeave={onLeave} confirm={playing} />
         </div>

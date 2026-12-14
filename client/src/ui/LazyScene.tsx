@@ -38,6 +38,7 @@ const LOADING = {
   hoppel: { title: 'Hoppelstumpf', line: 'Die Hasen hoppeln an den Tisch …' },
   farbblitz: { title: 'Farbblitz', line: 'Die Karten werden gemischt …' },
   orakel: { title: 'Orakel', line: 'Die Sterne ordnen sich …' },
+  pecunia: { title: 'Pecunia non olet', line: 'Die Taverne wird geöffnet …' },
 } as const;
 
 /** Full loading screen over a game's scene until it has loaded and drawn its first frames
@@ -49,7 +50,7 @@ export function GameLoading({ game, show }: { game: keyof typeof LOADING; show: 
       {show && (
         <motion.div
           key="loading"
-          className="sg-loading game-loading"
+          className={`sg-loading game-loading ${game === 'pecunia' ? '![background:radial-gradient(70%_60%_at_50%_35%,#a83a26,#5a150c_75%,#2c0a05)] ![color:#ffefc9] [&_.sg-loading\\_\\_bar>span]:![background:#f2be76]' : ''}`}
           data-game={game}
           role="status"
           exit={{ opacity: 0, transition: { duration: 0.7, ease: EASE_OUT } }}

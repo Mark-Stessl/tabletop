@@ -69,6 +69,11 @@ describe('Pecunia rooms', () => {
     for (let i = 0; i < 32 && env.match().phase === 'roll'; i++) {
       const c = env.match().current ? 'c2' : 'c1',
         v = env.last(c).game!;
+      // everyone has rolled: the host moves on by itself
+      if (!v.choices.length) {
+        env.advance(2500);
+        continue;
+      }
       const command = { t: 'pnAction', action: { key: v.choices[0].key, seq: v.seq } } as const;
       env.send(c, command);
       expect(env.last('c1').game!.opening).toEqual(env.last('c2').game!.opening);
@@ -102,7 +107,8 @@ describe('Pecunia rooms', () => {
     function play() {
       const c = env.match().current ? 'c2' : 'c1',
         v = env.last(c).game!;
-      const command = v.choices.find((a) => !a.card)!;
+      const command = v.choices.find((a) => !a.card);
+      if (!command) return env.advance(2500);
       env.send(c, { t: 'pnAction', action: { key: command.key, seq: v.seq } });
     }
     for (let i = 0; i < 32 && env.match().phase !== 'tick'; i++) play();

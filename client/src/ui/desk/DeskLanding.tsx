@@ -7,10 +7,10 @@ import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type 
 import type { GameId } from '@tabletop/shared';
 import { CodeInput } from '../CodeInput';
 import { Spinner } from '../common';
-import { farbblitzCard, hoppelBoard, menschBoard, stadtgoldBoard } from './boardArt';
-import { farbblitzLid, hoppelLid, menschLid, orakelLid, stadtgoldLid } from './lidArt';
+import { farbblitzCard, hoppelBoard, menschBoard, pecuniaBoard, stadtgoldBoard } from './boardArt';
+import { farbblitzLid, hoppelLid, menschLid, orakelLid, pecuniaLid, stadtgoldLid } from './lidArt';
 
-const LID_ART: Record<string, () => string> = { pecunia: () => '<span class="pn-cover">❦<br/>PECUNIA<br/>NON OLET</span>', mensch: menschLid, stadtgold: stadtgoldLid, hoppel: hoppelLid, farbblitz: farbblitzLid, orakel: orakelLid };
+const LID_ART: Record<string, () => string> = { pecunia: pecuniaLid, mensch: menschLid, stadtgold: stadtgoldLid, hoppel: hoppelLid, farbblitz: farbblitzLid, orakel: orakelLid };
 import './desk.css';
 
 /** wide and tall enough for boxes on the left and the envelope on the right */
@@ -51,8 +51,8 @@ const GAMES: DeskGame[] = [
   { id: 'mensch', title: <>Mensch ärgere<br />dich nicht</>, players: '2–4 Spieler', pile: 'brett', wax: ['#d24a3f', '#9a1d26', '#5a0b12'] },
   { id: 'stadtgold', title: 'Stadtgold', players: '2–8 Spieler', pile: 'brett', wax: ['#4a6fb8', '#1e3363', '#0b142e'] },
   { id: 'hoppel', title: 'Hoppelstumpf', players: '2–4 Spieler', pile: 'brett', wax: ['#c48a4e', '#8c5b2f', '#3e250f'] },
+  { id: 'pecunia', title: 'Pecunia non olet', players: '2–6 Spieler', pile: 'brett', wax: ['#c0503a', '#8c2a1b', '#41120a'] },
   { id: 'farbblitz', title: 'Farbblitz', players: '2–6 Spieler', pile: 'karten', cards: 3, wax: ['#3fa86a', '#1b6a3c', '#0a2c18'] },
-  { id: 'pecunia', title: 'Pecunia non olet', players: '2–6 Spieler', pile: 'karten', cards: 3, wax: ['#c39553','#963c31','#41271d'] },
   { id: 'orakel', title: 'Orakel', players: '3–6 Spieler', pile: 'karten', cards: 3, wax: ['#7a4ac8', '#3b1e6b', '#18092d'] },
 ];
 
@@ -80,6 +80,13 @@ function GameIcon({ game, size }: { game: GameId; size?: number }) {
           <path fill="currentColor" d="M13.5 2 5 13.5h6L9.5 22 19 9.5h-6.2z" />
         </svg>
       );
+    case 'pecunia':
+      return (
+        <svg viewBox="0 0 32 32" {...s} aria-hidden>
+          <circle cx="16" cy="16" r="12" fill="none" stroke="currentColor" strokeWidth="2.4" />
+          <path d="M20 11.5q-4-3-7.5 0c-2.5 4 9 3.500 7 8q-3.500 3.500-8 0M16 7.500v3m0 11v3" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+        </svg>
+      );
     case 'hoppel':
       return (
         <svg viewBox="0 0 32 32" {...s} aria-hidden>
@@ -104,13 +111,12 @@ function GameIcon({ game, size }: { game: GameId; size?: number }) {
 
 /** what you see in the open box: a drawing of the board (see boardArt.ts) */
 function BoardArt({ game }: { game: GameId }) {
-  const html = game === 'mensch' ? menschBoard() : game === 'stadtgold' ? stadtgoldBoard() : hoppelBoard();
+  const html = game === 'mensch' ? menschBoard() : game === 'stadtgold' ? stadtgoldBoard() : game === 'pecunia' ? pecuniaBoard() : hoppelBoard();
   return <span className="desk-box__art-svg" dangerouslySetInnerHTML={{ __html: html }} />;
 }
 
 /** a card that fans out of a tuck box: drawn faces for Farbblitz, the real art for Orakel */
 function CardFace({ game, i }: { game: GameId; i: number }) {
-  if (game === 'pecunia') return <span className="pn-cover">❦</span>;
   if (game === 'orakel') {
     const art = ['feuer-07', 'narr-1', 'orakel-1'][i] ?? 'back';
     return <img src={`${import.meta.env.BASE_URL}orakel-cards/${art}.webp?v=3`} alt="" draggable={false} />;

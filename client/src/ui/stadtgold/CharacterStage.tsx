@@ -5,7 +5,7 @@
 // line up exactly with the HTML cards laid over them (column i of N sits at (i + 0.5) / N).
 // Loaded lazily by SgLobby. Light: dpr <= 1.5, no shadows, stops rendering while off screen.
 
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import * as THREE from 'three';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { AnimatePresence, motion } from 'motion/react';
@@ -56,6 +56,27 @@ export default function CharacterStage({ seats, meId, hostId, preview, onCycle, 
   const cols = Math.max(4, Math.min(SG_MAX_PLAYERS, seats.length + (seats.length < SG_MAX_PLAYERS ? 1 : 0)));
   const shown = seats.map((s) => ({ seat: s, token: s.id === meId && preview ? preview : s.token }));
 
+  // one pedestal per column, known by who stands on it: it slides when the others move up,
+  // and a removed one stays a moment longer to sink into the floor
+  const list = Array.from({ length: cols }, (_, i) => ({
+    id: shown[i]?.seat.id ?? `free-${i}`,
+    x: (i + 0.5 - cols / 2) * COL_W,
+    token: shown[i]?.token ?? null,
+    color: shown[i]?.seat.color ?? '#9a8f80',
+  }));
+  const [last, setLast] = useState(list);
+  const [gone, setGone] = useState<typeof list>([]);
+  if (list.map((p) => p.id).join() !== last.map((p) => p.id).join()) {
+    setLast(list);
+    const left = last.filter((p) => p.token && !list.some((q) => q.id === p.id));
+    if (left.length) setGone([...gone, ...left]);
+  }
+  useEffect(() => {
+    if (!gone.length) return;
+    const t = setTimeout(() => setGone([]), 450);
+    return () => clearTimeout(t);
+  }, [gone]);
+
   return (
     <div ref={wrap} className="sg-stage relative w-[min(1080px,_100%)] h-[clamp(260px,_34vw,_380px)] m-[0_0_16px] rounded-[18px] overflow-hidden [background:linear-gradient(180deg,_#0a1124,_#16264a_60%,_#0c1530)] [box-shadow:0_18px_40px_-18px_rgba(0,_0,_0,_0.7),_inset_0_0_0_1px_rgba(255,_255,_255,_0.25)]" style={{ '--cols': cols } as React.CSSProperties}>
       <div className="sg-stage__banner absolute z-[3] top-[12px] left-[-8px] p-[6px_26px_6px_24px] [background:linear-gradient(180deg,_#e2483c,_#b8322a)] [clip-path:polygon(0_0,_100%_0,_calc(100%_-_14px)_100%,_0_100%)] [box-shadow:0_6px_14px_-6px_rgba(0,_0,_0,_0.5)] pointer-events-none">
@@ -74,22 +95,23 @@ export default function CharacterStage({ seats, meId, hostId, preview, onCycle, 
         <directionalLight position={[2, 6, 6]} intensity={1.7} color="#ffe6c0" />
         <directionalLight position={[-3, 4, -4]} intensity={0.9} color="#e3b54e" />
         <DecoHall cols={cols} colors={Array.from({ length: cols }, (_, i) => shown[i]?.seat.color ?? null)} />
-        {Array.from({ length: cols }, (_, i) => {
-          const s = shown[i];
-          return <Pedestal key={i} x={(i + 0.5 - cols / 2) * COL_W} token={s?.token ?? null} color={s?.seat.color ?? '#9a8f80'} />;
-        })}
+        {[...list, ...gone.filter((g) => !list.some((p) => p.id === g.id))].map((p) => (
+          <Pedestal key={p.id} x={p.x} token={p.token} color={p.color} leaving={!list.some((q) => q.id === p.id)} />
+        ))}
       </Canvas>
       <div className="absolute [inset:54px_0_10px] z-[2] grid [grid-template-columns:repeat(var(--cols),_minmax(0,_1fr))] pointer-events-none">
+        <AnimatePresence mode="popLayout" initial={false}>
         {Array.from({ length: cols }, (_, i) => {
           const s = seats[i];
           return (
-            <div key={s?.id ?? `free-${i}`} className="sg-stage__card [--c:#9a8f80] relative m-[0_6px] flex flex-col justify-between rounded-[14px] [background:linear-gradient(180deg,_rgba(227,_181,_78,_0.07),_transparent_35%)] [box-shadow:inset_0_0_0_1px_rgba(227,_181,_78,_0.35),_0_10px_24px_-14px_rgba(0,_0,_0,_0.7)] [transition:transform_0.25s_cubic-bezier(0.23,_1,_0.32,_1),_box-shadow_0.25s] data-[me]:[box-shadow:inset_0_0_0_2px_var(--gold,_#e0ae3a),_0_0_22px_-4px_rgba(246,_214,_117,_0.45),_0_14px_30px_-14px_rgba(0,_0,_0,_0.7)] data-[me]:[transform:translateY(-3px)] data-[empty]:[background:transparent] data-[empty]:[box-shadow:inset_0_0_0_1px_rgba(227,_181,_78,_0.16)] max-[640px]:m-[0_3px]" data-empty={!s || undefined} data-me={s?.id === meId || undefined} style={s ? pcs(s.color) : undefined}>
+            <Slot key={s?.id ?? `free-${i}`}>
+            <div className="sg-stage__card [--c:#9a8f80] relative m-[0_6px] flex flex-col justify-between rounded-[14px] [background:linear-gradient(180deg,_rgba(227,_181,_78,_0.07),_transparent_35%)] [box-shadow:inset_0_0_0_1px_rgba(227,_181,_78,_0.35),_0_10px_24px_-14px_rgba(0,_0,_0,_0.7)] [transition:transform_0.25s_cubic-bezier(0.23,_1,_0.32,_1),_box-shadow_0.25s] data-[me]:[box-shadow:inset_0_0_0_2px_var(--gold,_#e0ae3a),_0_0_22px_-4px_rgba(246,_214,_117,_0.45),_0_14px_30px_-14px_rgba(0,_0,_0,_0.7)] data-[me]:[transform:translateY(-3px)] data-[empty]:[background:transparent] data-[empty]:[box-shadow:inset_0_0_0_1px_rgba(227,_181,_78,_0.16)] max-[640px]:m-[0_3px]" data-empty={!s || undefined} data-me={s?.id === meId || undefined} style={s ? pcs(s.color) : undefined}>
               <div data-rm={(s && onRemove && canRemove?.(s.id)) || undefined} className="sg-stage__head relative data-[rm]:![padding-inline:32px] flex items-center justify-center gap-[5px] p-[7px_8px] rounded-[8px] [background:linear-gradient(180deg,_#24365a,_#121e38)] [color:#f6d675] [font:700_13px/1.2_var(--font-display)] [text-shadow:none] max-[640px]:text-[11px] max-[640px]:p-[5px_4px] m-[8px_8px_0] [border:1px_solid_var(--gold,_#e0ae3a)] [letter-spacing:0.04em] [box-shadow:inset_0_-3px_0_var(--c),_0_4px_10px_-4px_rgba(0,_0,_0,_0.6)] max-[480px]:relative max-[480px]:[padding-inline:3px]">
                 <span className="truncate">{s ? s.name : 'Frei'}</span>
                 {s?.isBot && <BotIcon size={12} />}
                 {s && s.id === hostId && <CrownIcon size={11} />}
                 {s && onRemove && canRemove?.(s.id) && (
-                  <button className="sg-stage__remove absolute right-[5px] top-[calc(50%_-_1.5px)] [transform:translateY(-50%)] grid [place-items:center] w-[24px] h-[24px] p-[0] [border:1px_solid_rgba(247,_217,_138,_0.45)] rounded-[50%] [background:rgba(247,_217,_138,_0.1)] [color:#f6d675] cursor-pointer pointer-events-auto [transition:background-color_0.15s,_color_0.15s,_border-color_0.15s] hover:[background:#e0ae3a] hover:[color:#2a1c00] hover:[border-color:#e0ae3a] active:[transform:translateY(-50%)_scale(0.92)]" onClick={() => onRemove(s.id)} aria-label={`${s.name} entfernen`} title="Entfernen">
+                  <button className="sg-stage__remove absolute right-[6px] top-[calc(50%_-_12.5px)] z-[3] grid place-items-center size-[22px] p-0 rounded-full cursor-pointer pointer-events-auto [border:1px_solid_#f7d98a] [color:#fff5d6] [background:#b8322a] hover:[background:#e2483c] [transition:background-color_0.15s] [&>svg]:[stroke-width:3]" onClick={() => onRemove(s.id)} aria-label={`${s.name} entfernen`} title="Entfernen">
                     <XIcon size={12} />
                   </button>
                 )}
@@ -126,10 +148,29 @@ export default function CharacterStage({ seats, meId, hostId, preview, onCycle, 
                 </motion.div>
               </AnimatePresence>
             </div>
+            </Slot>
           );
         })}
+        </AnimatePresence>
       </div>
     </div>
+  );
+}
+
+/** a card's place in the row: slides along when one leaves, and drops away itself */
+function Slot({ children, ref }: { children: ReactNode; ref?: React.Ref<HTMLDivElement> }) {
+  return (
+    <motion.div
+      ref={ref}
+      layout="position"
+      className="grid min-w-0"
+      initial={{ opacity: 0, scale: 0.94 }}
+      animate={{ opacity: 1, scale: 1, y: 0 }}
+      exit={{ opacity: 0, scale: 0.85, y: 40, transition: { duration: 0.3, ease: 'easeIn' } }}
+      transition={SPRING}
+    >
+      {children}
+    </motion.div>
   );
 }
 
@@ -325,14 +366,27 @@ const stoneMat = new THREE.MeshStandardMaterial({ color: '#1d2c52', roughness: 0
 const stoneDark = new THREE.MeshStandardMaterial({ color: '#c99a4a', roughness: 0.3, metalness: 0.85 });
 const REACTIONS: ReactionKind[] = ['celebrate', 'excited', 'victory'];
 
-function Pedestal({ x, token, color }: { x: number; token: SgToken | null; color: string }) {
+function Pedestal({ x, token, color, leaving }: { x: number; token: SgToken | null; color: string; leaving: boolean }) {
+  const root = useRef<THREE.Group>(null);
+  const [start] = useState<[number, number, number]>(() => [x, 0, 0.6]);
+  const sunk = useRef(0);
+  useFrame((_, rawDt) => {
+    const g = root.current;
+    if (!g) return;
+    const dt = Math.min(0.05, rawDt);
+    g.position.x = THREE.MathUtils.damp(g.position.x, x, 12, dt);
+    sunk.current = leaving ? Math.min(1, sunk.current + dt / 0.4) : 0;
+    const u = sunk.current * sunk.current;
+    g.position.y = -1.3 * u;
+    g.scale.setScalar(1 - 0.6 * u);
+  });
   const ring = useMemo(() => new THREE.MeshStandardMaterial({ color, roughness: 0.35, metalness: 0.35, emissive: color, emissiveIntensity: 0.15 }), [color]);
   useEffect(() => () => ring.dispose(), [ring]);
   // drag sideways over the pedestal to turn the figure; it keeps a little spin and stays where it was left
   const spin = useRef<Spin>({ a: 0, v: 0, drag: null });
   const gl = useThree((t) => t.gl);
   return (
-    <group position={[x, 0, 0.6]}>
+    <group ref={root} position={start}>
       {token && (
         <mesh
           position={[0, 1.1, 0]}
