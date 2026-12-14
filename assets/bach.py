@@ -65,7 +65,8 @@ class Mesh:
             for lo, hi in zip(rings, rings[1:]):
                 for i in range(seg):
                     j = (i + 1) % seg
-                    self.bm.faces.new((lo[i], lo[j], hi[j], hi[i]))
+                    # wound so the sides face outward: the game culls back faces
+                    self.bm.faces.new((lo[i], hi[i], hi[j], lo[j]))
             self.bm.faces.new(rings[0])
             self.bm.faces.new(rings[-1][::-1])
         self._new(make, c, smooth)
@@ -109,7 +110,7 @@ class Mesh:
 
         def make():
             for a, b in zip(rows, rows[1:]):
-                self.bm.faces.new((a[0], a[1], b[1], b[0]))
+                self.bm.faces.new((a[0], b[0], b[1], a[1]))  # facing up
         self._new(make, c, False)
         for p in (pts[0], pts[-1]):  # a hair lower than the band, so they never fight over the same height
             def cap(p=p):
