@@ -1649,29 +1649,6 @@
       [transform-style:preserve-3d];
   }
 
-  .sg-rail-tab {
-    @apply absolute
-      [left:calc(var(--safe-l)_+_16px)]
-      [bottom:calc(var(--safe-b)_+_84px)]
-      z-[5]
-      inline-flex
-      items-center
-      gap-[8px]
-      p-[8px_14px]
-      rounded-[999px]
-      [border:2px_solid_#e0ae3a]
-      [background:linear-gradient(180deg,_#24365a,_#13203a)]
-      [color:#f7d98a]
-      [font:800_12px/1_var(--font-display)]
-      [letter-spacing:0.08em]
-      uppercase
-      [box-shadow:0_3px_0_#0b1426,_0_12px_22px_-12px_rgba(0,_0,_0,_0.8)]
-      cursor-pointer
-      [transition:transform_140ms]
-      hover:[transform:translateY(-2px)]
-      active:[transform:scale(0.97)]
-      motion-reduce:[transition:none];
-  }
 
   .sg-banner {
     @apply [--tone:#f7d98a]
