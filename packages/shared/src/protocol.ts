@@ -124,7 +124,8 @@ export type ClientMessage =
   | { t: 'ping' };
 
 /** which city the table shows; the rules are the same on both */
-export const SG_MAPS = ['classic', 'vienna'] as const;
+/** the first one is the board a new room starts with */
+export const SG_MAPS = ['vienna', 'classic'] as const;
 export type SgMap = (typeof SG_MAPS)[number];
 
 // ---------- server → client ----------

@@ -1,5 +1,8 @@
 # Patch notes
 
+- `v1.53.42` · 2026-12-14 · Stadtgold: **Neu** · Stadtgold spielt jetzt in Wien; die klassische Stadt bleibt in der Lobby wählbar
+
+
 - `v1.53.41` · 2026-12-14 · Alle: **Überarbeitung** · Profilseite mit Farbbogen und allem in einer Card; am Handy ragt die Figur oben heraus
 
 

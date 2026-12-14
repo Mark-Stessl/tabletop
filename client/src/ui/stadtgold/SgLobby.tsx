@@ -23,7 +23,7 @@ function MapSwitch({ map, isHost, onMap }: { map: SgMap; isHost: boolean; onMap:
     <div className="relative grid grid-cols-2 p-[4px] rounded-[999px] [background:rgba(11,20,38,0.55)] [box-shadow:inset_0_0_0_1px_rgba(247,217,138,0.25)]" role="radiogroup" aria-label="Spielbrett">
       <span
         aria-hidden
-        className={`absolute top-[4px] bottom-[4px] left-[4px] w-[calc(50%_-_4px)] rounded-[999px] [background:linear-gradient(180deg,var(--gold-hi),var(--gold))] [transition:translate_320ms_cubic-bezier(0.32,0.72,0,1)] motion-reduce:[transition:none] ${map === 'vienna' ? 'translate-x-full' : ''}`}
+        className={`absolute top-[4px] bottom-[4px] left-[4px] w-[calc(50%_-_4px)] rounded-[999px] [background:linear-gradient(180deg,var(--gold-hi),var(--gold))] [transition:translate_320ms_cubic-bezier(0.32,0.72,0,1)] motion-reduce:[transition:none] ${map === 'classic' ? 'translate-x-full' : ''}`}
       />
       {SG_MAPS.map((m) => (
         <button

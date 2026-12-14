@@ -279,7 +279,7 @@ export function useRoom() {
     return init(sessionRef.current);
   });
   const transportRef = useRef<Transport | null>(null);
-  useEffect(() => setVienna(data.sg?.map === 'vienna'), [data.sg?.map]);
+  useEffect(() => setVienna(data.sg?.map !== 'classic'), [data.sg?.map]);
   const hasStateRef = useRef(false);
   /** this tab runs the room (host) */
   const [hostTab, setHostTab] = useState(false);

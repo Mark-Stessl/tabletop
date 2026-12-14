@@ -198,7 +198,7 @@ export class StadtgoldModule implements GameModule<SgRoom> {
       emptyTimer: null,
       seats: [seat],
       settings: mergeSettings(),
-      map: 'classic',
+      map: SG_MAPS[0],
       match: null,
       rng: this.deps.sgRng?.() ?? cryptoRng(),
       paused: false,
