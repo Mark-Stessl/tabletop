@@ -4341,6 +4341,12 @@
 .sg-rail__list {
   max-height: calc(min(46vh, 430px) - 60px);
 }
+/* never up into the player list, however many sit at the table */
+@media (min-width: 641px) {
+  .sg-game .sg-rail__list {
+    max-height: max(90px, min(calc(min(46vh, 430px) - 60px), calc(100dvh - var(--sg-top-h, 200px) - var(--safe-b) - 180px)));
+  }
+}
 /* the property card opens beside the left column (players, street drawer, hand button), above the turn
    panel, so nothing lies on top of anything (--sg-rail-w is measured by the drawer itself) */
 @media (min-width: 641px) and (min-height: 501px) {

@@ -1,5 +1,10 @@
 # Patch notes
 
+- `v1.54.28` · 2026-12-14 · Stadtgold: 🔴 **Fix** · „Meine Straßen“ überdeckt bei vielen Spielern die Spielerliste nicht mehr
+
+- `v1.54.27` · 2026-12-14 · Stadtgold: 🔴 **Fix** · Versteigerung mit bis zu 8 Bietern: kompaktere Kellen, alles bleibt im Bild
+
+
 - `v1.54.26` · 2026-12-14 · Stadtgold: 🔴 **Fix** · „Hand schließen & würfeln“ sitzt rechts in der Karte
 
 - `v1.54.25` · 2026-12-14 · Stadtgold: 🔴 **Fix** · Auf dem Gewinn-Bildschirm ist die Figur mit ihrem Sockel ganz zu sehen

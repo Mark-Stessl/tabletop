@@ -128,6 +128,8 @@ function Stage({ ctx, a, left, result }: { ctx: SgCtx; a: Auction; left: number 
   const nameOf = (id: string) => (id === myId ? 'Du' : playerName(game, ctx.seats, id));
   const face = (id: string, size: number) => <TokenIcon token={ctx.seats.find((s) => s.id === id)?.token ?? null} color={who(id)?.color ?? '#888'} size={size} />;
   const { text: shout, strikes } = call(left);
+  // a full table: smaller paddles and price, so eight fit in one row (two on a phone)
+  const crowd = a.participants.length > 4;
 
   return (
     <motion.section
@@ -182,7 +184,7 @@ function Stage({ ctx, a, left, result }: { ctx: SgCtx; a: Auction; left: number 
           </span>
           <motion.span
             key={high}
-            className="text-[clamp(60px,15vh,180px)] max-[640px]:text-[64px] font-extrabold leading-none [font-family:var(--font-display)] [text-shadow:0_5px_0_rgba(0,0,0,0.35)]"
+            className={`${crowd ? 'text-[clamp(56px,10vh,124px)]' : 'text-[clamp(60px,15vh,180px)]'} ${crowd ? 'max-[640px]:text-[52px]' : 'max-[640px]:text-[64px]'} font-extrabold leading-none [font-family:var(--font-display)] [text-shadow:0_5px_0_rgba(0,0,0,0.35)]`}
             initial={{ scale: high ? 1.6 : 1, rotate: high ? -7 : 0 }}
             animate={{ scale: 1, rotate: 0 }}
             transition={{ type: 'spring', stiffness: 520, damping: 14 }}
@@ -215,7 +217,7 @@ function Stage({ ctx, a, left, result }: { ctx: SgCtx; a: Auction; left: number 
       </header>
 
       {/* the room: one paddle per bidder, the leader's held highest */}
-      <ul className="m-0 flex w-full list-none flex-wrap items-end justify-center gap-[clamp(10px,3vw,30px)] p-0 pt-[26px] max-[640px]:pt-[18px]" aria-label="Bieter">
+      <ul className={`m-0 flex w-full list-none flex-wrap items-end justify-center p-0 pt-[26px] max-[640px]:pt-[18px] ${crowd ? 'gap-x-[clamp(6px,1.2vw,22px)] gap-y-[20px]' : 'gap-[clamp(10px,3vw,30px)]'}`} aria-label="Bieter">
         {a.participants.map((id, i) => {
           const lead = leader === id;
           const out = !result && a.passed.includes(id);
@@ -228,26 +230,26 @@ function Stage({ ctx, a, left, result }: { ctx: SgCtx; a: Auction; left: number 
                 key={amount ?? 'none'}
                 className="flex origin-bottom flex-col items-center"
                 initial={amount === undefined ? false : { rotate: tilt * -5, y: 46 }}
-                animate={{ rotate: out ? tilt * 4 : lead ? tilt : tilt / 2, y: 0, scale: lead ? 1.12 : 1 }}
+                animate={{ rotate: out ? tilt * (crowd ? 2 : 4) : lead ? tilt : tilt / 2, y: 0, scale: lead ? 1.12 : 1 }}
                 transition={{ type: 'spring', stiffness: 430, damping: 13 }}
               >
                 <div
-                  className={`relative grid aspect-square w-[clamp(78px,15vh,170px)] max-[640px]:w-[82px] place-items-center rounded-full border-[7px] border-solid bg-[#fff6e0] text-[#2b1810] ${lead ? 'shadow-[0_0_34px_rgba(255,214,120,0.85)]' : 'shadow-[0_10px_18px_-6px_rgba(0,0,0,0.6)]'}`}
+                  className={`relative grid aspect-square ${crowd ? 'w-[clamp(64px,min(10vh,8.4vw),104px)] border-[5px] max-[640px]:w-[60px]' : 'w-[clamp(78px,15vh,170px)] border-[7px] max-[640px]:w-[82px]'} place-items-center rounded-full border-solid bg-[#fff6e0] text-[#2b1810] ${lead ? 'shadow-[0_0_34px_rgba(255,214,120,0.85)]' : 'shadow-[0_10px_18px_-6px_rgba(0,0,0,0.6)]'}`}
                   style={{ borderColor: color }}
                 >
                   {amount === undefined ? (
-                    face(id, 46)
+                    face(id, crowd ? 36 : 46)
                   ) : (
                     <>
-                      <b className="text-[clamp(20px,4vh,46px)] font-extrabold tabular-nums leading-none [font-family:var(--font-display)]">{money(amount)}</b>
-                      <span className="absolute -right-[12px] -top-[10px]">{face(id, 34)}</span>
+                      <b className={`${crowd ? 'text-[clamp(17px,2.6vh,28px)]' : 'text-[clamp(20px,4vh,46px)]'} font-extrabold tabular-nums leading-none [font-family:var(--font-display)]`}>{money(amount)}</b>
+                      <span className="absolute -right-[12px] -top-[10px]">{face(id, crowd ? 26 : 34)}</span>
                     </>
                   )}
                 </div>
-                <i className={`-mt-[2px] block h-[clamp(26px,5.5vh,66px)] max-[640px]:h-[22px] w-[clamp(14px,1.8vh,20px)] rounded-b-[8px] ${WOOD}`} aria-hidden />
+                <i className={`-mt-[2px] block rounded-b-[8px] ${crowd ? 'h-[clamp(18px,3.4vh,36px)] w-[12px] max-[640px]:hidden' : 'h-[clamp(26px,5.5vh,66px)] w-[clamp(14px,1.8vh,20px)] max-[640px]:h-[18px]'} ${WOOD}`} aria-hidden />
               </motion.div>
-              <span className="mt-[6px] max-w-[120px] truncate text-[15px] font-bold">{nameOf(id)}</span>
-              <span className="text-[12px] tabular-nums opacity-60">{out ? 'raus' : money(who(id)?.cash ?? 0)}</span>
+              <span className="mt-[6px] max-w-[104px] max-[640px]:max-w-[72px] truncate text-[15px] font-bold">{nameOf(id)}</span>
+              <span className={`text-[12px] tabular-nums opacity-60 ${crowd ? 'max-[640px]:hidden' : ''}`}>{out ? 'raus' : money(who(id)?.cash ?? 0)}</span>
             </motion.li>
           );
         })}
@@ -267,7 +269,7 @@ function Stage({ ctx, a, left, result }: { ctx: SgCtx; a: Auction; left: number 
                   onClick={() => bid(amount)}
                   aria-label={`${money(amount)} bieten`}
                 >
-                  <span className="grid size-[clamp(62px,10.5vh,124px)] max-[640px]:size-[68px] place-items-center rounded-full p-[6px] shadow-[0_6px_0_#7a4f0a,0_14px_20px_-8px_rgba(0,0,0,0.7)] transition-[transform,box-shadow] duration-150 [background:repeating-conic-gradient(#ffe9a6_0_6deg,#d79a22_6deg_12deg)] group-hover:-translate-y-[4px] group-hover:rotate-6 group-active:translate-y-[5px] group-active:shadow-[0_1px_0_#7a4f0a] group-disabled:translate-y-0 group-disabled:rotate-0 motion-reduce:transform-none">
+                  <span className="grid size-[clamp(58px,9.5vh,112px)] max-[640px]:size-[68px] place-items-center rounded-full p-[6px] shadow-[0_6px_0_#7a4f0a,0_14px_20px_-8px_rgba(0,0,0,0.7)] transition-[transform,box-shadow] duration-150 [background:repeating-conic-gradient(#ffe9a6_0_6deg,#d79a22_6deg_12deg)] group-hover:-translate-y-[4px] group-hover:rotate-6 group-active:translate-y-[5px] group-active:shadow-[0_1px_0_#7a4f0a] group-disabled:translate-y-0 group-disabled:rotate-0 motion-reduce:transform-none">
                     <b className="grid size-full place-items-center rounded-full text-[clamp(20px,3.6vh,40px)] text-[#5a3600] [background:radial-gradient(circle_at_35%_28%,#fff3c4,#f0bd45_65%,#d79a22)] [font-family:var(--font-display)]">
                       +{inc}
                     </b>
