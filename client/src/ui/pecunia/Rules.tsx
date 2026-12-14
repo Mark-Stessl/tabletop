@@ -49,7 +49,7 @@ export function Rules({ start = 0 }: { start?: number }) {
         transition={{ duration: 0.24, ease: [0.23, 1, 0.32, 1] }}
         tabIndex={0}
         aria-label={chapters[page]}
-        className="min-h-0 flex-1 overflow-y-auto pr-[10px] text-left text-[14.5px] leading-[1.6] [scrollbar-width:thin] [scrollbar-color:#c07a28_transparent] [&_h3]:![margin:14px_0_6px] [&_h3]:!text-[17px] [&_h3]:[color:#8c2a1b] [&_h3]:[font-family:'Palatino_Linotype',Palatino,Georgia,serif] [&_p]:![margin:0_0_10px] [&_aside]:my-[10px] [&_aside]:rounded-[8px] [&_aside]:p-[10px_14px] [&_aside]:[background:#f0d6a4] [&_aside]:[border-left:3px_solid_#c07a28] [&_ol]:!m-0 [&_ol]:list-none [&_ol]:!p-0 [&_li]:mb-[8px] [&_li]:flex [&_li]:gap-[10px] [&_li>b]:grid [&_li>b]:size-[24px] [&_li>b]:flex-none [&_li>b]:place-items-center [&_li>b]:rounded-full [&_li>b]:text-[11px] [&_li>b]:[background:#8c2a1b] [&_li>b]:[color:#ffefc9]"
+        className="min-h-0 flex-1 overflow-y-auto pr-[10px] pb-[6px] text-left text-[14.5px] leading-[1.6] [scrollbar-width:thin] [scrollbar-color:#c07a28_transparent] [&_h3]:![margin:14px_0_6px] [&_h3]:!text-[17px] [&_h3]:[color:#8c2a1b] [&_h3]:[font-family:'Palatino_Linotype',Palatino,Georgia,serif] [&_p]:![margin:0_0_10px] [&_aside]:my-[10px] [&_aside]:rounded-[8px] [&_aside]:p-[10px_14px] [&_aside]:[background:#f0d6a4] [&_aside]:[border-left:3px_solid_#c07a28] [&_ol]:!m-0 [&_ol]:list-none [&_ol]:!p-0 [&_li]:mb-[8px] [&_li]:flex [&_li]:gap-[10px] [&_li>b]:grid [&_li>b]:size-[24px] [&_li>b]:flex-none [&_li>b]:place-items-center [&_li>b]:rounded-full [&_li>b]:text-[11px] [&_li>b]:[background:#8c2a1b] [&_li>b]:[color:#ffefc9]"
       >
         {page === 0 && (
           <>

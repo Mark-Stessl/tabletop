@@ -1,5 +1,8 @@
 # Patch notes
 
+- `v1.53.10` · 2026-12-14 · Pecunia: **Fix** · Im Regelbuch haben die untersten Aktionskarten wieder ihren dunklen Rand
+
+
 - `v1.53.9` · 2026-12-14 · Pecunia: **Überarbeitung** · Der Raumcode in der Lobby steht auf roten Steinen mit goldener Schrift
 
 
