@@ -704,7 +704,7 @@ function oppFrame(k: number, n: number): { pos: THREE.Vector3; rotY: number } {
   return { pos: new THREE.Vector3(x, FAN_Y, z), rotY: Math.atan2(-x, -z) };
 }
 
-function Opponent({ p, k, n, current, shown, mood }: { p: farbblitz.ViewPlayer; k: number; n: number; current: boolean; /** cards in hand so far (flying cards not yet) */ shown: number; mood?: Mood }) {
+function Opponent({ p, k, n, current, shown, limit, mood }: { p: farbblitz.ViewPlayer; k: number; n: number; current: boolean; /** cards in hand so far (flying cards not yet) */ shown: number; /** Gnadenlos: cards at which a player is out (else 0) */ limit: number; mood?: Mood }) {
   const { nodes } = useGLTF(modelUrl) as unknown as Model;
   // with a figure the hands come without forearm and cuff: its sleeves end at the wrist
   const { nodes: hn } = useGLTF(FIGURES ? handsUrl : modelUrl) as unknown as Model;
@@ -795,6 +795,12 @@ function Opponent({ p, k, n, current, shown, mood }: { p: farbblitz.ViewPlayer; 
         >
           <span className="fb-plate__dot" />
           <span className="fb-plate__name">{p.name}</span>
+          {!p.out && (
+            <span className="fb-plate__count" aria-label={`${count} Karten`}>
+              {count}
+              {limit > 0 && <small className="opacity-60">/{limit}</small>}
+            </span>
+          )}
           {p.out && <span className="fb-plate__tag">Raus</span>}
           {p.called && p.count === 1 && <span className="fb-plate__tag">Farbblitz!</span>}
           {p.exposed && <span className="fb-plate__tag fb-plate__tag--warn">1 Karte!</span>}
@@ -1771,7 +1777,7 @@ function Content({ game, events, eventsSeq, myId, playable, onPlay, onDraw, canD
       />
       {game.players.map((p, i) =>
         i === meIdx && p.id === myId ? null : (
-          <Opponent key={p.id} p={p} k={rel(i)} n={n} current={game.phase === 'playing' && i === game.current} shown={stillHeld(p.id) || p.count - (lag[p.id] ?? 0)} mood={moods[p.id]} />
+          <Opponent key={p.id} p={p} k={rel(i)} n={n} current={game.phase === 'playing' && i === game.current} shown={stillHeld(p.id) || p.count - (lag[p.id] ?? 0)} limit={game.mode === 'gnadenlos' ? farbblitz.MERCY_LIMIT : 0} mood={moods[p.id]} />
         ),
       )}
       {me && me.id === myId && <MyHand hand={game.hand} playable={playable} myTurn={myTurn} onPlay={onPlay} color={me.color} arriving={arriving} held={wild?.id ?? null} />}
