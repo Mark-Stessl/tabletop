@@ -9,6 +9,32 @@
 
 ---
 
+![ALLE SPIELE · PROFIL & MÜNZEN](docs/patch/alle.svg)
+
+### 📦 Inhalt
+
+- 🟢 **Neu** · Freiwillige Anmeldung mit Google und eigenem Spielernamen
+- 🟢 **Neu** · Münzen für jedes Spiel, mit echten Mitspielern schon ab der ersten Minute
+- 🟢 **Neu** · Profilseite als Inventar
+  - Avatare und Farben, gesperrte Sachen mit Vorschau
+  - Neuer Avatar „Dicker Eisbär“ (noch gesperrt)
+
+### 🪟 Oberfläche
+
+- 🟡 **Überarbeitung** · Angemeldet steht dein Profilname auf der Einladung, ein Klick führt ins Profil
+- 🟡 **Überarbeitung** · Gewonnene Münzen im Siegerbildschirm, Meldungen der Startseite im Papier-Look
+- 🟡 **Überarbeitung** · Weiche Übergänge zwischen Spieleauswahl, Lobby und Profil
+
+### 🎨 Grafik & Kamera
+
+- 🔴 **Fix** · Der Würfel dreht sich nach dem Wurf nicht mehr auf eine andere Zahl
+
+### 🔧 Sonstiges
+
+- 🔴 **Fix** · Niemand kann sich als Gastgeber ausgeben, leere Verbindungen blockieren keinen Raum
+
+---
+
 ![STADTGOLD](docs/patch/stadtgold.svg)
 
 ### 📦 Inhalt
@@ -46,32 +72,6 @@
 - 🔴 **Fix** · Die Kamera bleibt beim Kartenstapel nah dran
 - 🔴 **Fix** · Beim Startwurf bleibt die Würfelfläche frei
 - 🔴 **Fix** · Figuren stehen auf den Eckfeldern am Boden
-
----
-
-![ALLE SPIELE · PROFIL & MÜNZEN](docs/patch/alle.svg)
-
-### 📦 Inhalt
-
-- 🟢 **Neu** · Freiwillige Anmeldung mit Google und eigenem Spielernamen
-- 🟢 **Neu** · Münzen für jedes Spiel, mit echten Mitspielern schon ab der ersten Minute
-- 🟢 **Neu** · Profilseite als Inventar
-  - Avatare und Farben, gesperrte Sachen mit Vorschau
-  - Neuer Avatar „Dicker Eisbär“ (noch gesperrt)
-
-### 🪟 Oberfläche
-
-- 🟡 **Überarbeitung** · Angemeldet steht dein Profilname auf der Einladung, ein Klick führt ins Profil
-- 🟡 **Überarbeitung** · Gewonnene Münzen im Siegerbildschirm, Meldungen der Startseite im Papier-Look
-- 🟡 **Überarbeitung** · Weiche Übergänge zwischen Spieleauswahl, Lobby und Profil
-
-### 🎨 Grafik & Kamera
-
-- 🔴 **Fix** · Der Würfel dreht sich nach dem Wurf nicht mehr auf eine andere Zahl
-
-### 🔧 Sonstiges
-
-- 🔴 **Fix** · Niemand kann sich als Gastgeber ausgeben, leere Verbindungen blockieren keinen Raum
 
 ---
 
