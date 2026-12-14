@@ -15,6 +15,25 @@ Finished work, what we learned and which mistakes we fixed: [DONE.md](DONE.md). 
 
 - [ ] Phone performance: lighter models for phones (Blender preview first). Heaviest meshes: Hoppelstumpf `hp_tops` 133k triangles (stump tops), Stadtgold city mesh ~518k triangles; both are drawn again into the shadow map
 
+## Accounts (next)
+
+- [ ] Players can sign in with an account (Supabase Auth; Google sign-in first)
+- [ ] Everything stored for an account is safe: row level security on every table, nothing secret in the client, the database never trusts what the browser claims
+- [ ] Sign-in links and tokens work only once; a session ends for good on sign-out (and on password reset, should passwords ever be added)
+
+## Skins, coins, shop, achievements (after accounts)
+
+- [ ] Skins for dice and for game characters
+- [ ] Coins players can collect
+- [ ] A shop to spend them
+- [ ] Achievements
+- [ ] Coins and unlocked things are decided on the server side, so they cannot be faked
+
+## Phone overhaul (later, not now)
+
+- [ ] No 3D rooms on phones: only the middle of the table (card pile and what is played) on a dark background, like the Uno video game; do this for most games
+- [ ] Fixed rules for responsive layouts, then go over every screen of every game
+
 ## To do
 
 - [ ] Mensch ärgere dich nicht: play a game on the 6er board on the deployed site, desktop and phone (look, safe fields, player bar with six) (Mark)
