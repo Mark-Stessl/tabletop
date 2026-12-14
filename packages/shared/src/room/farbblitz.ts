@@ -21,6 +21,9 @@ export interface FbRoom extends RoomBase {
   /** pending catch of an exposed player, keyed by the player */
   catchTimer: TimerHandle | null;
   catchKey: string | null;
+  /** who forgot to call → host clock from which they can be caught (until then nobody sees it) */
+  catchFrom?: Map<string, number>;
+  revealTimer?: TimerHandle | null;
   /** host clock until which the table is still animating the last events (bots wait for it) */
   busyUntil: number;
   /** the rules for the next game (host's choice in the lobby) */
@@ -91,7 +94,9 @@ export class FarbblitzModule implements GameModule<FbRoom> {
       case 'fbAction': {
         const m = room.match;
         if (!m || m.phase !== 'playing') throw new RequestError('BAD_REQUEST', 'Das Spiel läuft nicht.');
-        const r = applyAction(m, playerId, cleanAction(msg.action), room.rng);
+        const action = cleanAction(msg.action);
+        if (action.type === 'catch' && this.inGrace(room, action.target)) throw new RequestError('ILLEGAL_MOVE', 'Da gibt es niemanden zu erwischen.');
+        const r = applyAction(m, playerId, action, room.rng);
         if (isError(r)) throw new RequestError(r.error === 'NOT_YOUR_TURN' ? 'NOT_YOUR_TURN' : 'ILLEGAL_MOVE', r.message);
         this.commitResult(room, r.state, r.events);
         return;
@@ -179,7 +184,7 @@ export class FarbblitzModule implements GameModule<FbRoom> {
         room: this.host.info(room),
         seats: room.seats,
         mode: room.mode,
-        game: room.match ? viewOf(room.match, playerId) : null,
+        game: room.match ? this.hideGrace(room, viewOf(room.match, playerId)) : null,
         events: eventsOf(evs, playerId),
       });
     }
@@ -273,12 +278,23 @@ export class FarbblitzModule implements GameModule<FbRoom> {
     this.host.changed(room, []);
   }
 
+  // ---------- time to call ----------
+
+  private inGrace(room: FbRoom, id: string): boolean {
+    return (room.catchFrom?.get(id) ?? 0) > this.host.now();
+  }
+
+  private hideGrace<V extends { players: { id: string; exposed: boolean }[] }>(room: FbRoom, view: V): V {
+    return { ...view, players: view.players.map((p) => (p.exposed && this.inGrace(room, p.id) ? { ...p, exposed: false } : p)) };
+  }
+
   // ---------- automation ----------
 
   private clearTimers(room: FbRoom): void {
     if (room.actTimer !== null) this.deps.clearTimeout(room.actTimer);
     if (room.catchTimer !== null) this.deps.clearTimeout(room.catchTimer);
-    room.actTimer = room.catchTimer = null;
+    if (room.revealTimer) this.deps.clearTimeout(room.revealTimer);
+    room.actTimer = room.catchTimer = room.revealTimer = null;
     room.actKey = room.catchKey = null;
   }
 
@@ -308,6 +324,17 @@ export class FarbblitzModule implements GameModule<FbRoom> {
           this.play(room, now.players[now.current]!.id, botAction(now, forget));
         }, delay!);
       }
+    }
+
+    // the time to call is over: show everyone who can be caught now
+    if (room.revealTimer) this.deps.clearTimeout(room.revealTimer);
+    room.revealTimer = null;
+    const waits = m.players.filter((p) => p.exposed && this.inGrace(room, p.id)).map((p) => room.catchFrom!.get(p.id)! - this.host.now());
+    if (waits.length) {
+      room.revealTimer = this.deps.setTimeout(() => {
+        room.revealTimer = null;
+        if (this.host.isLive(room)) this.host.changed(room, []);
+      }, Math.min(...waits));
     }
 
     // a player who forgot to call: a bot (any but them) catches them
@@ -343,6 +370,11 @@ export class FarbblitzModule implements GameModule<FbRoom> {
   private commitResult(room: FbRoom, state: State, events: GameEvent[]): void {
     room.match = state;
     room.busyUntil = Math.max(room.busyUntil, this.host.now()) + animTime(events);
+    const from = (room.catchFrom ??= new Map());
+    for (const p of state.players) {
+      if (!p.exposed) from.delete(p.id);
+      else if (!from.has(p.id)) from.set(p.id, room.busyUntil + DELAYS.fbCallGrace);
+    }
     this.host.changed(room, events);
   }
 

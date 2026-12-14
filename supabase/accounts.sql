@@ -90,6 +90,7 @@ declare
   since timestamptz;
   minutes numeric;
   worth integer;
+  company boolean;
   beaten numeric;
   total integer;
 begin
@@ -131,7 +132,9 @@ begin
     select greatest(p.joined_at, coalesce(max(reported_at), p.joined_at)) into since from public.match_players
       where user_id = p.user_id and match <> p_match and awarded > 0 and reported_at <= p.reported_at;
     minutes := extract(epoch from (p.reported_at - since)) / 60;
-    worth := case when minutes < 3 then 0 when minutes < 15 then 5 when minutes < 30 then 10
+    -- with another real player at the table coins count from the first minute, alone with bots after three
+    company := exists (select 1 from jsonb_array_elements(p_result) e where e ->> 0 <> p.seat and not (e ->> 2)::boolean);
+    worth := case when minutes < 3 then case when not company or since > p.joined_at then 0 when minutes < 1 then 2 else 3 end when minutes < 15 then 5 when minutes < 30 then 10
       when minutes < 60 then 20 when minutes < 90 then 30 else 40 end;
     -- everybody placed behind: a bot is a third, and so is an account that has not confirmed
     select coalesce(sum(case
