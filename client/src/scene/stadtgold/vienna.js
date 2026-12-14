@@ -749,32 +749,122 @@ export function makeVienna(spaces, lang = 'de') {
     }
     turnWheel(0);
     const designs = {
-        1: ['RÖSTEREI', 'Ziegelhof', 0xb85a43, 0x354651, 3, 2, 'saw', 0x234550],
         3: ['BLUMEN', 'Rosenhaus', 0xffd69a, 0x286b5a, 5, 2, 'flora', 0xb72d50],
         6: ['BRAUHAUS', 'Malzturm', 0xf3be65, 0xaf4226, 4, 3, 'brew', 0x6a362d],
         8: ['BACKSTUBE', 'Giebelhaus', 0xffb49b, 0x1e6688, 5, 3, 'step', 0xad4533],
-        9: ['BÜCHER', 'Lesegalerie', 0x9bc4b1, 0x344472, 3, 4, 'bay', 0x234245],
-        11: ['EISSALON', 'Rosa Eck', 0xf1a8af, 0x199b99, 3, 3, 'curl', 0xb44071],
         13: ['KONDITOREI', 'Zuckerpalais', 0xffefc8, 0xcc5255, 5, 3, 'icing', 0x823842],
         14: ['APOTHEKE', 'Zum grünen Kreuz', 0x8dd3b6, 0x2b4946, 5, 2, 'cross', 0x076855],
         16: ['GEIGENBAU', 'Geigenhof', 0xe8a16b, 0x734533, 5, 3, 'violin', 0x7d3224],
         18: ['VARIETÉ', 'Lichtspielhaus', 0x8b2937, 0x212944, 4, 3, 'cinema', 0xad1723],
-        19: ['ATELIER', 'Glashaus', 0xeaddbc, 0x2f8099, 4, 3, 'loft', 0x315373],
-        21: ['SCHNEIDEREI', 'Bandhaus', 0xd76648, 0x3c4656, 3, 2, 'ribbon', 0x233d66],
         23: ['MAJOLIKA', 'Blütenfassade', 0xffebdc, 0x29836f, 6, 4, 'rose', 0xad3f67],
         24: ['WARENHAUS', 'Goldene Stiege', 0xf4cb79, 0x264967, 6, 3, 'deco', 0x233451],
         26: ['BÖRSE', 'Börsenpalais', 0xc37250, 0x407261, 5, 3, 'columns', 0x662e26],
         27: ['MUSEUM', 'Kunstkammer', 0xffdb9c, 0x338475, 5, 3, 'dome', 0x283f52],
-        29: ['OPERNCAFÉ', 'Logenhaus', 0xede0c0, 0x374658, 3, 3, 'opera', 0x963747],
-        31: ['MARKT', 'Freyungshof', 0xfacc64, 0xd35836, 3, 2, 'twin', 0x157665],
         32: ['PALAIS', 'Adlerpalais', 0xb1cfe0, 0x264d6d, 6, 3, 'palace', 0x203959],
         34: ['JUWELIER', 'Diamanthaus', 0x215d61, 0x183342, 5, 2, 'gem', 0x152d37],
         37: ['UHREN', 'Zum Zeitmesser', 0xffedc1, 0x327379, 6, 3, 'clock', 0x1e544a],
-        39: ['GRAND HOTEL', 'Hotel Stadtgold', 0xf2bc73, 0x293146, 4, 3, 'grand', 0x952834]
     };
+    const kiosks = {
+        1: ['RÖSTEREI', 'Ziegelhof', 0xb85a43, 0x354651, 0x234550],
+        9: ['BÜCHER', 'Lesegalerie', 0x9bc4b1, 0x344472, 0x234245],
+        11: ['EISSALON', 'Rosa Eck', 0xf1a8af, 0x199b99, 0xb44071],
+        19: ['ATELIER', 'Glashaus', 0xeaddbc, 0x2f8099, 0x315373],
+        21: ['SCHNEIDEREI', 'Bandhaus', 0xd76648, 0x3c4656, 0x233d66],
+        29: ['OPERNCAFÉ', 'Logenhaus', 0xede0c0, 0x374658, 0x963747],
+        31: ['MARKT', 'Freyungshof', 0xfacc64, 0xd35836, 0x157665],
+        39: ['GRAND HOTEL', 'Hotel Stadtgold', 0xf2bc73, 0x293146, 0x952834],
+    };
+    // One-storey Viennese shops fill the shallow strip up to the card table.
+    function cornerShop(i) {
+        const [shop, title, wall, roof, accent] = kiosks[i];
+        g.userData.architecture = title;
+        const brass = 0xe9b35e, pane = 0x315369, trim = 0xffebc4;
+        const front = (x, y, w, h, color, z = .876, d = .04) => box(x, y, z, w, h, d, color, false);
+        box(0, .7, .337, 1.94, 1.4, 1.01, wall);
+        box(0, .083, .375, 2.034, .16, 1.146, stone, false);
+        box(0, 1.365, .34, 2.056, .098, 1.142, trim);
+        box(0, 1.427, .34, 2.074, .043, 1.17, accent, false);
+        // Framed transoms and masonry piers wrap around both visible sides.
+        for (const s of [-1, 1]) {
+            for (const z of [-.095, .768])
+                box(s * .962, .743, z, .094, 1.159, .122, trim, false);
+            box(s * .978, .727, .334, .049, .794, .63, accent, false);
+            box(s * 1.005, .727, .334, .022, .684, .544, pane, false);
+            box(s * 1.02, .727, .334, .023, .69, .033, trim, false);
+            box(s * 1.02, .874, .334, .023, .039, .56, trim, false);
+            box(s * .99, .32, .334, .092, .074, .69, trim, false);
+            box(s * .512, .73, -.177, .673, .72, .04, accent, false);
+            box(s * .512, .73, -.201, .578, .624, .021, pane, false);
+            box(s * .512, .73, -.218, .04, .63, .026, trim, false);
+            box(s * .512, .39, -.205, .71, .071, .095, trim, false);
+        }
+        front(0, .634, 1.799, 1.054, accent);
+        const door = i === 9 || i === 19 ? -.607 : i === 1 || i === 21 ? .607 : 0;
+        for (const x of [-.607, 0, .607]) {
+            if (x === door) {
+                front(x, .575, .518, 1.06, 0x553229, .909);
+                front(x, .73, .424, .626, pane, .935);
+                front(x, .266, .405, .199, accent, .935);
+                front(x + .153, .52, .035, .165, brass, .969);
+                front(x, .066, .609, .119, trim, .991, .221);
+                continue;
+            }
+            front(x, .665, .527, .849, pane, .91);
+            front(x, .923, .526, .04, brass, .935);
+            front(x, .256, .559, .078, trim, .96, .13);
+            for (let k = -1; k <= 1; k++) {
+                const px = x + k * .156;
+                if (i === 9 || i === 19 || i === 21) {
+                    const h = .231 + .079 * ((k + i + (x ? 1 : 0)) % 3);
+                    front(px, .295 + h / 2, .125, h, [0xcb5342, brass, 0x519785][k + 1], .954, .067);
+                    front(px, .355, .118, .026, trim, .995);
+                } else if (i === 11 || i === 31) {
+                    cyl(px, .37, .963, .067, .034, .15, brass);
+                    ball(px, .466, .963, .077, .081, .077, [0xf38693, trim, 0x9aca69][k + 1], 1);
+                } else {
+                    cyl(px, .385, .96, .069, .056, .18, k ? trim : brass);
+                    cyl(px, .483, .96, .07, .07, .028, accent);
+                }
+            }
+        }
+        front(0, 1.244, 1.865, .271, accent, .922, .113);
+        sign(shop, 0, 1.244, .984, 1.802, .249, '#' + accent.toString(16).padStart(6, '0'));
+        for (let j = -5; j <= 5; j++) {
+            const fabric = j % 2 && ![19, 39].includes(i) ? trim : accent;
+            add(new T.BoxGeometry(.172, .043, .235), j * .171, 1.064, .992, fabric, false, 0, .387);
+            front(j * .171, 1.011, .171, .078, fabric, 1.096);
+        }
+        if (i === 19) {
+            // North-light atelier with a glazed clerestory.
+            box(0, 1.553, .34, 1.836, .213, 1.011, pane);
+            for (let j = -4; j <= 4; j++)
+                front(j * .208, 1.553, .032, .21, trim, .854);
+            hip(0, 1.653, .34, 1.954, .224, 1.093, roof, .83);
+        } else if (i === 11 || i === 29) {
+            hip(0, 1.444, .34, 2.052, .291, 1.14, roof, .72);
+            const radius = i === 11 ? .252 : .206;
+            for (const x of i === 11 ? [0] : [-.632, .632]) {
+                cyl(x, 1.498, .837, radius, radius, .073, trim, 24, pi / 2);
+                cyl(x, 1.498, .883, radius * .78, radius * .78, .033, accent, 24, pi / 2);
+                ball(x, 1.498, .913, .073, .073, .032, brass, 1);
+            }
+        } else {
+            hip(0, 1.444, .34, 2.065, i === 39 ? .591 : .45, 1.162, roof, i === 31 ? .93 : .67);
+            if (i === 1 || i === 9) {
+                const x = door;
+                box(x, 1.691, .128, .226, .434, .234, wall);
+                box(x, 1.919, .128, .304, .084, .315, trim);
+                box(x, 1.967, .128, .202, .022, .21, ink, false);
+            }
+            for (const x of i === 39 ? [-.563, 0, .563] : i === 21 ? [-.445, .445] : [i === 31 ? 0 : -door * .66]) {
+                box(x, 1.579, .663, .412, .263, .375, trim);
+                front(x, 1.588, .29, .181, pane, .861);
+                front(x, 1.588, .032, .181, trim, .883);
+                hip(x, 1.71, .66, .493, .158, .453, roof, .05);
+            }
+        }
+    }
     function townhouse(i) {
-        // Keep the shopfront fixed and bring the rear wall forward on shallow corner lots.
-        const end = isEnd(i), midZ = end ? .266 : 0;
         const [shop, title, c, t, baseFloors, cols, style, accent] = designs[i], n = Math.min(baseFloors, 5), H = 1.6 + (n - 1) * 1.038, F = .691, B = 0xffefcf;
         g.userData.architecture = title;
         const panel = (x, y, w, h, col, z = .72, d = .065) => box(x, y, z, w, h, d, col, false);
@@ -793,12 +883,12 @@ export function makeVienna(spaces, lang = 'de') {
             for (let j = 0; j <= 6; j++)
                 panel(x + w * (j / 6 - .5), y + .14, .023, .24, ink, .98);
         }
-        box(0, H / 2, midZ, 1.91, H, 1.38 - 2 * midZ, c);
+        box(0, H / 2, 0, 1.91, H, 1.38, c);
         for (let s of [-1, 1]) {
             panel(.9 * s, H * .5, .1, H, B);
             for (let j = 0; j < n; j++)
-                for (const z of end ? [midZ] : [-.291, .291])
-                    box(s * .96, .82 + j * 1.04, z, .022, .59, .292, glass, false);
+                for (let q of [-1, 1])
+                    box(s * .96, .82 + j * 1.04, q * .291, .022, .59, .292, glass, false);
         }
         for (let j = 1; j < n; j++) {
             let y = 1.6 + (j - .5) * 1.038;
@@ -809,7 +899,7 @@ export function makeVienna(spaces, lang = 'de') {
                 panel(x, y + .12, w, .036, B, .788);
                 panel(x, y - .05, .024, .52, B, .788);
                 panel(x, y - .348, w + .099, .06, B, .788, .135);
-                panel(x, y, w, .61, glass, -.702 + 2 * midZ);
+                panel(x, y, w, .61, glass, -.702);
                 if (['flora', 'icing', 'rose', 'twin'].includes(style)) {
                     panel(x, y - .305, w + .08, .105, 0x166a42, .867);
                     for (let l = -1; l <= 1; l++)
@@ -826,60 +916,16 @@ export function makeVienna(spaces, lang = 'de') {
             panel(k * .295, .644, .058, 1.288, gold, .78);
             panel(k * .613, .72, .44, .74, 0x497b90, .782);
         }
-        if (end) {
-            // Scalloped shop awnings with a sloping canvas canopy.
-            for (let j = -4; j <= 4; j++) {
-                const cloth = j % 2 && style !== 'grand' ? B : accent;
-                add(new T.BoxGeometry(.202, .047, .376), j * .201, 1.287, .9, cloth, false, 0, .35);
-                cyl(j * .201, 1.209, 1.063, .1, .1, .043, cloth, 16, pi / 2);
-            }
-        }
         panel(0, 1.538, 1.96, .36, accent, .784, .18);
         sign(shop, 0, 1.54, .88, 1.87, .295, '#' + accent.toString(16).padStart(6, '0'));
-        if (!end) for (let j = -5; j <= 5; j++)
+        for (let j = -5; j <= 5; j++)
             panel(j * .171, 1.272, .17, .113, j % 2 || ['deco', 'gem', 'grand', 'cinema'].includes(style) ? accent : B, .893, .38);
-        box(0, H, midZ, 2.01, .165, 1.53 - 2 * midZ, B);
+        box(0, H, 0, 2.01, .165, 1.53, B);
         if (!['twin', 'saw', 'step', 'loft', 'deco', 'cinema', 'dome', 'grand', 'violin', 'columns'].includes(style))
-            hip(0, H + .071, midZ, 2.03, .68, 1.52 - 2 * midZ, t, .75);
-        trimHouse(i, H, n, cols, accent, style, midZ);
-        if (end) {
-            // Wrap the cornice and stonework around the narrow ends visible from the corner.
-            for (const y of [ .128, 1.554, H - .141 ]) {
-                box(0, y, midZ, 2.016, .093, .967, B, false);
-                box(0, y + .064, midZ, 1.974, .036, .934, accent, false);
-            }
-            for (const side of [-1, 1]) {
-                for (let floor = 0; floor < n; floor++) {
-                    const y = floor ? 1.6 + (floor - .5) * 1.038 : .82;
-                    for (const offset of [-.18, .18])
-                        box(side * .97, y, midZ + offset, .061, .663, .057, B, false);
-                    box(side * .974, y, midZ, .047, .59, .028, B, false);
-                    box(side * .98, y + .327, midZ, .082, .07, .468, B, false);
-                    box(side * .98, y - .317, midZ, .082, .071, .458, B, false);
-                }
-                for (let j = 0; j < 4; j++)
-                    box(side * .979, .345 + j * .303, .621, .079, .252, .135, B, false);
-            }
-        }
-        if (!end) courtyard(i, H, n, cols, accent);
-        else for (let j = 1; j < n; j++)
-            box(0, 1.56 + (j - 1) * 1.038, -.185, 1.94, .072, .084, B, false);
+            hip(0, H + .071, 0, 2.03, .68, 1.52, t, .75);
+        trimHouse(i, H, n, cols, accent, style);
+        courtyard(i, H, n, cols, accent);
         switch (style) {
-            case 'saw':
-                hip(0, H + .071, midZ, 2.01, .721, 1.521 - 2 * midZ, t, .716);
-                for (let x of [-.47, .47]) {
-                    box(x, H + .25, .524, .419, .379, .451, c);
-                    panel(x, H + .254, .311, .287, B, .763);
-                    panel(x, H + .254, .243, .222, glass, .799);
-                    panel(x, H + .254, .027, .224, B, .837);
-                    hip(x, H + .437, .52, .509, .209, .509, 0x98502f, .06);
-                }
-                box(.548, H + .517, .11, .247, .892, .278, c);
-                box(.548, H + .967, .11, .321, .095, .349, B);
-                box(.548, H + 1.018, .11, .192, .019, .204, ink, false);
-                for (let j = 2; j < n; j++)
-                    panel(0, 1.6 + (j - 1) * 1.038, 1.86, .068, 0xf2ac73, .794);
-                break;
             case 'flora':
                 box(0, H + .207, .753, .938, .314, .161, B);
                 hip(0, H + .34, .738, 1.144, .447, .241, t, .033);
@@ -905,24 +951,6 @@ export function makeVienna(spaces, lang = 'de') {
                 }
                 disk(0, H + .324, .244, gold, .861);
                 disk(0, H + .324, .189, B, .907);
-                break;
-            case 'bay':
-                for (let y = 2.1; y < H; y += 1.038) {
-                    panel(0, y, 1.04, 1.03, c, .841, .304);
-                    panel(0, y, .843, .63, glass, 1.003);
-                    for (let q of [-.29, 0, .29])
-                        panel(q, y, .037, .66, B, 1.047);
-                    panel(0, y - .401, 1.077, .111, B, 1, .136);
-                }
-                hip(0, H, .848, 1.09, .49, .517, t, .1);
-                break;
-            case 'curl':
-                for (let s of [-1, 1]) {
-                    cyl(s * .745, H + .25, midZ, .212, .212, .39, B);
-                    ball(s * .745, H + .5, midZ, .261, .326, .261, teal, 1);
-                }
-                disk(0, H, .4, B);
-                disk(0, H, .29, accent, .897);
                 break;
             case 'icing':
                 for (let k = -2; k <= 2; k++) {
@@ -960,30 +988,6 @@ export function makeVienna(spaces, lang = 'de') {
                     for (let j = 0; j < 12; j++)
                         ball(x, 1.93 + j * .254, .842, .056, .056, .056, gold);
                 break;
-            case 'loft':
-                {
-                    box(0, H + .143, midZ, 1.96, .141, 1.487 - 2 * midZ, teal);
-                    box(0, H + .278, midZ, 1.756, .167, 1.196 - 2 * midZ, ink);
-                    hip(0, H + .354, midZ, 1.814, .474, 1.275 - 2 * midZ, 0x57a4aa, .85);
-                    box(0, H + .836, midZ, 1.611, .053, .359, ink);
-                    for (let j = -2; j <= 2; j++)
-                        for (let q of [-1, 1]) {
-                            add(new T.BoxGeometry(.033, .035, .512), j * .288, H + .599, midZ + q * .228, ink, false, 0, q * 1.19);
-                        }
-                    for (let k = -1; k <= 1; k++)
-                        panel(k * .65, H * .5 + .8, .079, H - 1.58, ink, .835);
-                }
-                for (let k = 2; k < n; k++)
-                    panel(0, .55 + k * 1.038, 1.92, .1, ink, .825);
-                break;
-            case 'ribbon':
-                rail(0, 2.794, 1.63);
-                for (const x of [-.42, .42]) {
-                    box(x, H + .229, .52, .43, .36, .445, B);
-                    panel(x, H + .232, .294, .263, glass, .75);
-                    hip(x, H + .409, .52, .508, .22, .514, t, .055);
-                }
-                break;
             case 'rose':
                 for (let x of [-.84, -.416, 0, .416, .84])
                     for (let j = 0; j < 8; j++) {
@@ -1020,35 +1024,6 @@ export function makeVienna(spaces, lang = 'de') {
                 for (let x of [-.823, .823])
                     panel(x, H * .5, .126, H, gold, .8);
                 break;
-            case 'opera':
-                for (let x of [-.71, 0, .71]) {
-                    disk(x, H + .02, .249, gold);
-                    disk(x, H + .019, .171, accent, .912);
-                }
-                for (const x of [-.715, .715]) {
-                    cyl(x, H + .192, .54, .146, .178, .319, B);
-                    ball(x, H + .386, .54, .152, .174, .152, gold, 1);
-                }
-                break;
-            case 'twin': {
-                hip(0, H + .072, midZ, 2.035, .788, 1.556 - 2 * midZ, t, .648);
-                box(0, H + .871, midZ, 1.352, .068, .113, 0xa13c28, false);
-                box(.578, H + .557, .11, .207, .957, .216, c);
-                box(.578, H + 1.037, .11, .291, .092, .296, B);
-                box(.578, H + 1.087, .11, .157, .017, .168, ink, false);
-                // A single, joined market-house dormer with a copper pediment.
-                box(0, H + .281, .521, .843, .434, .456, B);
-                for (let x of [-.178, .178]) {
-                    panel(x, H + .296, .279, .298, glass, .761, .039);
-                    panel(x, H + .303, .026, .284, B, .786, .021);
-                    panel(x, H + .351, .274, .021, B, .787, .022);
-                }
-                box(0, H + .49, .514, .986, .071, .551, B);
-                hip(0, H + .523, .514, 1.011, .287, .574, 0x297363, .035);
-                box(0, H + .14, .773, .911, .067, .117, B);
-                panel(0, H * .5 + .89, .077, H - 1.78, 0xa95832, .784);
-                break;
-            }
             case 'palace':
                 for (let x of [-.653, .653])
                     turret(x, H - .63, .347, 1.19);
@@ -1071,22 +1046,6 @@ export function makeVienna(spaces, lang = 'de') {
                 panel(0, H + .599, .051, .305, ink, .967);
                 panel(.111, H + .473, .274, .053, ink, .973);
                 break;
-            case 'grand':
-                hip(0, H + .075, midZ, 2.03, .86, 1.53 - 2 * midZ, t, .77);
-                for (let k = -1; k <= 1; k++) {
-                    let x = k * .596;
-                    box(x, H + .296, .535, .359, .47, .413, B);
-                    panel(x, H + .307, .224, .288, glass, .755);
-                    hip(x, H + .527, .535, .464, .243, .535, t, .045);
-                }
-                for (let x of [-.869, .869])
-                    panel(x, H * .5, .099, H, gold, .81);
-                rail(0, 2.788, 1.65);
-                for (const x of [-.61, .61]) {
-                    panel(x, .685, .06, 1.3, gold, 1.035);
-                    panel(x, .067, .145, .134, B, 1.035);
-                }
-                break;
         }
     }
     const core = new T.Group();
@@ -1098,19 +1057,19 @@ export function makeVienna(spaces, lang = 'de') {
     board.add(core);
     core.scale.multiplyScalar(fit);
     const lots = {};
-    function trimHouse(i, H, n, cols, accent, style, midZ) {
+    function trimHouse(i, H, n, cols, accent, style) {
         const sand = 0xffe6bc;
         for (let s of [-1, 1]) {
             for (let j = 0; j < Math.floor(H / .35); j++)
                 box(s * .899, .185 + j * .35, .774, .135, .281, .066, sand, false);
             for (let j = 1; j < n; j++) {
                 let y = 1.6 + (j - .5) * 1.038;
-                for (const z of midZ ? [midZ] : [-.29, .29]) {
-                    if (!midZ) box(s * .994, y - .239, z, .086, .055, .345, sand, false);
+                for (let z of [-.29, .29]) {
+                    box(s * .994, y - .239, z, .086, .055, .345, sand, false);
                     box(s * .982, y + .131, z, .035, .038, .291, sand, false);
                 }
             }
-            cyl(s * .978, H / 2, -.54 + 2 * midZ, .035, .035, H, 0x59665f, 6);
+            cyl(s * .978, H / 2, -.54, .035, .035, H, 0x59665f, 6);
             box(s * .307, .61, .834, .053, 1.22, .066, sand, false);
             box(s * .12, .634, .836, .203, .97, .053, 0x443425, false);
             box(s * .12, .812, .867, .154, .468, .033, 0x468093, false);
@@ -1153,8 +1112,8 @@ export function makeVienna(spaces, lang = 'de') {
             }
         }
         if (!['dome', 'saw', 'clock', 'loft', 'twin', 'deco', 'step', 'cinema'].includes(style)) {
-            box(style === 'ribbon' ? .49 : -.49, H + .498, midZ ? .1 : -.29, .185, .891, .217, 0xb25837);
-            box(style === 'ribbon' ? .49 : -.49, H + .953, midZ ? .1 : -.29, .269, .092, .271, sand);
+            box(-.49, H + .498, -.29, .185, .891, .217, 0xb25837);
+            box(-.49, H + .953, -.29, .269, .092, .271, sand);
         }
     }
     function courtyard(i, H, n, cols, accent) {
@@ -1381,7 +1340,7 @@ export function makeVienna(spaces, lang = 'de') {
         const parent = g, oldParts = parts, oldEdges = edges;
         parts = oldParts.splice(mp);
         edges = oldEdges.splice(me);
-        begin('Haus · ' + designs[i][1]);
+        begin('Haus · ' + (isEnd(i) ? kiosks : designs)[i][1]);
         const built = g;
         for (let child of parent.children.slice(mn))
             built.add(child);
@@ -1637,8 +1596,8 @@ export function makeVienna(spaces, lang = 'de') {
                 throw Error(name + ' outside its field ' + g.userData.footprint);
         }
         if (j) {
-            if (property)
-                townhouse(i);
+            if (property && isEnd(i)) cornerShop(i);
+            else if (property) townhouse(i);
             else if (p.kind === 'station') {
                 box(0, 2.19, -1.05, 2.47, 4.38, 1.55, cream);
                 hip(0, 4.38, -1.05, 2.62, .87, 1.74, teal);
