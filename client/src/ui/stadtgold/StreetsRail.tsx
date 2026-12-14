@@ -1,7 +1,7 @@
 // "Meine Straßen": the drawer above my hand: every street, station and works I own as a small deed,
 // grouped by colour with the set's progress, houses / hotel and a mortgage mark. A click
 // opens the space's card; H (or the button below) opens the whole hand. It can be folded away to a
-// small tab, and stays folded / open across reloads.
+// small pill, and stays folded / open across reloads.
 
 import { useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
@@ -54,34 +54,41 @@ export function StreetsRail({ ctx, selected = null, onFold }: { ctx: SgCtx; sele
   const colors = groups.map((g) => spaceColor(board, g.spaces[0]!)).slice(-3);
   const rise = { type: 'spring', stiffness: 420, damping: 34 } as const;
   return (
-    <AnimatePresence initial={false} mode="wait">
-      {open ? (
-        <motion.aside
-          key="open"
-          className="sg-rail min-[641px]:![bottom:calc(var(--safe-b)_+_100px)]"
-          aria-label="Meine Straßen"
-          initial={{ opacity: 0, y: 40, scale: 0.96 }}
-          animate={{ opacity: 1, y: 0, scale: 1 }}
-          exit={{ opacity: 0, y: 30, scale: 0.97, transition: { duration: 0.16, ease: EASE_OUT } }}
-          transition={rise}
-        >
-          {/* the whole head folds the drawer away */}
-          <button type="button" className="sg-rail__close flex w-full items-center gap-[12px] p-[11px_14px_10px_18px] [border:0] [border-bottom:1px_solid_rgba(247,_217,_138,_0.25)] [background:transparent] [color:inherit] [font:inherit] text-left cursor-pointer hover:[background:rgba(247,_217,_138,_0.08)]" onClick={() => toggle(false)} aria-label="Liste einklappen">
-            <Title count={owned.length} colors={colors} />
-            <Caret className="[color:#f7d98a]" />
-          </button>
+    <motion.aside
+      className="sg-rail min-[641px]:![bottom:calc(var(--safe-b)_+_100px)]"
+      data-open={open || undefined}
+      aria-label="Meine Straßen"
+      initial={{ opacity: 0, y: 10 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.18, ease: EASE_OUT }}
+    >
+      {/* the whole head folds the drawer away and pulls it out again */}
+      <button type="button" className="sg-rail__close flex w-full flex-none items-center gap-[12px] p-[5px_18px_5px_20px] min-h-[52px] [border:0] [background:transparent] [color:inherit] [font:inherit] text-left cursor-pointer hover:[background:rgba(247,_217,_138,_0.08)]" onClick={() => toggle(!open)} aria-expanded={open} aria-label={open ? 'Liste einklappen' : 'Meine Straßen öffnen'}>
+        <Title count={owned.length} colors={colors} />
+        <Caret className={`[color:#f7d98a] [transition:rotate_320ms_var(--ease-out)] ${open ? '' : 'rotate-180'}`} />
+      </button>
+      <AnimatePresence initial={false}>
+        {open && (
+          <motion.div
+            key="list"
+            className="overflow-hidden [border-top:1px_solid_rgba(247,_217,_138,_0.25)]"
+            initial={{ height: 0, opacity: 0 }}
+            animate={{ height: 'auto', opacity: 1 }}
+            exit={{ height: 0, opacity: 0 }}
+            transition={{ duration: 0.32, ease: EASE_OUT }}
+          >
           {groups.length === 0 ? (
             <p className="m-[0] p-[14px] text-[13px] [color:rgba(255,_248,_236,_0.75)]">Noch nichts gekauft – halte auf einer freien Straße und schlag zu.</p>
           ) : (
-            <ul className="[list-style:none] m-[0] p-[8px] grid gap-[8px] [overflow-y:auto] [overflow-x:hidden]">
+            <ul className="sg-rail__list [list-style:none] m-[0] p-[8px] grid gap-[8px] [overflow-y:auto] [overflow-x:hidden]">
               {groups.map((g, gi) => {
                 const full = g.spaces.length === g.all;
                 const sw = spaceColor(board, g.every[0]!);
                 return (
                   <motion.li
                     key={g.key}
-                    className="rounded-[12px] p-[7px] [border:1px_solid_rgba(255,_248,_236,_0.12)] [background:rgba(255,_255,_255,_0.04)] data-[full]:[border-color:#e0ae3a] data-[full]:[background:rgba(224,_174,_58,_0.12)]"
-                    data-full={full || undefined}
+                    className="rounded-[12px] p-[7px] [border:1px_solid_rgba(255,_248,_236,_0.12)] [background:rgba(255,_255,_255,_0.04)]"
+
                     style={{ '--sw': sw } as React.CSSProperties}
                     initial={{ opacity: 0, x: -14 }}
                     animate={{ opacity: 1, x: 0 }}
@@ -90,12 +97,21 @@ export function StreetsRail({ ctx, selected = null, onFold }: { ctx: SgCtx; sele
                     <div className="flex items-center gap-[7px] m-[0_2px_6px]">
                       <span className="size-[11px] [flex:none] rounded-[3px] [background:var(--sw)]" aria-hidden />
                       <span className="[font:800_11px/1.2_var(--font-display)] [letter-spacing:0.08em] uppercase [color:#fff8ec] truncate">{groupLabel(board, g.key)}</span>
-                      {/* one bar per card of the set, filled for mine */}
-                      <span className="ml-[auto] flex gap-[3px]" role="img" aria-label={`${g.spaces.length} von ${g.all}`}>
-                        {g.every.map((i) => (
-                          <i key={i} className="block w-[10px] h-[5px] rounded-[2px] [background:rgba(255,_248,_236,_0.18)] data-[on]:[background:var(--sw)]" data-on={g.spaces.includes(i) || undefined} />
-                        ))}
-                      </span>
+                      {/* a complete set says so; otherwise one bar per card, filled for mine */}
+                      {full ? (
+                        <span className="ml-[auto] inline-flex flex-none items-center gap-[4px] rounded-full p-[3px_9px_3px_7px] [background:linear-gradient(180deg,_#f7d98a,_#e0ae3a)] [color:#2a1c00] [font:800_10.5px/1.2_var(--font-sans)] [letter-spacing:0.04em] uppercase" title="Du darfst bauen">
+                          <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+                            <path d="m5 12 5 5 9-10" />
+                          </svg>
+                          Komplett
+                        </span>
+                      ) : (
+                        <span className="ml-[auto] flex gap-[3px]" role="img" aria-label={`${g.spaces.length} von ${g.all}`}>
+                          {g.every.map((i) => (
+                            <i key={i} className="block w-[10px] h-[5px] rounded-[2px] [background:rgba(255,_248,_236,_0.18)] data-[on]:[background:var(--sw)]" data-on={g.spaces.includes(i) || undefined} />
+                          ))}
+                        </span>
+                      )}
                     </div>
                     <div className="grid gap-[4px]">
                       {g.spaces.map((i) => {
@@ -125,29 +141,15 @@ export function StreetsRail({ ctx, selected = null, onFold }: { ctx: SgCtx; sele
                         );
                       })}
                     </div>
-                    {full && <p className="m-[6px_2px_0] text-[11px] font-[800] [color:#f7d98a]">Gruppe komplett – du darfst bauen</p>}
                   </motion.li>
                 );
               })}
             </ul>
           )}
-        </motion.aside>
-      ) : (
-        <motion.button
-          key="closed"
-          type="button"
-          className="sg-rail-tab min-[641px]:w-[280px] min-[641px]:![min-height:56px] min-[641px]:![bottom:calc(var(--safe-b)_+_100px)] gap-[12px] p-[5px_18px_5px_20px] ![font:700_15px/1_var(--font-sans)] ![letter-spacing:0.04em] ![color:#fff8ec]"
-          onClick={() => toggle(true)}
-          initial={{ opacity: 0, y: 10 }}
-          animate={{ opacity: 1, y: 0 }}
-          exit={{ opacity: 0, y: 10 }}
-          transition={{ duration: 0.18, ease: EASE_OUT }}
-        >
-          <Title count={owned.length} colors={colors} />
-          <Caret className="rotate-180" />
-        </motion.button>
-      )}
-    </AnimatePresence>
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </motion.aside>
   );
 }
 

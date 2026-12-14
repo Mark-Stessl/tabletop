@@ -139,7 +139,7 @@ export function TurnPanel({ ctx, dice, rolling, turnLeft, onOpenAssets, onRoll, 
       <Kbd>Leertaste</Kbd>
     </Btn>
   ) : myTurn && game.phase === 'awaitEndTurn' ? (
-    <Btn big primary disabled={busy || !has('endTurn')} onClick={() => press({ type: 'endTurn' })}>
+    <Btn big primary disabled={busy || !settled || !has('endTurn')} onClick={() => press({ type: 'endTurn' })}>
       Zug beenden
       <Kbd>E</Kbd>
     </Btn>
@@ -186,7 +186,7 @@ export function TurnPanel({ ctx, dice, rolling, turnLeft, onOpenAssets, onRoll, 
       </div>
 
       {myTurn && !bigAction && (
-        <div className={`flex flex-wrap gap-[8px] relative ${buying ? 'gap-[10px] [&_.sg-turn__btn]:![--btn-h:52px] [&_.sg-turn__btn]:text-[17px] [&_.btn--primary]:![--btn-h:62px] [&_.btn--primary]:!text-[21px]' : ''}`}>
+        <div className={`flex flex-wrap gap-[8px] relative [&>.sg-turn\_\_btn:not(.w-full)]:flex-1 ${buying ? 'gap-[10px] [&_.sg-turn__btn]:![--btn-h:52px] [&_.sg-turn__btn]:text-[17px] [&_.btn--primary]:![--btn-h:62px] [&_.btn--primary]:!text-[21px]' : ''}`}>
           {game.phase === 'jailDecision' && (
             <>
               <Btn primary disabled={rollDisabled} onClick={pressRoll}>

@@ -349,18 +349,23 @@ export function SgGame({ room, sg, sgError, myId, isHost, hostTab, onAction, onA
   useEffect(() => {
     const gen = purse.gen;
     if (!gen) return;
-    // money a card of mine moves shows only after I have drawn that card
-    if (events.some((e) => e.type === 'cardDrawn' && e.player === myId)) queue.current.push(CARD_HOLD);
-    // only the newest release counts: an older one must not show money still on its way
-    defer(() => setPurse((p) => (p.gen === gen ? { ...p, held: null } : p)));
-  }, [purse.gen, defer]);
+    // the new sums show only once the scene has played this whole batch: a card of mine has been
+    // drawn and the figure it sends somewhere has arrived (a mere pause in between is not enough)
+    const seq = sg.eventsSeq;
+    const latest = performance.now() + 60_000;
+    const release = () => {
+      if ((shownSeq.current >= seq && !animatingRef.current) || performance.now() > latest) setPurse((p) => (p.gen === gen ? { ...p, held: null } : p));
+      else timers.current.push(setTimeout(release, 200));
+    };
+    timers.current.push(setTimeout(release, 200));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [purse.gen]);
   useEffect(() => {
     if (!events.length) return;
     wantSeq.current = Math.max(wantSeq.current, sg.eventsSeq);
     const name = (id: string) => (id === myId ? 'Du' : playerName(game, seats, id));
     const sp = (i: number) => spaceName(board, i, lang);
     let landed: number | null = null;
-    let cardSeen = false;
     for (const ev of events) {
       switch (ev.type) {
         case 'turnStarted': {
@@ -395,7 +400,6 @@ export function SgGame({ room, sg, sgError, myId, isHost, hostTab, onAction, onA
           // opened by the 3D card when it reaches the camera (cardReveal); after the animations at the latest
           const drawn = { key: Date.now() + Math.random(), player: ev.player, deck: ev.deck, cardId: ev.cardId };
           pendingCard.current = drawn;
-          cardSeen = true;
           // someone else's card opens only when the 3D card has been pulled and flies over (cardReveal),
           // never earlier; mine waits behind my click, with a late fallback
           if (ev.player === myId) {
@@ -454,10 +458,9 @@ export function SgGame({ room, sg, sgError, myId, isHost, hostTab, onAction, onA
           }
           if (ev.reason === 'go' && ev.to !== 'bank' && ev.to !== 'pot') {
             const b: Banner = { kind: 'go', title: 'Über Start', line: `${name(ev.to)} ${ev.to === myId ? 'kassierst' : 'kassiert'} das Gehalt`, amount: ev.amount, dir: 'in', ...who(ev.to) };
-            // passing Start: announced the moment the figure steps over it (onPassGo); a card that sends
-            // you to Start pays once it is drawn; a fallback in case the walk is never shown
-            if (cardSeen) defer(() => banners.push(b));
-            else {
+            // announced the moment the figure steps onto Start (onPassGo), also when a card sends it
+            // there; a fallback in case the walk is never shown
+            {
               const show = () => {
                 const i = goWaiting.current.indexOf(entry);
                 if (i < 0) return;
@@ -466,7 +469,7 @@ export function SgGame({ room, sg, sgError, myId, isHost, hostTab, onAction, onA
               };
               const entry = { player: ev.to, show };
               goWaiting.current.push(entry);
-              timers.current.push(setTimeout(show, 15_000));
+              timers.current.push(setTimeout(show, 60_000));
             }
             break;
           }
@@ -916,7 +919,7 @@ export function SgGame({ room, sg, sgError, myId, isHost, hostTab, onAction, onA
           )}
         </AnimatePresence>
 
-        <div className="sg-card-wrap min-[1200px]:[.sg-game:has(.sg-rail)_&]:![left:calc(var(--safe-l)_+_332px)]">
+        <div className="sg-card-wrap">
           <AnimatePresence>{selected !== null && <PropertyCard key={selected} ctx={ctx} space={selected} onClose={() => setSelected(null)} />}</AnimatePresence>
         </div>
 
@@ -1059,7 +1062,7 @@ export function SgGame({ room, sg, sgError, myId, isHost, hostTab, onAction, onA
 }
 
 /** HUD panels the top-down view keeps the board clear of */
-const SAFE_PANELS = '.sg-players, .sg-corner, .sg-dock-tabs, .sg-dock, .sg-bottom, .sg-cam-help, .sg-rail, .sg-hand-btn';
+const SAFE_PANELS = '.sg-players, .sg-corner, .sg-dock-tabs, .sg-dock, .sg-bottom, .sg-cam-help, .sg-rail[data-open], .sg-hand-btn';
 
 const DOCK_TITLE: Record<Dock, string> = { assets: 'Besitz & Finanzen', trade: 'Handel', history: 'Verlauf', view: 'Ansicht & Ton' };
 

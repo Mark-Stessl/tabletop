@@ -225,7 +225,7 @@ function reducer(d: RoomData, a: Action): RoomData {
         return {
           ...d,
           room: m.room,
-          sg: { seats: m.seats, settings: m.settings, map: m.map ?? 'classic', game: m.game, events: m.events, eventsSeq: m.game?.seq ?? -1 },
+          sg: { seats: m.seats, settings: m.settings, map: m.map ?? 'vienna', game: m.game, events: m.events, eventsSeq: m.game?.seq ?? -1 },
           restoring: false,
           pending: false,
         };

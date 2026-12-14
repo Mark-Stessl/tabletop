@@ -161,7 +161,7 @@ const ROOM_MAX_POLAR = 1.32;
 /** in the attic: straight down is allowed (passes between the two pendant lamps) */
 const ROOM_MIN_POLAR = 0.08;
 /** the card shot: this share of the whole-board top-down distance (smaller = closer) */
-const CARD_ZOOM = 0.42;
+const CARD_ZOOM = 0.25;
 /** character camera distance as a share of the fitted board distance */
 const FOLLOW_R = 0.19;
 /**

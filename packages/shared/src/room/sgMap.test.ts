@@ -2,7 +2,7 @@ import { expect, test } from 'vitest';
 import { RoomManager } from './rooms';
 import type { ServerMessage } from '../protocol';
 
-test('only the host picks the Stadtgold city, and it survives a reload', () => {
+test('only the host picks the Stadtgold city, and a reload is back on the main board', () => {
   const sent: [string, ServerMessage][] = [];
   const m = new RoomManager((c, msg) => sent.push([c, msg]));
   const say = (c: string, msg: object) => m.handleMessage(c, JSON.stringify(msg));
@@ -24,7 +24,7 @@ test('only the host picks the Stadtgold city, and it survives a reload', () => {
   const snap = m.exportRoom(code)!;
   const again = new RoomManager(() => {});
   again.importRoom(snap);
-  expect(again.exportRoom(code)!.sg!.map).toBe('classic');
+  expect(again.exportRoom(code)!.sg!.map).toBe('vienna');
   m.dispose();
   again.dispose();
 });

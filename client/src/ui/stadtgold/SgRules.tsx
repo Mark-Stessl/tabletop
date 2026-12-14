@@ -285,7 +285,6 @@ export function SgRules({ game, board, onClose }: Props) {
           </button>
           <p className="m-[0] text-[11px] font-[700] [letter-spacing:0.12em] uppercase [color:var(--gold-hi,_#f7d98a)]">Stadtgold · Regeln</p>
           <h2 className="m-[2px_0_0] [font-family:var(--font-display,_inherit)] text-[28px] [line-height:1.1]">Regelbuch</h2>
-          <p className="m-[4px_0_0] text-[13px] [color:rgb(255_248_236_/_0.7)]">Tippe auf ein Thema.</p>
         </header>
         <div className="sg-rules__body [flex:1] min-h-[0] p-[4px_14px_14px] [overflow-y:auto] [overscroll-behavior:contain] [scrollbar-width:auto] [scrollbar-color:auto]">
           {sections.map((s, i) => {

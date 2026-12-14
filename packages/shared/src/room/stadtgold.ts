@@ -333,7 +333,7 @@ export class StadtgoldModule implements GameModule<SgRoom> {
       emptyTimer: null,
       seats: copy.sg.seats.map((s) => ({ ...s, connected: !!s.isBot })),
       settings: copy.sg.settings,
-      map: copy.sg.map === 'vienna' ? 'vienna' : 'classic',
+      map: SG_MAPS[0],
       match: copy.sg.game ? migrateState(copy.sg.game) : null,
       rng: this.deps.sgRng?.() ?? cryptoRng(),
       paused: true,

@@ -2519,8 +2519,8 @@
 :is(.fb-hud__top, .hud__corner) .leave-btn {
   padding: 0 14px;
 }
-/* the red is the door's; "Von oben" hovers like the speaker */
-:is(.fb-hud__top, .hud__corner) .leave-btn:not(.td-btn):hover,
+/* the red is the door's; "Von oben" hovers like the speaker */
+:is(.fb-hud__top, .hud__corner) .leave-btn:not(.td-btn):hover,
 :is(.fb-hud__top, .hud__corner) .leave-btn[data-armed] {
   color: #ff8a7e;
   border-color: rgba(255, 90, 78, 0.5);
@@ -2808,7 +2808,7 @@
   background: #fff;
   border-color: #a06c3e;
 }
-.game .hud__corner .leave-btn:not(.td-btn):hover,
+.game .hud__corner .leave-btn:not(.td-btn):hover,
 .game .hud__corner .leave-btn[data-armed] {
   color: #fff;
   border-color: #8f2a21;
@@ -3231,7 +3231,7 @@
   --gold: #e0ae3a;
   --gold-hi: #f7d98a;
 }
-.sg-game :is(.sg-players, .sg-turn, .sg-dock, .sg-dock-tabs, .sg-order, .sg-hand, .sg-limit, .sg-free-guide__show, .sg-hand-btn, .sg-rail-tab, .sg-rail) {
+.sg-game :is(.sg-players, .sg-turn, .sg-dock, .sg-dock-tabs, .sg-order, .sg-hand, .sg-limit, .sg-free-guide__show, .sg-hand-btn, .sg-rail) {
   border: 2px solid var(--gold);
   background:
     repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.02) 0 2px, transparent 2px 36px),
@@ -3316,7 +3316,7 @@
   background: #fffaf0;
   box-shadow: 0 0 0 2px var(--gold), 0 3px 0 #0b1426;
 }
-.sg-game :is(.sg-hand-btn, .sg-rail-tab) {
+.sg-game .sg-hand-btn {
   border-radius: 999px;
 }
 /* top corner: navy pills with a gold rim, the host chip stays yellow */
@@ -4297,7 +4297,43 @@
 
 /* ---- Meine Straßen as a card file: parchment index cards with a colour band, stacked in a walnut drawer ---- */
 .sg-game .sg-rail {
+  width: 280px;
+  border-radius: 28px;
+  transition: width 320ms var(--ease-out), border-radius 320ms var(--ease-out), right 320ms var(--ease-out), bottom 320ms var(--ease-out);
+}
+.sg-game .sg-rail[data-open] {
   width: 300px;
+  border-radius: 16px;
+}
+.sg-rail__list {
+  max-height: calc(min(46vh, 430px) - 60px);
+}
+/* the property card floats above the drawer, the hand button and (beside the open drawer) the turn panel */
+@media (min-width: 641px) and (min-height: 501px) {
+  .sg-game .sg-card-wrap {
+    bottom: calc(var(--safe-b) + 172px);
+  }
+  .sg-game .sg-card-wrap .sg-card {
+    max-height: calc(100dvh - var(--safe-t) - var(--safe-b) - 230px);
+  }
+}
+@media (min-width: 1200px) and (min-height: 501px) {
+  .sg-game:has(.sg-rail[data-open]) .sg-card-wrap {
+    left: calc(var(--safe-l) + 332px);
+    bottom: calc(var(--safe-b) + max(100px, var(--sg-bottom-h, 150px) + 28px));
+  }
+}
+/* the property card keeps its content inside the gold double rim */
+.sg-game .sg-card {
+  padding: 5px;
+}
+.sg-game .sg-card > header {
+  border-radius: 12px 12px 8px 8px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .sg-game .sg-rail {
+    transition: none;
+  }
 }
 
 /* ---- Stadtgold: loading screen (fades out onto the opening flight) ---- */
@@ -4364,23 +4400,24 @@
   .sg-game .sg-hand-btn > span {
     display: none;
   }
-  .sg-game .sg-rail-tab {
+  .sg-game .sg-rail {
     left: auto;
     right: calc(var(--safe-r) + 10px);
     bottom: calc(var(--sg-bottom-h, 150px) + 8px);
-    padding: 10px 14px;
+    width: 232px;
   }
-  .sg-game .sg-rail {
-    left: 0;
+  .sg-game .sg-rail[data-open] {
     right: 0;
     bottom: 0;
-    width: auto;
+    width: 100%;
     max-height: 62dvh;
     border-radius: 20px 20px 0 0;
     border-bottom: 0;
     padding-bottom: var(--safe-b);
     z-index: 34;
-    transform-origin: center bottom;
+  }
+  .sg-rail__list {
+    max-height: calc(62dvh - 60px);
   }
   .sg-game .sg-rail__close {
     min-width: 44px;
@@ -4417,14 +4454,18 @@
   .sg-game .sg-hand-btn .sg-kbd {
     display: none;
   }
-  .sg-game .sg-rail,
-  .sg-game .sg-rail-tab {
+  .sg-game .sg-rail {
     left: calc(var(--safe-l) + 10px);
     bottom: calc(var(--safe-b) + 60px);
   }
   .sg-game .sg-rail {
-    width: 220px;
     max-height: calc(100dvh - 150px);
+  }
+  .sg-game .sg-rail[data-open] {
+    width: 220px;
+  }
+  .sg-rail__list {
+    max-height: calc(100dvh - 210px);
   }
   .sg-game .sg-banner-slot {
     top: calc(var(--safe-t) + 10px);
