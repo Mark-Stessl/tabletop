@@ -1,5 +1,8 @@
 # Patch notes
 
+- `v1.53.41` · 2026-12-14 · Alle: **Überarbeitung** · Profilseite mit Farbbogen und allem in einer Card; am Handy ragt die Figur oben heraus
+
+
 - `v1.53.40` · 2026-12-14 · Alle: **Neu** · Mit echten Mitspielern gibt es schon ab der ersten Minute Münzen
 
 - `v1.53.39` · 2026-12-14 · Alle: **Überarbeitung** · Meldungen auf der Startseite im Papier-Look
