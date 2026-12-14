@@ -19,6 +19,7 @@ import {
   JAIL_INDEX,
   PIGGY_SLOT,
   standY,
+  JAIL_FLOOR,
   SPACE_W,
   arrangeOnSpace,
   fromViewer,
@@ -669,7 +670,7 @@ export class SgAnimator {
       const assign = this.assignSlots(g.ids, pts, radii);
       g.ids.forEach((id, i) => {
         const [x, z] = pts[assign[i]];
-        out.set(id, { pos: [x, standY(g.space), z], yaw: this.idleYaw(x, z), scale });
+        out.set(id, { pos: [x, standY(g.space) + (g.area === 'jail' ? JAIL_FLOOR : 0), z], yaw: this.idleYaw(x, z), scale });
       });
     }
     return out;
