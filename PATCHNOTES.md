@@ -1,5 +1,8 @@
 # Patch notes
 
+- `v1.53.45` · 2026-12-14 · Stadtgold: **Neu** · zweite Eisbär-Figur – der dicke Eisbär
+
+
 - `v1.53.44` · 2026-12-14 · Stadtgold: **Fix** · Start-Gehalt kommt erst, wenn die Figur dort ist; Feld-Karte überdeckt nichts mehr und bleibt im Rahmen; Kamera näher am Kartenstapel
 
 - `v1.53.43` · 2026-12-14 · Stadtgold: **Überarbeitung** · Straßen-Liste wird weich zum kleinen Knopf und zurück; Kauf-Knöpfe füllen das Zugfeld; nur noch die Wiener Karte
