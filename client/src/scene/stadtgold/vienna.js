@@ -1,3 +1,4 @@
+import { buildCorners } from './viennaCorners';
 import { LOT_DEPTH, CITY_SCALE, CORE_EDGE, END_WIDTH, INSET, PITCH } from './cityView';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import * as T from 'three';
@@ -5,7 +6,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { CORNER, SPACE_W, INNER_HALF, PRINT_Y, DECK_Y, spaceRect } from './geometry';
 // Generate the scenery once per mounted board. The playable outer ring stays
 // in the game's own coordinates for clicks, player slots and ownership pieces.
-export function makeVienna(spaces) {
+export function makeVienna(spaces, lang = 'de') {
     const board = new T.Group(), pi = Math.PI;
     const cream = 0xffefcd, ink = 0x203148, roof = 0x435575, red = 0xda4130, gold = 0xffb620, teal = 0x079880, stone = 0xb2bdc7, white = 0xfffaf0, glass = 0x214569;
     let seed = 93;
@@ -1640,6 +1641,7 @@ export function makeVienna(spaces) {
             finish();
         }
     }
+    buildCorners({ begin, finish, box, cyl, ball, hip, tree, lamp, bench, sign, borderBed }, lang);
     board.position.y = PRINT_Y + .023;
     const pig = core.getObjectByName('Sparschwein');
     const material = pig.children.find(o => o.name.includes('Porzellan')).material;

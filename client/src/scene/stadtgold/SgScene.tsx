@@ -278,7 +278,7 @@ function SceneContent({
       <SgTokens animator={animator} players={tokens} current={current} />
       <SgFx animator={animator} boardId={game?.boardId} lang={lang} />
       <Suspense fallback={null}>
-        {vienna ? <SgVienna animator={animator} /> : (
+        {vienna ? <SgVienna animator={animator} lang={lang} /> : (
           <>
             <SgCity />
             <SgPiggy animator={animator} />

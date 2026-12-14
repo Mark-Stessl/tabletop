@@ -5,12 +5,12 @@ import { stadtgold } from '@tabletop/shared';
 import type { SgAnimator } from './animator';
 import { makeVienna } from './vienna.js';
 
-export default function SgVienna({ animator }: { animator: SgAnimator }) {
+export default function SgVienna({ animator, lang }: { animator: SgAnimator; lang: 'de' | 'en' }) {
   const root = useRef<Group>(null);
   const city = useRef<ReturnType<typeof makeVienna> | null>(null);
   useLayoutEffect(() => {
     const group = root.current!;
-    const model = makeVienna(stadtgold.CITY_GOLD_SPACES);
+    const model = makeVienna(stadtgold.CITY_GOLD_SPACES, lang);
     model.frame(animator.getProps().owners, 0, 0, 0, true);
     group.add(model.board);
     city.current = model;
@@ -19,7 +19,7 @@ export default function SgVienna({ animator }: { animator: SgAnimator }) {
       group.remove(model.board);
       model.dispose();
     };
-  }, [animator]);
+  }, [animator, lang]);
 
   useFrame((_, dt) => {
     const u = (animator.clock - animator.piggyIn) / 600;

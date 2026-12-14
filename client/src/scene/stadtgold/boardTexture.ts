@@ -868,14 +868,27 @@ export function paintBoard(canvas: HTMLCanvasElement, { board, lang, size = 2048
 
   drawCentre(p, L);
   for (const s of board.spaces) {
-    if (vienna && s.index % 10 === 0 && s.kind !== 'jail') {
+    if (vienna && s.index % 10 === 0) {
       const r = spaceRect(s.index);
       ctx.save();
       ctx.translate(r.cx, r.cz);
       ctx.rotate(-r.yaw);
-      ctx.fillStyle = '#17364a';
-      ctx.fillRect(-CORNER / 2, CORNER / 2 - 0.36, CORNER, 0.36);
-      p.text(s.name[lang].toUpperCase(), 0, CORNER / 2 - 0.18, 0.18, { color: '#fff3d4', maxWidth: CORNER - 0.12 });
+      ctx.fillStyle = ['#d4c6a9', '#adb2ad', '#84b84c', '#919ba1'][s.index / 10];
+      ctx.fillRect(-CORNER / 2, -CORNER / 2, CORNER, CORNER);
+      // The pawn route follows the same two local axes as arrangeWay.
+      for (const [width, color] of [[.72, '#ad946e'], [.655, '#f4dfb6']] as const) {
+        ctx.strokeStyle = color;
+        ctx.lineWidth = width;
+        ctx.lineJoin = 'round';
+        ctx.beginPath();
+        ctx.moveTo(-CORNER / 2, 0);
+        ctx.lineTo(0, 0);
+        ctx.lineTo(0, -CORNER / 2);
+        ctx.stroke();
+      }
+      if (s.kind === 'jail') {
+        p.text(lang === 'de' ? 'ZU BESUCH' : 'VISITING', -.538, 0, .107, { color: '#674d32', maxWidth: .83 });
+      }
       ctx.restore();
     } else if (s.index % 10 === 0) drawCorner(p, s, lang, L, goSalary);
     else drawSideSpace(p, s, lang, L);
