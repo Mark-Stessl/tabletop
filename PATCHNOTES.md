@@ -1,5 +1,8 @@
 # Patch notes
 
+- `v1.53.5` · 2026-12-14 · Alle: **Fix** · Der Würfel dreht sich nach dem Wurf nicht mehr von selbst auf eine andere Zahl
+
+
 - `v1.53.4` · 2026-12-14 · Hoppelstumpf: **Fix** · „Von oben“ und „Verlassen“ werden beim Drüberfahren nicht mehr rot, sondern leuchten wie der Ton-Knopf
 
 
