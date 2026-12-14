@@ -1,5 +1,14 @@
 # Patch notes
 
+- `v1.54.14` · 2026-12-14 · Stadtgold: 🟡 **Überarbeitung** · Beim Kartenziehen geht die Kamera näher an den Stapel
+
+- `v1.54.13` · 2026-12-14 · Stadtgold: 🟡 **Überarbeitung** · Freie Kamera: Ziehen ist umgedreht und läuft weicher, mit Nachschwung
+
+- `v1.54.12` · 2026-12-14 · Stadtgold: 🟡 **Überarbeitung** · Die Folge-Kamera hat mehr Abstand und zoomt nicht mehr von selbst
+
+- `v1.54.11` · 2026-12-14 · Stadtgold: 🟢 **Neu** · Beim Folgen schaut die Kamera auf deine Würfel und schwenkt dann zur Figur zurück, die erst dann losläuft
+
+
 - `v1.54.10` · 2026-12-14 · Stadtgold: 🔴 **Fix** · Beim Versteigern kann man den Betrag wieder eintippen
 
 - `v1.54.9` · 2026-12-14 · Stadtgold: 🟡 **Überarbeitung** · Ein Tipp auf einen Mitspieler öffnet seine Hand statt des alten Fensters
