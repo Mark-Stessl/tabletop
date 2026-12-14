@@ -19,6 +19,7 @@ import {
   type RoomInfo,
   type ServerMessage,
   type SgSeat,
+  type SgMap,
   type FbSeat,
   type farbblitz,
   type hoppel,
@@ -30,6 +31,7 @@ import {
   type SgToken,
   type stadtgold,
 } from '@tabletop/shared';
+import { setVienna } from '../scene/stadtgold/cityView';
 import { emitRemotePose, setPoseSender, setPreroll } from './diceLink';
 import { emitSgRemotePose, setSgPoseSender, setSgPreroll } from './sgDiceLink';
 import { GuestTransport } from './guest';
@@ -66,6 +68,7 @@ const UNAVAILABLE_TEXT: Record<Exclude<OnlineSupport, 'ok'>, string> = {
 export interface SgRoomState {
   seats: SgSeat[];
   settings: stadtgold.Settings;
+  map: SgMap;
   game: stadtgold.State | null;
   events: stadtgold.GameEvent[];
   /** game.seq the events belong to (-1 in the lobby) */
@@ -222,7 +225,7 @@ function reducer(d: RoomData, a: Action): RoomData {
         return {
           ...d,
           room: m.room,
-          sg: { seats: m.seats, settings: m.settings, game: m.game, events: m.events, eventsSeq: m.game?.seq ?? -1 },
+          sg: { seats: m.seats, settings: m.settings, map: m.map ?? 'classic', game: m.game, events: m.events, eventsSeq: m.game?.seq ?? -1 },
           restoring: false,
           pending: false,
         };
@@ -276,6 +279,7 @@ export function useRoom() {
     return init(sessionRef.current);
   });
   const transportRef = useRef<Transport | null>(null);
+  useEffect(() => setVienna(data.sg?.map === 'vienna'), [data.sg?.map]);
   const hasStateRef = useRef(false);
   /** this tab runs the room (host) */
   const [hostTab, setHostTab] = useState(false);
@@ -490,6 +494,7 @@ export function useRoom() {
       // ---- Stadtgold ----
       sgPickToken: (token: SgToken) => send({ t: 'sgPickToken', token }),
       sgSettings: (settings: stadtgold.SettingsInput) => send({ t: 'sgSettings', settings }),
+      sgMap: (map: SgMap) => send({ t: 'sgMap', map }),
       /** `action.seq` must be the current game.seq; `t` = recorded physical throw (roll actions only) */
       sgAction: (action: stadtgold.Action, t?: DiceThrow2) =>
         send(t && action.type === 'roll' ? { t: 'sgAction', action, throw: t } : { t: 'sgAction', action }),

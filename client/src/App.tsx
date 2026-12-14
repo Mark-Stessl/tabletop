@@ -251,6 +251,8 @@ export function App() {
                 room={r.room}
                 seats={r.sg.seats}
                 settings={r.sg.settings}
+                map={r.sg.map}
+                onMap={r.sgMap}
                 playerId={r.playerId}
                 isHost={r.isHost}
                 hostTab={r.hostTab}

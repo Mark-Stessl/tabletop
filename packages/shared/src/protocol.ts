@@ -109,6 +109,7 @@ export type ClientMessage =
   /** draw / move carry the state's seq */
   | { t: 'hpAction'; action: HP.Action }
   | { t: 'hpMap'; map: HpMap } // host only, lobby only
+  | { t: 'sgMap'; map: SgMap } // Stadtgold: host only, lobby only
   // ---- Orakel ----
   /** trump / bid / play carry the view's seq */
   | { t: 'pnAction'; action: PN.Action }
@@ -119,6 +120,10 @@ export type ClientMessage =
   | { t: 'ready' }
   | { t: 'leave' }
   | { t: 'ping' };
+
+/** which city the table shows; the rules are the same on both */
+export const SG_MAPS = ['classic', 'vienna'] as const;
+export type SgMap = (typeof SG_MAPS)[number];
 
 // ---------- server → client ----------
 export type ServerMessage =
@@ -133,6 +138,7 @@ export type ServerMessage =
       room: RoomInfo;
       seats: SgSeat[];
       settings: SG.Settings;
+      map?: SgMap;
       game: SG.State | null;
       events: SG.GameEvent[];
     }

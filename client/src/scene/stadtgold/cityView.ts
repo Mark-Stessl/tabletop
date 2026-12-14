@@ -1,10 +1,9 @@
 import { useSyncExternalStore } from 'react';
 import { DECK_SPOTS, INNER_HALF } from './geometry';
 
-const key = 'stadtgold.city';
+// which city the table shows: the host's choice, set from the room's snapshot
 const observers = new Set<() => void>();
-let vienna = true;
-try { vienna = localStorage.getItem(key) !== 'classic'; } catch { /* private browsing */ }
+let vienna = false;
 
 function subscribe(fn: () => void) {
   observers.add(fn);
@@ -15,9 +14,9 @@ export function useVienna() {
   return useSyncExternalStore(subscribe, () => vienna, () => false);
 }
 
-export function chooseVienna(value: boolean) {
+export function setVienna(value: boolean) {
+  if (vienna === value) return;
   vienna = value;
-  try { localStorage.setItem(key, value ? 'vienna' : 'classic'); } catch { /* session only */ }
   observers.forEach((notify) => notify());
 }
 

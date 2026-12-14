@@ -67,6 +67,7 @@ const ROOM_ACTIONS = new Set([
   'move',
   'sgPickToken',
   'sgSettings',
+  'sgMap',
   'sgAction',
   'sgDicePose',
   'fbAction',

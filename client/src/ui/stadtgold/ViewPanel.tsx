@@ -1,4 +1,3 @@
-import { chooseVienna, useVienna } from '../../scene/stadtgold/cityView';
 // "Ansicht" dock: the camera modes (follow the active figure / from above / free), the camera on one
 // player's figure, and the volume sliders.
 
@@ -41,19 +40,8 @@ export interface ViewPanelProps {
 
 export function ViewPanel({ view, player = null, players = [], myId = null, onView }: ViewPanelProps) {
   const vol = useVolumes();
-  const vienna = useVienna();
   return (
     <div className="grid gap-[10px]">
-      <h3 className="sg-view__title">Spielbrett</h3>
-      <div className="grid grid-cols-2 gap-[6px]" role="group" aria-label="Spielbrett">
-        {[true, false].map((value) => (
-          <button key={String(value)} type="button" className="btn btn--sm"
-            aria-pressed={vienna === value} data-active={vienna === value || undefined}
-            onClick={() => chooseVienna(value)}>
-            {value ? 'Wien' : 'Klassisch'}
-          </button>
-        ))}
-      </div>
       <h3 className="sg-view__title">Kamera</h3>
       <div className="sg-view__views grid [grid-template-columns:repeat(3,_1fr)] gap-[6px]" role="group" aria-label="Kameraansicht">
         {VIEWS.map((v) => (
