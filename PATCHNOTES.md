@@ -1,5 +1,12 @@
 # Patch notes
 
+- `v1.53.22` · 2026-12-14 · Farbblitz: **Fix** · Nach einem Kartentausch hältst du die neuen Karten erst, wenn sie bei dir angekommen sind
+
+- `v1.53.21` · 2026-12-14 · Farbblitz: **Überarbeitung** · Der Hinweis über „Behalten“ passt jetzt zum Spiel
+
+- `v1.53.20` · 2026-12-14 · Farbblitz: **Fix** · Wer mit einer Strafe ausscheidet, bekommt die Karten nicht mehr ausgeteilt, sondern legt seine Hand ab
+
+
 - `v1.53.19` · 2026-12-14 · Alle: **Überarbeitung** · Gewonnene Münzen stehen direkt im Siegerbildschirm
 
 - `v1.53.18` · 2026-12-14 · Hoppelstumpf: **Überarbeitung** · Die Karte fliegt zu dem, der sie gezogen hat, und die Hasenwahl liegt unten in der Mitte

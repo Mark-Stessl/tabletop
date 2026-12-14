@@ -86,6 +86,14 @@ export const FB_ANIM = {
 
 /** discards that visibly slide over to the new pile */
 export const RESHUFFLE_SHOWN = 8;
+
+/** a penalty that knocks its player out is not dealt: the number stands this long, then the hand is laid down */
+export const DOOMED_MS = 900;
+/** is the draw at `i` one its player does not survive? */
+export const doomed = (events: GameEvent[], i: number) => {
+  const d = events[i]!;
+  return d.type === 'drew' && events.some((e, j) => j > i && e.type === 'out' && e.player === d.player);
+};
 /** time a reshuffle takes on the table */
 export const reshuffleTime = (count: number) => FB_ANIM.gather + (Math.min(count, RESHUFFLE_SHOWN) - 1) * FB_ANIM.gatherGap + FB_ANIM.shuffle;
 
@@ -95,8 +103,9 @@ export const dealTime = (cards: number) => FB_ANIM.shuffle + (cards - 1) * FB_AN
 /** Time the table needs to show these events one after the other. */
 export function animTime(events: GameEvent[]): number {
   let t = 0;
-  for (const e of events) {
+  for (const [i, e] of events.entries()) {
     if (e.type === 'played') t += FB_ANIM.play;
+    else if (doomed(events, i)) t += DOOMED_MS;
     else if (e.type === 'drew') t += FB_ANIM.draw + (e.count - 1) * FB_ANIM.drawGap(e.count);
     else if (e.type === 'dealt') t += dealTime(e.players.length * e.count);
     else if (e.type === 'reshuffled') t += reshuffleTime(e.count);
