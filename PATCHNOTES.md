@@ -1,5 +1,8 @@
 # Patch notes
 
+- `v1.53.1` · 2026-12-14 · Hoppelstumpf: **Fix** · Beim Bachlauf fehlte das Wasser, und die Karotte war viel zu dunkel
+
+
 ## `v1.53.0` · 2026-12-14 · Hoppelstumpf: Zweite Karte: Bachlauf
 
 - **Neu** · Der Host wählt in der Lobby Baumstumpf oder Bachlauf
