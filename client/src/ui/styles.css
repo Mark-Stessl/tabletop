@@ -2688,7 +2688,8 @@
   min-width: 20px;
   padding: 0 6px;
   border-radius: 6px;
-  background: #fbf8f2;
+  background: linear-gradient(180deg, #ffe066, #ffb800);
+  box-shadow: 0 2px 0 #9a6a00;
   color: #1b1d2e;
   text-align: center;
   font-weight: 900;
