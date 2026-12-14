@@ -3,6 +3,7 @@
 // On the right an opened envelope with the invitation (name, room code) and a wax seal = "create room";
 // a brass seal stamp presses onto it. Phones and narrow windows keep the regular landing.
 
+import { AccountChip } from '../AccountChip';
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from 'react';
 import type { GameId } from '@tabletop/shared';
 import { CodeInput } from '../CodeInput';
@@ -503,9 +504,12 @@ export function DeskLanding(p: Props) {
           <p className="desk-letter__kicker">Einladung</p>
           <p className="desk-letter__title">zum Spieleabend</p>
           <div className="desk-letter__rule" aria-hidden />
-          <label className="desk-letter__lbl" htmlFor="desk-name">
-            Dein Name
-          </label>
+          <div className="flex items-center justify-between gap-[8px]">
+            <label className="desk-letter__lbl" htmlFor="desk-name">
+              Dein Name
+            </label>
+            <AccountChip onName={p.onName} />
+          </div>
           <input
             id="desk-name"
             ref={p.nameRef}

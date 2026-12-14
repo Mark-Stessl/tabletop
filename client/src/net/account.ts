@@ -1,0 +1,153 @@
+// Optional accounts: Google sign-in through Supabase Auth. No passwords anywhere.
+//
+// Security rests on the database rules in supabase/accounts.sql, never on this file: the anon key
+// is public. Sign-in uses PKCE (the code in the return URL works once and only in the browser that
+// started it), refresh tokens rotate, and "Abmelden" ends the session on the server for every device.
+//
+// The button only shows once Google is switched on in the Supabase project, and the Supabase
+// library is only loaded when somebody is signed in or is signing in.
+
+import { useSyncExternalStore } from 'react';
+import type { SupabaseClient, User } from '@supabase/supabase-js';
+import { toast } from 'sonner';
+import { saveName } from './session';
+
+const URL_ENV: string = (import.meta.env.VITE_SUPABASE_URL ?? '').trim();
+const KEY_ENV: string = (import.meta.env.VITE_SUPABASE_ANON_KEY ?? '').trim();
+const STORAGE_KEY = 'tabletop.auth';
+const NAME_LIMIT = 16;
+
+export type Account = { status: 'off' } | { status: 'out' } | { status: 'in'; id: string; email: string; name: string };
+
+let state: Account = { status: 'off' };
+const listeners = new Set<() => void>();
+function set(next: Account) {
+  state = next;
+  listeners.forEach((l) => l());
+}
+
+export function useAccount(): Account {
+  return useSyncExternalStore(
+    (l) => {
+      listeners.add(l);
+      void start();
+      return () => listeners.delete(l);
+    },
+    () => state,
+  );
+}
+
+/** A profile name as the database accepts it, or '' if nothing is left. */
+export function cleanName(raw: string): string {
+  return raw.replace(/\p{Cc}/gu, '').trim().slice(0, NAME_LIMIT).trim();
+}
+
+let client: Promise<SupabaseClient> | null = null;
+function getClient(): Promise<SupabaseClient> {
+  client ??= import('@supabase/supabase-js').then(({ createClient }) => {
+    const sb = createClient(URL_ENV, KEY_ENV, {
+      auth: { flowType: 'pkce', persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, storageKey: STORAGE_KEY },
+    });
+    sb.auth.onAuthStateChange((_event, session) => {
+      // database calls inside this callback would deadlock the auth library
+      setTimeout(() => void apply(sb, session?.user ?? null), 0);
+    });
+    return sb;
+  });
+  return client;
+}
+
+async function apply(sb: SupabaseClient, user: User | null) {
+  if (!user) return set({ status: 'out' });
+  if (state.status === 'in' && state.id === user.id) return; // token refresh
+  const email = user.email ?? '';
+  const { data, error } = await sb.from('profiles').select('name').eq('id', user.id).maybeSingle<{ name: string }>();
+  let name = data?.name ?? '';
+  if (!name && !error) {
+    // first sign-in: keep the name already typed on this device, else the first name from Google
+    const google = String(user.user_metadata?.full_name ?? '').split(' ')[0] ?? '';
+    name = cleanName(localName() || google) || 'Spieler';
+    await sb.from('profiles').insert({ id: user.id, name });
+  }
+  if (name) saveName(name);
+  set({ status: 'in', id: user.id, email, name });
+}
+
+function localName(): string {
+  try {
+    return localStorage.getItem('tabletop.name') ?? '';
+  } catch {
+    return '';
+  }
+}
+
+let started = false;
+async function start() {
+  if (started || !URL_ENV || !KEY_ENV || URL_ENV === 'mock') return;
+  started = true;
+  const url = new URL(location.href);
+  const returning = url.searchParams.has('code') || url.searchParams.has('error_description');
+  let stored = false;
+  try {
+    stored = localStorage.getItem(STORAGE_KEY) !== null;
+  } catch {
+    return; // no storage, no accounts
+  }
+  if (url.searchParams.has('error_description')) {
+    toast.error('Anmelden abgebrochen');
+    for (const k of ['error', 'error_code', 'error_description']) url.searchParams.delete(k);
+    history.replaceState(history.state, '', url);
+  }
+  try {
+    if (!stored && !returning) {
+      const res = await fetch(`${URL_ENV}/auth/v1/settings`, { headers: { apikey: KEY_ENV } });
+      const settings = (await res.json()) as { external?: { google?: boolean } };
+      if (settings.external?.google === true) set({ status: 'out' });
+      return;
+    }
+    set({ status: 'out' });
+    const sb = await getClient();
+    const { data } = await sb.auth.getSession();
+    await apply(sb, data.session?.user ?? null);
+  } catch {
+    /* offline or Supabase down: play as a guest */
+  }
+}
+
+export async function signInWithGoogle() {
+  const sb = await getClient();
+  const back = new URL(location.href);
+  back.hash = '';
+  const { error } = await sb.auth.signInWithOAuth({
+    provider: 'google',
+    options: { redirectTo: back.toString(), queryParams: { prompt: 'select_account' } },
+  });
+  if (error) toast.error('Anmelden hat nicht geklappt');
+}
+
+/** Ends the session on the server (all devices), then forgets it here. */
+export async function signOut() {
+  const sb = await getClient();
+  const { error } = await sb.auth.signOut({ scope: 'global' });
+  if (error) await sb.auth.signOut({ scope: 'local' });
+  set({ status: 'out' });
+}
+
+export async function deleteAccount() {
+  const sb = await getClient();
+  const { error } = await sb.rpc('delete_my_account');
+  if (error) return void toast.error('Konto konnte nicht gelöscht werden');
+  await sb.auth.signOut({ scope: 'local' });
+  set({ status: 'out' });
+  toast.success('Konto gelöscht');
+}
+
+/** The name field doubles as the profile name: store it when the player uses it. */
+export async function saveProfileName(raw: string) {
+  const name = cleanName(raw);
+  const me = state;
+  if (me.status !== 'in' || !name || name === me.name) return;
+  const sb = await getClient();
+  const { error } = await sb.from('profiles').update({ name }).eq('id', me.id);
+  if (!error) set({ ...me, name });
+}

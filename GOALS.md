@@ -17,7 +17,7 @@ Finished work, what we learned and which mistakes we fixed: [DONE.md](DONE.md). 
 
 ## Accounts (next)
 
-- [ ] Players can sign in with an account (Supabase Auth; Google sign-in first)
+- [ ] Google sign-in is built: switch it on once (steps in supabase/README.md), then sign in, rename, sign out and delete on the deployed site (Mark)
 - [ ] Everything stored for an account is safe: row level security on every table, nothing secret in the client, the database never trusts what the browser claims
 - [ ] Sign-in links and tokens work only once; a session ends for good on sign-out (and on password reset, should passwords ever be added)
 

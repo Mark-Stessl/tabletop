@@ -5,6 +5,8 @@ import { AnimatePresence, motion } from 'motion/react';
 import { COLORS, SG_COLORS, type GameId } from '@tabletop/shared';
 import type { ConnectionStatus } from '../net/transport';
 import { loadName, saveName, setUrlRoom } from '../net/session';
+import { saveProfileName } from '../net/account';
+import { AccountChip } from './AccountChip';
 import { CodeInput } from './CodeInput';
 import { DeskLanding, useDeskLayout } from './desk/DeskLanding';
 import { COLOR_HEX, EASE_OUT, Spinner, XIcon } from './common';
@@ -87,6 +89,7 @@ export function Landing({
       return null;
     }
     saveName(trimmed);
+    void saveProfileName(trimmed);
     return trimmed;
   }
 
@@ -120,9 +123,13 @@ export function Landing({
   }
 
   const nameField = (
-    <label className="flex flex-col gap-[6px]">
-      <span className="field__label text-[13px] font-[600] text-muted">Dein Name</span>
+    <div className="flex flex-col gap-[6px]">
+      <div className="flex items-center justify-between gap-[8px]">
+        <label htmlFor="landing-name" className="field__label text-[13px] font-[600] text-muted">Dein Name</label>
+        <AccountChip onName={setName} />
+      </div>
       <input
+        id="landing-name"
         ref={nameRef}
         className="input"
         data-invalid={nameError || undefined}
@@ -157,7 +164,7 @@ export function Landing({
           </motion.span>
         )}
       </AnimatePresence>
-    </label>
+    </div>
   );
 
   /** the newest game is "Neu", every older one "Klassiker"; set NEWEST_GAME when a game is added */
