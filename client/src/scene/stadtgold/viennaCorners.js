@@ -114,20 +114,49 @@ export function buildCorners({ begin, finish, box, cyl, ball, hip, tree, lamp, b
             ball(x, .536, cy, .071, .032, .058, 0xc47632, 1);
             cyl(x + s * .133, .557, cy - .052, .044, .038, .114, 0x507993);
         }
-        for (const z of [front, back]) {
-            box(0, .09, z, 4.12, .122, .06, stone);
-            box(0, .906, z, 4.12, .048, .054, ink);
-            for (let j = 1; j < 21; j++)
-                box(left + (right - left) * j / 21, .508, z, .024, .758, .025, ink, false);
-            for (const x of [left, -.773, .108, .973, right]) {
-                box(x, .516, z, .068, 1, .069, ink);
-                box(x, 1.036, z, .104, .06, .097, brass);
+        // The yard wraps around the visitor route. No crossbar at the
+        // junction between the court and exercise wing.
+        const turn = .716, far = -2.01;
+        function fence(points) {
+            for (let i = 0; i < points.length; i++) {
+                const [x, z] = points[i];
+                const [u, v] = points[(i + 1) % points.length];
+                const length = Math.abs(x - u) + Math.abs(z - v);
+                const bays = Math.ceil(length / 1.12);
+                const bars = Math.ceil(length / bays / .174);
+                for (const [y, height, color] of [[.092, .137, stone], [.32, .03, ink], [.937, .055, ink]])
+                    box((x + u) / 2, y, (z + v) / 2, Math.abs(x - u) || .057, height, Math.abs(z - v) || .057, color);
+                for (let j = 0; j < bays * bars; j++) {
+                    const t = j / (bays * bars);
+                    const px = x + (u - x) * t, pz = z + (v - z) * t;
+                    if (j % bars) box(px, .53, pz, .026, .79, .026, ink, false);
+                    else {
+                        box(px, .516, pz, .068, 1, .069, ink);
+                        box(px, 1.036, pz, .104, .06, .097, brass);
+                    }
+                }
             }
         }
-        for (const x of [left, right]) {
-            for (let j = 1; j < 7; j++) box(x, .518, front + j * .192, .028, .763, .028, ink, false);
-            for (const y of [.106, .906]) box(x, y, cy, .055, .061, 1.359, ink);
+        fence([[left, front], [turn, front], [turn, far], [right, far], [right, back], [left, back]]);
+        fence([[left, far], [-.72, far], [-.72, -.72], [left, -.72]]);
+        // Rubber training floor with a pull-up frame and a barbell.
+        const mid = (right + turn) / 2;
+        box(mid, .006, (front + far) / 2, right - turn, .035, front - far, 0x516273, false);
+        for (let i = 0; i < 4; i++)
+            box(mid, .026, far + .34 + i * .665, 1.19, .009, .633, i % 2 ? 0x647888 : 0x718594, false);
+        for (const side of [-1, 1]) {
+            const x = mid + side * .399;
+            box(x, .683, -1.594, .056, 1.309, .056, ink);
+            box(x, .064, -1.594, .113, .067, .628, stone);
+            box(x, .215, .091, .059, .364, .067, ink);
+            box(x, .083, .091, .103, .091, .467, ink);
+            for (const d of [.429, .498])
+                cyl(mid + side * d, .41, .091, .157, .157, .061, ink, 14, Math.PI / 2);
         }
+        box(mid, 1.343, -1.594, .902, .052, .06, brass);
+        cyl(mid, .41, .091, .031, .031, 1.15, cream, 8, Math.PI / 2);
+        box(mid, .165, -.304, .32, .102, .888, 0x9d4937);
+        for (const z of [-.61, -.015]) box(mid, .088, z, .189, .119, .087, ink);
         const x = -1.368, z = -1.402;
         box(x, .743, z, .996, 1.449, 1.044, 0x8c939b);
         for (const y of [.18, .624, 1.035, 1.468]) box(x, y, z, 1.047, .084, 1.087, 0xc7c1af);
@@ -141,8 +170,6 @@ export function buildCorners({ begin, finish, box, cyl, ball, hip, tree, lamp, b
         box(x, 1.57, z, 1.211, .124, 1.229, brass);
         hip(x, 2.15, z, 1.227, .43, 1.253, 0x364459);
         ball(x, 2.64, z, .086, .111, .086, red, 1);
-        lamp(1.915, -.12);
-        borderBed(1.775, -1.157, .525, 1.37, 7);
     }
 
     function start() {
@@ -165,7 +192,7 @@ export function buildCorners({ begin, finish, box, cyl, ball, hip, tree, lamp, b
         }
         for (let i = 0; i < 8; i++) for (let j = 0; j < 2; j++)
             box(-1.461 + j * .16, .034, (i - 3.5) * .16, .16, .011, .16, (i + j) % 2 ? ink : cream, false);
-        // Prize podium and laurel planters.
+        // Prize podium and coin stacks.
         for (let k = -1; k <= 1; k++) {
             const x = .215 + k * .721, h = [.26, .564, .18][k + 1];
             box(x, h / 2, 1.473, .695, h, .682, wine);
@@ -175,13 +202,38 @@ export function buildCorners({ begin, finish, box, cyl, ball, hip, tree, lamp, b
                 cyl(x, h + .069 + i * .064, 1.473, .226, .226, .062, i % 2 ? brass : trim, 24);
         }
         flag(.955, 1.872, 1.984);
-        for (const z of [-1.565, -.537, .522]) {
-            cyl(1.579, .211, z, .278, .182, .392, 0xa05130, 10);
-            cyl(1.579, .413, z, .295, .295, .071, brass, 10);
-            cyl(1.579, .608, z, .037, .058, .49, wood, 8);
-            ball(1.579, .962, z, .344, .41, .344, pine, 1);
+        // Two tiers facing the runner, with an aisle opposite the podium.
+        const shirts = [wine, verdigris, blue, trim, cream];
+        const skin = [0xffc48d, 0x995932, 0xe7a26e];
+        for (let row = 0; row < 2; row++) {
+            const x = 1.142 + row * .558, h = .217 + row * .349;
+            box(x, h / 2, -.535, .556, h, 2.709, verdigris);
+            box(x, h, -.535, .572, .048, 2.734, wood);
+            box(x, h - .064, -.535, .568, .041, 2.728, trim, false);
+            for (let k = 0; k < 6; k++) {
+                const z = -1.648 + k * .446;
+                box(x + .066, h + .054, z, .293, .066, .339, wine);
+                box(x + .202, h + .156, z, .053, .237, .339, wine);
+                if (k === (row ? 1 : 4)) continue;
+                const shirt = shirts[(k * 2 + row) % shirts.length];
+                const face = skin[(row + k) % skin.length];
+                for (const side of [-1, 1]) {
+                    box(x - .113, h + .123, z + side * .065, .222, .088, .093, ink);
+                    const cheer = (k + row) % 3 === 0;
+                    box(x - .035, h + (cheer ? .36 : .223), z + side * .134, .081, .193, .071, shirt);
+                    ball(x - .062, h + (cheer ? .472 : .138), z + side * .134, .049, .053, .046, face, 1);
+                }
+                box(x, h + .233, z, .164, .218, .211, shirt);
+                ball(x, h + .429, z, .118, .129, .121, face, 1);
+                ball(x + .021, h + .495, z, .122, .089, .129, k % 2 ? wood : ink, 1);
+            }
         }
-        borderBed(.877, -.66, .32, 2.592, 10);
+        for (const z of [-1.86, .797]) {
+            cyl(1.944, 1.071, z, .022, .027, 1.597, brass, 8);
+            ball(1.944, 1.899, z, .053, .059, .053, trim, 1);
+            for (let a = 0; a < 5; a++) for (let b = 0; b < 3; b++)
+                box(1.881 - a * .114, 1.783 - b * .114, z, .115, .115, .027, (a + b) % 2 ? cream : ink, false);
+        }
         lamp(-.995, 1.719);
     }
 
@@ -207,7 +259,8 @@ export function buildCorners({ begin, finish, box, cyl, ball, hip, tree, lamp, b
             box(x + s * .64, .989, z, .118, .351, 2.867, blue);
             box(x + s * .71, .833, z, .019, .042, 2.877, red, false);
         }
-        sign('POLIZEI', x + .71, .998, z, 1.879, .276, '#163968', '#ffffff').rotation.y = Math.PI / 2;
+        for (const side of [-1, 1])
+            sign('POLIZEI', x + side * .71, .998, z, 1.879, .276, '#163968', '#ffffff').rotation.y = side * Math.PI / 2;
         box(x, .684, 1.383, 1.253, 1.276, .849, cream);
         box(x, .504, 1.815, .784, .891, .047, glass);
         for (const a of [-1, 0, 1]) box(x + a * .391, .52, 1.849, .038, .87, .04, brass, false);
