@@ -23,7 +23,8 @@ export const DELAYS = {
   emptyRoom: 10 * 60_000, // rooms without connected humans are deleted after this
   sgDisconnected: 60_000, // Stadtgold: a disconnected player's pending decision is auto-played after this
   fbBot: 1100, // Farbblitz: a bot plays this long after the table has shown the last move
-  fbCatch: 1800, // Farbblitz: a bot catches a player who forgot to call after this
+  fbCallGrace: 2000, // Farbblitz: who forgot to call cannot be caught for this long after the table has shown the card
+  fbCatch: 2800, // Farbblitz: a bot catches a player who forgot to call after this
   hpBot: 900, // Hoppelstumpf: a bot draws / hops this long after the table has shown the last move
   orBot: 1000, // Orakel: a bot bids / plays this long after the table has shown the last move
 };

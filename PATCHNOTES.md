@@ -1,5 +1,12 @@
 # Patch notes
 
+- `v1.53.40` · 2026-12-14 · Alle: **Neu** · Mit echten Mitspielern gibt es schon ab der ersten Minute Münzen
+
+- `v1.53.39` · 2026-12-14 · Alle: **Überarbeitung** · Meldungen auf der Startseite im Papier-Look
+
+- `v1.53.38` · 2026-12-14 · Farbblitz: **Fix** · Wer das Rufen vergessen hat, kann erst nach 2 Sekunden erwischt werden
+
+
 - `v1.53.37` · 2026-12-14 · Alle: **Überarbeitung** · Angemeldet steht dein Profilname auf der Einladung, ein Klick führt ins Profil
 
 

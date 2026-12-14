@@ -6862,3 +6862,26 @@
   border-color: #9a6a00;
   background: linear-gradient(180deg, var(--gold-hi), var(--gold));
 }
+
+/* on the desk (e.g. "the host closed the room") a toast is a slip of the invitation's paper */
+.app[data-screen='landing'] [data-sonner-toaster] [data-sonner-toast].toast {
+  border: 1px solid #c9ac72;
+  border-radius: 6px;
+  background: linear-gradient(180deg, #fbf5e6, #efe3c8);
+  color: #2a2216;
+  font-family: Georgia, 'Times New Roman', serif;
+  font-weight: 700;
+  box-shadow:
+    inset 0 0 0 3px #f7efdb,
+    inset 0 0 0 4px rgba(176, 137, 74, 0.45),
+    0 3px 0 #b8975c,
+    0 18px 36px -14px rgba(0, 0, 0, 0.75);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+.app[data-screen='landing'] [data-sonner-toaster] [data-sonner-toast].toast [data-description] {
+  color: #6d5a39;
+}
+.app[data-screen='landing'] [data-sonner-toaster] [data-sonner-toast].toast [data-icon] {
+  color: #9b2c22;
+}
