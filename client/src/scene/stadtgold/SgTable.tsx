@@ -44,9 +44,11 @@ interface Props {
   colors: Record<string, string>;
   lang: SgLang;
   myId?: string | null;
+  /** the sums from before what is still being acted out (the figure walking, coins flying) */
+  heldCash?: Record<string, number> | null;
 }
 
-export function SgTable({ animator, game, colors, lang, myId = null }: Props) {
+export function SgTable({ animator, game, colors, lang, myId = null, heldCash = null }: Props) {
   const { nodes } = useGLTF(propsUrl) as unknown as { nodes: Record<string, THREE.Mesh> };
   const geo = useMemo(
     () => ({ card: nodes.card!.geometry, coin: detailedCoin(nodes.coin!.geometry), note: nodes.note!.geometry }),
@@ -64,7 +66,7 @@ export function SgTable({ animator, game, colors, lang, myId = null }: Props) {
           key={p.id}
           id={p.id}
           animator={animator}
-          cash={p.eliminated ? 0 : p.cash}
+          cash={heldCash?.[p.id] ?? (p.eliminated ? 0 : p.cash)}
           color={p.color}
           az={seatAzimuth(i, players.length)}
           note={geo.note}

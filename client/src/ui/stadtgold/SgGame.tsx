@@ -243,9 +243,14 @@ export function SgGame({ room, sg, sgError, myId, isHost, hostTab, onAction, onA
   const ctx: SgCtx = { game, seats, board, lang, myId, me, legal, busy, act, inspect };
   // the money shown changes only once the scene is done (the figure has arrived, the coins have flown):
   // the cash from before the latest events is held until then
-  const lastCash = useRef<Record<string, number>>({});
-  const holdGen = useRef(0);
-  const [heldCash, setHeldCash] = useState<Record<string, number> | null>(null);
+  // (worked out while rendering: an effect would let the new sum flash up for a frame first)
+  const cashOf = (g: typeof game) => Object.fromEntries(g.players.map((p) => [p.id, p.cash]));
+  const [purse, setPurse] = useState(() => ({ game, cash: cashOf(game), held: null as Record<string, number> | null, gen: 0 }));
+  if (purse.game !== game) {
+    const moved = events.length > 0 && game.players.some((p) => p.id in purse.cash && purse.cash[p.id] !== p.cash);
+    setPurse({ game, cash: cashOf(game), held: moved ? (purse.held ?? purse.cash) : purse.held, gen: purse.gen + (moved ? 1 : 0) });
+  }
+  const heldCash = purse.held;
   const shownPlayers = heldCash ? game.players.map((p) => (p.id in heldCash ? { ...p, cash: heldCash[p.id]! } : p)) : null;
   const shownCtx: SgCtx = shownPlayers ? { ...ctx, game: { ...game, players: shownPlayers }, me: shownPlayers.find((p) => p.id === myId) ?? null } : ctx;
 
@@ -342,18 +347,13 @@ export function SgGame({ room, sg, sgError, myId, isHost, hostTab, onAction, onA
 
   // ---- react to what just happened ----
   useEffect(() => {
-    const cash = Object.fromEntries(game.players.map((p) => [p.id, p.cash]));
-    const before = lastCash.current;
-    lastCash.current = cash;
-    if (events.length && game.players.some((p) => p.id in before && before[p.id] !== p.cash)) {
-      setHeldCash((h) => h ?? before);
-      // money a card of mine moves shows only after I have drawn that card
-      if (events.some((e) => e.type === 'cardDrawn' && e.player === myId)) queue.current.push(CARD_HOLD);
-      // only the newest release counts: an older one must not show money still on its way
-      const gen = ++holdGen.current;
-      defer(() => gen === holdGen.current && setHeldCash(null));
-    }
-  }, [events, game, defer]);
+    const gen = purse.gen;
+    if (!gen) return;
+    // money a card of mine moves shows only after I have drawn that card
+    if (events.some((e) => e.type === 'cardDrawn' && e.player === myId)) queue.current.push(CARD_HOLD);
+    // only the newest release counts: an older one must not show money still on its way
+    defer(() => setPurse((p) => (p.gen === gen ? { ...p, held: null } : p)));
+  }, [purse.gen, defer]);
   useEffect(() => {
     if (!events.length) return;
     wantSeq.current = Math.max(wantSeq.current, sg.eventsSeq);
@@ -746,6 +746,7 @@ export function SgGame({ room, sg, sgError, myId, isHost, hostTab, onAction, onA
       <div className="game__scene">
         <LazySgScene
           game={game}
+          heldCash={heldCash}
           seats={seats}
           events={events}
           eventsSeq={sg.eventsSeq}
