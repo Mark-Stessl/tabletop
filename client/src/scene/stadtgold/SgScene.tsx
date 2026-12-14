@@ -86,6 +86,7 @@ function SceneContent({
   events,
   eventsSeq,
   myId,
+  heldCash,
   lang,
   animationSpeed,
   selectedSpace,
@@ -277,7 +278,7 @@ function SceneContent({
         <SgCity />
         <SgPiggy animator={animator} />
         <SgLandmarks animator={animator} boardId={game?.boardId} />
-        <SgTable animator={animator} game={game} colors={colors} lang={lang} myId={myId ?? null} />
+        <SgTable animator={animator} game={game} colors={colors} lang={lang} myId={myId ?? null} heldCash={heldCash} />
         <SceneReady onReady={onReady} />
       </Suspense>
       <SgDice
