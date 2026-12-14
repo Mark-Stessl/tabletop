@@ -5,14 +5,15 @@
 //   node scripts/patchlog.mjs big <game> "Title" "neu: Change one" "fix: Change two" "redesign: Change three" ...
 //
 // Every line starts with its type: fix (a bug fix), neu / new (something new) or redesign /
-// überarbeitet (an overhaul of something that was there); it is written as **Fix**, **Neu** or
-// **Überarbeitung**.
+// überarbeitet (an overhaul of something that was there); it is written as 🔴 **Fix**, 🟢 **Neu** or
+// 🟡 **Überarbeitung**.
 // <game>: Stadtgold, Mensch, Farbblitz, Hoppelstumpf, Orakel, Pecunia or Alle. Small patches become one line under
 // today's date. The version number counts up by itself: a big patch raises the minor number
 // (1.4 -> 1.5), a small one the patch (1.4.2 -> 1.4.3).
 //
-// A titled patch looks like a game studio's patch notes: heading, one or two sentences, "Patch-Details",
-// then areas (Inhalt, Steuerung, Spielablauf, Oberfläche, Grafik & Kamera, Sonstiges) with bullets.
+// A titled patch looks like a game studio's patch notes and has to stand out: a huge heading with 🚀,
+// the intro as a quote, "Patch-Details", then areas (📦 Inhalt, 🎮 Steuerung, 🎲 Spielablauf,
+// 🪟 Oberfläche, 🎨 Grafik & Kamera, 🔧 Sonstiges) with bullets, and a line under the patch.
 // Every bullet keeps its type and names the game in brackets; details go indented under it.
 // An item "# Steuerung" starts an area.
 //
@@ -42,10 +43,10 @@ function tag(line) {
     console.error(`every line needs its type in front ("fix: …", "neu: …" or "redesign: …"), got: ${line}`);
     process.exit(1);
   }
-  return `**${t}** · ${m[2].trim()}`;
+  return `${{ Fix: '🔴', Neu: '🟢', Überarbeitung: '🟡' }[t]} **${t}** · ${m[2].trim()}`;
 }
 const area = (line) => line.match(/^#\s*(.+)$/)?.[1];
-const lines = kind === 'big' ? items.map((i) => (area(i) ? `\n#### ${area(i)}\n` : `- ${tag(i)}`)) : [tag(title)];
+const lines = kind === 'big' ? items.map((i) => (area(i) ? `\n### ${area(i)}\n` : `- ${tag(i)}`)) : [tag(title)];
 
 const old = existsSync(FILE) ? readFileSync(FILE, 'utf8') : HEAD;
 // drop the title (and the old intro line) wherever it sits, also with Windows line endings
@@ -61,12 +62,12 @@ const date = new Date().toISOString().slice(0, 10);
 
 const entry =
   kind === 'big'
-    ? `\n## ${v} · ${date} · ${game}: ${title}\n\nDieser Patch bringt Neues, Überarbeitungen und Fehlerbehebungen.\n\n### Patch-Details\n\n${lines.join('\n').replace(/\n{3,}/g, '\n\n')}\n`
+    ? `\n# 🚀 ${v} · ${date} · ${game}: ${title}\n\n> Dieser Patch bringt Neues, Überarbeitungen und Fehlerbehebungen.\n\n## 📋 Patch-Details\n${lines.join('\n').replace(/\n{3,}/g, '\n\n')}\n\n---\n`
     : `\n- ${v} · ${date} · ${game}: ${lines[0]}\n`;
 
 writeFileSync(FILE, HEAD + entry + body.replace(/^\n?/, '\n'));
 console.log(`PATCHNOTES.md: ${kind} ${v}`);
-const loose = (entry + body).split(/^## /m).find((part) => part.includes('\n- `v'))?.match(/^- `v/gm)?.length ?? 0;
+const loose = (entry + body).split(/^#{1,2} /m).find((part) => part.includes('\n- `v'))?.match(/^- `v/gm)?.length ?? 0;
 if (kind === 'small' && loose >= 30) console.log(`${loose} small patches in a row: merge them into one titled bundle (60 at most).`);
 // the first note of a new game takes its "(not released yet)" out of the README
 execFileSync(process.execPath, [join(dirname(FILE), 'scripts', 'readme.mjs')], { stdio: 'inherit' });
