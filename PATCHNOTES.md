@@ -1,5 +1,8 @@
 # Patch notes
 
+- `v1.53.13` · 2026-12-14 · Alle: **Neu** · Profilseite mit Avatar, Lieblingsfarbe und eigenem Namen (nach der Anmeldung über „Profil“)
+
+
 - `v1.53.12` · 2026-12-14 · Alle: **Fix** · Niemand kann sich mehr als Gastgeber ausgeben, und leere Verbindungen blockieren keinen Raum mehr
 
 

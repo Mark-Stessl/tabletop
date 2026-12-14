@@ -10,12 +10,16 @@ create table if not exists public.profiles (
   created_at timestamptz not null default now()
 );
 
+-- profile page (added later): which drawn figure and which colour the player likes
+alter table public.profiles add column if not exists avatar smallint not null default 0 check (avatar between 0 and 31);
+alter table public.profiles add column if not exists color smallint not null default 0 check (color between 0 and 11);
+
 alter table public.profiles enable row level security;
 
 revoke all on table public.profiles from public, anon, authenticated;
 grant select on table public.profiles to authenticated;
 grant insert (id, name) on table public.profiles to authenticated;
-grant update (name) on table public.profiles to authenticated;
+grant update (name, avatar, color) on table public.profiles to authenticated;
 
 drop policy if exists "read own profile" on public.profiles;
 create policy "read own profile" on public.profiles
