@@ -36,6 +36,11 @@ export type SoundName =
   // ---- Stadtgold ----
   | 'coins' // money changes hands (opts.strength = amount, 0..1)
   | 'card' // a chance/community card is drawn or flipped
+  | 'sgGo' // the figure sets off: wooden taps
+  | 'sgAuction' // an auction opens: two strikes of the gavel
+  | 'sgBid' // a new bid: a short wooden click
+  | 'sgSold' // knocked down: gavel and a short brass fanfare
+  | 'sgBankrupt' // somebody is out: sad brass
   // ---- Farbblitz ----
   | 'riffle' // a half deck riffled back together (one shuffle pass, ~0.55 s)
   | 'deal' // one card flicked off the pile and landing in a hand ~0.6 s later
@@ -374,6 +379,11 @@ const GROUP_OF: Record<SoundName, Group> = {
   join: 'ui',
   coins: 'money',
   card: 'air',
+  sgGo: 'tap',
+  sgAuction: 'hit',
+  sgBid: 'ui',
+  sgSold: 'music',
+  sgBankrupt: 'music',
   riffle: 'cards',
   deal: 'cards',
   heartbeat: 'hit',
@@ -636,7 +646,69 @@ const DEFAULT_STRENGTH: Partial<Record<SoundName, number>> = {
 
 type Voice = (x: Ctx) => void;
 
+/** a knock on wood: a falling body tone, one overtone, and the contact noise */
+function knock(o: Out, t: number, f: number, g: number) {
+  tone(o, t, { freq: f, freqTo: f * 0.7, decay: 0.09, gain: 0.5 * g, attack: 0.002 });
+  tone(o, t, { freq: f * 2.73, decay: 0.04, gain: 0.14 * g });
+  burst(o, t, { freq: 1100, q: 1.4, decay: 0.025, gain: 0.35 * g });
+}
+
+function gavel(o: Out, t: number, g: number) {
+  knock(o, t, 165, g);
+  knock(o, t + 0.006, 410, g * 0.5);
+  tone(o, t, { freq: 78, decay: 0.16, gain: 0.4 * g });
+}
+
+/** two slightly detuned saws through a lowpass */
+function brass(o: Out, t: number, freq: number, dur: number, g: number) {
+  const { c } = o;
+  for (const cents of [-7, 6]) {
+    const osc = c.createOscillator();
+    osc.type = 'sawtooth';
+    osc.frequency.value = freq;
+    osc.detune.value = cents;
+    const lp = c.createBiquadFilter();
+    lp.type = 'lowpass';
+    lp.frequency.value = 2200;
+    const env = c.createGain();
+    env.gain.setValueAtTime(0.0001, t);
+    env.gain.linearRampToValueAtTime(0.11 * g, t + 0.03);
+    env.gain.exponentialRampToValueAtTime(0.0001, t + 0.03 + dur);
+    osc.connect(lp).connect(env).connect(o.node);
+    osc.start(t);
+    osc.stop(t + dur + 0.08);
+    osc.onended = cleanup([osc, lp, env]);
+  }
+}
+
 const VOICES: Record<SoundName, Voice> = {
+  sgGo(x) {
+    const o = out(x, 0.22 * x.v, 0.5, 0.8);
+    [0, 0.2, 0.4, 0.6].forEach((d, i) => knock(o, x.t + d, (i % 2 ? 300 : 340) * x.p, 0.55));
+  },
+  sgAuction(x) {
+    const o = out(x, 0.3 * x.v, 0.8, 0.8);
+    gavel(o, x.t, 1);
+    gavel(o, x.t + 0.28, 1);
+  },
+  sgBid(x) {
+    const o = out(x, 0.2 * x.v, 0.3, 0.2);
+    knock(o, x.t, 520 * x.p, 0.7);
+  },
+  sgSold(x) {
+    const { t } = x;
+    const o = out(x, 0.28 * x.v, 0.8, 1.3);
+    gavel(o, t, 1.3);
+    [523, 784].forEach((f) => brass(o, t + 0.2, f, 0.18, 1));
+    [659, 1047].forEach((f) => brass(o, t + 0.42, f, 0.7, 1));
+  },
+  sgBankrupt(x) {
+    const { t } = x;
+    const o = out(x, 0.26 * x.v, 0.9, 2.5);
+    [311, 294, 277].forEach((f, i) => brass(o, t + i * 0.34, f, 0.3, 1.2));
+    brass(o, t + 1.02, 262, 1.1, 1.3);
+    knock(o, t + 2.1, 110, 0.8);
+  },
   diceHit(x) {
     // die bouncing on wood: hard hits are loud, bright and a bit longer; soft ones dull and short
     const { t, p, s } = x;

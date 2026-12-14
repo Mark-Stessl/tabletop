@@ -110,7 +110,7 @@ export default function CharacterPreview({ token, color, lang, bare }: Character
         gl={{ antialias: true, alpha: true, powerPreference: 'low-power' }}
         style={CANVAS_STYLE}
       >
-        <PreviewScene token={token} color={color} drag={drag} reduced={reduced} kick={kick} />
+        <PreviewScene token={token} color={color} drag={drag} reduced={reduced} kick={kick} bare={bare} />
       </Canvas>
       {!bare && (
         <div className="flex flex-col items-center gap-[2px] text-center p-[4px_8px_8px]" aria-live="polite">
@@ -159,7 +159,9 @@ function PreviewScene({
   drag,
   reduced,
   kick,
+  bare,
 }: {
+  bare?: boolean;
   token: SgToken;
   color: string;
   drag: RefObject<DragState>;
@@ -211,9 +213,11 @@ function PreviewScene({
       if (!reduced && performance.now() - d.lastInput > 1800) d.yaw += 0.42 * dt;
     }
     if (turntable.current) turntable.current.rotation.y = d.yaw;
-    const r = 2.75;
-    camera.position.set(0, LOOK_Y + Math.sin(d.tilt) * r, Math.cos(d.tilt) * r);
-    camera.lookAt(0, LOOK_Y, 0);
+    // the winner screen stands further back so the whole stand and every jump stay in the picture
+    const r = bare ? 3.3 : 2.75;
+    const look = bare ? 0.38 : LOOK_Y;
+    camera.position.set(0, look + Math.sin(d.tilt) * r, Math.cos(d.tilt) * r);
+    camera.lookAt(0, look, 0);
 
     // idle -> travel on the spot -> reaction -> idle
     const phase = L.t % LOOP_S;

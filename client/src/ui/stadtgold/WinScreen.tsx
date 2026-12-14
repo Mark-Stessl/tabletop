@@ -148,7 +148,7 @@ export function SgGameOver({
           <p className="m-0 text-[clamp(18px,3vh,26px)] font-bold [font-family:var(--font-display)]">{winner === myId ? 'Du hast gewonnen!' : 'hat Stadtgold gewonnen!'}</p>
 
           <motion.dl
-            className="m-0 mt-[14px] flex flex-wrap justify-center gap-[8px]"
+            className="m-0 mt-[14px] flex flex-wrap justify-center gap-[8px] max-[480px]:grid max-[480px]:grid-cols-2"
             initial={{ opacity: 0, y: 14 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: 0.9 }}

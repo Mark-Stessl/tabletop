@@ -88,7 +88,7 @@ export function HandPanel({ ctx, initialWho, onClose }: { ctx: SgCtx; initialWho
         <AnimatePresence>
           {(rollDue || decision) && (
             <motion.div
-              className="sg-hand__notice relative !grid !grid-cols-[1fr_auto_1fr] max-[760px]:!grid-cols-1 max-[760px]:justify-items-center !gap-[14px] !p-[12px_14px] !rounded-[18px] ![border:2px_solid_#e0ae3a] ![background:linear-gradient(180deg,_#22345a,_#13203a)] [box-shadow:inset_0_0_0_3px_#13203a,_inset_0_0_0_4px_rgba(247,_217,_138,_0.3),_0_4px_0_#0b1426]"
+              className="sg-hand__notice relative !flex !flex-row !items-center !justify-between max-[760px]:!flex-col !gap-[14px] !p-[12px_14px] !rounded-[18px] ![border:2px_solid_#e0ae3a] ![background:linear-gradient(180deg,_#22345a,_#13203a)] [box-shadow:inset_0_0_0_3px_#13203a,_inset_0_0_0_4px_rgba(247,_217,_138,_0.3),_0_4px_0_#0b1426]"
               initial={{ opacity: 0, height: 0 }}
               animate={{ opacity: 1, height: 'auto' }}
               exit={{ opacity: 0, height: 0 }}

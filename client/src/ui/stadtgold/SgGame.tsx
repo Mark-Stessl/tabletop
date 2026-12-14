@@ -18,7 +18,7 @@ import { ViewPanel, type CameraView } from './ViewPanel';
 import { findLegal, type SgCtx } from './ctx';
 import { PlayersPanel } from './PlayersPanel';
 import { TurnPanel } from './TurnPanel';
-import { AuctionPanel } from './AuctionPanel';
+import { AuctionStage } from './AuctionPanel';
 import { PropertyCard } from './PropertyCard';
 import { AssetsPanel } from './AssetsPanel';
 import { StreetsRail } from './StreetsRail';
@@ -500,9 +500,6 @@ export function SgGame({ room, sg, sgError, myId, isHost, hostTab, onAction, onL
           });
           break;
         }
-        case 'auctionWon':
-          defer(() => toast.success(`${name(ev.player)} ${ev.player === myId ? 'ersteigerst' : 'ersteigert'} ${sp(ev.space)}`, { description: ev.seller ? `${money(ev.price)} an ${name(ev.seller)}` : money(ev.price) }));
-          break;
         case 'startRollTie':
           defer(() => toast('Gleichstand!', { description: `${ev.players.map(name).join(' und ')} würfeln nochmal (${ev.total} Augen)` }));
           break;
@@ -519,9 +516,6 @@ export function SgGame({ room, sg, sgError, myId, isHost, hostTab, onAction, onL
           });
           break;
         }
-        case 'auctionNoSale':
-          defer(() => toast(ev.seller ? `Kein Gebot – ${sp(ev.space)} bleibt bei ${name(ev.seller)}` : `${sp(ev.space)} bleibt bei der Bank`));
-          break;
         case 'sentToJail': {
           const b: Banner = { kind: 'jail', title: 'Ab in den Turm', line: `${name(ev.player)} ${ev.player === myId ? 'musst' : 'muss'} einsitzen${ev.reason === 'tripleDoubles' ? ' · drei Pasche' : ''}`, ...who(ev.player) };
           defer(() => banners.push(b));
@@ -549,7 +543,10 @@ export function SgGame({ room, sg, sgError, myId, isHost, hostTab, onAction, onL
           break;
         case 'bankrupt': {
           const b: Banner = { kind: 'bankrupt', title: 'Bankrott', line: `${name(ev.player)} ${ev.player === myId ? 'bist' : 'ist'} pleite`, ...who(ev.player) };
-          defer(() => banners.push(b));
+          defer(() => {
+            banners.push(b);
+            play('sgBankrupt');
+          });
           break;
         }
         case 'tradeProposed':
@@ -952,7 +949,6 @@ export function SgGame({ room, sg, sgError, myId, isHost, hostTab, onAction, onL
         </div>
 
         <div ref={bottomRef} className={`sg-bottom ${game.phase === 'awaitBuyDecision' && game.current === myId ? 'min-[641px]:!w-[min(600px,_calc(100%_-_32px))]' : ''}`} style={introOn ? { visibility: 'hidden' } : undefined}>
-          <AnimatePresence>{game.phase === 'auction' && game.auction && <AuctionPanel key={`auction-${game.auction.space}`} ctx={ctx} left={turnLeft} />}</AnimatePresence>
           <TurnPanel
             ctx={ctx}
             dice={shownDice}
@@ -1084,6 +1080,8 @@ export function SgGame({ room, sg, sgError, myId, isHost, hostTab, onAction, onL
           />
         )}
       </AnimatePresence>
+
+      <AuctionStage ctx={ctx} left={turnLeft} />
 
       <AnimatePresence>{rules && <SgRules key="rules" game={game} board={board} onClose={() => setRules(false)} />}</AnimatePresence>
 
