@@ -1,5 +1,8 @@
 # Patch notes
 
+- `v1.53.26` · 2026-12-14 · Farbblitz: **Überarbeitung** · Die Namensschilder sind etwas kleiner
+
+
 - `v1.53.25` · 2026-12-14 · Farbblitz: **Überarbeitung** · Die Kartenzahl steht ohne Kästchen, dick und farbig am Namensschild
 
 
