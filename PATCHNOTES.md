@@ -1,5 +1,8 @@
 # Patch notes
 
+- `v1.53.33` · 2026-12-14 · Alle: **Überarbeitung** · Profilseite: Eisbär und Rennhase mit Kontur, weiches Zahnrad-Menü, Spiele als Kategorie-Kacheln
+
+
 - `v1.53.32` · 2026-12-14 · Alle: **Überarbeitung** · Profilseite: neue Münze, passende Knöpfe, weicher Übergang und Farbwechsel, alle Stadtgold-Figuren und Orakel-Porträts als Avatare
 
 
