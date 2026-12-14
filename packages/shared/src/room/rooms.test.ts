@@ -304,7 +304,11 @@ describe('host-only actions', () => {
     env.send('g', { t: 'menschBoard', board: 6 });
     expect(env.lastError('g')?.code).toBe('NOT_HOST');
     env.send('h', { t: 'menschBoard', board: 6 });
-    for (let i = 0; i < 4; i++) env.send('h', { t: 'addBot' });
+    // the first bot takes the next seat the lobby lists (green), though orange is next on the track
+    env.send('h', { t: 'addBot' });
+    expect(env.state(code).players.map((p) => p.color)).toEqual(['red', 'blue', 'green']);
+    for (let i = 0; i < 3; i++) env.send('h', { t: 'addBot' });
+    // the players themselves stay in turn order, round the board
     expect(env.state(code).players.map((p) => p.color)).toEqual(['red', 'blue', 'orange', 'green', 'yellow', 'purple']);
     env.send('h', { t: 'menschBoard', board: 4 });
     expect(env.lastError('h')?.code).toBe('BAD_REQUEST');

@@ -18,6 +18,8 @@ export type Color = (typeof SIX_COLORS)[number];
 /** which board: the classic one for 2–4, or the hexagon for up to 6 */
 export type BoardSize = 4 | 6;
 export const boardColors = (board?: BoardSize): readonly Color[] => (board === 6 ? SIX_COLORS : COLORS);
+/** the order the lobby lists the seats and fills them: the classic four first, the big board adds two */
+export const seatOrder = (board?: BoardSize): readonly Color[] => (board === 6 ? [...COLORS, 'orange', 'purple'] : COLORS);
 /** every colour has ten track fields of its own */
 export const trackLength = (board?: BoardSize) => (board === 6 ? 60 : 40);
 export const startOffset = (color: Color, board?: BoardSize) => boardColors(board).indexOf(color) * 10;
