@@ -174,6 +174,8 @@ export interface SgSnapshotData {
 export interface RoomSnapshot {
   /** format version */
   v: 1;
+  /** id of the current match */
+  match?: string;
   /** absent in snapshots written before Stadtgold existed (= 'mensch') */
   game?: GameId;
   code: string;

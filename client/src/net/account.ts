@@ -17,7 +17,7 @@ const KEY_ENV: string = (import.meta.env.VITE_SUPABASE_ANON_KEY ?? '').trim();
 const STORAGE_KEY = 'tabletop.auth';
 const NAME_LIMIT = 16;
 
-export type Account = { status: 'off' } | { status: 'out' } | { status: 'in'; id: string; email: string; name: string; avatar: number; color: number };
+export type Account = { status: 'off' } | { status: 'out' } | { status: 'in'; id: string; email: string; name: string; avatar: number; color: number; coins: number };
 
 let state: Account = { status: 'off' };
 const listeners = new Set<() => void>();
@@ -62,7 +62,7 @@ async function apply(sb: SupabaseClient, user: User | null) {
   if (state.status === 'in' && state.id === user.id) return; // token refresh
   const email = user.email ?? '';
   // '*' so a database without the newer columns still returns the name
-  const { data, error } = await sb.from('profiles').select('*').eq('id', user.id).maybeSingle<{ name: string; avatar?: number; color?: number }>();
+  const { data, error } = await sb.from('profiles').select('*').eq('id', user.id).maybeSingle<{ name: string; avatar?: number; color?: number; coins?: number }>();
   let name = data?.name ?? '';
   if (!name && !error) {
     // first sign-in: keep the name already typed on this device, else the first name from Google
@@ -71,7 +71,7 @@ async function apply(sb: SupabaseClient, user: User | null) {
     await sb.from('profiles').insert({ id: user.id, name });
   }
   if (name) saveName(name);
-  set({ status: 'in', id: user.id, email, name, avatar: data?.avatar ?? 0, color: data?.color ?? 0 });
+  set({ status: 'in', id: user.id, email, name, avatar: data?.avatar ?? 0, color: data?.color ?? 0, coins: data?.coins ?? 0 });
 }
 
 function localName(): string {
@@ -151,6 +151,24 @@ export async function saveProfileName(raw: string) {
   const sb = await getClient();
   const { error } = await sb.from('profiles').update({ name }).eq('id', me.id);
   if (!error && state.status === 'in') set({ ...state, name });
+}
+
+/** Tells the database that a match began with me at this seat. */
+export async function coinsStart(match: string, seat: string) {
+  if (state.status !== 'in') return;
+  const sb = await getClient();
+  await sb.rpc('coins_start', { p_match: match, p_seat: seat });
+}
+
+/** Reports the final places; the database answers with my coins for this match (0 if none). */
+export async function coinsReport(match: string, places: [string, number, boolean][]): Promise<number> {
+  if (state.status !== 'in') return 0;
+  const sb = await getClient();
+  const { data, error } = await sb.rpc('coins_report', { p_match: match, p_result: places });
+  if (error || typeof data !== 'number' || data <= 0) return 0;
+  const me = await sb.from('profiles').select('coins').eq('id', state.id).maybeSingle<{ coins: number }>();
+  if (me.data && state.status === 'in') set({ ...state, coins: me.data.coins });
+  return data;
 }
 
 /** Avatar and colour: shown at once, taken back if the database refuses. */

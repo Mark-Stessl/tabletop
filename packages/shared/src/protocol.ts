@@ -62,6 +62,8 @@ export interface RoomInfo {
   code: string; // 4 uppercase letters, e.g. "KQZT"
   hostId: string; // player id of the host (can start game / add bots / change settings)
   game: GameId;
+  /** id of the match being played or just finished, the same for everybody at the table */
+  match?: string;
   /** a match has begun but these players are still loading their table: nothing moves yet */
   loading?: string[];
 }

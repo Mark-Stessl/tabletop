@@ -99,6 +99,8 @@ export class RoomManager {
   private rooms = new Map<string, AnyRoom>();
   private connections = new Map<string, ConnInfo>();
   private gates = new Map<string, Gate>();
+  /** room code -> id of its current match */
+  private matches = new Map<string, string>();
   private deps: RoomDeps;
   private modules: Record<GameId, GameModule<any>>;
   /** Called after every state change (and when a room is deleted for being empty). */
@@ -204,7 +206,7 @@ export class RoomManager {
   exportRoom(code: string): RoomSnapshot | null {
     const room = this.rooms.get(code);
     if (!room) return null;
-    return JSON.parse(JSON.stringify(this.mod(room).exportRoom(room))) as RoomSnapshot;
+    return JSON.parse(JSON.stringify({ ...this.mod(room).exportRoom(room), match: this.matches.get(code) })) as RoomSnapshot;
   }
 
   /**
@@ -215,6 +217,7 @@ export class RoomManager {
     const old = this.rooms.get(snapshot.code);
     if (old) this.deleteRoom(old);
     const copy = JSON.parse(JSON.stringify(snapshot)) as RoomSnapshot;
+    if (copy.match) this.matches.set(copy.code, copy.match);
     const mod = this.modules[copy.game ?? 'mensch'];
     const room = mod?.importRoom(copy);
     if (!room) throw new Error('Unknown room snapshot');
@@ -276,7 +279,17 @@ export class RoomManager {
     if (held && GAME_ACTIONS.has(msg.t)) return;
     const mod = this.mod(room);
     if (!mod.handles(msg.t)) throw new RequestError('BAD_REQUEST', 'Das gibt es in diesem Spiel nicht.');
-    mod.handle(room, playerId, connId, msg);
+    if (msg.t !== 'start') return mod.handle(room, playerId, connId, msg);
+    // set before the game broadcasts its first state; taken back if the start is refused
+    const before = this.matches.get(room.code);
+    this.matches.set(room.code, this.deps.randomId(16));
+    try {
+      mod.handle(room, playerId, connId, msg);
+    } catch (err) {
+      if (before) this.matches.set(room.code, before);
+      else this.matches.delete(room.code);
+      throw err;
+    }
   }
 
   // ---------- shared lobby actions ----------
@@ -409,6 +422,7 @@ export class RoomManager {
     room.emptyTimer = null;
     const gate = this.gates.get(room.code);
     if (gate) this.stopGate(gate);
+    this.matches.delete(room.code);
     this.gates.delete(room.code);
     const connIds = [...room.conns.values()];
     this.mod(room).dispose(room, connIds);
@@ -488,7 +502,8 @@ export class RoomManager {
   private info(room: RoomBase): RoomInfo {
     const gate = this.gates.get(room.code);
     const loading = gate && gate.timer !== null ? this.stillLoading(room as AnyRoom, gate) : [];
-    return { code: room.code, hostId: room.hostId, game: room.kind, ...(loading.length ? { loading } : {}) };
+    const match = this.matches.get(room.code);
+    return { code: room.code, hostId: room.hostId, game: room.kind, ...(match ? { match } : {}), ...(loading.length ? { loading } : {}) };
   }
 
   private requireMember(connId: string): { room: AnyRoom; playerId: string } {
