@@ -3,7 +3,8 @@
 // On the right an opened envelope with the invitation (name, room code) and a wax seal = "create room";
 // a brass seal stamp presses onto it. Phones and narrow windows keep the regular landing.
 
-import { AccountChip } from '../AccountChip';
+import { AccountChip, ProfileName } from '../AccountChip';
+import { useAccount } from '../../net/account';
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from 'react';
 import type { GameId } from '@tabletop/shared';
 import { CodeInput } from '../CodeInput';
@@ -303,6 +304,8 @@ const DECK = { w: 124, h: 176 };
 const LETTER = { w: 470, h: 740 };
 
 export function DeskLanding(p: Props) {
+  /** signed in: the name comes from the profile */
+  const signedIn = useAccount().status === 'in';
   const rootRef = useRef<HTMLDivElement>(null);
   const [size, setSize] = useState({ w: 1440, h: 860 });
   const [openPile, setOpenPile] = useState<PileId>(() => pileOf(p.game));
@@ -510,24 +513,28 @@ export function DeskLanding(p: Props) {
             </label>
             <AccountChip onName={p.onName} />
           </div>
-          <input
-            id="desk-name"
-            ref={p.nameRef}
-            className="desk-letter__name"
-            data-invalid={p.nameError || undefined}
-            value={p.name}
-            maxLength={p.nameMax}
-            placeholder="z. B. Oma Hilde"
-            autoComplete="nickname"
-            autoFocus={!p.name}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter' && p.hasName && !p.pending) {
-                e.preventDefault();
-                stamp();
-              }
-            }}
-            onChange={(e) => p.onName(e.target.value)}
-          />
+          {signedIn ? (
+            <ProfileName id="desk-name" className="desk-letter__name" />
+          ) : (
+            <input
+              id="desk-name"
+              ref={p.nameRef}
+              className="desk-letter__name"
+              data-invalid={p.nameError || undefined}
+              value={p.name}
+              maxLength={p.nameMax}
+              placeholder="z. B. Oma Hilde"
+              autoComplete="nickname"
+              autoFocus={!p.name}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' && p.hasName && !p.pending) {
+                  e.preventDefault();
+                  stamp();
+                }
+              }}
+              onChange={(e) => p.onName(e.target.value)}
+            />
+          )}
           {p.nameError && <span className="desk-letter__err">{p.wantRoom ? 'Erst ein Name, dann geht\u2019s los: tippe ihn ein und drücke Enter.' : 'Bitte gib einen Namen ein.'}</span>}
           {p.wantRoom && !p.nameError && p.hasName && <span className="desk-letter__hint">Enter drücken – dann stempeln wir den Raum und du setzt dich dazu.</span>}
           <label className="desk-letter__lbl" htmlFor="desk-code">

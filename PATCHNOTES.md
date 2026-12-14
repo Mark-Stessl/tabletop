@@ -1,5 +1,8 @@
 # Patch notes
 
+- `v1.53.37` · 2026-12-14 · Alle: **Überarbeitung** · Angemeldet steht dein Profilname auf der Einladung, ein Klick führt ins Profil
+
+
 - `v1.53.36` · 2026-12-14 · Alle: **Fix** · Die Übergänge zwischen Auswahl, Lobby und Profil ruckeln nicht mehr
 
 

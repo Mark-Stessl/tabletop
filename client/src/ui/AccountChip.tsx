@@ -8,17 +8,45 @@ import { ProfilePage } from './profile/ProfilePage';
 
 const CHIP =
   'inline-flex items-center gap-[6px] rounded-full px-[9px] py-[4px] cursor-pointer [border:1px_solid_#d8ccb0] [background:#fffdf8] [color:#2a2216] [font:600_12px/1.2_var(--font-sans)] [transition:translate_0.15s_ease,box-shadow_0.15s_ease] hover:[translate:0_-1px] hover:[box-shadow:0_4px_10px_-6px_rgba(0,0,0,0.5)] active:[translate:0_1px]';
+/** the name field asks the chip to open the profile */
+const OPEN = 'tabletop:profile';
+type Spot = { x: number; y: number };
+const middle = (el: Element): Spot => {
+  const r = el.getBoundingClientRect();
+  return { x: r.x + r.width / 2, y: r.y + r.height / 2 };
+};
+
+/** Signed in, the name is the profile's: shown, not typed, and a click leads to where it is changed. */
+export function ProfileName({ id, className }: { id: string; className: string }) {
+  const account = useAccount();
+  if (account.status !== 'in') return null;
+  return (
+    <button type="button" id={id} className={`cursor-pointer truncate text-left ${className}`} title="Im Profil ändern" onClick={(e) => window.dispatchEvent(new CustomEvent<Spot>(OPEN, { detail: middle(e.currentTarget) }))}>
+      {account.name}
+    </button>
+  );
+}
+
 export function AccountChip({ onName }: { onName: (name: string) => void }) {
   const account = useAccount();
   const [open, setOpen] = useState(false);
   /** the Profil button's middle: the page opens out of it */
-  const [from, setFrom] = useState<{ x: number; y: number }>();
+  const [from, setFrom] = useState<Spot>();
   const name = account.status === 'in' ? account.name : '';
 
   // the profile name fills the name field once it has loaded
   useEffect(() => {
     if (name) onName(name);
   }, [name]);
+
+  useEffect(() => {
+    const show = (e: Event) => {
+      setFrom((e as CustomEvent<Spot>).detail);
+      setOpen(true);
+    };
+    window.addEventListener(OPEN, show);
+    return () => window.removeEventListener(OPEN, show);
+  }, []);
 
   // the profile is its own page: the browser's back button closes it too
   useEffect(() => {
@@ -51,8 +79,7 @@ export function AccountChip({ onName }: { onName: (name: string) => void }) {
         type="button"
         className={CHIP}
         onClick={(e) => {
-          const r = e.currentTarget.getBoundingClientRect();
-          setFrom({ x: r.x + r.width / 2, y: r.y + r.height / 2 });
+          setFrom(middle(e.currentTarget));
           setOpen(true);
         }}
       >
