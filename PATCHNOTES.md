@@ -1,5 +1,8 @@
 # Patch notes
 
+- `v1.53.60` · 2026-12-14 · Stadtgold: **Fix** · Straßenkarte steht bündig über „Meine Straßen“, Startwurf-Liste mit Abstand, „Zur Aktion“ wieder rechts
+
+
 - `v1.53.59` · 2026-12-14 · Stadtgold: **Fix** · Avatar und Icon des dicken Eisbären mittig
 
 - `v1.53.58` · 2026-12-14 · Stadtgold: **Überarbeitung** · die Schlange ist größer
