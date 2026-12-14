@@ -27,7 +27,8 @@ Finished work, what we learned and which mistakes we fixed: [DONE.md](DONE.md). 
 
 ## Ideas
 
-- [ ] Hoppelstumpf: new maps
+- [ ] Hoppelstumpf map "Bachlauf" (concept 1): render it in the room first, build it into the game only after Mark's OK
+- [ ] Hoppelstumpf map "Hängebrücken" (concept 5): Mark likes it too, kept for later
 
 ## New game ideas
 

@@ -254,8 +254,8 @@ export function makeHexTextures(size = 2048): BoardTextures {
     const owner = SIX_COLORS.find((col) => startOffset(col, 6) === i);
     field(toPx(p), owner ? PAINT_COLORS[owner] : '#f4ead2', ink);
     if (owner) startLetter(ctx, toPx(p), R, viewAzimuth(owner, 6));
-    // safe field: a shield
-    if (i % 10 === 4) shield(ctx, toPx(p), R);
+    // safe field: a second ring round it and an S, upright for the player whose stretch it is
+    if (i % 10 === 4) safeMark(ctx, toPx(p), R, viewAzimuth(SIX_COLORS[Math.floor(i / 10)]!, 6));
   });
 
   SIX_COLORS.forEach((col, i) => {
@@ -324,16 +324,22 @@ function startLetter(ctx: CanvasRenderingContext2D, [x, y]: Point, R: number, az
   ctx.restore();
 }
 
-/** a small shield on a safe field */
-function shield(ctx: CanvasRenderingContext2D, [x, y]: Point, R: number) {
-  const s = R * 0.55;
-  ctx.fillStyle = 'rgba(70, 40, 20, 0.75)';
+/** marks a safe field: a ring round it and an S for "sicher" */
+function safeMark(ctx: CanvasRenderingContext2D, [x, y]: Point, R: number, azimuth: number) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(-azimuth);
+  ctx.strokeStyle = '#2a1a10';
+  ctx.lineWidth = R * 0.13;
   ctx.beginPath();
-  ctx.moveTo(x - s, y - s * 0.85);
-  ctx.lineTo(x + s, y - s * 0.85);
-  ctx.quadraticCurveTo(x + s, y + s * 0.55, x, y + s * 1.1);
-  ctx.quadraticCurveTo(x - s, y + s * 0.55, x - s, y - s * 0.85);
-  ctx.fill();
+  ctx.arc(0, 0, R * 1.3, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.fillStyle = '#2a1a10';
+  ctx.font = `bold ${Math.round(R * 1.15)}px Georgia, 'Times New Roman', serif`;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText('S', 0, R * 0.06);
+  ctx.restore();
 }
 
 /** finishes a painted board: the colour map, and a bump map that sinks the fields a little */

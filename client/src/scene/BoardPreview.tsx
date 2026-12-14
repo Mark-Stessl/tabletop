@@ -1,9 +1,9 @@
 // Decorative, non-interactive board for the lobby / landing background: slow auto-rotation.
 
 import { SCENE_DPR } from './quality';
-import { useEffect, useMemo } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Canvas } from '@react-three/fiber';
-import { COLORS, type Color } from '@tabletop/shared';
+import { boardColors, type BoardSize, type Color } from '@tabletop/shared';
 import { SceneAnimator, type Pieces } from './animator';
 import { viewAzimuth } from './layout';
 import { AnimatorDriver, CameraRig, Stage } from './Stage';
@@ -14,6 +14,8 @@ import { PreviewWarmup } from './SceneReady';
 export interface BoardPreviewProps {
   /** colours whose pieces stand on the board (default: all four) */
   players?: Color[];
+  /** the board the lobby has picked */
+  board?: BoardSize;
   /** shaders compiled and a few frames drawn */
   onReady?: () => void;
   /** false: kept alive behind another game's backdrop, paused */
@@ -23,24 +25,38 @@ export interface BoardPreviewProps {
 /** A plausible mid-game arrangement so the preview doesn't look empty. */
 function demoPieces(): Pieces {
   return {
-    orange: [],
-    purple: [],
     red: [6, 23, -1, -1],
     blue: [3, -1, -1, 41],
+    orange: [17, -1, -1, -1],
     green: [14, -1, -1, -1],
     yellow: [9, 30, -1, 43],
+    purple: [34, -1, -1, -1],
   };
 }
 
-export function BoardPreview({ players = [...COLORS], onReady, active = true }: BoardPreviewProps) {
+/** how long the old board takes to fade before the other one is laid on the table */
+const SWAP_MS = 350;
+
+export function BoardPreview({ players, board = 4, onReady, active = true }: BoardPreviewProps) {
+  // switching boards: fade out, swap, fade back in
+  const [shown, setShown] = useState(board);
+  const [visible, setVisible] = useState(true);
+  useEffect(() => {
+    const swap = board !== shown;
+    if (swap) setVisible(false);
+    const t = setTimeout(() => (swap ? setShown(board) : setVisible(true)), swap ? SWAP_MS : 120);
+    return () => clearTimeout(t);
+  }, [board, shown]);
   const animator = useMemo(() => {
-    const a = new SceneAnimator(demoPieces());
+    const a = new SceneAnimator(demoPieces(), shown);
     a.diceValue = 6;
     return a;
-  }, []);
-  useEffect(() => animator.setTruth(demoPieces()), [animator]);
+  }, [shown]);
+  const colors = boardColors(shown);
+  const seated = (players ?? colors).filter((c) => colors.includes(c));
 
   return (
+    <div className={`size-full [transition:opacity_350ms_var(--ease-out),scale_450ms_var(--ease-out)] ${visible ? 'opacity-100' : 'opacity-0 scale-[0.96]'}`}>
     <Canvas
       frameloop="never"
       shadows
@@ -50,13 +66,14 @@ export function BoardPreview({ players = [...COLORS], onReady, active = true }: 
       style={{ width: '100%', height: '100%', pointerEvents: 'none' }}
     >
       <AnimatorDriver animator={animator} />
-      <Stage />
-      {players.map((c) =>
-        [0, 1, 2, 3].map((i) => <Piece key={`${c}-${i}`} color={c} index={i} animator={animator} />),
+      <Stage board={shown} />
+      {seated.map((c) =>
+        [0, 1, 2, 3].map((i) => <Piece key={`${shown}-${c}-${i}`} color={c} index={i} animator={animator} />),
       )}
       <Dice animator={animator} azimuth={viewAzimuth('yellow')} />
-      <CameraRig azimuth={viewAzimuth('yellow')} interactive={false} autoRotate />
+      <CameraRig azimuth={viewAzimuth('yellow')} board={shown} interactive={false} autoRotate />
       <PreviewWarmup active={active} onReady={onReady} />
     </Canvas>
+    </div>
   );
 }
