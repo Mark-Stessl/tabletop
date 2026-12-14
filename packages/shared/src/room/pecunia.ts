@@ -139,6 +139,10 @@ export class PecuniaModule implements GameModule<PnRoom> {
     }
   }
 
+  release(room: PnRoom, heldMs: number): void {
+    room.busyUntil += heldMs;
+  }
+
   afterChange(room: PnRoom): void {
     this.schedule(room);
   }

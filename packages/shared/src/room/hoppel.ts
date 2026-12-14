@@ -140,6 +140,10 @@ export class HoppelModule implements GameModule<HpRoom> {
     });
   }
 
+  release(room: HpRoom, heldMs: number): void {
+    room.busyUntil += heldMs;
+  }
+
   afterChange(room: HpRoom): void {
     this.schedule(room);
   }

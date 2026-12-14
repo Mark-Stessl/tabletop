@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react';
 import { AnimatePresence, MotionConfig, motion } from 'motion/react';
 import { Toaster, toast } from 'sonner';
 import { useRoom } from './net/useRoom';
+import { Holding, useAnyTableUp } from './net/loading';
+import { Waiting } from './ui/Waiting';
 import { getUrlRoom, setUrlRoom } from './net/session';
 import { Landing, loadGame } from './ui/Landing';
 import { useDeskLayout } from './ui/desk/DeskLanding';
@@ -60,6 +62,16 @@ export function App() {
   const [invite, setInvite] = useState<string | null>(() => getUrlRoom());
   const [joinFailed, setJoinFailed] = useState(0);
   const hasState = !!r.state || !!r.sg || !!r.fb || !!r.hp || !!r.or || !!r.pn;
+
+  // a new match waits for every table: say mine is up, and show whom the others wait for
+  const loading = r.room?.loading;
+  const tableUp = useAnyTableUp();
+  useEffect(() => {
+    if (tableUp && r.playerId && loading?.includes(r.playerId)) r.ready();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [tableUp, loading]);
+  const seated: { id: string; name: string }[] = r.state?.players ?? r.sg?.seats ?? r.fb?.seats ?? r.hp?.seats ?? r.or?.seats ?? r.pn?.seats ?? [];
+  const waitingFor = tableUp ? seated.filter((p) => p.id !== r.playerId && loading?.includes(p.id)).map((p) => p.name) : [];
 
   useEffect(() => {
     if (!r.error) return;
@@ -162,6 +174,7 @@ export function App() {
         </div>
 
         {romanLanding && !desk && <div aria-hidden className="pointer-events-none fixed inset-0 z-[-1] overflow-hidden [background:radial-gradient(ellipse_at_50%_20%,rgba(255,244,214,0.35),transparent_60%),linear-gradient(180deg,#7a2015,#3d0f09_60%,#160a07)]"/>}
+        <Holding.Provider value={!!loading?.length}>
         <AnimatePresence mode="wait">
           {screen === 'restoring' && (
             <motion.div key="restoring" className="screen center" {...screenMotion}>
@@ -357,7 +370,9 @@ export function App() {
             </motion.div>
           )}
         </AnimatePresence>
+        </Holding.Provider>
 
+        <AnimatePresence>{waitingFor.length > 0 && <Waiting key="waiting" names={waitingFor} />}</AnimatePresence>
         <ConnectionBanner visible={r.connection === 'reconnecting' && (inRoom || r.restoring)} />
         <Toaster
           theme="dark"

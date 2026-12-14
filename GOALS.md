@@ -24,10 +24,6 @@ Finished work, what we learned and which mistakes we fixed: [DONE.md](DONE.md). 
 
 - [ ] Download size of `board.glb` (2.2 MB, Draco) grew with the detail; keep an eye on load time on mobile
 
-## Pecunia non olet
-
-- [ ] Own name before publishing (a bought card game has the same name)
-
 ## Ideas
 
 - [ ] Hoppelstumpf: new maps

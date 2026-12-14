@@ -39,6 +39,8 @@ export interface RoomDeps {
   randomIndex(n: number): number;
   setTimeout(fn: () => void, ms: number): TimerHandle;
   clearTimeout(handle: TimerHandle): void;
+  /** how long a new match waits for everybody to load its table; unset: it does not wait */
+  loadTimeoutMs?: number;
   /** clock in ms, used for rate limiting and Stadtgold deadlines (defaults to Date.now) */
   now?(): number;
   /** Stadtgold: source of dice and card shuffles (defaults to a Web Crypto based Rng) */
@@ -229,6 +231,8 @@ export interface GameModule<R extends RoomBase = RoomBase> {
 
   /** before the version bump (Stadtgold: restart paused timers) */
   prepare?(room: R): void;
+  /** the match waited `heldMs` for slow players: push deadlines and animation times back */
+  release?(room: R, heldMs: number): void;
   /** bump version and send the state to everybody */
   commit(room: R, events: unknown[]): void;
   /** after commit: pre-rolls, bots, timers */

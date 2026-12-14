@@ -3,6 +3,7 @@
 import { Component, lazy, Suspense, useCallback, useState, type ReactNode } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { EASE_OUT } from './common';
+import { useTableUp } from '../net/loading';
 import type { Color } from '@tabletop/shared';
 import type { GameSceneProps } from '../scene/contract';
 
@@ -70,6 +71,7 @@ export function GameLoading({ game, show }: { game: keyof typeof LOADING; show: 
 /** ready flag for GameLoading plus a stable callback for the scene's onReady */
 export function useSceneReady(): [boolean, () => void] {
   const [ready, setReady] = useState(false);
+  useTableUp(ready);
   return [ready, useCallback(() => setReady(true), [])];
 }
 

@@ -2,6 +2,7 @@
 // property card, side dock with assets / trading / history / rules), toasts, card overlay,
 // game over. Every action carries game.seq; while one is in flight the buttons are disabled.
 
+import { useTableUp } from '../../net/loading';
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import NumberFlow from '@number-flow/react';
@@ -105,6 +106,7 @@ export function SgGame({ room, sg, sgError, myId, isHost, hostTab, onAction, onA
   // a loading screen covers the scene until it has loaded and drawn its first frames; the flight starts then
   const [ready, setReady] = useState(false);
   const onSceneReady = useCallback(() => setReady(true), []);
+  useTableUp(ready);
   const introNonce = ready && introOn ? 1 : 0;
   useEffect(() => {
     if (!introOn || !ready) return;

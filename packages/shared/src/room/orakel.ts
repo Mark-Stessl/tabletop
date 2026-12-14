@@ -158,6 +158,10 @@ export class OrakelModule implements GameModule<OrRoom> {
     }
   }
 
+  release(room: OrRoom, heldMs: number): void {
+    room.busyUntil += heldMs;
+  }
+
   afterChange(room: OrRoom): void {
     this.schedule(room);
   }

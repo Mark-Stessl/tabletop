@@ -58,6 +58,8 @@ export interface RoomInfo {
   code: string; // 4 uppercase letters, e.g. "KQZT"
   hostId: string; // player id of the host (can start game / add bots / change settings)
   game: GameId;
+  /** a match has begun but these players are still loading their table: nothing moves yet */
+  loading?: string[];
 }
 
 /** Stadtgold lobby seat (before and during the game). */
@@ -107,6 +109,8 @@ export type ClientMessage =
   | { t: 'orAction'; action: OR.Action }
   /** lobby only: pick a free sky sign */
   | { t: 'orSign'; sign: OrSign }
+  /** my table is loaded and drawn (answer to being listed in `room.loading`) */
+  | { t: 'ready' }
   | { t: 'leave' }
   | { t: 'ping' };
 
