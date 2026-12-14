@@ -1,6 +1,8 @@
+const END_BUILD_SCALE = .685;
+
 import { cityLife } from './viennaLife';
 import { buildCorners } from './viennaCorners';
-import { LOT_DEPTH, CITY_SCALE, CORE_EDGE, END_WIDTH, INSET, CORNER_PAD } from './cityView';
+import { LOT_DEPTH, CITY_SCALE, CORE_EDGE, END_WIDTH, INSET, CORNER_PAD, SHOULDER, END_STRIP, END_CENTER, END_HOUSE, isEndLot as isEnd } from './cityView';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import * as T from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
@@ -343,7 +345,9 @@ export function makeVienna(spaces, lang = 'de') {
     }
     function lotGarden(i, kind, z) {
         for (let s of [-1, 1]) {
-            borderBed(1.105 * s, z - .399, .225, 2.44, 9);
+            const entry = (i === 7 && s < 0) || (i === 33 && s > 0);
+            if (entry) borderBed(1.105 * s, z + .032, .225, 1.578, 6);
+            else borderBed(1.105 * s, z - .399, .225, 2.44, 9);
         }
         if (kind === 'property')
             return;
@@ -352,7 +356,8 @@ export function makeVienna(spaces, lang = 'de') {
         if (event) {
             cyl(0, .052, z, .946, .991, .062, cream, 24);
             for (let s of [-1, 1]) {
-                tree(.659 * s, z - 1.189, 1.026 + .24 * s, .035);
+                if ((i !== 7 || s > 0) && (i !== 33 || s < 0))
+                    tree(.659 * s, z - 1.189, 1.026 + .24 * s, .035);
                 borderBed(.745 * s, z + 1.246, .796, .596, 3);
             }
             box(0, .063, z + 1.228, .591, .049, .991, 0xe9cc9d, false);
@@ -744,31 +749,123 @@ export function makeVienna(spaces, lang = 'de') {
     }
     turnWheel(0);
     const designs = {
-        1: ['RÖSTEREI', 'Ziegelhof', 0xb85a43, 0x354651, 5, 3, 'saw', 0x234550],
         3: ['BLUMEN', 'Rosenhaus', 0xffd69a, 0x286b5a, 5, 2, 'flora', 0xb72d50],
         6: ['BRAUHAUS', 'Malzturm', 0xf3be65, 0xaf4226, 4, 3, 'brew', 0x6a362d],
         8: ['BACKSTUBE', 'Giebelhaus', 0xffb49b, 0x1e6688, 5, 3, 'step', 0xad4533],
-        9: ['BÜCHER', 'Lesegalerie', 0x9bc4b1, 0x344472, 5, 4, 'bay', 0x234245],
-        11: ['EISSALON', 'Rosa Eck', 0xf1a8af, 0x199b99, 6, 3, 'curl', 0xb44071],
         13: ['KONDITOREI', 'Zuckerpalais', 0xffefc8, 0xcc5255, 5, 3, 'icing', 0x823842],
         14: ['APOTHEKE', 'Zum grünen Kreuz', 0x8dd3b6, 0x2b4946, 5, 2, 'cross', 0x076855],
         16: ['GEIGENBAU', 'Geigenhof', 0xe8a16b, 0x734533, 5, 3, 'violin', 0x7d3224],
         18: ['VARIETÉ', 'Lichtspielhaus', 0x8b2937, 0x212944, 4, 3, 'cinema', 0xad1723],
-        19: ['ATELIER', 'Glashaus', 0xeaddbc, 0x2f8099, 5, 4, 'loft', 0x315373],
-        21: ['SCHNEIDEREI', 'Bandhaus', 0xd76648, 0x3c4656, 5, 3, 'ribbon', 0x233d66],
         23: ['MAJOLIKA', 'Blütenfassade', 0xffebdc, 0x29836f, 6, 4, 'rose', 0xad3f67],
         24: ['WARENHAUS', 'Goldene Stiege', 0xf4cb79, 0x264967, 6, 3, 'deco', 0x233451],
         26: ['BÖRSE', 'Börsenpalais', 0xc37250, 0x407261, 5, 3, 'columns', 0x662e26],
         27: ['MUSEUM', 'Kunstkammer', 0xffdb9c, 0x338475, 5, 3, 'dome', 0x283f52],
-        29: ['OPERNCAFÉ', 'Logenhaus', 0xede0c0, 0x374658, 6, 3, 'opera', 0x963747],
-        31: ['MARKT', 'Freyungshof', 0xfacc64, 0xd35836, 4, 2, 'twin', 0x157665],
         32: ['PALAIS', 'Adlerpalais', 0xb1cfe0, 0x264d6d, 6, 3, 'palace', 0x203959],
         34: ['JUWELIER', 'Diamanthaus', 0x215d61, 0x183342, 5, 2, 'gem', 0x152d37],
         37: ['UHREN', 'Zum Zeitmesser', 0xffedc1, 0x327379, 6, 3, 'clock', 0x1e544a],
-        39: ['GRAND HOTEL', 'Hotel Stadtgold', 0xf2bc73, 0x293146, 6, 4, 'grand', 0x952834]
     };
+    const kiosks = {
+        1: ['RÖSTEREI', 'Ziegelhof', 0xb85a43, 0x354651, 0x234550],
+        9: ['BÜCHER', 'Lesegalerie', 0x9bc4b1, 0x344472, 0x234245],
+        11: ['EISSALON', 'Rosa Eck', 0xf1a8af, 0x199b99, 0xb44071],
+        19: ['ATELIER', 'Glashaus', 0xeaddbc, 0x2f8099, 0x315373],
+        21: ['SCHNEIDEREI', 'Bandhaus', 0xd76648, 0x3c4656, 0x233d66],
+        29: ['OPERNCAFÉ', 'Logenhaus', 0xede0c0, 0x374658, 0x963747],
+        31: ['MARKT', 'Freyungshof', 0xfacc64, 0xd35836, 0x157665],
+        39: ['GRAND HOTEL', 'Hotel Stadtgold', 0xf2bc73, 0x293146, 0x952834],
+    };
+    // One-storey Viennese shops fill the shallow strip up to the card table.
+    function cornerShop(i) {
+        const [shop, title, wall, roof, accent] = kiosks[i];
+        g.userData.architecture = title;
+        const brass = 0xe9b35e, pane = 0x315369, trim = 0xffebc4;
+        const front = (x, y, w, h, color, z = .876, d = .04) => box(x, y, z, w, h, d, color, false);
+        box(0, .7, .337, 1.94, 1.4, 1.01, wall);
+        box(0, .083, .375, 2.034, .16, 1.146, stone, false);
+        box(0, 1.365, .34, 2.056, .098, 1.142, trim);
+        box(0, 1.427, .34, 2.074, .043, 1.17, accent, false);
+        // Framed transoms and masonry piers wrap around both visible sides.
+        for (const s of [-1, 1]) {
+            for (const z of [-.095, .768])
+                box(s * .962, .743, z, .094, 1.159, .122, trim, false);
+            box(s * .978, .727, .334, .049, .794, .63, accent, false);
+            box(s * 1.005, .727, .334, .022, .684, .544, pane, false);
+            box(s * 1.02, .727, .334, .023, .69, .033, trim, false);
+            box(s * 1.02, .874, .334, .023, .039, .56, trim, false);
+            box(s * .99, .32, .334, .092, .074, .69, trim, false);
+            box(s * .512, .73, -.177, .673, .72, .04, accent, false);
+            box(s * .512, .73, -.201, .578, .624, .021, pane, false);
+            box(s * .512, .73, -.218, .04, .63, .026, trim, false);
+            box(s * .512, .39, -.205, .71, .071, .095, trim, false);
+        }
+        front(0, .634, 1.799, 1.054, accent);
+        const door = i === 9 || i === 19 ? -.607 : i === 1 || i === 21 ? .607 : 0;
+        for (const x of [-.607, 0, .607]) {
+            if (x === door) {
+                front(x, .575, .518, 1.06, 0x553229, .909);
+                front(x, .73, .424, .626, pane, .935);
+                front(x, .266, .405, .199, accent, .935);
+                front(x + .153, .52, .035, .165, brass, .969);
+                front(x, .066, .609, .119, trim, .991, .221);
+                continue;
+            }
+            front(x, .665, .527, .849, pane, .91);
+            front(x, .923, .526, .04, brass, .935);
+            front(x, .256, .559, .078, trim, .96, .13);
+            for (let k = -1; k <= 1; k++) {
+                const px = x + k * .156;
+                if (i === 9 || i === 19 || i === 21) {
+                    const h = .231 + .079 * ((k + i + (x ? 1 : 0)) % 3);
+                    front(px, .295 + h / 2, .125, h, [0xcb5342, brass, 0x519785][k + 1], .954, .067);
+                    front(px, .355, .118, .026, trim, .995);
+                } else if (i === 11 || i === 31) {
+                    cyl(px, .37, .963, .067, .034, .15, brass);
+                    ball(px, .466, .963, .077, .081, .077, [0xf38693, trim, 0x9aca69][k + 1], 1);
+                } else {
+                    cyl(px, .385, .96, .069, .056, .18, k ? trim : brass);
+                    cyl(px, .483, .96, .07, .07, .028, accent);
+                }
+            }
+        }
+        front(0, 1.244, 1.865, .271, accent, .922, .113);
+        sign(shop, 0, 1.244, .984, 1.802, .249, '#' + accent.toString(16).padStart(6, '0'));
+        for (let j = -5; j <= 5; j++) {
+            const fabric = j % 2 && ![19, 39].includes(i) ? trim : accent;
+            add(new T.BoxGeometry(.172, .043, .235), j * .171, 1.064, .992, fabric, false, 0, .387);
+            front(j * .171, 1.011, .171, .078, fabric, 1.096);
+        }
+        if (i === 19) {
+            // North-light atelier with a glazed clerestory.
+            box(0, 1.553, .34, 1.836, .213, 1.011, pane);
+            for (let j = -4; j <= 4; j++)
+                front(j * .208, 1.553, .032, .21, trim, .854);
+            hip(0, 1.653, .34, 1.954, .224, 1.093, roof, .83);
+        } else if (i === 11 || i === 29) {
+            hip(0, 1.444, .34, 2.052, .291, 1.14, roof, .72);
+            const radius = i === 11 ? .252 : .206;
+            for (const x of i === 11 ? [0] : [-.632, .632]) {
+                cyl(x, 1.498, .837, radius, radius, .073, trim, 24, pi / 2);
+                cyl(x, 1.498, .883, radius * .78, radius * .78, .033, accent, 24, pi / 2);
+                ball(x, 1.498, .913, .073, .073, .032, brass, 1);
+            }
+        } else {
+            hip(0, 1.444, .34, 2.065, i === 39 ? .591 : .45, 1.162, roof, i === 31 ? .93 : .67);
+            if (i === 1 || i === 9) {
+                const x = door;
+                box(x, 1.691, .128, .226, .434, .234, wall);
+                box(x, 1.919, .128, .304, .084, .315, trim);
+                box(x, 1.967, .128, .202, .022, .21, ink, false);
+            }
+            for (const x of i === 39 ? [-.563, 0, .563] : i === 21 ? [-.445, .445] : [i === 31 ? 0 : -door * .66]) {
+                box(x, 1.579, .663, .412, .263, .375, trim);
+                front(x, 1.588, .29, .181, pane, .861);
+                front(x, 1.588, .032, .181, trim, .883);
+                hip(x, 1.71, .66, .493, .158, .453, roof, .05);
+            }
+        }
+    }
     function townhouse(i) {
-        const [shop, title, c, t, baseFloors, cols, style, accent] = designs[i], n = Math.min(baseFloors, [1, 9].includes(i % 10) ? 4 : 5), H = 1.6 + (n - 1) * 1.038, F = .691, B = 0xffefcf;
+        const [shop, title, c, t, baseFloors, cols, style, accent] = designs[i], n = Math.min(baseFloors, 5), H = 1.6 + (n - 1) * 1.038, F = .691, B = 0xffefcf;
         g.userData.architecture = title;
         const panel = (x, y, w, h, col, z = .72, d = .065) => box(x, y, z, w, h, d, col, false);
         const disk = (x, y, r, col, z = .84) => cyl(x, y, z, r, r, .074, col, 16, pi / 2);
@@ -829,21 +926,6 @@ export function makeVienna(spaces, lang = 'de') {
         trimHouse(i, H, n, cols, accent, style);
         courtyard(i, H, n, cols, accent);
         switch (style) {
-            case 'saw':
-                hip(0, H + .071, 0, 2.01, .721, 1.521, t, .716);
-                for (let x of [-.47, .47]) {
-                    box(x, H + .25, .524, .419, .379, .451, c);
-                    panel(x, H + .254, .311, .287, B, .763);
-                    panel(x, H + .254, .243, .222, glass, .799);
-                    panel(x, H + .254, .027, .224, B, .837);
-                    hip(x, H + .437, .52, .509, .209, .509, 0x98502f, .06);
-                }
-                box(.548, H + .517, -.298, .247, .892, .278, c);
-                box(.548, H + .967, -.298, .321, .095, .349, B);
-                box(.548, H + 1.018, -.298, .192, .019, .204, ink, false);
-                for (let j = 2; j < n; j++)
-                    panel(0, 1.6 + (j - 1) * 1.038, 1.86, .068, 0xf2ac73, .794);
-                break;
             case 'flora':
                 box(0, H + .207, .753, .938, .314, .161, B);
                 hip(0, H + .34, .738, 1.144, .447, .241, t, .033);
@@ -869,24 +951,6 @@ export function makeVienna(spaces, lang = 'de') {
                 }
                 disk(0, H + .324, .244, gold, .861);
                 disk(0, H + .324, .189, B, .907);
-                break;
-            case 'bay':
-                for (let y = 2.1; y < H; y += 1.038) {
-                    panel(0, y, 1.04, 1.03, c, .841, .304);
-                    panel(0, y, .843, .63, glass, 1.003);
-                    for (let q of [-.29, 0, .29])
-                        panel(q, y, .037, .66, B, 1.047);
-                    panel(0, y - .401, 1.077, .111, B, 1, .136);
-                }
-                hip(0, H, .848, 1.09, .49, .517, t, .1);
-                break;
-            case 'curl':
-                for (let s of [-1, 1]) {
-                    cyl(s * .745, H + .25, 0, .212, .212, .39, B);
-                    ball(s * .745, H + .5, 0, .261, .326, .261, teal, 1);
-                }
-                disk(0, H, .4, B);
-                disk(0, H, .29, accent, .897);
                 break;
             case 'icing':
                 for (let k = -2; k <= 2; k++) {
@@ -924,27 +988,6 @@ export function makeVienna(spaces, lang = 'de') {
                     for (let j = 0; j < 12; j++)
                         ball(x, 1.93 + j * .254, .842, .056, .056, .056, gold);
                 break;
-            case 'loft':
-                {
-                    box(0, H + .143, 0, 1.96, .141, 1.487, teal);
-                    box(0, H + .278, 0, 1.756, .167, 1.196, ink);
-                    hip(0, H + .354, 0, 1.814, .474, 1.275, 0x57a4aa, .85);
-                    box(0, H + .836, 0, 1.611, .053, .359, ink);
-                    for (let j = -2; j <= 2; j++)
-                        for (let q of [-1, 1]) {
-                            add(new T.BoxGeometry(.033, .035, .681), j * .288, H + .599, q * .408, ink, false, 0, q * .795);
-                        }
-                    for (let k = -1; k <= 1; k++)
-                        panel(k * .65, H * .5 + .8, .079, H - 1.58, ink, .835);
-                }
-                for (let k = 2; k < n; k++)
-                    panel(0, .55 + k * 1.038, 1.92, .1, ink, .825);
-                break;
-            case 'ribbon':
-                for (let k = 0; k < n - 1; k++)
-                    rail(k % 2 ? .458 : -.458, 1.816 + k * 1.038, .88);
-                turret(-.584, H - .411, .318, 1.032);
-                break;
             case 'rose':
                 for (let x of [-.84, -.416, 0, .416, .84])
                     for (let j = 0; j < 8; j++) {
@@ -981,33 +1024,6 @@ export function makeVienna(spaces, lang = 'de') {
                 for (let x of [-.823, .823])
                     panel(x, H * .5, .126, H, gold, .8);
                 break;
-            case 'opera':
-                for (let x of [-.71, 0, .71]) {
-                    disk(x, H + .02, .249, gold);
-                    disk(x, H + .019, .171, accent, .912);
-                }
-                for (let x of [-.718, .718])
-                    turret(x, H + .07, .227, .451);
-                break;
-            case 'twin': {
-                hip(0, H + .072, 0, 2.035, .788, 1.556, t, .648);
-                box(0, H + .871, 0, 1.352, .068, .113, 0xa13c28, false);
-                box(.578, H + .557, -.269, .207, .957, .216, c);
-                box(.578, H + 1.037, -.269, .291, .092, .296, B);
-                box(.578, H + 1.087, -.269, .157, .017, .168, ink, false);
-                // A single, joined market-house dormer with a copper pediment.
-                box(0, H + .281, .521, .843, .434, .456, B);
-                for (let x of [-.178, .178]) {
-                    panel(x, H + .296, .279, .298, glass, .761, .039);
-                    panel(x, H + .303, .026, .284, B, .786, .021);
-                    panel(x, H + .351, .274, .021, B, .787, .022);
-                }
-                box(0, H + .49, .514, .986, .071, .551, B);
-                hip(0, H + .523, .514, 1.011, .287, .574, 0x297363, .035);
-                box(0, H + .14, .773, .911, .067, .117, B);
-                panel(0, H * .5 + .89, .077, H - 1.78, 0xa95832, .784);
-                break;
-            }
             case 'palace':
                 for (let x of [-.653, .653])
                     turret(x, H - .63, .347, 1.19);
@@ -1029,20 +1045,6 @@ export function makeVienna(spaces, lang = 'de') {
                 disk(0, H + .473, .419, B, .911);
                 panel(0, H + .599, .051, .305, ink, .967);
                 panel(.111, H + .473, .274, .053, ink, .973);
-                break;
-            case 'grand':
-                hip(0, H + .075, 0, 2.03, .86, 1.53, t, .77);
-                for (let k = -1; k <= 1; k++) {
-                    let x = k * .596;
-                    box(x, H + .296, .535, .359, .47, .413, B);
-                    panel(x, H + .307, .224, .288, glass, .755);
-                    hip(x, H + .527, .535, .464, .243, .535, t, .045);
-                }
-                for (let x of [-.869, .869])
-                    panel(x, H * .5, .099, H, gold, .81);
-                panel(0, 3.31, .464, 3.05, accent, .842);
-                for (let j = 0; j < 5; j++)
-                    sign('HOTEL'[j], 0, 4.46 - j * .569, .884, .431, .478, '#952834', '#ffdf92');
                 break;
         }
     }
@@ -1272,7 +1274,6 @@ export function makeVienna(spaces, lang = 'de') {
             box(.414, .512, -1, .694, .186, .055, wood);
         }
     }
-    const isEnd = i => i % 10 === 1 || i % 10 === 9;
     function site(i) {
         const yel = 0xffb217, metal = 0x516374, wood = 0xb77a44, brick = 0xc04f2c;
         const z = -4.198;
@@ -1339,7 +1340,7 @@ export function makeVienna(spaces, lang = 'de') {
         const parent = g, oldParts = parts, oldEdges = edges;
         parts = oldParts.splice(mp);
         edges = oldEdges.splice(me);
-        begin('Haus · ' + designs[i][1]);
+        begin('Haus · ' + (isEnd(i) ? kiosks : designs)[i][1]);
         const built = g;
         for (let child of parent.children.slice(mn))
             built.add(child);
@@ -1350,6 +1351,12 @@ export function makeVienna(spaces, lang = 'de') {
         begin('Baustelle · ' + names[i]);
         const digging = g;
         site(i);
+        if (isEnd(i)) {
+            // Fit the crane independently, keeping the site centred during construction.
+            const ratio = (END_STRIP - .055) / (2.11 * END_BUILD_SCALE);
+            const fit = new T.Matrix4().makeScale(ratio, ratio, ratio).setPosition(0, 0, -4.217 * (1 - ratio));
+            for (const part of [...parts, ...edges, ...digging.children]) part.applyMatrix4(fit);
+        }
         finish();
         checkDecor(digging, i);
         parent.add(digging);
@@ -1442,6 +1449,114 @@ export function makeVienna(spaces, lang = 'de') {
     const names = [];
     function flag(x, z) { cyl(x, 1.78, z, .027, .039, 3.55, ink, 7); for (let n = 0; n < 3; n++)
         box(x + .39, 3.4 - n * .154, z, .76, .158, .039, n === 1 ? white : red, false); }
+    const swings = [];
+    // Gate offsets in the play area's local coordinates. Each approach is
+    // one continuous surface from the street edge to the rubber mat.
+    const gateOffset = slide => slide ? -.43 : -.85;
+    function playgroundPath(slide) {
+        const scale = END_WIDTH / depth;
+        const gate = CORNER_PAD + gateOffset(slide) * scale;
+        const matEdge = CORNER_PAD + (slide ? -1.34 : -.779) * scale;
+        const street = (slide ? 8.83 : 8.97) * .917 * fit;
+        const start = 12.35 * .917 * fit;
+        const turn = SHOULDER - .17, half = .126;
+        const outline = [
+            [start, street - half], [turn + half, street - half],
+            [turn + half, gate - half], [matEdge, gate - half],
+            [matEdge, gate + half], [turn - half, gate + half],
+            [turn - half, street + half], [start, street + half],
+        ];
+        const shape = new T.Shape(outline.map(([x, z]) =>
+            slide ? new T.Vector2(x, -z) : new T.Vector2(z, -x)));
+        const paving = new T.ExtrudeGeometry(shape, { depth: .146 * scale, bevelEnabled: false });
+        add(paving, 0, 0, 0, 0xe9ce99, false, 0, -pi / 2);
+    }
+    function playground(c, slide) {
+        const timber = 0xb46a32, sand = 0xffda88, blue = 0x2784b4;
+        oriented(c, c, 0, () => {
+            box(0, .074, 0, 3.45, .076, 3.45, grass, false);
+            box(.12, .122, .391, 2.92, .048, 2.34, slide ? 0x56b9b2 : 0xe98859, false);
+            for (const axis of [-1, 1]) {
+                function rail(edge, a, b) {
+                    const x = t => axis > 0 ? t : edge;
+                    const z = t => axis > 0 ? edge : t;
+                    const n = Math.ceil((b - a) / .315);
+                    for (let k = 0; k <= n; k++) {
+                        const t = a + (b - a) * k / n;
+                        box(x(t), .326, z(t), .081, .454, .081, timber, false);
+                        ball(x(t), .554, z(t), .058, .042, .058, cream);
+                    }
+                    for (const y of [.218, .46])
+                        box(x((a + b) / 2), y, z((a + b) / 2), axis > 0 ? b - a : .06,
+                            .063, axis > 0 ? .06 : b - a, 0xf2b65c, false);
+                }
+                rail(1.655, -1.59, 1.59);
+                if (axis === (slide ? -1 : 1)) {
+                    rail(-1.655, -1.59, gateOffset(slide) - .39);
+                    rail(-1.655, gateOffset(slide) + .39, 1.59);
+                } else {
+                    rail(-1.655, -1.59, 1.59);
+                }
+            }
+            if (slide) {
+                // A covered climbing tower, ladder and curved slide with a flat runout.
+                for (const x of [.465, 1.188]) for (const z of [.054, .82])
+                    box(x, .974, z, .093, 1.69, .093, timber);
+                box(.826, 1.004, .437, .891, .11, .911, gold);
+                hip(.826, 1.779, .437, 1.099, .448, 1.124, red, .06);
+                for (const z of [.054, .82]) {
+                    box(.826, 1.42, z, .761, .081, .078, teal);
+                    for (const x of [.65, .826, 1.002])
+                        box(x, 1.214, z, .046, .32, .046, cream, false);
+                }
+                for (let k = 0; k < 4; k++)
+                    box(1.214, .304 + k * .192, .437, .132, .066, .737, blue, false);
+                const points = [[-1.11, .259], [-.81, .259], [-.61, .325], [.201, .982], [.467, 1.031]];
+                for (let k = 1; k < points.length; k++) {
+                    const [x, y] = points[k - 1], [u, v] = points[k];
+                    const angle = Math.atan2(v - y, u - x), length = Math.hypot(u - x, v - y) + .032;
+                    box((x + u) / 2, (y + v) / 2, .437, length, .071, .572, blue, false, 0, angle);
+                    for (const side of [-1, 1])
+                        box((x + u) / 2, (y + v) / 2 + .08, .437 + side * .285, length, .161, .057, gold, false, 0, angle);
+                }
+                // Timber sandpit with a pail and a tiny sandcastle.
+                box(.636, .144, -1.057, 1.52, .072, .862, sand, false);
+                for (const s of [-1, 1]) {
+                    box(.636 + .742 * s, .195, -1.057, .081, .165, .886, timber);
+                    box(.636, .195, -1.057 + s * .421, 1.51, .165, .082, timber);
+                    cyl(.818 + s * .158, .307, -1.054, .107, .135, .25, 0xeab04a, 8);
+                }
+                cyl(.236, .292, -1.074, .146, .102, .219, red);
+                cyl(.236, .405, -1.074, .119, .119, .015, 0x802a24);
+            } else {
+                // Clear the full sweep of the swings on both sides of the beam.
+                for (const x of [-.983, 1.15]) {
+                    for (const s of [-1, 1])
+                        box(x, .955, .355 + s * .34, 1.801, .109, .112, timber, true, Math.PI / 2, Math.atan2(1.62, .68 * s));
+                    box(x, .641, .355, .085, .083, 1.016, teal);
+                }
+                box(.084, 1.783, .355, 2.446, .149, .151, teal);
+                for (const x of [-.41, .574]) {
+                    const first = parts.length;
+                    for (const side of [-1, 1])
+                        cyl(side * .237, -.61, 0, .022, .022, 1.22, ink, 7);
+                    box(0, -1.233, 0, .568, .084, .3, x < 0 ? gold : red, false);
+                    const seat = new T.Mesh(mergeGeometries(parts.splice(first)), mat);
+                    seat.position.set(c + x, 1.783, c + .355);
+                    seat.castShadow = true;
+                    g.add(seat);
+                    swings.push(seat);
+                }
+                // Low balance posts.
+                for (let k = 0; k < 5; k++) {
+                    const x = -.114 + k * .351, z = -1.116 + .097 * Math.cos(k * Math.PI);
+                    const h = .188 + (k % 3) * .083;
+                    cyl(x, .11 + h / 2, z, .128, .148, h, timber, 10);
+                    cyl(x, .128 + h, z, .132, .132, .047, [blue, gold, red][k % 3], 10);
+                }
+            }
+        });
+    }
     for (let p of spaces) {
         let i = p.index, j = i % 10, a = -Math.floor(i / 10) * pi / 2, u = j ? (5 - j) * SPACE_W : INNER_HALF + depth + CORNER / 2, v = INNER_HALF + depth + CORNER / 2;
         let name = ({ 0: 'START', 10: 'GEFÄNGNIS', 20: 'RASTPLATZ', 30: 'POLIZEI' })[i] || p.name.de;
@@ -1456,14 +1571,14 @@ export function makeVienna(spaces, lang = 'de') {
         else {
             const offset = -(CORNER + depth) / 2;
             box(offset, .021, offset, depth, .065, depth, 0x93bd57, false);
-            for (let sign of [-1, 1])
+            if (i % 20 === 0) for (let sign of [-1, 1])
                 borderBed(offset + sign * 1.52, offset, .32, 3.37, 8);
         }
         let mp = parts.length, me = edges.length, mn = g.children.length;
         function moveBehind() {
             const dx = 0;
-            const scale = property ? ([1, 9].includes(j) ? .874 : .925) : p.kind === 'station' ? .853 : p.kind === 'tax' ? .834 : .813;
-            const dz = property ? -4.215 : -(CORNER + depth) / 2 + (p.kind === 'tax' ? -.125 : scale);
+            const scale = property ? (isEnd(i) ? 1 : .925) : p.kind === 'station' ? .853 : p.kind === 'tax' ? .834 : .813;
+            const dz = property ? (isEnd(i) ? -4.217 - .425 : -4.215) : -(CORNER + depth) / 2 + (p.kind === 'tax' ? -.125 : scale);
             const transform = new T.Matrix4().makeScale(scale, scale, scale).setPosition(dx, 0, dz);
             let bounds = new T.Box3();
             for (let b of [...parts.slice(mp), ...edges.slice(me)]) {
@@ -1481,8 +1596,8 @@ export function makeVienna(spaces, lang = 'de') {
                 throw Error(name + ' outside its field ' + g.userData.footprint);
         }
         if (j) {
-            if (property)
-                townhouse(i);
+            if (property && isEnd(i)) cornerShop(i);
+            else if (property) townhouse(i);
             else if (p.kind === 'station') {
                 box(0, 2.19, -1.05, 2.47, 4.38, 1.55, cream);
                 hip(0, 4.38, -1.05, 2.62, .87, 1.74, teal);
@@ -1598,43 +1713,7 @@ export function makeVienna(spaces, lang = 'de') {
                     borderBed(offset, offset + 1.58, 2.2, .22, 7);
             }
             else {
-                const first = parts.length, edge = edges.length;
-                if (i === 10) {
-                    box(-1, 1.17, -1, 1.56, 2.34, 1.56, stone);
-                    for (let s of [-1.54, -1, -.46]) {
-                        box(s, 1.24, -.2, .36, .83, .08, ink);
-                        box(-.2, 1.24, s, .08, .83, .36, ink);
-                        for (let k of [-.08, .08]) {
-                            box(s + k, 1.24, -.14, .033, .85, .047, white, false);
-                            box(-.14, 1.24, s + k, .047, .85, .033, white, false);
-                        }
-                    }
-                    box(-1, 2.37, -1, 1.76, .18, 1.75, roof);
-                    box(-1, 2.76, -1, 1.21, .63, 1.21, glass);
-                    hip(-1, 3.1, -1, 1.61, .56, 1.61, roof, .15);
-                }
-                else {
-                    box(-1, 1.29, -1, 1.62, 2.58, 1.62, white);
-                    hip(-1, 2.6, -1, 1.83, .57, 1.83, roof);
-                    for (let x of [-1.54, -1, -.46])
-                        for (let y of [.6, 1.68]) {
-                            box(x, y, -.173, .34, .68, .055, glass);
-                            box(-.173, y, x, .055, .68, .34, glass);
-                        }
-                    for (let a of [0, pi / 2, pi, -pi / 2]) {
-                        let x = -1 + .869 * Math.sin(a), z = -1 + .869 * Math.cos(a);
-                        box(x, 2.417, z, 1.709, .53, .085, ink, false, a);
-                        sign('POLIZEI', x + .051 * Math.sin(a), 2.417, z + .051 * Math.cos(a), 1.65, .473, '#13335f', '#ffffff');
-                        g.children.at(-1).rotation.y = a;
-                    }
-                    box(-1, 3.19, -1, 1.3, .12, .43, ink);
-                    for (let s of [-1, 1])
-                        cyl(-1 + s * .45, 3.4, -1, .17, .22, .36, 0x007fff);
-                }
-                for (const b of [...parts.slice(first), ...edges.slice(edge)])
-                    b.translate(offset + 1, .057, offset + 1);
-                for (const obj of g.children)
-                    obj.position.add(new T.Vector3(offset + 1, .057, offset + 1));
+                playground(offset, i === 10);
             }
         }
         finish();
@@ -1643,58 +1722,79 @@ export function makeVienna(spaces, lang = 'de') {
         const band = INSET - CORE_EDGE;
         // The second lots meet at right angles. Give them a square inner
         // boundary and reserve the intervening strip for the end houses.
-        const shoulder = 3 * SPACE_W + .93;
-        const short = INSET - END_WIDTH - shoulder;
+        const shoulder = SHOULDER;
+        const short = END_STRIP;
         const nearEnd = j === 2 || j === 8;
         const offset = (CORNER + depth) / 2;
         const tile = spaceRect(i);
         const along = tile.cx * Math.cos(a) - tile.cz * Math.sin(a);
         const end = isEnd(i);
-        const scale = !j ? END_WIDTH / depth : end ? (short - .055) / 2.11
-            : nearEnd ? 1.84 / SPACE_W : band / depth;
-        const x = j ? along : CORNER_PAD + offset * scale;
-        const center = end ? shoulder + short / 2 : nearEnd ? (shoulder + INSET) / 2 : CORE_EDGE + band / 2;
+        const scale = !j ? END_WIDTH / depth : end ? END_BUILD_SCALE
+            : nearEnd ? (INSET - shoulder) / depth : band / depth;
+        const x = !j ? CORNER_PAD + offset * scale : end ? Math.sign(along) * END_HOUSE : along;
+        const center = end ? END_CENTER : nearEnd ? (shoulder + INSET) / 2 : CORE_EDGE + band / 2;
         const z = !j ? x : end ? center + 4.217 * scale : center + offset * scale;
         g.userData.spaceIndex = i;
         if (end) {
             // The compact houses sit beyond the corner pad. Only the flat
             // grass base changes aspect ratio, never a house or a crane.
             const base = g.children.find(o => o.isMesh);
-            base.scale.x = 1.21 / (SPACE_W * scale);
+            base.scale.x = 1.47 / (SPACE_W * scale);
             base.scale.z = short / (depth * scale);
             base.position.z = offset * base.scale.z - 4.217;
         }
         g.scale.setScalar(scale);
         g.position.set(x * Math.cos(a) + z * Math.sin(a), 0, z * Math.cos(a) - x * Math.sin(a));
         if (!j) {
-            // A continuous garden fills the two paths around each pad.
+            // Keep the square corner lawn and its two verges separate.
             begin('Eckgarten', 0, 0, a);
-            const inner = shoulder, path = INSET - END_WIDTH - inner;
-            const c = inner + path / 2;
-            box((INSET + CORE_EDGE) / 2, -.032, (INSET + CORE_EDGE) / 2, band, .047, band, grass, false);
+            const c = END_CENTER;
+            const lawn = INSET - shoulder;
+            box(shoulder + lawn / 2, -.032, shoulder + lawn / 2, lawn, .047, lawn, grass, false);
+            const verge = shoulder - CORE_EDGE;
+            const margin = CORE_EDGE + verge / 2;
+            box(margin, -.032, margin, verge, .047, verge, grass, false);
+            for (const axis of [-1, 1])
+                box(axis > 0 ? margin : c - END_WIDTH / 2, -.032, axis > 0 ? c - END_WIDTH / 2 : margin,
+                    axis > 0 ? verge : lawn, .047, axis > 0 ? lawn : verge, grass, false);
             for (const axis of [-1, 1]) {
                 const mid = (CORE_EDGE + shoulder) / 2, pos = (CORE_EDGE + 2.5 * SPACE_W) / 2;
                 box(axis > 0 ? mid : pos, -.031, axis > 0 ? pos : mid, axis > 0 ? shoulder - CORE_EDGE : CORE_EDGE - 2.5 * SPACE_W,
                     .046, axis > 0 ? CORE_EDGE - 2.5 * SPACE_W : shoulder - CORE_EDGE, grass, false);
             }
-            tree(c, c, .86);
-            for (const side of [-1, 1]) {
-                for (let k = 0; k < 6; k++) {
-                    const d = INSET - .16 - k * .304;
-                    box(side > 0 ? c : d, .014, side > 0 ? d : c, path * .41, .034, path * .41, cream, false);
+            // The paired street signs share a tiled island. Planting stays
+            // below their lettering even before either property is sold.
+            for (let u = -1; u <= 1; u++) for (let v = -1; v <= 1; v++)
+                box(c + u * .32, .002, c + v * .32, .314, .037, .314,
+                    (u + v) % 2 ? 0xbda991 : 0xe7d3b0, false);
+            box(c - .157, .067, c - .157, .598, .105, .598, stone, false);
+            box(c - .157, .128, c - .157, .619, .036, .619, 0xd8ae60, false);
+            for (const u of [-.143, .143]) for (const v of [-.143, .143]) {
+                const px = c - .157 + u, pz = c - .157 + v;
+                ball(px, .219, pz, .156, .124, .156, 0x288052, 1);
+                ball(px, .322, pz, .064, .052, .064, u === v ? white : red, 1);
+            }
+            for (const axis of [-1, 1]) {
+                const d = shoulder + .046;
+                box(axis > 0 ? d : c, .012, axis > 0 ? c : d, axis > 0 ? .076 : .84, .032, axis > 0 ? .84 : .076, stone, false);
+                if (i === 10 || i === 30) {
+                    if (axis === 1) playgroundPath(i === 10);
+                    continue;
                 }
-                const d = INSET - .174, row = shoulder + short / 2;
-                borderBed(side > 0 ? d : row, side > 0 ? row : d, side > 0 ? .29 : .857, side > 0 ? .857 : .29, 4);
+                const m = (CORE_EDGE + shoulder) / 2;
+                borderBed(axis > 0 ? m : CORNER_PAD, axis > 0 ? CORNER_PAD : m,
+                    axis > 0 ? .52 : END_WIDTH - .14, axis > 0 ? END_WIDTH - .14 : .52, 5);
             }
             finish();
         } else if (!end) {
             begin('Grünstreifen', along * Math.cos(a) + center * Math.sin(a), center * Math.cos(a) - along * Math.sin(a), a);
-            const span = nearEnd ? shoulder - 2.5 * SPACE_W : SPACE_W;
-            box(nearEnd ? -Math.sign(along) * (SPACE_W - span) / 2 : 0, -.033, 0,
-                span, .048, nearEnd ? INSET - shoulder : band, grass, false);
+            g.userData.vergeIndex = i;
+            box(0, -.033, 0, SPACE_W, .048, nearEnd ? INSET - shoulder : band, grass, false);
             if (nearEnd) {
-                borderBed(-Math.sign(along) * 1.083, 0, .291, 2.61, 8);
-                box(0, .008, 1.34, 1.85, .038, .151, pavement, false);
+                for (const side of [-1, 1]) {
+                    const gate = [12, 28].includes(i) && side === Math.sign(along);
+                    borderBed(side * 1.078, gate ? .351 : 0, .263, INSET - shoulder - (gate ? .845 : .143), gate ? 6 : 8);
+                }
             }
             finish();
         }
@@ -1733,7 +1833,7 @@ export function makeVienna(spaces, lang = 'de') {
         if (i == null) continue;
         if (i % 10 === 0) {
             const c = -(CORNER + depth) / 2;
-            obstacle(group, c, c, 2.84, 3.39, i % 20 ? 3.9 : 1.4);
+            if (i % 20 === 0) obstacle(group, c, c, 2.84, 3.39, 1.4);
             continue;
         }
         const [left, right, back, front] = group.userData.footprint;
@@ -1807,6 +1907,9 @@ export function makeVienna(spaces, lang = 'de') {
             runTrams(railTime);
             animateCity(Math.min(dt, .09));
             turnWheel(Math.min(dt, .09));
+            swings.forEach((seat, i) => {
+                seat.rotation.x = .197 * Math.sin(railTime * pi * (i ? .75 : .8125) + i * 1.7);
+            });
         }
         pig.position.y = hop * .32;
         material.emissiveIntensity = hit * .64;

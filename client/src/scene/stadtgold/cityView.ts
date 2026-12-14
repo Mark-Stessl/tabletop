@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from 'react';
-import { DECK_SPOTS, INNER_HALF } from './geometry';
+import { DECK_SPOTS, INNER_HALF, SPACE_W } from './geometry';
 
 // which city the table shows: the host's choice, set from the room's snapshot
 const observers = new Set<() => void>();
@@ -25,13 +25,24 @@ export const LOT_DEPTH = 3.52;
 // keep all nine facades on their respective side, including the two ends.
 export const INSET = INNER_HALF - 0.025;
 export const CORE_EDGE = 8.12;
-export const END_WIDTH = 1.86;
+
 export const CITY_SCALE = CORE_EDGE / INNER_HALF;
-export const CORNER_PAD = INSET - END_WIDTH / 2;
+// Keep the cards in the inner square and the two perpendicular shopfronts
+// in separate strips between that square and their respective colour bars.
+// Match the printed boundary between spaces 1/2 and 8/9 exactly.
+export const SHOULDER = 3.5 * SPACE_W;
+export const END_WIDTH = INSET - SHOULDER - .9875;
+export const DECK_SCALE = .8;
+export const CORNER_PAD = SHOULDER + END_WIDTH / 2;
+export const END_STRIP = INSET - SHOULDER - END_WIDTH;
+export const END_CENTER = INSET - END_STRIP / 2;
+export const END_HOUSE = SHOULDER + END_WIDTH - .745;
+export const isEndLot = (index: number) => index % 10 === 1 || index % 10 === 9;
 const corner = CORNER_PAD;
+const sizes = { w: DECK_SPOTS.chance.w * DECK_SCALE, d: DECK_SPOTS.chance.d * DECK_SCALE };
 const viennaDecks = {
-  chance: { ...DECK_SPOTS.chance, x: corner, z: corner, yaw: 0 },
-  community: { ...DECK_SPOTS.community, x: -corner, z: -corner, yaw: Math.PI },
+  chance: { ...DECK_SPOTS.chance, ...sizes, x: corner, z: corner, yaw: 0 },
+  community: { ...DECK_SPOTS.community, ...sizes, x: -corner, z: -corner, yaw: Math.PI },
 };
 
 export function cityDecks(active: boolean) {
