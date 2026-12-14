@@ -843,10 +843,11 @@ export interface BoardPrintOptions {
   lang: SgLang;
   size?: number;
   goSalary?: number;
+  vienna?: boolean;
 }
 
 /** Paint the whole board into a canvas (size x size px). */
-export function paintBoard(canvas: HTMLCanvasElement, { board, lang, size = 2048, goSalary = 200 }: BoardPrintOptions) {
+export function paintBoard(canvas: HTMLCanvasElement, { board, lang, size = 2048, vienna = false, goSalary = 200 }: BoardPrintOptions) {
   canvas.width = size;
   canvas.height = size;
   const ctx = canvas.getContext('2d')!;
@@ -867,7 +868,16 @@ export function paintBoard(canvas: HTMLCanvasElement, { board, lang, size = 2048
 
   drawCentre(p, L);
   for (const s of board.spaces) {
-    if (s.index % 10 === 0) drawCorner(p, s, lang, L, goSalary);
+    if (vienna && s.index % 10 === 0 && s.kind !== 'jail') {
+      const r = spaceRect(s.index);
+      ctx.save();
+      ctx.translate(r.cx, r.cz);
+      ctx.rotate(-r.yaw);
+      ctx.fillStyle = '#17364a';
+      ctx.fillRect(-CORNER / 2, CORNER / 2 - 0.36, CORNER, 0.36);
+      p.text(s.name[lang].toUpperCase(), 0, CORNER / 2 - 0.18, 0.18, { color: '#fff3d4', maxWidth: CORNER - 0.12 });
+      ctx.restore();
+    } else if (s.index % 10 === 0) drawCorner(p, s, lang, L, goSalary);
     else drawSideSpace(p, s, lang, L);
   }
 
