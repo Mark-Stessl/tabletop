@@ -1,167 +1,58 @@
 # Patch notes
 
-- `v1.53.61` · 2026-12-14 · Stadtgold: **Fix** · „Zur Aktion“ kleiner und mittig
-
-
-- `v1.53.60` · 2026-12-14 · Stadtgold: **Fix** · Straßenkarte steht bündig über „Meine Straßen“, Startwurf-Liste mit Abstand, „Zur Aktion“ wieder rechts
-
-
-- `v1.53.59` · 2026-12-14 · Stadtgold: **Fix** · Avatar und Icon des dicken Eisbären mittig
-
-- `v1.53.58` · 2026-12-14 · Stadtgold: **Überarbeitung** · die Schlange ist größer
-
-- `v1.53.57` · 2026-12-14 · Stadtgold: **Neu** · Leertaste würfelt und beendet den Zug
-
-- `v1.53.56` · 2026-12-14 · Stadtgold: **Überarbeitung** · goldene Scrollleisten, „Zur Aktion“ mittig ohne Pfeil
-
-- `v1.53.55` · 2026-12-14 · Stadtgold: **Neu** · eigene Figur in der Spielerliste öffnet „Deine Hand“; sie klappt zurück in ihren Knopf
-
-- `v1.53.54` · 2026-12-14 · Stadtgold: **Überarbeitung** · Startwurf-Liste steht am Rand, die Würfelfläche bleibt frei
-
-- `v1.53.53` · 2026-12-14 · Stadtgold: **Überarbeitung** · Lobby mit zwei Reihen ab fünf Spielern, alle Figuren groß und ganz sichtbar
-
-
-- `v1.53.52` · 2026-12-14 · Alle: **Neu** · Avatar „Dicker Eisbär“ (noch gesperrt)
-
-- `v1.53.51` · 2026-12-14 · Stadtgold: **Fix** · Icon des dicken Eisbären ganz weiß
-
-- `v1.53.50` · 2026-12-14 · Stadtgold: **Überarbeitung** · Handel, Ansicht und Verlauf klappen weich nach unten auf
-
-- `v1.53.49` · 2026-12-14 · Stadtgold: **Fix** · Kamera bei Karten viel näher am Stapel
-
-- `v1.53.48` · 2026-12-14 · Stadtgold: **Überarbeitung** · Straße kaufen – Kaufen links, Nicht kaufen rechts, kleine Straßenkarte zum Ansehen
-
-
-- `v1.53.47` · 2026-12-14 · Stadtgold: **Fix** · Figuren stehen auf den Eckfeldern am Boden statt in der Luft
-
-- `v1.53.46` · 2026-12-14 · Stadtgold: **Überarbeitung** · Wiener Bahnhöfe neu gebaut (Handelskai, Hauptbahnhof)
-
-
-- `v1.53.45` · 2026-12-14 · Stadtgold: **Neu** · zweite Eisbär-Figur – der dicke Eisbär
-
-
-- `v1.53.44` · 2026-12-14 · Stadtgold: **Fix** · Start-Gehalt kommt erst, wenn die Figur dort ist; Feld-Karte überdeckt nichts mehr und bleibt im Rahmen; Kamera näher am Kartenstapel
-
-- `v1.53.43` · 2026-12-14 · Stadtgold: **Überarbeitung** · Straßen-Liste wird weich zum kleinen Knopf und zurück; Kauf-Knöpfe füllen das Zugfeld; nur noch die Wiener Karte
-
-
-- `v1.53.42` · 2026-12-14 · Stadtgold: **Neu** · Stadtgold spielt jetzt in Wien; die klassische Stadt bleibt in der Lobby wählbar
-
-
-- `v1.53.41` · 2026-12-14 · Alle: **Überarbeitung** · Profilseite mit Farbbogen und allem in einer Card; am Handy ragt die Figur oben heraus
-
-
-- `v1.53.40` · 2026-12-14 · Alle: **Neu** · Mit echten Mitspielern gibt es schon ab der ersten Minute Münzen
-
-- `v1.53.39` · 2026-12-14 · Alle: **Überarbeitung** · Meldungen auf der Startseite im Papier-Look
-
-- `v1.53.38` · 2026-12-14 · Farbblitz: **Fix** · Wer das Rufen vergessen hat, kann erst nach 2 Sekunden erwischt werden
-
-
-- `v1.53.37` · 2026-12-14 · Alle: **Überarbeitung** · Angemeldet steht dein Profilname auf der Einladung, ein Klick führt ins Profil
-
-
-- `v1.53.36` · 2026-12-14 · Alle: **Fix** · Die Übergänge zwischen Auswahl, Lobby und Profil ruckeln nicht mehr
-
-
-- `v1.53.35` · 2026-12-14 · Alle: **Überarbeitung** · Weicher Übergang von der Spieleauswahl in die Lobby und zurück; Sammlungs-Anzeige im Profil entfernt
-
-
-- `v1.53.34` · 2026-12-14 · Alle: **Überarbeitung** · Profilseite: ruhige Tab-Wechsel in gleicher Höhe, neue Sammlungs-Anzeige, dunkle Farben gut sichtbar
-
-
-- `v1.53.33` · 2026-12-14 · Alle: **Überarbeitung** · Profilseite: Eisbär und Rennhase mit Kontur, weiches Zahnrad-Menü, Spiele als Kategorie-Kacheln
-
-
-- `v1.53.32` · 2026-12-14 · Alle: **Überarbeitung** · Profilseite: neue Münze, passende Knöpfe, weicher Übergang und Farbwechsel, alle Stadtgold-Figuren und Orakel-Porträts als Avatare
-
-
-- `v1.53.31` · 2026-12-14 · Alle: **Überarbeitung** · Neue Profilseite als Inventar: 30 Avatare zu allen Spielen, viele Farben, gesperrte Sachen mit Vorschau, Abmelden und Löschen im Zahnrad
-
-
-- `v1.53.30` · 2026-12-14 · Farbblitz: **Fix** · Bei „Alles ablegen“ legen sich die Karten eine nach der anderen aufeinander, die Aktionskarte zuletzt obenauf
-
-
-- `v1.53.29` · 2026-12-14 · Farbblitz: **Fix** · Beim Tausch mit der Sieben bleiben deine Karten in der Hand, bis sie weitergegeben werden, auch wenn gerade jemand etwas ruft
-
-
-- `v1.53.28` · 2026-12-14 · Farbblitz: **Überarbeitung** · Beim Tausch fliegen die Karten direkt aus deiner Hand weiter, und danach kommen die neuen
-
-
-- `v1.53.27` · 2026-12-14 · Farbblitz: **Überarbeitung** · Der Hinweis zur gezogenen Karte steht jetzt im „Behalten“-Knopf und verdeckt nichts mehr
-
-
-- `v1.53.26` · 2026-12-14 · Farbblitz: **Überarbeitung** · Die Namensschilder sind etwas kleiner
-
-
-- `v1.53.25` · 2026-12-14 · Farbblitz: **Überarbeitung** · Die Kartenzahl steht ohne Kästchen, dick und farbig am Namensschild
-
-
-- `v1.53.24` · 2026-12-14 · Farbblitz: **Überarbeitung** · Beim Tausch wandern alle Karten einzeln und flüssiger, und die Kartenzahl am Namensschild passt farblich zum Spiel
-
-
-- `v1.53.23` · 2026-12-14 · Farbblitz: **Fix** · Du siehst bei jedem wieder Name und Kartenanzahl, auch beim Spieler gegenüber
-
-
-- `v1.53.22` · 2026-12-14 · Farbblitz: **Fix** · Nach einem Kartentausch hältst du die neuen Karten erst, wenn sie bei dir angekommen sind
-
-- `v1.53.21` · 2026-12-14 · Farbblitz: **Überarbeitung** · Der Hinweis über „Behalten“ passt jetzt zum Spiel
-
-- `v1.53.20` · 2026-12-14 · Farbblitz: **Fix** · Wer mit einer Strafe ausscheidet, bekommt die Karten nicht mehr ausgeteilt, sondern legt seine Hand ab
-
-
-- `v1.53.19` · 2026-12-14 · Alle: **Überarbeitung** · Gewonnene Münzen stehen direkt im Siegerbildschirm
-
-- `v1.53.18` · 2026-12-14 · Hoppelstumpf: **Überarbeitung** · Die Karte fliegt zu dem, der sie gezogen hat, und die Hasenwahl liegt unten in der Mitte
-
-- `v1.53.17` · 2026-12-14 · Farbblitz: **Fix** · Wer raus ist, lässt keine Hände mehr auf dem Tisch
-
-- `v1.53.16` · 2026-12-14 · Farbblitz: **Überarbeitung** · „Behalten“ sitzt jetzt direkt über deinen Karten
-
-
-- `v1.53.15` · 2026-12-14 · Alle: **Neu** · Münzen für jedes Spiel, wenn du angemeldet bist
-
-
-- `v1.53.14` · 2026-12-14 · Stadtgold: **Fix** · Das Geld auf dem Tisch ändert sich erst, wenn die Figur angekommen ist
-
-
-- `v1.53.13` · 2026-12-14 · Alle: **Neu** · Profilseite mit Avatar, Lieblingsfarbe und eigenem Namen (nach der Anmeldung über „Profil“)
-
-
-- `v1.53.12` · 2026-12-14 · Alle: **Fix** · Niemand kann sich mehr als Gastgeber ausgeben, und leere Verbindungen blockieren keinen Raum mehr
-
-
-- `v1.53.11` · 2026-12-14 · Alle: **Neu** · Freiwillige Anmeldung mit Google und eigenem Spielernamen (erscheint, sobald sie freigeschaltet ist)
-
-
-- `v1.53.10` · 2026-12-14 · Pecunia: **Fix** · Im Regelbuch haben die untersten Aktionskarten wieder ihren dunklen Rand
-
-
-- `v1.53.9` · 2026-12-14 · Pecunia: **Überarbeitung** · Der Raumcode in der Lobby steht auf roten Steinen mit goldener Schrift
-
-
-- `v1.53.8` · 2026-12-14 · Hoppelstumpf: **Überarbeitung** · Es gibt nur noch den Cartoon-Baumstumpf, die realistische Variante ist raus
-
-
-- `v1.53.7` · 2026-12-14 · Mensch: **Fix** · Auf dem 6er-Brett dreht sich der Würfel nach dem Landen nicht mehr auf der Stelle weiter
-
-
-- `v1.53.6` · 2026-12-14 · Mensch: **Fix** · Der Würfel wird nach dem Liegenbleiben nicht mehr angestupst, und der Bot-Knopf sitzt am nächsten freien Platz
-
-
-- `v1.53.5` · 2026-12-14 · Alle: **Fix** · Der Würfel dreht sich nach dem Wurf nicht mehr von selbst auf eine andere Zahl
-
-
-- `v1.53.4` · 2026-12-14 · Hoppelstumpf: **Fix** · „Von oben“ und „Verlassen“ werden beim Drüberfahren nicht mehr rot, sondern leuchten wie der Ton-Knopf
-
-
-- `v1.53.3` · 2026-12-14 · Hoppelstumpf: **Fix** · Seerosenblätter klappen in der Mitte auf, der grüne Ring bleibt, und „Von oben“ leuchtet beim Drüberfahren wie der Ton-Knopf
-
-
-- `v1.53.2` · 2026-12-14 · Hoppelstumpf: **Fix** · Beim Bachlauf hüpfen die Hasen um die Mühle herum, und die Karte „Karotte dreht!“ ist aufgeräumter
-
-
-- `v1.53.1` · 2026-12-14 · Hoppelstumpf: **Fix** · Beim Bachlauf fehlte das Wasser, und die Karotte war viel zu dunkel
+## `v1.54.0` · 2026-12-14 · Alle: Willkommen in Wien – neue Stadt, Profil und Münzen
+
+### Stadtgold
+
+- **Neu** · Gespielt wird jetzt in Wien, mit neu gebauten Bahnhöfen
+- **Neu** · Zweite Eisbär-Figur: der dicke Eisbär
+- **Neu** · Die eigene Figur in der Spielerliste öffnet „Deine Hand“
+- **Neu** · Leertaste würfelt und beendet den Zug
+- **Überarbeitung** · Straße kaufen: Kaufen links, Nicht kaufen rechts, kleine Straßenkarte zum Ansehen
+- **Überarbeitung** · Ab fünf Spielern hat die Lobby zwei Reihen, alle Figuren sind groß und ganz sichtbar
+- **Überarbeitung** · „Meine Straßen“ wird weich zum kleinen Knopf, „Deine Hand“ klappt in ihren Knopf zurück
+- **Überarbeitung** · Handel, Ansicht und Verlauf klappen nach unten auf
+- **Überarbeitung** · Goldene Scrollleisten, größere Schlange
+- **Fix** · Die Straßenkarte steht bündig über „Meine Straßen“ und bleibt im Rahmen
+- **Fix** · Beim Startwurf bleibt die Würfelfläche frei
+- **Fix** · Start-Gehalt und Geld ändern sich erst, wenn die Figur angekommen ist
+- **Fix** · Figuren stehen auf den Eckfeldern am Boden
+- **Fix** · Die Kamera bleibt beim Kartenstapel nah dran
+- **Fix** · „Zur Aktion“ in der Hand ist kleiner und mittig
+
+### Profil, Münzen, Anmeldung
+
+- **Neu** · Freiwillige Anmeldung mit Google und eigenem Spielernamen
+- **Neu** · Münzen für jedes Spiel, mit echten Mitspielern schon ab der ersten Minute
+- **Neu** · Profilseite als Inventar: Avatare und Farben, gesperrte Sachen mit Vorschau
+- **Neu** · Avatar „Dicker Eisbär“ (noch gesperrt)
+- **Überarbeitung** · Angemeldet steht dein Profilname auf der Einladung, ein Klick führt ins Profil
+- **Überarbeitung** · Gewonnene Münzen stehen im Siegerbildschirm, Meldungen auf der Startseite im Papier-Look
+- **Überarbeitung** · Weiche Übergänge zwischen Spieleauswahl, Lobby und Profil
+- **Fix** · Niemand kann sich als Gastgeber ausgeben, leere Verbindungen blockieren keinen Raum
+- **Fix** · Der Würfel dreht sich nach dem Wurf nicht mehr auf eine andere Zahl
+
+### Farbblitz
+
+- **Überarbeitung** · Beim Tausch wandern die Karten einzeln und flüssig aus deiner Hand weiter
+- **Überarbeitung** · „Behalten“ sitzt über deinen Karten und zeigt dort auch den Hinweis
+- **Überarbeitung** · Kleinere Namensschilder mit farbiger Kartenzahl
+- **Fix** · Name und Kartenzahl sind bei allen sichtbar, neue Karten hältst du erst, wenn sie da sind
+- **Fix** · „Alles ablegen“ stapelt die Karten der Reihe nach, wer raus ist, lässt keine Hand liegen
+- **Fix** · Wer das Rufen vergisst, kann erst nach 2 Sekunden erwischt werden
+
+### Hoppelstumpf
+
+- **Überarbeitung** · Die Karte fliegt zu dem, der sie gezogen hat, die Hasenwahl liegt unten in der Mitte
+- **Überarbeitung** · Nur noch der Cartoon-Baumstumpf
+- **Fix** · Bachlauf: Wasser, hellere Karotte, Seerosenblätter und Hasen hüpfen um die Mühle
+- **Fix** · „Von oben“ und „Verlassen“ werden beim Drüberfahren nicht mehr rot
+
+### Mensch ärgere dich nicht und Pecunia
+
+- **Fix** · Der Würfel bleibt auf dem 6er-Brett ruhig liegen, der Bot-Knopf sitzt am nächsten freien Platz
+- **Überarbeitung** · Pecunia: Raumcode auf roten Steinen mit goldener Schrift
+- **Fix** · Pecunia: Im Regelbuch haben die untersten Aktionskarten wieder ihren dunklen Rand
 
 
 ## `v1.53.0` · 2026-12-14 · Hoppelstumpf: Zweite Karte: Bachlauf
