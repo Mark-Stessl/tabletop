@@ -1,5 +1,8 @@
 # Patch notes
 
+- `v1.53.3` · 2026-12-14 · Hoppelstumpf: **Fix** · Seerosenblätter klappen in der Mitte auf, der grüne Ring bleibt, und „Von oben“ leuchtet beim Drüberfahren wie der Ton-Knopf
+
+
 - `v1.53.2` · 2026-12-14 · Hoppelstumpf: **Fix** · Beim Bachlauf hüpfen die Hasen um die Mühle herum, und die Karte „Karotte dreht!“ ist aufgeräumter
 
 
