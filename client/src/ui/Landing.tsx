@@ -5,8 +5,8 @@ import { AnimatePresence, motion } from 'motion/react';
 import { COLORS, SG_COLORS, type GameId } from '@tabletop/shared';
 import type { ConnectionStatus } from '../net/transport';
 import { loadName, saveName, setUrlRoom } from '../net/session';
-import { saveProfileName } from '../net/account';
-import { AccountChip } from './AccountChip';
+import { saveProfileName, useAccount } from '../net/account';
+import { AccountChip, ProfileName } from './AccountChip';
 import { CodeInput } from './CodeInput';
 import { DeskLanding, useDeskLayout } from './desk/DeskLanding';
 import { COLOR_HEX, EASE_OUT, Spinner, XIcon } from './common';
@@ -122,34 +122,41 @@ export function Landing({
     if (inviteCode) join(inviteCode);
   }
 
+  /** signed in: the name comes from the profile */
+  const signedIn = useAccount().status === 'in';
+
   const nameField = (
     <div className="flex flex-col gap-[6px]">
       <div className="flex items-center justify-between gap-[8px]">
         <label htmlFor="landing-name" className="field__label text-[13px] font-[600] text-muted">Dein Name</label>
         <AccountChip onName={setName} />
       </div>
-      <input
-        id="landing-name"
-        ref={nameRef}
-        className="input"
-        data-invalid={nameError || undefined}
-        value={name}
-        maxLength={NAME_MAX}
-        placeholder="z. B. Oma Hilde"
-        autoComplete="nickname"
-        autoFocus={!!inviteCode || !name}
-        enterKeyHint="go"
-        onKeyDown={(e) => {
-          if (e.key === 'Enter' && !inviteCode && trimmed && !pending) {
-            e.preventDefault();
-            create();
-          }
-        }}
-        onChange={(e) => {
-          setName(e.target.value);
-          if (nameError) setNameError(false);
-        }}
-      />
+      {signedIn ? (
+        <ProfileName id="landing-name" className="input" />
+      ) : (
+        <input
+          id="landing-name"
+          ref={nameRef}
+          className="input"
+          data-invalid={nameError || undefined}
+          value={name}
+          maxLength={NAME_MAX}
+          placeholder="z. B. Oma Hilde"
+          autoComplete="nickname"
+          autoFocus={!!inviteCode || !name}
+          enterKeyHint="go"
+          onKeyDown={(e) => {
+            if (e.key === 'Enter' && !inviteCode && trimmed && !pending) {
+              e.preventDefault();
+              create();
+            }
+          }}
+          onChange={(e) => {
+            setName(e.target.value);
+            if (nameError) setNameError(false);
+          }}
+        />
+      )}
       {wantRoom && !nameError && trimmed && !inviteCode && <span className="text-[13px] [color:var(--muted,_#9fb3a8)]">Enter drücken – dann erstellen wir den Raum und du setzt dich dazu.</span>}
       <AnimatePresence initial={false}>
         {nameError && (
