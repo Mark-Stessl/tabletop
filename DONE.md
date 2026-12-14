@@ -47,9 +47,12 @@ which mistakes happened, why, and how they were fixed. Open work stays in GOALS.
 - Checked by Mark on the deployed site (2026-12-08): the blind first round, the dealer's bid minimum and the candle lobby work.
 - New Z and Narr art (2026-12-09), no coloured rim over it; the trump mark on hand cards is a gold tab at the top. Checked on the deployed site: illustrated cards in the hand, in the trick, the trump card on the deck and the rules row all show the new art.
 - Accounts: optional Google sign-in with a profile name, sign-out and account deletion, row level security (supabase/accounts.sql); switched on and working on the deployed site
+- Account safety: tried the usual attacks on the live site (strangers reading or changing data, other sign-up ways, forged tokens, redirects elsewhere); all refused. Sign-in codes work once, "Abmelden" ends the session everywhere; no passwords, so nothing to reset
+- Room safety: guests only accept the real host, and empty connections cannot block a room (client/src/net/attack.test.ts)
 
 ## What we learned
 
+- **Every new database table** needs row level security before it ships, and the browser is never trusted (supabase/accounts.sql shows how).
 - **Ask before big things.** Redesigns, new looks and new games go faster when the plan and a preview (Blender render or a sketch of the options) are agreed first.
 - **Animation decides the turn.** A turn may only start once everything before it has visibly finished (the bot's piece walked, the die landed, the rabbit hopped, the trick was swept). Bots wait for the same animation time (`animTime`, `busyUntil`), the HUD waits for its event queue.
 - **Blender to game:** glTF export carries no materials, so every mesh is named `<part>_<kind>` and the game picks the material from the kind. Vertex colours carry the colour and the baked shading.

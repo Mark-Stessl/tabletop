@@ -11,15 +11,6 @@ room with its own look, smooth enough to play every day. All games and looks are
 
 Finished work, what we learned and which mistakes we fixed: [DONE.md](DONE.md). When something here is done, move it there.
 
-## General
-
-- [ ] Phone performance: lighter models for phones (Blender preview first). Heaviest meshes: Hoppelstumpf `hp_tops` 133k triangles (stump tops), Stadtgold city mesh ~518k triangles; both are drawn again into the shadow map
-
-## Accounts
-
-- [ ] Everything stored for an account is safe: row level security on every table, nothing secret in the client, the database never trusts what the browser claims
-- [ ] Sign-in links and tokens work only once; a session ends for good on sign-out (and on password reset, should passwords ever be added)
-
 ## Skins, coins, shop, achievements (after accounts)
 
 - [ ] Skins for dice and for game characters
@@ -32,20 +23,17 @@ Finished work, what we learned and which mistakes we fixed: [DONE.md](DONE.md). 
 
 - [ ] No 3D rooms on phones: only the middle of the table (card pile and what is played) on a dark background, like the Uno video game; do this for most games
 - [ ] Fixed rules for responsive layouts, then go over every screen of every game
+- [ ] Games that still show 3D on a phone get lighter models and load fast (heaviest: Stadtgold city ~518k triangles and `board.glb` 2.2 MB, Hoppelstumpf `hp_tops` 133k triangles; Blender preview first)
 
 ## To do
 
-- [ ] Mensch ärgere dich nicht: play a game on the 6er board on the deployed site, desktop and phone (look, safe fields, player bar with six) (Mark)
-- [ ] Orakel: play a whole game on the deployed site, desktop and phone (Mark)
-- [ ] Check every game on a real phone (375–390 px: top bars, name plates, Stadtgold lobby, game picker first on the start page) and with 7–8 players (Mark, on the deployed site)
-
-## To fix
-
-- [ ] Download size of `board.glb` (2.2 MB, Draco) grew with the detail; keep an eye on load time on mobile
+- [ ] Mensch ärgere dich nicht: play a game on the 6er board on the deployed site (look, safe fields, player bar with six) (Mark)
+- [ ] Orakel: play a whole game on the deployed site (Mark)
+- [ ] Check the games with 7–8 players (Mark, on the deployed site)
 
 ## Ideas
 
-- [ ] Hoppelstumpf map "Bachlauf": play a game on the deployed site, desktop and phone (look, lily pads and whirls, start places) (Mark)
+- [ ] Hoppelstumpf map "Bachlauf": play a game on the deployed site (look, lily pads and whirls, start places) (Mark)
 - [ ] Hoppelstumpf map "Hängebrücken" (concept 5): Mark likes it too, kept for later
 
 ## New game ideas
