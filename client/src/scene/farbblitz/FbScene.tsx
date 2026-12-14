@@ -796,8 +796,8 @@ function Opponent({ p, k, n, current, shown, limit, mood }: { p: farbblitz.ViewP
           <span className="fb-plate__dot" />
           <span className="fb-plate__name">{p.name}</span>
           {!p.out && (
-            <span className="fb-plate__count" aria-label={`${count} Karten`}>
-              {count}
+            <span className="fb-plate__count" aria-label={`${Math.max(0, shown)} Karten`}>
+              {Math.max(0, shown)}
               {limit > 0 && <small className="opacity-60">/{limit}</small>}
             </span>
           )}
@@ -1488,7 +1488,6 @@ function Content({ game, events, eventsSeq, myId, playable, onPlay, onDraw, canD
   /** was it my turn after the last events (the "your turn" badge shows on the change) */
   const wasMine = useRef(false);
   /** my hand before the latest events (cards new after a swap wait until it lands) */
-  const prevHand = useRef<Set<number>>(new Set());
   const nowMs = () => clock.elapsedTime * 1000;
   const latest = useRef({ game, myId });
   latest.current = { game, myId };
@@ -1613,26 +1612,38 @@ function Content({ game, events, eventsSeq, myId, playable, onPlay, onDraw, canD
         if (b) showBadge(b, t, eventsSeq * 100 + ei);
         t += e.cards.length * farbblitz.FB_ANIM.discardGap + farbblitz.FB_ANIM.play * 0.5;
       } else if (e.type === 'swapped' || e.type === 'rotated') {
-        // bundles of cards fly from hand to hand
+        // every card changes seats, one after the other
         const pairs: [string, string][] =
           e.type === 'swapped' ? [[e.a, e.b], [e.b, e.a]] : e.players.map((id, k) => [id, e.players[(k + 1) % e.players.length]!] as [string, string]);
         const dur = farbblitz.FB_ANIM.swap * 0.8;
+        /** cards this player holds afterwards */
+        const held = (id: string) => game.players.find((p) => p.id === id)?.count ?? 0;
+        const bump = (id: string, by: number) => setLag((l) => ({ ...l, [id]: (l[id] ?? 0) + by }));
+        /** my new cards fly into their own slots and show only once they are there */
+        const land = new Map<number, number>();
+        let spread = 0;
         for (const [a, bId] of pairs) {
+          // what `a` hands over is what `bId` holds afterwards
+          const n = held(bId);
+          const gap = Math.min(70, farbblitz.FB_ANIM.swapSpread / Math.max(1, n - 1));
+          spread = Math.max(spread, (n - 1) * gap);
           const from = seatPose(a);
           const to = seatPose(bId);
-          for (let k = 0; k < 3; k++) add.push({ card: null, from: from.pos.clone(), fromQ: from.quat.clone(), to: to.pos.clone(), toQ: to.quat.clone(), start: t + k * 90, dur });
+          // until its cards leave, a hand still shows what it is about to give away
+          if (a !== myId) bump(a, held(a) - n);
+          for (let k = 0; k < n; k++) {
+            const start = t + k * gap;
+            const card = bId === myId ? (game.hand[k] ?? null) : null;
+            add.push({ card, from: from.pos.clone(), fromQ: from.quat.clone(), to: to.pos.clone(), toQ: to.quat.clone(), target: card ? liveSlot(card.id) : undefined, start, dur });
+            if (card) land.set(card.id, start + dur);
+            if (a !== myId) later(start, () => bump(a, 1));
+            if (bId !== myId) later(start + dur, () => bump(bId, -1));
+            if (k % 3 === 0) play('deal', { delay: (start - nowMs()) / 1000, volume: 0.6 });
+          }
         }
-        // my new hand shows once it has arrived
-        const land = t + dur + 180;
-        // (worked out now: the state updater runs later, when prevHand is already the new hand)
-        const incoming = game.hand.filter((c) => !prevHand.current.has(c.id));
-        setArriving((m) => {
-          const next = new Map(m);
-          for (const c of incoming) next.set(c.id, land);
-          return next;
-        });
+        if (land.size) setArriving((m) => new Map([...m, ...land]));
         if (b) showBadge(b, t, eventsSeq * 100 + ei);
-        t += farbblitz.FB_ANIM.swap;
+        t += farbblitz.FB_ANIM.swap + spread;
       } else if (e.type === 'out') {
         // the hand slides under the draw pile
         const from = seatPose(e.player);
@@ -1738,7 +1749,6 @@ function Content({ game, events, eventsSeq, myId, playable, onPlay, onDraw, canD
         eventsSeq * 100 + 99,
       );
     wasMine.current = mineNow;
-    prevHand.current = new Set(game.hand.map((c) => c.id));
     queueEnd.current = t;
     if (add.length) setFlights((f) => [...f.filter((x) => nowMs() < x.start + x.dur), ...add]);
     // only when new events arrive

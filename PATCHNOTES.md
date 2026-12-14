@@ -1,5 +1,8 @@
 # Patch notes
 
+- `v1.53.24` · 2026-12-14 · Farbblitz: **Überarbeitung** · Beim Tausch wandern alle Karten einzeln und flüssiger, und die Kartenzahl am Namensschild passt farblich zum Spiel
+
+
 - `v1.53.23` · 2026-12-14 · Farbblitz: **Fix** · Du siehst bei jedem wieder Name und Kartenanzahl, auch beim Spieler gegenüber
 
 
