@@ -135,6 +135,7 @@ function Row({ seats, meId, hostId, preview, onCycle, canRemove, onRemove, onAdd
       <Canvas
         className="sg-stage__canvas"
         dpr={[1, 1.5]}
+        resize={{ scroll: false, debounce: 0 }}
         frameloop={onScreen ? 'always' : idle ? 'demand' : 'never'}
         orthographic
         camera={{ position: [0, 1.6, 12], near: 0.1, far: 60, zoom: 60 }}
