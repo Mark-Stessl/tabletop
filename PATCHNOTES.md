@@ -1,5 +1,8 @@
 # Patch notes
 
+- `v1.54.61` · 2026-12-15 · Stadtgold: 🔴 **Fix** · Das Baugeräusch ist so lang wie der Bau selbst (Haus, Hotel, Straße) und deutlich lauter
+
+
 - `v1.54.60` · 2026-12-15 · Stadtgold: 🔴 **Fix** · Wer nach dem Tab-Wechsel auf ein Kartenfeld wartet, zieht die Karte wieder selbst
 
 - `v1.54.59` · 2026-12-15 · Stadtgold: 🔴 **Fix** · Bei der Start-Würfelrunde kann man wieder rein- und rauszoomen

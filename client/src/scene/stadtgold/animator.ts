@@ -915,7 +915,9 @@ export class SgAnimator {
           break;
         case 'built':
           fx((t) => {
-            play('sgBuild', { delay: 0.1 });
+            // as long as the pop-in lasts (houses 0.38 s one after another, the hotel waits for the houses to leave)
+            const hotel = e.level >= 5;
+            play('sgBuild', { delay: hotel ? 0.25 : 0.05, length: (hotel ? 0.55 : 0.45) * this.speed });
             return t;
           });
           props((p) => (p.buildings[e.space] = e.level));

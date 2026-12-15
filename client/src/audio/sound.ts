@@ -714,10 +714,13 @@ function record(x: Parameters<Voice>[0], name: keyof typeof RECORDINGS, level: n
   const g = c.createGain();
   g.gain.value = level * x.v;
   let end = t + buffer.duration / rate;
-  if (length && length + 0.3 < end - t) {
-    g.gain.setValueAtTime(level * x.v, t + length - 0.1);
-    g.gain.linearRampToValueAtTime(0, t + length + 0.3);
-    end = t + length + 0.3;
+  if (length) {
+    // exactly as long as asked: a longer job repeats the recording, a shorter one is cut off softly
+    const tail = Math.min(0.25, length * 0.35);
+    src.loop = length > buffer.duration / rate;
+    g.gain.setValueAtTime(level * x.v, t + length - tail);
+    g.gain.linearRampToValueAtTime(0, t + length);
+    end = t + length;
   }
   src.connect(g).connect(bright!);
   active[x.group].push({ g, start: t, end });
@@ -730,7 +733,7 @@ function record(x: Parameters<Voice>[0], name: keyof typeof RECORDINGS, level: n
 const stepVoice: Voice = (x) => record(x, 'step', 0.14, 0.9 * rnd(0.98, 1.02));
 
 const VOICES: Record<SoundName, Voice> = {
-  sgBuild: (x) => record(x, 'build', 0.3, 1, x.opts.length),
+  sgBuild: (x) => record(x, 'build', 0.85, 1, x.opts.length),
   sgIntro: (x) => record(x, 'intro', 0.75),
   sgCoins: (x) => record(x, 'coins', 0.45),
   sgOffer: sample('offer'),
