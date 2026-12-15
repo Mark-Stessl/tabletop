@@ -755,23 +755,40 @@ function loadHouse(c: AudioContext) {
     .catch(() => {}); // no sound then, never a broken game
 }
 
-/** the recording, repeated until the building stands */
+/** where the four hammer blows start in house.wav (seconds); each rings for about one beat */
+const BLOWS = [0.1, 0.5, 0.875, 1.275];
+const BEAT = 0.39;
+
+/**
+ * As many blows as the building takes. Looping the whole recording could be heard; single blows in a
+ * shuffled order, each a touch higher or softer, never repeat audibly and have no seam.
+ */
 const houseVoice: Voice = (x) => {
   if (!house) return;
   const { c, t } = x;
-  const len = x.opts.length ?? house.duration;
-  const src = c.createBufferSource();
-  src.buffer = house;
-  src.loop = len > house.duration;
-  const g = c.createGain();
-  g.gain.setValueAtTime(0.32 * x.v, t);
-  g.gain.setValueAtTime(0.32 * x.v, t + len - 0.12);
-  g.gain.linearRampToValueAtTime(0, t + len);
-  src.connect(g).connect(bright!);
-  active[x.group].push({ g, start: t, end: t + len });
-  src.onended = cleanup([src, g]);
-  src.start(t);
-  src.stop(t + len);
+  const count = Math.max(2, Math.round((x.opts.length ?? house.duration) / BEAT));
+  const out = c.createGain();
+  out.gain.value = 0.3 * x.v;
+  out.connect(bright!);
+  let last = -1;
+  let at = t;
+  for (let i = 0; i < count; i++) {
+    let k = Math.floor(Math.random() * BLOWS.length);
+    if (k === last) k = (k + 1) % BLOWS.length;
+    last = k;
+    const src = c.createBufferSource();
+    src.buffer = house;
+    src.playbackRate.value = rnd(0.96, 1.04);
+    const g = c.createGain();
+    g.gain.setValueAtTime(rnd(0.8, 1), at);
+    g.gain.setValueAtTime(g.gain.value, at + 0.3);
+    g.gain.linearRampToValueAtTime(0, at + BEAT);
+    src.connect(g).connect(out);
+    src.onended = cleanup(i === count - 1 ? [src, g, out] : [src, g]);
+    src.start(at, BLOWS[k], BEAT);
+    at += BEAT * rnd(0.96, 1.04);
+  }
+  active[x.group].push({ g: out, start: t, end: at + 0.1 });
 };
 
 const VOICES: Record<SoundName, Voice> = {

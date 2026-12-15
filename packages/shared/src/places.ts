@@ -33,6 +33,18 @@ export function sgPlaces(g: SG.State, seats: Seat[], worth: (id: string) => numb
   });
 }
 
+/**
+ * For a player who is out while the match goes on: everybody still playing shares place 1, behind
+ * them the bankrupt (last out first), so the own place is already the final one. Null otherwise.
+ */
+export function sgOutPlaces(g: SG.State, seats: Seat[], me: string): Place[] | null {
+  if (g.phase === 'gameOver' || !g.players.find((p) => p.id === me)?.eliminated) return null;
+  return rank(g.players, seats, (id) => {
+    const p = g.players.find((x) => x.id === id)!;
+    return p.eliminated ? (p.outRank ?? 0) : 1000;
+  });
+}
+
 export function fbPlaces(g: FB.View, seats: Seat[]): Place[] | null {
   if (g.phase !== 'gameOver') return null;
   return rank(g.players, seats, (id) => -g.ranking.indexOf(id));

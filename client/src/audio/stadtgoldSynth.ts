@@ -289,15 +289,15 @@ const SPECS: Record<SgSound, Spec> = {
       shutGate(o, 0.32);
     },
   },
-  // a token set down on the wooden board
+  // a token set down on the wooden board: low and muffled, only just there
   step: {
     sec: 0.2,
-    wet: 0.08,
-    level: 0.4,
-    lp: 3800,
+    wet: 0.06,
+    level: 0.11,
+    lp: 1100,
     make: (o) => {
-      wood(o, 0, 250, 0.8);
-      thud(o, 0, 120, 0.5, 0.02);
+      mix(o, body([[210, 0.5, 0.03], [480, 0.12, 0.012]], 0.15), 0, 0.6);
+      thud(o, 0, 110, 0.7, 0.022);
     },
   },
   deal: {

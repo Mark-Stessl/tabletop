@@ -670,10 +670,10 @@
 
 .sg-dock {
   position: absolute;
-  top: calc(var(--safe-t) + 126px);
+  top: calc(var(--safe-t) + 82px);
   right: calc(var(--safe-r) + 16px);
   width: 370px;
-  max-height: calc(100dvh - var(--safe-t) - var(--safe-b) - 130px);
+  max-height: calc(100dvh - var(--safe-t) - var(--safe-b) - 86px);
   display: flex;
   flex-direction: column;
   background: var(--surface-strong);
@@ -6749,7 +6749,7 @@
 }
 /* the dock stops above the help card so they never overlap */
 .sg-game .sg-dock {
-  max-height: calc(100dvh - var(--safe-t, 0px) - var(--safe-b, 0px) - 130px - var(--sg-help-h, 0px));
+  max-height: calc(100dvh - var(--safe-t, 0px) - var(--safe-b, 0px) - 86px - var(--sg-help-h, 0px));
 }
 @media (hover: none) {
   .sg-cam-help {

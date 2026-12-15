@@ -861,26 +861,38 @@ export function SgGame({ room, sg, sgError, myId, isHost, hostTab, onAction, onL
       <div className="hud sg-hud absolute inset-0 pointer-events-none p-[calc(var(--safe-t)_+_16px)_calc(var(--safe-r)_+_16px)_calc(var(--safe-b)_+_16px)_calc(var(--safe-l)_+_16px)]">
         <PlayersPanel ctx={shownCtx} roomCode={room.code} onSelect={openAssets} onRules={() => (play('click'), setRules(true))} />
 
-        <div className={`hud__corner sg-corner ${game.phase === 'auction' ? '!z-[41]' : ''} absolute [top:calc(var(--safe-t)_+_16px)] [right:calc(var(--safe-r)_+_16px)] flex items-center gap-[8px] max-[640px]:[top:calc(var(--safe-t)_+_10px)] max-[640px]:[right:calc(var(--safe-r)_+_8px)]`}>
+        <div className={`sg-bar absolute ${game.phase === 'auction' ? 'z-[41]' : 'z-[6]'} [top:calc(var(--safe-t)_+_16px)] [right:calc(var(--safe-r)_+_16px)] flex items-center gap-[4px] p-[7px_10px] rounded-full [border:2px_solid_#e0ae3a] [color:#fff8ec] [background:linear-gradient(180deg,_#1c2b45,_#13203a)] [box-shadow:inset_0_0_0_3px_#13203a,_inset_0_0_0_4px_rgba(247,_217,_138,_0.28),_0_4px_0_#0b1426,_0_18px_36px_-18px_rgba(0,_0,_0,_0.85)] max-[640px]:[top:calc(var(--sg-top-h,_70px)_+_8px)] max-[640px]:[right:calc(var(--safe-r)_+_8px)] max-[640px]:p-[5px_6px] max-[640px]:gap-[1px]`}>
           {limitLeft !== null && (
             <span className="sg-limit glass inline-flex items-center gap-[6px] h-[34px] p-[0_10px] rounded-[10px] text-[13px] font-[600] [font-variant-numeric:tabular-nums] [color:var(--sg-sage)]" title="Restzeit des Spiels" aria-label={`Restzeit ${clock(limitLeft)}`}>
               <ClockIcon /> {clock(limitLeft)}
             </span>
           )}
-          {hostTab && <HostChip />}
-          <div className="inline-flex gap-[6px]" role="group" aria-label="Kamera">
+          {hostTab && (
+            <>
+              <span className="inline-flex pl-[2px]">
+                <HostChip compact />
+              </span>
+              <i className={BAR_LINE} aria-hidden />
+            </>
+          )}
+          <nav className="inline-flex gap-[2px]" aria-label="Bereiche">
+            <DockTab id="trade" dock={dock} onClick={() => toggleDock('trade')} label="Handel" icon={<SwapIcon />} badge={incoming} />
+            <DockTab id="view" dock={dock} onClick={() => toggleDock('view')} label="Ansicht" icon={<EyeIcon />} />
+            <DockTab id="history" dock={dock} onClick={() => toggleDock('history')} label="Verlauf" icon={<ListIcon />} />
+          </nav>
+          <i className={BAR_LINE} aria-hidden />
+          <div className="inline-flex gap-[2px]" role="group" aria-label="Kamera">
             <button
               type="button"
-              className="btn btn--sm sg-cam-btn"
+              className={BAR_ICON}
               aria-pressed={cam.view === 'free'}
+              aria-label={cam.view === 'free' ? 'Zur Figur (C)' : 'Freie Kamera (C)'}
               onClick={() => (play('click'), toggleFree())}
             >
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
                 <path d="M3 8a2 2 0 0 1 2-2h2l2-2h6l2 2h2a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />
                 <circle cx="12" cy="12.5" r="3.5" />
               </svg>
-              <span className="max-[700px]:hidden">{cam.view === 'free' ? 'Zur Figur' : 'Freie Kamera'}</span>
-              <kbd>C</kbd>
             </button>
             {/* the help button slides out of the camera button instead of popping up */}
             <AnimatePresence initial={false}>
@@ -895,7 +907,7 @@ export function SgGame({ room, sg, sgError, myId, isHost, hostTab, onAction, onL
                 >
                   <button
                     type="button"
-                    className="btn btn--sm sg-cam-btn sg-cam-info"
+                    className={BAR_ICON}
                     aria-pressed={freeHint}
                     onClick={() => (play('click'), hideFreeHint(freeHint))}
                     aria-label="Steuerung der freien Kamera ein- oder ausblenden"
@@ -906,14 +918,8 @@ export function SgGame({ room, sg, sgError, myId, isHost, hostTab, onAction, onL
               )}
             </AnimatePresence>
           </div>
-          <LeaveButton onLeave={onLeave} confirm={game.phase !== 'gameOver'} />
+          <LeaveButton onLeave={onLeave} confirm={game.phase !== 'gameOver'} compact />
         </div>
-
-        <nav className="sg-dock-tabs glass" aria-label="Bereiche">
-          <DockTab id="trade" dock={dock} onClick={() => toggleDock('trade')} label="Handel" icon={<SwapIcon />} badge={incoming} />
-          <DockTab id="view" dock={dock} onClick={() => toggleDock('view')} label="Ansicht" icon={<EyeIcon />} />
-          <DockTab id="history" dock={dock} onClick={() => toggleDock('history')} label="Verlauf" icon={<ListIcon />} />
-        </nav>
 
         <AnimatePresence>
           {dock && (
@@ -1107,7 +1113,10 @@ export function SgGame({ room, sg, sgError, myId, isHost, hostTab, onAction, onL
 }
 
 /** HUD panels the top-down view keeps the board clear of */
-const SAFE_PANELS = '.sg-players, .sg-corner, .sg-dock-tabs, .sg-dock, .sg-bottom, .sg-cam-help, .sg-rail[data-open], .sg-hand-btn';
+const BAR_LINE = 'w-[1px] h-[22px] mx-[6px] flex-none [background:rgba(247,_217,_138,_0.35)] max-[640px]:mx-[2px]';
+const BAR_ICON = 'inline-flex items-center justify-center w-[40px] h-[38px] p-0 border-0 rounded-full cursor-pointer bg-transparent text-[15px] font-[800] [color:#f7d98a] [transition:background-color_160ms_var(--ease-out),_transform_160ms_var(--ease-out)] hover:[background:rgba(247,_217,_138,_0.12)] active:[transform:scale(0.95)] aria-[pressed=true]:[color:#241a02] aria-[pressed=true]:[background:linear-gradient(180deg,_#f7d98a,_#e0ae3a)]';
+
+const SAFE_PANELS = '.sg-players, .sg-bar, .sg-dock, .sg-bottom, .sg-cam-help, .sg-rail[data-open], .sg-hand-btn';
 
 const DOCK_TITLE: Record<Dock, string> = { assets: 'Besitz & Finanzen', trade: 'Handel', history: 'Verlauf', view: 'Ansicht & Ton' };
 
