@@ -14,6 +14,7 @@
 // kept in localStorage (default: sound on). Nothing plays while the tab is hidden.
 
 import { useSyncExternalStore } from 'react';
+import { SG_RATE, renderSg, type SgSound } from './stadtgoldSynth';
 
 export type SoundName =
   | 'diceHit' // die bounces on the board (opts.strength = impact strength 0..1)
@@ -41,6 +42,17 @@ export type SoundName =
   | 'sgBid' // a new bid: a short wooden click
   | 'sgSold' // knocked down: gavel and a short brass fanfare
   | 'sgBankrupt' // somebody is out: sad brass
+  // computed in ./stadtgoldSynth.ts
+  | 'sgSaw' // a property is bought or a house goes up
+  | 'sgPay' // coins leave
+  | 'sgGet' // coins arrive (mine)
+  | 'sgHotel' // saw and fanfare
+  | 'sgRest' // the sausage stand
+  | 'sgStart' // over or onto Start: two horn calls
+  | 'sgCard' // a card that neither gives nor takes
+  | 'sgGood' // a card that gives
+  | 'sgBad' // a card that takes: wah wah
+  | 'sgDeal' // a trade is signed
   // ---- Farbblitz ----
   | 'riffle' // a half deck riffled back together (one shuffle pass, ~0.55 s)
   | 'deal' // one card flicked off the pile and landing in a hand ~0.6 s later
@@ -132,6 +144,7 @@ function applyLevels(ambientFade = 0.6) {
     master.gain.cancelScheduledValues(t);
     master.gain.setTargetAtTime(muted ? 0 : MASTER_GAIN * volumes.master, t, 0.02);
   }
+  bright?.gain.setTargetAtTime(muted ? 0 : MASTER_GAIN * volumes.master, t, 0.02);
   if (ambBus) {
     ambBus.gain.cancelScheduledValues(t);
     ambBus.gain.setTargetAtTime(ambienceOn ? AMBIENT_GAIN * volumes.ambient : 0, t, ambientFade);
@@ -183,6 +196,8 @@ export function useSoundMuted(): boolean {
 let ctx: AudioContext | null = null;
 let master: GainNode | null = null;
 let dry: AudioNode | null = null;
+/** like master, but past the warm roll-off: coins need their highs */
+let bright: GainNode | null = null;
 let roomIn: GainNode | null = null;
 let noise: AudioBuffer | null = null;
 
@@ -220,6 +235,9 @@ function build(c: AudioContext) {
   comp.release.value = 0.25;
   master.connect(lowCut).connect(tone).connect(comp).connect(c.destination);
   dry = master;
+  bright = c.createGain();
+  bright.gain.value = master.gain.value;
+  bright.connect(comp);
 
   // table-in-a-room: short, dark convolution tail, lowpassed again before the master
   const conv = c.createConvolver();
@@ -343,7 +361,7 @@ if (typeof window !== 'undefined') {
 // ---------------------------------------------------------------------------------------------
 // voice management: limits, rate limits, ducking
 
-type Group = 'dice' | 'hand' | 'tap' | 'hit' | 'air' | 'music' | 'ui' | 'money' | 'char' | 'cards';
+type Group = 'dice' | 'hand' | 'tap' | 'hit' | 'air' | 'music' | 'ui' | 'money' | 'char' | 'cards' | 'sg';
 
 /** max = concurrent voices, gap = minimum seconds between two starts (closer ones are dropped) */
 const GROUPS: Record<Group, { max: number; gap: number }> = {
@@ -357,6 +375,7 @@ const GROUPS: Record<Group, { max: number; gap: number }> = {
   money: { max: 2, gap: 0.06 },
   char: { max: 3, gap: 0.05 },
   cards: { max: 6, gap: 0.04 },
+  sg: { max: 3, gap: 0.04 },
 };
 
 const GROUP_OF: Record<SoundName, Group> = {
@@ -384,6 +403,16 @@ const GROUP_OF: Record<SoundName, Group> = {
   sgBid: 'ui',
   sgSold: 'music',
   sgBankrupt: 'music',
+  sgSaw: 'sg',
+  sgPay: 'sg',
+  sgGet: 'sg',
+  sgHotel: 'sg',
+  sgRest: 'sg',
+  sgStart: 'sg',
+  sgCard: 'sg',
+  sgGood: 'sg',
+  sgBad: 'sg',
+  sgDeal: 'sg',
   riffle: 'cards',
   deal: 'cards',
   heartbeat: 'hit',
@@ -421,6 +450,7 @@ const active: Record<Group, ActiveVoice[]> = {
   money: [],
   char: [],
   cards: [],
+  sg: [],
 };
 const lastStart: Partial<Record<Group, number>> = {};
 
@@ -681,30 +711,64 @@ function brass(o: Out, t: number, freq: number, dur: number, g: number) {
   }
 }
 
+const rendered: Partial<Record<SgSound, AudioBuffer>> = {};
+
+/** plays one of the computed Stadtgold effects (worked out on first use, then kept) */
+function sample(name: SgSound): Voice {
+  return (x) => {
+    const { c, t } = x;
+    let buffer = rendered[name];
+    if (!buffer) {
+      const data = renderSg(name);
+      buffer = c.createBuffer(1, data.length, SG_RATE);
+      buffer.copyToChannel(data, 0);
+      rendered[name] = buffer;
+    }
+    const src = c.createBufferSource();
+    src.buffer = buffer;
+    const g = c.createGain();
+    g.gain.value = 0.7 * x.v;
+    src.connect(g).connect(bright!);
+    active[x.group].push({ g, start: t, end: t + buffer.duration });
+    src.onended = cleanup([src, g]);
+    src.start(t);
+  };
+}
+
 const VOICES: Record<SoundName, Voice> = {
+  sgSaw: sample('saw'),
+  sgPay: sample('pay'),
+  sgGet: sample('get'),
+  sgHotel: sample('hotel'),
+  sgRest: sample('rest'),
+  sgStart: sample('start'),
+  sgCard: sample('card'),
+  sgGood: sample('good'),
+  sgBad: sample('bad'),
+  sgDeal: sample('deal'),
   sgGo(x) {
-    const o = out(x, 0.22 * x.v, 0.5, 0.8);
+    const o = out(x, 0.15 * x.v, 0.5, 0.8);
     [0, 0.2, 0.4, 0.6].forEach((d, i) => knock(o, x.t + d, (i % 2 ? 300 : 340) * x.p, 0.55));
   },
   sgAuction(x) {
-    const o = out(x, 0.3 * x.v, 0.8, 0.8);
+    const o = out(x, 0.2 * x.v, 0.8, 0.8);
     gavel(o, x.t, 1);
     gavel(o, x.t + 0.28, 1);
   },
   sgBid(x) {
-    const o = out(x, 0.2 * x.v, 0.3, 0.2);
+    const o = out(x, 0.13 * x.v, 0.3, 0.2);
     knock(o, x.t, 520 * x.p, 0.7);
   },
   sgSold(x) {
     const { t } = x;
-    const o = out(x, 0.28 * x.v, 0.8, 1.3);
+    const o = out(x, 0.19 * x.v, 0.8, 1.3);
     gavel(o, t, 1.3);
     [523, 784].forEach((f) => brass(o, t + 0.2, f, 0.18, 1));
     [659, 1047].forEach((f) => brass(o, t + 0.42, f, 0.7, 1));
   },
   sgBankrupt(x) {
     const { t } = x;
-    const o = out(x, 0.26 * x.v, 0.9, 2.5);
+    const o = out(x, 0.18 * x.v, 0.9, 2.5);
     [311, 294, 277].forEach((f, i) => brass(o, t + i * 0.34, f, 0.3, 1.2));
     brass(o, t + 1.02, 262, 1.1, 1.3);
     knock(o, t + 2.1, 110, 0.8);

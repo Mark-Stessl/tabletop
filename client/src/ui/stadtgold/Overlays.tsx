@@ -1,3 +1,4 @@
+import { play } from '../../audio/sound';
 import { CoinLine } from '../MatchCoins';
 import { FbConfetti } from '../farbblitz/FbConfetti';
 // Drawn-card overlay, turn history and the game-over ranking.
@@ -45,6 +46,16 @@ export function CardOverlay({
   const ms = Math.min(CARD_MAX_MS, Math.max(CARD_MIN_MS, 4000 + (c?.text[lang].length ?? 0) * 45));
   const [paused, setPaused] = useState(false);
   const left = useRef(ms);
+  // the card sounds like what it does to whoever drew it
+  useEffect(() => {
+    const e = c?.effect;
+    if (!e) return;
+    const good = e.kind === 'collect' || e.kind === 'collectEach' || e.kind === 'jailCard' || (e.kind === 'moveTo' && e.space === stadtgold.SPACE.GO);
+    const bad = e.kind === 'pay' || e.kind === 'payEach' || e.kind === 'repairs' || e.kind === 'goToJail';
+    play(good ? 'sgGood' : bad ? 'sgBad' : 'sgCard');
+    // once per card
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   useEffect(() => {
     if (paused) return;
     const start = Date.now();

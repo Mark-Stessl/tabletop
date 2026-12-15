@@ -822,14 +822,18 @@ export class SgAnimator {
     const props = (apply: (p: PropsView) => void) => steps.push({ kind: 'props', apply });
     const react = (player: string, reaction: ReactionKind) => steps.push({ kind: 'react', player, reaction });
     const fx = (run: (t: number) => number) => steps.push({ kind: 'fx', run });
-    const coins = (from: string, to: string, amount: number) =>
+    const coins = (from: string, to: string, amount: number, reason?: stadtgold.PayReason) =>
       fx((t) => {
         const ms = COIN_MS * this.speed;
         const n = Math.max(2, Math.min(9, Math.round(amount / 60)));
         this.coinFx.push({ from: this.partyPos(from), to: this.partyPos(to), start: t, ms, n });
         if (!this.view.has(to)) this.piggyIn = t + ms;
         if (!this.view.has(from)) this.piggyOut = t;
-        play('coins', { strength: Math.min(1, amount / 500) });
+        // buying, building and Start have their own sounds
+        if (reason !== 'purchase' && reason !== 'build' && reason !== 'go') {
+          if (to === this.localId) play('sgGet');
+          else play('sgPay', { volume: from === this.localId ? 1 : 0.6 });
+        }
         return t + ms * 0.4;
       });
     for (const e of events) {
@@ -851,7 +855,7 @@ export class SgAnimator {
           steps.push({ kind: 'move', player: e.player, from: e.from, to: e.to, reason: e.reason, passedGo: e.passedGo });
           break;
         case 'paid':
-          if (e.amount > 0) coins(e.from, e.to, e.amount);
+          if (e.amount > 0) coins(e.from, e.to, e.amount, e.reason);
           // only players have a view entry (not the bank / the pot); checked when the step starts
           if (e.amount > 0 && CHEER_REASONS.has(e.reason)) react(e.to, 'celebrate');
           if (e.amount > 0 && SIGH_REASONS.has(e.reason)) react(e.from, 'disappointed');
@@ -875,8 +879,7 @@ export class SgAnimator {
           // the sold sign drops in: a bright fanfare
           if (e.type === 'bought')
             fx((t) => {
-              play('build', { note: 1, delay: 0.3 });
-              play('coins', { strength: 1, delay: 0.35 });
+              play('sgSaw', { delay: 0.3 });
               return t;
             });
           break;
@@ -902,13 +905,12 @@ export class SgAnimator {
             const held = e.player !== this.localId;
             const ms = CARD_MS * (held ? 2.2 : 1) * this.speed;
             this.cardFx = { deck: e.deck, cardId: e.cardId, start: t, ms, held };
-            play('card');
             return t + ms;
           });
           break;
         case 'built':
           fx((t) => {
-            play('build', { note: e.level >= 5 ? 1 : 0, delay: 0.12 });
+            play(e.level >= 5 ? 'sgHotel' : 'sgSaw', { delay: 0.12 });
             return t;
           });
           props((p) => (p.buildings[e.space] = e.level));
