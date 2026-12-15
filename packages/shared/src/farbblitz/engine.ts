@@ -599,6 +599,8 @@ export interface ViewPlayer {
   done: boolean;
   /** 1 = finished first, 2 = second, ... (0 = still playing) */
   place: number;
+  /** Gnadenlos: 1 = the first to be out, 2 = the second, ... (0 = not out) */
+  outAt: number;
 }
 
 /** What one player may see. */
@@ -634,7 +636,7 @@ export function viewFor(s: State, viewerId: string | null): View {
     phase: s.phase,
     mode: modeOf(s),
     roulette: !!s.roulette,
-    players: s.players.map((p) => ({ id: p.id, name: p.name, color: p.color, count: p.hand.length, called: p.called, exposed: p.exposed, out: !!p.out, done: !!p.done, place: (s.finishOrder ?? []).indexOf(p.id) + 1 })),
+    players: s.players.map((p) => ({ id: p.id, name: p.name, color: p.color, count: p.hand.length, called: p.called, exposed: p.exposed, out: !!p.out, done: !!p.done, place: (s.finishOrder ?? []).indexOf(p.id) + 1, outAt: (s.outOrder ?? []).indexOf(p.id) + 1 })),
     hand: mine ? [...mine.hand] : [],
     top: s.discard.slice(-VIEW_TOP),
     discardCount: s.discard.length,
