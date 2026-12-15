@@ -1,5 +1,8 @@
 # Patch notes
 
+- `v1.54.64` · 2026-12-15 · Alle: 🔴 **Fix** · Nichts im Spiel lässt sich mehr blau markieren (nur Eingabefelder)
+
+
 - `v1.54.63` · 2026-12-15 · Stadtgold: 🔴 **Fix** · Obere Figurenreihe bleibt sichtbar, wenn die untere aufklappt
 
 
