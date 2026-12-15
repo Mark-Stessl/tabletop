@@ -1,5 +1,8 @@
 # Patch notes
 
+- `v1.54.63` · 2026-12-15 · Stadtgold: 🔴 **Fix** · Obere Figurenreihe bleibt sichtbar, wenn die untere aufklappt
+
+
 - `v1.54.62` · 2026-12-15 · Stadtgold: 🔴 **Fix** · Lobby öffnet ohne Ruckeln, die zweite Reihe (ab 5 Spielern) klappt weich auf, Baugeräusch wird beim Wiederholen überblendet
 
 
