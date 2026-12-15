@@ -1,5 +1,8 @@
 # Patch notes
 
+- `v1.54.74` · 2026-12-15 · Farbblitz: 🟢 **Neu** · Gnadenlos – wer rausfliegt, bekommt seine Münzen sofort und kann gehen
+
+
 - `v1.54.73` · 2026-12-15 · Farbblitz: 🔴 **Fix** · Rand der Karten in den Ecken wieder braun statt gold
 
 

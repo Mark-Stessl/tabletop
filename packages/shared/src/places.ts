@@ -60,12 +60,17 @@ export function menschOutPlaces(g: GameState, me: string): Place[] | null {
   });
 }
 
-/** Farbblitz: whoever played the last card is finished (1st, 2nd, ...), those still holding cards share the next place */
+/**
+ * Farbblitz: whoever played the last card is finished (1st, 2nd, ...), those still holding cards share the
+ * next place; in Gnadenlos a player with too many cards is out, behind everybody still in (the later out the better).
+ */
 export function fbOutPlaces(g: FB.View, seats: Seat[], me: string): Place[] | null {
-  if (g.phase === 'gameOver' || !g.players.find((p) => p.id === me)?.done) return null;
+  const mine = g.players.find((p) => p.id === me);
+  if (g.phase === 'gameOver' || !mine || !(mine.done || mine.out)) return null;
   return rank(g.players, seats, (id) => {
     const p = g.players.find((x) => x.id === id)!;
-    return p.done ? 2000 - p.place : 1000;
+    if (p.done) return 3000 - p.place;
+    return p.out ? p.outAt : 2000;
   });
 }
 
