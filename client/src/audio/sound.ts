@@ -703,10 +703,41 @@ function loadRecordings(c: AudioContext) {
       .catch(() => {});
 }
 
+/** a recording stretched over `length` seconds: copies of it overlap and cross-fade (each a touch different in pitch), so the repeat is not heard */
+function recordLong(x: Parameters<Voice>[0], buffer: AudioBuffer, level: number, length: number) {
+  const { c, t } = x;
+  const fade = Math.min(0.3, buffer.duration * 0.25);
+  const hop = buffer.duration - fade;
+  const n = Math.ceil((length - fade) / hop);
+  for (let i = 0; i < n; i++) {
+    const rate = i === 0 ? 1 : 0.96 + ((i * 37) % 9) / 100;
+    const len = buffer.duration / rate;
+    const s = t + i * hop;
+    const e = Math.min(s + len, t + length);
+    const src = c.createBufferSource();
+    src.buffer = buffer;
+    src.playbackRate.value = rate;
+    const g = c.createGain();
+    const v = level * x.v;
+    const last = e >= t + length - 1e-3;
+    g.gain.setValueAtTime(i === 0 ? v : 0, s);
+    if (i > 0) g.gain.linearRampToValueAtTime(v, s + fade);
+    const out = last ? Math.min(0.25, length * 0.35) : fade;
+    g.gain.setValueAtTime(v, Math.max(s + (i > 0 ? fade : 0), e - out));
+    g.gain.linearRampToValueAtTime(0, e);
+    src.connect(g).connect(bright!);
+    active[x.group].push({ g, start: s, end: e });
+    src.onended = cleanup([src, g]);
+    src.start(s);
+    src.stop(e);
+  }
+}
+
 /** plays a recording at the given loudness; `length` fades it out after that many seconds */
 function record(x: Parameters<Voice>[0], name: keyof typeof RECORDINGS, level: number, rate = 1, length?: number) {
   const buffer = recorded[name];
   if (!buffer) return;
+  if (length && length > buffer.duration / rate + 0.05) return recordLong(x, buffer, level, length);
   const { c, t } = x;
   const src = c.createBufferSource();
   src.buffer = buffer;
@@ -717,7 +748,6 @@ function record(x: Parameters<Voice>[0], name: keyof typeof RECORDINGS, level: n
   if (length) {
     // exactly as long as asked: a longer job repeats the recording, a shorter one is cut off softly
     const tail = Math.min(0.25, length * 0.35);
-    src.loop = length > buffer.duration / rate;
     g.gain.setValueAtTime(level * x.v, t + length - tail);
     g.gain.linearRampToValueAtTime(0, t + length);
     end = t + length;

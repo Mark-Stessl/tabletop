@@ -13,7 +13,13 @@ import { play } from '../../audio/sound';
 import { CheckIcon, copyText, DoorIcon, EASE_IN_OUT, EASE_OUT, HostChip, LinkIcon } from '../common';
 import { SettingsForm } from './SettingsForm';
 
-const CharacterStage = lazy(() => import('./CharacterStage'));
+const loadStage = () => import('./CharacterStage');
+const CharacterStage = lazy(loadStage);
+
+/** the dark box that stands in until the stage is ready (same size, so nothing jumps) */
+const STAGE_FALLBACK = (
+  <div className="sg-stage relative w-[min(1080px,_100%)] h-[clamp(260px,_34vw,_380px)] m-[0_0_16px] rounded-[18px] overflow-hidden [background:linear-gradient(180deg,_#0a1124,_#16264a_60%,_#0c1530)] [box-shadow:0_18px_40px_-18px_rgba(0,_0,_0,_0.7),_inset_0_0_0_1px_rgba(255,_255,_255,_0.25)]" aria-hidden />
+);
 
 
 interface Props {
@@ -39,6 +45,14 @@ export function SgLobby({ room, seats, settings, playerId, isHost, hostTab, onPi
   const canStart = isHost && count >= SG_MIN_PLAYERS && missingToken.length === 0;
   const host = seats.find((s) => s.id === room.hostId);
   const [rulesOpen, setRulesOpen] = useState(false);
+  // the 3D stage is built once the hall has finished sliding in (its code is fetched meanwhile),
+  // so the opening animation is not fighting the scene for the processor
+  const [stageOn, setStageOn] = useState(false);
+  useEffect(() => {
+    loadStage();
+    const t = setTimeout(() => setStageOn(true), 700);
+    return () => clearTimeout(t);
+  }, []);
   // the panel clips while it grows, then lets the dropdown lists reach out of it
   const [rulesSettled, setRulesSettled] = useState(false);
 
@@ -125,6 +139,7 @@ export function SgLobby({ room, seats, settings, playerId, isHost, hostTab, onPi
         initial={{ opacity: 0, y: 12, scale: 0.98 }}
         animate={{ opacity: 1, y: 0, scale: 1 }}
         transition={{ duration: 0.35, ease: EASE_OUT }}
+        onAnimationComplete={() => setStageOn(true)}
       >
         {/* the town-hall gable with the game's name */}
         <header className="sgl__gable">
@@ -137,7 +152,8 @@ export function SgLobby({ room, seats, settings, playerId, isHost, hostTab, onPi
           <h1 className="sgl__title">Stadtgold</h1>
         </header>
 
-        <Suspense fallback={<div className="sg-stage relative w-[min(1080px,_100%)] h-[clamp(260px,_34vw,_380px)] m-[0_0_16px] rounded-[18px] overflow-hidden [background:linear-gradient(180deg,_#0a1124,_#16264a_60%,_#0c1530)] [box-shadow:0_18px_40px_-18px_rgba(0,_0,_0,_0.7),_inset_0_0_0_1px_rgba(255,_255,_255,_0.25)]" aria-hidden />}>
+        {stageOn ? (
+        <Suspense fallback={STAGE_FALLBACK}>
           <CharacterStage
             seats={seats}
             meId={playerId}
@@ -149,6 +165,9 @@ export function SgLobby({ room, seats, settings, playerId, isHost, hostTab, onPi
             onAddBot={isHost && onAddBot && count < SG_MAX_PLAYERS ? onAddBot : undefined}
           />
         </Suspense>
+        ) : (
+          STAGE_FALLBACK
+        )}
 
         <div className="flex flex-wrap items-center justify-between gap-[12px] mt-[16px] p-[10px_12px] rounded-[16px] [background:rgba(11,_20,_38,_0.55)] [box-shadow:inset_0_0_0_1px_rgba(247,_217,_138,_0.25)] max-[640px]:justify-center">
           <div className="flex items-center gap-[10px] flex-wrap">

@@ -1,5 +1,8 @@
 # Patch notes
 
+- `v1.54.62` · 2026-12-15 · Stadtgold: 🔴 **Fix** · Lobby öffnet ohne Ruckeln, die zweite Reihe (ab 5 Spielern) klappt weich auf, Baugeräusch wird beim Wiederholen überblendet
+
+
 - `v1.54.61` · 2026-12-15 · Stadtgold: 🔴 **Fix** · Das Baugeräusch ist so lang wie der Bau selbst (Haus, Hotel, Straße) und deutlich lauter
 
 
