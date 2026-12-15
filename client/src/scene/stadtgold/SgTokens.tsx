@@ -58,7 +58,6 @@ function Figure({ animator, info, active }: { animator: SgAnimator; info: TokenI
     return Math.max(0, VOICE_FAMILIES.indexOf((v ?? 'tap') as (typeof VOICE_FAMILIES)[number]));
   }, [info.token]);
   const lastStep = useRef(0);
-  const lastReact = useRef<string | null>(null);
 
   useFrame((st, rawDt) => {
     const m = animator.motions.get(info.id);
@@ -88,12 +87,6 @@ function Figure({ animator, info, active }: { animator: SgAnimator; info: TokenI
     // character sounds: a footstep each time the step phase wraps, a cue when a reaction starts
     if (m.moving && m.stepPhase < lastStep.current - 0.5) play('step', { note: voice, volume: 0.6 + 0.4 * Math.min(1, m.speedNorm) });
     lastStep.current = m.moving ? m.stepPhase : 0;
-    const rk = m.reaction?.kind ?? null;
-    if (rk && rk !== lastReact.current) {
-      if (rk === 'celebrate' || rk === 'excited' || rk === 'victory' || rk === 'jailOut') play('cheer');
-      else play('sigh');
-    }
-    lastReact.current = rk;
     const i = inst.current;
     if (i && g.visible) safeUpdate(i, dt, anim, markBroken);
 

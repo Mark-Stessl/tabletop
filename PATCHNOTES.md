@@ -1,5 +1,10 @@
 # Patch notes
 
+- `v1.54.30` · 2026-12-15 · Stadtgold: 🔴 **Fix** · Alle Spielgeräusche sind leiser und weicher
+
+- `v1.54.29` · 2026-12-15 · Stadtgold: 🟢 **Neu** · Neue Geräusche für Säge, Münzen, Hotel, Würstelstand, Start, Aktionskarten und Handel
+
+
 - `v1.54.28` · 2026-12-14 · Stadtgold: 🔴 **Fix** · „Meine Straßen“ überdeckt bei vielen Spielern die Spielerliste nicht mehr
 
 - `v1.54.27` · 2026-12-14 · Stadtgold: 🔴 **Fix** · Versteigerung mit bis zu 8 Bietern: kompaktere Kellen, alles bleibt im Bild

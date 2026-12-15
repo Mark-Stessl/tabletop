@@ -468,6 +468,7 @@ export function SgGame({ room, sg, sgError, myId, isHost, hostTab, onAction, onL
                 if (i < 0) return;
                 goWaiting.current.splice(i, 1);
                 banners.push(b);
+                play('sgStart');
               };
               const entry = { player: ev.to, show };
               goWaiting.current.push(entry);
@@ -496,7 +497,6 @@ export function SgGame({ room, sg, sgError, myId, isHost, hostTab, onAction, onL
           const b: Banner = { kind: 'bought', title: 'Gekauft', line: `${name(ev.player)} · ${sp(ev.space)}`, amount: ev.price, dir: 'out', ...who(ev.player) };
           defer(() => {
             banners.push(b);
-            if (ev.player === myId) play('finish');
           });
           break;
         }
@@ -535,7 +535,10 @@ export function SgGame({ room, sg, sgError, myId, isHost, hostTab, onAction, onL
             dir: gain ? 'in' : 'out',
             ...who(ev.player),
           };
-          defer(() => banners.push(b));
+          defer(() => {
+            banners.push(b);
+            play('sgRest');
+          });
           break;
         }
         case 'potCollected':
@@ -555,6 +558,7 @@ export function SgGame({ room, sg, sgError, myId, isHost, hostTab, onAction, onL
           if (ev.trade.to === myId) play('yourTurn');
           break;
         case 'tradeAccepted':
+          play('sgDeal');
           if (ev.trade.from === myId) toast.success(`${playerName(game, seats, ev.trade.to)} nimmt dein Angebot an`);
           break;
         case 'tradeDeclined':
