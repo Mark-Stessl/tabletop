@@ -1,5 +1,8 @@
 # Patch notes
 
+- `v1.54.37` · 2026-12-15 · Stadtgold: 🔴 **Fix** · Die Versteigerung füllt jetzt den ganzen Bildschirm
+
+
 - `v1.54.36` · 2026-12-15 · Stadtgold: 🔴 **Fix** · Straßenkarte ohne doppelte Miete, die Hand schließt mit runden Ecken
 
 - `v1.54.35` · 2026-12-15 · Stadtgold: 🔴 **Fix** · Geld aus Aktionskarten zählt erst, wenn die Münzen angekommen sind
