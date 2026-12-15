@@ -268,7 +268,7 @@ export function FbGame({ room, fb, error, myId, isHost, hostTab, onAction, onAga
       <div className="fb-hud__top absolute [top:calc(var(--safe-t)_+_12px)] [left:calc(var(--safe-l)_+_12px)] [right:calc(var(--safe-r)_+_12px)] flex justify-between items-start pointer-events-none z-[40]">
         {/* one card for everything on the left: code, rules and who holds how many cards */}
         <section
-          className={`pointer-events-auto w-[228px] p-[9px] rounded-[18px] [border:2px_solid_var(--bar-edge)] [background:var(--bar-bg)] [box-shadow:inset_0_0_0_3px_var(--bar-deep),0_4px_0_var(--bar-drop),0_18px_36px_-18px_rgba(0,0,0,0.85)] [color:#fff8ec] max-[640px]:w-[164px] max-[640px]:p-[6px] ${harsh ? BAR_THEME.gnadenlos : BAR_THEME.farbblitz}`}
+          className={`pointer-events-auto w-[228px] p-[9px] rounded-[18px] [border:2px_solid_var(--bar-line,var(--bar-edge))] [background:var(--bar-bg)] [box-shadow:inset_0_0_0_3px_var(--bar-deep),0_4px_0_var(--bar-drop),0_18px_36px_-18px_rgba(0,0,0,0.85)] [color:#fff8ec] max-[640px]:w-[164px] max-[640px]:p-[6px] ${harsh ? BAR_THEME.gnadenlos : BAR_THEME.farbblitz}`}
           aria-label="Spieler"
         >
           <header className="relative z-[2] flex items-center justify-between gap-[6px] pb-[7px] [border-bottom:1px_solid_color-mix(in_srgb,var(--bar-edge)_35%,transparent)]">

@@ -10,7 +10,7 @@ export const BAR_THEME = {
   // the cream board-game card with its walnut frame (.game .hud__players)
   mensch: '!rounded-[20px] ![border:3px_solid_#8a5a32] [--bar-bg:radial-gradient(circle,rgba(120,80,40,0.12)_1.4px,transparent_1.8px)_0_0/20px_20px,linear-gradient(160deg,#f8ecd0,#ecd9b2)] ![box-shadow:inset_0_0_0_1px_rgba(255,235,200,0.5),0_4px_0_#5e3b1e,0_18px_36px_-18px_rgba(0,0,0,0.8)] [--bar-edge:#8a5a32] [--bar-ink:#3a2614] [--bar-on:#fff3d6]',
   // the green felt card with its gold rim (the panel on the left)
-  farbblitz: '!rounded-[18px] [--bar-bg:radial-gradient(120%_140%_at_50%_0%,#1f6a47,#0e3624_80%)] [--bar-deep:#0e3624] [--bar-drop:#3a2415] [--bar-edge:#ffd23a] [--bar-ink:#fff3c4]',
+  farbblitz: '!rounded-[18px] [--bar-bg:radial-gradient(120%_140%_at_50%_0%,#1f6a47,#0e3624_80%)] [--bar-deep:#0e3624] [--bar-drop:#3a2415] [--bar-edge:#ffd23a] [--bar-line:#5a3a22] [--bar-ink:#fff3c4]',
   gnadenlos: '!rounded-[18px] [--bar-bg:radial-gradient(120%_140%_at_50%_0%,#4a1712,#170606_80%)] [--bar-deep:#170606] [--bar-drop:#000] [--bar-edge:#f5c518] [--bar-ink:#ffd9a0]',
   // the stump slice in its bark (.hp-board)
   hoppel: '!rounded-[24px] !p-[2px_4px] ![border:4px_solid_transparent] ![background:var(--hp-rings)_padding-box,var(--hp-barkface)_border-box] ![box-shadow:var(--hp-sapwood),0_5px_0_#3f1d0a,0_22px_36px_-18px_rgba(20,10,0,0.75)] [--bar-edge:#9a4f24] [--bar-ink:#4a2611] [--bar-on:#fff6e4]',
@@ -28,7 +28,7 @@ export const BAR_ICON =
 export function CornerBar({ className = '', children }: { className?: string; children: ReactNode }) {
   return (
     <div
-      className={`pointer-events-auto flex items-center gap-[2px] p-[3px_5px] rounded-full [border:2px_solid_var(--bar-edge,#e0ae3a)] [color:#fff8ec] [background:var(--bar-bg,linear-gradient(180deg,#1c2b45,#13203a))] [box-shadow:inset_0_0_0_2px_var(--bar-deep,#13203a),inset_0_0_0_3px_color-mix(in_srgb,var(--bar-edge,#f7d98a)_30%,transparent),0_4px_0_var(--bar-drop,#0b1426),0_18px_36px_-18px_rgba(0,0,0,0.85)] max-[640px]:p-[2px_3px] max-[640px]:gap-0 ${className}`}
+      className={`pointer-events-auto flex items-center gap-[2px] p-[3px_5px] rounded-full [border:2px_solid_var(--bar-line,var(--bar-edge,#e0ae3a))] [color:#fff8ec] [background:var(--bar-bg,linear-gradient(180deg,#1c2b45,#13203a))] [box-shadow:inset_0_0_0_2px_var(--bar-deep,#13203a),inset_0_0_0_3px_color-mix(in_srgb,var(--bar-edge,#f7d98a)_30%,transparent),0_4px_0_var(--bar-drop,#0b1426),0_18px_36px_-18px_rgba(0,0,0,0.85)] max-[640px]:p-[2px_3px] max-[640px]:gap-0 ${className}`}
     >
       {children}
     </div>
