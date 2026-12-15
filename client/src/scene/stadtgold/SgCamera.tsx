@@ -6,7 +6,7 @@
 // the distance is clamped every frame against the attic shape (walls, roof slopes and beams, tall
 // furniture, pendant lamps; see ./room/bounds.ts). Named presets for stage 4: CAMERA_PRESETS.
 
-import { useEffect, useLayoutEffect, useMemo, useRef, type ComponentRef } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ComponentRef } from 'react';
 import * as THREE from 'three';
 import { useFrame, useThree } from '@react-three/fiber';
 import { OrbitControls } from '@react-three/drei';
@@ -400,6 +400,30 @@ export function SgCamera({
 
   const zoom = ZOOM[room ? 'room' : 'plain'][autoRotate ? 'orbit' : 'seat'];
   const freeView = interactive && view === 'free';
+  // leaving the free camera: it flies on from exactly where it is (position and the way it looks) to the
+  // pose of the next view, with the orbit controls switched off until it has landed, so their angle and
+  // distance limits cannot snap it anywhere on the way
+  interface FreeExit {
+    go: boolean;
+    wait: number;
+    p0: THREE.Vector3;
+    q0: THREE.Quaternion;
+    p1: THREE.Vector3;
+    q1: THREE.Quaternion;
+    tFrom: THREE.Vector3;
+    tTo: THREE.Vector3;
+    t: number;
+    secs: number;
+    arc: number;
+  }
+  const exit = useRef<FreeExit | null>(null);
+  const wasFree = useRef(false);
+  const [, bump] = useState(0);
+  if (freeView) exit.current = null;
+  else if (wasFree.current && !exit.current) {
+    exit.current = { go: false, wait: 0, p0: new THREE.Vector3(), q0: new THREE.Quaternion(), p1: new THREE.Vector3(), q1: new THREE.Quaternion(), tFrom: new THREE.Vector3(), tTo: new THREE.Vector3(), t: 0, secs: 1.4, arc: 0 };
+  }
+  wasFree.current = freeView;
   const maxPolar = freeView ? FREE_MAX_POLAR : room ? ROOM_MAX_POLAR : MAX_POLAR;
   const minPolar = room ? ROOM_MIN_POLAR : MIN_POLAR;
 
@@ -416,7 +440,7 @@ export function SgCamera({
     const c = controls.current;
     // (also while the camera glides along with a walking figure, so any tilt happens softly on the way
     // in and not as a jolt once the figure has landed)
-    if (!room || !c || fly.current || freeView) return;
+    if (!room || !c || fly.current || freeView || exit.current) return;
     // character camera: fixed generous limits, so moving on to another figure (another player's turn,
     // their dice) never pushes the camera out or tilts it
     if (charView) {
@@ -545,15 +569,41 @@ export function SgCamera({
   };
   useEffect(() => {
     const c = controls.current;
-    if (!view || !c || view === 'free') return;
+    if (!view || !c || view === 'free') {
+      if (exit.current && !freeView) {
+        exit.current = null;
+        bump((n) => n + 1);
+      }
+      return;
+    }
+    const go = (position: THREE.Vector3, tgt: THREE.Vector3) => {
+      const ex = exit.current;
+      if (!ex || ex.go) return startFly(position, tgt);
+      ex.p0.copy(camera.position);
+      ex.q0.copy(camera.quaternion);
+      ex.p1.copy(position);
+      ex.tFrom.copy(c.target);
+      ex.tTo.copy(tgt);
+      const look = new THREE.Object3D();
+      look.position.copy(position);
+      look.lookAt(tgt);
+      ex.q1.copy(look.quaternion);
+      const far = ex.p0.distanceTo(position);
+      ex.secs = THREE.MathUtils.clamp(1.1 + far * 0.03 + ex.q0.angleTo(ex.q1) * 0.25, 1.3, 2.6);
+      // a gentle rise on the way, so the line from one pose to the other clears the roofs
+      ex.arc = Math.min(6, far * 0.18);
+      ex.t = 0;
+      ex.go = true;
+      fly.current = null;
+    };
     if (view === 'follow' || view === 'mine' || view === 'player') {
       const p = view === 'mine' ? minePos?.() : view === 'player' ? playerPos?.() : followPos?.();
       const tTo = p ? new THREE.Vector3(p.x, TARGET_Y, p.z) : c.target.clone();
-      startFly(followPose(tTo, camera.position.clone().sub(c.target)), tTo);
+      go(followPose(tTo, camera.position.clone().sub(c.target)), tTo);
       return;
     }
     const pose = view === 'topDown' ? topDownPose() : cameraPresetPose(view, { azimuth, target, fitDist: dist, defaultPolar: Math.PI / 2 - elev, room });
-    startFly(pose.position, pose.target);
+    go(pose.position, pose.target);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [view, viewNonce]);
   // from straight above every pixel shows the detailed city (and its shadows): cap the resolution there
@@ -1000,6 +1050,38 @@ export function SgCamera({
     }
     // never inside a house or tower, whatever moved the camera there (orbit, zoom, free flight)
     if (intro.current) return;
+    // flight out of the free camera (see FreeExit): ease position and look direction to the next view
+    const ex = exit.current;
+    if (ex) {
+      if (!ex.go) {
+        // no flight was started for it (the view did not change): hand the controls back
+        if (++ex.wait > 3) {
+          exit.current = null;
+          bump((n) => n + 1);
+        }
+        return;
+      }
+      ex.t = Math.min(1, ex.t + Math.min(0.05, rawDt) / ex.secs);
+      const e = ex.t * ex.t * ex.t * (ex.t * (ex.t * 6 - 15) + 10);
+      camera.position.lerpVectors(ex.p0, ex.p1, e);
+      camera.position.y += Math.sin(Math.PI * e) * ex.arc;
+      camera.quaternion.slerpQuaternions(ex.q0, ex.q1, e);
+      c.target.lerpVectors(ex.tFrom, ex.tTo, e);
+      if (ex.t >= 1) {
+        // landed: the controls take over exactly here, their limits opened around this pose first
+        camera.position.copy(ex.p1);
+        c.target.copy(ex.tTo);
+        const o = new THREE.Spherical().setFromVector3(ex.p1.clone().sub(ex.tTo));
+        c.minDistance = Math.min(c.minDistance, o.radius);
+        c.maxDistance = Math.max(c.maxDistance, o.radius);
+        c.minPolarAngle = Math.min(c.minPolarAngle, o.phi);
+        c.maxPolarAngle = Math.max(c.maxPolarAngle, o.phi);
+        lastAngles.current.polar = NaN;
+        exit.current = null;
+        bump((n) => n + 1);
+      }
+      return;
+    }
     // my card is due (I landed on a card field): glide to the top-down view, where the deck and the
     // whole board are easy to click, stay there while the card is pulled and read, then glide back to
     // the view from before (the free camera too: it picks up where it was)
@@ -1118,7 +1200,7 @@ export function SgCamera({
     <OrbitControls
       ref={controls}
       makeDefault
-      enabled={!freeView}
+      enabled={!freeView && !exit.current}
       target={target}
       enablePan={false}
       screenSpacePanning={!freeView}
