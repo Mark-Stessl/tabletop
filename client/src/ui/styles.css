@@ -6708,11 +6708,13 @@
   z-index: 0;
 }
 
-/* free camera help: bottom-right corner, under the dock, never on a panel */
+/* free camera help: right edge, vertically centred; steps left of the dock while that is open */
 .sg-cam-help {
   position: absolute;
   right: calc(var(--safe-r, 0px) + 16px);
-  bottom: calc(var(--safe-b, 0px) + 16px);
+  top: 50%;
+  translate: 0 -50%;
+  transition: right 0.35s cubic-bezier(0.32, 0.72, 0, 1);
   z-index: 2;
   width: 236px;
   padding: 10px 12px 12px;
@@ -6723,7 +6725,10 @@
   font-size: 12.5px;
   line-height: 1.3;
   box-shadow: 0 14px 30px -16px rgb(0 0 0 / 0.8);
-  transform-origin: bottom right;
+  transform-origin: center right;
+}
+.sg-cam-help[data-dock] {
+  right: calc(var(--safe-r, 0px) + 16px + 370px + 12px);
 }
 .sg-cam-help__x svg {
   width: 12px;
@@ -6749,10 +6754,6 @@
   background: rgb(255 255 255 / 0.05);
   font: 700 11px/1.5 var(--font-mono, monospace);
   text-align: center;
-}
-/* the dock stops above the help card so they never overlap */
-.sg-game .sg-dock {
-  max-height: calc(100dvh - var(--safe-t, 0px) - var(--safe-b, 0px) - 86px - var(--sg-help-h, 0px));
 }
 @media (hover: none) {
   .sg-cam-help {

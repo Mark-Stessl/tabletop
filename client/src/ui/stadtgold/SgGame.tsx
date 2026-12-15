@@ -158,22 +158,13 @@ export function SgGame({ room, sg, sgError, myId, isHost, hostTab, onAction, onL
   const [hand, setHand] = useState(false);
   /** whose hand is shown (null = mine) */
   const [handWho, setHandWho] = useState<string | null>(null);
-  // the free-camera guide: hideable for people who know it (remembered)
-  const [freeHint, setFreeHint] = useState(() => {
-    try {
-      return localStorage.getItem('sg-free-hint') !== 'off';
-    } catch {
-      return true;
-    }
-  });
-  const hideFreeHint = (hide: boolean) => {
-    setFreeHint(!hide);
-    try {
-      localStorage.setItem('sg-free-hint', hide ? 'off' : 'on');
-    } catch {
-      /* private mode */
-    }
-  };
+  // the free-camera guide: appears by itself every time the free camera is switched on; the X (or "?") hides it for this flight
+  const [freeHint, setFreeHint] = useState(true);
+  const hideFreeHint = (hide: boolean) => setFreeHint(!hide);
+  const freeOn = cam.view === 'free';
+  useEffect(() => {
+    if (freeOn) setFreeHint(true);
+  }, [freeOn]);
   /** turn / doubles announcement; the dice stay locked until it has gone */
   const [announce, setAnnounce] = useState<{ kind: 'mine' | 'other' | 'doubles'; player: string; key: number } | null>(null);
   const gameRef = useRef(game);
@@ -812,7 +803,7 @@ export function SgGame({ room, sg, sgError, myId, isHost, hostTab, onAction, onL
         />
       </div>
 
-      {/* free camera: a calm, compact key card in the bottom-right corner (the dock ends above it) */}
+      {/* free camera: a calm, compact key card at the right edge, vertically centred (left of the dock while that is open) */}
       <AnimatePresence>
         {cam.view === 'free' &&
           freeHint && (
@@ -820,10 +811,11 @@ export function SgGame({ room, sg, sgError, myId, isHost, hostTab, onAction, onL
               key="help"
               ref={(el: HTMLElement | null) => rootRef.current?.style.setProperty('--sg-help-h', el ? `${el.offsetHeight}px` : '0px')}
               className="sg-cam-help"
+              data-dock={dock ? '' : undefined}
               aria-label="Freie Kamera steuern"
-              initial={{ opacity: 0, y: 16 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: 8, transition: { duration: 0.18, ease: EASE_OUT } }}
+              initial={{ opacity: 0, x: 24 }}
+              animate={{ opacity: 1, x: 0 }}
+              exit={{ opacity: 0, x: 12, transition: { duration: 0.18, ease: EASE_OUT } }}
               transition={{ duration: 0.5, delay: 0.2, ease: [0.32, 0.72, 0, 1] }}
             >
               <header className="flex items-center justify-between mb-[6px] [color:var(--gold-hi,_#f7d98a)] text-[11px] font-[700] [letter-spacing:0.08em] uppercase">
