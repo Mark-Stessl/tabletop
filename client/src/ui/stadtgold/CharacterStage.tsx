@@ -42,6 +42,14 @@ const FIG_H = 0.95;
 export default function CharacterStage(props: CharacterStageProps) {
   // two rows of four keep every figure large and on screen, also with eight players
   const rows = props.seats.length >= PER_ROW && SG_MAX_PLAYERS > PER_ROW ? 2 : 1;
+  // the second row's scene is built in the background a moment after the lobby has settled (collapsed,
+  // drawn once), so opening it only slides: creating a WebGL scene while it unfolds is what stuttered
+  const [warm, setWarm] = useState(false);
+  useEffect(() => {
+    const t = setTimeout(() => setWarm(true), 900);
+    return () => clearTimeout(t);
+  }, []);
+  const second = rows === 2;
   return (
     <div className="sg-stage relative w-[min(1080px,_100%)] m-[0_0_16px] rounded-[18px] overflow-hidden [background:linear-gradient(180deg,_#0a1124,_#16264a_60%,_#0c1530)] [box-shadow:0_18px_40px_-18px_rgba(0,_0,_0,_0.7),_inset_0_0_0_1px_rgba(255,_255,_255,_0.25)]" data-rows={rows}>
       <AnimatePresence initial={false}>
@@ -51,20 +59,26 @@ export default function CharacterStage(props: CharacterStageProps) {
         </motion.div>
       )}
       </AnimatePresence>
-      <Row {...props} seats={props.seats.slice(0, PER_ROW)} single={rows === 1} />
+      <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.45, ease: 'easeOut' }}>
+        <Row {...props} seats={props.seats.slice(0, PER_ROW)} single={rows === 1} />
+      </motion.div>
       {/* the second row unfolds instead of popping in */}
-      <AnimatePresence initial={false}>
-        {rows === 2 && (
-          <motion.div key="more" className="sg-stage__more overflow-hidden" initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }} transition={{ duration: 0.55, ease: [0.32, 0.72, 0, 1] }}>
-            <Row {...props} seats={props.seats.slice(PER_ROW)} single={false} />
-          </motion.div>
-        )}
-      </AnimatePresence>
+      {(warm || second) && (
+        <motion.div
+          className="sg-stage__more overflow-hidden"
+          inert={!second}
+          initial={false}
+          animate={second ? { height: 'auto', opacity: 1 } : { height: 0, opacity: 0 }}
+          transition={{ duration: 0.55, ease: [0.32, 0.72, 0, 1] }}
+        >
+          <Row {...props} seats={props.seats.slice(PER_ROW)} single={false} idle={!second} />
+        </motion.div>
+      )}
     </div>
   );
 }
 
-function Row({ seats, meId, hostId, preview, onCycle, canRemove, onRemove, onAddBot, single }: CharacterStageProps & { single: boolean }) {
+function Row({ seats, meId, hostId, preview, onCycle, canRemove, onRemove, onAddBot, single, idle = false }: CharacterStageProps & { single: boolean; idle?: boolean }) {
   const wrap = useRef<HTMLDivElement>(null);
   const [onScreen, setOnScreen] = useState(true);
   useEffect(() => {
@@ -121,7 +135,7 @@ function Row({ seats, meId, hostId, preview, onCycle, canRemove, onRemove, onAdd
       <Canvas
         className="sg-stage__canvas"
         dpr={[1, 1.5]}
-        frameloop={onScreen ? 'always' : 'never'}
+        frameloop={onScreen ? 'always' : idle ? 'demand' : 'never'}
         orthographic
         camera={{ position: [0, 1.6, 12], near: 0.1, far: 60, zoom: 60 }}
         gl={{ antialias: true, alpha: true, powerPreference: 'low-power' }}
