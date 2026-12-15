@@ -1,7 +1,7 @@
 // Stadtgold's effects, computed sample by sample: coins meeting coins, a soft horn, frying, an iron
-// gate, a whistle, a token on wood, a pen and a stamp. (Building is a recording: ./house.wav.) Picked by ear from a listening page; ./sound.ts plays them.
+// gate, a whistle, a token on wood, a pen and a stamp. (Building, footsteps, the start horn and the fanfare are recordings in ./stadtgold/.) Picked by ear from a listening page; ./sound.ts plays them.
 
-export type SgSound = 'pay' | 'get' | 'rest' | 'start' | 'card' | 'good' | 'bad' | 'deal' | 'offer' | 'jail' | 'step';
+export type SgSound = 'pay' | 'get' | 'rest' | 'card' | 'good' | 'bad' | 'deal' | 'offer' | 'jail';
 
 type Sig = Float32Array<ArrayBuffer>;
 type Curve = (t: number) => number;
@@ -232,17 +232,6 @@ const SPECS: Record<SgSound, Spec> = {
   pay: { sec: 0.8, wet: 0.07, level: 0.34, lp: 13000, make: (o) => coins(o, 0, [0, 0.07, 0.12, 0.2, 0.26, 0.35], 1) },
   get: { sec: 1.2, wet: 0.1, level: 0.32, lp: 10000, make: (o) => coins(o, 0, [0, 0.08, 0.15, 0.24, 0.31, 0.42, 0.5, 0.64], 1, 0.82, 0.7) },
   rest: { sec: 2, wet: 0.1, level: 0.2, lp: 6000, make: (o) => sizzle(o, 1.95, 1.45) },
-  start: {
-    sec: 1.6,
-    wet: 0.28,
-    level: 0.28,
-    lp: 6000,
-    make: (o) => {
-      brass(o, 0, 262, 0.16, 1, { open: 2.6 });
-      brass(o, 0.23, 349, 0.65, 1, { open: 2.6 });
-      brass(o, 0.23, 220, 0.65, 0.7, { open: 2 });
-    },
-  },
   card: { sec: 0.5, wet: 0.1, level: 0.28, lp: 7000, make: (o) => drawCard(o, 0) },
   good: {
     sec: 1.4,
@@ -287,17 +276,6 @@ const SPECS: Record<SgSound, Spec> = {
     make: (o) => {
       whoosh(o, 0, 0.32, 0.8);
       shutGate(o, 0.32);
-    },
-  },
-  // a token set down on the wooden board: low and muffled, only just there
-  step: {
-    sec: 0.2,
-    wet: 0.06,
-    level: 0.11,
-    lp: 1100,
-    make: (o) => {
-      mix(o, body([[210, 0.5, 0.03], [480, 0.12, 0.012]], 0.15), 0, 0.6);
-      thud(o, 0, 110, 0.7, 0.022);
     },
   },
   deal: {

@@ -15,7 +15,17 @@
 
 import { useSyncExternalStore } from 'react';
 import { SG_RATE, renderSg, type SgSound } from './stadtgoldSynth';
-import houseUrl from './house.wav?url';
+// recordings in ./stadtgold/ (sources in SOURCES.txt there)
+import buildUrl from './stadtgold/build.mp3?url';
+import coinsUrl from './stadtgold/coins.mp3?url';
+import introUrl from './stadtgold/intro.mp3?url';
+import startUrl from './stadtgold/start.mp3?url';
+import step1Url from './stadtgold/step1.mp3?url';
+import step2Url from './stadtgold/step2.mp3?url';
+import step3Url from './stadtgold/step3.mp3?url';
+import step4Url from './stadtgold/step4.mp3?url';
+import step5Url from './stadtgold/step5.mp3?url';
+import step6Url from './stadtgold/step6.mp3?url';
 
 export type SoundName =
   | 'diceHit' // die bounces on the board (opts.strength = impact strength 0..1)
@@ -44,7 +54,9 @@ export type SoundName =
   | 'sgSold' // knocked down: gavel and a short brass fanfare
   | 'sgBankrupt' // somebody is out: sad brass
   // computed in ./stadtgoldSynth.ts
-  | 'sgBuild' // something is being built (house.wav), for as long as opts.length says
+  | 'sgBuild' // something is being built (a handsaw), for as long as opts.length says
+  | 'sgIntro' // the match opens: a fanfare
+  | 'sgCoins' // what I bought is paid into the bank
   | 'sgOffer' // a trade offer for me: a whistle
   | 'sgJail' // into the Tower: the barred door slides shut
   | 'sgStep' // a figure walks
@@ -238,7 +250,7 @@ function build(c: AudioContext) {
   bright = c.createGain();
   bright.gain.value = master.gain.value;
   bright.connect(comp);
-  loadHouse(c);
+  loadRecordings(c);
 
   // table-in-a-room: short, dark convolution tail, lowpassed again before the master
   const conv = c.createConvolver();
@@ -345,6 +357,8 @@ const GROUP_OF: Record<SoundName, Group> = {
   sgSold: 'music',
   sgBankrupt: 'music',
   sgBuild: 'sg',
+  sgIntro: 'music',
+  sgCoins: 'sg',
   sgOffer: 'sg',
   sgJail: 'sg',
   sgStep: 'char',
@@ -671,8 +685,6 @@ function sample(name: SgSound): Voice {
     src.buffer = buffer;
     const g = c.createGain();
     g.gain.value = 0.7 * x.v;
-    // a footstep never sounds quite the same twice
-    if (name === 'step') src.playbackRate.value = x.p * rnd(0.92, 1.08);
     src.connect(g).connect(bright!);
     active[x.group].push({ g, start: t, end: t + buffer.duration });
     src.onended = cleanup([src, g]);
@@ -680,62 +692,71 @@ function sample(name: SgSound): Voice {
   };
 }
 
-/** the building recording, fetched once the audio context exists */
-let house: AudioBuffer | null = null;
-function loadHouse(c: AudioContext) {
-  fetch(houseUrl)
-    .then((r) => r.arrayBuffer())
-    .then((data) => c.decodeAudioData(data))
-    .then((b) => (house = b))
-    .catch(() => {}); // no sound then, never a broken game
+const RECORDINGS = {
+  build: buildUrl,
+  coins: coinsUrl,
+  intro: introUrl,
+  start: startUrl,
+  step1: step1Url,
+  step2: step2Url,
+  step3: step3Url,
+  step4: step4Url,
+  step5: step5Url,
+  step6: step6Url,
+};
+const recorded: Partial<Record<keyof typeof RECORDINGS, AudioBuffer>> = {};
+/** fetched once the audio context exists; a file that fails just stays silent */
+function loadRecordings(c: AudioContext) {
+  for (const [name, url] of Object.entries(RECORDINGS))
+    fetch(url)
+      .then((r) => r.arrayBuffer())
+      .then((data) => c.decodeAudioData(data))
+      .then((b) => (recorded[name as keyof typeof RECORDINGS] = b))
+      .catch(() => {});
 }
 
-/** where the four hammer blows start in house.wav (seconds); each rings for about one beat */
-const BLOWS = [0.1, 0.5, 0.875, 1.275];
-const BEAT = 0.39;
-
-/**
- * As many blows as the building takes. Looping the whole recording could be heard; single blows in a
- * shuffled order, each a touch higher or softer, never repeat audibly and have no seam.
- */
-const houseVoice: Voice = (x) => {
-  if (!house) return;
+/** plays a recording at the given loudness; `length` fades it out after that many seconds */
+function record(x: Parameters<Voice>[0], name: keyof typeof RECORDINGS, level: number, rate = 1, length?: number) {
+  const buffer = recorded[name];
+  if (!buffer) return;
   const { c, t } = x;
-  const count = Math.max(2, Math.round((x.opts.length ?? house.duration) / BEAT));
-  const out = c.createGain();
-  out.gain.value = 0.3 * x.v;
-  out.connect(bright!);
-  let last = -1;
-  let at = t;
-  for (let i = 0; i < count; i++) {
-    // any of the others, never the same blow twice in a row
-    const k = last < 0 ? Math.floor(Math.random() * BLOWS.length) : (last + 1 + Math.floor(Math.random() * (BLOWS.length - 1))) % BLOWS.length;
-    last = k;
-    const src = c.createBufferSource();
-    src.buffer = house;
-    src.playbackRate.value = rnd(0.96, 1.04);
-    const g = c.createGain();
-    const vol = rnd(0.8, 1);
-    g.gain.setValueAtTime(vol, at);
-    g.gain.setValueAtTime(vol, at + 0.3);
-    g.gain.linearRampToValueAtTime(0, at + BEAT);
-    src.connect(g).connect(out);
-    src.onended = cleanup(i === count - 1 ? [src, g, out] : [src, g]);
-    src.start(at, BLOWS[k], BEAT);
-    at += BEAT * rnd(0.96, 1.04);
+  const src = c.createBufferSource();
+  src.buffer = buffer;
+  src.playbackRate.value = rate;
+  const g = c.createGain();
+  g.gain.value = level * x.v;
+  let end = t + buffer.duration / rate;
+  if (length && length + 0.3 < end - t) {
+    g.gain.setValueAtTime(level * x.v, t + length - 0.1);
+    g.gain.linearRampToValueAtTime(0, t + length + 0.3);
+    end = t + length + 0.3;
   }
-  active[x.group].push({ g: out, start: t, end: at + 0.1 });
+  src.connect(g).connect(bright!);
+  active[x.group].push({ g, start: t, end });
+  src.onended = cleanup([src, g]);
+  src.start(t);
+  src.stop(end);
+}
+
+let lastStepFile = 0;
+/** one footfall: opts.note 1 = a heavy figure, 2 = a hopper landing; never the same file twice in a row */
+const stepVoice: Voice = (x) => {
+  lastStepFile = (lastStepFile + 1 + Math.floor(Math.random() * 5)) % 6;
+  const [rate, level] = x.opts.note === 1 ? [0.78, 0.26] : x.opts.note === 2 ? [0.9, 0.23] : [1, 0.2];
+  record(x, `step${lastStepFile + 1}` as keyof typeof RECORDINGS, level, rate * rnd(0.96, 1.04));
 };
 
 const VOICES: Record<SoundName, Voice> = {
-  sgBuild: houseVoice,
+  sgBuild: (x) => record(x, 'build', 0.55, 1, x.opts.length),
+  sgIntro: (x) => record(x, 'intro', 0.75),
+  sgCoins: (x) => record(x, 'coins', 0.45),
   sgOffer: sample('offer'),
   sgJail: sample('jail'),
-  sgStep: sample('step'),
+  sgStep: stepVoice,
   sgPay: sample('pay'),
   sgGet: sample('get'),
   sgRest: sample('rest'),
-  sgStart: sample('start'),
+  sgStart: (x) => record(x, 'start', 1.3),
   sgCard: sample('card'),
   sgGood: sample('good'),
   sgBad: sample('bad'),

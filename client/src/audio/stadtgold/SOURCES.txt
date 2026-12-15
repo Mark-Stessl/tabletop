@@ -1,0 +1,10 @@
+Stadtgold sounds: processed CC0 recordings from Freesound (https://creativecommons.org/publicdomain/zero/1.0/)
+https://creativecommons.org/publicdomain/zero/1.0/
+brass  https://freesound.org/people/Artiom_Constantinov/sounds/856540/
+plank  https://freesound.org/people/Kate_is_yellow/sounds/708202/
+fast  https://freesound.org/people/ekfink/sounds/235487/
+hand  https://freesound.org/people/ekfink/sounds/235486/
+basket  https://freesound.org/people/WavJunction.com/sounds/512684/
+shoe  https://freesound.org/people/RFCaldas/sounds/749710/
+tile  https://freesound.org/people/IENBA/sounds/834027/
+race  https://freesound.org/people/RDB/sounds/63753/

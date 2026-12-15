@@ -2,14 +2,22 @@
 
 import type { ReactNode } from 'react';
 
-/** colours per game, set as --bar-* variables (without one: Stadtgold's navy and gold) */
+/**
+ * Each game's bar wears the frame and surface of that game's player panel. The colours are --bar-*
+ * variables; frames that are built differently override border and shadow. Without a theme: Stadtgold.
+ */
 export const BAR_THEME = {
-  mensch: '[--bar-bg:linear-gradient(180deg,#6b4226,#432610)] [--bar-deep:#4a2b13] [--bar-drop:#2a1505] [--bar-edge:#d9a866] [--bar-ink:#ffe7b8]',
-  farbblitz: '[--bar-bg:linear-gradient(180deg,#1f6a47,#0e3624)] [--bar-deep:#0e3624] [--bar-drop:#3a2415] [--bar-edge:#ffd23a] [--bar-ink:#fff3c4]',
-  gnadenlos: '[--bar-bg:linear-gradient(180deg,#4a1712,#170606)] [--bar-deep:#170606] [--bar-drop:#000] [--bar-edge:#f5c518] [--bar-ink:#ffd9a0]',
-  hoppel: '[--bar-bg:linear-gradient(180deg,#8e4c24,#5a2c12)] [--bar-deep:#6e3517] [--bar-drop:#3f1d0a] [--bar-edge:#eab676] [--bar-ink:#fff1d6]',
-  orakel: '[--bar-bg:radial-gradient(130%_130%_at_50%_0%,#2c2364,#100c29_72%)] [--bar-deep:#100c29] [--bar-drop:#0c0a22] [--bar-edge:#e9c77b] [--bar-ink:#f6dc98]',
-  pecunia: '[--bar-bg:linear-gradient(170deg,#f6e2b8,#e6c38a)] [--bar-deep:#efd5a5] [--bar-drop:#5c1c10] [--bar-edge:#8c2a1b] [--bar-ink:#6e1d10] [--bar-on:#ffefc9]',
+  // the cream board-game card with its walnut frame (.game .hud__players)
+  mensch: '!rounded-[20px] ![border:5px_solid_#8a5a32] [--bar-bg:radial-gradient(circle,rgba(120,80,40,0.12)_1.4px,transparent_1.8px)_0_0/20px_20px,linear-gradient(160deg,#f8ecd0,#ecd9b2)] ![box-shadow:inset_0_0_0_1px_rgba(255,235,200,0.5),0_4px_0_#5e3b1e,0_18px_36px_-18px_rgba(0,0,0,0.8)] [--bar-edge:#8a5a32] [--bar-ink:#3a2614] [--bar-on:#fff3d6]',
+  // the green felt card with its gold rim (the panel on the left)
+  farbblitz: '!rounded-[18px] [--bar-bg:radial-gradient(120%_140%_at_50%_0%,#1f6a47,#0e3624_80%)] [--bar-deep:#0e3624] [--bar-drop:#3a2415] [--bar-edge:#ffd23a] [--bar-ink:#fff3c4]',
+  gnadenlos: '!rounded-[18px] [--bar-bg:radial-gradient(120%_140%_at_50%_0%,#4a1712,#170606_80%)] [--bar-deep:#170606] [--bar-drop:#000] [--bar-edge:#f5c518] [--bar-ink:#ffd9a0]',
+  // the stump slice in its bark (.hp-board)
+  hoppel: '!rounded-[24px] !p-[3px_6px] ![border:6px_solid_transparent] ![background:var(--hp-rings)_padding-box,var(--hp-barkface)_border-box] ![box-shadow:var(--hp-sapwood),0_5px_0_#3f1d0a,0_22px_36px_-18px_rgba(20,10,0,0.75)] [--bar-edge:#9a4f24] [--bar-ink:#4a2611] [--bar-on:#fff6e4]',
+  // the brass plate with the night sky (BRASS)
+  orakel: '!rounded-[18px] ![border:1px_solid_#e9c77b] ![background:radial-gradient(130%_130%_at_50%_0%,#2c2364,#100c29_72%)] ![box-shadow:inset_0_1px_0_rgba(255,255,255,0.14),0_0_0_3px_#0c0a22,0_0_0_4px_rgba(233,199,123,0.6),0_16px_30px_-14px_#000] [--bar-edge:#e9c77b] [--bar-ink:#f6dc98]',
+  // the plaster tablet with the red rim (PANEL in pecunia/marble)
+  pecunia: '!rounded-[12px] ![border:2px_solid_#8c2a1b] ![background:radial-gradient(130%_80%_at_20%_0%,rgba(255,244,214,0.75),transparent_60%),radial-gradient(90%_70%_at_100%_100%,rgba(160,80,30,0.18),transparent_70%),linear-gradient(170deg,#f6e2b8,#e6c38a)] ![box-shadow:0_0_0_3px_#f2be76,0_0_0_5px_#7a2015,0_18px_34px_-16px_rgba(30,6,2,0.85)] [--bar-edge:#8c2a1b] [--bar-ink:#6e1d10] [--bar-on:#ffefc9]',
 };
 
 export const BAR_LINE = 'w-[1px] h-[22px] mx-[6px] flex-none opacity-40 [background:var(--bar-edge,#f7d98a)] max-[640px]:mx-[2px]';

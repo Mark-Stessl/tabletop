@@ -68,7 +68,8 @@ export function ViewPanel({ view, player = null, players = [], myId = null, onVi
         type="button"
         role="switch"
         aria-checked={flip}
-        className="group flex items-center justify-between gap-[10px] rounded-[12px] p-[9px_12px] cursor-pointer text-left text-[13px] font-[700] [color:#fff8ec] [border:1px_solid_rgb(160_190_255_/_0.28)] [background:rgb(120_160_255_/_0.08)] [transition:background_160ms_var(--ease-out),_transform_160ms_var(--ease-out)] hover:[background:rgb(120_160_255_/_0.16)] active:[transform:scale(0.98)]"
+        // dressed like the camera buttons above; only the knob moves (a whole card dipping looked like a wobble)
+        className="group flex w-full items-center justify-between gap-[10px] min-h-[38px] p-[6px_12px] rounded-[10px] text-left text-[12.5px] font-[600] cursor-pointer [background:#13203a] [border:1px_solid_rgb(224_174_58_/_0.55)] [color:#f7d98a] [transition:background-color_160ms_var(--ease-out)] hover:[background:#22355a]"
         onClick={() => {
           play('click');
           localStorage.setItem(DRAG_FLIP_KEY, flip ? '0' : '1');
