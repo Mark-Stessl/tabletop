@@ -3,7 +3,7 @@
 // game over. Every action carries game.seq; while one is in flight the buttons are disabled.
 
 import { useTableUp } from '../../net/loading';
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import NumberFlow from '@number-flow/react';
 import { toast } from 'sonner';
@@ -81,6 +81,7 @@ export function SgGame({ room, sg, sgError, myId, isHost, hostTab, onAction, onL
 
   const [selected, setSelected] = useState<number | null>(null);
   const [dock, setDock] = useState<Dock | null>(null);
+  const { ref: dockEl } = useGlidingHeight(dock);
   // camera: the view, a nonce (pick the same view again = fly there again) and, for 'player', whose figure
   const [cam, setCam] = useState<{ view: CameraView; n: number; player: string | null }>({ view: 'follow', n: 0, player: null });
   const pickView = useCallback((view: CameraView, player: string | null = null) => setCam((c) => ({ view, n: c.n + 1, player })), []);
@@ -894,17 +895,13 @@ export function SgGame({ room, sg, sgError, myId, isHost, hostTab, onAction, onL
                 <circle cx="12" cy="12.5" r="3.5" />
               </svg>
             </button>
-            {/* the help button slides out of the camera button instead of popping up */}
-            <AnimatePresence initial={false}>
-              {cam.view === 'free' && (
-                <motion.span
-                  key="cam-info"
-                  className="inline-flex justify-end"
-                  initial={{ width: 0, opacity: 0, scale: 0.6 }}
-                  animate={{ width: 36, opacity: 1, scale: 1 }}
-                  exit={{ width: 0, opacity: 0, scale: 0.6, transition: { duration: 0.22, ease: EASE_OUT } }}
-                  transition={{ duration: 0.45, delay: 0.08, ease: [0.32, 0.72, 0, 1] }}
-                >
+            {/* the help button grows out of the camera button and shrinks back into it */}
+            <span
+              className={`grid [transition:grid-template-columns_0.45s_cubic-bezier(0.32,0.72,0,1)] ${cam.view === 'free' ? '[grid-template-columns:1fr]' : '[grid-template-columns:0fr]'}`}
+              inert={cam.view !== 'free'}
+            >
+              <span className="min-w-0 overflow-hidden">
+                <span className={`inline-flex [transition:opacity_0.35s_ease,transform_0.45s_cubic-bezier(0.32,0.72,0,1)] ${cam.view === 'free' ? '[transition-delay:0.08s]' : 'opacity-0 [transform:scale(0.4)_rotate(-90deg)]'}`}>
                   <button
                     type="button"
                     className={BAR_ICON}
@@ -914,9 +911,9 @@ export function SgGame({ room, sg, sgError, myId, isHost, hostTab, onAction, onL
                   >
                     ?
                   </button>
-                </motion.span>
-              )}
-            </AnimatePresence>
+                </span>
+              </span>
+            </span>
           </div>
           <LeaveButton onLeave={onLeave} confirm={game.phase !== 'gameOver'} compact />
         </div>
@@ -929,11 +926,12 @@ export function SgGame({ room, sg, sgError, myId, isHost, hostTab, onAction, onL
               className="sg-dock glass"
               aria-label={DOCK_TITLE[dock]}
               // unfolds downwards out of its tab and folds back into it
+              ref={dockEl}
               style={{ transformOrigin: `${{ trade: '30%', view: '62%', history: '92%', assets: '62%' }[dock]} top` }}
-              initial={{ opacity: 0, y: -10, scale: 0.96, clipPath: 'inset(0% 0% 100% 0% round 16px)' }}
-              animate={{ opacity: 1, y: 0, scale: 1, clipPath: 'inset(0% 0% 0% 0% round 16px)', transitionEnd: { clipPath: 'none' } }}
-              exit={{ opacity: 0, y: -8, scale: 0.97, clipPath: 'inset(0% 0% 100% 0% round 16px)', transition: { duration: 0.24, ease: EASE_OUT } }}
-              transition={{ duration: 0.38, ease: EASE_OUT }}
+              initial={{ opacity: 0, y: -14, scale: 0.95 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={{ opacity: 0, y: -10, scale: 0.96, transition: { duration: 0.24, ease: EASE_OUT } }}
+              transition={{ duration: 0.4, ease: [0.32, 0.72, 0, 1] }}
             >
               <header className="sg-dock__head flex items-center justify-between gap-[8px] p-[14px_14px_8px_18px]">
                 <h2 className="[font-family:var(--font-display)] text-[19px] font-[600] [line-height:1.2] m-[0]">{DOCK_TITLE[dock]}</h2>
@@ -941,15 +939,19 @@ export function SgGame({ room, sg, sgError, myId, isHost, hostTab, onAction, onL
                   <XIcon />
                 </button>
               </header>
-              <div className="p-[4px_14px_16px_18px] [overflow-y:auto] [overscroll-behavior:contain]">
-                {dock === 'assets' && <AssetsPanel ctx={shownCtx} playerId={assetsFor} onPickPlayer={setAssetsFor} />}
-                {dock === 'trade' && (
-                  <TradeList ctx={ctx} onNew={() => setEditor({ initial: null })} onCounter={(d) => setEditor({ initial: d })} />
-                )}
-                {dock === 'view' && (
-                  <ViewPanel view={cam.view} player={cam.player} players={viewPlayers} myId={myId} onView={(v, p) => pickView(v, p ?? null)} />
-                )}
-                {dock === 'history' && <HistoryList game={game} board={board} lang={lang} myId={myId} />}
+              <div className="relative min-h-0 p-[4px_14px_16px_18px] [overflow-x:hidden] [overflow-y:auto] [overscroll-behavior:contain]">
+                <AnimatePresence initial={false} mode="popLayout">
+                  <motion.div key={dock} initial={{ opacity: 0, x: 14 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, transition: { duration: 0.14 } }} transition={{ duration: 0.3, delay: 0.05, ease: EASE_OUT }}>
+                    {dock === 'assets' && <AssetsPanel ctx={shownCtx} playerId={assetsFor} onPickPlayer={setAssetsFor} />}
+                    {dock === 'trade' && (
+                      <TradeList ctx={ctx} onNew={() => setEditor({ initial: null })} onCounter={(d) => setEditor({ initial: d })} />
+                    )}
+                    {dock === 'view' && (
+                      <ViewPanel view={cam.view} player={cam.player} players={viewPlayers} myId={myId} onView={(v, p) => pickView(v, p ?? null)} />
+                    )}
+                    {dock === 'history' && <HistoryList game={game} board={board} lang={lang} myId={myId} />}
+                  </motion.div>
+                </AnimatePresence>
               </div>
             </motion.section>
           )}
@@ -1113,6 +1115,30 @@ export function SgGame({ room, sg, sgError, myId, isHost, hostTab, onAction, onL
 }
 
 /** HUD panels the top-down view keeps the board clear of */
+/** Glides the side panel from the old tab's height to the new one. */
+function useGlidingHeight(tab: Dock | null) {
+  const [el, ref] = useState<HTMLElement | null>(null);
+  const last = useRef(0);
+  const anim = useRef<Animation | null>(null);
+  useLayoutEffect(() => {
+    if (!el || !tab) return;
+    anim.current?.cancel();
+    const from = last.current;
+    const to = el.offsetHeight;
+    if (from && from !== to) anim.current = el.animate([{ height: `${from}px` }, { height: `${to}px` }], { duration: 340, easing: 'cubic-bezier(0.32, 0.72, 0, 1)' });
+  }, [el, tab]);
+  useEffect(() => {
+    if (!el) return;
+    const seen = new ResizeObserver(() => (last.current = el.offsetHeight));
+    seen.observe(el);
+    return () => {
+      seen.disconnect();
+      last.current = 0;
+    };
+  }, [el]);
+  return { ref };
+}
+
 const BAR_LINE = 'w-[1px] h-[22px] mx-[6px] flex-none [background:rgba(247,_217,_138,_0.35)] max-[640px]:mx-[2px]';
 const BAR_ICON = 'inline-flex items-center justify-center w-[40px] h-[38px] p-0 border-0 rounded-full cursor-pointer bg-transparent text-[15px] font-[800] [color:#f7d98a] [transition:background-color_160ms_var(--ease-out),_transform_160ms_var(--ease-out)] hover:[background:rgba(247,_217,_138,_0.12)] active:[transform:scale(0.95)] aria-[pressed=true]:[color:#241a02] aria-[pressed=true]:[background:linear-gradient(180deg,_#f7d98a,_#e0ae3a)]';
 

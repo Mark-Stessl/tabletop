@@ -26,7 +26,6 @@ import { SgDice } from './SgDice';
 import { SgEnvironment } from './SgEnvironment';
 import { SgFx } from './SgFx';
 import { DECK_TOP_Y, SgTable } from './SgTable';
-import { setAmbience } from '../../audio/sound';
 import { AtticRoom } from './room/AtticRoom';
 import { DEFAULT_ATTIC_THEME } from './room/theme';
 import { SgLandmarks, SgProperties } from './SgProperties';
@@ -260,12 +259,6 @@ function SceneContent({
     },
     [animator, vienna],
   );
-
-  // rain on the roof while the game scene is open (ambient slider)
-  useEffect(() => {
-    setAmbience(true);
-    return () => setAmbience(false);
-  }, []);
 
   return (
     <>

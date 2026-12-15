@@ -132,8 +132,7 @@ export function setVolume(ch: VolumeChannel, value: number) {
   } catch {
     /* private mode */
   }
-  // a dragged slider is heard at once; the rain only fades slowly when it starts and stops
-  applyLevels(0.03);
+  applyLevels();
   listeners.forEach((l) => l());
 }
 
@@ -141,8 +140,8 @@ export function useVolumes(): Volumes {
   return useSyncExternalStore(subscribe, getVolumes, getVolumes);
 }
 
-/** master and ambience gains follow mute + sliders */
-function applyLevels(ambientFade = 0.6) {
+/** master gains follow mute + slider */
+function applyLevels() {
   if (!ctx) return;
   const t = ctx.currentTime;
   if (master) {
@@ -150,10 +149,6 @@ function applyLevels(ambientFade = 0.6) {
     master.gain.setTargetAtTime(muted ? 0 : MASTER_GAIN * volumes.master, t, 0.02);
   }
   bright?.gain.setTargetAtTime(muted ? 0 : MASTER_GAIN * volumes.master, t, 0.02);
-  if (ambBus) {
-    ambBus.gain.cancelScheduledValues(t);
-    ambBus.gain.setTargetAtTime(ambienceOn ? AMBIENT_GAIN * volumes.ambient : 0, t, ambientFade);
-  }
 }
 const listeners = new Set<() => void>();
 
@@ -263,73 +258,13 @@ function build(c: AudioContext) {
   const d = noise.getChannelData(0);
   for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
 
-  buildAmbience(c);
-}
-
-// ---------------------------------------------------------------------------------------------
-// ambience: soft rain on the attic roof (filtered looping noise + occasional drips), only while a
-// scene asks for it (setAmbience). Runs on its own bus so the ambient slider can fade it.
-
-const AMBIENT_GAIN = 0.16;
-let ambBus: GainNode | null = null;
-let ambienceOn = false;
-let dripTimer: ReturnType<typeof setTimeout> | null = null;
-
-function buildAmbience(c: AudioContext) {
-  ambBus = c.createGain();
-  ambBus.gain.value = 0;
-  ambBus.connect(master!);
-  // 4 s of brownish noise, looped: the steady hush of rain on tiles
-  const len = c.sampleRate * 4;
-  const buf = c.createBuffer(2, len, c.sampleRate);
-  for (let ch = 0; ch < 2; ch++) {
-    const d = buf.getChannelData(ch);
-    let b = 0;
-    for (let i = 0; i < len; i++) {
-      b = 0.985 * b + 0.15 * (Math.random() * 2 - 1);
-      d[i] = b * 0.6;
-    }
-    // crossfade the loop seam
-    const x = Math.floor(c.sampleRate * 0.05);
-    for (let i = 0; i < x; i++) d[len - x + i] = d[len - x + i] * (1 - i / x) + d[i] * (i / x);
-  }
-  const src = c.createBufferSource();
-  src.buffer = buf;
-  src.loop = true;
-  const lp = c.createBiquadFilter();
-  lp.type = 'lowpass';
-  lp.frequency.value = 1100;
-  src.connect(lp).connect(ambBus);
-  src.start();
   applyLevels();
-}
-
-function drip() {
-  dripTimer = setTimeout(drip, 180 + Math.random() * 900);
-  if (!ctx || !ambBus || !noise || muted || ctx.state !== 'running' || document.hidden) return;
-  const t = ctx.currentTime + 0.01;
-  const g = ctx.createGain();
-  g.gain.value = 0.25 + Math.random() * 0.35;
-  g.connect(ambBus);
-  burst({ c: ctx, node: g }, t, { freq: rnd(1800, 4200), q: 3, decay: rnd(0.008, 0.02), gain: 0.5 });
-  setTimeout(() => g.disconnect(), 200);
 }
 
 /** The context and the master input, for the music (./music.ts); null without Web Audio. Follows mute and the master volume. */
 export function audioOut(): { ctx: AudioContext; out: AudioNode; noise: AudioBuffer } | null {
   ensureContext();
   return ctx && master && noise ? { ctx, out: master, noise } : null;
-}
-
-/** Turn the room ambience on/off (Stadtgold attic). Fades in/out; follows the ambient slider. */
-export function setAmbience(on: boolean) {
-  ambienceOn = on;
-  if (on && !dripTimer) drip();
-  if (!on && dripTimer) {
-    clearTimeout(dripTimer);
-    dripTimer = null;
-  }
-  applyLevels();
 }
 
 function roomImpulse(c: AudioContext, seconds: number) {

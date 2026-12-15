@@ -21,7 +21,6 @@ const CHANNELS: { id: VolumeChannel; label: string }[] = [
   { id: 'master', label: 'Gesamt' },
   { id: 'sfx', label: 'Effekte' },
   { id: 'character', label: 'Figuren' },
-  { id: 'ambient', label: 'Regen (Umgebung)' },
 ];
 
 export interface ViewPlayer {
@@ -132,7 +131,7 @@ export function ViewPanel({ view, player = null, players = [], myId = null, onVi
             value={Math.round(vol[c.id] * 100)}
             style={{ '--p': `${Math.round(vol[c.id] * 100)}%` } as React.CSSProperties}
             onChange={(e) => setVolume(c.id, Number(e.target.value) / 100)}
-            onPointerUp={() => c.id !== 'ambient' && play(c.id === 'character' ? 'cheer' : 'click')}
+            onPointerUp={() => play(c.id === 'character' ? 'cheer' : 'click')}
             aria-valuetext={`${Math.round(vol[c.id] * 100)} %`}
           />
           <output className="tabular-nums text-right">{Math.round(vol[c.id] * 100)}</output>
