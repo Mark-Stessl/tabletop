@@ -20,12 +20,7 @@ import buildUrl from './stadtgold/build.mp3?url';
 import coinsUrl from './stadtgold/coins.mp3?url';
 import introUrl from './stadtgold/intro.mp3?url';
 import startUrl from './stadtgold/start.mp3?url';
-import step1Url from './stadtgold/step1.mp3?url';
-import step2Url from './stadtgold/step2.mp3?url';
-import step3Url from './stadtgold/step3.mp3?url';
-import step4Url from './stadtgold/step4.mp3?url';
-import step5Url from './stadtgold/step5.mp3?url';
-import step6Url from './stadtgold/step6.mp3?url';
+import stepUrl from './stadtgold/step.mp3?url';
 
 export type SoundName =
   | 'diceHit' // die bounces on the board (opts.strength = impact strength 0..1)
@@ -697,12 +692,7 @@ const RECORDINGS = {
   coins: coinsUrl,
   intro: introUrl,
   start: startUrl,
-  step1: step1Url,
-  step2: step2Url,
-  step3: step3Url,
-  step4: step4Url,
-  step5: step5Url,
-  step6: step6Url,
+  step: stepUrl,
 };
 const recorded: Partial<Record<keyof typeof RECORDINGS, AudioBuffer>> = {};
 /** fetched once the audio context exists; a file that fails just stays silent */
@@ -738,13 +728,8 @@ function record(x: Parameters<Voice>[0], name: keyof typeof RECORDINGS, level: n
   src.stop(end);
 }
 
-let lastStepFile = 0;
-/** one footfall: opts.note 1 = a heavy figure, 2 = a hopper landing; never the same file twice in a row */
-const stepVoice: Voice = (x) => {
-  lastStepFile = (lastStepFile + 1 + Math.floor(Math.random() * 5)) % 6;
-  const [rate, level] = x.opts.note === 1 ? [0.78, 0.26] : x.opts.note === 2 ? [0.9, 0.23] : [1, 0.2];
-  record(x, `step${lastStepFile + 1}` as keyof typeof RECORDINGS, level, rate * rnd(0.96, 1.04));
-};
+/** one soft footfall for every figure, only its pitch a hair uneven */
+const stepVoice: Voice = (x) => record(x, 'step', 0.14, rnd(0.98, 1.02));
 
 const VOICES: Record<SoundName, Voice> = {
   sgBuild: (x) => record(x, 'build', 0.55, 1, x.opts.length),
