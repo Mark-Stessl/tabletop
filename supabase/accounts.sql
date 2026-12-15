@@ -170,8 +170,9 @@ begin
 end;
 $$;
 
--- the caller is out of a match that goes on (bankrupt): their place is final, so they are paid now.
--- p_result as above, everybody still playing sharing place 1.
+-- the caller is finished while the match goes on (bankrupt, home, last card played): their place is
+-- final, so they are paid now. p_result as above, everybody still playing sharing the next place
+-- (the first to finish may hold place 1 themselves).
 create or replace function public.coins_out(p_match text, p_result jsonb) returns integer
 language plpgsql security definer set search_path = ''
 as $$
@@ -209,7 +210,7 @@ begin
     return me.awarded;
   end if;
   select e into mine from jsonb_array_elements(p_result) e where e ->> 0 = me.seat and not (e ->> 2)::boolean;
-  if mine is null or (mine ->> 1)::numeric <= 1 then
+  if mine is null then
     return me.awarded;
   end if;
 
