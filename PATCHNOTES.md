@@ -1,5 +1,8 @@
 # Patch notes
 
+- `v1.54.73` · 2026-12-15 · Farbblitz: 🔴 **Fix** · Rand der Karten in den Ecken wieder braun statt gold
+
+
 - `v1.54.72` · 2026-12-15 · Alle: 🟢 **Neu** · Wer fertig ist (Mensch, Farbblitz, Hoppelstumpf, Stadtgold), kann sofort gehen und bekommt seine Münzen trotzdem
 
 
