@@ -255,11 +255,11 @@ export function SgRules({ game, board, onClose }: Props) {
             <b>Von oben</b> <kbd>T</kbd> (auch unter „Ansicht“): das ganze Brett auf einen Blick, frei von allen Bedienfeldern.
           </li>
           <li>
-            <b>Freie Kamera</b> <kbd>C</kbd>: Maus ziehen schaut um, rechts ziehen verschiebt, <kbd>W</kbd>
+            <b>Freie Kamera</b> <kbd>C</kbd>: rechte Maustaste halten und die Maus bewegen schaut um (wie in der Unreal Engine), links ziehen lenkt, mit der mittleren Taste verschiebt man, <kbd>W</kbd>
             <kbd>A</kbd>
             <kbd>S</kbd>
             <kbd>D</kbd> fliegen, <kbd>E</kbd>
-            <kbd>Q</kbd> hoch und runter, das Mausrad gleitet, <kbd>⇧</kbd> schneller, <kbd>Alt</kbd> langsamer, Doppelklick fliegt hin.
+            <kbd>Q</kbd> hoch und runter, mit gehaltener rechter Taste stellt das Mausrad das Flugtempo ein, sonst gleitet man vor und zurück, <kbd>⇧</kbd> schneller, <kbd>Alt</kbd> langsamer, Doppelklick fliegt hin.
           </li>
           <li>
             Ein Klick auf ein Feld öffnet seine Besitzkarte, <kbd>H</kbd> öffnet deine Hand, <kbd>Esc</kbd> schließt Fenster.

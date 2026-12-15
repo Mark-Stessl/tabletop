@@ -587,9 +587,12 @@ export function SgCamera({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [safeKey, W, H]);
 
-  // ---- free camera: a fly camera of its own (the orbit controls are off). Drag looks around, right
-  // drag slides, WASD / arrows fly where you look, Q E / R F down / up, the wheel glides forward /
-  // back, Shift faster, Alt slower, double-click glides to a spot. Everything eases in and out:
+  // ---- free camera, like the fly camera of the Unreal Engine editor (the orbit controls are off):
+  // hold the right mouse button and move the mouse to look (the cursor is hidden meanwhile), WASD /
+  // arrows fly where you look, E / Q up / down, with the right button held the wheel sets the flight
+  // speed (shown for a moment), without it the wheel dollies forward / back, left drag steers
+  // (turn + forward / back), middle drag slides sideways / up, Shift faster, Alt slower, double-click
+  // glides to a spot. A finger drag still looks around. Everything eases in and out:
   // looking follows the mouse with a short lag, flying speeds up and coasts to a stop. It may roam
   // the whole attic (walls, roof and lamps stop it) and look in any direction. ----
   const scene = useThree(s => s.scene);
@@ -607,6 +610,9 @@ export function SgCamera({
     wheel: 0,
     spin: new THREE.Vector2(),
     dragging: false,
+    /** flight speed factor, set with the wheel while the right button is held */
+    mult: 1,
+    rmb: false,
     glide: null as null | { to: THREE.Vector3; look: THREE.Vector3 },
   });
   useEffect(() => {
@@ -649,15 +655,45 @@ export function SgCamera({
       if (k === 'alt') e.preventDefault();
     };
     const blur = () => held.current.clear();
-    let drag: { id: number; button: number; x: number; y: number; t: number } | null = null;
+    let drag: { id: number; mode: 'look' | 'drive' | 'pan'; touch: boolean; x: number; y: number; t: number } | null = null;
+    // the speed read-out: a small label that fades in while the speed changes and out again
+    const tag = document.createElement('div');
+    tag.style.cssText = 'position:fixed;left:50%;bottom:18%;transform:translateX(-50%) translateY(6px);padding:6px 16px;border-radius:999px;background:rgba(11,20,38,.82);color:#f7d98a;font:700 15px var(--font-display,system-ui);box-shadow:inset 0 0 0 1px rgba(224,174,58,.55);pointer-events:none;opacity:0;transition:opacity .25s ease,transform .25s ease;z-index:50;font-variant-numeric:tabular-nums';
+    document.body.appendChild(tag);
+    let tagTimer = 0;
+    const showSpeed = () => {
+      tag.textContent = `Flugtempo ${st.mult.toFixed(st.mult < 1 ? 2 : 1)}×`;
+      tag.style.opacity = '1';
+      tag.style.transform = 'translateX(-50%) translateY(0)';
+      clearTimeout(tagTimer);
+      tagTimer = window.setTimeout(() => {
+        tag.style.opacity = '0';
+        tag.style.transform = 'translateX(-50%) translateY(6px)';
+      }, 900);
+    };
+    const unlock = () => {
+      if (document.pointerLockElement === el) document.exitPointerLock();
+    };
     const pdown = (e: PointerEvent) => {
       // a grab of the dice is the dice's, not the camera's
       if (drag || diceHold.held) return;
-      drag = { id: e.pointerId, button: e.button, x: e.clientX, y: e.clientY, t: performance.now() };
+      const touch = e.pointerType !== 'mouse';
+      const mode = touch || e.button === 2 ? 'look' : e.button === 1 ? 'pan' : 'drive';
+      drag = { id: e.pointerId, mode, touch, x: e.clientX, y: e.clientY, t: performance.now() };
       st.spin.set(0, 0);
       st.dragging = true;
+      st.rmb = !touch && e.button === 2;
       el.setPointerCapture(e.pointerId);
       st.glide = null;
+      if (e.button === 1) e.preventDefault();
+      // looking with the right button hides the cursor and never runs out of screen
+      if (st.rmb) {
+        try {
+          (el.requestPointerLock() as Promise<void> | undefined)?.catch?.(() => {});
+        } catch {
+          /* no pointer lock here: the plain drag still works */
+        }
+      }
     };
     const pmove = (e: PointerEvent) => {
       if (!drag || e.pointerId !== drag.id) return;
@@ -665,19 +701,29 @@ export function SgCamera({
         drag = null;
         return;
       }
-      const dx = e.clientX - drag.x;
-      const dy = e.clientY - drag.y;
+      const locked = document.pointerLockElement === el;
+      const dx = locked ? e.movementX : e.clientX - drag.x;
+      const dy = locked ? e.movementY : e.clientY - drag.y;
       drag.x = e.clientX;
       drag.y = e.clientY;
-      if (drag.button === 0) {
-        const way = dragFlipped() ? -0.0036 : 0.0036;
+      if (drag.mode === 'look') {
+        // the mouse looks the way it moves (finger drags keep the "Ansicht" setting)
+        const way = drag.touch && dragFlipped() ? -0.0036 : 0.0036;
         st.goalYaw += dx * way;
         st.goalPitch = THREE.MathUtils.clamp(st.goalPitch + dy * way, -1.5, 1.5);
-        // remember the swing, so it coasts out after letting go
-        const now = performance.now();
-        const ms = Math.max(8, now - drag.t);
-        st.spin.set((dx * way * 1000) / ms, (dy * way * 1000) / ms).clampScalar(-3, 3);
-        drag.t = now;
+        if (drag.touch) {
+          // remember the swing, so it coasts out after letting go
+          const now = performance.now();
+          const ms = Math.max(8, now - drag.t);
+          st.spin.set((dx * way * 1000) / ms, (dy * way * 1000) / ms).clampScalar(-3, 3);
+          drag.t = now;
+        }
+      } else if (drag.mode === 'drive') {
+        // left drag: turn sideways, push forward / back along the ground
+        st.goalYaw -= dx * 0.0036;
+        const flat = Math.max(1.2, (camera.position.y - TARGET_Y + 1) * FREE_KEY_SPEED) * st.mult;
+        st.vel.x += -Math.sin(st.yaw) * -dy * 0.02 * flat;
+        st.vel.z += -Math.cos(st.yaw) * -dy * 0.02 * flat;
       } else {
         st.pan.x -= dx;
         st.pan.y += dy;
@@ -689,6 +735,16 @@ export function SgCamera({
       if (performance.now() - drag.t > 80) st.spin.set(0, 0);
       drag = null;
       st.dragging = false;
+      st.rmb = false;
+      unlock();
+    };
+    // Esc (or anything else) took the pointer lock away: the look is over
+    const lockChange = () => {
+      if (drag && drag.mode === 'look' && !drag.touch && document.pointerLockElement !== el && st.rmb && performance.now() - drag.t > 300) {
+        drag = null;
+        st.dragging = false;
+        st.rmb = false;
+      }
     };
     const menu = (e: MouseEvent) => e.preventDefault();
     const ray = new THREE.Raycaster();
@@ -707,8 +763,13 @@ export function SgCamera({
     const wheel = (e: WheelEvent) => {
       e.preventDefault();
       st.glide = null;
-      st.wheel += THREE.MathUtils.clamp(-e.deltaY, -200, 200);
+      if (st.rmb) {
+        // Unreal: right button + wheel = how fast the camera flies
+        st.mult = THREE.MathUtils.clamp(st.mult * (e.deltaY < 0 ? 1.25 : 0.8), 0.1, 10);
+        showSpeed();
+      } else st.wheel += THREE.MathUtils.clamp(-e.deltaY, -200, 200);
     };
+    document.addEventListener('pointerlockchange', lockChange);
     window.addEventListener('keydown', down);
     window.addEventListener('keyup', up);
     window.addEventListener('blur', blur);
@@ -720,6 +781,11 @@ export function SgCamera({
     el.addEventListener('dblclick', dbl);
     el.addEventListener('wheel', wheel, { passive: false });
     return () => {
+      document.removeEventListener('pointerlockchange', lockChange);
+      unlock();
+      clearTimeout(tagTimer);
+      tag.remove();
+      st.rmb = false;
       window.removeEventListener('keydown', down);
       window.removeEventListener('keyup', up);
       window.removeEventListener('blur', blur);
@@ -788,7 +854,7 @@ export function SgCamera({
     side.crossVectors(fwd, UP).normalize();
 
     // fly: speed grows with height (slow between the houses, quick high up), Shift faster, Alt slower
-    const fast = h.has('shift') ? 2.6 : h.has('alt') ? 0.35 : 1;
+    const fast = (h.has('shift') ? 2.6 : h.has('alt') ? 0.35 : 1) * st.mult;
     const speed = THREE.MathUtils.clamp((camera.position.y - TARGET_Y + 1) * FREE_KEY_SPEED, 1.2, 14) * fast;
     let mx = 0;
     let mz = 0;

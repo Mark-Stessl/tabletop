@@ -1,5 +1,8 @@
 # Patch notes
 
+- `v1.54.65` · 2026-12-15 · Stadtgold: 🟢 **Neu** · Freie Kamera wie in der Unreal Engine: rechte Maustaste halten zum Umschauen, mit dem Mausrad das Flugtempo einstellen
+
+
 - `v1.54.64` · 2026-12-15 · Alle: 🔴 **Fix** · Nichts im Spiel lässt sich mehr blau markieren (nur Eingabefelder)
 
 

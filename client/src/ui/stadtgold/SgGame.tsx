@@ -833,10 +833,10 @@ export function SgGame({ room, sg, sgError, myId, isHost, hostTab, onAction, onL
                 </button>
               </header>
               <dl className="sg-cam-help__keys grid [grid-template-columns:auto_1fr] gap-[5px_12px] m-[0] items-center">
-                <dt>Ziehen</dt>
+                <dt>Rechte Taste halten</dt>
                 <dd>umschauen</dd>
-                <dt>Rechts ziehen</dt>
-                <dd>verschieben</dd>
+                <dt>Links / Mitte ziehen</dt>
+                <dd>lenken / verschieben</dd>
                 <dt>
                   <kbd>W</kbd>
                   <kbd>A</kbd>
@@ -849,6 +849,8 @@ export function SgGame({ room, sg, sgError, myId, isHost, hostTab, onAction, onL
                   <kbd>Q</kbd>
                 </dt>
                 <dd>hoch / runter</dd>
+                <dt>Rechte Taste + Rad</dt>
+                <dd>Flugtempo</dd>
                 <dt>Mausrad</dt>
                 <dd>vor / zurück</dd>
                 <dt>
