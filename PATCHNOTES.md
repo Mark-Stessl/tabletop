@@ -1,5 +1,8 @@
 # Patch notes
 
+- `v1.54.72` · 2026-12-15 · Alle: 🟢 **Neu** · Wer fertig ist (Mensch, Farbblitz, Hoppelstumpf, Stadtgold), kann sofort gehen und bekommt seine Münzen trotzdem
+
+
 - `v1.54.71` · 2026-12-15 · Farbblitz: 🟢 **Neu** · Münzen für schnelle Spiele früher – Farbblitz zählt die Spielzeit dreifach
 
 - `v1.54.70` · 2026-12-15 · Alle: 🔴 **Fix** · Host-Symbol in den kleinen Leisten kompakter

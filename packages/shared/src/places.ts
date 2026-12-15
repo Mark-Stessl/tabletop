@@ -1,4 +1,9 @@
 // Final places of a finished match, the same for everybody at the table (only public information).
+//
+// RULE for every game: when a player can be finished (home, out of cards, bankrupt, knocked out) while the
+// others play on, their place is already final. Give the game an *OutPlaces function below (null while
+// the player is still in) and wire it into earlyPlacesOf() in client/src/ui/MatchCoins.tsx, so that
+// player may leave at once and still gets the coins. Games where everybody plays to the end need nothing.
 
 import type { GameState } from './mensch/types';
 import type * as SG from './stadtgold';
@@ -42,6 +47,34 @@ export function sgOutPlaces(g: SG.State, seats: Seat[], me: string): Place[] | n
   return rank(g.players, seats, (id) => {
     const p = g.players.find((x) => x.id === id)!;
     return p.eliminated ? (p.outRank ?? 0) : 1000;
+  });
+}
+
+/** Mensch: a player with all four pieces home keeps their place, the others share the next one */
+export function menschOutPlaces(g: GameState, me: string): Place[] | null {
+  const mine = g.players.find((p) => p.id === me);
+  if (g.phase === 'finished' || !mine || !g.ranking.includes(mine.color)) return null;
+  return rank(g.players, g.players, (id) => {
+    const at = g.ranking.indexOf(g.players.find((p) => p.id === id)!.color);
+    return at < 0 ? 1000 : 2000 - at;
+  });
+}
+
+/** Farbblitz: whoever played the last card is finished (1st, 2nd, ...), those still holding cards share the next place */
+export function fbOutPlaces(g: FB.View, seats: Seat[], me: string): Place[] | null {
+  if (g.phase === 'gameOver' || !g.players.find((p) => p.id === me)?.done) return null;
+  return rank(g.players, seats, (id) => {
+    const p = g.players.find((x) => x.id === id)!;
+    return p.done ? 2000 - p.place : 1000;
+  });
+}
+
+/** Hoppelstumpf: a player without rabbits is out; everybody still playing shares place 1 */
+export function hpOutPlaces(g: HP.View, seats: Seat[], me: string): Place[] | null {
+  if (g.phase === 'gameOver' || !g.players.find((p) => p.id === me)?.out) return null;
+  return rank(g.players, seats, (id) => {
+    const p = g.players.find((x) => x.id === id)!;
+    return p.out ? (p.outRank ?? 0) : 1000;
   });
 }
 

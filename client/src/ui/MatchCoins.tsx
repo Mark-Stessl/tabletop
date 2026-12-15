@@ -4,7 +4,7 @@ import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { toast } from 'sonner';
 import { motion } from 'motion/react';
 import NumberFlow from '@number-flow/react';
-import { fbPlaces, hpPlaces, menschPlaces, orPlaces, pnPlaces, sgOutPlaces, sgPlaces, stadtgold, type Place } from '@tabletop/shared';
+import { fbOutPlaces, fbPlaces, hpOutPlaces, hpPlaces, menschOutPlaces, menschPlaces, orPlaces, pnPlaces, sgOutPlaces, sgPlaces, stadtgold, type Place } from '@tabletop/shared';
 import { coinsOut, coinsReport, coinsStart, useAccount } from '../net/account';
 import { Coin } from './Coin';
 import type { useRoom } from '../net/useRoom';
@@ -28,6 +28,26 @@ function placesOf(r: ReturnType<typeof useRoom>): Place[] | null {
       return r.or?.game ? orPlaces(r.or.game, r.or.seats) : null;
     case 'pecunia':
       return r.pn?.game ? pnPlaces(r.pn.game, r.pn.seats) : null;
+    default:
+      return null;
+  }
+}
+
+/**
+ * My place when I am finished but the match goes on (bankrupt, home, last card played, knocked out): it is
+ * final, so I am paid at once and may leave. Every game where that can happen belongs in here.
+ */
+function earlyPlacesOf(r: ReturnType<typeof useRoom>, me: string | null | undefined): Place[] | null {
+  if (!me) return null;
+  switch (r.room?.game) {
+    case 'mensch':
+      return r.state ? menschOutPlaces(r.state, me) : null;
+    case 'stadtgold':
+      return r.sg?.game ? sgOutPlaces(r.sg.game, r.sg.seats, me) : null;
+    case 'farbblitz':
+      return r.fb?.game ? fbOutPlaces(r.fb.game, r.fb.seats, me) : null;
+    case 'hoppel':
+      return r.hp?.game ? hpOutPlaces(r.hp.game, r.hp.seats, me) : null;
     default:
       return null;
   }
@@ -59,9 +79,8 @@ export function MatchCoins({ room }: { room: ReturnType<typeof useRoom> }) {
     if (signedIn && match && me) void coinsStart(match, me, room.room?.game);
   }, [signedIn, match, me, room.room?.game]);
 
-  // bankrupt in Stadtgold: paid at once, no need to stay until the end
-  const sg = room.room?.game === 'stadtgold' ? room.sg : null;
-  const outPlaces = sg?.game && me ? sgOutPlaces(sg.game, sg.seats, me) : null;
+  // finished while the others play on: paid at once, no need to stay until the end
+  const outPlaces = earlyPlacesOf(room, me);
   const out = useRef('');
   if (outPlaces) out.current = JSON.stringify(outPlaces);
   const isOut = !!outPlaces;
@@ -73,7 +92,7 @@ export function MatchCoins({ room }: { room: ReturnType<typeof useRoom> }) {
         const coins = await coinsOut(match, JSON.parse(out.current) as Place[]);
         if (coins <= 0) return;
         setEarned(coins);
-        toast.success(`Du bist raus – ${coins} Münzen für dich`, { id: 'coins-out' });
+        toast.success(`Du bist fertig – ${coins} Münzen für dich`, { id: 'coins-out' });
       }, ms),
     );
     return () => timers.forEach(clearTimeout);
