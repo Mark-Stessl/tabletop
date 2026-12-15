@@ -162,6 +162,12 @@ const ROOM_MAX_POLAR = 1.32;
 const ROOM_MIN_POLAR = 0.08;
 /** the card shot: this share of the whole-board top-down distance (smaller = closer) */
 const CARD_ZOOM = 0.088;
+const dragFlipped = () => localStorage.getItem(DRAG_FLIP_KEY) === '1';
+/** how much of the view (in deck lengths) stays around my card: the camera cannot come closer than the
+ *  room and the houses allow, so the lens zooms the rest of the way */
+const CARD_VIEW = 3;
+/** "Ansicht": free camera drag the other way round (as it was before) */
+export const DRAG_FLIP_KEY = 'sg.cam.flip';
 /** character camera distance as a share of the fitted board distance */
 const FOLLOW_R = 0.34;
 /**
@@ -243,7 +249,7 @@ export interface SgCameraProps {
   trayFocus?: { x: number; z: number } | null;
   /** polled every frame: while it returns a spot, the camera glides over to that card deck and stays
    * (my card is due, pulled and read); when it returns null again it glides back */
-  deckFocus?: () => { x: number; y: number; z: number } | null;
+  deckFocus?: () => { x: number; y: number; z: number; size: number } | null;
   /** opening flight over the city: plays whenever this changes (0 = none) */
   introNonce?: number;
   /** 'mine' view: the local player's figure */
@@ -652,12 +658,13 @@ export function SgCamera({
       drag.x = e.clientX;
       drag.y = e.clientY;
       if (drag.button === 0) {
-        st.goalYaw += dx * 0.0036;
-        st.goalPitch = THREE.MathUtils.clamp(st.goalPitch + dy * 0.0036, -1.5, 1.5);
+        const way = dragFlipped() ? -0.0036 : 0.0036;
+        st.goalYaw += dx * way;
+        st.goalPitch = THREE.MathUtils.clamp(st.goalPitch + dy * way, -1.5, 1.5);
         // remember the swing, so it coasts out after letting go
         const now = performance.now();
         const ms = Math.max(8, now - drag.t);
-        st.spin.set((dx * 0.0036 * 1000) / ms, (dy * 0.0036 * 1000) / ms).clampScalar(-3, 3);
+        st.spin.set((dx * way * 1000) / ms, (dy * way * 1000) / ms).clampScalar(-3, 3);
         drag.t = now;
       } else {
         st.pan.x -= dx;
@@ -901,6 +908,17 @@ export function SgCamera({
     const near = THREE.MathUtils.clamp((camera.position.y - BOARD_TOP) * 0.018, 0.05, 1.2);
     if (Math.abs(near - camera.near) > camera.near * 0.15) {
       camera.near = near;
+      camera.updateProjectionMatrix();
+    }
+    const lens = deckFocus?.() ?? null;
+    let wantZoom = 1;
+    if (lens) {
+      const d = camera.position.distanceTo(want3.set(lens.x, lens.y, lens.z));
+      const seen = lens.size * Math.max(CARD_VIEW, (CARD_VIEW * 0.7 * size.height) / Math.max(1, size.width));
+      wantZoom = Math.max(1, (2 * d * Math.tan((camera.fov * Math.PI) / 360)) / seen);
+    }
+    if (Math.abs(wantZoom - camera.zoom) > 0.002) {
+      camera.zoom += (wantZoom - camera.zoom) * (1 - Math.exp(-rawDt * 3.5));
       camera.updateProjectionMatrix();
     }
     // never inside a house or tower, whatever moved the camera there (orbit, zoom, free flight)

@@ -1,5 +1,18 @@
 # Patch notes
 
+- `v1.54.36` · 2026-12-15 · Stadtgold: 🔴 **Fix** · Straßenkarte ohne doppelte Miete, die Hand schließt mit runden Ecken
+
+- `v1.54.35` · 2026-12-15 · Stadtgold: 🔴 **Fix** · Geld aus Aktionskarten zählt erst, wenn die Münzen angekommen sind
+
+- `v1.54.34` · 2026-12-15 · Stadtgold: 🔴 **Fix** · Beim Kartenziehen zoomt die Kamera ganz auf die Karte
+
+- `v1.54.33` · 2026-12-15 · Stadtgold: 🟢 **Neu** · In „Ansicht“ lässt sich das Ziehen der freien Kamera umkehren
+
+- `v1.54.32` · 2026-12-15 · Stadtgold: 🟢 **Neu** · Geräusche für Gefängnistür und Handelsangebot, Schritte sind jetzt gut hörbar
+
+- `v1.54.31` · 2026-12-15 · Stadtgold: 🟢 **Neu** · Eigener Bau-Sound für Straßen, Häuser und Hotels, er läuft so lange wie gebaut wird
+
+
 - `v1.54.30` · 2026-12-15 · Stadtgold: 🔴 **Fix** · Alle Spielgeräusche sind leiser und weicher
 
 - `v1.54.29` · 2026-12-15 · Stadtgold: 🟢 **Neu** · Neue Geräusche für Säge, Münzen, Hotel, Würstelstand, Start, Aktionskarten und Handel

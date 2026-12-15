@@ -1,7 +1,9 @@
 // "Ansicht" dock: the camera modes (follow the active figure / from above / free), the camera on one
 // player's figure, and the volume sliders.
 
+import { useState } from 'react';
 import type { SgToken } from '@tabletop/shared';
+import { DRAG_FLIP_KEY } from '../../scene/stadtgold/SgCamera';
 import type { SgSceneProps } from '../../scene/stadtgold/contract';
 import { play, setVolume, useVolumes, type VolumeChannel } from '../../audio/sound';
 import { TokenIcon } from './TokenIcon';
@@ -40,6 +42,7 @@ export interface ViewPanelProps {
 
 export function ViewPanel({ view, player = null, players = [], myId = null, onView }: ViewPanelProps) {
   const vol = useVolumes();
+  const [flip, setFlip] = useState(() => localStorage.getItem(DRAG_FLIP_KEY) === '1');
   return (
     <div className="grid gap-[10px]">
       <h3 className="sg-view__title">Kamera</h3>
@@ -61,6 +64,23 @@ export function ViewPanel({ view, player = null, players = [], myId = null, onVi
           </button>
         ))}
       </div>
+
+      <button
+        type="button"
+        role="switch"
+        aria-checked={flip}
+        className="group flex items-center justify-between gap-[10px] rounded-[12px] p-[9px_12px] cursor-pointer text-left text-[13px] font-[700] [color:#fff8ec] [border:1px_solid_rgb(160_190_255_/_0.28)] [background:rgb(120_160_255_/_0.08)] [transition:background_160ms_var(--ease-out),_transform_160ms_var(--ease-out)] hover:[background:rgb(120_160_255_/_0.16)] active:[transform:scale(0.98)]"
+        onClick={() => {
+          play('click');
+          localStorage.setItem(DRAG_FLIP_KEY, flip ? '0' : '1');
+          setFlip(!flip);
+        }}
+      >
+        Freie Kamera: Ziehen umkehren
+        <span className="relative flex-none w-[38px] h-[22px] rounded-full [background:rgb(160_190_255_/_0.25)] [transition:background_160ms] group-aria-checked:[background:#e0ae3a]" aria-hidden>
+          <i className="absolute top-[3px] left-[3px] size-[16px] rounded-full [background:#fff8ec] [transition:transform_180ms_var(--ease-out)] group-aria-checked:[transform:translateX(16px)]" />
+        </span>
+      </button>
 
       {/* watching someone else is easy to miss: its own headline, and every row says what a tap does */}
       {players.length > 0 && (

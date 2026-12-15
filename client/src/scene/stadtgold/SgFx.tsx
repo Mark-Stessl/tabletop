@@ -117,7 +117,8 @@ export function SgFx({ animator, boardId, lang }: { animator: SgAnimator; boardI
       const u = Math.min(1, (now - s.t0) / s.ms);
       // in front of the camera, cover towards it
       camera.getWorldDirection(vB);
-      vB.multiplyScalar(NEAR).add(camera.position);
+      // (farther off while the lens is zoomed in, so it fills the view the same)
+      vB.multiplyScalar(NEAR * camera.zoom).add(camera.position);
       qB.copy(camera.quaternion).multiply(flipY);
       // first a short lift and half turn above the deck, then the flight
       vC.copy(vA).setY(vA.y + 1.1);
@@ -250,6 +251,7 @@ function DeckCue({ animator, lang }: { animator: SgAnimator; lang: SgLang }) {
   const ringMat = useMemo(() => new THREE.MeshBasicMaterial({ color: '#ffd166', transparent: true, opacity: 0.8, depthWrite: false, blending: THREE.AdditiveBlending }), []);
   useEffect(() => () => ringMat.dispose(), [ringMat]);
   const gl = useThree((st) => st.gl);
+  const camera = useThree((st) => st.camera);
 
   useFrame(() => {
     const g = group.current;
@@ -266,6 +268,8 @@ function DeckCue({ animator, lang }: { animator: SgAnimator; lang: SgLang }) {
     g.position.set(spot.x, DECK_TOP_Y, spot.z);
     const t = (animator.clock - w.start) / 1000;
     if (arrow.current) {
+      // zoomed in on the deck, the arrow would only hide the card (the ring still pulses)
+      arrow.current.visible = camera.zoom < 1.5;
       arrow.current.position.y = 1.0 + Math.abs(Math.sin(t * 4)) * 0.45;
       arrow.current.rotation.y = t * 1.5;
       arrow.current.scale.setScalar(Math.min(1, t * 4));
