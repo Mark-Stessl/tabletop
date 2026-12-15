@@ -16,7 +16,7 @@
 import { useSyncExternalStore } from 'react';
 import { SG_RATE, renderSg, type SgSound } from './stadtgoldSynth';
 // recordings in ./stadtgold/ (sources in SOURCES.txt there)
-import buildUrl from './stadtgold/build.mp3?url';
+import buildUrl from './stadtgold/hammer.mp3?url';
 import coinsUrl from './stadtgold/coins.mp3?url';
 import introUrl from './stadtgold/intro.mp3?url';
 import startUrl from './stadtgold/start.mp3?url';
@@ -43,7 +43,6 @@ export type SoundName =
   // ---- Stadtgold ----
   | 'coins' // money changes hands (opts.strength = amount, 0..1)
   | 'card' // a chance/community card is drawn or flipped
-  | 'sgGo' // the figure sets off: wooden taps
   | 'sgAuction' // an auction opens: two strikes of the gavel
   | 'sgBid' // a new bid: a short wooden click
   | 'sgSold' // knocked down: gavel and a short brass fanfare
@@ -346,7 +345,6 @@ const GROUP_OF: Record<SoundName, Group> = {
   join: 'ui',
   coins: 'money',
   card: 'air',
-  sgGo: 'tap',
   sgAuction: 'hit',
   sgBid: 'ui',
   sgSold: 'music',
@@ -732,7 +730,7 @@ function record(x: Parameters<Voice>[0], name: keyof typeof RECORDINGS, level: n
 const stepVoice: Voice = (x) => record(x, 'step', 0.14, 0.9 * rnd(0.98, 1.02));
 
 const VOICES: Record<SoundName, Voice> = {
-  sgBuild: (x) => record(x, 'build', 0.55, 1, x.opts.length),
+  sgBuild: (x) => record(x, 'build', 0.3, 1, x.opts.length),
   sgIntro: (x) => record(x, 'intro', 0.75),
   sgCoins: (x) => record(x, 'coins', 0.45),
   sgOffer: sample('offer'),
@@ -746,10 +744,6 @@ const VOICES: Record<SoundName, Voice> = {
   sgGood: sample('good'),
   sgBad: sample('bad'),
   sgDeal: sample('deal'),
-  sgGo(x) {
-    const o = out(x, 0.15 * x.v, 0.5, 0.8);
-    [0, 0.2, 0.4, 0.6].forEach((d, i) => knock(o, x.t + d, (i % 2 ? 300 : 340) * x.p, 0.55));
-  },
   sgAuction(x) {
     const o = out(x, 0.2 * x.v, 0.8, 0.8);
     gavel(o, x.t, 1);

@@ -1,5 +1,14 @@
 # Patch notes
 
+- `v1.54.60` · 2026-12-15 · Stadtgold: 🔴 **Fix** · Wer nach dem Tab-Wechsel auf ein Kartenfeld wartet, zieht die Karte wieder selbst
+
+- `v1.54.59` · 2026-12-15 · Stadtgold: 🔴 **Fix** · Bei der Start-Würfelrunde kann man wieder rein- und rauszoomen
+
+- `v1.54.58` · 2026-12-15 · Stadtgold: 🔴 **Fix** · Beim Losgehen gibt es nur noch die Schritte, kein Holzklopfen mehr
+
+- `v1.54.57` · 2026-12-15 · Stadtgold: 🟢 **Neu** · Hammerschlag statt Säge beim Bauen und beim Straßenkauf, weich abgemischt
+
+
 - `v1.54.56` · 2026-12-15 · Stadtgold: 🔴 **Fix** · Der Schritt klingt jetzt wie der beim Verlassen des Gefängnisses, etwas tiefer und weicher
 
 

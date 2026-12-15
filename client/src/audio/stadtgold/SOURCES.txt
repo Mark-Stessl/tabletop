@@ -8,3 +8,4 @@ basket  https://freesound.org/people/WavJunction.com/sounds/512684/
 shoe  https://freesound.org/people/RFCaldas/sounds/749710/
 tile  https://freesound.org/people/IENBA/sounds/834027/
 race  https://freesound.org/people/RDB/sounds/63753/
+hammer  provided by the player (Hammer.mp3), softened
