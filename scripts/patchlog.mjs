@@ -56,6 +56,12 @@ const sorted = games.sort((x, y) => forAll(x) - forAll(y)).flat();
 const lines = kind === 'big' ? sorted.map((i) => (bar(i) ? `\n---\n\n![${bar(i)}](docs/patch/${bar(i).toLowerCase()}.svg)\n` : area(i) ? `\n### ${area(i)}\n` : `- ${tag(i)}`)) : [tag(title)];
 
 const old = existsSync(FILE) ? readFileSync(FILE, 'utf8') : HEAD;
+// 60 small lines in a row is the limit: the next one is only written after they are merged into a bundle
+const piled = old.split(/^#{1,2} /m).find((part) => part.includes('\n- `v'))?.match(/^- `v/gm)?.length ?? 0;
+if (kind === 'small' && piled >= 60) {
+  console.error(`${piled} small patches in a row: merge them into one titled bundle first (60 at most), then add this one.`);
+  process.exit(1);
+}
 // drop the title (and the old intro line) wherever it sits, also with Windows line endings
 const body = old.replace(/^# Patch notes\r?\n/gm, '').replace(/^Newest first\..*\r?\n/gm, '');
 
