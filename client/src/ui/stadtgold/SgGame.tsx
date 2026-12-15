@@ -861,7 +861,7 @@ export function SgGame({ room, sg, sgError, myId, isHost, hostTab, onAction, onL
       <div className="hud sg-hud absolute inset-0 pointer-events-none p-[calc(var(--safe-t)_+_16px)_calc(var(--safe-r)_+_16px)_calc(var(--safe-b)_+_16px)_calc(var(--safe-l)_+_16px)]">
         <PlayersPanel ctx={shownCtx} roomCode={room.code} onSelect={openAssets} onRules={() => (play('click'), setRules(true))} />
 
-        <div className="hud__corner sg-corner absolute [top:calc(var(--safe-t)_+_16px)] [right:calc(var(--safe-r)_+_16px)] flex items-center gap-[8px] max-[640px]:[top:calc(var(--safe-t)_+_10px)] max-[640px]:[right:calc(var(--safe-r)_+_8px)]">
+        <div className={`hud__corner sg-corner ${game.phase === 'auction' ? '!z-[41]' : ''} absolute [top:calc(var(--safe-t)_+_16px)] [right:calc(var(--safe-r)_+_16px)] flex items-center gap-[8px] max-[640px]:[top:calc(var(--safe-t)_+_10px)] max-[640px]:[right:calc(var(--safe-r)_+_8px)]`}>
           {limitLeft !== null && (
             <span className="sg-limit glass inline-flex items-center gap-[6px] h-[34px] p-[0_10px] rounded-[10px] text-[13px] font-[600] [font-variant-numeric:tabular-nums] [color:var(--sg-sage)]" title="Restzeit des Spiels" aria-label={`Restzeit ${clock(limitLeft)}`}>
               <ClockIcon /> {clock(limitLeft)}

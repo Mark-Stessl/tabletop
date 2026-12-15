@@ -57,7 +57,7 @@ export function AuctionStage({ ctx, left = null }: { ctx: SgCtx; left?: number |
       {auction && (
         <motion.div
           key={`auction-${auction.space}`}
-          className="pointer-events-auto absolute inset-x-0 bottom-0 top-[calc(var(--safe-t)_+_56px)] z-[40] flex overflow-y-auto p-[12px] [background:radial-gradient(ellipse_60%_75%_at_50%_38%,_rgba(122,30,42,0.95),_rgba(48,10,22,0.96)_55%,_rgba(14,6,12,0.93))]"
+          className="pointer-events-auto absolute inset-0 z-[40] flex overflow-y-auto p-[12px] pt-[calc(var(--safe-t)_+_56px)] [background:radial-gradient(ellipse_60%_75%_at_50%_38%,_rgba(122,30,42,0.95),_rgba(48,10,22,0.96)_55%,_rgba(14,6,12,0.93))]"
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0, transition: { duration: 0.2 } }}
