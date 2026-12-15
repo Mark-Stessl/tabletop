@@ -1,5 +1,12 @@
 # Patch notes
 
+- `v1.54.55` · 2026-12-15 · Alle: 🟡 **Überarbeitung** · Größere Symbole und Knöpfe in der Leiste oben rechts
+
+- `v1.54.54` · 2026-12-15 · Stadtgold: 🔴 **Fix** · Alle Figuren haben denselben leisen Schritt
+
+- `v1.54.53` · 2026-12-15 · Stadtgold: 🔴 **Fix** · Die Kamera schwenkt jetzt im Bogen zu den Würfeln und zurück, ohne Sprung
+
+
 - `v1.54.52` · 2026-12-15 · Farbblitz: 🟢 **Neu** · Links steht eine Tafel mit Raumcode, Regeln und wie viele Karten jeder hält
 
 - `v1.54.51` · 2026-12-15 · Alle: 🟡 **Überarbeitung** · Die Leiste oben rechts sieht jetzt in jedem Spiel wie dessen Spielertafel aus

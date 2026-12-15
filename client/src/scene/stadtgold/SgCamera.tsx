@@ -297,7 +297,6 @@ export function SgCamera({
   const camera = useThree((s) => s.camera) as THREE.PerspectiveCamera;
   const size = useThree((s) => s.size);
   const setDpr = useThree((s) => s.setDpr);
-  const regress = useThree((s) => s.performance.regress);
   const controls = useRef<ComponentRef<typeof OrbitControls>>(null);
 
   const W = Math.max(1, size.width);
@@ -490,7 +489,11 @@ export function SgCamera({
 
   // preset views: fly camera + target there in ~0.9 s. 'follow' keeps the target on the active
   // figure, 'mine' flies to the local player's figure, 'free' lets the user pan anywhere.
-  const fly = useRef<{ from: THREE.Vector3; to: THREE.Vector3; tFrom: THREE.Vector3; tTo: THREE.Vector3; t: number } | null>(null);
+  // flights swing around what they look at (direction, angle and distance blend one by one): a straight
+  // line to the other side of the board would cross its middle and whip the view round there
+  const fly = useRef<{ a: THREE.Spherical; b: THREE.Spherical; turn: number; secs: number; tFrom: THREE.Vector3; tTo: THREE.Vector3; t: number } | null>(null);
+  const flySph = useMemo(() => new THREE.Spherical(), []);
+  const flyRoom = useMemo(() => new THREE.Vector3(), []);
   /** character camera pose around a figure: the given viewing direction, its fixed distance, never grazing */
   const followPose = (tgt: THREE.Vector3, dir: THREE.Vector3, zoom = dist * FOLLOW_R) => {
     const o = new THREE.Spherical().setFromVector3(dir);
@@ -501,7 +504,15 @@ export function SgCamera({
   const startFly = (to: THREE.Vector3, tTo: THREE.Vector3) => {
     const c = controls.current;
     if (!c) return;
-    fly.current = { from: camera.position.clone(), to, tFrom: c.target.clone(), tTo, t: 0 };
+    const a = new THREE.Spherical().setFromVector3(camera.position.clone().sub(c.target));
+    const b = new THREE.Spherical().setFromVector3(to.clone().sub(tTo));
+    const turn = Math.atan2(Math.sin(b.theta - a.theta), Math.cos(b.theta - a.theta)); // the short way round
+    fly.current = { a, b, turn, secs: 1.15 + (Math.abs(turn) / Math.PI) * 1.25, tFrom: c.target.clone(), tTo, t: 0 };
+    // the limits of the view being left must not cut into the way (they would snap the camera)
+    c.minDistance = Math.min(c.minDistance, a.radius, b.radius);
+    c.maxDistance = Math.max(c.maxDistance, a.radius, b.radius);
+    c.minPolarAngle = Math.min(c.minPolarAngle, a.phi, b.phi);
+    c.maxPolarAngle = Math.max(c.maxPolarAngle, a.phi, b.phi);
     lastAngles.current.polar = NaN;
   };
   /** straight down onto the board, the whole board (and the figures on its edge) inside the screen
@@ -564,7 +575,8 @@ export function SgCamera({
     // a new one, so the glide never stops halfway
     const f = fly.current;
     if (f) {
-      f.to = pose.position;
+      f.b.setFromVector3(pose.position.clone().sub(pose.target));
+      f.turn = Math.atan2(Math.sin(f.b.theta - f.a.theta), Math.cos(f.b.theta - f.a.theta));
       f.tTo = pose.target;
       return;
     }
@@ -1000,13 +1012,18 @@ export function SgCamera({
     if (!freeView && camera.position.y < need) camera.position.y += (need - camera.position.y) * (1 - Math.exp(-dt * 10));
     const f = fly.current;
     if (f) {
-      // the whole city is on screen while the camera swings: render at a lower resolution until it lands
-      regress();
-      f.t = Math.min(1, f.t + dt / 1.15);
+      f.t = Math.min(1, f.t + dt / f.secs);
       // smootherstep: no jolt at the start, a long soft landing
       const e = f.t * f.t * f.t * (f.t * (f.t * 6 - 15) + 10);
-      camera.position.lerpVectors(f.from, f.to, e);
       c.target.lerpVectors(f.tFrom, f.tTo, e);
+      flySph.set(THREE.MathUtils.lerp(f.a.radius, f.b.radius, e), THREE.MathUtils.lerp(f.a.phi, f.b.phi, e), f.a.theta + f.turn * e);
+      camera.position.setFromSpherical(flySph).add(c.target);
+      // on the way round, stay inside the attic (not at the two ends, which are where they are)
+      if (room) {
+        flyRoom.copy(camera.position);
+        clampToAttic(flyRoom);
+        camera.position.lerp(flyRoom, Math.min(1, Math.sin(Math.PI * e) * 2));
+      }
       if (freeView) camera.lookAt(c.target);
       if (f.t >= 1) fly.current = null;
       return;

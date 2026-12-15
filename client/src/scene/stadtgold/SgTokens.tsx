@@ -89,10 +89,9 @@ function Figure({ animator, info, active }: { animator: SgAnimator; info: TokenI
     if (gait !== 'float' && gait !== 'slither') {
       const hops = gait === 'hop';
       const now = performance.now();
-      const note = hops ? 2 : gait === 'heavyWalk' ? 1 : 0;
       const beat = hops ? 1 : 2;
       const step = () => {
-        play('sgStep', { note });
+        play('sgStep');
         stepAt.current = now;
         stepped.current = true;
       };

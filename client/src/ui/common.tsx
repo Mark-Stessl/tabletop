@@ -165,13 +165,13 @@ export function HostChip({ compact = false }: { /** only the crown, the words ar
   return (
     <span className="host-tip group/host relative inline-flex">
       <span
-        className={`${compact ? '!p-0 !border-0 !bg-transparent ![box-shadow:none] !animate-none ' : ''}host-badge inline-flex items-center gap-[9px] h-[38px] p-[0_15px_0_4px] rounded-[999px] [border:var(--host-bw,_2px)_solid_var(--tip-line,_#ffd23a)] [background:var(--tip-bg,_#17120d)] [color:var(--tip-ink,_#fff)] text-[13px] font-[700] not-italic [letter-spacing:0.01em] whitespace-nowrap cursor-help pointer-events-auto [box-shadow:0_0_0_1px_rgb(var(--glow)_/_0.7),_0_0_8px_1px_rgb(var(--glow)_/_0.3),_var(--lip)] animate-host-glow motion-reduce:animate-none`}
+        className={`${compact ? '!h-[44px] !p-0 !border-0 !bg-transparent ![box-shadow:none] !animate-none ' : ''}host-badge inline-flex items-center gap-[9px] h-[38px] p-[0_15px_0_4px] rounded-[999px] [border:var(--host-bw,_2px)_solid_var(--tip-line,_#ffd23a)] [background:var(--tip-bg,_#17120d)] [color:var(--tip-ink,_#fff)] text-[13px] font-[700] not-italic [letter-spacing:0.01em] whitespace-nowrap cursor-help pointer-events-auto [box-shadow:0_0_0_1px_rgb(var(--glow)_/_0.7),_0_0_8px_1px_rgb(var(--glow)_/_0.3),_var(--lip)] animate-host-glow motion-reduce:animate-none`}
         role="note"
         tabIndex={0}
         aria-describedby="host-tip-text"
       >
-        <span className={`${compact ? '!size-[34px] ' : ''}grid [place-items:center] size-[26px] [flex:none] rounded-[50%] [background:radial-gradient(circle_at_35%_30%,_color-mix(in_srgb,_var(--coin,_#ffd23a)_35%,_#fff),_var(--coin,_#ffd23a)_62%)] [color:var(--coin-ink,_#17120d)] [box-shadow:0_0_7px_1px_rgb(var(--glow)_/_0.55)] [&>svg]:animate-host-crown [&>svg]:motion-reduce:animate-none`}>
-          <CrownIcon size={compact ? 18 : 14} />
+        <span className={`${compact ? '!size-[40px] max-[640px]:!size-[36px] ' : ''}grid [place-items:center] size-[26px] [flex:none] rounded-[50%] [background:radial-gradient(circle_at_35%_30%,_color-mix(in_srgb,_var(--coin,_#ffd23a)_35%,_#fff),_var(--coin,_#ffd23a)_62%)] [color:var(--coin-ink,_#17120d)] [box-shadow:0_0_7px_1px_rgb(var(--glow)_/_0.55)] [&>svg]:animate-host-crown [&>svg]:motion-reduce:animate-none`}>
+          <CrownIcon size={compact ? 22 : 14} />
         </span>
         {compact ? (
           <span className="sr-only">Du bist Host – lass diesen Tab offen</span>

@@ -584,7 +584,7 @@ export function LeaveButton({ onLeave, confirm, compact = false }: { onLeave: ()
         style={{ borderRadius: 999 }}
         className={
           compact
-            ? 'relative isolate inline-flex items-center justify-center h-[38px] min-w-[40px] p-[0_11px] border-0 cursor-pointer bg-transparent text-[13px] [color:var(--bar-ink,#f7d98a)] [transition:color_0.45s_ease,padding_0.45s_cubic-bezier(0.32,0.72,0,1)] hover:[background:color-mix(in_srgb,var(--bar-ink,#f7d98a)_13%,transparent)] data-[armed]:[color:#fff] data-[armed]:p-[0_14px]'
+            ? 'relative isolate inline-flex items-center justify-center h-[44px] min-w-[46px] p-[0_12px] max-[640px]:h-[42px] max-[640px]:min-w-[40px] max-[640px]:p-[0_9px] max-[400px]:min-w-[36px] max-[400px]:p-[0_7px] border-0 cursor-pointer bg-transparent text-[13px] [color:var(--bar-ink,#f7d98a)] [transition:color_0.45s_ease,padding_0.45s_cubic-bezier(0.32,0.72,0,1)] hover:[background:color-mix(in_srgb,var(--bar-ink,#f7d98a)_13%,transparent)] data-[armed]:[color:#fff] data-[armed]:p-[0_14px]'
             : 'btn btn--ghost btn--sm glass leave-btn relative isolate text-muted [transition:color_0.5s_ease,border-color_0.5s_ease,box-shadow_0.5s_ease] data-[armed]:![color:#fff] data-[armed]:![border-color:#7a1009] max-[640px]:w-[40px] max-[640px]:p-[0] data-[armed]:max-[640px]:!w-auto data-[armed]:max-[640px]:!px-[10px]'
         }
         data-armed={armed || undefined}
@@ -606,7 +606,7 @@ export function LeaveButton({ onLeave, confirm, compact = false }: { onLeave: ()
           )}
         </AnimatePresence>
         <motion.span layout={compact ? false : 'position'} className="inline-grid">
-          <DoorIcon size={18} />
+          <DoorIcon size={compact ? 22 : 18} />
         </motion.span>
         {compact ? (
           <span className={`grid [transition:grid-template-columns_0.45s_cubic-bezier(0.32,0.72,0,1),opacity_0.3s_ease] ${armed ? '[grid-template-columns:1fr] opacity-100' : '[grid-template-columns:0fr] opacity-0'}`} aria-hidden={!armed}>
