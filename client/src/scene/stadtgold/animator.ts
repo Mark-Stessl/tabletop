@@ -537,6 +537,8 @@ export class SgAnimator {
   catchUp() {
     if (!this.current && this.queue.length === 0) return;
     if (this.current?.kind === 'cardWait' && this.cardWait?.mine) return;
+    // my own card is still to be drawn by hand: let it play out instead of handing it over silently
+    if (this.myCardAhead(this.queue)) return;
     this.queue = [];
     this.current = null;
     this.cardWait = null;
@@ -545,6 +547,10 @@ export class SgAnimator {
     this.pendingTruth = null;
     if (tr) this.applyTruth(tr, false);
     this.onShown?.(this.latestSeq);
+  }
+
+  private myCardAhead(steps: Step[]): boolean {
+    return !!this.localId && steps.some((s) => s.kind === 'cardWait' && s.player === this.localId);
   }
 
   /** a figure has just stepped onto (or over) Start */
@@ -560,7 +566,7 @@ export class SgAnimator {
     // last step of the batch: tell the UI that what these events caused may now be announced
     steps.push({ kind: 'fx', run: (t) => (this.onShown?.(seq), t) });
     // far behind (e.g. a background tab collected many snapshots): skip to the truth
-    if (this.queue.length + steps.length > 60) {
+    if (this.queue.length + steps.length > 60 && !this.myCardAhead([...this.queue, ...steps])) {
       this.queue = [];
       this.current = null;
       this.cardWait = null;
@@ -853,7 +859,6 @@ export class SgAnimator {
             if (!v || v.space < 0 || e.reason === 'jail') return t;
             const { passed } = routeOf(v.space, e);
             const ms = PATH_PREVIEW_MS * this.speed;
-            play('sgGo', { delay: ms / 1000 });
             this.pathMarks = { player: e.player, from: v.space, spaces: [...passed, e.to], start: t + ms, ms: (passed.length + 1) * 320 * this.speed };
             return t + ms;
           });

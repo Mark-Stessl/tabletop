@@ -961,6 +961,8 @@ export function SgCamera({
       if (performance.now() < sh.until) {
         // hold the close-up (the controls' angle limits would otherwise pull it back)
         if (!fly.current) {
+          // the throw views can be zoomed: the distance follows the hand, the direction stays
+          if (sh.keepZoom) sh.pos.sub(sh.target).setLength(camera.position.distanceTo(c2.target)).add(sh.target);
           camera.position.copy(sh.pos);
           c2.target.copy(sh.target);
           // the orbit controls are off in free mode: aim by hand
