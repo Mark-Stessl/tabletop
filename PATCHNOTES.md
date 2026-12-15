@@ -1,5 +1,8 @@
 # Patch notes
 
+- `v1.54.56` · 2026-12-15 · Stadtgold: 🔴 **Fix** · Der Schritt klingt jetzt wie der beim Verlassen des Gefängnisses, etwas tiefer und weicher
+
+
 - `v1.54.55` · 2026-12-15 · Alle: 🟡 **Überarbeitung** · Größere Symbole und Knöpfe in der Leiste oben rechts
 
 - `v1.54.54` · 2026-12-15 · Stadtgold: 🔴 **Fix** · Alle Figuren haben denselben leisen Schritt
