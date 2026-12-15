@@ -629,10 +629,6 @@
   flex-direction: column;
 }
 
-.sg-players:not([data-open]) .sg-players__list {
-  display: none;
-}
-
 .sg-player[data-active] .sg-player__token {
   box-shadow:
     0 0 0 2px var(--pc),
@@ -1026,14 +1022,6 @@
     padding: calc(var(--safe-t) + 6px) calc(var(--safe-r) + 6px) 6px calc(var(--safe-l) + 6px);
     border-radius: 0 0 16px 16px;
     border-top: 0;
-  }
-  .sg-players:not([data-open]) .sg-players__list {
-    display: flex;
-    max-height: none;
-    overflow-x: auto;
-    overflow-y: hidden;
-    scrollbar-width: none;
-    gap: 4px;
   }
   .sg-players__list::-webkit-scrollbar {
     display: none;

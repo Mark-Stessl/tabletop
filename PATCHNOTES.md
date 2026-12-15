@@ -1,5 +1,16 @@
 # Patch notes
 
+- `v1.54.52` · 2026-12-15 · Farbblitz: 🟢 **Neu** · Links steht eine Tafel mit Raumcode, Regeln und wie viele Karten jeder hält
+
+- `v1.54.51` · 2026-12-15 · Alle: 🟡 **Überarbeitung** · Die Leiste oben rechts sieht jetzt in jedem Spiel wie dessen Spielertafel aus
+
+- `v1.54.50` · 2026-12-15 · Stadtgold: 🔴 **Fix** · Kein Scrollbalken-Blitzen beim Wechseln der Fenster, die Spielerliste klappt weich, der Umkehr-Schalter wackelt nicht mehr
+
+- `v1.54.49` · 2026-12-15 · Stadtgold: 🔴 **Fix** · Beim Würfeln zoomt die Kamera nicht mehr heran
+
+- `v1.54.48` · 2026-12-15 · Stadtgold: 🟢 **Neu** · Aufgenommene Sounds: Fanfare zum Spielstart, Horn bei Start, Säge beim Bauen, Münzen beim Kauf und echte Schritte im Gang jeder Figur
+
+
 - `v1.54.47` · 2026-12-15 · Stadtgold: 🔴 **Fix** · In der Lobby gleiten die Plätze 5 bis 8 weich herein, statt plötzlich aufzutauchen
 
 - `v1.54.46` · 2026-12-15 · Alle: 🟡 **Überarbeitung** · In jedem Spiel sitzen die Knöpfe oben rechts jetzt in einer Leiste in den Farben des Spiels

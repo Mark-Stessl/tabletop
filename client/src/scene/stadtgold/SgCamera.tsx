@@ -873,10 +873,10 @@ export function SgCamera({
   });
 
   // close-up of the shared tray: fly there, hold the pose, fly back to where we were
-  const shot = useRef<{ pos: THREE.Vector3; target: THREE.Vector3; ms: number; until: number; back: { pos: THREE.Vector3; target: THREE.Vector3 } | null } | null>(null);
+  const shot = useRef<{ pos: THREE.Vector3; target: THREE.Vector3; ms: number; until: number; keepZoom?: boolean; back: { pos: THREE.Vector3; target: THREE.Vector3 } | null } | null>(null);
   // starts in the frame loop (after the opening flight, never during it)
-  const beginShot = (pos: THREE.Vector3, tgt: THREE.Vector3, ms: number) => {
-    shot.current = { pos, target: tgt, ms, until: -1, back: shot.current?.back ?? null };
+  const beginShot = (pos: THREE.Vector3, tgt: THREE.Vector3, ms: number, keepZoom = false) => {
+    shot.current = { pos, target: tgt, ms, until: -1, back: shot.current?.back ?? null, keepZoom };
   };
   const trayKey = trayFocus ? `${trayFocus.x.toFixed(2)},${trayFocus.z.toFixed(2)}` : '';
   useEffect(() => {
@@ -884,7 +884,7 @@ export function SgCamera({
     // from over the board, looking out at the tray (the throwing seats behind it)
     const tgt = new THREE.Vector3(trayFocus.x, BOARD_TOP, trayFocus.z);
     const inward = new THREE.Vector3(-trayFocus.x, 0, -trayFocus.z).normalize();
-    beginShot(tgt.clone().addScaledVector(inward, 9).setY(BOARD_TOP + 9), tgt, 1e9);
+    beginShot(tgt.clone().addScaledVector(inward, 9).setY(BOARD_TOP + 9), tgt, 1e9, true);
     return () => {
       if (shot.current) (shot.current.until = 0), (shot.current.ms = 0);
     };
@@ -899,7 +899,6 @@ export function SgCamera({
   /** follow camera at the dice: the tray it looks at and the view (direction and zoom) to come back to */
   const diceKey = useRef('');
   const diceBack = useRef<THREE.Vector3 | null>(null);
-  const zoomKept = useRef(false);
   useFrame((_, rawDt) => {
     const c = controls.current;
     if (!c) return;
@@ -942,6 +941,8 @@ export function SgCamera({
       const c2 = controls.current!;
       if (sh.until < 0 && sh.ms > 0) {
         sh.back ??= { pos: camera.position.clone(), target: c2.target.clone() };
+        // dice shots only turn: as far away as the view was when they start
+        if (sh.keepZoom) sh.pos.sub(sh.target).setLength(camera.position.distanceTo(c2.target)).add(sh.target);
         sh.until = performance.now() + sh.ms;
         startFly(sh.pos, sh.target);
       }
@@ -978,15 +979,12 @@ export function SgCamera({
       if (tray) {
         if (!diceKey.current) {
           const off = camera.position.clone().sub(c.target);
-          // the first time it settles at the follow distance; after that the player's zoom stays
-          if (!zoomKept.current) off.setLength(dist * FOLLOW_R);
-          zoomKept.current = true;
           diceBack.current = off;
         }
         const tgt = new THREE.Vector3(tray.x, BOARD_TOP, tray.z);
         const inward = new THREE.Vector3(-tray.x, 0, -tray.z).normalize();
-        const far = portrait ? 1.5 : 1;
-        startFly(tgt.clone().addScaledVector(inward, 6 * far).setY(BOARD_TOP + 8.5 * far), tgt);
+        const reach = diceBack.current!.length();
+        startFly(tgt.clone().add(inward.multiplyScalar(6).setY(8.5).setLength(reach)), tgt);
       } else if (view === 'follow' && diceBack.current) {
         const p = charPos?.();
         if (p) {

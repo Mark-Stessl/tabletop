@@ -39,6 +39,9 @@ export function PlayersPanel({ ctx, roomCode, onSelect, onRules }: Props) {
         <span className="sg-players__count ml-[auto] text-faint">{game.players.filter((p) => !p.eliminated).length} im Spiel</span>
         <Chevron open={open} />
       </button>
+      {/* folds away smoothly instead of vanishing; on a phone the row of players always stays */}
+      <div className={`grid max-[640px]:![grid-template-rows:1fr] max-[640px]:!opacity-100 max-[640px]:!visible ${open ? 'visible [grid-template-rows:1fr] [transition:grid-template-rows_0.45s_cubic-bezier(0.32,0.72,0,1),opacity_0.3s_ease_0.08s]' : 'invisible [grid-template-rows:0fr] opacity-0 [transition:grid-template-rows_0.45s_cubic-bezier(0.32,0.72,0,1),opacity_0.25s_ease,visibility_0s_0.45s]'}`}>
+      <div className={`min-h-0 min-w-0 max-[640px]:![overflow:visible] ${open ? '[overflow:visible] [transition:overflow_0s_0.45s_allow-discrete]' : 'overflow-hidden'}`}>
       <ul id="sg-players-list" className="sg-players__list [list-style:none] m-[0] p-[0] grid gap-[2px] max-h-[calc(100dvh_-_240px)] [overflow-y:auto] [scrollbar-width:thin] min-[641px]:max-h-none min-[641px]:[overflow:visible] max-[640px]:flex max-[640px]:max-h-[none] max-[640px]:[overflow-x:auto] max-[640px]:[overflow-y:hidden] max-[640px]:[scrollbar-width:none] max-[640px]:gap-[4px]">
         {game.players.map((p) => {
           const seat = seats.find((s) => s.id === p.id);
@@ -78,7 +81,7 @@ export function PlayersPanel({ ctx, roomCode, onSelect, onRules }: Props) {
           );
         })}
       </ul>
-      {onRules && open && (
+      {onRules && (
         <button type="button" className="flex items-center justify-center gap-[7px] w-[calc(100%_-_20px)] m-[4px_10px_10px] h-[32px] [border:1px_solid_rgb(224_174_58_/_0.55)] rounded-[9px] [background:var(--hall-2,_#13203a)] [color:var(--gold-hi,_#f7d98a)] [font:650_13px/1_var(--font-sans,_inherit)] cursor-pointer [transition:background-color_0.15s_ease-out,_transform_0.12s_ease-out] hover:[background:#22355a] active:[transform:scale(0.97)]" onClick={onRules} title="Spielregeln">
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
             <path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5z" />
@@ -87,6 +90,8 @@ export function PlayersPanel({ ctx, roomCode, onSelect, onRules }: Props) {
           Regeln
         </button>
       )}
+      </div>
+      </div>
     </aside>
   );
 }

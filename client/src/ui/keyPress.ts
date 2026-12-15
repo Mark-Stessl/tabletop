@@ -10,7 +10,7 @@ const TEXT = /^(Würfeln|Nochmal würfeln|Spiel starten|Gnadenlos starten|Spiel 
 
 function keyFor(target: EventTarget | null) {
   const b = target instanceof Element ? target.closest<HTMLButtonElement>('button') : null;
-  if (!b || b.disabled || b.matches('[role=tab], [role=radio]')) return null;
+  if (!b || b.disabled || b.matches('[role=tab], [role=radio], [role=switch]')) return null;
   return b.matches(MARKED) || LABEL.test(b.getAttribute('aria-label') ?? '') || TEXT.test(b.textContent?.trim() ?? '') ? b : null;
 }
 

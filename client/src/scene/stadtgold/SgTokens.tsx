@@ -42,8 +42,8 @@ export function SgTokens({ animator, players, current = null }: SgTokensProps) {
   );
 }
 
-/** walking pace of the footsteps */
-const STEP_EVERY_MS = 270;
+/** no two footfalls closer than this, however fast a figure is sent across the board */
+const STEP_MIN_MS = 180;
 const ringGeo = new THREE.RingGeometry(TOKEN_R * 1.15, TOKEN_R * 1.55, 40);
 
 function Figure({ animator, info, active }: { animator: SgAnimator; info: TokenInfo; active: boolean }) {
@@ -56,6 +56,7 @@ function Figure({ animator, info, active }: { animator: SgAnimator; info: TokenI
   const glow = useRef(0);
   const lastStep = useRef(-1);
   const stepAt = useRef(0);
+  const stepped = useRef(false);
 
   useFrame((st, rawDt) => {
     const m = animator.motions.get(info.id);
@@ -82,20 +83,28 @@ function Figure({ animator, info, active }: { animator: SgAnimator; info: TokenI
     anim.active = active;
     anim.opacity = m.opacity;
     anim.reducedMotion = prefersReducedMotion();
-    // footsteps for as long as the figure is on its way: hoppers on every landing, the others at a
-    // walking pace
-    const now = performance.now();
-    const hops = m.profile.locomotion === 'hop';
-    if (m.moving) {
-      if (hops ? lastStep.current >= 0 && m.stepPhase < lastStep.current - 0.5 : now - stepAt.current >= STEP_EVERY_MS) {
-        play('sgStep');
+    // footsteps come from the figure's own gait: hoppers once per landing, walkers each time a foot
+    // is set down (twice per stride); a ghost and a snake have no feet
+    const gait = m.profile.locomotion;
+    if (gait !== 'float' && gait !== 'slither') {
+      const hops = gait === 'hop';
+      const now = performance.now();
+      const note = hops ? 2 : gait === 'heavyWalk' ? 1 : 0;
+      const beat = hops ? 1 : 2;
+      const step = () => {
+        play('sgStep', { note });
         stepAt.current = now;
+        stepped.current = true;
+      };
+      if (m.moving) {
+        if (lastStep.current >= 0 && Math.floor(m.stepPhase * beat) !== Math.floor(lastStep.current * beat) && now - stepAt.current >= STEP_MIN_MS) step();
+        lastStep.current = m.stepPhase;
+      } else if (lastStep.current >= 0) {
+        // coming to rest: a hopper lands; a walker only if its short move made no sound yet
+        if ((hops || !stepped.current) && now - stepAt.current >= STEP_MIN_MS) step();
+        lastStep.current = -1;
+        stepped.current = false;
       }
-      lastStep.current = m.stepPhase;
-    } else {
-      if (hops && lastStep.current >= 0) play('sgStep');
-      lastStep.current = -1;
-      stepAt.current = 0;
     }
     const i = inst.current;
     if (i && g.visible) safeUpdate(i, dt, anim, markBroken);

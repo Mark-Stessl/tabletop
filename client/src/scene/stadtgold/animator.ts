@@ -834,7 +834,7 @@ export class SgAnimator {
         if (!this.view.has(to)) this.piggyIn = t + ms;
         if (!this.view.has(from)) this.piggyOut = t;
         // building and Start have their own sounds; a purchase clinks once the coins are in the piggy bank
-        if (reason === 'purchase') play('sgPay', { delay: (ms * 0.85) / 1000, volume: from === this.localId ? 1 : 0.6 });
+        if (reason === 'purchase') play('sgCoins', { delay: (ms * 0.85) / 1000, volume: from === this.localId ? 1 : 0.6 });
         else if (reason !== 'build' && reason !== 'go') {
           if (to === this.localId) play('sgGet', { delay: (ms * 0.85) / 1000 });
           else play('sgPay', { volume: from === this.localId ? 1 : 0.6 });

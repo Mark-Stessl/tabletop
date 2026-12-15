@@ -111,6 +111,9 @@ export function SgGame({ room, sg, sgError, myId, isHost, hostTab, onAction, onL
   useTableUp(ready);
   const introNonce = ready && introOn ? 1 : 0;
   useEffect(() => {
+    if (introNonce) play('sgIntro');
+  }, [introNonce]);
+  useEffect(() => {
     if (!introOn || !ready) return;
     const end = setTimeout(() => setIntroOn(false), 7000);
     const skip = () => setTimeout(() => setIntroOn(false), 600);
@@ -940,7 +943,7 @@ export function SgGame({ room, sg, sgError, myId, isHost, hostTab, onAction, onL
                   <XIcon />
                 </button>
               </header>
-              <div className="relative min-h-0 p-[4px_14px_16px_18px] [overflow-x:hidden] [overflow-y:auto] [overscroll-behavior:contain]">
+              <div className="relative min-h-0 p-[4px_14px_16px_18px] [overflow-x:hidden] [overflow-y:auto] [overscroll-behavior:contain] [[data-gliding]_&]:![overflow:hidden]">
                 <AnimatePresence initial={false} mode="popLayout">
                   <motion.div key={dock} initial={{ opacity: 0, x: 14 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, transition: { duration: 0.14 } }} transition={{ duration: 0.3, delay: 0.05, ease: EASE_OUT }}>
                     {dock === 'assets' && <AssetsPanel ctx={shownCtx} playerId={assetsFor} onPickPlayer={setAssetsFor} />}
@@ -962,7 +965,7 @@ export function SgGame({ room, sg, sgError, myId, isHost, hostTab, onAction, onL
           <AnimatePresence>{selected !== null && <PropertyCard key={selected} ctx={ctx} space={selected} onClose={() => setSelected(null)} />}</AnimatePresence>
         </div>
 
-        <div ref={bottomRef} className={`sg-bottom ${game.phase === 'awaitBuyDecision' && game.current === myId ? 'min-[641px]:!w-[min(600px,_calc(100%_-_32px))]' : ''}`} style={introOn ? { visibility: 'hidden' } : undefined}>
+        <div ref={bottomRef} className={`sg-bottom ${game.phase === 'awaitBuyDecision' && game.current === myId ? 'min-[641px]:!w-[min(600px,_calc(100%_-_32px))]' : ''} [transition:opacity_0.5s_ease,translate_0.5s_cubic-bezier(0.32,0.72,0,1),visibility_0.5s] ${introOn ? 'invisible opacity-0 translate-y-[14px]' : ''}`}>
           <TurnPanel
             ctx={ctx}
             dice={shownDice}
@@ -1054,8 +1057,10 @@ export function SgGame({ room, sg, sgError, myId, isHost, hostTab, onAction, onL
         )}
       </AnimatePresence>
 
-      {game.phase === 'orderRoll' && !introOn && (
-        <div className="sg-order glass absolute [top:calc(var(--safe-t)_+_132px)] [right:calc(var(--safe-r)_+_16px)] z-[6] w-[min(250px,_calc(100%_-_32px))] p-[12px_14px] rounded-[16px]" role="status" aria-label="Startreihenfolge">
+      <AnimatePresence>
+      {/* it sits where the side panel opens, so it steps aside for it */}
+      {game.phase === 'orderRoll' && !introOn && !dock && (
+        <motion.div key="order" initial={{ opacity: 0, y: -8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }} transition={{ duration: 0.3, ease: EASE_OUT }} className="sg-order glass absolute [top:calc(var(--safe-t)_+_132px)] [right:calc(var(--safe-r)_+_16px)] z-[6] w-[min(250px,_calc(100%_-_32px))] p-[12px_14px] rounded-[16px]" role="status" aria-label="Startreihenfolge">
           <h2>Wer fängt an?</h2>
           <p className="muted small">Der höchste Wurf beginnt.</p>
           <ol>
@@ -1073,8 +1078,9 @@ export function SgGame({ room, sg, sgError, myId, isHost, hostTab, onAction, onL
                 );
               })}
           </ol>
-        </div>
+        </motion.div>
       )}
+      </AnimatePresence>
 
       <div className="absolute inset-0 grid [place-items:center] pointer-events-none [perspective:900px] z-[30]">
         <AnimatePresence>
@@ -1123,10 +1129,14 @@ function useGlidingHeight(tab: Dock | null) {
   const anim = useRef<Animation | null>(null);
   useLayoutEffect(() => {
     if (!el || !tab) return;
+    // while old and new content overlap and the height is still on its way, no scrollbar may flash up
+    el.dataset.gliding = '';
+    const done = setTimeout(() => delete el.dataset.gliding, 420);
     anim.current?.cancel();
     const from = last.current;
     const to = el.offsetHeight;
     if (from && from !== to) anim.current = el.animate([{ height: `${from}px` }, { height: `${to}px` }], { duration: 340, easing: 'cubic-bezier(0.32, 0.72, 0, 1)' });
+    return () => clearTimeout(done);
   }, [el, tab]);
   useEffect(() => {
     if (!el) return;

@@ -305,7 +305,6 @@ export function TradeList({ ctx, onNew, onCounter }: { ctx: SgCtx; onNew: () => 
       {outgoing.map((t) => (
         <TradeItem key={t.id} ctx={ctx} trade={t} mode="outgoing" onCounter={onCounter} />
       ))}
-      {incoming.length + outgoing.length === 0 && <p className="muted small sg-empty">Gerade keine offenen Angebote.</p>}
     </div>
   );
 }

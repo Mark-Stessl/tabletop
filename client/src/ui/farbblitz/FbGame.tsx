@@ -256,32 +256,58 @@ export function FbGame({ room, fb, error, myId, isHost, hostTab, onAction, onAga
       </div>
 
       <div className="fb-hud__top absolute [top:calc(var(--safe-t)_+_12px)] [left:calc(var(--safe-l)_+_12px)] [right:calc(var(--safe-r)_+_12px)] flex justify-between items-start pointer-events-none z-[40]">
-        <div className="flex items-center gap-[8px]">
-          {/* nobody new can join a running game: the invite link only copies between rounds */}
-          <button
-            className="fb-top-btn fb-top-code group relative p-[0_10px_0_12px]!"
-            data-static={playing || undefined}
-            aria-disabled={playing || undefined}
-            onClick={playing ? undefined : copyInvite}
-          >
-            {!playing && <LinkIcon size={14} />}
-            <span className="fb-top-code__cards inline-flex gap-[3px]" aria-label={`Raum ${room.code}`}>
-              {room.code.split('').map((ch, i) => (
-                <i key={i} style={{ ['--cc' as string]: ['#e0413a', '#f2b51d', '#2f9e5b', '#2f6fd6'][i % 4] }}>
-                  {ch}
-                </i>
-              ))}
-            </span>
-            <CodeTip playing={playing} className={harsh ? '[--code-bg:radial-gradient(120%_140%_at_50%_0%,_#4a1712,_#170606_80%)] [--code-line:#f5c518] [--code-head:#ff8a7e]' : '[--code-bg:radial-gradient(120%_140%_at_50%_0%,_#1f6a47,_#0e3624_80%)] [--code-line:#5a3a22] [--code-head:#ffd23a]'} />
-          </button>
-          <button className="fb-top-btn" onClick={() => setRules(true)}>
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-              <path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5z" />
-              <path d="M4 20.5A2.5 2.5 0 0 0 6.5 23H20v-5" />
-            </svg>
-            Regeln
-          </button>
-        </div>
+        {/* one card for everything on the left: code, rules and who holds how many cards */}
+        <section
+          className={`pointer-events-auto w-[228px] p-[9px] rounded-[18px] [border:2px_solid_var(--bar-edge)] [background:var(--bar-bg)] [box-shadow:inset_0_0_0_3px_var(--bar-deep),0_4px_0_var(--bar-drop),0_18px_36px_-18px_rgba(0,0,0,0.85)] [color:#fff8ec] max-[640px]:w-[164px] max-[640px]:p-[6px] ${harsh ? BAR_THEME.gnadenlos : BAR_THEME.farbblitz}`}
+          aria-label="Spieler"
+        >
+          <header className="flex items-center justify-between gap-[6px] pb-[7px] [border-bottom:1px_solid_color-mix(in_srgb,var(--bar-edge)_35%,transparent)]">
+            {/* nobody new can join a running game: the invite link only copies between rounds */}
+            <button
+              className="fb-top-btn fb-top-code group relative p-[0_8px]!"
+              data-static={playing || undefined}
+              aria-disabled={playing || undefined}
+              onClick={playing ? undefined : copyInvite}
+            >
+              {!playing && <LinkIcon size={14} />}
+              <span className="fb-top-code__cards inline-flex gap-[3px]" aria-label={`Raum ${room.code}`}>
+                {room.code.split('').map((ch, i) => (
+                  <i key={i} style={{ ['--cc' as string]: ['#e0413a', '#f2b51d', '#2f9e5b', '#2f6fd6'][i % 4] }}>
+                    {ch}
+                  </i>
+                ))}
+              </span>
+              <CodeTip playing={playing} className={harsh ? '[--code-bg:radial-gradient(120%_140%_at_50%_0%,_#4a1712,_#170606_80%)] [--code-line:#f5c518] [--code-head:#ff8a7e]' : '[--code-bg:radial-gradient(120%_140%_at_50%_0%,_#1f6a47,_#0e3624_80%)] [--code-line:#5a3a22] [--code-head:#ffd23a]'} />
+            </button>
+            <button className="fb-top-btn p-[0_10px]! max-[640px]:w-[36px] max-[640px]:justify-center max-[640px]:p-0!" onClick={() => setRules(true)} aria-label="Regeln">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+                <path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5z" />
+                <path d="M4 20.5A2.5 2.5 0 0 0 6.5 23H20v-5" />
+              </svg>
+              <span className="max-[640px]:hidden">Regeln</span>
+            </button>
+          </header>
+          <ul className="m-0 mt-[6px] grid gap-[2px] p-0 [list-style:none]">
+            {g.players.map((p) => {
+              const turn = playing && cur?.id === p.id;
+              return (
+                <li key={p.id} className={`relative isolate flex items-center gap-[8px] min-h-[30px] px-[8px] rounded-[10px] text-[13px] font-[700] [transition:opacity_0.3s_ease] max-[640px]:text-[11.5px] max-[640px]:gap-[5px] max-[640px]:px-[5px] ${p.out ? 'opacity-45' : ''}`} data-turn={turn || undefined}>
+                  {turn && <motion.span layoutId="fb-turn" className="absolute inset-0 -z-10 rounded-[10px] [background:color-mix(in_srgb,var(--bar-edge)_20%,transparent)] [box-shadow:inset_0_0_0_1px_color-mix(in_srgb,var(--bar-edge)_55%,transparent)]" transition={{ type: 'spring', duration: 0.5, bounce: 0.2 }} />}
+                  <i className="size-[11px] flex-none rounded-full [box-shadow:0_0_0_1.5px_#fff8ec]" style={{ background: p.color }} />
+                  <span className="truncate">{p.id === myId ? `${p.name} (du)` : p.name}</span>
+                  {p.out ? (
+                    <b className="ml-auto [color:#ff9a8e]">Raus</b>
+                  ) : (
+                    <span className="ml-auto inline-flex items-center gap-[5px] [font-variant-numeric:tabular-nums]" aria-label={`${p.count} ${p.count === 1 ? 'Karte' : 'Karten'}`}>
+                      <i className="block w-[10px] h-[14px] rounded-[2.5px] [background:linear-gradient(160deg,#fff8ec,#e8d3a8)] [box-shadow:-3px_1px_0_-0.5px_#c9a86f,0_1px_2px_rgba(0,0,0,0.5)]" aria-hidden />
+                      <NumberFlow value={p.count} />
+                    </span>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+        </section>
         <CornerBar className={harsh ? BAR_THEME.gnadenlos : BAR_THEME.farbblitz}>
           {hostTab && (
             <>
