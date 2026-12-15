@@ -1,5 +1,8 @@
 # Patch notes
 
+- `v1.54.66` · 2026-12-15 · Stadtgold: 🔴 **Fix** · Weicher Übergang von der freien Kamera zurück in die normale Ansicht
+
+
 - `v1.54.65` · 2026-12-15 · Stadtgold: 🟢 **Neu** · Freie Kamera wie in der Unreal Engine: rechte Maustaste halten zum Umschauen, mit dem Mausrad das Flugtempo einstellen
 
 
