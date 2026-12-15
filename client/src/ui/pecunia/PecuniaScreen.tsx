@@ -17,6 +17,7 @@ import { PlayFx } from './PlayFx';
 import { Rules } from './Rules';
 import { PnLobby } from './PnLobby';
 import { BTN, CHISEL, CLOSE, Coin, COLORS, PRIMARY, LABEL, Laurel, PANEL } from './marble';
+import { BAR_ICON, BAR_LINE, BAR_THEME, CornerBar } from '../CornerBar';
 
 const Table = lazy(() => import('../../scene/pecunia/Table'));
 interface Props {
@@ -364,7 +365,7 @@ export function PecuniaScreen({
     <AnimatePresence>
       {panel === 'view' && (
         <motion.div
-          className={`absolute right-0 top-[50px] z-[2] grid w-[250px] max-h-[calc(100dvh-90px)] origin-top-right gap-[9px] overflow-y-auto p-[14px] ${PANEL}`}
+          className={`absolute right-0 top-[54px] z-[2] grid w-[250px] max-h-[calc(100dvh-90px)] origin-top-right gap-[9px] overflow-y-auto p-[14px] ${PANEL}`}
           role="dialog"
           aria-label="Ansicht"
           initial="shut"
@@ -537,16 +538,23 @@ export function PecuniaScreen({
       </aside>
 
       {/* ---- top right: host, view menu, leave ---- */}
-      <header className="absolute right-[calc(var(--safe-r)+14px)] top-[calc(var(--safe-t)+14px)] z-[13] flex items-center justify-end gap-[10px] max-[820px]:right-[calc(var(--safe-r)+8px)] max-[820px]:top-[calc(var(--safe-t)+10px)] max-[820px]:gap-[7px] [&_.leave-btn]:!h-[40px] [&_.leave-btn]:!rounded-[999px] [&_.leave-btn:not([data-armed])]:![border:1px_solid_#8c2a1b] [&_.leave-btn:not([data-armed])]:![background:linear-gradient(170deg,#f6e2b8,#e6c38a)] [&_.leave-btn:not([data-armed])]:![color:#6e1d10] [&_.leave-btn:not([data-armed])]:![box-shadow:0_2px_0_#8c2a1b,0_8px_16px_-10px_rgba(30,6,2,0.85)] [&_.leave-btn[data-armed]]:![box-shadow:0_0_0_2px_#f2be76]">
-        {hostTab && <HostChip />}
-        <div className="relative" data-pn="view">
-          <button className={BTN} aria-expanded={panel === 'view'} onClick={() => setPanel(panel === 'view' ? '' : 'view')}>
-            <Mark name="adjust" />
-            <span className="max-[640px]:hidden">Ansicht</span>
-          </button>
-          {viewMenu}
-        </div>
-        <LeaveButton onLeave={onLeave} confirm={!over} />
+      <header className="absolute right-[calc(var(--safe-r)+14px)] top-[calc(var(--safe-t)+14px)] z-[13] flex justify-end max-[820px]:right-[calc(var(--safe-r)+8px)] max-[820px]:top-[calc(var(--safe-t)+10px)]">
+        <CornerBar className={BAR_THEME.pecunia}>
+          {hostTab && (
+            <>
+              <HostChip compact />
+              <i className={BAR_LINE} aria-hidden />
+            </>
+          )}
+          <div className="relative inline-flex" data-pn="view">
+            <button type="button" className={BAR_ICON} aria-expanded={panel === 'view'} aria-label="Ansicht" onClick={() => setPanel(panel === 'view' ? '' : 'view')}>
+              <Mark name="adjust" />
+            </button>
+            {viewMenu}
+          </div>
+          <i className={BAR_LINE} aria-hidden />
+          <LeaveButton onLeave={onLeave} confirm={!over} compact />
+        </CornerBar>
       </header>
 
       {/* ---- whose turn ---- */}

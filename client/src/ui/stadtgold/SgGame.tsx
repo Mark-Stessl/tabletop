@@ -35,6 +35,7 @@ import { SgRules } from './SgRules';
 
 type SafeArea = NonNullable<SgSceneProps['safeArea']>;
 import { TALER, boardOf, clock, money, playerName, setLang, SG_ERROR_TEXT, spaceName, useLang } from './sg';
+import { BAR_ICON, BAR_LINE, CornerBar } from '../CornerBar';
 
 interface Props {
   room: RoomInfo;
@@ -862,7 +863,7 @@ export function SgGame({ room, sg, sgError, myId, isHost, hostTab, onAction, onL
       <div className="hud sg-hud absolute inset-0 pointer-events-none p-[calc(var(--safe-t)_+_16px)_calc(var(--safe-r)_+_16px)_calc(var(--safe-b)_+_16px)_calc(var(--safe-l)_+_16px)]">
         <PlayersPanel ctx={shownCtx} roomCode={room.code} onSelect={openAssets} onRules={() => (play('click'), setRules(true))} />
 
-        <div className={`sg-bar absolute ${game.phase === 'auction' ? 'z-[41]' : 'z-[6]'} [top:calc(var(--safe-t)_+_16px)] [right:calc(var(--safe-r)_+_16px)] flex items-center gap-[4px] p-[7px_10px] rounded-full [border:2px_solid_#e0ae3a] [color:#fff8ec] [background:linear-gradient(180deg,_#1c2b45,_#13203a)] [box-shadow:inset_0_0_0_3px_#13203a,_inset_0_0_0_4px_rgba(247,_217,_138,_0.28),_0_4px_0_#0b1426,_0_18px_36px_-18px_rgba(0,_0,_0,_0.85)] max-[640px]:[top:calc(var(--sg-top-h,_70px)_+_8px)] max-[640px]:[right:calc(var(--safe-r)_+_8px)] max-[640px]:p-[5px_6px] max-[640px]:gap-[1px]`}>
+        <CornerBar className={`sg-bar absolute ${game.phase === 'auction' ? 'z-[41]' : 'z-[6]'} [top:calc(var(--safe-t)_+_16px)] [right:calc(var(--safe-r)_+_16px)] max-[640px]:[top:calc(var(--sg-top-h,_70px)_+_8px)] max-[640px]:[right:calc(var(--safe-r)_+_8px)]`}>
           {limitLeft !== null && (
             <span className="sg-limit glass inline-flex items-center gap-[6px] h-[34px] p-[0_10px] rounded-[10px] text-[13px] font-[600] [font-variant-numeric:tabular-nums] [color:var(--sg-sage)]" title="Restzeit des Spiels" aria-label={`Restzeit ${clock(limitLeft)}`}>
               <ClockIcon /> {clock(limitLeft)}
@@ -916,7 +917,7 @@ export function SgGame({ room, sg, sgError, myId, isHost, hostTab, onAction, onL
             </span>
           </div>
           <LeaveButton onLeave={onLeave} confirm={game.phase !== 'gameOver'} compact />
-        </div>
+        </CornerBar>
 
         <AnimatePresence>
           {dock && (
@@ -1139,8 +1140,6 @@ function useGlidingHeight(tab: Dock | null) {
   return { ref };
 }
 
-const BAR_LINE = 'w-[1px] h-[22px] mx-[6px] flex-none [background:rgba(247,_217,_138,_0.35)] max-[640px]:mx-[2px]';
-const BAR_ICON = 'inline-flex items-center justify-center w-[40px] h-[38px] p-0 border-0 rounded-full cursor-pointer bg-transparent text-[15px] font-[800] [color:#f7d98a] [transition:background-color_160ms_var(--ease-out),_transform_160ms_var(--ease-out)] hover:[background:rgba(247,_217,_138,_0.12)] active:[transform:scale(0.95)] aria-[pressed=true]:[color:#241a02] aria-[pressed=true]:[background:linear-gradient(180deg,_#f7d98a,_#e0ae3a)]';
 
 const SAFE_PANELS = '.sg-players, .sg-bar, .sg-dock, .sg-bottom, .sg-cam-help, .sg-rail[data-open], .sg-hand-btn';
 

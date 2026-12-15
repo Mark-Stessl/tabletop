@@ -16,6 +16,7 @@ import { play } from '../audio/sound';
 import { startMusic, stopMusic } from '../audio/music';
 import { GameOver } from './GameOver';
 import { CodeTip, BotIcon, COLOR_HEX, DoorIcon, EASE_OUT, homeCount, HostChip, nameOf, pc, SPRING } from './common';
+import { BAR_LINE, BAR_THEME, CornerBar } from './CornerBar';
 
 interface Props {
   room: RoomInfo;
@@ -417,12 +418,18 @@ export function Game({ room, state, events, eventsVersion, myColor, playerId, ho
           </ul>
         </aside>
 
-        <div className="hud__corner absolute [top:calc(var(--safe-t)_+_16px)] [right:calc(var(--safe-r)_+_16px)] flex items-center gap-[8px] max-[640px]:[top:calc(var(--safe-t)_+_10px)] max-[640px]:[right:calc(var(--safe-r)_+_8px)]">
-          {hostTab && <HostChip />}
+        <CornerBar className={`hud__corner absolute [top:calc(var(--safe-t)_+_16px)] [right:calc(var(--safe-r)_+_16px)] max-[640px]:[top:calc(var(--safe-t)_+_10px)] max-[640px]:[right:calc(var(--safe-r)_+_8px)] ${BAR_THEME.mensch}`}>
+          {hostTab && (
+            <>
+              <HostChip compact />
+              <i className={BAR_LINE} aria-hidden />
+            </>
+          )}
           <TopDownButton />
-          <SoundToggle />
-          <LeaveButton onLeave={onLeave} confirm={playing} />
-        </div>
+          <SoundToggle bar />
+          <i className={BAR_LINE} aria-hidden />
+          <LeaveButton onLeave={onLeave} confirm={playing} compact />
+        </CornerBar>
 
         <div className="hud__bottom absolute left-[50%] [bottom:calc(var(--safe-b)_+_18px)] [transform:translateX(-50%)] flex flex-col items-center w-[min(440px,_calc(100%_-_32px))] pointer-events-none max-[640px]:left-[0] max-[640px]:right-[0] max-[640px]:bottom-[0] max-[640px]:[transform:none] max-[640px]:w-[auto] max-[640px]:p-[0_calc(var(--safe-r)_+_12px)_calc(var(--safe-b)_+_12px)_calc(var(--safe-l)_+_12px)]">
           {/* one plate: the die, whose turn it is, and the button always in the same spot */}
@@ -577,7 +584,7 @@ export function LeaveButton({ onLeave, confirm, compact = false }: { onLeave: ()
         style={{ borderRadius: 999 }}
         className={
           compact
-            ? 'relative isolate inline-flex items-center justify-center h-[38px] min-w-[40px] p-[0_11px] border-0 cursor-pointer bg-transparent text-[13px] [color:#f7d98a] [transition:color_0.45s_ease,padding_0.45s_cubic-bezier(0.32,0.72,0,1)] hover:[background:rgba(247,217,138,0.12)] data-[armed]:[color:#fff] data-[armed]:p-[0_14px]'
+            ? 'relative isolate inline-flex items-center justify-center h-[38px] min-w-[40px] p-[0_11px] border-0 cursor-pointer bg-transparent text-[13px] [color:var(--bar-ink,#f7d98a)] [transition:color_0.45s_ease,padding_0.45s_cubic-bezier(0.32,0.72,0,1)] hover:[background:color-mix(in_srgb,var(--bar-ink,#f7d98a)_13%,transparent)] data-[armed]:[color:#fff] data-[armed]:p-[0_14px]'
             : 'btn btn--ghost btn--sm glass leave-btn relative isolate text-muted [transition:color_0.5s_ease,border-color_0.5s_ease,box-shadow_0.5s_ease] data-[armed]:![color:#fff] data-[armed]:![border-color:#7a1009] max-[640px]:w-[40px] max-[640px]:p-[0] data-[armed]:max-[640px]:!w-auto data-[armed]:max-[640px]:!px-[10px]'
         }
         data-armed={armed || undefined}
@@ -590,7 +597,7 @@ export function LeaveButton({ onLeave, confirm, compact = false }: { onLeave: ()
           {armed && (
             <motion.span
               aria-hidden
-              className={`absolute inset-[-1px] z-[-1] rounded-[inherit] [background:linear-gradient(180deg,#ff6b5e,#d8281d)] ${compact ? '[border:2px_solid_#e0ae3a] [box-shadow:inset_0_0_0_1px_#f7d98a]' : ''}`}
+              className={`absolute inset-[-1px] z-[-1] rounded-[inherit] [background:linear-gradient(180deg,#ff6b5e,#d8281d)] ${compact ? '[border:2px_solid_var(--bar-edge,#e0ae3a)] [box-shadow:inset_0_0_0_1px_#f7d98a]' : ''}`}
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}

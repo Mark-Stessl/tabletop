@@ -19,6 +19,7 @@ import { GameLoading, SceneBoundary, useSceneReady } from '../LazyScene';
 import { FbRules } from './FbRules';
 import { FbConfetti } from './FbConfetti';
 import { HARSH_LOOK } from './fbLook';
+import { BAR_LINE, BAR_THEME, CornerBar } from '../CornerBar';
 
 type Card = farbblitz.Card;
 type View = farbblitz.View;
@@ -281,11 +282,17 @@ export function FbGame({ room, fb, error, myId, isHost, hostTab, onAction, onAga
             Regeln
           </button>
         </div>
-        <div className="flex items-center gap-[8px]">
-          {hostTab && <HostChip />}
-          <SoundToggle />
-          <LeaveButton onLeave={onLeave} confirm={playing} />
-        </div>
+        <CornerBar className={harsh ? BAR_THEME.gnadenlos : BAR_THEME.farbblitz}>
+          {hostTab && (
+            <>
+              <HostChip compact />
+              <i className={BAR_LINE} aria-hidden />
+            </>
+          )}
+          <SoundToggle bar />
+          <i className={BAR_LINE} aria-hidden />
+          <LeaveButton onLeave={onLeave} confirm={playing} compact />
+        </CornerBar>
       </div>
 
 
