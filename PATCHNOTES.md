@@ -1,5 +1,12 @@
 # Patch notes
 
+- `v1.54.45` · 2026-12-15 · Stadtgold: 🔴 **Fix** · Handel, Ansicht und Verlauf gehen weich auf und ineinander über, das Fragezeichen der freien Kamera wächst sanft heraus
+
+- `v1.54.44` · 2026-12-15 · Stadtgold: 🔴 **Fix** · Beim Verlassen gleiten die anderen Knöpfe weich zur Seite, „Sicher?“ hat wieder den Goldrand
+
+- `v1.54.43` · 2026-12-15 · Stadtgold: 🔴 **Fix** · Das dauernde Regen- und Windrauschen ist weg
+
+
 - `v1.54.42` · 2026-12-15 · Stadtgold: 🔴 **Fix** · Kamera beim Kartenziehen etwas weiter weg, unnötiger Text in der Versteigerung entfernt
 
 - `v1.54.41` · 2026-12-15 · Stadtgold: 🔴 **Fix** · Schritte viel leiser, der Bau-Sound wiederholt sich nicht mehr hörbar

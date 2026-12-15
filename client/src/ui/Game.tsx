@@ -571,12 +571,13 @@ export function LeaveButton({ onLeave, confirm, compact = false }: { onLeave: ()
   return (
     <div className="leave">
       <motion.button
-        layout
+        // inside a bar the width grows by CSS, so the neighbours glide along instead of jumping
+        layout={!compact}
         transition={{ layout: { duration: 0.5, ease: [0.65, 0, 0.35, 1] } }}
         style={{ borderRadius: 999 }}
         className={
           compact
-            ? 'relative isolate inline-flex items-center justify-center gap-[6px] h-[38px] min-w-[40px] p-[0_10px] border-0 cursor-pointer bg-transparent text-[13px] [color:#f7d98a] [transition:color_0.5s_ease] hover:[background:rgba(247,217,138,0.12)] data-[armed]:[color:#fff] data-[armed]:p-[0_14px]'
+            ? 'relative isolate inline-flex items-center justify-center h-[38px] min-w-[40px] p-[0_11px] border-0 cursor-pointer bg-transparent text-[13px] [color:#f7d98a] [transition:color_0.45s_ease,padding_0.45s_cubic-bezier(0.32,0.72,0,1)] hover:[background:rgba(247,217,138,0.12)] data-[armed]:[color:#fff] data-[armed]:p-[0_14px]'
             : 'btn btn--ghost btn--sm glass leave-btn relative isolate text-muted [transition:color_0.5s_ease,border-color_0.5s_ease,box-shadow_0.5s_ease] data-[armed]:![color:#fff] data-[armed]:![border-color:#7a1009] max-[640px]:w-[40px] max-[640px]:p-[0] data-[armed]:max-[640px]:!w-auto data-[armed]:max-[640px]:!px-[10px]'
         }
         data-armed={armed || undefined}
@@ -589,7 +590,7 @@ export function LeaveButton({ onLeave, confirm, compact = false }: { onLeave: ()
           {armed && (
             <motion.span
               aria-hidden
-              className="absolute inset-[-1px] z-[-1] rounded-[inherit] [background:linear-gradient(180deg,#ff6b5e,#d8281d)]"
+              className={`absolute inset-[-1px] z-[-1] rounded-[inherit] [background:linear-gradient(180deg,#ff6b5e,#d8281d)] ${compact ? '[border:2px_solid_#e0ae3a] [box-shadow:inset_0_0_0_1px_#f7d98a]' : ''}`}
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
@@ -597,24 +598,32 @@ export function LeaveButton({ onLeave, confirm, compact = false }: { onLeave: ()
             />
           )}
         </AnimatePresence>
-        <motion.span layout="position" className="inline-grid">
+        <motion.span layout={compact ? false : 'position'} className="inline-grid">
           <DoorIcon size={18} />
         </motion.span>
-        {/* both words share one spot, so the button keeps its width and they only cross-fade */}
-        <span className={`grid justify-items-center ${compact ? (armed ? '' : 'hidden') : armed ? '' : 'leave-btn__label'}`}>
-          {['Verlassen', 'Sicher?'].map((word, i) => {
-            const on = (i === 1) === armed;
-            return (
-              <span
-                key={word}
-                aria-hidden={!on}
-                className={`[grid-area:1/1] whitespace-nowrap [transition:opacity_0.45s_ease,translate_0.45s_cubic-bezier(0.65,0,0.35,1)] ${i ? 'font-[800]' : ''} ${on ? 'opacity-100' : i ? 'opacity-0 [translate:0_9px]' : 'opacity-0 [translate:0_-9px]'}`}
-              >
-                {word}
-              </span>
-            );
-          })}
-        </span>
+        {compact ? (
+          <span className={`grid [transition:grid-template-columns_0.45s_cubic-bezier(0.32,0.72,0,1),opacity_0.3s_ease] ${armed ? '[grid-template-columns:1fr] opacity-100' : '[grid-template-columns:0fr] opacity-0'}`} aria-hidden={!armed}>
+            <span className="min-w-0 overflow-hidden whitespace-nowrap font-[800]">
+              <span className="pl-[6px]">Sicher?</span>
+            </span>
+          </span>
+        ) : (
+          // both words share one spot, so the button keeps its width and they only cross-fade
+          <span className={`grid justify-items-center ${armed ? '' : 'leave-btn__label'}`}>
+            {['Verlassen', 'Sicher?'].map((word, i) => {
+              const on = (i === 1) === armed;
+              return (
+                <span
+                  key={word}
+                  aria-hidden={!on}
+                  className={`[grid-area:1/1] whitespace-nowrap [transition:opacity_0.45s_ease,translate_0.45s_cubic-bezier(0.65,0,0.35,1)] ${i ? 'font-[800]' : ''} ${on ? 'opacity-100' : i ? 'opacity-0 [translate:0_9px]' : 'opacity-0 [translate:0_-9px]'}`}
+                >
+                  {word}
+                </span>
+              );
+            })}
+          </span>
+        )}
       </motion.button>
     </div>
   );
