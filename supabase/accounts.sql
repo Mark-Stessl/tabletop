@@ -63,6 +63,8 @@ create table if not exists public.match_players (
   primary key (match, user_id),
   unique (match, seat)
 );
+-- set when somebody was paid on going bankrupt, before the match ended: they are not paid again
+alter table public.match_players add column if not exists out_at timestamptz;
 alter table public.match_players enable row level security;
 revoke all on table public.match_players from public, anon, authenticated;
 
@@ -115,7 +117,8 @@ begin
     return 0;
   end if;
   if me.result is null then
-    update public.match_players set result = p_result, reported_at = clock_timestamp()
+    update public.match_players set result = p_result,
+      reported_at = case when out_at is null then clock_timestamp() else reported_at end
       where match = p_match and user_id = me.user_id;
   elsif me.result <> p_result then
     return me.awarded;
@@ -127,7 +130,7 @@ begin
 
   for p in select * from public.match_players where match = p_match and result = p_result order by user_id loop
     select e into mine from jsonb_array_elements(p_result) e where e ->> 0 = p.seat and not (e ->> 2)::boolean;
-    continue when mine is null;
+    continue when mine is null or p.out_at is not null;
     -- time already paid for in another match does not count twice
     select greatest(p.joined_at, coalesce(max(reported_at), p.joined_at)) into since from public.match_players
       where user_id = p.user_id and match <> p_match and awarded > 0 and reported_at <= p.reported_at;
@@ -139,7 +142,7 @@ begin
     -- everybody placed behind: a bot is a third, and so is an account that has not confirmed
     select coalesce(sum(case
         when (e ->> 2)::boolean then 1.0 / 3
-        when o.user_id is not null and o.result is null then 1.0 / 3
+        when o.user_id is not null and o.result is null and o.out_at is null then 1.0 / 3
         else 1 end), 0) into beaten
       from jsonb_array_elements(p_result) e
       left join public.match_players o on o.match = p_match and o.seat = e ->> 0
@@ -154,6 +157,69 @@ begin
   return (select awarded from public.match_players where match = p_match and user_id = auth.uid());
 end;
 $$;
+
+-- the caller is out of a match that goes on (bankrupt): their place is final, so they are paid now.
+-- p_result as above, everybody still playing sharing place 1.
+create or replace function public.coins_out(p_match text, p_result jsonb) returns integer
+language plpgsql security definer set search_path = ''
+as $$
+declare
+  me public.match_players;
+  mine jsonb;
+  since timestamptz;
+  minutes numeric;
+  worth integer;
+  company boolean;
+  beaten numeric;
+  total integer;
+begin
+  if auth.uid() is null then
+    raise exception 'not signed in';
+  end if;
+  if jsonb_typeof(p_result) is distinct from 'array' or jsonb_array_length(p_result) not between 2 and 8 then
+    raise exception 'bad result';
+  end if;
+  if exists (
+    select 1 from jsonb_array_elements(p_result) e
+    where jsonb_typeof(e) <> 'array' or jsonb_array_length(e) <> 3 or jsonb_typeof(e -> 0) <> 'string'
+      or jsonb_typeof(e -> 1) <> 'number' or (e ->> 1)::numeric not between 1 and 8 or jsonb_typeof(e -> 2) <> 'boolean'
+  ) or (select count(distinct e ->> 0) from jsonb_array_elements(p_result) e) <> jsonb_array_length(p_result) then
+    raise exception 'bad result';
+  end if;
+
+  perform 1 from public.match_players where match = p_match order by user_id for update;
+  select * into me from public.match_players where match = p_match and user_id = auth.uid();
+  if not found then
+    return 0;
+  end if;
+  -- paid once: here or at the end, never both
+  if me.out_at is not null or me.result is not null then
+    return me.awarded;
+  end if;
+  select e into mine from jsonb_array_elements(p_result) e where e ->> 0 = me.seat and not (e ->> 2)::boolean;
+  if mine is null or (mine ->> 1)::numeric <= 1 then
+    return me.awarded;
+  end if;
+
+  select greatest(me.joined_at, coalesce(max(reported_at), me.joined_at)) into since from public.match_players
+    where user_id = me.user_id and match <> p_match and awarded > 0;
+  minutes := extract(epoch from (clock_timestamp() - since)) / 60;
+  company := exists (select 1 from jsonb_array_elements(p_result) e where e ->> 0 <> me.seat and not (e ->> 2)::boolean);
+  worth := case when minutes < 3 then case when not company or since > me.joined_at then 0 when minutes < 1 then 2 else 3 end when minutes < 15 then 5 when minutes < 30 then 10
+    when minutes < 60 then 20 when minutes < 90 then 30 else 40 end;
+  -- beaten: those who went out before me
+  select coalesce(sum(case when (e ->> 2)::boolean then 1.0 / 3 else 1 end), 0) into beaten
+    from jsonb_array_elements(p_result) e where (e ->> 1)::numeric > (mine ->> 1)::numeric;
+  total := round(beaten * worth);
+  update public.profiles set coins = coins + total where id = me.user_id;
+  update public.match_players set out_at = clock_timestamp(), reported_at = clock_timestamp(), awarded = total
+    where match = p_match and user_id = me.user_id;
+  return total;
+end;
+$$;
+
+revoke all on function public.coins_out(text, jsonb) from public, anon;
+grant execute on function public.coins_out(text, jsonb) to authenticated;
 
 revoke all on function public.coins_start(text, text) from public, anon;
 grant execute on function public.coins_start(text, text) to authenticated;

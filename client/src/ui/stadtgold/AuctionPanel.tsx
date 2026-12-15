@@ -321,9 +321,7 @@ function Stage({ ctx, a, left, result }: { ctx: SgCtx; a: Auction; left: number 
           </span>
         </div>
       ) : (
-        <p className="m-0 text-center text-[16px] italic opacity-75 [font-family:var(--font-display)]">
-          {iSell ? 'Das Höchstgebot geht an dich. Ohne Gebot behältst du das Grundstück.' : amIn ? 'Du bist raus und schaust zu.' : 'Du schaust zu.'}
-        </p>
+        !iSell && <p className="m-0 text-center text-[16px] italic opacity-75 [font-family:var(--font-display)]">{amIn ? 'Du bist raus und schaust zu.' : 'Du schaust zu.'}</p>
       )}
 
       {result && (

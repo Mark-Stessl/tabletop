@@ -165,7 +165,7 @@ const CARD_ZOOM = 0.088;
 const dragFlipped = () => localStorage.getItem(DRAG_FLIP_KEY) === '1';
 /** how much of the view (in deck lengths) stays around my card: the camera cannot come closer than the
  *  room and the houses allow, so the lens zooms the rest of the way */
-const CARD_VIEW = 3;
+const CARD_VIEW = 4.6;
 /** "Ansicht": free camera drag the other way round (as it was before) */
 export const DRAG_FLIP_KEY = 'sg.cam.flip';
 /** character camera distance as a share of the fitted board distance */

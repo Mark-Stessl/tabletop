@@ -555,7 +555,7 @@ function DiceTile({ reveal, rolling }: { reveal: Reveal | null; rolling: boolean
 }
 
 /** Leave; mid-game a small confirm chip floats below the button so the HUD layout never shifts. */
-export function LeaveButton({ onLeave, confirm }: { onLeave: () => void; confirm: boolean }) {
+export function LeaveButton({ onLeave, confirm, compact = false }: { onLeave: () => void; confirm: boolean; /** only the door until asked "Sicher?" (inside a bar) */ compact?: boolean }) {
   const [armed, setArmed] = useState(false);
   useEffect(() => {
     if (!armed) return;
@@ -574,7 +574,11 @@ export function LeaveButton({ onLeave, confirm }: { onLeave: () => void; confirm
         layout
         transition={{ layout: { duration: 0.5, ease: [0.65, 0, 0.35, 1] } }}
         style={{ borderRadius: 999 }}
-        className="btn btn--ghost btn--sm glass leave-btn relative isolate text-muted [transition:color_0.5s_ease,border-color_0.5s_ease,box-shadow_0.5s_ease] data-[armed]:![color:#fff] data-[armed]:![border-color:#7a1009] max-[640px]:w-[40px] max-[640px]:p-[0] data-[armed]:max-[640px]:!w-auto data-[armed]:max-[640px]:!px-[10px]"
+        className={
+          compact
+            ? 'relative isolate inline-flex items-center justify-center gap-[6px] h-[38px] min-w-[40px] p-[0_10px] border-0 cursor-pointer bg-transparent text-[13px] [color:#f7d98a] [transition:color_0.5s_ease] hover:[background:rgba(247,217,138,0.12)] data-[armed]:[color:#fff] data-[armed]:p-[0_14px]'
+            : 'btn btn--ghost btn--sm glass leave-btn relative isolate text-muted [transition:color_0.5s_ease,border-color_0.5s_ease,box-shadow_0.5s_ease] data-[armed]:![color:#fff] data-[armed]:![border-color:#7a1009] max-[640px]:w-[40px] max-[640px]:p-[0] data-[armed]:max-[640px]:!w-auto data-[armed]:max-[640px]:!px-[10px]'
+        }
         data-armed={armed || undefined}
         onClick={() => (!confirm || armed ? onLeave() : setArmed(true))}
         onBlur={() => setArmed(false)}
@@ -597,7 +601,7 @@ export function LeaveButton({ onLeave, confirm }: { onLeave: () => void; confirm
           <DoorIcon size={18} />
         </motion.span>
         {/* both words share one spot, so the button keeps its width and they only cross-fade */}
-        <span className={`grid justify-items-center ${armed ? '' : 'leave-btn__label'}`}>
+        <span className={`grid justify-items-center ${compact ? (armed ? '' : 'hidden') : armed ? '' : 'leave-btn__label'}`}>
           {['Verlassen', 'Sicher?'].map((word, i) => {
             const on = (i === 1) === armed;
             return (

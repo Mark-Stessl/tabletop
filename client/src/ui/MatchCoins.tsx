@@ -1,10 +1,11 @@
 // Coins for a finished match: tells the database when a match starts and how it ended. Each game's
 // end screen shows what it paid with <CoinLine />. Signed-in players only; everything else is silent.
-import { useEffect, useState, useSyncExternalStore } from 'react';
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { toast } from 'sonner';
 import { motion } from 'motion/react';
 import NumberFlow from '@number-flow/react';
-import { fbPlaces, hpPlaces, menschPlaces, orPlaces, pnPlaces, sgPlaces, stadtgold, type Place } from '@tabletop/shared';
-import { coinsReport, coinsStart, useAccount } from '../net/account';
+import { fbPlaces, hpPlaces, menschPlaces, orPlaces, pnPlaces, sgOutPlaces, sgPlaces, stadtgold, type Place } from '@tabletop/shared';
+import { coinsOut, coinsReport, coinsStart, useAccount } from '../net/account';
 import { Coin } from './Coin';
 import type { useRoom } from '../net/useRoom';
 
@@ -57,6 +58,26 @@ export function MatchCoins({ room }: { room: ReturnType<typeof useRoom> }) {
   useEffect(() => {
     if (signedIn && match && me) void coinsStart(match, me);
   }, [signedIn, match, me]);
+
+  // bankrupt in Stadtgold: paid at once, no need to stay until the end
+  const sg = room.room?.game === 'stadtgold' ? room.sg : null;
+  const outPlaces = sg?.game && me ? sgOutPlaces(sg.game, sg.seats, me) : null;
+  const out = useRef('');
+  if (outPlaces) out.current = JSON.stringify(outPlaces);
+  const isOut = !!outPlaces;
+
+  useEffect(() => {
+    if (!signedIn || !match || !isOut) return;
+    const timers = [0, 5000].map((ms) =>
+      setTimeout(async () => {
+        const coins = await coinsOut(match, JSON.parse(out.current) as Place[]);
+        if (coins <= 0) return;
+        setEarned(coins);
+        toast.success(`Du bist raus – ${coins} Münzen für dich`, { id: 'coins-out' });
+      }, ms),
+    );
+    return () => timers.forEach(clearTimeout);
+  }, [signedIn, match, isOut]);
 
   useEffect(() => {
     if (!signedIn || !match || !result) return;

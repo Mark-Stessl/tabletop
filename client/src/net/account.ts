@@ -162,13 +162,22 @@ export async function coinsStart(match: string, seat: string) {
 
 /** Reports the final places; the database answers with my coins for this match (0 if none). */
 export async function coinsReport(match: string, places: [string, number, boolean][]): Promise<number> {
+  return payOut('coins_report', match, places);
+}
+
+async function payOut(fn: 'coins_report' | 'coins_out', match: string, places: [string, number, boolean][]): Promise<number> {
   if (state.status !== 'in') return 0;
   const sb = await getClient();
-  const { data, error } = await sb.rpc('coins_report', { p_match: match, p_result: places });
+  const { data, error } = await sb.rpc(fn, { p_match: match, p_result: places });
   if (error || typeof data !== 'number' || data <= 0) return 0;
   const me = await sb.from('profiles').select('coins').eq('id', state.id).maybeSingle<{ coins: number }>();
   if (me.data && state.status === 'in') set({ ...state, coins: me.data.coins });
   return data;
+}
+
+/** I am out of a running match: my coins for it, paid now and only once. */
+export async function coinsOut(match: string, places: [string, number, boolean][]): Promise<number> {
+  return payOut('coins_out', match, places);
 }
 
 /** Avatar and colour: shown at once, taken back if the database refuses. */

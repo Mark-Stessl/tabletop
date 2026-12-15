@@ -1,5 +1,16 @@
 # Patch notes
 
+- `v1.54.42` · 2026-12-15 · Stadtgold: 🔴 **Fix** · Kamera beim Kartenziehen etwas weiter weg, unnötiger Text in der Versteigerung entfernt
+
+- `v1.54.41` · 2026-12-15 · Stadtgold: 🔴 **Fix** · Schritte viel leiser, der Bau-Sound wiederholt sich nicht mehr hörbar
+
+- `v1.54.40` · 2026-12-15 · Stadtgold: 🟢 **Neu** · Beim Kauf eines Grundstücks klimpern die Münzen ins Sparschwein
+
+- `v1.54.39` · 2026-12-15 · Stadtgold: 🟢 **Neu** · Wer pleitegeht, bekommt seine Münzen sofort und muss nicht bis zum Ende bleiben
+
+- `v1.54.38` · 2026-12-15 · Stadtgold: 🟡 **Überarbeitung** · Oben rechts gibt es jetzt eine einzige Leiste mit Handel, Ansicht, Verlauf, Kamera und Verlassen
+
+
 - `v1.54.37` · 2026-12-15 · Stadtgold: 🔴 **Fix** · Die Versteigerung füllt jetzt den ganzen Bildschirm
 
 

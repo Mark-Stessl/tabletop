@@ -4,7 +4,7 @@
 // second and fades out while it overlaps one (CSS: .sg-hud-guard[data-under-hud]).
 
 /** the HUD's solid panels (player list, buttons, dock, turn bar, camera help, street list, hand) */
-const PANELS = '.sg-players, .sg-corner > *, .sg-dock-tabs, .sg-dock, .sg-bottom > *, .sg-cam-help, .sg-rail, .sg-hand-btn, .sg-card-wrap > *';
+const PANELS = '.sg-players, .sg-bar, .sg-dock, .sg-bottom > *, .sg-cam-help, .sg-rail, .sg-hand-btn, .sg-card-wrap > *';
 const PANELS_MS = 250;
 const CHECK_MS = 90;
 
