@@ -56,8 +56,8 @@ export function MatchCoins({ room }: { room: ReturnType<typeof useRoom> }) {
   const result = places?.some((p) => p[0] === me) ? JSON.stringify(places) : null;
 
   useEffect(() => {
-    if (signedIn && match && me) void coinsStart(match, me);
-  }, [signedIn, match, me]);
+    if (signedIn && match && me) void coinsStart(match, me, room.room?.game);
+  }, [signedIn, match, me, room.room?.game]);
 
   // bankrupt in Stadtgold: paid at once, no need to stay until the end
   const sg = room.room?.game === 'stadtgold' ? room.sg : null;

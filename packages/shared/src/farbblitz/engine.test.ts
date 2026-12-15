@@ -214,14 +214,37 @@ describe('farbblitz last card', () => {
     expect(b.players[0]!.exposed).toBe(false);
   });
 
-  it('the last card wins and ranks the rest by cards left', () => {
-    const s = position([[num(1, 'red', 2)], [num(6, 'blue', 1), num(7, 'blue', 2)], [num(8, 'blue', 1)]], {});
+  it('the last card finishes that player, the others play on until one is left', () => {
+    const s = position([[num(1, 'red', 2)], [num(6, 'blue', 1), num(7, 'blue', 2)], [num(8, 'blue', 1), num(9, 'red', 3)]], {});
     s.players[0]!.called = true;
     const r = ok(applyAction(s, 'p0', { type: 'play', seq: 1, card: 1 }, rng));
-    expect(r.state.phase).toBe('gameOver');
-    expect(r.state.ranking).toEqual(['p0', 'p2', 'p1']);
-    expect(r.events.at(-1)).toEqual({ type: 'won', player: 'p0' });
-    expect(applyAction(r.state, 'p1', { type: 'draw', seq: r.state.seq }, rng)).toMatchObject({ error: 'ILLEGAL' });
+    expect(r.state.phase).toBe('playing');
+    expect(r.state.finishOrder).toEqual(['p0']);
+    expect(r.events).toContainEqual({ type: 'finished', player: 'p0', place: 1 });
+    expect(viewFor(r.state, 'p1').players[0]).toMatchObject({ done: true, place: 1, count: 0 });
+    // p0 is out of the rotation and cannot act any more
+    expect(r.state.current).toBe(1);
+    expect(applyAction(r.state, 'p0', { type: 'draw', seq: r.state.seq }, rng)).toMatchObject({ error: 'ILLEGAL' });
+    // p1 plays a fitting card on the way round to p2 (p0 is skipped); the game ends when only p2 is left
+    const t = position([[], [num(7, 'red', 2)], [num(8, 'blue', 1), num(9, 'red', 3)]], {
+      current: 1,
+      finishOrder: ['p0'],
+    });
+    t.players[0]!.done = true;
+    t.players[1]!.called = true;
+    const e = ok(applyAction(t, 'p1', { type: 'play', seq: 1, card: 7 }, rng));
+    expect(e.state.phase).toBe('gameOver');
+    expect(e.state.ranking).toEqual(['p0', 'p1', 'p2']);
+    expect(e.events.at(-1)).toEqual({ type: 'won', player: 'p0' });
+  });
+
+  it('a draw card as the last card still hits the next player', () => {
+    const s = position([[act(1, 'red', 'draw2')], [num(6, 'blue', 1)], [num(8, 'blue', 1)]], {});
+    s.players[0]!.called = true;
+    const r = ok(applyAction(s, 'p0', { type: 'play', seq: 1, card: 1 }, rng));
+    expect(r.state.players[0]!.done).toBe(true);
+    expect(r.state.pending).toBe(2);
+    expect(r.state.current).toBe(1);
   });
 });
 
@@ -251,7 +274,7 @@ describe('farbblitz bots', () => {
         // the next bot catches an exposed player
         const exposed = s.players.find((p) => p.exposed);
         if (exposed && s.phase === 'playing') {
-          const by = s.players.find((p) => p !== exposed)!;
+          const by = s.players.find((p) => p !== exposed && !p.done)!;
           s = (applyAction(s, by.id, { type: 'catch', target: exposed.id }, r) as { state: State }).state;
         }
         const total = s.players.reduce((n, p) => n + p.hand.length, 0) + s.draw.length + s.discard.length;

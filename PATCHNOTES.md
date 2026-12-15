@@ -1,5 +1,14 @@
 # Patch notes
 
+- `v1.54.71` · 2026-12-15 · Farbblitz: 🟢 **Neu** · Münzen für schnelle Spiele früher – Farbblitz zählt die Spielzeit dreifach
+
+- `v1.54.70` · 2026-12-15 · Alle: 🔴 **Fix** · Host-Symbol in den kleinen Leisten kompakter
+
+- `v1.54.69` · 2026-12-15 · Farbblitz: 🔴 **Fix** · Hinweistext der linken Karte liegt nicht mehr unter der ersten Zeile, das Farbrad sinkt nicht mehr in den Tisch
+
+- `v1.54.68` · 2026-12-15 · Farbblitz: 🟢 **Neu** · Es wird weitergespielt, bis nur noch einer Karten hat – Platz 1, 2, 3 …
+
+
 
 
 # 🚀 `v1.54.67` · 2026-12-15 · Stadtgold: Neue Sounds, Freecam, Auktionshaus und weiche Übergänge
