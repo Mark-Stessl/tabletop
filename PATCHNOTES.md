@@ -1,5 +1,10 @@
 # Patch notes
 
+- `v1.54.47` · 2026-12-15 · Stadtgold: 🔴 **Fix** · In der Lobby gleiten die Plätze 5 bis 8 weich herein, statt plötzlich aufzutauchen
+
+- `v1.54.46` · 2026-12-15 · Alle: 🟡 **Überarbeitung** · In jedem Spiel sitzen die Knöpfe oben rechts jetzt in einer Leiste in den Farben des Spiels
+
+
 - `v1.54.45` · 2026-12-15 · Stadtgold: 🔴 **Fix** · Handel, Ansicht und Verlauf gehen weich auf und ineinander über, das Fragezeichen der freien Kamera wächst sanft heraus
 
 - `v1.54.44` · 2026-12-15 · Stadtgold: 🔴 **Fix** · Beim Verlassen gleiten die anderen Knöpfe weich zur Seite, „Sicher?“ hat wieder den Goldrand

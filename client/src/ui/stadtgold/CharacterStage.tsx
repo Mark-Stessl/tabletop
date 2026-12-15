@@ -44,14 +44,22 @@ export default function CharacterStage(props: CharacterStageProps) {
   const rows = props.seats.length >= PER_ROW && SG_MAX_PLAYERS > PER_ROW ? 2 : 1;
   return (
     <div className="sg-stage relative w-[min(1080px,_100%)] m-[0_0_16px] rounded-[18px] overflow-hidden [background:linear-gradient(180deg,_#0a1124,_#16264a_60%,_#0c1530)] [box-shadow:0_18px_40px_-18px_rgba(0,_0,_0,_0.7),_inset_0_0_0_1px_rgba(255,_255,_255,_0.25)]" data-rows={rows}>
+      <AnimatePresence initial={false}>
       {rows === 1 && (
-        <div className="sg-stage__banner absolute z-[3] top-[12px] left-[-8px] p-[6px_26px_6px_24px] [background:linear-gradient(180deg,_#e2483c,_#b8322a)] [clip-path:polygon(0_0,_100%_0,_calc(100%_-_14px)_100%,_0_100%)] [box-shadow:0_6px_14px_-6px_rgba(0,_0,_0,_0.5)] pointer-events-none">
+        <motion.div key="banner" initial={{ opacity: 0, x: -30 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -30 }} transition={{ duration: 0.35, ease: [0.32, 0.72, 0, 1] }} className="sg-stage__banner absolute z-[3] top-[12px] left-[-8px] p-[6px_26px_6px_24px] [background:linear-gradient(180deg,_#e2483c,_#b8322a)] [clip-path:polygon(0_0,_100%_0,_calc(100%_-_14px)_100%,_0_100%)] [box-shadow:0_6px_14px_-6px_rgba(0,_0,_0,_0.5)] pointer-events-none">
           <span>Figurenwahl</span>
-        </div>
+        </motion.div>
       )}
-      {Array.from({ length: rows }, (_, r) => (
-        <Row key={r} {...props} seats={props.seats.slice(r * PER_ROW, (r + 1) * PER_ROW)} single={rows === 1} />
-      ))}
+      </AnimatePresence>
+      <Row {...props} seats={props.seats.slice(0, PER_ROW)} single={rows === 1} />
+      {/* the second row unfolds instead of popping in */}
+      <AnimatePresence initial={false}>
+        {rows === 2 && (
+          <motion.div key="more" className="sg-stage__more overflow-hidden" initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }} transition={{ duration: 0.55, ease: [0.32, 0.72, 0, 1] }}>
+            <Row {...props} seats={props.seats.slice(PER_ROW)} single={false} />
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   );
 }
@@ -127,7 +135,7 @@ function Row({ seats, meId, hostId, preview, onCycle, canRemove, onRemove, onAdd
           <Pedestal key={p.id} x={p.x} token={p.token} color={p.color} leaving={!list.some((q) => q.id === p.id)} />
         ))}
       </Canvas>
-      <div className={`absolute ${single ? '[inset:54px_0_10px]' : '[inset:10px_0_8px]'} z-[2] grid [grid-template-columns:repeat(var(--cols),_minmax(0,_1fr))] pointer-events-none`}>
+      <div className={`absolute ${single ? '[inset:54px_0_10px]' : '[inset:10px_0_8px]'} [transition:inset_0.55s_cubic-bezier(0.32,0.72,0,1)] z-[2] grid [grid-template-columns:repeat(var(--cols),_minmax(0,_1fr))] pointer-events-none`}>
         <AnimatePresence mode="popLayout" initial={false}>
         {Array.from({ length: cols }, (_, i) => {
           const s = seats[i];

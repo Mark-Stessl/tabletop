@@ -22,6 +22,7 @@ import { OrRoundEnd } from './OrRoundEnd';
 import { BRASS, BRASS_BTN, BRASS_FRAME, CornerStars } from './brass';
 import { FbConfetti } from '../farbblitz/FbConfetti';
 import { OrakelOrb, SIGN_COLOR, SignIcon, SUIT_COLOR, SUIT_LABEL, SuitIcon, type OrSuit } from './OrIcons';
+import { BAR_LINE, BAR_THEME, CornerBar } from '../CornerBar';
 
 type View = orakel.View;
 
@@ -218,10 +219,18 @@ export function OrGame({ or, error, myId, isHost, hostTab, onAction, onAgain, on
       </div>
 
       {/* ---- top bar ---- */}
-      <header className="or-top absolute [top:calc(var(--safe-t)_+_26px)] [left:calc(var(--safe-l)_+_36px)] [right:calc(var(--safe-r)_+_36px)] z-[10] flex items-center justify-end gap-[14px] pointer-events-none max-[760px]:[top:calc(var(--safe-t)_+_14px)] max-[760px]:[left:calc(var(--safe-l)_+_18px)] max-[760px]:[right:calc(var(--safe-r)_+_18px)] max-[760px]:gap-[10px] [&_:is(.sound-btn,.leave-btn:not([data-armed]),.host-chip)]:![border:1px_solid_#e9c77b] [&_:is(.sound-btn,.leave-btn:not([data-armed]),.host-chip)]:![background:radial-gradient(130%_130%_at_50%_0%,_#2c2364,_#100c29_72%)] [&_:is(.sound-btn,.leave-btn:not([data-armed]),.host-chip)]:![color:#f6dc98] [&_:is(.sound-btn,.leave-btn:not([data-armed]),.host-chip)]:![box-shadow:0_0_0_3px_#0c0a22,_0_0_0_4px_rgba(233,199,123,0.6),_0_12px_22px_-12px_#000] [&_:is(.sound-btn,.leave-btn:not([data-armed])):hover]:![box-shadow:0_0_0_3px_#0c0a22,_0_0_0_4px_#f6dc98,_0_0_22px_0_rgba(246,220,152,0.7)] [&_.leave-btn[data-armed]]:![box-shadow:0_0_0_3px_#0c0a22,_0_0_0_4px_#f6dc98,_0_0_22px_0_rgba(246,220,152,0.6)] [&_.leave-btn[data-armed]]:![border:1px_solid_#f6dc98] [&_:is(.sound-btn,.leave-btn)]:![height:40px] [&_.sound-btn]:![width:40px] [&_.leave-btn]:!w-auto [&_.leave-btn]:!px-[16px] max-[760px]:[&_.leave-btn]:!w-[40px] max-[760px]:[&_.leave-btn]:!px-[0]">
-        {hostTab && <HostChip />}
-        <SoundToggle />
-        <LeaveButton onLeave={onLeave} confirm={v.phase !== 'gameOver'} />
+      <header className="or-top absolute [top:calc(var(--safe-t)_+_26px)] [left:calc(var(--safe-l)_+_36px)] [right:calc(var(--safe-r)_+_36px)] z-[10] flex items-center justify-end gap-[14px] pointer-events-none max-[760px]:[top:calc(var(--safe-t)_+_14px)] max-[760px]:[left:calc(var(--safe-l)_+_18px)] max-[760px]:[right:calc(var(--safe-r)_+_18px)] max-[760px]:gap-[10px]">
+        <CornerBar className={BAR_THEME.orakel}>
+          {hostTab && (
+            <>
+              <HostChip compact />
+              <i className={BAR_LINE} aria-hidden />
+            </>
+          )}
+          <SoundToggle bar />
+          <i className={BAR_LINE} aria-hidden />
+          <LeaveButton onLeave={onLeave} confirm={v.phase !== 'gameOver'} compact />
+        </CornerBar>
       </header>
 
       {/* ---- whose turn: a medallion hanging from the top ---- */}

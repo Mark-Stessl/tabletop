@@ -3145,10 +3145,8 @@
 }
 
 .sg-stage__row {
-  height: 100%;
-}
-.sgl .sg-stage[data-rows='2'] {
-  height: auto;
+  height: clamp(330px, 40vw, 470px);
+  transition: height 0.55s cubic-bezier(0.32, 0.72, 0, 1);
 }
 .sg-stage[data-rows='2'] .sg-stage__row {
   height: clamp(200px, 32vh, 330px);
@@ -3172,14 +3170,14 @@
     height: 20px;
   }
 }
-.sg-stage[data-rows='2'] .sg-stage__row + .sg-stage__row {
+.sg-stage__more {
   border-top: 2px solid rgb(224 174 58 / 0.5);
 }
 
 /* the stage: bigger, framed in gold */
 .sgl .sg-stage {
   width: 100%;
-  height: clamp(330px, 40vw, 470px);
+  height: auto;
   margin: 0;
   border-radius: 14px;
   box-shadow:

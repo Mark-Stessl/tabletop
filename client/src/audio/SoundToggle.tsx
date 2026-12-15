@@ -1,18 +1,19 @@
 // Speaker button that mutes/unmutes all sound effects (persisted in localStorage).
 
 import { toggleMuted, useSoundMuted } from './sound';
+import { BAR_ICON } from '../ui/CornerBar';
 
-export function SoundToggle({ className = '' }: { className?: string }) {
+export function SoundToggle({ className = '', bar = false }: { className?: string; /** an icon inside a CornerBar */ bar?: boolean }) {
   const muted = useSoundMuted();
   const label = muted ? 'Ton an' : 'Ton aus';
   return (
     <button
       type="button"
-      className={`btn btn--ghost btn--sm glass sound-btn ${className}`}
+      className={bar ? BAR_ICON : `btn btn--ghost btn--sm glass sound-btn ${className}`}
       data-muted={muted || undefined}
       onClick={toggleMuted}
       aria-label={label}
-      title={label}
+      title={bar ? undefined : label}
     >
       <SpeakerIcon muted={muted} />
     </button>

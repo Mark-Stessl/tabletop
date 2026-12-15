@@ -23,6 +23,7 @@ import { HpRules, StumpSide } from './HpRules';
 import { goalWord, setHpMap } from '../../scene/hoppel/hpMap';
 import { AcornIcon, RabbitIcon } from './HpIcons';
 import { FbConfetti } from '../farbblitz/FbConfetti';
+import { BAR_LINE, BAR_THEME, CornerBar } from '../CornerBar';
 
 type View = hoppel.View;
 
@@ -217,12 +218,18 @@ export function HpGame({ room, hp, error, myId, isHost, hostTab, onAction, onAga
 
       <div className="hp-hud__top absolute [top:calc(var(--safe-t)_+_12px)] [left:calc(var(--safe-l)_+_12px)] [right:calc(var(--safe-r)_+_12px)] flex justify-between items-start pointer-events-none z-[40]">
         <span />
-        <div className="flex gap-[8px] items-center pointer-events-auto">
-          {hostTab && <HostChip />}
-          <TopDownButton leafy />
-          <SoundToggle />
-          <LeaveButton onLeave={onLeave} confirm={playing} />
-        </div>
+        <CornerBar className={BAR_THEME.hoppel}>
+          {hostTab && (
+            <>
+              <HostChip compact />
+              <i className={BAR_LINE} aria-hidden />
+            </>
+          )}
+          <TopDownButton />
+          <SoundToggle bar />
+          <i className={BAR_LINE} aria-hidden />
+          <LeaveButton onLeave={onLeave} confirm={playing} compact />
+        </CornerBar>
       </div>
 
       {/* one stump slice: room code, rules and the players with the rabbits they have left */}
