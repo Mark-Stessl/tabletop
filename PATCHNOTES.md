@@ -1,158 +1,83 @@
 # Patch notes
 
-- `v1.54.66` · 2026-12-15 · Stadtgold: 🔴 **Fix** · Weicher Übergang von der freien Kamera zurück in die normale Ansicht
 
 
-- `v1.54.65` · 2026-12-15 · Stadtgold: 🟢 **Neu** · Freie Kamera wie in der Unreal Engine: rechte Maustaste halten zum Umschauen, mit dem Mausrad das Flugtempo einstellen
+# 🚀 `v1.54.67` · 2026-12-15 · Stadtgold: Neue Sounds, Freecam, Auktionshaus und weiche Übergänge
 
+> Dieser Patch bringt aufgenommene Sounds, eine Freecam wie in der Unreal Engine und ein Auktionshaus und behebt viele Fehler.
+> **Verfügbar: jetzt im Browser (Seite neu laden).**
 
-- `v1.54.64` · 2026-12-15 · Alle: 🔴 **Fix** · Nichts im Spiel lässt sich mehr blau markieren (nur Eingabefelder)
+## 📋 Patch-Details
 
+---
 
-- `v1.54.63` · 2026-12-15 · Stadtgold: 🔴 **Fix** · Obere Figurenreihe bleibt sichtbar, wenn die untere aufklappt
+![ALLE SPIELE](docs/patch/alle.svg)
 
+### 🪟 Oberfläche
 
-- `v1.54.62` · 2026-12-15 · Stadtgold: 🔴 **Fix** · Lobby öffnet ohne Ruckeln, die zweite Reihe (ab 5 Spielern) klappt weich auf, Baugeräusch wird beim Wiederholen überblendet
+- 🟡 **Überarbeitung** · Die Leiste oben rechts sieht in jedem Spiel wie dessen Spielertafel aus, mit größeren Symbolen und Knöpfen
+- 🟢 **Neu** · Beim Drüberfahren wird der Name unterstrichen
+- 🔴 **Fix** · Nichts im Spiel lässt sich mehr blau markieren, nur Eingabefelder
+- 🔴 **Fix** · Profil öffnet sich wieder als Kreis aus dem Knopf, Spielfiguren im Farbbogen werden angezeigt
 
+---
 
-- `v1.54.61` · 2026-12-15 · Stadtgold: 🔴 **Fix** · Das Baugeräusch ist so lang wie der Bau selbst (Haus, Hotel, Straße) und deutlich lauter
+![FARBBLITZ](docs/patch/farbblitz.svg)
 
+### 🪟 Oberfläche
 
-- `v1.54.60` · 2026-12-15 · Stadtgold: 🔴 **Fix** · Wer nach dem Tab-Wechsel auf ein Kartenfeld wartet, zieht die Karte wieder selbst
+- 🟢 **Neu** · Links steht eine Tafel mit Raumcode, Regeln und wie viele Karten jeder hält
 
-- `v1.54.59` · 2026-12-15 · Stadtgold: 🔴 **Fix** · Bei der Start-Würfelrunde kann man wieder rein- und rauszoomen
+---
 
-- `v1.54.58` · 2026-12-15 · Stadtgold: 🔴 **Fix** · Beim Losgehen gibt es nur noch die Schritte, kein Holzklopfen mehr
+![STADTGOLD](docs/patch/stadtgold.svg)
 
-- `v1.54.57` · 2026-12-15 · Stadtgold: 🟢 **Neu** · Hammerschlag statt Säge beim Bauen und beim Straßenkauf, weich abgemischt
+### 📦 Inhalt
 
+- 🟢 **Neu** · Aufgenommene Sounds
+  - Fanfare zum Spielstart, Horn bei Start, Münzen beim Kauf, echte Schritte
+  - Hammerschlag statt Säge beim Bauen und beim Straßenkauf, so lang wie der Bau und überblendet
+  - Geräusche für Gefängnistür, Handelsangebot, Versteigerung, Gebot, Zuschlag und Pleite
+- 🟢 **Neu** · Neuer Gewinn-Bildschirm mit deiner Figur, Krone, Goldregen und deinen Zahlen
+- 🔴 **Fix** · Das dauernde Regen- und Windrauschen ist weg, Schritte sind leise und alle Figuren klingen gleich
 
-- `v1.54.56` · 2026-12-15 · Stadtgold: 🔴 **Fix** · Der Schritt klingt jetzt wie der beim Verlassen des Gefängnisses, etwas tiefer und weicher
+### 🎮 Steuerung
 
+- 🟢 **Neu** · Freie Kamera wie in der Unreal Engine
+  - Rechte Maustaste halten zum Umschauen, mit dem Mausrad das Flugtempo einstellen
+  - Weicher Übergang zurück in die normale Ansicht
+  - In „Ansicht“ lässt sich das Ziehen umkehren
+- 🔴 **Fix** · Bei der Start-Würfelrunde kann man wieder rein- und rauszoomen
 
-- `v1.54.55` · 2026-12-15 · Alle: 🟡 **Überarbeitung** · Größere Symbole und Knöpfe in der Leiste oben rechts
+### 🎲 Spielablauf
 
-- `v1.54.54` · 2026-12-15 · Stadtgold: 🔴 **Fix** · Alle Figuren haben denselben leisen Schritt
+- 🟡 **Überarbeitung** · Schulden: nur noch Häuser verkaufen und Hypotheken aufnehmen, Häuser nur wenn du nicht bar zahlen kannst
+- 🟢 **Neu** · Handelsangebote erscheinen als große goldene Karte mit Ton, fremde Angebote sind unsichtbar
+- 🟢 **Neu** · Nach dem Würfeln endet der Zug von selbst, wenn 20 Sekunden lang nichts passiert
+- 🟢 **Neu** · Wer pleitegeht, bekommt seine Münzen sofort
+- 🟢 **Neu** · Beim Kauf klimpern die Münzen ins Sparschwein
+- 🔴 **Fix** · Geld aus Aktionskarten zählt erst, wenn die Münzen angekommen sind
+- 🔴 **Fix** · Wer nach dem Tab-Wechsel auf ein Kartenfeld wartet, zieht die Karte wieder selbst
 
-- `v1.54.53` · 2026-12-15 · Stadtgold: 🔴 **Fix** · Die Kamera schwenkt jetzt im Bogen zu den Würfeln und zurück, ohne Sprung
+### 🪟 Oberfläche
 
+- 🟡 **Überarbeitung** · Versteigerung als kleines Auktionshaus
+  - Bieterkellen, Münz-Knöpfe zum Überbieten, „Zum Ersten … zum Zweiten …“ und ein „Verkauft!“-Stempel
+  - Bis zu 8 Bieter, füllt den ganzen Bildschirm, nichts überlappt
+- 🟡 **Überarbeitung** · Die Zug-Karte unten leuchtet in der Farbe des Spielers, der dran ist
+- 🟡 **Überarbeitung** · Oben rechts eine einzige Leiste mit Handel, Ansicht, Verlauf, Kamera und Verlassen
+- 🟡 **Überarbeitung** · Am Spielende gibt es „Zur Startseite“ statt „Spieleauswahl“
+- 🔴 **Fix** · Lobby öffnet ohne Ruckeln, die Plätze 5 bis 8 klappen weich auf und die obere Reihe bleibt sichtbar
+- 🔴 **Fix** · Fenster, Spielerliste und Leiste gehen weich auf und zu, ohne Scrollbalken-Blitzen
+- 🔴 **Fix** · Grundstückskarte und Hand: Kaufknöpfe sichtbar, Mausrad scrollt, keine doppelte Miete, Hypothek-Schild verdeckt nichts
 
-- `v1.54.52` · 2026-12-15 · Farbblitz: 🟢 **Neu** · Links steht eine Tafel mit Raumcode, Regeln und wie viele Karten jeder hält
+### 🎨 Grafik & Kamera
 
-- `v1.54.51` · 2026-12-15 · Alle: 🟡 **Überarbeitung** · Die Leiste oben rechts sieht jetzt in jedem Spiel wie dessen Spielertafel aus
+- 🟡 **Überarbeitung** · Folge-Kamera mit mehr Abstand, ohne Zoomen von selbst, schaut erst auf deine Würfel
+- 🟡 **Überarbeitung** · Beim Kartenziehen geht die Kamera nah an den Stapel
+- 🔴 **Fix** · Die Kamera schwenkt im Bogen zu den Würfeln und zurück, ohne Sprung, und zoomt beim Würfeln nicht mehr heran
 
-- `v1.54.50` · 2026-12-15 · Stadtgold: 🔴 **Fix** · Kein Scrollbalken-Blitzen beim Wechseln der Fenster, die Spielerliste klappt weich, der Umkehr-Schalter wackelt nicht mehr
-
-- `v1.54.49` · 2026-12-15 · Stadtgold: 🔴 **Fix** · Beim Würfeln zoomt die Kamera nicht mehr heran
-
-- `v1.54.48` · 2026-12-15 · Stadtgold: 🟢 **Neu** · Aufgenommene Sounds: Fanfare zum Spielstart, Horn bei Start, Säge beim Bauen, Münzen beim Kauf und echte Schritte im Gang jeder Figur
-
-
-- `v1.54.47` · 2026-12-15 · Stadtgold: 🔴 **Fix** · In der Lobby gleiten die Plätze 5 bis 8 weich herein, statt plötzlich aufzutauchen
-
-- `v1.54.46` · 2026-12-15 · Alle: 🟡 **Überarbeitung** · In jedem Spiel sitzen die Knöpfe oben rechts jetzt in einer Leiste in den Farben des Spiels
-
-
-- `v1.54.45` · 2026-12-15 · Stadtgold: 🔴 **Fix** · Handel, Ansicht und Verlauf gehen weich auf und ineinander über, das Fragezeichen der freien Kamera wächst sanft heraus
-
-- `v1.54.44` · 2026-12-15 · Stadtgold: 🔴 **Fix** · Beim Verlassen gleiten die anderen Knöpfe weich zur Seite, „Sicher?“ hat wieder den Goldrand
-
-- `v1.54.43` · 2026-12-15 · Stadtgold: 🔴 **Fix** · Das dauernde Regen- und Windrauschen ist weg
-
-
-- `v1.54.42` · 2026-12-15 · Stadtgold: 🔴 **Fix** · Kamera beim Kartenziehen etwas weiter weg, unnötiger Text in der Versteigerung entfernt
-
-- `v1.54.41` · 2026-12-15 · Stadtgold: 🔴 **Fix** · Schritte viel leiser, der Bau-Sound wiederholt sich nicht mehr hörbar
-
-- `v1.54.40` · 2026-12-15 · Stadtgold: 🟢 **Neu** · Beim Kauf eines Grundstücks klimpern die Münzen ins Sparschwein
-
-- `v1.54.39` · 2026-12-15 · Stadtgold: 🟢 **Neu** · Wer pleitegeht, bekommt seine Münzen sofort und muss nicht bis zum Ende bleiben
-
-- `v1.54.38` · 2026-12-15 · Stadtgold: 🟡 **Überarbeitung** · Oben rechts gibt es jetzt eine einzige Leiste mit Handel, Ansicht, Verlauf, Kamera und Verlassen
-
-
-- `v1.54.37` · 2026-12-15 · Stadtgold: 🔴 **Fix** · Die Versteigerung füllt jetzt den ganzen Bildschirm
-
-
-- `v1.54.36` · 2026-12-15 · Stadtgold: 🔴 **Fix** · Straßenkarte ohne doppelte Miete, die Hand schließt mit runden Ecken
-
-- `v1.54.35` · 2026-12-15 · Stadtgold: 🔴 **Fix** · Geld aus Aktionskarten zählt erst, wenn die Münzen angekommen sind
-
-- `v1.54.34` · 2026-12-15 · Stadtgold: 🔴 **Fix** · Beim Kartenziehen zoomt die Kamera ganz auf die Karte
-
-- `v1.54.33` · 2026-12-15 · Stadtgold: 🟢 **Neu** · In „Ansicht“ lässt sich das Ziehen der freien Kamera umkehren
-
-- `v1.54.32` · 2026-12-15 · Stadtgold: 🟢 **Neu** · Geräusche für Gefängnistür und Handelsangebot, Schritte sind jetzt gut hörbar
-
-- `v1.54.31` · 2026-12-15 · Stadtgold: 🟢 **Neu** · Eigener Bau-Sound für Straßen, Häuser und Hotels, er läuft so lange wie gebaut wird
-
-
-- `v1.54.30` · 2026-12-15 · Stadtgold: 🔴 **Fix** · Alle Spielgeräusche sind leiser und weicher
-
-- `v1.54.29` · 2026-12-15 · Stadtgold: 🟢 **Neu** · Neue Geräusche für Säge, Münzen, Hotel, Würstelstand, Start, Aktionskarten und Handel
-
-
-- `v1.54.28` · 2026-12-14 · Stadtgold: 🔴 **Fix** · „Meine Straßen“ überdeckt bei vielen Spielern die Spielerliste nicht mehr
-
-- `v1.54.27` · 2026-12-14 · Stadtgold: 🔴 **Fix** · Versteigerung mit bis zu 8 Bietern: kompaktere Kellen, alles bleibt im Bild
-
-
-- `v1.54.26` · 2026-12-14 · Stadtgold: 🔴 **Fix** · „Hand schließen & würfeln“ sitzt rechts in der Karte
-
-- `v1.54.25` · 2026-12-14 · Stadtgold: 🔴 **Fix** · Auf dem Gewinn-Bildschirm ist die Figur mit ihrem Sockel ganz zu sehen
-
-- `v1.54.24` · 2026-12-14 · Stadtgold: 🟢 **Neu** · Eigene Klänge für Loslaufen, Versteigerung, Gebot, Zuschlag und Pleite
-
-- `v1.54.23` · 2026-12-14 · Stadtgold: 🟡 **Überarbeitung** · Versteigerung als kleines Auktionshaus: Bieterkellen schnellen hoch, Münz-Knöpfe zum Überbieten, „Zum Ersten … zum Zweiten …“ und ein „Verkauft!“-Stempel
-
-
-- `v1.54.22` · 2026-12-14 · Stadtgold: 🔴 **Fix** · „Hand schließen & würfeln“ steht in der Mitte der Karte
-
-- `v1.54.21` · 2026-12-14 · Stadtgold: 🔴 **Fix** · Das Hypothek-Schild verdeckt im Angebot nicht mehr den Straßennamen
-
-- `v1.54.20` · 2026-12-14 · Stadtgold: 🔴 **Fix** · In der Grundstückskarte scrollt das Mausrad wieder
-
-- `v1.54.19` · 2026-12-14 · Stadtgold: 🔴 **Fix** · Die Grundstückskarte öffnet sich neben Spielerliste und Straßen, die Kaufknöpfe bleiben sichtbar
-
-- `v1.54.18` · 2026-12-14 · Stadtgold: 🟡 **Überarbeitung** · Die Zug-Karte unten leuchtet in der Farbe des Spielers, der dran ist
-
-- `v1.54.17` · 2026-12-14 · Stadtgold: 🟡 **Überarbeitung** · Versteigerung neu gebaut, nichts überlappt mehr
-
-- `v1.54.16` · 2026-12-14 · Stadtgold: 🟡 **Überarbeitung** · Am Spielende gibt es „Zur Startseite“ statt „Spieleauswahl“; „Nochmal spielen“ ist weg
-
-- `v1.54.15` · 2026-12-14 · Stadtgold: 🟢 **Neu** · Neuer Gewinn-Bildschirm mit deiner Figur, Krone, Goldregen und deinen Zahlen
-
-
-- `v1.54.14` · 2026-12-14 · Stadtgold: 🟡 **Überarbeitung** · Beim Kartenziehen geht die Kamera näher an den Stapel
-
-- `v1.54.13` · 2026-12-14 · Stadtgold: 🟡 **Überarbeitung** · Freie Kamera: Ziehen ist umgedreht und läuft weicher, mit Nachschwung
-
-- `v1.54.12` · 2026-12-14 · Stadtgold: 🟡 **Überarbeitung** · Die Folge-Kamera hat mehr Abstand und zoomt nicht mehr von selbst
-
-- `v1.54.11` · 2026-12-14 · Stadtgold: 🟢 **Neu** · Beim Folgen schaut die Kamera auf deine Würfel und schwenkt dann zur Figur zurück, die erst dann losläuft
-
-
-- `v1.54.10` · 2026-12-14 · Stadtgold: 🔴 **Fix** · Beim Versteigern kann man den Betrag wieder eintippen
-
-- `v1.54.9` · 2026-12-14 · Stadtgold: 🟡 **Überarbeitung** · Ein Tipp auf einen Mitspieler öffnet seine Hand statt des alten Fensters
-
-- `v1.54.8` · 2026-12-14 · Stadtgold: 🟡 **Überarbeitung** · Angebote zwischen anderen Spielern sind nicht mehr sichtbar
-
-- `v1.54.7` · 2026-12-14 · Stadtgold: 🟢 **Neu** · Handelsangebote erscheinen als große goldene Karte mit Ton
-
-- `v1.54.6` · 2026-12-14 · Stadtgold: 🟢 **Neu** · Nach dem Würfeln endet der Zug von selbst, wenn 20 Sekunden lang nichts passiert
-
-- `v1.54.5` · 2026-12-14 · Stadtgold: 🟡 **Überarbeitung** · Häuser und Hotels lassen sich nur noch verkaufen, wenn du deine Schulden nicht bar zahlen kannst
-
-- `v1.54.4` · 2026-12-14 · Stadtgold: 🟡 **Überarbeitung** · Schulden: nur noch Häuser verkaufen und Hypotheken aufnehmen, kein Handeln, Versteigern oder Verschenken mehr
-
-
-- `v1.54.3` · 2026-12-14 · Alle: 🟢 **Neu** · Beim Drüberfahren wird der Name unterstrichen
-
-- `v1.54.2` · 2026-12-14 · Alle: 🔴 **Fix** · Spielfiguren im Farbbogen der Profilseite werden angezeigt
-
-- `v1.54.1` · 2026-12-14 · Alle: 🔴 **Fix** · Profil öffnet sich wieder als Kreis aus dem Knopf und schließt sich dorthin zurück
-
+---
 
 # 🚀 `v1.54.0` · 2026-12-14 · Alle: Willkommen in Wien – neue Stadt, Profil und Münzen
 
