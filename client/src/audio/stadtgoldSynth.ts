@@ -1,7 +1,7 @@
-// Stadtgold's effects, computed sample by sample (no audio files): a hand saw, coins meeting coins, a
-// soft horn, frying, a pen and a stamp. Picked by ear from a listening page; ./sound.ts plays them.
+// Stadtgold's effects, computed sample by sample: coins meeting coins, a soft horn, frying, an iron
+// gate, a whistle, a token on wood, a pen and a stamp. (Building is a recording: ./house.wav.) Picked by ear from a listening page; ./sound.ts plays them.
 
-export type SgSound = 'saw' | 'pay' | 'get' | 'hotel' | 'rest' | 'start' | 'card' | 'good' | 'bad' | 'deal';
+export type SgSound = 'pay' | 'get' | 'rest' | 'start' | 'card' | 'good' | 'bad' | 'deal' | 'offer' | 'jail' | 'step';
 
 type Sig = Float32Array<ArrayBuffer>;
 type Curve = (t: number) => number;
@@ -116,35 +116,32 @@ function coins(out: Sig, t: number, times: number[], g: number, lo = 1, len = 1)
   times.forEach((at) => coin(out, t + at + rnd(-0.008, 0.008), g * rnd(0.7, 1), lo, len));
 }
 
-/** one stroke of a hand saw in dry wood: soft-edged teeth, the board sings along underneath */
-function stroke(out: Sig, t: number, dur: number, push: boolean, g: number, deep: number) {
-  const s = buf(dur);
-  const rate = (push ? rnd(150, 165) : rnd(180, 200)) * deep;
-  let tooth = 0, lvl = 1, lp = 0;
-  for (let i = 0; i < s.length; i++) {
-    const speed = Math.pow(Math.sin((Math.PI * i) / s.length), 1.3);
-    tooth += (rate * (0.55 + 0.6 * speed)) / SR;
-    if (tooth >= 1) {
-      tooth -= 1;
-      lvl = rnd(0.75, 1.15);
-    }
-    lp += 0.55 * (Math.random() * 2 - 1 - lp);
-    s[i] = lp * (0.3 + 0.7 * Math.pow(Math.sin(Math.PI * tooth), 2)) * lvl * speed;
-  }
-  const k = g * (push ? 1 : 0.66);
-  mix(out, filt(filt(s, 'hp', 350), 'lp', push ? 2900 : 3400), t, k * 0.55);
-  mix(out, filt(s, 'bp', (push ? 1250 : 1750) * deep, 1.6), t, k * 0.7);
-  mix(out, filt(s, 'bp', 290 * deep, 4), t, k * 2.2);
-  mix(out, filt(s, 'bp', 690 * deep, 5), t, k * 1.3);
+/** the barred door sliding over */
+function whoosh(out: Sig, t: number, dur: number, g: number) {
+  const s = shape(noise(dur), (x) => Math.pow(Math.sin(Math.PI * Math.min(1, (x / dur) * 0.92)), 1.6));
+  mix(out, filt(s, 'bp', (x) => 380 + 1500 * Math.pow(x / dur, 1.5), 0.9), t, g * 0.5);
 }
-function saw(out: Sig, t: number, strokes: number, len: number, deep = 1) {
-  let at = t;
-  for (let i = 0; i < strokes; i++) {
-    const d = len * (i % 2 ? 0.82 : 1);
-    stroke(out, at, d, i % 2 === 0, 1, deep);
-    at += d + 0.03;
+/** iron bars meeting the frame, gently: short, dull, no ringing */
+function shutGate(out: Sig, t: number) {
+  const parts: [number, number, number][] = [[152, 0.5, 0.09], [243, 0.38, 0.11], [367, 0.3, 0.085], [541, 0.22, 0.065], [797, 0.15, 0.05], [1140, 0.09, 0.032], [1710, 0.05, 0.02]];
+  mix(out, body(parts.map(([f, a, d]) => [f * rnd(0.985, 1.015), a, d]), 0.6), t, 0.8);
+  mix(out, shape(filt(noise(0.09), 'bp', 620, 0.6), decay(0.015)), t, 1);
+  thud(out, t, 95, 0.35, 0.045);
+  // the bars chatter once against the frame
+  mix(out, body([[310, 0.3, 0.03], [690, 0.2, 0.02], [1320, 0.08, 0.012]], 0.15), t + 0.075, 0.35);
+}
+/** a two-note whistle, breath and all */
+function whistle(out: Sig, t: number, from: number, to: number, dur: number) {
+  const at: Curve = (x) => from + (to - from) * Math.min(1, (x / dur) * 1.6);
+  const s = buf(dur);
+  const air = filt(noise(dur), 'bp', at, 9);
+  let ph = 0;
+  for (let i = 0; i < s.length; i++) {
+    const x = i / SR;
+    ph += (TAU * at(x) * (1 + 0.006 * Math.sin(TAU * 6 * x))) / SR;
+    s[i] = (Math.sin(ph) * 0.6 + air[i]! * 1.6) * Math.min(1, x / 0.03) * Math.min(1, (dur - x) / 0.05);
   }
-  return at;
+  mix(out, s, t, 1);
 }
 
 interface Horn {
@@ -232,24 +229,8 @@ interface Spec {
 }
 
 const SPECS: Record<SgSound, Spec> = {
-  saw: { sec: 1.7, wet: 0.16, level: 0.45, lp: 6500, make: (o) => void saw(o, 0, 4, 0.26) },
   pay: { sec: 0.8, wet: 0.07, level: 0.34, lp: 13000, make: (o) => coins(o, 0, [0, 0.07, 0.12, 0.2, 0.26, 0.35], 1) },
   get: { sec: 1.2, wet: 0.1, level: 0.32, lp: 10000, make: (o) => coins(o, 0, [0, 0.08, 0.15, 0.24, 0.31, 0.42, 0.5, 0.64], 1, 0.82, 0.7) },
-  hotel: {
-    sec: 3,
-    wet: 0.22,
-    level: 0.52,
-    lp: 6500,
-    make: (o) => {
-      const at = saw(o, 0, 4, 0.28, 0.85);
-      thud(o, at, 55, 1.1, 0.16);
-      wood(o, at, 105, 0.8);
-      brass(o, at + 0.12, 392, 0.14);
-      brass(o, at + 0.34, 523, 0.7);
-      brass(o, at + 0.34, 330, 0.7, 0.7);
-      brass(o, at + 0.34, 196, 0.7, 0.8);
-    },
-  },
   rest: { sec: 2, wet: 0.1, level: 0.2, lp: 6000, make: (o) => sizzle(o, 1.95, 1.45) },
   start: {
     sec: 1.6,
@@ -285,6 +266,38 @@ const SPECS: Record<SgSound, Spec> = {
       [0, 1, 2].forEach((i) => brass(o, 0.35 + i * 0.3, base * Math.pow(2, -i / 12), 0.22, 1, { wah: wa(base * 1.6, base * 6.5), open: 9 }));
       const low = base * Math.pow(2, -3 / 12);
       brass(o, 1.25, low, 0.42, 1.05, { wah: wa(low * 1.6, low * 6), vib: 0.016, open: 9 });
+    },
+  },
+  offer: {
+    sec: 0.9,
+    wet: 0.2,
+    level: 0.18,
+    lp: 6000,
+    make: (o) => {
+      whistle(o, 0, 1150, 1750, 0.18);
+      whistle(o, 0.25, 1500, 1150, 0.3);
+    },
+  },
+  // the door closes 0.32 s in
+  jail: {
+    sec: 1.1,
+    wet: 0.18,
+    level: 0.3,
+    lp: 4200,
+    make: (o) => {
+      whoosh(o, 0, 0.32, 0.8);
+      shutGate(o, 0.32);
+    },
+  },
+  // a token set down on the wooden board
+  step: {
+    sec: 0.2,
+    wet: 0.08,
+    level: 0.4,
+    lp: 3800,
+    make: (o) => {
+      wood(o, 0, 250, 0.8);
+      thud(o, 0, 120, 0.5, 0.02);
     },
   },
   deal: {

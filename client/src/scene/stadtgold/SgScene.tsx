@@ -256,7 +256,7 @@ function SceneContent({
         }
       }
       const s = cityDecks(vienna)[h.deck];
-      return { x: s.x, y: DECK_TOP_Y, z: s.z };
+      return { x: s.x, y: DECK_TOP_Y, z: s.z, size: Math.max(s.w, s.d) };
     },
     [animator, vienna],
   );

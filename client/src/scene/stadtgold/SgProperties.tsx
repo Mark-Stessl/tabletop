@@ -393,6 +393,7 @@ export function SgLandmarks({ animator, boardId = 'city-gold' }: { animator?: Sg
         it.built = owned ? 1 : 0; // no show on first load / reconnect
       } else if (owned && !it.owned) {
         it.t0 = t;
+        play('sgBuild', { length: BUILD_S });
       } else if (!owned && it.owned) {
         it.t0 = -1;
         it.built = 0;

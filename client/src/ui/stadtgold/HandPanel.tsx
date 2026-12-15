@@ -47,8 +47,12 @@ export function HandPanel({ ctx, initialWho, onClose }: { ctx: SgCtx; initialWho
       scaleX: r.width / Math.min(1100, window.innerWidth * 0.94),
       scaleY: r.height / Math.min(720, window.innerHeight * 0.88),
       opacity: 0,
+      // squeezed into the button's shape, the corners must still come out round (a pill): the radius is
+      // set per axis, divided by that axis' scale
+      borderRadius: ((rx, ry) => `${rx}px ${rx}px ${rx}px ${rx}px / ${ry}px ${ry}px ${ry}px ${ry}px`)((r.height / 2) * (Math.min(1100, window.innerWidth * 0.94) / r.width), Math.min(720, window.innerHeight * 0.88) / 2),
     };
   });
+  const corners = window.innerWidth <= 640 ? '20px 20px 0px 0px / 20px 20px 0px 0px' : '22px 22px 22px 22px / 22px 22px 22px 22px';
   if (!me || !myId) return null;
   const p = game.players.find((x) => x.id === who) ?? me;
   const own = p.id === myId;
@@ -74,7 +78,7 @@ export function HandPanel({ ctx, initialWho, onClose }: { ctx: SgCtx; initialWho
         role="dialog"
         aria-label="Deine Hand"
         initial={from}
-        animate={{ x: 0, y: 0, scaleX: 1, scaleY: 1, opacity: 1 }}
+        animate={{ x: 0, y: 0, scaleX: 1, scaleY: 1, opacity: 1, borderRadius: corners }}
         exit={{ ...from, transition: { duration: 0.46, ease: [0.32, 0.72, 0, 1], opacity: { duration: 0.18, delay: 0.28 } } }}
         transition={{ duration: 0.5, ease: [0.32, 0.72, 0, 1], opacity: { duration: 0.2 } }}
       >

@@ -349,11 +349,14 @@ type Step =
   /** visual/sound effect starting at t; returns when the queue may move on */
   | { kind: 'fx'; run: (t: number) => number }
   /** a card is due: the deck is marked and waits for its player to click it (others: a short beat) */
-  | { kind: 'cardWait'; player: string; deck: stadtgold.DeckId };
+  | { kind: 'cardWait'; player: string; deck: stadtgold.DeckId }
+  | { kind: 'cardRead' };
 
 /** how long the local player's deck waits for a click before the card is drawn anyway */
 const CARD_WAIT_MINE_MS = 10 * 60_000;   // practically never: my card is drawn by my click
 const CARD_WAIT_OTHERS_MS = 1500;
+/** the longest the board waits for me to close my card */
+const CARD_READ_MAX_MS = 20_000;
 
 /** coins flying from payer to payee (bank / pot = board centre) */
 export interface CoinFx {
@@ -448,6 +451,7 @@ export class SgAnimator {
   cardFx: CardFx | null = null;
   /** the deck waiting to be drawn from (SgFx marks it; mine = the local player may click it) */
   cardWait: { player: string; deck: stadtgold.DeckId; start: number; mine: boolean } | null = null;
+  private cardReadFrom = 0;
   /** the local player (set by the scene): only they draw their own cards by hand */
   localId: string | null = null;
 
@@ -831,10 +835,10 @@ export class SgAnimator {
         if (!this.view.has(from)) this.piggyOut = t;
         // buying, building and Start have their own sounds
         if (reason !== 'purchase' && reason !== 'build' && reason !== 'go') {
-          if (to === this.localId) play('sgGet');
+          if (to === this.localId) play('sgGet', { delay: (ms * 0.85) / 1000 });
           else play('sgPay', { volume: from === this.localId ? 1 : 0.6 });
         }
-        return t + ms * 0.4;
+        return t + (to === this.localId || from === this.localId ? ms + n * 60 : ms * 0.4);
       });
     for (const e of events) {
       switch (e.type) {
@@ -876,12 +880,6 @@ export class SgAnimator {
         case 'auctionWon':
           props((p) => (p.owners[e.space] = e.player));
           react(e.player, 'excited');
-          // the sold sign drops in: a bright fanfare
-          if (e.type === 'bought')
-            fx((t) => {
-              play('sgSaw', { delay: 0.3 });
-              return t;
-            });
           break;
         case 'propertyTransferred':
           props((p) => (p.owners[e.space] = e.to));
@@ -907,10 +905,11 @@ export class SgAnimator {
             this.cardFx = { deck: e.deck, cardId: e.cardId, start: t, ms, held };
             return t + ms;
           });
+          if (e.player === this.localId) steps.push({ kind: 'cardRead' });
           break;
         case 'built':
           fx((t) => {
-            play(e.level >= 5 ? 'sgHotel' : 'sgSaw', { delay: 0.12 });
+            play('sgBuild', { delay: 0.1 });
             return t;
           });
           props((p) => (p.buildings[e.space] = e.level));
@@ -998,6 +997,7 @@ export class SgAnimator {
         m.travel = null;
         m.rest = r.pos;
         m.restYaw = r.yaw;
+        if (step.inJail) play('sgJail', { delay: Math.max(0, ms / 1000 - 0.32) });
         return t + ms + STEP_SETTLE_MS * sp;
       }
       case 'fx':
@@ -1008,6 +1008,9 @@ export class SgAnimator {
         cardReveal.waiting = mine;
         return t + (mine ? CARD_WAIT_MINE_MS : CARD_WAIT_OTHERS_MS * this.speed);
       }
+      case 'cardRead':
+        this.cardReadFrom = t;
+        return t + CARD_READ_MAX_MS;
       case 'move':
         return this.beginMove(step, t);
     }
@@ -1103,6 +1106,7 @@ export class SgAnimator {
       tt = total * 1000;
       firstMs = lastMs = Math.min(tt, (SPACE_W / vel + ramp) * 1000);
     }
+    if (step.reason === 'jail') play('sgJail', { delay: Math.max(0, tt / 1000 - 0.32) });
     m.pathStart = t;
     m.rest = r.pos;
     m.restYaw = r.yaw;
@@ -1183,6 +1187,8 @@ export class SgAnimator {
         this.current = next;
         this.currentEnd = this.begin(next, chainT ?? nowMs);
       }
+      // my card has been closed again: go on (it needs a moment to appear first)
+      if (this.current.kind === 'cardRead' && !cardReveal.open && nowMs > this.cardReadFrom + 600) this.currentEnd = Math.min(this.currentEnd, nowMs);
       if (nowMs >= this.currentEnd) {
         this.finish(this.current);
         chainT = this.currentEnd;

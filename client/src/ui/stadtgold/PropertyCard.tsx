@@ -76,12 +76,6 @@ export function PropertyCard({ ctx, space, onClose }: Props) {
                   )}
                 </dd>
               </div>
-              {owner && (
-                <div>
-                  <dt>Miete jetzt</dt>
-                  <dd>{mortgaged ? '– (belastet)' : sp.kind === 'utility' ? `${utilityMult(game, board, owner)}× Augen` : money(currentRent)}</dd>
-                </div>
-              )}
             </dl>
 
             <RentTable sp={sp} level={owner ? level : -1} game={game} owner={owner} />

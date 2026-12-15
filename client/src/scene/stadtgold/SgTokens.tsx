@@ -9,8 +9,7 @@ import type { SgToken } from '@tabletop/shared';
 import type { SgAnimator } from './animator';
 import { TOKEN_R } from './geometry';
 import { profileOf } from './characters/runtime/resolve';
-import { play, VOICE_FAMILIES } from '../../audio/sound';
-import { getCharacter } from './characters/registry';
+import { play } from '../../audio/sound';
 import { newAnimState, prefersReducedMotion, safeUpdate, useCharacterInstance } from './characters/runtime/useCharacter';
 
 export interface TokenInfo {
@@ -43,6 +42,8 @@ export function SgTokens({ animator, players, current = null }: SgTokensProps) {
   );
 }
 
+/** walking pace of the footsteps */
+const STEP_EVERY_MS = 270;
 const ringGeo = new THREE.RingGeometry(TOKEN_R * 1.15, TOKEN_R * 1.55, 40);
 
 function Figure({ animator, info, active }: { animator: SgAnimator; info: TokenInfo; active: boolean }) {
@@ -53,11 +54,8 @@ function Figure({ animator, info, active }: { animator: SgAnimator; info: TokenI
   const { inst, markBroken } = useCharacterInstance(holder, info.token, info.color);
   const anim = useMemo(newAnimState, []);
   const glow = useRef(0);
-  const voice = useMemo(() => {
-    const v = info.token ? getCharacter(info.token)?.voice : undefined;
-    return Math.max(0, VOICE_FAMILIES.indexOf((v ?? 'tap') as (typeof VOICE_FAMILIES)[number]));
-  }, [info.token]);
-  const lastStep = useRef(0);
+  const lastStep = useRef(-1);
+  const stepAt = useRef(0);
 
   useFrame((st, rawDt) => {
     const m = animator.motions.get(info.id);
@@ -84,9 +82,21 @@ function Figure({ animator, info, active }: { animator: SgAnimator; info: TokenI
     anim.active = active;
     anim.opacity = m.opacity;
     anim.reducedMotion = prefersReducedMotion();
-    // character sounds: a footstep each time the step phase wraps, a cue when a reaction starts
-    if (m.moving && m.stepPhase < lastStep.current - 0.5) play('step', { note: voice, volume: 0.6 + 0.4 * Math.min(1, m.speedNorm) });
-    lastStep.current = m.moving ? m.stepPhase : 0;
+    // footsteps for as long as the figure is on its way: hoppers on every landing, the others at a
+    // walking pace
+    const now = performance.now();
+    const hops = m.profile.locomotion === 'hop';
+    if (m.moving) {
+      if (hops ? lastStep.current >= 0 && m.stepPhase < lastStep.current - 0.5 : now - stepAt.current >= STEP_EVERY_MS) {
+        play('sgStep');
+        stepAt.current = now;
+      }
+      lastStep.current = m.stepPhase;
+    } else {
+      if (hops && lastStep.current >= 0) play('sgStep');
+      lastStep.current = -1;
+      stepAt.current = 0;
+    }
     const i = inst.current;
     if (i && g.visible) safeUpdate(i, dt, anim, markBroken);
 

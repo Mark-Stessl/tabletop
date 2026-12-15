@@ -15,6 +15,7 @@
 
 import { useSyncExternalStore } from 'react';
 import { SG_RATE, renderSg, type SgSound } from './stadtgoldSynth';
+import houseUrl from './house.wav?url';
 
 export type SoundName =
   | 'diceHit' // die bounces on the board (opts.strength = impact strength 0..1)
@@ -43,10 +44,12 @@ export type SoundName =
   | 'sgSold' // knocked down: gavel and a short brass fanfare
   | 'sgBankrupt' // somebody is out: sad brass
   // computed in ./stadtgoldSynth.ts
-  | 'sgSaw' // a property is bought or a house goes up
+  | 'sgBuild' // something is being built (house.wav), for as long as opts.length says
+  | 'sgOffer' // a trade offer for me: a whistle
+  | 'sgJail' // into the Tower: the barred door slides shut
+  | 'sgStep' // a figure walks
   | 'sgPay' // coins leave
   | 'sgGet' // coins arrive (mine)
-  | 'sgHotel' // saw and fanfare
   | 'sgRest' // the sausage stand
   | 'sgStart' // over or onto Start: two horn calls
   | 'sgCard' // a card that neither gives nor takes
@@ -83,6 +86,8 @@ export interface PlayOptions {
   volume?: number;
   /** seconds from now */
   delay?: number;
+  /** sgBuild: how long the building takes, in seconds */
+  length?: number;
   /** variant index (e.g. goal slot) */
   note?: number;
   /**
@@ -238,6 +243,7 @@ function build(c: AudioContext) {
   bright = c.createGain();
   bright.gain.value = master.gain.value;
   bright.connect(comp);
+  loadHouse(c);
 
   // table-in-a-room: short, dark convolution tail, lowpassed again before the master
   const conv = c.createConvolver();
@@ -403,10 +409,12 @@ const GROUP_OF: Record<SoundName, Group> = {
   sgBid: 'ui',
   sgSold: 'music',
   sgBankrupt: 'music',
-  sgSaw: 'sg',
+  sgBuild: 'sg',
+  sgOffer: 'sg',
+  sgJail: 'sg',
+  sgStep: 'char',
   sgPay: 'sg',
   sgGet: 'sg',
-  sgHotel: 'sg',
   sgRest: 'sg',
   sgStart: 'sg',
   sgCard: 'sg',
@@ -431,7 +439,7 @@ const GROUP_OF: Record<SoundName, Group> = {
 };
 
 /** sounds on the character slider (everything else is SFX) */
-const CHARACTER_SOUNDS = new Set<SoundName>(['step', 'cheer', 'sigh']);
+const CHARACTER_SOUNDS = new Set<SoundName>(['step', 'cheer', 'sigh', 'sgStep']);
 
 interface ActiveVoice {
   g: GainNode;
@@ -728,6 +736,8 @@ function sample(name: SgSound): Voice {
     src.buffer = buffer;
     const g = c.createGain();
     g.gain.value = 0.7 * x.v;
+    // a footstep never sounds quite the same twice
+    if (name === 'step') src.playbackRate.value = x.p * rnd(0.92, 1.08);
     src.connect(g).connect(bright!);
     active[x.group].push({ g, start: t, end: t + buffer.duration });
     src.onended = cleanup([src, g]);
@@ -735,11 +745,42 @@ function sample(name: SgSound): Voice {
   };
 }
 
+/** the building recording, fetched once the audio context exists */
+let house: AudioBuffer | null = null;
+function loadHouse(c: AudioContext) {
+  fetch(houseUrl)
+    .then((r) => r.arrayBuffer())
+    .then((data) => c.decodeAudioData(data))
+    .then((b) => (house = b))
+    .catch(() => {}); // no sound then, never a broken game
+}
+
+/** the recording, repeated until the building stands */
+const houseVoice: Voice = (x) => {
+  if (!house) return;
+  const { c, t } = x;
+  const len = x.opts.length ?? house.duration;
+  const src = c.createBufferSource();
+  src.buffer = house;
+  src.loop = len > house.duration;
+  const g = c.createGain();
+  g.gain.setValueAtTime(0.32 * x.v, t);
+  g.gain.setValueAtTime(0.32 * x.v, t + len - 0.12);
+  g.gain.linearRampToValueAtTime(0, t + len);
+  src.connect(g).connect(bright!);
+  active[x.group].push({ g, start: t, end: t + len });
+  src.onended = cleanup([src, g]);
+  src.start(t);
+  src.stop(t + len);
+};
+
 const VOICES: Record<SoundName, Voice> = {
-  sgSaw: sample('saw'),
+  sgBuild: houseVoice,
+  sgOffer: sample('offer'),
+  sgJail: sample('jail'),
+  sgStep: sample('step'),
   sgPay: sample('pay'),
   sgGet: sample('get'),
-  sgHotel: sample('hotel'),
   sgRest: sample('rest'),
   sgStart: sample('start'),
   sgCard: sample('card'),

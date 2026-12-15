@@ -356,7 +356,8 @@ export function SgGame({ room, sg, sgError, myId, isHost, hostTab, onAction, onL
     const seq = sg.eventsSeq;
     const latest = performance.now() + 60_000;
     const release = () => {
-      if ((shownSeq.current >= seq && !animatingRef.current) || performance.now() > latest) setPurse((p) => (p.gen === gen ? { ...p, held: null } : p));
+      // (a card waiting for my click is not "done": its money must not show yet)
+      if ((shownSeq.current >= seq && !animatingRef.current && !cardReveal.waiting) || performance.now() > latest) setPurse((p) => (p.gen === gen ? { ...p, held: null } : p));
       else timers.current.push(setTimeout(release, 200));
     };
     timers.current.push(setTimeout(release, 200));
@@ -555,7 +556,7 @@ export function SgGame({ room, sg, sgError, myId, isHost, hostTab, onAction, onL
         case 'tradeProposed':
         case 'tradeCountered':
           // the gold offer card (TradeAlert) shows it
-          if (ev.trade.to === myId) play('yourTurn');
+          if (ev.trade.to === myId) play('sgOffer');
           break;
         case 'tradeAccepted':
           play('sgDeal');
