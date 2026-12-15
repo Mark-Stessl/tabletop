@@ -1,5 +1,8 @@
 # Patch notes
 
+- `v1.54.75` · 2026-12-15 · Stadtgold: 🔴 **Fix** · Steuerungs-Info der freien Kamera erscheint jedes Mal von selbst, rechts in der Mitte
+
+
 - `v1.54.74` · 2026-12-15 · Farbblitz: 🟢 **Neu** · Gnadenlos – wer rausfliegt, bekommt seine Münzen sofort und kann gehen
 
 
