@@ -773,15 +773,16 @@ const houseVoice: Voice = (x) => {
   let last = -1;
   let at = t;
   for (let i = 0; i < count; i++) {
-    let k = Math.floor(Math.random() * BLOWS.length);
-    if (k === last) k = (k + 1) % BLOWS.length;
+    // any of the others, never the same blow twice in a row
+    const k = last < 0 ? Math.floor(Math.random() * BLOWS.length) : (last + 1 + Math.floor(Math.random() * (BLOWS.length - 1))) % BLOWS.length;
     last = k;
     const src = c.createBufferSource();
     src.buffer = house;
     src.playbackRate.value = rnd(0.96, 1.04);
     const g = c.createGain();
-    g.gain.setValueAtTime(rnd(0.8, 1), at);
-    g.gain.setValueAtTime(g.gain.value, at + 0.3);
+    const vol = rnd(0.8, 1);
+    g.gain.setValueAtTime(vol, at);
+    g.gain.setValueAtTime(vol, at + 0.3);
     g.gain.linearRampToValueAtTime(0, at + BEAT);
     src.connect(g).connect(out);
     src.onended = cleanup(i === count - 1 ? [src, g, out] : [src, g]);
