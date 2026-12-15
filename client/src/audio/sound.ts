@@ -728,8 +728,8 @@ function record(x: Parameters<Voice>[0], name: keyof typeof RECORDINGS, level: n
   src.stop(end);
 }
 
-/** one soft footfall for every figure, only its pitch a hair uneven */
-const stepVoice: Voice = (x) => record(x, 'step', 0.14, rnd(0.98, 1.02));
+/** one soft, slightly deep footfall for every figure (the pitch of the hop out of the cell), a hair uneven */
+const stepVoice: Voice = (x) => record(x, 'step', 0.14, 0.9 * rnd(0.98, 1.02));
 
 const VOICES: Record<SoundName, Voice> = {
   sgBuild: (x) => record(x, 'build', 0.55, 1, x.opts.length),
