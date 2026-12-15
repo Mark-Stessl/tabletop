@@ -14,7 +14,8 @@
 // - Last card: whoever plays down to one card must have called "Farbblitz!" (before or right after
 //   playing); otherwise any other player can catch them, and they draw 2. Calling late still counts
 //   until somebody catches them; their exposure ends when their next turn starts.
-// - First to play their last card wins; the others rank by cards left.
+// - Whoever plays their last card is finished (1st, 2nd, ...) and sits out from then on; the game goes on
+//   until only one player still holds cards. That last one takes the last place.
 //
 // Mode "Gnadenlos" (mode = 'gnadenlos') adds to that:
 // - 40 more cards: per colour two "Alle aussetzen" (everybody else sits out, you play again) and two
@@ -133,6 +134,8 @@ export interface Player {
   exposed: boolean;
   /** Gnadenlos: knocked out (too many cards) */
   out?: boolean;
+  /** played the last card: finished, sits out while the others play on */
+  done?: boolean;
 }
 
 export interface State {
@@ -158,6 +161,8 @@ export interface State {
   roulette?: boolean;
   /** Gnadenlos: knocked-out players, first out first */
   outOrder?: string[];
+  /** players who played their last card, first finisher first */
+  finishOrder?: string[];
   /** ids, winner first (only when gameOver) */
   ranking: string[];
   /** bumps with every change; actions carry it so a stale click cannot act twice */
@@ -202,6 +207,8 @@ export type GameEvent =
   | { type: 'roulette'; player: string; color: FbColor }
   /** knocked out with `count` cards */
   | { type: 'out'; player: string; count: number }
+  /** played the last card: `place` (1 = first) */
+  | { type: 'finished'; player: string; place: number }
   /** the discards (all but the open card, `count` of them) were shuffled into a new draw pile */
   | { type: 'reshuffled'; count: number }
   | { type: 'won'; player: string };
@@ -303,7 +310,7 @@ export function fits(x: FitCtx, card: Card): boolean {
 
 export const canPlay = (s: State, card: Card): boolean => fits({ ...s, open: top(s) }, card);
 
-export const isActive = (p: Player | { out?: boolean }) => !p.out;
+export const isActive = (p: Player | { out?: boolean; done?: boolean }) => !p.out && !p.done;
 export const activeCount = (s: State) => s.players.filter(isActive).length;
 
 /** the seat `steps` turns on from `from`, skipping knocked-out players */
@@ -313,7 +320,7 @@ export const nextIndex = (s: State, from = s.current, steps = 1): number => {
   for (let k = 0; k < steps; k++) {
     let guard = 0;
     do i = (((i + s.dir) % n) + n) % n;
-    while (s.players[i]!.out && ++guard < n);
+    while ((s.players[i]!.out || s.players[i]!.done) && ++guard < n);
   }
   return i;
 };
@@ -329,6 +336,7 @@ const clone = (s: State): State => ({
   discard: [...s.discard],
   ranking: [...s.ranking],
   outOrder: [...(s.outOrder ?? [])],
+  finishOrder: [...(s.finishOrder ?? [])],
 });
 
 /** Takes the top of the draw pile, reshuffling the discards (all but the open card) when it runs out. */
@@ -349,16 +357,16 @@ function advance(s: State, steps: number): void {
   s.players[s.current]!.exposed = false;
 }
 
-/** Ends the game with `winner` first, the others by cards left, knocked-out players last (last out first). */
-function finish(s: State, winner: Player, events: GameEvent[]): void {
+/** Ends the game: the finishers in order, whoever is left by cards held, knocked-out players last (last out first). */
+function finish(s: State, events: GameEvent[]): void {
   s.phase = 'gameOver';
   s.drawn = null;
   s.pending = 0;
   s.pendingKind = null;
   s.roulette = false;
-  const rest = s.players.filter((x) => x !== winner && !x.out).sort((a, b) => a.hand.length - b.hand.length);
-  s.ranking = [winner.id, ...rest.map((x) => x.id), ...[...(s.outOrder ?? [])].reverse()];
-  events.push({ type: 'won', player: winner.id });
+  const rest = s.players.filter((x) => !x.out && !x.done).sort((a, b) => a.hand.length - b.hand.length);
+  s.ranking = [...(s.finishOrder ?? []), ...rest.map((x) => x.id), ...[...(s.outOrder ?? [])].reverse()];
+  events.push({ type: 'won', player: s.ranking[0]! });
 }
 
 /** Gnadenlos: knock out everybody at the limit; the last one left wins. */
@@ -374,8 +382,7 @@ function checkMercy(s: State, rng: Rng, events: GameEvent[]): void {
     p.called = p.exposed = false;
     (s.outOrder ??= []).push(p.id);
   }
-  const left = s.players.filter(isActive);
-  if (left.length === 1) finish(s, left[0]!, events);
+  if (s.players.filter(isActive).length <= 1) finish(s, events);
 }
 
 function giveCards(s: State, p: Player, count: number, forced: boolean, rng: Rng, events: GameEvent[]): Card[] {
@@ -421,6 +428,7 @@ export function applyAction(state: State, playerId: string, action: Action, rng:
   const me = state.players.findIndex((p) => p.id === playerId);
   if (me < 0) return fail('ILLEGAL', 'Du spielst nicht mit.');
   if (state.players[me]!.out) return fail('ILLEGAL', 'Du bist ausgeschieden.');
+  if (state.players[me]!.done) return fail('ILLEGAL', 'Du bist schon fertig.');
   const s = clone(state);
   const p = s.players[me]!;
   const events: GameEvent[] = [];
@@ -479,7 +487,7 @@ export function applyAction(state: State, playerId: string, action: Action, rng:
       if (!canPlay(s, card)) return fail('ILLEGAL', 'Diese Karte passt nicht.');
       if (needsColor(card.kind) && !(FB_COLORS as readonly string[]).includes(action.color ?? '')) return fail('ILLEGAL', 'Wähle eine Farbe.');
       const swap = harsh && card.kind === 'num' && card.n === 7 && p.hand.length > 1;
-      const target = swap ? s.players.find((x) => x.id === action.target && x !== p && !x.out) : undefined;
+      const target = swap ? s.players.find((x) => x.id === action.target && x !== p && !x.out && !x.done) : undefined;
       if (swap && !target) return fail('ILLEGAL', 'Wähle, mit wem du tauschst.');
       if (action.call && p.hand.length <= 2 && !p.called) {
         p.called = true;
@@ -494,20 +502,28 @@ export function applyAction(state: State, playerId: string, action: Action, rng:
       else if (card.color) s.activeColor = card.color;
       events.push({ type: 'played', player: p.id, card, color: s.activeColor });
       if (extra.length) events.push({ type: 'discardedAll', player: p.id, cards: extra });
-      if (p.hand.length === 0) finish(s, p, events);
+      if (p.hand.length === 0) {
+        // the last card: finished, the others play on
+        p.done = true;
+        p.called = p.exposed = false;
+        (s.finishOrder ??= []).push(p.id);
+        events.push({ type: 'finished', player: p.id, place: s.finishOrder.length });
+      }
+      if (p.done && activeCount(s) <= 1) finish(s, events);
       else {
         if (p.hand.length === 1) {
           if (!p.called) p.exposed = true;
           events.push({ type: 'lastCard', player: p.id });
         }
-        const two = activeCount(s) === 2;
+        const two = !p.done && activeCount(s) === 2;
         if (card.kind === 'skip') {
           events.push({ type: 'skipped', player: s.players[nextIndex(s)]!.id });
           advance(s, 2);
         } else if (card.kind === 'skipAll') {
           // everybody else sits out: the same player goes again
           events.push({ type: 'skippedAll', player: p.id });
-          s.drawn = null;
+          if (p.done) advance(s, 1);
+          else s.drawn = null;
         } else if (card.kind === 'reverse') {
           s.dir = s.dir === 1 ? -1 : 1;
           events.push({ type: 'reversed', dir: s.dir });
@@ -524,7 +540,7 @@ export function applyAction(state: State, playerId: string, action: Action, rng:
           events.push({ type: 'swapped', a: p.id, b: target.id });
           checkMercy(s, rng, events);
           if (s.phase === 'playing') advance(s, 1);
-        } else if (harsh && card.kind === 'num' && card.n === 0) {
+        } else if (harsh && card.kind === 'num' && card.n === 0 && !p.done) {
           // every hand moves one seat on, in the play direction
           const order: Player[] = [];
           let k = s.current;
@@ -559,7 +575,7 @@ export function applyAction(state: State, playerId: string, action: Action, rng:
   }
   checkMercy(s, rng, events);
   // a knocked-out player's turn moves on
-  if (s.phase === 'playing' && s.players[s.current]!.out) {
+  if (s.phase === 'playing' && (s.players[s.current]!.out || s.players[s.current]!.done)) {
     s.pending = 0;
     s.pendingKind = null;
     s.roulette = false;
@@ -579,6 +595,10 @@ export interface ViewPlayer {
   called: boolean;
   exposed: boolean;
   out: boolean;
+  /** played the last card */
+  done: boolean;
+  /** 1 = finished first, 2 = second, ... (0 = still playing) */
+  place: number;
 }
 
 /** What one player may see. */
@@ -614,7 +634,7 @@ export function viewFor(s: State, viewerId: string | null): View {
     phase: s.phase,
     mode: modeOf(s),
     roulette: !!s.roulette,
-    players: s.players.map((p) => ({ id: p.id, name: p.name, color: p.color, count: p.hand.length, called: p.called, exposed: p.exposed, out: !!p.out })),
+    players: s.players.map((p) => ({ id: p.id, name: p.name, color: p.color, count: p.hand.length, called: p.called, exposed: p.exposed, out: !!p.out, done: !!p.done, place: (s.finishOrder ?? []).indexOf(p.id) + 1 })),
     hand: mine ? [...mine.hand] : [],
     top: s.discard.slice(-VIEW_TOP),
     discardCount: s.discard.length,
@@ -678,7 +698,7 @@ export function botAction(s: State, forgetCall = false): Action | null {
   // a 7 swaps with whoever holds the fewest cards
   const swapWith =
     modeOf(s) === 'gnadenlos' && card.kind === 'num' && card.n === 7 && rest.length > 0
-      ? s.players.filter((x) => x !== p && !x.out).sort((a, b) => a.hand.length - b.hand.length)[0]?.id
+      ? s.players.filter((x) => x !== p && !x.out && !x.done).sort((a, b) => a.hand.length - b.hand.length)[0]?.id
       : undefined;
   return {
     type: 'play',

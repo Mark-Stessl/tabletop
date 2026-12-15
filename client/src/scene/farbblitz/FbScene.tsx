@@ -797,13 +797,14 @@ function Opponent({ p, k, n, current, shown, limit, mood }: { p: farbblitz.ViewP
         >
           <span className="fb-plate__dot" />
           <span className="fb-plate__name">{p.name}</span>
-          {!p.out && (
+          {!p.out && !p.done && (
             <span className="fb-plate__count" aria-label={`${Math.max(0, shown)} Karten`}>
               {Math.max(0, shown)}
               {limit > 0 && <small className="opacity-60">/{limit}</small>}
             </span>
           )}
           {p.out && <span className="fb-plate__tag">Raus</span>}
+          {p.done && <span className="fb-plate__tag">{p.place}. Platz</span>}
           {p.called && p.count === 1 && <span className="fb-plate__tag">Farbblitz!</span>}
           {p.exposed && <span className="fb-plate__tag fb-plate__tag--warn">1 Karte!</span>}
         </div>
@@ -989,7 +990,8 @@ const boltGeo = (() => {
   const sh = new THREE.Shape(pts.map(([x, y]) => new THREE.Vector2((x - 24) * 0.00075, (24 - y) * 0.00075)));
   return new THREE.ShapeGeometry(sh);
 })();
-const petalRimMat = new THREE.MeshBasicMaterial({ color: '#fff8ec', toneMapped: false });
+// the wheel is drawn on top of everything (no depth test, drawn last), so no part of it can sink into the table
+const petalRimMat = new THREE.MeshBasicMaterial({ color: '#fff8ec', toneMapped: false, depthTest: false });
 const PETAL_ANGLE: Record<farbblitz.FbColor, number> = { red: (3 * Math.PI) / 4, yellow: Math.PI / 4, green: (5 * Math.PI) / 4, blue: (7 * Math.PI) / 4 };
 const easeOutBack = (t: number) => 1 + 2.2 * Math.pow(t - 1, 3) + 1.2 * Math.pow(t - 1, 2);
 const WHEEL_POS = new THREE.Vector3(DISCARD_POS.x - 0.04, FELT_Y + 0.15, DISCARD_POS.z + 0.08);
@@ -1003,10 +1005,10 @@ function WildPicker({ card, onPick }: { card: Card; onPick: (c: farbblitz.FbColo
   const hover = useRef<farbblitz.FbColor | null>(null);
   const t0 = useRef<number | null>(null);
   const mats = useMemo(
-    () => Object.fromEntries(farbblitz.FB_COLORS.map((c) => [c, new THREE.MeshBasicMaterial({ color: CARD_HEX[c], toneMapped: false })])) as Record<farbblitz.FbColor, THREE.MeshBasicMaterial>,
+    () => Object.fromEntries(farbblitz.FB_COLORS.map((c) => [c, new THREE.MeshBasicMaterial({ color: CARD_HEX[c], toneMapped: false, depthTest: false })])) as Record<farbblitz.FbColor, THREE.MeshBasicMaterial>,
     [],
   );
-  const hubMat = useMemo(() => new THREE.MeshBasicMaterial({ color: '#1b1d2e', toneMapped: false }), []);
+  const hubMat = useMemo(() => new THREE.MeshBasicMaterial({ color: '#1b1d2e', toneMapped: false, depthTest: false }), []);
   const flashMat = useMemo(() => new THREE.MeshBasicMaterial({ map: poolTex, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false, opacity: 0 }), []);
   useEffect(
     () => () => {
@@ -1096,10 +1098,11 @@ function WildPicker({ card, onPick }: { card: Card; onPick: (c: farbblitz.FbColo
         {farbblitz.FB_COLORS.map((col, i) => (
           <group key={col} ref={(o) => void (petals.current[i] = o)} scale={0.001}>
             <group rotation={[0, 0, PETAL_ANGLE[col]]}>
-              <mesh geometry={petalRimGeo} material={petalRimMat} />
+              <mesh geometry={petalRimGeo} material={petalRimMat} renderOrder={20} />
               <mesh
                 geometry={petalGeo}
                 material={mats[col]}
+                renderOrder={21}
                 position={[0, 0, 0.0008]}
                 onPointerOver={(e) => {
                   e.stopPropagation();
@@ -1120,8 +1123,8 @@ function WildPicker({ card, onPick }: { card: Card; onPick: (c: farbblitz.FbColo
           </group>
         ))}
         {/* the hub: white disc with the bolt, tinted by the hovered colour */}
-        <mesh geometry={hubGeo} material={petalRimMat} position={[0, 0, 0.0004]} />
-        <mesh geometry={boltGeo} material={hubMat} position={[0, 0, 0.0012]} />
+        <mesh geometry={hubGeo} material={petalRimMat} renderOrder={22} position={[0, 0, 0.0004]} />
+        <mesh geometry={boltGeo} material={hubMat} renderOrder={23} position={[0, 0, 0.0012]} />
       </group>
     </>
   );
@@ -1589,7 +1592,7 @@ function Content({ game, events, eventsSeq, myId, playable, onPlay, onDraw, canD
       if (e.type === 'threat') react(e.player, e.amount >= 4 ? 'shock' : 'sad', t - 150, eventsSeq * 100 + ei);
       else if (e.type === 'skipped') react(e.player, 'angry', t - 150, eventsSeq * 100 + ei);
       else if (e.type === 'caught') react(e.player, 'shock', t, eventsSeq * 100 + ei);
-      else if (e.type === 'won' || e.type === 'lastCard') react(e.player, 'grin', t, eventsSeq * 100 + ei);
+      else if (e.type === 'won' || e.type === 'finished' || e.type === 'lastCard') react(e.player, 'grin', t, eventsSeq * 100 + ei);
       if (e.type === 'dealt') {
         const A = farbblitz.FB_ANIM;
         // a fresh table: nothing from the last game is still flying

@@ -154,10 +154,10 @@ export async function saveProfileName(raw: string) {
 }
 
 /** Tells the database that a match began with me at this seat. */
-export async function coinsStart(match: string, seat: string) {
+export async function coinsStart(match: string, seat: string, game?: string) {
   if (state.status !== 'in') return;
   const sb = await getClient();
-  await sb.rpc('coins_start', { p_match: match, p_seat: seat });
+  await sb.rpc('coins_start', { p_match: match, p_seat: seat, ...(game ? { p_game: game } : {}) });
 }
 
 /** Reports the final places; the database answers with my coins for this match (0 if none). */

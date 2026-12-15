@@ -64,6 +64,8 @@ export function FbGame({ room, fb, error, myId, isHost, hostTab, onAction, onAga
   const [seven, setSeven] = useState<Card | null>(null);
   const harsh = g.mode === 'gnadenlos';
   const out = !!me?.out;
+  /** I played my last card: finished, the others play on */
+  const done = !!me?.done;
   // the rulebook opens from the "Regeln" button
   const [rules, setRules] = useState(false);
   // the hint pill can be switched off (and back on in the rulebook)
@@ -193,6 +195,12 @@ export function FbGame({ room, fb, error, myId, isHost, hostTab, onAction, onAga
         });
       } else if (e.type === 'lastCard') {
         play('cheer');
+      } else if (e.type === 'finished') {
+        // the last card of someone while the others play on (the end of the game has its own sound)
+        if (g.phase === 'playing') {
+          play(e.player === myId ? 'finish' : 'cheer');
+          toast(e.player === myId ? `Geschafft! Du bist ${e.place}.` : `${name(e.player)} ist fertig – Platz ${e.place}`);
+        }
       } else if (e.type === 'won') {
         play(e.player === myId ? 'finish' : 'gameOver');
       } else if (e.type === 'swapped' || e.type === 'rotated') play('whoosh');
@@ -209,14 +217,16 @@ export function FbGame({ room, fb, error, myId, isHost, hostTab, onAction, onAga
 
   const canCall = playing && !!me && !out && me.count === 1 && !me.called;
   const pendingText = g.pendingKind ? DRAW_LABEL[g.pendingKind] : '+2';
-  const exposed = g.players.filter((p) => p.exposed && p.id !== myId);
+  const exposed = done ? [] : g.players.filter((p) => p.exposed && p.id !== myId);
   const status = !playing
     ? ''
     : dealing
       ? 'Die Karten werden gemischt und verteilt …'
       : out
         ? `Du bist raus – ${cur?.name ?? '?'} ist dran.`
-        : wild
+        : done
+          ? `Du bist ${me?.place}. – ${cur?.name ?? '?'} ist dran, die anderen spielen weiter.`
+          : wild
           ? 'Tipp auf eine Farbe, die aus der Karte springt.'
           : seven
             ? 'Mit wem tauschst du deine Hand?'
@@ -261,7 +271,7 @@ export function FbGame({ room, fb, error, myId, isHost, hostTab, onAction, onAga
           className={`pointer-events-auto w-[228px] p-[9px] rounded-[18px] [border:2px_solid_var(--bar-edge)] [background:var(--bar-bg)] [box-shadow:inset_0_0_0_3px_var(--bar-deep),0_4px_0_var(--bar-drop),0_18px_36px_-18px_rgba(0,0,0,0.85)] [color:#fff8ec] max-[640px]:w-[164px] max-[640px]:p-[6px] ${harsh ? BAR_THEME.gnadenlos : BAR_THEME.farbblitz}`}
           aria-label="Spieler"
         >
-          <header className="flex items-center justify-between gap-[6px] pb-[7px] [border-bottom:1px_solid_color-mix(in_srgb,var(--bar-edge)_35%,transparent)]">
+          <header className="relative z-[2] flex items-center justify-between gap-[6px] pb-[7px] [border-bottom:1px_solid_color-mix(in_srgb,var(--bar-edge)_35%,transparent)]">
             {/* nobody new can join a running game: the invite link only copies between rounds */}
             <button
               className="fb-top-btn fb-top-code group relative p-[0_8px]!"
@@ -291,12 +301,14 @@ export function FbGame({ room, fb, error, myId, isHost, hostTab, onAction, onAga
             {g.players.map((p) => {
               const turn = playing && cur?.id === p.id;
               return (
-                <li key={p.id} className={`relative isolate flex items-center gap-[8px] min-h-[30px] px-[8px] rounded-[10px] text-[13px] font-[700] [transition:opacity_0.3s_ease] max-[640px]:text-[11.5px] max-[640px]:gap-[5px] max-[640px]:px-[5px] ${p.out ? 'opacity-45' : ''}`} data-turn={turn || undefined}>
+                <li key={p.id} className={`relative isolate flex items-center gap-[8px] min-h-[30px] px-[8px] rounded-[10px] text-[13px] font-[700] [transition:opacity_0.3s_ease] max-[640px]:text-[11.5px] max-[640px]:gap-[5px] max-[640px]:px-[5px] ${p.out ? 'opacity-45' : p.done ? 'opacity-80' : ''}`} data-turn={turn || undefined}>
                   {turn && <motion.span layoutId="fb-turn" className="absolute inset-0 -z-10 rounded-[10px] [background:color-mix(in_srgb,var(--bar-edge)_20%,transparent)] [box-shadow:inset_0_0_0_1px_color-mix(in_srgb,var(--bar-edge)_55%,transparent)]" transition={{ type: 'spring', duration: 0.5, bounce: 0.2 }} />}
                   <i className="size-[11px] flex-none rounded-full [box-shadow:0_0_0_1.5px_#fff8ec]" style={{ background: p.color }} />
                   <span className="truncate">{p.id === myId ? `${p.name} (du)` : p.name}</span>
                   {p.out ? (
                     <b className="ml-auto [color:#ff9a8e]">Raus</b>
+                  ) : p.done ? (
+                    <b className="ml-auto [color:#ffd23a]">{p.place}. Platz</b>
                   ) : (
                     <span className="ml-auto inline-flex items-center gap-[5px] [font-variant-numeric:tabular-nums]" aria-label={`${p.count} ${p.count === 1 ? 'Karte' : 'Karten'}`}>
                       <i className="block w-[10px] h-[14px] rounded-[2.5px] [background:linear-gradient(160deg,#fff8ec,#e8d3a8)] [box-shadow:-3px_1px_0_-0.5px_#c9a86f,0_1px_2px_rgba(0,0,0,0.5)]" aria-hidden />
@@ -337,7 +349,7 @@ export function FbGame({ room, fb, error, myId, isHost, hostTab, onAction, onAga
               <p className="m-[0] [font-size:clamp(26px,_5vw,_40px)] font-[900] [letter-spacing:-0.01em] [color:#ffd23a] [text-shadow:0_3px_0_#7a4a00,_0_0_24px_rgba(255,_200,_40,_0.6)] [transform:rotate(-2deg)]">Tauschen! Mit wem?</p>
               <div className="flex flex-wrap justify-center gap-[10px]">
                 {g.players
-                  .filter((p) => p.id !== myId && !p.out)
+                  .filter((p) => p.id !== myId && !p.out && !p.done)
                   .map((p, i) => (
                     <motion.button
                       key={p.id}
@@ -476,6 +488,8 @@ export function FbGame({ room, fb, error, myId, isHost, hostTab, onAction, onAga
               <i />
               {out ? (
                 'Du · Raus'
+              ) : done ? (
+                `Du · ${me.place}. Platz`
               ) : (
                 <span>
                   Du · <NumberFlow value={me.count} />
@@ -547,7 +561,7 @@ export function FbGame({ room, fb, error, myId, isHost, hostTab, onAction, onAga
                         {id === myId && <small>Du</small>}
                       </span>
                       <span className="fb-over__left p-[2px_9px] rounded-[999px] [background:rgba(255,_255,_255,_0.07)] text-[12px] font-[700] [color:rgba(255,_248,_236,_0.7)] data-[out]:[background:rgba(255,_90,_78,_0.16)] data-[out]:[color:#ff7a6e]" data-out={(i > 0 && p?.out) || undefined}>
-                        {i === 0 ? 'Sieg' : p?.out ? 'Raus' : `${p?.count ?? 0} ${p?.count === 1 ? 'Karte' : 'Karten'}`}
+                        {i === 0 ? 'Sieg' : p?.out ? 'Raus' : p?.done ? 'Fertig' : `${p?.count ?? 0} ${p?.count === 1 ? 'Karte' : 'Karten'}`}
                       </span>
                     </motion.li>
                   );

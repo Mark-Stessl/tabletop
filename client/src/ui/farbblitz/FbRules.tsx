@@ -12,7 +12,7 @@ interface Rule {
 }
 
 const BASICS: Rule[] = [
-  { tag: '7', title: 'Ziel', text: 'Werd als Erster alle Karten los. Jeder startet mit 7.' },
+  { tag: '7', title: 'Ziel', text: 'Werd alle Karten los. Jeder startet mit 7. Wer die letzte Karte legt, ist fertig und bekommt Platz 1, 2, 3 …; die anderen spielen weiter, bis nur noch einer Karten hat.' },
   { tag: '=', title: 'Ablegen', text: 'Leg eine Karte mit gleicher Farbe oder gleicher Zahl bzw. gleichem Symbol. Farbwahl-Karten passen immer.' },
   { tag: '⚡', title: 'Farbblitz! rufen', text: 'Hast du nur noch zwei Karten oder weniger, ruf „Farbblitz!“. Vergisst du es bei der letzten Karte, kann dich jemand erwischen: +2 für dich.' },
 ];
@@ -34,7 +34,7 @@ const HARSH: Rule[] = [
   { tag: '◔', tone: 'wild', title: 'Farbroulette', text: 'Der Nächste nennt eine Farbe und zieht, bis sie kommt. Die Farbe gilt danach.' },
   { tag: '7', title: 'Tauschen', text: 'Wer eine 7 legt, tauscht seine ganze Hand mit einem Mitspieler seiner Wahl.' },
   { tag: '0', title: 'Weitergeben', text: 'Eine 0 schickt alle Hände einen Platz weiter in Spielrichtung.' },
-  { tag: '25', tone: 'hot', title: 'Gnadenlos raus', text: 'Wer 25 Karten oder mehr hat, ist raus. Gewonnen hat, wer zuerst leer ist – oder als Letzter übrig bleibt.' },
+  { tag: '25', tone: 'hot', title: 'Gnadenlos raus', text: 'Wer 25 Karten oder mehr hat, ist raus. Wer zuerst leer ist, wird Erster; wer als Letzter Karten hält, bleibt übrig.' },
 ];
 
 interface Props {

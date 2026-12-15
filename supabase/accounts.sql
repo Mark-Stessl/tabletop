@@ -68,15 +68,27 @@ alter table public.match_players add column if not exists out_at timestamptz;
 alter table public.match_players enable row level security;
 revoke all on table public.match_players from public, anon, authenticated;
 
+-- which game a match was: fast games count their minutes longer (see coin_pace)
+alter table public.match_players add column if not exists game text check (game is null or char_length(game) <= 16);
+
+-- how much a minute of this game is worth: a round of Farbblitz is over in a few minutes, a Stadtgold
+-- match takes hours, so the same pay tiers are reached after a different time
+create or replace function public.coin_pace(p_game text) returns numeric
+language sql immutable set search_path = ''
+as $$
+  select case p_game when 'farbblitz' then 3.0 when 'hoppel' then 2.0 when 'orakel' then 2.0 when 'mensch' then 1.5 when 'pecunia' then 1.5 else 1.0 end
+$$;
+
 -- a match began and the caller sits at this seat
-create or replace function public.coins_start(p_match text, p_seat text) returns void
+drop function if exists public.coins_start(text, text);
+create or replace function public.coins_start(p_match text, p_seat text, p_game text default null) returns void
 language plpgsql security definer set search_path = ''
 as $$
 begin
   if auth.uid() is null then
     raise exception 'not signed in';
   end if;
-  insert into public.match_players (match, user_id, seat) values (p_match, auth.uid(), p_seat)
+  insert into public.match_players (match, user_id, seat, game) values (p_match, auth.uid(), p_seat, p_game)
     on conflict do nothing;
 end;
 $$;
@@ -134,7 +146,7 @@ begin
     -- time already paid for in another match does not count twice
     select greatest(p.joined_at, coalesce(max(reported_at), p.joined_at)) into since from public.match_players
       where user_id = p.user_id and match <> p_match and awarded > 0 and reported_at <= p.reported_at;
-    minutes := extract(epoch from (p.reported_at - since)) / 60;
+    minutes := extract(epoch from (p.reported_at - since)) / 60 * public.coin_pace(p.game);
     -- with another real player at the table coins count from the first minute, alone with bots after three
     company := exists (select 1 from jsonb_array_elements(p_result) e where e ->> 0 <> p.seat and not (e ->> 2)::boolean);
     worth := case when minutes < 3 then case when not company or since > p.joined_at then 0 when minutes < 1 then 2 else 3 end when minutes < 15 then 5 when minutes < 30 then 10
@@ -203,7 +215,7 @@ begin
 
   select greatest(me.joined_at, coalesce(max(reported_at), me.joined_at)) into since from public.match_players
     where user_id = me.user_id and match <> p_match and awarded > 0;
-  minutes := extract(epoch from (clock_timestamp() - since)) / 60;
+  minutes := extract(epoch from (clock_timestamp() - since)) / 60 * public.coin_pace(me.game);
   company := exists (select 1 from jsonb_array_elements(p_result) e where e ->> 0 <> me.seat and not (e ->> 2)::boolean);
   worth := case when minutes < 3 then case when not company or since > me.joined_at then 0 when minutes < 1 then 2 else 3 end when minutes < 15 then 5 when minutes < 30 then 10
     when minutes < 60 then 20 when minutes < 90 then 30 else 40 end;
@@ -221,7 +233,8 @@ $$;
 revoke all on function public.coins_out(text, jsonb) from public, anon;
 grant execute on function public.coins_out(text, jsonb) to authenticated;
 
-revoke all on function public.coins_start(text, text) from public, anon;
-grant execute on function public.coins_start(text, text) to authenticated;
+revoke all on function public.coins_start(text, text, text) from public, anon;
+grant execute on function public.coins_start(text, text, text) to authenticated;
+revoke all on function public.coin_pace(text) from public, anon, authenticated;
 revoke all on function public.coins_report(text, jsonb) from public, anon;
 grant execute on function public.coins_report(text, jsonb) to authenticated;
