@@ -239,26 +239,22 @@ export function SgLobby({ room, seats, settings, playerId, isHost, hostTab, onPi
         </div>
         {hint && <p className="m-[10px_0_0] text-center [color:rgba(255,_241,_196,_0.7)] text-[13px]">{hint}</p>}
 
-        <AnimatePresence initial={false}>
-          {rulesOpen && (
-            <motion.section
-              key="rules"
-              className="sgl__rules"
-              aria-label="Spielregeln"
-              style={{ overflow: rulesSettled ? 'visible' : 'hidden' }}
-              onAnimationComplete={() => setRulesSettled(true)}
-              initial={{ height: 0, opacity: 0 }}
-              animate={{ height: 'auto', opacity: 1 }}
-              exit={{ height: 0, opacity: 0, transition: { duration: 0.3, ease: EASE_IN_OUT } }}
-              transition={{ height: { duration: 0.45, ease: EASE_IN_OUT }, opacity: { duration: 0.35, ease: 'easeOut' } }}
-            >
-              <div className="mt-[14px] p-[16px_18px] rounded-[16px] [background:rgba(11,_20,_38,_0.55)] [box-shadow:inset_0_0_0_1px_rgba(247,_217,_138,_0.25)]">
-                {!isHost && <p className="m-[0_0_10px] [color:var(--gold-hi)] text-[13px] font-[700]">Die Regeln legt der Host fest – du kannst sie dir hier ansehen.</p>}
-                <SettingsForm settings={settings} readOnly={!isHost} onChange={onSettings} />
-              </div>
-            </motion.section>
-          )}
-        </AnimatePresence>
+        {/* always built (closed: no height), so opening it only animates and nothing has to be put together mid-way */}
+        <motion.section
+          className="sgl__rules"
+          aria-label="Spielregeln"
+          inert={!rulesOpen}
+          style={{ overflow: rulesOpen && rulesSettled ? 'visible' : 'hidden' }}
+          onAnimationComplete={() => setRulesSettled(true)}
+          initial={false}
+          animate={rulesOpen ? { height: 'auto', opacity: 1 } : { height: 0, opacity: 0 }}
+          transition={{ height: { duration: rulesOpen ? 0.45 : 0.3, ease: EASE_IN_OUT }, opacity: { duration: rulesOpen ? 0.35 : 0.25, ease: 'easeOut' } }}
+        >
+          <div className="mt-[14px] p-[16px_18px] rounded-[16px] [background:rgba(11,_20,_38,_0.55)] [box-shadow:inset_0_0_0_1px_rgba(247,_217,_138,_0.25)]">
+            {!isHost && <p className="m-[0_0_10px] [color:var(--gold-hi)] text-[13px] font-[700]">Die Regeln legt der Host fest – du kannst sie dir hier ansehen.</p>}
+            <SettingsForm settings={settings} readOnly={!isHost} onChange={onSettings} />
+          </div>
+        </motion.section>
       </motion.div>
     </div>
   );

@@ -704,7 +704,7 @@ function loadRecordings(c: AudioContext) {
 }
 
 /** a recording stretched over `length` seconds: copies of it overlap and cross-fade (each a touch different in pitch), so the repeat is not heard */
-function recordLong(x: Parameters<Voice>[0], buffer: AudioBuffer, level: number, length: number) {
+function recordLong(x: Parameters<Voice>[0], buffer: AudioBuffer, level: number, length: number, release?: number) {
   const { c, t } = x;
   const fade = Math.min(0.3, buffer.duration * 0.25);
   const hop = buffer.duration - fade;
@@ -722,9 +722,14 @@ function recordLong(x: Parameters<Voice>[0], buffer: AudioBuffer, level: number,
     const last = e >= t + length - 1e-3;
     g.gain.setValueAtTime(i === 0 ? v : 0, s);
     if (i > 0) g.gain.linearRampToValueAtTime(v, s + fade);
-    const out = last ? Math.min(0.25, length * 0.35) : fade;
-    g.gain.setValueAtTime(v, Math.max(s + (i > 0 ? fade : 0), e - out));
-    g.gain.linearRampToValueAtTime(0, e);
+    const out = last ? (release ?? Math.min(0.25, length * 0.35)) : fade;
+    const from = Math.max(s + (i > 0 ? fade : 0), e - out);
+    g.gain.setValueAtTime(v, from);
+    if (last && release) {
+      // dies away like a room would, instead of running into a wall
+      g.gain.setTargetAtTime(0, from, (e - from) / 4);
+      g.gain.linearRampToValueAtTime(0, e);
+    } else g.gain.linearRampToValueAtTime(0, e);
     src.connect(g).connect(bright!);
     active[x.group].push({ g, start: s, end: e });
     src.onended = cleanup([src, g]);
@@ -733,11 +738,11 @@ function recordLong(x: Parameters<Voice>[0], buffer: AudioBuffer, level: number,
   }
 }
 
-/** plays a recording at the given loudness; `length` fades it out after that many seconds */
-function record(x: Parameters<Voice>[0], name: keyof typeof RECORDINGS, level: number, rate = 1, length?: number) {
+/** plays a recording at the given loudness; `length` fades it out after that many seconds (`release`: how long that fade takes) */
+function record(x: Parameters<Voice>[0], name: keyof typeof RECORDINGS, level: number, rate = 1, length?: number, release?: number) {
   const buffer = recorded[name];
   if (!buffer) return;
-  if (length && length > buffer.duration / rate + 0.05) return recordLong(x, buffer, level, length);
+  if (length && length > buffer.duration / rate + 0.05) return recordLong(x, buffer, level, length, release);
   const { c, t } = x;
   const src = c.createBufferSource();
   src.buffer = buffer;
@@ -747,9 +752,10 @@ function record(x: Parameters<Voice>[0], name: keyof typeof RECORDINGS, level: n
   let end = t + buffer.duration / rate;
   if (length) {
     // exactly as long as asked: a longer job repeats the recording, a shorter one is cut off softly
-    const tail = Math.min(0.25, length * 0.35);
+    const tail = release ?? Math.min(0.25, length * 0.35);
     g.gain.setValueAtTime(level * x.v, t + length - tail);
-    g.gain.linearRampToValueAtTime(0, t + length);
+    if (release) g.gain.setTargetAtTime(0, t + length - tail, tail / 4);
+    else g.gain.linearRampToValueAtTime(0, t + length);
     end = t + length;
   }
   src.connect(g).connect(bright!);
@@ -763,7 +769,8 @@ function record(x: Parameters<Voice>[0], name: keyof typeof RECORDINGS, level: n
 const stepVoice: Voice = (x) => record(x, 'step', 0.14, 0.9 * rnd(0.98, 1.02));
 
 const VOICES: Record<SoundName, Voice> = {
-  sgBuild: (x) => record(x, 'build', 0.85, 1, x.opts.length),
+  // rings out a little past the building itself and dies away softly
+  sgBuild: (x) => record(x, 'build', 0.85, 1, x.opts.length && x.opts.length + 0.6, 0.8),
   sgIntro: (x) => record(x, 'intro', 0.75),
   sgCoins: (x) => record(x, 'coins', 0.45),
   sgOffer: sample('offer'),

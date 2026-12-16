@@ -3063,6 +3063,10 @@
 }
 
 /* ---------- Stadtgold lobby: the town hall on the market square ---------- */
+/* the scrollbar's place is kept free, so opening the rules does not shift the whole lobby sideways */
+html:has(.sgl) {
+  scrollbar-gutter: stable;
+}
 .sgl .lobby__top {
   width: min(1080px, 100%);
   margin-bottom: 14px;
