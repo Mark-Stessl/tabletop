@@ -74,7 +74,7 @@ const FOLLOW_POLAR = 0.95;
 /** portrait follow: the view aims this share of the camera distance past the figure */
 const PORTRAIT_LEAD = 0.17;
 /** length of the opening flight over the city */
-export const INTRO_S = 7;
+export const INTRO_S = 4.5;
 /** preview: the board's corner circle, so every angle fits while it turns */
 const ORBIT_POINTS: Vec3[] = Array.from({ length: 16 }, (_, i) => {
   const a = (i / 16) * Math.PI * 2;
@@ -993,7 +993,7 @@ export function SgCamera({
     it.t = Math.min(1, it.t + Math.min(0.05, rawDt) / INTRO_S);
     const e = it.t * it.t * (3 - 2 * it.t);
     // starts close above the city (inside the room), circles once round it while it rises to the seat view
-    introSph.set(it.end.radius * (0.55 + 0.45 * e), THREE.MathUtils.lerp(0.35, it.end.phi, e), it.end.theta - (1 - e) * Math.PI * 1.5);
+    introSph.set(it.end.radius * (0.55 + 0.45 * e), THREE.MathUtils.lerp(0.35, it.end.phi, e), it.end.theta - (1 - e) * Math.PI);
     camera.position.copy(it.target).add(new THREE.Vector3().setFromSpherical(introSph));
     if (room) clampToAttic(camera.position);
     c.target.copy(it.target);

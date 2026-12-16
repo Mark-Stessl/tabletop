@@ -14,6 +14,7 @@ import { play } from '../../audio/sound';
 import { EASE_OUT, ERROR_TOAST_MS, HostChip, XIcon } from '../common';
 import { LeaveButton } from '../Game';
 import { LazySgScene } from './LazySgScene';
+import { INTRO_S } from '../../scene/stadtgold/SgCamera';
 import { ViewPanel, type CameraView } from './ViewPanel';
 import { findLegal, type SgCtx } from './ctx';
 import { PlayersPanel } from './PlayersPanel';
@@ -97,7 +98,7 @@ export function SgGame({ room, sg, sgError, myId, isHost, hostTab, onAction, onL
   );
   const toggleFree = useCallback(() => setCam((c) => ({ view: c.view === 'free' ? 'follow' : 'free', n: c.n + 1, player: null })), []);
   const [rules, setRules] = useState(false);
-  // a fresh match opens with a flight over the city (SgCamera, INTRO_S = 7 s); nobody throws meanwhile
+  // a fresh match opens with a flight over the city (SgCamera, INTRO_S, as long as its music); nobody throws meanwhile
   const [introOn, setIntroOn] = useState(
     () =>
       (game.phase === 'orderRoll' || game.phase === 'awaitRoll') &&
@@ -115,7 +116,7 @@ export function SgGame({ room, sg, sgError, myId, isHost, hostTab, onAction, onL
   }, [introNonce]);
   useEffect(() => {
     if (!introOn || !ready) return;
-    const end = setTimeout(() => setIntroOn(false), 7000);
+    const end = setTimeout(() => setIntroOn(false), INTRO_S * 1000);
     const skip = () => setTimeout(() => setIntroOn(false), 600);
     window.addEventListener('pointerdown', skip, { once: true });
     window.addEventListener('keydown', skip, { once: true });

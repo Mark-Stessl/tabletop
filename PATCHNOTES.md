@@ -1,5 +1,10 @@
 # Patch notes
 
+- `v1.54.77` · 2026-12-16 · Stadtgold: 🔴 **Fix** · Baugeräusch klingt am Ende weich aus, Intro-Flug endet mit der Musik, „Ziehen umkehren“ nur noch am Touchscreen
+
+- `v1.54.76` · 2026-12-16 · Stadtgold: 🔴 **Fix** · Spielregeln in der Lobby klappen ohne Ruckeln auf
+
+
 - `v1.54.75` · 2026-12-15 · Stadtgold: 🔴 **Fix** · Steuerungs-Info der freien Kamera erscheint jedes Mal von selbst, rechts in der Mitte
 
 

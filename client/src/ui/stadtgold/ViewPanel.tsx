@@ -41,6 +41,8 @@ export interface ViewPanelProps {
 
 export function ViewPanel({ view, player = null, players = [], myId = null, onView }: ViewPanelProps) {
   const vol = useVolumes();
+  // only a finger drag can be turned round: with a mouse the free camera looks where the mouse goes
+  const touch = window.matchMedia('(hover: none)').matches;
   const [flip, setFlip] = useState(() => localStorage.getItem(DRAG_FLIP_KEY) === '1');
   return (
     <div className="grid gap-[10px]">
@@ -64,6 +66,7 @@ export function ViewPanel({ view, player = null, players = [], myId = null, onVi
         ))}
       </div>
 
+      {touch && (
       <button
         type="button"
         role="switch"
@@ -81,6 +84,7 @@ export function ViewPanel({ view, player = null, players = [], myId = null, onVi
           <i className="absolute top-[3px] left-[3px] size-[16px] rounded-full [background:#fff8ec] [transition:transform_180ms_var(--ease-out)] group-aria-checked:[transform:translateX(16px)]" />
         </span>
       </button>
+      )}
 
       {/* watching someone else is easy to miss: its own headline, and every row says what a tap does */}
       {players.length > 0 && (
