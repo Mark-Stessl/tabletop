@@ -6,21 +6,26 @@
 
 <p align="center">🟢 <b>Neu</b> &nbsp;&nbsp; 🟡 <b>Überarbeitung</b> &nbsp;&nbsp; 🔴 <b>Fix</b></p>
 
-<p><img src="docs/pages/patch-fresh.svg" width="100%" alt="Frisch serviert"></p>
+<p align="center"><img src="docs/pages/patch-v1-55-0.svg" width="100%" alt="Alle: Neue Startseite: Bühne frei für jedes Spiel"></p>
 
-<details open>
-<summary><b>Mittwoch, 16. Dezember</b> · 4 Änderungen</summary>
+<details>
+<summary><b>Alle Details lesen</b></summary>
+
+> Dieser Patch bringt Neues, Überarbeitungen und Fehlerbehebungen.
+
+## 📋 Patch-Details
+
+### Oberfläche
+
+- 🟡 **Überarbeitung** · Die Startseite ist jetzt eine Bühne – das gewählte Spiel füllt den ganzen Bildschirm, unten wechselst du zwischen den Spielen (auch mit den Pfeiltasten)
+- 🟢 **Neu** · Filter für Alle, Brettspiele und Kartenspiele
+- 🟢 **Neu** · Der Raumcode wird in eine Eintrittskarte getippt
+- 🟢 **Neu** · Spielerkarte oben rechts mit Avatar und Münzen
 
 - 🔴 **Stadtgold** · In der Lobby liegt jetzt das Wiener Spielbrett im Hintergrund, nicht mehr die alte Stadt <sub>v1.54.79</sub>
 - 🟢 **Alle** · Goals, Done und Patch Notes auf GitHub mit Titelbild, Pokalregal und aufklappbaren Einträgen <sub>v1.54.78</sub>
 - 🔴 **Stadtgold** · Baugeräusch klingt am Ende weich aus, Intro-Flug endet mit der Musik, „Ziehen umkehren“ nur noch am Touchscreen <sub>v1.54.77</sub>
 - 🔴 **Stadtgold** · Spielregeln in der Lobby klappen ohne Ruckeln auf <sub>v1.54.76</sub>
-
-</details>
-
-<details>
-<summary><b>Dienstag, 15. Dezember</b> · 8 Änderungen</summary>
-
 - 🔴 **Stadtgold** · Steuerungs-Info der freien Kamera erscheint jedes Mal von selbst, rechts in der Mitte <sub>v1.54.75</sub>
 - 🟢 **Farbblitz** · Gnadenlos – wer rausfliegt, bekommt seine Münzen sofort und kann gehen <sub>v1.54.74</sub>
 - 🔴 **Farbblitz** · Rand der Karten in den Ecken wieder braun statt gold <sub>v1.54.73</sub>
@@ -32,10 +37,12 @@
 
 </details>
 
-<p align="center"><img src="docs/pages/patch-v1-54-67.svg" width="100%" alt="Stadtgold: Neue Sounds, Freecam, Auktionshaus und weiche Übergänge"></p>
+<p><img src="docs/pages/patch-archive.svg" width="100%" alt="Frühere große Patches"></p>
+
+<p><img src="docs/pages/patch-v1-54-67.svg" width="100%" alt="Stadtgold: Neue Sounds, Freecam, Auktionshaus und weiche Übergänge"></p>
 
 <details>
-<summary><b>Alle Details lesen</b></summary>
+<summary>Details</summary>
 
 > Dieser Patch bringt aufgenommene Sounds, eine Freecam wie in der Unreal Engine und ein Auktionshaus und behebt viele Fehler.
 > **Verfügbar: jetzt im Browser (Seite neu laden).**
@@ -111,8 +118,6 @@
 - 🔴 **Fix** · Die Kamera schwenkt im Bogen zu den Würfeln und zurück, ohne Sprung, und zoomt beim Würfeln nicht mehr heran
 
 </details>
-
-<p><img src="docs/pages/patch-archive.svg" width="100%" alt="Frühere große Patches"></p>
 
 <p><img src="docs/pages/patch-v1-54-0.svg" width="100%" alt="Alle: Willkommen in Wien – neue Stadt, Profil und Münzen"></p>
 

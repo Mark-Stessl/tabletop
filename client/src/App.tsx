@@ -7,7 +7,6 @@ import { Waiting } from './ui/Waiting';
 import { MatchCoins } from './ui/MatchCoins';
 import { getUrlRoom, setUrlRoom } from './net/session';
 import { Landing, loadGame } from './ui/Landing';
-import { useDeskLayout } from './ui/desk/DeskLanding';
 import { Lobby } from './ui/Lobby';
 import { Game } from './ui/Game';
 import { LazyBackdrop, type BackdropKind } from './ui/LazyScene';
@@ -129,11 +128,10 @@ export function App() {
           : r.state?.phase === 'lobby'
             ? 'lobby'
             : 'game';
-  const desk = useDeskLayout();
-  // the wide landing draws its own table: no board behind it
+  // the home page shows its own pictures: a board only sits behind the invite view
   const [landingGame, setLandingGame] = useState<GameId>(loadGame);
-  const romanLanding = screen === 'landing' && landingGame === 'pecunia';
-  const showBackdrop = !romanLanding && !(screen === 'landing' && desk && !invite) && screen !== 'game' && screen !== 'sgGame' && screen !== 'fbGame' && screen !== 'hpGame' && screen !== 'orGame' && screen !== 'orLobby' && screen !== 'pecunia';
+  const romanLanding = screen === 'landing' && !!invite && landingGame === 'pecunia';
+  const showBackdrop = !romanLanding && !(screen === 'landing' && !invite) && screen !== 'game' && screen !== 'sgGame' && screen !== 'fbGame' && screen !== 'hpGame' && screen !== 'orGame' && screen !== 'orLobby' && screen !== 'pecunia';
   // the 3D board waits until the page is idle; a drawn board shows meanwhile (and on weak devices)
   const idle = useIdleMount();
   // the backdrop shows the game picked on the landing page, or the game of the lobby
@@ -189,7 +187,7 @@ export function App() {
           <div className="backdrop__veil absolute inset-0 [background:radial-gradient(60%_45%_at_50%_8%,_rgba(255,_190,_120,_0.12),_transparent_70%),_radial-gradient(140%_100%_at_50%_40%,_transparent_35%,_rgba(10,_7,_5,_0.85)_100%),_linear-gradient(180deg,_rgba(18,_13,_10,_0.15),_rgba(18,_13,_10,_0.6))] after:content-[''] after:absolute after:inset-0 after:opacity-[0.06] after:[mix-blend-mode:overlay] after:[background-image:url('data:image/svg+xml,%3Csvg_xmlns='http://www.w3.org/2000/svg'_width='160'_height='160'%3E%3Cfilter_id='n'%3E%3CfeTurbulence_type='fractalNoise'_baseFrequency='.9'_numOctaves='2'_stitchTiles='stitch'/%3E%3C/filter%3E%3Crect_width='100%25'_height='100%25'_filter='url(%23n)'/%3E%3C/svg%3E')]" />
         </div>
 
-        {romanLanding && !desk && <div aria-hidden className="pointer-events-none fixed inset-0 z-[-1] overflow-hidden [background:radial-gradient(ellipse_at_50%_20%,rgba(255,244,214,0.35),transparent_60%),linear-gradient(180deg,#7a2015,#3d0f09_60%,#160a07)]"/>}
+        {romanLanding && <div aria-hidden className="pointer-events-none fixed inset-0 z-[-1] overflow-hidden [background:radial-gradient(ellipse_at_50%_20%,rgba(255,244,214,0.35),transparent_60%),linear-gradient(180deg,#7a2015,#3d0f09_60%,#160a07)]"/>}
         <Holding.Provider value={!!loading?.length}>
         <AnimatePresence mode="wait">
           {screen === 'restoring' && (
