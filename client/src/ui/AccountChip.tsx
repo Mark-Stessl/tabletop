@@ -1,9 +1,10 @@
 // Next to "Dein Name": sign in with Google, or the way to the player's profile page.
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useState, type CSSProperties } from 'react';
 import { createPortal } from 'react-dom';
 import { AnimatePresence } from 'motion/react';
 import { signInWithGoogle, useAccount } from '../net/account';
-import { Avatar } from './profile/avatars';
+import { Coin } from './Coin';
+import { Avatar, PROFILE_COLORS } from './profile/avatars';
 import { ProfilePage } from './profile/ProfilePage';
 
 const CHIP =
@@ -35,7 +36,8 @@ export function ProfileName({ id, className }: { id: string; className: string }
   );
 }
 
-export function AccountChip({ onName }: { onName: (name: string) => void }) {
+/** `card`: signed in, the big player card of the home page instead of the small chip */
+export function AccountChip({ onName, card }: { onName: (name: string) => void; card?: boolean }) {
   const account = useAccount();
   const [open, setOpen] = useState(false);
   /** the Profil button's middle: the page opens out of it */
@@ -83,17 +85,43 @@ export function AccountChip({ onName }: { onName: (name: string) => void }) {
 
   return (
     <>
-      <button
-        type="button"
-        className={CHIP}
-        onClick={(e) => {
-          setFrom(middle(e.currentTarget));
-          setOpen(true);
-        }}
-      >
-        <Avatar index={account.avatar} className="size-[18px]" />
-        Profil
-      </button>
+      {card ? (
+        <button
+          type="button"
+          className="group flex cursor-pointer items-center gap-[12px] self-end rounded-[22px] bg-[#14101a99] py-[7px] pl-[7px] pr-[14px] text-left text-white backdrop-blur-[18px] [border:0] [box-shadow:inset_0_1px_0_#ffffff24,inset_0_0_0_1px_#ffffff14,0_18px_40px_-20px_#000] [transition:translate_0.2s_cubic-bezier(0.2,1,0.3,1),scale_0.12s] hover:[translate:0_-2px] active:scale-[0.97]"
+          aria-label={`${account.name}: Profil öffnen`}
+          onClick={(e) => {
+            setFrom(middle(e.currentTarget));
+            setOpen(true);
+          }}
+        >
+          <span className="h-[52px] w-[52px] rounded-[16px] p-[2.5px] [background:conic-gradient(from_var(--home-a),var(--me),#ffffff30_35%,var(--me)_70%,#ffffff30,var(--me))] group-hover:animate-home-turn" style={{ '--me': PROFILE_COLORS[account.color]?.hex ?? PROFILE_COLORS[0]!.hex } as CSSProperties}>
+            <span className="grid h-full w-full place-items-center overflow-hidden rounded-[13.5px] [background:linear-gradient(160deg,color-mix(in_srgb,var(--me)_80%,#fff),color-mix(in_srgb,var(--me)_60%,#000))]">
+              <Avatar index={account.avatar} className="size-[40px]" />
+            </span>
+          </span>
+          <span className="min-w-0">
+            <span className="block max-w-[170px] truncate text-[15px] font-[750] leading-[1.2]">{account.name}</span>
+            <span className="flex items-center gap-[6px] font-[800] tabular-nums text-[#ffd980]">
+              <Coin />
+              {account.coins}
+            </span>
+          </span>
+          <span aria-hidden className="text-[20px] opacity-55 [transition:translate_0.2s,opacity_0.2s] group-hover:translate-x-[3px] group-hover:opacity-100">›</span>
+        </button>
+      ) : (
+        <button
+          type="button"
+          className={CHIP}
+          onClick={(e) => {
+            setFrom(middle(e.currentTarget));
+            setOpen(true);
+          }}
+        >
+          <Avatar index={account.avatar} className="size-[18px]" />
+          Profil
+        </button>
+      )}
       {createPortal(<AnimatePresence>{open && <ProfilePage key="profile" me={account} onClose={close} from={from} />}</AnimatePresence>, document.body)}
     </>
   );

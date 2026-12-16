@@ -1,5 +1,21 @@
 # Patch notes
 
+# 🚀 `v1.55.0` · 2026-12-16 · Alle: Neue Startseite: Bühne frei für jedes Spiel
+
+> Dieser Patch bringt Neues, Überarbeitungen und Fehlerbehebungen.
+
+## 📋 Patch-Details
+
+### Oberfläche
+
+- 🟡 **Überarbeitung** · Die Startseite ist jetzt eine Bühne – das gewählte Spiel füllt den ganzen Bildschirm, unten wechselst du zwischen den Spielen (auch mit den Pfeiltasten)
+- 🟢 **Neu** · Filter für Alle, Brettspiele und Kartenspiele
+- 🟢 **Neu** · Der Raumcode wird in eine Eintrittskarte getippt
+- 🟢 **Neu** · Spielerkarte oben rechts mit Avatar und Münzen
+
+---
+
+
 - `v1.54.79` · 2026-12-16 · Stadtgold: 🔴 **Fix** · In der Lobby liegt jetzt das Wiener Spielbrett im Hintergrund, nicht mehr die alte Stadt
 
 

@@ -1,0 +1,41 @@
+// The games on the home page. A new game gets one entry here plus two pictures in ./shots
+// (<id>.jpg about 1600 px wide and <id>-small.jpg 400 px wide, both without any menus).
+
+import type { GameId } from '@tabletop/shared';
+import farbblitz from './shots/farbblitz.jpg';
+import farbblitzSmall from './shots/farbblitz-small.jpg';
+import hoppel from './shots/hoppel.jpg';
+import hoppelSmall from './shots/hoppel-small.jpg';
+import mensch from './shots/mensch.jpg';
+import menschSmall from './shots/mensch-small.jpg';
+import orakel from './shots/orakel.jpg';
+import orakelSmall from './shots/orakel-small.jpg';
+import pecunia from './shots/pecunia.jpg';
+import pecuniaSmall from './shots/pecunia-small.jpg';
+import stadtgold from './shots/stadtgold.jpg';
+import stadtgoldSmall from './shots/stadtgold-small.jpg';
+
+export interface HomeGame {
+  id: GameId;
+  name: string;
+  kind: 'brett' | 'karten';
+  players: string;
+  /** what you do, in three words */
+  about: string;
+  text: string;
+  /** the colour the page takes on while this game is shown */
+  color: string;
+  img: string;
+  thumb: string;
+  /** which part of the picture stays visible when it is cropped */
+  focus: string;
+}
+
+export const HOME_GAMES: HomeGame[] = [
+  { id: 'stadtgold', name: 'Stadtgold', kind: 'brett', players: '2–8', about: 'Handel & Versteigerung', text: 'Straßen kaufen, bauen und versteigern, mitten in Wien.', color: '#f2bd4b', img: stadtgold, thumb: stadtgoldSmall, focus: '70% 55%' },
+  { id: 'farbblitz', name: 'Farbblitz', kind: 'karten', players: '2–6', about: 'Karten loswerden', text: 'Werde deine Karten zuerst los, am Tisch im Wohnzimmer.', color: '#54d98c', img: farbblitz, thumb: farbblitzSmall, focus: '50% 40%' },
+  { id: 'mensch', name: 'Mensch ärgere dich nicht', kind: 'brett', players: '2–6', about: 'Würfeln & rauswerfen', text: 'Der Klassiker: alle vier Figuren nach Hause.', color: '#ff7a6e', img: mensch, thumb: menschSmall, focus: '50% 40%' },
+  { id: 'orakel', name: 'Orakel', kind: 'karten', players: '3–6', about: 'Stiche ansagen', text: 'Sag deine Stiche voraus, unter den Sternzeichen.', color: '#ab8dff', img: orakel, thumb: orakelSmall, focus: '50% 40%' },
+  { id: 'hoppel', name: 'Hoppelstumpf', kind: 'brett', players: '2–4', about: 'Hasenrennen', text: 'Hasenrennen auf einem Baumstumpf mit loser Rinde.', color: '#e8a862', img: hoppel, thumb: hoppelSmall, focus: '50% 45%' },
+  { id: 'pecunia', name: 'Pecunia non olet', kind: 'karten', players: '2–6', about: 'Latrinen & Sesterzen', text: 'Geld stinkt nicht: Karten in der römischen Taverne.', color: '#ff8f57', img: pecunia, thumb: pecuniaSmall, focus: '50% 55%' },
+];
