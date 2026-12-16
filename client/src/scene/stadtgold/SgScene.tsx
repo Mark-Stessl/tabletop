@@ -1,4 +1,4 @@
-import { useVienna, cityDecks } from './cityView';
+import { useVienna, cityDecks, setVienna } from './cityView';
 // 3D Stadtgold table. Pure view: renders `game`, replays `events` as animations, reports clicks.
 // See ./contract.ts. Building blocks:
 //   geometry.ts      space positions / rects / facing, token slots, seats   (reuse in later stages)
@@ -344,6 +344,8 @@ function previewTruth(): Truth {
 
 /** Decorative, non-interactive, slowly rotating board for menus. */
 export function SgBoardPreview({ lang = 'de', onReady, active = true }: { lang?: 'de' | 'en'; onReady?: () => void; active?: boolean } = {}) {
+  // decks and end lots sit where the Vienna board has them
+  useEffect(() => setVienna(true), []);
   const animator = useMemo(() => {
     const a = new SgAnimator();
     a.setTruth(previewTruth(), true);
@@ -361,11 +363,9 @@ export function SgBoardPreview({ lang = 'de', onReady, active = true }: { lang?:
     >
       <AnimatorDriver animator={animator} />
       <SgEnvironment lite />
-      <SgBoard lang={lang} />
+      <SgBoard lang={lang} vienna />
       <Suspense fallback={null}>
-        <SgCity />
-        <SgPiggy />
-        <SgLandmarks />
+        <SgVienna animator={animator} lang={lang} />
         <PreviewWarmup active={active} onReady={onReady} />
       </Suspense>
       <SgProperties animator={animator} colors={colors} />
