@@ -9,8 +9,9 @@
 <p><img src="docs/pages/patch-fresh.svg" width="100%" alt="Frisch serviert"></p>
 
 <details open>
-<summary><b>Mittwoch, 16. Dezember</b> · 3 Änderungen</summary>
+<summary><b>Mittwoch, 16. Dezember</b> · 4 Änderungen</summary>
 
+- 🔴 **Stadtgold** · In der Lobby liegt jetzt das Wiener Spielbrett im Hintergrund, nicht mehr die alte Stadt <sub>v1.54.79</sub>
 - 🟢 **Alle** · Goals, Done und Patch Notes auf GitHub mit Titelbild, Pokalregal und aufklappbaren Einträgen <sub>v1.54.78</sub>
 - 🔴 **Stadtgold** · Baugeräusch klingt am Ende weich aus, Intro-Flug endet mit der Musik, „Ziehen umkehren“ nur noch am Touchscreen <sub>v1.54.77</sub>
 - 🔴 **Stadtgold** · Spielregeln in der Lobby klappen ohne Ruckeln auf <sub>v1.54.76</sub>

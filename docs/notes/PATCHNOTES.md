@@ -1,5 +1,8 @@
 # Patch notes
 
+- `v1.54.79` · 2026-12-16 · Stadtgold: 🔴 **Fix** · In der Lobby liegt jetzt das Wiener Spielbrett im Hintergrund, nicht mehr die alte Stadt
+
+
 - `v1.54.78` · 2026-12-16 · Alle: 🟢 **Neu** · Goals, Done und Patch Notes auf GitHub mit Titelbild, Pokalregal und aufklappbaren Einträgen
 
 
