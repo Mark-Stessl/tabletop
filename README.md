@@ -1,21 +1,33 @@
 # Tabletop
 
-Board and card games in 3D, played online with friends (or bots) in the browser.
-
-**Play:** https://mark-stessl.github.io/tabletop/
-
+<p align="center"><a href="https://mark-stessl.github.io/tabletop/"><img src="docs/readme/hero.svg" width="100%" alt="Tabletop: game night, without the tidying up"></a></p>
+<p align="center">Board and card games in <b>3D</b>, played online with friends (or bots), right in the browser.<br>Nothing to install, nothing to set up, no pieces lost under the sofa.</p>
+<p align="center"><a href="https://mark-stessl.github.io/tabletop/"><img src="docs/readme/play.svg" width="260" alt="Play now"></a></p>
+<h2 align="center">Sit down in three steps</h2>
+<p align="center"><img src="docs/readme/step-room.svg" width="32%" alt="Open a room"> <img src="docs/readme/step-friends.svg" width="32%" alt="Bring your friends"> <img src="docs/readme/step-play.svg" width="32%" alt="Play"></p>
+<h2 align="center">On the table</h2>
 <!-- games: written by scripts/readme.mjs -->
-| Game | Players | What it is |
-|---|---|---|
-| **Mensch ärgere dich nicht** | 2–6 | The classic race home, on a wooden board in an attic |
-| **Stadtgold** | 2–8 | Original property game with Taler: buy streets, build, trade and auction on a 3D city board, with a walking figure per player, animated cards and dice trays on the table |
-| **Farbblitz** | 2–6 | Original colour-matching card game (shed your cards first) at a round table in a living room |
-| **Hoppelstumpf** | 2–4 | Original rabbit race up a tree stump whose loose bark opens when the acorn turns, in a kids' playroom |
-| **Orakel** | 3–6 | Original trick-taking card game: bid how many tricks you win each round, with illustrated cards of four peoples, Orakel and Narr cards, at a candlelit table |
-| **Pecunia non olet** | 2–6 | Roman latrine card game: seat your guests, collect Sesterces and get in the way of the others with action cards, in a tavern |
+<table>
+<tr>
+<td width="50%" valign="top"><img src="docs/readme/games/mensch.jpg" width="100%" alt="Mensch ärgere dich nicht"><br><b>Mensch ärgere dich nicht</b> · 2–6 players<br><sub>The classic race home, on a wooden board in an attic</sub></td>
+<td width="50%" valign="top"><img src="docs/readme/games/stadtgold.jpg" width="100%" alt="Stadtgold"><br><b>Stadtgold</b> · 2–8 players<br><sub>Buy streets, build, trade and auction on a 3D city</sub></td>
+</tr>
+<tr>
+<td width="50%" valign="top"><img src="docs/readme/games/farbblitz.jpg" width="100%" alt="Farbblitz"><br><b>Farbblitz</b> · 2–6 players<br><sub>Shed your cards first, at a table in a living room</sub></td>
+<td width="50%" valign="top"><img src="docs/readme/games/hoppel.jpg" width="100%" alt="Hoppelstumpf"><br><b>Hoppelstumpf</b> · 2–4 players<br><sub>A rabbit race up a tree stump with loose bark</sub></td>
+</tr>
+<tr>
+<td width="50%" valign="top"><img src="docs/readme/games/orakel.jpg" width="100%" alt="Orakel"><br><b>Orakel</b> · 3–6 players<br><sub>Bid your tricks, at a candlelit table</sub></td>
+<td width="50%" valign="top"><img src="docs/readme/games/pecunia.jpg" width="100%" alt="Pecunia non olet"><br><b>Pecunia non olet</b> · 2–6 players<br><sub>A Roman latrine card game in a tavern</sub></td>
+</tr>
+<tr>
+<td width="50%" valign="top"><img src="docs/readme/next.svg" width="100%" alt="More games are on the way"><br><b>Your next favourite</b><br><sub>New tables open as they are built</sub></td>
+<td></td>
+</tr>
+</table>
 <!-- /games -->
-
-- 3D tables and rooms (React + three.js via react-three-fiber); the models are built by Blender scripts in `assets/`
-- Online rooms: create a room, share the 4-letter code or link, fill empty seats with bots
-- No game server: the host's browser runs the room, [Supabase Realtime](https://supabase.com/docs/guides/realtime) only relays the (end-to-end encrypted) messages
-- Reload-safe: refresh the page and you're back in your seat, the host too
+<h2 align="center">What every table comes with</h2>
+<table>
+<tr><td width="50%">🎲 <b>Real 3D rooms</b><br><sub>Every game has its own place, built in Blender</sub></td><td width="50%">🤖 <b>Bots</b><br><sub>Fill any empty seat</sub></td></tr>
+<tr><td>🪙 <b>Coins and profiles</b><br><sub>Optional sign-in, win coins, pick your figure</sub></td><td>🔒 <b>Private by design</b><br><sub>Room messages are end-to-end encrypted</sub></td></tr>
+</table>
