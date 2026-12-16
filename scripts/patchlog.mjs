@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Adds an entry to PATCHNOTES.md (newest first). One per pushed patch.
+// Adds an entry to docs/notes/PATCHNOTES.md (newest first) and rebuilds the pages (pages.mjs). One per pushed patch.
 //
 //   node scripts/patchlog.mjs small <game> "fix: What changed in one line"
 //   node scripts/patchlog.mjs big <game> "Title" "neu: Change one" "fix: Change two" "redesign: Change three" ...
@@ -27,7 +27,8 @@ import { readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 
-const FILE = join(dirname(fileURLToPath(import.meta.url)), '..', 'PATCHNOTES.md');
+const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
+const FILE = join(dirname(fileURLToPath(import.meta.url)), '..', 'docs', 'notes', 'PATCHNOTES.md');
 const HEAD = '# Patch notes\n';
 const TYPES = { fix: 'Fix', neu: 'Neu', new: 'Neu', redesign: 'Überarbeitung', überarbeitet: 'Überarbeitung', overhaul: 'Überarbeitung' };
 
@@ -82,6 +83,7 @@ writeFileSync(FILE, HEAD + entry + body.replace(/^\n?/, '\n'));
 console.log(`PATCHNOTES.md: ${kind} ${v}`);
 const loose = (entry + body).split(/^#{1,2} /m).find((part) => part.includes('\n- `v'))?.match(/^- `v/gm)?.length ?? 0;
 if (kind === 'small' && loose >= 30) console.log(`${loose} small patches in a row: merge them into one titled bundle (60 at most).`);
+execFileSync(process.execPath, [join(ROOT, 'scripts', 'pages.mjs')], { stdio: 'inherit' });
 // the first note of a new game takes its "(not released yet)" out of the README
-execFileSync(process.execPath, [join(dirname(FILE), 'scripts', 'readme.mjs')], { stdio: 'inherit' });
-execFileSync(process.execPath, [join(dirname(FILE), 'scripts', 'goals.mjs'), game], { stdio: 'inherit' });
+execFileSync(process.execPath, [join(ROOT, 'scripts', 'readme.mjs')], { stdio: 'inherit' });
+execFileSync(process.execPath, [join(ROOT, 'scripts', 'goals.mjs'), game], { stdio: 'inherit' });
