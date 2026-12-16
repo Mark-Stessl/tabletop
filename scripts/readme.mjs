@@ -28,7 +28,7 @@ if (missing.length) {
   process.exit(1);
 }
 
-const notes = read('PATCHNOTES.md');
+const notes = read('docs/notes/PATCHNOTES.md');
 const card = (img, alt, title, text) =>
   `<td width="50%" valign="top"><img src="${img}" width="100%" alt="${alt}"><br>${title}<br><sub>${text}</sub></td>`;
 const cards = Object.entries(GAMES).map(([id, [key, name, players, what]]) => {

@@ -8,7 +8,7 @@
   ],
   "scripts": {
     "dev": "npm run dev -w client",
-    "pretest": "node scripts/readme.mjs",
+    "pretest": "node scripts/readme.mjs && node scripts/pages.mjs",
     "test": "npm test -w packages/shared",
     "build": "npm run build -w client",
     "preview": "npm run preview -w client"
