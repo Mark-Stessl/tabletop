@@ -94,11 +94,12 @@ export function lionHead({toy,jaw,plastic,mould,mesh,oval,wheel,egg,blend,footpr
   },84,-2.16);
   for(const s of [-1,1])for(const rear of [false,true]){
     const foot=new T.Group();toy.add(foot);
-    foot.position.set(s*(rear?1.827:2.037),0,rear?-2.684:-1.536);
-    foot.rotation.y=s*(rear ? .647 : .254);
-    oval(foot,base,-s*.167,.474,-.177,.486,.462,.492);
-    oval(foot,sun,0,.286,.063,.48,.276,.516);
+    // Keep the shoulder behind the moving mane and the white pivot cap.
+    foot.position.set(s*(rear ? 1.736 : 2.013),0,rear ? -3.112 : -2.043);
+    foot.rotation.y=s*(rear ? .954 : .678);
+    oval(foot,base,-s*.183,.365,-.126,.471,.353,.408);
+    oval(foot,sun,0,.251,.063,.454,.241,.453);
     for(let i=-1;i<=1;i++)
-      oval(foot,sun,i*.274,.213,.447-.083*Math.abs(i),.185,.201,.214);
+      oval(foot,sun,i*.259,.191,.398-.071*Math.abs(i),.176,.179,.198);
   }
 }
