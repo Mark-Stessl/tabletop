@@ -67,7 +67,7 @@ export function CrGame({ room, cr, error, myId, isHost, hostTab, onAction, onAga
   const name = (id: string) => g.players.find((p) => p.id === id)?.name ?? '?';
   const canPress = myTurn && !busy;
 
-  useEffect(() => startTrack(musicUrl, 0.4, 4), []);
+  useEffect(() => startTrack(musicUrl, 0.14, 4), []);
   useEffect(() => setSentSeq(-1), [error?.id]);
   useEffect(() => {
     if (sentSeq !== g.seq) return;
