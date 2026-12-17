@@ -41,6 +41,27 @@ const tilt = (id: number) => ((id * 47) % 29) - 14;
 const shiftX = (id: number) => ((id * 31) % 17) - 8;
 const shiftY = (id: number) => ((id * 13) % 11) - 5;
 
+/** two arcs with a head each, opposite one another: the way round the table */
+const ARROWS = (() => {
+  const R = 39;
+  const P = (deg: number, r = R): [number, number] => [50 + r * Math.cos((deg * Math.PI) / 180), 50 + r * Math.sin((deg * Math.PI) / 180)];
+  return [215, 35].map((from) => {
+    const to = from + 110;
+    const [x0, y0] = P(from);
+    const [x1, y1] = P(to);
+    const rad = (to * Math.PI) / 180;
+    const tip: [number, number] = [x1 - 7 * Math.sin(rad), y1 + 7 * Math.cos(rad)];
+    const l = P(to, R + 6);
+    const r = P(to, R - 6);
+    return (
+      <g key={from}>
+        <path d={`M${x0} ${y0}A${R} ${R} 0 0 1 ${x1} ${y1}`} fill="none" stroke="#fff" strokeWidth="4" strokeLinecap="round" />
+        <path d={`M${l[0]} ${l[1]}L${tip[0]} ${tip[1]}L${r[0]} ${r[1]}Z`} fill="#fff" stroke="#fff" strokeWidth="2" strokeLinejoin="round" />
+      </g>
+    );
+  });
+})();
+
 const SHAPE: Record<FbColor, string> = { red: 'M12 4 21 20H3Z', yellow: 'M5 5h14v14H5Z', green: 'M12 3 21 12 12 21 3 12Z', blue: 'M12 3a9 9 0 1 0 .01 0Z' };
 const WORLD = {
   normal: '[background:radial-gradient(90%_70%_at_50%_42%,#6a2a9e_0%,#35176b_45%,#150a33_100%)]',
@@ -154,12 +175,7 @@ export function FbFlat({ game: g, myId, playable, onPlay, onDraw, canDraw, wild,
         viewBox="0 0 100 100"
         className={`pointer-events-none absolute left-1/2 top-[46%] size-[min(64vmin,380px)] -translate-x-1/2 -translate-y-1/2 opacity-[0.28] ${g.dir === 1 ? '[animation:fb-flat-spin_24s_linear_infinite]' : '[animation:fb-flat-spin_24s_linear_infinite_reverse]'}`}
       >
-        <g fill="none" stroke="#fff" strokeWidth="3" strokeLinecap="round">
-          <path d="M14 38A38 38 0 0 1 80 20" />
-          <path d="m70 14 11 6-8 9" />
-          <path d="M86 62A38 38 0 0 1 20 80" />
-          <path d="m30 86-11-6 8-9" />
-        </g>
+        {ARROWS}
       </svg>
 
       {/* wild card: name a colour, four big quarters over the table */}
