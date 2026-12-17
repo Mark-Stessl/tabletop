@@ -12,7 +12,11 @@ import type { HpRoomState, RoomError } from '../../net/useRoom';
 import { SoundToggle } from '../../audio/SoundToggle';
 import { TopDownButton } from '../TopDownButton';
 import { play } from '../../audio/sound';
-import { startMusic, stopMusic } from '../../audio/music';
+import { startTrack } from '../../audio/track';
+import musicUrl from '../../audio/hoppel/music.mp3?url';
+
+/** the music hops softly behind the race */
+const MUSIC_GAIN = 0.42;
 import { CodeTip, copyText, EASE_OUT, HAS_KEYS, HostChip, LinkIcon, SPRING } from '../common';
 import { roomLink } from '../../net/session';
 import { LeaveButton } from '../Game';
@@ -78,8 +82,7 @@ export function HpGame({ room, hp, error, myId, isHost, hostTab, onAction, onAga
   const name = (id: string) => g.players.find((p) => p.id === id)?.name ?? '?';
 
   useEffect(() => {
-    startMusic();
-    return stopMusic;
+    return startTrack(musicUrl, MUSIC_GAIN, 4);
   }, []);
   useEffect(() => setSentSeq(-1), [error?.id]);
   useEffect(() => {
