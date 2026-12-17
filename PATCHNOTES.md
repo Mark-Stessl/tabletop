@@ -9,8 +9,9 @@
 <p><img src="docs/pages/patch-fresh.svg" width="100%" alt="Frisch serviert"></p>
 
 <details open>
-<summary><b>Donnerstag, 17. Dezember</b> · 3 Änderungen</summary>
+<summary><b>Donnerstag, 17. Dezember</b> · 4 Änderungen</summary>
 
+- 🟢 **Crocodoc** · Der Löwe als dritte Tierwahl in der Lobby, mit goldener Mähne und Pfoten <sub>v1.57.4</sub>
 - 🔴 **Crocodoc** · Musik noch etwas leiser <sub>v1.57.3</sub>
 - 🔴 **Crocodoc** · Krokodil-Profilbild neu gezeichnet, Musik leiser, damit man die Sounds hört <sub>v1.57.2</sub>
 - 🟢 **Crocodoc** · Hintergrundmusik Lagune (Ukulele, Flöte, E-Piano) <sub>v1.57.1</sub>

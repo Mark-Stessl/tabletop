@@ -34,7 +34,7 @@ export const HP_SEAT_COLORS = ['#4f86c6', '#e0574a', '#e8b43a', '#5fae6b'] as co
 export type HpSeat = FbSeat;
 
 /** Crocodoc seats: 2–6 players, colours in seat order. */
-export const CR_ANIMALS = ['croco', 'bear'] as const;
+export const CR_ANIMALS = ['croco', 'bear', 'lion'] as const;
 export type CrAnimal = (typeof CR_ANIMALS)[number];
 export const CR_SEAT_COLORS = ['#35b8e0', '#e9604f', '#f2c14e', '#7ccf4b', '#a97be8', '#ee86b6'] as const;
 /** Crocodoc lobby seat (same shape as Farbblitz's). */
