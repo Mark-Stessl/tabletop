@@ -1,5 +1,8 @@
 # Patch notes
 
+- `v1.55.2` · 2026-12-17 · Mensch: 🟡 **Überarbeitung** · Neue Hintergrundmusik – eine warme, leise Stubenmusik statt der Partymusik
+
+
 - `v1.55.1` · 2026-12-17 · Stadtgold: 🟢 **Neu** · Leise Hintergrundmusik im Spiel – ein langsamer Wiener Walzer, der nach dem Intro-Flug sanft einsetzt
 
 
