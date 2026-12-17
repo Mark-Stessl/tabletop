@@ -135,8 +135,8 @@ mould(toy,base,(x,y,z)=>{
 },108,-2.36);
 
 const legs=[
-  {x:2.05,z:-.85,angle:.65,hipX:1.415,hipZ:-1.835,height:.425},
-  {x:1.74,z:-2.528,angle:1.105,hipX:1.138,hipZ:-2.793,height:.456},
+  {x:1.67,z:-1.87,angle:1.28,hipX:1.31,hipZ:-2.035,height:.49},
+  {x:1.087,z:-2.992,angle:1.565,hipX:.871,hipZ:-3.025,height:.364},
 ];
 // A swept oval connects each shoulder to its paw. Leave clearance around
 // the circular pivot for every angle of the moving jaw.
@@ -148,8 +148,8 @@ mould(toy,green,(x,y,z)=>{
     const u=x-leg.hipX, v=z-leg.hipZ;
     const t=T.MathUtils.clamp((u*dx+v*dz)/(dx*dx+dz*dz),0,1);
     const width=.372-.069*t;
-    const limb=egg((u-t*dx)/width,(y-leg.height+t*.19)/(.339-.101*t),(v-t*dz)/width)*width;
-    const paw=egg((x-leg.x)/.429,(y-.228)/.265,(z-leg.z)/.407)*.31;
+    const limb=egg((u-t*dx)/width,(y-leg.height+t*(leg.height-.231))/(.339-.101*t),(v-t*dz)/width)*width;
+    const paw=egg((x-leg.x)/.429,(y-.268)/.317,(z-leg.z)/.407)*.31;
     const knee=egg((u-.021)/.418,(y-leg.height)/.393,v/.366)*.364;
     d=Math.min(d,blend(blend(limb,knee,.089),paw,.108));
   }
@@ -163,9 +163,9 @@ for(const s of [-1,1])for(const leg of legs){
   foot.rotation.y=s*leg.angle;
   toy.add(foot);
   for(const k of [-1,0,1]){
-    const z=k===0?.369:.267;
-    oval(foot,base,k*.223,.177,z,.165,.173,.221);
-    oval(foot,gold,k*.223,.129,z+.143,.127,.121,.159);
+    const z=k===0?.314:.235;
+    oval(foot,base,k*.231,.192,z,.171,.187,.195);
+    oval(foot,gold,k*.231,.147,z+.15,.126,.143,.186);
   }
 }
 // Low rounded dorsal plates follow the changing slope of the back.
@@ -315,7 +315,7 @@ reset();
 if(params.get('pose')==='closed'){hinge.rotation.x=0;lost=true}
 if(params.get('pose')==='top')home(true);
 if(params.get('pose')==='back'){
-  camera.position.set(6.6,6,-9.6);
+  camera.position.set(-8.5,7,-6.9);
   controls.update();
 }
 document.querySelector('#view').onclick=()=>home(!overhead);
