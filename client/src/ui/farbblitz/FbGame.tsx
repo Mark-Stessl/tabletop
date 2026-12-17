@@ -182,6 +182,14 @@ export function FbGame({ room, fb, error, myId, isHost, hostTab, onAction, onAga
     return () => window.removeEventListener('keydown', onKey);
   }, []);
 
+  // phones: big short-lived banner (the small status pill is easy to miss)
+  const [flashMsg, setFlashMsg] = useState<{ key: number; text: string; sub?: string } | null>(null);
+  const flashTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const flash = (text: string, sub?: string) => {
+    setFlashMsg({ key: Date.now(), text, sub });
+    clearTimeout(flashTimer.current);
+    flashTimer.current = setTimeout(() => setFlashMsg(null), 1800);
+  };
   // sounds and notices for what just happened
   const lastSeq = useRef(fb.eventsSeq);
   const wasMyTurn = useRef(myTurn);
@@ -201,6 +209,7 @@ export function FbGame({ room, fb, error, myId, isHost, hostTab, onAction, onAga
         });
       } else if (e.type === 'lastCard') {
         play('cheer');
+        if (FLAT_VIEW && e.player !== myId) flash(`${name(e.player)}: Farbblitz!`, 'Nur noch eine Karte!');
       } else if (e.type === 'finished') {
         // the last card of someone while the others play on (the end of the game has its own sound)
         if (g.phase === 'playing') {
@@ -215,12 +224,18 @@ export function FbGame({ room, fb, error, myId, isHost, hostTab, onAction, onAga
         toast(e.player === myId ? `Raus! Du hattest ${e.count} Karten.` : `${name(e.player)} ist raus (${e.count} Karten).`);
       }
     }
-    if (myTurn && !wasMyTurn.current) play('yourTurn');
+    if (myTurn && !wasMyTurn.current) {
+      play('yourTurn');
+      if (FLAT_VIEW) flash('Du bist dran!');
+    }
     wasMyTurn.current = myTurn;
     // only when new events arrive
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [fb.eventsSeq]);
 
+  // the permanent phone notice: what I have to do right now
+  const noFit = FLAT_VIEW && playing && myTurn && !busy && !wild && !seven && g.drawn === null && !g.roulette && playable.size === 0;
+  const bigNote = flashMsg ?? (noFit ? (g.pending > 0 ? { key: -1, text: `+${g.pending} auf dich!`, sub: `Tipp auf den Stapel und zieh ${g.pending}.` } : { key: -2, text: 'Keine Karte passt!', sub: 'Tipp auf den Stapel und zieh eine.' }) : null);
   const canCall = playing && !!me && !out && me.count === 1 && !me.called;
   const pendingText = g.pendingKind ? DRAW_LABEL[g.pendingKind] : '+2';
   const exposed = done ? [] : g.players.filter((p) => p.exposed && p.id !== myId);
@@ -341,6 +356,26 @@ export function FbGame({ room, fb, error, myId, isHost, hostTab, onAction, onAga
 
 
       {/* big prompts right above my hand */}
+      {FLAT_VIEW && (
+        <div className="pointer-events-none absolute inset-x-0 z-[46] grid justify-items-center [top:calc(var(--safe-t,0px)+27%)]">
+          <AnimatePresence mode="wait">
+            {bigNote && (
+              <motion.div
+                key={bigNote.key}
+                className="grid max-w-[min(340px,calc(100vw-32px))] justify-items-center gap-[2px] rounded-[20px] p-[12px_26px] text-center [border:3px_solid_var(--b-lip)] [background:linear-gradient(180deg,var(--b-1),var(--b-2))] [color:var(--b-ink)] [box-shadow:0_5px_0_var(--b-lip),0_18px_34px_-12px_rgba(0,0,0,0.7)]"
+                initial={{ opacity: 0, y: 14, scale: 0.85 }}
+                animate={{ opacity: 1, y: 0, scale: 1 }}
+                exit={{ opacity: 0, y: -8, scale: 0.95, transition: { duration: 0.16 } }}
+                transition={{ type: 'spring', duration: 0.4, bounce: 0.35 }}
+              >
+                <strong className="text-[24px] font-[900] italic leading-[1.1]">{bigNote.text}</strong>
+                {bigNote.sub && <span className="text-[14px] font-[700] opacity-80">{bigNote.sub}</span>}
+              </motion.div>
+            )}
+          </AnimatePresence>
+        </div>
+      )}
+
       <div className="fb-prompt absolute left-[50%] [bottom:calc(var(--safe-b)_+_41%)] [transform:translateX(-50%)] z-[45] grid [justify-items:center] w-[min(640px,_calc(100vw_-_24px))] pointer-events-none">
         <AnimatePresence mode="popLayout">
           {seven ? (

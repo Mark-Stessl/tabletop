@@ -150,9 +150,9 @@ export function StageHome(p: Props) {
             <div className="w-full max-w-[780px]">
               <AnimatePresence mode="wait" initial={false}>
                 <motion.div key={current.id} initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -6, transition: { duration: 0.14 } }} transition={{ duration: 0.32, ease: [0.2, 1, 0.3, 1] }}>
-                  <h1 className={`m-0 mb-[14px] text-[clamp(40px,6.4vw,92px)] font-[700] leading-[0.98] text-balance [text-shadow:0_6px_30px_#0009] ${SERIF}`}>{current.name}</h1>
-                  <p className="m-0 mb-[16px] max-w-[480px] text-[18px] text-[#ffffffd6] [text-shadow:0_2px_12px_#000] max-[640px]:text-[15px]">{current.text}</p>
-                  <div className="mb-[24px] flex flex-wrap gap-[8px]">
+                  <h1 className={`m-0 mb-[10px] text-[clamp(40px,6.4vw,92px)] max-[640px]:text-[36px] font-[700] leading-[0.98] text-balance [text-shadow:0_6px_30px_#0009] ${SERIF}`}>{current.name}</h1>
+                  <p className="m-0 mb-[16px] max-w-[480px] max-[640px]:line-clamp-2 text-[18px] text-[#ffffffd6] [text-shadow:0_2px_12px_#000] max-[640px]:text-[15px]">{current.text}</p>
+                  <div className="mb-[24px] flex flex-wrap gap-[8px] max-[640px]:hidden">
                     {[
                       [PEOPLE, `${current.players} Spieler`],
                       [SPARK, current.about],
@@ -247,7 +247,7 @@ function Player(p: Props) {
   const signedIn = useAccount().status === 'in';
   if (signedIn) return <AccountChip card onName={p.onName} />;
   return (
-    <div className={`flex w-[290px] flex-col gap-[8px] rounded-[22px] p-[12px] max-[760px]:w-full ${GLASS}`}>
+    <div className={`flex w-[290px] flex-col gap-[8px] rounded-[22px] p-[12px] max-[760px]:w-full max-[760px]:gap-[6px] max-[760px]:p-[10px] ${GLASS}`}>
       <div className="flex items-center justify-between gap-[8px]">
         <label htmlFor="home-name" className="text-[12.5px] font-[700] text-[#ffffffb0]">
           Dein Name

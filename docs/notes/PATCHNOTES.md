@@ -1,5 +1,8 @@
 # Patch notes
 
+- `v1.60.1` · 2026-12-17 · Alle: 🔴 **Fix** · Handy: Orakel ohne Überlappungen (kompakter Kopf, Stapel am Rand, Ansage ohne Doppelanzeige), Farbblitz mit großem Hinweis bei Zug und 'Keine Karte passt', größere Richtungspfeile, ruhigere Startseite
+
+
 # 🚀 `v1.60.0` · 2026-12-17 · Alle: Spielen am Handy
 
 > Dieser Patch bringt Neues, Überarbeitungen und Fehlerbehebungen.
