@@ -26,7 +26,7 @@ Finished work, what we learned and which mistakes we fixed: [DONE.md](DONE.md). 
 
 ## Phone overhaul (later, not now)
 
-- [ ] No 3D rooms on phones: only the middle of the table (card pile and what is played) on a dark background, like the Uno video game; do this for most games
+- [ ] Phone view for the games still in 3D on phones: Crocodoc (Stadtgold and Hoppelstumpf are not offered on phones)
 - [ ] Fixed rules for responsive layouts, then go over every screen of every game
 
 ## To do

@@ -14,3 +14,12 @@ export const LOW_POWER: boolean = (() => {
 
 /** device-pixel-ratio range for a Canvas: phones stop at 1.5 (sharp enough, far fewer pixels to shade) */
 export const SCENE_DPR: [number, number] = LOW_POWER ? [1, 1.5] : [1, 2];
+
+/** phones get the flat card table (no 3D room): touch screens, or ?flat=1 to try it, ?flat=0 to force 3D */
+export const FLAT_VIEW: boolean = (() => {
+  if (typeof window === 'undefined') return false;
+  const q = new URLSearchParams(location.search).get('flat');
+  if (q === '1') return true;
+  if (q === '0') return false;
+  return !!window.matchMedia?.('(pointer: coarse)').matches && Math.min(screen.width, screen.height) <= 820;
+})();

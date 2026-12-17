@@ -17,6 +17,7 @@ import musicUrl from '../../audio/farbblitz/music.mp3?url';
 /** the music sits softly behind the cards */
 const MUSIC_GAIN = 0.42;
 import { CheckIcon, CodeTip, copyText, EASE_OUT, HAS_KEYS, HostChip, LinkIcon, SPRING, XIcon } from '../common';
+import { FLAT_VIEW } from '../../scene/quality';
 import { roomLink } from '../../net/session';
 import { LeaveButton } from '../Game';
 import { GameLoading, SceneBoundary, useSceneReady } from '../LazyScene';
@@ -32,7 +33,9 @@ type FbColor = farbblitz.FbColor;
 /** same look as the lobby's buttons; the colours come from the --b-* variables on the game root */
 const ACTION =
   '![border:2px_solid_#1b1d2e] ![background:linear-gradient(180deg,_var(--b-1),_var(--b-2))] !text-[color:var(--b-ink)] !font-[900] !italic ![box-shadow:0_3px_0_var(--b-lip),_0_10px_18px_-10px_rgba(0,_0,_0,_0.7)] hover:![filter:brightness(1.07)] active:![transform:translateY(3px)] active:![box-shadow:0_0_0_var(--b-lip)]';
-const FbScene = lazy(() => import('../../scene/farbblitz/FbScene').then((m) => ({ default: m.FbScene })));
+const FbScene = lazy(() =>
+  FLAT_VIEW ? import('./FbFlat').then((m) => ({ default: m.FbFlat })) : import('../../scene/farbblitz/FbScene').then((m) => ({ default: m.FbScene })),
+);
 
 /** a request the host never answered unlocks the controls again */
 const BUSY_TIMEOUT_MS = 6000;
@@ -300,7 +303,7 @@ export function FbGame({ room, fb, error, myId, isHost, hostTab, onAction, onAga
               <span className="max-[640px]:hidden">Regeln</span>
             </button>
           </header>
-          <ul className="m-0 mt-[6px] grid gap-[2px] p-0 [list-style:none]">
+          <ul className={`m-0 mt-[6px] grid gap-[2px] p-0 [list-style:none] ${FLAT_VIEW ? "hidden" : ""}`}>
             {g.players.map((p) => {
               const turn = playing && cur?.id === p.id;
               return (

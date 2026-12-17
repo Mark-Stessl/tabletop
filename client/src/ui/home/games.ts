@@ -2,6 +2,7 @@
 // (<id>.jpg about 1600 px wide and <id>-small.jpg 400 px wide, both without any menus).
 
 import type { GameId } from '@tabletop/shared';
+import { FLAT_VIEW } from '../../scene/quality';
 import crocodoc from './shots/crocodoc.jpg';
 import crocodocSmall from './shots/crocodoc-small.jpg';
 import farbblitz from './shots/farbblitz.jpg';
@@ -33,7 +34,7 @@ export interface HomeGame {
   focus: string;
 }
 
-export const HOME_GAMES: HomeGame[] = [
+const ALL_GAMES: HomeGame[] = [
   { id: 'stadtgold', name: 'Stadtgold', kind: 'brett', players: '2–8', about: 'Handel & Versteigerung', text: 'Straßen kaufen, bauen und versteigern, mitten in Wien.', color: '#f2bd4b', img: stadtgold, thumb: stadtgoldSmall, focus: '70% 55%' },
   { id: 'farbblitz', name: 'Farbblitz', kind: 'karten', players: '2–6', about: 'Karten loswerden', text: 'Werde deine Karten zuerst los, am Tisch im Wohnzimmer.', color: '#54d98c', img: farbblitz, thumb: farbblitzSmall, focus: '50% 40%' },
   { id: 'mensch', name: 'Mensch ärgere dich nicht', kind: 'brett', players: '2–6', about: 'Würfeln & rauswerfen', text: 'Der Klassiker: alle vier Figuren nach Hause.', color: '#ff7a6e', img: mensch, thumb: menschSmall, focus: '50% 40%' },
@@ -42,3 +43,6 @@ export const HOME_GAMES: HomeGame[] = [
   { id: 'crocodoc', name: 'Crocodoc', kind: 'brett', players: '2–6', about: 'Zahn drücken', text: 'Drück einen Zahn und hoffe, dass das Krokodil nicht zubeißt.', color: '#6bdaf6', img: crocodoc, thumb: crocodocSmall, focus: '50% 50%' },
   { id: 'pecunia', name: 'Pecunia non olet', kind: 'karten', players: '2–6', about: 'Latrinen & Sesterzen', text: 'Geld stinkt nicht: Karten in der römischen Taverne.', color: '#ff8f57', img: pecunia, thumb: pecuniaSmall, focus: '50% 55%' },
 ];
+
+/** phones have no room for the big board games */
+export const HOME_GAMES: HomeGame[] = FLAT_VIEW ? ALL_GAMES.filter((g) => g.id !== 'stadtgold' && g.id !== 'hoppel') : ALL_GAMES;

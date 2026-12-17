@@ -1,6 +1,7 @@
 // Orakel game screen: the 3D tower table behind, the score table (bids, tricks, points), my hand,
 // bidding / trump choice, banners for my turn and won tricks, the round summary and the final standings.
 
+import { FLAT_VIEW } from '../../scene/quality';
 import { CoinLine } from '../MatchCoins';
 import { useHolding } from '../../net/loading';
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
@@ -30,7 +31,9 @@ import { BAR_LINE, BAR_THEME, CornerBar } from '../CornerBar';
 
 type View = orakel.View;
 
-const OrScene = lazy(() => import('../../scene/orakel/OrScene').then((m) => ({ default: m.OrScene })));
+const OrScene = lazy(() =>
+  FLAT_VIEW ? import('./OrFlat').then((m) => ({ default: m.OrFlat })) : import('../../scene/orakel/OrScene').then((m) => ({ default: m.OrScene })),
+);
 
 interface Props {
   room: RoomInfo;
@@ -181,7 +184,7 @@ export function OrGame({ or, error, myId, isHost, hostTab, onAction, onAgain, on
   const dealerP = v.phase === 'gameOver' ? null : v.players[v.dealer];
 
   return (
-    <div className="or-game fixed inset-0 overflow-hidden [color:#e6ecff] [--glass:linear-gradient(180deg,_rgba(52,_44,_120,_0.34),_rgba(12,_10,_36,_0.58))] [--glass-line:rgba(233,_199,_123,_0.26)] [--glass-shadow:inset_0_1px_0_rgba(255,_255,_255,_0.1),_0_24px_60px_-28px_rgba(0,_0,_0,_0.9)]" data-my-turn={canAct || undefined} style={{ ['--me' as string]: me ? SIGN_COLOR[me.sign] : '#e9c77b' }}>
+    <div data-flat={FLAT_VIEW || undefined} className="or-game fixed inset-0 overflow-hidden [color:#e6ecff] [--glass:linear-gradient(180deg,_rgba(52,_44,_120,_0.34),_rgba(12,_10,_36,_0.58))] [--glass-line:rgba(233,_199,_123,_0.26)] [--glass-shadow:inset_0_1px_0_rgba(255,_255,_255,_0.1),_0_24px_60px_-28px_rgba(0,_0,_0,_0.9)]" data-my-turn={canAct || undefined} style={{ ['--me' as string]: me ? SIGN_COLOR[me.sign] : '#e9c77b' }}>
       <div className="or-turnglow absolute inset-0 z-[7] pointer-events-none opacity-[0] [box-shadow:inset_0_0_56px_-16px_color-mix(in_srgb,_var(--me)_60%,_transparent)] [transition:opacity_0.5s_ease]" aria-hidden />
       {/* slow stardust over the room and gold filigree in the corners */}
       <div className="or-dust absolute inset-0 z-[1] overflow-hidden pointer-events-none" aria-hidden>

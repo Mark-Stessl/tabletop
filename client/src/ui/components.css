@@ -683,6 +683,10 @@
       min-w-[0];
   }
 
+  .or-game[data-flat] .or-seal {
+    @apply max-[760px]:[bottom:calc(var(--safe-b)_+_246px)];
+  }
+
   .or-seal {
     @apply absolute
       [bottom:calc(var(--safe-b)_+_34px)]

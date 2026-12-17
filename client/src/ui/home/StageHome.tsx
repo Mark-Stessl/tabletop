@@ -58,6 +58,9 @@ export function StageHome(p: Props) {
   const rootRef = useRef<HTMLDivElement>(null);
   const railRef = useRef<HTMLDivElement>(null);
   const current = HOME_GAMES.find((g) => g.id === p.game) ?? HOME_GAMES[0]!;
+  useEffect(() => {
+    if (!HOME_GAMES.some((g) => g.id === p.game)) p.onPick(HOME_GAMES[0]!.id);
+  }, [p.game]);
   const list = HOME_GAMES.filter((g) => kind === 'alle' || g.kind === kind);
 
   const step = (d: number) => {
@@ -121,14 +124,14 @@ export function StageHome(p: Props) {
       <div className="relative h-full overflow-y-auto overflow-x-hidden">
         <div className="flex min-h-full flex-col px-[clamp(16px,3.4vw,52px)] pb-[calc(var(--safe-b)+14px)] pt-[calc(var(--safe-t)+20px)]">
           <header className="flex animate-home-down items-start justify-between gap-[14px] motion-reduce:animate-none max-[760px]:flex-col-reverse max-[760px]:items-stretch">
-            <nav aria-label="Spiele filtern" className={`flex self-start rounded-[18px] p-[5px] ${GLASS}`}>
+            <nav aria-label="Spiele filtern" className={`flex self-start rounded-[18px] p-[5px] max-[760px]:w-full max-[760px]:self-stretch ${GLASS}`}>
               {KINDS.map((k) => (
                 <button
                   key={k.id}
                   type="button"
                   aria-pressed={kind === k.id}
                   onClick={() => pickKind(k.id)}
-                  className={`relative flex cursor-pointer items-center gap-[8px] rounded-[13px] bg-transparent px-[16px] py-[9px] font-sans text-[15px] font-[650] [border:0] [transition:color_0.25s,scale_0.12s] active:scale-[0.96] max-[640px]:px-[11px] max-[640px]:text-[13px] ${kind === k.id ? 'text-[#15111c]' : 'text-[#ffffffc4] hover:text-white'}`}
+                  className={`relative flex cursor-pointer items-center justify-center gap-[8px] rounded-[13px] bg-transparent px-[16px] py-[9px] max-[760px]:flex-1 max-[760px]:px-[6px] font-sans text-[15px] font-[650] [border:0] [transition:color_0.25s,scale_0.12s] active:scale-[0.96] max-[640px]:px-[11px] max-[640px]:text-[13px] ${kind === k.id ? 'text-[#15111c]' : 'text-[#ffffffc4] hover:text-white'}`}
                 >
                   {kind === k.id && <motion.span layoutId="home-kind" className="absolute inset-0 rounded-[13px] bg-white [box-shadow:0_6px_18px_-6px_#000a]" transition={{ type: 'spring', duration: 0.45, bounce: 0.25 }} />}
                   <span className="relative flex items-center gap-[8px]">
@@ -196,7 +199,7 @@ export function StageHome(p: Props) {
 
           <div className="flex animate-home-up items-center gap-[12px] motion-reduce:animate-none">
             <Arrow label="Vorheriges Spiel" path="M15 6l-6 6 6 6" onClick={() => step(-1)} />
-            <div ref={railRef} role="radiogroup" aria-label="Spiel wählen" className="flex min-w-0 flex-1 items-end gap-[14px] overflow-x-auto px-[6px] pb-[10px] pt-[14px] [scrollbar-width:none]">
+            <div ref={railRef} role="radiogroup" aria-label="Spiel wählen" className="flex min-w-0 flex-1 items-end gap-[14px] overflow-x-auto px-[6px] pb-[10px] pt-[14px] [scrollbar-width:none] max-[760px]:snap-x max-[760px]:[mask-image:linear-gradient(90deg,transparent,#000_6%,#000_94%,transparent)]">
               {list.map((g) => {
                 const on = g.id === current.id;
                 return (
