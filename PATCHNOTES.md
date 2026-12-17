@@ -9,8 +9,9 @@
 <p><img src="docs/pages/patch-fresh.svg" width="100%" alt="Frisch serviert"></p>
 
 <details open>
-<summary><b>Donnerstag, 17. Dezember</b> · 2 Änderungen</summary>
+<summary><b>Donnerstag, 17. Dezember</b> · 3 Änderungen</summary>
 
+- 🔴 **Crocodoc** · Musik noch etwas leiser <sub>v1.57.3</sub>
 - 🔴 **Crocodoc** · Krokodil-Profilbild neu gezeichnet, Musik leiser, damit man die Sounds hört <sub>v1.57.2</sub>
 - 🟢 **Crocodoc** · Hintergrundmusik Lagune (Ukulele, Flöte, E-Piano) <sub>v1.57.1</sub>
 

@@ -1,5 +1,8 @@
 # Patch notes
 
+- `v1.57.3` · 2026-12-17 · Crocodoc: 🔴 **Fix** · Musik noch etwas leiser
+
+
 - `v1.57.2` · 2026-12-17 · Crocodoc: 🔴 **Fix** · Krokodil-Profilbild neu gezeichnet, Musik leiser, damit man die Sounds hört
 
 

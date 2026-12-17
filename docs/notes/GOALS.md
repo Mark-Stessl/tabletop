@@ -14,7 +14,6 @@ Finished work, what we learned and which mistakes we fixed: [DONE.md](DONE.md). 
 
 ## Profile page
 
-- [ ] Try the new profile (inventory layout) on the deployed site: figure, colour, name, locked things, gear menu (Mark)
 - [ ] Fill the empty slots: title, dice, game figure, card backs
 - [ ] A colour picker for the profile
 - [ ] Show the avatar to other players in all six lobbies, and give them their favourite colour where it is free (after the profile page)
@@ -24,7 +23,6 @@ Finished work, what we learned and which mistakes we fixed: [DONE.md](DONE.md). 
 - [ ] Skins for dice and for game characters
 - [ ] A shop to spend them: buy locked avatars and colours (the prices shown are placeholders; the database must then accept colours above 11 and avatars above 31)
 - [ ] Achievements
-- [ ] Coins and unlocked things are decided on the server side, so they cannot be faked
 
 ## Phone overhaul (later, not now)
 
@@ -37,11 +35,8 @@ Finished work, what we learned and which mistakes we fixed: [DONE.md](DONE.md). 
 - [ ] Mensch ärgere dich nicht: play a game on the 6er board on the deployed site (look, safe fields, player bar with six) (Mark)
 - [ ] Orakel: play a whole game on the deployed site (Mark)
 - [ ] Play a game with 7–8 real players (Mark)
-- [ ] Crocodoc: play a whole game on the deployed site, with bots and with a friend (Mark)
 - [ ] Crocodoc: test on a phone (lobby, top-left plate, win screen) and with 6 players
 - [ ] Crocodoc: check the coins after a few games: rounds end fast, so they must stay low (pace 3, a round under a minute pays nothing) (Mark)
-- [ ] Crocodoc: the hand and sleeve look (glove, arm length) – look at it and tell what still feels off (Mark)
-- [ ] Crocodoc: listen to the music (Lagune) to the new sounds (bite, finger on tooth, win, out, bubbles) and say what to change (Mark)
 - [ ] Crocodoc: unlock the locked profile figures (Bär, Löwe, Hai, Dino) once the shop is there; own figures for the bear
 - [ ] Crocodoc: skins for the animal – first a lion like the toy (yellow body, brown mane, red eye, big muzzle; Mark has a picture), later the blue dino and the shark from the same toy set
 
