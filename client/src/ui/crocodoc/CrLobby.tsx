@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
-import { toast } from 'sonner';
+import { crToast } from './crToast';
 import { crocodoc, CR_SEAT_COLORS, type CrSeat, type RoomInfo } from '@tabletop/shared';
 import { roomLink } from '../../net/session';
 import { play } from '../../audio/sound';
@@ -47,8 +47,8 @@ export function CrLobby({ room, seats, playerId, isHost, hostTab, onAddBot, onRe
     const link = roomLink(room.code);
     if (await copyText(link)) {
       setCopied(true);
-      toast.success('Link kopiert', { description: 'Schick ihn an deine Mitspieler.' });
-    } else toast('Link zum Teilen', { description: link, duration: 10_000 });
+      crToast('Link kopiert', 'Schick ihn an deine Mitspieler.');
+    } else crToast('Link zum Teilen', link, 10_000);
   }
 
   return (

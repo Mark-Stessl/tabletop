@@ -314,15 +314,24 @@ resize();
 
 const hand=new T.Group();
 scene.add(hand);
-const glove=plastic(0xffcc54,.42), cuff=plastic(0x1085aa);
-const index=mesh(hand,new T.CapsuleGeometry(.145,1.39,10,24),glove,0,.108,.72);
+const glove=plastic(0xfbf8ee,.5), cuff=plastic(0x1085aa,.4), sleeve=plastic(0x0a5a78,.55), pad=plastic(0xf2a9a0,.5), seam=plastic(0xd9d3c3,.6);
+function setSleeve(c){cuff.color.set(c);sleeve.color.set(c).multiplyScalar(.6)}
+// a cartoon glove: pointing index finger, three curled fingers, thumb, a coloured cuff and a short puffy sleeve
+const index=mesh(hand,new T.CapsuleGeometry(.15,1.39,10,24),glove,0,.108,.72);
 index.rotation.x=pi/2-.133;
-oval(hand,glove,.24,.31,1.99,.64,.321,.789);
-for(let i=0;i<3;i++)
-  oval(hand,glove,.29+.235*i,.235,1.49+.122*i,.162,.245,.391);
-oval(hand,glove,-.294,.245,1.81,.194,.198,.427).rotation.y=-.43;
-mesh(hand,new RoundedBoxGeometry(1.11,.726,.518,5,.205),cuff,.237,.352,2.669);
-mesh(hand,new RoundedBoxGeometry(.953,.622,9,5,.24),plastic(0x085570),.237,.351,7.29);
+oval(hand,pad,0,.04,-.1,.12,.1,.1);
+oval(hand,glove,.24,.31,1.99,.68,.34,.82);
+for(let i=0;i<3;i++){
+  oval(hand,glove,.29+.235*i,.245,1.47+.122*i,.17,.26,.4);
+  oval(hand,seam,.29+.235*i,.405,1.28+.122*i,.15,.03,.05);
+}
+oval(hand,glove,-.31,.25,1.8,.2,.2,.44).rotation.y=-.43;
+mesh(hand,new RoundedBoxGeometry(1.18,.8,.56,5,.24),cuff,.237,.352,2.69);
+const arm=mesh(hand,new T.CylinderGeometry(.6,.5,2.4,28,1,true),sleeve,.237,.352,4.1);
+arm.rotation.x=pi/2;arm.material.side=T.DoubleSide;
+const armEnd=mesh(hand,new T.CircleGeometry(.6,28),plastic(0x04141c,.9),.237,.352,5.3);
+armEnd.rotation.y=pi;armEnd.castShadow=false;
+mesh(hand,new T.TorusGeometry(.6,.07,12,28),cuff,.237,.352,5.3);
 function pointAt(t,press=0,retract=0){
   hand.visible=!!t;
   if(!t)return;
@@ -396,7 +405,7 @@ function begin(){
   const tooth=teeth[next.tooth];
   if(hover)highlight(null);
   tooth.userData.used=true;
-  if(next.color)cuff.color.set(next.color);
+  if(next.color)setSleeve(next.color);
   pointAt(tooth);
   canvas.style.cursor='none';
   clicked={tooth,bite:next.bite,time:performance.now(),angle:hinge.rotation.x,reopened:false};
@@ -489,7 +498,7 @@ return {
     canvas.style.cursor=on&&!clicked?'grab':canvas.style.cursor;
   },
   /** the sleeve colour of the hand that shows up for me */
-  setHandColor(color){cuff.color.set(color)},
+  setHandColor(color){setSleeve(color)},
   setOverhead(on){if(on!==overhead)home(on)},
   resetCamera(){home(false)},
   dispose(){

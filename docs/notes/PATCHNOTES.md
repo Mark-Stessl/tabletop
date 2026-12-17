@@ -1,5 +1,12 @@
 # Patch notes
 
+- `v1.56.3` · 2026-12-17 · Crocodoc: 🔴 **Fix** · Münzen auch für die kurzen Runden, Crocodoc ist jetzt als neuestes Spiel markiert
+
+- `v1.56.2` · 2026-12-17 · Alle: 🔴 **Fix** · Die Link-Vorschau nennt keine einzelnen Spiele mehr, damit sie auch mit neuen Spielen stimmt
+
+- `v1.56.1` · 2026-12-17 · Crocodoc: 🟡 **Überarbeitung** · Neue Hände im weißen Handschuh mit kurzem Ärmel, Siegerbildschirm mit Strahlen und Krone, eigener Hintergrund und eigene Hinweise im Kabinen-Blau
+
+
 # 🚀 `v1.56.0` · 2026-12-17 · Crocodoc: Neues Spiel: Crocodoc – drück den Zahn, wenn du dich traust
 
 > Dieser Patch bringt Neues, Überarbeitungen und Fehlerbehebungen.

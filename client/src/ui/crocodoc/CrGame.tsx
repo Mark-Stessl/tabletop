@@ -5,7 +5,7 @@
 import { CoinLine } from '../MatchCoins';
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
-import { toast } from 'sonner';
+import { crToast } from './crToast';
 import { crocodoc, type RoomInfo } from '@tabletop/shared';
 import type { CrRoomState, RoomError } from '../../net/useRoom';
 import { SoundToggle } from '../../audio/SoundToggle';
@@ -45,6 +45,7 @@ export function CrGame({ room, cr, error, myId, isHost, hostTab, onAction, onAga
   const me = g.players.find((p) => p.id === myId) ?? null;
   const cur = g.players[g.current];
   const playing = g.phase !== 'gameOver';
+  const iWon = g.phase === 'gameOver' && g.winner === myId;
   const myTurn = playing && !!me && !me.out && cur?.id === me.id;
   const [sentSeq, setSentSeq] = useState(-1);
   /** the table is still showing a press */
@@ -111,7 +112,7 @@ export function CrGame({ room, cr, error, myId, isHost, hostTab, onAction, onAga
     for (const e of events) {
       if (e.type === 'out') {
         if (e.player === myId) showBanner('bite', 'Zugeschnappt!', 'Das Krokodil hat dich erwischt – du bist raus.');
-        else toast(`Zugeschnappt! ${name(e.player)} ist raus.`);
+        else showBanner('bite', 'Zugeschnappt!', `${name(e.player)} ist raus.`);
       } else if (e.type === 'won') play(e.player === myId ? 'finish' : 'gameOver');
     }
     if (myTurn && !wasMyTurn.current) {
@@ -125,8 +126,8 @@ export function CrGame({ room, cr, error, myId, isHost, hostTab, onAction, onAga
 
   async function copyInvite() {
     const link = roomLink(room.code);
-    if (await copyText(link)) toast.success('Link kopiert', { description: 'Schick ihn an deine Mitspieler.' });
-    else toast('Link zum Teilen', { description: link, duration: 10_000 });
+    if (await copyText(link)) crToast('Link kopiert', 'Schick ihn an deine Mitspieler.');
+    else crToast('Link zum Teilen', link, 10_000);
   }
 
   const out = !!me?.out;
@@ -135,6 +136,7 @@ export function CrGame({ room, cr, error, myId, isHost, hostTab, onAction, onAga
   const winner = g.players.find((p) => p.id === g.winner);
   /** the winner first, then whoever was bitten last */
   const ranking = [...g.players].sort((a, b) => Number(b.id === g.winner) - Number(a.id === g.winner) || (b.outRank ?? 0) - (a.outRank ?? 0));
+  const myPlace = ranking.findIndex((p) => p.id === myId) + 1;
   const revealAt = (place: number) => 0.9 + (ranking.length - 1 - place) * 0.28;
 
   return (
@@ -275,11 +277,45 @@ export function CrGame({ room, cr, error, myId, isHost, hostTab, onAction, onAga
               initial={{ y: 24, scale: 0.9, opacity: 0 }}
               animate={{ y: 0, scale: 1, opacity: 1, transition: { delay: 0.6, type: 'spring', duration: 0.5, bounce: 0.35 } }}
             >
-              <motion.span className="inline-grid place-items-center size-[64px] rounded-full [background:var(--pc)] [color:#fff] [box-shadow:inset_0_-4px_0_rgba(0,0,0,0.2),0_0_0_4px_#eafcff]" initial={{ scale: 0, rotate: -40 }} animate={{ scale: 1, rotate: 0, transition: { delay: 0.85, type: 'spring', duration: 0.6, bounce: 0.5 } }}>
-                <CrocIcon size={44} />
+              {iWon && (
+                <motion.div
+                  aria-hidden
+                  className="absolute left-1/2 top-[-70px] size-[420px] -ml-[210px] rounded-full pointer-events-none [background:repeating-conic-gradient(from_0deg,rgba(192,250,98,0.34)_0deg_9deg,transparent_9deg_24deg)] [mask-image:radial-gradient(circle,#000_8%,transparent_68%)]"
+                  initial={{ opacity: 0, scale: 0.6 }}
+                  animate={{ opacity: 1, scale: 1, rotate: 360 }}
+                  transition={{ opacity: { delay: 0.7, duration: 0.8 }, scale: { delay: 0.7, duration: 0.8, ease: EASE_OUT }, rotate: { duration: 40, repeat: Infinity, ease: 'linear' } }}
+                />
+              )}
+              <motion.span
+                className="relative inline-grid place-items-center size-[84px] rounded-full [background:var(--pc)] [color:#fff] [box-shadow:inset_0_-5px_0_rgba(0,0,0,0.2),0_0_0_5px_#eafcff,0_0_34px_rgba(192,250,98,0.55)]"
+                initial={{ scale: 0, rotate: -40 }}
+                animate={{ scale: 1, rotate: 0, transition: { delay: 0.85, type: 'spring', duration: 0.6, bounce: 0.5 } }}
+              >
+                <CrocIcon size={58} />
+                <motion.svg
+                  viewBox="0 0 48 32"
+                  className="absolute -top-[34px] left-1/2 w-[54px] -ml-[27px] [filter:drop-shadow(0_3px_0_rgba(3,39,64,0.55))]"
+                  initial={{ y: -26, opacity: 0, rotate: -16 }}
+                  animate={{ y: 0, opacity: 1, rotate: [-16, 6, -3, 0], transition: { delay: 1.25, duration: 0.7, ease: EASE_OUT } }}
+                >
+                  <path d="M3 28 L1 8 L13 17 L24 2 L35 17 L47 8 L45 28 Z" fill="#c0fa62" stroke="#5a8a12" strokeWidth="2.5" strokeLinejoin="round" />
+                  <circle cx="24" cy="2.5" r="3" fill="#fff" />
+                  <circle cx="1.5" cy="8" r="2.6" fill="#fff" />
+                  <circle cx="46.5" cy="8" r="2.6" fill="#fff" />
+                  <rect x="3" y="23" width="42" height="5" rx="2" fill="#8fc92a" />
+                </motion.svg>
               </motion.span>
-              <p className={`m-[12px_0_0] ${LABEL}`}>Spielende</p>
-              <p className="m-[8px_0_18px] [font:900_26px/1.2_system-ui,sans-serif] [color:#c0fa62]">{g.winner === myId ? 'Du hast gewonnen!' : `${winner?.name ?? '?'} gewinnt!`}</p>
+              <p className={`m-[14px_0_0] ${LABEL}`}>Spielende</p>
+              <motion.p
+                className={`relative ${iWon ? 'm-[4px_0_4px] [font:900_44px/1.05_system-ui,sans-serif] tracking-[0.02em] uppercase' : 'm-[8px_0_4px] [font:900_28px/1.2_system-ui,sans-serif]'} [color:#c0fa62] [text-shadow:0_3px_0_#2d5a0a,0_0_26px_rgba(192,250,98,0.45)]`}
+                initial={{ scale: 0.7, opacity: 0 }}
+                animate={{ scale: 1, opacity: 1, transition: { delay: 1.0, type: 'spring', duration: 0.6, bounce: 0.5 } }}
+              >
+                {iWon ? 'Gewonnen!' : `${winner?.name ?? '?'} gewinnt!`}
+              </motion.p>
+              <p className="relative m-[0_0_18px] text-[14px] [color:#bfe9f5]">
+                {iWon ? 'Du bist als Letzter am Tisch übrig geblieben.' : me?.out ? `Du warst leider schon raus – Platz ${myPlace}.` : ''}
+              </p>
               <ol className="m-[0_0_18px] p-0 grid gap-[6px] list-none text-left">
                 {ranking.map((p, place) => (
                   <motion.li

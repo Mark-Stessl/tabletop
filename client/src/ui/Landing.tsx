@@ -11,7 +11,7 @@ import { StageHome } from './home/StageHome';
 import { EASE_OUT, Spinner, XIcon } from './common';
 
 /** the game added last: its card says "Neu" */
-const NEWEST_GAME: GameId = 'pecunia';
+const NEWEST_GAME: GameId = 'crocodoc';
 
 interface Props {
   connection: ConnectionStatus;
