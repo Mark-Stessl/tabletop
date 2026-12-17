@@ -2,7 +2,7 @@ import * as T from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 
-export function cabin(scene, wood) {
+export function cabin(scene, table) {
   const tau=Math.PI*2;
   const group=(parent,x=0,y=0,z=0)=>{
     const g=new T.Group(); parent.add(g);g.position.set(x,y,z);return g;
@@ -10,16 +10,30 @@ export function cabin(scene, wood) {
   const room=group(scene);
   room.rotation.y=.607;
   const clock={value:0};
+  const portAngle=.398;
+  const bearing=room.rotation.y+portAngle;
+  const portAxis=new T.Vector2(Math.sin(bearing),Math.cos(bearing));
+  // Satin cabinet finish. Keep the studio softboxes off the vertical woodwork.
+  const wood=table.clone();
+  wood.bumpMap=null;
+  wood.roughness=.88;
+  wood.envMap=scene.environment;
+  wood.envMapIntensity=.055;
   function shimmer(m){
     m.onBeforeCompile=shader=>{
       shader.uniforms.seconds=clock;
+      shader.uniforms.portAxis={value:portAxis};
       shader.vertexShader='varying vec3 world;\n'+shader.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n world=(modelMatrix*vec4(transformed,1.)).xyz;');
-      shader.fragmentShader='varying vec3 world; uniform float seconds;\n'+shader.fragmentShader.replace('#include <opaque_fragment>',`
-        vec2 uv=vec2(world.x+world.z*.41,world.y+world.z*.62);
-        float time=seconds*.49;
-        vec2 q=uv*2.35+sin(uv.yx*2.1+time)+.45*sin(uv*3.1-time);
-        float ridge=abs(sin(q.x+time)+cos(q.y-time)+.54*cos(q.x+q.y));
-        float glow=exp(-ridge*11.)+.23*exp(-ridge*2.);
+      shader.fragmentShader='varying vec3 world; uniform float seconds; uniform vec2 portAxis;\n'+shader.fragmentShader.replace('#include <opaque_fragment>',`
+        // Project both opposing ports into one local frame.
+        float depth=abs(dot(world.xz,portAxis));
+        float lateral=dot(world.xz,vec2(portAxis.y,-portAxis.x));
+        float time=seconds*.34;
+        float height=mix(depth*.48,world.y,smoothstep(8.,12.,depth));
+        vec2 uv=vec2(lateral*.85,height*2.7);
+        float wave=sin(uv.y+.67*sin(uv.x*1.52+time)+time)
+                  +.49*cos(uv.x*2.2-time*.75+.55*sin(uv.y));
+        float glow=.17+.83*exp(-5.*wave*wave);
         float radius=length(world.xz);
         float edge=smoothstep(4.,7.5,radius);
         outgoingLight*=mix(vec3(1.),vec3(.69,.58,.52),edge);
@@ -33,15 +47,17 @@ export function cabin(scene, wood) {
         }
         if(radius<7.51 && abs(world.y)<.04){
           float gold=exp(-.105*pow(abs(world.z+4.4),2.)-1.6*pow(abs(world.x-.4),2.));
-          float pool=exp(-.16*dot(world.xz+vec2(4.35,2.15),world.xz+vec2(4.35,2.15)));
-          outgoingLight+=vec3(.36,.117,.016)*gold+vec3(.022,.206,.219)*pool*(.16+glow);
+          float pool=exp(-.27*lateral*lateral-.19*(depth-6.)*(depth-6.));
+          outgoingLight+=vec3(.36,.117,.016)*gold+vec3(.003,.026,.032)*pool*glow;
           outgoingLight*=.58+.42*smoothstep(4.14,4.35,radius);
         }
-        outgoingLight+=vec3(.008,.24,.31)*glow*(1.-smoothstep(3.,11.,length(world-vec3(-12.,2.,-9.))));
+        float dist=length(vec2(lateral,world.y-1.97));
+        float spill=smoothstep(13.,15.,depth)*(1.-smoothstep(3.,5.6,dist));
+        outgoingLight+=vec3(.001,.028,.039)*spill*glow;
         #include <opaque_fragment>`);
     };
   }
-  shimmer(wood);
+  shimmer(table);
   const mat=(color,metalness=0,roughness=.55)=>new T.MeshStandardMaterial({color,metalness,roughness});
   const brass=mat(0xe4a24e,.73,.28), trim=mat(0x653519), dark=mat(0x082b32), seat=mat(0x0b3847);
   const ball=new T.SphereGeometry(1,16,12);
@@ -59,7 +75,7 @@ export function cabin(scene, wood) {
     return put(g,new T.TubeGeometry(path,Math.max(14,points.length*2),r,8,closed),m,0,0,0);
   }
   function turned(g,m,path,y=0){
-    return put(g,new T.LatheGeometry(path.map(([x,z])=>new T.Vector2(x,z)),48),m,0,y,0);
+    return put(g,new T.LatheGeometry(path.map(([x,z])=>new T.Vector2(x,z)),96),m,0,y,0);
   }
   function arc(g,m,y,r,start,end,t){
     tube(g,m,Array.from({length:27},(_,j)=>{
@@ -78,35 +94,59 @@ export function cabin(scene, wood) {
     o.rotation.x=-tau/4;
   }
   const rail=wood.clone();rail.color.set(0xba8667);
+  // A diffuse finish keeps the studio lights out of the cabinet doors.
+  const cabinet=new T.MeshBasicMaterial({map:table.map,color:0xdfd2bf});
+  cabinet.onBeforeCompile=shader=>{
+    shader.fragmentShader=shader.fragmentShader.replace('#include <map_fragment>',`
+      #include <map_fragment>
+      vec2 lip=smoothstep(vec2(0.),vec2(.045),min(vMapUv,1.-vMapUv));
+      diffuseColor.rgb*=(.73+.27*lip.x*lip.y)*(.74+.26*vMapUv.y);
+    `);
+  };
   const panels=[0x1e6365,0x1c6064,0x1c5f60,0x205d60].map(color=>{
-    const m=wood.clone();m.map=wood.map.clone();m.map.rotation=tau/4;
+    const m=table.clone();m.map=wood.map.clone();m.map.rotation=tau/4;
     m.map.repeat.set(.19,.83);m.map.needsUpdate=true;
     m.bumpMap=null;m.color.set(color).multiply(new T.Color(1.33,3.8,13));
     m.roughness=.9;shimmer(m);return m;
   });
   put(room,new T.CylinderGeometry(16.2,16.2,16,96,1,true),dark,0,2,0);
   dark.side=T.DoubleSide;
+  // Solid knees: the flat back beds into the planking, the top into the ceiling.
+  const profile=new T.Shape();
+  profile.moveTo(0,0);
+  profile.lineTo(.41,0);
+  profile.bezierCurveTo(.41,1.43,.95,1.95,2.13,1.95);
+  profile.lineTo(2.13,2.25);
+  profile.lineTo(0,2.25);
+  profile.closePath();
+  const knee=new T.ExtrudeGeometry(profile,{depth:.38,bevelThickness:.025,bevelSize:.025,bevelSegments:3,curveSegments:20});
+  knee.rotateY(-Math.PI/2);
+  knee.translate(.19,3.72,-15.92);
   for(let i=0;i<96;i++){
     const s=group(room);s.rotation.y=i*tau/96;
     box(s,panels[(i*7+Math.floor(i/3))%4],0,1,-16,1.04,13,.24,.038);
     if(i%12===0){
       const rib=group(s);rib.rotation.y=.153;
-      box(rib,rail,0,-.54,-15.73,.39,9.21,.45);
-      tube(rib,rail,[new V(0,3.85,-15.73),new V(0,4.81,-15.56),new V(0,5.51,-14.53),new V(0,5.76,-13.1)],.228);
-      for(const y of [3.51,3.63])box(rib,brass,0,y,-15.71,.42,.056,.48);
+      box(rib,rail,0,-.585,-15.718,.43,8.75,.444,.034);
+      put(rib,knee,rail,0,0,0);
+      box(rib,rail,0,3.72,-15.703,.54,.24,.53,.034);
+      box(rib,brass,0,3.74,-15.703,.56,.052,.55,.013);
     }
   }
-  for(const y of [-1.46,5.19])ring(room,rail,y,15.68,.19).rotation.x=tau/4;
-  for(const y of [-1.24,4.96])ring(room,brass,y,15.68,.038).rotation.x=tau/4;
+  // Continuous closed moulding, flush against the wall instead of free tubes.
+  turned(room,rail,[[15.96,5.97],[15.96,5.32],[15.72,5.32],[15.62,5.43],[15.58,5.7],[15.36,5.86],[15.36,5.97],[15.96,5.97]].reverse());
+  ring(room,brass,5.44,15.624,.038).rotation.x=tau/4;
+  ring(room,rail,-1.46,15.71,.19).rotation.x=tau/4;
+  ring(room,brass,-1.29,15.68,.038).rotation.x=tau/4;
   put(room,new T.CylinderGeometry(16.4,16.4,.3,96),rail,0,-5,0);
   const overhead=put(room,new T.CircleGeometry(16.2,96),wood,0,5.94,0);
   overhead.rotation.x=tau/4;
   for(let i=0;i<2;i++){
     const bay=group(room);bay.rotation.y=i*Math.PI+.392;
-    box(bay,wood,0,-1.62,-14.38,8.52,.38,1.76,.11);
+    box(bay,cabinet,0,-1.62,-14.38,8.52,.38,1.76,.11);
     box(bay,rail,0,-3.39,-14.61,8.44,3.34,1.24,.1);
     for(let k=-2;k<=2;k++){
-      box(bay,wood,k*1.65,-3.2,-13.96,1.54,2.4,.12,.04);
+      box(bay,cabinet,k*1.65,-3.2,-13.96,1.54,2.4,.12,.04);
       oval(bay,brass,k*1.65,-2.46,-13.82,.095,.095,.074);
     }
     const hook=group(bay,-4.58,2.49,-14.72);
@@ -150,7 +190,7 @@ export function cabin(scene, wood) {
   const texture=new T.CanvasTexture(c);texture.colorSpace=T.SRGBColorSpace;
   const seaMat=new T.MeshBasicMaterial({map:texture});
   const moving=[];
-  for(const angle of [.398, .398+Math.PI]){
+  for(const angle of [portAngle, portAngle+Math.PI]){
     const axis=group(room);axis.rotation.y=angle;
     const port=group(axis,0,1.97,-15.35);
     put(port,new T.CircleGeometry(2.94,96),seaMat,0,0,0);
@@ -321,9 +361,9 @@ export function cabin(scene, wood) {
     oval(wheel,brass,0,0,.165,.252,.252,.09);
     const locker=group(axis,0,-2.98,-14.13);
     box(locker,rail,0,0,0,6.52,3.98,2.4,.136);
-    box(locker,wood,0,2.01,0,6.68,.22,2.61,.083);
+    box(locker,cabinet,0,2.01,0,6.68,.22,2.61,.083);
     for(let j=-1;j<=1;j++){
-      box(locker,wood,j*2.08,0,1.2,2,3.44,.14,.065);
+      box(locker,cabinet,j*2.08,0,1.2,2,3.44,.14,.065);
       oval(locker,brass,j*2.08,1.13,1.34,.14,.14,.083);
     }
   }
