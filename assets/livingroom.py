@@ -443,8 +443,8 @@ def print_(x, y, z, w, h, art, ry):
     with furn.at(Tr(x, y, z) @ Ry(ry)):
         furn.box(0, 0, 0, w + 0.06, h + 0.06, 0.025, C['frame'], bev=0.008)
         furn.box(0, 0, 0.013, w, h, 0.004, C['cream'])
-        for (ax, ay, aw_, ah, c) in art:
-            furn.box(ax * w, ay * h, 0.016, aw_ * w, ah * h, 0.003, lin(c))
+        for i, (ax, ay, aw_, ah, c) in enumerate(art):
+            furn.box(ax * w, ay * h, 0.016 + 0.0018 * i, aw_ * w, ah * h, 0.003, lin(c))
 print_(HW - 0.02, 1.55, -0.4, 0.9, 0.62, [(0, 0.15, 0.8, 0.55, '#8ecae6'), (0, -0.25, 0.8, 0.25, '#7fb35c'), (0.2, 0.22, 0.14, 0.18, '#f2c94c'),
                                           (-0.15, -0.05, 0.22, 0.3, '#c8643c')], -math.pi / 2)
 print_(-HW + 0.02, 1.6, -0.1, 0.55, 0.4, [(0, 0, 0.6, 0.6, '#c8453a'), (0, 0, 0.3, 0.3, '#f6f1e7')], math.pi / 2)

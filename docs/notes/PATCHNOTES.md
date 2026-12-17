@@ -1,5 +1,8 @@
 # Patch notes
 
+- `v1.59.2` · 2026-12-17 · Farbblitz: 🔴 **Fix** · Flimmern auf den Bildern an der Wand behoben (die Bildebenen lagen genau aufeinander)
+
+
 - `v1.59.1` · 2026-12-17 · Farbblitz: 🔴 **Fix** · Umkehr +4 trägt das Umkehrzeichen in zwei Ecken des Mittelfelds, und das Flimmern auf den Bildern an der Wand ist weg
 
 
