@@ -20,33 +20,107 @@ export function cabin(scene, wood) {
         vec2 q=uv*2.35+sin(uv.yx*2.1+time)+.45*sin(uv*3.1-time);
         float ridge=abs(sin(q.x+time)+cos(q.y-time)+.54*cos(q.x+q.y));
         float glow=exp(-ridge*11.)+.23*exp(-ridge*2.);
-        outgoingLight+=vec3(.012,.43,.49)*glow*(1.-smoothstep(3.,11.,length(world-vec3(-12.,2.,-9.))));
+        float radius=length(world.xz);
+        float edge=smoothstep(4.,7.5,radius);
+        outgoingLight*=mix(vec3(1.),vec3(.69,.58,.52),edge);
+        if(radius>14.){
+          outgoingLight*=.45+.55*smoothstep(-1.4,1.8,world.y);
+          float theta=atan(-world.x,-world.z);
+          float a=sin(theta-.078);
+          float b=sin(theta+.538);
+          float halo=exp(-.30*(225.*min(a*a,b*b)+pow(abs(world.y-3.),2.)));
+          outgoingLight+=vec3(.45,.14,.015)*halo;
+        }
+        if(radius<7.51 && abs(world.y)<.04){
+          float gold=exp(-.105*pow(abs(world.z+4.4),2.)-1.6*pow(abs(world.x-.4),2.));
+          float pool=exp(-.16*dot(world.xz+vec2(4.35,2.15),world.xz+vec2(4.35,2.15)));
+          outgoingLight+=vec3(.36,.117,.016)*gold+vec3(.022,.206,.219)*pool*(.16+glow);
+          outgoingLight*=.58+.42*smoothstep(4.14,4.35,radius);
+        }
+        outgoingLight+=vec3(.008,.24,.31)*glow*(1.-smoothstep(3.,11.,length(world-vec3(-12.,2.,-9.))));
         #include <opaque_fragment>`);
     };
   }
   shimmer(wood);
   const mat=(color,metalness=0,roughness=.55)=>new T.MeshStandardMaterial({color,metalness,roughness});
-  const brass=mat(0xe4a24e,.73,.28), trim=mat(0x653519), dark=mat(0x082b32), seat=mat(0x12607a), amber=mat(0xffad27);
-  const ball=new T.SphereGeometry(1,20,14);
+  const brass=mat(0xe4a24e,.73,.28), trim=mat(0x653519), dark=mat(0x082b32), seat=mat(0x0b3847);
+  const ball=new T.SphereGeometry(1,16,12);
   function put(g,geo,m,x,y,z){
     const o=new T.Mesh(geo,m);g.add(o);o.position.set(x,y,z);return o;
   }
   function oval(g,m,x,y,z,a,b,c){
     const o=put(g,ball,m,x,y,z);o.scale.set(a,b,c);return o;
   }
-  const box=(g,m,x,y,z,a,b,c,r=.05)=>put(g,new RoundedBoxGeometry(a,b,c,2,r),m,x,y,z);
+  const box=(g,m,x,y,z,a,b,c,r=.05)=>put(g,new RoundedBoxGeometry(a,b,c,1,r),m,x,y,z);
   const ring=(g,m,y,r,t)=>put(g,new T.TorusGeometry(r,t,12,128),m,0,y,0);
-  const panels=[0x125052,0x11484d,0x124c51,0x13494d].map(c=>mat(c));
-  panels.forEach(shimmer);
-  put(room,new T.CylinderGeometry(16.2,16.2,17,96,1,true),dark,0,3,0);
+  const V=T.Vector3;
+  function tube(g,m,points,r,closed=false){
+    const path=new T.CatmullRomCurve3(points,closed);
+    return put(g,new T.TubeGeometry(path,Math.max(14,points.length*2),r,8,closed),m,0,0,0);
+  }
+  function turned(g,m,path,y=0){
+    return put(g,new T.LatheGeometry(path.map(([x,z])=>new T.Vector2(x,z)),48),m,0,y,0);
+  }
+  function arc(g,m,y,r,start,end,t){
+    tube(g,m,Array.from({length:27},(_,j)=>{
+      const a=start+(end-start)*j/26;
+      return new V(Math.sin(a)*r,y,-Math.cos(a)*r);
+    }),t);
+  }
+  const shade=document.createElement('canvas');
+  shade.width=shade.height=128;
+  const brush=shade.getContext('2d'),grad=brush.createRadialGradient(64,64,0,64,64,64);
+  for(const [x,a] of [[0,1],[.32,.56],[.68,.16],[1,0]])grad.addColorStop(x,'rgba(255,255,255,'+a+')');
+  brush.fillStyle=grad;brush.fillRect(0,0,128,128);
+  const fade=new T.CanvasTexture(shade);
+  function shadow(g,x,y,z,w,d){
+    const o=put(g,new T.PlaneGeometry(w,d),new T.MeshBasicMaterial({map:fade,color:0x160b05,transparent:true,opacity:.83,depthWrite:false}),x,y,z);
+    o.rotation.x=-tau/4;
+  }
+  const rail=wood.clone();rail.color.set(0xba8667);
+  const panels=[0x1e6365,0x1c6064,0x1c5f60,0x205d60].map(color=>{
+    const m=wood.clone();m.map=wood.map.clone();m.map.rotation=tau/4;
+    m.map.repeat.set(.19,.83);m.map.needsUpdate=true;
+    m.bumpMap=null;m.color.set(color).multiply(new T.Color(1.33,3.8,13));
+    m.roughness=.9;shimmer(m);return m;
+  });
+  put(room,new T.CylinderGeometry(16.2,16.2,16,96,1,true),dark,0,2,0);
   dark.side=T.DoubleSide;
   for(let i=0;i<96;i++){
     const s=group(room);s.rotation.y=i*tau/96;
-    box(s,panels[i%4],0,3,-16,1.04,17,.24);
-    if(i%12===6)box(s,wood,0,3,-15.73,.42,17,.43);
+    box(s,panels[(i*7+Math.floor(i/3))%4],0,1,-16,1.04,13,.24,.038);
+    if(i%12===0){
+      const rib=group(s);rib.rotation.y=.153;
+      box(rib,rail,0,-.54,-15.73,.39,9.21,.45);
+      tube(rib,rail,[new V(0,3.85,-15.73),new V(0,4.81,-15.56),new V(0,5.51,-14.53),new V(0,5.76,-13.1)],.228);
+      for(const y of [3.51,3.63])box(rib,brass,0,y,-15.71,.42,.056,.48);
+    }
   }
-  for(const y of [-1.4,6.1,10.6])ring(room,wood,y,15.68,.22).rotation.x=tau/4;
-  const y=-5;put(room,new T.CylinderGeometry(16.4,16.4,.3,96),wood,0,y,0);
+  for(const y of [-1.46,5.19])ring(room,rail,y,15.68,.19).rotation.x=tau/4;
+  for(const y of [-1.24,4.96])ring(room,brass,y,15.68,.038).rotation.x=tau/4;
+  put(room,new T.CylinderGeometry(16.4,16.4,.3,96),rail,0,-5,0);
+  const overhead=put(room,new T.CircleGeometry(16.2,96),wood,0,5.94,0);
+  overhead.rotation.x=tau/4;
+  for(let i=0;i<2;i++){
+    const bay=group(room);bay.rotation.y=i*Math.PI+.392;
+    box(bay,wood,0,-1.62,-14.38,8.52,.38,1.76,.11);
+    box(bay,rail,0,-3.39,-14.61,8.44,3.34,1.24,.1);
+    for(let k=-2;k<=2;k++){
+      box(bay,wood,k*1.65,-3.2,-13.96,1.54,2.4,.12,.04);
+      oval(bay,brass,k*1.65,-2.46,-13.82,.095,.095,.074);
+    }
+    const hook=group(bay,-4.58,2.49,-14.72);
+    oval(hook,brass,0,0,0,.24,.24,.2);
+    const rope=mat(0xc58a4d);
+    for(let j=0;j<4;j++){
+      const pts=Array.from({length:48},(_,k)=>{
+        const a=tau*k/48;
+        return new V((.36+.07*j)*Math.sin(a),1.35*(Math.cos(a)-1)-.055*j,.17+.048*Math.sin(3*a+j));
+      });
+      tube(hook,rope,pts,.071,true);
+    }
+    for(let j=0;j<7;j++)box(hook,rope,0,-.34-j*.078,.18,.73,.081,.324,.04);
+  }
   // A circular underwater vista with a separate moving layer for the shoal.
   const c=document.createElement('canvas');c.width=c.height=768;
   const ctx=c.getContext('2d');
@@ -78,7 +152,7 @@ export function cabin(scene, wood) {
   const moving=[];
   for(const angle of [.398, .398+Math.PI]){
     const axis=group(room);axis.rotation.y=angle;
-    const port=group(axis,0,1.93,-15.33);
+    const port=group(axis,0,1.97,-15.35);
     put(port,new T.CircleGeometry(2.94,96),seaMat,0,0,0);
     for(const [r,t,m] of [[3.06,.28,brass],[2.8,.07,dark],[3.32,.052,trim]])ring(port,m,0,r,t);
     for(let i=0;i<16;i++)oval(port,brass,3.06*Math.cos(i*tau/16),3.06*Math.sin(i*tau/16),.276,.091,.091,.076);
@@ -100,41 +174,164 @@ export function cabin(scene, wood) {
       moving.push(t=>b.position.set(1.7*Math.sin(i*12)+.07*Math.sin(t*2+i),(i*.691+t*.38)%4-2,.14));
     }
   }
-  for(let i=0;i<4;i++){
-    const axis=group(room);axis.rotation.y=-.63+i*tau/4;
-    const lamp=group(axis,0,3.06,-15.26);
-    box(lamp,brass,0,0,-.39,.47,1.61,.47);
-    oval(lamp,new T.MeshBasicMaterial({color:0xffefb4}),0,0,0,.31,.66,.31);
-    for(const y of [-.64,0,.64])ring(lamp,brass,y,.396,.044).rotation.x=tau/4;
-    for(const x of [-.29,.29])box(lamp,brass,x,0,.254,.056,1.31,.056);
-    oval(lamp,brass,0,.67,0,.51,.21,.51);
-    oval(lamp,brass,0,-.67,0,.45,.136,.45);
-    const light=new T.PointLight(0xffa245,39,9);lamp.add(light);light.position.z=1.13;
-    const bench=group(axis,0,0,-12.97);
-    box(bench,wood,0,-3.52,0,8.94,2.1,3.94,.18);
-    box(bench,seat,0,-2.14,0,8.9,.8,3.98,.37);
-    box(bench,trim,0,-.73,-1.95,9,3.98,.64,.31);
-    for(let j=-5;j<=5;j++)box(bench,seat,j*.79,-.67,-1.56,.851,3.72,.92,.4);
-    const pillow=box(bench,amber,-1.86,-.55,-.58,2.49,2.38,.95,.46);
-    pillow.rotation.set(-.31,.21,-.19);
-    const pot=group(axis,-5.27,-1.18,-13.11);
-    box(pot,wood,0,-2,0,2.47,4,2.47,.1);
-    put(pot,new T.CylinderGeometry(.96,.62,1.56,36),mat(0xb34e29),0,.78,0);
-    ring(pot,trim,1.48,.926,.084).rotation.x=tau/4;
-    for(let j=0;j<12;j++){
-      const leaf=group(pot,0,1.42,0);leaf.rotation.y=j*2.4;
-      const len=2.1+(j%5)*.49;
-      leaf.rotation.x=.32+(j%4)*.25;
-      const green=mat([0x428e2f,0x206440,0x54a436][j%3]);
-      oval(leaf,green,0,len*.66,0,.55,len*.43,.117);
-      oval(leaf,mat(0x82ad42),0,len*.48,.091,.032,len*.48,.031);
+  const fabric=(color)=>{
+    const cloth=mat(color,0,.94);
+    const weave=new Uint8Array(128*128*4);
+    for(let i=0;i<128*128;i++){
+      const n=202+Math.random()*40+12*((i+(i>>7))%2);
+      weave.set([n,n,n,255],i*4);
+    }
+    const map=new T.DataTexture(weave,128,128);
+    map.wrapS=map.wrapT=T.RepeatWrapping;map.repeat.set(3,3);
+    map.generateMipmaps=true;map.minFilter=T.LinearMipMapLinearFilter;map.needsUpdate=true;
+    cloth.map=map;return cloth;
+  };
+  const denim=fabric(0x10495a),piping=mat(0x568998),mustard=fabric(0xffad21);
+  const canopy=[0x388523,0x236222,0x65a225,0x196332].map(c=>{
+    const m=mat(c);m.side=T.DoubleSide;return m;
+  });
+  const vein=mat(0x86b949),terra=mat(0xb24e27),rim=mat(0xe49555);
+  function plant(axis){
+    const pot=group(axis,0,-.922,-13.49);
+    put(pot,new T.CylinderGeometry(1.48,1.52,4.24,48),rail,0,-2.19,0);
+    put(pot,new T.CylinderGeometry(1.61,1.6,.18,48),wood,0,-.09,0);
+    shadow(pot,0,.01,0,3.21,3.21);
+    turned(pot,terra,[[0,0],[.59,0],[.75,.12],[.92,.59],[.94,1.02],[1.01,1.08],[1.01,1.24],[.94,1.32],[.81,1.3],[.77,1],[0,.94]]);
+    for(const y of [.22,.88,1.18])ring(pot,rim,y,y<.5?.802:y<1?.94:1.014,.026).rotation.x=tau/4;
+    tube(pot,rim,Array.from({length:96},(_,k)=>{
+      const a=k*tau/96;return new V(.94*Math.sin(a),.738+.068*Math.sin(12*a),.94*Math.cos(a));
+    }),.024,true);
+    put(pot,new T.CylinderGeometry(.838,.82,.1,36),trim,0,1.17,0);
+    for(let j=0;j<15;j++){
+      const leaf=group(pot,0,1.19,0);leaf.rotation.y=j*2.4+.83;
+      if(j>=13)leaf.rotation.y=j===13?.39:-.53;
+      const h=1.18+(j%5)*.55,z=.34+(4-j%5)*.24,len=1.58+.22*(j%3);
+      tube(leaf,canopy[0],[new V(0,0,0),new V(.075,h*.64,z*.36),new V(0,h,z)],.04);
+      const point=(u,v)=>{
+        const w=Math.pow(Math.sin(Math.PI*u),.58)*.892*(1.31-.7*u);
+        return new V(v*w,h+u*(2.44-z)-(j>=13?3.13:2.01)*u*u-.24*v*v*w,z+len*u*.74+.14*v*v);
+      };
+      const verts=[],indices=[],N=36;
+      for(let k=0;k<=N;k++)for(let l=-6;l<=6;l++){
+        const u=k/N,v=l/6;
+        const split=u>.19&&u<.79?Math.pow(.5+.5*Math.cos(u*37+Math.sign(v)),8):0;
+        verts.push(...point(u-.04*Math.abs(v)*Math.sin(u*Math.PI),v*(1-.64*split*Math.abs(v))).toArray());
+        if(k<N&&l<6){const a=k*13+l+6;indices.push(a,a+13,a+1,a+1,a+13,a+14)}
+      }
+      const geo=new T.BufferGeometry();
+      geo.setAttribute('position',new T.Float32BufferAttribute(verts,3));geo.setIndex(indices);geo.computeVertexNormals();
+      geo.setAttribute('uv',new T.BufferAttribute(new Float32Array(2*verts.length/3),2));
+      put(leaf,geo,canopy[j%4],0,0,0);
+      tube(leaf,vein,Array.from({length:14},(_,k)=>point(k/14,0)),.016);
+      for(const u of [.22,.39,.56,.73])for(const sign of [-1,1])
+        tube(leaf,vein,[point(u,0),point(u+.05,sign*.31),point(u+.084,sign*.61)],.007);
+    }
+  }
+  function lantern(axis){
+    const lamp=group(axis,0,3.02,-14.96);
+    const bronze=mat(0xb66422,.68,.34);
+    oval(lamp,bronze,0,.46,-.84,.49,.79,.146);
+    tube(lamp,brass,[new V(0,.69,-.85),new V(0,1.39,-.61),new V(0,1.32,-.06),new V(0,.97,0)],.084);
+    turned(lamp,bronze,[[.01,.71],[.62,.71],[.64,.77],[.54,.84],[.41,.94],[.17,1.01],[.14,1.14],[0,1.14]]);
+    const bulb=new T.MeshBasicMaterial({color:0xffe6a1});
+    oval(lamp,bulb,0,0,0,.385,.817,.385);
+    for(const y of [-.61,0,.63])ring(lamp,brass,y,.483,.038).rotation.x=tau/4;
+    for(let k=0;k<6;k++){
+      const bar=group(lamp);bar.rotation.y=tau*(k+.5)/6;
+      tube(bar,bronze,[new V(0,.77,.48),new V(0,-.52,.48),new V(0,-.83,.34),new V(0,-.91,0)],.033);
+    }
+    const halo=new T.Sprite(new T.SpriteMaterial({map:fade,transparent:true,opacity:.56,depthWrite:false,blending:T.AdditiveBlending,color:0xff931e}));
+    halo.position.z=.61;halo.scale.set(3.12,3.48,1);lamp.add(halo);
+    const light=new T.PointLight(0xff9827,45,9);lamp.add(light);light.position.z=.49;
+  }
+  // Wrap the base, seat and wood surround on concentric radii.
+  function curved(g,m,r,y,h,d,angle,round){
+    const geo=new T.BoxGeometry(2*angle*r,h,d,64,12,12);
+    const pos=geo.attributes.position;
+    for(let k=0;k<pos.count;k++){
+      const point=new V().fromBufferAttribute(pos,k);
+      const inner=new V(angle*r-round,h/2-round,d/2-round);
+      const core=point.clone().clamp(inner.clone().negate(),inner);
+      point.sub(core).setLength(round).add(core);
+      const a=point.x/r,rad=r-point.z;
+      pos.setXYZ(k,Math.sin(a)*rad,point.y,-Math.cos(a)*rad);
+    }
+    geo.computeVertexNormals();put(g,geo,m,0,y,0);
+  }
+  function cushion(axis,color){
+    const pillow=group(axis,0,-.735,-12.84);
+    pillow.rotation.set(-.33,.126,-.13);
+    const geo=new T.SphereGeometry(1,56,36);
+    const pos=geo.attributes.position;
+    const power=(v,p)=>Math.sign(v)*Math.pow(Math.abs(v),p);
+    function stuff(a,b,c){
+      const x=power(a,.36),y=power(b,.36);
+      const wrinkle=.025*Math.sin(x*25+y*8)*Math.pow(Math.abs(y),7);
+      return new V(x*(1.105+.14*y*y),y*(1.076+.15*x*x),power(c,.72)*(.643+wrinkle));
+    }
+    for(let i=0;i<pos.count;i++){
+      const v=stuff(pos.getX(i),pos.getY(i),pos.getZ(i));
+      pos.setXYZ(i,v.x,v.y,v.z);
+    }
+    geo.computeVertexNormals();put(pillow,geo,color,0,0,0);
+    const welt=Array.from({length:96},(_,k)=>{
+      const a=k*tau/96;return stuff(Math.sin(a),Math.cos(a),0);
+    });
+    tube(pillow,color===mustard?rim:piping,welt,.026,true);
+    shadow(axis,0,-1.708,-12.67,3.51,2.18);
+  }
+  for(let i=0;i<2;i++){
+    const side=group(room);side.rotation.y=i*Math.PI;
+    const bench=group(side);bench.rotation.y=-.83;
+    curved(bench,rail,13.43,-3.54,2.72,4.52,.562,.15);
+    curved(bench,wood,14.61,-.58,4.49,1.94,.56,.45);
+    curved(bench,seat,13.9,-.61,4.18,1.11,.546,.46);
+    curved(bench,denim,12.76,-2.14,.91,3.61,.552,.37);
+    for(let k=-10;k<=10;k++){
+      const channel=group(bench);channel.rotation.y=k*.051;
+      box(channel,denim,0,-.48,-13.63,.756,3.87,1.038,.37);
+    }
+    arc(bench,piping,-2.07,10.945,-.53,.53,.037);
+    arc(bench,brass,-2.84,11.148,-.553,.553,.036);
+    arc(bench,wood,1.491,13.92,-.532,.532,.136);
+    for(const sign of [-1,1]){
+      const arm=group(bench);arm.rotation.y=sign*.552;
+      box(arm,rail,0,-1.79,-12.64,.48,1.97,3.6,.21);
+      box(arm,denim,0,-.83,-12.64,.56,.41,3.7,.2);
+      const pad=group(bench);pad.rotation.y=sign*.315;
+      cushion(pad,sign>0?mustard:fabric(0x149e99));
+    }
+    const lamp=group(side);lamp.rotation.y=-.529;lantern(lamp);
+    const lamp2=group(side);lamp2.rotation.y=-1.145;lantern(lamp2);
+    const plantAxis=group(side);plantAxis.rotation.y=-.104;plant(plantAxis);
+  }
+  // The short wall between the booths holds a ship's wheel on a hardwood plaque.
+  for(const angle of [1.315,1.315+Math.PI]){
+    const axis=group(room);axis.rotation.y=angle;
+    const wheel=group(axis,0,1.96,-15.34);
+    oval(wheel,rail,0,0,-.394,.81,.81,.24);
+    for(const [r,t,m] of [[1.29,.138,wood],[1.154,.032,brass],[.38,.074,brass]])
+      ring(wheel,m,0,r,t);
+    for(let k=0;k<8;k++){
+      const spoke=group(wheel);spoke.rotation.z=tau*k/8;
+      turned(spoke,wood,[[.13,0],[.096,.53],[.063,.78],[.103,1.07],[.095,1.42],[.133,1.62],[.115,1.8],[.01,1.84]]);
+      for(const h of [1.04,1.45])ring(spoke,brass,h,.104,.032).rotation.x=tau/4;
+    }
+    oval(wheel,wood,0,0,0,.39,.39,.19);
+    oval(wheel,brass,0,0,.165,.252,.252,.09);
+    const locker=group(axis,0,-2.98,-14.13);
+    box(locker,rail,0,0,0,6.52,3.98,2.4,.136);
+    box(locker,wood,0,2.01,0,6.68,.22,2.61,.083);
+    for(let j=-1;j<=1;j++){
+      box(locker,wood,j*2.08,0,1.2,2,3.44,.14,.065);
+      oval(locker,brass,j*2.08,1.13,1.34,.14,.14,.083);
     }
   }
   // Batch immobile furnishings by material, keeping only fish and bubbles dynamic.
   room.updateMatrixWorld(true);
   const batches=new Map();
   room.traverse(o=>{
-    if(!o.isMesh||o.material.transparent)return;
+    if(!o.isMesh||o.material.transparent||o.material===wood&&o.geometry.type==="CircleGeometry")return;
     if(o.parent.userData.dynamic)return;
     if(!batches.has(o.material))batches.set(o.material,[]);
     batches.get(o.material).push(o);

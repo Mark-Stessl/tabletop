@@ -1,3 +1,4 @@
+import { timber } from './timber.js';
 import { cabin } from './cabin.js';
 import * as T from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
@@ -202,17 +203,16 @@ for(let j=-6;j<=6;j++){
 }
 
 // Walnut table with a stitched felt insert.
-function surface(wood){
+function felt(){
   const c=document.createElement('canvas');
   c.width=c.height=1024;
   const ctx=c.getContext('2d'), pixels=ctx.createImageData(1024,1024);
   for(let y=0;y<1024;y++)for(let x=0;x<1024;x++){
-    const u=y+4*Math.sin(x*.014+y*.032)+2*Math.cos(x*.023+y*.05);
-    const v=wood?Math.sin(u*.32)*7+Math.sin(u*.8)*4+Math.sin(u*.061)*9+Math.random()*9:Math.random()*18-9;
+    const v=Math.random()*18-9;
     const i=4*(y*1024+x);
-    pixels.data[i]=(wood?126:15)+v;
-    pixels.data[i+1]=(wood?70:98)+v;
-    pixels.data[i+2]=(wood?38:124)+v;
+    pixels.data[i]=15+v;
+    pixels.data[i+1]=98+v;
+    pixels.data[i+2]=124+v;
     pixels.data[i+3]=255;
   }
   ctx.putImageData(pixels,0,0);
@@ -220,11 +220,18 @@ function surface(wood){
   texture.colorSpace=T.SRGBColorSpace;
   texture.wrapS=texture.wrapT=T.RepeatWrapping;
   texture.repeat.set(3,3);
-  return new T.MeshStandardMaterial({map:texture,roughness:wood ? .54 : .95});
+  return new T.MeshStandardMaterial({map:texture,roughness:.95});
 }
-const walnut=surface(true), swim=cabin(scene,walnut);
+const walnut=timber(), swim=cabin(scene,walnut);
 mesh(scene,new T.CylinderGeometry(7.5,7.5,.45,128),walnut,0,-.254,0);
-mesh(scene,new T.CylinderGeometry(4.16,4.16,.035,128),surface(false),0,-.018,0);
+for(const r of [7.03,7.11]){
+  mesh(scene,new T.TorusGeometry(r,.014,6,192),plastic(0xe4ac61,.37,.59),0,-.027,0).rotation.x=pi/2;
+}
+for(const y of [-.161,-.342]){
+  mesh(scene,new T.TorusGeometry(7.49,.025,8,144),plastic(0xc58b45,.4,.59),0,y,0).rotation.x=pi/2;
+}
+mesh(scene,new T.TorusGeometry(7.428,.094,12,144),walnut,0,-.116,0).rotation.x=pi/2;
+mesh(scene,new T.CylinderGeometry(4.16,4.16,.035,128),felt(),0,-.018,0);
 for(const r of [3.98,4.055])
   mesh(scene,new T.TorusGeometry(r,.008,6,192),plastic(0xc69b58,.56,.25),0,.002,0).rotation.x=pi/2;
 const shadowCanvas=document.createElement('canvas');
@@ -265,11 +272,11 @@ function home(top=false){
   view.setAttribute('aria-label',label);
   view.setAttribute('aria-pressed',String(top));
   view.title=label+' (T)';
-  controls.target.set(0,top ? .7 : 1.68,top ? 0 : .18);
-  const dist=(top ? 14.6 : 13.9)*Math.max(innerHeight<550?1.29:innerHeight<850?1.09:1,.88/camera.aspect);
+  controls.target.set(0,top ? .7 : 1.54,top ? 0 : .18);
+  const dist=(top ? 14.6 : 14.4)*Math.max(innerHeight<550?1.29:innerHeight<850?1.09:1,.88/camera.aspect);
   camera.fov=2*Math.atan(Math.tan(37*pi/360)*Math.max(1,dist/controls.maxDistance))*180/pi;
   camera.updateProjectionMatrix();
-  camera.position.set(...(top?[0,1,.001]:[.694,.422,1])).normalize().multiplyScalar(dist).add(controls.target);
+  camera.position.set(...(top?[0,1,.001]:[.694,.365,1])).normalize().multiplyScalar(dist).add(controls.target);
   controls.update();
 }
 function resize(){
