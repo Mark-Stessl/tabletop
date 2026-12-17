@@ -95,7 +95,7 @@ export function lionHead({toy,jaw,plastic,mould,mesh,oval,wheel,egg,blend,footpr
   for(const s of [-1,1])for(const rear of [false,true]){
     const foot=new T.Group();toy.add(foot);
     // Keep the shoulder behind the moving mane and the white pivot cap.
-    foot.position.set(s*(rear ? 1.736 : 2.013),0,rear ? -3.112 : -2.043);
+    foot.position.set(s*(rear ? 1.736 : 2.132),0,rear ? -3.112 : -2.043);
     foot.rotation.y=s*(rear ? .954 : .678);
     oval(foot,base,-s*.183,.365,-.126,.471,.353,.408);
     oval(foot,sun,0,.251,.063,.454,.241,.453);
