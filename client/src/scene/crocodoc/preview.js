@@ -1,13 +1,15 @@
+import { cabin } from './cabin.js';
 import * as T from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { MarchingCubes } from 'three/examples/jsm/objects/MarchingCubes.js';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 
-const scene = new T.Scene(), camera = new T.PerspectiveCamera(33, 1, .05, 80);
+const scene = new T.Scene(), camera = new T.PerspectiveCamera(37, 1, .05, 80);
 const renderer = new T.WebGLRenderer({ antialias: true });
 document.body.prepend(renderer.domElement);
 renderer.shadowMap.enabled = true;
+renderer.shadowMap.autoUpdate=false;
 renderer.shadowMap.type = T.PCFSoftShadowMap;
 scene.background = new T.Color(0x063251);
 const pm = new T.PMREMGenerator(renderer), studio = new RoomEnvironment();
@@ -220,7 +222,8 @@ function surface(wood){
   texture.repeat.set(3,3);
   return new T.MeshStandardMaterial({map:texture,roughness:wood ? .54 : .95});
 }
-mesh(scene,new T.CylinderGeometry(11,11,.45,128),surface(true),0,-.254,0);
+const walnut=surface(true), swim=cabin(scene,walnut);
+mesh(scene,new T.CylinderGeometry(7.5,7.5,.45,128),walnut,0,-.254,0);
 mesh(scene,new T.CylinderGeometry(4.16,4.16,.035,128),surface(false),0,-.018,0);
 for(const r of [3.98,4.055])
   mesh(scene,new T.TorusGeometry(r,.008,6,192),plastic(0xc69b58,.56,.25),0,.002,0).rotation.x=pi/2;
@@ -251,7 +254,7 @@ const controls=new OrbitControls(camera,renderer.domElement);
 controls.enablePan=false;
 controls.maxPolarAngle=pi*.482;
 controls.minDistance=5;
-controls.maxDistance=52;
+controls.maxDistance=14.85;
 const params=new URLSearchParams(location.search);
 if(params.has('clean'))document.body.classList.add('clean');
 let overhead=false, dirty=true;
@@ -262,9 +265,11 @@ function home(top=false){
   view.setAttribute('aria-label',label);
   view.setAttribute('aria-pressed',String(top));
   view.title=label+' (T)';
-  controls.target.set(0,top ? .7 : 1.39,top ? 0 : .18);
-  const dist=(top ? 16.4 : 12.62)*Math.max(innerHeight<550?1.29:innerHeight<850?1.09:1,.88/camera.aspect);
-  camera.position.set(...(top?[0,1,.001]:[.694,.627,1])).normalize().multiplyScalar(dist).add(controls.target);
+  controls.target.set(0,top ? .7 : 1.68,top ? 0 : .18);
+  const dist=(top ? 14.6 : 13.9)*Math.max(innerHeight<550?1.29:innerHeight<850?1.09:1,.88/camera.aspect);
+  camera.fov=2*Math.atan(Math.tan(37*pi/360)*Math.max(1,dist/controls.maxDistance))*180/pi;
+  camera.updateProjectionMatrix();
+  camera.position.set(...(top?[0,1,.001]:[.694,.422,1])).normalize().multiplyScalar(dist).add(controls.target);
   controls.update();
 }
 function resize(){
@@ -297,7 +302,29 @@ function status(){
   if(!matchMedia('(prefers-reduced-motion: reduce)').matches)
     banner.animate([{scale:'.96 1.03'},{scale:'1.03 .97'},{scale:'1'}],{duration:270});
 }
+const hand=new T.Group();
+scene.add(hand);
+const glove=plastic(0xffcc54,.42), cuff=plastic(0x1085aa);
+const index=mesh(hand,new T.CapsuleGeometry(.145,1.39,10,24),glove,0,.108,.72);
+index.rotation.x=pi/2-.133;
+oval(hand,glove,.24,.31,1.99,.64,.321,.789);
+for(let i=0;i<3;i++)
+  oval(hand,glove,.29+.235*i,.235,1.49+.122*i,.162,.245,.391);
+oval(hand,glove,-.294,.245,1.81,.194,.198,.427).rotation.y=-.43;
+mesh(hand,new RoundedBoxGeometry(1.11,.726,.518,5,.205),cuff,.237,.352,2.669);
+mesh(hand,new RoundedBoxGeometry(.953,.622,9,5,.24),plastic(0x085570),.237,.351,7.29);
+function pointAt(t,press=0,retract=0){
+  hand.visible=!!t;
+  if(!t)return;
+  t.getWorldPosition(hand.position);
+  hand.position.y+=.411+.085*(1-press)+.38*retract;
+  hand.rotation.y=t.rotation.y*.87;
+  hand.translateZ(3.2*retract-.165*press);
+  hand.scale.setScalar(1-T.MathUtils.smoothstep(retract,.53,1));
+}
+
 function reset(){
+  hand.visible=false;
   trap=teeth[Math.floor(Math.random()*teeth.length)];
   lost=false;
   clicked=null;
@@ -321,7 +348,7 @@ if(params.get('pose')==='back'){
 document.querySelector('#view').onclick=()=>home(!overhead);
 document.querySelector('#home').onclick=()=>home(false);
 document.querySelector('#again').onclick=reset;
-controls.addEventListener('change',()=>dirty=true);
+controls.addEventListener('change',()=>{if(hover||hand.visible&&!clicked)highlight(null);dirty=true});
 function pick(e){
   if(lost||clicked)return null;
   mouse.set(e.clientX/innerWidth*2-1,1-e.clientY/innerHeight*2);
@@ -334,36 +361,63 @@ const focus=plastic(0xffed91);
 function highlight(t){
   if(hover)hover.material=white;
   hover=t;
+  if(!clicked)pointAt(t);
   if(t)t.material=focus;
-  canvas.style.cursor=t?'pointer':'grab';
+  canvas.style.cursor=t?'none':'grab';
   dirty=true;
 }
-canvas.onpointermove=e=>{if(!e.buttons)highlight(pick(e))};
-canvas.onpointerleave=()=>highlight(null);
+const mouthPlane=new T.Plane(new T.Vector3(0,1,0),-.97);
+const aim=new T.Vector3();
+canvas.onpointermove=e=>{
+  if(e.buttons||clicked||lost||e.pointerType==='touch')return;
+  const tooth=pick(e);
+  highlight(tooth);
+  if(tooth||!ray.ray.intersectPlane(mouthPlane,aim))return;
+  if(aim.z<1.03||aim.z>3.32||Math.abs(aim.x)>1.65||Math.hypot(aim.x,Math.max(0,aim.z-1.72))>1.72)return;
+  hand.visible=true;
+  hand.position.copy(aim);
+  hand.position.y=1.22;
+  hand.rotation.y=T.MathUtils.clamp(Math.atan2(aim.x,aim.z-1.15),-1.36,1.36);
+  hand.scale.setScalar(1);
+  canvas.style.cursor='none';
+};
+canvas.onpointerleave=()=>{if(!clicked)highlight(null)};
 canvas.onpointerup=e=>{
   if(e.button!==0||!down||Math.hypot(e.clientX-down[0],e.clientY-down[1])>5)return;
   const tooth=pick(e);
   highlight(null);
   if(!tooth)return;
   tooth.userData.used=true;
+  pointAt(tooth);
+  canvas.style.cursor='none';
   clicked={tooth,time:performance.now(),angle:hinge.rotation.x};
 };
+const calm=matchMedia('(prefers-reduced-motion: reduce)');
+let lastSwim=-100;
 function frame(now){
+  const updateShadow=dirty||!!clicked;
+  if(!calm.matches&&now-lastSwim>=48){swim(now*.001);lastSwim=now;dirty=true}
   if(clicked){
     const {tooth,time}=clicked, dt=Math.max(0,now-time);
-    tooth.position.y=.721-.193*T.MathUtils.smoothstep(dt,0,148);
+    const press=T.MathUtils.smoothstep(dt,40,205);
+    tooth.position.y=.721-.193*press;
+    const bite=tooth===trap;
+    const retract=T.MathUtils.smoothstep(dt,bite?710:225,bite?940:400);
+    pointAt(tooth,press,retract);
+    if(retract>=1){hand.visible=false;canvas.style.cursor='grab'}
     if(tooth===trap){
-      const f=T.MathUtils.clamp((dt-155)/176,0,1);
-      hinge.rotation.x=clicked.angle*(1-f*f);
-      if(dt>331)hinge.rotation.x=-.034*Math.sin(pi*T.MathUtils.clamp((dt-331)/101,0,1));
-      if(dt>=431){
+      const f=T.MathUtils.clamp((dt-227)/172,0,1);
+      const stop=-.048-.056*(1-tooth.position.z/2.06);
+      hinge.rotation.x=T.MathUtils.lerp(clicked.angle,stop,f*f);
+      if(dt>399)hinge.rotation.x=stop*(1-retract)-.025*Math.sin(pi*T.MathUtils.clamp((dt-399)/127,0,1));
+      if(dt>=940){
         lost=true;
         status();
         clicked=null;
         player.textContent='Zugeschnappt!';
         hint.textContent='Spieler '+turn+' hat verloren';
       }
-    }else if(dt>=180){
+    }else if(dt>=400){
       turn=3-turn;
       status();
       player.textContent='Spieler '+turn;
@@ -371,8 +425,52 @@ function frame(now){
     }
     dirty=true;
   }
-  if(!lost&&!clicked&&dirty)hinge.rotation.x=openAngle();
-  if(dirty){renderer.render(scene,camera);dirty=false}
+  if(!lost&&!clicked&&updateShadow)hinge.rotation.x=openAngle();
+  if(dirty){
+    const r=Math.hypot(camera.position.x,camera.position.z);
+    const limit=10.12+4.9*T.MathUtils.smoothstep(camera.position.y,4.27,6.1);
+    if(r>limit){camera.position.x*=limit/r;camera.position.z*=limit/r;camera.lookAt(controls.target)}
+    renderer.shadowMap.needsUpdate=updateShadow;renderer.render(scene,camera);dirty=false}
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
+
+// Optional, locally generated underwater ambience. Start only on user request.
+const soundButton=document.querySelector('#sea');
+let audio, enabled=false;
+function startCabinAudio(){
+  const ctx=new AudioContext();
+  const buffer=ctx.createBuffer(1,ctx.sampleRate*5,ctx.sampleRate);
+  const samples=buffer.getChannelData(0);
+  for(let i=0;i<samples.length;i++)samples[i]=Math.random()*2-1;
+  const water=ctx.createBufferSource(), low=ctx.createBiquadFilter(), volume=ctx.createGain();
+  water.buffer=buffer;water.loop=true;
+  low.frequency.value=245;volume.gain.value=.14;
+  water.connect(low).connect(volume).connect(ctx.destination);water.start();
+  let nextCreak=ctx.currentTime+9;
+  setInterval(()=>{
+    if(ctx.state!=='running')return;
+    const t=ctx.currentTime, creak=t>nextCreak;
+    if(creak)nextCreak=t+12+Math.random()*10;
+    const osc=ctx.createOscillator(), gain=ctx.createGain();
+    const pitch=creak?98:310+Math.random()*380;
+    osc.type=creak?'triangle':'sine';
+    osc.frequency.setValueAtTime(pitch,t);
+    osc.frequency.exponentialRampToValueAtTime(pitch*(creak?1.32:1.75),t+(creak?.39:.085));
+    gain.gain.setValueAtTime(0,t);
+    gain.gain.linearRampToValueAtTime(creak?.015:.009,t+(creak?.17:.009));
+    gain.gain.exponentialRampToValueAtTime(.00001,t+(creak?.68:.16));
+    osc.connect(gain).connect(ctx.destination);osc.start(t);osc.stop(t+.7);
+  },2350);
+  return ctx;
+}
+soundButton.onclick=()=>{
+  audio??=startCabinAudio();
+  enabled=!enabled;
+  if(enabled)audio.resume();else audio.suspend();
+  soundButton.setAttribute('aria-pressed',String(enabled));
+  document.querySelector('#waves').setAttribute('d',enabled?'M16 8q4 4 0 8M19 5q7 7 0 14':'m16 9 6 6m0-6-6 6');
+};
+document.addEventListener('visibilitychange',()=>{
+  if(enabled){if(document.hidden)audio.suspend();else audio.resume()}
+});

@@ -65,11 +65,12 @@ ol{padding-left:22px;line-height:1.5}li{margin:12px 0}li::marker{font-weight:bol
 <div><b id="player">Spieler 1</b><span id="hint">Drücke einen Zahn</span></div>
 <svg class="wave" viewBox="0 0 300 24" preserveAspectRatio="none" aria-hidden="true"><path fill="#0b83ba" d="M0 4Q40 25 86 10T188 8T300 3V24H0Z"/><path fill="#24c4e6" d="M0 17Q30 5 85 17T182 15T300 14V24H0Z"/></svg>
 </header>
-<nav class="panel" aria-label="Kamera">
+<nav class="panel" aria-label="Kamera und Ton">
+<button id="sea" aria-label="Kabinenklang" title="Kabinenklang" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3Z"/><path id="waves" d="m16 9 6 6m0-6-6 6"/></svg></button>
 <button id="view" aria-label="Draufsicht" title="Draufsicht (T)" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M2 12 12 6 22 12 12 18Z M3 16l9 5 9-5M12 2v3"/></svg><span class="label">Draufsicht</span></button>
 <div class="divider"></div><button id="home" aria-label="Kamera zurücksetzen" title="Kamera zurücksetzen"><svg viewBox="0 0 24 24"><path d="M4 10a8 8 0 1 1 1 7M4 4v6h6"/><circle cx="12" cy="12" r="3"/></svg></button>
 </nav>
 <footer class="panel"><span id="count"><svg class="tooth" viewBox="0 0 24 24"><path d="M12 5C3 0 1 8 5 14Q9 27 11 16Q12 13 13 16Q16 27 19 14C23 8 21 0 12 5Z"/></svg><span id="remaining">13 Zähne übrig</span></span><button id="again">Neue Runde</button></footer>
-<dialog id="book"><h2>So spielt ihr</h2><ol><li>Ihr spielt zu zweit am selben Gerät. Drückt abwechselnd einen weißen Zahn im Unterkiefer.</li><li>Bleibt das Maul offen, ist die andere Person dran. Gedrückte Zähne bleiben unten.</li><li>Schnappt das Krokodil zu, verliert die Person, die den Zahn gedrückt hat. Jede Runde hat einen zufälligen Auslöser.</li></ol><form method="dialog"><button class="primary">Zurück zum Spiel</button></form></dialog>
+<dialog id="book"><h2>So spielt ihr</h2><ol><li>Ihr spielt zu zweit am selben Gerät. Im Maul folgt der Handschuh der Maus. Klickt oder tippt auf einen Zahn, um ihn zu drücken. Zieht zum Drehen der Kamera. Wählt abwechselnd einen weißen Zahn im Unterkiefer.</li><li>Bleibt das Maul offen, ist die andere Person dran. Gedrückte Zähne bleiben unten.</li><li>Schnappt das Krokodil zu, verliert die Person, die den Zahn gedrückt hat. Jede Runde hat einen zufälligen Auslöser.</li></ol><form method="dialog"><button class="primary">Zurück zum Spiel</button></form></dialog>
 <script type="module" src="./src/scene/crocodoc/preview.js"></script>
 </body></html>
