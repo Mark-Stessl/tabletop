@@ -101,7 +101,7 @@ export function OrFlat({ players, meIdx, current, dealer, trick, sweep, trumpCar
       })}
 
       {/* the deck with the turned-up trump card on top */}
-      <div ref={deckEl} className="absolute" style={{ left: `${deck.x + 11}%`, top: `${CY - 5}%`, width: CW, height: CH, marginLeft: `calc(${CW} / -2)`, marginTop: `calc(${CH} / -2)` }}>
+      <div ref={deckEl} className="absolute" style={{ left: `${deck.x + 33}%`, top: `${CY + 10}%`, width: CW, height: CH, marginLeft: `calc(${CW} / -2)`, marginTop: `calc(${CH} / -2)` }}>
         {left > 0 &&
           [2, 1, 0].map((k) => (
             <span key={k} className="absolute inset-0" style={{ transform: `translate(${-k * 1.5}px, ${-k * 2}px) rotate(${k * 1.5}deg)` }}>

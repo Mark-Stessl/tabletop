@@ -6,6 +6,15 @@
 
 <p align="center">🟢 <b>Neu</b> &nbsp;&nbsp; 🟡 <b>Überarbeitung</b> &nbsp;&nbsp; 🔴 <b>Fix</b></p>
 
+<p><img src="docs/pages/patch-fresh.svg" width="100%" alt="Frisch serviert"></p>
+
+<details open>
+<summary><b>Donnerstag, 17. Dezember</b> · 1 Änderung</summary>
+
+- 🔴 **Alle** · Handy: Orakel ohne Überlappungen (kompakter Kopf, Stapel am Rand, Ansage ohne Doppelanzeige), Farbblitz mit großem Hinweis bei Zug und 'Keine Karte passt', größere Richtungspfeile, ruhigere Startseite <sub>v1.60.1</sub>
+
+</details>
+
 <p align="center"><img src="docs/pages/patch-v1-60-0.svg" width="100%" alt="Alle: Spielen am Handy"></p>
 
 <details>

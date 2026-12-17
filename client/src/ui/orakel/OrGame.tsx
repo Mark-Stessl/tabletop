@@ -240,7 +240,7 @@ export function OrGame({ or, error, myId, isHost, hostTab, onAction, onAgain, on
       </header>
 
       {/* ---- whose turn: a medallion hanging from the top ---- */}
-      <OrTurnPlaque who={plaqueWho} mine={canAct} soon={false} turnKey={turnKey} />
+      <div className="max-[760px]:hidden"><OrTurnPlaque who={plaqueWho} mine={canAct} soon={false} turnKey={turnKey} /></div>
 
       {/* ---- trump seal: a turning star ring with the trump colour, at the left edge of the table ---- */}
       <AnimatePresence mode="popLayout" initial={false}>
@@ -278,9 +278,9 @@ export function OrGame({ or, error, myId, isHost, hostTab, onAction, onAgain, on
       </AnimatePresence>
 
       {/* ---- score table ---- */}
-      <aside className={`or-score ${BRASS} !p-[18px_14px_14px] min-[761px]:![top:calc(var(--safe-t)_+_28px)] max-[760px]:![top:calc(var(--safe-t)_+_60px)] min-[761px]:![left:calc(var(--safe-l)_+_36px)] min-[761px]:!w-[348px] max-[760px]:!p-[8px]`} aria-label="Punktestand">
+      <aside className={`or-score ${BRASS} !p-[18px_14px_14px] min-[761px]:![top:calc(var(--safe-t)_+_28px)] max-[760px]:![top:calc(var(--safe-t)_+_74px)] min-[761px]:![left:calc(var(--safe-l)_+_36px)] min-[761px]:!w-[348px] max-[760px]:!p-[8px]`} aria-label="Punktestand">
         <CornerStars />
-        <h2 className="or-score__title">Punktestand</h2>
+        <h2 className="or-score__title max-[760px]:hidden">Punktestand</h2>
         {/* round and dealer, each with its own room */}
         <div className="grid [grid-template-columns:auto_minmax(0,_1fr)_auto] items-stretch gap-[10px] m-[14px_0_10px] max-[760px]:m-[0_0_6px]">
           <span className="grid justify-items-center content-center gap-[5px] p-[8px_16px] rounded-[12px] [border:1px_solid_rgba(233,199,123,0.35)] [background:rgba(6,5,22,0.55)] max-[760px]:p-[4px_10px]">
@@ -291,7 +291,7 @@ export function OrGame({ or, error, myId, isHost, hostTab, onAction, onAgain, on
             </b>
           </span>
           {dealerP && (
-            <span className="flex items-center gap-[12px] min-w-[0] p-[8px_12px] rounded-[12px] [border:1px_solid_rgba(233,199,123,0.35)] [background:rgba(6,5,22,0.55)] max-[760px]:p-[4px_10px] max-[760px]:gap-[8px]" title="Der Geber hat gemischt und ausgeteilt und sagt als Letzter an">
+            <span className="flex items-center gap-[12px] min-w-[0] max-[760px]:hidden p-[8px_12px] rounded-[12px] [border:1px_solid_rgba(233,199,123,0.35)] [background:rgba(6,5,22,0.55)] max-[760px]:p-[4px_10px] max-[760px]:gap-[8px]" title="Der Geber hat gemischt und ausgeteilt und sagt als Letzter an">
               <span className="flex-none size-[34px] p-[7px] rounded-[50%] [background:#0c0a24] [color:var(--sc)] [box-shadow:0_0_0_1.5px_var(--sc),_0_0_14px_-4px_var(--sc)] max-[760px]:size-[24px] max-[760px]:p-[4px]" style={{ ['--sc' as string]: SIGN_COLOR[dealerP.sign] }}>
                 <SignIcon sign={dealerP.sign} />
               </span>
@@ -404,7 +404,7 @@ export function OrGame({ or, error, myId, isHost, hostTab, onAction, onAgain, on
       </section>
 
       {/* ---- what I have to do: always at the same height ---- */}
-      {status && <p className={`or-turn__status absolute left-[50%] [translate:-50%_0] [bottom:calc(var(--safe-b)_+_308px)] z-[9] w-max max-w-[calc(100vw_-_24px)] max-[760px]:[bottom:calc(var(--safe-b)_+_222px)] ![border:1px_solid_#e9c77b] ![background:radial-gradient(130%_160%_at_50%_0%,_#2c2364,_#100c29_72%)] m-[0] p-[10px_26px_11px] rounded-[16px] [border:1px_solid_rgba(246,_220,_152,_0.55)] [background:var(--glass)] [backdrop-filter:blur(18px)_saturate(1.3)] [font:700_17px/1.2_var(--font-display)] text-center [transition:border-color_0.25s_ease,_box-shadow_0.25s_ease] [border-color:var(--glass-line)] [box-shadow:var(--glass-shadow),_0_0_0_3px_rgba(233,_199,_123,_0.08)] [-webkit-backdrop-filter:blur(18px)_saturate(1.3)] [color:#f6e7c1] [letter-spacing:0.01em] [text-shadow:0_1px_8px_rgba(0,_0,_0,_0.6)] before:[content:'✦'] before:absolute before:top-[50%] before:[translate:0_-50%] before:[color:#e9c77b] before:text-[9px] before:opacity-[0.8] after:[content:'✦'] after:absolute after:top-[50%] after:[translate:0_-50%] after:[color:#e9c77b] after:text-[9px] after:opacity-[0.8] before:left-[10px] after:right-[10px]`}>{status}</p>}
+      {status && !(canAct && v.phase === 'bid') && <p className={`or-turn__status absolute left-[50%] [translate:-50%_0] [bottom:calc(var(--safe-b)_+_308px)] z-[9] w-max max-w-[calc(100vw_-_24px)] max-[760px]:[bottom:calc(var(--safe-b)_+_222px)] ![border:1px_solid_#e9c77b] ![background:radial-gradient(130%_160%_at_50%_0%,_#2c2364,_#100c29_72%)] m-[0] p-[10px_26px_11px] rounded-[16px] [border:1px_solid_rgba(246,_220,_152,_0.55)] [background:var(--glass)] [backdrop-filter:blur(18px)_saturate(1.3)] [font:700_17px/1.2_var(--font-display)] text-center [transition:border-color_0.25s_ease,_box-shadow_0.25s_ease] [border-color:var(--glass-line)] [box-shadow:var(--glass-shadow),_0_0_0_3px_rgba(233,_199,_123,_0.08)] [-webkit-backdrop-filter:blur(18px)_saturate(1.3)] [color:#f6e7c1] [letter-spacing:0.01em] [text-shadow:0_1px_8px_rgba(0,_0,_0,_0.6)] before:[content:'✦'] before:absolute before:top-[50%] before:[translate:0_-50%] before:[color:#e9c77b] before:text-[9px] before:opacity-[0.8] after:[content:'✦'] after:absolute after:top-[50%] after:[translate:0_-50%] after:[color:#e9c77b] after:text-[9px] after:opacity-[0.8] before:left-[10px] after:right-[10px]`}>{status}</p>}
 
       {/* ---- my hand ---- */}
       {me && (

@@ -173,7 +173,7 @@ export function FbFlat({ game: g, myId, playable, onPlay, onDraw, canDraw, wild,
       <svg
         aria-hidden
         viewBox="0 0 100 100"
-        className={`pointer-events-none absolute left-1/2 top-[46%] size-[min(64vmin,380px)] -translate-x-1/2 -translate-y-1/2 opacity-[0.28] ${g.dir === 1 ? '[animation:fb-flat-spin_24s_linear_infinite]' : '[animation:fb-flat-spin_24s_linear_infinite_reverse]'}`}
+        className={`pointer-events-none absolute left-1/2 top-[46%] size-[min(88vmin,440px)] -translate-x-1/2 -translate-y-1/2 opacity-[0.28] ${g.dir === 1 ? '[animation:fb-flat-spin_24s_linear_infinite]' : '[animation:fb-flat-spin_24s_linear_infinite_reverse]'}`}
       >
         {/* mirrored when the direction flips, so the heads always lead the way they turn */}
         <g key={g.dir} transform={g.dir === 1 ? undefined : "translate(100 0) scale(-1 1)"}>{ARROWS}</g>
