@@ -1,5 +1,26 @@
 # Patch notes
 
+# 🚀 `v1.59.0` · 2026-12-17 · Farbblitz: Hilfe für Farbenblinde, sichtbares Umkehrzeichen
+
+> Dieser Patch bringt Neues, Überarbeitungen und Fehlerbehebungen.
+
+## 📋 Patch-Details
+
+### Farbwahl
+
+- 🟢 **Neu** · Beim Farbe-Wählen trägt jedes Feld ein eigenes Zeichen und den Farbnamen (Dreieck Rot, Quadrat Gelb, Raute Grün, Kreis Blau)
+
+### Karten
+
+- 🔴 **Fix** · Bei Umkehr +4 sitzt das Umkehrzeichen groß oben auf der Karte statt klein unten versteckt
+
+### Ton
+
+- 🔴 **Fix** · Das Ton-Fenster hat nur noch die zwei Regler und trägt die Farben des jeweiligen Spiels
+
+---
+
+
 # 🚀 `v1.58.0` · 2026-12-17 · Farbblitz: Umschauen, Soundregler, Quick End
 
 > Dieser Patch bringt Neues, Überarbeitungen und Fehlerbehebungen.

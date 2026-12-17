@@ -6,10 +6,35 @@
 
 <p align="center">🟢 <b>Neu</b> &nbsp;&nbsp; 🟡 <b>Überarbeitung</b> &nbsp;&nbsp; 🔴 <b>Fix</b></p>
 
-<p align="center"><img src="docs/pages/patch-v1-58-0.svg" width="100%" alt="Farbblitz: Umschauen, Soundregler, Quick End"></p>
+<p align="center"><img src="docs/pages/patch-v1-59-0.svg" width="100%" alt="Farbblitz: Hilfe für Farbenblinde, sichtbares Umkehrzeichen"></p>
 
 <details>
 <summary><b>Alle Details lesen</b></summary>
+
+> Dieser Patch bringt Neues, Überarbeitungen und Fehlerbehebungen.
+
+## 📋 Patch-Details
+
+### Farbwahl
+
+- 🟢 **Neu** · Beim Farbe-Wählen trägt jedes Feld ein eigenes Zeichen und den Farbnamen (Dreieck Rot, Quadrat Gelb, Raute Grün, Kreis Blau)
+
+### Karten
+
+- 🔴 **Fix** · Bei Umkehr +4 sitzt das Umkehrzeichen groß oben auf der Karte statt klein unten versteckt
+
+### Ton
+
+- 🔴 **Fix** · Das Ton-Fenster hat nur noch die zwei Regler und trägt die Farben des jeweiligen Spiels
+
+</details>
+
+<p><img src="docs/pages/patch-archive.svg" width="100%" alt="Frühere große Patches"></p>
+
+<p><img src="docs/pages/patch-v1-58-0.svg" width="100%" alt="Farbblitz: Umschauen, Soundregler, Quick End"></p>
+
+<details>
+<summary>Details</summary>
 
 > Dieser Patch bringt Neues, Überarbeitungen und Fehlerbehebungen.
 
@@ -35,8 +60,6 @@
 - 🟢 **Crocodoc** · Hintergrundmusik Lagune (Ukulele, Flöte, E-Piano) <sub>v1.57.1</sub>
 
 </details>
-
-<p><img src="docs/pages/patch-archive.svg" width="100%" alt="Frühere große Patches"></p>
 
 <p><img src="docs/pages/patch-v1-57-0.svg" width="100%" alt="Crocodoc: Der Bär kommt an den Tisch"></p>
 

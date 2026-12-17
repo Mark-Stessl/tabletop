@@ -1052,6 +1052,55 @@ const PETAL_ANGLE: Record<farbblitz.FbColor, number> = { red: (3 * Math.PI) / 4,
 const easeOutBack = (t: number) => 1 + 2.2 * Math.pow(t - 1, 3) + 1.2 * Math.pow(t - 1, 2);
 const WHEEL_POS = new THREE.Vector3(DISCARD_POS.x - 0.04, FELT_Y + 0.15, DISCARD_POS.z + 0.08);
 
+/** for players who cannot tell the colours apart: every petal carries its own shape and its name */
+const PETAL_MARK: Record<farbblitz.FbColor, string> = { red: 'ROT', yellow: 'GELB', green: 'GRÜN', blue: 'BLAU' };
+const markTex: Partial<Record<farbblitz.FbColor, THREE.CanvasTexture>> = {};
+function petalMark(col: farbblitz.FbColor): THREE.CanvasTexture {
+  let t = markTex[col];
+  if (t) return t;
+  const cv = document.createElement('canvas');
+  cv.width = cv.height = 192;
+  const g = cv.getContext('2d')!;
+  g.lineJoin = 'round';
+  g.lineWidth = 12;
+  g.strokeStyle = 'rgba(20,10,5,0.85)';
+  g.fillStyle = '#fff';
+  g.translate(96, 78);
+  g.beginPath();
+  if (col === 'red') {
+    g.moveTo(0, -46);
+    g.lineTo(46, 38);
+    g.lineTo(-46, 38);
+    g.closePath();
+  } else if (col === 'yellow') {
+    g.rect(-38, -38, 76, 76);
+  } else if (col === 'green') {
+    g.moveTo(0, -48);
+    g.lineTo(46, 0);
+    g.lineTo(0, 48);
+    g.lineTo(-46, 0);
+    g.closePath();
+  } else {
+    g.arc(0, 0, 42, 0, Math.PI * 2);
+  }
+  g.stroke();
+  g.fill();
+  g.setTransform(1, 0, 0, 1, 0, 0);
+  g.font = '900 40px system-ui, sans-serif';
+  g.textAlign = 'center';
+  g.textBaseline = 'middle';
+  g.lineWidth = 9;
+  g.strokeText(PETAL_MARK[col], 96, 160);
+  g.fillText(PETAL_MARK[col], 96, 160);
+  t = new THREE.CanvasTexture(cv);
+  t.colorSpace = THREE.SRGBColorSpace;
+  markTex[col] = t;
+  return t;
+}
+const markMats: Partial<Record<farbblitz.FbColor, THREE.MeshBasicMaterial>> = {};
+const markMat = (col: farbblitz.FbColor) => (markMats[col] ??= new THREE.MeshBasicMaterial({ map: petalMark(col), transparent: true, toneMapped: false, depthTest: false }));
+const markGeo = new THREE.PlaneGeometry(0.05, 0.05);
+
 function WildPicker({ card, onPick }: { card: Card; onPick: (c: farbblitz.FbColor) => void }) {
   const camera = useThree((st) => st.camera);
   const cardRef = useRef<THREE.Group>(null);
@@ -1176,6 +1225,7 @@ function WildPicker({ card, onPick }: { card: Card; onPick: (c: farbblitz.FbColo
                 }}
               />
             </group>
+            <mesh geometry={markGeo} material={markMat(col)} renderOrder={24} position={[Math.cos(PETAL_ANGLE[col]) * 0.061, Math.sin(PETAL_ANGLE[col]) * 0.061, 0.002]} raycast={() => null} />
           </group>
         ))}
         {/* the hub: white disc with the bolt, tinted by the hovered colour */}
