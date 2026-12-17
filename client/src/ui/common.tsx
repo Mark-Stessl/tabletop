@@ -187,9 +187,15 @@ export function HostChip({ compact = false }: { /** only the crown, the words ar
       <span
         id="host-tip-text"
         role="tooltip"
-        className={`${TIP} max-[640px]:!fixed max-[640px]:!inset-x-[16px] max-[640px]:!top-[calc(var(--safe-t,0px)+72px)] max-[640px]:!w-auto max-[640px]:!max-w-none max-[640px]:!rounded-[20px] max-[640px]:!p-[14px_18px] max-[640px]:!text-[14px] [color:var(--tip-ink,_#fff)] [border:2px_solid_var(--tip-line,_#ffd23a)] [background:var(--tip-bg,_#17120d)] right-[0] top-[calc(100%_+_12px)] w-[max-content] max-w-[min(260px,_70vw)] whitespace-normal group-hover/host:opacity-100 group-hover/host:translate-y-0 group-focus-within/host:opacity-100 group-focus-within/host:translate-y-0`}
+        className={`${TIP} max-[640px]:!fixed max-[640px]:!inset-x-[16px] max-[640px]:!top-[calc(var(--safe-t,0px)+72px)] max-[640px]:!w-auto max-[640px]:!max-w-none max-[640px]:!flex max-[640px]:!items-center max-[640px]:!gap-[14px] max-[640px]:!rounded-[24px] max-[640px]:!p-[14px_18px_14px_14px] max-[640px]:!text-[14px] max-[640px]:![border-width:3px] max-[640px]:![box-shadow:var(--lip,0_4px_0_#5e3b1e),0_20px_34px_-14px_rgba(0,0,0,0.75)] [color:var(--tip-ink,_#fff)] [border:2px_solid_var(--tip-line,_#ffd23a)] [background:var(--tip-bg,_#17120d)] right-[0] top-[calc(100%_+_12px)] w-[max-content] max-w-[min(260px,_70vw)] whitespace-normal group-hover/host:opacity-100 group-hover/host:translate-y-0 group-focus-within/host:opacity-100 group-focus-within/host:translate-y-0`}
       >
-        <b className="block text-[14px] [color:var(--tip-head,_#ffd23a)]">Du bist Host.</b> Das Spiel läuft in diesem Tab: schließt du ihn, endet es für alle.
+        <span aria-hidden className="hidden max-[640px]:grid size-[44px] flex-none place-items-center rounded-full [background:radial-gradient(circle_at_35%_30%,_color-mix(in_srgb,_var(--coin,_#ffd23a)_35%,_#fff),_var(--coin,_#ffd23a)_62%)] [color:var(--coin-ink,_#17120d)] [box-shadow:inset_0_-3px_0_rgba(0,0,0,0.2),0_3px_8px_-3px_rgba(0,0,0,0.5)]">
+          <CrownIcon size={22} />
+        </span>
+        <span className="block">
+          <b className="block text-[14px] max-[640px]:mb-[2px] max-[640px]:text-[18px] max-[640px]:[font-family:var(--font-display)] [color:var(--tip-head,_#ffd23a)]">Du bist Host</b>
+          <span className="max-[640px]:text-[13.5px] max-[640px]:leading-[1.35]">Das Spiel läuft in diesem Tab: schließt du ihn, endet es für alle.</span>
+        </span>
       </span>
     </span>
   );
