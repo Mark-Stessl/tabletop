@@ -11,7 +11,11 @@ import { farbblitz, type RoomInfo } from '@tabletop/shared';
 import type { FbRoomState, RoomError } from '../../net/useRoom';
 import { SoundToggle } from '../../audio/SoundToggle';
 import { play } from '../../audio/sound';
-import { startMusic, stopMusic } from '../../audio/music';
+import { startTrack } from '../../audio/track';
+import musicUrl from '../../audio/farbblitz/music.mp3?url';
+
+/** the music sits softly behind the cards */
+const MUSIC_GAIN = 0.42;
 import { CheckIcon, CodeTip, copyText, EASE_OUT, HAS_KEYS, HostChip, LinkIcon, SPRING, XIcon } from '../common';
 import { roomLink } from '../../net/session';
 import { LeaveButton } from '../Game';
@@ -107,10 +111,9 @@ export function FbGame({ room, fb, error, myId, isHost, hostTab, onAction, onAga
   const busy = sentSeq === g.seq || dealing;
   const name = (id: string) => g.players.find((p) => p.id === id)?.name ?? '?';
 
-  // party music while the table is open
+  // soft lounge music while the table is open
   useEffect(() => {
-    startMusic();
-    return stopMusic;
+    return startTrack(musicUrl, MUSIC_GAIN, 4);
   }, []);
 
   // a rejected or lost request unlocks the controls
