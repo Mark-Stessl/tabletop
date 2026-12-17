@@ -37,6 +37,8 @@ Finished work, what we learned and which mistakes we fixed: [DONE.md](DONE.md). 
 - [ ] Crocodoc: test on a phone (lobby, top-left plate, win screen) and with 6 players
 - [ ] Crocodoc: check the coins after a few games: rounds end fast, so they must stay low (pace 3, a round under a minute pays nothing) (Mark)
 - [ ] Crocodoc: unlock the locked profile figures (Bär, Löwe, Hai, Dino) once the shop is there; own figures for the bear
+- [ ] Farbblitz: build in the new Farbroulette and Umkehr symbols once Mark has picked from the previews
+- [ ] Farbblitz: try looking around (drag), the sound panel (music and effects) and the quick end when only bots are left (Mark)
 - [ ] Crocodoc: skins for the animal – first a lion like the toy (yellow body, brown mane, red eye, big muzzle; Mark has a picture), later the blue dino and the shark from the same toy set
 
 ## Ideas

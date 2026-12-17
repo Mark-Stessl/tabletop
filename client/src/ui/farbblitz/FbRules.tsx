@@ -31,7 +31,7 @@ const HARSH: Rule[] = [
   { tag: '⇄+4', tone: 'hot', title: 'Umkehr +4', text: 'Dreht die Richtung um, und der Spieler in der neuen Richtung zieht 4.' },
   { tag: '⊘⊘', title: 'Alle aussetzen', text: 'Alle anderen setzen aus – du bist gleich nochmal dran.' },
   { tag: '▼', title: 'Alles ablegen', text: 'Wirf mit der Karte alle anderen Karten dieser Farbe aus deiner Hand ab.' },
-  { tag: '◔', tone: 'wild', title: 'Farbroulette', text: 'Der Nächste nennt eine Farbe und zieht, bis sie kommt. Die Farbe gilt danach.' },
+  { tag: '◔', tone: 'wild', title: 'Farbroulette', text: 'Der Nächste nennt eine Farbe und zieht, bis sie kommt. Die Farbe gilt danach, und er darf gleich legen.' },
   { tag: '7', title: 'Tauschen', text: 'Wer eine 7 legt, tauscht seine ganze Hand mit einem Mitspieler seiner Wahl.' },
   { tag: '0', title: 'Weitergeben', text: 'Eine 0 schickt alle Hände einen Platz weiter in Spielrichtung.' },
   { tag: '25', tone: 'hot', title: 'Gnadenlos raus', text: 'Wer 25 Karten oder mehr hat, ist raus. Wer zuerst leer ist, wird Erster; wer als Letzter Karten hält, bleibt übrig.' },

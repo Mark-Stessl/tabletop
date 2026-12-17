@@ -1,7 +1,7 @@
 // A long piece of music from a file, looped softly under the game. It goes into the sound master, so it
 // follows mute and the master volume. Fades in and out; stopping while it is still loading cancels it.
 
-import { audioOut } from './sound';
+import { audioOut, getVolumes, subscribeSound } from './sound';
 
 const decoded = new Map<string, Promise<AudioBuffer>>();
 
@@ -32,7 +32,11 @@ export function startTrack(url: string, gain: number, fadeIn = 5): () => void {
       const bus = ctx.createGain();
       bus.gain.setValueAtTime(0, ctx.currentTime);
       bus.gain.linearRampToValueAtTime(gain, ctx.currentTime + fadeIn);
-      bus.connect(out.out);
+      // its own slider: follows the music volume
+      const level = ctx.createGain();
+      level.gain.value = getVolumes().music;
+      const unsub = subscribeSound(() => level.gain.setTargetAtTime(getVolumes().music, ctx.currentTime, 0.03));
+      bus.connect(level).connect(out.out);
       const src = ctx.createBufferSource();
       src.buffer = buffer;
       src.loop = true;
@@ -46,7 +50,9 @@ export function startTrack(url: string, gain: number, fadeIn = 5): () => void {
         bus.gain.linearRampToValueAtTime(0, t + 1.5);
         setTimeout(() => {
           src.stop();
+          unsub();
           bus.disconnect();
+          level.disconnect();
         }, 1700);
       };
     })

@@ -6,10 +6,28 @@
 
 <p align="center">🟢 <b>Neu</b> &nbsp;&nbsp; 🟡 <b>Überarbeitung</b> &nbsp;&nbsp; 🔴 <b>Fix</b></p>
 
-<p><img src="docs/pages/patch-fresh.svg" width="100%" alt="Frisch serviert"></p>
+<p align="center"><img src="docs/pages/patch-v1-58-0.svg" width="100%" alt="Farbblitz: Umschauen, Soundregler, Quick End"></p>
 
-<details open>
-<summary><b>Donnerstag, 17. Dezember</b> · 4 Änderungen</summary>
+<details>
+<summary><b>Alle Details lesen</b></summary>
+
+> Dieser Patch bringt Neues, Überarbeitungen und Fehlerbehebungen.
+
+## 📋 Patch-Details
+
+### Tisch
+
+- 🟢 **Neu** · Du kannst dich am Tisch umschauen: Maus ziehen (am Handy wischen) dreht den Kopf bis etwa 55° nach links und rechts und etwas hoch und runter, danach schwenkt er sanft zurück
+
+### Ton
+
+- 🟢 **Neu** · Der Ton-Knopf öffnet ein kleines Fenster mit Ton an/aus und je einem Regler für Musik und Effekte, in allen Spielen
+
+### Gnadenlos
+
+- 🟢 **Neu** · Sind nur noch Bots im Spiel, endet es sofort, die Plätze richten sich nach den Handkarten
+- 🟢 **Neu** · Nach der Farbroulette darf man gleich legen
+- 🔴 **Fix** · Gnadenlos-Karten sind etwas heller
 
 - 🟢 **Crocodoc** · Der Löwe als dritte Tierwahl in der Lobby, mit goldener Mähne und Pfoten <sub>v1.57.4</sub>
 - 🔴 **Crocodoc** · Musik noch etwas leiser <sub>v1.57.3</sub>
@@ -18,10 +36,12 @@
 
 </details>
 
-<p align="center"><img src="docs/pages/patch-v1-57-0.svg" width="100%" alt="Crocodoc: Der Bär kommt an den Tisch"></p>
+<p><img src="docs/pages/patch-archive.svg" width="100%" alt="Frühere große Patches"></p>
+
+<p><img src="docs/pages/patch-v1-57-0.svg" width="100%" alt="Crocodoc: Der Bär kommt an den Tisch"></p>
 
 <details>
-<summary><b>Alle Details lesen</b></summary>
+<summary>Details</summary>
 
 > Dieser Patch bringt Neues, Überarbeitungen und Fehlerbehebungen.
 
@@ -51,8 +71,6 @@
 - 🟡 **Crocodoc** · Neue Hände im weißen Handschuh mit kurzem Ärmel, Siegerbildschirm mit Strahlen und Krone, eigener Hintergrund und eigene Hinweise im Kabinen-Blau <sub>v1.56.1</sub>
 
 </details>
-
-<p><img src="docs/pages/patch-archive.svg" width="100%" alt="Frühere große Patches"></p>
 
 <p><img src="docs/pages/patch-v1-56-0.svg" width="100%" alt="Crocodoc: Neues Spiel: Crocodoc – drück den Zahn!"></p>
 

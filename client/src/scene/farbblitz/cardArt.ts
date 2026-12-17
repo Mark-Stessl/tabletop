@@ -338,6 +338,13 @@ function warning(g: CanvasRenderingContext2D, x: number, y: number, s: number) {
   g.restore();
 }
 
+/** `hex` mixed towards `to` by `k` (0..1) */
+function mix(hex: string, to: number, k: number): string {
+  const n = parseInt(hex.slice(1), 16);
+  const ch = (v: number) => Math.round(v + (to - v) * k);
+  return `rgb(${ch((n >> 16) & 255)},${ch((n >> 8) & 255)},${ch(n & 255)})`;
+}
+
 /** Gnadenlos look: cracked dark glass in the card's colour; action cards in warning tape with a red core */
 function hazardFace(g: CanvasRenderingContext2D, c: Card) {
   const wild = c.color === null;
@@ -355,9 +362,9 @@ function hazardFace(g: CanvasRenderingContext2D, c: Card) {
   roundRect(g, 12, 12, W - 24, H - 24, R - 8);
   g.clip();
   const grad = g.createRadialGradient(W / 2, H / 2, 20, W / 2, H / 2, H * 0.62);
-  grad.addColorStop(0, base);
-  grad.addColorStop(0.7, wild ? '#160c0b' : DARK[c.color!]);
-  grad.addColorStop(1, '#0b0b0d');
+  grad.addColorStop(0, wild ? base : mix(base, 255, 0.3));
+  grad.addColorStop(0.7, wild ? '#1e100e' : mix(base, 0, 0.35));
+  grad.addColorStop(1, wild ? '#0b0b0d' : mix(base, 0, 0.7));
   g.fillStyle = grad;
   g.fillRect(0, 0, W, H);
   bolt(g, 'rgba(0,0,0,0.28)');
