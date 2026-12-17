@@ -1,5 +1,8 @@
 # Patch notes
 
+- `v1.55.1` · 2026-12-17 · Stadtgold: 🟢 **Neu** · Leise Hintergrundmusik im Spiel – ein langsamer Wiener Walzer, der nach dem Intro-Flug sanft einsetzt
+
+
 # 🚀 `v1.55.0` · 2026-12-16 · Alle: Neue Startseite: Bühne frei für jedes Spiel
 
 > Dieser Patch bringt Neues, Überarbeitungen und Fehlerbehebungen.

@@ -6,6 +6,15 @@
 
 <p align="center">🟢 <b>Neu</b> &nbsp;&nbsp; 🟡 <b>Überarbeitung</b> &nbsp;&nbsp; 🔴 <b>Fix</b></p>
 
+<p><img src="docs/pages/patch-fresh.svg" width="100%" alt="Frisch serviert"></p>
+
+<details open>
+<summary><b>Donnerstag, 17. Dezember</b> · 1 Änderung</summary>
+
+- 🟢 **Stadtgold** · Leise Hintergrundmusik im Spiel – ein langsamer Wiener Walzer, der nach dem Intro-Flug sanft einsetzt <sub>v1.55.1</sub>
+
+</details>
+
 <p align="center"><img src="docs/pages/patch-v1-55-0.svg" width="100%" alt="Alle: Neue Startseite: Bühne frei für jedes Spiel"></p>
 
 <details>
