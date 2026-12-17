@@ -11,6 +11,7 @@ import type * as FB from './farbblitz';
 import type * as HP from './hoppel';
 import type * as OR from './orakel';
 import type * as PN from './pecunia';
+import type * as CR from './crocodoc';
 
 /** [seat id, place (1 = won, ties share), is a bot] */
 export type Place = [seat: string, place: number, bot: boolean];
@@ -108,4 +109,22 @@ export function pnPlaces(g: PN.View, seats: Seat[]): Place[] | null {
   if (g.phase !== 'gameOver') return null;
   const players = g.players as { id: string; coins: number }[];
   return rank(players, seats, (id) => (id === players[g.current]?.id ? Infinity : players.find((p) => p.id === id)!.coins));
+}
+
+/** the last one left wins, the others by who was bitten last */
+export function crPlaces(g: CR.View, seats: Seat[]): Place[] | null {
+  if (g.phase !== 'gameOver') return null;
+  return rank(g.players, seats, (id) => {
+    const p = g.players.find((x) => x.id === id)!;
+    return id === g.winner ? Infinity : (p.outRank ?? 0);
+  });
+}
+
+/** bitten while the others play on: everybody still in shares place 1, behind them the bitten (last out first) */
+export function crOutPlaces(g: CR.View, seats: Seat[], me: string): Place[] | null {
+  if (g.phase === 'gameOver' || !g.players.find((p) => p.id === me)?.out) return null;
+  return rank(g.players, seats, (id) => {
+    const p = g.players.find((x) => x.id === id)!;
+    return p.out ? (p.outRank ?? 0) : 1000;
+  });
 }

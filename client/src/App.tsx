@@ -20,6 +20,8 @@ import { FbLobby } from './ui/farbblitz/FbLobby';
 import { FbGame } from './ui/farbblitz/FbGame';
 import { HpLobby } from './ui/hoppel/HpLobby';
 import { HpGame } from './ui/hoppel/HpGame';
+import { CrLobby } from './ui/crocodoc/CrLobby';
+import { CrGame } from './ui/crocodoc/CrGame';
 import { PecuniaScreen } from './ui/pecunia/PecuniaScreen';
 import { TOAST as PN_TOAST } from './ui/pecunia/marble';
 import { OrLobby } from './ui/orakel/OrLobby';
@@ -43,6 +45,8 @@ const ACCENT: Record<string, string> = {
   fb: '[--tip-bg:radial-gradient(120%_140%_at_50%_0%,_#1f6a47,_#0e3624_80%)] [--tip-ink:#fff8ec] [--tip-line:#5a3a22] [--host-bw:3px] [--lip:0_4px_0_#3c2716] [--glow:255_210_58] [--coin:#ffd23a] [--coin-ink:#1b1d2e] [--tip-head:#ffd23a]',
   // light wood with a bark rim, the leaf green of the go button
   hp: '[--tip-bg:linear-gradient(180deg,_#f7d9a6,_#eab676)] [--tip-ink:#4a2611] [--tip-line:#6e3517] [--lip:0_3px_0_#4f260f] [--glow:126_196_98] [--coin:#4f8f42] [--coin-ink:#fffaf0] [--tip-head:#2f6a27]',
+  // the cabin's blue with foam and lime
+  cr: '[--tip-bg:linear-gradient(165deg,_#116693,_#064473)] [--tip-ink:#eafcff] [--tip-line:#6bdaf6] [--lip:0_4px_0_#032740] [--glow:192_250_98] [--coin:#c0fa62] [--coin-ink:#144319] [--tip-head:#c0fa62]',
   // the night glass of the table with old gold
   or: '[--tip-bg:rgba(22,_28,_68,_0.88)] [--tip-ink:#dfe7ff] [--tip-line:rgba(191,_210,_255,_0.3)] [--host-bw:1px] [--lip:0_8px_20px_-12px_#000] [--glow:233_199_123] [--coin:#e9c77b] [--coin-ink:#1b1405] [--tip-head:#e9c77b]',
 };
@@ -74,7 +78,7 @@ export function App() {
   const r = useRoom();
   const [invite, setInvite] = useState<string | null>(() => getUrlRoom());
   const [joinFailed, setJoinFailed] = useState(0);
-  const hasState = !!r.state || !!r.sg || !!r.fb || !!r.hp || !!r.or || !!r.pn;
+  const hasState = !!r.state || !!r.sg || !!r.fb || !!r.hp || !!r.or || !!r.pn || !!r.cr;
 
   // a new match waits for every table: say mine is up, and show whom the others wait for
   const loading = r.room?.loading;
@@ -83,7 +87,7 @@ export function App() {
     if (tableUp && r.playerId && loading?.includes(r.playerId)) r.ready();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [tableUp, loading]);
-  const seated: { id: string; name: string }[] = r.state?.players ?? r.sg?.seats ?? r.fb?.seats ?? r.hp?.seats ?? r.or?.seats ?? r.pn?.seats ?? [];
+  const seated: { id: string; name: string }[] = r.state?.players ?? r.sg?.seats ?? r.fb?.seats ?? r.hp?.seats ?? r.cr?.seats ?? r.or?.seats ?? r.pn?.seats ?? [];
   const waitingFor = tableUp ? seated.filter((p) => p.id !== r.playerId && loading?.includes(p.id)).map((p) => p.name) : [];
 
   useEffect(() => {
@@ -104,12 +108,17 @@ export function App() {
   const fbRoom = r.game === 'farbblitz' && !!r.fb;
   const hpRoom = r.game === 'hoppel' && !!r.hp;
   const orRoom = r.game === 'orakel' && !!r.or;
+  const crRoom = r.game === 'crocodoc' && !!r.cr;
   const screen =
     r.restoring && !inRoom
       ? 'restoring'
       : !inRoom
         ? 'landing'
-        : r.pn ? 'pecunia' : orRoom
+        : r.pn ? 'pecunia' : crRoom
+          ? r.cr!.game
+            ? 'crGame'
+            : 'crLobby'
+          : orRoom
           ? r.or!.game
             ? 'orGame'
             : 'orLobby'
@@ -131,11 +140,11 @@ export function App() {
   // the home page shows its own pictures: a board only sits behind the invite view
   const [landingGame, setLandingGame] = useState<GameId>(loadGame);
   const romanLanding = screen === 'landing' && !!invite && landingGame === 'pecunia';
-  const showBackdrop = !romanLanding && !(screen === 'landing' && !invite) && screen !== 'game' && screen !== 'sgGame' && screen !== 'fbGame' && screen !== 'hpGame' && screen !== 'orGame' && screen !== 'orLobby' && screen !== 'pecunia';
+  const showBackdrop = !romanLanding && !(screen === 'landing' && !invite) && screen !== 'game' && screen !== 'sgGame' && screen !== 'fbGame' && screen !== 'hpGame' && screen !== 'crGame' && screen !== 'orGame' && screen !== 'orLobby' && screen !== 'pecunia';
   // the 3D board waits until the page is idle; a drawn board shows meanwhile (and on weak devices)
   const idle = useIdleMount();
   // the backdrop shows the game picked on the landing page, or the game of the lobby
-  const kind: BackdropKind = screen === 'landing' ? landingGame === 'pecunia' ? 'orakel' : landingGame : screen === 'hpLobby' ? 'hoppel' : screen === 'sgLobby' ? 'stadtgold' : screen === 'fbLobby' ? 'farbblitz' : 'mensch';
+  const kind: BackdropKind = screen === 'landing' ? landingGame === 'pecunia' ? 'orakel' : landingGame : screen === 'hpLobby' ? 'hoppel' : screen === 'crLobby' ? 'crocodoc' : screen === 'sgLobby' ? 'stadtgold' : screen === 'fbLobby' ? 'farbblitz' : 'mensch';
   // 3D backdrops stay alive (paused) once loaded, so switching back is a plain cross-fade. A new one is
   // only started once you stop clicking through the games; the drawing covers the wait.
   const [mounted, setMounted] = useState<BackdropKind[]>([]);
@@ -351,6 +360,16 @@ export function App() {
                 onAgain={r.start}
                 onLeave={leave}
               />
+            </motion.div>
+          )}
+          {screen === 'crLobby' && r.room && r.cr && (
+            <motion.div key="cr-lobby" className="screen" {...roomMotion}>
+              <CrLobby room={r.room} seats={r.cr.seats} playerId={r.playerId} isHost={r.isHost} hostTab={r.hostTab} onAddBot={r.addBot} onRemove={r.removePlayer} onStart={r.start} onLeave={leave} />
+            </motion.div>
+          )}
+          {screen === 'crGame' && r.room && r.cr?.game && (
+            <motion.div key="cr-game" className="screen screen--game" {...screenMotion}>
+              <CrGame room={r.room} cr={{ ...r.cr, game: r.cr.game }} error={r.error} myId={r.playerId} isHost={r.isHost} hostTab={r.hostTab} onAction={r.crAction} onAgain={r.start} onLeave={leave} />
             </motion.div>
           )}
           {screen === 'pecunia' && r.room && r.pn && (

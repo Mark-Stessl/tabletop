@@ -38,6 +38,7 @@ export class SceneBoundary extends Component<{ fallback: ReactNode; children: Re
 const LOADING = {
   mensch: { title: 'Mensch ärgere dich nicht', line: 'Die Figuren stellen sich auf …' },
   hoppel: { title: 'Hoppelstumpf', line: 'Die Hasen hoppeln an den Tisch …' },
+  crocodoc: { title: 'Crocodoc', line: 'Das Krokodil gähnt …' },
   farbblitz: { title: 'Farbblitz', line: 'Die Karten werden gemischt …' },
   orakel: { title: 'Orakel', line: 'Die Sterne ordnen sich …' },
   pecunia: { title: 'Pecunia non olet', line: 'Die Taverne wird geöffnet …' },
@@ -52,7 +53,7 @@ export function GameLoading({ game, show }: { game: keyof typeof LOADING; show: 
       {show && (
         <motion.div
           key="loading"
-          className={`sg-loading game-loading ${game === 'pecunia' ? '![background:radial-gradient(70%_60%_at_50%_35%,#a83a26,#5a150c_75%,#2c0a05)] ![color:#ffefc9] [&_.sg-loading\\_\\_bar>span]:![background:#f2be76]' : ''}`}
+          className={`sg-loading game-loading ${game === 'pecunia' ? '![background:radial-gradient(70%_60%_at_50%_35%,#a83a26,#5a150c_75%,#2c0a05)] ![color:#ffefc9] [&_.sg-loading\\_\\_bar>span]:![background:#f2be76]' : game === 'crocodoc' ? '![background:radial-gradient(70%_60%_at_50%_35%,#116693,#063559_75%,#021a2e)] ![color:#eafcff] [&_.sg-loading\\_\\_bar>span]:![background:#c0fa62]' : ''}`}
           data-game={game}
           role="status"
           exit={{ opacity: 0, transition: { duration: 0.7, ease: EASE_OUT } }}
@@ -127,7 +128,7 @@ export function LazyHpBoardPreview({ seats }: { seats?: string[] }) {
 
 // ---- backdrops for the landing page and the lobbies: one per game ----
 
-export type BackdropKind = 'mensch' | 'stadtgold' | 'farbblitz' | 'hoppel' | 'orakel';
+export type BackdropKind = 'mensch' | 'stadtgold' | 'farbblitz' | 'hoppel' | 'orakel' | 'crocodoc';
 
 const SgPreviewImpl = lazy(() => import('../scene/stadtgold/SgScene').then((m) => ({ default: m.SgBoardPreview })));
 const FbPreviewImpl = lazy(() => import('../scene/farbblitz/FbScene').then((m) => ({ default: m.FbBoardPreview })));
@@ -150,7 +151,7 @@ export function LazyBackdrop({ kind, active = true, players, board, seats, map, 
             <FbPreviewImpl onReady={done} active={active} />
           ) : kind === 'hoppel' ? (
             <HpBoardPreviewImpl seats={seats} map={map} onReady={done} active={active} />
-          ) : kind === 'orakel' ? (
+          ) : kind === 'crocodoc' ? null : kind === 'orakel' ? (
             <OrPreviewImpl onReady={done} active={active} />
           ) : (
             <BoardPreviewImpl players={players} board={board} onReady={done} active={active} />
