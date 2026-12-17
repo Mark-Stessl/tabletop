@@ -10,7 +10,7 @@
 
 <table>
 <tr>
-<td width="50%" align="center"><img src="docs/pages/trophy.svg" width="56" alt=""><br><b>Lately</b><br><sub>5 things finished</sub></td>
+<td width="50%" align="center"><img src="docs/pages/trophy.svg" width="56" alt=""><br><b>Lately</b><br><sub>6 things finished</sub></td>
 <td width="50%" align="center"><img src="docs/pages/trophy.svg" width="56" alt=""><br><b>Platform</b><br><sub>7 things finished</sub></td>
 </tr>
 <tr>
@@ -33,6 +33,7 @@
 <details>
 <summary><b>Lately</b></summary>
 
+- ✅ Flat phone view instead of 3D rooms for Farbblitz, Orakel, Pecunia and Mensch ärgere dich nicht: own colour world per game, no overlapping elements up to the maximum player count, hopping pieces and a flickable die in Mensch, coin and marker changes shown in Pecunia; Stadtgold and Hoppelstumpf are not offered on phones. Learned: test every screen with the maximum number of players and trust phone screenshots over the desktop emulation of dragging.
 - ✅ Profile page as an inventory: 45 avatars for all six games, all Stadtgold characters and Orakel card portraits among them and 27 colours; the animals and eight colours are free, locked ones can be looked at with their price
 - ✅ Crocodoc (v1.56): crocodile at the dentist for 2–6 players with bots, elimination until one is left; the toy's underwater cabin as the table, water-glass look with bubbles, win screen with ripples, coins by place
 - ✅ Coins: every finished match pays by place and length to signed-in players, shown at the end and in the profile; the amount is worked out in the database (needs supabase/accounts.sql run again)
