@@ -6,23 +6,35 @@ import { useMemo } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { farbblitz } from '@tabletop/shared';
 import { backTexture, CARD_HEX, COLOR_LABEL, faceTexture } from '../../scene/farbblitz/cardArt';
+import { roundRect } from '../../scene/canvasPath';
 import type { FbSceneProps } from '../../scene/farbblitz/FbScene';
 
 type Card = farbblitz.Card;
 type FbColor = farbblitz.FbColor;
 
+/** the canvas art has square corners behind the rounded card: cut them off so a flat picture has the same round card */
+function rounded(cv: HTMLCanvasElement): string {
+  const o = document.createElement('canvas');
+  o.width = cv.width;
+  o.height = cv.height;
+  const g = o.getContext('2d')!;
+  roundRect(g, 0, 0, o.width, o.height, o.width * 0.113);
+  g.clip();
+  g.drawImage(cv, 0, 0);
+  return o.toDataURL('image/png');
+}
 const urls = new Map<string, string>();
 function faceUrl(c: Card, harsh: boolean): string {
   const k = `${c.color ?? 'w'}-${c.kind}-${c.n ?? ''}${harsh ? 'h' : ''}`;
   let u = urls.get(k);
   if (!u) {
-    u = (faceTexture(c, harsh).image as HTMLCanvasElement).toDataURL('image/png');
+    u = rounded(faceTexture(c, harsh).image as HTMLCanvasElement);
     urls.set(k, u);
   }
   return u;
 }
 let backUrlCache = '';
-const backUrl = () => backUrlCache || (backUrlCache = (backTexture().image as HTMLCanvasElement).toDataURL('image/png'));
+const backUrl = () => backUrlCache || (backUrlCache = rounded(backTexture().image as HTMLCanvasElement));
 
 /** a steady little tilt per card, so a pile looks tossed and not ruled */
 const tilt = (id: number) => ((id * 47) % 29) - 14;
@@ -59,11 +71,11 @@ export function FbFlat({ game: g, myId, playable, onPlay, onDraw, canDraw, wild,
 
       {/* the others, along an arc over the table */}
       {opponents.map(({ p, seat }, i) => {
-        const t = (i + 1) / (m + 1);
-        const a = Math.PI * (1 - t);
-        const x = Math.min(84, Math.max(16, 50 + 41 * Math.cos(a)));
+        // all the way round the middle: from low on the left, over the top, to low on the right (my seat is the bottom)
+        const a = Math.PI + 0.5 - (Math.PI + 1) * ((i + 0.5) / m);
+        const x = 50 + 36 * Math.cos(a);
+        const y = 46 - 25 * Math.sin(a);
         const crowd = m >= 4;
-        const y = 22 + (1 - Math.sin(a)) * 12 + (crowd && i % 2 ? 9 : 0);
         const turn = g.phase === 'playing' && current === p.id;
         const shown = Math.min(p.count, crowd ? 4 : 5);
         const step = crowd ? 8 : 11;
