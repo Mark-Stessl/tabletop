@@ -6,6 +6,15 @@
 
 <p align="center">🟢 <b>Neu</b> &nbsp;&nbsp; 🟡 <b>Überarbeitung</b> &nbsp;&nbsp; 🔴 <b>Fix</b></p>
 
+<p><img src="docs/pages/patch-fresh.svg" width="100%" alt="Frisch serviert"></p>
+
+<details open>
+<summary><b>Donnerstag, 17. Dezember</b> · 1 Änderung</summary>
+
+- 🔴 **Farbblitz** · Umkehr +4 trägt das Umkehrzeichen in zwei Ecken des Mittelfelds, und das Flimmern auf den Bildern an der Wand ist weg <sub>v1.59.1</sub>
+
+</details>
+
 <p align="center"><img src="docs/pages/patch-v1-59-0.svg" width="100%" alt="Farbblitz: Hilfe für Farbenblinde, sichtbares Umkehrzeichen"></p>
 
 <details>

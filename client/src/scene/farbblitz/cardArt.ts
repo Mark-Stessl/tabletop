@@ -396,9 +396,12 @@ function hazardFace(g: CanvasRenderingContext2D, c: Card) {
   g.save();
   g.shadowColor = glow;
   g.shadowBlur = 22;
-  symbol(g, c, W / 2, H / 2 + (c.kind === 'wild4r' ? 26 : 0), c.kind === 'wild4r' ? 104 : 120, '#fbf8f2', glow);
+  symbol(g, c, W / 2, H / 2, c.kind === 'wild4r' ? 100 : 120, '#fbf8f2', glow);
   g.restore();
-  if (c.kind === 'wild4r') symbol(g, { ...c, kind: 'reverse' }, W / 2 - 4, H / 2 - 62, 82, '#fbf8f2', null);
+  if (c.kind === 'wild4r') {
+    symbol(g, { ...c, kind: 'reverse' }, W / 2 - 46, H / 2 - 64, 50, '#fbf8f2', null);
+    symbol(g, { ...c, kind: 'reverse' }, W / 2 + 46, H / 2 + 64, 50, '#fbf8f2', null);
+  }
   if (c.kind === 'wild10') skull(g, W / 2, H / 2 - 66, 46);
   else if (chaos && c.kind !== 'wild4r') warning(g, W / 2 - 48, H / 2 - 66, 34);
   const corner = (x: number, y: number, rot: number) => {
@@ -447,13 +450,15 @@ export function faceTexture(c: Card, harsh = false): THREE.CanvasTexture {
   g.restore();
   // Umkehr +4: the reverse arrows sit big on top of the +4, where they are seen
   const r4 = c.kind === 'wild4r';
-  symbol(g, c, W / 2, H / 2 + (r4 ? 26 : 0), r4 ? 104 : 120, wild ? '#22232b' : base, wild ? null : dark);
+  symbol(g, c, W / 2, H / 2, r4 ? 100 : 120, wild ? '#22232b' : base, wild ? null : dark);
   if (wild && (c.kind === 'wild4' || c.kind === 'wild6' || c.kind === 'wild10')) {
     // little colour star in a corner of the badge
     symbol(g, { ...c, kind: 'wild' }, W / 2 + 44, H / 2 + 62, 52, '#fff', '#fbf8f2');
   }
   if (c.kind === 'wild4r') {
-    symbol(g, { ...c, kind: 'reverse' }, W / 2 - 4, H / 2 - 62, 82, '#22232b', null);
+    // one in two opposite corners of the badge, like the stars on the other +4 cards
+    symbol(g, { ...c, kind: 'reverse' }, W / 2 - 46, H / 2 - 64, 50, '#22232b', null);
+    symbol(g, { ...c, kind: 'reverse' }, W / 2 + 46, H / 2 + 64, 50, '#22232b', null);
   }
   // corner indices
   const corner = (x: number, y: number, rot: number) => {
