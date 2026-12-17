@@ -11,13 +11,13 @@ import { SIGN_COLOR, SignIcon } from './OrIcons';
 
 type Card = orakel.Card;
 
-const CW = 'min(15vmin, 76px)';
-const CH = 'min(22.5vmin, 114px)';
-const CY = 45;
+const CW = 'min(13vmin, 64px)';
+const CH = 'min(19.5vmin, 96px)';
+const CY = 47;
 /** seat angle: me in front (bottom), the next player to my left, like the 3D table */
 const seatAngle = (i: number, meIdx: number, n: number) => (((i - meIdx + n) % n) / n) * Math.PI * 2;
 /** a point on the table (percent of the screen): r = 1 is the seats' ring */
-const at = (a: number, r: number) => ({ x: 50 - Math.sin(a) * 38 * r, y: CY + Math.cos(a) * 14 * r });
+const at = (a: number, r: number) => ({ x: 50 - Math.sin(a) * 38 * r, y: CY + Math.cos(a) * 11 * r });
 const tilt = (id: number) => ((((id * 7919) % 100) / 100 - 0.5) * 28) | 0;
 
 const Spot = ({ x, y, children, ...rest }: { x: number; y: number; children: React.ReactNode } & React.ComponentProps<typeof motion.div>) => (
@@ -47,7 +47,8 @@ export function OrFlat({ players, meIdx, current, dealer, trick, sweep, trumpCar
   const seat = (i: number) => seatAngle(i, meIdx, n);
   const spot = (id: string) => {
     const i = players.findIndex((p) => p.id === id);
-    return at(seat(i), 0.42);
+    const p = at(seat(i), 1);
+    return { x: 50 + (p.x - 50) * 0.5, y: CY + (p.y - CY) * 0.3 };
   };
 
   return (
@@ -60,7 +61,7 @@ export function OrFlat({ players, meIdx, current, dealer, trick, sweep, trumpCar
       {/* the table: a gold-rimmed ring */}
       <div
         aria-hidden
-        className="absolute left-1/2 h-[40vmin] w-[84vmin] max-w-[92%] -translate-x-1/2 -translate-y-1/2 rounded-[50%] [border:2px_solid_rgba(233,199,123,0.45)] [background:radial-gradient(closest-side,rgba(60,50,140,0.5),rgba(20,16,60,0.2))] [box-shadow:0_0_50px_rgba(233,199,123,0.12)_inset,0_0_0_6px_rgba(233,199,123,0.08)]"
+        className="absolute left-1/2 h-[44vmin] w-[84vmin] max-w-[92%] -translate-x-1/2 -translate-y-1/2 rounded-[50%] [border:2px_solid_rgba(233,199,123,0.45)] [background:radial-gradient(closest-side,rgba(60,50,140,0.5),rgba(20,16,60,0.2))] [box-shadow:0_0_50px_rgba(233,199,123,0.12)_inset,0_0_0_6px_rgba(233,199,123,0.08)]"
         style={{ top: `${CY}%` }}
       />
 

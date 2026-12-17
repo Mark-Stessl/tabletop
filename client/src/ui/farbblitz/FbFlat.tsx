@@ -175,7 +175,8 @@ export function FbFlat({ game: g, myId, playable, onPlay, onDraw, canDraw, wild,
         viewBox="0 0 100 100"
         className={`pointer-events-none absolute left-1/2 top-[46%] size-[min(64vmin,380px)] -translate-x-1/2 -translate-y-1/2 opacity-[0.28] ${g.dir === 1 ? '[animation:fb-flat-spin_24s_linear_infinite]' : '[animation:fb-flat-spin_24s_linear_infinite_reverse]'}`}
       >
-        {ARROWS}
+        {/* mirrored when the direction flips, so the heads always lead the way they turn */}
+        <g key={g.dir} transform={g.dir === 1 ? undefined : "translate(100 0) scale(-1 1)"}>{ARROWS}</g>
       </svg>
 
       {/* wild card: name a colour, four big quarters over the table */}
@@ -222,15 +223,16 @@ export function FbFlat({ game: g, myId, playable, onPlay, onDraw, canDraw, wild,
                     type="button"
                     layout="position"
                     initial={{ opacity: 0, y: 60 }}
-                    animate={{ opacity: ok ? 1 : 0.72, y: ok ? -14 : 0, rotate: (i - (n - 1) / 2) * Math.min(3, 18 / n) }}
+                    animate={{ opacity: 1, y: ok ? -14 : 0, rotate: (i - (n - 1) / 2) * Math.min(3, 18 / n) }}
                     exit={{ opacity: 0, y: -80 }}
                     transition={{ type: 'spring', stiffness: 420, damping: 32 }}
                     disabled={!ok}
+                    style={{ marginLeft: i === 0 ? 0 : `calc(min(19vmin, 107px) * -${n <= 6 ? 0.12 : n <= 9 ? 0.3 : 0.5})` }}
                     onClick={() => onPlay(c)}
                     aria-label={`${c.color ? COLOR_LABEL[c.color] : 'Wild'} ${c.kind === 'num' ? c.n : c.kind}`}
-                    className="relative h-[min(27vmin,150px)] w-[min(19vmin,107px)] flex-none appearance-none border-0 bg-transparent p-0 [margin-left:calc(min(19vmin,107px)*-0.4)] first:[margin-left:0] [-webkit-tap-highlight-color:transparent]"
+                    className="relative h-[min(27vmin,150px)] w-[min(19vmin,107px)] flex-none appearance-none border-0 bg-transparent p-0 first:[margin-left:0] [-webkit-tap-highlight-color:transparent]"
                   >
-                    <img src={faceUrl(c, harsh)} alt="" draggable={false} className={`size-full rounded-[8px] [box-shadow:0_3px_8px_rgba(0,0,0,0.5)] ${ok ? '[filter:drop-shadow(0_0_8px_rgba(255,210,58,0.85))]' : '[filter:brightness(0.82)]'}`} />
+                    <img src={faceUrl(c, harsh)} alt="" draggable={false} className={`size-full rounded-[8px] [box-shadow:0_3px_8px_rgba(0,0,0,0.5)] ${ok ? '[filter:drop-shadow(0_0_8px_rgba(255,210,58,0.85))]' : '[filter:brightness(0.6)_saturate(0.8)]'}`} />
                   </motion.button>
                 );
               })}
