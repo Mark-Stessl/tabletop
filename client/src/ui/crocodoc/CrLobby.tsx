@@ -196,15 +196,15 @@ function Tag({ children, gold = false }: { children: ReactNode; gold?: boolean }
   );
 }
 
-const ANIMAL_NAMES: Record<CrAnimal, string> = { croco: 'Krokodil', bear: 'Bär' };
+const ANIMAL_NAMES: Record<CrAnimal, string> = { croco: 'Krokodil', bear: 'Bär', lion: 'Löwe' };
 
 /** the host picks the animal on the table; the others see which one it is */
 function AnimalSwitch({ animal, isHost, onAnimal }: { animal: CrAnimal; isHost: boolean; onAnimal: (a: CrAnimal) => void }) {
   return (
     <div className="flex items-center justify-center gap-[12px] m-[0_0_16px]">
       <span className={LABEL}>Tier</span>
-      <div className="relative grid grid-cols-2 p-[4px] rounded-full [background:rgba(1,20,40,0.35)] [box-shadow:inset_0_0_0_1.5px_rgba(190,245,255,0.4)]" role="radiogroup" aria-label="Tier">
-        <span aria-hidden className={`absolute top-[4px] bottom-[4px] left-[4px] w-[calc(50%_-_4px)] rounded-full [background:linear-gradient(#d2ff80,#91dc43)] [box-shadow:0_3px_10px_-3px_rgba(145,220,67,0.7)] [transition:translate_320ms_cubic-bezier(0.32,0.72,0,1)] motion-reduce:[transition:none] ${animal === 'bear' ? 'translate-x-full' : ''}`} />
+      <div className="relative grid grid-cols-3 p-[4px] rounded-full [background:rgba(1,20,40,0.35)] [box-shadow:inset_0_0_0_1.5px_rgba(190,245,255,0.4)]" role="radiogroup" aria-label="Tier">
+        <span aria-hidden className={`absolute top-[4px] bottom-[4px] left-[4px] w-[calc(33.333%_-_2.7px)] rounded-full [background:linear-gradient(#d2ff80,#91dc43)] [box-shadow:0_3px_10px_-3px_rgba(145,220,67,0.7)] [transition:translate_320ms_cubic-bezier(0.32,0.72,0,1)] motion-reduce:[transition:none] ${animal === 'bear' ? 'translate-x-full' : animal === 'lion' ? 'translate-x-[200%]' : ''}`} />
         {CR_ANIMALS.map((a) => (
           <button
             key={a}

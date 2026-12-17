@@ -115,7 +115,7 @@ export function CrGame({ room, cr, error, myId, isHost, hostTab, onAction, onAga
     for (const e of events) {
       if (e.type === 'out') {
         if (e.player === myId) play('crOut');
-        if (e.player === myId) showBanner('bite', 'Zugeschnappt!', (cr.animal === 'bear' ? 'Der Bär' : 'Das Krokodil') + ' hat dich erwischt – du bist raus.');
+        if (e.player === myId) showBanner('bite', 'Zugeschnappt!', (cr.animal === 'bear' ? 'Der Bär' : cr.animal === 'lion' ? 'Der Löwe' : 'Das Krokodil') + ' hat dich erwischt – du bist raus.');
         else showBanner('bite', 'Zugeschnappt!', `${name(e.player)} ist raus.`);
       } else if (e.type === 'won') play(e.player === myId ? 'crWin' : 'gameOver');
     }

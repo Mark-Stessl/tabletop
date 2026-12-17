@@ -1,5 +1,8 @@
 # Patch notes
 
+- `v1.57.4` · 2026-12-17 · Crocodoc: 🟢 **Neu** · Der Löwe als dritte Tierwahl in der Lobby, mit goldener Mähne und Pfoten
+
+
 - `v1.57.3` · 2026-12-17 · Crocodoc: 🔴 **Fix** · Musik noch etwas leiser
 
 
