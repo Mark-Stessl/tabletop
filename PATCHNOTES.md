@@ -6,6 +6,17 @@
 
 <p align="center">🟢 <b>Neu</b> &nbsp;&nbsp; 🟡 <b>Überarbeitung</b> &nbsp;&nbsp; 🔴 <b>Fix</b></p>
 
+<p><img src="docs/pages/patch-fresh.svg" width="100%" alt="Frisch serviert"></p>
+
+<details open>
+<summary><b>Donnerstag, 17. Dezember</b> · 3 Änderungen</summary>
+
+- 🔴 **Crocodoc** · Münzen auch für die kurzen Runden, Crocodoc ist jetzt als neuestes Spiel markiert <sub>v1.56.3</sub>
+- 🔴 **Alle** · Die Link-Vorschau nennt keine einzelnen Spiele mehr, damit sie auch mit neuen Spielen stimmt <sub>v1.56.2</sub>
+- 🟡 **Crocodoc** · Neue Hände im weißen Handschuh mit kurzem Ärmel, Siegerbildschirm mit Strahlen und Krone, eigener Hintergrund und eigene Hinweise im Kabinen-Blau <sub>v1.56.1</sub>
+
+</details>
+
 <p align="center"><img src="docs/pages/patch-v1-56-0.svg" width="100%" alt="Crocodoc: Neues Spiel: Crocodoc – drück den Zahn, wenn du dich traust"></p>
 
 <details>

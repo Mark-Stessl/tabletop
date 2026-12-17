@@ -76,7 +76,7 @@ alter table public.match_players add column if not exists game text check (game 
 create or replace function public.coin_pace(p_game text) returns numeric
 language sql immutable set search_path = ''
 as $$
-  select case p_game when 'farbblitz' then 3.0 when 'hoppel' then 2.0 when 'orakel' then 2.0 when 'mensch' then 1.5 when 'pecunia' then 1.5 else 1.0 end
+  select case p_game when 'farbblitz' then 3.0 when 'hoppel' then 2.0 when 'orakel' then 2.0 when 'mensch' then 1.5 when 'pecunia' then 1.5 when 'crocodoc' then 6.0 else 1.0 end
 $$;
 
 -- a match began and the caller sits at this seat

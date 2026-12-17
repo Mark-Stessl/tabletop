@@ -166,27 +166,42 @@ function Stump() {
   );
 }
 
-/** Crocodoc: the felt table seen from above, the crocodile with his row of teeth in the middle */
+/** Crocodoc: the round cabin table seen from above on a blue mat, the crocodile with his open mouth in the middle */
 function CrocTable() {
-  const teeth = Array.from({ length: 13 }, (_, i) => {
-    const a = Math.PI * (0.12 + (i / 12) * 0.76);
-    return [MID + Math.cos(a) * 150, MID + 40 + Math.sin(a) * 190] as const;
+  const low = Array.from({ length: 11 }, (_, i) => {
+    const a = Math.PI * (0.1 + (i / 10) * 0.8);
+    return [MID + Math.cos(a) * 128, MID + 60 + Math.sin(a) * 104, 1 - Math.abs(i - 5) / 12] as const;
+  });
+  const up = Array.from({ length: 9 }, (_, i) => {
+    const a = Math.PI * (0.16 + (i / 8) * 0.68);
+    return [MID + Math.cos(a) * 156, MID - 60 + Math.sin(a) * 128] as const;
   });
   return (
     <>
       <circle cx={MID + 10} cy={MID + 18} r="430" fill="#000" opacity="0.35" />
-      <circle cx={MID} cy={MID} r="430" fill="#5a3a22" />
-      <circle cx={MID} cy={MID} r="380" fill="#0f627c" />
-      <circle cx={MID} cy={MID} r="350" fill="none" stroke="#c69b58" strokeWidth="4" />
-      <ellipse cx={MID} cy={MID - 40} rx="170" ry="150" fill="#46c431" stroke="#1f6a1b" strokeWidth="8" />
-      <ellipse cx={MID - 70} cy={MID - 150} rx="36" ry="44" fill="#f3f1e9" stroke="#1f6a1b" strokeWidth="6" />
-      <ellipse cx={MID + 70} cy={MID - 150} rx="36" ry="44" fill="#f3f1e9" stroke="#1f6a1b" strokeWidth="6" />
-      <circle cx={MID - 64} cy={MID - 146} r="16" fill="#09131a" />
-      <circle cx={MID + 64} cy={MID - 146} r="16" fill="#09131a" />
-      <ellipse cx={MID} cy={MID + 70} rx="130" ry="150" fill="#b80616" stroke="#6e0a12" strokeWidth="8" />
-      {teeth.map(([x, y], i) => (
-        <ellipse key={i} cx={x} cy={y} rx="24" ry="30" fill="#f3f1e9" stroke="#9a948a" strokeWidth="4" />
+      <circle cx={MID} cy={MID} r="430" fill="#6b4020" />
+      <circle cx={MID} cy={MID} r="400" fill="#8c5a30" />
+      <circle cx={MID} cy={MID} r="340" fill="#116693" />
+      <circle cx={MID} cy={MID} r="340" fill="none" stroke="#6bdaf6" strokeWidth="4" opacity="0.6" />
+      <circle cx={MID} cy={MID} r="300" fill="none" stroke="#95edff" strokeWidth="2" strokeDasharray="4 16" opacity="0.5" />
+      <ellipse cx={MID} cy={MID + 40} rx="158" ry="140" fill="#b80616" stroke="#6e0a12" strokeWidth="8" />
+      <ellipse cx={MID} cy={MID + 62} rx="96" ry="64" fill="#db1427" />
+      {low.map(([x, y, k], i) => (
+        <ellipse key={i} cx={x} cy={y} rx={13 + 6 * k} ry={17 + 8 * k} fill="#f3f1e9" stroke="#9a948a" strokeWidth="3" />
       ))}
+      <ellipse cx={MID} cy={MID - 78} rx="176" ry="150" fill="#46c431" stroke="#1f6a1b" strokeWidth="8" />
+      <ellipse cx={MID} cy={MID - 100} rx="120" ry="96" fill="#5fd44a" opacity="0.7" />
+      {up.map(([x, y], i) => (
+        <path key={i} d={`M${x - 11} ${y - 6}L${x} ${y + 24}L${x + 11} ${y - 6}Z`} fill="#f3f1e9" stroke="#9a948a" strokeWidth="3" strokeLinejoin="round" />
+      ))}
+      <circle cx={MID - 78} cy={MID - 168} r="40" fill="#46c431" stroke="#1f6a1b" strokeWidth="7" />
+      <circle cx={MID + 78} cy={MID - 168} r="40" fill="#46c431" stroke="#1f6a1b" strokeWidth="7" />
+      <circle cx={MID - 78} cy={MID - 164} r="27" fill="#f3f1e9" />
+      <circle cx={MID + 78} cy={MID - 164} r="27" fill="#f3f1e9" />
+      <circle cx={MID - 72} cy={MID - 156} r="13" fill="#09131a" />
+      <circle cx={MID + 72} cy={MID - 156} r="13" fill="#09131a" />
+      <circle cx={MID - 26} cy={MID - 40} r="7" fill="#1f6a1b" />
+      <circle cx={MID + 26} cy={MID - 40} r="7" fill="#1f6a1b" />
     </>
   );
 }
