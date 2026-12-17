@@ -1,5 +1,8 @@
 # Patch notes
 
+- `v1.56.8` · 2026-12-17 · Crocodoc: 🟡 **Überarbeitung** · Rundere Hand wie eine echte Hand im Cartoon-Stil, ohne Handschuh
+
+
 - `v1.56.7` · 2026-12-17 · Crocodoc: 🔴 **Fix** · Die Handfarbe bleibt deine, die Hand erscheint sofort wenn du dran bist, Siegerkarte ohne Satz für Ausgeschiedene
 
 - `v1.56.6` · 2026-12-17 · Crocodoc: 🟡 **Überarbeitung** · Neue Hand im weißen Handschuh mit Linien und auslaufendem Ärmel, Zumach-Sound beim Biss, Hinweis wer dran ist, Hinweise im Wasser-Look, besser lesbares Regelbuch
