@@ -187,7 +187,7 @@ export function HostChip({ compact = false }: { /** only the crown, the words ar
       <span
         id="host-tip-text"
         role="tooltip"
-        className={`${TIP} max-[640px]:!fixed max-[640px]:!inset-x-[16px] max-[640px]:!top-[calc(var(--safe-t,0px)+72px)] max-[640px]:!w-auto max-[640px]:!max-w-none max-[640px]:!rounded-[20px] max-[640px]:!p-[14px_18px] max-[640px]:!text-[14px] [color:var(--tip-ink,_#fff)] [border:2px_solid_var(--tip-line,_#ffd23a)] [background:var(--tip-bg,_#17120d)] right-[0] top-[calc(100%_+_12px)] w-[max-content] max-w-[min(260px,_70vw)] whitespace-normal group-hover/host:opacity-100 group-hover/host:translate-y-0 group-focus-within/host:opacity-100 group-focus-within/host:translate-y-0`}
+        className={`${TIP} max-[640px]:!fixed max-[640px]:!inset-x-[16px] max-[640px]:!top-[calc(var(--safe-t,0px)+72px)] max-[640px]:!w-auto max-[640px]:!max-w-none max-[640px]:!rounded-[14px] max-[640px]:!p-[12px_16px] max-[640px]:!text-[14px] max-[640px]:![box-shadow:inset_0_0_0_1px_rgba(255,235,200,0.5),0_3px_0_#5e3b1e,0_12px_24px_-14px_rgba(0,0,0,0.8)] [color:var(--tip-ink,_#fff)] [border:2px_solid_var(--tip-line,_#ffd23a)] [background:var(--tip-bg,_#17120d)] right-[0] top-[calc(100%_+_12px)] w-[max-content] max-w-[min(260px,_70vw)] whitespace-normal group-hover/host:opacity-100 group-hover/host:translate-y-0 group-focus-within/host:opacity-100 group-focus-within/host:translate-y-0`}
       >
         <b className="block text-[14px] [color:var(--tip-head,_#ffd23a)]">Du bist Host.</b> Das Spiel läuft in diesem Tab: schließt du ihn, endet es für alle.
       </span>
