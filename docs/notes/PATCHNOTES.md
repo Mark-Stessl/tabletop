@@ -1,5 +1,8 @@
 # Patch notes
 
+- `v1.56.9` · 2026-12-17 · Crocodoc: 🔴 **Fix** · Kein Fingernagel mehr an der Hand
+
+
 - `v1.56.8` · 2026-12-17 · Crocodoc: 🟡 **Überarbeitung** · Rundere Hand wie eine echte Hand im Cartoon-Stil, ohne Handschuh
 
 

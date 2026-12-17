@@ -322,10 +322,9 @@ const fade=document.createElement('canvas');fade.width=1;fade.height=64;
 {const g=fade.getContext('2d'),gr=g.createLinearGradient(0,0,0,64);gr.addColorStop(0,'#000');gr.addColorStop(.5,'#fff');gr.addColorStop(1,'#fff');g.fillStyle=gr;g.fillRect(0,0,1,64)}
 sleeve.alphaMap=new T.CanvasTexture(fade);
 // a round cartoon hand: fat pointing index, a soft fist, thumb, a round cuff and the sleeve
-const skin=plastic(0xffc79c,.5), nail=plastic(0xffe6d0,.35);
+const skin=plastic(0xffc79c,.5);
 const index=mesh(hand,new T.CapsuleGeometry(.17,1.15,12,28),skin,0,.14,.72);
 index.rotation.x=pi/2-.1;
-oval(hand,nail,0,.3,.1,.1,.035,.16);
 oval(hand,skin,.24,.34,1.95,.66,.4,.74);
 for(let i=0;i<3;i++){
   oval(hand,skin,.26+.22*i,.3,1.36,.16,.17,.2);

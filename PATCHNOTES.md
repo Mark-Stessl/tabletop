@@ -9,8 +9,9 @@
 <p><img src="docs/pages/patch-fresh.svg" width="100%" alt="Frisch serviert"></p>
 
 <details open>
-<summary><b>Donnerstag, 17. Dezember</b> · 8 Änderungen</summary>
+<summary><b>Donnerstag, 17. Dezember</b> · 9 Änderungen</summary>
 
+- 🔴 **Crocodoc** · Kein Fingernagel mehr an der Hand <sub>v1.56.9</sub>
 - 🟡 **Crocodoc** · Rundere Hand wie eine echte Hand im Cartoon-Stil, ohne Handschuh <sub>v1.56.8</sub>
 - 🔴 **Crocodoc** · Die Handfarbe bleibt deine, die Hand erscheint sofort wenn du dran bist, Siegerkarte ohne Satz für Ausgeschiedene <sub>v1.56.7</sub>
 - 🟡 **Crocodoc** · Neue Hand im weißen Handschuh mit Linien und auslaufendem Ärmel, Zumach-Sound beim Biss, Hinweis wer dran ist, Hinweise im Wasser-Look, besser lesbares Regelbuch <sub>v1.56.6</sub>
