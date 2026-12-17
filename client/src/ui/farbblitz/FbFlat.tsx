@@ -1,0 +1,212 @@
+// Farbblitz on phones: no 3D room, just the middle of the table on a coloured backdrop (like the Uno video game).
+// Same props as the 3D scene, so FbGame swaps one for the other. Everything here is plain DOM with transform / opacity
+// only, so old phones stay smooth: cards are small pictures drawn once from the same canvas art the 3D cards use.
+
+import { useMemo } from 'react';
+import { AnimatePresence, motion } from 'motion/react';
+import { farbblitz } from '@tabletop/shared';
+import { backTexture, CARD_HEX, COLOR_LABEL, faceTexture } from '../../scene/farbblitz/cardArt';
+import type { FbSceneProps } from '../../scene/farbblitz/FbScene';
+
+type Card = farbblitz.Card;
+type FbColor = farbblitz.FbColor;
+
+const urls = new Map<string, string>();
+function faceUrl(c: Card, harsh: boolean): string {
+  const k = `${c.color ?? 'w'}-${c.kind}-${c.n ?? ''}${harsh ? 'h' : ''}`;
+  let u = urls.get(k);
+  if (!u) {
+    u = (faceTexture(c, harsh).image as HTMLCanvasElement).toDataURL('image/png');
+    urls.set(k, u);
+  }
+  return u;
+}
+let backUrlCache = '';
+const backUrl = () => backUrlCache || (backUrlCache = (backTexture().image as HTMLCanvasElement).toDataURL('image/png'));
+
+/** a steady little tilt per card, so a pile looks tossed and not ruled */
+const tilt = (id: number) => ((id * 47) % 29) - 14;
+const shiftX = (id: number) => ((id * 31) % 17) - 8;
+const shiftY = (id: number) => ((id * 13) % 11) - 5;
+
+const SHAPE: Record<FbColor, string> = { red: 'M12 4 21 20H3Z', yellow: 'M5 5h14v14H5Z', green: 'M12 3 21 12 12 21 3 12Z', blue: 'M12 3a9 9 0 1 0 .01 0Z' };
+const WORLD = {
+  normal: '[background:radial-gradient(90%_70%_at_50%_42%,#6a2a9e_0%,#35176b_45%,#150a33_100%)]',
+  harsh: '[background:radial-gradient(90%_70%_at_50%_42%,#c4271b_0%,#6e0f0b_50%,#1c0504_100%)]',
+};
+
+export function FbFlat({ game: g, myId, playable, onPlay, onDraw, canDraw, wild, onPickColor, onReady }: FbSceneProps) {
+  const harsh = g.mode === 'gnadenlos';
+  const meIdx = g.players.findIndex((p) => p.id === myId);
+  const opponents = useMemo(() => {
+    const n = g.players.length;
+    const start = meIdx >= 0 ? meIdx : 0;
+    const from = meIdx >= 0 ? 1 : 0;
+    return Array.from({ length: meIdx >= 0 ? n - 1 : n }, (_, i) => ({ p: g.players[(start + from + i) % n]!, seat: (start + from + i) % n }));
+  }, [g.players, meIdx]);
+  const open = g.top[g.top.length - 1];
+  const current = g.players[g.current]?.id;
+  const m = opponents.length;
+
+  return (
+    <div className={`${harsh ? WORLD.harsh : WORLD.normal} absolute inset-0 overflow-hidden select-none`} ref={() => onReady?.()}>
+      {/* soft light fan behind the table, no animation to keep phones cool */}
+      <div
+        aria-hidden
+        className="absolute left-1/2 top-[46%] size-[150vmax] -translate-x-1/2 -translate-y-1/2 opacity-[0.16] [background:repeating-conic-gradient(from_0deg,#fff_0_7deg,transparent_7deg_22deg)] [mask-image:radial-gradient(closest-side,#000_0%,transparent_70%)]"
+      />
+      <div aria-hidden className="absolute left-1/2 top-[46%] h-[52vmin] w-[88vmin] max-w-[92%] -translate-x-1/2 -translate-y-1/2 rounded-[50%] [border:2px_solid_rgba(255,255,255,0.16)] [box-shadow:0_0_60px_rgba(255,255,255,0.12)_inset]" />
+
+      {/* the others, along an arc over the table */}
+      {opponents.map(({ p, seat }, i) => {
+        const t = (i + 1) / (m + 1);
+        const a = Math.PI * (1 - t);
+        const x = 50 + 41 * Math.cos(a);
+        const y = 27 + (1 - Math.sin(a)) * 12;
+        const turn = g.phase === 'playing' && current === p.id;
+        const shown = Math.min(p.count, 5);
+        return (
+          <div key={p.id} className="absolute -translate-x-1/2 -translate-y-1/2" style={{ left: `${x}%`, top: `${y}%` }}>
+            <div className="relative flex flex-col items-center gap-[4px]" style={{ opacity: p.out ? 0.4 : 1 }}>
+              <div className="relative h-[44px]" style={{ width: 22 + shown * 11 }} aria-hidden>
+                {Array.from({ length: shown }, (_, k) => (
+                  <img
+                    key={k}
+                    src={backUrl()}
+                    alt=""
+                    draggable={false}
+                    className="absolute top-0 h-[44px] w-[31px] rounded-[4px] [box-shadow:0_2px_4px_rgba(0,0,0,0.45)]"
+                    style={{ left: k * 11, transform: `rotate(${(k - (shown - 1) / 2) * 7}deg)` }}
+                  />
+                ))}
+              </div>
+              <div
+                className={`relative flex max-w-[28vw] items-center gap-[6px] rounded-[8px] px-[8px] py-[3px] text-[12px] font-[800] text-white [border:2px_solid_rgba(255,255,255,0.35)] [background:rgba(10,6,30,0.72)] [transition:box-shadow_0.3s,border-color_0.3s] ${turn ? '[border-color:#ffd23a] [box-shadow:0_0_14px_3px_rgba(255,210,58,0.65)]' : ''}`}
+              >
+                <i className="size-[9px] flex-none rounded-full" style={{ background: p.color }} />
+                <span className="truncate">{p.name}</span>
+                <b className="rounded-[5px] px-[5px] [background:#fff8ec] text-[#1b1d2e] [font-variant-numeric:tabular-nums]">{p.out ? '✕' : p.done ? `${p.place}.` : p.count}</b>
+              </div>
+              <span className="sr-only">Platz {seat + 1}</span>
+            </div>
+          </div>
+        );
+      })}
+
+      {/* the middle: draw pile, open pile, direction */}
+      <div className="absolute left-1/2 top-[46%] flex -translate-x-1/2 -translate-y-1/2 items-center gap-[7vmin] [perspective:700px]">
+        <button
+          type="button"
+          disabled={!canDraw}
+          onClick={onDraw}
+          aria-label={`Nachziehstapel, ${g.drawCount} Karten`}
+          className={`relative h-[min(21vmin,128px)] w-[min(15vmin,92px)] rounded-[8px] p-0 [transform:rotateX(18deg)] [transition:transform_0.2s,filter_0.2s] active:scale-95 ${canDraw ? '[filter:drop-shadow(0_0_12px_rgba(255,210,58,0.9))]' : ''}`}
+        >
+          {[3, 2, 1, 0].map((k) => (
+            <img key={k} src={backUrl()} alt="" draggable={false} className="absolute inset-0 size-full rounded-[7px] [box-shadow:0_2px_5px_rgba(0,0,0,0.5)]" style={{ transform: `translate(${-k * 1.4}px, ${-k * 1.8}px)` }} />
+          ))}
+        </button>
+        <div className="relative h-[min(21vmin,128px)] w-[min(15vmin,92px)] [transform:rotateX(18deg)]">
+          <AnimatePresence initial={false}>
+            {g.top.slice(-4).map((c) => (
+              <motion.img
+                key={c.id}
+                src={faceUrl(c, harsh)}
+                alt=""
+                draggable={false}
+                initial={{ opacity: 0, scale: 1.35, y: 80 }}
+                animate={{ opacity: 1, scale: 1, x: shiftX(c.id), y: shiftY(c.id), rotate: tilt(c.id) }}
+                exit={{ opacity: 0 }}
+                transition={{ type: 'spring', stiffness: 380, damping: 30 }}
+                className="absolute inset-0 size-full rounded-[7px] [box-shadow:0_2px_6px_rgba(0,0,0,0.5)]"
+              />
+            ))}
+          </AnimatePresence>
+          {/* the colour in force */}
+          <span
+            aria-label={`Aktive Farbe: ${COLOR_LABEL[g.activeColor]}`}
+            className="absolute -right-[10px] -top-[10px] size-[22px] rounded-full [border:3px_solid_#fff8ec] [box-shadow:0_0_10px_rgba(0,0,0,0.5)]"
+            style={{ background: CARD_HEX[g.activeColor] }}
+          />
+          {g.pending > 0 && (
+            <b className="absolute -bottom-[16px] left-1/2 -translate-x-1/2 rounded-[10px] px-[10px] py-[1px] text-[18px] font-[900] italic text-white [background:#e0413a] [border:2px_solid_#fff8ec]">+{g.pending}</b>
+          )}
+        </div>
+      </div>
+      {/* direction of play: a ring of two arrows, turning slowly (transform only) */}
+      <svg
+        aria-hidden
+        viewBox="0 0 100 100"
+        className={`pointer-events-none absolute left-1/2 top-[46%] size-[min(64vmin,380px)] -translate-x-1/2 -translate-y-1/2 opacity-[0.28] ${g.dir === 1 ? '[animation:fb-flat-spin_24s_linear_infinite]' : '[animation:fb-flat-spin_24s_linear_infinite_reverse]'}`}
+      >
+        <g fill="none" stroke="#fff" strokeWidth="3" strokeLinecap="round">
+          <path d="M14 38A38 38 0 0 1 80 20" />
+          <path d="m70 14 11 6-8 9" />
+          <path d="M86 62A38 38 0 0 1 20 80" />
+          <path d="m30 86-11-6 8-9" />
+        </g>
+      </svg>
+
+      {/* wild card: name a colour, four big quarters over the table */}
+      <AnimatePresence>
+        {wild && (
+          <motion.div
+            key="picker"
+            initial={{ opacity: 0, scale: 0.9 }}
+            animate={{ opacity: 1, scale: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.2 }}
+            className="absolute left-1/2 top-[46%] grid size-[min(62vmin,340px)] -translate-x-1/2 -translate-y-1/2 grid-cols-2 gap-[6px] rounded-[26px] p-[6px] [background:rgba(10,6,30,0.82)] [box-shadow:0_0_0_2px_rgba(255,255,255,0.4),0_20px_50px_rgba(0,0,0,0.6)]"
+          >
+            {(['red', 'yellow', 'green', 'blue'] as const).map((c) => (
+              <button
+                key={c}
+                type="button"
+                onClick={() => onPickColor(c)}
+                aria-label={COLOR_LABEL[c]}
+                className="flex flex-col items-center justify-center gap-[2px] rounded-[18px] text-[13px] font-[900] uppercase text-white [border:2px_solid_rgba(255,255,255,0.55)] active:scale-95 [transition:transform_0.12s]"
+                style={{ background: CARD_HEX[c] }}
+              >
+                <svg width="34" height="34" viewBox="0 0 24 24" aria-hidden>
+                  <path d={SHAPE[c]} fill="#fff8ec" />
+                </svg>
+                {COLOR_LABEL[c]}
+              </button>
+            ))}
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* my hand: one row, scrolls sideways when it grows (Gnadenlos), playable cards lift */}
+      <div className="absolute inset-x-0 bottom-0 [padding-bottom:calc(var(--safe-b,0px)+54px)]">
+        <div className="flex overflow-x-auto overflow-y-hidden px-[18px] pb-[6px] pt-[26px] [scrollbar-width:none] [-webkit-overflow-scrolling:touch]">
+          <div className="mx-auto flex">
+            <AnimatePresence initial={false}>
+              {g.hand.map((c, i) => {
+                const ok = playable.has(c.id);
+                const n = g.hand.length;
+                return (
+                  <motion.button
+                    key={c.id}
+                    type="button"
+                    layout="position"
+                    initial={{ opacity: 0, y: 60 }}
+                    animate={{ opacity: ok ? 1 : 0.72, y: ok ? -14 : 0, rotate: (i - (n - 1) / 2) * Math.min(3, 18 / n) }}
+                    exit={{ opacity: 0, y: -80 }}
+                    transition={{ type: 'spring', stiffness: 420, damping: 32 }}
+                    disabled={!ok}
+                    onClick={() => onPlay(c)}
+                    aria-label={`${c.color ? COLOR_LABEL[c.color] : 'Wild'} ${c.kind === 'num' ? c.n : c.kind}`}
+                    className="relative h-[min(24vmin,138px)] w-[min(17vmin,99px)] flex-none p-0 [margin-left:calc(min(17vmin,99px)*-0.36)] first:[margin-left:0] [-webkit-tap-highlight-color:transparent]"
+                  >
+                    <img src={faceUrl(c, harsh)} alt="" draggable={false} className={`size-full rounded-[8px] [box-shadow:0_3px_8px_rgba(0,0,0,0.5)] ${ok ? '[filter:drop-shadow(0_0_8px_rgba(255,210,58,0.85))]' : '[filter:brightness(0.82)]'}`} />
+                  </motion.button>
+                );
+              })}
+            </AnimatePresence>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}

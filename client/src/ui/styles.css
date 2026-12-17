@@ -6129,3 +6129,9 @@ html:has(.sgl) {
     scrollbar-color: #e0ae3a rgb(247 217 138 / 0.1);
   }
 }
+
+@keyframes fb-flat-spin {
+  to {
+    transform: translate(-50%, -50%) rotate(360deg);
+  }
+}
