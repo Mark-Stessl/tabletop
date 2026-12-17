@@ -1,5 +1,8 @@
 # Patch notes
 
+- `v1.55.5` · 2026-12-17 · Hoppelstumpf: 🟡 **Überarbeitung** · Neue Hintergrundmusik – leichter, hüpfender Waldspaziergang statt der Partymusik
+
+
 - `v1.55.4` · 2026-12-17 · Orakel: 🟡 **Überarbeitung** · Neue Hintergrundmusik – langsam und mystisch mit Harfe, Flöte und Chor
 
 

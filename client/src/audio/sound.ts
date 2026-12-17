@@ -83,7 +83,7 @@ export type SoundName =
 /** Character sound families (CharacterDef.voice), index = opts.note of 'step'. */
 export const VOICE_FAMILIES = ['tap', 'heavy', 'mech', 'glass', 'air', 'engine', 'slither', 'squeak', 'hop'] as const;
 
-/** Volume channels, each 0..1. (Farbblitz music, ./music.ts, follows master and mute.) */
+/** Volume channels, each 0..1. (The music, ./track.ts, follows master and mute.) */
 export type VolumeChannel = 'master' | 'ambient' | 'sfx' | 'character';
 export type Volumes = Record<VolumeChannel, number>;
 
@@ -267,7 +267,7 @@ function build(c: AudioContext) {
   applyLevels();
 }
 
-/** The context and the master input, for the music (./music.ts); null without Web Audio. Follows mute and the master volume. */
+/** The context and the master input, for the music (./track.ts); null without Web Audio. Follows mute and the master volume. */
 export function audioOut(): { ctx: AudioContext; out: AudioNode; noise: AudioBuffer } | null {
   ensureContext();
   return ctx && master && noise ? { ctx, out: master, noise } : null;
