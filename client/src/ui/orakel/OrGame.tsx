@@ -1,6 +1,7 @@
 // Orakel game screen: the 3D tower table behind, the score table (bids, tricks, points), my hand,
 // bidding / trump choice, banners for my turn and won tricks, the round summary and the final standings.
 
+import { FLAT_VIEW } from '../../scene/quality';
 import { CoinLine } from '../MatchCoins';
 import { useHolding } from '../../net/loading';
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
@@ -30,7 +31,9 @@ import { BAR_LINE, BAR_THEME, CornerBar } from '../CornerBar';
 
 type View = orakel.View;
 
-const OrScene = lazy(() => import('../../scene/orakel/OrScene').then((m) => ({ default: m.OrScene })));
+const OrScene = lazy(() =>
+  FLAT_VIEW ? import('./OrFlat').then((m) => ({ default: m.OrFlat })) : import('../../scene/orakel/OrScene').then((m) => ({ default: m.OrScene })),
+);
 
 interface Props {
   room: RoomInfo;
