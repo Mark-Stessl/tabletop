@@ -204,6 +204,7 @@ function Lights() {
         castShadow
         shadow-mapSize={[2048, 2048]}
         shadow-bias={-0.0004}
+        shadow-normalBias={0.035}
         shadow-camera-left={-2}
         shadow-camera-right={2}
         shadow-camera-top={2}
