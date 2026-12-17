@@ -382,13 +382,13 @@ export function PecuniaScreen({
             open: { opacity: 1, scale: 1, y: 0, transition: { type: 'spring', duration: 0.55, bounce: 0.2, staggerChildren: 0.05, delayChildren: 0.08 } },
           }}
         >
-          <motion.button variants={rise} className={item} aria-pressed={top} onClick={toggleTopDown}>
+          <motion.button variants={rise} className={item + (FLAT_VIEW ? " hidden" : "")} aria-pressed={top} onClick={toggleTopDown}>
             <Mark name={top ? 'seat' : 'top'} />
             {top ? 'Zum Sitzplatz' : 'Von oben'}
           </motion.button>
           <motion.button
             variants={rise}
-            className={item}
+            className={item + (FLAT_VIEW ? " hidden" : "")}
             onClick={() => {
               home();
               setList(false);

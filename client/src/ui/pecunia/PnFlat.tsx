@@ -41,7 +41,7 @@ function GuestCard({ g, w, on, chosen, onTap, markers = true }: { g: P.Guest; w:
     >
       <PrintedGuest guest={g} className="!max-w-none" />
       {markers && g.left > 0 && (
-        <span className="absolute inset-x-0 bottom-[6%] flex justify-center gap-[3px]" aria-hidden>
+        <span className="absolute inset-x-0 bottom-[19%] flex justify-center gap-[3px]" aria-hidden>
           {Array.from({ length: g.left }, (_, k) => (
             <i key={k} className="size-[10px] rounded-full [background:radial-gradient(circle_at_35%_30%,#ff7a5a,#a3210f)] [box-shadow:0_0_0_1.5px_#fff3d2,0_2px_3px_rgba(0,0,0,0.5)]" />
           ))}

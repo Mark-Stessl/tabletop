@@ -289,11 +289,11 @@ export function Hand({
     <>
       <AnimatePresence custom={view.current.played}>
         {preview && (
-          <motion.div key={preview + from.i} className="pointer-events-none absolute inset-0 z-[17] grid place-items-center p-[10px]">
+          <motion.div key={preview + from.i} className="pointer-events-none absolute inset-0 z-[17] grid grid-cols-[minmax(0,1fr)] place-items-center p-[10px]">
             <motion.section
               data-pn="hand"
               className={`pointer-events-auto relative flex max-h-full flex-col items-center gap-[10px] overflow-y-auto text-center p-[20px] max-[820px]:p-[12px] max-[820px]:gap-[7px] ${PANEL} ${
-                aimed && mine ? 'w-[580px] max-w-full' : 'w-[340px] max-w-full max-[820px]:w-[280px]'
+                aimed && mine ? 'w-[580px] max-w-full min-w-0' : 'w-[340px] max-w-full max-[820px]:w-[280px]'
               }`}
               aria-label="Aktionskarte"
               custom={false}
