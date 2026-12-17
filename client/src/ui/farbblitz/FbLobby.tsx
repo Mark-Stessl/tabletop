@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { toast } from 'sonner';
-import { FB_MAX_PLAYERS, FB_MIN_PLAYERS, FB_SEAT_COLORS, type farbblitz, type FbSeat, type RoomInfo } from '@tabletop/shared';
+import { FB_MIN_PLAYERS, FB_SEAT_COLORS, type farbblitz, type FbSeat, type RoomInfo } from '@tabletop/shared';
 import { roomLink } from '../../net/session';
 import { HARSH_LOOK } from './fbLook';
 import { play } from '../../audio/sound';

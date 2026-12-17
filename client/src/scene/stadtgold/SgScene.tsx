@@ -13,7 +13,7 @@ import { Exposure } from '../Exposure';
 import { ShadowThrottle } from '../ShadowThrottle';
 import { lazy, Suspense, useEffect, useLayoutEffect, useMemo, useReducer, useRef } from 'react';
 import { trayAt } from '../dice2/tray';
-import { Canvas, useFrame, useThree } from '@react-three/fiber';
+import { Canvas, useFrame } from '@react-three/fiber';
 import { SG_COLORS, SG_TOKENS, type SgSeat, type SgToken, type stadtgold } from '@tabletop/shared';
 import type { SgSceneProps } from './contract';
 import { SPEED_FACTOR, SgAnimator, truthFrom, type Truth } from './animator';

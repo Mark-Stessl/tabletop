@@ -19,7 +19,7 @@ import type { SgLang } from './contract';
 import { TALER, cashBreakdown, money, spaceColor } from '../../ui/stadtgold/sg';
 import { drawCardBack } from './cardArt';
 import { coinGeometry, coinMaterials } from './coinModel';
-import { BOARD_SIZE, DECK_Y, MODEL_S, PRINT_Y, lanePoint, seatAzimuth, seatSpot } from './geometry';
+import { BOARD_SIZE, DECK_Y, MODEL_S, PRINT_Y, lanePoint, seatAzimuth } from './geometry';
 import { TRAY, seatBase, setSeatCount, trayAt } from '../dice2/tray';
 import { guardHud } from './hudGuard';
 
@@ -157,9 +157,6 @@ function detailedCoin(g: THREE.BufferGeometry) {
   c.translate((b.max.x + b.min.x) / 2, (b.max.y + b.min.y) / 2, (b.max.z + b.min.z) / 2);
   return c;
 }
-
-/** the counter rolls slowly and settles softly (no snappy jumps when money comes and goes) */
-const CALM_FLOW = { duration: 1400, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' };
 
 /** tray size (local units, before MONEY_S) */
 const MT = { w: 3.5, d: 1.3, h: 0.1 };

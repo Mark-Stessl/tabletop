@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import { orakel } from '@tabletop/shared';
 import { glyphMode, GLYPH_PATHS, SIGN_COLOR, SUIT_COLOR, SUIT_GLYPH, type OrSuit } from '../../ui/orakel/OrIcons';
 import { CARD_BACK_URL, cardArtUrl } from '../../ui/orakel/cardArtUrl';
+import { roundRect } from '../canvasPath';
 
 const cache = new Map<string, THREE.CanvasTexture>();
 const W = 256;
@@ -48,11 +49,6 @@ function paintArt(t: THREE.CanvasTexture, url: string, col?: string) {
     t.needsUpdate = true;
   };
   img.src = url;
-}
-
-function roundRect(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number) {
-  ctx.beginPath();
-  ctx.roundRect(x, y, w, h, r);
 }
 
 /** draws one of the 24×24 glyphs centred at (x, y), `size` px tall */

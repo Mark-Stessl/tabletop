@@ -32,7 +32,6 @@ export function PropertyCard({ ctx, space, onClose }: Props) {
   const sell = findLegal(legal, 'sellBuilding', { space });
   const mort = findLegal(legal, 'mortgage', { space });
   const unmort = findLegal(legal, 'unmortgage', { space });
-  const currentRent = owner ? stadtgold.rentFor(game, space) : 0;
 
   return (
     <motion.section
@@ -159,11 +158,6 @@ function kindLabel(sp: stadtgold.Space): string {
   }
 }
 
-function utilityMult(game: stadtgold.State, board: stadtgold.Board, owner: string): number {
-  const count = board.spaces.filter((x) => x.kind === 'utility' && game.owners[x.index] === owner).length;
-  const u = board.spaces.find((x): x is stadtgold.UtilitySpace => x.kind === 'utility');
-  return u ? u.multipliers[Math.max(0, count - 1)]! : 4;
-}
 
 function RentTable({ sp, level, game, owner }: { sp: stadtgold.OwnableSpace; level: number; game: stadtgold.State; owner: string | null }) {
   if (sp.kind === 'property') {

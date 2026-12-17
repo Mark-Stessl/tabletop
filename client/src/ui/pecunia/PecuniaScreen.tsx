@@ -1,9 +1,9 @@
-import { lazy, Suspense, useState, useRef, useEffect } from 'react';
+import { lazy, Suspense, useState, useEffect } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { pecunia as P, type FbSeat, type RoomInfo } from '@tabletop/shared';
 import NumberFlow from '@number-flow/react';
 import { guestName } from '../../scene/pecunia/guests';
-import { resetTopDown, toggleTopDown, useTopDown } from '../../scene/topDown';
+import { resetTopDown, toggleTopDown, useTopDown } from '../../scene/topDownState';
 import { GameLoading, SceneBoundary, useSceneReady } from '../LazyScene';
 import { CodeTip, HostChip, RULES_CARD, RULES_VEIL, XIcon } from '../common';
 import { LeaveButton } from '../Game';

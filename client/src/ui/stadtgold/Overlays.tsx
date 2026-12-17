@@ -1,15 +1,12 @@
 import { play } from '../../audio/sound';
-import { CoinLine } from '../MatchCoins';
-import { FbConfetti } from '../farbblitz/FbConfetti';
 // Drawn-card overlay, turn history and the game-over ranking.
 
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { cardIndex, drawCardBack, drawCardFace } from '../../scene/stadtgold/cardArt';
 import { motion } from 'motion/react';
 import { stadtgold, type SgSeat } from '@tabletop/shared';
-import { EASE_OUT, SPRING } from '../common';
-import { TokenIcon } from './TokenIcon';
-import { deckName, describeEvent, findCard, money, pcs, playerName, type Lang } from './sg';
+import { EASE_OUT } from '../common';
+import { deckName, describeEvent, findCard, playerName, type Lang } from './sg';
 
 // ---------------------------------------------------------------------------------------------
 // drawn card

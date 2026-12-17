@@ -31,6 +31,7 @@ function spaceRect(i: number) {
   return { ...r, cx: r.cx / K, cz: r.cz / K, w: r.w / K, d: r.d / K };
 }
 import type { SgLang } from './contract';
+import { roundRect } from '../canvasPath';
 
 type Ctx = CanvasRenderingContext2D;
 
@@ -42,7 +43,6 @@ const PAPER = '#f3ead3';
 const INK = '#2a2018';
 const LINE = '#3b2d1f';
 const GOLD_DARK = '#8a6412';
-const ACCENT = '#c0392b';
 const CHANCE_COLOR = '#d9822b';
 const COMMUNITY_COLOR = '#2f7f8f';
 
@@ -108,11 +108,6 @@ class Painter {
     ctx.fillText(text, x * k, y * k, mw);
     ctx.restore();
   }
-}
-
-function roundRect(ctx: Ctx, x: number, y: number, w: number, h: number, r: number) {
-  ctx.beginPath();
-  ctx.roundRect(x, y, w, h, r);
 }
 
 // ---------- text layout ----------
@@ -309,103 +304,8 @@ function iconCoin(p: Painter, r: number) {
   p.text(TALER, 0, 0, r * 0.75, { family: SERIF, weight: 800, color: GOLD_DARK });
 }
 
-function iconCup(ctx: Ctx, r: number) {
-  ctx.save();
-  ctx.lineJoin = 'round';
-  ctx.lineCap = 'round';
-  ctx.strokeStyle = '#4a2e14';
-  ctx.lineWidth = r * 0.08;
-  // saucer
-  ctx.fillStyle = '#e8e1d0';
-  ctx.beginPath();
-  ctx.ellipse(0, r * 0.72, r * 0.95, r * 0.2, 0, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.stroke();
-  // cup
-  ctx.fillStyle = '#c8553d';
-  ctx.beginPath();
-  ctx.moveTo(-r * 0.62, -r * 0.1);
-  ctx.lineTo(r * 0.62, -r * 0.1);
-  ctx.quadraticCurveTo(r * 0.6, r * 0.62, 0, r * 0.66);
-  ctx.quadraticCurveTo(-r * 0.6, r * 0.62, -r * 0.62, -r * 0.1);
-  ctx.closePath();
-  ctx.fill();
-  ctx.stroke();
-  ctx.beginPath();
-  ctx.arc(r * 0.72, r * 0.18, r * 0.2, -Math.PI / 2, Math.PI / 2);
-  ctx.stroke();
-  // steam
-  ctx.strokeStyle = 'rgba(90,70,50,0.55)';
-  for (const x of [-0.25, 0.05, 0.35]) {
-    ctx.beginPath();
-    ctx.moveTo(x * r, -r * 0.25);
-    ctx.bezierCurveTo((x - 0.18) * r, -r * 0.5, (x + 0.18) * r, -r * 0.65, x * r, -r * 0.95);
-    ctx.stroke();
-  }
-  ctx.restore();
-}
 
-function iconTower(ctx: Ctx, r: number) {
-  ctx.save();
-  ctx.lineJoin = 'round';
-  ctx.strokeStyle = '#3b2d1f';
-  ctx.lineWidth = r * 0.07;
-  ctx.fillStyle = '#9c9488';
-  ctx.beginPath();
-  ctx.moveTo(-r * 0.5, r);
-  ctx.lineTo(-r * 0.42, -r * 0.55);
-  for (let i = 0; i < 4; i++) {
-    const x0 = -r * 0.42 + (i * r * 0.84) / 4;
-    const x1 = x0 + (r * 0.84) / 8;
-    ctx.lineTo(x0, -r * 0.8);
-    ctx.lineTo(x1, -r * 0.8);
-    ctx.lineTo(x1, -r * 0.62);
-    ctx.lineTo(x1 + (r * 0.84) / 8, -r * 0.62);
-  }
-  ctx.lineTo(r * 0.42, -r * 0.8);
-  ctx.lineTo(r * 0.42, -r * 0.55);
-  ctx.lineTo(r * 0.5, r);
-  ctx.closePath();
-  ctx.fill();
-  ctx.stroke();
-  // barred window
-  ctx.fillStyle = '#2a2018';
-  roundRect(ctx, -r * 0.2, -r * 0.3, r * 0.4, r * 0.5, r * 0.18);
-  ctx.fill();
-  ctx.strokeStyle = '#d8d2c4';
-  ctx.lineWidth = r * 0.05;
-  for (const x of [-0.08, 0.08]) {
-    ctx.beginPath();
-    ctx.moveTo(x * r, -r * 0.26);
-    ctx.lineTo(x * r, r * 0.18);
-    ctx.stroke();
-  }
-  ctx.restore();
-}
 
-function arrow(ctx: Ctx, x0: number, y0: number, x1: number, y1: number, w: number, color: string) {
-  const a = Math.atan2(y1 - y0, x1 - x0);
-  const len = Math.hypot(x1 - x0, y1 - y0);
-  ctx.save();
-  ctx.translate(x0, y0);
-  ctx.rotate(a);
-  ctx.fillStyle = color;
-  ctx.strokeStyle = shade(color, 0.55);
-  ctx.lineWidth = w * 0.12;
-  ctx.lineJoin = 'round';
-  ctx.beginPath();
-  ctx.moveTo(0, -w * 0.3);
-  ctx.lineTo(len - w * 1.1, -w * 0.3);
-  ctx.lineTo(len - w * 1.1, -w * 0.75);
-  ctx.lineTo(len, 0);
-  ctx.lineTo(len - w * 1.1, w * 0.75);
-  ctx.lineTo(len - w * 1.1, w * 0.3);
-  ctx.lineTo(0, w * 0.3);
-  ctx.closePath();
-  ctx.fill();
-  ctx.stroke();
-  ctx.restore();
-}
 
 // ---------- spaces ----------
 

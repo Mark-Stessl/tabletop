@@ -113,7 +113,6 @@ function create({ color }: { color: string }) {
   const sd = new THREE.Vector3();
   const upv = new THREE.Vector3();
   const m4 = new THREE.Matrix4();
-  const P1 = new THREE.Vector3();
   const P2 = new THREE.Vector3();
   const tan = new THREE.Vector3();
 

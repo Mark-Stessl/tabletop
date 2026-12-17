@@ -3,6 +3,7 @@
 
 import * as THREE from 'three';
 import type { farbblitz } from '@tabletop/shared';
+import { roundRect } from '../canvasPath';
 
 type Card = farbblitz.Card;
 type FbColor = farbblitz.FbColor;
@@ -16,16 +17,6 @@ const H = 358;
 /** corner radius: the same share of the width as the card mesh's (CARD_R / CARD_W) */
 const R = 29;
 const FONT = '"Inter", "Segoe UI", system-ui, sans-serif';
-
-function roundRect(g: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number) {
-  g.beginPath();
-  g.moveTo(x + r, y);
-  g.arcTo(x + w, y, x + w, y + h, r);
-  g.arcTo(x + w, y + h, x, y + h, r);
-  g.arcTo(x, y + h, x, y, r);
-  g.arcTo(x, y, x + w, y, r);
-  g.closePath();
-}
 
 /** the lightning band across the card */
 function bolt(g: CanvasRenderingContext2D, fill: string) {
