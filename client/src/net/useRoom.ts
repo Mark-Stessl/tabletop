@@ -9,6 +9,7 @@ import {
   type ClientMessage,
   type BoardSize,
   type HpMap,
+  type CrAnimal,
   type Color,
   type DiceThrow,
   type DiceThrow2,
@@ -101,6 +102,7 @@ export interface HpRoomState {
 /** Crocodoc room snapshot (lobby: game === null). */
 export interface CrRoomState {
   seats: CrSeat[];
+  animal: CrAnimal;
   game: crocodoc.View | null;
   events: crocodoc.GameEvent[];
   /** counts every snapshot, so the same events are never replayed twice */
@@ -266,7 +268,7 @@ function reducer(d: RoomData, a: Action): RoomData {
         return {
           ...d,
           room: m.room,
-          cr: { seats: m.seats, game: m.game, events: m.events, eventsSeq: (d.cr?.eventsSeq ?? 0) + 1 },
+          cr: { seats: m.seats, animal: m.animal ?? 'croco', game: m.game, events: m.events, eventsSeq: (d.cr?.eventsSeq ?? 0) + 1 },
           restoring: false,
           pending: false,
         };
@@ -531,6 +533,7 @@ export function useRoom() {
       hpMap: (map: HpMap) => send({ t: 'hpMap', map }),
       // ---- Crocodoc ----
       crAction: (action: crocodoc.Action) => send({ t: 'crAction', action }),
+      crAnimal: (animal: CrAnimal) => send({ t: 'crAnimal', animal }),
       // ---- Orakel ----
       pnAction: (action: pecunia.Action) => send({ t: 'pnAction', action }),
       orAction: (action: orakel.Action) => send({ t: 'orAction', action }),

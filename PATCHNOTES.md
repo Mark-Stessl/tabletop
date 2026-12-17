@@ -9,8 +9,35 @@
 <p><img src="docs/pages/patch-fresh.svg" width="100%" alt="Frisch serviert"></p>
 
 <details open>
-<summary><b>Donnerstag, 17. Dezember</b> · 8 Änderungen</summary>
+<summary><b>Donnerstag, 17. Dezember</b> · 1 Änderung</summary>
 
+- 🟢 **Crocodoc** · Hintergrundmusik Lagune (Ukulele, Flöte, E-Piano) <sub>v1.57.1</sub>
+
+</details>
+
+<p align="center"><img src="docs/pages/patch-v1-57-0.svg" width="100%" alt="Crocodoc: Der Bär kommt an den Tisch"></p>
+
+<details>
+<summary><b>Alle Details lesen</b></summary>
+
+> Dieser Patch bringt Neues, Überarbeitungen und Fehlerbehebungen.
+
+## 📋 Patch-Details
+
+### Tisch
+
+- 🟢 **Neu** · Der Host wählt in der Lobby, ob das Krokodil oder der Bär am Tisch sitzt, alle sehen dasselbe
+
+### Ton
+
+- 🟢 **Neu** · Eigene Sounds: echter Biss, Finger auf dem Zahn, Siegeston, Rausfliegen und leises Blubbern in der Kabine
+
+### Profil
+
+- 🟢 **Neu** · Fünf Profilfiguren für Crocodoc: das Krokodil ist frei, Bär, Löwe, Hai und Dino sind noch gesperrt
+- 🔴 **Fix** · Kein Fingernagel mehr an der Hand
+
+- 🔴 **Crocodoc** · Kein Fingernagel mehr an der Hand <sub>v1.56.9</sub>
 - 🟡 **Crocodoc** · Rundere Hand wie eine echte Hand im Cartoon-Stil, ohne Handschuh <sub>v1.56.8</sub>
 - 🔴 **Crocodoc** · Die Handfarbe bleibt deine, die Hand erscheint sofort wenn du dran bist, Siegerkarte ohne Satz für Ausgeschiedene <sub>v1.56.7</sub>
 - 🟡 **Crocodoc** · Neue Hand im weißen Handschuh mit Linien und auslaufendem Ärmel, Zumach-Sound beim Biss, Hinweis wer dran ist, Hinweise im Wasser-Look, besser lesbares Regelbuch <sub>v1.56.6</sub>
@@ -22,10 +49,12 @@
 
 </details>
 
-<p align="center"><img src="docs/pages/patch-v1-56-0.svg" width="100%" alt="Crocodoc: Neues Spiel: Crocodoc – drück den Zahn, wenn du dich traust"></p>
+<p><img src="docs/pages/patch-archive.svg" width="100%" alt="Frühere große Patches"></p>
+
+<p><img src="docs/pages/patch-v1-56-0.svg" width="100%" alt="Crocodoc: Neues Spiel: Crocodoc – drück den Zahn, wenn du dich traust"></p>
 
 <details>
-<summary><b>Alle Details lesen</b></summary>
+<summary>Details</summary>
 
 > Dieser Patch bringt Neues, Überarbeitungen und Fehlerbehebungen.
 
@@ -49,8 +78,6 @@
 - 🟢 **Stadtgold** · Leise Hintergrundmusik im Spiel – ein langsamer Wiener Walzer, der nach dem Intro-Flug sanft einsetzt <sub>v1.55.1</sub>
 
 </details>
-
-<p><img src="docs/pages/patch-archive.svg" width="100%" alt="Frühere große Patches"></p>
 
 <p><img src="docs/pages/patch-v1-55-0.svg" width="100%" alt="Alle: Neue Startseite: Bühne frei für jedes Spiel"></p>
 

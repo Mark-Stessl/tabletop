@@ -196,7 +196,7 @@ export interface RoomSnapshot {
   hp?: { seats: FbSeat[]; game: HP.State | null; map?: 'stump' | 'bach' };
   pn?: { seats: FbSeat[]; game: import('../pecunia').State | null };
   or?: { seats: FbSeat[]; game: OR.State | null };
-  cr?: { seats: FbSeat[]; game: import('../crocodoc').State | null };
+  cr?: { seats: FbSeat[]; game: import('../crocodoc').State | null; animal?: import('../protocol').CrAnimal };
 }
 
 /** What a game module may ask of the manager. */

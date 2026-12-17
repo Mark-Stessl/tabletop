@@ -11,6 +11,8 @@ import type { CrRoomState, RoomError } from '../../net/useRoom';
 import { SoundToggle } from '../../audio/SoundToggle';
 import { TopDownButton } from '../TopDownButton';
 import { play } from '../../audio/sound';
+import { startTrack } from '../../audio/track';
+import musicUrl from '../../audio/crocodoc/music.mp3?url';
 import { CodeTip, copyText, EASE_OUT, HostChip, LinkIcon } from '../common';
 import { roomLink } from '../../net/session';
 import { LeaveButton } from '../Game';
@@ -65,6 +67,7 @@ export function CrGame({ room, cr, error, myId, isHost, hostTab, onAction, onAga
   const name = (id: string) => g.players.find((p) => p.id === id)?.name ?? '?';
   const canPress = myTurn && !busy;
 
+  useEffect(() => startTrack(musicUrl, 0.4, 4), []);
   useEffect(() => setSentSeq(-1), [error?.id]);
   useEffect(() => {
     if (sentSeq !== g.seq) return;
@@ -111,9 +114,10 @@ export function CrGame({ room, cr, error, myId, isHost, hostTab, onAction, onAga
     pendingEvents.current = [];
     for (const e of events) {
       if (e.type === 'out') {
-        if (e.player === myId) showBanner('bite', 'Zugeschnappt!', 'Das Krokodil hat dich erwischt – du bist raus.');
+        if (e.player === myId) play('crOut');
+        if (e.player === myId) showBanner('bite', 'Zugeschnappt!', (cr.animal === 'bear' ? 'Der Bär' : 'Das Krokodil') + ' hat dich erwischt – du bist raus.');
         else showBanner('bite', 'Zugeschnappt!', `${name(e.player)} ist raus.`);
-      } else if (e.type === 'won') play(e.player === myId ? 'finish' : 'gameOver');
+      } else if (e.type === 'won') play(e.player === myId ? 'crWin' : 'gameOver');
     }
     if (myTurn && !wasMyTurn.current) {
       play('yourTurn');
@@ -153,7 +157,7 @@ export function CrGame({ room, cr, error, myId, isHost, hostTab, onAction, onAga
       <div className="absolute inset-0">
         <SceneBoundary fallback={<div className="scene-fallback">3D-Ansicht nicht verfügbar</div>}>
           <Suspense fallback={null}>
-            <CrScene game={g} events={cr.events} eventsSeq={cr.eventsSeq} color={me?.color ?? '#35b8e0'} canPress={canPress} onPress={press} onBusy={setShowing} onReady={onSceneReady} />
+            <CrScene animal={cr.animal} game={g} events={cr.events} eventsSeq={cr.eventsSeq} color={me?.color ?? '#35b8e0'} canPress={canPress} onPress={press} onBusy={setShowing} onReady={onSceneReady} />
           </Suspense>
           <GameLoading game="crocodoc" show={!sceneReady} />
         </SceneBoundary>
