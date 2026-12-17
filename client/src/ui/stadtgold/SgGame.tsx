@@ -14,7 +14,7 @@ import { play } from '../../audio/sound';
 import { EASE_OUT, ERROR_TOAST_MS, HostChip, XIcon } from '../common';
 import { LeaveButton } from '../Game';
 import { LazySgScene } from './LazySgScene';
-import { INTRO_S } from '../../scene/stadtgold/SgCamera';
+import { INTRO_S } from '../../scene/stadtgold/camConsts';
 import { ViewPanel, type CameraView } from './ViewPanel';
 import { findLegal, type SgCtx } from './ctx';
 import { PlayersPanel } from './PlayersPanel';
@@ -27,7 +27,6 @@ import { TokenIcon } from './TokenIcon';
 import { TradeAlert, TradeEditor, TradeList, type TradeDraft } from './Trades';
 import { CardOverlay, HistoryList, type DrawnCard } from './Overlays';
 import { SgGameOver } from './WinScreen';
-import { SettingsForm } from './SettingsForm';
 import { HandPanel } from './HandPanel';
 import { useBanners, type Banner } from './EventBanner';
 import { cardReveal } from '../../scene/stadtgold/cardReveal';
@@ -35,7 +34,7 @@ import type { SgSceneProps } from '../../scene/stadtgold/contract';
 import { SgRules } from './SgRules';
 
 type SafeArea = NonNullable<SgSceneProps['safeArea']>;
-import { TALER, boardOf, clock, money, playerName, setLang, SG_ERROR_TEXT, spaceName, useLang } from './sg';
+import { TALER, boardOf, clock, money, playerName, SG_ERROR_TEXT, spaceName, useLang } from './sg';
 import { BAR_ICON, BAR_LINE, CornerBar } from '../CornerBar';
 import { startTrack } from '../../audio/track';
 import musicUrl from '../../audio/stadtgold/music.mp3?url';
@@ -1190,14 +1189,6 @@ function ListIcon() {
     </svg>
   );
 }
-function GearIcon() {
-  return (
-    <svg {...ic}>
-      <circle cx="12" cy="12" r="3" />
-      <path d="M12 2v3M12 19v3M4.9 4.9 7 7M17 17l2.1 2.1M2 12h3M19 12h3M4.9 19.1 7 17M17 7l2.1-2.1" />
-    </svg>
-  );
-}
 function EyeIcon() {
   return (
     <svg {...ic}>
@@ -1206,14 +1197,7 @@ function EyeIcon() {
     </svg>
   );
 }
-function BookIcon() {
-  return (
-    <svg {...ic} width={16} height={16}>
-      <path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5z" />
-      <path d="M4 20.5A2.5 2.5 0 0 0 6.5 23H20v-5" />
-    </svg>
-  );
-}function HandIcon() {
+function HandIcon() {
   return (
     <svg {...ic} width={20} height={20}>
       <rect x="3" y="6" width="11" height="15" rx="1.5" transform="rotate(-12 8.5 13.5)" />

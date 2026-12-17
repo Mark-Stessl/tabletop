@@ -62,19 +62,6 @@ export function SettingsForm({ settings, readOnly, onChange }: Props) {
   );
 }
 
-function SwitchRow({ id, label, hint, checked, readOnly, onChange }: { id: string; label: string; hint?: string; checked: boolean; readOnly: boolean; onChange: (v: boolean) => void }) {
-  return (
-    <div className="sg-settings__row">
-      <span className="sg-settings__label" id={id + '-label'}>
-        {label}
-        {hint && <span className="text-[12px] font-[400] text-faint [text-wrap:pretty]">{hint}</span>}
-      </span>
-      <button type="button" role="switch" className="sg-switch relative w-[46px] h-[28px] [flex:none] p-[0] rounded-[999px] [border:2px_solid_rgba(247,_217,_138,_0.45)] [background:#0f1a30] [transition:background-color_200ms_var(--ease-out)] aria-[checked=true]:[background:linear-gradient(180deg,_#f7d98a,_#e0ae3a_60%,_#c98f1c)] aria-[checked=true]:[border-color:#e0ae3a] disabled:cursor-default [box-shadow:inset_0_2px_4px_rgba(0,_0,_0,_0.5)] aria-[checked=true]:[box-shadow:inset_0_1px_0_rgba(255,_255,_255,_0.5),_0_0_12px_-3px_rgba(224,_174,_58,_0.8)]" aria-checked={checked} aria-labelledby={id + '-label'} disabled={readOnly} onClick={() => onChange(!checked)}>
-        <span className="sg-switch__thumb absolute top-[3px] left-[3px] w-[20px] h-[20px] rounded-[50%] [background:#fff8ec] [box-shadow:0_2px_4px_rgba(0,_0,_0,_0.45)] [transition:transform_200ms_var(--ease-out)]" />
-      </button>
-    </div>
-  );
-}
 
 function withCurrent(list: number[], v: number): number[] {
   return list.includes(v) ? list : [...list, v].sort((a, b) => a - b);

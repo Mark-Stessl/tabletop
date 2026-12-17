@@ -3,7 +3,7 @@
 import { Fragment } from 'react';
 import { motion } from 'motion/react';
 import { hoppel } from '@tabletop/shared';
-import { EASE_OUT, XIcon, RULES_CARD, RULES_VEIL } from '../common';
+import { XIcon, RULES_CARD, RULES_VEIL } from '../common';
 import { cardUrl } from '../../scene/hoppel/cardArt';
 import { goalWord, hpMap } from '../../scene/hoppel/hpMap';
 

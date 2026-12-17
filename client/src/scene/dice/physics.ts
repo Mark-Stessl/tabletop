@@ -5,7 +5,7 @@
 import * as THREE from 'three';
 import type RAPIER_NS from '@dimforge/rapier3d-compat';
 import { POSE_SIZE, THROW_FPS, THROW_MAX_SECONDS } from '@tabletop/shared';
-import { HEX_R, hexCorners } from '../hex';
+import { HEX_R } from '../hex';
 import { AREA_X, AREA_Z, BOARD_HALF, BOARD_TOP, diceBoard, DIE_EDGE_RADIUS, DIE_HALF, GRAVITY } from './constants';
 import { topLocalAxis } from './steer';
 

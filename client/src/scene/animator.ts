@@ -600,7 +600,6 @@ export class SceneAnimator {
     if (!tw) return false;
     const elapsed = this.now - tw.start;
     const pts = tw.points;
-    const segs = pts.length - 1;
 
     if (tw.kind === 'knock') {
       knockPose(tw.knock!, elapsed, out, scratchQuat);

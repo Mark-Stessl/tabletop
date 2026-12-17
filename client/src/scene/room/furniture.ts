@@ -16,7 +16,6 @@ import {
   jarCandle,
   mushroomLamp,
   pencilCup,
-  plushBadger,
   plushFox,
   starGeometry,
   starLamp,

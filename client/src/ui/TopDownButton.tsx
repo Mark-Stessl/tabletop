@@ -2,7 +2,7 @@
 
 import { useEffect } from 'react';
 import { play } from '../audio/sound';
-import { toggleTopDown, useTopDown } from '../scene/topDown';
+import { toggleTopDown, useTopDown } from '../scene/topDownState';
 import { BAR_ICON } from './CornerBar';
 
 export function TopDownButton() {

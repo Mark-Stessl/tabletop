@@ -2,7 +2,6 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
-import NumberFlow from '@number-flow/react';
 import { toast } from 'sonner';
 import { hoppel, HP_MAPS, HP_SEAT_COLORS, type HpMap, type HpSeat, type RoomInfo } from '@tabletop/shared';
 import { roomLink } from '../../net/session';

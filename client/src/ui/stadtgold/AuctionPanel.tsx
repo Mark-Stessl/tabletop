@@ -7,7 +7,6 @@ import { AnimatePresence, motion } from 'motion/react';
 import NumberFlow from '@number-flow/react';
 import { stadtgold } from '@tabletop/shared';
 import { play } from '../../audio/sound';
-import { EASE_OUT } from '../common';
 import { findLegal, type SgCtx } from './ctx';
 import { TokenIcon } from './TokenIcon';
 import { TALER, money, ownable, pcs, playerName, spaceColor, spaceName } from './sg';

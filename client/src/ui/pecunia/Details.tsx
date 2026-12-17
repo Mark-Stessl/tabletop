@@ -3,7 +3,7 @@ import { Mark } from './Emblems';
 import { motion } from 'motion/react';
 import { XIcon } from '../common';
 import { FbConfetti } from '../farbblitz/FbConfetti';
-import { BTN, CHISEL, CLOSE, Coin, COLORS, PRIMARY, LABEL, Laurel, PANEL, SERIF } from './marble';
+import { BTN, CLOSE, Coin, COLORS, PRIMARY, LABEL, Laurel, PANEL, SERIF } from './marble';
 import { pecunia as P } from '@tabletop/shared';
 import { portrait, guestName } from '../../scene/pecunia/guests';
 import { Art } from './Actions';

@@ -3,7 +3,7 @@
 
 import { useState } from 'react';
 import type { SgToken } from '@tabletop/shared';
-import { DRAG_FLIP_KEY } from '../../scene/stadtgold/SgCamera';
+import { DRAG_FLIP_KEY } from '../../scene/stadtgold/camConsts';
 import type { SgSceneProps } from '../../scene/stadtgold/contract';
 import { play, setVolume, useVolumes, type VolumeChannel } from '../../audio/sound';
 import { TokenIcon } from './TokenIcon';

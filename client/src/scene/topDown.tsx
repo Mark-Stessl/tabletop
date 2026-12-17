@@ -2,33 +2,12 @@
 // straight above the table and back. The rig works with drei's default OrbitControls (Mensch,
 // Hoppelstumpf, Orakel) and with a fixed camera (Farbblitz: pass `target` and `height`).
 
-import { useEffect, useRef, useSyncExternalStore } from 'react';
+import { useEffect, useRef } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
+import { resetTopDown, topFit, useTopDown } from './topDownState';
 
-interface TopState {
-  on: boolean;
-  n: number;
-}
-let state: TopState = { on: false, n: 0 };
-const subs = new Set<() => void>();
-const set = (next: TopState) => {
-  state = next;
-  subs.forEach((f) => f());
-};
-export const toggleTopDown = () => set({ on: !state.on, n: state.n + 1 });
-export const resetTopDown = () => {
-  if (state.on) set({ on: false, n: state.n + 1 });
-};
-export function useTopDown(): TopState {
-  return useSyncExternalStore(
-    (f) => (subs.add(f), () => subs.delete(f)),
-    () => state,
-  );
-}
-
-/** a scene that knows its board writes the exact top view here: the point to look at and the distance */
-export const topFit: { current: { target: [number, number, number]; dist: number } | null } = { current: null };
+export { toggleTopDown, resetTopDown, useTopDown, topFit } from './topDownState';
 
 const FLY_S = 0.9;
 /** polar angle of the top view: a hair off vertical keeps the camera's "up" well defined */

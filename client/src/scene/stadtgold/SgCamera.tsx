@@ -14,6 +14,7 @@ import { BOARD_K, BOARD_SIZE, BOARD_TOP, CITY_SOLIDS, HALF, HOUSE_SOLIDS, LANDMA
 import { atticRange, clampToAttic } from './room/bounds';
 import { diceHold } from '../dice2/tray';
 import { FLOOR_Y, TABLE } from './room/dims';
+import { DRAG_FLIP_KEY, INTRO_S } from './camConsts';
 import { moveFreeCamera } from './freeCameraCollision';
 import { SCENE_DPR } from '../quality';
 
@@ -74,7 +75,6 @@ const FOLLOW_POLAR = 0.95;
 /** portrait follow: the view aims this share of the camera distance past the figure */
 const PORTRAIT_LEAD = 0.17;
 /** length of the opening flight over the city */
-export const INTRO_S = 4.5;
 /** preview: the board's corner circle, so every angle fits while it turns */
 const ORBIT_POINTS: Vec3[] = Array.from({ length: 16 }, (_, i) => {
   const a = (i / 16) * Math.PI * 2;
@@ -167,7 +167,6 @@ const dragFlipped = () => localStorage.getItem(DRAG_FLIP_KEY) === '1';
  *  room and the houses allow, so the lens zooms the rest of the way */
 const CARD_VIEW = 4.6;
 /** "Ansicht": free camera drag the other way round (as it was before) */
-export const DRAG_FLIP_KEY = 'sg.cam.flip';
 /** character camera distance as a share of the fitted board distance */
 const FOLLOW_R = 0.34;
 /**
