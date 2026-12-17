@@ -1,5 +1,8 @@
 # Patch notes
 
+- `v1.55.6` · 2026-12-17 · Pecunia: 🟡 **Überarbeitung** · Neue Tavernenmusik – nur handgemachte Instrumente (Flöten, Leier, Trommeln), sanft zum Mittanzen
+
+
 - `v1.55.5` · 2026-12-17 · Hoppelstumpf: 🟡 **Überarbeitung** · Neue Hintergrundmusik – leichter, hüpfender Waldspaziergang statt der Partymusik
 
 

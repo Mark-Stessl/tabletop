@@ -10,7 +10,12 @@ import { LeaveButton } from '../Game';
 import { play, useVolumes, setVolume, toggleMuted, useSoundMuted } from '../../audio/sound';
 import { Mark } from './Emblems';
 import { DetailView, prewarm, Victory, type Detail } from './Details';
-import { splash, tavernMusic, cue, courtyard, readRoomLevel } from './audio';
+import { splash, cue, courtyard, readRoomLevel } from './audio';
+import { startTrack } from '../../audio/track';
+import musicUrl from '../../audio/pecunia/music.mp3?url';
+
+/** the tavern music sits softly under the table talk */
+const MUSIC_GAIN = 0.42;
 import { Opening } from './Opening';
 import { Hand, reason, type Target } from './Actions';
 import { PlayFx } from './PlayFx';
@@ -191,7 +196,7 @@ export function PecuniaScreen({
     setHandPeek(undefined);
   }, [g?.seq, panel, top, focus, list]);
   useEffect(() => {
-    if (active) return tavernMusic();
+    if (active) return startTrack(musicUrl, MUSIC_GAIN, 4);
   }, [active]);
   useEffect(() => {
     if (!g || g.seq === 1) return;
