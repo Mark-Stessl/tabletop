@@ -50,7 +50,7 @@
 - `v1.56.1` · 2026-12-17 · Crocodoc: 🟡 **Überarbeitung** · Neue Hände im weißen Handschuh mit kurzem Ärmel, Siegerbildschirm mit Strahlen und Krone, eigener Hintergrund und eigene Hinweise im Kabinen-Blau
 
 
-# 🚀 `v1.56.0` · 2026-12-17 · Crocodoc: Neues Spiel: Crocodoc – drück den Zahn, wenn du dich traust
+# 🚀 `v1.56.0` · 2026-12-17 · Crocodoc: Neues Spiel: Crocodoc – drück den Zahn!
 
 > Dieser Patch bringt Neues, Überarbeitungen und Fehlerbehebungen.
 

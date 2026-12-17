@@ -177,7 +177,7 @@ const finished = done.reduce((n, g) => n + g.lines.length, 0);
 ${big ? `<text x="36" y="48" font-family="${SANS}" font-size="17" font-weight="800" letter-spacing="3" fill="#f0c56a">LETZTER GROSSER PATCH · ${r.v} · ${x(game).toUpperCase()}</text>
 <text x="36" y="102" font-family="${SERIF}" font-size="34" font-weight="700" fill="#fdf3d8">${x(title.slice(0, cut))}</text><text x="36" y="146" font-family="${SERIF}" font-size="34" font-weight="700" fill="#fdf3d8">${x(title.slice(cut).trim())}</text>
 <text x="36" y="180" font-family="${SANS}" font-size="15" fill="#aab6dd">${day(r.date)}</text>${die(800, 62, 60, '#ffcd64', 5)}`
-: `${die(48, 48, 48, COLORS[i % 5], (i % 5) + 1)}<text x="92" y="42" font-family="${SERIF}" font-size="23" font-weight="700" fill="#fdf3d8">${x(title.slice(0, 56))}</text><text x="92" y="70" font-family="${SANS}" font-size="15" fill="#aab6dd">${r.v} · ${x(t.length ? game : '')} · ${day(r.date)}</text>`}</svg>`;
+: `${die(48, 48, 48, COLORS[i % 5], (i % 5) + 1)}<text x="92" y="42" font-family="${SERIF}" font-size="23" font-weight="700" fill="#fdf3d8">${x(title.length > 50 ? title.slice(0, title.lastIndexOf(' ', 49)) + '…' : title)}</text><text x="92" y="70" font-family="${SANS}" font-size="15" fill="#aab6dd">${r.v} · ${x(t.length ? game : '')} · ${day(r.date)}</text>`}</svg>`;
   };
   const days = [...Map.groupBy(fresh, (s) => s.date)];
   write('PATCHNOTES.md', [
