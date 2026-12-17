@@ -1,5 +1,8 @@
 # Patch notes
 
+- `v1.57.2` · 2026-12-17 · Crocodoc: 🔴 **Fix** · Krokodil-Profilbild neu gezeichnet, Musik leiser, damit man die Sounds hört
+
+
 - `v1.57.1` · 2026-12-17 · Crocodoc: 🟢 **Neu** · Hintergrundmusik Lagune (Ukulele, Flöte, E-Piano)
 
 # 🚀 `v1.57.0` · 2026-12-17 · Crocodoc: Der Bär kommt an den Tisch
