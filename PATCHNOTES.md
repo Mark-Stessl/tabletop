@@ -52,7 +52,7 @@
 
 <p><img src="docs/pages/patch-archive.svg" width="100%" alt="Frühere große Patches"></p>
 
-<p><img src="docs/pages/patch-v1-56-0.svg" width="100%" alt="Crocodoc: Neues Spiel: Crocodoc – drück den Zahn, wenn du dich traust"></p>
+<p><img src="docs/pages/patch-v1-56-0.svg" width="100%" alt="Crocodoc: Neues Spiel: Crocodoc – drück den Zahn!"></p>
 
 <details>
 <summary>Details</summary>
