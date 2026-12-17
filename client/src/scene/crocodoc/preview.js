@@ -119,7 +119,7 @@ for(const s of [-1,1]){
   wheel(toy,steel,s*1.752,.84,-1.23,.088,.022);
   for(const a of [0,pi/2]) mesh(toy,new T.BoxGeometry(.012,.024,.114),black,s*1.765,.84,-1.23).rotation.x=a;
 }
-// A single mould joins the shoulders, bent legs, paws and tapering tail.
+// Keep the torso and limbs separate so the leg contours remain visible.
 const tailEnd=4.46;
 function profile(z){
   return Math.max(.001, Math.min(1,(tailEnd+z)/2.34));
@@ -131,20 +131,36 @@ mould(toy,base,(x,y,z)=>{
   const front=Math.max(0,z+2.12);
   let d=egg(x/w,(y-h-.016)/h,front/.887)*h;
   d=-blend(-d,-(Math.abs(z+2.846)-1.614),.069);
-  for(const back of [false,true]){
-    const u=x-(back?1.132:1.55), v=z+(back?2.585:1.235);
-    const bend=(u-v*.44);
-    const haunch=egg(bend/.484,(y-.437)/.471,(v+.093)/.48)*.41;
-    const paw=egg((u-.384)/.503,(y-.234)/.286,(v-.139)/.441)*.32;
-    d=blend(d,blend(haunch,paw,.174),.16);
-  }
   return Math.max(d,.012-y);
 },108,-2.36);
+
+const legs=[
+  {x:2.05,z:-.85,angle:.65,hipX:1.415,hipZ:-1.835,height:.425},
+  {x:1.74,z:-2.528,angle:1.105,hipX:1.138,hipZ:-2.793,height:.456},
+];
+// A swept oval connects each shoulder to its paw. Leave clearance around
+// the circular pivot for every angle of the moving jaw.
+mould(toy,green,(x,y,z)=>{
+  x=Math.abs(x);
+  let d=10;
+  for(const leg of legs){
+    const dx=leg.x-leg.hipX, dz=leg.z-leg.hipZ;
+    const u=x-leg.hipX, v=z-leg.hipZ;
+    const t=T.MathUtils.clamp((u*dx+v*dz)/(dx*dx+dz*dz),0,1);
+    const width=.372-.069*t;
+    const limb=egg((u-t*dx)/width,(y-leg.height+t*.19)/(.339-.101*t),(v-t*dz)/width)*width;
+    const paw=egg((x-leg.x)/.429,(y-.228)/.265,(z-leg.z)/.407)*.31;
+    const knee=egg((u-.021)/.418,(y-leg.height)/.393,v/.366)*.364;
+    d=Math.min(d,blend(blend(limb,knee,.089),paw,.108));
+  }
+  const pivot=Math.hypot(y-.84,z+1.23)-.463;
+  return Math.max(.012-y,-blend(-d,pivot,.085));
+},104,-1.75);
 const gold=plastic(0xffbb25,.29), scaleGreen=plastic(0x279c2e);
-for(const s of [-1,1])for(const back of [false,true]){
+for(const s of [-1,1])for(const leg of legs){
   const foot=new T.Group();
-  foot.position.set(s*(back?1.516:1.934),0,back?-2.446:-1.096);
-  foot.rotation.y=s*(back?1.13:.76);
+  foot.position.set(s*leg.x,0,leg.z);
+  foot.rotation.y=s*leg.angle;
   toy.add(foot);
   for(const k of [-1,0,1]){
     const z=k===0?.369:.267;
