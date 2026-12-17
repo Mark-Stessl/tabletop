@@ -4,11 +4,12 @@ import { Component, lazy, Suspense, useCallback, useState, type ReactNode } from
 import { AnimatePresence, motion } from 'motion/react';
 import { EASE_OUT } from './common';
 import { useTableUp } from '../net/loading';
+import { FLAT_VIEW } from '../scene/quality';
 import type { Color } from '@tabletop/shared';
 import type { BoardSize, HpMap } from '@tabletop/shared';
 import type { GameSceneProps } from '../scene/contract';
 
-const GameSceneImpl = lazy(() => import('../scene/GameScene').then((m) => ({ default: m.GameScene })));
+const GameSceneImpl = lazy(() => (FLAT_VIEW ? import('../scene/MnFlat') : import('../scene/GameScene').then((m) => ({ default: m.GameScene }))));
 const BoardPreviewImpl = lazy(() => import('../scene/GameScene').then((m) => ({ default: m.BoardPreview })));
 
 /** If WebGL or the scene chunk fails, keep the UI usable instead of white-screening. */
