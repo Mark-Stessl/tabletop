@@ -38,7 +38,11 @@ Finished work, what we learned and which mistakes we fixed: [DONE.md](DONE.md). 
 - [ ] Orakel: play a whole game on the deployed site (Mark)
 - [ ] Play a game with 7–8 real players (Mark)
 - [ ] Crocodoc: play a whole game on the deployed site, with bots and with a friend (Mark)
+- [ ] Crocodoc: test on a phone (lobby, top-left plate, win screen) and with 6 players
+- [ ] Crocodoc: check the coins after a few games: rounds end fast, so they must stay low (pace 3, a round under a minute pays nothing) (Mark)
+- [ ] Crocodoc: the hand and sleeve look (glove, arm length) – look at it and tell what still feels off (Mark)
 - [ ] Crocodoc: its own sounds (a real bite, the finger on the tooth), music, and a profile figure
+- [ ] Crocodoc: skins for the animal – first a lion like the toy (yellow body, brown mane, red eye, big muzzle; Mark has a picture), later the blue dino and the shark from the same toy set
 
 ## Ideas
 

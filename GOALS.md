@@ -6,7 +6,7 @@
 
 <p align="center"><b>The goal:</b> board and card games in 3D that friends play together online in the browser, each in its own room with its own look, smooth enough to play every day. All games and looks are our own.</p>
 
-<p align="center"><img src="docs/pages/progress.svg" width="100%" alt="36 done, 17 open"></p>
+<p align="center"><img src="docs/pages/progress.svg" width="100%" alt="37 done, 21 open"></p>
 
 <p align="center"><a href="DONE.md">Done and learned</a> · <a href="PATCHNOTES.md">Patch notes</a></p>
 
@@ -36,7 +36,11 @@
 - [ ] Orakel: play a whole game on the deployed site (Mark)
 - [ ] Play a game with 7–8 real players (Mark)
 - [ ] Crocodoc: play a whole game on the deployed site, with bots and with a friend (Mark)
+- [ ] Crocodoc: test on a phone (lobby, top-left plate, win screen) and with 6 players
+- [ ] Crocodoc: check the coins after a few games: rounds end fast, so they must stay low (pace 3, a round under a minute pays nothing) (Mark)
+- [ ] Crocodoc: the hand and sleeve look (glove, arm length) – look at it and tell what still feels off (Mark)
 - [ ] Crocodoc: its own sounds (a real bite, the finger on the tooth), music, and a profile figure
+- [ ] Crocodoc: skins for the animal – first a lion like the toy (yellow body, brown mane, red eye, big muzzle; Mark has a picture), later the blue dino and the shark from the same toy set
 
 <p><img src="docs/pages/goals-ideas.svg" width="100%" alt="Ideas"></p>
 

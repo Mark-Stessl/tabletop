@@ -3,11 +3,11 @@
 
 /** a panel in the cabin's blue */
 export const PANEL =
-  '[border:2px_solid_#6bdaf6] [background:linear-gradient(165deg,#116693,#064473_60%,#063559)] [color:#eafcff] [box-shadow:0_5px_0_#032740,0_14px_26px_-10px_rgba(3,20,43,0.7),inset_0_2px_2px_rgba(186,255,255,0.22)]';
+  '[border:1.5px_solid_rgba(190,245,255,0.6)] [background:radial-gradient(120%_150%_at_22%_6%,rgba(255,255,255,0.28),rgba(10,92,140,0.8)_52%,rgba(5,52,92,0.93))] backdrop-blur-[10px] [color:#eafcff] [box-shadow:0_14px_30px_-12px_rgba(3,20,43,0.75),inset_0_0_20px_rgba(150,240,255,0.22),inset_0_2px_2px_rgba(255,255,255,0.35)]';
 
 /** a small button */
 export const PILL =
-  'inline-flex items-center justify-center gap-[8px] h-[38px] p-[0_16px] rounded-full cursor-pointer [border:2px_solid_#6bdaf6] [background:linear-gradient(180deg,#1a78a8,#0a4f7c)] [color:#eafcff] [font:800_14px/1_system-ui,sans-serif] [box-shadow:0_3px_0_#032740,inset_0_1px_0_rgba(186,255,255,0.3)] [transition:transform_160ms_var(--ease-out),box-shadow_160ms,background-color_160ms] hover:enabled:[transform:translateY(-1px)] active:enabled:[transform:translateY(2px)] active:enabled:[box-shadow:0_1px_0_#032740] disabled:opacity-50 disabled:cursor-default max-[520px]:h-[34px] max-[520px]:p-[0_12px] max-[520px]:text-[13px]';
+  'inline-flex items-center justify-center gap-[8px] h-[38px] p-[0_16px] rounded-full cursor-pointer [border:1.5px_solid_rgba(200,248,255,0.75)] [background:radial-gradient(120%_160%_at_28%_8%,rgba(255,255,255,0.5),rgba(40,150,200,0.55)_55%,rgba(10,80,130,0.7))] [color:#f2fdff] [font:800_14px/1_system-ui,sans-serif] [box-shadow:0_4px_10px_-4px_rgba(3,20,43,0.7),inset_0_0_10px_rgba(190,250,255,0.35)] [transition:transform_220ms_cubic-bezier(0.3,1.5,0.5,1),box-shadow_160ms,background-color_160ms] hover:enabled:[transform:scale(1.05)] active:enabled:[transform:scale(0.96)] disabled:opacity-50 disabled:cursor-default max-[520px]:h-[34px] max-[520px]:p-[0_12px] max-[520px]:text-[13px]';
 
 /** the lime button: the one thing to press now */
 export const GO =

@@ -9,8 +9,10 @@
 <p><img src="docs/pages/patch-fresh.svg" width="100%" alt="Frisch serviert"></p>
 
 <details open>
-<summary><b>Donnerstag, 17. Dezember</b> · 3 Änderungen</summary>
+<summary><b>Donnerstag, 17. Dezember</b> · 5 Änderungen</summary>
 
+- 🔴 **Crocodoc** · Kein Scrollbalken mehr unter der Siegerkarte, mehr Platz in der Spielerliste oben links, Münzen niedriger <sub>v1.56.5</sub>
+- 🟡 **Crocodoc** · Neues Wasser-Aussehen mit Glas und Blasen, runde Spielerplätze, neues X zum Entfernen, Siegerbildschirm mit Wellen und aufsteigenden Blasen <sub>v1.56.4</sub>
 - 🔴 **Crocodoc** · Münzen auch für die kurzen Runden, Crocodoc ist jetzt als neuestes Spiel markiert <sub>v1.56.3</sub>
 - 🔴 **Alle** · Die Link-Vorschau nennt keine einzelnen Spiele mehr, damit sie auch mit neuen Spielen stimmt <sub>v1.56.2</sub>
 - 🟡 **Crocodoc** · Neue Hände im weißen Handschuh mit kurzem Ärmel, Siegerbildschirm mit Strahlen und Krone, eigener Hintergrund und eigene Hinweise im Kabinen-Blau <sub>v1.56.1</sub>

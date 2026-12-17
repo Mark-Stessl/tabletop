@@ -15,7 +15,7 @@ import { CodeTip, copyText, EASE_OUT, HostChip, LinkIcon } from '../common';
 import { roomLink } from '../../net/session';
 import { LeaveButton } from '../Game';
 import { GameLoading, SceneBoundary, useSceneReady } from '../LazyScene';
-import { FbConfetti } from '../farbblitz/FbConfetti';
+import { CrBubbles } from './CrBubbles';
 import { BAR_LINE, BAR_THEME, CornerBar } from '../CornerBar';
 import { CrRules } from './CrRules';
 import { CrocIcon, ToothIcon } from './CrIcons';
@@ -167,8 +167,8 @@ export function CrGame({ room, cr, error, myId, isHost, hostTab, onAction, onAga
       </div>
 
       {/* room code, rules and the players */}
-      <section className={`absolute [top:calc(var(--safe-t)_+_12px)] [left:calc(var(--safe-l)_+_12px)] z-[30] w-[236px] p-[10px_10px_8px] rounded-[26px] max-[520px]:w-[178px] max-[520px]:p-[8px_7px_6px] ${PANEL}`}>
-        <header className="flex justify-between gap-[6px] m-[0_0_7px] p-[0_0_9px] [border-bottom:2px_dashed_rgba(107,218,246,0.3)]">
+      <section className={`absolute [top:calc(var(--safe-t)_+_12px)] [left:calc(var(--safe-l)_+_12px)] z-[30] w-[256px] p-[14px_14px_12px] rounded-[32px] max-[520px]:w-[190px] max-[520px]:p-[10px_9px_9px] ${PANEL}`}>
+        <header className="flex justify-between gap-[6px] m-[0_0_10px] p-[0_0_12px] [border-bottom:2px_dashed_rgba(190,245,255,0.3)]">
           <button className={`${PILL} group relative !h-[30px] !p-[0_11px] !text-[13px] [letter-spacing:0.18em] aria-[disabled]:cursor-default max-[520px]:!h-[27px] max-[520px]:!p-[0_8px] max-[520px]:!text-[12px]`} aria-disabled={playing || undefined} onClick={playing ? undefined : copyInvite}>
             {!playing && <LinkIcon size={13} />}
             {room.code}
@@ -178,9 +178,9 @@ export function CrGame({ room, cr, error, myId, isHost, hostTab, onAction, onAga
             <ToothIcon size={14} /> Regeln
           </button>
         </header>
-        <ul className="grid gap-[2px] m-0 p-0 list-none">
+        <ul className="grid gap-[4px] m-0 p-0 list-none">
           {g.players.map((p, i) => (
-            <li key={p.id} className="grid [grid-template-columns:auto_1fr_auto] items-center gap-[6px] p-[6px_8px] rounded-[12px] [transition:background-color_250ms,opacity_250ms] data-[current]:[background:color-mix(in_srgb,var(--pc)_28%,transparent)] data-[out]:opacity-[0.5]" data-current={(playing && i === g.current) || undefined} data-out={p.out || undefined} style={{ ['--pc' as string]: p.color }}>
+            <li key={p.id} className="grid [grid-template-columns:auto_1fr_auto] items-center gap-[10px] p-[7px_10px] rounded-full [transition:background-color_250ms,opacity_250ms] data-[current]:[background:color-mix(in_srgb,var(--pc)_28%,transparent)] data-[out]:opacity-[0.5]" data-current={(playing && i === g.current) || undefined} data-out={p.out || undefined} style={{ ['--pc' as string]: p.color }}>
               <span className="size-[17px] rounded-full [background:var(--pc)] [box-shadow:0_0_0_3px_rgba(255,255,255,0.85)]" aria-hidden />
               <span className="flex items-center gap-[5px] min-w-0 [font:800_13px/1.2_system-ui,sans-serif]">
                 <span className="truncate">
@@ -197,7 +197,7 @@ export function CrGame({ room, cr, error, myId, isHost, hostTab, onAction, onAga
             </li>
           ))}
         </ul>
-        <p className={`m-[8px_0_0] p-[7px_8px_0] [border-top:2px_dashed_rgba(107,218,246,0.3)] ${LABEL} !text-[11px] flex justify-between`}>
+        <p className={`m-[12px_0_0] p-[12px_10px_0] [border-top:2px_dashed_rgba(190,245,255,0.3)] ${LABEL} !text-[12px] flex justify-between items-center gap-[12px]`}>
           <span>Runde {g.round}</span>
           <span className="inline-flex items-center gap-[4px] [color:#c0fa62]" aria-label={left === 1 ? '1 Zahn übrig' : `${left} Zähne übrig`}>
             <ToothIcon size={12} /> {left}
@@ -232,7 +232,7 @@ export function CrGame({ room, cr, error, myId, isHost, hostTab, onAction, onAga
           {playing && (
             <motion.div
               key="plate"
-              className={`pointer-events-auto w-full p-[12px_18px] rounded-[26px] [transition:box-shadow_300ms] data-[mine]:[box-shadow:0_5px_0_#032740,0_0_0_4px_color-mix(in_srgb,var(--pc)_60%,transparent),0_14px_26px_-10px_rgba(3,20,43,0.7)] ${PANEL}`}
+              className={`pointer-events-auto w-full p-[12px_22px_12px_14px] rounded-full [transition:box-shadow_300ms] data-[mine]:[box-shadow:0_0_0_3px_color-mix(in_srgb,var(--pc)_70%,transparent),0_0_26px_color-mix(in_srgb,var(--pc)_45%,transparent),inset_0_0_20px_rgba(150,240,255,0.22)] ${PANEL}`}
               data-mine={myTurn || undefined}
               style={{ ['--pc' as string]: cur?.color ?? '#35b8e0' }}
               role="status"
@@ -271,23 +271,26 @@ export function CrGame({ room, cr, error, myId, isHost, hostTab, onAction, onAga
       <AnimatePresence>
         {g.phase === 'gameOver' && !showing && (
           <motion.div className="absolute inset-0 z-[60] grid place-items-center p-[16px] [background:rgba(1,20,40,0.55)]" initial={{ opacity: 0 }} animate={{ opacity: 1, transition: { delay: 0.6 } }} exit={{ opacity: 0 }}>
-            <motion.div
-              className={`relative w-[min(420px,100%)] max-h-[calc(100dvh_-_32px)] overflow-auto p-[26px_28px_22px] rounded-[34px] text-center ${PANEL}`}
+            <div className="relative w-[min(420px,100%)]">
+                {iWon &&
+                  [0, 1, 2].map((i) => (
+                    <motion.span
+                      key={i}
+                      aria-hidden
+                      className="absolute left-1/2 top-[50px] size-[110px] -ml-[55px] rounded-full pointer-events-none [border:2px_solid_rgba(192,250,98,0.7)]"
+                      initial={{ scale: 0.6, opacity: 0 }}
+                      animate={{ scale: [0.6, 4.2], opacity: [0.8, 0] }}
+                      transition={{ delay: 0.9 + i * 0.9, duration: 2.7, repeat: Infinity, ease: 'easeOut' }}
+                    />
+                  ))}
+              <motion.div
+              className={`relative w-full max-h-[calc(100dvh_-_32px)] overflow-x-hidden overflow-y-auto p-[34px_28px_22px] rounded-[44px] text-center ${PANEL} ${iWon ? '[border-color:#c0fa62] [box-shadow:0_14px_30px_-12px_rgba(3,20,43,0.75),inset_0_0_26px_rgba(192,250,98,0.3),0_0_42px_rgba(192,250,98,0.35)]' : ''}`}
               style={{ ['--pc' as string]: winner?.color ?? '#c0fa62' }}
               initial={{ y: 24, scale: 0.9, opacity: 0 }}
               animate={{ y: 0, scale: 1, opacity: 1, transition: { delay: 0.6, type: 'spring', duration: 0.5, bounce: 0.35 } }}
             >
-              {iWon && (
-                <motion.div
-                  aria-hidden
-                  className="absolute left-1/2 top-[-70px] size-[420px] -ml-[210px] rounded-full pointer-events-none [background:repeating-conic-gradient(from_0deg,rgba(192,250,98,0.34)_0deg_9deg,transparent_9deg_24deg)] [mask-image:radial-gradient(circle,#000_8%,transparent_68%)]"
-                  initial={{ opacity: 0, scale: 0.6 }}
-                  animate={{ opacity: 1, scale: 1, rotate: 360 }}
-                  transition={{ opacity: { delay: 0.7, duration: 0.8 }, scale: { delay: 0.7, duration: 0.8, ease: EASE_OUT }, rotate: { duration: 40, repeat: Infinity, ease: 'linear' } }}
-                />
-              )}
               <motion.span
-                className="relative inline-grid place-items-center size-[84px] rounded-full [background:var(--pc)] [color:#fff] [box-shadow:inset_0_-5px_0_rgba(0,0,0,0.2),0_0_0_5px_#eafcff,0_0_34px_rgba(192,250,98,0.55)]"
+                className="relative inline-grid place-items-center size-[84px] rounded-full [background:var(--pc)] [color:#fff] [box-shadow:inset_-6px_-8px_12px_rgba(0,0,0,0.22),inset_5px_5px_9px_rgba(255,255,255,0.4),0_0_0_4px_rgba(234,252,255,0.9),0_0_34px_rgba(192,250,98,0.55)]"
                 initial={{ scale: 0, rotate: -40 }}
                 animate={{ scale: 1, rotate: 0, transition: { delay: 0.85, type: 'spring', duration: 0.6, bounce: 0.5 } }}
               >
@@ -322,7 +325,7 @@ export function CrGame({ room, cr, error, myId, isHost, hostTab, onAction, onAga
                     key={p.id}
                     initial={{ opacity: 0, x: -18, scale: 0.96 }}
                     animate={{ opacity: 1, x: 0, scale: 1, transition: { delay: revealAt(place), type: 'spring', duration: 0.5, bounce: 0.3 } }}
-                    className="grid [grid-template-columns:26px_1fr_auto] items-center gap-[10px] p-[7px_12px_7px_8px] rounded-[14px] [background:rgba(1,20,40,0.35)] data-[first]:[background:rgba(192,250,98,0.16)] data-[first]:[box-shadow:0_0_0_2px_#c0fa62]"
+                    className="grid [grid-template-columns:26px_1fr_auto] items-center gap-[10px] p-[7px_12px_7px_8px] rounded-full [background:rgba(255,255,255,0.1)] [border:1px_solid_rgba(190,245,255,0.35)] data-[first]:[background:rgba(192,250,98,0.18)] data-[first]:[border-color:#c0fa62] data-[first]:[box-shadow:0_0_16px_rgba(192,250,98,0.35)]"
                     data-first={place === 0 || undefined}
                   >
                     <b className="grid place-items-center size-[26px] rounded-full [background:var(--c)] [color:#fff] text-[13px]" style={{ ['--c' as string]: p.color }}>
@@ -347,7 +350,8 @@ export function CrGame({ room, cr, error, myId, isHost, hostTab, onAction, onAga
                 </button>
               </div>
             </motion.div>
-            <FbConfetti delay={revealAt(0)} />
+            </div>
+            <CrBubbles burst count={iWon ? 36 : 14} delay={revealAt(0)} />
           </motion.div>
         )}
       </AnimatePresence>
