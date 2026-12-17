@@ -9,7 +9,7 @@ const renderer = new T.WebGLRenderer({ antialias: true });
 document.body.prepend(renderer.domElement);
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = T.PCFSoftShadowMap;
-scene.background = new T.Color(0x182926);
+scene.background = new T.Color(0x063251);
 const pm = new T.PMREMGenerator(renderer), studio = new RoomEnvironment();
 scene.environment = pm.fromScene(studio, .045).texture;
 scene.environmentIntensity = .39;
@@ -28,7 +28,7 @@ rim.position.set(3,5,-4);
 scene.add(rim);
 
 const plastic = (color, roughness=.315, metalness=0) => new T.MeshStandardMaterial({color, roughness, metalness});
-const green=plastic(0x76bd10), base=plastic(0x65ac0b), red=plastic(0xb80616), tongue=plastic(0xdb1427),
+const green=plastic(0x46c431), base=plastic(0x34a92d), red=plastic(0xb80616), tongue=plastic(0xdb1427),
   white=plastic(0xf3f1e9), black=plastic(0x09131a,.23), blue=plastic(0x49bfe2), steel=plastic(0x88857a,.35,.76);
 function mesh(parent,geo,mat,x=0,y=0,z=0) {
   const part=new T.Mesh(geo,mat);
@@ -53,23 +53,24 @@ function wheel(parent,mat,x,y,z,r,h) {
 // Sample a continuous mould so the brows, cheeks and snout share a smooth surface.
 const blend=(a,b,k)=>Math.min(a,b)-Math.max(k-Math.abs(a-b),0)**2/(4*k);
 const egg=(x,y,z)=>Math.sqrt(x*x+y*y+z*z)-1;
-function mould(parent,mat,field,n=88){
+function mould(parent,mat,field,n=88,originZ=0){
   const grid = new MarchingCubes(n,mat,false,false,105000);
   grid.isolation=0;
   let idx=0;
   for(let k=0;k<n;k++)for(let j=0;j<n;j++)for(let i=0;i<n;i++)
-    grid.field[idx++]=-field((i/n-.5)*5.6,(j/n-.5)*3.6+1.45,(k/n-.5)*5.6);
+    grid.field[idx++]=-field((i/n-.5)*5.6,(j/n-.5)*3.6+1.45,(k/n-.5)*5.6+originZ);
   grid.update();
   const geo=new T.BufferGeometry();
   for(const key of ['position','normal'])
     geo.setAttribute(key,new T.BufferAttribute(grid.geometry.attributes[key].array.slice(0,grid.count*3),3));
   geo.scale(2.8,1.8,2.8);
-  geo.translate(0,1.45,0);
+  geo.translate(0,1.45,originZ);
   grid.geometry.dispose();
   return mesh(parent,geo,mat);
 }
 const toy=new T.Group();
 scene.add(toy);
+toy.position.z=.86;
 const hinge=new T.Group(), jaw=new T.Group();
 toy.add(hinge);
 hinge.position.set(0,.84,-1.23);
@@ -82,12 +83,18 @@ mould(toy,base,(x,y,z)=>-blend(-footprint(x,z),-(Math.abs(y-.284)-.276),.25));
 mould(toy,red,(x,y,z)=>-blend(-footprint(x*1.024,z*1.017),-(Math.abs(y-.558)-.105),.085));
 oval(toy,tongue,0,.643,.13,.95,.126,1.43);
 oval(toy,red,0,.69,-1.29,1.32,.32,.61);
+const eyeTilt=.272;
 mould(jaw,green,(x,y,z)=>{
   x=Math.abs(x);
   const lip=.996-.49*Math.exp(-((z+1.27)**2)/.26)+.09*Math.exp(-((z+.23)**2)/.41);
   const top=1.537+.49/(1+Math.exp((z-.06)*4));
   let f=-blend(-footprint(x,z),-Math.max(lip-y,y-top),.205);
   f=blend(f,egg((x-.608)/.731,(y-1.961)/.96,(z+.83)/.983)*.8,.207);
+  // Match the angle of the sockets to the eyes and blend them into the skull.
+  const dy=y-2.326, dz=z-.023;
+  const ey=dy*Math.cos(eyeTilt)-dz*Math.sin(eyeTilt);
+  const ez=dy*Math.sin(eyeTilt)+dz*Math.cos(eyeTilt);
+  f=blend(f,egg((x-.602)/.628,ey/.69,(ez+.262)/.345)*.36,.137);
   f=blend(f,egg((x-1.255)/.478,(y-1.31)/.676,(z+.84)/1.065)*.52,.17);
   for(let j=0;j<3;j++)
     f=blend(f,egg(x/(1.345-.086*j),(y-1.608+.049*j)/.154,(z-.643-.36*j)/.217)*.175,.071);
@@ -97,34 +104,81 @@ mould(jaw,green,(x,y,z)=>{
 for(const s of [-1,1]){
   const eye=new T.Group();
   eye.position.set(.602*s,2.326,.023);
-  eye.rotation.x=-.438;
-  eye.rotation.y=.126*s;
+  eye.rotation.x=-eyeTilt;
+  eye.rotation.y=.058*s;
   jaw.add(eye);
   oval(eye,white,0,0,0,.519,.597,.152);
   oval(eye,blue,-s*.039,-.026,.108,.303,.391,.089);
   oval(eye,black,-s*.049,-.045,.161,.225,.312,.067);
   oval(eye,white,-.112,.105,.215,.059,.069,.021);
+  const brow=oval(eye,base,-s*.048,.343,.088,.412,.12,.143);
+  brow.rotation.z=s*.275;
   oval(jaw,black,s*.793,1.53,2.159,.171,.089,.054).rotation.x=-.44;
   wheel(toy,base,s*1.562,.84,-1.23,.389,.286);
   wheel(toy,green,s*1.714,.84,-1.23,.313,.068);
   wheel(toy,steel,s*1.752,.84,-1.23,.088,.022);
   for(const a of [0,pi/2]) mesh(toy,new T.BoxGeometry(.012,.024,.114),black,s*1.765,.84,-1.23).rotation.x=a;
-  for(const z of [-1.76,-.665]){
-    oval(toy,base,s*1.724,.284,z,.555,.284,.447);
-    for(let k=-1;k<=1;k++) oval(toy,green,s*(2.092-.084*Math.abs(k)),.178,z+k*.269,.232,.178,.177);
+}
+// A single mould joins the shoulders, bent legs, paws and tapering tail.
+const tailEnd=4.46;
+function profile(z){
+  return Math.max(.001, Math.min(1,(tailEnd+z)/2.34));
+}
+mould(toy,base,(x,y,z)=>{
+  x=Math.abs(x);
+  const t=profile(z);
+  const w=.074+1.292*t**.82, h=.081+.719*t;
+  const front=Math.max(0,z+2.12);
+  let d=egg(x/w,(y-h-.016)/h,front/.887)*h;
+  d=-blend(-d,-(Math.abs(z+2.846)-1.614),.069);
+  for(const back of [false,true]){
+    const u=x-(back?1.132:1.55), v=z+(back?2.585:1.235);
+    const bend=(u-v*.44);
+    const haunch=egg(bend/.484,(y-.437)/.471,(v+.093)/.48)*.41;
+    const paw=egg((u-.384)/.503,(y-.234)/.286,(v-.139)/.441)*.32;
+    d=blend(d,blend(haunch,paw,.174),.16);
+  }
+  return Math.max(d,.012-y);
+},108,-2.36);
+const gold=plastic(0xffbb25,.29), scaleGreen=plastic(0x279c2e);
+for(const s of [-1,1])for(const back of [false,true]){
+  const foot=new T.Group();
+  foot.position.set(s*(back?1.516:1.934),0,back?-2.446:-1.096);
+  foot.rotation.y=s*(back?1.13:.76);
+  toy.add(foot);
+  for(const k of [-1,0,1]){
+    const z=k===0?.369:.267;
+    oval(foot,base,k*.223,.177,z,.165,.173,.221);
+    oval(foot,gold,k*.223,.129,z+.143,.127,.121,.159);
   }
 }
-// Inner palate behind the teeth, recessed when the lid closes.
-oval(jaw,red,0,1.036,.32,1.045,.136,1.359);
-for(let k=0;k<3;k++)oval(jaw,tongue,0,.926+.014*k,.317+k*.264,.66-.087*k,.035,.056);
+// Low rounded dorsal plates follow the changing slope of the back.
+for(let j=0;j<7;j++){
+  const z=-2.56-j*.262, t=profile(z), w=.074+1.292*t**.82;
+  for(const k of [-1,0,1]){
+    if(j>4&&k)continue;
+    const x=k*w*.339, y=(.081+.719*t)*(1+Math.sqrt(1-(x/w)**2));
+    const plate=mesh(toy,new RoundedBoxGeometry(.078+.248*t,.119+.186*t,.253,3,.046),k?green:scaleGreen,x,y+.015,z);
+    plate.rotation.set(-.55,0,-k*.21);
+  }
+}
+// An inset ceiling lets both rows interlock without covering the buttons.
+mould(jaw,red,(x,y,z)=>{
+  const rim=footprint(x*1.117,(z-.12)*1.17);
+  return -blend(-Math.max(rim,-z-.31),-(Math.abs(y-1.071)-.112),.082);
+},82);
+const upperGeo=new T.SphereGeometry(1,32,20);
+const lowerGeo=new RoundedBoxGeometry(.354,.529,.298,6,.121);
 const teeth=[];
 for(let j=-6;j<=6;j++){
   const t=Math.abs(j),s=Math.sign(j);
   const x=s*[0,.447,.847,1.137,1.273,1.303,1.303][t];
   const z=[2.059,2.013,1.862,1.567,1.163,.718,.271][t];
   const yaw=s*[0,.178,.527,.973,1.392,1.54,pi/2][t];
-  mesh(toy,new RoundedBoxGeometry(.411,.066,.358,4,.032),plastic(0x910718),x,.657,z).rotation.y=yaw;
-  const tooth=mesh(toy,new RoundedBoxGeometry(.367,.529,.305,6,.138),white,x,.721,z);
+  const upper=mesh(jaw,upperGeo,white,x*.735,1.039,z*.799);
+  upper.rotation.y=yaw;
+  upper.scale.set(.143,.244,.137);
+  const tooth=mesh(toy,lowerGeo,white,x,.721,z);
   tooth.rotation.y=yaw;
   teeth.push(tooth);
 }
@@ -138,9 +192,9 @@ function surface(wood){
     const u=y+4*Math.sin(x*.014+y*.032)+2*Math.cos(x*.023+y*.05);
     const v=wood?Math.sin(u*.32)*7+Math.sin(u*.8)*4+Math.sin(u*.061)*9+Math.random()*9:Math.random()*18-9;
     const i=4*(y*1024+x);
-    pixels.data[i]=(wood?126:22)+v;
-    pixels.data[i+1]=(wood?70:82)+v;
-    pixels.data[i+2]=(wood?38:74)+v;
+    pixels.data[i]=(wood?126:15)+v;
+    pixels.data[i+1]=(wood?70:98)+v;
+    pixels.data[i+2]=(wood?38:124)+v;
     pixels.data[i+3]=255;
   }
   ctx.putImageData(pixels,0,0);
@@ -151,8 +205,8 @@ function surface(wood){
   return new T.MeshStandardMaterial({map:texture,roughness:wood ? .54 : .95});
 }
 mesh(scene,new T.CylinderGeometry(11,11,.45,128),surface(true),0,-.254,0);
-mesh(scene,new T.CylinderGeometry(3.69,3.69,.035,128),surface(false),0,-.018,0);
-for(const r of [3.51,3.584])
+mesh(scene,new T.CylinderGeometry(4.16,4.16,.035,128),surface(false),0,-.018,0);
+for(const r of [3.98,4.055])
   mesh(scene,new T.TorusGeometry(r,.008,6,192),plastic(0xc69b58,.56,.25),0,.002,0).rotation.x=pi/2;
 const shadowCanvas=document.createElement('canvas');
 shadowCanvas.width=shadowCanvas.height=256;
@@ -163,21 +217,38 @@ gradient.addColorStop(.64,'#0006');
 gradient.addColorStop(1,'#0000');
 brush.fillStyle=gradient;
 brush.fillRect(0,0,256,256);
-mesh(scene,new T.PlaneGeometry(5.32,6.12),new T.MeshBasicMaterial({map:new T.CanvasTexture(shadowCanvas), transparent:true, depthWrite:false}),0,.003,0).rotation.x=-pi/2;
+mesh(scene,new T.PlaneGeometry(5.65,8.52),new T.MeshBasicMaterial({map:new T.CanvasTexture(shadowCanvas), transparent:true, depthWrite:false}),0,.003,0).rotation.x=-pi/2;
+// Small freehand ripples embroidered on the mat, clear of the teeth.
+const rippleThread=plastic(0x67bed2,.83);
+for(const s of [-1,1])for(const offset of [-1.25,1.3]){
+  for(let j=0;j<2;j++){
+    const points=[];
+    for(let i=0;i<=30;i++){
+      const u=i/30;
+      points.push(new T.Vector3(s*(2.63+u*(j ? .47 : .77)+j*.16),.006,offset+j*.128+.042*Math.sin(u*pi*3)));
+    }
+    const ripple=mesh(scene,new T.TubeGeometry(new T.CatmullRomCurve3(points),32,.012,6,false),rippleThread);
+    ripple.castShadow=false;
+  }
+}
 const controls=new OrbitControls(camera,renderer.domElement);
 controls.enablePan=false;
 controls.maxPolarAngle=pi*.482;
 controls.minDistance=5;
-controls.maxDistance=23;
+controls.maxDistance=52;
 const params=new URLSearchParams(location.search);
 if(params.has('clean'))document.body.classList.add('clean');
-let overhead=false;
+let overhead=false, dirty=true;
 function home(top=false){
   overhead=top;
-  document.querySelector('#view').textContent=top?'Schrägansicht':'Draufsicht';
-  controls.target.set(0,top ? .7 : 1.55,top ? -.26 : 0);
-  const dist=(top ? 13.85 : 11.3)*Math.max(1,.88/camera.aspect);
-  camera.position.set(...(top?[0,1,.001]:[.54,.59,1])).normalize().multiplyScalar(dist).add(controls.target);
+  const view=document.querySelector('#view'), label=top?'Schrägansicht':'Draufsicht';
+  view.querySelector('span').textContent=label;
+  view.setAttribute('aria-label',label);
+  view.setAttribute('aria-pressed',String(top));
+  view.title=label+' (T)';
+  controls.target.set(0,top ? .7 : 1.39,top ? 0 : .18);
+  const dist=(top ? 16.4 : 12.62)*Math.max(innerHeight<550?1.29:innerHeight<850?1.09:1,.88/camera.aspect);
+  camera.position.set(...(top?[0,1,.001]:[.694,.627,1])).normalize().multiplyScalar(dist).add(controls.target);
   controls.update();
 }
 function resize(){
@@ -186,23 +257,40 @@ function resize(){
   renderer.setPixelRatio(Math.min(2,devicePixelRatio));
   renderer.setSize(innerWidth,innerHeight);
   home(overhead);
+  dirty=true;
 }
 addEventListener('resize',resize);
 resize();
 const player=document.querySelector('#player'), hint=document.querySelector('#hint');
 const ray=new T.Raycaster(), mouse=new T.Vector2(), canvas=renderer.domElement;
-let trap,turn,lost,clicked,down,hover,dirty=true;
+let trap,turn,lost,clicked,down,hover;
 // Lift the upper jaw farther when looking straight down so it cannot hide the buttons.
 function openAngle(){
-  return -.54-.8*(1-T.MathUtils.smoothstep(controls.getPolarAngle(),0,.9));
+  return -.646-.694*(1-T.MathUtils.smoothstep(controls.getPolarAngle(),0,.9));
+}
+const banner=document.querySelector('header'), book=document.querySelector('#book');
+document.querySelector('#rules').onclick=()=>book.showModal();
+addEventListener('keydown',e=>{
+  if(!book.open&&!e.repeat&&!e.altKey&&!e.ctrlKey&&!e.metaKey&&e.key.toLowerCase()==='t')home(!overhead);
+});
+function status(){
+  const left=teeth.filter(t=>!t.userData.used).length;
+  document.querySelector('#remaining').textContent=left+(left===1?' Zahn übrig':' Zähne übrig');
+  banner.dataset.lost=String(lost);
+  banner.dataset.turn=String(turn);
+  if(!matchMedia('(prefers-reduced-motion: reduce)').matches)
+    banner.animate([{scale:'.96 1.03'},{scale:'1.03 .97'},{scale:'1'}],{duration:270});
 }
 function reset(){
   trap=teeth[Math.floor(Math.random()*teeth.length)];
   lost=false;
   clicked=null;
   turn=1;
-  for(const t of teeth){t.userData.used=false;t.position.y=.721}
+  hover=null;
+  canvas.style.cursor='grab';
+  for(const t of teeth){t.material=white;t.userData.used=false;t.position.y=.721}
   hinge.rotation.x=openAngle();
+  status();
   player.textContent='Spieler 1';
   hint.textContent='Drücke einen Zahn';
   dirty=true;
@@ -210,6 +298,10 @@ function reset(){
 reset();
 if(params.get('pose')==='closed'){hinge.rotation.x=0;lost=true}
 if(params.get('pose')==='top')home(true);
+if(params.get('pose')==='back'){
+  camera.position.set(6.6,6,-9.6);
+  controls.update();
+}
 document.querySelector('#view').onclick=()=>home(!overhead);
 document.querySelector('#home').onclick=()=>home(false);
 document.querySelector('#again').onclick=reset;
@@ -243,19 +335,21 @@ canvas.onpointerup=e=>{
 function frame(now){
   if(clicked){
     const {tooth,time}=clicked, dt=Math.max(0,now-time);
-    tooth.position.y=.721-.346*T.MathUtils.smoothstep(dt,0,148);
+    tooth.position.y=.721-.193*T.MathUtils.smoothstep(dt,0,148);
     if(tooth===trap){
       const f=T.MathUtils.clamp((dt-155)/176,0,1);
       hinge.rotation.x=clicked.angle*(1-f*f);
       if(dt>331)hinge.rotation.x=-.034*Math.sin(pi*T.MathUtils.clamp((dt-331)/101,0,1));
       if(dt>=431){
         lost=true;
+        status();
         clicked=null;
         player.textContent='Zugeschnappt!';
         hint.textContent='Spieler '+turn+' hat verloren';
       }
     }else if(dt>=180){
       turn=3-turn;
+      status();
       player.textContent='Spieler '+turn;
       clicked=null;
     }

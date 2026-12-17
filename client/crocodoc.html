@@ -1,13 +1,75 @@
 <!doctype html>
 <html lang="de">
+<head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Crocodoc · Tabletop</title>
 <style>
-*{box-sizing:border-box}body{margin:0;background:#172422;color:#fff4d6;font-family:system-ui,sans-serif;overflow:hidden}canvas{display:block;touch-action:none}header,footer{position:fixed;left:50%;transform:translateX(-50%);white-space:nowrap;display:flex;align-items:center;gap:12px;padding:8px 13px;background:#102d29ee;box-shadow:0 6px 24px #0003;border:1px solid #fff3;border-radius:32px}header{top:3%;pointer-events:none}footer{bottom:3%;padding:5px;gap:3px}b{color:#d1fa6e}button{cursor:pointer;border:none;background:none;color:inherit;font:inherit;border-radius:25px;padding:10px 16px}button:hover,button:focus-visible{background:#ffffff20}button:last-child{background:#d1fa6e;color:#173628;font-weight:650}body.clean header,body.clean footer{display:none}@media(max-width:600px){body{font-size:13px}button{padding:9px 10px}}
+*{box-sizing:border-box}
+:root{color-scheme:dark;font:16px "Trebuchet MS",system-ui,sans-serif;color:#f7fdff;--foam:#95edff;--lime:#c0fa62;--ink:#052e51}
+body{margin:0;background:#082f49;overflow:hidden}
+canvas{display:block;touch-action:none}
+button{color:inherit;background:none;border:0;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;font:inherit;font-weight:700;min-height:44px;min-width:44px;padding:0 12px;border-radius:22px;transition:background .16s,transform .16s}
+button:hover,button[aria-pressed=true]{background:#92edff29}
+button:active{transform:scale(.94)}
+button:focus-visible{outline:3px solid var(--lime);outline-offset:3px}
+svg{display:block;flex-shrink:0}
+button svg,.tooth{height:22px;width:22px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.panel,dialog{background:linear-gradient(165deg,#116693,#064473 60%,#063559);border:1.5px solid #6bdaf6;border-radius:29px;box-shadow:0 4px 0 #032740,0 10px 24px #03142b44,inset 0 2px 2px #baffff36}
+nav,aside,header,footer{position:fixed;z-index:1;display:flex;align-items:center}
+nav,aside{top:20px;padding:5px}
+nav{right:20px}aside{left:20px}
+.logo{font:1000 21px system-ui;letter-spacing:-1.3px;transform:rotate(-3deg);color:var(--lime);text-shadow:0 3px #033a53;margin:0 12px}
+.logo i{color:#fff;font-style:normal}
+.divider{height:23px;border-left:1px solid #81d8f676}
+header,footer{left:50%;transform:translateX(-50%);white-space:nowrap}
+header{top:18px;pointer-events:none;gap:12px;padding:8px 27px 12px 96px;min-height:80px;isolation:isolate}
+.mascot{position:absolute;left:2px;bottom:2px;width:92px;filter:drop-shadow(0 3px 1px #06355780)}
+.wave{position:absolute;inset:auto 0 0;width:100%;height:19px;border-radius:0 0 26px 26px;z-index:-1}
+header b{font:900 24px system-ui;display:block;letter-spacing:-.75px;color:var(--lime);line-height:1.12}
+#hint{font-size:15px;font-weight:bold;display:block;margin-top:3px}
+header[data-turn="2"] b{color:#ffd280}
+header[data-lost=true] b{color:#ffb6a8}
+footer{bottom:22px;padding:5px 5px 5px 17px;gap:13px;font-size:15px;font-weight:bold}
+#count{display:flex;align-items:center;gap:7px;font-variant-numeric:tabular-nums}
+.tooth{fill:#fff;stroke:var(--foam)}
+#again,.primary{background:linear-gradient(#d2ff80,#91dc43);color:#144319;box-shadow:inset 0 -3px #49871c40;padding:0 18px}
+#again:hover,.primary:hover{background:#dfff91}
+dialog{max-width:min(390px,90vw);padding:24px;color:inherit}
+dialog::backdrop{background:#001931aa;backdrop-filter:blur(4px)}
+h2{margin:0;color:var(--lime)}
+ol{padding-left:22px;line-height:1.5}li{margin:12px 0}li::marker{font-weight:bold;color:var(--foam)}
+.primary{width:100%}.clean :is(header,nav,aside,footer){display:none}
+@media(max-width:850px){.logo,aside .divider,.label{display:none}nav,aside{top:12px;padding:3px}aside{left:10px}nav{right:10px}button{padding:0 9px}header{top:11px}}
+@media(max-width:630px){header{top:75px;min-height:61px;padding:7px 18px 10px 74px}.mascot{width:69px}header b{font-size:19px}#hint{font-size:13px}footer{bottom:14px;font-size:14px;gap:9px}.logo,aside .divider{display:block}.logo{font-size:18px}}
+@media(max-height:550px){.logo,aside .divider,.label,.mascot{display:none}header{top:9px;min-height:0;padding:7px 17px 10px}header b{font-size:16px}#hint{font-size:12px}nav,aside,footer{padding:2px;top:8px}footer{top:auto;bottom:8px;padding-left:12px;font-size:13px}button{min-height:36px;min-width:36px;padding:0 7px}}
 </style>
+</head>
 <body>
-<header aria-live="polite"><b id="player">Crocodoc</b><span id="hint">Drücke einen Zahn</span></header>
-<footer><button id="view">Draufsicht</button><button id="home">Kamera zurück</button><button id="again">Neue Runde</button></footer>
+<aside class="panel"><div class="logo">CROCO<i>DOC</i></div><div class="divider"></div>
+<button id="rules" aria-label="Spielregeln" title="Spielregeln"><svg viewBox="0 0 24 24"><path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14"/></svg><span class="label">Regeln</span></button></aside>
+<header class="panel" aria-live="polite">
+<svg class="mascot" viewBox="0 0 100 90" aria-hidden="true">
+ <g fill="#89dc36" stroke="#083f50" stroke-width="3" stroke-linejoin="round">
+ <path d="M16 50Q11 38 22 32C18 8 40 4 49 23C61 1 85 11 80 34Q90 42 84 54L81 69Q48 88 17 64Z"/>
+ <g fill="white"><ellipse cx="36" cy="31" rx="10" ry="13"/><ellipse cx="64" cy="31" rx="10" ry="13"/></g>
+ <path fill="#123653" d="M13 50Q50 29 86 50V63Q49 87 13 61Z"/>
+ <path fill="white" d="M21 51l6 13 6-12m33 0 6 12 6-13"/>
+ <path d="M12 43Q14 31 30 39Q51 36 70 39C94 26 102 58 76 56Q50 60 22 56Q6 55 12 43Z"/>
+ </g>
+ <g fill="#083f50"><ellipse cx="39" cy="33" rx="5" ry="8"/><ellipse cx="61" cy="33" rx="5" ry="8"/><circle cx="23" cy="46" r="3"/><circle cx="77" cy="46" r="3"/></g>
+ <g fill="white"><circle cx="40" cy="29" r="2"/><circle cx="62" cy="29" r="2"/></g>
+ <path d="M7 68Q17 61 29 68T52 68T75 68T94 67" stroke="#82eeff" stroke-width="4" fill="none" stroke-linecap="round"/>
+ <path d="M23 77Q35 72 45 77T71 76" stroke="#32bcec" stroke-width="3" fill="none" stroke-linecap="round"/>
+</svg>
+<div><b id="player">Spieler 1</b><span id="hint">Drücke einen Zahn</span></div>
+<svg class="wave" viewBox="0 0 300 24" preserveAspectRatio="none" aria-hidden="true"><path fill="#0b83ba" d="M0 4Q40 25 86 10T188 8T300 3V24H0Z"/><path fill="#24c4e6" d="M0 17Q30 5 85 17T182 15T300 14V24H0Z"/></svg>
+</header>
+<nav class="panel" aria-label="Kamera">
+<button id="view" aria-label="Draufsicht" title="Draufsicht (T)" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M2 12 12 6 22 12 12 18Z M3 16l9 5 9-5M12 2v3"/></svg><span class="label">Draufsicht</span></button>
+<div class="divider"></div><button id="home" aria-label="Kamera zurücksetzen" title="Kamera zurücksetzen"><svg viewBox="0 0 24 24"><path d="M4 10a8 8 0 1 1 1 7M4 4v6h6"/><circle cx="12" cy="12" r="3"/></svg></button>
+</nav>
+<footer class="panel"><span id="count"><svg class="tooth" viewBox="0 0 24 24"><path d="M12 5C3 0 1 8 5 14Q9 27 11 16Q12 13 13 16Q16 27 19 14C23 8 21 0 12 5Z"/></svg><span id="remaining">13 Zähne übrig</span></span><button id="again">Neue Runde</button></footer>
+<dialog id="book"><h2>So spielt ihr</h2><ol><li>Ihr spielt zu zweit am selben Gerät. Drückt abwechselnd einen weißen Zahn im Unterkiefer.</li><li>Bleibt das Maul offen, ist die andere Person dran. Gedrückte Zähne bleiben unten.</li><li>Schnappt das Krokodil zu, verliert die Person, die den Zahn gedrückt hat. Jede Runde hat einen zufälligen Auslöser.</li></ol><form method="dialog"><button class="primary">Zurück zum Spiel</button></form></dialog>
 <script type="module" src="./src/scene/crocodoc/preview.js"></script>
 </body></html>
