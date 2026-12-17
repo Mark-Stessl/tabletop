@@ -1,5 +1,10 @@
 # Patch notes
 
+- `v1.56.7` · 2026-12-17 · Crocodoc: 🔴 **Fix** · Die Handfarbe bleibt deine, die Hand erscheint sofort wenn du dran bist, Siegerkarte ohne Satz für Ausgeschiedene
+
+- `v1.56.6` · 2026-12-17 · Crocodoc: 🟡 **Überarbeitung** · Neue Hand im weißen Handschuh mit Linien und auslaufendem Ärmel, Zumach-Sound beim Biss, Hinweis wer dran ist, Hinweise im Wasser-Look, besser lesbares Regelbuch
+
+
 - `v1.56.5` · 2026-12-17 · Crocodoc: 🔴 **Fix** · Kein Scrollbalken mehr unter der Siegerkarte, mehr Platz in der Spielerliste oben links, Münzen niedriger
 
 - `v1.56.4` · 2026-12-17 · Crocodoc: 🟡 **Überarbeitung** · Neues Wasser-Aussehen mit Glas und Blasen, runde Spielerplätze, neues X zum Entfernen, Siegerbildschirm mit Wellen und aufsteigenden Blasen

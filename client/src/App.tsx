@@ -24,6 +24,7 @@ import { CrLobby } from './ui/crocodoc/CrLobby';
 import { CrGame } from './ui/crocodoc/CrGame';
 import { PecuniaScreen } from './ui/pecunia/PecuniaScreen';
 import { TOAST as PN_TOAST } from './ui/pecunia/marble';
+import { CR_TOASTER } from './ui/crocodoc/crStyle';
 import { OrLobby } from './ui/orakel/OrLobby';
 import { OrGame } from './ui/orakel/OrGame';
 import { EASE_OUT, ERROR_TEXT, ERROR_TOAST_MS, Spinner, TOAST_MS } from './ui/common';
@@ -421,7 +422,7 @@ export function App() {
           offset={{ top: 'calc(env(safe-area-inset-top) + 16px)' }}
           mobileOffset={{ top: 'calc(env(safe-area-inset-top) + 64px)' }}
           duration={TOAST_MS}
-          toastOptions={{ className: screen === 'pecunia' ? `toast ${PN_TOAST}` : 'toast', duration: TOAST_MS }}
+          toastOptions={screen === 'crGame' || screen === 'crLobby' ? { unstyled: true, classNames: CR_TOASTER, duration: TOAST_MS } : { className: screen === 'pecunia' ? `toast ${PN_TOAST}` : 'toast', duration: TOAST_MS }}
           visibleToasts={3}
         />
       </div>

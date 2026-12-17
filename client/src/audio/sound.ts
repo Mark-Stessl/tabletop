@@ -32,6 +32,7 @@ export type SoundName =
   | 'lift' // piece is lifted out of its base
   | 'place' // ... and set down on the start field
   | 'capture' // piece gets knocked
+  | 'crSnap' // Crocodoc: the plastic jaws snap shut
   | 'whoosh' // knocked piece flies home
   | 'baseLand' // knocked piece lands in its base
   | 'goal' // piece enters the goal (opts.note = goal slot 0..3)
@@ -336,6 +337,7 @@ const GROUP_OF: Record<SoundName, Group> = {
   place: 'tap',
   baseLand: 'tap',
   capture: 'hit',
+  crSnap: 'hit',
   whoosh: 'air',
   goal: 'music',
   yourTurn: 'music',
@@ -880,6 +882,17 @@ const VOICES: Record<SoundName, Voice> = {
     burst(o, t, { freq: k.f * 0.95 * p, q: k.q, decay: 0.03, gain: 0.5, attack: 0.003 });
     burst(o, t, { freq: 280 * p, type: 'lowpass', q: 0, decay: 0.07, gain: 0.9, attack: 0.004 });
     tone(o, t, { freq: k.body * 0.8 * p, decay: 0.08, gain: 0.4 });
+  },
+  crSnap(x) {
+    // a toy's jaws: a sharp plastic clack, a hollow body knock and a tiny rattle of the teeth
+    const { t, p } = x;
+    const o = out(x, 0.34 * x.v, 0.8, 0.6);
+    burst(o, t, { freq: 3200 * p, type: 'highpass', q: 0.6, decay: 0.012, gain: 0.9, attack: 0.0008 });
+    burst(o, t, { freq: 1500 * p, q: 1.1, decay: 0.03, gain: 0.8, attack: 0.001 });
+    tone(o, t, { freq: 560 * p, freqTo: 380 * p, glide: 0.08, decay: 0.09, gain: 0.55, attack: 0.001 });
+    tone(o, t, { freq: 160 * p, freqTo: 100 * p, glide: 0.14, decay: 0.18, gain: 0.75, attack: 0.002 });
+    burst(o, t + 0.07, { freq: 2600 * p, q: 2, decay: 0.02, gain: 0.35, attack: 0.001 });
+    burst(o, t + 0.12, { freq: 2200 * p, q: 2, decay: 0.018, gain: 0.22, attack: 0.001 });
   },
   capture(x) {
     // gentle wooden "bonk": round body with a slight downward glide, soft contact

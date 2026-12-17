@@ -3,6 +3,8 @@ export interface CrocoHooks {
   onReady?: () => void;
   /** one press has been shown completely */
   onSettled?: () => void;
+  /** the jaws just snapped shut */
+  onSnap?: () => void;
 }
 export interface Croco {
   sync(used: boolean[]): void;
