@@ -83,53 +83,66 @@ function Dealt({ n, of, wait, children }: { n: number; of: number; wait: number;
   const still = useReducedMotion();
   useLayoutEffect(() => {
     const el = scope.current;
+    const slot = el.parentElement as HTMLElement;
     const card = el.firstElementChild as HTMLElement;
     if (still) {
       el.style.opacity = '1';
       return;
     }
     let stopped = false;
-    el.style.transform = 'none';
-    el.style.zIndex = '30';
     const r = el.getBoundingClientRect();
+    const ratio = r.height / r.width;
+    // the card flies at its real size (left, top, width, height) and never as a scaled picture, so it stays sharp
+    slot.style.minHeight = r.height + 'px';
+    Object.assign(el.style, { position: 'fixed', margin: '0', zIndex: '30', left: r.left + 'px', top: r.top + 'px', width: r.width + 'px', height: r.height + 'px' });
     const scale = Math.max(1, Math.min(1.9, (innerWidth - 40) / (of * (r.width + 14)), (innerHeight * 0.46) / r.height));
-    const mid = { x: innerWidth / 2 - (r.left + r.width / 2), y: innerHeight * 0.46 - (r.top + r.height / 2) };
-    const x = mid.x + (n - (of - 1) / 2) * (r.width * scale + 16);
+    const W = r.width * scale;
+    const cx = innerWidth / 2 + (n - (of - 1) / 2) * (W + 16);
+    const cy = innerHeight * 0.46;
     const soft = [0.65, 0, 0.35, 1] as const;
     animate(card, { rotateY: 180, transformPerspective: 1100 }, { duration: 0 });
     dealing.until = performance.now() + (wait + n * 0.15 + 3.6) * 1000;
+    const done = () => {
+      for (const k of ['position', 'margin', 'zIndex', 'left', 'top', 'width', 'height']) el.style.removeProperty(k.replace(/[A-Z]/g, (m) => '-' + m.toLowerCase()));
+      slot.style.minHeight = '';
+    };
     (async () => {
       // the table says where the face-down card landed
-      await new Promise((done) => setTimeout(done, (wait + n * 0.15) * 1000));
+      await new Promise((go) => setTimeout(go, (wait + n * 0.15) * 1000));
       if (stopped) return;
-      const from = handSpot.known
-        ? { x: handSpot.x - (r.left + r.width / 2), y: handSpot.y - (r.top + r.height / 2) }
-        : { x: mid.x, y: mid.y - 120 };
+      const W0 = r.width * 0.42;
+      const from = handSpot.known ? { x: handSpot.x, y: handSpot.y } : { x: cx, y: cy - 120 };
       await animate(
         el,
-        { x: [from.x, x], y: [from.y, mid.y], scale: [0.42, scale], opacity: [0, 1] },
+        { left: [from.x - W0 / 2, cx - W / 2], top: [from.y - (W0 * ratio) / 2, cy - (W * ratio) / 2], width: [W0, W], height: [W0 * ratio, W * ratio], opacity: [0, 1] },
         { duration: 0.8, ease: soft, opacity: { duration: 0.15 } },
       );
       if (stopped) return;
       await animate(card, { rotateY: 0 }, { duration: 0.8, delay: 0.1, ease: soft });
       if (stopped) return;
-      await animate(el, { x: 0, y: 0, scale: 1 }, { duration: 1, delay: 0.85, ease: soft });
-      el.style.zIndex = '';
+      await new Promise((go) => setTimeout(go, 750));
+      if (stopped) return;
+      const to = slot.getBoundingClientRect();
+      await animate(el, { left: to.left, top: to.top, width: to.width, height: to.width * ratio }, { duration: 1, ease: soft });
+      done();
     })();
     return () => {
       stopped = true;
+      done();
     };
   }, []);
   return (
-    <div ref={scope} className="relative flex min-w-0 flex-[0_1_134px]" style={{ opacity: 0 }}>
-      <div className="relative flex w-full [transform-style:preserve-3d]">
-        <div className="flex w-full [backface-visibility:hidden]">{children}</div>
-        <span
-          aria-hidden
-          className="pointer-events-none absolute inset-0 overflow-hidden rounded-[10px] [backface-visibility:hidden] [transform:rotateY(180deg)] [box-shadow:0_14px_26px_-10px_rgba(0,0,0,0.7)]"
-        >
-          <CardBack />
-        </span>
+    <div className="relative flex min-w-0 flex-[0_1_134px]">
+      <div ref={scope} className="relative flex min-w-0 flex-1" style={{ opacity: 0 }}>
+        <div className="relative flex w-full [transform-style:preserve-3d]">
+          <div className="flex w-full [backface-visibility:hidden]">{children}</div>
+          <span
+            aria-hidden
+            className="pointer-events-none absolute inset-0 overflow-hidden rounded-[10px] [backface-visibility:hidden] [transform:rotateY(180deg)] [box-shadow:0_14px_26px_-10px_rgba(0,0,0,0.7)]"
+          >
+            <CardBack />
+          </span>
+        </div>
       </div>
     </div>
   );
