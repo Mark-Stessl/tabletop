@@ -7,6 +7,7 @@ import { crocodoc, CR_SEAT_COLORS, type CrSeat, type RoomInfo } from '@tabletop/
 import { roomLink } from '../../net/session';
 import { play } from '../../audio/sound';
 import { BotIcon, CheckIcon, copyText, CrownIcon, DoorIcon, EASE_OUT, HostChip, LinkIcon, PlusIcon, XIcon } from '../common';
+import { CrBubbles } from './CrBubbles';
 import { CrocIcon } from './CrIcons';
 import { GO, LABEL, PANEL, PILL } from './crStyle';
 
@@ -53,6 +54,7 @@ export function CrLobby({ room, seats, playerId, isHost, hostTab, onAddBot, onRe
 
   return (
     <div className="lobby justify-center select-none [-webkit-user-select:none]">
+      <CrBubbles count={14} />
       <div className="lobby__top">
         <button className={PILL} onClick={onLeave}>
           <DoorIcon size={15} /> Zurück<span className="lobby__back-more"> zur Spieleauswahl</span>
@@ -75,8 +77,8 @@ export function CrLobby({ room, seats, playerId, isHost, hostTab, onAddBot, onRe
             {room.code.split('').map((ch, i) => (
               <motion.span
                 key={i}
-                className="grid place-items-center w-[52px] h-[62px] rounded-[14px] [font:900_32px/1_system-ui,sans-serif] [color:#052e51] [background:linear-gradient(#f4fdff,#bfeaf6)] [box-shadow:0_4px_0_#2a86a8,inset_0_0_0_3px_var(--cc)] max-[520px]:w-[44px] max-[520px]:h-[54px] max-[520px]:text-[26px]"
-                style={{ ['--cc' as string]: CR_SEAT_COLORS[i % CR_SEAT_COLORS.length], rotate: `${(i - 1.5) * 3}deg` }}
+                className="grid place-items-center size-[58px] rounded-full [font:900_30px/1_system-ui,sans-serif] [color:#fff] [text-shadow:0_2px_0_rgba(3,40,70,0.5)] [background:radial-gradient(circle_at_30%_25%,rgba(255,255,255,0.55),rgba(255,255,255,0.08)_58%,rgba(120,230,255,0.2))] [border:2px_solid_var(--cc)] [box-shadow:inset_0_0_16px_rgba(150,240,255,0.35),0_8px_16px_-8px_rgba(3,20,43,0.7)] max-[520px]:size-[48px] max-[520px]:text-[24px]"
+                style={{ ['--cc' as string]: CR_SEAT_COLORS[i % CR_SEAT_COLORS.length], }}
                 initial={{ opacity: 0, y: -26 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ delay: 0.1 + i * 0.07, type: 'spring', duration: 0.5, bounce: 0.45 }}
@@ -106,14 +108,14 @@ export function CrLobby({ room, seats, playerId, isHost, hostTab, onAddBot, onRe
                   {s ? (
                     <motion.div
                       key={s.id}
-                      className="relative flex items-center gap-[10px] min-h-[62px] p-[10px_12px] rounded-[18px] [background:rgba(1,20,40,0.35)] [box-shadow:inset_0_0_0_2px_rgba(107,218,246,0.35)] data-[me]:[box-shadow:inset_0_0_0_2px_var(--pc)]"
+                      className="relative flex items-center gap-[10px] min-h-[62px] rounded-full p-[10px_52px_10px_10px] [background:radial-gradient(120%_150%_at_22%_8%,rgba(255,255,255,0.22),rgba(255,255,255,0.05)_58%,rgba(120,230,255,0.12))] [border:1.5px_solid_rgba(190,245,255,0.5)] [box-shadow:inset_0_0_16px_rgba(150,240,255,0.2)] data-[me]:[border-color:#c0fa62] data-[me]:[box-shadow:inset_0_0_16px_rgba(192,250,98,0.25),0_0_18px_rgba(192,250,98,0.3)]"
                       data-me={s.id === playerId || undefined}
                       initial={{ y: 14, opacity: 0, scale: 0.9 }}
                       animate={{ y: 0, opacity: 1, scale: 1 }}
                       exit={{ y: -8, opacity: 0, transition: { duration: 0.15 } }}
                       transition={{ type: 'spring', duration: 0.45, bounce: 0.35 }}
                     >
-                      <span className="grid place-items-center size-[38px] flex-none rounded-full [background:var(--pc)] [color:#fff] [box-shadow:inset_0_-3px_0_rgba(0,0,0,0.2)]" aria-hidden>
+                      <span className="grid place-items-center size-[42px] flex-none rounded-full [background:var(--pc)] [color:#fff] [box-shadow:inset_-4px_-5px_8px_rgba(0,0,0,0.2),inset_4px_4px_6px_rgba(255,255,255,0.4)]" aria-hidden>
                         {s.isBot ? <BotIcon size={17} /> : <CrocIcon size={26} />}
                       </span>
                       <div className="grid min-w-0 flex-1">
@@ -128,15 +130,15 @@ export function CrLobby({ room, seats, playerId, isHost, hostTab, onAddBot, onRe
                           {s.isBot && <Tag>Bot</Tag>}
                         </span>
                       </div>
-                      {!s.isBot && <span className={isHost && s.id !== playerId ? 'conn-dot !absolute !top-[12px] !right-[34px]' : 'conn-dot !absolute !top-[10px] !right-[10px]'} data-on={s.connected || undefined} title={s.connected ? 'Online' : 'Getrennt'} />}
+                      {!s.isBot && <span className={isHost && s.id !== playerId ? 'conn-dot !absolute !top-[10px] !right-[46px]' : 'conn-dot !absolute !top-[10px] !right-[18px]'} data-on={s.connected || undefined} title={s.connected ? 'Online' : 'Getrennt'} />}
                       {isHost && s.id !== playerId && (
-                        <button className="absolute top-[6px] right-[6px] grid place-items-center size-[22px] [&>svg]:size-[10px] p-0 rounded-full cursor-pointer [border:2px_solid_#6bdaf6] [background:#0a4f7c] [color:#eafcff] [transition:transform_150ms_var(--ease-out),background-color_150ms] hover:[background:#e9604f] hover:[border-color:#ffb3a8] active:[transform:scale(0.9)]" onClick={() => onRemove(s.id)} aria-label={`${s.name} entfernen`}>
+                        <button className="absolute top-1/2 -mt-[14px] right-[12px] grid place-items-center size-[28px] [&>svg]:size-[11px] p-0 rounded-full cursor-pointer [border:1.5px_solid_rgba(225,250,255,0.85)] [background:radial-gradient(circle_at_30%_28%,rgba(255,255,255,0.8),rgba(255,255,255,0.12)_58%)] [color:#e8fbff] [transition:transform_240ms_cubic-bezier(0.3,1.6,0.5,1),background-color_150ms] hover:scale-[1.18] hover:[background:radial-gradient(circle_at_30%_28%,#ffd0c8,rgba(233,96,79,0.6)_60%)] active:scale-90" onClick={() => onRemove(s.id)} aria-label={`${s.name} entfernen`}>
                           <XIcon />
                         </button>
                       )}
                     </motion.div>
                   ) : (
-                    <motion.div key={`empty-${color}`} className="flex items-center justify-between gap-[8px] min-h-[62px] p-[10px_12px] rounded-[18px] [border:2px_dashed_rgba(107,218,246,0.4)] [color:#95edff]" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0, transition: { duration: 0.12 } }}>
+                    <motion.div key={`empty-${color}`} className="flex items-center justify-between gap-[8px] min-h-[62px] p-[10px_12px] rounded-full [border:2px_dashed_rgba(150,235,255,0.45)] [color:#95edff]" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0, transition: { duration: 0.12 } }}>
                       <span className="font-[700]">Freier Platz</span>
                       {isHost && color === firstEmpty && (
                         <button className={`${PILL} !h-[32px] !p-[0_12px]`} onClick={onAddBot} aria-label="Bot hinzufügen">

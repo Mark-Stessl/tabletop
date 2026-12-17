@@ -1,5 +1,10 @@
 # Patch notes
 
+- `v1.56.5` · 2026-12-17 · Crocodoc: 🔴 **Fix** · Kein Scrollbalken mehr unter der Siegerkarte, mehr Platz in der Spielerliste oben links, Münzen niedriger
+
+- `v1.56.4` · 2026-12-17 · Crocodoc: 🟡 **Überarbeitung** · Neues Wasser-Aussehen mit Glas und Blasen, runde Spielerplätze, neues X zum Entfernen, Siegerbildschirm mit Wellen und aufsteigenden Blasen
+
+
 - `v1.56.3` · 2026-12-17 · Crocodoc: 🔴 **Fix** · Münzen auch für die kurzen Runden, Crocodoc ist jetzt als neuestes Spiel markiert
 
 - `v1.56.2` · 2026-12-17 · Alle: 🔴 **Fix** · Die Link-Vorschau nennt keine einzelnen Spiele mehr, damit sie auch mit neuen Spielen stimmt

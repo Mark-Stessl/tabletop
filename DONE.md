@@ -10,7 +10,7 @@
 
 <table>
 <tr>
-<td width="50%" align="center"><img src="docs/pages/trophy.svg" width="56" alt=""><br><b>Lately</b><br><sub>4 things finished</sub></td>
+<td width="50%" align="center"><img src="docs/pages/trophy.svg" width="56" alt=""><br><b>Lately</b><br><sub>5 things finished</sub></td>
 <td width="50%" align="center"><img src="docs/pages/trophy.svg" width="56" alt=""><br><b>Platform</b><br><sub>7 things finished</sub></td>
 </tr>
 <tr>
@@ -34,6 +34,7 @@
 <summary><b>Lately</b></summary>
 
 - ✅ Profile page as an inventory: 45 avatars for all six games, all Stadtgold characters and Orakel card portraits among them and 27 colours; the animals and eight colours are free, locked ones can be looked at with their price
+- ✅ Crocodoc (v1.56): crocodile at the dentist for 2–6 players with bots, elimination until one is left; the toy's underwater cabin as the table, water-glass look with bubbles, win screen with ripples, coins by place
 - ✅ Coins: every finished match pays by place and length to signed-in players, shown at the end and in the profile; the amount is worked out in the database (needs supabase/accounts.sql run again)
 - ✅ Hoppelstumpf second map "Bachlauf": a stream to the carrot, picked by the host in the lobby; played to the very end and confirmed by Mark
 - ✅ Mensch ärgere dich nicht for up to six: hexagon board, safe fields four after each start, lila and orange (v1.52.0)

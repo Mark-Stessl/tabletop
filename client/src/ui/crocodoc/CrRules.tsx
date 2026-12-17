@@ -16,14 +16,14 @@ export function CrRules({ onClose }: { onClose: () => void }) {
   return (
     <motion.div className="absolute inset-0 z-[70] grid place-items-center p-[16px] [background:rgba(1,20,40,0.6)]" {...RULES_VEIL} onClick={onClose}>
       <motion.div
-        className="relative w-[min(480px,100%)] max-h-[calc(100dvh_-_40px)] overflow-auto p-[24px_26px_22px] rounded-[30px] [border:2px_solid_#6bdaf6] [background:linear-gradient(165deg,#116693,#064473_60%,#063559)] [color:#eafcff] [box-shadow:0_6px_0_#032740,0_24px_50px_-16px_rgba(1,12,30,0.9),inset_0_2px_2px_rgba(186,255,255,0.22)]"
+        className="relative w-[min(480px,100%)] max-h-[calc(100dvh_-_40px)] overflow-auto p-[24px_26px_22px] rounded-[40px] [border:1.5px_solid_rgba(190,245,255,0.6)] [background:radial-gradient(120%_130%_at_22%_4%,rgba(255,255,255,0.26),rgba(10,92,140,0.78)_50%,rgba(5,52,92,0.92))] [color:#eafcff] [box-shadow:0_24px_50px_-16px_rgba(1,12,30,0.9),inset_0_0_26px_rgba(150,240,255,0.22)]"
         role="dialog"
         aria-label="Regeln"
         {...RULES_CARD}
         onClick={(e) => e.stopPropagation()}
       >
         <button
-          className="absolute top-[14px] right-[14px] grid place-items-center size-[34px] p-0 rounded-full cursor-pointer [border:2px_solid_#6bdaf6] [background:rgba(107,218,246,0.14)] [color:#eafcff] [transition:transform_160ms_var(--ease-out),background-color_160ms] hover:[background:rgba(107,218,246,0.3)] active:[transform:scale(0.92)]"
+          className="absolute top-[14px] right-[14px] grid place-items-center size-[34px] p-0 rounded-full cursor-pointer [border:1.5px_solid_rgba(225,250,255,0.85)] [background:radial-gradient(circle_at_30%_28%,rgba(255,255,255,0.6),rgba(255,255,255,0.08)_58%)] [color:#eafcff] [transition:transform_160ms_var(--ease-out),background-color_160ms] hover:[background:rgba(107,218,246,0.3)] active:[transform:scale(0.92)]"
           onClick={onClose}
           aria-label="Schließen"
         >
