@@ -44,6 +44,19 @@ const SETS: { id: string; name: string; short: string; list: Entry[] }[] = [
     ],
   },
   {
+    id: 'crocodoc',
+    name: 'Crocodoc',
+    short: 'Crocodoc',
+    // the first one is free, the rest wait for the shop
+    list: [
+      ['Krokodil', '<circle cx="21" cy="19" r="8" fill="#5da83f"/><circle cx="43" cy="19" r="8" fill="#5da83f"/><path d="M9 34 Q9 14 32 14 Q55 14 55 34 V46 Q55 56 32 56 Q9 56 9 46Z" fill="#6fbf4a"/><path d="M13 44 Q32 36 51 44 V47 Q51 55 32 55 Q13 55 13 47Z" fill="#cde89a"/><circle cx="21" cy="19" r="4.6" fill="#fbf1de"/><circle cx="43" cy="19" r="4.6" fill="#fbf1de"/><circle cx="21.6" cy="19.4" r="2.2" fill="#2a2216"/><circle cx="42.4" cy="19.4" r="2.2" fill="#2a2216"/><circle cx="26" cy="38" r="1.8" fill="#2f6b24"/><circle cx="38" cy="38" r="1.8" fill="#2f6b24"/><path d="M15 47 Q32 55 49 47" fill="none" stroke="#2a2216" stroke-width="2.2" stroke-linecap="round"/><path d="M20 48 l2 3.6 l2 -2.4 M40 48 l2 -2.4 l2 3.6" fill="#fff" stroke="#fff" stroke-width="1.4" stroke-linejoin="round"/>'],
+      ['Bär', '<circle cx="16" cy="17" r="8.5" fill="#b65a28"/><circle cx="48" cy="17" r="8.5" fill="#b65a28"/><circle cx="16" cy="17" r="4.2" fill="#e38655"/><circle cx="48" cy="17" r="4.2" fill="#e38655"/><circle cx="32" cy="35" r="22" fill="#b65a28"/><ellipse cx="32" cy="43" rx="12" ry="9" fill="#f5b86b"/><circle cx="23" cy="30" r="3" fill="#2a2216"/><circle cx="41" cy="30" r="3" fill="#2a2216"/><circle cx="24" cy="29" r="1" fill="#fff"/><circle cx="42" cy="29" r="1" fill="#fff"/><ellipse cx="32" cy="39" rx="4.6" ry="3.2" fill="#281a1c"/><path d="M32 42 v3 M27 46 Q32 50 37 46" fill="none" stroke="#48201a" stroke-width="1.8" stroke-linecap="round"/>'],
+      ['Löwe', '<circle cx="32" cy="33" r="28" fill="#8a4a1c"/><circle cx="14" cy="22" r="8" fill="#a15a24"/><circle cx="50" cy="22" r="8" fill="#a15a24"/><circle cx="32" cy="35" r="19" fill="#f2b92f"/><ellipse cx="32" cy="43" rx="11" ry="8" fill="#ffe08a"/><circle cx="24" cy="31" r="3.2" fill="#d92d20"/><circle cx="40" cy="31" r="3.2" fill="#d92d20"/><circle cx="24.8" cy="30.2" r="1" fill="#fff"/><circle cx="40.8" cy="30.2" r="1" fill="#fff"/><path d="M28 38.5 h8 l-4 4Z" fill="#5a2a14"/><path d="M32 42.5 v2 M27 46 Q32 49 37 46" fill="none" stroke="#5a2a14" stroke-width="1.8" stroke-linecap="round"/>'],
+      ['Hai', '<path d="M32 2 L44 22 H20Z" fill="#5d7f9a"/><path d="M8 30 Q8 18 32 18 Q56 18 56 30 V44 Q56 56 32 56 Q8 56 8 44Z" fill="#7aa0bd"/><path d="M12 42 Q32 36 52 42 V46 Q52 55 32 55 Q12 55 12 46Z" fill="#e6f0f6"/><circle cx="21" cy="30" r="3" fill="#2a2216"/><circle cx="43" cy="30" r="3" fill="#2a2216"/><circle cx="22" cy="29" r="1" fill="#fff"/><circle cx="44" cy="29" r="1" fill="#fff"/><path d="M15 43 L19 49 L23 44 L27 50 L32 44 L37 50 L41 44 L45 49 L49 43" fill="#fff" stroke="#2a2216" stroke-width="1.6" stroke-linejoin="round"/>'],
+      ['Dino', '<path d="M18 16 L24 6 L30 15 L36 5 L42 15 L48 8 L48 20Z" fill="#f2a43a"/><path d="M8 34 Q8 14 32 14 Q56 14 56 34 V46 Q56 56 32 56 Q8 56 8 46Z" fill="#3f9fd6"/><ellipse cx="32" cy="45" rx="17" ry="10" fill="#9fd8ef"/><circle cx="22" cy="28" r="4.4" fill="#fbf1de"/><circle cx="42" cy="28" r="4.4" fill="#fbf1de"/><circle cx="23" cy="28.4" r="2.2" fill="#2a2216"/><circle cx="41" cy="28.4" r="2.2" fill="#2a2216"/><circle cx="28" cy="43" r="1.6" fill="#2d6f96"/><circle cx="36" cy="43" r="1.6" fill="#2d6f96"/><path d="M24 49 Q32 54 40 49" fill="none" stroke="#2a2216" stroke-width="2" stroke-linecap="round"/>'],
+    ],
+  },
+  {
     id: 'mensch',
     name: 'Mensch ärgere dich nicht',
     short: 'Mensch',
@@ -129,7 +142,8 @@ export interface AvatarItem {
 
 export const AVATARS: AvatarItem[] = SETS.flatMap((s) => s.list.map((e, n) => ({ set: s.id, e, n }))).map(({ set, e, n }, index) => {
   const top = Array.isArray(e) && e[1] === BIG_BEAR;
-  const [rarity, price] = set === 'tiere' ? (['frei', 0] as const) : TIERS[top ? TIERS.length - 1 : n % TIERS.length]!;
+  const free = set === 'tiere' || (set === 'crocodoc' && n === 0);
+  const [rarity, price] = free ? (['frei', 0] as const) : TIERS[top ? TIERS.length - 1 : (set === 'crocodoc' ? n - 1 : n) % TIERS.length]!;
   const look = Array.isArray(e) ? { name: e[0], art: <g dangerouslySetInnerHTML={{ __html: e[1] }} />, viewBox: '0 0 64 64', photo: false } : { name: e.name, art: e.node, viewBox: e.viewBox, photo: !!e.photo };
   return { ...look, set, index, rarity, price };
 });

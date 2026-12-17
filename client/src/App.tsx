@@ -365,7 +365,7 @@ export function App() {
           )}
           {screen === 'crLobby' && r.room && r.cr && (
             <motion.div key="cr-lobby" className="screen" {...roomMotion}>
-              <CrLobby room={r.room} seats={r.cr.seats} playerId={r.playerId} isHost={r.isHost} hostTab={r.hostTab} onAddBot={r.addBot} onRemove={r.removePlayer} onStart={r.start} onLeave={leave} />
+              <CrLobby room={r.room} seats={r.cr.seats} animal={r.cr.animal} onAnimal={r.crAnimal} playerId={r.playerId} isHost={r.isHost} hostTab={r.hostTab} onAddBot={r.addBot} onRemove={r.removePlayer} onStart={r.start} onLeave={leave} />
             </motion.div>
           )}
           {screen === 'crGame' && r.room && r.cr?.game && (

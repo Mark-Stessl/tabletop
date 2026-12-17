@@ -33,6 +33,10 @@ export type SoundName =
   | 'place' // ... and set down on the start field
   | 'capture' // piece gets knocked
   | 'crSnap' // Crocodoc: the plastic jaws snap shut
+  | 'crTap' // Crocodoc: a finger presses a tooth down
+  | 'crWin' // Crocodoc: you are the last one standing
+  | 'crOut' // Crocodoc: you got bitten
+  | 'crBubble' // Crocodoc: a bubble rises in the cabin
   | 'whoosh' // knocked piece flies home
   | 'baseLand' // knocked piece lands in its base
   | 'goal' // piece enters the goal (opts.note = goal slot 0..3)
@@ -338,6 +342,10 @@ const GROUP_OF: Record<SoundName, Group> = {
   baseLand: 'tap',
   capture: 'hit',
   crSnap: 'hit',
+  crTap: 'tap',
+  crWin: 'music',
+  crOut: 'music',
+  crBubble: 'ui',
   whoosh: 'air',
   goal: 'music',
   yourTurn: 'music',
@@ -608,6 +616,7 @@ const DICE = [
 /** semitone offsets -> frequency (A4 = 440) */
 const note = (semisFromA4: number) => 440 * Math.pow(2, semisFromA4 / 12);
 const C4 = note(-9);
+const E4 = note(-5);
 const G4 = note(-2);
 const A4 = note(0);
 const C5 = note(3);
@@ -884,15 +893,46 @@ const VOICES: Record<SoundName, Voice> = {
     tone(o, t, { freq: k.body * 0.8 * p, decay: 0.08, gain: 0.4 });
   },
   crSnap(x) {
-    // a toy's jaws: a sharp plastic clack, a hollow body knock and a tiny rattle of the teeth
+    // a real bite: a hard plastic clack, a crunchy crush of the teeth, a heavy body thud and a rattle after it
     const { t, p } = x;
-    const o = out(x, 0.34 * x.v, 0.8, 0.6);
-    burst(o, t, { freq: 3200 * p, type: 'highpass', q: 0.6, decay: 0.012, gain: 0.9, attack: 0.0008 });
-    burst(o, t, { freq: 1500 * p, q: 1.1, decay: 0.03, gain: 0.8, attack: 0.001 });
-    tone(o, t, { freq: 560 * p, freqTo: 380 * p, glide: 0.08, decay: 0.09, gain: 0.55, attack: 0.001 });
-    tone(o, t, { freq: 160 * p, freqTo: 100 * p, glide: 0.14, decay: 0.18, gain: 0.75, attack: 0.002 });
-    burst(o, t + 0.07, { freq: 2600 * p, q: 2, decay: 0.02, gain: 0.35, attack: 0.001 });
-    burst(o, t + 0.12, { freq: 2200 * p, q: 2, decay: 0.018, gain: 0.22, attack: 0.001 });
+    const o = out(x, 0.38 * x.v, 0.9, 0.7);
+    burst(o, t, { freq: 3400 * p, type: 'highpass', q: 0.6, decay: 0.012, gain: 1, attack: 0.0006 });
+    burst(o, t, { freq: 1800 * p, q: 0.9, decay: 0.035, gain: 0.9, attack: 0.001 });
+    burst(o, t + 0.012, { freq: 900 * p, q: 0.7, decay: 0.07, gain: 0.7, attack: 0.002 });
+    burst(o, t + 0.03, { freq: 4200 * p, type: 'highpass', q: 0.8, decay: 0.05, gain: 0.35, attack: 0.002 });
+    tone(o, t, { freq: 520 * p, freqTo: 300 * p, glide: 0.1, decay: 0.11, gain: 0.6, attack: 0.001 });
+    tone(o, t, { freq: 140 * p, freqTo: 80 * p, glide: 0.16, decay: 0.24, gain: 0.95, attack: 0.002 });
+    for (const [d, f, g] of [[0.08, 2700, 0.4], [0.12, 2300, 0.28], [0.17, 3000, 0.2], [0.21, 2500, 0.12]] as const)
+      burst(o, t + d, { freq: f * p, q: 2.4, decay: 0.02, gain: g, attack: 0.001 });
+  },
+  crTap(x) {
+    // a fingertip pushing a rubbery plastic tooth: a soft thud, a small click and a short squeak
+    const { t, p } = x;
+    const o = out(x, 0.2 * x.v, 0.5, 0.3);
+    burst(o, t, { freq: 320 * p, type: 'lowpass', q: 0, decay: 0.06, gain: 0.9, attack: 0.004 });
+    burst(o, t + 0.01, { freq: 2100 * p, q: 3, decay: 0.014, gain: 0.5, attack: 0.001 });
+    tone(o, t, { freq: 210 * p, freqTo: 150 * p, glide: 0.07, decay: 0.09, gain: 0.55, attack: 0.003 });
+    tone(o, t + 0.015, { freq: 1500 * p, freqTo: 1050 * p, glide: 0.05, decay: 0.06, gain: 0.1, attack: 0.004 });
+  },
+  crWin(x) {
+    // a bright splash: bubbles rising, then a marimba run up the pentatonic and a warm chord
+    const o = out(x, 0.12 * x.v, 1.4, 2.2);
+    [C4, E4, G4, C5, E5, G5].forEach((f, i) => marimba(o, x.t + i * 0.08, f, 0.7, 0.45 + i * 0.05));
+    const end = x.t + 0.62;
+    [C4, G4, C5, E5].forEach((f, i) => marimba(o, end + i * 0.012, f, 1.1, i === 0 ? 0.5 : 0.55));
+    for (let i = 0; i < 5; i++) tone(o, x.t + 0.05 + i * 0.13, { freq: (700 + i * 140) * x.p, freqTo: (1100 + i * 170) * x.p, glide: 0.07, decay: 0.08, gain: 0.12, attack: 0.004 });
+  },
+  crOut(x) {
+    // a sad slide down, a soft low thud
+    const o = out(x, 0.11 * x.v, 1.1, 1.4);
+    [G4, E4, C4].forEach((f, i) => marimba(o, x.t + 0.12 + i * 0.16, f, 0.6, 0.45));
+    tone(o, x.t, { freq: 130 * x.p, freqTo: 70 * x.p, glide: 0.2, decay: 0.3, gain: 0.5, attack: 0.003 });
+  },
+  crBubble(x) {
+    // one small bubble: a sine that rises quickly and pops off
+    const o = out(x, 0.05 * x.v, 0.5, 0.2);
+    const f = (480 + Math.random() * 520) * x.p;
+    tone(o, x.t, { freq: f, freqTo: f * 1.7, glide: 0.06, decay: 0.07, gain: 0.8, attack: 0.004 });
   },
   capture(x) {
     // gentle wooden "bonk": round body with a slight downward glide, soft contact

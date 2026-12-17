@@ -1,5 +1,29 @@
 # Patch notes
 
+- `v1.57.1` · 2026-12-17 · Crocodoc: 🟢 **Neu** · Hintergrundmusik Lagune (Ukulele, Flöte, E-Piano)
+
+# 🚀 `v1.57.0` · 2026-12-17 · Crocodoc: Der Bär kommt an den Tisch
+
+> Dieser Patch bringt Neues, Überarbeitungen und Fehlerbehebungen.
+
+## 📋 Patch-Details
+
+### Tisch
+
+- 🟢 **Neu** · Der Host wählt in der Lobby, ob das Krokodil oder der Bär am Tisch sitzt, alle sehen dasselbe
+
+### Ton
+
+- 🟢 **Neu** · Eigene Sounds: echter Biss, Finger auf dem Zahn, Siegeston, Rausfliegen und leises Blubbern in der Kabine
+
+### Profil
+
+- 🟢 **Neu** · Fünf Profilfiguren für Crocodoc: das Krokodil ist frei, Bär, Löwe, Hai und Dino sind noch gesperrt
+- 🔴 **Fix** · Kein Fingernagel mehr an der Hand
+
+---
+
+
 - `v1.56.9` · 2026-12-17 · Crocodoc: 🔴 **Fix** · Kein Fingernagel mehr an der Hand
 
 

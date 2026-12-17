@@ -9,6 +9,7 @@ import { play } from '../../audio/sound';
 import { createCroco, type Croco } from './croco.js';
 
 interface Props {
+  animal: 'croco' | 'bear';
   game: crocodoc.View;
   events: crocodoc.GameEvent[];
   eventsSeq: number;
@@ -20,7 +21,7 @@ interface Props {
   onReady: () => void;
 }
 
-export default function CrScene({ game, events, eventsSeq, color, canPress, onPress, onBusy, onReady }: Props) {
+export default function CrScene({ animal, game, events, eventsSeq, color, canPress, onPress, onBusy, onReady }: Props) {
   const box = useRef<HTMLDivElement>(null);
   const scene = useRef<Croco | null>(null);
   const props = useRef({ game, onPress, onBusy, onReady, color, canPress });
@@ -38,7 +39,7 @@ export default function CrScene({ game, events, eventsSeq, color, canPress, onPr
         pending.current = Math.max(0, pending.current - 1);
         if (!pending.current) props.current.onBusy(false);
       },
-    });
+    }, animal);
     scene.current = s;
     s.sync(props.current.game.used);
     s.setHandColor(props.current.color);
@@ -49,7 +50,7 @@ export default function CrScene({ game, events, eventsSeq, color, canPress, onPr
       s.dispose();
       resetTopDown();
     };
-  }, []);
+  }, [animal]);
 
   // what just happened at the table, shown one press after the other
   const seen = useRef(eventsSeq);
@@ -64,7 +65,7 @@ export default function CrScene({ game, events, eventsSeq, color, canPress, onPr
       pending.current++;
       props.current.onBusy(true);
       s.press(e.tooth, e.bite, color(e.player));
-      play('place');
+      play('crTap');
     }
     s.sync(game.used);
     // only when new events arrive
@@ -72,6 +73,20 @@ export default function CrScene({ game, events, eventsSeq, color, canPress, onPr
   }, [eventsSeq]);
 
   useEffect(() => scene.current?.setCanPress(canPress), [canPress]);
+
+  // the cabin is under water: now and then a small bubble
+  useEffect(() => {
+    let id = 0;
+    const next = () => {
+      id = window.setTimeout(() => {
+        play('crBubble');
+        if (Math.random() < 0.4) window.setTimeout(() => play('crBubble'), 120 + Math.random() * 160);
+        next();
+      }, 3000 + Math.random() * 4500);
+    };
+    next();
+    return () => window.clearTimeout(id);
+  }, []);
   useEffect(() => scene.current?.setHandColor(color), [color]);
   useEffect(() => scene.current?.setOverhead(overhead), [overhead]);
 

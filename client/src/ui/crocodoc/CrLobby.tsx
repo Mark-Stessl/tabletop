@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { crToast } from './crToast';
-import { crocodoc, CR_SEAT_COLORS, type CrSeat, type RoomInfo } from '@tabletop/shared';
+import { crocodoc, CR_ANIMALS, CR_SEAT_COLORS, type CrAnimal, type CrSeat, type RoomInfo } from '@tabletop/shared';
 import { roomLink } from '../../net/session';
 import { play } from '../../audio/sound';
 import { BotIcon, CheckIcon, copyText, CrownIcon, DoorIcon, EASE_OUT, HostChip, LinkIcon, PlusIcon, XIcon } from '../common';
@@ -14,6 +14,8 @@ import { GO, LABEL, PANEL, PILL } from './crStyle';
 interface Props {
   room: RoomInfo;
   seats: CrSeat[];
+  animal: CrAnimal;
+  onAnimal: (animal: CrAnimal) => void;
   playerId: string | null;
   isHost: boolean;
   hostTab: boolean;
@@ -23,7 +25,7 @@ interface Props {
   onLeave: () => void;
 }
 
-export function CrLobby({ room, seats, playerId, isHost, hostTab, onAddBot, onRemove, onStart, onLeave }: Props) {
+export function CrLobby({ room, seats, animal, onAnimal, playerId, isHost, hostTab, onAddBot, onRemove, onStart, onLeave }: Props) {
   const count = seats.length;
   const canStart = isHost && count >= crocodoc.CR_MIN_PLAYERS;
   const firstEmpty = CR_SEAT_COLORS.find((c) => !seats.some((s) => s.color === c));
@@ -98,6 +100,8 @@ export function CrLobby({ room, seats, playerId, isHost, hostTab, onAddBot, onRe
             {copied ? 'Link kopiert' : 'Einladungslink kopieren'}
           </button>
         </div>
+
+        <AnimalSwitch animal={animal} isHost={isHost} onAnimal={onAnimal} />
 
         <ul className="grid [grid-template-columns:repeat(2,minmax(0,1fr))] gap-[10px] m-0 p-0 list-none max-[520px]:[grid-template-columns:1fr]" aria-label="Plätze">
           {CR_SEAT_COLORS.map((color) => {
@@ -189,5 +193,35 @@ export function CrLobby({ room, seats, playerId, isHost, hostTab, onAddBot, onRe
 function Tag({ children, gold = false }: { children: ReactNode; gold?: boolean }) {
   return (
     <span className={`inline-flex items-center gap-[3px] h-[16px] p-[0_6px] rounded-full text-[10px] font-[800] uppercase [letter-spacing:0.06em] ${gold ? '[background:linear-gradient(180deg,#ffe9a6,#e8b13c)] [color:#4a2a00]' : '[background:rgba(107,218,246,0.25)] [color:#d9f6ff]'}`}>{children}</span>
+  );
+}
+
+const ANIMAL_NAMES: Record<CrAnimal, string> = { croco: 'Krokodil', bear: 'Bär' };
+
+/** the host picks the animal on the table; the others see which one it is */
+function AnimalSwitch({ animal, isHost, onAnimal }: { animal: CrAnimal; isHost: boolean; onAnimal: (a: CrAnimal) => void }) {
+  return (
+    <div className="flex items-center justify-center gap-[12px] m-[0_0_16px]">
+      <span className={LABEL}>Tier</span>
+      <div className="relative grid grid-cols-2 p-[4px] rounded-full [background:rgba(1,20,40,0.35)] [box-shadow:inset_0_0_0_1.5px_rgba(190,245,255,0.4)]" role="radiogroup" aria-label="Tier">
+        <span aria-hidden className={`absolute top-[4px] bottom-[4px] left-[4px] w-[calc(50%_-_4px)] rounded-full [background:linear-gradient(#d2ff80,#91dc43)] [box-shadow:0_3px_10px_-3px_rgba(145,220,67,0.7)] [transition:translate_320ms_cubic-bezier(0.32,0.72,0,1)] motion-reduce:[transition:none] ${animal === 'bear' ? 'translate-x-full' : ''}`} />
+        {CR_ANIMALS.map((a) => (
+          <button
+            key={a}
+            role="radio"
+            aria-checked={animal === a}
+            disabled={!isHost}
+            className="relative m-0 border-0 bg-transparent rounded-full p-[7px_18px] text-[14px] font-[800] [color:#eafcff] cursor-pointer [transition:transform_120ms_var(--ease-out),color_320ms] active:enabled:[transform:scale(0.96)] disabled:cursor-default aria-checked:[color:#144319]"
+            onClick={() => {
+              if (animal === a) return;
+              play('click');
+              onAnimal(a);
+            }}
+          >
+            {ANIMAL_NAMES[a]}
+          </button>
+        ))}
+      </div>
+    </div>
   );
 }

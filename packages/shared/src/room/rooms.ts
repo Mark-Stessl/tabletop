@@ -61,6 +61,7 @@ const ROOM_ACTIONS = new Set([
   'addBot',
   'menschBoard',
   'hpMap',
+  'crAnimal',
   'removePlayer',
   'start',
   'roll',

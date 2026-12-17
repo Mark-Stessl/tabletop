@@ -1,7 +1,7 @@
 // Crocodoc: lobby (2-6 seats, bots), start / play again, the press action, bots, takeover for
 // disconnected players. Nobody sees which tooth bites: views leave it out.
 
-import { CR_SEAT_COLORS, type CrSeat } from '../protocol';
+import { CR_ANIMALS, CR_SEAT_COLORS, type CrAnimal, type CrSeat } from '../protocol';
 import { lobbyState } from './mensch';
 import { CR_MAX_PLAYERS, CR_MIN_PLAYERS, animTime, applyAction, botAction, createGame, isError, viewFor, type Action, type GameEvent, type State } from '../crocodoc';
 import type { Rng } from '../stadtgold/rng';
@@ -11,6 +11,8 @@ import { DELAYS, RequestError, cryptoRng, isObject, type GameModule, type Host, 
 export interface CrRoom extends RoomBase {
   kind: 'crocodoc';
   seats: CrSeat[];
+  /** which toy animal sits on the table, picked by the host in the lobby */
+  animal: CrAnimal;
   /** null in the lobby */
   match: State | null;
   rng: Rng;
@@ -40,7 +42,7 @@ export class CrocodocModule implements GameModule<CrRoom> {
   }
 
   handles(t: string): boolean {
-    return t === 'start' || t === 'addBot' || t === 'crAction';
+    return t === 'start' || t === 'addBot' || t === 'crAction' || t === 'crAnimal';
   }
 
   handle(room: CrRoom, playerId: string, _connId: string, msg: Record<string, unknown>): void {
@@ -49,6 +51,8 @@ export class CrocodocModule implements GameModule<CrRoom> {
         return this.start(room, playerId);
       case 'addBot':
         return this.addBot(room, playerId);
+      case 'crAnimal':
+        return this.setAnimal(room, playerId, msg.animal);
       case 'crAction': {
         const m = room.match;
         if (!m || m.phase === 'gameOver') throw new RequestError('BAD_REQUEST', 'Das Spiel läuft nicht.');
@@ -75,6 +79,7 @@ export class CrocodocModule implements GameModule<CrRoom> {
       version: 1,
       emptyTimer: null,
       seats: [seat],
+      animal: 'croco',
       match: null,
       rng: this.deps.sgRng?.() ?? cryptoRng(),
       actTimer: null,
@@ -133,6 +138,7 @@ export class CrocodocModule implements GameModule<CrRoom> {
       t: 'crState',
       room: this.host.info(room),
       seats: room.seats,
+      animal: room.animal,
       game: room.match ? viewFor(room.match) : null,
       events: events as GameEvent[],
     });
@@ -160,7 +166,7 @@ export class CrocodocModule implements GameModule<CrRoom> {
       secrets: Object.fromEntries(room.secrets),
       version: room.version,
       autoplayFor: null,
-      cr: { seats: room.seats, game: room.match },
+      cr: { seats: room.seats, game: room.match, animal: room.animal },
     };
   }
 
@@ -175,6 +181,7 @@ export class CrocodocModule implements GameModule<CrRoom> {
       version: copy.version,
       emptyTimer: null,
       seats: copy.cr.seats.map((s) => ({ ...s, connected: !!s.isBot })),
+      animal: copy.cr.animal ?? 'croco',
       match: copy.cr.game,
       rng: this.deps.sgRng?.() ?? cryptoRng(),
       actTimer: null,
@@ -204,6 +211,14 @@ export class CrocodocModule implements GameModule<CrRoom> {
     );
     room.busyUntil = 0;
     this.commitResult(room, game, [{ type: 'started', players: game.players.map((p) => p.id) }, { type: 'turnStarted', player: game.players[game.current]!.id }]);
+  }
+
+  private setAnimal(room: CrRoom, playerId: string, raw: unknown): void {
+    this.host.requireHost(room, playerId);
+    if (room.match) throw new RequestError('ALREADY_STARTED', 'Das Spiel läuft schon.');
+    if (!CR_ANIMALS.includes(raw as CrAnimal)) throw new RequestError('BAD_REQUEST', 'Dieses Tier gibt es nicht.');
+    room.animal = raw as CrAnimal;
+    this.host.changed(room, []);
   }
 
   private addBot(room: CrRoom, playerId: string): void {
