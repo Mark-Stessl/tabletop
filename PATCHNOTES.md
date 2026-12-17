@@ -9,8 +9,9 @@
 <p><img src="docs/pages/patch-fresh.svg" width="100%" alt="Frisch serviert"></p>
 
 <details open>
-<summary><b>Donnerstag, 17. Dezember</b> · 3 Änderungen</summary>
+<summary><b>Donnerstag, 17. Dezember</b> · 4 Änderungen</summary>
 
+- 🟡 **Orakel** · Neue Hintergrundmusik – langsam und mystisch mit Harfe, Flöte und Chor <sub>v1.55.4</sub>
 - 🟡 **Farbblitz** · Neue Hintergrundmusik – lockerer Lounge-Pop, leise unter dem Spiel <sub>v1.55.3</sub>
 - 🟡 **Mensch** · Neue Hintergrundmusik – eine warme, leise Stubenmusik statt der Partymusik <sub>v1.55.2</sub>
 - 🟢 **Stadtgold** · Leise Hintergrundmusik im Spiel – ein langsamer Wiener Walzer, der nach dem Intro-Flug sanft einsetzt <sub>v1.55.1</sub>

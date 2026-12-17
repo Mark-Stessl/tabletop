@@ -10,7 +10,11 @@ import { orakel, type RoomInfo } from '@tabletop/shared';
 import type { OrRoomState, RoomError } from '../../net/useRoom';
 import { SoundToggle } from '../../audio/SoundToggle';
 import { play } from '../../audio/sound';
-import { startMusic, stopMusic } from '../../audio/music';
+import { startTrack } from '../../audio/track';
+import musicUrl from '../../audio/orakel/music.mp3?url';
+
+/** the music floats softly behind the cards */
+const MUSIC_GAIN = 0.42;
 import { CrownIcon, EASE_OUT, HostChip, SPRING, RULES_CARD, RULES_VEIL, XIcon } from '../common';
 import { LeaveButton } from '../Game';
 import { GameLoading, SceneBoundary, useSceneReady } from '../LazyScene';
@@ -60,10 +64,9 @@ export function OrGame({ or, error, myId, isHost, hostTab, onAction, onAgain, on
     setPendingCard(null);
   }, [error]);
   useEffect(() => setPendingCard(null), [v.seq]);
-  // the star tower's waltz while the table is open
+  // the star tower's slow, mystical music while the table is open
   useEffect(() => {
-    startMusic('orakel');
-    return stopMusic;
+    return startTrack(musicUrl, MUSIC_GAIN, 5);
   }, []);
   // a new game: the wheel shows who deals first
   const holding = useHolding();
