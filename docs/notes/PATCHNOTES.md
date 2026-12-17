@@ -1,5 +1,8 @@
 # Patch notes
 
+- `v1.55.4` · 2026-12-17 · Orakel: 🟡 **Überarbeitung** · Neue Hintergrundmusik – langsam und mystisch mit Harfe, Flöte und Chor
+
+
 - `v1.55.3` · 2026-12-17 · Farbblitz: 🟡 **Überarbeitung** · Neue Hintergrundmusik – lockerer Lounge-Pop, leise unter dem Spiel
 
 
