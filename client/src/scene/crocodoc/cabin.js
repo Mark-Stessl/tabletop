@@ -68,6 +68,17 @@ export function cabin(scene, table) {
     const o=put(g,ball,m,x,y,z);o.scale.set(a,b,c);return o;
   }
   const box=(g,m,x,y,z,a,b,c,r=.05)=>put(g,new RoundedBoxGeometry(a,b,c,1,r),m,x,y,z);
+  // Build roundovers on a unit cube before extending the flat faces. This
+  // keeps the corner normals from folding back across thin upholstery.
+  function fittedBox(g,m,x,y,z,w,h,d,r){
+    const geometry=new RoundedBoxGeometry(1,1,1,4,r);
+    const pos=geometry.attributes.position;
+    for(let i=0;i<pos.count;i++){
+      const a=pos.getX(i),b=pos.getY(i),c=pos.getZ(i);
+      pos.setXYZ(i,a+Math.sign(a)*(w-1)/2,b+Math.sign(b)*(h-1)/2,c+Math.sign(c)*(d-1)/2);
+    }
+    return put(g,geometry,m,x,y,z);
+  }
   const ring=(g,m,y,r,t)=>put(g,new T.TorusGeometry(r,t,12,128),m,0,y,0);
   const V=T.Vector3;
   function tube(g,m,points,r,closed=false){
@@ -143,11 +154,13 @@ export function cabin(scene, table) {
   overhead.rotation.x=tau/4;
   for(let i=0;i<2;i++){
     const bay=group(room);bay.rotation.y=i*Math.PI+.392;
-    box(bay,cabinet,0,-1.62,-14.38,8.52,.38,1.76,.11);
-    box(bay,rail,0,-3.39,-14.61,8.44,3.34,1.24,.1);
+    // The rear corners clear the circular wall rail on both sides.
+    const chest=group(bay,0,0,.68);
+    fittedBox(chest,cabinet,0,-1.62,-14.38,8.52,.38,1.76,.11);
+    fittedBox(chest,rail,0,-3.39,-14.61,8.44,3.34,1.24,.1);
     for(let k=-2;k<=2;k++){
-      box(bay,cabinet,k*1.65,-3.2,-13.96,1.54,2.4,.12,.04);
-      oval(bay,brass,k*1.65,-2.46,-13.82,.095,.095,.074);
+      fittedBox(chest,cabinet,k*1.65,-3.2,-13.96,1.54,2.4,.12,.036);
+      oval(chest,brass,k*1.65,-2.46,-13.82,.095,.095,.074);
     }
     const hook=group(bay,-4.58,2.49,-14.72);
     oval(hook,brass,0,0,0,.24,.24,.2);
@@ -190,24 +203,63 @@ export function cabin(scene, table) {
   const texture=new T.CanvasTexture(c);texture.colorSpace=T.SRGBColorSpace;
   const seaMat=new T.MeshBasicMaterial({map:texture});
   const moving=[];
+  // A tapered body with countershading, a hinged tail and paired pectoral fins.
+  function reefFish(port,i,phase){
+    const fish=group(port);
+    fish.userData.dynamic=true;
+    const [back,flank,belly,finColor]=[
+      [0x9e3524,0xff9637,0xffdfb1,0xdf5925],
+      [0x0c4167,0x3eb7cf,0xdafff7,0xf3b736],
+      [0x8e5716,0xf2c84c,0xffedbe,0xe68c23]
+    ][i].map(c=>new T.Color(c));
+    const geo=new T.SphereGeometry(1,64,32);
+    const pos=geo.attributes.position, colors=[];
+    for(let n=0;n<pos.count;n++){
+      const x=pos.getX(n),y=pos.getY(n),z=pos.getZ(n);
+      const width=.41+.59*T.MathUtils.smoothstep(x,-.95,.27);
+      pos.setXYZ(n,.42*x,y*width*[.172,.195,.143][i],z*width*.104);
+      const color=flank.clone().lerp(y>0?back:belly,Math.pow(Math.abs(y),1.55));
+      const band=x+.11*y*y;
+      if(i===1)color.lerp(back,.78*Math.pow(.5+.5*Math.cos(band*16),4)*(1-Math.abs(y)));
+      if(i===0)color.lerp(belly,.89*(1-T.MathUtils.smoothstep(Math.min(Math.abs(band-.26),Math.abs(band+.48)),.057,.135)));
+      if(i===2)color.lerp(back,.54*Math.exp(-52*y*y));
+      colors.push(color.r,color.g,color.b);
+    }
+    geo.setAttribute('color',new T.Float32BufferAttribute(colors,3));
+    geo.computeVertexNormals();
+    put(fish,geo,new T.MeshStandardMaterial({vertexColors:true,roughness:.48}),0,0,0);
+    const fins=mat(finColor);fins.side=T.DoubleSide;
+    function fin(parent,points,z){
+      const shape=new T.Shape(points.map(([x,y])=>new T.Vector2(x,y)));
+      return put(parent,new T.ShapeGeometry(shape),fins,0,0,z);
+    }
+    const tail=group(fish,-.369,0,0);
+    tail.userData.dynamic=true;
+    fin(tail,[[.045,.04],[-.07,.075],[-.252,.183],[-.23,.116],[-.164,0],[-.23,-.116],[-.252,-.183],[-.07,-.075],[.045,-.04]],0);
+    fin(fish,[[.18,.1],[.06,.186],[-.086,.226],[-.18,.219],[-.128,.162],[-.303,.053],[-.24,.018]],0);
+    fin(fish,[[-.056,-.099],[-.225,-.16],[-.198,-.094],[-.31,-.03]],0);
+    const iris=mat(0xffdf8b);
+    for(const sign of [-1,1]){
+      oval(fish,iris,.266,.036,sign*.078,.042,.042,.019);
+      oval(fish,dark,.272,.036,sign*.091,.029,.03,.013);
+      fin(fish,[[.103,.005],[-.087,-.048],[-.143,-.115],[.093,-.055]],sign*.108);
+    }
+    fish.scale.setScalar([.87,1,.76][i]);
+    moving.push(time=>{
+      const a=time*[.32,.265,.37][i]+phase+i*2.15+.43;
+      const beat=Math.sin(time*5.7+i*2.7);
+      fish.position.set(1.63*Math.sin(a),.73*(i-1)+.14*Math.sin(a*2.0),.82+.24*Math.cos(a));
+      fish.rotation.set(0,Math.atan2(.24*Math.sin(a),1.63*Math.cos(a))+.065*beat,.075*Math.cos(a*2),'YXZ');
+      tail.rotation.y=.56*beat;
+    });
+  }
   for(const angle of [portAngle, portAngle+Math.PI]){
     const axis=group(room);axis.rotation.y=angle;
     const port=group(axis,0,1.97,-15.35);
     put(port,new T.CircleGeometry(2.94,96),seaMat,0,0,0);
     for(const [r,t,m] of [[3.06,.28,brass],[2.8,.07,dark],[3.32,.052,trim]])ring(port,m,0,r,t);
     for(let i=0;i<16;i++)oval(port,brass,3.06*Math.cos(i*tau/16),3.06*Math.sin(i*tau/16),.276,.091,.091,.076);
-    for(let i=0;i<3;i++){
-      const fish=group(port), color=mat([0xff9623,0x46bcee,0xffd350][i]);
-      fish.userData.dynamic=true;oval(fish,color,0,0,0,.32,.17,.086);
-      const fin=put(fish,new T.ConeGeometry(.19,.28,3),color,-.34,0,0);fin.rotation.z=-tau/4;
-      oval(fish,dark,.182,.04,.078,.035,.035,.02);
-      oval(fish,mat(0xfff9d1),-.08,0,0,.044,.162,.09);
-      moving.push(t=>{
-        const f=.48*t+i*2.15;
-        fish.position.set(1.63*Math.sin(f),.72*(i-1)+.19*Math.sin(f*3),.15);
-        fish.scale.x=Math.tanh(7*Math.cos(f));
-      });
-    }
+    for(let i=0;i<3;i++)reefFish(port,i,angle-portAngle);
     for(let i=0;i<14;i++){
       const b=oval(port,seaMat,0,0,.145,.04,.04,.04);
       b.material=new T.MeshBasicMaterial({color:0xbfffff,transparent:true,opacity:.54});
@@ -326,7 +378,7 @@ export function cabin(scene, table) {
     curved(bench,rail,13.43,-3.54,2.72,4.52,.562,.15);
     curved(bench,wood,14.61,-.58,4.49,1.94,.56,.45);
     curved(bench,seat,13.9,-.61,4.18,1.11,.546,.46);
-    curved(bench,denim,12.76,-2.14,.91,3.61,.552,.37);
+    curved(bench,denim,12.76,-2.14,.91,3.61,.531,.27);
     for(let k=-10;k<=10;k++){
       const channel=group(bench);channel.rotation.y=k*.051;
       box(channel,denim,0,-.48,-13.63,.756,3.87,1.038,.37);
@@ -335,9 +387,10 @@ export function cabin(scene, table) {
     arc(bench,brass,-2.84,11.148,-.553,.553,.036);
     arc(bench,wood,1.491,13.92,-.532,.532,.136);
     for(const sign of [-1,1]){
-      const arm=group(bench);arm.rotation.y=sign*.552;
-      box(arm,rail,0,-1.79,-12.64,.48,1.97,3.6,.21);
-      box(arm,denim,0,-.83,-12.64,.56,.41,3.7,.2);
+      const arm=group(bench);arm.rotation.y=sign*.548;
+      // The arm stands on the plinth and ends at the upholstered back.
+      fittedBox(arm,rail,0,-1.568,-12.346,.486,1.25,2.38,.074);
+      fittedBox(arm,denim,0,-.802,-12.31,.558,.36,2.45,.123);
       const pad=group(bench);pad.rotation.y=sign*.315;
       cushion(pad,sign>0?mustard:fabric(0x149e99));
     }
@@ -383,5 +436,6 @@ export function cabin(scene, table) {
     if(merged){scene.add(new T.Mesh(merged,material));objects.forEach(o=>o.removeFromParent())}
     pieces.forEach(p=>p.dispose());
   }
+  moving.forEach(update=>update(1.33));
   return time=>{clock.value=time;moving.forEach(update=>update(time))};
 }
