@@ -4,7 +4,7 @@ import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { toast } from 'sonner';
 import { motion } from 'motion/react';
 import NumberFlow from '@number-flow/react';
-import { fbOutPlaces, fbPlaces, hpOutPlaces, hpPlaces, menschOutPlaces, menschPlaces, orPlaces, pnPlaces, sgOutPlaces, sgPlaces, stadtgold, type Place } from '@tabletop/shared';
+import { crOutPlaces, crPlaces, fbOutPlaces, fbPlaces, hpOutPlaces, hpPlaces, menschOutPlaces, menschPlaces, orPlaces, pnPlaces, sgOutPlaces, sgPlaces, stadtgold, type Place } from '@tabletop/shared';
 import { coinsOut, coinsReport, coinsStart, useAccount } from '../net/account';
 import { Coin } from './Coin';
 import type { useRoom } from '../net/useRoom';
@@ -24,6 +24,8 @@ function placesOf(r: ReturnType<typeof useRoom>): Place[] | null {
       return r.fb?.game ? fbPlaces(r.fb.game, r.fb.seats) : null;
     case 'hoppel':
       return r.hp?.game ? hpPlaces(r.hp.game, r.hp.seats) : null;
+    case 'crocodoc':
+      return r.cr?.game ? crPlaces(r.cr.game, r.cr.seats) : null;
     case 'orakel':
       return r.or?.game ? orPlaces(r.or.game, r.or.seats) : null;
     case 'pecunia':
@@ -48,6 +50,8 @@ function earlyPlacesOf(r: ReturnType<typeof useRoom>, me: string | null | undefi
       return r.fb?.game ? fbOutPlaces(r.fb.game, r.fb.seats, me) : null;
     case 'hoppel':
       return r.hp?.game ? hpOutPlaces(r.hp.game, r.hp.seats, me) : null;
+    case 'crocodoc':
+      return r.cr?.game ? crOutPlaces(r.cr.game, r.cr.seats, me) : null;
     default:
       return null;
   }

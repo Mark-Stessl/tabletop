@@ -2,6 +2,8 @@
 // (<id>.jpg about 1600 px wide and <id>-small.jpg 400 px wide, both without any menus).
 
 import type { GameId } from '@tabletop/shared';
+import crocodoc from './shots/crocodoc.jpg';
+import crocodocSmall from './shots/crocodoc-small.jpg';
 import farbblitz from './shots/farbblitz.jpg';
 import farbblitzSmall from './shots/farbblitz-small.jpg';
 import hoppel from './shots/hoppel.jpg';
@@ -37,5 +39,6 @@ export const HOME_GAMES: HomeGame[] = [
   { id: 'mensch', name: 'Mensch ärgere dich nicht', kind: 'brett', players: '2–6', about: 'Würfeln & rauswerfen', text: 'Der Klassiker: alle vier Figuren nach Hause.', color: '#ff7a6e', img: mensch, thumb: menschSmall, focus: '50% 40%' },
   { id: 'orakel', name: 'Orakel', kind: 'karten', players: '3–6', about: 'Stiche ansagen', text: 'Sag deine Stiche voraus, unter den Sternzeichen.', color: '#ab8dff', img: orakel, thumb: orakelSmall, focus: '50% 40%' },
   { id: 'hoppel', name: 'Hoppelstumpf', kind: 'brett', players: '2–4', about: 'Hasenrennen', text: 'Hasenrennen auf einem Baumstumpf mit loser Rinde.', color: '#e8a862', img: hoppel, thumb: hoppelSmall, focus: '50% 45%' },
+  { id: 'crocodoc', name: 'Crocodoc', kind: 'brett', players: '2–6', about: 'Zahn drücken', text: 'Drück einen Zahn und hoffe, dass das Krokodil nicht zubeißt.', color: '#6bdaf6', img: crocodoc, thumb: crocodocSmall, focus: '50% 50%' },
   { id: 'pecunia', name: 'Pecunia non olet', kind: 'karten', players: '2–6', about: 'Latrinen & Sesterzen', text: 'Geld stinkt nicht: Karten in der römischen Taverne.', color: '#ff8f57', img: pecunia, thumb: pecuniaSmall, focus: '50% 55%' },
 ];

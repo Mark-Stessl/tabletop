@@ -36,7 +36,7 @@ const GAME_KEY = 'tabletop.game';
 export function loadGame(): GameId {
   try {
     const g = localStorage.getItem(GAME_KEY);
-    return g === 'stadtgold' || g === 'farbblitz' || g === 'hoppel' || g === 'orakel' || g === 'pecunia' ? g : 'mensch';
+    return g === 'stadtgold' || g === 'farbblitz' || g === 'hoppel' || g === 'crocodoc' || g === 'orakel' || g === 'pecunia' ? g : 'mensch';
   } catch {
     return 'mensch';
   }

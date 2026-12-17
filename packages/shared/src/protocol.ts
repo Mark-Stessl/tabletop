@@ -9,12 +9,13 @@ import type * as FB from './farbblitz';
 import type * as HP from './hoppel';
 import type * as PN from './pecunia';
 import type * as OR from './orakel';
+import type * as CR from './crocodoc';
 
 export const DEFAULT_SERVER_PORT = 8787;
 export const MAX_PLAYERS = 4;
 export const MIN_PLAYERS = 2;
 
-export type GameId = 'mensch' | 'stadtgold' | 'farbblitz' | 'hoppel' | 'orakel' | 'pecunia';
+export type GameId = 'mensch' | 'stadtgold' | 'farbblitz' | 'hoppel' | 'orakel' | 'pecunia' | 'crocodoc';
 
 /** Orakel seats: 3–6 players, each with a sky sign (unique in the room; seat.color holds it). */
 /** Orakel seats: the twelve signs of the zodiac */
@@ -31,6 +32,11 @@ export type HpMap = (typeof HP_MAPS)[number];
 export const HP_SEAT_COLORS = ['#4f86c6', '#e0574a', '#e8b43a', '#5fae6b'] as const;
 /** Hoppelstumpf lobby seat (same shape as Farbblitz's). */
 export type HpSeat = FbSeat;
+
+/** Crocodoc seats: 2–6 players, colours in seat order. */
+export const CR_SEAT_COLORS = ['#35b8e0', '#e9604f', '#f2c14e', '#7ccf4b', '#a97be8', '#ee86b6'] as const;
+/** Crocodoc lobby seat (same shape as Farbblitz's). */
+export type CrSeat = FbSeat;
 
 /** Farbblitz seats: 2–6 players, colours in seat order (not card colours). */
 export const FB_MIN_PLAYERS = 2;
@@ -114,6 +120,9 @@ export type ClientMessage =
   | { t: 'hpAction'; action: HP.Action }
   | { t: 'hpMap'; map: HpMap } // host only, lobby only
   | { t: 'sgMap'; map: SgMap } // Stadtgold: host only, lobby only
+  // ---- Crocodoc ----
+  /** press a tooth; carries the state's seq */
+  | { t: 'crAction'; action: CR.Action }
   // ---- Orakel ----
   /** trump / bid / play carry the view's seq */
   | { t: 'pnAction'; action: PN.Action }
@@ -151,6 +160,8 @@ export type ServerMessage =
   | { t: 'fbState'; room: RoomInfo; seats: FbSeat[]; mode: FB.FbMode; game: FB.View | null; events: FB.GameEvent[] }
   /** Hoppelstumpf: full snapshot after every change. `game` is null in the lobby. */
   | { t: 'hpState'; room: RoomInfo; seats: HpSeat[]; map?: HpMap; game: HP.View | null; events: HP.GameEvent[] }
+  /** Crocodoc: full snapshot after every change. `game` is null in the lobby. */
+  | { t: 'crState'; room: RoomInfo; seats: CrSeat[]; game: CR.View | null; events: CR.GameEvent[] }
   /** Orakel: full snapshot for this player (own hand only) after every change. `game` is null in the lobby. */
   | { t: 'pnState'; room: RoomInfo; seats: FbSeat[]; game: PN.View | null }
   | { t: 'orState'; room: RoomInfo; seats: OrSeat[]; game: OR.View | null; events: OR.GameEvent[] }

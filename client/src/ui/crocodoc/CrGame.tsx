@@ -1,0 +1,320 @@
+// Crocodoc game screen: the 3D table plus a small HUD (whose turn, the players, game over). Pressing a
+// tooth sends one action with game.seq; while it is in flight, or while the table still shows what
+// just happened, the teeth cannot be clicked.
+
+import { CoinLine } from '../MatchCoins';
+import { lazy, Suspense, useEffect, useRef, useState } from 'react';
+import { AnimatePresence, motion } from 'motion/react';
+import { toast } from 'sonner';
+import { crocodoc, type RoomInfo } from '@tabletop/shared';
+import type { CrRoomState, RoomError } from '../../net/useRoom';
+import { SoundToggle } from '../../audio/SoundToggle';
+import { TopDownButton } from '../TopDownButton';
+import { play } from '../../audio/sound';
+import { CodeTip, copyText, EASE_OUT, HostChip, LinkIcon } from '../common';
+import { roomLink } from '../../net/session';
+import { LeaveButton } from '../Game';
+import { GameLoading, SceneBoundary, useSceneReady } from '../LazyScene';
+import { FbConfetti } from '../farbblitz/FbConfetti';
+import { BAR_LINE, BAR_THEME, CornerBar } from '../CornerBar';
+import { CrRules } from './CrRules';
+import { CrocIcon, ToothIcon } from './CrIcons';
+import { GO, LABEL, PANEL, PILL } from './crStyle';
+
+type View = crocodoc.View;
+
+const CrScene = lazy(() => import('../../scene/crocodoc/CrScene'));
+
+const BUSY_TIMEOUT_MS = 6000;
+
+interface Props {
+  room: RoomInfo;
+  cr: CrRoomState & { game: View };
+  error: RoomError | null;
+  myId: string | null;
+  isHost: boolean;
+  hostTab: boolean;
+  onAction: (a: crocodoc.Action) => void;
+  onAgain: () => void;
+  onLeave: () => void;
+}
+
+export function CrGame({ room, cr, error, myId, isHost, hostTab, onAction, onAgain, onLeave }: Props) {
+  const g = cr.game;
+  const [sceneReady, onSceneReady] = useSceneReady();
+  const me = g.players.find((p) => p.id === myId) ?? null;
+  const cur = g.players[g.current];
+  const playing = g.phase !== 'gameOver';
+  const myTurn = playing && !!me && !me.out && cur?.id === me.id;
+  const [sentSeq, setSentSeq] = useState(-1);
+  /** the table is still showing a press */
+  const [showing, setShowing] = useState(false);
+  const [rules, setRules] = useState(false);
+  /** a big sign for what matters to me: my turn, I was bitten */
+  const [banners, setBanners] = useState<{ id: number; kind: 'turn' | 'bite'; text: string; sub: string }[]>([]);
+  const banner = banners[0] ?? null;
+  const bannerId = useRef(0);
+  const showBanner = (kind: 'turn' | 'bite', text: string, sub: string) => setBanners((q) => (kind === 'turn' && q.some((b) => b.kind === 'turn') ? q : [...q, { id: ++bannerId.current, kind, text, sub }]));
+  useEffect(() => {
+    if (!banner) return;
+    const t = setTimeout(() => setBanners((q) => q.filter((b) => b.id !== banner.id)), banner.kind === 'bite' ? 3600 : 2000);
+    return () => clearTimeout(t);
+  }, [banner]);
+  const busy = sentSeq === g.seq || showing;
+  const name = (id: string) => g.players.find((p) => p.id === id)?.name ?? '?';
+  const canPress = myTurn && !busy;
+
+  useEffect(() => setSentSeq(-1), [error?.id]);
+  useEffect(() => {
+    if (sentSeq !== g.seq) return;
+    const t = setTimeout(() => setSentSeq(-1), BUSY_TIMEOUT_MS);
+    return () => clearTimeout(t);
+  }, [sentSeq, g.seq]);
+
+  const press = (tooth: number) => {
+    if (!myTurn || busy) return;
+    setSentSeq(g.seq);
+    onAction({ type: 'press', seq: g.seq, tooth });
+  };
+
+  // notices and sounds once the table has shown the events
+  const lastSeq = useRef(cr.eventsSeq);
+  const wasMyTurn = useRef(myTurn);
+  const pendingEvents = useRef<crocodoc.GameEvent[]>([]);
+  useEffect(() => {
+    if (myTurn && !showing) showBanner('turn', 'Du bist dran!', 'Drück einen Zahn.');
+    // once, when the game screen opens
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  useEffect(() => {
+    if (lastSeq.current === cr.eventsSeq) return;
+    lastSeq.current = cr.eventsSeq;
+    if (cr.events.some((e) => e.type === 'pressed')) pendingEvents.current = [...pendingEvents.current, ...cr.events];
+    else if (myTurn && !wasMyTurn.current) {
+      play('yourTurn');
+      showBanner('turn', 'Du bist dran!', 'Drück einen Zahn.');
+    }
+    wasMyTurn.current = myTurn;
+    // only when new events arrive
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [cr.eventsSeq]);
+  // the table has finished: now say what happened
+  const wasShowing = useRef(false);
+  useEffect(() => {
+    if (showing || !wasShowing.current) {
+      wasShowing.current = showing;
+      return;
+    }
+    wasShowing.current = false;
+    const events = pendingEvents.current;
+    pendingEvents.current = [];
+    for (const e of events) {
+      if (e.type === 'out') {
+        if (e.player === myId) showBanner('bite', 'Zugeschnappt!', 'Das Krokodil hat dich erwischt – du bist raus.');
+        else toast(`Zugeschnappt! ${name(e.player)} ist raus.`);
+      } else if (e.type === 'won') play(e.player === myId ? 'finish' : 'gameOver');
+    }
+    if (myTurn && !wasMyTurn.current) {
+      play('yourTurn');
+      showBanner('turn', 'Du bist dran!', 'Drück einen Zahn.');
+    }
+    wasMyTurn.current = myTurn;
+    // only when the table is done
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [showing]);
+
+  async function copyInvite() {
+    const link = roomLink(room.code);
+    if (await copyText(link)) toast.success('Link kopiert', { description: 'Schick ihn an deine Mitspieler.' });
+    else toast('Link zum Teilen', { description: link, duration: 10_000 });
+  }
+
+  const out = !!me?.out;
+  const left = g.used.filter((u) => !u).length;
+  const [eyebrow, line] = myTurn ? ['Dein Zug', 'Drück einen Zahn'] : [out ? 'Du bist raus' : 'Am Zug', cur?.name ?? '?'];
+  const winner = g.players.find((p) => p.id === g.winner);
+  /** the winner first, then whoever was bitten last */
+  const ranking = [...g.players].sort((a, b) => Number(b.id === g.winner) - Number(a.id === g.winner) || (b.outRank ?? 0) - (a.outRank ?? 0));
+  const revealAt = (place: number) => 0.9 + (ranking.length - 1 - place) * 0.28;
+
+  return (
+    <div className="fixed inset-0 overflow-hidden select-none [-webkit-user-select:none] [background:#063251]">
+      <div className="absolute inset-0">
+        <SceneBoundary fallback={<div className="scene-fallback">3D-Ansicht nicht verfügbar</div>}>
+          <Suspense fallback={null}>
+            <CrScene game={g} events={cr.events} eventsSeq={cr.eventsSeq} color={me?.color ?? '#35b8e0'} canPress={canPress} onPress={press} onBusy={setShowing} onReady={onSceneReady} />
+          </Suspense>
+          <GameLoading game="crocodoc" show={!sceneReady} />
+        </SceneBoundary>
+      </div>
+
+      <div className="absolute [top:calc(var(--safe-t)_+_12px)] [left:calc(var(--safe-l)_+_12px)] [right:calc(var(--safe-r)_+_12px)] flex justify-between items-start pointer-events-none z-[40]">
+        <span />
+        <CornerBar className={BAR_THEME.crocodoc}>
+          {hostTab && (
+            <>
+              <HostChip compact />
+              <i className={BAR_LINE} aria-hidden />
+            </>
+          )}
+          <TopDownButton />
+          <SoundToggle bar />
+          <i className={BAR_LINE} aria-hidden />
+          <LeaveButton onLeave={onLeave} confirm={playing} compact />
+        </CornerBar>
+      </div>
+
+      {/* room code, rules and the players */}
+      <section className={`absolute [top:calc(var(--safe-t)_+_12px)] [left:calc(var(--safe-l)_+_12px)] z-[30] w-[236px] p-[10px_10px_8px] rounded-[26px] max-[520px]:w-[178px] max-[520px]:p-[8px_7px_6px] ${PANEL}`}>
+        <header className="flex justify-between gap-[6px] m-[0_0_7px] p-[0_0_9px] [border-bottom:2px_dashed_rgba(107,218,246,0.3)]">
+          <button className={`${PILL} group relative !h-[30px] !p-[0_11px] !text-[13px] [letter-spacing:0.18em] aria-[disabled]:cursor-default max-[520px]:!h-[27px] max-[520px]:!p-[0_8px] max-[520px]:!text-[12px]`} aria-disabled={playing || undefined} onClick={playing ? undefined : copyInvite}>
+            {!playing && <LinkIcon size={13} />}
+            {room.code}
+            <CodeTip playing={playing} className="[--code-bg:linear-gradient(165deg,#116693,#064473)] [--code-ink:#eafcff] [--code-line:#6bdaf6] [--code-head:#c0fa62]" />
+          </button>
+          <button className={`${PILL} !h-[30px] !p-[0_11px] !text-[13px] max-[520px]:!h-[27px] max-[520px]:!p-[0_8px] max-[520px]:!text-[12px]`} onClick={() => setRules(true)}>
+            <ToothIcon size={14} /> Regeln
+          </button>
+        </header>
+        <ul className="grid gap-[2px] m-0 p-0 list-none">
+          {g.players.map((p, i) => (
+            <li key={p.id} className="grid [grid-template-columns:auto_1fr_auto] items-center gap-[6px] p-[6px_8px] rounded-[12px] [transition:background-color_250ms,opacity_250ms] data-[current]:[background:color-mix(in_srgb,var(--pc)_28%,transparent)] data-[out]:opacity-[0.5]" data-current={(playing && i === g.current) || undefined} data-out={p.out || undefined} style={{ ['--pc' as string]: p.color }}>
+              <span className="size-[17px] rounded-full [background:var(--pc)] [box-shadow:0_0_0_3px_rgba(255,255,255,0.85)]" aria-hidden />
+              <span className="flex items-center gap-[5px] min-w-0 [font:800_13px/1.2_system-ui,sans-serif]">
+                <span className="truncate">
+                  {p.name}
+                  {p.id === myId && <small> · Du</small>}
+                </span>
+                {playing && i === g.current && (
+                  <motion.span layoutId="cr-turn-tooth" className="flex flex-none [color:#c0fa62]" transition={{ type: 'spring', duration: 0.55, bounce: 0.3 }}>
+                    <ToothIcon size={15} />
+                  </motion.span>
+                )}
+              </span>
+              {p.out && <small className="[color:#95edff] [font:800_11px/1_system-ui,sans-serif] uppercase">raus</small>}
+            </li>
+          ))}
+        </ul>
+        <p className={`m-[8px_0_0] p-[7px_8px_0] [border-top:2px_dashed_rgba(107,218,246,0.3)] ${LABEL} !text-[11px] flex justify-between`}>
+          <span>Runde {g.round}</span>
+          <span className="inline-flex items-center gap-[4px] [color:#c0fa62]" aria-label={left === 1 ? '1 Zahn übrig' : `${left} Zähne übrig`}>
+            <ToothIcon size={12} /> {left}
+          </span>
+        </p>
+      </section>
+
+      <AnimatePresence mode="wait">
+        {banner && (
+          <motion.div
+            key={banner.id}
+            className={`absolute left-1/2 [top:calc(var(--safe-t)_+_74px)] z-[45] flex items-center gap-[14px] p-[10px_22px_10px_12px] rounded-full pointer-events-none [translate:-50%_0] ${PANEL} max-[640px]:[top:calc(var(--safe-t)_+_132px)]`}
+            role="status"
+            initial={{ y: -160, rotate: -5 }}
+            animate={{ y: 0, rotate: [-5, 3, -1.5, 0] }}
+            exit={{ y: -170, opacity: 0, transition: { duration: 0.3, ease: EASE_OUT } }}
+            transition={{ type: 'spring', duration: 0.7, bounce: 0.4, rotate: { duration: 0.9 } }}
+          >
+            <span className="grid place-items-center size-[50px] flex-none rounded-full [color:#fff] [box-shadow:inset_0_-4px_0_rgba(0,0,0,0.18),0_0_0_3px_#eafcff]" style={{ background: banner.kind === 'turn' ? (me?.color ?? '#35b8e0') : '#d6402f' }}>
+              <CrocIcon size={34} />
+            </span>
+            <span className="grid">
+              <b className="[font:900_22px/1.15_system-ui,sans-serif]">{banner.text}</b>
+              <small className="text-[13px] [color:#bfe9f5]">{banner.sub}</small>
+            </span>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      <div className="absolute left-1/2 [bottom:calc(var(--safe-b)_+_14px)] [transform:translateX(-50%)] flex justify-center w-[min(440px,calc(100vw_-_24px))] pointer-events-none z-[40]">
+        <AnimatePresence>
+          {playing && (
+            <motion.div
+              key="plate"
+              className={`pointer-events-auto w-full p-[12px_18px] rounded-[26px] [transition:box-shadow_300ms] data-[mine]:[box-shadow:0_5px_0_#032740,0_0_0_4px_color-mix(in_srgb,var(--pc)_60%,transparent),0_14px_26px_-10px_rgba(3,20,43,0.7)] ${PANEL}`}
+              data-mine={myTurn || undefined}
+              style={{ ['--pc' as string]: cur?.color ?? '#35b8e0' }}
+              role="status"
+              initial={{ opacity: 0, y: 24 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: 16, transition: { duration: 0.18, ease: EASE_OUT } }}
+              transition={{ type: 'spring', duration: 0.45, bounce: 0.2 }}
+            >
+              <div className="flex items-center gap-[14px]">
+                <motion.span key={cur?.id} initial={{ scale: 0.6, rotate: -20 }} animate={{ scale: 1, rotate: 0 }} transition={{ type: 'spring', duration: 0.5, bounce: 0.45 }} className="grid place-items-center flex-none size-[54px] rounded-full [background:var(--pc)] [color:#fff] [box-shadow:inset_0_-3px_0_rgba(0,0,0,0.18),0_0_0_3px_#eafcff]">
+                  <CrocIcon size={36} />
+                </motion.span>
+                <span className="grid min-w-0 flex-1">
+                  <span className={LABEL}>{eyebrow}</span>
+                  <AnimatePresence mode="popLayout" initial={false}>
+                    <motion.b key={line} className="truncate [font:900_24px/1.25_system-ui,sans-serif]" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }} transition={{ duration: 0.25, ease: EASE_OUT }}>
+                      {line}
+                    </motion.b>
+                  </AnimatePresence>
+                </span>
+                {!myTurn && (
+                  <span className="flex gap-[4px] pr-[4px]" aria-hidden>
+                    {[0, 1, 2].map((i) => (
+                      <motion.i key={i} className="size-[6px] rounded-full [background:#95edff]" animate={{ y: [0, -5, 0] }} transition={{ duration: 0.9, repeat: Infinity, delay: i * 0.15, ease: 'easeInOut' }} />
+                    ))}
+                  </span>
+                )}
+              </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
+      </div>
+
+      <AnimatePresence>{rules && <CrRules key="rules" onClose={() => setRules(false)} />}</AnimatePresence>
+
+      <AnimatePresence>
+        {g.phase === 'gameOver' && !showing && (
+          <motion.div className="absolute inset-0 z-[60] grid place-items-center p-[16px] [background:rgba(1,20,40,0.55)]" initial={{ opacity: 0 }} animate={{ opacity: 1, transition: { delay: 0.6 } }} exit={{ opacity: 0 }}>
+            <motion.div
+              className={`relative w-[min(420px,100%)] max-h-[calc(100dvh_-_32px)] overflow-auto p-[26px_28px_22px] rounded-[34px] text-center ${PANEL}`}
+              style={{ ['--pc' as string]: winner?.color ?? '#c0fa62' }}
+              initial={{ y: 24, scale: 0.9, opacity: 0 }}
+              animate={{ y: 0, scale: 1, opacity: 1, transition: { delay: 0.6, type: 'spring', duration: 0.5, bounce: 0.35 } }}
+            >
+              <motion.span className="inline-grid place-items-center size-[64px] rounded-full [background:var(--pc)] [color:#fff] [box-shadow:inset_0_-4px_0_rgba(0,0,0,0.2),0_0_0_4px_#eafcff]" initial={{ scale: 0, rotate: -40 }} animate={{ scale: 1, rotate: 0, transition: { delay: 0.85, type: 'spring', duration: 0.6, bounce: 0.5 } }}>
+                <CrocIcon size={44} />
+              </motion.span>
+              <p className={`m-[12px_0_0] ${LABEL}`}>Spielende</p>
+              <p className="m-[8px_0_18px] [font:900_26px/1.2_system-ui,sans-serif] [color:#c0fa62]">{g.winner === myId ? 'Du hast gewonnen!' : `${winner?.name ?? '?'} gewinnt!`}</p>
+              <ol className="m-[0_0_18px] p-0 grid gap-[6px] list-none text-left">
+                {ranking.map((p, place) => (
+                  <motion.li
+                    key={p.id}
+                    initial={{ opacity: 0, x: -18, scale: 0.96 }}
+                    animate={{ opacity: 1, x: 0, scale: 1, transition: { delay: revealAt(place), type: 'spring', duration: 0.5, bounce: 0.3 } }}
+                    className="grid [grid-template-columns:26px_1fr_auto] items-center gap-[10px] p-[7px_12px_7px_8px] rounded-[14px] [background:rgba(1,20,40,0.35)] data-[first]:[background:rgba(192,250,98,0.16)] data-[first]:[box-shadow:0_0_0_2px_#c0fa62]"
+                    data-first={place === 0 || undefined}
+                  >
+                    <b className="grid place-items-center size-[26px] rounded-full [background:var(--c)] [color:#fff] text-[13px]" style={{ ['--c' as string]: p.color }}>
+                      {place + 1}
+                    </b>
+                    <span className="truncate [font:800_15px/1.2_system-ui,sans-serif]">{p.name}</span>
+                    {place === 0 && <span className="[color:#c0fa62]"><ToothIcon size={16} /></span>}
+                  </motion.li>
+                ))}
+              </ol>
+              <CoinLine className="[color:#eafcff]" />
+              <div className="flex justify-center items-center gap-[10px] flex-wrap">
+                {isHost ? (
+                  <button className={`${PILL} ${GO}`} onClick={onAgain}>
+                    Nochmal spielen
+                  </button>
+                ) : (
+                  <span className="text-[13px] [color:#bfe9f5]">Warten, bis der Host neu startet…</span>
+                )}
+                <button className={PILL} onClick={onLeave}>
+                  Verlassen
+                </button>
+              </div>
+            </motion.div>
+            <FbConfetti delay={revealAt(0)} />
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </div>
+  );
+}

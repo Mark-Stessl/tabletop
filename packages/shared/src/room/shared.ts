@@ -26,6 +26,7 @@ export const DELAYS = {
   fbCallGrace: 2000, // Farbblitz: who forgot to call cannot be caught for this long after the table has shown the card
   fbCatch: 2800, // Farbblitz: a bot catches a player who forgot to call after this
   hpBot: 900, // Hoppelstumpf: a bot draws / hops this long after the table has shown the last move
+  crBot: 1500, // Crocodoc: a bot presses a tooth this long after the table has shown the last move
   orBot: 1000, // Orakel: a bot bids / plays this long after the table has shown the last move
 };
 
@@ -195,6 +196,7 @@ export interface RoomSnapshot {
   hp?: { seats: FbSeat[]; game: HP.State | null; map?: 'stump' | 'bach' };
   pn?: { seats: FbSeat[]; game: import('../pecunia').State | null };
   or?: { seats: FbSeat[]; game: OR.State | null };
+  cr?: { seats: FbSeat[]; game: import('../crocodoc').State | null };
 }
 
 /** What a game module may ask of the manager. */

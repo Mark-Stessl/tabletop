@@ -6,7 +6,7 @@
 
 <p align="center"><b>The goal:</b> board and card games in 3D that friends play together online in the browser, each in its own room with its own look, smooth enough to play every day. All games and looks are our own.</p>
 
-<p align="center"><img src="docs/pages/progress.svg" width="100%" alt="36 done, 15 open"></p>
+<p align="center"><img src="docs/pages/progress.svg" width="100%" alt="36 done, 17 open"></p>
 
 <p align="center"><a href="DONE.md">Done and learned</a> · <a href="PATCHNOTES.md">Patch notes</a></p>
 
@@ -35,6 +35,8 @@
 - [ ] Mensch ärgere dich nicht: play a game on the 6er board on the deployed site (look, safe fields, player bar with six) (Mark)
 - [ ] Orakel: play a whole game on the deployed site (Mark)
 - [ ] Play a game with 7–8 real players (Mark)
+- [ ] Crocodoc: play a whole game on the deployed site, with bots and with a friend (Mark)
+- [ ] Crocodoc: its own sounds (a real bite, the finger on the tooth), music, and a profile figure
 
 <p><img src="docs/pages/goals-ideas.svg" width="100%" alt="Ideas"></p>
 
@@ -60,7 +62,6 @@
 </tr>
 <tr>
 <td width="33%" align="center"><img src="docs/pages/idea-5.svg" width="150" alt=""><br><b>Affenalarm</b></td>
-<td width="33%" align="center"><img src="docs/pages/idea-1.svg" width="150" alt=""><br><b>Kroko Doc</b></td>
-<td width="33%" align="center"><img src="docs/pages/idea-2.svg" width="150" alt=""><br><b>Schiffe versenken</b></td>
+<td width="33%" align="center"><img src="docs/pages/idea-1.svg" width="150" alt=""><br><b>Schiffe versenken</b></td>
 </tr>
 </table>

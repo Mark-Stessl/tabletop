@@ -37,6 +37,8 @@ Finished work, what we learned and which mistakes we fixed: [DONE.md](DONE.md). 
 - [ ] Mensch ärgere dich nicht: play a game on the 6er board on the deployed site (look, safe fields, player bar with six) (Mark)
 - [ ] Orakel: play a whole game on the deployed site (Mark)
 - [ ] Play a game with 7–8 real players (Mark)
+- [ ] Crocodoc: play a whole game on the deployed site, with bots and with a friend (Mark)
+- [ ] Crocodoc: its own sounds (a real bite, the finger on the tooth), music, and a profile figure
 
 ## Ideas
 
@@ -54,5 +56,4 @@ Finished work, what we learned and which mistakes we fixed: [DONE.md](DONE.md). 
 - [ ] Lambs and Tigers (board game)
 - [ ] Volleyball in first person
 - [ ] Affenalarm
-- [ ] Kroko Doc (the crocodile with the sore tooth)
 - [ ] Schiffe versenken

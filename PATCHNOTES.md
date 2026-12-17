@@ -6,10 +6,24 @@
 
 <p align="center">🟢 <b>Neu</b> &nbsp;&nbsp; 🟡 <b>Überarbeitung</b> &nbsp;&nbsp; 🔴 <b>Fix</b></p>
 
-<p><img src="docs/pages/patch-fresh.svg" width="100%" alt="Frisch serviert"></p>
+<p align="center"><img src="docs/pages/patch-v1-56-0.svg" width="100%" alt="Crocodoc: Neues Spiel: Crocodoc – drück den Zahn, wenn du dich traust"></p>
 
-<details open>
-<summary><b>Donnerstag, 17. Dezember</b> · 6 Änderungen</summary>
+<details>
+<summary><b>Alle Details lesen</b></summary>
+
+> Dieser Patch bringt Neues, Überarbeitungen und Fehlerbehebungen.
+
+## 📋 Patch-Details
+
+### Spiel
+
+- 🟢 **Neu** · Crocodoc für 2 bis 6 Spieler mit Computergegnern: reihum einen Zahn drücken – einer beißt zu, wer ihn erwischt ist raus, der Letzte gewinnt
+- 🟢 **Neu** · Der Tisch steht in einer Unterwasser-Kabine, die Hand am Zahn trägt die Farbe des Spielers
+- 🟢 **Neu** · Münzen nach Platzierung, wer rausgebissen wird bekommt seine Münzen sofort
+
+### Oberfläche
+
+- 🟢 **Neu** · Lobby, Spielerleiste, Regeln und Endkarte im Aufbau der anderen Spiele
 
 - 🟡 **Pecunia** · Neue Tavernenmusik – nur handgemachte Instrumente (Flöten, Leier, Trommeln), sanft zum Mittanzen <sub>v1.55.6</sub>
 - 🟡 **Hoppelstumpf** · Neue Hintergrundmusik – leichter, hüpfender Waldspaziergang statt der Partymusik <sub>v1.55.5</sub>
@@ -20,10 +34,12 @@
 
 </details>
 
-<p align="center"><img src="docs/pages/patch-v1-55-0.svg" width="100%" alt="Alle: Neue Startseite: Bühne frei für jedes Spiel"></p>
+<p><img src="docs/pages/patch-archive.svg" width="100%" alt="Frühere große Patches"></p>
+
+<p><img src="docs/pages/patch-v1-55-0.svg" width="100%" alt="Alle: Neue Startseite: Bühne frei für jedes Spiel"></p>
 
 <details>
-<summary><b>Alle Details lesen</b></summary>
+<summary>Details</summary>
 
 > Dieser Patch bringt Neues, Überarbeitungen und Fehlerbehebungen.
 
@@ -50,8 +66,6 @@
 - 🟢 **Farbblitz** · Es wird weitergespielt, bis nur noch einer Karten hat – Platz 1, 2, 3 … <sub>v1.54.68</sub>
 
 </details>
-
-<p><img src="docs/pages/patch-archive.svg" width="100%" alt="Frühere große Patches"></p>
 
 <p><img src="docs/pages/patch-v1-54-67.svg" width="100%" alt="Stadtgold: Neue Sounds, Freecam, Auktionshaus und weiche Übergänge"></p>
 

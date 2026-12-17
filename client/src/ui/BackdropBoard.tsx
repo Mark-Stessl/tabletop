@@ -72,9 +72,9 @@ export function BackdropBoard({ kind = 'mensch' }: { kind?: string }) {
   // phones: the still lid of the game's box instead of a drawn board waiting for a 3D one
   if (LOW_POWER) return <BoxLid kind={kind} />;
   return (
-    <div className="bd-board absolute inset-0 overflow-hidden [background:radial-gradient(90%_70%_at_60%_45%,_#8a6038_0%,_#6b4a2e_45%,_#3a2616_100%)] [perspective:1400px] [transition:opacity_1.2s_var(--ease-out),_background_0.6s_ease] data-[kind=stadtgold]:[background:radial-gradient(90%_70%_at_60%_45%,_#5d6b4a_0%,_#3e4a33_45%,_#20261a_100%)] data-[kind=farbblitz]:[background:radial-gradient(90%_70%_at_60%_45%,_#4a3328_0%,_#2e1f18_50%,_#140d0a_100%)] data-[kind=hoppel]:[background:radial-gradient(90%_70%_at_60%_45%,_#7fae6a_0%,_#4f7d45_50%,_#24401f_100%)] data-[kind=orakel]:[background:radial-gradient(90%_70%_at_60%_45%,_#26305e_0%,_#141a3a_50%,_#070a1a_100%)]" data-kind={kind} aria-hidden>
+    <div className="bd-board absolute inset-0 overflow-hidden [background:radial-gradient(90%_70%_at_60%_45%,_#8a6038_0%,_#6b4a2e_45%,_#3a2616_100%)] [perspective:1400px] [transition:opacity_1.2s_var(--ease-out),_background_0.6s_ease] data-[kind=stadtgold]:[background:radial-gradient(90%_70%_at_60%_45%,_#5d6b4a_0%,_#3e4a33_45%,_#20261a_100%)] data-[kind=farbblitz]:[background:radial-gradient(90%_70%_at_60%_45%,_#4a3328_0%,_#2e1f18_50%,_#140d0a_100%)] data-[kind=hoppel]:[background:radial-gradient(90%_70%_at_60%_45%,_#7fae6a_0%,_#4f7d45_50%,_#24401f_100%)] data-[kind=crocodoc]:[background:radial-gradient(90%_70%_at_60%_45%,_#1b88b5_0%,_#0b5a86_50%,_#04243f_100%)] data-[kind=orakel]:[background:radial-gradient(90%_70%_at_60%_45%,_#26305e_0%,_#141a3a_50%,_#070a1a_100%)]" data-kind={kind} aria-hidden>
       <svg key={kind} viewBox={`0 0 ${SIZE} ${SIZE}`} className="absolute top-[50%] left-[60%] w-[min(120vh,_100vw)] [aspect-ratio:1] [translate:-50%_-50%] [transform:rotateX(52deg)_rotateZ(-24deg)] [animation:bd-in_0.6s_var(--ease-out)_both,_bd-drift_40s_ease-in-out_0.6s_infinite_alternate] max-[760px]:left-[50%] max-[760px]:top-[62%] max-[760px]:w-[150vw] motion-reduce:[animation:none]">
-        {kind === 'stadtgold' ? <CityBoard /> : kind === 'farbblitz' ? <CardTable /> : kind === 'hoppel' ? <Stump /> : kind === 'orakel' ? <StarTable /> : <RaceBoard />}
+        {kind === 'stadtgold' ? <CityBoard /> : kind === 'farbblitz' ? <CardTable /> : kind === 'hoppel' ? <Stump /> : kind === 'orakel' ? <StarTable /> : kind === 'crocodoc' ? <CrocTable /> : <RaceBoard />}
       </svg>
     </div>
   );
@@ -162,6 +162,31 @@ function Stump() {
         </g>
       ))}
       <circle cx={MID} cy={MID} r="46" fill="#e8b43a" stroke="#8a6420" strokeWidth="6" />
+    </>
+  );
+}
+
+/** Crocodoc: the felt table seen from above, the crocodile with his row of teeth in the middle */
+function CrocTable() {
+  const teeth = Array.from({ length: 13 }, (_, i) => {
+    const a = Math.PI * (0.12 + (i / 12) * 0.76);
+    return [MID + Math.cos(a) * 150, MID + 40 + Math.sin(a) * 190] as const;
+  });
+  return (
+    <>
+      <circle cx={MID + 10} cy={MID + 18} r="430" fill="#000" opacity="0.35" />
+      <circle cx={MID} cy={MID} r="430" fill="#5a3a22" />
+      <circle cx={MID} cy={MID} r="380" fill="#0f627c" />
+      <circle cx={MID} cy={MID} r="350" fill="none" stroke="#c69b58" strokeWidth="4" />
+      <ellipse cx={MID} cy={MID - 40} rx="170" ry="150" fill="#46c431" stroke="#1f6a1b" strokeWidth="8" />
+      <ellipse cx={MID - 70} cy={MID - 150} rx="36" ry="44" fill="#f3f1e9" stroke="#1f6a1b" strokeWidth="6" />
+      <ellipse cx={MID + 70} cy={MID - 150} rx="36" ry="44" fill="#f3f1e9" stroke="#1f6a1b" strokeWidth="6" />
+      <circle cx={MID - 64} cy={MID - 146} r="16" fill="#09131a" />
+      <circle cx={MID + 64} cy={MID - 146} r="16" fill="#09131a" />
+      <ellipse cx={MID} cy={MID + 70} rx="130" ry="150" fill="#b80616" stroke="#6e0a12" strokeWidth="8" />
+      {teeth.map(([x, y], i) => (
+        <ellipse key={i} cx={x} cy={y} rx="24" ry="30" fill="#f3f1e9" stroke="#9a948a" strokeWidth="4" />
+      ))}
     </>
   );
 }

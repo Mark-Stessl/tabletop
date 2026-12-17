@@ -1,5 +1,24 @@
 # Patch notes
 
+# 🚀 `v1.56.0` · 2026-12-17 · Crocodoc: Neues Spiel: Crocodoc – drück den Zahn, wenn du dich traust
+
+> Dieser Patch bringt Neues, Überarbeitungen und Fehlerbehebungen.
+
+## 📋 Patch-Details
+
+### Spiel
+
+- 🟢 **Neu** · Crocodoc für 2 bis 6 Spieler mit Computergegnern: reihum einen Zahn drücken – einer beißt zu, wer ihn erwischt ist raus, der Letzte gewinnt
+- 🟢 **Neu** · Der Tisch steht in einer Unterwasser-Kabine, die Hand am Zahn trägt die Farbe des Spielers
+- 🟢 **Neu** · Münzen nach Platzierung, wer rausgebissen wird bekommt seine Münzen sofort
+
+### Oberfläche
+
+- 🟢 **Neu** · Lobby, Spielerleiste, Regeln und Endkarte im Aufbau der anderen Spiele
+
+---
+
+
 - `v1.55.6` · 2026-12-17 · Pecunia: 🟡 **Überarbeitung** · Neue Tavernenmusik – nur handgemachte Instrumente (Flöten, Leier, Trommeln), sanft zum Mittanzen
 
 
