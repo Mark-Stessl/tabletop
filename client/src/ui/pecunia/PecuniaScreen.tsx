@@ -1,3 +1,4 @@
+import { FLAT_VIEW } from '../../scene/quality';
 import { lazy, Suspense, useState, useEffect } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { pecunia as P, type FbSeat, type RoomInfo } from '@tabletop/shared';
@@ -24,7 +25,7 @@ import { PnLobby } from './PnLobby';
 import { BTN, CHISEL, CLOSE, Coin, COLORS, PRIMARY, LABEL, Laurel, PANEL } from './marble';
 import { BAR_ICON, BAR_LINE, BAR_THEME, CornerBar } from '../CornerBar';
 
-const Table = lazy(() => import('../../scene/pecunia/Table'));
+const Table = lazy(() => (FLAT_VIEW ? import('./PnFlat').then((m) => ({ default: m.PnFlat })) : import('../../scene/pecunia/Table')));
 interface Props {
   room: RoomInfo;
   seats: FbSeat[];

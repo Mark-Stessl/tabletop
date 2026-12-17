@@ -6135,3 +6135,4 @@ html:has(.sgl) {
     transform: rotate(360deg);
   }
 }
+@keyframes pn-flat-pulse { 50% { opacity: 0.55; } }
