@@ -314,29 +314,27 @@ resize();
 
 const hand=new T.Group();
 scene.add(hand);
-const glove=plastic(0xfbf8ee,.5), cuff=plastic(0x1085aa,.4), sleeve=new T.MeshStandardMaterial({color:0x0a5a78,roughness:.55,transparent:true,depthWrite:false}), pad=plastic(0xf2a9a0,.5), line=plastic(0x2a2530,.6);
+const cuff=plastic(0x1085aa,.4), sleeve=new T.MeshStandardMaterial({color:0x0a5a78,roughness:.55,transparent:true,depthWrite:false});
 let mine='#35b8e0';
 function setSleeve(c){cuff.color.set(c);sleeve.color.set(c).multiplyScalar(.62)}
 // the arm fades out towards its end, so it is short and still never ends in mid-air
 const fade=document.createElement('canvas');fade.width=1;fade.height=64;
 {const g=fade.getContext('2d'),gr=g.createLinearGradient(0,0,0,64);gr.addColorStop(0,'#000');gr.addColorStop(.5,'#fff');gr.addColorStop(1,'#fff');g.fillStyle=gr;g.fillRect(0,0,1,64)}
 sleeve.alphaMap=new T.CanvasTexture(fade);
-// a cartoon glove: pointing index, a fist with three glove lines, curled fingers, thumb, cuff, sleeve
-const index=mesh(hand,new T.CapsuleGeometry(.15,1.25,10,24),glove,0,.13,.72);
+// a round cartoon hand: fat pointing index, a soft fist, thumb, a round cuff and the sleeve
+const skin=plastic(0xffc79c,.5), nail=plastic(0xffe6d0,.35);
+const index=mesh(hand,new T.CapsuleGeometry(.17,1.15,12,28),skin,0,.14,.72);
 index.rotation.x=pi/2-.1;
-oval(hand,glove,0,.2,1.42,.2,.2,.22);
-oval(hand,pad,0,.06,.02,.11,.09,.09);
-const back=mesh(hand,new RoundedBoxGeometry(.98,.52,1.3,6,.24),glove,.24,.3,1.95);
-back.rotation.x=-.1;
+oval(hand,nail,0,.3,.1,.1,.035,.16);
+oval(hand,skin,.24,.34,1.95,.66,.4,.74);
 for(let i=0;i<3;i++){
-  mesh(back,new T.BoxGeometry(.035,.03,.78),line,-.2+.2*i,.27,.06);
-  oval(hand,glove,.3+.22*i,.33,1.3,.17,.17,.17);
-  mesh(hand,new T.CapsuleGeometry(.125,.16,6,14),glove,.3+.22*i,.12,1.26);
+  oval(hand,skin,.26+.22*i,.3,1.36,.16,.17,.2);
+  mesh(hand,new T.CapsuleGeometry(.15,.14,8,18),skin,.26+.22*i,.15,1.3);
 }
-const thumb=mesh(hand,new T.CapsuleGeometry(.13,.42,6,14),glove,-.33,.2,1.5);
-thumb.rotation.set(pi/2,0,.0);thumb.rotation.z=.3;
-mesh(hand,new T.CylinderGeometry(.5,.43,.34,24),glove,.237,.352,2.66).rotation.x=pi/2;
-mesh(hand,new RoundedBoxGeometry(1.1,.78,.3,5,.2),cuff,.237,.352,2.88);
+const thumb=mesh(hand,new T.CapsuleGeometry(.15,.4,8,18),skin,-.34,.2,1.55);
+thumb.rotation.set(pi/2,0,.35);
+oval(hand,skin,.24,.34,2.5,.4,.34,.4);
+mesh(hand,new T.CylinderGeometry(.53,.5,.36,28),cuff,.237,.352,2.82).rotation.x=pi/2;
 const arm=mesh(hand,new T.CylinderGeometry(.6,.5,3.6,28,1,true),sleeve,.237,.352,4.9);
 arm.rotation.x=pi/2;arm.material.side=T.DoubleSide;arm.castShadow=false;
 function pointAt(t,press=0,retract=0){
