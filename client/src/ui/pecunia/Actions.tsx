@@ -218,7 +218,7 @@ function Picker({ targets, pick }: { targets: Target[]; pick: (id: string) => vo
                 aria-label={t.guest!.group + ' ' + guestName(t.guest!) + ', ' + t.note + ', ' + t.guest!.fee + ' Sesterzen'}
               >
                 <PrintedGuest guest={t.guest!} />
-                <span className="flex items-center justify-center gap-[5px] whitespace-nowrap [font:800_11.5px/1_var(--font-sans)] max-[820px]:![font-size:10px]">
+                <span className="flex flex-wrap items-center justify-center gap-x-[5px] gap-y-[3px] text-center [font:800_11.5px/1.15_var(--font-sans)] max-[820px]:![font-size:11px]">
                   {t.note}
                   <span className="flex items-center gap-[2px]">
                     · {t.guest!.fee}

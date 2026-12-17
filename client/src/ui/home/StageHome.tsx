@@ -58,6 +58,9 @@ export function StageHome(p: Props) {
   const rootRef = useRef<HTMLDivElement>(null);
   const railRef = useRef<HTMLDivElement>(null);
   const current = HOME_GAMES.find((g) => g.id === p.game) ?? HOME_GAMES[0]!;
+  useEffect(() => {
+    if (!HOME_GAMES.some((g) => g.id === p.game)) p.onPick(HOME_GAMES[0]!.id);
+  }, [p.game]);
   const list = HOME_GAMES.filter((g) => kind === 'alle' || g.kind === kind);
 
   const step = (d: number) => {

@@ -382,13 +382,13 @@ export function PecuniaScreen({
             open: { opacity: 1, scale: 1, y: 0, transition: { type: 'spring', duration: 0.55, bounce: 0.2, staggerChildren: 0.05, delayChildren: 0.08 } },
           }}
         >
-          <motion.button variants={rise} className={item + (FLAT_VIEW ? " hidden" : "")} aria-pressed={top} onClick={toggleTopDown}>
+          <motion.button variants={rise} className={item + (FLAT_VIEW ? " !hidden" : "")} aria-pressed={top} onClick={toggleTopDown}>
             <Mark name={top ? 'seat' : 'top'} />
             {top ? 'Zum Sitzplatz' : 'Von oben'}
           </motion.button>
           <motion.button
             variants={rise}
-            className={item + (FLAT_VIEW ? " hidden" : "")}
+            className={item + (FLAT_VIEW ? " !hidden" : "")}
             onClick={() => {
               home();
               setList(false);
@@ -475,7 +475,7 @@ export function PecuniaScreen({
       {/* ---- players and rules ---- */}
       <aside
         data-pn="plate"
-        className={`absolute left-[calc(var(--safe-l)+14px)] top-[calc(var(--safe-t)+14px)] z-[13] grid w-[236px] gap-[5px] p-[10px] max-[820px]:left-[calc(var(--safe-l)+8px)] max-[820px]:top-[calc(var(--safe-t)+10px)] max-[820px]:w-[160px] max-[820px]:p-[7px] ${PANEL}`}
+        className={`absolute left-[calc(var(--safe-l)+14px)] top-[calc(var(--safe-t)+14px)] z-[13] grid w-[236px] gap-[5px] p-[10px] max-[820px]:left-[calc(var(--safe-l)+8px)] max-[820px]:top-[calc(var(--safe-t)+10px)] max-[820px]:w-[min(206px,calc(100vw-72px-var(--safe-l)))] max-[820px]:p-[12px] max-[820px]:p-[7px] ${PANEL}`}
       >
         <div className="flex items-center gap-[6px] pb-[6px] [border-bottom:1px_solid_#c99a63] max-[820px]:flex-wrap">
         <button

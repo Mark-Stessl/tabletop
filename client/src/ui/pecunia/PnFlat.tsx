@@ -100,10 +100,10 @@ export function PnFlat({ game: g, focus, peek, select, high, picked, onReady }: 
         {/* waiting guests: the first one is on the left */}
         <section aria-label="Warteschlange" className="flex w-full flex-col items-center gap-[4px]">
           <small className="text-[11px] font-[700] uppercase tracking-[0.12em] text-[#e9d3a6]">Warteschlange · {p.queue.length}</small>
-          <div className="flex w-full items-start justify-center gap-[5px]">
+          <div className="flex w-full items-start gap-[8px] overflow-x-auto px-[12px] pb-[4px] [scrollbar-width:none] [&>*:first-child]:ml-auto [&>*:last-child]:mr-auto">
             <AnimatePresence initial={false}>
               {p.queue.map((a) => (
-                <GuestCard key={a.id} g={a} w="min(15vw, 60px)" markers={false} on={high.includes('g' + a.id)} chosen={picked.includes('g' + a.id)} onTap={() => tapGuest(a)} />
+                <GuestCard key={a.id} g={a} w="min(22vw, 88px)" markers={false} on={high.includes('g' + a.id)} chosen={picked.includes('g' + a.id)} onTap={() => tapGuest(a)} />
               ))}
             </AnimatePresence>
           </div>

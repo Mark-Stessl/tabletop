@@ -125,11 +125,11 @@ export function DetailView({ value, close }: { value: Detail; close: () => void 
           <div className="grid w-full grid-cols-2 gap-[10px]">
             <div className="grid justify-items-center gap-[5px] rounded-[10px] p-[8px_4px] [background:#f0d6a4] [box-shadow:inset_0_0_0_1px_#c99a63]">
               <small className={LABEL}>Runden</small>
-              <b className="flex items-center gap-[5px] text-[20px]">
+              <b className="flex w-full items-center justify-center gap-[5px] text-[20px]">
                 <Mark name="time" /> {guest.left} / {guest.time}
               </b>
               {/* one red stone per round still to sit */}
-              <span className="flex flex-wrap justify-center gap-[3px]" aria-hidden>
+              <span className="flex w-full flex-wrap justify-center gap-[3px]" aria-hidden>
                 {Array.from({ length: guest.time }, (_, i) => (
                   <i key={i} className="size-[8px] rounded-full [box-shadow:inset_0_0_0_1px_#8c2a1b] data-[on]:[background:#8c2a1b]" data-on={i < guest.left || undefined} />
                 ))}
@@ -137,7 +137,7 @@ export function DetailView({ value, close }: { value: Detail; close: () => void 
             </div>
             <div className="grid content-start justify-items-center gap-[5px] rounded-[10px] p-[8px_4px] [background:#f0d6a4] [box-shadow:inset_0_0_0_1px_#c99a63]">
               <small className={LABEL}>Zahlt</small>
-              <b className="flex items-center gap-[6px] text-[20px]">
+              <b className="flex w-full items-center justify-center gap-[6px] text-[20px]">
                 <Coin className="size-[22px]" />
                 {guest.fee} HS
               </b>
@@ -147,7 +147,7 @@ export function DetailView({ value, close }: { value: Detail; close: () => void 
         {guest ? (
           <div className="grid w-full gap-[7px] rounded-[10px] p-[9px_8px] [background:#fbeccb] [box-shadow:inset_0_0_0_1px_#c99a63]">
             <small className={LABEL}>Darf neben</small>
-            <div className="grid grid-cols-4 gap-[5px] max-[820px]:grid-cols-2">
+            <div className="grid grid-cols-4 gap-[3px]">
               {P.groups.map((other, i) => {
                 const no = (guest.group === 'Senator' && other === 'Sklave') || (guest.group === 'Sklave' && other === 'Senator');
                 return (
@@ -165,7 +165,7 @@ export function DetailView({ value, close }: { value: Detail; close: () => void 
                     >
                       {no ? '✕' : '✓'}
                     </i>
-                    <span className="[font:700_9.5px/1_var(--font-sans)]">{other}</span>
+                    <span className="[font:700_10.5px/1_var(--font-sans)]">{other}</span>
                   </motion.span>
                 );
               })}
