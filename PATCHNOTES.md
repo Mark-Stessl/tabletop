@@ -9,8 +9,9 @@
 <p><img src="docs/pages/patch-fresh.svg" width="100%" alt="Frisch serviert"></p>
 
 <details open>
-<summary><b>Donnerstag, 17. Dezember</b> · 1 Änderung</summary>
+<summary><b>Donnerstag, 17. Dezember</b> · 2 Änderungen</summary>
 
+- 🔴 **Farbblitz** · Flimmern auf den Bildern an der Wand behoben (die Bildebenen lagen genau aufeinander) <sub>v1.59.2</sub>
 - 🔴 **Farbblitz** · Umkehr +4 trägt das Umkehrzeichen in zwei Ecken des Mittelfelds, und das Flimmern auf den Bildern an der Wand ist weg <sub>v1.59.1</sub>
 
 </details>
