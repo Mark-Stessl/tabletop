@@ -13,7 +13,11 @@ import { LazyGameScene } from './LazyScene';
 import { SoundToggle } from '../audio/SoundToggle';
 import { TopDownButton } from './TopDownButton';
 import { play } from '../audio/sound';
-import { startMusic, stopMusic } from '../audio/music';
+import { startTrack } from '../audio/track';
+import musicUrl from '../audio/mensch/music.mp3?url';
+
+/** the music sits softly behind the dice and pawns */
+const MUSIC_GAIN = 0.42;
 import { GameOver } from './GameOver';
 import { CodeTip, BotIcon, COLOR_HEX, DoorIcon, EASE_OUT, homeCount, HostChip, nameOf, pc, SPRING } from './common';
 import { BAR_LINE, BAR_THEME, CornerBar } from './CornerBar';
@@ -151,10 +155,9 @@ export function Game({ room, state, events, eventsVersion, myColor, playerId, ho
     if (f) showFlash(f);
   }, [showFlash, pushBadge]);
 
-  // party music while the board is open
+  // soft folk music while the board is open
   useEffect(() => {
-    startMusic('mensch');
-    return stopMusic;
+    return startTrack(musicUrl, MUSIC_GAIN, 4);
   }, []);
 
   // react to what just happened
