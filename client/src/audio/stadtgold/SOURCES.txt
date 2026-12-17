@@ -11,3 +11,4 @@ race  https://freesound.org/people/RDB/sounds/63753/
 hammer  provided by the player (Hammer.mp3), softened
 music  composed for this project and computed in code (no recordings): slow Viennese waltz, "Kaffeehaus am Nachmittag"
 music  composed for this project and computed in code (no recordings): easy folk tune in G major (mensch/)
+music  composed for this project and computed in code (no recordings): relaxed lounge pop in C major (farbblitz/)
