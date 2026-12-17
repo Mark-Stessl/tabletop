@@ -23,25 +23,6 @@ export function splash() {
   tone(175, 0.19, v, 560, 0.12);
   tone(99, 0.32, v, 210, 0.24);
 }
-export function tavernMusic() {
-  let i = 0;
-  const notes = [
-    0, 7, 12, 10, 7, 3, 5, 7, -2, 5, 10, 12, 10, 5, 3, 2, -5, 2, 7, 8, 7, 3, 2, 0, -2, 5, 7, 5, 3, 2, 0, 7,
-  ];
-  const tick = () => {
-    const n = notes[i % 32],
-      f = 146.83 * 2 ** (n / 12),
-      v = 0.085 * getVolumes().ambient;
-    tone(f, 1.35, v, f, 0, true);
-    if (i % 4 === 0) tone(f / 2, 1.8, v * 0.8);
-    if (i % 32 >= 16 && i % 2 === 0) tone(2 * f, 1.3, v * 0.36, 2 * f * 1.004, 0.04);
-    i++;
-  };
-  tick();
-  const timer = window.setInterval(tick, 374);
-  return () => clearInterval(timer);
-}
-
 import { pecunia as P } from '@tabletop/shared';
 export function readRoomLevel() {
   try {
