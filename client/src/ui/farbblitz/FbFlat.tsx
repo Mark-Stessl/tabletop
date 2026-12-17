@@ -136,7 +136,7 @@ export function FbFlat({ game: g, myId, playable, onPlay, onDraw, canDraw, wild,
           disabled={!canDraw}
           onClick={onDraw}
           aria-label={`Nachziehstapel, ${g.drawCount} Karten`}
-          className={`relative h-[min(21vmin,128px)] w-[min(15vmin,92px)] rounded-[8px] p-0 [transform:rotateX(18deg)] [transition:transform_0.2s,filter_0.2s] active:scale-95 ${canDraw ? '[filter:drop-shadow(0_0_12px_rgba(255,210,58,0.9))]' : ''}`}
+          className={`relative h-[min(21vmin,128px)] w-[min(15vmin,92px)] appearance-none rounded-[8px] border-0 bg-transparent p-0 [transform:rotateX(18deg)] [transition:transform_0.2s,filter_0.2s] active:scale-95 ${canDraw ? '[filter:drop-shadow(0_0_12px_rgba(255,210,58,0.9))]' : ''}`}
         >
           {[3, 2, 1, 0].map((k) => (
             <img key={k} src={backUrl()} alt="" draggable={false} className="absolute inset-0 size-full rounded-[7px] [box-shadow:0_2px_5px_rgba(0,0,0,0.5)]" style={{ transform: `translate(${-k * 1.4}px, ${-k * 1.8}px)` }} />
@@ -228,7 +228,7 @@ export function FbFlat({ game: g, myId, playable, onPlay, onDraw, canDraw, wild,
                     disabled={!ok}
                     onClick={() => onPlay(c)}
                     aria-label={`${c.color ? COLOR_LABEL[c.color] : 'Wild'} ${c.kind === 'num' ? c.n : c.kind}`}
-                    className="relative h-[min(27vmin,150px)] w-[min(19vmin,107px)] flex-none p-0 [margin-left:calc(min(19vmin,107px)*-0.4)] first:[margin-left:0] [-webkit-tap-highlight-color:transparent]"
+                    className="relative h-[min(27vmin,150px)] w-[min(19vmin,107px)] flex-none appearance-none border-0 bg-transparent p-0 [margin-left:calc(min(19vmin,107px)*-0.4)] first:[margin-left:0] [-webkit-tap-highlight-color:transparent]"
                   >
                     <img src={faceUrl(c, harsh)} alt="" draggable={false} className={`size-full rounded-[8px] [box-shadow:0_3px_8px_rgba(0,0,0,0.5)] ${ok ? '[filter:drop-shadow(0_0_8px_rgba(255,210,58,0.85))]' : '[filter:brightness(0.82)]'}`} />
                   </motion.button>
