@@ -28,7 +28,6 @@ Finished work, what we learned and which mistakes we fixed: [DONE.md](DONE.md). 
 
 - [ ] No 3D rooms on phones: only the middle of the table (card pile and what is played) on a dark background, like the Uno video game; do this for most games
 - [ ] Fixed rules for responsive layouts, then go over every screen of every game
-- [ ] Games that still show 3D on a phone get lighter models and load fast (heaviest: Stadtgold city ~518k triangles and `board.glb` 2.2 MB, Hoppelstumpf `hp_tops` 133k triangles; Blender preview first)
 
 ## To do
 

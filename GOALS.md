@@ -6,7 +6,7 @@
 
 <p align="center"><b>The goal:</b> board and card games in 3D that friends play together online in the browser, each in its own room with its own look, smooth enough to play every day. All games and looks are our own.</p>
 
-<p align="center"><img src="docs/pages/progress.svg" width="100%" alt="37 done, 17 open"></p>
+<p align="center"><img src="docs/pages/progress.svg" width="100%" alt="37 done, 16 open"></p>
 
 <p align="center"><a href="DONE.md">Done and learned</a> · <a href="PATCHNOTES.md">Patch notes</a></p>
 
@@ -26,7 +26,6 @@
 
 - [ ] No 3D rooms on phones: only the middle of the table (card pile and what is played) on a dark background, like the Uno video game; do this for most games
 - [ ] Fixed rules for responsive layouts, then go over every screen of every game
-- [ ] Games that still show 3D on a phone get lighter models and load fast (heaviest: Stadtgold city ~518k triangles and `board.glb` 2.2 MB, Hoppelstumpf `hp_tops` 133k triangles; Blender preview first)
 
 <p><img src="docs/pages/goals-to-do.svg" width="100%" alt="To do"></p>
 
