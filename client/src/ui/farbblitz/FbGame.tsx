@@ -303,7 +303,7 @@ export function FbGame({ room, fb, error, myId, isHost, hostTab, onAction, onAga
               <span className="max-[640px]:hidden">Regeln</span>
             </button>
           </header>
-          <ul className="m-0 mt-[6px] grid gap-[2px] p-0 [list-style:none]">
+          <ul className={`m-0 mt-[6px] grid gap-[2px] p-0 [list-style:none] ${FLAT_VIEW ? "hidden" : ""}`}>
             {g.players.map((p) => {
               const turn = playing && cur?.id === p.id;
               return (

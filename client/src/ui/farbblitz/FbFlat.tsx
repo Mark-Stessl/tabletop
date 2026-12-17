@@ -61,30 +61,33 @@ export function FbFlat({ game: g, myId, playable, onPlay, onDraw, canDraw, wild,
       {opponents.map(({ p, seat }, i) => {
         const t = (i + 1) / (m + 1);
         const a = Math.PI * (1 - t);
-        const x = 50 + 41 * Math.cos(a);
-        const y = 27 + (1 - Math.sin(a)) * 12;
+        const x = Math.min(84, Math.max(16, 50 + 41 * Math.cos(a)));
+        const crowd = m >= 4;
+        const y = 22 + (1 - Math.sin(a)) * 12 + (crowd && i % 2 ? 9 : 0);
         const turn = g.phase === 'playing' && current === p.id;
-        const shown = Math.min(p.count, 5);
+        const shown = Math.min(p.count, crowd ? 4 : 5);
+        const step = crowd ? 8 : 11;
+        const ch = crowd ? 38 : 44;
         return (
           <div key={p.id} className="absolute -translate-x-1/2 -translate-y-1/2" style={{ left: `${x}%`, top: `${y}%` }}>
             <div className="relative flex flex-col items-center gap-[4px]" style={{ opacity: p.out ? 0.4 : 1 }}>
-              <div className="relative h-[44px]" style={{ width: 22 + shown * 11 }} aria-hidden>
+              <div className="relative" style={{ width: 22 + shown * step, height: ch }} aria-hidden>
                 {Array.from({ length: shown }, (_, k) => (
                   <img
                     key={k}
                     src={backUrl()}
                     alt=""
                     draggable={false}
-                    className="absolute top-0 h-[44px] w-[31px] rounded-[4px] [box-shadow:0_2px_4px_rgba(0,0,0,0.45)]"
-                    style={{ left: k * 11, transform: `rotate(${(k - (shown - 1) / 2) * 7}deg)` }}
+                    className="absolute top-0 rounded-[4px] [box-shadow:0_2px_4px_rgba(0,0,0,0.45)]"
+                    style={{ left: k * step, height: ch, width: ch * 0.7, transform: `rotate(${(k - (shown - 1) / 2) * 7}deg)` }}
                   />
                 ))}
               </div>
               <div
-                className={`relative flex max-w-[28vw] items-center gap-[6px] rounded-[8px] px-[8px] py-[3px] text-[12px] font-[800] text-white [border:2px_solid_rgba(255,255,255,0.35)] [background:rgba(10,6,30,0.72)] [transition:box-shadow_0.3s,border-color_0.3s] ${turn ? '[border-color:#ffd23a] [box-shadow:0_0_14px_3px_rgba(255,210,58,0.65)]' : ''}`}
+                className={`relative flex items-center gap-[5px] rounded-[8px] px-[6px] py-[3px] text-[11px] font-[800] text-white [border:2px_solid_rgba(255,255,255,0.35)] [background:rgba(10,6,30,0.72)] [transition:box-shadow_0.3s,border-color_0.3s] ${turn ? '[border-color:#ffd23a] [box-shadow:0_0_14px_3px_rgba(255,210,58,0.65)]' : ''}`}
               >
                 <i className="size-[9px] flex-none rounded-full" style={{ background: p.color }} />
-                <span className="truncate">{p.name}</span>
+                <span className={`truncate ${crowd ? "max-w-[13vw]" : "max-w-[22vw]"}`}>{p.name.replace(/^Bot /, "")}</span>
                 <b className="rounded-[5px] px-[5px] [background:#fff8ec] text-[#1b1d2e] [font-variant-numeric:tabular-nums]">{p.out ? '✕' : p.done ? `${p.place}.` : p.count}</b>
               </div>
               <span className="sr-only">Platz {seat + 1}</span>
@@ -178,7 +181,7 @@ export function FbFlat({ game: g, myId, playable, onPlay, onDraw, canDraw, wild,
       </AnimatePresence>
 
       {/* my hand: one row, scrolls sideways when it grows (Gnadenlos), playable cards lift */}
-      <div className="absolute inset-x-0 bottom-0 [padding-bottom:calc(var(--safe-b,0px)+54px)]">
+      <div className="absolute inset-x-0 bottom-0 [padding-bottom:calc(var(--safe-b,0px)+138px)]">
         <div className="flex overflow-x-auto overflow-y-hidden px-[18px] pb-[6px] pt-[26px] [scrollbar-width:none] [-webkit-overflow-scrolling:touch]">
           <div className="mx-auto flex">
             <AnimatePresence initial={false}>
@@ -197,7 +200,7 @@ export function FbFlat({ game: g, myId, playable, onPlay, onDraw, canDraw, wild,
                     disabled={!ok}
                     onClick={() => onPlay(c)}
                     aria-label={`${c.color ? COLOR_LABEL[c.color] : 'Wild'} ${c.kind === 'num' ? c.n : c.kind}`}
-                    className="relative h-[min(24vmin,138px)] w-[min(17vmin,99px)] flex-none p-0 [margin-left:calc(min(17vmin,99px)*-0.36)] first:[margin-left:0] [-webkit-tap-highlight-color:transparent]"
+                    className="relative h-[min(27vmin,150px)] w-[min(19vmin,107px)] flex-none p-0 [margin-left:calc(min(19vmin,107px)*-0.4)] first:[margin-left:0] [-webkit-tap-highlight-color:transparent]"
                   >
                     <img src={faceUrl(c, harsh)} alt="" draggable={false} className={`size-full rounded-[8px] [box-shadow:0_3px_8px_rgba(0,0,0,0.5)] ${ok ? '[filter:drop-shadow(0_0_8px_rgba(255,210,58,0.85))]' : '[filter:brightness(0.82)]'}`} />
                   </motion.button>
