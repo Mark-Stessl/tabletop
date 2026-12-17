@@ -37,6 +37,11 @@ import { SgRules } from './SgRules';
 type SafeArea = NonNullable<SgSceneProps['safeArea']>;
 import { TALER, boardOf, clock, money, playerName, setLang, SG_ERROR_TEXT, spaceName, useLang } from './sg';
 import { BAR_ICON, BAR_LINE, CornerBar } from '../CornerBar';
+import { startTrack } from '../../audio/track';
+import musicUrl from '../../audio/stadtgold/music.mp3?url';
+
+/** the waltz is meant to sit softly behind the sounds */
+const MUSIC_GAIN = 0.42;
 
 interface Props {
   room: RoomInfo;
@@ -126,6 +131,11 @@ export function SgGame({ room, sg, sgError, myId, isHost, hostTab, onAction, onL
       window.removeEventListener('keydown', skip);
     };
   }, [introOn, ready]);
+  // soft waltz under the game once the flight is over (the intro has its own music)
+  useEffect(() => {
+    if (!ready || introOn) return;
+    return startTrack(musicUrl, MUSIC_GAIN);
+  }, [ready, introOn]);
   const [assetsFor, setAssetsFor] = useState<string>(myId ?? game.players[0]!.id);
   const [editor, setEditor] = useState<{ initial: TradeDraft | null } | null>(null);
   const [sentSeq, setSentSeq] = useState(-1);
