@@ -1,3 +1,4 @@
+import { bearHead } from './bear.js';
 import { timber } from './timber.js';
 import { cabin } from './cabin.js';
 import * as T from 'three';
@@ -71,21 +72,27 @@ function mould(parent,mat,field,n=88,originZ=0){
   grid.geometry.dispose();
   return mesh(parent,geo,mat);
 }
+const bear=new URLSearchParams(location.search).get('animal')!=='croco';
+if(bear)base.color.setHex(0x8b3d20);
 const toy=new T.Group();
 scene.add(toy);
-toy.position.z=.86;
+toy.position.z=bear ? .12 : .86;
 const hinge=new T.Group(), jaw=new T.Group();
 toy.add(hinge);
 hinge.position.set(0,.84,-1.23);
 hinge.add(jaw);
 jaw.position.copy(hinge.position).negate();
 function footprint(x,z) {
+  if(bear)return Math.pow((Math.abs(x)/1.945)**2.55+(Math.abs(z-.06)/2.34)**2.55,1/2.55)-1;
   return Math.pow(Math.pow(Math.abs(x)/1.62,3.15)+Math.pow(Math.abs(z-.06)/2.34,3.15),1/3.15)-1;
 }
 mould(toy,base,(x,y,z)=>-blend(-footprint(x,z),-(Math.abs(y-.284)-.276),.25));
 mould(toy,red,(x,y,z)=>-blend(-footprint(x*1.024,z*1.017),-(Math.abs(y-.558)-.105),.085));
 oval(toy,tongue,0,.643,.13,.95,.126,1.43);
 oval(toy,red,0,.69,-1.29,1.32,.32,.61);
+if(bear){
+  bearHead({toy,jaw,plastic,mould,mesh,oval,wheel,egg,blend,footprint,base,white,steel});
+}else{
 const eyeTilt=.272;
 mould(jaw,green,(x,y,z)=>{
   x=Math.abs(x);
@@ -181,6 +188,7 @@ for(let j=0;j<7;j++){
     plate.rotation.set(-.55,0,-k*.21);
   }
 }
+}
 // An inset ceiling lets both rows interlock without covering the buttons.
 mould(jaw,red,(x,y,z)=>{
   const rim=footprint(x*1.117,(z-.12)*1.17);
@@ -191,12 +199,12 @@ const lowerGeo=new RoundedBoxGeometry(.354,.529,.298,6,.121);
 const teeth=[];
 for(let j=-6;j<=6;j++){
   const t=Math.abs(j),s=Math.sign(j);
-  const x=s*[0,.447,.847,1.137,1.273,1.303,1.303][t];
+  const x=(bear ? 1.146 : 1)*s*[0,.447,.847,1.137,1.273,1.303,1.303][t];
   const z=[2.059,2.013,1.862,1.567,1.163,.718,.271][t];
   const yaw=s*[0,.178,.527,.973,1.392,1.54,pi/2][t];
-  const upper=mesh(jaw,upperGeo,white,x*.735,1.039,z*.799);
+  const upper=mesh(jaw,upperGeo,white,x*(bear ? .794 : .735),1.039,z*.799);
   upper.rotation.y=yaw;
-  upper.scale.set(.143,.244,.137);
+  upper.scale.set(bear ? .167 : .143,.244,.137);
   const tooth=mesh(toy,lowerGeo,white,x,.721,z);
   tooth.rotation.y=yaw;
   teeth.push(tooth);
@@ -263,6 +271,26 @@ controls.maxPolarAngle=pi*.482;
 controls.minDistance=5;
 controls.maxDistance=14.85;
 const params=new URLSearchParams(location.search);
+const change=document.querySelector('#animal');
+change.textContent=bear?'Bär ⇄':'Krokodil ⇄';
+change.title=bear?'Zum Krokodil wechseln':'Zum Bären wechseln';
+change.setAttribute('aria-label',change.title);
+change.onclick=()=>{
+  const url=new URL(location.href);
+  url.searchParams.set('animal',bear?'croco':'bear');
+  location.assign(url.href);
+};
+if(bear){
+  document.title='Bärendoc · Tabletop';
+  document.querySelector('.mascot').innerHTML=`<g stroke="#3b1b16" stroke-width="3" fill="#bb642e">
+  <circle cx="20" cy="24" r="15"/><circle cx="80" cy="24" r="15"/>
+  <path d="M9 49Q8 10 50 10Q92 10 91 49Q91 81 50 80Q9 81 9 49Z"/>
+  <ellipse cx="50" cy="55" rx="26" ry="19" fill="#ffce88"/>
+  <g fill="#321b19"><circle cx="32" cy="36" r="5"/><circle cx="68" cy="36" r="5"/><ellipse cx="50" cy="48" rx="9" ry="6"/></g>
+  <path d="M50 52v7M38 59q6 8 12 0q6 8 12 0" fill="none"/></g>`;
+  const rules=document.querySelector('#book');
+  rules.innerHTML=rules.innerHTML.replace('das Krokodil','der Bär');
+}
 if(params.has('clean'))document.body.classList.add('clean');
 let overhead=false, dirty=true;
 function home(top=false){
@@ -273,10 +301,10 @@ function home(top=false){
   view.setAttribute('aria-pressed',String(top));
   view.title=label+' (T)';
   controls.target.set(0,top ? .7 : 1.54,top ? 0 : .18);
-  const dist=(top ? 14.6 : 14.4)*Math.max(innerHeight<550?1.29:innerHeight<850?1.09:1,.88/camera.aspect);
+  const dist=(top ? 14.6 : bear ? 13.35 : 14.4)*Math.max(innerHeight<550?1.29:innerHeight<850?1.09:1,.88/camera.aspect);
   camera.fov=2*Math.atan(Math.tan(37*pi/360)*Math.max(1,dist/controls.maxDistance))*180/pi;
   camera.updateProjectionMatrix();
-  camera.position.set(...(top?[0,1,.001]:[.694,.365,1])).normalize().multiplyScalar(dist).add(controls.target);
+  camera.position.set(...(top?[0,1,.001]:[bear ? .268 : .694,bear ? .627 : .365,1])).normalize().multiplyScalar(dist).add(controls.target);
   controls.update();
 }
 function resize(){
@@ -294,7 +322,8 @@ const ray=new T.Raycaster(), mouse=new T.Vector2(), canvas=renderer.domElement;
 let trap,turn,lost,clicked,down,hover;
 // Lift the upper jaw farther when looking straight down so it cannot hide the buttons.
 function openAngle(){
-  return -.646-.694*(1-T.MathUtils.smoothstep(controls.getPolarAngle(),0,.9));
+  const rest=bear ? .558 : .646;
+  return -rest-(1.34-rest)*(1-T.MathUtils.smoothstep(controls.getPolarAngle(),0,.9));
 }
 const banner=document.querySelector('header'), book=document.querySelector('#book');
 document.querySelector('#rules').onclick=()=>book.showModal();
