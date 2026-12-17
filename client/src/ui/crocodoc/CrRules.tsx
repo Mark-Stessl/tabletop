@@ -16,7 +16,7 @@ export function CrRules({ onClose }: { onClose: () => void }) {
   return (
     <motion.div className="absolute inset-0 z-[70] grid place-items-center p-[16px] [background:rgba(1,20,40,0.6)]" {...RULES_VEIL} onClick={onClose}>
       <motion.div
-        className="relative w-[min(480px,100%)] max-h-[calc(100dvh_-_40px)] overflow-auto p-[24px_26px_22px] rounded-[40px] [border:1.5px_solid_rgba(190,245,255,0.6)] [background:radial-gradient(120%_130%_at_22%_4%,rgba(255,255,255,0.26),rgba(10,92,140,0.78)_50%,rgba(5,52,92,0.92))] [color:#eafcff] [box-shadow:0_24px_50px_-16px_rgba(1,12,30,0.9),inset_0_0_26px_rgba(150,240,255,0.22)]"
+        className="relative w-[min(480px,100%)] max-h-[calc(100dvh_-_40px)] overflow-auto p-[24px_26px_22px] rounded-[40px] [border:1.5px_solid_rgba(190,245,255,0.6)] [background:linear-gradient(165deg,#0f5e8c,#06365f_70%,#052b4d)] [color:#eafcff] [box-shadow:0_24px_50px_-16px_rgba(1,12,30,0.9),inset_0_0_26px_rgba(150,240,255,0.22)]"
         role="dialog"
         aria-label="Regeln"
         {...RULES_CARD}
@@ -38,14 +38,14 @@ export function CrRules({ onClose }: { onClose: () => void }) {
               </span>
               <div>
                 <b className="block [font:800_15px/1.3_system-ui,sans-serif]">{r.title}</b>
-                <p className="m-[2px_0_0] text-[14px] [line-height:1.45] [color:#bfe9f5]">{r.text}</p>
+                <p className="m-[2px_0_0] text-[15px] [line-height:1.5] [color:#f2fcff]">{r.text}</p>
               </div>
             </li>
           ))}
         </ul>
-        <div className="mt-[14px] rounded-[16px] p-[12px_14px] [background:rgba(1,20,40,0.35)]">
+        <div className="mt-[14px] rounded-[16px] p-[12px_14px] [background:rgba(1,20,40,0.55)]">
           <b className="block mb-[8px] text-[14px]">Steuerung</b>
-          <dl className="m-0 grid [grid-template-columns:auto_1fr] items-center gap-[8px_12px] text-[14px] [color:#bfe9f5]">
+          <dl className="m-0 grid [grid-template-columns:auto_1fr] items-center gap-[8px_12px] text-[14px] [color:#f2fcff]">
             {[
               [HAS_KEYS ? 'Klick' : 'Tippen', 'Zahn drücken'],
               [HAS_KEYS ? 'Maus ziehen' : 'Wischen', 'Tisch drehen'],

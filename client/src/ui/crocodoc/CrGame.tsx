@@ -52,13 +52,13 @@ export function CrGame({ room, cr, error, myId, isHost, hostTab, onAction, onAga
   const [showing, setShowing] = useState(false);
   const [rules, setRules] = useState(false);
   /** a big sign for what matters to me: my turn, I was bitten */
-  const [banners, setBanners] = useState<{ id: number; kind: 'turn' | 'bite'; text: string; sub: string }[]>([]);
+  const [banners, setBanners] = useState<{ id: number; kind: 'turn' | 'bite'; text: string; sub: string; color?: string; others?: boolean }[]>([]);
   const banner = banners[0] ?? null;
   const bannerId = useRef(0);
-  const showBanner = (kind: 'turn' | 'bite', text: string, sub: string) => setBanners((q) => (kind === 'turn' && q.some((b) => b.kind === 'turn') ? q : [...q, { id: ++bannerId.current, kind, text, sub }]));
+  const showBanner = (kind: 'turn' | 'bite', text: string, sub: string, color?: string, others = false) => setBanners((q) => (kind === 'turn' && q.some((b) => b.kind === 'turn' && !!b.others === others) ? q : [...q, { id: ++bannerId.current, kind, text, sub, color, others }]));
   useEffect(() => {
     if (!banner) return;
-    const t = setTimeout(() => setBanners((q) => q.filter((b) => b.id !== banner.id)), banner.kind === 'bite' ? 3600 : 2000);
+    const t = setTimeout(() => setBanners((q) => q.filter((b) => b.id !== banner.id)), banner.kind === 'bite' ? 3600 : banner.others ? 1500 : 2000);
     return () => clearTimeout(t);
   }, [banner]);
   const busy = sentSeq === g.seq || showing;
@@ -124,6 +124,16 @@ export function CrGame({ room, cr, error, myId, isHost, hostTab, onAction, onAga
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [showing]);
 
+  // somebody else is up: say so with their colour, once the table has shown what happened
+  const shownTurn = useRef(-1);
+  useEffect(() => {
+    if (showing || shownTurn.current === g.seq) return;
+    shownTurn.current = g.seq;
+    if (playing && cur && !myTurn) showBanner('turn', `${cur.name} ist dran`, '', cur.color, true);
+    // only when the turn changes
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [g.seq, showing]);
+
   async function copyInvite() {
     const link = roomLink(room.code);
     if (await copyText(link)) crToast('Link kopiert', 'Schick ihn an deine Mitspieler.');
@@ -136,7 +146,6 @@ export function CrGame({ room, cr, error, myId, isHost, hostTab, onAction, onAga
   const winner = g.players.find((p) => p.id === g.winner);
   /** the winner first, then whoever was bitten last */
   const ranking = [...g.players].sort((a, b) => Number(b.id === g.winner) - Number(a.id === g.winner) || (b.outRank ?? 0) - (a.outRank ?? 0));
-  const myPlace = ranking.findIndex((p) => p.id === myId) + 1;
   const revealAt = (place: number) => 0.9 + (ranking.length - 1 - place) * 0.28;
 
   return (
@@ -180,7 +189,7 @@ export function CrGame({ room, cr, error, myId, isHost, hostTab, onAction, onAga
         </header>
         <ul className="grid gap-[4px] m-0 p-0 list-none">
           {g.players.map((p, i) => (
-            <li key={p.id} className="grid [grid-template-columns:auto_1fr_auto] items-center gap-[10px] p-[7px_10px] rounded-full [transition:background-color_250ms,opacity_250ms] data-[current]:[background:color-mix(in_srgb,var(--pc)_28%,transparent)] data-[out]:opacity-[0.5]" data-current={(playing && i === g.current) || undefined} data-out={p.out || undefined} style={{ ['--pc' as string]: p.color }}>
+            <li key={p.id} className="grid [grid-template-columns:auto_1fr_auto] items-center gap-[10px] p-[7px_10px] rounded-full [transition:background-color_250ms,opacity_250ms] data-[current]:[background:color-mix(in_srgb,var(--pc)_34%,transparent)] data-[current]:[box-shadow:0_0_0_2px_var(--pc),0_0_16px_color-mix(in_srgb,var(--pc)_55%,transparent)] data-[out]:opacity-[0.5]" data-current={(playing && i === g.current) || undefined} data-out={p.out || undefined} style={{ ['--pc' as string]: p.color }}>
               <span className="size-[17px] rounded-full [background:var(--pc)] [box-shadow:0_0_0_3px_rgba(255,255,255,0.85)]" aria-hidden />
               <span className="flex items-center gap-[5px] min-w-0 [font:800_13px/1.2_system-ui,sans-serif]">
                 <span className="truncate">
@@ -216,12 +225,12 @@ export function CrGame({ room, cr, error, myId, isHost, hostTab, onAction, onAga
             exit={{ y: -170, opacity: 0, transition: { duration: 0.3, ease: EASE_OUT } }}
             transition={{ type: 'spring', duration: 0.7, bounce: 0.4, rotate: { duration: 0.9 } }}
           >
-            <span className="grid place-items-center size-[50px] flex-none rounded-full [color:#fff] [box-shadow:inset_0_-4px_0_rgba(0,0,0,0.18),0_0_0_3px_#eafcff]" style={{ background: banner.kind === 'turn' ? (me?.color ?? '#35b8e0') : '#d6402f' }}>
+            <span className="grid place-items-center size-[50px] flex-none rounded-full [color:#fff] [box-shadow:inset_0_-4px_0_rgba(0,0,0,0.18),0_0_0_3px_#eafcff]" style={{ background: banner.kind === 'turn' ? (banner.color ?? me?.color ?? '#35b8e0') : '#d6402f' }}>
               <CrocIcon size={34} />
             </span>
             <span className="grid">
               <b className="[font:900_22px/1.15_system-ui,sans-serif]">{banner.text}</b>
-              <small className="text-[13px] [color:#bfe9f5]">{banner.sub}</small>
+              {banner.sub && <small className="text-[13px] [color:#bfe9f5]">{banner.sub}</small>}
             </span>
           </motion.div>
         )}
@@ -317,7 +326,7 @@ export function CrGame({ room, cr, error, myId, isHost, hostTab, onAction, onAga
                 {iWon ? 'Gewonnen!' : `${winner?.name ?? '?'} gewinnt!`}
               </motion.p>
               <p className="relative m-[0_0_18px] text-[14px] [color:#bfe9f5]">
-                {iWon ? 'Du bist als Letzter am Tisch übrig geblieben.' : me?.out ? `Du warst leider schon raus – Platz ${myPlace}.` : ''}
+                {iWon ? 'Du bist als Letzter am Tisch übrig geblieben.' : ''}
               </p>
               <ol className="m-[0_0_18px] p-0 grid gap-[6px] list-none text-left">
                 {ranking.map((p, place) => (

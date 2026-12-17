@@ -7,6 +7,7 @@ import NumberFlow from '@number-flow/react';
 import { crOutPlaces, crPlaces, fbOutPlaces, fbPlaces, hpOutPlaces, hpPlaces, menschOutPlaces, menschPlaces, orPlaces, pnPlaces, sgOutPlaces, sgPlaces, stadtgold, type Place } from '@tabletop/shared';
 import { coinsOut, coinsReport, coinsStart, useAccount } from '../net/account';
 import { Coin } from './Coin';
+import { crToast } from './crocodoc/crToast';
 import type { useRoom } from '../net/useRoom';
 
 /** others may confirm a moment later, which can raise the amount */
@@ -76,6 +77,7 @@ export function MatchCoins({ room }: { room: ReturnType<typeof useRoom> }) {
   const signedIn = account.status === 'in';
   const match = room.room?.match;
   const me = room.playerId;
+  const game = room.room?.game;
   const places = placesOf(room);
   const result = places?.some((p) => p[0] === me) ? JSON.stringify(places) : null;
 
@@ -96,11 +98,12 @@ export function MatchCoins({ room }: { room: ReturnType<typeof useRoom> }) {
         const coins = await coinsOut(match, JSON.parse(out.current) as Place[]);
         if (coins <= 0) return;
         setEarned(coins);
-        toast.success(`Du bist fertig – ${coins} Münzen für dich`, { id: 'coins-out' });
+        if (game === 'crocodoc') crToast(`Du bist fertig – ${coins} Münzen für dich`);
+        else toast.success(`Du bist fertig – ${coins} Münzen für dich`, { id: 'coins-out' });
       }, ms),
     );
     return () => timers.forEach(clearTimeout);
-  }, [signedIn, match, isOut]);
+  }, [signedIn, match, isOut, game]);
 
   useEffect(() => {
     if (!signedIn || !match || !result) return;

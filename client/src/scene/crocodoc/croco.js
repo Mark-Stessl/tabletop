@@ -314,24 +314,31 @@ resize();
 
 const hand=new T.Group();
 scene.add(hand);
-const glove=plastic(0xfbf8ee,.5), cuff=plastic(0x1085aa,.4), sleeve=plastic(0x0a5a78,.55), pad=plastic(0xf2a9a0,.5), seam=plastic(0xd9d3c3,.6);
-function setSleeve(c){cuff.color.set(c);sleeve.color.set(c).multiplyScalar(.6)}
-// a cartoon glove: pointing index finger, three curled fingers, thumb, a coloured cuff and a short puffy sleeve
-const index=mesh(hand,new T.CapsuleGeometry(.15,1.39,10,24),glove,0,.108,.72);
-index.rotation.x=pi/2-.133;
-oval(hand,pad,0,.04,-.1,.12,.1,.1);
-oval(hand,glove,.24,.31,1.99,.68,.34,.82);
+const glove=plastic(0xfbf8ee,.5), cuff=plastic(0x1085aa,.4), sleeve=new T.MeshStandardMaterial({color:0x0a5a78,roughness:.55,transparent:true,depthWrite:false}), pad=plastic(0xf2a9a0,.5), line=plastic(0x2a2530,.6);
+let mine='#35b8e0';
+function setSleeve(c){cuff.color.set(c);sleeve.color.set(c).multiplyScalar(.62)}
+// the arm fades out towards its end, so it is short and still never ends in mid-air
+const fade=document.createElement('canvas');fade.width=1;fade.height=64;
+{const g=fade.getContext('2d'),gr=g.createLinearGradient(0,0,0,64);gr.addColorStop(0,'#000');gr.addColorStop(.5,'#fff');gr.addColorStop(1,'#fff');g.fillStyle=gr;g.fillRect(0,0,1,64)}
+sleeve.alphaMap=new T.CanvasTexture(fade);
+// a cartoon glove: pointing index, a fist with three glove lines, curled fingers, thumb, cuff, sleeve
+const index=mesh(hand,new T.CapsuleGeometry(.15,1.25,10,24),glove,0,.13,.72);
+index.rotation.x=pi/2-.1;
+oval(hand,glove,0,.2,1.42,.2,.2,.22);
+oval(hand,pad,0,.06,.02,.11,.09,.09);
+const back=mesh(hand,new RoundedBoxGeometry(.98,.52,1.3,6,.24),glove,.24,.3,1.95);
+back.rotation.x=-.1;
 for(let i=0;i<3;i++){
-  oval(hand,glove,.29+.235*i,.245,1.47+.122*i,.17,.26,.4);
-  oval(hand,seam,.29+.235*i,.405,1.28+.122*i,.15,.03,.05);
+  mesh(back,new T.BoxGeometry(.035,.03,.78),line,-.2+.2*i,.27,.06);
+  oval(hand,glove,.3+.22*i,.33,1.3,.17,.17,.17);
+  mesh(hand,new T.CapsuleGeometry(.125,.16,6,14),glove,.3+.22*i,.12,1.26);
 }
-oval(hand,glove,-.31,.25,1.8,.2,.2,.44).rotation.y=-.43;
-mesh(hand,new RoundedBoxGeometry(1.18,.8,.56,5,.24),cuff,.237,.352,2.69);
-const arm=mesh(hand,new T.CylinderGeometry(.6,.5,2.4,28,1,true),sleeve,.237,.352,4.1);
-arm.rotation.x=pi/2;arm.material.side=T.DoubleSide;
-const armEnd=mesh(hand,new T.CircleGeometry(.6,28),plastic(0x04141c,.9),.237,.352,5.3);
-armEnd.rotation.y=pi;armEnd.castShadow=false;
-mesh(hand,new T.TorusGeometry(.6,.07,12,28),cuff,.237,.352,5.3);
+const thumb=mesh(hand,new T.CapsuleGeometry(.13,.42,6,14),glove,-.33,.2,1.5);
+thumb.rotation.set(pi/2,0,.0);thumb.rotation.z=.3;
+mesh(hand,new T.CylinderGeometry(.5,.43,.34,24),glove,.237,.352,2.66).rotation.x=pi/2;
+mesh(hand,new RoundedBoxGeometry(1.1,.78,.3,5,.2),cuff,.237,.352,2.88);
+const arm=mesh(hand,new T.CylinderGeometry(.6,.5,3.6,28,1,true),sleeve,.237,.352,4.9);
+arm.rotation.x=pi/2;arm.material.side=T.DoubleSide;arm.castShadow=false;
 function pointAt(t,press=0,retract=0){
   hand.visible=!!t;
   if(!t)return;
@@ -375,8 +382,9 @@ function highlight(t){
 const mouthPlane=new T.Plane(new T.Vector3(0,1,0),-.97);
 const aim=new T.Vector3();
 canvas.onpointerdown=e=>{down=[e.clientX,e.clientY]};
-canvas.onpointermove=e=>{
-  if(e.buttons||clicked||!canPress||e.pointerType==='touch')return;
+let lastPt=null;
+function aimFrom(e){
+  if(clicked||!canPress)return;
   const tooth=pick(e);
   highlight(tooth);
   if(tooth||!ray.ray.intersectPlane(mouthPlane,aim))return;
@@ -388,8 +396,13 @@ canvas.onpointermove=e=>{
   hand.scale.setScalar(1);
   canvas.style.cursor='none';
   dirty=true;
+}
+canvas.onpointermove=e=>{
+  lastPt={clientX:e.clientX,clientY:e.clientY};
+  if(e.buttons||e.pointerType==='touch')return;
+  aimFrom(e);
 };
-canvas.onpointerleave=()=>{if(!clicked)highlight(null)};
+canvas.onpointerleave=()=>{lastPt=null;if(!clicked)highlight(null)};
 canvas.onpointerup=e=>{
   if(e.button!==0||!down||Math.hypot(e.clientX-down[0],e.clientY-down[1])>5)return;
   const tooth=pick(e);
@@ -405,7 +418,7 @@ function begin(){
   const tooth=teeth[next.tooth];
   if(hover)highlight(null);
   tooth.userData.used=true;
-  if(next.color)setSleeve(next.color);
+  setSleeve(next.color||mine);
   pointAt(tooth);
   canvas.style.cursor='none';
   clicked={tooth,bite:next.bite,time:performance.now(),angle:hinge.rotation.x,reopened:false};
@@ -441,6 +454,7 @@ function frame(now){
     if(clicked.bite){
       const f=T.MathUtils.clamp((dt-227)/172,0,1);
       const stop=-.048-.056*(1-tooth.position.z/2.06);
+      if(!clicked.snapped&&dt>=399){clicked.snapped=true;hooks.onSnap?.()}
       if(dt<940){
         hinge.rotation.x=T.MathUtils.lerp(clicked.angle,stop,f*f);
         if(dt>399)hinge.rotation.x=stop*(1-retract)-.025*Math.sin(pi*T.MathUtils.clamp((dt-399)/127,0,1));
@@ -449,12 +463,12 @@ function frame(now){
         const open=T.MathUtils.smoothstep(dt,1150,1650);
         hinge.rotation.x=T.MathUtils.lerp(stop*0,openAngle(),open);
         if(!clicked.reopened){clicked.reopened=true;if(pendingSync)applySync(pendingSync);pendingSync=null}
-        if(dt>=1700){clicked=null;canvas.style.cursor='grab';hooks.onSettled?.();begin()}
+        if(dt>=1700){clicked=null;canvas.style.cursor='grab';setSleeve(mine);hooks.onSettled?.();begin()}
       }
     }else if(dt>=400){
       clicked=null;
       canvas.style.cursor='grab';
-      hooks.onSettled?.();
+      setSleeve(mine);hooks.onSettled?.();
       begin();
     }
     if(!clicked&&!queue.length&&pendingSync){applySync(pendingSync);pendingSync=null}
@@ -495,10 +509,11 @@ return {
   setCanPress(on){
     canPress=on;
     if(!on&&!clicked)highlight(null);
+    if(on&&!clicked&&lastPt)aimFrom(lastPt);
     canvas.style.cursor=on&&!clicked?'grab':canvas.style.cursor;
   },
   /** the sleeve colour of the hand that shows up for me */
-  setHandColor(color){setSleeve(color)},
+  setHandColor(color){mine=color;if(!clicked)setSleeve(color)},
   setOverhead(on){if(on!==overhead)home(on)},
   resetCamera(){home(false)},
   dispose(){

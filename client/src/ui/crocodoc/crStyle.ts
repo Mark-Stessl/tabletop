@@ -15,3 +15,12 @@ export const GO =
 
 /** the small caps label above things */
 export const LABEL = '[font:800_12px/1_system-ui,sans-serif] [letter-spacing:0.14em] uppercase [color:#95edff]';
+
+/** the Toaster's look on Crocodoc screens (sonner, unstyled): a water-glass pill */
+export const CR_TOASTER = {
+  toast: `flex items-center gap-[12px] w-[min(380px,calc(100vw_-_24px))] p-[10px_22px_10px_10px] rounded-full ${PANEL}`,
+  title: '[font:900_16px/1.2_system-ui,sans-serif]',
+  description: 'text-[13px] [color:#bfe9f5] break-all',
+  content: 'grid',
+  icon: 'flex-none',
+};

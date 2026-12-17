@@ -33,6 +33,7 @@ export default function CrScene({ game, events, eventsSeq, color, canPress, onPr
     const s = createCroco(el, {
       onPress: (tooth) => props.current.onPress(tooth),
       onReady: () => props.current.onReady(),
+      onSnap: () => play('crSnap'),
       onSettled: () => {
         pending.current = Math.max(0, pending.current - 1);
         if (!pending.current) props.current.onBusy(false);
@@ -63,7 +64,7 @@ export default function CrScene({ game, events, eventsSeq, color, canPress, onPr
       pending.current++;
       props.current.onBusy(true);
       s.press(e.tooth, e.bite, color(e.player));
-      play(e.bite ? 'capture' : 'place');
+      play('place');
     }
     s.sync(game.used);
     // only when new events arrive
