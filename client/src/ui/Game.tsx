@@ -10,6 +10,7 @@ import type { Color, DiceThrow, GameEvent, GameState, RoomInfo } from '@tabletop
 import { boardColors } from '@tabletop/shared';
 import { sendDicePose, subscribeDicePose, usePreroll } from '../net/diceLink';
 import { LazyGameScene } from './LazyScene';
+import { FLAT_VIEW } from '../scene/quality';
 import { SoundToggle } from '../audio/SoundToggle';
 import { TopDownButton } from './TopDownButton';
 import { play } from '../audio/sound';
@@ -180,10 +181,12 @@ export function Game({ room, state, events, eventsVersion, myColor, playerId, ho
         timers.push(
           setTimeout(
             () =>
-              toast(`${by} wirft ${victim} raus!`, {
-                icon: <ToastDots a={ev.by} b={ev.color} />,
-                description: ev.color === myColor ? 'Zurück ins Haus – ärgere dich nicht.' : undefined,
-              }),
+              FLAT_VIEW
+                ? queueBadge({ icon: 'pawn', text: ev.color === myColor ? `${by} wirft dich raus!` : `${by} wirft ${victim} raus!`, sub: ev.color === myColor ? 'Zurück ins Haus – ärgere dich nicht.' : undefined, color: COLOR_HEX[ev.by] })
+                : toast(`${by} wirft ${victim} raus!`, {
+                    icon: <ToastDots a={ev.by} b={ev.color} />,
+                    description: ev.color === myColor ? 'Zurück ins Haus – ärgere dich nicht.' : undefined,
+                  }),
             450,
           ),
         );
@@ -192,9 +195,11 @@ export function Game({ room, state, events, eventsVersion, myColor, playerId, ho
         timers.push(
           setTimeout(
             () =>
-              toast.success(ev.color === myColor ? `Geschafft – Platz ${ev.place}!` : `${who} ist fertig – Platz ${ev.place}`, {
-                icon: <ToastDots a={ev.color} />,
-              }),
+              FLAT_VIEW
+                ? queueBadge({ icon: 'pawn', text: ev.color === myColor ? `Geschafft – Platz ${ev.place}!` : `${who} ist fertig`, sub: ev.color === myColor ? undefined : `Platz ${ev.place}`, color: COLOR_HEX[ev.color] })
+                : toast.success(ev.color === myColor ? `Geschafft – Platz ${ev.place}!` : `${who} ist fertig – Platz ${ev.place}`, {
+                    icon: <ToastDots a={ev.color} />,
+                  }),
             600,
           ),
         );
@@ -421,7 +426,7 @@ export function Game({ room, state, events, eventsVersion, myColor, playerId, ho
           </ul>
         </aside>
 
-        <CornerBar className={`hud__corner absolute [top:calc(var(--safe-t)_+_16px)] [right:calc(var(--safe-r)_+_16px)] max-[640px]:[top:calc(var(--safe-t)_+_10px)] max-[640px]:[right:calc(var(--safe-r)_+_8px)] ${BAR_THEME.mensch}`}>
+        <CornerBar className={`hud__corner absolute z-[5] [top:calc(var(--safe-t)_+_16px)] [right:calc(var(--safe-r)_+_16px)] max-[640px]:[top:calc(var(--safe-t)_+_10px)] max-[640px]:[right:calc(var(--safe-r)_+_8px)] ${BAR_THEME.mensch}`}>
           {hostTab && (
             <>
               <HostChip compact />
