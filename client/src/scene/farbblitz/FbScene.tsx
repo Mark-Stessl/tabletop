@@ -219,8 +219,62 @@ function Lights() {
 }
 
 // ---------- camera ----------
+/** how far the head may turn: left/right about 55°, a little up and down, so nobody can see past their own seat */
+const LOOK_YAW = 0.95;
+const LOOK_PITCH: [number, number] = [-0.3, 0.24];
+const LOOK_DRAG = 0.0042;
+
 function CameraRig() {
-  const { camera, size } = useThree();
+  const { camera, size, gl } = useThree();
+  const base = useRef(new THREE.Quaternion());
+  const look = useRef({ yaw: 0, pitch: 0, ty: 0, tp: 0, down: false, moved: false, x: 0, y: 0 });
+  // look around by dragging: the head turns in place, then settles back softly
+  useEffect(() => {
+    const el = gl.domElement;
+    const l = look.current;
+    const down = (e: PointerEvent) => {
+      l.down = true;
+      l.moved = false;
+      l.x = e.clientX;
+      l.y = e.clientY;
+    };
+    const move = (e: PointerEvent) => {
+      if (!l.down) return;
+      const dx = e.clientX - l.x;
+      const dy = e.clientY - l.y;
+      if (!l.moved && Math.hypot(dx, dy) < 5) return;
+      l.moved = true;
+      l.x = e.clientX;
+      l.y = e.clientY;
+      l.ty = THREE.MathUtils.clamp(l.ty + dx * LOOK_DRAG, -LOOK_YAW, LOOK_YAW);
+      l.tp = THREE.MathUtils.clamp(l.tp + dy * LOOK_DRAG, LOOK_PITCH[0], LOOK_PITCH[1]);
+    };
+    const up = () => (l.down = false);
+    el.addEventListener('pointerdown', down);
+    window.addEventListener('pointermove', move);
+    window.addEventListener('pointerup', up);
+    window.addEventListener('pointercancel', up);
+    return () => {
+      el.removeEventListener('pointerdown', down);
+      window.removeEventListener('pointermove', move);
+      window.removeEventListener('pointerup', up);
+      window.removeEventListener('pointercancel', up);
+    };
+  }, [gl]);
+  useFrame((_, dt) => {
+    const l = look.current;
+    if (!l.down) {
+      // let go: the target drifts back to the middle
+      const back = 1 - Math.exp(-dt * 2.2);
+      l.ty -= l.ty * back;
+      l.tp -= l.tp * back;
+    }
+    const k = 1 - Math.exp(-dt * 14);
+    l.yaw += (l.ty - l.yaw) * k;
+    l.pitch += (l.tp - l.pitch) * k;
+    if (Math.abs(l.yaw) < 1e-4 && Math.abs(l.pitch) < 1e-4 && l.ty === 0) return;
+    camera.quaternion.copy(base.current).multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(l.pitch, l.yaw, 0, 'YXZ')));
+  });
   useEffect(() => {
     const cam = camera as THREE.PerspectiveCamera;
     const aspect = size.width / Math.max(1, size.height);
@@ -238,6 +292,8 @@ function CameraRig() {
       cam.lookAt(0, 0.68, -0.12);
     }
     cam.updateProjectionMatrix();
+    base.current.copy(cam.quaternion);
+    look.current.yaw = look.current.pitch = look.current.ty = look.current.tp = 0;
   }, [camera, size]);
   return null;
 }

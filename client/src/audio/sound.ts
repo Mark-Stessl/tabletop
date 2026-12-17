@@ -88,8 +88,8 @@ export type SoundName =
 /** Character sound families (CharacterDef.voice), index = opts.note of 'step'. */
 export const VOICE_FAMILIES = ['tap', 'heavy', 'mech', 'glass', 'air', 'engine', 'slither', 'squeak', 'hop'] as const;
 
-/** Volume channels, each 0..1. (The music, ./track.ts, follows master and mute.) */
-export type VolumeChannel = 'master' | 'ambient' | 'sfx' | 'character';
+/** Volume channels, each 0..1. (The music, ./track.ts, follows master, mute and its own `music` channel.) */
+export type VolumeChannel = 'master' | 'ambient' | 'sfx' | 'character' | 'music';
 export type Volumes = Record<VolumeChannel, number>;
 
 export interface PlayOptions {
@@ -110,7 +110,7 @@ export interface PlayOptions {
 
 const STORAGE_KEY = 'tabletop.sound';
 const VOLUME_KEY = 'tabletop.volumes';
-const DEFAULT_VOLUMES: Volumes = { master: 1, ambient: 0.6, sfx: 1, character: 0.8 };
+const DEFAULT_VOLUMES: Volumes = { master: 1, ambient: 0.6, sfx: 1, character: 0.8, music: 1 };
 /** about -6 dB below the old 0.85 */
 const MASTER_GAIN = 0.45;
 const ROOM_SEND = 0.14;
@@ -191,6 +191,9 @@ export function toggleMuted() {
   setMuted(!muted);
   if (!muted) play('click', { volume: 1.4 });
 }
+
+/** for the music: called whenever a volume or mute changes */
+export const subscribeSound = (l: () => void) => subscribe(l);
 
 function subscribe(l: () => void) {
   listeners.add(l);

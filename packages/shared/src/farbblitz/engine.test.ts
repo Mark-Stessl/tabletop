@@ -357,7 +357,8 @@ describe('farbblitz gnadenlos', () => {
     const b = ok(applyAction(a.state, 'p1', { type: 'roulette', seq: 2, color: 'blue' }, rng));
     expect(b.state.players[1]!.hand).toHaveLength(3);
     expect(b.state.activeColor).toBe('blue');
-    expect(b.state.current).toBe(2);
+    // the victim keeps the turn and may play
+    expect(b.state.current).toBe(1);
   });
 
   it('a 7 swaps hands with the chosen player', () => {

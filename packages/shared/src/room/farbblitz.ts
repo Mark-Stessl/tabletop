@@ -4,7 +4,7 @@
 
 import { FB_MAX_PLAYERS, FB_MIN_PLAYERS, FB_SEAT_COLORS, type FbSeat } from '../protocol';
 import { lobbyState } from './mensch';
-import { animTime, applyAction, FB_MODES, HAND_SIZE, type FbMode, botAction, createGame, eventsFor as eventsOf, isError, viewFor as viewOf, type Action, type GameEvent, type State } from '../farbblitz';
+import { animTime, applyAction, FB_MODES, HAND_SIZE, type FbMode, botAction, createGame, endNow, eventsFor as eventsOf, isError, viewFor as viewOf, type Action, type GameEvent, type State } from '../farbblitz';
 import type { Rng } from '../stadtgold/rng';
 import type { GameState } from '../mensch/types';
 import { DELAYS, RequestError, cryptoRng, isObject, type GameModule, type Host, type RoomBase, type RoomSnapshot, type TimerHandle } from './shared';
@@ -368,6 +368,15 @@ export class FarbblitzModule implements GameModule<FbRoom> {
   }
 
   private commitResult(room: FbRoom, state: State, events: GameEvent[]): void {
+    // nobody human is still playing: no need to watch the bots, end by cards held
+    const humanLeft = room.seats.some((x) => !x.isBot && state.players.some((p) => p.id === x.id && !p.out && !p.done));
+    if (state.phase === 'playing' && !humanLeft) {
+      const r = endNow(state);
+      if (!isError(r)) {
+        state = r.state;
+        events = [...events, ...r.events];
+      }
+    }
     room.match = state;
     room.busyUntil = Math.max(room.busyUntil, this.host.now()) + animTime(events);
     const from = (room.catchFrom ??= new Map());

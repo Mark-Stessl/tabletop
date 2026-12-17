@@ -22,7 +22,7 @@
 //   "Alles ablegen" (also lays down every other card of that colour from your hand); four Farbwahl +6,
 //   four Farbwahl +10, eight Umkehr +4 (wild: reverses the direction, then the next player in the new
 //   direction draws 4) and eight Farbroulette (wild: the next player names a colour and draws until a
-//   card of that colour comes, which becomes the open colour; their turn is over).
+//   card of that colour comes, which becomes the open colour; then they may play).
 // - Stacking: on a draw card any draw card of equal or higher value may be laid (+2 < +4 < +6 < +10);
 //   whoever takes the stack loses the turn.
 // - Drawing: you draw until a card fits; it may be played or kept.
@@ -369,6 +369,15 @@ function finish(s: State, events: GameEvent[]): void {
   events.push({ type: 'won', player: s.ranking[0]! });
 }
 
+/** Only bots are left in the game: end it now, ranked by cards held (fewest first). */
+export function endNow(state: State): Result {
+  const s = structuredClone(state);
+  const events: GameEvent[] = [];
+  if (s.phase === 'playing') finish(s, events);
+  s.seq += 1;
+  return { state: s, events };
+}
+
 /** Gnadenlos: knock out everybody at the limit; the last one left wins. */
 function checkMercy(s: State, rng: Rng, events: GameEvent[]): void {
   if (modeOf(s) !== 'gnadenlos' || s.phase !== 'playing') return;
@@ -456,8 +465,8 @@ export function applyAction(state: State, playerId: string, action: Action, rng:
       s.roulette = false;
       s.activeColor = action.color;
       events.push({ type: 'roulette', player: p.id, color: action.color });
+      // they draw until the colour comes, and the turn stays with them: that card (or any other that fits) may follow
       drawUntil(s, p, true, rng, events, (c) => c.color === action.color);
-      advance(s, 1);
     } else if (action.type === 'pass') {
       if (s.drawn === null) return fail('ILLEGAL', 'Erst ziehen.');
       events.push({ type: 'passed', player: p.id });
