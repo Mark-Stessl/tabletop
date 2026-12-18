@@ -6,7 +6,7 @@
 
 <p align="center"><b>The goal:</b> board and card games in 3D that friends play together online in the browser, each in its own room with its own look, smooth enough to play every day. All games and looks are our own.</p>
 
-<p align="center"><img src="docs/pages/progress.svg" width="100%" alt="38 done, 17 open"></p>
+<p align="center"><img src="docs/pages/progress.svg" width="100%" alt="38 done, 15 open"></p>
 
 <p align="center"><a href="DONE.md">Done and learned</a> · <a href="PATCHNOTES.md">Patch notes</a></p>
 
@@ -31,9 +31,7 @@
 
 - [ ] Mensch ärgere dich nicht: play a game on the 6er board on the deployed site (look, safe fields, player bar with six) (Mark)
 - [ ] Orakel: play a whole game on the deployed site (Mark)
-- [ ] Play a game with 7–8 real players (Mark)
 - [ ] Crocodoc: test on a phone (lobby, top-left plate, win screen) and with 6 players
-- [ ] Crocodoc: check the coins after a few games: rounds end fast, so they must stay low (pace 3, a round under a minute pays nothing) (Mark)
 - [ ] Crocodoc: unlock the locked profile figures (Bär, Löwe, Hai, Dino) once the shop is there; own figures for the bear
 - [ ] Farbblitz: try looking around (drag), the sound panel (music and effects) and the quick end when only bots are left (Mark)
 - [ ] Crocodoc: skins for the animal – first a lion like the toy (yellow body, brown mane, red eye, big muzzle; Mark has a picture), later the blue dino and the shark from the same toy set
@@ -62,6 +60,5 @@
 </tr>
 <tr>
 <td width="33%" align="center"><img src="docs/pages/idea-5.svg" width="150" alt=""><br><b>Affenalarm</b></td>
-<td width="33%" align="center"><img src="docs/pages/idea-1.svg" width="150" alt=""><br><b>Schiffe versenken</b></td>
 </tr>
 </table>
