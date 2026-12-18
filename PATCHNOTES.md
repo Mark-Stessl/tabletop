@@ -6,6 +6,16 @@
 
 <p align="center">🟢 <b>Neu</b> &nbsp;&nbsp; 🟡 <b>Überarbeitung</b> &nbsp;&nbsp; 🔴 <b>Fix</b></p>
 
+<p><img src="docs/pages/patch-fresh.svg" width="100%" alt="Frisch serviert"></p>
+
+<details open>
+<summary><b>Freitag, 18. Dezember</b> · 2 Änderungen</summary>
+
+- 🔴 **Seeschlacht** · Pins kommen bei jedem Schuss aus den Ablagen (auch am Radar), Kamerawechsel weicher, einheitliches UI, Arm des Kapitäns <sub>v1.61.2</sub>
+- 🟢 **Seeschlacht** · R dreht das gewählte Schiff, Bot-Stärke und Ansicht werden gemerkt, Regeln übersichtlicher <sub>v1.61.1</sub>
+
+</details>
+
 <p align="center"><img src="docs/pages/patch-v1-61-0.svg" width="100%" alt="Seeschlacht: Seeschlacht: Schiffe versenken auf der Kommandobrücke"></p>
 
 <details>

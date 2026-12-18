@@ -33,6 +33,16 @@ export function SeLobby({ room, seats, level, onLevel, playerId, isHost, hostTab
   const firstEmpty = SE_SEAT_COLORS.find((c) => !seats.some((s) => s.color === c));
   const host = seats.find((s) => s.id === room.hostId);
 
+  // the host's last bot strength comes back
+  const savedLevel = useRef(true);
+  useEffect(() => {
+    if (!savedLevel.current || !isHost) return;
+    savedLevel.current = false;
+    const l = localStorage.getItem('se-level') as seeschlacht.BotLevel | null;
+    if (l && seeschlacht.BOT_LEVELS.includes(l) && l !== level) onLevel(l);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isHost]);
+
   const seen = useRef<Set<string> | null>(null);
   const ids = seats.map((s) => s.id).join(',');
   useEffect(() => {
@@ -172,6 +182,7 @@ export function SeLobby({ room, seats, level, onLevel, playerId, isHost, hostTab
                     onClick={() => {
                       if (level === l) return;
                       play('click');
+                      localStorage.setItem('se-level', l);
                       onLevel(l);
                     }}
                   >

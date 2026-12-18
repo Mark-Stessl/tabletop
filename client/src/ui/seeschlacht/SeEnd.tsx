@@ -72,14 +72,14 @@ function Scene({ winner, loser }: { winner: string; loser: string }) {
     <div className="relative mx-auto w-full overflow-hidden rounded-[14px] [background:linear-gradient(#17407a,#0a2347_60%,#061a36)]">
       <svg viewBox="0 0 320 200" className="block w-full" role="img" aria-label={`${winner} gewinnt auf dem Kanonenboot, ${loser} treibt im Rettungsring`}>
         {/* the wreck behind, bow in the air, still sinking */}
-        <motion.g initial={{ y: -10, rotate: -6 }} animate={{ y: 52, rotate: -34 }} transition={{ delay: 0.9, duration: 5, ease: [0.3, 0.1, 0.3, 1] }} style={{ originX: '80px', originY: '128px' }}>
+        <motion.g initial={{ y: -10, rotate: -6 }} animate={{ y: 52, rotate: -34 }} transition={{ delay: 0.9, duration: 5, ease: [0.3, 0.1, 0.3, 1] }} style={{ originX: '50%', originY: '85%' }}>
           <path d="M26 118 H130 L116 138 H40 Z" fill="#5d7690" />
           <rect x="62" y="98" width="38" height="20" fill="#9db4c8" />
           <rect x="74" y="82" width="5" height="16" fill="#2b4258" />
         </motion.g>
         {wave(132, '#103a73', 30, 7)}
         {/* the winner's gunboat */}
-        <motion.g animate={{ y: [0, -4, 0], rotate: [-1.5, 1.5, -1.5] }} transition={{ duration: 3.4, repeat: Infinity, ease: 'easeInOut' }} style={{ originX: '232px', originY: '140px' }}>
+        <motion.g animate={{ y: [0, -4, 0], rotate: [-1.5, 1.5, -1.5] }} transition={{ duration: 3.4, repeat: Infinity, ease: 'easeInOut' }} style={{ originX: '50%', originY: '85%' }}>
           <path d="M160 128 H304 L286 152 H178 Z" fill="#8fa6bd" />
           <path d="M160 128 H304 L300 134 H164 Z" fill="#d6483a" />
           <rect x="206" y="104" width="52" height="24" rx="3" fill="#e8f0f7" />
@@ -95,13 +95,13 @@ function Scene({ winner, loser }: { winner: string; loser: string }) {
           <rect x="192" y="96" width="14" height="22" rx="5" fill="#14395c" />
           <circle cx="199" cy="90" r="7" fill="#f2c9a0" />
           <path d="M191 87 Q199 77 207 87 Z" fill="#f4f7f6" />
-          <motion.g animate={{ rotate: [-14, 10, -14] }} transition={{ duration: 0.9, repeat: Infinity, ease: 'easeInOut' }} style={{ originX: '205px', originY: '100px' }}>
+          <motion.g animate={{ rotate: [-8, 8, -8] }} transition={{ duration: 0.7, repeat: Infinity, ease: 'easeInOut' }} style={{ originX: '50%', originY: '100%' }}>
             <rect x="204" y="78" width="4" height="22" rx="2" fill="#14395c" />
             <path d="M200 70 Q207 62 216 70 Z" fill="#f4f7f6" />
           </motion.g>
         </motion.g>
         {/* the loser in his lifebuoy */}
-        <motion.g animate={{ y: [0, 3, 0], rotate: [3, -3, 3] }} transition={{ duration: 2.6, repeat: Infinity, ease: 'easeInOut' }} style={{ originX: '76px', originY: '156px' }}>
+        <motion.g animate={{ y: [0, 3, 0], rotate: [3, -3, 3] }} transition={{ duration: 2.6, repeat: Infinity, ease: 'easeInOut' }} style={{ originX: '50%', originY: '85%' }}>
           <circle cx="76" cy="144" r="8" fill="#e2b995" />
           <path d="M68 142 Q76 132 84 142 Z" fill="#cfd8e4" />
           <path d="M72 146 q4 -3 8 0" stroke="#5e3b1e" strokeWidth="1.6" fill="none" strokeLinecap="round" />

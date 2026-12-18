@@ -49,7 +49,7 @@ export function createSea(container,hooks={}){
   const table=ocean(scene)
   const cabin=commandRoom(scene)
   scene.fog=new T.FogExp2(0x051520,.0086)
-  const {sea,enemy,fleet,hinge,tray}=board(scene)
+  const {sea,enemy,fleet,hinge,trayMine,trayFoe}=board(scene)
   const taken=[]
   table.scale.set(23.91/185,15.96/185,1)
   table.children[0].material.map.repeat.setScalar(.44)
@@ -82,8 +82,10 @@ export function createSea(container,hooks={}){
     const g=side==='foe'?sea:enemy
     return g.localToWorld(new T.Vector3(n%10-4.5,4.5-Math.floor(n/10),0))
   }
+  const from=toArr(POSES.own);let tweenStart=0
   function setGoal(p,snap=false){
     const a=toArr(p)
+    if(!snap&&a.some((v,i)=>Math.abs(v-goal[i])>1e-6)){for(let i=0;i<8;i++)from[i]=cur[i];tweenStart=performance.now()}
     for(let i=0;i<8;i++){goal[i]=a[i];if(snap)cur[i]=a[i]}
     render()
   }
@@ -94,8 +96,7 @@ export function createSea(container,hooks={}){
   }
   function applyGoal(){
     if(flyCell)return
-    const a=baseGoal();for(let i=0;i<8;i++)goal[i]=a[i]
-    render()
+    setGoal(POSES[home])
   }
   function placeCamera(){
     const ratio=Math.max(.3,innerWidthOf()/innerHeightOf())
@@ -155,6 +156,7 @@ export function createSea(container,hooks={}){
     disc(peg,color,0,0,z/2,.083,z)
     sphere(peg,color,0,0,z,.188)
     // one peg of the same colour leaves the tray at the side of the table
+    const tray=side==='foe'?trayFoe:trayMine
     const from=tray.find(t=>t.hit===hit&&!taken.includes(t))
     if(from){taken.push(from);if(animate&&!reduced.matches)fading.push({t:from,start:performance.now()});else from.peg.visible=false}
     if(animate&&!reduced.matches)effects.push({peg,start:performance.now()})
@@ -289,11 +291,15 @@ export function createSea(container,hooks={}){
     if(disposed)return
     const dt=Math.min(.05,(now-last)/1000);last=now
     // ease the camera pose towards its goal
-    const k=reduced.matches?1:1-Math.exp(-dt*(flyCell!==null?3.4:2.6))
+    // a timed move with a slow start and a slow stop (ease in-out), the same for every change of view
     let moving=false
-    for(let i=0;i<8;i++){
-      const d=goal[i]-cur[i]
-      if(Math.abs(d)>.0008){cur[i]+=d*k;moving=true}
+    {
+      const u=reduced.matches?1:Math.min(1,(now-tweenStart)/1300)
+      const e=u<.5?4*u*u*u:1-(-2*u+2)**3/2
+      for(let i=0;i<8;i++){
+        const v=from[i]+(goal[i]-from[i])*e
+        if(Math.abs(v-cur[i])>1e-5){cur[i]=v;moving=true}
+      }
     }
     // easing back from an orbit drag
     if(!drag&&(orbit.yaw||orbit.pitch)&&phase!=='setup'){
