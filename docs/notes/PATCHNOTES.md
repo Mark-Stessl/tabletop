@@ -1,5 +1,7 @@
 # Patch notes
 
+- `v1.61.6` · 2026-12-18 · Alle: 🔴 **Fix** · Profilseite öffnet wieder (neue Seeschlacht-Figuren hatten keine Kategoriefarbe)
+
 - `v1.61.5` · 2026-12-18 · Alle: 🟢 **Neu** · Dein Profilbild erscheint in jeder Lobby (Bots und Gäste behalten das Standardbild), neue Profilbilder für Seeschlacht, Statuspunkt in der Farbblitz-Lobby sitzt nicht mehr über dem Bild
 
 - `v1.61.4` · 2026-12-18 · Alle: 🟢 **Neu** · Crocodoc: Tier beim Nochmal spielen wählbar, Lobby-Hintergrund zeigt das gewählte Tier; Farbblitz: Umschauen per Ziehen entfernt
