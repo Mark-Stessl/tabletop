@@ -1,3 +1,4 @@
+import {bindMusic,endMusic,resetMusic,duckMusic} from './music.js'
 import {cue,enableSound,silence} from './audio.js'
 import {commandRoom} from './room.js'
 import './tailwind.css'
@@ -16,6 +17,7 @@ const paths={
   shuffle:'M3 6h3c5 0 6 12 12 12h3M18 15l3 3-3 3M3 18h3q2 0 4-3M14 9q2-3 4-3h3M18 3l3 3-3 3',
   go:'M4 12h16M14 6l6 6-6 6',
   sound:'M3 9h4l5-4v14l-5-4H3ZM16 8q4 4 0 8M19 5q7 7 0 14',
+  music:'M9 17V5l12-3v14M9 9l12-3M9 17a3.5 2.7 0 1 1-7 0 3.5 2.7 0 1 1 7 0M21 15a3.5 2.7 0 1 1-7 0 3.5 2.7 0 1 1 7 0',
   muted:'M3 9h4l5-4v14l-5-4H3ZM16 9l6 6M22 9l-6 6',
   close:'M5 5l14 14M5 19 19 5',
 
@@ -30,10 +32,10 @@ $('game').innerHTML=`
 <header class="pointer-events-none fixed inset-x-0 top-0 flex justify-between p-2 sm:p-5">
   <div class="flex h-12 items-center gap-2 text-[#ffe4a3] drop-shadow-lg sm:gap-3">
     ${icon('anchor',34)}
-    <h1 class="max-[360px]:hidden text-sm leading-[.99] font-black uppercase tracking-wide text-white sm:text-lg">Schiffe<br><span class="text-[#ffbe60]">versenken</span></h1>
+    <h1 class="max-[394px]:hidden text-sm leading-[.99] font-black uppercase tracking-wide text-white sm:text-lg">Schiffe<br><span class="text-[#ffbe60]">versenken</span></h1>
   </div>
   <div class="pointer-events-auto flex h-fit items-center p-0.5 ${panel}">
-    ${control('room','Zentrale ansehen (Z)','room')}${control('view','Ansicht wechseln (V)','view')}${control('sound','Ton einschalten','muted')}${control('help','Spielregeln','help')}
+    ${control('room','Zentrale ansehen (Z)','room')}${control('view','Ansicht wechseln (V)','view')}${control('music','Musik einschalten','music')}${control('sound','Ton einschalten','muted')}${control('help','Spielregeln','help')}
   </div>
 </header>
 <section class="pointer-events-none fixed top-16 left-1/2 w-fit max-w-[98vw] -translate-x-1/2 rounded-xl bg-[#071b2a]/90 px-4 py-2 text-center shadow-lg sm:top-18 lg:top-4 [@media(max-height:520px)]:top-1">
@@ -202,6 +204,7 @@ function hud(){
 }
 function reset(){
   silence()
+  resetMusic()
   clearTimeout(reply)
   for(const p of pins){p.removeFromParent();p.traverse(o=>o.geometry?.dispose())}
   effects.length=0;pins.length=0
@@ -230,8 +233,9 @@ function shot(n,cpu){
   message=(cpu?'CPU · ':'')+label(n)+' · '+(sunk?names[idx]+' versenkt':hit?'Treffer':'Wasser')
   if(!cpu)lastShot=message
   if(!reduced.matches)effects.push({peg,start:performance.now()})
+  if(sound)duckMusic()
   cue(sunk?'sink':hit?'hit':'miss')
-  if(left(boats,shots)===0){phase='end';if(!cpu)cue('win',3.85);message=cpu?'Die CPU gewinnt':'Du hast gewonnen!';view(0)}
+  if(left(boats,shots)===0){phase='end';endMusic();if(!cpu)cue('win',3.85);message=cpu?'Die CPU gewinnt':'Du hast gewonnen!';view(0)}
   else if(cpu){phase='aim';cue('turn',sunk?.74:.38);if(mode===1)view(2)}
   else{
     phase='bot'
@@ -392,4 +396,5 @@ function frame(now){
   if(dirty){renderer.render(scene,camera);dirty=false}
   requestAnimationFrame(frame)
 }
+bindMusic($('music'))
 reset();requestAnimationFrame(frame)
