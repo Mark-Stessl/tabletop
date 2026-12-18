@@ -105,7 +105,7 @@ export function SeGame({ room, se, error, myId, isHost, hostTab, onAction, onAga
   const shipName = (i?: number) => (i === undefined ? 'Schiff' : seeschlacht.SHIP_NAMES[i]);
 
   // music under the match: fades in, and fades out when the end screen comes
-  useEffect(() => (playing ? startSeaMusic(0.6, 6) : undefined), [playing]);
+  useEffect(() => (playing ? startSeaMusic(0.3, 4) : undefined), [playing]);
   useEffect(() => setSentSeq(-1), [error?.id]);
   useEffect(() => {
     if (sentSeq !== g.seq) return;
