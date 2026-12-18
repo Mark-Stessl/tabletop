@@ -9,8 +9,9 @@
 <p><img src="docs/pages/patch-fresh.svg" width="100%" alt="Frisch serviert"></p>
 
 <details open>
-<summary><b>Freitag, 18. Dezember</b> · 8 Änderungen</summary>
+<summary><b>Freitag, 18. Dezember</b> · 9 Änderungen</summary>
 
+- 🔴 **Alle** · Link-Vorschau zeigt nur noch das Tabletop-Logo, keine einzelnen Spiele mehr <sub>v1.60.10</sub>
 - 🔴 **Alle** · Handy: Profil-Karte öffnet und schließt mit weicher Feder-Animation <sub>v1.60.9</sub>
 - 🟡 **Alle** · Startseite am Handy: Profil-Symbol oben rechts (Name und Google-Anmeldung dahinter), Filter daneben <sub>v1.60.8</sub>
 - 🟡 **Alle** · Startseite am Handy: Spielname und Info weg, Raum erstellen und Code nebeneinander <sub>v1.60.7</sub>

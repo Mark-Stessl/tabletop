@@ -1,5 +1,8 @@
 # Patch notes
 
+- `v1.60.10` · 2026-12-18 · Alle: 🔴 **Fix** · Link-Vorschau zeigt nur noch das Tabletop-Logo, keine einzelnen Spiele mehr
+
+
 - `v1.60.9` · 2026-12-18 · Alle: 🔴 **Fix** · Handy: Profil-Karte öffnet und schließt mit weicher Feder-Animation
 
 
