@@ -67,8 +67,7 @@ function instrument(g,side){
     slab(panel,navy,k*.737,-.205,.55,.051,.304,.025,0).rotation.z=k*.63
   }
 }
-const tray=[]
-function pegs(parent,side){
+function pegs(parent,side,tray){
   const g=group(parent,side*7.77,-1.7,-.31)
   slab(g,jade,0,0,0,3.012,7.72,.609,.228)
   slab(g,0x143f6e,0,0,.317,2.698,7.368,.07,.159)
@@ -85,6 +84,7 @@ function pegs(parent,side){
   }
 }
 export function board(scene){
+  const trayMine=[],trayFoe=[] // pegs in the side trays of the radar board (my shots) and of my board (their shots)
   const stand=group(scene),sea=group(stand,0,0,.41),enemy=group(stand,0,6.53,-6.07)
   sea.rotation.x=-Math.PI/2
   for(const g of [sea,enemy]){
@@ -96,8 +96,7 @@ export function board(scene){
     const face=decal(g,new T.MeshStandardMaterial({map:print.map,roughness:.89}),0,0,.012,11.98,11.98)
     face.receiveShadow=true
     for(const s of [-1,1]){
-      if(target)instrument(g,s)
-      else pegs(g,s)
+      pegs(g,s,target?trayMine:trayFoe)
       for(const b of [-1,1]){
         disc(g,screw,5.85*s,5.85*b,.032,.105,.046)
         slab(g,navy,5.85*s,5.85*b,.062,.141,.029,.012,0).rotation.z=b*.57
@@ -124,7 +123,7 @@ export function board(scene){
   }),0,6.424,.019,4.981,.781)
   batch(sea);batch(enemy);batch(hinge)
   const fleet=lengths.map((_,i)=>ship(sea,i))
-  return {sea,enemy,fleet,hinge,tray}
+  return {sea,enemy,fleet,hinge,trayMine,trayFoe}
 }
 export function ocean(scene){
   const g=group(scene,0,-.935,0)

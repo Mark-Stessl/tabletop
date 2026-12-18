@@ -1,5 +1,9 @@
 # Patch notes
 
+- `v1.61.2` · 2026-12-18 · Seeschlacht: 🔴 **Fix** · Pins kommen bei jedem Schuss aus den Ablagen (auch am Radar), Kamerawechsel weicher, einheitliches UI, Arm des Kapitäns
+
+- `v1.61.1` · 2026-12-18 · Seeschlacht: 🟢 **Neu** · R dreht das gewählte Schiff, Bot-Stärke und Ansicht werden gemerkt, Regeln übersichtlicher
+
 # 🚀 `v1.61.0` · 2026-12-18 · Seeschlacht: Seeschlacht: Schiffe versenken auf der Kommandobrücke
 
 > Dieser Patch bringt Neues, Überarbeitungen und Fehlerbehebungen.

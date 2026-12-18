@@ -63,7 +63,8 @@ export function SeGame({ room, se, error, myId, isHost, hostTab, onAction, onAga
   const [sentSeq, setSentSeq] = useState(-1);
   const [showing, setShowing] = useState(false);
   const [rules, setRules] = useState(false);
-  const [viewIdx, setViewIdx] = useState(0);
+  const [viewIdx, setViewIdx] = useState(() => Math.max(0, VIEWS.indexOf((localStorage.getItem('se-view') ?? 'auto') as (typeof VIEWS)[number])));
+  useEffect(() => localStorage.setItem('se-view', VIEWS[viewIdx]!), [viewIdx]);
   const sea = useRef<Sea | null>(null);
   const [selection, setSelection] = useState(-1);
 
@@ -112,6 +113,16 @@ export function SeGame({ room, se, error, myId, isHost, hostTab, onAction, onAga
     const t = setTimeout(() => setSentSeq(-1), BUSY_TIMEOUT_MS);
     return () => clearTimeout(t);
   }, [sentSeq, g.seq]);
+
+  // R turns the chosen ship
+  useEffect(() => {
+    if (!placing || ready) return;
+    const key = (e: KeyboardEvent) => {
+      if ((e.key === 'r' || e.key === 'R') && !e.metaKey && !e.ctrlKey && !(e.target instanceof HTMLInputElement)) sea.current?.rotate();
+    };
+    addEventListener('keydown', key);
+    return () => removeEventListener('keydown', key);
+  }, [placing, ready]);
 
   const fire = (cell: number) => {
     if (!myTurn || busy) return;

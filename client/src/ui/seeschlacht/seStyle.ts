@@ -3,7 +3,7 @@
 
 /** a panel of dark bridge glass */
 export const PANEL =
-  '[border:1.5px_solid_rgba(70,150,255,0.7)] [background:radial-gradient(120%_150%_at_20%_0%,rgba(70,170,255,0.14),rgba(8,36,38,0.92)_55%,rgba(4,18,22,0.96))] backdrop-blur-[10px] [color:#e3f2ff] [box-shadow:0_14px_30px_-12px_rgba(0,0,0,0.8),inset_0_0_22px_rgba(70,170,255,0.12),inset_0_1px_1px_rgba(255,255,255,0.18)]';
+  '[border:2px_solid_#3f9bff] [background:linear-gradient(165deg,#0b2342,#061427)] [color:#e3f2ff] [box-shadow:0_4px_0_#020a16,0_10px_24px_rgba(0,0,0,0.55),inset_0_1px_1px_rgba(70,170,255,0.22)]';
 
 /** a small button */
 export const PILL =
