@@ -75,6 +75,8 @@ export function OrGame({ or, error, myId, isHost, hostTab, onAction, onAgain, on
   const holding = useHolding();
   const fresh = sceneReady && !holding && latest.seq === 0 && latest.round === 1;
   const [wheel, setWheel] = useState(false);
+  // phones: the score card is folded into a small chip in the top left corner
+  const [scoreOpen, setScoreOpen] = useState(false);
   useEffect(() => {
     if (!fresh) return;
     setWheel(true);
@@ -278,7 +280,16 @@ export function OrGame({ or, error, myId, isHost, hostTab, onAction, onAgain, on
       </AnimatePresence>
 
       {/* ---- score table ---- */}
-      <aside className={`or-score ${BRASS} !p-[18px_14px_14px] min-[761px]:![top:calc(var(--safe-t)_+_28px)] max-[760px]:![top:calc(var(--safe-t)_+_74px)] min-[761px]:![left:calc(var(--safe-l)_+_36px)] min-[761px]:!w-[348px] max-[760px]:!p-[8px]`} aria-label="Punktestand">
+      <button
+        type="button"
+        aria-expanded={scoreOpen}
+        onClick={() => setScoreOpen((o) => !o)}
+        className="absolute z-[12] flex items-center gap-[8px] rounded-[999px] p-[7px_12px_7px_14px] text-[13px] font-[800] text-[#f2e6c0] min-[761px]:hidden [border:1.5px_solid_rgba(233,199,123,0.6)] [background:rgba(8,8,34,0.88)] [box-shadow:0_6px_16px_-8px_rgba(0,0,0,0.8)] [top:calc(var(--safe-t)_+_20px)] [left:calc(var(--safe-l)_+_20px)] active:scale-[0.96] [transition:transform_0.15s]"
+      >
+        <span className="[font-family:var(--font-display)]">Runde {v.round}<span className="opacity-60"> / {v.rounds}</span></span>
+        <span aria-hidden className="[transition:transform_0.25s] text-[10px]" style={{ transform: scoreOpen ? 'rotate(180deg)' : 'none' }}>▼</span>
+      </button>
+      <aside className={`or-score ${scoreOpen ? '' : 'max-[760px]:!hidden'} ${BRASS} !p-[18px_14px_14px] min-[761px]:![top:calc(var(--safe-t)_+_28px)] max-[760px]:![top:calc(var(--safe-t)_+_66px)] min-[761px]:![left:calc(var(--safe-l)_+_36px)] min-[761px]:!w-[348px] max-[760px]:!p-[8px]`} aria-label="Punktestand">
         <CornerStars />
         <h2 className="or-score__title max-[760px]:hidden">Punktestand</h2>
         {/* round and dealer, each with its own room */}

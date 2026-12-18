@@ -1,5 +1,10 @@
 # Patch notes
 
+- `v1.60.4` · 2026-12-18 · Farbblitz: 🔴 **Fix** · Handy: Behalten-Knopf im Look des Spiels
+
+- `v1.60.3` · 2026-12-18 · Orakel: 🟡 **Überarbeitung** · Handy: mystischerer Hintergrund (Nebel, Sternzeichen-Ring, Sterne) und Punktetafel als einklappbarer Chip oben links
+
+
 - `v1.60.2` · 2026-12-18 · Farbblitz: 🔴 **Fix** · Handy: Hinweise im gleichen grünen Look wie die Statusleiste statt gelber Kasten
 
 
