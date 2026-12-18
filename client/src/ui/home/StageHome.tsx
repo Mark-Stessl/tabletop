@@ -248,16 +248,18 @@ function Player(p: Props) {
   if (signedIn) return <AccountChip card onName={p.onName} />;
   return (
     <div className={`flex w-[290px] flex-col gap-[8px] rounded-[22px] p-[12px] max-[760px]:w-full max-[760px]:gap-[6px] max-[760px]:p-[10px] ${GLASS}`}>
-      <div className="flex items-center justify-between gap-[8px]">
-        <label htmlFor="home-name" className="text-[12.5px] font-[700] text-[#ffffffb0]">
+      <div className="flex items-center justify-between gap-[8px] max-[760px]:contents">
+        <label htmlFor="home-name" className="text-[12.5px] font-[700] text-[#ffffffb0] max-[760px]:order-1">
           Dein Name
         </label>
-        <AccountChip onName={p.onName} />
+        <span className="max-[760px]:order-3 max-[760px]:[&_button]:w-full max-[760px]:[&_button]:justify-center max-[760px]:[&_button]:py-[10px] max-[760px]:[&_button]:text-[14px]">
+          <AccountChip onName={p.onName} />
+        </span>
       </div>
       <input
         id="home-name"
         ref={p.nameRef}
-        className={`w-full rounded-[13px] bg-[#ffffff14] px-[13px] py-[10px] font-sans text-[16px] font-[650] text-white outline-none [border:0] [transition:box-shadow_0.2s,background_0.2s] placeholder:text-[#ffffff66] focus:bg-[#ffffff22] focus:[box-shadow:inset_0_-3px_0_var(--home-c)] ${p.nameError ? 'animate-home-shake [box-shadow:inset_0_0_0_2px_#ff7a6e]' : ''}`}
+        className={`max-[760px]:order-2 w-full rounded-[13px] bg-[#ffffff14] px-[13px] py-[10px] font-sans text-[16px] font-[650] text-white outline-none [border:0] [transition:box-shadow_0.2s,background_0.2s] placeholder:text-[#ffffff66] focus:bg-[#ffffff22] focus:[box-shadow:inset_0_-3px_0_var(--home-c)] ${p.nameError ? 'animate-home-shake [box-shadow:inset_0_0_0_2px_#ff7a6e]' : ''}`}
         value={p.name}
         maxLength={p.nameMax}
         placeholder="z. B. Oma Hilde"

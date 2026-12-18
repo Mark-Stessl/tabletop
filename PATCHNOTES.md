@@ -9,8 +9,10 @@
 <p><img src="docs/pages/patch-fresh.svg" width="100%" alt="Frisch serviert"></p>
 
 <details open>
-<summary><b>Freitag, 18. Dezember</b> · 3 Änderungen</summary>
+<summary><b>Freitag, 18. Dezember</b> · 5 Änderungen</summary>
 
+- 🔴 **Orakel** · Handy: Stapel mit Trumpfkarte liegt nicht mehr auf einem Gegner <sub>v1.60.6</sub>
+- 🟡 **Alle** · Weiterspielen-Karte im Look der Startseite, Google-Anmeldung am Handy unter dem Namensfeld, Lautsprecher-Symbol blendet die Wellen sanft ein und aus <sub>v1.60.5</sub>
 - 🔴 **Farbblitz** · Handy: Behalten-Knopf im Look des Spiels <sub>v1.60.4</sub>
 - 🟡 **Orakel** · Handy: mystischerer Hintergrund (Nebel, Sternzeichen-Ring, Sterne) und Punktetafel als einklappbarer Chip oben links <sub>v1.60.3</sub>
 - 🔴 **Farbblitz** · Handy: Hinweise im gleichen grünen Look wie die Statusleiste statt gelber Kasten <sub>v1.60.2</sub>

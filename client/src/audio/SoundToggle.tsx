@@ -106,11 +106,9 @@ function SpeakerIcon({ muted, size = 16 }: { muted: boolean; size?: number }) {
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
       <path d="M11 5 6 9H3v6h3l5 4V5z" />
-      {muted ? (
-        <path d="m22 9-6 6M16 9l6 6" />
-      ) : (
-        <path d="M15.5 8.5a5 5 0 0 1 0 7M18.6 5.4a9 9 0 0 1 0 13.2" />
-      )}
+      <motion.path d="m22 9-6 6M16 9l6 6" initial={false} animate={{ opacity: muted ? 1 : 0, scale: muted ? 1 : 0.6 }} style={{ transformOrigin: '19px 12px' }} transition={{ duration: 0.2, ease: [0.23, 1, 0.32, 1] }} />
+      <motion.path d="M15.5 8.5a5 5 0 0 1 0 7" initial={false} animate={{ opacity: muted ? 0 : 1, x: muted ? -3 : 0 }} transition={{ duration: 0.2, ease: [0.23, 1, 0.32, 1] }} />
+      <motion.path d="M18.6 5.4a9 9 0 0 1 0 13.2" initial={false} animate={{ opacity: muted ? 0 : 1, x: muted ? -4 : 0 }} transition={{ duration: 0.24, delay: muted ? 0 : 0.04, ease: [0.23, 1, 0.32, 1] }} />
     </svg>
   );
 }
