@@ -1,0 +1,180 @@
+import * as T from 'three'
+import {oak,squirrel,rod,group,paint} from './model.js'
+import {setup,pull,choices,colors} from './rules.js'
+import {forest} from './forest.js'
+import './style.css'
+
+const $=id=>document.getElementById(id)
+const wood='rounded-3xl bg-[#163e32]/95 border border-[#fcecb1]/35 shadow-xl'
+const btn='cursor-pointer min-h-11 px-4 font-bold rounded-2xl transition enabled:hover:brightness-110 active:scale-95 disabled:opacity-60 disabled:cursor-default focus-visible:outline-amber-300'
+const gold=btn+' bg-[#ffc85c] text-[#472a17] shadow-[inset_0_-4px_0_#ce8532]'
+$('game').innerHTML=`
+<canvas id="tree" class="fixed inset-0 size-full cursor-grab touch-none active:cursor-grabbing" aria-label="Eiche · Ziehen zum Drehen, Mausrad zum Zoomen"></canvas>
+<header class="pointer-events-none fixed inset-x-0 top-0 flex items-start justify-between p-3 sm:p-6">
+ <div class="drop-shadow-[0_3px_4px_#10271199]">
+ <div class="flex items-center gap-2">
+ <svg class="size-10 sm:size-14 -rotate-25" viewBox="0 0 64 68"><path fill="#f3a043" stroke="#ffe8aa" stroke-width="3" d="M11 28Q10 55 31 64Q54 54 53 28Z"/><path fill="#884326" stroke="#ffe8aa" stroke-width="3" d="M6 30Q4 14 31 14Q58 14 58 30Q34 38 6 30"/><path d="M32 16Q31 5 41 3M17 41L20 48" stroke="#fff1bc" stroke-width="5" stroke-linecap="round"/><path fill="#a8d85c" d="M31 14Q13 16 11 2Q24 1 31 14"/></svg>
+ <h1 class="font-serif font-black text-xl sm:text-3xl leading-[.94] tracking-tight">Eichhörnchen<br><span class="text-[#ffce62] italic">alarm!</span></h1></div>
+ <div id="scores" class="mt-4 flex flex-wrap max-w-48 gap-1 sm:flex-col"></div></div>
+ <div class="pointer-events-auto flex gap-1 ${wood}">
+ <button id="rules" class="${btn}" aria-label="Regeln">?</button>
+ <button id="new" class="${btn} text-xl" aria-label="Neue Runde" title="Neue Runde">↻</button></div>
+</header>
+<section class="fixed bottom-3 sm:bottom-5 left-1/2 -translate-x-1/2 flex flex-col gap-2 items-center w-[96%] pointer-events-none">
+ <div id="options" class="pointer-events-auto flex gap-2"></div>
+ <div class="${wood} pointer-events-auto flex items-center gap-3 p-2 pl-4 sm:pl-6 sm:gap-8">
+ <div aria-live="polite"><div id="who" class="uppercase text-xs tracking-widest font-bold text-[#ffd475]"></div><div id="hint" class="font-bold text-sm sm:text-lg"></div></div>
+ <button id="roll" class="${gold} min-w-28 sm:min-w-36"></button></div>
+</section>
+<dialog id="modal" class="m-auto w-96 max-w-[94%] p-6 text-[#fff5d8] backdrop:bg-black/50 ${wood}">
+ <h2 class="font-serif text-3xl font-bold mb-3">Eichhörnchenalarm</h2>
+ <p>Wer am wenigsten Eichhörnchen sammelt, gewinnt. Die jüngste Person beginnt als Spieler 1.</p>
+ <ol class="my-4 space-y-2 list-decimal pl-5"><li>Würfle und ziehe einen Ast der gewürfelten Farbe auf der höchsten noch passenden Ebene.</li><li>Ist die Farbe weg, setzt du aus. Jeder Absturz bis zum Boden zählt für dich.</li><li>Reihum weiterspielen, bis das letzte Tier fällt.</li></ol>
+ <p class="text-sm text-lime-100">Baum durch Ziehen drehen. Mit Mausrad oder zwei Fingern zoomen. Leuchtende Enden oder die Ast-Tasten antippen.</p>
+ <div id="players" class="mt-4 flex items-center justify-between">Personen <select id="count" class="bg-teal-950 p-2 rounded-xl"><option>2</option><option>3</option><option>4</option></select></div>
+ <div class="flex gap-2 mt-4"><button class="${btn}" id="close">Zurück</button><button class="${gold}" id="start">Neu starten</button></div>
+</dialog>`
+const canvas=$('tree'),renderer=new T.WebGLRenderer({canvas,antialias:true})
+const scene=new T.Scene(),camera=new T.OrthographicCamera(-1,1,1,-1,.1,90)
+forest(scene)
+scene.add(new T.HemisphereLight(0xfff7dc,0xe7be96,1.56))
+const key=new T.DirectionalLight(0xffecce,2.14)
+key.position.set(6,14,9);key.castShadow=true
+Object.assign(key.shadow.camera,{left:-9,right:9,bottom:-9,top:9,near:.1,far:36})
+key.shadow.mapSize.set(1024,1024);key.shadow.normalBias=.023
+renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap
+scene.add(key)
+const rim=new T.DirectionalLight(0xffdd85,2.64);rim.position.set(-5,9,-7);scene.add(rim)
+const root=group(scene)
+oak(root)
+const models=[0xdb6525,0xa44320,0xff943c].map(squirrel)
+const pets=Array.from({length:30},(_,i)=>{const o=models[i%3].clone();root.add(o);return o})
+let game,rods=[],color=-1,legal=[],busy=false,won=false,zoom=1,yaw=.22,tilt=.155
+const render=()=>renderer.render(scene,camera)
+function resize(){
+  const w=innerWidth,h=innerHeight,ratio=w/h
+  renderer.setPixelRatio(Math.min(2,devicePixelRatio));renderer.setSize(w,h,false)
+  const half=Math.max(7.7,4.52/ratio)/zoom
+  Object.assign(camera,{top:half,bottom:-half,left:-half*ratio,right:half*ratio})
+  const focus=5.37
+  camera.position.set(0,focus+30*Math.sin(tilt),30*Math.cos(tilt))
+  camera.lookAt(0,focus,0);camera.updateProjectionMatrix();render()
+}
+function perch(p){
+  const r=game.rods[p.rod],a=r.angle,d=p.side*1.36
+  return new T.Vector3(d*Math.cos(a)+r.offset*Math.sin(a),r.y-.01,-d*Math.sin(a)+r.offset*Math.cos(a))
+}
+function seat(o,p){
+  o.position.copy(perch(p))
+  o.rotation.y=Math.atan2(o.position.x,o.position.z)
+}
+function reset(){
+  if(busy)return
+  game=setup(+$('count').value);color=-1;won=false;legal=[];zoom=1;tilt=.155
+  for(const o of rods){o.geometry.dispose();o.material.dispose();root.remove(o.parent.parent)}
+  rods=game.rods.map(r=>rod(root,r))
+  pets.forEach((o,i)=>{o.visible=true;o.scale.setScalar(1);o.rotation.set(0,0,0);seat(o,game.pets[i])})
+  hud('Würfle die Astfarbe');resize()
+}
+function hud(text){
+  $('scores').innerHTML=game.points.map((n,i)=>'<div class="rounded-xl px-3 py-1.5 text-xs sm:text-base font-bold flex justify-between gap-2 '+(i===game.turn&&!won?'bg-[#ffe3a1] text-amber-950':'bg-[#113729e8]')+'"><span>Spieler '+(i+1)+'</span><span>'+n+'</span></div>').join('')
+  $('who').textContent=won?'Ergebnis':'Spieler '+(game.turn+1)+' am Zug'
+  $('hint').textContent=text
+  $('roll').disabled=busy||legal.length>0
+  $('roll').textContent=won?'Neue Runde':color===-1?'⚄  Würfeln':colors[color]
+  $('options').replaceChildren()
+  rods.forEach((o,i)=>{
+    const valid=legal.includes(game.rods[i])
+    o.material.emissive.setHex(valid?paint[game.rods[i].color]:0);o.material.emissiveIntensity=.65
+    o.material.color.setScalar(legal.length&&!valid?.42:1)
+    if(!valid)return
+    const b=document.createElement('button')
+    b.className=btn+' bg-[#173b2e] text-white ring-2 ring-amber-200'
+    b.textContent='Ast '+(legal.indexOf(game.rods[i])+1)
+    b.onpointerenter=()=>{o.material.emissive.setHex(0xffecad);render()}
+    b.onpointerleave=()=>{o.material.emissive.setHex(legal.includes(game.rods[i])?paint[game.rods[i].color]:0);render()}
+    b.onclick=()=>take(i,1)
+    $('options').append(b)
+  })
+  render()
+}
+function next(n){
+  color=-1;busy=false;won=game.points.reduce((a,b)=>a+b)===30
+  if(won){
+    const min=Math.min(...game.points)
+    const winners=game.points.flatMap((v,i)=>v===min?[i+1]:[])
+    hud(winners.length>1?'Gleichstand · '+winners.join(' & '):'Spieler '+winners[0]+' gewinnt!')
+  }else{
+    game.turn=(game.turn+1)%game.points.length
+    hud(n===null?'Würfle die Astfarbe':n===0?'Kein Absturz · Jetzt würfeln':'+'+n+' für den Vorgänger · Würfle')
+  }
+}
+$('roll').onclick=()=>{
+  if(won){reset();return}
+  if(busy||legal.length)return
+  color=Math.floor(Math.random()*3)
+  legal=choices(game,color)
+  if(legal.length)hud(colors[color]+' · Markierten Ast ziehen')
+  else{busy=true;hud(colors[color]+' ist weg · Aussetzen');setTimeout(()=>next(null),1100)}
+}
+function take(i,sign){
+  if(busy||!legal.includes(game.rods[i]))return
+  const drops=pull(game,i,color)
+  const moves=drops.map(p=>{
+    const o=pets[game.pets.indexOf(p)],from=o.position.clone(),to=p.rod<0?from.clone().setY(.53):perch(p)
+    return {p,o,from,to,duration:Math.sqrt((from.y-to.y)/9)*890}
+  })
+  busy=true;legal=[];hud('Ast wird gezogen …')
+  const stick=rods[i],start=performance.now(),duration=420+Math.max(0,...moves.map(m=>m.duration))
+  function animate(now){
+    const elapsed=now-start,u=Math.min(1,elapsed/480)
+    stick.position.x=sign*5.7*u*u;stick.scale.setScalar(1-Math.max(0,u-.69)/.31)
+    for(const {o,p,from,to,duration} of moves){
+      const f=Math.min(1,Math.max(0,(elapsed-175)/duration))
+      o.position.lerpVectors(from,to,f*f)
+      o.rotation.z=sign*Math.sin(Math.PI*f)*.55
+      if(p.rod<0)o.scale.setScalar(Math.max(0,1-Math.max(0,elapsed-220-duration)/200))
+      else if(f===1)seat(o,p)
+    }
+    render()
+    if(elapsed<Math.max(duration,490))requestAnimationFrame(animate)
+    else{stick.visible=false;for(const m of moves)m.o.visible=m.p.rod>=0;next(drops.filter(p=>p.rod<0).length)}
+  }
+  requestAnimationFrame(animate)
+}
+const ray=new T.Raycaster(),pointers=new Map()
+function pick(e){
+  ray.setFromCamera(new T.Vector2(e.clientX/innerWidth*2-1,1-e.clientY/innerHeight*2),camera)
+  return ray.intersectObjects(rods.filter(o=>legal.includes(o.userData.rod)),false)[0]
+}
+let moved=false
+const distance=()=>{const [a,b]=[...pointers.values()];return Math.hypot(a.x-b.x,a.y-b.y)}
+canvas.onpointerdown=e=>{
+  canvas.setPointerCapture(e.pointerId);pointers.set(e.pointerId,e);moved=pointers.size>1
+}
+canvas.onpointermove=e=>{
+  const last=pointers.get(e.pointerId)
+  if(!last){canvas.style.cursor=pick(e)?'pointer':'grab';return}
+  const dx=e.x-last.x,dy=e.y-last.y
+  if(!moved&&Math.hypot(dx,dy)<4)return
+  moved=true
+  if(pointers.size===2){
+    const old=distance();pointers.set(e.pointerId,e);zoom=T.MathUtils.clamp(zoom*distance()/Math.max(1,old),.85,2);resize()
+  }else{
+    pointers.set(e.pointerId,e);root.rotation.y=yaw+=dx*.009
+    tilt=T.MathUtils.clamp(tilt+dy*.004,.035,.56);resize()
+  }
+}
+canvas.onpointercancel=e=>pointers.delete(e.pointerId)
+canvas.onpointerup=e=>{
+  pointers.delete(e.pointerId)
+  if(moved)return
+  const hit=pick(e)
+  if(hit)take(rods.indexOf(hit.object),Math.sign(hit.object.worldToLocal(hit.point).x)||1)
+}
+canvas.onwheel=e=>{e.preventDefault();zoom=T.MathUtils.clamp(zoom*Math.exp(-e.deltaY*.001),.85,2);resize()}
+$('rules').onclick=$('new').onclick=()=>$('modal').showModal()
+$('close').onclick=()=>$('modal').close()
+$('start').onclick=()=>{if(!busy){$('modal').close();reset()}}
+window.addEventListener('resize',resize)
+root.rotation.y=yaw;reset()

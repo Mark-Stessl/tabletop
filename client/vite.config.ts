@@ -6,6 +6,6 @@ import tailwindcss from '@tailwindcss/vite';
 export default defineConfig({
   base: process.env.BASE_PATH ?? '/',
   plugins: [react(), tailwindcss()],
-  build: { rollupOptions: { input: ['index.html', 'schiffe.html'] } },
+  build: { rollupOptions: { input: ['index.html', 'schiffe.html', 'eiche.html'] } },
   server: { port: 5173, host: true },
 });
