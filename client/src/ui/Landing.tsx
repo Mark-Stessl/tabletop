@@ -167,7 +167,7 @@ export function Landing({
   const banner = resumeCode && (
     <motion.div
       key="resume"
-      className="resume glass"
+      className="flex w-[min(420px,calc(100vw-32px))] items-center gap-[12px] rounded-[20px] bg-[#14101acc] p-[10px_10px_10px_16px] text-[14px] font-[600] text-white backdrop-blur-[18px] [box-shadow:inset_0_0_0_1px_#ffffff1f,0_16px_36px_-16px_#000]"
       role="region"
       aria-label="Laufendes Spiel"
       initial={{ opacity: 0, y: -6, scale: 0.98 }}
@@ -176,13 +176,13 @@ export function Landing({
       transition={{ duration: 0.22, ease: EASE_OUT }}
     >
       <span className="w-[8px] h-[8px] [flex:none] rounded-[50%] [background:var(--ok)] [box-shadow:0_0_0_4px_rgba(111,_207,_151,_0.14)]" aria-hidden />
-      <span className="resume__text [flex:1] min-w-[0] text-muted">
+      <span className="resume__text [flex:1] min-w-[0] text-[#ffffffd6]">
         Laufendes Spiel in Raum <span className="mono-code">{resumeCode}</span>
       </span>
-      <button className="btn btn--primary btn--sm" onClick={onResume} disabled={pending}>
+      <button className="cursor-pointer rounded-[13px] border-0 px-[16px] py-[9px] font-sans text-[14px] font-[800] text-[#15111c] [background:var(--home-c,#6fcf97)] [box-shadow:inset_0_1.5px_0_#ffffffb0,0_3px_0_color-mix(in_srgb,var(--home-c,#6fcf97)_45%,#000)] active:translate-y-[2px] active:[box-shadow:none] disabled:opacity-60 [transition:transform_0.12s]" onClick={onResume} disabled={pending}>
         Weiterspielen
       </button>
-      <button className="icon-btn" onClick={onDismissResume} aria-label="Hinweis ausblenden">
+      <button className="grid size-[32px] flex-none cursor-pointer place-items-center rounded-full border-0 bg-[#ffffff14] text-[#ffffffb0] active:scale-[0.92] [transition:transform_0.12s]" onClick={onDismissResume} aria-label="Hinweis ausblenden">
         <XIcon />
       </button>
     </motion.div>
