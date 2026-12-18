@@ -20,7 +20,7 @@ import { GameLoading, SceneBoundary, useSceneReady } from '../LazyScene';
 import { CrBubbles } from './CrBubbles';
 import { BAR_LINE, BAR_THEME, CornerBar } from '../CornerBar';
 import { CrRules } from './CrRules';
-import { CrocIcon, ToothIcon } from './CrIcons';
+import { AnimalIcon, ToothIcon } from './CrIcons';
 import { AnimalSwitch } from './CrLobby';
 import { GO, LABEL, PANEL, PILL } from './crStyle';
 
@@ -232,7 +232,7 @@ export function CrGame({ room, cr, error, myId, isHost, hostTab, onAction, onAga
             transition={{ type: 'spring', duration: 0.7, bounce: 0.4, rotate: { duration: 0.9 } }}
           >
             <span className="grid place-items-center size-[50px] flex-none rounded-full [color:#fff] [box-shadow:inset_0_-4px_0_rgba(0,0,0,0.18),0_0_0_3px_#eafcff]" style={{ background: banner.kind === 'turn' ? (banner.color ?? me?.color ?? '#35b8e0') : '#d6402f' }}>
-              <CrocIcon size={34} />
+              <AnimalIcon animal={cr.animal} size={34} />
             </span>
             <span className="grid">
               <b className="[font:900_22px/1.15_system-ui,sans-serif]">{banner.text}</b>
@@ -258,7 +258,7 @@ export function CrGame({ room, cr, error, myId, isHost, hostTab, onAction, onAga
             >
               <div className="flex items-center gap-[14px]">
                 <motion.span key={cur?.id} initial={{ scale: 0.6, rotate: -20 }} animate={{ scale: 1, rotate: 0 }} transition={{ type: 'spring', duration: 0.5, bounce: 0.45 }} className="grid place-items-center flex-none size-[54px] rounded-full [background:var(--pc)] [color:#fff] [box-shadow:inset_0_-3px_0_rgba(0,0,0,0.18),0_0_0_3px_#eafcff]">
-                  <CrocIcon size={36} />
+                  <AnimalIcon animal={cr.animal} size={36} />
                 </motion.span>
                 <span className="grid min-w-0 flex-1">
                   <span className={LABEL}>{eyebrow}</span>
@@ -309,7 +309,7 @@ export function CrGame({ room, cr, error, myId, isHost, hostTab, onAction, onAga
                 initial={{ scale: 0, rotate: -40 }}
                 animate={{ scale: 1, rotate: 0, transition: { delay: 0.85, type: 'spring', duration: 0.6, bounce: 0.5 } }}
               >
-                <CrocIcon size={58} />
+                <AnimalIcon animal={cr.animal} size={58} />
                 <motion.svg
                   viewBox="0 0 48 32"
                   className="absolute -top-[34px] left-1/2 w-[54px] -ml-[27px] [filter:drop-shadow(0_3px_0_rgba(3,39,64,0.55))]"

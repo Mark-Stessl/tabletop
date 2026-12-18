@@ -7,9 +7,9 @@ import { crToast } from './crToast';
 import { crocodoc, CR_ANIMALS, CR_SEAT_COLORS, type CrAnimal, type CrSeat, type RoomInfo } from '@tabletop/shared';
 import { roomLink } from '../../net/session';
 import { play } from '../../audio/sound';
-import { BotIcon, CheckIcon, copyText, CrownIcon, DoorIcon, EASE_OUT, HostChip, LinkIcon, PlusIcon, XIcon } from '../common';
+import { CheckIcon, copyText, CrownIcon, DoorIcon, EASE_OUT, HostChip, LinkIcon, PlusIcon, XIcon } from '../common';
 import { CrBubbles } from './CrBubbles';
-import { CrocIcon } from './CrIcons';
+import { AnimalIcon } from './CrIcons';
 import { GO, LABEL, PANEL, PILL } from './crStyle';
 
 interface Props {
@@ -68,7 +68,7 @@ export function CrLobby({ room, seats, animal, onAnimal, playerId, isHost, hostT
       <motion.section className={`relative w-[min(640px,100%)] m-[auto_0] p-[26px_28px_28px] rounded-[34px] max-[520px]:p-[20px_16px_22px] ${PANEL}`} initial={{ opacity: 0, y: 14, scale: 0.97 }} animate={{ opacity: 1, y: 0, scale: 1 }} transition={{ duration: 0.35, ease: EASE_OUT }}>
         <header className="text-center">
           <span className="inline-grid place-items-center w-[62px] h-[62px] rounded-[20px] [color:#89dc36] [background:linear-gradient(135deg,#0d5a85,#06304f)] [box-shadow:0_4px_0_#032740,inset_0_0_0_2px_#6bdaf6]" aria-hidden>
-            <CrocIcon size={42} />
+            <AnimalIcon animal={animal} size={50} />
           </span>
           <h1 className="m-[10px_0_4px] [font:900_30px/1.1_system-ui,sans-serif] [letter-spacing:-0.01em] [color:#c0fa62] [text-shadow:0_3px_0_#033a53]">Crocodoc</h1>
           <p className="m-0 text-[14px] [color:#bfe9f5]">Drück einen Zahn – und hoffe, dass er nicht beißt.</p>
@@ -121,7 +121,9 @@ export function CrLobby({ room, seats, animal, onAnimal, playerId, isHost, hostT
                       transition={{ type: 'spring', duration: 0.45, bounce: 0.35 }}
                     >
                       <span className="grid place-items-center size-[42px] flex-none rounded-full [background:var(--pc)] [color:#fff] [box-shadow:inset_-4px_-5px_8px_rgba(0,0,0,0.2),inset_4px_4px_6px_rgba(255,255,255,0.4)]" style={faceStyle(room.looks?.[s.id])} aria-hidden>
-                        <SeatFace look={room.looks?.[s.id]}>{s.isBot ? <BotIcon size={17} /> : <CrocIcon size={26} />}</SeatFace>
+                        <SeatFace look={room.looks?.[s.id]}>
+                          <AnimalIcon animal={animal} size={36} />
+                        </SeatFace>
                       </span>
                       <div className="grid min-w-0 flex-1">
                         <span className="truncate font-[800]">{s.name}</span>
