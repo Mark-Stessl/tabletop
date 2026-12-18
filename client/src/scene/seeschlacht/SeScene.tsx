@@ -4,7 +4,7 @@
 
 import { useEffect, useRef } from 'react';
 import type { seeschlacht } from '@tabletop/shared';
-import { play } from '../../audio/sound';
+import { seClip } from '../../audio/seeschlacht/clips';
 import { createSea, type Placement, type Sea } from '../fleet/sea.js';
 
 type View = seeschlacht.View;
@@ -48,9 +48,8 @@ export default function SeScene({ game, myId, events, eventsSeq, mode, look, can
       onFire: (c) => props.current.onFire(c),
       onFleet: (f, sel) => props.current.onFleet(f, sel),
       onNote: (t) => props.current.onNote(t),
-      onShotStart: () => play('seFire'),
       onImpact: (_side, result) => {
-        play(result === 'miss' ? 'seMiss' : result === 'sunk' ? 'seSunk' : 'seHit');
+        seClip(result === 'miss' ? 'miss' : result === 'sunk' ? 'sunk' : 'hit');
       },
       onSettled: () => {
         pending.current = Math.max(0, pending.current - 1);

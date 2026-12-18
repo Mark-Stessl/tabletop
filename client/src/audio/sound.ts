@@ -37,12 +37,6 @@ export type SoundName =
   | 'crWin' // Crocodoc: you are the last one standing
   | 'crOut' // Crocodoc: you got bitten
   | 'crBubble' // Crocodoc: a bubble rises in the cabin
-  | 'seFire' // Seeschlacht: the cannon goes off
-  | 'seMiss' // Seeschlacht: the shell splashes into the sea
-  | 'seHit' // Seeschlacht: a ship is hit
-  | 'seSunk' // Seeschlacht: a ship goes down
-  | 'seTurn' // Seeschlacht: a sonar ping, you are up
-  | 'seWin' // Seeschlacht: the fleet is yours
   | 'seLose' // Seeschlacht: your fleet is gone
   | 'whoosh' // knocked piece flies home
   | 'baseLand' // knocked piece lands in its base
@@ -356,12 +350,6 @@ const GROUP_OF: Record<SoundName, Group> = {
   crWin: 'music',
   crOut: 'music',
   crBubble: 'ui',
-  seFire: 'hit',
-  seMiss: 'air',
-  seHit: 'hit',
-  seSunk: 'music',
-  seTurn: 'music',
-  seWin: 'music',
   seLose: 'music',
   whoosh: 'air',
   goal: 'music',
@@ -908,77 +896,6 @@ const VOICES: Record<SoundName, Voice> = {
     burst(o, t, { freq: k.f * 0.95 * p, q: k.q, decay: 0.03, gain: 0.5, attack: 0.003 });
     burst(o, t, { freq: 280 * p, type: 'lowpass', q: 0, decay: 0.07, gain: 0.9, attack: 0.004 });
     tone(o, t, { freq: k.body * 0.8 * p, decay: 0.08, gain: 0.4 });
-  },
-  seFire(x) {
-    // a missile leaves the rail: a hiss of ignition, a rising rocket roar and a trail of air
-    const { t, p } = x;
-    const o = out(x, 0.2 * x.v, 0.9, 1.3);
-    burst(o, t, { freq: 4200 * p, type: 'highpass', q: 0.5, decay: 0.05, gain: 0.5, attack: 0.001 });
-    burst(o, t, { freq: 250 * p, freqTo: 1100 * p, q: 0.7, decay: 0.9, gain: 0.55, attack: 0.08 });
-    burst(o, t + 0.05, { freq: 900 * p, freqTo: 4200 * p, q: 0.9, decay: 0.7, gain: 0.3, attack: 0.25 });
-    tone(o, t, { freq: 70 * p, freqTo: 110 * p, glide: 0.8, decay: 0.9, gain: 0.5, attack: 0.05 });
-  },
-  seMiss(x) {
-    // the missile hits the water and finds nothing: a heavy splash, the column falling back, bubbles
-    const { t, p } = x;
-    const o = out(x, 0.3 * x.v, 1.3, 2.4);
-    burst(o, t, { freq: 160 * p, type: 'lowpass', q: 0, decay: 0.45, gain: 1, attack: 0.004 });
-    tone(o, t, { freq: 150 * p, freqTo: 48 * p, glide: 0.35, decay: 0.5, gain: 0.9, attack: 0.003 });
-    burst(o, t, { freq: 1700 * p, freqTo: 260 * p, q: 0.5, decay: 1.1, gain: 0.8, attack: 0.025 });
-    burst(o, t + 0.12, { freq: 3600 * p, type: 'highpass', q: 0.4, decay: 0.8, gain: 0.22, attack: 0.1 });
-    burst(o, t + 0.5, { freq: 900 * p, freqTo: 300 * p, q: 0.6, decay: 0.9, gain: 0.25, attack: 0.2 });
-    for (let i = 0; i < 9; i++) tone(o, t + 0.25 + i * 0.09 + Math.random() * 0.06, { freq: (300 + Math.random() * 500) * p, freqTo: (700 + Math.random() * 700) * p, glide: 0.06, decay: 0.07, gain: 0.16 - i * 0.012, attack: 0.004 });
-  },
-  seHit(x) {
-    // a missile detonating on a steel hull: the shock, a roaring fireball, the hull ringing, debris raining down
-    const { t, p } = x;
-    const o = out(x, 0.38 * x.v, 1.1, 2.6);
-    burst(o, t, { freq: 5000 * p, type: 'highpass', q: 0.4, decay: 0.09, gain: 1, attack: 0.0005 });
-    burst(o, t, { freq: 700 * p, freqTo: 110 * p, type: 'lowpass', q: 0.3, decay: 1.2, gain: 1.2, attack: 0.002 });
-    tone(o, t, { freq: 82 * p, freqTo: 26 * p, glide: 0.9, decay: 1.4, gain: 1.3, attack: 0.002 });
-    burst(o, t + 0.04, { freq: 420 * p, q: 0.6, decay: 1.4, gain: 0.35, attack: 0.18 });
-    for (const [f, d, g] of [[310, 0.9, 0.1], [523, 0.7, 0.08], [811, 0.5, 0.06], [1190, 0.4, 0.05]] as const) tone(o, t + 0.01, { freq: f * p, decay: d, gain: g, attack: 0.002 });
-    for (let i = 0; i < 16; i++) burst(o, t + 0.12 + i * 0.05 + Math.random() * 0.04, { freq: (1800 + Math.random() * 4200) * p, type: 'highpass', q: 1.2, decay: 0.025, gain: Math.max(0.05, 0.4 - i * 0.022), attack: 0.001 });
-  },
-  seSunk(x) {
-    // a double blast, then the ship dies: the hull groans and creaks, water thunders in, the last bubbles, a dull thud on the seabed
-    const { t, p } = x;
-    const o = out(x, 0.38 * x.v, 1.3, 5.2);
-    burst(o, t, { freq: 5000 * p, type: 'highpass', q: 0.4, decay: 0.1, gain: 1, attack: 0.0005 });
-    burst(o, t, { freq: 650 * p, freqTo: 90 * p, type: 'lowpass', q: 0.3, decay: 1.5, gain: 1.3, attack: 0.002 });
-    tone(o, t, { freq: 76 * p, freqTo: 24 * p, glide: 1.1, decay: 1.6, gain: 1.4, attack: 0.002 });
-    burst(o, t + 0.5, { freq: 5000 * p, type: 'highpass', q: 0.4, decay: 0.08, gain: 0.7, attack: 0.0005 });
-    burst(o, t + 0.5, { freq: 500 * p, freqTo: 80 * p, type: 'lowpass', q: 0.3, decay: 1.2, gain: 1, attack: 0.002 });
-    tone(o, t + 0.5, { freq: 64 * p, freqTo: 22 * p, glide: 1, decay: 1.3, gain: 1, attack: 0.002 });
-    for (let i = 0; i < 20; i++) burst(o, t + 0.15 + i * 0.06 + Math.random() * 0.05, { freq: (1500 + Math.random() * 4000) * p, type: 'highpass', q: 1.2, decay: 0.025, gain: Math.max(0.05, 0.35 - i * 0.015), attack: 0.001 });
-    // the groan of tortured steel: two detuned low tones sliding down, plus creaks
-    tone(o, t + 0.9, { freq: 96 * p, freqTo: 31 * p, glide: 2.8, decay: 3, gain: 0.5, attack: 0.4 });
-    tone(o, t + 0.9, { freq: 101 * p, freqTo: 33 * p, glide: 2.8, decay: 3, gain: 0.45, attack: 0.4 });
-    tone(o, t + 1.1, { freq: 210 * p, freqTo: 70 * p, glide: 2.4, decay: 2.6, gain: 0.14, attack: 0.5 });
-    for (const [d, f, to] of [[1.0, 720, 330], [1.7, 540, 250], [2.4, 430, 190]] as const) burst(o, t + d, { freq: f * p, freqTo: to * p, q: 14, decay: 0.55, gain: 0.45, attack: 0.12 });
-    // the sea comes in
-    burst(o, t + 0.8, { freq: 700 * p, freqTo: 180 * p, q: 0.6, decay: 3, gain: 0.5, attack: 0.9 });
-    for (let i = 0; i < 18; i++) tone(o, t + 1.2 + i * 0.12 + Math.random() * 0.08, { freq: (260 + Math.random() * 400) * p, freqTo: (600 + Math.random() * 600) * p, glide: 0.07, decay: 0.08, gain: 0.15, attack: 0.004 });
-    tone(o, t + 3.7, { freq: 60 * p, freqTo: 30 * p, glide: 0.3, decay: 0.5, gain: 0.7, attack: 0.004 });
-    burst(o, t + 3.7, { freq: 140 * p, type: 'lowpass', q: 0, decay: 0.4, gain: 0.8, attack: 0.004 });
-  },
-  seTurn(x) {
-    // a sonar ping with its echo
-    const o = out(x, 0.1 * x.v, 1.5, 2.2);
-    const f = 1320 * x.p;
-    tone(o, x.t, { freq: f, decay: 1.1, gain: 1, attack: 0.006 });
-    tone(o, x.t, { freq: f * 2, decay: 0.3, gain: 0.12, attack: 0.004 });
-    tone(o, x.t + 0.5, { freq: f, decay: 0.8, gain: 0.3, attack: 0.01 });
-    tone(o, x.t + 0.95, { freq: f, decay: 0.6, gain: 0.12, attack: 0.01 });
-  },
-  seWin(x) {
-    // a brass-like fanfare of bells over a low horn, a big chord at the end
-    const o = out(x, 0.14 * x.v, 1.4, 3);
-    [C4, G4, C5, E5, G5].forEach((f, i) => bell(o, x.t + i * 0.11, f, 0.7, 0.9));
-    const end = x.t + 0.7;
-    [C4, E4, G4, C5, E5].forEach((f, i) => bell(o, end + i * 0.015, f, 1, 2));
-    tone(o, x.t, { freq: 131 * x.p, decay: 1.8, gain: 0.5, attack: 0.08 });
-    tone(o, end, { freq: 98 * x.p, decay: 2.2, gain: 0.5, attack: 0.05 });
   },
   seLose(x) {
     // the horn goes low and the sea closes over it

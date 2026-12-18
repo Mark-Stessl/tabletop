@@ -147,6 +147,7 @@ export function createSea(container,hooks={}){
   function addPeg(side,n,result,animate){
     const parent=side==='foe'?sea:enemy
     const peg=group(parent,n%10-4.5,4.5-Math.floor(n/10),0)
+    peg.userData.cell=n
     ;(side==='foe'?pegsFoe:pegsMine).push(peg)
     const hit=result!=='miss'
     const z=side==='foe'&&hit?1.14:.255,color=hit?0xff5426:0xfffcdd
@@ -161,6 +162,10 @@ export function createSea(container,hooks={}){
     g.position.set(x-4.5+(1-v)*l,4.5-y-v*l,.019)
     g.rotation.z=v?0:-Math.PI/2
     foeShips.push({ship:s.ship,g})
+    // the ship stands up from the board: its hit pegs must sit on top of it, not inside it
+    const on=new Set(cellsOf(s.at,s.ship))
+    for(const p of pegsMine)if(on.has(p.userData.cell)){p.userData.lift=.62;p.position.z=.62}
+    render()
   }
   function clearPegs(){
     for(const p of [...pegsMine,...pegsFoe]){p.removeFromParent();p.traverse(o=>o.geometry?.dispose())}
@@ -295,7 +300,7 @@ export function createSea(container,hooks={}){
     if(cabin.room.visible&&!reduced.matches&&now-lastScan>65){cabin.update(now);lastScan=now;dirty=true}
     for(const fx of effects){
       const t=Math.min(1,(now-fx.start)/340)
-      fx.peg.position.z=1.1*(1-t)**3+.11*Math.abs(Math.sin(t*7))*(1-t)
+      fx.peg.position.z=(fx.peg.userData.lift||0)+1.1*(1-t)**3+.11*Math.abs(Math.sin(t*7))*(1-t)
       dirty=true
     }
     while(effects.length&&now-effects[0].start>=340)effects.shift()

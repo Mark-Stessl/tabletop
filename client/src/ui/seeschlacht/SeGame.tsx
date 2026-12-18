@@ -8,6 +8,7 @@ import { seeschlacht, type RoomInfo } from '@tabletop/shared';
 import type { RoomError, SeRoomState } from '../../net/useRoom';
 import { SoundToggle } from '../../audio/SoundToggle';
 import { play } from '../../audio/sound';
+import { seClip } from '../../audio/seeschlacht/clips';
 import { startSeaMusic } from '../../audio/seeschlacht/music';
 import { CodeTip, copyText, EASE_OUT, HostChip, LinkIcon } from '../common';
 import { roomLink } from '../../net/session';
@@ -167,7 +168,7 @@ export function SeGame({ room, se, error, myId, isHost, hostTab, onAction, onAga
     shownTurn.current = key;
     const t = setTimeout(() => {
       if (myTurn) {
-        play('seTurn');
+        seClip('turn');
         showBanner('turn', 'Du bist dran!', 'Wähle ein Feld auf dem Zielradar.');
       } else showBanner('turn', `${cur.name} zielt …`, '', true);
     }, 500);
@@ -183,7 +184,8 @@ export function SeGame({ room, se, error, myId, isHost, hostTab, onAction, onAga
     if (showing) return;
     const t = setTimeout(() => {
       setShowEnd(true);
-      play(iWon ? 'seWin' : 'seLose');
+      if (iWon) seClip('win');
+      else play('seLose');
     }, 900);
     return () => clearTimeout(t);
     // when the match ends and the table has finished
