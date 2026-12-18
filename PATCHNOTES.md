@@ -9,8 +9,9 @@
 <p><img src="docs/pages/patch-fresh.svg" width="100%" alt="Frisch serviert"></p>
 
 <details open>
-<summary><b>Freitag, 18. Dezember</b> · 8 Änderungen</summary>
+<summary><b>Freitag, 18. Dezember</b> · 9 Änderungen</summary>
 
+- 🔴 **Crocodoc** · Lobby-Hintergrund zeigt Bär und Löwe nach den Spielmodellen (Bär mit Ohren, Schnauze und Nase; Löwe mit Mähne und blauen Augen) <sub>v1.61.9</sub>
 - 🔴 **Seeschlacht** · Pin-Ablagen wieder wie vorher (nur auf dem eigenen Brett, Pins bleiben in den Ablagen, weiße werden gegen Ende weniger), Instrumente am Radar zurück <sub>v1.61.8</sub>
 - 🔴 **Crocodoc** · Sitze und Symbole zeigen das gewählte Tier (Krokodil, Bär, Löwe), auch bei Bots; Lobby-Profilbild einfarbig in der Profilfarbe <sub>v1.61.7</sub>
 - 🔴 **Alle** · Profilseite öffnet wieder (neue Seeschlacht-Figuren hatten keine Kategoriefarbe) <sub>v1.61.6</sub>
