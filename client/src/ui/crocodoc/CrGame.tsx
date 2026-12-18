@@ -283,14 +283,14 @@ export function CrGame({ room, cr, error, myId, isHost, hostTab, onAction, onAga
 
       <AnimatePresence>
         {g.phase === 'gameOver' && !showing && (
-          <motion.div className="absolute inset-0 z-[60] grid place-items-center p-[16px] [background:rgba(1,20,40,0.55)]" initial={{ opacity: 0 }} animate={{ opacity: 1, transition: { delay: 0.6 } }} exit={{ opacity: 0 }}>
+          <motion.div className="absolute inset-0 z-[60] grid place-items-center p-[16px] [background:rgba(1,20,40,0.55)]" initial={{ opacity: 0 }} animate={{ opacity: 1, transition: { delay: 0.6 } }} exit={{ opacity: 0, transition: { duration: 0.25, delay: 0 } }}>
             <div className="relative w-[min(420px,100%)]">
                 {iWon &&
                   [0, 1, 2].map((i) => (
                     <motion.span
                       key={i}
                       aria-hidden
-                      className="absolute left-1/2 top-[50px] size-[110px] -ml-[55px] rounded-full pointer-events-none [border:2px_solid_rgba(192,250,98,0.7)]"
+                      className="absolute z-[2] left-1/2 top-[50px] size-[110px] -ml-[55px] rounded-full pointer-events-none [border:2px_solid_rgba(192,250,98,0.7)]"
                       initial={{ scale: 0.6, opacity: 0 }}
                       animate={{ scale: [0.6, 4.2], opacity: [0.8, 0] }}
                       transition={{ delay: 0.9 + i * 0.9, duration: 2.7, repeat: Infinity, ease: 'easeOut' }}

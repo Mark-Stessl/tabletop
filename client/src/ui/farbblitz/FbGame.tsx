@@ -561,7 +561,7 @@ export function FbGame({ room, fb, error, myId, isHost, hostTab, onAction, onAga
 
       <AnimatePresence>
         {g.phase === 'gameOver' && (
-          <motion.div className="fb-over-veil" initial={{ opacity: 0 }} animate={{ opacity: 1, transition: { delay: 0.8 } }} exit={{ opacity: 0 }}>
+          <motion.div className="fb-over-veil" initial={{ opacity: 0 }} animate={{ opacity: 1, transition: { delay: 0.8 } }} exit={{ opacity: 0, transition: { duration: 0.25, delay: 0 } }}>
             <FbConfetti delay={1.1 + (g.ranking.length - 1) * 0.22} />
             <motion.div
               className="fb-over"

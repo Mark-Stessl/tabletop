@@ -8,7 +8,7 @@ import { Avatar, PROFILE_COLORS } from './profile/avatars';
 import { ProfilePage } from './profile/ProfilePage';
 
 const CHIP =
-  'inline-flex items-center gap-[6px] rounded-full px-[9px] py-[4px] cursor-pointer [border:1px_solid_#d8ccb0] [background:#fffdf8] [color:#2a2216] [font:600_12px/1.2_var(--font-sans)] [transition:translate_0.15s_ease,box-shadow_0.15s_ease] hover:[translate:0_-1px] hover:[box-shadow:0_4px_10px_-6px_rgba(0,0,0,0.5)] active:[translate:0_1px]';
+  'inline-flex items-center gap-[8px] rounded-[14px] px-[14px] py-[10px] cursor-pointer [border:0] bg-[#14101a99] text-white backdrop-blur-[18px] [font:650_14px/1.2_var(--font-sans)] [box-shadow:inset_0_1px_0_#ffffff24,inset_0_0_0_1px_#ffffff14,0_18px_40px_-20px_#000] [transition:translate_0.2s_cubic-bezier(0.3,1.5,0.4,1),scale_0.12s] hover:[translate:0_-2px] active:scale-[0.96]';
 /** the name field asks the chip to open the profile */
 const OPEN = 'tabletop:profile';
 type Spot = { x: number; y: number };

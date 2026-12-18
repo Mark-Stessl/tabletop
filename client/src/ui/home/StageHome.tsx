@@ -49,9 +49,9 @@ const KINDS: { id: Kind; name: string; path: string }[] = [
 const PEOPLE = 'M9 11.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6M16 4.6a3.5 3.5 0 0 1 0 6.8M18 14.4c2.2.7 3.5 2.7 3.5 5.6';
 const SPARK = 'M12 3l2.2 5.6L20 10.5l-5.8 2L12 18l-2.2-5.5L4 10.5l5.8-1.9z';
 
-const GLASS = 'bg-[#14101a99] backdrop-blur-[18px] backdrop-saturate-150 [box-shadow:inset_0_1px_0_#ffffff24,inset_0_0_0_1px_#ffffff14,0_18px_40px_-20px_#000]';
-const SERIF = "[font-family:'Palatino_Linotype','Book_Antiqua',Palatino,Georgia,serif]";
-const PLAY_LIP = '[box-shadow:inset_0_1.5px_0_#ffffffb0,0_6px_0_color-mix(in_srgb,var(--home-c)_45%,#000),0_20px_44px_-12px_color-mix(in_srgb,var(--home-c)_75%,#0000)] hover:[box-shadow:inset_0_1.5px_0_#ffffffb0,0_9px_0_color-mix(in_srgb,var(--home-c)_45%,#000),0_28px_56px_-12px_color-mix(in_srgb,var(--home-c)_90%,#0000)] active:[box-shadow:inset_0_1.5px_0_#ffffffb0,0_2px_0_color-mix(in_srgb,var(--home-c)_45%,#000)]';
+export const GLASS = 'bg-[#14101a99] backdrop-blur-[18px] backdrop-saturate-150 [box-shadow:inset_0_1px_0_#ffffff24,inset_0_0_0_1px_#ffffff14,0_18px_40px_-20px_#000]';
+export const SERIF = "[font-family:'Palatino_Linotype','Book_Antiqua',Palatino,Georgia,serif]";
+export const PLAY_LIP = '[box-shadow:inset_0_1.5px_0_#ffffffb0,0_6px_0_color-mix(in_srgb,var(--home-c)_45%,#000),0_20px_44px_-12px_color-mix(in_srgb,var(--home-c)_75%,#0000)] hover:[box-shadow:inset_0_1.5px_0_#ffffffb0,0_9px_0_color-mix(in_srgb,var(--home-c)_45%,#000),0_28px_56px_-12px_color-mix(in_srgb,var(--home-c)_90%,#0000)] active:[box-shadow:inset_0_1.5px_0_#ffffffb0,0_2px_0_color-mix(in_srgb,var(--home-c)_45%,#000)]';
 
 export function StageHome(p: Props) {
   const phone = usePhone();
