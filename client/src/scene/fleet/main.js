@@ -1,3 +1,4 @@
+import {commandRoom} from './room.js'
 import './tailwind.css'
 import * as T from 'three'
 import {board,ocean} from './board.js'
@@ -6,6 +7,7 @@ import {initial,shuffle,cells,shipAt,left,down,target,names,lengths,label,fits} 
 
 const $=id=>document.getElementById(id)
 const paths={
+  room:'M2 7h20v12H2ZM6 7l2-3h8l2 3M12 9a4 4 0 1 0 .01 0',
   anchor:'M12 8v13M6 11h12M2 14q0 6 10 8 10-2 10-8M2 14l3 2M22 14l-3 2M9 5a3 3 0 1 0 6 0 3 3 0 1 0-6 0',
   reset:'M4 10a8 8 0 1 1 1 7M4 4v6h6',
   view:'M2 10 12 4 22 10 12 16Z M3 15l9 5 9-5',
@@ -27,10 +29,10 @@ $('game').innerHTML=`
 <header class="pointer-events-none fixed inset-x-0 top-0 flex justify-between p-2 sm:p-5">
   <div class="flex h-12 items-center gap-2 text-[#ffe4a3] drop-shadow-lg sm:gap-3">
     ${icon('anchor',34)}
-    <h1 class="text-sm leading-[.99] font-black uppercase tracking-wide text-white sm:text-lg">Schiffe<br><span class="text-[#ffbe60]">versenken</span></h1>
+    <h1 class="max-[360px]:hidden text-sm leading-[.99] font-black uppercase tracking-wide text-white sm:text-lg">Schiffe<br><span class="text-[#ffbe60]">versenken</span></h1>
   </div>
   <div class="pointer-events-auto flex h-fit items-center p-0.5 ${panel}">
-    ${control('view','Ansicht wechseln (V)','view')}${control('sound','Ton einschalten','muted')}${control('help','Spielregeln','help')}
+    ${control('room','Zentrale ansehen (Z)','room')}${control('view','Ansicht wechseln (V)','view')}${control('sound','Ton einschalten','muted')}${control('help','Spielregeln','help')}
   </div>
 </header>
 <section class="pointer-events-none fixed top-16 left-1/2 w-fit max-w-[98vw] -translate-x-1/2 rounded-xl bg-[#071b2a]/90 px-4 py-2 text-center shadow-lg sm:top-18 lg:top-4 [@media(max-height:520px)]:top-1">
@@ -56,7 +58,9 @@ $('game').innerHTML=`
   <div id="instructions" class="space-y-3 py-3 text-sm leading-6 text-slate-200"></div>
   <button id="confirm" class="${btn} ${primary} mt-2 w-full">Verstanden</button>
 </dialog>`
-const scene=new T.Scene(),camera=new T.OrthographicCamera(-1,1,1,-1,.1,150)
+const scene=new T.Scene(),flat=new T.OrthographicCamera(-1,1,1,-1,.1,150)
+const perspective=new T.PerspectiveCamera(42,1,.1,155)
+let camera=perspective
 const canvas=$('board'),renderer=new T.WebGLRenderer({canvas,antialias:true})
 renderer.shadowMap.enabled=true
 renderer.shadowMap.type=T.PCFSoftShadowMap
@@ -70,6 +74,8 @@ scene.add(key)
 const rim=new T.DirectionalLight(0x85e2ff,1.4)
 rim.position.set(6,7,-12);scene.add(rim)
 const table=ocean(scene)
+const cabin=commandRoom(scene)
+scene.fog=new T.FogExp2(0x051520,.0086)
 const {sea,enemy,fleet,hinge}=board(scene)
 const aim=group(enemy),pick=group(sea),marker=group(sea)
 const highlight=new T.MeshBasicMaterial({color:0xffc054})
@@ -81,10 +87,22 @@ const ray=new T.Raycaster(),pointer=new T.Vector2()
 const reduced=matchMedia('(prefers-reduced-motion: reduce)')
 let mode=0,yaw=-.235,pitch=.692,dirty=true
 const zoomCenter=new T.Vector2()
-function render(){dirty=true}
+renderer.shadowMap.autoUpdate=false
+function render(){dirty=true;renderer.shadowMap.needsUpdate=true}
 function layout(){
   const w=innerWidth,h=innerHeight,ratio=w/h
   const top=h<=520?62:w>=1024?89:124,bottom=h<=520?64:109
+  if(camera===perspective){
+    const distance=mode===3?39:34.2
+    const focus=new T.Vector3(0,mode===3?5:3.72,-.9)
+    camera.position.set(Math.sin(yaw)*Math.cos(pitch),Math.sin(pitch),Math.cos(yaw)*Math.cos(pitch)).multiplyScalar(distance).add(focus)
+    camera.aspect=ratio
+    camera.fov=Math.max(mode===3?53:42,2*Math.atan((mode===3?.74:.46)/ratio)*180/Math.PI)
+    camera.lookAt(focus)
+    camera.setViewOffset(w,h,zoomCenter.x*w*.5*camera.zoom,-zoomCenter.y*h*.5*camera.zoom,w,h)
+    camera.updateProjectionMatrix();camera.updateMatrixWorld();render()
+    return
+  }
   const focus=mode===1?new T.Vector3(0,0,.41):mode===2?new T.Vector3(0,6.53,-6.07):new T.Vector3(0,3.68,-2.44)
   camera.position.set(Math.sin(yaw)*Math.cos(pitch),Math.sin(pitch),Math.cos(yaw)*Math.cos(pitch)).multiplyScalar(44).add(focus)
   camera.lookAt(focus)
@@ -101,17 +119,27 @@ function resize(){
   renderer.setPixelRatio(Math.min(2,devicePixelRatio));renderer.setSize(innerWidth,innerHeight,false);layout()
 }
 function view(m){
+  const showRoom=m===0||m===3
+  camera=showRoom?perspective:flat
+  cabin.room.visible=showRoom
+  table.scale.set(showRoom?23.91/185:1,showRoom?15.96/185:1,1)
+  table.children[0].material.map.repeat.setScalar(showRoom?.44:3)
+  table.children[0].material.map.offset.setScalar(showRoom?.28:0)
+  $('room').setAttribute('aria-pressed',String(m===3))
+  $('room').title=m===3?'Zurück zum Brett (Z)':'Zentrale ansehen (Z)'
+  $('room').setAttribute('aria-label',$('room').title)
+  document.querySelector('aside').classList.toggle('hidden!',m===3)
   camera.zoom=1;zoomCenter.set(0,0)
   mode=m
   sea.visible=m!==2
   enemy.visible=m!==1
-  hinge.visible=m===0
+  hinge.visible=showRoom
   table.rotation.x=m===2?0:-Math.PI/2
-  table.position.set(0,m===2?6.5:-.935,m===2?-7.7:0)
-  yaw=m===0?-.235:0
-  pitch=[.692,1.57,.001][m]
+  table.position.set(0,m===2?6.5:showRoom?-.862:-.935,m===2?-7.7:0)
+  yaw=m===0?-.106:0
+  pitch=[.358,1.57,.001,.205][m]
   cell=-1;aim.visible=false;marker.visible=false
-  $('view').title=['Übersicht','Flotte','Zielradar'][m]+' · Ansicht wechseln (V)'
+  $('view').title=['Übersicht','Flotte','Zielradar','Zentrale'][m]+' · Ansicht wechseln (V)'
   layout()
 }
 window.addEventListener('resize',resize);resize()
@@ -255,7 +283,7 @@ canvas.addEventListener('wheel',e=>{
   if(e.ctrlKey||drag)return
   e.preventDefault()
   const old=camera.zoom, next=T.MathUtils.clamp(old*Math.exp(-e.deltaY*.0012),1,2.7)
-  const half=new T.Vector2(camera.right-camera.left,camera.top-camera.bottom).multiplyScalar(.5)
+  const half=camera===perspective?new T.Vector2(1,1):new T.Vector2(camera.right-camera.left,camera.top-camera.bottom).multiplyScalar(.5)
   const anchor=new T.Vector2(e.clientX/innerWidth*2-1,1-e.clientY/innerHeight*2)
   zoomCenter.addScaledVector(anchor.multiply(half),1/old-1/next)
   const limit=half.multiplyScalar(1-1/next)
@@ -291,9 +319,9 @@ canvas.onpointermove=e=>{
       }
     }
     if(changed)hud()
-  }else if(!mode){
-    yaw=T.MathUtils.clamp(drag.yaw-dx*.006,-1.02,1.02)
-    pitch=T.MathUtils.clamp(drag.pitch+dy*.004,.29,1.27)
+  }else if(camera===perspective){
+    yaw=T.MathUtils.clamp(drag.yaw-dx*.004,-.455,.455)
+    pitch=T.MathUtils.clamp(drag.pitch+dy*.003,.12,mode===3?.26:.395)
     layout()
   }
 }
@@ -306,6 +334,7 @@ canvas.onpointercancel=()=>{drag=null}
 canvas.onpointerleave=()=>{if(!drag)cursor(-1)}
 $('rotate').onclick=rotate
 $('random').onclick=()=>{own=shuffle();selection=-1;message='';arrange();hud();tone(490)}
+$('room').onclick=()=>{view(mode===3?0:3);hud()}
 $('view').onclick=()=>{view(mode===0?(phase==='setup'?1:2):mode===(phase==='setup'?1:2)?(phase==='setup'?2:1):0);hud()}
 $('sound').onclick=()=>{
   sound=!sound
@@ -319,7 +348,7 @@ function modal(restart){
   $('instructions').innerHTML=restart?'Der aktuelle Spielstand geht verloren.':`<p><b>Aufstellen.</b> Wähle ein Schiff und dann sein Startfeld. Schiffe dürfen sich berühren. Mit R drehst du das ausgewählte Schiff.</p>
   <p><b>Feuern.</b> Du und die CPU schießen abwechselnd. Wähle ein Feld im senkrechten Raster. Rot bedeutet Treffer, Weiß bedeutet Wasser.</p>
   <p><b>Ziel.</b> Versenke alle fünf Schiffe, bevor die CPU deine Flotte zerstört.</p>
-  <p class="text-teal-200">V wechselt die Ansicht und setzt den Zoom zurück. Mit dem Mausrad zoomst du. Ziehe neben den Schiffen, um die Kamera zu drehen. Pfeiltasten und Eingabe wählen ein Feld.</p>`
+  <p class="text-teal-200">Z zeigt die Zentrale. V wechselt die Ansicht und setzt den Zoom zurück. Mit dem Mausrad zoomst du. Ziehe neben den Schiffen, um die Kamera zu drehen. Pfeiltasten und Eingabe wählen ein Feld.</p>`
   $('confirm').textContent=restart?'Neu starten':'Verstanden'
   $('book').showModal()
 }
@@ -334,6 +363,7 @@ $('action').onclick=()=>{
 window.addEventListener('keydown',e=>{
   if($('book').open||e.altKey||e.ctrlKey||e.metaKey)return
   if(e.key==='Escape'&&phase==='setup'){selection=-1;message='';hud()}
+  if(e.key.toLowerCase()==='z')$('room').click()
   if(e.key.toLowerCase()==='v')$('view').click()
   if(e.key.toLowerCase()==='r')rotate()
   if((phase==='aim'||phase==='setup')&&e.key.startsWith('Arrow')){
@@ -348,7 +378,11 @@ window.addEventListener('keydown',e=>{
   }
   if(e.key==='Enter'&&document.activeElement===canvas)choose(cell)
 })
+let lastScan=-100
 function frame(now){
+  if(cabin.room.visible&&!reduced.matches&&now-lastScan>65){
+    cabin.update(now);lastScan=now;dirty=true
+  }
   for(const fx of effects){
     const t=Math.min(1,(now-fx.start)/340)
     fx.peg.position.z=1.1*(1-t)**3+.11*Math.abs(Math.sin(t*7))*(1-t)
