@@ -17,6 +17,7 @@ const shape = {
     `<path d="M28 40 H72 V80 Q50 88 28 80 Z" fill="${c}"/><ellipse cx="50" cy="40" rx="22" ry="8" fill="#d9b27a"/><ellipse cx="50" cy="40" rx="12" ry="4" fill="none" stroke="#8a6a3a" stroke-width="2"/>`,
   orb: (c: string) => `<circle cx="50" cy="46" r="28" fill="${c}"/><circle cx="40" cy="36" r="8" fill="#fff5"/><path d="M30 76 H70 L64 88 H36 Z" fill="#c9a24a"/>`,
   croc: (c: string) => `<path d="M14 52 Q10 38 24 32 C20 10 40 6 50 24 C62 4 84 12 80 34 Q92 42 86 56 L82 72 Q50 90 18 66Z" fill="${c}"/><path d="M16 56 Q50 34 84 56 V66 Q50 88 16 64Z" fill="#123653"/><path d="M22 56 l5 11 5-10 M68 56 l5 10 5-11" fill="#fff"/><circle cx="38" cy="30" r="6" fill="#fff"/><circle cx="62" cy="30" r="6" fill="#fff"/><circle cx="39" cy="31" r="3" fill="#09131a"/><circle cx="61" cy="31" r="3" fill="#09131a"/>`,
+  ship: (c: string) => `<path d="M10 58 H90 L78 76 H24 Z" fill="${c}"/><rect x="34" y="40" width="28" height="18" fill="#e3f2ff"/><rect x="42" y="28" width="12" height="12" fill="${c}"/><path d="M10 86 Q30 78 50 86 T90 86" fill="none" stroke="#46b8ff" stroke-width="4"/>`,
   star: (c: string) => `<path d="M50 12 L60 40 L90 40 L66 58 L75 88 L50 70 L25 88 L34 58 L10 40 L40 40 Z" fill="${c}"/>`,
 };
 type Shape = keyof typeof shape;
@@ -57,6 +58,13 @@ const LIDS: Record<string, { name: string; bg: [string, string]; medal: string; 
     medal: '#e9fbff',
     ink: '#0b3f5e',
     art: g('croc', '#46c431', 0, 4, 0.8),
+  },
+  seeschlacht: {
+    name: 'Seeschlacht',
+    bg: ['#0f3f78', '#020d1c'],
+    medal: '#e3f2ff',
+    ink: '#0b2f5e',
+    art: g('ship', '#4a6f9a', 0, 2, 0.85),
   },
   orakel: {
     name: 'Orakel',

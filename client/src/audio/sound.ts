@@ -37,6 +37,7 @@ export type SoundName =
   | 'crWin' // Crocodoc: you are the last one standing
   | 'crOut' // Crocodoc: you got bitten
   | 'crBubble' // Crocodoc: a bubble rises in the cabin
+  | 'seLose' // Seeschlacht: your fleet is gone
   | 'whoosh' // knocked piece flies home
   | 'baseLand' // knocked piece lands in its base
   | 'goal' // piece enters the goal (opts.note = goal slot 0..3)
@@ -349,6 +350,7 @@ const GROUP_OF: Record<SoundName, Group> = {
   crWin: 'music',
   crOut: 'music',
   crBubble: 'ui',
+  seLose: 'music',
   whoosh: 'air',
   goal: 'music',
   yourTurn: 'music',
@@ -894,6 +896,13 @@ const VOICES: Record<SoundName, Voice> = {
     burst(o, t, { freq: k.f * 0.95 * p, q: k.q, decay: 0.03, gain: 0.5, attack: 0.003 });
     burst(o, t, { freq: 280 * p, type: 'lowpass', q: 0, decay: 0.07, gain: 0.9, attack: 0.004 });
     tone(o, t, { freq: k.body * 0.8 * p, decay: 0.08, gain: 0.4 });
+  },
+  seLose(x) {
+    // the horn goes low and the sea closes over it
+    const o = out(x, 0.13 * x.v, 1.2, 3);
+    [G4, E4, C4].forEach((f, i) => marimba(o, x.t + 0.1 + i * 0.3, f * 0.5, 0.9, 0.9));
+    tone(o, x.t, { freq: 110 * x.p, freqTo: 46 * x.p, glide: 2, decay: 2.4, gain: 0.55, attack: 0.05 });
+    air(o, x.t + 0.3, 900 * x.p, 200 * x.p, 2, 0.12);
   },
   crSnap(x) {
     // a real bite: a hard plastic clack, a crunchy crush of the teeth, a heavy body thud and a rattle after it

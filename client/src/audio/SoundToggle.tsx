@@ -67,13 +67,12 @@ export function SoundToggle({ className = '', bar = false }: { className?: strin
               aria-label="Ton"
               className="fixed z-[200] w-[232px] rounded-[18px] p-[12px_14px] [font:700_14px/1.2_var(--font-sans)] [box-shadow:0_18px_40px_-12px_#000a]"
               style={{ top: at.top, right: at.right, transformOrigin: 'top right', background: at.bg || 'linear-gradient(180deg,#1c2b45,#13203a)', border: `2px solid ${at.edge || '#e0ae3a'}`, color: at.ink || '#fff8ec' }}
-              initial={{ opacity: 0, y: -6, scale: 0.96 }}
-              animate={{ opacity: 1, y: 0, scale: 1 }}
-              exit={{ opacity: 0, y: -4, scale: 0.97 }}
-              transition={{ duration: 0.16, ease: [0.23, 1, 0.32, 1] }}
+              initial={{ opacity: 0, y: -12, scale: 0.88 }}
+              animate={{ opacity: 1, y: 0, scale: 1, transition: { type: 'spring', duration: 0.45, bounce: 0.2 } }}
+              exit={{ opacity: 0, y: -8, scale: 0.94, transition: { duration: 0.22, ease: [0.4, 0, 0.6, 1] } }}
             >
-              {CHANNELS.map((c) => (
-                <label key={c.id} className="grid [grid-template-columns:3.4em_1fr_2.2em] items-center gap-[8px] py-[5px]">
+              {CHANNELS.map((c, i) => (
+                <motion.label key={c.id} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.06 + i * 0.05, duration: 0.3, ease: [0.23, 1, 0.32, 1] }} className="grid [grid-template-columns:3.4em_1fr_2.2em] items-center gap-[8px] py-[5px]">
                   <span className="opacity-80">{c.label}</span>
                   <input
                     type="range"
@@ -91,7 +90,7 @@ export function SoundToggle({ className = '', bar = false }: { className?: strin
                     style={{ accentColor: at.edge || '#ffd23a' }}
                   />
                   <output className="text-right tabular-nums opacity-80">{Math.round(vol[c.id] * 100)}</output>
-                </label>
+                </motion.label>
               ))}
             </motion.div>
           )}

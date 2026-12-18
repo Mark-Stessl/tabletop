@@ -16,6 +16,7 @@ const GAMES = {
   hoppel: ['Hoppelstumpf', 'Hoppelstumpf', '2–4', 'A rabbit race up a tree stump with loose bark'],
   orakel: ['Orakel', 'Orakel', '3–6', 'Bid your tricks, at a candlelit table'],
   crocodoc: ['Crocodoc', 'Crocodoc', '2–6', 'Press a tooth and hope the crocodile does not bite'],
+  seeschlacht: ['Seeschlacht', 'Seeschlacht', '2', 'Sink the enemy fleet from a command bridge at night'],
   pecunia: ['Pecunia', 'Pecunia non olet', '2–6', 'A Roman latrine card game in a tavern'],
 };
 

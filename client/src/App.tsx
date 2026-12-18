@@ -22,6 +22,9 @@ import { HpLobby } from './ui/hoppel/HpLobby';
 import { HpGame } from './ui/hoppel/HpGame';
 import { CrLobby } from './ui/crocodoc/CrLobby';
 import { CrGame } from './ui/crocodoc/CrGame';
+import { SeLobby } from './ui/seeschlacht/SeLobby';
+import { SeGame } from './ui/seeschlacht/SeGame';
+import { SE_TOASTER } from './ui/seeschlacht/seStyle';
 import { PecuniaScreen } from './ui/pecunia/PecuniaScreen';
 import { TOAST as PN_TOAST } from './ui/pecunia/marble';
 import { CR_TOASTER } from './ui/crocodoc/crStyle';
@@ -48,6 +51,8 @@ const ACCENT: Record<string, string> = {
   hp: '[--tip-bg:linear-gradient(180deg,_#f7d9a6,_#eab676)] [--tip-ink:#4a2611] [--tip-line:#6e3517] [--lip:0_3px_0_#4f260f] [--glow:126_196_98] [--coin:#4f8f42] [--coin-ink:#fffaf0] [--tip-head:#2f6a27]',
   // the cabin's blue with foam and lime
   cr: '[--tip-bg:linear-gradient(165deg,_#116693,_#064473)] [--tip-ink:#eafcff] [--tip-line:#6bdaf6] [--lip:0_4px_0_#032740] [--glow:192_250_98] [--coin:#c0fa62] [--coin-ink:#144319] [--tip-head:#c0fa62]',
+  // the command bridge at night: radar green on dark glass with brass
+  se: '[--tip-bg:linear-gradient(165deg,_#0b2342,_#061427)] [--tip-ink:#e3f2ff] [--tip-line:#3f9bff] [--lip:0_4px_0_#020a16] [--glow:70_170_255] [--coin:#3f9bff] [--coin-ink:#04162e] [--tip-head:#46b8ff]',
   // the night glass of the table with old gold
   or: '[--tip-bg:rgba(22,_28,_68,_0.88)] [--tip-ink:#dfe7ff] [--tip-line:rgba(191,_210,_255,_0.3)] [--host-bw:1px] [--lip:0_8px_20px_-12px_#000] [--glow:233_199_123] [--coin:#e9c77b] [--coin-ink:#1b1405] [--tip-head:#e9c77b]',
 };
@@ -79,7 +84,7 @@ export function App() {
   const r = useRoom();
   const [invite, setInvite] = useState<string | null>(() => getUrlRoom());
   const [joinFailed, setJoinFailed] = useState(0);
-  const hasState = !!r.state || !!r.sg || !!r.fb || !!r.hp || !!r.or || !!r.pn || !!r.cr;
+  const hasState = !!r.state || !!r.sg || !!r.fb || !!r.hp || !!r.or || !!r.pn || !!r.cr || !!r.se;
 
   // a new match waits for every table: say mine is up, and show whom the others wait for
   const loading = r.room?.loading;
@@ -110,12 +115,17 @@ export function App() {
   const hpRoom = r.game === 'hoppel' && !!r.hp;
   const orRoom = r.game === 'orakel' && !!r.or;
   const crRoom = r.game === 'crocodoc' && !!r.cr;
+  const seRoom = r.game === 'seeschlacht' && !!r.se;
   const screen =
     r.restoring && !inRoom
       ? 'restoring'
       : !inRoom
         ? 'landing'
-        : r.pn ? 'pecunia' : crRoom
+        : r.pn ? 'pecunia' : seRoom
+          ? r.se!.game
+            ? 'seGame'
+            : 'seLobby'
+          : crRoom
           ? r.cr!.game
             ? 'crGame'
             : 'crLobby'
@@ -141,7 +151,7 @@ export function App() {
   // the home page shows its own pictures: a board only sits behind the invite view
   const [landingGame, setLandingGame] = useState<GameId>(loadGame);
   const romanLanding = screen === 'landing' && !!invite && landingGame === 'pecunia';
-  const showBackdrop = !romanLanding && !(screen === 'landing' && !invite) && screen !== 'game' && screen !== 'sgGame' && screen !== 'fbGame' && screen !== 'hpGame' && screen !== 'crGame' && screen !== 'orGame' && screen !== 'orLobby' && screen !== 'pecunia';
+  const showBackdrop = !romanLanding && !(screen === 'landing' && !invite) && screen !== 'game' && screen !== 'sgGame' && screen !== 'fbGame' && screen !== 'hpGame' && screen !== 'crGame' && screen !== 'seGame' && screen !== 'seLobby' && screen !== 'orGame' && screen !== 'orLobby' && screen !== 'pecunia';
   // the 3D board waits until the page is idle; a drawn board shows meanwhile (and on weak devices)
   const idle = useIdleMount();
   // the backdrop shows the game picked on the landing page, or the game of the lobby
@@ -373,6 +383,16 @@ export function App() {
               <CrGame room={r.room} cr={{ ...r.cr, game: r.cr.game }} error={r.error} myId={r.playerId} isHost={r.isHost} hostTab={r.hostTab} onAction={r.crAction} onAgain={r.start} onLeave={leave} />
             </motion.div>
           )}
+          {screen === 'seLobby' && r.room && r.se && (
+            <motion.div key="se-lobby" className="screen" {...roomMotion}>
+              <SeLobby room={r.room} seats={r.se.seats} level={r.se.level} onLevel={r.seLevel} playerId={r.playerId} isHost={r.isHost} hostTab={r.hostTab} onAddBot={r.addBot} onRemove={r.removePlayer} onStart={r.start} onLeave={leave} />
+            </motion.div>
+          )}
+          {screen === 'seGame' && r.room && r.se?.game && (
+            <motion.div key="se-game" className="screen screen--game" {...screenMotion}>
+              <SeGame room={r.room} se={{ ...r.se, game: r.se.game }} error={r.error} myId={r.playerId} isHost={r.isHost} hostTab={r.hostTab} onAction={r.seAction} onAgain={r.start} onLeave={leave} />
+            </motion.div>
+          )}
           {screen === 'pecunia' && r.room && r.pn && (
             // no blur here: the table itself lives inside, and a lasting filter would move its fixed parts
             <motion.div key="pecunia" initial={{ opacity: 0, y: 26, scale: 0.94 }} animate={{ opacity: 1, y: 0, scale: 1, transition: roomMotion.animate.transition }} exit={roomMotion.exit}>
@@ -422,7 +442,7 @@ export function App() {
           offset={{ top: 'calc(env(safe-area-inset-top) + 16px)' }}
           mobileOffset={{ top: 'calc(env(safe-area-inset-top) + 64px)' }}
           duration={TOAST_MS}
-          toastOptions={screen === 'crGame' || screen === 'crLobby' ? { unstyled: true, classNames: CR_TOASTER, duration: TOAST_MS } : { className: screen === 'pecunia' ? `toast ${PN_TOAST}` : 'toast', duration: TOAST_MS }}
+          toastOptions={screen === 'crGame' || screen === 'crLobby' ? { unstyled: true, classNames: CR_TOASTER, duration: TOAST_MS } : screen === 'seGame' || screen === 'seLobby' ? { unstyled: true, classNames: SE_TOASTER, duration: TOAST_MS } : { className: screen === 'pecunia' ? `toast ${PN_TOAST}` : 'toast', duration: TOAST_MS }}
           visibleToasts={3}
         />
       </div>

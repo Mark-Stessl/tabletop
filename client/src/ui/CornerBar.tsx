@@ -16,6 +16,8 @@ export const BAR_THEME = {
   hoppel: '!rounded-[24px] !p-[2px_4px] ![border:4px_solid_transparent] ![background:var(--hp-rings)_padding-box,var(--hp-barkface)_border-box] ![box-shadow:var(--hp-sapwood),0_5px_0_#3f1d0a,0_22px_36px_-18px_rgba(20,10,0,0.75)] [--bar-edge:#9a4f24] [--bar-ink:#4a2611] [--bar-on:#fff6e4]',
   // the cabin's blue with its foam rim (PANEL in crocodoc/crStyle)
   crocodoc: '!rounded-[24px] ![border:2px_solid_#6bdaf6] ![background:linear-gradient(165deg,#116693,#064473_60%,#063559)] ![box-shadow:0_4px_0_#032740,0_10px_24px_rgba(3,20,43,0.5),inset_0_2px_2px_rgba(186,255,255,0.22)] [--bar-edge:#6bdaf6] [--bar-ink:#eafcff] [--bar-on:#144319]',
+  // the bridge's dark glass with a brass rim and radar green
+  seeschlacht: '!rounded-[14px] ![border:2px_solid_#3f9bff] ![background:linear-gradient(165deg,#0b2342,#061427)] ![box-shadow:0_4px_0_#020a16,0_10px_24px_rgba(0,0,0,0.55),inset_0_1px_1px_rgba(70,170,255,0.22)] [--bar-edge:#3f9bff] [--bar-ink:#e3f2ff] [--bar-on:#04162e]',
   // the brass plate with the night sky (BRASS)
   orakel: '!rounded-[18px] ![border:1px_solid_#e9c77b] ![background:radial-gradient(130%_130%_at_50%_0%,#2c2364,#100c29_72%)] ![box-shadow:inset_0_1px_0_rgba(255,255,255,0.14),0_0_0_3px_#0c0a22,0_0_0_4px_rgba(233,199,123,0.6),0_16px_30px_-14px_#000] [--bar-edge:#e9c77b] [--bar-ink:#f6dc98]',
   // the plaster tablet with the red rim (PANEL in pecunia/marble)
