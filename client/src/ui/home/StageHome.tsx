@@ -54,6 +54,7 @@ const SERIF = "[font-family:'Palatino_Linotype','Book_Antiqua',Palatino,Georgia,
 const PLAY_LIP = '[box-shadow:inset_0_1.5px_0_#ffffffb0,0_6px_0_color-mix(in_srgb,var(--home-c)_45%,#000),0_20px_44px_-12px_color-mix(in_srgb,var(--home-c)_75%,#0000)] hover:[box-shadow:inset_0_1.5px_0_#ffffffb0,0_9px_0_color-mix(in_srgb,var(--home-c)_45%,#000),0_28px_56px_-12px_color-mix(in_srgb,var(--home-c)_90%,#0000)] active:[box-shadow:inset_0_1.5px_0_#ffffffb0,0_2px_0_color-mix(in_srgb,var(--home-c)_45%,#000)]';
 
 export function StageHome(p: Props) {
+  const phone = usePhone();
   const [kind, setKind] = useState<Kind>('alle');
   const rootRef = useRef<HTMLDivElement>(null);
   const railRef = useRef<HTMLDivElement>(null);
@@ -123,8 +124,8 @@ export function StageHome(p: Props) {
 
       <div className="relative h-full overflow-y-auto overflow-x-hidden">
         <div className="flex min-h-full flex-col px-[clamp(16px,3.4vw,52px)] pb-[calc(var(--safe-b)+14px)] pt-[calc(var(--safe-t)+20px)]">
-          <header className="flex animate-home-down items-start justify-between gap-[14px] motion-reduce:animate-none max-[760px]:flex-col-reverse max-[760px]:items-stretch">
-            <nav aria-label="Spiele filtern" className={`flex self-start rounded-[18px] p-[5px] max-[760px]:w-full max-[760px]:self-stretch ${GLASS}`}>
+          <header className="flex animate-home-down items-start justify-between gap-[14px] motion-reduce:animate-none max-[760px]:flex-wrap max-[760px]:items-center max-[760px]:gap-[10px]">
+            <nav aria-label="Spiele filtern" className={`flex self-start rounded-[18px] p-[5px] max-[760px]:min-w-0 max-[760px]:flex-1 max-[760px]:self-center ${GLASS}`}>
               {KINDS.map((k) => (
                 <button
                   key={k.id}
@@ -142,8 +143,8 @@ export function StageHome(p: Props) {
                 </button>
               ))}
             </nav>
-            {p.top && <div className="flex flex-col items-center gap-[8px] self-center text-[#ffffffd6]">{p.top}</div>}
-            <Player {...p} />
+            {p.top && <div className="flex flex-col items-center gap-[8px] self-center text-[#ffffffd6] max-[760px]:order-last max-[760px]:w-full">{p.top}</div>}
+            {phone ? <PlayerPhone {...p} /> : <Player {...p} />}
           </header>
 
           <main className="flex flex-1 items-end pb-[22px] pt-[28px]">
@@ -239,6 +240,90 @@ function Arrow({ label, path, onClick }: { label: string; path: string; onClick:
     <button type="button" aria-label={label} onClick={onClick} className={`grid h-[42px] w-[42px] flex-none cursor-pointer place-items-center rounded-[14px] p-0 text-white [border:0] [transition:scale_0.15s,background_0.2s] hover:bg-[#ffffff2e] active:scale-[0.92] max-[760px]:hidden ${GLASS}`}>
       {icon(path, 20)}
     </button>
+  );
+}
+
+const usePhone = () => {
+  const q = '(max-width: 760px)';
+  const [on, setOn] = useState(() => typeof matchMedia === 'function' && matchMedia(q).matches);
+  useEffect(() => {
+    const m = matchMedia(q);
+    const h = () => setOn(m.matches);
+    m.addEventListener('change', h);
+    return () => m.removeEventListener('change', h);
+  }, []);
+  return on;
+};
+
+/** phones: one profile icon; guests get the name field and Google in a little card under it, signed in the profile chip */
+function PlayerPhone(p: Props) {
+  const signedIn = useAccount().status === 'in';
+  const [open, setOpen] = useState(false);
+  const box = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (p.nameError || (p.wantRoom && !p.hasName)) setOpen(true);
+  }, [p.nameError, p.wantRoom, p.hasName]);
+  useEffect(() => {
+    if (!open) return;
+    const away = (e: globalThis.PointerEvent) => !box.current?.contains(e.target as Node) && setOpen(false);
+    addEventListener('pointerdown', away);
+    return () => removeEventListener('pointerdown', away);
+  }, [open]);
+  if (signedIn) return <AccountChip onName={p.onName} />;
+  return (
+    <div ref={box} className="relative flex-none">
+      <button
+        type="button"
+        aria-label="Profil und Name"
+        aria-expanded={open}
+        onClick={() => setOpen((o) => !o)}
+        className={`relative grid size-[48px] cursor-pointer place-items-center rounded-[16px] p-0 text-white [border:0] active:scale-[0.94] [transition:transform_0.12s] ${GLASS}`}
+      >
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden>
+          <circle cx="12" cy="8.5" r="3.8" />
+          <path d="M4.5 20c1-4 4-5.5 7.5-5.5s6.500 1.500 7.500 5.500" />
+        </svg>
+        {!p.hasName && <i className="absolute right-[6px] top-[6px] size-[9px] rounded-full bg-[var(--home-c)]" />}
+      </button>
+      <AnimatePresence>
+        {open && (
+          <motion.div
+            className={`absolute right-0 top-[calc(100%+10px)] z-30 flex w-[min(300px,calc(100vw-32px))] origin-top-right flex-col gap-[8px] rounded-[22px] p-[12px] ${GLASS} !bg-[#14101af5]`}
+            initial={{ opacity: 0, y: -6, scale: 0.96 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: -4, scale: 0.97, transition: { duration: 0.12 } }}
+            transition={{ duration: 0.18, ease: [0.23, 1, 0.32, 1] }}
+          >
+            <label htmlFor="home-name" className="text-[12.5px] font-[700] text-[#ffffffb0]">
+              Dein Name
+            </label>
+            <input
+              id="home-name"
+              ref={p.nameRef}
+              autoFocus={!p.name}
+              className="w-full rounded-[13px] bg-[#ffffff14] px-[13px] py-[10px] font-sans text-[16px] font-[650] text-white outline-none [border:0] placeholder:text-[#ffffff66]"
+              value={p.name}
+              maxLength={p.nameMax}
+              placeholder="z. B. Oma Hilde"
+              autoComplete="nickname"
+              enterKeyHint="go"
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') {
+                  e.preventDefault();
+                  setOpen(false);
+                  if (p.hasName && !p.pending) p.onCreate();
+                }
+              }}
+              onChange={(e) => p.onName(e.target.value)}
+            />
+            {p.nameError && <span className="text-[12.5px] font-[650] text-[#ff9d93]">{p.wantRoom ? 'Erst ein Name, dann geht’s los: tippe ihn ein und drücke Enter.' : 'Bitte gib einen Namen ein.'}</span>}
+            <span className="[&_button]:w-full [&_button]:justify-center [&_button]:py-[10px] [&_button]:text-[14px]">
+              <AccountChip onName={p.onName} />
+            </span>
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </div>
   );
 }
 

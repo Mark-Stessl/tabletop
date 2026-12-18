@@ -1,5 +1,8 @@
 # Patch notes
 
+- `v1.60.8` · 2026-12-18 · Alle: 🟡 **Überarbeitung** · Startseite am Handy: Profil-Symbol oben rechts (Name und Google-Anmeldung dahinter), Filter daneben
+
+
 - `v1.60.7` · 2026-12-18 · Alle: 🟡 **Überarbeitung** · Startseite am Handy: Spielname und Info weg, Raum erstellen und Code nebeneinander
 
 
