@@ -189,9 +189,49 @@ export function commandRoom(scene){
     const bay=group(room,s*15.1,0,-21.7)
     bay.rotation.y=-s*.32
     consoleBay(bay,s,true)
-    const side=group(room,s*20.55,-.62,-4.81)
-    side.rotation.y=-s*1.451;side.scale.setScalar(.91)
+    const side=group(room,s*22.48,-1.37,-6.5)
+    side.rotation.y=-s*pi/2;side.scale.setScalar(.86)
     consoleBay(side,s,false)
+    // Fit service racks between the hull frames on each side of the aisle.
+    for(const z of [4.5,13.5,22.5]){
+      const rack=group(room,s*26.32,-3,z)
+      rack.rotation.y=-s*pi/2
+      slab(rack,hull,0,0,0,7.63,13.94,1.92,.32)
+      slab(rack,steel,0,0,1,7.22,13.36,.24,.22)
+      for(const y of [-5,0,5]){
+        slab(rack,dark,0,y,-1.8,5.6,.47,1.98,.08)
+      }
+      const valves=(z===13.5)===(s>0)
+      slab(rack,dark,0,5.48,1.16,6.51,1.45,.12,.17)
+      stencil(rack,valves?'BALLAST':'NOTFALL',0,5.48,1.24,5.38,.83,'#ffdb98')
+      if(valves){
+        for(const j of [-1,1]){
+          const x=j*1.66
+          slab(rack,dark,x,-.84,1.16,3.19,10.96,.14,.12)
+          pipe(rack,rim,.35,[x,-6.18,1.77],[x,2.1,1.77])
+          for(const y of [-5.39,-2.61,.64])disc(rack,brass,x,y,1.77,.5,.34).rotation.x=0
+          disc(rack,steel,x,2.87,1.65,1.29,.89)
+          decal(rack,dial,x,2.87,2.12,2.2,2.2).rotation.z=j*.83
+          disc(rack,rim,x,-1,2.13,.53,1.26)
+          ring(rack,j<0?0xc85532:brass,x,-1,2.81,1.14,.157)
+          for(let k=0;k<3;k++){
+            const spoke=group(rack,x,-1,2.81)
+            spoke.rotation.z=k*pi/3
+            slab(spoke,steel,0,0,0,2.2,.15,.15)
+          }
+          disc(rack,brass,x,-1,2.9,.27,.25)
+        }
+      }else{
+        slab(rack,0x923f30,0,2.28,1.34,6.19,4.1,.38,.28)
+        for(const w of [2.26,.69])slab(rack,0xffeed9,0,2.28,1.56,w,2.95-w,.06,0)
+        for(const j of [-1,1]){
+          slab(rack,rim,j*1.64,-3.15,1.23,3.09,6.21,.36,.15)
+          for(let k=0;k<5;k++)slab(rack,dark,j*1.64,-.83-k*.28,1.43,2.05,.112,.08)
+          slab(rack,brass,j*.68,-3.48,1.49,.21,1.15,.22)
+          slab(rack,0xe29d49,j*1.64,-5.56,1.43,2.54,.19,.06)
+        }
+      }
+    }
     for(let i=0;i<3;i++){
       const a=.623+i*.057
       const x=s*26.87*Math.sin(a),y=26.87*Math.cos(a)-6
@@ -203,15 +243,24 @@ export function commandRoom(scene){
       pipe(room,i===1?0x994937:steel,.282,[x,-9,-26.44],[x,11,-26.44],[x,13,-26],[x,14,-25],[x,15,-26],[x,15,-29])
       for(let y=-7;y<12;y+=3)disc(room,rim,x,y,-26.44,.357,.22).rotation.x=0
     }
-    for(let z=-20;z<26;z+=10){
-      const lamp=group(room,s*20,13.07,z)
+    for(let z=-22.5;z<26;z+=9){
+      const lamp=group(room,s*19.54,12.25,z)
       lamp.rotation.z=-s*.82
+      for(const dz of [-2.42,2.42]){
+        slab(lamp,steel,0,1.29,dz,.65,2.07,.62,.08)
+        slab(lamp,rim,0,.42,dz,1.4,.29,.97,.06)
+      }
       slab(lamp,dark,0,0,0,1.58,.65,7,.2)
       slab(lamp,tubeLight,0,-.365,0,.81,.183,6.15,.087)
       glow(lamp,0,-.73,0,10,6,0xffad59)
     }
-    for(const z of [-17,1,19]){
+    for(const z of [-13.5,4.5,22.5]){
       const x=s*10.4
+      for(const dz of [-2.46,2.46]){
+        slab(room,steel,x,20.23,z+dz,.84,2.18,.79,.07)
+        slab(room,rim,x,19.36,z+dz,2.38,.28,1.08,.06)
+        slab(room,dark,x,20.94,z+dz,1.56,.54,1.41,.09)
+      }
       slab(room,dark,x,18.994,z,2.74,.601,7,.15)
       slab(room,cyan,x,18.607,z,1.97,.2,6.7,.07)
       glow(room,x,18.26,z,9,7,0x6ddfff,.29)
