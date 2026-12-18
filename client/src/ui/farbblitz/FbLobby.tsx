@@ -1,5 +1,6 @@
 // Farbblitz lobby: room code + invite link, six seats (people or bots), host starts the game.
 
+import { SeatFace, faceStyle } from '../profile/SeatFace';
 import { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { toast } from 'sonner';
@@ -189,8 +190,8 @@ export function FbLobby({ room, seats, mode, onMode, playerId, isHost, hostTab, 
                       exit={{ rotateY: 90, opacity: 0, transition: { duration: 0.15 } }}
                       transition={{ type: 'spring', duration: 0.45, bounce: 0.25 }}
                     >
-                      <span className="grid [place-items:center] w-[36px] h-[36px] [flex:none] rounded-[50%] [background:radial-gradient(circle_at_35%_30%,_color-mix(in_srgb,_var(--pc)_50%,_#fff),_var(--pc)_65%)] [color:#fff] font-[900] text-[16px] [text-shadow:0_1px_2px_rgba(0,_0,_0,_0.4)] [box-shadow:0_3px_8px_-3px_var(--pc)]" aria-hidden>
-                        {s.isBot ? <BotIcon size={16} /> : s.name.slice(0, 1).toUpperCase()}
+                      <span className="grid [place-items:center] w-[36px] h-[36px] [flex:none] rounded-[50%] [background:radial-gradient(circle_at_35%_30%,_color-mix(in_srgb,_var(--pc)_50%,_#fff),_var(--pc)_65%)] [color:#fff] font-[900] text-[16px] [text-shadow:0_1px_2px_rgba(0,_0,_0,_0.4)] [box-shadow:0_3px_8px_-3px_var(--pc)]" style={faceStyle(room.looks?.[s.id])} aria-hidden>
+                        <SeatFace look={room.looks?.[s.id]}>{s.isBot ? <BotIcon size={16} /> : s.name.slice(0, 1).toUpperCase()}</SeatFace>
                       </span>
                       <div className="[flex:1] min-w-[0] grid gap-[3px]">
                         <div className={`font-[800] text-[15px] min-w-[0] ${isHost && s.id !== playerId ? "pr-[22px]" : ""}`}>
@@ -206,7 +207,7 @@ export function FbLobby({ room, seats, mode, onMode, playerId, isHost, hostTab, 
                           {s.isBot && <span className="fbl__tag">Bot</span>}
                         </div>
                       </div>
-                      {!s.isBot && <span className="conn-dot !right-auto !top-[7px] !left-[35px]" data-on={s.connected || undefined} title={s.connected ? 'Online' : 'Getrennt'} />}
+                      {!s.isBot && <span className={isHost && s.id !== playerId ? 'conn-dot !right-[34px] !left-auto !top-[10px]' : 'conn-dot !right-[10px] !left-auto !top-[10px]'} data-on={s.connected || undefined} title={s.connected ? 'Online' : 'Getrennt'} />}
                       {isHost && s.id !== playerId && (
                         <button className="absolute top-[6px] right-[6px] z-[2] grid [place-items:center] size-[22px] p-[0] rounded-[50%] [border:2px_solid_#1b1d2e] [background:linear-gradient(180deg,_var(--b-1),_var(--b-2))] [color:var(--b-ink)] cursor-pointer [box-shadow:0_2px_0_var(--b-lip),_0_6px_10px_-4px_rgba(0,_0,_0,_0.6)] [transition:transform_0.15s_var(--ease-out),_background_0.15s,_color_0.15s] hover:[background:#1b1d2e] hover:[color:#fff8ec] active:[transform:scale(0.9)] [&>svg]:size-[10px]" onClick={() => onRemove(s.id)} aria-label={`${s.name} entfernen`} title="Entfernen">
                           <XIcon />

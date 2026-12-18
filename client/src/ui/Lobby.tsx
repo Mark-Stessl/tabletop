@@ -1,5 +1,6 @@
 // Lobby: big room code + copy link, four colour seats, host controls, start.
 
+import { SeatFace, faceStyle, type Look } from './profile/SeatFace';
 import { useEffect, useRef, useState, type Ref } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { toast } from 'sonner';
@@ -165,6 +166,7 @@ export function Lobby({ room, state, playerId, isHost, hostTab, onAddBot, onBoar
                     <Seat
                       key={player.id}
                       player={player}
+                      look={room.looks?.[player.id]}
                       isMe={player.id === playerId}
                       isHost={player.id === room.hostId}
                       canRemove={isHost && player.id !== playerId}
@@ -248,6 +250,7 @@ function Pawn({ ghost = false }: { ghost?: boolean }) {
 function Seat({
   ref,
   player,
+  look,
   isMe,
   isHost,
   canRemove,
@@ -255,6 +258,7 @@ function Seat({
 }: {
   ref?: Ref<HTMLDivElement>;
   player: Player;
+  look: Look;
   isMe: boolean;
   isHost: boolean;
   canRemove: boolean;
@@ -270,9 +274,11 @@ function Seat({
       exit={{ opacity: 0, scale: 0.94, transition: { duration: 0.15 } }}
       transition={{ type: 'spring', duration: 0.45, bounce: 0.35 }}
     >
-      <span className="grid [place-items:center] w-[54px] h-[54px] [flex:none] rounded-[50%] [background:radial-gradient(circle,_#fffaf0_55%,_color-mix(in_srgb,_var(--pc)_40%,_#fffaf0)_56%)] [box-shadow:inset_0_2px_4px_rgba(60,_30,_10,_0.2)]">
-        <motion.span initial={{ y: -18, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={{ delay: 0.12, type: 'spring', duration: 0.5, bounce: 0.5 }}>
-          <Pawn />
+      <span className="grid [place-items:center] w-[54px] h-[54px] [flex:none] rounded-[50%] [background:radial-gradient(circle,_#fffaf0_55%,_color-mix(in_srgb,_var(--pc)_40%,_#fffaf0)_56%)] [box-shadow:inset_0_2px_4px_rgba(60,_30,_10,_0.2)]" style={faceStyle(look)}>
+        <motion.span initial={{ y: -18, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={{ delay: 0.12, type: 'spring', duration: 0.5, bounce: 0.5 }} className="grid size-full place-items-center">
+          <SeatFace look={look}>
+            <Pawn />
+          </SeatFace>
         </motion.span>
       </span>
       <div className="[flex:1] min-w-[0] grid gap-[4px] text-left">

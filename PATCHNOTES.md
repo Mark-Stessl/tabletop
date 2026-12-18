@@ -9,8 +9,9 @@
 <p><img src="docs/pages/patch-fresh.svg" width="100%" alt="Frisch serviert"></p>
 
 <details open>
-<summary><b>Freitag, 18. Dezember</b> · 4 Änderungen</summary>
+<summary><b>Freitag, 18. Dezember</b> · 5 Änderungen</summary>
 
+- 🟢 **Alle** · Dein Profilbild erscheint in jeder Lobby (Bots und Gäste behalten das Standardbild), neue Profilbilder für Seeschlacht, Statuspunkt in der Farbblitz-Lobby sitzt nicht mehr über dem Bild <sub>v1.61.5</sub>
 - 🟢 **Alle** · Crocodoc: Tier beim Nochmal spielen wählbar, Lobby-Hintergrund zeigt das gewählte Tier; Farbblitz: Umschauen per Ziehen entfernt <sub>v1.61.4</sub>
 - 🔴 **Alle** · Pin-Ablagen mit genug Pins für eine ganze Runde, Ausblenden der Endbildschirme ohne Hänger, Crocodoc-Wellen vorn, Einladung und Hinweise im Look der Startseite <sub>v1.61.3</sub>
 - 🔴 **Seeschlacht** · Pins kommen bei jedem Schuss aus den Ablagen (auch am Radar), Kamerawechsel weicher, einheitliches UI, Arm des Kapitäns <sub>v1.61.2</sub>

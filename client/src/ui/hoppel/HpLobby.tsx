@@ -1,5 +1,6 @@
 // Hoppelstumpf lobby: room code + invite link, four seats (people or bots), host starts the game.
 
+import { SeatFace, faceStyle } from '../profile/SeatFace';
 import { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { toast } from 'sonner';
@@ -157,8 +158,8 @@ export function HpLobby({ room, seats, map, onMap, playerId, isHost, hostTab, on
                       exit={{ y: -8, opacity: 0, transition: { duration: 0.15 } }}
                       transition={{ type: 'spring', duration: 0.45, bounce: 0.35 }}
                     >
-                      <span className="grid [place-items:center] w-[36px] h-[36px] [flex:none] rounded-[50%] [background:var(--pc)] [color:#fff]" aria-hidden>
-                        {s.isBot ? <BotIcon size={16} /> : <RabbitIcon size={20} />}
+                      <span className="grid [place-items:center] w-[36px] h-[36px] [flex:none] rounded-[50%] [background:var(--pc)] [color:#fff]" style={faceStyle(room.looks?.[s.id])} aria-hidden>
+                        <SeatFace look={room.looks?.[s.id]}>{s.isBot ? <BotIcon size={16} /> : <RabbitIcon size={20} />}</SeatFace>
                       </span>
                       <div className="grid min-w-[0] [flex:1]">
                         <span className="truncate font-[800]">{s.name}</span>

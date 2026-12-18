@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { useAccount } from './net/account';
 import { AnimatePresence, MotionConfig, motion } from 'motion/react';
 import { Toaster, toast } from 'sonner';
 import { useRoom } from './net/useRoom';
@@ -84,6 +85,16 @@ export function App() {
   const r = useRoom();
   const [invite, setInvite] = useState<string | null>(() => getUrlRoom());
   const [joinFailed, setJoinFailed] = useState(0);
+  // my profile picture goes to the room, so the lobbies show it (bots and guests keep the default)
+  const account = useAccount();
+  const lookAvatar = account.status === 'in' ? account.avatar : -1;
+  const lookColor = account.status === 'in' ? account.color : -1;
+  const sendLook = useRef(r.look);
+  sendLook.current = r.look;
+  const lookRoom = r.room?.code;
+  useEffect(() => {
+    if (lookAvatar >= 0 && lookRoom && r.connection === 'open') sendLook.current(lookAvatar, lookColor);
+  }, [lookAvatar, lookColor, lookRoom, r.playerId, r.connection]);
   const hasState = !!r.state || !!r.sg || !!r.fb || !!r.hp || !!r.or || !!r.pn || !!r.cr || !!r.se;
 
   // a new match waits for every table: say mine is up, and show whom the others wait for

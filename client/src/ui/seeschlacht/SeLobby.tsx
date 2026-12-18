@@ -1,5 +1,6 @@
 // Seeschlacht lobby: room code + invite link, two seats (a person or a bot), the bot's strength, the host starts.
 
+import { SeatFace, faceStyle } from '../profile/SeatFace';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { seToast } from './seToast';
@@ -128,8 +129,8 @@ export function SeLobby({ room, seats, level, onLevel, playerId, isHost, hostTab
                       exit={{ y: -8, opacity: 0, transition: { duration: 0.15 } }}
                       transition={{ type: 'spring', duration: 0.45, bounce: 0.35 }}
                     >
-                      <span className="grid place-items-center size-[42px] flex-none rounded-[12px] [background:var(--pc)] [color:#031326] [box-shadow:inset_0_-3px_0_rgba(0,0,0,0.25)]" aria-hidden>
-                        {s.isBot ? <BotIcon size={18} /> : <ShipIcon size={26} />}
+                      <span className="grid place-items-center size-[42px] flex-none rounded-[12px] [background:var(--pc)] [color:#031326] [box-shadow:inset_0_-3px_0_rgba(0,0,0,0.25)]" style={faceStyle(room.looks?.[s.id])} aria-hidden>
+                        <SeatFace look={room.looks?.[s.id]}>{s.isBot ? <BotIcon size={18} /> : <ShipIcon size={26} />}</SeatFace>
                       </span>
                       <div className="grid min-w-0 flex-1">
                         <span className="truncate font-[800]">{s.name}</span>

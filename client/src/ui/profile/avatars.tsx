@@ -122,6 +122,17 @@ const SETS: { id: string; name: string; short: string; list: Entry[] }[] = [
       ['Caesar', '<circle cx="32" cy="34" r="20" fill="#e3b08a"/><g fill="#d9b23a"><ellipse cx="13" cy="28" rx="4" ry="8" transform="rotate(20 13 28)"/><ellipse cx="18" cy="18" rx="4" ry="8" transform="rotate(48 18 18)"/><ellipse cx="28" cy="13" rx="4" ry="8" transform="rotate(78 28 13)"/><ellipse cx="51" cy="28" rx="4" ry="8" transform="rotate(-20 51 28)"/><ellipse cx="46" cy="18" rx="4" ry="8" transform="rotate(-48 46 18)"/><ellipse cx="36" cy="13" rx="4" ry="8" transform="rotate(-78 36 13)"/></g><circle cx="25" cy="34" r="2.8" fill="#2a2216"/><circle cx="39" cy="34" r="2.8" fill="#2a2216"/><path d="M26 43 Q32 47.8 38 43" fill="none" stroke="#2a2216" stroke-width="2.6" stroke-linecap="round"/>'],
     ],
   },
+  {
+    id: 'seeschlacht',
+    name: 'Seeschlacht',
+    short: 'Seeschlacht',
+    list: [
+      ['Kapitän', '<circle cx="32" cy="32" r="28" fill="#0f3a6e"/><circle cx="32" cy="36" r="15" fill="#f2c9a0"/><path d="M10 62 Q13 48 32 48 Q51 48 54 62Z" fill="#14395c"/><path d="M15 29 Q16 12 32 12 Q48 12 49 29 Q32 24 15 29Z" fill="#f4f7f6"/><rect x="14" y="27" width="36" height="5" rx="2" fill="#14395c"/><circle cx="32" cy="21" r="3" fill="#3f9bff"/><circle cx="26" cy="38" r="2.2" fill="#2a2216"/><circle cx="38" cy="38" r="2.2" fill="#2a2216"/><path d="M26 44 Q32 48 38 44" fill="none" stroke="#2a2216" stroke-width="2" stroke-linecap="round"/>'],
+      ['Anker', '<circle cx="32" cy="32" r="28" fill="#123f78"/><circle cx="32" cy="14" r="5" fill="none" stroke="#bfe3ff" stroke-width="3.4"/><path d="M32 19 V50 M23 26 H41" stroke="#bfe3ff" stroke-width="3.6" stroke-linecap="round"/><path d="M12 38 Q14 54 32 54 Q50 54 52 38" fill="none" stroke="#bfe3ff" stroke-width="3.6" stroke-linecap="round"/><path d="M12 38 l-4 4 M12 38 l6 2 M52 38 l4 4 M52 38 l-6 2" stroke="#bfe3ff" stroke-width="3.4" stroke-linecap="round"/>'],
+      ['Kanonenboot', '<circle cx="32" cy="32" r="28" fill="#0f3a6e"/><path d="M8 36 H56 L50 48 H14Z" fill="#8fa6bd"/><path d="M8 36 H56 L55 39 H9Z" fill="#d6483a"/><rect x="24" y="25" width="20" height="11" rx="2" fill="#e8f0f7"/><rect x="28" y="15" width="6" height="10" fill="#8fa6bd"/><rect x="31" y="6" width="2" height="10" fill="#4a5f78"/><path d="M33 6 h10 l-3 3 l3 3 h-10Z" fill="#8fd3ff"/><rect x="26" y="28" width="4" height="4" fill="#3f9bff"/><rect x="34" y="28" width="4" height="4" fill="#3f9bff"/><path d="M4 52 Q14 46 24 52 T44 52 T60 52 V60 H4Z" fill="#1f5fa8"/>'],
+      ['Leuchtturm', '<circle cx="32" cy="32" r="28" fill="#0b2c5c"/><path d="M24 54 L28 22 H36 L40 54Z" fill="#f4f7f6"/><path d="M26 44 H38 L39 36 H27Z M28 30 H36 L36.800 24 H28.800Z" fill="#d6483a"/><rect x="26" y="14" width="12" height="8" rx="1.500" fill="#ffd45a"/><path d="M26 14 L32 8 L38 14Z" fill="#14395c"/><path d="M22 18 L2 12 M42 18 L62 12 M22 20 L4 22 M42 20 L60 22" stroke="#ffe9a0" stroke-width="2" stroke-linecap="round" opacity=".7"/><path d="M4 56 Q14 50 24 56 T44 56 T60 56 V62 H4Z" fill="#1f5fa8"/>'],
+    ],
+  },
 ];
 
 /** what the n-th figure of a game costs once the shop is there; the animals are free */
