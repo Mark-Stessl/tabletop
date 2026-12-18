@@ -1,3 +1,4 @@
+import {cue,enableSound,silence} from './audio.js'
 import {commandRoom} from './room.js'
 import './tailwind.css'
 import * as T from 'three'
@@ -150,17 +151,8 @@ function view(m){
   layout()
 }
 window.addEventListener('resize',resize);resize()
-let own,foe,mine,theirs,phase,selection,cell,message,reply,sound=false,audio,drag,confirmReset
+let own,foe,mine,theirs,phase,selection,cell,message,reply,sound=false,drag,confirmReset
 const pins=[],effects=[]
-function tone(hz){
-  if(!sound)return
-  audio??=new AudioContext()
-  audio.resume()
-  const t=audio.currentTime,o=audio.createOscillator(),v=audio.createGain()
-  o.frequency.setValueAtTime(hz,t);o.frequency.exponentialRampToValueAtTime(hz*.65,t+.19)
-  v.gain.setValueAtTime(.047,t);v.gain.exponentialRampToValueAtTime(.001,t+.24)
-  o.connect(v).connect(audio.destination);o.start();o.stop(t+.25)
-}
 function arrange(){
   own.forEach(([x,y,v],i)=>{
     const l=(lengths[i]-1)/2
@@ -209,6 +201,7 @@ function hud(){
   render()
 }
 function reset(){
+  silence()
   clearTimeout(reply)
   for(const p of pins){p.removeFromParent();p.traverse(o=>o.geometry?.dispose())}
   effects.length=0;pins.length=0
@@ -217,8 +210,8 @@ function reset(){
   view(innerWidth<680?1:0);arrange();hud()
 }
 function place(i,pos){
-  if(!fits(own,i,pos)){message='Hier passt das Schiff nicht hin';tone(170);hud();return}
-  own[i]=pos;selection=i;message='';tone(540);arrange();hud()
+  if(!fits(own,i,pos)){message='Hier passt das Schiff nicht hin';hud();return}
+  own[i]=pos;selection=i;message='';arrange();hud()
 }
 function rotate(){
   if(phase!=='setup'||selection<0)return
@@ -237,12 +230,12 @@ function shot(n,cpu){
   message=(cpu?'CPU · ':'')+label(n)+' · '+(sunk?names[idx]+' versenkt':hit?'Treffer':'Wasser')
   if(!cpu)lastShot=message
   if(!reduced.matches)effects.push({peg,start:performance.now()})
-  tone(hit?242:840)
-  if(left(boats,shots)===0){phase='end';message=cpu?'Die CPU gewinnt':'Du hast gewonnen!';view(0)}
-  else if(cpu){phase='aim';if(mode===1)view(2)}
+  cue(sunk?'sink':hit?'hit':'miss')
+  if(left(boats,shots)===0){phase='end';if(!cpu)cue('win',3.85);message=cpu?'Die CPU gewinnt':'Du hast gewonnen!';view(0)}
+  else if(cpu){phase='aim';cue('turn',sunk?.74:.38);if(mode===1)view(2)}
   else{
     phase='bot'
-    reply=setTimeout(()=>shot(target(own,theirs),true),hit?1550:1040)
+    reply=setTimeout(()=>shot(target(own,theirs),true),sunk?3400:hit?1550:1040)
   }
   hud()
 }
@@ -340,14 +333,14 @@ function finishDrag(){
 canvas.onpointercancel=()=>{drag=null}
 canvas.onpointerleave=()=>{if(!drag)cursor(-1)}
 $('rotate').onclick=rotate
-$('random').onclick=()=>{own=shuffle();selection=-1;message='';arrange();hud();tone(490)}
+$('random').onclick=()=>{own=shuffle();selection=-1;message='';arrange();hud()}
 $('room').onclick=()=>{view(mode===3?0:3);hud()}
 $('view').onclick=()=>{view(mode===0?(phase==='setup'?1:2):mode===(phase==='setup'?1:2)?(phase==='setup'?2:1):0);hud()}
 $('sound').onclick=()=>{
   sound=!sound
   $('sound').innerHTML=icon(sound?'sound':'muted')
   $('sound').title=sound?'Ton ausschalten':'Ton einschalten'
-  $('sound').setAttribute('aria-label',$('sound').title);tone(720)
+  $('sound').setAttribute('aria-label',$('sound').title);enableSound(sound)
 }
 function modal(restart){
   confirmReset=restart
@@ -365,7 +358,7 @@ $('help').onclick=()=>modal(false)
 $('action').onclick=()=>{
   if(phase==='end'){reset();return}
   if(phase!=='setup'){modal(true);return}
-  phase='aim';message='';selection=cell=-1;view(innerWidth<680||mode?2:0);tone(734);hud()
+  phase='aim';message='';selection=cell=-1;view(innerWidth<680||mode?2:0);cue('turn');hud()
 }
 window.addEventListener('keydown',e=>{
   if($('book').open||e.altKey||e.ctrlKey||e.metaKey)return
