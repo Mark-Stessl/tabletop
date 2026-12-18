@@ -73,14 +73,18 @@ function pegs(parent,side,tray){
   slab(g,0x143f6e,0,0,.317,2.698,7.368,.07,.159)
   for(let j=-1;j<=1;j++)slab(g,mint,0,j*3.63,.466,2.89,.145,.372,.042)
   for(let j of [-1,1])slab(g,mint,j*1.398,0,.466,.145,7.273,.378,.037)
-  for(let j=0;j<60;j++){
-    const slot=j%30
-    const peg=group(g,(slot%5-2)*.49+.081*Math.sin(j*23),Math.floor(slot/5)*.51+.376+(j<30?0:-3.52),.565+.047*Math.sin(j))
+  // per tray: 9 red pegs (two trays = 18, a fleet has 17 hit cells) and 60 white ones (two trays = 120, a whole
+  // game has at most 83 misses), so a board never runs out
+  for(let j=0;j<69;j++){
+    const red=j<9,k=red?j:j-9
+    const x=(k%5-2)*.49+.081*Math.sin(j*23)
+    const y=red?3.05+Math.floor(k/5)*.5:-3.45+Math.floor(k/5)*.5
+    const peg=group(g,x,y,.565+.047*Math.sin(j))
     peg.rotation.set(1.13,.37,j*5.21,'ZXY')
-    const m=j<30?0xff622b:white
+    const m=red?0xff622b:white
     sphere(peg,m,0,0,.119,.162);disc(peg,m,0,0,-.077,.077,.338,10)
     peg.traverse(o=>{if(o.isMesh)o.userData.keep=true})
-    tray.push({peg,hit:j<30,scale:peg.scale.x})
+    tray.push({peg,hit:red,scale:peg.scale.x})
   }
 }
 export function board(scene){

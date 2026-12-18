@@ -1,5 +1,7 @@
 # Patch notes
 
+- `v1.61.3` · 2026-12-18 · Alle: 🔴 **Fix** · Pin-Ablagen mit genug Pins für eine ganze Runde, Ausblenden der Endbildschirme ohne Hänger, Crocodoc-Wellen vorn, Einladung und Hinweise im Look der Startseite
+
 - `v1.61.2` · 2026-12-18 · Seeschlacht: 🔴 **Fix** · Pins kommen bei jedem Schuss aus den Ablagen (auch am Radar), Kamerawechsel weicher, einheitliches UI, Arm des Kapitäns
 
 - `v1.61.1` · 2026-12-18 · Seeschlacht: 🟢 **Neu** · R dreht das gewählte Schiff, Bot-Stärke und Ansicht werden gemerkt, Regeln übersichtlicher

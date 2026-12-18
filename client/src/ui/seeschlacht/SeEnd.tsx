@@ -23,7 +23,7 @@ interface Props {
 
 export function SeEnd({ iWon, me, winner, loser, shots, shipsLeft, isHost, onAgain, onLeave }: Props) {
   return (
-    <motion.div className="absolute inset-0 z-[60] grid place-items-center p-[16px] [background:rgba(1,10,12,0.62)]" initial={{ opacity: 0 }} animate={{ opacity: 1, transition: { delay: 0.5, duration: 0.6 } }} exit={{ opacity: 0 }}>
+    <motion.div className="absolute inset-0 z-[60] grid place-items-center p-[16px] [background:rgba(1,10,12,0.62)]" initial={{ opacity: 0 }} animate={{ opacity: 1, transition: { delay: 0.5, duration: 0.6 } }} exit={{ opacity: 0, transition: { duration: 0.25, delay: 0 } }}>
       {(iWon || !me) && <Fireworks />}
       <motion.div
         className={`relative w-[min(440px,100%)] max-h-[calc(100dvh_-_32px)] overflow-x-hidden overflow-y-auto p-[22px_24px_20px] rounded-[22px] text-center ${PANEL} ${iWon ? '[box-shadow:0_14px_30px_-12px_rgba(0,0,0,0.8),inset_0_0_26px_rgba(70,150,255,0.25),0_0_42px_rgba(70,150,255,0.35)]' : ''}`}

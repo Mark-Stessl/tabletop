@@ -1,13 +1,14 @@
 // Landing: the home page (./home/StageHome) and, for a ?room= link, the invite view.
 
-import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type CSSProperties, type FormEvent } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import type { GameId } from '@tabletop/shared';
 import type { ConnectionStatus } from '../net/transport';
 import { loadName, saveName, setUrlRoom } from '../net/session';
 import { saveProfileName, useAccount } from '../net/account';
 import { AccountChip, ProfileName } from './AccountChip';
-import { StageHome } from './home/StageHome';
+import { GLASS, PLAY_LIP, SERIF, StageHome } from './home/StageHome';
+import { HOME_GAMES } from './home/games';
 import { EASE_OUT, Spinner, XIcon } from './common';
 
 /** the game added last: its card says "Neu" */
@@ -125,8 +126,7 @@ export function Landing({
   const nameField = (
     <div className="flex flex-col gap-[6px]">
       <div className="flex items-center justify-between gap-[8px]">
-        <label htmlFor="landing-name" className="field__label text-[13px] font-[600] text-muted">Dein Name</label>
-        <AccountChip onName={setName} />
+        <label htmlFor="landing-name" className="text-[13px] font-[700] text-[#ffffffb0]">Dein Name</label>
       </div>
       {signedIn ? (
         <ProfileName id="landing-name" className="input" />
@@ -226,48 +226,61 @@ export function Landing({
     );
   }
 
+  const back = HOME_GAMES[0]!;
   return (
-    <div className="min-h-[100dvh] flex flex-col p-[calc(var(--safe-t)_+_20px)_calc(var(--safe-r)_+_24px)_calc(var(--safe-b)_+_32px)_calc(var(--safe-l)_+_24px)] max-[640px]:pl-[calc(var(--safe-l)_+_16px)] max-[640px]:pr-[calc(var(--safe-r)_+_16px)]">
-      <header className="landing__header flex items-center justify-between max-w-[1040px] w-full m-[0_auto]">
-        <div className="brand inline-flex items-center gap-[10px]">
-          <img className="block w-[30px] h-[30px] rounded-[8px] [box-shadow:0_4px_14px_-6px_rgba(0,_0,_0,_0.7)]" src={`${import.meta.env.BASE_URL}favicon.svg`} alt="" width="30" height="30" aria-hidden />
-          <span className="[font-family:var(--font-display)] text-[22px] font-[600] [letter-spacing:0.01em]">Tabletop</span>
-        </div>
-        {/* only shown when something is wrong: a green "ready" dot is noise */}
-        {connection !== 'open' && <ConnectionHint connection={connection} />}
-      </header>
-
-      <main className="[flex:1] grid [place-items:center] [align-content:center] [row-gap:20px] w-full max-w-[1040px] m-[0_auto] pt-[28px] max-[860px]:[place-items:start_center] max-[860px]:pt-[20px]">
-        <AnimatePresence initial={false}>{banner}</AnimatePresence>
-        <motion.form
-          className="panel invite"
-          onSubmit={submitInvite}
-          initial={{ opacity: 0, y: 8 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.22, ease: EASE_OUT }}
-        >
-          <p className="eyebrow">Einladung</p>
-          <h1 className="[font-family:var(--font-display)] text-[30px] [line-height:1.1] font-[600] [text-wrap:balance]">Du bist zu einer Runde eingeladen</h1>
-          <p className="muted">
-            Raum <span className="mono-code">{inviteCode}</span> · das Spiel wählt der Host
-          </p>
-          {nameField}
-          <button className="btn btn--primary btn--lg" type="submit" disabled={pending}>
-            {pending ? <Spinner /> : null}
-            {pending ? 'Trete bei…' : connecting ? 'Verbinde… dann beitreten' : 'Beitreten'}
-          </button>
-          <button
-            type="button"
-            className="btn btn--ghost"
-            onClick={() => {
-              setUrlRoom(null);
-              onDismissInvite();
-            }}
+    <div className="home relative min-h-[100dvh] overflow-hidden bg-[#0c0a10] text-white" style={{ '--home-c': '#f2a65a' } as CSSProperties}>
+      <img src={back.img} alt="" aria-hidden className="pointer-events-none absolute inset-0 h-full w-full scale-[1.08] object-cover opacity-35 blur-[10px]" />
+      <div aria-hidden className="pointer-events-none absolute inset-0 [background:linear-gradient(0deg,#0c0a10f5_0%,#0c0a10a0_40%,#0c0a10d8_100%)]" />
+      <div aria-hidden className="pointer-events-none absolute bottom-[-35vh] left-[-20vw] h-[70vh] w-[70vw] [background:radial-gradient(closest-side,color-mix(in_srgb,var(--home-c)_30%,#0000),#0000)]" />
+      <div className="relative flex min-h-[100dvh] flex-col p-[calc(var(--safe-t)_+_20px)_calc(var(--safe-r)_+_clamp(16px,3.4vw,52px))_calc(var(--safe-b)_+_28px)_calc(var(--safe-l)_+_clamp(16px,3.4vw,52px))]">
+        <header className="flex items-center justify-between gap-[12px]">
+          <div className="inline-flex items-center gap-[10px]">
+            <img className="block h-[32px] w-[32px] rounded-[9px] [box-shadow:0_4px_14px_-6px_#000b]" src={`${import.meta.env.BASE_URL}favicon.svg`} alt="" width="32" height="32" aria-hidden />
+            <span className={`text-[23px] font-[700] ${SERIF}`}>Tabletop</span>
+          </div>
+          <div className="flex items-center gap-[12px]">
+            {connection !== 'open' && <ConnectionHint connection={connection} />}
+            <AccountChip onName={setName} />
+          </div>
+        </header>
+        <main className="grid flex-1 place-items-center content-center gap-[20px] pt-[20px]">
+          <div className="flex flex-col items-center gap-[8px]">
+            <AnimatePresence initial={false}>{banner}</AnimatePresence>
+          </div>
+          <motion.form
+            className={`flex w-[min(460px,100%)] flex-col gap-[18px] rounded-[28px] p-[30px_28px_26px] max-[640px]:p-[24px_20px_20px] ${GLASS}`}
+            onSubmit={submitInvite}
+            initial={{ opacity: 0, y: 14 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.5, ease: EASE_OUT }}
           >
-            Stattdessen eigenen Raum erstellen
-          </button>
-        </motion.form>
-      </main>
+            <p className="m-0 text-[12px] font-[800] uppercase tracking-[0.18em] text-[var(--home-c)]">Einladung</p>
+            <h1 className={`m-0 text-[clamp(30px,5vw,40px)] font-[700] leading-[1.05] text-balance [text-shadow:0_6px_30px_#0009] ${SERIF}`}>Du bist zu einer Runde eingeladen</h1>
+            <p className="m-0 text-[16px] text-[#ffffffc4]">
+              Raum <span className="rounded-[8px] bg-[#ffffff1a] px-[8px] py-[2px] font-mono font-[800] tracking-[0.12em] text-white">{inviteCode}</span> · das Spiel wählt der Host
+            </p>
+            {nameField}
+            <button
+              className={`group relative isolate flex h-[64px] w-full cursor-pointer items-center justify-center gap-[10px] rounded-[20px] text-[19px] font-[800] text-[#171019] [border:0] [background:linear-gradient(180deg,color-mix(in_srgb,var(--home-c)_55%,#fff),var(--home-c)_55%,color-mix(in_srgb,var(--home-c)_82%,#000))] [transition:translate_0.16s_cubic-bezier(0.2,1,0.3,1),box-shadow_0.16s] hover:[translate:0_-3px] active:[translate:0_4px] disabled:opacity-70 ${PLAY_LIP}`}
+              type="submit"
+              disabled={pending}
+            >
+              {pending ? <Spinner /> : null}
+              {pending ? 'Trete bei…' : connecting ? 'Verbinde… dann beitreten' : 'Beitreten'}
+            </button>
+            <button
+              type="button"
+              className="cursor-pointer self-center rounded-[12px] bg-transparent px-[12px] py-[8px] font-sans text-[15px] font-[650] text-[#ffffffb0] [border:0] [transition:color_0.2s,scale_0.12s] hover:text-white active:scale-[0.96]"
+              onClick={() => {
+                setUrlRoom(null);
+                onDismissInvite();
+              }}
+            >
+              Stattdessen eigenen Raum erstellen
+            </button>
+          </motion.form>
+        </main>
+      </div>
     </div>
   );
 }
