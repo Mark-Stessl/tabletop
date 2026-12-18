@@ -557,6 +557,8 @@ export function useRoom() {
       // ---- Crocodoc ----
       crAction: (action: crocodoc.Action) => send({ t: 'crAction', action }),
       crAnimal: (animal: CrAnimal) => send({ t: 'crAnimal', animal }),
+      /** my profile picture for the lobbies (signed-in players only) */
+      look: (avatar: number, color: number) => send({ t: 'look', avatar, color }),
       // ---- Seeschlacht ----
       seAction: (action: seeschlacht.Action) => send({ t: 'seAction', action }),
       seLevel: (level: seeschlacht.BotLevel) => send({ t: 'seLevel', level }),

@@ -1,5 +1,6 @@
 // Crocodoc lobby: room code + invite link, six seats (people or bots), host starts the game.
 
+import { SeatFace, faceStyle } from '../profile/SeatFace';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { crToast } from './crToast';
@@ -119,8 +120,8 @@ export function CrLobby({ room, seats, animal, onAnimal, playerId, isHost, hostT
                       exit={{ y: -8, opacity: 0, transition: { duration: 0.15 } }}
                       transition={{ type: 'spring', duration: 0.45, bounce: 0.35 }}
                     >
-                      <span className="grid place-items-center size-[42px] flex-none rounded-full [background:var(--pc)] [color:#fff] [box-shadow:inset_-4px_-5px_8px_rgba(0,0,0,0.2),inset_4px_4px_6px_rgba(255,255,255,0.4)]" aria-hidden>
-                        {s.isBot ? <BotIcon size={17} /> : <CrocIcon size={26} />}
+                      <span className="grid place-items-center size-[42px] flex-none rounded-full [background:var(--pc)] [color:#fff] [box-shadow:inset_-4px_-5px_8px_rgba(0,0,0,0.2),inset_4px_4px_6px_rgba(255,255,255,0.4)]" style={faceStyle(room.looks?.[s.id])} aria-hidden>
+                        <SeatFace look={room.looks?.[s.id]}>{s.isBot ? <BotIcon size={17} /> : <CrocIcon size={26} />}</SeatFace>
                       </span>
                       <div className="grid min-w-0 flex-1">
                         <span className="truncate font-[800]">{s.name}</span>
@@ -134,7 +135,7 @@ export function CrLobby({ room, seats, animal, onAnimal, playerId, isHost, hostT
                           {s.isBot && <Tag>Bot</Tag>}
                         </span>
                       </div>
-                      {!s.isBot && <span className={isHost && s.id !== playerId ? 'conn-dot !absolute !top-[10px] !right-[46px]' : 'conn-dot !absolute !top-[10px] !right-[18px]'} data-on={s.connected || undefined} title={s.connected ? 'Online' : 'Getrennt'} />}
+                      {!s.isBot && <span className={isHost && s.id !== playerId ? 'conn-dot !absolute !top-[8px] !right-[8px]' : 'conn-dot !absolute !top-[8px] !right-[8px]'} data-on={s.connected || undefined} title={s.connected ? 'Online' : 'Getrennt'} />}
                       {isHost && s.id !== playerId && (
                         <button className="absolute top-1/2 -mt-[14px] right-[12px] grid place-items-center size-[28px] [&>svg]:size-[11px] p-0 rounded-full cursor-pointer [border:1.5px_solid_rgba(225,250,255,0.85)] [background:radial-gradient(circle_at_30%_28%,rgba(255,255,255,0.8),rgba(255,255,255,0.12)_58%)] [color:#e8fbff] [transition:transform_240ms_cubic-bezier(0.3,1.6,0.5,1),background-color_150ms] hover:scale-[1.18] hover:[background:radial-gradient(circle_at_30%_28%,#ffd0c8,rgba(233,96,79,0.6)_60%)] active:scale-90" onClick={() => onRemove(s.id)} aria-label={`${s.name} entfernen`}>
                           <XIcon />

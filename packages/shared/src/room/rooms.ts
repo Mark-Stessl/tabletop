@@ -108,6 +108,8 @@ export class RoomManager {
   private gates = new Map<string, Gate>();
   /** room code -> id of its current match */
   private matches = new Map<string, string>();
+  /** room code → playerId → [avatar, colour] of signed-in players */
+  private looks = new Map<string, Map<string, [number, number]>>();
   private deps: RoomDeps;
   private modules: Record<GameId, GameModule<any>>;
   /** Called after every state change (and when a room is deleted for being empty). */
@@ -271,6 +273,19 @@ export class RoomManager {
         );
       case 'leave':
         return this.leave(connId);
+      case 'look': {
+        const { room, playerId } = this.requireMember(connId);
+        const avatar = Number(msg.avatar);
+        const color = Number(msg.color);
+        if (!Number.isInteger(avatar) || !Number.isInteger(color) || avatar < 0 || avatar > 999 || color < 0 || color > 999) throw new RequestError('BAD_REQUEST', 'Ungültiges Profilbild.');
+        let m = this.looks.get(room.code);
+        if (!m) this.looks.set(room.code, (m = new Map()));
+        const old = m.get(playerId);
+        if (old && old[0] === avatar && old[1] === color) return;
+        m.set(playerId, [avatar, color]);
+        this.changed(room, []);
+        return;
+      }
     }
 
     if (!ROOM_ACTIONS.has(msg.t)) throw new RequestError('BAD_REQUEST', 'Unbekannte Nachricht.');
@@ -434,6 +449,7 @@ export class RoomManager {
     const gate = this.gates.get(room.code);
     if (gate) this.stopGate(gate);
     this.matches.delete(room.code);
+    this.looks.delete(room.code);
     this.gates.delete(room.code);
     const connIds = [...room.conns.values()];
     this.mod(room).dispose(room, connIds);
@@ -514,7 +530,9 @@ export class RoomManager {
     const gate = this.gates.get(room.code);
     const loading = gate && gate.timer !== null ? this.stillLoading(room as AnyRoom, gate) : [];
     const match = this.matches.get(room.code);
-    return { code: room.code, hostId: room.hostId, game: room.kind, ...(match ? { match } : {}), ...(loading.length ? { loading } : {}) };
+    const lk = this.looks.get(room.code);
+    const looks = lk ? Object.fromEntries([...lk].filter(([id]) => room.secrets.has(id))) : {};
+    return { code: room.code, hostId: room.hostId, game: room.kind, ...(match ? { match } : {}), ...(Object.keys(looks).length ? { looks } : {}), ...(loading.length ? { loading } : {}) };
   }
 
   private requireMember(connId: string): { room: AnyRoom; playerId: string } {

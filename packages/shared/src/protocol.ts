@@ -76,6 +76,8 @@ export interface RoomInfo {
   game: GameId;
   /** id of the match being played or just finished, the same for everybody at the table */
   match?: string;
+  /** the profile look of signed-in players: playerId → [avatar index, colour index]; bots and guests have none */
+  looks?: Record<string, [number, number]>;
   /** a match has begun but these players are still loading their table: nothing moves yet */
   loading?: string[];
 }
@@ -95,6 +97,8 @@ export interface SgSeat {
 export type ClientMessage =
   | { t: 'create'; name: string; game?: GameId } // game defaults to 'mensch'
   | { t: 'join'; code: string; name: string }
+  /** a signed-in player shows their profile picture in the lobby (indexes into the profile figures and colours) */
+  | { t: 'look'; avatar: number; color: number }
   /** reconnect after reload: id + secret were issued in the 'welcome' message */
   | { t: 'rejoin'; code: string; playerId: string; secret: string }
   | { t: 'addBot' } // host only, lobby only (Mensch only)
