@@ -10,12 +10,13 @@ import type * as HP from './hoppel';
 import type * as PN from './pecunia';
 import type * as OR from './orakel';
 import type * as CR from './crocodoc';
+import type * as SE from './seeschlacht';
 
 export const DEFAULT_SERVER_PORT = 8787;
 export const MAX_PLAYERS = 4;
 export const MIN_PLAYERS = 2;
 
-export type GameId = 'mensch' | 'stadtgold' | 'farbblitz' | 'hoppel' | 'orakel' | 'pecunia' | 'crocodoc';
+export type GameId = 'mensch' | 'stadtgold' | 'farbblitz' | 'hoppel' | 'orakel' | 'pecunia' | 'crocodoc' | 'seeschlacht';
 
 /** Orakel seats: 3–6 players, each with a sky sign (unique in the room; seat.color holds it). */
 /** Orakel seats: the twelve signs of the zodiac */
@@ -32,6 +33,9 @@ export type HpMap = (typeof HP_MAPS)[number];
 export const HP_SEAT_COLORS = ['#4f86c6', '#e0574a', '#e8b43a', '#5fae6b'] as const;
 /** Hoppelstumpf lobby seat (same shape as Farbblitz's). */
 export type HpSeat = FbSeat;
+
+/** Seeschlacht seats: exactly two captains. */
+export const SE_SEAT_COLORS = ['#3ddc97', '#ff7a59'] as const;
 
 /** Crocodoc seats: 2–6 players, colours in seat order. */
 export const CR_ANIMALS = ['croco', 'bear', 'lion'] as const;
@@ -122,6 +126,11 @@ export type ClientMessage =
   | { t: 'hpAction'; action: HP.Action }
   | { t: 'hpMap'; map: HpMap } // host only, lobby only
   | { t: 'sgMap'; map: SgMap } // Stadtgold: host only, lobby only
+  // ---- Seeschlacht ----
+  /** place / fire carry the view's seq */
+  | { t: 'seAction'; action: SE.Action }
+  /** host only, lobby only: how good the bot is */
+  | { t: 'seLevel'; level: SE.BotLevel }
   // ---- Crocodoc ----
   /** press a tooth; carries the state's seq */
   | { t: 'crAction'; action: CR.Action }
@@ -165,6 +174,8 @@ export type ServerMessage =
   | { t: 'hpState'; room: RoomInfo; seats: HpSeat[]; map?: HpMap; game: HP.View | null; events: HP.GameEvent[] }
   /** Crocodoc: full snapshot after every change. `game` is null in the lobby. */
   | { t: 'crState'; room: RoomInfo; seats: CrSeat[]; animal?: CrAnimal; game: CR.View | null; events: CR.GameEvent[] }
+  /** Seeschlacht: full snapshot for this captain (own fleet only) after every change. `game` is null in the lobby. */
+  | { t: 'seState'; room: RoomInfo; seats: FbSeat[]; level: SE.BotLevel; game: SE.View | null; events: SE.GameEvent[] }
   /** Orakel: full snapshot for this player (own hand only) after every change. `game` is null in the lobby. */
   | { t: 'pnState'; room: RoomInfo; seats: FbSeat[]; game: PN.View | null }
   | { t: 'orState'; room: RoomInfo; seats: OrSeat[]; game: OR.View | null; events: OR.GameEvent[] }

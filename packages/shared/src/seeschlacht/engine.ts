@@ -102,7 +102,9 @@ export function isError(r: Result): r is Extract<Result, { error: ErrorCode }> {
 
 export function createGame(seats: { id: string; name: string; color: string }[], rng: Rng): State {
   if (seats.length !== SE_PLAYERS) throw new Error('Seeschlacht is for two captains');
-  const [a, b] = seats.map((s) => ({ ...s, fleet: null, shots: [] })) as [Player, Player];
+  const mk = (s: { id: string; name: string; color: string }): Player => ({ ...s, fleet: null, shots: [] });
+  const a = mk(seats[0]!);
+  const b = mk(seats[1]!);
   // who shoots first is drawn
   return { phase: 'placing', players: [a, b], current: rng.int(0, 1), seq: 0, winner: null, streak: 0 };
 }
