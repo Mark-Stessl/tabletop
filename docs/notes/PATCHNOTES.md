@@ -1,5 +1,8 @@
 # Patch notes
 
+- `v1.60.9` · 2026-12-18 · Alle: 🔴 **Fix** · Handy: Profil-Karte öffnet und schließt mit weicher Feder-Animation
+
+
 - `v1.60.8` · 2026-12-18 · Alle: 🟡 **Überarbeitung** · Startseite am Handy: Profil-Symbol oben rechts (Name und Google-Anmeldung dahinter), Filter daneben
 
 

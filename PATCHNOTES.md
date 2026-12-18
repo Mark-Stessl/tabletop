@@ -9,8 +9,9 @@
 <p><img src="docs/pages/patch-fresh.svg" width="100%" alt="Frisch serviert"></p>
 
 <details open>
-<summary><b>Freitag, 18. Dezember</b> · 7 Änderungen</summary>
+<summary><b>Freitag, 18. Dezember</b> · 8 Änderungen</summary>
 
+- 🔴 **Alle** · Handy: Profil-Karte öffnet und schließt mit weicher Feder-Animation <sub>v1.60.9</sub>
 - 🟡 **Alle** · Startseite am Handy: Profil-Symbol oben rechts (Name und Google-Anmeldung dahinter), Filter daneben <sub>v1.60.8</sub>
 - 🟡 **Alle** · Startseite am Handy: Spielname und Info weg, Raum erstellen und Code nebeneinander <sub>v1.60.7</sub>
 - 🔴 **Orakel** · Handy: Stapel mit Trumpfkarte liegt nicht mehr auf einem Gegner <sub>v1.60.6</sub>

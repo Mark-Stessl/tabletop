@@ -277,9 +277,9 @@ function PlayerPhone(p: Props) {
         aria-label="Profil und Name"
         aria-expanded={open}
         onClick={() => setOpen((o) => !o)}
-        className={`relative grid size-[48px] cursor-pointer place-items-center rounded-[16px] p-0 text-white [border:0] active:scale-[0.94] [transition:transform_0.12s] ${GLASS}`}
+        className={`relative grid size-[48px] cursor-pointer place-items-center rounded-[16px] p-0 text-white [border:0] active:scale-[0.92] [transition:transform_0.25s_cubic-bezier(0.3,1.5,0.4,1),box-shadow_0.3s] ${open ? '[box-shadow:0_0_0_2px_var(--home-c),0_10px_26px_-10px_var(--home-c)]' : ''} ${GLASS}`}
       >
-        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden>
+        <svg className={`[transition:transform_0.4s_cubic-bezier(0.3,1.5,0.4,1)] ${open ? 'scale-[1.12] -rotate-[8deg]' : ''}`} width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden>
           <circle cx="12" cy="8.5" r="3.8" />
           <path d="M4.5 20c1-4 4-5.5 7.5-5.5s6.500 1.500 7.500 5.500" />
         </svg>
@@ -289,10 +289,10 @@ function PlayerPhone(p: Props) {
         {open && (
           <motion.div
             className={`absolute right-0 top-[calc(100%+10px)] z-30 flex w-[min(300px,calc(100vw-32px))] origin-top-right flex-col gap-[8px] rounded-[22px] p-[12px] ${GLASS} !bg-[#14101af5]`}
-            initial={{ opacity: 0, y: -6, scale: 0.96 }}
+            initial={{ opacity: 0, y: -14, scale: 0.5 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: -4, scale: 0.97, transition: { duration: 0.12 } }}
-            transition={{ duration: 0.18, ease: [0.23, 1, 0.32, 1] }}
+            exit={{ opacity: 0, y: -8, scale: 0.7, transition: { duration: 0.16, ease: [0.4, 0, 1, 1] } }}
+            transition={{ type: 'spring', duration: 0.5, bounce: 0.3 }}
           >
             <label htmlFor="home-name" className="text-[12.5px] font-[700] text-[#ffffffb0]">
               Dein Name
