@@ -10,3 +10,4 @@ export * as pecunia from './pecunia';
 export * as orakel from './orakel';
 export * as crocodoc from './crocodoc';
 export * from './places';
+export * as seeschlacht from './seeschlacht';
