@@ -1,4 +1,19 @@
-// Crocodoc icons: the crocodile's face and a tooth.
+// Crocodoc icons: the crocodile's face and a tooth, and the face of whichever animal sits on the table.
+
+import { AVATAR_SETS, Avatar } from '../profile/avatars';
+
+const ANIMALS = ['croco', 'bear', 'lion'] as const;
+
+/** the chosen animal's face (the crocodile, the bear or the lion) */
+export function AnimalIcon({ animal, size = 24 }: { animal: string; size?: number }) {
+  const items = AVATAR_SETS.find((s) => s.id === 'crocodoc')!.items;
+  const i = Math.max(0, ANIMALS.indexOf(animal as (typeof ANIMALS)[number]));
+  return (
+    <span className="inline-grid place-items-center" style={{ width: size, height: size }}>
+      <Avatar index={items[i]!.index} className="size-full" />
+    </span>
+  );
+}
 
 export function CrocIcon({ size = 24 }: { size?: number }) {
   return (

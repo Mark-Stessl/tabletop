@@ -10,7 +10,7 @@ export type Look = [avatar: number, color: number] | undefined;
 export function faceStyle(look: Look): CSSProperties | undefined {
   if (!look) return undefined;
   const hex = (PROFILE_COLORS[look[1]] ?? PROFILE_COLORS[0]!).hex;
-  return { background: `linear-gradient(160deg, color-mix(in srgb, ${hex} 80%, #fff), color-mix(in srgb, ${hex} 60%, #000))` };
+  return { background: hex };
 }
 
 /** the figure inside the circle, or the seat's glyph */
