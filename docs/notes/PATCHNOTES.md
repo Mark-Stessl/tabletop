@@ -1,5 +1,8 @@
 # Patch notes
 
+- `v1.60.7` · 2026-12-18 · Alle: 🟡 **Überarbeitung** · Startseite am Handy: Spielname und Info weg, Raum erstellen und Code nebeneinander
+
+
 - `v1.60.6` · 2026-12-18 · Orakel: 🔴 **Fix** · Handy: Stapel mit Trumpfkarte liegt nicht mehr auf einem Gegner
 
 - `v1.60.5` · 2026-12-18 · Alle: 🟡 **Überarbeitung** · Weiterspielen-Karte im Look der Startseite, Google-Anmeldung am Handy unter dem Namensfeld, Lautsprecher-Symbol blendet die Wellen sanft ein und aus
