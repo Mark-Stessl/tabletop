@@ -71,25 +71,31 @@ function crew(g,side){
   slab(chair,rubber,0,-6.12,0,4.35,.76,4.32,.32)
   for(const s of [-1,1]){
     pipe(chair,suit,.745,[s*.97,-5.24,.24],[s*1.04,-5.14,-3],[s*1.03,-5.71,-3.69],[s*1.03,-9.21,-4.06])
-    blob(chair,rubber,s,-9.41,-4.45,.76,.53,1.29)
+    blob(chair,rubber,s,-9.41,-4.34,.76,.545,1.21)
     pipe(chair,steel,.14,[s*2.15,-6.28,1],[s*2.39,-4.25,.84],[s*2.39,-4.12,-1.47])
     slab(chair,rubber,s*2.39,-3.95,-.41,.63,.36,2.8,.15)
     const elbow=[s*2.71,-1.89,-1.12]
     pipe(chair,suit,.648,[s*1.79,.65,-.55],elbow,[s*2.14,-1.84,-3.85])
     blob(chair,suit,s*1.79,.52,-.56,.84,.93,.91)
     blob(chair,skin,s*2.06,-1.87,-4.23,.48,.42,.71)
-    slab(chair,brass,s*1.68,1.31,-.48,.76,.112,.82)
+    const tab=group(chair,s*1.72,1.45,-.56)
+    tab.rotation.z=-s*.18
+    slab(tab,suit,0,0,0,1.05,.24,.85,.1)
+    for(const x of [-.26,0,.26])slab(tab,brass,x,.13,0,.135,.046,.83,.02)
   }
-  blob(chair,suit,0,-2.16,-.28,2.16,3.98,1.52).rotation.x=-.14
+  blob(chair,suit,0,-2.16,-.28,2.16,3.68,1.52).rotation.x=-.14
   blob(chair,suit,0,.35,-.65,2.42,1.26,1.47)
   blob(chair,skin,0,1.94,-.66,.77,1.07,.75)
   const head=group(chair,0,3.28,-.83)
   head.rotation.y=side*.29
   blob(head,skin,0,0,0,1.29,1.65,1.35)
-  blob(head,0x211c1a,0,.285,.23,1.346,1.51,1.259)
+  // A continuous hairline and cap band follow the head contour.
+  const hair=add(head,new T.SphereGeometry(1,40,24,0,2*pi,0,2.03),0x211c1a,0,.08,0)
+  hair.scale.set(1.37,1.72,1.46)
   blob(head,suit,0,1.08,-.09,1.481,1.015,1.59)
   blob(head,dark,0,.91,-1.34,1.566,.124,1.143)
-  slab(head,dark,0,.99,1.409,1.122,.345,.098,.101)
+  const band=add(head,new T.CylinderGeometry(1.488,1.454,.26,48),dark,0,.84,-.09)
+  band.scale.z=1.09
   for(const s of [-1,1]){
     disc(head,rubber,s*1.36,.1,-.04,.792,.409).rotation.z=pi/2
     disc(head,steel,s*1.59,.1,-.04,.558,.15).rotation.z=pi/2
@@ -121,6 +127,8 @@ export function commandRoom(scene){
     }
     c.fillStyle='#aeffce';c.fillRect(0,0,158,1.5)
   })
+  sweep.depthWrite=false
+  sweep.alphaTest=.001
   const dial=texture(192,192,c=>{
     c.translate(96,96)
     c.fillStyle='#e3d7ab';c.beginPath();c.arc(0,0,93,0,2*pi);c.fill()
@@ -133,7 +141,9 @@ export function commandRoom(scene){
     const x=-side*2.59
     slab(parent,rubber,x,5.64,1.33,8.35,8.35,.48,.61)
     decal(parent,screen[side<0?0:2],x,5.64,1.59,7.81,7.81)
-    const scan=decal(parent,sweep,x,5.64,1.63,7.81,7.81)
+    // Only the luminous sector may participate in depth testing.
+    const scan=add(parent,new T.CircleGeometry(3.904,96),sweep,x,5.64,1.63)
+    scan.castShadow=scan.receiveShadow=false
     sweeps.push(scan)
     glow(parent,x,5.64,1.9,13,13,0x15ffc1,.16)
     const right=side*4.08
@@ -144,7 +154,11 @@ export function commandRoom(scene){
       decal(parent,dial,right+i*1.46,2.94,1.54,1.13,1.13).rotation.z=i*.78
     }
     stencil(parent,side<0?'SONAR   01':'RADAR   02',0,10.18,1.31,6.83,.56)
-    slab(parent,dark,0,-6.17,1.72,14.28,7.52,4.34,.291)
+    if(staffed){
+      // Recess the cabinet between the pedestals for knees and boots.
+      slab(parent,dark,0,-6.17,1.18,6.6,7.52,.46,.12)
+      for(const s of [-1,1])slab(parent,dark,s*5.12,-6.17,1.72,4.04,7.52,4.34,.29)
+    }else slab(parent,dark,0,-6.17,1.72,14.28,7.52,4.34,.291)
     const panel=group(parent,0,-1.99,3)
     panel.rotation.x=-1.145
     slab(panel,rim,0,0,0,14.6,5.9,.61,.21)
@@ -175,7 +189,7 @@ export function commandRoom(scene){
     const bay=group(room,s*15.1,0,-21.7)
     bay.rotation.y=-s*.32
     consoleBay(bay,s,true)
-    const side=group(room,s*25.55,-.62,-4.81)
+    const side=group(room,s*20.55,-.62,-4.81)
     side.rotation.y=-s*1.451;side.scale.setScalar(.91)
     consoleBay(side,s,false)
     for(let i=0;i<3;i++){
@@ -186,7 +200,7 @@ export function commandRoom(scene){
     }
     for(let i=0;i<3;i++){
       const x=s*(6.88+i*.868)
-      pipe(room,i===1?0x994937:steel,.282,[x,-9,-26.44],[x,11,-26.44],[x,13,-26],[x,14,-24],[x,14,24])
+      pipe(room,i===1?0x994937:steel,.282,[x,-9,-26.44],[x,11,-26.44],[x,13,-26],[x,14,-25],[x,15,-26],[x,15,-29])
       for(let y=-7;y<12;y+=3)disc(room,rim,x,y,-26.44,.357,.22).rotation.x=0
     }
     for(let z=-20;z<26;z+=10){

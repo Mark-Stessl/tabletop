@@ -98,6 +98,13 @@ function layout(){
     camera.position.set(Math.sin(yaw)*Math.cos(pitch),Math.sin(pitch),Math.cos(yaw)*Math.cos(pitch)).multiplyScalar(distance).add(focus)
     camera.aspect=ratio
     camera.fov=Math.max(mode===3?53:42,2*Math.atan((mode===3?.74:.46)/ratio)*180/Math.PI)
+    // Keep the eye inside the service pipes even at combined yaw and tilt.
+    // Zoom changes the lens only, never the physical eye position.
+    const radius=Math.hypot(camera.position.x,camera.position.y+6)
+    if(radius>24){
+      camera.position.x*=24/radius
+      camera.position.y=(camera.position.y+6)*24/radius-6
+    }
     camera.lookAt(focus)
     camera.setViewOffset(w,h,zoomCenter.x*w*.5*camera.zoom,-zoomCenter.y*h*.5*camera.zoom,w,h)
     camera.updateProjectionMatrix();camera.updateMatrixWorld();render()
