@@ -215,7 +215,8 @@ export class CrocodocModule implements GameModule<CrRoom> {
 
   private setAnimal(room: CrRoom, playerId: string, raw: unknown): void {
     this.host.requireHost(room, playerId);
-    if (room.match) throw new RequestError('ALREADY_STARTED', 'Das Spiel läuft schon.');
+    // the animal may be changed in the lobby and on the end screen (for the next round)
+    if (room.match && room.match.phase !== 'gameOver') throw new RequestError('ALREADY_STARTED', 'Das Spiel läuft schon.');
     if (!CR_ANIMALS.includes(raw as CrAnimal)) throw new RequestError('BAD_REQUEST', 'Dieses Tier gibt es nicht.');
     room.animal = raw as CrAnimal;
     this.host.changed(room, []);
