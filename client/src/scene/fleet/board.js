@@ -67,6 +67,7 @@ function instrument(g,side){
     slab(panel,navy,k*.737,-.205,.55,.051,.304,.025,0).rotation.z=k*.63
   }
 }
+const tray=[]
 function pegs(parent,side){
   const g=group(parent,side*7.77,-1.7,-.31)
   slab(g,jade,0,0,0,3.012,7.72,.609,.228)
@@ -79,6 +80,8 @@ function pegs(parent,side){
     peg.rotation.set(1.13,.37,j*5.21,'ZXY')
     const m=j<30?0xff622b:white
     sphere(peg,m,0,0,.119,.162);disc(peg,m,0,0,-.077,.077,.338,10)
+    peg.traverse(o=>{if(o.isMesh)o.userData.keep=true})
+    tray.push({peg,hit:j<30,scale:peg.scale.x})
   }
 }
 export function board(scene){
@@ -121,7 +124,7 @@ export function board(scene){
   }),0,6.424,.019,4.981,.781)
   batch(sea);batch(enemy);batch(hinge)
   const fleet=lengths.map((_,i)=>ship(sea,i))
-  return {sea,enemy,fleet,hinge}
+  return {sea,enemy,fleet,hinge,tray}
 }
 export function ocean(scene){
   const g=group(scene,0,-.935,0)

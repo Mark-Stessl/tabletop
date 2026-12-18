@@ -1,5 +1,20 @@
 # Patch notes
 
+# 🚀 `v1.61.0` · 2026-12-18 · Seeschlacht: Seeschlacht: Schiffe versenken auf der Kommandobrücke
+
+> Dieser Patch bringt Neues, Überarbeitungen und Fehlerbehebungen.
+
+## 📋 Patch-Details
+- 🟢 **Neu** · Neues Spiel Seeschlacht, 1 gegen 1, klassisch 10×10 mit 5 Schiffen, Flotte von Hand oder zufällig aufstellen, Treffer schießen nochmal
+- 🟢 **Neu** · Bot in drei Stärken: Leicht, Mittel, Schwer
+- 🟢 **Neu** · 3D-Kommandoraum in Blau, die Kamera bleibt ruhig und wechselt nur auf Knopfdruck zwischen Eigenem Feld, Radar und Zentrale
+- 🟢 **Neu** · Treffer-Pins sitzen auf den Schiffen, für jeden gesetzten Pin verschwindet einer aus den Ablagen an den Seiten
+- 🟢 **Neu** · Aufnahmen für Treffer, Fehlschuss, Untergang, Sonar und Sieg-Lied sowie die Kampfmusik Tiefenwache
+- 🟢 **Neu** · Siegerszene mit Kanonenboot und Kapitän, Verlierer im Rettungsring neben dem sinkenden Wrack
+
+---
+
+
 - `v1.60.10` · 2026-12-18 · Alle: 🔴 **Fix** · Link-Vorschau zeigt nur noch das Tabletop-Logo, keine einzelnen Spiele mehr
 
 

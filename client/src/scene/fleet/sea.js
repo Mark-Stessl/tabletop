@@ -21,8 +21,8 @@ const shipAtOf=(fleet,n)=>fleet.findIndex((s,i)=>cellsOf(s,i).includes(n))
 // camera poses: where to look, from which side, how far, and which width / height must stay visible
 const POSES={
   overview:{f:[0,3.72,-.9],yaw:0,pitch:.358,dist:34.2,w:24,h:19},
-  own:{f:[0,.2,.5],yaw:0,pitch:1.2,dist:27,w:14.6,h:14},
-  radar:{f:[0,6.53,-6.07],yaw:0,pitch:.05,dist:27,w:14.6,h:14},
+  own:{f:[0,.2,.5],yaw:0,pitch:1.2,dist:34,w:20.5,h:19},
+  radar:{f:[0,6.53,-6.07],yaw:0,pitch:.05,dist:32,w:18,h:17},
   room:{f:[0,5,-.9],yaw:0,pitch:.205,dist:39,w:30,h:22},
 }
 const KEYS=['fx','fy','fz','yaw','pitch','dist','w','h']
@@ -49,7 +49,8 @@ export function createSea(container,hooks={}){
   const table=ocean(scene)
   const cabin=commandRoom(scene)
   scene.fog=new T.FogExp2(0x051520,.0086)
-  const {sea,enemy,fleet,hinge}=board(scene)
+  const {sea,enemy,fleet,hinge,tray}=board(scene)
+  const taken=[]
   table.scale.set(23.91/185,15.96/185,1)
   table.children[0].material.map.repeat.setScalar(.44)
   table.children[0].material.map.offset.setScalar(.28)
@@ -67,7 +68,7 @@ export function createSea(container,hooks={}){
   // ---------- state ----------
   let phase='wait'          // setup | aim | wait | over
   let own=[],selection=-1,cell=-1,canFire=false,home='own',orbit={yaw:0,pitch:0}
-  const pegsMine=[],pegsFoe=[],foeShips=[],effects=[]
+  const pegsMine=[],pegsFoe=[],foeShips=[],effects=[],fading=[]
   const shotsMine=new Set(),shotsFoe=new Set()
   let dirty=true,disposed=false,shake=0,raf=0,last=performance.now()
   const timers=new Set()
@@ -153,6 +154,9 @@ export function createSea(container,hooks={}){
     const z=side==='foe'&&hit?1.14:.255,color=hit?0xff5426:0xfffcdd
     disc(peg,color,0,0,z/2,.083,z)
     sphere(peg,color,0,0,z,.188)
+    // one peg of the same colour leaves the tray at the side of the table
+    const from=tray.find(t=>t.hit===hit&&!taken.includes(t))
+    if(from){taken.push(from);if(animate&&!reduced.matches)fading.push({t:from,start:performance.now()});else from.peg.visible=false}
     if(animate&&!reduced.matches)effects.push({peg,start:performance.now()})
     render()
     return peg
@@ -169,6 +173,8 @@ export function createSea(container,hooks={}){
   }
   function clearPegs(){
     for(const p of [...pegsMine,...pegsFoe]){p.removeFromParent();p.traverse(o=>o.geometry?.dispose())}
+    for(const t of taken){t.peg.visible=true;t.peg.scale.setScalar(t.scale)}
+    taken.length=fading.length=0
     pegsMine.length=pegsFoe.length=0;shotsMine.clear();shotsFoe.clear()
     for(const f of foeShips)f.g.removeFromParent()
     foeShips.length=0;effects.length=0
@@ -303,6 +309,13 @@ export function createSea(container,hooks={}){
       fx.peg.position.z=(fx.peg.userData.lift||0)+1.1*(1-t)**3+.11*Math.abs(Math.sin(t*7))*(1-t)
       dirty=true
     }
+    for(const f of fading){
+      const k=Math.min(1,(now-f.start)/300)
+      f.t.peg.scale.setScalar(f.t.scale*(1-k*k))
+      if(k>=1)f.t.peg.visible=false
+      dirty=true
+    }
+    while(fading.length&&now-fading[0].start>=300)fading.shift()
     while(effects.length&&now-effects[0].start>=340)effects.shift()
     if(moving||dirty){placeCamera();renderer.render(scene,camera);dirty=false}
     raf=requestAnimationFrame(frame)

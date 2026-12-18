@@ -59,7 +59,7 @@ export function batch(g){
   g.updateWorldMatrix(true,true)
   const inv=g.matrixWorld.clone().invert(),bins=new Map()
   g.traverse(o=>{
-    if(!o.isMesh||o.material.map)return
+    if(!o.isMesh||o.material.map||o.userData.keep)return
     if(!bins.has(o.material))bins.set(o.material,[])
     bins.get(o.material).push(o)
   })

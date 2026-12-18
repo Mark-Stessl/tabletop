@@ -21,7 +21,7 @@
 <td width="50%" valign="top"><img src="docs/readme/games/crocodoc.jpg" width="100%" alt="Crocodoc"><br><b>Crocodoc</b> · 2–6 players<br><sub>Press a tooth and hope the crocodile does not bite</sub></td>
 </tr>
 <tr>
-<td width="50%" valign="top"><img src="docs/readme/games/seeschlacht.jpg" width="100%" alt="Seeschlacht"><br><b>Seeschlacht</b> (not released yet) · 2 players<br><sub>Sink the enemy fleet from a command bridge at night</sub></td>
+<td width="50%" valign="top"><img src="docs/readme/games/seeschlacht.jpg" width="100%" alt="Seeschlacht"><br><b>Seeschlacht</b> · 2 players<br><sub>Sink the enemy fleet from a command bridge at night</sub></td>
 <td width="50%" valign="top"><img src="docs/readme/games/pecunia.jpg" width="100%" alt="Pecunia non olet"><br><b>Pecunia non olet</b> · 2–6 players<br><sub>A Roman latrine card game in a tavern</sub></td>
 </tr>
 <tr>
