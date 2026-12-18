@@ -439,7 +439,7 @@ export function FbGame({ room, fb, error, myId, isHost, hostTab, onAction, onAga
               exit={{ opacity: 0, scale: 0.9, transition: { duration: 0.18 } }}
               transition={{ type: 'spring', stiffness: 380, damping: 26 }}
             >
-              <button className={`fb-pill-btn pointer-events-auto !flex-col !gap-[2px] !p-[10px_32px] ${ACTION}`} disabled={busy} onClick={pass}>
+              <button className={`fb-pill-btn pointer-events-auto !flex-col !gap-[2px] !p-[10px_32px] ${FLAT_VIEW ? "" : ACTION}`} disabled={busy} onClick={pass}>
                 <span className="flex items-center gap-[8px] text-[20px] leading-[1.1]">
                   <CheckIcon size={20} />
                   Behalten

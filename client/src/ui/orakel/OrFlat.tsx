@@ -52,12 +52,22 @@ export function OrFlat({ players, meIdx, current, dealer, trick, sweep, trumpCar
   };
 
   return (
-    <div className="absolute inset-0 overflow-hidden select-none [background:radial-gradient(90%_70%_at_50%_42%,#2a2a78_0%,#16164a_48%,#080a22_100%)]">
-      <div
-        aria-hidden
-        className="absolute left-1/2 size-[150vmax] -translate-x-1/2 -translate-y-1/2 opacity-[0.1] [background:repeating-conic-gradient(from_0deg,#e9c77b_0_3deg,transparent_3deg_18deg)] [mask-image:radial-gradient(closest-side,#000_0%,transparent_70%)]"
-        style={{ top: `${CY}%` }}
-      />
+    <div className="absolute inset-0 overflow-hidden select-none [background:radial-gradient(120%_80%_at_50%_0%,#3b1d6e_0%,#1a1250_38%,#0a0a2c_70%,#04041a_100%)]">
+      {/* nebula clouds drifting slowly (transform only) */}
+      <div aria-hidden className="pointer-events-none absolute -left-[30%] top-[6%] size-[90vmax] [background:radial-gradient(closest-side,rgba(170,70,200,0.34),transparent)] [animation:or-nebula_46s_ease-in-out_infinite_alternate] motion-reduce:[animation:none]" />
+      <div aria-hidden className="pointer-events-none absolute -right-[40%] top-[34%] size-[80vmax] [background:radial-gradient(closest-side,rgba(40,170,190,0.26),transparent)] [animation:or-nebula_58s_ease-in-out_infinite_alternate-reverse] motion-reduce:[animation:none]" />
+      {/* a slowly turning ring of the twelve signs behind the table */}
+      <div aria-hidden className="pointer-events-none absolute left-1/2 size-[min(118vmin,560px)] -translate-x-1/2 -translate-y-1/2 opacity-[0.3] [animation:or-spin_160s_linear_infinite] motion-reduce:[animation:none]" style={{ top: `${CY}%` }}>
+        <span className="absolute inset-0 rounded-full [border:1.5px_solid_rgba(233,199,123,0.55)] [box-shadow:0_0_60px_rgba(190,120,255,0.35),inset_0_0_60px_rgba(190,120,255,0.25)]" />
+        <span className="absolute inset-[9%] rounded-full [border:1px_dashed_rgba(233,199,123,0.4)]" />
+        {Object.keys(SIGN_COLOR).slice(0, 12).map((k, j) => (
+          <span key={k} className="absolute left-1/2 top-1/2 size-[22px] -ml-[11px] -mt-[11px] [color:#e9c77b]" style={{ transform: `rotate(${j * 30}deg) translateY(calc(min(118vmin,560px) / -2 + 4.5%)) rotate(${-j * 30}deg)` }}>
+            <SignIcon sign={k as never} />
+          </span>
+        ))}
+      </div>
+      {/* stars that twinkle */}
+      <div aria-hidden className="pointer-events-none absolute inset-0 opacity-90 [background-image:radial-gradient(1.5px_1.5px_at_12%_18%,#fff,transparent),radial-gradient(1px_1px_at_30%_8%,#f6e7c1,transparent),radial-gradient(1.5px_1.5px_at_58%_14%,#fff,transparent),radial-gradient(1px_1px_at_82%_22%,#f6e7c1,transparent),radial-gradient(1.5px_1.5px_at_92%_8%,#fff,transparent),radial-gradient(1px_1px_at_8%_62%,#f6e7c1,transparent),radial-gradient(1.5px_1.5px_at_22%_82%,#fff,transparent),radial-gradient(1px_1px_at_70%_70%,#f6e7c1,transparent),radial-gradient(1.5px_1.5px_at_90%_58%,#fff,transparent),radial-gradient(1px_1px_at_48%_90%,#fff,transparent),radial-gradient(1px_1px_at_40%_34%,#f6e7c1,transparent)] [animation:or-twinkle_5s_ease-in-out_infinite_alternate] motion-reduce:[animation:none]" />
       {/* the table: a gold-rimmed ring */}
       <div
         aria-hidden

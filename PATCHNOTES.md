@@ -9,8 +9,10 @@
 <p><img src="docs/pages/patch-fresh.svg" width="100%" alt="Frisch serviert"></p>
 
 <details open>
-<summary><b>Freitag, 18. Dezember</b> · 1 Änderung</summary>
+<summary><b>Freitag, 18. Dezember</b> · 3 Änderungen</summary>
 
+- 🔴 **Farbblitz** · Handy: Behalten-Knopf im Look des Spiels <sub>v1.60.4</sub>
+- 🟡 **Orakel** · Handy: mystischerer Hintergrund (Nebel, Sternzeichen-Ring, Sterne) und Punktetafel als einklappbarer Chip oben links <sub>v1.60.3</sub>
 - 🔴 **Farbblitz** · Handy: Hinweise im gleichen grünen Look wie die Statusleiste statt gelber Kasten <sub>v1.60.2</sub>
 
 </details>
