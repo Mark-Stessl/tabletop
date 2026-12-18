@@ -49,7 +49,7 @@ export function createSea(container,hooks={}){
   const table=ocean(scene)
   const cabin=commandRoom(scene)
   scene.fog=new T.FogExp2(0x051520,.0086)
-  const {sea,enemy,fleet,hinge,trayMine,trayFoe}=board(scene)
+  const {sea,enemy,fleet,hinge,tray}=board(scene)
   const taken=[]
   table.scale.set(23.91/185,15.96/185,1)
   table.children[0].material.map.repeat.setScalar(.44)
@@ -156,7 +156,6 @@ export function createSea(container,hooks={}){
     disc(peg,color,0,0,z/2,.083,z)
     sphere(peg,color,0,0,z,.188)
     // one peg of the same colour leaves the tray at the side of the table
-    const tray=side==='foe'?trayFoe:trayMine
     const from=tray.find(t=>t.hit===hit&&!taken.includes(t))
     if(from){taken.push(from);if(animate&&!reduced.matches)fading.push({t:from,start:performance.now()});else from.peg.visible=false}
     if(animate&&!reduced.matches)effects.push({peg,start:performance.now()})
