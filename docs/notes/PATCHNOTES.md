@@ -1,5 +1,8 @@
 # Patch notes
 
+- `v1.60.2` · 2026-12-18 · Farbblitz: 🔴 **Fix** · Handy: Hinweise im gleichen grünen Look wie die Statusleiste statt gelber Kasten
+
+
 - `v1.60.1` · 2026-12-17 · Alle: 🔴 **Fix** · Handy: Orakel ohne Überlappungen (kompakter Kopf, Stapel am Rand, Ansage ohne Doppelanzeige), Farbblitz mit großem Hinweis bei Zug und 'Keine Karte passt', größere Richtungspfeile, ruhigere Startseite
 
 

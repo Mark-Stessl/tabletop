@@ -362,14 +362,14 @@ export function FbGame({ room, fb, error, myId, isHost, hostTab, onAction, onAga
             {bigNote && (
               <motion.div
                 key={bigNote.key}
-                className="grid max-w-[min(340px,calc(100vw-32px))] justify-items-center gap-[2px] rounded-[20px] p-[12px_26px] text-center [border:3px_solid_var(--b-lip)] [background:linear-gradient(180deg,var(--b-1),var(--b-2))] [color:var(--b-ink)] [box-shadow:0_5px_0_var(--b-lip),0_18px_34px_-12px_rgba(0,0,0,0.7)]"
+                className="fb-status glass !grid max-w-[min(340px,calc(100vw-32px))] justify-items-center !gap-[2px] !rounded-[20px] !p-[12px_26px] text-center"
                 initial={{ opacity: 0, y: 14, scale: 0.85 }}
                 animate={{ opacity: 1, y: 0, scale: 1 }}
                 exit={{ opacity: 0, y: -8, scale: 0.95, transition: { duration: 0.16 } }}
                 transition={{ type: 'spring', duration: 0.4, bounce: 0.35 }}
               >
-                <strong className="text-[24px] font-[900] italic leading-[1.1]">{bigNote.text}</strong>
-                {bigNote.sub && <span className="text-[14px] font-[700] opacity-80">{bigNote.sub}</span>}
+                <strong className="text-[22px] font-[900] italic leading-[1.1] [color:var(--b-1)]">{bigNote.text}</strong>
+                {bigNote.sub && <span className="text-[14px] font-[600] opacity-[0.85]">{bigNote.sub}</span>}
               </motion.div>
             )}
           </AnimatePresence>

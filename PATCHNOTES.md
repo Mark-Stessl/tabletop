@@ -9,6 +9,13 @@
 <p><img src="docs/pages/patch-fresh.svg" width="100%" alt="Frisch serviert"></p>
 
 <details open>
+<summary><b>Freitag, 18. Dezember</b> · 1 Änderung</summary>
+
+- 🔴 **Farbblitz** · Handy: Hinweise im gleichen grünen Look wie die Statusleiste statt gelber Kasten <sub>v1.60.2</sub>
+
+</details>
+
+<details>
 <summary><b>Donnerstag, 17. Dezember</b> · 1 Änderung</summary>
 
 - 🔴 **Alle** · Handy: Orakel ohne Überlappungen (kompakter Kopf, Stapel am Rand, Ansage ohne Doppelanzeige), Farbblitz mit großem Hinweis bei Zug und 'Keine Karte passt', größere Richtungspfeile, ruhigere Startseite <sub>v1.60.1</sub>
