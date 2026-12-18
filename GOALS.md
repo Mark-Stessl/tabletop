@@ -33,7 +33,7 @@
 - [ ] Orakel: play a whole game on the deployed site (Mark)
 - [ ] Crocodoc: test on a phone (lobby, top-left plate, win screen) and with 6 players
 - [ ] Crocodoc: unlock the locked profile figures (Bär, Löwe, Hai, Dino) once the shop is there; own figures for the bear
-- [ ] Farbblitz: try looking around (drag), the sound panel (music and effects) and the quick end when only bots are left (Mark)
+- [ ] Farbblitz: try the sound panel (music and effects) and the quick end when only bots are left (Mark)
 - [ ] Crocodoc: skins for the animal – first a lion like the toy (yellow body, brown mane, red eye, big muzzle; Mark has a picture), later the blue dino and the shark from the same toy set
 
 <p><img src="docs/pages/goals-ideas.svg" width="100%" alt="Ideas"></p>

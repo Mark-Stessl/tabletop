@@ -188,7 +188,7 @@ export function App() {
       <div className={`app relative min-h-[100dvh] [isolation:isolate] ${ACCENT[screen.slice(0, 2)] ?? ACCENT.me}`} data-screen={screen}>
         <div className="backdrop fixed inset-0 z-[0] opacity-[0] [transition:opacity_400ms_var(--ease-out)] pointer-events-none data-[visible]:opacity-[1]" data-visible={showBackdrop || undefined} data-3d={board3d || undefined} aria-hidden>
           <div className="backdrop__board absolute [inset:-4%] [filter:blur(6px)_brightness(0.72)_saturate(0.9)] [transform:scale(1.04)]">
-            {showBackdrop && <BackdropBoard kind={kind} />}
+            {showBackdrop && <BackdropBoard kind={kind} animal={r.cr?.animal} />}
             {showBackdrop &&
               idle &&
               mounted.map((k) => (
@@ -380,7 +380,7 @@ export function App() {
           )}
           {screen === 'crGame' && r.room && r.cr?.game && (
             <motion.div key="cr-game" className="screen screen--game" {...screenMotion}>
-              <CrGame room={r.room} cr={{ ...r.cr, game: r.cr.game }} error={r.error} myId={r.playerId} isHost={r.isHost} hostTab={r.hostTab} onAction={r.crAction} onAgain={r.start} onLeave={leave} />
+              <CrGame room={r.room} cr={{ ...r.cr, game: r.cr.game }} error={r.error} myId={r.playerId} isHost={r.isHost} hostTab={r.hostTab} onAction={r.crAction} onAgain={r.start} onAnimal={r.crAnimal} onLeave={leave} />
             </motion.div>
           )}
           {screen === 'seLobby' && r.room && r.se && (

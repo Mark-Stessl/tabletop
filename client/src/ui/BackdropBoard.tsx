@@ -68,13 +68,13 @@ const MID = SIZE / 2;
 const ring = (n: number, r: number, start = 0) => Array.from({ length: n }, (_, i) => [MID + Math.cos(start + (i / n) * Math.PI * 2) * r, MID + Math.sin(start + (i / n) * Math.PI * 2) * r] as const);
 
 /** the drawn stand-in for each game's 3D backdrop, under the same blur */
-export function BackdropBoard({ kind = 'mensch' }: { kind?: string }) {
+export function BackdropBoard({ kind = 'mensch', animal = 'croco' }: { kind?: string; animal?: string }) {
   // phones: the still lid of the game's box instead of a drawn board waiting for a 3D one
   if (LOW_POWER) return <BoxLid kind={kind} />;
   return (
     <div className="bd-board absolute inset-0 overflow-hidden [background:radial-gradient(90%_70%_at_60%_45%,_#8a6038_0%,_#6b4a2e_45%,_#3a2616_100%)] [perspective:1400px] [transition:opacity_1.2s_var(--ease-out),_background_0.6s_ease] data-[kind=stadtgold]:[background:radial-gradient(90%_70%_at_60%_45%,_#5d6b4a_0%,_#3e4a33_45%,_#20261a_100%)] data-[kind=farbblitz]:[background:radial-gradient(90%_70%_at_60%_45%,_#4a3328_0%,_#2e1f18_50%,_#140d0a_100%)] data-[kind=hoppel]:[background:radial-gradient(90%_70%_at_60%_45%,_#7fae6a_0%,_#4f7d45_50%,_#24401f_100%)] data-[kind=crocodoc]:[background:radial-gradient(90%_70%_at_60%_45%,_#1b88b5_0%,_#0b5a86_50%,_#04243f_100%)] data-[kind=orakel]:[background:radial-gradient(90%_70%_at_60%_45%,_#26305e_0%,_#141a3a_50%,_#070a1a_100%)]" data-kind={kind} aria-hidden>
-      <svg key={kind} viewBox={`0 0 ${SIZE} ${SIZE}`} className="absolute top-[50%] left-[60%] w-[min(120vh,_100vw)] [aspect-ratio:1] [translate:-50%_-50%] [transform:rotateX(52deg)_rotateZ(-24deg)] [animation:bd-in_0.6s_var(--ease-out)_both,_bd-drift_40s_ease-in-out_0.6s_infinite_alternate] max-[760px]:left-[50%] max-[760px]:top-[62%] max-[760px]:w-[150vw] motion-reduce:[animation:none]">
-        {kind === 'stadtgold' ? <CityBoard /> : kind === 'farbblitz' ? <CardTable /> : kind === 'hoppel' ? <Stump /> : kind === 'orakel' ? <StarTable /> : kind === 'crocodoc' ? <CrocTable /> : kind === 'seeschlacht' ? <SeaTable /> : <RaceBoard />}
+      <svg key={kind === 'crocodoc' ? `${kind}-${animal}` : kind} viewBox={`0 0 ${SIZE} ${SIZE}`} className="absolute top-[50%] left-[60%] w-[min(120vh,_100vw)] [aspect-ratio:1] [translate:-50%_-50%] [transform:rotateX(52deg)_rotateZ(-24deg)] [animation:bd-in_0.6s_var(--ease-out)_both,_bd-drift_40s_ease-in-out_0.6s_infinite_alternate] max-[760px]:left-[50%] max-[760px]:top-[62%] max-[760px]:w-[150vw] motion-reduce:[animation:none]">
+        {kind === 'stadtgold' ? <CityBoard /> : kind === 'farbblitz' ? <CardTable /> : kind === 'hoppel' ? <Stump /> : kind === 'orakel' ? <StarTable /> : kind === 'crocodoc' ? <CrocTable animal={animal} /> : kind === 'seeschlacht' ? <SeaTable /> : <RaceBoard />}
       </svg>
     </div>
   );
@@ -190,7 +190,9 @@ function SeaTable() {
 }
 
 /** Crocodoc: the round cabin table seen from above on a blue mat, the crocodile with his open mouth in the middle */
-function CrocTable() {
+function CrocTable({ animal }: { animal: string }) {
+  // the animal on the table: its fur, its edge and its lighter belly
+  const [fur, edge, light, belly] = animal === 'bear' ? ['#9a6338', '#4d2c14', '#b9814f', '#d9b48a'] : animal === 'lion' ? ['#e8b53a', '#9a6a10', '#f4cf6a', '#f7e2a8'] : ['#46c431', '#1f6a1b', '#5fd44a', '#f3f1e9'];
   const low = Array.from({ length: 11 }, (_, i) => {
     const a = Math.PI * (0.1 + (i / 10) * 0.8);
     return [MID + Math.cos(a) * 128, MID + 60 + Math.sin(a) * 104, 1 - Math.abs(i - 5) / 12] as const;
@@ -212,19 +214,20 @@ function CrocTable() {
       {low.map(([x, y, k], i) => (
         <ellipse key={i} cx={x} cy={y} rx={13 + 6 * k} ry={17 + 8 * k} fill="#f3f1e9" stroke="#9a948a" strokeWidth="3" />
       ))}
-      <ellipse cx={MID} cy={MID - 78} rx="176" ry="150" fill="#46c431" stroke="#1f6a1b" strokeWidth="8" />
-      <ellipse cx={MID} cy={MID - 100} rx="120" ry="96" fill="#5fd44a" opacity="0.7" />
+      {animal === 'lion' && <circle cx={MID} cy={MID - 70} r="230" fill="#8a4a16" stroke="#4f2808" strokeWidth="9" />}
+      <ellipse cx={MID} cy={MID - 78} rx="176" ry="150" fill={fur} stroke={edge} strokeWidth="8" />
+      <ellipse cx={MID} cy={MID - 100} rx="120" ry="96" fill={light} opacity="0.7" />
       {up.map(([x, y], i) => (
         <path key={i} d={`M${x - 11} ${y - 6}L${x} ${y + 24}L${x + 11} ${y - 6}Z`} fill="#f3f1e9" stroke="#9a948a" strokeWidth="3" strokeLinejoin="round" />
       ))}
-      <circle cx={MID - 78} cy={MID - 168} r="40" fill="#46c431" stroke="#1f6a1b" strokeWidth="7" />
-      <circle cx={MID + 78} cy={MID - 168} r="40" fill="#46c431" stroke="#1f6a1b" strokeWidth="7" />
+      <circle cx={MID - 78} cy={MID - 168} r="40" fill={fur} stroke={edge} strokeWidth="7" />
+      <circle cx={MID + 78} cy={MID - 168} r="40" fill={fur} stroke={edge} strokeWidth="7" />
       <circle cx={MID - 78} cy={MID - 164} r="27" fill="#f3f1e9" />
       <circle cx={MID + 78} cy={MID - 164} r="27" fill="#f3f1e9" />
       <circle cx={MID - 72} cy={MID - 156} r="13" fill="#09131a" />
       <circle cx={MID + 72} cy={MID - 156} r="13" fill="#09131a" />
-      <circle cx={MID - 26} cy={MID - 40} r="7" fill="#1f6a1b" />
-      <circle cx={MID + 26} cy={MID - 40} r="7" fill="#1f6a1b" />
+      <circle cx={MID - 26} cy={MID - 40} r="7" fill={edge} />
+      <circle cx={MID + 26} cy={MID - 40} r="7" fill={edge} />
     </>
   );
 }

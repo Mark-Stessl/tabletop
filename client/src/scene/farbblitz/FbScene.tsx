@@ -220,48 +220,10 @@ function Lights() {
 }
 
 // ---------- camera ----------
-/** how far the head may turn: left/right about 55°, a little up and down, so nobody can see past their own seat */
-const LOOK_YAW = 0.95;
-const LOOK_PITCH: [number, number] = [-0.3, 0.24];
-const LOOK_DRAG = 0.0042;
-
 function CameraRig() {
-  const { camera, size, gl } = useThree();
+  const { camera, size } = useThree();
   const base = useRef(new THREE.Quaternion());
   const look = useRef({ yaw: 0, pitch: 0, ty: 0, tp: 0, down: false, moved: false, x: 0, y: 0 });
-  // look around by dragging: the head turns in place, then settles back softly
-  useEffect(() => {
-    const el = gl.domElement;
-    const l = look.current;
-    const down = (e: PointerEvent) => {
-      l.down = true;
-      l.moved = false;
-      l.x = e.clientX;
-      l.y = e.clientY;
-    };
-    const move = (e: PointerEvent) => {
-      if (!l.down) return;
-      const dx = e.clientX - l.x;
-      const dy = e.clientY - l.y;
-      if (!l.moved && Math.hypot(dx, dy) < 5) return;
-      l.moved = true;
-      l.x = e.clientX;
-      l.y = e.clientY;
-      l.ty = THREE.MathUtils.clamp(l.ty + dx * LOOK_DRAG, -LOOK_YAW, LOOK_YAW);
-      l.tp = THREE.MathUtils.clamp(l.tp + dy * LOOK_DRAG, LOOK_PITCH[0], LOOK_PITCH[1]);
-    };
-    const up = () => (l.down = false);
-    el.addEventListener('pointerdown', down);
-    window.addEventListener('pointermove', move);
-    window.addEventListener('pointerup', up);
-    window.addEventListener('pointercancel', up);
-    return () => {
-      el.removeEventListener('pointerdown', down);
-      window.removeEventListener('pointermove', move);
-      window.removeEventListener('pointerup', up);
-      window.removeEventListener('pointercancel', up);
-    };
-  }, [gl]);
   useFrame((_, dt) => {
     const l = look.current;
     if (!l.down) {

@@ -199,7 +199,7 @@ function Tag({ children, gold = false }: { children: ReactNode; gold?: boolean }
 const ANIMAL_NAMES: Record<CrAnimal, string> = { croco: 'Krokodil', bear: 'Bär', lion: 'Löwe' };
 
 /** the host picks the animal on the table; the others see which one it is */
-function AnimalSwitch({ animal, isHost, onAnimal }: { animal: CrAnimal; isHost: boolean; onAnimal: (a: CrAnimal) => void }) {
+export function AnimalSwitch({ animal, isHost, onAnimal }: { animal: CrAnimal; isHost: boolean; onAnimal: (a: CrAnimal) => void }) {
   return (
     <div className="flex items-center justify-center gap-[12px] m-[0_0_16px]">
       <span className={LABEL}>Tier</span>

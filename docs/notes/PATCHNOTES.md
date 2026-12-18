@@ -1,5 +1,7 @@
 # Patch notes
 
+- `v1.61.4` · 2026-12-18 · Alle: 🟢 **Neu** · Crocodoc: Tier beim Nochmal spielen wählbar, Lobby-Hintergrund zeigt das gewählte Tier; Farbblitz: Umschauen per Ziehen entfernt
+
 - `v1.61.3` · 2026-12-18 · Alle: 🔴 **Fix** · Pin-Ablagen mit genug Pins für eine ganze Runde, Ausblenden der Endbildschirme ohne Hänger, Crocodoc-Wellen vorn, Einladung und Hinweise im Look der Startseite
 
 - `v1.61.2` · 2026-12-18 · Seeschlacht: 🔴 **Fix** · Pins kommen bei jedem Schuss aus den Ablagen (auch am Radar), Kamerawechsel weicher, einheitliches UI, Arm des Kapitäns

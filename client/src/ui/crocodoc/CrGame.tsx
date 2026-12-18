@@ -6,7 +6,7 @@ import { CoinLine } from '../MatchCoins';
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { crToast } from './crToast';
-import { crocodoc, type RoomInfo } from '@tabletop/shared';
+import { crocodoc, type CrAnimal, type RoomInfo } from '@tabletop/shared';
 import type { CrRoomState, RoomError } from '../../net/useRoom';
 import { SoundToggle } from '../../audio/SoundToggle';
 import { TopDownButton } from '../TopDownButton';
@@ -21,6 +21,7 @@ import { CrBubbles } from './CrBubbles';
 import { BAR_LINE, BAR_THEME, CornerBar } from '../CornerBar';
 import { CrRules } from './CrRules';
 import { CrocIcon, ToothIcon } from './CrIcons';
+import { AnimalSwitch } from './CrLobby';
 import { GO, LABEL, PANEL, PILL } from './crStyle';
 
 type View = crocodoc.View;
@@ -38,10 +39,11 @@ interface Props {
   hostTab: boolean;
   onAction: (a: crocodoc.Action) => void;
   onAgain: () => void;
+  onAnimal: (a: CrAnimal) => void;
   onLeave: () => void;
 }
 
-export function CrGame({ room, cr, error, myId, isHost, hostTab, onAction, onAgain, onLeave }: Props) {
+export function CrGame({ room, cr, error, myId, isHost, hostTab, onAction, onAgain, onAnimal, onLeave }: Props) {
   const g = cr.game;
   const [sceneReady, onSceneReady] = useSceneReady();
   const me = g.players.find((p) => p.id === myId) ?? null;
@@ -350,6 +352,9 @@ export function CrGame({ room, cr, error, myId, isHost, hostTab, onAction, onAga
                 ))}
               </ol>
               <CoinLine className="[color:#eafcff]" />
+              <div className="mt-[14px]">
+                <AnimalSwitch animal={cr.animal} isHost={isHost} onAnimal={onAnimal} />
+              </div>
               <div className="flex justify-center items-center gap-[10px] flex-wrap">
                 {isHost ? (
                   <button className={`${PILL} ${GO}`} onClick={onAgain}>
