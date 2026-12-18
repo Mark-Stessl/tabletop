@@ -9,8 +9,9 @@
 <p><img src="docs/pages/patch-fresh.svg" width="100%" alt="Frisch serviert"></p>
 
 <details open>
-<summary><b>Freitag, 18. Dezember</b> · 7 Änderungen</summary>
+<summary><b>Freitag, 18. Dezember</b> · 8 Änderungen</summary>
 
+- 🔴 **Seeschlacht** · Pin-Ablagen wieder wie vorher (nur auf dem eigenen Brett, Pins bleiben in den Ablagen, weiße werden gegen Ende weniger), Instrumente am Radar zurück <sub>v1.61.8</sub>
 - 🔴 **Crocodoc** · Sitze und Symbole zeigen das gewählte Tier (Krokodil, Bär, Löwe), auch bei Bots; Lobby-Profilbild einfarbig in der Profilfarbe <sub>v1.61.7</sub>
 - 🔴 **Alle** · Profilseite öffnet wieder (neue Seeschlacht-Figuren hatten keine Kategoriefarbe) <sub>v1.61.6</sub>
 - 🟢 **Alle** · Dein Profilbild erscheint in jeder Lobby (Bots und Gäste behalten das Standardbild), neue Profilbilder für Seeschlacht, Statuspunkt in der Farbblitz-Lobby sitzt nicht mehr über dem Bild <sub>v1.61.5</sub>

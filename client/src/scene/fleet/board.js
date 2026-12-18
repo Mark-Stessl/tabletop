@@ -73,22 +73,19 @@ function pegs(parent,side,tray){
   slab(g,0x143f6e,0,0,.317,2.698,7.368,.07,.159)
   for(let j=-1;j<=1;j++)slab(g,mint,0,j*3.63,.466,2.89,.145,.372,.042)
   for(let j of [-1,1])slab(g,mint,j*1.398,0,.466,.145,7.273,.378,.037)
-  // per tray: 9 red pegs (two trays = 18, a fleet has 17 hit cells) and 60 white ones (two trays = 120, a whole
-  // game has at most 83 misses), so a board never runs out
-  for(let j=0;j<69;j++){
-    const red=j<9,k=red?j:j-9
-    const x=(k%5-2)*.49+.081*Math.sin(j*23)
-    const y=red?3.05+Math.floor(k/5)*.5:-3.45+Math.floor(k/5)*.5
-    const peg=group(g,x,y,.565+.047*Math.sin(j))
+  // the original tray: 30 red pegs in the top half, 30 white ones below
+  for(let j=0;j<60;j++){
+    const slot=j%30
+    const peg=group(g,(slot%5-2)*.49+.081*Math.sin(j*23),Math.floor(slot/5)*.51+.376+(j<30?0:-3.52),.565+.047*Math.sin(j))
     peg.rotation.set(1.13,.37,j*5.21,'ZXY')
-    const m=red?0xff622b:white
+    const m=j<30?0xff622b:white
     sphere(peg,m,0,0,.119,.162);disc(peg,m,0,0,-.077,.077,.338,10)
     peg.traverse(o=>{if(o.isMesh)o.userData.keep=true})
-    tray.push({peg,hit:red,scale:peg.scale.x})
+    tray.push({peg,hit:j<30,scale:peg.scale.x,side})
   }
 }
 export function board(scene){
-  const trayMine=[],trayFoe=[] // pegs in the side trays of the radar board (my shots) and of my board (their shots)
+  const tray=[] // the pegs in the two side trays of my board; every shot takes one out
   const stand=group(scene),sea=group(stand,0,0,.41),enemy=group(stand,0,6.53,-6.07)
   sea.rotation.x=-Math.PI/2
   for(const g of [sea,enemy]){
@@ -100,7 +97,8 @@ export function board(scene){
     const face=decal(g,new T.MeshStandardMaterial({map:print.map,roughness:.89}),0,0,.012,11.98,11.98)
     face.receiveShadow=true
     for(const s of [-1,1]){
-      pegs(g,s,target?trayMine:trayFoe)
+      if(target)instrument(g,s)
+      else pegs(g,s,tray)
       for(const b of [-1,1]){
         disc(g,screw,5.85*s,5.85*b,.032,.105,.046)
         slab(g,navy,5.85*s,5.85*b,.062,.141,.029,.012,0).rotation.z=b*.57
@@ -127,7 +125,10 @@ export function board(scene){
   }),0,6.424,.019,4.981,.781)
   batch(sea);batch(enemy);batch(hinge)
   const fleet=lengths.map((_,i)=>ship(sea,i))
-  return {sea,enemy,fleet,hinge,trayMine,trayFoe}
+  // left and right trays take turns
+  const left=tray.filter(t=>t.side<0),right=tray.filter(t=>t.side>0),mixed=[]
+  for(let i=0;i<Math.max(left.length,right.length);i++){if(left[i])mixed.push(left[i]);if(right[i])mixed.push(right[i])}
+  return {sea,enemy,fleet,hinge,tray:mixed}
 }
 export function ocean(scene){
   const g=group(scene,0,-.935,0)
