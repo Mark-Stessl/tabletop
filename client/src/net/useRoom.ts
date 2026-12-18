@@ -25,6 +25,7 @@ import {
   type farbblitz,
   type hoppel,
   type crocodoc,
+  type seeschlacht,
   type pecunia,
   type orakel,
   type OrSeat,
@@ -109,6 +110,16 @@ export interface CrRoomState {
   eventsSeq: number;
 }
 
+/** Seeschlacht room snapshot (lobby: game === null). */
+export interface SeRoomState {
+  seats: FbSeat[];
+  level: seeschlacht.BotLevel;
+  game: seeschlacht.View | null;
+  events: seeschlacht.GameEvent[];
+  /** counts every snapshot, so the same events are never replayed twice */
+  eventsSeq: number;
+}
+
 /** Orakel room snapshot (lobby: game === null). */
 export interface OrRoomState {
   seats: OrSeat[];
@@ -145,6 +156,8 @@ interface RoomData {
   hp: HpRoomState | null;
   /** Crocodoc snapshot (null in other rooms) */
   cr: CrRoomState | null;
+  /** Seeschlacht snapshot (null in other rooms) */
+  se: SeRoomState | null;
   /** Orakel snapshot (null in other rooms) */
   pn: { seats: OrSeat[]; game: pecunia.View | null } | null;
   or: OrRoomState | null;
@@ -194,6 +207,7 @@ function init(session: Session | null): RoomData {
     fb: null,
     hp: null,
     cr: null,
+    se: null,
     pn: null,
     or: null,
     playerId: session?.playerId ?? null,
@@ -269,6 +283,15 @@ function reducer(d: RoomData, a: Action): RoomData {
           ...d,
           room: m.room,
           cr: { seats: m.seats, animal: m.animal ?? 'croco', game: m.game, events: m.events, eventsSeq: (d.cr?.eventsSeq ?? 0) + 1 },
+          restoring: false,
+          pending: false,
+        };
+      }
+      if (m.t === 'seState') {
+        return {
+          ...d,
+          room: m.room,
+          se: { seats: m.seats, level: m.level, game: m.game, events: m.events, eventsSeq: (d.se?.eventsSeq ?? 0) + 1 },
           restoring: false,
           pending: false,
         };
@@ -408,7 +431,7 @@ export function useRoom() {
             return;
           }
           hasStateRef.current = true;
-        } else if (msg.t === 'sgState' || msg.t === 'fbState' || msg.t === 'hpState' || msg.t === 'orState' || msg.t === 'pnState' || msg.t === 'crState') {
+        } else if (msg.t === 'sgState' || msg.t === 'fbState' || msg.t === 'hpState' || msg.t === 'orState' || msg.t === 'pnState' || msg.t === 'crState' || msg.t === 'seState') {
           const s = sessionRef.current;
           if (!s) return;
           if (!msg.seats.some((p) => p.id === s.playerId)) {
@@ -534,6 +557,9 @@ export function useRoom() {
       // ---- Crocodoc ----
       crAction: (action: crocodoc.Action) => send({ t: 'crAction', action }),
       crAnimal: (animal: CrAnimal) => send({ t: 'crAnimal', animal }),
+      // ---- Seeschlacht ----
+      seAction: (action: seeschlacht.Action) => send({ t: 'seAction', action }),
+      seLevel: (level: seeschlacht.BotLevel) => send({ t: 'seLevel', level }),
       // ---- Orakel ----
       pnAction: (action: pecunia.Action) => send({ t: 'pnAction', action }),
       orAction: (action: orakel.Action) => send({ t: 'orAction', action }),
@@ -569,7 +595,7 @@ export function useRoom() {
   const myColor: Color | null = me?.color ?? (wc && (SIX_COLORS as readonly string[]).includes(wc) ? (wc as Color) : null);
   const isHost = !!data.room && !!data.playerId && data.room.hostId === data.playerId;
   /** which game the room plays (null before the first snapshot) */
-  const game: GameId | null = data.room?.game ?? (data.sg ? 'stadtgold' : data.fb ? 'farbblitz' : data.hp ? 'hoppel' : data.cr ? 'crocodoc' : data.pn ? 'pecunia' : data.or ? 'orakel' : data.state ? 'mensch' : null);
+  const game: GameId | null = data.room?.game ?? (data.sg ? 'stadtgold' : data.fb ? 'farbblitz' : data.hp ? 'hoppel' : data.cr ? 'crocodoc' : data.se ? 'seeschlacht' : data.pn ? 'pecunia' : data.or ? 'orakel' : data.state ? 'mensch' : null);
   const mySeat = data.sg?.seats.find((s) => s.id === data.playerId) ?? null;
 
   return { ...data, lastSession, me, myColor, mySeat, myId: data.playerId, game, isHost, hostTab, ...actions };

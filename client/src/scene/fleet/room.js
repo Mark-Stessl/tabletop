@@ -1,10 +1,10 @@
 import * as T from 'three'
 import {add,group,disc,slab,sphere,decal,texture,batch} from './model.js'
 
-const steel=0x304853, rim=0x49616a, dark=0x101f2a, hull=0x172b3b, rubber=0x0b1620, brass=0xb57b37
+const steel=0x304853, rim=0x49616a, dark=0x101f2a, hull=0x172b3b, rubber=0x0b1620, brass=0x5a7fa8
 const pi=Math.PI
 const lit=color=>new T.MeshBasicMaterial({color})
-const cyan=lit(0x9ffff0), gold=lit(0xffbb60), red=lit(0xff5736), tubeLight=lit(0xffe6bc)
+const cyan=lit(0x9fd8ff), gold=lit(0x9fd4ff), red=lit(0xff5736), tubeLight=lit(0xe6f3ff)
 function pipe(g,m,r,...points){
   const curve=new T.CatmullRomCurve3(points.map(p=>new T.Vector3(...p)))
   return add(g,new T.TubeGeometry(curve,Math.max(3,points.length*5),r,10),m)
@@ -28,8 +28,8 @@ function stencil(g,text,x,y,z,w,h,color='#b5c5c6'){
 
 function crt(kind){
   return texture(768,768,(c,w,h)=>{
-    const green=kind===1?'#8bdbff':'#76ffce'
-    c.fillStyle=kind===1?'#082539':'#062f2e';c.fillRect(0,0,w,h)
+    const green=kind===1?'#8bdbff':'#7ec8ff'
+    c.fillStyle=kind===1?'#082539':'#06284a';c.fillRect(0,0,w,h)
     c.strokeStyle=green+'36';c.lineWidth=2
     for(let i=0;i<768;i+=48){
       c.beginPath();c.moveTo(i,0);c.lineTo(i,h);c.moveTo(0,i);c.lineTo(w,i);c.stroke()
@@ -39,7 +39,7 @@ function crt(kind){
     c.fillText('029°     08.4 kn',482,739)
     if(kind===1){
       for(let j=0;j<4;j++){
-        c.strokeStyle=j===1?'#ffc76d':green;c.lineWidth=3;c.beginPath()
+        c.strokeStyle=j===1?'#bfe0ff':green;c.lineWidth=3;c.beginPath()
         for(let i=0;i<710;i++){
           const wave=Math.sin(i*.038+j*5)*Math.cos(i*.086)*Math.sin(i*.38+j)
           c.lineTo(30+i,131+161*j+61*wave)
@@ -55,7 +55,7 @@ function crt(kind){
         c.beginPath();c.moveTo(0,315);c.lineTo(0,i%10?303:0);c.stroke();c.rotate(pi/60)
       }
       for(const [x,y] of [[-101,-75],[162,85],[57,-204],[-183,128]]){
-        c.fillStyle='#ffcd75';c.fillRect(x-6,y-6,12,12);c.strokeRect(x-15,y-15,30,30)
+        c.fillStyle='#bfe0ff';c.fillRect(x-6,y-6,12,12);c.strokeRect(x-15,y-15,30,30)
       }
     }
     c.resetTransform();c.fillStyle='#00152533'

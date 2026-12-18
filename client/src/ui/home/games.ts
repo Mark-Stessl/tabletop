@@ -13,6 +13,8 @@ import mensch from './shots/mensch.jpg';
 import menschSmall from './shots/mensch-small.jpg';
 import orakel from './shots/orakel.jpg';
 import orakelSmall from './shots/orakel-small.jpg';
+import seeschlacht from './shots/seeschlacht.jpg';
+import seeschlachtSmall from './shots/seeschlacht-small.jpg';
 import pecunia from './shots/pecunia.jpg';
 import pecuniaSmall from './shots/pecunia-small.jpg';
 import stadtgold from './shots/stadtgold.jpg';
@@ -41,6 +43,7 @@ const ALL_GAMES: HomeGame[] = [
   { id: 'orakel', name: 'Orakel', kind: 'karten', players: '3–6', about: 'Stiche ansagen', text: 'Sag deine Stiche voraus, unter den Sternzeichen.', color: '#ab8dff', img: orakel, thumb: orakelSmall, focus: '50% 40%' },
   { id: 'hoppel', name: 'Hoppelstumpf', kind: 'brett', players: '2–4', about: 'Hasenrennen', text: 'Hasenrennen auf einem Baumstumpf mit loser Rinde.', color: '#e8a862', img: hoppel, thumb: hoppelSmall, focus: '50% 45%' },
   { id: 'crocodoc', name: 'Crocodoc', kind: 'brett', players: '2–6', about: 'Zahn drücken', text: 'Drück einen Zahn und hoffe, dass das Krokodil nicht zubeißt.', color: '#6bdaf6', img: crocodoc, thumb: crocodocSmall, focus: '50% 50%' },
+  { id: 'seeschlacht', name: 'Seeschlacht', kind: 'brett', players: '2', about: 'Schiffe versenken', text: 'Finde und versenke die Flotte des Gegners, von der Kommandobrücke aus.', color: '#46b8ff', img: seeschlacht, thumb: seeschlachtSmall, focus: '50% 50%' },
   { id: 'pecunia', name: 'Pecunia non olet', kind: 'karten', players: '2–6', about: 'Latrinen & Sesterzen', text: 'Geld stinkt nicht: Karten in der römischen Taverne.', color: '#ff8f57', img: pecunia, thumb: pecuniaSmall, focus: '50% 55%' },
 ];
 

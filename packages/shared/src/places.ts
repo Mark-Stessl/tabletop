@@ -12,6 +12,7 @@ import type * as HP from './hoppel';
 import type * as OR from './orakel';
 import type * as PN from './pecunia';
 import type * as CR from './crocodoc';
+import type * as SE from './seeschlacht';
 
 /** [seat id, place (1 = won, ties share), is a bot] */
 export type Place = [seat: string, place: number, bot: boolean];
@@ -109,6 +110,12 @@ export function pnPlaces(g: PN.View, seats: Seat[]): Place[] | null {
   if (g.phase !== 'gameOver') return null;
   const players = g.players as { id: string; coins: number }[];
   return rank(players, seats, (id) => (id === players[g.current]?.id ? Infinity : players.find((p) => p.id === id)!.coins));
+}
+
+/** Seeschlacht: the captain who sank the whole fleet wins, the other is second */
+export function sePlaces(g: SE.View, seats: Seat[]): Place[] | null {
+  if (g.phase !== 'gameOver') return null;
+  return rank(g.players, seats, (id) => (id === g.winner ? 1 : 0));
 }
 
 /** the last one left wins, the others by who was bitten last */

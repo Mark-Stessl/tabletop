@@ -141,7 +141,7 @@ export function applyAction(state: State, playerId: string, action: Action): Res
   const won = result === 'sunk' && shipsLeft(target.fleet!, shots) === 0;
   const again = result !== 'miss' && !won;
   const players = state.players.map((p, k) => (k === me ? { ...p, shots } : p)) as [Player, Player];
-  const events: GameEvent[] = [{ type: 'shot', by: shooter.id, target: target.id, cell, result, ...(i >= 0 ? { ship: i } : {}), again }];
+  const events: GameEvent[] = [{ type: 'shot', by: shooter.id, target: target.id, cell, result, ...(result === 'sunk' ? { ship: i } : {}), again }];
   if (won) {
     events.push({ type: 'gameOver', winner: shooter.id, loser: target.id, shots: shots.length });
     return { state: { ...state, players, phase: 'gameOver', winner: shooter.id, seq: state.seq + 1, streak: 0 }, events };

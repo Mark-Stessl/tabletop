@@ -11,7 +11,7 @@ import { StageHome } from './home/StageHome';
 import { EASE_OUT, Spinner, XIcon } from './common';
 
 /** the game added last: its card says "Neu" */
-const NEWEST_GAME: GameId = 'crocodoc';
+const NEWEST_GAME: GameId = 'seeschlacht';
 
 interface Props {
   connection: ConnectionStatus;
@@ -36,7 +36,7 @@ const GAME_KEY = 'tabletop.game';
 export function loadGame(): GameId {
   try {
     const g = localStorage.getItem(GAME_KEY);
-    return g === 'stadtgold' || g === 'farbblitz' || g === 'hoppel' || g === 'crocodoc' || g === 'orakel' || g === 'pecunia' ? g : 'mensch';
+    return g === 'stadtgold' || g === 'farbblitz' || g === 'hoppel' || g === 'crocodoc' || g === 'seeschlacht' || g === 'orakel' || g === 'pecunia' ? g : 'mensch';
   } catch {
     return 'mensch';
   }
