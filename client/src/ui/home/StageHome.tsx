@@ -150,8 +150,8 @@ export function StageHome(p: Props) {
             <div className="w-full max-w-[780px]">
               <AnimatePresence mode="wait" initial={false}>
                 <motion.div key={current.id} initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -6, transition: { duration: 0.14 } }} transition={{ duration: 0.32, ease: [0.2, 1, 0.3, 1] }}>
-                  <h1 className={`m-0 mb-[10px] text-[clamp(40px,6.4vw,92px)] max-[640px]:text-[36px] font-[700] leading-[0.98] text-balance [text-shadow:0_6px_30px_#0009] ${SERIF}`}>{current.name}</h1>
-                  <p className="m-0 mb-[16px] max-w-[480px] max-[640px]:line-clamp-2 text-[18px] text-[#ffffffd6] [text-shadow:0_2px_12px_#000] max-[640px]:text-[15px]">{current.text}</p>
+                  <h1 className={`max-[640px]:hidden m-0 mb-[10px] text-[clamp(40px,6.4vw,92px)] max-[640px]:text-[36px] font-[700] leading-[0.98] text-balance [text-shadow:0_6px_30px_#0009] ${SERIF}`}>{current.name}</h1>
+                  <p className="m-0 mb-[16px] max-w-[480px] max-[640px]:hidden text-[18px] text-[#ffffffd6] [text-shadow:0_2px_12px_#000] max-[640px]:text-[15px]">{current.text}</p>
                   <div className="mb-[24px] flex flex-wrap gap-[8px] max-[640px]:hidden">
                     {[
                       [PEOPLE, `${current.players} Spieler`],
@@ -166,15 +166,15 @@ export function StageHome(p: Props) {
                 </motion.div>
               </AnimatePresence>
 
-              <div className="flex flex-wrap items-center gap-[16px]">
+              <div className="flex flex-wrap items-center gap-[16px] max-[640px]:flex-nowrap max-[640px]:gap-[8px]">
                 <button
                   type="button"
                   onClick={p.onCreate}
                   disabled={p.pending}
-                  className={`group relative isolate flex h-[76px] cursor-pointer items-center gap-[14px] rounded-[24px] pl-[14px] pr-[24px] text-left text-[#171019] [border:0] [background:linear-gradient(180deg,color-mix(in_srgb,var(--home-c)_55%,#fff),var(--home-c)_55%,color-mix(in_srgb,var(--home-c)_82%,#000))] [transition:translate_0.16s_cubic-bezier(0.2,1,0.3,1),box-shadow_0.16s] hover:[translate:0_-3px] active:[translate:0_4px] max-[640px]:w-full ${PLAY_LIP}`}
+                  className={`group relative isolate flex h-[76px] max-[640px]:h-[64px] max-[640px]:min-w-0 max-[640px]:flex-1 max-[640px]:gap-[8px] max-[640px]:rounded-[20px] max-[640px]:!pl-[8px] max-[640px]:!pr-[8px] cursor-pointer items-center gap-[14px] rounded-[24px] pl-[14px] pr-[24px] text-left text-[#171019] [border:0] [background:linear-gradient(180deg,color-mix(in_srgb,var(--home-c)_55%,#fff),var(--home-c)_55%,color-mix(in_srgb,var(--home-c)_82%,#000))] [transition:translate_0.16s_cubic-bezier(0.2,1,0.3,1),box-shadow_0.16s] hover:[translate:0_-3px] active:[translate:0_4px] max-[640px]:w-full ${PLAY_LIP}`}
                 >
                   <span aria-hidden className="absolute inset-0 z-[-1] animate-home-shine rounded-[inherit] [background:linear-gradient(105deg,#0000_35%,#ffffffa6_50%,#0000_65%)_no-repeat] [background-size:250%_100%] motion-reduce:hidden" />
-                  <span className="grid h-[50px] w-[50px] flex-none place-items-center rounded-[15px] bg-[#171019] text-[var(--home-c)] [transition:rotate_0.5s_cubic-bezier(0.3,1.5,0.4,1),scale_0.3s] group-hover:scale-[1.06] group-hover:[rotate:90deg]">
+                  <span className="grid h-[50px] w-[50px] max-[640px]:h-[38px] max-[640px]:w-[38px] flex-none place-items-center rounded-[15px] bg-[#171019] text-[var(--home-c)] [transition:rotate_0.5s_cubic-bezier(0.3,1.5,0.4,1),scale_0.3s] group-hover:scale-[1.06] group-hover:[rotate:90deg]">
                     {p.pending ? (
                       <Spinner />
                     ) : (
@@ -187,10 +187,10 @@ export function StageHome(p: Props) {
                     )}
                   </span>
                   <span className="flex-1">
-                    <b className="block font-sans text-[21px] font-[800] leading-[1.15] tracking-[-0.01em]">{p.pending ? 'Erstelle Raum…' : 'Raum erstellen'}</b>
-                    <small className="block text-[12.5px] font-[650] opacity-70">{p.connecting ? 'Verbinde… dann geht’s los' : 'Freunde per Link einladen'}</small>
+                    <b className="block font-sans text-[21px] max-[640px]:text-[15px] font-[800] leading-[1.15] tracking-[-0.01em]">{p.pending ? 'Erstelle Raum…' : 'Raum erstellen'}</b>
+                    <small className="block text-[12.5px] font-[650] opacity-70 max-[640px]:hidden">{p.connecting ? 'Verbinde… dann geht’s los' : 'Freunde per Link einladen'}</small>
                   </span>
-                  <span className="ml-[8px] flex [transition:translate_0.25s_cubic-bezier(0.3,1.5,0.4,1)] group-hover:[translate:6px_0]">{icon('M5 12h14M13 6l6 6-6 6', 22)}</span>
+                  <span className="ml-[8px] flex max-[640px]:hidden [transition:translate_0.25s_cubic-bezier(0.3,1.5,0.4,1)] group-hover:[translate:6px_0]">{icon('M5 12h14M13 6l6 6-6 6', 22)}</span>
                 </button>
                 <CodeTicket value={p.code} onChange={p.onCode} onJoin={p.onJoin} onComplete={(c) => p.hasName && p.onJoin(c)} pending={p.pending} />
               </div>
