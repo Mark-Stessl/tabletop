@@ -1,14 +1,12 @@
 import R from '@dimforge/rapier3d-compat'
 import {choices} from './rules.js'
-
 export const ready=R.init()
 export const dt=1/90
+export const size=.84
 const shaftRadius=.078
-
 const yaw=a=>({x:0,y:Math.sin(a/2),z:0,w:Math.cos(a/2)})
 const length2=v=>v.x*v.x+v.y*v.y+v.z*v.z
 const C=R.ColliderDesc,B=R.RigidBodyDesc
-
 // The simulation is local to the oak. Orbiting never tilts gravity.
 export function simulation(game){
   const world=new R.World({x:0,y:-16,z:0})
@@ -20,8 +18,8 @@ export function simulation(game){
   // could trap a piece after the last branch is gone.
   for(let i=0;i<24;i++){
     const a=i*Math.PI/12
-    world.createCollider(C.cuboid(.28,5,.06)
-      .setTranslation(1.957*Math.sin(a),5,1.957*Math.cos(a))
+    world.createCollider(C.cuboid(.28,7,.06)
+      .setTranslation(1.957*Math.sin(a),7,1.957*Math.cos(a))
       .setRotation(yaw(a)).setFriction(0).setFrictionCombineRule(R.CoefficientCombineRule.Min))
   }
   const sticks=game.rods.map(r=>{
@@ -32,15 +30,16 @@ export function simulation(game){
     world.createCollider(shaft.setFriction(.87),body)
     return body
   })
-  const actors=game.pets.map(p=>{
-    const r=game.rods[p.rod],a=r.angle,d=p.side*1.35
+  function drop(p){
     const body=world.createRigidBody(B.dynamic()
-      .setTranslation(d*Math.cos(a)+r.offset*Math.sin(a),r.y+.016,-d*Math.sin(a)+r.offset*Math.cos(a))
-      .setRotation(yaw(a+p.side*Math.PI/2))
+      .setTranslation(p.x,11.38,p.z)
+      .setRotation(yaw(p.yaw))
+      .setLinvel(-p.x*.22,-1.7,-p.z*.22)
+      .setAngvel({x:p.spin,y:p.spin*.6,z:-p.spin*.7})
       .setLinearDamping(.46).setAngularDamping(1.85).setCcdEnabled(true))
     // Weighted belly, head, curled brush and two feet astride the shaft.
     function ball(x,y,z,radius,mass){
-      world.createCollider(C.ball(radius).setTranslation(x,y,z).setMass(mass)
+      world.createCollider(C.ball(radius*size).setTranslation(x*size,y*size,z*size).setMass(mass)
         .setFriction(.83).setRestitution(.036),body)
     }
     ball(0,.315,0,.25,.68)
@@ -48,18 +47,15 @@ export function simulation(game){
     ball(.344,.52,-.217,.164,.024)
     ball(.28,.778,-.19,.13,.012)
     for(const side of [-1,1])ball(side*.164,.109,.085,.112,.17)
-    // Start at rest. The shaft or another falling toy can wake this body.
-    body.sleep()
-    return {body,exit:0,perch:p.rod}
-  })
+    return body
+  }
+  const actors=game.pets.map(lane=>({lane,body:null,exit:0}))
+  let filling=true
   let moving=null,scored=0,quiet=0,steps=0
   function begin(index,sign,color){
     const r=game.rods[index]
-    if(moving||!choices(game,color).includes(r))throw Error('Ungültiger Ast')
+    if(filling||moving||!choices(game,color).includes(r))throw Error('Ungültiger Ast')
     r.live=false
-    for(const actor of actors){
-      if(actor.perch===index)actor.body?.wakeUp()
-    }
     const body=sticks[index]
     moving={body,sign,r,origin:body.translation(),distance:0}
     // A sliding shaft has less traction than a resting branch.
@@ -67,16 +63,20 @@ export function simulation(game){
     scored=quiet=steps=0
   }
   function step(){
-    if(!moving)return true
-    const {body,sign,r,origin}=moving
+    if(!moving&&!filling)return true
     steps++
-    if(steps<=55){
+    if(filling){
+      for(const actor of actors){
+        if(!actor.body&&steps>=actor.lane.release)actor.body=drop(actor.lane)
+      }
+    }else if(steps<=55){
+      const {body,sign,r,origin}=moving
       const u=steps/55,x=sign*5.48*u*u*(3-2*u)
       moving.distance=x
       body.setNextKinematicTranslation({x:origin.x+x*Math.cos(r.angle),y:r.y,z:origin.z-x*Math.sin(r.angle)})
     }
     world.step()
-    if(steps===55)world.removeRigidBody(body)
+    if(!filling&&steps===55)world.removeRigidBody(moving.body)
     const landed=new Set()
     world.contactPairsWith(floor,collider=>{
       const b=collider.parent()
@@ -87,24 +87,37 @@ export function simulation(game){
     let still=true,falling=false
     for(const actor of actors){
       const b=actor.body
+      if(!b&&filling){still=false;continue}
       if(!b){actor.exit=Math.min(1,actor.exit+dt/.24);continue}
       if(landed.has(b.handle)){
         actor.last={position:b.translation(),rotation:b.rotation()}
         actor.body=null
         world.removeRigidBody(b)
-        scored++;game.points[game.turn]++
+        if(filling){
+          actor.last=null
+          const {yaw,spin}=actor.lane
+          actor.lane={x:1.32*Math.sin(yaw),z:1.32*Math.cos(yaw),yaw:yaw+2.4,spin:-spin,release:steps+18}
+        }else{
+          scored++;game.points[game.turn]++
+        }
         still=false
       }else if(!b.isSleeping()){
-        actor.perch=null // Subsequent supports are tracked by Rapier contacts.
         const speed=length2(b.linvel())
         if(speed>.025||length2(b.angvel())>.24)still=false
         if(speed>.0625)falling=true
       }
+    }
+    if(filling){
+      // Wait for resting contact islands, including stacks of several toys.
+      if(actors.some(a=>!a.body?.isSleeping())&&(steps<1600||falling||actors.some(a=>!a.body)))return false
+      for(const actor of actors)actor.body.sleep()
+      filling=false
+      return true
     }
     quiet=still&&steps>=55?quiet+1:0
     if(quiet<19&&(steps<450||falling||!game.rods.some(r=>r.live)&&actors.some(a=>a.body)))return false
     moving=null
     return true
   }
-  return {actors,begin,step,get moving(){return moving},get scored(){return scored},free:()=>world.free()}
+  return {actors,begin,step,get released(){return steps>160},get filling(){return filling},get moving(){return moving},get scored(){return scored},free:()=>world.free()}
 }

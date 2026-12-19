@@ -1,6 +1,6 @@
 import * as T from 'three'
 import {oak,squirrel,rod,group,paint} from './model.js'
-import {ready,simulation,dt} from './physics.js'
+import {ready,simulation,dt,size} from './physics.js'
 import {setup,choices,colors} from './rules.js'
 import {forest} from './forest.js'
 import './style.css'
@@ -29,7 +29,7 @@ $('game').innerHTML=`
 </section>
 <dialog id="modal" class="m-auto w-96 max-w-[94%] p-6 text-[#fff5d8] backdrop:bg-black/50 ${wood}">
  <h2 class="font-serif text-3xl font-bold mb-3">Eichhörnchenalarm</h2>
- <p>Wer am wenigsten Eichhörnchen sammelt, gewinnt. Die jüngste Person beginnt als Spieler 1.</p>
+ <p>Wer am wenigsten Eichhörnchen sammelt, gewinnt. Die jüngste Person beginnt als Spieler 1. Beim Aufbau werden durchgefallene Tiere erneut eingeworfen.</p>
  <ol class="my-4 space-y-2 list-decimal pl-5"><li>Würfle und ziehe einen Ast der gewürfelten Farbe auf der höchsten noch passenden Ebene.</li><li>Ist die Farbe weg, setzt du aus. Jeder Absturz bis zum Boden zählt für dich.</li><li>Reihum weiterspielen, bis das letzte Tier fällt.</li></ol>
  <p class="text-sm text-lime-100">Baum durch Ziehen drehen. Mit Mausrad oder zwei Fingern zoomen. Leuchtende Enden oder die Ast-Tasten antippen.</p>
  <div id="players" class="mt-4 flex items-center justify-between">Personen <select id="count" class="bg-teal-950 p-2 rounded-xl"><option>2</option><option>3</option><option>4</option></select></div>
@@ -47,7 +47,7 @@ renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap
 scene.add(key)
 const rim=new T.DirectionalLight(0xffdd85,2.64);rim.position.set(-5,9,-7);scene.add(rim)
 const root=group(scene)
-oak(root)
+const crown=oak(root)
 const models=[0xdb6525,0xa44320,0xff943c].map(squirrel)
 const pets=Array.from({length:30},(_,i)=>{const o=models[i%3].clone();root.add(o);return o})
 let game,rods=[],color=-1,legal=[],busy=false,won=false,zoom=1,yaw=.22,tilt=.155
@@ -65,11 +65,11 @@ let sim
 function syncPets(){
   sim.actors.forEach(({body,last,exit},i)=>{
     const o=pets[i]
-    o.visible=exit<1
+    o.visible=!!(body||last)&&exit<1
     if(!o.visible)return
     o.position.copy(body?body.translation():last.position)
     o.quaternion.copy(body?body.rotation():last.rotation)
-    o.scale.setScalar(1-exit*exit)
+    o.scale.setScalar(size*(1-exit*exit))
   })
 }
 function reset(){
@@ -79,8 +79,41 @@ function reset(){
   rods=game.rods.map(r=>rod(root,r))
   sim?.free()
   sim=simulation(game)
+  busy=true
+  $('start').disabled=true
+  crown.position.y=5.65
   syncPets()
-  hud('Würfle die Astfarbe');resize()
+  hud('Eichhörnchen fallen in die Eiche')
+  $('who').textContent='Aufbau'
+  resize()
+  let last=performance.now(),carry=0,settled=0,elapsedSetup=0
+  function fill(now){
+    const elapsed=Math.min(.16,(now-last)/1000)
+    last=now
+    elapsedSetup+=elapsed
+    carry+=elapsed*(elapsedSetup>3.5?5:sim.released?2.45:1.16)
+    while(carry>=dt&&sim.filling){
+      sim.step()
+      carry-=dt
+    }
+    syncPets()
+    if(!sim.filling){
+      settled+=elapsed
+      const t=Math.min(1,settled/.52)
+      crown.position.y=5.65*(1-t*t*(3-2*t))
+      if(t>=1){
+        busy=false
+        $('start').disabled=false
+        hud('Würfle die Astfarbe')
+        return
+      }
+    }else if(sim.released){
+      $('hint').textContent='Die Tiere kommen zur Ruhe …'
+    }
+    render()
+    requestAnimationFrame(fill)
+  }
+  requestAnimationFrame(fill)
 }
 function hud(text){
   $('scores').innerHTML=game.points.map((n,i)=>'<div class="rounded-xl px-3 py-1.5 text-xs sm:text-base font-bold flex justify-between gap-2 '+(i===game.turn&&!won?'bg-[#ffe3a1] text-amber-950':'bg-[#113729e8]')+'"><span>Spieler '+(i+1)+'</span><span>'+n+'</span></div>').join('')

@@ -5,9 +5,18 @@ import {simulation,ready} from '../src/scene/oak/physics.js'
 
 await ready
 
+function fill(sim,game){
+  assert.throws(()=>sim.begin(24,1,game.rods[24].color))
+  let steps=0
+  while(!sim.step())assert.ok(++steps<3000,'setup must settle')
+  assert.ok(sim.actors.every(a=>a.body?.isSleeping()))
+  assert.equal(game.points.reduce((a,b)=>a+b),0)
+}
+
 test('only the highest matching pair can move, one pull at a time',()=>{
   const game=setup(),sim=simulation(game)
   try{
+    fill(sim,game)
     for(let c=0;c<3;c++){
       const rods=choices(game,c)
       assert.equal(rods.length,2)
@@ -30,6 +39,7 @@ test('rigid bodies land above the floor, then score exactly once on contact',()=
     const game=setup(count,rand),sim=simulation(game)
     let caught=0
     try{
+      fill(sim,game)
       for(let j=0;j<30;j++){
         let color,opts
         do{color=Math.floor(rand()*3);opts=choices(game,color)}while(!opts.length)
@@ -51,23 +61,27 @@ test('rigid bodies land above the floor, then score exactly once on contact',()=
   }
 })
 
-test('first pull leaves unrelated pieces still until a real impact',()=>{
-  for(const index of [24,25,27]){
-    const game=setup(2,()=>.1),sim=simulation(game)
+test('different openings fall from above and leave the lower tiers at rest on first pull',()=>{
+  const starts=[]
+  for(const seed of [234,786]){
+    let state=seed
+    const game=setup(2,()=>((state=Math.imul(state,1664525)+1013904223>>>0)/4294967296))
+    const sim=simulation(game)
     try{
-      const poses=sim.actors.map(({body})=>[body.translation(),body.rotation()])
-      const riders=game.pets.flatMap((p,i)=>p.rod===index?[i]:[])
-      assert.equal(riders.length,index===24?0:index===25?1:2)
-      sim.begin(index,1,game.rods[index].color)
-      for(let t=0;t<100;t++){
-        const done=sim.step()
-        sim.actors.forEach(({body},i)=>{
-          if(!riders.includes(i))assert.deepEqual([body.translation(),body.rotation()],poses[i])
-        })
-        if(done||riders.length&&t===10)break
-      }
-      for(const i of riders)assert.notDeepEqual(sim.actors[i].body.translation(),poses[i][0])
-      assert.equal(sim.scored,0)
+      assert.ok(sim.actors.every(a=>!a.body))
+      for(let t=0;t<10;t++)sim.step()
+      assert.equal(sim.actors.filter(a=>a.body?.translation().y>10).length,6)
+      fill(sim,game)
+      const poses=sim.actors.map(({body})=>body.translation())
+      starts.push(poses)
+      sim.begin(24,1,game.rods[24].color)
+      for(let t=0;t<8;t++)sim.step()
+      poses.forEach((v,i)=>{
+        // Allow solver jitter of less than one hundredth of a body width.
+        const b=sim.actors[i].body.translation()
+        if(v.y<5)assert.ok(Math.hypot(b.x-v.x,b.y-v.y,b.z-v.z)<.004)
+      })
     }finally{sim.free()}
   }
+  assert.notDeepEqual(starts[0],starts[1])
 })

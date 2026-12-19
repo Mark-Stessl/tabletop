@@ -132,18 +132,20 @@ export function oak(root){
       }
     }
   }
+  bake(g)
+  const crown=group(root)
   const greens=[0x336d34,0x54862d,0x719f2d,0x849f30,0x97b534]
   for(let j=0;j<3;j++){
     const count=[15,10,4][j]
     for(let i=0;i<count;i++){
       const a=i*2*pi/count+j,r=[2.5,1.72,.63][j],y=9.57+j*.689+rand()*.36
-      const tuft=group(g,c(a)*r,y,s(a)*r)
+      const tuft=group(crown,c(a)*r,y,s(a)*r)
       oval(tuft,greens[j+i%2],0,0,0,1.247,.74,1.24)
       for(let k=0;k<13;k++){
         const u=rand()*6.28,h=rand()*1.76-.54
         oval(tuft,greens[j+k%3],c(u)*c(h),s(h)*.69,s(u)*c(h),.474,.365,.47)
       }
-      if(!j&&i%2===0)acorn(g,c(a)*3.1,y-.84,s(a)*3.1,1.42)
+      if(!j&&i%2===0)acorn(crown,c(a)*3.1,y-.84,s(a)*3.1,1.42)
     }
   }
   const leaf=leafGeometry()
@@ -151,7 +153,7 @@ export function oak(root){
     const count=[66,61,51,32][row]
     for(let i=0;i<count;i++){
       const a=2*pi*(i+.33*row)/count
-      const b=group(g,0,9.81+row*.53+.16*s(a*7)+rand()*.28,0)
+      const b=group(crown,0,9.81+row*.53+.16*s(a*7)+rand()*.28,0)
       b.rotation.y=a
       const tip=group(b,0,0,[3.79,3.54,2.96,2.24][row]+rand()*.24)
       tip.rotation.z=.67*s(a*5)+rand()*.64-.32
@@ -161,5 +163,6 @@ export function oak(root){
       limb(tip,0xb5ca56,.011,[0,0,.012],[0,-.46,.17],[0,-.82,.198])
     }
   }
-  bake(g)
+  bake(crown)
+  return crown
 }
