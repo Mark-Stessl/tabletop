@@ -207,11 +207,15 @@ function CrocTable({ animal }: { animal: string }) {
       <circle cx={MID} cy={MID} r="340" fill="#116693" />
       <circle cx={MID} cy={MID} r="340" fill="none" stroke="#6bdaf6" strokeWidth="4" opacity="0.6" />
       <circle cx={MID} cy={MID} r="300" fill="none" stroke="#95edff" strokeWidth="2" strokeDasharray="4 16" opacity="0.5" />
+      {animal === 'croco' && (
+        <>
       <ellipse cx={MID} cy={MID + 40} rx="158" ry="140" fill="#b80616" stroke="#6e0a12" strokeWidth="8" />
       <ellipse cx={MID} cy={MID + 62} rx="96" ry="64" fill="#db1427" />
       {low.map(([x, y, k], i) => (
         <ellipse key={i} cx={x} cy={y} rx={13 + 6 * k} ry={17 + 8 * k} fill="#f3f1e9" stroke="#9a948a" strokeWidth="3" />
       ))}
+        </>
+      )}
       {animal === 'bear' ? (
         <>
       {[-1, 1].map((k) => (
@@ -223,9 +227,6 @@ function CrocTable({ animal }: { animal: string }) {
       ))}
       <ellipse cx={MID} cy={MID - 78} rx="176" ry="150" fill="#b65a28" stroke="#48201a" strokeWidth="8" />
       <ellipse cx={MID} cy={MID - 118} rx="120" ry="90" fill="#c96d36" opacity="0.6" />
-      {up.map(([x, y], i) => (
-        <path key={i} d={`M${x - 11} ${y - 6}L${x} ${y + 24}L${x + 11} ${y - 6}Z`} fill="#f3f1e9" stroke="#9a948a" strokeWidth="3" strokeLinejoin="round" />
-      ))}
       {[-1, 1].map((k) => (
         <g key={k}>
           <path d={`M${MID + k * 98} ${MID - 168} Q${MID + k * 62} ${MID - 186} ${MID + k * 30} ${MID - 164}`} stroke="#48201a" strokeWidth="9" strokeLinecap="round" fill="none" />
@@ -256,9 +257,6 @@ function CrocTable({ animal }: { animal: string }) {
       ))}
       <ellipse cx={MID} cy={MID - 78} rx="148" ry="132" fill="#ffbd25" stroke="#c07a10" strokeWidth="7" />
       <ellipse cx={MID} cy={MID - 108} rx="104" ry="80" fill="#ffd25a" opacity="0.6" />
-      {up.map(([x, y], i) => (
-        <path key={i} d={`M${x - 11} ${y - 6}L${x} ${y + 24}L${x + 11} ${y - 6}Z`} fill="#f3f1e9" stroke="#9a948a" strokeWidth="3" strokeLinejoin="round" />
-      ))}
       {[-1, 1].map((k) => (
         <g key={k}>
           <ellipse cx={MID + k * 58} cy={MID - 124} rx="27" ry="23" fill="#f3f1e9" />
