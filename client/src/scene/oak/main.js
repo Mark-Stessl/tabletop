@@ -1,3 +1,4 @@
+import {soundboard} from './audio.js'
 import * as T from 'three'
 import {oak,squirrel,rod,group,paint} from './model.js'
 import {ready,simulation,dt,size} from './physics.js'
@@ -10,6 +11,8 @@ const btn='cursor-pointer min-h-11 px-4 font-extrabold rounded-2xl transition en
 const gold=btn+' bg-linear-to-b from-[#ffdf79] to-[#f7a832] text-[#502711] border-2 border-[#693614] shadow-[inset_0_2px_0_#fff3b6,0_3px_0_#8f481b]'
 const pine='bg-linear-to-b from-[#214e3d] to-[#0c3028] border-2 border-[#edbe73] shadow-[0_0_0_2px_#432617,0_5px_12px_#20130666]'
 const icons={
+ sound:'M3 9h4l5-4v14l-5-4H3z M16 9q3 3 0 6 M19 6q6 6 0 12',
+ silent:'M3 9h4l5-4v14l-5-4H3z M16 9l6 6m0-6-6 6',
  room:'M3 9 12 4l9 5-9 5z M3 13l9 5 9-5 M3 17l9 5 9-5',
  tree:'M12 2 5 10h3l-5 7h18l-5-7h3z M12 17v5',
  rules:'M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14',
@@ -41,12 +44,12 @@ $('game').innerHTML=`
  <div>
  <div class="flex items-center gap-1 drop-shadow-[0_3px_1px_#36200d]">
  <div class="size-10 sm:size-16 -rotate-12">${mascot(0)}</div>
- <h1 class="font-serif font-black text-xl max-[360px]:text-base sm:text-[32px] leading-[.9] tracking-tight [paint-order:stroke_fill] [-webkit-text-stroke:5px_#422316]">Eichhörnchen<br><span class="text-[#ffcd56] italic text-[1.16em]">alarm!</span></h1></div>
+ <h1 class="font-serif font-black text-xl max-[380px]:text-base sm:text-[32px] leading-[.9] tracking-tight [paint-order:stroke_fill] [-webkit-text-stroke:5px_#422316]">Eichhörnchen<br><span class="text-[#ffcd56] italic text-[1.16em]">alarm!</span></h1></div>
  <section class="${pine} mt-5 w-46 rounded-[22px] p-2 max-sm:mt-3 max-sm:w-[calc(100vw-24px)] max-sm:flex max-sm:items-center max-sm:p-1 max-sm:rounded-full">
  <div id="remaining" class="flex items-center justify-between gap-1 px-2 py-1 text-[11px] font-black uppercase tracking-wide text-[#ffe3a3] max-sm:text-[10px]"></div>
  <div id="scores" class="flex flex-col gap-1 mt-1 max-sm:mt-0 max-sm:flex-row max-sm:grow"></div></section></div>
  <nav class="pointer-events-auto absolute right-3 top-3 sm:right-6 sm:top-6 flex gap-2 sm:gap-3">
- ${[['room','Tischansicht','room'],['rules','Spielregeln','rules'],['new','Neue Runde','reset']].map(([id,title,k])=>`<button id="${id}" title="${title}" aria-label="${title}" class="${pine} grid place-items-center size-10 sm:size-12 rounded-full cursor-pointer transition hover:brightness-125 active:scale-95">${icon(k)}</button>`).join('')}
+ ${[['sound','Ton','sound'],['room','Tischansicht','room'],['rules','Spielregeln','rules'],['new','Neue Runde','reset']].map(([id,title,k])=>`<button id="${id}" title="${title}" aria-label="${title}" class="${pine} grid place-items-center size-10 max-[420px]:size-8 sm:size-12 rounded-full cursor-pointer transition hover:brightness-125 active:scale-95">${icon(k)}</button>`).join('')}
  </nav>
 </header>
 <section class="fixed bottom-3 sm:bottom-5 left-1/2 -translate-x-1/2 flex flex-col gap-3 items-center w-[96%] pointer-events-none">
@@ -70,6 +73,10 @@ $('game').innerHTML=`
  <p id="capacity" class="text-sm text-[#ffd475] mt-2"></p>
  <div class="flex gap-2 mt-4"><button class="${btn}" id="close">Zurück</button><button class="${gold}" id="start">Spiel starten</button></div>
 </dialog>`
+const play=soundboard($('sound'),icon)
+$('game').addEventListener('click',e=>{
+  if(e.target.closest('#room,#rules,#new,#close,#choices button,#start'))play('tap')
+})
 const canvas=$('tree'),renderer=new T.WebGLRenderer({canvas,antialias:true})
 const scene=new T.Scene(),camera=new T.PerspectiveCamera(33,1,.1,140)
 const showRoom=forest(scene)
@@ -263,6 +270,7 @@ function hud(text){
 function next(n){
   color=-1;busy=false;won=game.points.reduce((a,b)=>a+b)===game.pets.length
   if(won){
+    play('win')
     const min=Math.min(...game.points)
     const winners=game.points.flatMap((v,i)=>v===min?[i+1]:[])
     hud(winners.length>1?'Gleichstand · '+winners.join(' & '):'Spieler '+winners[0]+' gewinnt!')
@@ -274,6 +282,7 @@ function next(n){
 $('roll').onclick=()=>{
   if(won){reset();return}
   if(!game||busy||legal.length)return
+  play('roll')
   color=Math.floor(Math.random()*3)
   legal=choices(game,color)
   if(legal.length)hud(colors[color]+' · Markierten Ast ziehen')
@@ -285,6 +294,7 @@ $('roll').onclick=()=>{
 function take(i,sign){
   if(busy||!legal.includes(game.rods[i]))return
   sim.begin(i,sign,color)
+  play('pull')
   const stick=rods[i],motion=sim.moving
   const heights=sim.actors.map(p=>p.body?.translation().y)
   busy=true;legal=[];hud('Ast wird gezogen …')
@@ -293,7 +303,9 @@ function take(i,sign){
     carry+=Math.min(.15,(now-previous)/1000)
     previous=now
     while(carry>=dt&&!done){
+      const before=sim.scored
       done=sim.step()
+      if(sim.scored>before)play('drop')
       carry-=dt
     }
     stick.position.x=motion.distance
@@ -304,6 +316,7 @@ function take(i,sign){
     render()
     if(!done){requestAnimationFrame(animate);return}
     const caught=sim.actors.filter((p,k)=>p.body&&heights[k]-p.body.translation().y>.55).length
+    if(caught)play('catch')
     const finish=()=>{
       next(sim.scored)
       if(!won&&caught)$('hint').textContent=caught+' aufgefangen · '+sim.scored+' am Boden'
@@ -322,7 +335,7 @@ function take(i,sign){
       }
       render()
       if(t<1)requestAnimationFrame(land)
-      else finish()
+      else{play('seat');finish()}
     }
     const upright=new T.Quaternion()
     requestAnimationFrame(land)
