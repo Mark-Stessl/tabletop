@@ -6,6 +6,7 @@ import { SG_TOKENS, SIX_COLORS } from '@tabletop/shared';
 import { COLOR_HEX } from '../common';
 import { TOKEN_NAME } from '../stadtgold/sg';
 import { GLYPH } from '../stadtgold/TokenIcon';
+import { Squirrel } from '../eichhoernchen/EcIcons';
 
 export type Rarity = 'frei' | 'gewoehnlich' | 'selten' | 'legendaer';
 export const RARITY: Record<Rarity, { name: string; color: string }> = {
@@ -25,6 +26,9 @@ const card = (name: string, file: string, x: number, y: number, size: number): E
   viewBox: `${x} ${y} ${size} ${size}`,
   photo: true,
 });
+
+/** a squirrel head in one of the six seat furs (Eichhörnchenalarm) */
+const squirrel = (name: string, seat: number): Entry => ({ name, node: <Squirrel seat={seat} />, viewBox: '-4 -4 80 80' });
 
 /** the chonky polar bear gets a portrait of its own instead of the game's small icon */
 const BIG_BEAR = '<circle cx="32" cy="32" r="30" fill="#bfe0ee"/><path d="M5 45 Q18 38 32 43 Q48 49 59 43 Q53 62 32 62 Q11 62 5 45Z" fill="#e6f4fa"/><g transform="translate(32 32) scale(.9) translate(-32 -35)"><ellipse cx="32" cy="42" rx="25" ry="18" fill="#fdfdfb" stroke="#8ea6b4" stroke-width="1.6"/><circle cx="19" cy="15" r="6" fill="#fdfdfb" stroke="#8ea6b4" stroke-width="1.6"/><circle cx="19" cy="15.5" r="2.6" fill="#f2bfc4"/><circle cx="45" cy="15" r="6" fill="#fdfdfb" stroke="#8ea6b4" stroke-width="1.6"/><circle cx="45" cy="15.5" r="2.6" fill="#f2bfc4"/><ellipse cx="32" cy="27" rx="18" ry="16" fill="#fdfdfb" stroke="#8ea6b4" stroke-width="1.6"/><ellipse cx="32" cy="33" rx="8" ry="6" fill="#f1f3f1"/><circle cx="24.500" cy="25" r="2.700" fill="#20222a"/><circle cx="39.500" cy="25" r="2.700" fill="#20222a"/><circle cx="25.400" cy="24" r=".9" fill="#fff"/><circle cx="40.400" cy="24" r=".9" fill="#fff"/><ellipse cx="32" cy="30.800" rx="3" ry="2.200" fill="#20222a"/><path d="M28.500 35 Q30.200 37 32 35 Q33.800 37 35.500 35" fill="none" stroke="#20222a" stroke-width="1.400" stroke-linecap="round"/><circle cx="20.500" cy="32" r="2.600" fill="#f7c3c9" opacity=".7"/><circle cx="43.500" cy="32" r="2.600" fill="#f7c3c9" opacity=".7"/><ellipse cx="20" cy="56" rx="7" ry="4.500" fill="#fdfdfb" stroke="#8ea6b4" stroke-width="1.500"/><ellipse cx="44" cy="56" rx="7" ry="4.500" fill="#fdfdfb" stroke="#8ea6b4" stroke-width="1.500"/></g>';
@@ -132,6 +136,12 @@ const SETS: { id: string; name: string; short: string; list: Entry[] }[] = [
       ['Kanonenboot', '<circle cx="32" cy="32" r="28" fill="#0f3a6e"/><path d="M8 36 H56 L50 48 H14Z" fill="#8fa6bd"/><path d="M8 36 H56 L55 39 H9Z" fill="#d6483a"/><rect x="24" y="25" width="20" height="11" rx="2" fill="#e8f0f7"/><rect x="28" y="15" width="6" height="10" fill="#8fa6bd"/><rect x="31" y="6" width="2" height="10" fill="#4a5f78"/><path d="M33 6 h10 l-3 3 l3 3 h-10Z" fill="#8fd3ff"/><rect x="26" y="28" width="4" height="4" fill="#3f9bff"/><rect x="34" y="28" width="4" height="4" fill="#3f9bff"/><path d="M4 52 Q14 46 24 52 T44 52 T60 52 V60 H4Z" fill="#1f5fa8"/>'],
       ['Leuchtturm', '<circle cx="32" cy="32" r="28" fill="#0b2c5c"/><path d="M24 54 L28 22 H36 L40 54Z" fill="#f4f7f6"/><path d="M26 44 H38 L39 36 H27Z M28 30 H36 L36.800 24 H28.800Z" fill="#d6483a"/><rect x="26" y="14" width="12" height="8" rx="1.500" fill="#ffd45a"/><path d="M26 14 L32 8 L38 14Z" fill="#14395c"/><path d="M22 18 L2 12 M42 18 L62 12 M22 20 L4 22 M42 20 L60 22" stroke="#ffe9a0" stroke-width="2" stroke-linecap="round" opacity=".7"/><path d="M4 56 Q14 50 24 56 T44 56 T60 56 V62 H4Z" fill="#1f5fa8"/>'],
     ],
+  },
+  {
+    id: 'eichhoernchen',
+    name: 'Eichhörnchenalarm',
+    short: 'Eichhörnchen',
+    list: [squirrel('Eichi', 0), squirrel('Frosti', 1), squirrel('Beere', 2), squirrel('Moos', 3), squirrel('Kirsche', 4), squirrel('Honig', 5)],
   },
 ];
 
