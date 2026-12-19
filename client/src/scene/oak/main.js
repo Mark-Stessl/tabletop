@@ -1,6 +1,7 @@
 import * as T from 'three'
 import {oak,squirrel,rod,group,paint} from './model.js'
-import {setup,pull,choices,colors} from './rules.js'
+import {ready,simulation,dt} from './physics.js'
+import {setup,choices,colors} from './rules.js'
 import {forest} from './forest.js'
 import './style.css'
 
@@ -60,20 +61,25 @@ function resize(){
   camera.position.set(0,focus+30*Math.sin(tilt),30*Math.cos(tilt))
   camera.lookAt(0,focus,0);camera.updateProjectionMatrix();render()
 }
-function perch(p){
-  const r=game.rods[p.rod],a=r.angle,d=p.side*1.36
-  return new T.Vector3(d*Math.cos(a)+r.offset*Math.sin(a),r.y-.01,-d*Math.sin(a)+r.offset*Math.cos(a))
-}
-function seat(o,p){
-  o.position.copy(perch(p))
-  o.rotation.y=Math.atan2(o.position.x,o.position.z)
+let sim
+function syncPets(){
+  sim.actors.forEach(({body,last,exit},i)=>{
+    const o=pets[i]
+    o.visible=exit<1
+    if(!o.visible)return
+    o.position.copy(body?body.translation():last.position)
+    o.quaternion.copy(body?body.rotation():last.rotation)
+    o.scale.setScalar(1-exit*exit)
+  })
 }
 function reset(){
   if(busy)return
   game=setup(+$('count').value);color=-1;won=false;legal=[];zoom=1;tilt=.155
   for(const o of rods){o.geometry.dispose();o.material.dispose();root.remove(o.parent.parent)}
   rods=game.rods.map(r=>rod(root,r))
-  pets.forEach((o,i)=>{o.visible=true;o.scale.setScalar(1);o.rotation.set(0,0,0);seat(o,game.pets[i])})
+  sim?.free()
+  sim=simulation(game)
+  syncPets()
   hud('Würfle die Astfarbe');resize()
 }
 function hud(text){
@@ -111,7 +117,7 @@ function next(n){
 }
 $('roll').onclick=()=>{
   if(won){reset();return}
-  if(busy||legal.length)return
+  if(!game||busy||legal.length)return
   color=Math.floor(Math.random()*3)
   legal=choices(game,color)
   if(legal.length)hud(colors[color]+' · Markierten Ast ziehen')
@@ -119,26 +125,28 @@ $('roll').onclick=()=>{
 }
 function take(i,sign){
   if(busy||!legal.includes(game.rods[i]))return
-  const drops=pull(game,i,color)
-  const moves=drops.map(p=>{
-    const o=pets[game.pets.indexOf(p)],from=o.position.clone(),to=p.rod<0?from.clone().setY(.53):perch(p)
-    return {p,o,from,to,duration:Math.sqrt((from.y-to.y)/9)*890}
-  })
+  sim.begin(i,sign,color)
+  const stick=rods[i],motion=sim.moving
+  const heights=sim.actors.map(p=>p.body?.translation().y)
   busy=true;legal=[];hud('Ast wird gezogen …')
-  const stick=rods[i],start=performance.now(),duration=420+Math.max(0,...moves.map(m=>m.duration))
+  let previous=performance.now(),carry=0,done=false
   function animate(now){
-    const elapsed=now-start,u=Math.min(1,elapsed/480)
-    stick.position.x=sign*5.7*u*u;stick.scale.setScalar(1-Math.max(0,u-.69)/.31)
-    for(const {o,p,from,to,duration} of moves){
-      const f=Math.min(1,Math.max(0,(elapsed-175)/duration))
-      o.position.lerpVectors(from,to,f*f)
-      o.rotation.z=sign*Math.sin(Math.PI*f)*.55
-      if(p.rod<0)o.scale.setScalar(Math.max(0,1-Math.max(0,elapsed-220-duration)/200))
-      else if(f===1)seat(o,p)
+    carry+=Math.min(.15,(now-previous)/1000)
+    previous=now
+    while(carry>=dt&&!done){
+      done=sim.step()
+      carry-=dt
     }
+    stick.position.x=motion.distance
+    stick.scale.setScalar(Math.min(1,Math.max(0,(5.48-Math.abs(motion.distance))/.4)))
+    stick.visible=stick.scale.x>.001
+    syncPets()
+    if(!stick.visible)$('hint').textContent=sim.scored?'Am Boden · '+sim.scored:'Die Tiere landen …'
     render()
-    if(elapsed<Math.max(duration,490))requestAnimationFrame(animate)
-    else{stick.visible=false;for(const m of moves)m.o.visible=m.p.rod>=0;next(drops.filter(p=>p.rod<0).length)}
+    if(!done){requestAnimationFrame(animate);return}
+    const caught=sim.actors.filter((p,k)=>p.body&&heights[k]-p.body.translation().y>.55).length
+    next(sim.scored)
+    if(!won&&caught)$('hint').textContent=caught+' aufgefangen · '+sim.scored+' am Boden'
   }
   requestAnimationFrame(animate)
 }
@@ -177,4 +185,13 @@ $('rules').onclick=$('new').onclick=()=>$('modal').showModal()
 $('close').onclick=()=>$('modal').close()
 $('start').onclick=()=>{if(!busy){$('modal').close();reset()}}
 window.addEventListener('resize',resize)
-root.rotation.y=yaw;reset()
+root.rotation.y=yaw
+$('roll').disabled=$('start').disabled=true
+$('hint').textContent='Eiche wächst …'
+ready.then(()=>{
+  $('start').disabled=false
+  reset()
+}).catch(error=>{
+  $('hint').textContent='Physik konnte nicht geladen werden'
+  console.error(error)
+})

@@ -69,7 +69,7 @@ export function rod(root,r){
   const pivot=group(root,0,r.y);pivot.rotation.y=r.angle
   const g=group(pivot,0,0,r.offset)
   const col=paint[r.color]
-  limb(g,col,.061,[-3.04,0,0],[-1.84,0,0],[1.84,0,0],[3.04,0,0])
+  limb(g,col,.078,[-3.04,0,0],[-1.84,0,0],[1.84,0,0],[3.04,0,0])
   for(const k of [-1,1]){
     oval(g,col,k*3.04,0,0,.215,.142,.144)
     oval(g,0xffedb5,k*2.83,0,0,.042,.084,.085)
