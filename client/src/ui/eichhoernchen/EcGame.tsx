@@ -169,7 +169,7 @@ export function EcGame({ room, ec, error, myId, isHost, hostTab, onAction, onAga
 
       {/* room code, rules and the players */}
       <section className={`absolute [top:calc(var(--safe-t)_+_12px)] [left:calc(var(--safe-l)_+_12px)] z-[30] w-[214px] p-[12px_12px_10px] rounded-[24px] max-[520px]:w-[176px] max-[520px]:p-[9px] ${PANEL}`}>
-        <header className="flex justify-between gap-[6px] m-[0_0_8px] p-[0_0_10px] [border-bottom:2px_dashed_#c9985a66]">
+        <header className="relative z-[3] flex justify-between gap-[6px] m-[0_0_8px] p-[0_0_10px] [border-bottom:2px_dashed_#c9985a66]">
           <button className={`${PILL} group relative !h-[30px] !p-[0_11px] !text-[13px] [letter-spacing:0.18em] aria-[disabled]:cursor-default max-[520px]:!h-[27px] max-[520px]:!p-[0_8px] max-[520px]:!text-[12px]`} aria-disabled={playing || undefined} onClick={() => !playing && void copyInvite()}>
             {!playing && <LinkIcon size={13} />}
             {room.code}
@@ -179,7 +179,7 @@ export function EcGame({ room, ec, error, myId, isHost, hostTab, onAction, onAga
             Regeln
           </button>
         </header>
-        <ul className="grid gap-[4px] m-0 p-0 list-none">
+        <ul className="relative z-[1] grid gap-[4px] m-0 p-0 list-none">
           {g.players.map((p, i) => {
             const active = playing ? i === g.current : g.points[i] === min;
             return (

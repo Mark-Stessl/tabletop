@@ -124,19 +124,22 @@ export function createOak(canvas,cb){
     renderer.setPixelRatio(Math.min(2,devicePixelRatio));renderer.setSize(w,h,false)
     const extra=game?.extra??0
     const half=Math.max(5.05+extra*scale*.54,3.2/ratio)*(w<640?1.13:1)/zoom
-    const focus=mix((5.45+extra*.51)*scale+(w<640?.43:0),0)
-    const d=mix(19,43)
     const span=Math.min(13.3,17.85/ratio,20/Math.hypot(1,ratio))
     limit=Math.max(0,10-span*ratio)
     pan=T.MathUtils.clamp(pan,-limit,limit)
     camera.aspect=ratio
-    camera.fov=2*Math.atan(mix(half,span)/d)*180/Math.PI
-    // Keep the play camera below the lowest ceiling beam on all three boards.
-    const play=Math.min(tilt,Math.asin(Math.min(1,Math.max(-1,(11.42-focus)/d))))
-    const angle=mix(play,1.49)
-    const offset=mix(0,.95),px=pan*wk
-    camera.position.set(px,focus+d*Math.sin(angle),offset+d*Math.cos(angle))
-    camera.lookAt(px,focus,offset);camera.updateProjectionMatrix();render()
+    // two complete camera poses (play, table) and a blend of them while the camera flies
+    const pose=(isWide)=>{
+      const focus=isWide?0:(5.45+extra*.51)*scale+(w<640?.43:0)
+      const d=isWide?43:19
+      const angle=isWide?1.49:Math.min(tilt,Math.asin(Math.min(1,Math.max(-1,(11.42-focus)/d))))
+      const offset=isWide?.95:0,px=isWide?pan:0
+      return{pos:new T.Vector3(px,focus+d*Math.sin(angle),offset+d*Math.cos(angle)),look:new T.Vector3(px,focus,offset),fov:2*Math.atan((isWide?span:half)/d)*180/Math.PI}
+    }
+    const A=pose(false),B=pose(true)
+    camera.position.lerpVectors(A.pos,B.pos,wk)
+    camera.fov=A.fov+(B.fov-A.fov)*wk
+    camera.lookAt(new T.Vector3().lerpVectors(A.look,B.look,wk));camera.updateProjectionMatrix();render()
   }
   function syncPets(){
     sim.actors.forEach(({body,last},i)=>{
@@ -320,9 +323,9 @@ export function createOak(canvas,cb){
     get remaining(){return sim?sim.actors.filter(a=>a.body).length:0},
     legalRods:i=>game&&choices(game,i),
     setWide(v){
-      wide=v;pan=0;showRoom(wide)
+      wide=v;pan=0;if(v)showRoom(true)
       cancelAnimationFrame(tween);const from=wk,to=v?1:0,t0=performance.now(),ms=900
-      const step=now=>{const u=Math.min(1,(now-t0)/ms);wk=from+(to-from)*(u<.5?4*u*u*u:1-Math.pow(-2*u+2,3)/2);resize();if(u<1&&!disposed)tween=requestAnimationFrame(step)}
+      const step=now=>{const u=Math.min(1,(now-t0)/ms);wk=from+(to-from)*(u<.5?4*u*u*u:1-Math.pow(-2*u+2,3)/2);resize();if(!v&&camera.position.y<11)showRoom(false);if(u<1&&!disposed)tween=requestAnimationFrame(step)}
       tween=requestAnimationFrame(step)
     },
     get wide(){return wide},
