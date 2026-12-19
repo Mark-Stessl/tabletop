@@ -1,7 +1,7 @@
 import * as T from 'three'
 import {mergeGeometries} from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 const pi=Math.PI,s=Math.sin,c=Math.cos
-export const paint=[0xff4332,0x24adff,0xffcb16]
+export const paint=[0xff4332,0x24adff,0xf0902e]
 let seed=9017
 const rand=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296)
 export function group(g,x=0,y=0,z=0){

@@ -172,11 +172,11 @@ export function App() {
   // the home page shows its own pictures: a board only sits behind the invite view
   const [landingGame, setLandingGame] = useState<GameId>(loadGame);
   const romanLanding = screen === 'landing' && !!invite && landingGame === 'pecunia';
-  const showBackdrop = !romanLanding && !(screen === 'landing' && !invite) && screen !== 'game' && screen !== 'sgGame' && screen !== 'fbGame' && screen !== 'hpGame' && screen !== 'crGame' && screen !== 'seGame' && screen !== 'seLobby' && screen !== 'orGame' && screen !== 'orLobby' && screen !== 'pecunia' && screen !== 'ecLobby' && screen !== 'ecGame';
+  const showBackdrop = !romanLanding && !(screen === 'landing' && !invite) && screen !== 'game' && screen !== 'sgGame' && screen !== 'fbGame' && screen !== 'hpGame' && screen !== 'crGame' && screen !== 'seGame' && screen !== 'seLobby' && screen !== 'orGame' && screen !== 'orLobby' && screen !== 'pecunia' && screen !== 'ecGame';
   // the 3D board waits until the page is idle; a drawn board shows meanwhile (and on weak devices)
   const idle = useIdleMount();
   // the backdrop shows the game picked on the landing page, or the game of the lobby
-  const kind: BackdropKind = screen === 'landing' ? landingGame === 'pecunia' ? 'orakel' : landingGame === 'eichhoernchen' ? 'mensch' : landingGame : screen === 'hpLobby' ? 'hoppel' : screen === 'crLobby' ? 'crocodoc' : screen === 'sgLobby' ? 'stadtgold' : screen === 'fbLobby' ? 'farbblitz' : 'mensch';
+  const kind: BackdropKind = screen === 'landing' ? landingGame === 'pecunia' ? 'orakel' : landingGame : screen === 'ecLobby' ? 'eichhoernchen' : screen === 'hpLobby' ? 'hoppel' : screen === 'crLobby' ? 'crocodoc' : screen === 'sgLobby' ? 'stadtgold' : screen === 'fbLobby' ? 'farbblitz' : 'mensch';
   // 3D backdrops stay alive (paused) once loaded, so switching back is a plain cross-fade. A new one is
   // only started once you stop clicking through the games; the drawing covers the wait.
   const [mounted, setMounted] = useState<BackdropKind[]>([]);

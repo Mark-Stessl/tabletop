@@ -1,5 +1,12 @@
 # Patch notes
 
+- `v1.61.21` · 2026-12-19 · Alle: 🟢 **Neu** · Eichhörnchenalarm trägt das Neu-Schild auf der Startseite
+
+- `v1.61.20` · 2026-12-19 · Eichhörnchenalarm: 🟢 **Neu** · 3D-Farbwürfel zum Selberwürfeln, das Ergebnis steht auf Holzbuchstaben; Regelbuch als aufgeschlagenes Buch; Kamera nur noch ein Knopf; Äste Rot, Blau und Orange; sechs gesperrte Eichhörnchen-Figuren im Profil
+
+- `v1.61.19` · 2026-12-19 · Eichhörnchenalarm: 🟡 **Überarbeitung** · Holz-Look: gemalter Eichen-Hintergrund in der Lobby, hölzerner Los-geht's-Knopf, Raumcode auf Holzbuchstaben, eine gemeinsame Spielertafel
+
+
 - `v1.61.18` · 2026-12-19 · Eichhörnchenalarm: 🟢 **Neu** · Neues Spiel Eichhörnchenalarm: Äste aus der Eiche ziehen, 2–6 Spieler online mit Bots, die Physik läuft bei allen am Tisch gleich
 
 

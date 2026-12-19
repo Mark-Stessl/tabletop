@@ -9,8 +9,11 @@
 <p><img src="docs/pages/patch-fresh.svg" width="100%" alt="Frisch serviert"></p>
 
 <details open>
-<summary><b>Samstag, 19. Dezember</b> · 9 Änderungen</summary>
+<summary><b>Samstag, 19. Dezember</b> · 12 Änderungen</summary>
 
+- 🟢 **Alle** · Eichhörnchenalarm trägt das Neu-Schild auf der Startseite <sub>v1.61.21</sub>
+- 🟢 **Eichhörnchenalarm** · 3D-Farbwürfel zum Selberwürfeln, das Ergebnis steht auf Holzbuchstaben; Regelbuch als aufgeschlagenes Buch; Kamera nur noch ein Knopf; Äste Rot, Blau und Orange; sechs gesperrte Eichhörnchen-Figuren im Profil <sub>v1.61.20</sub>
+- 🟡 **Eichhörnchenalarm** · Holz-Look: gemalter Eichen-Hintergrund in der Lobby, hölzerner Los-geht's-Knopf, Raumcode auf Holzbuchstaben, eine gemeinsame Spielertafel <sub>v1.61.19</sub>
 - 🟢 **Eichhörnchenalarm** · Neues Spiel Eichhörnchenalarm: Äste aus der Eiche ziehen, 2–6 Spieler online mit Bots, die Physik läuft bei allen am Tisch gleich <sub>v1.61.18</sub>
 - 🟢 **Alle** · Kaufen-Knopf mit dicker Fredoka-Schrift und Münz-Effekt (Münze dreht sich, Münzen und Funken spritzen, Preis steigt auf) <sub>v1.61.17</sub>
 - 🔴 **Alle** · Kaufen-Knopf im Profil nur noch als ein Knopf in der Seltenheitsfarbe (grau, blau, gold) mit dicker Kante, ohne äußeren Teil und ohne Leuchten <sub>v1.61.16</sub>

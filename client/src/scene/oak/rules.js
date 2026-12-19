@@ -1,4 +1,4 @@
-export const colors=['Rot','Blau','Gelb']
+export const colors=['Rot','Blau','Orange']
 export function setup(count=2,random=Math.random){
   const levels=count<=3?5:count<=5?7:9
   const extra=(levels-5)*1.48

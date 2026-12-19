@@ -13,7 +13,7 @@ import { createRng } from '../stadtgold/rng';
 
 export const EC_MIN_PLAYERS = 2;
 export const EC_MAX_PLAYERS = 6;
-export const EC_COLORS = ['Rot', 'Blau', 'Gelb'] as const;
+export const EC_COLORS = ['Rot', 'Blau', 'Orange'] as const;
 
 export interface Rod {
   angle: number;

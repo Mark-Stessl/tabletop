@@ -1,0 +1,78 @@
+// Small wooden parts of Eichhörnchenalarm: the button, the letter tiles (room code, rolled colour) and the colour die.
+
+import { useEffect, useRef, useState, type ComponentProps, type CSSProperties, type ReactNode } from 'react';
+import { motion } from 'motion/react';
+import { GO, PILL } from './ecStyle';
+
+const GRAIN = '[background:repeating-linear-gradient(95deg,transparent_0_9px,rgba(58,29,10,0.09)_9px_10px,transparent_10px_23px,rgba(255,255,255,0.07)_23px_24px)]';
+
+/** the wooden button: grain, a sheen sweep while it can be pressed, sinks when pressed */
+export function WoodButton({ children, className = '', shine = true, ...rest }: Omit<ComponentProps<typeof motion.button>, 'children'> & { shine?: boolean; children: ReactNode }) {
+  const can = !rest.disabled;
+  return (
+    <motion.button className={`${PILL} ${GO} relative overflow-hidden ${className}`} whileTap={can ? { scale: 0.96, y: 3 } : undefined} transition={{ type: 'spring', stiffness: 600, damping: 22 }} {...rest}>
+      <span aria-hidden className={`pointer-events-none absolute inset-0 rounded-[inherit] ${GRAIN}`} />
+      <span className="relative inline-flex items-center gap-[8px]">{children}</span>
+      {can && shine && <span aria-hidden className="animate-shine pointer-events-none absolute inset-y-0 left-0 w-[34%] [background:linear-gradient(90deg,transparent,rgba(255,255,255,0.4),transparent)]" />}
+    </motion.button>
+  );
+}
+
+/** a wooden letter tile with its peg on top; `tint` recolours the wood (default: oak brown) */
+export function WoodTile({ char, tint, size = 'md', style, className = '' }: { char: string; tint?: { face: string; light: string; dark: string }; size?: 'md' | 'sm'; style?: CSSProperties; className?: string }) {
+  const t = tint ?? { face: '#8a5428', light: '#c98a4a', dark: '#5a3416' };
+  const dims = size === 'md' ? 'w-[46px] h-[54px] text-[24px] max-[520px]:w-[40px] max-[520px]:h-[48px] max-[520px]:text-[21px]' : 'w-[30px] h-[38px] text-[17px] max-[420px]:w-[24px] max-[420px]:h-[32px] max-[420px]:text-[14px]';
+  return (
+    <span
+      className={`relative grid place-items-center rounded-[14px_14px_20px_20px] [font:900_1em/1_Georgia,serif] [color:#fff0cf] [text-shadow:0_2px_0_rgba(0,0,0,0.35)] [background:linear-gradient(var(--t1),var(--t2))] [box-shadow:inset_0_2px_0_rgba(255,255,255,0.28),inset_0_-4px_0_var(--t3),0_4px_0_#2e1a0c] before:content-[''] before:absolute before:top-[-6px] before:left-1/2 before:w-[6px] before:h-[8px] before:-ml-[3px] before:rounded-[3px_3px_0_0] before:[background:var(--t3)] [transition:background_350ms,box-shadow_350ms] ${dims} ${className}`}
+      style={{ ['--t1' as string]: t.light, ['--t2' as string]: t.face, ['--t3' as string]: t.dark, ...style }}
+    >
+      {char}
+    </span>
+  );
+}
+
+// Faces of the colour die: front/back red, left/right blue, top/bottom orange. The turn that brings each to the front:
+const FRONT: [number, number][] = [[0, 0], [0, -90], [-90, 0]];
+
+/** the 3D colour die: click it to roll when it is your turn; it spins until the colour arrives, then lands on it */
+export function RollDie({ color, canRoll, busy, onRoll }: { color: number; canRoll: boolean; busy: boolean; onRoll: () => void }) {
+  const [rot, setRot] = useState<{ x: number; y: number }>(() => ({ x: FRONT[color]?.[0] ?? 0, y: FRONT[color]?.[1] ?? 0 }));
+  const [slow, setSlow] = useState(true);
+  const last = useRef(color);
+  const first = useRef(true);
+  useEffect(() => {
+    if (first.current) {
+      first.current = false;
+      setSlow(false);
+      return;
+    }
+    if (color < 0 || color === last.current) {
+      last.current = color;
+      return;
+    }
+    last.current = color;
+    const [fx, fy] = FRONT[color]!;
+    setSlow(true);
+    setRot((r) => ({ x: Math.ceil((r.x + 720) / 360) * 360 + fx, y: Math.ceil((r.y + 720) / 360) * 360 + fy }));
+  }, [color]);
+  const click = () => {
+    if (!canRoll || busy) return;
+    // a quick spin right away; the table lands it on the colour once the host has rolled
+    setSlow(true);
+    setRot((r) => ({ x: r.x + 360, y: r.y + 720 }));
+    onRoll();
+  };
+  return (
+    <button className="ec-die-scene group relative flex-none cursor-default p-0 border-0 bg-transparent data-[can]:cursor-pointer" data-can={(canRoll && !busy) || undefined} onClick={click} aria-label={canRoll ? 'Würfeln' : 'Farbwürfel'} disabled={!canRoll || busy}>
+      <span className="ec-die-glow" aria-hidden />
+      <span className="ec-die-tilt">
+        <span className="ec-die" style={{ transform: `rotateX(${rot.x}deg) rotateY(${rot.y}deg)`, transitionDuration: slow ? '1.3s' : '0s' }}>
+          {['r1', 'b1', 'o1', 'r2', 'b2', 'o2'].map((f) => (
+            <i key={f} className={`ec-face ec-face--${f}`} />
+          ))}
+        </span>
+      </span>
+    </button>
+  );
+}

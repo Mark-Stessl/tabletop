@@ -27,19 +27,3 @@ export function Squirrel({ seat, className = 'size-full' }: { seat: number; clas
     </svg>
   );
 }
-
-/** the colour die in the roll button: a die face in the rolled colour (or the pips before the roll) */
-export function ColorDie({ color }: { color: number }) {
-  const fill = ['#ed493c', '#188ad9', '#ffba17'][color] ?? '#643119';
-  return (
-    <svg aria-hidden="true" viewBox="0 0 36 36" className="size-7 -rotate-12">
-      <rect x="3" y="5" width="30" height="30" rx="7" fill="#995024" />
-      <rect x="3" y="2" width="30" height="30" rx="7" fill="#fff9dc" stroke="#743a1b" strokeWidth="2" />
-      {color < 0 ? (
-        [[11, 10], [25, 10], [18, 17], [11, 24], [25, 24]].map(([x, y]) => <circle key={`${x}${y}`} cx={x} cy={y} r="2.6" fill={fill} />)
-      ) : (
-        <circle cx="18" cy="17" r="10" fill={fill} />
-      )}
-    </svg>
-  );
-}

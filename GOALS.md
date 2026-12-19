@@ -66,7 +66,4 @@
 <td width="33%" align="center"><img src="docs/pages/idea-3.svg" width="150" alt=""><br><b>Lambs and Tigers</b></td>
 <td width="33%" align="center"><img src="docs/pages/idea-4.svg" width="150" alt=""><br><b>Volleyball in first person</b></td>
 </tr>
-<tr>
-<td width="33%" align="center"><img src="docs/pages/idea-5.svg" width="150" alt=""><br><b>Affenalarm</b></td>
-</tr>
 </table>
