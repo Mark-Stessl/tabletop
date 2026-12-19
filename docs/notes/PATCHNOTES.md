@@ -1,5 +1,8 @@
 # Patch notes
 
+- `v1.61.14` · 2026-12-19 · Alle: 🔴 **Fix** · Der Kaufen-Knopf im Profil ist golden und hebt sich ab, mit Lichtstreifen und weicher Druck-Animation
+
+
 - `v1.61.13` · 2026-12-19 · Mensch: 🟢 **Neu** · Die vier Mensch-Figuren (Kegel, Würfel, Frecher Kegel, Goldkegel) gibt es jetzt im Profil zu kaufen; gekaufte Figuren bleiben dem Konto, und nur freie oder gekaufte Figuren lassen sich anziehen
 
 
