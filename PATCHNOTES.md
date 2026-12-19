@@ -9,8 +9,9 @@
 <p><img src="docs/pages/patch-fresh.svg" width="100%" alt="Frisch serviert"></p>
 
 <details open>
-<summary><b>Samstag, 19. Dezember</b> · 4 Änderungen</summary>
+<summary><b>Samstag, 19. Dezember</b> · 5 Änderungen</summary>
 
+- 🔴 **Alle** · Der Kaufen-Knopf im Profil ist golden und hebt sich ab, mit Lichtstreifen und weicher Druck-Animation <sub>v1.61.14</sub>
 - 🟢 **Mensch** · Die vier Mensch-Figuren (Kegel, Würfel, Frecher Kegel, Goldkegel) gibt es jetzt im Profil zu kaufen; gekaufte Figuren bleiben dem Konto, und nur freie oder gekaufte Figuren lassen sich anziehen <sub>v1.61.13</sub>
 - 🔴 **Alle** · Die Lautstärke bleibt gespeichert, auch nach einem neuen Spiel oder dem Neuladen <sub>v1.61.12</sub>
 - 🔴 **Seeschlacht** · Bot-Symbol in der Lobby größer <sub>v1.61.11</sub>

@@ -5699,6 +5699,17 @@ html:has(.sgl) {
   }
 }
 
+/* the shop's buy button: a light streak crosses it now and then */
+@keyframes pr-buy-shine {
+  0%,
+  55% {
+    translate: -150% 0;
+  }
+  100% {
+    translate: 450% 0;
+  }
+}
+
 /* the lid's gold frame sits on the screen's own edge (drawn here, not in the art, so it fits every phone) */
 .bd-lid svg {
   outline: 1px solid rgba(232, 196, 106, 0.55);
