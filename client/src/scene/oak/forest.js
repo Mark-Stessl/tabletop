@@ -114,28 +114,98 @@ export function forest(scene){
     }
     for(const y of [64,812,957])p.fillRect(0,y,1024,9)
   })})
-  function vine(g,x,y,z,n){
-    const points=[]
-    for(let k=0;k<=n;k++){
-      const u=x+.19*s(k*.95),v=y-k*.34
-      points.push(new T.Vector3(u,v,z))
-      const sign=k%2?-1:1
-      egg(g,[0x346432,0x679143,0x92af45][k%3],u+.24*sign,v-.18,z+.08,.19,.38,.077).rotation.z=sign*.86
+  function stem(parent,points,r=.025,color=0x51672a){
+    const curve=new T.CatmullRomCurve3(points.map(v=>new T.Vector3(...v)))
+    part(parent,new T.TubeGeometry(curve,points.length*3,r,6),color,0,0,0)
+  }
+  // Fold each leaf along its midrib. Give both faces their own normals.
+  function blade(profile){
+    const vertices=[],faces=[],uv=[]
+    for(const side of [1,-1]){
+      const base=vertices.length/3
+      for(let j=0;j<profile.length;j++){
+        const t=j/(profile.length-1)
+        for(let k=-1;k<=1;k++){
+          vertices.push(k*profile[j],-t,.19*t*t-.20*profile[j]*Math.abs(k))
+          uv.push(.5+.5*k,t)
+        }
+        if(!j)continue
+        for(let k=0;k<2;k++){
+          const a=base+(j-1)*3+k
+          const tri=[a,a+3,a+1,a+1,a+3,a+4]
+          faces.push(...(side>0?tri:tri.reverse()))
+        }
+      }
     }
-    part(g,new T.TubeGeometry(new T.CatmullRomCurve3(points),n*2,.035,6),0x445923,0,0,0)
+    const geo=new T.BufferGeometry()
+    geo.setIndex(faces)
+    geo.setAttribute('position',new T.Float32BufferAttribute(vertices,3))
+    geo.setAttribute('uv',new T.Float32BufferAttribute(uv,2))
+    geo.computeVertexNormals()
+    return geo
+  }
+  const ivy=blade([.012,.29,.39,.395,.34,.28,.20,.12,.064,.002])
+  const lance=blade([.008,.1,.152,.181,.186,.17,.138,.101,.06,.025,.002])
+  function leaf(parent,shape,color,length){
+    const tip=group(parent)
+    tip.scale.setScalar(length)
+    part(tip,shape,color,0,0,0)
+    stem(tip,[[0,0,.005],[0,-.3,.022],[0,-.59,.072],[0,-.87,.15]],.009,0xb0be54)
+    return tip
+  }
+  function planter(g,x,y,z,scale){
+    const pot=group(g,x,y,z)
+    pot.scale.setScalar(scale)
+    const profile=[[0,0],[.49,0],[.54,.035],[.55,.14],[.74,.94],[.79,.98],
+      [.81,1.04],[.81,1.18],[.78,1.23],[.69,1.23],[.655,1.18],[.655,1.06],[.44,.15],[0,.15]]
+    part(pot,new T.LatheGeometry(profile.map(([r,h])=>new T.Vector2(r,h)),48),0xb55631,0,0,0)
+    ring(pot,0xe29b59,1.16,.806,.022)
+    ring(pot,cream,.86,.724,.015)
+    ring(pot,0x743723,.115,.554,.027)
+    drum(pot,0x351e15,0,.911,0,.641,.068)
+    for(let i=0;i<38;i++){
+      const a=i*2.4,r=.545*Math.sqrt((i+.5)/38)
+      egg(pot,[0x533221,0x774a30,0x432619,0x5e3b2b][i%4],r*s(a),.943,r*c(a),.048,.025,.038)
+    }
+    return pot
   }
   function plant(g,x,y,z,scale,spread=1){
-    const pot=group(g,x,y,z);pot.scale.setScalar(scale)
-    drum(pot,0xaa4827,0,.61,0,.82,1.22,.55);ring(pot,honey,1.09,.79,.095)
-    drum(pot,walnut,0,1.22,0,.74,.08)
-    ring(pot,cream,.86,.752,.024);ring(pot,honey,.23,.616,.047)
-    const leaves=group(pot);leaves.scale.set(spread,1,spread)
-    for(let i=0;i<13;i++){
-      const frond=group(leaves,0,1.18,0);frond.rotation.y=i*2.4
-      const blade=group(frond);blade.rotation.z=.17+rand()*1.16
-      const h=.92+rand()*.54
-      egg(blade,[0x417337,0x679439,0x225936][i%3],0,h,0,.37,h,.11)
-      egg(blade,0x99a746,0,h*.95,.086,.023,h*.91,.025)
+    const pot=planter(g,x,y,z,scale)
+    for(let i=0;i<11;i++){
+      const branch=group(pot)
+      branch.rotation.y=i*2.4
+      const outer=i<7
+      const height=outer?1.54+.19*s(i*4):1.99+.22*c(i*5)
+      const reach=(outer?.61:.24)*spread
+      stem(branch,[[0,.93,.12],[0,1.21,.19],[0,height,reach]],.024)
+      const node=group(branch,0,height,reach)
+      const frond=leaf(node,lance,[0x2d683a,0x54863b,0x85a542,0x417337][i%4],outer?1.16:1.55)
+      frond.rotation.x=-pi+(outer?.45:.17)*spread
+      frond.rotation.y=.18*c(i)
+    }
+    return pot
+  }
+  function trailingPlant(shelf){
+    const pot=planter(shelf,-3.87,12.285,.55,.92)
+    for(let i=0;i<6;i++){
+      const sprig=group(pot)
+      sprig.rotation.y=i*1.04
+      stem(sprig,[[0,.93,0],[0,1.24,.15],[0,1.55,.39]])
+      const leafRoot=group(sprig,0,1.55,.39)
+      leaf(leafRoot,ivy,i%2?0x789b38:0x427538,.74).rotation.x=-2.02
+    }
+    for(const sign of [-1,1]){
+      const n=sign<0?10:6
+      const path=[[0,.94,.18],[sign*.23,1.43,.54],[sign*.48,1.23,1.17],[sign*.55,.39,1.62]]
+      for(let k=0;k<n;k++){
+        const x=sign*(.55+.18*s(k*.79)),y=-k*.37,z=1.77+.08*c(k*.85)
+        path.push([x,y,z])
+        const side=k%2?1:-1
+        const base=group(pot,x,y,z)
+        const tip=leaf(base,ivy,[0x84a935,0x3c772e,0x619537,0x44692b][(k+(sign+1))%4],.74-.023*k)
+        tip.rotation.set(-.19-.11*c(k),side*.27,side*(.66+.23*s(k)))
+      }
+      stem(pot,path,.033)
     }
   }
   function cap(g,y,r){
@@ -206,9 +276,10 @@ export function forest(scene){
     box(wall,new T.MeshStandardMaterial({map:paper}),0,9,-.31,19.12,18,.62)
     for(const y of [.5,4.8,17.55])box(wall,walnut,0,y,.19,19.15,.88,.62)
     box(wall,oak,0,2.65,.06,18.98,3.8,.15)
-    for(let j=-9;j<=9;j++)box(wall,walnut,j,2.6,.18,.091,3.5,.17)
+    for(let j=-8;j<=8;j++)box(wall,walnut,j,2.6,.18,.091,3.5,.17)
     box(wall,honey,0,5.14,.51,19,.085,.09)
     box(wall,walnut,-9.31,9,.21,.65,18,.72)
+    box(wall,walnut,9.21,9,.21,.48,18,.62)
     if(i%2===0){
       const win=group(wall,0,5.3,.55)
       part(win,pane,new T.MeshBasicMaterial({map:glass}),0,0,0)
@@ -218,18 +289,16 @@ export function forest(scene){
       box(win,walnut,0,5,.12,8,.23,.26)
       for(const k of [-1,1])box(win,walnut,k*1.414,6.414,.1,.17,4,.19).rotation.z=-k*pi/4
       box(win,oak,0,.04,.32,9,.33,1.28)
-      box(wall,walnut,0,2.06,2,11,3.95,2.75)
-      box(wall,oak,0,4.18,2,11.44,.32,3.25)
+      box(wall,walnut,0,2.15,2.43,11,3.73,2.75)
+      box(wall,0x442218,0,.16,2.43,10.76,.32,2.52)
+      box(wall,oak,0,4.18,2.43,11.32,.32,3.12)
+      box(wall,walnut,0,3.99,2.43,11.15,.095,2.91)
       for(let k=-1;k<=1;k++)for(let row=0;row<2;row++){
-        box(wall,oak,k*3.55,1.22+row*1.7,3.42,3.35,1.49,.18)
-        egg(wall,honey,k*3.55,1.22+row*1.7,3.59,.18,.18,.17)
+        box(wall,oak,k*3.55,1.22+row*1.7,3.875,3.35,1.49,.18)
+        egg(wall,honey,k*3.55,1.22+row*1.7,4.07,.18,.18,.17)
       }
-      plant(wall,-3.66,4.34,2.24,1.03,.61)
-      for(const side of [-1,1]){
-        vine(wall,side*4.86,16.98,.83,side<0?10:14)
-        vine(wall,side*5.65,16.98,.81,7)
-        box(wall,oak,side*4.86,17.1,.69,2.42,.26,.7)
-      }
+      plant(wall,-3.61,4.34,2.58,.95,1.02)
+
       for(let j=0;j<3;j++){
         const book=group(wall,-.65,4.47+j*.26,2.53)
         book.rotation.y=[-.15,.08,-.24][j]
@@ -244,9 +313,9 @@ export function forest(scene){
       const mini=group(wall,3.55,4.34,2)
       drum(mini,cream,0,.56,0,.33,1.12,.54);cap(mini,1.32,1.13)
     }else{
-      const shelf=group(wall,0,0,1.92)
+      const shelf=group(wall,0,0,2.23)
       box(shelf,walnut,0,6,-1.15,10,12,.34)
-      for(const x of [-5,5])box(shelf,oak,x,6,0,.42,12,2.85)
+      for(const x of [-5,5])box(shelf,oak,x,6.27,0,.42,11.39,2.85)
       for(let j=0;j<5;j++){
         box(shelf,oak,0,.63+2.86*j,0,10.97,.41,3.04)
         if(j===4)break
@@ -265,15 +334,13 @@ export function forest(scene){
           for(const d of [.26,h-.24])box(shelf,cream,x,y+d,depth+.856,.53,.056,.03)
         }
       }
-      plant(shelf,-3.48,12.28,.22,1.02,.58)
+      trailingPlant(shelf)
       for(const k of [-1,1]){
         box(shelf,walnut,k*4.7,.21,0,.66,.45,2.42)
-        box(shelf,honey,k*5,6.34,1.46,.082,11.02,.076)
+        for(let j=0;j<4;j++)box(shelf,honey,k*5,2.06+j*2.86,1.433,.075,2.33,.038)
         for(let j=0;j<5;j++)egg(shelf,honey,k*5,.63+2.86*j,1.55,.088,.088,.053)
       }
-      box(shelf,walnut,0,11.97,1.56,11.18,.167,.17)
-      vine(shelf,-4.78,12.25,1.82,9)
-      vine(shelf,-4.14,12.25,1.81,5)
+      box(shelf,walnut,0,11.81,0,10.76,.13,2.97)
       if(i===1){
         const clock=group(shelf,1,14.62,-1.61)
       for(const [m,r,z] of [[walnut,1.96,0],[cream,1.69,.2]])drum(clock,m,0,0,z,r,.32).rotation.x=pi/2
@@ -293,8 +360,8 @@ export function forest(scene){
           cap(mushroom,1.7,1.07)
         }
       }
-      plant(wall,7.39,0,2.12,1.52,.40)
-      shadow(wall,7.39,.025,2.12,3.54)
+      plant(wall,7.37,0,2.19,1.37,1.13)
+      shadow(wall,7.37,.025,2.19,3.54)
     }
     const lamp=group(wall,-7.18,0,5.08)
     drum(lamp,walnut,0,.28,0,1.4,.56)
