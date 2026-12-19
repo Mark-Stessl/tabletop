@@ -1,5 +1,8 @@
 # Patch notes
 
+- `v1.61.24` · 2026-12-19 · Eichhörnchenalarm: 🔴 **Fix** · Kamerawechsel zurück zur Spielansicht ohne Sprung durch die Decke, Punkte laufen nicht mehr über das Einladen-Fenster
+
+
 - `v1.61.23` · 2026-12-19 · Eichhörnchenalarm: 🔴 **Fix** · Würfel mit eckigen Seiten, Musik-Fenster im Holz-Look, Online-Punkt in der Lobby innen, Kamerawechsel fährt weich, Regelbuch wieder als Fenster
 
 - `v1.61.22` · 2026-12-19 · Eichhörnchenalarm: 🟢 **Neu** · Tisch-Schilder aus Holz mit Eichhörnchenkopf, Name und Punkten, der Spieler am Zug leuchtet
