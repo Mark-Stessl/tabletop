@@ -17,7 +17,7 @@ const KEY_ENV: string = (import.meta.env.VITE_SUPABASE_ANON_KEY ?? '').trim();
 const STORAGE_KEY = 'tabletop.auth';
 const NAME_LIMIT = 16;
 
-export type Account = { status: 'off' } | { status: 'out' } | { status: 'in'; id: string; email: string; name: string; avatar: number; color: number; coins: number };
+export type Account = { status: 'off' } | { status: 'out' } | { status: 'in'; id: string; email: string; name: string; avatar: number; color: number; coins: number; /** bought figures (avatar indexes) */ owned: number[] };
 
 let state: Account = { status: 'off' };
 const listeners = new Set<() => void>();
@@ -71,7 +71,10 @@ async function apply(sb: SupabaseClient, user: User | null) {
     await sb.from('profiles').insert({ id: user.id, name });
   }
   if (name) saveName(name);
-  set({ status: 'in', id: user.id, email, name, avatar: data?.avatar ?? 0, color: data?.color ?? 0, coins: data?.coins ?? 0 });
+  // a database without the shop (supabase/shop.sql) has no purchases table: nothing is owned then
+  const bought = await sb.from('purchases').select('idx').eq('kind', 'avatar');
+  const owned = (bought.data ?? []).map((r: { idx: number }) => r.idx);
+  set({ status: 'in', id: user.id, email, name, avatar: data?.avatar ?? 0, color: data?.color ?? 0, coins: data?.coins ?? 0, owned });
 }
 
 function localName(): string {
@@ -190,4 +193,15 @@ export async function saveLook(patch: { avatar?: number; color?: number }) {
   if (!error) return;
   if (state.status === 'in') set({ ...state, avatar: before.avatar, color: before.color });
   toast.error('Konnte nicht gespeichert werden');
+}
+
+/** Buy a figure. The database takes the price from its own list and the coins in one step; nothing is sent but the index. */
+export async function buyAvatar(index: number): Promise<'ok' | 'poor' | 'failed'> {
+  const me = state;
+  if (me.status !== 'in') return 'failed';
+  const sb = await getClient();
+  const { data, error } = await sb.rpc('buy_item', { p_kind: 'avatar', p_idx: index });
+  if (error || typeof data !== 'number') return /not enough coins/.test(error?.message ?? '') ? 'poor' : 'failed';
+  if (state.status === 'in') set({ ...state, coins: data, owned: state.owned.includes(index) ? state.owned : [...state.owned, index] });
+  return 'ok';
 }
