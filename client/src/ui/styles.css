@@ -6150,3 +6150,17 @@ html:has(.sgl) {
   from { opacity: 0.45; }
   to { opacity: 1; }
 }
+
+/* buy button: coin flip, flying coins, sparks and a rising price */
+@keyframes buy-flip{0%{transform:translateY(0) rotateY(0) scale(1)}30%{transform:translateY(-9px) rotateY(360deg) scale(1.45)}100%{transform:translateY(0) rotateY(720deg) scale(1)}}
+@keyframes buy-fly{0%{opacity:1;transform:translate(0,0) scale(1)}70%{opacity:1}100%{opacity:0;transform:translate(var(--x),var(--y)) scale(.5)}}
+@keyframes buy-spin{to{transform:rotateY(900deg)}}
+@keyframes buy-rise{0%{opacity:0;transform:translate(-50%,6px) scale(.6)}20%{opacity:1;transform:translate(-50%,-10px) scale(1.15)}100%{opacity:0;transform:translate(-50%,-48px) scale(1)}}
+@keyframes buy-ring{from{opacity:.9;transform:scale(.6)}to{opacity:0;transform:scale(3.2)}}
+.buy-flip{animation:buy-flip .6s cubic-bezier(.25,1.4,.4,1)}
+.buy-coin{animation:buy-fly .8s cubic-bezier(.2,.7,.3,1) forwards}
+.buy-coin>svg{animation:buy-spin .8s linear forwards}
+.buy-spark{animation:buy-fly .55s cubic-bezier(.2,.8,.3,1) forwards}
+.buy-rise{animation:buy-rise .9s cubic-bezier(.2,.8,.3,1) forwards}
+.buy-ring{animation:buy-ring .5s ease-out forwards}
+@media (prefers-reduced-motion:reduce){.buy-coin,.buy-coin>svg,.buy-spark,.buy-rise,.buy-ring,.buy-flip{animation:none}.buy-coin,.buy-spark,.buy-rise,.buy-ring{display:none}}

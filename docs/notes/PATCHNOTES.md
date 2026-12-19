@@ -1,5 +1,7 @@
 # Patch notes
 
+- `v1.61.17` · 2026-12-19 · Alle: 🟢 **Neu** · Kaufen-Knopf mit dicker Fredoka-Schrift und Münz-Effekt (Münze dreht sich, Münzen und Funken spritzen, Preis steigt auf)
+
 - `v1.61.16` · 2026-12-19 · Alle: 🔴 **Fix** · Kaufen-Knopf im Profil nur noch als ein Knopf in der Seltenheitsfarbe (grau, blau, gold) mit dicker Kante, ohne äußeren Teil und ohne Leuchten
 
 
