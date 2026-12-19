@@ -1,5 +1,8 @@
 # Patch notes
 
+- `v1.61.10` · 2026-12-19 · Alle: 🔴 **Fix** · Die Lautstärke bleibt gespeichert, auch nach einem neuen Spiel oder dem Neuladen
+
+
 - `v1.61.9` · 2026-12-18 · Crocodoc: 🔴 **Fix** · Lobby-Hintergrund zeigt Bär und Löwe nach den Spielmodellen (Bär mit Ohren, Schnauze und Nase; Löwe mit Mähne und blauen Augen)
 
 - `v1.61.8` · 2026-12-18 · Seeschlacht: 🔴 **Fix** · Pin-Ablagen wieder wie vorher (nur auf dem eigenen Brett, Pins bleiben in den Ablagen, weiße werden gegen Ende weniger), Instrumente am Radar zurück
