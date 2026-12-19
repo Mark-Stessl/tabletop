@@ -1,5 +1,10 @@
 # Patch notes
 
+- `v1.61.23` · 2026-12-19 · Eichhörnchenalarm: 🔴 **Fix** · Würfel mit eckigen Seiten, Musik-Fenster im Holz-Look, Online-Punkt in der Lobby innen, Kamerawechsel fährt weich, Regelbuch wieder als Fenster
+
+- `v1.61.22` · 2026-12-19 · Eichhörnchenalarm: 🟢 **Neu** · Tisch-Schilder aus Holz mit Eichhörnchenkopf, Name und Punkten, der Spieler am Zug leuchtet
+
+
 - `v1.61.21` · 2026-12-19 · Alle: 🟢 **Neu** · Eichhörnchenalarm trägt das Neu-Schild auf der Startseite
 
 - `v1.61.20` · 2026-12-19 · Eichhörnchenalarm: 🟢 **Neu** · 3D-Farbwürfel zum Selberwürfeln, das Ergebnis steht auf Holzbuchstaben; Regelbuch als aufgeschlagenes Buch; Kamera nur noch ein Knopf; Äste Rot, Blau und Orange; sechs gesperrte Eichhörnchen-Figuren im Profil

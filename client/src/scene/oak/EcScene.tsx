@@ -1,7 +1,8 @@
 // The oak inside a room: builds the same tree from the room's seed on every table, replays the pulls in order and,
 // on the host's table, reports when the squirrels have settled (`ready`) and how many fell per pull (`done`).
 import { useEffect, useRef } from 'react';
-import { eichhoernchen } from '@tabletop/shared';
+import { eichhoernchen, EC_SEAT_COLORS } from '@tabletop/shared';
+import { EC_FUR } from '../../ui/eichhoernchen/EcIcons';
 import { createOak, ready } from './oakScene.js';
 
 type Oak = import('./oakScene.js').Oak;
@@ -107,12 +108,13 @@ export default function EcScene(props: Props) {
       s.applied = 0;
       s.reported = -1;
       const names = p.current.names;
+      const furs = p.current.game.players.map((pl) => EC_FUR[Math.max(0, EC_SEAT_COLORS.indexOf(pl.color as (typeof EC_SEAT_COLORS)[number]))]!);
       if (g.phase === 'filling' && g.moves.length === 0) {
-        o.build(g.players.length, g.seed, names, false);
+        o.build(g.players.length, g.seed, names, false, furs);
       } else {
         // joined late (or reloaded): the oak is rebuilt at once, the pulls replayed without the show
         s.replaying = true;
-        o.build(g.players.length, g.seed, names, true);
+        o.build(g.players.length, g.seed, names, true, furs);
         void (async () => {
           const seed = s.seed;
           const upTo = g.phase === 'moving' ? g.moves.length - 1 : g.moves.length;

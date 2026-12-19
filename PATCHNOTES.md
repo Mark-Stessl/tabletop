@@ -9,8 +9,10 @@
 <p><img src="docs/pages/patch-fresh.svg" width="100%" alt="Frisch serviert"></p>
 
 <details open>
-<summary><b>Samstag, 19. Dezember</b> · 12 Änderungen</summary>
+<summary><b>Samstag, 19. Dezember</b> · 14 Änderungen</summary>
 
+- 🔴 **Eichhörnchenalarm** · Würfel mit eckigen Seiten, Musik-Fenster im Holz-Look, Online-Punkt in der Lobby innen, Kamerawechsel fährt weich, Regelbuch wieder als Fenster <sub>v1.61.23</sub>
+- 🟢 **Eichhörnchenalarm** · Tisch-Schilder aus Holz mit Eichhörnchenkopf, Name und Punkten, der Spieler am Zug leuchtet <sub>v1.61.22</sub>
 - 🟢 **Alle** · Eichhörnchenalarm trägt das Neu-Schild auf der Startseite <sub>v1.61.21</sub>
 - 🟢 **Eichhörnchenalarm** · 3D-Farbwürfel zum Selberwürfeln, das Ergebnis steht auf Holzbuchstaben; Regelbuch als aufgeschlagenes Buch; Kamera nur noch ein Knopf; Äste Rot, Blau und Orange; sechs gesperrte Eichhörnchen-Figuren im Profil <sub>v1.61.20</sub>
 - 🟡 **Eichhörnchenalarm** · Holz-Look: gemalter Eichen-Hintergrund in der Lobby, hölzerner Los-geht's-Knopf, Raumcode auf Holzbuchstaben, eine gemeinsame Spielertafel <sub>v1.61.19</sub>
