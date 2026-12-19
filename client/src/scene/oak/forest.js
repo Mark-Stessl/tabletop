@@ -21,8 +21,8 @@ function drum(g,m,x,y,z,r,h,bottom=r){
 function ring(g,m,y,r,t){
   part(g,new T.TorusGeometry(r,t,10,96),m,0,y,0).rotation.x=pi/2
 }
-function texture(draw){
-  const cv=document.createElement('canvas');cv.width=cv.height=1024
+function texture(draw,resolution=1024){
+  const cv=document.createElement('canvas');cv.width=cv.height=resolution
   const p=cv.getContext('2d')
   draw(p)
   const map=new T.CanvasTexture(cv)
@@ -243,18 +243,86 @@ export function forest(scene){
   drum(furniture,oak,0,-3.04,0,2.1,3.77,2.77)
   drum(furniture,walnut,0,-.7,0,9.5,1.02,9.17)
   ring(furniture,honey,-.63,9.38,.093)
-  const top=drum(furniture,boards,0,-.27,0,9.5,.28)
+  // Quarter-sawn rim with a narrow double inlay.
+  const veneer=texture(p=>{
+    p.translate(512,512)
+    for(let i=0;i<24;i++){
+      p.rotate(pi/12)
+      p.fillStyle=['#a45d34','#af683c','#99532e','#aa5e32'][i%4]
+      p.beginPath();p.moveTo(0,0);p.lineTo(-72,540);p.lineTo(72,540);p.fill()
+      for(let j=-64;j<65;j+=2){
+        p.strokeStyle=j%6?'#50211147':'#ffce8450'
+        p.lineWidth=.85
+        p.beginPath();p.moveTo(j*.8,420);p.quadraticCurveTo(j+6*c(j),474,j,520);p.stroke()
+      }
+      p.strokeStyle='#572819';p.beginPath();p.moveTo(56,426);p.lineTo(68,516);p.stroke()
+    }
+    for(const r of [438,444,498,502]){
+      p.beginPath();p.arc(0,0,r,0,2*pi);p.strokeStyle=r%4?'#efb66a':'#5f301e';p.lineWidth=2;p.stroke()
+    }
+  })
+  ring(furniture,walnut,-.46,9.43,.074)
+  ring(furniture,honey,-.92,9.29,.046)
+  const top=drum(furniture,new T.MeshStandardMaterial({map:veneer,roughness:.48}),0,-.27,0,9.5,.28)
   top.receiveShadow=true
   ring(furniture,oak,-.27,9.47,.14)
-  drum(furniture,0x256056,0,-.108,0,7.99,.042).receiveShadow=true
-  for(const r of [7.6,7.84,3.36,3.44])ring(furniture,0xe6b964,-.075,r,.023)
-  for(let j=0;j<6;j++){
-    const place=group(furniture);place.rotation.y=(j+.5)*pi/3
-    for(const k of [-1,1])for(let q=0;q<5;q++){
-      const leaf=egg(place,0xeabe79,k*(.17+.28*q),-.077,7.12-.13*q,.112,.018,.25)
-      leaf.rotation.y=k*(q%2?.13:1.04)
+  const felt=texture(p=>{
+    p.translate(1024,1024)
+    const green=p.createRadialGradient(0,0,300,0,0,1024)
+    green.addColorStop(0,'#30695c');green.addColorStop(.82,'#255e51')
+    green.addColorStop(.94,'#18483e');green.addColorStop(1,'#103b33')
+    p.fillStyle=green;p.fillRect(-1024,-1024,2048,2048)
+    p.save();p.rotate(pi/4)
+    for(let j=-1030;j<1030;j+=3){
+      p.fillStyle='#fffdcd12';p.fillRect(j,-1040,1,2080)
+      p.fillStyle='#02171229';p.fillRect(-1040,j,2080,1)
     }
-  }
+    p.restore()
+    p.lineCap='round'
+    for(const [r,w,d] of [[1004,4,0],[991,3,9],[947,3,0],[469,3,8],[452,5,0],[430,2,0]]){
+      p.setLineDash(d?[d,7]:[])
+      p.beginPath();p.arc(0,0,r,0,2*pi);p.lineWidth=w;p.strokeStyle='#e7bf74';p.stroke()
+    }
+    p.setLineDash([])
+    for(let j=0;j<72;j++){
+      p.rotate(pi/36)
+      p.fillStyle=j%3?'#9eb078':'#f3ca7b'
+      for(const k of [-1,1]){
+        p.beginPath();p.ellipse(k*11,969,13,5,k*.48,0,2*pi);p.fill()
+      }
+    }
+    // Six embroidered acorns with paired sprays of leaves.
+    for(let i=0;i<6;i++){
+      p.rotate(pi/3)
+      p.save();p.translate(0,816)
+      for(const side of [-1,1]){
+        p.save();p.scale(side,1)
+        p.strokeStyle='#d2aa62';p.lineWidth=4
+        p.beginPath();p.moveTo(0,64);p.quadraticCurveTo(85,55,157,-7);p.stroke()
+        for(let j=0;j<4;j++){
+          const x=45+j*31,y=59-.0026*x*x
+          for(const k of [-1,1]){
+            p.save();p.translate(x,y);p.rotate(-.43+k*.86)
+            p.fillStyle=k===1?'#b9bd75':'#e5bf74'
+            p.beginPath();p.moveTo(0,0);p.bezierCurveTo(17,-18,36,-9,45,0)
+            p.bezierCurveTo(28,10,16,14,0,0);p.fill()
+            p.strokeStyle='#786337';p.lineWidth=1.5;p.beginPath();p.moveTo(0,0);p.lineTo(31,0);p.stroke()
+            p.restore()
+          }
+        }
+        p.restore()
+      }
+      p.fillStyle='#f0bd68';p.beginPath();p.moveTo(-26,-6)
+      p.quadraticCurveTo(-26,25,0,38);p.quadraticCurveTo(26,25,26,-6);p.fill()
+      p.strokeStyle='#ffe1a0';p.lineWidth=6;p.beginPath();p.moveTo(0,-24);p.lineTo(10,-40);p.stroke()
+      p.fillStyle='#c08341';p.beginPath();p.arc(0,-4,31,pi,2*pi);p.fill()
+      p.strokeStyle='#ffda8b';p.lineWidth=3;p.stroke()
+      p.restore()
+    }
+  },2048)
+  const cloth=new T.MeshStandardMaterial({map:felt,roughness:1})
+  drum(furniture,cloth,0,-.108,0,7.99,.042).receiveShadow=true
+  ring(furniture,0x153f36,-.103,7.99,.027)
   shadow(furniture,0,-.066,0,6.35)
   pack(furniture)
   const arched=new T.Shape()

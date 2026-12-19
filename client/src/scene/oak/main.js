@@ -96,21 +96,20 @@ function collect(){
     if(owner===undefined)return
     const o=pets[i],fresh=o.parent===root
     if(!fresh&&owner!==game.turn)return
-    const n=game.points[owner]
-    const columns=Math.max(5,Math.ceil(Math.sqrt(n*1.6)))
-    const row=Math.floor(slot/columns),length=Math.min(columns,n-row*columns)
-    const step=Math.min(.91,2.42/Math.max(1,Math.ceil(n/columns)-1))
-    const radius=6.12-row*step
-    const spacing=Math.min(.94,radius*.86/columns)
-    const a=seatAngle(owner)+(slot%columns-(length-1)/2)*spacing/radius
+    // Each seat spans 60 degrees. Even all 54 pieces fit at their original scale.
+    let row=0,first=0
+    const capacity=[11,10,10,9,8,7]
+    while(slot>=first+capacity[row])first+=capacity[row++]
+    const length=Math.min(capacity[row],game.points[owner]-first)
+    const radius=7.16-.64*row
+    const a=seatAngle(owner)+(slot-first-(length-1)/2)*.65/radius
     const target=new T.Vector3(radius*Math.sin(a),-.087,radius*Math.cos(a))
     if(fresh){
       o.position.copy(last.position);o.quaternion.copy(last.rotation)
       o.scale.setScalar(size);o.visible=true
       scene.attach(o)
     }
-    moving.push({o,from:o.position.clone(),target,start:o.quaternion.clone(),initial:o.scale.x,
-      end:Math.min(.83,spacing*.93,step),fresh})
+    moving.push({o,from:o.position.clone(),target,start:o.quaternion.clone(),fresh})
   })
   return moving
 }
@@ -275,11 +274,11 @@ function take(i,sign){
     $('hint').textContent='+'+sim.scored+' für Spieler '+(game.turn+1)
     function land(time){
       const t=T.MathUtils.clamp((time-start)/720,0,1),u=t*t*(3-2*t)
-      for(const {o,from,target,start,initial,end,fresh} of batch){
+      for(const {o,from,target,start,fresh} of batch){
         o.position.lerpVectors(from,target,u)
         if(fresh)o.position.y+=4*t*(1-t)*1.3
         o.quaternion.slerpQuaternions(start, upright,u)
-        o.scale.setScalar(initial+(end-initial)*u)
+        o.scale.setScalar(size*scale)
       }
       render()
       if(t<1)requestAnimationFrame(land)
