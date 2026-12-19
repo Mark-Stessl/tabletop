@@ -52,5 +52,5 @@ Finished work, what we learned and which mistakes we fixed: [DONE.md](DONE.md). 
 - [ ] Risiko
 - [ ] Malefiz
 - [ ] Lambs and Tigers (board game)
-- [ ] Volleyball in first person
+- [ ] Volleyball in first person (needs physics: Rapier, already used for the dice; the host must decide the ball so everyone sees the same)
 - [ ] Affenalarm
