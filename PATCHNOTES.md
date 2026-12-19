@@ -9,6 +9,14 @@
 <p><img src="docs/pages/patch-fresh.svg" width="100%" alt="Frisch serviert"></p>
 
 <details open>
+<summary><b>Samstag, 19. Dezember</b> · 2 Änderungen</summary>
+
+- 🔴 **Seeschlacht** · Bot-Symbol in der Lobby größer <sub>v1.61.11</sub>
+- 🔴 **Crocodoc** · Lobby-Hintergrund zeigt bei Bär und Löwe nur noch den Kopf, ohne unteren Mund mit Zähnen <sub>v1.61.10</sub>
+
+</details>
+
+<details>
 <summary><b>Freitag, 18. Dezember</b> · 9 Änderungen</summary>
 
 - 🔴 **Crocodoc** · Lobby-Hintergrund zeigt Bär und Löwe nach den Spielmodellen (Bär mit Ohren, Schnauze und Nase; Löwe mit Mähne und blauen Augen) <sub>v1.61.9</sub>
