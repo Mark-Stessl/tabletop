@@ -1,5 +1,8 @@
 # Patch notes
 
+- `v1.61.15` · 2026-12-19 · Alle: 🔴 **Fix** · Kaufen-Knopf im Profil rund und zweiteilig: Preis mit Münze in der Seltenheitsfarbe der Figur, daneben goldenes Kaufen
+
+
 - `v1.61.14` · 2026-12-19 · Alle: 🔴 **Fix** · Der Kaufen-Knopf im Profil ist golden und hebt sich ab, mit Lichtstreifen und weicher Druck-Animation
 
 
