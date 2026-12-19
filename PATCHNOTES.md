@@ -9,8 +9,10 @@
 <p><img src="docs/pages/patch-fresh.svg" width="100%" alt="Frisch serviert"></p>
 
 <details open>
-<summary><b>Samstag, 19. Dezember</b> · 6 Änderungen</summary>
+<summary><b>Samstag, 19. Dezember</b> · 8 Änderungen</summary>
 
+- 🟢 **Alle** · Kaufen-Knopf mit dicker Fredoka-Schrift und Münz-Effekt (Münze dreht sich, Münzen und Funken spritzen, Preis steigt auf) <sub>v1.61.17</sub>
+- 🔴 **Alle** · Kaufen-Knopf im Profil nur noch als ein Knopf in der Seltenheitsfarbe (grau, blau, gold) mit dicker Kante, ohne äußeren Teil und ohne Leuchten <sub>v1.61.16</sub>
 - 🔴 **Alle** · Kaufen-Knopf im Profil rund und zweiteilig: Preis mit Münze in der Seltenheitsfarbe der Figur, daneben goldenes Kaufen <sub>v1.61.15</sub>
 - 🔴 **Alle** · Der Kaufen-Knopf im Profil ist golden und hebt sich ab, mit Lichtstreifen und weicher Druck-Animation <sub>v1.61.14</sub>
 - 🟢 **Mensch** · Die vier Mensch-Figuren (Kegel, Würfel, Frecher Kegel, Goldkegel) gibt es jetzt im Profil zu kaufen; gekaufte Figuren bleiben dem Konto, und nur freie oder gekaufte Figuren lassen sich anziehen <sub>v1.61.13</sub>

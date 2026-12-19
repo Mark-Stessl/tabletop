@@ -1,7 +1,7 @@
 // The player's own page, laid out like a game's inventory: the figure on stage with its equipment
 // slots around it, and a drawer with what fits the chosen slot. Locked things can be looked at:
 // the stage shows them as a silhouette with their price.
-import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { AnimatePresence, motion, MotionConfig, useReducedMotion } from 'motion/react';
 import NumberFlow from '@number-flow/react';
 import { toast } from 'sonner';
@@ -15,6 +15,43 @@ type Slot = 'avatar' | 'farbe' | 'titel' | 'wuerfel' | 'figur' | 'karten';
 type Peek = { kind: 'avatar' | 'color'; i: number } | null;
 
 const TITLES: Record<Slot, string> = { avatar: 'Avatare', farbe: 'Farben', titel: 'Titel', wuerfel: 'Würfel', figur: 'Spielfiguren', karten: 'Kartenrücken' };
+/** coins, sparks and the price rising out of the coin when a purchase went through */
+function BuyBurst({ price }: { price: number }) {
+  const bits = useMemo(
+    () => ({
+      coins: Array.from({ length: 5 }, (_, i) => {
+        const a = ((-150 + i * 30) * Math.PI) / 180;
+        const d = 34 + Math.random() * 26;
+        return { x: Math.round(Math.cos(a) * d), y: Math.round(Math.sin(a) * d - 10) };
+      }),
+      sparks: Array.from({ length: 8 }, (_, i) => {
+        const a = ((i * 45 + Math.random() * 20) * Math.PI) / 180;
+        const d = 22 + Math.random() * 22;
+        return { x: Math.round(Math.cos(a) * d), y: Math.round(Math.sin(a) * d) };
+      }),
+    }),
+    [],
+  );
+  const at = { left: 30, top: '50%' } as const;
+  return (
+    <span aria-hidden="true" className="pointer-events-none absolute inset-0">
+      <span className="buy-ring absolute size-[20px] rounded-full border-2 border-[#ffe27a] [margin:-10px_0_0_-10px]" style={at} />
+      {bits.coins.map((c, i) => (
+        <span key={i} className="buy-coin absolute size-[13px] [margin:-6px_0_0_-6px] [perspective:60px]" style={{ ...at, '--x': `${c.x}px`, '--y': `${c.y}px` } as CSSProperties}>
+          <Coin className="size-full" />
+        </span>
+      ))}
+      {bits.sparks.map((s, i) => (
+        <span key={i} className="buy-spark absolute size-[7px] [margin:-3px_0_0_-3px] [background:#fff6c0] [clip-path:polygon(50%_0,62%_38%,100%_50%,62%_62%,50%_100%,38%_62%,0_50%,38%_38%)]" style={{ ...at, '--x': `${s.x}px`, '--y': `${s.y}px` } as CSSProperties} />
+      ))}
+      <span className="buy-rise absolute top-[-6px] left-[30px] inline-flex items-center gap-[4px] [color:#ffd86a] [font:700_20px/1_Fredoka,var(--font-sans)] [text-shadow:0_2px_0_#5a3a00,0_0_8px_#ffb02088]">
+        −{price}
+        <Coin className="size-[16px]" />
+      </span>
+    </span>
+  );
+}
+
 const PRESS = '[transition:translate_0.14s_cubic-bezier(0.23,1,0.32,1),scale_0.14s_cubic-bezier(0.23,1,0.32,1),box-shadow_0.14s_ease,border-color_0.15s_ease] active:[scale:0.95] motion-reduce:[transition:none]';
 /** the page's own buttons: the same dark, pressed-in look as its slots */
 const BTN = `cursor-pointer rounded-[13px] [border:2px_solid_#ffffff1f] [background:#2c2013] [color:#f4ead0] [font:700_13px/1_var(--font-sans)] [box-shadow:0_4px_0_#0009] hover:[border-color:#ffffff55] hover:[translate:0_-1px] active:[translate:0_3px] active:[box-shadow:0_1px_0_#0009] ${PRESS}`;
@@ -55,6 +92,7 @@ export function ProfilePage({ me, onClose, from }: { me: Extract<Account, { stat
   const stage = useRef<HTMLElement>(null);
 
   const [buying, setBuying] = useState(false);
+  const [burst, setBurst] = useState(0);
   const peekAvatar = peek?.kind === 'avatar' ? AVATARS[peek.i]! : null;
   /** a figure that costs coins and is not yet mine */
   const locked = (a: (typeof AVATARS)[number]) => a.price > 0 && !me.owned.includes(a.index);
@@ -98,6 +136,9 @@ export function ProfilePage({ me, onClose, from }: { me: Extract<Account, { stat
     const result = await buyAvatar(i);
     setBuying(false);
     if (result === 'ok') {
+      setBurst((n) => n + 1);
+      await new Promise((r) => setTimeout(r, 750));
+      setBurst(0);
       setPeek(null);
       void saveLook({ avatar: i });
       toast.success(`${AVATARS[i]!.name} gehört dir`);
@@ -199,17 +240,18 @@ export function ProfilePage({ me, onClose, from }: { me: Extract<Account, { stat
                           <button
                             type="button"
                             disabled={buying || me.coins < peekAvatar!.price}
-                            style={{ '--r': RARITY[peekAvatar!.rarity].color } as CSSProperties}
-                            className={`group mt-[6px] inline-flex cursor-pointer items-stretch overflow-hidden rounded-full p-0 [border:2px_solid_color-mix(in_srgb,var(--r)_65%,transparent)] [box-shadow:0_4px_0_#0009,0_0_0_2px_color-mix(in_srgb,var(--r)_28%,transparent)] hover:[translate:0_-1px] active:[translate:0_3px] active:[box-shadow:0_1px_0_#0009] disabled:cursor-default disabled:[filter:saturate(0.2)_brightness(0.7)] disabled:active:[translate:0_0] ${PRESS}`}
+                            style={{ '--f': peekAvatar!.rarity === 'gewoehnlich' ? '#aeb7bf' : RARITY[peekAvatar!.rarity].color } as CSSProperties}
+                            className={`group relative mt-[8px] inline-flex cursor-pointer items-center gap-[10px] whitespace-nowrap rounded-full border-0 p-[6px_24px_6px_6px] [background:var(--f)] [box-shadow:inset_0_2px_0_color-mix(in_srgb,var(--f)_55%,#fff),inset_0_-2px_0_color-mix(in_srgb,var(--f)_65%,#000),0_5px_0_color-mix(in_srgb,var(--f)_45%,#000),0_9px_8px_#000a] hover:[translate:0_-2px] active:[translate:0_5px] active:[box-shadow:inset_0_2px_0_color-mix(in_srgb,var(--f)_55%,#fff),inset_0_-2px_0_color-mix(in_srgb,var(--f)_65%,#000),0_0_0_#0000,0_2px_4px_#000a] disabled:cursor-default disabled:[filter:saturate(0.2)_brightness(0.7)] disabled:hover:[translate:0_0] disabled:active:[translate:0_0] ${PRESS}`}
                             onClick={() => void buy(peek.i)}
                           >
-                            <span className="inline-flex items-center gap-[7px] p-[12px_14px_12px_16px] [background:color-mix(in_srgb,var(--r)_22%,#1a120a)] [color:color-mix(in_srgb,var(--r)_30%,#fff)] [font:800_14px/1_var(--font-sans)] [font-variant-numeric:tabular-nums]">
-                              <Coin className="size-[18px] [transition:rotate_0.5s_cubic-bezier(0.23,1,0.32,1)] group-hover:[rotate:360deg] motion-reduce:[transition:none]" />
+                            <span className="relative inline-flex items-center gap-[6px] rounded-full p-[9px_12px_9px_10px] [background:color-mix(in_srgb,var(--f)_22%,#1a120a)] [color:color-mix(in_srgb,var(--f)_25%,#fff)] [font:800_14px/1_var(--font-sans)] [font-variant-numeric:tabular-nums] [box-shadow:inset_0_2px_4px_#0008]">
+                              <span key={burst} className={`inline-flex [perspective:60px] ${burst ? 'buy-flip' : ''}`}>
+                                <Coin className="size-[17px]" />
+                              </span>
                               {peekAvatar!.price}
                             </span>
-                            <span className="p-[12px_22px_12px_18px] [background:#e8a317] [color:#2a1a06] [font:800_14px/1_Georgia,serif] [letter-spacing:0.06em] [border-left:2px_dashed_#2a1a0655] [transition:background-color_0.15s_ease] group-hover:[background:#f3b52a] group-disabled:[background:#e8a317]">
-                              {me.coins < peekAvatar!.price ? 'Zu wenig' : buying ? '…' : 'Kaufen'}
-                            </span>
+                            {burst > 0 && <BuyBurst key={burst} price={peekAvatar!.price} />}
+                            <span className="[color:color-mix(in_srgb,var(--f)_4%,#000)] [font:700_21px/1_Fredoka,var(--font-sans)] [letter-spacing:0.03em] [text-shadow:0_1px_0_color-mix(in_srgb,var(--f)_45%,#fff)]">{me.coins < peekAvatar!.price ? 'Zu wenig' : buying ? '…' : 'Kaufen'}</span>
                           </button>
                         ) : (
                           <span className="rounded-full [background:#0007] p-[5px_12px] [font:600_12px/1.2_var(--font-sans)] opacity-80">Gesperrt · bald kaufbar</span>

@@ -2,6 +2,7 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { App } from './App';
 import { installKeyPress } from './ui/keyPress';
+import '@fontsource/fredoka/latin-700.css';
 import './ui/tailwind.css';
 import './ui/components.css';
 import './ui/styles.css';
