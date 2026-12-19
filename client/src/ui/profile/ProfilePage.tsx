@@ -189,13 +189,27 @@ export function ProfilePage({ me, onClose, from }: { me: Extract<Account, { stat
                           {peekAvatar ? RARITY[peekAvatar.rarity].name : 'Farbe'}
                         </span>
                         <span className="[font:700_22px/1.1_Georgia,serif]">{peekAvatar?.name ?? peekColor?.name}</span>
-                        <span className="inline-flex items-center gap-[6px] [color:#ffe38a] [font:800_16px/1_var(--font-sans)] [font-variant-numeric:tabular-nums]">
-                          <Coin className="size-[20px]" />
-                          {peekAvatar?.price ?? peekColor?.price}
-                        </span>
+                        {!(peek.kind === 'avatar' && SHOP_SETS.includes(peekAvatar!.set)) && (
+                          <span className="inline-flex items-center gap-[6px] [color:#ffe38a] [font:800_16px/1_var(--font-sans)] [font-variant-numeric:tabular-nums]">
+                            <Coin className="size-[20px]" />
+                            {peekAvatar?.price ?? peekColor?.price}
+                          </span>
+                        )}
                         {peek.kind === 'avatar' && SHOP_SETS.includes(peekAvatar!.set) ? (
-                          <button type="button" disabled={buying || me.coins < peekAvatar!.price} className={`relative mt-[4px] cursor-pointer overflow-hidden rounded-full p-[12px_34px] [border:2px_solid_#fff3b8] [background:linear-gradient(#ffe680,#f3ad1f_55%,#dc8c0c)] [color:#3a2200] [font:800_16px/1_Georgia,serif] [letter-spacing:0.06em] [text-shadow:0_1px_0_#fff6] [box-shadow:0_5px_0_#8a5206,0_12px_24px_-6px_#ffb52ea6,inset_0_2px_0_#fff9] before:pointer-events-none before:absolute before:inset-y-0 before:left-0 before:w-[40%] before:[background:linear-gradient(105deg,transparent,#fff8,transparent)] before:[translate:-150%_0] before:[animation:pr-buy-shine_3.4s_ease-in-out_infinite] motion-reduce:before:hidden hover:[translate:0_-2px] hover:[box-shadow:0_7px_0_#8a5206,0_16px_28px_-6px_#ffb52ed9,inset_0_2px_0_#fff9] active:[translate:0_4px] active:[box-shadow:0_1px_0_#8a5206,inset_0_2px_0_#fff9] disabled:cursor-default disabled:[background:#4a3a28] disabled:[border-color:#ffffff30] disabled:[color:#c9b995] disabled:[text-shadow:none] disabled:[box-shadow:0_4px_0_#1c130a] disabled:before:hidden ${PRESS}`} onClick={() => void buy(peek.i)}>
-                            {me.coins < peekAvatar!.price ? 'Zu wenige Münzen' : buying ? '…' : 'Kaufen'}
+                          <button
+                            type="button"
+                            disabled={buying || me.coins < peekAvatar!.price}
+                            style={{ '--r': RARITY[peekAvatar!.rarity].color } as CSSProperties}
+                            className={`group mt-[6px] inline-flex cursor-pointer items-stretch overflow-hidden rounded-full p-0 [border:2px_solid_color-mix(in_srgb,var(--r)_65%,transparent)] [box-shadow:0_4px_0_#0009,0_0_0_2px_color-mix(in_srgb,var(--r)_28%,transparent)] hover:[translate:0_-1px] active:[translate:0_3px] active:[box-shadow:0_1px_0_#0009] disabled:cursor-default disabled:[filter:saturate(0.2)_brightness(0.7)] disabled:active:[translate:0_0] ${PRESS}`}
+                            onClick={() => void buy(peek.i)}
+                          >
+                            <span className="inline-flex items-center gap-[7px] p-[12px_14px_12px_16px] [background:color-mix(in_srgb,var(--r)_22%,#1a120a)] [color:color-mix(in_srgb,var(--r)_30%,#fff)] [font:800_14px/1_var(--font-sans)] [font-variant-numeric:tabular-nums]">
+                              <Coin className="size-[18px] [transition:rotate_0.5s_cubic-bezier(0.23,1,0.32,1)] group-hover:[rotate:360deg] motion-reduce:[transition:none]" />
+                              {peekAvatar!.price}
+                            </span>
+                            <span className="p-[12px_22px_12px_18px] [background:#e8a317] [color:#2a1a06] [font:800_14px/1_Georgia,serif] [letter-spacing:0.06em] [border-left:2px_dashed_#2a1a0655] [transition:background-color_0.15s_ease] group-hover:[background:#f3b52a] group-disabled:[background:#e8a317]">
+                              {me.coins < peekAvatar!.price ? 'Zu wenig' : buying ? '…' : 'Kaufen'}
+                            </span>
                           </button>
                         ) : (
                           <span className="rounded-full [background:#0007] p-[5px_12px] [font:600_12px/1.2_var(--font-sans)] opacity-80">Gesperrt · bald kaufbar</span>
