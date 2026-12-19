@@ -50,3 +50,24 @@ test('rigid bodies land above the floor, then score exactly once on contact',()=
     }finally{sim.free()}
   }
 })
+
+test('first pull leaves unrelated pieces still until a real impact',()=>{
+  for(const index of [24,25,27]){
+    const game=setup(2,()=>.1),sim=simulation(game)
+    try{
+      const poses=sim.actors.map(({body})=>[body.translation(),body.rotation()])
+      const riders=game.pets.flatMap((p,i)=>p.rod===index?[i]:[])
+      assert.equal(riders.length,index===24?0:index===25?1:2)
+      sim.begin(index,1,game.rods[index].color)
+      for(let t=0;t<100;t++){
+        const done=sim.step()
+        sim.actors.forEach(({body},i)=>{
+          if(!riders.includes(i))assert.deepEqual([body.translation(),body.rotation()],poses[i])
+        })
+        if(done||riders.length&&t===10)break
+      }
+      for(const i of riders)assert.notDeepEqual(sim.actors[i].body.translation(),poses[i][0])
+      assert.equal(sim.scored,0)
+    }finally{sim.free()}
+  }
+})

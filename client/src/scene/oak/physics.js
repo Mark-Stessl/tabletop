@@ -48,13 +48,18 @@ export function simulation(game){
     ball(.344,.52,-.217,.164,.024)
     ball(.28,.778,-.19,.13,.012)
     for(const side of [-1,1])ball(side*.164,.109,.085,.112,.17)
-    return {body,exit:0}
+    // Start at rest. The shaft or another falling toy can wake this body.
+    body.sleep()
+    return {body,exit:0,perch:p.rod}
   })
   let moving=null,scored=0,quiet=0,steps=0
   function begin(index,sign,color){
     const r=game.rods[index]
     if(moving||!choices(game,color).includes(r))throw Error('Ungültiger Ast')
     r.live=false
+    for(const actor of actors){
+      if(actor.perch===index)actor.body?.wakeUp()
+    }
     const body=sticks[index]
     moving={body,sign,r,origin:body.translation(),distance:0}
     // A sliding shaft has less traction than a resting branch.
@@ -90,6 +95,7 @@ export function simulation(game){
         scored++;game.points[game.turn]++
         still=false
       }else if(!b.isSleeping()){
+        actor.perch=null // Subsequent supports are tracked by Rapier contacts.
         const speed=length2(b.linvel())
         if(speed>.025||length2(b.angvel())>.24)still=false
         if(speed>.0625)falling=true
