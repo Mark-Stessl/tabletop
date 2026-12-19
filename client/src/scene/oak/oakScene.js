@@ -44,7 +44,8 @@ export function createOak(canvas,cb){
     c.width=1024;c.height=256
     const map=new T.CanvasTexture(c);map.colorSpace=T.SRGBColorSpace
     const badge=new T.Mesh(new T.PlaneGeometry(3.9,.975),new T.MeshBasicMaterial({map,transparent:true}))
-    badge.rotation.x=-Math.PI/2
+    const post=new T.Mesh(new T.BoxGeometry(.16,.42,.1),new T.MeshStandardMaterial({color:0x4a2a12,roughness:.8}))
+    post.position.set(0,-.62,-.05);badge.add(post)
     scene.add(badge)
     return badge
   })
@@ -89,8 +90,8 @@ export function createOak(canvas,cb){
       b.visible=!!game&&i<game.points.length
       if(!b.visible)return
       const a=seatAngle(i),active=i===game.turn&&!finished
-      b.rotation.set(-Math.PI/2,0,Math.abs(Math.cos(a))<.1?-Math.sign(Math.sin(a))*Math.PI/2:0)
-      b.position.set(8.64*Math.sin(a),-.11,8.64*Math.cos(a))
+      b.rotation.set(-.4,0,0)
+      b.position.set(8.2*Math.sin(a),.6,8.2*Math.cos(a))
       const map=b.material.map
       plate(map.image.getContext('2d'),{name:names[i]||'Spieler '+(i+1),pts:game.points[i],fur:furs[i]||'#ee8537',active})
       map.needsUpdate=true
