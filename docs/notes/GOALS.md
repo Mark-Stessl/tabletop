@@ -18,6 +18,14 @@ Finished work, what we learned and which mistakes we fixed: [DONE.md](DONE.md). 
 - [ ] A colour picker for the profile
 - [ ] Show the avatar to other players in all six lobbies, and give them their favourite colour where it is free (after the profile page)
 
+## Eichhörnchenalarm
+
+- [ ] Play it with friends online and tell what feels off (lobby, table, the pulls of other players)
+- [ ] Coins for finished matches (needs the game in the coin pace table in supabase first)
+- [ ] Phone view and a test with 6 players
+- [ ] Music and sounds (branch pulled, squirrels landing, win)
+- [ ] The host's tab runs the physics: if it is closed during a pull, the match waits for it to come back
+
 ## Skins, coins, shop, achievements (after accounts)
 
 - [ ] Skins for dice and for game characters

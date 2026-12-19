@@ -25,6 +25,7 @@ import {
   type farbblitz,
   type hoppel,
   type crocodoc,
+  type eichhoernchen,
   type seeschlacht,
   type pecunia,
   type orakel,
@@ -110,6 +111,15 @@ export interface CrRoomState {
   eventsSeq: number;
 }
 
+/** Eichhörnchenalarm room snapshot (lobby: game === null). */
+export interface EcRoomState {
+  seats: FbSeat[];
+  game: eichhoernchen.View | null;
+  events: eichhoernchen.GameEvent[];
+  /** counts every snapshot, so the same events are never replayed twice */
+  eventsSeq: number;
+}
+
 /** Seeschlacht room snapshot (lobby: game === null). */
 export interface SeRoomState {
   seats: FbSeat[];
@@ -156,6 +166,7 @@ interface RoomData {
   hp: HpRoomState | null;
   /** Crocodoc snapshot (null in other rooms) */
   cr: CrRoomState | null;
+  ec: EcRoomState | null;
   /** Seeschlacht snapshot (null in other rooms) */
   se: SeRoomState | null;
   /** Orakel snapshot (null in other rooms) */
@@ -207,6 +218,7 @@ function init(session: Session | null): RoomData {
     fb: null,
     hp: null,
     cr: null,
+    ec: null,
     se: null,
     pn: null,
     or: null,
@@ -287,6 +299,15 @@ function reducer(d: RoomData, a: Action): RoomData {
           pending: false,
         };
       }
+      if (m.t === 'ecState') {
+        return {
+          ...d,
+          room: m.room,
+          ec: { seats: m.seats, game: m.game, events: m.events, eventsSeq: (d.ec?.eventsSeq ?? 0) + 1 },
+          restoring: false,
+          pending: false,
+        };
+      }
       if (m.t === 'seState') {
         return {
           ...d,
@@ -312,7 +333,7 @@ function reducer(d: RoomData, a: Action): RoomData {
       if (m.t === 'error') {
         const error = { code: m.code, message: m.message, id: (d.error?.id ?? 0) + 1 };
         // a failed rejoin: the room is gone or our seat was taken away
-        if (d.restoring && !d.state && !d.sg && !d.fb && !d.hp && !d.or && !d.pn && !d.cr) return { ...init(null), error };
+        if (d.restoring && !d.state && !d.sg && !d.fb && !d.hp && !d.or && !d.pn && !d.cr && !d.ec) return { ...init(null), error };
         return { ...d, pending: false, error };
       }
       return d;
@@ -431,7 +452,7 @@ export function useRoom() {
             return;
           }
           hasStateRef.current = true;
-        } else if (msg.t === 'sgState' || msg.t === 'fbState' || msg.t === 'hpState' || msg.t === 'orState' || msg.t === 'pnState' || msg.t === 'crState' || msg.t === 'seState') {
+        } else if (msg.t === 'sgState' || msg.t === 'fbState' || msg.t === 'hpState' || msg.t === 'orState' || msg.t === 'pnState' || msg.t === 'crState' || msg.t === 'seState' || msg.t === 'ecState') {
           const s = sessionRef.current;
           if (!s) return;
           if (!msg.seats.some((p) => p.id === s.playerId)) {
@@ -559,6 +580,8 @@ export function useRoom() {
       crAnimal: (animal: CrAnimal) => send({ t: 'crAnimal', animal }),
       /** my profile picture for the lobbies (signed-in players only) */
       look: (avatar: number, color: number) => send({ t: 'look', avatar, color }),
+      // ---- Eichhörnchenalarm ----
+      ecAction: (action: eichhoernchen.Action) => send({ t: 'ecAction', action }),
       // ---- Seeschlacht ----
       seAction: (action: seeschlacht.Action) => send({ t: 'seAction', action }),
       seLevel: (level: seeschlacht.BotLevel) => send({ t: 'seLevel', level }),
@@ -597,7 +620,7 @@ export function useRoom() {
   const myColor: Color | null = me?.color ?? (wc && (SIX_COLORS as readonly string[]).includes(wc) ? (wc as Color) : null);
   const isHost = !!data.room && !!data.playerId && data.room.hostId === data.playerId;
   /** which game the room plays (null before the first snapshot) */
-  const game: GameId | null = data.room?.game ?? (data.sg ? 'stadtgold' : data.fb ? 'farbblitz' : data.hp ? 'hoppel' : data.cr ? 'crocodoc' : data.se ? 'seeschlacht' : data.pn ? 'pecunia' : data.or ? 'orakel' : data.state ? 'mensch' : null);
+  const game: GameId | null = data.room?.game ?? (data.sg ? 'stadtgold' : data.fb ? 'farbblitz' : data.hp ? 'hoppel' : data.cr ? 'crocodoc' : data.ec ? 'eichhoernchen' : data.se ? 'seeschlacht' : data.pn ? 'pecunia' : data.or ? 'orakel' : data.state ? 'mensch' : null);
   const mySeat = data.sg?.seats.find((s) => s.id === data.playerId) ?? null;
 
   return { ...data, lastSession, me, myColor, mySeat, myId: data.playerId, game, isHost, hostTab, ...actions };

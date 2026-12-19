@@ -6,7 +6,7 @@
 
 <p align="center"><b>The goal:</b> board and card games in 3D that friends play together online in the browser, each in its own room with its own look, smooth enough to play every day. All games and looks are our own.</p>
 
-<p align="center"><img src="docs/pages/progress.svg" width="100%" alt="38 done, 15 open"></p>
+<p align="center"><img src="docs/pages/progress.svg" width="100%" alt="38 done, 20 open"></p>
 
 <p align="center"><a href="DONE.md">Done and learned</a> · <a href="PATCHNOTES.md">Patch notes</a></p>
 
@@ -15,6 +15,14 @@
 - [ ] Fill the empty slots: title, dice, game figure, card backs
 - [ ] A colour picker for the profile
 - [ ] Show the avatar to other players in all six lobbies, and give them their favourite colour where it is free (after the profile page)
+
+<p><img src="docs/pages/goals-eichh-rnchenalarm.svg" width="100%" alt="Eichhörnchenalarm"></p>
+
+- [ ] Play it with friends online and tell what feels off (lobby, table, the pulls of other players)
+- [ ] Coins for finished matches (needs the game in the coin pace table in supabase first)
+- [ ] Phone view and a test with 6 players
+- [ ] Music and sounds (branch pulled, squirrels landing, win)
+- [ ] The host's tab runs the physics: if it is closed during a pull, the match waits for it to come back
 
 <p><img src="docs/pages/goals-skins-coins-shop-achievements-after-accounts.svg" width="100%" alt="Skins, coins, shop, achievements (after accounts)"></p>
 

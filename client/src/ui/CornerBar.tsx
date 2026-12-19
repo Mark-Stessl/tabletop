@@ -16,6 +16,8 @@ export const BAR_THEME = {
   hoppel: '!rounded-[24px] !p-[2px_4px] ![border:4px_solid_transparent] ![background:var(--hp-rings)_padding-box,var(--hp-barkface)_border-box] ![box-shadow:var(--hp-sapwood),0_5px_0_#3f1d0a,0_22px_36px_-18px_rgba(20,10,0,0.75)] [--bar-edge:#9a4f24] [--bar-ink:#4a2611] [--bar-on:#fff6e4]',
   // the cabin's blue with its foam rim (PANEL in crocodoc/crStyle)
   crocodoc: '!rounded-[24px] ![border:2px_solid_#6bdaf6] ![background:linear-gradient(165deg,#116693,#064473_60%,#063559)] ![box-shadow:0_4px_0_#032740,0_10px_24px_rgba(3,20,43,0.5),inset_0_2px_2px_rgba(186,255,255,0.22)] [--bar-edge:#6bdaf6] [--bar-ink:#eafcff] [--bar-on:#144319]',
+  // the pine panel with its gold edge (PANEL in eichhoernchen/ecStyle)
+  eichhoernchen: '!rounded-[24px] ![border:2px_solid_#edbe73] ![background:linear-gradient(#214e3d,#0c3028)] ![box-shadow:0_0_0_2px_#432617,0_5px_12px_#20130666]',
   // the bridge's dark glass with a brass rim and radar green
   seeschlacht: '!rounded-[14px] ![border:2px_solid_#3f9bff] ![background:linear-gradient(165deg,#0b2342,#061427)] ![box-shadow:0_4px_0_#020a16,0_10px_24px_rgba(0,0,0,0.55),inset_0_1px_1px_rgba(70,170,255,0.22)] [--bar-edge:#3f9bff] [--bar-ink:#e3f2ff] [--bar-on:#04162e]',
   // the brass plate with the night sky (BRASS)

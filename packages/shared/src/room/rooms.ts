@@ -38,6 +38,7 @@ import { PecuniaModule, type PnRoom } from './pecunia';
 import { OrakelModule, type OrRoom } from './orakel';
 import { CrocodocModule, type CrRoom } from './crocodoc';
 import { SeeschlachtModule, type SeRoom } from './seeschlacht';
+import { EichhoernchenModule, type EcRoom } from './eichhoernchen';
 import type { ErrorCode, ServerMessage } from '../protocol';
 
 export {
@@ -55,7 +56,7 @@ export {
 } from './shared';
 export { DICE_POSE_MIN_INTERVAL_MS, validateThrow } from './mensch';
 
-type AnyRoom = MenschRoom | SgRoom | FbRoom | HpRoom | OrRoom | PnRoom | CrRoom | SeRoom;
+type AnyRoom = MenschRoom | SgRoom | FbRoom | HpRoom | OrRoom | PnRoom | CrRoom | SeRoom | EcRoom;
 
 /** Message types that need the sender to be seated in a room. */
 const ROOM_ACTIONS = new Set([
@@ -63,6 +64,7 @@ const ROOM_ACTIONS = new Set([
   'menschBoard',
   'hpMap',
   'crAnimal',
+  'ecAction',
   'seAction',
   'seLevel',
   'removePlayer',
@@ -87,7 +89,7 @@ const ROOM_ACTIONS = new Set([
 ]);
 
 /** what a player can do to the game itself: ignored while others are still loading */
-const GAME_ACTIONS = new Set(['roll', 'move', 'dicePose', 'sgAction', 'sgDicePose', 'sgBusy', 'fbAction', 'hpAction', 'crAction', 'pnAction', 'orAction', 'seAction']);
+const GAME_ACTIONS = new Set(['roll', 'move', 'dicePose', 'sgAction', 'sgDicePose', 'sgBusy', 'fbAction', 'hpAction', 'crAction', 'pnAction', 'orAction', 'seAction', 'ecAction']);
 
 /** the wait for slow tables at the start of a match (`timer` is set while it lasts) */
 interface Gate {
@@ -132,7 +134,7 @@ export class RoomManager {
       changed: (room, events) => this.changed(room as AnyRoom, events),
       requireHost: (room, playerId) => this.requireHost(room, playerId),
     };
-    this.modules = { mensch: new MenschModule(host), stadtgold: new StadtgoldModule(host), farbblitz: new FarbblitzModule(host), hoppel: new HoppelModule(host), pecunia: new PecuniaModule(host), orakel: new OrakelModule(host), crocodoc: new CrocodocModule(host), seeschlacht: new SeeschlachtModule(host) };
+    this.modules = { mensch: new MenschModule(host), stadtgold: new StadtgoldModule(host), farbblitz: new FarbblitzModule(host), hoppel: new HoppelModule(host), pecunia: new PecuniaModule(host), orakel: new OrakelModule(host), crocodoc: new CrocodocModule(host), seeschlacht: new SeeschlachtModule(host), eichhoernchen: new EichhoernchenModule(host) };
   }
 
   private mod(room: RoomBase): GameModule<any> {
@@ -159,6 +161,7 @@ export class RoomManager {
         or?: { seats: OrRoom['seats']; game: OrRoom['match'] };
         cr?: { seats: CrRoom['seats']; game: CrRoom['match'] };
         se?: { seats: SeRoom['seats']; game: SeRoom['match'] };
+        ec?: { seats: EcRoom['seats']; game: EcRoom['match'] };
       }
     | undefined {
     const room = this.rooms.get(code);
@@ -171,6 +174,7 @@ export class RoomManager {
     if (room.kind === 'orakel') return { ...base, or: { seats: room.seats, game: room.match } };
     if (room.kind === 'crocodoc') return { ...base, cr: { seats: room.seats, game: room.match } };
     if (room.kind === 'seeschlacht') return { ...base, se: { seats: room.seats, game: room.match } };
+    if (room.kind === 'eichhoernchen') return { ...base, ec: { seats: room.seats, game: room.match } };
     return base;
   }
 
@@ -259,7 +263,7 @@ export class RoomManager {
       case 'create': {
         const name = cleanName(msg.name);
         const game = msg.game ?? 'mensch';
-        if (game !== 'mensch' && game !== 'stadtgold' && game !== 'farbblitz' && game !== 'hoppel' && game !== 'orakel' && game !== 'pecunia' && game !== 'crocodoc' && game !== 'seeschlacht') throw new RequestError('BAD_REQUEST', 'Unbekanntes Spiel.');
+        if (game !== 'mensch' && game !== 'stadtgold' && game !== 'farbblitz' && game !== 'hoppel' && game !== 'orakel' && game !== 'pecunia' && game !== 'crocodoc' && game !== 'seeschlacht' && game !== 'eichhoernchen') throw new RequestError('BAD_REQUEST', 'Unbekanntes Spiel.');
         return this.create(connId, game, name);
       }
       case 'join':

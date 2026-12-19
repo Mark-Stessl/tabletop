@@ -43,6 +43,7 @@ const LOADING = {
   seeschlacht: { title: 'Seeschlacht', line: 'Die Zentrale fährt hoch …' },
   farbblitz: { title: 'Farbblitz', line: 'Die Karten werden gemischt …' },
   orakel: { title: 'Orakel', line: 'Die Sterne ordnen sich …' },
+  eichhoernchen: { title: 'Eichhörnchenalarm', line: 'Die Eiche wächst …' },
   pecunia: { title: 'Pecunia non olet', line: 'Die Taverne wird geöffnet …' },
 } as const;
 
