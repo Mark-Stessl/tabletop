@@ -1,5 +1,8 @@
 # Patch notes
 
+- `v1.61.25` · 2026-12-19 · Eichhörnchenalarm: 🟡 **Überarbeitung** · Namensschilder stehen als Holz-Aufsteller am Tischrand statt flach auf dem Tisch
+
+
 - `v1.61.24` · 2026-12-19 · Eichhörnchenalarm: 🔴 **Fix** · Kamerawechsel zurück zur Spielansicht ohne Sprung durch die Decke, Punkte laufen nicht mehr über das Einladen-Fenster
 
 
