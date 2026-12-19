@@ -18,8 +18,8 @@ export function simulation(game){
   // could trap a piece after the last branch is gone.
   for(let i=0;i<24;i++){
     const a=i*Math.PI/12
-    world.createCollider(C.cuboid(.28,7,.06)
-      .setTranslation(1.957*Math.sin(a),7,1.957*Math.cos(a))
+    world.createCollider(C.cuboid(.28,7+game.extra/2,.06)
+      .setTranslation(1.957*Math.sin(a),7+game.extra/2,1.957*Math.cos(a))
       .setRotation(yaw(a)).setFriction(0).setFrictionCombineRule(R.CoefficientCombineRule.Min))
   }
   const sticks=game.rods.map(r=>{
@@ -32,7 +32,7 @@ export function simulation(game){
   })
   function drop(p){
     const body=world.createRigidBody(B.dynamic()
-      .setTranslation(p.x,11.38,p.z)
+      .setTranslation(p.x,11.38+game.extra,p.z)
       .setRotation(yaw(p.yaw))
       .setLinvel(-p.x*.22,-1.7,-p.z*.22)
       .setAngvel({x:p.spin,y:p.spin*.6,z:-p.spin*.7})
@@ -50,7 +50,7 @@ export function simulation(game){
     return body
   }
   const actors=game.pets.map(lane=>({lane,body:null,exit:0}))
-  let filling=true
+  let filling=true,rethrows=0,lastRetry=-100
   let moving=null,scored=0,quiet=0,steps=0
   function begin(index,sign,color){
     const r=game.rods[index]
@@ -67,7 +67,11 @@ export function simulation(game){
     steps++
     if(filling){
       for(const actor of actors){
-        if(!actor.body&&steps>=actor.lane.release)actor.body=drop(actor.lane)
+        if(!actor.body&&steps>=actor.lane.release){
+          if(actor.last){rethrows++;lastRetry=steps}
+          actor.body=drop(actor.lane)
+          actor.last=null
+        }
       }
     }else if(steps<=55){
       const {body,sign,r,origin}=moving
@@ -94,9 +98,9 @@ export function simulation(game){
         actor.body=null
         world.removeRigidBody(b)
         if(filling){
-          actor.last=null
+          // Keep the landed piece visible briefly before throwing it back.
           const {yaw,spin}=actor.lane
-          actor.lane={x:1.32*Math.sin(yaw),z:1.32*Math.cos(yaw),yaw:yaw+2.4,spin:-spin,release:steps+18}
+          actor.lane={x:1.32*Math.sin(yaw),z:1.32*Math.cos(yaw),yaw:yaw+2.4,spin:-spin,release:steps+42}
         }else{
           scored++;game.points[game.turn]++
         }
@@ -119,5 +123,5 @@ export function simulation(game){
     moving=null
     return true
   }
-  return {actors,begin,step,get released(){return steps>160},get filling(){return filling},get moving(){return moving},get scored(){return scored},free:()=>world.free()}
+  return {actors,begin,step,get rethrows(){return rethrows},get released(){return steps>game.levels*37&&steps-lastRetry>60},get filling(){return filling},get moving(){return moving},get scored(){return scored},free:()=>world.free()}
 }

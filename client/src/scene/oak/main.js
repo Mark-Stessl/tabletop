@@ -16,8 +16,9 @@ $('game').innerHTML=`
  <div class="flex items-center gap-2">
  <svg class="size-10 sm:size-14 -rotate-25" viewBox="0 0 64 68"><path fill="#f3a043" stroke="#ffe8aa" stroke-width="3" d="M11 28Q10 55 31 64Q54 54 53 28Z"/><path fill="#884326" stroke="#ffe8aa" stroke-width="3" d="M6 30Q4 14 31 14Q58 14 58 30Q34 38 6 30"/><path d="M32 16Q31 5 41 3M17 41L20 48" stroke="#fff1bc" stroke-width="5" stroke-linecap="round"/><path fill="#a8d85c" d="M31 14Q13 16 11 2Q24 1 31 14"/></svg>
  <h1 class="font-serif font-black text-xl sm:text-3xl leading-[.94] tracking-tight">Eichhörnchen<br><span class="text-[#ffce62] italic">alarm!</span></h1></div>
- <div id="scores" class="mt-4 flex flex-wrap max-w-48 gap-1 sm:flex-col"></div></div>
+ <div id="scores" class="mt-4 flex flex-wrap max-w-48 gap-1 max-sm:w-[93vw] max-sm:grid max-sm:grid-cols-3 max-sm:max-w-full max-sm:mt-2 sm:flex-col"></div></div>
  <div class="pointer-events-auto flex gap-1 ${wood}">
+ <button id="room" class="${btn} text-sm" title="Raumansicht wechseln">Raum</button>
  <button id="rules" class="${btn}" aria-label="Regeln">?</button>
  <button id="new" class="${btn} text-xl" aria-label="Neue Runde" title="Neue Runde">↻</button></div>
 </header>
@@ -27,17 +28,18 @@ $('game').innerHTML=`
  <div aria-live="polite"><div id="who" class="uppercase text-xs tracking-widest font-bold text-[#ffd475]"></div><div id="hint" class="font-bold text-sm sm:text-lg"></div></div>
  <button id="roll" class="${gold} min-w-28 sm:min-w-36"></button></div>
 </section>
-<dialog id="modal" class="m-auto w-96 max-w-[94%] p-6 text-[#fff5d8] backdrop:bg-black/50 ${wood}">
+<dialog id="modal" class="m-auto w-96 max-w-[94%] max-h-[92dvh] overflow-y-auto p-6 text-[#fff5d8] backdrop:bg-black/50 ${wood}">
  <h2 class="font-serif text-3xl font-bold mb-3">Eichhörnchenalarm</h2>
  <p>Wer am wenigsten Eichhörnchen sammelt, gewinnt. Die jüngste Person beginnt als Spieler 1. Beim Aufbau werden durchgefallene Tiere erneut eingeworfen.</p>
  <ol class="my-4 space-y-2 list-decimal pl-5"><li>Würfle und ziehe einen Ast der gewürfelten Farbe auf der höchsten noch passenden Ebene.</li><li>Ist die Farbe weg, setzt du aus. Jeder Absturz bis zum Boden zählt für dich.</li><li>Reihum weiterspielen, bis das letzte Tier fällt.</li></ol>
  <p class="text-sm text-lime-100">Baum durch Ziehen drehen. Mit Mausrad oder zwei Fingern zoomen. Leuchtende Enden oder die Ast-Tasten antippen.</p>
- <div id="players" class="mt-4 flex items-center justify-between">Personen <select id="count" class="bg-teal-950 p-2 rounded-xl"><option>2</option><option>3</option><option>4</option></select></div>
+ <div id="players" class="mt-4 flex items-center justify-between"><label for="count">Personen</label> <select id="count" class="bg-teal-950 p-2 rounded-xl"><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option></select></div>
+ <p id="capacity" class="text-sm text-[#ffd475] mt-2"></p>
  <div class="flex gap-2 mt-4"><button class="${btn}" id="close">Zurück</button><button class="${gold}" id="start">Neu starten</button></div>
 </dialog>`
 const canvas=$('tree'),renderer=new T.WebGLRenderer({canvas,antialias:true})
-const scene=new T.Scene(),camera=new T.OrthographicCamera(-1,1,1,-1,.1,90)
-forest(scene)
+const scene=new T.Scene(),camera=new T.PerspectiveCamera(33,1,.1,140)
+const showRoom=forest(scene)
 scene.add(new T.HemisphereLight(0xfff7dc,0xe7be96,1.56))
 const key=new T.DirectionalLight(0xffecce,2.14)
 key.position.set(6,14,9);key.castShadow=true
@@ -47,18 +49,25 @@ renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap
 scene.add(key)
 const rim=new T.DirectionalLight(0xffdd85,2.64);rim.position.set(-5,9,-7);scene.add(rim)
 const root=group(scene)
-const crown=oak(root)
+let crown,frame,wide=false
+const scale=.62
+root.scale.setScalar(scale);root.position.y=.04
 const models=[0xdb6525,0xa44320,0xff943c].map(squirrel)
-const pets=Array.from({length:30},(_,i)=>{const o=models[i%3].clone();root.add(o);return o})
+const pets=Array.from({length:54},(_,i)=>{const o=models[i%3].clone();root.add(o);return o})
 let game,rods=[],color=-1,legal=[],busy=false,won=false,zoom=1,yaw=.22,tilt=.155
 const render=()=>renderer.render(scene,camera)
 function resize(){
   const w=innerWidth,h=innerHeight,ratio=w/h
   renderer.setPixelRatio(Math.min(2,devicePixelRatio));renderer.setSize(w,h,false)
-  const half=Math.max(7.7,4.52/ratio)/zoom
-  Object.assign(camera,{top:half,bottom:-half,left:-half*ratio,right:half*ratio})
-  const focus=5.37
-  camera.position.set(0,focus+30*Math.sin(tilt),30*Math.cos(tilt))
+  const extra=game?.extra??0
+  const half=Math.max(5.05+extra*scale*.54,3.2/ratio)*(w<640?1.13:1)/zoom
+  const focus=wide?1.1:(5.45+extra*.51)*scale+(w<640?.43:0)
+  const d=wide?56:19
+  camera.aspect=ratio
+  camera.fov=2*Math.atan((wide?Math.max(22.7,25/ratio):half)/d)*180/Math.PI
+  // Keep the play camera below the lowest ceiling beam on all three boards.
+  const angle=wide?.91:Math.min(tilt,Math.asin((11.42-focus)/d))
+  camera.position.set(0,focus+d*Math.sin(angle),d*Math.cos(angle))
   camera.lookAt(0,focus,0);camera.updateProjectionMatrix();render()
 }
 let sim
@@ -76,6 +85,13 @@ function reset(){
   if(busy)return
   game=setup(+$('count').value);color=-1;won=false;legal=[];zoom=1;tilt=.155
   for(const o of rods){o.geometry.dispose();o.material.dispose();root.remove(o.parent.parent)}
+  if(frame){
+    frame.traverse(o=>{if(o.isMesh){o.geometry.dispose();o.material.dispose()}})
+    root.remove(frame)
+  }
+  frame=group(root)
+  crown=oak(frame,game.levels,game.extra)
+  for(const o of pets)o.visible=false
   rods=game.rods.map(r=>rod(root,r))
   sim?.free()
   sim=simulation(game)
@@ -87,6 +103,7 @@ function reset(){
   $('who').textContent='Aufbau'
   resize()
   let last=performance.now(),carry=0,settled=0,elapsedSetup=0
+  let retries=0,noticeUntil=0
   function fill(now){
     const elapsed=Math.min(.16,(now-last)/1000)
     last=now
@@ -107,7 +124,10 @@ function reset(){
         hud('Würfle die Astfarbe')
         return
       }
-    }else if(sim.released){
+    }else if(sim.rethrows!==retries){
+      retries=sim.rethrows;noticeUntil=now+1000
+      $('hint').textContent='Wieder von oben · '+retries+'×'
+    }else if(sim.released&&now>noticeUntil){
       $('hint').textContent='Die Tiere kommen zur Ruhe …'
     }
     render()
@@ -116,7 +136,7 @@ function reset(){
   requestAnimationFrame(fill)
 }
 function hud(text){
-  $('scores').innerHTML=game.points.map((n,i)=>'<div class="rounded-xl px-3 py-1.5 text-xs sm:text-base font-bold flex justify-between gap-2 '+(i===game.turn&&!won?'bg-[#ffe3a1] text-amber-950':'bg-[#113729e8]')+'"><span>Spieler '+(i+1)+'</span><span>'+n+'</span></div>').join('')
+  $('scores').innerHTML=game.points.map((n,i)=>'<div class="rounded-xl px-2 py-1.5 text-xs sm:text-base font-bold flex justify-between gap-2 '+(i===game.turn&&!won?'bg-[#ffe3a1] text-amber-950':'bg-[#113729e8]')+'"><span>Spieler '+(i+1)+'</span><span>'+n+'</span></div>').join('')
   $('who').textContent=won?'Ergebnis':'Spieler '+(game.turn+1)+' am Zug'
   $('hint').textContent=text
   $('roll').disabled=busy||legal.length>0
@@ -138,7 +158,7 @@ function hud(text){
   render()
 }
 function next(n){
-  color=-1;busy=false;won=game.points.reduce((a,b)=>a+b)===30
+  color=-1;busy=false;won=game.points.reduce((a,b)=>a+b)===game.pets.length
   if(won){
     const min=Math.min(...game.points)
     const winners=game.points.flatMap((v,i)=>v===min?[i+1]:[])
@@ -214,6 +234,16 @@ canvas.onpointerup=e=>{
   if(hit)take(rods.indexOf(hit.object),Math.sign(hit.object.worldToLocal(hit.point).x)||1)
 }
 canvas.onwheel=e=>{e.preventDefault();zoom=T.MathUtils.clamp(zoom*Math.exp(-e.deltaY*.001),.85,2);resize()}
+$('room').onclick=()=>{
+  wide=!wide;showRoom(wide)
+  $('room').textContent=wide?'Spiel':'Raum'
+  resize()
+}
+$('count').onchange=()=>{
+  const n=+$('count').value,levels=n<=3?5:n<=5?7:9
+  $('capacity').textContent=levels+' Ebenen · '+levels*6+' Äste · '+levels*6+' Eichhörnchen'
+}
+$('count').onchange()
 $('rules').onclick=$('new').onclick=()=>$('modal').showModal()
 $('close').onclick=()=>$('modal').close()
 $('start').onclick=()=>{if(!busy){$('modal').close();reset()}}

@@ -35,12 +35,13 @@ test('only the highest matching pair can move, one pull at a time',()=>{
 test('rigid bodies land above the floor, then score exactly once on contact',()=>{
   let seed=55
   const rand=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296)
-  for(const count of [2,3,4]){
+  for(const count of [2,3,4,5,6]){
     const game=setup(count,rand),sim=simulation(game)
+    assert.equal(game.pets.length,[30,30,42,42,54][count-2])
     let caught=0
     try{
       fill(sim,game)
-      for(let j=0;j<30;j++){
+      for(let j=0;j<game.rods.length;j++){
         let color,opts
         do{color=Math.floor(rand()*3);opts=choices(game,color)}while(!opts.length)
         const i=game.rods.indexOf(opts[Math.floor(rand()*opts.length)])
@@ -55,7 +56,7 @@ test('rigid bodies land above the floor, then score exactly once on contact',()=
         assert.ok(sim.actors.every(a=>!a.body||a.body.translation().y>.5))
         game.turn=(game.turn+1)%count
       }
-      assert.equal(game.points.reduce((a,b)=>a+b),30)
+      assert.equal(game.points.reduce((a,b)=>a+b),game.pets.length)
       assert.ok(caught>=15)
     }finally{sim.free()}
   }
@@ -84,4 +85,21 @@ test('different openings fall from above and leave the lower tiers at rest on fi
     }finally{sim.free()}
   }
   assert.notDeepEqual(starts[0],starts[1])
+})
+
+test('setup floor hits return the same animal above the highest tier without points',()=>{
+  const game=setup(6,()=>.33),sim=simulation(game)
+  try{
+    for(let i=0;i<10;i++)sim.step()
+    const animal=sim.actors[0]
+    animal.body.setTranslation({x:0,y:.6,z:0},true)
+    for(let i=0;i<20&&animal.body;i++)sim.step()
+    assert.equal(animal.body,null)
+    assert.ok(animal.last)
+    for(let i=0;i<50&&!animal.body;i++)sim.step()
+    assert.ok(animal.body.translation().y>game.rods.at(-1).y)
+    assert.equal(sim.rethrows,1)
+    assert.equal(sim.scored,0)
+    assert.deepEqual(game.points,[0,0,0,0,0,0])
+  }finally{sim.free()}
 })

@@ -103,21 +103,21 @@ function leafGeometry(){
   geo.setIndex(faces);geo.computeVertexNormals()
   return geo
 }
-export function oak(root){
+export function oak(root,levels,extra){
   const g=group(root),bark=0x93502a
   mesh(g,new T.CylinderGeometry(3.24,3.04,.43,80),0x6a381e,0,.065)
   band(g,0x402216,-.105,3.03,.099);band(g,0xf2bb5f,.116,3.17,.035)
   band(g,0xa96736,.239,3.185,.096)
   oval(g,0x76953b,0,.255,0,3.218,.277,3.218)
   oval(g,0x433322,0,.482,0,1.96,.066,1.96)
-  for(let i=0;i<6;i++)band(g,i%2?0xa46231:0x874624,1.38+1.48*i,1.96,.073)
+  for(let i=0;i<=levels;i++)band(g,i%2?0xa46231:0x874624,1.38+1.48*i,1.96,.073)
   for(let i=0;i<5;i++){
     const trunk=group(g);trunk.rotation.y=(i+.45)*pi*2/5
     for(let k=-1;k<=1;k++){
       const x=k*.13
-      limb(trunk,k===0?bark:0x743c21,k===0?.18:.074,[k*.51,.42,2.85],[k*.28,.69,2.29],[x,1.47,1.98],[x-.06,4.7,1.99],[x+.07,7.99,1.97],[k*.38,8.94,1.99],[k*.76,9.52,2.7])
+      limb(trunk,k===0?bark:0x743c21,k===0?.18:.074,[k*.51,.42,2.85],[k*.28,.69,2.29],[x,1.47,1.98],[x-.06,4.7+extra/2,1.99],[x+.07,7.99+extra,1.97],[k*.38,8.94+extra,1.99],[k*.76,9.52+extra,2.7])
     }
-    for(const k of [-1,1])limb(trunk,bark,.115,[0,8.01,2],[k*.48,8.84,2],[k*1.41,9.24,2.54])
+    for(const k of [-1,1])limb(trunk,bark,.115,[0,8.01+extra,2],[k*.48,8.84+extra,2],[k*1.41,9.24+extra,2.54])
   }
   for(let i=0;i<68;i++){
     const a=2*pi*i/68,r=2.61+rand()*.41
@@ -138,7 +138,7 @@ export function oak(root){
   for(let j=0;j<3;j++){
     const count=[15,10,4][j]
     for(let i=0;i<count;i++){
-      const a=i*2*pi/count+j,r=[2.5,1.72,.63][j],y=9.57+j*.689+rand()*.36
+      const a=i*2*pi/count+j,r=[2.5,1.72,.63][j],y=9.57+extra+j*.689+rand()*.36
       const tuft=group(crown,c(a)*r,y,s(a)*r)
       oval(tuft,greens[j+i%2],0,0,0,1.247,.74,1.24)
       for(let k=0;k<13;k++){
@@ -153,7 +153,7 @@ export function oak(root){
     const count=[66,61,51,32][row]
     for(let i=0;i<count;i++){
       const a=2*pi*(i+.33*row)/count
-      const b=group(crown,0,9.81+row*.53+.16*s(a*7)+rand()*.28,0)
+      const b=group(crown,0,9.81+extra+row*.53+.16*s(a*7)+rand()*.28,0)
       b.rotation.y=a
       const tip=group(b,0,0,[3.79,3.54,2.96,2.24][row]+rand()*.24)
       tip.rotation.z=.67*s(a*5)+rand()*.64-.32

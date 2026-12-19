@@ -1,7 +1,9 @@
 export const colors=['Rot','Blau','Gelb']
 export function setup(count=2,random=Math.random){
+  const levels=count<=3?5:count<=5?7:9
+  const extra=(levels-5)*1.48
   const rods=[]
-  for(let level=0;level<5;level++){
+  for(let level=0;level<levels;level++){
     const bag=[0,0,1,1,2,2]
     for(let i=0;i<6;i++){
       const angle=Math.PI*i/3+level*.24
@@ -11,7 +13,7 @@ export function setup(count=2,random=Math.random){
   }
   // Random release lanes, independent of which branches will catch the toys.
   const pets=[]
-  for(let wave=0;wave<5;wave++){
+  for(let wave=0;wave<levels;wave++){
     const phase=random()*Math.PI*2
     for(let i=0;i<6;i++){
       const angle=phase+i*Math.PI/3+(random()-.5)*.24
@@ -20,7 +22,7 @@ export function setup(count=2,random=Math.random){
         yaw:angle+(random()-.5)*1.6,spin:random()*3-1.5,release:wave*37+Math.floor(random()*9)})
     }
   }
-  return {rods,pets,turn:0,points:Array(count).fill(0)}
+  return {rods,pets,levels,extra,turn:0,points:Array(count).fill(0)}
 }
 export function choices(game,color){
   const valid=game.rods.filter(r=>r.live&&r.color===color)
