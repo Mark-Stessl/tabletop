@@ -282,7 +282,6 @@ function next(n){
 $('roll').onclick=()=>{
   if(won){reset();return}
   if(!game||busy||legal.length)return
-  play('roll')
   color=Math.floor(Math.random()*3)
   legal=choices(game,color)
   if(legal.length)hud(colors[color]+' · Markierten Ast ziehen')
