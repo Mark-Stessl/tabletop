@@ -9,8 +9,9 @@
 <p><img src="docs/pages/patch-fresh.svg" width="100%" alt="Frisch serviert"></p>
 
 <details open>
-<summary><b>Samstag, 19. Dezember</b> · 8 Änderungen</summary>
+<summary><b>Samstag, 19. Dezember</b> · 9 Änderungen</summary>
 
+- 🟢 **Eichhörnchenalarm** · Neues Spiel Eichhörnchenalarm: Äste aus der Eiche ziehen, 2–6 Spieler online mit Bots, die Physik läuft bei allen am Tisch gleich <sub>v1.61.18</sub>
 - 🟢 **Alle** · Kaufen-Knopf mit dicker Fredoka-Schrift und Münz-Effekt (Münze dreht sich, Münzen und Funken spritzen, Preis steigt auf) <sub>v1.61.17</sub>
 - 🔴 **Alle** · Kaufen-Knopf im Profil nur noch als ein Knopf in der Seltenheitsfarbe (grau, blau, gold) mit dicker Kante, ohne äußeren Teil und ohne Leuchten <sub>v1.61.16</sub>
 - 🔴 **Alle** · Kaufen-Knopf im Profil rund und zweiteilig: Preis mit Münze in der Seltenheitsfarbe der Figur, daneben goldenes Kaufen <sub>v1.61.15</sub>

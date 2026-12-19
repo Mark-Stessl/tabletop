@@ -22,11 +22,11 @@
 </tr>
 <tr>
 <td width="50%" valign="top"><img src="docs/readme/games/seeschlacht.jpg" width="100%" alt="Seeschlacht"><br><b>Seeschlacht</b> · 2 players<br><sub>Sink the enemy fleet from a command bridge at night</sub></td>
-<td width="50%" valign="top"><img src="docs/readme/games/pecunia.jpg" width="100%" alt="Pecunia non olet"><br><b>Pecunia non olet</b> · 2–6 players<br><sub>A Roman latrine card game in a tavern</sub></td>
+<td width="50%" valign="top"><img src="docs/readme/next.svg" width="100%" alt="Eichhörnchenalarm"><br><b>Eichhörnchenalarm</b> · 2–6 players<br><sub>Pull branches from an oak and let as few squirrels fall as you can</sub></td>
 </tr>
 <tr>
+<td width="50%" valign="top"><img src="docs/readme/games/pecunia.jpg" width="100%" alt="Pecunia non olet"><br><b>Pecunia non olet</b> · 2–6 players<br><sub>A Roman latrine card game in a tavern</sub></td>
 <td width="50%" valign="top"><img src="docs/readme/next.svg" width="100%" alt="More games are on the way"><br><b>Your next favourite</b><br><sub>New tables open as they are built</sub></td>
-<td></td>
 </tr>
 </table>
 <!-- /games -->

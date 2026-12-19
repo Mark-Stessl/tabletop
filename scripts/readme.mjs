@@ -17,6 +17,7 @@ const GAMES = {
   orakel: ['Orakel', 'Orakel', '3–6', 'Bid your tricks, at a candlelit table'],
   crocodoc: ['Crocodoc', 'Crocodoc', '2–6', 'Press a tooth and hope the crocodile does not bite'],
   seeschlacht: ['Seeschlacht', 'Seeschlacht', '2', 'Sink the enemy fleet from a command bridge at night'],
+  eichhoernchen: ['Eichhörnchenalarm', 'Eichhörnchenalarm', '2–6', 'Pull branches from an oak and let as few squirrels fall as you can'],
   pecunia: ['Pecunia', 'Pecunia non olet', '2–6', 'A Roman latrine card game in a tavern'],
 };
 

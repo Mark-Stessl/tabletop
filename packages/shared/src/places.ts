@@ -135,3 +135,9 @@ export function crOutPlaces(g: CR.View, seats: Seat[], me: string): Place[] | nu
     return p.out ? (p.outRank ?? 0) : 1000;
   });
 }
+
+/** the fewest squirrels on the ground wins; ties share the place */
+export function ecPlaces(g: import('./eichhoernchen').View, seats: Seat[]): Place[] | null {
+  if (g.phase !== 'gameOver') return null;
+  return rank(g.players, seats, (id) => -g.points[g.players.findIndex((p) => p.id === id)]!);
+}

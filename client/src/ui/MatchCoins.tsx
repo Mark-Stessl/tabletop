@@ -84,7 +84,7 @@ export function MatchCoins({ room }: { room: ReturnType<typeof useRoom> }) {
   const result = places?.some((p) => p[0] === me) ? JSON.stringify(places) : null;
 
   useEffect(() => {
-    if (signedIn && match && me) void coinsStart(match, me, room.room?.game);
+    if (signedIn && match && me && game !== 'eichhoernchen') void coinsStart(match, me, room.room?.game);
   }, [signedIn, match, me, room.room?.game]);
 
   // finished while the others play on: paid at once, no need to stay until the end

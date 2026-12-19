@@ -5,6 +5,8 @@ import type { GameId } from '@tabletop/shared';
 import { FLAT_VIEW } from '../../scene/quality';
 import crocodoc from './shots/crocodoc.jpg';
 import crocodocSmall from './shots/crocodoc-small.jpg';
+import eichhoernchen from './shots/eichhoernchen.jpg';
+import eichhoernchenSmall from './shots/eichhoernchen-small.jpg';
 import farbblitz from './shots/farbblitz.jpg';
 import farbblitzSmall from './shots/farbblitz-small.jpg';
 import hoppel from './shots/hoppel.jpg';
@@ -44,6 +46,7 @@ const ALL_GAMES: HomeGame[] = [
   { id: 'hoppel', name: 'Hoppelstumpf', kind: 'brett', players: '2–4', about: 'Hasenrennen', text: 'Hasenrennen auf einem Baumstumpf mit loser Rinde.', color: '#e8a862', img: hoppel, thumb: hoppelSmall, focus: '50% 45%' },
   { id: 'crocodoc', name: 'Crocodoc', kind: 'brett', players: '2–6', about: 'Zahn drücken', text: 'Drück einen Zahn und hoffe, dass das Krokodil nicht zubeißt.', color: '#6bdaf6', img: crocodoc, thumb: crocodocSmall, focus: '50% 50%' },
   { id: 'seeschlacht', name: 'Seeschlacht', kind: 'brett', players: '2', about: 'Schiffe versenken', text: 'Finde und versenke die Flotte des Gegners, von der Kommandobrücke aus.', color: '#46b8ff', img: seeschlacht, thumb: seeschlachtSmall, focus: '50% 50%' },
+  { id: 'eichhoernchen', name: 'Eichhörnchenalarm', kind: 'brett', players: '2–6', about: 'Äste ziehen', text: 'Zieh Äste aus der Eiche und lass möglichst wenige Eichhörnchen fallen.', color: '#ee8537', img: eichhoernchen, thumb: eichhoernchenSmall, focus: '50% 50%' },
   { id: 'pecunia', name: 'Pecunia non olet', kind: 'karten', players: '2–6', about: 'Latrinen & Sesterzen', text: 'Geld stinkt nicht: Karten in der römischen Taverne.', color: '#ff8f57', img: pecunia, thumb: pecuniaSmall, focus: '50% 55%' },
 ];
 

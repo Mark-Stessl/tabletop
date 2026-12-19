@@ -28,6 +28,7 @@ export const DELAYS = {
   hpBot: 900, // Hoppelstumpf: a bot draws / hops this long after the table has shown the last move
   crBot: 1500, // Crocodoc: a bot presses a tooth this long after the table has shown the last move
   seBot: 1400, // Seeschlacht: a bot places / shoots this long after the table has shown the last move
+  ecBot: 1300, // Eichhörnchenalarm: a bot rolls / pulls this long after the table has shown the last move
   orBot: 1000, // Orakel: a bot bids / plays this long after the table has shown the last move
 };
 
@@ -199,6 +200,7 @@ export interface RoomSnapshot {
   or?: { seats: FbSeat[]; game: OR.State | null };
   cr?: { seats: FbSeat[]; game: import('../crocodoc').State | null; animal?: import('../protocol').CrAnimal };
   se?: { seats: FbSeat[]; game: import('../seeschlacht').State | null; level?: import('../seeschlacht').BotLevel };
+  ec?: { seats: FbSeat[]; game: import('../eichhoernchen').State | null };
 }
 
 /** What a game module may ask of the manager. */

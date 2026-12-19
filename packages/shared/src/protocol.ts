@@ -11,12 +11,17 @@ import type * as PN from './pecunia';
 import type * as OR from './orakel';
 import type * as CR from './crocodoc';
 import type * as SE from './seeschlacht';
+import type * as EC from './eichhoernchen';
 
 export const DEFAULT_SERVER_PORT = 8787;
 export const MAX_PLAYERS = 4;
 export const MIN_PLAYERS = 2;
 
-export type GameId = 'mensch' | 'stadtgold' | 'farbblitz' | 'hoppel' | 'orakel' | 'pecunia' | 'crocodoc' | 'seeschlacht';
+export type GameId = 'mensch' | 'stadtgold' | 'farbblitz' | 'hoppel' | 'orakel' | 'pecunia' | 'crocodoc' | 'seeschlacht' | 'eichhoernchen';
+
+/** Eichhörnchenalarm seats: 2–6 players, one squirrel colour each, in seat order. */
+export const EC_SEAT_COLORS = ['#ee8537', '#60b6ce', '#bb8bdc', '#91ba48', '#ee6770', '#e8b144'] as const;
+export type EcSeat = FbSeat;
 
 /** Orakel seats: 3–6 players, each with a sky sign (unique in the room; seat.color holds it). */
 /** Orakel seats: the twelve signs of the zodiac */
@@ -139,6 +144,9 @@ export type ClientMessage =
   /** press a tooth; carries the state's seq */
   | { t: 'crAction'; action: CR.Action }
   | { t: 'crAnimal'; animal: CrAnimal } // host only, lobby only
+  // ---- Eichhörnchenalarm ----
+  /** roll / take carry the state's seq; ready / done only count from the host's table */
+  | { t: 'ecAction'; action: EC.Action }
   // ---- Orakel ----
   /** trump / bid / play carry the view's seq */
   | { t: 'pnAction'; action: PN.Action }
@@ -178,6 +186,8 @@ export type ServerMessage =
   | { t: 'hpState'; room: RoomInfo; seats: HpSeat[]; map?: HpMap; game: HP.View | null; events: HP.GameEvent[] }
   /** Crocodoc: full snapshot after every change. `game` is null in the lobby. */
   | { t: 'crState'; room: RoomInfo; seats: CrSeat[]; animal?: CrAnimal; game: CR.View | null; events: CR.GameEvent[] }
+  /** Eichhörnchenalarm: full snapshot after every change. `game` is null in the lobby. */
+  | { t: 'ecState'; room: RoomInfo; seats: EcSeat[]; game: EC.View | null; events: EC.GameEvent[] }
   /** Seeschlacht: full snapshot for this captain (own fleet only) after every change. `game` is null in the lobby. */
   | { t: 'seState'; room: RoomInfo; seats: FbSeat[]; level: SE.BotLevel; game: SE.View | null; events: SE.GameEvent[] }
   /** Orakel: full snapshot for this player (own hand only) after every change. `game` is null in the lobby. */
