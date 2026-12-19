@@ -29,24 +29,61 @@ export function createOak(canvas,cb){
   tableLight.position.set(3,16,5)
   scene.add(tableLight)
   const root=group(scene)
-  let crown,frame,wide=false,disposed=false
+  let crown,frame,wide=false,wk=0,tween=0,disposed=false
+  const mix=(a,b)=>a+(b-a)*wk
   const scale=.62
   root.scale.setScalar(scale);root.position.y=.04
   const models=[0xdb6525,0xa44320,0xff943c].map(squirrel)
   const pets=Array.from({length:54},(_,i)=>{const o=models[i%3].clone();root.add(o);return o})
-  let game,rods=[],legal=[],zoom=1,yaw=.22,tilt=.155,sim,names=[],finished=false,pan=0,limit=0
+  let game,rods=[],legal=[],zoom=1,yaw=.22,tilt=.155,sim,names=[],furs=[],finished=false,pan=0,limit=0
   let gen=0
   const render=()=>{if(!disposed)renderer.render(scene,camera)}
   const seatAngle=i=>(seating[game.points.length][i]+.5)*Math.PI/3
   const badges=Array.from({length:6},()=>{
     const c=document.createElement('canvas')
-    c.width=512;c.height=128
+    c.width=1024;c.height=256
     const map=new T.CanvasTexture(c);map.colorSpace=T.SRGBColorSpace
-    const badge=new T.Mesh(new T.PlaneGeometry(3.12,.78),new T.MeshBasicMaterial({map,transparent:true}))
+    const badge=new T.Mesh(new T.PlaneGeometry(3.9,.975),new T.MeshBasicMaterial({map,transparent:true}))
     badge.rotation.x=-Math.PI/2
     scene.add(badge)
     return badge
   })
+  const HEAD=['M11 33Q4 19 8 9L11 12 10 3Q21 7 26 18L32 16 28 11Q35 10 39 15L39 11 46 18Q52 7 62 3L61 12 64 9Q68 19 61 33C80 59 51 66 36 66S-8 59 11 33Z','M13 14 20 21 13 27ZM59 14 52 21 59 27Z','M6 48Q9 35 23 43Q29 47 33 34L36 24 39 34Q43 47 49 43Q63 35 66 48C65 68 7 68 6 48Z','M30 44Q36 40 42 44Q36 55 30 44Z','M32 53v5h8v-5l-4-3Z']
+  /** a wooden name plate: squirrel head in its colour, name, points; the player on turn glows cream */
+  function plate(p,{name,pts,fur,active}){
+    const W=1024,H=256
+    p.clearRect(0,0,W,H)
+    p.save();p.beginPath();p.roundRect(8,10,W-16,H-30,70)
+    const g=p.createLinearGradient(0,0,0,H)
+    if(active){g.addColorStop(0,'#fff6e0');g.addColorStop(1,'#ecd1a3')}else{g.addColorStop(0,'#d39a5c');g.addColorStop(.5,'#b9783e');g.addColorStop(1,'#7d4a22')}
+    p.shadowColor=active?'#ffe29a':'#000';p.shadowBlur=active?40:0;p.fillStyle=g;p.fill();p.shadowBlur=0
+    p.lineWidth=8;p.strokeStyle=active?'#c9985a':'#4a2a12';p.stroke();p.clip()
+    p.strokeStyle=active?'rgba(138,90,50,.13)':'rgba(58,29,10,.2)';p.lineWidth=3
+    for(let i=0;i<14;i++){p.beginPath();const y=30+i*15;p.moveTo(0,y);p.bezierCurveTo(300,y-10,600,y+12,W,y-4);p.stroke()}
+    p.restore()
+    p.beginPath();p.roundRect(20,22,W-40,H-54,60);p.lineWidth=3;p.strokeStyle=active?'#fffbe9aa':'#f3c88f66';p.stroke()
+    const cx=118,cy=122,R=82
+    p.beginPath();p.arc(cx,cy,R,0,7);p.fillStyle='#fff0cf';p.fill()
+    p.beginPath();p.arc(cx,cy,R-9,0,7);p.fillStyle=fur;p.fill()
+    p.beginPath();p.arc(cx,cy,R-9,.2,2.4);p.strokeStyle='#0003';p.lineWidth=6;p.stroke()
+    p.save();p.translate(cx-52,cy-54);p.scale(1.44,1.44);p.lineJoin='round';p.lineWidth=3;p.strokeStyle='#492619'
+    HEAD.forEach((d,i)=>{const q=new Path2D(d);p.fillStyle=[fur,'#ffc599','#fff0cb','#321e18','#fff'][i];p.fill(q);if(i===0||i===2||i===4)p.stroke(q)})
+    ;[[23,36],[49,36]].forEach(([x,y])=>{p.fillStyle='#321e18';p.beginPath();p.ellipse(x,y,4.3,6.4,0,0,7);p.fill();p.fillStyle='#fff';p.beginPath();p.arc(x-1,y-2,1.7,0,7);p.fill()})
+    p.restore()
+    p.textBaseline='middle';p.textAlign='left'
+    p.font='900 78px Georgia,serif';p.fillStyle=active?'#432617':'#fff0cf';p.shadowColor=active?'transparent':'#2e1a0c';p.shadowOffsetY=4
+    let nm=name;while(p.measureText(nm).width>470&&nm.length>3)nm=nm.slice(0,-1)
+    if(nm!==name)nm+='…'
+    p.fillText(nm,232,active?104:124);p.shadowOffsetY=0
+    if(active){p.font='800 34px system-ui';p.fillStyle='#8a5a32';p.fillText('A M  Z U G',234,168)}
+    const tx=W-205,ty=48,tw=150,th=150
+    p.beginPath();p.roundRect(tx,ty,tw,th,40)
+    const tg=p.createLinearGradient(0,ty,0,ty+th);tg.addColorStop(0,active?'#7d4a22':'#173f33');tg.addColorStop(1,active?'#4a2a12':'#0b261e')
+    p.fillStyle=tg;p.fill();p.lineWidth=5;p.strokeStyle=active?'#4a2a12':'#c9985a';p.stroke()
+    p.textAlign='center';p.textBaseline='alphabetic';p.font='900 100px Georgia,serif';p.fillStyle='#fff0cf'
+    const t=String(pts),m=p.measureText(t)
+    p.fillText(t,tx+tw/2,ty+th/2+(m.actualBoundingBoxAscent-m.actualBoundingBoxDescent)/2)
+  }
   function places(){
     badges.forEach((b,i)=>{
       b.visible=!!game&&i<game.points.length
@@ -54,15 +91,8 @@ export function createOak(canvas,cb){
       const a=seatAngle(i),active=i===game.turn&&!finished
       b.rotation.set(-Math.PI/2,0,Math.abs(Math.cos(a))<.1?-Math.sign(Math.sin(a))*Math.PI/2:0)
       b.position.set(8.64*Math.sin(a),-.11,8.64*Math.cos(a))
-      const map=b.material.map,p=map.image.getContext('2d')
-      p.clearRect(0,0,512,128)
-      p.beginPath();p.roundRect(5,5,502,118,55)
-      p.fillStyle=active?'#ffda88':'#123c31';p.fill()
-      p.lineWidth=5;p.strokeStyle='#e3b571';p.stroke()
-      p.fillStyle=active?'#492713':'#fff4cd'
-      p.font='bold 56px sans-serif';p.textAlign='center'
-      const name=(names[i]||'Spieler '+(i+1)).slice(0,11)
-      p.fillText(name+'  ·  '+game.points[i],256,82)
+      const map=b.material.map
+      plate(map.image.getContext('2d'),{name:names[i]||'Spieler '+(i+1),pts:game.points[i],fur:furs[i]||'#ee8537',active})
       map.needsUpdate=true
     })
   }
@@ -94,18 +124,19 @@ export function createOak(canvas,cb){
     renderer.setPixelRatio(Math.min(2,devicePixelRatio));renderer.setSize(w,h,false)
     const extra=game?.extra??0
     const half=Math.max(5.05+extra*scale*.54,3.2/ratio)*(w<640?1.13:1)/zoom
-    const focus=wide?0:(5.45+extra*.51)*scale+(w<640?.43:0)
-    const d=wide?43:19
+    const focus=mix((5.45+extra*.51)*scale+(w<640?.43:0),0)
+    const d=mix(19,43)
     const span=Math.min(13.3,17.85/ratio,20/Math.hypot(1,ratio))
     limit=Math.max(0,10-span*ratio)
     pan=T.MathUtils.clamp(pan,-limit,limit)
     camera.aspect=ratio
-    camera.fov=2*Math.atan((wide?span:half)/d)*180/Math.PI
+    camera.fov=2*Math.atan(mix(half,span)/d)*180/Math.PI
     // Keep the play camera below the lowest ceiling beam on all three boards.
-    const angle=wide?1.49:Math.min(tilt,Math.asin((11.42-focus)/d))
-    const offset=wide?.95:0
-    camera.position.set(wide?pan:0,focus+d*Math.sin(angle),offset+d*Math.cos(angle))
-    camera.lookAt(wide?pan:0,focus,offset);camera.updateProjectionMatrix();render()
+    const play=Math.min(tilt,Math.asin(Math.min(1,Math.max(-1,(11.42-focus)/d))))
+    const angle=mix(play,1.49)
+    const offset=mix(0,.95),px=pan*wk
+    camera.position.set(px,focus+d*Math.sin(angle),offset+d*Math.cos(angle))
+    camera.lookAt(px,focus,offset);camera.updateProjectionMatrix();render()
   }
   function syncPets(){
     sim.actors.forEach(({body,last},i)=>{
@@ -140,10 +171,10 @@ export function createOak(canvas,cb){
     for(const o of pets){root.add(o);o.visible=false}
   }
   /** a new oak: the squirrels drop in. `instant`: no animation (joining a match in progress) */
-  function build(players,seed,playerNames,instant=false){
+  function build(players,seed,playerNames,instant=false,playerFurs=[]){
     gen++
     const mine=gen
-    game=fromSeed(players,seed);legal=[];zoom=1;tilt=.155;finished=false;names=playerNames
+    game=fromSeed(players,seed);legal=[];zoom=1;tilt=.155;finished=false;names=playerNames;furs=playerFurs
     clearTree()
     frame=group(root)
     crown=oak(frame,game.levels,game.extra)
@@ -288,7 +319,12 @@ export function createOak(canvas,cb){
     /** squirrels still in the tree */
     get remaining(){return sim?sim.actors.filter(a=>a.body).length:0},
     legalRods:i=>game&&choices(game,i),
-    setWide(v){wide=v;pan=0;showRoom(wide);resize()},
+    setWide(v){
+      wide=v;pan=0;showRoom(wide)
+      cancelAnimationFrame(tween);const from=wk,to=v?1:0,t0=performance.now(),ms=900
+      const step=now=>{const u=Math.min(1,(now-t0)/ms);wk=from+(to-from)*(u<.5?4*u*u*u:1-Math.pow(-2*u+2,3)/2);resize();if(u<1&&!disposed)tween=requestAnimationFrame(step)}
+      tween=requestAnimationFrame(step)
+    },
     get wide(){return wide},
     resize,
     dispose(){

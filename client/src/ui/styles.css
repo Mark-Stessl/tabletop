@@ -6170,7 +6170,7 @@ html:has(.sgl) {
 .ec-die-scene:disabled { opacity: 1; }
 .ec-die-tilt { position: absolute; inset: 0; margin: auto; width: 54px; height: 54px; transform-style: preserve-3d; transform: rotateX(-24deg) rotateY(32deg); }
 .ec-die { position: absolute; inset: 0; transform-style: preserve-3d; transition: transform cubic-bezier(0.2, 0.9, 0.25, 1); }
-.ec-face { position: absolute; inset: 0; border-radius: 11px; display: grid; place-items: center; border: 2px solid rgba(0, 0, 0, 0.27); box-shadow: inset 0 0 0 4px rgba(255, 240, 207, 0.33), inset 0 -6px 10px rgba(0, 0, 0, 0.2); }
+.ec-face { position: absolute; inset: -1px; border-radius: 0; display: grid; place-items: center; box-shadow: inset 0 0 0 3px rgba(255, 240, 207, 0.22), inset 0 -8px 12px rgba(0, 0, 0, 0.18); backface-visibility: hidden; }
 .ec-face::after { content: ''; width: 18px; height: 18px; border-radius: 50%; background: rgba(255, 240, 207, 0.8); box-shadow: inset 0 -3px 0 rgba(0, 0, 0, 0.2); }
 .ec-face--r1 { transform: translateZ(27px); background: #d6453a; }
 .ec-face--r2 { transform: rotateY(180deg) translateZ(27px); background: #d6453a; }
