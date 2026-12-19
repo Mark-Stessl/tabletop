@@ -6,37 +6,69 @@ import {forest} from './forest.js'
 import './style.css'
 
 const $=id=>document.getElementById(id)
-const wood='rounded-3xl bg-[#163e32]/95 border border-[#fcecb1]/35 shadow-xl'
-const btn='cursor-pointer min-h-11 px-4 font-bold rounded-2xl transition enabled:hover:brightness-110 active:scale-95 disabled:opacity-60 disabled:cursor-default focus-visible:outline-amber-300'
-const gold=btn+' bg-[#ffc85c] text-[#472a17] shadow-[inset_0_-4px_0_#ce8532]'
+const btn='cursor-pointer min-h-11 px-4 font-extrabold rounded-2xl transition enabled:hover:brightness-110 active:translate-y-0.5 disabled:cursor-default focus-visible:outline-amber-300'
+const gold=btn+' bg-linear-to-b from-[#ffdf79] to-[#f7a832] text-[#502711] border-2 border-[#693614] shadow-[inset_0_2px_0_#fff3b6,0_3px_0_#8f481b]'
+const pine='bg-linear-to-b from-[#214e3d] to-[#0c3028] border-2 border-[#edbe73] shadow-[0_0_0_2px_#432617,0_5px_12px_#20130666]'
+const icons={
+ room:'M3 9 12 4l9 5-9 5z M3 13l9 5 9-5 M3 17l9 5 9-5',
+ tree:'M12 2 5 10h3l-5 7h18l-5-7h3z M12 17v5',
+ rules:'M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14',
+ reset:'M4 10a8 8 0 1 1 1 7 M4 4v6h6',
+ crown:'M3 6l5 4 4-7 4 7 5-4-2 12H5z M6 21h12',
+}
+const icon=k=>`<svg aria-hidden="true" class="size-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="${icons[k]}"/></svg>`
+const palette=['#ee8537','#60b6ce','#bb8bdc','#91ba48','#ee6770','#e8b144']
+function mascot(i){
+ return `<svg aria-hidden="true" class="size-full overflow-visible" viewBox="0 0 72 72">
+ <g stroke="#492619" stroke-linejoin="round" stroke-width="3">
+ <path fill="${palette[i]}" d="M11 33Q4 19 8 9L11 12 10 3Q21 7 26 18L32 16 28 11Q35 10 39 15L39 11 46 18Q52 7 62 3L61 12 64 9Q68 19 61 33C80 59 51 66 36 66S-8 59 11 33Z"/>
+ <path fill="#ffc599" stroke="none" d="M13 14 20 21 13 27ZM59 14 52 21 59 27Z"/>
+ <path fill="#fff0cb" stroke="none" d="M6 48Q9 35 23 43Q29 47 33 34L36 24 39 34Q43 47 49 43Q63 35 66 48C65 68 7 68 6 48Z"/>
+ <g fill="#321e18" stroke="none">${[23,49].map(x=>`<ellipse cx="${x}" cy="36" rx="4.3" ry="6.4"/><circle fill="white" cx="${x-1}" cy="34" r="1.7"/>`).join('')}
+ <path d="M30 44Q36 40 42 44Q36 55 30 44Z"/></g>
+ <path fill="none" stroke-width="2" stroke-linecap="round" d="M29 51Q32 55 36 49Q40 55 43 51"/>
+ <path fill="white" stroke-width="1.5" d="M32 53v5h8v-5l-4-3Z"/>
+ <path stroke="#f59160" stroke-width="4" stroke-linecap="round" d="M14 48h5m34 0h5"/>
+ </g></svg>`
+}
+function die(){
+ const fill=['#ed493c','#188ad9','#ffba17'][color]||'#643119'
+ return `<svg aria-hidden="true" viewBox="0 0 36 36" class="size-7 -rotate-12"><rect x="3" y="5" width="30" height="30" rx="7" fill="#995024"/><rect x="3" y="2" width="30" height="30" rx="7" fill="#fff9dc" stroke="#743a1b" stroke-width="2"/>${color<0?[[11,10],[25,10],[18,17],[11,24],[25,24]].map(([x,y])=>`<circle cx="${x}" cy="${y}" r="2.6" fill="${fill}"/>`).join(''):`<circle cx="18" cy="17" r="10" fill="${fill}"/>`}</svg>`
+}
 $('game').innerHTML=`
-<canvas id="tree" class="fixed inset-0 size-full cursor-grab touch-none active:cursor-grabbing" aria-label="Eiche · Ziehen zum Drehen, Mausrad zum Zoomen"></canvas>
+<canvas id="tree" class="fixed inset-0 size-full cursor-grab touch-none active:cursor-grabbing" aria-label="Eiche – Ziehen zum Drehen, Mausrad zum Zoomen"></canvas>
 <header class="pointer-events-none fixed inset-x-0 top-0 flex items-start justify-between p-3 sm:p-6">
- <div class="drop-shadow-[0_3px_4px_#10271199]">
- <div class="flex items-center gap-2">
- <svg class="size-10 sm:size-14 -rotate-25" viewBox="0 0 64 68"><path fill="#f3a043" stroke="#ffe8aa" stroke-width="3" d="M11 28Q10 55 31 64Q54 54 53 28Z"/><path fill="#884326" stroke="#ffe8aa" stroke-width="3" d="M6 30Q4 14 31 14Q58 14 58 30Q34 38 6 30"/><path d="M32 16Q31 5 41 3M17 41L20 48" stroke="#fff1bc" stroke-width="5" stroke-linecap="round"/><path fill="#a8d85c" d="M31 14Q13 16 11 2Q24 1 31 14"/></svg>
- <h1 class="font-serif font-black text-xl sm:text-3xl leading-[.94] tracking-tight">Eichhörnchen<br><span class="text-[#ffce62] italic">alarm!</span></h1></div>
- <div id="remaining" class="hidden sm:block text-xs font-bold mt-3 bg-[#133f32e6] rounded-lg px-2 py-1"></div>
- <div id="scores" class="mt-4 flex flex-wrap max-w-48 gap-1 max-sm:w-[93vw] max-sm:grid max-sm:grid-cols-3 max-sm:max-w-full max-sm:mt-2 sm:flex-col"></div></div>
- <div class="pointer-events-auto flex gap-1 ${wood}">
- <button id="room" class="${btn} text-sm" title="Raumansicht wechseln">Raum</button>
- <button id="rules" class="${btn}" aria-label="Regeln">?</button>
- <button id="new" class="${btn} text-xl" aria-label="Neue Runde" title="Neue Runde">↻</button></div>
+ <div>
+ <div class="flex items-center gap-1 drop-shadow-[0_3px_1px_#36200d]">
+ <div class="size-10 sm:size-16 -rotate-12">${mascot(0)}</div>
+ <h1 class="font-serif font-black text-xl max-[360px]:text-base sm:text-[32px] leading-[.9] tracking-tight [paint-order:stroke_fill] [-webkit-text-stroke:5px_#422316]">Eichhörnchen<br><span class="text-[#ffcd56] italic text-[1.16em]">alarm!</span></h1></div>
+ <section class="${pine} mt-5 w-46 rounded-[22px] p-2 max-sm:mt-3 max-sm:w-[calc(100vw-24px)] max-sm:flex max-sm:items-center max-sm:p-1 max-sm:rounded-full">
+ <div id="remaining" class="flex items-center justify-between gap-1 px-2 py-1 text-[11px] font-black uppercase tracking-wide text-[#ffe3a3] max-sm:text-[10px]"></div>
+ <div id="scores" class="flex flex-col gap-1 mt-1 max-sm:mt-0 max-sm:flex-row max-sm:grow"></div></section></div>
+ <nav class="pointer-events-auto absolute right-3 top-3 sm:right-6 sm:top-6 flex gap-2 sm:gap-3">
+ ${[['room','Tischansicht','room'],['rules','Spielregeln','rules'],['new','Neue Runde','reset']].map(([id,title,k])=>`<button id="${id}" title="${title}" aria-label="${title}" class="${pine} grid place-items-center size-10 sm:size-12 rounded-full cursor-pointer transition hover:brightness-125 active:scale-95">${icon(k)}</button>`).join('')}
+ </nav>
 </header>
-<section class="fixed bottom-3 sm:bottom-5 left-1/2 -translate-x-1/2 flex flex-col gap-2 items-center w-[96%] pointer-events-none">
+<section class="fixed bottom-3 sm:bottom-5 left-1/2 -translate-x-1/2 flex flex-col gap-3 items-center w-[96%] pointer-events-none">
  <div id="options" class="pointer-events-auto flex gap-2"></div>
- <div class="${wood} pointer-events-auto flex items-center gap-3 p-2 pl-4 sm:pl-6 sm:gap-8">
- <div aria-live="polite"><div id="who" class="uppercase text-xs tracking-widest font-bold text-[#ffd475]"></div><div id="hint" class="font-bold text-sm sm:text-lg"></div></div>
- <button id="roll" class="${gold} min-w-28 sm:min-w-36"></button></div>
+ <div class="pointer-events-auto flex items-center gap-2 sm:gap-6 rounded-[26px] border-[3px] border-[#56301c] bg-linear-to-b from-[#fff5d5] to-[#f2d798] text-[#492614] p-2 sm:px-3 shadow-[inset_0_0_0_2px_#fff7dd,0_4px_0_#915527,0_8px_15px_#27160766]">
+ <div class="flex items-center gap-3"><div id="portrait" class="size-12 hidden sm:block"></div>
+ <div aria-live="polite"><div id="who" class="font-serif font-black text-lg sm:text-2xl leading-tight"></div><div id="hint" class="font-bold text-xs sm:text-sm text-[#734427]"></div></div></div>
+ <button id="roll" class="${gold} min-w-28 sm:min-w-36 flex gap-2 items-center justify-center sm:min-h-13 disabled:opacity-80"></button></div>
 </section>
-<dialog id="modal" class="m-auto w-96 max-w-[94%] max-h-[92dvh] overflow-y-auto p-6 text-[#fff5d8] backdrop:bg-black/50 ${wood}">
- <h2 class="font-serif text-3xl font-bold mb-3">Eichhörnchenalarm</h2>
+<dialog id="modal" aria-labelledby="modalTitle" class="${pine} m-auto w-96 max-w-[94%] max-h-[92dvh] overflow-y-auto p-6 rounded-[30px] text-[#fff5d8] backdrop:bg-[#0b170fc4] backdrop:backdrop-blur-sm">
+ <h2 id="modalTitle" class="font-serif font-black text-3xl text-[#ffdb89] mb-4"></h2>
+ <div id="instructions">
  <p>Wer am wenigsten Eichhörnchen sammelt, gewinnt. Die jüngste Person beginnt als Spieler 1. Beim Aufbau werden durchgefallene Tiere erneut eingeworfen.</p>
  <ol class="my-4 space-y-2 list-decimal pl-5"><li>Würfle und ziehe einen Ast der gewürfelten Farbe auf der höchsten noch passenden Ebene.</li><li>Ist die Farbe weg, setzt du aus. Jeder Absturz bis zum Boden zählt für dich.</li><li>Reihum weiterspielen, bis das letzte Tier fällt.</li></ol>
  <p class="text-sm text-lime-100">Baum durch Ziehen drehen. Mit Mausrad oder zwei Fingern zoomen. Leuchtende Enden oder die Ast-Tasten antippen.</p>
- <div id="players" class="mt-4 flex items-center justify-between"><label for="count">Personen</label> <select id="count" class="bg-teal-950 p-2 rounded-xl"><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option></select></div>
+ </div><div id="players">
+ <div id="roster" class="flex justify-center gap-1 my-5"></div>
+ <label for="count" class="text-sm font-bold">Wie viele spielen mit?</label>
+ <select id="count" class="hidden"><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option></select>
+ <div id="choices" class="flex justify-between gap-2 my-3"><button class="cursor-pointer rounded-full size-12 font-black border border-[#d6b37a66] bg-[#102e24] aria-pressed:bg-[#ffda86] aria-pressed:text-amber-950" data-n="2">2</button><button class="cursor-pointer rounded-full size-12 font-black border border-[#d6b37a66] bg-[#102e24] aria-pressed:bg-[#ffda86] aria-pressed:text-amber-950" data-n="3">3</button><button class="cursor-pointer rounded-full size-12 font-black border border-[#d6b37a66] bg-[#102e24] aria-pressed:bg-[#ffda86] aria-pressed:text-amber-950" data-n="4">4</button><button class="cursor-pointer rounded-full size-12 font-black border border-[#d6b37a66] bg-[#102e24] aria-pressed:bg-[#ffda86] aria-pressed:text-amber-950" data-n="5">5</button><button class="cursor-pointer rounded-full size-12 font-black border border-[#d6b37a66] bg-[#102e24] aria-pressed:bg-[#ffda86] aria-pressed:text-amber-950" data-n="6">6</button></div></div>
  <p id="capacity" class="text-sm text-[#ffd475] mt-2"></p>
- <div class="flex gap-2 mt-4"><button class="${btn}" id="close">Zurück</button><button class="${gold}" id="start">Neu starten</button></div>
+ <div class="flex gap-2 mt-4"><button class="${btn}" id="close">Zurück</button><button class="${gold}" id="start">Spiel starten</button></div>
 </dialog>`
 const canvas=$('tree'),renderer=new T.WebGLRenderer({canvas,antialias:true})
 const scene=new T.Scene(),camera=new T.PerspectiveCamera(33,1,.1,140)
@@ -201,12 +233,17 @@ function reset(){
 function hud(text){
   places()
   const remaining=sim.actors.filter(a=>a.body).length
-  $('remaining').textContent=sim.filling?'Aufbau · '+game.pets.length+' Tiere':'Im Baum · '+remaining+' / '+game.pets.length
-  $('scores').innerHTML=game.points.map((n,i)=>'<div class="rounded-xl px-2 py-1.5 text-xs sm:text-base font-bold flex justify-between gap-2 '+(i===game.turn&&!won?'bg-[#ffe3a1] text-amber-950':'bg-[#113729e8]')+'"><span>Spieler '+(i+1)+'</span><span>'+n+'</span></div>').join('')
+  $('remaining').innerHTML='<span class="max-sm:hidden">'+(sim.filling?'Aufbau':'Im Baum')+'</span><span>'+(sim.filling?'…':remaining)+' / '+game.pets.length+'</span>'
+  const min=Math.min(...game.points)
+  $('scores').innerHTML=game.points.map((n,i)=>{
+    const active=won?n===min:i===game.turn
+    return '<div aria-label="Spieler '+(i+1)+', '+n+' Tiere" class="rounded-full px-1.5 py-1 text-sm font-bold flex items-center gap-2 max-sm:gap-0 max-sm:flex-1 max-sm:px-0 max-sm:justify-center '+(active?'bg-[#ffe29a] text-[#502815]':'bg-[#071e1966]')+'"><div class="size-8 max-sm:size-5">'+mascot(i)+'</div><span class="max-sm:hidden grow">Spieler '+(i+1)+'</span><span class="text-center min-w-5 tabular-nums">'+n+'</span></div>'
+  }).join('')
+  $('portrait').innerHTML=won?icon('crown'):mascot(game.turn)
   $('who').textContent=won?'Ergebnis':'Spieler '+(game.turn+1)+' am Zug'
   $('hint').textContent=text
   $('roll').disabled=busy||legal.length>0
-  $('roll').textContent=won?'Neue Runde':color===-1?'⚄  Würfeln':colors[color]
+  $('roll').innerHTML=won?'Neue Runde':die()+(color===-1?'Würfeln':colors[color])
   $('options').replaceChildren()
   rods.forEach((o,i)=>{
     const valid=legal.includes(game.rods[i])
@@ -214,8 +251,8 @@ function hud(text){
     o.material.color.setScalar(legal.length&&!valid?.42:1)
     if(!valid)return
     const b=document.createElement('button')
-    b.className=btn+' bg-[#173b2e] text-white ring-2 ring-amber-200'
-    b.textContent='Ast '+(legal.indexOf(game.rods[i])+1)
+    b.className=btn+' '+pine+' flex gap-2 items-center'
+    b.innerHTML=die()+'Ast '+(legal.indexOf(game.rods[i])+1)
     b.onpointerenter=()=>{o.material.emissive.setHex(0xffecad);render()}
     b.onpointerleave=()=>{o.material.emissive.setHex(legal.includes(game.rods[i])?paint[game.rods[i].color]:0);render()}
     b.onclick=()=>take(i,1)
@@ -231,7 +268,7 @@ function next(n){
     hud(winners.length>1?'Gleichstand · '+winners.join(' & '):'Spieler '+winners[0]+' gewinnt!')
   }else{
     game.turn=(game.turn+1)%game.points.length
-    hud(n===null?'Würfle die Astfarbe':n===0?'Kein Absturz · Jetzt würfeln':'+'+n+' für den Vorgänger · Würfle')
+    hud(n===null?'Würfle die Astfarbe':n===0?'Kein Absturz · Jetzt würfeln':'+'+n+' beim letzten Zug')
   }
 }
 $('roll').onclick=()=>{
@@ -241,6 +278,9 @@ $('roll').onclick=()=>{
   legal=choices(game,color)
   if(legal.length)hud(colors[color]+' · Markierten Ast ziehen')
   else{busy=true;hud(colors[color]+' ist weg · Aussetzen');setTimeout(()=>next(null),1100)}
+  if(!matchMedia('(prefers-reduced-motion: reduce)').matches){
+    $('roll').firstElementChild.animate([{transform:'rotate(-120deg)'},{transform:'translateY(-9px) rotate(25deg)',offset:.6},{transform:'rotate(0)'}],{duration:380,easing:'ease-out'})
+  }
 }
 function take(i,sign){
   if(busy||!legal.includes(game.rods[i]))return
@@ -325,15 +365,32 @@ canvas.onpointerup=e=>{
 canvas.onwheel=e=>{e.preventDefault();if(wide)return;zoom=T.MathUtils.clamp(zoom*Math.exp(-e.deltaY*.001),.95,2);resize()}
 $('room').onclick=()=>{
   wide=!wide;pan=0;showRoom(wide)
-  $('room').textContent=wide?'Spiel':'Raum'
+  $('room').innerHTML=icon(wide?'tree':'room')
+  $('room').title=wide?'Spielansicht':'Tischansicht'
+  $('room').setAttribute('aria-label',$('room').title)
   resize()
+}
+$('choices').onclick=e=>{
+  if(!e.target.dataset.n)return
+  $('count').value=e.target.dataset.n
+  $('count').onchange()
 }
 $('count').onchange=()=>{
   const n=+$('count').value,levels=n<=3?5:n<=5?7:9
+  $('roster').innerHTML=Array.from({length:n},(_,i)=>'<div class="size-12">'+mascot(i)+'</div>').join('')
+  for(const button of $('choices').children)button.setAttribute('aria-pressed',+button.dataset.n===n)
   $('capacity').textContent=levels+' Ebenen · '+levels*6+' Äste · '+levels*6+' Eichhörnchen'
 }
 $('count').onchange()
-$('rules').onclick=$('new').onclick=()=>$('modal').showModal()
+function showMenu(rules){
+  $('instructions').hidden=!rules
+  for(const id of ['players','capacity','start'])$(id).hidden=rules
+  $('modalTitle').textContent=rules?'Spielregeln':'Neue Runde'
+  if(!rules&&game){$('count').value=game.points.length;$('count').onchange()}
+  $('modal').showModal()
+}
+$('rules').onclick=()=>showMenu(true)
+$('new').onclick=()=>showMenu(false)
 $('close').onclick=()=>$('modal').close()
 $('start').onclick=()=>{if(!busy){$('modal').close();reset()}}
 window.addEventListener('resize',resize)
