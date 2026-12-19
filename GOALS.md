@@ -19,7 +19,7 @@
 <p><img src="docs/pages/goals-skins-coins-shop-achievements-after-accounts.svg" width="100%" alt="Skins, coins, shop, achievements (after accounts)"></p>
 
 - [ ] Skins for dice and for game characters
-- [ ] A shop to spend them: buy locked avatars and colours (the prices shown are placeholders; the database must then accept colours above 11 and avatars above 31)
+- [ ] A shop to spend them: the Mensch figures can be bought (supabase/shop.sql); still to open: the other games' figures and the colours (the prices shown are placeholders; the database must then accept colours above 11 and avatars above 31)
 - [ ] Achievements
 
 <p><img src="docs/pages/goals-phone-overhaul-later-not-now.svg" width="100%" alt="Phone overhaul (later, not now)"></p>

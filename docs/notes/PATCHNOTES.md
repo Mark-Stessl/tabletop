@@ -1,5 +1,8 @@
 # Patch notes
 
+- `v1.61.13` · 2026-12-19 · Mensch: 🟢 **Neu** · Die vier Mensch-Figuren (Kegel, Würfel, Frecher Kegel, Goldkegel) gibt es jetzt im Profil zu kaufen; gekaufte Figuren bleiben dem Konto, und nur freie oder gekaufte Figuren lassen sich anziehen
+
+
 - `v1.61.12` · 2026-12-19 · Alle: 🔴 **Fix** · Die Lautstärke bleibt gespeichert, auch nach einem neuen Spiel oder dem Neuladen
 
 

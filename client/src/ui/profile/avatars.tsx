@@ -159,6 +159,9 @@ export const AVATARS: AvatarItem[] = SETS.flatMap((s) => s.list.map((e, n) => ({
   return { ...look, set, index, rarity, price };
 });
 
+/** sets whose locked figures can be bought now (the database list is supabase/shop.sql) */
+export const SHOP_SETS: string[] = ['mensch'];
+
 export const AVATAR_SETS = SETS.map(({ id, name, short }) => ({ id, name, short, items: AVATARS.filter((a) => a.set === id) }));
 
 export const COLOR_PRICE = 50;

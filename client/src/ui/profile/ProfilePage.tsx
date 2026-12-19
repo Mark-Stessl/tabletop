@@ -4,10 +4,11 @@
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { AnimatePresence, motion, MotionConfig, useReducedMotion } from 'motion/react';
 import NumberFlow from '@number-flow/react';
-import { cleanName, deleteAccount, saveLook, saveProfileName, signOut, type Account } from '../../net/account';
+import { toast } from 'sonner';
+import { buyAvatar, cleanName, deleteAccount, saveLook, saveProfileName, signOut, type Account } from '../../net/account';
 import { saveName } from '../../net/session';
 import { Coin } from '../Coin';
-import { Avatar, AVATARS, AVATAR_SETS, PROFILE_COLORS, RARITY } from './avatars';
+import { Avatar, AVATARS, AVATAR_SETS, PROFILE_COLORS, RARITY, SHOP_SETS } from './avatars';
 
 type Slot = 'avatar' | 'farbe' | 'titel' | 'wuerfel' | 'figur' | 'karten';
 /** a locked thing the player is looking at */
@@ -53,7 +54,10 @@ export function ProfilePage({ me, onClose, from }: { me: Extract<Account, { stat
   const [menu, setMenu] = useState(false);
   const stage = useRef<HTMLElement>(null);
 
+  const [buying, setBuying] = useState(false);
   const peekAvatar = peek?.kind === 'avatar' ? AVATARS[peek.i]! : null;
+  /** a figure that costs coins and is not yet mine */
+  const locked = (a: (typeof AVATARS)[number]) => a.price > 0 && !me.owned.includes(a.index);
   const peekColor = peek?.kind === 'color' ? PROFILE_COLORS[peek.i]! : null;
   const color = (peekColor ?? PROFILE_COLORS[me.color] ?? PROFILE_COLORS[0]!).hex;
   const shown = AVATAR_SETS.find((s) => s.id === set)!;
@@ -84,9 +88,20 @@ export function ProfilePage({ me, onClose, from }: { me: Extract<Account, { stat
     setPeek(null);
   }
   function pickAvatar(i: number) {
-    if (AVATARS[i]!.price) return setPeek({ kind: 'avatar', i });
+    if (locked(AVATARS[i]!)) return setPeek({ kind: 'avatar', i });
     setPeek(null);
     void saveLook({ avatar: i });
+  }
+  async function buy(i: number) {
+    if (buying) return;
+    setBuying(true);
+    const result = await buyAvatar(i);
+    setBuying(false);
+    if (result === 'ok') {
+      setPeek(null);
+      void saveLook({ avatar: i });
+      toast.success(`${AVATARS[i]!.name} gehört dir`);
+    } else toast.error(result === 'poor' ? 'Zu wenige Münzen' : 'Kauf hat nicht geklappt');
   }
   function pickColor(i: number) {
     if (PROFILE_COLORS[i]!.price) return setPeek({ kind: 'color', i });
@@ -178,7 +193,13 @@ export function ProfilePage({ me, onClose, from }: { me: Extract<Account, { stat
                           <Coin className="size-[20px]" />
                           {peekAvatar?.price ?? peekColor?.price}
                         </span>
-                        <span className="rounded-full [background:#0007] p-[5px_12px] [font:600_12px/1.2_var(--font-sans)] opacity-80">Gesperrt · bald kaufbar</span>
+                        {peek.kind === 'avatar' && SHOP_SETS.includes(peekAvatar!.set) ? (
+                          <button type="button" disabled={buying || me.coins < peekAvatar!.price} className={`${BTN} p-[9px_18px] [background:#e8a317] [color:#2a1a06] disabled:cursor-default disabled:opacity-50`} onClick={() => void buy(peek.i)}>
+                            {me.coins < peekAvatar!.price ? 'Zu wenige Münzen' : buying ? '…' : 'Kaufen'}
+                          </button>
+                        ) : (
+                          <span className="rounded-full [background:#0007] p-[5px_12px] [font:600_12px/1.2_var(--font-sans)] opacity-80">Gesperrt · bald kaufbar</span>
+                        )}
                       </motion.div>
                     ) : (
                       <motion.input
@@ -253,7 +274,7 @@ export function ProfilePage({ me, onClose, from }: { me: Extract<Account, { stat
                             {shown.name}
                             <span className="h-[1px] flex-1 [background:linear-gradient(90deg,#ffffff33,transparent)]" />
                             <span className="[font:700_11px/1_var(--font-sans)] [color:#ffe38a]">
-                              {shown.items.filter((a) => !a.price).length}/{shown.items.length}
+                              {shown.items.filter((a) => !locked(a)).length}/{shown.items.length}
                             </span>
                           </div>
                           <div key={set} className={`grid grid-cols-4 content-start gap-[8px] ${SWAP}`}>
@@ -263,13 +284,13 @@ export function ProfilePage({ me, onClose, from }: { me: Extract<Account, { stat
                                   type="button"
                                   className={`${SLOT} ${peek?.kind === 'avatar' && peek.i === a.index ? '![border-color:#fff]' : ''}`}
                                   aria-pressed={me.avatar === a.index}
-                                  aria-label={a.price ? `${a.name} (gesperrt, ${a.price} Münzen)` : a.name}
+                                  aria-label={locked(a) ? `${a.name} (gesperrt, ${a.price} Münzen)` : a.name}
                                   title={a.name}
                                   onClick={() => pickAvatar(a.index)}
                                 >
-                                  <Avatar index={a.index} className={`${a.photo ? 'size-[84%]' : 'size-[70%]'} ${a.price ? (a.photo ? '[filter:grayscale(1)_brightness(0.5)]' : SILHOUETTE) : ''}`} />
-                                  {a.price > 0 && <Lock />}
-                                  {a.price > 0 && <span className="absolute inset-x-[8px] bottom-0 h-[3px] rounded-full" style={{ background: RARITY[a.rarity].color }} />}
+                                  <Avatar index={a.index} className={`${a.photo ? 'size-[84%]' : 'size-[70%]'} ${locked(a) ? (a.photo ? '[filter:grayscale(1)_brightness(0.5)]' : SILHOUETTE) : ''}`} />
+                                  {locked(a) && <Lock />}
+                                  {locked(a) && <span className="absolute inset-x-[8px] bottom-0 h-[3px] rounded-full" style={{ background: RARITY[a.rarity].color }} />}
                                 </button>
                               ))}
                               {Array.from({ length: Math.max(0, CELLS - shown.items.length) }, (_, i) => (
