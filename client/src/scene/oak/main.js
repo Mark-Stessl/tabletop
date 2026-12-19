@@ -60,29 +60,89 @@ const models=[0xdb6525,0xa44320,0xff943c].map(squirrel)
 const pets=Array.from({length:54},(_,i)=>{const o=models[i%3].clone();root.add(o);return o})
 let game,rods=[],color=-1,legal=[],busy=false,won=false,zoom=1,yaw=.22,tilt=.155
 const render=()=>renderer.render(scene,camera)
+// Seat indices follow the six mushroom stools clockwise.
+const seating={2:[0,3],3:[0,2,4],4:[0,2,3,5],5:[0,1,2,3,5],6:[0,1,2,3,4,5]}
+const seatAngle=i=>(seating[game.points.length][i]+.5)*Math.PI/3
+const badges=Array.from({length:6},()=>{
+  const c=document.createElement('canvas')
+  c.width=512;c.height=128
+  const map=new T.CanvasTexture(c);map.colorSpace=T.SRGBColorSpace
+  const badge=new T.Mesh(new T.PlaneGeometry(3.12,.78),new T.MeshBasicMaterial({map,transparent:true}))
+  badge.rotation.x=-Math.PI/2
+  scene.add(badge)
+  return badge
+})
+function places(){
+  badges.forEach((b,i)=>{
+    b.visible=i<game.points.length
+    if(!b.visible)return
+    const a=seatAngle(i),active=i===game.turn&&!won
+    b.rotation.set(-Math.PI/2,0,Math.abs(Math.cos(a))<.1?-Math.sign(Math.sin(a))*Math.PI/2:0)
+    b.position.set(8.64*Math.sin(a),-.11,8.64*Math.cos(a))
+    const map=b.material.map,p=map.image.getContext('2d')
+    p.clearRect(0,0,512,128)
+    p.beginPath();p.roundRect(5,5,502,118,55)
+    p.fillStyle=active?'#ffda88':'#123c31';p.fill()
+    p.lineWidth=5;p.strokeStyle='#e3b571';p.stroke()
+    p.fillStyle=active?'#492713':'#fff4cd'
+    p.font='bold 62px sans-serif';p.textAlign='center'
+    p.fillText('Spieler '+(i+1)+'   ·   '+game.points[i],256,85)
+    map.needsUpdate=true
+  })
+}
+function collect(){
+  const moving=[]
+  sim.actors.forEach(({owner,slot,last},i)=>{
+    if(owner===undefined)return
+    const o=pets[i],fresh=o.parent===root
+    if(!fresh&&owner!==game.turn)return
+    const n=game.points[owner]
+    const columns=Math.max(5,Math.ceil(Math.sqrt(n*1.6)))
+    const row=Math.floor(slot/columns),length=Math.min(columns,n-row*columns)
+    const step=Math.min(.91,2.42/Math.max(1,Math.ceil(n/columns)-1))
+    const radius=6.12-row*step
+    const spacing=Math.min(.94,radius*.86/columns)
+    const a=seatAngle(owner)+(slot%columns-(length-1)/2)*spacing/radius
+    const target=new T.Vector3(radius*Math.sin(a),-.087,radius*Math.cos(a))
+    if(fresh){
+      o.position.copy(last.position);o.quaternion.copy(last.rotation)
+      o.scale.setScalar(size);o.visible=true
+      scene.attach(o)
+    }
+    moving.push({o,from:o.position.clone(),target,start:o.quaternion.clone(),initial:o.scale.x,
+      end:Math.min(.83,spacing*.93,step),fresh})
+  })
+  return moving
+}
+let pan=0,limit=0
 function resize(){
   const w=innerWidth,h=innerHeight,ratio=w/h
   renderer.setPixelRatio(Math.min(2,devicePixelRatio));renderer.setSize(w,h,false)
   const extra=game?.extra??0
   const half=Math.max(5.05+extra*scale*.54,3.2/ratio)*(w<640?1.13:1)/zoom
-  const focus=wide?1.1:(5.45+extra*.51)*scale+(w<640?.43:0)
-  const d=wide?56:19
+  const focus=wide?0:(5.45+extra*.51)*scale+(w<640?.43:0)
+  const d=wide?43:19
+  const span=Math.min(13.3,17.85/ratio,20/Math.hypot(1,ratio))
+  limit=Math.max(0,10-span*ratio)
+  pan=T.MathUtils.clamp(pan,-limit,limit)
   camera.aspect=ratio
-  camera.fov=2*Math.atan((wide?Math.max(22.7,25/ratio):half)/d)*180/Math.PI
+  camera.fov=2*Math.atan((wide?span:half)/d)*180/Math.PI
   // Keep the play camera below the lowest ceiling beam on all three boards.
-  const angle=wide?.91:Math.min(tilt,Math.asin((11.42-focus)/d))
-  camera.position.set(0,focus+d*Math.sin(angle),d*Math.cos(angle))
-  camera.lookAt(0,focus,0);camera.updateProjectionMatrix();render()
+  const angle=wide?1.49:Math.min(tilt,Math.asin((11.42-focus)/d))
+  const offset=wide?.95:0
+  camera.position.set(wide?pan:0,focus+d*Math.sin(angle),offset+d*Math.cos(angle))
+  camera.lookAt(wide?pan:0,focus,offset);camera.updateProjectionMatrix();render()
 }
 let sim
 function syncPets(){
-  sim.actors.forEach(({body,last,exit},i)=>{
+  sim.actors.forEach(({body,last},i)=>{
     const o=pets[i]
-    o.visible=!!(body||last)&&exit<1
+    if(o.parent!==root)return
+    o.visible=!!(body||last)
     if(!o.visible)return
     o.position.copy(body?body.translation():last.position)
     o.quaternion.copy(body?body.rotation():last.rotation)
-    o.scale.setScalar(size*(1-exit*exit))
+    o.scale.setScalar(size)
   })
 }
 function reset(){
@@ -95,7 +155,7 @@ function reset(){
   }
   frame=group(root)
   crown=oak(frame,game.levels,game.extra)
-  for(const o of pets)o.visible=false
+  for(const o of pets){root.add(o);o.visible=false}
   rods=game.rods.map(r=>rod(root,r))
   sim?.free()
   sim=simulation(game)
@@ -140,6 +200,7 @@ function reset(){
   requestAnimationFrame(fill)
 }
 function hud(text){
+  places()
   const remaining=sim.actors.filter(a=>a.body).length
   $('remaining').textContent=sim.filling?'Aufbau · '+game.pets.length+' Tiere':'Im Baum · '+remaining+' / '+game.pets.length
   $('scores').innerHTML=game.points.map((n,i)=>'<div class="rounded-xl px-2 py-1.5 text-xs sm:text-base font-bold flex justify-between gap-2 '+(i===game.turn&&!won?'bg-[#ffe3a1] text-amber-950':'bg-[#113729e8]')+'"><span>Spieler '+(i+1)+'</span><span>'+n+'</span></div>').join('')
@@ -204,8 +265,28 @@ function take(i,sign){
     render()
     if(!done){requestAnimationFrame(animate);return}
     const caught=sim.actors.filter((p,k)=>p.body&&heights[k]-p.body.translation().y>.55).length
-    next(sim.scored)
-    if(!won&&caught)$('hint').textContent=caught+' aufgefangen · '+sim.scored+' am Boden'
+    const finish=()=>{
+      next(sim.scored)
+      if(!won&&caught)$('hint').textContent=caught+' aufgefangen · '+sim.scored+' am Boden'
+    }
+    if(!sim.scored){finish();return}
+    const batch=collect(),start=now
+    places()
+    $('hint').textContent='+'+sim.scored+' für Spieler '+(game.turn+1)
+    function land(time){
+      const t=T.MathUtils.clamp((time-start)/720,0,1),u=t*t*(3-2*t)
+      for(const {o,from,target,start,initial,end,fresh} of batch){
+        o.position.lerpVectors(from,target,u)
+        if(fresh)o.position.y+=4*t*(1-t)*1.3
+        o.quaternion.slerpQuaternions(start, upright,u)
+        o.scale.setScalar(initial+(end-initial)*u)
+      }
+      render()
+      if(t<1)requestAnimationFrame(land)
+      else finish()
+    }
+    const upright=new T.Quaternion()
+    requestAnimationFrame(land)
   }
   requestAnimationFrame(animate)
 }
@@ -225,8 +306,11 @@ canvas.onpointermove=e=>{
   const dx=e.x-last.x,dy=e.y-last.y
   if(!moved&&Math.hypot(dx,dy)<4)return
   moved=true
+  if(wide&&limit){
+    pan-=dx*20/innerHeight; pointers.set(e.pointerId,e);resize();return
+  }
   if(pointers.size===2){
-    const old=distance();pointers.set(e.pointerId,e);zoom=T.MathUtils.clamp(zoom*distance()/Math.max(1,old),.85,2);resize()
+    const old=distance();pointers.set(e.pointerId,e);zoom=T.MathUtils.clamp(zoom*distance()/Math.max(1,old),.95,2);resize()
   }else{
     pointers.set(e.pointerId,e);root.rotation.y=yaw+=dx*.009
     tilt=T.MathUtils.clamp(tilt+dy*.004,.035,.56);resize()
@@ -239,9 +323,9 @@ canvas.onpointerup=e=>{
   const hit=pick(e)
   if(hit)take(rods.indexOf(hit.object),Math.sign(hit.object.worldToLocal(hit.point).x)||1)
 }
-canvas.onwheel=e=>{e.preventDefault();zoom=T.MathUtils.clamp(zoom*Math.exp(-e.deltaY*.001),.85,2);resize()}
+canvas.onwheel=e=>{e.preventDefault();if(wide)return;zoom=T.MathUtils.clamp(zoom*Math.exp(-e.deltaY*.001),.95,2);resize()}
 $('room').onclick=()=>{
-  wide=!wide;showRoom(wide)
+  wide=!wide;pan=0;showRoom(wide)
   $('room').textContent=wide?'Spiel':'Raum'
   resize()
 }

@@ -49,7 +49,7 @@ export function simulation(game){
     for(const side of [-1,1])ball(side*.164,.109,.085,.112,.17)
     return body
   }
-  const actors=game.pets.map(lane=>({lane,body:null,exit:0}))
+  const actors=game.pets.map(lane=>({lane,body:null}))
   let filling=true,rethrows=0,lastRetry=-100
   let moving=null,scored=0,quiet=0,steps=0
   function begin(index,sign,color){
@@ -92,7 +92,7 @@ export function simulation(game){
     for(const actor of actors){
       const b=actor.body
       if(!b&&filling){still=false;continue}
-      if(!b){actor.exit=Math.min(1,actor.exit+dt/.24);continue}
+      if(!b)continue
       if(landed.has(b.handle)){
         actor.last={position:b.translation(),rotation:b.rotation()}
         actor.body=null
@@ -102,7 +102,9 @@ export function simulation(game){
           const {yaw,spin}=actor.lane
           actor.lane={x:1.32*Math.sin(yaw),z:1.32*Math.cos(yaw),yaw:yaw+2.4,spin:-spin,release:steps+42}
         }else{
-          scored++;game.points[game.turn]++
+          actor.owner=game.turn
+          actor.slot=game.points[game.turn]++
+          scored++
         }
         still=false
       }else if(!b.isSleeping()){

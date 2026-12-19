@@ -54,6 +54,10 @@ test('rigid bodies land above the floor, then score exactly once on contact',()=
         assert.equal(game.points[game.turn]-before,sim.scored)
         assert.equal(game.points.reduce((a,b)=>a+b),sim.actors.filter(a=>!a.body).length)
         assert.ok(sim.actors.every(a=>!a.body||a.body.translation().y>.5))
+        game.points.forEach((score,player)=>{
+          const slots=sim.actors.filter(a=>a.owner===player).map(a=>a.slot).sort((a,b)=>a-b)
+          assert.deepEqual(slots,Array.from({length:score},(_,k)=>k))
+        })
         game.turn=(game.turn+1)%count
       }
       assert.equal(game.points.reduce((a,b)=>a+b),game.pets.length)
