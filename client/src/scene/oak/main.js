@@ -41,14 +41,17 @@ $('game').innerHTML=`
 const canvas=$('tree'),renderer=new T.WebGLRenderer({canvas,antialias:true})
 const scene=new T.Scene(),camera=new T.PerspectiveCamera(33,1,.1,140)
 const showRoom=forest(scene)
-scene.add(new T.HemisphereLight(0xfff7dc,0xe7be96,1.56))
-const key=new T.DirectionalLight(0xffecce,2.14)
+scene.add(new T.HemisphereLight(0xe4ecff,0xe7be96,.89))
+const key=new T.DirectionalLight(0xffecce,1.12)
 key.position.set(6,14,9);key.castShadow=true
 Object.assign(key.shadow.camera,{left:-9,right:9,bottom:-9,top:9,near:.1,far:36})
 key.shadow.mapSize.set(1024,1024);key.shadow.normalBias=.023
 renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap
 scene.add(key)
-const rim=new T.DirectionalLight(0xffdd85,2.64);rim.position.set(-5,9,-7);scene.add(rim)
+const rim=new T.DirectionalLight(0xffdd85,1.45);rim.position.set(-5,9,-7);scene.add(rim)
+const tableLight=new T.SpotLight(0xffefd7,1.05,0,.62,.75,0)
+tableLight.position.set(3,16,5)
+scene.add(tableLight)
 const root=group(scene)
 let crown,frame,wide=false
 const scale=.62

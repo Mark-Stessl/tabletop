@@ -102,7 +102,7 @@ export function forest(scene){
   function shadow(g,x,y,z,r,d=r){
     part(g,new T.PlaneGeometry(r,d),new T.MeshBasicMaterial({map:shade,transparent:true,depthWrite:false}),x,y,z).rotation.x=-pi/2
   }
-  const linen=new T.MeshBasicMaterial({map:texture(p=>{
+  const linen=new T.MeshBasicMaterial({color:0xe9dbcf,map:texture(p=>{
     const f=p.createLinearGradient(0,0,0,1024)
     for(const [a,b] of [[0,'#e28d40'],[.32,'#ffde8a'],[.63,'#fff3b7'],[1,'#efa559']])f.addColorStop(a,b)
     p.fillStyle=f;p.fillRect(0,0,1024,1024)
@@ -374,7 +374,7 @@ export function forest(scene){
     drum(lamp,walnut,.71,6.94,0,.027,1.54)
     egg(lamp,honey,.71,6.11,0,.105,.15,.105)
     if(i===0||i===1||i===7){
-      const light=new T.PointLight(0xffaf50,104,15)
+      const light=new T.PointLight(0xffaf50,70,14)
       light.position.set(.13,8.96,-.66);lamp.add(light)
     }
     shadow(wall,0,.02,2.1,16,6.3)
