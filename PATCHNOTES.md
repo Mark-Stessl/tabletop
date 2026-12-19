@@ -9,8 +9,9 @@
 <p><img src="docs/pages/patch-fresh.svg" width="100%" alt="Frisch serviert"></p>
 
 <details open>
-<summary><b>Samstag, 19. Dezember</b> · 2 Änderungen</summary>
+<summary><b>Samstag, 19. Dezember</b> · 3 Änderungen</summary>
 
+- 🔴 **Alle** · Die Lautstärke bleibt gespeichert, auch nach einem neuen Spiel oder dem Neuladen <sub>v1.61.12</sub>
 - 🔴 **Seeschlacht** · Bot-Symbol in der Lobby größer <sub>v1.61.11</sub>
 - 🔴 **Crocodoc** · Lobby-Hintergrund zeigt bei Bär und Löwe nur noch den Kopf, ohne unteren Mund mit Zähnen <sub>v1.61.10</sub>
 

@@ -453,7 +453,9 @@ function duckFactor(now: number): number {
 const rnd = (a: number, b: number) => a + Math.random() * (b - a);
 /** small random spread so repeats never sound robotic */
 const vary = (x: number, amount = 0.05) => x * rnd(1 - amount, 1 + amount);
-const clamp01 = (x: number) => Math.min(1, Math.max(0, x));
+function clamp01(x: number) {
+  return Math.min(1, Math.max(0, x));
+}
 
 /** per-play context handed to every voice */
 interface Ctx {

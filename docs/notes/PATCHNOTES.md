@@ -1,5 +1,8 @@
 # Patch notes
 
+- `v1.61.12` · 2026-12-19 · Alle: 🔴 **Fix** · Die Lautstärke bleibt gespeichert, auch nach einem neuen Spiel oder dem Neuladen
+
+
 - `v1.61.11` · 2026-12-19 · Seeschlacht: 🔴 **Fix** · Bot-Symbol in der Lobby größer
 
 - `v1.61.10` · 2026-12-19 · Crocodoc: 🔴 **Fix** · Lobby-Hintergrund zeigt bei Bär und Löwe nur noch den Kopf, ohne unteren Mund mit Zähnen
