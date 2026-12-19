@@ -16,6 +16,7 @@ $('game').innerHTML=`
  <div class="flex items-center gap-2">
  <svg class="size-10 sm:size-14 -rotate-25" viewBox="0 0 64 68"><path fill="#f3a043" stroke="#ffe8aa" stroke-width="3" d="M11 28Q10 55 31 64Q54 54 53 28Z"/><path fill="#884326" stroke="#ffe8aa" stroke-width="3" d="M6 30Q4 14 31 14Q58 14 58 30Q34 38 6 30"/><path d="M32 16Q31 5 41 3M17 41L20 48" stroke="#fff1bc" stroke-width="5" stroke-linecap="round"/><path fill="#a8d85c" d="M31 14Q13 16 11 2Q24 1 31 14"/></svg>
  <h1 class="font-serif font-black text-xl sm:text-3xl leading-[.94] tracking-tight">Eichhörnchen<br><span class="text-[#ffce62] italic">alarm!</span></h1></div>
+ <div id="remaining" class="hidden sm:block text-xs font-bold mt-3 bg-[#133f32e6] rounded-lg px-2 py-1"></div>
  <div id="scores" class="mt-4 flex flex-wrap max-w-48 gap-1 max-sm:w-[93vw] max-sm:grid max-sm:grid-cols-3 max-sm:max-w-full max-sm:mt-2 sm:flex-col"></div></div>
  <div class="pointer-events-auto flex gap-1 ${wood}">
  <button id="room" class="${btn} text-sm" title="Raumansicht wechseln">Raum</button>
@@ -136,6 +137,8 @@ function reset(){
   requestAnimationFrame(fill)
 }
 function hud(text){
+  const remaining=sim.actors.filter(a=>a.body).length
+  $('remaining').textContent=sim.filling?'Aufbau · '+game.pets.length+' Tiere':'Im Baum · '+remaining+' / '+game.pets.length
   $('scores').innerHTML=game.points.map((n,i)=>'<div class="rounded-xl px-2 py-1.5 text-xs sm:text-base font-bold flex justify-between gap-2 '+(i===game.turn&&!won?'bg-[#ffe3a1] text-amber-950':'bg-[#113729e8]')+'"><span>Spieler '+(i+1)+'</span><span>'+n+'</span></div>').join('')
   $('who').textContent=won?'Ergebnis':'Spieler '+(game.turn+1)+' am Zug'
   $('hint').textContent=text
