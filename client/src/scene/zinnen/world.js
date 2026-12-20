@@ -1,7 +1,8 @@
+import {paintShield} from './arms.js'
 import * as T from 'three'
 import {mergeGeometries} from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import {RoundedBoxGeometry} from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
-import {nodes,edges,courts,goal,grove,refuges} from './rules.js'
+import {entries,nodes,edges,courts,goal,grove,refuges} from './rules.js'
 export const colors=[0xd23d39,0x297ccc,0xdf9a15,0x168663]
 const pi=Math.PI,s=Math.sin,c=Math.cos,oak=0x66371e,brass=0xe6b55e,iron=0x384556,cream=0xffe6af,stone=0xbeb49a,roof=0x284970
 let seed=915
@@ -98,7 +99,7 @@ function tower(p,x,z,h){
     box(p,0x283241,x+.525*s(a),h*.67,z+.525*c(a),.11,.32,.065).rotation.y=a
     box(p,stone,x+.48*s(a),h+.12,z+.48*c(a),.19,.25,.16).rotation.y=a
   }
-  cyl(p,roof,x,h+.68,z,.036,1.26,.62,8);lump(p,brass,x,h+1.32,z,.082)
+  cyl(p,roof,x,h+.86,z,.036,1.26,.62,8);lump(p,brass,x,h+1.5,z,.082)
 }
 function castle(p){
   const g=group(p,0,0,-6.76)
@@ -107,11 +108,11 @@ function castle(p){
   cyl(g,0x302623,0,.88,.367,.49,.041).rotation.x=pi/2
   for(let i=-3;i<=3;i++)box(g,cream,i*.49,1.47,0,.32,.31,.74)
   for(const k of [-1,1]){
-    tower(g,k*1.63,.18,1.64);tower(g,k*.77,-.44,2.24)
+    tower(g,k*2.39,.23,1.48);tower(g,k*1.275,-.51,2.04)
     box(g,0xac292a,k*.79,.94,.4,.32,.77,.066)
     box(g,brass,k*.79,1,.44,.14,.14,.03).rotation.z=pi/4
   }
-  tower(g,0,-.55,2.93);flag(g,0,4.2,-.55,0xd03129)
+  tower(g,0,-.55,2.74);flag(g,0,4.2,-.55,0xd03129)
 }
 function cottage(p,x,z,q,a){
   const g=group(p,x,0,z);g.scale.setScalar(q);g.rotation.y=a
@@ -143,15 +144,17 @@ function landscape(scene){
   }
   terrain(g);castle(g)
   for(const k of [-1,1]){
-    for(let i=0;i<10;i++){
-      const x=k*(4.16+rand()*5.45),z=-6.66+rand()*.66,h=.96+rand()*1.46
-      cyl(g,0x79796a,x,h/2,z,.02,h,1.23,6)
-      cyl(g,0xf2e5bf,x,h*.865,z,.025,h*.29,.37,6)
+    for(let i=0;i<4;i++){
+      const x=k*(4.11+i*1.88),z=-6.81,h=1.13+rand()*1.34
+      cyl(g,0x79796a,x,h/2,z,.02,h,.884,6)
+      cyl(g,0xf2e5bf,x,h*.865,z,.025,h*.29,.263,6)
     }
-    for(const [x,z,r] of [[8.9,-4.75,.95],[7.94,-3.48,.68],[9.78,-2.16,.94],[4.73,-5.6,.47],[9.51,2.46,.92],[9.8,4.41,.63],[5.13,3.05,.39],[6.22,-5.29,.49]]){
-      for(let i=0;i<9;i++)woods(g,k*(x+(rand()-.5)*1.95*r),z+(rand()-.5)*1.61*r,r*(.58+rand()*.72))
-    }
-    for(const [x,z,q] of [[8.04,-1.88,.8],[9.09,-1.4,.64],[5,-2.63,.53],[1.42,3.03,.54],[3.89,2.98,.49],[9.98,5.58,.51]])cottage(g,k*x,z,q,k*.35)
+    const trees=[[9.99,-5.45,.84],[8.83,-5.16,.85],[7.62,-5.07,.75],[6.58,-5.27,.62],
+      [10.26,-4.06,.78],[9.2,-3.96,.6],[8.08,-3.9,.7],[7.54,-3.03,.49],
+      [10.31,-2.62,.65],[9.6,2.03,.8],[10.23,3.32,.78],[9.21,3.54,.6],
+      [8.98,4.58,.44],[5.02,3.18,.41],[4.54,2.99,.26],[1.68,3.07,.41]]
+    for(const [x,z,r] of trees)woods(g,k*x,z,r)
+    for(const [x,z,q] of [[8.14,-1.86,.75],[9.4,-1.59,.61],[4.27,-2.64,.42],[3.86,3.04,.47],[10.22,5.08,.56]])cottage(g,k*x,z,q,k*.23)
     for(let i=0;i<65;i++){
       const x=rand()*10.8
       if(Math.abs(x-6)<.66||x<.66)continue
@@ -169,7 +172,7 @@ function landscape(scene){
     }
   }
   for(const k of [-1,1]){
-    const mill=group(g,k*6.37,0,3.05)
+    const mill=group(g,k*6.37,0,3.05);mill.scale.setScalar(.71)
     cyl(mill,cream,0,.49,0,.29,.98,.44,10)
     cyl(mill,0x913520,0,1.22,0,.04,.56,.47,10)
     box(mill,oak,0,.25,.365,.21,.45,.06)
@@ -183,18 +186,18 @@ function landscape(scene){
     lump(hub,brass,0,0,.05,.106)
     for(let j=0;j<7;j++){
       const r=rand()*.19+.08
-      lump(g,0x727461,k*(6.6+rand()*2.2),.04,4.96+rand()*.29,r,.12)
+      lump(g,0x727461,k*(8.28+rand()*.91),.04,4.96+rand()*.29,r,.12)
     }
-    const wall=group(g,k*3.59,0,-6.05)
+    const wall=group(g,k*3.91,0,-6.26)
     box(wall,stone,0,.35,0,3.26,.7,.33)
     for(let i=-5;i<=5;i++)box(wall,0xddcba4,i*.31,.79,0,.18,.18,.34)
-    for(const j of [-1,1])cyl(wall,0xafa384,j*1.61,.56,0,.285,1.12,.33,8)
+    for(const j of [1])cyl(wall,0xafa384,j*1.61,.56,0,.285,1.12,.33,8)
   }
   for(const [i,x] of courts.entries()){
     box(g,oak,x,.028,6.21,4.54,.12,1.65)
     box(g,brass,x,.099,6.21,4.42,.04,1.52)
     box(g,colors[i],x,.126,6.21,4.34,.04,1.43)
-    flag(g,x-1.99,.16,5.68,colors[i])
+    flag(g,x-2.04,.16,5.63,colors[i])
   }
   batch(g)
   const desk=surface(ctx=>{
@@ -206,6 +209,18 @@ function landscape(scene){
     for(let j=-8;j<9;j++){ctx.fillStyle='#130d10';ctx.fillRect(-12,j,24,.024)}
   })
   mesh(scene,new T.PlaneGeometry(82,58),desk,0,-.9,0).rotation.x=-pi/2
+}
+const arms=[]
+function heraldry(g,h,w,x,y,z,flat=false){
+  if(!arms[h]){
+    const cv=document.createElement('canvas');cv.width=256;cv.height=312
+    paintShield(cv.getContext('2d'),h)
+    const map=new T.CanvasTexture(cv);map.colorSpace=T.SRGBColorSpace;map.anisotropy=8
+    arms[h]=new T.MeshBasicMaterial({map,transparent:true,depthWrite:false})
+  }
+  const o=mesh(g,new T.PlaneGeometry(w,w*1.22),arms[h],x,y,z)
+  o.castShadow=false
+  if(flat)o.rotation.x=-pi/2
 }
 function knight(scene,h){
   const g=group(scene),col=colors[h]
@@ -220,8 +235,7 @@ function knight(scene,h){
   lump(g,col,.061,.975,0,.138,.153)
   lump(g,col,.193,1.015,0,.123,.093)
   for(const k of [-1,1])lump(g,iron,k*.21,.41,0,.102)
-  box(g,col,-.11,.339,.244,.268,.256,.068)
-  box(g,cream,-.11,.339,.287,.126,.126,.024).rotation.z=pi/4
+  heraldry(g,h,.36,-.09,.375,.286)
   return batch(g)
 }
 function fence(scene){
@@ -250,14 +264,19 @@ export function world(canvas,onPick){
   const tiles=nodes.map(({x,z},i)=>{
     const y=z===0?.077:0
     const base=group(scene,x,y,z)
-    const r=i===goal?.56:.399
+    const h=entries.indexOf(i)
+    const r=i===goal?.56:h>=0?.495:.399
     cyl(base,oak,0,.062,0,r,.12,r+.03,32)
     cyl(base,brass,0,.14,0,r,.06,r,32)
     const top=cyl(base,i===goal?0xffbe37:0x33403b,0,.179,0,r-.066,.028,r-.066,32)
     const ring=mesh(base,new T.TorusGeometry(r+.055,.057,8,32),new T.MeshBasicMaterial({color:0xffe566}),0,.18,0)
     ring.rotation.x=pi/2;ring.visible=false
-    box(base,i===goal?oak:0xffecb2,0,.202,0,i===goal?.34:.105,.015,i===goal?.34:.105).rotation.y=pi/4
-    return {base,top,ring}
+    if(h>=0){
+      heraldry(base,h,.57,0,.203,0,true)
+      const chevron=group(scene,x,.048,z+.79)
+      for(const side of [-1,1])box(chevron,colors[h],side*.118,0,0,.37,.056,.127).rotation.y=-side*.73
+    }else box(base,i===goal?oak:0xffecb2,0,.202,0,i===goal?.34:.105,.015,i===goal?.34:.105).rotation.y=pi/4
+    return {base,top,ring,h}
   })
   const men=colors.map((_,i)=>Array.from({length:5},()=>knight(scene,i)))
   const blocks=Array.from({length:11},()=>fence(scene))
@@ -275,7 +294,7 @@ export function world(canvas,onPick){
   function position(g,p){
     if(p.at<0)return new T.Vector3(courts[p.h]+(p.slot-(g.fast?1.5:2))*.78,.15,6.32)
     const {x,z}=nodes[p.at],a=new T.Vector3(x,z===0?.27:.2,z)
-    if(p.at===grove&&g.fast)a.y+=g.men.filter(m=>m.at===grove).indexOf(p)*1.07
+    if(p.at===grove&&g.fast)a.y+=g.men.filter(m=>m.at===grove).indexOf(p)*1.17
     return a
   }
   const toy=p=>men[p.h][p.slot]
@@ -284,10 +303,10 @@ export function world(canvas,onPick){
     targets=[]
     for(const o of men.flat())o.visible=false
     for(const b of blocks)b.visible=false
-    tiles.forEach(({base,top,ring},i)=>{
+    tiles.forEach(({base,top,ring,h},i)=>{
       const active=allowed.has(i)
       ring.visible=active
-      top.material=g.fast&&refuges.has(i)?safe:g.fast&&i===grove?forest:g.fast&&nodes[i].zone==="village"?village:mats.get(i===goal?0xffbe37:0x33403b)
+      top.material=h>=0?mats.get(colors[h]):g.fast&&refuges.has(i)?safe:g.fast&&i===grove?forest:g.fast&&nodes[i].zone==="village"?village:mats.get(i===goal?0xffbe37:0x33403b)
       if(active)targets.push([base,i])
     })
     for(const p of g.men){
@@ -299,7 +318,7 @@ export function world(canvas,onPick){
     }
     let j=0
     for(const k of g.blocks){
-      const b=blocks[j++];b.visible=true;b.position.copy(tiles[k].base.position);b.position.y+=.2
+      const b=blocks[j++];b.userData.key=k;b.scale.setScalar(1);b.rotation.set(0,0,0);b.visible=true;b.position.copy(tiles[k].base.position);b.position.y+=.2
       if(allowed.has(k))targets.push([b,k])
     }
     draw()
@@ -335,21 +354,122 @@ export function world(canvas,onPick){
   function magnify(step){zoom=T.MathUtils.clamp(zoom+step,1,3.8);if(zoom===1)pan.set(0,0,0);resize()}
   canvas.onwheel=e=>{e.preventDefault();magnify(-e.deltaY*.002)}
   addEventListener('resize',resize);resize()
+  const blade=group(scene)
+  box(blade,0x382119,0,-.08,0,.088,.43,.09)
+  box(blade,brass,0,.09,0,.52,.085,.12)
+  box(blade,0xdbefff,0,.57,0,.143,.88,.072)
+  box(blade,0x71879f,0,.57,.038,.03,.87,.01)
+  cyl(blade,0xf5ffff,0,1.12,0,0,.23,.102,4).rotation.y=pi/4
+  lump(blade,brass,0,-.29,0,.087)
+  blade.visible=false
+  const glint=new T.MeshBasicMaterial({color:0xffe17a})
+  const bits=Array.from({length:18},(_,j)=>box(scene,j%3===0?glint:j%2?oak:brass,0,0,0,.1,.1,.1))
+  bits.forEach(b=>b.visible=false)
+  const ease=t=>t*t*(3-2*t)
+  const clamp=t=>Math.max(0,Math.min(1,t))
+  function animate(ms,fn){
+    if(matchMedia('(prefers-reduced-motion: reduce)').matches){fn(1);return Promise.resolve()}
+    return new Promise(resolve=>{
+      const start=performance.now()
+      function step(now){
+        const t=clamp((now-start)/ms)
+        fn(t);draw()
+        if(t<1)requestAnimationFrame(step);else resolve()
+      }
+      requestAnimationFrame(step)
+    })
+  }
+  function debris(p,t,wood){
+    bits.forEach((b,j)=>{
+      b.visible=t>0&&t<1
+      if(!b.visible)return
+      const a=j*2.4,r=(.52+.19*(j%5))*t
+      b.position.set(p.x+s(a)*r,p.y+.41*(1-t)+(.51+.16*(j%4))*4*t*(1-t),p.z+c(a)*r)
+      b.rotation.set(a+t*7,a+t*4,a)
+      b.scale.set(wood?.11:.045,wood?.28:.19,wood?.078:.045).multiplyScalar(1-t*t)
+    })
+  }
+  function target(k){
+    return tiles[k].base.position.clone().add(new T.Vector3(0,.2,0))
+  }
+  async function strike(g,p,k,barrier,victim){
+    const attacker=toy(p),other=barrier||toy(victim)
+    const end=target(k),begin=attacker.position.clone()
+    const dir=end.clone().sub(begin);dir.y=0;dir.normalize()
+    const heading=Math.atan2(dir.x,dir.z)
+    const contact=end.clone().addScaledVector(dir,barrier?-.61:-.78)
+    const hit=end.clone().addScaledVector(dir,-.27)
+    const home=victim?position(g,{...victim,at:-1}):null
+    if(victim&&g.fast&&nodes[k].zone==='village'){
+      home.copy(target(grove))
+      home.y+=g.men.filter(m=>m!==p&&m.at===grove).length*1.17
+    }
+    await animate(barrier?790:1000,t=>{
+      const approach=ease(clamp(t/.4)),after=clamp((t-.4)/.6)
+      const advance=barrier?approach**2:approach
+      attacker.position.lerpVectors(begin,contact,advance)
+      attacker.position.y+=.16*s(pi*approach)
+      attacker.rotation.y=heading*s(pi*Math.min(1,t*1.12))
+      if(barrier){
+        attacker.rotation.x=.32*s(pi*approach)-.19*s(pi*after)
+        other.rotation.x=dir.z*after*1.5
+        other.rotation.z=-dir.x*after*1.5
+        other.position.copy(end).addScaledVector(dir,.4*after)
+        other.scale.setScalar(1-ease(clamp(after*2.3)))
+      }else{
+        const sweep=ease(clamp((t-.15)/.41))
+        blade.visible=t<.63
+        blade.position.copy(attacker.position).addScaledVector(dir,.18)
+        blade.position.y+=.68
+        blade.rotation.set(0,heading,0)
+        blade.rotateX(-.93+2.86*sweep)
+        blade.rotateZ(-.46+.82*sweep)
+        blade.scale.setScalar(Math.min(clamp(t*9),clamp((.63-t)*8)))
+        other.position.lerpVectors(end,home,ease(after))
+        other.position.y+=2.8*4*after*(1-after)
+        other.rotation.z=2*pi*ease(after)
+        other.scale.setScalar(1-.27*s(pi*after))
+      }
+      debris(hit,clamp(after*1.35),!!barrier)
+      if(after>0){
+        const u=ease(clamp((after-.3)/.7))
+        attacker.position.lerpVectors(contact,end,u)
+        attacker.position.y+=.22*s(pi*u)
+      }
+    })
+    attacker.rotation.set(0,0,0);other.rotation.set(0,0,0)
+    if(barrier)other.visible=false
+  }
   return {sync,magnify,home(){angle=0;tilt=.933;zoom=1;pan.set(0,0,0);resize()},
+    async place(k){
+      const o=blocks.find(b=>!b.visible),end=target(k)
+      o.visible=true;o.scale.setScalar(1);o.rotation.set(0,0,0)
+      await animate(610,t=>{
+        const fall=clamp(t/.69),bounce=clamp((t-.69)/.31)
+        o.position.copy(end)
+        o.position.y+=1.85*(1-fall*fall)+.145*s(pi*bounce)
+        o.rotation.y=.56*(1-fall)
+        o.scale.setScalar(.2+.8*ease(clamp(fall*1.6)))
+        o.scale.y*=1-.14*s(pi*bounce)
+        debris(end,bounce,true)
+      })
+    },
     async walk(g,p,path){
-      if(matchMedia('(prefers-reduced-motion: reduce)').matches)return
       const o=toy(p)
+      o.scale.setScalar(1)
       for(const k of path){
-        const from=o.position.clone(),to=position(g,{...p,at:k})
-        to.y=nodes[k].z===0?.27:.2
-        await new Promise(resolve=>{
-          const start=performance.now()
-          function step(now){
-            const u=Math.min(1,(now-start)/183)
-            o.position.lerpVectors(from,to,u);o.position.y+=.55*s(pi*u);draw()
-            if(u<1)requestAnimationFrame(step);else resolve()
-          }
-          requestAnimationFrame(step)
+        const victim=g.men.find(m=>m.at===k)
+        const barrier=blocks.find(b=>b.visible&&b.userData.key===k)
+        if(k===path.at(-1)&&(barrier||victim)){
+          await strike(g,p,k,barrier,victim)
+          return
+        }
+        const from=o.position.clone(),to=target(k)
+        const stack=g.men.filter(m=>m.at===k).length
+        to.y+=1.17*stack
+        await animate(victim?360:190,u=>{
+          o.position.lerpVectors(from,to,ease(u))
+          o.position.y+=s(pi*u)*(.49+stack*.48)
         })
       }
     }}

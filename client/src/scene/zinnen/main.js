@@ -1,13 +1,10 @@
+import {shield} from './arms.js'
 import {nodes,setup,moves,open,land,goal} from './rules.js'
 import {world} from './world.js'
 import './style.css'
 
 const $=id=>document.getElementById(id)
 const names=['Rotfels','Seeburg','Goldhain','Tannwacht']
-const hues=['#bd372e','#2262a8','#d08a17','#137359']
-const shield=(h,size='w-9')=>`<svg class="${size} shrink-0 drop-shadow-md" viewBox="0 0 42 48" aria-hidden="true">
-<path fill="${hues[h]}" stroke="#f8d891" stroke-width="2" d="M2 3Q21 8 40 3V23Q40 36 21 46Q2 36 2 23Z"/>
-<path fill="#fff2ca" d="${['M10 28V14h5v5h4v-5h4v5h4v-5h5v17h-9v-6h-4v6h-9Z','M21 11 31 25H11ZM8 27h26l-6 6H14Z','M21 10l3 9 10 1-8 6 3 10-8-6-8 6 3-10-8-6 10-1Z','M21 10l9 12h-4l6 8h-9v5h-4v-5h-9l6-8h-4Z'][h]}"/></svg>`
 const button='min-h-11 px-4 max-[400px]:px-2 rounded-lg border border-[#d6b57466] bg-[#19262a] hover:bg-[#324144] cursor-pointer text-sm font-bold disabled:opacity-50'
 const action=button+' bg-linear-to-b from-[#ffdf91] to-[#d4943c] text-[#37210e] border-[#ffe3a2] shadow-[inset_0_-3px_0_#97602a] active:translate-y-0.5'
 $('game').innerHTML=`
@@ -46,7 +43,7 @@ function refresh(msg){
     if(selected)allowed=moves(g,selected,roll)
   }
   const done=g.winner!==null,pass=roll&&!selectable.length&&!relocate&&!busy
-  $('houses').innerHTML=g.houses.map(h=>`<div class="flex gap-2 items-center text-sm font-serif ${h===current()?'text-amber-200':'opacity-65'}">${shield(h,'w-7')}${names[h]}</div>`).join('')
+  $('houses').innerHTML=g.houses.map(h=>`<div class="flex gap-2 items-center text-sm font-serif ${h===current()?'text-amber-200':'opacity-65'}">${shield(h,'w-10')}${names[h]}</div>`).join('')
   $('coat').innerHTML=shield(current())
   $('turn').textContent=names[current()]+(done?' siegt!':' am Zug')
   $('hint').textContent=msg||(done?'Die Feste ist erobert!':relocate?'Setze die Sperre auf einen freien Stein':pass?'Kein Weg frei':selected?'Wähle ein goldenes Zielfeld':roll?'Wähle einen deiner Ritter':'Würfle für dein Haus')
@@ -67,8 +64,12 @@ async function pick(id){
   if(id===undefined||busy||g.winner!==null)return
   if(selectable.includes(id)){selected=id;refresh();return}
   if(!allowed.has(id))return
-  if(relocate){g.blocks.add(id);next();return}
+
   busy=true;$('new').disabled=true
+  if(relocate){
+    await board.place(id)
+    g.blocks.add(id);busy=false;next();return
+  }
   await board.walk(g,selected,allowed.get(id))
   const result=land(g,selected,id)
   selected=null;busy=false;relocate=result.relocate
@@ -76,6 +77,7 @@ async function pick(id){
   else next()
 }
 $('die').onclick=()=>{
+  if(busy)return
   if(g.winner!==null){start();return}
   if(roll){next();return}
   roll=1+Math.floor(Math.random()*6)
