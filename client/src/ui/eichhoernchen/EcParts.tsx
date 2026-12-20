@@ -20,11 +20,13 @@ export function WoodButton({ children, className = '', shine = true, ...rest }: 
 
 /** a wooden letter tile with its peg on top; `tint` recolours the wood (default: oak brown) */
 export function WoodTile({ char, tint, size = 'md', style, className = '' }: { char: string; tint?: { face: string; light: string; dark: string }; size?: 'md' | 'sm'; style?: CSSProperties; className?: string }) {
-  const t = tint ?? { face: '#b9783e', light: '#d39a5c', dark: '#5a3416' };
+  const t = tint ?? { face: '#d9a566', light: '#f2cf98', dark: '#8a5428' };
+  // plain wood is light with dark letters pressed in; the coloured tiles keep cream letters with an outline
+  const ink = tint ? '[color:#fff0cf] [text-shadow:0_0_2px_#2e1a0c,0_0_2px_#2e1a0c,0_2px_0_rgba(0,0,0,0.45)]' : '[color:#3a1d0a] [text-shadow:0_1px_0_rgba(255,244,214,0.75)]';
   const dims = char.length > 1 ? 'h-[46px] min-w-[40px] p-[0_18px] text-[19px] [letter-spacing:0.08em] max-[420px]:h-[40px] max-[420px]:p-[0_12px] max-[420px]:text-[16px]' : size === 'md' ? 'w-[46px] h-[54px] text-[24px] max-[520px]:w-[40px] max-[520px]:h-[48px] max-[520px]:text-[21px]' : 'w-[44px] h-[54px] text-[24px] max-[420px]:w-[38px] max-[420px]:h-[46px] max-[420px]:text-[20px]';
   return (
     <span
-      className={`relative grid place-items-center rounded-[14px_14px_20px_20px] [font:900_1em/1_Georgia,serif] [color:#fff0cf] [text-shadow:0_2px_0_rgba(0,0,0,0.35)] [border:2px_solid_#4a2a12] [background:linear-gradient(var(--t1),var(--t2)_55%,color-mix(in_srgb,var(--t2)_65%,black))] [box-shadow:inset_0_2px_0_rgba(255,255,255,0.4),inset_0_-3px_0_var(--t3),0_5px_0_#4a2a12] after:content-[''] after:absolute after:inset-0 after:rounded-[inherit] after:pointer-events-none after:[background:repeating-linear-gradient(95deg,transparent_0_9px,rgba(58,29,10,0.1)_9px_10px,transparent_10px_23px,rgba(255,255,255,0.08)_23px_24px)] before:content-[''] before:absolute before:top-[-6px] before:left-1/2 before:w-[6px] before:h-[8px] before:-ml-[3px] before:rounded-[3px_3px_0_0] before:[background:var(--t3)] [transition:background_350ms,box-shadow_350ms] ${dims} ${className}`}
+      className={`relative grid place-items-center rounded-[14px_14px_20px_20px] [font:900_1em/1_Georgia,serif] ${ink} [border:2px_solid_#4a2a12] [background:linear-gradient(var(--t1),var(--t2)_55%,color-mix(in_srgb,var(--t2)_65%,black))] [box-shadow:inset_0_2px_0_rgba(255,255,255,0.4),inset_0_-3px_0_var(--t3),0_5px_0_#4a2a12] after:content-[''] after:absolute after:inset-0 after:rounded-[inherit] after:pointer-events-none after:[background:repeating-linear-gradient(95deg,transparent_0_9px,rgba(58,29,10,0.1)_9px_10px,transparent_10px_23px,rgba(255,255,255,0.08)_23px_24px)] before:content-[''] before:absolute before:top-[-6px] before:left-1/2 before:w-[6px] before:h-[8px] before:-ml-[3px] before:rounded-[3px_3px_0_0] before:[background:var(--t3)] [transition:background_350ms,box-shadow_350ms] ${dims} ${className}`}
       style={{ ['--t1' as string]: t.light, ['--t2' as string]: t.face, ['--t3' as string]: t.dark, ...style }}
     >
       {char}

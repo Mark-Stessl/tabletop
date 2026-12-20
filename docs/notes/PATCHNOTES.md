@@ -1,5 +1,10 @@
 # Patch notes
 
+- `v1.61.36` · 2026-12-20 · Alle: 🟢 **Neu** · Musik und Effekte werden für jedes Spiel einzeln gespeichert
+
+- `v1.61.35` · 2026-12-20 · Eichhörnchenalarm: 🟢 **Neu** · Münzen für Eichhörnchenalarm, besser lesbare Buchstaben im Raumcode und auf dem Würfel-Schild, Eichhörnchen statt Eicheln beim Siegerpodium, neue Anzeige für die Eichhörnchen im Baum
+
+
 - `v1.61.34` · 2026-12-20 · Eichhörnchenalarm: 🔴 **Fix** · gesperrte Eichhörnchen-Figur im Profil mittig, Entfernen-Knopf im Raum mittig
 
 - `v1.61.33` · 2026-12-20 · Eichhörnchenalarm: 🟡 **Überarbeitung** · Siegerbildschirm als kleine Karte (passt für 2 bis 6 Spieler), die Astwahl lässt den Ast leuchten statt einer Zahl

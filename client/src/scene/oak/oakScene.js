@@ -165,9 +165,9 @@ export function createOak(canvas,cb){
     rods.forEach((o,i)=>{
       const valid=legal.includes(i),on=i===focused
       glow.setHex(valid?paint[game.rods[i].color]:0)
-      if(on)glow.lerp(white,.5)
+      if(on)glow.lerp(white,.18)
       o.material.emissive.copy(glow)
-      o.material.emissiveIntensity=on?2.6:valid&&focused>=0?.22:.65
+      o.material.emissiveIntensity=on?1.35:valid&&focused>=0?.22:.65
       o.material.color.setScalar(legal.length&&!valid?.42:valid&&focused>=0&&!on?.7:1)
     })
     render()
