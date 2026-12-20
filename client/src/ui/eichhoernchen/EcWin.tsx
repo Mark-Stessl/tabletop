@@ -105,8 +105,8 @@ export function EcWin({ g, myId, isHost, onAgain, onLeave }: { g: View; myId: st
                 {/* the stump: ring top, bark side, the place on it */}
                 <div className="relative mt-[6px] w-full" style={{ height: h }}>
                   <div className="relative z-[2] h-[26px] rounded-[50%] [box-shadow:0_0_0_3px_#5a3416] [background:radial-gradient(ellipse,#e8c48a_0_16%,#c9985a_17%_28%,#e0b878_29%_42%,#b9803f_43%_56%,#e8c48a_57%_100%)]" />
-                  <div className="absolute inset-x-0 top-[13px] bottom-0 grid place-items-center rounded-[0_0_16px_16px/0_0_12px_12px] [background:repeating-linear-gradient(90deg,#6a3a1c_0_9px,#7d4a22_9px_18px)] [box-shadow:inset_0_-10px_0_rgba(0,0,0,0.25),0_0_0_3px_#3a2210] [font:900_30px/1_Georgia,serif] [color:#fff0cf] [text-shadow:0_2px_0_rgba(0,0,0,0.5)]">
-                    <span className="mt-[10px]">{rank + 1}</span>
+                  <div className="absolute inset-x-0 top-[13px] bottom-0 grid place-items-center rounded-[0_0_16px_16px/0_0_12px_12px] [background:repeating-linear-gradient(90deg,#6a3a1c_0_9px,#7d4a22_9px_18px)] [box-shadow:inset_0_-10px_0_rgba(0,0,0,0.25),0_0_0_3px_#3a2210] ">
+                    <span className="mt-[10px] [font:900_34px/1_Georgia,serif] [color:#2a1408] [text-shadow:0_2px_1px_rgba(255,214,150,0.45),0_-2px_2px_rgba(0,0,0,0.85)]">{rank + 1}</span>
                   </div>
                 </div>
               </motion.div>

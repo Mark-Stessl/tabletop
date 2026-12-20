@@ -1,5 +1,8 @@
 # Patch notes
 
+- `v1.61.37` · 2026-12-20 · Eichhörnchenalarm: 🟡 **Überarbeitung** · Platzierungszahl auf den Podium-Stümpfen ist in die Rinde graviert
+
+
 - `v1.61.36` · 2026-12-20 · Alle: 🟢 **Neu** · Musik und Effekte werden für jedes Spiel einzeln gespeichert
 
 - `v1.61.35` · 2026-12-20 · Eichhörnchenalarm: 🟢 **Neu** · Münzen für Eichhörnchenalarm, besser lesbare Buchstaben im Raumcode und auf dem Würfel-Schild, Eichhörnchen statt Eicheln beim Siegerpodium, neue Anzeige für die Eichhörnchen im Baum

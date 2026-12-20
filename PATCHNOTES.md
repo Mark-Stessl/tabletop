@@ -9,8 +9,9 @@
 <p><img src="docs/pages/patch-fresh.svg" width="100%" alt="Frisch serviert"></p>
 
 <details open>
-<summary><b>Sonntag, 20. Dezember</b> · 11 Änderungen</summary>
+<summary><b>Sonntag, 20. Dezember</b> · 12 Änderungen</summary>
 
+- 🟡 **Eichhörnchenalarm** · Platzierungszahl auf den Podium-Stümpfen ist in die Rinde graviert <sub>v1.61.37</sub>
 - 🟢 **Alle** · Musik und Effekte werden für jedes Spiel einzeln gespeichert <sub>v1.61.36</sub>
 - 🟢 **Eichhörnchenalarm** · Münzen für Eichhörnchenalarm, besser lesbare Buchstaben im Raumcode und auf dem Würfel-Schild, Eichhörnchen statt Eicheln beim Siegerpodium, neue Anzeige für die Eichhörnchen im Baum <sub>v1.61.35</sub>
 - 🔴 **Eichhörnchenalarm** · gesperrte Eichhörnchen-Figur im Profil mittig, Entfernen-Knopf im Raum mittig <sub>v1.61.34</sub>
