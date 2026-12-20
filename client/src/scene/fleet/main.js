@@ -401,8 +401,9 @@ function frame(now){
   if(cabin.room.visible&&!reduced.matches&&now-lastScan>65){
     cabin.update(now);lastScan=now;dirty=true
   }
-  if(sea.visible&&damageFx.active&&!reduced.matches&&now-lastDamage>=32){
-    damageFx.update(now);lastDamage=now;dirty=true
+  if(sea.visible&&damageFx.active&&!reduced.matches&&now-lastDamage>=(damageFx.bursting?15:33)){
+    if(damageFx.update(now))renderer.shadowMap.needsUpdate=true
+    lastDamage=now;dirty=true
   }
   for(const fx of effects){
     const t=Math.min(1,(now-fx.start)/340)
