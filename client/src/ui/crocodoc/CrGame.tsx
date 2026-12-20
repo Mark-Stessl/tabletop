@@ -21,7 +21,7 @@ import { CrBubbles } from './CrBubbles';
 import { BAR_LINE, BAR_THEME, CornerBar } from '../CornerBar';
 import { CrRules } from './CrRules';
 import { AnimalIcon, ToothIcon } from './CrIcons';
-import { AnimalSwitch } from './CrLobby';
+import { CrWin } from './CrWin';
 import { GO, LABEL, PANEL, PILL } from './crStyle';
 
 type View = crocodoc.View;
@@ -286,89 +286,7 @@ export function CrGame({ room, cr, error, myId, isHost, hostTab, onAction, onAga
       <AnimatePresence>
         {g.phase === 'gameOver' && !showing && (
           <motion.div className="absolute inset-0 z-[60] grid place-items-center p-[16px] [background:rgba(1,20,40,0.55)]" initial={{ opacity: 0 }} animate={{ opacity: 1, transition: { delay: 0.6 } }} exit={{ opacity: 0, transition: { duration: 0.25, delay: 0 } }}>
-            <div className="relative w-[min(420px,100%)]">
-                {iWon &&
-                  [0, 1, 2].map((i) => (
-                    <motion.span
-                      key={i}
-                      aria-hidden
-                      className="absolute z-[2] left-1/2 top-[50px] size-[110px] -ml-[55px] rounded-full pointer-events-none [border:2px_solid_rgba(192,250,98,0.7)]"
-                      initial={{ scale: 0.6, opacity: 0 }}
-                      animate={{ scale: [0.6, 4.2], opacity: [0.8, 0] }}
-                      transition={{ delay: 0.9 + i * 0.9, duration: 2.7, repeat: Infinity, ease: 'easeOut' }}
-                    />
-                  ))}
-              <motion.div
-              className={`relative w-full max-h-[calc(100dvh_-_32px)] overflow-x-hidden overflow-y-auto p-[34px_28px_22px] rounded-[44px] text-center ${PANEL} ${iWon ? '[border-color:#c0fa62] [box-shadow:0_14px_30px_-12px_rgba(3,20,43,0.75),inset_0_0_26px_rgba(192,250,98,0.3),0_0_42px_rgba(192,250,98,0.35)]' : ''}`}
-              style={{ ['--pc' as string]: winner?.color ?? '#c0fa62' }}
-              initial={{ y: 24, scale: 0.9, opacity: 0 }}
-              animate={{ y: 0, scale: 1, opacity: 1, transition: { delay: 0.6, type: 'spring', duration: 0.5, bounce: 0.35 } }}
-            >
-              <motion.span
-                className="relative inline-grid place-items-center size-[84px] rounded-full [background:var(--pc)] [color:#fff] [box-shadow:inset_-6px_-8px_12px_rgba(0,0,0,0.22),inset_5px_5px_9px_rgba(255,255,255,0.4),0_0_0_4px_rgba(234,252,255,0.9),0_0_34px_rgba(192,250,98,0.55)]"
-                initial={{ scale: 0, rotate: -40 }}
-                animate={{ scale: 1, rotate: 0, transition: { delay: 0.85, type: 'spring', duration: 0.6, bounce: 0.5 } }}
-              >
-                <AnimalIcon animal={cr.animal} size={58} />
-                <motion.svg
-                  viewBox="0 0 48 32"
-                  className="absolute -top-[34px] left-1/2 w-[54px] -ml-[27px] [filter:drop-shadow(0_3px_0_rgba(3,39,64,0.55))]"
-                  initial={{ y: -26, opacity: 0, rotate: -16 }}
-                  animate={{ y: 0, opacity: 1, rotate: [-16, 6, -3, 0], transition: { delay: 1.25, duration: 0.7, ease: EASE_OUT } }}
-                >
-                  <path d="M3 28 L1 8 L13 17 L24 2 L35 17 L47 8 L45 28 Z" fill="#c0fa62" stroke="#5a8a12" strokeWidth="2.5" strokeLinejoin="round" />
-                  <circle cx="24" cy="2.5" r="3" fill="#fff" />
-                  <circle cx="1.5" cy="8" r="2.6" fill="#fff" />
-                  <circle cx="46.5" cy="8" r="2.6" fill="#fff" />
-                  <rect x="3" y="23" width="42" height="5" rx="2" fill="#8fc92a" />
-                </motion.svg>
-              </motion.span>
-              <p className={`m-[14px_0_0] ${LABEL}`}>Spielende</p>
-              <motion.p
-                className={`relative ${iWon ? 'm-[4px_0_4px] [font:900_44px/1.05_system-ui,sans-serif] tracking-[0.02em] uppercase' : 'm-[8px_0_4px] [font:900_28px/1.2_system-ui,sans-serif]'} [color:#c0fa62] [text-shadow:0_3px_0_#2d5a0a,0_0_26px_rgba(192,250,98,0.45)]`}
-                initial={{ scale: 0.7, opacity: 0 }}
-                animate={{ scale: 1, opacity: 1, transition: { delay: 1.0, type: 'spring', duration: 0.6, bounce: 0.5 } }}
-              >
-                {iWon ? 'Gewonnen!' : `${winner?.name ?? '?'} gewinnt!`}
-              </motion.p>
-              <p className="relative m-[0_0_18px] text-[14px] [color:#bfe9f5]">
-                {iWon ? 'Du bist als Letzter am Tisch übrig geblieben.' : ''}
-              </p>
-              <ol className="m-[0_0_18px] p-0 grid gap-[6px] list-none text-left">
-                {ranking.map((p, place) => (
-                  <motion.li
-                    key={p.id}
-                    initial={{ opacity: 0, x: -18, scale: 0.96 }}
-                    animate={{ opacity: 1, x: 0, scale: 1, transition: { delay: revealAt(place), type: 'spring', duration: 0.5, bounce: 0.3 } }}
-                    className="grid [grid-template-columns:26px_1fr_auto] items-center gap-[10px] p-[7px_12px_7px_8px] rounded-full [background:rgba(255,255,255,0.1)] [border:1px_solid_rgba(190,245,255,0.35)] data-[first]:[background:rgba(192,250,98,0.18)] data-[first]:[border-color:#c0fa62] data-[first]:[box-shadow:0_0_16px_rgba(192,250,98,0.35)]"
-                    data-first={place === 0 || undefined}
-                  >
-                    <b className="grid place-items-center size-[26px] rounded-full [background:var(--c)] [color:#fff] text-[13px]" style={{ ['--c' as string]: p.color }}>
-                      {place + 1}
-                    </b>
-                    <span className="truncate [font:800_15px/1.2_system-ui,sans-serif]">{p.name}</span>
-                    {place === 0 && <span className="[color:#c0fa62]"><ToothIcon size={16} /></span>}
-                  </motion.li>
-                ))}
-              </ol>
-              <CoinLine className="[color:#eafcff]" />
-              <div className="mt-[14px]">
-                <AnimalSwitch animal={cr.animal} isHost={isHost} onAnimal={onAnimal} />
-              </div>
-              <div className="flex justify-center items-center gap-[10px] flex-wrap">
-                {isHost ? (
-                  <button className={`${PILL} ${GO}`} onClick={onAgain}>
-                    Nochmal spielen
-                  </button>
-                ) : (
-                  <span className="text-[13px] [color:#bfe9f5]">Warten, bis der Host neu startet…</span>
-                )}
-                <button className={PILL} onClick={onLeave}>
-                  Verlassen
-                </button>
-              </div>
-            </motion.div>
-            </div>
+            <CrWin animal={cr.animal} ranking={ranking} iWon={iWon} isHost={isHost} onAnimal={onAnimal} onAgain={onAgain} onLeave={onLeave} />
             <CrBubbles burst count={iWon ? 36 : 14} delay={revealAt(0)} />
           </motion.div>
         )}

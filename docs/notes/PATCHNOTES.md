@@ -1,5 +1,8 @@
 # Patch notes
 
+- `v1.61.41` · 2026-12-20 · Crocodoc: 🟡 **Überarbeitung** · neue Siegerkarte: der Sieger sitzt im offenen Maul von Krokodil, Bär oder Löwe mit Krone, die anderen als farbige Marken (2 bis 6 Spieler), ohne die grünen Ringe
+
+
 - `v1.61.40` · 2026-12-20 · Seeschlacht: 🟢 **Neu** · in allen Kameraansichten rein- und rauszoomen (Mausrad oder zwei Finger)
 
 - `v1.61.39` · 2026-12-20 · Eichhörnchenalarm: 🔴 **Fix** · ein gelandetes Eichhörnchen fliegt sofort zu seinem Besitzer statt erst am Ende des Zugs; größeres Fragezeichen und größere Buchstaben im Raumcode
