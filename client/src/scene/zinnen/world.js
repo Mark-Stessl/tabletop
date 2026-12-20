@@ -106,6 +106,9 @@ function masonry(p,x,z,base,h,r,b){
     cyl(p,0xe3cd9f,x,y+.047,z,rad+.045,.035)
   }
   for(let i=0;i<8;i++){
+    // Keep the wall junctions and the rear of the gatehouse blind.
+    const clearSide=z===0?4:(x<0?1:7)
+    if(i!==0 && (base || i!==clearSide))continue
     const a=pi*i/4,d=r+(b-r)*.4
     const frame=group(p,x+d*s(a),base+.59*(h-base),z+d*c(a))
     frame.rotation.y=a
@@ -150,12 +153,40 @@ function curtain(p,x,z,w,rows){
   }
   box(g,0x998365,0,.07,0,w+.025,.14,.475)
   box(g,0x92816d,0,h+.035,0,w+.03,.07,.45)
-  box(g,0xe3cc9d,0,h+.11,0,w+.07,.084,.51)
-  const n=Math.round(w/.44)
+  // Paved walk behind a narrow, continuous parapet on the field side.
+  const n=Math.round(w/.42),step=w/n
+  box(g,0x806f60,0,h+.089,0,w,.038,.506)
   for(let j=0;j<n;j++){
-    const u=w*((j+.5)/n-.5)
-    box(g,stone,u,h+.29,0,.24,.28,.39)
-    box(g,0xe3cfaa,u,h+.45,0,.27,.059,.42)
+    const u=step*(j+.5)-w/2
+    box(g,0xa2947d,u,h+.114,-.065,step-.009,.024,.366)
+    if(rows>4)continue // The gatehouse carries the three roofed keeps.
+    box(g,ashlar[j%5],u,h+.18,.187,step-.004,.15,.137)
+    box(g,0xdbc69e,u,h+.27,.187,step-.004,.03,.149)
+    if(!j||j===n-1)continue
+    for(let i=0;i<2;i++)box(g,ashlar[(j+i)%5],u,h+.336+i*.104,.187,step*.56,.102,.136)
+    box(g,0xe2caa2,u,h+.509,.187,step*.59,.032,.151)
+  }
+}
+// Curved, hollow parapet with a recessed standing platform.
+function watchtower(p,x){
+  const g=group(p,x,0,0)
+  cyl(g,0x82715f,0,1.216,0,.435,.047,.406,32)
+  cyl(g,0xdec399,0,1.256,0,.451,.034,.435,32)
+  cyl(g,0x8c7965,0,1.278,0,.357,.017,.357,32)
+  function course(a,span,y,height,inner,outer,color){
+    const shape=new T.Shape()
+    shape.absarc(0,0,outer,a,a+span,false)
+    shape.absarc(0,0,inner,a+span,a,true)
+    shape.closePath()
+    const geo=new T.ExtrudeGeometry(shape,{depth:height,bevelEnabled:false,curveSegments:4})
+    mesh(g,geo,color,0,y,0).rotation.x=-pi/2
+  }
+  for(let j=0;j<8;j++){
+    const a=j*pi/4
+    course(a-.392,.784,1.273,.126,.343,.447,ashlar[j%5])
+    course(a-.392,.784,1.399,.027,.337,.451,0xdec399)
+    course(a-.224,.448,1.426,.154,.343,.447,ashlar[(j+2)%5])
+    course(a-.23,.46,1.58,.028,.335,.455,0xe6cfaa)
   }
 }
 function castle(p){
@@ -192,12 +223,7 @@ function castle(p){
     box(banner,brass,0,.262,0,.37,.043,.055)
     box(banner,brass,0,.04,.021,.131,.131,.017).rotation.z=pi/4
     box(banner,brass,0,-.213,.021,.275,.023,.016)
-    cyl(wing,0x837762,k*1.51,1.16,0,.422,.093)
-    cyl(wing,cream,k*1.51,1.25,0,.438,.098)
-    for(let j=0;j<8;j++){
-      const a=j*pi/4
-      box(wing,stone,k*1.51+.35*s(a),1.395,.35*c(a),.154,.2,.16).rotation.y=a
-    }
+    watchtower(wing,k*1.51)
   }
   for(let i=-5;i<=5;i++){
     const a=pi*i/11
