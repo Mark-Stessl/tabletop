@@ -4,6 +4,7 @@ import { useEffect, useRef } from 'react';
 import { eichhoernchen, EC_SEAT_COLORS } from '@tabletop/shared';
 import { EC_FUR } from '../../ui/eichhoernchen/EcIcons';
 import { createOak, ready } from './oakScene.js';
+import { startEcMusic } from './ecSound.js';
 
 type Oak = import('./oakScene.js').Oak;
 type View = eichhoernchen.View;
@@ -134,6 +135,7 @@ export default function EcScene(props: Props) {
     void pump();
   }
 
+  useEffect(() => startEcMusic(), []);
   useEffect(sync, [props.game, props.canPick, props.names.join('|')]);
   useEffect(() => {
     oak.current?.setWide(props.wide);

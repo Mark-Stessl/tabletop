@@ -1,5 +1,10 @@
 # Patch notes
 
+- `v1.61.27` · 2026-12-20 · Eichhörnchenalarm: 🔴 **Fix** · Rolle-Anzeige als ein Holzschild mit dem Farbwort, Schilder weiter außen mit sichtbarem Glühen, 'Eichhörnchen im Baum' klarer, Text am Spielende entfernt
+
+- `v1.61.26` · 2026-12-20 · Eichhörnchenalarm: 🟢 **Neu** · Musik (Eichelwalzer) und Geräusche für Ast ziehen, Aufprall und Landen, Würfel-Klang bleibt
+
+
 - `v1.61.25` · 2026-12-19 · Eichhörnchenalarm: 🟡 **Überarbeitung** · Namensschilder stehen als Holz-Aufsteller am Tischrand statt flach auf dem Tisch
 
 

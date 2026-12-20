@@ -21,7 +21,7 @@ export function WoodButton({ children, className = '', shine = true, ...rest }: 
 /** a wooden letter tile with its peg on top; `tint` recolours the wood (default: oak brown) */
 export function WoodTile({ char, tint, size = 'md', style, className = '' }: { char: string; tint?: { face: string; light: string; dark: string }; size?: 'md' | 'sm'; style?: CSSProperties; className?: string }) {
   const t = tint ?? { face: '#8a5428', light: '#c98a4a', dark: '#5a3416' };
-  const dims = size === 'md' ? 'w-[46px] h-[54px] text-[24px] max-[520px]:w-[40px] max-[520px]:h-[48px] max-[520px]:text-[21px]' : 'w-[30px] h-[38px] text-[17px] max-[420px]:w-[24px] max-[420px]:h-[32px] max-[420px]:text-[14px]';
+  const dims = char.length > 1 ? 'h-[40px] min-w-[30px] p-[0_14px] text-[17px] [letter-spacing:0.08em] max-[420px]:h-[34px] max-[420px]:p-[0_10px] max-[420px]:text-[14px]' : size === 'md' ? 'w-[46px] h-[54px] text-[24px] max-[520px]:w-[40px] max-[520px]:h-[48px] max-[520px]:text-[21px]' : 'w-[30px] h-[38px] text-[17px] max-[420px]:w-[24px] max-[420px]:h-[32px] max-[420px]:text-[14px]';
   return (
     <span
       className={`relative grid place-items-center rounded-[14px_14px_20px_20px] [font:900_1em/1_Georgia,serif] [color:#fff0cf] [text-shadow:0_2px_0_rgba(0,0,0,0.35)] [background:linear-gradient(var(--t1),var(--t2))] [box-shadow:inset_0_2px_0_rgba(255,255,255,0.28),inset_0_-4px_0_var(--t3),0_4px_0_#2e1a0c] before:content-[''] before:absolute before:top-[-6px] before:left-1/2 before:w-[6px] before:h-[8px] before:-ml-[3px] before:rounded-[3px_3px_0_0] before:[background:var(--t3)] [transition:background_350ms,box-shadow_350ms] ${dims} ${className}`}

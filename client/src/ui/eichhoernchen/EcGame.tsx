@@ -197,8 +197,8 @@ export function EcGame({ room, ec, error, myId, isHost, hostTab, onAction, onAga
           })}
         </ul>
         <p className={`m-[10px_0_0] p-[10px_6px_0] [border-top:2px_dashed_#c9985a66] ${LABEL} !text-[11px] flex justify-between items-center gap-[8px]`}>
-          <span>Im Baum</span>
-          <NumberFlow value={left} suffix={` / ${g.total}`} />
+          <span>Eichhörnchen im Baum</span>
+          <NumberFlow value={left} suffix={` von ${g.total}`} />
         </p>
       </section>
 
@@ -222,10 +222,8 @@ export function EcGame({ room, ec, error, myId, isHost, hostTab, onAction, onAga
               <div className="truncate [font:900_17px/1.15_Georgia,serif]">{myTurn ? 'Du bist dran' : `${cur?.name ?? '?'} am Zug`}</div>
               <div className="[font:700_12px/1.25_system-ui,sans-serif] [color:#e9c796]">{hint}</div>
             </div>
-            <div className="flex flex-none gap-[5px] pt-[6px]" aria-label={shown >= 0 ? COLOR_NAMES[shown] : 'noch nicht gewürfelt'}>
-              {(shown >= 0 ? COLOR_NAMES[shown]!.toUpperCase().split('') : ['?', '?', '?']).map((ch, i) => (
-                <WoodTile key={i} char={ch} size="sm" tint={shown >= 0 ? EC_TINTS[shown] : undefined} />
-              ))}
+            <div className="flex-none pt-[6px]" aria-label={shown >= 0 ? COLOR_NAMES[shown] : 'noch nicht gewürfelt'}>
+              <WoodTile char={shown >= 0 ? COLOR_NAMES[shown]!.toUpperCase() : '?'} size="sm" tint={shown >= 0 ? EC_TINTS[shown] : undefined} />
             </div>
           </div>
         )}
@@ -247,7 +245,6 @@ export function EcGame({ room, ec, error, myId, isHost, hostTab, onAction, onAga
                   </li>
                 ))}
               </ol>
-              <p className="m-[0_0_14px] text-[13px] [color:#e9c796]">Wer die wenigsten Eichhörnchen hat, gewinnt.</p>
               <div className="flex justify-center gap-[10px]">
                 <button className={PILL} onClick={onLeave}>
                   Zurück
