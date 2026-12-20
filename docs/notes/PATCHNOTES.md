@@ -1,5 +1,8 @@
 # Patch notes
 
+- `v1.61.43` · 2026-12-20 · Crocodoc: 🔴 **Fix** · grüner Punkt im Lobby-Platz wieder in der Ecke, Ladebildschirm erscheint wieder beim Wechsel des Tiers nach einer Runde
+
+
 - `v1.61.42` · 2026-12-20 · Crocodoc: 🔴 **Fix** · Siegerkarte etwas größer, Tiernamen passen in die Auswahl, das nächste Tier wird erst beim Start geladen, Avatar mittig im Maul
 
 

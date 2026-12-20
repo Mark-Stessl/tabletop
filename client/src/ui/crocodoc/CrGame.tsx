@@ -46,6 +46,8 @@ interface Props {
 export function CrGame({ room, cr, error, myId, isHost, hostTab, onAction, onAgain, onAnimal, onLeave }: Props) {
   const g = cr.game;
   const [sceneReady, onSceneReady] = useSceneReady();
+  // a new table (another animal) shows the loading screen again until it is built
+  const [builtFor, setBuiltFor] = useState<string | null>(null);
   const me = g.players.find((p) => p.id === myId) ?? null;
   const cur = g.players[g.current];
   const playing = g.phase !== 'gameOver';
@@ -159,9 +161,9 @@ export function CrGame({ room, cr, error, myId, isHost, hostTab, onAction, onAga
       <div className="absolute inset-0">
         <SceneBoundary fallback={<div className="scene-fallback">3D-Ansicht nicht verfügbar</div>}>
           <Suspense fallback={null}>
-            <CrScene animal={cr.animal} game={g} events={cr.events} eventsSeq={cr.eventsSeq} color={me?.color ?? '#35b8e0'} canPress={canPress} onPress={press} onBusy={setShowing} onReady={onSceneReady} />
+            <CrScene animal={cr.animal} game={g} events={cr.events} eventsSeq={cr.eventsSeq} color={me?.color ?? '#35b8e0'} canPress={canPress} onPress={press} onBusy={setShowing} onReady={() => { onSceneReady(); setBuiltFor(cr.animal); }} />
           </Suspense>
-          <GameLoading game="crocodoc" show={!sceneReady} />
+          <GameLoading game="crocodoc" show={!sceneReady || builtFor !== cr.animal} />
         </SceneBoundary>
       </div>
 

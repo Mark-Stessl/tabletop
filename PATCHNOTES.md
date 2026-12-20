@@ -9,8 +9,9 @@
 <p><img src="docs/pages/patch-fresh.svg" width="100%" alt="Frisch serviert"></p>
 
 <details open>
-<summary><b>Sonntag, 20. Dezember</b> · 17 Änderungen</summary>
+<summary><b>Sonntag, 20. Dezember</b> · 18 Änderungen</summary>
 
+- 🔴 **Crocodoc** · grüner Punkt im Lobby-Platz wieder in der Ecke, Ladebildschirm erscheint wieder beim Wechsel des Tiers nach einer Runde <sub>v1.61.43</sub>
 - 🔴 **Crocodoc** · Siegerkarte etwas größer, Tiernamen passen in die Auswahl, das nächste Tier wird erst beim Start geladen, Avatar mittig im Maul <sub>v1.61.42</sub>
 - 🟡 **Crocodoc** · neue Siegerkarte: der Sieger sitzt im offenen Maul von Krokodil, Bär oder Löwe mit Krone, die anderen als farbige Marken (2 bis 6 Spieler), ohne die grünen Ringe <sub>v1.61.41</sub>
 - 🟢 **Seeschlacht** · in allen Kameraansichten rein- und rauszoomen (Mausrad oder zwei Finger) <sub>v1.61.40</sub>
