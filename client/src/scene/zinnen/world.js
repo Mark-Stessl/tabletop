@@ -37,7 +37,7 @@ function batch(g){
     a.applyMatrix4(new T.Matrix4().multiplyMatrices(inv,o.matrixWorld))
     const rgb=new Float32Array(3*a.attributes.position.count)
     for(let i=0;i<rgb.length;i+=3)o.material.color.toArray(rgb,i)
-    a.setAttribute('color',new T.BufferAttribute(rgb,3));geos.push(a);pieces.push(o)
+    if(!a.attributes.color)a.setAttribute('color',new T.BufferAttribute(rgb,3));geos.push(a);pieces.push(o)
   })
   for(const o of pieces)o.removeFromParent()
   mesh(g,mergeGeometries(geos),new T.MeshStandardMaterial({vertexColors:true,roughness:.74}),0,0,0)
@@ -90,17 +90,50 @@ function flag(p,x,y,z,col){
   const g=group(p,x,y+.78,z)
   for(let i=0;i<10;i++)box(g,col,.034+i*.066,.055*s(i*.65),.058*s(i*.65),.074,.34-i*.014,.035)
 }
+function masonry(p,x,z,base,h,r,b){
+  const rows=Math.round((h-base)/.165),step=(h-base)/rows
+  cyl(p,0x897862,x,(base+h)/2,z,r-.018,h-base,b-.018,32)
+  for(let i=0;i<rows;i++){
+    const radius=b+(r-b)*i/rows
+    for(let j=0;j<12;j++){
+      const a=(j+.5*(i%2))*pi/6
+      mesh(p,new T.CylinderGeometry(radius+(r-b)/rows,radius,step-.009,3,1,false,a,.51),
+        ashlar[Math.floor(rand()*5)],x,base+(i+.5)*step,z)
+    }
+  }
+  for(const [y,rad] of [[base+.044,b],[h-.065,r]]){
+    cyl(p,0x98846a,x,y,z,rad+.033,.088)
+    cyl(p,0xe3cd9f,x,y+.047,z,rad+.045,.035)
+  }
+  for(let i=0;i<8;i++){
+    const a=pi*i/4,d=r+(b-r)*.4
+    const frame=group(p,x+d*s(a),base+.59*(h-base),z+d*c(a))
+    frame.rotation.y=a
+    const t=Math.min(.32,(h-base)*.4)
+    box(frame,0x272330,0,0,.009,.118,t,.035)
+    box(frame,0xffbb55,0,.01,.03,.044,t*.68,.012)
+    for(const k of [-1,1]){
+      box(frame,0xdac296,k*.079,0,.02,.04,t,.052)
+      box(frame,cream,0,k*t/2,.024,.22,.043,.073)
+    }
+  }
+}
 function tower(p,x,z,h){
   const base=z<0?1.595:0
-  cyl(p,stone,x,(h+base)/2,z,.49,h-base,.61,12)
-  for(const t of (base?[h-.14]:[.18,h*.72,h-.14]))cyl(p,0x968771,x,t,z,.59,.11)
-  cyl(p,cream,x,h,z,.56,.16)
-  for(let i=0;i<8;i++){
-    const a=i*pi/4
-    box(p,0x283241,x+.525*s(a),(base?base+(h-base)*.46:h*.67),z+.525*c(a),.11,base?.21:.32,.065).rotation.y=a
-    box(p,stone,x+.48*s(a),h+.12,z+.48*c(a),.19,.25,.16).rotation.y=a
+  masonry(p,x,z,base,h,.49,base?.545:.58)
+  cyl(p,cream,x,h,z,.56,.11)
+  for(let i=0;i<12;i++){
+    const a=i*pi/6
+    box(p,stone,x+.48*s(a),h+.14,z+.48*c(a),.154,.18,.15).rotation.y=a
+    box(p,0x927c61,x+.475*s(a),h-.148,z+.475*c(a),.092,.17,.126).rotation.y=a
   }
-  cyl(p,roof,x,h+.86,z,.036,1.26,.62,8);lump(p,brass,x,h+1.5,z,.082)
+  for(let j=0;j<5;j++){
+    const y=h+.222+j*.246,r=.61-j*.114
+    cyl(p,0x182e4a,x,y,z,r,.042,r,12)
+    cyl(p,[0x284970,0x30527a,0x305881,0x396088,0x406692][j],x,y+.143,z,r-.145,.25,r,12)
+  }
+  cyl(p,brass,x,h+1.43,z,.052,.09,.08)
+  lump(p,brass,x,h+1.53,z,.083)
 }
 const ashlar=[0xb6a789,0xd3c2a1,0xc0ad90,0xcab99b,0xb7ac98]
 function curtain(p,x,z,w,rows){
@@ -153,7 +186,12 @@ function castle(p){
       box(wing,0xdec89e,k*u,.842,.22,.23,.087,.194)
     }
     for(const u of [-.29,.64])box(wing,0x352f28,k*u,.495,.21,.062,.27,.019)
-    cyl(wing,stone,k*1.51,.61,0,.354,1.22,.42,12)
+    masonry(wing,k*1.51,0,0,1.22,.354,.42)
+    const banner=group(wing,k*.23,.524,.338)
+    box(banner,0x972731,0,0,0,.274,.53,.034)
+    box(banner,brass,0,.262,0,.37,.043,.055)
+    box(banner,brass,0,.04,.021,.131,.131,.017).rotation.z=pi/4
+    box(banner,brass,0,-.213,.021,.275,.023,.016)
     cyl(wing,0x837762,k*1.51,1.16,0,.422,.093)
     cyl(wing,cream,k*1.51,1.25,0,.438,.098)
     for(let j=0;j<8;j++){
@@ -167,44 +205,56 @@ function castle(p){
   }
   tower(g,0,-.07,2.74);flag(g,0,4.2,-.07,0xd03129)
 }
-function ridge(g,k){
-  // Connected ridgeline. Keep the foothills behind the rear face of the parapet.
-  const rockColors=[0x696b69,0x777e81,0x8e8a7b,0x6a737c,0x949790]
+// Each peak has a shared jagged snow line and asymmetric rock faces.
+function crag(g,x,z,r,d,h){
+  const rings=[],lean=(rand()-.5)*r*.93
   for(let i=0;i<10;i++){
-    const x=3.38+i*.764,z=-7.155+.068*rand()
-    const height=[1.36,2.06,1.59,2.44,1.82,2.17,1.31,2.22,1.62,1.18][i]*(.88+.21*rand())
-    const r=.68+rand()*.15
-    const peak=group(g,k*x,0,z)
-    peak.scale.z=.59
-    const geo=new T.ConeGeometry(r,height,7,3)
-    const pos=geo.attributes.position
-    for(let j=0;j<pos.count;j++){
-      const f=pos.getY(j)/height+.5
-      pos.setX(j,pos.getX(j)+k*.144*f*f)
+    const a=i*pi/5,q=.68+rand()*.32
+    rings.push([0,.36,.61,.8,1].map((level,j)=>{
+      const v=j&&j<4?level+(rand()-.5)*.182:level
+      const u=(1-v)**.76*q*(.78+rand()*.22)
+      return [x+lean*v+r*u*s(a),h*v,z+d*u*c(a)]
+    }))
+  }
+  const pos=[],rgb=[]
+  for(let i=0;i<10;i++)for(let j=0;j<4;j++){
+    const a=rings[i],b=rings[(i+1)%10]
+    const tint=new T.Color(j===3&&h>1.43?0xf9f3e5:[0x636265,0x747579,0x868988,0x99978c][j])
+    tint.multiplyScalar(.68+rand()*.43)
+    for(const point of [a[j],b[j],a[j+1],...(j===3?[]:[a[j+1],b[j],b[j+1]])]){
+      pos.push(...point);rgb.push(...tint.toArray())
     }
-    geo.computeVertexNormals()
-    mesh(peak,geo,rockColors[i%5],0,height/2,0)
-    if(height>1.45){
-      const cone=cyl(peak,0xeee9d9,k*.12,height*.885,0,.005,height*.26,r*.263,7)
-      cone.rotation.z=-k*.105
-    }
-    if(i>3){
-      const foot=cyl(g,rockColors[(i+2)%5],k*(x+.24),.4,-6.47,.11,.8,.54,7)
-      foot.rotation.y=i
+  }
+  const geo=new T.BufferGeometry()
+  geo.setAttribute('position',new T.Float32BufferAttribute(pos,3))
+  geo.setAttribute('color',new T.Float32BufferAttribute(rgb,3))
+  geo.setAttribute('uv',new T.Float32BufferAttribute(new Float32Array(pos.length/3*2),2))
+  geo.computeVertexNormals()
+  mesh(g,geo,stone,0,0,0)
+}
+function ridge(g,k){
+  for(let i=0;i<10;i++){
+    const x=3.48+i*.747
+    crag(g,k*x,-7.12,Math.min(1.19,11-x),.59,[1.6,2.38,1.82,2.79,1.95,2.1,3.04,2.33,1.65,1.29][i]*(.87+rand()*.25))
+    if(i<4)continue
+    for(let j=0;j<3;j++){
+      const u=Math.min(10.65,x+.24*j)
+      crag(g,k*u,-6.59+rand()*.29,Math.min(.76,11-u),.52,.46+rand()*1.14)
+      lump(g,0x77776b,k*u,.1,-5.98,.17+rand()*.17,.18)
     }
   }
 }
 function forestEdge(g,k){
   // Sample the groves with minimum spacing, reserving clearings for buildings and paths.
   const trees=[]
-  for(const [x,z,w,d] of [[8.9,-4.47,3.66,2.58],[9.62,3.01,2.12,2.88],[4.42,-5.56,1.8,.43],[5.06,3.11,1.11,.7],[1.84,3.17,.71,.64],[10.23,-2.36,.62,.94]]){
-    for(let i=0;i<170;i++){
+  for(const [x,z,w,d] of [[8.84,-4.34,4.14,3.06],[9.62,3.26,2.34,2.35],[4.42,-5.56,1.8,.43],[5.06,3.11,1.11,.7],[1.84,3.17,.71,.64],[10.23,-2.36,.62,.94]]){
+    for(let i=0;i<330;i++){
       const a=x+(rand()-.5)*w,b=z+(rand()-.5)*d
-      const q=(i<16?.66+rand()*.32:.28+rand()*.34)*Math.min(1,d*.94)
-      if(a+.7*q>10.98||b-.7*q< -5.95||b+.7*q>4.77)continue
+      const q=(i<65?.63+rand()*.51:.31+rand()*.32)*Math.min(1,d*.94)
+      if((b>0&&b-.64*q<1.46)||a+.7*q>10.98||b-.7*q< -5.95||b+.7*q>4.77)continue
       if(nodes.some(n=>Math.hypot(n.x-k*a,n.z-b)<.68+.72*q))continue
-      if(trees.some(t=>Math.hypot(t.a-a,t.b-b)<.69*(q+t.q)))continue
-      if([[8.14,-1.86,.86],[9.4,-1.59,.68],[4.27,-2.64,.52],[3.86,3.04,.52],[6.37,3.05,.72]].some(([u,v,r])=>Math.hypot(u-a,v-b)<r+.71*q))continue
+      if(trees.some(t=>Math.hypot(t.a-a,t.b-b)<.414*(q+t.q)))continue
+      if([[10.22,5.08,.61],[8.14,-1.86,.86],[9.4,-1.59,.68],[4.27,-2.64,.52],[3.86,3.04,.52],[6.37,3.05,.72]].some(([u,v,r])=>Math.hypot(u-a,v-b)<r+.71*q))continue
       trees.push({a,b,q})
       woods(g,k*a,b,q)
     }
@@ -221,17 +271,33 @@ function cottage(p,x,z,q,a){
   box(g,oak,-.24,.32,.52,.33,.64,.06)
   box(g,0x403338,.29,.49,.52,.29,.33,.06)
   box(g,0xffb52c,.29,.49,.56,.2,.24,.02)
+  box(g,oak,.29,.49,.58,.027,.24,.021)
+  box(g,oak,.29,.49,.58,.22,.024,.021)
+  lump(g,brass,-.15,.31,.563,.034)
+  for(const k of [-1,1]){
+    box(g,oak,k*.29,1.07,.515,.69,.059,.055).rotation.z=-k*.67
+    box(g,oak,k*.655,.404,0,.04,.09,1.015)
+  }
   box(g,stone,.42,1.22,-.21,.2,.78,.22)
   box(g,oak,.42,1.6,-.21,.27,.11,.29)
 }
 function woods(p,x,z,q){
-  cyl(p,oak,x,.32*q,z,.095*q,.64*q)
-  if(rand()<.68){
-    for(let i=0;i<3;i++)cyl(p,[0x174f40,0x236749,0x398056][i],x,(.7+i*.36)*q,z,.016,.98*q,(.56-.09*i)*q,8)
+  const g=group(p,x,0,z)
+  g.scale.setScalar(q)
+  cyl(g,oak,0,.32,0,.079,.64,.115,6)
+  lump(g,0x44622b,0,.048,0,.53,.11)
+  if(rand()<.57){
+    const dark=rand()<.52
+    for(let i=0;i<4;i++){
+      const col=(dark?[0x123d35,0x17553d,0x23704b,0x388353]:[0x25512f,0x316b39,0x508e41,0x72a445])[i]
+      cyl(g,col,0,.56+i*.32,0,.01,.91,.611-i*.089,7).rotation.y=i
+    }
   }else{
-    const col=[0xca5723,0xda8b21,0x8eac32][Math.floor(rand()*3)]
-    for(let i=0;i<4;i++)lump(p,col,x+.28*s(i*2)*q,(.88+i*.13)*q,z+.26*c(i*2)*q,.48*q)
+    const col=[0x658d26,0x378034,0x81a538,0xd78824,0xad4722][Math.floor(rand()*5)]
+    for(let i=0;i<5;i++)lump(g,col,.31*s(i*2),.75+i*.095,.29*c(i*2),.435,.49)
+    lump(g,new T.Color(col).multiplyScalar(1.24).getHex(),0,1.37,0,.47,.44)
   }
+  if(rand()<.52)for(let i=0;i<3;i++)lump(g,i?0x61812b:0x9ca937,.35*s(i*2),.16,.41*c(i*2),.21,.23)
 }
 function landscape(scene){
   const g=group(scene)
@@ -241,6 +307,20 @@ function landscape(scene){
   terrain(g);castle(g)
   for(const k of [-1,1]){
     ridge(g,k);forestEdge(g,k)
+    // Split rail fences and wildflowers along the village banks.
+    for(const [x,z] of [[9.89,-1.26],[9.81,1.34],[3.14,-1.24],[3.09,1.24]]){
+      for(let j=0;j<4;j++)box(g,oak,k*(x+j*.32),.146,z,.065,.292,.064)
+      for(const y of [.09,.216])box(g,0xaf713d,k*(x+.48),y,z+.034,1.028,.051,.041)
+    }
+    for(let i=0;i<88;i++){
+      const x=.8+rand()*9.87,z=k*.27*s(pi*x/3)+(rand()<.5?1:-1)*1.074
+      if(Math.abs(x-6)<.83||nodes.some(n=>Math.hypot(n.x-k*x,n.z-z)<.59))continue
+      for(let j=0;j<3;j++){
+        const a=k*x+.074*s(j*2),b=z+.084*c(j*2)
+        lump(g,0x648430,a,.05,b,.052,.104)
+        if(j)lump(g,i%2?0xffba24:0xfff1cc,a,.146,b,.04)
+      }
+    }
     for(const [x,z,q] of [[8.14,-1.86,.75],[9.4,-1.59,.61],[4.27,-2.64,.42],[3.86,3.04,.47],[10.22,5.08,.56]])cottage(g,k*x,z,q,k*.23)
     for(let i=0;i<65;i++){
       const x=rand()*10.8
