@@ -9,8 +9,9 @@
 <p><img src="docs/pages/patch-fresh.svg" width="100%" alt="Frisch serviert"></p>
 
 <details open>
-<summary><b>Sonntag, 20. Dezember</b> · 6 Änderungen</summary>
+<summary><b>Sonntag, 20. Dezember</b> · 7 Änderungen</summary>
 
+- 🟢 **Seeschlacht** · Treffer auf deine Flotte hinterlassen Brandspuren, Rauch und Feuer, Explosionen beim Treffer, und ein versenktes Schiff bricht in zwei Teile <sub>v1.61.32</sub>
 - 🟡 **Eichhörnchenalarm** · Siegerpodium mit Baumstümpfen vor einem Eichenwald, Raumcode und Entfernen-Knopf im Holz-Look wie der Start-Knopf, Farbschild größer und mittig, Ast 1 und 2 stehen als Zahl am Ast im Baum, Geräusche und Musik lauter <sub>v1.61.31</sub>
 - 🔴 **Eichhörnchenalarm** · Absturz im Profil durch die neuen Eichhörnchen-Figuren behoben <sub>v1.61.30</sub>
 - 🟡 **Eichhörnchenalarm** · Astwahl als Ast-Knöpfe in einer zweiten Zeile der Würfelleiste; Klick-Geräusche für Regeln, Kamera und Äste <sub>v1.61.29</sub>
