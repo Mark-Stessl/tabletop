@@ -198,7 +198,7 @@ function reset(preview=false){
   for(const o of pets){root.add(o);o.visible=false}
   rods=game.rods.map(r=>rod(root,r))
   sim?.free()
-  sim=simulation(game,(speed,soft)=>play('stick',soft?speed*.55:speed))
+  sim=simulation(game,(speed,soft)=>play(soft?'fur':'stick',speed))
   if(preview){
     hud('Eichhörnchen einwerfen')
     $('who').textContent='Bereit?'

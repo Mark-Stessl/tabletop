@@ -16,7 +16,7 @@ function resonate(input,out,hz,seconds,gain){
 export function sample(name,variant=0){
   let seed=8127+variant*713
   const rand=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296)
-  const n=Math.ceil(rate*({pull:1.04,stick:.24,drop:.54,seat:.43,tap:.2,win:3.44}[name]))
+  const n=Math.ceil(rate*({pull:1.04,stick:.24,fur:.24,drop:.32,seat:.28,tap:.2,win:3.44}[name]))
   const out=new Float32Array(n),force=new Float32Array(n)
   function grain(dst,time,duration,volume,cut,flap=false){
     const start=Math.floor(time*rate),length=Math.min(n-start,Math.ceil(duration*rate))
@@ -41,27 +41,38 @@ export function sample(name,variant=0){
       a+=.095*(out[i]-a);b+=.095*(a-b);c+=.095*(b-c)
       out[i]=Math.tanh(c*1.6)
     }
-  }else if(name==='stick'){
-    // A soft double contact, followed by the shaft flexing back.
-    grain(force,0,.006,1,.46)
-    grain(force,.021+.015*rand(),.007,.4,.36)
-    const pitch=.88+.24*rand()
-    for(const [hz,d,v] of [[225,.027,.29],[506,.016,.41],[971,.009,.21],[1790,.004,.12]])
-      resonate(force,out,hz*pitch,d,v)
-    grain(out,.009,.089,.16,.17,true)
   }else if(name==='win'){
     fanfare(out,grain)
-  }else{
-    const soft=name==='seat',small=name==='tap'
-    const pitch=(small?2.45:soft?1.18:1)*(.93+.14*rand())
-    grain(force,0,soft?.024:.009,1,soft?.16:.53)
-    if(!small){
-      grain(force,.062+rand()*.024,.012,.27,.3)
-      grain(out,.025,.19,.33,.13,true)
-      grain(out,.105,.15,.14,.28,true)
-    }
+  }else if(name==='tap'){
+    const pitch=2.45*(.93+.14*rand())
+    grain(force,0,.009,1,.53)
     for(const [f,v] of [[114,.47],[193,.38],[384,.19],[823,.08]])
-      resonate(force,out,pitch*f,Math.min(.022,3.8/f)*(soft?.56:1),v)
+      resonate(force,out,pitch*f,Math.min(.022,3.8/f),v)
+  }else{
+    // Compress, settle and brush past the surface. No sustained pitched tail.
+    const wood=name==='stick',floor=name==='drop'
+    const padded=!wood&&!floor
+    const stretch=.85+.3*rand()
+    const width=(wood?.037:floor?.056:.071)*stretch
+    grain(force,0,width,1,padded?.034:.076,true)
+    const settle=.016+rand()*.035
+    grain(force,settle,width*1.35,.17+.25*rand(),.036,true)
+    for(let i=0;i<7;i++){
+      grain(out,.006+rand()*.078,.023+.065*rand(),.048+.073*rand(),.059,true)
+    }
+    if(wood)grain(out,settle,.11,.14,.042,true)
+    // Broad, heavily damped bands for the flex of the twig and the softer body.
+    const body=wood?205:floor?138:162
+    resonate(force,out,body/stretch,.0024,.21)
+    resonate(force,out,body*1.86/stretch,.0013,wood?.18:.08)
+    let low=0,mid=0,base=0
+    const cut=padded?.078:wood?.132:.102
+    for(let i=0;i<n;i++){
+      low+=cut*(out[i]-low)
+      mid+=cut*(low-mid)
+      base+=.012*(mid-base)
+      out[i]=Math.tanh(2.6*(mid-base))
+    }
   }
   // Diffuse early reflections, then match the active level across variations.
   const stereo=[out.slice(),out.slice()]
@@ -74,7 +85,7 @@ export function sample(name,variant=0){
   }
   let peak=0,power=0
   for(const ch of stereo)for(const v of ch){peak=Math.max(peak,Math.abs(v));power+=v*v}
-  const rms={tap:.014,drop:.029,seat:.017,pull:.014,stick:.014,win:.066}[name]
+  const rms={tap:.014,drop:.014,seat:.008,pull:.014,stick:.010,fur:.0065,win:.066}[name]
   const gain=Math.min(.52/peak,rms/Math.sqrt(power/(2*n)))
   for(const ch of stereo)for(let i=0;i<n;i++)ch[i]*=gain*Math.min(1,(n-i)/1100)
   return stereo
@@ -157,13 +168,15 @@ export function soundboard(button,icon){
     button.setAttribute('aria-label',button.title)
     button.setAttribute('aria-pressed',String(!muted))
   }
+  let contactIndex=0
   function play(name,speed=5){
+    const contact=name==='stick'||name==='fur'
     if(muted||!window.AudioContext||document.hidden)return
-    if(name==='stick'&&!ctx&&navigator.userActivation&&!navigator.userActivation.hasBeenActive)return
+    if(contact&&!ctx&&navigator.userActivation&&!navigator.userActivation.hasBeenActive)return
     try{
       unlock()
       if(name==='win'){duckUntil=ctx.currentTime+3.1;balance()}
-      if(name==='stick'){
+      if(contact){
         if(ctx.state!=='running'||ctx.currentTime-lastStick<.105)return
         lastStick=ctx.currentTime
       }
@@ -171,7 +184,7 @@ export function soundboard(button,icon){
         if(ctx.currentTime-lastDrop<.085)return
         lastDrop=ctx.currentTime
       }
-      const key=name==='win'?0:variation++%5
+      const key=name==='win'?0:contact?contactIndex++%13:variation++%5
       const id=name+key
       if(!cache.has(id)){
         const pcm=sample(name,key),buffer=ctx.createBuffer(2,pcm[0].length,rate)
@@ -180,7 +193,7 @@ export function soundboard(button,icon){
       }
       const source=ctx.createBufferSource()
       source.buffer=cache.get(id)
-      if(name==='stick'){
+      if(contact){
         const impact=ctx.createGain()
         impact.gain.value=Math.min(1,.32+speed*.095)
         source.connect(impact);impact.connect(bus)
