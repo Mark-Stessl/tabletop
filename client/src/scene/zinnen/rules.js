@@ -32,7 +32,7 @@ for(let j=0;j<4;j++){
     line(south[j===1?0:2],tile(s*4.43,1.95),fork,tile(s*1.41,1.94),south[1])
   }
 }
-export const grove=north[5],gate=tile(0,-4.83,'village'),goal=tile(0,-6.14,'goal')
+export const grove=north[5],gate=tile(0,-4.83,'village'),goal=tile(0,-5.99,'goal')
 line(gate,goal)
 const passes=[],towers=[]
 for(const s of [-1,1]){

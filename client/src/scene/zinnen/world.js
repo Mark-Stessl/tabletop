@@ -91,28 +91,124 @@ function flag(p,x,y,z,col){
   for(let i=0;i<10;i++)box(g,col,.034+i*.066,.055*s(i*.65),.058*s(i*.65),.074,.34-i*.014,.035)
 }
 function tower(p,x,z,h){
-  cyl(p,stone,x,h/2,z,.49,h,.61,12)
-  for(const t of [.18,h*.72,h-.14])cyl(p,0x968771,x,t,z,.59,.11)
+  const base=z<0?1.595:0
+  cyl(p,stone,x,(h+base)/2,z,.49,h-base,.61,12)
+  for(const t of (base?[h-.14]:[.18,h*.72,h-.14]))cyl(p,0x968771,x,t,z,.59,.11)
   cyl(p,cream,x,h,z,.56,.16)
   for(let i=0;i<8;i++){
     const a=i*pi/4
-    box(p,0x283241,x+.525*s(a),h*.67,z+.525*c(a),.11,.32,.065).rotation.y=a
+    box(p,0x283241,x+.525*s(a),(base?base+(h-base)*.46:h*.67),z+.525*c(a),.11,base?.21:.32,.065).rotation.y=a
     box(p,stone,x+.48*s(a),h+.12,z+.48*c(a),.19,.25,.16).rotation.y=a
   }
   cyl(p,roof,x,h+.86,z,.036,1.26,.62,8);lump(p,brass,x,h+1.5,z,.082)
 }
-function castle(p){
-  const g=group(p,0,0,-6.76)
-  box(g,stone,0,.68,0,3.8,1.36,.71)
-  box(g,0x302623,0,.44,.364,.99,.88,.04)
-  cyl(g,0x302623,0,.88,.367,.49,.041).rotation.x=pi/2
-  for(let i=-3;i<=3;i++)box(g,cream,i*.49,1.47,0,.32,.31,.74)
-  for(const k of [-1,1]){
-    tower(g,k*2.39,.23,1.48);tower(g,k*1.275,-.51,2.04)
-    box(g,0xac292a,k*.79,.94,.4,.32,.77,.066)
-    box(g,brass,k*.79,1,.44,.14,.14,.03).rotation.z=pi/4
+const ashlar=[0xb6a789,0xd3c2a1,0xc0ad90,0xcab99b,0xb7ac98]
+function curtain(p,x,z,w,rows){
+  const g=group(p,x,0,z),h=rows*.2
+  box(g,0x776b5e,0,h/2,0,w,h,.35)
+  for(let row=0;row<rows;row++){
+    const step=w/Math.round(w/.44)
+    let a=-w/2
+    while(a<w/2-.001){
+      const b=Math.min(w/2,a+step*(row%2&&a===-w/2?.5:1))
+      box(g,ashlar[Math.floor(rand()*5)],(a+b)/2,.1+row*.2,0,b-a-.013,.187,.39+rand()*.026)
+      a=b
+    }
   }
-  tower(g,0,-.55,2.74);flag(g,0,4.2,-.55,0xd03129)
+  box(g,0x998365,0,.07,0,w+.025,.14,.475)
+  box(g,0x92816d,0,h+.035,0,w+.03,.07,.45)
+  box(g,0xe3cc9d,0,h+.11,0,w+.07,.084,.51)
+  const n=Math.round(w/.44)
+  for(let j=0;j<n;j++){
+    const u=w*((j+.5)/n-.5)
+    box(g,stone,u,h+.29,0,.24,.28,.39)
+    box(g,0xe3cfaa,u,h+.45,0,.27,.059,.42)
+  }
+}
+function castle(p){
+  const g=group(p,0,0,-7.03)
+  curtain(g,0,0,4.76,8)
+  // Recessed gate with individual oak boards, iron straps and arch stones.
+  for(let j=-5;j<=5;j++){
+    const x=j*.089,h=.879+Math.sqrt(.49**2-x*x)
+    box(g,0x402620,x,h/2,.235,.085,h,.05)
+  }
+  for(const k of [-1,1]){
+    for(let i=0;i<5;i++)box(g,ashlar[i],k*.579,.09+.18*i,.279,.188,.17,.148)
+    for(const y of [.23,.7,.98]){
+      box(g,0x2a292c,k*.251,y,.28,.396,.063,.029)
+      for(const x of [.113,.401])lump(g,brass,k*x,y,.3,.022)
+    }
+    mesh(g,new T.TorusGeometry(.065,.017,6,12),brass,k*.105,.49,.307)
+    tower(g,k*2.39,.5,1.64);tower(g,k*1.275,-.07,2.14)
+    box(g,0xa31f2a,k*1.04,1.04,.268,.42,.89,.064)
+    box(g,brass,k*1.04,1.48,.31,.52,.056,.067)
+    box(g,brass,k*1.04,1.09,.31,.17,.17,.029).rotation.z=pi/4
+    box(g,brass,k*1.04,.64,.31,.42,.035,.028)
+    for(let j=0;j<2;j++)box(g,0x393232,k*(1.46+j*.285),1.01,.22,.076,.36,.04)
+    const wing=group(p,k*4.23,0,-6.27)
+    curtain(wing,0,0,3.04,4)
+    for(const u of [-.79,.23,1.03]){
+      box(wing,0x9d8c74,k*u,.411,.22,.18,.822,.179)
+      box(wing,0xdec89e,k*u,.842,.22,.23,.087,.194)
+    }
+    for(const u of [-.29,.64])box(wing,0x352f28,k*u,.495,.21,.062,.27,.019)
+    cyl(wing,stone,k*1.51,.61,0,.354,1.22,.42,12)
+    cyl(wing,0x837762,k*1.51,1.16,0,.422,.093)
+    cyl(wing,cream,k*1.51,1.25,0,.438,.098)
+    for(let j=0;j<8;j++){
+      const a=j*pi/4
+      box(wing,stone,k*1.51+.35*s(a),1.395,.35*c(a),.154,.2,.16).rotation.y=a
+    }
+  }
+  for(let i=-5;i<=5;i++){
+    const a=pi*i/11
+    box(g,i?ashlar[(i+5)%5]:cream,.58*s(a),.89+.58*c(a),.274,.154,i?.195:.274,.17).rotation.z=-a
+  }
+  tower(g,0,-.07,2.74);flag(g,0,4.2,-.07,0xd03129)
+}
+function ridge(g,k){
+  // Connected ridgeline. Keep the foothills behind the rear face of the parapet.
+  const rockColors=[0x696b69,0x777e81,0x8e8a7b,0x6a737c,0x949790]
+  for(let i=0;i<10;i++){
+    const x=3.38+i*.764,z=-7.155+.068*rand()
+    const height=[1.36,2.06,1.59,2.44,1.82,2.17,1.31,2.22,1.62,1.18][i]*(.88+.21*rand())
+    const r=.68+rand()*.15
+    const peak=group(g,k*x,0,z)
+    peak.scale.z=.59
+    const geo=new T.ConeGeometry(r,height,7,3)
+    const pos=geo.attributes.position
+    for(let j=0;j<pos.count;j++){
+      const f=pos.getY(j)/height+.5
+      pos.setX(j,pos.getX(j)+k*.144*f*f)
+    }
+    geo.computeVertexNormals()
+    mesh(peak,geo,rockColors[i%5],0,height/2,0)
+    if(height>1.45){
+      const cone=cyl(peak,0xeee9d9,k*.12,height*.885,0,.005,height*.26,r*.263,7)
+      cone.rotation.z=-k*.105
+    }
+    if(i>3){
+      const foot=cyl(g,rockColors[(i+2)%5],k*(x+.24),.4,-6.47,.11,.8,.54,7)
+      foot.rotation.y=i
+    }
+  }
+}
+function forestEdge(g,k){
+  // Sample the groves with minimum spacing, reserving clearings for buildings and paths.
+  const trees=[]
+  for(const [x,z,w,d] of [[8.9,-4.47,3.66,2.58],[9.62,3.01,2.12,2.88],[4.42,-5.56,1.8,.43],[5.06,3.11,1.11,.7],[1.84,3.17,.71,.64],[10.23,-2.36,.62,.94]]){
+    for(let i=0;i<170;i++){
+      const a=x+(rand()-.5)*w,b=z+(rand()-.5)*d
+      const q=(i<16?.66+rand()*.32:.28+rand()*.34)*Math.min(1,d*.94)
+      if(a+.7*q>10.98||b-.7*q< -5.95||b+.7*q>4.77)continue
+      if(nodes.some(n=>Math.hypot(n.x-k*a,n.z-b)<.68+.72*q))continue
+      if(trees.some(t=>Math.hypot(t.a-a,t.b-b)<.69*(q+t.q)))continue
+      if([[8.14,-1.86,.86],[9.4,-1.59,.68],[4.27,-2.64,.52],[3.86,3.04,.52],[6.37,3.05,.72]].some(([u,v,r])=>Math.hypot(u-a,v-b)<r+.71*q))continue
+      trees.push({a,b,q})
+      woods(g,k*a,b,q)
+    }
+  }
 }
 function cottage(p,x,z,q,a){
   const g=group(p,x,0,z);g.scale.setScalar(q);g.rotation.y=a
@@ -144,16 +240,7 @@ function landscape(scene){
   }
   terrain(g);castle(g)
   for(const k of [-1,1]){
-    for(let i=0;i<4;i++){
-      const x=k*(4.11+i*1.88),z=-6.81,h=1.13+rand()*1.34
-      cyl(g,0x79796a,x,h/2,z,.02,h,.884,6)
-      cyl(g,0xf2e5bf,x,h*.865,z,.025,h*.29,.263,6)
-    }
-    const trees=[[9.99,-5.45,.84],[8.83,-5.16,.85],[7.62,-5.07,.75],[6.58,-5.27,.62],
-      [10.26,-4.06,.78],[9.2,-3.96,.6],[8.08,-3.9,.7],[7.54,-3.03,.49],
-      [10.31,-2.62,.65],[9.6,2.03,.8],[10.23,3.32,.78],[9.21,3.54,.6],
-      [8.98,4.58,.44],[5.02,3.18,.41],[4.54,2.99,.26],[1.68,3.07,.41]]
-    for(const [x,z,r] of trees)woods(g,k*x,z,r)
+    ridge(g,k);forestEdge(g,k)
     for(const [x,z,q] of [[8.14,-1.86,.75],[9.4,-1.59,.61],[4.27,-2.64,.42],[3.86,3.04,.47],[10.22,5.08,.56]])cottage(g,k*x,z,q,k*.23)
     for(let i=0;i<65;i++){
       const x=rand()*10.8
@@ -188,10 +275,6 @@ function landscape(scene){
       const r=rand()*.19+.08
       lump(g,0x727461,k*(8.28+rand()*.91),.04,4.96+rand()*.29,r,.12)
     }
-    const wall=group(g,k*3.91,0,-6.26)
-    box(wall,stone,0,.35,0,3.26,.7,.33)
-    for(let i=-5;i<=5;i++)box(wall,0xddcba4,i*.31,.79,0,.18,.18,.34)
-    for(const j of [1])cyl(wall,0xafa384,j*1.61,.56,0,.285,1.12,.33,8)
   }
   for(const [i,x] of courts.entries()){
     box(g,oak,x,.028,6.21,4.54,.12,1.65)
@@ -265,7 +348,7 @@ export function world(canvas,onPick){
     const y=z===0?.077:0
     const base=group(scene,x,y,z)
     const h=entries.indexOf(i)
-    const r=i===goal?.56:h>=0?.495:.399
+    const r=i===goal?.515:h>=0?.495:.399
     cyl(base,oak,0,.062,0,r,.12,r+.03,32)
     cyl(base,brass,0,.14,0,r,.06,r,32)
     const top=cyl(base,i===goal?0xffbe37:0x33403b,0,.179,0,r-.066,.028,r-.066,32)
