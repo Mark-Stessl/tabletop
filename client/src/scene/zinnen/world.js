@@ -495,13 +495,13 @@ export function world(canvas,onPick){
     const w=innerWidth,h=innerHeight,ratio=w/h
     renderer.setPixelRatio(Math.min(2,devicePixelRatio));renderer.setSize(w,h,false)
     room.visible=camera===perspective
-    sun.intensity=room.visible?1.83:2.38
-    sky.intensity=room.visible?1.14:1.71
+    sun.intensity=room.visible?1.67:2.38
+    sky.intensity=room.visible?.92:1.71
     if(room.visible){
       camera.aspect=ratio
-      camera.fov=Math.max(47,Math.min(89,2*Math.atan(.61/ratio)*180/pi))
-      camera.position.set(angle*15,12.4+(tilt-.933)*6,31)
-      camera.lookAt(0,1.2,-3)
+      camera.fov=Math.max(51,Math.min(89,2*Math.atan(.61/ratio)*180/pi))
+      camera.position.set(angle*15,14.1+(tilt-.933)*2.65,30)
+      camera.lookAt(0,.84,-3)
       camera.updateProjectionMatrix();draw();return
     }
     const pad=w<650?176:142
