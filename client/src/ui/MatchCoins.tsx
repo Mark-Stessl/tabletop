@@ -4,7 +4,7 @@ import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { toast } from 'sonner';
 import { motion } from 'motion/react';
 import NumberFlow from '@number-flow/react';
-import { crOutPlaces, crPlaces, sePlaces, fbOutPlaces, fbPlaces, hpOutPlaces, hpPlaces, menschOutPlaces, menschPlaces, orPlaces, pnPlaces, sgOutPlaces, sgPlaces, stadtgold, type Place } from '@tabletop/shared';
+import { crOutPlaces, crPlaces, sePlaces, ecPlaces, fbOutPlaces, fbPlaces, hpOutPlaces, hpPlaces, menschOutPlaces, menschPlaces, orPlaces, pnPlaces, sgOutPlaces, sgPlaces, stadtgold, type Place } from '@tabletop/shared';
 import { coinsOut, coinsReport, coinsStart, useAccount } from '../net/account';
 import { Coin } from './Coin';
 import { crToast } from './crocodoc/crToast';
@@ -29,6 +29,8 @@ function placesOf(r: ReturnType<typeof useRoom>): Place[] | null {
       return r.cr?.game ? crPlaces(r.cr.game, r.cr.seats) : null;
     case 'seeschlacht':
       return r.se?.game ? sePlaces(r.se.game, r.se.seats) : null;
+    case 'eichhoernchen':
+      return r.ec?.game ? ecPlaces(r.ec.game, r.ec.seats) : null;
     case 'orakel':
       return r.or?.game ? orPlaces(r.or.game, r.or.seats) : null;
     case 'pecunia':
@@ -84,7 +86,7 @@ export function MatchCoins({ room }: { room: ReturnType<typeof useRoom> }) {
   const result = places?.some((p) => p[0] === me) ? JSON.stringify(places) : null;
 
   useEffect(() => {
-    if (signedIn && match && me && game !== 'eichhoernchen') void coinsStart(match, me, room.room?.game);
+    if (signedIn && match && me) void coinsStart(match, me, room.room?.game);
   }, [signedIn, match, me, room.room?.game]);
 
   // finished while the others play on: paid at once, no need to stay until the end

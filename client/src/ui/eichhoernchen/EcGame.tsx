@@ -207,10 +207,19 @@ export function EcGame({ room, ec, error, myId, isHost, hostTab, onAction, onAga
             );
           })}
         </ul>
-        <p className={`m-[10px_0_0] p-[10px_6px_0] [border-top:2px_dashed_#c9985a66] ${LABEL} !text-[11px] flex justify-between items-center gap-[8px]`}>
-          <span>Eichhörnchen im Baum</span>
-          <NumberFlow value={left} suffix={` von ${g.total}`} />
-        </p>
+        <div className="m-[10px_0_0] p-[10px_4px_0] [border-top:2px_dashed_#c9985a66]">
+          <div className="flex items-center gap-[9px]">
+            <span className="size-[30px] flex-none"><Squirrel seat={0} /></span>
+            <span className="grow [font:800_12px/1.15_system-ui,sans-serif] uppercase [letter-spacing:0.1em] [color:#e9c796]">Eichhörnchen<br />im Baum</span>
+            <span className="inline-flex items-baseline gap-[3px] [color:#fff0cf]">
+              <NumberFlow className="[font:900_26px/1_Georgia,serif] tabular-nums" value={left} />
+              <small className="[font:800_13px/1_system-ui,sans-serif] [color:#e9c796]">/ {g.total}</small>
+            </span>
+          </div>
+          <div className="mt-[8px] h-[9px] overflow-hidden rounded-full [background:#071e19] [box-shadow:inset_0_1px_3px_#000a,0_0_0_1.5px_#c9985a88]">
+            <div className="h-full rounded-full [background:linear-gradient(#f2cf98,#b9783e)] [transition:width_500ms_cubic-bezier(0.23,1,0.32,1)]" style={{ width: `${(100 * left) / Math.max(1, g.total)}%` }} />
+          </div>
+        </div>
       </section>
 
       <div className="absolute left-1/2 [bottom:calc(var(--safe-b)_+_14px)] [transform:translateX(-50%)] flex flex-col items-center gap-[10px] w-[min(540px,calc(100vw_-_24px))] pointer-events-none z-[40]">

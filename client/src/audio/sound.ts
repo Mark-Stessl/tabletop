@@ -119,12 +119,27 @@ const ROOM_SEND = 0.14;
 // ---------------------------------------------------------------------------------------------
 // muted state (shared with React via useSyncExternalStore)
 
+/** each game keeps its own volumes and mute (suffix of the storage keys); '' is the landing page and lobbies */
+let scope = '';
+const vKey = () => VOLUME_KEY + scope;
+const mKey = () => STORAGE_KEY + scope;
 let muted = readMuted();
 let volumes = readVolumes();
 
+/** switch to the sound settings of a game (null: the landing page); no-op when already there */
+export function setSoundScope(game: string | null) {
+  const next = game ? `.${game}` : '';
+  if (next === scope) return;
+  scope = next;
+  muted = readMuted();
+  volumes = readVolumes();
+  applyLevels();
+  listeners.forEach((l) => l());
+}
+
 function readVolumes(): Volumes {
   try {
-    const v = JSON.parse(localStorage.getItem(VOLUME_KEY) ?? '{}') as Partial<Volumes>;
+    const v = JSON.parse(localStorage.getItem(vKey()) ?? '{}') as Partial<Volumes>;
     const out = { ...DEFAULT_VOLUMES };
     for (const k of Object.keys(out) as VolumeChannel[]) if (typeof v[k] === 'number') out[k] = clamp01(v[k]!);
     return out;
@@ -140,7 +155,7 @@ export function getVolumes(): Volumes {
 export function setVolume(ch: VolumeChannel, value: number) {
   volumes = { ...volumes, [ch]: clamp01(value) };
   try {
-    localStorage.setItem(VOLUME_KEY, JSON.stringify(volumes));
+    localStorage.setItem(vKey(), JSON.stringify(volumes));
   } catch {
     /* private mode */
   }
@@ -166,7 +181,7 @@ const listeners = new Set<() => void>();
 
 function readMuted(): boolean {
   try {
-    return localStorage.getItem(STORAGE_KEY) === 'off';
+    return localStorage.getItem(mKey()) === 'off';
   } catch {
     return false;
   }
@@ -180,7 +195,7 @@ export function setMuted(value: boolean) {
   if (value === muted) return;
   muted = value;
   try {
-    localStorage.setItem(STORAGE_KEY, value ? 'off' : 'on');
+    localStorage.setItem(mKey(), value ? 'off' : 'on');
   } catch {
     /* private mode: keep it for this session only */
   }

@@ -6,6 +6,7 @@ import { eichhoernchen, EC_SEAT_COLORS } from '@tabletop/shared';
 import { Squirrel } from './EcIcons';
 import { WoodButton } from './EcParts';
 import { PILL } from './ecStyle';
+import { CoinLine } from '../MatchCoins';
 
 type View = eichhoernchen.View;
 
@@ -99,7 +100,7 @@ export function EcWin({ g, myId, isHost, onAgain, onLeave }: { g: View; myId: st
                 </span>
                 <span className={`relative z-[1] mt-[6px] w-full truncate rounded-full p-[2px_8px] text-center [font:900_13px/1.25_Georgia,serif] [border:2px_solid_#4a2a12] [box-shadow:0_3px_0_#2e1a0c] ${win ? '[background:linear-gradient(#fff6e0,#e9c796)] [color:#432617] [border-color:#c9985a]' : '[background:linear-gradient(#d39a5c,#7d4a22)] [color:#fff0cf]'}`}>{r.p.name}</span>
                 <span className="relative z-[1] mt-[3px] inline-flex items-center gap-[5px] [font:900_19px/1_Georgia,serif] [color:#fff0cf] [text-shadow:0_2px_0_#2e1a0c]">
-                  <Acorn /> {r.pts}
+                  <Squirrel seat={seatOf(r.p.color)} className="size-[24px]" /> {r.pts}
                 </span>
                 {/* the stump: ring top, bark side, the place on it */}
                 <div className="relative mt-[6px] w-full" style={{ height: h }}>
@@ -113,6 +114,7 @@ export function EcWin({ g, myId, isHost, onAgain, onLeave }: { g: View; myId: st
           })}
         </div>
 
+        <CoinLine className="relative [color:#fff0cf] mb-[6px]" />
         <motion.div className="relative flex gap-[10px]" initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 1.5 }}>
           <button className={PILL} onClick={onLeave}>
             Zurück
