@@ -196,7 +196,7 @@ function reset(){
   for(const o of pets){root.add(o);o.visible=false}
   rods=game.rods.map(r=>rod(root,r))
   sim?.free()
-  sim=simulation(game)
+  sim=simulation(game,speed=>play('stick',speed))
   busy=true
   $('start').disabled=true
   crown.position.y=5.65
@@ -315,7 +315,6 @@ function take(i,sign){
     render()
     if(!done){requestAnimationFrame(animate);return}
     const caught=sim.actors.filter((p,k)=>p.body&&heights[k]-p.body.translation().y>.55).length
-    if(caught)play('catch')
     const finish=()=>{
       next(sim.scored)
       if(!won&&caught)$('hint').textContent=caught+' aufgefangen · '+sim.scored+' am Boden'

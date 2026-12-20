@@ -15,7 +15,7 @@ function resonate(input,out,hz,seconds,gain){
 export function sample(name,variant=0){
   let seed=8127+variant*713
   const rand=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296)
-  const n=Math.ceil(rate*({pull:1.04,catch:.83,drop:.54,seat:.43,tap:.2,win:3.44}[name]))
+  const n=Math.ceil(rate*({pull:1.04,stick:.24,drop:.54,seat:.43,tap:.2,win:3.44}[name]))
   const out=new Float32Array(n),force=new Float32Array(n)
   function grain(dst,time,duration,volume,cut,flap=false){
     const start=Math.floor(time*rate),length=Math.min(n-start,Math.ceil(duration*rate))
@@ -54,9 +54,15 @@ export function sample(name,variant=0){
     for(const t of [.075,.219,.51,.574])grain(force,t+rand()*.012,.004,1.3,.57)
     for(const [f,d,v] of [[139,.017,.19],[331,.009,.29],[573,.006,.22],[1130,.003,.13],[2050,.002,.084]])
       resonate(force,out,f*(.94+.12*rand()),d,v)
-    leaves(.06,.42,.55,56);leaves(.46,.43,.69,77)
-  }else if(name==='catch'){
-    leaves(0,.27,1,86);leaves(.21,.41,.53,60);leaves(.53,.19,.28,18)
+    leaves(.06,.42,.16,56);leaves(.46,.43,.21,77)
+  }else if(name==='stick'){
+    // A soft double contact, followed by the shaft flexing back.
+    grain(force,0,.006,1,.46)
+    grain(force,.021+.015*rand(),.007,.4,.36)
+    const pitch=.88+.24*rand()
+    for(const [hz,d,v] of [[225,.027,.29],[506,.016,.41],[971,.009,.21],[1790,.004,.12]])
+      resonate(force,out,hz*pitch,d,v)
+    grain(out,.009,.089,.16,.17,true)
   }else if(name==='win'){
     fanfare(out,grain)
   }else{
@@ -82,7 +88,7 @@ export function sample(name,variant=0){
   }
   let peak=0,power=0
   for(const ch of stereo)for(const v of ch){peak=Math.max(peak,Math.abs(v));power+=v*v}
-  const rms={tap:.014,drop:.029,seat:.017,pull:.042,catch:.029,win:.066}[name]
+  const rms={tap:.014,drop:.029,seat:.017,pull:.022,stick:.014,win:.066}[name]
   const gain=Math.min(.52/peak,rms/Math.sqrt(power/(2*n)))
   for(const ch of stereo)for(let i=0;i<n;i++)ch[i]*=gain*Math.min(1,(n-i)/1100)
   return stereo
@@ -124,7 +130,7 @@ function fanfare(out,grain){
 }
 
 export function soundboard(button,icon){
-  let ctx,bus,muted=false,lastDrop=-1,variation=0
+  let ctx,bus,muted=false,lastStick=-1,lastDrop=-1,variation=0
   const cache=new Map()
   try{muted=localStorage.getItem('oak-muted')==='1'}catch{}
   function update(){
@@ -133,14 +139,19 @@ export function soundboard(button,icon){
     button.setAttribute('aria-label',button.title)
     button.setAttribute('aria-pressed',String(!muted))
   }
-  function play(name){
+  function play(name,speed=5){
     if(muted||!window.AudioContext||document.hidden)return
+    if(name==='stick'&&!ctx&&navigator.userActivation&&!navigator.userActivation.hasBeenActive)return
     try{
       if(!ctx){
         ctx=new AudioContext()
         bus=ctx.createGain();bus.connect(ctx.destination)
       }
       if(ctx.state==='suspended')ctx.resume().catch(()=>{})
+      if(name==='stick'){
+        if(ctx.state!=='running'||ctx.currentTime-lastStick<.105)return
+        lastStick=ctx.currentTime
+      }
       if(name==='drop'){
         if(ctx.currentTime-lastDrop<.085)return
         lastDrop=ctx.currentTime
@@ -154,7 +165,12 @@ export function soundboard(button,icon){
       }
       const source=ctx.createBufferSource()
       source.buffer=cache.get(id)
-      source.connect(bus);source.start()
+      if(name==='stick'){
+        const impact=ctx.createGain()
+        impact.gain.value=Math.min(1,.32+speed*.095)
+        source.connect(impact);impact.connect(bus)
+      }else source.connect(bus)
+      source.start()
     }catch{ /* Continue silently if audio is unavailable. */ }
   }
   button.onclick=()=>{

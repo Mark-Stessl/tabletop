@@ -36,7 +36,8 @@ test('rigid bodies land above the floor, then score exactly once on contact',()=
   let seed=55
   const rand=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296)
   for(const count of [2,3,4,5,6]){
-    const game=setup(count,rand),sim=simulation(game)
+    const impacts=[]
+    const game=setup(count,rand),sim=simulation(game,speed=>impacts.push(speed))
     assert.equal(game.pets.length,[30,30,42,42,54][count-2])
     let caught=0
     try{
@@ -62,6 +63,7 @@ test('rigid bodies land above the floor, then score exactly once on contact',()=
       }
       assert.equal(game.points.reduce((a,b)=>a+b),game.pets.length)
       assert.ok(caught>=15)
+      assert.ok(impacts.length>0&&impacts.every(speed=>speed>=1.6))
     }finally{sim.free()}
   }
 })
