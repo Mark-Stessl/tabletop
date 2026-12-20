@@ -1,5 +1,5 @@
 export const tinctures=['#c62e2d','#2267bd','#efb21f','#087152']
-const charges=[
+export const charges=[
   // Twin-towered keep
   'M12 28h5v5h5v-5h5v13h10V28h5v5h5v-5h5v11l-3 3v15H36V47q-4-7-8 0v10H15V42l-3-3ZM26 24h4v4h4v-4h4v14H26Z',
   // Longship

@@ -1,3 +1,4 @@
+import {chamber} from './chamber.js'
 import {paintShield} from './arms.js'
 import * as T from 'three'
 import {mergeGeometries} from 'three/examples/jsm/utils/BufferGeometryUtils.js'
@@ -32,7 +33,7 @@ function batch(g){
   g.updateWorldMatrix(true,true)
   const inv=g.matrixWorld.clone().invert(),geos=[],pieces=[]
   g.traverse(o=>{
-    if(!o.isMesh||o.material.map)return
+    if(!o.isMesh||o.material.map||o.material.isMeshBasicMaterial)return
     const a=o.geometry.index?o.geometry.toNonIndexed():o.geometry.clone()
     a.applyMatrix4(new T.Matrix4().multiplyMatrices(inv,o.matrixWorld))
     const rgb=new Float32Array(3*a.attributes.position.count)
@@ -390,14 +391,14 @@ function landscape(scene){
   }
   batch(g)
   const desk=surface(ctx=>{
-    ctx.fillStyle='#302123';ctx.fillRect(-12,-9,24,18)
+    ctx.fillStyle='#794124';ctx.fillRect(-12,-9,24,18)
     for(let i=0;i<7000;i++){
       const x=rand()*24-12,z=rand()*18-9
       ctx.fillStyle=i%2?'#10080b41':'#d783500e';ctx.fillRect(x,z,.1+rand()*6,.002+rand()*.012)
     }
     for(let j=-8;j<9;j++){ctx.fillStyle='#130d10';ctx.fillRect(-12,j,24,.024)}
   })
-  mesh(scene,new T.PlaneGeometry(82,58),desk,0,-.9,0).rotation.x=-pi/2
+  return chamber(scene,{group,mesh,box,cyl,lump,batch,desk})
 }
 const arms=[]
 function heraldry(g,h,w,x,y,z,flat=false){
@@ -443,13 +444,17 @@ function fence(scene){
 export function world(canvas,onPick){
   const renderer=new T.WebGLRenderer({canvas,antialias:true})
   renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap
-  const scene=new T.Scene(),camera=new T.OrthographicCamera(-1,1,1,-1,.1,120)
+  const scene=new T.Scene(),ortho=new T.OrthographicCamera(-1,1,1,-1,.1,120)
+  const perspective=new T.PerspectiveCamera(49,1,.1,110)
+  let camera=perspective
+  scene.background=new T.Color(0x26181a)
   const sun=new T.DirectionalLight(0xffe4bd,2.38)
   sun.position.set(-8,18,8);sun.castShadow=true
   Object.assign(sun.shadow.camera,{left:-16,right:16,top:16,bottom:-16,near:.1,far:55})
   sun.shadow.mapSize.set(2048,2048);sun.shadow.normalBias=.018;sun.shadow.bias=-.00013
-  scene.add(sun,new T.HemisphereLight(0xfff9ee,0xc2bccb,1.71))
-  landscape(scene)
+  const sky=new T.HemisphereLight(0xfff9ee,0xc2bccb,1.71)
+  scene.add(sun,sky)
+  const {room,tick}=landscape(scene)
   const tiles=nodes.map(({x,z},i)=>{
     const y=z===0?.077:0
     const base=group(scene,x,y,z)
@@ -471,9 +476,34 @@ export function world(canvas,onPick){
   const blocks=Array.from({length:11},()=>fence(scene))
   const draw=()=>renderer.render(scene,camera)
   let zoom=1,angle=0,tilt=.933,pan=new T.Vector3(),targets=[]
+  let last=0,frame
+  function burn(t){
+    if(camera!==perspective)return
+    if(t-last>50){tick(t/1000);draw();last=t}
+    frame=requestAnimationFrame(burn)
+  }
+  frame=requestAnimationFrame(burn)
+  function view(inside){
+    const was=camera===perspective
+    camera=inside?perspective:ortho
+    if(!inside)cancelAnimationFrame(frame)
+    if(inside&&!was)frame=requestAnimationFrame(burn)
+    angle=0;tilt=.933;zoom=1;pan.set(0,0,0)
+    resize()
+  }
   function resize(){
     const w=innerWidth,h=innerHeight,ratio=w/h
     renderer.setPixelRatio(Math.min(2,devicePixelRatio));renderer.setSize(w,h,false)
+    room.visible=camera===perspective
+    sun.intensity=room.visible?1.83:2.38
+    sky.intensity=room.visible?1.14:1.71
+    if(room.visible){
+      camera.aspect=ratio
+      camera.fov=Math.max(47,Math.min(89,2*Math.atan(.61/ratio)*180/pi))
+      camera.position.set(angle*15,12.4+(tilt-.933)*6,31)
+      camera.lookAt(0,1.2,-3)
+      camera.updateProjectionMatrix();draw();return
+    }
     const pad=w<650?176:142
     const height=Math.max((17.16+Math.abs(s(angle))*9)*h/Math.max(h*.58,h-pad),24/ratio)/zoom
     Object.assign(camera,{top:height/2,bottom:-height/2,left:-height*ratio/2,right:height*ratio/2})
@@ -534,13 +564,16 @@ export function world(canvas,onPick){
       pan.set(drag.p.x-k*(dx*c(angle)+dy*s(angle)/s(tilt)),0,drag.p.z+k*(dx*s(angle)-dy*c(angle)/s(tilt)))
       pan.x=T.MathUtils.clamp(pan.x,-9,9);pan.z=T.MathUtils.clamp(pan.z,-6,6)
     }else{
-      angle=drag.a-dx*.006;tilt=T.MathUtils.clamp(drag.b+dy*.005,.54,1.54)
+      angle=camera===perspective?T.MathUtils.clamp(drag.a-dx*.003,-.86,.86):drag.a-dx*.006;tilt=T.MathUtils.clamp(drag.b+dy*.005,.54,1.54)
     }
     resize()
   }
   canvas.onpointerup=e=>{if(drag&&!drag.moved)onPick(pick(e));drag=null}
   canvas.onpointercancel=()=>{drag=null}
-  function magnify(step){zoom=T.MathUtils.clamp(zoom+step,1,3.8);if(zoom===1)pan.set(0,0,0);resize()}
+  function magnify(step){
+    if(camera===perspective){if(step>0)view(false);return}
+    if(zoom===1&&step<0){view(true);return}
+    zoom=T.MathUtils.clamp(zoom+step,1,3.8);if(zoom===1)pan.set(0,0,0);resize()}
   canvas.onwheel=e=>{e.preventDefault();magnify(-e.deltaY*.002)}
   addEventListener('resize',resize);resize()
   const blade=group(scene)
@@ -629,7 +662,7 @@ export function world(canvas,onPick){
     attacker.rotation.set(0,0,0);other.rotation.set(0,0,0)
     if(barrier)other.visible=false
   }
-  return {sync,magnify,home(){angle=0;tilt=.933;zoom=1;pan.set(0,0,0);resize()},
+  return {sync,magnify,home:()=>view(false),stube:()=>view(true),
     async place(k){
       const o=blocks.find(b=>!b.visible),end=target(k)
       o.visible=true;o.scale.setScalar(1);o.rotation.set(0,0,0)
