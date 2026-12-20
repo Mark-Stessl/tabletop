@@ -1,3 +1,4 @@
+import {waltz} from './waltz.js'
 export const rate=44100
 const tau=2*Math.PI
 
@@ -27,34 +28,19 @@ export function sample(name,variant=0){
       dst[start+i]+=volume*(low-base)*(flap?Math.sin(Math.PI*u):Math.min(1,18*u)*(1-u)**4)
     }
   }
-  function leaves(at,duration,level,count){
-    const veins=new Float32Array(n)
-    for(let j=0;j<count;j++){
-      const u=rand(),t=at+u*duration
-      const v=level*Math.sin(Math.PI*u)**1.5*(.15+rand()**3)
-      // Each leaf grazes its neighbour, folds, then springs back.
-      grain(out,t,.026+rand()*.082,v*.21,.09+rand()*.31,true)
-      grain(veins,t,.003+rand()*.015,v,.33+rand()*.54)
-      grain(out,t+.009+rand()*.028,.009+rand()*.032,v*.32,.71)
-    }
-    for(const f of [920,1720,2850,4190,6780])resonate(veins,out,f*(.91+.18*rand()),.00045,.055)
-  }
   if(name==='pull'){
-    // Slip accelerates under load and stops abruptly as the tip clears the trunk.
-    for(const [at,len,strength] of [[.004,.095,.52],[.103,.14,.67],[.255,.27,.54],[.524,.067,.78]]){
-      let t=at
-      while(t<at+len){
-        const u=(t-at)/len
-        const gap=(.002+.014*(1-u)**2)*(.55+.94*rand())
-        grain(force,t,.002+rand()*.005,strength*(.4+rand()),.8)
-        grain(out,t,.023,strength*.16,.21)
-        t+=gap
-      }
+    // Rounded pressure changes instead of sharp bark clicks or pitched oscillators.
+    for(const [start,len,weight] of [[0,.21,.56],[.09,.32,.72],[.27,.31,.8],[.44,.27,.54],[.56,.19,.36]]){
+      grain(force,start,len,weight,.04,true)
+      for(let j=0;j<12;j++)grain(force,start+rand()*len*.7,.045+rand()*.05,.22,.07,true)
     }
-    for(const t of [.075,.219,.51,.574])grain(force,t+rand()*.012,.004,1.3,.57)
-    for(const [f,d,v] of [[139,.017,.19],[331,.009,.29],[573,.006,.22],[1130,.003,.13],[2050,.002,.084]])
-      resonate(force,out,f*(.94+.12*rand()),d,v)
-    leaves(.06,.42,.16,56);leaves(.46,.43,.21,77)
+    for(const [f,v] of [[156,.18],[312,.24],[525,.12]])
+      resonate(force,out,f*(.91+.18*rand()),.0021,v)
+    let a=0,b=0,c=0
+    for(let i=0;i<n;i++){
+      a+=.095*(out[i]-a);b+=.095*(a-b);c+=.095*(b-c)
+      out[i]=Math.tanh(c*1.6)
+    }
   }else if(name==='stick'){
     // A soft double contact, followed by the shaft flexing back.
     grain(force,0,.006,1,.46)
@@ -88,7 +74,7 @@ export function sample(name,variant=0){
   }
   let peak=0,power=0
   for(const ch of stereo)for(const v of ch){peak=Math.max(peak,Math.abs(v));power+=v*v}
-  const rms={tap:.014,drop:.029,seat:.017,pull:.022,stick:.014,win:.066}[name]
+  const rms={tap:.014,drop:.029,seat:.017,pull:.014,stick:.014,win:.066}[name]
   const gain=Math.min(.52/peak,rms/Math.sqrt(power/(2*n)))
   for(const ch of stereo)for(let i=0;i<n;i++)ch[i]*=gain*Math.min(1,(n-i)/1100)
   return stereo
@@ -132,6 +118,38 @@ function fanfare(out,grain){
 export function soundboard(button,icon){
   let ctx,bus,muted=false,lastStick=-1,lastDrop=-1,variation=0
   const cache=new Map()
+  let music,duckUntil=0
+  function balance(){
+    if(!music)return
+    const now=ctx.currentTime,gain=music.gain
+    gain.cancelScheduledValues(now)
+    gain.setTargetAtTime(document.hidden||now<duckUntil?0:.09,now,.13)
+    if(!document.hidden&&now<duckUntil)gain.setTargetAtTime(.09,duckUntil,.45)
+  }
+  document.addEventListener('visibilitychange',balance)
+  async function startMusic(){
+    const {channels,rate}=await waltz()
+    const source=ctx.createBufferSource()
+    source.buffer=ctx.createBuffer(2,channels[0].length,rate)
+    channels.forEach((ch,i)=>source.buffer.copyToChannel(ch,i))
+    source.loop=true
+    music=ctx.createGain();music.gain.value=0
+    source.connect(music);music.connect(bus);source.start()
+    balance()
+  }
+  function unlock(){
+    if(!ctx){
+      ctx=new AudioContext()
+      bus=ctx.createGain();bus.connect(ctx.destination)
+      startMusic().catch(()=>{})
+    }
+    if(ctx.state==='suspended')ctx.resume().catch(()=>{})
+  }
+  function activate(e){
+    if(muted||button.contains(e.target)||!window.AudioContext)return
+    try{unlock()}catch{}
+  }
+  document.addEventListener('click',activate,{once:true,capture:true})
   try{muted=localStorage.getItem('oak-muted')==='1'}catch{}
   function update(){
     button.innerHTML=icon(muted?'silent':'sound')
@@ -143,11 +161,8 @@ export function soundboard(button,icon){
     if(muted||!window.AudioContext||document.hidden)return
     if(name==='stick'&&!ctx&&navigator.userActivation&&!navigator.userActivation.hasBeenActive)return
     try{
-      if(!ctx){
-        ctx=new AudioContext()
-        bus=ctx.createGain();bus.connect(ctx.destination)
-      }
-      if(ctx.state==='suspended')ctx.resume().catch(()=>{})
+      unlock()
+      if(name==='win'){duckUntil=ctx.currentTime+3.1;balance()}
       if(name==='stick'){
         if(ctx.state!=='running'||ctx.currentTime-lastStick<.105)return
         lastStick=ctx.currentTime
