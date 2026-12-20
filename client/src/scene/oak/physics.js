@@ -8,7 +8,7 @@ const yaw=a=>({x:0,y:Math.sin(a/2),z:0,w:Math.cos(a/2)})
 const length2=v=>v.x*v.x+v.y*v.y+v.z*v.z
 const C=R.ColliderDesc,B=R.RigidBodyDesc
 // The simulation is local to the oak. Orbiting never tilts gravity.
-export function simulation(game){
+export function simulation(game,onStick){
   const world=new R.World({x:0,y:-16,z:0})
   world.timestep=dt
   world.numSolverIterations=6
@@ -79,7 +79,30 @@ export function simulation(game){
       moving.distance=x
       body.setNextKinematicTranslation({x:origin.x+x*Math.cos(r.angle),y:r.y,z:origin.z-x*Math.sin(r.angle)})
     }
+    // Only check fast downward motion. Ignore resting contacts and glancing slides.
+    if(onStick)for(const actor of actors){
+      const b=actor.body
+      actor.speed=b&&!b.isSleeping()? -b.linvel().y:0
+    }
     world.step()
+    if(onStick)for(const actor of actors){
+      const b=actor.body
+      if(actor.speed<1.6||actor.speed+b.linvel().y<.65)continue
+      let hit=false,soft=false
+      for(let i=0;i<b.numColliders()&&!hit;i++){
+        const part=b.collider(i)
+        world.contactPairsWith(part,other=>{
+          if(other===floor&&!filling)return
+          world.contactPair(part,other,m=>{
+            if(m.numSolverContacts()>0){
+              hit=true
+              soft=!other.parent()?.isKinematic()
+            }
+          })
+        })
+      }
+      if(hit)onStick(actor.speed,soft)
+    }
     if(!filling&&steps===55)world.removeRigidBody(moving.body)
     const landed=new Set()
     world.contactPairsWith(floor,collider=>{

@@ -1,5 +1,6 @@
 // The oak as a building block: the app drives it (build, pull, highlight) and listens to its callbacks.
 // Every table runs the same Rapier simulation from the room's seed; the host's table reports the result.
+import {ecPlay} from './ecSound.js'
 import * as T from 'three'
 import {oak,squirrel,rod,group,paint} from './model.js'
 import {ready,simulation,dt,size} from './physics.js'
@@ -29,7 +30,7 @@ export function createOak(canvas,cb){
   tableLight.position.set(3,16,5)
   scene.add(tableLight)
   const root=group(scene)
-  let crown,frame,wide=false,wk=0,tween=0,disposed=false
+  let quiet=false,crown,frame,wide=false,wk=0,tween=0,disposed=false
   const mix=(a,b)=>a+(b-a)*wk
   const scale=.62
   root.scale.setScalar(scale);root.position.y=.04
@@ -54,15 +55,15 @@ export function createOak(canvas,cb){
   function plate(p,{name,pts,fur,active}){
     const W=1024,H=256
     p.clearRect(0,0,W,H)
-    p.save();p.beginPath();p.roundRect(8,10,W-16,H-30,70)
+    p.save();p.beginPath();p.roundRect(26,22,W-52,H-56,64)
     const g=p.createLinearGradient(0,0,0,H)
     if(active){g.addColorStop(0,'#fff6e0');g.addColorStop(1,'#ecd1a3')}else{g.addColorStop(0,'#d39a5c');g.addColorStop(.5,'#b9783e');g.addColorStop(1,'#7d4a22')}
-    p.shadowColor=active?'#ffe29a':'#000';p.shadowBlur=active?40:0;p.fillStyle=g;p.fill();p.shadowBlur=0
+    p.shadowColor='#ffe29a';p.shadowBlur=active?18:0;p.fillStyle=g;p.fill();p.shadowBlur=0
     p.lineWidth=8;p.strokeStyle=active?'#c9985a':'#4a2a12';p.stroke();p.clip()
     p.strokeStyle=active?'rgba(138,90,50,.13)':'rgba(58,29,10,.2)';p.lineWidth=3
     for(let i=0;i<14;i++){p.beginPath();const y=30+i*15;p.moveTo(0,y);p.bezierCurveTo(300,y-10,600,y+12,W,y-4);p.stroke()}
     p.restore()
-    p.beginPath();p.roundRect(20,22,W-40,H-54,60);p.lineWidth=3;p.strokeStyle=active?'#fffbe9aa':'#f3c88f66';p.stroke()
+    p.beginPath();p.roundRect(38,34,W-76,H-80,52);p.lineWidth=3;p.strokeStyle=active?'#fffbe9aa':'#f3c88f66';p.stroke()
     const cx=118,cy=122,R=82
     p.beginPath();p.arc(cx,cy,R,0,7);p.fillStyle='#fff0cf';p.fill()
     p.beginPath();p.arc(cx,cy,R-9,0,7);p.fillStyle=fur;p.fill()
@@ -91,7 +92,7 @@ export function createOak(canvas,cb){
       if(!b.visible)return
       const a=seatAngle(i),active=i===game.turn&&!finished
       b.rotation.set(-.4,0,0)
-      b.position.set(8.2*Math.sin(a),.6,8.2*Math.cos(a))
+      b.position.set(9.7*Math.sin(a),.62,9.7*Math.cos(a))
       const map=b.material.map
       plate(map.image.getContext('2d'),{name:names[i]||'Spieler '+(i+1),pts:game.points[i],fur:furs[i]||'#ee8537',active})
       map.needsUpdate=true
@@ -184,12 +185,14 @@ export function createOak(canvas,cb){
     crown=oak(frame,game.levels,game.extra)
     rods=game.rods.map(r=>rod(root,r))
     sim?.free()
-    sim=simulation(game)
+    sim=simulation(game,(speed,soft)=>{if(!quiet)ecPlay(soft?'fur':'stick',speed)})
     crown.position.y=5.65
     syncPets();places();count();resize()
     if(instant){
       let guard=0
+      quiet=true
       while(sim.filling&&guard++<6000)sim.step()
+      quiet=false
       sim.actors.forEach(a=>{if(a.body)a.body.sleep()})
       crown.position.y=0
       syncPets();count();render();cb.onFilled?.()
@@ -233,7 +236,9 @@ export function createOak(canvas,cb){
       const finish=()=>{resolve(sim.scored)}
       if(instant){
         let guard=0,done=false
+        quiet=true
         while(!done&&guard++<4000)done=sim.step()
+        quiet=false
         stick.visible=false
         syncPets()
         if(sim.scored){
@@ -241,12 +246,13 @@ export function createOak(canvas,cb){
         }
         places();count();render();finish();return
       }
+      ecPlay('pull')
       let previous=performance.now(),carry=0,done=false
       function animate(now){
         if(disposed||mine!==gen){resolve(0);return}
         carry+=Math.min(.15,(now-previous)/1000)
         previous=now
-        while(carry>=dt&&!done){done=sim.step();carry-=dt}
+        while(carry>=dt&&!done){const before=sim.scored;done=sim.step();if(sim.scored>before)ecPlay('drop');carry-=dt}
         stick.position.x=motion.distance
         stick.scale.setScalar(Math.min(1,Math.max(0,(5.48-Math.abs(motion.distance))/.4)))
         stick.visible=stick.scale.x>.001
@@ -271,7 +277,7 @@ export function createOak(canvas,cb){
           }
           render()
           if(t<1)requestAnimationFrame(land)
-          else finish()
+          else{ecPlay('seat');finish()}
         }
         requestAnimationFrame(land)
       }

@@ -9,6 +9,14 @@
 <p><img src="docs/pages/patch-fresh.svg" width="100%" alt="Frisch serviert"></p>
 
 <details open>
+<summary><b>Sonntag, 20. Dezember</b> · 2 Änderungen</summary>
+
+- 🔴 **Eichhörnchenalarm** · Rolle-Anzeige als ein Holzschild mit dem Farbwort, Schilder weiter außen mit sichtbarem Glühen, 'Eichhörnchen im Baum' klarer, Text am Spielende entfernt <sub>v1.61.27</sub>
+- 🟢 **Eichhörnchenalarm** · Musik (Eichelwalzer) und Geräusche für Ast ziehen, Aufprall und Landen, Würfel-Klang bleibt <sub>v1.61.26</sub>
+
+</details>
+
+<details>
 <summary><b>Samstag, 19. Dezember</b> · 16 Änderungen</summary>
 
 - 🟡 **Eichhörnchenalarm** · Namensschilder stehen als Holz-Aufsteller am Tischrand statt flach auf dem Tisch <sub>v1.61.25</sub>
