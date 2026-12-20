@@ -54,7 +54,10 @@ export function EcGame({ room, ec, error, myId, isHost, hostTab, onAction, onAga
   /** the table is still showing a pull */
   const [showing, setShowing] = useState(false);
   const [sceneHint, setSceneHint] = useState('');
-  const [wide, setWide] = useState(false);
+  // camera: 0 play, 1 whole table, 2 behind my own seat (smoothly over to my squirrels)
+  const [view, setView] = useState(0);
+  const wide = view === 1;
+  const mySeat = g.players.findIndex((p) => p.id === myId);
   const [rules, setRules] = useState(false);
   const [hoverRod, setHoverRod] = useState(-1);
   const busy = sentSeq === g.seq || showing;
@@ -143,7 +146,8 @@ export function EcGame({ room, ec, error, myId, isHost, hostTab, onAction, onAga
               names={names}
               isHost={isHost}
               canPick={canPick}
-              wide={wide}
+              view={view}
+              mySeat={mySeat}
               focusRod={canPick ? hoverRod : -1}
               onPick={pick}
               onFilled={(seq) => onAction({ type: 'ready', seq })}
@@ -166,10 +170,11 @@ export function EcGame({ room, ec, error, myId, isHost, hostTab, onAction, onAga
               <i className={BAR_LINE} aria-hidden />
             </>
           )}
-          <button className="inline-flex items-center justify-center min-w-[46px] h-[44px] p-0 border-0 rounded-full cursor-pointer bg-transparent [color:inherit] [&_svg]:size-[22px]" onClick={() => { ecPlay('tap'); setWide((w) => !w); }} aria-label={wide ? 'Zur Spielansicht' : 'Zur Tischansicht'} title={wide ? 'Zur Spielansicht' : 'Zur Tischansicht'}>
+          <button className="inline-flex items-center justify-center min-w-[46px] h-[44px] p-0 border-0 rounded-full cursor-pointer bg-transparent [color:inherit] [&_svg]:size-[22px]" onClick={() => { ecPlay('tap'); setView((v) => (v === 0 ? 1 : v === 1 && mySeat >= 0 ? 2 : 0)); }} aria-label={view === 0 ? 'Zur Tischansicht' : view === 1 && mySeat >= 0 ? 'Zu meinen Eichhörnchen' : 'Zur Spielansicht'} title={view === 0 ? 'Zur Tischansicht' : view === 1 && mySeat >= 0 ? 'Zu meinen Eichhörnchen' : 'Zur Spielansicht'}>
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-              <path d={wide ? 'M4 8V5h3M20 8V5h-3M4 16v3h3M20 16v3h-3M9 12h6' : 'M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6S2 12 2 12Z'} />
-            {!wide && <circle cx="12" cy="12" r="2.6" />}
+              <path d={view === 0 ? 'M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6S2 12 2 12Z' : view === 1 && mySeat >= 0 ? 'M12 21s-6-5.6-6-10a6 6 0 0 1 12 0c0 4.4-6 10-6 10Z' : 'M4 8V5h3M20 8V5h-3M4 16v3h3M20 16v3h-3M9 12h6'} />
+            {view === 0 && <circle cx="12" cy="12" r="2.6" />}
+            {view === 1 && mySeat >= 0 && <circle cx="12" cy="10.5" r="2.4" />}
             </svg>
           </button>
           <SoundToggle bar />
@@ -179,7 +184,7 @@ export function EcGame({ room, ec, error, myId, isHost, hostTab, onAction, onAga
       </div>
 
       {/* room code, rules and the players */}
-      <section className={`absolute [top:calc(var(--safe-t)_+_12px)] [left:calc(var(--safe-l)_+_12px)] z-[30] w-[214px] p-[12px_12px_10px] rounded-[24px] max-[520px]:w-[176px] max-[520px]:p-[9px] ${PANEL}`}>
+      <section className={`absolute [top:calc(var(--safe-t)_+_12px)] [left:calc(var(--safe-l)_+_12px)] z-[30] w-[262px] p-[14px_14px_12px] rounded-[26px] max-[520px]:w-[206px] max-[520px]:p-[10px] ${PANEL}`}>
         <header className="relative z-[3] flex justify-between gap-[6px] m-[0_0_8px] p-[0_0_10px] [border-bottom:2px_dashed_#c9985a66]">
           <button className={`${PILL} group relative !h-[30px] !p-[0_11px] !text-[13px] [letter-spacing:0.18em] aria-[disabled]:cursor-default max-[520px]:!h-[27px] max-[520px]:!p-[0_8px] max-[520px]:!text-[12px]`} aria-disabled={playing || undefined} onClick={() => !playing && void copyInvite()}>
             {!playing && <LinkIcon size={13} />}
@@ -202,7 +207,7 @@ export function EcGame({ room, ec, error, myId, isHost, hostTab, onAction, onAga
                   {p.name}
                   {p.id === myId && <small> · Du</small>}
                 </span>
-                <NumberFlow className="min-w-[18px] text-center tabular-nums [font:900_17px/1_Georgia,serif]" value={g.points[i]!} />
+                <NumberFlow className="min-w-[22px] text-center tabular-nums [font:800_20px/1_ui-rounded,system-ui,sans-serif]" value={g.points[i]!} />
               </li>
             );
           })}
@@ -211,9 +216,9 @@ export function EcGame({ room, ec, error, myId, isHost, hostTab, onAction, onAga
           <div className="flex items-center gap-[9px]">
             <span className="size-[30px] flex-none"><Squirrel seat={0} /></span>
             <span className="grow [font:800_12px/1.15_system-ui,sans-serif] uppercase [letter-spacing:0.1em] [color:#e9c796]">Eichhörnchen<br />im Baum</span>
-            <span className="inline-flex items-baseline gap-[3px] [color:#fff0cf]">
-              <NumberFlow className="[font:900_26px/1_Georgia,serif] tabular-nums" value={left} />
-              <small className="[font:800_13px/1_system-ui,sans-serif] [color:#e9c796]">/ {g.total}</small>
+            <span className="inline-flex flex-none items-baseline gap-[4px] whitespace-nowrap [color:#fff0cf]">
+              <NumberFlow className="[font:800_28px/1_ui-rounded,system-ui,sans-serif] tabular-nums" value={left} />
+              <small className="whitespace-nowrap [font:800_14px/1_ui-rounded,system-ui,sans-serif] [color:#e9c796]">/ {g.total}</small>
             </span>
           </div>
           <div className="mt-[8px] h-[9px] overflow-hidden rounded-full [background:#071e19] [box-shadow:inset_0_1px_3px_#000a,0_0_0_1.5px_#c9985a88]">
@@ -232,7 +237,7 @@ export function EcGame({ room, ec, error, myId, isHost, hostTab, onAction, onAga
               <div className="[font:700_12px/1.25_system-ui,sans-serif] [color:#e9c796]">{hint}</div>
             </div>
             <div className="flex-none self-center" aria-label={shown >= 0 ? COLOR_NAMES[shown] : 'noch nicht gewürfelt'}>
-              <WoodTile char={shown >= 0 ? COLOR_NAMES[shown]!.toUpperCase() : '?'} size="sm" tint={shown >= 0 ? EC_TINTS[shown] : undefined} />
+              <WoodTile char={shown >= 0 ? COLOR_NAMES[shown]!.toUpperCase() : '?'} size={shown >= 0 ? 'sm' : 'lg'} tint={shown >= 0 ? EC_TINTS[shown] : undefined} />
             </div>
             </div>
             <AnimatePresence initial={false}>

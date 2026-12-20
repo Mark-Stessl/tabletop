@@ -30,7 +30,7 @@ export function createOak(canvas,cb){
   tableLight.position.set(3,16,5)
   scene.add(tableLight)
   const root=group(scene)
-  let quiet=false,crown,frame,wide=false,wk=0,tween=0,disposed=false
+  let quiet=false,crown,frame,wide=false,wk=0,mk=0,mySeat=-1,tween=0,disposed=false
   const mix=(a,b)=>a+(b-a)*wk
   const scale=.62
   root.scale.setScalar(scale);root.position.y=.04
@@ -138,10 +138,17 @@ export function createOak(canvas,cb){
       const offset=isWide?.95:0,px=isWide?pan:0
       return{pos:new T.Vector3(px,focus+d*Math.sin(angle),offset+d*Math.cos(angle)),look:new T.Vector3(px,focus,offset),fov:2*Math.atan((isWide?span:half)/d)*180/Math.PI}
     }
-    const A=pose(false),B=pose(true)
-    camera.position.lerpVectors(A.pos,B.pos,wk)
-    camera.fov=A.fov+(B.fov-A.fov)*wk
-    camera.lookAt(new T.Vector3().lerpVectors(A.look,B.look,wk));camera.updateProjectionMatrix();render()
+    // a third pose: behind my own seat, looking over my squirrels at the tree
+    const mine=()=>{
+      const a=seatAngle(Math.max(0,mySeat)),s=Math.sin(a),c=Math.cos(a),R=ratio<1?17:14,H=ratio<1?9:7.4
+      return{pos:new T.Vector3(R*s,H,R*c),look:new T.Vector3(6*s,1.2,6*c),fov:ratio<1?72:54}
+    }
+    const A=pose(false),B=pose(true),C=mine()
+    const P=new T.Vector3().lerpVectors(A.pos,B.pos,wk).lerp(C.pos,mk)
+    const L=new T.Vector3().lerpVectors(A.look,B.look,wk).lerp(C.look,mk)
+    camera.position.copy(P)
+    camera.fov=(A.fov+(B.fov-A.fov)*wk)*(1-mk)+C.fov*mk
+    camera.lookAt(L);camera.updateProjectionMatrix();render()
   }
   function syncPets(){
     sim.actors.forEach(({body,last},i)=>{
@@ -337,12 +344,18 @@ export function createOak(canvas,cb){
     /** squirrels still in the tree */
     get remaining(){return sim?sim.actors.filter(a=>a.body).length:0},
     legalRods:i=>game&&choices(game,i),
-    setWide(v){
+    /** which seat is mine (-1: I only watch), for the 'mine' view */
+    setSeat(i){mySeat=i;if(mk>0)resize()},
+    /** 0 play, 1 whole table, 2 behind my own seat */
+    setView(n){
+      const v=n===1
       wide=v;pan=0;if(v)showRoom(true)
-      cancelAnimationFrame(tween);const from=wk,to=v?1:0,t0=performance.now(),ms=900
-      const step=now=>{const u=Math.min(1,(now-t0)/ms);wk=from+(to-from)*(u<.5?4*u*u*u:1-Math.pow(-2*u+2,3)/2);resize();if(!v&&camera.position.y<11)showRoom(false);if(u<1&&!disposed)tween=requestAnimationFrame(step)}
+      cancelAnimationFrame(tween);const f1=wk,t1=v?1:0,f2=mk,t2=n===2?1:0,t0=performance.now(),ms=900
+      const ease=u=>u<.5?4*u*u*u:1-Math.pow(-2*u+2,3)/2
+      const step=now=>{const u=Math.min(1,(now-t0)/ms),e=ease(u);wk=f1+(t1-f1)*e;mk=f2+(t2-f2)*e;resize();if(!v&&camera.position.y<11)showRoom(false);if(u<1&&!disposed)tween=requestAnimationFrame(step)}
       tween=requestAnimationFrame(step)
     },
+    setWide(v){this.setView(v?1:0)},
     get wide(){return wide},
     resize,
     dispose(){
