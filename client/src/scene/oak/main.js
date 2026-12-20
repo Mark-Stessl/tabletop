@@ -183,8 +183,10 @@ function syncPets(){
     o.scale.setScalar(size)
   })
 }
-function reset(){
+let waiting=false
+function reset(preview=false){
   if(busy)return
+  waiting=preview
   game=setup(+$('count').value);color=-1;won=false;legal=[];zoom=1;tilt=.155
   for(const o of rods){o.geometry.dispose();o.material.dispose();root.remove(o.parent.parent)}
   if(frame){
@@ -196,7 +198,14 @@ function reset(){
   for(const o of pets){root.add(o);o.visible=false}
   rods=game.rods.map(r=>rod(root,r))
   sim?.free()
-  sim=simulation(game,speed=>play('stick',speed))
+  sim=simulation(game,(speed,soft)=>play('stick',soft?speed*.55:speed))
+  if(preview){
+    hud('Eichhörnchen einwerfen')
+    $('who').textContent='Bereit?'
+    $('roll').textContent='Starten'
+    resize()
+    return
+  }
   busy=true
   $('start').disabled=true
   crown.position.y=5.65
@@ -216,6 +225,8 @@ function reset(){
       carry-=dt
     }
     syncPets()
+    const inTree=sim.actors.filter(a=>a.body).length
+    $('remaining').lastElementChild.textContent=inTree+' / '+game.pets.length
     if(!sim.filling){
       settled+=elapsed
       const t=Math.min(1,settled/.52)
@@ -240,7 +251,7 @@ function reset(){
 function hud(text){
   places()
   const remaining=sim.actors.filter(a=>a.body).length
-  $('remaining').innerHTML='<span class="max-sm:hidden">'+(sim.filling?'Aufbau':'Im Baum')+'</span><span>'+(sim.filling?'…':remaining)+' / '+game.pets.length+'</span>'
+  $('remaining').innerHTML='<span class="max-sm:hidden">'+(sim.filling?'Aufbau':'Im Baum')+'</span><span>'+remaining+' / '+game.pets.length+'</span>'
   const min=Math.min(...game.points)
   $('scores').innerHTML=game.points.map((n,i)=>{
     const active=won?n===min:i===game.turn
@@ -280,7 +291,7 @@ function next(n){
   }
 }
 $('roll').onclick=()=>{
-  if(won){reset();return}
+  if(waiting||won){reset();return}
   if(!game||busy||legal.length)return
   color=Math.floor(Math.random()*3)
   legal=choices(game,color)
@@ -410,7 +421,7 @@ $('roll').disabled=$('start').disabled=true
 $('hint').textContent='Eiche wächst …'
 ready.then(()=>{
   $('start').disabled=false
-  reset()
+  reset(true)
 }).catch(error=>{
   $('hint').textContent='Physik konnte nicht geladen werden'
   console.error(error)

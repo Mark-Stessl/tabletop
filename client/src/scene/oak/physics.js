@@ -79,7 +79,7 @@ export function simulation(game,onStick){
       moving.distance=x
       body.setNextKinematicTranslation({x:origin.x+x*Math.cos(r.angle),y:r.y,z:origin.z-x*Math.sin(r.angle)})
     }
-    // Only check fast downward motion. Resting contacts and wall slides stay silent.
+    // Only check fast downward motion. Ignore resting contacts and glancing slides.
     if(onStick)for(const actor of actors){
       const b=actor.body
       actor.speed=b&&!b.isSleeping()? -b.linvel().y:0
@@ -88,17 +88,20 @@ export function simulation(game,onStick){
     if(onStick)for(const actor of actors){
       const b=actor.body
       if(actor.speed<1.6||actor.speed+b.linvel().y<.65)continue
-      let hit=false
+      let hit=false,soft=false
       for(let i=0;i<b.numColliders()&&!hit;i++){
         const part=b.collider(i)
         world.contactPairsWith(part,other=>{
-          if(!other.parent()?.isKinematic())return
+          if(other===floor&&!filling)return
           world.contactPair(part,other,m=>{
-            if(m.numSolverContacts()>0)hit=true
+            if(m.numSolverContacts()>0){
+              hit=true
+              soft=!other.parent()?.isKinematic()
+            }
           })
         })
       }
-      if(hit)onStick(actor.speed)
+      if(hit)onStick(actor.speed,soft)
     }
     if(!filling&&steps===55)world.removeRigidBody(moving.body)
     const landed=new Set()
