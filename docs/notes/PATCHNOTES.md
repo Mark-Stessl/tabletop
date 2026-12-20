@@ -1,5 +1,10 @@
 # Patch notes
 
+- `v1.61.40` · 2026-12-20 · Seeschlacht: 🟢 **Neu** · in allen Kameraansichten rein- und rauszoomen (Mausrad oder zwei Finger)
+
+- `v1.61.39` · 2026-12-20 · Eichhörnchenalarm: 🔴 **Fix** · ein gelandetes Eichhörnchen fliegt sofort zu seinem Besitzer statt erst am Ende des Zugs; größeres Fragezeichen und größere Buchstaben im Raumcode
+
+
 - `v1.61.38` · 2026-12-20 · Eichhörnchenalarm: 🟢 **Neu** · dritte Kameraansicht fährt weich hinter deinen Platz zu deinen Eichhörnchen; größere Zähler-Karte mit neuer Schrift, größeres Fragezeichen und größerer Raumcode
 
 
