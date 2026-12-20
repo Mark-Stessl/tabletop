@@ -1,3 +1,4 @@
+import {damage} from './damage.js'
 import {bindMusic,endMusic,resetMusic,duckMusic} from './music.js'
 import {cue,enableSound,silence} from './audio.js'
 import {commandRoom} from './room.js'
@@ -88,6 +89,7 @@ for(const g of [aim,pick,marker])for(const s of [-1,1]){
 }
 const ray=new T.Raycaster(),pointer=new T.Vector2()
 const reduced=matchMedia('(prefers-reduced-motion: reduce)')
+const damageFx=damage(sea,fleet,reduced)
 let mode=0,yaw=-.235,pitch=.692,dirty=true
 const zoomCenter=new T.Vector2()
 renderer.shadowMap.autoUpdate=false
@@ -206,6 +208,7 @@ function reset(){
   silence()
   resetMusic()
   clearTimeout(reply)
+  damageFx.reset()
   for(const p of pins){p.removeFromParent();p.traverse(o=>o.geometry?.dispose())}
   effects.length=0;pins.length=0
   own=initial();foe=shuffle();mine=new Set();theirs=new Set()
@@ -226,17 +229,28 @@ function shot(n,cpu){
   shots.add(n)
   const peg=group(cpu?sea:enemy,n%10-4.5,4.5-Math.floor(n/10),0)
   pins.push(peg)
-  const z=cpu&&hit?1.14:.255,color=hit?0xff5426:0xfffcdd
+  const z=.255,color=hit?0xff5426:0xfffcdd
   disc(peg,color,0,0,z/2,.083,z)
   sphere(peg,color,0,0,z,.188)
   const sunk=hit&&down(boats,shots,idx)
+  if(cpu&&hit)damageFx.hit(idx,n,peg,sunk)
   message=(cpu?'CPU · ':'')+label(n)+' · '+(sunk?names[idx]+' versenkt':hit?'Treffer':'Wasser')
   if(!cpu)lastShot=message
-  if(!reduced.matches)effects.push({peg,start:performance.now()})
+  if(!reduced.matches&&!(cpu&&hit))effects.push({peg,start:performance.now()})
   if(sound)duckMusic()
   cue(sunk?'sink':hit?'hit':'miss')
-  if(left(boats,shots)===0){phase='end';endMusic();if(!cpu)cue('win',3.85);message=cpu?'Die CPU gewinnt':'Du hast gewonnen!';view(0)}
-  else if(cpu){phase='aim';cue('turn',sunk?.74:.38);if(mode===1)view(2)}
+  if(left(boats,shots)===0){phase='end';endMusic();if(!cpu)cue('win',3.85);message=cpu?'Die CPU gewinnt':'Du hast gewonnen!';view(cpu?1:0)}
+  else if(cpu){
+    const radar=mode===2
+    if(hit&&(radar||mode===3||camera.zoom!==1))view(1)
+    function resume(){
+      phase='aim';cue('turn')
+      if(mode===1)view(2)
+      hud()
+    }
+    if(hit)reply=setTimeout(resume,reduced.matches?750:sunk?1760:970)
+    else resume()
+  }
   else{
     phase='bot'
     reply=setTimeout(()=>shot(target(own,theirs),true),sunk?3400:hit?1550:1040)
@@ -382,10 +396,13 @@ window.addEventListener('keydown',e=>{
   }
   if(e.key==='Enter'&&document.activeElement===canvas)choose(cell)
 })
-let lastScan=-100
+let lastDamage=-100,lastScan=-100
 function frame(now){
   if(cabin.room.visible&&!reduced.matches&&now-lastScan>65){
     cabin.update(now);lastScan=now;dirty=true
+  }
+  if(sea.visible&&damageFx.active&&!reduced.matches&&now-lastDamage>=32){
+    damageFx.update(now);lastDamage=now;dirty=true
   }
   for(const fx of effects){
     const t=Math.min(1,(now-fx.start)/340)
