@@ -1,5 +1,10 @@
 # Patch notes
 
+- `v1.61.34` · 2026-12-20 · Eichhörnchenalarm: 🔴 **Fix** · gesperrte Eichhörnchen-Figur im Profil mittig, Entfernen-Knopf im Raum mittig
+
+- `v1.61.33` · 2026-12-20 · Eichhörnchenalarm: 🟡 **Überarbeitung** · Siegerbildschirm als kleine Karte (passt für 2 bis 6 Spieler), die Astwahl lässt den Ast leuchten statt einer Zahl
+
+
 - `v1.61.32` · 2026-12-20 · Seeschlacht: 🟢 **Neu** · Treffer auf deine Flotte hinterlassen Brandspuren, Rauch und Feuer, Explosionen beim Treffer, und ein versenktes Schiff bricht in zwei Teile
 
 

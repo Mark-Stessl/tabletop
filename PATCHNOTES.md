@@ -9,8 +9,10 @@
 <p><img src="docs/pages/patch-fresh.svg" width="100%" alt="Frisch serviert"></p>
 
 <details open>
-<summary><b>Sonntag, 20. Dezember</b> · 7 Änderungen</summary>
+<summary><b>Sonntag, 20. Dezember</b> · 9 Änderungen</summary>
 
+- 🔴 **Eichhörnchenalarm** · gesperrte Eichhörnchen-Figur im Profil mittig, Entfernen-Knopf im Raum mittig <sub>v1.61.34</sub>
+- 🟡 **Eichhörnchenalarm** · Siegerbildschirm als kleine Karte (passt für 2 bis 6 Spieler), die Astwahl lässt den Ast leuchten statt einer Zahl <sub>v1.61.33</sub>
 - 🟢 **Seeschlacht** · Treffer auf deine Flotte hinterlassen Brandspuren, Rauch und Feuer, Explosionen beim Treffer, und ein versenktes Schiff bricht in zwei Teile <sub>v1.61.32</sub>
 - 🟡 **Eichhörnchenalarm** · Siegerpodium mit Baumstümpfen vor einem Eichenwald, Raumcode und Entfernen-Knopf im Holz-Look wie der Start-Knopf, Farbschild größer und mittig, Ast 1 und 2 stehen als Zahl am Ast im Baum, Geräusche und Musik lauter <sub>v1.61.31</sub>
 - 🔴 **Eichhörnchenalarm** · Absturz im Profil durch die neuen Eichhörnchen-Figuren behoben <sub>v1.61.30</sub>
