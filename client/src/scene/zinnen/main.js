@@ -1,4 +1,4 @@
-import {ambience} from './ambience.js'
+import {soundscape} from './ambience.js'
 import {shield} from './arms.js'
 import {nodes,setup,moves,open,land,goal} from './rules.js'
 import {world} from './world.js'
@@ -15,7 +15,11 @@ $('game').innerHTML=`
 <div><h1 class="font-serif max-[400px]:text-sm text-lg sm:text-2xl tracking-[.12em] font-bold text-amber-100">ZINNENWACHT</h1><p class="hidden sm:block text-[10px] tracking-[.29em] text-[#dfb974] uppercase">Das Rennen zur Feste</p></div></div>
 <div class="hidden lg:flex items-center gap-5" id="houses"></div>
 <div class="flex gap-2"><button class="${button} max-sm:px-2" id="rules">Chronik</button><button class="${button} max-sm:px-2" id="new">Neues Spiel</button></div></header>
-<div id="tools" class="fixed right-2 bottom-24 flex flex-col gap-1 [&>button]:px-2 max-sm:[&>button]:min-h-8 max-sm:[&>button]:text-xs"><button class="${button}" aria-label="Näher" id="plus">+</button><button class="${button}" aria-label="Weiter" id="minus">−</button><button class="${button}" aria-label="Brettansicht" id="home" title="Brettansicht">Brett</button><button class="${button} !px-2" id="stube">Stube</button><button class="${button} !px-2" id="tone" aria-pressed="false">Ton aus</button></div>
+<div id="tools" class="fixed right-2 bottom-24 flex flex-col gap-1 [&>button]:px-2 max-sm:[&>button]:min-h-8 max-sm:[&>button]:text-xs"><button class="${button}" aria-label="Näher" id="plus">+</button><button class="${button}" aria-label="Weiter" id="minus">−</button><button class="${button}" aria-label="Brettansicht" id="home" title="Brettansicht">Brett</button><button class="${button} !px-2" id="stube">Stube</button><button class="${button} !px-2" id="tone" aria-haspopup="dialog">Klang</button></div>
+<dialog id="mixer" aria-label="Klang" class="m-auto rounded-2xl border-2 border-[#bd914d] bg-[#172329] p-6 text-[#f9ebce] shadow-2xl backdrop:bg-black/60 w-80 max-w-[94vw]">
+<form method="dialog"><div class="flex items-center justify-between"><h2 class="font-serif text-xl text-amber-100">Klang</h2><button class="${button}" aria-label="Schließen">×</button></div>
+${[['effects','Spieleffekte',72],['music','Musik',38],['room','Kamin & Wind',35]].map(([id,label,value])=>`<label class="block mt-4">${label}<input type="range" min="0" max="100" class="w-full accent-amber-400 block my-2" id="${id}" value="${value}"></label>`).join('')}
+<button class="${action} mt-4 w-full">Fertig</button></form></dialog>
 <footer class="fixed bottom-3 left-1/2 -translate-x-1/2 flex items-center gap-3 bg-[#101e22f7] border-2 border-[#cc9f59] shadow-xl rounded-2xl px-3 py-2 max-sm:w-[96vw] sm:gap-5">
 <div id="coat"></div><div aria-live="polite" class="grow sm:min-w-60"><div id="turn" class="font-serif font-bold text-lg text-[#ffdb92]"></div><div id="hint" class="text-xs sm:text-sm"></div></div>
 <button id="die" class="${action} flex items-center gap-2"><span class="text-3xl" id="face">⚄</span><span id="label">Würfeln</span></button></footer>
@@ -33,7 +37,8 @@ $('game').innerHTML=`
 <label for="variant">Spielart</label><select class="w-full my-3 p-3 rounded-lg bg-[#283b40]" id="variant"><option value="long">Königsweg · 5 Ritter, 11 Sperren</option><option value="fast">Eilritt · 4 Ritter, 6 Sperren</option></select>
 <button class="${action} w-full mt-3" id="start">Runde beginnen</button></section></dialog>`
 let g,roll,selected,relocate,busy,allowed,selectable
-const board=world($('board'),pick)
+const sound=soundscape()
+const board=world($('board'),pick,sound.cue)
 const current=()=>g.houses[g.turn]
 function refresh(msg){
   allowed=new Map();selectable=[]
@@ -55,6 +60,7 @@ function refresh(msg){
   board.sync(g,allowed,selectable,selected)
 }
 function start(){
+  sound.result(false)
   g=setup(+$('count').value,$('variant').value==='fast')
   roll=0;selected=null;busy=relocate=false;board.home();refresh()
 }
@@ -73,6 +79,7 @@ async function pick(id){
   }
   await board.walk(g,selected,allowed.get(id))
   const result=land(g,selected,id)
+  if(g.winner!==null)sound.result(true)
   selected=null;busy=false;relocate=result.relocate
   if(relocate||g.winner!==null)refresh()
   else next()
@@ -97,7 +104,7 @@ $('plus').onclick=()=>board.magnify(.4)
 $('minus').onclick=()=>board.magnify(-.4)
 $('home').onclick=board.home
 $('stube').onclick=board.stube
-$('tone').onclick=ambience($('tone'))
+$('tone').onclick=()=>$('mixer').showModal()
 start()
 
 board.stube()

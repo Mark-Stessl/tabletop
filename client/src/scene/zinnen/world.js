@@ -441,7 +441,7 @@ function fence(scene){
   cyl(g,0x992d21,0,.078,0,.443,.156)
   return batch(g)
 }
-export function world(canvas,onPick){
+export function world(canvas,onPick,cue){
   const renderer=new T.WebGLRenderer({canvas,antialias:true})
   renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap
   const scene=new T.Scene(),ortho=new T.OrthographicCamera(-1,1,1,-1,.1,120)
@@ -614,6 +614,18 @@ export function world(canvas,onPick){
   function target(k){
     return tiles[k].base.position.clone().add(new T.Vector3(0,.2,0))
   }
+  // Evaluate thresholds on rendered frames so a dropped frame never loses a cue.
+  function timeline(events){
+    let next=0
+    return t=>{
+      let delay=0
+      while(next<events.length&&events[next][0]<=t){
+        const [,name,house]=events[next++]
+        cue(name,house,delay)
+        delay+=.115
+      }
+    }
+  }
   async function strike(g,p,k,barrier,victim){
     const attacker=toy(p),other=barrier||toy(victim)
     const end=target(k),begin=attacker.position.clone()
@@ -626,7 +638,10 @@ export function world(canvas,onPick){
       home.copy(target(grove))
       home.y+=g.men.filter(m=>m!==p&&m.at===grove).length*1.17
     }
+    const sounds=timeline(barrier?[[.04,'charge'],[.4,'break']]:
+      [[.17,'swing'],[.4,'clash'],[.51,'growl',victim.h]])
     await animate(barrier?790:1000,t=>{
+      sounds(t)
       const approach=ease(clamp(t/.4)),after=clamp((t-.4)/.6)
       const advance=barrier?approach**2:approach
       attacker.position.lerpVectors(begin,contact,advance)
@@ -666,7 +681,9 @@ export function world(canvas,onPick){
     async place(k){
       const o=blocks.find(b=>!b.visible),end=target(k)
       o.visible=true;o.scale.setScalar(1);o.rotation.set(0,0,0)
+      const sounds=timeline([[.1,'fall'],[.69,'land'],[1,'tap']])
       await animate(610,t=>{
+        sounds(t)
         const fall=clamp(t/.69),bounce=clamp((t-.69)/.31)
         o.position.copy(end)
         o.position.y+=1.85*(1-fall*fall)+.145*s(pi*bounce)
