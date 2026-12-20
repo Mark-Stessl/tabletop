@@ -62,17 +62,24 @@ export function EcWin({ g, myId, isHost, onAgain, onLeave }: { g: View; myId: st
   // the winner in the middle, then 2 to the left, 3 to the right, and so on
   const order = ranked.map((r, rank) => ({ r, rank })).reduce<{ r: (typeof ranked)[number]; rank: number }[]>((row, x, i) => (i === 0 ? [x] : i % 2 === 1 ? [x, ...row] : [...row, x]), []);
   return (
-    <motion.div className="absolute inset-0 z-[60] overflow-hidden [background:#06130d]" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ delay: 0.8, duration: 0.5 }}>
+    <motion.div className="absolute inset-0 z-[60] grid place-items-center p-[16px] [background:rgba(1,10,8,0.62)]" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ delay: 0.8, duration: 0.5 }}>
+     <motion.div
+      className="relative overflow-hidden rounded-[26px] [background:#06130d] [border:3px_solid_#c9985a] [box-shadow:0_0_0_3px_#3a2210,0_24px_50px_-10px_rgba(0,0,0,0.85)]"
+      style={{ width: `min(${n <= 2 ? 400 : n <= 3 ? 460 : n <= 4 ? 520 : 600}px, 100%)`, height: 'min(500px, calc(100dvh - 32px))' }}
+      initial={{ y: 30, scale: 0.9, opacity: 0 }}
+      animate={{ y: 0, scale: 1, opacity: 1 }}
+      transition={{ delay: 0.8, type: 'spring', duration: 0.6, bounce: 0.3 }}
+     >
       <Forest />
-      <div aria-hidden className="ec-rays pointer-events-none absolute left-1/2 top-[34%] size-[1100px] -ml-[550px] -mt-[550px]" />
+      <div aria-hidden className="ec-rays pointer-events-none absolute left-1/2 top-[30%] size-[760px] -ml-[380px] -mt-[380px]" />
       <div aria-hidden className="pointer-events-none absolute inset-0">
         {Array.from({ length: 28 }, (_, i) => (
           <i key={i} className="ec-conf absolute -top-[24px] w-[12px] h-[16px] rounded-[50%_0]" style={{ left: `${(i * 37) % 100}%`, background: CONFETTI[i % 6], animationDuration: `${4 + (i % 5)}s`, animationDelay: `${-(i % 7) * 1.1}s` }} />
         ))}
       </div>
 
-      <div className="relative mx-auto flex h-full w-[min(560px,100%)] flex-col items-center px-[14px] pb-[calc(var(--safe-b)_+_14px)] pt-[calc(var(--safe-t)_+_18px)]">
-        <motion.h1 className="m-0 text-center [font:900_clamp(30px,6vw,44px)/1_Georgia,serif] [letter-spacing:0.03em] [color:#fff0cf] [text-shadow:0_4px_0_#3a2210,0_0_30px_rgba(255,226,154,0.55)]" initial={{ y: 26, opacity: 0, scale: 0.8 }} animate={{ y: 0, opacity: 1, scale: 1 }} transition={{ delay: 1, type: 'spring', bounce: 0.5, duration: 0.8 }}>
+      <div className="relative flex h-full w-full flex-col items-center px-[12px] pb-[14px] pt-[16px]">
+        <motion.h1 className="m-0 text-center [font:900_clamp(26px,5.5vw,36px)/1_Georgia,serif] [letter-spacing:0.03em] [color:#fff0cf] [text-shadow:0_4px_0_#3a2210,0_0_30px_rgba(255,226,154,0.55)]" initial={{ y: 26, opacity: 0, scale: 0.8 }} animate={{ y: 0, opacity: 1, scale: 1 }} transition={{ delay: 1, type: 'spring', bounce: 0.5, duration: 0.8 }}>
           {title}
         </motion.h1>
         <motion.p className="m-[6px_0_0] text-center [font:800_13px/1.3_system-ui,sans-serif] [letter-spacing:0.22em] uppercase [color:#e9c796]" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 1.25 }}>
@@ -83,10 +90,10 @@ export function EcWin({ g, myId, isHost, onAgain, onLeave }: { g: View; myId: st
         <div className="relative my-[10px] flex min-h-0 w-full flex-1 items-end justify-center gap-[6px] pb-[6px]">
           {order.map(({ r, rank }, k) => {
             const win = g.winners.includes(r.p.id);
-            const h = Math.max(58, 150 - rank * 24);
-            const head = n > 4 ? 'size-[46px]' : win ? 'size-[76px]' : 'size-[58px]';
+            const h = Math.max(46, (n <= 3 ? 120 : 108) - rank * (n <= 3 ? 30 : 17));
+            const head = n > 4 ? (win ? 'size-[54px]' : 'size-[44px]') : win ? 'size-[68px]' : 'size-[54px]';
             return (
-              <motion.div key={r.p.id} className="flex min-w-0 max-w-[116px] flex-1 flex-col items-center" initial={{ opacity: 0, y: 60, scale: 0.8 }} animate={{ opacity: 1, y: 0, scale: 1 }} transition={{ delay: 0.5 + (n - 1 - rank) * 0.18 + k * 0.01, type: 'spring', bounce: 0.4, duration: 0.7 }}>
+              <motion.div key={r.p.id} className="flex min-w-0 max-w-[120px] flex-1 flex-col items-center" initial={{ opacity: 0, y: 60, scale: 0.8 }} animate={{ opacity: 1, y: 0, scale: 1 }} transition={{ delay: 0.5 + (n - 1 - rank) * 0.18 + k * 0.01, type: 'spring', bounce: 0.4, duration: 0.7 }}>
                 <span className={`relative z-[1] grid flex-none place-items-center rounded-full ${head} ${win ? 'ec-gold' : ''} [background:radial-gradient(circle_at_35%_25%,rgba(255,255,255,0.4),transparent_55%),var(--f)] [box-shadow:inset_0_-4px_0_rgba(0,0,0,0.2),0_0_0_3px_#fff0cf]`} style={{ ['--f' as string]: FUR[seatOf(r.p.color)] }}>
                   <Squirrel seat={seatOf(r.p.color)} className="size-[78%]" />
                 </span>
@@ -113,6 +120,7 @@ export function EcWin({ g, myId, isHost, onAgain, onLeave }: { g: View; myId: st
           {isHost ? <WoodButton onClick={onAgain}>Nochmal</WoodButton> : <span className="self-center text-[13px] [color:#e9c796]">Warten auf den Host …</span>}
         </motion.div>
       </div>
+     </motion.div>
     </motion.div>
   );
 }

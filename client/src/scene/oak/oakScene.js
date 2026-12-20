@@ -158,26 +158,17 @@ export function createOak(canvas,cb){
     const remaining=sim.actors.filter(a=>a.body).length
     cb.onCount?.(remaining,game.pets.length,sim.filling)
   }
-  /** a round number tag that floats over a branch you may pull, so "Ast 1" in the bar can be told apart */
-  function tag(n){
-    const c=document.createElement('canvas');c.width=c.height=128
-    const p=c.getContext('2d')
-    p.beginPath();p.arc(64,64,56,0,7);p.fillStyle='#fff0cf';p.fill();p.lineWidth=10;p.strokeStyle='#4a2a12';p.stroke()
-    p.fillStyle='#432617';p.font='900 80px Georgia,serif';p.textAlign='center';p.textBaseline='alphabetic'
-    const m=p.measureText(String(n));p.fillText(String(n),64,64+(m.actualBoundingBoxAscent-m.actualBoundingBoxDescent)/2)
-    const map=new T.CanvasTexture(c);map.colorSpace=T.SRGBColorSpace
-    const s=new T.Sprite(new T.SpriteMaterial({map,depthTest:false,transparent:true}))
-    s.scale.setScalar(.95);s.renderOrder=20;s.userData.tag=true
-    return s
-  }
   let focused=-1
+  const white=new T.Color(0xffffff),glow=new T.Color()
+  // the branches you may pull glow in the rolled colour; the one under the mouse in the bar blazes white-hot, the other dims
   function paintRods(){
     rods.forEach((o,i)=>{
-      for(const k of [...o.children])if(k.userData.tag){o.remove(k);k.material.map.dispose();k.material.dispose()}
-      const valid=legal.includes(i)
-      o.material.emissive.setHex(valid?paint[game.rods[i].color]:0);o.material.emissiveIntensity=i===focused?1.7:.65
-      o.material.color.setScalar(legal.length&&!valid?.42:1)
-      if(valid){const s=tag(legal.indexOf(i)+1);s.position.set(0,.75,0);o.add(s)}
+      const valid=legal.includes(i),on=i===focused
+      glow.setHex(valid?paint[game.rods[i].color]:0)
+      if(on)glow.lerp(white,.5)
+      o.material.emissive.copy(glow)
+      o.material.emissiveIntensity=on?2.6:valid&&focused>=0?.22:.65
+      o.material.color.setScalar(legal.length&&!valid?.42:valid&&focused>=0&&!on?.7:1)
     })
     render()
   }
