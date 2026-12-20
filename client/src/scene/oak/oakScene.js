@@ -261,11 +261,19 @@ export function createOak(canvas,cb){
       }
       ecPlay('pull')
       let previous=performance.now(),carry=0,done=false
+      // a squirrel that lands is mine at once: it flies to my seat while the others are still falling
+      const flights=[],up=new T.Quaternion();let launched=0
       function animate(now){
         if(disposed||mine!==gen){resolve(0);return}
         carry+=Math.min(.15,(now-previous)/1000)
         previous=now
         while(carry>=dt&&!done){const before=sim.scored;done=sim.step();if(sim.scored>before)ecPlay('drop');carry-=dt}
+        if(sim.scored>launched){launched=sim.scored;places();for(const f of collect())if(f.fresh)flights.push({...f,t0:now})}
+        for(const f of flights){
+          const t=T.MathUtils.clamp((now-f.t0)/720,0,1),u=t*t*(3-2*t)
+          f.o.position.lerpVectors(f.from,f.target,u);f.o.position.y+=4*t*(1-t)*1.3
+          f.o.quaternion.slerpQuaternions(f.start,up,u);f.o.scale.setScalar(size*scale)
+        }
         stick.position.x=motion.distance
         stick.scale.setScalar(Math.min(1,Math.max(0,(5.48-Math.abs(motion.distance))/.4)))
         stick.visible=stick.scale.x>.001
@@ -276,6 +284,7 @@ export function createOak(canvas,cb){
         const caught=sim.actors.filter((p,k)=>p.body&&heights[k]-p.body.translation().y>.55).length
         cb.onCaught?.(caught,sim.scored)
         if(!sim.scored){finish();return}
+        flights.length=0
         const batch=collect(),start=now
         places()
         const upright=new T.Quaternion()

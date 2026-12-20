@@ -9,8 +9,10 @@
 <p><img src="docs/pages/patch-fresh.svg" width="100%" alt="Frisch serviert"></p>
 
 <details open>
-<summary><b>Sonntag, 20. Dezember</b> · 13 Änderungen</summary>
+<summary><b>Sonntag, 20. Dezember</b> · 15 Änderungen</summary>
 
+- 🟢 **Seeschlacht** · in allen Kameraansichten rein- und rauszoomen (Mausrad oder zwei Finger) <sub>v1.61.40</sub>
+- 🔴 **Eichhörnchenalarm** · ein gelandetes Eichhörnchen fliegt sofort zu seinem Besitzer statt erst am Ende des Zugs; größeres Fragezeichen und größere Buchstaben im Raumcode <sub>v1.61.39</sub>
 - 🟢 **Eichhörnchenalarm** · dritte Kameraansicht fährt weich hinter deinen Platz zu deinen Eichhörnchen; größere Zähler-Karte mit neuer Schrift, größeres Fragezeichen und größerer Raumcode <sub>v1.61.38</sub>
 - 🟡 **Eichhörnchenalarm** · Platzierungszahl auf den Podium-Stümpfen ist in die Rinde graviert <sub>v1.61.37</sub>
 - 🟢 **Alle** · Musik und Effekte werden für jedes Spiel einzeln gespeichert <sub>v1.61.36</sub>

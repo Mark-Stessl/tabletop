@@ -69,6 +69,8 @@ export function createSea(container,hooks={}){
   const reduced=matchMedia('(prefers-reduced-motion: reduce)')
 
   // ---------- state ----------
+  let zoom=1 // wheel / pinch: 0.6 (far) .. 1.8 (close), every view starts at 1 again
+  const fingers=new Map();let pinch=0
   let phase='wait'          // setup | aim | wait | over
   let own=[],selection=-1,cell=-1,canFire=false,home='own',orbit={yaw:0,pitch:0}
   const pegsMine=[],pegsFoe=[],foeShips=[],effects=[],fading=[]
@@ -105,7 +107,7 @@ export function createSea(container,hooks={}){
     const ratio=Math.max(.3,innerWidthOf()/innerHeightOf())
     const [fx,fy,fz,yaw,pitch,dist,w,h]=cur
     const y=yaw+orbit.yaw,p=Math.max(.04,Math.min(1.35,pitch+orbit.pitch))
-    const halfH=Math.max(h/2,w/2/ratio)
+    const halfH=Math.max(h/2,w/2/ratio)/zoom
     camera.fov=Math.min(70,2*Math.atan(halfH/dist)*180/Math.PI)
     camera.aspect=ratio
     const sx=shake?(Math.random()-.5)*shake:0,sy=shake?(Math.random()-.5)*shake:0
@@ -256,7 +258,12 @@ export function createSea(container,hooks={}){
       note('');changed()
     }
   }
+  const setZoom=z=>{zoom=T.MathUtils.clamp(z,.6,1.8);render()}
+  canvas.onwheel=e=>{e.preventDefault();setZoom(zoom*Math.exp(-e.deltaY*.0012))}
+  const gap=()=>{const [a,b]=[...fingers.values()];return Math.hypot(a.x-b.x,a.y-b.y)||1}
   canvas.onpointerdown=e=>{
+    fingers.set(e.pointerId,{x:e.clientX,y:e.clientY})
+    if(fingers.size===2){pinch=gap();drag=null;return}
     if(e.button!==0||!e.isPrimary)return
     const n=at(e)
     drag={x:e.clientX,y:e.clientY,yaw:orbit.yaw,pitch:orbit.pitch,n,i:n>=0&&phase==='setup'?shipAtOf(own,n):-1}
@@ -265,6 +272,8 @@ export function createSea(container,hooks={}){
     canvas.setPointerCapture(e.pointerId)
   }
   canvas.onpointermove=e=>{
+    if(fingers.has(e.pointerId))fingers.set(e.pointerId,{x:e.clientX,y:e.clientY})
+    if(fingers.size===2){const g=gap();setZoom(zoom*g/pinch);pinch=g;return}
     if(!e.isPrimary)return
     if(!drag){cursor(at(e));return}
     const dx=e.clientX-drag.x,dy=e.clientY-drag.y
@@ -286,8 +295,8 @@ export function createSea(container,hooks={}){
       render()
     }
   }
-  canvas.onpointerup=e=>{if(!e.isPrimary)return;if(drag&&!drag.moving)choose(drag.n);drag=null}
-  canvas.onpointercancel=()=>{drag=null}
+  canvas.onpointerup=e=>{fingers.delete(e.pointerId);if(!e.isPrimary)return;if(drag&&!drag.moving)choose(drag.n);drag=null}
+  canvas.onpointercancel=e=>{fingers.delete(e.pointerId);drag=null}
   canvas.onpointerleave=()=>{if(!drag)cursor(-1)}
 
   // ---------- frame loop ----------
@@ -372,7 +381,7 @@ export function createSea(container,hooks={}){
     shot(q){queue.push(q);next()},
     revealEnemy(ships){for(const s of ships)if(!foeShips.some(f=>f.ship===s.ship))showEnemyShip(s);render()},
     /** 'own' | 'radar' | 'overview' | 'room' */
-    look(v){home=v;orbit.yaw=orbit.pitch=0;if(!flyCell)applyGoal()},
+    look(v){home=v;orbit.yaw=orbit.pitch=0;zoom=1;if(!flyCell)applyGoal()},
     get view(){return home},
     busy(){return running||queue.length>0},
     reset(){queue.length=0;running=false;flyCell=null;clearPegs();own=[];selection=-1;arrange()},
