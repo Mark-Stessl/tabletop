@@ -224,7 +224,13 @@ export function chamber(scene,{group,mesh,box,cyl,lump,batch,desk}){
         step*(r-l)-.035,1.295,depth+.043*Math.sin(7*j+row),.087)
     }
   }
-  soft(hearth,0x85695a,0,13.54,.81,8.06,.25,1.74)
+  // Stone shoulders meet the cut timber ends at x = ±4.23.
+  for(const k of [-1,1]){
+    box(hearth,0x43332a,k*4.0175,13.1,.69,.425,1.4,1.28)
+    for(const y of [12.73,13.45])
+      soft(hearth,0x85695a,k*4.0175,y,.78,.425,.70,1.46,.035)
+  }
+  soft(hearth,0x85695a,0,13.54,.81,7.61,.25,1.74)
   for(const y of [2.91,8.24])soft(hearth,0x85695a,0,y,1,y<4?12.75:8.28,.27,y<4?2.54:1.95)
   wash(hearth,0,2.77,2.09,17,2,0x241108,.65)
   for(const k of [-1,1]){
@@ -247,13 +253,15 @@ export function chamber(scene,{group,mesh,box,cyl,lump,batch,desk}){
   for(let j=0;j<4;j++){
     const points=[new T.Vector3(0,.68,0),new T.Vector3(-.21*j,1.21,.39)]
     for(let i=0;i<10-j*2;i++){
-      const x=-1.05+j*.46+.16*Math.sin(i*1.37+j),y=.88-i*.48,z=1.04+.08*Math.cos(i)
+      // Stagger adjacent vines and keep their leaf faces on separate planes.
+      const x=-1.05+j*.46+.11*Math.sin(i*1.37+j)
+      const y=.94-i*.48-.13*(j%2),z=1.06+j*.155+.025*Math.cos(i)
       points.push(new T.Vector3(x,y,z))
       const leaf=group(pot,x,y,z)
-      leaf.rotation.set(-.26,.32*Math.sin(i),((i+j)%2?1:-1)*(.73+.24*Math.cos(i)))
+      leaf.rotation.set(-.105,.08*Math.sin(i+j),((i+j)%2?1:-1)*(.73+.24*Math.cos(i)))
       leaf.scale.setScalar(.9-i*.034)
       mesh(leaf,leafGeo,[0x316439,0x74912c,0x497027][(i+j)%3],0,0,0)
-      beam(leaf,0x9ca74c,0,0,.036,0,-.67,.036,.023)
+      beam(leaf,0x9ca74c,0,0,.041,0,-.67,.041,.019)
     }
     mesh(pot,new T.TubeGeometry(new T.CatmullRomCurve3(points),36,.034,5,false),0x496127,0,0,0)
   }
