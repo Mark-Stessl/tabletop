@@ -1,5 +1,8 @@
 # Patch notes
 
+- `v1.61.32` · 2026-12-20 · Seeschlacht: 🟢 **Neu** · Treffer auf deine Flotte hinterlassen Brandspuren, Rauch und Feuer, Explosionen beim Treffer, und ein versenktes Schiff bricht in zwei Teile
+
+
 - `v1.61.31` · 2026-12-20 · Eichhörnchenalarm: 🟡 **Überarbeitung** · Siegerpodium mit Baumstümpfen vor einem Eichenwald, Raumcode und Entfernen-Knopf im Holz-Look wie der Start-Knopf, Farbschild größer und mittig, Ast 1 und 2 stehen als Zahl am Ast im Baum, Geräusche und Musik lauter
 
 - `v1.61.30` · 2026-12-20 · Eichhörnchenalarm: 🔴 **Fix** · Absturz im Profil durch die neuen Eichhörnchen-Figuren behoben

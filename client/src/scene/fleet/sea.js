@@ -7,6 +7,7 @@ import {commandRoom} from './room.js'
 import {board,ocean} from './board.js'
 import {group,slab,sphere,disc} from './model.js'
 import {ship} from './ships.js'
+import {damage} from './damage.js'
 
 const lengths=[5,4,3,3,2]
 const cellsOf=([x,y,v],i)=>Array.from({length:lengths[i]},(_,j)=>10*(y+v*j)+x+(1-v)*j)
@@ -51,6 +52,8 @@ export function createSea(container,hooks={}){
   scene.fog=new T.FogExp2(0x051520,.0086)
   const {sea,enemy,fleet,hinge,tray}=board(scene)
   const taken=[]
+  const reducedMotion=matchMedia('(prefers-reduced-motion: reduce)')
+  const damageFx=damage(sea,fleet,reducedMotion)
   table.scale.set(23.91/185,15.96/185,1)
   table.children[0].material.map.repeat.setScalar(.44)
   table.children[0].material.map.offset.setScalar(.28)
@@ -128,7 +131,7 @@ export function createSea(container,hooks={}){
       const l=(lengths[i]-1)/2
       fleet[i].position.set(x-4.5+(1-v)*l,4.5-y-v*l,.019)
       fleet[i].rotation.z=v?0:-Math.PI/2
-      fleet[i].visible=true
+      fleet[i].visible=!damageFx.wrecked(i)
     })
     for(let i=own.length;i<5;i++)fleet[i].visible=false
     pick.visible=phase==='setup'&&selection>=0&&!!own[selection]
@@ -173,6 +176,7 @@ export function createSea(container,hooks={}){
     render()
   }
   function clearPegs(){
+    damageFx.reset()
     for(const p of [...pegsMine,...pegsFoe]){p.removeFromParent();p.traverse(o=>o.geometry?.dispose())}
     for(const t of taken){t.peg.visible=true;t.peg.scale.setScalar(t.scale)}
     taken.length=fading.length=0
@@ -191,10 +195,12 @@ export function createSea(container,hooks={}){
     const foe=q.side==='foe'
     hooks.onShotStart?.(q)
     later(()=>{
-      addPeg(q.side,q.cell,q.result,true)
+      const peg=addPeg(q.side,q.cell,q.result,true)
       ;(foe?shotsFoe:shotsMine).add(q.cell)
       later(()=>{
         hooks.onImpact?.(q.side,q.result,q.cell)
+        // a hit on the own fleet: scorch marks, smoke and fire, and a sunk ship breaks in two
+        if(foe&&q.result!=='miss'){const i=shipAtOf(own,q.cell);if(i>=0)damageFx.hit(i,q.cell,peg,q.result==='sunk')}
         if(q.result!=='miss'&&!reduced.matches)shake=q.result==='sunk'?.7:.35
         if(q.sunk&&!foe)showEnemyShip(q.sunk)
         render()
@@ -285,7 +291,7 @@ export function createSea(container,hooks={}){
   canvas.onpointerleave=()=>{if(!drag)cursor(-1)}
 
   // ---------- frame loop ----------
-  let lastScan=-100
+  let lastScan=-100,lastDamage=-100
   function frame(now){
     if(disposed)return
     const dt=Math.min(.05,(now-last)/1000);last=now
@@ -313,6 +319,10 @@ export function createSea(container,hooks={}){
       const t=Math.min(1,(now-fx.start)/340)
       fx.peg.position.z=(fx.peg.userData.lift||0)+1.1*(1-t)**3+.11*Math.abs(Math.sin(t*7))*(1-t)
       dirty=true
+    }
+    if(damageFx.active&&!reduced.matches&&now-lastDamage>=(damageFx.bursting?15:33)){
+      if(damageFx.update(now))renderer.shadowMap.needsUpdate=true
+      lastDamage=now;dirty=true
     }
     for(const f of fading){
       const k=Math.min(1,(now-f.start)/300)
@@ -350,7 +360,11 @@ export function createSea(container,hooks={}){
     sync({mine,theirs,enemyShips}){
       clearPegs()
       for(const s of mine){addPeg('me',s.cell,s.result,false);shotsMine.add(s.cell)}
-      for(const s of theirs){addPeg('foe',s.cell,s.result,false);shotsFoe.add(s.cell)}
+      for(const s of theirs){
+        const peg=addPeg('foe',s.cell,s.result,false);shotsFoe.add(s.cell)
+        const i=s.result==='miss'?-1:shipAtOf(own,s.cell)
+        if(i>=0)damageFx.hit(i,s.cell,peg,s.result==='sunk',true)
+      }
       for(const s of enemyShips)showEnemyShip(s)
       render()
     },
@@ -363,7 +377,7 @@ export function createSea(container,hooks={}){
     busy(){return running||queue.length>0},
     reset(){queue.length=0;running=false;flyCell=null;clearPegs();own=[];selection=-1;arrange()},
     dispose(){
-      disposed=true;cancelAnimationFrame(raf);ro.disconnect()
+      disposed=true;cancelAnimationFrame(raf);ro.disconnect();damageFx.reset()
       for(const t of timers)clearTimeout(t)
       renderer.dispose();canvas.remove()
     },
