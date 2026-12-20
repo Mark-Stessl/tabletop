@@ -158,11 +158,26 @@ export function createOak(canvas,cb){
     const remaining=sim.actors.filter(a=>a.body).length
     cb.onCount?.(remaining,game.pets.length,sim.filling)
   }
+  /** a round number tag that floats over a branch you may pull, so "Ast 1" in the bar can be told apart */
+  function tag(n){
+    const c=document.createElement('canvas');c.width=c.height=128
+    const p=c.getContext('2d')
+    p.beginPath();p.arc(64,64,56,0,7);p.fillStyle='#fff0cf';p.fill();p.lineWidth=10;p.strokeStyle='#4a2a12';p.stroke()
+    p.fillStyle='#432617';p.font='900 80px Georgia,serif';p.textAlign='center';p.textBaseline='alphabetic'
+    const m=p.measureText(String(n));p.fillText(String(n),64,64+(m.actualBoundingBoxAscent-m.actualBoundingBoxDescent)/2)
+    const map=new T.CanvasTexture(c);map.colorSpace=T.SRGBColorSpace
+    const s=new T.Sprite(new T.SpriteMaterial({map,depthTest:false,transparent:true}))
+    s.scale.setScalar(.95);s.renderOrder=20;s.userData.tag=true
+    return s
+  }
+  let focused=-1
   function paintRods(){
     rods.forEach((o,i)=>{
+      for(const k of [...o.children])if(k.userData.tag){o.remove(k);k.material.map.dispose();k.material.dispose()}
       const valid=legal.includes(i)
-      o.material.emissive.setHex(valid?paint[game.rods[i].color]:0);o.material.emissiveIntensity=.65
+      o.material.emissive.setHex(valid?paint[game.rods[i].color]:0);o.material.emissiveIntensity=i===focused?1.7:.65
       o.material.color.setScalar(legal.length&&!valid?.42:1)
+      if(valid){const s=tag(legal.indexOf(i)+1);s.position.set(0,.75,0);o.add(s)}
     })
     render()
   }
@@ -323,7 +338,9 @@ export function createOak(canvas,cb){
   return {
     build,pull,
     /** which branches may be pulled now (indices); highlights them */
-    highlight(list){legal=list;paintRods()},
+    highlight(list){legal=list;focused=-1;paintRods()},
+    /** the branch under the mouse in the bar glows brighter (-1: none) */
+    focus(i){focused=i;paintRods()},
     /** whose turn it is and the points, for the table's name plates */
     scores(turn,points,done){if(!game)return;game.turn=turn;finished=!!done;places();render()},
     /** squirrels still in the tree */

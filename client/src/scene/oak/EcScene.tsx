@@ -16,6 +16,7 @@ interface Props {
   /** the branches this player may pull now (empty: none) */
   canPick: boolean;
   wide: boolean;
+  focusRod?: number;
   onPick: (rod: number, sign: 1 | -1) => void;
   /** host's table only */
   onFilled: (seq: number) => void;
@@ -136,6 +137,7 @@ export default function EcScene(props: Props) {
   }
 
   useEffect(() => startEcMusic(), []);
+  useEffect(() => oak.current?.focus(props.focusRod ?? -1), [props.focusRod]);
   useEffect(sync, [props.game, props.canPick, props.names.join('|')]);
   useEffect(() => {
     oak.current?.setWide(props.wide);

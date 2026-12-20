@@ -56,6 +56,7 @@ export function EcGame({ room, ec, error, myId, isHost, hostTab, onAction, onAga
   const [sceneHint, setSceneHint] = useState('');
   const [wide, setWide] = useState(false);
   const [rules, setRules] = useState(false);
+  const [hoverRod, setHoverRod] = useState(-1);
   const busy = sentSeq === g.seq || showing;
   const names = g.players.map((p) => p.name);
   const nameOf = (id: string) => g.players.find((p) => p.id === id)?.name ?? '?';
@@ -143,6 +144,7 @@ export function EcGame({ room, ec, error, myId, isHost, hostTab, onAction, onAga
               isHost={isHost}
               canPick={canPick}
               wide={wide}
+              focusRod={canPick ? hoverRod : -1}
               onPick={pick}
               onFilled={(seq) => onAction({ type: 'ready', seq })}
               onScored={(seq, scored) => onAction({ type: 'done', seq, scored })}
@@ -220,7 +222,7 @@ export function EcGame({ room, ec, error, myId, isHost, hostTab, onAction, onAga
               <div className="truncate [font:900_17px/1.15_Georgia,serif]">{myTurn ? 'Du bist dran' : `${cur?.name ?? '?'} am Zug`}</div>
               <div className="[font:700_12px/1.25_system-ui,sans-serif] [color:#e9c796]">{hint}</div>
             </div>
-            <div className="flex-none pt-[6px]" aria-label={shown >= 0 ? COLOR_NAMES[shown] : 'noch nicht gewürfelt'}>
+            <div className="flex-none self-center" aria-label={shown >= 0 ? COLOR_NAMES[shown] : 'noch nicht gewürfelt'}>
               <WoodTile char={shown >= 0 ? COLOR_NAMES[shown]!.toUpperCase() : '?'} size="sm" tint={shown >= 0 ? EC_TINTS[shown] : undefined} />
             </div>
             </div>
@@ -230,7 +232,7 @@ export function EcGame({ room, ec, error, myId, isHost, hostTab, onAction, onAga
                   <div className="flex items-center gap-[14px] p-[10px_18px_12px] [background:rgba(7,20,15,0.6)] [border-top:2px_dashed_rgba(201,152,90,0.35)]">
                     <span className={`${LABEL} !text-[11px] whitespace-nowrap max-[420px]:hidden`}>Welchen Ast?</span>
                     {legal.map((rod, k) => (
-                      <RodButton key={rod} tint={EC_TINTS[g.color]!} onClick={() => { play('click'); pick(rod, 1); }}>
+                      <RodButton key={rod} tint={EC_TINTS[g.color]!} onHover={(on) => setHoverRod(on ? rod : -1)} onClick={() => { play('click'); pick(rod, 1); }}>
                         Ast {k + 1}
                       </RodButton>
                     ))}
