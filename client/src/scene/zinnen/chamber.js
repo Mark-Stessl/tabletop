@@ -188,33 +188,65 @@ export function chamber(scene,{group,mesh,box,cyl,lump,batch,desk}){
     for(let i=0;i<n;i++)for(const k of [-1,1])
       soft(p,stones[(i+2)%5],k*(r+.55),bottom+dy*(i+.5),z+.34,1.13,dy-.02,1.16)
     for(let i=0;i<15;i++){
-      const a=(i+.5)*pi/15
-      soft(p,i===7?0xc2a077:stones[(i+2)%5],(r+.55)*Math.cos(a),y+(r+.55)*Math.sin(a),z+.34,i===7?1.46:1.16,(r+.55)*pi/15,1.21).rotation.z=a
+      // Radial joints keep the arch stones flush at both radii.
+      const a=i*pi/15+.004,b=(i+1)*pi/15-.004
+      const outer=r+(i===7?1.39:1.09)
+      const block=new T.Shape()
+      block.absarc(0,0,outer,a,b,false)
+      block.absarc(0,0,r,b,a,true)
+      block.closePath()
+      const geo=new T.ExtrudeGeometry(block,{depth:i===7?1.31:1.15,curveSegments:2,bevelSegments:1,bevelSize:.014,bevelThickness:.045})
+      mesh(p,geo,i===7?0xc2a077:stones[(i+2)%5],0,y,z-.23)
     }
   }
   const hearth=group(left,0,1.7,0)
   soft(left,0x776055,0,-9.11,2.38,12.55,1.78,4.92)
-  box(hearth,0x604c42,0,-2,.96,12.4,16,2)
-  for(let i=0;i<5;i++)for(let j=0;j<5;j++)
-    soft(hearth,stones[(i*3+j)%5],(i-2)*2.46,3.54+j*1.47,1.82,2.43,1.46,.48,.13)
+  // Lay staggered courses up the breast, stepping back into the flue.
+  box(hearth,0x392b26,0,-3.65,.91,12.36,10.6,1.81)
+  for(let row=0;row<17;row++){
+    const y=-8.35+row*1.32
+    const taper=Math.min(1,Math.max(0,(y-3.5)/4.3))
+    const width=12.34-taper*4.65,depth=1.99-taper*.65
+    const count=Math.round(width/2.35),step=width/count
+    if(row>=8)box(hearth,0x43332a,0,y,.76,width-.08,1.33,1.27-taper*.6)
+    for(let j=0;j<=count;j++){
+      const l=Math.max(0,j-row%2*.5),r=Math.min(count,j+1-row%2*.5)
+      if(l>=r)continue
+      soft(hearth,stones[(row*7+j*3)%5],step*((l+r)/2-count/2),y,depth/2,
+        step*(r-l)-.035,1.295,depth+.043*Math.sin(7*j+row),.087)
+    }
+  }
+  for(const y of [2.91,8.24])soft(hearth,0x85695a,0,y,1,y<4?12.75:8.28,.27,y<4?2.54:1.95)
+  wash(hearth,0,2.77,2.09,17,2,0x241108,.65)
   for(const k of [-1,1]){
     for(let i=0;i<6;i++)soft(hearth,stones[(i+2)%5],k*5.61,-8.21+i*1.63,2.27,1.09,1.6,.59)
     soft(hearth,wood,k*5.42,1.04,2.67,.76,1.24,.75)
     soft(hearth,edge,k*5.42,1.32,2.67,1.07,.39,1.22)
     for(const x of [.4,1.35,2.3,3.25,4.2,5.15,6.1])lump(hearth,gold,x*k,2.1,3.42,.09)
   }
-  // Trailing ivy anchored in a bronze pot on the mantel.
-  cyl(hearth,0x784520,-5.67,3.14,2.54,.63,.89,.41)
-  cyl(hearth,gold,-5.67,3.51,2.54,.69,.14)
-  for(let j=0;j<3;j++){
-    const last=[-5.67,3.6,2.61]
-    for(let i=0;i<12-j*3;i++){
-      const x=-5.67+j*.5-.71+.23*Math.sin(i*1.36+j),y=3.76-i*.44,z=Math.min(3.76,3.07+.56*i)
-      beam(hearth,0x4a5421,...last,x,y,z,.056)
-      last.splice(0,3,x,y,z)
-      const leaf=lump(hearth,[0x485919,0x738a27,0x879735][(i+j)%3],x+(i%2?.18:-.18),y,z,.32,.47)
-      leaf.scale.z=.116;leaf.rotation.z=i%2?.72:-.72
+  // Open planter with a recessed soil surface and separate curling tendrils.
+  const pot=group(hearth,-5.62,2.73,2.77)
+  const profile=[[0,0],[.44,0],[.61,.64],[.65,.66],[.65,.81],[.55,.81],[.54,.59],[0,.59]]
+  mesh(pot,new T.LatheGeometry(profile.map(([r,y])=>new T.Vector2(r,y)),24),0x935036,0,0,0)
+  cyl(pot,deep,0,.62,0,.534,.055)
+  for(const [y,r] of [[.13,.48],[.66,.645]])cyl(pot,gold,0,y,0,r,.051)
+  const leafShape=new T.Shape()
+  leafShape.moveTo(0,0)
+  leafShape.bezierCurveTo(-.52,.32,-.57,-.39,0,-.94)
+  leafShape.bezierCurveTo(.57,-.39,.52,.32,0,0)
+  const leafGeo=new T.ExtrudeGeometry(leafShape,{depth:.027,bevelEnabled:false,curveSegments:6})
+  for(let j=0;j<4;j++){
+    const points=[new T.Vector3(0,.68,0),new T.Vector3(-.21*j,1.21,.39)]
+    for(let i=0;i<10-j*2;i++){
+      const x=-1.05+j*.46+.16*Math.sin(i*1.37+j),y=.88-i*.48,z=1.04+.08*Math.cos(i)
+      points.push(new T.Vector3(x,y,z))
+      const leaf=group(pot,x,y,z)
+      leaf.rotation.set(-.26,.32*Math.sin(i),((i+j)%2?1:-1)*(.73+.24*Math.cos(i)))
+      leaf.scale.setScalar(.9-i*.034)
+      mesh(leaf,leafGeo,[0x316439,0x74912c,0x497027][(i+j)%3],0,0,0)
+      beam(leaf,0x9ca74c,0,0,.036,0,-.67,.036,.023)
     }
+    mesh(pot,new T.TubeGeometry(new T.CatmullRomCurve3(points),36,.034,5,false),0x496127,0,0,0)
   }
   arch(hearth,4,-4,-9,2.04,0x190f11)
   soft(hearth,0x85695a,0,-9.48,2.38,12.65,1,5.1)
@@ -229,10 +261,24 @@ export function chamber(scene,{group,mesh,box,cyl,lump,batch,desk}){
     box(hearth,iron,k*3.13,-8,4.52,.32,2.06,.32)
     lump(hearth,iron,k*3.13,-6.86,4.52,.29)
   }
-  for(let j=0;j<3;j++)for(let i=0;i<3-j;i++){
-    const x=-6.66+i*.9+j*.45,y=-9+j*.79
-    cyl(hearth,wood,x,y,3.6,.47,2.7,.47,9).rotation.x=pi/2
-    cyl(hearth,0xbe804b,x,y,4.97,.36,.06,.36,9).rotation.x=pi/2
+  // Retaining hoops sit entirely on the side of the hearth slab.
+  const rack=group(hearth,-5.02,-8.98,3.98)
+  for(const z of [-.61,.61]){
+    soft(rack,iron,0,.105,z,2.39,.21,.165)
+    for(const k of [-1,1]){
+      soft(rack,iron,k*1.12,1,z,.133,1.96,.144)
+      lump(rack,gold,k*1.12,2,z,.113)
+    }
+  }
+  for(let j=0;j<5;j++)for(let i=0;i<3-j%2;i++){
+    const x=(i-1+j%2*.5)*.695,y=.555+j*.602,z=.05*Math.cos(4*j+i)
+    const log=group(rack,x,y,z)
+    log.rotation.z=.51*j+i*1.42
+    cyl(log,j%2?0x49271a:wood,0,0,0,.346,1.65,.346,11).rotation.x=pi/2
+    for(const [r,d,col] of [[.288,.831,0xc38953],[.196,.844,0x995329],[.169,.856,0xd39861]]){
+      cyl(log,col,0,0,d,r,.014,r,11).rotation.x=pi/2
+    }
+    box(log,deep,.19,0,.868,.19,.021,.011)
   }
   for(const [x,h] of [[-4,.98],[-3.14,1.69],[3.56,1.42],[4.4,.86]]){
     cyl(hearth,0xffd597,x,2.72+h/2,2.3,.27,h)
@@ -309,8 +355,44 @@ export function chamber(scene,{group,mesh,box,cyl,lump,batch,desk}){
   }
   soft(right,wood,0,-7,.99,10,6,2.44)
   soft(right,0x546246,0,-3.69,1.3,9,.59,2.35,.24)
-  soft(right,0x536076,3,-2.53,1.28,1.94,1.95,.89,.34).rotation.z=.22
-  soft(right,0x365353,-2.84,-2.58,1.35,2.18,1.93,1,.41).rotation.z=-.29
+  // Two quilted panels meet at the piped seam. Pinched corners and a
+  // shallow central tuft break up the silhouette of the stuffed linen.
+  function pillow(x,col,trim,roll){
+    const g=group(right,x,-2.16,1.49)
+    g.rotation.set(-.22,x>0?-.19:.19,roll)
+    function stitch(u,v,side){
+      const q=Math.max(0,(1-u*u)*(1-v*v))
+      const depth=.052+.59*Math.pow(q,.55)-.19*Math.exp(-14*(u*u+v*v))
+      return new T.Vector3(u*(1.09+.18*v*v),v*(.94+.16*u*u),side*depth)
+    }
+    for(const side of [-1,1]){
+      const geo=new T.PlaneGeometry(2,2,26,26),pos=geo.attributes.position
+      for(let i=0;i<pos.count;i++){
+        const point=stitch(pos.getX(i)*side,pos.getY(i),side)
+        pos.setXYZ(i,point.x,point.y,point.z)
+      }
+      geo.computeVertexNormals()
+      mesh(g,geo,col,0,0,0)
+    }
+    const rim=[]
+    for(let i=0;i<4;i++)for(let j=0;j<16;j++){
+      const t=j/8-1
+      rim.push(stitch([t,1,-t,-1][i],[-1,t,1,-t][i],0))
+    }
+    mesh(g,new T.TubeGeometry(new T.CatmullRomCurve3(rim,true),112,.061,7,true),trim,0,0,0)
+    lump(g,trim,0,0,.459,.113,.11).scale.z=.046
+    for(let j=0;j<4;j++){
+      const line=[]
+      for(let i=0;i<=24;i++){
+        const a=(j+i/24)*pi/2
+        const point=stitch(.39*Math.sin(a),.44*Math.cos(a),1)
+        point.z+=.008;line.push(point)
+      }
+      mesh(g,new T.TubeGeometry(new T.CatmullRomCurve3(line),24,.018,5),trim,0,0,0)
+    }
+  }
+  pillow(2.84,0x586e98,0xd6ac60,-.12)
+  pillow(-2.78,0x276061,0xc69b58,.14)
   soft(right,edge,0,-4.24,1.28,10.4,.29,2.82)
   for(const k of [-1,1]){
     soft(right,wood,k*4.68,-3.84,1.42,.62,1.26,2.46)
@@ -324,8 +406,10 @@ export function chamber(scene,{group,mesh,box,cyl,lump,batch,desk}){
   wash(right,0,1,.54,14,20,0x4468ca,.23,true)
   const moon=new T.PointLight(0x689aff,237,34,1.65)
   moon.position.set(15,4,-12);room.add(moon)
-  const chest=group(right,2.43,-10,6.1)
-  chest.scale.set(1.13,1.25,1.08)
+  const chest=group(shell,24.49,-10,-6.76)
+  chest.rotation.y=-pi/2
+  chest.scale.set(1.04,1.16,1.05)
+  wash(shell,24,-9.96,-6.76,6,10,0x190c06,.86).rotation.x=-pi/2
   soft(chest,wood,0,1.39,0,6,2.78,3.1)
   cyl(chest,edge,0,2.7,0,1.52,6,1.52,12).rotation.z=pi/2
   for(const x of [-2.46,0,2.46]){
