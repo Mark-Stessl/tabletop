@@ -1,5 +1,8 @@
 # Patch notes
 
+- `v1.61.42` · 2026-12-20 · Crocodoc: 🔴 **Fix** · Siegerkarte etwas größer, Tiernamen passen in die Auswahl, das nächste Tier wird erst beim Start geladen, Avatar mittig im Maul
+
+
 - `v1.61.41` · 2026-12-20 · Crocodoc: 🟡 **Überarbeitung** · neue Siegerkarte: der Sieger sitzt im offenen Maul von Krokodil, Bär oder Löwe mit Krone, die anderen als farbige Marken (2 bis 6 Spieler), ohne die grünen Ringe
 
 

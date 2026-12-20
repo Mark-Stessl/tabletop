@@ -9,8 +9,9 @@
 <p><img src="docs/pages/patch-fresh.svg" width="100%" alt="Frisch serviert"></p>
 
 <details open>
-<summary><b>Sonntag, 20. Dezember</b> · 16 Änderungen</summary>
+<summary><b>Sonntag, 20. Dezember</b> · 17 Änderungen</summary>
 
+- 🔴 **Crocodoc** · Siegerkarte etwas größer, Tiernamen passen in die Auswahl, das nächste Tier wird erst beim Start geladen, Avatar mittig im Maul <sub>v1.61.42</sub>
 - 🟡 **Crocodoc** · neue Siegerkarte: der Sieger sitzt im offenen Maul von Krokodil, Bär oder Löwe mit Krone, die anderen als farbige Marken (2 bis 6 Spieler), ohne die grünen Ringe <sub>v1.61.41</sub>
 - 🟢 **Seeschlacht** · in allen Kameraansichten rein- und rauszoomen (Mausrad oder zwei Finger) <sub>v1.61.40</sub>
 - 🔴 **Eichhörnchenalarm** · ein gelandetes Eichhörnchen fliegt sofort zu seinem Besitzer statt erst am Ende des Zugs; größeres Fragezeichen und größere Buchstaben im Raumcode <sub>v1.61.39</sub>

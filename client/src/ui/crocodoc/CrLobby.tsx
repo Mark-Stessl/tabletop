@@ -206,7 +206,7 @@ export function AnimalSwitch({ animal, isHost, onAnimal }: { animal: CrAnimal; i
   return (
     <div className="flex items-center justify-center gap-[12px] m-[0_0_16px]">
       <span className={LABEL}>Tier</span>
-      <div className="relative grid grid-cols-3 p-[4px] rounded-full [background:rgba(1,20,40,0.35)] [box-shadow:inset_0_0_0_1.5px_rgba(190,245,255,0.4)]" role="radiogroup" aria-label="Tier">
+      <div className="relative grid [grid-template-columns:repeat(3,1fr)] p-[4px] rounded-full [background:rgba(1,20,40,0.35)] [box-shadow:inset_0_0_0_1.5px_rgba(190,245,255,0.4)]" role="radiogroup" aria-label="Tier">
         <span aria-hidden className={`absolute top-[4px] bottom-[4px] left-[4px] w-[calc(33.333%_-_2.7px)] rounded-full [background:linear-gradient(#d2ff80,#91dc43)] [box-shadow:0_3px_10px_-3px_rgba(145,220,67,0.7)] [transition:translate_320ms_cubic-bezier(0.32,0.72,0,1)] motion-reduce:[transition:none] ${animal === 'bear' ? 'translate-x-full' : animal === 'lion' ? 'translate-x-[200%]' : ''}`} />
         {CR_ANIMALS.map((a) => (
           <button
@@ -214,7 +214,7 @@ export function AnimalSwitch({ animal, isHost, onAnimal }: { animal: CrAnimal; i
             role="radio"
             aria-checked={animal === a}
             disabled={!isHost}
-            className="relative m-0 border-0 bg-transparent rounded-full p-[7px_18px] text-[14px] font-[800] [color:#eafcff] cursor-pointer [transition:transform_120ms_var(--ease-out),color_320ms] active:enabled:[transform:scale(0.96)] disabled:cursor-default aria-checked:[color:#144319]"
+            className="relative m-0 border-0 bg-transparent rounded-full p-[7px_16px] text-[14px] font-[800] whitespace-nowrap [color:#eafcff] cursor-pointer [transition:transform_120ms_var(--ease-out),color_320ms] active:enabled:[transform:scale(0.96)] disabled:cursor-default aria-checked:[color:#144319]"
             onClick={() => {
               if (animal === a) return;
               play('click');
