@@ -94,7 +94,7 @@ export function chamber(scene,{group,mesh,box,cyl,lump,batch,desk}){
     }
   }
   // Faceted bay walls face the table.
-  function wall(x,z,a,w){
+  function wall(x,z,a,w,flue=false){
     const p=group(shell,x,0,z);p.rotation.y=a
     box(p,0x352924,0,4,-.78,w,28,.9)
     for(let i=0;i<14;i++){
@@ -107,7 +107,7 @@ export function chamber(scene,{group,mesh,box,cyl,lump,batch,desk}){
     }
     for(const k of [-1,1]){
       soft(p,wood,k*(w/2-.16),3, .46,1.04,26,1.14)
-      beam(p,wood,k*(w/2-.2),10,.62,k*(w/2-4),14.7,.62,.86)
+      beam(p,wood,k*(w/2-.2),10,.62,k*(w/2-(flue?3.38:4)),14.7,.62,.86)
       for(const y of [-8,10])soft(p,edge,k*(w/2-.16),y,.46,1.29,.58,1.4)
     }
     for(const k of [-1,1]){
@@ -118,12 +118,20 @@ export function chamber(scene,{group,mesh,box,cyl,lump,batch,desk}){
       }
     }
     wash(p,0,14,.14,w*1.6,6,0x1e0e08,.83)
-    soft(p,wood,0,14.8,.55,w,1.4,1.44)
+    if(flue){
+      // Leave a stone reveal on either side of the chimney.
+      const end=4.23,length=w/2-end
+      for(const k of [-1,1]){
+        soft(p,wood,k*(end+length/2),14.8,.55,length,1.4,1.44)
+        soft(p,iron,k*(end+.27),14.8,.55,.24,1.48,1.53)
+        lump(p,gold,k*(end+.27),14.8,1.34,.075)
+      }
+    }else soft(p,wood,0,14.8,.55,w,1.4,1.44)
     box(p,deep,0,-9,.32,w,2,.75)
     return p
   }
   const back=wall(0,-21,0,26)
-  const left=wall(-20,-16,.62,17.22),right=wall(20,-16,-.62,17.22)
+  const left=wall(-20,-16,.62,17.22,true),right=wall(20,-16,-.62,17.22)
   for(const k of [-1,1]){
     const side=wall(k*27,11,-k*pi/2,44)
     const shelf=group(side,-k*15.3,.46,0)
@@ -216,6 +224,7 @@ export function chamber(scene,{group,mesh,box,cyl,lump,batch,desk}){
         step*(r-l)-.035,1.295,depth+.043*Math.sin(7*j+row),.087)
     }
   }
+  soft(hearth,0x85695a,0,13.54,.81,8.06,.25,1.74)
   for(const y of [2.91,8.24])soft(hearth,0x85695a,0,y,1,y<4?12.75:8.28,.27,y<4?2.54:1.95)
   wash(hearth,0,2.77,2.09,17,2,0x241108,.65)
   for(const k of [-1,1]){
@@ -358,12 +367,15 @@ export function chamber(scene,{group,mesh,box,cyl,lump,batch,desk}){
   // Two quilted panels meet at the piped seam. Pinched corners and a
   // shallow central tuft break up the silhouette of the stuffed linen.
   function pillow(x,col,trim,roll){
-    const g=group(right,x,-2.16,1.49)
-    g.rotation.set(-.22,x>0?-.19:.19,roll)
+    const g=group(right,x,-2.48,1.46)
+    g.rotation.y=x>0?-.19:.19
+    wash(right,x,-3.39,1.61,3.04,1.56,0x101719,.76).rotation.x=-pi/2
     function stitch(u,v,side){
       const q=Math.max(0,(1-u*u)*(1-v*v))
       const depth=.052+.59*Math.pow(q,.55)-.19*Math.exp(-14*(u*u+v*v))
-      return new T.Vector3(u*(1.09+.18*v*v),v*(.94+.16*u*u),side*depth)
+      // Compress the lower hem against the bench, keeping the top free to lean.
+      const y=Math.max(-.889,v*(.98+.11*u*u)+roll*u*(1+v)*.6)
+      return new T.Vector3(u*(1.09+.11*v*v)-roll*v,y,side*depth-.21*v)
     }
     for(const side of [-1,1]){
       const geo=new T.PlaneGeometry(2,2,26,26),pos=geo.attributes.position
@@ -411,21 +423,70 @@ export function chamber(scene,{group,mesh,box,cyl,lump,batch,desk}){
   chest.scale.set(1.04,1.16,1.05)
   wash(shell,24,-9.96,-6.76,6,10,0x190c06,.86).rotation.x=-pi/2
   soft(chest,wood,0,1.39,0,6,2.78,3.1)
-  cyl(chest,edge,0,2.7,0,1.52,6,1.52,12).rotation.z=pi/2
+  // A half-barrel lid sits on the box. Only the curved rim wraps the ends.
+  function lidPart(x,length,outer,inner,col){
+    const outline=new T.Shape()
+    outline.absarc(0,0,outer,0,pi,false)
+    if(inner)outline.absarc(0,0,inner,pi,0,true)
+    outline.closePath()
+    const geo=new T.ExtrudeGeometry(outline,{depth:length,curveSegments:12,bevelEnabled:false})
+    mesh(chest,geo,col,x-length/2,2.78,0).rotation.y=pi/2
+  }
+  lidPart(0,6,1.54,0,edge)
+  for(const k of [-1,1]){
+    lidPart(k*3,.1,1.565,1.4,iron)
+    for(const y of [.22,.88,1.54,2.2,2.77])box(chest,iron,k*3.012,y,0,.042,y===2.77?.18:.038,3.1)
+    for(const j of [-1,1]){
+      box(chest,iron,k*3.02,1.38,j*1.39,.09,2.76,.25)
+      for(const y of [.31,1.35,2.55])lump(chest,gold,k*3.077,y,j*1.39,.066)
+      box(chest,iron,k*3.06,1.81,j*.51,.16,.41,.25)
+      lump(chest,gold,k*3.17,1.83,j*.51,.094)
+    }
+    const handle=new T.TorusGeometry(.51,.083,8,24,pi)
+    mesh(chest,handle,iron,k*3.16,1.81,0).rotation.set(pi,pi/2,0)
+    for(let i=1;i<8;i++){
+      const a=i*pi/8
+      lump(chest,gold,k*3.06,2.78+1.48*Math.sin(a),1.48*Math.cos(a),.059)
+    }
+  }
   for(const x of [-2.46,0,2.46]){
-    cyl(chest,iron,x,2.7,0,1.58,.36,1.58,12).rotation.z=pi/2
+    lidPart(x,.36,1.59,1.536,iron)
     box(chest,iron,x,1.35,1.56,.37,2.7,.1)
     for(const y of [.34,2.31])lump(chest,gold,x,y,1.64,.09)
   }
   for(let i=0;i<5;i++)box(chest,iron,0,.19+i*.55,1.552,5.97,.047,.021)
   for(const x of [-2.46,0,2.46])for(let i=0;i<8;i++){
     const a=i*pi/8
-    lump(chest,gold,x,2.7+1.58*Math.sin(a),1.58*Math.cos(a),.09)
+    lump(chest,gold,x,2.78+1.58*Math.sin(a),1.58*Math.cos(a),.09)
   }
   box(chest,gold,0,2.31,1.68,.74,.94,.13)
   lump(chest,iron,0,2.35,1.77,.135)
-  for(let i=0;i<4;i++)cyl(right,0xcaa477,-6.61+i*.48,-8,3,.32,4+i*.52).rotation.z=(2-i)*.14
-  cyl(right,0x854d38,-5.88,-8.6,3,1.41,2.8,1.16)
+  // Open leather map case with a dark lining and individual parchment coils.
+  const caseGroup=group(right,-6.28,-10,2.66)
+  const section=[[0,0],[.94,0],[1.08,.24],[1.12,2.81],[1.17,2.84],[1.17,3.03],[1,3.03],[.96,.21],[0,.21]]
+  mesh(caseGroup,new T.LatheGeometry(section.map(([r,y])=>new T.Vector2(r,y)),24),0x743c26,0,0,0)
+  for(const y of [.31,2.65,3]){
+    const radius=y===3?1.18:1.13
+    mesh(caseGroup,new T.CylinderGeometry(radius,radius,.094,24,1,true),y===3?gold:iron,0,y,0)
+    if(y!==3)for(let j=0;j<12;j++)lump(caseGroup,gold,radius*Math.sin(j*pi/6),y,radius*Math.cos(j*pi/6),.055)
+  }
+  cyl(caseGroup,deep,0,.23,0,.944,.04)
+  for(const [x,z,h,angle] of [[-.36,-.31,5.3,.063],[.37,-.31,4.52,-.074],[0,.44,3.92,.025]]){
+    const scroll=group(caseGroup,x,.27,z)
+    scroll.rotation.z=angle
+    const paper=0xe6bf83
+    mesh(scroll,new T.CylinderGeometry(.31,.31,h,28,1,true),paper,0,h/2,0)
+    cyl(scroll,0x60351f,0,h-.19,0,.309,.035)
+    const points=[]
+    for(let i=0;i<=100;i++){
+      const a=i*pi/16,r=.294-i*.00184
+      points.push(new T.Vector3(r*Math.cos(a),h,r*Math.sin(a)))
+    }
+    mesh(scroll,new T.TubeGeometry(new T.CatmullRomCurve3(points),100,.025,5),0xffdda2,0,0,0)
+    cyl(scroll,0x982e23,0,h-.74,0,.329,.21)
+    lump(scroll,0xb03820,0,h-.74,.317,.15).scale.z=.062
+    lump(scroll,gold,0,h-.74,.38,.065).scale.z=.019
+  }
   // Keep the glass and candle material separate from the stone batch.
   finish(shell,batch);finish(furniture,batch)
   room.traverse(o=>{o.castShadow=false})
