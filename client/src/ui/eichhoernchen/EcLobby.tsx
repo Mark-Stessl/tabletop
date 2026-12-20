@@ -76,7 +76,7 @@ export function EcLobby({ room, seats, playerId, isHost, hostTab, onAddBot, onRe
           <div className="flex gap-[8px]" aria-label={`Raumcode ${room.code.split('').join(' ')}`}>
             {room.code.split('').map((ch, i) => (
               <motion.span key={i} className="mt-[8px]" initial={{ opacity: 0, y: -26 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.1 + i * 0.07, type: 'spring', duration: 0.5, bounce: 0.45 }}>
-                <WoodTile char={ch} />
+                <WoodTile char={ch} size="lg" />
               </motion.span>
             ))}
           </div>

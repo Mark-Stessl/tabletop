@@ -13,6 +13,9 @@ export interface Oak {
   highlight(list: number[]): void;
   scores(turn: number, points: number[], done: boolean): void;
   setWide(v: boolean): void;
+  /** 0 play, 1 table, 2 behind my own seat */
+  setView(n: number): void;
+  setSeat(i: number): void;
   resize(): void;
   dispose(): void;
 }

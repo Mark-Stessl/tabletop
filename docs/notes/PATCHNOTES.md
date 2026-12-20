@@ -1,5 +1,8 @@
 # Patch notes
 
+- `v1.61.38` · 2026-12-20 · Eichhörnchenalarm: 🟢 **Neu** · dritte Kameraansicht fährt weich hinter deinen Platz zu deinen Eichhörnchen; größere Zähler-Karte mit neuer Schrift, größeres Fragezeichen und größerer Raumcode
+
+
 - `v1.61.37` · 2026-12-20 · Eichhörnchenalarm: 🟡 **Überarbeitung** · Platzierungszahl auf den Podium-Stümpfen ist in die Rinde graviert
 
 

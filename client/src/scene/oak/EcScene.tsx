@@ -15,7 +15,9 @@ interface Props {
   isHost: boolean;
   /** the branches this player may pull now (empty: none) */
   canPick: boolean;
-  wide: boolean;
+  /** 0 play, 1 whole table, 2 behind my seat */
+  view: number;
+  mySeat: number;
   focusRod?: number;
   onPick: (rod: number, sign: 1 | -1) => void;
   /** host's table only */
@@ -140,8 +142,11 @@ export default function EcScene(props: Props) {
   useEffect(() => oak.current?.focus(props.focusRod ?? -1), [props.focusRod]);
   useEffect(sync, [props.game, props.canPick, props.names.join('|')]);
   useEffect(() => {
-    oak.current?.setWide(props.wide);
-  }, [props.wide]);
+    oak.current?.setSeat(props.mySeat);
+  }, [props.mySeat]);
+  useEffect(() => {
+    oak.current?.setView(props.view);
+  }, [props.view]);
 
   return <canvas ref={canvas} className="absolute inset-0 size-full cursor-grab touch-none active:cursor-grabbing" aria-label="Eiche – Ziehen zum Drehen, Mausrad zum Zoomen" />;
 }
