@@ -16,7 +16,9 @@ import { GameLoading, SceneBoundary, useSceneReady } from '../LazyScene';
 import { BAR_LINE, BAR_THEME, CornerBar } from '../CornerBar';
 import { EcRules } from './EcRules';
 import { Squirrel } from './EcIcons';
-import { RollDie, WoodButton, WoodTile } from './EcParts';
+import { RodButton, RollDie, WoodTile } from './EcParts';
+import { EcWin } from './EcWin';
+import { ecPlay } from '../../scene/oak/ecSound.js';
 import { ecToast } from './ecToast';
 import { EC_ADJ, EC_TINTS, LABEL, PANEL, PILL } from './ecStyle';
 
@@ -96,6 +98,13 @@ export function EcGame({ room, ec, error, myId, isHost, hostTab, onAction, onAga
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ec.eventsSeq]);
 
+  const over = g.phase === 'gameOver';
+  useEffect(() => {
+    if (!over) return;
+    const t = setTimeout(() => ecPlay('win'), 900);
+    return () => clearTimeout(t);
+  }, [over]);
+
   async function copyInvite() {
     const link = roomLink(room.code);
     if (await copyText(link)) ecToast('Link kopiert', 'Schick ihn an deine Mitspieler.');
@@ -155,7 +164,7 @@ export function EcGame({ room, ec, error, myId, isHost, hostTab, onAction, onAga
               <i className={BAR_LINE} aria-hidden />
             </>
           )}
-          <button className="inline-flex items-center justify-center min-w-[46px] h-[44px] p-0 border-0 rounded-full cursor-pointer bg-transparent [color:inherit] [&_svg]:size-[22px]" onClick={() => setWide((w) => !w)} aria-label={wide ? 'Zur Spielansicht' : 'Zur Tischansicht'} title={wide ? 'Zur Spielansicht' : 'Zur Tischansicht'}>
+          <button className="inline-flex items-center justify-center min-w-[46px] h-[44px] p-0 border-0 rounded-full cursor-pointer bg-transparent [color:inherit] [&_svg]:size-[22px]" onClick={() => { ecPlay('tap'); setWide((w) => !w); }} aria-label={wide ? 'Zur Spielansicht' : 'Zur Tischansicht'} title={wide ? 'Zur Spielansicht' : 'Zur Tischansicht'}>
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
               <path d={wide ? 'M4 8V5h3M20 8V5h-3M4 16v3h3M20 16v3h-3M9 12h6' : 'M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6S2 12 2 12Z'} />
             {!wide && <circle cx="12" cy="12" r="2.6" />}
@@ -175,7 +184,7 @@ export function EcGame({ room, ec, error, myId, isHost, hostTab, onAction, onAga
             {room.code}
             <CodeTip playing={playing} className="[--code-bg:linear-gradient(#173f33,#0b261e)] [--code-ink:#fff0cf] [--code-line:#c9985a] [--code-head:#e9c796]" />
           </button>
-          <button className={`${PILL} !h-[30px] !p-[0_11px] !text-[13px] max-[520px]:!h-[27px] max-[520px]:!p-[0_8px] max-[520px]:!text-[12px]`} onClick={() => setRules(true)}>
+          <button className={`${PILL} !h-[30px] !p-[0_11px] !text-[13px] max-[520px]:!h-[27px] max-[520px]:!p-[0_8px] max-[520px]:!text-[12px]`} onClick={() => { ecPlay('tap'); setRules(true); }}>
             Regeln
           </button>
         </header>
@@ -203,20 +212,9 @@ export function EcGame({ room, ec, error, myId, isHost, hostTab, onAction, onAga
       </section>
 
       <div className="absolute left-1/2 [bottom:calc(var(--safe-b)_+_14px)] [transform:translateX(-50%)] flex flex-col items-center gap-[10px] w-[min(540px,calc(100vw_-_24px))] pointer-events-none z-[40]">
-        <AnimatePresence>
-          {canPick && (
-            <motion.div key="opts" className="pointer-events-auto flex flex-wrap justify-center gap-[8px]" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 8, transition: { duration: 0.12 } }}>
-              {legal.map((rod, k) => (
-                <button key={rod} className={`${PILL} gap-[8px]`} onClick={() => pick(rod, 1)}>
-                  <i className="size-[14px] rounded-full [box-shadow:inset_0_-2px_0_rgba(0,0,0,0.25),0_0_0_2px_#fff0cf]" style={{ background: EC_TINTS[g.color]?.face }} />
-                  Ast {k + 1}
-                </button>
-              ))}
-            </motion.div>
-          )}
-        </AnimatePresence>
         {playing && (
-          <div className={`pointer-events-auto flex w-full items-center gap-[10px] rounded-[30px] p-[8px_14px_8px_8px] ${PANEL}`} role="status">
+          <div className={`pointer-events-auto w-full overflow-hidden rounded-[30px] ${PANEL}`} role="status">
+            <div className="flex items-center gap-[10px] p-[8px_14px_8px_8px]">
             <RollDie color={shown} canRoll={myTurn && g.phase === 'rolling'} busy={busy} onRoll={roll} />
             <div className="min-w-0 grow" aria-live="polite">
               <div className="truncate [font:900_17px/1.15_Georgia,serif]">{myTurn ? 'Du bist dran' : `${cur?.name ?? '?'} am Zug`}</div>
@@ -225,40 +223,26 @@ export function EcGame({ room, ec, error, myId, isHost, hostTab, onAction, onAga
             <div className="flex-none pt-[6px]" aria-label={shown >= 0 ? COLOR_NAMES[shown] : 'noch nicht gewürfelt'}>
               <WoodTile char={shown >= 0 ? COLOR_NAMES[shown]!.toUpperCase() : '?'} size="sm" tint={shown >= 0 ? EC_TINTS[shown] : undefined} />
             </div>
+            </div>
+            <AnimatePresence initial={false}>
+              {canPick && (
+                <motion.div key="opts" className="overflow-hidden" initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }} transition={{ duration: 0.28, ease: [0.23, 1, 0.32, 1] }}>
+                  <div className="flex items-center gap-[14px] p-[10px_18px_12px] [background:rgba(7,20,15,0.6)] [border-top:2px_dashed_rgba(201,152,90,0.35)]">
+                    <span className={`${LABEL} !text-[11px] whitespace-nowrap max-[420px]:hidden`}>Welchen Ast?</span>
+                    {legal.map((rod, k) => (
+                      <RodButton key={rod} tint={EC_TINTS[g.color]!} onClick={() => { play('click'); pick(rod, 1); }}>
+                        Ast {k + 1}
+                      </RodButton>
+                    ))}
+                  </div>
+                </motion.div>
+              )}
+            </AnimatePresence>
           </div>
         )}
       </div>
 
-      <AnimatePresence>
-        {g.phase === 'gameOver' && (
-          <motion.div className="absolute inset-0 z-[60] grid place-items-center p-[16px] [background:rgba(11,23,15,0.62)]" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ delay: 0.9, duration: 0.4 }}>
-            <motion.div className={`w-[min(420px,100%)] p-[22px_22px_20px] rounded-[30px] text-center ${PANEL}`} initial={{ y: 40, scale: 0.94 }} animate={{ y: 0, scale: 1 }} transition={{ delay: 0.9, type: 'spring', duration: 0.6, bounce: 0.3 }}>
-              <h2 className="m-0 [font:900_28px/1.15_Georgia,serif] [color:#fff0cf]">{winners.some((w) => w.id === myId) ? 'Du hast gewonnen!' : winners.length > 1 ? 'Gleichstand' : `${winners[0]?.name ?? '?'} gewinnt`}</h2>
-              <ol className="grid gap-[6px] m-[16px_0] p-0 list-none">
-                {[...g.players].sort((a, b) => g.points[g.players.indexOf(a)]! - g.points[g.players.indexOf(b)]!).map((p) => (
-                  <li key={p.id} className="flex items-center gap-[10px] p-[4px_14px_4px_6px] rounded-full [background:#071e1966] data-[win]:[background:linear-gradient(#fff6e0,#ecd1a3)] data-[win]:[color:#432617]" data-win={g.winners.includes(p.id) || undefined}>
-                    <span className="size-[34px] flex-none">
-                      <Squirrel seat={seatOf(p.color)} />
-                    </span>
-                    <span className="grow truncate text-left [font:800_15px/1.2_system-ui,sans-serif]">{p.name}</span>
-                    <span className="tabular-nums [font:800_16px/1_system-ui,sans-serif]">{g.points[g.players.indexOf(p)]}</span>
-                  </li>
-                ))}
-              </ol>
-              <div className="flex justify-center gap-[10px]">
-                <button className={PILL} onClick={onLeave}>
-                  Zurück
-                </button>
-                {isHost ? (
-                  <WoodButton onClick={onAgain}>Nochmal</WoodButton>
-                ) : (
-                  <span className="self-center text-[13px] [color:#e9c796]">Warten auf den Host …</span>
-                )}
-              </div>
-            </motion.div>
-          </motion.div>
-        )}
-      </AnimatePresence>
+      <AnimatePresence>{g.phase === 'gameOver' && <EcWin g={g} myId={myId} isHost={isHost} onAgain={onAgain} onLeave={onLeave} />}</AnimatePresence>
 
       <AnimatePresence>{rules && <EcRules onClose={() => setRules(false)} />}</AnimatePresence>
     </div>

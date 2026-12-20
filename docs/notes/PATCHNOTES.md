@@ -1,5 +1,10 @@
 # Patch notes
 
+- `v1.61.29` · 2026-12-20 · Eichhörnchenalarm: 🟡 **Überarbeitung** · Astwahl als Ast-Knöpfe in einer zweiten Zeile der Würfelleiste; Klick-Geräusche für Regeln, Kamera und Äste
+
+- `v1.61.28` · 2026-12-20 · Eichhörnchenalarm: 🟢 **Neu** · Siegerbildschirm mit Eiche: Sieger auf dem obersten Ast, die anderen darunter, Eicheln als Punkte, Strahlen und fallendes Laub; Siegerlied
+
+
 - `v1.61.27` · 2026-12-20 · Eichhörnchenalarm: 🔴 **Fix** · Rolle-Anzeige als ein Holzschild mit dem Farbwort, Schilder weiter außen mit sichtbarem Glühen, 'Eichhörnchen im Baum' klarer, Text am Spielende entfernt
 
 - `v1.61.26` · 2026-12-20 · Eichhörnchenalarm: 🟢 **Neu** · Musik (Eichelwalzer) und Geräusche für Ast ziehen, Aufprall und Landen, Würfel-Klang bleibt

@@ -76,3 +76,19 @@ export function RollDie({ color, canRoll, busy, onRoll }: { color: number; canRo
     </button>
   );
 }
+
+/** a branch to pull: a rod in the rolled colour with round ends, like the sticks in the tree */
+export function RodButton({ tint, children, onClick }: { tint: { face: string; light: string; dark: string }; children: ReactNode; onClick: () => void }) {
+  return (
+    <motion.button
+      className="relative h-[38px] flex-1 cursor-pointer rounded-full border-0 p-0 [font:900_14px/1_Georgia,serif] [color:#fff] [text-shadow:0_2px_0_rgba(0,0,0,0.4)] before:content-[''] before:absolute before:left-[-6px] before:top-1/2 before:size-[20px] before:-mt-[10px] before:rounded-full before:[background:#7d4a22] before:[box-shadow:inset_0_-3px_0_rgba(0,0,0,0.3),0_0_0_2px_#3a2210] after:content-[''] after:absolute after:right-[-6px] after:top-1/2 after:size-[20px] after:-mt-[10px] after:rounded-full after:[background:#7d4a22] after:[box-shadow:inset_0_-3px_0_rgba(0,0,0,0.3),0_0_0_2px_#3a2210]"
+      style={{ background: `linear-gradient(${tint.light},${tint.face} 55%,${tint.dark})`, boxShadow: `inset 0 2px 0 rgba(255,255,255,0.33), 0 4px 0 ${tint.dark}` }}
+      whileHover={{ y: -3 }}
+      whileTap={{ y: 3, scale: 0.97 }}
+      transition={{ type: 'spring', stiffness: 600, damping: 22 }}
+      onClick={onClick}
+    >
+      {children}
+    </motion.button>
+  );
+}

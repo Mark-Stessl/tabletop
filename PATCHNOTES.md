@@ -9,8 +9,10 @@
 <p><img src="docs/pages/patch-fresh.svg" width="100%" alt="Frisch serviert"></p>
 
 <details open>
-<summary><b>Sonntag, 20. Dezember</b> · 2 Änderungen</summary>
+<summary><b>Sonntag, 20. Dezember</b> · 4 Änderungen</summary>
 
+- 🟡 **Eichhörnchenalarm** · Astwahl als Ast-Knöpfe in einer zweiten Zeile der Würfelleiste; Klick-Geräusche für Regeln, Kamera und Äste <sub>v1.61.29</sub>
+- 🟢 **Eichhörnchenalarm** · Siegerbildschirm mit Eiche: Sieger auf dem obersten Ast, die anderen darunter, Eicheln als Punkte, Strahlen und fallendes Laub; Siegerlied <sub>v1.61.28</sub>
 - 🔴 **Eichhörnchenalarm** · Rolle-Anzeige als ein Holzschild mit dem Farbwort, Schilder weiter außen mit sichtbarem Glühen, 'Eichhörnchen im Baum' klarer, Text am Spielende entfernt <sub>v1.61.27</sub>
 - 🟢 **Eichhörnchenalarm** · Musik (Eichelwalzer) und Geräusche für Ast ziehen, Aufprall und Landen, Würfel-Klang bleibt <sub>v1.61.26</sub>
 
