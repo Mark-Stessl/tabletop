@@ -20,11 +20,11 @@ export function WoodButton({ children, className = '', shine = true, ...rest }: 
 
 /** a wooden letter tile with its peg on top; `tint` recolours the wood (default: oak brown) */
 export function WoodTile({ char, tint, size = 'md', style, className = '' }: { char: string; tint?: { face: string; light: string; dark: string }; size?: 'md' | 'sm'; style?: CSSProperties; className?: string }) {
-  const t = tint ?? { face: '#8a5428', light: '#c98a4a', dark: '#5a3416' };
-  const dims = char.length > 1 ? 'h-[40px] min-w-[30px] p-[0_14px] text-[17px] [letter-spacing:0.08em] max-[420px]:h-[34px] max-[420px]:p-[0_10px] max-[420px]:text-[14px]' : size === 'md' ? 'w-[46px] h-[54px] text-[24px] max-[520px]:w-[40px] max-[520px]:h-[48px] max-[520px]:text-[21px]' : 'w-[30px] h-[38px] text-[17px] max-[420px]:w-[24px] max-[420px]:h-[32px] max-[420px]:text-[14px]';
+  const t = tint ?? { face: '#b9783e', light: '#d39a5c', dark: '#5a3416' };
+  const dims = char.length > 1 ? 'h-[46px] min-w-[40px] p-[0_18px] text-[19px] [letter-spacing:0.08em] max-[420px]:h-[40px] max-[420px]:p-[0_12px] max-[420px]:text-[16px]' : size === 'md' ? 'w-[46px] h-[54px] text-[24px] max-[520px]:w-[40px] max-[520px]:h-[48px] max-[520px]:text-[21px]' : 'w-[44px] h-[54px] text-[24px] max-[420px]:w-[38px] max-[420px]:h-[46px] max-[420px]:text-[20px]';
   return (
     <span
-      className={`relative grid place-items-center rounded-[14px_14px_20px_20px] [font:900_1em/1_Georgia,serif] [color:#fff0cf] [text-shadow:0_2px_0_rgba(0,0,0,0.35)] [background:linear-gradient(var(--t1),var(--t2))] [box-shadow:inset_0_2px_0_rgba(255,255,255,0.28),inset_0_-4px_0_var(--t3),0_4px_0_#2e1a0c] before:content-[''] before:absolute before:top-[-6px] before:left-1/2 before:w-[6px] before:h-[8px] before:-ml-[3px] before:rounded-[3px_3px_0_0] before:[background:var(--t3)] [transition:background_350ms,box-shadow_350ms] ${dims} ${className}`}
+      className={`relative grid place-items-center rounded-[14px_14px_20px_20px] [font:900_1em/1_Georgia,serif] [color:#fff0cf] [text-shadow:0_2px_0_rgba(0,0,0,0.35)] [border:2px_solid_#4a2a12] [background:linear-gradient(var(--t1),var(--t2)_55%,color-mix(in_srgb,var(--t2)_65%,black))] [box-shadow:inset_0_2px_0_rgba(255,255,255,0.4),inset_0_-3px_0_var(--t3),0_5px_0_#4a2a12] after:content-[''] after:absolute after:inset-0 after:rounded-[inherit] after:pointer-events-none after:[background:repeating-linear-gradient(95deg,transparent_0_9px,rgba(58,29,10,0.1)_9px_10px,transparent_10px_23px,rgba(255,255,255,0.08)_23px_24px)] before:content-[''] before:absolute before:top-[-6px] before:left-1/2 before:w-[6px] before:h-[8px] before:-ml-[3px] before:rounded-[3px_3px_0_0] before:[background:var(--t3)] [transition:background_350ms,box-shadow_350ms] ${dims} ${className}`}
       style={{ ['--t1' as string]: t.light, ['--t2' as string]: t.face, ['--t3' as string]: t.dark, ...style }}
     >
       {char}
@@ -78,7 +78,7 @@ export function RollDie({ color, canRoll, busy, onRoll }: { color: number; canRo
 }
 
 /** a branch to pull: a rod in the rolled colour with round ends, like the sticks in the tree */
-export function RodButton({ tint, children, onClick }: { tint: { face: string; light: string; dark: string }; children: ReactNode; onClick: () => void }) {
+export function RodButton({ tint, children, onClick, onHover }: { tint: { face: string; light: string; dark: string }; children: ReactNode; onClick: () => void; onHover?: (on: boolean) => void }) {
   return (
     <motion.button
       className="relative h-[38px] flex-1 cursor-pointer rounded-full border-0 p-0 [font:900_14px/1_Georgia,serif] [color:#fff] [text-shadow:0_2px_0_rgba(0,0,0,0.4)] before:content-[''] before:absolute before:left-[-6px] before:top-1/2 before:size-[20px] before:-mt-[10px] before:rounded-full before:[background:#7d4a22] before:[box-shadow:inset_0_-3px_0_rgba(0,0,0,0.3),0_0_0_2px_#3a2210] after:content-[''] after:absolute after:right-[-6px] after:top-1/2 after:size-[20px] after:-mt-[10px] after:rounded-full after:[background:#7d4a22] after:[box-shadow:inset_0_-3px_0_rgba(0,0,0,0.3),0_0_0_2px_#3a2210]"
@@ -87,6 +87,10 @@ export function RodButton({ tint, children, onClick }: { tint: { face: string; l
       whileTap={{ y: 3, scale: 0.97 }}
       transition={{ type: 'spring', stiffness: 600, damping: 22 }}
       onClick={onClick}
+      onPointerEnter={() => onHover?.(true)}
+      onPointerLeave={() => onHover?.(false)}
+      onFocus={() => onHover?.(true)}
+      onBlur={() => onHover?.(false)}
     >
       {children}
     </motion.button>

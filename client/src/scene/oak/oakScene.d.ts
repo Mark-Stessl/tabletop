@@ -9,6 +9,7 @@ export interface OakCallbacks {
 export interface Oak {
   build(players: number, seed: number, names: string[], instant?: boolean, furs?: string[]): void;
   pull(rod: number, sign: 1 | -1, by: number, instant?: boolean): Promise<number>;
+  focus(rod: number): void;
   highlight(list: number[]): void;
   scores(turn: number, points: number[], done: boolean): void;
   setWide(v: boolean): void;

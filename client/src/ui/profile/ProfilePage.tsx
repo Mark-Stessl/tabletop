@@ -68,7 +68,7 @@ const PIECES_ART = `url("data:image/svg+xml,${encodeURIComponent(
 const SILHOUETTE = '[filter:brightness(0)_invert(1)] opacity-20';
 /** each game's category tile: its colour and the figure that stands for it */
 const SET_LOOK: Record<string, { color: string; icon: number }> = Object.fromEntries(
-  Object.entries({ tiere: ['#5d7a3a', 0], mensch: ['#a06a3c', 0], stadtgold: ['#2a7f86', 2], farbblitz: ['#1f6a47', 0], hoppel: ['#8a5a33', 0], orakel: ['#4d3876', 0], pecunia: ['#9c3b2b', 1], crocodoc: ['#2f8f6a', 0], seeschlacht: ['#1f5fa8', 0] } as const).map(
+  Object.entries({ eichhoernchen: ['#a2582a', 0], tiere: ['#5d7a3a', 0], mensch: ['#a06a3c', 0], stadtgold: ['#2a7f86', 2], farbblitz: ['#1f6a47', 0], hoppel: ['#8a5a33', 0], orakel: ['#4d3876', 0], pecunia: ['#9c3b2b', 1], crocodoc: ['#2f8f6a', 0], seeschlacht: ['#1f5fa8', 0] } as const).map(
     ([id, [color, n]]) => [id, { color, icon: AVATAR_SETS.find((s) => s.id === id)!.items[n]!.index }],
   ),
 );

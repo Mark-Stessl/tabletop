@@ -26,7 +26,7 @@ export function ecPlay(name,speed=5){
     }
     const source=ctx.createBufferSource(),level=ctx.createGain()
     source.buffer=cache.get(id)
-    level.gain.value=getVolumes().sfx*(contact?Math.min(1,.32+speed*.095):1)
+    level.gain.value=getVolumes().sfx*2.6*(contact?Math.min(1,.32+speed*.095):1)
     source.connect(level);level.connect(out.out)
     source.start()
     if(name==='win')duck(3.1)
@@ -54,9 +54,9 @@ export function startEcMusic(){
     source=ctx.createBufferSource();source.buffer=buffer;source.loop=true
     source.connect(gain);gain.connect(out.out);source.start()
     const level=()=>{
-      const now=ctx.currentTime,v=(now<duckUntil||document.hidden?0:.2)*getVolumes().music
+      const now=ctx.currentTime,v=(now<duckUntil||document.hidden?0:.32)*getVolumes().music
       gain.gain.cancelScheduledValues(now);gain.gain.setTargetAtTime(v,now,.4)
-      if(now<duckUntil)gain.gain.setTargetAtTime(.2*getVolumes().music,duckUntil,.6)
+      if(now<duckUntil)gain.gain.setTargetAtTime(.32*getVolumes().music,duckUntil,.6)
     }
     setDuck=level;level()
     const unsub=subscribeSound(level)
