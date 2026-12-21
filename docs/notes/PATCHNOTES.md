@@ -1,5 +1,8 @@
 # Patch notes
 
+- `v1.61.54` · 2026-12-21 · Crocodoc: 🔴 **Fix** · Kartenwechsel mit Blendenübergang, der Bildschirm schließt sich zu einem Punkt und öffnet sich wieder
+
+
 - `v1.61.53` · 2026-12-21 · Farbblitz: 🟡 **Überarbeitung** · Siegerkarte mit Kartenfächer für die ersten drei Plätze
 
 
