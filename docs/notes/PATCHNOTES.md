@@ -1,5 +1,10 @@
 # Patch notes
 
+- `v1.61.45` · 2026-12-21 · Pecunia: 🔴 **Fix** · die geöffnete Kartenansicht bleibt offen, wenn das Spiel weiterläuft
+
+- `v1.61.44` · 2026-12-21 · Eichhörnchenalarm: 🟡 **Überarbeitung** · Siegerkarte ohne Lichtstrahlen, dichter Eichenwald im Hintergrund, Schrift besser lesbar
+
+
 - `v1.61.43` · 2026-12-20 · Crocodoc: 🔴 **Fix** · grüner Punkt im Lobby-Platz wieder in der Ecke, Ladebildschirm erscheint wieder beim Wechsel des Tiers nach einer Runde
 
 

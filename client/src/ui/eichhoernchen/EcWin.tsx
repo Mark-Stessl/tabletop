@@ -25,16 +25,16 @@ function Acorn() {
 }
 
 /** an oak forest at dusk: three layers of trees, a warm glow behind the winner, a grassy floor */
-const TREES: [number, number, number][] = [[20, 0.55, 0], [95, 0.5, 0], [180, 0.6, 0], [260, 0.5, 0], [330, 0.58, 0], [380, 0.5, 0], [-5, 0.95, 1], [140, 0.8, 1], [215, 0.85, 1], [405, 0.9, 1], [45, 1.35, 2], [365, 1.4, 2]];
+const TREES: [number, number, number][] = [[10, 0.5, 0], [55, 0.45, 0], [100, 0.5, 0], [150, 0.42, 0], [200, 0.52, 0], [250, 0.45, 0], [300, 0.5, 0], [350, 0.44, 0], [395, 0.5, 0], [-5, 0.9, 1], [70, 0.7, 1], [135, 0.85, 1], [215, 0.8, 1], [280, 0.72, 1], [345, 0.88, 1], [405, 0.9, 1], [35, 1.45, 2], [380, 1.5, 2]];
 function Forest() {
   return (
     <svg aria-hidden className="pointer-events-none absolute inset-0 size-full" viewBox="0 0 400 300" preserveAspectRatio="xMidYMid slice">
       <defs>
-        <radialGradient id="ecsky" cx="50%" cy="34%" r="70%"><stop offset="0" stopColor="#6a9a4a" /><stop offset=".45" stopColor="#2d6b4c" /><stop offset="1" stopColor="#0a2218" /></radialGradient>
+        <radialGradient id="ecsky" cx="50%" cy="34%" r="70%"><stop offset="0" stopColor="#2f6a3c" /><stop offset=".5" stopColor="#164a30" /><stop offset="1" stopColor="#061a11" /></radialGradient>
       </defs>
       <rect width="400" height="300" fill="url(#ecsky)" />
       {TREES.map(([x, sc, layer], i) => {
-        const fill = ['#1d4a34', '#143a28', '#0a2218'][layer]!;
+        const fill = ['#1b5a34', '#12452a', '#082616'][layer]!;
         const top = 300 - 120 * sc - 40;
         return (
           <g key={i} fill={fill} opacity={layer === 0 ? 0.75 : 1}>
@@ -47,6 +47,7 @@ function Forest() {
           </g>
         );
       })}
+      <g fill="#1d5a30" opacity=".9">{[20, 90, 150, 250, 330, 385].map((x) => <path key={x} d={`M${x - 16} 270Q${x - 10} 246 ${x} 240Q${x + 10} 246 ${x + 16} 270Z`} />)}</g>
       <path d="M0 262 Q100 248 200 258 T400 252 V300 H0Z" fill="#14382d" />
       <path d="M0 280 Q120 268 220 278 T400 272 V300 H0Z" fill="#0b261e" />
     </svg>
@@ -72,7 +73,7 @@ export function EcWin({ g, myId, isHost, onAgain, onLeave }: { g: View; myId: st
       transition={{ delay: 0.8, type: 'spring', duration: 0.6, bounce: 0.3 }}
      >
       <Forest />
-      <div aria-hidden className="ec-rays pointer-events-none absolute left-1/2 top-[30%] size-[760px] -ml-[380px] -mt-[380px]" />
+      <div aria-hidden className="pointer-events-none absolute inset-0 [background:linear-gradient(rgba(2,12,8,0.7),rgba(2,12,8,0)_42%),radial-gradient(ellipse_at_50%_55%,transparent_45%,rgba(0,0,0,0.5))]" />
       <div aria-hidden className="pointer-events-none absolute inset-0">
         {Array.from({ length: 28 }, (_, i) => (
           <i key={i} className="ec-conf absolute -top-[24px] w-[12px] h-[16px] rounded-[50%_0]" style={{ left: `${(i * 37) % 100}%`, background: CONFETTI[i % 6], animationDuration: `${4 + (i % 5)}s`, animationDelay: `${-(i % 7) * 1.1}s` }} />
@@ -80,10 +81,10 @@ export function EcWin({ g, myId, isHost, onAgain, onLeave }: { g: View; myId: st
       </div>
 
       <div className="relative flex h-full w-full flex-col items-center px-[12px] pb-[14px] pt-[16px]">
-        <motion.h1 className="m-0 text-center [font:900_clamp(26px,5.5vw,36px)/1_Georgia,serif] [letter-spacing:0.03em] [color:#fff0cf] [text-shadow:0_4px_0_#3a2210,0_0_30px_rgba(255,226,154,0.55)]" initial={{ y: 26, opacity: 0, scale: 0.8 }} animate={{ y: 0, opacity: 1, scale: 1 }} transition={{ delay: 1, type: 'spring', bounce: 0.5, duration: 0.8 }}>
+        <motion.h1 className="m-0 text-center [font:900_clamp(26px,5.5vw,36px)/1_Georgia,serif] [letter-spacing:0.03em] [color:#fff0cf] [text-shadow:0_4px_0_#3a2210,0_0_6px_#000,0_0_22px_rgba(0,0,0,0.8)]" initial={{ y: 26, opacity: 0, scale: 0.8 }} animate={{ y: 0, opacity: 1, scale: 1 }} transition={{ delay: 1, type: 'spring', bounce: 0.5, duration: 0.8 }}>
           {title}
         </motion.h1>
-        <motion.p className="m-[6px_0_0] text-center [font:800_13px/1.3_system-ui,sans-serif] [letter-spacing:0.22em] uppercase [color:#e9c796]" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 1.25 }}>
+        <motion.p className="m-[6px_0_0] text-center [font:800_13px/1.3_system-ui,sans-serif] [letter-spacing:0.22em] uppercase [color:#fff0cf] [text-shadow:0_1px_0_#000,0_0_8px_#000]" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 1.25 }}>
           {sub}
         </motion.p>
 
