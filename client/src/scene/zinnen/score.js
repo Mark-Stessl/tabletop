@@ -116,22 +116,23 @@ function grunt(){
   burst(out,.108,.086,rand,[[449,242,1],[1126,394,1.22],[2418,860,.67]],.31,.044)
   return out
 }
-function placement(seed){
-  const rand=noise(seed),a=new Float32Array(rate)
-  const modes=[[109,.129],[177,.101],[312,.076],[514,.048],[897,.027]]
-  for(const [f,d] of modes){
-    const freq=f*(1+rand()*.028)
-    mix(a,wave(d*5,t=>sin(tau*freq*t)*exp(-t/d)*Math.min(1,t*900)),0,Math.sqrt(100/f))
+function barrierContact(rebound){
+  const rand=noise(rebound?87:55),a=new Float32Array(rate*.32)
+  // Two edges of the base meet the board a few milliseconds apart.
+  const wood=[[286,54,1],[493,81,.94],[936,136,.75],[1840,390,.47],[3740,920,.22]]
+  burst(a,0,rebound?.008:.013,rand,wood,1,.00025)
+  burst(a,rebound?.009:.016,.009,rand,wood,rebound?.26:.48,.0004)
+  // The board carries the weight of the first impact.
+  burst(a,.001,rebound?.018:.036,rand,[[105,42,1],[167,56,.92],[245,88,.42]],rebound?.38:1.15,.0015)
+  if(!rebound){
+    burst(a,.006,.022,rand,[[352,39,1],[641,65,.66],[1170,120,.35]],.48)
+    burst(a,.042,.012,rand,wood,.14)
   }
-  const filter=mode(1250,1800)
-  mix(a,wave(.18,t=>filter(rand())*exp(-t*48)),0,2.1)
-  mix(a,wave(.38,t=>sin(tau*(73*t+1.62*(1-exp(-t*65))))*exp(-t*18)),0,1.35)
   return a
 }
 export function effects(){
   const clips={swing:rush(.295,520,2340),charge:rush(.31,164,730),fall:rush(.37,287,1250),
-    clash:steel(),break:timber(),land:placement(55),tap:placement(87),growl:grunt()}
-  mix(clips.land,placement(825),.036,.32)
+    clash:steel(),break:timber(),land:barrierContact(false),tap:barrierContact(true),growl:grunt()}
   for(const clip of Object.values(clips))normalize(clip,.72)
   return clips
 }
