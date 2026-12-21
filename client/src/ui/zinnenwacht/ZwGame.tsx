@@ -17,7 +17,7 @@ import type { SceneApi } from '../../scene/zinnen/ZwScene';
 import { ZwRules } from './ZwRules';
 import { ZwWin } from './ZwWin';
 import { GO, LABEL, PANEL, PILL } from './zwStyle';
-import { Pips, Shield, houseName, zwToast } from './ZwParts';
+import { Shield, diceSound, houseName, zwToast } from './ZwParts';
 
 type View = zinnenwacht.View;
 
@@ -67,7 +67,7 @@ export function ZwGame({ room, zw, error, myId, isHost, hostTab, onAction, onAga
   };
   const roll = () => {
     if (!myTurn || g.phase !== 'rolling' || busy) return;
-    play('click');
+    diceSound();
     send({ type: 'roll', seq: g.seq });
   };
 
@@ -78,7 +78,6 @@ export function ZwGame({ room, zw, error, myId, isHost, hostTab, onAction, onAga
     seen.current = zw.eventsSeq;
     for (const e of zw.events) {
       if (e.type === 'rolled') {
-        play('click');
         if (e.stuck) zwToast(`${e.roll} – kein Weg frei`, `${nameOf(e.player)} setzt aus.`, houseOfId(e.player));
       }
       if (e.type === 'moved' && e.victim !== null) zwToast('Ritter geschlagen', `${nameOf(e.player)} wirft einen Ritter von Haus ${houseName(g.men[e.victim]!.h)} zurück.`, houseOfId(e.player));
@@ -214,10 +213,7 @@ export function ZwGame({ room, zw, error, myId, isHost, hostTab, onAction, onAga
               </div>
               <button className={`${PILL} ${canRoll ? GO : ''} !h-[52px] !min-w-[104px] !p-[0_14px] !gap-[8px] [font-family:Georgia,serif]`} disabled={!canRoll} onClick={roll} aria-label={g.roll ? `Gewürfelt: ${g.roll}` : 'Würfeln'}>
                 {g.roll > 0 && g.phase !== 'rolling' ? (
-                  <>
-                    <Pips n={g.roll} className="size-[34px]" />
-                    <span className="text-[22px]">{g.roll}</span>
-                  </>
+                  <span className="text-[30px] [font-weight:900]">{g.roll}</span>
                 ) : (
                   <span className={LABEL.includes('x') ? 'text-[15px]' : ''}>{canRoll ? 'Würfeln' : '…'}</span>
                 )}

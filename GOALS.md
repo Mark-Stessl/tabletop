@@ -6,7 +6,7 @@
 
 <p align="center"><b>The goal:</b> board and card games in 3D that friends play together online in the browser, each in its own room with its own look, smooth enough to play every day. All games and looks are our own.</p>
 
-<p align="center"><img src="docs/pages/progress.svg" width="100%" alt="38 done, 20 open"></p>
+<p align="center"><img src="docs/pages/progress.svg" width="100%" alt="38 done, 24 open"></p>
 
 <p align="center"><a href="DONE.md">Done and learned</a> · <a href="PATCHNOTES.md">Patch notes</a></p>
 
@@ -23,6 +23,13 @@
 - [ ] Phone view and a test with 6 players
 - [ ] Music and sounds (branch pulled, squirrels landing, win)
 - [ ] The host's tab runs the physics: if it is closed during a pull, the match waits for it to come back
+
+<p><img src="docs/pages/goals-zinnenwacht.svg" width="100%" alt="Zinnenwacht"></p>
+
+- [ ] Play it with friends online and tell what feels off (lobby, table, bots)
+- [ ] Phone view and a test with 4 players
+- [ ] The short variant (Eilritt) and a game figure set for the profile
+- [ ] Look of the 3D room in the Stone-and-iron style (the table is still the original wood)
 
 <p><img src="docs/pages/goals-skins-coins-shop-achievements-after-accounts.svg" width="100%" alt="Skins, coins, shop, achievements (after accounts)"></p>
 

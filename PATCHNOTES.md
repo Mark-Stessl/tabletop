@@ -9,8 +9,9 @@
 <p><img src="docs/pages/patch-fresh.svg" width="100%" alt="Frisch serviert"></p>
 
 <details open>
-<summary><b>Montag, 21. Dezember</b> · 3 Änderungen</summary>
+<summary><b>Montag, 21. Dezember</b> · 4 Änderungen</summary>
 
+- 🔴 **Zinnenwacht** · Brettansicht zeigt den Raum, Würfelgeräusch, grüner Punkt in der Ecke, Würfel ohne Punkte, Hinweistexte brechen nicht mitten im Wort <sub>v1.61.47</sub>
 - 🟢 **Zinnenwacht** · das Rennen zur Feste online für 2 bis 4 Häuser, mit Bots, Münzen und Stein-und-Eisen-Look <sub>v1.61.46</sub>
 - 🔴 **Pecunia** · die geöffnete Kartenansicht bleibt offen, wenn das Spiel weiterläuft <sub>v1.61.45</sub>
 - 🟡 **Eichhörnchenalarm** · Siegerkarte ohne Lichtstrahlen, dichter Eichenwald im Hintergrund, Schrift besser lesbar <sub>v1.61.44</sub>
