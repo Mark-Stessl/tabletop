@@ -12,7 +12,9 @@ import type { HpRoomState, RoomError } from '../../net/useRoom';
 import { SoundToggle } from '../../audio/SoundToggle';
 import { TopDownButton } from '../TopDownButton';
 import { play } from '../../audio/sound';
-import { startTrack } from '../../audio/track';
+import { WaldlichtPodium } from './WaldlichtPodium';
+import victoryUrl from '../../audio/hoppel/eichelsprung.mp3?url';
+import { prepareTrack, startTrack } from '../../audio/track';
 import musicUrl from '../../audio/hoppel/music.mp3?url';
 
 /** the music hops softly behind the race */
@@ -81,9 +83,20 @@ export function HpGame({ room, hp, error, myId, isHost, hostTab, onAction, onAga
   const busy = sentSeq === g.seq || showing || intro;
   const name = (id: string) => g.players.find((p) => p.id === id)?.name ?? '?';
 
+  const [showNumbers, setShowNumbers] = useState(false);
+  const woodland = hp.map !== 'bach';
+  const podium = !playing && !showing;
   useEffect(() => {
-    return startTrack(musicUrl, MUSIC_GAIN, 4);
-  }, []);
+    if (!woodland || playing) {
+      if (woodland) prepareTrack(victoryUrl);
+      return startTrack(musicUrl, MUSIC_GAIN, 4);
+    }
+    if (!podium) return;
+    // The final event can enqueue one last hop in the same commit.
+    let stop: (() => void) | undefined;
+    const cancel = afterTable(0, () => { stop = startTrack(victoryUrl, 0.53, 0.02, false); });
+    return () => { cancel(); stop?.(); };
+  }, [woodland, playing, podium]);
   useEffect(() => setSentSeq(-1), [error?.id]);
   useEffect(() => {
     if (sentSeq !== g.seq) return;
@@ -160,7 +173,7 @@ export function HpGame({ room, hp, error, myId, isHost, hostTab, onAction, onAga
         else if (e.type === 'out') setTimeout(() => toast(e.player === myId ? 'Du hast keine Hasen mehr – du bist raus.' : `${name(e.player)} ist raus.`), ms);
         else if (e.type === 'startRoll') setIntro(true);
         else if (e.type === 'reshuffled') toast('Der Stapel ist leer – die Karten werden neu gemischt.');
-        else if (e.type === 'won') setTimeout(() => play(e.player === myId ? 'finish' : 'gameOver'), ms);
+        else if (!woodland && e.type === 'won') setTimeout(() => play(e.player === myId ? 'finish' : 'gameOver'), ms);
       }
       if (myTurn && !wasMyTurn.current && !hp.events.some((e) => e.type === 'startRoll'))
         afterTable(ms, () => {
@@ -206,14 +219,14 @@ export function HpGame({ room, hp, error, myId, isHost, hostTab, onAction, onAga
   const ranking = [...g.players].sort(
     (a, b) => Number(b.id === g.winner) - Number(a.id === g.winner) || rabbitsLeft(b).length - rabbitsLeft(a).length || Math.max(0, ...rabbitsLeft(b)) - Math.max(0, ...rabbitsLeft(a)),
   );
-  const revealAt = (place: number) => 0.9 + (ranking.length - 1 - place) * 0.28;
+  const revealAt = (place: number) => (woodland ? 1.74 : 0.9 + (ranking.length - 1) * 0.28) - place * 0.28;
 
   return (
     <div className="hp-game [--hp-paper:#fffaf1] [--hp-ink:#4a3a32] [--hp-ink-2:#8a7466] [--hp-sage:#7fb08a] [--hp-coral:#ef7a5e] [--hp-shadow:0_4px_0_rgba(74,_58,_50,_0.22),_0_16px_30px_-18px_rgba(40,_30,_20,_0.55)] fixed inset-0 overflow-hidden [--hp-wood:#f4c88a] [--hp-wood-2:#e8a95e] [--hp-bark:#9a4f24] [--hp-bark-2:#6e3517] [--hp-moss:#4f8a3e] [--hp-gold:#e8b43a] [--hp-grain:repeating-linear-gradient(176deg,_transparent_0_7px,_rgba(130,_66,_22,_0.07)_7px_8px,_transparent_8px_15px,_rgba(255,_240,_210,_0.18)_15px_16px)] select-none [-webkit-user-select:none] [--hp-rings:repeating-radial-gradient(circle_at_50%_45%,_transparent_0_9px,_rgba(150,_80,_28,_0.11)_9px_10.5px,_transparent_10.5px_15px,_rgba(150,_80,_28,_0.06)_15px_16px),_radial-gradient(circle_at_50%_45%,_#fce8c3,_#f3cd91_70%,_#e8b577)] [--hp-barkface:repeating-linear-gradient(90deg,_#7a3f1c_0_6px,_#5a2c12_6px_8px,_#8e4c24_8px_13px,_#4c240e_13px_14.5px,_#7a3f1c_14.5px_19px)] [--hp-sapwood:inset_0_0_0_3px_#eab676,_inset_0_0_0_5px_#b8743c,_inset_0_0_14px_6px_rgba(160,_90,_30,_0.16)]">
       <div className="absolute inset-0">
         <SceneBoundary fallback={<div className="scene-fallback">3D-Ansicht nicht verfügbar</div>}>
           <Suspense fallback={null}>
-            <HpScene onReady={onSceneReady} game={g} events={hp.events} eventsSeq={hp.eventsSeq} myId={myId} choices={choices} onMove={move} canDraw={canDraw} onDraw={draw} canTurn={canTurn} onTurn={turn} />
+            <HpScene showNumbers={showNumbers} onReady={onSceneReady} game={g} events={hp.events} eventsSeq={hp.eventsSeq} myId={myId} choices={choices} onMove={move} canDraw={canDraw} onDraw={draw} canTurn={canTurn} onTurn={turn} />
           </Suspense>
           <GameLoading game="hoppel" show={!sceneReady} />
         </SceneBoundary>
@@ -227,6 +240,11 @@ export function HpGame({ room, hp, error, myId, isHost, hostTab, onAction, onAga
               <HostChip compact />
               <i className={BAR_LINE} aria-hidden />
             </>
+          )}
+          {woodland && (
+            <button type="button" aria-label="Feldnummern" title="Feldnummern" aria-pressed={showNumbers}
+              className="pointer-events-auto cursor-pointer rounded-full px-2 py-1 text-xs font-bold aria-pressed:bg-[#ffda83] aria-pressed:text-[#552909]"
+              onClick={() => setShowNumbers(v => !v)}>123</button>
           )}
           <TopDownButton />
           <SoundToggle bar />
@@ -395,7 +413,7 @@ export function HpGame({ room, hp, error, myId, isHost, hostTab, onAction, onAga
       <AnimatePresence>{rules && <HpRules key="rules" onClose={() => setRules(false)} />}</AnimatePresence>
 
       <AnimatePresence>
-        {g.phase === 'gameOver' && !showing && (
+        {podium && (
           <motion.div className="hp-over-veil" initial={{ opacity: 0 }} animate={{ opacity: 1, transition: { delay: 0.6 } }} exit={{ opacity: 0, transition: { duration: 0.25, delay: 0 } }}>
             <motion.div
               className="hp-over hp-stump"
@@ -405,9 +423,14 @@ export function HpGame({ room, hp, error, myId, isHost, hostTab, onAction, onAga
             >
               <div className="relative z-[1] max-h-[calc(100dvh_-_100px)] overflow-auto [&::-webkit-scrollbar-thumb]:[background:rgba(154,_79,_36,_0.4)_padding-box] [&::-webkit-scrollbar-track]:[margin:30px_0] p-[26px_28px_20px] [border:11px_solid_transparent] rounded-[46px] [background:var(--hp-rings)_padding-box,_var(--hp-barkface)_border-box] [box-shadow:inset_0_0_0_4px_#eab676,_inset_0_0_0_6px_#b8743c,_inset_0_0_34px_12px_rgba(160,_90,_30,_0.14)] [color:#4a2611]">
               <div aria-hidden className="h-[18px] m-[-26px_-28px_14px] [background:repeating-conic-gradient(#2a1a0c_0_25%,#fff4dc_0_50%)_0_0/18px_18px] [border-top:2px_solid_#5a3218] [border-bottom:2px_solid_#5a3218] rounded-t-[30px]" />
-              <motion.span className="hp-over__acorn" initial={{ scale: 0, rotate: -40 }} animate={{ scale: 1, rotate: 0, transition: { delay: 0.85, type: 'spring', duration: 0.6, bounce: 0.5 } }}>
+              {woodland ? (
+                <WaldlichtPodium
+                  places={ranking.map(p => ({ name: p.name, seat: g.players.indexOf(p) }))}
+                  revealAt={revealAt}
+                />
+              ) : <motion.span className="hp-over__acorn" initial={{ scale: 0, rotate: -40 }} animate={{ scale: 1, rotate: 0, transition: { delay: 0.85, type: 'spring', duration: 0.6, bounce: 0.5 } }}>
                 <AcornIcon size={56} />
-              </motion.span>
+              </motion.span>}
               <p className="hp-over__eyebrow m-[0] [color:#8a7466] [font:800_12px/1_system-ui,_sans-serif] [letter-spacing:0.14em] uppercase">Spielende · Zieleinlauf</p>
               <p className="m-[8px_0_18px] [color:var(--pc)] [font:900_26px/1.2_system-ui,_sans-serif] [text-shadow:0_2px_0_rgba(74,_58,_50,_0.15)]">{g.winner === myId ? `Du hast die ${goalWord()} erreicht!` : `${winner?.name ?? '?'} gewinnt!`}</p>
               <ol className="m-[0_0_14px] p-[0] grid gap-[8px] [list-style:none] text-left w-full">
