@@ -28,11 +28,19 @@ export function seaChart(board:BoardSize){
     else poly(f,...Array.from({length:6},(_,i)=>[Math.cos(i*tau/6)*r,Math.sin(i*tau/6)*r]).flat());
   }
   const edge=board===6?HEX_PRINT_R:PRINT_SIZE/2;
-  frame(edge+.02,ink);frame(edge-.08,brass);frame(edge-.12,ink);frame(edge-.21,'#48b5aa');
+  frame(edge+.02,ink);frame(edge-.08,brass);frame(edge-.12,ink);// Clip every layer, including the painted islands, to the inside of the brass rail.
+  c.save();
+  c.beginPath();
+  const inset=edge-.24;
+  if(board===6){
+    for(let i=0;i<6;i++)c.lineTo(inset*Math.cos(i*tau/6),inset*Math.sin(i*tau/6));
+    c.closePath();
+  }else c.rect(-inset,-inset,2*inset,2*inset);
+  c.clip();
   const radius=board===6?5.32:4.38;
   const water=c.createRadialGradient(0,0,.1,0,0,radius+2.1);
   ['#134563','#126684','#118c9e','#13afad','#71d8be'].forEach((v,i)=>water.addColorStop(i/4,v));
-  c.fillStyle=water;c.beginPath();c.arc(0,0,radius+1.36,0,tau);c.fill();
+  c.fillStyle=water;c.fillRect(-edge,-edge,edge*2,edge*2);
   let seed=812;
   const rand=()=>((seed=seed*16807%2147483647)/2147483647);
   for(let i=0;i<1300;i++){
@@ -80,16 +88,31 @@ export function seaChart(board:BoardSize){
     c.restore();
     for(let i=0;i<10;i++){
       const [x,y]=harborPoint(color,i,0,board);
-      const r=board===6?.249:.292;
       c.save();c.translate(x,y);c.rotate(a+i*tau/(board*10));
-      circle(0,0,r,ink);circle(0,0,r-.036,i?cream:hue,i?'#c99850':cream,.026);
+      // Individual ivory tiles follow the curve, with inset corners and an enamel bevel.
+      const tile=(padding:number,shift:number,fill:string)=>{
+        const half=tau/(board*20);
+        const outer=radius+.327-padding,inner=radius-.327+padding;
+        const u=half-(.018+padding)/outer,v=half-(.018+padding)/inner;
+        c.beginPath();
+        c.arc(-radius+shift,0,outer,-u,u);
+        c.arc(-radius+shift,0,inner,v,-v,true);
+        c.closePath();c.fillStyle=fill;c.fill();
+      };
+      tile(0,.026,'#391e15');
+      tile(.016,.017,'#ab622e');
+      tile(.031,-.018,'#ffecaf');
+      tile(.046,-.025,i? (i%2?'#fff5cf':'#f6d79d'):hue);
       if(!i)poly(cream,...Array.from({length:10},(_,j)=>[Math.sin(j*tau/10)*(j%2?.07:.165),Math.cos(j*tau/10)*(j%2?.07:.165)]).flat());
       else if(board===6 && i===4){
         circle(0,0,.187,'#006c81');
         poly(cream,-.118,-.104,0,-.135,.118,-.104,.097,.043,0,.143,-.097,.043);
       }
       else if(i%3===1)poly(ink,-.113,-.083,0,-.022,.113,-.083,0,.113);
-      else circle(0,0,.044,'#c89956');
+      else {
+        poly('#b88a4a',-.069,0,0,-.069,.069,0,0,.069);
+        circle(0,0,.025,cream);
+      }
       c.restore();
     }
     c.save();c.rotate(a+Math.PI/board-.12);c.translate(radius-.39-1.08,0);
@@ -110,6 +133,7 @@ export function seaChart(board:BoardSize){
   poly('#f55237',-.31,-.51,0,-.75,.31,-.51);
   c.fillStyle=ink;c.fillRect(-.25,-.31,.5,.07);c.fillRect(-.08,.32,.16,.24);
   for(let j=-2;j<=2;j++)circle(j*.21,.64-Math.abs(j)*.04,.138,'#35bbc4');
+  c.restore();
   const map=new T.CanvasTexture(canvas);map.colorSpace=T.SRGBColorSpace;map.anisotropy=8;
   const bump=new T.CanvasTexture(canvas);return {map,bump};
 }
@@ -128,19 +152,36 @@ export function cutter(color:Color){
     }
   }
   const hue=paint[color];
-  const rim:V[]=[[-.2,.18,-.118],[.075,.18,-.13],[.226,.2,0],[.075,.18,.13],[-.2,.18,.118]];
-  const keel:V[]=rim.map(([x,,z])=>[x*.72,0,z*.67]);
-  for(let i=0;i<5;i++){const j=(i+1)%5;face(hue,rim[i],rim[j],keel[j],keel[i])}
-  face(cream,...rim);face(ink,...keel);
-  for(let j=0;j<6;j++){
-    const p=(a:number,y:number):V=>[-.032+.014*Math.cos(a*tau/6),y,.014*Math.sin(a*tau/6)];
-    face('#693723',p(j,.17),p(j+1,.17),p(j+1,.69),p(j,.69));
+  // Three chines and a raised gunwale give the hull a readable silhouette at table scale.
+  const profile=[[-.206,-.103],[-.045,-.146],[.106,-.118],[.244,0],[.106,.118],[-.045,.146],[-.206,.103]];
+  const hull=(k:number,h:number):V[]=>profile.map(([x,z])=>[x*k,h+Math.max(0,x)*.13,z*k]);
+  const levels=[hull(.68,0),hull(.93,.083),hull(.97,.112),hull(1,.164),hull(1,.19)];
+  for(let n=0;n<4;n++){
+    const a=levels[n],b=levels[n+1];
+    for(let j=0;j<a.length;j++){
+      const k=(j+1)%a.length;
+      face(['#542a1b',cream,hue,'#d39035'][n],a[j],a[k],b[k],b[j]);
+    }
   }
-  face(hue,[-.05,.605,0],[-.05,.24,0],[-.207,.24,0]);
-  face(hue,[0,.6,0],[0,.24,0],[.204,.24,0]);
-  face(cream,[0,.348,.004],[.141,.348,.004],[.172,.293,.004],[0,.293,.004]);
-  face(cream,[0,.348,-.004],[.141,.348,-.004],[.172,.293,-.004],[0,.293,-.004]);
-  face(hue,[-.03,.72,0],[-.03,.634,0],[-.18,.684,0]);
+  face('#b3632d',...levels[4]);face(ink,...levels[0]);
+  for(let j=0;j<7;j++){
+    const p=(a:number,y:number):V=>[-.032+.014*Math.cos(a*tau/7),y,.014*Math.sin(a*tau/7)];
+    face('#693723',p(j,.17),p(j+1,.17),p(j+1,.73),p(j,.73));
+  }
+  // Billowed canvas, stitched cream stripe and swallowtail pennant.
+  for(const side of [-1,1]){
+    const sail=(u:number,v:number):V=>[
+      -.032+side*(.015+u*(1-v)*(side===1?.222:.166)),
+      .251+v*(side===1?.34:.401)+.023*u,
+      Math.sin(u*Math.PI)*.084*(1-v)+.034*Math.sin(v*Math.PI)
+    ];
+    for(let j=0;j<5;j++)for(let row=0;row<8;row++){
+      const u=j/5,v=row/8;
+      face(row===1||side===1&&row===6?cream:hue,sail(u,v),sail(u+.2,v),sail(u+.2,v+.125),sail(u,v+.125));
+    }
+  }
+  face(hue,[-.032,.755,0],[-.032,.664,0],[-.202,.68,.055]);
+  face(hue,[-.032,.755,0],[-.15,.709,.038],[-.202,.76,.045]);
   const g=new T.BufferGeometry();
   g.setAttribute('position',new T.Float32BufferAttribute(pos,3));
   g.setAttribute('color',new T.Float32BufferAttribute(rgb,3));

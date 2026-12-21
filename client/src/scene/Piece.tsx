@@ -5,7 +5,7 @@ import type { Color } from '@tabletop/shared';
 import { BOARD_TOP, PIECE_COLORS } from './layout';
 import { pieceKey, type SceneAnimator } from './animator';
 import { cutter } from './seaChart';
-import { KnockFx } from './capture/KnockFx';
+import { SeaImpact } from './SeaImpact';
 import { FOOT_RADIUS, HEAD_R, HEAD_Y, PIECE_SCALE } from './pieceShape';
 
 // ---- shared geometry (built once) -------------------------------------------------------------
@@ -542,7 +542,8 @@ export function Piece({ color, index, animator, legal = false, dimmed = false, o
       <mesh ref={haloRef} geometry={haloPlane} material={haloMat} rotation={[-Math.PI / 2, 0, 0]} visible={false} renderOrder={1} />
       <mesh ref={ringRef} geometry={ring} material={ringMat} rotation={[-Math.PI / 2, 0, 0]} visible={false} renderOrder={2} />
       <mesh ref={markerRef} geometry={marker} material={markerMat} visible={false} renderOrder={3} />
-      <KnockFx animator={animator} pieceKey={key} />
+      <SeaImpact animator={animator} pieceKey={key} />
     </>
   );
 }
+

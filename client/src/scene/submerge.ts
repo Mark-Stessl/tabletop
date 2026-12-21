@@ -1,8 +1,13 @@
-/** Submerge at the point of impact, then surface at the home berth. */
+/** Hit, airborne roll, splashdown, then a short overshoot at the berth. */
 export function submerge(t: number) {
-  const home = t >= 0.5;
-  const u = Math.max(0, Math.min(1, (home ? 1 - t : t) / 0.43));
-  const depth = u * u * (3 - 2 * u);
-  return { home, drop: depth * 0.94, tilt: depth * 0.85 };
+  const smooth = (x:number) => (x=Math.max(0,Math.min(1,x)), x*x*(3-2*x));
+  const home = t >= .57;
+  if (home) {
+    const u=smooth((t-.64)/.30);
+    const bob=u===1?0:Math.sin(Math.PI*u);
+    return {home,drop:1.04*(1-u)-.33*bob,tilt:-.39*(1-u)+.16*bob,drift:0};
+  }
+  const arc=Math.min(1,Math.max(0,t/.32));
+  const sink=smooth((t-.31)/.16);
+  return {home,drop:1.04*sink-3.8*arc*(1-arc),tilt:1.64*arc+.47*sink,drift:1.02*(1-(1-arc)**2)};
 }
-

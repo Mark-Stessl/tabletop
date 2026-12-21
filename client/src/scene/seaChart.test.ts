@@ -27,7 +27,12 @@ describe('Flutwacht',()=>{
   it('switches berth only when submerged',()=>{
     expect(submerge(0).drop).toBe(0);
     expect(submerge(.49).drop).toBeGreaterThan(.82);
-    expect(submerge(.51).home).toBe(true);
+    expect(submerge(.56).home).toBe(false);
+    expect(submerge(.58).home).toBe(true);
+    expect(submerge(.58).drop).toBeGreaterThan(.9);
+    expect(submerge(.16).drop).toBeLessThan(-.8);
+    expect(submerge(.32).drift).toBeGreaterThan(.95);
+    expect(submerge(1).drift).toBe(0);
     expect(submerge(1).drop).toBe(0);
   });
 });

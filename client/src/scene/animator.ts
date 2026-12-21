@@ -467,7 +467,7 @@ export class SceneAnimator {
       }
     }
     const hit = vtw.start;
-    this.cue(hit, 'capture');
+    this.cue(hit, vic.simple ? 'capture' : 'hullStrike');
     if (vic.simple) {
       const vk = pieceKey(step.victim!.color, step.victim!.piece);
       this.cue(hit + 30, 'whoosh', undefined, vk);
@@ -478,10 +478,8 @@ export class SceneAnimator {
     this.cue(s + att.land, 'hopLand', { volume: 0.8 });
     // the victim's sounds stay with its knock, even if the next events cut the move short
     const vk = pieceKey(step.victim!.color, step.victim!.piece);
-    this.cue(hit + KNOCK_CUES.ground, 'hop', { volume: 0.6 }, vk);
-    this.cue(hit + KNOCK_CUES.rebound, 'hop', { volume: 0.22 }, vk);
-    this.cue(hit + KNOCK_CUES.stand, 'lift', { volume: 0.5 }, vk);
-    this.cue(hit + KNOCK_CUES.takeoff, 'whoosh', undefined, vk);
+    this.cue(hit + knockDuration(vic)*.31, 'seaSplash', undefined, vk);
+    this.cue(hit + knockDuration(vic)*.76, 'seaSplash', {volume:.45}, vk);
     this.cue(hit + KNOCK_CUES.land, 'baseLand', undefined, vk);
   }
 
@@ -606,8 +604,8 @@ export class SceneAnimator {
       const plan = tw.knock!;
       if (plan.simple) knockPose(plan, elapsed, out, scratchQuat);
       else {
-        const { home, drop } = submerge(elapsed / knockDuration(plan));
-        out.copy(home ? plan.home : plan.from);
+        const { home, drop, drift } = submerge(elapsed / knockDuration(plan));
+        out.copy(home ? plan.home : plan.from).addScaledVector(plan.dir, drift);
         out.y -= drop;
       }
       return true;
@@ -659,7 +657,7 @@ export class SceneAnimator {
     const tw = this.tweens.get(key);
     if (!tw) return 1;
     const elapsed = this.now - tw.start;
-    if (tw.kind === 'knock') return knockPose(tw.knock!, elapsed, scratchPos, scratchQuat);
+    if (tw.kind === 'knock') return tw.knock!.simple ? knockPose(tw.knock!, elapsed, scratchPos, scratchQuat) : 1;
     const imp = tw.impact;
     if (!imp || !imp.momentum) return 1;
     const t = elapsed - imp.land;
