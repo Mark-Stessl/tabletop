@@ -704,11 +704,13 @@ export function world(canvas,onPick,cue){
     async walk(g,p,path){
       const o=toy(p)
       o.scale.setScalar(1)
+      const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches
       for(const k of path){
         const victim=g.men.find(m=>m.at===k)
         const barrier=blocks.find(b=>b.visible&&b.userData.key===k)
         if(k===path.at(-1)&&(barrier||victim)){
           await strike(g,p,k,barrier,victim)
+          if(!reduced)cue('step')
           return
         }
         const from=o.position.clone(),to=target(k)
@@ -720,6 +722,7 @@ export function world(canvas,onPick,cue){
           o.position.lerpVectors(from,to,ease(u))
           o.position.y+=s(pi*u)*(.49+stack*.48)
         })
+        if(!reduced||k===path.at(-1))cue('step')
       }
     }}
 }
