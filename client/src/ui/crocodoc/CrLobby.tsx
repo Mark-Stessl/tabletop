@@ -1,4 +1,4 @@
-// Crocodoc lobby: room code + invite link, six seats (people or bots), host starts the game.
+// Schnappalarm lobby: room code + invite link, six seats (people or bots), host starts the game.
 
 import { SeatFace, faceStyle } from '../profile/SeatFace';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
@@ -70,7 +70,7 @@ export function CrLobby({ room, seats, animal, onAnimal, playerId, isHost, hostT
           <span className="inline-grid place-items-center w-[62px] h-[62px] rounded-[20px] [color:#89dc36] [background:linear-gradient(135deg,#0d5a85,#06304f)] [box-shadow:0_4px_0_#032740,inset_0_0_0_2px_#6bdaf6]" aria-hidden>
             <AnimalIcon animal={animal} size={50} />
           </span>
-          <h1 className="m-[10px_0_4px] [font:900_30px/1.1_system-ui,sans-serif] [letter-spacing:-0.01em] [color:#c0fa62] [text-shadow:0_3px_0_#033a53]">Crocodoc</h1>
+          <h1 className="m-[10px_0_4px] [font:900_30px/1.1_system-ui,sans-serif] [letter-spacing:-0.01em] [color:#c0fa62] [text-shadow:0_3px_0_#033a53]">Schnappalarm</h1>
           <p className="m-0 text-[14px] [color:#bfe9f5]">Drück einen Zahn – und hoffe, dass er nicht beißt.</p>
         </header>
 

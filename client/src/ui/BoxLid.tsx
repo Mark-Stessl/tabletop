@@ -54,7 +54,7 @@ const LIDS: Record<string, { name: string; bg: [string, string]; medal: string; 
     art: g('stump', '#8a5a2b', -24, 14, 0.55) + g('rabbit', '#ffffff', 16, 2, 0.7) + g('acorn', '#c98a3c', 34, 30, 0.32),
   },
   crocodoc: {
-    name: 'Crocodoc',
+    name: 'Schnappalarm',
     bg: ['#1b88b5', '#04243f'],
     medal: '#e9fbff',
     ink: '#0b3f5e',

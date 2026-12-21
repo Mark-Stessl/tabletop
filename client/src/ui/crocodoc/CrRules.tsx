@@ -1,4 +1,4 @@
-// Crocodoc rulebook, from the "Regeln" button.
+// Schnappalarm rulebook, from the "Regeln" button.
 
 import { motion } from 'motion/react';
 import { crocodoc } from '@tabletop/shared';
@@ -29,7 +29,7 @@ export function CrRules({ onClose }: { onClose: () => void }) {
         >
           <XIcon />
         </button>
-        <h2 className="m-[0_0_14px] pr-[44px] [font:900_22px/1.2_system-ui,sans-serif] [color:#c0fa62]">So spielt man Crocodoc</h2>
+        <h2 className="m-[0_0_14px] pr-[44px] [font:900_22px/1.2_system-ui,sans-serif] [color:#c0fa62]">So spielt man Schnappalarm</h2>
         <ul className="grid gap-[12px] m-0 p-0 list-none">
           {RULES.map((r) => (
             <li key={r.title} className="grid [grid-template-columns:30px_1fr] gap-[10px]">

@@ -435,7 +435,7 @@ function surfaceBasis(pos: THREE.Vector3, n: THREE.Vector3, dir: THREE.Vector3, 
   return new THREE.Matrix4().makeBasis(x, y, n).scale(new THREE.Vector3(scale, scale, scale)).setPosition(pos);
 }
 
-/** a paw scratched into a river pebble: the fields of both maps */
+/** the stream map's fields: a paw scratched into a river pebble (the stump has wooden ones in its texture) */
 const PEBBLE = 'M-56 -6C-55 -34 -30 -52 2 -51C34 -50 55 -32 56 -2C57 28 36 49 3 50C-30 51 -57 24 -56 -6Z';
 const PEBBLE_R = 0.021;
 const pawTex = (() => {
@@ -1343,7 +1343,7 @@ function Content({ game, events, eventsSeq, myId, choices, onMove, canDraw, onDr
     <>
       {hoppel.TRAP_SPACES.map((s) => (hpMap() === 'bach' ? <Pad key={s} space={s} open={open.includes(s)} /> : <Lid key={s} space={s} open={open.includes(s)} />))}
       <Acorn turn={turn} now={nowMs} canTurn={canTurn} onTurn={onTurn} />
-      <SpacePaws />
+      {hpMap() === 'bach' && <SpacePaws />}
       {game.players.map((p, i) =>
         p.rabbits.map((pos, r) => {
           const k = rel(i);
