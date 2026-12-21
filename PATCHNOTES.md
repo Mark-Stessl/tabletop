@@ -9,8 +9,9 @@
 <p><img src="docs/pages/patch-fresh.svg" width="100%" alt="Frisch serviert"></p>
 
 <details open>
-<summary><b>Montag, 21. Dezember</b> · 9 Änderungen</summary>
+<summary><b>Montag, 21. Dezember</b> · 10 Änderungen</summary>
 
+- 🟡 **Farbblitz** · Siegerkarte mit Kartenfächer für die ersten drei Plätze <sub>v1.61.53</sub>
 - 🔴 **Crocodoc** · beim Kartenwechsel blendet das Bild kurz ab und auf, kein Ladebildschirm mehr <sub>v1.61.52</sub>
 - 🔴 **Zinnenwacht** · Kamera bleibt im Raum (keine Rückseite, nicht mehr in die Decke), lautere Raumgeräusche mit Feuer und Wind <sub>v1.61.51</sub>
 - 🟡 **Zinnenwacht** · Regelbuch mit kleinen Bildern zu jedem Schritt <sub>v1.61.50</sub>

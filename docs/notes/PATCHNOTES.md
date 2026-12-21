@@ -1,5 +1,8 @@
 # Patch notes
 
+- `v1.61.53` · 2026-12-21 · Farbblitz: 🟡 **Überarbeitung** · Siegerkarte mit Kartenfächer für die ersten drei Plätze
+
+
 - `v1.61.52` · 2026-12-21 · Crocodoc: 🔴 **Fix** · beim Kartenwechsel blendet das Bild kurz ab und auf, kein Ladebildschirm mehr
 
 

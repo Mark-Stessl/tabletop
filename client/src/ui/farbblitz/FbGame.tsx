@@ -582,6 +582,25 @@ export function FbGame({ room, fb, error, myId, isHost, hostTab, onAction, onAga
                 <p className="m-[0] text-[11px] font-[700] [letter-spacing:0.16em] uppercase [color:rgba(255,_248,_236,_0.6)]">{g.mode === 'gnadenlos' ? 'Gnadenlos · Spielende' : 'Spielende'}</p>
                 <p className="m-[4px_0_0] [font-family:var(--font-display)] text-[30px] font-[800] [color:#fff8ec] [text-shadow:0_2px_16px_color-mix(in_srgb,_var(--pc)_70%,_transparent)]">{g.ranking[0] === myId ? 'Gewonnen!' : `${name(g.ranking[0] ?? '')} gewinnt!`}</p>
               </div>
+              {/* the top three as a fan of place cards, the winner in front and highest */}
+              <div className="flex justify-center items-end h-[132px] m-[0_16px_6px]" aria-hidden>
+                {[1, 0, 2].filter((i) => g.ranking[i]).map((i) => {
+                  const p = g.players.find((x) => x.id === g.ranking[i]);
+                  const tilt = i === 0 ? 0 : i === 1 ? -9 : 9;
+                  return (
+                    <motion.div
+                      key={i}
+                      initial={{ opacity: 0, y: 40, rotate: 0 }}
+                      animate={{ opacity: 1, y: i === 0 ? -10 : 0, rotate: tilt, transition: { delay: 1.1 + (2 - i) * 0.22, type: 'spring', duration: 0.55, bounce: 0.4 } }}
+                      style={{ ['--pc' as string]: p?.color, zIndex: 3 - i }}
+                      className={`grid content-center justify-items-center gap-[2px] flex-none rounded-[12px] [border:3px_solid_#fff8ec] [background:linear-gradient(160deg,color-mix(in_srgb,var(--pc)_88%,#fff),var(--pc))] [box-shadow:0_10px_22px_-8px_#000a] [color:#fff] ${i === 0 ? 'w-[84px] h-[118px] m-[0_-8px]' : 'w-[70px] h-[96px] m-[0_-8px]'}`}
+                    >
+                      <span className={`${i === 0 ? 'text-[40px]' : 'text-[30px]'} font-[900] leading-none [text-shadow:0_2px_0_#0004]`}>{i === 0 ? '★' : i + 1}</span>
+                      <span className="max-w-[90%] truncate text-[11px] font-[800] [text-shadow:0_1px_0_#0006]">{p?.name}</span>
+                    </motion.div>
+                  );
+                })}
+              </div>
               <ol className="fb-over__list [list-style:none] m-[4px_16px_16px] p-[0] grid gap-[6px]">
                 {g.ranking.map((id, i) => {
                   const p = g.players.find((x) => x.id === id);
