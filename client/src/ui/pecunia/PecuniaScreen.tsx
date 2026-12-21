@@ -192,8 +192,11 @@ export function PecuniaScreen({
   useEffect(() => {
     if (active) return courtyard(level);
   }, [active, level]);
+  // the card you are looking at stays open while the game moves on (a new state); it closes when the view changes
   useEffect(() => {
     show(null);
+  }, [panel, top, focus, list]);
+  useEffect(() => {
     setHandPeek(undefined);
   }, [g?.seq, panel, top, focus, list]);
   useEffect(() => {

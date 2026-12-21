@@ -9,6 +9,14 @@
 <p><img src="docs/pages/patch-fresh.svg" width="100%" alt="Frisch serviert"></p>
 
 <details open>
+<summary><b>Montag, 21. Dezember</b> · 2 Änderungen</summary>
+
+- 🔴 **Pecunia** · die geöffnete Kartenansicht bleibt offen, wenn das Spiel weiterläuft <sub>v1.61.45</sub>
+- 🟡 **Eichhörnchenalarm** · Siegerkarte ohne Lichtstrahlen, dichter Eichenwald im Hintergrund, Schrift besser lesbar <sub>v1.61.44</sub>
+
+</details>
+
+<details>
 <summary><b>Sonntag, 20. Dezember</b> · 18 Änderungen</summary>
 
 - 🔴 **Crocodoc** · grüner Punkt im Lobby-Platz wieder in der Ecke, Ladebildschirm erscheint wieder beim Wechsel des Tiers nach einer Runde <sub>v1.61.43</sub>
