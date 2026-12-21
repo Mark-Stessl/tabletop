@@ -114,6 +114,7 @@ export function seaChart(board:BoardSize){
       if(!i)poly(cream,...Array.from({length:10},(_,j)=>[Math.sin(j*tau/10)*(j%2?.07:.165),Math.cos(j*tau/10)*(j%2?.07:.165)]).flat());
       else if(board===6 && i===4){
         circle(0,0,.187,'#006c81');
+        c.rotate(-Math.PI/2); // Shield tip points radially outward along local +x.
         poly(cream,-.118,-.104,0,-.135,.118,-.104,.097,.043,0,.143,-.097,.043);
       }
       else if(i%3===1)poly(ink,-.113,-.083,0,-.022,.113,-.083,0,.113);
