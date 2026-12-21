@@ -531,6 +531,37 @@ export function OrGame({ or, error, myId, isHost, hostTab, onAction, onAgain, on
                 <OrakelOrb />
               </span>
               <h2 className="or-over__title">{v.winners.includes(myId ?? '') ? (v.winners.length > 1 ? 'Geteilter Sieg!' : 'Du gewinnst!') : `${standings[0]?.name} gewinnt`}</h2>
+              {/* star-sign circle: the winner a bright sun on top, places 2 and 3 as stars on the ring */}
+              <div className="relative w-full h-[158px]" aria-hidden>
+                <svg viewBox="0 0 240 158" className="absolute inset-0 size-full">
+                  <ellipse cx="120" cy="104" rx="104" ry="40" fill="none" stroke="#b8963e" strokeWidth="1.2" strokeDasharray="3 6" opacity=".7" />
+                  <path d="M120 44 36 112M120 44 204 112M36 112h168" stroke="#8aa6ee" strokeWidth=".8" opacity=".45" fill="none" />
+                  {[[14, 16], [226, 30], [60, 146], [186, 148], [100, 12], [150, 8]].map(([x, y], k) => <circle key={k} cx={x} cy={y} r="1.3" fill="#dfe7ff" opacity=".7" />)}
+                </svg>
+                {standings.slice(0, 3).map((p, i) => {
+                  const win = i === 0;
+                  const at = i === 0 ? ['50%', '34%'] : i === 1 ? ['15%', '72%'] : ['85%', '72%'];
+                  const size = win ? 64 : 42;
+                  return (
+                    <motion.div
+                      key={p.id}
+                      className="absolute grid justify-items-center gap-[2px] -translate-x-1/2 -translate-y-1/2"
+                      style={{ left: at[0], top: at[1] }}
+                      initial={{ opacity: 0, scale: 0.3 }}
+                      animate={{ opacity: 1, scale: 1 }}
+                      transition={{ delay: 0.5 + (2 - i) * 0.35, type: 'spring', duration: 0.7, bounce: 0.35 }}
+                    >
+                      <span
+                        className="grid place-items-center rounded-full [color:#0b1230]"
+                        style={{ width: size, height: size, padding: win ? 14 : 8, background: win ? 'radial-gradient(circle at 40% 35%,#fff3c4,#e0b84a)' : 'radial-gradient(circle at 40% 35%,#c8d6ff,#6d7fc0)', boxShadow: win ? '0 0 34px 6px rgba(224,184,74,.55)' : '0 0 14px rgba(138,166,238,.45)' }}
+                      >
+                        <SignIcon sign={p.sign} />
+                      </span>
+                      <span className="max-w-[92px] truncate text-[11px] font-[800] [color:#fff]">{win ? '♛ ' : `${i + 1}. `}{p.id === myId ? 'Du' : p.name}</span>
+                    </motion.div>
+                  );
+                })}
+              </div>
               <ol className="or-over__list [list-style:none] w-full m-[0] p-[0] grid gap-[4px]">
                 {standings.map((p, i) => (
                   <motion.li key={p.id} initial={{ opacity: 0, x: -18, scale: 0.94 }} animate={{ opacity: 1, x: 0, scale: 1 }} transition={{ delay: revealAt(i), type: 'spring', duration: 0.6, bounce: 0.35 }} style={{ ['--sc' as string]: SIGN_COLOR[p.sign] }} data-win={v.winners.includes(p.id) || undefined}>
