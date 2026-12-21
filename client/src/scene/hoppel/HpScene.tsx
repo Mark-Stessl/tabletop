@@ -37,7 +37,6 @@ export interface HpSceneProps {
   /** the scene has loaded and drawn its first frames */
   onReady?: () => void;
   game: View;
-  showNumbers?: boolean;
   events: GameEvent[];
   eventsSeq: number;
   myId: string | null;
@@ -436,60 +435,51 @@ function surfaceBasis(pos: THREE.Vector3, n: THREE.Vector3, dir: THREE.Vector3, 
   return new THREE.Matrix4().makeBasis(x, y, n).scale(new THREE.Vector3(scale, scale, scale)).setPosition(pos);
 }
 
-/** the space numbers, painted on the stepping stones (not on the holes' lids) */
-const numberTex = (() => {
+/** a wooden paw token, like the fields of the Waldlicht stump */
+const pawTex = (() => {
   const c = document.createElement('canvas');
-  const S = 96;
-  c.width = S * 6;
-  c.height = S * 4;
+  c.width = c.height = 256;
   const g = c.getContext('2d')!;
-  g.textAlign = 'center';
-  g.textBaseline = 'middle';
-  g.font = `900 ${S * 0.56}px system-ui, sans-serif`;
-  for (let i = 1; i <= hoppel.PATH_LEN; i++) {
-    const x = ((i - 1) % 6) * S + S / 2;
-    const y = Math.floor((i - 1) / 6) * S + S / 2;
-    g.lineWidth = S * 0.1;
-    g.strokeStyle = 'rgba(255,248,232,0.9)';
-    g.strokeText(String(i), x, y + 2);
-    g.fillStyle = '#5a3a22';
-    g.fillText(String(i), x, y + 2);
-  }
+  const dot = (x: number, y: number, rx: number, ry: number, color: string, turn = 0) => {
+    g.fillStyle = color;
+    g.beginPath();
+    g.ellipse(x, y, rx, ry, turn, 0, Math.PI * 2);
+    g.fill();
+  };
+  dot(128, 128, 126, 126, '#a9632a');
+  dot(128, 128, 110, 110, '#ffe29a');
+  dot(128, 128, 92, 92, '#f7cf7e');
+  const paw = '#8a4a1c';
+  dot(128, 158, 42, 34, paw);
+  dot(68, 112, 17, 22, paw, -0.5);
+  dot(106, 78, 18, 24, paw, -0.15);
+  dot(150, 78, 18, 24, paw, 0.15);
+  dot(188, 112, 17, 22, paw, 0.5);
   const t = new THREE.CanvasTexture(c);
   t.colorSpace = THREE.SRGBColorSpace;
   t.anisotropy = 8;
   return t;
 })();
-const chipNumberMat = new THREE.MeshBasicMaterial({ color: '#ffdf8d', side: THREE.DoubleSide });
-const chipNumberDisc = new THREE.CircleGeometry(0.012, 16);
-const numberMat = new THREE.MeshBasicMaterial({ map: numberTex, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4 });
-function SpaceNumbers() {
-  const geos = useMemo(
-    () =>
-      Array.from({ length: hoppel.PATH_LEN }, (_, k) => {
-        const i = k + 1;
-        const g = new THREE.PlaneGeometry(0.02, 0.02);
-        const u0 = ((i - 1) % 6) / 6;
-        const v0 = 1 - (Math.floor((i - 1) / 6) + 1) / 4;
-        const uv = g.attributes.uv!;
-        for (let j = 0; j < uv.count; j++) uv.setXY(j, u0 + uv.getX(j) / 6, v0 + uv.getY(j) / 4);
-        return g;
-      }),
-    [],
-  );
-  useEffect(() => () => geos.forEach((g) => g.dispose()), [geos]);
+const PAW_R = 0.019;
+const pawFace = new THREE.CircleGeometry(PAW_R, 32);
+const pawRim = new THREE.CylinderGeometry(PAW_R, PAW_R, 0.004, 32, 1, true).rotateX(Math.PI / 2);
+const pawFaceMat = new THREE.MeshBasicMaterial({ map: pawTex, polygonOffset: true, polygonOffsetFactor: -4, toneMapped: false });
+const pawRimMat = new THREE.MeshStandardMaterial({ color: '#8f5222', roughness: 0.8, side: THREE.DoubleSide });
+
+/** the stream map's fields (the stump has them in its own texture) */
+function SpacePaws() {
   return (
     <>
       {T().spaces.map((p, k) => {
         if ((hoppel.TRAP_SPACES as readonly number[]).includes(k + 1)) return null;
         const n = T().normals[k]!;
-        // the number reads upright for someone looking up the trail from outside
+        // toes point up for someone looking up the trail from outside
         const out = new THREE.Vector3(p.x, 0, p.z).normalize().negate();
-        const m = surfaceBasis(p.clone().addScaledVector(n, 0.0028), n, out);
+        const m = surfaceBasis(p.clone().addScaledVector(n, 0.001), n, out);
         return (
           <group key={k} matrixAutoUpdate={false} matrix={m}>
-            {hpMap() !== 'bach' && <mesh geometry={chipNumberDisc} material={chipNumberMat} raycast={() => null} />}
-            <mesh geometry={geos[k]} material={numberMat} position={[0, 0, 0.0003]} raycast={() => null} />
+            <mesh geometry={pawRim} material={pawRimMat} raycast={() => null} />
+            <mesh geometry={pawFace} material={pawFaceMat} position={[0, 0, 0.002]} raycast={() => null} />
           </group>
         );
       })}
@@ -1140,7 +1130,7 @@ function SceneCanvas(props: HpSceneProps) {
 
 const STEP = Math.PI / 4;
 
-function Content({ game, showNumbers, events, eventsSeq, myId, choices, onMove, canDraw, onDraw, canTurn, onTurn }: HpSceneProps) {
+function Content({ game, events, eventsSeq, myId, choices, onMove, canDraw, onDraw, canTurn, onTurn }: HpSceneProps) {
   const { camera, clock } = useThree();
   const nowMs = () => clock.elapsedTime * 1000;
   const n = game.players.length;
@@ -1328,7 +1318,7 @@ function Content({ game, showNumbers, events, eventsSeq, myId, choices, onMove, 
     <>
       {hoppel.TRAP_SPACES.map((s) => (hpMap() === 'bach' ? <Pad key={s} space={s} open={open.includes(s)} /> : <Lid key={s} space={s} open={open.includes(s)} />))}
       <Acorn turn={turn} now={nowMs} canTurn={canTurn} onTurn={onTurn} />
-      {(hpMap() === 'bach' || showNumbers) && <SpaceNumbers />}
+      {hpMap() === 'bach' && <SpacePaws />}
       {game.players.map((p, i) =>
         p.rabbits.map((pos, r) => {
           const k = rel(i);
