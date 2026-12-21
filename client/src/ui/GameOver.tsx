@@ -3,7 +3,7 @@
 import { CoinLine } from './MatchCoins';
 import { motion } from 'motion/react';
 import type { Color, GameState } from '@tabletop/shared';
-import { EASE_OUT, nameOf, pc } from './common';
+import { COLOR_HEX, EASE_OUT, nameOf } from './common';
 import { FbConfetti } from './farbblitz/FbConfetti';
 
 interface Props {
@@ -13,14 +13,47 @@ interface Props {
   onViewBoard: () => void;
 }
 
-const HEIGHTS = [132, 96, 72];
+const MEDAL = ['#ffd34a', '#c9ced6', '#cd8a52'];
+
+/** a flat Pöppel in the player's colour */
+function Pawn({ color }: { color: string }) {
+  return (
+    <svg viewBox="-16 -58 32 62" style={{ width: 'var(--w)' }} aria-hidden>
+      <ellipse cx="0" cy="0" rx="13" ry="4" fill="#0006" />
+      <path d="M-12 0 Q-12 -6 -6 -8 Q-3 -20 -3 -26 Q-9 -28 -9 -34 H9 Q9 -28 3 -26 Q3 -20 6 -8 Q12 -6 12 0Z" fill={color} stroke="#0004" strokeWidth="1" />
+      <circle cx="0" cy="-42" r="10" fill={color} stroke="#0004" strokeWidth="1" />
+      <circle cx="-3" cy="-45" r="3" fill="#fff" opacity=".55" />
+    </svg>
+  );
+}
+
+function Place({ state, color, place, me, delay, className = '', plinth, ring }: { state: GameState; color: Color; place: number; me: boolean; delay: number; className?: string; plinth?: boolean; ring?: boolean }) {
+  const win = place === 0;
+  return (
+    <motion.div
+      className={`min-w-0 flex flex-col items-center gap-[3px] ${className}`}
+      initial={{ opacity: 0, y: 18, scale: 0.85 }}
+      animate={{ opacity: 1, y: 0, scale: 1 }}
+      transition={{ delay, type: 'spring', duration: 0.6, bounce: 0.35 }}
+    >
+      <Pawn color={COLOR_HEX[color]} />
+      {plinth && <span aria-hidden className="w-[min(150px,46%)] h-[14px] -mt-[12px] rounded-[50%] [background:linear-gradient(#f0cd6a,#a8791c)] [box-shadow:0_6px_14px_#0008]" />}
+      {ring && <span aria-hidden className="w-[min(96px,60%)] h-[9px] -mt-[7px] rounded-[50%] opacity-85" style={{ background: MEDAL[place] }} />}
+      <span
+        data-me={me || undefined}
+        className={`inline-flex items-center gap-[6px] max-w-full rounded-full px-[10px] py-[3px] [background:rgba(255,255,255,0.1)] data-[me]:[background:rgba(255,255,255,0.2)] font-[800] ${win ? 'text-[16px] [background:rgba(224,184,74,0.25)]' : 'text-[13px]'}`}
+      >
+        <b className="grid place-items-center size-[19px] flex-none rounded-full [font:900_11px_Georgia,serif] [color:#1b120a]" style={{ background: MEDAL[place] ?? '#8a7a6a' }}>{place + 1}</b>
+        <span className="truncate min-w-0">{nameOf(state, color)}</span>
+      </span>
+    </motion.div>
+  );
+}
 
 export function GameOver({ state, myColor, onHome, onViewBoard }: Props) {
   const ranking = state.ranking;
   const winner = ranking[0];
   const myPlace = myColor ? ranking.indexOf(myColor) : -1;
-  // podium order: 2nd, 1st, 3rd
-  const podium = [1, 0, 2].filter((i) => i < ranking.length && i < 3);
   const rest = ranking.slice(3);
 
   /** places are uncovered from the last to the first */
@@ -52,42 +85,26 @@ export function GameOver({ state, myColor, onHome, onViewBoard }: Props) {
         </h2>
         {myPlace > 0 && <p className="muted">Du bist auf Platz {myPlace + 1}.</p>}
 
-        <div className="flex items-end justify-center gap-[10px] w-full m-[18px_0_6px]">
-          {podium.map((i) => {
-            const color = ranking[i];
-            return (
-              <div key={color} className="podium__col flex flex-col items-center gap-[8px] w-[104px] min-w-[0] max-[640px]:w-[92px]" style={pc(color)} data-me={color === myColor || undefined}>
-                <motion.span
-                  className="podium__name truncate"
-                  initial={{ opacity: 0, y: 6 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ delay: revealAt(i) + 0.2, duration: 0.25, ease: EASE_OUT }}
-                >
-                  {nameOf(state, color)}
-                </motion.span>
-                <motion.div
-                  className="podium__step"
-                  style={{ height: HEIGHTS[i], originY: 1 }}
-                  initial={{ scaleY: 0.2, opacity: 0 }}
-                  animate={{ scaleY: 1, opacity: 1 }}
-                  transition={{ delay: revealAt(i), type: 'spring', duration: 0.6, bounce: 0.35 }}
-                >
-                  <span className="[font-family:var(--font-display)] text-[30px] font-[700] [color:rgba(20,_12,_8,_0.75)]">{i + 1}</span>
-                </motion.div>
-              </div>
-            );
-          })}
+        {/* flat pawns: the winner big on a gold plinth, 2nd and 3rd beside it, the rest smaller below */}
+        <div className="relative w-full m-[10px_0_4px] grid gap-[6px]">
+          {[0].map((i) => ranking[i] && (
+            <Place key={i} state={state} color={ranking[i]} place={i} me={ranking[i] === myColor} delay={revealAt(i)} className="[--w:clamp(76px,26vw,100px)]" plinth />
+          ))}
+          {ranking.length > 1 && (
+            <div className="grid grid-cols-2 gap-[8px] -mt-[18px] max-[640px]:-mt-[10px]">
+              {[1, 2].filter((i) => ranking[i]).map((i) => (
+                <Place key={i} state={state} color={ranking[i]} place={i} me={ranking[i] === myColor} delay={revealAt(i)} className="[--w:clamp(50px,17vw,66px)]" ring />
+              ))}
+            </div>
+          )}
+          {rest.length > 0 && (
+            <div className="flex justify-center gap-[8px] mt-[6px]">
+              {rest.map((c, k) => (
+                <Place key={c} state={state} color={c} place={k + 3} me={c === myColor} delay={revealAt(k + 3)} className="[--w:clamp(32px,10vw,40px)] flex-1 max-w-[33%]" />
+              ))}
+            </div>
+          )}
         </div>
-
-        {rest.length > 0 && (
-          <ol className="podium__rest m-[4px_0_0] p-[0] [list-style-position:inside] text-muted text-[14px]" start={4}>
-            {rest.map((c) => (
-              <li key={c} style={pc(c)}>
-                <i aria-hidden /> {nameOf(state, c)}
-              </li>
-            ))}
-          </ol>
-        )}
 
         <CoinLine />
 

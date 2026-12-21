@@ -1,5 +1,8 @@
 # Patch notes
 
+- `v1.61.58` · 2026-12-21 · Mensch ärgere dich nicht: 🟡 **Überarbeitung** · Siegerkarte mit flachen Pöppeln, Namen gut lesbar, bis zu 6 Spieler
+
+
 - `v1.61.57` · 2026-12-21 · Zinnenwacht: 🟢 **Neu** · 8 Profil-Avatare (Ritter gratis, Zauberer, König, Burgfrau, Drache, Burg, Schild, Bogenschütze)
 
 
