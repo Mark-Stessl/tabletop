@@ -531,6 +531,7 @@ export function world(canvas,onPick,cue){
     for(const p of g.men){
       const o=toy(p)
       o.visible=true;o.position.copy(position(g,p))
+      if(p.at<0)o.rotation.set(0,0,0)
       o.scale.setScalar(chosen===p?1.14:1)
       if(chosen===p)o.position.y+=.19
       if(selectable.includes(p)||allowed.has(p.at))targets.push([o,allowed.has(p.at)?p.at:p])
@@ -626,11 +627,18 @@ export function world(canvas,onPick,cue){
       }
     }
   }
+  // The visor points along local +Z. Turn by the shortest arc, even across ±π.
+  function face(o,heading){
+    const start=o.rotation.y,delta=heading-start
+    const arc=Math.atan2(s(delta),c(delta))
+    return t=>{o.rotation.y=start+arc*ease(clamp(t))}
+  }
   async function strike(g,p,k,barrier,victim){
     const attacker=toy(p),other=barrier||toy(victim)
     const end=target(k),begin=attacker.position.clone()
     const dir=end.clone().sub(begin);dir.y=0;dir.normalize()
     const heading=Math.atan2(dir.x,dir.z)
+    const turn=face(attacker,heading)
     const contact=end.clone().addScaledVector(dir,barrier?-.61:-.78)
     const hit=end.clone().addScaledVector(dir,-.27)
     const home=victim?position(g,{...victim,at:-1}):null
@@ -646,9 +654,9 @@ export function world(canvas,onPick,cue){
       const advance=barrier?approach**2:approach
       attacker.position.lerpVectors(begin,contact,advance)
       attacker.position.y+=.16*s(pi*approach)
-      attacker.rotation.y=heading*s(pi*Math.min(1,t*1.12))
+      turn(t/.15)
       if(barrier){
-        attacker.rotation.x=.32*s(pi*approach)-.19*s(pi*after)
+        attacker.rotation.set(.32*s(pi*approach)-.19*s(pi*after),attacker.rotation.y,0,'YXZ')
         other.rotation.x=dir.z*after*1.5
         other.rotation.z=-dir.x*after*1.5
         other.position.copy(end).addScaledVector(dir,.4*after)
@@ -674,7 +682,7 @@ export function world(canvas,onPick,cue){
         attacker.position.y+=.22*s(pi*u)
       }
     })
-    attacker.rotation.set(0,0,0);other.rotation.set(0,0,0)
+    attacker.rotation.set(0,heading,0);other.rotation.set(0,0,0)
     if(barrier)other.visible=false
   }
   return {sync,magnify,home:()=>view(false),stube:()=>view(true),
@@ -704,9 +712,11 @@ export function world(canvas,onPick,cue){
           return
         }
         const from=o.position.clone(),to=target(k)
+        const turn=face(o,Math.atan2(to.x-from.x,to.z-from.z))
         const stack=g.men.filter(m=>m.at===k).length
         to.y+=1.17*stack
         await animate(victim?360:190,u=>{
+          turn(u/.45)
           o.position.lerpVectors(from,to,ease(u))
           o.position.y+=s(pi*u)*(.49+stack*.48)
         })
