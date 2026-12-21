@@ -4,9 +4,10 @@ import {useGLTF} from '@react-three/drei'
 import modelUrl from '../../scene/hoppel/models/waldlicht.glb?url'
 import layout from '../../scene/hoppel/waldlicht.json'
 import {HP_FUR} from '../../scene/hoppel/HpScene'
+import {RabbitIcon} from './HpIcons'
 import './WaldlichtPodium.css'
 
-type Place={seat:number;name:string;color:string}
+type Place={seat:number;name:string;color:string;left:number;total:number;me:boolean}
 const pi=Math.PI, sin=Math.sin,cos=Math.cos,clamp=(n:number)=>Math.max(0,Math.min(1,n))
 export function WaldlichtPodium({places,again,back}:{places:Place[],again?:()=>void,back:()=>void}){
  const ref=useRef<HTMLCanvasElement>(null)
@@ -140,11 +141,16 @@ export function WaldlichtPodium({places,again,back}:{places:Place[],again?:()=>v
  return ()=>{observer.disconnect();cancelAnimationFrame(frame);owned.forEach(g=>g.dispose());maps.forEach(m=>m.dispose());materials.forEach(m=>m.dispose());renderer.dispose()}
  },[nodes,roster])
  return <div className="hp-v6-grove" role="dialog" aria-label="Siegerehrung">
- <section className="hp-v6-ceremony"><div className="hp-v6-sky">
- <small>Hoppelstumpf &nbsp; ◆ &nbsp; Zieleinlauf</small>
- <h1>{places[0]!.name} gewinnt!</h1>
+ <section className="hp-v6-ceremony"><div className="hp-v6-ribbon" aria-hidden />
+ <div className="hp-v6-sky">
+ <small>Spielende · Zieleinlauf</small>
+ <h1>{places[0]!.me?'Du hast gewonnen!':`${places[0]!.name} gewinnt!`}</h1>
  <canvas ref={ref} aria-label="Siegerpodium" />
  </div>
- <div className="hp-v6-scores">{places.map((p,i)=><div key={p.seat}><b>{i+1}</b><i style={{background:p.color}}/>{p.name}</div>)}</div>
- <div className="hp-v6-actions"><button onClick={back}>Verlassen</button><button onClick={again}>Noch einmal ↻</button></div></section></div>
+ <ol className="hp-v6-rows">{places.map((p,i)=><li key={p.seat}>
+ <b>{i+1}</b><span className="hp-v6-av" style={{background:p.color}}><RabbitIcon size={i?21:27}/></span>
+ <span className="hp-v6-name">{i===0?'♛ ':''}{p.name}{p.me&&<small>Du</small>}{i===0&&<span className="hp-v6-sub">{p.left} von {p.total} Hasen überlebt</span>}</span>
+ <span className="hp-v6-bun" aria-label={`${p.left} von ${p.total} Hasen übrig`}>{Array.from({length:p.total},(_,k)=><span key={k} style={{color:k<p.left?(i?p.color:'#e0a010'):'rgba(74,42,18,.2)'}}><RabbitIcon size={i?13:17}/></span>)}</span>
+ </li>)}</ol>
+ <div className="hp-v6-actions">{again&&<button onClick={again}>Noch einmal ↻</button>}<button onClick={back}>Verlassen</button></div></section></div>
 }

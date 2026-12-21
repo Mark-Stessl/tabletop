@@ -415,7 +415,7 @@ export function HpGame({ room, hp, error, myId, isHost, hostTab, onAction, onAga
       <AnimatePresence>
         {podium && woodland && (
           <WaldlichtPodium
-            places={ranking.map(p => ({ name: p.name, seat: g.players.indexOf(p), color: p.color }))}
+            places={ranking.map(p => ({ name: p.name, seat: g.players.indexOf(p), color: p.color, left: rabbitsLeft(p).length, total: p.rabbits.length, me: p.id === myId }))}
             again={isHost ? onAgain : undefined}
             back={onLeave}
           />
