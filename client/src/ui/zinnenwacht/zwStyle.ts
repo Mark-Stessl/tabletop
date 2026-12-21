@@ -25,7 +25,7 @@ export const TITLE = '[font:900_30px/1.1_Georgia,serif] [letter-spacing:0.14em] 
 export const ZW_TOASTER = {
   toast: `flex items-center gap-[12px] w-[min(380px,calc(100vw_-_24px))] p-[10px_22px_10px_10px] rounded-[14px] ${PANEL}`,
   title: '[font:900_16px/1.2_Georgia,serif]',
-  description: 'text-[13px] [color:#c9c3b2] break-all',
+  description: 'text-[13px] [color:#c9c3b2] [overflow-wrap:anywhere] [word-break:normal]',
   content: 'grid',
   icon: 'flex-none',
 };

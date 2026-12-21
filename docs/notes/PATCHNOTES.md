@@ -1,5 +1,8 @@
 # Patch notes
 
+- `v1.61.47` · 2026-12-21 · Zinnenwacht: 🔴 **Fix** · Brettansicht zeigt den Raum, Würfelgeräusch, grüner Punkt in der Ecke, Würfel ohne Punkte, Hinweistexte brechen nicht mitten im Wort
+
+
 - `v1.61.46` · 2026-12-21 · Zinnenwacht: 🟢 **Neu** · das Rennen zur Feste online für 2 bis 4 Häuser, mit Bots, Münzen und Stein-und-Eisen-Look
 
 

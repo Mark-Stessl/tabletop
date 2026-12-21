@@ -444,7 +444,7 @@ function fence(scene){
 export function world(canvas,onPick,cue){
   const renderer=new T.WebGLRenderer({canvas,antialias:true})
   renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap
-  const scene=new T.Scene(),ortho=new T.OrthographicCamera(-1,1,1,-1,.1,120)
+  const scene=new T.Scene(),ortho=new T.PerspectiveCamera(40,1,.1,150)
   const perspective=new T.PerspectiveCamera(49,1,.1,110)
   let camera=perspective
   scene.background=new T.Color(0x26181a)
@@ -476,39 +476,37 @@ export function world(canvas,onPick,cue){
   const blocks=Array.from({length:11},()=>fence(scene))
   const draw=()=>renderer.render(scene,camera)
   let zoom=1,angle=0,tilt=.933,pan=new T.Vector3(),targets=[]
-  let last=0,frame
+  let last=0,frame,dist=30
   function burn(t){
-    if(camera!==perspective)return
     if(t-last>50){tick(t/1000);draw();last=t}
     frame=requestAnimationFrame(burn)
   }
   frame=requestAnimationFrame(burn)
   function view(inside){
-    const was=camera===perspective
     camera=inside?perspective:ortho
-    if(!inside)cancelAnimationFrame(frame)
-    if(inside&&!was)frame=requestAnimationFrame(burn)
-    angle=0;tilt=.933;zoom=1;pan.set(0,0,0)
+    angle=0;tilt=inside?.933:.72;zoom=1;pan.set(0,0,0)
     resize()
   }
   function resize(){
     const w=innerWidth,h=innerHeight,ratio=w/h
     renderer.setPixelRatio(Math.min(2,devicePixelRatio));renderer.setSize(w,h,false)
-    room.visible=camera===perspective
-    sun.intensity=room.visible?1.67:2.38
-    sky.intensity=room.visible?.92:1.71
-    if(room.visible){
+    room.visible=true
+    sun.intensity=1.67
+    sky.intensity=.92
+    if(camera===perspective){
       camera.aspect=ratio
       camera.fov=Math.max(51,Math.min(89,2*Math.atan(.61/ratio)*180/pi))
       camera.position.set(angle*15,14.1+(tilt-.933)*2.65,30)
       camera.lookAt(0,.84,-3)
       camera.updateProjectionMatrix();draw();return
     }
-    const pad=w<650?176:142
-    const height=Math.max((17.16+Math.abs(s(angle))*9)*h/Math.max(h*.58,h-pad),24/ratio)/zoom
-    Object.assign(camera,{top:height/2,bottom:-height/2,left:-height*ratio/2,right:height*ratio/2})
-    camera.position.set(40*s(angle)*c(tilt),40*s(tilt),40*c(angle)*c(tilt)).add(pan)
-    camera.position.z-=1.06;camera.lookAt(pan.x,0,pan.z-1.06);camera.updateProjectionMatrix();draw()
+    // the board seen from above and in front, still inside the room
+    const t=Math.tan(23*pi/180)
+    dist=Math.max(13.8/(t*ratio),27)/zoom
+    camera.aspect=ratio;camera.fov=46
+    camera.position.set(dist*s(angle)*c(tilt),dist*s(tilt),dist*c(angle)*c(tilt)).add(pan)
+    camera.position.z-=1.9
+    camera.lookAt(pan.x,0,pan.z-1.9);camera.updateProjectionMatrix();draw()
   }
   function position(g,p){
     if(p.at<0)return new T.Vector3(courts[p.h]+(p.slot-(g.fast?1.5:2))*.78,.15,6.32)
@@ -606,7 +604,7 @@ export function world(canvas,onPick,cue){
     if(!drag.moved&&Math.hypot(dx,dy)<5)return
     drag.moved=true
     if(drag.pan){
-      const k=(camera.top-camera.bottom)/innerHeight
+      const k=2*dist*Math.tan(23*pi/180)/innerHeight
       pan.set(drag.p.x-k*(dx*c(angle)+dy*s(angle)/s(tilt)),0,drag.p.z+k*(dx*s(angle)-dy*c(angle)/s(tilt)))
       pan.x=T.MathUtils.clamp(pan.x,-9,9);pan.z=T.MathUtils.clamp(pan.z,-6,6)
     }else{
