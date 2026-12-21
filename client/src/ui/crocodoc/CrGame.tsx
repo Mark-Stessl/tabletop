@@ -47,7 +47,7 @@ interface Props {
 function Iris({ closed }: { closed: boolean }) {
   const r = useMotionValue(80);
   const mask = useTransform(r, (v) => `radial-gradient(circle at 50% 50%, transparent ${v}vmax, #000 ${v + 0.4}vmax)`);
-  const closing = useRef<PromiseLike<unknown>>(Promise.resolve());
+  const closing = useRef<{ then: (f: () => void) => unknown }>(Promise.resolve());
   useEffect(() => {
     if (closed) {
       closing.current = animate(r, 0, { duration: 0.5, ease: [0.5, 0, 0.75, 0] });
