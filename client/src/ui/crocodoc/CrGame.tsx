@@ -4,7 +4,7 @@
 
 import { CoinLine } from '../MatchCoins';
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
-import { AnimatePresence, motion } from 'motion/react';
+import { AnimatePresence, animate, motion, useMotionValue, useTransform } from 'motion/react';
 import { crToast } from './crToast';
 import { crocodoc, type CrAnimal, type RoomInfo } from '@tabletop/shared';
 import type { CrRoomState, RoomError } from '../../net/useRoom';
@@ -42,6 +42,25 @@ interface Props {
   onAgain: () => void;
   onAnimal: (a: CrAnimal) => void;
   onLeave: () => void;
+}
+
+/** iris wipe: black closes in from the edges to a point, then opens again. It never opens before it has fully closed. */
+function Iris({ closed }: { closed: boolean }) {
+  const r = useMotionValue(80);
+  const mask = useTransform(r, (v) => `radial-gradient(circle at 50% 50%, transparent ${v}vmax, #000 ${v + 0.4}vmax)`);
+  const closing = useRef<{ then: (f: () => void) => unknown }>(Promise.resolve());
+  useEffect(() => {
+    if (closed) {
+      closing.current = animate(r, 0, { duration: 0.5, ease: [0.5, 0, 0.75, 0] });
+    } else {
+      let off = false;
+      void closing.current.then(() => {
+        if (!off) animate(r, 80, { duration: 0.65, ease: [0.2, 0.7, 0.3, 1] });
+      });
+      return () => { off = true; };
+    }
+  }, [closed, r]);
+  return <motion.div aria-hidden className="absolute inset-0 pointer-events-none z-[5] [background:#000]" style={{ WebkitMaskImage: mask, maskImage: mask }} />;
 }
 
 export function CrGame({ room, cr, error, myId, isHost, hostTab, onAction, onAgain, onAnimal, onLeave }: Props) {
@@ -172,8 +191,8 @@ export function CrGame({ room, cr, error, myId, isHost, hostTab, onAction, onAga
             <CrScene animal={cr.animal} game={g} events={cr.events} eventsSeq={cr.eventsSeq} color={me?.color ?? '#35b8e0'} canPress={canPress} onPress={press} onBusy={setShowing} onReady={() => { onSceneReady(); setBuiltFor(cr.animal); }} />
           </Suspense>
           <GameLoading game="crocodoc" show={!sceneReady} />
-          {/* another animal: fade out, swap the table, fade in (no loading screen) */}
-          <motion.div aria-hidden className="absolute inset-0 pointer-events-none z-[5] [background:#063251]" initial={false} animate={{ opacity: sceneReady && builtFor !== cr.animal ? 1 : 0 }} transition={{ duration: sceneReady && builtFor !== cr.animal ? 0.22 : 0.45, ease: 'easeOut' }} />
+          {/* another animal: the picture closes to a small circle, the table is swapped, the circle opens again */}
+          <Iris closed={sceneReady && builtFor !== cr.animal} />
         </SceneBoundary>
       </div>
 
