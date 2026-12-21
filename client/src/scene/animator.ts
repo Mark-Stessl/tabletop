@@ -475,12 +475,11 @@ export class SceneAnimator {
       this.cue(s + att.land, 'hopLand', { volume: 0.8 });
       return;
     }
-    this.cue(s + att.land, 'hopLand', { volume: 0.8 });
     // the victim's sounds stay with its knock, even if the next events cut the move short
     const vk = pieceKey(step.victim!.color, step.victim!.piece);
     this.cue(hit + knockDuration(vic)*.31, 'seaSplash', undefined, vk);
     this.cue(hit + knockDuration(vic)*.76, 'seaSplash', {volume:.45}, vk);
-    this.cue(hit + KNOCK_CUES.land, 'baseLand', undefined, vk);
+    this.cue(hit + KNOCK_CUES.land, 'baseLand', {volume:.22}, vk);
   }
 
   private begin(step: Step, now: number): number {

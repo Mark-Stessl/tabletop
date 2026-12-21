@@ -89,30 +89,16 @@ export function seaChart(board:BoardSize){
     for(let i=0;i<10;i++){
       const [x,y]=harborPoint(color,i,0,board);
       c.save();c.translate(x,y);c.rotate(a+i*tau/(board*10));
-      // Individual ivory tiles follow the curve, with inset corners and an enamel bevel.
-      const tile=(padding:number,shift:number,fill:string)=>{
-        const half=tau/(board*20);
-        const outer=radius+.327-padding,inner=radius-.327+padding;
-        const u=half-(.018+padding)/outer,v=half-(.018+padding)/inner;
-        c.beginPath();
-        c.arc(-radius+shift,0,outer,-u,u);
-        c.arc(-radius+shift,0,inner,v,-v,true);
-        c.closePath();c.fillStyle=fill;c.fill();
-      };
-      tile(0,.026,'#391e15');
-      tile(.016,.017,'#ab622e');
-      tile(.031,-.018,'#ffecaf');
-      tile(.046,-.025,i? (i%2?'#fff5cf':'#f6d79d'):hue);
+      const r=board===6?.249:.292;
+      circle(0,0,r,ink);
+      circle(0,0,r-.036,i?cream:hue,i?'#c99850':cream,.026);
       if(!i)poly(cream,...Array.from({length:10},(_,j)=>[Math.sin(j*tau/10)*(j%2?.07:.165),Math.cos(j*tau/10)*(j%2?.07:.165)]).flat());
       else if(board===6 && i===4){
         circle(0,0,.187,'#006c81');
         poly(cream,-.118,-.104,0,-.135,.118,-.104,.097,.043,0,.143,-.097,.043);
       }
       else if(i%3===1)poly(ink,-.113,-.083,0,-.022,.113,-.083,0,.113);
-      else {
-        poly('#b88a4a',-.069,0,0,-.069,.069,0,0,.069);
-        circle(0,0,.025,cream);
-      }
+      else circle(0,0,.044,'#c89956');
       c.restore();
     }
     c.save();c.rotate(a+Math.PI/board-.12);c.translate(radius-.39-1.08,0);
