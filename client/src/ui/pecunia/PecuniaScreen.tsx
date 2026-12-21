@@ -13,6 +13,7 @@ import { Mark } from './Emblems';
 import { DetailView, prewarm, Victory, type Detail } from './Details';
 import { splash, cue, courtyard, readRoomLevel } from './audio';
 import { startTrack } from '../../audio/track';
+import { playTriumphus } from './triumphus';
 import musicUrl from '../../audio/pecunia/music.mp3?url';
 
 /** the tavern music sits softly under the table talk */
@@ -186,6 +187,7 @@ export function PecuniaScreen({
     if (card === 'rumor') setCompact(false);
   }, [card]);
   const active = !!g && !over;
+  const finalists = over ? g.players.length : 0;
   useEffect(() => {
     if (g) return prewarm(g.players.flatMap((p) => [...p.seats.flat(), ...p.queue]));
   }, [g?.seq]);
@@ -203,6 +205,9 @@ export function PecuniaScreen({
     if (active) return startTrack(musicUrl, MUSIC_GAIN, 4);
   }, [active]);
   useEffect(() => {
+    if (finalists) return playTriumphus(finalists);
+  }, [finalists]);
+  useEffect(() => {
     if (!g || g.seq === 1) return;
     if (g.event === 'roll') {
       play(g.opening?.winner === me ? 'yourTurn' : 'place');
@@ -216,7 +221,6 @@ export function PecuniaScreen({
       if (Math.random() < 0.24) splash();
     } else if (!['seat', 'setup'].includes(g.event))
       play(g.event === 'draw' && mine ? 'yourTurn' : g.event === 'tick' ? 'place' : 'card');
-    if (over) play('finish');
   }, [g?.seq]);
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
