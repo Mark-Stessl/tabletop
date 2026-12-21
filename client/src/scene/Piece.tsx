@@ -6,6 +6,8 @@ import { BOARD_TOP, PIECE_COLORS } from './layout';
 import { pieceKey, type SceneAnimator } from './animator';
 import { cutter } from './seaChart';
 import { SeaImpact } from './SeaImpact';
+import { ClassicPiece } from './ClassicPiece';
+import { mnClassic } from './mnMap';
 import { FOOT_RADIUS, HEAD_R, HEAD_Y, PIECE_SCALE } from './pieceShape';
 
 // ---- shared geometry (built once) -------------------------------------------------------------
@@ -255,7 +257,11 @@ function stepKnock(k: Knock, dt: number): number {
   return k.a;
 }
 
-export function Piece({ color, index, animator, legal = false, dimmed = false, onSelect }: PieceProps) {
+export function Piece(props: PieceProps) {
+  return mnClassic() ? <ClassicPiece {...props} /> : <Cutter {...props} />;
+}
+
+function Cutter({ color, index, animator, legal = false, dimmed = false, onSelect }: PieceProps) {
   const boat = useMemo(() => cutter(color), [color]);
   const { halo, haloPlane, marker } = highlightAssets();
   const key = pieceKey(color, index);

@@ -62,7 +62,7 @@ const SETS: { id: string; name: string; short: string; list: Entry[] }[] = [
   },
   {
     id: 'mensch',
-    name: 'Mensch ärgere dich nicht',
+    name: 'Flutwacht',
     short: 'Mensch',
     list: [
       ['Kegel', '<ellipse cx="32" cy="54" rx="19" ry="6" fill="#8f241a"/><path d="M15 54 Q20 40 26 32 H38 Q44 40 49 54Z" fill="#d0392b"/><ellipse cx="32" cy="32" rx="10" ry="4" fill="#8f241a"/><circle cx="32" cy="20" r="13" fill="#d0392b"/><circle cx="27" cy="15" r="4" fill="#fff" opacity=".45"/>'],
@@ -204,11 +204,14 @@ export const PROFILE_COLORS: { name: string; hex: string; price: number }[] = [
   ).map(([name, hex]) => ({ name, hex })),
 ].map((c, i) => ({ ...c, price: i < 8 ? 0 : COLOR_PRICE }));
 
+/** grey figures need an edge to show up on a coloured seat */
+const OUTLINE = { filter: ['1px 0', '-1px 0', '0 1px', '0 -1px'].map((o) => `drop-shadow(${o} 0 #1d2226)`).join(' ') };
+
 export function Avatar({ index, className = '' }: { index: number; className?: string }) {
   const a = AVATARS[index] ?? AVATARS[0]!;
   return (
     <svg viewBox={a.viewBox} className={`${a.photo ? 'rounded-[28%]' : ''} ${className}`} aria-hidden="true">
-      {a.art}
+      {a.set === 'zinnenwacht' ? <g style={OUTLINE}>{a.art}</g> : a.art}
     </svg>
   );
 }

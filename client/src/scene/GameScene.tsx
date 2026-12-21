@@ -8,6 +8,7 @@ import type { GameEvent } from '@tabletop/shared';
 import type { GameSceneProps } from './contract';
 import { SceneAnimator } from './animator';
 import { viewAzimuth } from './layout';
+import { setMnClassic } from './mnMap';
 import { AnimatorDriver, CameraRig, Stage } from './Stage';
 import { TopDownRig } from './topDown';
 import { AdaptiveQuality } from './AdaptiveQuality';
@@ -118,6 +119,7 @@ function SceneContent({
     if (!canMove && !canRoll) document.body.style.cursor = '';
   }, [canMove, canRoll]);
 
+  setMnClassic(!!state.classic);
   const board = state.board ?? 4;
   const azimuth = viewAzimuth(myColor ?? 'red', board);
 

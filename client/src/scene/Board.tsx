@@ -8,9 +8,15 @@ import { BOARD_SIZE, BOARD_THICKNESS, BOARD_TOP } from './layout';
 import { EDGE_WOOD, PRINT_SIZE, makeWoodTexture } from './textures';
 import { seaChart } from './seaChart';
 import { Room } from './room/Room';
+import { ClassicBoard } from './ClassicBoard';
+import { mnClassic } from './mnMap';
 
 /** Wooden game board with painted fields, sitting on a wooden table. */
 export function Board({ board = 4 }: { board?: BoardSize }) {
+  return mnClassic() ? <ClassicBoard board={board} /> : <SeaBoard board={board} />;
+}
+
+function SeaBoard({ board }: { board: BoardSize }) {
   const tide = useRef({value: 0});
   const reduced = useMemo(() => window.matchMedia('(prefers-reduced-motion: reduce)').matches, []);
   useFrame(({clock}) => {

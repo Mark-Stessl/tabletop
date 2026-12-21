@@ -113,6 +113,7 @@ export type ClientMessage =
   | { t: 'rejoin'; code: string; playerId: string; secret: string }
   | { t: 'addBot' } // host only, lobby only (Mensch only)
   | { t: 'menschBoard'; board: BoardSize } // host only, lobby only
+  | { t: 'menschMap'; classic: boolean } // host only, lobby only
   | { t: 'removePlayer'; playerId: string } // host only, lobby only (bots or humans)
   | { t: 'start' } // host only, needs the game's minimum players
   /** Mensch, current player only; `throw` = recorded physical throw that must end with the pre-rolled value on top */

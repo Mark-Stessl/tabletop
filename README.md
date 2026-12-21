@@ -9,7 +9,7 @@
 <!-- games: written by scripts/readme.mjs -->
 <table>
 <tr>
-<td width="50%" valign="top"><img src="docs/readme/games/mensch.jpg" width="100%" alt="Mensch ärgere dich nicht"><br><b>Mensch ärgere dich nicht</b> · 2–6 players<br><sub>The classic race home, on a wooden board in an attic</sub></td>
+<td width="50%" valign="top"><img src="docs/readme/games/mensch.jpg" width="100%" alt="Flutwacht"><br><b>Flutwacht</b> · 2–6 players<br><sub>The classic race home, on a wooden board in an attic</sub></td>
 <td width="50%" valign="top"><img src="docs/readme/games/stadtgold.jpg" width="100%" alt="Stadtgold"><br><b>Stadtgold</b> · 2–8 players<br><sub>Buy streets, build, trade and auction on a 3D city</sub></td>
 </tr>
 <tr>

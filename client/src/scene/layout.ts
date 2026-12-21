@@ -3,7 +3,8 @@
 // x = (col - 5) * FIELD, z = (row - 5) * FIELD. Board top surface sits at y = BOARD_TOP.
 
 import { COLORS, SIX_COLORS, startOffset, trackLength, type BoardSize, type Color } from '@tabletop/shared';
-import { armAngle } from './hex';
+import { armAngle, hexBase, hexGoal, HEX_TRACK } from './hex';
+import { mnClassic } from './mnMap';
 
 export const FIELD = 1;
 export const BOARD_SIZE = 12.4; // outer board width/depth
@@ -81,8 +82,18 @@ export function progressOfField(color: Color, field: number, board?: BoardSize):
 }
 
 export function piecePosition(color: Color, progress: number, piece: number, board?: BoardSize): Vec3 {
-  const [x,z] = harborPoint(color, progress, piece, board);
-  return [x, BOARD_TOP, z];
+  if (!mnClassic()) {
+    const [x, z] = harborPoint(color, progress, piece, board);
+    return [x, BOARD_TOP, z];
+  }
+  const goal = Math.min(progress - trackLength(board), 3);
+  if (board === 6) {
+    const i = SIX_COLORS.indexOf(color);
+    const [x, z] = progress < 0 ? hexBase(i)[piece % 4]! : goal >= 0 ? hexGoal(i)[goal]! : HEX_TRACK[absoluteFieldOf(color, progress, board)!]!;
+    return [x * FIELD, BOARD_TOP, z * FIELD];
+  }
+  const c = color as Classic;
+  return cellToWorld(progress < 0 ? BASE_CELLS[c][piece % 4]! : goal >= 0 ? GOAL_CELLS[c][goal]! : TRACK_CELLS[absoluteFieldOf(color, progress)!]!);
 }
 
 export function seaLayout(board: BoardSize) {

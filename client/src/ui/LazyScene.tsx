@@ -37,7 +37,7 @@ export class SceneBoundary extends Component<{ fallback: ReactNode; children: Re
 }
 
 const LOADING = {
-  mensch: { title: 'Mensch ärgere dich nicht', line: 'Die Figuren stellen sich auf …' },
+  mensch: { title: 'Flutwacht', line: 'Die Figuren stellen sich auf …' },
   hoppel: { title: 'Hoppelstumpf', line: 'Die Hasen hoppeln an den Tisch …' },
   crocodoc: { title: 'Crocodoc', line: 'Das Krokodil gähnt …' },
   seeschlacht: { title: 'Seeschlacht', line: 'Die Zentrale fährt hoch …' },
