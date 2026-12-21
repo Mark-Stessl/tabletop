@@ -83,7 +83,6 @@ export function HpGame({ room, hp, error, myId, isHost, hostTab, onAction, onAga
   const busy = sentSeq === g.seq || showing || intro;
   const name = (id: string) => g.players.find((p) => p.id === id)?.name ?? '?';
 
-  const [showNumbers, setShowNumbers] = useState(false);
   const woodland = hp.map !== 'bach';
   const podium = !playing && !showing;
   useEffect(() => {
@@ -226,7 +225,7 @@ export function HpGame({ room, hp, error, myId, isHost, hostTab, onAction, onAga
       <div className="absolute inset-0">
         <SceneBoundary fallback={<div className="scene-fallback">3D-Ansicht nicht verfügbar</div>}>
           <Suspense fallback={null}>
-            <HpScene showNumbers={showNumbers} onReady={onSceneReady} game={g} events={hp.events} eventsSeq={hp.eventsSeq} myId={myId} choices={choices} onMove={move} canDraw={canDraw} onDraw={draw} canTurn={canTurn} onTurn={turn} />
+            <HpScene showNumbers onReady={onSceneReady} game={g} events={hp.events} eventsSeq={hp.eventsSeq} myId={myId} choices={choices} onMove={move} canDraw={canDraw} onDraw={draw} canTurn={canTurn} onTurn={turn} />
           </Suspense>
           <GameLoading game="hoppel" show={!sceneReady} />
         </SceneBoundary>
@@ -240,11 +239,6 @@ export function HpGame({ room, hp, error, myId, isHost, hostTab, onAction, onAga
               <HostChip compact />
               <i className={BAR_LINE} aria-hidden />
             </>
-          )}
-          {woodland && (
-            <button type="button" aria-label="Feldnummern" title="Feldnummern" aria-pressed={showNumbers}
-              className="pointer-events-auto cursor-pointer rounded-full px-2 py-1 text-xs font-bold aria-pressed:bg-[#ffda83] aria-pressed:text-[#552909]"
-              onClick={() => setShowNumbers(v => !v)}>123</button>
           )}
           <TopDownButton />
           <SoundToggle bar />
