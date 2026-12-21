@@ -413,7 +413,14 @@ export function HpGame({ room, hp, error, myId, isHost, hostTab, onAction, onAga
       <AnimatePresence>{rules && <HpRules key="rules" onClose={() => setRules(false)} />}</AnimatePresence>
 
       <AnimatePresence>
-        {podium && (
+        {podium && woodland && (
+          <WaldlichtPodium
+            places={ranking.map(p => ({ name: p.name, seat: g.players.indexOf(p), color: p.color }))}
+            again={isHost ? onAgain : undefined}
+            back={onLeave}
+          />
+        )}
+        {podium && !woodland && (
           <motion.div className="hp-over-veil" initial={{ opacity: 0 }} animate={{ opacity: 1, transition: { delay: 0.6 } }} exit={{ opacity: 0, transition: { duration: 0.25, delay: 0 } }}>
             <motion.div
               className="hp-over hp-stump"
@@ -423,14 +430,9 @@ export function HpGame({ room, hp, error, myId, isHost, hostTab, onAction, onAga
             >
               <div className="relative z-[1] max-h-[calc(100dvh_-_100px)] overflow-auto [&::-webkit-scrollbar-thumb]:[background:rgba(154,_79,_36,_0.4)_padding-box] [&::-webkit-scrollbar-track]:[margin:30px_0] p-[26px_28px_20px] [border:11px_solid_transparent] rounded-[46px] [background:var(--hp-rings)_padding-box,_var(--hp-barkface)_border-box] [box-shadow:inset_0_0_0_4px_#eab676,_inset_0_0_0_6px_#b8743c,_inset_0_0_34px_12px_rgba(160,_90,_30,_0.14)] [color:#4a2611]">
               <div aria-hidden className="h-[18px] m-[-26px_-28px_14px] [background:repeating-conic-gradient(#2a1a0c_0_25%,#fff4dc_0_50%)_0_0/18px_18px] [border-top:2px_solid_#5a3218] [border-bottom:2px_solid_#5a3218] rounded-t-[30px]" />
-              {woodland ? (
-                <WaldlichtPodium
-                  places={ranking.map(p => ({ name: p.name, seat: g.players.indexOf(p) }))}
-                  revealAt={revealAt}
-                />
-              ) : <motion.span className="hp-over__acorn" initial={{ scale: 0, rotate: -40 }} animate={{ scale: 1, rotate: 0, transition: { delay: 0.85, type: 'spring', duration: 0.6, bounce: 0.5 } }}>
+              <motion.span className="hp-over__acorn" initial={{ scale: 0, rotate: -40 }} animate={{ scale: 1, rotate: 0, transition: { delay: 0.85, type: 'spring', duration: 0.6, bounce: 0.5 } }}>
                 <AcornIcon size={56} />
-              </motion.span>}
+              </motion.span>
               <p className="hp-over__eyebrow m-[0] [color:#8a7466] [font:800_12px/1_system-ui,_sans-serif] [letter-spacing:0.14em] uppercase">Spielende · Zieleinlauf</p>
               <p className="m-[8px_0_18px] [color:var(--pc)] [font:900_26px/1.2_system-ui,_sans-serif] [text-shadow:0_2px_0_rgba(74,_58,_50,_0.15)]">{g.winner === myId ? `Du hast die ${goalWord()} erreicht!` : `${winner?.name ?? '?'} gewinnt!`}</p>
               <ol className="m-[0_0_14px] p-[0] grid gap-[8px] [list-style:none] text-left w-full">
