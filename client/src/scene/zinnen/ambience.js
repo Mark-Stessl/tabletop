@@ -29,7 +29,7 @@ export function soundscape(){
     if(player)try{player.stop()}catch{ /* stopped */ }
     player=play(won?'victory':'theme',track,won?.84:.68)
   }
-  const level=()=>{const v=getVolumes();return [v.sfx*.9,v.music*.5,v.ambient*.5]}
+  const level=()=>{const v=getVolumes();return [v.sfx*.9,v.music*.5,v.ambient*.9]}
   function update(){
     if(!ctx)return
     for(const [i,node] of [fx,track,room].entries()){
@@ -103,17 +103,18 @@ function ambience(audio,bus,done){
     src.start()
     return gain.gain
   }
-  const wind=layer(235,1.8,.038)
+  const wind=layer(235,1.8,.09)
   const lfo=audio.createOscillator(),depth=audio.createGain()
   lfo.frequency.value=.091;depth.gain.value=.021
   lfo.connect(depth).connect(wind);lfo.start();sources.push(lfo)
-  layer(104,.6,.078)
+  layer(104,.6,.17)
+  layer(58,.8,.11)
   const sparks=layer(1340,.72,.0001)
   const crackle=()=>{
     if(audio.state==='running'&&!document.hidden){
       const t=audio.currentTime
       sparks.setValueAtTime(.0001,t)
-      sparks.linearRampToValueAtTime(.013+Math.random()*.049,t+.003)
+      sparks.linearRampToValueAtTime(.03+Math.random()*.1,t+.003)
       sparks.exponentialRampToValueAtTime(.0001,t+.04+Math.random()*.11)
     }
     setTimeout(crackle,85+Math.random()**3*1600)

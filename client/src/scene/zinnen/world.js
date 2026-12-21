@@ -503,6 +503,9 @@ export function world(canvas,onPick,cue){
     // the board seen from above and in front, still inside the room
     const t=Math.tan(23*pi/180)
     dist=Math.max(13.8/(t*ratio),27)/zoom
+    // stay inside the room: never behind the board, never up into the ceiling
+    angle=T.MathUtils.clamp(angle,-.86,.86)
+    tilt=T.MathUtils.clamp(tilt,.6,Math.asin(Math.min(1,15/dist)))
     camera.aspect=ratio;camera.fov=46
     camera.position.set(dist*s(angle)*c(tilt),dist*s(tilt),dist*c(angle)*c(tilt)).add(pan)
     camera.position.z-=1.9
@@ -609,7 +612,7 @@ export function world(canvas,onPick,cue){
       pan.set(drag.p.x-k*(dx*c(angle)+dy*s(angle)/s(tilt)),0,drag.p.z+k*(dx*s(angle)-dy*c(angle)/s(tilt)))
       pan.x=T.MathUtils.clamp(pan.x,-9,9);pan.z=T.MathUtils.clamp(pan.z,-6,6)
     }else{
-      angle=camera===perspective?T.MathUtils.clamp(drag.a-dx*.003,-.86,.86):drag.a-dx*.006;tilt=T.MathUtils.clamp(drag.b+dy*.005,.54,1.54)
+      angle=T.MathUtils.clamp(drag.a-dx*(camera===perspective?.003:.006),-.86,.86);tilt=T.MathUtils.clamp(drag.b+dy*.005,.54,1.54)
     }
     resize()
   }
