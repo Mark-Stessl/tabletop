@@ -67,8 +67,8 @@ export function soundscape(){
     },
     cue(name,house=0,delay=0){
       if(!ctx)return
-      const levels={swing:.56,clash:.83,charge:.53,break:.92,fall:.4,land:.77,tap:.29,growl:.47}
-      const pitch=name==='growl'?[.94,1.05,.86,1][house]:1
+      const levels={swing:.56,clash:.77,charge:.53,break:.86,fall:.4,land:.77,tap:.29,growl:.54}
+      const pitch=name==='growl'?[.97,1.04,.91,1][house]:1
       play(name,fx,levels[name],pitch,delay)
       if(name==='clash'||name==='break'||name==='land'){
         play(name,fx,.079,pitch*.98,delay+.077)
