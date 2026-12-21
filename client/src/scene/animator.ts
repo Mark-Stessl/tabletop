@@ -1,3 +1,4 @@
+import { submerge } from './submerge';
 // Imperative animation timeline for the scene. React renders the scene once; per-frame motion is
 // driven from useFrame by reading this object, so animations never cause React re-renders.
 //
@@ -602,7 +603,13 @@ export class SceneAnimator {
     const pts = tw.points;
 
     if (tw.kind === 'knock') {
-      knockPose(tw.knock!, elapsed, out, scratchQuat);
+      const plan = tw.knock!;
+      if (plan.simple) knockPose(plan, elapsed, out, scratchQuat);
+      else {
+        const { home, drop } = submerge(elapsed / knockDuration(plan));
+        out.copy(home ? plan.home : plan.from);
+        out.y -= drop;
+      }
       return true;
     }
     if (tw.kind === 'hop' || tw.kind === 'glide') {
@@ -635,7 +642,9 @@ export class SceneAnimator {
     const tw = this.tweens.get(key);
     if (!tw) return false;
     if (tw.kind === 'knock') {
-      knockPose(tw.knock!, this.now - tw.start, scratchPos, out);
+      const plan = tw.knock!;
+      if (plan.simple) knockPose(plan, this.now - tw.start, scratchPos, out);
+      else out.setFromAxisAngle(plan.axis, submerge((this.now - tw.start) / knockDuration(plan)).tilt);
       return true;
     }
     if (tw.kind !== 'fly') return false;

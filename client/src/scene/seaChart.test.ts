@@ -1,0 +1,33 @@
+import {describe,it,expect} from 'vitest';
+import {boardColors} from '@tabletop/shared';
+import {harborPoint,hopPath} from './layout';
+import {submerge} from './submerge';
+describe('Flutwacht',()=>{
+  for(const size of [4,6] as const)it('routes all fleets on '+size+' harbours',()=>{
+    const colors=boardColors(size), n=size*10;
+    const points=Array.from({length:n},(_,i)=>harborPoint('red',i,0,size));
+    colors.forEach((color,seat)=>{
+      for(let i=0;i<n;i++){
+        const [x,z]=harborPoint(color,i,0,size);
+        const [a,b]=points[(i+seat*10)%n];
+        expect(Math.hypot(x-a,z-b)).toBeLessThan(1e-6);
+      }
+      for(let i=0;i<4;i++)points.push(harborPoint(color,-1,i,size),harborPoint(color,n+i,0,size));
+      const path=hopPath(color,0,n-2,n+3,size);
+      expect(path).toHaveLength(5);
+      for(let i=1;i<path.length;i++){
+        const [x,,z]=path[i], [a,,b]=path[i-1];
+        expect(Math.hypot(x,z)).toBeLessThan(Math.hypot(a,b));
+      }
+    });
+    let gap=Infinity;
+    points.forEach(([x,z],i)=>points.slice(i+1).forEach(([a,b])=>{gap=Math.min(gap,Math.hypot(x-a,z-b))}));
+    expect(gap).toBeGreaterThan(.53);
+  });
+  it('switches berth only when submerged',()=>{
+    expect(submerge(0).drop).toBe(0);
+    expect(submerge(.49).drop).toBeGreaterThan(.82);
+    expect(submerge(.51).home).toBe(true);
+    expect(submerge(1).drop).toBe(0);
+  });
+});

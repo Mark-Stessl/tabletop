@@ -3,7 +3,7 @@
 // x = (col - 5) * FIELD, z = (row - 5) * FIELD. Board top surface sits at y = BOARD_TOP.
 
 import { COLORS, SIX_COLORS, startOffset, trackLength, type BoardSize, type Color } from '@tabletop/shared';
-import { armAngle, hexBase, hexGoal, HEX_TRACK } from './hex';
+import { armAngle } from './hex';
 
 export const FIELD = 1;
 export const BOARD_SIZE = 12.4; // outer board width/depth
@@ -81,14 +81,26 @@ export function progressOfField(color: Color, field: number, board?: BoardSize):
 }
 
 export function piecePosition(color: Color, progress: number, piece: number, board?: BoardSize): Vec3 {
-  const goal = Math.min(progress - trackLength(board), 3);
-  if (board === 6) {
-    const i = SIX_COLORS.indexOf(color);
-    const [x, z] = progress < 0 ? hexBase(i)[piece % 4]! : goal >= 0 ? hexGoal(i)[goal]! : HEX_TRACK[absoluteFieldOf(color, progress, board)!]!;
-    return [x * FIELD, BOARD_TOP, z * FIELD];
+  const [x,z] = harborPoint(color, progress, piece, board);
+  return [x, BOARD_TOP, z];
+}
+
+/** Shared by the sea chart, movement and the lobby. Harbours occupy the corners. */
+export function harborPoint(color: Color, progress: number, piece: number, board: BoardSize = 4): Cell {
+  const count = trackLength(board);
+  const radius = board === 6 ? 5.32 : 4.38;
+  const step = Math.PI * 2 / count;
+  const a = Math.PI / 2 - viewAzimuth(color, board);
+  if (progress < 0) {
+    const corner = a + Math.PI / board;
+    const r = (board === 6 ? 6.42 : 6.16) + (piece < 2 ? -.33 : .33);
+    const t = piece % 2 ? .34 : -.34;
+    return [r*Math.cos(corner)-t*Math.sin(corner),r*Math.sin(corner)+t*Math.cos(corner)];
   }
-  const c = color as Classic;
-  return cellToWorld(progress < 0 ? BASE_CELLS[c][piece % 4]! : goal >= 0 ? GOAL_CELLS[c][goal]! : TRACK_CELLS[absoluteFieldOf(color, progress)!]!);
+  const goal = progress - count;
+  const angle = a + (goal < 0 ? progress : -1) * step;
+  const r = goal < 0 ? radius : radius - (Math.min(goal,3)+1)*(board===6?.82:.7);
+  return [r*Math.cos(angle), r*Math.sin(angle)];
 }
 
 /** Waypoints (excluding the start position) a piece visits moving from -> to, one per field. */

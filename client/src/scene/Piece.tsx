@@ -4,26 +4,13 @@ import { useFrame, type ThreeEvent } from '@react-three/fiber';
 import type { Color } from '@tabletop/shared';
 import { BOARD_TOP, PIECE_COLORS } from './layout';
 import { pieceKey, type SceneAnimator } from './animator';
+import { cutter } from './seaChart';
 import { KnockFx } from './capture/KnockFx';
-import { FOOT_RADIUS, HEAD_R, HEAD_Y, PIECE_PROFILE, PIECE_SCALE } from './pieceShape';
+import { FOOT_RADIUS, HEAD_R, HEAD_Y, PIECE_SCALE } from './pieceShape';
 
 // ---- shared geometry (built once) -------------------------------------------------------------
 
-let bodyGeo: THREE.LatheGeometry | null = null;
-let headGeo: THREE.SphereGeometry | null = null;
-let ringGeo: THREE.RingGeometry | null = null;
-
-/** Classic "Pöppel" shape: lathe body from the shared profile (pieceShape.ts) plus a ball head. */
-function pieceGeometries() {
-  if (!bodyGeo) {
-    bodyGeo = new THREE.LatheGeometry(PIECE_PROFILE, 40);
-    bodyGeo.computeVertexNormals();
-    headGeo = new THREE.SphereGeometry(HEAD_R, 32, 20);
-    ringGeo = new THREE.RingGeometry(0.36, 0.5, 64);
-  }
-  return { body: bodyGeo!, head: headGeo!, ring: ringGeo! };
-}
-
+const ring = new THREE.RingGeometry(0.29, 0.34, 48);
 export { HEAD_Y };
 
 // ---- legal-move highlight ----------------------------------------------------------------------
@@ -269,7 +256,7 @@ function stepKnock(k: Knock, dt: number): number {
 }
 
 export function Piece({ color, index, animator, legal = false, dimmed = false, onSelect }: PieceProps) {
-  const { body, head, ring } = pieceGeometries();
+  const boat = useMemo(() => cutter(color), [color]);
   const { halo, haloPlane, marker } = highlightAssets();
   const key = pieceKey(color, index);
   const group = useRef<THREE.Group>(null);
@@ -291,13 +278,13 @@ export function Piece({ color, index, animator, legal = false, dimmed = false, o
   const material = useMemo(
     () =>
       new THREE.MeshPhysicalMaterial({
-        color: base.clone(),
+        vertexColors: true,
         roughness: 0.22,
         metalness: 0,
         clearcoat: 1,
         clearcoatRoughness: 0.08,
         // whitened tint: reads as a soft light on the glossy piece when it glows
-        emissive: base.clone().lerp(WARM_WHITE, 0.35),
+        emissive: base.clone(),
         emissiveIntensity: 0,
       }),
     [base],
@@ -490,7 +477,7 @@ export function Piece({ color, index, animator, legal = false, dimmed = false, o
     const wide = PIECE_SCALE / Math.sqrt(sq);
     g.scale.set(wide, PIECE_SCALE * sq, wide);
 
-    material.color.copy(base).lerp(DIM_TO, 0.42 * dim.current);
+    material.color.set(0xffffff).lerp(DIM_TO, 0.42 * dim.current);
     // fallback when another piece cannot fly clear of this one: briefly see-through
     const alpha = animator.ghostAlpha(key);
     const ghosted = alpha < 0.999;
@@ -500,7 +487,7 @@ export function Piece({ color, index, animator, legal = false, dimmed = false, o
       material.needsUpdate = true;
     }
     material.opacity = ghosted ? alpha : 1;
-    material.emissiveIntensity = glow.current * (0.16 + 0.14 * pulse) + (hovered ? 0.12 : 0);
+    material.emissiveIntensity = 0.22 + glow.current * (0.16 + 0.14 * pulse) + (hovered ? 0.12 : 0);
 
     const visible = glow.current > 0.01;
     const r = ringRef.current;
@@ -550,8 +537,7 @@ export function Piece({ color, index, animator, legal = false, dimmed = false, o
         onPointerOut={interactive ? out : undefined}
         onClick={interactive ? click : undefined}
       >
-        <mesh geometry={body} material={material} castShadow receiveShadow />
-        <mesh geometry={head} material={material} position={[0, HEAD_Y, 0]} castShadow />
+        <mesh geometry={boat} material={material} castShadow receiveShadow />
       </group>
       <mesh ref={haloRef} geometry={haloPlane} material={haloMat} rotation={[-Math.PI / 2, 0, 0]} visible={false} renderOrder={1} />
       <mesh ref={ringRef} geometry={ring} material={ringMat} rotation={[-Math.PI / 2, 0, 0]} visible={false} renderOrder={2} />

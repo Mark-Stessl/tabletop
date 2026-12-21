@@ -82,7 +82,7 @@ export function Lobby({ room, state, playerId, isHost, hostTab, onAddBot, onBoar
         ))}
 
         <header className="mel__head">
-          <h1 className="m-[0] p-[6px_22px_8px] rounded-[14px] [background:#d9473b] [color:#fff8ec] [font-family:var(--font-display)] text-[26px] font-[700] [line-height:1.15] text-center [transform:rotate(-1.5deg)] [box-shadow:0_5px_0_#8f2a21,_0_14px_26px_-12px_rgba(140,_40,_30,_0.7)] max-[600px]:text-[21px]">Mensch ärgere dich nicht</h1>
+          <h1 className="m-[0] p-[6px_22px_8px] rounded-[14px] [background:#d9473b] [color:#fff8ec] [font-family:var(--font-display)] text-[26px] font-[700] [line-height:1.15] text-center [transform:rotate(-1.5deg)] [box-shadow:0_5px_0_#8f2a21,_0_14px_26px_-12px_rgba(140,_40,_30,_0.7)] max-[600px]:text-[21px]">Flutwacht</h1>
         </header>
 
         {/* the room code as four dice */}
@@ -141,7 +141,7 @@ export function Lobby({ room, state, playerId, isHost, hostTab, onAddBot, onBoar
                 onBoard(size);
               }}
             >
-              {size}er-Brett
+              {size} Häfen
             </button>
           ))}
         </div>
