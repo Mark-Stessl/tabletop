@@ -1,16 +1,29 @@
-import { useEffect, useMemo } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
+import { useFrame } from '@react-three/fiber';
 import { RoundedBox } from '@react-three/drei';
 import * as THREE from 'three';
 import type { BoardSize } from '@tabletop/shared';
 import { HEX_PRINT_R, HEX_R, hexCorners } from './hex';
 import { BOARD_SIZE, BOARD_THICKNESS, BOARD_TOP } from './layout';
-import { EDGE_WOOD, PRINT_SIZE, makeBoardTextures, makeHexTextures, makeWoodTexture } from './textures';
+import { EDGE_WOOD, PRINT_SIZE, makeWoodTexture } from './textures';
+import { seaChart } from './seaChart';
 import { Room } from './room/Room';
+import { ClassicBoard } from './ClassicBoard';
+import { mnClassic } from './mnMap';
 
 /** Wooden game board with painted fields, sitting on a wooden table. */
 export function Board({ board = 4 }: { board?: BoardSize }) {
+  return mnClassic() ? <ClassicBoard board={board} /> : <SeaBoard board={board} />;
+}
+
+function SeaBoard({ board }: { board: BoardSize }) {
+  const tide = useRef({value: 0});
+  const reduced = useMemo(() => window.matchMedia('(prefers-reduced-motion: reduce)').matches, []);
+  useFrame(({clock}) => {
+    if (!reduced) tide.current.value = clock.elapsedTime;
+  });
   const hex = board === 6;
-  const { map, bump } = useMemo(() => (hex ? makeHexTextures(2048) : makeBoardTextures(2048)), [hex]);
+  const { map, bump } = useMemo(() => seaChart(board), [board]);
   // the hexagon's wood is mapped by world units, the box by its faces
   const edge = useMemo(() => makeWoodTexture(EDGE_WOOD, hex ? 2 / BOARD_SIZE : 2), [hex]);
   const shapes = useMemo(() => (hex ? hexGeometries() : null), [hex]);
@@ -48,12 +61,25 @@ export function Board({ board = 4 }: { board?: BoardSize }) {
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, BOARD_TOP + 0.004, 0]} receiveShadow>
         {shapes ? <primitive object={shapes.print} attach="geometry" /> : <planeGeometry args={[PRINT_SIZE, PRINT_SIZE]} />}
         <meshPhysicalMaterial
-          map={map}
+          map={map} emissiveMap={map} emissive="#ffffff" emissiveIntensity={0.16}
+          onBeforeCompile={shader => {
+            shader.uniforms.uTide = tide.current;
+            shader.fragmentShader = 'uniform float uTide;\n' + shader.fragmentShader.replace(
+              '#include <map_fragment>',
+              `#include <map_fragment>
+              vec2 sea = vMapUv * 100.0;
+              float water = smoothstep(.03, .17, diffuseColor.g - diffuseColor.r)
+                          * smoothstep(.06, .18, diffuseColor.b - diffuseColor.r);
+              float swell = sin(sea.y * 3.0 + uTide * 1.6 + sin(sea.x * .6 + uTide));
+              float foam = smoothstep(1.70, 2.0, swell + sin(sea.x * 1.4 - sea.y + uTide));
+              diffuseColor.rgb += water * (vec3(.11,.18,.18) * foam + .016 * swell);`
+            );
+          }}
           bumpMap={bump}
-          bumpScale={1.2}
-          roughness={0.42}
-          clearcoat={0.35}
-          clearcoatRoughness={0.35}
+          bumpScale={0.018}
+          roughness={0.82}
+          clearcoat={0.04}
+          clearcoatRoughness={0.72}
         />
       </mesh>
     </group>

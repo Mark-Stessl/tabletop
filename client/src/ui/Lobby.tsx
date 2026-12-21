@@ -18,12 +18,13 @@ interface Props {
   hostTab: boolean;
   onAddBot: () => void;
   onBoard: (board: BoardSize) => void;
+  onMap: (classic: boolean) => void;
   onRemove: (playerId: string) => void;
   onStart: () => void;
   onLeave: () => void;
 }
 
-export function Lobby({ room, state, playerId, isHost, hostTab, onAddBot, onBoard, onRemove, onStart, onLeave }: Props) {
+export function Lobby({ room, state, playerId, isHost, hostTab, onAddBot, onBoard, onMap, onRemove, onStart, onLeave }: Props) {
   const count = state.players.length;
   const canStart = isHost && count >= MIN_PLAYERS;
   // the server picks the colour, so offer "add bot" only on the next free seat
@@ -82,7 +83,7 @@ export function Lobby({ room, state, playerId, isHost, hostTab, onAddBot, onBoar
         ))}
 
         <header className="mel__head">
-          <h1 className="m-[0] p-[6px_22px_8px] rounded-[14px] [background:#d9473b] [color:#fff8ec] [font-family:var(--font-display)] text-[26px] font-[700] [line-height:1.15] text-center [transform:rotate(-1.5deg)] [box-shadow:0_5px_0_#8f2a21,_0_14px_26px_-12px_rgba(140,_40,_30,_0.7)] max-[600px]:text-[21px]">Mensch ärgere dich nicht</h1>
+          <h1 className="m-[0] p-[6px_22px_8px] rounded-[14px] [background:#d9473b] [color:#fff8ec] [font-family:var(--font-display)] text-[26px] font-[700] [line-height:1.15] text-center [transform:rotate(-1.5deg)] [box-shadow:0_5px_0_#8f2a21,_0_14px_26px_-12px_rgba(140,_40,_30,_0.7)] max-[600px]:text-[21px]">Flutwacht</h1>
         </header>
 
         {/* the room code as four dice */}
@@ -121,6 +122,25 @@ export function Lobby({ room, state, playerId, isHost, hostTab, onAddBot, onBoar
           </button>
         </div>
 
+        <div className="flex gap-[6px]" role="radiogroup" aria-label="Karte">
+          {([false, true] as const).map((classic) => (
+            <button
+              key={String(classic)}
+              role="radio"
+              aria-checked={!!state.classic === classic}
+              disabled={!isHost}
+              className="border-0 rounded-[999px] p-[7px_18px] text-[14px] font-[800] cursor-pointer [background:rgba(217,_71,_59,_0.14)] [color:#6d1f18] [transition:transform_120ms_var(--ease-out),background_200ms] active:enabled:[transform:scale(0.96)] disabled:cursor-default aria-checked:[background:linear-gradient(180deg,#ef5a4c,#cc3a2e)] aria-checked:[color:#fff8ec]"
+              onClick={() => {
+                if (!!state.classic === classic) return;
+                play('click');
+                onMap(classic);
+              }}
+            >
+              {classic ? 'Klassisch' : 'Seekarte'}
+            </button>
+          ))}
+        </div>
+
         {/* the host picks the board; the others see which one is on the table */}
         <div className="relative grid grid-cols-2 p-[4px] rounded-[999px] [background:rgba(217,_71,_59,_0.14)]" role="radiogroup" aria-label="Brett">
           {/* the red plate slides under the chosen board */}
@@ -141,7 +161,7 @@ export function Lobby({ room, state, playerId, isHost, hostTab, onAddBot, onBoar
                 onBoard(size);
               }}
             >
-              {size}er-Brett
+              {state.classic ? `${size}er-Brett` : `${size} Häfen`}
             </button>
           ))}
         </div>

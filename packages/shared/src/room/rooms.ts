@@ -63,6 +63,7 @@ type AnyRoom = MenschRoom | SgRoom | FbRoom | HpRoom | OrRoom | PnRoom | CrRoom 
 const ROOM_ACTIONS = new Set([
   'addBot',
   'menschBoard',
+  'menschMap',
   'hpMap',
   'crAnimal',
   'ecAction',

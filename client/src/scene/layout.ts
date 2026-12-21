@@ -4,6 +4,7 @@
 
 import { COLORS, SIX_COLORS, startOffset, trackLength, type BoardSize, type Color } from '@tabletop/shared';
 import { armAngle, hexBase, hexGoal, HEX_TRACK } from './hex';
+import { mnClassic } from './mnMap';
 
 export const FIELD = 1;
 export const BOARD_SIZE = 12.4; // outer board width/depth
@@ -81,6 +82,10 @@ export function progressOfField(color: Color, field: number, board?: BoardSize):
 }
 
 export function piecePosition(color: Color, progress: number, piece: number, board?: BoardSize): Vec3 {
+  if (!mnClassic()) {
+    const [x, z] = harborPoint(color, progress, piece, board);
+    return [x, BOARD_TOP, z];
+  }
   const goal = Math.min(progress - trackLength(board), 3);
   if (board === 6) {
     const i = SIX_COLORS.indexOf(color);
@@ -89,6 +94,30 @@ export function piecePosition(color: Color, progress: number, piece: number, boa
   }
   const c = color as Classic;
   return cellToWorld(progress < 0 ? BASE_CELLS[c][piece % 4]! : goal >= 0 ? GOAL_CELLS[c][goal]! : TRACK_CELLS[absoluteFieldOf(color, progress)!]!);
+}
+
+export function seaLayout(board: BoardSize) {
+  return board === 6
+    ? { radius: 5.08, port: 6.35, shore: .81, dock: 1.17, spacing: .79 }
+    : { radius: 4.38, port: 6.16, shore: 1.09, dock: .92, spacing: .65 };
+}
+
+/** Shared by the sea chart, movement and the lobby. Harbours occupy the corners. */
+export function harborPoint(color: Color, progress: number, piece: number, board: BoardSize = 4): Cell {
+  const count = trackLength(board);
+  const {radius, port, dock, spacing} = seaLayout(board);
+  const step = Math.PI * 2 / count;
+  const a = Math.PI / 2 - viewAzimuth(color, board);
+  if (progress < 0) {
+    const corner = a + Math.PI / board;
+    const r = port + (piece < 2 ? -.33 : .33);
+    const t = piece % 2 ? .34 : -.34;
+    return [r*Math.cos(corner)-t*Math.sin(corner),r*Math.sin(corner)+t*Math.cos(corner)];
+  }
+  const goal = progress - count;
+  const angle = a + (goal < 0 ? progress : -1) * step;
+  const r = goal < 0 ? radius : radius - dock - Math.min(goal,3)*spacing;
+  return [r*Math.cos(angle), r*Math.sin(angle)];
 }
 
 /** Waypoints (excluding the start position) a piece visits moving from -> to, one per field. */

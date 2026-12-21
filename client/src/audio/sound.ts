@@ -13,6 +13,7 @@
 // The AudioContext is created lazily on the first user gesture (autoplay rules). Muted state is
 // kept in localStorage (default: sound on). Nothing plays while the tab is hidden.
 
+import { seaSound } from './seaSound';
 import { useSyncExternalStore } from 'react';
 import { SG_RATE, renderSg, type SgSound } from './stadtgoldSynth';
 // recordings in ./stadtgold/ (sources in SOURCES.txt there)
@@ -31,6 +32,7 @@ export type SoundName =
   | 'hopLand' // piece lands on its final field
   | 'lift' // piece is lifted out of its base
   | 'place' // ... and set down on the start field
+  | 'hullStrike' | 'seaSplash'
   | 'capture' // piece gets knocked
   | 'crSnap' // Crocodoc: the plastic jaws snap shut
   | 'crTap' // Crocodoc: a finger presses a tooth down
@@ -359,6 +361,8 @@ const GROUP_OF: Record<SoundName, Group> = {
   lift: 'tap',
   place: 'tap',
   baseLand: 'tap',
+  hullStrike: 'hit',
+  seaSplash: 'air',
   capture: 'hit',
   crSnap: 'hit',
   crTap: 'tap',
@@ -962,6 +966,12 @@ const VOICES: Record<SoundName, Voice> = {
     const o = out(x, 0.05 * x.v, 0.5, 0.2);
     const f = (480 + Math.random() * 520) * x.p;
     tone(o, x.t, { freq: f, freqTo: f * 1.7, glide: 0.06, decay: 0.07, gain: 0.8, attack: 0.004 });
+  },
+  hullStrike(x) {
+    seaSound(x.c, out(x, .86*x.v, .42, .39).node, x.t, false);
+  },
+  seaSplash(x) {
+    seaSound(x.c, out(x, .82*x.v, .32, .85).node, x.t, true);
   },
   capture(x) {
     // gentle wooden "bonk": round body with a slight downward glide, soft contact

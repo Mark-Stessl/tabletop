@@ -5,7 +5,10 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { boardColors, trackLength, type Color, type GameEvent } from '@tabletop/shared';
 import type { GameSceneProps } from './contract';
 import { hopPath, PAINT_COLORS, PIECE_COLORS, piecePosition, viewAzimuth } from './layout';
-import { hexCorners, HEX_R } from './hex';
+import { setMnClassic } from './mnMap';
+import { seaChart } from './seaChart';
+import { PRINT_SIZE } from './textures';
+import { HEX_PRINT_R, hexCorners, HEX_R } from './hex';
 
 const HOP_MS = 190;
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
@@ -109,7 +112,10 @@ function Die({ value, color, tumbling, glow, onTap }: { value: number; color: st
 }
 
 export default function MnFlat({ state, events, eventsVersion, myColor, canMove, canRoll, onPieceClick, onDiceClick, onDiceSettled, autoThrow, onThrowStart, onThrow, onReady, onAnimatingChange }: GameSceneProps) {
+  setMnClassic(!!state.classic);
   const board = state.board ?? 4;
+  const chart = useMemo(() => (state.classic ? null : (seaChart(board).map.image as HTMLCanvasElement).toDataURL('image/webp', 0.85)), [board, state.classic]);
+  const half = board === 6 ? HEX_PRINT_R : PRINT_SIZE / 2;
   const az = viewAzimuth(myColor ?? 'red', board);
   const cos = Math.cos(az),
     sin = Math.sin(az);
@@ -119,10 +125,10 @@ export default function MnFlat({ state, events, eventsVersion, myColor, canMove,
 
   const colors = boardColors(board);
   const len = trackLength(board);
-  const fields = useMemo(() => Array.from({ length: len }, (_, f) => view(piecePosition('red', f, 0, board))), [board, az]);
+  const fields = useMemo(() => Array.from({ length: len }, (_, f) => view(piecePosition('red', f, 0, board))), [board, az, state.classic]);
   const homes = useMemo(
     () => colors.map((c) => ({ c, spots: [0, 1, 2, 3].map((i) => view(piecePosition(c, -1, i, board))), goal: [0, 1, 2, 3].map((g) => view(piecePosition(c, len + g, 0, board))) })),
-    [board, az],
+    [board, az, state.classic],
   );
 
   // what is shown can lag behind the state while hops play
@@ -226,6 +232,10 @@ export default function MnFlat({ state, events, eventsVersion, myColor, canMove,
               </radialGradient>
             ))}
           </defs>
+          {chart ? (
+            <image href={chart} x={-half} y={-half} width={half * 2} height={half * 2} transform={`rotate(${(az * 180) / Math.PI})`} />
+          ) : (
+          <>
           {/* the wooden plate */}
           {board === 6 ? (
             <polygon points={hexCorners(HEX_R).map((p) => view([p[0], 0, p[1]]).join(',')).join(' ')} fill="#e9cd97" stroke="#8a5a32" strokeWidth={0.22} strokeLinejoin="round" />
@@ -255,6 +265,8 @@ export default function MnFlat({ state, events, eventsVersion, myColor, canMove,
               </g>
             );
           })}
+          </>
+          )}
           {/* the pieces */}
           {state.players.flatMap((pl) =>
             [0, 1, 2, 3].map((i) => {

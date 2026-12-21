@@ -103,6 +103,8 @@ export interface Opening {
 export interface GameState {
   /** absent = the classic board */
   board?: BoardSize;
+  /** the wooden board instead of the sea chart (looks only) */
+  classic?: boolean;
   phase: Phase;
   players: Player[]; // seat order = turn order
   /** progress per piece, indexed by colour; only colours in `players` are meaningful */

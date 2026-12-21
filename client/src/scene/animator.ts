@@ -1,3 +1,5 @@
+import { submerge } from './submerge';
+import { mnClassic } from './mnMap';
 // Imperative animation timeline for the scene. React renders the scene once; per-frame motion is
 // driven from useFrame by reading this object, so animations never cause React re-renders.
 //
@@ -466,7 +468,7 @@ export class SceneAnimator {
       }
     }
     const hit = vtw.start;
-    this.cue(hit, 'capture');
+    this.cue(hit, vic.simple || mnClassic() ? 'capture' : 'hullStrike');
     if (vic.simple) {
       const vk = pieceKey(step.victim!.color, step.victim!.piece);
       this.cue(hit + 30, 'whoosh', undefined, vk);
@@ -474,14 +476,20 @@ export class SceneAnimator {
       this.cue(s + att.land, 'hopLand', { volume: 0.8 });
       return;
     }
-    this.cue(s + att.land, 'hopLand', { volume: 0.8 });
     // the victim's sounds stay with its knock, even if the next events cut the move short
     const vk = pieceKey(step.victim!.color, step.victim!.piece);
-    this.cue(hit + KNOCK_CUES.ground, 'hop', { volume: 0.6 }, vk);
-    this.cue(hit + KNOCK_CUES.rebound, 'hop', { volume: 0.22 }, vk);
-    this.cue(hit + KNOCK_CUES.stand, 'lift', { volume: 0.5 }, vk);
-    this.cue(hit + KNOCK_CUES.takeoff, 'whoosh', undefined, vk);
-    this.cue(hit + KNOCK_CUES.land, 'baseLand', undefined, vk);
+    if (mnClassic()) {
+      this.cue(s + att.land, 'hopLand', { volume: 0.8 });
+      this.cue(hit + KNOCK_CUES.ground, 'hop', { volume: 0.6 }, vk);
+      this.cue(hit + KNOCK_CUES.rebound, 'hop', { volume: 0.22 }, vk);
+      this.cue(hit + KNOCK_CUES.stand, 'lift', { volume: 0.5 }, vk);
+      this.cue(hit + KNOCK_CUES.takeoff, 'whoosh', undefined, vk);
+      this.cue(hit + KNOCK_CUES.land, 'baseLand', undefined, vk);
+      return;
+    }
+    this.cue(hit + knockDuration(vic)*.31, 'seaSplash', undefined, vk);
+    this.cue(hit + knockDuration(vic)*.76, 'seaSplash', {volume:.45}, vk);
+    this.cue(hit + KNOCK_CUES.land, 'baseLand', {volume:.22}, vk);
   }
 
   private begin(step: Step, now: number): number {
@@ -602,7 +610,13 @@ export class SceneAnimator {
     const pts = tw.points;
 
     if (tw.kind === 'knock') {
-      knockPose(tw.knock!, elapsed, out, scratchQuat);
+      const plan = tw.knock!;
+      if (plan.simple || mnClassic()) knockPose(plan, elapsed, out, scratchQuat);
+      else {
+        const { home, drop, drift } = submerge(elapsed / knockDuration(plan));
+        out.copy(home ? plan.home : plan.from).addScaledVector(plan.dir, drift);
+        out.y -= drop;
+      }
       return true;
     }
     if (tw.kind === 'hop' || tw.kind === 'glide') {
@@ -635,7 +649,9 @@ export class SceneAnimator {
     const tw = this.tweens.get(key);
     if (!tw) return false;
     if (tw.kind === 'knock') {
-      knockPose(tw.knock!, this.now - tw.start, scratchPos, out);
+      const plan = tw.knock!;
+      if (plan.simple || mnClassic()) knockPose(plan, this.now - tw.start, scratchPos, out);
+      else out.setFromAxisAngle(plan.axis, submerge((this.now - tw.start) / knockDuration(plan)).tilt);
       return true;
     }
     if (tw.kind !== 'fly') return false;
@@ -650,7 +666,7 @@ export class SceneAnimator {
     const tw = this.tweens.get(key);
     if (!tw) return 1;
     const elapsed = this.now - tw.start;
-    if (tw.kind === 'knock') return knockPose(tw.knock!, elapsed, scratchPos, scratchQuat);
+    if (tw.kind === 'knock') return tw.knock!.simple || mnClassic() ? knockPose(tw.knock!, elapsed, scratchPos, scratchQuat) : 1;
     const imp = tw.impact;
     if (!imp || !imp.momentum) return 1;
     const t = elapsed - imp.land;
