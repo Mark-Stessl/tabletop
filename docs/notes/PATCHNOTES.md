@@ -1,5 +1,8 @@
 # Patch notes
 
+- `v1.61.50` · 2026-12-21 · Zinnenwacht: 🟡 **Überarbeitung** · Regelbuch mit kleinen Bildern zu jedem Schritt
+
+
 - `v1.61.49` · 2026-12-21 · Zinnenwacht: 🔴 **Fix** · Startseite in Grau, wählbare Ritter sind leicht angehoben und der Hinweis sagt, was zu tippen ist
 
 
