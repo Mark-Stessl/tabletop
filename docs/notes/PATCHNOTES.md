@@ -1,5 +1,8 @@
 # Patch notes
 
+- `v1.61.51` · 2026-12-21 · Zinnenwacht: 🔴 **Fix** · Kamera bleibt im Raum (keine Rückseite, nicht mehr in die Decke), lautere Raumgeräusche mit Feuer und Wind
+
+
 - `v1.61.50` · 2026-12-21 · Zinnenwacht: 🟡 **Überarbeitung** · Regelbuch mit kleinen Bildern zu jedem Schritt
 
 

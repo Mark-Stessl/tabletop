@@ -9,8 +9,9 @@
 <p><img src="docs/pages/patch-fresh.svg" width="100%" alt="Frisch serviert"></p>
 
 <details open>
-<summary><b>Montag, 21. Dezember</b> · 7 Änderungen</summary>
+<summary><b>Montag, 21. Dezember</b> · 8 Änderungen</summary>
 
+- 🔴 **Zinnenwacht** · Kamera bleibt im Raum (keine Rückseite, nicht mehr in die Decke), lautere Raumgeräusche mit Feuer und Wind <sub>v1.61.51</sub>
 - 🟡 **Zinnenwacht** · Regelbuch mit kleinen Bildern zu jedem Schritt <sub>v1.61.50</sub>
 - 🔴 **Zinnenwacht** · Startseite in Grau, wählbare Ritter sind leicht angehoben und der Hinweis sagt, was zu tippen ist <sub>v1.61.49</sub>
 - 🟡 **Zinnenwacht** · graue Steinfarben statt Orange, Regelbuch als Steinwand mit Zinnen, eine Kamera-Taste in der Leiste statt fünf Knöpfen <sub>v1.61.48</sub>
