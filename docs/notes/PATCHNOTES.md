@@ -1,5 +1,8 @@
 # Patch notes
 
+- `v1.61.60` · 2026-12-21 · Hoppelstumpf: 🟡 **Überarbeitung** · Siegerkarte mit Zielband, großer Siegerreihe und Hasen, die überlebt haben
+
+
 - `v1.61.59` · 2026-12-21 · Farbblitz: 🟢 **Neu** · Siegermusik Dreifachblitz auf dem Podium, passend zu den Platzkarten
 
 
