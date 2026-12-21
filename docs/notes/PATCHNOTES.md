@@ -1,5 +1,8 @@
 # Patch notes
 
+- `v1.61.48` · 2026-12-21 · Zinnenwacht: 🟡 **Überarbeitung** · graue Steinfarben statt Orange, Regelbuch als Steinwand mit Zinnen, eine Kamera-Taste in der Leiste statt fünf Knöpfen
+
+
 - `v1.61.47` · 2026-12-21 · Zinnenwacht: 🔴 **Fix** · Brettansicht zeigt den Raum, Würfelgeräusch, grüner Punkt in der Ecke, Würfel ohne Punkte, Hinweistexte brechen nicht mitten im Wort
 
 

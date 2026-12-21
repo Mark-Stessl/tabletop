@@ -26,18 +26,18 @@ export function ZwWin({ g, myId, isHost, onAgain, onLeave }: { g: View; myId: st
         role="dialog"
         aria-label="Spielende"
       >
-        <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 h-[150px] [background:radial-gradient(60%_100%_at_50%_0%,rgba(232,144,46,0.45),transparent)]" />
+        <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 h-[150px] [background:radial-gradient(60%_100%_at_50%_0%,rgba(190,196,202,0.45),transparent)]" />
         <p className={`relative m-0 ${LABEL}`}>Die Feste ist erobert</p>
         <motion.div className="relative mx-auto mt-[10px] grid w-[96px] place-items-center" initial={{ scale: 0.4, rotate: -12 }} animate={{ scale: 1, rotate: 0 }} transition={{ type: 'spring', duration: 0.8, bounce: 0.5, delay: 0.4 }}>
           <Shield house={winner.house} size="w-[96px]" className="[filter:drop-shadow(0_6px_10px_rgba(0,0,0,0.6))]" />
         </motion.div>
-        <h2 className="relative m-[10px_0_2px] [font:900_28px/1.1_Georgia,serif] [letter-spacing:0.06em] [color:#ffd993] [text-shadow:0_2px_0_#000]">{mine ? 'Du hast gewonnen!' : `${winner.name} siegt!`}</h2>
+        <h2 className="relative m-[10px_0_2px] [font:900_28px/1.1_Georgia,serif] [letter-spacing:0.06em] [color:#eceef0] [text-shadow:0_2px_0_#000]">{mine ? 'Du hast gewonnen!' : `${winner.name} siegt!`}</h2>
         <p className="relative m-[0_0_16px] text-[14px] [color:#c9c3b2]">Haus {houseName(winner.house)}</p>
 
         <ol className="relative grid gap-[6px] m-0 p-0 list-none">
           {ranked.map((r, i) => (
-            <motion.li key={r.p.id} className="flex items-center gap-[10px] p-[5px_12px_5px_6px] rounded-[10px] [background:rgba(0,0,0,0.35)] data-[me]:[box-shadow:inset_0_0_0_1.5px_#e8902e]" data-me={r.p.id === myId || undefined} initial={{ opacity: 0, x: -12 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 0.7 + i * 0.1 }}>
-              <span className="grid place-items-center size-[26px] flex-none rounded-[7px] [font:900_15px/1_Georgia,serif] [background:#e8902e] [color:#2a1604]" style={i ? { background: '#6c747c', color: '#f0e6cf' } : undefined}>{i + 1}</span>
+            <motion.li key={r.p.id} className="flex items-center gap-[10px] p-[5px_12px_5px_6px] rounded-[10px] [background:rgba(0,0,0,0.35)] data-[me]:[box-shadow:inset_0_0_0_1.5px_#aab0b6]" data-me={r.p.id === myId || undefined} initial={{ opacity: 0, x: -12 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 0.7 + i * 0.1 }}>
+              <span className="grid place-items-center size-[26px] flex-none rounded-[7px] [font:900_15px/1_Georgia,serif] [background:#aab0b6] [color:#15181a]" style={i ? { background: '#6c747c', color: '#f0e6cf' } : undefined}>{i + 1}</span>
               <Shield house={r.p.house} size="w-[24px]" />
               <span className="grow truncate text-left [font:800_14px/1.2_system-ui,sans-serif]">{r.p.name}</span>
               <small className="[color:#aeb2b6]">{houseName(r.p.house)}</small>
@@ -45,7 +45,7 @@ export function ZwWin({ g, myId, isHost, onAgain, onLeave }: { g: View; myId: st
           ))}
         </ol>
 
-        <CoinLine className="relative [color:#ffd993] mt-[8px]" />
+        <CoinLine className="relative [color:#eceef0] mt-[8px]" />
         <motion.div className="relative mt-[14px] flex justify-center gap-[10px]" initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 1.2 }}>
           <button className={PILL} onClick={onLeave}>
             Zurück

@@ -19,7 +19,7 @@ export const BAR_THEME = {
   // the pine panel with its gold edge (PANEL in eichhoernchen/ecStyle)
   eichhoernchen: '!rounded-[24px] ![border:2px_solid_#c9985a] ![background:linear-gradient(#173f33,#0b261e)] ![box-shadow:0_0_0_2px_#3a2210,0_5px_12px_#20130666] [--bar-bg:linear-gradient(#173f33,#0b261e)] [--bar-edge:#c9985a] [--bar-ink:#fff0cf]',
   // dark castle stone with iron edges and torch light (PANEL in zinnenwacht/zwStyle)
-  zinnenwacht: '!rounded-[12px] ![border:2px_solid_#8a929a] ![background:linear-gradient(#33383d,#23272b)] ![box-shadow:0_0_0_2px_#14171a,0_5px_12px_#000a] [--bar-bg:linear-gradient(#33383d,#23272b)] [--bar-edge:#e8a24a] [--bar-ink:#f0e6cf]',
+  zinnenwacht: '!rounded-[12px] ![border:2px_solid_#8a929a] ![background:linear-gradient(#33383d,#23272b)] ![box-shadow:0_0_0_2px_#14171a,0_5px_12px_#000a] [--bar-bg:linear-gradient(#33383d,#23272b)] [--bar-edge:#aab0b6] [--bar-ink:#f0e6cf]',
   // the bridge's dark glass with a brass rim and radar green
   seeschlacht: '!rounded-[14px] ![border:2px_solid_#3f9bff] ![background:linear-gradient(165deg,#0b2342,#061427)] ![box-shadow:0_4px_0_#020a16,0_10px_24px_rgba(0,0,0,0.55),inset_0_1px_1px_rgba(70,170,255,0.22)] [--bar-edge:#3f9bff] [--bar-ink:#e3f2ff] [--bar-on:#04162e]',
   // the brass plate with the night sky (BRASS)
