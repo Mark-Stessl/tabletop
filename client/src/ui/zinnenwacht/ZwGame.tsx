@@ -103,7 +103,9 @@ export function ZwGame({ room, zw, error, myId, isHost, hostTab, onAction, onAga
           : `${cur.name} würfelt`
         : g.phase === 'moving'
           ? myTurn
-            ? 'Wähle einen Ritter, dann ein goldenes Zielfeld'
+            ? zinnenwacht.options(g).size > 1
+              ? 'Tippe einen deiner Ritter an, dann ein goldenes Zielfeld'
+              : 'Tippe das goldene Zielfeld an'
             : `${cur.name} wählt einen Ritter`
           : myTurn
             ? 'Setze die Sperre auf einen freien Stein'

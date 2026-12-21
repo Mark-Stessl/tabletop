@@ -559,8 +559,9 @@ export function world(canvas,onPick,cue){
       const o=toy(p)
       o.visible=true;o.position.copy(position(g,p))
       if(p.at<0)o.rotation.set(0,0,0)
-      o.scale.setScalar(chosen===p?1.14:1)
+      o.scale.setScalar(chosen===p?1.14:selectable.includes(p)?1.07:1)
       if(chosen===p)o.position.y+=.19
+      else if(selectable.includes(p)&&chosen)o.position.y+=.08
       if(selectable.includes(p)||allowed.has(p.at))targets.push([o,allowed.has(p.at)?p.at:p])
     }
     let j=0
