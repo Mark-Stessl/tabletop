@@ -11,7 +11,8 @@ import type { CrRoomState, RoomError } from '../../net/useRoom';
 import { SoundToggle } from '../../audio/SoundToggle';
 import { TopDownButton } from '../TopDownButton';
 import { play } from '../../audio/sound';
-import { startTrack } from '../../audio/track';
+import victoryUrl from '../../audio/crocodoc/snap-parade.mp3?url';
+import { startTrack, prepareTrack } from '../../audio/track';
 import musicUrl from '../../audio/crocodoc/music.mp3?url';
 import { CodeTip, copyText, EASE_OUT, HostChip, LinkIcon } from '../common';
 import { roomLink } from '../../net/session';
@@ -90,7 +91,14 @@ export function CrGame({ room, cr, error, myId, isHost, hostTab, onAction, onAga
   const name = (id: string) => g.players.find((p) => p.id === id)?.name ?? '?';
   const canPress = myTurn && !busy;
 
-  useEffect(() => startTrack(musicUrl, 0.09, 4), []);
+  const celebrating = !playing && !showing;
+  useEffect(() => {
+    if (playing) {
+      prepareTrack(victoryUrl);
+      return startTrack(musicUrl, 0.09, 4);
+    }
+    if (celebrating) return startTrack(victoryUrl, 0.56, 0.025, false);
+  }, [playing, celebrating]);
   useEffect(() => setSentSeq(-1), [error?.id]);
   useEffect(() => {
     if (sentSeq !== g.seq) return;
@@ -140,7 +148,7 @@ export function CrGame({ room, cr, error, myId, isHost, hostTab, onAction, onAga
         if (e.player === myId) play('crOut');
         if (e.player === myId) showBanner('bite', 'Zugeschnappt!', (cr.animal === 'bear' ? 'Der Bär' : cr.animal === 'lion' ? 'Der Löwe' : 'Das Krokodil') + ' hat dich erwischt – du bist raus.');
         else showBanner('bite', 'Zugeschnappt!', `${name(e.player)} ist raus.`);
-      } else if (e.type === 'won') play(e.player === myId ? 'crWin' : 'gameOver');
+      }
     }
     if (myTurn && !wasMyTurn.current) {
       play('yourTurn');
@@ -307,7 +315,7 @@ export function CrGame({ room, cr, error, myId, isHost, hostTab, onAction, onAga
       <AnimatePresence>{rules && <CrRules key="rules" onClose={() => setRules(false)} />}</AnimatePresence>
 
       <AnimatePresence>
-        {g.phase === 'gameOver' && !showing && (
+        {celebrating && (
           <motion.div className="absolute inset-0 z-[60] grid place-items-center p-[16px] [background:rgba(1,20,40,0.55)]" initial={{ opacity: 0 }} animate={{ opacity: 1, transition: { delay: 0.6 } }} exit={{ opacity: 0, transition: { duration: 0.25, delay: 0 } }}>
             <CrWin animal={cr.animal} ranking={ranking} iWon={iWon} isHost={isHost} onAnimal={onAnimal} onAgain={onAgain} onLeave={onLeave} />
             <CrBubbles burst count={iWon ? 36 : 14} delay={revealAt(0)} />

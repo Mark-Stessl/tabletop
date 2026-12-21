@@ -17,8 +17,14 @@ function load(ctx: AudioContext, url: string) {
   return p;
 }
 
-/** Start the loop; returns a function that fades it out and stops it. */
-export function startTrack(url: string, gain: number, fadeIn = 5): () => void {
+/** Decode ahead of a timed reveal, sharing the playback cache. */
+export function prepareTrack(url: string) {
+  const out = audioOut();
+  if (out) void load(out.ctx, url).catch(() => {});
+}
+
+/** Start a loop or one-shot; return a function to fade it out. */
+export function startTrack(url: string, gain: number, fadeIn = 5, loop = true): () => void {
   let stopped = false;
   let stop = () => {
     stopped = true;
@@ -39,21 +45,24 @@ export function startTrack(url: string, gain: number, fadeIn = 5): () => void {
       bus.connect(level).connect(out.out);
       const src = ctx.createBufferSource();
       src.buffer = buffer;
-      src.loop = true;
+      src.loop = loop;
       src.connect(bus);
+      src.onended = () => {
+        stopped = true;
+        unsub();
+        bus.disconnect();
+        level.disconnect();
+      };
       src.start();
       stop = () => {
+        if (stopped) return;
         stopped = true;
         const t = ctx.currentTime;
         bus.gain.cancelScheduledValues(t);
         bus.gain.setValueAtTime(bus.gain.value, t);
-        bus.gain.linearRampToValueAtTime(0, t + 1.5);
-        setTimeout(() => {
-          src.stop();
-          unsub();
-          bus.disconnect();
-          level.disconnect();
-        }, 1700);
+        const end = t + (loop ? 1.5 : 0.12);
+        bus.gain.linearRampToValueAtTime(0, end);
+        src.stop(end + 0.02);
       };
     })
     .catch(() => {});

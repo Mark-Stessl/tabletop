@@ -1,5 +1,8 @@
 # Patch notes
 
+- `v1.61.56` · 2026-12-21 · Alle: 🟢 **Neu** · Siegermusik bei Pecunia (Triumphus) und Crocodoc (Snap Parade) auf der Siegerkarte
+
+
 - `v1.61.55` · 2026-12-21 · Orakel: 🟡 **Überarbeitung** · Siegerkarte mit Sternbild-Kreis für die ersten drei Plätze
 
 
