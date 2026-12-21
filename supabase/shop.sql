@@ -77,7 +77,7 @@ create or replace function public.check_avatar() returns trigger
 language plpgsql security definer set search_path = ''
 as $$
 begin
-  if new.avatar is distinct from old.avatar and new.avatar > 6
+  if new.avatar is distinct from old.avatar and new.avatar > 6 and new.avatar <> 61
     and not exists (select 1 from public.purchases where user_id = new.id and kind = 'avatar' and idx = new.avatar) then
     raise exception 'figure not owned';
   end if;

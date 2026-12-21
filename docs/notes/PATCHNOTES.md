@@ -1,5 +1,8 @@
 # Patch notes
 
+- `v1.61.57` · 2026-12-21 · Zinnenwacht: 🟢 **Neu** · 8 Profil-Avatare (Ritter gratis, Zauberer, König, Burgfrau, Drache, Burg, Schild, Bogenschütze)
+
+
 - `v1.61.56` · 2026-12-21 · Alle: 🟢 **Neu** · Siegermusik bei Pecunia (Triumphus) und Crocodoc (Snap Parade) auf der Siegerkarte
 
 

@@ -9,8 +9,7 @@ describe('profile catalogue', () => {
     expect(AVATARS[6]!.name).toBe('Krokodil');
   });
   it('gives away only the animals and colours the database takes', () => {
-    expect(AVATARS.filter((a) => !a.price).map((a) => a.set)).toEqual([...Array(6).fill('tiere'), 'crocodoc']);
-    expect(AVATARS.every((a) => a.price > 0 || a.index <= 31)).toBe(true);
+    expect(AVATARS.filter((a) => !a.price).map((a) => a.set)).toEqual([...Array(6).fill('tiere'), 'crocodoc', 'zinnenwacht']);
     expect(PROFILE_COLORS.flatMap((c, i) => (c.price ? [] : [i])).every((i) => i <= 11)).toBe(true);
   });
 });
@@ -23,8 +22,8 @@ describe('shop list', () => {
     expect(rows).toEqual(shown);
     expect(rows.length).toBeGreaterThan(0);
   });
-  it('lets the database wear the free figures: only 0 to 6 are free', () => {
-    expect(sql).toContain('new.avatar > 6');
-    expect(AVATARS.filter((a) => !a.price).map((a) => a.index)).toEqual([0, 1, 2, 3, 4, 5, 6]);
+  it('lets the database wear the free figures: only 0 to 6 and the Zinnenwacht knight (61) are free', () => {
+    expect(sql).toContain('new.avatar > 6 and new.avatar <> 61');
+    expect(AVATARS.filter((a) => !a.price).map((a) => a.index)).toEqual([0, 1, 2, 3, 4, 5, 6, 61]);
   });
 });
