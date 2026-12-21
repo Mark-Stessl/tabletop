@@ -1,6 +1,6 @@
 import {describe,it,expect} from 'vitest';
 import {boardColors} from '@tabletop/shared';
-import {harborPoint,hopPath} from './layout';
+import {harborPoint,hopPath,seaLayout} from './layout';
 import {submerge} from './submerge';
 describe('Flutwacht',()=>{
   for(const size of [4,6] as const)it('routes all fleets on '+size+' harbours',()=>{
@@ -23,6 +23,18 @@ describe('Flutwacht',()=>{
     let gap=Infinity;
     points.forEach(([x,z],i)=>points.slice(i+1).forEach(([a,b])=>{gap=Math.min(gap,Math.hypot(x-a,z-b))}));
     expect(gap).toBeGreaterThan(.53);
+  });
+  for(const size of [4,6] as const)it('keeps the shore and docks clear of both rails on '+size+' harbours',()=>{
+    const {radius,port,shore}=seaLayout(size);
+    expect(port-shore).toBeGreaterThan(radius+.45);
+    for(const color of boardColors(size)){
+      for(let j=0;j<4;j++){
+        const r=Math.hypot(...harborPoint(color,size*10+j,0,size));
+        expect(Math.hypot(r+.30,.32)).toBeLessThan(radius-.47);
+        expect(r-.30).toBeGreaterThan(1.18);
+        expect(Math.hypot(...harborPoint(color,-1,j,size))-.31).toBeGreaterThan(radius+.45);
+      }
+    }
   });
   it('switches berth only when submerged',()=>{
     expect(submerge(0).drop).toBe(0);

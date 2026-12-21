@@ -1,6 +1,6 @@
 import * as T from 'three';
 import { boardColors, type BoardSize, type Color } from '@tabletop/shared';
-import { harborPoint, viewAzimuth } from './layout';
+import { seaLayout, harborPoint, viewAzimuth } from './layout';
 import { HEX_PRINT_R } from './hex';
 import { PRINT_SIZE } from './textures';
 
@@ -37,7 +37,7 @@ export function seaChart(board:BoardSize){
     c.closePath();
   }else c.rect(-inset,-inset,2*inset,2*inset);
   c.clip();
-  const radius=board===6?5.32:4.38;
+  const {radius,port,shore,dock,spacing}=seaLayout(board);
   const water=c.createRadialGradient(0,0,.1,0,0,radius+2.1);
   ['#134563','#126684','#118c9e','#13afad','#71d8be'].forEach((v,i)=>water.addColorStop(i/4,v));
   c.fillStyle=water;c.fillRect(-edge,-edge,edge*2,edge*2);
@@ -66,12 +66,18 @@ export function seaChart(board:BoardSize){
   for(const color of boardColors(board)){
     const hue=paint[color];
     const a=Math.PI/2-viewAzimuth(color,board);
-    c.save();c.rotate(a+Math.PI/board);c.translate(board===6?6.42:6.16,0);
-    for(const [r,f] of [[1.03,'#8de6da'],[.97,cream],[.91,'#de944d'],[.84,'#ffcb71']] as const){
-      circle(0,0,r,f);
-      for(let j=0;j<12;j++)circle(.72*r*Math.cos(j*tau/12),.72*r*Math.sin(j*tau/12),r*.33,f);
+    c.save();c.rotate(a+Math.PI/board);c.translate(port,0);
+    // Keep the entire surf line inside the harbour, including the corners of the hexagon.
+    const side=board===6?.79:1.04;
+    for(const [inset,f] of [[0,'#8de6da'],[.043,cream],[.078,'#de944d'],[.113,'#ffcb71']] as const){
+      c.beginPath();
+      c.roundRect(-shore+inset,-side+inset,2*(shore-inset),2*(side-inset),.44-inset);
+      c.fillStyle=f;c.fill();
     }
-    palm(-.7,.52);palm(-.47,.84);palm(.14,-.86);
+    for(const sign of [-1,1]){
+      c.save();c.translate(0,sign*side);c.scale(.65,.65);
+      palm(0,0);c.restore();
+    }
     c.restore();
     for(let i=0;i<4;i++){
       const [x,y]=harborPoint(color,-1,i,board);
@@ -79,9 +85,9 @@ export function seaChart(board:BoardSize){
     }
     c.save();c.rotate(a-tau/(board*10));
     for(let j=0;j<4;j++){
-      const r=radius-(j+1)*(board===6?.82:.7);
-      c.fillStyle='#653a21';c.fillRect(r-.31,-.34,.66,.68);
-      for(let p=0;p<4;p++){c.fillStyle=p%2?'#c88044':'#e29650';c.fillRect(r-.3+p*.16,-.31,.14,.62)}
+      const r=radius-dock-j*spacing;
+      c.fillStyle='#653a21';c.fillRect(r-.30,-.32,.60,.64);
+      for(let p=0;p<4;p++){c.fillStyle=p%2?'#c88044':'#e29650';c.fillRect(r-.28+p*.145,-.29,.125,.58)}
       circle(r,0,.273,ink);circle(r,0,.232,hue,cream,.03);
       circle(r,0,.088,'transparent',cream,.025);
     }

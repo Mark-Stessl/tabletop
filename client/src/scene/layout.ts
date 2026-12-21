@@ -85,21 +85,27 @@ export function piecePosition(color: Color, progress: number, piece: number, boa
   return [x, BOARD_TOP, z];
 }
 
+export function seaLayout(board: BoardSize) {
+  return board === 6
+    ? { radius: 5.19, port: 6.42, shore: .72, dock: .90, spacing: .81 }
+    : { radius: 4.38, port: 6.16, shore: .91, dock: .86, spacing: .65 };
+}
+
 /** Shared by the sea chart, movement and the lobby. Harbours occupy the corners. */
 export function harborPoint(color: Color, progress: number, piece: number, board: BoardSize = 4): Cell {
   const count = trackLength(board);
-  const radius = board === 6 ? 5.32 : 4.38;
+  const {radius, port, dock, spacing} = seaLayout(board);
   const step = Math.PI * 2 / count;
   const a = Math.PI / 2 - viewAzimuth(color, board);
   if (progress < 0) {
     const corner = a + Math.PI / board;
-    const r = (board === 6 ? 6.42 : 6.16) + (piece < 2 ? -.33 : .33);
+    const r = port + (piece < 2 ? -.33 : .33);
     const t = piece % 2 ? .34 : -.34;
     return [r*Math.cos(corner)-t*Math.sin(corner),r*Math.sin(corner)+t*Math.cos(corner)];
   }
   const goal = progress - count;
   const angle = a + (goal < 0 ? progress : -1) * step;
-  const r = goal < 0 ? radius : radius - (Math.min(goal,3)+1)*(board===6?.82:.7);
+  const r = goal < 0 ? radius : radius - dock - Math.min(goal,3)*spacing;
   return [r*Math.cos(angle), r*Math.sin(angle)];
 }
 
