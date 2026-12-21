@@ -10,6 +10,7 @@ import type * as SG from './stadtgold';
 import type * as FB from './farbblitz';
 import type * as HP from './hoppel';
 import type * as OR from './orakel';
+import * as zinnenwacht from './zinnenwacht';
 import type * as PN from './pecunia';
 import type * as CR from './crocodoc';
 import type * as SE from './seeschlacht';
@@ -140,4 +141,11 @@ export function crOutPlaces(g: CR.View, seats: Seat[], me: string): Place[] | nu
 export function ecPlaces(g: import('./eichhoernchen').View, seats: Seat[]): Place[] | null {
   if (g.phase !== 'gameOver') return null;
   return rank(g.players, seats, (id) => -g.points[g.players.findIndex((p) => p.id === id)]!);
+}
+
+/** the knight on the gate wins, the others by how far their houses have come */
+export function zwPlaces(g: import('./zinnenwacht').View, seats: Seat[]): Place[] | null {
+  if (g.phase !== 'gameOver') return null;
+  const board = zinnenwacht.boardOf(g);
+  return rank(g.players, seats, (id) => (id === g.winner ? Infinity : zinnenwacht.progress(board, g.players.find((p) => p.id === id)!.house)));
 }

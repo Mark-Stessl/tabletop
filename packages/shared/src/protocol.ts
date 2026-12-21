@@ -12,16 +12,21 @@ import type * as OR from './orakel';
 import type * as CR from './crocodoc';
 import type * as SE from './seeschlacht';
 import type * as EC from './eichhoernchen';
+import type * as ZW from './zinnenwacht';
 
 export const DEFAULT_SERVER_PORT = 8787;
 export const MAX_PLAYERS = 4;
 export const MIN_PLAYERS = 2;
 
-export type GameId = 'mensch' | 'stadtgold' | 'farbblitz' | 'hoppel' | 'orakel' | 'pecunia' | 'crocodoc' | 'seeschlacht' | 'eichhoernchen';
+export type GameId = 'mensch' | 'stadtgold' | 'farbblitz' | 'hoppel' | 'orakel' | 'pecunia' | 'crocodoc' | 'seeschlacht' | 'eichhoernchen' | 'zinnenwacht';
 
 /** Eichhörnchenalarm seats: 2–6 players, one squirrel colour each, in seat order. */
 export const EC_SEAT_COLORS = ['#ee8537', '#60b6ce', '#bb8bdc', '#91ba48', '#ee6770', '#e8b144'] as const;
 export type EcSeat = FbSeat;
+
+/** Zinnenwacht seats: 2–4 players, one house colour each (red, blue, gold, green), in seat order. */
+export const ZW_SEAT_COLORS = ['#d23d39', '#297ccc', '#df9a15', '#168663'] as const;
+export type ZwSeat = FbSeat;
 
 /** Orakel seats: 3–6 players, each with a sky sign (unique in the room; seat.color holds it). */
 /** Orakel seats: the twelve signs of the zodiac */
@@ -147,6 +152,9 @@ export type ClientMessage =
   // ---- Eichhörnchenalarm ----
   /** roll / take carry the state's seq; ready / done only count from the host's table */
   | { t: 'ecAction'; action: EC.Action }
+  // ---- Zinnenwacht ----
+  /** roll / move / place carry the state's seq */
+  | { t: 'zwAction'; action: ZW.Action }
   // ---- Orakel ----
   /** trump / bid / play carry the view's seq */
   | { t: 'pnAction'; action: PN.Action }
@@ -188,6 +196,8 @@ export type ServerMessage =
   | { t: 'crState'; room: RoomInfo; seats: CrSeat[]; animal?: CrAnimal; game: CR.View | null; events: CR.GameEvent[] }
   /** Eichhörnchenalarm: full snapshot after every change. `game` is null in the lobby. */
   | { t: 'ecState'; room: RoomInfo; seats: EcSeat[]; game: EC.View | null; events: EC.GameEvent[] }
+  /** Zinnenwacht: full snapshot after every change. `game` is null in the lobby. */
+  | { t: 'zwState'; room: RoomInfo; seats: ZwSeat[]; game: ZW.View | null; events: ZW.GameEvent[] }
   /** Seeschlacht: full snapshot for this captain (own fleet only) after every change. `game` is null in the lobby. */
   | { t: 'seState'; room: RoomInfo; seats: FbSeat[]; level: SE.BotLevel; game: SE.View | null; events: SE.GameEvent[] }
   /** Orakel: full snapshot for this player (own hand only) after every change. `game` is null in the lobby. */

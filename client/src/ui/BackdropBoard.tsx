@@ -72,9 +72,9 @@ export function BackdropBoard({ kind = 'mensch', animal = 'croco' }: { kind?: st
   // phones: the still lid of the game's box instead of a drawn board waiting for a 3D one
   if (LOW_POWER) return <BoxLid kind={kind} />;
   return (
-    <div className="bd-board absolute inset-0 overflow-hidden [background:radial-gradient(90%_70%_at_60%_45%,_#8a6038_0%,_#6b4a2e_45%,_#3a2616_100%)] [perspective:1400px] [transition:opacity_1.2s_var(--ease-out),_background_0.6s_ease] data-[kind=stadtgold]:[background:radial-gradient(90%_70%_at_60%_45%,_#5d6b4a_0%,_#3e4a33_45%,_#20261a_100%)] data-[kind=farbblitz]:[background:radial-gradient(90%_70%_at_60%_45%,_#4a3328_0%,_#2e1f18_50%,_#140d0a_100%)] data-[kind=hoppel]:[background:radial-gradient(90%_70%_at_60%_45%,_#7fae6a_0%,_#4f7d45_50%,_#24401f_100%)] data-[kind=crocodoc]:[background:radial-gradient(90%_70%_at_60%_45%,_#1b88b5_0%,_#0b5a86_50%,_#04243f_100%)] data-[kind=eichhoernchen]:[background:radial-gradient(90%_70%_at_60%_45%,_#2f6b4c_0%,_#14382d_50%,_#07140f_100%)] data-[kind=orakel]:[background:radial-gradient(90%_70%_at_60%_45%,_#26305e_0%,_#141a3a_50%,_#070a1a_100%)]" data-kind={kind} aria-hidden>
+    <div className="bd-board absolute inset-0 overflow-hidden [background:radial-gradient(90%_70%_at_60%_45%,_#8a6038_0%,_#6b4a2e_45%,_#3a2616_100%)] [perspective:1400px] [transition:opacity_1.2s_var(--ease-out),_background_0.6s_ease] data-[kind=stadtgold]:[background:radial-gradient(90%_70%_at_60%_45%,_#5d6b4a_0%,_#3e4a33_45%,_#20261a_100%)] data-[kind=farbblitz]:[background:radial-gradient(90%_70%_at_60%_45%,_#4a3328_0%,_#2e1f18_50%,_#140d0a_100%)] data-[kind=hoppel]:[background:radial-gradient(90%_70%_at_60%_45%,_#7fae6a_0%,_#4f7d45_50%,_#24401f_100%)] data-[kind=crocodoc]:[background:radial-gradient(90%_70%_at_60%_45%,_#1b88b5_0%,_#0b5a86_50%,_#04243f_100%)] data-[kind=zinnenwacht]:[background:radial-gradient(90%_70%_at_60%_45%,_#4a4f55_0%,_#2b2f33_50%,_#0f1113_100%)] data-[kind=eichhoernchen]:[background:radial-gradient(90%_70%_at_60%_45%,_#2f6b4c_0%,_#14382d_50%,_#07140f_100%)] data-[kind=orakel]:[background:radial-gradient(90%_70%_at_60%_45%,_#26305e_0%,_#141a3a_50%,_#070a1a_100%)]" data-kind={kind} aria-hidden>
       <svg key={kind === 'crocodoc' ? `${kind}-${animal}` : kind} viewBox={`0 0 ${SIZE} ${SIZE}`} className="absolute top-[50%] left-[60%] w-[min(120vh,_100vw)] [aspect-ratio:1] [translate:-50%_-50%] [transform:rotateX(52deg)_rotateZ(-24deg)] [animation:bd-in_0.6s_var(--ease-out)_both,_bd-drift_40s_ease-in-out_0.6s_infinite_alternate] max-[760px]:left-[50%] max-[760px]:top-[62%] max-[760px]:w-[150vw] motion-reduce:[animation:none]">
-        {kind === 'stadtgold' ? <CityBoard /> : kind === 'farbblitz' ? <CardTable /> : kind === 'hoppel' ? <Stump /> : kind === 'orakel' ? <StarTable /> : kind === 'crocodoc' ? <CrocTable animal={animal} /> : kind === 'eichhoernchen' ? <OakTable /> : kind === 'seeschlacht' ? <SeaTable /> : <RaceBoard />}
+        {kind === 'stadtgold' ? <CityBoard /> : kind === 'farbblitz' ? <CardTable /> : kind === 'hoppel' ? <Stump /> : kind === 'orakel' ? <StarTable /> : kind === 'crocodoc' ? <CrocTable animal={animal} /> : kind === 'zinnenwacht' ? <CastleTable /> : kind === 'eichhoernchen' ? <OakTable /> : kind === 'seeschlacht' ? <SeaTable /> : <RaceBoard />}
       </svg>
     </div>
   );
@@ -184,6 +184,25 @@ function SeaTable() {
       <path d={`M${MID} ${MID} L${MID + 130} ${MID - 70} A148 148 0 0 0 ${MID + 90} ${MID - 118} Z`} fill="#46b8ff" fillOpacity={0.22} />
       {[[-60, 30], [48, -44], [20, 78]].map(([x, y]) => (
         <rect key={`${x}${y}`} x={MID + x! - 6} y={MID + y! - 6} width={12} height={12} fill="#8fd3ff" />
+      ))}
+    </>
+  );
+}
+
+/** Zinnenwacht: the stone ring road around the castle, four coloured courts */
+function CastleTable() {
+  const courts = ['#d23d39', '#297ccc', '#df9a15', '#168663'];
+  return (
+    <>
+      <rect x={MID - 430} y={MID - 330} width={860} height={660} rx={30} fill="#000" opacity="0.35" transform="translate(10 18)" />
+      <rect x={MID - 430} y={MID - 330} width={860} height={660} rx={30} fill="#3a2616" />
+      <rect x={MID - 400} y={MID - 300} width={800} height={600} rx={20} fill="#2f4a2c" />
+      <path d={`M${MID - 330} ${MID + 200}H${MID + 330}M${MID - 330} ${MID}H${MID + 330}M${MID - 330} ${MID - 140}H${MID + 330}M${MID - 200} ${MID + 200}V${MID - 240}M${MID + 200} ${MID + 200}V${MID - 240}`} stroke="#8a8f94" strokeWidth="24" strokeLinecap="round" fill="none" />
+      <rect x={MID - 70} y={MID - 290} width={140} height={110} rx={8} fill="#6c747c" stroke="#2a2e32" strokeWidth="8" />
+      <path d={`M${MID - 70} ${MID - 290}v-24h24v24h24v-24h24v24h24v-24h24v24`} fill="none" stroke="#6c747c" strokeWidth="12" />
+      <circle cx={MID} cy={MID - 240} r="20" fill="#ffbe37" />
+      {courts.map((c, i) => (
+        <circle key={c} cx={MID - 300 + i * 200} cy={MID + 250} r="46" fill={c} stroke="#f3c465" strokeWidth="7" />
       ))}
     </>
   );

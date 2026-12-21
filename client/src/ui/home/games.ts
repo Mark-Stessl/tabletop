@@ -19,6 +19,8 @@ import seeschlacht from './shots/seeschlacht.jpg';
 import seeschlachtSmall from './shots/seeschlacht-small.jpg';
 import pecunia from './shots/pecunia.jpg';
 import pecuniaSmall from './shots/pecunia-small.jpg';
+import zinnenwacht from './shots/zinnenwacht.jpg';
+import zinnenwachtSmall from './shots/zinnenwacht-small.jpg';
 import stadtgold from './shots/stadtgold.jpg';
 import stadtgoldSmall from './shots/stadtgold-small.jpg';
 
@@ -47,6 +49,7 @@ const ALL_GAMES: HomeGame[] = [
   { id: 'crocodoc', name: 'Crocodoc', kind: 'brett', players: '2–6', about: 'Zahn drücken', text: 'Drück einen Zahn und hoffe, dass das Krokodil nicht zubeißt.', color: '#6bdaf6', img: crocodoc, thumb: crocodocSmall, focus: '50% 50%' },
   { id: 'seeschlacht', name: 'Seeschlacht', kind: 'brett', players: '2', about: 'Schiffe versenken', text: 'Finde und versenke die Flotte des Gegners, von der Kommandobrücke aus.', color: '#46b8ff', img: seeschlacht, thumb: seeschlachtSmall, focus: '50% 50%' },
   { id: 'eichhoernchen', name: 'Eichhörnchenalarm', kind: 'brett', players: '2–6', about: 'Äste ziehen', text: 'Zieh Äste aus der Eiche und lass möglichst wenige Eichhörnchen fallen.', color: '#ee8537', img: eichhoernchen, thumb: eichhoernchenSmall, focus: '50% 50%' },
+  { id: 'zinnenwacht', name: 'Zinnenwacht', kind: 'brett', players: '2–4', about: 'Rennen zur Feste', text: 'Führe deine Ritter über den Königsweg zum Burgtor und wirf die anderen zurück.', color: '#e8a24a', img: zinnenwacht, thumb: zinnenwachtSmall, focus: '50% 50%' },
   { id: 'pecunia', name: 'Pecunia non olet', kind: 'karten', players: '2–6', about: 'Latrinen & Sesterzen', text: 'Geld stinkt nicht: Karten in der römischen Taverne.', color: '#ff8f57', img: pecunia, thumb: pecuniaSmall, focus: '50% 55%' },
 ];
 

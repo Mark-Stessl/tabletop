@@ -4,7 +4,7 @@ import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { toast } from 'sonner';
 import { motion } from 'motion/react';
 import NumberFlow from '@number-flow/react';
-import { crOutPlaces, crPlaces, sePlaces, ecPlaces, fbOutPlaces, fbPlaces, hpOutPlaces, hpPlaces, menschOutPlaces, menschPlaces, orPlaces, pnPlaces, sgOutPlaces, sgPlaces, stadtgold, type Place } from '@tabletop/shared';
+import { crOutPlaces, crPlaces, sePlaces, ecPlaces, zwPlaces, fbOutPlaces, fbPlaces, hpOutPlaces, hpPlaces, menschOutPlaces, menschPlaces, orPlaces, pnPlaces, sgOutPlaces, sgPlaces, stadtgold, type Place } from '@tabletop/shared';
 import { coinsOut, coinsReport, coinsStart, useAccount } from '../net/account';
 import { Coin } from './Coin';
 import { crToast } from './crocodoc/crToast';
@@ -31,6 +31,8 @@ function placesOf(r: ReturnType<typeof useRoom>): Place[] | null {
       return r.se?.game ? sePlaces(r.se.game, r.se.seats) : null;
     case 'eichhoernchen':
       return r.ec?.game ? ecPlaces(r.ec.game, r.ec.seats) : null;
+    case 'zinnenwacht':
+      return r.zw?.game ? zwPlaces(r.zw.game, r.zw.seats) : null;
     case 'orakel':
       return r.or?.game ? orPlaces(r.or.game, r.or.seats) : null;
     case 'pecunia':
