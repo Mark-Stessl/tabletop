@@ -49,8 +49,8 @@ const SETS: { id: string; name: string; short: string; list: Entry[] }[] = [
   },
   {
     id: 'crocodoc',
-    name: 'Crocodoc',
-    short: 'Crocodoc',
+    name: 'Schnappalarm',
+    short: 'Schnappalarm',
     // the first one is free, the rest wait for the shop
     list: [
       ['Krokodil', '<circle cx="20" cy="20" r="9" fill="#5da83f"/><circle cx="44" cy="20" r="9" fill="#5da83f"/><path d="M7 38 Q7 15 32 15 Q57 15 57 38 V47 Q57 58 32 58 Q7 58 7 47Z" fill="#6fbf4a"/><ellipse cx="32" cy="46" rx="22" ry="12" fill="#a9db78"/><circle cx="20" cy="20" r="5.6" fill="#fff8e8"/><circle cx="44" cy="20" r="5.6" fill="#fff8e8"/><circle cx="21" cy="20.6" r="2.8" fill="#2a2216"/><circle cx="43" cy="20.6" r="2.8" fill="#2a2216"/><ellipse cx="26" cy="38" rx="1.8" ry="2.4" fill="#2f6b24"/><ellipse cx="38" cy="38" rx="1.8" ry="2.4" fill="#2f6b24"/><path d="M17 48 Q32 57 47 48" fill="none" stroke="#2a2216" stroke-width="2.4" stroke-linecap="round"/><path d="M19.6 49.2 l2.6 4.4 l2.6 -3.4Z M30 51.6 l2 4 l2 -4Z M39.2 50.2 l2.6 3.4 l2.6 -4.4Z" fill="#fff" stroke="#2a2216" stroke-width="1" stroke-linejoin="round"/>'],

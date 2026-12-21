@@ -15,7 +15,7 @@ const GAMES = {
   farbblitz: ['Farbblitz', 'Farbblitz', '2–6', 'Shed your cards first, at a table in a living room'],
   hoppel: ['Hoppelstumpf', 'Hoppelstumpf', '2–4', 'A rabbit race up a tree stump with loose bark'],
   orakel: ['Orakel', 'Orakel', '3–6', 'Bid your tricks, at a candlelit table'],
-  crocodoc: ['Crocodoc', 'Crocodoc', '2–6', 'Press a tooth and hope the crocodile does not bite'],
+  crocodoc: ['Schnappalarm', 'Schnappalarm', '2–6', 'Press a tooth and hope the crocodile does not bite'],
   seeschlacht: ['Seeschlacht', 'Seeschlacht', '2', 'Sink the enemy fleet from a command bridge at night'],
   eichhoernchen: ['Eichhörnchenalarm', 'Eichhörnchenalarm', '2–6', 'Pull branches from an oak and let as few squirrels fall as you can'],
   zinnenwacht: ['Zinnenwacht', 'Zinnenwacht', '2–4', 'Race your knights along the castle road to the gate'],
