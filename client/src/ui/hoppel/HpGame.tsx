@@ -404,29 +404,41 @@ export function HpGame({ room, hp, error, myId, isHost, hostTab, onAction, onAga
               animate={{ y: 0, scale: 1, opacity: 1, transition: { delay: 0.6, type: 'spring', duration: 0.5, bounce: 0.35 } }}
             >
               <div className="relative z-[1] max-h-[calc(100dvh_-_100px)] overflow-auto [&::-webkit-scrollbar-thumb]:[background:rgba(154,_79,_36,_0.4)_padding-box] [&::-webkit-scrollbar-track]:[margin:30px_0] p-[26px_28px_20px] [border:11px_solid_transparent] rounded-[46px] [background:var(--hp-rings)_padding-box,_var(--hp-barkface)_border-box] [box-shadow:inset_0_0_0_4px_#eab676,_inset_0_0_0_6px_#b8743c,_inset_0_0_34px_12px_rgba(160,_90,_30,_0.14)] [color:#4a2611]">
+              <div aria-hidden className="h-[18px] m-[-26px_-28px_14px] [background:repeating-conic-gradient(#2a1a0c_0_25%,#fff4dc_0_50%)_0_0/18px_18px] [border-top:2px_solid_#5a3218] [border-bottom:2px_solid_#5a3218] rounded-t-[30px]" />
               <motion.span className="hp-over__acorn" initial={{ scale: 0, rotate: -40 }} animate={{ scale: 1, rotate: 0, transition: { delay: 0.85, type: 'spring', duration: 0.6, bounce: 0.5 } }}>
                 <AcornIcon size={56} />
               </motion.span>
-              <p className="hp-over__eyebrow m-[0] [color:#8a7466] [font:800_12px/1_system-ui,_sans-serif] [letter-spacing:0.14em] uppercase">Spielende</p>
+              <p className="hp-over__eyebrow m-[0] [color:#8a7466] [font:800_12px/1_system-ui,_sans-serif] [letter-spacing:0.14em] uppercase">Spielende · Zieleinlauf</p>
               <p className="m-[8px_0_18px] [color:var(--pc)] [font:900_26px/1.2_system-ui,_sans-serif] [text-shadow:0_2px_0_rgba(74,_58,_50,_0.15)]">{g.winner === myId ? `Du hast die ${goalWord()} erreicht!` : `${winner?.name ?? '?'} gewinnt!`}</p>
-              <ol className="m-[0_0_18px] p-[0] grid gap-[6px] [list-style:none] text-left min-w-[260px]">
-                {ranking.map((p, place) => (
-                  <motion.li
-                    key={p.id}
-                    initial={{ opacity: 0, x: -18, scale: 0.96 }}
-                    animate={{ opacity: 1, x: 0, scale: 1, transition: { delay: revealAt(place), type: 'spring', duration: 0.5, bounce: 0.3 } }}
-                    className="grid [grid-template-columns:26px_1fr_auto] items-center gap-[10px] p-[7px_12px_7px_8px] rounded-[14px] [background:rgba(255,_248,_232,_0.65)] data-[first]:[background:#fff6df] data-[first]:[box-shadow:0_0_0_2px_#e8b43a,_0_3px_0_#b8743c]"
-                    data-first={place === 0 || undefined}
-                  >
-                    <b className="grid [place-items:center] size-[26px] rounded-[50%] [background:var(--c)] [color:#fff] text-[13px]" style={{ ['--c' as string]: p.color }}>{place + 1}</b>
-                    <span className="truncate [font:800_15px/1.2_system-ui,_sans-serif]">{p.name}</span>
-                    <span className="flex gap-[1px]" style={{ color: p.color }} aria-label={`${rabbitsLeft(p).length} Hasen übrig`}>
-                      {rabbitsLeft(p).map((_, k) => (
-                        <RabbitIcon key={k} size={14} />
-                      ))}
-                    </span>
-                  </motion.li>
-                ))}
+              <ol className="m-[0_0_14px] p-[0] grid gap-[8px] [list-style:none] text-left w-full">
+                {ranking.map((p, place) => {
+                  const first = place === 0;
+                  return (
+                    <motion.li
+                      key={p.id}
+                      initial={{ opacity: 0, x: -18, scale: 0.96 }}
+                      animate={{ opacity: 1, x: 0, scale: 1, transition: { delay: revealAt(place), type: 'spring', duration: 0.5, bounce: 0.3 } }}
+                      className={`grid items-center gap-[10px] rounded-[16px] [background:rgba(255,246,226,0.8)] [box-shadow:0_2px_0_#c79a5e] data-[first]:[background:linear-gradient(#fff3c8,#ffe08a)] data-[first]:[box-shadow:0_0_0_3px_#e0b020,0_5px_0_#b98a14] ${first ? '[grid-template-columns:38px_56px_minmax(0,1fr)_auto] p-[12px_14px_12px_10px]' : '[grid-template-columns:30px_42px_minmax(0,1fr)_auto] p-[8px_12px_8px_8px]'}`}
+                      data-first={first || undefined}
+                    >
+                      <b className={`grid place-items-center rounded-[9px] [color:#3a2410] [box-shadow:inset_0_-3px_0_#0002] ${first ? 'size-[38px] text-[22px] [background:#ffcf3a]' : 'size-[30px] text-[17px] [background:#d8c29a]'}`}>{place + 1}</b>
+                      <span className={`grid place-items-center rounded-full [color:#fff] ${first ? 'size-[56px] [box-shadow:0_0_0_3px_#fff,0_0_0_6px_#e0b020]' : 'size-[42px]'}`} style={{ background: p.color }}>
+                        <RabbitIcon size={first ? 28 : 21} />
+                      </span>
+                      <span className="min-w-0">
+                        <span className={`block truncate [font-weight:800] ${first ? 'text-[20px]' : 'text-[16px]'}`}>{first ? '♛ ' : ''}{p.name}{p.id === myId && <small className="ml-[6px] text-[12px] [font-weight:600] [color:#8a5a30]">Du</small>}</span>
+                        {first && <span className="block text-[12px] [font-weight:600] [color:#8a5a30]">{rabbitsLeft(p).length} von {p.rabbits.length} Hasen überlebt</span>}
+                      </span>
+                      <span className="flex gap-[2px]" aria-label={`${rabbitsLeft(p).length} von ${p.rabbits.length} Hasen übrig`}>
+                        {p.rabbits.map((r, k) => (
+                          <span key={k} style={{ color: r === hoppel.FELL ? 'rgba(74,42,18,0.2)' : first ? '#e0a010' : p.color }}>
+                            <RabbitIcon size={first ? 17 : 13} />
+                          </span>
+                        ))}
+                      </span>
+                    </motion.li>
+                  );
+                })}
               </ol>
               <CoinLine className="[color:#4a2611]" />
               <div className="flex justify-center items-center gap-[10px] flex-wrap">
