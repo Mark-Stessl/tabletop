@@ -11,7 +11,8 @@ import { farbblitz, type RoomInfo } from '@tabletop/shared';
 import type { FbRoomState, RoomError } from '../../net/useRoom';
 import { SoundToggle } from '../../audio/SoundToggle';
 import { play } from '../../audio/sound';
-import { startTrack } from '../../audio/track';
+import podiumUrl from '../../audio/farbblitz/dreifachblitz.mp3?url';
+import { prepareTrack, startTrack } from '../../audio/track';
 import musicUrl from '../../audio/farbblitz/music.mp3?url';
 
 /** the music sits softly behind the cards */
@@ -114,10 +115,13 @@ export function FbGame({ room, fb, error, myId, isHost, hostTab, onAction, onAga
   const busy = sentSeq === g.seq || dealing;
   const name = (id: string) => g.players.find((p) => p.id === id)?.name ?? '?';
 
-  // soft lounge music while the table is open
+  // The three guitar stabs match the podium cards at 1.10, 1.32 and 1.54 seconds.
+  const podium = g.phase === 'gameOver';
   useEffect(() => {
+    if (podium) return startTrack(podiumUrl, 0.58, 0.02, false);
+    prepareTrack(podiumUrl);
     return startTrack(musicUrl, MUSIC_GAIN, 4);
-  }, []);
+  }, [podium]);
 
   // a rejected or lost request unlocks the controls
   useEffect(() => setSentSeq(-1), [error?.id]);
@@ -216,8 +220,6 @@ export function FbGame({ room, fb, error, myId, isHost, hostTab, onAction, onAga
           play(e.player === myId ? 'finish' : 'cheer');
           toast(e.player === myId ? `Geschafft! Du bist ${e.place}.` : `${name(e.player)} ist fertig – Platz ${e.place}`);
         }
-      } else if (e.type === 'won') {
-        play(e.player === myId ? 'finish' : 'gameOver');
       } else if (e.type === 'swapped' || e.type === 'rotated') play('whoosh');
       else if (e.type === 'out') {
         play('capture');

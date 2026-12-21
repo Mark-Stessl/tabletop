@@ -9,8 +9,9 @@
 <p><img src="docs/pages/patch-fresh.svg" width="100%" alt="Frisch serviert"></p>
 
 <details open>
-<summary><b>Montag, 21. Dezember</b> · 15 Änderungen</summary>
+<summary><b>Montag, 21. Dezember</b> · 16 Änderungen</summary>
 
+- 🟢 **Farbblitz** · Siegermusik Dreifachblitz auf dem Podium, passend zu den Platzkarten <sub>v1.61.59</sub>
 - 🟡 **Mensch ärgere dich nicht** · Siegerkarte mit flachen Pöppeln, Namen gut lesbar, bis zu 6 Spieler <sub>v1.61.58</sub>
 - 🟢 **Zinnenwacht** · 8 Profil-Avatare (Ritter gratis, Zauberer, König, Burgfrau, Drache, Burg, Schild, Bogenschütze) <sub>v1.61.57</sub>
 - 🟢 **Alle** · Siegermusik bei Pecunia (Triumphus) und Crocodoc (Snap Parade) auf der Siegerkarte <sub>v1.61.56</sub>
