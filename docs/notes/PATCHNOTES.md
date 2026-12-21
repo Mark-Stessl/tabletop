@@ -1,5 +1,8 @@
 # Patch notes
 
+- `v1.61.52` · 2026-12-21 · Crocodoc: 🔴 **Fix** · beim Kartenwechsel blendet das Bild kurz ab und auf, kein Ladebildschirm mehr
+
+
 - `v1.61.51` · 2026-12-21 · Zinnenwacht: 🔴 **Fix** · Kamera bleibt im Raum (keine Rückseite, nicht mehr in die Decke), lautere Raumgeräusche mit Feuer und Wind
 
 
