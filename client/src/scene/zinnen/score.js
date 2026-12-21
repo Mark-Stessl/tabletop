@@ -130,8 +130,18 @@ function barrierContact(rebound){
   }
   return a
 }
+function footstep(seed){
+  const rand=noise(seed),a=new Float32Array(rate*.17)
+  // Heel on wood, softer sole contact, then a faint armour tick.
+  burst(a,0,.022,rand,[[142,62,1],[224,78,.75],[389,95,.33]],1,.001)
+  burst(a,0,.009,rand,[[515,125,1],[1080,330,.7],[2140,610,.42]],.74,.00035)
+  burst(a,.024,.012,rand,[[308,125,1],[740,210,.56]],.32)
+  burst(a,.035,.014,rand,[[2470,56,1],[3850,82,.6]],.105)
+  return a
+}
 export function effects(){
-  const clips={swing:rush(.295,520,2340),charge:rush(.31,164,730),fall:rush(.37,287,1250),
+  const steps={stepL:footstep(121),stepR:footstep(317)}
+  const clips={...steps,swing:rush(.295,520,2340),charge:rush(.31,164,730),fall:rush(.37,287,1250),
     clash:steel(),break:timber(),land:barrierContact(false),tap:barrierContact(true),growl:grunt()}
   for(const clip of Object.values(clips))normalize(clip,.72)
   return clips
