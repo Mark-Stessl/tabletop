@@ -4,14 +4,15 @@
 
 import { CoinLine } from '../MatchCoins';
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
-import { AnimatePresence, animate, motion, useMotionValue, useTransform } from 'motion/react';
+import { AnimatePresence, motion } from 'motion/react';
 import { crToast } from './crToast';
 import { crocodoc, type CrAnimal, type RoomInfo } from '@tabletop/shared';
 import type { CrRoomState, RoomError } from '../../net/useRoom';
 import { SoundToggle } from '../../audio/SoundToggle';
 import { TopDownButton } from '../TopDownButton';
 import { play } from '../../audio/sound';
-import { startTrack } from '../../audio/track';
+import victoryUrl from '../../audio/crocodoc/snap-parade.mp3?url';
+import { startTrack, prepareTrack } from '../../audio/track';
 import musicUrl from '../../audio/crocodoc/music.mp3?url';
 import { CodeTip, copyText, EASE_OUT, HostChip, LinkIcon } from '../common';
 import { roomLink } from '../../net/session';
@@ -43,25 +44,6 @@ interface Props {
   onLeave: () => void;
 }
 
-/** iris wipe: black closes in from the edges to a point, then opens again. It never opens before it has fully closed. */
-function Iris({ closed }: { closed: boolean }) {
-  const r = useMotionValue(80);
-  const mask = useTransform(r, (v) => `radial-gradient(circle at 50% 50%, transparent ${v}vmax, #000 ${v + 0.4}vmax)`);
-  const closing = useRef<{ then: (f: () => void) => unknown }>(Promise.resolve());
-  useEffect(() => {
-    if (closed) {
-      closing.current = animate(r, 0, { duration: 0.5, ease: [0.5, 0, 0.75, 0] });
-    } else {
-      let off = false;
-      void closing.current.then(() => {
-        if (!off) animate(r, 80, { duration: 0.65, ease: [0.2, 0.7, 0.3, 1] });
-      });
-      return () => { off = true; };
-    }
-  }, [closed, r]);
-  return <motion.div aria-hidden className="absolute inset-0 pointer-events-none z-[5] [background:#000]" style={{ WebkitMaskImage: mask, maskImage: mask }} />;
-}
-
 export function CrGame({ room, cr, error, myId, isHost, hostTab, onAction, onAgain, onAnimal, onLeave }: Props) {
   const g = cr.game;
   const [sceneReady, onSceneReady] = useSceneReady();
@@ -90,7 +72,14 @@ export function CrGame({ room, cr, error, myId, isHost, hostTab, onAction, onAga
   const name = (id: string) => g.players.find((p) => p.id === id)?.name ?? '?';
   const canPress = myTurn && !busy;
 
-  useEffect(() => startTrack(musicUrl, 0.09, 4), []);
+  const celebrating = !playing && !showing;
+  useEffect(() => {
+    if (playing) {
+      prepareTrack(victoryUrl);
+      return startTrack(musicUrl, 0.09, 4);
+    }
+    if (celebrating) return startTrack(victoryUrl, 0.56, 0.025, false);
+  }, [playing, celebrating]);
   useEffect(() => setSentSeq(-1), [error?.id]);
   useEffect(() => {
     if (sentSeq !== g.seq) return;
@@ -140,7 +129,7 @@ export function CrGame({ room, cr, error, myId, isHost, hostTab, onAction, onAga
         if (e.player === myId) play('crOut');
         if (e.player === myId) showBanner('bite', 'Zugeschnappt!', (cr.animal === 'bear' ? 'Der Bär' : cr.animal === 'lion' ? 'Der Löwe' : 'Das Krokodil') + ' hat dich erwischt – du bist raus.');
         else showBanner('bite', 'Zugeschnappt!', `${name(e.player)} ist raus.`);
-      } else if (e.type === 'won') play(e.player === myId ? 'crWin' : 'gameOver');
+      }
     }
     if (myTurn && !wasMyTurn.current) {
       play('yourTurn');
@@ -183,8 +172,8 @@ export function CrGame({ room, cr, error, myId, isHost, hostTab, onAction, onAga
             <CrScene animal={cr.animal} game={g} events={cr.events} eventsSeq={cr.eventsSeq} color={me?.color ?? '#35b8e0'} canPress={canPress} onPress={press} onBusy={setShowing} onReady={() => { onSceneReady(); setBuiltFor(cr.animal); }} />
           </Suspense>
           <GameLoading game="crocodoc" show={!sceneReady} />
-          {/* another animal: the picture closes to a small circle, the table is swapped, the circle opens again */}
-          <Iris closed={sceneReady && builtFor !== cr.animal} />
+          {/* another animal: fade out, swap the table, fade in (no loading screen) */}
+          <motion.div aria-hidden className="absolute inset-0 pointer-events-none z-[5] [background:#063251]" initial={false} animate={{ opacity: sceneReady && builtFor !== cr.animal ? 1 : 0 }} transition={{ duration: sceneReady && builtFor !== cr.animal ? 0.22 : 0.45, ease: 'easeOut' }} />
         </SceneBoundary>
       </div>
 
@@ -307,7 +296,7 @@ export function CrGame({ room, cr, error, myId, isHost, hostTab, onAction, onAga
       <AnimatePresence>{rules && <CrRules key="rules" onClose={() => setRules(false)} />}</AnimatePresence>
 
       <AnimatePresence>
-        {g.phase === 'gameOver' && !showing && (
+        {celebrating && (
           <motion.div className="absolute inset-0 z-[60] grid place-items-center p-[16px] [background:rgba(1,20,40,0.55)]" initial={{ opacity: 0 }} animate={{ opacity: 1, transition: { delay: 0.6 } }} exit={{ opacity: 0, transition: { duration: 0.25, delay: 0 } }}>
             <CrWin animal={cr.animal} ranking={ranking} iWon={iWon} isHost={isHost} onAnimal={onAnimal} onAgain={onAgain} onLeave={onLeave} />
             <CrBubbles burst count={iWon ? 36 : 14} delay={revealAt(0)} />
