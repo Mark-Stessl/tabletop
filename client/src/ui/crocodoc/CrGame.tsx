@@ -163,7 +163,9 @@ export function CrGame({ room, cr, error, myId, isHost, hostTab, onAction, onAga
           <Suspense fallback={null}>
             <CrScene animal={cr.animal} game={g} events={cr.events} eventsSeq={cr.eventsSeq} color={me?.color ?? '#35b8e0'} canPress={canPress} onPress={press} onBusy={setShowing} onReady={() => { onSceneReady(); setBuiltFor(cr.animal); }} />
           </Suspense>
-          <GameLoading game="crocodoc" show={!sceneReady || builtFor !== cr.animal} />
+          <GameLoading game="crocodoc" show={!sceneReady} />
+          {/* another animal: fade out, swap the table, fade in (no loading screen) */}
+          <motion.div aria-hidden className="absolute inset-0 pointer-events-none z-[5] [background:#063251]" initial={false} animate={{ opacity: sceneReady && builtFor !== cr.animal ? 1 : 0 }} transition={{ duration: sceneReady && builtFor !== cr.animal ? 0.22 : 0.45, ease: 'easeOut' }} />
         </SceneBoundary>
       </div>
 
