@@ -33,7 +33,7 @@ export function soundscape(){
       node.gain.setTargetAtTime(+controls[i].value/100,ctx.currentTime,.028)
     }
   }
-  let room
+  let room,stride=0
   function unlock(){
     if(!window.AudioContext)return
     if(!ctx){
@@ -67,6 +67,11 @@ export function soundscape(){
     },
     cue(name,house=0,delay=0){
       if(!ctx)return
+      if(name==='step'){
+        const i=stride++%4
+        play(i%2?'stepR':'stepL',fx,i%2?.33:.38,[1,.95,1.04,.98][i],delay)
+        return
+      }
       const levels={swing:.56,clash:.77,charge:.53,break:.86,fall:.4,land:.77,tap:.29,growl:.54}
       const pitch=name==='growl'?[.97,1.04,.91,1][house]:1
       play(name,fx,levels[name],pitch,delay)
