@@ -1,5 +1,8 @@
 # Patch notes
 
+- `v1.61.59` · 2026-12-21 · Farbblitz: 🟢 **Neu** · Siegermusik Dreifachblitz auf dem Podium, passend zu den Platzkarten
+
+
 - `v1.61.58` · 2026-12-21 · Mensch ärgere dich nicht: 🟡 **Überarbeitung** · Siegerkarte mit flachen Pöppeln, Namen gut lesbar, bis zu 6 Spieler
 
 
