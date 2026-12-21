@@ -1,0 +1,21 @@
+import type { zinnenwacht } from '@tabletop/shared';
+
+type Man = zinnenwacht.Man;
+
+/** the game as the scene draws it (the mirror ZwScene keeps) */
+export interface Shown {
+  men: Man[];
+  blocks: Set<number>;
+  fast: boolean;
+}
+export interface World {
+  destroy(): void;
+  sync(g: Shown, allowed: Map<number, number[]>, selectable: Man[], chosen: Man | null | undefined): void;
+  magnify(step: number): void;
+  setPan(on: boolean): void;
+  home(): void;
+  stube(): void;
+  place(at: number): Promise<void>;
+  walk(g: Shown, man: Man, path: number[]): Promise<void>;
+}
+export function world(canvas: HTMLCanvasElement, onPick: (id: number | Man | undefined) => void, cue: (name: string, house?: number, delay?: number) => void): World;

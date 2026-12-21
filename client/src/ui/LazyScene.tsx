@@ -44,6 +44,7 @@ const LOADING = {
   farbblitz: { title: 'Farbblitz', line: 'Die Karten werden gemischt …' },
   orakel: { title: 'Orakel', line: 'Die Sterne ordnen sich …' },
   eichhoernchen: { title: 'Eichhörnchenalarm', line: 'Die Eiche wächst …' },
+  zinnenwacht: { title: 'Zinnenwacht', line: 'Die Fackeln werden entzündet …' },
   pecunia: { title: 'Pecunia non olet', line: 'Die Taverne wird geöffnet …' },
 } as const;
 
@@ -56,7 +57,7 @@ export function GameLoading({ game, show }: { game: keyof typeof LOADING; show: 
       {show && (
         <motion.div
           key="loading"
-          className={`sg-loading game-loading ${game === 'pecunia' ? '![background:radial-gradient(70%_60%_at_50%_35%,#a83a26,#5a150c_75%,#2c0a05)] ![color:#ffefc9] [&_.sg-loading\\_\\_bar>span]:![background:#f2be76]' : game === 'crocodoc' ? '![background:radial-gradient(70%_60%_at_50%_35%,#116693,#063559_75%,#021a2e)] ![color:#eafcff] [&_.sg-loading\\_\\_bar>span]:![background:#c0fa62]' : game === 'eichhoernchen' ? '![background:radial-gradient(70%_60%_at_50%_35%,#1d5a43,#0b261e_75%,#04120d)] ![color:#fff0cf] [&_.sg-loading\\_\\_bar>span]:![background:#e0a25a]' : game === 'seeschlacht' ? '![background:radial-gradient(70%_60%_at_50%_35%,#0f3a6e,#071a33_75%,#020a16)] ![color:#e3f2ff] [&_.sg-loading\\_\\_bar>span]:![background:#46b8ff]' : ''}`}
+          className={`sg-loading game-loading ${game === 'pecunia' ? '![background:radial-gradient(70%_60%_at_50%_35%,#a83a26,#5a150c_75%,#2c0a05)] ![color:#ffefc9] [&_.sg-loading\\_\\_bar>span]:![background:#f2be76]' : game === 'crocodoc' ? '![background:radial-gradient(70%_60%_at_50%_35%,#116693,#063559_75%,#021a2e)] ![color:#eafcff] [&_.sg-loading\\_\\_bar>span]:![background:#c0fa62]' : game === 'zinnenwacht' ? '![background:radial-gradient(70%_60%_at_50%_35%,#3a3f45,#1b1e22_75%,#0a0b0d)] ![color:#f0e6cf] [&_.sg-loading\\_\\_bar>span]:![background:#e8902e]' : game === 'eichhoernchen' ? '![background:radial-gradient(70%_60%_at_50%_35%,#1d5a43,#0b261e_75%,#04120d)] ![color:#fff0cf] [&_.sg-loading\\_\\_bar>span]:![background:#e0a25a]' : game === 'seeschlacht' ? '![background:radial-gradient(70%_60%_at_50%_35%,#0f3a6e,#071a33_75%,#020a16)] ![color:#e3f2ff] [&_.sg-loading\\_\\_bar>span]:![background:#46b8ff]' : ''}`}
           data-game={game}
           role="status"
           exit={{ opacity: 0, transition: { duration: 0.7, ease: EASE_OUT } }}
@@ -131,7 +132,7 @@ export function LazyHpBoardPreview({ seats }: { seats?: string[] }) {
 
 // ---- backdrops for the landing page and the lobbies: one per game ----
 
-export type BackdropKind = 'mensch' | 'stadtgold' | 'farbblitz' | 'hoppel' | 'orakel' | 'crocodoc' | 'seeschlacht' | 'eichhoernchen';
+export type BackdropKind = 'mensch' | 'stadtgold' | 'farbblitz' | 'hoppel' | 'orakel' | 'crocodoc' | 'seeschlacht' | 'eichhoernchen' | 'zinnenwacht';
 
 const SgPreviewImpl = lazy(() => import('../scene/stadtgold/SgScene').then((m) => ({ default: m.SgBoardPreview })));
 const FbPreviewImpl = lazy(() => import('../scene/farbblitz/FbScene').then((m) => ({ default: m.FbBoardPreview })));
@@ -154,7 +155,7 @@ export function LazyBackdrop({ kind, active = true, players, board, seats, map, 
             <FbPreviewImpl onReady={done} active={active} />
           ) : kind === 'hoppel' ? (
             <HpBoardPreviewImpl seats={seats} map={map} onReady={done} active={active} />
-          ) : kind === 'crocodoc' || kind === 'seeschlacht' || kind === 'eichhoernchen' ? null : kind === 'orakel' ? (
+          ) : kind === 'crocodoc' || kind === 'seeschlacht' || kind === 'eichhoernchen' || kind === 'zinnenwacht' ? null : kind === 'orakel' ? (
             <OrPreviewImpl onReady={done} active={active} />
           ) : (
             <BoardPreviewImpl players={players} board={board} onReady={done} active={active} />

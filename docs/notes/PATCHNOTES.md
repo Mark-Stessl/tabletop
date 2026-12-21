@@ -1,5 +1,8 @@
 # Patch notes
 
+- `v1.61.46` · 2026-12-21 · Zinnenwacht: 🟢 **Neu** · das Rennen zur Feste online für 2 bis 4 Häuser, mit Bots, Münzen und Stein-und-Eisen-Look
+
+
 - `v1.61.45` · 2026-12-21 · Pecunia: 🔴 **Fix** · die geöffnete Kartenansicht bleibt offen, wenn das Spiel weiterläuft
 
 - `v1.61.44` · 2026-12-21 · Eichhörnchenalarm: 🟡 **Überarbeitung** · Siegerkarte ohne Lichtstrahlen, dichter Eichenwald im Hintergrund, Schrift besser lesbar

@@ -26,6 +26,13 @@ Finished work, what we learned and which mistakes we fixed: [DONE.md](DONE.md). 
 - [ ] Music and sounds (branch pulled, squirrels landing, win)
 - [ ] The host's tab runs the physics: if it is closed during a pull, the match waits for it to come back
 
+## Zinnenwacht
+
+- [ ] Play it with friends online and tell what feels off (lobby, table, bots)
+- [ ] Phone view and a test with 4 players
+- [ ] The short variant (Eilritt) and a game figure set for the profile
+- [ ] Look of the 3D room in the Stone-and-iron style (the table is still the original wood)
+
 ## Skins, coins, shop, achievements (after accounts)
 
 - [ ] Skins for dice and for game characters
