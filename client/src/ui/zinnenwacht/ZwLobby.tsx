@@ -67,14 +67,14 @@ export function ZwLobby({ room, seats, playerId, isHost, hostTab, onAddBot, onRe
         <header className="text-center">
           <Shield house={0} size="w-[46px]" />
           <h1 className={`m-[10px_0_4px] ${TITLE}`}>ZINNENWACHT</h1>
-          <p className="m-0 text-[14px] [letter-spacing:0.05em] [color:#e8a24a]">Das Rennen zur Feste – bring einen Ritter zum Burgtor.</p>
+          <p className="m-0 text-[14px] [letter-spacing:0.05em] [color:#aab0b6]">Das Rennen zur Feste – bring einen Ritter zum Burgtor.</p>
         </header>
 
         <div className="grid justify-items-center gap-[10px] m-[20px_0]">
           <p className={`m-0 ${LABEL}`}>Raumcode</p>
           <div className="flex gap-[8px]" aria-label={`Raumcode ${room.code.split('').join(' ')}`}>
             {room.code.split('').map((ch, i) => (
-              <motion.span key={i} className="mt-[8px] grid place-items-center w-[46px] h-[54px] rounded-[8px] [background:linear-gradient(#4a5057,#363b41)] [border:2px_solid_#8a929a] [box-shadow:inset_0_2px_0_rgba(255,255,255,0.18),0_4px_0_#0c0e10] [font:900_34px/1_Georgia,serif] [color:#ffd993] [text-shadow:0_2px_0_#000]" initial={{ opacity: 0, y: -26 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.1 + i * 0.07, type: 'spring', duration: 0.5, bounce: 0.4 }}>
+              <motion.span key={i} className="mt-[8px] grid place-items-center w-[46px] h-[54px] rounded-[8px] [background:linear-gradient(#4a5057,#363b41)] [border:2px_solid_#8a929a] [box-shadow:inset_0_2px_0_rgba(255,255,255,0.18),0_4px_0_#0c0e10] [font:900_34px/1_Georgia,serif] [color:#eceef0] [text-shadow:0_2px_0_#000]" initial={{ opacity: 0, y: -26 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.1 + i * 0.07, type: 'spring', duration: 0.5, bounce: 0.4 }}>
                 {ch}
               </motion.span>
             ))}
@@ -101,7 +101,7 @@ export function ZwLobby({ room, seats, playerId, isHost, hostTab, onAddBot, onRe
                   {s ? (
                     <motion.div
                       key={s.id}
-                      className="relative flex items-center gap-[10px] min-h-[64px] rounded-[12px] p-[8px_52px_8px_10px] [background:#1a1d20dd] [border:1.5px_solid_#6c747c] data-[me]:[border-color:#e8902e] data-[me]:[box-shadow:0_0_16px_rgba(232,144,46,0.35)]"
+                      className="relative flex items-center gap-[10px] min-h-[64px] rounded-[12px] p-[8px_52px_8px_10px] [background:#1a1d20dd] [border:1.5px_solid_#6c747c] data-[me]:[border-color:#aab0b6] data-[me]:[box-shadow:0_0_16px_rgba(190,196,202,0.35)]"
                       data-me={s.id === playerId || undefined}
                       initial={{ y: 14, opacity: 0, scale: 0.9 }}
                       animate={{ y: 0, opacity: 1, scale: 1 }}
@@ -116,7 +116,7 @@ export function ZwLobby({ room, seats, playerId, isHost, hostTab, onAddBot, onRe
                       <div className="grid min-w-0 flex-1">
                         <span className="truncate font-[800]">{s.name}</span>
                         <span className="flex flex-wrap gap-[4px] items-center">
-                          <span className="text-[11px] font-[700] [color:#e8a24a]">{houseName(house)}</span>
+                          <span className="text-[11px] font-[700] [color:#aab0b6]">{houseName(house)}</span>
                           {s.id === playerId && <Tag>Du</Tag>}
                           {s.id === room.hostId && (
                             <Tag gold>
@@ -181,5 +181,5 @@ export function ZwLobby({ room, seats, playerId, isHost, hostTab, onAddBot, onRe
 }
 
 function Tag({ children, gold = false }: { children: ReactNode; gold?: boolean }) {
-  return <span className={`inline-flex items-center gap-[3px] h-[16px] p-[0_6px] rounded-[5px] text-[10px] font-[800] uppercase [letter-spacing:0.06em] ${gold ? '[background:linear-gradient(180deg,#ffc371,#e8902e)] [color:#2a1604]' : '[background:#6c747c66] [color:#f0e6cf]'}`}>{children}</span>;
+  return <span className={`inline-flex items-center gap-[3px] h-[16px] p-[0_6px] rounded-[5px] text-[10px] font-[800] uppercase [letter-spacing:0.06em] ${gold ? '[background:linear-gradient(180deg,#dfe3e6,#aab0b6)] [color:#15181a]' : '[background:#6c747c66] [color:#f0e6cf]'}`}>{children}</span>;
 }

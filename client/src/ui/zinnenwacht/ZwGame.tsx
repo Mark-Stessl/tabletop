@@ -48,7 +48,8 @@ export function ZwGame({ room, zw, error, myId, isHost, hostTab, onAction, onAga
   /** the table is still showing a move */
   const [showing, setShowing] = useState(false);
   const [rules, setRules] = useState(false);
-  const [pan, setPan] = useState(false);
+  /** the board from above, or the whole room */
+  const [room3d, setRoom3d] = useState(false);
   const api = useRef<SceneApi | null>(null);
   const busy = sentSeq === g.seq || showing;
   const nameOf = (id: string) => g.players.find((p) => p.id === id)?.name ?? '?';
@@ -108,7 +109,6 @@ export function ZwGame({ room, zw, error, myId, isHost, hostTab, onAction, onAga
             ? 'Setze die Sperre auf einen freien Stein'
             : `${cur.name} setzt eine Sperre`;
   const canRoll = myTurn && g.phase === 'rolling' && !busy;
-  const tool = 'grid place-items-center min-w-[40px] h-[40px] p-[0_8px] rounded-[10px] cursor-pointer [border:2px_solid_#8a929a] [background:linear-gradient(#41474d,#2f3438)] [color:#f0e6cf] [font:800_14px/1_system-ui,sans-serif] [box-shadow:0_3px_0_#0c0e10] hover:brightness-125 active:[transform:translateY(2px)] aria-pressed:![border-color:#e8902e] aria-pressed:![color:#ffd993] max-sm:h-[34px] max-sm:min-w-[34px] max-sm:text-[12px]';
 
   return (
     <div className="fixed inset-0 overflow-hidden select-none [-webkit-user-select:none] [background:#10181b]">
@@ -140,6 +140,21 @@ export function ZwGame({ room, zw, error, myId, isHost, hostTab, onAction, onAga
               <i className={BAR_LINE} aria-hidden />
             </>
           )}
+          <button
+            className="inline-flex items-center justify-center min-w-[46px] h-[44px] p-0 border-0 rounded-full cursor-pointer bg-transparent [color:inherit] [&_svg]:size-[22px]"
+            aria-label={room3d ? 'Brettansicht' : 'Ganzen Raum zeigen'}
+            title={room3d ? 'Brettansicht' : 'Ganzen Raum zeigen'}
+            onClick={() => {
+              play('click');
+              if (room3d) api.current?.home();
+              else api.current?.stube();
+              setRoom3d(!room3d);
+            }}
+          >
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+              <path d={room3d ? 'M3 18h18M5 18V9l7-4 7 4v9M9 18v-5h6v5' : 'M4 8V5h3M20 8V5h-3M4 16v3h3M20 16v3h-3M9 12h6'} />
+            </svg>
+          </button>
           <SoundToggle bar />
           <i className={BAR_LINE} aria-hidden />
           <LeaveButton onLeave={onLeave} confirm={playing} compact />
@@ -152,7 +167,7 @@ export function ZwGame({ room, zw, error, myId, isHost, hostTab, onAction, onAga
           <button className={`${PILL} group relative !h-[30px] !p-[0_11px] !text-[13px] [letter-spacing:0.18em] aria-[disabled]:cursor-default max-[520px]:!h-[27px] max-[520px]:!p-[0_8px] max-[520px]:!text-[12px]`} aria-disabled={playing || undefined} onClick={() => !playing && void copyInvite()}>
             {!playing && <LinkIcon size={13} />}
             {room.code}
-            <CodeTip playing={playing} className="[--code-bg:linear-gradient(#41474d,#2f3438)] [--code-ink:#f0e6cf] [--code-line:#8a929a] [--code-head:#e8a24a]" />
+            <CodeTip playing={playing} className="[--code-bg:linear-gradient(#41474d,#2f3438)] [--code-ink:#f0e6cf] [--code-line:#8a929a] [--code-head:#aab0b6]" />
           </button>
           <button className={`${PILL} !h-[30px] !p-[0_11px] !text-[13px] max-[520px]:!h-[27px] max-[520px]:!p-[0_8px] max-[520px]:!text-[12px]`} onClick={() => setRules(true)}>
             Regeln
@@ -164,7 +179,7 @@ export function ZwGame({ room, zw, error, myId, isHost, hostTab, onAction, onAga
             const out = mine.filter((m) => m.at >= 0).length;
             const active = playing ? i === g.current : p.id === g.winner;
             return (
-              <li key={p.id} className="flex items-center gap-[8px] p-[3px_10px_3px_6px] rounded-[10px] [transition:background-color_250ms] [background:#0e1113aa] data-[on]:[background:linear-gradient(#ffc371,#e8902e)] data-[on]:[color:#2a1604]" data-on={active || undefined}>
+              <li key={p.id} className="flex items-center gap-[8px] p-[3px_10px_3px_6px] rounded-[10px] [transition:background-color_250ms] [background:#0e1113aa] data-[on]:[background:linear-gradient(#dfe3e6,#aab0b6)] data-[on]:[color:#15181a]" data-on={active || undefined}>
                 <Shield house={p.house} size="w-[24px]" />
                 <span className="grow min-w-0">
                   <span className="block truncate [font:800_13px/1.2_system-ui,sans-serif]">
@@ -183,32 +198,13 @@ export function ZwGame({ room, zw, error, myId, isHost, hostTab, onAction, onAga
         </ul>
       </section>
 
-      {/* camera tools */}
-      <div className="absolute z-[35] right-[calc(var(--safe-r)_+_10px)] [bottom:calc(var(--safe-b)_+_104px)] grid gap-[6px]">
-        <button className={tool} aria-label="Näher" onClick={() => api.current?.magnify(0.4)}>+</button>
-        <button className={tool} aria-label="Weiter weg" onClick={() => api.current?.magnify(-0.4)}>−</button>
-        <button
-          className={tool}
-          aria-pressed={pan}
-          title="Brett verschieben"
-          onClick={() => {
-            setPan(!pan);
-            api.current?.setPan(!pan);
-          }}
-        >
-          Schieben
-        </button>
-        <button className={tool} title="Brettansicht" onClick={() => { setPan(false); api.current?.home(); }}>Brett</button>
-        <button className={tool} title="Stube" onClick={() => { setPan(false); api.current?.stube(); }}>Stube</button>
-      </div>
-
       <div className="absolute left-1/2 [bottom:calc(var(--safe-b)_+_14px)] [transform:translateX(-50%)] flex flex-col items-center gap-[10px] w-[min(540px,calc(100vw_-_24px))] pointer-events-none z-[40]">
         {playing && (
           <div className={`pointer-events-auto w-full overflow-hidden rounded-[16px] ${PANEL}`} role="status">
             <div className="flex items-center gap-[12px] p-[8px_12px_8px_10px]">
               <Shield house={cur.house} size="w-[38px]" className="[filter:drop-shadow(0_3px_4px_rgba(0,0,0,0.5))]" />
               <div className="min-w-0 grow" aria-live="polite">
-                <div className="truncate [font:900_17px/1.15_Georgia,serif] [color:#ffd993]">{myTurn ? 'Du bist dran' : `${cur.name} am Zug`}</div>
+                <div className="truncate [font:900_17px/1.15_Georgia,serif] [color:#eceef0]">{myTurn ? 'Du bist dran' : `${cur.name} am Zug`}</div>
                 <div className="[font:700_12px/1.25_system-ui,sans-serif] [color:#c9c3b2]">{hint}</div>
               </div>
               <button className={`${PILL} ${canRoll ? GO : ''} !h-[52px] !min-w-[104px] !p-[0_14px] !gap-[8px] [font-family:Georgia,serif]`} disabled={!canRoll} onClick={roll} aria-label={g.roll ? `Gewürfelt: ${g.roll}` : 'Würfeln'}>
