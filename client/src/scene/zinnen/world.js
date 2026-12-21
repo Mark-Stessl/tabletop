@@ -517,6 +517,35 @@ export function world(canvas,onPick,cue){
     return a
   }
   const toy=p=>men[p.h][p.slot]
+  // Reuse one chevron per die pip. Follow the exact path passed to walk().
+  const gold=new T.MeshBasicMaterial({color:0xffdf57})
+  const arrows=Array.from({length:6},()=>{
+    const arrow=group(scene)
+    for(const side of [-1,1]){
+      const arm=box(arrow,gold,side*.098,0,0,.32,.052,.092)
+      arm.rotation.y=side*.79
+      arm.castShadow=false
+    }
+    arrow.visible=false
+    return arrow
+  })
+  let routes,origin,shown,locked=false
+  function preview(id){
+    if(locked)return
+    const path=routes?.get(id)??(routes?.size===1?routes.values().next().value:null)
+    if(shown===path)return
+    shown=path
+    let from=origin
+    arrows.forEach((arrow,i)=>{
+      arrow.visible=!!from&&i<(path?.length??0)
+      if(!arrow.visible)return
+      const to=nodes[path[i]]
+      arrow.position.set((from.x+to.x)/2,.33,(from.z+to.z)/2)
+      arrow.rotation.y=Math.atan2(to.x-from.x,to.z-from.z)
+      from=to
+    })
+    draw()
+  }
   const safe=new T.MeshStandardMaterial({color:0x209bf1}),village=new T.MeshStandardMaterial({color:0xcf8132}),forest=new T.MeshStandardMaterial({color:0x62bd39})
   function sync(g,allowed,selectable,chosen){
     targets=[]
@@ -541,6 +570,10 @@ export function world(canvas,onPick,cue){
       const b=blocks[j++];b.userData.key=k;b.scale.setScalar(1);b.rotation.set(0,0,0);b.visible=true;b.position.copy(tiles[k].base.position);b.position.y+=.2
       if(allowed.has(k))targets.push([b,k])
     }
+    locked=false
+    routes=chosen?allowed:null
+    origin=chosen?toy(chosen).position.clone():null
+    preview()
     draw()
   }
   const ray=new T.Raycaster()
@@ -553,14 +586,26 @@ export function world(canvas,onPick,cue){
     }
     return result
   }
-  let drag
-  canvas.onpointerdown=e=>{drag={x:e.x,y:e.y,a:angle,b:tilt,p:pan.clone()};canvas.setPointerCapture(e.pointerId)}
+  let drag,panMode=false
+  canvas.oncontextmenu=e=>e.preventDefault()
+  canvas.onpointerleave=e=>{if(!drag&&e.pointerType!=='touch')preview()}
+  canvas.onpointerdown=e=>{
+    if(!e.isPrimary)return
+    drag={x:e.x,y:e.y,a:angle,b:tilt,p:pan.clone(),pan:camera===ortho&&(panMode||e.shiftKey||e.button===2)}
+    canvas.setPointerCapture(e.pointerId)
+  }
   canvas.onpointermove=e=>{
-    if(!drag){canvas.style.cursor=pick(e)!==undefined?'pointer':'grab';return}
+    if(!e.isPrimary)return
+    if(!drag){
+      const id=pick(e)
+      canvas.style.cursor=id!==undefined?'pointer':'grab'
+      if(e.pointerType!=='touch')preview(id)
+      return
+    }
     const dx=e.x-drag.x,dy=e.y-drag.y
-    if(Math.hypot(dx,dy)<5)return
+    if(!drag.moved&&Math.hypot(dx,dy)<5)return
     drag.moved=true
-    if(zoom>1){
+    if(drag.pan){
       const k=(camera.top-camera.bottom)/innerHeight
       pan.set(drag.p.x-k*(dx*c(angle)+dy*s(angle)/s(tilt)),0,drag.p.z+k*(dx*s(angle)-dy*c(angle)/s(tilt)))
       pan.x=T.MathUtils.clamp(pan.x,-9,9);pan.z=T.MathUtils.clamp(pan.z,-6,6)
@@ -569,12 +614,19 @@ export function world(canvas,onPick,cue){
     }
     resize()
   }
-  canvas.onpointerup=e=>{if(drag&&!drag.moved)onPick(pick(e));drag=null}
-  canvas.onpointercancel=()=>{drag=null}
+  canvas.onpointerup=e=>{
+    if(!e.isPrimary)return
+    if(drag&&!drag.moved&&e.button===0){
+      const id=pick(e)
+      if(e.pointerType==='touch'&&routes?.get(id)?.length&&shown!==routes.get(id))preview(id)
+      else {preview(id);onPick(id)}
+    }
+    drag=null
+  }
+  canvas.onpointercancel=canvas.onlostpointercapture=()=>{drag=null}
   function magnify(step){
     if(camera===perspective){if(step>0)view(false);return}
-    if(zoom===1&&step<0){view(true);return}
-    zoom=T.MathUtils.clamp(zoom+step,1,3.8);if(zoom===1)pan.set(0,0,0);resize()}
+    zoom=T.MathUtils.clamp(zoom+step,1,3.8);resize()}
   canvas.onwheel=e=>{e.preventDefault();magnify(-e.deltaY*.002)}
   addEventListener('resize',resize);resize()
   const blade=group(scene)
@@ -685,7 +737,7 @@ export function world(canvas,onPick,cue){
     attacker.rotation.set(0,heading,0);other.rotation.set(0,0,0)
     if(barrier)other.visible=false
   }
-  return {sync,magnify,home:()=>view(false),stube:()=>view(true),
+  return {sync,magnify,setPan(v){panMode=v;if(v&&camera===perspective)view(false)},home:()=>view(false),stube:()=>view(true),
     async place(k){
       const o=blocks.find(b=>!b.visible),end=target(k)
       o.visible=true;o.scale.setScalar(1);o.rotation.set(0,0,0)
@@ -702,10 +754,12 @@ export function world(canvas,onPick,cue){
       })
     },
     async walk(g,p,path){
+      locked=true
       const o=toy(p)
       o.scale.setScalar(1)
       const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches
-      for(const k of path){
+      for(const [index,k] of path.entries()){
+        arrows[index].visible=false
         const victim=g.men.find(m=>m.at===k)
         const barrier=blocks.find(b=>b.visible&&b.userData.key===k)
         if(k===path.at(-1)&&(barrier||victim)){
