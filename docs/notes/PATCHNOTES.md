@@ -1,5 +1,8 @@
 # Patch notes
 
+- `v1.61.49` · 2026-12-21 · Zinnenwacht: 🔴 **Fix** · Startseite in Grau, wählbare Ritter sind leicht angehoben und der Hinweis sagt, was zu tippen ist
+
+
 - `v1.61.48` · 2026-12-21 · Zinnenwacht: 🟡 **Überarbeitung** · graue Steinfarben statt Orange, Regelbuch als Steinwand mit Zinnen, eine Kamera-Taste in der Leiste statt fünf Knöpfen
 
 
