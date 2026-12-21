@@ -1,6 +1,6 @@
 // 3D Hoppelstumpf table (metres, y up): the kids' table in the playroom (models/playroom.glb,
-// assets/playroom.py), the tree stump with its spiral trail and the golden acorn on top
-// (models/hoppel.glb, assets/hoppel.py; space positions in layout.json). Pure view of the game:
+// assets/playroom.py), the tree stump with its spiral trail and the recessed acorn on top
+// (models/waldlicht.glb; space positions in waldlicht.json). Pure view of the game:
 // rabbits wait on the meadow in front of their player, hop along the trail one space at a time,
 // drop into the holes the bark lids uncover when the acorn turns. Drawn cards fly up, show their
 // face and land on the discard pile.
@@ -15,11 +15,12 @@ import { plateOnScreen } from '../onScreen';
 import { ShadowThrottle } from '../ShadowThrottle';
 import { TopDownRig } from '../topDown';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
-import { Html, OrbitControls, useGLTF } from '@react-three/drei';
+import { Html, OrbitControls, useGLTF, useTexture } from '@react-three/drei';
 import { hoppel } from '@tabletop/shared';
-import modelUrl from './models/hoppel.glb?url';
+import modelUrl from './models/waldlicht.glb?url';
+import grainUrl from './models/waldlicht.webp?url';
 import roomUrl from './models/playroom.glb?url';
-import layout from './layout.json';
+import layout from './waldlicht.json';
 import bach from './bach.json';
 import bachUrl from './models/bach.glb?url';
 import { hpMap, setHpMap } from './hpMap';
@@ -36,6 +37,7 @@ export interface HpSceneProps {
   /** the scene has loaded and drawn its first frames */
   onReady?: () => void;
   game: View;
+  showNumbers?: boolean;
   events: GameEvent[];
   eventsSeq: number;
   myId: string | null;
@@ -167,51 +169,23 @@ interface Model {
 }
 const vcol = (o: THREE.MeshStandardMaterialParameters = {}) => new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.75, ...o });
 const tableMat = vcol({ roughness: 0.55 });
-/** cartoon end grain over the whole stump (the tops' UVs are centred on its heart): a few big, softly wavy
- *  painted rings and the heart */
-const endGrain = (() => {
-  const S = 1024;
-  const c = document.createElement('canvas');
-  c.width = c.height = S;
-  const g = c.getContext('2d')!;
-  g.fillStyle = '#ffffff';
-  g.fillRect(0, 0, S, S);
-  const px = 0.68 / S; // metres per pixel
-  g.strokeStyle = '#e2b77a';
-  g.lineCap = g.lineJoin = 'round';
-  for (let k = 1; k * 0.014 < 0.34; k++) {
-    g.lineWidth = 3.2;
-    g.beginPath();
-    for (let i = 0; i <= 120; i++) {
-      const t = (i / 120) * Math.PI * 2;
-      const r = (k * 0.014 + 0.0018 * Math.sin(t * 3 + k) + 0.001 * Math.sin(t * 7 + k * 2.1)) / px;
-      const x = S / 2 + Math.cos(t) * r;
-      const y = S / 2 + Math.sin(t) * r;
-      if (i === 0) g.moveTo(x, y);
-      else g.lineTo(x, y);
-    }
-    g.stroke();
-  }
-  g.fillStyle = '#d9a05a';
-  g.beginPath();
-  g.arc(S / 2, S / 2, 6, 0, Math.PI * 2);
-  g.fill();
-  const t = new THREE.CanvasTexture(c);
-  t.colorSpace = THREE.SRGBColorSpace;
-  t.anisotropy = 8;
-  return t;
-})();
-/** the stump's wood and bark */
-const stumpMats = { tops: vcol({ roughness: 0.7, map: endGrain }), stump: vcol({ roughness: 0.75 }) };
+// Waldlicht uses baked vertex shading. The atlas alpha cuts the eight holes in the top.
 const useBoard = () => useGLTF(modelUrl) as unknown as Model;
-const decoMat = vcol({ roughness: 0.75, side: THREE.DoubleSide });
-const brassMat = new THREE.MeshStandardMaterial({ color: '#c9a24a', roughness: 0.35, metalness: 0.8 });
-const knuckleGeo = new THREE.CylinderGeometry(0.0018, 0.0018, 0.008, 12).rotateX(Math.PI / 2);
-const lidMat = vcol({ roughness: 0.55 });
-const acornMat = vcol({ roughness: 0.4, metalness: 0.35, emissive: '#5a3a00', emissiveIntensity: 0 });
-const acornBase = { roughness: 0.4, metalness: 0.35 };
-const cupMat = vcol({ roughness: 0.85 });
-const leafMat = vcol({ roughness: 0.55, side: THREE.DoubleSide });
+const wood = (color = '#ffffff') => new THREE.MeshBasicMaterial({
+  vertexColors: true, color, side: THREE.DoubleSide, toneMapped: false,
+});
+const barkMat = wood();
+const coats = new Map<string, THREE.MeshBasicMaterial>();
+function coat(color: string) {
+  if (!coats.has(color)) coats.set(color, wood(color));
+  return coats.get(color)!;
+}
+function useGrain() {
+  const map = useTexture(grainUrl);
+  map.colorSpace = THREE.SRGBColorSpace;
+  map.anisotropy = 4;
+  return map;
+}
 const shellMat = vcol({ roughness: 0.8, side: THREE.DoubleSide });
 const furnMat = vcol({ roughness: 0.75, side: THREE.DoubleSide });
 const glassMat = new THREE.MeshPhysicalMaterial({ color: '#d8ecff', transparent: true, opacity: 0.12, roughness: 0.05, depthWrite: false, side: THREE.DoubleSide });
@@ -230,7 +204,6 @@ const flat = (color: string) => {
   if (!m) plain.set(color, (m = new THREE.MeshStandardMaterial({ color, roughness: 0.5 })));
   return m;
 };
-const ringGeo = new THREE.TorusGeometry(0.0168, 0.0026, 8, 32).rotateX(Math.PI / 2);
 
 // ---------- room ----------
 function PlayRoom({ seats }: { seats: string[] }) {
@@ -314,15 +287,23 @@ function CameraRig() {
 }
 
 // ---------- stump, lids, acorn ----------
-function Table() {
+function Table({ preview = false }: { preview?: boolean }) {
+  return hpMap() === 'bach' ? <StreamTable /> : <Waldlicht preview={preview} />;
+}
+function Waldlicht({ preview }: { preview: boolean }) {
   const { nodes } = useBoard();
-  if (hpMap() === 'bach') return <StreamTable />;
+  const map = useGrain();
   return (
     <group>
       <mesh geometry={nodes.hp_table!.geometry} material={tableMat} castShadow receiveShadow />
-      <mesh geometry={nodes.hp_stump!.geometry} material={stumpMats.stump} castShadow receiveShadow />
-      <mesh geometry={nodes.hp_tops!.geometry} material={stumpMats.tops} castShadow receiveShadow />
-      <mesh geometry={nodes.hp_deco!.geometry} material={decoMat} castShadow receiveShadow />
+      <mesh geometry={nodes.hp_stump!.geometry} material={barkMat} castShadow />
+      <mesh geometry={nodes.hp_tops!.geometry}>
+        <meshBasicMaterial map={map} alphaTest={0.62} side={THREE.DoubleSide} toneMapped={false} />
+      </mesh>
+      {preview && <>
+        <mesh geometry={nodes.hp_acorn!.geometry} material={barkMat} position={TABLES.stump.acorn} />
+        {hoppel.TRAP_SPACES.map(space => <Lid key={space} space={space} open={false} />)}
+      </>}
     </group>
   );
 }
@@ -446,9 +427,7 @@ const flagMat = (color: string) => {
   return m;
 };
 
-/** the hinge sits on the hole's rim; the lid is about 6 mm thick */
-const HINGE = 0.0205;
-const LID_H = 0.0062;
+const HINGE = 0.0184;
 
 /** a frame on the stump surface: z = normal, y = `dir` (made perpendicular to the normal) */
 function surfaceBasis(pos: THREE.Vector3, n: THREE.Vector3, dir: THREE.Vector3, scale = 1): THREE.Matrix4 {
@@ -481,6 +460,8 @@ const numberTex = (() => {
   t.anisotropy = 8;
   return t;
 })();
+const chipNumberMat = new THREE.MeshBasicMaterial({ color: '#ffdf8d', side: THREE.DoubleSide });
+const chipNumberDisc = new THREE.CircleGeometry(0.012, 16);
 const numberMat = new THREE.MeshBasicMaterial({ map: numberTex, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4 });
 function SpaceNumbers() {
   const geos = useMemo(
@@ -505,45 +486,36 @@ function SpaceNumbers() {
         // the number reads upright for someone looking up the trail from outside
         const out = new THREE.Vector3(p.x, 0, p.z).normalize().negate();
         const m = surfaceBasis(p.clone().addScaledVector(n, 0.0028), n, out);
-        return <mesh key={k} geometry={geos[k]} material={numberMat} matrixAutoUpdate={false} matrix={m} raycast={() => null} />;
+        return (
+          <group key={k} matrixAutoUpdate={false} matrix={m}>
+            {hpMap() !== 'bach' && <mesh geometry={chipNumberDisc} material={chipNumberMat} raycast={() => null} />}
+            <mesh geometry={geos[k]} material={numberMat} position={[0, 0, 0.0003]} raycast={() => null} />
+          </group>
+        );
       })}
     </>
   );
 }
 
-/** a bark lid on a trap space: hinges open on its outer edge when the hole is open */
+/** Pivot each cracked disc down into its own recess. */
 function Lid({ space, open }: { space: number; open: boolean }) {
   const { nodes } = useBoard();
+  const map = useGrain();
   const hinge = useRef<THREE.Group>(null);
-  const amt = useRef(open ? 1 : 0);
-  const { pos, quat } = useMemo(() => {
-    const n = TABLES.stump.normals[space - 1]!;
-    const c = TABLES.stump.spaces[space - 1]!.clone().addScaledVector(n, -0.0065);
-    const out = new THREE.Vector3(c.x, 0, c.z).normalize();
-    // turn about the normal first so local -x points outwards (the hinge), then tip onto the slope
-    const yaw = new THREE.Quaternion().setFromAxisAngle(UP, Math.atan2(out.z, -out.x));
-    const q = new THREE.Quaternion().setFromUnitVectors(UP, n).multiply(yaw);
-    return { pos: c, quat: q };
-  }, [space]);
+  const amount = useRef(open ? 1 : 0);
+  const face = useRef<THREE.MeshBasicMaterial>(null);
+  const pos = TABLES.stump.spaces[space - 1]!;
   useFrame((_, dt) => {
-    // a springy swing: quick to open, a little bounce when it shuts
-    const want = open ? 1 : 0;
-    amt.current += (want - amt.current) * Math.min(1, dt * (open ? 7 : 9));
-    const h = hinge.current;
-    // flips right over and lies upside down on the wood beside the hole
-    if (h) h.rotation.z = amt.current * (Math.PI - 0.12);
+    amount.current += (Number(open) - amount.current) * Math.min(1, dt * 10);
+    if (hinge.current) hinge.current.rotation.x = amount.current * 1.54;
+    if (face.current) face.current.color.setScalar(1 - amount.current * 0.975);
   });
   return (
-    <group position={pos} quaternion={quat}>
-      <group position={[-HINGE, LID_H / 2, 0]}>
-        <group ref={hinge}>
-          <mesh geometry={nodes.hp_lid!.geometry} material={lidMat} position={[HINGE, -LID_H / 2, 0]} castShadow receiveShadow />
-          <mesh geometry={knuckleGeo} material={brassMat} position={[0, 0, 0]} />
-        </group>
-        {/* two brass hinge knuckles fixed in the wood, the lid's one between them */}
-        <mesh geometry={knuckleGeo} material={brassMat} position={[0, 0, -0.009]} castShadow />
-        <mesh geometry={knuckleGeo} material={brassMat} position={[0, 0, 0.009]} castShadow />
-      </group>
+    <group position={[pos.x, pos.y - 0.00055, pos.z - HINGE]} ref={hinge}>
+      <mesh geometry={nodes.hp_lid!.geometry} position={[0, 0, HINGE]}>
+        <meshBasicMaterial ref={face} map={map} side={THREE.DoubleSide} toneMapped={false} />
+      </mesh>
+      <mesh geometry={nodes.hp_bark!.geometry} material={barkMat} position={[0, 0, HINGE]} />
     </group>
   );
 }
@@ -565,9 +537,13 @@ function turnEase(t: number) {
   return 1 + (c + 1) * Math.pow(u - 1, 3) + c * Math.pow(u - 1, 2);
 }
 
+function StreamCarrot() {
+  const stream = useStream();
+  return <mesh geometry={stream.nodes.bm_carrot!.geometry} material={carrotMat} castShadow receiveShadow />;
+}
+
 function Acorn({ turn, now, canTurn, onTurn }: { turn: React.RefObject<AcornTurn>; now: () => number; canTurn: boolean; onTurn: () => void }) {
   const { nodes } = useBoard();
-  const stream = useStream();
   const isStream = hpMap() === 'bach';
   const g = useRef<THREE.Group>(null);
   const light = useRef<THREE.PointLight>(null);
@@ -585,9 +561,7 @@ function Acorn({ turn, now, canTurn, onTurn }: { turn: React.RefObject<AcornTurn
     o.position.set(home.x, home.y + Math.max(0, lift) * (isStream ? 0.012 : 0.005), home.z);
     const pulse = canTurn ? Math.pow(0.5 + 0.5 * Math.sin(state.clock.elapsedTime * 3.2), 2) : 0;
     // only a soft shine while it may be turned; no glow while or after it turns
-    acornMat.emissiveIntensity = pulse * 0.06;
-    acornMat.roughness = acornBase.roughness - (canTurn ? 0.22 : 0);
-    acornMat.metalness = acornBase.metalness + (canTurn ? 0.25 : 0);
+    o.scale.setScalar(isStream ? 1 : 1 + pulse * 0.06);
     carrotMat.emissiveIntensity = pulse * 0.16;
     if (light.current) light.current.intensity = pulse * 0.06;
   });
@@ -604,14 +578,9 @@ function Acorn({ turn, now, canTurn, onTurn }: { turn: React.RefObject<AcornTurn
         onPointerOut={() => (document.body.style.cursor = '')}
       >
         {isStream ? (
-          <mesh geometry={stream.nodes.bm_carrot!.geometry} material={carrotMat} castShadow receiveShadow />
+          <StreamCarrot />
         ) : (
-          <>
-            <mesh geometry={nodes.hp_acorn!.geometry} material={acornMat} castShadow />
-            <mesh geometry={nodes.hp_acorn_cup!.geometry} material={cupMat} castShadow receiveShadow />
-            {/* an oak leaf on the stalk, so the acorn's turn can be seen */}
-            <mesh geometry={nodes.hp_acorn_leaf!.geometry} material={leafMat} castShadow />
-          </>
+          <mesh geometry={nodes.hp_acorn!.geometry} material={barkMat} castShadow />
         )}
       </group>
       <pointLight ref={light} position={[home.x, home.y + (isStream ? 0.2 : 0.12), home.z + 0.05]} distance={0.6} decay={2} color="#ffd37a" />
@@ -829,21 +798,24 @@ function Rabbit({
           if (movable) onMove();
         }}
       >
-        <mesh geometry={nodes.hp_rb_body!.geometry} material={tint(fur, 0.9)} castShadow receiveShadow />
+        <mesh geometry={nodes.hp_rb_body!.geometry} material={coat(fur)} castShadow receiveShadow />
         <group ref={head} position={RIG.head}>
-          <mesh geometry={nodes.hp_rb_head!.geometry} material={tint(fur, 0.9)} castShadow />
-          <mesh geometry={nodes.hp_rb_face!.geometry} material={tint('#ffffff', 0.5)} />
+          <mesh geometry={nodes.hp_rb_head!.geometry} material={coat(fur)} castShadow />
+          <mesh geometry={nodes.hp_rb_face!.geometry} material={barkMat} />
           <group ref={eyes} position={RIG.eyes}>
-            <mesh geometry={nodes.hp_rb_eyes!.geometry} material={tint('#ffffff', 0.15)} />
+            <mesh geometry={nodes.hp_rb_eyes!.geometry} material={barkMat} />
           </group>
           <group ref={earL} position={RIG.earL}>
-            <mesh geometry={nodes.hp_rb_ear_l!.geometry} material={tint(fur, 0.9)} castShadow />
+            <mesh geometry={nodes.hp_rb_ear_l!.geometry} material={coat(fur)} castShadow />
+            <mesh geometry={nodes.hp_rb_pink_l!.geometry} material={barkMat} />
           </group>
           <group ref={earR} position={RIG.earR}>
-            <mesh geometry={nodes.hp_rb_ear_r!.geometry} material={tint(fur, 0.9)} castShadow />
+            <mesh geometry={nodes.hp_rb_ear_r!.geometry} material={coat(fur)} castShadow />
+            <mesh geometry={nodes.hp_rb_pink_r!.geometry} material={barkMat} />
           </group>
         </group>
-        <mesh geometry={ringGeo} material={flat(accent)} position={[0, 0.0026, 0]} />
+        <mesh geometry={nodes.hp_rb_bib!.geometry} material={barkMat} />
+        <mesh geometry={nodes.hp_rb_scarf!.geometry} material={coat(accent)} />
         {/* a bigger, invisible target */}
         <mesh position={[0, 0.025, 0]} visible={false}>
           <cylinderGeometry args={[0.022, 0.022, 0.06, 8]} />
@@ -1122,7 +1094,7 @@ export function HpBoardPreview({ seats, map = 'stump', onReady, active = true }:
       <OrbitControls target={[0, 0.62, 0]} enableZoom={false} enablePan={false} enableRotate={false} autoRotate autoRotateSpeed={0.35} />
       <Lights />
       <Suspense fallback={null}>
-        <Table key={shown} />
+        <Table key={shown} preview />
         <PlayRoom seats={colors} />
         <PreviewWarmup active={active} onReady={onReady} />
       </Suspense>
@@ -1168,7 +1140,7 @@ function SceneCanvas(props: HpSceneProps) {
 
 const STEP = Math.PI / 4;
 
-function Content({ game, events, eventsSeq, myId, choices, onMove, canDraw, onDraw, canTurn, onTurn }: HpSceneProps) {
+function Content({ game, showNumbers, events, eventsSeq, myId, choices, onMove, canDraw, onDraw, canTurn, onTurn }: HpSceneProps) {
   const { camera, clock } = useThree();
   const nowMs = () => clock.elapsedTime * 1000;
   const n = game.players.length;
@@ -1342,7 +1314,7 @@ function Content({ game, events, eventsSeq, myId, choices, onMove, canDraw, onDr
           fall(e.player, e.rabbit, e.to === hoppel.FELL ? e.path[e.path.length - 1]! : e.to, t);
           t += A.fall;
         }
-        if (e.path[e.path.length - 1] === hoppel.TOP) play('finish', { delay: Math.max(0, (t - nowMs()) / 1000) });
+        if (hpMap() === 'bach' && e.path[e.path.length - 1] === hoppel.TOP) play('finish', { delay: Math.max(0, (t - nowMs()) / 1000) });
       }
     }
     queueEnd.current = t;
@@ -1356,7 +1328,7 @@ function Content({ game, events, eventsSeq, myId, choices, onMove, canDraw, onDr
     <>
       {hoppel.TRAP_SPACES.map((s) => (hpMap() === 'bach' ? <Pad key={s} space={s} open={open.includes(s)} /> : <Lid key={s} space={s} open={open.includes(s)} />))}
       <Acorn turn={turn} now={nowMs} canTurn={canTurn} onTurn={onTurn} />
-      <SpaceNumbers />
+      {(hpMap() === 'bach' || showNumbers) && <SpaceNumbers />}
       {game.players.map((p, i) =>
         p.rabbits.map((pos, r) => {
           const k = rel(i);
@@ -1394,7 +1366,6 @@ function Content({ game, events, eventsSeq, myId, choices, onMove, canDraw, onDr
 
 // the table and room are Draco-compressed (much smaller downloads); the decoder ships with the site
 useGLTF.setDecoderPath(import.meta.env.BASE_URL + 'draco/');
-useGLTF.preload(bachUrl);
 useGLTF.preload(modelUrl);
 useGLTF.preload(roomUrl);
 

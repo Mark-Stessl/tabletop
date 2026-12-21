@@ -11,7 +11,7 @@ import { BotIcon, CheckIcon, copyText, CrownIcon, DoorIcon, EASE_OUT, HostChip, 
 import { RabbitIcon } from './HpIcons';
 import { StumpSide } from './HpRules';
 
-const MAP_NAMES: Record<HpMap, string> = { stump: 'Baumstumpf', bach: 'Bachlauf' };
+const MAP_NAMES: Record<HpMap, string> = { stump: 'Waldlicht', bach: 'Bachlauf' };
 
 /** the host picks the table; the others see which one it is */
 function MapSwitch({ map, isHost, onMap }: { map: HpMap; isHost: boolean; onMap: (map: HpMap) => void }) {

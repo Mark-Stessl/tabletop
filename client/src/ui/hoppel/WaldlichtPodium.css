@@ -1,0 +1,27 @@
+/* the Waldlicht victory card in the Hoppelstumpf stump look: wood-ring slice, bark rim, finish ribbon */
+.hp-v6-grove{position:fixed;inset:0;display:grid;place-items:center;overflow:auto;background:rgba(18,12,6,.55);padding:10px;z-index:100;pointer-events:auto;font-family:'Fredoka','Trebuchet MS',system-ui,sans-serif}
+.hp-v6-ceremony{position:relative;width:min(540px,94vw);overflow:hidden;border:11px solid #7a4a26;border-radius:40px;color:#4a2a12;box-shadow:0 0 0 3px #5a3218,0 26px 60px #000a;animation:hpPodiumOpen .4s ease-out;background:radial-gradient(circle at 50% 30%,#f4d9a6 0 8%,#ecc88c 8% 9%,#f4d9a6 9% 20%,#ecc88c 20% 21%,#f4d9a6 21% 34%,#ecc88c 34% 35%,#f4d9a6 35% 50%,#ecc88c 50% 51%,#f4d9a6 51%)}
+@keyframes hpPodiumOpen{from{transform:translateY(15px);opacity:0}}
+.hp-v6-ribbon{height:18px;background:repeating-conic-gradient(#2a1a0c 0 25%,#fff4dc 0 50%) 0 0/18px 18px;border-bottom:2px solid #5a3218}
+.hp-v6-sky{position:relative;text-align:center;padding-top:12px}
+.hp-v6-sky small{display:block;letter-spacing:.18em;color:#8a5a30;font-size:clamp(10px,1.6vw,12px);text-transform:uppercase;font-weight:800}
+.hp-v6-sky h1{font:700 clamp(24px,5vw,34px)/1.15 'Fredoka','Trebuchet MS',sans-serif;margin:4px 12px 0;color:#4a2a12;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hp-v6-sky canvas{display:block;width:100%;aspect-ratio:232/136}
+.hp-v6-rows{list-style:none;margin:0;padding:6px 14px 4px;display:grid;gap:7px}
+.hp-v6-rows li{display:grid;grid-template-columns:30px 40px minmax(0,1fr) auto;align-items:center;gap:10px;border-radius:16px;padding:7px 12px 7px 8px;background:rgba(255,246,226,.82);box-shadow:0 2px 0 #c79a5e}
+.hp-v6-rows li:first-child{grid-template-columns:38px 52px minmax(0,1fr) auto;padding:10px 14px 10px 10px;background:linear-gradient(#fff3c8,#ffe08a);box-shadow:0 0 0 3px #e0b020,0 5px 0 #b98a14}
+.hp-v6-rows b{display:grid;place-items:center;width:30px;height:30px;border-radius:9px;font:700 17px 'Fredoka',sans-serif;color:#3a2410;background:#d8c29a;box-shadow:inset 0 -3px 0 #0002}
+.hp-v6-rows li:first-child b{width:38px;height:38px;font-size:22px;background:#ffcf3a}
+.hp-v6-av{display:grid;place-items:center;width:40px;height:40px;border-radius:50%;color:#fff}
+.hp-v6-rows li:first-child .hp-v6-av{width:52px;height:52px;box-shadow:0 0 0 3px #fff,0 0 0 6px #e0b020}
+.hp-v6-name{min-width:0;font:700 16px 'Fredoka',sans-serif;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hp-v6-rows li:first-child .hp-v6-name{font-size:20px}
+.hp-v6-name small{margin-left:6px;font:600 12px system-ui;color:#8a5a30}
+.hp-v6-sub{display:block;font:600 12px system-ui;color:#8a5a30}
+.hp-v6-bun{display:flex;gap:2px}
+.hp-v6-actions{display:flex;justify-content:center;align-items:center;flex-wrap:wrap;gap:10px;padding:12px 0 18px}
+.hp-v6-actions button{cursor:pointer;border:none;border-radius:999px;padding:10px 20px;font:700 16px 'Fredoka',sans-serif;color:#5a3218;background:linear-gradient(#f6c98f,#e6a867);box-shadow:0 4px 0 #a8672b,inset 0 2px 0 #fff6}
+.hp-v6-actions button:first-child{background:linear-gradient(#7fbf86,#4f9a5f);color:#f4ffe8;box-shadow:0 4px 0 #357044,inset 0 2px 0 #fff5}
+.hp-v6-actions button:hover{filter:brightness(1.08)}
+@media(max-width:520px){.hp-v6-ceremony{border-width:8px;border-radius:30px}.hp-v6-rows{padding:4px 8px}.hp-v6-name{font-size:14px}.hp-v6-rows li:first-child .hp-v6-name{font-size:17px}}
+@media(max-height:560px){.hp-v6-ceremony{width:min(440px,91vw)}.hp-v6-sky h1{font-size:22px}.hp-v6-actions{padding:6px 0 10px}}
