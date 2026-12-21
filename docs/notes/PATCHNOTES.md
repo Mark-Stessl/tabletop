@@ -1,5 +1,8 @@
 # Patch notes
 
+- `v1.61.55` · 2026-12-21 · Orakel: 🟡 **Überarbeitung** · Siegerkarte mit Sternbild-Kreis für die ersten drei Plätze
+
+
 - `v1.61.54` · 2026-12-21 · Crocodoc: 🔴 **Fix** · Kartenwechsel mit Blendenübergang, der Bildschirm schließt sich zu einem Punkt und öffnet sich wieder
 
 

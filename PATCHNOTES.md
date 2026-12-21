@@ -9,8 +9,9 @@
 <p><img src="docs/pages/patch-fresh.svg" width="100%" alt="Frisch serviert"></p>
 
 <details open>
-<summary><b>Montag, 21. Dezember</b> · 11 Änderungen</summary>
+<summary><b>Montag, 21. Dezember</b> · 12 Änderungen</summary>
 
+- 🟡 **Orakel** · Siegerkarte mit Sternbild-Kreis für die ersten drei Plätze <sub>v1.61.55</sub>
 - 🔴 **Crocodoc** · Kartenwechsel mit Blendenübergang, der Bildschirm schließt sich zu einem Punkt und öffnet sich wieder <sub>v1.61.54</sub>
 - 🟡 **Farbblitz** · Siegerkarte mit Kartenfächer für die ersten drei Plätze <sub>v1.61.53</sub>
 - 🔴 **Crocodoc** · beim Kartenwechsel blendet das Bild kurz ab und auf, kein Ladebildschirm mehr <sub>v1.61.52</sub>
