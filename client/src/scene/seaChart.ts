@@ -67,16 +67,29 @@ export function seaChart(board:BoardSize){
     const hue=paint[color];
     const a=Math.PI/2-viewAzimuth(color,board);
     c.save();c.rotate(a+Math.PI/board);c.translate(port,0);
-    // Keep the entire surf line inside the harbour, including the corners of the hexagon.
-    const side=board===6?.79:1.04;
-    for(const [inset,f] of [[0,'#8de6da'],[.043,cream],[.078,'#de944d'],[.113,'#ffcb71']] as const){
-      c.beginPath();
-      c.roundRect(-shore+inset,-side+inset,2*(shore-inset),2*(side-inset),.44-inset);
-      c.fillStyle=f;c.fill();
-    }
-    for(const sign of [-1,1]){
-      c.save();c.translate(0,sign*side);c.scale(.65,.65);
-      palm(0,0);c.restore();
+    if(board===4){
+      // Original scalloped beaches on the square chart.
+      for(const [r,f] of [[1.03,'#8de6da'],[.97,cream],[.91,'#de944d'],[.84,'#ffcb71']] as const){
+        circle(0,0,r,f);
+        for(let j=0;j<12;j++)circle(.72*r*Math.cos(j*tau/12),.72*r*Math.sin(j*tau/12),r*.33,f);
+      }
+      palm(-.7,.52);palm(-.47,.84);palm(.14,-.86);
+    }else{
+      // Broader beaches along the coast, tapering into each corner.
+      for(const [inset,f] of [[0,'#83decd'],[.04,cream],[.097,'#de944d'],[.14,'#ffce78']] as const){
+        c.beginPath();
+        for(let j=0;j<144;j++){
+          const t=j*tau/144;
+          const wave=.966+.021*Math.sin(7*t+a)+.013*Math.cos(11*t-a);
+          const x=(shore-inset)*Math.cos(t)*wave;
+          const y=(1.16-inset)*Math.sin(t)*wave;
+          c.lineTo(x-.12*y*y,y);
+        }
+        c.closePath();c.fillStyle=f;c.fill();
+      }
+      for(const [x,y,k] of [[-.19,.94,.79],[-.47,.88,.53],[-.06,-.96,.82]]){
+        c.save();c.translate(x,y);c.scale(k,k);palm(0,0);c.restore();
+      }
     }
     c.restore();
     for(let i=0;i<4;i++){

@@ -87,8 +87,8 @@ export function piecePosition(color: Color, progress: number, piece: number, boa
 
 export function seaLayout(board: BoardSize) {
   return board === 6
-    ? { radius: 5.19, port: 6.42, shore: .72, dock: .90, spacing: .81 }
-    : { radius: 4.38, port: 6.16, shore: .91, dock: .86, spacing: .65 };
+    ? { radius: 5.08, port: 6.35, shore: .81, dock: 1.17, spacing: .79 }
+    : { radius: 4.38, port: 6.16, shore: 1.09, dock: .92, spacing: .65 };
 }
 
 /** Shared by the sea chart, movement and the lobby. Harbours occupy the corners. */
