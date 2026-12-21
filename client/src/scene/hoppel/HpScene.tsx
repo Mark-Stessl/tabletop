@@ -435,38 +435,64 @@ function surfaceBasis(pos: THREE.Vector3, n: THREE.Vector3, dir: THREE.Vector3, 
   return new THREE.Matrix4().makeBasis(x, y, n).scale(new THREE.Vector3(scale, scale, scale)).setPosition(pos);
 }
 
-/** a wooden paw token, like the fields of the Waldlicht stump */
+/** a paw scratched into a river pebble: the fields of both maps */
+const PEBBLE = 'M-56 -6C-55 -34 -30 -52 2 -51C34 -50 55 -32 56 -2C57 28 36 49 3 50C-30 51 -57 24 -56 -6Z';
+const PEBBLE_R = 0.021;
 const pawTex = (() => {
   const c = document.createElement('canvas');
   c.width = c.height = 256;
   const g = c.getContext('2d')!;
-  const dot = (x: number, y: number, rx: number, ry: number, color: string, turn = 0) => {
-    g.fillStyle = color;
+  g.translate(128, 128);
+  g.scale(128 / 56, 128 / 56);
+  const stone = new Path2D(PEBBLE);
+  g.fillStyle = '#bdb6a8';
+  g.fill(stone);
+  g.save();
+  g.translate(-3, -4);
+  g.scale(0.82, 0.82);
+  g.fillStyle = '#d3cdc0';
+  g.fill(stone);
+  g.restore();
+  g.fillStyle = '#948d80';
+  for (const [x, y, r] of [[-38, -18, 3], [30, -34, 2.5], [42, 10, 3.5], [-30, 28, 2.5], [12, 40, 2], [-6, -42, 2], [36, 28, 2], [-45, 4, 2]] as const) {
     g.beginPath();
-    g.ellipse(x, y, rx, ry, turn, 0, Math.PI * 2);
+    g.arc(x, y, r, 0, Math.PI * 2);
     g.fill();
-  };
-  dot(128, 128, 126, 126, '#a9632a');
-  dot(128, 128, 110, 110, '#ffe29a');
-  dot(128, 128, 92, 92, '#f7cf7e');
-  const paw = '#8a4a1c';
-  dot(128, 158, 42, 34, paw);
-  dot(68, 112, 17, 22, paw, -0.5);
-  dot(106, 78, 18, 24, paw, -0.15);
-  dot(150, 78, 18, 24, paw, 0.15);
-  dot(188, 112, 17, 22, paw, 0.5);
+  }
+  const paw = new Path2D('M0 -2C14 -2 25 14 23 24C21 34 9 29 0 29S-21 34 -23 24C-25 14 -14 -2 0 -2Z');
+  for (const [x, y, rx, ry, turn] of [[-32, -10, 9, 12, -28], [-12, -28, 9.5, 13, -8], [12, -28, 9.5, 13, 8], [32, -10, 9, 12, 28]] as const) {
+    const toe = new Path2D();
+    toe.ellipse(x, y, rx, ry, (turn * Math.PI) / 180, 0, Math.PI * 2);
+    paw.addPath(toe);
+  }
+  // a light lower edge makes the dark print look cut into the stone
+  for (const [color, dx, dy] of [['#f0ece2', 1.5, 3], ['#6a645b', 0, 1]] as const) {
+    g.save();
+    g.translate(dx, dy);
+    g.fillStyle = color;
+    g.fill(paw);
+    g.restore();
+  }
   const t = new THREE.CanvasTexture(c);
   t.colorSpace = THREE.SRGBColorSpace;
   t.anisotropy = 8;
+  // an extruded cap has its own coordinates as uv
+  t.repeat.setScalar(1 / (2 * PEBBLE_R));
+  t.offset.setScalar(0.5);
   return t;
 })();
-const PAW_R = 0.019;
-const pawFace = new THREE.CircleGeometry(PAW_R, 32);
-const pawRim = new THREE.CylinderGeometry(PAW_R, PAW_R, 0.004, 32, 1, true).rotateX(Math.PI / 2);
-const pawFaceMat = new THREE.MeshBasicMaterial({ map: pawTex, polygonOffset: true, polygonOffsetFactor: -4, toneMapped: false });
-const pawRimMat = new THREE.MeshStandardMaterial({ color: '#8f5222', roughness: 0.8, side: THREE.DoubleSide });
+const pebbleGeo = (() => {
+  const k = PEBBLE_R / 56;
+  const shape = new THREE.Shape();
+  shape.moveTo(-56 * k, 6 * k);
+  shape.bezierCurveTo(-55 * k, 34 * k, -30 * k, 52 * k, 2 * k, 51 * k);
+  shape.bezierCurveTo(34 * k, 50 * k, 55 * k, 32 * k, 56 * k, 2 * k);
+  shape.bezierCurveTo(57 * k, -28 * k, 36 * k, -49 * k, 3 * k, -50 * k);
+  shape.bezierCurveTo(-30 * k, -51 * k, -57 * k, -24 * k, -56 * k, 6 * k);
+  return new THREE.ExtrudeGeometry(shape, { depth: 0.003, bevelEnabled: false });
+})();
+const pebbleMats = [new THREE.MeshBasicMaterial({ map: pawTex, toneMapped: false }), new THREE.MeshStandardMaterial({ color: '#77716a', roughness: 0.9 })];
 
-/** the stream map's fields (the stump has them in its own texture) */
 function SpacePaws() {
   return (
     <>
@@ -475,11 +501,10 @@ function SpacePaws() {
         const n = T().normals[k]!;
         // toes point up for someone looking up the trail from outside
         const out = new THREE.Vector3(p.x, 0, p.z).normalize().negate();
-        const m = surfaceBasis(p.clone().addScaledVector(n, 0.001), n, out);
+        const m = surfaceBasis(p.clone().addScaledVector(n, 0.0004), n, out);
         return (
           <group key={k} matrixAutoUpdate={false} matrix={m}>
-            <mesh geometry={pawRim} material={pawRimMat} raycast={() => null} />
-            <mesh geometry={pawFace} material={pawFaceMat} position={[0, 0, 0.002]} raycast={() => null} />
+            <mesh geometry={pebbleGeo} material={pebbleMats} raycast={() => null} />
           </group>
         );
       })}
@@ -1318,7 +1343,7 @@ function Content({ game, events, eventsSeq, myId, choices, onMove, canDraw, onDr
     <>
       {hoppel.TRAP_SPACES.map((s) => (hpMap() === 'bach' ? <Pad key={s} space={s} open={open.includes(s)} /> : <Lid key={s} space={s} open={open.includes(s)} />))}
       <Acorn turn={turn} now={nowMs} canTurn={canTurn} onTurn={onTurn} />
-      {hpMap() === 'bach' && <SpacePaws />}
+      <SpacePaws />
       {game.players.map((p, i) =>
         p.rabbits.map((pos, r) => {
           const k = rel(i);
