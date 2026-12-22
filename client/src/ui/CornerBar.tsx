@@ -8,7 +8,8 @@ import type { ReactNode } from 'react';
  */
 export const BAR_THEME = {
   // the cream board-game card with its walnut frame (.game .hud__players)
-  mensch: '!rounded-[20px] ![border:3px_solid_#8a5a32] [--bar-bg:radial-gradient(circle,rgba(120,80,40,0.12)_1.4px,transparent_1.8px)_0_0/20px_20px,linear-gradient(160deg,#f8ecd0,#ecd9b2)] ![box-shadow:inset_0_0_0_1px_rgba(255,235,200,0.5),0_4px_0_#5e3b1e,0_18px_36px_-18px_rgba(0,0,0,0.8)] [--bar-edge:#8a5a32] [--bar-ink:#3a2614] [--bar-on:#fff3d6]',
+  // Flutwacht: deep sea in a wooden frame (.game .hud__players)
+  mensch: '!rounded-full ![border:5px_solid_transparent] ![background:linear-gradient(#0e3547,#0e3547)_padding-box,repeating-linear-gradient(94deg,#a9693a_0_14px,#9a5c30_14px_19px,#b0713f_19px_37px,#955829_37px_40px)_border-box] ![box-shadow:0_4px_0_#4a2711,0_18px_36px_-18px_rgba(0,0,0,0.8)] [--bar-bg:#0e3547] [--bar-edge:#c98d55] [--bar-ink:#f4ead0]',
   // the green felt card with its gold rim (the panel on the left)
   farbblitz: '!rounded-[18px] [--bar-bg:radial-gradient(120%_140%_at_50%_0%,#1f6a47,#0e3624_80%)] [--bar-deep:#0e3624] [--bar-drop:#3a2415] [--bar-edge:#ffd23a] [--bar-line:#5a3a22] [--bar-ink:#fff3c4]',
   gnadenlos: '!rounded-[18px] [--bar-bg:radial-gradient(120%_140%_at_50%_0%,#4a1712,#170606_80%)] [--bar-deep:#170606] [--bar-drop:#000] [--bar-edge:#f5c518] [--bar-ink:#ffd9a0]',
