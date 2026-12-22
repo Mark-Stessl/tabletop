@@ -199,7 +199,7 @@ function Tag({ children, gold = false }: { children: ReactNode; gold?: boolean }
   );
 }
 
-const ANIMAL_NAMES: Record<CrAnimal, string> = { croco: 'Krokodil', bear: 'Bär', lion: 'Löwe' };
+const ANIMAL_NAMES: Record<CrAnimal, string> = { croco: 'Lumo', bear: 'Bär', lion: 'Kora' };
 
 /** the host picks the animal on the table; the others see which one it is */
 export function AnimalSwitch({ animal, isHost, onAnimal }: { animal: CrAnimal; isHost: boolean; onAnimal: (a: CrAnimal) => void }) {

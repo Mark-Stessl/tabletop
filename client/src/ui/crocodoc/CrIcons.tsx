@@ -1,11 +1,20 @@
-// Crocodoc icons: the crocodile's face and a tooth, and the face of whichever animal sits on the table.
 
 import { AVATAR_SETS, Avatar } from '../profile/avatars';
 
 const ANIMALS = ['croco', 'bear', 'lion'] as const;
 
-/** the chosen animal's face (the crocodile, the bear or the lion) */
 export function AnimalIcon({ animal, size = 24 }: { animal: string; size?: number }) {
+  if (animal !== 'bear') {
+    const coral = animal === 'lion';
+    return <svg width={size} height={size} viewBox="0 0 64 64" aria-hidden>
+      {coral ? <path d="M17 33L6 19M17 35L4 33M17 37L7 47M47 33L58 19M47 35L60 33M47 37L57 47" stroke="#fe5573" strokeWidth="7" strokeLinecap="round"/> :
+        <><path d="M30 22Q29 -2 48 10" fill="none" stroke="#0a4873" strokeWidth="4"/><circle cx="48" cy="10" r="6" fill="#ffc859"/><path d="M18 34L2 25L6 44L18 42M46 34L62 25L58 44L46 42" fill="#21dace"/></>}
+      <ellipse cx="32" cy="37" rx="23" ry="21" fill={coral ? '#ff9079' : '#16509a'}/>
+      <ellipse cx="32" cy="45" rx="16" ry="9" fill="#601f40"/>
+      <path d="M21 39h6v5q-3 3-6 0zm16 0h6v5q-3 3-6 0z" fill="#fffbed"/>
+      {[21,43].map(x=><g key={x}><circle cx={x} cy="30" r="8" fill="#fff"/><circle cx={x} cy="30" r="6" fill="#0c1932"/><circle cx={x-2} cy="28" r="2" fill="#fff"/></g>)}
+    </svg>;
+  }
   const items = AVATAR_SETS.find((s) => s.id === 'crocodoc')!.items;
   const i = Math.max(0, ANIMALS.indexOf(animal as (typeof ANIMALS)[number]));
   return (
@@ -16,23 +25,7 @@ export function AnimalIcon({ animal, size = 24 }: { animal: string; size?: numbe
 }
 
 export function CrocIcon({ size = 24 }: { size?: number }) {
-  return (
-    <svg width={size} height={size} viewBox="0 0 100 90" aria-hidden>
-      <g fill="currentColor" stroke="#083f50" strokeWidth="4" strokeLinejoin="round">
-        <path d="M16 50Q11 38 22 32C18 8 40 4 49 23C61 1 85 11 80 34Q90 42 84 54L81 69Q48 88 17 64Z" />
-      </g>
-      <g fill="#fff" stroke="#083f50" strokeWidth="3">
-        <ellipse cx="36" cy="31" rx="10" ry="13" />
-        <ellipse cx="64" cy="31" rx="10" ry="13" />
-      </g>
-      <path fill="#123653" d="M13 50Q50 29 86 50V63Q49 87 13 61Z" />
-      <path fill="#fff" d="M21 51l6 13 6-12m33 0 6 12 6-13" />
-      <g fill="#083f50">
-        <ellipse cx="39" cy="33" rx="5" ry="8" />
-        <ellipse cx="61" cy="33" rx="5" ry="8" />
-      </g>
-    </svg>
-  );
+  return <AnimalIcon animal="croco" size={size} />;
 }
 
 export function ToothIcon({ size = 16 }: { size?: number }) {
