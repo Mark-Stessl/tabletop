@@ -227,7 +227,10 @@ export function EcGame({ room, ec, error, myId, isHost, hostTab, onAction, onAga
         </div>
       </section>
 
+      {myTurn && (g.phase === 'rolling' || g.phase === 'pulling') && <div className="ec-my-edge" aria-hidden />}
+
       <div className="absolute left-1/2 [bottom:calc(var(--safe-b)_+_14px)] [transform:translateX(-50%)] flex flex-col items-center gap-[10px] w-[min(540px,calc(100vw_-_24px))] pointer-events-none z-[40]">
+        {myTurn && g.phase === 'rolling' && !busy && <div className="ec-my-tip" aria-hidden>Du! Würfle!</div>}
         {playing && (
           <div className={`pointer-events-auto w-full overflow-hidden rounded-[30px] ${PANEL}`} role="status">
             <div className="flex items-center gap-[10px] p-[8px_14px_8px_8px]">
