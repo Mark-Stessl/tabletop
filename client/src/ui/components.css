@@ -210,66 +210,6 @@
       ml-[auto];
   }
 
-  .mel__die {
-    @apply grid
-      [place-items:center]
-      w-[64px]
-      h-[64px]
-      rounded-[16px]
-      [background:linear-gradient(145deg,_#ffffff,_#efe8dc)]
-      [color:#3a2614]
-      [font-family:var(--font-display)]
-      text-[36px]
-      font-[700]
-      [transform:rotate(var(--tilt))]
-      [box-shadow:inset_0_-5px_0_rgba(0,_0,_0,_0.08),_inset_0_0_0_3px_color-mix(in_srgb,_var(--pc)_70%,_#fff),_0_6px_0_color-mix(in_srgb,_var(--pc)_60%,_#5e3b1e),_0_14px_22px_-10px_rgba(60,_30,_10,_0.6)]
-      [transition:transform_0.18s_var(--ease-out)]
-      hover:[transform:rotate(0deg)_translateY(-4px)]
-      max-[600px]:w-[54px]
-      max-[600px]:h-[54px]
-      max-[600px]:text-[30px];
-  }
-
-  .mel__seat {
-    @apply relative
-      flex
-      items-center
-      gap-[12px]
-      h-[78px]
-      p-[10px_14px_10px_10px]
-      rounded-[18px]
-      [background:color-mix(in_srgb,_var(--pc)_22%,_#fffaf0)]
-      [border:2px_solid_color-mix(in_srgb,_var(--pc)_70%,_#fff)]
-      [box-shadow:0_4px_0_color-mix(in_srgb,_var(--pc)_45%,_#8a5a32)]
-      data-[me]:[box-shadow:0_4px_0_color-mix(in_srgb,_var(--pc)_45%,_#8a5a32),_0_0_0_4px_color-mix(in_srgb,_var(--pc)_35%,_transparent)]
-      max-[600px]:h-[70px];
-  }
-
-  .mel__tag {
-    @apply inline-flex
-      items-center
-      gap-[3px]
-      p-[1px_8px]
-      rounded-[999px]
-      [background:rgba(58,_38,_20,_0.1)]
-      text-[11px]
-      font-[800]
-      data-[tone=color]:[background:var(--pc)]
-      data-[tone=color]:[color:#fff]
-      data-[tone=color]:[text-shadow:0_1px_1px_rgba(0,_0,_0,_0.25)]
-      data-[tone=me]:[background:#3a2614]
-      data-[tone=me]:[color:#fff8ec]
-      data-[tone=host]:[background:#ffd23a]
-      data-[tone=host]:[color:#3a2600];
-  }
-
-  .mel__seat--empty {
-    @apply [background:rgba(255,_250,_240,_0.55)]
-      [border-style:dashed]
-      [box-shadow:none]
-      [color:rgba(58,_38,_20,_0.6)];
-  }
-
   .lobby__back-more {
     @apply max-[480px]:hidden;
   }
