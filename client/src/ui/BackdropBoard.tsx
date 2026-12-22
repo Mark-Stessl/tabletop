@@ -232,7 +232,7 @@ function OakTable() {
   );
 }
 
-/** Schnappalarm: the round cabin table seen from above on a blue mat, Lumo (or the bear, or Kora) with an open mouth */
+/** Schnappalarm: the round cabin table seen from above on a blue mat, Lumo (or the bear, Kora or Glimm) with an open mouth */
 function CrocTable({ animal }: { animal: string }) {
   const low = Array.from({ length: 11 }, (_, i) => {
     const a = Math.PI * (0.1 + (i / 10) * 0.8);
@@ -247,7 +247,7 @@ function CrocTable({ animal }: { animal: string }) {
       <circle cx={MID + 10} cy={MID + 18} r="430" fill="#000" opacity="0.35" />
       <circle cx={MID} cy={MID} r="430" fill="#6b4020" />
       <circle cx={MID} cy={MID} r="400" fill="#8c5a30" />
-      <circle cx={MID} cy={MID} r="340" fill="#116693" />
+      <circle cx={MID} cy={MID} r="340" fill={animal === 'dragon' ? '#341842' : '#116693'} />
       <circle cx={MID} cy={MID} r="340" fill="none" stroke="#6bdaf6" strokeWidth="4" opacity="0.6" />
       <circle cx={MID} cy={MID} r="300" fill="none" stroke="#95edff" strokeWidth="2" strokeDasharray="4 16" opacity="0.5" />
       {animal !== 'bear' && (
@@ -282,6 +282,29 @@ function CrocTable({ animal }: { animal: string }) {
       <ellipse cx={MID} cy={MID - 52} rx="106" ry="66" fill="#f5b86b" stroke="#b9803f" strokeWidth="4" />
       <path d={`M${MID - 36} ${MID - 92} Q${MID} ${MID - 108} ${MID + 36} ${MID - 92} Q${MID + 30} ${MID - 66} ${MID} ${MID - 60} Q${MID - 30} ${MID - 66} ${MID - 36} ${MID - 92}Z`} fill="#281a1c" />
       <path d={`M${MID} ${MID - 60} V${MID - 36} M${MID - 52} ${MID - 22} Q${MID - 26} ${MID - 4} ${MID} ${MID - 36} Q${MID + 26} ${MID - 4} ${MID + 52} ${MID - 22}`} stroke="#48201a" strokeWidth="6" strokeLinecap="round" strokeLinejoin="round" fill="none" />
+        </>
+      ) : animal === 'dragon' ? (
+        <>
+      {[-1, 1].map((k) => (
+        <g key={k}>
+          <path d={`M${MID + k * 140} ${MID - 120}l${k * 130} -90l${-k * 20} 80l${k * 40} 50l${-k * 60} 10l${k * 10} 55l${-k * 110} -30Z`} fill="#ff7a2f" />
+          <path d={`M${MID + k * 80} ${MID - 190}q${k * 90} -20 ${k * 80} -110q${-k * 90} 20 ${-k * 130} 90Z`} fill="#f7b733" />
+        </g>
+      ))}
+      <ellipse cx={MID} cy={MID - 78} rx="180" ry="150" fill="#6b34b8" stroke="#3d1c72" strokeWidth="8" />
+      <path d={`M${MID} ${MID - 208}l30 38l-30 38l-30 -38Z`} fill="#3ee0a0" stroke="#f7b733" strokeWidth="9" strokeLinejoin="round" />
+      {[-1, 1].map((k) => (
+        <g key={k}>
+          <circle cx={MID + k * 70} cy={MID - 112} r="40" fill="#fff" />
+          <circle cx={MID + k * 68} cy={MID - 109} r="28" fill="#ffc02e" />
+          <ellipse cx={MID + k * 68} cy={MID - 108} rx="10" ry="25" fill="#150a24" />
+          <circle cx={MID + k * 68 - 9} cy={MID - 120} r="8" fill="#fff" />
+          <circle cx={MID + k * 26} cy={MID - 36} r="10" fill="#150a24" />
+        </g>
+      ))}
+      {up.map(([x, y], i) => (
+        <path key={i} d={`M${x - 11} ${y - 6}L${x} ${y + 24}L${x + 11} ${y - 6}Z`} fill="#fffbed" stroke="#9a948a" strokeWidth="3" strokeLinejoin="round" />
+      ))}
         </>
       ) : animal === 'lion' ? (
         <>

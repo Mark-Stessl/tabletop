@@ -16,5 +16,5 @@ export interface Croco {
   resetCamera(): void;
   dispose(): void;
 }
-export type CrocoAnimal = 'croco' | 'bear' | 'lion';
+export type CrocoAnimal = 'croco' | 'bear' | 'lion' | 'dragon';
 export function createCroco(container: HTMLElement, hooks: CrocoHooks, animal?: CrocoAnimal): Croco;

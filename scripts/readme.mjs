@@ -36,7 +36,7 @@ const notes = read('docs/notes/PATCHNOTES.md');
 const card = (img, alt, title, text) =>
   `<td width="50%" valign="top"><img src="${img}" width="100%" alt="${alt}"><br>${title}<br><sub>${text}</sub></td>`;
 const cards = Object.entries(GAMES).map(([id, [key, name, players, what]]) => {
-  const out = new RegExp(`· ${key}( non olet)?:`).test(notes);
+  const out = new RegExp(`· ${key}( non olet)?:|!\\[${key}\\]\\(`).test(notes);
   const shot = `docs/readme/games/${id}.jpg`;
   return card(existsSync(file(shot)) ? shot : 'docs/readme/next.svg', name, `<b>${name}</b>${out ? '' : ' (not released yet)'} · ${players} players`, what);
 });

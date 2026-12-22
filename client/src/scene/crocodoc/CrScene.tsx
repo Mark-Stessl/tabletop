@@ -9,7 +9,7 @@ import { play } from '../../audio/sound';
 import { createCroco, type Croco } from './croco.js';
 
 interface Props {
-  animal: 'croco' | 'bear' | 'lion';
+  animal: 'croco' | 'bear' | 'lion' | 'dragon';
   game: crocodoc.View;
   events: crocodoc.GameEvent[];
   eventsSeq: number;

@@ -2,6 +2,7 @@
 // screen drives it through the object createCroco() returns (see CrScene.tsx); nothing in here knows
 // about rooms or players.
 import { reefHead } from './reef.js';
+import { dragonHead, hoard } from './dragon.js';
 import { bearHead } from './bear.js';
 import { timber } from './timber.js';
 import { cabin } from './cabin.js';
@@ -14,10 +15,10 @@ import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment
 /**
  * @param {HTMLElement} container the element the canvas fills
  * @param {{ onPress?: (tooth: number) => void, onReady?: () => void, onSettled?: () => void, onSnap?: () => void }} hooks
- * @param {'croco'|'bear'|'lion'} [animal]
+ * @param {'croco'|'bear'|'lion'|'dragon'} [animal]
  */
 export function createCroco(container, hooks, animal='croco') {
-const bear=animal==='bear', lion=animal==='lion', wide=true;
+const bear=animal==='bear', lion=animal==='lion', dragon=animal==='dragon', wide=true;
 
 const scene = new T.Scene(), camera = new T.PerspectiveCamera(37, 1, .05, 80);
 const renderer = new T.WebGLRenderer({ antialias: true });
@@ -87,6 +88,7 @@ function mould(parent,mat,field,n=88,originZ=0){
 base.color.setHex(lion?0xff9879:0x146695);
 if(!bear){red.color.setHex(0x922449);tongue.color.setHex(0xf44f74)}
 if(bear)base.color.setHex(0x8b3d20);
+if(dragon){base.color.setHex(0x4b2391);red.color.setHex(0x8e2048);tongue.color.setHex(0xf2587a)}
 const toy=new T.Group();
 scene.add(toy);
 toy.position.z=bear ? .12 : .55;
@@ -103,10 +105,11 @@ mould(toy,base,(x,y,z)=>-blend(-footprint(x,z),-(Math.abs(y-.284)-.276),.25));
 mould(toy,red,(x,y,z)=>-blend(-footprint(x*1.024,z*1.017),-(Math.abs(y-.558)-.105),.085));
 oval(toy,tongue,0,.643,.13,.95,.126,1.43);
 oval(toy,red,0,.69,-1.29,1.32,.32,.61);
-// Keep the room protocol IDs for saved tables. croco is Lumo, lion is Kora.
+// Keep the room protocol IDs for saved tables. croco is Lumo, lion is Kora, dragon is Glimm.
 const kit={toy,jaw,plastic,mould,mesh,oval,wheel,egg,blend,footprint,base,white,steel};
 let animateHead;
 if(bear)bearHead(kit);
+else if(dragon)animateHead=dragonHead(kit);
 else animateHead=reefHead(kit,lion);
 // An inset ceiling lets both rows interlock without covering the buttons.
 mould(jaw,red,(x,y,z)=>{
@@ -137,9 +140,9 @@ function felt(){
   for(let y=0;y<1024;y++)for(let x=0;x<1024;x++){
     const v=Math.random()*18-9;
     const i=4*(y*1024+x);
-    pixels.data[i]=15+v;
-    pixels.data[i+1]=98+v;
-    pixels.data[i+2]=124+v;
+    pixels.data[i]=(dragon?52:15)+v;
+    pixels.data[i+1]=(dragon?24:98)+v;
+    pixels.data[i+2]=(dragon?66:124)+v;
     pixels.data[i+3]=255;
   }
   ctx.putImageData(pixels,0,0);
@@ -173,7 +176,8 @@ brush.fillRect(0,0,256,256);
 mesh(scene,new T.PlaneGeometry(5.65,8.52),new T.MeshBasicMaterial({map:new T.CanvasTexture(shadowCanvas), transparent:true, depthWrite:false}),0,.003,0).rotation.x=-pi/2;
 // Small freehand ripples embroidered on the mat, clear of the teeth.
 const rippleThread=plastic(0x67bed2,.83);
-for(const s of [-1,1])for(const offset of [-1.25,1.3]){
+if(dragon)hoard(scene,{plastic,mesh});
+for(const s of dragon?[]:[-1,1])for(const offset of [-1.25,1.3]){
   for(let j=0;j<2;j++){
     const points=[];
     for(let i=0;i<=30;i++){

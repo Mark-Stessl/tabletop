@@ -1,163 +1,94 @@
 # Patch notes
 
-- `v1.61.60` · 2026-12-21 · Hoppelstumpf: 🟡 **Überarbeitung** · Siegerkarte mit Zielband, großer Siegerreihe und Hasen, die überlebt haben
+- `v1.61.62` · 2026-12-22 · Schnappalarm: 🟢 **Neu** · Glimm, der Hortdrache, sitzt als viertes Tier am Tisch, mit Münzen und Kristallen rundherum
 
 
-- `v1.61.59` · 2026-12-21 · Farbblitz: 🟢 **Neu** · Siegermusik Dreifachblitz auf dem Podium, passend zu den Platzkarten
+# 🚀 `v1.61.61` · 2026-12-22 · Alle: Neue Spiele, neue Looks
 
+> Dieser Patch bringt Neues, Überarbeitungen und Fehlerbehebungen.
 
-- `v1.61.58` · 2026-12-21 · Mensch ärgere dich nicht: 🟡 **Überarbeitung** · Siegerkarte mit flachen Pöppeln, Namen gut lesbar, bis zu 6 Spieler
+## 📋 Patch-Details
 
+---
 
-- `v1.61.57` · 2026-12-21 · Zinnenwacht: 🟢 **Neu** · 8 Profil-Avatare (Ritter gratis, Zauberer, König, Burgfrau, Drache, Burg, Schild, Bogenschütze)
+![Alle](docs/patch/alle.svg)
 
+- 🟢 **Neu** · Profilbild in jeder Lobby, Musik und Effekte je Spiel gespeichert, Siegermusik bei Pecunia und Schnappalarm
+- 🟡 **Überarbeitung** · Kaufen-Knopf im Profil in der Farbe der Seltenheit, mit Münz-Effekt
+- 🔴 **Fix** · Lautstärke bleibt gespeichert, Profilseite öffnet wieder, neuere Profilfiguren lassen sich anziehen
+- 🔴 **Fix** · Endbildschirme blenden ohne Hänger aus, Einladung und Hinweise im Look der Startseite
 
-- `v1.61.56` · 2026-12-21 · Alle: 🟢 **Neu** · Siegermusik bei Pecunia (Triumphus) und Crocodoc (Snap Parade) auf der Siegerkarte
+---
 
+![Eichhörnchenalarm](docs/patch/eichhoernchen.svg)
 
-- `v1.61.55` · 2026-12-21 · Orakel: 🟡 **Überarbeitung** · Siegerkarte mit Sternbild-Kreis für die ersten drei Plätze
+- 🟢 **Neu** · Neues Spiel: Äste aus der Eiche ziehen, 2–6 Spieler online mit Bots, mit Farbwürfel, Musik, Münzen und Profilfiguren
+- 🟢 **Neu** · Holzschilder am Tisch, dritte Kameraansicht hinter deinem Platz, Siegerkarte im Eichenwald
+- 🟢 **Neu** · Das Spiel endet, sobald niemand den Führenden mehr einholen kann; würfeln durch Antippen der ganzen Goldkarte
+- 🟡 **Überarbeitung** · Holz-Look für Lobby, Regelbuch und Astwahl; goldener Balken mit hüpfendem Würfel, wenn du würfeln darfst
+- 🔴 **Fix** · Weiche Kamerawechsel, eckige Würfel, Eichhörnchen fliegen sofort zu ihrem Besitzer, kein Absturz mehr im Profil
 
+---
 
-- `v1.61.54` · 2026-12-21 · Crocodoc: 🔴 **Fix** · Kartenwechsel mit Blendenübergang, der Bildschirm schließt sich zu einem Punkt und öffnet sich wieder
+![Zinnenwacht](docs/patch/zinnenwacht.svg)
 
+- 🟢 **Neu** · Neues Spiel: das Rennen zur Feste online für 2 bis 4 Häuser, mit Bots, Münzen und 8 Profil-Avataren
+- 🟡 **Überarbeitung** · Graue Steinfarben, Regelbuch als Steinwand mit Bildern, eine Kamera-Taste in der Leiste
+- 🔴 **Fix** · Kamera bleibt im Raum, lautere Raumgeräusche, Würfelgeräusch, gut sichtbarer Umriss bei den Avataren
 
-- `v1.61.53` · 2026-12-21 · Farbblitz: 🟡 **Überarbeitung** · Siegerkarte mit Kartenfächer für die ersten drei Plätze
+---
 
+![Flutwacht](docs/patch/flutwacht.svg)
 
-- `v1.61.52` · 2026-12-21 · Crocodoc: 🔴 **Fix** · beim Kartenwechsel blendet das Bild kurz ab und auf, kein Ladebildschirm mehr
+- 🟡 **Überarbeitung** · Mensch ärgere dich nicht heißt jetzt Flutwacht
+- 🟢 **Neu** · Seekarten für 4 und 6 Häfen mit Booten und Schlag-Animation; das klassische Brett bleibt wählbar
+- 🟢 **Neu** · Vier Figuren zum Kaufen im Profil
+- 🟡 **Überarbeitung** · Neue Lobby mit Wellen, Holzrahmen und Segel-Regler zum Starten; Leiste, Fenster, Ladebildschirm und Siegerkarte im See-Look
 
+---
 
-- `v1.61.51` · 2026-12-21 · Zinnenwacht: 🔴 **Fix** · Kamera bleibt im Raum (keine Rückseite, nicht mehr in die Decke), lautere Raumgeräusche mit Feuer und Wind
+![Schnappalarm](docs/patch/schnappalarm.svg)
 
+- 🟡 **Überarbeitung** · Crocodoc heißt jetzt Schnappalarm
+- 🟢 **Neu** · Der Anglerfisch Lumo und Kora ersetzen Krokodil und Löwe
+- 🟢 **Neu** · Neue Siegerkarte: der Sieger sitzt im offenen Maul, das nächste Tier ist dort wählbar
+- 🔴 **Fix** · Tierwechsel mit Blendenübergang; Sitze, Symbole und Lobby zeigen das gewählte Tier
 
-- `v1.61.50` · 2026-12-21 · Zinnenwacht: 🟡 **Überarbeitung** · Regelbuch mit kleinen Bildern zu jedem Schritt
+---
 
+![Seeschlacht](docs/patch/seeschlacht.svg)
 
-- `v1.61.49` · 2026-12-21 · Zinnenwacht: 🔴 **Fix** · Startseite in Grau, wählbare Ritter sind leicht angehoben und der Hinweis sagt, was zu tippen ist
+- 🟢 **Neu** · R dreht das Schiff, Bot-Stärke und Ansicht werden gemerkt, Zoom in allen Kameraansichten
+- 🟢 **Neu** · Treffer hinterlassen Feuer und Rauch, versenkte Schiffe brechen auseinander
+- 🔴 **Fix** · Pins kommen aus den Ablagen, weichere Kamerawechsel, einheitliche Oberfläche
 
+---
 
-- `v1.61.48` · 2026-12-21 · Zinnenwacht: 🟡 **Überarbeitung** · graue Steinfarben statt Orange, Regelbuch als Steinwand mit Zinnen, eine Kamera-Taste in der Leiste statt fünf Knöpfen
+![Hoppelstumpf](docs/patch/hoppelstumpf.svg)
 
+- 🟢 **Neu** · Karte Waldlicht mit Hasen im Schal, Pfoten aus Holz und Stein statt Zahlen auf den Feldern
+- 🟡 **Überarbeitung** · Siegerkarte mit Zielband, großer Siegerreihe und den Hasen, die überlebt haben
 
-- `v1.61.47` · 2026-12-21 · Zinnenwacht: 🔴 **Fix** · Brettansicht zeigt den Raum, Würfelgeräusch, grüner Punkt in der Ecke, Würfel ohne Punkte, Hinweistexte brechen nicht mitten im Wort
+---
 
+![Farbblitz](docs/patch/farbblitz.svg)
 
-- `v1.61.46` · 2026-12-21 · Zinnenwacht: 🟢 **Neu** · das Rennen zur Feste online für 2 bis 4 Häuser, mit Bots, Münzen und Stein-und-Eisen-Look
+- 🟢 **Neu** · Siegermusik Dreifachblitz
+- 🟡 **Überarbeitung** · Siegerkarte mit Kartenfächer für die ersten drei Plätze
 
+---
 
-- `v1.61.45` · 2026-12-21 · Pecunia: 🔴 **Fix** · die geöffnete Kartenansicht bleibt offen, wenn das Spiel weiterläuft
+![Orakel](docs/patch/orakel.svg)
 
-- `v1.61.44` · 2026-12-21 · Eichhörnchenalarm: 🟡 **Überarbeitung** · Siegerkarte ohne Lichtstrahlen, dichter Eichenwald im Hintergrund, Schrift besser lesbar
+- 🟡 **Überarbeitung** · Siegerkarte mit Sternbild-Kreis für die ersten drei Plätze
 
+---
 
-- `v1.61.43` · 2026-12-20 · Crocodoc: 🔴 **Fix** · grüner Punkt im Lobby-Platz wieder in der Ecke, Ladebildschirm erscheint wieder beim Wechsel des Tiers nach einer Runde
+![Pecunia](docs/patch/pecunia.svg)
 
+- 🔴 **Fix** · Die geöffnete Kartenansicht bleibt offen, wenn das Spiel weiterläuft
 
-- `v1.61.42` · 2026-12-20 · Crocodoc: 🔴 **Fix** · Siegerkarte etwas größer, Tiernamen passen in die Auswahl, das nächste Tier wird erst beim Start geladen, Avatar mittig im Maul
-
-
-- `v1.61.41` · 2026-12-20 · Crocodoc: 🟡 **Überarbeitung** · neue Siegerkarte: der Sieger sitzt im offenen Maul von Krokodil, Bär oder Löwe mit Krone, die anderen als farbige Marken (2 bis 6 Spieler), ohne die grünen Ringe
-
-
-- `v1.61.40` · 2026-12-20 · Seeschlacht: 🟢 **Neu** · in allen Kameraansichten rein- und rauszoomen (Mausrad oder zwei Finger)
-
-- `v1.61.39` · 2026-12-20 · Eichhörnchenalarm: 🔴 **Fix** · ein gelandetes Eichhörnchen fliegt sofort zu seinem Besitzer statt erst am Ende des Zugs; größeres Fragezeichen und größere Buchstaben im Raumcode
-
-
-- `v1.61.38` · 2026-12-20 · Eichhörnchenalarm: 🟢 **Neu** · dritte Kameraansicht fährt weich hinter deinen Platz zu deinen Eichhörnchen; größere Zähler-Karte mit neuer Schrift, größeres Fragezeichen und größerer Raumcode
-
-
-- `v1.61.37` · 2026-12-20 · Eichhörnchenalarm: 🟡 **Überarbeitung** · Platzierungszahl auf den Podium-Stümpfen ist in die Rinde graviert
-
-
-- `v1.61.36` · 2026-12-20 · Alle: 🟢 **Neu** · Musik und Effekte werden für jedes Spiel einzeln gespeichert
-
-- `v1.61.35` · 2026-12-20 · Eichhörnchenalarm: 🟢 **Neu** · Münzen für Eichhörnchenalarm, besser lesbare Buchstaben im Raumcode und auf dem Würfel-Schild, Eichhörnchen statt Eicheln beim Siegerpodium, neue Anzeige für die Eichhörnchen im Baum
-
-
-- `v1.61.34` · 2026-12-20 · Eichhörnchenalarm: 🔴 **Fix** · gesperrte Eichhörnchen-Figur im Profil mittig, Entfernen-Knopf im Raum mittig
-
-- `v1.61.33` · 2026-12-20 · Eichhörnchenalarm: 🟡 **Überarbeitung** · Siegerbildschirm als kleine Karte (passt für 2 bis 6 Spieler), die Astwahl lässt den Ast leuchten statt einer Zahl
-
-
-- `v1.61.32` · 2026-12-20 · Seeschlacht: 🟢 **Neu** · Treffer auf deine Flotte hinterlassen Brandspuren, Rauch und Feuer, Explosionen beim Treffer, und ein versenktes Schiff bricht in zwei Teile
-
-
-- `v1.61.31` · 2026-12-20 · Eichhörnchenalarm: 🟡 **Überarbeitung** · Siegerpodium mit Baumstümpfen vor einem Eichenwald, Raumcode und Entfernen-Knopf im Holz-Look wie der Start-Knopf, Farbschild größer und mittig, Ast 1 und 2 stehen als Zahl am Ast im Baum, Geräusche und Musik lauter
-
-- `v1.61.30` · 2026-12-20 · Eichhörnchenalarm: 🔴 **Fix** · Absturz im Profil durch die neuen Eichhörnchen-Figuren behoben
-
-
-- `v1.61.29` · 2026-12-20 · Eichhörnchenalarm: 🟡 **Überarbeitung** · Astwahl als Ast-Knöpfe in einer zweiten Zeile der Würfelleiste; Klick-Geräusche für Regeln, Kamera und Äste
-
-- `v1.61.28` · 2026-12-20 · Eichhörnchenalarm: 🟢 **Neu** · Siegerbildschirm mit Eiche: Sieger auf dem obersten Ast, die anderen darunter, Eicheln als Punkte, Strahlen und fallendes Laub; Siegerlied
-
-
-- `v1.61.27` · 2026-12-20 · Eichhörnchenalarm: 🔴 **Fix** · Rolle-Anzeige als ein Holzschild mit dem Farbwort, Schilder weiter außen mit sichtbarem Glühen, 'Eichhörnchen im Baum' klarer, Text am Spielende entfernt
-
-- `v1.61.26` · 2026-12-20 · Eichhörnchenalarm: 🟢 **Neu** · Musik (Eichelwalzer) und Geräusche für Ast ziehen, Aufprall und Landen, Würfel-Klang bleibt
-
-
-- `v1.61.25` · 2026-12-19 · Eichhörnchenalarm: 🟡 **Überarbeitung** · Namensschilder stehen als Holz-Aufsteller am Tischrand statt flach auf dem Tisch
-
-
-- `v1.61.24` · 2026-12-19 · Eichhörnchenalarm: 🔴 **Fix** · Kamerawechsel zurück zur Spielansicht ohne Sprung durch die Decke, Punkte laufen nicht mehr über das Einladen-Fenster
-
-
-- `v1.61.23` · 2026-12-19 · Eichhörnchenalarm: 🔴 **Fix** · Würfel mit eckigen Seiten, Musik-Fenster im Holz-Look, Online-Punkt in der Lobby innen, Kamerawechsel fährt weich, Regelbuch wieder als Fenster
-
-- `v1.61.22` · 2026-12-19 · Eichhörnchenalarm: 🟢 **Neu** · Tisch-Schilder aus Holz mit Eichhörnchenkopf, Name und Punkten, der Spieler am Zug leuchtet
-
-
-- `v1.61.21` · 2026-12-19 · Alle: 🟢 **Neu** · Eichhörnchenalarm trägt das Neu-Schild auf der Startseite
-
-- `v1.61.20` · 2026-12-19 · Eichhörnchenalarm: 🟢 **Neu** · 3D-Farbwürfel zum Selberwürfeln, das Ergebnis steht auf Holzbuchstaben; Regelbuch als aufgeschlagenes Buch; Kamera nur noch ein Knopf; Äste Rot, Blau und Orange; sechs gesperrte Eichhörnchen-Figuren im Profil
-
-- `v1.61.19` · 2026-12-19 · Eichhörnchenalarm: 🟡 **Überarbeitung** · Holz-Look: gemalter Eichen-Hintergrund in der Lobby, hölzerner Los-geht's-Knopf, Raumcode auf Holzbuchstaben, eine gemeinsame Spielertafel
-
-
-- `v1.61.18` · 2026-12-19 · Eichhörnchenalarm: 🟢 **Neu** · Neues Spiel Eichhörnchenalarm: Äste aus der Eiche ziehen, 2–6 Spieler online mit Bots, die Physik läuft bei allen am Tisch gleich
-
-
-- `v1.61.17` · 2026-12-19 · Alle: 🟢 **Neu** · Kaufen-Knopf mit dicker Fredoka-Schrift und Münz-Effekt (Münze dreht sich, Münzen und Funken spritzen, Preis steigt auf)
-
-- `v1.61.16` · 2026-12-19 · Alle: 🔴 **Fix** · Kaufen-Knopf im Profil nur noch als ein Knopf in der Seltenheitsfarbe (grau, blau, gold) mit dicker Kante, ohne äußeren Teil und ohne Leuchten
-
-
-- `v1.61.15` · 2026-12-19 · Alle: 🔴 **Fix** · Kaufen-Knopf im Profil rund und zweiteilig: Preis mit Münze in der Seltenheitsfarbe der Figur, daneben goldenes Kaufen
-
-
-- `v1.61.14` · 2026-12-19 · Alle: 🔴 **Fix** · Der Kaufen-Knopf im Profil ist golden und hebt sich ab, mit Lichtstreifen und weicher Druck-Animation
-
-
-- `v1.61.13` · 2026-12-19 · Mensch: 🟢 **Neu** · Die vier Mensch-Figuren (Kegel, Würfel, Frecher Kegel, Goldkegel) gibt es jetzt im Profil zu kaufen; gekaufte Figuren bleiben dem Konto, und nur freie oder gekaufte Figuren lassen sich anziehen
-
-
-- `v1.61.12` · 2026-12-19 · Alle: 🔴 **Fix** · Die Lautstärke bleibt gespeichert, auch nach einem neuen Spiel oder dem Neuladen
-
-
-- `v1.61.11` · 2026-12-19 · Seeschlacht: 🔴 **Fix** · Bot-Symbol in der Lobby größer
-
-- `v1.61.10` · 2026-12-19 · Crocodoc: 🔴 **Fix** · Lobby-Hintergrund zeigt bei Bär und Löwe nur noch den Kopf, ohne unteren Mund mit Zähnen
-
-
-- `v1.61.9` · 2026-12-18 · Crocodoc: 🔴 **Fix** · Lobby-Hintergrund zeigt Bär und Löwe nach den Spielmodellen (Bär mit Ohren, Schnauze und Nase; Löwe mit Mähne und blauen Augen)
-
-- `v1.61.8` · 2026-12-18 · Seeschlacht: 🔴 **Fix** · Pin-Ablagen wieder wie vorher (nur auf dem eigenen Brett, Pins bleiben in den Ablagen, weiße werden gegen Ende weniger), Instrumente am Radar zurück
-
-- `v1.61.7` · 2026-12-18 · Crocodoc: 🔴 **Fix** · Sitze und Symbole zeigen das gewählte Tier (Krokodil, Bär, Löwe), auch bei Bots; Lobby-Profilbild einfarbig in der Profilfarbe
-
-- `v1.61.6` · 2026-12-18 · Alle: 🔴 **Fix** · Profilseite öffnet wieder (neue Seeschlacht-Figuren hatten keine Kategoriefarbe)
-
-- `v1.61.5` · 2026-12-18 · Alle: 🟢 **Neu** · Dein Profilbild erscheint in jeder Lobby (Bots und Gäste behalten das Standardbild), neue Profilbilder für Seeschlacht, Statuspunkt in der Farbblitz-Lobby sitzt nicht mehr über dem Bild
-
-- `v1.61.4` · 2026-12-18 · Alle: 🟢 **Neu** · Crocodoc: Tier beim Nochmal spielen wählbar, Lobby-Hintergrund zeigt das gewählte Tier; Farbblitz: Umschauen per Ziehen entfernt
-
-- `v1.61.3` · 2026-12-18 · Alle: 🔴 **Fix** · Pin-Ablagen mit genug Pins für eine ganze Runde, Ausblenden der Endbildschirme ohne Hänger, Crocodoc-Wellen vorn, Einladung und Hinweise im Look der Startseite
-
-- `v1.61.2` · 2026-12-18 · Seeschlacht: 🔴 **Fix** · Pins kommen bei jedem Schuss aus den Ablagen (auch am Radar), Kamerawechsel weicher, einheitliches UI, Arm des Kapitäns
-
-- `v1.61.1` · 2026-12-18 · Seeschlacht: 🟢 **Neu** · R dreht das gewählte Schiff, Bot-Stärke und Ansicht werden gemerkt, Regeln übersichtlicher
+---
 
 # 🚀 `v1.61.0` · 2026-12-18 · Seeschlacht: Seeschlacht: Schiffe versenken auf der Kommandobrücke
 

@@ -20,3 +20,17 @@ export const KORA_ART =
   '<ellipse cx="32" cy="37" rx="23" ry="21" fill="#ff816f"/>' +
   eyes +
   grin;
+
+export const GLIMM_ART =
+  '<path d="M13 34L1 22L4 34L1 42L14 44Z M51 34L63 22L60 34L63 42L50 44Z" fill="#ff7a2f"/>' +
+  '<path d="M19 20Q8 14 9 3Q20 6 26 16Z M45 20Q56 14 55 3Q44 6 38 16Z" fill="#f7b733"/>' +
+  '<path d="M11 34Q11 13 32 13Q53 13 53 34Q55 58 32 58Q9 58 11 34Z" fill="#6b34b8"/>' +
+  '<ellipse cx="32" cy="46" rx="17" ry="11" fill="#7d46cc"/>' +
+  '<circle cx="22" cy="29" r="7.6" fill="#fff"/><circle cx="42" cy="29" r="7.6" fill="#fff"/>' +
+  '<circle cx="22.5" cy="29.5" r="5.4" fill="#ffc02e"/><circle cx="41.5" cy="29.5" r="5.4" fill="#ffc02e"/>' +
+  '<ellipse cx="22.5" cy="29.5" rx="2" ry="4.6" fill="#150a24"/><ellipse cx="41.5" cy="29.5" rx="2" ry="4.6" fill="#150a24"/>' +
+  '<circle cx="20.5" cy="27" r="1.5" fill="#fff"/><circle cx="39.5" cy="27" r="1.5" fill="#fff"/>' +
+  '<path d="M32 14L36 19L32 24L28 19Z" fill="#3ee0a0" stroke="#f7b733" stroke-width="1.6"/>' +
+  '<circle cx="27" cy="43" r="2.2" fill="#150a24"/><circle cx="37" cy="43" r="2.2" fill="#150a24"/>' +
+  '<path d="M21 50Q32 56 43 50" fill="none" stroke="#2a1248" stroke-width="2" stroke-linecap="round"/>' +
+  '<path d="M24 51l3 5 2-4z M40 51l-3 5-2-4z" fill="#fff"/>';
