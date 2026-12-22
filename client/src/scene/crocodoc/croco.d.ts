@@ -10,6 +10,7 @@ export interface Croco {
   sync(used: boolean[]): void;
   press(tooth: number, bite: boolean, color?: string): void;
   setCanPress(on: boolean): void;
+  setTurnColor(color: string): void;
   setHandColor(color: string): void;
   setOverhead(on: boolean): void;
   resetCamera(): void;

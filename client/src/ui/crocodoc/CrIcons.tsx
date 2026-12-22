@@ -1,11 +1,12 @@
-// Crocodoc icons: the crocodile's face and a tooth, and the face of whichever animal sits on the table.
+// Schnappalarm icons: a tooth, and the face of whichever animal sits on the table (Lumo, the bear or Kora).
 
 import { AVATAR_SETS, Avatar } from '../profile/avatars';
+import { KORA_ART, LUMO_ART } from './reefArt';
 
 const ANIMALS = ['croco', 'bear', 'lion'] as const;
 
-/** the chosen animal's face (the crocodile, the bear or the lion) */
 export function AnimalIcon({ animal, size = 24 }: { animal: string; size?: number }) {
+  if (animal !== 'bear') return <svg width={size} height={size} viewBox="0 0 64 64" aria-hidden dangerouslySetInnerHTML={{ __html: animal === 'lion' ? KORA_ART : LUMO_ART }} />;
   const items = AVATAR_SETS.find((s) => s.id === 'crocodoc')!.items;
   const i = Math.max(0, ANIMALS.indexOf(animal as (typeof ANIMALS)[number]));
   return (
@@ -16,23 +17,7 @@ export function AnimalIcon({ animal, size = 24 }: { animal: string; size?: numbe
 }
 
 export function CrocIcon({ size = 24 }: { size?: number }) {
-  return (
-    <svg width={size} height={size} viewBox="0 0 100 90" aria-hidden>
-      <g fill="currentColor" stroke="#083f50" strokeWidth="4" strokeLinejoin="round">
-        <path d="M16 50Q11 38 22 32C18 8 40 4 49 23C61 1 85 11 80 34Q90 42 84 54L81 69Q48 88 17 64Z" />
-      </g>
-      <g fill="#fff" stroke="#083f50" strokeWidth="3">
-        <ellipse cx="36" cy="31" rx="10" ry="13" />
-        <ellipse cx="64" cy="31" rx="10" ry="13" />
-      </g>
-      <path fill="#123653" d="M13 50Q50 29 86 50V63Q49 87 13 61Z" />
-      <path fill="#fff" d="M21 51l6 13 6-12m33 0 6 12 6-13" />
-      <g fill="#083f50">
-        <ellipse cx="39" cy="33" rx="5" ry="8" />
-        <ellipse cx="61" cy="33" rx="5" ry="8" />
-      </g>
-    </svg>
-  );
+  return <AnimalIcon animal="croco" size={size} />;
 }
 
 export function ToothIcon({ size = 16 }: { size?: number }) {

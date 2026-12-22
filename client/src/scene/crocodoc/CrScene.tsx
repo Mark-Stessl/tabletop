@@ -87,6 +87,8 @@ export default function CrScene({ animal, game, events, eventsSeq, color, canPre
     next();
     return () => window.clearTimeout(id);
   }, []);
+  const turnColor = game.players[game.current]?.color ?? '#ffbf44';
+  useEffect(() => scene.current?.setTurnColor(turnColor), [animal, turnColor]);
   useEffect(() => scene.current?.setHandColor(color), [color]);
   useEffect(() => scene.current?.setOverhead(overhead), [overhead]);
 
