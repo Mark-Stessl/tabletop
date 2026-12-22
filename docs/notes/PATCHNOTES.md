@@ -1,5 +1,8 @@
 # Patch notes
 
+- `v1.61.63` · 2026-12-22 · Schnappalarm: 🟢 **Neu** · Glimm als Profilfigur statt Hai und Dino, und sein Schwanz fährt nicht mehr durch die Münzen
+
+
 - `v1.61.62` · 2026-12-22 · Schnappalarm: 🟢 **Neu** · Glimm, der Hortdrache, sitzt als viertes Tier am Tisch, mit Münzen und Kristallen rundherum
 
 

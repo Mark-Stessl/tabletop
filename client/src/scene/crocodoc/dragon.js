@@ -208,9 +208,11 @@ export function hoard(scene,{plastic,mesh}){
   const tail=new T.CatmullRomCurve3(TAIL.map(p=>new T.Vector3(...p)));
   for(let i=0;i<=80;i++){
     const p=tail.getPointAt(i/80);
-    taken.push([p.x,p.z,TAIL_R[0]+(TAIL_R[1]-TAIL_R[0])*i/80]);
+    // the tail swings a little, so leave room on both sides of it
+    taken.push([p.x,p.z,TAIL_R[0]+(TAIL_R[1]-TAIL_R[0])*i/80+.14]);
   }
-  taken.push([3.3,1.15,.36],[3.17,1.5,.42]);
+  // the flat spade at its end, from its lobes to its point
+  taken.push([3.37,.9,.58],[3.24,1.22,.64],[3.1,1.58,.52]);
   for(const s of [-1,1])taken.push([s*2.3,-.6,.42],[s*2.46,-.1,.36],[s*2.45,.35,.36],[s*2.3,.95,.34],[s*2.38,1.6,.38]);
   const free=(x,z,r)=>Math.abs(x)-r>2.2&&Math.hypot(x,z)+r<4.02&&taken.every(([a,b,c])=>Math.hypot(x-a,z-b)>r+c);
   /** a free spot near the wanted one */

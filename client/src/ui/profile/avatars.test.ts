@@ -1,12 +1,16 @@
 import { describe, expect, it } from 'vitest';
 import sql from '../../../../supabase/shop.sql?raw';
-import { AVATARS, PROFILE_COLORS, SHOP_SETS } from './avatars';
+import { AVATARS, AVATAR_SETS, PROFILE_COLORS, SHOP_SETS } from './avatars';
 
 // the database stores only the index: these must not move, and must stay inside its limits
 describe('profile catalogue', () => {
   it('keeps the first figures where saved profiles expect them', () => {
     expect(AVATARS.slice(0, 6).map((a) => a.name)).toEqual(['Fuchs', 'Frosch', 'Eisbär', 'Hase', 'Eule', 'Katze']);
-    expect(AVATARS[6]!.name).toBe('Krokodil');
+    expect(AVATARS[6]!.name).toBe('Lumo');
+    // Hai and Dino are gone, but everything behind them keeps its number
+    expect(AVATARS[9]!.name).toBe('Glimm');
+    expect(AVATARS[11]!.name).toBe('Kegel');
+    expect(AVATAR_SETS.flatMap((s) => s.items).every((a) => a.name)).toBe(true);
   });
   it('gives away only the animals and colours the database takes', () => {
     expect(AVATARS.filter((a) => !a.price).map((a) => a.set)).toEqual([...Array(6).fill('tiere'), 'crocodoc', 'zinnenwacht']);
