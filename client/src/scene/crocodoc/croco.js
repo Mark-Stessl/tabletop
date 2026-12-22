@@ -1,7 +1,7 @@
-// The Crocodoc table: the toy crocodile in its underwater cabin, drawn with plain three.js. The game
+// The Crocodoc table: the reef toy in its underwater cabin, drawn with plain three.js. The game
 // screen drives it through the object createCroco() returns (see CrScene.tsx); nothing in here knows
 // about rooms or players.
-import { lionHead } from './lion.js';
+import { reefHead } from './reef.js';
 import { bearHead } from './bear.js';
 import { timber } from './timber.js';
 import { cabin } from './cabin.js';
@@ -17,7 +17,7 @@ import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment
  * @param {'croco'|'bear'|'lion'} [animal]
  */
 export function createCroco(container, hooks, animal='croco') {
-const bear=animal==='bear', lion=animal==='lion', wide=bear||lion;
+const bear=animal==='bear', lion=animal==='lion', wide=true;
 
 const scene = new T.Scene(), camera = new T.PerspectiveCamera(37, 1, .05, 80);
 const renderer = new T.WebGLRenderer({ antialias: true });
@@ -84,11 +84,12 @@ function mould(parent,mat,field,n=88,originZ=0){
   grid.geometry.dispose();
   return mesh(parent,geo,mat);
 }
-if(lion)base.color.setHex(0xf6a916);
+base.color.setHex(lion?0xff9879:0x146695);
+if(!bear){red.color.setHex(0x922449);tongue.color.setHex(0xf44f74)}
 if(bear)base.color.setHex(0x8b3d20);
 const toy=new T.Group();
 scene.add(toy);
-toy.position.z=bear ? .12 : lion ? .55 : .86;
+toy.position.z=bear ? .12 : .55;
 const hinge=new T.Group(), jaw=new T.Group();
 toy.add(hinge);
 hinge.position.set(0,.84,-1.23);
@@ -102,111 +103,15 @@ mould(toy,base,(x,y,z)=>-blend(-footprint(x,z),-(Math.abs(y-.284)-.276),.25));
 mould(toy,red,(x,y,z)=>-blend(-footprint(x*1.024,z*1.017),-(Math.abs(y-.558)-.105),.085));
 oval(toy,tongue,0,.643,.13,.95,.126,1.43);
 oval(toy,red,0,.69,-1.29,1.32,.32,.61);
-if(lion){
-  lionHead({toy,jaw,plastic,mould,mesh,oval,wheel,egg,blend,footprint,base,white});
-}else if(bear){
-  bearHead({toy,jaw,plastic,mould,mesh,oval,wheel,egg,blend,footprint,base,white,steel});
-}else{
-const eyeTilt=.272;
-mould(jaw,green,(x,y,z)=>{
-  x=Math.abs(x);
-  const lip=.996-.49*Math.exp(-((z+1.27)**2)/.26)+.09*Math.exp(-((z+.23)**2)/.41);
-  const top=1.537+.49/(1+Math.exp((z-.06)*4));
-  let f=-blend(-footprint(x,z),-Math.max(lip-y,y-top),.205);
-  f=blend(f,egg((x-.608)/.731,(y-1.961)/.96,(z+.83)/.983)*.8,.207);
-  // Match the angle of the sockets to the eyes and blend them into the skull.
-  const dy=y-2.326, dz=z-.023;
-  const ey=dy*Math.cos(eyeTilt)-dz*Math.sin(eyeTilt);
-  const ez=dy*Math.sin(eyeTilt)+dz*Math.cos(eyeTilt);
-  f=blend(f,egg((x-.602)/.628,ey/.69,(ez+.262)/.345)*.36,.137);
-  f=blend(f,egg((x-1.255)/.478,(y-1.31)/.676,(z+.84)/1.065)*.52,.17);
-  for(let j=0;j<3;j++)
-    f=blend(f,egg(x/(1.345-.086*j),(y-1.608+.049*j)/.154,(z-.643-.36*j)/.217)*.175,.071);
-  f=blend(f,egg((x-.793)/.326,(y-1.427)/.266,(z-1.926)/.298)*.265,.096);
-  return f;
-},116);
-for(const s of [-1,1]){
-  const eye=new T.Group();
-  eye.position.set(.602*s,2.326,.023);
-  eye.rotation.x=-eyeTilt;
-  eye.rotation.y=.058*s;
-  jaw.add(eye);
-  oval(eye,white,0,0,0,.519,.597,.152);
-  oval(eye,blue,-s*.039,-.026,.108,.303,.391,.089);
-  oval(eye,black,-s*.049,-.045,.161,.225,.312,.067);
-  oval(eye,white,-.112,.105,.215,.059,.069,.021);
-  const brow=oval(eye,base,-s*.048,.343,.088,.412,.12,.143);
-  brow.rotation.z=s*.275;
-  oval(jaw,black,s*.793,1.53,2.159,.171,.089,.054).rotation.x=-.44;
-  wheel(toy,base,s*1.562,.84,-1.23,.389,.286);
-  wheel(toy,green,s*1.714,.84,-1.23,.313,.068);
-  wheel(toy,steel,s*1.752,.84,-1.23,.088,.022);
-  for(const a of [0,pi/2]) mesh(toy,new T.BoxGeometry(.012,.024,.114),black,s*1.765,.84,-1.23).rotation.x=a;
-}
-// Keep the torso and limbs separate so the leg contours remain visible.
-const tailEnd=4.46;
-function profile(z){
-  return Math.max(.001, Math.min(1,(tailEnd+z)/2.34));
-}
-mould(toy,base,(x,y,z)=>{
-  x=Math.abs(x);
-  const t=profile(z);
-  const w=.074+1.292*t**.82, h=.081+.719*t;
-  const front=Math.max(0,z+2.12);
-  let d=egg(x/w,(y-h-.016)/h,front/.887)*h;
-  d=-blend(-d,-(Math.abs(z+2.846)-1.614),.069);
-  return Math.max(d,.012-y);
-},108,-2.36);
-
-const legs=[
-  {x:1.67,z:-1.87,angle:1.28,hipX:1.31,hipZ:-2.035,height:.49},
-  {x:1.087,z:-2.992,angle:1.565,hipX:.871,hipZ:-3.025,height:.364},
-];
-// A swept oval connects each shoulder to its paw. Leave clearance around
-// the circular pivot for every angle of the moving jaw.
-mould(toy,green,(x,y,z)=>{
-  x=Math.abs(x);
-  let d=10;
-  for(const leg of legs){
-    const dx=leg.x-leg.hipX, dz=leg.z-leg.hipZ;
-    const u=x-leg.hipX, v=z-leg.hipZ;
-    const t=T.MathUtils.clamp((u*dx+v*dz)/(dx*dx+dz*dz),0,1);
-    const width=.372-.069*t;
-    const limb=egg((u-t*dx)/width,(y-leg.height+t*(leg.height-.231))/(.339-.101*t),(v-t*dz)/width)*width;
-    const paw=egg((x-leg.x)/.429,(y-.268)/.317,(z-leg.z)/.407)*.31;
-    const knee=egg((u-.021)/.418,(y-leg.height)/.393,v/.366)*.364;
-    d=Math.min(d,blend(blend(limb,knee,.089),paw,.108));
-  }
-  const pivot=Math.hypot(y-.84,z+1.23)-.463;
-  return Math.max(.012-y,-blend(-d,pivot,.085));
-},104,-1.75);
-const gold=plastic(0xffbb25,.29), scaleGreen=plastic(0x279c2e);
-for(const s of [-1,1])for(const leg of legs){
-  const foot=new T.Group();
-  foot.position.set(s*leg.x,0,leg.z);
-  foot.rotation.y=s*leg.angle;
-  toy.add(foot);
-  for(const k of [-1,0,1]){
-    const z=k===0?.314:.235;
-    oval(foot,base,k*.231,.192,z,.171,.187,.195);
-    oval(foot,gold,k*.231,.147,z+.15,.126,.143,.186);
-  }
-}
-// Low rounded dorsal plates follow the changing slope of the back.
-for(let j=0;j<7;j++){
-  const z=-2.56-j*.262, t=profile(z), w=.074+1.292*t**.82;
-  for(const k of [-1,0,1]){
-    if(j>4&&k)continue;
-    const x=k*w*.339, y=(.081+.719*t)*(1+Math.sqrt(1-(x/w)**2));
-    const plate=mesh(toy,new RoundedBoxGeometry(.078+.248*t,.119+.186*t,.253,3,.046),k?green:scaleGreen,x,y+.015,z);
-    plate.rotation.set(-.55,0,-k*.21);
-  }
-}
-}
+// Keep the room protocol IDs for saved tables. croco is Lumo, lion is Kora.
+const kit={toy,jaw,plastic,mould,mesh,oval,wheel,egg,blend,footprint,base,white,steel};
+let animateHead;
+if(bear)bearHead(kit);
+else animateHead=reefHead(kit,lion);
 // An inset ceiling lets both rows interlock without covering the buttons.
 mould(jaw,red,(x,y,z)=>{
   const rim=footprint(x*1.117,(z-.12)*1.17);
-  return -blend(-Math.max(rim,-z-(lion ? .69 : .31)),-(Math.abs(y-1.071)-.112),.082);
+  return -blend(-Math.max(rim,-z-(bear ? .31 : .69)),-(Math.abs(y-1.071)-.112),.082);
 },82);
 const upperGeo=new T.SphereGeometry(1,32,20);
 const lowerGeo=new RoundedBoxGeometry(.354,.529,.298,6,.121);
@@ -294,7 +199,7 @@ function pose(top){
   const target=new T.Vector3(0,top ? .7 : 1.54,top ? 0 : .18);
   const dist=(top ? 14.6 : bear ? 13.35 : lion ? 13.68 : 14.4)*Math.max(size.h<550?1.29:size.h<850?1.09:1,.88/camera.aspect);
   const fov=2*Math.atan(Math.tan(37*pi/360)*Math.max(1,dist/controls.maxDistance))*180/pi;
-  const pos=new T.Vector3(...(top?[0,1,.001]:[bear ? .268 : lion ? -.285 : .694,bear ? .627 : lion ? .675 : .365,1])).normalize().multiplyScalar(dist).add(target);
+  const pos=new T.Vector3(...(top?[0,1,.001]:[bear ? .268 : -.09,bear ? .627 : .785,1])).normalize().multiplyScalar(dist).add(target);
   return {target,fov,pos};
 }
 /** glide to the normal or the top view (jump when asked to) */
@@ -328,7 +233,7 @@ resize();
 const hand=new T.Group();
 scene.add(hand);
 const cuff=plastic(0x1085aa,.4), sleeve=new T.MeshStandardMaterial({color:0x0a5a78,roughness:.55,transparent:true,depthWrite:false});
-let mine='#35b8e0';
+let mine='#35b8e0',turnColor='#ffbf44';
 function setSleeve(c){cuff.color.set(c);sleeve.color.set(c).multiplyScalar(.62)}
 // the arm fades out towards its end, so it is short and still never ends in mid-air
 const fade=document.createElement('canvas');fade.width=1;fade.height=64;
@@ -366,8 +271,8 @@ let canPress=false, hover=null, down=null, clicked=null, pendingSync=null;
 const queue=[];
 // Lift the upper jaw farther when looking straight down so it cannot hide the buttons.
 function openAngle(){
-  const rest=wide ? .558 : .646;
-  return -rest-(1.34-rest)*(1-T.MathUtils.smoothstep(controls.getPolarAngle(),0,.9));
+  const rest=bear ? .558 : .662;
+  return -rest-(1.34-rest)*(1-T.MathUtils.smoothstep(Math.atan2(Math.hypot(camera.position.x-controls.target.x,camera.position.z-controls.target.z),camera.position.y-controls.target.y),0,.9));
 }
 hand.visible=false;
 hinge.rotation.x=openAngle();
@@ -394,7 +299,7 @@ const mouthPlane=new T.Plane(new T.Vector3(0,1,0),-.97);
 const aim=new T.Vector3();
 canvas.onpointerdown=e=>{down=[e.clientX,e.clientY]};
 let lastPt=null;
-const zoff=bear ? -.74 : lion ? -.31 : 0;
+const zoff=bear ? -.74 : -.31;
 function aimFrom(e){
   if(clicked||!canPress)return;
   const tooth=pick(e);
@@ -442,12 +347,13 @@ function applySync(used){
 }
 const calm=matchMedia('(prefers-reduced-motion: reduce)');
 let lastSwim=-100, last=performance.now(), frames=0, raf=0;
+let snapTime=-5000;
 function frame(now){
   if(!alive)return;
   raf=requestAnimationFrame(frame);
   const step=Math.min(.05,(now-last)/1000);
   last=now;
-  const updateShadow=dirty||!!clicked;
+  const updateShadow=dirty||!!clicked||!!fly;
   if(!calm.matches&&now-lastSwim>=48){swim(now*.001);lastSwim=now;dirty=true}
   if(fly){
     const k=T.MathUtils.clamp((now-fly.t0)/900,0,1), e=smooth(k);
@@ -467,7 +373,7 @@ function frame(now){
     if(clicked.bite){
       const f=T.MathUtils.clamp((dt-227)/172,0,1);
       const stop=-.048-.056*(1-tooth.position.z/2.06);
-      if(!clicked.snapped&&dt>=399){clicked.snapped=true;hooks.onSnap?.()}
+      if(!clicked.snapped&&dt>=399){clicked.snapped=true;snapTime=now;hooks.onSnap?.()}
       if(dt<940){
         hinge.rotation.x=T.MathUtils.lerp(clicked.angle,stop,f*f);
         if(dt>399)hinge.rotation.x=stop*(1-retract)-.025*Math.sin(pi*T.MathUtils.clamp((dt-399)/127,0,1));
@@ -496,6 +402,8 @@ function frame(now){
   }
   if(!clicked&&Math.abs(hinge.rotation.x-openAngle())>.0004&&updateShadow)hinge.rotation.x=openAngle();
   if(dirty){
+    const age=(now-snapTime)*.001;
+    animateHead?.(now*.001,age<1.6?age:-1,(clicked?.tooth||hover)?.position.x||0,calm.matches,turnColor);
     const r=Math.hypot(camera.position.x,camera.position.z);
     const limit=10.12+4.9*T.MathUtils.smoothstep(camera.position.y,4.27,6.1);
     if(r>limit){camera.position.x*=limit/r;camera.position.z*=limit/r;camera.lookAt(controls.target)}
@@ -526,6 +434,7 @@ return {
     canvas.style.cursor=on&&!clicked?'grab':canvas.style.cursor;
   },
   /** the sleeve colour of the hand that shows up for me */
+  setTurnColor(color){turnColor=color;dirty=true},
   setHandColor(color){mine=color;if(!clicked)setSleeve(color)},
   setOverhead(on){if(on!==overhead)home(on)},
   resetCamera(){home(false)},
