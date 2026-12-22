@@ -18,7 +18,7 @@
 </tr>
 <tr>
 <td width="50%" valign="top"><img src="docs/readme/games/orakel.jpg" width="100%" alt="Orakel"><br><b>Orakel</b> · 3–6 players<br><sub>Bid your tricks, at a candlelit table</sub></td>
-<td width="50%" valign="top"><img src="docs/readme/games/crocodoc.jpg" width="100%" alt="Schnappalarm"><br><b>Schnappalarm</b> (not released yet) · 2–6 players<br><sub>Press a tooth and hope the crocodile does not bite</sub></td>
+<td width="50%" valign="top"><img src="docs/readme/games/crocodoc.jpg" width="100%" alt="Schnappalarm"><br><b>Schnappalarm</b> (not released yet) · 2–6 players<br><sub>Press a tooth and hope Lumo the anglerfish does not bite</sub></td>
 </tr>
 <tr>
 <td width="50%" valign="top"><img src="docs/readme/games/seeschlacht.jpg" width="100%" alt="Seeschlacht"><br><b>Seeschlacht</b> · 2 players<br><sub>Sink the enemy fleet from a command bridge at night</sub></td>

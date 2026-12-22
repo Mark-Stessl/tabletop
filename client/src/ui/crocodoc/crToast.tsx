@@ -1,4 +1,4 @@
-// Crocodoc's pop-up messages: a cabin-blue water-glass pill with the little crocodile. The look itself is set
+// Schnappalarm's pop-up messages: a cabin-blue water-glass pill with little Lumo. The look itself is set
 // for the whole Toaster while a Crocodoc screen is up (CR_TOASTER in crStyle.ts), so every message matches.
 
 import { toast } from 'sonner';

@@ -1,4 +1,4 @@
-// The end of a Crocodoc round: the winner sits in the open mouth of the table's animal (crocodile, bear or lion),
+// The end of a Crocodoc round: the winner sits in the open mouth of the table's animal (Lumo, the bear or Kora),
 // a crown over their head; everyone else is a small tag in their colour. Looks the same for 2 to 6 players.
 
 import { useState } from 'react';
@@ -71,59 +71,57 @@ function Head({ animal }: { animal: CrAnimal }) {
   if (animal === 'lion')
     return (
       <>
-        <g>
-          {Array.from({ length: 22 }, (_, i) => {
-            const a = (i / 22) * Math.PI * 2;
-            const pt = (r: number, aa: number) => `${(95 + Math.cos(aa) * r).toFixed(1)} ${(76 + Math.sin(aa) * r * 0.86).toFixed(1)}`;
-            return <path key={i} d={`M${pt(64, a - 0.16)}L${pt(92, a)}L${pt(64, a + 0.16)}Z`} fill={i % 2 ? '#a85a1c' : '#c8741f'} stroke="#6e3e10" strokeWidth="2" strokeLinejoin="round" />;
-          })}
-          <ellipse cx="95" cy="76" rx="78" ry="68" fill="#b8681c" stroke="#6e3e10" strokeWidth="3" />
+        <g stroke="#ff4961" strokeWidth="11" strokeLinecap="round">
+          <path d="M22 44L6 24M18 58L2 56M22 70L8 82M168 44L184 24M172 58L188 56M168 70L182 82" />
         </g>
-        <g fill="#c8822c" stroke="#6e3e10" strokeWidth="3">
-          <circle cx="44" cy="30" r="14" />
-          <circle cx="146" cy="30" r="14" />
-        </g>
-        <g fill="#f0c58a">
-          <circle cx="44" cy="30" r="6" />
-          <circle cx="146" cy="30" r="6" />
-        </g>
-        <path d="M22 64Q22 20 95 16Q168 20 168 64V70H22Z" fill="#f0b45c" stroke="#6e3e10" strokeWidth="3" />
-        <path d="M82 40H108L95 56Z" fill="#7a3a28" />
-        <path d="M95 56V62" stroke="#6e3e10" strokeWidth="3" />
-        <g fill="#2a1408">
-          <ellipse cx="66" cy="40" rx="4" ry="5.5" />
-          <ellipse cx="124" cy="40" rx="4" ry="5.5" />
-        </g>
-        <g fill="#fff">
-          <circle cx="67.5" cy="38" r="1.6" />
-          <circle cx="125.5" cy="38" r="1.6" />
-        </g>
-        <g stroke="#6e3e10" strokeWidth="2" strokeLinecap="round">
-          <path d="M52 56L36 54M52 61L38 64M138 56L154 54M138 61L152 64" />
-        </g>
-        <Mouth jaw="#e8a24a" rim="#6e3e10" />
+        <path d="M76 20L84 2L95 16L106 2L114 20Z" fill="#c22852" />
+        <path d="M14 62Q14 14 95 12Q176 14 176 62V70H14Z" fill="#ff816f" stroke="#a02044" strokeWidth="3" />
+      <g fill="#fff">
+        <circle cx="56" cy="40" r="13" />
+        <circle cx="134" cy="40" r="13" />
+      </g>
+      <g fill="#38e2ce">
+        <circle cx="57" cy="41" r="9" />
+        <circle cx="133" cy="41" r="9" />
+      </g>
+      <g fill="#0b1431">
+        <circle cx="57" cy="42" r="7" />
+        <circle cx="133" cy="42" r="7" />
+      </g>
+      <g fill="#fff">
+        <circle cx="54" cy="38" r="3" />
+        <circle cx="130" cy="38" r="3" />
+      </g>
+        <Mouth jaw="#ff816f" rim="#a02044" />
       </>
     );
   return (
     <>
-      <path d="M12 62Q12 16 95 10Q178 16 178 62V70H12Z" fill="url(#cw-croc)" stroke="#17592b" strokeWidth="3" />
-      <g fill="#2a9244" stroke="#17592b" strokeWidth="3">
-        <circle cx="48" cy="18" r="14" />
-        <circle cx="142" cy="18" r="14" />
+      <g fill="#38e2ce">
+        <path d="M18 40L1 26L6 48L0 62L18 66Z" />
+        <path d="M172 40L189 26L184 48L190 62L172 66Z" />
+      </g>
+      <path d="M12 62Q12 14 95 12Q178 14 178 62V70H12Z" fill="#154590" stroke="#0a2a5e" strokeWidth="3" />
+      <path d="M95 14Q95 -2 120 6" fill="none" stroke="#007fa0" strokeWidth="5" strokeLinecap="round" />
+      <circle cx="124" cy="11" r="9" fill="#ffdb70" />
+      <circle cx="121" cy="8" r="2.6" fill="#fff" />
+      <g fill="#fff">
+        <circle cx="56" cy="40" r="13" />
+        <circle cx="134" cy="40" r="13" />
+      </g>
+      <g fill="#38e2ce">
+        <circle cx="57" cy="41" r="9" />
+        <circle cx="133" cy="41" r="9" />
+      </g>
+      <g fill="#0b1431">
+        <circle cx="57" cy="42" r="7" />
+        <circle cx="133" cy="42" r="7" />
       </g>
       <g fill="#fff">
-        <circle cx="48" cy="18" r="7" />
-        <circle cx="142" cy="18" r="7" />
+        <circle cx="54" cy="38" r="3" />
+        <circle cx="130" cy="38" r="3" />
       </g>
-      <g fill="#0b2a3c">
-        <ellipse cx="49" cy="19" rx="2.5" ry="5" />
-        <ellipse cx="141" cy="19" rx="2.5" ry="5" />
-      </g>
-      <g fill="#17592b">
-        <circle cx="82" cy="44" r="3" />
-        <circle cx="108" cy="44" r="3" />
-      </g>
-      <Mouth jaw="url(#cw-croc2)" rim="#17592b" />
+      <Mouth jaw="#154590" rim="#0a2a5e" />
     </>
   );
 }
@@ -142,8 +140,6 @@ export function CrWin({ animal, ranking, iWon, isHost, onAnimal, onAgain, onLeav
       <div aria-hidden className="pointer-events-none absolute left-1/2 -top-[40px] size-[300px] -ml-[150px] rounded-full [background:radial-gradient(circle,rgba(192,250,98,0.35),rgba(192,250,98,0)_65%)]" />
       <svg viewBox="0 0 190 170" className="relative mx-auto mt-[10px] block w-[230px]" aria-hidden>
         <defs>
-          <linearGradient id="cw-croc" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#4cc46a" /><stop offset="1" stopColor="#27883f" /></linearGradient>
-          <linearGradient id="cw-croc2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#3da85a" /><stop offset="1" stopColor="#1f7335" /></linearGradient>
           <linearGradient id="cw-bear" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#b8763c" /><stop offset="1" stopColor="#8a5226" /></linearGradient>
           <linearGradient id="cw-bear2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#a06a34" /><stop offset="1" stopColor="#6e4020" /></linearGradient>
           <radialGradient id="cw-mouth" cx=".5" cy=".5" r=".7"><stop offset="0" stopColor="#8a2038" /><stop offset="1" stopColor="#4a0f1f" /></radialGradient>

@@ -232,7 +232,7 @@ function OakTable() {
   );
 }
 
-/** Crocodoc: the round cabin table seen from above on a blue mat, the crocodile with his open mouth in the middle */
+/** Schnappalarm: the round cabin table seen from above on a blue mat, Lumo (or the bear, or Kora) with an open mouth */
 function CrocTable({ animal }: { animal: string }) {
   const low = Array.from({ length: 11 }, (_, i) => {
     const a = Math.PI * (0.1 + (i / 10) * 0.8);
@@ -250,7 +250,7 @@ function CrocTable({ animal }: { animal: string }) {
       <circle cx={MID} cy={MID} r="340" fill="#116693" />
       <circle cx={MID} cy={MID} r="340" fill="none" stroke="#6bdaf6" strokeWidth="4" opacity="0.6" />
       <circle cx={MID} cy={MID} r="300" fill="none" stroke="#95edff" strokeWidth="2" strokeDasharray="4 16" opacity="0.5" />
-      {animal === 'croco' && (
+      {animal !== 'bear' && (
         <>
       <ellipse cx={MID} cy={MID + 40} rx="158" ry="140" fill="#b80616" stroke="#6e0a12" strokeWidth="8" />
       <ellipse cx={MID} cy={MID + 62} rx="96" ry="64" fill="#db1427" />
@@ -285,50 +285,44 @@ function CrocTable({ animal }: { animal: string }) {
         </>
       ) : animal === 'lion' ? (
         <>
-      {/* the mane frames the top and the sides; the jaw stays free below */}
-      {Array.from({ length: 18 }, (_, i) => {
-        const a = (i / 18) * Math.PI * 2;
-        if (Math.sin(a) > 0.45) return null;
-        return <circle key={i} cx={MID + Math.cos(a) * 190} cy={MID - 96 + Math.sin(a) * 150} r="56" fill={i % 2 ? '#783022' : '#8e3c28'} stroke="#4a1a10" strokeWidth="6" />;
-      })}
-      <ellipse cx={MID} cy={MID - 96} rx="190" ry="130" fill="#783022" stroke="#4a1a10" strokeWidth="6" />
+      {[-1, 1].map((k) => (
+        <path key={k} d={`M${MID + k * 150} ${MID - 150}l${k * 80} -50M${MID + k * 165} ${MID - 80}l${k * 95} 0M${MID + k * 150} ${MID - 20}l${k * 80} 55`} stroke="#ff4961" strokeWidth="34" strokeLinecap="round" fill="none" />
+      ))}
+      <path d={`M${MID - 60} ${MID - 215}l20 -70l40 50l40 -50l20 70Z`} fill="#c22852" />
+      <ellipse cx={MID} cy={MID - 78} rx="180" ry="150" fill="#ff816f" stroke="#a02044" strokeWidth="8" />
       {[-1, 1].map((k) => (
         <g key={k}>
-          <circle cx={MID + k * 118} cy={MID - 196} r="34" fill="#ffbd25" stroke="#c07a10" strokeWidth="5" />
-          <circle cx={MID + k * 118} cy={MID - 194} r="22" fill="#e8951a" />
+          <circle cx={MID + k * 70} cy={MID - 122} r="40" fill="#fff" />
+          <circle cx={MID + k * 68} cy={MID - 119} r="28" fill="#38e2ce" />
+          <circle cx={MID + k * 68} cy={MID - 117} r="22" fill="#0b1431" />
+          <circle cx={MID + k * 68 - 9} cy={MID - 128} r="8" fill="#fff" />
         </g>
       ))}
-      <ellipse cx={MID} cy={MID - 78} rx="148" ry="132" fill="#ffbd25" stroke="#c07a10" strokeWidth="7" />
-      <ellipse cx={MID} cy={MID - 108} rx="104" ry="80" fill="#ffd25a" opacity="0.6" />
-      {[-1, 1].map((k) => (
-        <g key={k}>
-          <ellipse cx={MID + k * 58} cy={MID - 124} rx="27" ry="23" fill="#f3f1e9" />
-          <ellipse cx={MID + k * 56} cy={MID - 123} rx="18" ry="19" fill="#29bada" />
-          <ellipse cx={MID + k * 55} cy={MID - 122} rx="13" ry="14" fill="#111623" />
-          <circle cx={MID + k * 49} cy={MID - 129} r="4.500" fill="#fff" />
-          <path d={`M${MID + k * 90} ${MID - 142} Q${MID + k * 58} ${MID - 158} ${MID + k * 28} ${MID - 138}`} stroke="#c07a10" strokeWidth="8" strokeLinecap="round" fill="none" />
-        </g>
+      {up.map(([x, y], i) => (
+        <path key={i} d={`M${x - 11} ${y - 6}L${x} ${y + 24}L${x + 11} ${y - 6}Z`} fill="#fffbed" stroke="#9a948a" strokeWidth="3" strokeLinejoin="round" />
       ))}
-      <ellipse cx={MID - 40} cy={MID - 52} rx="62" ry="44" fill="#ffcc48" stroke="#d99a18" strokeWidth="3" />
-      <ellipse cx={MID + 40} cy={MID - 52} rx="62" ry="44" fill="#ffcc48" stroke="#d99a18" strokeWidth="3" />
-      <path d={`M${MID - 34} ${MID - 88} Q${MID} ${MID - 102} ${MID + 34} ${MID - 88} Q${MID + 26} ${MID - 62} ${MID} ${MID - 58} Q${MID - 26} ${MID - 62} ${MID - 34} ${MID - 88}Z`} fill="#501e18" />
-      <path d={`M${MID} ${MID - 58} V${MID - 34} M${MID - 50} ${MID - 22} Q${MID - 26} ${MID - 2} ${MID} ${MID - 34} Q${MID + 26} ${MID - 2} ${MID + 50} ${MID - 22}`} stroke="#501e18" strokeWidth="6" strokeLinecap="round" strokeLinejoin="round" fill="none" />
         </>
       ) : (
         <>
-      <ellipse cx={MID} cy={MID - 78} rx="176" ry="150" fill="#46c431" stroke="#1f6a1b" strokeWidth="8" />
-      <ellipse cx={MID} cy={MID - 100} rx="120" ry="96" fill="#5fd44a" opacity="0.7" />
-      {up.map(([x, y], i) => (
-        <path key={i} d={`M${x - 11} ${y - 6}L${x} ${y + 24}L${x + 11} ${y - 6}Z`} fill="#f3f1e9" stroke="#9a948a" strokeWidth="3" strokeLinejoin="round" />
+      {[-1, 1].map((k) => (
+        <path key={k} d={`M${MID + k * 150} ${MID - 140}l${k * 110} -70l${-k * 30} 90l${k * 50} 60l${-k * 110} 20Z`} fill="#38e2ce" />
       ))}
-      <circle cx={MID - 78} cy={MID - 168} r="40" fill="#46c431" stroke="#1f6a1b" strokeWidth="7" />
-      <circle cx={MID + 78} cy={MID - 168} r="40" fill="#46c431" stroke="#1f6a1b" strokeWidth="7" />
-      <circle cx={MID - 78} cy={MID - 164} r="27" fill="#f3f1e9" />
-      <circle cx={MID + 78} cy={MID - 164} r="27" fill="#f3f1e9" />
-      <circle cx={MID - 72} cy={MID - 156} r="13" fill="#09131a" />
-      <circle cx={MID + 72} cy={MID - 156} r="13" fill="#09131a" />
-      <circle cx={MID - 26} cy={MID - 40} r="7" fill="#1f6a1b" />
-      <circle cx={MID + 26} cy={MID - 40} r="7" fill="#1f6a1b" />
+      <ellipse cx={MID} cy={MID - 78} rx="180" ry="150" fill="#154590" stroke="#0a2a5e" strokeWidth="8" />
+      <path d={`M${MID} ${MID - 224}q0 -90 90 -66`} stroke="#007fa0" strokeWidth="16" strokeLinecap="round" fill="none" />
+      <circle cx={MID + 104} cy={MID - 272} r="62" fill="#ffdb70" opacity="0.25" />
+      <circle cx={MID + 104} cy={MID - 272} r="30" fill="#ffdb70" />
+      <circle cx={MID + 95} cy={MID - 282} r="8" fill="#fff" />
+      {[-1, 1].map((k) => (
+        <g key={k}>
+          <circle cx={MID + k * 70} cy={MID - 122} r="40" fill="#fff" />
+          <circle cx={MID + k * 68} cy={MID - 119} r="28" fill="#38e2ce" />
+          <circle cx={MID + k * 68} cy={MID - 117} r="22" fill="#0b1431" />
+          <circle cx={MID + k * 68 - 9} cy={MID - 128} r="8" fill="#fff" />
+        </g>
+      ))}
+      {up.map(([x, y], i) => (
+        <path key={i} d={`M${x - 11} ${y - 6}L${x} ${y + 24}L${x + 11} ${y - 6}Z`} fill="#fffbed" stroke="#9a948a" strokeWidth="3" strokeLinejoin="round" />
+      ))}
         </>
       )}
     </>
