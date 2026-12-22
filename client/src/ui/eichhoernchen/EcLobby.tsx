@@ -125,7 +125,7 @@ export function EcLobby({ room, seats, playerId, isHost, hostTab, onAddBot, onRe
                           {s.isBot && <Tag>Bot</Tag>}
                         </span>
                       </div>
-                      {!s.isBot && <span className={isHost && s.id !== playerId ? 'conn-dot !absolute !top-[12px] !right-[18px]' : 'conn-dot !absolute !top-[12px] !right-[18px]'} data-on={s.connected || undefined} title={s.connected ? 'Online' : 'Getrennt'} />}
+                      {!s.isBot && <span className={`conn-dot !absolute ${isHost && s.id !== playerId ? '!top-1/2 !-mt-[4px] !right-[50px]' : '!top-[12px] !right-[18px]'}`} data-on={s.connected || undefined} title={s.connected ? 'Online' : 'Getrennt'} />}
                       {isHost && s.id !== playerId && (
                         <button className="absolute top-1/2 -mt-[14px] right-[12px] grid place-items-center size-[28px] [&>svg]:size-[12px] [&>svg]:block leading-none p-0 rounded-full cursor-pointer [border:2px_solid_#4a2a12] [background:linear-gradient(#d39a5c,#b9783e_50%,#7d4a22)] [box-shadow:inset_0_1.5px_0_#f3c88f,0_2px_0_#4a2a12] [color:#fff0cf] [transition:transform_240ms_cubic-bezier(0.3,1.6,0.5,1),filter_150ms] hover:scale-[1.12] hover:brightness-110 active:scale-90" onClick={() => onRemove(s.id)} aria-label={`${s.name} entfernen`}>
                           <XIcon />
