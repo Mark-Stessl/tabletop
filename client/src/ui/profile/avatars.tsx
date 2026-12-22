@@ -1,7 +1,7 @@
 // The figures and colours a player can pick (all our own). The database stores only the index:
 // never move a free one. Locked ones cannot be saved yet, so their order is still open.
 
-import { KORA_ART, LUMO_ART } from '../crocodoc/reefArt';
+import { GLIMM_ART, KORA_ART, LUMO_ART } from '../crocodoc/reefArt';
 import type { ReactNode } from 'react';
 import { SG_TOKENS, SIX_COLORS } from '@tabletop/shared';
 import { COLOR_HEX } from '../common';
@@ -19,6 +19,9 @@ export const RARITY: Record<Rarity, { name: string; color: string }> = {
 
 /** a name with either our own markup on a 64×64 grid, or a ready picture with its own grid */
 type Entry = [name: string, art: string] | { name: string; node: ReactNode; viewBox: string; photo?: boolean };
+
+/** the place of a removed figure: saved profiles count by number, so the others must not move up */
+const RETIRED: Entry = ['', ''];
 
 /** a face cut out of an Orakel card (400×600) */
 const card = (name: string, file: string, x: number, y: number, size: number): Entry => ({
@@ -57,8 +60,8 @@ const SETS: { id: string; name: string; short: string; list: Entry[] }[] = [
       ['Lumo', LUMO_ART],
       ['Bär', '<circle cx="16" cy="17" r="8.5" fill="#b65a28"/><circle cx="48" cy="17" r="8.5" fill="#b65a28"/><circle cx="16" cy="17" r="4.2" fill="#e38655"/><circle cx="48" cy="17" r="4.2" fill="#e38655"/><circle cx="32" cy="35" r="22" fill="#b65a28"/><ellipse cx="32" cy="43" rx="12" ry="9" fill="#f5b86b"/><circle cx="23" cy="30" r="3" fill="#2a2216"/><circle cx="41" cy="30" r="3" fill="#2a2216"/><circle cx="24" cy="29" r="1" fill="#fff"/><circle cx="42" cy="29" r="1" fill="#fff"/><ellipse cx="32" cy="39" rx="4.6" ry="3.2" fill="#281a1c"/><path d="M32 42 v3 M27 46 Q32 50 37 46" fill="none" stroke="#48201a" stroke-width="1.8" stroke-linecap="round"/>'],
       ['Kora', KORA_ART],
-      ['Hai', '<path d="M32 2 L44 22 H20Z" fill="#5d7f9a"/><path d="M8 30 Q8 18 32 18 Q56 18 56 30 V44 Q56 56 32 56 Q8 56 8 44Z" fill="#7aa0bd"/><path d="M12 42 Q32 36 52 42 V46 Q52 55 32 55 Q12 55 12 46Z" fill="#e6f0f6"/><circle cx="21" cy="30" r="3" fill="#2a2216"/><circle cx="43" cy="30" r="3" fill="#2a2216"/><circle cx="22" cy="29" r="1" fill="#fff"/><circle cx="44" cy="29" r="1" fill="#fff"/><path d="M15 43 L19 49 L23 44 L27 50 L32 44 L37 50 L41 44 L45 49 L49 43" fill="#fff" stroke="#2a2216" stroke-width="1.6" stroke-linejoin="round"/>'],
-      ['Dino', '<path d="M18 16 L24 6 L30 15 L36 5 L42 15 L48 8 L48 20Z" fill="#f2a43a"/><path d="M8 34 Q8 14 32 14 Q56 14 56 34 V46 Q56 56 32 56 Q8 56 8 46Z" fill="#3f9fd6"/><ellipse cx="32" cy="45" rx="17" ry="10" fill="#9fd8ef"/><circle cx="22" cy="28" r="4.4" fill="#fbf1de"/><circle cx="42" cy="28" r="4.4" fill="#fbf1de"/><circle cx="23" cy="28.4" r="2.2" fill="#2a2216"/><circle cx="41" cy="28.4" r="2.2" fill="#2a2216"/><circle cx="28" cy="43" r="1.6" fill="#2d6f96"/><circle cx="36" cy="43" r="1.6" fill="#2d6f96"/><path d="M24 49 Q32 54 40 49" fill="none" stroke="#2a2216" stroke-width="2" stroke-linecap="round"/>'],
+      ['Glimm', GLIMM_ART],
+      RETIRED,
     ],
   },
   {
@@ -189,7 +192,7 @@ export const AVATARS: AvatarItem[] = SETS.flatMap((s) => s.list.map((e, n) => ({
 /** sets whose locked figures can be bought now (the database list is supabase/shop.sql) */
 export const SHOP_SETS: string[] = ['mensch'];
 
-export const AVATAR_SETS = SETS.map(({ id, name, short }) => ({ id, name, short, items: AVATARS.filter((a) => a.set === id) }));
+export const AVATAR_SETS = SETS.map(({ id, name, short }) => ({ id, name, short, items: AVATARS.filter((a) => a.set === id && a.name) }));
 
 export const COLOR_PRICE = 50;
 /** the first six are the players' colours in the games; only the first eight are free */

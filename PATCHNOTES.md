@@ -9,8 +9,9 @@
 <p><img src="docs/pages/patch-fresh.svg" width="100%" alt="Frisch serviert"></p>
 
 <details open>
-<summary><b>Dienstag, 22. Dezember</b> · 1 Änderung</summary>
+<summary><b>Dienstag, 22. Dezember</b> · 2 Änderungen</summary>
 
+- 🟢 **Schnappalarm** · Glimm als Profilfigur statt Hai und Dino, und sein Schwanz fährt nicht mehr durch die Münzen <sub>v1.61.63</sub>
 - 🟢 **Schnappalarm** · Glimm, der Hortdrache, sitzt als viertes Tier am Tisch, mit Münzen und Kristallen rundherum <sub>v1.61.62</sub>
 
 </details>
