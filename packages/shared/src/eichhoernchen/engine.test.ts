@@ -83,6 +83,20 @@ describe('turns', () => {
     expect(s.winners).toEqual(['a', 'b']);
   });
 
+  it('ends early once nobody can catch the leader, not before', () => {
+    let s = go(createGame(players, createRng(9)), 'a', { type: 'ready', seq: 0 }, true);
+    // 30 squirrels: with 6 and 17 down the leader could still reach 13 and stays ahead
+    s = { ...s, points: [6, 17], phase: 'moving', current: 0 };
+    s = go(s, 'a', { type: 'done', seq: s.seq, scored: 0 }, true);
+    expect(s.phase).toBe('gameOver');
+    expect(s.winners).toEqual(['a']);
+    // 6 and 12 down, 12 still up: the leader could end on 18, behind the other one, so it goes on
+    let t = go(createGame(players, createRng(9)), 'a', { type: 'ready', seq: 0 }, true);
+    t = { ...t, points: [6, 12], phase: 'moving', current: 0 };
+    t = go(t, 'a', { type: 'done', seq: t.seq, scored: 0 }, true);
+    expect(t.phase).toBe('rolling');
+  });
+
   it('bots roll first, then pull a legal branch', () => {
     let s = go(createGame(players, createRng(9)), 'a', { type: 'ready', seq: 0 }, true);
     const rng = createRng(3);

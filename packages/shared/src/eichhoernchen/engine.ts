@@ -180,8 +180,10 @@ export function applyAction(s: State, playerId: string, a: Action, rng: Rng, asH
     const scored = Number.isInteger(a.scored) ? Math.max(0, Math.min(left, a.scored)) : 0;
     const points = s.points.map((p, i) => (i === s.current ? p + scored : p));
     const events: GameEvent[] = [{ type: 'scored', player: me.id, scored }];
-    if (points.reduce((x, y) => x + y, 0) >= s.total) {
-      const min = Math.min(...points);
+    // over when the tree is empty, or earlier: even with every squirrel still up there the leader stays ahead
+    const still = s.total - points.reduce((x, y) => x + y, 0);
+    const [min = 0, second = Infinity] = [...points].sort((x, y) => x - y);
+    if (still <= 0 || min + still < second) {
       const winners = s.players.filter((_, i) => points[i] === min).map((p) => p.id);
       events.push({ type: 'gameOver', winners });
       return { state: bump({ ...s, points, phase: 'gameOver', winners, color: -1 }), events };
