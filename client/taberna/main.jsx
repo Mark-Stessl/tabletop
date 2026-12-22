@@ -5,53 +5,7 @@ import {Tavern} from '../src/scene/pecunia/Tavern'
 import * as T from 'three'
 import './theme.css'
 
-// role, dish, cost, payment, reputation, hue, emblem
-const guests=[
- ['Gladiator','Brot & Oliven',1,4,2,'#9e3725','helm'],
- ['Senator','Wein & Käse',4,3,5,'#543451','laurel'],
- ['Händlerin','Feigen & Brot',0,4,1,'#156058','jug'],
- ['Musiker','Wein & Feigen',2,3,3,'#275570','lyre'],
- ['Centurio','Oliven & Käse',2,5,2,'#9e3725','helm'],
- ['Kaiserin','Festmahl',7,2,8,'#543451','laurel'],
- ['Winzerin','Käse & Brot',1,3,2,'#156058','jug'],
- ['Dichter','Feigen & Käse',3,2,4,'#275570','lyre']
-]
-const nights=[[0,1,2],[3,5,4],[1,6,7],[5,4,0],[7,5,1]]
-const specials=[
- ['Hausrezept','+2 Ruf für den nächsten Gast.'],
- ['Markttag','+4 Münzen für deine Kasse.'],
- ['Stammrunde','Ein zusätzlicher Service an diesem Abend.'],
- ['Abwerbung','Die stärkste Konkurrenz verliert 2 Ruf.']
-]
-const rivals=['Aurelia','Cassius']
-const initial=()=>({night:0,cash:5,rep:0,bots:[0,0],served:[],moves:2,upgrade:false,recipe:false,hand:[0,1],played:false,log:'Wähle einen Gast, um sein Gericht zu servieren.'})
-function action(g,type,i){
- const s={...g}
- if(type==='serve'&&g.moves>0&&!g.served.includes(i)){
-  const [name,,cost,pay,rep]=guests[nights[g.night][i]]
-  if(cost>g.cash)return g
-  const gain=rep+Number(g.upgrade)+(g.recipe?2:0)
-  s.cash+=pay-cost;s.rep+=gain;s.moves--;s.recipe=false;s.served=[...g.served,i]
-  s.log=name+' bedient. +'+gain+' Ruf und '+pay+' Münzen erhalten.'
- }else if(type==='special'&&!g.played&&g.hand.includes(i)&&(g.moves||i===2)){
-  s.played=true;s.hand=g.hand.filter(k=>k!==i);s.log=specials[i][0]+' gespielt. '+specials[i][1]
-  if(i===0)s.recipe=true
-  if(i===1)s.cash+=4
-  if(i===2)s.moves++
-  if(i===3){let j=g.bots[0]>=g.bots[1]?0:1;s.bots=[...g.bots];s.bots[j]=Math.max(0,s.bots[j]-2)}
- }else if(type==='buy'&&!g.upgrade&&g.cash>=6&&g.moves){
-  s.upgrade=true;s.cash-=6;s.log='Steinofen gebaut. Ab jetzt +1 Ruf pro Gericht.'
- }else if(type==='end'){
-  s.bots=g.bots.map((v,k)=>v+[[7,8,9,10,11],[6,10,8,11,9]][k][g.night])
-  s.night++;s.served=[];s.played=false;s.recipe=false;s.moves=2
-  if(s.night<5){
-   const next=[0,2,3,0,1][s.night]
-   s.hand=[...new Set([next,...g.hand,(next+1)%4])].slice(0,2)
-   s.log='Neue Gäste sind da. Du hast zwei freie Serviceaktionen.'
-  }
- }else return g
- return s
-}
+import {action,initial,guests,cards,tasks,fulfilled,settle,offer,signed} from './game.mjs'
 function Emblem({kind}){
  return <svg viewBox="0 0 100 100" aria-hidden="true" fill="#ffda91" stroke="#ffda91" strokeWidth="2">
  <circle cx="50" cy="50" r="47" fill="none" strokeDasharray="1 4"/>
@@ -64,25 +18,73 @@ function Disc({r,h,y,color,metal=0}){
 function Ball({p,s,col}){
  return <mesh position={p} scale={s} castShadow><sphereGeometry args={[1,18,12]}/><meshStandardMaterial color={col}/></mesh>
 }
+function Ring({r,y,t=.012,color='#f4bf57'}){
+ return <mesh position-y={y} rotation-x={Math.PI/2}><torusGeometry args={[r,t,8,56]}/><meshStandardMaterial color={color} metalness={.3}/></mesh>
+}
+const many=(n,fn)=>Array.from({length:n},(_,i)=>fn(i))
+function Food({name}){
+ if(name==='Wein')return <>
+ <Disc r={.245} h={.055} y={.03} color="#c48633"/><Disc r={.069} h={.28} y={.17} color="#f0b448"/>
+ <Ball p={[0,.42,0]} s={[.32,.24,.32]} col="#b2762a"/>
+ <Disc r={.327} h={.21} y={.53} color="#b77932"/><Disc r={.306} h={.012} y={.638} color="#710b2c"/>
+ <Ring r={.322} y={.644} t={.021}/><Ring r={.319} y={.474}/>
+ <Ball p={[-.11,.646,.14]} s={[.097,.005,.022]} col="#eb9c83"/></>
+ if(name==='Käse')return <group rotation-y={-.5}>
+ {[0,1,2].map(j=><group key={j} position={[.08*j,.023+j*.093,.19-j*.16]} rotation-y={.22*j}>
+ <mesh rotation-x={-Math.PI/2} castShadow><extrudeGeometry args={[new T.Shape([new T.Vector2(-.37,0),new T.Vector2(.29,-.29),new T.Vector2(.29,.29)]),{depth:.09,bevelSize:.014,bevelThickness:.012,bevelSegments:2}]} /><meshStandardMaterial color="#ffdc83"/></mesh>
+ <mesh position={[.29,.045,0]}><boxGeometry args={[.044,.12,.59]}/><meshStandardMaterial color="#d4802d"/></mesh>
+ {[-1,0,1].map(k=><Ball key={k} p={[.13-Math.abs(k)*.06,.104,k*.105]} s={[.036,.005,.028]} col="#d4993e"/>)}</group>)}</group>
+ if(name==='Brot')return <group scale={.94}>
+ <Ball p={[0,.135,0]} s={[.455,.151,.455]} col="#b45116"/>
+ <Ring r={.443} t={.018} y={.142} color="#f0ad56"/>
+ {many(8,j=><group key={j} rotation-y={j*Math.PI/4}>
+ <mesh position={[0,.167,0]} scale={[.449,.214,.449]} castShadow>
+ <sphereGeometry args={[1,10,12,.028,Math.PI/4-.056,0,Math.PI/2]}/>
+ <meshStandardMaterial color={['#da802c','#c7691c','#d57424'][j%3]} side={T.DoubleSide}/></mesh>
+ {many(6,k=><group key={k} rotation-y={.18+.41*((k*7+j)%5)/5}>
+ <Ball p={[-.11-.046*k,.172+.214*Math.sqrt(1-((.11+.046*k)/.45)**2),0]} s={[.022,.008,.01]} col="#ffe3a3"/></group>)}</group>)}
+ </group>
+ if(name==='Oliven')return <>
+ <Disc r={.394} h={.14} y={.08} color="#994021"/><Ring r={.39} y={.15} t={.026} color="#ffe4ab"/>
+ {many(10,j=><group key={j} position={[Math.cos(j*2.4)*Math.sqrt(j)*.097,.199+(j<3?.12:0),Math.sin(j*2.4)*Math.sqrt(j)*.097]} rotation={[.35,j,.5]}>
+ <Ball p={[0,0,0]} s={[.103,.14,.103]} col={['#39303c','#92a136','#626e19'][j%3]}/><Ball p={[0,.132,0]} s={[.038,.014,.038]} col="#491f15"/></group>)}</>
+ if(name==='Feigen')return <>{many(3,j=><group key={j} position={[[.02,.08,.23],[-.18,.09,-.13],[.19,.18,-.087]][j]} rotation={[.27,j*2.1,.12]}>
+ <Ball p={[0,0,0]} s={[.23,.155,.265]} col="#622047"/>
+ <Ball p={[0,.08,0]} s={[.224,.09,.255]} col="#ffe3a2"/>
+ <Ball p={[0,.114,0]} s={[.183,.068,.216]} col="#c03446"/>
+ {many(16,k=><Ball key={k} p={[Math.cos(2.4*k)*.039*Math.sqrt(k),.182-k*.002,Math.sin(2.4*k)*.042*Math.sqrt(k)]} s={[.011,.009,.016]} col="#ffc279"/>)}</group>)}</>
+ return <group rotation-y={-.28}>
+ <Ball p={[0,.255,-.11]} s={[.508,.34,.52]} col="#a3410e"/>
+ {[-1,1].map(d=><group key={d} position={[d*.38,.18,.18]} rotation-y={d*.33}>
+ <Ball p={[0,0,.24]} s={[.065,.066,.24]} col="#ffe0a6"/>
+ <Ball p={[0,0,0]} s={[.203,.19,.334]} col="#ce6117"/>
+ <Ball p={[0,0,.454]} s={[.102,.08,.061]} col="#ffe6bf"/></group>)}
+ {many(5,j=><Ball key={j} p={[0,.584-.018*(j-2)**2,-.33+j*.12]} s={[.134,.013,.018]} col="#652007"/>)}</group>
+}
 function Meal({dish}){
  const ref=useRef(),start=useRef(null)
- useFrame(({clock})=>{start.current??=clock.elapsedTime;const u=Math.min(1,(clock.elapsedTime-start.current)*2.5);ref.current.position.y=.145+(1-u)**3*1.4})
- const has=n=>dish.includes(n)||dish==='Festmahl'
- return <group ref={ref}>
- {has('Brot')&&<group position-x={-.32}><Ball p={[0,.13,0]} s={[.51,.24,.37]} col="#da8330"/>{[-.19,0,.19].map(x=><Ball key={x} p={[x,.336-x*x,0]} s={[.042,.034,.17]} col="#ffcc72"/>)}</group>}
- {has('Käse')&&<mesh position={[.27,.14,.08]} rotation-y={-.4} castShadow><cylinderGeometry args={[.53,.54,.27,3,1,false,.2,1.42]}/><meshStandardMaterial color="#ffda73"/></mesh>}
- {(has('Feigen')||has('Oliven'))&&Array.from({length:8},(_,j)=><Ball key={j} p={[(has('Brot')?.42:-.42)+Math.sin(j*2.4)*.24,.12+(j%3)*.07,Math.cos(j*2.4)*.26]} s={[.126,.15,.13]} col={has('Feigen')?'#773562':'#819237'}/>)}
- {has('Wein')&&<group position={[-.19,0,-.52]}><Disc r={.23} h={.4} y={.2} color="#c28e43"/><Disc r={.192} h={.014} y={.404} color="#721e30"/></group>}
+ useFrame(({clock})=>{start.current??=clock.elapsedTime;const u=Math.min(1,(clock.elapsedTime-start.current)*2.5);ref.current.position.y=.158+(1-u)**3*1.4})
+ const feast=dish==='Festmahl'
+ return <group ref={ref} scale={1.13}>
+ {(feast?['Braten','Feigen','Wein']:dish.split(' & ')).map((name,i)=><group key={name} position={feast?[[-.21,0,.04],[.454,0,.31],[.338,0,-.418]][i]:[[name==='Wein'?-.41:-.382,0,-.121],[.364,0,.121]][i]} scale={feast?.72:.87}><Food name={name}/></group>)}
+ {[-1,1].map(d=><group key={d} position={[.19*d,.045,-.686*d]} rotation-y={d===1?0:3.14}>
+ {many(7,j=><group key={j} rotation-y={j*.73}><Ball p={[0,0,.124]} s={[.068,.033,.165]} col={j%2?'#57841f':'#8fae28'}/></group>)}
+ <Ball p={[0,.06,0]} s={[.084,.08,.084]} col="#98364a"/></group>)}
  </group>
 }
-function Room({g,watch}){
+
+function Room({g,watch,zoom}){
  const fit=useThree(s=>Math.min(1,s.size.width/s.size.height*1.04))
  const look=useMemo(()=>new T.Vector3(),[])
  useFrame(({camera},dt)=>{
-  const t=1-Math.exp(-dt*5)
-  camera.position.y+=((watch?2.45:5.7)-camera.position.y)*t
-  camera.position.z+=((watch?7.4:9.1)-camera.position.z)*t
-  look.y+=((watch?1.25:.2)-look.y)*t
+  const t=1-Math.exp(-dt*7)
+  const close=zoom!==null, x=close?(zoom-1)*3.35*fit:0
+  camera.position.x+=(x-camera.position.x)*t
+  look.x=camera.position.x
+  look.z+=((watch?0:close?-1.47:.8)-look.z)*t
+  camera.position.y+=((watch?2.45:close?2.95:8)-camera.position.y)*t
+  camera.position.z+=((watch?7.4:close?.98:5.2)-camera.position.z)*t
+  look.y+=((watch?1.25:close?.32:.2)-look.y)*t
   camera.lookAt(look)
  })
  return <><Tavern/><ambientLight intensity={.34} color="#ffe7ce"/>
@@ -93,33 +95,48 @@ function Room({g,watch}){
  <Disc r={1.12} h={.04} y={.12} color="#f0d7a1"/>
  <Disc r={.94} h={.01} y={.144} color="#bc854d"/>
  <Disc r={.90} h={.01} y={.153} color="#ffe6aa"/>
- {g.served.includes(i)&&<Meal dish={guests[nights[g.night][i]][1]}/>}
+ <Ring r={1.21} y={.123}/><Ring r={1.27} y={.123} t={.008}/>{g.served.includes(i)&&<Meal dish={guests[g.row[i]][1]}/>}
  </group>)}
  {[-1,1].map(s=><group key={s} position={[s*5.45,0,-1.65]}><Disc r={.41} h={.14} y={.08} color="#b77932"/><Disc r={.12} h={.62} y={.4} color="#d19647"/><Ball p={[0,.91,0]} s={[.48,.46,.48]} col="#ba772e"/><Disc r={.48} h={.2} y={1.01} color="#da9c48"/><Disc r={.419} h={.012} y={1.115} color="#711333"/></group>)}
  </>
 }
 function App(){
- const [g,set]=useState(initial),[watch,W]=useState(false),[rules,R]=useState(false)
+ const [g,set]=useState(initial),[watch,W]=useState(false),[modal,M]=useState(''),[zoom,Z]=useState(null)
  const act=(t,i)=>set(v=>action(v,t,i))
- const end=g.night===5
- const board=[['Du',g.rep],...rivals.map((n,i)=>[n,g.bots[i]])].sort((a,b)=>b[1]-a[1])
- return <><div id="world"><Canvas dpr={[1,1.5]} shadows="percentage" camera={{fov:51,near:.04,far:65,position:[0,5.7,9.1]}}><Room g={g} watch={watch}/></Canvas></div>
- <header><div><small>ROMA　✦　V ABENDE</small><h1>TABERNA</h1></div>
- {!watch&&<div className="scores">{[['Du',g.rep],...rivals.map((n,i)=>[n,g.bots[i]])].map(([n,v])=><span key={n}>{n} <b>{v}</b></span>)}<small>RUF</small></div>}
- <div><button onClick={()=>W(!watch)}>{watch?'Zum Spiel':'Raum'}</button> {!watch&&<button onClick={()=>R(true)}>Regeln</button>}</div></header>
- {!watch&&!end&&<main>
- <div className="status"><span>Abend <b>{g.night+1} / 5</b></span><span>Service <b>{g.moves}</b></span><span className="cash">◉ {g.cash} Münzen</span></div>
- <div className="cards">{nights[g.night].map((id,i)=>{
- const [name,dish,cost,pay,rep,hue,kind]=guests[id],done=g.served.includes(i)
- return <button className={'card '+(done?'done':'')} key={g.night+'-'+i} style={{'--h':hue}} disabled={done||g.moves===0||g.cash<cost} onClick={()=>act('serve',i)}>
- <div className="face"><Emblem kind={kind}/><div><small>TISCH　{['I','II','III'][i]}</small><h2>{name}</h2><div>{dish}</div></div></div>
- <div className="fee"><span>+{pay} Münzen</span><strong>+{rep+Number(g.upgrade)+(g.recipe?2:0)} Ruf</strong></div>
- <div className="serve">{done?'✓ Serviert':!g.moves?'Küche geschlossen':cost>g.cash?'Es fehlen '+(cost-g.cash)+' ◉':'Servieren · '+(cost?cost+' ◉':'gratis')}</div></button>})}</div>
+ const end=g.night===7, preview=!end&&settle(g)
+ const scores=[['Du',g.rep],['Aurelia',g.bots[0]],['Cassius',g.bots[1]]]
+ const board=[...scores].sort((a,b)=>b[1]-a[1])
+ const finish=()=>{M('');act('end')}
+ return <><div id="world"><Canvas dpr={[1,1.5]} shadows="percentage" camera={{fov:51,near:.04,far:65,position:[0,8,5.2]}}><Room g={g} watch={watch} zoom={zoom}/></Canvas></div>
+ <header><div><small>ROMA  ✦  VII ABENDE</small><h1>TABERNA</h1></div>
+ {!watch&&!end&&zoom===null&&<div className="scores">{scores.map(([n,v],i)=><span key={n}>{n} <b>{v}</b> <em>{signed(i?preview.bots[i-1]:preview.score)}</em></span>)}<small>RUF</small></div>}
+ <div>{zoom!==null?<button className="gold" onClick={()=>Z(null)}>Zurück zum Tisch</button>:<><button onClick={()=>W(!watch)}>{watch?'Zum Spiel':'Raum'}</button> {!watch&&!end&&<button onClick={()=>M('rules')}>Regeln</button>}</>}</div></header>
+ {zoom!==null&&<div className="caption">{guests[g.row[zoom]][1]}</div>}
+ {!watch&&!end&&zoom===null&&<main>
+ <div className="status"><span>Abend <b>{g.night+1} / 7</b></span><span>Noch <b>{g.moves}×</b> servieren</span><span className="cash">◉ {g.cash} Münzen</span></div>
+ <div className={'task '+(fulfilled(g)?'ok':'')}>{fulfilled(g)?'✓ Erfüllt':'Auftrag'} · +4 Ruf　{tasks[g.night][0]}</div>
+ <div className="cards">{g.row.map((id,i)=>{
+ const [name,dish,,,base,hue,kind]=guests[id],done=g.served.includes(i)
+ const {cost,pay,gain}=offer(g,i)
+ return <button className={'card '+(done?'done':'')} key={g.night+'-'+i} style={{'--h':hue}} disabled={!done&&(!g.moves||g.cash<cost)} onClick={()=>done?Z(i):act('serve',i)}>
+ <div className="face"><Emblem kind={kind}/><div><small>TISCH {['I','II','III'][i]}</small><h2>{name}</h2><div>{dish}</div></div></div>
+ <div className="fee">{done?<strong>✓ Serviert</strong>:<><span>{cost} zahlen → {pay} zurück</span><strong>{signed(gain)} Ruf</strong></>}</div>
+ <div className="serve">{done?'Gericht ansehen':!g.moves?'Kein Service':cost>g.cash?'Es fehlen '+(cost-g.cash)+' ◉':'Servieren · '+signed(pay-cost)+' ◉'}</div></button>})}</div>
  <div className="log" aria-live="polite">{g.log}</div>
- <div className="tools">{g.hand.map(j=><button key={j} disabled={g.played||(!g.moves&&j!==2)} onClick={()=>act('special',j)}><b>✦ {specials[j][0]}</b><span>{specials[j][1]}</span></button>)}
- <button disabled={g.upgrade||g.cash<6||!g.moves} onClick={()=>act('buy')}><b>{g.upgrade?'✓ Steinofen':'Steinofen · 6 ◉'}</b><span>Dauerhaft +1 Ruf pro Gericht</span></button>
- <button className="gold" onClick={()=>act('end')}>{g.night===4?'Abrechnung':'Abend beenden'} →</button></div></main>}
- {(rules||end&&!watch)&&<div className="veil"><section><small>TABERNA　 /　 SPIELPROBE</small>{rules?<><h2>Fünf Abende in Rom</h2><p>Hol dir den besten Ruf im Viertel. Aurelia und Cassius sind simulierte Rivalen. Sie erhalten am Abendende vorgegebene Rufpunkte.</p><p><b>Servieren.</b> Wähle pro Abend zwei der drei Gäste. Der Knopf zeigt die Kosten. Münzen und Ruf vom Gast bekommst du sofort. Jeder Gast bestellt einmal.</p><p><b>Planen.</b> Spiele höchstens eine Aktionskarte pro Abend. Der Steinofen kostet einmalig sechs Münzen und verbessert alle folgenden Gerichte. Beides kostet keinen Service.</p><p><b>Abschluss.</b> Ungenutzter Service verfällt. Nach fünf Abenden gewinnt der höchste Ruf. Bei Gleichstand wird der Sieg geteilt.</p><button className="gold" onClick={()=>R(false)}>Zurück</button></>:<><h2>{board.filter(x=>x[1]===board[0][1]).length>1?'Geteilter Sieg':board[0][0]==='Du'?'Deine Taverne gewinnt!':board[0][0]+' gewinnt!'}</h2>{board.map(([n,v])=><p key={n}>{n} · <b>{v} Ruf</b></p>)}<button className="gold" onClick={()=>set(initial())}>Neue Partie</button></>}</section></div>}
+ <div className="tools">{g.hands[g.night].map(j=><button key={j} className={g.played===j?'chosen':''} disabled={action(g,'special',j)===g} onClick={()=>act('special',j)}><b>{g.played===j?'✓ ':'✦ '}{cards[j][0]}　{cards[j][2]||'0'} ◉</b><span>{cards[j][1]}</span></button>)}
+ <button className="gold" onClick={()=>M('end')}>{g.night===6?'Finale':'Abend beenden'} →<span>{g.played==null?'Max. 1 Karte':'Karte genutzt'}{g.bonus?' · Gilde +'+g.bonus:''}</span></button></div></main>}
+ {(modal||end&&!watch)&&<div className="veil"><section><small>TABERNA　 /　 {end?'FINALE':'ABEND '+(g.night+1)}</small>
+ {modal==='rules'?<><h2>So gewinnst du</h2>
+ <p>Nach sieben Abenden zählt der höchste Ruf. Bei Gleichstand teilt ihr euch den Sieg. Die kleinen Zahlen oben zeigen, was bei sofortigem Abschluss dazukommt.</p>
+ <p><b>1. Zwei Gäste bedienen.</b> Klicke nacheinander auf zwei verschiedene Gastkarten. Du zahlst die Zutaten vorab und bekommst sofort die Zahlung und den Ruf. Beim Gladiator zahlst du z. B. 1 und erhältst 4. Das sind 3 Münzen Gewinn.</p>
+ <p><b>2. Eine Aktion, jederzeit.</b> Wähle höchstens eine der drei Karten pro Abend. Ihr Preis steht neben dem Namen. Sie kostet keinen Service. Ungenutzte Karten verfallen. Der Auftrag zählt beim Abschluss.</p>
+ <p><b>3. Konkurrenz prüfen.</b> Aurelia bekommt 11 oder 12 Ruf plus den Grundruf aller übrigen Gäste. Cassius bekommt 13 bis 15 Ruf plus 1 je übrigem Gast. Beide sind simuliert. Die Spione streichen beide Gästeboni.</p>
+ <button className="gold" onClick={()=>M('')}>Zurück</button></>:modal==='end'?<><h2>Abend abschließen?</h2>
+ <p>{g.moves?'Noch '+g.moves+' Service verfügbar. Ungenutzter Service verfällt.':'Alle verfügbaren Serviceaktionen verbraucht.'}</p>
+ <p>{fulfilled(g)?'✓ Auftrag erfüllt':'Auftrag verfehlt'} · {g.card===10?'Spione halten Gäste fern':g.row.filter((_,i)=>!g.served.includes(i)).map(id=>guests[id][0]).join(', ')||'Alle bedient'}</p>
+ <p>Deine Abrechnung <b>{signed(preview.score)} Ruf</b>{g.card===2?' · Rückzahlung '+Math.min(g.cash,5)+' ◉':''}</p>
+ <p>Aurelia +{preview.bots[0]}　 Cassius +{preview.bots[1]}</p>
+ <button onClick={()=>M('')}>Zurück</button> <button className="gold" onClick={finish}>{g.night===6?'Ergebnis':'Nächster Abend'}</button></>:<><h2>{board.filter(x=>x[1]===board[0][1]).length>1?'Geteilter Sieg':board[0][0]==='Du'?'Deine Taverne gewinnt!':board[0][0]+' gewinnt!'}</h2>{board.map(([n,v])=><p key={n}>{n} · <b>{v} Ruf</b></p>)}<button className="gold" onClick={()=>set(initial())}>Neue Partie</button></>}</section></div>}
  </>
 }
 createRoot(document.getElementById('root')).render(<App/>)
