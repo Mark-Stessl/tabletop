@@ -2761,16 +2761,16 @@
     0 5px 0 color-mix(in srgb, var(--pc) 45%, #5e3b1e),
     0 18px 36px -12px color-mix(in oklab, var(--pc) 85%, transparent);
 }
-/* top corner: cream board pills in a wooden rim */
+/* top corner: navy pills in a wooden rim */
 .game .hud__corner :is(.sound-btn, .leave-btn) {
-  border: 3px solid #8a5a32;
-  background: #fffaf0;
-  color: #3a2614;
-  box-shadow: 0 3px 0 #5e3b1e, 0 12px 22px -12px rgba(0, 0, 0, 0.7);
+  border: 3px solid #a9693a;
+  background: #0e3547;
+  color: #f4ead0;
+  box-shadow: 0 3px 0 #4a2711, 0 12px 22px -12px rgba(0, 0, 0, 0.7);
 }
 .game .hud__corner :is(.sound-btn, .leave-btn):hover {
-  background: #fff;
-  border-color: #a06c3e;
+  background: #15445a;
+  border-color: #c98d55;
 }
 .game .hud__corner .leave-btn:not(.td-btn):hover,
 .game .hud__corner .leave-btn[data-armed] {
@@ -2849,6 +2849,18 @@
   color: rgba(244, 234, 208, 0.7) !important;
   background: rgba(244, 234, 208, 0.12) !important;
   box-shadow: inset 0 0 0 1px rgba(244, 234, 208, 0.25) !important;
+}
+
+/* "Du bist dran!", the result and "Warten auf …" wear the same sea and wood */
+.game .mb__plaque,
+.game .gameover,
+.app[data-screen='game'] .waiting-card {
+  border: 7px solid transparent;
+  background:
+    linear-gradient(#0e3547, #0e3547) padding-box,
+    repeating-linear-gradient(94deg, #a9693a 0 14px, #9a5c30 14px 19px, #b0713f 19px 37px, #955829 37px 40px) border-box;
+  color: #f4ead0;
+  box-shadow: 0 6px 0 #4a2711, 0 26px 50px -18px rgba(0, 0, 0, 0.8);
 }
 
 /* ---------- Mensch: start roll-off and "your turn" indicators ---------- */
@@ -3482,19 +3494,21 @@ html:has(.sgl) {
 
 /* toasts in each game's own look: Mensch a cream board in a wooden rim, Farbblitz felt in a wooden rim (Gnadenlos: dark red in warning tape) */
 .app:is([data-screen='lobby'], [data-screen='game']) [data-sonner-toaster] [data-sonner-toast].toast {
-  border: 3px solid #8a5a32;
-  background: #fffaf0;
-  color: #3a2614;
-  box-shadow: 0 4px 0 #5e3b1e, 0 18px 36px -16px rgba(0, 0, 0, 0.7);
+  border: 4px solid transparent;
+  background:
+    linear-gradient(#0e3547, #0e3547) padding-box,
+    repeating-linear-gradient(94deg, #a9693a 0 14px, #9a5c30 14px 19px, #b0713f 19px 37px, #955829 37px 40px) border-box;
+  color: #f4ead0;
+  box-shadow: 0 4px 0 #4a2711, 0 18px 36px -16px rgba(0, 0, 0, 0.7);
   -webkit-backdrop-filter: none;
   backdrop-filter: none;
 }
 .app:is([data-screen='lobby'], [data-screen='game']) [data-sonner-toaster] [data-sonner-toast].toast [data-description] {
-  color: #7a5a3a;
+  color: #b9d3d8;
   font-weight: 600;
 }
 .app:is([data-screen='lobby'], [data-screen='game']) [data-sonner-toaster] [data-sonner-toast].toast [data-icon] {
-  color: #2f9a5a;
+  color: #62d0c0;
 }
 .app:is([data-screen='fbLobby'], [data-screen='fbGame']) [data-sonner-toaster] [data-sonner-toast].toast {
   border: 3px solid #5a3a22;
@@ -6455,14 +6469,14 @@ html:has(.sgl) {
 @keyframes ec-die-pulse { 0%, 100% { opacity: 0.15; } 50% { opacity: 0.75; } }
 @media (prefers-reduced-motion: reduce) { .ec-die { transition-duration: 0s !important; } .ec-die-scene[data-can] .ec-die-glow { animation: none; opacity: 0.5; } }
 
-/* Eichhörnchenalarm: it is my turn — a gold rim around the screen, an arrow and a ring on the die */
-.ec-my-edge { position: absolute; inset: 0; z-index: 35; pointer-events: none; box-shadow: inset 0 0 0 3px #ffc94d, inset 0 0 18px 1px rgba(255, 201, 77, 0.45); animation: ec-my-edge 1.6s ease-in-out infinite; }
-.ec-my-tip { position: relative; align-self: flex-start; margin-left: 8px; margin-bottom: 2px; padding: 8px 14px; border-radius: 14px; background: #ffd66b; color: #3a2210; font: 900 15px/1.2 Georgia, serif; white-space: nowrap; box-shadow: 0 4px 0 #7d4a22; animation: ec-my-tip 0.9s ease-in-out infinite; }
-.ec-my-tip::after { content: ''; position: absolute; left: 33px; top: 100%; margin-top: 4px; border: 9px solid transparent; border-top-color: #ffd66b; }
-.ec-die-scene[data-can]::before { content: ''; position: absolute; inset: 6px; border-radius: 20px; border: 3px solid #ffc94d; }
-@keyframes ec-my-edge { 0%, 100% { opacity: 0.5; } 50% { opacity: 0.9; } }
-@keyframes ec-my-tip { 50% { transform: translateY(6px); } }
-@media (prefers-reduced-motion: reduce) { .ec-my-edge, .ec-my-tip { animation: none; } }
+/* Eichhörnchenalarm: it is my turn — the bar turns gold and the die hops */
+.ec-my-bar { background: linear-gradient(#ffd66b, #f0a63c) !important; border-color: #fff4da !important; color: #3a2210 !important; animation: ec-my-bar 1.4s ease-in-out infinite; }
+.ec-my-bar .ec-my-title { font-size: 23px; text-transform: uppercase; }
+.ec-my-bar .ec-my-hint { color: #5a3812; }
+.ec-my-bar .ec-die-scene[data-can] { animation: ec-my-hop 1s ease-in-out infinite; }
+@keyframes ec-my-bar { 0%, 100% { box-shadow: 0 0 0 2px #3a2210, 0 0 8px 0 rgba(255, 201, 77, 0.5); } 50% { box-shadow: 0 0 0 2px #3a2210, 0 0 24px 5px rgba(255, 201, 77, 0.75); } }
+@keyframes ec-my-hop { 30% { transform: translateY(-11px) rotate(-10deg); } 55% { transform: translateY(0) rotate(5deg); } 70%, 100% { transform: none; } }
+@media (prefers-reduced-motion: reduce) { .ec-my-bar, .ec-my-bar .ec-die-scene[data-can] { animation: none; } }
 
 /* Eichhörnchenalarm: the end screen (EcWin.tsx) */
 .ec-rays { background: repeating-conic-gradient(rgba(255, 233, 168, 0.18) 0 7deg, transparent 7deg 20deg); -webkit-mask: radial-gradient(circle, #000 5%, transparent 60%); mask: radial-gradient(circle, #000 5%, transparent 60%); animation: ec-spin 60s linear infinite; }

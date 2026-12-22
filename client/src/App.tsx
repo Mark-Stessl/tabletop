@@ -50,7 +50,7 @@ const JOIN_ERRORS = new Set(['ROOM_NOT_FOUND', 'ROOM_FULL', 'ALREADY_STARTED', '
  */
 const ACCENT: Record<string, string> = {
   // cream buttons in a wooden rim, the board's red
-  me: '[--tip-bg:radial-gradient(circle,_rgba(120,80,40,0.12)_1.4px,_transparent_1.8px)_0_0/20px_20px,_linear-gradient(160deg,_#f8ecd0,_#ecd9b2)] [--tip-ink:#3a2614] [--tip-line:#8a5a32] [--host-bw:3px] [--lip:0_3px_0_#5e3b1e] [--glow:217_71_59] [--coin:#d9473b] [--coin-ink:#fff8ec] [--tip-head:#b8362c]',
+  me: '[--tip-bg:#0e3547] [--tip-ink:#f4ead0] [--tip-line:#a9693a] [--host-bw:3px] [--lip:0_3px_0_#4a2711] [--glow:240_166_60] [--coin:#f0a63c] [--coin-ink:#2b1a05] [--tip-head:#ffc86b]',
   // the navy and gold of the town's buttons
   sg: '[--tip-bg:linear-gradient(180deg,_#1d2c4d,_#131d36)] [--tip-ink:#fff8ec] [--tip-line:#e0ae3a] [--lip:0_8px_18px_-10px_#000] [--glow:247_217_138] [--coin:#e0ae3a] [--coin-ink:#2a1c00] [--tip-head:#f7d98a]',
   // the felt buttons of the table (Gnadenlos: fbLook.ts)

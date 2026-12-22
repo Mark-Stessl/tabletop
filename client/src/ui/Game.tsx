@@ -379,7 +379,7 @@ export function Game({ room, state, events, eventsVersion, myColor, playerId, ho
           <div className="hud__room p-[0_8px_8px] text-[12px] max-[640px]:hidden">
             <span className="group relative inline-block cursor-help">
               <span className="eyebrow">Raum</span> <span className="mono-code">{room.code}</span>
-              <CodeTip playing className="[--code-bg:linear-gradient(180deg,_#fffaf0,_#f3e4c6)] [--code-ink:#3a2614] [--code-line:#8a5a32] [--code-head:#3a2614]" />
+              <CodeTip playing className="[--code-bg:#0e3547] [--code-ink:#f4ead0] [--code-line:#a9693a] [--code-head:#ffc86b]" />
             </span>
           </div>
           <ul>
@@ -508,7 +508,7 @@ export function Game({ room, state, events, eventsVersion, myColor, playerId, ho
                 <i key={c} style={{ background: COLOR_HEX[c], ['--a' as string]: `${(i * 360) / all.length + 45}deg` }} />
               ))}
             </div>
-            <div className="relative flex flex-col items-center gap-[10px] p-[44px_34px_18px] [border:6px_solid_#8a5a32] rounded-[26px] [background:radial-gradient(circle,_rgba(120,_80,_40,_0.13)_1.4px,_transparent_1.8px)_0_0_/_20px_20px,_linear-gradient(160deg,_#f8ecd0,_#ecd9b2)] [box-shadow:inset_0_0_0_2px_rgba(255,_235,_200,_0.6),_0_6px_0_#5e3b1e,_0_26px_50px_-18px_rgba(0,_0,_0,_0.8),_0_0_60px_-10px_color-mix(in_srgb,_var(--bc)_60%,_transparent)]">
+            <div className="mb__plaque relative flex flex-col items-center gap-[10px] p-[44px_34px_18px] rounded-[26px]">
               <span className="mb__piece absolute top-[-34px] left-[50%] w-[62px] h-[70px] ml-[-31px] grid [place-items:center] [animation:mb-hop_0.75s_cubic-bezier(0.3,_0,_0.3,_1)_0.05s_both]" aria-hidden>
                 {badge.icon === 'die' ? (
                   <svg viewBox="0 0 40 40">
@@ -518,15 +518,15 @@ export function Game({ room, state, events, eventsVersion, myColor, playerId, ho
                     <circle cx="27" cy="27" r="3.3" />
                   </svg>
                 ) : (
-                  <svg viewBox="0 0 32 40">
-                    <ellipse cx="16" cy="37" rx="11" ry="3" className="[fill:rgba(58,_38,_20,_0.25)]" />
-                    <path d="M16 3a6.5 6.5 0 0 0-3.6 11.9C9.6 17 8 20.6 7 26c-.6 3 0 5 1.6 6.2C10.5 33.6 13 34 16 34s5.5-.4 7.4-1.8C25 31 25.6 29 25 26c-1-5.4-2.6-9-5.4-11.1A6.5 6.5 0 0 0 16 3Z" className="[fill:var(--bc)] [stroke:color-mix(in_srgb,_var(--bc)_55%,_#3a2614)] [stroke-width:1.5]" />
-                    <ellipse cx="13.5" cy="8" rx="2" ry="1.4" className="[fill:rgba(255,_255,_255,_0.55)]" />
+                  <svg viewBox="0 0 24 24">
+                    <path d="M11.5 2v12H4z" className="[fill:#fff8ec]" />
+                    <path d="M13 5.5l7 8.5h-7z" className="[fill:#fff8ec]" />
+                    <path d="M2 16h20l-3.5 6h-13z" className="[fill:var(--bc)] [stroke:#fff8ec] [stroke-width:1]" />
                   </svg>
                 )}
               </span>
               <span className="p-[6px_22px_9px] rounded-[14px] [background:var(--bc)] [color:#fff8ec] [font-family:var(--font-display)] [font-size:clamp(34px,_6vw,_60px)] font-[700] [line-height:1.05] whitespace-nowrap [transform:rotate(-2deg)] [text-shadow:0_2px_0_color-mix(in_srgb,_var(--bc)_55%,_#000)] [box-shadow:0_5px_0_color-mix(in_srgb,_var(--bc)_55%,_#3a2614),_0_14px_26px_-12px_color-mix(in_srgb,_var(--bc)_70%,_transparent)] [animation:mb-plate_0.5s_cubic-bezier(0.34,_1.6,_0.64,_1)_0.12s_both]">{badge.text}</span>
-              {badge.sub && <span className="[color:#3a2614] text-[16px] font-[800] whitespace-nowrap [animation:mb-sub_0.4s_var(--ease-out)_0.25s_both]">{badge.sub}</span>}
+              {badge.sub && <span className="[color:#f4ead0] text-[16px] font-[800] whitespace-nowrap [animation:mb-sub_0.4s_var(--ease-out)_0.25s_both]">{badge.sub}</span>}
             </div>
           </div>
         </div>
