@@ -1,4 +1,4 @@
-// The end of a Crocodoc round: the winner sits in the open mouth of the table's animal (Lumo, the bear or Kora),
+// The end of a Crocodoc round: the winner sits in the open mouth of the table's animal (Lumo, the bear, Kora or Glimm),
 // a crown over their head; everyone else is a small tag in their colour. Looks the same for 2 to 6 players.
 
 import { useState } from 'react';
@@ -93,6 +93,40 @@ function Head({ animal }: { animal: CrAnimal }) {
         <circle cx="130" cy="38" r="3" />
       </g>
         <Mouth jaw="#ff816f" rim="#a02044" />
+      </>
+    );
+  if (animal === 'dragon')
+    return (
+      <>
+        <g fill="#ff7a2f" stroke="#c2451c" strokeWidth="2" strokeLinejoin="round">
+          <path d="M16 36L-2 18L4 40L-4 54L14 58L8 70L20 68Z" />
+          <path d="M174 36L192 18L186 40L194 54L176 58L182 70L170 68Z" />
+        </g>
+        <g fill="#f7b733" stroke="#a8740f" strokeWidth="2" strokeLinejoin="round">
+          <path d="M40 24Q16 18 20 -4Q42 2 56 17Z" />
+          <path d="M150 24Q174 18 170 -4Q148 2 134 17Z" />
+        </g>
+        <path d="M12 62Q12 14 95 12Q178 14 178 62V70H12Z" fill="#6b34b8" stroke="#3d1c72" strokeWidth="3" />
+        <path d="M95 8L107 24L95 40L83 24Z" fill="#3ee0a0" stroke="#f7b733" strokeWidth="3" strokeLinejoin="round" />
+        <g fill="#fff">
+          <circle cx="56" cy="40" r="14" />
+          <circle cx="134" cy="40" r="14" />
+        </g>
+        <g fill="#ffc02e">
+          <circle cx="57" cy="41" r="10" />
+          <circle cx="133" cy="41" r="10" />
+        </g>
+        <g fill="#150a24">
+          <ellipse cx="57" cy="41" rx="3.6" ry="9" />
+          <ellipse cx="133" cy="41" rx="3.6" ry="9" />
+          <circle cx="85" cy="58" r="3.4" />
+          <circle cx="105" cy="58" r="3.4" />
+        </g>
+        <g fill="#fff">
+          <circle cx="53" cy="37" r="3" />
+          <circle cx="129" cy="37" r="3" />
+        </g>
+        <Mouth jaw="#6b34b8" rim="#3d1c72" />
       </>
     );
   return (

@@ -9,93 +9,108 @@
 <p><img src="docs/pages/patch-fresh.svg" width="100%" alt="Frisch serviert"></p>
 
 <details open>
-<summary><b>Montag, 21. Dezember</b> · 17 Änderungen</summary>
+<summary><b>Dienstag, 22. Dezember</b> · 1 Änderung</summary>
 
-- 🟡 **Hoppelstumpf** · Siegerkarte mit Zielband, großer Siegerreihe und Hasen, die überlebt haben <sub>v1.61.60</sub>
-- 🟢 **Farbblitz** · Siegermusik Dreifachblitz auf dem Podium, passend zu den Platzkarten <sub>v1.61.59</sub>
-- 🟡 **Mensch ärgere dich nicht** · Siegerkarte mit flachen Pöppeln, Namen gut lesbar, bis zu 6 Spieler <sub>v1.61.58</sub>
-- 🟢 **Zinnenwacht** · 8 Profil-Avatare (Ritter gratis, Zauberer, König, Burgfrau, Drache, Burg, Schild, Bogenschütze) <sub>v1.61.57</sub>
-- 🟢 **Alle** · Siegermusik bei Pecunia (Triumphus) und Crocodoc (Snap Parade) auf der Siegerkarte <sub>v1.61.56</sub>
-- 🟡 **Orakel** · Siegerkarte mit Sternbild-Kreis für die ersten drei Plätze <sub>v1.61.55</sub>
-- 🔴 **Crocodoc** · Kartenwechsel mit Blendenübergang, der Bildschirm schließt sich zu einem Punkt und öffnet sich wieder <sub>v1.61.54</sub>
-- 🟡 **Farbblitz** · Siegerkarte mit Kartenfächer für die ersten drei Plätze <sub>v1.61.53</sub>
-- 🔴 **Crocodoc** · beim Kartenwechsel blendet das Bild kurz ab und auf, kein Ladebildschirm mehr <sub>v1.61.52</sub>
-- 🔴 **Zinnenwacht** · Kamera bleibt im Raum (keine Rückseite, nicht mehr in die Decke), lautere Raumgeräusche mit Feuer und Wind <sub>v1.61.51</sub>
-- 🟡 **Zinnenwacht** · Regelbuch mit kleinen Bildern zu jedem Schritt <sub>v1.61.50</sub>
-- 🔴 **Zinnenwacht** · Startseite in Grau, wählbare Ritter sind leicht angehoben und der Hinweis sagt, was zu tippen ist <sub>v1.61.49</sub>
-- 🟡 **Zinnenwacht** · graue Steinfarben statt Orange, Regelbuch als Steinwand mit Zinnen, eine Kamera-Taste in der Leiste statt fünf Knöpfen <sub>v1.61.48</sub>
-- 🔴 **Zinnenwacht** · Brettansicht zeigt den Raum, Würfelgeräusch, grüner Punkt in der Ecke, Würfel ohne Punkte, Hinweistexte brechen nicht mitten im Wort <sub>v1.61.47</sub>
-- 🟢 **Zinnenwacht** · das Rennen zur Feste online für 2 bis 4 Häuser, mit Bots, Münzen und Stein-und-Eisen-Look <sub>v1.61.46</sub>
-- 🔴 **Pecunia** · die geöffnete Kartenansicht bleibt offen, wenn das Spiel weiterläuft <sub>v1.61.45</sub>
-- 🟡 **Eichhörnchenalarm** · Siegerkarte ohne Lichtstrahlen, dichter Eichenwald im Hintergrund, Schrift besser lesbar <sub>v1.61.44</sub>
+- 🟢 **Schnappalarm** · Glimm, der Hortdrache, sitzt als viertes Tier am Tisch, mit Münzen und Kristallen rundherum <sub>v1.61.62</sub>
 
 </details>
 
-<details>
-<summary><b>Sonntag, 20. Dezember</b> · 18 Änderungen</summary>
-
-- 🔴 **Crocodoc** · grüner Punkt im Lobby-Platz wieder in der Ecke, Ladebildschirm erscheint wieder beim Wechsel des Tiers nach einer Runde <sub>v1.61.43</sub>
-- 🔴 **Crocodoc** · Siegerkarte etwas größer, Tiernamen passen in die Auswahl, das nächste Tier wird erst beim Start geladen, Avatar mittig im Maul <sub>v1.61.42</sub>
-- 🟡 **Crocodoc** · neue Siegerkarte: der Sieger sitzt im offenen Maul von Krokodil, Bär oder Löwe mit Krone, die anderen als farbige Marken (2 bis 6 Spieler), ohne die grünen Ringe <sub>v1.61.41</sub>
-- 🟢 **Seeschlacht** · in allen Kameraansichten rein- und rauszoomen (Mausrad oder zwei Finger) <sub>v1.61.40</sub>
-- 🔴 **Eichhörnchenalarm** · ein gelandetes Eichhörnchen fliegt sofort zu seinem Besitzer statt erst am Ende des Zugs; größeres Fragezeichen und größere Buchstaben im Raumcode <sub>v1.61.39</sub>
-- 🟢 **Eichhörnchenalarm** · dritte Kameraansicht fährt weich hinter deinen Platz zu deinen Eichhörnchen; größere Zähler-Karte mit neuer Schrift, größeres Fragezeichen und größerer Raumcode <sub>v1.61.38</sub>
-- 🟡 **Eichhörnchenalarm** · Platzierungszahl auf den Podium-Stümpfen ist in die Rinde graviert <sub>v1.61.37</sub>
-- 🟢 **Alle** · Musik und Effekte werden für jedes Spiel einzeln gespeichert <sub>v1.61.36</sub>
-- 🟢 **Eichhörnchenalarm** · Münzen für Eichhörnchenalarm, besser lesbare Buchstaben im Raumcode und auf dem Würfel-Schild, Eichhörnchen statt Eicheln beim Siegerpodium, neue Anzeige für die Eichhörnchen im Baum <sub>v1.61.35</sub>
-- 🔴 **Eichhörnchenalarm** · gesperrte Eichhörnchen-Figur im Profil mittig, Entfernen-Knopf im Raum mittig <sub>v1.61.34</sub>
-- 🟡 **Eichhörnchenalarm** · Siegerbildschirm als kleine Karte (passt für 2 bis 6 Spieler), die Astwahl lässt den Ast leuchten statt einer Zahl <sub>v1.61.33</sub>
-- 🟢 **Seeschlacht** · Treffer auf deine Flotte hinterlassen Brandspuren, Rauch und Feuer, Explosionen beim Treffer, und ein versenktes Schiff bricht in zwei Teile <sub>v1.61.32</sub>
-- 🟡 **Eichhörnchenalarm** · Siegerpodium mit Baumstümpfen vor einem Eichenwald, Raumcode und Entfernen-Knopf im Holz-Look wie der Start-Knopf, Farbschild größer und mittig, Ast 1 und 2 stehen als Zahl am Ast im Baum, Geräusche und Musik lauter <sub>v1.61.31</sub>
-- 🔴 **Eichhörnchenalarm** · Absturz im Profil durch die neuen Eichhörnchen-Figuren behoben <sub>v1.61.30</sub>
-- 🟡 **Eichhörnchenalarm** · Astwahl als Ast-Knöpfe in einer zweiten Zeile der Würfelleiste; Klick-Geräusche für Regeln, Kamera und Äste <sub>v1.61.29</sub>
-- 🟢 **Eichhörnchenalarm** · Siegerbildschirm mit Eiche: Sieger auf dem obersten Ast, die anderen darunter, Eicheln als Punkte, Strahlen und fallendes Laub; Siegerlied <sub>v1.61.28</sub>
-- 🔴 **Eichhörnchenalarm** · Rolle-Anzeige als ein Holzschild mit dem Farbwort, Schilder weiter außen mit sichtbarem Glühen, 'Eichhörnchen im Baum' klarer, Text am Spielende entfernt <sub>v1.61.27</sub>
-- 🟢 **Eichhörnchenalarm** · Musik (Eichelwalzer) und Geräusche für Ast ziehen, Aufprall und Landen, Würfel-Klang bleibt <sub>v1.61.26</sub>
-
-</details>
-
-<details>
-<summary><b>Samstag, 19. Dezember</b> · 16 Änderungen</summary>
-
-- 🟡 **Eichhörnchenalarm** · Namensschilder stehen als Holz-Aufsteller am Tischrand statt flach auf dem Tisch <sub>v1.61.25</sub>
-- 🔴 **Eichhörnchenalarm** · Kamerawechsel zurück zur Spielansicht ohne Sprung durch die Decke, Punkte laufen nicht mehr über das Einladen-Fenster <sub>v1.61.24</sub>
-- 🔴 **Eichhörnchenalarm** · Würfel mit eckigen Seiten, Musik-Fenster im Holz-Look, Online-Punkt in der Lobby innen, Kamerawechsel fährt weich, Regelbuch wieder als Fenster <sub>v1.61.23</sub>
-- 🟢 **Eichhörnchenalarm** · Tisch-Schilder aus Holz mit Eichhörnchenkopf, Name und Punkten, der Spieler am Zug leuchtet <sub>v1.61.22</sub>
-- 🟢 **Alle** · Eichhörnchenalarm trägt das Neu-Schild auf der Startseite <sub>v1.61.21</sub>
-- 🟢 **Eichhörnchenalarm** · 3D-Farbwürfel zum Selberwürfeln, das Ergebnis steht auf Holzbuchstaben; Regelbuch als aufgeschlagenes Buch; Kamera nur noch ein Knopf; Äste Rot, Blau und Orange; sechs gesperrte Eichhörnchen-Figuren im Profil <sub>v1.61.20</sub>
-- 🟡 **Eichhörnchenalarm** · Holz-Look: gemalter Eichen-Hintergrund in der Lobby, hölzerner Los-geht's-Knopf, Raumcode auf Holzbuchstaben, eine gemeinsame Spielertafel <sub>v1.61.19</sub>
-- 🟢 **Eichhörnchenalarm** · Neues Spiel Eichhörnchenalarm: Äste aus der Eiche ziehen, 2–6 Spieler online mit Bots, die Physik läuft bei allen am Tisch gleich <sub>v1.61.18</sub>
-- 🟢 **Alle** · Kaufen-Knopf mit dicker Fredoka-Schrift und Münz-Effekt (Münze dreht sich, Münzen und Funken spritzen, Preis steigt auf) <sub>v1.61.17</sub>
-- 🔴 **Alle** · Kaufen-Knopf im Profil nur noch als ein Knopf in der Seltenheitsfarbe (grau, blau, gold) mit dicker Kante, ohne äußeren Teil und ohne Leuchten <sub>v1.61.16</sub>
-- 🔴 **Alle** · Kaufen-Knopf im Profil rund und zweiteilig: Preis mit Münze in der Seltenheitsfarbe der Figur, daneben goldenes Kaufen <sub>v1.61.15</sub>
-- 🔴 **Alle** · Der Kaufen-Knopf im Profil ist golden und hebt sich ab, mit Lichtstreifen und weicher Druck-Animation <sub>v1.61.14</sub>
-- 🟢 **Mensch** · Die vier Mensch-Figuren (Kegel, Würfel, Frecher Kegel, Goldkegel) gibt es jetzt im Profil zu kaufen; gekaufte Figuren bleiben dem Konto, und nur freie oder gekaufte Figuren lassen sich anziehen <sub>v1.61.13</sub>
-- 🔴 **Alle** · Die Lautstärke bleibt gespeichert, auch nach einem neuen Spiel oder dem Neuladen <sub>v1.61.12</sub>
-- 🔴 **Seeschlacht** · Bot-Symbol in der Lobby größer <sub>v1.61.11</sub>
-- 🔴 **Crocodoc** · Lobby-Hintergrund zeigt bei Bär und Löwe nur noch den Kopf, ohne unteren Mund mit Zähnen <sub>v1.61.10</sub>
-
-</details>
-
-<details>
-<summary><b>Freitag, 18. Dezember</b> · 9 Änderungen</summary>
-
-- 🔴 **Crocodoc** · Lobby-Hintergrund zeigt Bär und Löwe nach den Spielmodellen (Bär mit Ohren, Schnauze und Nase; Löwe mit Mähne und blauen Augen) <sub>v1.61.9</sub>
-- 🔴 **Seeschlacht** · Pin-Ablagen wieder wie vorher (nur auf dem eigenen Brett, Pins bleiben in den Ablagen, weiße werden gegen Ende weniger), Instrumente am Radar zurück <sub>v1.61.8</sub>
-- 🔴 **Crocodoc** · Sitze und Symbole zeigen das gewählte Tier (Krokodil, Bär, Löwe), auch bei Bots; Lobby-Profilbild einfarbig in der Profilfarbe <sub>v1.61.7</sub>
-- 🔴 **Alle** · Profilseite öffnet wieder (neue Seeschlacht-Figuren hatten keine Kategoriefarbe) <sub>v1.61.6</sub>
-- 🟢 **Alle** · Dein Profilbild erscheint in jeder Lobby (Bots und Gäste behalten das Standardbild), neue Profilbilder für Seeschlacht, Statuspunkt in der Farbblitz-Lobby sitzt nicht mehr über dem Bild <sub>v1.61.5</sub>
-- 🟢 **Alle** · Crocodoc: Tier beim Nochmal spielen wählbar, Lobby-Hintergrund zeigt das gewählte Tier; Farbblitz: Umschauen per Ziehen entfernt <sub>v1.61.4</sub>
-- 🔴 **Alle** · Pin-Ablagen mit genug Pins für eine ganze Runde, Ausblenden der Endbildschirme ohne Hänger, Crocodoc-Wellen vorn, Einladung und Hinweise im Look der Startseite <sub>v1.61.3</sub>
-- 🔴 **Seeschlacht** · Pins kommen bei jedem Schuss aus den Ablagen (auch am Radar), Kamerawechsel weicher, einheitliches UI, Arm des Kapitäns <sub>v1.61.2</sub>
-- 🟢 **Seeschlacht** · R dreht das gewählte Schiff, Bot-Stärke und Ansicht werden gemerkt, Regeln übersichtlicher <sub>v1.61.1</sub>
-
-</details>
-
-<p align="center"><img src="docs/pages/patch-v1-61-0.svg" width="100%" alt="Seeschlacht: Seeschlacht: Schiffe versenken auf der Kommandobrücke"></p>
+<p align="center"><img src="docs/pages/patch-v1-61-61.svg" width="100%" alt="Alle: Neue Spiele, neue Looks"></p>
 
 <details>
 <summary><b>Alle Details lesen</b></summary>
+
+> Dieser Patch bringt Neues, Überarbeitungen und Fehlerbehebungen.
+
+## 📋 Patch-Details
+
+---
+
+![Alle](docs/patch/alle.svg)
+
+- 🟢 **Neu** · Profilbild in jeder Lobby, Musik und Effekte je Spiel gespeichert, Siegermusik bei Pecunia und Schnappalarm
+- 🟡 **Überarbeitung** · Kaufen-Knopf im Profil in der Farbe der Seltenheit, mit Münz-Effekt
+- 🔴 **Fix** · Lautstärke bleibt gespeichert, Profilseite öffnet wieder, neuere Profilfiguren lassen sich anziehen
+- 🔴 **Fix** · Endbildschirme blenden ohne Hänger aus, Einladung und Hinweise im Look der Startseite
+
+---
+
+![Eichhörnchenalarm](docs/patch/eichhoernchen.svg)
+
+- 🟢 **Neu** · Neues Spiel: Äste aus der Eiche ziehen, 2–6 Spieler online mit Bots, mit Farbwürfel, Musik, Münzen und Profilfiguren
+- 🟢 **Neu** · Holzschilder am Tisch, dritte Kameraansicht hinter deinem Platz, Siegerkarte im Eichenwald
+- 🟢 **Neu** · Das Spiel endet, sobald niemand den Führenden mehr einholen kann; würfeln durch Antippen der ganzen Goldkarte
+- 🟡 **Überarbeitung** · Holz-Look für Lobby, Regelbuch und Astwahl; goldener Balken mit hüpfendem Würfel, wenn du würfeln darfst
+- 🔴 **Fix** · Weiche Kamerawechsel, eckige Würfel, Eichhörnchen fliegen sofort zu ihrem Besitzer, kein Absturz mehr im Profil
+
+---
+
+![Zinnenwacht](docs/patch/zinnenwacht.svg)
+
+- 🟢 **Neu** · Neues Spiel: das Rennen zur Feste online für 2 bis 4 Häuser, mit Bots, Münzen und 8 Profil-Avataren
+- 🟡 **Überarbeitung** · Graue Steinfarben, Regelbuch als Steinwand mit Bildern, eine Kamera-Taste in der Leiste
+- 🔴 **Fix** · Kamera bleibt im Raum, lautere Raumgeräusche, Würfelgeräusch, gut sichtbarer Umriss bei den Avataren
+
+---
+
+![Flutwacht](docs/patch/flutwacht.svg)
+
+- 🟡 **Überarbeitung** · Mensch ärgere dich nicht heißt jetzt Flutwacht
+- 🟢 **Neu** · Seekarten für 4 und 6 Häfen mit Booten und Schlag-Animation; das klassische Brett bleibt wählbar
+- 🟢 **Neu** · Vier Figuren zum Kaufen im Profil
+- 🟡 **Überarbeitung** · Neue Lobby mit Wellen, Holzrahmen und Segel-Regler zum Starten; Leiste, Fenster, Ladebildschirm und Siegerkarte im See-Look
+
+---
+
+![Schnappalarm](docs/patch/schnappalarm.svg)
+
+- 🟡 **Überarbeitung** · Crocodoc heißt jetzt Schnappalarm
+- 🟢 **Neu** · Der Anglerfisch Lumo und Kora ersetzen Krokodil und Löwe
+- 🟢 **Neu** · Neue Siegerkarte: der Sieger sitzt im offenen Maul, das nächste Tier ist dort wählbar
+- 🔴 **Fix** · Tierwechsel mit Blendenübergang; Sitze, Symbole und Lobby zeigen das gewählte Tier
+
+---
+
+![Seeschlacht](docs/patch/seeschlacht.svg)
+
+- 🟢 **Neu** · R dreht das Schiff, Bot-Stärke und Ansicht werden gemerkt, Zoom in allen Kameraansichten
+- 🟢 **Neu** · Treffer hinterlassen Feuer und Rauch, versenkte Schiffe brechen auseinander
+- 🔴 **Fix** · Pins kommen aus den Ablagen, weichere Kamerawechsel, einheitliche Oberfläche
+
+---
+
+![Hoppelstumpf](docs/patch/hoppelstumpf.svg)
+
+- 🟢 **Neu** · Karte Waldlicht mit Hasen im Schal, Pfoten aus Holz und Stein statt Zahlen auf den Feldern
+- 🟡 **Überarbeitung** · Siegerkarte mit Zielband, großer Siegerreihe und den Hasen, die überlebt haben
+
+---
+
+![Farbblitz](docs/patch/farbblitz.svg)
+
+- 🟢 **Neu** · Siegermusik Dreifachblitz
+- 🟡 **Überarbeitung** · Siegerkarte mit Kartenfächer für die ersten drei Plätze
+
+---
+
+![Orakel](docs/patch/orakel.svg)
+
+- 🟡 **Überarbeitung** · Siegerkarte mit Sternbild-Kreis für die ersten drei Plätze
+
+---
+
+![Pecunia](docs/patch/pecunia.svg)
+
+- 🔴 **Fix** · Die geöffnete Kartenansicht bleibt offen, wenn das Spiel weiterläuft
+
+</details>
+
+<p><img src="docs/pages/patch-archive.svg" width="100%" alt="Frühere große Patches"></p>
+
+<p><img src="docs/pages/patch-v1-61-0.svg" width="100%" alt="Seeschlacht: Seeschlacht: Schiffe versenken auf der Kommandobrücke"></p>
+
+<details>
+<summary>Details</summary>
 
 > Dieser Patch bringt Neues, Überarbeitungen und Fehlerbehebungen.
 
@@ -119,8 +134,6 @@
 - 🔴 **Alle** · Handy: Orakel ohne Überlappungen (kompakter Kopf, Stapel am Rand, Ansage ohne Doppelanzeige), Farbblitz mit großem Hinweis bei Zug und 'Keine Karte passt', größere Richtungspfeile, ruhigere Startseite <sub>v1.60.1</sub>
 
 </details>
-
-<p><img src="docs/pages/patch-archive.svg" width="100%" alt="Frühere große Patches"></p>
 
 <p><img src="docs/pages/patch-v1-60-0.svg" width="100%" alt="Alle: Spielen am Handy"></p>
 

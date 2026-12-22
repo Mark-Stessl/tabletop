@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="860" height="46" viewBox="0 0 860 46">
+  <defs><linearGradient id="g" x1="0" x2="1"><stop offset="0" stop-color="#1e9aa0"/><stop offset="1" stop-color="#0e4f63"/></linearGradient></defs>
+  <rect width="860" height="46" rx="10" fill="url(#g)"/>
+  <rect x="16" y="13" width="6" height="20" rx="3" fill="#fff"/>
+  <text x="34" y="30" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="19" font-weight="800" letter-spacing="2" fill="#fff">FLUTWACHT</text>
+</svg>
