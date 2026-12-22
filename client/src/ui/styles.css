@@ -6254,6 +6254,15 @@ html:has(.sgl) {
 @keyframes ec-die-pulse { 0%, 100% { opacity: 0.15; } 50% { opacity: 0.75; } }
 @media (prefers-reduced-motion: reduce) { .ec-die { transition-duration: 0s !important; } .ec-die-scene[data-can] .ec-die-glow { animation: none; opacity: 0.5; } }
 
+/* Eichhörnchenalarm: it is my turn — a gold rim around the screen, an arrow and a ring on the die */
+.ec-my-edge { position: absolute; inset: 0; z-index: 35; pointer-events: none; box-shadow: inset 0 0 0 3px #ffc94d, inset 0 0 18px 1px rgba(255, 201, 77, 0.45); animation: ec-my-edge 1.6s ease-in-out infinite; }
+.ec-my-tip { position: relative; align-self: flex-start; margin-left: 8px; margin-bottom: 2px; padding: 8px 14px; border-radius: 14px; background: #ffd66b; color: #3a2210; font: 900 15px/1.2 Georgia, serif; white-space: nowrap; box-shadow: 0 4px 0 #7d4a22; animation: ec-my-tip 0.9s ease-in-out infinite; }
+.ec-my-tip::after { content: ''; position: absolute; left: 33px; top: 100%; margin-top: 4px; border: 9px solid transparent; border-top-color: #ffd66b; }
+.ec-die-scene[data-can]::before { content: ''; position: absolute; inset: 6px; border-radius: 20px; border: 3px solid #ffc94d; }
+@keyframes ec-my-edge { 0%, 100% { opacity: 0.5; } 50% { opacity: 0.9; } }
+@keyframes ec-my-tip { 50% { transform: translateY(6px); } }
+@media (prefers-reduced-motion: reduce) { .ec-my-edge, .ec-my-tip { animation: none; } }
+
 /* Eichhörnchenalarm: the end screen (EcWin.tsx) */
 .ec-rays { background: repeating-conic-gradient(rgba(255, 233, 168, 0.18) 0 7deg, transparent 7deg 20deg); -webkit-mask: radial-gradient(circle, #000 5%, transparent 60%); mask: radial-gradient(circle, #000 5%, transparent 60%); animation: ec-spin 60s linear infinite; }
 .ec-conf { animation: ec-fall linear infinite; }
