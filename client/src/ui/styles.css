@@ -6473,6 +6473,8 @@ html:has(.sgl) {
 .ec-my-bar { background: linear-gradient(#ffd66b, #f0a63c) !important; border-color: #fff4da !important; color: #3a2210 !important; animation: ec-my-bar 1.4s ease-in-out infinite; }
 .ec-my-bar .ec-my-title { font-size: 23px; text-transform: uppercase; }
 .ec-my-bar .ec-my-hint { color: #5a3812; }
+.ec-my-bar:has(.ec-die-scene[data-can]) { cursor: pointer; }
+.ec-my-bar:has(.ec-die-scene[data-can]):active { scale: 0.98; }
 .ec-my-bar .ec-die-scene[data-can] { animation: ec-my-hop 1s ease-in-out infinite; }
 @keyframes ec-my-bar { 0%, 100% { box-shadow: 0 0 0 2px #3a2210, 0 0 8px 0 rgba(255, 201, 77, 0.5); } 50% { box-shadow: 0 0 0 2px #3a2210, 0 0 24px 5px rgba(255, 201, 77, 0.75); } }
 @keyframes ec-my-hop { 30% { transform: translateY(-11px) rotate(-10deg); } 55% { transform: translateY(0) rotate(5deg); } 70%, 100% { transform: none; } }

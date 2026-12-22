@@ -9,7 +9,7 @@ const RULES = [
   { title: 'Würfeln und ziehen', text: 'Klick auf den Würfel und zieh einen Ast dieser Farbe auf der höchsten Ebene, auf der es noch einen gibt. Tippe auf einen leuchtenden Ast oder einen der Ast-Knöpfe.' },
   { title: 'Aussetzen', text: 'Gibt es die Farbe nicht mehr, setzt du aus.' },
   { title: 'Abstürze', text: 'Jedes Eichhörnchen, das bis auf den Boden fällt, bekommst du. Was im Baum hängen bleibt, zählt nicht.' },
-  { title: 'Ende', text: 'Fällt das letzte Eichhörnchen, ist die Runde vorbei. Wer die wenigsten hat, gewinnt – bei Gleichstand gewinnen alle.' },
+  { title: 'Ende', text: 'Fällt das letzte Eichhörnchen, ist die Runde vorbei – oder schon früher, wenn niemand den Besten mehr einholen kann. Wer die wenigsten hat, gewinnt – bei Gleichstand gewinnen alle.' },
 ];
 
 export function EcRules({ onClose }: { onClose: () => void }) {
