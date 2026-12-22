@@ -67,10 +67,7 @@ export function CrLobby({ room, seats, animal, onAnimal, playerId, isHost, hostT
 
       <motion.section className={`relative w-[min(640px,100%)] m-[auto_0] p-[26px_28px_28px] rounded-[34px] max-[520px]:p-[20px_16px_22px] ${PANEL}`} initial={{ opacity: 0, y: 14, scale: 0.97 }} animate={{ opacity: 1, y: 0, scale: 1 }} transition={{ duration: 0.35, ease: EASE_OUT }}>
         <header className="text-center">
-          <span className="inline-grid place-items-center w-[62px] h-[62px] rounded-[20px] [color:#89dc36] [background:linear-gradient(135deg,#0d5a85,#06304f)] [box-shadow:0_4px_0_#032740,inset_0_0_0_2px_#6bdaf6]" aria-hidden>
-            <AnimalIcon animal={animal} size={50} />
-          </span>
-          <h1 className="m-[10px_0_4px] [font:900_30px/1.1_system-ui,sans-serif] [letter-spacing:-0.01em] [color:#c0fa62] [text-shadow:0_3px_0_#033a53]">Schnappalarm</h1>
+          <h1 className="m-[0_0_4px] [font:900_30px/1.1_system-ui,sans-serif] [letter-spacing:-0.01em] [color:#c0fa62] [text-shadow:0_3px_0_#033a53]">Schnappalarm</h1>
           <p className="m-0 text-[14px] [color:#bfe9f5]">Drück einen Zahn – und hoffe, dass er nicht beißt.</p>
         </header>
 
