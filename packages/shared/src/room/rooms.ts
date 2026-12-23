@@ -64,6 +64,7 @@ const ROOM_ACTIONS = new Set([
   'addBot',
   'menschBoard',
   'menschMap',
+  'menschQuick',
   'hpMap',
   'crAnimal',
   'ecAction',

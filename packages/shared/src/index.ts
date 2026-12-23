@@ -1,5 +1,6 @@
 export * from './mensch/types';
 export * from './mensch/rules';
+export * from './mensch/actions';
 export * from './protocol';
 export * from './dice2';
 export * from './room/rooms';

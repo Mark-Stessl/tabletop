@@ -2267,6 +2267,61 @@
 .fw__port:disabled[aria-checked='false'] {
   opacity: 0.5;
 }
+.fw__quick {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 12px 16px 12px 22px;
+  border-radius: 999px;
+  border: 1.5px solid #3d6c82;
+  background: rgba(21, 68, 90, 0.93);
+  color: inherit;
+  text-align: left;
+  transition: transform 0.15s var(--ease-out), border-color 0.2s, box-shadow 0.2s;
+}
+.fw__quick b {
+  display: block;
+  font: 700 16px Georgia, serif;
+}
+.fw__quick small {
+  display: block;
+  font-size: 12px;
+  opacity: 0.8;
+}
+.fw__quick i {
+  position: relative;
+  flex: none;
+  width: 52px;
+  height: 30px;
+  border-radius: 999px;
+  background: rgba(6, 34, 46, 0.8);
+  transition: background 0.2s;
+}
+.fw__quick i::after {
+  content: '';
+  position: absolute;
+  top: 4px;
+  left: 4px;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: #f4ead0;
+  transition: transform 0.25s var(--ease-out);
+}
+.fw__quick[aria-checked='true'] {
+  border: 2px solid #f0a63c;
+  box-shadow: 0 0 16px rgba(240, 166, 60, 0.4);
+}
+.fw__quick[aria-checked='true'] i {
+  background: #f0a63c;
+}
+.fw__quick[aria-checked='true'] i::after {
+  transform: translateX(22px);
+}
+.fw__quick:not(:disabled):active {
+  transform: scale(0.98);
+}
 @media (hover: hover) {
   .fw :is(.fw__link, .fw__seat--add):hover {
     filter: brightness(1.15);
@@ -6424,6 +6479,12 @@ html:has(.sgl) {
 @keyframes pn-flat-pulse { 50% { opacity: 0.55; } }
 @keyframes mn-hop { 50% { transform: translateY(-0.28px) scale(1.18); } }
 @keyframes mn-ring { 50% { transform: scale(1.18); opacity: 0.6; } }
+/* the word over a buoy on the phone board */
+@keyframes mn-popup {
+  0% { opacity: 0; transform: translateY(0.3px); }
+  14%, 75% { opacity: 1; }
+  100% { opacity: 0; transform: translateY(-0.45px); }
+}
 @keyframes mn-tumble { 0% { rotate: 0deg; } 50% { rotate: 180deg; scale: 1.12; } 100% { rotate: 360deg; } }
 @keyframes mn-die-pulse { 50% { box-shadow: inset 0 -4px 0 #cdb583, 0 6px 0 #f2b705, 0 0 26px 6px #ffe28a, 0 12px 20px -6px rgba(40, 20, 0, 0.7); } }
 

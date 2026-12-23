@@ -9,6 +9,8 @@
 //     40..43    = in the goal (Ziel), 40 = first goal field, 43 = last
 // - Absolute track field = (START_OFFSET[color] + progress) % 40  (only for 0..39).
 
+import type { ActionKind } from './actions';
+
 /** the four colours of the classic board */
 export const COLORS = ['red', 'blue', 'green', 'yellow'] as const;
 /** the six of the hexagon board, clockwise */
@@ -82,10 +84,13 @@ export type GameEvent =
   /** `throw` = the thrower's recorded die flight; absent for bots / old clients → clients simulate their own */
   | { type: 'rolled'; color: Color; value: number; throw?: DiceThrow }
   | { type: 'moved'; color: Color; piece: number; from: number; to: number }
-  | { type: 'captured'; color: Color; piece: number; by: Color } // `color`'s piece sent back to base
+  /** `color`'s piece sent back to base from progress `from`; `shot`: by a cannon, not by landing on it */
+  | { type: 'captured'; color: Color; piece: number; by: Color; from: number; shot?: boolean }
+  /** `color`'s piece landed on a buoy; `done` = it changed something */
+  | { type: 'action'; action: ActionKind; field: number; color: Color; piece: number; done: boolean }
   | { type: 'noMove'; color: Color } // rolled but nothing legal
   | { type: 'turnPassed'; to: Color }
-  | { type: 'finished'; color: Color; place: number } // a player got all 4 home
+  | { type: 'finished'; color: Color; place: number } // a player got all 4 home (quick game: 2)
   | { type: 'gameOver'; ranking: Color[] }
   /** start roll-off: these colours rolled the same highest number and roll again */
   | { type: 'openingTie'; colors: Color[]; value: number }
@@ -105,6 +110,12 @@ export interface GameState {
   board?: BoardSize;
   /** the wooden board instead of the sea chart (looks only) */
   classic?: boolean;
+  /** buoys with actions on the track (games on the sea chart) */
+  actions?: boolean;
+  /** quick game: two boats home win */
+  quick?: boolean;
+  /** boats under a Rettungsring: they cannot be thrown out until they move again */
+  ringed?: { color: Color; piece: number }[];
   phase: Phase;
   players: Player[]; // seat order = turn order
   /** progress per piece, indexed by colour; only colours in `players` are meaningful */

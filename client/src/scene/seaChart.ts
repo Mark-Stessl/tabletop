@@ -1,5 +1,6 @@
 import * as T from 'three';
-import { boardColors, type BoardSize, type Color } from '@tabletop/shared';
+import { ACTION_INFO, actionAt, boardColors, type BoardSize, type Color } from '@tabletop/shared';
+import { BUOY_ICONS } from './buoyArt';
 import { seaLayout, harborPoint, viewAzimuth } from './layout';
 import { HEX_PRINT_R } from './hex';
 import { PRINT_SIZE } from './textures';
@@ -9,7 +10,7 @@ const paint = {red:'#f73735',blue:'#2071ff',orange:'#ff8121',green:'#26c66a',yel
 const tau=Math.PI*2;
 
 /** Bake the miniature archipelago once, so the water and ornament cost one draw. */
-export function seaChart(board:BoardSize){
+export function seaChart(board:BoardSize,actions=false){
   const canvas=document.createElement('canvas');
   canvas.width=canvas.height=2048;
   const c=canvas.getContext('2d')!;
@@ -119,6 +120,16 @@ export function seaChart(board:BoardSize){
       }
       else if(i%3===1)poly(ink,-.113,-.083,0,-.022,.113,-.083,0,.113);
       else circle(0,0,.044,'#c89956');
+      // a buoy field: its colour and icon over the plain harbour stone, readable from outside
+      const action=actions?actionAt(boardColors(board).indexOf(color)*10+i):null;
+      if(action){
+        const big=r*1.08;
+        circle(0,0,big,ink);circle(0,0,big-.03,ACTION_INFO[action].color,'#ffffff',.032);
+        c.rotate(-Math.PI/2);
+        const k=big*1.34/24;c.scale(k,k);c.translate(-12,-12);
+        c.strokeStyle='#ffffff';c.lineWidth=2.4;c.lineCap=c.lineJoin='round';
+        c.stroke(new Path2D(BUOY_ICONS[action]));
+      }
       c.restore();
     }
     c.save();c.rotate(a+Math.PI/board-.12);c.translate(radius-.39-1.08,0);

@@ -284,6 +284,7 @@ export function App() {
                 onAddBot={r.addBot}
                 onBoard={r.menschBoard}
                 onMap={r.menschMap}
+                onQuick={r.menschQuick}
                 onRemove={r.removePlayer}
                 onStart={r.start}
                 onLeave={() => {

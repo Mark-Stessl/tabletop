@@ -94,7 +94,7 @@ describe('rule 1: a 6 brings a piece out', () => {
     const g = make(2, { blue: [30, -1, -1, -1] });
     const { state, events } = play(g, 6, 0);
     expect(state.pieces.blue[0]).toBe(-1);
-    expect(events).toContainEqual({ type: 'captured', color: 'blue', piece: 0, by: 'red' });
+    expect(events).toContainEqual({ type: 'captured', color: 'blue', piece: 0, by: 'red', from: 30 });
   });
 });
 
@@ -136,7 +136,7 @@ describe('rule 3: movement, blocking and captures', () => {
     expect(state.pieces.blue).toEqual([-1, 5, -1, -1]);
     const kinds = events.map((e) => e.type);
     expect(kinds.indexOf('moved')).toBeLessThan(kinds.indexOf('captured'));
-    expect(events).toContainEqual({ type: 'captured', color: 'blue', piece: 0, by: 'red' });
+    expect(events).toContainEqual({ type: 'captured', color: 'blue', piece: 0, by: 'red', from: 2 });
   });
   it('capture works across the track wrap (blue near the end of its lap)', () => {
     // blue progress 35 = abs 5 ; red progress 2 -> 5

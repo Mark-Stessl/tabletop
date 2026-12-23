@@ -99,10 +99,11 @@ export function validateThrow(raw: unknown, value: number): DiceThrow | null {
 }
 
 /** An empty Mensch lobby state (also the placeholder in Stadtgold snapshots). */
-export function lobbyState(players: Player[], version: number, board?: BoardSize, classic?: boolean): GameState {
+export function lobbyState(players: Player[], version: number, board?: BoardSize, classic?: boolean, quick?: boolean): GameState {
   return {
     ...(board === 6 ? { board } : {}),
     ...(classic ? { classic } : {}),
+    ...(quick ? { quick } : {}),
     phase: 'lobby',
     players,
     pieces: piecesOf(),
@@ -129,7 +130,7 @@ export class MenschModule implements GameModule<MenschRoom> {
   }
 
   handles(t: string): boolean {
-    return t === 'addBot' || t === 'menschBoard' || t === 'menschMap' || t === 'start' || t === 'roll' || t === 'dicePose' || t === 'move';
+    return t === 'addBot' || t === 'menschBoard' || t === 'menschMap' || t === 'menschQuick' || t === 'start' || t === 'roll' || t === 'dicePose' || t === 'move';
   }
 
   handle(room: MenschRoom, playerId: string, connId: string, msg: Record<string, unknown>): void {
@@ -142,6 +143,8 @@ export class MenschModule implements GameModule<MenschRoom> {
         return this.setBoard(room, playerId, msg.board);
       case 'menschMap':
         return this.setMap(room, playerId, msg.classic);
+      case 'menschQuick':
+        return this.setQuick(room, playerId, msg.quick);
       case 'roll':
         this.requireTurn(room, playerId);
         return this.doRoll(room, msg.throw);
@@ -341,7 +344,7 @@ export class MenschModule implements GameModule<MenschRoom> {
       taken.add(color);
       return { ...p, color };
     });
-    room.state = lobbyState(room.state.players, room.state.version, raw, room.state.classic);
+    room.state = lobbyState(room.state.players, room.state.version, raw, room.state.classic, room.state.quick);
     this.setPlayers(room, moved);
     this.host.changed(room, []);
   }
@@ -349,7 +352,15 @@ export class MenschModule implements GameModule<MenschRoom> {
   private setMap(room: MenschRoom, playerId: string, raw: unknown): void {
     this.host.requireHost(room, playerId);
     this.requireLobby(room);
-    room.state = lobbyState(room.state.players, room.state.version, room.state.board, raw === true);
+    room.state = lobbyState(room.state.players, room.state.version, room.state.board, raw === true, room.state.quick);
+    this.setPlayers(room, room.state.players);
+    this.host.changed(room, []);
+  }
+
+  private setQuick(room: MenschRoom, playerId: string, raw: unknown): void {
+    this.host.requireHost(room, playerId);
+    this.requireLobby(room);
+    room.state = lobbyState(room.state.players, room.state.version, room.state.board, room.state.classic, raw === true);
     this.setPlayers(room, room.state.players);
     this.host.changed(room, []);
   }
@@ -360,7 +371,12 @@ export class MenschModule implements GameModule<MenschRoom> {
     if (room.state.players.length < MIN_PLAYERS) {
       throw new RequestError('BAD_REQUEST', `Mindestens ${MIN_PLAYERS} Spieler nötig.`);
     }
-    room.state = { ...withOpening(createGame(room.state.players, room.state.board)), ...(room.state.classic ? { classic: true } : {}) };
+    // the sea chart carries the buoys; the wooden board plays by the old rules
+    room.state = {
+      ...withOpening(createGame(room.state.players, room.state.board)),
+      ...(room.state.classic ? { classic: true } : { actions: true }),
+      ...(room.state.quick ? { quick: true } : {}),
+    };
     room.autoplayFor = null;
     this.host.changed(room, []);
   }
