@@ -2,7 +2,8 @@
 // keyboard shortcuts, capture/finish toasts and the game-over podium.
 
 import { useHolding } from '../net/loading';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { usePaced } from './usePaced';
 import { AnimatePresence, motion } from 'motion/react';
 import NumberFlow from '@number-flow/react';
 import { toast } from 'sonner';
@@ -63,7 +64,7 @@ interface Badge {
   icon?: 'pawn' | 'die' | ActionKind;
 }
 
-export function Game({ room, state, events, eventsVersion, myColor, playerId, hostTab, onRoll, onMove, onLeave }: Props) {
+export function Game({ room, state: newest, events: newestEvents, eventsVersion: newestVersion, myColor, playerId, hostTab, onRoll, onMove, onLeave }: Props) {
   const [reveal, setReveal] = useState<Reveal | null>(null);
   const [rolling, setRolling] = useState(false);
   const [flash, setFlash] = useState<string | null>(null);
@@ -128,6 +129,9 @@ export function Game({ room, state, events, eventsVersion, myColor, playerId, ho
     animRef.current = b;
     setAnimating(b);
   }, []);
+  // what is on screen: a quick bot waits its turn until the last move has been played out
+  const latest = useMemo(() => ({ state: newest, events: newestEvents, eventsVersion: newestVersion }), [newest, newestEvents, newestVersion]);
+  const { state, events, eventsVersion } = usePaced(latest, animating, animRef);
   const turnBadgeShown = useRef(false);
 
   /** my own boat on a buoy: say what it does (other players' buoys only show their word on the board) */

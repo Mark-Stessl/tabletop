@@ -13,6 +13,8 @@ import { PRINT_SIZE } from './textures';
 import { HEX_PRINT_R, hexCorners, HEX_R } from './hex';
 
 const HOP_MS = 190;
+/** per field while sailing */
+const SAIL_MS = 170;
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 const key = (c: Color, i: number) => c + i;
 
@@ -142,6 +144,8 @@ export default function MnFlat({ state, events, eventsVersion, myColor, canMove,
   const [die, setDie] = useState<{ value: number; color: Color } | null>(state.dice != null ? { value: state.dice, color: state.players[state.turn]!.color } : first);
   const [tumbling, setTumbling] = useState(false);
   const hopKey = useRef<Record<string, number>>({});
+  /** the boat that is gliding over water right now */
+  const [sailing, setSailing] = useState<string | null>(null);
   /** the word over the buoy a boat has just reached */
   const [popup, setPopup] = useState<{ n: number; action: ActionKind; field: number; done: boolean } | null>(null);
   useEffect(() => {
@@ -188,11 +192,15 @@ export default function MnFlat({ state, events, eventsVersion, myColor, canMove,
           await sleep(250);
         } else if (e.type === 'moved') {
           for (const p of e.from < 0 ? [e.to] : Array.from({ length: e.to - e.from }, (_, i) => e.from + 1 + i)) {
-            hopKey.current[key(e.color, e.piece)] = (hopKey.current[key(e.color, e.piece)] ?? 0) + 1;
+            // over water it glides, on the wooden board and the jetty it hops
+            const water = !truth.current.classic && e.from >= 0 && p < trackLength(board);
+            setSailing(water ? key(e.color, e.piece) : null);
+            if (!water) hopKey.current[key(e.color, e.piece)] = (hopKey.current[key(e.color, e.piece)] ?? 0) + 1;
             setShown((s) => ({ ...s, [key(e.color, e.piece)]: p }));
-            await sleep(HOP_MS);
+            await sleep(water ? SAIL_MS : HOP_MS);
           }
           await sleep(120);
+          setSailing(null);
         } else if (e.type === 'action') {
           setPopup((p) => ({ n: (p?.n ?? 0) + 1, action: e.action, field: e.field, done: e.done }));
           acted.current?.({ action: e.action, color: e.color, done: e.done });
@@ -296,7 +304,7 @@ export default function MnFlat({ state, events, eventsVersion, myColor, canMove,
               const legal = canMove && !busy && pl.color === current && state.legalMoves.includes(i);
               const dim = canMove && !busy && pl.color === current && !legal;
               return (
-                <g key={k} style={{ transform: `translate(${x}px, ${y}px)`, transition: `transform ${prog < 0 ? 520 : HOP_MS}ms cubic-bezier(0.4,0,0.2,1)` }}>
+                <g key={k} style={{ transform: `translate(${x}px, ${y}px)`, transition: sailing === k ? `transform ${SAIL_MS}ms linear` : `transform ${prog < 0 ? 520 : HOP_MS}ms cubic-bezier(0.4,0,0.2,1)` }}>
                   <ellipse cx={0.05} cy={0.2} rx={0.36} ry={0.2} fill="#000" opacity={0.28} />
                   <g key={hopKey.current[k] ?? 0} style={{ animation: 'mn-hop 190ms ease-out' }} opacity={dim ? 0.55 : 1}>
                     {legal && <circle r={0.62} fill="none" stroke="#fff6c8" strokeWidth={0.12} style={{ animation: 'mn-ring 1.1s ease-in-out infinite' }} />}

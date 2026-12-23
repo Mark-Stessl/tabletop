@@ -12,6 +12,7 @@
 import * as THREE from 'three';
 import { BOARD_TOP, FIELD } from './layout';
 import { clearHeight, tiltExtent } from './pieceShape';
+import { sailPose } from './sail';
 
 /** a standing piece the mover has to avoid */
 export interface Obstacle {
@@ -40,6 +41,8 @@ export interface Arc {
   p: number;
   /** capturing arc: flies in, bumps the victim `t1` ms in, then plops onto the victim's field */
   strike?: Strike;
+  /** sailed on open water along this line instead of jumped (sail.ts) */
+  sail?: THREE.CatmullRomCurve3;
 }
 
 interface Strike {
@@ -203,6 +206,10 @@ function solveLiftKeys(
 
 /** Position (piece foot centre) `local` ms into `arc`. */
 export function arcPose(arc: Arc, pts: THREE.Vector3[], local: number, out: THREE.Vector3) {
+  if (arc.sail) {
+    sailPose(arc, local, out);
+    return;
+  }
   const a = pts[arc.a];
   const b = pts[arc.b];
   const st = arc.strike;

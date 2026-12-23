@@ -44,6 +44,8 @@ export interface MenschRoom extends RoomBase {
   pendingRoll: PendingRoll | null;
   /** the last action was a roll: the next bot waits for that die to land (cleared by a move) */
   slowRoll?: boolean;
+  /** how long the clients still need to show the last move (ms) */
+  showing?: number;
 }
 
 // ---------- throw validation ----------
@@ -114,6 +116,11 @@ export function lobbyState(players: Player[], version: number, board?: BoardSize
     ranking: [],
     version,
   };
+}
+
+/** how much longer than a plain hop the clients need to play these events */
+function showTime(events: GameEvent[]): number {
+  return events.reduce((ms, e) => ms + (e.type === 'captured' ? 1800 : e.type === 'action' ? 1200 : 0), 0);
 }
 
 // ---------- module ----------
@@ -392,6 +399,7 @@ export class MenschModule implements GameModule<MenschRoom> {
     // every die is picked up, thrown and lands before the next bot acts (a bot's three tries for a 6
     // came 0.7 s apart and flew over each other, so nobody saw them)
     room.slowRoll = true;
+    room.showing = 0;
     const res = applyRoll(room.state, value);
     // A bad recording is dropped, but the roll still happens (clients then simulate their own flight).
     const rec = rawThrow === undefined ? null : validateThrow(rawThrow, value);
@@ -447,6 +455,7 @@ export class MenschModule implements GameModule<MenschRoom> {
     }
     const res = applyMove(state, piece);
     room.state = res.state;
+    room.showing = showTime(res.events);
     this.host.changed(room, res.events);
   }
 
@@ -468,6 +477,8 @@ export class MenschModule implements GameModule<MenschRoom> {
     let delay: number;
     if (current.isBot || room.autoplayFor === current.id) {
       delay = state.dice === null && !room.slowRoll ? DELAYS.botRoll : DELAYS.botMove;
+      // a boat thrown out or a buoy takes a while to watch; the next bot waits for it
+      if (state.dice === null) delay += room.showing ?? 0;
     } else if (!current.connected) {
       delay = DELAYS.takeover;
     } else {

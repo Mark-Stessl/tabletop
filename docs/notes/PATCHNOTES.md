@@ -1,5 +1,10 @@
 # Patch notes
 
+- `v1.61.67` · 2026-12-23 · Flutwacht: 🟢 **Neu** · Boote segeln auf dem Wasser mit Kielwasser und hüpfen nur noch auf dem Holzsteg
+
+- `v1.61.66` · 2026-12-23 · Flutwacht: 🔴 **Fix** · Gegen Bots laufen Würfe, Züge, Bojen und Rauswürfe wieder vollständig ab, die Bots warten so lange
+
+
 - `v1.61.65` · 2026-12-23 · Flutwacht: 🟢 **Neu** · Schnellspiel zum Einschalten in der Lobby – 2 Boote im Ziel reichen
 
 - `v1.61.64` · 2026-12-23 · Flutwacht: 🟢 **Neu** · 12 Bojen auf der Seekarte mit 6 Actions (Rückenwind, Strömung, Möwe, Kanone, Rettungsring, Schlepper), erklärt über den ?-Knopf
