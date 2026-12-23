@@ -9,8 +9,9 @@
 <p><img src="docs/pages/patch-fresh.svg" width="100%" alt="Frisch serviert"></p>
 
 <details open>
-<summary><b>Mittwoch, 23. Dezember</b> · 4 Änderungen</summary>
+<summary><b>Mittwoch, 23. Dezember</b> · 5 Änderungen</summary>
 
+- 🟢 **Flutwacht** · Boote statt Spielfiguren auf dem Siegerpodium, Regeln links in der Spielerkarte, großer Knopf für „Ergebnis anzeigen“ <sub>v1.61.68</sub>
 - 🟢 **Flutwacht** · Boote segeln auf dem Wasser mit Kielwasser und hüpfen nur noch auf dem Holzsteg <sub>v1.61.67</sub>
 - 🔴 **Flutwacht** · Gegen Bots laufen Würfe, Züge, Bojen und Rauswürfe wieder vollständig ab, die Bots warten so lange <sub>v1.61.66</sub>
 - 🟢 **Flutwacht** · Schnellspiel zum Einschalten in der Lobby – 2 Boote im Ziel reichen <sub>v1.61.65</sub>
