@@ -20,12 +20,13 @@ interface Props {
   onAddBot: () => void;
   onBoard: (board: BoardSize) => void;
   onMap: (classic: boolean) => void;
+  onQuick: (quick: boolean) => void;
   onRemove: (playerId: string) => void;
   onStart: () => void;
   onLeave: () => void;
 }
 
-export function Lobby({ room, state, playerId, isHost, hostTab, onAddBot, onBoard, onMap, onRemove, onStart, onLeave }: Props) {
+export function Lobby({ room, state, playerId, isHost, hostTab, onAddBot, onBoard, onMap, onQuick, onRemove, onStart, onLeave }: Props) {
   const count = state.players.length;
   const canStart = isHost && count >= MIN_PLAYERS;
   // the server picks the colour, so offer "add bot" only on the next free seat
@@ -197,6 +198,24 @@ export function Lobby({ room, state, playerId, isHost, hostTab, onAddBot, onBoar
                 </button>
               ))}
             </div>
+
+            {/* the quick game: two boats home are enough */}
+            <button
+              role="switch"
+              aria-checked={!!state.quick}
+              disabled={!isHost}
+              className="fw__quick"
+              onClick={() => {
+                play('click');
+                onQuick(!state.quick);
+              }}
+            >
+              <span className="min-w-0 flex-1">
+                <b>Schnellspiel</b>
+                <small>2 Boote im Ziel reichen zum Sieg</small>
+              </span>
+              <i aria-hidden />
+            </button>
 
             {isHost ? (
               <SailStart

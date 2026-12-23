@@ -12,18 +12,18 @@ import { ClassicBoard } from './ClassicBoard';
 import { mnClassic } from './mnMap';
 
 /** Wooden game board with painted fields, sitting on a wooden table. */
-export function Board({ board = 4 }: { board?: BoardSize }) {
-  return mnClassic() ? <ClassicBoard board={board} /> : <SeaBoard board={board} />;
+export function Board({ board = 4, actions = false }: { board?: BoardSize; actions?: boolean }) {
+  return mnClassic() ? <ClassicBoard board={board} /> : <SeaBoard board={board} actions={actions} />;
 }
 
-function SeaBoard({ board }: { board: BoardSize }) {
+function SeaBoard({ board, actions }: { board: BoardSize; actions: boolean }) {
   const tide = useRef({value: 0});
   const reduced = useMemo(() => window.matchMedia('(prefers-reduced-motion: reduce)').matches, []);
   useFrame(({clock}) => {
     if (!reduced) tide.current.value = clock.elapsedTime;
   });
   const hex = board === 6;
-  const { map, bump } = useMemo(() => seaChart(board), [board]);
+  const { map, bump } = useMemo(() => seaChart(board, actions), [board, actions]);
   // the hexagon's wood is mapped by world units, the box by its faces
   const edge = useMemo(() => makeWoodTexture(EDGE_WOOD, hex ? 2 / BOARD_SIZE : 2), [hex]);
   const shapes = useMemo(() => (hex ? hexGeometries() : null), [hex]);

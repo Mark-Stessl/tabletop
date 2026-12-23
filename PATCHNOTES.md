@@ -9,6 +9,14 @@
 <p><img src="docs/pages/patch-fresh.svg" width="100%" alt="Frisch serviert"></p>
 
 <details open>
+<summary><b>Mittwoch, 23. Dezember</b> · 2 Änderungen</summary>
+
+- 🟢 **Flutwacht** · Schnellspiel zum Einschalten in der Lobby – 2 Boote im Ziel reichen <sub>v1.61.65</sub>
+- 🟢 **Flutwacht** · 12 Bojen auf der Seekarte mit 6 Actions (Rückenwind, Strömung, Möwe, Kanone, Rettungsring, Schlepper), erklärt über den ?-Knopf <sub>v1.61.64</sub>
+
+</details>
+
+<details>
 <summary><b>Dienstag, 22. Dezember</b> · 2 Änderungen</summary>
 
 - 🟢 **Schnappalarm** · Glimm als Profilfigur statt Hai und Dino, und sein Schwanz fährt nicht mehr durch die Münzen <sub>v1.61.63</sub>

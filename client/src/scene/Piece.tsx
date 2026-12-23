@@ -64,6 +64,8 @@ interface PieceProps {
   legal?: boolean;
   /** my piece that cannot move while I choose: toned down so the legal ones stand out */
   dimmed?: boolean;
+  /** under a Rettungsring: a lifebuoy lies round the hull */
+  ringed?: boolean;
   onSelect?: (piece: number) => void;
 }
 
@@ -261,7 +263,27 @@ export function Piece(props: PieceProps) {
   return mnClassic() ? <ClassicPiece {...props} /> : <Cutter {...props} />;
 }
 
-function Cutter({ color, index, animator, legal = false, dimmed = false, onSelect }: PieceProps) {
+/** the Rettungsring: orange with four cream bands, shared by every protected boat */
+const lifeRing = new THREE.TorusGeometry(0.27, 0.04, 10, 40);
+const lifeBand = new THREE.TorusGeometry(0.27, 0.043, 10, 8, Math.PI / 7);
+
+function Lifebuoy() {
+  return (
+    <>
+      <mesh geometry={lifeRing} raycast={() => {}}>
+        <meshStandardMaterial color="#f0801f" roughness={0.45} emissive="#f0801f" emissiveIntensity={0.25} />
+      </mesh>
+      {[0, 1, 2, 3].map((i) => (
+        <mesh key={i} geometry={lifeBand} rotation={[0, 0, (i * Math.PI) / 2 + 0.55]} raycast={() => {}}>
+          <meshStandardMaterial color="#fff2ca" roughness={0.45} />
+        </mesh>
+      ))}
+    </>
+  );
+}
+
+function Cutter({ color, index, animator, legal = false, dimmed = false, ringed = false, onSelect }: PieceProps) {
+  const lifebuoy = useRef<THREE.Group>(null);
   const boat = useMemo(() => cutter(color), [color]);
   const { halo, haloPlane, marker } = highlightAssets();
   const key = pieceKey(color, index);
@@ -377,6 +399,8 @@ function Cutter({ color, index, animator, legal = false, dimmed = false, onSelec
 
     g.position.copy(pos);
     g.position.y += lift.current;
+    // the lifebuoy goes on once the boat has arrived
+    if (lifebuoy.current) lifebuoy.current.visible = !animator.tweens.has(key);
     // knocked over / tumbling while animated; eases back upright if an animation is cut short
     if (animator.tweenOrientation(key, tmpQ)) baseQ.copy(tmpQ);
     else baseQ.slerp(UPRIGHT, 1 - Math.exp(-dt * 12));
@@ -544,6 +568,11 @@ function Cutter({ color, index, animator, legal = false, dimmed = false, onSelec
         onClick={interactive ? click : undefined}
       >
         <mesh geometry={boat} material={material} castShadow receiveShadow />
+        {ringed && (
+          <group ref={lifebuoy} position={[0, 0.1, 0]} rotation={[-Math.PI / 2, 0, -0.48]}>
+            <Lifebuoy />
+          </group>
+        )}
       </group>
       <mesh ref={haloRef} geometry={haloPlane} material={haloMat} rotation={[-Math.PI / 2, 0, 0]} visible={false} renderOrder={1} />
       <mesh ref={ringRef} geometry={ring} material={ringMat} rotation={[-Math.PI / 2, 0, 0]} visible={false} renderOrder={2} />

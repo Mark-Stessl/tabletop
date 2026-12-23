@@ -578,6 +578,7 @@ export function useRoom() {
       addBot: () => send({ t: 'addBot' }),
       menschBoard: (board: BoardSize) => send({ t: 'menschBoard', board }),
       menschMap: (classic: boolean) => send({ t: 'menschMap', classic }),
+      menschQuick: (quick: boolean) => send({ t: 'menschQuick', quick }),
       removePlayer: (playerId: string) => send({ t: 'removePlayer', playerId }),
       start: () => send({ t: 'start' }),
       ready: () => send({ t: 'ready' }),

@@ -1,5 +1,10 @@
 # Patch notes
 
+- `v1.61.65` · 2026-12-23 · Flutwacht: 🟢 **Neu** · Schnellspiel zum Einschalten in der Lobby – 2 Boote im Ziel reichen
+
+- `v1.61.64` · 2026-12-23 · Flutwacht: 🟢 **Neu** · 12 Bojen auf der Seekarte mit 6 Actions (Rückenwind, Strömung, Möwe, Kanone, Rettungsring, Schlepper), erklärt über den ?-Knopf
+
+
 - `v1.61.63` · 2026-12-22 · Schnappalarm: 🟢 **Neu** · Glimm als Profilfigur statt Hai und Dino, und sein Schwanz fährt nicht mehr durch die Münzen
 
 

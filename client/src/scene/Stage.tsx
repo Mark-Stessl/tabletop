@@ -19,7 +19,7 @@ const FOG = '#2a1d14';
  * Room with the game table, board, lighting. Environment is built from Lightformers so it needs
  * no network.
  */
-export function Stage({ board = 4 }: { board?: BoardSize }) {
+export function Stage({ board = 4, actions = false }: { board?: BoardSize; actions?: boolean }) {
   setDiceBoard(board);
   return (
     <>
@@ -53,7 +53,7 @@ export function Stage({ board = 4 }: { board?: BoardSize }) {
         <orthographicCamera attach="shadow-camera" args={[-28, 28, 28, -28, 10, 110]} />
       </directionalLight>
       <Table />
-      <Board key={board} board={board} />
+      <Board key={board} board={board} actions={actions} />
     </>
   );
 }

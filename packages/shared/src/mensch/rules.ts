@@ -28,6 +28,9 @@
 //  8. A player with all 4 pieces in 40..43 is finished (event finished, appended to ranking) and is
 //     skipped from then on. When only one player is left unfinished, they are appended to the
 //     ranking, phase becomes 'finished' and event gameOver is emitted.
+//     Quick game (`quick`): two boats home finish a player, and the first one to do so ends the game;
+//     the others rank by boats home, then by distance sailed.
+// 10. With `actions`, a boat ending a dice move on a buoy triggers it (see actions.ts).
 //  9. When the turn passes, rollsLeft is set to 3 if the next player has no piece that can ever
 //     move without a 6 (i.e. all on-board pieces are either in base or packed at the goal end),
 //     otherwise 1.
@@ -48,6 +51,7 @@ import {
   type GameState,
   type Player,
 } from './types';
+import { CANNON_REACH, CURRENT_STEPS, WIND_STEPS, actionAt, type ActionKind } from './actions';
 
 type Pieces = Record<Color, number[]>;
 
@@ -64,6 +68,7 @@ function cloneState(state: GameState): GameState {
     legalMoves: [...state.legalMoves],
     ranking: [...state.ranking],
     opening: state.opening ? { rolls: { ...state.opening.rolls }, contenders: [...state.opening.contenders] } : null,
+    ...(state.ringed ? { ringed: state.ringed.map((r) => ({ ...r })) } : {}),
     version: state.version + 1,
   };
 }
@@ -112,22 +117,127 @@ function canStep(own: number[], i: number, dice: number, color: Color, board?: B
   return !own.includes(target) || (field !== null && isSafeField(field, board));
 }
 
+export function isRinged(state: GameState, color: Color, piece: number): boolean {
+  return !!state.ringed?.some((r) => r.color === color && r.piece === piece);
+}
+
+/** opponent pieces of `color` standing on the absolute track field */
+function opponentsAt(state: GameState, color: Color, field: number): { color: Color; piece: number; from: number }[] {
+  return state.players.flatMap((pl) =>
+    pl.color === color
+      ? []
+      : state.pieces[pl.color].flatMap((q, piece) => (absoluteField(pl.color, q, state.board) === field ? [{ color: pl.color, piece, from: q }] : [])),
+  );
+}
+
+/** an opponent under a Rettungsring sits on this field, so nobody else may end there */
+function ringBlocks(state: GameState, color: Color, progress: number): boolean {
+  const field = absoluteField(color, progress, state.board);
+  return field !== null && !isSafeField(field, state.board) && opponentsAt(state, color, field).some((o) => isRinged(state, o.color, o.piece));
+}
+
 export function legalMoves(state: GameState, color: Color, dice: number): number[] {
   if (!Number.isInteger(dice) || dice < 1 || dice > 6) return [];
   const own = state.pieces[color];
   const baseIdx = own.map((p, i) => (p === BASE ? i : -1)).filter((i) => i >= 0);
   const startIdx = own.indexOf(0);
+  const can = (i: number) => canStep(own, i, dice, color, state.board) && !ringBlocks(state, color, own[i] + dice);
   if (baseIdx.length > 0) {
     if (dice === 6 && startIdx === -1) return baseIdx; // rule 1
-    if (startIdx !== -1 && canStep(own, startIdx, dice, color, state.board)) return [startIdx]; // rule 2
+    if (startIdx !== -1 && can(startIdx)) return [startIdx]; // rule 2
   }
   const result: number[] = [];
-  for (let i = 0; i < own.length; i++) if (canStep(own, i, dice, color, state.board)) result.push(i);
+  for (let i = 0; i < own.length; i++) if (can(i)) result.push(i);
   return result;
 }
 
-function isFinished(own: number[], board?: BoardSize): boolean {
-  return own.every((p) => p >= goalStart(board));
+const boatsHome = (own: number[], board?: BoardSize) => own.filter((p) => p >= goalStart(board)).length;
+
+/** boats in the goal that finish a player */
+export const boatsToWin = (state: Pick<GameState, 'quick'>) => (state.quick ? 2 : PIECES_PER_PLAYER);
+
+/** moves a piece (which loses its ring) and throws out whoever it lands on */
+function sail(s: GameState, color: Color, piece: number, to: number, events: GameEvent[]): void {
+  const from = s.pieces[color][piece];
+  s.pieces[color][piece] = to;
+  if (s.ringed) s.ringed = s.ringed.filter((r) => r.color !== color || r.piece !== piece);
+  events.push({ type: 'moved', color, piece, from, to });
+  const field = absoluteField(color, to, s.board);
+  if (field === null || isSafeField(field, s.board)) return;
+  for (const o of opponentsAt(s, color, field)) {
+    s.pieces[o.color][o.piece] = BASE;
+    events.push({ type: 'captured', color: o.color, piece: o.piece, by: color, from: o.from });
+  }
+}
+
+/** may a buoy carry this piece to `to`? Not onto an own boat or one under a ring. */
+function free(s: GameState, color: Color, to: number): boolean {
+  const field = absoluteField(color, to, s.board);
+  const own = field !== null && isSafeField(field, s.board) ? false : s.pieces[color].includes(to);
+  return !own && !ringBlocks(s, color, to);
+}
+
+/** the nearest opponent boat the cannon on `field` can hit */
+function cannonTarget(s: GameState, color: Color, field: number) {
+  for (let d = 1; d <= CANNON_REACH; d++) {
+    const at = (field + d) % trackLength(s.board);
+    if (isSafeField(at, s.board)) continue;
+    const hit = opponentsAt(s, color, at).find((o) => !isRinged(s, o.color, o.piece));
+    if (hit) return hit;
+  }
+  return null;
+}
+
+/** where Rückenwind or Strömung would carry a boat from `progress`; null = it stays */
+function carried(s: GameState, color: Color, action: ActionKind, progress: number): number | null {
+  if (action !== 'wind' && action !== 'current') return null;
+  const to = progress + (action === 'wind' ? WIND_STEPS : CURRENT_STEPS);
+  return to < trackLength(s.board) && free(s, color, to) ? to : null;
+}
+
+/** triggers the buoy the piece has just landed on; returns true when the player rolls again */
+function trigger(s: GameState, color: Color, piece: number, events: GameEvent[]): boolean {
+  const progress = s.pieces[color][piece];
+  const field = absoluteField(color, progress, s.board);
+  const action = field === null ? null : actionAt(field);
+  if (field === null || !action) return false;
+  const event: Extract<GameEvent, { type: 'action' }> = { type: 'action', action, field, color, piece, done: false };
+  events.push(event);
+  const to = carried(s, color, action, progress);
+  if (to !== null) {
+    event.done = true;
+    sail(s, color, piece, to, events);
+  } else if (action === 'gull') {
+    event.done = true;
+    return true;
+  } else if (action === 'ring') {
+    event.done = true;
+    s.ringed = [...(s.ringed ?? []), { color, piece }];
+  } else if (action === 'cannon') {
+    const hit = cannonTarget(s, color, field);
+    if (hit) {
+      event.done = true;
+      s.pieces[hit.color][hit.piece] = BASE;
+      events.push({ type: 'captured', color: hit.color, piece: hit.piece, by: color, from: hit.from, shot: true });
+    }
+  } else if (action === 'tug') {
+    const waiting = s.pieces[color].indexOf(BASE);
+    if (waiting !== -1 && !s.pieces[color].includes(0)) {
+      event.done = true;
+      sail(s, color, waiting, 0, events);
+    }
+  }
+  return false;
+}
+
+/** quick game: the winner, then everyone else by boats home and distance sailed */
+function quickRanking(s: GameState, winner: Color): Color[] {
+  const sailed = (c: Color) => s.pieces[c].reduce((sum, p) => sum + Math.max(0, p + 1), 0);
+  const rest = s.players
+    .map((p) => p.color)
+    .filter((c) => c !== winner)
+    .sort((a, b) => boatsHome(s.pieces[b], s.board) - boatsHome(s.pieces[a], s.board) || sailed(b) - sailed(a));
+  return [winner, ...rest];
 }
 
 /** Rule 9: 3 rolls when nothing can move without first rolling a 6, otherwise 1. */
@@ -239,31 +349,18 @@ export function applyMove(
   const s = cloneState(state);
   const events: GameEvent[] = [];
   const from = s.pieces[color][piece];
-  const to = from === BASE ? 0 : from + dice;
-  s.pieces[color][piece] = to;
-  events.push({ type: 'moved', color, piece, from, to });
-
-  const abs = absoluteField(color, to, s.board);
-  if (abs !== null && !isSafeField(abs, s.board)) {
-    for (const pl of s.players) {
-      if (pl.color === color) continue;
-      s.pieces[pl.color].forEach((q, qi) => {
-        if (absoluteField(pl.color, q, s.board) === abs) {
-          s.pieces[pl.color][qi] = BASE;
-          events.push({ type: 'captured', color: pl.color, piece: qi, by: color });
-        }
-      });
-    }
-  }
+  sail(s, color, piece, from === BASE ? 0 : from + dice, events);
+  const again = s.actions ? trigger(s, color, piece, events) : false;
 
   let finishedNow = false;
-  if (isFinished(s.pieces[color], s.board)) {
+  if (boatsHome(s.pieces[color], s.board) >= boatsToWin(s)) {
     finishedNow = true;
     s.ranking.push(color);
     events.push({ type: 'finished', color, place: s.ranking.length });
     const left = s.players.filter((p) => !s.ranking.includes(p.color));
-    if (left.length <= 1) {
-      if (left.length === 1) s.ranking.push(left[0].color);
+    if (s.quick || left.length <= 1) {
+      if (s.quick) s.ranking = quickRanking(s, color);
+      else if (left.length === 1) s.ranking.push(left[0].color);
       s.phase = 'finished';
       s.dice = null;
       s.legalMoves = [];
@@ -275,7 +372,7 @@ export function applyMove(
 
   s.dice = null;
   s.legalMoves = [];
-  if (dice === 6 && !finishedNow) {
+  if ((dice === 6 || again) && !finishedNow) {
     s.rollsLeft = rollsFor(s.pieces[color], s.board);
   } else {
     passTurn(s, events);
@@ -290,6 +387,19 @@ export function chooseBotMove(state: GameState): number {
   const dice = state.dice ?? 0;
   const own = state.pieces[color];
   const others = state.players.filter((p) => p.color !== color);
+
+  /** what the buoy at the end of this move is worth */
+  const buoy = (to: number): number => {
+    const field = absoluteField(color, to, state.board);
+    const action = state.actions && field !== null ? actionAt(field) : null;
+    if (!action || field === null) return 0;
+    if (action === 'gull') return 400;
+    if (action === 'ring') return 300;
+    if (action === 'cannon') return cannonTarget(state, color, field) ? 8000 : 0;
+    if (action === 'tug') return own.includes(BASE) && !own.includes(0) ? 4000 : 0;
+    const carry = carried(state, color, action, to);
+    return carry === null ? 0 : (carry - to) * 40;
+  };
 
   const threatened = (abs: number | null): boolean => {
     if (abs === null || isSafeField(abs, state.board)) return false;
@@ -309,7 +419,7 @@ export function chooseBotMove(state: GameState): number {
     const from = own[i];
     const to = from === BASE ? 0 : from + dice;
     const abs = absoluteField(color, to, state.board);
-    let score = to; // furthest ahead
+    let score = to + buoy(to); // furthest ahead, plus what the buoy there does
     const captures =
       abs !== null &&
       !isSafeField(abs, state.board) &&

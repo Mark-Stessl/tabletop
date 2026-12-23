@@ -14,6 +14,7 @@ import { TopDownRig } from './topDown';
 import { AdaptiveQuality } from './AdaptiveQuality';
 import { Exposure } from './Exposure';
 import { Piece } from './Piece';
+import { Buoys } from './Buoys';
 import { Dice } from './Dice';
 import { SceneReady } from './SceneReady';
 
@@ -53,6 +54,7 @@ function SceneContent({
   canMove,
   canRoll,
   onPieceClick,
+  onAction,
   onDiceSettled,
   preroll,
   autoThrow,
@@ -71,6 +73,7 @@ function SceneContent({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   animator.onDiceSettled = onDiceSettled;
+  animator.onAction = onAction;
 
   // gentle chime when the turn passes to the local player (after the previous moves have played)
   const current = state.players[state.turn]?.color;
@@ -126,7 +129,8 @@ function SceneContent({
   return (
     <>
       <AnimatorDriver animator={animator} />
-      <Stage board={board} />
+      <Stage board={board} actions={!!state.actions} />
+      {state.actions && <Buoys board={board} animator={animator} />}
       <SceneReady onReady={onReady} />
       {/* only seated colours get pieces: empty seats leave their base empty */}
       {state.players.map((p) =>
@@ -141,6 +145,7 @@ function SceneContent({
               animator={animator}
               legal={legal}
               dimmed={choosing && !legal}
+              ringed={!!state.ringed?.some((r) => r.color === p.color && r.piece === i)}
               onSelect={onPieceClick}
             />
           );

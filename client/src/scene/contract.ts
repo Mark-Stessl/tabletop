@@ -2,7 +2,7 @@
 // The scene is a pure view: it renders `state`, animates `events`, and reports clicks.
 // It never talks to the network.
 
-import type { Color, DiceThrow, GameEvent, GameState } from '@tabletop/shared';
+import type { ActionKind, Color, DiceThrow, GameEvent, GameState } from '@tabletop/shared';
 
 export interface GameSceneProps {
   state: GameState;
@@ -21,6 +21,8 @@ export interface GameSceneProps {
   onDiceClick?: () => void;
   /** called when the die has come to rest after a roll, so the HUD can reveal the number */
   onDiceSettled?: (value: number) => void;
+  /** a boat has just reached a buoy (its animation has arrived there) */
+  onAction?: (hit: { action: ActionKind; color: Color; done: boolean }) => void;
 
   // ---- physical die ----
   /** the value the host decided for my pending roll (private 'preroll'); null until it arrives */

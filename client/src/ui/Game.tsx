@@ -7,7 +7,8 @@ import { AnimatePresence, motion } from 'motion/react';
 import NumberFlow from '@number-flow/react';
 import { toast } from 'sonner';
 import type { Color, DiceThrow, GameEvent, GameState, RoomInfo } from '@tabletop/shared';
-import { boardColors } from '@tabletop/shared';
+import { ACTION_INFO, boardColors, boatsToWin, type ActionKind } from '@tabletop/shared';
+import { BUOY_ICONS } from '../scene/buoyArt';
 import { sendDicePose, subscribeDicePose, usePreroll } from '../net/diceLink';
 import { LazyGameScene } from './LazyScene';
 import { FLAT_VIEW } from '../scene/quality';
@@ -21,7 +22,8 @@ import musicUrl from '../audio/mensch/music.mp3?url';
 const MUSIC_GAIN = 0.42;
 import { GameOver } from './GameOver';
 import { CodeTip, BotIcon, COLOR_HEX, DoorIcon, EASE_OUT, homeCount, HostChip, nameOf, pc, SPRING } from './common';
-import { BAR_LINE, BAR_THEME, CornerBar } from './CornerBar';
+import { BAR_ICON, BAR_LINE, BAR_THEME, CornerBar } from './CornerBar';
+import { MnRules } from './MnRules';
 
 interface Props {
   room: RoomInfo;
@@ -57,8 +59,8 @@ interface Badge {
   text: string;
   sub?: string;
   color: string;
-  /** a pawn in the player's colour, or a die for the roll-off */
-  icon?: 'pawn' | 'die';
+  /** a pawn in the player's colour, a die for the roll-off, or a buoy's sign */
+  icon?: 'pawn' | 'die' | ActionKind;
 }
 
 export function Game({ room, state, events, eventsVersion, myColor, playerId, hostTab, onRoll, onMove, onLeave }: Props) {
@@ -67,6 +69,8 @@ export function Game({ room, state, events, eventsVersion, myColor, playerId, ho
   const [flash, setFlash] = useState<string | null>(null);
   const [sentVersion, setSentVersion] = useState(-1);
   const [overlayHidden, setOverlayHidden] = useState(false);
+  const [rules, setRules] = useState(false);
+  const closeRules = useCallback(() => setRules(false), []);
   /** the die is in my hand or flying from my throw, before the host's 'rolled' arrived */
   const [throwing, setThrowing] = useState(false);
   /** bumped to make the die throw itself (Roll button / Space) */
@@ -126,6 +130,16 @@ export function Game({ room, state, events, eventsVersion, myColor, playerId, ho
   }, []);
   const turnBadgeShown = useRef(false);
 
+  /** my own boat on a buoy: say what it does (other players' buoys only show their word on the board) */
+  const onAction = useCallback(
+    (hit: { action: ActionKind; color: Color; done: boolean }) => {
+      if (hit.color !== myColor || !hit.done) return;
+      const info = ACTION_INFO[hit.action];
+      pushBadge({ icon: hit.action, text: `${info.name}!`, sub: info.short, color: info.color });
+    },
+    [myColor, pushBadge],
+  );
+
   const current = state.players[state.turn];
   const playing = state.phase === 'playing';
   const myTurn = playing && !!myColor && current?.color === myColor;
@@ -178,16 +192,21 @@ export function Game({ room, state, events, eventsVersion, myColor, playerId, ho
       } else if (ev.type === 'captured') {
         const by = nameOf(st, ev.by);
         const victim = nameOf(st, ev.color);
+        const mine = ev.color === myColor;
+        const text = ev.shot
+          ? mine ? `${by} trifft dich mit der Kanone!` : `Kanone! ${victim} muss in den Hafen`
+          : mine ? `${by} wirft dich raus!` : `${by} wirft ${victim} raus!`;
         timers.push(
           setTimeout(
             () =>
               FLAT_VIEW
-                ? queueBadge({ icon: 'pawn', text: ev.color === myColor ? `${by} wirft dich raus!` : `${by} wirft ${victim} raus!`, sub: ev.color === myColor ? 'Zurück ins Haus – ärgere dich nicht.' : undefined, color: COLOR_HEX[ev.by] })
-                : toast(`${by} wirft ${victim} raus!`, {
+                ? queueBadge({ icon: 'pawn', text, sub: mine ? 'Zurück ins Haus – ärgere dich nicht.' : undefined, color: COLOR_HEX[ev.by] })
+                : toast(text, {
                     icon: <ToastDots a={ev.by} b={ev.color} />,
-                    description: ev.color === myColor ? 'Zurück ins Haus – ärgere dich nicht.' : undefined,
+                    description: mine ? 'Zurück ins Haus – ärgere dich nicht.' : undefined,
                   }),
-            450,
+            // the cannon's ball is still in the air a moment longer than a hop takes
+            ev.shot ? 1100 : 450,
           ),
         );
       } else if (ev.type === 'finished') {
@@ -300,7 +319,7 @@ export function Game({ room, state, events, eventsVersion, myColor, playerId, ho
   // keyboard: Space/Enter roll, 1–4 pick a piece
   useEffect(() => {
     function onKey(e: KeyboardEvent) {
-      if (e.repeat || e.metaKey || e.ctrlKey || e.altKey) return;
+      if (rules || e.repeat || e.metaKey || e.ctrlKey || e.altKey) return;
       const t = e.target as HTMLElement | null;
       if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable)) return;
       if (e.key === ' ' || e.key === 'Enter') {
@@ -316,7 +335,7 @@ export function Game({ room, state, events, eventsVersion, myColor, playerId, ho
     }
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [canRoll, roll, move]);
+  }, [canRoll, roll, move, rules]);
 
   // status line
   let status: string;
@@ -364,6 +383,7 @@ export function Game({ room, state, events, eventsVersion, myColor, playerId, ho
           onPieceClick={move}
           onDiceClick={roll}
           onDiceSettled={revealRoll}
+          onAction={onAction}
           preroll={myTurn && state.dice === null ? (preroll?.value ?? null) : null}
           autoThrow={autoThrow}
           onThrowStart={onThrowStart}
@@ -414,8 +434,8 @@ export function Game({ room, state, events, eventsVersion, myColor, playerId, ho
                   ) : place >= 0 ? (
                     <span className="[font-family:var(--font-display)] font-[700] [color:var(--pc)]">{place + 1}.</span>
                   ) : (
-                    <span className="hud-player__home inline-flex gap-[3px] [flex:none]" title={`${home} von 4 im Ziel`} aria-label={`${home} von 4 im Ziel`}>
-                      {[0, 1, 2, 3].map((k) => (
+                    <span className="hud-player__home inline-flex gap-[3px] [flex:none]" title={`${home} von ${boatsToWin(state)} im Ziel`} aria-label={`${home} von ${boatsToWin(state)} im Ziel`}>
+                      {Array.from({ length: boatsToWin(state) }, (_, k) => (
                         <i key={k} data-on={k < home || undefined} />
                       ))}
                     </span>
@@ -433,6 +453,9 @@ export function Game({ room, state, events, eventsVersion, myColor, playerId, ho
               <i className={BAR_LINE} aria-hidden />
             </>
           )}
+          <button type="button" className={BAR_ICON} onClick={() => setRules(true)} aria-label="Regeln" aria-expanded={rules}>
+            ?
+          </button>
           <TopDownButton />
           <SoundToggle bar />
           <i className={BAR_LINE} aria-hidden />
@@ -499,6 +522,8 @@ export function Game({ room, state, events, eventsVersion, myColor, playerId, ho
         </div>
       </div>
 
+      <AnimatePresence>{rules && <MnRules key="rules" state={state} onClose={closeRules} />}</AnimatePresence>
+
       {badge && (
         <div className="turn-badge" aria-live="polite">
           <div key={badge.key} className="mb" style={{ ['--bc' as string]: badge.color, ['--bms' as string]: `${BADGE_MS}ms` }}>
@@ -516,6 +541,11 @@ export function Game({ room, state, events, eventsVersion, myColor, playerId, ho
                     <circle cx="13" cy="13" r="3.3" />
                     <circle cx="20" cy="20" r="3.3" />
                     <circle cx="27" cy="27" r="3.3" />
+                  </svg>
+                ) : badge.icon && badge.icon !== 'pawn' ? (
+                  <svg viewBox="-4 -4 32 32">
+                    <circle cx="12" cy="12" r="15" style={{ fill: 'var(--bc)', stroke: '#fff8ec', strokeWidth: 1.8 }} />
+                    <path d={BUOY_ICONS[badge.icon]} fill="none" stroke="#fff" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
                   </svg>
                 ) : (
                   <svg viewBox="0 0 24 24">

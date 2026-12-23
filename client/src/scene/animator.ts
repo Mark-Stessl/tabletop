@@ -7,7 +7,8 @@ import { mnClassic } from './mnMap';
 // step). When idle, pieces rest at `truth` (= state.pieces): state is always the source of truth.
 
 import * as THREE from 'three';
-import { SIX_COLORS, THROW_MAX_SECONDS, boardColors, goalStart, isSafeField, type BoardSize, type Color, type DiceThrow, type GameEvent } from '@tabletop/shared';
+import { SIX_COLORS, THROW_MAX_SECONDS, boardColors, goalStart, isSafeField, type ActionKind, type BoardSize, type Color, type DiceThrow, type GameEvent } from '@tabletop/shared';
+import { ACTION_MS } from './buoyArt';
 import { play as playSound, type PlayOptions, type SoundName } from '../audio/sound';
 import { absoluteFieldOf, hopPath, piecePosition, progressOfField, type Vec3 } from './layout';
 import {
@@ -52,7 +53,19 @@ type Step =
   | { kind: 'roll'; value: number; color: Color; throw?: DiceThrow }
   | { kind: 'hop'; color: Color; piece: number; from: number; to: number; victim?: Victim }
   | { kind: 'fly'; color: Color; piece: number }
+  | ({ kind: 'action' } & Omit<BuoyPopup, 'start'>)
   | { kind: 'sound'; name: SoundName };
+
+/** a boat has reached a buoy: what floats up there, and whom the cannon fires at */
+export interface BuoyPopup {
+  start: number;
+  action: ActionKind;
+  field: number;
+  color: Color;
+  piece: number;
+  done: boolean;
+  target?: Victim;
+}
 
 interface SoundCue {
   at: number;
@@ -136,25 +149,9 @@ export function piecesBefore(after: Pieces, events: GameEvent[], board?: BoardSi
   for (let i = events.length - 1; i >= 0; i--) {
     const e = events[i];
     if (e.type === 'moved') pre[e.color][e.piece] = e.from;
-    else if (e.type === 'captured') {
-      const mover = findCapturingMove(events, i, e.by);
-      const field = mover ? absoluteFieldOf(mover.color, mover.to, board) : null;
-      pre[e.color][e.piece] = field == null ? -1 : progressOfField(e.color, field, board);
-    }
+    else if (e.type === 'captured') pre[e.color][e.piece] = e.from ?? -1;
   }
   return pre;
-}
-
-function findCapturingMove(events: GameEvent[], idx: number, by: Color) {
-  let best: Extract<GameEvent, { type: 'moved' }> | null = null;
-  let bestDist = Infinity;
-  events.forEach((e, j) => {
-    if (e.type === 'moved' && e.color === by && Math.abs(j - idx) < bestDist) {
-      best = e;
-      bestDist = Math.abs(j - idx);
-    }
-  });
-  return best as Extract<GameEvent, { type: 'moved' }> | null;
 }
 
 export class SceneAnimator {
@@ -176,6 +173,9 @@ export class SceneAnimator {
   /** where each piece's body is right now, on the board plane: foot centre and head (equal when standing) */
   bodies = new Map<string, { fx: number; fz: number; hx: number; hz: number }>();
   onDiceSettled: ((value: number) => void) | undefined;
+  /** a boat has just reached a buoy */
+  onAction: ((popup: BuoyPopup) => void) | undefined;
+  popup: BuoyPopup | null = null;
   /** play sound effects in step with the animations (off for decorative previews) */
   sounds = false;
   /** play the "your turn" chime as soon as the running animations are over */
@@ -275,13 +275,19 @@ export class SceneAnimator {
         const hop: Extract<Step, { kind: 'hop' }> = { kind: 'hop', color: e.color, piece: e.piece, from: e.from, to: e.to };
         steps.push(hop);
         // the mover knocks the captured piece off its field (any further capture: plain hop home)
-        events.forEach((c, j) => {
-          if (c.type === 'captured' && c.by === e.color && !handled.has(j)) {
+        for (let j = i + 1; j < events.length; j++) {
+          const c = events[j];
+          if (c.type === 'moved' || c.type === 'action') break;
+          if (c.type === 'captured' && !c.shot) {
             handled.add(j);
             if (!hop.victim) hop.victim = { color: c.color, piece: c.piece };
             else steps.push({ kind: 'fly', color: c.color, piece: c.piece });
           }
-        });
+        }
+      } else if (e.type === 'action') {
+        const shot = events[i + 1];
+        const target = shot?.type === 'captured' && shot.shot ? { color: shot.color, piece: shot.piece } : undefined;
+        steps.push({ kind: 'action', action: e.action, field: e.field, color: e.color, piece: e.piece, done: e.done, target });
       } else if (e.type === 'captured') steps.push({ kind: 'fly', color: e.color, piece: e.piece });
       else if (e.type === 'finished') steps.push({ kind: 'sound', name: 'finish' });
       else if (e.type === 'gameOver') steps.push({ kind: 'sound', name: 'gameOver' });
@@ -423,6 +429,10 @@ export class SceneAnimator {
       this.cue(now + (step.name === 'gameOver' ? 650 : 60), step.name);
     } else if (step.kind === 'roll') {
       // the die's own flight plays its bounces and the settle knock (Dice.tsx)
+    } else if (step.kind === 'action') {
+      if (step.action === 'wind' || step.action === 'current') this.cue(now, 'whoosh');
+      else if (step.action === 'cannon' && step.done) this.cue(now, 'hullStrike');
+      else this.cue(now, 'goal', { note: step.done ? 2 : 0 });
     } else if (step.kind === 'fly') {
       const ms = this.tweens.get(pieceKey(step.color, step.piece))?.stepMs ?? FLY_MS;
       this.cue(now, 'capture');
@@ -503,6 +513,12 @@ export class SceneAnimator {
     if (step.kind === 'roll') {
       this.dice = { start: now, value: step.value, color: step.color, throw: step.throw };
       return ROLL_MAX_MS;
+    }
+    if (step.kind === 'action') {
+      const { kind: _, ...popup } = step;
+      this.popup = { ...popup, start: now };
+      this.onAction?.(this.popup);
+      return ACTION_MS;
     }
     const key = pieceKey(step.color, step.piece);
     const startPos = this.positions.get(key)?.clone()
@@ -586,7 +602,7 @@ export class SceneAnimator {
   }
 
   private finish(step: Step) {
-    if (step.kind === 'sound') return;
+    if (step.kind === 'sound' || step.kind === 'action') return;
     if (step.kind === 'roll') {
       this.diceValue = step.value;
       this.dice = null;

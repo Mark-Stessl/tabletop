@@ -3,6 +3,8 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { boardColors, trackLength, type Color, type GameEvent } from '@tabletop/shared';
+import { ACTION_INFO, type ActionKind } from '@tabletop/shared';
+import { ACTION_MS, POPUP_MS, popupText } from './buoyArt';
 import type { GameSceneProps } from './contract';
 import { hopPath, PAINT_COLORS, PIECE_COLORS, piecePosition, viewAzimuth } from './layout';
 import { setMnClassic } from './mnMap';
@@ -111,10 +113,10 @@ function Die({ value, color, tumbling, glow, onTap }: { value: number; color: st
   );
 }
 
-export default function MnFlat({ state, events, eventsVersion, myColor, canMove, canRoll, onPieceClick, onDiceClick, onDiceSettled, autoThrow, onThrowStart, onThrow, onReady, onAnimatingChange }: GameSceneProps) {
+export default function MnFlat({ state, events, eventsVersion, myColor, canMove, canRoll, onPieceClick, onDiceClick, onDiceSettled, autoThrow, onThrowStart, onThrow, onReady, onAnimatingChange, onAction }: GameSceneProps) {
   setMnClassic(!!state.classic);
   const board = state.board ?? 4;
-  const chart = useMemo(() => (state.classic ? null : (seaChart(board).map.image as HTMLCanvasElement).toDataURL('image/webp', 0.85)), [board, state.classic]);
+  const chart = useMemo(() => (state.classic ? null : (seaChart(board, !!state.actions).map.image as HTMLCanvasElement).toDataURL('image/webp', 0.85)), [board, state.classic, state.actions]);
   const half = board === 6 ? HEX_PRINT_R : PRINT_SIZE / 2;
   const az = viewAzimuth(myColor ?? 'red', board);
   const cos = Math.cos(az),
@@ -140,6 +142,15 @@ export default function MnFlat({ state, events, eventsVersion, myColor, canMove,
   const [die, setDie] = useState<{ value: number; color: Color } | null>(state.dice != null ? { value: state.dice, color: state.players[state.turn]!.color } : first);
   const [tumbling, setTumbling] = useState(false);
   const hopKey = useRef<Record<string, number>>({});
+  /** the word over the buoy a boat has just reached */
+  const [popup, setPopup] = useState<{ n: number; action: ActionKind; field: number; done: boolean } | null>(null);
+  useEffect(() => {
+    if (!popup) return;
+    const t = setTimeout(() => setPopup(null), POPUP_MS);
+    return () => clearTimeout(t);
+  }, [popup]);
+  const acted = useRef(onAction);
+  acted.current = onAction;
 
   useEffect(() => onReady?.(), []);
   const animCb = useRef(onAnimatingChange);
@@ -182,6 +193,10 @@ export default function MnFlat({ state, events, eventsVersion, myColor, canMove,
             await sleep(HOP_MS);
           }
           await sleep(120);
+        } else if (e.type === 'action') {
+          setPopup((p) => ({ n: (p?.n ?? 0) + 1, action: e.action, field: e.field, done: e.done }));
+          acted.current?.({ action: e.action, color: e.color, done: e.done });
+          await sleep(ACTION_MS);
         } else if (e.type === 'captured') {
           setShown((s) => ({ ...s, [key(e.color, e.piece)]: -1 }));
           await sleep(550);
@@ -267,6 +282,11 @@ export default function MnFlat({ state, events, eventsVersion, myColor, canMove,
           })}
           </>
           )}
+          {/* lifebuoys lie under the boats they protect */}
+          {state.ringed?.map((r) => {
+            const [x, y] = view(piecePosition(r.color, shown[key(r.color, r.piece)] ?? state.pieces[r.color][r.piece]!, r.piece, board));
+            return <circle key={key(r.color, r.piece)} cx={x} cy={y} r={0.5} fill="none" stroke="#f0801f" strokeWidth={0.16} strokeDasharray="0.55 0.23" />;
+          })}
           {/* the pieces */}
           {state.players.flatMap((pl) =>
             [0, 1, 2, 3].map((i) => {
@@ -289,6 +309,19 @@ export default function MnFlat({ state, events, eventsVersion, myColor, canMove,
               );
             }),
           )}
+          {popup && (() => {
+            const [x, y] = view(piecePosition('red', popup.field, 0, board));
+            const text = popupText(popup.action, popup.done);
+            const w = text.length * 0.34 + 0.7;
+            return (
+              <g key={popup.n} transform={`translate(${x} ${y - 1.05})`} style={{ pointerEvents: 'none' }}>
+                <g style={{ animation: `mn-popup ${POPUP_MS}ms ease-out both` }}>
+                  <rect x={-w / 2} y={-0.45} width={w} height={0.9} rx={0.45} fill={ACTION_INFO[popup.action].color} stroke="#fff2ca" strokeWidth={0.09} />
+                  <text textAnchor="middle" y={0.2} fontSize={0.58} fontWeight={700} fontFamily="Georgia, serif" fill="#fff">{text}</text>
+                </g>
+              </g>
+            );
+          })()}
         </svg>
         {showDie && (
           <div className="pointer-events-none absolute inset-0">
