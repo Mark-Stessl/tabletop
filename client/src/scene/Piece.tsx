@@ -282,6 +282,38 @@ function Lifebuoy() {
   );
 }
 
+const foam = new THREE.CircleGeometry(1, 16).rotateX(-Math.PI / 2);
+const WAKE = 9;
+const wakeAt = new THREE.Vector3();
+const wakeSpot = new THREE.Object3D();
+
+/** flecks of foam where the boat has just been */
+function Wake({ animator, pieceKey }: { animator: SceneAnimator; pieceKey: string }) {
+  const mesh = useRef<THREE.InstancedMesh>(null);
+  useFrame(() => {
+    const m = mesh.current!;
+    let shown = 0;
+    for (let i = 1; i <= WAKE; i++) {
+      if (!animator.wakePoint(pieceKey, i * 55, wakeAt)) continue;
+      const size = 0.15 * (1 - i / (WAKE + 2));
+      wakeSpot.position.set(wakeAt.x, BOARD_TOP + 0.014, wakeAt.z);
+      // two lines spreading out, like the wash of a small boat
+      wakeSpot.position.x += Math.sin(i * 2.4) * 0.012 * i;
+      wakeSpot.position.z += Math.cos(i * 2.4) * 0.012 * i;
+      wakeSpot.scale.set(size, 1, size);
+      wakeSpot.updateMatrix();
+      m.setMatrixAt(shown++, wakeSpot.matrix);
+    }
+    m.count = shown;
+    m.instanceMatrix.needsUpdate = true;
+  });
+  return (
+    <instancedMesh ref={mesh} args={[foam, undefined, WAKE]} frustumCulled={false} raycast={() => {}}>
+      <meshBasicMaterial color="#e9fdff" transparent opacity={0.55} depthWrite={false} toneMapped={false} />
+    </instancedMesh>
+  );
+}
+
 function Cutter({ color, index, animator, legal = false, dimmed = false, ringed = false, onSelect }: PieceProps) {
   const lifebuoy = useRef<THREE.Group>(null);
   const boat = useMemo(() => cutter(color), [color]);
@@ -578,6 +610,7 @@ function Cutter({ color, index, animator, legal = false, dimmed = false, ringed 
       <mesh ref={ringRef} geometry={ring} material={ringMat} rotation={[-Math.PI / 2, 0, 0]} visible={false} renderOrder={2} />
       <mesh ref={markerRef} geometry={marker} material={markerMat} visible={false} renderOrder={3} />
       <SeaImpact animator={animator} pieceKey={key} />
+      <Wake animator={animator} pieceKey={key} />
     </>
   );
 }
