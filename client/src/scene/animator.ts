@@ -9,7 +9,7 @@ import { mnClassic } from './mnMap';
 import * as THREE from 'three';
 import { SIX_COLORS, THROW_MAX_SECONDS, boardColors, goalStart, isSafeField, type ActionKind, type BoardSize, type Color, type DiceThrow, type GameEvent } from '@tabletop/shared';
 import { ACTION_MS } from './buoyArt';
-import { planMove, sailPose, sailTurn, sailingArc } from './sail';
+import { heading, planMove, sailPose, sailTurn, sailingArc, turnTo } from './sail';
 import { play as playSound, type PlayOptions, type SoundName } from '../audio/sound';
 import { absoluteFieldOf, hopPath, piecePosition, progressOfField, type Vec3 } from './layout';
 import {
@@ -94,6 +94,8 @@ export interface PieceTween {
   arcs?: Arc[];
   /** hop / glide: total duration (ms) */
   ms?: number;
+  /** sea chart: which way the boat points at each of `points` */
+  turns?: number[];
   /** pop / fly: apex height (raised to clear pieces on the way) */
   lift?: number;
   /** attacker: its last hop comes in with momentum and bumps the victim (ms from start) */
@@ -144,6 +146,7 @@ const v3 = (p: Vec3) => new THREE.Vector3(p[0], p[1], p[2]);
 const X_AXIS = new THREE.Vector3(1, 0, 0);
 const scratchPos = new THREE.Vector3();
 const scratchQuat = new THREE.Quaternion();
+const scratchTurn = new THREE.Quaternion();
 
 /** Board position before `events` were applied, derived backwards from the resulting state. */
 export function piecesBefore(after: Pieces, events: GameEvent[], board?: BoardSize): Pieces {
@@ -212,6 +215,11 @@ export class SceneAnimator {
   restPosition(color: Color, piece: number): Vec3 {
     const src = this.busy ? this.display : this.truth;
     return this.spot(color, piece, this.restProgress(color, piece), src);
+  }
+
+  /** the way a boat points where it stands */
+  restTurn(color: Color, piece: number, out: THREE.Quaternion) {
+    return turnTo(heading(color, this.restProgress(color, piece), piece, this.board), out);
   }
 
   private spot(color: Color, piece: number, progress: number, src: Pieces): Vec3 {
@@ -532,14 +540,16 @@ export class SceneAnimator {
       // at sea a cannoned boat goes down where it lies and comes up again in its harbour
       if (!mnClassic() && !prefersReducedMotion()) {
         const knock = planKnock(startPos, to, startPos.clone().setY(0), false, this.obstacles([key]), key);
-        this.tweens.set(key, { kind: 'knock', start: now, points: [startPos, to], stepMs: KNOCK_MS, knock });
+        const turns = this.homewardTurns(step.color, step.piece, startPos);
+        this.tweens.set(key, { kind: 'knock', start: now, points: [startPos, to], turns, stepMs: KNOCK_MS, knock });
         this.addGhosts(knock.ghosts, now, key);
         return knockDuration(knock) + 40;
       }
       // tumbling home high over everything (higher still if a piece is in the way)
       const { h, ghosts } = solveLift(flySampler(startPos, to, 1), this.obstacles([key]), FLY_H, 3.4);
       const ms = FLY_MS * Math.max(1, Math.sqrt(h / FLY_H));
-      this.tweens.set(key, { kind: 'fly', start: now, points: [startPos, to], stepMs: ms, lift: h });
+      const turns = this.homewardTurns(step.color, step.piece, startPos);
+      this.tweens.set(key, { kind: 'fly', start: now, points: [startPos, to], turns, stepMs: ms, lift: h });
       this.addGhosts(ghostSpans(ghosts, 0, ms), now, key);
       return ms + 40;
     }
@@ -555,9 +565,18 @@ export class SceneAnimator {
       return pop.ms + 40;
     }
     const plan = planMove(points, this.waterLegs(step), obstacles, { reduced: prefersReducedMotion() });
-    this.tweens.set(key, { kind: 'hop', start: now, points, stepMs: HOP_MS, arcs: plan.arcs, ms: plan.total });
+    this.tweens.set(key, { kind: 'hop', start: now, points, turns: this.moveTurns(step, points), stepMs: HOP_MS, arcs: plan.arcs, ms: plan.total });
     this.addGhosts(plan.ghosts, now, key);
     return plan.total + 60;
+  }
+
+  private moveTurns(step: { color: Color; piece: number; from: number }, points: THREE.Vector3[]) {
+    return points.map((_, i) => heading(step.color, step.from + i, step.piece, this.board));
+  }
+
+  /** where a thrown boat points: as it lay on the ring, then as it waits in its harbour */
+  private homewardTurns(color: Color, piece: number, from: THREE.Vector3) {
+    return [Math.atan2(from.z, from.x) + Math.PI / 2, heading(color, -1, piece, this.board)];
   }
 
   /** how many fields of this move are sailed: all on the sea chart's track, none on jetty or wood */
@@ -592,6 +611,7 @@ export class SceneAnimator {
       kind: 'hop',
       start,
       points,
+      turns: this.moveTurns(step, points),
       stepMs: HOP_MS,
       arcs: plan.arcs,
       ms: plan.total,
@@ -683,20 +703,35 @@ export class SceneAnimator {
     if (!tw) return false;
     if (tw.kind === 'knock') {
       const plan = tw.knock!;
-      if (plan.simple || mnClassic()) knockPose(plan, this.now - tw.start, scratchPos, out);
-      else out.setFromAxisAngle(plan.axis, submerge((this.now - tw.start) / knockDuration(plan)).tilt);
+      const t = (this.now - tw.start) / knockDuration(plan);
+      if (mnClassic()) knockPose(plan, this.now - tw.start, scratchPos, out);
+      else if (plan.simple) {
+        knockPose(plan, this.now - tw.start, scratchPos, out);
+        out.multiply(turnTo(tw.turns![t < 0.5 ? 0 : 1]!, scratchTurn));
+      } else {
+        const sink = submerge(t);
+        out.setFromAxisAngle(plan.axis, sink.tilt).multiply(turnTo(tw.turns![sink.home ? 1 : 0]!, scratchTurn));
+      }
       return true;
     }
     if (tw.kind === 'hop') {
-      const arc = sailingArc(tw.arcs, this.now - tw.start);
-      if (!arc) return false;
-      sailTurn(arc, this.now - tw.start - arc.t0, out);
+      if (mnClassic()) return false;
+      const at = this.now - tw.start;
+      const sail = sailingArc(tw.arcs, at);
+      if (sail) {
+        sailTurn(sail, at - sail.t0, tw.turns![sail.a]!, tw.turns![sail.b]!, out);
+        return true;
+      }
+      // hopping: the boat comes round while it is in the air
+      const arc = tw.arcs!.find((a) => at < a.t0 + a.ms) ?? tw.arcs![tw.arcs!.length - 1]!;
+      turnTo(tw.turns![arc.a]!, out).slerp(turnTo(tw.turns![arc.b]!, scratchTurn), Math.min(1, Math.max(0, (at - arc.t0) / arc.ms)));
       return true;
     }
     if (tw.kind !== 'fly') return false;
     // a plain capture (no knock): the piece tumbles once on its way home
     const t = Math.min((this.now - tw.start) / tw.stepMs, 1);
     out.setFromAxisAngle(X_AXIS, Math.PI * 2 * easeInOutCubic(t));
+    if (!mnClassic()) out.multiply(turnTo(tw.turns![t < 0.5 ? 0 : 1]!, scratchTurn));
     return true;
   }
 
