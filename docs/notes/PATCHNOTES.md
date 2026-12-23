@@ -1,5 +1,8 @@
 # Patch notes
 
+- `v1.61.68` · 2026-12-23 · Flutwacht: 🟢 **Neu** · Boote statt Spielfiguren auf dem Siegerpodium, Regeln links in der Spielerkarte, großer Knopf für „Ergebnis anzeigen“
+
+
 - `v1.61.67` · 2026-12-23 · Flutwacht: 🟢 **Neu** · Boote segeln auf dem Wasser mit Kielwasser und hüpfen nur noch auf dem Holzsteg
 
 - `v1.61.66` · 2026-12-23 · Flutwacht: 🔴 **Fix** · Gegen Bots laufen Würfe, Züge, Bojen und Rauswürfe wieder vollständig ab, die Bots warten so lange

@@ -22,7 +22,7 @@ import musicUrl from '../audio/mensch/music.mp3?url';
 /** the music sits softly behind the dice and pawns */
 const MUSIC_GAIN = 0.42;
 import { GameOver } from './GameOver';
-import { CodeTip, BotIcon, COLOR_HEX, DoorIcon, EASE_OUT, homeCount, HostChip, nameOf, pc, SPRING } from './common';
+import { CodeTip, BotIcon, COLOR_HEX, DoorIcon, EASE_OUT, homeCount, HostChip, nameOf, pc, SPRING, CrownIcon } from './common';
 import { BAR_ICON, BAR_LINE, BAR_THEME, CornerBar } from './CornerBar';
 import { MnRules } from './MnRules';
 
@@ -400,11 +400,22 @@ export function Game({ room, state: newest, events: newestEvents, eventsVersion:
 
       <div className="hud absolute inset-0 pointer-events-none p-[calc(var(--safe-t)_+_16px)_calc(var(--safe-r)_+_16px)_calc(var(--safe-b)_+_16px)_calc(var(--safe-l)_+_16px)]">
         <aside className="hud__players glass absolute [top:calc(var(--safe-t)_+_16px)] [left:calc(var(--safe-l)_+_16px)] w-[260px] p-[12px_8px_8px] max-[640px]:top-[0] max-[640px]:left-[0] max-[640px]:right-[0] max-[640px]:w-[auto] max-[640px]:p-[calc(var(--safe-t)_+_8px)_calc(var(--safe-r)_+_56px)_8px_calc(var(--safe-l)_+_8px)] max-[640px]:[border-radius:0_0_16px_16px] max-[640px]:[border-top:0]" aria-label="Spieler">
-          <div className="hud__room p-[0_8px_8px] text-[12px] max-[640px]:hidden">
-            <span className="group relative inline-block cursor-help">
+          <div className="hud__room flex items-center justify-between gap-[8px] p-[0_8px_8px] text-[12px] max-[640px]:p-[0_6px_4px]">
+            <span className="group relative inline-block cursor-help max-[640px]:hidden">
               <span className="eyebrow">Raum</span> <span className="mono-code">{room.code}</span>
               <CodeTip playing className="[--code-bg:#0e3547] [--code-ink:#f4ead0] [--code-line:#a9693a] [--code-head:#ffc86b]" />
             </span>
+            <button
+              type="button"
+              className="pointer-events-auto inline-flex items-center gap-[6px] h-[30px] p-[0_11px] rounded-full [border:1px_solid_#c98d55] [background:rgba(244,234,208,0.1)] [color:#f4ead0] text-[13px] font-[800] cursor-pointer [transition:background-color_0.15s_var(--ease-out),_transform_0.12s_var(--ease-out)] hover:[background:rgba(244,234,208,0.2)] active:[transform:scale(0.96)] max-[640px]:h-[28px] max-[640px]:p-[0_9px] max-[640px]:text-[12px]"
+              onClick={() => setRules(true)}
+              aria-expanded={rules}
+            >
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+                <path d="M12 7C10 5 6.5 4.500 3 5v13c3.500-.5 7 0 9 2 2-2 5.500-2.500 9-2V5c-3.500-.5-7 0-9 2Zm0 0v13" />
+              </svg>
+              Regeln
+            </button>
           </div>
           <ul>
             {state.players.map((p, i) => {
@@ -457,9 +468,6 @@ export function Game({ room, state: newest, events: newestEvents, eventsVersion:
               <i className={BAR_LINE} aria-hidden />
             </>
           )}
-          <button type="button" className={BAR_ICON} onClick={() => setRules(true)} aria-label="Regeln" aria-expanded={rules}>
-            ?
-          </button>
           <TopDownButton />
           <SoundToggle bar />
           <i className={BAR_LINE} aria-hidden />
@@ -500,6 +508,24 @@ export function Game({ room, state: newest, events: newestEvents, eventsVersion:
                 </span>
               )}
             </motion.div>
+
+            {state.phase === 'finished' && overlayHidden && (
+              <motion.button
+                layout="position"
+                className="btn btn--roll relative overflow-hidden !w-full !min-w-[0] ![--btn-h:64px] !text-[23px]"
+                onClick={() => {
+                  play('click');
+                  setOverlayHidden(false);
+                }}
+                initial={{ opacity: 0, scale: 0.95 }}
+                animate={{ opacity: 1, scale: 1 }}
+                transition={SPRING}
+              >
+                <CrownIcon size={22} />
+                Ergebnis anzeigen
+                <span className="pointer-events-none absolute inset-y-[0] left-[0] w-[18%] animate-shine [background:linear-gradient(90deg,_transparent,_rgba(255,_255,_255,_0.45),_transparent)] motion-reduce:hidden" aria-hidden />
+              </motion.button>
+            )}
 
             <AnimatePresence mode="popLayout" initial={false}>
               {showRollButton && (
@@ -571,11 +597,6 @@ export function Game({ room, state: newest, events: newestEvents, eventsVersion:
           <GameOver state={state} myColor={myColor} onHome={onLeave} onViewBoard={() => setOverlayHidden(true)} />
         )}
       </AnimatePresence>
-      {state.phase === 'finished' && overlayHidden && (
-        <button className="btn btn--secondary btn--sm absolute [top:calc(var(--safe-t)_+_64px)] [right:calc(var(--safe-r)_+_16px)] z-[5] max-[640px]:top-[auto] max-[640px]:right-[auto] max-[640px]:left-[50%] max-[640px]:[bottom:calc(var(--safe-b)_+_84px)] max-[640px]:[transform:translateX(-50%)]" onClick={() => setOverlayHidden(false)}>
-          Ergebnis anzeigen
-        </button>
-      )}
     </div>
   );
 }
