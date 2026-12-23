@@ -1,10 +1,11 @@
-// Sailing: on open water a boat glides along the track instead of hopping from field to field. It
-// turns its bow where it is going, heels a little, bobs, and swerves inward round boats in its way.
+// Sailing: on open water a boat glides along the track instead of hopping from field to field. Its
+// bow always points where it is going, under way and at rest. It heels a little, bobs, and swerves inward round boats in its way.
 // On the wooden jetty (the goal) it hops as before; there it is safe.
 
 import * as THREE from 'three';
+import { trackLength, type BoardSize, type Color } from '@tabletop/shared';
 import { planHops, easeInOutSine, type Arc, type HopPlan, type Obstacle } from './hops';
-import { FIELD } from './layout';
+import { FIELD, harborPoint } from './layout';
 
 /** how long a sailed stretch takes: a short start and stop, then a steady pace */
 export const sailMs = (fields: number) => 260 + 170 * fields;
@@ -79,16 +80,28 @@ export function sailPose(arc: Arc, local: number, out: THREE.Vector3) {
 const UP = new THREE.Vector3(0, 1, 0);
 const tangent = new THREE.Vector3();
 const heel = new THREE.Quaternion();
+const still = new THREE.Quaternion();
+
+/**
+ * The way of travel where a boat stands (angle on the board, atan2(z, x)): along the ring, towards
+ * the middle on the jetty, and in the harbour the way it will set off.
+ */
+export function heading(color: Color, progress: number, piece: number, board: BoardSize = 4) {
+  const [x, z] = harborPoint(color, Math.max(0, progress), piece, board);
+  return Math.atan2(z, x) + (progress < trackLength(board) ? Math.PI / 2 : Math.PI);
+}
+
+/** turns the hull so its bow points along `angle` */
+export const turnTo = (angle: number, out: THREE.Quaternion) => out.setFromAxisAngle(UP, REST_HEADING - angle);
 
 /** bow forward and a slight lean, eased in as the boat sets off and out as it comes to rest */
-export function sailTurn(arc: Arc, local: number, out: THREE.Quaternion) {
+export function sailTurn(arc: Arc, local: number, from: number, to: number, out: THREE.Quaternion) {
   const u = clamp01(local / arc.ms);
   const under = smooth(clamp01(u / 0.2)) * (1 - smooth(clamp01((u - 0.76) / 0.24)));
   arc.sail!.getTangentAt(pace(u), tangent);
-  const yaw = REST_HEADING - Math.atan2(tangent.z, tangent.x);
+  turnTo(Math.atan2(tangent.z, tangent.x), out);
   heel.setFromAxisAngle(tangent.setY(0).normalize(), HEEL + 0.04 * Math.sin(local / 110));
-  out.setFromAxisAngle(UP, yaw).premultiply(heel);
-  return out.slerp(heel.identity(), 1 - under);
+  return out.premultiply(heel).slerp(turnTo(u < 0.5 ? from : to, still), 1 - under);
 }
 
 /** the sailed stretch under way `elapsed` ms into a move, if any */

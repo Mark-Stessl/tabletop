@@ -1,5 +1,8 @@
 # Patch notes
 
+- `v1.61.70` · 2026-12-23 · Flutwacht: 🔴 **Fix** · Boote schauen immer in Fahrtrichtung, auch wenn sie stehen, und drehen sich nach dem Zug nicht mehr zurück
+
+
 - `v1.61.69` · 2026-12-23 · Flutwacht: 🟢 **Neu** · Siegerpodium als Holzsteg im Wasser, die Boote stehen je nach Platz höher
 
 

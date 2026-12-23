@@ -71,7 +71,6 @@ interface PieceProps {
 
 const tmp = new THREE.Vector3();
 const tmpQ = new THREE.Quaternion();
-const UPRIGHT = new THREE.Quaternion();
 const knockQ = new THREE.Quaternion();
 const knockAxis = new THREE.Vector3();
 const knockArm = new THREE.Vector3();
@@ -329,7 +328,9 @@ function Cutter({ color, index, animator, legal = false, dimmed = false, ringed 
   const legalRef = useRef(legal);
   legalRef.current = legal;
   const knock = useRef<Knock>({ phase: 'idle', a: 0, w: 0, max: LIE_ANGLE, restFor: 0, dir: new THREE.Vector3(), psi: 0, rw: 0, roll0: 0, blocker: null, impact: 0, hit: false });
-  const baseQ = useMemo(() => new THREE.Quaternion(), []);
+  // the bow points the way of travel, from the first frame on
+  const baseQ = useMemo(() => animator.restTurn(color, index, new THREE.Quaternion()), [animator, color, index]);
+  const restQ = useMemo(() => new THREE.Quaternion(), []);
   const dimmedRef = useRef(dimmed);
   dimmedRef.current = dimmed;
 
@@ -435,7 +436,7 @@ function Cutter({ color, index, animator, legal = false, dimmed = false, ringed 
     if (lifebuoy.current) lifebuoy.current.visible = !animator.tweens.has(key);
     // knocked over / tumbling while animated; eases back upright if an animation is cut short
     if (animator.tweenOrientation(key, tmpQ)) baseQ.copy(tmpQ);
-    else baseQ.slerp(UPRIGHT, 1 - Math.exp(-dt * 12));
+    else baseQ.slerp(animator.restTurn(color, index, restQ), 1 - Math.exp(-dt * 12));
     g.quaternion.copy(baseQ);
 
     // the flying die hits this piece: it tips about its foot rim, away from the die
