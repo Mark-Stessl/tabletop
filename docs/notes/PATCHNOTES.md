@@ -1,5 +1,8 @@
 # Patch notes
 
+- `v1.61.69` · 2026-12-23 · Flutwacht: 🟢 **Neu** · Siegerpodium als Holzsteg im Wasser, die Boote stehen je nach Platz höher
+
+
 - `v1.61.68` · 2026-12-23 · Flutwacht: 🟢 **Neu** · Boote statt Spielfiguren auf dem Siegerpodium, Regeln links in der Spielerkarte, großer Knopf für „Ergebnis anzeigen“
 
 
