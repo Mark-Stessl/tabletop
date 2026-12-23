@@ -6548,3 +6548,12 @@ html:has(.sgl) {
 @keyframes ec-spin { to { transform: rotate(360deg); } }
 @keyframes ec-fall { to { transform: translateY(105dvh) rotate(540deg); } }
 @media (prefers-reduced-motion: reduce) { .ec-rays, .ec-conf { animation: none; } }
+
+/* ---------- Flutwacht: the jetty podium ---------- */
+@keyframes fw-bob {
+  0%, 100% { transform: translateY(0) rotate(-1.5deg); }
+  50% { transform: translateY(-2.5px) rotate(1.5deg); }
+}
+@keyframes fw-wave {
+  to { background-position-x: -24px; }
+}
