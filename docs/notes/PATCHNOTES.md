@@ -1,5 +1,8 @@
 # Patch notes
 
+- `v1.61.72` · 2026-12-24 · Alle: 🟡 **Überarbeitung** · Der Online-Punkt sitzt in jeder Lobby oben rechts, das Entfernen-Kreuz daneben
+
+
 - `v1.61.71` · 2026-12-24 · Alle: 🔴 **Fix** · In der Lobby liegt der Online-Punkt nicht mehr auf dem Entfernen-Knopf
 
 

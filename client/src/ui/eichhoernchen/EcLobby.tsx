@@ -7,7 +7,7 @@ import { ecToast } from './ecToast';
 import { eichhoernchen, EC_SEAT_COLORS, type EcSeat, type RoomInfo } from '@tabletop/shared';
 import { roomLink } from '../../net/session';
 import { play } from '../../audio/sound';
-import { CheckIcon, copyText, CrownIcon, DoorIcon, EASE_OUT, HostChip, LinkIcon, PlusIcon, XIcon } from '../common';
+import { CheckIcon, copyText, CrownIcon, DoorIcon, EASE_OUT, HostChip, LinkIcon, PlusIcon, XIcon, SeatDot } from '../common';
 import { Squirrel } from './EcIcons';
 import { LABEL, PANEL, PILL } from './ecStyle';
 import { WoodButton, WoodTile } from './EcParts';
@@ -101,7 +101,7 @@ export function EcLobby({ room, seats, playerId, isHost, hostTab, onAddBot, onRe
                   {s ? (
                     <motion.div
                       key={s.id}
-                      className="relative flex items-center gap-[10px] min-h-[62px] rounded-full p-[10px_52px_10px_10px] [background:#07140fcc] [border:1.5px_solid_#c9985a77] data-[me]:[border-color:#e9c796] data-[me]:[box-shadow:0_0_16px_rgba(233,199,150,0.3)]"
+                      className="relative flex items-center gap-[10px] min-h-[62px] rounded-full p-[10px_40px_10px_10px] has-[button]:pr-[68px] [background:#07140fcc] [border:1.5px_solid_#c9985a77] data-[me]:[border-color:#e9c796] data-[me]:[box-shadow:0_0_16px_rgba(233,199,150,0.3)]"
                       data-me={s.id === playerId || undefined}
                       initial={{ y: 14, opacity: 0, scale: 0.9 }}
                       animate={{ y: 0, opacity: 1, scale: 1 }}
@@ -125,9 +125,9 @@ export function EcLobby({ room, seats, playerId, isHost, hostTab, onAddBot, onRe
                           {s.isBot && <Tag>Bot</Tag>}
                         </span>
                       </div>
-                      {!s.isBot && <span className={`conn-dot !absolute ${isHost && s.id !== playerId ? '!top-1/2 !-mt-[4px] !right-[50px]' : '!top-[12px] !right-[18px]'}`} data-on={s.connected || undefined} title={s.connected ? 'Online' : 'Getrennt'} />}
+                      {!s.isBot && <SeatDot on={s.connected} />}
                       {isHost && s.id !== playerId && (
-                        <button className="absolute top-1/2 -mt-[14px] right-[12px] grid place-items-center size-[28px] [&>svg]:size-[12px] [&>svg]:block leading-none p-0 rounded-full cursor-pointer [border:2px_solid_#4a2a12] [background:linear-gradient(#d39a5c,#b9783e_50%,#7d4a22)] [box-shadow:inset_0_1.5px_0_#f3c88f,0_2px_0_#4a2a12] [color:#fff0cf] [transition:transform_240ms_cubic-bezier(0.3,1.6,0.5,1),filter_150ms] hover:scale-[1.12] hover:brightness-110 active:scale-90" onClick={() => onRemove(s.id)} aria-label={`${s.name} entfernen`}>
+                        <button className="absolute top-1/2 -mt-[14px] right-[36px] grid place-items-center size-[28px] [&>svg]:size-[12px] [&>svg]:block leading-none p-0 rounded-full cursor-pointer [border:2px_solid_#4a2a12] [background:linear-gradient(#d39a5c,#b9783e_50%,#7d4a22)] [box-shadow:inset_0_1.5px_0_#f3c88f,0_2px_0_#4a2a12] [color:#fff0cf] [transition:transform_240ms_cubic-bezier(0.3,1.6,0.5,1),filter_150ms] hover:scale-[1.12] hover:brightness-110 active:scale-90" onClick={() => onRemove(s.id)} aria-label={`${s.name} entfernen`}>
                           <XIcon />
                         </button>
                       )}

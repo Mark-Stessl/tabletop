@@ -10,7 +10,7 @@ import { toast } from 'sonner';
 import { orakel, OR_SIGNS, type OrSeat, type OrSign, type RoomInfo } from '@tabletop/shared';
 import { roomLink } from '../../net/session';
 import { play } from '../../audio/sound';
-import { BotIcon, CheckIcon, copyText, CrownIcon, DoorIcon, EASE_OUT, HostChip, LinkIcon, PlusIcon, XIcon } from '../common';
+import { BotIcon, CheckIcon, copyText, CrownIcon, DoorIcon, EASE_OUT, HostChip, LinkIcon, PlusIcon, XIcon, SeatDot } from '../common';
 import { OrakelOrb, SIGN_COLOR, SIGN_LABEL, SignIcon } from './OrIcons';
 import { BRASS, BRASS_BTN, CornerStars } from './brass';
 
@@ -188,11 +188,11 @@ export function OrLobby({ room, seats, playerId, isHost, hostTab, onAddBot, onRe
               </button>
               <span className="mt-[6px] grid [justify-items:center]">
                 {owner ? (
-                  <span className="orl__who inline-flex items-center gap-[3px] max-w-[120px] p-[3px_7px] rounded-[999px] [border:1px_solid_rgba(233,_199,_123,_0.25)] [background:rgba(10,_8,_26,_0.72)] [color:#fff] [font:600_11px/1.1_var(--font-sans)] whitespace-nowrap max-[860px]:text-[9.5px] max-[860px]:p-[2px_5px]">
+                  <span className="orl__who relative inline-flex items-center gap-[3px] max-w-[120px] p-[3px_7px] rounded-[999px] [border:1px_solid_rgba(233,_199,_123,_0.25)] [background:rgba(10,_8,_26,_0.72)] [color:#fff] [font:600_11px/1.1_var(--font-sans)] whitespace-nowrap max-[860px]:text-[9.5px] max-[860px]:p-[2px_5px]">
                     {owner.id === room.hostId && <CrownIcon size={10} />}
                     {owner.isBot && <BotIcon size={11} />}
                     <span className="truncate">{mine ? 'Du' : owner.name}</span>
-                    {!owner.isBot && <span className="conn-dot" data-on={owner.connected || undefined} title={owner.connected ? 'Online' : 'Getrennt'} />}
+                    {!owner.isBot && <SeatDot on={owner.connected} className="!top-[-2px] !right-[-1px]" />}
                   </span>
                 ) : (
                   <span className="[color:rgba(214,_200,_160,_0.55)] [font:700_9.5px/1_var(--font-display)] [letter-spacing:0.12em] uppercase max-[860px]:text-[7.5px]">{SIGN_LABEL[sign]}</span>

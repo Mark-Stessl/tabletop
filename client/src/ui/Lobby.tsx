@@ -8,7 +8,7 @@ import { toast } from 'sonner';
 import { COLORS, MIN_PLAYERS, seatOrder, type BoardSize, type Color, type GameState, type Player, type RoomInfo } from '@tabletop/shared';
 import { roomLink } from '../net/session';
 import { play } from '../audio/sound';
-import { BotIcon, CheckIcon, COLOR_NAME, copyText, DoorIcon, EASE_OUT, HostChip, LinkIcon, pc, XIcon } from './common';
+import { BotIcon, CheckIcon, COLOR_NAME, copyText, DoorIcon, EASE_OUT, HostChip, LinkIcon, pc, XIcon, SeatDot } from './common';
 
 interface Props {
   room: RoomInfo;
@@ -416,7 +416,7 @@ function Seat({
   return (
     <motion.div
       ref={ref}
-      className="fw__seat"
+      className="fw__seat relative"
       data-me={isMe || undefined}
       initial={{ opacity: 0, scale: 0.9, y: 8 }}
       animate={{ opacity: 1, scale: 1, y: 0 }}
@@ -435,7 +435,7 @@ function Seat({
           {player.isBot && ' · Bot'}
         </span>
       </span>
-      {!player.isBot && <span className="conn-dot" data-on={player.connected || undefined} title={player.connected ? 'Online' : 'Getrennt'} />}
+      {!player.isBot && <SeatDot on={player.connected} />}
       {canRemove && (
         <button className="fw__remove" onClick={onRemove} aria-label={`${player.name} entfernen`} title="Entfernen">
           <XIcon />
