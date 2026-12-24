@@ -140,6 +140,17 @@ describe('donnerbalken', () => {
     }
   });
 
+  it('says whom a hostile card hits', () => {
+    const s = game(3);
+    const rival = s.players[(s.current + 1) % 3]!;
+    const at = s.players.indexOf(rival);
+    rival.cash = 3;
+    s.players[(s.current + 2) % 3]!.cash = 1;
+    cur(s).hand = [1, 6];
+    expect(act(s, { type: 'card', card: 1, target: at })!.events[0]).toMatchObject({ target: at, house: 0 });
+    expect(act(s, { type: 'card', card: 6 })!.events[0]).toMatchObject({ target: at, gold: 3 });
+  });
+
   it('tells every player who began the round', () => {
     const s = game(3);
     expect(viewFor(s, 'p1').first).toBe(s.first);

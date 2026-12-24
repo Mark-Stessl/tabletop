@@ -1,5 +1,22 @@
 # Patch notes
 
+- `v1.63.1` · 2026-12-24 · Donnerbalken: 🟢 **Neu** · Wer dran ist, zeigt als Geisterhand am Tisch, worauf er schaut und was er wählt, auch die Bots
+
+# 🚀 `v1.63.0` · 2026-12-24 · Donnerbalken: Donnerbalken: Feinschliff
+
+> Dieser Patch bringt Neues, Überarbeitungen und Fehlerbehebungen.
+
+## 📋 Patch-Details
+- 🟢 **Neu** · Profilbilder mit den Köpfen der Gäste, Ritter, Hofnarr und Wirtin sind gratis, die übrigen samt goldenem Örtchen folgen später
+- 🟢 **Neu** · Das Siegerpodest zeigt die Profilbilder der Spieler, Platz und Gold stehen größer
+- 🟢 **Neu** · Geht eine Aktionskarte gegen dich, steht groß da, wer sie spielt und was sie bewirkt
+- 🟡 **Überarbeitung** · Lobby mit den neuen Karten auf dem Tisch, Hinweise im Holz-Look, neues ✕ an den Bots
+- 🟡 **Überarbeitung** · Größeres „Dein Zug“-Feld, Handkarten wachsen beim Zeigen weniger
+- 🔴 **Fix** · Die große Kartenansicht schließt auch mit einem Klick daneben
+- 🔴 **Fix** · Das Regelbuch öffnet weich aus der Lobby
+
+---
+
 # 🚀 `v1.62.0` · 2026-12-24 · Donnerbalken: Donnerbalken ersetzt Pecunia non olet
 
 > Dieser Patch bringt Neues, Überarbeitungen und Fehlerbehebungen.

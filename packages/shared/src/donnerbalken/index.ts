@@ -65,7 +65,8 @@ export interface Player extends Seat {
 
 export type Event =
   | { type: 'admit'; seat: number; house: number; j: number; card: boolean }
-  | { type: 'card'; seat: number; card: number }
+  /** target, house and gold say whom a card hits: Holzwurm shuts a rival's house, the thief takes their gold */
+  | { type: 'card'; seat: number; card: number; target?: number; house?: number; gold?: number }
   | { type: 'pay'; seat: number; house: number; guest: Guest }
   | { type: 'draw'; seat: number; card: number }
   | { type: 'mix'; deck: 0 | 1 }
@@ -356,7 +357,14 @@ function playCard(s: State, seat: number, a: Extract<Action, { type: 'card' }>, 
   p.hand.splice(p.hand.indexOf(card), 1);
   s.cardUsed.push(card);
   s.played = true;
-  s.events.push({ type: 'card', seat, card });
+  const victim = card === 1 ? a.target! : card === 6 ? s.players.indexOf(richestRival(s, seat)) : undefined;
+  s.events.push({
+    type: 'card',
+    seat,
+    card,
+    ...(card === 1 && { target: victim, house: s.players[victim!]!.h.indexOf(shut!) }),
+    ...(card === 6 && { target: victim, gold: Math.min(5, s.players[victim!]!.cash) }),
+  });
   note(s, `${p.name} · Karte ${CARDS[card]}`);
   let gold = 0;
 

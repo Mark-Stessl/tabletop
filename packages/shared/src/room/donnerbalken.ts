@@ -1,4 +1,4 @@
-import { DB_SEAT_COLORS as COLORS, type FbSeat } from '../protocol';
+import { DB_SEAT_COLORS as COLORS, type DbPoint, type FbSeat } from '../protocol';
 import { lobbyState } from './mensch';
 import { applyAction, botAction, createGame, viewFor, MAX_PLAYERS, type Action, type Event, type State } from '../donnerbalken';
 import type { Rng } from '../stadtgold/rng';
@@ -11,6 +11,8 @@ export interface DbRoom extends RoomBase {
   /** null in the lobby */
   match: State | null;
   rng: Rng;
+  /** the bot's ghost hand on its way to that move */
+  pointTimers: TimerHandle[];
   /** pending bot / takeover move, keyed by seq */
   actTimer: TimerHandle | null;
   actKey: string | null;
@@ -22,6 +24,27 @@ const BOT_NAMES = ['Lina', 'Max', 'Emma', 'Paul', 'Mia', 'Felix', 'Hanna', 'Jona
 
 /** how long the table shows one event; a bot waits for it */
 const SHOWN: Record<Event['type'], number> = { admit: 1100, card: 2600, pay: 900, draw: 500, mix: 1800, round: 3200 };
+
+/** minimum gap between two accepted 'dbPoint' messages of one connection */
+export const DB_POINT_MIN_INTERVAL_MS = 60;
+
+function cleanPoint(raw: unknown): DbPoint | null | undefined {
+  if (raw === null) return null;
+  if (!isObject(raw) || !Number.isInteger(raw.i) || (raw.i as number) < 0 || (raw.i as number) > 9) return undefined;
+  const k = raw.k;
+  return k === 'guest' || k === 'house' || k === 'bell' || k === 'card' ? { k, i: raw.i as number } : undefined;
+}
+
+/** where a bot's hand goes on the way to its move: [ms after the table is free, target, click] */
+function botHand(a: Action): [number, DbPoint, boolean][] {
+  const on: DbPoint = a.type === 'admit' ? { k: 'guest', i: 0 } : a.type === 'wash' ? { k: 'house', i: a.house } : { k: 'bell', i: 0 };
+  const path: [number, DbPoint, boolean][] = [
+    [250, on, false],
+    [850, on, true],
+  ];
+  if (a.type === 'admit') path.push([1250, { k: 'house', i: a.house }, true]);
+  return path;
+}
 
 function cleanAction(raw: unknown): Action {
   const bad = () => new RequestError('BAD_REQUEST', 'Ungültige Aktion.');
@@ -47,6 +70,8 @@ function cleanAction(raw: unknown): Action {
 
 export class DonnerbalkenModule implements GameModule<DbRoom> {
   readonly id = 'donnerbalken' as const;
+  /** connId -> time of the last accepted 'dbPoint' */
+  private lastPoint = new Map<string, number>();
 
   constructor(private host: Host) {}
 
@@ -55,15 +80,17 @@ export class DonnerbalkenModule implements GameModule<DbRoom> {
   }
 
   handles(t: string): boolean {
-    return t === 'start' || t === 'addBot' || t === 'dbAction';
+    return t === 'start' || t === 'addBot' || t === 'dbAction' || t === 'dbPoint';
   }
 
-  handle(room: DbRoom, playerId: string, _connId: string, msg: Record<string, unknown>): void {
+  handle(room: DbRoom, playerId: string, connId: string, msg: Record<string, unknown>): void {
     switch (msg.t) {
       case 'start':
         return this.start(room, playerId);
       case 'addBot':
         return this.addBot(room, playerId);
+      case 'dbPoint':
+        return this.relayPoint(room, playerId, connId, msg.on, msg.click);
       case 'dbAction': {
         const m = room.match;
         if (!m || m.phase === 'gameOver') throw new RequestError('BAD_REQUEST', 'Das Spiel läuft nicht.');
@@ -95,6 +122,7 @@ export class DonnerbalkenModule implements GameModule<DbRoom> {
       actTimer: null,
       actKey: null,
       busyUntil: 0,
+      pointTimers: [],
     };
     return { room, playerId: seat.id };
   }
@@ -197,6 +225,7 @@ export class DonnerbalkenModule implements GameModule<DbRoom> {
       actTimer: null,
       actKey: null,
       busyUntil: 0,
+      pointTimers: [],
     };
   }
 
@@ -235,12 +264,34 @@ export class DonnerbalkenModule implements GameModule<DbRoom> {
     this.host.changed(room, []);
   }
 
+  // ---------- the ghost hand ----------
+
+  /** what the player on turn points at: passed on to the others, never a state change */
+  private relayPoint(room: DbRoom, playerId: string, connId: string, raw: unknown, click: unknown): void {
+    const m = room.match;
+    if (!m || m.phase === 'gameOver' || m.players[m.current]!.id !== playerId) return;
+    const on = cleanPoint(raw);
+    if (on === undefined) return;
+    const now = this.host.now();
+    if (now - (this.lastPoint.get(connId) ?? -Infinity) < DB_POINT_MIN_INTERVAL_MS) return;
+    this.lastPoint.set(connId, now);
+    this.point(room, playerId, on, click === true);
+  }
+
+  private point(room: DbRoom, playerId: string, on: DbPoint | null, click: boolean): void {
+    for (const [id, conn] of room.conns) {
+      if (id !== playerId) this.host.send(conn, { t: 'dbPoint', playerId, on, click });
+    }
+  }
+
   // ---------- automation ----------
 
   private clearTimer(room: DbRoom): void {
     if (room.actTimer !== null) this.deps.clearTimeout(room.actTimer);
     room.actTimer = null;
     room.actKey = null;
+    for (const t of room.pointTimers) this.deps.clearTimeout(t);
+    room.pointTimers = [];
   }
 
   private schedule(room: DbRoom): void {
@@ -256,6 +307,10 @@ export class DonnerbalkenModule implements GameModule<DbRoom> {
     this.clearTimer(room);
     room.actKey = key;
     if (key === null) return;
+    const plan = seat?.isBot ? botAction(m) : null;
+    if (plan) {
+      room.pointTimers = botHand(plan).map(([at, on, click]) => this.deps.setTimeout(() => this.point(room, cur.id, on, click), busy + at));
+    }
     room.actTimer = this.deps.setTimeout(() => {
       room.actTimer = null;
       room.actKey = null;

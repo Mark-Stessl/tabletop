@@ -3,7 +3,6 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { motion } from 'motion/react';
-import NumberFlow from '@number-flow/react';
 import { toast } from 'sonner';
 import { DB_SEAT_COLORS, type FbSeat, type RoomInfo } from '@tabletop/shared';
 import { roomLink } from '../../net/session';
@@ -19,6 +18,8 @@ const WOOD = '[background:repeating-linear-gradient(90deg,#0000_0_31px,#2a150a80
 const PANEL = `rounded-[18px] [border:3px_solid_#3a2011] [background:linear-gradient(180deg,#3b2313,#24140b)] [box-shadow:inset_0_0_0_2px_#d9a94a66,0_24px_40px_-22px_#000]`;
 const BTN =
   'inline-flex min-h-[42px] cursor-pointer items-center justify-center gap-[8px] rounded-[12px] [border:2px_solid_#d9a94a88] px-[16px] [background:#2c1a0d] [color:#ffebb0] [font:800_13px/1_var(--font-sans)] [box-shadow:0_4px_0_#160b04] [transition:translate_0.14s_cubic-bezier(0.23,1,0.32,1),border-color_0.15s_ease] hover:[border-color:#ffd779] active:[translate:0_3px] active:[box-shadow:0_1px_0_#160b04]';
+
+const REMOVE = 'absolute grid size-[24px] cursor-pointer place-items-center rounded-full [border:2px_solid_#ffd779] [background:#2c1a0d] [color:#ffebb0] [box-shadow:0_3px_6px_#0009] [transition:background-color_0.15s_ease,scale_0.14s_ease] hover:[background:#8f2b22] active:[scale:0.92]';
 
 interface Props {
   room: RoomInfo;
@@ -114,11 +115,19 @@ export function DbLobby({ room, seats, myId, host, hostTab, onAdd, onRemove, onS
                   <div className="relative grid size-full place-content-center justify-items-center gap-[10px] overflow-hidden [background:radial-gradient(80%_60%_at_50%_38%,#ffcf6a66,#2a1207_75%)]">
                     {seat && (
                       <>
-                        <span
-                          className="grid size-[clamp(54px,7vw,84px)] place-items-center rounded-full [border:3px_solid_#ffd779] text-[28px] font-[900] [color:#fff] [text-shadow:0_2px_3px_#0009]"
-                          style={faceStyle(room.looks?.[seat.id]) ?? { background: color }}
-                        >
-                          <SeatFace look={room.looks?.[seat.id]}>{seat.isBot ? <BotIcon size={28} /> : seat.name.slice(0, 1).toUpperCase()}</SeatFace>
+                        <span className="relative">
+                          <span
+                            className="grid size-[clamp(54px,7vw,84px)] place-items-center rounded-full [border:3px_solid_#ffd779] text-[28px] font-[900] [color:#fff] [text-shadow:0_2px_3px_#0009]"
+                            style={faceStyle(room.looks?.[seat.id]) ?? { background: color }}
+                          >
+                            <SeatFace look={room.looks?.[seat.id]}>{seat.isBot ? <BotIcon size={28} /> : seat.name.slice(0, 1).toUpperCase()}</SeatFace>
+                          </span>
+                          {/* a bot is sent off right on its portrait */}
+                          {host && seat.isBot && (
+                            <button type="button" className={`${REMOVE} -right-[6px] -top-[4px]`} onClick={() => onRemove(seat.id)} aria-label={`${seat.name} entfernen`}>
+                              <XIcon size={11} />
+                            </button>
+                          )}
                         </span>
                         <span className="flex max-w-full items-center gap-[5px] rounded-full px-[10px] py-[6px] [font:800_13px/1.1_var(--font-sans)] [color:#fff]" style={{ background: color }}>
                           {seat.id === room.hostId && <CrownIcon size={12} />}
@@ -154,13 +163,8 @@ export function DbLobby({ room, seats, myId, host, hostTab, onAdd, onRemove, onS
                     <span aria-hidden className="absolute right-[10%] top-[54%] size-[11px] rounded-full [background:radial-gradient(circle_at_35%_30%,#fff0b0,#c8842b)]" />
                   </motion.button>
                   {seat && !seat.isBot && <SeatDot on={seat.connected} className="!top-[13px] !right-[13px]" />}
-                  {host && seat && !mine && (
-                    <button
-                      type="button"
-                      className={`absolute z-[3] top-[9px] grid size-[24px] cursor-pointer place-items-center rounded-full [border:1px_solid_#ffd77988] [background:#160a04cc] [color:#ffebb0] hover:[background:#8f2b22] ${seat.isBot ? 'right-[10px]' : 'right-[30px]'}`}
-                      onClick={() => onRemove(seat.id)}
-                      aria-label={`${seat.name} entfernen`}
-                    >
+                  {host && seat && !mine && !seat.isBot && (
+                    <button type="button" className={`${REMOVE} right-[30px] top-[9px] z-[3]`} onClick={() => onRemove(seat.id)} aria-label={`${seat.name} entfernen`}>
                       <XIcon size={11} />
                     </button>
                   )}
@@ -183,9 +187,6 @@ export function DbLobby({ room, seats, myId, host, hostTab, onAdd, onRemove, onS
               {copied ? <CheckIcon size={14} /> : <LinkIcon size={14} />}
               {copied ? 'Kopiert' : 'Einladen'}
             </button>
-            <span className="[font:800_13px/1_var(--font-sans)] tabular-nums [color:#ffcf7a]">
-              <NumberFlow value={count} /> / {MAX}
-            </span>
           </div>
           {host ? (
             <div className="grid justify-items-center gap-[6px]">

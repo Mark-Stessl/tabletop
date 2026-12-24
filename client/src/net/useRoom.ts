@@ -29,6 +29,7 @@ import {
   type zinnenwacht,
   type seeschlacht,
   type donnerbalken,
+  type DbPoint,
   type orakel,
   type OrSeat,
   type OrSign,
@@ -39,6 +40,7 @@ import {
 } from '@tabletop/shared';
 import { setVienna } from '../scene/stadtgold/cityView';
 import { emitRemotePose, setPoseSender, setPreroll } from './diceLink';
+import { emitDbPoint } from './dbPointLink';
 import { emitSgRemotePose, setSgBusySender, setSgPoseSender, setSgPreroll } from './sgDiceLink';
 import { GuestTransport } from './guest';
 import { HostTransport } from './host';
@@ -431,6 +433,10 @@ export function useRoom() {
           setPreroll({ value: msg.value, version: msg.version });
           return;
         }
+        if (msg.t === 'dbPoint') {
+          emitDbPoint(msg.playerId, msg.on, msg.click);
+          return;
+        }
         if (msg.t === 'dicePose') {
           emitRemotePose(msg.color, msg.p);
           return;
@@ -612,6 +618,7 @@ export function useRoom() {
       // ---- Orakel ----
       // ---- Donnerbalken ----
       dbAction: (action: donnerbalken.Action) => send({ t: 'dbAction', action }),
+      dbPoint: (on: DbPoint | null, click: boolean) => send({ t: 'dbPoint', on, click }),
       orAction: (action: orakel.Action) => send({ t: 'orAction', action }),
       orSign: (sign: OrSign) => send({ t: 'orSign', sign }),
       leave: () => {

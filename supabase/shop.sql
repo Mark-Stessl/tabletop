@@ -18,6 +18,11 @@ revoke all on table public.shop_items from public, anon, authenticated;
 insert into public.shop_items (kind, idx, price) values ('avatar', 11, 100), ('avatar', 12, 100), ('avatar', 13, 250), ('avatar', 14, 500)
   on conflict (kind, idx) do update set price = excluded.price;
 
+-- Donnerbalken heads and the golden outhouse: not for sale yet (the coins have to be tested first). To open the
+-- shop, run these rows without the leading dashes and add 'donnerbalken' to SHOP_SETS in avatars.tsx.
+-- insert into public.shop_items (kind, idx, price) values ('avatar', 72, 100), ('avatar', 73, 100), ('avatar', 74, 100), ('avatar', 75, 100), ('avatar', 76, 100), ('avatar', 77, 100), ('avatar', 78, 250), ('avatar', 79, 250), ('avatar', 80, 250), ('avatar', 81, 250), ('avatar', 82, 250), ('avatar', 83, 250), ('avatar', 84, 500), ('avatar', 85, 500), ('avatar', 86, 500), ('avatar', 87, 1000)
+--   on conflict (kind, idx) do update set price = excluded.price;
+
 create table if not exists public.purchases (
   user_id uuid not null references auth.users (id) on delete cascade,
   kind text not null,
@@ -71,13 +76,13 @@ $$;
 revoke all on function public.buy_item(text, integer) from public, anon;
 grant execute on function public.buy_item(text, integer) to authenticated;
 
--- A profile may wear a free figure (the animals 0-5 and the Krokodil 6) or one it bought. Until now the
+-- A profile may wear a free figure (the animals 0-5, Lumo 6, the knight 61, three Donnerbalken heads 69-71) or one it bought. Until now the
 -- column grant let a hand-made request pick any figure from 0 to 31.
 create or replace function public.check_avatar() returns trigger
 language plpgsql security definer set search_path = ''
 as $$
 begin
-  if new.avatar is distinct from old.avatar and new.avatar > 6 and new.avatar <> 61
+  if new.avatar is distinct from old.avatar and new.avatar > 6 and new.avatar not in (61, 69, 70, 71)
     and not exists (select 1 from public.purchases where user_id = new.id and kind = 'avatar' and idx = new.avatar) then
     raise exception 'figure not owned';
   end if;

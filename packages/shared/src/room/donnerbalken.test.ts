@@ -39,7 +39,7 @@ function env() {
     }
     now = end;
   };
-  return { mgr, send, last, error, advance };
+  return { mgr, send, last, error, advance, sent };
 }
 
 function room(e: ReturnType<typeof env>) {
@@ -87,5 +87,40 @@ describe('donnerbalken room', () => {
     const msg = e.last('a');
     expect(msg.game!.phase).toBe('gameOver');
     expect(dbPlaces(msg.game!, msg.seats)).toHaveLength(2);
+  });
+});
+
+describe('donnerbalken ghost hand', () => {
+  const points = (e: ReturnType<typeof env>, conn: string) => e.sent.filter((s) => s.connId === conn && s.msg.t === 'dbPoint').map((s) => s.msg);
+
+  it('passes on what the player on turn points at, to the others only', () => {
+    const e = env();
+    const code = room(e);
+    e.send('b', { t: 'join', code, name: 'Ben' });
+    e.send('a', { t: 'start' });
+    const g = e.last('a').game!;
+    const [on, off] = g.current === g.me ? ['a', 'b'] : ['b', 'a'];
+    e.send(off, { t: 'dbPoint', on: { k: 'guest', i: 1 } });
+    expect(points(e, on)).toEqual([]);
+    e.send(on, { t: 'dbPoint', on: { k: 'guest', i: 1 } });
+    e.send(on, { t: 'dbPoint', on: { k: 'bell', i: 0 } }); // too soon
+    e.advance(100);
+    e.send(on, { t: 'dbPoint', on: { k: 'guest', i: 99 } });
+    e.send(on, { t: 'dbPoint', on: null });
+    expect(points(e, off)).toMatchObject([{ on: { k: 'guest', i: 1 }, click: false }, { on: null }]);
+    expect(points(e, on)).toEqual([]);
+  });
+
+  it('shows the hand of a bot on its way to the move', () => {
+    const e = env();
+    room(e);
+    e.send('a', { t: 'addBot' });
+    e.send('a', { t: 'start' });
+    const g = e.last('a').game!;
+    if (g.current === g.me) e.send('a', { t: 'dbAction', action: { seq: g.seq, type: 'bell' } });
+    e.advance(30_000);
+    const seen = points(e, 'a');
+    expect(seen.length).toBeGreaterThanOrEqual(2);
+    expect(seen.some((m) => m.t === 'dbPoint' && m.click)).toBe(true);
   });
 });

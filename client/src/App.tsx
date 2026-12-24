@@ -64,6 +64,8 @@ const ACCENT: Record<string, string> = {
   ec: '[--tip-bg:linear-gradient(#214e3d,_#0c3028)] [--tip-ink:#fff5d8] [--tip-line:#edbe73] [--lip:0_4px_0_#432617] [--glow:255_218_136] [--coin:#ffd475] [--coin-ink:#502711] [--tip-head:#ffda88]',
   // dark castle stone with an iron edge and torch orange
   zw: '[--tip-bg:linear-gradient(#33383d,_#23272b)] [--tip-ink:#f0e6cf] [--tip-line:#8a929a] [--lip:0_4px_0_#0c0e10] [--glow:200_205_210] [--coin:#aab0b6] [--coin-ink:#15181a] [--tip-head:#eceef0]',
+  // Donnerbalken: the tavern's dark wood with brass
+  do: '[--tip-bg:linear-gradient(180deg,_#3b2313,_#24140b)] [--tip-ink:#ffebb0] [--tip-line:#d9a94a] [--host-bw:2px] [--lip:0_4px_0_#160b04] [--glow:255_190_90] [--coin:#e8ae45] [--coin-ink:#2a1207] [--tip-head:#ffd779]',
   // the night glass of the table with old gold
   or: '[--tip-bg:rgba(22,_28,_68,_0.88)] [--tip-ink:#dfe7ff] [--tip-line:rgba(191,_210,_255,_0.3)] [--host-bw:1px] [--lip:0_8px_20px_-12px_#000] [--glow:233_199_123] [--coin:#e9c77b] [--coin-ink:#1b1405] [--tip-head:#e9c77b]',
 };
@@ -449,7 +451,7 @@ export function App() {
           {screen === 'donnerbalken' && r.room && r.db && (
             // no blur or scale: the table's frame fills the window
             <motion.div key="donnerbalken" initial={{ opacity: 0 }} animate={{ opacity: 1, transition: roomMotion.animate.transition }} exit={{ opacity: 0 }}>
-              <DbScreen room={r.room} seats={r.db.seats} game={r.db.game} myId={r.playerId} host={r.isHost} hostTab={r.hostTab} onAdd={r.addBot} onRemove={r.removePlayer} onStart={r.start} onAction={r.dbAction} onLeave={leave} />
+              <DbScreen room={r.room} seats={r.db.seats} game={r.db.game} myId={r.playerId} host={r.isHost} hostTab={r.hostTab} onAdd={r.addBot} onRemove={r.removePlayer} onStart={r.start} onAction={r.dbAction} onPoint={r.dbPoint} onLeave={leave} />
             </motion.div>
           )}
           {screen === 'orLobby' && r.room && r.or && (

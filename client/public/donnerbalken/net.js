@@ -61,7 +61,9 @@ function stage(v){
    else toCourt(e.j,localSeat(e.seat))
   }else if(e.type==='card'){
    const k=localSeat(e.seat),from=(mine&&rectOf('.trick',hand.indexOf(e.card)))||rectOf('.chip',k)
-   if(from)moves7.push({k:1,n:e.card,from,by:mine?'':all[k].name})
+   // a card against me is announced louder and stays up longer
+   const hurt=!mine&&e.target===v.me?(e.card===1?'Haus '+['I','II','III','IV'][e.house]+' bleibt bis nach deinem nächsten Zug zu':'Du verlierst '+e.gold+' Gold'):''
+   if(from)moves7.push({k:1,n:e.card,from,by:mine?'':all[k].name,hurt})
   }else if(e.type==='pay'&&mine){checkout();moves7.push({k:0,i:e.house,g:e.guest})}
   else if(e.type==='draw'&&mine)moves7.push({kind:'draw',n:e.card})
   else if(e.type==='mix')moves7.push({kind:'mix',k:e.deck})
@@ -88,6 +90,7 @@ function receive(m){
  }
  if(step)stage(v)
  const oldRow=q?q.slice():null,turned=!before||before.current!==v.current
+ if(turned){ghostGone22();sent22='null';queue22=[]}
  netView=v
  all=courts(v,m.seats);me=all[0];round=v.round;q=v.q.slice();hand=v.hand.slice()
  ap=myTurn()?v.ap:0;played=myTurn()&&v.played;finished=v.phase==='gameOver'
@@ -112,11 +115,113 @@ function receive(m){
 
 addEventListener('message',e=>{if(e.source===parent&&e.origin===location.origin&&e.data?.db==='state')receive(e.data)})
 
+/* ---------- the ghost hand: what the player on turn points at ---------- */
+const pointing22=()=>netView&&!finished&&!activeShow&&myTurn()
+/** the table's targets; hand cards stay nameless */
+function of22(el){
+ const hit=el?.closest?.('.pick9,.trick,.ringer16,.yard .hut')
+ if(!hit)return null
+ const nth=s=>[...document.querySelectorAll(s)].indexOf(hit)
+ if(hit.matches('.pick9'))return{k:'guest',i:nth('.pick9')}
+ if(hit.matches('.hut'))return{k:'house',i:nth('.yard .hut')}
+ return{k:hit.matches('.trick')?'card':'bell',i:0}
+}
+function aim22(x,y){
+ const el=document.elementFromPoint(x,y),on=of22(el)
+ if(on||el?.closest('#modal,#bar18,.court18,.turn18,.bar'))return on
+ // the huts stand in the 3D tavern
+ for(let i=0;i<4;i++){const[hx,hy,w]=window.locate8('house',i);if(Math.abs(x-hx)<w*1.15&&y>hy-w*1.9&&y<hy+w*1.25)return{k:'house',i}}
+ return null
+}
+let sent22='null',queue22=[],pump22=0
+function point22(on,click){
+ const key=JSON.stringify(on)
+ if(!click&&key===sent22)return
+ sent22=key
+ if(queue22.length&&!queue22[queue22.length-1].click)queue22.pop()
+ queue22.push({db:'point',on,click:!!click})
+ if(!pump22)drain22()
+}
+// a few messages a second are plenty
+function drain22(){
+ const m=queue22.shift()
+ pump22=m?setTimeout(drain22,140):0
+ if(m)toRoom(m)
+}
+addEventListener('pointermove',e=>{if(e.pointerType!=='touch'&&pointing22())point22(aim22(e.clientX,e.clientY))})
+document.addEventListener('pointerout',e=>{if(!e.relatedTarget&&pointing22())point22(null)})
+document.addEventListener('click',e=>{const on=pointing22()&&of22(e.target);if(on)point22(on,true)},true)
+
+let rest22=0
+const ghost22=id=>$(id)||document.body.appendChild(Object.assign(document.createElement('div'),{id}))
+function ghostGone22(){
+ clearTimeout(rest22)
+ for(const id of ['ghost22','mark22','musing22'])$(id)?.classList.remove('on')
+}
+function ghostShow22(m){
+ const k=all?all.findIndex(p=>p.id===m.from):-1
+ if(k<1||k!==turnSeat()||finished)return
+ clearTimeout(rest22)
+ if(!m.on){rest22=setTimeout(ghostGone22,700);return}
+ const {k:kind,i}=m.on,chip=document.querySelectorAll('.chip')[k],roman=['I','II','III','IV'][i]
+ let box,say,mark=true
+ if(kind==='guest'&&q[i]!=null){box=rectOf('.pick9',i);say=(m.click?'nimmt ':'überlegt: ')+people[q[i]][0]}
+ else if(kind==='house'&&roman){
+  // their house, not mine: the hand goes to the little houses under their name
+  const pip=chip?.querySelectorAll('.houses18 i')[i]?.getBoundingClientRect()
+  box=pip?.width?pip:chip?.getBoundingClientRect();say=(m.click?'wählt':'schaut auf')+' Haus '+roman
+ }else if(kind==='bell'){box=rectOf('.ringer16',0);say=m.click?'läutet die Glocke':'greift zur Glocke'}
+ else if(kind==='card'){box=chip?.getBoundingClientRect();say=m.click?'spielt eine Karte aus':'schaut auf die Karten';mark=false}
+ if(!box)return
+ const hand=ghost22('ghost22'),ring=ghost22('mark22'),note=ghost22('musing22'),p=all[k]
+ if(!hand.firstChild)hand.innerHTML='<i></i><svg viewBox="0 0 24 24"><path d="M8.6 2.6c1 0 1.7.8 1.7 1.8v6l1-.2c.3-1.2 2.2-1.3 2.7-.1.6-.9 2.3-.7 2.5.5.9-.7 2.4-.2 2.4 1.200v3.400c0 3.600-2.400 6.300-6 6.300-2.400 0-3.900-.9-5.200-2.900L4.400 14c-.6-1 .1-2.100 1.200-2 .6.1 1 .5 1.3 1V4.400c0-1 .7-1.8 1.700-1.8z" stroke="#fff" stroke-width="1.5" stroke-linejoin="round"/></svg><b></b>'
+ for(const el of [hand,ring,note])el.style.setProperty('--c',p.color)
+ hand.querySelector('b').textContent=p.label
+ note.textContent=p.label+' '+say
+ const bar=document.querySelector('.bar')?.getBoundingClientRect()
+ note.style.top=(bar?bar.bottom+8:90)+'px'
+ hand.style.transform='translate('+(box.left+box.width*.6)+'px,'+(box.top+box.height*(kind==='house'?.5:.6))+'px)'
+ Object.assign(ring.style,{left:box.left-4+'px',top:box.top-4+'px',width:box.width+8+'px',height:box.height+8+'px'})
+ hand.classList.add('on');note.classList.add('on');ring.classList.toggle('on',mark)
+ if(m.click&&!matchMedia('(prefers-reduced-motion:reduce)').matches){
+  hand.querySelector('svg').animate([{scale:1},{scale:.78},{scale:1}],{duration:300,easing:'ease-out'})
+  hand.querySelector('i').animate([{scale:.2,opacity:.9},{scale:1.6,opacity:0}],{duration:520,easing:'ease-out'})
+ }
+ rest22=setTimeout(ghostGone22,8000)
+}
+addEventListener('message',e=>{if(e.source===parent&&e.origin===location.origin&&e.data?.db==='point')ghostShow22(e.data)})
+
+/* everybody's profile picture, for the podium */
+const portraits=new Map()
+addEventListener('message',e=>{
+ if(e.source!==parent||e.origin!==location.origin||e.data?.db!=='portraits')return
+ for(const [id,url] of Object.entries(e.data.pictures)){const im=new Image();im.src=url;portraits.set(id,im)}
+})
+/** on a card-sized sheet where the podium's medallion looks */
+window.portrait14=id=>{
+ const im=portraits.get(id)
+ if(!im?.complete||!im.naturalWidth)return null
+ const c=document.createElement('canvas');c.width=510;c.height=780
+ c.getContext('2d').drawImage(im,73,98,364,364)
+ return c
+}
+
 // the table asks for its first state once the card art is there
 {
- const ready=()=>{if(faces.every(x=>x.complete&&x.naturalWidth))toRoom({db:'ready'})}
+ const ready=()=>{if(faces.every(x=>x.complete&&x.naturalWidth)){if(!netView)lobbyTable();toRoom({db:'ready'})}}
  if(faces.every(x=>x.complete&&x.naturalWidth))ready()
  else faces.forEach(x=>x.complete||x.addEventListener('load',ready))
+}
+
+/** behind the lobby the table is laid as in a game: new card art, empty courts */
+function lobbyTable(){
+ const row=[0,1,2,16,4,8]
+ const lay=()=>window.setBoard?.(Array.from({length:4},room),row,5,1)
+ lay()
+ window.boardCards?.(row.map(id=>paint(id,people[id][2],people[id][1])))
+ // the deal leaves the row hidden until the board is laid once more, which in a game the next move does
+ setTimeout(()=>netView||lay(),3000)
+ window.sync7?.([null,null,null,null],[36,20],[null,null],[0,0],[false,false],[reverse11(0),reverse11(1)])
 }
 
 // in the lobby the tavern is only the backdrop; its rule book opens when the lobby asks for it

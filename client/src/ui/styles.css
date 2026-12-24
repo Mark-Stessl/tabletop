@@ -3546,6 +3546,24 @@ html:has(.sgl) {
   color: #e0ae3a;
 }
 
+/* Donnerbalken: a plank from the tavern in a brass rim */
+.app[data-screen='donnerbalken'] [data-sonner-toaster] [data-sonner-toast].toast {
+  border: 2px solid #d9a94a;
+  border-radius: 14px;
+  background: repeating-linear-gradient(90deg, #0000 0 38px, #0000004d 38px 40px), linear-gradient(180deg, #4a2b16, #24140b);
+  color: #ffebb0;
+  box-shadow: inset 0 0 0 2px #160b04, 0 5px 0 #160b04, 0 18px 36px -16px rgba(0, 0, 0, 0.8);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+.app[data-screen='donnerbalken'] [data-sonner-toaster] [data-sonner-toast].toast [data-description] {
+  color: #f0c98a;
+  font-weight: 600;
+}
+.app[data-screen='donnerbalken'] [data-sonner-toaster] [data-sonner-toast].toast [data-icon] {
+  color: #ffd779;
+}
+
 /* toasts in each game's own look: Mensch a cream board in a wooden rim, Farbblitz felt in a wooden rim (Gnadenlos: dark red in warning tape) */
 .app:is([data-screen='lobby'], [data-screen='game']) [data-sonner-toaster] [data-sonner-toast].toast {
   border: 4px solid transparent;

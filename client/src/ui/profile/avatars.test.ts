@@ -13,21 +13,27 @@ describe('profile catalogue', () => {
     expect(AVATAR_SETS.flatMap((s) => s.items).every((a) => a.name)).toBe(true);
   });
   it('gives away only the animals and colours the database takes', () => {
-    expect(AVATARS.filter((a) => !a.price).map((a) => a.set)).toEqual([...Array(6).fill('tiere'), 'crocodoc', 'zinnenwacht']);
+    expect(AVATARS.filter((a) => !a.price).map((a) => a.set)).toEqual([...Array(6).fill('tiere'), 'crocodoc', 'zinnenwacht', ...Array(3).fill('donnerbalken')]);
     expect(PROFILE_COLORS.flatMap((c, i) => (c.price ? [] : [i])).every((i) => i <= 11)).toBe(true);
   });
 });
 
 // the database sells from its own list (supabase/shop.sql); the shop in the browser must show the same
 describe('shop list', () => {
-  const rows = [...sql.matchAll(/\('avatar', (\d+), (\d+)\)/g)].map((m) => [Number(m[1]), Number(m[2])]);
+  const read = (text: string) => [...text.matchAll(/\('avatar', (\d+), (\d+)\)/g)].map((m) => [Number(m[1]), Number(m[2])]);
+  const rows = read(sql.replace(/^--.*$/gm, ''));
+  const priced = (set: string) => AVATARS.filter((a) => a.set === set && a.price > 0).map((a) => [a.index, a.price]);
+  it('keeps the Donnerbalken rows ready but switched off', () => {
+    expect(SHOP_SETS).not.toContain('donnerbalken');
+    expect(read((sql.match(/^--.*$/gm) ?? []).join('\n'))).toEqual(priced('donnerbalken'));
+  });
   it('sells exactly the figures of the shop sets, at the same prices', () => {
     const shown = AVATARS.filter((a) => SHOP_SETS.includes(a.set) && a.price > 0).map((a) => [a.index, a.price]);
     expect(rows).toEqual(shown);
     expect(rows.length).toBeGreaterThan(0);
   });
-  it('lets the database wear the free figures: only 0 to 6 and the Zinnenwacht knight (61) are free', () => {
-    expect(sql).toContain('new.avatar > 6 and new.avatar <> 61');
-    expect(AVATARS.filter((a) => !a.price).map((a) => a.index)).toEqual([0, 1, 2, 3, 4, 5, 6, 61]);
+  it('lets the database wear the free figures: 0 to 6, the Zinnenwacht knight (61) and three Donnerbalken heads', () => {
+    expect(sql).toContain('new.avatar > 6 and new.avatar not in (61, 69, 70, 71)');
+    expect(AVATARS.filter((a) => !a.price).map((a) => a.index)).toEqual([0, 1, 2, 3, 4, 5, 6, 61, 69, 70, 71]);
   });
 });
