@@ -2011,11 +2011,6 @@
   background: #ff3b2f;
   color: #fff;
 }
-.fbl__seat .conn-dot {
-  position: absolute;
-  top: 8px;
-  right: 8px;
-}
 .fbl__back svg {
   width: 18px;
   height: 18px;
@@ -2166,6 +2161,10 @@
   border: 1.5px solid #3d6c82;
   background: rgba(21, 68, 90, 0.93);
   color: inherit;
+}
+/* room for the online dot, top right */
+.fw__seat:has(> .conn-dot) {
+  padding-right: 36px;
 }
 .fw__seat[data-me] {
   border: 2px solid var(--pc);

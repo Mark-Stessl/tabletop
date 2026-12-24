@@ -9,8 +9,9 @@
 <p><img src="docs/pages/patch-fresh.svg" width="100%" alt="Frisch serviert"></p>
 
 <details open>
-<summary><b>Donnerstag, 24. Dezember</b> · 1 Änderung</summary>
+<summary><b>Donnerstag, 24. Dezember</b> · 2 Änderungen</summary>
 
+- 🟡 **Alle** · Der Online-Punkt sitzt in jeder Lobby oben rechts, das Entfernen-Kreuz daneben <sub>v1.61.72</sub>
 - 🔴 **Alle** · In der Lobby liegt der Online-Punkt nicht mehr auf dem Entfernen-Knopf <sub>v1.61.71</sub>
 
 </details>
