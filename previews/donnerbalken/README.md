@@ -2,6 +2,8 @@
 
 Die Datei [index.html](./index.html) herunterladen und in einem aktuellen Browser mit WebGL öffnen. Alle benötigten Bilder, Klänge, Musikstücke und die 3D-Engine sind eingebettet. Diese Vorschau läuft lokal gegen Hilde und Kuno und hat keinen Anschluss an den Online-Spielraum.
 
+Die neuen Buntglas-Karten zum Ansehen liegen in [karten.html](./karten.html). Sie sind noch nicht im Spiel eingebaut.
+
 ## Spielen
 
 - Deine Aktionskarten liegen als Fächer unten in der Mitte. Fahr drüber, um eine Karte groß zu sehen, klick sie an und wähle bei Zielkarten das leuchtende Haus.
