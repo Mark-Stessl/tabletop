@@ -102,10 +102,10 @@ const finished = done.reduce((n, g) => n + g.lines.length, 0);
 <text x="4" y="20" font-family="${SANS}" font-size="16" font-weight="700" fill="#f0c56a">${finished} done</text><text x="876" y="20" text-anchor="end" font-family="${SANS}" font-size="16" font-weight="700" fill="#8b98c4">${open} open</text></svg>`;
   const goal = text.match(/^\*\*The goal:\*\*[\s\S]*?(?=\n\n)/m)?.[0].replace(/\n/g, ' ') ?? '';
   const ideaCards = (ideas?.tasks ?? []).map((t, i) => {
-    const name = t.slice(6).replace(/ \(.*\)/, '');
+    const [, name, note] = t.slice(6).match(/^(.*?)(?: \((.*)\))?$/);
     const n = (i % 5) + 1;
     const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 260 90" width="260" height="90"><style>.q{animation:q 4s ease-in-out ${-(i % 5) * 0.6}s infinite}@keyframes q{50%{transform:translateY(-6px)}}${CALM}</style><g transform="translate(130 45)"><g class="q">${die(0, 0, 54, COLORS[i % 5], n)}</g></g></svg>`;
-    return `<td width="33%" align="center">${img('idea-' + n, svg, '', '150')}<br><b>${md(name)}</b></td>`;
+    return `<td width="33%" align="center">${img('idea-' + n, svg, '', '150')}<br><b>${md(name)}</b>${note ? `<br><sub>${md(note)}</sub>` : ''}</td>`;
   });
   write('GOALS.md', [
     '# Goals',

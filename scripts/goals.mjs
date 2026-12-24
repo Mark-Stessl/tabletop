@@ -2,12 +2,13 @@
 // Lists the open goals in docs/notes/GOALS.md that a change to one game could have finished: that game's own goals
 // and those that name no game. patchlog.mjs runs it after every patch note, so no finished goal stays open.
 //
-//   node scripts/goals.mjs <Mensch|Stadtgold|Farbblitz|Hoppelstumpf|Orakel|Pecunia|Alle>
+//   node scripts/goals.mjs <Flutwacht|Stadtgold|Farbblitz|Hoppelstumpf|Orakel|Pecunia|Schnappalarm|Seeschlacht|Eichhörnchenalarm|Zinnenwacht|Alle>
 
 import { readFileSync } from 'node:fs';
 
-const GAMES = ['Mensch', 'Stadtgold', 'Farbblitz', 'Hoppelstumpf', 'Orakel', 'Pecunia'];
-const game = process.argv[2] ?? 'Alle';
+const GAMES = ['Flutwacht', 'Stadtgold', 'Farbblitz', 'Hoppelstumpf', 'Orakel', 'Pecunia', 'Schnappalarm', 'Seeschlacht', 'Eichhörnchenalarm', 'Zinnenwacht'];
+// patch notes still file Flutwacht under its old name too
+const game = process.argv[2] === 'Mensch' ? 'Flutwacht' : (process.argv[2] ?? 'Alle');
 
 const text = readFileSync(new URL('../docs/notes/GOALS.md', import.meta.url), 'utf8').split(/^## New game ideas/m)[0];
 const open = text.split(/\r?\n/).filter((line) => {

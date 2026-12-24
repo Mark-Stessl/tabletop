@@ -10,7 +10,7 @@ import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 
 /** code id -> [name in patch notes, name, players, what it is] (order = order in the README) */
 const GAMES = {
-  mensch: ['Mensch', 'Flutwacht', '2–6', 'The classic race home, on a wooden board in an attic'],
+  mensch: ['Mensch', 'Flutwacht', '2–6', 'Sail your boats home over a sea chart, or race on the classic wooden board'],
   stadtgold: ['Stadtgold', 'Stadtgold', '2–8', 'Buy streets, build, trade and auction on a 3D city'],
   farbblitz: ['Farbblitz', 'Farbblitz', '2–6', 'Shed your cards first, at a table in a living room'],
   hoppel: ['Hoppelstumpf', 'Hoppelstumpf', '2–4', 'A rabbit race up a tree stump with loose bark'],
