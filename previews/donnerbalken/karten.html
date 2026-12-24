@@ -8,7 +8,7 @@ h1{margin:0;font-size:34px}h2{margin:34px 0 12px;border-top:2px solid #7a5526;pa
 dialog{padding:0;border:0;background:none;max-width:96vw;max-height:96vh}dialog:focus,dialog:focus-visible{outline:none}dialog::backdrop{background:#0b0504e6}dialog canvas{display:block;width:min(92vw,59vh,510px);height:auto;border-radius:22px;cursor:zoom-out}
 </style></head><body><main>
 <h1>Alle Karten · Stil A, Rosette</h1>
-<p>Nur eine Vorschau, im Spiel ist nichts geändert. Antippen öffnet die Karte groß, mit den Pfeiltasten blätterst du weiter.</p>
+<p>So liegen die Karten im Spiel. Antippen öffnet die Karte groß, mit den Pfeiltasten blätterst du weiter.</p>
 <h2>Die 18 Gäste</h2><div class="grid" id="guests"></div>
 <h2>Die 20 Aktionen</h2><div class="grid" id="actions"></div>
 <h2>Rückseiten dazu</h2><div class="grid" id="backs"></div>
@@ -240,9 +240,12 @@ function solid(p,f,w){c.fillStyle=f; c.fill(p); if(w){c.strokeStyle=LEAD; c.line
 const FONT="'Palatino Linotype','Book Antiqua',Georgia,serif";
 function lettering(text,x,y,size,max,fill='#fff0bd',stroke=9){c.font=`800 ${size}px ${FONT}`; c.textAlign='center'; c.textBaseline='middle'; c.lineJoin='round'; c.strokeStyle=LEAD; c.lineWidth=stroke; c.strokeText(text,x,y,max); c.fillStyle=fill; c.fillText(text,x,y,max);}
 const made=new Map();
-function front18(n){
- if(made.has(n))return made.get(n);
- const d=CARDS[n], action=n>=18; seed=7919+n*613;
+/* price and bells: what this guest is worth right now, when it differs from the printed value */
+function front18(n,price,bells){
+ const printed=CARDS[n], action=n>=18, gold=price??printed.gold, time=bells??printed.bells, key=action?n:n+'-'+gold+'-'+time;
+ if(made.has(key))return made.get(key);
+ const d={...printed,gold,bells:time,text:n===4&&Number(gold)>=9?['Spitzenbonus','schon enthalten.']:printed.text};
+ seed=7919+n*613;
  const C=document.createElement('canvas'); C.width=510; C.height=780; c=C.getContext('2d');
  const brass=c.createLinearGradient(0,0,510,780); ['#8a4b1f','#ffe08a','#a9611f','#fff3b4','#9a571d','#ffd779','#7a3f17'].forEach((v,i)=>brass.addColorStop(i/6,v));
  c.save(); c.clip(rr(0,0,510,780,33)); solid(rr(0,0,510,780,33),LEAD); solid(rr(9,9,492,762,27),brass,4); solid(rr(27,27,456,726,15),LEAD);
@@ -285,7 +288,7 @@ function front18(n){
   for(const x of [86,424]){const p=new Path2D(); p.arc(x,88,44,0,TAU); solid(p,brass,6); O(x,88,34,P.emerald,5); at(x,89,()=>{G('M-19 9C-7 1 -13 -21 0 -21C13 -21 7 1 19 9Z',P.gold,4); O(0,16,5,P.gold,3);});}
  }
  const sun=c.createRadialGradient(150,150,20,255,390,540); sun.addColorStop(0,'#fff3c81a'); sun.addColorStop(.5,'#fff3c800'); sun.addColorStop(1,'#08020830'); c.fillStyle=sun; c.fillRect(33,33,444,714);
- c.restore(); made.set(n,C); return C;
+ c.restore(); made.set(key,C); return C;
 }
 
 /* Arms and hands. An arm is one piece from shoulder over elbow to wrist; a hand closes around what it holds. */
@@ -307,12 +310,25 @@ function limb(S,E,W,r0,r1,r2,set){
  for(const k of [-1,1])L(`M${M[0]+ix*r1*.9+(-iy)*k*9} ${M[1]+iy*r1*.9+ix*k*9}Q${M[0]+ix*r1*.35+(-iy)*k*6} ${M[1]+iy*r1*.35+ix*k*6} ${M[0]-ix*r1*.1+(-iy)*k*2} ${M[1]-iy*r1*.1+ix*k*2}`,2.4,'#00000070');
 }
 function cuff(W,E,r,set){const a=Math.atan2(W[1]-E[1],W[0]-E[0]); at(W[0],W[1],()=>{G(`M-9 ${-r-4}L7 ${-r-6}L7 ${r+6}L-9 ${r+4}Z`,set,3.5); L(`M-1 ${-r-4}L-1 ${r+4}`,2,'#ffffff55');},a);}
+/* A shoulder inside the window means the arm belongs to a body. The body already has its shoulders, so only the
+   forearm shows: it rises from below the window, beside the body, to the hand. Other arms keep their own points. */
+function pose(o){
+ const {S,E,H}=o;
+ if(Math.abs(S[0])>150)return {S,E};
+ /* a high hand: the elbow sits outwards; a low one: it moves in, or the forearm would hide outside the window */
+ const low=Math.max(0,Math.min(1,(H[1]-20)/100));
+ const side=Math.sign(S[0]), foot=[side*Math.min(178,Math.max(100,Math.abs(H[0])+38-70*low)),232];
+ const bend=mixP(foot,H,.45);
+ return {S:foot, E:[bend[0]+side*9,bend[1]]};
+}
 /* o: S shoulder, E elbow, H hand; sleeve colour; r radii; band = cuff colour; bare = skin below the elbow */
 function arm(o){
- const {S,E,H,sleeve,r=[28,21,14],band,bare}=o;
+ const {H,sleeve,r=[28,21,14],band,bare}=o, {S,E}=pose(o);
  const d=[E[0]-H[0],E[1]-H[1]], l=Math.hypot(d[0],d[1])||1, k=Math.min(20,l*.6), W=[H[0]+d[0]/l*k, H[1]+d[1]/l*k];
- if(bare){limb(S,E,W,r[0],r[1],r[2],bare); limb(S,mixP(S,E,.5),mixP(S,E,.93),r[0]+2,r[0]-1,r[1]+3,sleeve); if(band)cuff(mixP(S,E,.93),S,r[1]+2,band);}
- else{limb(S,E,W,r[0],r[1],r[2],sleeve); if(band)cuff(W,E,r[2],band);}
+ /* a rolled-up sleeve covers the lower part, the forearm above it is bare */
+ if(bare){limb(S,E,W,r[0],r[1],r[2],bare); const top=mixP(S,W,.5); limb(S,mixP(S,top,.5),top,r[0]+3,r[1]+5,r[1]+4,sleeve); if(band)cuff(top,S,r[1]+4,band);}
+ else limb(S,E,W,r[0],r[1],r[2],sleeve);
+ if(band&&!bare)cuff(W,E,r[2],band);
 }
 /* a fist round a rod through H. angle: tilt of the rod from upright; side: where the arm comes from; rod: half width */
 function grip(H,angle,side,skin=P.skin,rod=8,s=1){
@@ -329,7 +345,7 @@ function grip(H,angle,side,skin=P.skin,rod=8,s=1){
 }
 /* arm plus fist in one go; the palm turns towards the elbow */
 function hold(o){
- const {H,E,angle=0,rod=8,skin=P.skin,s=1}=o;
+ const {H,angle=0,rod=8,skin=P.skin,s=1}=o, {E}=pose(o);
  arm(o);
  const dx=E[0]-H[0], dy=E[1]-H[1], local=dx*Math.cos(angle)+dy*Math.sin(angle);
  grip(H,angle,local<0?-1:1,skin,rod,s);
@@ -719,8 +735,8 @@ ART[9]=()=>{
  /* huge hammer behind shoulder */
  at(96,-44,()=>{G('M-9 -40L9 -40L12 140L-12 140Z',P.wood,4.5); G('M-52 -84L52 -84L58 -74L58 -44L52 -34L-52 -34L-58 -44L-58 -74Z',P.iron,6); G('M-34 -84L-20 -84L-20 -34L-34 -34Z',P.steel,3.5); G('M20 -84L34 -84L34 -34L20 -34Z',P.steel,3.5); L('M-48 -74L-40 -74M40 -74L48 -74',4,'#ffffffa0'); D(0,-59,7,'#2a303c'); D(0,-59,3,'#c0c8d4'); [30,50,70].forEach(y=>L(`M-10 ${y}L10 ${y+8}`,3,'#4a2412'));},.34);
  /* torso */
- G('M-136 205C-140 84 -100 34 -46 24L46 24C100 34 140 84 136 205Z',P.tan);
- mirror(()=>{O(-106,84,38,P.tan); L('M-122 62Q-94 56 -80 82',2.6,'#8a3a20');});
+ G('M-136 205C-140 84 -100 34 -46 24L46 24C100 34 140 84 136 205Z',P.ruby);
+ G('M-30 24L0 72L30 24Z',P.tan,4);
  G('M-62 78L62 78L80 205L-80 205Z',P.umber); L('M-58 80L-40 26M58 80L40 26',13,LEAD); L('M-58 80L-40 26M58 80L40 26',8,'#8a5030'); [[-54,86],[54,86],[-60,108],[60,108]].forEach(([x,y])=>O(x,y,5,P.gold,2.5));
  G('M-44 132L44 132L48 180L-48 180Z',P.leather,4); c.setLineDash([3,7]); L('M-40 138L40 138L42 174L-42 174Z',2,'#e8c080'); c.setLineDash([]);
  G('M-32 112L-20 112L-18 150L-30 150Z',P.iron,3); G('M-38 100L-14 100L-14 114L-38 114Z',P.iron,3); G('M16 118L24 118L20 150L14 150Z',P.iron,3); O(20,113,8,P.steel,3);
@@ -735,11 +751,15 @@ ART[9]=()=>{
  strands(['M-44 8C-48 36 -40 56 -28 66','M-22 24C-26 46 -18 62 -12 68','M22 24C26 46 18 62 12 68','M44 8C48 36 40 56 28 66','M0 30L0 70'],'#c8906060',3);
  mouth('smile',8);
  mirror(()=>{G('M0 -8C-14 -18 -38 -16 -50 0C-58 14 -56 30 -48 38C-46 18 -34 12 -24 12C-14 10 -6 8 0 2Z',P.umber,3.5); L('M-8 -4Q-28 -4 -42 12',2,'#c8906070');});
- arm({S:[-112,88],E:[-164,158],H:[-71,148],sleeve:P.tan,band:P.leather,r:[31,25,17]});
- /* tongs with glowing horseshoe */
- at(-104,96,()=>{L('M26 80L-2 -30M42 76L12 -34',10,LEAD); L('M26 80L-2 -30M42 76L12 -34',5,'#8a94a4'); O(6,-30,7,P.iron,3); glow(-4,-70,56,'#ff9a20a0'); G('M-30 -62C-44 -110 36 -116 28 -64L18 -36L4 -42L14 -68C18 -90 -24 -90 -18 -66L-6 -42L-20 -36Z',P.fire,4.5); [[-22,-76],[-6,-92],[14,-88],[20,-70]].forEach(([x,y])=>D(x,y,3,'#8a2a08'));},-.12);
- grip([-71,148],-.37,-1,P.tan,13,1.12);
- hold({S:[110,86],E:[146,168],H:[61,66],angle:.34,rod:10,skin:P.tan,sleeve:P.tan,band:P.leather,r:[31,25,17],s:1.12});
+ arm({S:[-72,92],E:[-140,196],H:[-121,96],sleeve:P.ruby,bare:P.tan,band:P.wine,r:[33,25,18]});
+ /* tongs with a glowing horseshoe */
+ glow(-126,6,62,'#ff9a20b0');
+ L('M-124 176L-132 52',13,LEAD); L('M-124 176L-132 52',7,'#aab6c6'); L('M-102 174L-120 52',13,LEAD); L('M-102 174L-120 52',7,'#8a94a4');
+ L('M-132 52L-142 30M-120 52L-110 30',13,LEAD); L('M-132 52L-142 30M-120 52L-110 30',7,'#aab6c6'); O(-126,56,8,P.gold,3);
+ G('M-150 30C-172 -30 -82 -36 -98 24L-108 42L-124 36L-113 18C-108 -8 -142 -10 -138 14L-128 34L-144 44Z',P.fire,4.5);
+ [[-148,4],[-138,-14],[-116,-16],[-104,0]].forEach(([x,y])=>D(x,y,3.2,'#8a2a08')); spark(-90,-22,11,'#ffd060'); spark(-160,-22,8,'#ffd060');
+ grip([-121,94],-.09,-1,P.tan,15,1.12);
+ hold({S:[110,86],E:[146,168],H:[63,62],angle:.34,rod:10,skin:P.tan,sleeve:P.ruby,bare:P.tan,band:P.wine,r:[33,25,18],s:1.12});
 };
 /* 10 Kräuterfrau */
 ART[10]=()=>{
