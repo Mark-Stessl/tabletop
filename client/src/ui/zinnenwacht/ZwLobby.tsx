@@ -126,7 +126,7 @@ export function ZwLobby({ room, seats, playerId, isHost, hostTab, onAddBot, onRe
                           {s.isBot && <Tag>Bot</Tag>}
                         </span>
                       </div>
-                      {!s.isBot && <span className="conn-dot !absolute !top-[8px] !right-[8px]" data-on={s.connected || undefined} title={s.connected ? 'Online' : 'Getrennt'} />}
+                      {!s.isBot && <span className={`conn-dot !absolute ${isHost && s.id !== playerId ? '!top-1/2 !-mt-[4px] !right-[44px]' : '!top-[8px] !right-[8px]'}`} data-on={s.connected || undefined} title={s.connected ? 'Online' : 'Getrennt'} />}
                       {isHost && s.id !== playerId && (
                         <button className="absolute top-1/2 -mt-[14px] right-[12px] grid place-items-center size-[28px] [&>svg]:size-[12px] [&>svg]:block leading-none p-0 rounded-[8px] cursor-pointer [border:2px_solid_#8a929a] [background:linear-gradient(#4a5057,#2f3438)] [box-shadow:0_2px_0_#0c0e10] [color:#f0e6cf] [transition:transform_240ms_cubic-bezier(0.3,1.6,0.5,1),filter_150ms] hover:scale-[1.12] hover:brightness-110 active:scale-90" onClick={() => onRemove(s.id)} aria-label={`${s.name} entfernen`}>
                           <XIcon />

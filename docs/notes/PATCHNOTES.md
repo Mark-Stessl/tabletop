@@ -1,5 +1,8 @@
 # Patch notes
 
+- `v1.61.71` · 2026-12-24 · Alle: 🔴 **Fix** · In der Lobby liegt der Online-Punkt nicht mehr auf dem Entfernen-Knopf
+
+
 - `v1.61.70` · 2026-12-23 · Flutwacht: 🔴 **Fix** · Boote schauen immer in Fahrtrichtung, auch wenn sie stehen, und drehen sich nach dem Zug nicht mehr zurück
 
 
