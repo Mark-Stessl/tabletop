@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { donnerbalken, FbSeat, RoomInfo } from '@tabletop/shared';
 import { useTableUp } from '../../net/loading';
 import { DbLobby } from './DbLobby';
+import { usePortraits } from './usePortraits';
 
 interface Props {
   room: RoomInfo;
@@ -29,6 +30,7 @@ export function DbScreen({ room, seats, game, myId, host, hostTab, onAdd, onRemo
   // the rulebook lives in the frame: the lobby steps aside while it is open
   const [rules, setRules] = useState(false);
   useTableUp(ready > 0);
+  const { stage, pictures } = usePortraits(seats, room.looks);
 
   const post = (message: object) => frame.current?.contentWindow?.postMessage(message, location.origin);
 
@@ -52,6 +54,10 @@ export function DbScreen({ room, seats, game, myId, host, hostTab, onAdd, onRemo
     if (ready && game) post({ db: 'state', game, seats, hostId: room.hostId, playerId: myId });
   }, [ready, game, seats, room.hostId, myId]);
 
+  useEffect(() => {
+    if (ready) post({ db: 'portraits', pictures });
+  }, [ready, pictures]);
+
   // keys (1–3 for the view, Escape, arrows) go to the table
   useEffect(() => {
     if (ready && game) frame.current?.focus();
@@ -59,6 +65,7 @@ export function DbScreen({ room, seats, game, myId, host, hostTab, onAdd, onRemo
 
   return (
     <div className="fixed inset-0 z-[5] [background:#160b06]">
+      {stage}
       <iframe
         ref={frame}
         src={PAGE}
@@ -67,7 +74,9 @@ export function DbScreen({ room, seats, game, myId, host, hostTab, onAdd, onRemo
         className="absolute inset-0 size-full border-0 [transition:opacity_0.5s_ease]"
         style={{ opacity: ready ? 1 : 0 }}
       />
-      {!game && !rules && (
+      {/* the lobby stays where it is and only fades while the rule book is read */}
+      {!game && (
+        <div className="absolute inset-0" style={{ opacity: rules ? 0 : 1, visibility: rules ? 'hidden' : 'visible', transition: 'opacity 0.25s ease, visibility 0.25s' }}>
         <DbLobby
           room={room}
           seats={seats}
@@ -88,6 +97,7 @@ export function DbScreen({ room, seats, game, myId, host, hostTab, onAdd, onRemo
               : undefined
           }
         />
+        </div>
       )}
       {game && !ready && (
         <p className="absolute inset-0 grid place-items-center [color:#ffdf9c] [font:700_18px/1.3_var(--font-display)]" role="status">

@@ -6,10 +6,30 @@
 
 <p align="center">🟢 <b>Neu</b> &nbsp;&nbsp; 🟡 <b>Überarbeitung</b> &nbsp;&nbsp; 🔴 <b>Fix</b></p>
 
-<p align="center"><img src="docs/pages/patch-v1-62-0.svg" width="100%" alt="Donnerbalken: Donnerbalken ersetzt Pecunia non olet"></p>
+<p align="center"><img src="docs/pages/patch-v1-63-0.svg" width="100%" alt="Donnerbalken: Donnerbalken: Feinschliff"></p>
 
 <details>
 <summary><b>Alle Details lesen</b></summary>
+
+> Dieser Patch bringt Neues, Überarbeitungen und Fehlerbehebungen.
+
+## 📋 Patch-Details
+- 🟢 **Neu** · Profilbilder mit den Köpfen der Gäste, Ritter, Hofnarr und Wirtin sind gratis, die übrigen samt goldenem Örtchen folgen später
+- 🟢 **Neu** · Das Siegerpodest zeigt die Profilbilder der Spieler, Platz und Gold stehen größer
+- 🟢 **Neu** · Geht eine Aktionskarte gegen dich, steht groß da, wer sie spielt und was sie bewirkt
+- 🟡 **Überarbeitung** · Lobby mit den neuen Karten auf dem Tisch, Hinweise im Holz-Look, neues ✕ an den Bots
+- 🟡 **Überarbeitung** · Größeres „Dein Zug“-Feld, Handkarten wachsen beim Zeigen weniger
+- 🔴 **Fix** · Die große Kartenansicht schließt auch mit einem Klick daneben
+- 🔴 **Fix** · Das Regelbuch öffnet weich aus der Lobby
+
+</details>
+
+<p><img src="docs/pages/patch-archive.svg" width="100%" alt="Frühere große Patches"></p>
+
+<p><img src="docs/pages/patch-v1-62-0.svg" width="100%" alt="Donnerbalken: Donnerbalken ersetzt Pecunia non olet"></p>
+
+<details>
+<summary>Details</summary>
 
 > Dieser Patch bringt Neues, Überarbeitungen und Fehlerbehebungen.
 
@@ -43,8 +63,6 @@
 - 🟢 **Schnappalarm** · Glimm, der Hortdrache, sitzt als viertes Tier am Tisch, mit Münzen und Kristallen rundherum <sub>v1.61.62</sub>
 
 </details>
-
-<p><img src="docs/pages/patch-archive.svg" width="100%" alt="Frühere große Patches"></p>
 
 <p><img src="docs/pages/patch-v1-61-61.svg" width="100%" alt="Alle: Neue Spiele, neue Looks"></p>
 

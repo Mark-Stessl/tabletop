@@ -110,7 +110,7 @@ function cheer14(sample=false){
  if(sound)initAudio()
  stopSample();celebrate14=true;music14('win')
  const scores=sample?[{name:'Du',cash:93},{name:'Hilde',cash:82},{name:'Kuno',cash:68}]:[...all].sort((a,b)=>b.cash-a.cash)
- const ranks=scores.map((p,i)=>({...p,rank:1+scores.findIndex(a=>a.cash===p.cash),name:p.label??p.name,image:paint([0,4,2,5][p.seat]??0)}))
+ const ranks=scores.map((p,i)=>({...p,rank:1+scores.findIndex(a=>a.cash===p.cash),name:p.label??p.name,image:window.portrait14?.(p.id)||paint([0,4,2,5][p.seat]??0)}))
  const title=scores[0].cash===scores[1].cash?'Geteilter Sieg':!sample&&scores[0]===me?'Dein Hof gewinnt!':scores[0].name+' gewinnt!'
  const status=document.createElement('section')
  status.id='prize14'
@@ -514,9 +514,10 @@ function perform8(batch){
  if(action){
  let dim=document.createElement('div');dim.className='dim';stage.append(dim)
  let label=document.createElement('div');label.className='call'
- label.innerHTML='<small>'+(action.by?action.by+' SPIELT':'AKTIONSKARTE GESPIELT')+'</small>'+deck[action.n][0];stage.append(label)
+ label.innerHTML='<small>'+(action.by?action.by+(action.hurt?' SPIELT GEGEN DICH':' SPIELT'):'AKTIONSKARTE GESPIELT')+'</small>'+deck[action.n][0]+(action.hurt?'<em>'+action.hurt+'</em>':'');if(action.hurt)label.className='call hurt';stage.append(label)
  let skip=document.createElement('div');skip.className='skip';skip.textContent='Klicken zum Überspringen';stage.append(skip)
- for(let el of [dim,label,skip])animate(el,[{opacity:0},{opacity:1,offset:.21},{opacity:1,offset:.72},{opacity:0}],1780)
+ const up=action.hurt?3900:1780
+ for(let el of [dim,label,skip])animate(el,[{opacity:0},{opacity:1,offset:374/up},{opacity:1,offset:1-498/up},{opacity:0}],up)
  }
  function flyCard(e,delay,idx){
  let el=document.createElement('canvas'),face=e.g?paint(e.g.id,e.g.v,e.g.t):paint(18+e.n)
@@ -531,9 +532,9 @@ function perform8(batch){
  const targetX=e.g?gx:innerWidth*.5,targetY=e.g?gy:innerHeight*.535
  const large=e.g?Math.max(92,w*1.35):size
  const frame=(cx,cy,width,rot,tilt,offset,opacity=1)=>({transform:'translate('+(cx-size/2)+'px,'+(cy-h/2)+'px) rotate('+rot+'deg) rotateX('+tilt+'deg) scale('+width/size+')',opacity,offset})
- const lead=e.g?465:1450,travel=e.g?625:610
+ const lead=e.g?465:e.hurt?3570:1450,travel=e.g?625:610
  const frames=e.g?[frame(x,y,w,0,12,0,0),frame(x,y,w,0,0,.08),frame(gx,gy,large,-4,0,.69),frame(gx,gy,large,0,0,1)]:
- [frame(x,y,Math.min(w,size),-9,8,0),frame(targetX,targetY,size*1.04,2,-4,.32),frame(targetX,targetY,size,0,0,.4),frame(targetX,targetY,size,0,0,1)]
+ [frame(x,y,Math.min(w,size),-9,8,0),frame(targetX,targetY,size*1.04,2,-4,464/lead),frame(targetX,targetY,size,0,0,580/lead),frame(targetX,targetY,size,0,0,1)]
  const a=animate(el,frames,lead,delay)
  const begin=performance.now()+delay+lead
  end=Math.max(end,delay+lead+travel+85)
@@ -614,6 +615,7 @@ function solo9(n,j){
   card.animate([{transform:'none',opacity:1},{transform:flight(),opacity:src?1:0}],{duration:300,easing:'cubic-bezier(.32,.72,0,1)',fill:'forwards'}).onfinish=done
  }
  box.querySelector('.shut21').onclick=shut
+ box.addEventListener('click',e=>{if(!card.contains(e.target))shut()})
  box.addEventListener('cancel',e=>{e.preventDefault();shut()})
  box.addEventListener('contextmenu',e=>{e.preventDefault();e.stopPropagation();shut()})
  peek21=box
@@ -867,7 +869,7 @@ function fan18(){
  let want=-1,onLifted=false
  if(cur>=0){
   const bottom=box[cur].bottom-h*.12
-  onLifted=Math.abs(x-mid[cur])<=w*1.08&&y<=bottom&&y>=bottom-h*2.16
+  onLifted=Math.abs(x-mid[cur])<=w*.88&&y<=bottom&&y>=bottom-h*1.76
  }
  if(onLifted&&y<top+h*.62)want=cur
  else if(y>=top&&x>=box[0].left&&x<=box.at(-1).right){
@@ -1116,7 +1118,7 @@ function zoom19(n,from,dir){
   z.innerHTML='<button class="arrow19" data-go="-1" aria-label="Vorige Karte">'+left19+'</button><div class="stage21"></div><button class="arrow19" data-go="1" aria-label="Nächste Karte">'+right19+'</button><button class="shut21" aria-label="Zurück zum Buch">'+ico16('M6 6l12 12M18 6L6 18')+'</button>'
   z.onclick=e=>{const go=e.target.closest('[data-go]')
    if(go){const k=+z.dataset.n,a=+k<18?0:18,c=+k<18?18:20;zoom19(a+(k-a+ +go.dataset.go+c)%c,null,+go.dataset.go)}
-   else if(e.target.closest('.shut21'))z.remove()}
+   else if(e.target.closest('.shut21')||!e.target.closest('figure>*'))z.remove()}
   host.append(z)
  }
  z.dataset.n=n

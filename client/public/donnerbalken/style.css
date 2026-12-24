@@ -765,7 +765,7 @@ html body dialog#modal.drawer21>.close{top:13px;right:16px;width:34px;height:34p
 html body dialog#modal.hof19.drawer21{max-height:min(450px,62dvh)}
 
 html body #game .table{--cw:min(7.8vw,12vh)}
-html body #game .table .hand .fan .trick.up>canvas,html body #game .table .hand .fan .trick:hover>canvas,html body #game .table .hand .fan .trick:focus-visible>canvas{transform:rotate(calc(-1 * var(--angle))) translateY(-17%) scale(2.16)}
+html body #game .table .hand .fan .trick.up>canvas,html body #game .table .hand .fan .trick:hover>canvas,html body #game .table .hand .fan .trick:focus-visible>canvas{transform:rotate(calc(-1 * var(--angle))) translateY(-15%) scale(1.76)}
 html body #game .table .hand .fan .trick:not(.up):not(.sel):hover>canvas{transform:none}
 html body #game .table .hand .fan .trick.sel>canvas{transform:rotate(calc(-1 * var(--angle))) translateY(-24%) scale(1.62)}
 
@@ -782,3 +782,12 @@ body.turning18 #stage:active{cursor:grabbing}
 .rest14{margin:.2em 0 0;font:bold clamp(13px,2vh,20px) var(--serif16);color:#ffda8b}
 .wait14{color:#ffebb0;font:600 clamp(12px,1.8vh,17px) var(--serif16)}
 body.waiting #bar18{display:none}
+/* your turn, a size up so the actions are read at a glance */
+@media (min-width:861px){
+html body #game .turn18{zoom:1.3;min-width:232px}
+html body #game .play .turn18 .act18{min-width:0}
+.turn18 .head18>b{white-space:nowrap}
+}
+#scene8 .call.hurt{color:#fff}
+#scene8 .call.hurt small{display:inline-block;margin-bottom:10px;padding:6px 16px;border-radius:30px;background:linear-gradient(#d23a3f,#7c0a1d);color:#fff6da;font-size:14px;box-shadow:0 0 24px #e0453c99}
+#scene8 .call.hurt em{display:block;margin-top:4px;color:#ffc7b8;font:800 18px var(--serif16)}

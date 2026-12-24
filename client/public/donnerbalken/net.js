@@ -61,7 +61,9 @@ function stage(v){
    else toCourt(e.j,localSeat(e.seat))
   }else if(e.type==='card'){
    const k=localSeat(e.seat),from=(mine&&rectOf('.trick',hand.indexOf(e.card)))||rectOf('.chip',k)
-   if(from)moves7.push({k:1,n:e.card,from,by:mine?'':all[k].name})
+   // a card against me is announced louder and stays up longer
+   const hurt=!mine&&e.target===v.me?(e.card===1?'Haus '+['I','II','III','IV'][e.house]+' bleibt bis nach deinem nächsten Zug zu':'Du verlierst '+e.gold+' Gold'):''
+   if(from)moves7.push({k:1,n:e.card,from,by:mine?'':all[k].name,hurt})
   }else if(e.type==='pay'&&mine){checkout();moves7.push({k:0,i:e.house,g:e.guest})}
   else if(e.type==='draw'&&mine)moves7.push({kind:'draw',n:e.card})
   else if(e.type==='mix')moves7.push({kind:'mix',k:e.deck})
@@ -112,11 +114,37 @@ function receive(m){
 
 addEventListener('message',e=>{if(e.source===parent&&e.origin===location.origin&&e.data?.db==='state')receive(e.data)})
 
+/* everybody's profile picture, for the podium */
+const portraits=new Map()
+addEventListener('message',e=>{
+ if(e.source!==parent||e.origin!==location.origin||e.data?.db!=='portraits')return
+ for(const [id,url] of Object.entries(e.data.pictures)){const im=new Image();im.src=url;portraits.set(id,im)}
+})
+/** on a card-sized sheet where the podium's medallion looks */
+window.portrait14=id=>{
+ const im=portraits.get(id)
+ if(!im?.complete||!im.naturalWidth)return null
+ const c=document.createElement('canvas');c.width=510;c.height=780
+ c.getContext('2d').drawImage(im,73,98,364,364)
+ return c
+}
+
 // the table asks for its first state once the card art is there
 {
- const ready=()=>{if(faces.every(x=>x.complete&&x.naturalWidth))toRoom({db:'ready'})}
+ const ready=()=>{if(faces.every(x=>x.complete&&x.naturalWidth)){if(!netView)lobbyTable();toRoom({db:'ready'})}}
  if(faces.every(x=>x.complete&&x.naturalWidth))ready()
  else faces.forEach(x=>x.complete||x.addEventListener('load',ready))
+}
+
+/** behind the lobby the table is laid as in a game: new card art, empty courts */
+function lobbyTable(){
+ const row=[0,1,2,16,4,8]
+ const lay=()=>window.setBoard?.(Array.from({length:4},room),row,5,1)
+ lay()
+ window.boardCards?.(row.map(id=>paint(id,people[id][2],people[id][1])))
+ // the deal leaves the row hidden until the board is laid once more, which in a game the next move does
+ setTimeout(()=>netView||lay(),3000)
+ window.sync7?.([null,null,null,null],[36,20],[null,null],[0,0],[false,false],[reverse11(0),reverse11(1)])
 }
 
 // in the lobby the tavern is only the backdrop; its rule book opens when the lobby asks for it

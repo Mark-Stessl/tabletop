@@ -68,7 +68,7 @@ const PIECES_ART = `url("data:image/svg+xml,${encodeURIComponent(
 const SILHOUETTE = '[filter:brightness(0)_invert(1)] opacity-20';
 /** each game's category tile: its colour and the figure that stands for it */
 const SET_LOOK: Record<string, { color: string; icon: number }> = Object.fromEntries(
-  Object.entries({ eichhoernchen: ['#a2582a', 0], tiere: ['#5d7a3a', 0], mensch: ['#a06a3c', 0], stadtgold: ['#2a7f86', 2], farbblitz: ['#1f6a47', 0], hoppel: ['#8a5a33', 0], orakel: ['#4d3876', 0], pecunia: ['#9c3b2b', 1], crocodoc: ['#2f8f6a', 0], zinnenwacht: ['#6c747c', 0], seeschlacht: ['#1f5fa8', 0] } as const).map(
+  Object.entries({ eichhoernchen: ['#a2582a', 0], tiere: ['#5d7a3a', 0], mensch: ['#a06a3c', 0], stadtgold: ['#2a7f86', 2], farbblitz: ['#1f6a47', 0], hoppel: ['#8a5a33', 0], orakel: ['#4d3876', 0], donnerbalken: ['#9c3b2b', 0], crocodoc: ['#2f8f6a', 0], zinnenwacht: ['#6c747c', 0], seeschlacht: ['#1f5fa8', 0] } as const).map(
     ([id, [color, n]]) => [id, { color, icon: AVATAR_SETS.find((s) => s.id === id)!.items[n]!.index }],
   ),
 );
@@ -333,7 +333,7 @@ export function ProfilePage({ me, onClose, from }: { me: Extract<Account, { stat
                               {shown.items.filter((a) => !locked(a)).length}/{shown.items.length}
                             </span>
                           </div>
-                          <div key={set} className={`grid grid-cols-4 content-start gap-[8px] ${SWAP}`}>
+                          <div key={set} className={`grid content-start gap-[8px] ${shown.items.length > CELLS ? 'grid-cols-5' : 'grid-cols-4'} ${SWAP}`}>
                               {shown.items.map((a) => (
                                 <button
                                   key={a.index}
@@ -349,7 +349,7 @@ export function ProfilePage({ me, onClose, from }: { me: Extract<Account, { stat
                                   {locked(a) && <span className="absolute inset-x-[8px] bottom-0 h-[3px] rounded-full" style={{ background: RARITY[a.rarity].color }} />}
                                 </button>
                               ))}
-                              {Array.from({ length: Math.max(0, CELLS - shown.items.length) }, (_, i) => (
+                              {Array.from({ length: Math.max(0, (shown.items.length > CELLS ? 20 : CELLS) - shown.items.length) }, (_, i) => (
                                 <span key={`empty-${i}`} className={EMPTY} />
                               ))}
                             </div>

@@ -18,7 +18,7 @@ export const RARITY: Record<Rarity, { name: string; color: string }> = {
 };
 
 /** a name with either our own markup on a 64×64 grid, or a ready picture with its own grid */
-type Entry = [name: string, art: string] | { name: string; node: ReactNode; viewBox: string; photo?: boolean };
+type Entry = [name: string, art: string] | { name: string; node: ReactNode; viewBox: string; photo?: boolean; free?: boolean; tier?: [Rarity, number] };
 
 /** the place of a removed figure: saved profiles count by number, so the others must not move up */
 const RETIRED: Entry = ['', ''];
@@ -30,6 +30,19 @@ const card = (name: string, file: string, x: number, y: number, size: number): E
   viewBox: `${x} ${y} ${size} ${size}`,
   photo: true,
 });
+
+/** the head of a Donnerbalken guest, cut from their card; without a price it is free */
+const head = (name: string, guest: number, rarity?: Rarity, price = 0): Entry => ({
+  name,
+  node: <image href={`${import.meta.env.BASE_URL}donnerbalken/heads/${guest}.webp`} width="256" height="256" />,
+  viewBox: '0 0 256 256',
+  photo: true,
+  free: !rarity,
+  tier: rarity && [rarity, price],
+});
+
+/** the golden outhouse */
+const GOLDEN_HUT = '<circle cx="80" cy="92" r="84" fill="#5b3a12"/><circle cx="80" cy="92" r="70" fill="#8a5a17"/><ellipse cx="80" cy="166" rx="60" ry="7" fill="#2a1a04" opacity=".55"/><path d="M28 72L80 30L132 72V158H28Z" fill="#e8ad34" stroke="#5a3206" stroke-width="3" stroke-linejoin="round"/><path d="M42 62V156M56 50V84M104 50V84M118 62V156" stroke="#a96d12" stroke-width="2.5"/><path d="M28 72h9v86h-9zM123 72h9v86h-9z" fill="#c4861e" stroke="#5a3206" stroke-width="3" stroke-linejoin="round"/><rect x="20" y="156" width="120" height="11" rx="3" fill="#a96d12" stroke="#5a3206" stroke-width="3" stroke-linejoin="round"/><path d="M80 6L153 67L141 81L80 30L19 81L7 67Z" fill="#f6c94c" stroke="#5a3206" stroke-width="3" stroke-linejoin="round"/><path d="M80 11L146 66" stroke="#fff6c8" stroke-width="4" fill="none" stroke-linecap="round"/><rect x="51" y="78" width="58" height="78" rx="5" fill="#ffd864" stroke="#5a3206" stroke-width="3" stroke-linejoin="round"/><path d="M66 80V154M94 80V154" stroke="#c4861e" stroke-width="2.5"/><path d="M57 84L57 140" stroke="#fff8d8" stroke-width="4" stroke-linecap="round"/><path d="M80 121C62 110 66 96 74 98Q79 99 80 104Q81 99 86 98C94 96 98 110 80 121Z" fill="#5a3206"/><circle cx="100" cy="128" r="5" fill="#fff0a8" stroke="#5a3206" stroke-width="2.5"/><path d="M64 8L66 -12L74 -2L80 -16L86 -2L94 -12L96 8Z" fill="#ffe47a" stroke="#5a3206" stroke-width="3" stroke-linejoin="round"/><circle cx="80" cy="-2" r="3.5" fill="#d9483c"/><path d="M24 34l4 11 11 4-11 4-4 11-4-11-11-4 11-4zM142 108l3 8 8 3-8 3-3 8-3-8-8-3 8-3zM132 22l2.5 7 7 2.5-7 2.5-2.5 7-2.5-7-7-2.5 7-2.5z" fill="#fffbe0"/>';
 
 /** a squirrel head in one of the six seat furs (Eichhörnchenalarm) */
 const squirrel = (name: string, seat: number): Entry => ({ name, node: <Squirrel seat={seat} />, viewBox: '0 0 72 72' });
@@ -119,17 +132,8 @@ const SETS: { id: string; name: string; short: string; list: Entry[] }[] = [
       card('Der Narr', 'narr-1', 110, 40, 200),
     ],
   },
-  {
-    id: 'pecunia',
-    name: 'Rom',
-    short: 'Rom',
-    list: [
-      ['Senator', '<circle cx="32" cy="30" r="19" fill="#e3b08a"/><path d="M10 62 Q14 45 32 45 Q50 45 54 62Z" fill="#fbf6ea"/><path d="M24 47 L46 62 H38 L20 49Z" fill="#8e2f4a"/><path d="M13 27 Q14 8 32 9 Q50 8 51 27 Q44 17 32 18 Q20 17 13 27Z" fill="#cfcabf"/><circle cx="25" cy="30" r="2.8" fill="#2a2216"/><circle cx="39" cy="30" r="2.8" fill="#2a2216"/><path d="M27 38 Q32 42 37 38" fill="none" stroke="#2a2216" stroke-width="2.6" stroke-linecap="round"/>'],
-      ['Sesterz', '<circle cx="32" cy="32" r="27" fill="#d8a53a"/><circle cx="32" cy="32" r="21" fill="none" stroke="#8f6614" stroke-width="2.4"/><path d="M38 17 Q26 18 26 30 L22 34 L27 36 Q27 47 38 47" fill="none" stroke="#8f6614" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><circle cx="34" cy="28" r="2.6" fill="#8f6614"/>'],
-      ['Amphore', '<path d="M24 14 Q10 16 15 30 M40 14 Q54 16 49 30" fill="none" stroke="#a94f2a" stroke-width="4"/><path d="M25 6 H39 V16 Q52 26 47 42 Q42 56 32 60 Q22 56 17 42 Q12 26 25 16Z" fill="#c8673a"/><path d="M17 34 H47" stroke="#3b2016" stroke-width="5"/><circle cx="26" cy="26" r="2.8" fill="#2a2216"/><circle cx="38" cy="26" r="2.8" fill="#2a2216"/>'],
-      ['Caesar', '<circle cx="32" cy="34" r="20" fill="#e3b08a"/><g fill="#d9b23a"><ellipse cx="13" cy="28" rx="4" ry="8" transform="rotate(20 13 28)"/><ellipse cx="18" cy="18" rx="4" ry="8" transform="rotate(48 18 18)"/><ellipse cx="28" cy="13" rx="4" ry="8" transform="rotate(78 28 13)"/><ellipse cx="51" cy="28" rx="4" ry="8" transform="rotate(-20 51 28)"/><ellipse cx="46" cy="18" rx="4" ry="8" transform="rotate(-48 46 18)"/><ellipse cx="36" cy="13" rx="4" ry="8" transform="rotate(-78 36 13)"/></g><circle cx="25" cy="34" r="2.8" fill="#2a2216"/><circle cx="39" cy="34" r="2.8" fill="#2a2216"/><path d="M26 43 Q32 47.8 38 43" fill="none" stroke="#2a2216" stroke-width="2.6" stroke-linecap="round"/>'],
-    ],
-  },
+  // the Pecunia figures are gone: their four places stay, so the ones behind them keep their number
+  { id: 'rom', name: '', short: '', list: [RETIRED, RETIRED, RETIRED, RETIRED] },
   {
     id: 'seeschlacht',
     name: 'Seeschlacht',
@@ -163,6 +167,33 @@ const SETS: { id: string; name: string; short: string; list: Entry[] }[] = [
       ['Zauberer', '<path d="M11 56Q14 45 32 45Q50 45 53 56Q32 66 11 56Z" fill="#5a4a9a"/><circle cx="32" cy="36" r="12" fill="#eec3a0"/><path d="M22 44Q32 60 42 44Q42 52 32 54Q22 52 22 44Z" fill="#e8eaec"/><path d="M14 30H50L32 4Z" fill="#5a4a9a"/><path d="M12 30H52" stroke="#e0b84a" stroke-width="3" stroke-linecap="round"/><path d="M30 18L32 13L34 18L39 18L35 21L37 26L32 23L27 26L29 21L25 18Z" fill="#e0b84a"/><circle cx="28" cy="37" r="1.8" fill="#222"/><circle cx="36" cy="37" r="1.8" fill="#222"/>'],
     ],
   },
+  {
+    // appended last, like every new set. The first three are free; the others stay locked until the coins are tested
+    id: 'donnerbalken',
+    name: 'Donnerbalken',
+    short: 'Donnerbalken',
+    list: [
+      head('Ritter', 0),
+      head('Hofnarr', 2),
+      head('Wirtin', 16),
+      head('Zecher', 3, 'gewoehnlich', 100),
+      head('Mönch', 7, 'gewoehnlich', 100),
+      head('Bäcker', 11, 'gewoehnlich', 100),
+      head('Schmied', 9, 'gewoehnlich', 100),
+      head('Pilger', 17, 'gewoehnlich', 100),
+      head('Bardin', 8, 'gewoehnlich', 100),
+      head('Söldner', 5, 'selten', 250),
+      head('Händlerin', 4, 'selten', 250),
+      head('Kräuterfrau', 10, 'selten', 250),
+      head('Jägerin', 14, 'selten', 250),
+      head('Zöllner', 15, 'selten', 250),
+      head('Alchemist', 6, 'selten', 250),
+      head('Diebin', 12, 'legendaer', 500),
+      head('Magier', 13, 'legendaer', 500),
+      head('König', 1, 'legendaer', 500),
+      { name: 'Goldenes Örtchen', node: <g dangerouslySetInnerHTML={{ __html: GOLDEN_HUT }} />, viewBox: '-4 -20 168 192', photo: true, tier: ['legendaer', 1000] },
+    ],
+  },
 ];
 
 /** what the n-th figure of a game costs once the shop is there; the animals are free */
@@ -183,16 +214,18 @@ export interface AvatarItem {
 
 export const AVATARS: AvatarItem[] = SETS.flatMap((s) => s.list.map((e, n) => ({ set: s.id, e, n }))).map(({ set, e, n }, index) => {
   const top = Array.isArray(e) && e[1] === BIG_BEAR;
-  const free = set === 'tiere' || ((set === 'crocodoc' || set === 'zinnenwacht') && n === 0);
-  const [rarity, price] = free ? (['frei', 0] as const) : TIERS[top ? TIERS.length - 1 : (set === 'crocodoc' || set === 'zinnenwacht' ? n - 1 : n) % TIERS.length]!;
+  const own = Array.isArray(e) ? undefined : e;
+  const free = set === 'tiere' || ((set === 'crocodoc' || set === 'zinnenwacht') && n === 0) || !!own?.free;
+  const [rarity, price] = free ? (['frei', 0] as const) : (own?.tier ?? TIERS[top ? TIERS.length - 1 : (set === 'crocodoc' || set === 'zinnenwacht' ? n - 1 : n) % TIERS.length]!);
   const look = Array.isArray(e) ? { name: e[0], art: <g dangerouslySetInnerHTML={{ __html: e[1] }} />, viewBox: '0 0 64 64', photo: false } : { name: e.name, art: e.node, viewBox: e.viewBox, photo: !!e.photo };
   return { ...look, set, index, rarity, price };
 });
 
 /** sets whose locked figures can be bought now (the database list is supabase/shop.sql) */
+// Donnerbalken opens later: add 'donnerbalken' here and take the comment off its rows in supabase/shop.sql
 export const SHOP_SETS: string[] = ['mensch'];
 
-export const AVATAR_SETS = SETS.map(({ id, name, short }) => ({ id, name, short, items: AVATARS.filter((a) => a.set === id && a.name) }));
+export const AVATAR_SETS = SETS.map(({ id, name, short }) => ({ id, name, short, items: AVATARS.filter((a) => a.set === id && a.name) })).filter((s) => s.items.length);
 
 export const COLOR_PRICE = 50;
 /** the first six are the players' colours in the games; only the first eight are free */
