@@ -10,11 +10,11 @@
 
 <table>
 <tr>
-<td width="50%" align="center"><img src="docs/pages/trophy.svg" width="56" alt=""><br><b>Lately</b><br><sub>6 things finished</sub></td>
+<td width="50%" align="center"><img src="docs/pages/trophy.svg" width="56" alt=""><br><b>Lately</b><br><sub>11 things finished</sub></td>
 <td width="50%" align="center"><img src="docs/pages/trophy.svg" width="56" alt=""><br><b>Platform</b><br><sub>7 things finished</sub></td>
 </tr>
 <tr>
-<td width="50%" align="center"><img src="docs/pages/trophy.svg" width="56" alt=""><br><b>Mensch ärgere dich nicht</b><br><sub>1 thing finished</sub></td>
+<td width="50%" align="center"><img src="docs/pages/trophy.svg" width="56" alt=""><br><b>Flutwacht</b><br><sub>1 thing finished</sub></td>
 <td width="50%" align="center"><img src="docs/pages/trophy.svg" width="56" alt=""><br><b>Farbblitz</b><br><sub>1 thing finished</sub></td>
 </tr>
 <tr>
@@ -33,12 +33,17 @@
 <details>
 <summary><b>Lately</b></summary>
 
-- ✅ Flat phone view instead of 3D rooms for Farbblitz, Orakel, Pecunia and Mensch ärgere dich nicht: own colour world per game, no overlapping elements up to the maximum player count, hopping pieces and a flickable die in Mensch, coin and marker changes shown in Pecunia; Stadtgold and Hoppelstumpf are not offered on phones. Learned: test every screen with the maximum number of players and trust phone screenshots over the desktop emulation of dragging.
+- ✅ Flat phone view instead of 3D rooms for Farbblitz, Orakel, Pecunia and Flutwacht: own colour world per game, no overlapping elements up to the maximum player count, hopping pieces and a flickable die in Flutwacht, coin and marker changes shown in Pecunia; Stadtgold and Hoppelstumpf are not offered on phones. Learned: test every screen with the maximum number of players and trust phone screenshots over the desktop emulation of dragging.
+- ✅ Zinnenwacht: played with friends online, the 3D room in the stone-and-iron look, eight profile avatars
+- ✅ Eichhörnchenalarm: coins for finished matches, music and sounds
+- ✅ Farbblitz: the sound panel and the quick end when only bots are left, tried by Mark
+- ✅ A colour picker on the profile page
+- ✅ Flutwacht (before: Mensch ärgere dich nicht): sea chart as the main board with the wooden board to choose, action buoys and a quick game, boats that sail the way they travel
 - ✅ Profile page as an inventory: 45 avatars for all six games, all Stadtgold characters and Orakel card portraits among them and 27 colours; the animals and eight colours are free, locked ones can be looked at with their price
-- ✅ Crocodoc (v1.56): crocodile at the dentist for 2–6 players with bots, elimination until one is left; the toy's underwater cabin as the table, water-glass look with bubbles, win screen with ripples, coins by place
+- ✅ Schnappalarm (v1.56, first called Crocodoc): press teeth for 2–6 players with bots, elimination until one is left, today with Lumo, Kora, the bear and Glimm; an underwater cabin as the table, water-glass look with bubbles, win screen with ripples, coins by place
 - ✅ Coins: every finished match pays by place and length to signed-in players, shown at the end and in the profile; the amount is worked out in the database (needs supabase/accounts.sql run again)
 - ✅ Hoppelstumpf second map "Bachlauf": a stream to the carrot, picked by the host in the lobby; played to the very end and confirmed by Mark
-- ✅ Mensch ärgere dich nicht for up to six: hexagon board, safe fields four after each start, lila and orange (v1.52.0)
+- ✅ Flutwacht for up to six: hexagon board, safe fields four after each start, lila and orange (v1.52.0)
 
 </details>
 
@@ -56,7 +61,7 @@
 </details>
 
 <details>
-<summary><b>Mensch ärgere dich nicht</b></summary>
+<summary><b>Flutwacht</b></summary>
 
 - ✅ wooden board in an attic; "Du bist dran" waits for the bot's piece and sits above the board.
 
@@ -86,7 +91,7 @@
 <details>
 <summary><b>Buttons everywhere</b></summary>
 
-- ✅ every button that stands on its own sinks and clicks (`ui/keyPress.ts`); "Von oben" has its own pressed look per game (Hoppelstumpf: a tree crown, Mensch: walnut with pegs).
+- ✅ every button that stands on its own sinks and clicks (`ui/keyPress.ts`); "Von oben" has its own pressed look per game (Hoppelstumpf: a tree crown, Flutwacht: walnut with pegs).
 
 </details>
 
@@ -146,7 +151,7 @@
 </details>
 
 <details>
-<summary><b>Mensch ärgere dich nicht</b> · 3</summary>
+<summary><b>Flutwacht</b> · 3</summary>
 
 - 🎲 The physics floor matters: the hexagon board as one hull let the die spin on the spot (133 of 300 throws); three simple boxes brought it to 0.
 - 🎲 Once a die is thrown or lies still, nothing may touch it: no nudge and no value prepared for the next turn.

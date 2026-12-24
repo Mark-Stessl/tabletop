@@ -15,43 +15,44 @@ Finished work, what we learned and which mistakes we fixed: [DONE.md](DONE.md). 
 ## Profile page
 
 - [ ] Fill the empty slots: title, dice, game figure, card backs
-- [ ] A colour picker for the profile
-- [ ] Show the avatar to other players in all six lobbies, and give them their favourite colour where it is free (after the profile page)
+- [ ] Show the avatar in the Stadtgold, Orakel and Pecunia lobbies too (the other seven games do)
+- [ ] Give players their favourite colour in a match where it is still free
+- [ ] Flutwacht's profile figures are still the old pawns: draw figures that fit the sea
+
+## Flutwacht
+
+- [ ] Test: a whole game with 6 players on the sea chart on the deployed site (boats, ports, player bar)
+- [ ] Test with friends: the action buoys and the quick game (short and fun enough now? does the sinking after a cannon shot look right?)
 
 ## Eichhörnchenalarm
 
 - [ ] Play it with friends online and tell what feels off (lobby, table, the pulls of other players)
-- [ ] Coins for finished matches (needs the game in the coin pace table in supabase first)
-- [ ] Phone view and a test with 6 players
-- [ ] Music and sounds (branch pulled, squirrels landing, win)
+- [ ] Test with 6 players
 - [ ] The host's tab runs the physics: if it is closed during a pull, the match waits for it to come back
 
 ## Zinnenwacht
 
-- [ ] Play it with friends online and tell what feels off (lobby, table, bots)
-- [ ] Phone view and a test with 4 players
-- [ ] The short variant (Eilritt) and a game figure set for the profile
-- [ ] Look of the 3D room in the Stone-and-iron style (the table is still the original wood)
+- [ ] Test with 4 players
+- [ ] The short variant (Eilritt), not playable online yet
 
-## Skins, coins, shop, achievements (after accounts)
+## Schnappalarm
+
+- [ ] Test on a phone (lobby, top-left plate, win screen) and with 6 players
+
+## Orakel
+
+- [ ] Play a whole game on the deployed site (Mark)
+
+## Skins, coins, shop, achievements
 
 - [ ] Skins for dice and for game characters
-- [ ] A shop to spend them: the Mensch figures can be bought (supabase/shop.sql); still to open: the other games' figures and the colours (the prices shown are placeholders; the database must then accept colours above 11 and avatars above 31)
+- [ ] Open the shop for more than the Flutwacht figures: the other games' figures (Bär, Kora and Glimm among them) and the colours (prices are placeholders; the database must then accept colours above 11)
 - [ ] Achievements
 
 ## Phone overhaul (later, not now)
 
-- [ ] Phone view for the games still in 3D on phones: Crocodoc (Stadtgold and Hoppelstumpf are not offered on phones)
+- [ ] Phone view for the games still in 3D on phones: Schnappalarm, Seeschlacht, Eichhörnchenalarm, Zinnenwacht (Stadtgold and Hoppelstumpf are not offered on phones)
 - [ ] Fixed rules for responsive layouts, then go over every screen of every game
-
-## To do
-
-- [ ] Mensch ärgere dich nicht: play a game on the 6er board on the deployed site (look, safe fields, player bar with six) (Mark)
-- [ ] Orakel: play a whole game on the deployed site (Mark)
-- [ ] Crocodoc: test on a phone (lobby, top-left plate, win screen) and with 6 players
-- [ ] Crocodoc: unlock the locked profile figures (Bär, Löwe, Hai, Dino) once the shop is there; own figures for the bear
-- [ ] Farbblitz: try the sound panel (music and effects) and the quick end when only bots are left (Mark)
-- [ ] Crocodoc: skins for the animal – first a lion like the toy (yellow body, brown mane, red eye, big muzzle; Mark has a picture), later the blue dino and the shark from the same toy set
 
 ## Ideas
 
@@ -59,12 +60,19 @@ Finished work, what we learned and which mistakes we fixed: [DONE.md](DONE.md). 
 
 ## New game ideas
 
+Games that already exist elsewhere get our own name, art and world; rules may stay close, names and pictures may not.
+
+- [ ] Island settlers like Catan (own world, own resources, own name)
+- [ ] Table football (1 against 1 or 2 against 2; needs physics, the host decides the ball)
+- [ ] Minigolf (maybe: own courses; needs physics)
+- [ ] Bluffing bar like Liar's Bar (own tavern, characters and name)
+- [ ] Wobbly tower like Jenga (own pieces and name; needs physics)
+- [ ] Who is it? like Guess Who (German streamers, European kings, internet personalities; living people only with their OK)
 - [ ] Snake
 - [ ] Reise nach Jerusalem
 - [ ] Das Spiel des Lebens
 - [ ] 3D chess
 - [ ] Exploding Kittens
 - [ ] Risiko
-- [ ] Malefiz
 - [ ] Lambs and Tigers (board game)
 - [ ] Volleyball in first person (needs physics: Rapier, already used for the dice; the host must decide the ball so everyone sees the same)

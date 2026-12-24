@@ -6,13 +6,18 @@ which mistakes happened, why, and how they were fixed. Open work stays in GOALS.
 
 ## What is done
 
-- Flat phone view instead of 3D rooms for Farbblitz, Orakel, Pecunia and Mensch ärgere dich nicht: own colour world per game, no overlapping elements up to the maximum player count, hopping pieces and a flickable die in Mensch, coin and marker changes shown in Pecunia; Stadtgold and Hoppelstumpf are not offered on phones. Learned: test every screen with the maximum number of players and trust phone screenshots over the desktop emulation of dragging.
+- Flat phone view instead of 3D rooms for Farbblitz, Orakel, Pecunia and Flutwacht: own colour world per game, no overlapping elements up to the maximum player count, hopping pieces and a flickable die in Flutwacht, coin and marker changes shown in Pecunia; Stadtgold and Hoppelstumpf are not offered on phones. Learned: test every screen with the maximum number of players and trust phone screenshots over the desktop emulation of dragging.
+- Zinnenwacht: played with friends online, the 3D room in the stone-and-iron look, eight profile avatars
+- Eichhörnchenalarm: coins for finished matches, music and sounds
+- Farbblitz: the sound panel and the quick end when only bots are left, tried by Mark
+- A colour picker on the profile page
+- Flutwacht (before: Mensch ärgere dich nicht): sea chart as the main board with the wooden board to choose, action buoys and a quick game, boats that sail the way they travel
 - Profile page as an inventory: 45 avatars for all six games, all Stadtgold characters and Orakel card portraits among them and 27 colours; the animals and eight colours are free, locked ones can be looked at with their price
 
-- Crocodoc (v1.56): crocodile at the dentist for 2–6 players with bots, elimination until one is left; the toy's underwater cabin as the table, water-glass look with bubbles, win screen with ripples, coins by place
+- Schnappalarm (v1.56, first called Crocodoc): press teeth for 2–6 players with bots, elimination until one is left, today with Lumo, Kora, the bear and Glimm; an underwater cabin as the table, water-glass look with bubbles, win screen with ripples, coins by place
 - Coins: every finished match pays by place and length to signed-in players, shown at the end and in the profile; the amount is worked out in the database (needs supabase/accounts.sql run again)
 - Hoppelstumpf second map "Bachlauf": a stream to the carrot, picked by the host in the lobby; played to the very end and confirmed by Mark
-- Mensch ärgere dich nicht for up to six: hexagon board, safe fields four after each start, lila and orange (v1.52.0)
+- Flutwacht for up to six: hexagon board, safe fields four after each start, lila and orange (v1.52.0)
 
 **Platform**
 - Site on GitHub Pages; online rooms over Supabase Realtime, end-to-end encrypted, survive a reload, bots fill seats.
@@ -23,7 +28,7 @@ which mistakes happened, why, and how they were fixed. Open work stays in GOALS.
 - Orakel look (v1.50): brass-and-stars plates and lobby, one score plate, cards dealt from the deck, the oracle's verdict after each round. Mistakes fixed: two turn displays at once (only the hanging plaque now), rules button misplaced twice (ask when a position is unclear), mixed star rules for bids.
 - Orakel: a star wheel shows who deals first; bigger hand cards that lean towards the mouse.
 
-**Mensch ärgere dich nicht**: wooden board in an attic; "Du bist dran" waits for the bot's piece and sits above the board.
+**Flutwacht**: wooden board in an attic; "Du bist dran" waits for the bot's piece and sits above the board.
 
 **Farbblitz**: colour card game at a round living-room table (felt, wood grain, animated piles); little figures of the players at the table (desktop) that react to +4 and wins; the last card is announced by itself.
 
@@ -31,7 +36,7 @@ which mistakes happened, why, and how they were fixed. Open work stays in GOALS.
 
 **Pecunia non olet** (v1.51): red and beige tavern-wall lobby and in-game UI, all Tailwind, two players face to face, smaller images, tried with 6 players; cards dealt and played with flights and flips, shuffling, a staged victory screen; approved by Mark.
 
-**Buttons everywhere**: every button that stands on its own sinks and clicks (`ui/keyPress.ts`); "Von oben" has its own pressed look per game (Hoppelstumpf: a tree crown, Mensch: walnut with pegs).
+**Buttons everywhere**: every button that stands on its own sinks and clicks (`ui/keyPress.ts`); "Von oben" has its own pressed look per game (Hoppelstumpf: a tree crown, Flutwacht: walnut with pegs).
 
 **Stadtgold**
 - Full rules (buy, build, rent, trade, auction, mortgage, cards, jail) with bots.
@@ -75,7 +80,7 @@ which mistakes happened, why, and how they were fixed. Open work stays in GOALS.
 - Fit a building to its lot by cutting it at the border, not by squeezing it, and look at the corner lots from the side.
 - Money and rent are shown only once the figure has arrived, or the result spoils the walk.
 
-**Mensch ärgere dich nicht**
+**Flutwacht**
 - The physics floor matters: the hexagon board as one hull let the die spin on the spot (133 of 300 throws); three simple boxes brought it to 0.
 - Once a die is thrown or lies still, nothing may touch it: no nudge and no value prepared for the next turn.
 - Measure a physics bug over hundreds of throws on the exact board before calling it fixed.
