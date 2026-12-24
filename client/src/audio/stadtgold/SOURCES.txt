@@ -14,4 +14,3 @@ music  composed for this project and computed in code (no recordings): easy folk
 music  composed for this project and computed in code (no recordings): relaxed lounge pop in C major (farbblitz/)
 music  composed for this project and computed in code (no recordings): slow mystical piece in D minor (orakel/)
 music  composed for this project and computed in code (no recordings): light hopping 6/8 pastorale in A major (hoppel/)
-music  composed for this project and computed in code (no recordings): Roman tavern dance with pipes, lyre and hand drums (pecunia/)

@@ -121,8 +121,8 @@ const SETS: { id: string; name: string; short: string; list: Entry[] }[] = [
   },
   {
     id: 'pecunia',
-    name: 'Pecunia non olet',
-    short: 'Pecunia',
+    name: 'Rom',
+    short: 'Rom',
     list: [
       ['Senator', '<circle cx="32" cy="30" r="19" fill="#e3b08a"/><path d="M10 62 Q14 45 32 45 Q50 45 54 62Z" fill="#fbf6ea"/><path d="M24 47 L46 62 H38 L20 49Z" fill="#8e2f4a"/><path d="M13 27 Q14 8 32 9 Q50 8 51 27 Q44 17 32 18 Q20 17 13 27Z" fill="#cfcabf"/><circle cx="25" cy="30" r="2.8" fill="#2a2216"/><circle cx="39" cy="30" r="2.8" fill="#2a2216"/><path d="M27 38 Q32 42 37 38" fill="none" stroke="#2a2216" stroke-width="2.6" stroke-linecap="round"/>'],
       ['Sesterz', '<circle cx="32" cy="32" r="27" fill="#d8a53a"/><circle cx="32" cy="32" r="21" fill="none" stroke="#8f6614" stroke-width="2.4"/><path d="M38 17 Q26 18 26 30 L22 34 L27 36 Q27 47 38 47" fill="none" stroke="#8f6614" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><circle cx="34" cy="28" r="2.6" fill="#8f6614"/>'],

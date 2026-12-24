@@ -4,7 +4,7 @@
 import { play } from '../audio/sound';
 
 /** every button that stands on its own (sound, Von oben, Verlassen, crosses, main actions); not tabs, choices or cards */
-const MARKED = '.pn-press, .btn, [class*="-btn"], .sound-btn, [class*="hud"] button, [class*="corner"] button';
+const MARKED = '.btn, [class*="-btn"], .sound-btn, [class*="hud"] button, [class*="corner"] button';
 const LABEL = /chlie(ß|ss)en|ntfernen|ausblenden|zurücklegen|^Bot\b|Bot hinzufügen|Einladungslink/;
 const TEXT = /^(Würfeln|Nochmal würfeln|Spiel starten|Gnadenlos starten|Spiel beginnen|Einladen|Kopiert|Bot$)/;
 
@@ -16,8 +16,7 @@ function keyFor(target: EventTarget | null) {
 
 /** added on top of whatever the button already does with translate and scale */
 function sink(b: HTMLElement, frames: Keyframe[], options: KeyframeAnimationOptions) {
-  // Pecunia's buttons sink through their own classes
-  if (b.classList.contains('pn-press') || matchMedia('(prefers-reduced-motion: reduce)').matches) return null;
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return null;
   return b.animate(frames, { composite: 'add', easing: 'cubic-bezier(0.3, 0.7, 0.3, 1)', ...options });
 }
 const DOWN = { translate: '0 3px', scale: '0.93' };

@@ -11,7 +11,7 @@ import type * as FB from './farbblitz';
 import type * as HP from './hoppel';
 import type * as OR from './orakel';
 import * as zinnenwacht from './zinnenwacht';
-import type * as PN from './pecunia';
+import type * as DB from './donnerbalken';
 import type * as CR from './crocodoc';
 import type * as SE from './seeschlacht';
 
@@ -106,11 +106,10 @@ export function orPlaces(g: OR.View, seats: Seat[]): Place[] | null {
   return rank(g.players, seats, (id) => g.players.find((p) => p.id === id)!.score);
 }
 
-/** the player on turn reached the goal; the others by their coins */
-export function pnPlaces(g: PN.View, seats: Seat[]): Place[] | null {
+/** Donnerbalken: after the eighth bell, by gold */
+export function dbPlaces(g: DB.View, seats: Seat[]): Place[] | null {
   if (g.phase !== 'gameOver') return null;
-  const players = g.players as { id: string; coins: number }[];
-  return rank(players, seats, (id) => (id === players[g.current]?.id ? Infinity : players.find((p) => p.id === id)!.coins));
+  return rank(g.players, seats, (id) => g.players.find((p) => p.id === id)!.cash);
 }
 
 /** Seeschlacht: the captain who sank the whole fleet wins, the other is second */

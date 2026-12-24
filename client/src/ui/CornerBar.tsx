@@ -25,8 +25,6 @@ export const BAR_THEME = {
   seeschlacht: '!rounded-[14px] ![border:2px_solid_#3f9bff] ![background:linear-gradient(165deg,#0b2342,#061427)] ![box-shadow:0_4px_0_#020a16,0_10px_24px_rgba(0,0,0,0.55),inset_0_1px_1px_rgba(70,170,255,0.22)] [--bar-edge:#3f9bff] [--bar-ink:#e3f2ff] [--bar-on:#04162e]',
   // the brass plate with the night sky (BRASS)
   orakel: '!rounded-[18px] ![border:1px_solid_#e9c77b] ![background:radial-gradient(130%_130%_at_50%_0%,#2c2364,#100c29_72%)] ![box-shadow:inset_0_1px_0_rgba(255,255,255,0.14),0_0_0_3px_#0c0a22,0_0_0_4px_rgba(233,199,123,0.6),0_16px_30px_-14px_#000] [--bar-edge:#e9c77b] [--bar-ink:#f6dc98]',
-  // the plaster tablet with the red rim (PANEL in pecunia/marble)
-  pecunia: '!rounded-[12px] ![border:2px_solid_#8c2a1b] ![background:radial-gradient(130%_80%_at_20%_0%,rgba(255,244,214,0.75),transparent_60%),radial-gradient(90%_70%_at_100%_100%,rgba(160,80,30,0.18),transparent_70%),linear-gradient(170deg,#f6e2b8,#e6c38a)] ![box-shadow:0_0_0_3px_#f2be76,0_0_0_5px_#7a2015,0_18px_34px_-16px_rgba(30,6,2,0.85)] [--bar-edge:#8c2a1b] [--bar-ink:#6e1d10] [--bar-on:#ffefc9]',
 };
 
 export const BAR_LINE = 'w-[1px] h-[24px] mx-[4px] flex-none opacity-40 [background:var(--bar-edge,#f7d98a)] max-[640px]:mx-[1px]';
