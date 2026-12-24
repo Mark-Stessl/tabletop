@@ -1,4 +1,4 @@
-# Donnerbalken · Vorschau 19
+# Donnerbalken · Vorschau 20
 
 Die Datei [index.html](./index.html) herunterladen und in einem aktuellen Browser mit WebGL öffnen. Alle benötigten Bilder, Klänge, Musikstücke und die 3D-Engine sind eingebettet. Diese Vorschau läuft lokal gegen Hilde und Kuno und hat keinen Anschluss an den Online-Spielraum.
 
@@ -15,6 +15,13 @@ Alle 38 Buntglas-Karten lassen sich auch ohne Spiel in [karten.html](./karten.ht
 - Rechtsklick vergrößert eine Karte. Unter **Regeln** öffnet sich das Regelbuch mit Ablauf, Häusern, allen 18 Gästen, allen 20 Aktionen, den acht Runden und der Chronik aller Züge. Die Pfeiltasten blättern, ein Klick auf eine Karte vergrößert sie. Jeder Gast ist zweimal im Stapel, jede Aktion einmal.
 - Nach acht Runden zählt das ausgezahlte Gold. **Ansicht → Schänke ansehen → Siegerehrung** zeigt eine Vorschau mit Beispielwerten.
 - Nach der ersten Interaktion startet die Musik. Unter **Ton** stellst du Gesamtlautstärke, Musik, Effekte und Kaminfeuer ein.
+
+## Neu in Vorschau 20
+
+- Läuft mit der vollen Bildrate des Bildschirms (vorher höchstens 48 FPS bei 240 Hz), Ansichtswechsel gleiten.
+- Giebel flimmern nicht mehr; Regelbuch mit Liste statt Kästchen und mittigem Schließen-Kreuz.
+- Schrift Sitka (auf Windows vorhanden); Baumeister, Schlüsselbund und Regenguss neu gezeichnet.
+- Für den Desktop gedacht, am Handy nicht mehr weiter gepflegt.
 
 ## Beispiele zum Testen
 
