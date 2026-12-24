@@ -106,6 +106,12 @@ export interface SgSeat {
   isBot?: boolean;
 }
 
+/** Donnerbalken: what the player on turn points at. `i` is the guest's place in the row or their own house. */
+export interface DbPoint {
+  k: 'guest' | 'house' | 'bell' | 'card';
+  i: number;
+}
+
 // ---------- client → server ----------
 export type ClientMessage =
   | { t: 'create'; name: string; game?: GameId } // game defaults to 'mensch'
@@ -163,6 +169,8 @@ export type ClientMessage =
   // ---- Orakel ----
   /** trump / bid / play carry the view's seq */
   | { t: 'dbAction'; action: DB.Action }
+  /** current player only: the ghost hand the others see; hand cards are never named */
+  | { t: 'dbPoint'; on: DbPoint | null; click?: boolean }
   | { t: 'orAction'; action: OR.Action }
   /** lobby only: pick a free sky sign */
   | { t: 'orSign'; sign: OrSign }
@@ -218,6 +226,7 @@ export type ServerMessage =
   | { t: 'preroll'; value: number; version: number }
   /** Mensch: relayed live pose of the die held by `color` (not sent back to its sender) */
   | { t: 'dicePose'; color: Color; p: number[] }
+  | { t: 'dbPoint'; playerId: string; on: DbPoint | null; click: boolean }
   | { t: 'error'; code: ErrorCode; message: string }
   | { t: 'pong' };
 

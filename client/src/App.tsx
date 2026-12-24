@@ -451,7 +451,7 @@ export function App() {
           {screen === 'donnerbalken' && r.room && r.db && (
             // no blur or scale: the table's frame fills the window
             <motion.div key="donnerbalken" initial={{ opacity: 0 }} animate={{ opacity: 1, transition: roomMotion.animate.transition }} exit={{ opacity: 0 }}>
-              <DbScreen room={r.room} seats={r.db.seats} game={r.db.game} myId={r.playerId} host={r.isHost} hostTab={r.hostTab} onAdd={r.addBot} onRemove={r.removePlayer} onStart={r.start} onAction={r.dbAction} onLeave={leave} />
+              <DbScreen room={r.room} seats={r.db.seats} game={r.db.game} myId={r.playerId} host={r.isHost} hostTab={r.hostTab} onAdd={r.addBot} onRemove={r.removePlayer} onStart={r.start} onAction={r.dbAction} onPoint={r.dbPoint} onLeave={leave} />
             </motion.div>
           )}
           {screen === 'orLobby' && r.room && r.or && (

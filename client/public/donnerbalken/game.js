@@ -1109,6 +1109,8 @@ function turnable21(n){
  b.onclick=()=>b.classList.toggle('turned')
  return b
 }
+// a click outside the book puts the big card away too
+document.addEventListener('click',e=>{if(e.target.id==='modal')e.target.querySelector('.zoom19')?.remove()})
 function zoom19(n,from,dir){
  const d=$('modal'),guest=n<18,first=guest?0:18,count=guest?18:20,host=d.querySelector('.book19w')
  let z=host.querySelector('.zoom19')

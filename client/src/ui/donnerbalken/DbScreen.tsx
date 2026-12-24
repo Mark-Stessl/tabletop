@@ -2,7 +2,8 @@
 // and sounds stay as they are. This screen is the room around it: the lobby and the messages in between.
 
 import { useEffect, useRef, useState } from 'react';
-import type { donnerbalken, FbSeat, RoomInfo } from '@tabletop/shared';
+import type { DbPoint, donnerbalken, FbSeat, RoomInfo } from '@tabletop/shared';
+import { subscribeDbPoint } from '../../net/dbPointLink';
 import { useTableUp } from '../../net/loading';
 import { DbLobby } from './DbLobby';
 import { usePortraits } from './usePortraits';
@@ -18,12 +19,13 @@ interface Props {
   onRemove: (id: string) => void;
   onStart: () => void;
   onAction: (action: donnerbalken.Action) => void;
+  onPoint: (on: DbPoint | null, click: boolean) => void;
   onLeave: () => void;
 }
 
 const PAGE = `${import.meta.env.BASE_URL}donnerbalken/index.html`;
 
-export function DbScreen({ room, seats, game, myId, host, hostTab, onAdd, onRemove, onStart, onAction, onLeave }: Props) {
+export function DbScreen({ room, seats, game, myId, host, hostTab, onAdd, onRemove, onStart, onAction, onPoint, onLeave }: Props) {
   const frame = useRef<HTMLIFrameElement>(null);
   // the page has loaded its art and asked for the table
   const [ready, setReady] = useState(0);
@@ -34,14 +36,15 @@ export function DbScreen({ room, seats, game, myId, host, hostTab, onAdd, onRemo
 
   const post = (message: object) => frame.current?.contentWindow?.postMessage(message, location.origin);
 
-  const handlers = useRef({ onAction, onStart, onLeave });
-  handlers.current = { onAction, onStart, onLeave };
+  const handlers = useRef({ onAction, onPoint, onStart, onLeave });
+  handlers.current = { onAction, onPoint, onStart, onLeave };
   useEffect(() => {
     const onMessage = (e: MessageEvent) => {
       if (e.origin !== location.origin || e.source !== frame.current?.contentWindow) return;
-      const m = e.data as { db?: string; action?: donnerbalken.Action };
+      const m = e.data as { db?: string; action?: donnerbalken.Action; on?: DbPoint | null; click?: boolean };
       if (m.db === 'ready') setReady((n) => n + 1);
       else if (m.db === 'action' && m.action) handlers.current.onAction(m.action);
+      else if (m.db === 'point') handlers.current.onPoint(m.on ?? null, !!m.click);
       else if (m.db === 'again') handlers.current.onStart();
       else if (m.db === 'leave') handlers.current.onLeave();
       else if (m.db === 'rulesClosed') setRules(false);
@@ -57,6 +60,9 @@ export function DbScreen({ room, seats, game, myId, host, hostTab, onAdd, onRemo
   useEffect(() => {
     if (ready) post({ db: 'portraits', pictures });
   }, [ready, pictures]);
+
+  // the ghost hand of the player on turn
+  useEffect(() => subscribeDbPoint((from, on, click) => post({ db: 'point', from, on, click })), []); // eslint-disable-line react-hooks/exhaustive-deps
 
   // keys (1–3 for the view, Escape, arrows) go to the table
   useEffect(() => {

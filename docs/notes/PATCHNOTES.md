@@ -1,5 +1,7 @@
 # Patch notes
 
+- `v1.63.1` · 2026-12-24 · Donnerbalken: 🟢 **Neu** · Wer dran ist, zeigt als Geisterhand am Tisch, worauf er schaut und was er wählt, auch die Bots
+
 # 🚀 `v1.63.0` · 2026-12-24 · Donnerbalken: Donnerbalken: Feinschliff
 
 > Dieser Patch bringt Neues, Überarbeitungen und Fehlerbehebungen.

@@ -31,7 +31,7 @@ export const DELAYS = {
   ecBot: 1300, // Eichhörnchenalarm: a bot rolls / pulls this long after the table has shown the last move
   zwBot: 1400, // Zinnenwacht: a bot rolls / moves this long after the table has shown the last move
   orBot: 1000, // Orakel: a bot bids / plays this long after the table has shown the last move
-  dbBot: 900, // Donnerbalken: a bot moves this long after the table has shown the last move
+  dbBot: 1600, // Donnerbalken: a bot moves this long after the table has shown the last move, pointing first
 };
 
 export type TimerHandle = unknown;
