@@ -1,5 +1,29 @@
 # Patch notes
 
+# 🚀 `v1.62.0` · 2026-12-24 · Donnerbalken: Donnerbalken ersetzt Pecunia non olet
+
+> Dieser Patch bringt Neues, Überarbeitungen und Fehlerbehebungen.
+
+## 📋 Patch-Details
+
+### 📦 Inhalt
+
+- 🟢 **Neu** · Donnerbalken, ein Kartenspiel beim Burgturnier: vier stille Örtchen vermieten, putzen und ausbauen. Pecunia non olet macht dafür Platz
+- 🟢 **Neu** · 2 bis 4 Spieler online mit Freunden oder gegen Bots, mit Aktionskarten und 8 Runden bis zur letzten Glocke
+
+### 🪟 Oberfläche
+
+- 🟢 **Neu** · Die Lobby besteht aus vier Häuschen, deren Türen aufgehen, wenn jemand Platz nimmt
+- 🟢 **Neu** · Regelbuch, Hofansicht, Kartenansicht und Siegerpodium im Mittelalter-Stil
+- 🟡 **Überarbeitung** · Die Profilfiguren aus Pecunia heißen jetzt „Rom“
+
+### 🎨 Grafik & Kamera
+
+- 🟢 **Neu** · 3D-Schenke mit Kamin, Häuschen auf dem Tisch und Karten wie Buntglas, die wirklich ausgeteilt werden
+
+---
+
+
 - `v1.61.72` · 2026-12-24 · Alle: 🟡 **Überarbeitung** · Der Online-Punkt sitzt in jeder Lobby oben rechts, das Entfernen-Kreuz daneben
 
 

@@ -27,8 +27,7 @@ import { CrGame } from './ui/crocodoc/CrGame';
 import { SeLobby } from './ui/seeschlacht/SeLobby';
 import { SeGame } from './ui/seeschlacht/SeGame';
 import { SE_TOASTER } from './ui/seeschlacht/seStyle';
-import { PecuniaScreen } from './ui/pecunia/PecuniaScreen';
-import { TOAST as PN_TOAST } from './ui/pecunia/marble';
+import { DbScreen } from './ui/donnerbalken/DbScreen';
 import { CR_TOASTER } from './ui/crocodoc/crStyle';
 import { ZwLobby } from './ui/zinnenwacht/ZwLobby';
 import { ZwGame } from './ui/zinnenwacht/ZwGame';
@@ -106,7 +105,7 @@ export function App() {
   useEffect(() => {
     if (lookAvatar >= 0 && lookRoom && r.connection === 'open') sendLook.current(lookAvatar, lookColor);
   }, [lookAvatar, lookColor, lookRoom, r.playerId, r.connection]);
-  const hasState = !!r.state || !!r.sg || !!r.fb || !!r.hp || !!r.or || !!r.pn || !!r.cr || !!r.se || !!r.ec || !!r.zw;
+  const hasState = !!r.state || !!r.sg || !!r.fb || !!r.hp || !!r.or || !!r.db || !!r.cr || !!r.se || !!r.ec || !!r.zw;
 
   // a new match waits for every table: say mine is up, and show whom the others wait for
   const loading = r.room?.loading;
@@ -115,7 +114,7 @@ export function App() {
     if (tableUp && r.playerId && loading?.includes(r.playerId)) r.ready();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [tableUp, loading]);
-  const seated: { id: string; name: string }[] = r.state?.players ?? r.sg?.seats ?? r.fb?.seats ?? r.hp?.seats ?? r.cr?.seats ?? r.ec?.seats ?? r.zw?.seats ?? r.or?.seats ?? r.pn?.seats ?? [];
+  const seated: { id: string; name: string }[] = r.state?.players ?? r.sg?.seats ?? r.fb?.seats ?? r.hp?.seats ?? r.cr?.seats ?? r.ec?.seats ?? r.zw?.seats ?? r.or?.seats ?? r.db?.seats ?? [];
   const waitingFor = tableUp ? seated.filter((p) => p.id !== r.playerId && loading?.includes(p.id)).map((p) => p.name) : [];
 
   useEffect(() => {
@@ -147,7 +146,7 @@ export function App() {
       ? 'restoring'
       : !inRoom
         ? 'landing'
-        : r.pn ? 'pecunia' : zwRoom
+        : r.db ? 'donnerbalken' : zwRoom
           ? r.zw!.game
             ? 'zwGame'
             : 'zwLobby'
@@ -184,12 +183,11 @@ export function App() {
             : 'game';
   // the home page shows its own pictures: a board only sits behind the invite view
   const [landingGame, setLandingGame] = useState<GameId>(loadGame);
-  const romanLanding = screen === 'landing' && !!invite && landingGame === 'pecunia';
-  const showBackdrop = !romanLanding && !(screen === 'landing' && !invite) && screen !== 'game' && screen !== 'sgGame' && screen !== 'fbGame' && screen !== 'hpGame' && screen !== 'crGame' && screen !== 'seGame' && screen !== 'seLobby' && screen !== 'orGame' && screen !== 'orLobby' && screen !== 'pecunia' && screen !== 'ecGame' && screen !== 'zwGame';
+  const showBackdrop = !(screen === 'landing' && !invite) && screen !== 'game' && screen !== 'sgGame' && screen !== 'fbGame' && screen !== 'hpGame' && screen !== 'crGame' && screen !== 'seGame' && screen !== 'seLobby' && screen !== 'orGame' && screen !== 'orLobby' && screen !== 'donnerbalken' && screen !== 'ecGame' && screen !== 'zwGame';
   // the 3D board waits until the page is idle; a drawn board shows meanwhile (and on weak devices)
   const idle = useIdleMount();
   // the backdrop shows the game picked on the landing page, or the game of the lobby
-  const kind: BackdropKind = screen === 'landing' ? landingGame === 'pecunia' ? 'orakel' : landingGame : screen === 'ecLobby' ? 'eichhoernchen' : screen === 'zwLobby' ? 'zinnenwacht' : screen === 'hpLobby' ? 'hoppel' : screen === 'crLobby' ? 'crocodoc' : screen === 'sgLobby' ? 'stadtgold' : screen === 'fbLobby' ? 'farbblitz' : 'mensch';
+  const kind: BackdropKind = screen === 'landing' ? landingGame === 'donnerbalken' ? 'orakel' : landingGame : screen === 'ecLobby' ? 'eichhoernchen' : screen === 'zwLobby' ? 'zinnenwacht' : screen === 'hpLobby' ? 'hoppel' : screen === 'crLobby' ? 'crocodoc' : screen === 'sgLobby' ? 'stadtgold' : screen === 'fbLobby' ? 'farbblitz' : 'mensch';
   // 3D backdrops stay alive (paused) once loaded, so switching back is a plain cross-fade. A new one is
   // only started once you stop clicking through the games; the drawing covers the wait.
   const [mounted, setMounted] = useState<BackdropKind[]>([]);
@@ -241,7 +239,6 @@ export function App() {
           <div className="backdrop__veil absolute inset-0 [background:radial-gradient(60%_45%_at_50%_8%,_rgba(255,_190,_120,_0.12),_transparent_70%),_radial-gradient(140%_100%_at_50%_40%,_transparent_35%,_rgba(10,_7,_5,_0.85)_100%),_linear-gradient(180deg,_rgba(18,_13,_10,_0.15),_rgba(18,_13,_10,_0.6))] after:content-[''] after:absolute after:inset-0 after:opacity-[0.06] after:[mix-blend-mode:overlay] after:[background-image:url('data:image/svg+xml,%3Csvg_xmlns='http://www.w3.org/2000/svg'_width='160'_height='160'%3E%3Cfilter_id='n'%3E%3CfeTurbulence_type='fractalNoise'_baseFrequency='.9'_numOctaves='2'_stitchTiles='stitch'/%3E%3C/filter%3E%3Crect_width='100%25'_height='100%25'_filter='url(%23n)'/%3E%3C/svg%3E')]" />
         </div>
 
-        {romanLanding && <div aria-hidden className="pointer-events-none fixed inset-0 z-[-1] overflow-hidden [background:radial-gradient(ellipse_at_50%_20%,rgba(255,244,214,0.35),transparent_60%),linear-gradient(180deg,#7a2015,#3d0f09_60%,#160a07)]"/>}
         <Holding.Provider value={!!loading?.length}>
         <AnimatePresence mode="wait">
           {screen === 'restoring' && (
@@ -449,10 +446,10 @@ export function App() {
               <SeGame room={r.room} se={{ ...r.se, game: r.se.game }} error={r.error} myId={r.playerId} isHost={r.isHost} hostTab={r.hostTab} onAction={r.seAction} onAgain={r.start} onLeave={leave} />
             </motion.div>
           )}
-          {screen === 'pecunia' && r.room && r.pn && (
-            // no blur here: the table itself lives inside, and a lasting filter would move its fixed parts
-            <motion.div key="pecunia" initial={{ opacity: 0, y: 26, scale: 0.94 }} animate={{ opacity: 1, y: 0, scale: 1, transition: roomMotion.animate.transition }} exit={roomMotion.exit}>
-              <PecuniaScreen room={r.room} seats={r.pn.seats} game={r.pn.game} myId={r.playerId} host={r.isHost} hostTab={r.hostTab} onAdd={r.addBot} onRemove={r.removePlayer} onStart={r.start} onAction={r.pnAction} onLeave={leave} />
+          {screen === 'donnerbalken' && r.room && r.db && (
+            // no blur or scale: the table's frame fills the window
+            <motion.div key="donnerbalken" initial={{ opacity: 0 }} animate={{ opacity: 1, transition: roomMotion.animate.transition }} exit={{ opacity: 0 }}>
+              <DbScreen room={r.room} seats={r.db.seats} game={r.db.game} myId={r.playerId} host={r.isHost} hostTab={r.hostTab} onAdd={r.addBot} onRemove={r.removePlayer} onStart={r.start} onAction={r.dbAction} onLeave={leave} />
             </motion.div>
           )}
           {screen === 'orLobby' && r.room && r.or && (
@@ -498,7 +495,7 @@ export function App() {
           offset={{ top: 'calc(env(safe-area-inset-top) + 16px)' }}
           mobileOffset={{ top: 'calc(env(safe-area-inset-top) + 64px)' }}
           duration={TOAST_MS}
-          toastOptions={screen === 'zwGame' || screen === 'zwLobby' ? { unstyled: true, classNames: ZW_TOASTER, duration: TOAST_MS } : screen === 'ecGame' || screen === 'ecLobby' ? { unstyled: true, classNames: EC_TOASTER, duration: TOAST_MS } : screen === 'crGame' || screen === 'crLobby' ? { unstyled: true, classNames: CR_TOASTER, duration: TOAST_MS } : screen === 'seGame' || screen === 'seLobby' ? { unstyled: true, classNames: SE_TOASTER, duration: TOAST_MS } : { className: screen === 'pecunia' ? `toast ${PN_TOAST}` : 'toast', duration: TOAST_MS }}
+          toastOptions={screen === 'zwGame' || screen === 'zwLobby' ? { unstyled: true, classNames: ZW_TOASTER, duration: TOAST_MS } : screen === 'ecGame' || screen === 'ecLobby' ? { unstyled: true, classNames: EC_TOASTER, duration: TOAST_MS } : screen === 'crGame' || screen === 'crLobby' ? { unstyled: true, classNames: CR_TOASTER, duration: TOAST_MS } : screen === 'seGame' || screen === 'seLobby' ? { unstyled: true, classNames: SE_TOASTER, duration: TOAST_MS } : { className: 'toast', duration: TOAST_MS }}
           visibleToasts={3}
         />
       </div>

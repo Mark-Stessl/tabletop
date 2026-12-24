@@ -26,7 +26,7 @@
 </tr>
 <tr>
 <td width="50%" valign="top"><img src="docs/readme/games/zinnenwacht.jpg" width="100%" alt="Zinnenwacht"><br><b>Zinnenwacht</b> · 2–4 players<br><sub>Race your knights along the castle road to the gate</sub></td>
-<td width="50%" valign="top"><img src="docs/readme/games/pecunia.jpg" width="100%" alt="Pecunia non olet"><br><b>Pecunia non olet</b> · 2–6 players<br><sub>A Roman latrine card game in a tavern</sub></td>
+<td width="50%" valign="top"><img src="docs/readme/games/donnerbalken.jpg" width="100%" alt="Donnerbalken"><br><b>Donnerbalken</b> · 2–4 players<br><sub>Rent your outhouses to knights, kings and jesters at a castle tournament</sub></td>
 </tr>
 <tr>
 <td width="50%" valign="top"><img src="docs/readme/next.svg" width="100%" alt="More games are on the way"><br><b>Your next favourite</b><br><sub>New tables open as they are built</sub></td>

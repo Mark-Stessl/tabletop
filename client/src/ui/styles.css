@@ -6475,7 +6475,6 @@ html:has(.sgl) {
     transform: rotate(360deg);
   }
 }
-@keyframes pn-flat-pulse { 50% { opacity: 0.55; } }
 @keyframes mn-hop { 50% { transform: translateY(-0.28px) scale(1.18); } }
 @keyframes mn-ring { 50% { transform: scale(1.18); opacity: 0.6; } }
 /* the word over a buoy on the phone board */

@@ -7,7 +7,7 @@
 // Every line starts with its type: fix (a bug fix), neu / new (something new) or redesign /
 // überarbeitet (an overhaul of something that was there); it is written as 🔴 **Fix**, 🟢 **Neu** or
 // 🟡 **Überarbeitung**.
-// <game>: Stadtgold, Mensch, Farbblitz, Hoppelstumpf, Orakel, Pecunia or Alle. Small patches become one line under
+// <game>: Stadtgold, Mensch, Farbblitz, Hoppelstumpf, Orakel, Donnerbalken or Alle. Small patches become one line under
 // today's date. The version number counts up by itself: a big patch raises the minor number
 // (1.4 -> 1.5), a small one the patch (1.4.2 -> 1.4.3).
 //

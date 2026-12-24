@@ -28,7 +28,7 @@ import {
   type eichhoernchen,
   type zinnenwacht,
   type seeschlacht,
-  type pecunia,
+  type donnerbalken,
   type orakel,
   type OrSeat,
   type OrSign,
@@ -181,7 +181,7 @@ interface RoomData {
   /** Seeschlacht snapshot (null in other rooms) */
   se: SeRoomState | null;
   /** Orakel snapshot (null in other rooms) */
-  pn: { seats: OrSeat[]; game: pecunia.View | null } | null;
+  db: { seats: FbSeat[]; game: donnerbalken.View | null } | null;
   or: OrRoomState | null;
   playerId: string | null;
   /** Mensch Color, or an SG_COLORS hex string in Stadtgold rooms */
@@ -232,7 +232,7 @@ function init(session: Session | null): RoomData {
     ec: null,
     zw: null,
     se: null,
-    pn: null,
+    db: null,
     or: null,
     playerId: session?.playerId ?? null,
     welcomeColor: null,
@@ -338,7 +338,7 @@ function reducer(d: RoomData, a: Action): RoomData {
           pending: false,
         };
       }
-      if (m.t === 'pnState') return {...d, room:m.room, pn:{seats:m.seats,game:m.game}, restoring:false, pending:false};
+      if (m.t === 'dbState') return { ...d, room: m.room, db: { seats: m.seats, game: m.game }, restoring: false, pending: false };
       if (m.t === 'orState') {
         return {
           ...d,
@@ -354,7 +354,7 @@ function reducer(d: RoomData, a: Action): RoomData {
       if (m.t === 'error') {
         const error = { code: m.code, message: m.message, id: (d.error?.id ?? 0) + 1 };
         // a failed rejoin: the room is gone or our seat was taken away
-        if (d.restoring && !d.state && !d.sg && !d.fb && !d.hp && !d.or && !d.pn && !d.cr && !d.ec && !d.zw) return { ...init(null), error };
+        if (d.restoring && !d.state && !d.sg && !d.fb && !d.hp && !d.or && !d.db && !d.cr && !d.ec && !d.zw) return { ...init(null), error };
         return { ...d, pending: false, error };
       }
       return d;
@@ -473,7 +473,7 @@ export function useRoom() {
             return;
           }
           hasStateRef.current = true;
-        } else if (msg.t === 'sgState' || msg.t === 'fbState' || msg.t === 'hpState' || msg.t === 'orState' || msg.t === 'pnState' || msg.t === 'crState' || msg.t === 'seState' || msg.t === 'ecState' || msg.t === 'zwState') {
+        } else if (msg.t === 'sgState' || msg.t === 'fbState' || msg.t === 'hpState' || msg.t === 'orState' || msg.t === 'dbState' || msg.t === 'crState' || msg.t === 'seState' || msg.t === 'ecState' || msg.t === 'zwState') {
           const s = sessionRef.current;
           if (!s) return;
           if (!msg.seats.some((p) => p.id === s.playerId)) {
@@ -610,7 +610,8 @@ export function useRoom() {
       seAction: (action: seeschlacht.Action) => send({ t: 'seAction', action }),
       seLevel: (level: seeschlacht.BotLevel) => send({ t: 'seLevel', level }),
       // ---- Orakel ----
-      pnAction: (action: pecunia.Action) => send({ t: 'pnAction', action }),
+      // ---- Donnerbalken ----
+      dbAction: (action: donnerbalken.Action) => send({ t: 'dbAction', action }),
       orAction: (action: orakel.Action) => send({ t: 'orAction', action }),
       orSign: (sign: OrSign) => send({ t: 'orSign', sign }),
       leave: () => {
@@ -644,7 +645,7 @@ export function useRoom() {
   const myColor: Color | null = me?.color ?? (wc && (SIX_COLORS as readonly string[]).includes(wc) ? (wc as Color) : null);
   const isHost = !!data.room && !!data.playerId && data.room.hostId === data.playerId;
   /** which game the room plays (null before the first snapshot) */
-  const game: GameId | null = data.room?.game ?? (data.sg ? 'stadtgold' : data.fb ? 'farbblitz' : data.hp ? 'hoppel' : data.cr ? 'crocodoc' : data.ec ? 'eichhoernchen' : data.zw ? 'zinnenwacht' : data.se ? 'seeschlacht' : data.pn ? 'pecunia' : data.or ? 'orakel' : data.state ? 'mensch' : null);
+  const game: GameId | null = data.room?.game ?? (data.sg ? 'stadtgold' : data.fb ? 'farbblitz' : data.hp ? 'hoppel' : data.cr ? 'crocodoc' : data.ec ? 'eichhoernchen' : data.zw ? 'zinnenwacht' : data.se ? 'seeschlacht' : data.db ? 'donnerbalken' : data.or ? 'orakel' : data.state ? 'mensch' : null);
   const mySeat = data.sg?.seats.find((s) => s.id === data.playerId) ?? null;
 
   return { ...data, lastSession, me, myColor, mySeat, myId: data.playerId, game, isHost, hostTab, ...actions };

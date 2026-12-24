@@ -7,7 +7,7 @@ import type { BoardSize, Color, DiceThrow, GameEvent, GameState } from './mensch
 import type * as SG from './stadtgold';
 import type * as FB from './farbblitz';
 import type * as HP from './hoppel';
-import type * as PN from './pecunia';
+import type * as DB from './donnerbalken';
 import type * as OR from './orakel';
 import type * as CR from './crocodoc';
 import type * as SE from './seeschlacht';
@@ -18,11 +18,14 @@ export const DEFAULT_SERVER_PORT = 8787;
 export const MAX_PLAYERS = 4;
 export const MIN_PLAYERS = 2;
 
-export type GameId = 'mensch' | 'stadtgold' | 'farbblitz' | 'hoppel' | 'orakel' | 'pecunia' | 'crocodoc' | 'seeschlacht' | 'eichhoernchen' | 'zinnenwacht';
+export type GameId = 'mensch' | 'stadtgold' | 'farbblitz' | 'hoppel' | 'orakel' | 'donnerbalken' | 'crocodoc' | 'seeschlacht' | 'eichhoernchen' | 'zinnenwacht';
 
 /** Eichhörnchenalarm seats: 2–6 players, one squirrel colour each, in seat order. */
 export const EC_SEAT_COLORS = ['#ee8537', '#60b6ce', '#bb8bdc', '#91ba48', '#ee6770', '#e8b144'] as const;
 export type EcSeat = FbSeat;
+
+/** Donnerbalken seats: 2–4 players, one court colour each, in seat order. */
+export const DB_SEAT_COLORS = ['#b3202f', '#2861a8', '#2f8a5a', '#a0741c'] as const;
 
 /** Zinnenwacht seats: 2–4 players, one house colour each (red, blue, gold, green), in seat order. */
 export const ZW_SEAT_COLORS = ['#d23d39', '#297ccc', '#df9a15', '#168663'] as const;
@@ -159,7 +162,7 @@ export type ClientMessage =
   | { t: 'zwAction'; action: ZW.Action }
   // ---- Orakel ----
   /** trump / bid / play carry the view's seq */
-  | { t: 'pnAction'; action: PN.Action }
+  | { t: 'dbAction'; action: DB.Action }
   | { t: 'orAction'; action: OR.Action }
   /** lobby only: pick a free sky sign */
   | { t: 'orSign'; sign: OrSign }
@@ -203,7 +206,7 @@ export type ServerMessage =
   /** Seeschlacht: full snapshot for this captain (own fleet only) after every change. `game` is null in the lobby. */
   | { t: 'seState'; room: RoomInfo; seats: FbSeat[]; level: SE.BotLevel; game: SE.View | null; events: SE.GameEvent[] }
   /** Orakel: full snapshot for this player (own hand only) after every change. `game` is null in the lobby. */
-  | { t: 'pnState'; room: RoomInfo; seats: FbSeat[]; game: PN.View | null }
+  | { t: 'dbState'; room: RoomInfo; seats: FbSeat[]; game: DB.View | null }
   | { t: 'orState'; room: RoomInfo; seats: OrSeat[]; game: OR.View | null; events: OR.GameEvent[] }
   /** Stadtgold: an action of yours was rejected by the rules engine */
   | { t: 'sgError'; code: SG.ErrorCode; message: string; seq: number }

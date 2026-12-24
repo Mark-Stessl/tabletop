@@ -45,7 +45,6 @@ const LOADING = {
   orakel: { title: 'Orakel', line: 'Die Sterne ordnen sich …' },
   eichhoernchen: { title: 'Eichhörnchenalarm', line: 'Die Eiche wächst …' },
   zinnenwacht: { title: 'Zinnenwacht', line: 'Die Fackeln werden entzündet …' },
-  pecunia: { title: 'Pecunia non olet', line: 'Die Taverne wird geöffnet …' },
 } as const;
 
 /** Full loading screen over a game's scene until it has loaded and drawn its first frames
@@ -57,7 +56,7 @@ export function GameLoading({ game, show }: { game: keyof typeof LOADING; show: 
       {show && (
         <motion.div
           key="loading"
-          className={`sg-loading game-loading ${game === 'mensch' ? '![background:radial-gradient(70%_60%_at_50%_35%,#1d6b7c,#0e3547_75%,#061c27)] ![color:#f4ead0] [&_.sg-loading\\_\\_bar>span]:![background:#f0a63c]' : game === 'pecunia' ? '![background:radial-gradient(70%_60%_at_50%_35%,#a83a26,#5a150c_75%,#2c0a05)] ![color:#ffefc9] [&_.sg-loading\\_\\_bar>span]:![background:#f2be76]' : game === 'crocodoc' ? '![background:radial-gradient(70%_60%_at_50%_35%,#116693,#063559_75%,#021a2e)] ![color:#eafcff] [&_.sg-loading\\_\\_bar>span]:![background:#c0fa62]' : game === 'zinnenwacht' ? '![background:radial-gradient(70%_60%_at_50%_35%,#3a3f45,#1b1e22_75%,#0a0b0d)] ![color:#f0e6cf] [&_.sg-loading\\_\\_bar>span]:![background:#aab0b6]' : game === 'eichhoernchen' ? '![background:radial-gradient(70%_60%_at_50%_35%,#1d5a43,#0b261e_75%,#04120d)] ![color:#fff0cf] [&_.sg-loading\\_\\_bar>span]:![background:#e0a25a]' : game === 'seeschlacht' ? '![background:radial-gradient(70%_60%_at_50%_35%,#0f3a6e,#071a33_75%,#020a16)] ![color:#e3f2ff] [&_.sg-loading\\_\\_bar>span]:![background:#46b8ff]' : ''}`}
+          className={`sg-loading game-loading ${game === 'mensch' ? '![background:radial-gradient(70%_60%_at_50%_35%,#1d6b7c,#0e3547_75%,#061c27)] ![color:#f4ead0] [&_.sg-loading\\_\\_bar>span]:![background:#f0a63c]' : game === 'crocodoc' ? '![background:radial-gradient(70%_60%_at_50%_35%,#116693,#063559_75%,#021a2e)] ![color:#eafcff] [&_.sg-loading\\_\\_bar>span]:![background:#c0fa62]' : game === 'zinnenwacht' ? '![background:radial-gradient(70%_60%_at_50%_35%,#3a3f45,#1b1e22_75%,#0a0b0d)] ![color:#f0e6cf] [&_.sg-loading\\_\\_bar>span]:![background:#aab0b6]' : game === 'eichhoernchen' ? '![background:radial-gradient(70%_60%_at_50%_35%,#1d5a43,#0b261e_75%,#04120d)] ![color:#fff0cf] [&_.sg-loading\\_\\_bar>span]:![background:#e0a25a]' : game === 'seeschlacht' ? '![background:radial-gradient(70%_60%_at_50%_35%,#0f3a6e,#071a33_75%,#020a16)] ![color:#e3f2ff] [&_.sg-loading\\_\\_bar>span]:![background:#46b8ff]' : ''}`}
           data-game={game}
           role="status"
           exit={{ opacity: 0, transition: { duration: 0.7, ease: EASE_OUT } }}

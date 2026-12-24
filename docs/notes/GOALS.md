@@ -15,7 +15,7 @@ Finished work, what we learned and which mistakes we fixed: [DONE.md](DONE.md). 
 ## Profile page
 
 - [ ] Fill the empty slots: title, dice, game figure, card backs
-- [ ] Show the avatar in the Stadtgold, Orakel and Pecunia lobbies too (the other seven games do)
+- [ ] Show the avatar in the Stadtgold, Orakel lobbies too (the other games do)
 - [ ] Give players their favourite colour in a match where it is still free
 - [ ] Flutwacht's profile figures are still the old pawns: draw figures that fit the sea
 
