@@ -1197,3 +1197,88 @@ dialog img {
   border-color: #ffb669;
   color: #ffcb86;
 }
+#labels .badge {
+  --rim: #f6cc78;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  background: var(--rim);
+  color: #fff3cb;
+  font: 700 15px/1 Georgia;
+  min-width: 28px;
+  height: 32px;
+  padding: 0 6px 5px;
+  clip-path: polygon(0 0, 50% 7%, 100% 0, 94% 69%, 80% 84%, 50% 100%, 20% 84%, 6% 69%);
+  isolation: isolate;
+  text-shadow: 0 1px 2px #090818;
+}
+#labels .badge:before {
+  content: '';
+  position: absolute;
+  inset: 2px;
+  clip-path: inherit;
+  background: linear-gradient(
+    105deg,
+    color-mix(in srgb, var(--ink) 64%, #26172b),
+    color-mix(in srgb, var(--ink) 42%, #060814)
+  );
+  z-index: -1;
+}
+#labels .badge[data-kind='quiet']:not(.legal, .picked, :hover, :focus-visible) {
+  opacity: 0;
+}
+#labels .badge:not([data-kind='realm']) {
+  --ink: #34211a !important;
+  font-size: 12px;
+  min-width: 21px;
+  height: 24px;
+  padding: 0 4px 4px;
+}
+#labels .badge.legal,
+#labels .badge.picked {
+  --rim: #fff4ab;
+  color: #fff;
+}
+#labels .badge.legal:before {
+  background: #965310;
+}
+#labels .badge.picked:before {
+  background: #743613;
+}
+@media (max-width: 720px) {
+  #labels .badge,
+  #labels .badge:not([data-kind='realm']) {
+    font-size: 11px;
+    min-width: 18px;
+    height: 21px;
+    padding: 0 4px 3px;
+  }
+}
+#labels.all .badge[data-kind='quiet']:not(.legal, .picked, :hover, :focus-visible) {
+  opacity: 1;
+}
+@media (max-width: 850px) {
+  #camera {
+    max-width: 98%;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 3px;
+  }
+  #camera button {
+    padding: 6px 5px;
+    font-size: 11px;
+  }
+}
+@media (max-width: 610px) {
+  #camera {
+    display: flex;
+    left: 1%;
+    right: 1%;
+    bottom: 22%;
+  }
+}
+@media (min-width: 851px) {
+  #camera button {
+    padding: 9px 10px;
+  }
+}

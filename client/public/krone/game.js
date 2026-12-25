@@ -19,7 +19,9 @@ window.boot = function (T, K, offline = false) {
       d +
       '"/></svg>',
   );
-  const audio = Object.fromEntries(['hall', 'win', 'dice', 'hit', 'march'].map((n) => [n, new Audio(n + '.mp3')]));
+  const audio = Object.fromEntries(
+    ['hall', 'win', 'dice', 'march', 'swipe', 'parry', 'buckler', 'chop', 'iron'].map((n) => [n, new Audio(n + '.mp3')]),
+  );
   audio.hall.loop = true;
   let muted = false,
     music = false,
@@ -60,6 +62,24 @@ window.boot = function (T, K, offline = false) {
     if (name !== 'hall') a.currentTime = 0;
     if (name === 'hall' && (!music || s?.phase === 'gameOver')) return;
     a.play().catch(() => {});
+  }
+  // The air movement and contact are independent recordings. Variation is
+  // deterministic to keep sound choices out of the match RNG.
+  let take = 0;
+  function strikeSound(key, rate = 1) {
+    const sample = audio[key];
+    sample.preservesPitch = false;
+    sample.playbackRate = rate * [1, 0.976, 1.033, 0.992][take++ % 4];
+    play(key);
+  }
+  function sweep(f) {
+    if (f === 1) return strikeSound('swipe', 1.45);
+    if (f === 5) return strikeSound('swipe', 0.59);
+    strikeSound('swipe', f === 2 || f === 3 ? 0.82 : 1.08);
+  }
+  function contact(f, blocked) {
+    const heavy = f === 2 || f === 3 || f === 5;
+    strikeSound(blocked ? (heavy ? 'buckler' : 'parry') : heavy ? 'chop' : 'iron', f === 2 ? 0.91 : f === 1 ? 1.17 : 1);
   }
   // Some embedded previews block WebGL. Keep every move playable on the same axial map.
   function mapOnly() {
@@ -584,7 +604,11 @@ window.boot = function (T, K, offline = false) {
     $('camera').innerHTML =
       (scene.flat ? ['Karte'] : ['Tisch', 'Karte', 'Halle']).map((v) => btn(v, v, v === view ? 'on' : '')).join('') +
       btn('in', '＋') +
-      btn('out', '−');
+      btn('out', '−') +
+      (scene.flat
+        ? ''
+        : btn('army', 'Truppen', $('labels').classList.contains('all') ? 'on' : '') +
+          btn('eco', 'Sparmodus', scene.economy ? 'on' : ''));
     scene.update(s, sel, goals(), to);
     let a = $('panel');
     a.hidden = busy;
@@ -878,7 +902,9 @@ window.boot = function (T, K, offline = false) {
         caption(c, dice(true));
         $('verdict').textContent = K.tactics[e.attack] + ' gegen ' + K.guards[e.guard];
         c.phase = 'strike';
-        let hit = false,
+        let swung = false,
+          returned = false,
+          hit = false,
           counter = false,
           outcome = false;
         sequence(
@@ -887,14 +913,22 @@ window.boot = function (T, K, offline = false) {
           (u) => {
             const k = 0.34 + u * 0.66;
             scene.pose?.(k, e);
+            if (!swung && k >= (c.fast ? 0.396 : 0.445)) {
+              swung = true;
+              sweep(af);
+            }
+            if (!returned && !c.fast && k >= 0.586 && (e.detail?.retaliation || e.lost)) {
+              returned = true;
+              sweep(df);
+            }
             if (k >= 0.489 && !hit) {
               hit = true;
-              if (e.kills || e.blocked) play('hit');
+              if (e.detail?.hits || e.blocked) contact(af, !!e.blocked && !e.kills);
               $('verdict').textContent = (e.blocked ? e.blocked + ' geblockt · ' : '') + 'Abwehr −' + e.kills;
             }
             if (k >= 0.626 && !counter) {
               counter = true;
-              if (e.lost) play('hit');
+              if (e.detail?.retaliation) contact(df, !e.lost);
               $('verdict').textContent = 'Angriff −' + e.lost + ' · Abwehr −' + e.kills;
             }
             if (k >= 0.727 && !outcome) {
@@ -936,9 +970,9 @@ window.boot = function (T, K, offline = false) {
 <h3>Angriff und geheime Abwehr</h3><p>Sturm bringt einen Treffer. Flanke umgeht einen Block. Belagerung zerstört die Befestigung vor dem Wurf. Flanke und Belagerung geben außerdem einen Block gegen Gegenangriffe.</p>
 <p>Lege zum Zugende eine verdeckte Abwehr fest. Der erste Befehl und neutrale Wachen sind zufällig. Schildwall kontert Sturm, Hinterhalt kontert Flanke, Ausfall kontert Belagerung. Ein Konter blockt einen Treffer. Hinterhalt trifft beim Konter zusätzlich, Ausfall immer.</p>
 <p>Verluste gelten gleichzeitig. Sind alle Verteidiger besiegt, rücken die Überlebenden ein. Sonst bleiben die Truppen auf ihren Seiten. Du kannst erneut angreifen.</p>
-<h3>Die Völker</h3>` +
+<h3>Waffenkammer</h3><div class="row">${btn('hearSword', 'Schwert') + btn('hearBlock', 'Parade') + btn('hearAxe', 'Axt')}</div><h3>Die Völker</h3>` +
         F.map((f, i) => '<p>' + seal(i) + ' <b>' + f[0] + '</b> · ' + f[3] + '</p>').join('') +
-        '<hr><p>Ziehen dreht den Tisch, das Mausrad zoomt. Rechtsklick zeigt Gebietsdetails. Leertaste würfelt und Esc bricht die Aufstellung ab. „Kurz“ verkürzt die Schlachten. Über „Tisch“ setzt du die Ansicht zurück.</p>',
+        '<hr><p>Im Normalmodus sind einzelne neutrale Wachen ausgeblendet. „Truppen“ zeigt alle Zahlen. Die farbige Innenlinie gehört dem jeweiligen Volk. „Sparmodus“ reduziert die Renderauflösung. Ziehen dreht den Tisch, das Mausrad zoomt. Rechtsklick zeigt Gebietsdetails. Leertaste würfelt und Esc bricht die Aufstellung ab. „Kurz“ verkürzt die Schlachten. Über „Tisch“ setzt du die Ansicht zurück.</p>',
     );
   }
   document.addEventListener('keydown', (e) => {
@@ -965,6 +999,12 @@ window.boot = function (T, K, offline = false) {
     if (v === 'guide') return guide();
     if (v.startsWith('report')) return report(+v.slice(6));
     if (v === 'rules') return rules();
+    if (v.startsWith('hear')) {
+      const f = v === 'hearAxe' ? 3 : 0;
+      sweep(f);
+      setTimeout(() => contact(f, v === 'hearBlock'), f === 3 ? 240 : 196);
+      return;
+    }
     if (v === 'music') {
       music = !music;
       if (music) play('hall');
@@ -1034,6 +1074,16 @@ window.boot = function (T, K, offline = false) {
     if (v.startsWith('kick')) return send('remove', room.seats[+v.slice(4)].id);
     if (['Halle', 'Karte', 'Tisch'].includes(v)) {
       scene.setView((view = v));
+      render();
+      return;
+    }
+    if (v === 'army') {
+      $('labels').classList.toggle('all');
+      render();
+      return;
+    }
+    if (v === 'eco') {
+      scene.toggleQuality();
       render();
       return;
     }

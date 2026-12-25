@@ -113,6 +113,11 @@ window.realmScene = function (THREE, K, pick, inspect) {
     cy(p, dark, 0, 0.09, 0, 0.61, 0.16, 0.68, 32);
     cy(p, gold, 0, 0.155, 0, 0.62, 0.034, 0.63, 32);
     cy(p, coat, 0, 0.18, 0, 0.58, 0.04, 0.6, 32);
+    cy(p, 0x42353a, 0, 0.203, 0, 0.504, 0.02, 0.511, 32);
+    for (let j = 0; j < 18; j++) {
+      const a = (j * pi) / 9;
+      box(p, gold, 0.545 * cos(a), 0.204, 0.545 * sin(a), 0.048, 0.011, 0.029).rotation.y = -a;
+    }
     let body = g(p, 0, 0.79, 0);
     for (let s of [-1, 1]) {
       let x = s * 0.19;
@@ -278,8 +283,8 @@ window.realmScene = function (THREE, K, pick, inspect) {
       for (let i = 0; i < 8; i++)
         ball(q, gold, 0.353 * cos((i * pi) / 4), 0.088, 0.353 * sin((i * pi) / 4), 0.034, 0.034, 0.034);
     }
-    rod(body, flesh, [0, 0.63, orc ? -0.36 : 0.36], [0.35, 0.245, orc ? -0.45 : 0.45], 0.148, 0.09);
-    ball(body, flesh, 0.35, 0.245, orc ? -0.45 : 0.45, 0.128, 0.145, 0.128);
+    rod(body, flesh, [0, 0.63, armed ? -0.36 : 0.36], [0.35, 0.245, armed ? -0.45 : 0.45], 0.148, 0.09);
+    ball(body, flesh, 0.35, 0.245, armed ? -0.45 : 0.45, 0.128, 0.145, 0.128);
     if (!armed) {
       let bow = g(body, 0.35, 0.245, 0.45);
       for (let s of [-1, 1]) {
@@ -368,10 +373,93 @@ window.realmScene = function (THREE, K, pick, inspect) {
       }
       for (let i = 0; i < 5; i++) cy(body, gold, -0.23 - i * 0.121, 0.53 - i * 0.067, 0, 0, 0.24, 0.093, 5);
     }
+    if (f !== 5) {
+      head.scale.setScalar(f === 2 ? 0.94 : 0.87);
+      body.scale.y *= f === 2 ? 1.05 : 1.1;
+      const accent = [0x2353af, 0x00614b, 0x99401a, 0x831e11, 0x451966, 0x832651, 0x444552][f];
+      // Layered pauldrons, knee cups, studded boots, segmented armour.
+      for (const q of [-1, 1]) {
+        ball(p, iron, 0.178 * q + 0.048, 0.556, 0.223 * q, 0.16, 0.154, 0.151);
+        ball(p, gold, 0.178 * q + 0.141, 0.563, 0.223 * q, 0.061, 0.077, 0.082);
+        ball(p, steel, 0.19 * q + 0.158, 0.329, 0.23 * q, 0.119, 0.097, 0.149);
+        for (let l = 0; l < 3; l++) {
+          const j = g(body, -0.024, 0.524 + l * 0.076, q * (0.4 - l * 0.011));
+          j.rotation.x = q * 0.25;
+          cy(j, l === 1 ? gold : f === 1 ? accent : iron, 0, 0, 0, 0.217, 0.078, 0.243, 10);
+        }
+        if (f === 0 || f === 6) {
+          ball(head, gold, 0.13, 0.212, q * 0.323, 0.043, 0.039, 0.037);
+          rod(head, gold, [0.364, 0.177, 0.015 * q], [0.365, -0.078, 0.015 * q], 0.018);
+          rod(head, steel, [0.337, 0.171, 0.06 * q], [0.093, 0.165, 0.34 * q], 0.026);
+          ball(head, 0xbcecff, 0.366, 0.083, 0.086 * q, 0.015, 0.013, 0.043);
+        }
+        if (f === 3) {
+          ball(head, 0xffdb55, 0.365, 0.035, q * 0.11, 0.026, 0.026, 0.031);
+          rod(head, ivory, [0.23, -0.145, q * 0.265], [0.39, -0.051, q * 0.26], 0.046, 0.003);
+          ball(head, gold, -0.067, 0.049, q * 0.39, 0.051, 0.056, 0.038);
+        }
+        if (f === 2)
+          for (let k = 0; k < 4; k++)
+            ball(head, k === 2 ? gold : 0x9b3713, 0.35 + 0.025 * k, -0.186 - 0.068 * k, 0.177 * q, 0.079, 0.087, 0.07);
+        if (f === 4) rod(head, gold, [0.122, 0.37, q * 0.197], [0.162, 0.694, q * 0.197], 0.061, 0.004);
+        if (f === 1) rod(head, ivory, [-0.12, 0.14, 0.24 * q], [-0.293, 0.3, 0.49 * q], 0.08, 0.003);
+      }
+      for (let j = 0; j < 9; j++) {
+        const a = j * 0.355 - 1.42;
+        const part = g(body, 0.287 * cos(a), 0.088, 0.287 * sin(a));
+        part.rotation.y = -a;
+        part.rotation.z = 0.19;
+        box(part, j % 2 ? accent : coat, 0, 0, 0, 0.069, 0.29, 0.097);
+        box(part, gold, 0.012, -0.122, 0, 0.072, 0.022, 0.096);
+      }
+      for (let k = 0; k < 5; k++)
+        rod(
+          body,
+          k % 2 ? accent : coat,
+          [-0.212, 0.64, (k - 2) * 0.107],
+          [-0.589 - 0.034 * cos(k * 4), -0.346 - 0.054 * sin(k * 2), (k - 2) * 0.147],
+          0.073,
+          0.099,
+        );
+      if (!orc && armed) {
+        const shield = g(body, 0.39, 0.33, -0.45);
+        shield.rotation.z = -pi / 2;
+        for (let k = 0; k < 8; k++) {
+          let a = (pi * k) / 4;
+          ball(shield, gold, 0.318 * cos(a), 0.083, 0.318 * sin(a), 0.022, 0.028, 0.022);
+          rod(
+            shield,
+            k % 2 ? ivory : gold,
+            [0.099 * cos(a), 0.088, 0.099 * sin(a)],
+            [0.282 * cos(a), 0.088, 0.282 * sin(a)],
+            0.046,
+            0.002,
+          );
+        }
+        ball(shield, accent, 0, 0.154, 0, 0.075, 0.045, 0.075);
+      }
+    } else {
+      for (const q of [-1, 1]) {
+        rod(arm, 0x69223a, [0.094, 0.53, 0.213 * q], [-0.194, 0.82, 0.473 * q], 0.139, 0.001);
+        rod(arm, ivory, [0.37, 0.759, 0.191 * q], [0.551, 0.732, 0.206 * q], 0.047, 0.015);
+        ball(arm, dark, 0.811, 0.617, 0.089 * q, 0.035, 0.026, 0.025);
+        for (let j = 0; j < 6; j++)
+          ball(arm, j % 2 ? gold : 0xf28d42, 0.24 + 0.032 * j, 0.027 + j * 0.084, 0, 0.134, 0.065, 0.187);
+        for (let j = 0; j < 3; j++)
+          rod(body, ivory, [0.396, 0.026, j * 0.053 * q], [0.601, -0.144, j * 0.079 * q], 0.058, 0.002);
+      }
+      for (const wing of wings) {
+        for (let j = 0; j < 3; j++)
+          rod(wing, 0x74223e, [-0.11, 0.16, 0.03], [-0.28 - 0.29 * j, 0.95 - 0.14 * j, 0.035], 0.063, 0.012);
+      }
+    }
+    for (const group of [p, body, arm, ...wings]) figures.add(group);
     return { root, p, body, arm, f, wings };
   }
   // Bake static painted details into a single draw per assembly.
   const paint = new T.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 0.72 });
+  const enamel = new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.43, metalness: 0.18 });
+  const figures = new WeakSet();
   function bake(group) {
     group.updateWorldMatrix(true, true);
     const inverse = group.matrixWorld.clone().invert(),
@@ -388,7 +476,13 @@ window.realmScene = function (THREE, K, pick, inspect) {
       for (let i = 0; i < (idx ? idx.count : pos.count); i++) {
         v.fromBufferAttribute(pos, idx ? idx.getX(i) : i).applyMatrix4(m);
         xyz.push(v.x, v.y, v.z);
-        rgb.push(c.r, c.g, c.b);
+        let tint = 1;
+        if (figures.has(group)) {
+          const normal = o.geometry.attributes.normal;
+          const up = normal ? normal.getY(idx ? idx.getX(i) : i) : 0;
+          tint = 0.92 + 0.22 * up + 0.045 * sin(v.x * 74 + v.y * 129 + v.z * 43);
+        }
+        rgb.push(c.r * tint, c.g * tint, c.b * tint);
       }
       remove.push(o);
     });
@@ -397,7 +491,7 @@ window.realmScene = function (THREE, K, pick, inspect) {
     geom.setAttribute('position', new T.Float32BufferAttribute(xyz, 3));
     geom.setAttribute('color', new T.Float32BufferAttribute(rgb, 3));
     geom.computeVertexNormals();
-    return mesh(group, geom, paint);
+    return mesh(group, geom, figures.has(group) ? enamel : paint);
   }
   const world = g(S),
     room = g(S),
@@ -408,7 +502,7 @@ window.realmScene = function (THREE, K, pick, inspect) {
     badges = [],
     plain = new T.MeshBasicMaterial({ color: 0xffe6a3 }),
     ice = new T.MeshBasicMaterial({ color: 0x86eeff });
-  const scale = 0.78;
+  const scale = 0.783;
   world.scale.setScalar(scale);
   const xz = K.map.map((a) => [a.x * 2.52, a.z * 2.52]);
   function grain(c, wood = false) {
@@ -431,318 +525,324 @@ window.realmScene = function (THREE, K, pick, inspect) {
     t.repeat.set(wood ? 0.44 : 0.56, wood ? 0.44 : 0.56);
     return new T.MeshStandardMaterial({ map: t });
   }
-  const ground = {
-    Wald: grain('#648949'),
-    Dorf: grain('#bf934d'),
-    Ebene: grain('#b19651'),
-    Schrein: grain('#92a64e'),
-    Berg: grain('#8c8070'),
-    Burg: grain('#aa7441'),
-    Thron: grain('#b79457'),
+  // Continuous deformation field keeps province neighbours watertight.
+  function distort(x, z) {
+    return [
+      x +
+        0.22 * sin(1.81 * z + 0.57 * x) +
+        0.126 * cos(2.84 * x - 2 * z) +
+        0.069 * sin(7 * x + 4 * z) +
+        0.032 * sin(15 * z - 9 * x),
+      z +
+        0.21 * cos(1.81 * x - 0.67 * z) +
+        0.13 * sin(2.5 * z + 2.3 * x) +
+        0.068 * cos(6 * z - 5 * x) +
+        0.033 * sin(12 * x + 7 * z),
+    ];
+  }
+  const outlines = K.map.map(({ i }) => {
+    const [x, z] = xz[i],
+      r = 2.52 / Math.sqrt(3),
+      ring = [];
+    for (let j = 0; j < 6; j++) {
+      const a = (pi * j) / 3,
+        b = (pi * (j + 1)) / 3;
+      for (let k = 0; k < 12; k++) {
+        const f = k / 12;
+        ring.push(distort(x + r * ((1 - f) * cos(a) + f * cos(b)), z + r * ((1 - f) * sin(a) + f * sin(b))));
+      }
+    }
+    return ring;
+  });
+  const paths = outlines.map((r) => {
+    const path = new Path2D();
+    for (const [x, z] of r) path.lineTo(x, z);
+    path.closePath();
+    return path;
+  });
+  const lightDevice = (navigator.deviceMemory || 8) <= 4 || innerWidth < 700;
+  const side = lightDevice ? 1024 : 1792;
+  // Bake terrain colour, grain and banks once. Only ownership changes repaint the top layer.
+  const base = document.createElement('canvas');
+  base.width = base.height = side;
+  const land = base.getContext('2d');
+  function coords(c) {
+    c.setTransform(side / 24, 0, 0, side / 24, side / 2, side / 2);
+    c.lineJoin = c.lineCap = 'round';
+  }
+  coords(land);
+  land.fillStyle = '#637332';
+  land.fillRect(-12, -12, 24, 24);
+  const wash = (x, z, r, col) => {
+    const a = land.createRadialGradient(x, z, 0, x, z, r);
+    a.addColorStop(0, col);
+    a.addColorStop(1, col.slice(0, 7) + '00');
+    land.fillStyle = a;
+    land.fillRect(x - r, z - r, r * 2, r * 2);
   };
-  const wood = grain('#673724', true);
-  function pine(p, x, z, h) {
-    cy(p, leather, x, 0.16 * h, z, 0.055, 0.32 * h, 0.077, 6);
-    for (let k = 0; k < 3; k++)
-      cy(p, [0x114435, 0x1b6541, 0x54853d][k], x, (0.42 + 0.2 * k) * h, z, 0.002, 0.49 * h, h * (0.27 - 0.05 * k), 7);
-  }
-  // A different silhouette for each homeland, readable from the strategy camera.
-  function castle(p, f) {
-    const brass = 0xeab45e,
-      slate = 0x323041;
-    cy(p, slate, 0, 0.056, 0, 0.69, 0.113, 0.74, 8).scale.z = 0.54;
-    cy(p, brass, 0, 0.121, 0, 0.685, 0.034, 0.694, 8).scale.z = 0.54;
-    const light = (x, y, z) => box(p, plain, x, y, z, 0.052, 0.095, 0.023);
-    if (f === 1) {
-      for (const side of [-1, 1]) {
-        rod(p, 0x693421, [0, 0.1, 0], [side * 0.31, 0.81, 0], 0.17, 0.094);
-        rod(p, brass, [side * 0.16, 0.47, 0], [side * 0.61, 1.08, -0.06], 0.054, 0.018);
-        for (let i = 0; i < 4; i++)
-          ball(
-            p,
-            [0x226948, 0x35975b, 0x98b740, 0x248648][i],
-            side * (0.14 + i * 0.127),
-            1.27 - i * 0.097,
-            -0.04,
-            0.307,
-            0.246,
-            0.29,
-          );
-        cy(p, ivory, side * 0.468, 0.41, 0.109, 0.094, 0.562, 0.131, 7);
-        cy(p, green, side * 0.468, 0.841, 0.109, 0, 0.39, 0.147, 7);
-        light(side * 0.468, 0.53, 0.215);
-      }
-      shard(p, 0, 0.776, 0.181, 0.268, ice);
-      cy(p, gold, 0, 1.495, 0, 0.01, 0.46, 0.115, 7);
-      return;
-    }
-    if (f === 2) {
-      for (let j = -2; j <= 2; j++) {
-        const h = 1.33 - Math.abs(j) * 0.255;
-        cy(p, 0x564756, j * 0.241, h / 2, -0.073, 0.143, h, 0.26, 6);
-        cy(p, 0x9c8981, j * 0.241, h, -0.073, 0.017, 0.24, 0.155, 6);
-      }
-      box(p, slate, 0, 0.421, 0.16, 0.494, 0.66, 0.23);
-      for (let q of [-1, 1]) {
-        box(p, brass, q * 0.236, 0.403, 0.296, 0.092, 0.579, 0.091);
-        box(p, brass, q * 0.132, 0.767, 0.296, 0.345, 0.106, 0.129).rotation.z = -q * 0.52;
-        light(q * 0.4, 0.53, 0.159);
-      }
-      box(p, 0xff621d, 0, 0.295, 0.286, 0.245, 0.339, 0.032);
-      box(p, plain, 0, 0.264, 0.307, 0.115, 0.25, 0.022);
-      return;
-    }
-    if (f === 3) {
-      for (let j = -5; j <= 5; j++) {
-        let x = j * 0.115,
-          h = 0.46 + 0.14 * cos(j * 2.7);
-        cy(p, j % 2 ? 0x914123 : 0x682b14, x, 0.12 + h / 2, -0.033, 0.061, h, 0.075, 6);
-        cy(p, ivory, x, h + 0.206, -0.033, 0.001, 0.172, 0.062, 6);
-      }
-      for (let q of [-1, 1]) {
-        cy(p, leather, q * 0.49, 0.531, 0, 0.126, 0.83, 0.15, 7);
-        cy(p, red, q * 0.49, 0.965, 0, 0.025, 0.296, 0.192, 7);
-        rod(p, ivory, [q * 0.151, 0.64, 0.206], [q * 0.43, 0.968, 0.22], 0.111, 0.005);
-      }
-      box(p, iron, 0, 0.301, 0.087, 0.316, 0.39, 0.106);
-      ball(p, ivory, 0, 0.657, 0.235, 0.213, 0.18, 0.112);
-      for (let q of [-1, 1]) ball(p, slate, q * 0.085, 0.686, 0.33, 0.041, 0.039, 0.028);
-      cy(p, gold, 0, 0.85, -0.15, 0.019, 1.4);
-      plate(
-        p,
-        red,
-        [
-          [0, 1.49],
-          [0.443, 1.43],
-          [0.333, 1.338],
-          [0.419, 1.22],
-          [0, 1.25],
-        ],
-        -0.15,
-        0.013,
-      );
-      return;
-    }
-    if (f === 5) {
-      for (let j = 0; j < 7; j++) {
-        const h = 0.71 + 0.263 * sin(3 * j);
-        cy(p, slate, (j - 3) * 0.152, h / 2, 0, 0.055, h, 0.23, 5);
-        cy(p, 0xe04417, (j - 3) * 0.152, h, 0, 0.004, 0.17, 0.062, 5);
-      }
-      for (let j of [-1, 1]) {
-        plate(
-          p,
-          0x8b1433,
-          [
-            [0, 0.69],
-            [j * 0.25, 1.28],
-            [j * 0.806, 1.49],
-            [j * 0.597, 1.1],
-            [j * 0.48, 1.15],
-            [j * 0.401, 0.812],
-          ],
-          -0.1,
-          0.059,
-        );
-        rod(p, gold, [j * 0.24, 1.28, -0.04], [j * 0.787, 1.48, -0.04], 0.041, 0.013);
-        rod(p, ivory, [j * 0.116, 1.11, 0.12], [j * 0.268, 1.522, 0.12], 0.069, 0.004);
-      }
-      ball(p, 0xa31f2b, 0, 1.051, 0.15, 0.23, 0.26, 0.24);
-      ball(p, 0xdd4b22, 0, 0.927, 0.294, 0.141, 0.129, 0.15);
-      for (let q of [-1, 1]) light(0.105 * q, 1.09, 0.333);
-      return;
-    }
-    if (f === 4) {
-      for (let j = -2; j <= 2; j++) {
-        const h = 1.186 - Math.abs(j) * 0.28;
-        cy(p, 0x3c2b58, j * 0.228, h / 2, 0, 0.125, h, 0.17, 6);
-        cy(p, 0x9367be, j * 0.228, h + 0.191, 0, 0, 0.438, 0.164, 6);
-        box(p, ice, j * 0.228, h - 0.162, 0.122, 0.042, 0.168, 0.027);
-      }
-      shard(p, 0, 1.77, 0, 0.165, ice);
-      for (let q of [-1, 1]) {
-        box(p, ivory, q * 0.32, 0.309, 0.242, 0.056, 0.39, 0.05);
-        box(p, ivory, q * 0.32, 0.383, 0.242, 0.197, 0.056, 0.058);
-      }
-      return;
-    }
-    box(p, ivory, 0, 0.3, 0, 1.09, 0.4, 0.325);
-    box(p, slate, 0, 0.302, 0.232, 0.185, 0.326, 0.079);
-    for (let j of [-1, 1]) light(j * 0.39, 0.359, 0.23);
-    cy(p, gold, 0, 1.59, 0, 0.018, 0.55);
-    plate(
-      p,
-      palette[0],
-      [
-        [0, 1.837],
-        [0.52, 1.779],
-        [0.37, 1.65],
-        [0.497, 1.565],
-        [0, 1.59],
-      ],
-      0,
-      0.02,
+  for (const a of K.map) {
+    const [x, z] = xz[a.i];
+    wash(
+      x,
+      z,
+      2.65,
+      {
+        Wald: '#365425',
+        Berg: '#746952',
+        Schrein: '#b5b13a',
+        Thron: '#deb966',
+        Dorf: '#cca443',
+        Ebene: '#aba545',
+        Burg: '#b89365',
+      }[a.terrain],
     );
-
-    const col = palette[f],
-      stone = [0xe4c89e, 0xffe6ae, 0x746052, 0x804d34, 0x675879, 0x482e3a][f];
-    for (let j = -1; j < 2; j++) {
-      let x = j * 0.39,
-        y = j ? 0.61 : 1.04;
-      cy(p, stone, x, y / 2, 0, 0.19, y, 0.252, 8);
-      cy(p, gold, x, y, 0, 0.22, 0.07, 0.224, 8);
-      cy(p, col, x, y + 0.226, 0, 0, 0.43, 0.24, 8);
-      for (let k = 0; k < 4; k++)
-        box(p, dark, x + 0.2 * sin((k * pi) / 2), y - 0.157, 0.2 * cos((k * pi) / 2), 0.066, 0.136, 0.065);
-      if (f === 3 || f === 5) for (let k = -1; k <= 1; k++) cy(p, ivory, x + k * 0.111, 0.32, 0.195, 0.003, 0.6, 0.052, 6);
+  }
+  const regions = ['#94a25c', '#388239', '#b37935', '#aa4822', '#644468', '#882116'];
+  regions.forEach((v, j) => wash(...xz[37 + j * 4], 6.47, v));
+  for (let i = 0; i < 2000; i++)
+    wash(rand() * 24 - 12, rand() * 24 - 12, 0.12 + rand() ** 3 * 0.96, i % 2 ? '#f7cf6345' : '#130f203b');
+  function stroke(c, p, w, color) {
+    c.strokeStyle = color;
+    c.lineWidth = w;
+    c.stroke(p);
+  }
+  // Two spring-fed rivers, gravel banks and timber crossings.
+  for (const [x, z, rot] of [
+    [-2.8, 2.05, 0.48],
+    [3.08, -2.25, -0.245],
+  ]) {
+    land.save();
+    land.translate(x, z);
+    land.rotate(rot);
+    const p = new Path2D();
+    p.moveTo(-0.42, -6.14);
+    p.bezierCurveTo(-1.83, -2.41, 1.1, -1.46, 0, 0);
+    p.bezierCurveTo(-1.27, 2.27, x > 0 ? 4.1 : 1.3, 2.9, 0.26, 7.8);
+    p.bezierCurveTo(0.12, 8.52, -1.12, 9.12, -0.36, 11.8);
+    for (const [w, col] of [
+      [0.49, '#463319'],
+      [0.438, '#b3af68'],
+      [0.34, '#95dfc7'],
+      [0.295, '#25898c'],
+      [0.189, '#115970'],
+    ])
+      stroke(land, p, w, col);
+    wash(-0.42, -6.14, 0.64, '#10536b');
+    for (let j = 0; j < 5; j++) {
+      land.fillStyle = ['#aaca95', '#379999', '#156472', '#196677', '#4ba2a3'][j];
+      land.beginPath();
+      land.ellipse(-0.42, -6.14, 0.39 - 0.036 * j, 0.53 - 0.053 * j, 0.57, 0, pi * 2);
+      land.fill();
+    }
+    land.rotate(0.5);
+    land.fillStyle = '#482517';
+    land.fillRect(-0.44, -0.16, 0.88, 0.32);
+    for (let i = 0; i < 12; i++) {
+      land.fillStyle = i % 2 ? '#be8149' : '#daa05c';
+      land.fillRect(-0.434 + 0.073 * i, -0.126, 0.065, 0.252);
+    }
+    land.restore();
+  }
+  const bits = land.getImageData(0, 0, side, side),
+    px = bits.data;
+  for (let i = 0; i < px.length; i += 4) {
+    const v = 0.82 + rand() * 0.52;
+    px[i] *= v;
+    px[i + 1] *= v;
+    px[i + 2] *= v;
+  }
+  land.putImageData(bits, 0, 0);
+  for (const [x, z] of xz) wash(x + 0.09, z - 0.05, 1.02, '#1a110a74');
+  for (const p of paths) stroke(land, p, 0.128, '#25160a');
+  for (const p of paths) stroke(land, p, 0.059, '#b87828');
+  for (const p of paths) stroke(land, p, 0.055, '#ffe089');
+  const chart = tex(side, (c) => c.drawImage(base, 0, 0));
+  chart.anisotropy = Math.min(4, R.capabilities.getMaxAnisotropy());
+  let painted = '';
+  function paintMap(s, from, legal, to) {
+    const key = [...s.tiles.map((t) => t.owner), from, to, ...legal].join('/');
+    if (painted === key) return;
+    painted = key;
+    const c = chart.image.getContext('2d');
+    c.resetTransform();
+    c.drawImage(base, 0, 0);
+    coords(c);
+    s.tiles.forEach(({ owner }, i) => {
+      const own = owner >= 0,
+        active = i === from || i === to,
+        open = legal.includes(i);
+      if (!own && !active && !open) return;
+      const p = paths[i],
+        color = own ? K.colors[s.players[owner].f] : '#ffdb65';
+      c.save();
+      c.clip(p);
+      c.fillStyle = color + (own ? '49' : '36');
+      c.fill(p);
+      if (own) {
+        stroke(c, p, 0.364, '#140c1890');
+        stroke(c, p, 0.294, color);
+        stroke(c, p, 0.094, '#fff0ad');
+      }
+      if (open || active) {
+        const inset = own ? 0.846 : 0.95;
+        const [x, z] = xz[i];
+        c.translate(x, z);
+        c.scale(inset, inset);
+        c.translate(-x, -z);
+        stroke(c, p, 0.114, '#493318');
+        stroke(c, p, 0.081, i === to ? '#ff6027' : active ? '#fffccd' : '#ffe94f');
+      }
+      c.restore();
+    });
+    chart.needsUpdate = true;
+  }
+  // One textured surface for all land. Retain the individual polygons for picking.
+  const top = [],
+    uv = [],
+    cliffs = [],
+    cliffColor = [];
+  const keyOf = ([x, z]) => Math.round(x * 1000) + ':' + Math.round(z * 1000);
+  const counts = new Map();
+  for (const r of outlines) for (const v of r) counts.set(keyOf(v), (counts.get(keyOf(v)) || 0) + 1);
+  const rock = g(world);
+  function province(i, p) {
+    const [x, z] = xz[i],
+      ring = outlines[i];
+    const geo = new T.ShapeGeometry(new T.Shape(ring.map(([a, b]) => new T.Vector2(a - x, z - b))));
+    const hit = mesh(p, geo, iron);
+    hit.rotation.x = -pi / 2;
+    hit.visible = false;
+    hit.userData.id = i;
+    hits.push(hit);
+    const points = geo.attributes.position;
+    for (const id of geo.index.array) {
+      const u = x + points.getX(id),
+        v = z - points.getY(id);
+      top.push(u, 0, v);
+      uv.push(0.5 + u / 24, 0.5 - v / 24);
+    }
+    for (let k = 0; k < ring.length; k++) {
+      const a = ring[k],
+        b = ring[(k + 1) % ring.length];
+      if (counts.get(keyOf(a)) > 1 && counts.get(keyOf(b)) > 1) continue;
+      const [u, v] = a,
+        [l, h] = b;
+      cliffs.push(u, 0, v, l, 0, h, l, -0.38, h, u, 0, v, l, -0.38, h, u, -0.38, v);
+      const shade = 0.3 + rand() * 0.61;
+      for (const f of [1, 0.84, 0.18, 1, 0.18, 0.21]) cliffColor.push(0.45 * shade * f, 0.34 * shade * f, 0.25 * shade * f);
+      if (k % 2 === 0) ball(rock, rand() < 0.5 ? 0x448c87 : 0x9bd6cc, u, -0.325, v, 0.23, 0.033, 0.188);
+      if (rand() < 0.21) ball(rock, 0x645648, u * 1.03, -0.33, v * 1.03, 0.15, 0.13 + rand() * 0.19, 0.13);
     }
   }
-  function shard(p, x, y, z, h, c) {
-    const m = mesh(p, new T.OctahedronGeometry(h), c, x, y, z);
-    m.scale.set(0.44, 1, 0.44);
-    return m;
+  function finishMap() {
+    const geo = new T.BufferGeometry();
+    geo.setAttribute('position', new T.Float32BufferAttribute(top, 3));
+    geo.setAttribute('uv', new T.Float32BufferAttribute(uv, 2));
+    mesh(world, geo, new T.MeshBasicMaterial({ map: chart }));
+    const wall = new T.BufferGeometry();
+    wall.setAttribute('position', new T.Float32BufferAttribute(cliffs, 3));
+    wall.setAttribute('color', new T.Float32BufferAttribute(cliffColor, 3));
+    mesh(world, wall, new T.MeshBasicMaterial({ side: T.DoubleSide, vertexColors: true }));
+    bake(rock);
   }
-  const tabs = [],
-    pins = [];
+  // The atlas is a single draw. Each landmark is anchored to its own province.
+  const landmarks = [];
+  const atlas = document.createElement('canvas'),
+    cell = lightDevice ? 768 : 1254;
+  atlas.width = cell * 2;
+  atlas.height = cell;
+  const art = new T.CanvasTexture(atlas);
+  art.colorSpace = T.SRGBColorSpace;
+  const loadArt = (url, index) => {
+    const image = new Image();
+    image.onload = () => {
+      atlas.getContext('2d').drawImage(image, cell * index, 0, cell, cell);
+      art.needsUpdate = true;
+    };
+    image.src = url;
+  };
+  loadArt('realms.webp', 0);
+  loadArt('grove.webp', 1);
+  const scenery = new T.BufferGeometry(),
+    verts = [],
+    uvs = [],
+    indices = [];
+  function place(i, id, dx, dz, size, flip = false) {
+    const [x, z] = xz[i],
+      k = landmarks.length * 4;
+    landmarks.push({ i, id, x: x + dx, z: z + dz, size });
+    const u = (id % 3) / 3 + (id >= 9 ? 1 : 0),
+      v = 1 - Math.floor((id % 9) / 3) / 3;
+    for (let j = 0; j < 4; j++) {
+      verts.push(0, 0, 0);
+      uvs.push((u + ((j % 2 === 1) !== flip ? 0.33 : 0.003)) / 2, v - (j < 2 ? 0.33 : 0.003));
+    }
+    indices.push(k, k + 1, k + 2, k + 2, k + 1, k + 3);
+  }
+  const sceneryGroup = mesh(world, scenery, new T.MeshBasicMaterial({ map: art, alphaTest: 0.43, side: T.DoubleSide }));
+  sceneryGroup.frustumCulled = false;
+  function mount() {
+    scenery.setAttribute('position', new T.Float32BufferAttribute(verts, 3).setUsage(T.DynamicDrawUsage));
+    scenery.setAttribute('uv', new T.Float32BufferAttribute(uvs, 2));
+    scenery.setIndex(indices);
+  }
+  function orient() {
+    const pos = scenery.attributes.position,
+      cam = C.matrixWorld.elements;
+    landmarks.forEach(({ i, x, z, size, id }, n) => {
+      const occupied = state.tiles[i].owner >= 0;
+      let w = occupied && id >= 6 ? size * 0.73 : size;
+      if (fight && Math.hypot(x - xz[fight.e.to][0], z - xz[fight.e.to][1]) < 3.6)
+        w *= 1 - smooth((fight.k - 0.065) / 0.126) + smooth((fight.k - 0.835) / 0.14);
+      for (let j = 0; j < 4; j++) {
+        const a = ((j % 2) - 0.5) * w,
+          b = (Math.floor(j / 2) - 0.25) * w;
+        pos.setXYZ(
+          4 * n + j,
+          x + cam[0] * a + cam[4] * b,
+          0.031 + cam[5] * w * 0.25 + cam[5] * b,
+          z + cam[2] * a + cam[6] * b,
+        );
+      }
+    });
+    pos.needsUpdate = true;
+  }
+  const wood = grain('#673724', true);
+  const pins = [];
   function token(i) {
     const a = K.map[i],
       [x, z] = xz[i],
-      p = g(world, x, 0, z),
-      rim = [];
-    // Shared edge vertices are jittered identically on neighbouring provinces.
-    const corner = (j) => [x + 1.455 * cos((j * pi) / 3), z + 1.455 * sin((j * pi) / 3)];
-    for (let j = 0; j < 6; j++) {
-      const u = corner(j),
-        v = corner(j + 1);
-      for (let k = 0; k < 4; k++) {
-        let X = u[0] + ((v[0] - u[0]) * k) / 4,
-          Z = u[1] + ((v[1] - u[1]) * k) / 4;
-        const h = Math.round(X * 100) * 13 + Math.round(Z * 100) * 37;
-        rim.push(new T.Vector2((X - x + 0.085 * sin(h)) * 0.992, -(Z - z + 0.08 * cos(h)) * 0.992));
-      }
-    }
-    const outline = new T.Shape(rim);
-    const slab = mesh(
-      p,
-      new T.ExtrudeGeometry(outline, { depth: 0.28, bevelEnabled: false }),
-      [ground[a.terrain], (mats[leather] ??= new T.MeshStandardMaterial({ color: leather }))],
-      0,
-      -0.28,
-      0,
-    );
-    slab.rotation.x = -pi / 2;
-    slab.userData.id = i;
-    hits.push(slab);
-    const edge = mesh(
-      p,
-      new T.ShapeGeometry(outline),
-      new T.MeshBasicMaterial({ color: gold, transparent: true, opacity: 0.01, depthWrite: false }),
-      0,
-      0.01,
-      0,
-    );
-    edge.rotation.x = -pi / 2;
-    tabs.push(edge);
-    const line = new T.LineLoop(
-      new T.BufferGeometry().setFromPoints(rim.map((v) => new T.Vector3(v.x, 0.019, -v.y))),
-      new T.LineBasicMaterial({ color: 0xffda73 }),
-    );
-    p.add(line);
+      p = g(world, x, 0, z);
+    province(i, p);
     let deco = g(woods, x, 0, z);
-    // Foliage and slate are grouped with their province to keep draw calls bounded.
+    if (a.terrain === 'Burg') place(i, (i - 37) / 4, 0, -0.06, 2.35);
+    if (a.terrain === 'Dorf') place(i, [8, 15, 16][Math.floor((i - 20) / 3) % 3], 0, 0.04, 1.65, i % 2 === 0);
+    if (a.terrain === 'Berg') place(i, x < -4 && z < 1 ? 17 : i % 2 ? 7 : 11, 0, 0.01, 1.47 + rand() * 0.53, i % 2 === 0);
     if (a.terrain === 'Wald') {
-      const warm = x < 0 || z > 3;
-      for (let q of [-1, 1]) {
-        const v = g(deco, q * 0.81, 0, -0.37);
-        cy(v, leather, 0, 0.17, 0, 0.056, 0.35, 0.075, 6);
-        for (let j = 0; j < 3; j++)
-          ball(
-            v,
-            (warm ? [0xbd5830, 0xe9a332, 0xffc241] : [0x257255, 0x6dad47, 0x94c75e])[j],
-            0.114 * cos(j * 3),
-            0.385 + j * 0.101,
-            0,
-            0.219,
-            0.2,
-            0.205,
-          );
-      }
+      place(
+        i,
+        x > 2 && z < 0 ? 13 : z > 3 && i % 2 ? 14 : i % 3 === 0 ? 6 : 12,
+        rand() * 0.58 - 0.29,
+        0.06,
+        1.04 + rand() * 0.53,
+        i % 2 === 0,
+      );
+      if (i % 3 !== 0) place(i, i % 3 === 1 ? 6 : 12, i % 2 ? 0.53 : -0.53, 0.28, 0.59 + rand() * 0.31);
     }
-    if (a.terrain === 'Schrein') {
-      for (let j = 0; j < 3; j++)
-        cy(
-          deco,
-          j === 2 ? gold : 0x625455,
-          0,
-          0.047 + 0.073 * j,
-          -0.782,
-          0.509 - j * 0.063,
-          0.081,
-          0.54 - j * 0.063,
-          8,
-        ).scale.z = 0.78;
-      for (let q of [-1, 1]) rod(deco, gold, [q * 0.31, 0.725, -0.81], [0, 0.993, -0.81], 0.043);
-    }
-    for (let j = 0; j < 14; j++) {
-      const side = j < 7 ? -1 : 1,
-        u = side * (0.724 + rand() * 0.237),
-        v = 0.285 + rand() * 0.46;
-      cy(deco, j % 4 ? 0x809335 : 0xf5c654, u, 0.044, v, 0.006, 0.071 + rand() * 0.125, 0.034, 4).rotation.z = 0.5 * cos(j);
-    }
-    if (a.terrain === 'Burg') castle(g(deco, 0, 0, -0.71), (i - 37) / 4);
-    else if (a.terrain === 'Dorf') {
-      // Half-timbered cottages and a windmill.
-      for (const j of [-1, 0, 1]) {
-        const house = g(deco, j * 0.48, 0, -0.8 + 0.16 * Math.abs(j));
-        const h = j ? 0.34 : 0.67;
-        cy(house, 0xffdd97, 0, h / 2, 0, 0.19, h, 0.245, 6);
-        cy(house, 0x993822, 0, h + 0.14, 0, 0.02, 0.32, 0.32, 6);
-        box(house, leather, 0, 0.117, 0.192, 0.117, 0.23, 0.04);
-        box(house, 0xffb440, 0.114, h * 0.68, 0.161, 0.064, 0.08, 0.04);
-        if (!j) {
-          const cross = g(house, 0, 0.59, 0.32);
-          for (let k = 0; k < 4; k++) {
-            const sail = g(cross);
-            sail.rotation.z = (k * pi) / 2 + 0.63;
-            box(sail, leather, 0, 0.21, 0, 0.023, 0.42, 0.032);
-            box(sail, ivory, 0.054, 0.299, 0, 0.093, 0.23, 0.023);
-          }
-          ball(cross, gold, 0, 0, 0.036, 0.066, 0.066, 0.044);
-        }
-      }
-    } else if (a.terrain === 'Berg')
-      for (let j = 0; j < 3; j++) {
-        let h = j === 1 ? 1.19 : 0.76;
-        cy(deco, 0x675f63, (j - 1) * 0.39, h * 0.5, -0.69, 0, h, 0.53, 5);
-        cy(deco, 0xe3e6e9, (j - 1) * 0.39, h * 0.847, -0.69, 0, h * 0.32, 0.174, 5);
-      }
-    else if (a.terrain === 'Schrein') {
-      for (let j of [-1, 1]) {
-        cy(deco, ivory, j * 0.316, 0.345, -0.8, 0.081, 0.69, 0.116, 7);
-        cy(deco, gold, j * 0.316, 0.701, -0.8, 0.128, 0.09);
-      }
-      shard(deco, 0, 0.64, -0.8, 0.333, ice);
-    } else if (!i) {
-      for (let j = -2; j <= 2; j++) {
-        cy(deco, ivory, j * 0.312, 0.32, -0.78, 0.116, 0.64, 0.16, 7);
-        cy(deco, gold, j * 0.312, 0.66, -0.78, 0.144, 0.085);
-      }
-    } else
-      for (let j = 0; j < (a.terrain === 'Wald' ? 6 : 2); j++)
-        pine(deco, ((j % 3) - 1) * 0.42 + (rand() - 0.5) * 0.12, -0.93 + Math.floor(j / 3) * 0.33, 0.46 + rand() * 0.67);
-    for (let j = 0; j < 7; j++) {
-      let side = j % 2 ? 1 : -1;
+    if (a.terrain === 'Ebene') place(i, 14, 0.45, -0.25, 0.78);
+    if (a.terrain === 'Schrein') place(i, 10, 0, -0.025, 1.29, i % 4 === 0);
+    if (!i) place(i, 9, 0, 0.16, 2.55);
+    for (let j = 0; j < 6; j++)
       ball(
         deco,
-        j % 3 ? 0x927c62 : 0xd9be83,
-        side * (0.8 + rand() * 0.24),
-        0.03,
+        j % 2 ? 0xa38b64 : 0x735b40,
+        (j % 2 ? 1 : -1) * (0.78 + rand() * 0.15),
+        0.015,
         rand() - 0.5,
-        0.068 + rand() * 0.11,
-        0.03 + rand() * 0.15,
-        0.1,
+        0.064,
+        0.03 + 0.09 * rand(),
+        0.067,
       );
-    }
     let fort = g(p);
     for (let j = -2; j <= 2; j++) {
       let v = j * 0.39;
@@ -768,7 +868,7 @@ window.realmScene = function (THREE, K, pick, inspect) {
       0.021,
     );
     pins.push({ pin, cloth, fort });
-    shadow(p, 0, -0.64, 1.95, 1.04);
+
     let b = document.createElement('button');
     b.className = 'badge';
     b.onclick = () => pick(i);
@@ -780,9 +880,11 @@ window.realmScene = function (THREE, K, pick, inspect) {
     badges.push(b);
   }
   K.map.forEach((a) => token(a.i));
-  woods.children.forEach(bake);
+  bake(woods);
+  finishMap();
+  mount();
   const sea = tex(1024, (c) => {
-    c.fillStyle = '#094560';
+    c.fillStyle = '#064859';
     c.fillRect(0, 0, 1024, 1024);
     for (let i = 0; i < 18500; i++) {
       const x = rand() * 1024,
@@ -938,8 +1040,8 @@ window.realmScene = function (THREE, K, pick, inspect) {
       mesh(p, new T.PlaneGeometry(2, 2), new T.MeshBasicMaterial({ map: crest, transparent: true }), 0, 2, 0.09);
     }
     for (let j = -1; j < 2; j++) {
-      let x = side * (8.47 + j * 0.35),
-        z = -5.15 + j * 0.69;
+      let x = side * (8.84 + j * 0.26),
+        z = -4.85 + j * 0.64;
       cy(room, gold, x, 0.03, z, 0.276, 0.9, 0.42);
       cy(room, ivory, x, 0.94, z, 0.21, 1.04 + j * 0.36);
       ball(room, plain, x, 1.69 + j * 0.18, z, 0.118, 0.297, 0.118);
@@ -1066,7 +1168,7 @@ window.realmScene = function (THREE, K, pick, inspect) {
   for (const q of [-1, 1]) {
     halo(3.16 * q, 5.63, -13.16, 0xffad39, 4.4, 0.79);
     halo(3.94 * q, 3.54, -13.43, 0x65cfff, 2.85, 0.56);
-    for (let j = -1; j < 2; j++) halo(q * (8.47 + j * 0.35), 1.67 + j * 0.18, -5.15 + j * 0.69, 0xff9f29, 2.16, 0.71);
+    for (let j = -1; j < 2; j++) halo(q * (8.84 + j * 0.26), 1.67 + j * 0.18, -4.85 + j * 0.64, 0xff9f29, 2.16, 0.71);
   }
   const warmth = halo(0, 1.13, -12.63, 0xff5d12, 6, 0.8);
   halo(0, 8.66, -15.45, 0x6abfff, 11, 0.48);
@@ -1090,15 +1192,6 @@ window.realmScene = function (THREE, K, pick, inspect) {
     ),
   );
   bake(room);
-  // Small neutral guard tokens keep the landscape readable.
-  const guardToken = K.map.map(({ i }) => {
-    const [x, z] = xz[i],
-      p = g(world, x, 0, z + 0.1);
-    cy(p, iron, 0, 0.046, 0, 0.295, 0.084, 0.331, 12);
-    cy(p, 0xb9985d, 0, 0.103, 0, 0.258, 0.025, 0.296, 12);
-    bake(p);
-    return p;
-  });
   add(S, new T.HemisphereLight(0xfff1de, 0x8e7491, 1.18));
   add(S, new T.DirectionalLight(0xffdc9e, 2.08), 5, 7, 3);
   add(S, new T.DirectionalLight(0x78cdff, 2.2), -4, 5, -4);
@@ -1216,20 +1309,22 @@ window.realmScene = function (THREE, K, pick, inspect) {
       hero.add(champions[winner.f].clone());
       hero.rotation.y = -1.05;
     }
-    woods.children[0].visible = !podium.visible;
+
     world.visible = !podium.visible;
     target = to;
     goals = legal;
     dirty = true;
+    paintMap(s, from, legal, to);
     s.tiles.forEach((v, i) => {
       const f = s.players[v.owner]?.f ?? 6,
         u = units[i],
         q = pins[i];
-      q.pin.visible = f !== 6;
+      q.pin.visible = f !== 6 && K.map[i].terrain !== 'Burg';
       q.fort.visible = v.fort;
       q.cloth.material = mats[palette[f]] ??= new T.MeshStandardMaterial({ color: palette[f] });
-      guardToken[i].visible = f === 6 && !!v.n && mode !== 'Halle';
-      const count = f === 6 ? 0 : Math.min(v.n, 3);
+
+      const home = K.map[i].terrain === 'Burg',
+        count = f === 6 ? 0 : Math.min(v.n, home ? 2 : 3);
       if (u.userData.key !== f + '-' + count) {
         u.clear();
         u.userData.key = f + '-' + count;
@@ -1242,22 +1337,23 @@ window.realmScene = function (THREE, K, pick, inspect) {
             0,
             k === 2 ? 0.46 : count === 3 ? -0.176 : 0,
           );
-          m.rotation.y = -1.24 + (k === 1 ? -0.61 : 0);
+          if (home) {
+            m.position.set(k ? 0.68 : -0.68, 0, 0.62);
+            m.scale.setScalar(f === 5 ? 0.26 : 0.315);
+          }
+          m.rotation.y = -1.94 + (k === 1 ? -0.61 : 0);
         }
       }
       u.visible = v.n > 0;
       let b = badges[i],
         owner = K.factions[f];
-      b.textContent = (v.fort ? '▥ ' : '') + (owner ? owner[4] + ' ' : '') + v.n;
+      b.textContent = (v.fort ? '▥ ' : '') + v.n;
+      b.dataset.kind = owner ? 'realm' : v.n === 1 ? 'quiet' : 'guard';
       b.dataset.place = K.map[i].terrain;
       b.title = K.map[i].name + ' · ' + K.map[i].terrain + ' · ' + (owner?.[0] || 'Frei') + ' · ' + v.n;
       b.setAttribute('aria-label', b.title);
       b.style.setProperty('--ink', owner?.[1] || '#e4d7b6');
       b.className = 'badge ' + (i === from || i === to ? 'picked' : legal.includes(i) ? 'legal' : owner ? 'owned' : '');
-      const m = tabs[i].material;
-      m.color.set(i === to ? 0xff7350 : i === from ? 0xffdb53 : 0xffec94);
-      if (i !== from && i !== to && !legal.includes(i) && f !== 6) m.color.setHex(palette[f]);
-      m.opacity = i === from || i === to ? 0.46 : legal.includes(i) ? 0.31 : f === 6 ? 0 : 0.32;
     });
   }
   const caster = new T.Raycaster(),
@@ -1296,10 +1392,13 @@ window.realmScene = function (THREE, K, pick, inspect) {
     zoom = Math.max(0.45, Math.min(v, 1.4));
     dirty = true;
   }
+  let economy = lightDevice;
   function resize() {
     C.aspect = innerWidth / innerHeight;
     C.updateProjectionMatrix();
-    R.setPixelRatio(Math.min(1.45, devicePixelRatio, Math.sqrt(2350000 / (innerWidth * innerHeight))));
+    R.setPixelRatio(
+      Math.min(economy ? 1 : 1.45, devicePixelRatio, Math.sqrt((economy ? 850000 : 2200000) / (innerWidth * innerHeight))),
+    );
     R.setSize(innerWidth, innerHeight);
     dirty = true;
   }
@@ -1309,7 +1408,7 @@ window.realmScene = function (THREE, K, pick, inspect) {
     if (!fight) return;
     shock.visible = trail.visible = false;
     fight.a.root.visible = fight.b.root.visible = arrow.visible = breath.visible = false;
-    woods.children.forEach((v) => (v.visible = true));
+
     fight = null;
     flare.intensity = 0;
     sparks.forEach((m) => (m.visible = false));
@@ -1399,9 +1498,6 @@ window.realmScene = function (THREE, K, pick, inspect) {
       currentZoom = ease(0.04, 0.29) - ease(0.83, 0.17);
       const [x, z] = xz[e.to],
         [fx, fz] = xz[e.from];
-      woods.children.forEach((v, i) => {
-        v.visible = k < 0.083 || k > 0.888 || xz[i][1] <= z || Math.abs(xz[i][0] - x) > 1.87;
-      });
       const drift = ease(0.34, 0.45);
       const cam = new T.Vector3(
         x - 0.42 + 0.85 * drift,
@@ -1413,13 +1509,6 @@ window.realmScene = function (THREE, K, pick, inspect) {
       let close = ease(0.01, 0.27),
         win = e.taken ? ease(0.689, 0.147) : 0,
         impact = pulse(0.489, 0.062) + pulse(0.626, 0.064);
-      guardToken.forEach((v, i) => {
-        v.visible =
-          i !== e.to &&
-          state.tiles[i].owner === -1 &&
-          !!state.tiles[i].n &&
-          (k < 0.095 || k > 0.89 || Math.hypot(xz[i][0] - x, xz[i][1] - z) > 4);
-      });
       pins[e.to].fort.visible = state.tiles[e.to].fort && !(e.attack === 2 && k > 0.49);
       eye.y += 0.018 * impact;
       const hammer = e.attack === 2 || a.f === 2;
@@ -1444,7 +1533,7 @@ window.realmScene = function (THREE, K, pick, inspect) {
       pins.forEach(({ pin, fort }, i) => {
         if (i === e.to) return;
         const near = Math.hypot(xz[i][0] - x, xz[i][1] - z) < 4;
-        pin.visible = state.tiles[i].owner >= 0 && (!near || k < 0.095 || k > 0.855);
+        pin.visible = K.map[i].terrain !== 'Burg' && state.tiles[i].owner >= 0 && (!near || k < 0.095 || k > 0.855);
         fort.visible = state.tiles[i].fort && (!near || k < 0.095 || k > 0.855);
       });
       const flag = pins[e.to].pin;
@@ -1472,7 +1561,7 @@ window.realmScene = function (THREE, K, pick, inspect) {
         (0.21 + (K.distance(e.from, e.to) > 1 ? 1.57 : 0)) * pulse(0.01, 0.27) + 0.14 * pulse(0.69, 0.146),
         fz + (z + 0.19 - fz) * step + bend * sin(pi * step),
       );
-      a.root.rotation.y = -Math.atan2(z - fz, x - reach - fx) * (1 - close) - 0.23 * close - 1.17 * win;
+      a.root.rotation.y = -Math.atan2(z - fz, x - reach - fx) * (1 - close) - (af === 3 ? 0.095 : 0.28) * close - 0.9 * win;
       for (const who of [a, b])
         who.wings.forEach((w, i) => (w.rotation.x = (i ? 1 : -1) * (0.51 + 0.23 * sin(t * 5) + 0.28 * impact)));
       a.p.rotation.z = e.lost === e.left ? ease(0.64, 0.082) * 1.44 : 0;
@@ -1482,7 +1571,11 @@ window.realmScene = function (THREE, K, pick, inspect) {
         recover = pulse(0.602, 0.122);
       const swing = (af === 2 ? 1.43 : af === 3 ? 1.24 : 0.98) * load - (af === 2 ? 1.14 : 0.94) * strike + 0.45 * recover;
       a.arm.rotation.z =
-        af === 5 ? 0.18 * load - 0.26 * strike : af === 1 ? 0.4 + 0.35 * load - 0.54 * strike : -0.22 + swing;
+        af === 5
+          ? 0.18 * load - 0.26 * strike
+          : af === 1
+            ? 0.4 + 0.35 * load - 0.54 * strike
+            : (af === 3 ? -0.46 : -0.22) + swing;
       const shot = (k - 0.427) / 0.065;
       arrow.visible = af === 1 && shot >= 0 && shot < 1;
       arrow.position.set(ax + 0.34 + shot * 0.89, 0.79 + 0.07 * sin(shot * pi), z + 0.29);
@@ -1532,6 +1625,7 @@ window.realmScene = function (THREE, K, pick, inspect) {
       currentZoom * (innerHeight < 550 ? 0.068 : 0.049);
     C.setViewOffset(innerWidth, innerHeight, 0, Math.round(lift * innerHeight), innerWidth, innerHeight);
     C.updateMatrixWorld();
+    orient();
     crown.rotation.y = t * 0.51;
     crown.position.z = end ? 0 : -0.62;
     crown.position.y = (end ? 3.47 : 1.31) + sin(t * 1.73) * 0.077;
@@ -1541,7 +1635,7 @@ window.realmScene = function (THREE, K, pick, inspect) {
       p.position.z = 0.43 + (end || progress >= (i + 1) / 8 ? 0 : 0.19 + 0.03 * sin(i + t));
       p.position.y = end || progress >= (i + 1) / 8 ? 0 : 0.12 * sin(t + i * 3);
     });
-    crown.visible = !fight;
+    crown.visible = end;
     path.visible = sel >= 0 && target >= 0 && !fight && !end && !lobby;
     if (path.visible) {
       let [x, z] = xz[sel],
@@ -1557,7 +1651,7 @@ window.realmScene = function (THREE, K, pick, inspect) {
     $('labels').hidden = !!fight || lobby || end;
     if (!$('labels').hidden)
       badges.forEach((b, i) => {
-        let v = new T.Vector3(xz[i][0], 0.26, xz[i][1] + (state.tiles[i].owner === -1 ? 0.16 : 0.68))
+        let v = new T.Vector3(xz[i][0], 0.26, xz[i][1] + (state.tiles[i].owner === -1 ? 0.75 : 0.87))
           .multiplyScalar(scale)
           .project(C);
         b.style.left = (v.x + 1) * 50 + '%';
@@ -1594,6 +1688,13 @@ window.realmScene = function (THREE, K, pick, inspect) {
     },
     scale(f) {
       setZoom(zoom * f);
+    },
+    get economy() {
+      return economy;
+    },
+    toggleQuality() {
+      economy = !economy;
+      resize();
     },
     camera: () => C,
     units,
