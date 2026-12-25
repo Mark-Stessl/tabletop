@@ -34,6 +34,10 @@ export interface HomeGame {
   text: string;
   /** the colour the page takes on while this game is shown */
   color: string;
+  /** text on that colour, where the usual dark ink would not read */
+  ink?: string;
+  /** a lighter tone of it, for icons on the dark panels and the top of the buttons */
+  light?: string;
   img: string;
   thumb: string;
   /** which part of the picture stays visible when it is cropped */
@@ -50,7 +54,7 @@ const ALL_GAMES: HomeGame[] = [
   { id: 'seeschlacht', name: 'Seeschlacht', kind: 'brett', players: '2', about: 'Schiffe versenken', text: 'Finde und versenke die Flotte des Gegners, von der Kommandobrücke aus.', color: '#46b8ff', img: seeschlacht, thumb: seeschlachtSmall, focus: '50% 50%' },
   { id: 'eichhoernchen', name: 'Eichhörnchenalarm', kind: 'brett', players: '2–6', about: 'Äste ziehen', text: 'Zieh Äste aus der Eiche und lass möglichst wenige Eichhörnchen fallen.', color: '#ee8537', img: eichhoernchen, thumb: eichhoernchenSmall, focus: '50% 50%' },
   { id: 'zinnenwacht', name: 'Zinnenwacht', kind: 'brett', players: '2–4', about: 'Rennen zur Feste', text: 'Führe deine Ritter über den Königsweg zum Burgtor und wirf die anderen zurück.', color: '#b9bec4', img: zinnenwacht, thumb: zinnenwachtSmall, focus: '50% 50%' },
-  { id: 'donnerbalken', name: 'Donnerbalken', kind: 'karten', players: '2–4', about: 'Burgturnier & stille Örtchen', text: 'Vermiete deine Häuschen an Ritter, Könige und Gaukler.', color: '#ffb84d', img: donnerbalken, thumb: donnerbalkenSmall, focus: '50% 55%' },
+  { id: 'donnerbalken', name: 'Donnerbalken', kind: 'karten', players: '2–4', about: 'Burgturnier & stille Örtchen', text: 'Vermiete deine Häuschen an Ritter, Könige und Gaukler.', color: '#7d4c2c', ink: '#fbeedd', light: '#d9a474', img: donnerbalken, thumb: donnerbalkenSmall, focus: '50% 55%' },
 ];
 
 /** phones have no room for the big board games */

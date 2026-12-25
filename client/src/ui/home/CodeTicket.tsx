@@ -34,7 +34,7 @@ export function CodeTicket({ value, onChange, onJoin, onComplete, pending }: Pro
     <form onSubmit={submit} className="group relative h-[76px] text-[#1b1420] [--stub:82px] [transition:translate_0.2s_cubic-bezier(0.2,1,0.3,1)] hover:[translate:0_-3px] max-[640px]:h-[64px] max-[640px]:w-auto max-[640px]:flex-[1.55] max-[640px]:[--stub:40px]">
       <i aria-hidden className="absolute inset-[6px] animate-home-halo rounded-[24px] [box-shadow:0_0_34px_8px_var(--home-c)] group-focus-within:animate-none group-focus-within:opacity-80 motion-reduce:animate-none" />
       <div className={`relative flex h-full items-center overflow-hidden rounded-[24px] pr-[11px] [background:linear-gradient(180deg,#fffdf8,#f3ead6)] [box-shadow:inset_0_-5px_0_#d9cdb4] ${TORN}`}>
-        <span className="flex w-[var(--stub)] flex-none flex-col items-center justify-center gap-[3px] self-stretch text-[#171019] [background:linear-gradient(180deg,color-mix(in_srgb,var(--home-c)_62%,#fff),var(--home-c))]">
+        <span className="flex w-[var(--stub)] flex-none flex-col items-center justify-center gap-[3px] self-stretch text-[var(--home-ink,#171019)] [background:linear-gradient(180deg,color-mix(in_srgb,var(--home-c)_62%,var(--home-top,#fff)),var(--home-c))]">
           <svg className="[transition:rotate_0.35s_cubic-bezier(0.3,1.6,0.4,1)] group-focus-within:[rotate:-14deg]" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
             <path d="M3 8a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v2a2 2 0 0 0 0 4v2a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-2a2 2 0 0 0 0-4zM14 7v2m0 3v1m0 3v1" />
           </svg>
@@ -69,7 +69,7 @@ export function CodeTicket({ value, onChange, onJoin, onComplete, pending }: Pro
                 aria-hidden
                 className={`grid h-[52px] w-[44px] min-w-0 place-items-center rounded-[13px] font-mono text-[25px] font-[850] [transition:translate_0.2s_cubic-bezier(0.3,1.6,0.4,1),box-shadow_0.2s,background_0.2s] max-[640px]:h-[42px] max-[640px]:w-[26px] max-[640px]:rounded-[9px] max-[640px]:text-[18px] ${
                   ch
-                    ? 'bg-[#1b1420] text-[var(--home-c)] [box-shadow:0_4px_0_#000]'
+                    ? 'bg-[#1b1420] text-[var(--home-hi,var(--home-c))] [box-shadow:0_4px_0_#000]'
                     : on
                       ? '-translate-y-[3px] bg-white [box-shadow:inset_0_0_0_2.5px_#1b1420,0_7px_0_var(--home-c)]'
                       : 'bg-white [box-shadow:inset_0_0_0_1.5px_#1b142024,0_4px_0_#d3c5a6]'
@@ -86,7 +86,7 @@ export function CodeTicket({ value, onChange, onJoin, onComplete, pending }: Pro
           disabled={!ready || pending}
           aria-label="Beitreten"
           className={`flex h-[54px] flex-none cursor-pointer items-center justify-center rounded-[16px] [border:0] [transition:width_0.4s_cubic-bezier(0.3,1.4,0.4,1),background_0.25s,color_0.25s,translate_0.15s] active:[translate:0_3px] disabled:cursor-default ${
-            ready ? 'w-[104px] bg-[var(--home-c)] text-[#171019] [box-shadow:0_4px_0_color-mix(in_srgb,var(--home-c)_45%,#000)] max-[640px]:w-[50px] max-[640px]:h-[42px]' : 'w-[54px] bg-[#1b1420] text-[var(--home-c)] [box-shadow:0_4px_0_#000] max-[640px]:h-[42px] max-[640px]:w-[34px]'
+            ready ? 'w-[104px] bg-[var(--home-c)] text-[var(--home-ink,#171019)] [box-shadow:0_4px_0_color-mix(in_srgb,var(--home-c)_45%,#000)] max-[640px]:w-[50px] max-[640px]:h-[42px]' : 'w-[54px] bg-[#1b1420] text-[var(--home-hi,var(--home-c))] [box-shadow:0_4px_0_#000] max-[640px]:h-[42px] max-[640px]:w-[34px]'
           }`}
         >
           <span className={`overflow-hidden text-[18px] font-[850] [transition:max-width_0.35s,opacity_0.25s,margin_0.35s] ${ready ? 'mr-[8px] max-w-[40px] opacity-100' : 'max-w-0 opacity-0'}`}>Los</span>
