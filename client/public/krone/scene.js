@@ -513,6 +513,16 @@ window.realmScene = function (THREE, K, pick, inspect) {
       geom.userData.low = geom.index;
       geom.setIndex(null);
     }
+    // Leave animated nodes intact but prune empty baked model hierarchies.
+    const prune = (node) => {
+      for (let k = node.children.length - 1; k >= 0; k--) {
+        const child = node.children[k];
+        if (!child.isGroup) continue;
+        prune(child);
+        if (!child.children.length) node.remove(child);
+      }
+    };
+    if (group.userData.site !== undefined || group === room) prune(group);
     return mesh(group, geom, figures.has(group) ? enamel : paint);
   }
   const world = g(S),
@@ -2188,14 +2198,81 @@ window.realmScene = function (THREE, K, pick, inspect) {
       windmill(p, i, -sign * 0.346, -0.596);
       cottage(p, sign * 0.425, -0.564, -sign * 0.37, 0.74, (i + 1) % 3);
       for (const side of [-1, 1]) {
-        const field = g(p, side * 0.67, 0, -0.021);
-        field.rotation.y = side * 0.128;
-        box(field, 0x775029, 0, 0.014, 0, 0.376, 0.029, 0.42);
-        for (let k = 0; k < 6; k++) {
-          box(field, (k + i) % 2 ? 0xd9a837 : 0xbe7f25, -0.145 + k * 0.058, 0.052, 0, 0.046, 0.078, 0.395);
+        const field = g(p, side * 0.662, 0, 0.108);
+        field.scale.set(1.055, 1, 1.31);
+        field.rotation.y = side * (0.09 + 0.055 * sin(i));
+        const green = side === (i % 2 === 0 ? -1 : 1);
+        // Front edges follow the hexagon, leaving the central deployment lane clear.
+        const end = (x) => 0.292 - 0.39 * (side * x + 0.18);
+        const outer = side * 0.19,
+          inner = -outer;
+        const soil = plate(
+          field,
+          0x825127,
+          [
+            [inner, -0.225],
+            [outer * 0.7, -0.221],
+            [outer, -0.155],
+            [outer, end(outer)],
+            [inner, end(inner)],
+          ],
+          0,
+          0.016,
+        );
+        soil.rotation.x = pi / 2;
+        soil.position.y = 0.012;
+        for (let row = 0; row < 7; row++) {
+          const x = (row - 3) * 0.052,
+            start = side * x > 0.13 ? -0.144 : -0.196,
+            len = end(x) - start - 0.024,
+            mid = start + len * 0.5;
+          const shade = (green ? [0x789037, 0x94b442, 0x587431] : [0xe0a12a, 0xf4c548, 0xc58220])[(row + i) % 3];
+          const mound = cy(field, shade, x, 0.047, mid, 0.032, len, 0.025, 5);
+          mound.rotation.x = pi / 2;
+          for (let k = 0; k < 7; k++) {
+            const phase = row * 15 + i * 11 + k * 4.77,
+              z = mid + ((k - 3) * len) / 7;
+            const h = 0.053 + 0.019 * sin(phase);
+            const tuft = cy(
+              field,
+              green ? 0xc6ce58 : 0xffdf7c,
+              x + 0.009 * sin(3 * phase),
+              0.061 + h * 0.42,
+              z,
+              0.004,
+              h,
+              0.019,
+              3,
+            );
+            tuft.rotation.z = 0.25 * sin(phase);
+          }
         }
-        for (const x of [-0.169, 0.169]) box(field, bark, x, 0.063, 0.193, 0.026, 0.13, 0.024);
-        box(field, 0xc7995c, 0, 0.093, 0.194, 0.36, 0.027, 0.02);
+        for (const x of [-0.187, 0, 0.187]) box(field, bark, x, 0.081, end(x) + 0.004, 0.027, 0.161, 0.029);
+        for (const y of [0.068, 0.127])
+          box(field, 0xd1934c, 0, y, end(0) + 0.012, 0.412, 0.019, 0.016).rotation.y = side * 0.372;
+        if (side === sign) {
+          const hay = g(field, -0.108 * side, 0.076, 0.371);
+          hay.scale.set(1, 1, 0.762);
+          hay.rotation.z = pi / 2;
+          cy(hay, 0xde942b, 0, 0, 0, 0.079, 0.181, 0.079, 10);
+          for (const j of [-1, 1]) cy(hay, 0x94532a, 0, j * 0.055, 0, 0.081, 0.015, 0.081, 10);
+        }
+      }
+      for (const d of [-1, 1]) {
+        for (let l = 0; l < 5; l++) {
+          const stone = cy(
+            p,
+            l % 2 ? 0xc6975b : 0xd9bb7a,
+            sign * d * (0.083 + l * 0.061),
+            0.012,
+            -0.055 - l * 0.058,
+            0.066,
+            0.015,
+            0.069,
+            6,
+          );
+          stone.scale.z = 0.66;
+        }
       }
       oak(p, -sign * 0.862, -0.296, 0.313);
     } else if (terrain === 'Schrein') sanctuary(p, i);
@@ -2218,6 +2295,7 @@ window.realmScene = function (THREE, K, pick, inspect) {
       district(site, i, a.terrain === 'Burg');
     } else landscape(site, i, a.terrain);
     const solid = bake(site);
+    solid.matrixAutoUpdate = false;
     solid.userData.id = i;
     sceneryHits.push(solid);
     places.push(site);
@@ -2225,6 +2303,7 @@ window.realmScene = function (THREE, K, pick, inspect) {
     if (a.terrain === 'Dorf') cityRamparts(fort);
     else parapet(fort);
     const barrier = bake(fort);
+    barrier.matrixAutoUpdate = false;
     // Keep even the outermost foundations clear of both riverbanks.
     const maxRadius = (m) => {
       const verts = m.geometry.attributes.position;
@@ -2315,6 +2394,7 @@ window.realmScene = function (THREE, K, pick, inspect) {
 
     let b = document.createElement('button');
     b.className = 'badge';
+    b.style.left = b.style.top = '0';
     b.onclick = () => pick(i);
     b.oncontextmenu = (e) => {
       e.preventDefault();
@@ -2382,38 +2462,85 @@ window.realmScene = function (THREE, K, pick, inspect) {
     const c = g(trim);
     c.rotation.y = ((i + 0.5) * pi) / 3;
     const v = g(c, 0, -0.264, -8.81);
-    ball(v, leather, 0, 0.115, 0, 0.482, 0.144, 0.186);
-    rod(v, gold, [0, 0.157, 0], [0, 0.948, 0], 0.025);
-    plate(
-      v,
-      ivory,
-      [
-        [-0.032, 0.867],
-        [-0.331, 0.318],
-        [-0.024, 0.306],
-      ],
-      0,
-      0.018,
-    );
+    // Clinker planking, raised sterncastle and a pair of curved sails.
+    for (let k = 0; k < 4; k++) {
+      const len = 0.38 + 0.042 * k,
+        w = 0.116 + 0.022 * k;
+      const plank = plate(
+        v,
+        [0x41232a, 0x874325, 0xbb6a32, 0xf5c15f][k],
+        [
+          [-len, 0.0],
+          [-len * 0.66, -w],
+          [len * 0.58, -w * 0.92],
+          [len + 0.047, 0],
+          [len * 0.58, w * 0.92],
+          [-len * 0.66, w],
+        ],
+        0,
+        0.032,
+      );
+      plank.rotation.x = -pi / 2;
+      plank.position.y = 0.024 + 0.046 * k;
+    }
+    box(v, leather, -0.265, 0.212, 0, 0.2, 0.08, 0.23);
+    box(v, 0xdb9554, -0.265, 0.258, 0, 0.205, 0.019, 0.24);
+    for (const j of [-1, 1]) {
+      rod(v, gold, [-0.34, 0.27, j * 0.112], [-0.17, 0.27, j * 0.112], 0.011);
+      rod(v, leather, [-0.32, 0.26, j * 0.096], [0, 0.91, 0], 0.007);
+      for (let k = 0; k < 4; k++) box(v, iron, -0.16 + k * 0.117, 0.118, j * 0.163, 0.054, 0.034, 0.012);
+    }
+    rod(v, bark, [0.29, 0.17, 0], [0.607, 0.318, 0], 0.024, 0.012);
+    rod(v, bark, [0, 0.15, 0], [0, 1.015, 0], 0.026, 0.015);
+    rod(v, gold, [0, 0.95, 0], [0.55, 0.29, 0], 0.006);
+    cy(v, gold, 0, 0.89, 0, 0.07, 0.043, 0.05, 8);
     plate(
       v,
       palette[i],
       [
-        [0.038, 0.763],
-        [0.341, 0.332],
-        [0.038, 0.309],
+        [-0.01, 1.028],
+        [-0.219, 1.05],
+        [-0.157, 0.995],
+        [-0.22, 0.951],
+        [-0.01, 0.944],
       ],
       0,
-      0.018,
+      0.008,
     );
+    for (const side of [-1, 1]) {
+      const geo = new T.PlaneGeometry(1, 1, 6, 6),
+        pos = geo.attributes.position;
+      for (let j = 0; j < pos.count; j++) {
+        const u = pos.getX(j) + 0.5,
+          h = pos.getY(j) + 0.5;
+        pos.setXYZ(
+          j,
+          side * (0.033 + 0.384 * u * (1 - 0.96 * h)),
+          0.302 + h * (side < 0 ? 0.544 : 0.496) + 0.021 * u,
+          0.101 * sin(pi * u) * sin(pi * h),
+        );
+      }
+      geo.computeVertexNormals();
+      mesh(v, geo, side < 0 ? ivory : palette[i]);
+      // Reverse winding for the inner face before baking into the shared mesh.
+      const idx = Array.from(geo.index.array);
+      geo.setIndex(idx.concat([...idx].reverse()));
+      rod(v, leather, [0, 0.292, 0], [side * 0.428, 0.316, 0], 0.013);
+    }
+    for (let j of [-1, 1]) {
+      rod(v, gold, [-0.27, 0.214, j * 0.142], [0.227, 0.214, j * 0.142], 0.009);
+      for (let k = 0; k < 4; k++) box(v, bark, -0.268 + 0.164 * k, 0.19, j * 0.142, 0.012, 0.061, 0.014);
+    }
     for (let j of [-1, 1]) rod(v, 0x91e4d7, [-0.16, 0.02, j * 0.17], [-0.77, 0.02, j * 0.309], 0.016, 0.005);
   }
   bake(trim);
+  const fixturesBase = g(S);
   for (let j = 0; j < 6; j++) {
     let a = (j * pi) / 3;
-    cy(room, leather, 8 * sin(a), -3.54, 8 * cos(a), 0.62, 4.42, 0.84, 8);
-    ball(room, gold, 11.39 * sin(a), -0.31, 11.39 * cos(a), 0.15, 0.072, 0.15);
+    cy(fixturesBase, leather, 8 * sin(a), -3.54, 8 * cos(a), 0.62, 4.42, 0.84, 8);
+    ball(fixturesBase, gold, 11.39 * sin(a), -0.31, 11.39 * cos(a), 0.15, 0.072, 0.15);
   }
+  bake(fixturesBase);
   const crown = g(S, 0, 1.36, -0.62),
     pieces = [];
   for (let j = 0; j < 8; j++) {
@@ -2441,39 +2568,146 @@ window.realmScene = function (THREE, K, pick, inspect) {
     pieces.push(v);
   }
   // The library occupies the same coordinate system as the playing surface.
-  box(room, 0x2d2330, 0, -6, 0, 75, 0.38, 75);
-  box(room, 0x263346, 0, 6, -17, 60, 28, 1);
+  // A cutaway library. Each wall has its own bounds and can be culled separately.
+  const sides = [],
+    back = g(S),
+    fixtures = g(S),
+    candleLights = [],
+    candleTips = [];
+  // Light and contact shadows are painted once, with no live shadow map.
+  const floorMap = tex(1024, (ctx) => {
+    ctx.fillStyle = '#19151c';
+    ctx.fillRect(0, 0, 1024, 1024);
+    for (let j = 0; j < 24; j++)
+      for (let k = -1; k < 16; k++) {
+        const x = 64 * k + 32 * (j % 2),
+          y = (1024 * j) / 24;
+        const col = ctx.createLinearGradient(x, y, x + 64, y + 43);
+        col.addColorStop(0, ['#443338', '#453539', '#372c33', '#403138'][Math.round(1.5 + 1.5 * sin(71 * k + j * 3))]);
+        col.addColorStop(1, '#30252a');
+        ctx.fillStyle = col;
+        ctx.fillRect(x + 0.65, y + 0.7, 62.7, 41.23);
+        ctx.fillStyle = '#b5947b33';
+        ctx.fillRect(x + 1, y + 1, 61, 1);
+      }
+    ctx.translate(512, 512);
+    for (const [r, w, c] of [
+      [342, 39, '#281e27'],
+      [361, 2, '#aa8049'],
+      [323, 2, '#886131'],
+      [351, 1, '#a57642'],
+      [333, 1, '#a57642'],
+    ]) {
+      ctx.beginPath();
+      ctx.arc(0, 0, r, 0, pi * 2);
+      ctx.strokeStyle = c;
+      ctx.lineWidth = w;
+      ctx.stroke();
+    }
+    for (let l = 0; l < 96; l++) {
+      ctx.rotate(pi / 48);
+      ctx.beginPath();
+      ctx.moveTo(-8, 342);
+      ctx.lineTo(0, 336);
+      ctx.lineTo(8, 342);
+      ctx.lineTo(0, 348);
+      ctx.closePath();
+      ctx.fillStyle = l % 4 ? '#654732' : '#c79752';
+      ctx.fill();
+    }
+    function occlusion(x, z, r) {
+      const gr = ctx.createRadialGradient(x, z, r * 0.35, x, z, r);
+      gr.addColorStop(0, '#090415cd');
+      gr.addColorStop(1, '#0a051400');
+      ctx.fillStyle = gr;
+      ctx.fillRect(x - r, z - r, r * 2, r * 2);
+    }
+    occlusion(0, 0, 368);
+    for (let i = 0; i < 6; i++)
+      occlusion(((8 * 512) / 17) * sin((i * pi) / 3), ((8 * 512) / 17) * cos((i * pi) / 3), 59);
+    for (let d of [-1, 1]) occlusion(d * 292, -154, 46);
+    for (let i = 0; i < 4; i++) {
+      ctx.rotate(pi / 2);
+      const gr = ctx.createLinearGradient(0, 408, 0, 504);
+      gr.addColorStop(0, '#120b1600');
+      gr.addColorStop(1, '#100814cc');
+      ctx.fillStyle = gr;
+      ctx.fillRect(-512, 408, 1024, 105);
+    }
+  });
+  mesh(S, new T.PlaneGeometry(34, 34), new T.MeshBasicMaterial({ map: floorMap }), 0, -5.81, 0).rotation.x = -pi / 2;
+  box(fixtures, 0x1b141d, 0, -6.03, 0, 85, 0.38, 85);
+  for (let k = 0; k < 4; k++) {
+    const wall = g(S);
+    wall.rotation.y = (k * pi) / 2;
+    sides.push(wall);
+    box(wall, 0x322736, 0, 6, -17, 33.98, 24, 1);
+    for (const y of [-4.6, 0.1, 9.7, 14.4]) {
+      box(wall, leather, 0, y, -16.13, 32.96, 0.42, 0.76);
+      box(wall, 0xc18842, 0, y + 0.15, -15.73, 32.94, 0.04, 0.063);
+    }
+    if (k) {
+      for (let j = -2; j <= 2; j++) {
+        const arch = g(wall, j * 6.28, 0, -16.3);
+        box(arch, 0x162938, 0, 4.2, 0, 5.63, 9.5, 0.51);
+        for (let l = -2; l <= 2; l++) {
+          box(arch, 0x284460, l * 0.98, 4.12, 0.272, 0.918, 7.88, 0.085);
+          for (let d of [-1, 1]) box(arch, 0x90623a, l * 0.98 + d * 0.462, 4.12, 0.36, 0.039, 8.05, 0.094);
+        }
+        for (const y of [0.2, 3.8, 7.92]) box(arch, 0x594032, 0, y, 0.49, 5.18, 0.19, 0.3);
+        for (let d of [-1, 1]) {
+          box(arch, 0x523129, d * 2.88, 4, 0.28, 0.485, 19.5, 0.74);
+          box(arch, 0x7d4827, d * 2.88, 4, 0.68, 0.31, 19.5, 0.111);
+          for (let y of [-0.2, 8.6]) box(arch, 0xb58043, d * 2.88, y, 0.4, 0.62, 0.34, 0.81);
+          rod(arch, 0x725031, [d * 2.69, 6.83, 0.56], [d * 0.55, 9.3, 0.56], 0.164);
+        }
+        for (let y = 0; y < 3; y++) box(arch, 0x593226, 0, -1 - y * 1.6, 0.36, 5.38, 1.48, 0.46);
+        const ring = mesh(arch, new T.TorusGeometry(1.25, 0.076, 5, 24), gold, 0, 5.8, 0.52);
+        for (let d = 0; d < 8; d++)
+          rod(arch, 0xe6ac5a, [0, 5.8, 0.52], [1.23 * sin((d * pi) / 4), 5.8 + 1.23 * cos((d * pi) / 4), 0.52], 0.036);
+      }
+    }
+    bake(wall);
+  }
+  const leafPlane = new T.PlaneGeometry(1, 1);
+  function binding(book, c, y, z, w, h) {
+    shape(book, leafPlane, c, 0, y, z, w, h, 1);
+  }
+  // Bindings, headbands and page blocks share a single shelf mesh per bank.
   for (let side of [-1, 1]) {
-    for (let k = 0; k < 3; k++) {
-      const shelves = g(room, side * (6.55 + 5.23 * k), 0, -15.58);
+    for (let k = 0; k < 2; k++) {
+      const shelves = g(back, side * (7.05 + 5.25 * k), 0, -15.63);
+      box(shelves, dark, 0, 3, -0.54, 5.21, 17, 0.19);
       for (let j = -3; j < 9; j++) {
-        box(shelves, 0x593323, 0, j * 1.48, 0, 5.25, 0.17, 1.09);
-        for (let l = 0; l < 15; l++) {
-          let h = 0.75 + rand() * 0.51,
-            x = (l - 7) * 0.313;
-          box(
-            shelves,
-            [0x792f27, 0x263c51, 0x355045, 0x583442, 0x986039][Math.floor(rand() * 5)],
-            x,
-            j * 1.48 + h / 2 + 0.1,
-            0,
-            0.28,
-            h,
-            0.77,
-          );
-          box(shelves, gold, x, j * 1.48 + h * 0.82, 0.395, 0.27, 0.044, 0.036);
+        const y = j * 1.48;
+        box(shelves, 0x633822, 0, y, 0, 5.22, 0.175, 1.18);
+        box(shelves, 0xbb7941, 0, y - 0.025, 0.61, 5.17, 0.064, 0.05);
+        let x = -2.32;
+        for (let l = 0; l < 14; l++) {
+          const w = 0.265 + 0.12 * rand(),
+            h = 0.72 + rand() * 0.52,
+            z = 0.045 + rand() * 0.121;
+          if (x + w > 2.34) break;
+          const cover = [0x90352c, 0x1e4552, 0x336048, 0x4e2c47, 0x935229, 0x372435][Math.floor(rand() * 6)];
+          const book = g(shelves, x + w / 2, y + 0.09, z);
+          box(book, cover, 0, h * 0.5, 0, w - 0.017, h, 0.731);
+          shape(book, leafPlane, 0xe0bd82, 0, h + 0.006, -0.021, w - 0.077, 0.579, 1).rotation.x = -pi / 2;
+          for (const t of [0.135, 0.83]) binding(book, 0xd3984b, t * h, 0.376, w - 0.014, 0.033);
+          if (l % 3 !== 1) {
+            binding(book, 0x341e21, h * 0.63, 0.377, w * 0.79, 0.213);
+            for (let a = 0; a < 2; a++)
+              binding(book, 0xe2bb6b, h * 0.63 + a * 0.057 - 0.028, 0.389, w * (0.58 - 0.18 * a), 0.019);
+          }
+          x += w;
         }
       }
-      for (let s of [-1, 1]) box(shelves, 0x4c3027, s * 2.5, 3, 0, 0.29, 16, 1.16);
-    }
-    box(room, 0x252035, side * 16, 3, 0, 0.8, 25, 36);
-    for (let j = -2; j < 3; j++) {
-      box(room, 0x533024, side * 15.3, 4, j * 6, 0.68, 23, 0.68);
-      box(room, 0x1a3246, side * 15, 5, j * 6 + 3, 0.3, 12, 4.6);
+      for (const d of [-1, 1]) box(shelves, 0x4a2c25, d * 2.49, 3.9, 0.024, 0.274, 18.42, 1.29);
+      bake(shelves);
     }
     for (let j = 0; j < 3; j++) {
       let f = j + (side > 0 ? 3 : 0),
-        p = g(room, side * (5.68 + j * 4.5), 4, -14.53);
+        p = g(room, side * (5.84 + j * 3.8), 4, -14.53);
+      for (const end of [-1, 1]) rod(p, iron, [end * 1.42, 4.6, 0], [end * 1.42, 4.6, -1.7], 0.052);
       plate(
         p,
         palette[f],
@@ -2497,15 +2731,48 @@ window.realmScene = function (THREE, K, pick, inspect) {
       });
       mesh(p, new T.PlaneGeometry(2, 2), new T.MeshBasicMaterial({ map: crest, transparent: true }), 0, 2, 0.09);
     }
+    // Floor-standing brass candelabra with a central stem, drip trays and wicks.
+    const stand = g(fixtures, side * 9.71, -5.81, -5.12);
+    cy(stand, iron, 0, 0.175, 0, 0.45, 0.35, 0.72, 8);
+    cy(stand, gold, 0, 0.455, 0, 0.238, 0.21, 0.47, 8);
+    cy(stand, leather, 0, 2.964, 0, 0.113, 4.82, 0.198, 10);
+    for (const h of [0.65, 4.76, 5.12, 5.36]) cy(stand, gold, 0, h, 0, 0.238, 0.113, 0.265, 10);
     for (let j = -1; j < 2; j++) {
-      let x = side * (8.84 + j * 0.26),
-        z = -4.85 + j * 0.64;
-      cy(room, gold, x, 0.03, z, 0.276, 0.9, 0.42);
-      cy(room, ivory, x, 0.94, z, 0.21, 1.04 + j * 0.36);
-      ball(room, plain, x, 1.69 + j * 0.18, z, 0.118, 0.297, 0.118);
+      const x = side * j * 0.251,
+        z = j * 0.59,
+        top = 6.01 + (j === 0 ? 0.34 : 0);
+      rod(stand, gold, [0, 5.19, 0], [x, 5.63, z], 0.081);
+      rod(stand, gold, [x, 5.62, z], [x, top, z], 0.078);
+      cy(stand, leather, x, top, z, 0.316, 0.145, 0.144, 12);
+      cy(stand, gold, x, top + 0.077, z, 0.325, 0.061, 0.325, 12);
+      const h = 0.71 + 0.117 * j;
+      cy(stand, 0xffdb94, x, top + 0.106 + h / 2, z, 0.177, h, 0.193, 12);
+      cy(stand, ivory, x, top + 0.119 + h, z, 0.145, 0.03, 0.178, 12);
+      for (let a = 0; a < 5; a++) {
+        const length = 0.067 + 0.168 * (0.5 + 0.5 * cos(a * 7 + j));
+        ball(
+          stand,
+          ivory,
+          x + 0.168 * sin(a * 2.4),
+          top + h + 0.092 - length * 0.5,
+          z + 0.168 * cos(a * 2.4),
+          0.042,
+          length * 0.62,
+          0.042,
+        );
+      }
+      rod(stand, dark, [x, top + h + 0.116, z], [x + 0.014, top + h + 0.265, z], 0.021);
+      const fy = top + h + 0.206;
+      const wick = cy(stand, plain, x, fy + 0.173, z, 0.006, 0.374, 0.088, 7);
+      wick.userData.wick = side * 6 + j;
+      ball(stand, plain, x, fy + 0.036, z, 0.092, 0.116, 0.092);
+      candleTips.push(wick);
+      candleLights.push([side * 9.71 + x, fy - 5.67, z - 5.12]);
     }
-    add(S, new T.PointLight(0xff9239, 41, 12), side * 8.6, 2, -5);
+    add(S, new T.PointLight(0xff9239, 41, 12), side * 9.52, 2, -5);
   }
+  bake(fixtures);
+
   let night = tex(512, (c) => {
     let l = c.createLinearGradient(0, 0, 0, 512);
     l.addColorStop(0, '#101642');
@@ -2538,17 +2805,53 @@ window.realmScene = function (THREE, K, pick, inspect) {
   }
   for (let j of [-1, 1]) box(room, 0x604d49, 4.09 * j, 3, -15.56, 1, 14, 1);
   // Hearth under the window, with a hood, stone jambs and twisted logs.
-  box(room, 0x413537, 0, -3.76, -14.47, 5.57, 4.12, 2.45);
-  box(room, 0x30222a, 0, 0.39, -14.74, 5.48, 4.81, 1.58);
-  box(room, 0x1a1117, 0, 0.35, -13.93, 3.8, 3.4, 0.15);
-  for (let j of [-1, 1])
-    for (let i = 0; i < 9; i++) {
-      box(room, [0x614d42, 0x8c7665, 0x51474a][(i + 1) % 3], j * 2.28, i * 0.593 - 2.27, -13.85, 1, 0.57, 1.2);
-    }
-  box(room, leather, 0, 2.94, -13.95, 6.17, 0.41, 1.8);
-  box(room, gold, 0, 2.72, -13.11, 5.92, 0.082, 0.08);
+  const masonry = [0x574440, 0x746055, 0x68544d, 0x443738];
+  // Continuous stone plinth from floor to hearth, then ledge and recessed firebox.
+  box(room, 0x34282b, 0, -3.04, -14.53, 5.87, 5.56, 3.19);
+  for (let j = 0; j < 8; j++) {
+    const count = j % 2 ? 5 : 4;
+    for (let k = 0; k < count; k++)
+      box(
+        room,
+        masonry[(j * 3 + k) % 4],
+        ((k - (count - 1) / 2) * 5.82) / count,
+        -5.464 + j * 0.691,
+        -12.935,
+        5.82 / count - 0.022,
+        0.665,
+        0.14,
+      );
+  }
+  box(room, 0x715242, 0, -0.139, -14.38, 6.27, 0.31, 3.85);
+  box(room, 0x291b1c, 0, 1.35, -14.82, 5.43, 2.72, 1.27);
+  for (let j = 0; j < 6; j++)
+    for (let k = -2; k <= 2; k++)
+      box(
+        room,
+        (k + j) % 2 ? 0x422426 : 0x552c24,
+        k * 0.798 + (j % 2) * 0.2,
+        0.219 + j * 0.438,
+        -14.154,
+        0.773,
+        0.416,
+        0.105,
+      );
+  for (const d of [-1, 1]) {
+    for (let j = 0; j < 5; j++)
+      box(room, masonry[(j + 1) % 4], d * 2.354, 0.283 + j * 0.535, -13.939, 1.032, 0.514, 2.106);
+    box(room, 0x98603c, d * 2.36, 2.66, -13.96, 1.22, 0.204, 2.24);
+    box(room, iron, d * 1.13, 0.19, -13.248, 0.132, 0.368, 1.39);
+    cy(room, gold, d * 1.13, 0.458, -12.602, 0.065, 0.222, 0.102, 8);
+    ball(room, gold, d * 1.13, 0.601, -12.6, 0.118, 0.123, 0.118);
+  }
+  for (let j = -4; j <= 4; j++) box(room, masonry[(j + 4) % 4], j * 0.408, 2.458, -13.661, 0.394, 0.57, 1.374);
+  box(room, leather, 0, 2.94, -14.006, 6.23, 0.408, 2.43);
+  box(room, gold, 0, 2.84, -12.772, 6.14, 0.056, 0.069);
+  box(room, 0x9a623b, 0, 3.14, -14.006, 6.46, 0.13, 2.53);
   for (let i = -1; i <= 1; i++)
-    rod(room, 0x472719, [-1.42, 0.12, -13.36 + i * 0.3], [1.4, 0.23, -13.37 - i * 0.3], 0.24);
+    rod(room, 0x472719, [-1.42, 0.39, -13.31 + i * 0.358], [1.4, 0.39, -13.31 + i * 0.358], 0.182);
+  for (let j = -5; j <= 5; j++) box(room, iron, j * 0.265, 0.207, -13.24, 0.083, 0.086, 1.15);
+  rod(room, iron, [-1.38, 0.271, -12.648], [1.38, 0.271, -12.648], 0.065);
   const flameShape = new T.LatheGeometry(
     [
       new T.Vector2(0.03, 0),
@@ -2568,7 +2871,7 @@ window.realmScene = function (THREE, K, pick, inspect) {
       flameShape,
       new T.MeshBasicMaterial({ color: [0xff531e, 0xff8823, 0xffc635, 0xffe994][(i < 16 ? 0 : 2) + (i % 2)] }),
       rand() * 2.9 - 1.45,
-      0.32,
+      0.46,
       -13.21 + rand() * 0.31 + (i < 16 ? 0 : 0.32),
     );
     m.userData.height = h * (rand() * 0.5 + 0.63);
@@ -2583,7 +2886,16 @@ window.realmScene = function (THREE, K, pick, inspect) {
     for (let j = 0; j < 15; j++) box(stairs, 0xb57b37, 0, j * 0.63 - 2.6, 0, 0.99, 0.102, 0.164);
   }
   for (let side of [-1, 1]) {
-    let globe = g(room, side * 3.94, 3.54, -13.75);
+    box(room, 0x443031, side * 3.13, -1.58, -14.64, 0.58, 8.85, 1.56);
+    const pedestal = g(room, side * 3.98, -5.81, -13.75);
+    box(pedestal, iron, 0, 4.15, 0, 1.015, 8.3, 1.23);
+    for (const y of [0.22, 5.51, 7.99, 8.43]) box(pedestal, 0x95623c, 0, y, 0, 1.28, 0.326, 1.38);
+    box(pedestal, gold, 0, 8.611, 0, 1.31, 0.062, 1.4);
+    let globe = g(room, side * 3.98, 3.63, -13.75);
+    cy(globe, iron, 0, -0.728, 0, 0.298, 0.137, 0.431, 12);
+    cy(globe, gold, 0, -0.636, 0, 0.306, 0.068, 0.308, 12);
+    rod(globe, gold, [0, -0.617, 0], [0, 0.66, 0], 0.028);
+    for (let d of [-1, 1]) ball(globe, gold, 0, d * 0.672, 0, 0.092, 0.093, 0.092);
     for (let j = 0; j < 3; j++) {
       let m = mesh(globe, new T.TorusGeometry(0.704 - 0.081 * j, 0.041, 6, 36), gold);
       m.rotation.set(j * 0.97, 0.32 * j, j * 0.25);
@@ -2591,12 +2903,25 @@ window.realmScene = function (THREE, K, pick, inspect) {
     ball(globe, ice, 0, 0, 0, 0.268, 0.268, 0.268);
     cy(globe, gold, 0, -0.545, 0, 0.08, 0.32, 0.24);
     const lamp = g(room, side * 3.16, 5.63, -13.31);
-    cy(lamp, gold, 0, 2.52, 0, 0.032, 4.22);
-    cy(lamp, plain, 0, 0, 0, 0.315, 0.776, 0.307, 8);
-    for (let j of [-1, 1])
-      cy(lamp, leather, 0, j * 0.461, 0, j === 1 ? 0.137 : 0.413, 0.214, j === 1 ? 0.413 : 0.137, 8);
-    for (let i = 0; i < 6; i++) cy(lamp, gold, 0.321 * cos((i * pi) / 3), 0, 0.321 * sin((i * pi) / 3), 0.025, 0.824);
-    rod(room, gold, [side * 3.73, 2.93, -15.88], [side * 3.73, 9.74, -15.88], 0.06);
+    box(room, iron, side * 4.04, 8.79, -14.96, 0.29, 0.676, 0.29);
+    rod(room, iron, [side * 4.04, 8.79, -15.31], [side * 3.16, 8.79, -13.31], 0.084);
+    rod(room, gold, [side * 4.04, 8.07, -15.31], [side * 3.16, 8.79, -13.31], 0.045);
+    for (let l = 0; l < 13; l++) {
+      let link = mesh(lamp, new T.TorusGeometry(0.117, 0.025, 4, 8), l % 2 ? iron : gold, 0, 0.902 + 0.181 * l, 0);
+      link.rotation.y = l % 2 ? pi / 2 : 0;
+    }
+    cy(lamp, plain, 0, 0, 0, 0.329, 0.962, 0.299, 8);
+    for (const d of [-1, 1]) {
+      cy(lamp, iron, 0, d * 0.597, 0, d > 0 ? 0.114 : 0.468, 0.242, d > 0 ? 0.468 : 0.114, 8);
+      for (const h of [0.446, 0.522]) cy(lamp, gold, 0, d * h, 0, 0.421, 0.048, 0.419, 8);
+      ball(lamp, gold, 0, d * 0.756, 0, 0.12, 0.143, 0.12);
+    }
+    for (let j = 0; j < 8; j++) {
+      const l = g(lamp);
+      l.rotation.y = (j * pi) / 4;
+      box(l, leather, 0, 0, 0.342, 0.047, 0.91, 0.05);
+      for (const d of [-1, 1]) rod(l, gold, [0, d * 0.222, 0.351], [0.129, d * 0.43, 0.298], 0.022);
+    }
   }
   const glowMap = tex(128, (c) => {
     const f = c.createRadialGradient(64, 64, 0, 64, 64, 64);
@@ -2628,9 +2953,9 @@ window.realmScene = function (THREE, K, pick, inspect) {
   }
   for (const q of [-1, 1]) {
     halo(3.16 * q, 5.63, -13.16, 0xffad39, 4.4, 0.79);
-    halo(3.94 * q, 3.54, -13.43, 0x65cfff, 2.85, 0.56);
-    for (let j = -1; j < 2; j++) halo(q * (8.84 + j * 0.26), 1.67 + j * 0.18, -4.85 + j * 0.64, 0xff9f29, 2.16, 0.71);
+    halo(3.98 * q, 3.63, -13.43, 0x65cfff, 2.85, 0.56);
   }
+  for (const [x, y, z] of candleLights) halo(x, y, z, 0xffac43, 1.62, 0.63);
   const warmth = halo(0, 1.13, -12.63, 0xff5d12, 6, 0.8);
   halo(0, 8.66, -15.45, 0x6abfff, 11, 0.48);
   const motes = new T.BufferGeometry(),
@@ -2653,6 +2978,28 @@ window.realmScene = function (THREE, K, pick, inspect) {
     ),
   );
   bake(room);
+  // One instanced draw for the moving hearth.
+  const tongues = new T.InstancedMesh(flameShape, new T.MeshBasicMaterial(), flames.length);
+  tongues.instanceMatrix.setUsage(T.DynamicDrawUsage);
+  flames.forEach((f, i) => {
+    f.removeFromParent();
+    tongues.setColorAt(i, f.material.color);
+    f.updateMatrix();
+    tongues.setMatrixAt(i, f.matrix);
+  });
+  tongues.boundingSphere = new T.Sphere(new T.Vector3(0, 1.2, -13), 2.5);
+  room.add(tongues);
+  // Keep the architecture out of the per-frame transform traversal.
+  for (const root of [room, back, fixtures, fixturesBase, trim, ...sides]) {
+    root.updateMatrixWorld(true);
+    root.traverse((obj) => {
+      if (obj.userData.wick !== undefined) return;
+      obj.matrixAutoUpdate = false;
+      obj.matrixWorldAutoUpdate = false;
+    });
+  }
+  const rearGlows = S.children.filter((o) => o.isSprite && o.position.z < -11);
+
   add(S, new T.HemisphereLight(0xfff1de, 0x8e7491, 1.18));
   add(S, new T.DirectionalLight(0xffdc9e, 2.08), 5, 7, 3);
   add(S, new T.DirectionalLight(0x78cdff, 2.2), -4, 5, -4);
@@ -2680,6 +3027,7 @@ window.realmScene = function (THREE, K, pick, inspect) {
     const j = (2 * pi * i) / 32;
     box(stand, gold, 1.78 * sin(j), 0.489, 1.78 * cos(j), 0.044, 0.02, i % 4 ? 0.081 : 0.17).rotation.y = j;
   }
+  bake(stand);
   let displayed = -1;
   const podium = g(S, 0, 0, 0);
   cy(podium, iron, 0, 0.328, 0, 1.16, 0.65, 1.4, 16);
@@ -3080,7 +3428,16 @@ window.realmScene = function (THREE, K, pick, inspect) {
             xz[i][1] - xz[duelSite][1] < 5)));
     breeze.value = economy || reduced ? 0 : t;
     fly(t, hide);
-    const key = crossing + '/' + duelSite + '/' + closeSite + '/' + (closeSite < 0 ? '' : detailAngle) + '/' + economy;
+    const key =
+      crossing +
+      '/' +
+      duelSite +
+      '/' +
+      closeSite +
+      '/' +
+      (closeSite < 0 ? '' : Math.round(detailAngle * 80)) +
+      '/' +
+      economy;
     if (key !== hiddenKey) {
       hiddenKey = key;
       places.forEach((v, i) => {
@@ -3165,12 +3522,17 @@ window.realmScene = function (THREE, K, pick, inspect) {
     drag = null;
   };
   canvas.onpointercancel = () => (drag = null);
-  canvas.onwheel = (e) => {
+  function wheel(e) {
+    if (fight || mode === 'Halle' || state.phase !== 'play' || e.ctrlKey) return;
+    e.preventDefault();
+    const px = e.deltaY * (e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? innerHeight : 1);
+    const factor = Math.exp(Math.max(-0.19, Math.min(0.19, px * 0.00105)));
     if (closeSite >= 0) {
-      desiredDistance = Math.min(9, Math.max(crossing >= 0 ? 1.18 : 3, desiredDistance * Math.exp(e.deltaY * 0.001)));
+      desiredDistance = Math.min(9, Math.max(crossing >= 0 ? 1.18 : 3, desiredDistance * factor));
       dirty = true;
-    } else setZoom(zoom * Math.exp(e.deltaY * 0.001));
-  };
+    } else setZoom(zoom * factor);
+  }
+  for (const node of [canvas, $('labels')]) node.addEventListener('wheel', wheel, { passive: false });
   function setZoom(v) {
     if (fight) return;
     zoom = Math.max(0.45, Math.min(v, 1.4));
@@ -3220,6 +3582,8 @@ window.realmScene = function (THREE, K, pick, inspect) {
       v = clamp(v);
       return v * v * (3 - 2 * v);
     };
+  const focus = new T.Vector3(),
+    eye = new T.Vector3();
   let motionTime = 0,
     deadline = 0;
   document.addEventListener('visibilitychange', () => {
@@ -3229,21 +3593,19 @@ window.realmScene = function (THREE, K, pick, inspect) {
   function animate(now) {
     requestAnimationFrame(animate);
     if (!state || document.hidden) return;
-    // Use the display clock. Carry fractional time across frames on fast displays.
-    const active = fight || claim || arrival || target >= 0;
-    const fps = active ? 60 : reduced ? 15 : economy ? 30 : 60;
-    const ms = 1000 / fps;
-    if (!dirty && now + 0.8 < deadline) return;
-    deadline = dirty || !deadline || now - deadline > ms ? now + ms : deadline + ms;
-    const dt = previous ? Math.min(0.066, Math.max(0, now - previous) / 1000) : 1 / 60;
+    // Follow every display refresh during interaction and in normal quality.
+    const ms = reduced ? 1000 / 15 : economy ? 1000 / 30 : 0;
+    if (ms && !dirty && !fight && !claim && !arrival && now + 0.6 < deadline) return;
+    deadline = dirty || now - deadline > ms ? now + ms : deadline + ms;
+    const dt = previous ? Math.min(0.08, Math.max(0, now - previous) / 1000) : 1 / 60;
     previous = now;
     motionTime += dt;
-    const easeCamera = reduced ? 1 : 1 - Math.exp(-dt * 14);
+    const easeCamera = reduced ? 1 : 1 - Math.exp(-dt * 21);
     if (closeSite >= 0) {
       detailAngle += (desiredAngle - detailAngle) * easeCamera;
       detailDistance += (desiredDistance - detailDistance) * easeCamera;
       if (Math.abs(desiredAngle - detailAngle) < 0.0005) detailAngle = desiredAngle;
-      if (Math.abs(desiredDistance - detailDistance) < 0.001) detailDistance = desiredDistance;
+      if (Math.abs(desiredDistance - detailDistance) < 0.00015) detailDistance = desiredDistance;
     }
     dirty = closeSite >= 0 && (detailAngle !== desiredAngle || detailDistance !== desiredDistance);
     if (arrival) {
@@ -3266,24 +3628,33 @@ window.realmScene = function (THREE, K, pick, inspect) {
     fireflies.rotation.y = 0.048 * sin(t * 0.22);
     warmth.material.opacity = 0.76 + 0.052 * sin(t * 9);
     fire.intensity = 62 + sin(t * 12) * 7;
-    flames.forEach((m, i) => {
-      m.scale.y = m.userData.height * (0.94 + 0.16 * sin(t * 6 + i));
-      m.rotation.z = 0.15 * cos(i + t * 5);
+    candleTips.forEach((m) => {
+      const a = m.userData.wick;
+      m.scale.y = 0.954 + 0.093 * sin(t * 6.3 + a) + 0.043 * sin(11 * t - a);
+      m.rotation.z = 0.116 * sin(5 * t + a);
     });
+    if (room.visible)
+      flames.forEach((m, i) => {
+        m.scale.y = m.userData.height * (0.94 + 0.16 * sin(t * 6 + i));
+        m.rotation.z = 0.15 * cos(i + t * 5);
+        m.updateMatrix();
+        tongues.setMatrixAt(i, m.matrix);
+      });
+    if (room.visible) tongues.instanceMatrix.needsUpdate = true;
     const end = state.phase === 'gameOver',
       lobby = mode === 'Halle',
       flat = mode === 'Karte';
-    const focus = new T.Vector3(),
-      eye = new T.Vector3();
-    effectiveZoom += (zoom - effectiveZoom) * easeCamera;
-    if (Math.abs(effectiveZoom - zoom) < 0.001) effectiveZoom = zoom;
+    focus.set(0, 0, 0);
+    effectiveZoom *= Math.pow(zoom / effectiveZoom, easeCamera);
+    if (Math.abs(effectiveZoom - zoom) < 0.00006) effectiveZoom = zoom;
     else dirty = true;
     const fit = Math.max(1, (innerWidth < 760 ? 1.04 : 1.42) / C.aspect),
       dist = effectiveZoom * fit * (flat ? 36.8 : innerWidth < 700 ? 33.1 : 31.3);
     let pitch = flat ? 1.561 : innerWidth < 700 ? 1.14 : 0.805;
     if (sel >= 0 && zoom < 1) focus.set(xz[sel][0], 0, xz[sel][1]).multiplyScalar(scale * (1 - zoom ** 2));
     focusBlend.lerp(focus, easeCamera);
-    if (focusBlend.distanceToSquared(focus) > 0.0001) dirty = true;
+    if (focusBlend.distanceToSquared(focus) > 0.0000001) dirty = true;
+    else focusBlend.copy(focus);
     focus.copy(focusBlend);
     eye.set(sin(angle) * dist * cos(pitch), dist * sin(pitch), cos(angle) * dist * cos(pitch)).add(focus);
     stand.visible = lobby && displayed >= 0 && innerWidth > 850;
@@ -3480,7 +3851,9 @@ window.realmScene = function (THREE, K, pick, inspect) {
             : 0.098) *
         (1 - currentZoom) +
       currentZoom * (innerHeight < 550 ? 0.068 : 0.049);
-    C.setViewOffset(innerWidth, innerHeight, 0, Math.round(lift * innerHeight), innerWidth, innerHeight);
+    const offset = lift * innerHeight;
+    if (!C.view || C.view.offsetY !== offset || C.view.width !== innerWidth || C.view.height !== innerHeight)
+      C.setViewOffset(innerWidth, innerHeight, 0, offset, innerWidth, innerHeight);
     C.updateMatrixWorld();
     landscapeFrame(now, t, reduced ? 0 : dt);
     crown.rotation.y = t * 0.365 + 0.054 * sin(t * 0.83);
@@ -3526,11 +3899,20 @@ window.realmScene = function (THREE, K, pick, inspect) {
           .set(xz[i][0], 0.26, xz[i][1] + (state.tiles[i].owner === -1 ? 0.75 : 0.87))
           .multiplyScalar(scale)
           .project(C);
-        b.style.left = (v.x + 1) * 50 + '%';
-        b.style.top = (1 - v.y) * 50 + '%';
-        b.hidden = v.z > 1;
+        const hidden = Math.abs(v.x) > 1.1 || Math.abs(v.y) > 1.12 || v.z > 1 || v.z < -1;
+        if (b.hidden !== hidden) b.hidden = hidden;
+        if (!hidden)
+          b.style.translate =
+            ((v.x + 1) * innerWidth * 0.5).toFixed(2) + 'px ' + ((1 - v.y) * innerHeight * 0.5).toFixed(2) + 'px';
       });
     }
+    // Cut away walls behind the viewer, leaving the opposite bays closed.
+    sides[0].visible = eye.z > -11.9;
+    sides[1].visible = eye.x > -13.6;
+    sides[2].visible = eye.z < 13.6;
+    sides[3].visible = eye.x < 13.6;
+    room.visible = back.visible = sides[0].visible;
+    for (const light of rearGlows) light.visible = room.visible;
     R.render(S, C);
   }
   animate(0);
