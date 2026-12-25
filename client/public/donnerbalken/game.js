@@ -124,6 +124,8 @@ function leave14(){
  if(!celebrate14)return
  document.body.classList.remove('awards14');$('prize14')?.remove();celebrate14=false
  window.honors14(null);music14(finished?null:'inn')
+ // the table may have changed while the podium stood
+ if(all)render()
 }
 document.addEventListener('keydown',e=>{if(celebrate14&&e.key==='Escape'){e.stopImmediatePropagation();leave14()}},true)
 
@@ -170,6 +172,8 @@ function stopSample(){
 }
 function fx(key,vol=.65,delay=0,sample=false){
  if(!sound)return
+ // Regenguss: the two scrubbing samples together were harsh
+ if(key==='c19'){rain23(vol,delay);return}
  if(/^c1[0-9]$/.test(key)){
  const pair=[['c0','build'],['c6','c8'],['paper','c7'],['paper','tap'],['c5','c0'],['in','c8'],['c1','c3'],['c8','c9'],['c6','c6'],['wash','c2']][+key.slice(1)-10]
  fx(pair[0],vol*.84,delay,sample);fx(pair[1],vol*.55,delay+.32,false);return
@@ -191,6 +195,24 @@ function fx(key,vol=.65,delay=0,sample=false){
  node.onended=()=>{if(preview===node){preview=null;balance()}node.disconnect();g.disconnect()}
  node.start(at,t,d)
  })
+}
+/** a soft shower: hushed noise that swells and fades, with a few drops on the roof */
+function rain23(vol,delay=0){
+ initAudio();if(!eventsBus)return
+ const at=ctx.currentTime+delay,len=2.6,rate=ctx.sampleRate
+ const buf=ctx.createBuffer(1,Math.ceil(rate*len),rate),d=buf.getChannelData(0)
+ let low=0
+ for(let i=0;i<d.length;i++){low=low*.55+(Math.random()*2-1)*.45;d[i]=low*.55}
+ for(let n=0;n<70;n++){
+  const from=Math.floor(Math.random()*(d.length-rate*.06)),hz=900+Math.random()*1400,loud=.12+Math.random()*.2
+  for(let i=0;i<rate*.05;i++)d[from+i]+=Math.sin(i/rate*hz*6.283)*loud*Math.exp(-i/(rate*.008))*Math.min(1,i/90)
+ }
+ const src=ctx.createBufferSource(),hp=ctx.createBiquadFilter(),lp=ctx.createBiquadFilter(),g=ctx.createGain()
+ src.buffer=buf;hp.type='highpass';hp.frequency.value=300;lp.type='lowpass';lp.frequency.value=2600
+ g.gain.setValueAtTime(0,at);g.gain.linearRampToValueAtTime(vol*.34,at+.7);g.gain.setValueAtTime(vol*.34,at+1.3);g.gain.linearRampToValueAtTime(0,at+len)
+ src.connect(hp);hp.connect(lp);lp.connect(g);g.connect(eventsBus)
+ src.onended=()=>{src.disconnect();hp.disconnect();lp.disconnect();g.disconnect()}
+ src.start(at)
 }
 function switchSound(){sound=!sound;if(sound)initAudio();else stopSample();balance();render()}
 function tone(n){if(n===245)fx('paper',.62);if(n===440)bell()}
@@ -942,7 +964,6 @@ bar18()
 function render(){
 if(!all)return
 window.signWait8={}
- document.body.classList.toggle('myturn23',!finished&&myTurn())
  moves7.filter(e=>e.g).forEach((e,j)=>window.signWait8[e.i]=(moves7.some(v=>v.n!=null)?3100:1250)+j*145)
 window.setBoard?.(me.h,row21(),me.cash,round)
 let choosing=selected!==null||mode!==null
@@ -950,24 +971,24 @@ $('game').innerHTML=`<header><div class="scores">${court18()}</div></header>
 <div class="land">${row21().map((id,j)=>pick9(id,j)).join('')}<div class="bar" onclick="event10()"><div class="bells16">${many(8,i=>'<i class="'+(i+1<round||finished?'done':i+1===round?'now':'')+'">'+bellIcon16+'</i>')}</div><b>Runde ${round} von 8 · ${events[round-1][0]}</b><span>${events[round-1][1]}</span></div>
 <div class="yard">${me.h.map((s,i)=>{
 let a=active(i),v=a&&selected!==null?bid(me,i,selected):null
-let label=s.g?people[s.g.id][0]:s.d===2?'Gesperrt':s.u?upgrades[i][0]:'Haus '+['I','II','III','IV'][i]
+let label=s.block&&!s.g?'Holzwurm':s.g?people[s.g.id][0]:s.d===2?'Gesperrt':s.u?upgrades[i][0]:'Haus '+['I','II','III','IV'][i]
 let sub=s.g?s.g.v+' Gold · '+s.t+' × 🔔':s.d===2?'2/2 · Putzen':s.d?'1/2 · Noch 1 Gast':'Frei · sauber'
-if(s.u&&!s.g&&s.d===2)label=upgrades[i][0]+' · Zu';if(s.u&&!s.g&&s.d<2)label='✦ '+upgrades[i][0]
+if(s.u&&!s.g&&s.d===2)label=upgrades[i][0]+' · Zu';if(s.u&&!s.g&&s.d<2&&!s.block)label='✦ '+upgrades[i][0]
+if(s.block&&!s.g)sub='Zu bis nach deinem Zug'
 if(s.u&&s.g)sub=upgrades[i][0]+' · '+s.t+' 🔔 · '+s.g.v+' G'
 if(s.g)sub=(s.protected15?'✦ ':'')+(round-s.g.arrival+Number(finished))+' vorbei · '+s.t+' übrig · '+s.g.v+' G'
 if(v){label='Einlassen';sub=v.v+' Gold · '+(v.id===3?(round===7&&i===3&&s.u?'1':round===7||i===3&&s.u?'1–2':'1–3'):v.t)+' × 🔔'}
 else if(a&&mode===7){label=upgrades[i][0];sub='Gratis ausbauen'}
 else if(a)sub=deck[mode][0]
-return btn(v?admit16(v,i):'<span>'+label+'<small>'+sub+'</small></span>','house('+i+')','hut '+(!a&&!s.g&&!s.u&&!s.d?'idle ':'')+(a?'ready':s.d===2?'locked':s.d?'warn':''),finished||choosing&&!a)
+return btn(v?admit16(v,i):'<span>'+label+'<small>'+sub+'</small></span>','house('+i+')','hut '+(!a&&!s.g&&!s.u&&!s.d&&!s.block?'idle ':'')+(a?'ready':s.d===2||s.block?'locked':s.d?'warn':''),finished||choosing&&!a)
 }).join('')}</div></div>
 <div class="play">${turn18(choosing)}</div>${rivals24()}
 <button class="ringer16 ${!finished&&myTurn()&&(!ap||!todo16().length)?'call':''}" ${!finished&&!myTurn()?'disabled':''} onclick="${finished?'result()':'ring()'}">${bellIcon16}<span>${finished?'Ergebnis':!myTurn()?'Warten':!lastOfRound()?'Zug beenden':round===8?'Letzte Glocke':'Glocke läuten'}</span></button>
 <div class="table"><div class="hand"><div><h3>Deine Hand</h3><small>${!myTurn()?'Nicht dran':played?'Gespielt':'1 pro Zug'}</small></div><section class="fan n${hand.length}">${hand.map(playHand).join('')}</section></div>
 <div class="ledger7">${stack7(0)}${stack7(1)}</div><div class="foot">${selected!==null?'„'+sayings[q[selected]][(round-1)%3]+'“':mode!==null?'„'+sayings[18+mode][0]+'“':'Gäste auf dem Tisch wählen　 ✦　 Rechtsklick zum Vergrößern'}</div></div>`
 if(selected!==null||mode!==null&&mode!==3||moves7.length||finished)window.close9=false
-if(mode===3&&selected===null)window.close9=window.auto21=true;else if(window.auto21)window.close9=window.auto21=false
 syncLens()
- inkCards();display7();coins16();sync18();fan18();after19()
+ inkCards();display7();worms24();coins16();sync18();fan18();after19()
 if(faces.every(x=>x.naturalWidth))window.boardCards?.(row21().map(id=>{const v=bid({h:[room()]},0,Math.max(0,q.indexOf(id)));return paint(id,v.id===id?v.v:people[id][2],id===3?'1–3':v.id===id?v.t:people[id][1])}))
 }
 let slide22=null
@@ -1000,6 +1021,47 @@ document.body.insertAdjacentHTML('beforeend','<svg width="0" height="0" style="p
  '<linearGradient id="door19" x1="0" y1="0" x2="1" y2="0"><stop stop-color="#a5682f"/><stop offset="1" stop-color="#6e3d18"/></linearGradient>'+
  '<linearGradient id="gold19" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#fff0b0"/><stop offset=".5" stop-color="#e2a83c"/><stop offset="1" stop-color="#8a4b1f"/></linearGradient>'+
  '<radialGradient id="lamp19"><stop stop-color="#ffd978" stop-opacity=".85"/><stop offset="1" stop-color="#ffb03a" stop-opacity="0"/></radialGradient></defs></svg>')
+
+/* what a Holzwurm leaves at a door: nailed planks, holes and the culprit (box 100 x 130) */
+function boards24(){
+ const ink='stroke="#1c0d07" stroke-width="3"'
+ const plank=(turn,wood)=>'<g transform="rotate('+turn+' 50 66)"><rect x="-6" y="57" width="112" height="19" rx="3" fill="'+wood+'" '+ink+'/><path d="M2 63h40M58 70h38" stroke="#5a3010" stroke-width="2" stroke-linecap="round"/>'+
+  '<g fill="#d7dee6" stroke="#1c0d07" stroke-width="2"><circle cx="3" cy="66.5" r="3.6"/><circle cx="97" cy="66.5" r="3.6"/></g><g fill="#1c0d07"><ellipse cx="24" cy="66" rx="3.6" ry="2.8"/><ellipse cx="78" cy="65" rx="2.6" ry="3.2"/></g></g>'
+ const ring=(x,y,r)=>'<circle cx="'+x+'" cy="'+y+'" r="'+r+'" fill="#f4b73c" '+ink+'/><path d="M'+(x-r*.55)+' '+(y+r*.2)+'q'+r*.55+' '+r*.55+' '+r*1.1+' 0" fill="none" stroke="#c9801f" stroke-width="2.4" stroke-linecap="round"/>'
+ return '<rect x="3" y="3" width="94" height="124" rx="8" fill="#160803" opacity=".5"/>'+plank(34,'#9a5f2b')+plank(-34,'#b4763a')+
+  '<g fill="#1c0d07"><circle cx="20" cy="22" r="5"/><circle cx="83" cy="108" r="6.5"/><circle cx="16" cy="104" r="3.5"/></g>'+
+  '<ellipse cx="50" cy="104" rx="19" ry="9" fill="#1c0d07"/>'+
+  '<g class="bob24">'+ring(50,96,12)+ring(44,80,13)+ring(48,63,13.5)+
+  '<path d="M46 26q-6-14-14-14M66 26q4-14 13-15" fill="none" stroke="#1c0d07" stroke-width="3" stroke-linecap="round"/><g fill="#e0453c" stroke="#1c0d07" stroke-width="2"><circle cx="31" cy="12" r="4"/><circle cx="80" cy="11" r="4"/></g>'+
+  '<circle cx="56" cy="43" r="20" fill="#f7c24a" '+ink+'/>'+
+  '<g fill="#fff" stroke="#3a2414" stroke-width="3.2"><circle cx="47" cy="39" r="8.5"/><circle cx="67" cy="39" r="8.5"/></g><path d="M55.5 39h3" stroke="#3a2414" stroke-width="3"/><g fill="#1c0d07"><circle cx="49" cy="40" r="3.4"/><circle cx="65" cy="40" r="3.4"/></g>'+
+  '<path d="M48 53q9 9 18-1z" fill="#7a2018" '+ink+' stroke-linejoin="round"/><path d="M53 53.6h4v4h-4zM58 53.4h4v4h-4z" fill="#fff"/></g>'+
+  '<g fill="#d9a35c"><path d="M30 118l8-4 3 7zM62 120l9-6 2 8zM48 122l5-5 4 6z"/></g>'
+}
+/* a worm-eaten house of mine carries the planks on the table as well; they follow the camera */
+let loop24=0
+function worms24(){
+ me.h.forEach((s,i)=>{
+  let el=$('worm24-'+i)
+  if(!s.block||s.g||finished){el?.remove();return}
+  if(el)return
+  el=document.createElement('div');el.id='worm24-'+i;el.className='worm24';el.dataset.i=i
+  el.innerHTML='<svg viewBox="0 0 100 130" aria-hidden="true">'+boards24()+'</svg>'
+  // the planks slam in once the warning about the card has passed
+  if(activeShow)el.querySelector('svg').style.animationDelay='3.4s'
+  document.body.append(el)
+ })
+ if(!loop24)place24()
+}
+function place24(){
+ const list=document.querySelectorAll('.worm24')
+ loop24=list.length?requestAnimationFrame(place24):0
+ if(!window.locate8)return
+ list.forEach(el=>{
+  const[x,y,w]=window.locate8('house',+el.dataset.i)
+  el.style.width=w*1.2+'px';el.style.transform='translate('+x+'px,'+y+'px) translate(-50%,-50%)'
+ })
+}
 
 /* one outhouse, drawn in the state it is in */
 function hut19(i,s){
@@ -1034,7 +1096,7 @@ function hut19(i,s){
   o+='</g><g class="flies19">'+[[30,60],[132,104],[108,40]].slice(0,shut?3:2).map(([x,y],k)=>'<g style="--k:'+k+'"><ellipse cx="'+(x-3)+'" cy="'+(y-3)+'" rx="3.5" ry="2.2" fill="#eef6ffb0"/><ellipse cx="'+(x+3)+'" cy="'+(y-3)+'" rx="3.5" ry="2.2" fill="#eef6ffb0"/><circle cx="'+x+'" cy="'+y+'" r="2.6" fill="#140c0a"/></g>').join('')+'</g>'
  }
  if(shut)o+='<g '+line+'><path d="M45 96l8-9 62 52-8 9z" fill="#8d5526"/><path d="M107 87l8 9-62 52-8-9z" fill="#a5682f"/></g><path d="M72 114v-6a8 8 0 0 1 16 0v6" fill="none" stroke="#cfd6de" stroke-width="4"/><rect x="67" y="113" width="26" height="21" rx="4" fill="url(#gold19)" '+line+'/><circle cx="80" cy="122" r="3.5" fill="#3a1e0c"/>'
- if(blocked)o+='<path class="worm19" d="M56 140q8-16 17-4t17-5q6-9 13-3" fill="none" stroke="#7fc043" stroke-width="9" stroke-linecap="round"/><circle cx="103" cy="126" r="2" fill="#132005"/>'
+ if(blocked)o+='<g transform="translate(51 78) scale(.58 .6)">'+boards24()+'</g>'
  return o+'</svg>'
 }
 

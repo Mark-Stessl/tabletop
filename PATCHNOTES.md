@@ -6,6 +6,15 @@
 
 <p align="center">🟢 <b>Neu</b> &nbsp;&nbsp; 🟡 <b>Überarbeitung</b> &nbsp;&nbsp; 🔴 <b>Fix</b></p>
 
+<p><img src="docs/pages/patch-fresh.svg" width="100%" alt="Frisch serviert"></p>
+
+<details open>
+<summary><b>Freitag, 25. Dezember</b> · 1 Änderung</summary>
+
+- 🔴 **Donnerbalken** · Siegerbild bleibt ruhig, Geheimgang zoomt nicht mehr, sanfterer Regenguss, Holzwurm am Klo gut sichtbar, Jägerin trägt den Bogen auf dem Rücken, kein goldener Rand mehr <sub>v1.64.1</sub>
+
+</details>
+
 <p align="center"><img src="docs/pages/patch-v1-64-0.svg" width="100%" alt="Donnerbalken: Duell am Tisch"></p>
 
 <details>

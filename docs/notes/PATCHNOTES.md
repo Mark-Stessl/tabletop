@@ -1,5 +1,7 @@
 # Patch notes
 
+- `v1.64.1` · 2026-12-25 · Donnerbalken: 🔴 **Fix** · Siegerbild bleibt ruhig, Geheimgang zoomt nicht mehr, sanfterer Regenguss, Holzwurm am Klo gut sichtbar, Jägerin trägt den Bogen auf dem Rücken, kein goldener Rand mehr
+
 # 🚀 `v1.64.0` · 2026-12-25 · Donnerbalken: Duell am Tisch
 
 > Dieser Patch bringt Neues, Überarbeitungen und Fehlerbehebungen.
