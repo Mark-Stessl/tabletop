@@ -5,6 +5,7 @@ window.realmSea = function (T, S, coast, rand) {
     SEA_Y = -0.26,
     SPAN = 48,
     time = { value: 0 },
+    main = { value: 1 },
     sun = new T.Vector3(0.55, 0.62, 0.42).normalize();
   S.background = HORIZON.clone();
   S.fog = new T.FogExp2(HORIZON.getHex(), 0.0042);
@@ -69,6 +70,7 @@ window.realmSea = function (T, S, coast, rand) {
     new T.ShaderMaterial({
       uniforms: {
         uTime: time,
+        uMain: main,
         uShore: { value: shoreMap },
         uSun: { value: sun },
         uDeep: { value: new T.Color('#0d4a6e') },
@@ -78,7 +80,7 @@ window.realmSea = function (T, S, coast, rand) {
       },
       vertexShader: AT_WORLD,
       fragmentShader: `
-        uniform float uTime;
+        uniform float uTime, uMain;
         uniform sampler2D uShore;
         uniform vec3 uSun, uDeep, uMid, uShallow, uHorizon;
         varying vec3 vAt;
@@ -86,6 +88,8 @@ window.realmSea = function (T, S, coast, rand) {
         void main() {
           vec2 p = vAt.xz;
           float near = abs(p.x) < ${SPAN / 2}.0 && abs(p.y) < ${SPAN / 2}.0 ? texture2D(uShore, p / ${SPAN}.0 + 0.5).r : 0.0;
+          // at the crowning the island gives way to a small rock under the victor
+          if (uMain < 0.5 && length(p) < 11.0) near = 1.0 - smoothstep(1.9, 4.4, length(p) + noise(p * 1.7) * 0.5);
           // long swell and short chop, as a slope
           vec2 slope = vec2(0.0);
           vec2 dirs[4];
@@ -227,8 +231,38 @@ window.realmSea = function (T, S, coast, rand) {
     S.add(isle);
   }
 
-  return (t) => {
+  // the victor's rock
+  const crag = new T.Group();
+  const piece = (geo, mat, x, y, z, w, h, d, turn = 0) => {
+    const m = new T.Mesh(geo, mat);
+    m.position.set(x, y, z);
+    m.scale.set(w, h, d);
+    m.rotation.y = turn;
+    crag.add(m);
+  };
+  piece(rockG, rock, 0, -0.42, 0, 2.7, 0.62, 2.5, 0.3);
+  piece(rockG, turf, 0, -0.07, 0, 2.2, 0.16, 2.05, 1.1);
+  for (let k = 0; k < 9; k++) {
+    const a = k * 0.7;
+    piece(rockG, rock, Math.cos(a) * 2.6, -0.2, Math.sin(a) * 2.3, 0.45, 0.34, 0.4, a * 3);
+  }
+  for (let k = 0; k < 14; k++) {
+    const a = Math.PI + (k / 13) * Math.PI,
+      r = 1.75 + (k % 3) * 0.22,
+      h = 0.7 + (k % 4) * 0.18;
+    for (let j = 0; j < 3; j++) {
+      const w = h * (1 - j * 0.24);
+      piece(pineG, needles[(k + j) % 3], Math.cos(a) * r, h * (0.24 + j * 0.25), Math.sin(a) * r * 0.9, w, h, w);
+    }
+  }
+  crag.visible = false;
+  S.add(crag);
+
+  return (t, crowning) => {
     time.value = t;
+    main.value = crowning ? 0 : 1;
+    shadows.visible = !crowning;
+    crag.visible = crowning;
     for (const c of clouds) {
       const a = c.angle + t * c.speed;
       c.cloud.position.set(Math.cos(a) * c.far, c.high, Math.sin(a) * c.far);

@@ -4018,7 +4018,7 @@ window.realmScene = function (THREE, K, pick, inspect) {
       if (u === 1) arrival = null;
     }
     let t = reduced ? 0 : motionTime;
-    weather(t);
+    weather(t, state.phase === 'gameOver');
     trim.rotation.y = t * 0.012;
     const end = state.phase === 'gameOver',
       lobby = mode === 'Halle',
