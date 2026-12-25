@@ -731,7 +731,7 @@ window.boot = function (T, K, offline = false) {
       .join('');
     $('camera').hidden = busy || end;
     $('camera').innerHTML =
-      (scene.flat ? ['Karte'] : ['Tisch', 'Karte', 'Halle']).map((v) => btn(v, v, v === view ? 'on' : '')).join('') +
+      (scene.flat ? ['Karte'] : ['Tisch', 'Karte', 'Halle']).map((v) => btn(v, v === 'Halle' ? 'Meer' : v, v === view ? 'on' : '')).join('') +
       btn('in', '＋') +
       btn('out', '−') +
       (scene.flat

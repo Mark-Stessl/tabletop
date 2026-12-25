@@ -32,8 +32,8 @@ canvas:active {
 }
 #vignette {
   background:
-    linear-gradient(#030913da, transparent 19%, transparent 72%, #020915e0),
-    radial-gradient(ellipse, transparent 50%, #03091784);
+    linear-gradient(#08223a8c, transparent 14%, transparent 84%, #06182c99),
+    radial-gradient(ellipse, transparent 66%, #06203a55);
   pointer-events: none;
 }
 #labels,
