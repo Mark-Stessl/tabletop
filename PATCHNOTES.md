@@ -6,10 +6,26 @@
 
 <p align="center">🟢 <b>Neu</b> &nbsp;&nbsp; 🟡 <b>Überarbeitung</b> &nbsp;&nbsp; 🔴 <b>Fix</b></p>
 
-<p align="center"><img src="docs/pages/patch-v1-67-0.svg" width="100%" alt="Drachenhort: Die Burgmauer"></p>
+<p align="center"><img src="docs/pages/patch-v1-68-0.svg" width="100%" alt="Drachenhort: Banner aufgeräumt"></p>
 
 <details>
 <summary><b>Alle Details lesen</b></summary>
+
+> Dieser Patch bringt Neues, Überarbeitungen und Fehlerbehebungen.
+
+## 📋 Patch-Details
+- 🟡 **Überarbeitung** · Raum-Code und Regeln hängen zusammen am linken Banner
+- 🟡 **Überarbeitung** · Die Host-Krone ist wie die anderen Zeichen aufs Banner gezeichnet
+- 🟡 **Überarbeitung** · „Du bist dran“ hat ein eigenes Banner
+
+</details>
+
+<p><img src="docs/pages/patch-archive.svg" width="100%" alt="Frühere große Patches"></p>
+
+<p><img src="docs/pages/patch-v1-67-0.svg" width="100%" alt="Drachenhort: Die Burgmauer"></p>
+
+<details>
+<summary>Details</summary>
 
 > Dieser Patch bringt Neues, Überarbeitungen und Fehlerbehebungen.
 
@@ -20,8 +36,6 @@
 - 🔴 **Fix** · Die Zeichen auf den Wappen sitzen jetzt in der Mitte
 
 </details>
-
-<p><img src="docs/pages/patch-archive.svg" width="100%" alt="Frühere große Patches"></p>
 
 <p><img src="docs/pages/patch-v1-66-0.svg" width="100%" alt="Drachenhort: Neuer Look für die Ruine"></p>
 

@@ -1,5 +1,5 @@
-// What lies over the ruin: the invite link on one banner, the other buttons on a second one, the dragon's eye
-// between them and the players along the bottom.
+// What lies over the ruin: the room and the rules on one banner, the other buttons on a second one, the dragon's
+// eye between them, and along the bottom whose turn it is and the players.
 
 import { useEffect, useState, type ReactNode } from 'react';
 import { motion } from 'motion/react';
@@ -53,7 +53,7 @@ export function BannerPaints() {
   );
 }
 
-/** copies the invite link; the chain turns into a tick for a moment */
+/** the room code; a press copies the invite link and the chain turns into a tick for a moment */
 export function CopyLink({ code, onCopy }: { code: string; /** false: the browser did not let us copy */ onCopy: () => Promise<boolean> }) {
   const [copied, setCopied] = useState(false);
   useEffect(() => {
@@ -62,11 +62,43 @@ export function CopyLink({ code, onCopy }: { code: string; /** false: the browse
     return () => clearTimeout(t);
   }, [copied]);
   return (
-    <button className="dh-banner__link" onClick={() => void onCopy().then(setCopied)} aria-label={`Link kopieren, Raumcode ${code.split('').join(' ')}`}>
+    <button className="dh-banner__link" onClick={() => void onCopy().then(setCopied)} title="Einladungslink kopieren" aria-label={`Einladungslink kopieren, Raum ${code.split('').join(' ')}`}>
       {copied ? <CheckIcon size={30} /> : <LinkIcon size={30} />}
-      <span>Link kopieren</span>
-      <b>{code}</b>
+      <span>
+        Raum <b>{code}</b>
+      </span>
     </button>
+  );
+}
+
+/** "you are the host", drawn like the other things on the banner; the why is in its hover card */
+export function HostMark() {
+  return (
+    <span className="dh-host" role="note" tabIndex={0} aria-describedby="dh-host-tip">
+      <svg viewBox="0 0 32 32" aria-hidden>
+        <path d="M5 23 3 9l8 6 5-10 5 10 8-6-2 14Z" fill="url(#dh-gold)" />
+        <rect x="5" y="25" width="22" height="3.5" rx="1.5" fill="url(#dh-gold)" />
+      </svg>
+      Host
+      <span id="dh-host-tip" className="dh-host__tip" role="tooltip">
+        <b>Du bist Host.</b> Das Spiel läuft in diesem Tab: schließt du ihn, endet es für alle.
+      </span>
+    </span>
+  );
+}
+
+/** whose turn it is, on a cloth of its own that is as wide as what it says */
+export function Call({ mine, children }: { mine: boolean; children: ReactNode }) {
+  const cloth = 'M0 0H100V74L50 100 0 74Z';
+  return (
+    <div className="dh-call" data-mine={mine || undefined} role="status">
+      <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden>
+        <path d={cloth} fill="url(#dh-cloth)" />
+        <path d={cloth} fill="url(#dh-fold)" />
+        <path d={cloth} fill="none" stroke="#e8b84e" strokeWidth="3" strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
+      </svg>
+      {children}
+    </div>
   );
 }
 
