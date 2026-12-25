@@ -533,18 +533,18 @@ window.realmScene = function (THREE, K, pick, inspect) {
   }
   // Continuous deformation field keeps province neighbours watertight.
   function distort(x, z) {
-    return [
-      x +
-        0.22 * sin(1.81 * z + 0.57 * x) +
-        0.126 * cos(2.84 * x - 2 * z) +
-        0.069 * sin(7 * x + 4 * z) +
-        0.032 * sin(15 * z - 9 * x),
-      z +
-        0.21 * cos(1.81 * x - 0.67 * z) +
-        0.13 * sin(2.5 * z + 2.3 * x) +
-        0.068 * cos(6 * z - 5 * x) +
-        0.033 * sin(12 * x + 7 * z),
-    ];
+    const dx =
+      0.18 * sin(1.81 * z + 0.57 * x) +
+      0.126 * cos(2.84 * x - 2 * z) +
+      0.069 * sin(7 * x + 4 * z) +
+      0.032 * sin(15 * z - 9 * x);
+    const dz =
+      0.21 * cos(1.81 * x - 0.67 * z) +
+      0.13 * sin(2.5 * z + 2.3 * x) +
+      0.068 * cos(6 * z - 5 * x) +
+      0.033 * sin(12 * x + 7 * z);
+    const factor = 0.067 / Math.max(0.16, Math.hypot(dx, dz));
+    return [x + dx * factor, z + dz * factor];
   }
   const outlines = K.map.map(({ i }) => {
     const [x, z] = xz[i],
@@ -612,42 +612,77 @@ window.realmScene = function (THREE, K, pick, inspect) {
     c.lineWidth = w;
     c.stroke(p);
   }
-  // Two spring-fed rivers, gravel banks and timber crossings.
-  for (const [x, z, rot] of [
-    [-2.8, 2.05, 0.48],
-    [3.08, -2.25, -0.245],
-  ]) {
-    land.save();
-    land.translate(x, z);
-    land.rotate(rot);
-    const p = new Path2D();
-    p.moveTo(-0.42, -6.14);
-    p.bezierCurveTo(-1.83, -2.41, 1.1, -1.46, 0, 0);
-    p.bezierCurveTo(-1.27, 2.27, x > 0 ? 4.1 : 1.3, 2.9, 0.26, 7.8);
-    p.bezierCurveTo(0.12, 8.52, -1.12, 9.12, -0.36, 11.8);
-    for (const [w, col] of [
-      [0.49, '#463319'],
-      [0.438, '#b3af68'],
-      [0.34, '#95dfc7'],
-      [0.295, '#25898c'],
-      [0.189, '#115970'],
-    ])
-      stroke(land, p, w, col);
-    wash(-0.42, -6.14, 0.64, '#10536b');
-    for (let j = 0; j < 5; j++) {
-      land.fillStyle = ['#aaca95', '#379999', '#156472', '#196677', '#4ba2a3'][j];
-      land.beginPath();
-      land.ellipse(-0.42, -6.14, 0.39 - 0.036 * j, 0.53 - 0.053 * j, 0.57, 0, pi * 2);
-      land.fill();
+  // Trace both rivers through shared edges, from inland springs to the coast.
+  // The maximum perturbation is .067 and the bank half-width is .144.
+  // This leaves a protected build radius of 1.04 on every tile.
+  const streams = [];
+  function watershed(start, bearing) {
+    const edges = new Map(),
+      id = (v) => v.map((n) => Math.round(n * 1000)).join(',');
+    outlines.forEach((ring) => {
+      for (let j = 0; j < 72; j += 12) {
+        const edge = Array.from({ length: 13 }, (_, k) => ring[(j + k) % 72]);
+        const key = [id(edge[0]), id(edge[12])].sort().join('/');
+        if (edges.has(key)) edges.get(key).shared = true;
+        else edges.set(key, { edge, shared: false });
+      }
+    });
+    const network = new Map();
+    for (const { edge, shared } of edges.values())
+      if (shared) {
+        for (const path of [edge, edge.slice().reverse()]) {
+          const a = id(path[0]);
+          if (!network.has(a)) network.set(a, []);
+          network.get(a).push(path);
+        }
+      }
+    const distance = (v) => Math.hypot(v[0] - start[0], v[1] - start[1]);
+    let at = [...network.values()].map((row) => row[0][0]).sort((a, b) => distance(a) - distance(b))[0];
+    const route = [at];
+    for (let n = 0; n < 20; n++) {
+      const options = network.get(id(at));
+      const angle = bearing + 0.38 * sin(n * 1.63);
+      const score = (e) => (e[12][0] - at[0]) * cos(angle) + (e[12][1] - at[1]) * sin(angle);
+      const next = options.slice().sort((a, b) => score(b) - score(a))[0];
+      if (score(next) <= 0) break;
+      route.push(...next.slice(1));
+      at = next[12];
     }
-    land.rotate(0.5);
-    land.fillStyle = '#482517';
-    land.fillRect(-0.44, -0.16, 0.88, 0.32);
-    for (let i = 0; i < 12; i++) {
-      land.fillStyle = i % 2 ? '#be8149' : '#daa05c';
-      land.fillRect(-0.434 + 0.073 * i, -0.126, 0.065, 0.252);
+    const path = new Path2D();
+    for (const [x, z] of route) path.lineTo(x, z);
+    streams.push({ path, route });
+  }
+  watershed([-1.6, -4.9], 2.08);
+  watershed([1.7, -3.9], 1.09);
+  function paintStreams(c) {
+    c.save();
+    for (const { path, route } of streams) {
+      for (const [w, color] of [
+        [0.288, '#493318'],
+        [0.261, '#e1ba67'],
+        [0.211, '#124651'],
+        [0.164, '#6bc5ac'],
+        [0.122, '#11738a'],
+        [0.067, '#12526d'],
+      ])
+        stroke(c, path, w, color);
+      for (let j = 18; j < route.length - 6; j += 48) {
+        const [x, z] = route[j],
+          a = route[j - 2],
+          b = route[j + 2];
+        c.save();
+        c.translate(x, z);
+        c.rotate(Math.atan2(b[1] - a[1], b[0] - a[0]) + pi / 2);
+        c.fillStyle = '#422819';
+        c.fillRect(-0.225, -0.113, 0.45, 0.226);
+        for (let l = 0; l < 8; l++) {
+          c.fillStyle = l % 2 ? '#da9a58' : '#ba7636';
+          c.fillRect(-0.217 + l * 0.055, -0.083, 0.047, 0.166);
+        }
+        c.restore();
+      }
     }
-    land.restore();
+    c.restore();
   }
   const bits = land.getImageData(0, 0, side, side),
     px = bits.data;
@@ -658,7 +693,8 @@ window.realmScene = function (THREE, K, pick, inspect) {
     px[i + 2] *= v;
   }
   land.putImageData(bits, 0, 0);
-  for (const [x, z] of xz) {
+  for (const [i, [x, z]] of xz.entries()) {
+    if (K.map[i].terrain === 'Wald') continue;
     wash(x + 0.1, z - 0.47, 1.13, '#150c0bd6');
     wash(x - 0.52, z - 0.36, 0.57, '#22120b99');
     wash(x + 0.6, z - 0.31, 0.47, '#140c0a99');
@@ -666,6 +702,7 @@ window.realmScene = function (THREE, K, pick, inspect) {
   for (const p of paths) stroke(land, p, 0.128, '#25160a');
   for (const p of paths) stroke(land, p, 0.059, '#b87828');
   for (const p of paths) stroke(land, p, 0.055, '#ffe089');
+  paintStreams(land);
   const chart = tex(side, (c) => c.drawImage(base, 0, 0));
   chart.anisotropy = Math.min(4, R.capabilities.getMaxAnisotropy());
   let painted = '';
@@ -977,7 +1014,8 @@ window.realmScene = function (THREE, K, pick, inspect) {
     const m = new T.Object3D();
     m.position.set(xz[i][0] + x, 0, xz[i][1] + z);
     m.rotation.set((rand() - 0.5) * 0.11, rand() * 6, (rand() - 0.5) * 0.087);
-    m.scale.set(h * (0.8 + rand() * 0.26), h, h * 0.95);
+    const girth = K.map[i].terrain === 'Wald' ? 0.782 : 0.87;
+    m.scale.set(h * girth * (0.89 + rand() * 0.1), h, h * girth);
     m.updateMatrix();
     trunks[index].push({ i, matrix: m.matrix });
   }
@@ -1191,7 +1229,7 @@ window.realmScene = function (THREE, K, pick, inspect) {
     for (let j = 0; j < n; j++) {
       if (isTown && j === 0) continue;
       const a = isTown ? (2 * pi * j) / n : (j - 3) * 0.255;
-      const r = isTown ? 1.071 : 0.9,
+      const r = isTown ? 1.071 : 0.977,
         v = g(p, r * sin(a), 0, r * cos(a));
       v.rotation.y = a;
       if (isTown) {
@@ -1212,84 +1250,344 @@ window.realmScene = function (THREE, K, pick, inspect) {
       box(p, gold, 0, 0.411, 1.073, 0.086, 0.085, 0.025).rotation.z = pi / 4;
     }
   }
+  // Outer precincts are baked into the same mesh as the keep.
+  function precinct(p, f) {
+    const wall = [0xdec797, 0xffedb5, 0x645559, 0x723f24, 0x514464, 0x38293b][f],
+      edge = [0xb58a50, 0xe9bb59, 0xe28b34, 0xd78b42, 0x9086b0, 0x8e4243][f],
+      gem = [0x1e58ae, 0x47d586, 0xff8c16, 0xfc4821, 0xc45fff, 0xff4b1b][f];
+    if (f === 1) {
+      for (let j = 0; j < 14; j++) {
+        const a = j * 2.4,
+          r = 0.402 + 0.122 * cos(j * 2.02),
+          x = r * cos(a),
+          z = -0.347 + 0.32 * sin(a);
+        const y = 1.054 + 0.151 * sin(j * 1.414);
+        rod(p, 0x754421, [0, 0.82, -0.345], [x, y, z], 0.05, 0.021);
+        ball(p, [0x347734, 0x7daf28, 0xb0cc4a, 0x399365][j % 4], x, y, z, 0.187, 0.134, 0.153);
+        if (j % 3 === 0) {
+          cy(p, gold, x, y - 0.176, z, 0.009, 0.199, 0.008, 5);
+          shard(p, x, y - 0.31, z, 0.066, 0xffdb52);
+        }
+      }
+    } else if (f === 2) {
+      for (const sign of [-1, 1]) {
+        for (let l = 0; l < 4; l++) {
+          const x = sign * (0.295 + l * 0.059);
+          box(p, 0xa16c3e, x, 0.506, -0.086, 0.034, 0.633, 0.052);
+          box(p, 0xf59328, x, 0.648, -0.052, 0.028, 0.137, 0.027);
+        }
+        rod(p, edge, [0, 1.14, -0.132], [sign * 0.458, 0.853, -0.131], 0.038, 0.052);
+        box(p, edge, sign * 0.134, 0.952, -0.091, 0.277, 0.047, 0.05).rotation.z = sign * 0.716;
+      }
+      shard(p, 0, 1.073, -0.074, 0.133, 0xffb03f);
+    } else if (f === 5) {
+      for (const j of [-1, 1]) {
+        for (let k = 0; k < 4; k++) {
+          const x = j * (0.195 + 0.135 * k);
+          rod(p, 0x461828, [x, 0.943 + 0.097 * k, -0.234], [j * 0.161, 0.724, -0.185], 0.039, 0.021);
+        }
+        shard(p, 0.084 * j, 1.116, -0.011, 0.036, 0xffd692);
+        cy(p, ivory, 0.072 * j, 0.969, -0.003, 0.021, 0.131, 0.001, 5);
+      }
+    } else if (f === 4) {
+      for (const j of [-1, 1])
+        for (let n = 0; n < 3; n++) {
+          const x = j * (0.29 + 0.129 * n);
+          box(p, edge, x, 0.256, 0.068, 0.084, 0.144, 0.069).rotation.z = 0.125 * j;
+          box(p, wall, x, 0.282, 0.112, 0.066, 0.015, 0.013);
+        }
+      shard(p, 0, 0.49, -0.126, 0.238, gem);
+    } else if (f === 3) {
+      for (let n = -2; n <= 2; n++) {
+        box(p, leather, n * 0.059, 0.332, -0.171, 0.051, 0.365, 0.058);
+        cy(p, ivory, 0.055 * n, 0.627, -0.067, 0.023, 0.088, 0.009, 5);
+      }
+      for (const j of [-1, 1]) {
+        box(p, iron, 0, 0.343 + j * 0.101, -0.134, 0.331, 0.038, 0.023);
+        rod(p, edge, [0.18 * j, 0.156, -0.051], [0.21 * j, 0.585, -0.06], 0.043, 0.036);
+      }
+    }
+    // Side buttresses and relief edging frame the landward approach.
+    for (const j of [-1, 1]) {
+      for (let k = 0; k < 4; k++) {
+        const a = 0.64 + 0.43 * k,
+          dx = j * 0.785 * sin(a),
+          dz = -0.31 + 0.531 * cos(a);
+        const h = 0.172 + 0.027 * (k % 2);
+        if (k === 0) continue;
+        if (f === 0 || f === 4) {
+          const q = g(p, dx, 0, dz);
+          q.rotation.y = j * a;
+          box(q, wall, 0, h / 2, 0, 0.203, h, 0.097);
+          box(q, edge, 0, h, 0, 0.219, 0.026, 0.103);
+          for (const d of [-1, 1]) box(q, wall, d * 0.067, h + 0.04, 0, 0.053, 0.064, 0.067);
+        } else if (f === 3) {
+          cy(p, bark, dx, h * 0.7, dz, 0.064, h * 1.4, 0.079, 6);
+          cy(p, ivory, dx, h * 1.4 + 0.064, dz, 0.002, 0.131, 0.066, 6);
+        } else if (f === 1) {
+          ball(p, 0x237239, dx, h * 0.55, dz, 0.107, 0.099, 0.098);
+          shard(p, dx, h + 0.018, dz, 0.041, 0xffdb8b);
+        } else {
+          cy(p, wall, dx, h / 2, dz, 0.073, h, 0.122, 5);
+          cy(p, gem, dx, h, dz, 0.039, 0.017, 0.041, 5);
+        }
+      }
+    }
+    // Carved plinth, front approach and flanking stairs.
+    for (let n = 0; n < 3; n++)
+      cy(p, n === 2 ? edge : wall, 0, 0.026 + 0.04 * n, -0.316, 0.885 - 0.027 * n, 0.049, 0.913 - 0.027 * n, 12).scale.z =
+        0.694;
+    for (let n = 0; n < 7; n++) {
+      box(p, n % 2 ? edge : wall, 0, 0.019 + n * 0.021, 0.603 - n * 0.079, 0.423, 0.04, 0.084);
+      for (const j of [-1, 1]) box(p, wall, 0.243 * j, 0.041 + n * 0.021, 0.603 - n * 0.079, 0.054, 0.084, 0.085);
+    }
+    for (const j of [-1, 1]) {
+      const q = g(p, j * 0.627, 0, 0.035);
+      if (f === 0) {
+        tower(q, 0, 0, 0.687, 0x205190, wall);
+        for (let l = 0; l < 3; l++) cy(q, edge, 0, 0.175 + l * 0.129, 0, 0.216 - l * 0.009, 0.019, 0.221 - l * 0.009, 8);
+        for (let l = 0; l < 6; l++) {
+          const a = (l * pi) / 3;
+          box(q, wall, 0.179 * sin(a), 0.772, 0.179 * cos(a), 0.074, 0.12, 0.064).rotation.y = a;
+        }
+        box(q, gem, 0, 0.34, 0.211, 0.157, 0.277, 0.024);
+        box(q, gold, 0, 0.34, 0.23, 0.086, 0.086, 0.018).rotation.z = pi / 4;
+        cy(q, gold, 0, 1.255, 0, 0.012, 0.234, 0.015, 6);
+        plate(
+          q,
+          gem,
+          [
+            [0, 1.36],
+            [0.215, 1.302],
+            [0, 1.236],
+          ],
+          0,
+          0.015,
+        );
+      } else if (f === 1) {
+        // Woven boughs and lantern cages around the luminous orchard.
+        for (const sign of [-1, 1]) {
+          const a = [sign * 0.157, 0.059, 0.063],
+            b = [sign * 0.063, 0.383, 0.101],
+            c = [sign * 0.117, 0.607, 0.071];
+          rod(q, wall, a, b, 0.059, 0.032);
+          rod(q, wall, b, c, 0.032, 0.018);
+          rod(q, edge, c, [0, 0.751, 0.05], 0.022, 0.008);
+          rod(q, edge, [0, 0.751, 0.05], [-j * 0.289, 0.934, -0.172], 0.027, 0.007);
+        }
+        shard(q, 0, 0.532, 0.078, 0.147, gem);
+        cy(q, edge, 0, 0.113, 0.055, 0.166, 0.069, 0.203, 7);
+        for (let k = 0; k < 5; k++)
+          ball(q, [0x238058, 0x5ca433, 0xb7c753][k % 3], 0.134 * cos(k * 2), 0.128, 0.104 * sin(k * 2), 0.103, 0.092, 0.107);
+        for (let k = 0; k < 4; k++)
+          rod(
+            p,
+            ivory,
+            [j * (0.61 - 0.084 * k), 0.25 + 0.049 * k, 0.04],
+            [j * (0.53 - 0.084 * k), 0.299 + 0.049 * k, 0.04],
+            0.027,
+            0.028,
+          );
+      } else if (f === 2) {
+        for (let k = 0; k < 3; k++) {
+          const x = j * (k - 1) * 0.119,
+            h = 0.87 - 0.145 * k;
+          box(q, wall, x, h / 2, -0.12 * k, 0.119, h, 0.176);
+          for (let l = 0; l < 3; l++) box(q, edge, x, h - 0.049 - l * 0.126, -0.12 * k, 0.14, 0.032, 0.19);
+          box(q, gem, x, h * 0.43, 0.093 - 0.12 * k, 0.043, 0.266, 0.017);
+          box(q, iron, x, h + 0.031, -0.12 * k, 0.153, 0.065, 0.201);
+        }
+        for (let k = 0; k < 5; k++)
+          box(q, k % 2 ? gold : 0xff510b, -0.061 * j, 0.091 - 0.014 * k, 0.145 + k * 0.073, 0.102, 0.018, 0.079);
+        const axe = g(q, 0, 0.315, 0.142);
+        axe.rotation.z = j * 0.41;
+        box(axe, bark, 0, 0, 0, 0.03, 0.337, 0.031);
+        box(axe, steel, 0, 0.12, 0, 0.22, 0.102, 0.082);
+        box(axe, gold, 0, 0.12, 0.048, 0.046, 0.078, 0.02);
+      } else if (f === 3) {
+        cy(q, leather, 0, 0.234, 0, 0.184, 0.456, 0.208, 7);
+        for (let k = 0; k < 3; k++) cy(q, iron, 0, 0.08 + 0.159 * k, 0, 0.217 - k * 0.009, 0.052, 0.222 - k * 0.009, 7);
+        cy(q, red, 0, 0.564, 0, 0.035, 0.238, 0.231, 7);
+        cy(q, ivory, 0, 0.737, 0, 0.001, 0.205, 0.048, 6);
+        for (let k = 0; k < 5; k++) {
+          const a = (k - 2) * 0.609;
+          rod(q, ivory, [0.182 * sin(a), 0.397, 0.182 * cos(a)], [0.259 * sin(a), 0.586, 0.259 * cos(a)], 0.046, 0.003);
+        }
+        for (let k = 0; k < 3; k++) {
+          const x = j * (0.308 + 0.104 * k),
+            h = 0.39 - 0.065 * k;
+          cy(p, bark, x, h / 2, 0.196, 0.05, h, 0.067, 6);
+          cy(p, edge, x, h + 0.073, 0.196, 0.002, 0.146, 0.054, 6);
+        }
+      } else if (f === 4) {
+        for (let k = -1; k <= 1; k++) {
+          const x = 0.122 * k,
+            h = k ? 0.493 : 0.862;
+          cy(q, wall, x, h / 2, 0, 0.079, h, 0.119, 6);
+          cy(q, edge, x, h, 0, 0.101, 0.038, 0.12, 6);
+          cy(q, 0x271d3a, x, h + 0.149, 0, 0.005, 0.292, 0.112, 6);
+          shard(q, x, h - 0.17, 0.09, 0.121, gem);
+        }
+        for (let k = 0; k < 3; k++) {
+          const x = -j * (0.106 * k + 0.111);
+          rod(q, edge, [x, 0.138, 0.152], [x, 0.437, 0.14], 0.032, 0.023);
+          rod(q, edge, [x, 0.437, 0.14], [x - j * 0.056, 0.517, 0.142], 0.025, 0.014);
+        }
+        shard(q, 0, 1.22, 0, 0.112, gem);
+      } else {
+        // Obsidian vents with a stepped lava spill under each wing.
+        for (let k = 0; k < 4; k++) {
+          const h = 0.314 + 0.397 * Math.abs(sin(4 * k + 1)),
+            x = 0.116 * (k - 1.6);
+          cy(q, wall, x, h / 2, -0.08 * k, 0.075, h, 0.124, 5);
+          cy(q, 0xc23a19, x, h, -0.08 * k, 0.088, 0.067, 0.088, 5);
+          cy(q, gem, x, h + 0.108, -0.08 * k, 0.003, 0.195, 0.068, 5);
+        }
+        for (let k = 0; k < 4; k++) {
+          box(q, 0xa02313, -j * 0.101, 0.128 - k * 0.031, 0.113 + k * 0.079, 0.174, 0.046, 0.094);
+          box(q, k % 2 ? 0xff7c12 : 0xffb716, -j * 0.101, 0.154 - k * 0.031, 0.113 + k * 0.079, 0.091, 0.012, 0.094);
+        }
+        for (let k = 0; k < 3; k++)
+          rod(
+            p,
+            ivory,
+            [j * (0.28 + 0.097 * k), 0.143, 0.161],
+            [j * (0.3 + 0.116 * k), 0.39 + 0.074 * k, 0.09],
+            0.049,
+            0.003,
+          );
+      }
+      const torch = g(p, 0.239 * j, 0.087, 0.579);
+      cy(torch, wall, 0, 0.093, 0, 0.044, 0.182, 0.061, 6);
+      cy(torch, edge, 0, 0.187, 0, 0.079, 0.047, 0.048, 7);
+      shard(torch, 0, 0.26, 0, 0.087, f === 4 || f === 1 ? gem : 0xffb72e);
+    }
+  }
+  // Scatter distinct groves using a per-province sequence. Leave the central
+  // staging area clear. The south rampart and banner have their own setbacks.
+  // Orient the whole clearing, including its garrison and fort, to the grove.
+  function forestAngle(i) {
+    return i * 2.39996323 + pi / 2;
+  }
+  function fromCamp(i, x, z) {
+    const a = forestAngle(i);
+    return [x * cos(a) - z * sin(a), x * sin(a) + z * cos(a)];
+  }
+  function woodland(p, i) {
+    let seed = (i + 11) * 27917;
+    function roll() {
+      seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+      return seed / 4294967296;
+    }
+    const direction = forestAngle(i) - pi / 2,
+      count = 9 + Math.floor(roll() * 6),
+      trees = [];
+    const free = (x, z, r) => {
+      if (Math.hypot(x, z) + r > 1.038) return false;
+      const a = forestAngle(i),
+        u = x * cos(a) + z * sin(a),
+        v = z * cos(a) - x * sin(a);
+      if (Math.hypot(u - 0.68, v - 0.48) < r + 0.11) return false;
+      if (Math.hypot(u, v - 0.245) < 0.447 + r || Math.hypot(u, v - 0.594) < 0.226 + r) return false;
+      if (v > 0.44 && Math.abs(u) < 0.79 && Math.hypot(u, v) > 0.877 - r) return false;
+      return trees.every((t) => Math.hypot(x - t.x, z - t.z) > t.r + r + 0.012);
+    };
+    for (let k = 0; k < count; k++) {
+      let best = null,
+        score = -Infinity;
+      for (let attempt = 0; attempt < 110; attempt++) {
+        const a = roll() * 2 * pi,
+          d = 0.163 + 0.782 * roll(),
+          x = d * cos(a),
+          z = d * sin(a);
+        const deciduous = roll() < (i % 4 === 0 ? 0.36 : 0.105);
+        const r = 0.108 + 0.149 * roll();
+        if (!free(x, z, r)) continue;
+        const value =
+          cos(a - direction) * (k < 6 ? 1.06 : 0.18) + r * 3.1 + roll() * 0.71 - 0.85 * Math.abs(d - (k % 2 ? 0.54 : 0.787));
+        if (value > score) {
+          best = { x, z, r, deciduous };
+          score = value;
+        }
+      }
+      if (!best) break;
+      const { x, z, r, deciduous } = best;
+      trees.push(best);
+      const [cx, cz] = xz[i];
+      wash(cx + x, cz + z, r * 2.36, '#203c18d4');
+      wash(cx + x + 0.023, cz + z + 0.019, r * 1.41, '#0c150ad4');
+      for (let j = 0; j < 3; j++) {
+        const a = roll() * pi * 2;
+        ball(p, [0x65841f, 0x356927, 0x9ca839][j], x + cos(a) * r * 0.64, 0.034, z + sin(a) * r * 0.64, 0.061, 0.043, 0.065);
+      }
+      if (deciduous) oak(p, x, z, r * 1.98, i % 3 === 0);
+      else pine(p, x, z, r * 4.35, (k + i) % 3);
+    }
+    for (let j = 0; j < 85; j++) {
+      const a = roll() * 2 * pi,
+        d = 0.41 + roll() * 0.56,
+        x = cos(a) * d,
+        z = sin(a) * d;
+      if (!free(x, z, 0.061)) continue;
+      if (j % 4 === 0) ball(p, j % 8 ? 0x627f34 : 0x405725, x, 0.053, z, 0.081, 0.099, 0.071);
+      else {
+        for (let k = -1; k <= 1; k++)
+          cy(p, k ? 0x92ad43 : 0xd9ba52, x + k * 0.023, 0.048, z, 0.001, 0.088 + 0.035 * roll(), 0.014, 4).rotation.z =
+            -0.42 * k;
+        if (j % 5 === 0) ball(p, 0xe6541a, x, 0.099, z, 0.036, 0.024, 0.036);
+      }
+      trees.push({ x, z, r: 0.052 });
+    }
+  }
   function landscape(p, i, terrain) {
     p.userData.site = i;
     const style = Math.floor((i - 20) / 3) % 3;
     if (terrain === 'Burg') {
       const f = (i - 37) / 4;
-      const q = g(p, 0, 0.114, -0.38);
-      q.scale.set(1.23, 1.06, 1.3);
+      const q = g(p, 0, 0.117, -0.342);
+      q.scale.set(1.035, 1.04, 1.02);
       castle(q, f);
-      cy(p, 0x665246, 0, 0.056, -0.356, 0.914, 0.143, 1.021, 10).scale.z = 0.693;
-      for (const j of [-1, 1]) {
-        if (f === 0 || f === 4)
-          tower(p, j * 0.717, 0.038, 0.648, f === 0 ? 0x2152a8 : 0x59217a, f === 0 ? 0xeed4ab : 0x473d59);
-        if (f === 3 || f === 1) cottage(p, j * 0.753, 0.02, -j * 0.6, 0.642, f === 1 ? 1 : 2);
-        if (f === 2 || f === 5) peak(p, j * 0.699, -0.098, 0.383, 0.635, f === 5);
-        pine(p, j * 0.91, -0.44, 0.52, f % 3);
-      }
-      for (let j = 0; j < 5; j++) box(p, 0xc7aa81, 0, 0.033 * j, 0.56 - j * 0.106, 0.47, 0.055, 0.116);
+      precinct(p, f);
     } else if (terrain === 'Wald') {
-      const spots = [
-        [-0.74, -0.45],
-        [-0.377, -0.753],
-        [0.053, -0.848],
-        [0.466, -0.734],
-        [0.825, -0.42],
-        [-0.94, -0.036],
-        [-0.418, -0.316],
-        [0.264, -0.463],
-        [0.88, 0.153],
-        [-0.793, 0.395],
-      ];
-      spots.forEach(([x, z], k) => {
-        const h = (0.69 + rand() * 0.56) * (z > -0.2 ? 0.54 : 1);
-        if ((i % 5 === 0 || i % 7 === 1) && k % 3 === 0) oak(p, x, z, 0.81 * h, i % 5 === 0);
-        else pine(p, x + rand() * 0.065, z + rand() * 0.06, h, (k + i) % 3);
-      });
-      for (let j = 0; j < 36; j++) {
-        const a = j * 2.39,
-          r = 0.61 + 0.37 * Math.abs(sin(j * 11));
-        if (sin(a) > 0.58) continue;
-        const x = cos(a) * r,
-          z = sin(a) * r;
-        for (let k = -1; k <= 1; k++)
-          cy(p, k ? 0x8db23e : 0xd9ba52, x + k * 0.035, 0.064, z, 0.001, 0.12 + 0.04 * cos(j), 0.024, 4).rotation.z =
-            -0.42 * k;
-        if (j % 5 === 0) ball(p, 0xd4541a, x, 0.155, z, 0.061, 0.041, 0.061);
-      }
-      for (let j = 0; j < 7; j++)
-        ball(
-          p,
-          j % 2 ? 0x648525 : 0x4c6228,
-          0.92 * cos(0.51 * j + 2.99),
-          0.048,
-          0.78 * sin(0.51 * j + 2.99),
-          0.168,
-          0.14,
-          0.133,
-        );
+      woodland(p, i);
     } else if (terrain === 'Dorf') town(p, i, style);
     else if (terrain === 'Berg') {
       const volcanic = xz[i][0] < -4 && xz[i][1] < 0;
-      for (let j = -2; j <= 2; j++)
+      const skew = sin(i * 1.72),
+        ridge = cos(i * 2.39);
+      for (let j = -2; j <= 2; j++) {
+        const d = Math.abs(j);
         peak(
           p,
-          j * 0.39,
-          -0.61 + 0.139 * j * j,
-          0.61 - 0.08 * Math.abs(j),
-          1.46 - 0.366 * Math.abs(j) + 0.14 * rand(),
+          0.319 * j,
+          -0.58 + 0.096 * j * j + skew * j * 0.056,
+          0.403 - 0.072 * d,
+          (j === 0 && i % 3 === 0 ? 0.728 : 1.324 - 0.369 * d) +
+            0.201 * sin(i + j * 3) +
+            j * 0.093 * ridge +
+            (j === 1 && i % 3 === 0 ? 0.41 : 0),
           volcanic,
         );
-      for (let j = 0; j < 4; j++) pine(p, -0.996 + 0.139 * j, 0.032 + 0.153 * j, 0.35 + rand() * 0.28, 1);
-    } else if (terrain === 'Ebene') {
-      windmill(p, i, -0.386, -0.591);
-      cottage(p, 0.42, -0.678, -0.34, 0.808, 2);
-      for (let j = 0; j < 8; j++) {
-        box(p, j % 2 ? 0xe2ad38 : 0xc98626, 0.44 + 0.076 * j, 0.076, -0.086, 0.072, 0.126, 0.424);
-        box(p, 0xc68a29, -0.89 + j * 0.068, 0.065, -0.261, 0.062, 0.128, 0.586);
       }
-      oak(p, 0.921, -0.332, 0.583);
+      for (const side of [-1, 1]) {
+        for (let j = 0; j < 2 + (side * skew > 0 ? 1 : 0); j++)
+          pine(p, side * (0.822 - 0.134 * j), 0.218 + 0.092 * j, 0.315 + 0.173 * rand(), (i + j) % 3);
+      }
+    } else if (terrain === 'Ebene') {
+      const sign = i % 8 === 3 ? -1 : 1;
+      windmill(p, i, -sign * 0.346, -0.596);
+      cottage(p, sign * 0.425, -0.564, -sign * 0.37, 0.74, (i + 1) % 3);
+      for (const side of [-1, 1]) {
+        const field = g(p, side * 0.67, 0, -0.021);
+        field.rotation.y = side * 0.128;
+        box(field, 0x775029, 0, 0.014, 0, 0.376, 0.029, 0.42);
+        for (let k = 0; k < 6; k++) {
+          box(field, (k + i) % 2 ? 0xd9a837 : 0xbe7f25, -0.145 + k * 0.058, 0.052, 0, 0.046, 0.078, 0.395);
+        }
+        for (const x of [-0.169, 0.169]) box(field, bark, x, 0.063, 0.193, 0.026, 0.13, 0.024);
+        box(field, 0xc7995c, 0, 0.093, 0.194, 0.36, 0.027, 0.02);
+      }
+      oak(p, -sign * 0.862, -0.296, 0.313);
     } else if (terrain === 'Schrein') {
       for (let j = 0; j < 4; j++)
         cy(p, j === 2 ? gold : 0x907c67, 0, 0.054 + j * 0.076, -0.49, 0.529 - 0.051 * j, 0.095, 0.571 - 0.051 * j, 8);
@@ -1316,10 +1614,6 @@ window.realmScene = function (THREE, K, pick, inspect) {
         cy(v, cream, 0, h + 0.213, 0, 0.001, 0.397, 0.106, 6);
       }
     }
-    for (let j = 0; j < 8; j++) {
-      const a = j * 1.042 + 2.23;
-      ball(p, j % 2 ? 0x897453 : 0x53463b, 1.026 * cos(a), 0.034, 0.973 * sin(a), 0.099, 0.044 + rand() * 0.089, 0.096);
-    }
   }
   const wood = grain('#673724', true);
   const pins = [];
@@ -1336,9 +1630,42 @@ window.realmScene = function (THREE, K, pick, inspect) {
     places.push(site);
     const fort = g(p);
     parapet(fort, a.terrain === 'Dorf');
-    bake(fort);
+    const barrier = bake(fort);
+    // Keep even the outermost foundations clear of both riverbanks.
+    const maxRadius = (m) => {
+      const verts = m.geometry.attributes.position;
+      let radius = 0;
+      for (let j = 0; j < verts.count; j++) radius = Math.max(radius, Math.hypot(verts.getX(j), verts.getZ(j)));
+      return radius;
+    };
+    const scaleXZ = Math.min(1, 1.036 / Math.max(maxRadius(solid), maxRadius(barrier)));
+    solid.scale.set(scaleXZ, 1, scaleXZ);
+    barrier.scale.set(scaleXZ, 1, scaleXZ);
+    if (a.terrain === 'Wald') barrier.rotation.y = -forestAngle(i);
+    for (const { i: id, axle } of mills)
+      if (id === i) {
+        axle.position.x = x + (axle.position.x - x) * scaleXZ;
+        axle.position.z = z + (axle.position.z - z) * scaleXZ;
+        axle.scale.multiplyScalar(scaleXZ);
+      }
+    for (const { i: id, q } of beacons) if (id === i) q.position.z = z + (q.position.z - z) * scaleXZ;
+    for (const list of trunks)
+      for (const tree of list)
+        if (tree.i === i) {
+          const e = tree.matrix.elements;
+          e[12] = x + (e[12] - x) * scaleXZ;
+          e[14] = z + (e[14] - z) * scaleXZ;
+          tree.matrix.scale(new T.Vector3(scaleXZ, 1, scaleXZ));
+        }
     fort.visible = false;
-    let pin = g(p, 0.71, 0, 0.538);
+    let pin = g(p, 0.68, 0, 0.48);
+    pin.rotation.y = 0.79;
+    if (a.terrain === 'Wald') {
+      const [x, z] = fromCamp(i, 0.68, 0.48);
+      pin.position.set(x, 0, z);
+      pin.rotation.y -= forestAngle(i);
+    }
+
     cy(pin, gold, 0, 0.495, 0, 0.027, 0.99);
     ball(pin, gold, 0, 1.04, 0, 0.062, 0.1, 0.062);
     let cloth = plate(
@@ -1354,6 +1681,7 @@ window.realmScene = function (THREE, K, pick, inspect) {
       0,
       0.021,
     );
+    cloth.scale.x = 0.695;
     pins.push({ pin, cloth, fort });
 
     let b = document.createElement('button');
@@ -1828,8 +2156,12 @@ window.realmScene = function (THREE, K, pick, inspect) {
             K.map[i].terrain === 'Dorf' ? 0.065 : 0,
             k === 2 ? 0.54 : count === 3 ? 0.155 : 0.285,
           );
+          if (K.map[i].terrain === 'Wald') {
+            const [x, z] = fromCamp(i, m.position.x, k === 2 ? 0.594 : count === 3 ? 0.245 : 0.34);
+            m.position.set(x, 0, z - 0.1);
+          }
           if (home) {
-            m.position.set(k ? 0.68 : -0.68, 0, 0.62);
+            m.position.set(k ? 0.454 : -0.454, 0, 0.547);
             m.scale.setScalar(f === 5 ? 0.26 : 0.315);
           }
           m.rotation.y = -1.94 + (k === 1 ? -0.61 : 0);
@@ -1875,7 +2207,7 @@ window.realmScene = function (THREE, K, pick, inspect) {
     if (preview) pins[id].fort.visible = true;
     if (id !== closeSite) {
       detailAngle = 0.19;
-      detailDistance = id < 0 ? 5 : K.map[id].terrain === 'Burg' ? 7 : 5.72;
+      detailDistance = id < 0 ? 5 : K.map[id].terrain === 'Burg' ? 7.6 : 5.72;
     }
     closeSite = id;
     drag = null;
@@ -2095,7 +2427,7 @@ window.realmScene = function (THREE, K, pick, inspect) {
       const [x, z] = xz[closeSite];
       const d = detailDistance * Math.max(1, 0.895 / C.aspect),
         r = 0.782 * d;
-      focus.set(x, 0.41, z).multiplyScalar(scale);
+      focus.set(x, K.map[closeSite].terrain === 'Burg' ? 0.58 : 0.41, z).multiplyScalar(scale);
       eye.set(x + r * sin(detailAngle), 0.41 + 0.615 * d, z + r * cos(detailAngle)).multiplyScalar(scale);
     }
     let currentZoom = 0;
