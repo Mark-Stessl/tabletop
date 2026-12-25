@@ -26,18 +26,22 @@ window.realmScene = function (THREE, K, pick, inspect) {
     green = 0x128064,
     ivory = 0xffefbf,
     steel = 0xc5dae0;
+  const relief = window.realmRelief(T);
   let mats = {},
     geos = {},
     sculpt = false;
   function mesh(p, geo, c, ...v) {
     let m =
       typeof c == 'number'
-        ? (mats[c] ??= new T.MeshStandardMaterial({
-            color: c,
-            flatShading: true,
-            metalness: c === gold || c === steel ? 0.38 : 0.05,
-            roughness: 0.54,
-          }))
+        ? (mats[c] ??= relief.solid(
+            new T.MeshStandardMaterial({
+              color: c,
+              flatShading: true,
+              metalness: c === gold || c === steel ? 0.38 : 0.05,
+              roughness: 0.54,
+            }),
+            { freq: 1.5, bump: 0.007, tone: 0.18 },
+          ))
         : c;
     return add(p, new T.Mesh(geo, m), ...v);
   }
@@ -894,6 +898,10 @@ window.realmScene = function (THREE, K, pick, inspect) {
         );
   };
   polished.customProgramCacheKey = () => 'krone-figure';
+  // grain for masonry and timber, a finer one for lacquered and forged figures
+  relief.solid(paint, { freq: 1.25, bump: 0.011, rough: 0.5, tone: 0.2 });
+  relief.solid(enamel, { freq: 2.2, bump: 0.006, rough: 0.34, tone: 0.16 });
+  relief.solid(polished, { freq: 2.6, bump: 0.007, rough: 0.36, tone: 0.18 });
   function bake(group) {
     group.updateWorldMatrix(true, true);
     const smooth = sculpted.has(group),
@@ -1224,43 +1232,77 @@ window.realmScene = function (THREE, K, pick, inspect) {
   paintStreams(land);
   const chart = tex(side, (c) => c.drawImage(base, 0, 0));
   chart.anisotropy = Math.min(4, R.capabilities.getMaxAnisotropy());
-  let painted = '';
+  let painted = '',
+    meadow;
+  // Who lies across each of a province's six sides.
+  const sides = (() => {
+    const key = ([x, z]) => Math.round(x * 100) + ':' + Math.round(z * 100),
+      found = new Map();
+    const list = outlines.map((ring, i) =>
+      Array.from({ length: 6 }, (_, j) => {
+        const pts = Array.from({ length: 13 }, (_, k) => ring[(j * 12 + k) % 72]),
+          id = [key(pts[0]), key(pts[12])].sort().join('/');
+        found.set(id, [...(found.get(id) || []), i]);
+        return { pts, id };
+      }),
+    );
+    return list.map((l, i) => l.map(({ pts, id }) => ({ pts, other: found.get(id).find((j) => j !== i) ?? -1 })));
+  })();
+  // the seat looking at the table; null in the lobby, where nothing is shaded
+  let mine = null;
+  // A political map: every house floods its land, free country stays in the shade.
   function paintMap(s, from, legal, to) {
-    const key = [...s.tiles.map((t) => t.owner), from, to, ...legal].join('/');
+    const key = [mine, ...s.tiles.map((t) => t.owner), from, to, ...legal].join('/');
     if (painted === key) return;
     painted = key;
     const c = chart.image.getContext('2d');
     c.resetTransform();
     c.drawImage(base, 0, 0);
     coords(c);
+    const claimed = s.tiles.filter((t) => t.owner >= 0).length,
+      // the shade deepens as the island fills, so the first turns stay bright
+      shade = mine === null ? 0 : 0.2 + 0.3 * Math.min(1, claimed / 24),
+      color = (owner) => K.colors[s.players[owner].f];
     s.tiles.forEach(({ owner }, i) => {
-      const own = owner >= 0,
-        active = i === from || i === to,
+      c.fillStyle = owner < 0 ? 'rgba(11, 16, 32, ' + shade + ')' : color(owner) + 'a8';
+      c.fill(paths[i]);
+    });
+    // only the outer edge of a realm is drawn, so neighbouring provinces merge into one land
+    s.tiles.forEach(({ owner }, i) => {
+      if (owner < 0) return;
+      const edge = new Path2D();
+      for (const { pts, other } of sides[i]) {
+        if (other >= 0 && s.tiles[other].owner === owner) continue;
+        edge.moveTo(...pts[0]);
+        for (const [x, z] of pts) edge.lineTo(x, z);
+      }
+      c.save();
+      c.clip(paths[i]);
+      stroke(c, edge, 0.54, '#120c1899');
+      stroke(c, edge, 0.5, owner === mine ? '#fff0ad' : '#ffffff80');
+      stroke(c, edge, 0.36, color(owner));
+      c.restore();
+    });
+    s.tiles.forEach(({ owner }, i) => {
+      const active = i === from || i === to,
         open = legal.includes(i);
-      if (!own && !active && !open) return;
+      if (!active && !open) return;
       const p = paths[i],
-        color = own ? K.colors[s.players[owner].f] : '#ffdb65';
+        inset = owner >= 0 ? 0.77 : 0.93,
+        [x, z] = xz[i];
       c.save();
       c.clip(p);
-      c.fillStyle = color + (own ? '49' : '36');
+      c.fillStyle = '#ffdb6540';
       c.fill(p);
-      if (own) {
-        stroke(c, p, 0.364, '#140c1890');
-        stroke(c, p, 0.294, color);
-        stroke(c, p, 0.094, '#fff0ad');
-      }
-      if (open || active) {
-        const inset = own ? 0.846 : 0.95;
-        const [x, z] = xz[i];
-        c.translate(x, z);
-        c.scale(inset, inset);
-        c.translate(-x, -z);
-        stroke(c, p, 0.114, '#493318');
-        stroke(c, p, 0.081, i === to ? '#ff6027' : active ? '#fffccd' : '#ffe94f');
-      }
+      c.translate(x, z);
+      c.scale(inset, inset);
+      c.translate(-x, -z);
+      stroke(c, p, 0.13, '#493318');
+      stroke(c, p, 0.09, i === to ? '#ff6027' : active ? '#fffccd' : '#ffe94f');
       c.restore();
     });
     chart.needsUpdate = true;
+    meadow?.claim((i) => (s.tiles[i].owner >= 0 ? color(s.tiles[i].owner) : null), shade);
   }
   // One textured surface for all land. Retain the individual polygons for picking.
   const top = [],
@@ -1305,7 +1347,7 @@ window.realmScene = function (THREE, K, pick, inspect) {
     const geo = new T.BufferGeometry();
     geo.setAttribute('position', new T.Float32BufferAttribute(top, 3));
     geo.setAttribute('uv', new T.Float32BufferAttribute(uv, 2));
-    mesh(world, geo, new T.MeshBasicMaterial({ map: chart }));
+    mesh(world, geo, relief.ground(new T.MeshBasicMaterial({ map: chart })));
     const wall = new T.BufferGeometry();
     wall.setAttribute('position', new T.Float32BufferAttribute(cliffs, 3));
     wall.setAttribute('color', new T.Float32BufferAttribute(cliffColor, 3));
@@ -3483,8 +3525,9 @@ window.realmScene = function (THREE, K, pick, inspect) {
     badgeProjection = new T.Matrix4(),
     point = new T.Vector3();
   let labelsDirty = true;
-  function update(s, from = -1, legal = [], to = -1) {
+  function update(s, from = -1, legal = [], to = -1, me) {
     labelsDirty = true;
+    if (me !== undefined) mine = me;
     if (state && s.seq === state.seq + 1 && !s.battle && s.phase === 'play' && s.current === state.current) {
       const i = s.tiles.findIndex((v, i) => v.n > state.tiles[i].n || (v.fort && !state.tiles[i].fort));
       if (i >= 0) {
@@ -3673,6 +3716,8 @@ window.realmScene = function (THREE, K, pick, inspect) {
         ].join('\n'),
       );
   };
+  relief.solid(forestMat, { freq: 2.4, bump: 0.022, rough: 0, tone: 0.34 });
+  meadow = window.realmScatter(T, world, K.map, xz, streams, breeze, relief);
   function distantFir(k) {
     const pts = [],
       rgb = [],
@@ -3826,7 +3871,14 @@ window.realmScene = function (THREE, K, pick, inspect) {
       (closeSite < 0 ? '' : Math.round(detailAngle * 80)) +
       '/' +
       economy;
-    if (key !== hiddenKey) {
+    const moved = key !== hiddenKey;
+    if (moved || meadow.stale)
+      meadow.pack(
+        (i) =>
+          hide(i) || (closeSite >= 0 && Math.hypot(xz[i][0] - xz[closeSite][0], xz[i][1] - xz[closeSite][1]) > 5.3),
+        economy,
+      );
+    if (moved) {
       hiddenKey = key;
       places.forEach((v, i) => {
         v.visible = !hide(i);

@@ -450,3 +450,260 @@ window.realmLife = function (T, parent, rand) {
     },
   };
 };
+
+// Surface detail without a single texture file: one small block of noise gives stone, timber, plaster and
+// armour their bumps, patchy shine and mottled colour, and lets the sun model the ground.
+window.realmRelief = function (T) {
+  let seed = 977;
+  const rnd = () => (seed = (seed * 48271) % 2147483647) / 2147483647;
+  const size = 32,
+    data = new Uint8Array(size * size * size);
+  for (let i = 0; i < data.length; i++) data[i] = rnd() * 255;
+  const noise = new T.Data3DTexture(data, size, size, size);
+  noise.format = T.RedFormat;
+  noise.minFilter = noise.magFilter = T.LinearFilter;
+  noise.wrapS = noise.wrapT = noise.wrapR = T.RepeatWrapping;
+  noise.unpackAlignment = 1;
+  noise.needsUpdate = true;
+
+  const varying = 'varying vec3 vGrain;\n';
+  const place = `#include <begin_vertex>
+#ifdef USE_INSTANCING
+  vGrain = position * length(instanceMatrix[1].xyz) + instanceMatrix[3].xyz;
+#else
+  vGrain = position;
+#endif`;
+  function patch(material, key, uniforms, edit) {
+    const before = material.onBeforeCompile,
+      base = material.customProgramCacheKey();
+    material.onBeforeCompile = (shader, renderer) => {
+      before.call(material, shader, renderer);
+      Object.assign(shader.uniforms, { uGrain: { value: noise } }, uniforms);
+      shader.vertexShader = varying + shader.vertexShader.replace('#include <begin_vertex>', place);
+      shader.fragmentShader = 'uniform highp sampler3D uGrain;\n' + varying + edit(shader.fragmentShader);
+    };
+    material.customProgramCacheKey = () => base + key;
+    material.needsUpdate = true;
+    return material;
+  }
+  return {
+    // bumps and roughness variation for lit surfaces
+    solid(material, { freq = 1, bump = 0.012, rough = 0.45, tone = 0.22 } = {}) {
+      return patch(
+        material,
+        '|grain',
+        { uFreq: { value: freq }, uBump: { value: bump }, uRough: { value: rough }, uTone: { value: tone } },
+        (fragment) =>
+          'uniform float uFreq, uBump, uRough, uTone;\nfloat grainH;\n' +
+          fragment
+            .replace(
+              '#include <color_fragment>',
+              `#include <color_fragment>
+  vec3 gq = vGrain * uFreq;
+  // the finest grain fades out before it could shimmer in the distance
+  float gfade = 1.0 - smoothstep(0.45, 1.3, length(fwidth(gq)) * 32.0);
+  float gpatch = texture(uGrain, gq * 0.29).r - 0.5;
+  grainH = mix(0.5, texture(uGrain, gq).r * 0.65 + texture(uGrain, gq * 2.3).r * 0.35, gfade);
+  diffuseColor.rgb *= 1.0 + gpatch * uTone + (grainH - 0.5) * uTone * 0.6;`,
+            )
+            .replace(
+              '#include <lights_physical_fragment>',
+              `{
+    vec3 dpx = dFdx(-vViewPosition), dpy = dFdy(-vViewPosition);
+    vec2 slope = vec2(dFdx(grainH), dFdy(grainH)) * uBump;
+    vec3 r1 = cross(dpy, normal), r2 = cross(normal, dpx);
+    float det = dot(dpx, r1);
+    normal = normalize(abs(det) * normal - sign(det) * (slope.x * r1 + slope.y * r2));
+    roughnessFactor = clamp(roughnessFactor + gpatch * uRough, 0.1, 1.0);
+  }
+  #include <lights_physical_fragment>`,
+            ),
+      );
+    },
+    // the land itself is unlit paint, so the sun is applied to its height noise by hand
+    ground(material) {
+      return patch(material, '|ground', {}, (fragment) =>
+        `float landHeight(vec2 p) {
+  return texture(uGrain, vec3(p * 0.26, 0.2)).r * 0.68 + texture(uGrain, vec3(p * 0.83, 0.6)).r * 0.32;
+}
+` +
+        fragment.replace(
+          '#include <map_fragment>',
+          `#include <map_fragment>
+  vec2 gp = vGrain.xz;
+  float h0 = landHeight(gp);
+  vec2 rise = vec2(landHeight(gp + vec2(0.025, 0.0)) - h0, landHeight(gp + vec2(0.0, 0.025)) - h0) / 0.025;
+  float near = 1.0 - smoothstep(0.035, 0.09, length(fwidth(gp)));
+  float lit = clamp(-dot(rise, vec2(0.8, 0.6)) * 0.042, -0.24, 0.26) * (0.45 + 0.55 * near);
+  float meadow = texture(uGrain, vec3(gp * 0.085, 0.7)).r - 0.5;
+  diffuseColor.rgb *= 1.0 + lit + meadow * 0.34;
+  diffuseColor.r *= 1.0 + meadow * 0.12;`,
+        ),
+      );
+    },
+  };
+};
+
+// Grass, flowers and loose stone scattered over the open country, three instanced draws in all.
+window.realmScatter = function (T, parent, map, xz, streams, wind, relief) {
+  let seed = 4211;
+  const rnd = () => (seed = (seed * 48271) % 2147483647) / 2147483647;
+  const geometry = (points, normals) => {
+    const g = new T.BufferGeometry();
+    g.setAttribute('position', new T.Float32BufferAttribute(points, 3));
+    if (normals) g.setAttribute('normal', new T.Float32BufferAttribute(normals, 3));
+    else g.computeVertexNormals();
+    return g;
+  };
+  const up = (n) => Array.from({ length: n }, () => [0, 1, 0]).flat();
+  // five bent blades; normals point up so a tuft is lit like the meadow it grows from
+  const blades = [];
+  for (let k = 0; k < 5; k++) {
+    const a = k * 1.3,
+      out = 0.22 + (k % 3) * 0.13,
+      h = 1 - (k % 3) * 0.2,
+      dx = Math.cos(a),
+      dz = Math.sin(a);
+    blades.push(dx * 0.1 - dz * 0.09, 0, dz * 0.1 + dx * 0.09, dx * 0.1 + dz * 0.09, 0, dz * 0.1 - dx * 0.09);
+    blades.push(dx * out * 1.9, h, dz * out * 1.9);
+  }
+  const petals = [];
+  for (let k = 0; k < 6; k++) {
+    const a = (k / 6) * Math.PI * 2,
+      b = a + 0.75;
+    petals.push(0, 0.92, 0, Math.cos(b) * 0.42, 1, Math.sin(b) * 0.42, Math.cos(a) * 0.42, 1, Math.sin(a) * 0.42);
+  }
+  petals.push(-0.05, 0, 0, 0.05, 0, 0, 0, 0.95, 0);
+  const sway = (material) => {
+    material.onBeforeCompile = (shader) => {
+      shader.uniforms.uWind = wind;
+      shader.vertexShader =
+        'uniform float uWind;\n' +
+        shader.vertexShader.replace(
+          '#include <begin_vertex>',
+          `#include <begin_vertex>
+  float phase = dot(instanceMatrix[3].xz, vec2(2.1, 1.3));
+  transformed.xz += (sin(uWind * 2.1 + phase) * 0.22 + sin(uWind * 3.4 + phase * 1.7) * 0.1) * position.y * position.y;`,
+        );
+    };
+    material.customProgramCacheKey = () => 'krone-meadow';
+    return material;
+  };
+  const kinds = {
+    tuft: {
+      geometry: geometry(blades, up(blades.length / 3)),
+      material: sway(new T.MeshStandardMaterial({ side: T.DoubleSide, roughness: 0.95 })),
+      list: [],
+    },
+    flower: {
+      geometry: geometry(petals, up(petals.length / 3)),
+      material: sway(new T.MeshStandardMaterial({ side: T.DoubleSide, roughness: 0.8 })),
+      list: [],
+    },
+    pebble: {
+      geometry: new T.IcosahedronGeometry(1, 0),
+      material: relief.solid(new T.MeshStandardMaterial({ flatShading: true, roughness: 0.85 }), { freq: 0.6 }),
+      list: [],
+    },
+  };
+  const water = streams.flatMap((s) => s.route);
+  const dry = (x, z) => water.every(([u, v]) => (u - x) * (u - x) + (v - z) * (v - z) > 0.05);
+  const dummy = new T.Object3D();
+  function sow(kind, i, x, z, w, h, color) {
+    dummy.position.set(x, kind === 'pebble' ? h * 0.35 : 0.004, z);
+    dummy.rotation.set(0, rnd() * 6.3, kind === 'pebble' ? rnd() * 0.5 : 0);
+    dummy.scale.set(w, h, w * (0.8 + rnd() * 0.4));
+    dummy.updateMatrix();
+    kinds[kind].list.push({ i, matrix: dummy.matrix.clone(), color: new T.Color(color) });
+  }
+  const pick = (list) => list[Math.floor(rnd() * list.length)];
+  const mixes = {
+    Ebene: {
+      tuft: [34, ['#8d9b3a', '#a9a743', '#c2b454', '#77903a']],
+      flower: [9, ['#fff1c4', '#ffd24a', '#ef7d5a', '#c9a6ff']],
+      pebble: [6, ['#a99c84', '#8d836f']],
+    },
+    Wald: {
+      tuft: [26, ['#3f6b2a', '#56822f', '#2f5828']],
+      flower: [3, ['#fff1c4', '#8fb8ff']],
+      pebble: [10, ['#6d7560', '#857c68']],
+    },
+    Berg: {
+      tuft: [12, ['#7c8a4a', '#959156']],
+      flower: [2, ['#fff1c4']],
+      pebble: [30, ['#8f8980', '#aaa297', '#6f6a66']],
+    },
+  };
+  for (const tile of map) {
+    const mix = mixes[tile.terrain];
+    if (!mix) continue;
+    const [cx, cz] = xz[tile.i];
+    for (const [kind, [clumps, colors]] of Object.entries(mix)) {
+      for (let c = 0; c < clumps; c++) {
+        // clumps stay inside the realm border that runs along the edge of the province
+        const a = rnd() * 6.3,
+          r = 0.2 + Math.sqrt(rnd()) * 0.82,
+          x = cx + Math.cos(a) * r,
+          z = cz + Math.sin(a) * r,
+          color = pick(colors);
+        const count = kind === 'pebble' ? 2 : 3;
+        for (let k = 0; k < count; k++) {
+          const u = x + (rnd() - 0.5) * 0.2,
+            v = z + (rnd() - 0.5) * 0.2;
+          if (!dry(u, v)) continue;
+          if (kind === 'tuft') sow(kind, tile.i, u, v, 0.05 + rnd() * 0.035, 0.07 + rnd() * 0.075, color);
+          else if (kind === 'flower') sow(kind, tile.i, u, v, 0.045 + rnd() * 0.015, 0.075 + rnd() * 0.05, color);
+          else {
+            const s = 0.018 + rnd() ** 3 * 0.075;
+            sow(kind, tile.i, u, v, s, s * 0.65, color);
+          }
+        }
+      }
+    }
+  }
+  const meshes = Object.values(kinds).map(({ geometry, material, list }) => {
+    const mesh = new T.InstancedMesh(geometry, material, list.length);
+    mesh.frustumCulled = false;
+    list.forEach((item, j) => {
+      mesh.setMatrixAt(j, item.matrix);
+      mesh.setColorAt(j, item.color);
+    });
+    parent.add(mesh);
+    return { mesh, list };
+  });
+  let stale = true,
+    realm = () => null,
+    shade = 0;
+  const tinted = new T.Color(),
+    banner = new T.Color();
+  return {
+    // the meadow takes on the colour of its owner, or sinks into shade with the free country
+    claim(colorOf, dim) {
+      realm = colorOf;
+      shade = dim;
+      stale = true;
+    },
+    get stale() {
+      return stale;
+    },
+    pack(hidden, economy) {
+      stale = false;
+      for (const { mesh, list } of meshes) {
+        let count = 0;
+        if (!economy)
+          for (const { i, matrix, color } of list) {
+            if (hidden(i)) continue;
+            const owner = realm(i);
+            tinted.copy(color);
+            if (owner) tinted.lerp(banner.set(owner), 0.55);
+            else tinted.multiplyScalar(1 - shade);
+            mesh.setMatrixAt(count, matrix);
+            mesh.setColorAt(count++, tinted);
+          }
+        mesh.count = count;
+        mesh.instanceMatrix.needsUpdate = true;
+        mesh.instanceColor.needsUpdate = true;
+      }
+    },
+  };
+};

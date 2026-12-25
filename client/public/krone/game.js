@@ -410,15 +410,52 @@ window.boot = function (T, K, offline = false) {
         '</div>',
     );
   }
+  // Icon-only buttons of the two rails: the drawing comes from the style sheet, the name is the tooltip.
+  const tool = (a, name, c = '') =>
+    '<button data-do="' + a + '" class="' + c + '" data-tip="' + name + '" aria-label="' + name + '"></button>';
   function controls() {
     $('nav').innerHTML =
-      btn('guide', 'Würfel') +
-      btn('rules', 'Regeln') +
-      (s ? btn('log', 'Chronik') + (reports.length && !busy ? btn('report0', 'Letzter Wurf') : '') : '') +
-      btn('music', music ? '♫ An' : '♫ Aus') +
-      btn('sound', muted ? 'Ton aus' : 'Ton an') +
-      (s ? btn('fast', quick ? 'Kurz' : 'Film') : '') +
-      (s || !offline ? btn('exit', offline ? 'Menü' : 'Verlassen') : '');
+      // the rules always sit top left, next to the room code
+      tool('guide', 'Würfel') +
+      (s ? tool('log', 'Chronik') + (reports.length && !busy ? tool('report0', 'Letzter Wurf') : '') : '') +
+      tool('music', music ? 'Musik aus' : 'Musik an', music ? '' : 'muted') +
+      tool('sound', muted ? 'Ton an' : 'Ton aus', muted ? 'muted' : '') +
+      (s ? tool('fast', quick ? 'Kurze Kämpfe' : 'Filmkämpfe', quick ? 'short' : '') : '') +
+      (s || !offline ? tool('exit', offline ? 'Menü' : 'Verlassen') : '');
+    if (!s) $('race').hidden = true;
+  }
+  const seatFace = (f) =>
+    '<span class="face" style="--x:' + (f % 3) * 50 + '%;--y:' + (f < 3 ? 0 : 90) + '%;--ink:' + F[f][1] + '"></span>';
+  // The tokens stay in the page between turns, so they glide along the track instead of jumping.
+  let raceKey = '';
+  function race() {
+    const key = s.players.map((v) => v.f).join('');
+    if (key !== raceKey) {
+      raceKey = key;
+      $('race').innerHTML =
+        '<small>Das Rennen um die Krone</small><div class="track">' +
+        Array.from(
+          { length: Math.floor(K.target / 3) + 1 },
+          (_, k) => '<em style="left:' + ((k * 3) / K.target) * 100 + '%">' + k * 3 + '</em>',
+        ).join('') +
+        s.players
+          .map(
+            (v, i) =>
+              '<span class="token" style="--ink:' + F[v.f][1] + '">' + F[v.f][4] + '</span>',
+          )
+          .join('') +
+        '<span class="crown">♛</span></div>';
+    }
+    $('race')
+      .querySelectorAll('.token')
+      .forEach((token, i) => {
+        const v = s.players[i];
+        token.style.left = Math.min(100, (v.score / K.target) * 100) + '%';
+        // houses on the same score stand side by side
+        token.style.translate = s.players.slice(0, i).filter((o) => o.score === v.score).length * 15 + 'px';
+        token.classList.toggle('turn', i === s.current);
+        token.title = v.name + ' · ' + v.score + ' Splitter';
+      });
   }
   function sync(data) {
     if (site >= 0 && data.game?.seq !== s.seq) leaveSite(false);
@@ -464,7 +501,7 @@ window.boot = function (T, K, offline = false) {
     volumes();
     if (!s) {
       scene.setView('Halle');
-      scene.update(K.createGame(room.seats, rng));
+      scene.update(K.createGame(room.seats, rng), -1, [], -1, null);
       scene.display?.(faction(room.seats[myIndex()] || room.seats[0]));
       showLobby();
       return;
@@ -505,14 +542,17 @@ window.boot = function (T, K, offline = false) {
   function showLobby() {
     controls();
     $('panel').replaceChildren();
-    $('panel').hidden = $('scores').hidden = $('camera').hidden = true;
+    $('panel').hidden = $('scores').hidden = $('camera').hidden = $('race').hidden = true;
     $('heading').innerHTML = '<small>Die Halle der sechs Eide</small>Die zersplitterte Krone';
     let f = faction(room.seats[myIndex()] || room.seats[0]);
     $('lobby').hidden = false;
     $('lobby').innerHTML =
-      '<small>' +
-      (offline ? '61 Gebiete · 2 bis 6 Plätze' : 'Raum ' + esc(room.code) + ' · ' + btn('invite', 'Link kopieren')) +
-      '</small><h2>Wähle dein Volk</h2><div class="grid">' +
+      '<div class="top"><small>' +
+      (offline ? '61 Gebiete · 2 bis 6 Plätze' : 'Raum ' + esc(room.code)) +
+      '</small>' +
+      btn('rules', 'Regeln') +
+      (offline ? '' : btn('invite', 'Link kopieren')) +
+      '</div><h2>Wähle dein Volk</h2><div class="grid">' +
       F.map(([name], j) =>
         btn(
           'f' + j,
@@ -544,6 +584,7 @@ window.boot = function (T, K, offline = false) {
             F[faction(v)][0] +
             '</span>' +
             (room.host && v.id !== room.myId ? btn('kick' + room.seats.indexOf(v), '×') : '') +
+            (v.isBot ? '' : '<i class="dot' + (v.connected === false ? ' off' : '') + '"></i>') +
             '</div>',
         )
         .join('') +
@@ -704,42 +745,59 @@ window.boot = function (T, K, offline = false) {
     const p = s.players[s.current],
       end = s.phase === 'gameOver';
     $('heading').innerHTML =
-      '<small>Runde ' +
-      s.round +
-      ' / ' +
-      K.limit +
-      ' · Ziel ' +
-      K.target +
-      ' ◆</small>' +
-      (end ? 'Die Krönung' : esc(p.name) + ' · ' + F[p.f][0]);
+      '<div class="card"><div class="room"><b>' +
+      (offline ? 'Die Krone' : 'Raum ' + esc(room.code)) +
+      '</b>' +
+      btn('rules', 'Regeln') +
+      '</div><small>' +
+      (end ? 'Die Krönung' : 'Runde ' + s.round + ' / ' + K.limit + ' · Ziel ' + K.target + ' ◆') +
+      '</small></div>';
+    $('race').hidden = busy || end;
+    race();
     $('scores').hidden = busy || end;
     $('scores').innerHTML = s.players
-      .map(
-        (v, i) =>
-          '<div title="Splitter und Ertrag am Rundenende" class="seat ' +
+      .map((v, i) => {
+        const seat = room.seats[i],
+          lands = K.owned(s, i).length;
+        return (
+          '<div title="' +
+          v.score +
+          ' Splitter · Ertrag am Rundenende" class="player ' +
           (s.current === i ? 'active' : '') +
+          '" style="--ink:' +
+          F[v.f][1] +
           '">' +
-          seal(v.f) +
+          seatFace(v.f) +
           '<b>' +
           esc(v.name) +
           '</b><span>' +
           v.score +
           ' ◆ +' +
           K.income(s, i) +
-          '</span></div>',
-      )
+          ' · ' +
+          lands +
+          (lands === 1 ? ' Land' : ' Länder') +
+          '</span><span class="shards">' +
+          Array.from({ length: K.target }, (_, k) => '<em' + (k < v.score ? ' class="on"' : '') + '></em>').join('') +
+          '</span>' +
+          (seat?.isBot ? '' : '<i class="dot' + (seat?.connected === false ? ' off' : '') + '"></i>') +
+          '</div>'
+        );
+      })
       .join('');
     $('camera').hidden = busy || end;
     $('camera').innerHTML =
-      (scene.flat ? ['Karte'] : ['Tisch', 'Karte', 'Halle']).map((v) => btn(v, v === 'Halle' ? 'Meer' : v, v === view ? 'on' : '')).join('') +
-      btn('in', '＋') +
-      btn('out', '−') +
+      (scene.flat ? ['Karte'] : ['Tisch', 'Karte', 'Halle'])
+        .map((v) => tool(v, v === 'Halle' ? 'Meer' : v, v === view ? 'on' : ''))
+        .join('') +
+      tool('in', 'Näher') +
+      tool('out', 'Weiter weg') +
       (scene.flat
         ? ''
-        : btn('sites', 'Orte') +
-          btn('army', 'Truppen', $('labels').classList.contains('all') ? 'on' : '') +
-          btn('eco', 'Sparmodus', scene.economy ? 'on' : ''));
-    scene.update(s, sel, goals(), to);
+        : tool('sites', 'Orte') +
+          tool('army', 'Truppen', $('labels').classList.contains('all') ? 'on' : '') +
+          tool('eco', 'Sparmodus', scene.economy ? 'on' : ''));
+    scene.update(s, sel, goals(), to, myIndex());
     let a = $('panel');
     a.hidden = busy;
     a.className = end ? 'winner' : '';
@@ -786,7 +844,12 @@ window.boot = function (T, K, offline = false) {
         '</p>';
       return;
     }
-    let state = '<small>' + s.ap + ' Befehle · ' + s.pool + ' Rekruten</small>';
+    let state =
+      '<div class="pool"><span class="ap" title="Befehle">' +
+      Array.from({ length: Math.max(3, s.ap) }, (_, k) => '<em' + (k < s.ap ? ' class="on"' : '') + '></em>').join('') +
+      '<small>Befehle</small></span><span class="rec"><b>' +
+      s.pool +
+      '</b><small>Rekruten</small></span></div>';
     let line = '',
       hint = '';
     if (to !== -1) {
