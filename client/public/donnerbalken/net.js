@@ -38,10 +38,13 @@ function courts(v,seats){
 const rectOf=(selector,i)=>document.querySelectorAll(selector)[i]?.getBoundingClientRect()
 
 /** a rival lets a guest in: the card walks from the row to their court */
-function toCourt(id,k){
+const rivalHut=(k,i)=>rectOf('.rivals .rival:nth-child('+k+') .rart',i)
+function toCourt(id,k,house){
  // their gate is not on my table: the guest comes from the middle
- const from=rectOf('.bar',0),to=rectOf('.chip',k)
+ const from=rectOf('.bar',0),to=rivalHut(k,house)||rectOf('.chip',k)
  if(!from||!to||id==null||!faces.every(x=>x.complete&&x.naturalWidth)||matchMedia('(prefers-reduced-motion:reduce)').matches)return
+ // the card in their hut shows once the walking one has arrived
+ window.landing24=k+':'+house;setTimeout(()=>window.landing24=null,900)
  const el=document.createElement('canvas')
  el.width=510;el.height=780;el.getContext('2d').drawImage(paint(id,people[id][2],id===3?'1–3':people[id][1]),0,0)
  const w=Math.min(from.width,110),h=w*780/510
@@ -59,7 +62,7 @@ function stage(v){
   const mine=e.seat===v.me
   if(e.type==='admit'){
    if(mine){window.carry9(e.j,e.house);moves7.push({kind:'enter'});if(!e.card)fx('in',.56)}
-   else toCourt(e.guest,localSeat(e.seat))
+   else toCourt(e.guest,localSeat(e.seat),e.house)
   }else if(e.type==='card'){
    const k=localSeat(e.seat),from=(mine&&rectOf('.trick',hand.indexOf(e.card)))||rectOf('.chip',k)
    // a card against me is announced louder and stays up longer
@@ -137,7 +140,7 @@ function of22(el){
 }
 function aim22(x,y){
  const el=document.elementFromPoint(x,y),on=of22(el)
- if(on||el?.closest('#modal,#bar18,.court18,.turn18,.bar'))return on
+ if(on||el?.closest('#modal,#bar18,.court18,.rivals,.turn18,.bar'))return on
  // the huts stand in the 3D tavern
  for(let i=0;i<4;i++){const[hx,hy,w]=window.locate8('house',i);if(Math.abs(x-hx)<w*1.15&&y>hy-w*1.9&&y<hy+w*1.25)return{k:'house',i}}
  return null
@@ -174,14 +177,14 @@ function ghostShow22(m){
  if(!m.on){rest22=setTimeout(ghostGone22,700);return}
  const {k:kind,i}=m.on,chip=document.querySelectorAll('.chip')[k],roman=['I','II','III','IV'][i]
  let box,say,mark=true
+ const head=rectOf('.rivals .rhead',k-1)||chip?.getBoundingClientRect()
  const theirs=netView.rows[netView.current][i]
- if(kind==='guest'&&theirs!=null){box=chip?.getBoundingClientRect();say=(m.click?'nimmt ':'überlegt: ')+people[theirs][0];mark=false}
+ if(kind==='guest'&&theirs!=null){box=head;say=(m.click?'nimmt ':'überlegt: ')+people[theirs][0];mark=false}
  else if(kind==='house'&&roman){
-  // their house, not mine: the hand goes to the little houses under their name
-  const pip=chip?.querySelectorAll('.houses18 i')[i]?.getBoundingClientRect()
-  box=pip?.width?pip:chip?.getBoundingClientRect();say=(m.click?'wählt':'schaut auf')+' Haus '+roman
+  // their house, not mine: the hand goes to their court on the right
+  box=rivalHut(k,i)||head;say=(m.click?'wählt':'schaut auf')+' Haus '+roman
  }else if(kind==='bell'){box=rectOf('.ringer16',0);say=m.click?'läutet die Glocke':'greift zur Glocke'}
- else if(kind==='card'){box=chip?.getBoundingClientRect();say=m.click?'spielt eine Karte aus':'schaut auf die Karten';mark=false}
+ else if(kind==='card'){box=head;say=m.click?'spielt eine Karte aus':'schaut auf die Karten';mark=false}
  if(!box)return
  const hand=ghost22('ghost22'),ring=ghost22('mark22'),note=ghost22('musing22'),p=all[k]
  if(!hand.firstChild)hand.innerHTML='<i></i><svg viewBox="0 0 24 24"><path d="M8.6 2.6c1 0 1.7.8 1.7 1.8v6l1-.2c.3-1.2 2.2-1.3 2.7-.1.6-.9 2.3-.7 2.5.5.9-.7 2.4-.2 2.4 1.200v3.400c0 3.600-2.400 6.300-6 6.300-2.400 0-3.900-.9-5.200-2.900L4.400 14c-.6-1 .1-2.100 1.200-2 .6.1 1 .5 1.3 1V4.400c0-1 .7-1.8 1.700-1.8z" stroke="#fff" stroke-width="1.5" stroke-linejoin="round"/></svg><b></b>'

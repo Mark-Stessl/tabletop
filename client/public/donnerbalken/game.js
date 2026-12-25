@@ -755,6 +755,13 @@ const pips18=p=>'<u class="houses18">'+p.h.map((s,i)=>{
 const court18=()=>'<div class="court18"><button class="rules16" onclick="rules()">'+book16+'<span>Regeln</span><em>›</em></button>'+
  all.map((p,i)=>btn(crest16(i)+'<span><b>'+p.name+(p.away?' <small>weg</small>':'')+'</b>'+pips18(p)+'</span><strong data-cash="'+i+'">'+p.cash+'</strong><i class="coin"></i>','inspect('+i+')','chip '+(i?'':'me')+(i===turnSeat()&&!finished?' on':''))).join('')+'</div>'
 
+/* ---------- right: the other courts, always on the table ---------- */
+const sign24=s=>s.g?people[s.g.id][0]:s.d===2||s.block?'Gesperrt':s.d?'Benutzt':'Frei'
+const rivals24=()=>'<aside class="rivals'+(all.length===2?' one':'')+'">'+all.slice(1).map((p,j)=>
+ '<button class="rival'+(j+1===turnSeat()&&!finished?' on':'')+'" style="--c:'+p.color+'" onclick="inspect('+(j+1)+')" aria-label="'+p.name+': Hof ansehen">'+
+ '<span class="rhead">'+crest16(j+1)+'<b>'+p.name+(p.away?' <small>weg</small>':'')+'</b><strong>'+p.cash+'<i class="coin"></i></strong></span><span class="rhuts">'+
+ p.h.map((s,i)=>'<span class="rhut'+(window.landing24===j+1+':'+i?' landing':'')+'"><span class="rart">'+hut19(i,s)+(s.g?'<span class="rcard">'+faceNode(s.g.id,s.g.v)+'</span><em>'+s.t+bellIcon16+'</em>':'')+'</span><small>'+sign24(s)+'</small></span>').join('')+'</span></button>').join('')+'</aside>'
+
 /* ---------- bottom left: your turn ---------- */
 const house18=ico16('M4 21V9l8-6 8 6v12M4 21h16M10 21v-6h4v6')
 const cross18=ico16('M6 6l12 12M18 6L6 18')
@@ -953,7 +960,7 @@ else if(a&&mode===7){label=upgrades[i][0];sub='Gratis ausbauen'}
 else if(a)sub=deck[mode][0]
 return btn(v?admit16(v,i):'<span>'+label+'<small>'+sub+'</small></span>','house('+i+')','hut '+(!a&&!s.g&&!s.u&&!s.d?'idle ':'')+(a?'ready':s.d===2?'locked':s.d?'warn':''),finished||choosing&&!a)
 }).join('')}</div></div>
-<div class="play">${turn18(choosing)}</div>
+<div class="play">${turn18(choosing)}</div>${rivals24()}
 <button class="ringer16 ${!finished&&myTurn()&&(!ap||!todo16().length)?'call':''}" ${!finished&&!myTurn()?'disabled':''} onclick="${finished?'result()':'ring()'}">${bellIcon16}<span>${finished?'Ergebnis':!myTurn()?'Warten':!lastOfRound()?'Zug beenden':round===8?'Letzte Glocke':'Glocke läuten'}</span></button>
 <div class="table"><div class="hand"><div><h3>Deine Hand</h3><small>${!myTurn()?'Nicht dran':played?'Gespielt':'1 pro Zug'}</small></div><section class="fan n${hand.length}">${hand.map(playHand).join('')}</section></div>
 <div class="ledger7">${stack7(0)}${stack7(1)}</div><div class="foot">${selected!==null?'„'+sayings[q[selected]][(round-1)%3]+'“':mode!==null?'„'+sayings[18+mode][0]+'“':'Gäste auf dem Tisch wählen　 ✦　 Rechtsklick zum Vergrößern'}</div></div>`

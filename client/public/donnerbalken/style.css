@@ -842,8 +842,7 @@ html body #game .turn18.spent{box-shadow:0 0 0 2px #ff7a5c,0 0 28px #e0453c99,0 
 .spent23 b{font-size:14px;white-space:nowrap;font-variant:small-caps;letter-spacing:.4px}
 .spent23 small{font:700 11.5px/1.35 var(--serif16);letter-spacing:0;text-transform:none;color:#ffd9c9}
 /* a card against me: its words on their own plate, not on the roofs */
-#scene8 .call.hurt{left:50%;width:max-content;max-width:86vw;translate:-50% 0;top:7%;padding:14px 34px 16px;border-radius:18px;background:linear-gradient(#2a100cf5,#14070af5);box-shadow:0 0 0 2px #2a130a,0 0 0 4px #d9a94a,0 16px 40px #000c;text-shadow:none}
-#scene8 .call.hurt small{display:table;margin:0 auto 8px}
+#scene8 .call.hurt{left:50%;width:max-content;max-width:86vw;translate:-50% 0;top:7%;display:flex;flex-direction:column;align-items:center;gap:6px;line-height:1.15;padding:16px 44px 18px;border-radius:18px;background:linear-gradient(#2a100cf5,#14070af5);box-shadow:0 0 0 2px #2a130a,0 0 0 4px #d9a94a,0 16px 40px #000c;text-shadow:none}
 /* ---------- the end screen's buttons ---------- */
 .foot23{display:grid;justify-items:center;gap:12px}
 .coins23{display:flex;align-items:center;gap:9px;margin:0;padding:8px 22px;font:700 16px var(--serif16);color:#ffeec4;border-radius:30px;background:#2a1510e6;box-shadow:0 0 0 2px #d9a94a,0 8px 20px #000a;animation:say-in23 .4s cubic-bezier(.23,1,.32,1) both}
@@ -857,3 +856,24 @@ html body .prizeButtons button:hover{translate:0 -2px;filter:brightness(1.15);bo
 html body .prizeButtons button:active{translate:0 3px;box-shadow:0 1px 0 #1a0b06,0 6px 14px #000a}
 html body .prizeButtons button.gold{color:#391b0f;border-color:#fff0b0;background:linear-gradient(#ffe49e,#d69a47);box-shadow:0 4px 0 #8c4b1e,0 10px 28px #e6a94a66}
 @media(prefers-reduced-motion:reduce){.turn23{animation:none}body.myturn23:after{animation:none}}
+/* ---------- the other courts, down the right side ---------- */
+.rivals{position:fixed;top:84px;right:14px;z-index:3;display:flex;flex-direction:column;gap:10px;width:clamp(180px,calc(50vw - 62vh - 16px),262px);pointer-events:none}
+html body #game .rival{display:block;width:100%;margin:0;padding:0 8px 6px;text-align:center;font-family:var(--serif16);color:#ffeec4;border:3px solid transparent;border-radius:14px;background:var(--panel18);box-shadow:var(--edge18);pointer-events:auto;cursor:pointer;transition:translate .2s cubic-bezier(.23,1,.32,1),filter .2s,box-shadow .25s}
+html body #game .rival:hover{translate:-4px 0;filter:brightness(1.12)}
+html body #game .rival.on{box-shadow:0 0 0 2px #ffd66b,0 0 24px #ffbd36aa,0 10px 26px #000a}
+.rhead{display:flex;align-items:center;gap:8px;padding:6px 2px 4px;margin-bottom:5px;text-align:left;font:800 15px var(--serif16);border-bottom:3px solid var(--c)}
+.rhead .crest{width:20px;height:23px}
+.rhead b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rhead strong{display:flex;align-items:center;gap:5px;color:#ffd779}
+.rhuts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}
+.rivals.one .rhuts{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.rhut,.rart{display:block;position:relative;min-width:0}
+.rart>svg{display:block;width:100%}
+.rcard{position:absolute;left:29%;width:42%;top:40%}
+.rcard canvas{display:block;width:100%;border-radius:3px;box-shadow:0 3px 6px #000c}
+.rart em{position:absolute;right:-2px;top:20%;display:flex;align-items:center;gap:2px;padding:0 5px;font:800 12px var(--serif16);font-style:normal;background:#2a1207;border:1px solid #ffd779;border-radius:9px}
+.rart em svg{width:10px;height:12px}
+html body #game .rhut small{display:block;overflow:hidden;font:700 11px var(--serif16);letter-spacing:0;text-transform:none;text-overflow:ellipsis;color:#ffdf9c;white-space:nowrap}
+html body #game .rivals.one .rhut small{font-size:13px}
+.rhut.landing .rcard,.rhut.landing em{animation:in23 .25s .75s both}
+@media(max-width:900px){.rivals{display:none}}

@@ -14,6 +14,7 @@
 > Dieser Patch bringt Neues, Überarbeitungen und Fehlerbehebungen.
 
 ## 📋 Patch-Details
+- 🟢 **Neu** · Die Höfe deiner Gegner stehen rechts immer sichtbar am Tisch
 - 🟢 **Neu** · Ein Würfel für jeden entscheidet, wer anfängt
 - 🟡 **Überarbeitung** · Danach geht es streng abwechselnd weiter
 - 🟡 **Überarbeitung** · Jeder hat jetzt seine eigene Reihe von Gästen
