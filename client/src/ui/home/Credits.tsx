@@ -37,7 +37,7 @@ const PARTS: [string, ReactNode][] = [
   [
     'Software',
     <>
-      three.js, React, React Three Fiber, drei, Motion, Sonner, NumberFlow, Supabase JS und Tailwind CSS ({link(MIT, 'MIT')}). Rapier und Draco ({link(APACHE, 'Apache 2.0')}).
+      three.js, React, React Three Fiber, drei, Motion, Sonner, NumberFlow, Supabase JS und Tailwind CSS ({link(MIT, 'MIT')}). Rapier und Draco ({link(APACHE, 'Apache 2.0')}). {link(`${import.meta.env.BASE_URL}lizenzen.txt`, 'Alle Lizenztexte')}.
     </>,
   ],
   [
