@@ -35,6 +35,9 @@ import { ZW_TOASTER } from './ui/zinnenwacht/zwStyle';
 import { EcLobby } from './ui/eichhoernchen/EcLobby';
 import { EcGame } from './ui/eichhoernchen/EcGame';
 import { EC_TOASTER } from './ui/eichhoernchen/ecStyle';
+import { DhLobby } from './ui/drachenhort/DhLobby';
+import { DhGame } from './ui/drachenhort/DhGame';
+import { DH_TOASTER } from './ui/drachenhort/dhStyle';
 import { OrLobby } from './ui/orakel/OrLobby';
 import { OrGame } from './ui/orakel/OrGame';
 import { EASE_OUT, ERROR_TEXT, ERROR_TOAST_MS, Spinner, TOAST_MS } from './ui/common';
@@ -62,6 +65,8 @@ const ACCENT: Record<string, string> = {
   se: '[--tip-bg:linear-gradient(165deg,_#0b2342,_#061427)] [--tip-ink:#e3f2ff] [--tip-line:#3f9bff] [--lip:0_4px_0_#020a16] [--glow:70_170_255] [--coin:#3f9bff] [--coin-ink:#04162e] [--tip-head:#46b8ff]',
   // pine green with a gold edge
   ec: '[--tip-bg:linear-gradient(#214e3d,_#0c3028)] [--tip-ink:#fff5d8] [--tip-line:#edbe73] [--lip:0_4px_0_#432617] [--glow:255_218_136] [--coin:#ffd475] [--coin-ink:#502711] [--tip-head:#ffda88]',
+  // Drachenhort: night stone with a bronze edge and ember orange
+  dh: '[--tip-bg:linear-gradient(#2f2844,_#1b1628)] [--tip-ink:#f6ead2] [--tip-line:#a98a5c] [--lip:0_4px_0_#0d0a17] [--glow:255_157_77] [--coin:#ffc46b] [--coin-ink:#2a1002] [--tip-head:#ffc46b]',
   // dark castle stone with an iron edge and torch orange
   zw: '[--tip-bg:linear-gradient(#33383d,_#23272b)] [--tip-ink:#f0e6cf] [--tip-line:#8a929a] [--lip:0_4px_0_#0c0e10] [--glow:200_205_210] [--coin:#aab0b6] [--coin-ink:#15181a] [--tip-head:#eceef0]',
   // Donnerbalken: the tavern's dark wood with brass
@@ -107,7 +112,7 @@ export function App() {
   useEffect(() => {
     if (lookAvatar >= 0 && lookRoom && r.connection === 'open') sendLook.current(lookAvatar, lookColor);
   }, [lookAvatar, lookColor, lookRoom, r.playerId, r.connection]);
-  const hasState = !!r.state || !!r.sg || !!r.fb || !!r.hp || !!r.or || !!r.db || !!r.cr || !!r.se || !!r.ec || !!r.zw;
+  const hasState = !!r.state || !!r.sg || !!r.fb || !!r.hp || !!r.or || !!r.db || !!r.cr || !!r.se || !!r.ec || !!r.zw || !!r.dh;
 
   // a new match waits for every table: say mine is up, and show whom the others wait for
   const loading = r.room?.loading;
@@ -116,7 +121,7 @@ export function App() {
     if (tableUp && r.playerId && loading?.includes(r.playerId)) r.ready();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [tableUp, loading]);
-  const seated: { id: string; name: string }[] = r.state?.players ?? r.sg?.seats ?? r.fb?.seats ?? r.hp?.seats ?? r.cr?.seats ?? r.ec?.seats ?? r.zw?.seats ?? r.or?.seats ?? r.db?.seats ?? [];
+  const seated: { id: string; name: string }[] = r.state?.players ?? r.sg?.seats ?? r.fb?.seats ?? r.hp?.seats ?? r.cr?.seats ?? r.ec?.seats ?? r.zw?.seats ?? r.dh?.seats ?? r.or?.seats ?? r.db?.seats ?? [];
   const waitingFor = tableUp ? seated.filter((p) => p.id !== r.playerId && loading?.includes(p.id)).map((p) => p.name) : [];
 
   useEffect(() => {
@@ -143,12 +148,13 @@ export function App() {
   const seRoom = r.game === 'seeschlacht' && !!r.se;
   const ecRoom = r.game === 'eichhoernchen' && !!r.ec;
   const zwRoom = r.game === 'zinnenwacht' && !!r.zw;
+  const dhRoom = r.game === 'drachenhort' && !!r.dh;
   const screen =
     r.restoring && !inRoom
       ? 'restoring'
       : !inRoom
         ? 'landing'
-        : r.db ? 'donnerbalken' : zwRoom
+        : r.db ? 'donnerbalken' : dhRoom ? (r.dh!.game ? 'dhGame' : 'dhLobby') : zwRoom
           ? r.zw!.game
             ? 'zwGame'
             : 'zwLobby'
@@ -185,11 +191,11 @@ export function App() {
             : 'game';
   // the home page shows its own pictures: a board only sits behind the invite view
   const [landingGame, setLandingGame] = useState<GameId>(loadGame);
-  const showBackdrop = !(screen === 'landing' && !invite) && screen !== 'game' && screen !== 'sgGame' && screen !== 'fbGame' && screen !== 'hpGame' && screen !== 'crGame' && screen !== 'seGame' && screen !== 'seLobby' && screen !== 'orGame' && screen !== 'orLobby' && screen !== 'donnerbalken' && screen !== 'ecGame' && screen !== 'zwGame';
+  const showBackdrop = !(screen === 'landing' && !invite) && screen !== 'game' && screen !== 'sgGame' && screen !== 'fbGame' && screen !== 'hpGame' && screen !== 'crGame' && screen !== 'seGame' && screen !== 'seLobby' && screen !== 'orGame' && screen !== 'orLobby' && screen !== 'donnerbalken' && screen !== 'ecGame' && screen !== 'zwGame' && screen !== 'dhGame' && screen !== 'dhLobby';
   // the 3D board waits until the page is idle; a drawn board shows meanwhile (and on weak devices)
   const idle = useIdleMount();
   // the backdrop shows the game picked on the landing page, or the game of the lobby
-  const kind: BackdropKind = screen === 'landing' ? landingGame === 'donnerbalken' ? 'orakel' : landingGame : screen === 'ecLobby' ? 'eichhoernchen' : screen === 'zwLobby' ? 'zinnenwacht' : screen === 'hpLobby' ? 'hoppel' : screen === 'crLobby' ? 'crocodoc' : screen === 'sgLobby' ? 'stadtgold' : screen === 'fbLobby' ? 'farbblitz' : 'mensch';
+  const kind: BackdropKind = screen === 'landing' ? landingGame === 'donnerbalken' || landingGame === 'drachenhort' ? 'orakel' : landingGame : screen === 'ecLobby' ? 'eichhoernchen' : screen === 'zwLobby' ? 'zinnenwacht' : screen === 'hpLobby' ? 'hoppel' : screen === 'crLobby' ? 'crocodoc' : screen === 'sgLobby' ? 'stadtgold' : screen === 'fbLobby' ? 'farbblitz' : 'mensch';
   // 3D backdrops stay alive (paused) once loaded, so switching back is a plain cross-fade. A new one is
   // only started once you stop clicking through the games; the drawing covers the wait.
   const [mounted, setMounted] = useState<BackdropKind[]>([]);
@@ -428,6 +434,16 @@ export function App() {
               <ZwGame room={r.room} zw={{ ...r.zw, game: r.zw.game }} error={r.error} myId={r.playerId} isHost={r.isHost} hostTab={r.hostTab} onAction={r.zwAction} onAgain={r.start} onLeave={leave} />
             </motion.div>
           )}
+          {screen === 'dhLobby' && r.room && r.dh && (
+            <motion.div key="dh-lobby" className="screen" {...roomMotion}>
+              <DhLobby room={r.room} seats={r.dh.seats} mode={r.dh.mode} playerId={r.playerId} isHost={r.isHost} hostTab={r.hostTab} onMode={r.dhMode} onAddBot={r.addBot} onRemove={r.removePlayer} onStart={r.start} onLeave={leave} />
+            </motion.div>
+          )}
+          {screen === 'dhGame' && r.room && r.dh?.game && (
+            <motion.div key="dh-game" className="screen screen--game" {...screenMotion}>
+              <DhGame room={r.room} dh={{ ...r.dh, game: r.dh.game }} error={r.error} myId={r.playerId} isHost={r.isHost} hostTab={r.hostTab} onAction={r.dhAction} onPose={r.dhPose} onAgain={r.start} onLeave={leave} />
+            </motion.div>
+          )}
           {screen === 'ecLobby' && r.room && r.ec && (
             <motion.div key="ec-lobby" className="screen" {...roomMotion}>
               <EcLobby room={r.room} seats={r.ec.seats} playerId={r.playerId} isHost={r.isHost} hostTab={r.hostTab} onAddBot={r.addBot} onRemove={r.removePlayer} onStart={r.start} onLeave={leave} />
@@ -497,7 +513,7 @@ export function App() {
           offset={{ top: 'calc(env(safe-area-inset-top) + 16px)' }}
           mobileOffset={{ top: 'calc(env(safe-area-inset-top) + 64px)' }}
           duration={TOAST_MS}
-          toastOptions={screen === 'zwGame' || screen === 'zwLobby' ? { unstyled: true, classNames: ZW_TOASTER, duration: TOAST_MS } : screen === 'ecGame' || screen === 'ecLobby' ? { unstyled: true, classNames: EC_TOASTER, duration: TOAST_MS } : screen === 'crGame' || screen === 'crLobby' ? { unstyled: true, classNames: CR_TOASTER, duration: TOAST_MS } : screen === 'seGame' || screen === 'seLobby' ? { unstyled: true, classNames: SE_TOASTER, duration: TOAST_MS } : { className: 'toast', duration: TOAST_MS }}
+          toastOptions={screen === 'dhGame' || screen === 'dhLobby' ? { unstyled: true, classNames: DH_TOASTER, duration: TOAST_MS } : screen === 'zwGame' || screen === 'zwLobby' ? { unstyled: true, classNames: ZW_TOASTER, duration: TOAST_MS } : screen === 'ecGame' || screen === 'ecLobby' ? { unstyled: true, classNames: EC_TOASTER, duration: TOAST_MS } : screen === 'crGame' || screen === 'crLobby' ? { unstyled: true, classNames: CR_TOASTER, duration: TOAST_MS } : screen === 'seGame' || screen === 'seLobby' ? { unstyled: true, classNames: SE_TOASTER, duration: TOAST_MS } : { className: 'toast', duration: TOAST_MS }}
           visibleToasts={3}
         />
       </div>

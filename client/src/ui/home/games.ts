@@ -21,6 +21,8 @@ import donnerbalken from './shots/donnerbalken.jpg';
 import donnerbalkenSmall from './shots/donnerbalken-small.jpg';
 import zinnenwacht from './shots/zinnenwacht.jpg';
 import zinnenwachtSmall from './shots/zinnenwacht-small.jpg';
+import drachenhort from './shots/drachenhort.jpg';
+import drachenhortSmall from './shots/drachenhort-small.jpg';
 import stadtgold from './shots/stadtgold.jpg';
 import stadtgoldSmall from './shots/stadtgold-small.jpg';
 
@@ -55,6 +57,7 @@ const ALL_GAMES: HomeGame[] = [
   { id: 'eichhoernchen', name: 'Eichhörnchenalarm', kind: 'brett', players: '2–6', about: 'Äste ziehen', text: 'Zieh Äste aus der Eiche und lass möglichst wenige Eichhörnchen fallen.', color: '#ee8537', img: eichhoernchen, thumb: eichhoernchenSmall, focus: '50% 50%' },
   { id: 'zinnenwacht', name: 'Zinnenwacht', kind: 'brett', players: '2–4', about: 'Rennen zur Feste', text: 'Führe deine Ritter über den Königsweg zum Burgtor und wirf die anderen zurück.', color: '#b9bec4', img: zinnenwacht, thumb: zinnenwachtSmall, focus: '50% 50%' },
   { id: 'donnerbalken', name: 'Donnerbalken', kind: 'karten', players: '2–4', about: 'Burgturnier & stille Örtchen', text: 'Vermiete deine Häuschen an Ritter, Könige und Gaukler.', color: '#7d4c2c', ink: '#fbeedd', light: '#d9a474', img: donnerbalken, thumb: donnerbalkenSmall, focus: '50% 55%' },
+  { id: 'drachenhort', name: 'Drachenhort', kind: 'brett', players: '2–6', about: 'Steine ziehen', text: 'Zieh Steine aus der Ruine, ohne dass sie dem Drachen um die Ohren fliegt.', color: '#f4705c', img: drachenhort, thumb: drachenhortSmall, focus: '50% 45%' },
 ];
 
 /** phones have no room for the big board games */

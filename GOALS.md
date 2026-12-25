@@ -6,7 +6,7 @@
 
 <p align="center"><b>The goal:</b> board and card games in 3D that friends play together online in the browser, each in its own room with its own look, smooth enough to play every day. All games and looks are our own.</p>
 
-<p align="center"><img src="docs/pages/progress.svg" width="100%" alt="43 done, 19 open"></p>
+<p align="center"><img src="docs/pages/progress.svg" width="100%" alt="44 done, 19 open"></p>
 
 <p align="center"><a href="DONE.md">Done and learned</a> · <a href="PATCHNOTES.md">Patch notes</a></p>
 
@@ -66,21 +66,20 @@
 </tr>
 <tr>
 <td width="33%" align="center"><img src="docs/pages/idea-4.svg" width="150" alt=""><br><b>Bluffing bar like Liar's Bar</b><br><sub>own tavern, characters and name</sub></td>
-<td width="33%" align="center"><img src="docs/pages/idea-5.svg" width="150" alt=""><br><b>Wobbly tower like Jenga</b><br><sub>own pieces and name; needs physics</sub></td>
-<td width="33%" align="center"><img src="docs/pages/idea-1.svg" width="150" alt=""><br><b>Who is it? like Guess Who</b><br><sub>German streamers, European kings, internet personalities; living people only with their OK</sub></td>
+<td width="33%" align="center"><img src="docs/pages/idea-5.svg" width="150" alt=""><br><b>Who is it? like Guess Who</b><br><sub>German streamers, European kings, internet personalities; living people only with their OK</sub></td>
+<td width="33%" align="center"><img src="docs/pages/idea-1.svg" width="150" alt=""><br><b>Snake</b></td>
 </tr>
 <tr>
-<td width="33%" align="center"><img src="docs/pages/idea-2.svg" width="150" alt=""><br><b>Snake</b></td>
-<td width="33%" align="center"><img src="docs/pages/idea-3.svg" width="150" alt=""><br><b>Reise nach Jerusalem</b></td>
-<td width="33%" align="center"><img src="docs/pages/idea-4.svg" width="150" alt=""><br><b>Das Spiel des Lebens</b></td>
+<td width="33%" align="center"><img src="docs/pages/idea-2.svg" width="150" alt=""><br><b>Reise nach Jerusalem</b></td>
+<td width="33%" align="center"><img src="docs/pages/idea-3.svg" width="150" alt=""><br><b>Das Spiel des Lebens</b></td>
+<td width="33%" align="center"><img src="docs/pages/idea-4.svg" width="150" alt=""><br><b>3D chess</b></td>
 </tr>
 <tr>
-<td width="33%" align="center"><img src="docs/pages/idea-5.svg" width="150" alt=""><br><b>3D chess</b></td>
-<td width="33%" align="center"><img src="docs/pages/idea-1.svg" width="150" alt=""><br><b>Exploding Kittens</b></td>
-<td width="33%" align="center"><img src="docs/pages/idea-2.svg" width="150" alt=""><br><b>Risiko</b></td>
+<td width="33%" align="center"><img src="docs/pages/idea-5.svg" width="150" alt=""><br><b>Exploding Kittens</b></td>
+<td width="33%" align="center"><img src="docs/pages/idea-1.svg" width="150" alt=""><br><b>Risiko</b></td>
+<td width="33%" align="center"><img src="docs/pages/idea-2.svg" width="150" alt=""><br><b>Lambs and Tigers</b><br><sub>board game</sub></td>
 </tr>
 <tr>
-<td width="33%" align="center"><img src="docs/pages/idea-3.svg" width="150" alt=""><br><b>Lambs and Tigers</b><br><sub>board game</sub></td>
-<td width="33%" align="center"><img src="docs/pages/idea-4.svg" width="150" alt=""><br><b>Volleyball in first person</b><br><sub>needs physics: Rapier, already used for the dice; the host must decide the ball so everyone sees the same</sub></td>
+<td width="33%" align="center"><img src="docs/pages/idea-3.svg" width="150" alt=""><br><b>Volleyball in first person</b><br><sub>needs physics: Rapier, already used for the dice; the host must decide the ball so everyone sees the same</sub></td>
 </tr>
 </table>

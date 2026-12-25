@@ -204,6 +204,7 @@ export interface RoomSnapshot {
   se?: { seats: FbSeat[]; game: import('../seeschlacht').State | null; level?: import('../seeschlacht').BotLevel };
   ec?: { seats: FbSeat[]; game: import('../eichhoernchen').State | null };
   zw?: { seats: FbSeat[]; game: import('../zinnenwacht').State | null };
+  dh?: { seats: FbSeat[]; game: import('../drachenhort').State | null; mode?: import('../drachenhort').Mode };
 }
 
 /** What a game module may ask of the manager. */

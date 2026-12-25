@@ -66,7 +66,6 @@ Games that already exist elsewhere get our own name, art and world; rules may st
 - [ ] Table football (1 against 1 or 2 against 2; needs physics, the host decides the ball)
 - [ ] Minigolf (maybe: own courses; needs physics)
 - [ ] Bluffing bar like Liar's Bar (own tavern, characters and name)
-- [ ] Wobbly tower like Jenga (own pieces and name; needs physics)
 - [ ] Who is it? like Guess Who (German streamers, European kings, internet personalities; living people only with their OK)
 - [ ] Snake
 - [ ] Reise nach Jerusalem
