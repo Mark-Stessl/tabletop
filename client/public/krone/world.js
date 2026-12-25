@@ -236,3 +236,183 @@ window.realmSea = function (T, S, coast, rand) {
     }
   };
 };
+
+// Small life on the tiles: people, guards, sheep, chimney smoke, flickering fire and waving banners.
+// All coordinates are in `parent` space; every item belongs to a province so it can be hidden with it.
+window.realmLife = function (T, parent, rand) {
+  const time = { value: 0 },
+    m4 = new T.Matrix4(),
+    q = new T.Quaternion(),
+    at = new T.Vector3(),
+    size = new T.Vector3(),
+    up = new T.Vector3(0, 1, 0),
+    none = new T.Matrix4().makeScale(0, 0, 0);
+  const walkers = { folk: [], guard: [], sheep: [] },
+    smoke = [],
+    fires = [],
+    flags = [];
+
+  // one geometry out of coloured solids: [geometry, colour, x, y, z, sx, sy, sz, turnZ]
+  function merge(parts) {
+    const xyz = [],
+      rgb = [],
+      c = new T.Color();
+    for (const [geo, color, x, y, z, sx, sy, sz, turn = 0] of parts) {
+      const g = geo.index ? geo.toNonIndexed() : geo.clone();
+      g.applyMatrix4(m4.compose(at.set(x, y, z), q.setFromAxisAngle(new T.Vector3(0, 0, 1), turn), size.set(sx, sy, sz)));
+      c.set(color);
+      const p = g.attributes.position;
+      for (let k = 0; k < p.count; k++) {
+        xyz.push(p.getX(k), p.getY(k), p.getZ(k));
+        rgb.push(c.r, c.g, c.b);
+      }
+    }
+    const out = new T.BufferGeometry();
+    out.setAttribute('position', new T.Float32BufferAttribute(xyz, 3));
+    out.setAttribute('color', new T.Float32BufferAttribute(rgb, 3));
+    out.computeVertexNormals();
+    return out;
+  }
+  const ball = new T.IcosahedronGeometry(1, 1),
+    box = new T.BoxGeometry(),
+    cone = new T.ConeGeometry(1, 1, 9),
+    tube = new T.CylinderGeometry(0.72, 1, 1, 9);
+  const skin = '#f0c393',
+    wood = '#6d4320';
+  const legs = [-1, 1].map((j) => [box, '#3b2b25', j * 0.012, 0.018, 0, 0.016, 0.036, 0.02]);
+  const shapes = {
+    folk: [
+      [[tube, '#ffffff', 0, 0.068, 0, 0.034, 0.066, 0.028], [box, '#ffffff', -0.033, 0.072, 0, 0.012, 0.045, 0.016, -0.35], [box, '#ffffff', 0.033, 0.072, 0, 0.012, 0.045, 0.016, 0.35]],
+      [...legs, [ball, skin, 0, 0.124, 0, 0.027, 0.027, 0.027], [ball, '#5a3218', 0, 0.138, -0.006, 0.028, 0.02, 0.028], [cone, '#8a5a2b', 0, 0.156, 0, 0.036, 0.022, 0.036], [ball, '#2b1c14', -0.009, 0.126, 0.025, 0.004, 0.004, 0.004], [ball, '#2b1c14', 0.009, 0.126, 0.025, 0.004, 0.004, 0.004], [box, '#a8763c', 0.036, 0.048, 0.004, 0.022, 0.026, 0.026]],
+    ],
+    guard: [
+      [[tube, '#ffffff', 0, 0.072, 0, 0.038, 0.074, 0.03], [ball, '#ffffff', -0.044, 0.08, 0.012, 0.009, 0.032, 0.028]],
+      [...legs, [ball, skin, 0, 0.132, 0, 0.026, 0.026, 0.026], [ball, '#c9d6dd', 0, 0.146, 0, 0.031, 0.024, 0.031], [cone, '#f5b94c', 0, 0.172, 0, 0.012, 0.034, 0.012], [ball, '#f5b94c', -0.053, 0.08, 0.012, 0.005, 0.01, 0.009], [tube, wood, 0.044, 0.11, 0.008, 0.005, 0.2, 0.005], [cone, '#dfe9ee', 0.044, 0.232, 0.008, 0.012, 0.045, 0.012]],
+    ],
+    sheep: [
+      [],
+      [...[-1, 1].flatMap((j) => [-1, 1].map((k) => [box, '#3a2d28', j * 0.026, 0.018, k * 0.032, 0.012, 0.038, 0.012])), [ball, '#f6f1e4', 0, 0.064, 0, 0.046, 0.042, 0.064], [ball, '#fffaf0', 0.016, 0.082, -0.02, 0.028, 0.026, 0.03], [ball, '#fffaf0', -0.018, 0.08, 0.018, 0.026, 0.024, 0.03], [ball, '#3a2d28', 0, 0.075, 0.068, 0.022, 0.022, 0.028], [ball, '#3a2d28', -0.022, 0.09, 0.062, 0.012, 0.006, 0.008], [ball, '#3a2d28', 0.022, 0.09, 0.062, 0.012, 0.006, 0.008], [ball, '#f6f1e4', 0, 0.07, -0.066, 0.015, 0.015, 0.015]],
+    ],
+  };
+  const solid = new T.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 0.75 });
+  const meshes = [];
+  const flame = new T.OctahedronGeometry(1, 0),
+    puffGeo = new T.IcosahedronGeometry(1, 0);
+  let smokeMesh, fireMesh, fireCore;
+
+  const instanced = (geo, mat, count) => {
+    const m = new T.InstancedMesh(geo, mat, count);
+    m.instanceMatrix.setUsage(T.DynamicDrawUsage);
+    m.frustumCulled = false;
+    m.raycast = () => {};
+    parent.add(m);
+    return m;
+  };
+
+  const cloth = {};
+  function banner(color) {
+    if (cloth[color]) return cloth[color];
+    const mat = new T.MeshStandardMaterial({ color, side: T.DoubleSide, roughness: 0.6 });
+    mat.onBeforeCompile = (shader) => {
+      shader.uniforms.uTime = time;
+      shader.vertexShader =
+        'uniform float uTime;\n' +
+        shader.vertexShader.replace(
+          '#include <begin_vertex>',
+          `#include <begin_vertex>
+           float loose = position.x * 4.0;
+           transformed.z += sin(position.x * 17.0 - uTime * 5.5 + position.y * 4.0) * 0.035 * loose;
+           transformed.y += sin(position.x * 11.0 - uTime * 4.0) * 0.012 * loose;`,
+        );
+    };
+    mat.customProgramCacheKey = () => 'krone-banner';
+    return (cloth[color] = mat);
+  }
+
+  return {
+    // path(t) -> [x, y, z, heading]
+    walker(i, kind, color, path) {
+      walkers[kind].push({ i, color, path });
+    },
+    smoke(i, x, y, z) {
+      smoke.push({ i, x, y, z, phase: rand() });
+    },
+    fire(i, x, y, z, s) {
+      fires.push({ i, x, y, z, s, phase: rand() * 6 });
+    },
+    flag(i, x, z, height, width, color) {
+      const g = new T.Group();
+      g.position.set(x, 0, z);
+      const pole = new T.Mesh(tube, new T.MeshStandardMaterial({ color: wood, flatShading: true }));
+      pole.scale.set(0.014, height, 0.014);
+      pole.position.y = height / 2;
+      const knob = new T.Mesh(ball, new T.MeshStandardMaterial({ color: '#f5b94c', metalness: 0.4, roughness: 0.4 }));
+      knob.scale.setScalar(0.026);
+      knob.position.y = height + 0.016;
+      const geo = new T.PlaneGeometry(width, width * 0.62, 10, 3);
+      geo.translate(width / 2, 0, 0);
+      const sheet = new T.Mesh(geo, banner(color));
+      sheet.position.y = height - width * 0.34;
+      g.add(pole, knob, sheet);
+      parent.add(g);
+      flags.push({ i, g });
+    },
+    build() {
+      for (const [kind, list] of Object.entries(walkers)) {
+        if (!list.length) continue;
+        const [tinted, fixed] = shapes[kind];
+        const parts = [];
+        if (tinted.length) {
+          const m = instanced(merge(tinted), new T.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 0.75 }), list.length);
+          list.forEach((w, k) => m.setColorAt(k, new T.Color(w.color)));
+          parts.push(m);
+        }
+        parts.push(instanced(merge(fixed), solid, list.length));
+        meshes.push({ list, parts });
+      }
+      smokeMesh = instanced(puffGeo, new T.MeshBasicMaterial({ color: '#f3eee6', transparent: true, opacity: 0.55, depthWrite: false }), smoke.length * 3);
+      fireMesh = instanced(flame, new T.MeshBasicMaterial({ color: '#ff8a1e' }), fires.length);
+      fireCore = instanced(flame, new T.MeshBasicMaterial({ color: '#ffe27a' }), fires.length);
+    },
+    update(t, hide, on) {
+      time.value = t;
+      for (const { i, g } of flags) g.visible = !hide(i);
+      for (const { list, parts } of meshes) {
+        list.forEach(({ i, path }, k) => {
+          let m = none;
+          if (on && !hide(i)) {
+            const [x, y, z, heading] = path(t);
+            m = m4.compose(at.set(x, y, z), q.setFromAxisAngle(up, heading), size.set(1, 1, 1));
+          }
+          for (const p of parts) p.setMatrixAt(k, m);
+        });
+        for (const p of parts) p.instanceMatrix.needsUpdate = true;
+      }
+      if (!smokeMesh) return;
+      smoke.forEach((s, k) => {
+        for (let j = 0; j < 3; j++) {
+          const u = (t * 0.3 + s.phase + j / 3) % 1;
+          let m = none;
+          if (on && !hide(s.i)) {
+            const r = (0.014 + 0.038 * u) * (1 - u * u * u);
+            m = m4.compose(
+              at.set(s.x + 0.1 * u * u + 0.012 * Math.sin(t * 2 + j + k), s.y + 0.02 + 0.28 * u, s.z - 0.03 * u),
+              q.identity(),
+              size.set(r, r, r),
+            );
+          }
+          smokeMesh.setMatrixAt(k * 3 + j, m);
+        }
+      });
+      smokeMesh.instanceMatrix.needsUpdate = true;
+      fires.forEach((f, k) => {
+        const seen = !hide(f.i),
+          beat = 1 + 0.22 * Math.sin(t * 11 + f.phase) + 0.12 * Math.sin(t * 17 - f.phase);
+        fireMesh.setMatrixAt(k, seen ? m4.compose(at.set(f.x, f.y + f.s * beat, f.z), q.setFromAxisAngle(up, t * 2 + f.phase), size.set(f.s * 0.62, f.s * 1.25 * beat, f.s * 0.62)) : none);
+        fireCore.setMatrixAt(k, seen ? m4.compose(at.set(f.x, f.y + f.s * 0.72, f.z + f.s * 0.42), q.identity(), size.set(f.s * 0.34, f.s * 0.66 * beat, f.s * 0.34)) : none);
+      });
+      fireMesh.instanceMatrix.needsUpdate = true;
+      fireCore.instanceMatrix.needsUpdate = true;
+    },
+  };
+};

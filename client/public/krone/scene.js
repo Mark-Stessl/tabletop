@@ -1230,6 +1230,8 @@ window.realmScene = function (THREE, K, pick, inspect) {
     groves = [],
     extras = [],
     sceneryHits = [];
+  const life = window.realmLife(T, world, rand),
+    chimneys = [];
   const extra = (i, move) => {
     const obj = g(world, xz[i][0], 0, xz[i][1]);
     extras.push({ i, obj, move });
@@ -1596,6 +1598,7 @@ window.realmScene = function (THREE, K, pick, inspect) {
     box(q, roof, 0, 0.67, 0, 0.066, 0.059, 0.553);
     box(q, 0x79584a, -0.161, 0.566, -0.094, 0.069, 0.256, 0.078);
     box(q, slate, -0.161, 0.707, -0.094, 0.09, 0.04, 0.094);
+    chimneys.push(add(q, new T.Object3D(), -0.161, 0.74, -0.094));
   }
   function tower(p, x, z, h, color, stone = 0xbda288) {
     const q = g(p, x, 0, z);
@@ -1680,6 +1683,7 @@ window.realmScene = function (THREE, K, pick, inspect) {
     pitched(q, h - 0.018, 0.259, 0.148, 0.286, roof, trim);
     box(q, 0x736359, 0.068, h + 0.079, -0.062, 0.037, 0.172, 0.042);
     box(q, 0x44332f, 0.068, h + 0.168, -0.062, 0.049, 0.026, 0.049);
+    chimneys.push(add(q, new T.Object3D(), 0.068, h + 0.19, -0.062));
     if (id % 3 === 0) {
       box(q, bark, 0, h * 0.628, 0.153, 0.187, 0.016, 0.07);
       box(q, 0x507635, 0, h * 0.66, 0.18, 0.176, 0.025, 0.02);
@@ -1828,6 +1832,21 @@ window.realmScene = function (THREE, K, pick, inspect) {
         0.074,
         0.054,
       ).rotation.y = -a;
+    }
+    for (const [from, to] of [
+      [[0, 0.46, -0.4], [-0.68, 0.37, 0.12]],
+      [[0, 0.46, -0.4], [0.68, 0.37, 0.12]],
+      [[-0.68, 0.37, 0.12], [-0.31, 0.3, 0.62]],
+      [[0.68, 0.37, 0.12], [0.31, 0.3, 0.62]],
+    ]) {
+      const on = (u) => from.map((v, k) => v + (to[k] - v) * u - (k === 1 ? 0.075 * sin(pi * u) : 0));
+      const turn = Math.atan2(from[2] - to[2], to[0] - from[0]);
+      for (let k = 0; k < 9; k++) {
+        rod(p, bark, on(k / 9), on((k + 1) / 9), 0.0035);
+        const flag = g(p, ...on((k + 0.5) / 9));
+        flag.rotation.y = turn;
+        plate(flag, [0xe0402f, 0xf4c32f, 0x2f86c9, 0x5da63c][k % 4], [[-0.024, 0], [0.024, 0], [0, -0.055]], 0, 0.006);
+      }
     }
     cy(p, 0x329898, 0, 0.105, -0.174, 0.092, 0.012, 0.092, 12);
     cy(p, 0xbda381, 0, 0.153, -0.174, 0.014, 0.108, 0.03, 8);
@@ -2574,6 +2593,74 @@ window.realmScene = function (THREE, K, pick, inspect) {
   }
   const wood = grain('#673724', true);
   const pins = [];
+  function inhabit() {
+    const tunics = ['#c0392b', '#2e7d8c', '#7a9c3a', '#d79a26', '#7b559c', '#b5651d', '#3f63a8'];
+    const loop = (cx, cz, rx, rz, speed, phase, y) => (t) => {
+      const a = phase + t * speed;
+      return [cx + rx * cos(a), y + Math.abs(sin(t * 9 + phase)) * 0.009, cz + rz * sin(a), Math.atan2(-rx * sin(a) * speed, rz * cos(a) * speed)];
+    };
+    const march = (ax, az, bx, bz, speed, phase, y) => (t) => {
+      const u = (t * speed + phase) % 2,
+        v = u < 1 ? u : 2 - u,
+        back = u < 1 ? 1 : -1;
+      return [ax + (bx - ax) * v, y + Math.abs(sin(t * 10 + phase * 5)) * 0.008, az + (bz - az) * v, Math.atan2((bx - ax) * back, (bz - az) * back)];
+    };
+    const stand = (x, z, y, turn) => () => [x, y, z, turn];
+    const graze = (cx, cz, r, phase) => (t) => {
+      // amble a little, then stop to eat
+      const s = t * 0.22 + phase,
+        u = s - 0.85 * sin(s),
+        x = cos(u + phase),
+        z = sin(u * 1.3 + phase);
+      return [cx + r * x, 0.012, cz + r * z, Math.atan2(-sin(u + phase), 1.3 * cos(u * 1.3 + phase))];
+    };
+    for (const { i, terrain } of K.map) {
+      const [x, z] = xz[i];
+      if (terrain === 'Dorf') {
+        for (let k = 0; k < 7; k++) {
+          const r = 0.3 + 0.03 * (k % 5);
+          life.walker(i, 'folk', tunics[(i + k) % 7], loop(x, z + 0.02, r, r, (k % 2 ? -1 : 1) * (0.14 + 0.03 * (k % 4)), k * 0.9 + i, 0.062));
+        }
+        for (const j of [-1, 1]) life.walker(i, 'folk', tunics[(i + j + 8) % 7], march(x + j * 0.07, z + 0.38, x + j * 0.09, z + 1, 0.17, i + j * 0.6 + 1, 0.055));
+      } else if (terrain === 'Burg') {
+        const color = K.colors[(i - 37) / 4];
+        for (let k = 0; k < 4; k++)
+          life.walker(i, 'guard', color, march(x - 0.42, z + 1.03 + (k % 2) * 0.07, x + 0.42, z + 1.03 + (k % 2) * 0.07, 0.16, (k < 2 ? 0 : 1) + (k % 2) * 0.09, 0.012));
+        for (const j of [-1, 1]) {
+          life.walker(i, 'guard', color, stand(x + j * 0.29, z + 0.79, 0.035, j * 0.25));
+          life.flag(i, x + j * 0.74, z + 0.74, 0.92, 0.46, color);
+          life.fire(i, x + j * 0.267, 0.3, z + 0.61, 0.042);
+        }
+      } else if (terrain === 'Schrein') {
+        for (let k = 0; k < 4; k++) life.walker(i, 'folk', k % 2 ? '#efe6cf' : '#c9b48a', loop(x, z - 0.1, 0.8, 0.68, 0.09, (k * pi) / 2 + i, 0.02));
+        for (const j of [-1, 1]) life.fire(i, x + j * 0.38, 0.27, z + 0.147, 0.04);
+      } else if (terrain === 'Thron') {
+        for (let k = 0; k < 6; k++) life.walker(i, 'guard', '#e2a93a', loop(x, z, 1.04, 1.04, 0.1, (k * pi) / 3, 0.02));
+      } else if (terrain === 'Ebene') {
+        for (const [dx, dz, k] of [
+          [-0.25, 0.52, 0],
+          [0.24, 0.58, 2],
+          [0.02, 0.74, 4],
+          [-0.14, -0.14, 5],
+        ])
+          life.walker(i, 'sheep', '#ffffff', graze(x + dx, z + dz, 0.085, i + k));
+        life.walker(i, 'folk', tunics[i % 7], march(x + 0.4, z - 0.3, x + 0.36, z + 0.45, 0.11, i % 2, 0.012));
+      }
+    }
+    const v = new T.Vector3();
+    for (const marker of chimneys) {
+      let owner = marker;
+      while (owner && owner.userData.site === undefined) owner = owner.parent;
+      if (!owner) continue;
+      const i = owner.userData.site,
+        [x, z] = xz[i],
+        shrink = places[i].children[places[i].children.length - 1].scale.x;
+      marker.updateWorldMatrix(true, false);
+      world.worldToLocal(marker.getWorldPosition(v));
+      life.smoke(i, x + (v.x - x) * shrink, v.y, z + (v.z - z) * shrink);
+    }
+    life.build();
+  }
   function token(i) {
     const a = K.map[i],
       [x, z] = xz[i],
@@ -2699,6 +2786,7 @@ window.realmScene = function (THREE, K, pick, inspect) {
     badges.push(b);
   }
   K.map.forEach((a) => token(a.i));
+  inhabit();
   bridges();
   plant();
   finishMap();
@@ -3282,6 +3370,7 @@ window.realmScene = function (THREE, K, pick, inspect) {
       mill.speed += (goal - mill.speed) * (1 - Math.exp(-dt * 2));
       axle.rotation.z += mill.speed * dt;
     });
+    life.update(t, hide, !economy);
     streaks.offset.y = (t * 0.75) % 1;
     extras.forEach(({ i, obj, move }) => {
       obj.visible = !hide(i);
