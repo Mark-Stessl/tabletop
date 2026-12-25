@@ -1,0 +1,106 @@
+/* The castle wall of Drachenhort's lobby and winners' page (DhWall.tsx). */
+
+.dhw {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  background: radial-gradient(900px 520px at 76% 4%, #2f2656 0%, #181230 48%, #0b0915 100%);
+  font-family: 'Palatino Linotype', Palatino, Georgia, serif;
+  color: #eadfc4;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.dhw__stage { position: absolute; left: 50%; top: 50%; width: 1600px; height: 1000px; margin: -500px 0 0 -800px; }
+.dhw__wall,
+.dhw__shade { position: absolute; left: -500px; top: -300px; width: 2600px; height: 1600px; max-width: none; pointer-events: none; }
+.dhw__shade { background: radial-gradient(1100px 760px at 50% 54%, #0000 40%, #07050e99 100%); }
+.dhw__at { position: absolute; translate: -50% 0; text-align: center; white-space: nowrap; }
+.dhw__niche { position: absolute; left: 0; top: 0; width: 1600px; height: 1000px; overflow: visible; pointer-events: none; }
+.dhw__niche[data-state='gold'] { filter: drop-shadow(0 0 34px #ffb25766); }
+.dhw__torch { position: absolute; width: 48px; height: 104px; overflow: visible; pointer-events: none; }
+.dhw__glow { position: absolute; width: 420px; height: 460px; margin: -200px 0 0 -210px; border-radius: 50%; background: radial-gradient(closest-side, #ff9a3a55, #ff7a2a22 50%, #0000); mix-blend-mode: screen; pointer-events: none; }
+.dhw__flame { transform-box: fill-box; transform-origin: 50% 100%; animation: dhw-flick 1.1s ease-in-out infinite alternate; }
+@keyframes dhw-flick {
+  0% { transform: scale(1, 1) rotate(-1.5deg); }
+  50% { transform: scale(0.94, 1.07) rotate(1deg); }
+  100% { transform: scale(1.03, 0.96) rotate(-0.5deg); }
+}
+
+.dhw__shield { position: absolute; filter: drop-shadow(0 9px 7px #000b); pointer-events: none; }
+.dhw__shield > svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.dhw__shield[data-fallen] { rotate: -24deg; filter: grayscale(0.7) brightness(0.55) drop-shadow(0 9px 7px #000b); }
+.dhw__figure { position: absolute; left: 22%; top: 21%; width: 56%; height: 56%; }
+
+/* ---- type ---- */
+.dhw__title { margin: 0; max-width: 1300px; overflow: hidden; text-overflow: ellipsis; padding: 0 20px; font-size: 54px; line-height: 1.2; font-weight: 700; letter-spacing: 0.04em; color: #f0e3c3; text-shadow: 0 2px 0 #1a1230, 0 0 34px #ffb45a33; }
+.dhw__orn { display: flex; align-items: center; justify-content: center; gap: 10px; margin-top: 6px; }
+.dhw__orn i { width: 90px; height: 1px; background: linear-gradient(90deg, #0000, #cfae6e); }
+.dhw__orn i:last-child { scale: -1 1; }
+.dhw__orn b { width: 7px; height: 7px; rotate: 45deg; background: #cfae6e; }
+.dhw__sub { margin: 10px 0 0; font-size: 17px; font-style: italic; opacity: 0.72; }
+.dhw__name { max-width: 214px; overflow: hidden; text-overflow: ellipsis; font-size: 20px; font-weight: 700; color: #f0e6cf; text-shadow: 0 2px 3px #000, 0 0 12px #000; }
+.dhw__tag { margin-top: 3px; font-size: 13px; font-style: italic; color: #cbb78b; text-shadow: 0 2px 3px #000; }
+.dhw__pts { display: inline-flex; align-items: center; gap: 7px; margin-top: 5px; font-size: 19px; font-variant-numeric: lining-nums tabular-nums; text-shadow: 0 2px 3px #000; }
+.dhw__coin { display: inline-block; width: 13px; height: 13px; flex: none; border-radius: 50%; background: radial-gradient(circle at 36% 30%, #ffeeb0, #d9a43a 55%, #86580f); box-shadow: 0 1px 2px #0009; }
+
+/* ---- controls: lettering and light, no plates ---- */
+.dhw button { margin: 0; border: 0; background: none; color: inherit; font-family: inherit; cursor: pointer; }
+.dhw button:disabled { cursor: default; }
+.dhw button:focus-visible { outline: 2px solid #e0bd78; outline-offset: 4px; border-radius: 4px; }
+.dhw .dhw__back { position: absolute; left: 44px; top: 34px; padding: 4px; font-size: 16px; opacity: 0.6; transition: opacity 200ms; }
+.dhw .dhw__back:hover { opacity: 1; }
+.dhw__host { position: absolute; right: 44px; top: 30px; z-index: 5; font-family: system-ui, sans-serif; }
+
+.dhw__tablet { display: flex; align-items: center; height: 68px; padding: 0 26px; gap: 22px; border-radius: 9px 12px 8px 10px; background: linear-gradient(#8b83a2, #635b7d); box-shadow: inset 0 2px 0 #ffffff55, inset 0 -4px 0 #423b5a, 0 0 0 3px #1b1630, 0 12px 22px #0009; }
+.dhw__code { margin-right: -0.34em; font-size: 34px; letter-spacing: 0.34em; font-weight: 700; color: #171226; text-shadow: 0 1.5px 0 #ffffff55; user-select: text; -webkit-user-select: text; }
+.dhw__groove { width: 2px; height: 36px; background: #171226; box-shadow: 1.5px 0 0 #ffffff33; }
+.dhw .dhw__link { min-width: 128px; padding: 6px 0; font-size: 16px; font-weight: 700; color: #171226; text-shadow: 0 1px 0 #ffffff55; transition: color 200ms, text-shadow 200ms; }
+.dhw .dhw__link:hover { color: #fff0cf; text-shadow: 0 0 10px #ff9a3a; }
+
+.dhw__modes { display: flex; justify-content: center; gap: 46px; }
+.dhw .dhw__modes button { position: relative; padding: 0 0 14px; font-size: 23px; opacity: 0.45; text-shadow: 0 2px 4px #000; transition: opacity 250ms, color 250ms; }
+.dhw .dhw__modes button:enabled:hover { opacity: 0.8; }
+.dhw .dhw__modes button[aria-checked='true'] { opacity: 1; color: #ffdfa0; }
+.dhw__modes button::after { content: ''; position: absolute; left: 50%; bottom: 0; width: 7px; height: 7px; margin-left: -3.5px; rotate: 45deg; background: #ffb257; box-shadow: 0 0 12px 3px #ff8a2a99; opacity: 0; transition: opacity 250ms; }
+.dhw__modes button[aria-checked='true']::after { opacity: 1; }
+.dhw__hint { margin: 8px 0 0; font-size: 14px; font-style: italic; opacity: 0.62; text-shadow: 0 2px 3px #000; }
+
+.dhw .dhw__add { padding: 8px 14px; font-size: 17px; font-style: italic; color: #d9c393; opacity: 0.8; transition: opacity 200ms, text-shadow 200ms; }
+.dhw .dhw__add:hover { opacity: 1; text-shadow: 0 0 12px #ffb257; }
+.dhw .dhw__kick { position: absolute; z-index: 5; display: grid; place-items: center; width: 26px; height: 26px; padding: 0; border-radius: 50%; background: #1b1630cc; box-shadow: inset 0 0 0 1px #9c825088; opacity: 0.75; transition: opacity 200ms, box-shadow 200ms, transform 160ms var(--ease-out); }
+.dhw .dhw__kick:hover { opacity: 1; box-shadow: inset 0 0 0 1px #e8c57a, 0 0 10px #ffb25766; }
+.dhw .dhw__kick:active { transform: scale(0.92); }
+.dhw__kick svg { display: block; width: 11px; height: 11px; }
+
+.dhw__buttons { display: flex; align-items: center; justify-content: center; gap: 56px; }
+.dhw .dhw__b { position: relative; padding: 8px 6px 18px; font-size: 23px; letter-spacing: 0.03em; color: #ffe6b0; text-shadow: 0 2px 4px #000, 0 0 18px #ffb25755; transition: transform 200ms var(--ease-out), color 250ms, text-shadow 250ms; }
+.dhw__b::before { content: ''; position: absolute; left: 0; right: 0; bottom: 6px; height: 1px; background: linear-gradient(90deg, #0000, #e0bd78 25% 75%, #0000); transition: filter 250ms, scale 350ms var(--ease-out); }
+.dhw__b::after { content: ''; position: absolute; left: 50%; bottom: 3px; width: 7px; height: 7px; margin-left: -3.5px; rotate: 45deg; background: #e0bd78; }
+.dhw .dhw__b--quiet { font-size: 20px; color: #cfc5ae; text-shadow: 0 2px 4px #000; }
+.dhw__b--quiet::after { display: none; }
+.dhw .dhw__b:enabled:hover { color: #fff6dc; text-shadow: 0 0 16px #ffb257; }
+.dhw__b:enabled:hover::before { scale: 1.25 1; filter: brightness(1.6); }
+.dhw .dhw__b:enabled:active { transform: translateY(2px); }
+.dhw .dhw__b:disabled { opacity: 0.4; text-shadow: 0 2px 4px #000; }
+.dhw__wait { padding-bottom: 14px; font-size: 17px; font-style: italic; opacity: 0.75; text-shadow: 0 2px 3px #000; }
+
+/* ---- what you earned: sparks around your shield and one line ---- */
+.dhw__earned { margin: 0; font-size: 18px; text-shadow: 0 2px 4px #000; }
+.dhw__earned b { color: #ffdc94; font-variant-numeric: lining-nums tabular-nums; }
+.dhw__earned span { font-size: 15px; font-style: italic; opacity: 0.7; }
+.dhw__spark { position: absolute; z-index: 4; width: 7px; height: 7px; border-radius: 50%; background: #ffd98a; box-shadow: 0 0 8px 3px #ffb25788; opacity: 0; pointer-events: none; animation: dhw-float 2.6s ease-in-out infinite; }
+@keyframes dhw-float {
+  0% { opacity: 0; translate: 0 30px; }
+  35% { opacity: 0.95; }
+  100% { opacity: 0; translate: 0 -70px; }
+}
+
+/* a wrapper that fades up as a whole; its children keep their stage positions */
+.dhw__rise { animation: dhw-rise 0.7s var(--ease-out) both; }
+@keyframes dhw-rise { from { opacity: 0; translate: 0 18px; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .dhw__flame,
+  .dhw__spark,
+  .dhw__rise { animation: none; }
+}
