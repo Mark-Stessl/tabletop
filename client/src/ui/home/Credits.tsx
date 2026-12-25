@@ -86,7 +86,7 @@ export function Credits() {
           </header>
           {PARTS.map(([title, body]) => (
             <section key={title} className="mt-[16px]">
-              <h3 className="m-0 mb-[4px] text-[14px] font-[800] text-[var(--home-c)]">{title}</h3>
+              <h3 className="m-0 mb-[4px] text-[14px] font-[800] text-[var(--home-hi,var(--home-c))]">{title}</h3>
               <p className="m-0 text-[14px] leading-[1.55] text-[#ffffffd6] select-text">{body}</p>
             </section>
           ))}

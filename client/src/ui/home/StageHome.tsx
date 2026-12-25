@@ -108,7 +108,7 @@ export function StageHome(p: Props) {
   }
 
   return (
-    <div ref={rootRef} onPointerMove={drift} className="home relative h-[100dvh] overflow-clip bg-[#0c0a10] text-white [transition:--home-c_0.7s_ease] select-none" style={{ '--home-c': current.color } as CSSProperties}>
+    <div ref={rootRef} onPointerMove={drift} className="home relative h-[100dvh] overflow-clip bg-[#0c0a10] text-white [transition:--home-c_0.7s_ease] select-none" style={{ '--home-c': current.color, '--home-ink': current.ink, '--home-top': current.light, '--home-hi': current.light, '--home-shine': current.light && '#ffffff3a' } as CSSProperties}>
       {HOME_GAMES.map((g) => (
         <img
           key={g.id}
@@ -160,7 +160,7 @@ export function StageHome(p: Props) {
                       [SPARK, current.about],
                     ].map(([path, label]) => (
                       <span key={label} className={`flex items-center gap-[7px] rounded-[12px] px-[12px] py-[7px] text-[13.5px] font-[650] ${GLASS}`}>
-                        <span className="flex text-[var(--home-c)]">{icon(path!, 16)}</span>
+                        <span className="flex text-[var(--home-hi,var(--home-c))]">{icon(path!, 16)}</span>
                         {label}
                       </span>
                     ))}
@@ -173,10 +173,10 @@ export function StageHome(p: Props) {
                   type="button"
                   onClick={p.onCreate}
                   disabled={p.pending}
-                  className={`group relative isolate flex h-[76px] max-[640px]:h-[64px] max-[640px]:min-w-0 max-[640px]:flex-1 max-[640px]:gap-[8px] max-[640px]:rounded-[20px] max-[640px]:!pl-[8px] max-[640px]:!pr-[8px] cursor-pointer items-center gap-[14px] rounded-[24px] pl-[14px] pr-[24px] text-left text-[#171019] [border:0] [background:linear-gradient(180deg,color-mix(in_srgb,var(--home-c)_55%,#fff),var(--home-c)_55%,color-mix(in_srgb,var(--home-c)_82%,#000))] [transition:translate_0.16s_cubic-bezier(0.2,1,0.3,1),box-shadow_0.16s] hover:[translate:0_-3px] active:[translate:0_4px] max-[640px]:w-full ${PLAY_LIP}`}
+                  className={`group relative isolate flex h-[76px] max-[640px]:h-[64px] max-[640px]:min-w-0 max-[640px]:flex-1 max-[640px]:gap-[8px] max-[640px]:rounded-[20px] max-[640px]:!pl-[8px] max-[640px]:!pr-[8px] cursor-pointer items-center gap-[14px] rounded-[24px] pl-[14px] pr-[24px] text-left text-[var(--home-ink,#171019)] [border:0] [background:linear-gradient(180deg,color-mix(in_srgb,var(--home-c)_55%,var(--home-top,#fff)),var(--home-c)_55%,color-mix(in_srgb,var(--home-c)_82%,#000))] [transition:translate_0.16s_cubic-bezier(0.2,1,0.3,1),box-shadow_0.16s] hover:[translate:0_-3px] active:[translate:0_4px] max-[640px]:w-full ${PLAY_LIP}`}
                 >
-                  <span aria-hidden className="absolute inset-0 z-[-1] animate-home-shine rounded-[inherit] [background:linear-gradient(105deg,#0000_35%,#ffffffa6_50%,#0000_65%)_no-repeat] [background-size:250%_100%] motion-reduce:hidden" />
-                  <span className="grid h-[50px] w-[50px] max-[640px]:h-[38px] max-[640px]:w-[38px] flex-none place-items-center rounded-[15px] bg-[#171019] text-[var(--home-c)] [transition:rotate_0.5s_cubic-bezier(0.3,1.5,0.4,1),scale_0.3s] group-hover:scale-[1.06] group-hover:[rotate:90deg]">
+                  <span aria-hidden className="absolute inset-0 z-[-1] animate-home-shine rounded-[inherit] [background:linear-gradient(105deg,#0000_35%,var(--home-shine,#ffffffa6)_50%,#0000_65%)_no-repeat] [background-size:250%_100%] motion-reduce:hidden" />
+                  <span className="grid h-[50px] w-[50px] max-[640px]:h-[38px] max-[640px]:w-[38px] flex-none place-items-center rounded-[15px] bg-[#171019] text-[var(--home-hi,var(--home-c))] [transition:rotate_0.5s_cubic-bezier(0.3,1.5,0.4,1),scale_0.3s] group-hover:scale-[1.06] group-hover:[rotate:90deg]">
                     {p.pending ? (
                       <Spinner />
                     ) : (
@@ -221,7 +221,7 @@ export function StageHome(p: Props) {
                     }`}
                   >
                     <img src={g.thumb} alt="" className="absolute inset-0 h-full w-full object-cover" style={{ objectPosition: g.focus }} />
-                    {g.id === p.newest && <em className="absolute right-[8px] top-[8px] rounded-full bg-[var(--home-c)] px-[8px] py-[2px] text-[11px] font-[800] not-italic text-[#171019]">Neu</em>}
+                    {g.id === p.newest && <em className="absolute right-[8px] top-[8px] rounded-full bg-[var(--home-c)] px-[8px] py-[2px] text-[11px] font-[800] not-italic text-[var(--home-ink,#171019)]">Neu</em>}
                     <span className="absolute inset-x-0 bottom-0 truncate px-[13px] pb-[9px] pt-[24px] text-left text-[13.5px] font-[750] text-white [background:linear-gradient(#0000,#000000e0)]">{g.name}</span>
                   </button>
                 );
@@ -285,7 +285,7 @@ function PlayerPhone(p: Props) {
           <circle cx="12" cy="8.5" r="3.8" />
           <path d="M4.5 20c1-4 4-5.5 7.5-5.5s6.500 1.500 7.500 5.500" />
         </svg>
-        {!p.hasName && <i className="absolute right-[6px] top-[6px] size-[9px] rounded-full bg-[var(--home-c)]" />}
+        {!p.hasName && <i className="absolute right-[6px] top-[6px] size-[9px] rounded-full bg-[var(--home-hi,var(--home-c))]" />}
       </button>
       <AnimatePresence>
         {open && (
@@ -346,7 +346,7 @@ function Player(p: Props) {
       <input
         id="home-name"
         ref={p.nameRef}
-        className={`max-[760px]:order-2 w-full rounded-[13px] bg-[#ffffff14] px-[13px] py-[10px] font-sans text-[16px] font-[650] text-white outline-none [border:0] [transition:box-shadow_0.2s,background_0.2s] placeholder:text-[#ffffff66] focus:bg-[#ffffff22] focus:[box-shadow:inset_0_-3px_0_var(--home-c)] ${p.nameError ? 'animate-home-shake [box-shadow:inset_0_0_0_2px_#ff7a6e]' : ''}`}
+        className={`max-[760px]:order-2 w-full rounded-[13px] bg-[#ffffff14] px-[13px] py-[10px] font-sans text-[16px] font-[650] text-white outline-none [border:0] [transition:box-shadow_0.2s,background_0.2s] placeholder:text-[#ffffff66] focus:bg-[#ffffff22] focus:[box-shadow:inset_0_-3px_0_var(--home-hi,var(--home-c))] ${p.nameError ? 'animate-home-shake [box-shadow:inset_0_0_0_2px_#ff7a6e]' : ''}`}
         value={p.name}
         maxLength={p.nameMax}
         placeholder="z. B. Oma Hilde"

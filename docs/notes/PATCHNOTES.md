@@ -1,5 +1,8 @@
 # Patch notes
 
+- `v1.64.7` · 2026-12-25 · Donnerbalken: 🟡 **Überarbeitung** · Auf der Startseite trägt Donnerbalken jetzt dunkles Holzbraun statt Gold.
+
+
 - `v1.64.6` · 2026-12-25 · Allgemein: 🟢 **Neu** · Im Fenster „Quellen & Lizenzen“ kann man jetzt alle Lizenztexte nachlesen.
 
 

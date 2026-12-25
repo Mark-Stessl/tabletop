@@ -179,7 +179,7 @@ export function Landing({
       <span className="resume__text [flex:1] min-w-[0] text-[#ffffffd6]">
         Laufendes Spiel in Raum <span className="mono-code">{resumeCode}</span>
       </span>
-      <button className="cursor-pointer rounded-[13px] border-0 px-[16px] py-[9px] font-sans text-[14px] font-[800] text-[#15111c] [background:var(--home-c,#6fcf97)] [box-shadow:inset_0_1.5px_0_#ffffffb0,0_3px_0_color-mix(in_srgb,var(--home-c,#6fcf97)_45%,#000)] active:translate-y-[2px] active:[box-shadow:none] disabled:opacity-60 [transition:transform_0.12s]" onClick={onResume} disabled={pending}>
+      <button className="cursor-pointer rounded-[13px] border-0 px-[16px] py-[9px] font-sans text-[14px] font-[800] text-[var(--home-ink,#15111c)] [background:var(--home-c,#6fcf97)] [box-shadow:inset_0_1.5px_0_#ffffffb0,0_3px_0_color-mix(in_srgb,var(--home-c,#6fcf97)_45%,#000)] active:translate-y-[2px] active:[box-shadow:none] disabled:opacity-60 [transition:transform_0.12s]" onClick={onResume} disabled={pending}>
         Weiterspielen
       </button>
       <button className="grid size-[32px] flex-none cursor-pointer place-items-center rounded-full border-0 bg-[#ffffff14] text-[#ffffffb0] active:scale-[0.92] [transition:transform_0.12s]" onClick={onDismissResume} aria-label="Hinweis ausblenden">
