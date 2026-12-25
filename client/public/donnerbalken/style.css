@@ -802,3 +802,78 @@ html body #game .play .turn18 .act18{min-width:0}
 #musing22{left:50%;translate:-50% 0;z-index:13;padding:5px 16px;border:2px solid var(--c);border-radius:30px;background:#1f1316ee;color:#ffeec4;font:800 14px var(--serif16);white-space:nowrap;box-shadow:0 4px 12px #0009}
 body.awards14 #ghost22,body.awards14 #mark22,body.awards14 #musing22{display:none}
 @media (prefers-reduced-motion:reduce){#ghost22,#mark22,#musing22{transition:opacity .2s}}
+
+/* ---------- the throw for who begins ---------- */
+.dice23{position:fixed;inset:0;z-index:40;display:grid;place-items:center;background:radial-gradient(ellipse at center,#1a0a05d9,#0d0503f2);transition:opacity .25s ease;animation:in23 .25s ease both}
+.dice23.gone{opacity:0;pointer-events:none}
+.dice23>div{display:grid;justify-items:center;gap:34px;font-family:var(--serif16);color:#ffeec4;text-align:center}
+.dice23 b{font:800 clamp(28px,3.6vw,46px) var(--serif16);font-variant:small-caps;color:#fff3c4;text-shadow:0 3px #5a1d0a,0 0 18px #ffcb5a66}
+.dice23 ul{display:flex;gap:clamp(20px,4vw,56px);margin:0;padding:0;list-style:none}
+.dice23 li{display:grid;justify-items:center;gap:20px;min-width:128px;padding:28px 14px 14px;border:3px solid #ffffff17;border-bottom:6px solid var(--c);border-radius:18px;background:#2a1510b3;transition:translate .35s cubic-bezier(.23,1,.32,1),border-color .25s,box-shadow .35s,opacity .35s}
+.dice23 li>span:last-child{font:800 18px var(--serif16)}
+.dice23:has(.win) li:not(.win){opacity:.45}
+.dice23 li.win{translate:0 -12px;border-color:#ffd66b;border-bottom-color:var(--c);box-shadow:0 0 34px #ffbd36aa}
+.die23{width:72px;height:72px;perspective:520px;display:block;rotate:0deg}
+.die23>span,.die23>span>span{display:block;width:100%;height:100%;position:relative;transform-style:preserve-3d}
+.die23>span{transform:rotateX(-16deg) rotateY(-18deg)}
+.die23>span>span>span{position:absolute;inset:0;display:grid;grid-template:repeat(3,1fr)/repeat(3,1fr);padding:9px;border-radius:13px;background:radial-gradient(circle at 34% 28%,#fffaf0,#ead7ac);box-shadow:inset 0 0 0 2px #a9713a,inset 0 -5px 10px #8c5a2a55;backface-visibility:hidden}
+.die23 i{width:13px;height:13px;place-self:center;border-radius:50%;background:#3a150d;box-shadow:inset 0 2px 2px #0009}
+.die23 .f1{transform:translateZ(36px)}.die23 .f2{transform:rotateY(90deg) translateZ(36px)}.die23 .f3{transform:rotateX(90deg) translateZ(36px)}
+.die23 .f4{transform:rotateX(-90deg) translateZ(36px)}.die23 .f5{transform:rotateY(-90deg) translateZ(36px)}.die23 .f6{transform:rotateY(180deg) translateZ(36px)}
+.die23 .f1 i{width:18px;height:18px;background:#a51d2d}
+/* ---------- it is my turn ---------- */
+.turn23{position:fixed;left:0;right:0;top:36%;z-index:15;display:grid;place-items:center;pointer-events:none;animation:say23 1.9s cubic-bezier(.23,1,.32,1) both}
+.turn23>div{display:grid;justify-items:center;gap:2px;padding:14px 54px 16px;font-family:var(--serif16);text-align:center;color:#3a1a0c;border-radius:18px;background:linear-gradient(#ffeaa8,#e2a23f);box-shadow:0 0 0 3px #2a130a,0 0 0 6px #ffd779,0 18px 46px #000c}
+.turn23 b{font:800 clamp(30px,4vw,48px) var(--serif16);font-variant:small-caps;letter-spacing:.5px}
+.turn23 span{font:700 15px var(--serif16)}
+.turn23.spent>div{color:#fff0d8;background:linear-gradient(#b9333a,#64101a)}
+@keyframes say23{0%{opacity:0;scale:.92;translate:0 14px}12%,82%{opacity:1;scale:1;translate:0 0}100%{opacity:0;scale:.98;translate:0 -10px}}
+@keyframes in23{from{opacity:0}}
+body:after{content:'';position:fixed;inset:0;z-index:4;pointer-events:none;opacity:0;box-shadow:inset 0 0 0 3px #ffd66b,inset 0 0 46px #ffbd3699;transition:opacity .35s ease}
+body.myturn23:after{opacity:1;animation:rim23 2.4s ease-in-out infinite}
+body.awards14:after{display:none}
+@keyframes rim23{50%{opacity:.5}}
+html body #game .turn18.mine{box-shadow:0 0 0 2px #ffd66b,0 0 28px #ffbd36b0,0 10px 26px #000a}
+html body #game .turn18.mine .head18{background:linear-gradient(#ffe7a0,#dc9c3a);border-bottom-color:#8a4b1f;border-radius:12px 12px 0 0}
+html body #game .turn18.mine .head18>b,html body #game .turn18.mine .head18 .actions,html body #game .turn18.mine .head18 .actions>span{color:#3a1a0c;text-shadow:none}
+html body #game .turn18.spent{box-shadow:0 0 0 2px #ff7a5c,0 0 28px #e0453c99,0 10px 26px #000a}
+.dot23{display:inline-block;width:10px;height:10px;margin-right:6px;border-radius:50%;box-shadow:0 0 0 2px #ffeec4}
+.spent23{display:grid;gap:1px;padding:9px 12px;text-align:center;font-family:var(--serif16);color:#fff0d8;border-radius:10px;background:linear-gradient(#a82f34,#5c0f18);box-shadow:inset 0 0 0 2px #ff9b7a88}
+.spent23 b{font-size:14px;white-space:nowrap;font-variant:small-caps;letter-spacing:.4px}
+.spent23 small{font:700 11.5px/1.35 var(--serif16);letter-spacing:0;text-transform:none;color:#ffd9c9}
+/* a card against me: its words on their own plate, not on the roofs */
+#scene8 .call.hurt{left:50%;width:max-content;max-width:86vw;translate:-50% 0;top:7%;display:flex;flex-direction:column;align-items:center;gap:6px;line-height:1.15;padding:16px 44px 18px;border-radius:18px;background:linear-gradient(#2a100cf5,#14070af5);box-shadow:0 0 0 2px #2a130a,0 0 0 4px #d9a94a,0 16px 40px #000c;text-shadow:none}
+/* ---------- the end screen's buttons ---------- */
+.foot23{display:grid;justify-items:center;gap:12px}
+.coins23{display:flex;align-items:center;gap:9px;margin:0;padding:8px 22px;font:700 16px var(--serif16);color:#ffeec4;border-radius:30px;background:#2a1510e6;box-shadow:0 0 0 2px #d9a94a,0 8px 20px #000a;animation:say-in23 .4s cubic-bezier(.23,1,.32,1) both}
+.coins23[hidden]{display:none}
+.coins23 b{font-size:22px;color:#ffd779;font-variant-numeric:tabular-nums}
+@keyframes say-in23{from{opacity:0;translate:0 8px}}
+html body .prizeButtons{gap:14px}
+html body .prizeButtons button{display:flex;align-items:center;justify-content:center;gap:10px;min-width:190px;padding:13px 24px;font:800 17px var(--serif16);color:#ffeec4;border:2px solid #c8913f;border-radius:40px;background:linear-gradient(#5a3220,#2a1510);box-shadow:0 4px 0 #1a0b06,0 10px 24px #000a;transition:translate .16s cubic-bezier(.23,1,.32,1),box-shadow .16s,filter .16s}
+html body .prizeButtons button svg{width:20px;height:20px}
+html body .prizeButtons button:hover{translate:0 -2px;filter:brightness(1.15);box-shadow:0 6px 0 #1a0b06,0 14px 28px #000b}
+html body .prizeButtons button:active{translate:0 3px;box-shadow:0 1px 0 #1a0b06,0 6px 14px #000a}
+html body .prizeButtons button.gold{color:#391b0f;border-color:#fff0b0;background:linear-gradient(#ffe49e,#d69a47);box-shadow:0 4px 0 #8c4b1e,0 10px 28px #e6a94a66}
+@media(prefers-reduced-motion:reduce){.turn23{animation:none}body.myturn23:after{animation:none}}
+/* ---------- the other courts, down the right side ---------- */
+.rivals{position:fixed;top:84px;right:14px;z-index:3;display:flex;flex-direction:column;gap:10px;width:clamp(180px,calc(50vw - 62vh - 16px),262px);pointer-events:none}
+html body #game .rival{display:block;width:100%;margin:0;padding:0 8px 6px;text-align:center;font-family:var(--serif16);color:#ffeec4;border:3px solid transparent;border-radius:14px;background:var(--panel18);box-shadow:var(--edge18);pointer-events:auto;cursor:pointer;transition:translate .2s cubic-bezier(.23,1,.32,1),filter .2s,box-shadow .25s}
+html body #game .rival:hover{translate:-4px 0;filter:brightness(1.12)}
+html body #game .rival.on{box-shadow:0 0 0 2px #ffd66b,0 0 24px #ffbd36aa,0 10px 26px #000a}
+.rhead{display:flex;align-items:center;gap:8px;padding:6px 2px 4px;margin-bottom:5px;text-align:left;font:800 15px var(--serif16);border-bottom:3px solid var(--c)}
+.rhead .crest{width:20px;height:23px}
+.rhead b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rhead strong{display:flex;align-items:center;gap:5px;color:#ffd779}
+.rhuts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}
+.rivals.one .rhuts{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.rhut,.rart{display:block;position:relative;min-width:0}
+.rart>svg{display:block;width:100%}
+.rcard{position:absolute;left:29%;width:42%;top:40%}
+.rcard canvas{display:block;width:100%;border-radius:3px;box-shadow:0 3px 6px #000c}
+.rart em{position:absolute;right:-2px;top:20%;display:flex;align-items:center;gap:2px;padding:0 5px;font:800 12px var(--serif16);font-style:normal;background:#2a1207;border:1px solid #ffd779;border-radius:9px}
+.rart em svg{width:10px;height:12px}
+html body #game .rhut small{display:block;overflow:hidden;font:700 11px var(--serif16);letter-spacing:0;text-transform:none;text-overflow:ellipsis;color:#ffdf9c;white-space:nowrap}
+html body #game .rivals.one .rhut small{font-size:13px}
+.rhut.landing .rcard,.rhut.landing em{animation:in23 .25s .75s both}
+@media(max-width:900px){.rivals{display:none}}

@@ -9,15 +9,41 @@ const cur = (s: State) => s.players[s.current]!;
 const act = (s: State, a: Omit<Action, 'seq'> & Record<string, unknown>) => applyAction(s, cur(s).id, { ...a, seq: s.seq } as Action, rng);
 
 describe('donnerbalken', () => {
-  it('deals a row of six, three cards each and no King at the front', () => {
+  it('deals everybody their own row of six, three cards each and no King at the front', () => {
     for (let seed = 1; seed < 40; seed++) {
       const s = game(4, seed);
-      expect(s.q).toHaveLength(6);
-      expect(s.q[0]).not.toBe(1);
+      expect(s.rows.map((q) => q.length)).toEqual([6, 6, 6, 6]);
+      expect(s.rows.every((q) => q[0] !== 1 && new Set(q).size === 6)).toBe(true);
       expect(s.players.map((p) => p.hand.length)).toEqual([3, 3, 3, 3]);
       expect(new Set([...s.pack, ...s.players.flatMap((p) => p.hand)]).size).toBe(CARDS.length);
-      expect(s.q.length + s.guestStock.length).toBe(GUESTS.length * 2);
+      expect(s.rows.flat().length + s.guestStock.length).toBe(GUESTS.length * 4);
     }
+  });
+
+  it('lets the highest die begin, alone, and keeps that order every round', () => {
+    for (let seed = 1; seed < 60; seed++) {
+      const s = game(4, seed);
+      const top = Math.max(...s.dice);
+      expect(s.dice.filter((d) => d === top)).toHaveLength(1);
+      expect(s.current).toBe(s.dice.indexOf(top));
+    }
+    let s = game(3);
+    const turns: number[] = [];
+    for (let i = 0; i < 9; i++) {
+      turns.push(s.current);
+      s = act(s, { type: 'bell' })!;
+    }
+    expect(turns).toEqual([...turns.slice(0, 3), ...turns.slice(0, 3), ...turns.slice(0, 3)]);
+    expect(new Set(turns).size).toBe(3);
+  });
+
+  it('leaves the other rows alone when a guest moves in', () => {
+    let s = game();
+    const seat = s.current;
+    const other = [...s.rows[1 - seat]!];
+    s = act(s, { type: 'admit', house: 0 })!;
+    expect(s.rows[1 - seat]).toEqual(other);
+    expect(viewFor(s, `p${1 - seat}`).q).toEqual(other);
   });
 
   it('only the player on turn acts, and a stale move is refused', () => {
@@ -30,11 +56,11 @@ describe('donnerbalken', () => {
   it('letting a guest in costs one of two actions', () => {
     let s = game();
     const seat = s.current;
-    const front = s.q[0]!;
+    const front = s.rows[seat]![0]!;
     s = act(s, { type: 'admit', house: 0 })!;
     expect(s.players[seat]!.h[0]!.g!.id).toBe(front);
     expect(s.ap).toBe(1);
-    expect(s.q).toHaveLength(5);
+    expect(s.rows[seat]).toHaveLength(5);
   });
 
   it('the bell strikes only after the last player, then stays tick and guests pay', () => {
@@ -48,8 +74,9 @@ describe('donnerbalken', () => {
     s = act(s, { type: 'bell' })!;
     expect(s.round).toBe(2);
     expect(s.players[first]!.cash).toBe(cash + 3);
-    expect(s.first).toBe(1 - first);
-    expect(s.q).toHaveLength(6);
+    expect(s.first).toBe(first);
+    expect(s.current).toBe(first);
+    expect(s.rows.map((q) => q.length)).toEqual([6, 6]);
     expect(s.events.some((e) => e.type === 'pay')).toBe(true);
   });
 
@@ -100,7 +127,7 @@ describe('donnerbalken', () => {
       if ([0, 5, 9, 14].includes(card)) extra.house = 0;
       if (card === 7 || card === 10) extra.house = card === 7 ? 3 : 1;
       if (card === 1) extra.target = (s.current + 1) % 3;
-      if (card === 3) Object.assign(extra, { j: s.q.findIndex((id) => canAdmit(p, 3, id)), house: 3 });
+      if (card === 3) Object.assign(extra, { j: s.rows[s.current]!.findIndex((id) => canAdmit(p, 3, id)), house: 3 });
       s = act(s, { type: 'card', card, ...extra })!;
       expect(s, CARDS[card]).not.toBeNull();
     }
@@ -131,7 +158,7 @@ describe('donnerbalken', () => {
       me.h[1]!.d = 2;
       me.h[2]!.u = true;
       const house = { 0: 0, 3: 3, 5: 0, 7: 3, 9: 0, 10: 1, 14: 0 }[card];
-      const extra = card === 1 ? { target: s.players.indexOf(rival) } : card === 3 ? { j: s.q.findIndex((id) => canAdmit(me, 3, id)) } : {};
+      const extra = card === 1 ? { target: s.players.indexOf(rival) } : card === 3 ? { j: s.rows[s.current]!.findIndex((id) => canAdmit(me, 3, id)) } : {};
       expect(cardUsable(s, s.current, card), CARDS[card]).toBe(true);
       const next = act(s, { type: 'card', card, house, ...extra });
       expect(next, CARDS[card]).not.toBeNull();

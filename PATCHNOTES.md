@@ -6,19 +6,33 @@
 
 <p align="center">🟢 <b>Neu</b> &nbsp;&nbsp; 🟡 <b>Überarbeitung</b> &nbsp;&nbsp; 🔴 <b>Fix</b></p>
 
-<p><img src="docs/pages/patch-fresh.svg" width="100%" alt="Frisch serviert"></p>
+<p align="center"><img src="docs/pages/patch-v1-64-0.svg" width="100%" alt="Donnerbalken: Duell am Tisch"></p>
 
-<details open>
-<summary><b>Donnerstag, 24. Dezember</b> · 1 Änderung</summary>
+<details>
+<summary><b>Alle Details lesen</b></summary>
+
+> Dieser Patch bringt Neues, Überarbeitungen und Fehlerbehebungen.
+
+## 📋 Patch-Details
+- 🟢 **Neu** · Die Höfe deiner Gegner stehen rechts immer sichtbar am Tisch
+- 🟢 **Neu** · Ein Würfel für jeden entscheidet, wer anfängt
+- 🟡 **Überarbeitung** · Danach geht es streng abwechselnd weiter
+- 🟡 **Überarbeitung** · Jeder hat jetzt seine eigene Reihe von Gästen
+- 🟡 **Überarbeitung** · Du siehst deutlich, wann du dran bist und wann keine Aktionen mehr übrig sind
+- 🟢 **Neu** · Hauptmenü-Knopf und gewonnene Münzen auf dem Siegerpodium
+- 🟡 **Überarbeitung** · Neue Knöpfe am Ende und eine besser lesbare Meldung bei Karten gegen dich
+- 🔴 **Fix** · Schärfere Karten, und sie zittern beim Drüberfahren nicht mehr
 
 - 🟢 **Donnerbalken** · Wer dran ist, zeigt als Geisterhand am Tisch, worauf er schaut und was er wählt, auch die Bots <sub>v1.63.1</sub>
 
 </details>
 
-<p align="center"><img src="docs/pages/patch-v1-63-0.svg" width="100%" alt="Donnerbalken: Donnerbalken: Feinschliff"></p>
+<p><img src="docs/pages/patch-archive.svg" width="100%" alt="Frühere große Patches"></p>
+
+<p><img src="docs/pages/patch-v1-63-0.svg" width="100%" alt="Donnerbalken: Donnerbalken: Feinschliff"></p>
 
 <details>
-<summary><b>Alle Details lesen</b></summary>
+<summary>Details</summary>
 
 > Dieser Patch bringt Neues, Überarbeitungen und Fehlerbehebungen.
 
@@ -32,8 +46,6 @@
 - 🔴 **Fix** · Das Regelbuch öffnet weich aus der Lobby
 
 </details>
-
-<p><img src="docs/pages/patch-archive.svg" width="100%" alt="Frühere große Patches"></p>
 
 <p><img src="docs/pages/patch-v1-62-0.svg" width="100%" alt="Donnerbalken: Donnerbalken ersetzt Pecunia non olet"></p>
 

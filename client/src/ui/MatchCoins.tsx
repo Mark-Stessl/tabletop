@@ -130,6 +130,9 @@ export function MatchCoins({ room }: { room: ReturnType<typeof useRoom> }) {
   return null;
 }
 
+/** what the current match paid me, for an end screen that draws itself */
+export const useEarned = () => useSyncExternalStore(subscribe, () => earned);
+
 /** One line inside an end screen, in that screen's own ink and type. */
 export function CoinLine({ className = '' }: { className?: string }) {
   const coins = useSyncExternalStore(subscribe, () => earned);

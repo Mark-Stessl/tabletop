@@ -38,11 +38,15 @@ function courts(v,seats){
 const rectOf=(selector,i)=>document.querySelectorAll(selector)[i]?.getBoundingClientRect()
 
 /** a rival lets a guest in: the card walks from the row to their court */
-function toCourt(j,k){
- const from=rectOf('.pick9',j),to=rectOf('.chip',k),id=q[j]
+const rivalHut=(k,i)=>rectOf('.rivals .rival:nth-child('+k+') .rart',i)
+function toCourt(id,k,house){
+ // their gate is not on my table: the guest comes from the middle
+ const from=rectOf('.bar',0),to=rivalHut(k,house)||rectOf('.chip',k)
  if(!from||!to||id==null||!faces.every(x=>x.complete&&x.naturalWidth)||matchMedia('(prefers-reduced-motion:reduce)').matches)return
- const g=bid({h:[room()]},0,j),el=document.createElement('canvas')
- el.width=510;el.height=780;el.getContext('2d').drawImage(paint(id,g.v,id===3?'1–3':g.t),0,0)
+ // the card in their hut shows once the walking one has arrived
+ window.landing24=k+':'+house;setTimeout(()=>window.landing24=null,900)
+ const el=document.createElement('canvas')
+ el.width=510;el.height=780;el.getContext('2d').drawImage(paint(id,people[id][2],id===3?'1–3':people[id][1]),0,0)
  const w=Math.min(from.width,110),h=w*780/510
  el.style.cssText='position:fixed;left:0;top:0;z-index:30;pointer-events:none;border-radius:6px;box-shadow:0 10px 22px #0009;width:'+w+'px;height:'+h+'px'
  document.body.append(el)
@@ -58,7 +62,7 @@ function stage(v){
   const mine=e.seat===v.me
   if(e.type==='admit'){
    if(mine){window.carry9(e.j,e.house);moves7.push({kind:'enter'});if(!e.card)fx('in',.56)}
-   else toCourt(e.j,localSeat(e.seat))
+   else toCourt(e.guest,localSeat(e.seat),e.house)
   }else if(e.type==='card'){
    const k=localSeat(e.seat),from=(mine&&rectOf('.trick',hand.indexOf(e.card)))||rectOf('.chip',k)
    // a card against me is announced louder and stays up longer
@@ -108,10 +112,18 @@ function receive(m){
   else if(!before)result()
   return
  }
- if(fresh&&v.round===1)herald16()
+ if(fresh&&v.round===1){
+  // a new evening opens with the throw for who begins
+  if(v.events.some(e=>e.type==='dice')){
+   dice23(v.players.map((p,i)=>({name:i===v.me?'Du':esc(p.name),raw:p.name,color:p.color,v:v.dice[i],me:i===v.me})),v.current)
+   timeouts.push(setTimeout(herald16,3100))
+  }else herald16()
+ }
  else if(rang&&!hold21){herald16();bell()}
- else if(!rang&&turned&&myTurn()){flash('Du bist dran');tone(245)}
+ else if(!rang&&turned&&myTurn()){yourTurn23();tone(245)}
+ else if(step&&myTurn()&&before.ap>0&&!v.ap)timeouts.push(setTimeout(()=>myTurn()&&!netView.ap&&turn23('Keine Aktionen mehr',lastOfRound()?'Läute die Glocke':'Beende deinen Zug','spent'),900))
 }
+addEventListener('message',e=>{if(e.source===parent&&e.origin===location.origin&&e.data?.db==='coins'){window.earned23=e.data.coins;coins23()}})
 
 addEventListener('message',e=>{if(e.source===parent&&e.origin===location.origin&&e.data?.db==='state')receive(e.data)})
 
@@ -128,7 +140,7 @@ function of22(el){
 }
 function aim22(x,y){
  const el=document.elementFromPoint(x,y),on=of22(el)
- if(on||el?.closest('#modal,#bar18,.court18,.turn18,.bar'))return on
+ if(on||el?.closest('#modal,#bar18,.court18,.rivals,.turn18,.bar'))return on
  // the huts stand in the 3D tavern
  for(let i=0;i<4;i++){const[hx,hy,w]=window.locate8('house',i);if(Math.abs(x-hx)<w*1.15&&y>hy-w*1.9&&y<hy+w*1.25)return{k:'house',i}}
  return null
@@ -165,13 +177,14 @@ function ghostShow22(m){
  if(!m.on){rest22=setTimeout(ghostGone22,700);return}
  const {k:kind,i}=m.on,chip=document.querySelectorAll('.chip')[k],roman=['I','II','III','IV'][i]
  let box,say,mark=true
- if(kind==='guest'&&q[i]!=null){box=rectOf('.pick9',i);say=(m.click?'nimmt ':'überlegt: ')+people[q[i]][0]}
+ const head=rectOf('.rivals .rhead',k-1)||chip?.getBoundingClientRect()
+ const theirs=netView.rows[netView.current][i]
+ if(kind==='guest'&&theirs!=null){box=head;say=(m.click?'nimmt ':'überlegt: ')+people[theirs][0];mark=false}
  else if(kind==='house'&&roman){
-  // their house, not mine: the hand goes to the little houses under their name
-  const pip=chip?.querySelectorAll('.houses18 i')[i]?.getBoundingClientRect()
-  box=pip?.width?pip:chip?.getBoundingClientRect();say=(m.click?'wählt':'schaut auf')+' Haus '+roman
+  // their house, not mine: the hand goes to their court on the right
+  box=rivalHut(k,i)||head;say=(m.click?'wählt':'schaut auf')+' Haus '+roman
  }else if(kind==='bell'){box=rectOf('.ringer16',0);say=m.click?'läutet die Glocke':'greift zur Glocke'}
- else if(kind==='card'){box=chip?.getBoundingClientRect();say=m.click?'spielt eine Karte aus':'schaut auf die Karten';mark=false}
+ else if(kind==='card'){box=head;say=m.click?'spielt eine Karte aus':'schaut auf die Karten';mark=false}
  if(!box)return
  const hand=ghost22('ghost22'),ring=ghost22('mark22'),note=ghost22('musing22'),p=all[k]
  if(!hand.firstChild)hand.innerHTML='<i></i><svg viewBox="0 0 24 24"><path d="M8.6 2.6c1 0 1.7.8 1.7 1.8v6l1-.2c.3-1.2 2.2-1.3 2.7-.1.6-.9 2.3-.7 2.5.5.9-.7 2.4-.2 2.4 1.200v3.400c0 3.600-2.400 6.300-6 6.300-2.400 0-3.900-.9-5.200-2.900L4.400 14c-.6-1 .1-2.100 1.200-2 .6.1 1 .5 1.3 1V4.400c0-1 .7-1.8 1.700-1.8z" stroke="#fff" stroke-width="1.5" stroke-linejoin="round"/></svg><b></b>'
