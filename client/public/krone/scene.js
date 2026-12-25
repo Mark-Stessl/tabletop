@@ -3312,8 +3312,9 @@ window.realmScene = function (THREE, K, pick, inspect) {
     const flock = K.map.filter((a) => ['Wald', 'Berg'].includes(a.terrain) || a.i === 14);
     const geo = new T.BufferGeometry(),
       cap = flock.length * 3 * 27;
-    const xyz = new T.BufferAttribute(new Float32Array(cap * 3), 3).setUsage(T.DynamicDrawUsage);
-    const rgb = new T.BufferAttribute(new Float32Array(cap * 3), 3).setUsage(T.DynamicDrawUsage);
+    // typed arrays made by three itself: one from this frame is foreign to the page that draws
+    const xyz = new T.Float32BufferAttribute(cap * 3, 3).setUsage(T.DynamicDrawUsage);
+    const rgb = new T.Float32BufferAttribute(cap * 3, 3).setUsage(T.DynamicDrawUsage);
     geo.setAttribute('position', xyz);
     geo.setAttribute('color', rgb);
     const wing = mesh(world, geo, new T.MeshBasicMaterial({ side: T.DoubleSide, vertexColors: true }));
