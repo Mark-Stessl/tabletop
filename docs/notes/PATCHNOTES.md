@@ -1,5 +1,7 @@
 # Patch notes
 
+- `v1.69.1` · 2026-12-25 · Drachenhort: 🔴 **Fix** · Krone und Kelch beim Drachen sind nicht mehr durchsichtig; schönere Fackeln und Münzen
+
 # 🚀 `v1.69.0` · 2026-12-25 · Drachenhort: Rangliste und ein lautes „Du bist dran“
 
 > Dieser Patch bringt Neues, Überarbeitungen und Fehlerbehebungen.

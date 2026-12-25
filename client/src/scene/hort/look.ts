@@ -7,6 +7,7 @@ import { ImprovedNoise } from 'three/examples/jsm/math/ImprovedNoise.js';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import type { drachenhort } from '@tabletop/shared';
 import dragonUrl from './models/dragon.glb?url';
+import { coinGeometry, createTorches } from './props';
 
 // ---------- painting ----------
 
@@ -580,8 +581,8 @@ export function createNight(skins: Skins, scene: THREE.Scene) {
   dais.receiveShadow = true;
   scene.add(dais);
 
-  const coinGeo = new THREE.CylinderGeometry(0.17, 0.17, 0.05, 16);
-  const coins = new THREE.InstancedMesh(coinGeo, skins.coin, 320);
+  const coins = new THREE.InstancedMesh(coinGeometry(), skins.coin, 320);
+  const tints = ['#ffffff', '#ffe7a8', '#ffc978', '#e9d9b0'].map((c) => new THREE.Color(c));
   const m = new THREE.Matrix4();
   const q = new THREE.Quaternion();
   const e = new THREE.Euler();
@@ -596,6 +597,7 @@ export function createNight(skins: Skins, scene: THREE.Scene) {
     e.set((Math.random() - 0.5) * (heap ? 0.9 : 0.3), Math.random() * 3, (Math.random() - 0.5) * (heap ? 0.9 : 0.3));
     m.compose(new THREE.Vector3(Math.cos(a) * r, 0.03 + lift, Math.sin(a) * r), q.setFromEuler(e), one);
     coins.setMatrixAt(i, m);
+    coins.setColorAt(i, tints[i % tints.length]!);
   }
   coins.receiveShadow = true;
   scene.add(coins);
@@ -637,23 +639,19 @@ export function createNight(skins: Skins, scene: THREE.Scene) {
     return sprite;
   };
 
-  const torches: { light: THREE.PointLight; flame: THREE.Mesh; halo: THREE.Sprite; phase: number }[] = [];
-  for (let i = 0; i < 4; i++) {
+  const spots = Array.from({ length: 4 }, (_, i) => {
     const a = Math.PI / 4 + (i * Math.PI) / 2;
-    const at = new THREE.Vector3(Math.cos(a) * 8.4, 0, Math.sin(a) * 8.4);
-    const post = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.14, 2.6, 8), flat('#2a1c14', 0.9));
-    post.position.set(at.x, 0.68, at.z);
-    const bowl = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.16, 0.28, 10), flat('#3a3440', 0.5, { metalness: 0.6 }));
-    bowl.position.set(at.x, 2.05, at.z);
-    const flame = new THREE.Mesh(new THREE.ConeGeometry(0.22, 0.62, 10), new THREE.MeshBasicMaterial({ color: '#ffb347' }));
-    flame.position.set(at.x, 2.48, at.z);
+    return new THREE.Vector3(Math.cos(a) * 8.4, 0, Math.sin(a) * 8.4);
+  });
+  const burn = createTorches(scene, spots, glowMap);
+  const torches = spots.map((at, i) => {
     const light = new THREE.PointLight('#ff9a3c', 14, 16, 1.6);
-    light.position.set(at.x, 2.6, at.z);
-    const halo = glow('#ff8a2c', 2.6, 0.6);
-    halo.position.set(at.x, 2.5, at.z);
-    scene.add(post, bowl, flame, light, halo);
-    torches.push({ light, flame, halo, phase: i * 1.7 });
-  }
+    light.position.set(at.x, 2.75, at.z);
+    const halo = glow('#ff8a2c', 2.8, 0.5);
+    halo.position.set(at.x, 2.6, at.z);
+    scene.add(light, halo);
+    return { light, halo, phase: i * 1.7 };
+  });
 
   // embers drifting up
   const n = 90;
@@ -669,9 +667,9 @@ export function createNight(skins: Skins, scene: THREE.Scene) {
     for (const t of torches) {
       const f = 1 + Math.sin(time * 11 + t.phase) * 0.12 + Math.sin(time * 27 + t.phase * 3) * 0.08;
       t.light.intensity = 14 * f;
-      t.flame.scale.set(1, f * f, 1);
-      t.halo.scale.setScalar(2.6 * f);
+      t.halo.scale.setScalar(2.8 * f);
     }
+    burn(time);
     seed.forEach((e, i) => {
       const y = (e.o + time * e.s) % 9;
       pos[i * 3] = Math.cos(e.a + time * 0.05) * e.r + Math.sin(time * e.s * 3 + e.o) * 0.3;

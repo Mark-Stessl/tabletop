@@ -146,10 +146,10 @@ def tube(part, points, color, n=40, sides=14, ridge=0.0, ridges=0, flat=1.0, cap
     for k in range(n - 1):
         for s in range(sides):
             i, j = k * sides + s, k * sides + (s + 1) % sides
-            faces.append([i, j, j + sides, i + sides])
+            faces.append([i, i + sides, j + sides, j])
     if cap:
-        faces.append(list(range(sides))[::-1])
-        faces.append([(n - 1) * sides + s for s in range(sides)])
+        faces.append(list(range(sides)))
+        faces.append([(n - 1) * sides + s for s in range(sides)][::-1])
     col = (lambda v, i: color(i // sides / (n - 1), v)) if callable(color) else color
     part.add(verts, faces, col)
 
@@ -552,33 +552,74 @@ hoard = empty('Hoard', V(0, -0.55, BASE), root)
 gold = Part()
 
 
+def lathe(part, centre, profile, color, sides=24, m=None):
+    """turns a profile of (radius, height) round the upright axis; walk it outside up, inside down and the faces look out"""
+    m = m or Matrix.Identity(3)
+    verts = [centre + m @ V(math.cos(s / sides * math.tau) * r, math.sin(s / sides * math.tau) * r, z) for r, z in profile for s in range(sides)]
+    faces = []
+    for k in range(len(profile) - 1):
+        for s in range(sides):
+            i, j = k * sides + s, k * sides + (s + 1) % sides
+            faces.append([i, j, j + sides, i + sides])
+    part.add(verts, faces, (lambda v, i: color(i // sides)) if callable(color) else color)
+
+
+GLEAM, AMBER = rgb('ffdc7a'), rgb('d99a26')
+
+
 def coin(at, tilt, spin, r=0.07):
+    # a raised rim round a sunken face with a boss in the middle
     m = Matrix.Rotation(spin, 3, 'Z') @ Matrix.Rotation(tilt, 3, 'X')
-    n = 14
-    verts = [at + m @ V(math.cos(i / n * math.tau) * r, math.sin(i / n * math.tau) * r, z) for z in (-0.009, 0.009) for i in range(n)]
-    faces = [[i, (i + 1) % n, (i + 1) % n + n, i + n] for i in range(n)] + [list(range(n))[::-1], list(range(n, 2 * n))]
-    gold.add(verts, faces, rgb('ffc64a'))
+    profile = [(0.001, -0.007), (r * 0.82, -0.011), (r, 0), (r * 0.82, 0.011), (r * 0.64, 0.005), (0.001, 0.009)]
+    shade = [AMBER, GLEAM, AMBER, GLEAM, AMBER, GLEAM]
+    lathe(gold, at, profile, lambda k: shade[k], sides=10, m=m)
 
 
-for _ in range(230):
+for _ in range(170):
     a, d = random.random() * math.tau, random.random() ** 0.7
     x, y = math.cos(a) * d * 0.42, math.sin(a) * d * 0.28
     z = max(0, (1 - d) * 0.15) * random.uniform(0.5, 1) + 0.012
     coin(V(x, -0.57 + y, BASE + z), random.uniform(-0.55, 0.55), random.random() * 3, random.uniform(0.05, 0.075))
-# a goblet and a crown
-tube(gold, [(V(0.24, -0.70, BASE + 0.08), 0.07), (V(0.245, -0.70, BASE + 0.11), 0.02), (V(0.26, -0.70, BASE + 0.19), 0.016), (V(0.265, -0.70, BASE + 0.23), 0.06), (V(0.28, -0.70, BASE + 0.32), 0.082)], rgb('ffc64a'), n=20, sides=16, cap=True)
-cx, cy, cz = -0.2, -0.66, BASE + 0.17
-for i in range(20):
-    a, b = i / 20 * math.tau, (i + 1) / 20 * math.tau
-    h0, h1 = (0.13 if i % 4 == 0 else 0.055), (0.13 if (i + 1) % 4 == 0 else 0.055)
-    q = [V(cx + math.cos(a) * 0.11, cy + math.sin(a) * 0.11, cz), V(cx + math.cos(b) * 0.11, cy + math.sin(b) * 0.11, cz), V(cx + math.cos(b) * 0.12, cy + math.sin(b) * 0.12, cz + h1), V(cx + math.cos(a) * 0.12, cy + math.sin(a) * 0.12, cz + h0)]
-    gold.add(q, [[0, 1, 2, 3], [3, 2, 1, 0]], rgb('ffc64a'))
+
+gems = {'HoardRuby': Part(), 'HoardSapphire': Part()}
+
+
+def gem(kind, at, r, tall=1.25):
+    ball(gems[kind], at, r, rgb('ffffff'), sub=1, scale=(1, 1, tall), rot=Matrix.Rotation(random.random(), 3, 'X'))
+
+
+# the goblet: foot, stem with a knot, a bowl with a thick lip, wine in it and stones round it
+cup = V(0.27, -0.70, BASE)
+lathe(gold, cup, [(0.001, 0.055), (0.092, 0.055), (0.096, 0.072), (0.078, 0.082), (0.05, 0.092), (0.022, 0.115), (0.019, 0.138), (0.038, 0.155), (0.038, 0.165), (0.019, 0.182), (0.022, 0.196), (0.056, 0.212), (0.083, 0.245), (0.093, 0.29), (0.096, 0.336), (0.104, 0.342), (0.103, 0.354), (0.092, 0.358), (0.082, 0.345), (0.077, 0.29), (0.062, 0.252), (0.001, 0.236)],
+      lambda k: GLEAM if k in (2, 7, 8, 15, 16, 17) else AMBER if k >= 19 else rgb('ffc64a'), sides=28)
+lathe(gems['HoardRuby'], cup, [(0.001, 0.322), (0.079, 0.322)][::-1], rgb('ffffff'), sides=28)
+for i in range(7):
+    a = i / 7 * math.tau + 0.3
+    gem('HoardRuby' if i % 2 else 'HoardSapphire', cup + V(math.cos(a) * 0.092, math.sin(a) * 0.092, 0.292), 0.016)
+
+# the crown: a thick band with beaded rims, eight points that carry a pearl each, stones all round
+top = V(-0.22, -0.66, BASE + 0.15)
+lean = Matrix.Rotation(-0.16, 3, 'Y') @ Matrix.Rotation(0.1, 3, 'X')
+lathe(gold, top, [(0.1, 0.0), (0.122, 0.0), (0.128, 0.012), (0.119, 0.022), (0.117, 0.064), (0.127, 0.074), (0.121, 0.086), (0.104, 0.086), (0.102, 0.064), (0.1, 0.022), (0.1, 0.0)],
+      lambda k: GLEAM if k in (2, 5, 6) else AMBER if k >= 7 else rgb('ffc64a'), sides=32, m=lean)
+for i in range(8):
+    a = i / 8 * math.tau + 0.2
+    d, side = V(math.cos(a), math.sin(a), 0), V(-math.sin(a), math.cos(a), 0)
+    high, wide = (0.115, 0.036) if i % 2 == 0 else (0.068, 0.028)
+    shape = [(-wide, 0), (wide, 0), (wide * 0.34, high * 0.56), (0, high), (-wide * 0.34, high * 0.56)]
+    verts = [top + lean @ (d * r + side * s + V(0, 0, 0.078 + h)) for r in (0.12, 0.103) for s, h in shape]
+    faces = [[0, 1, 2, 3, 4], [9, 8, 7, 6, 5]] + [[j, j + 5, (j + 1) % 5 + 5, (j + 1) % 5] for j in range(5)]
+    gold.add(verts, faces, lambda v, i: GLEAM if i % 5 == 3 else rgb('ffc64a'))
+    ball(gold, top + lean @ (d * 0.112 + V(0, 0, 0.082 + high)), 0.02 if i % 2 == 0 else 0.015, GLEAM, sub=2)
+    gem('HoardSapphire' if i % 2 else 'HoardRuby', top + lean @ (d * 0.122 + V(0, 0, 0.043)), 0.021 if i % 2 == 0 else 0.016)
+
 gold.make('HoardGold', GOLD, hoard, V(0, -0.55, BASE), smooth=False)
-for name, mat, spots in (('HoardRuby', RUBY, [(0.05, -0.76, 0.14, 0.07), (-0.2, -0.775, 0.22, 0.026), (0.36, -0.52, 0.07, 0.045), (-0.2, -0.543, 0.21, 0.026)]), ('HoardSapphire', SAPPHIRE, [(-0.36, -0.55, 0.08, 0.06), (0.17, -0.47, 0.15, 0.04), (-0.313, -0.66, 0.22, 0.024)])):
-    gems = Part()
-    for x, y, z, r in spots:
-        ball(gems, V(x, y, BASE + z), r, rgb('ffffff'), sub=1, scale=(1, 1, 1.25), rot=Matrix.Rotation(random.random(), 3, 'X'))
-    gems.make(name, mat, hoard, V(0, -0.55, BASE), smooth=False)
+for x, y, z, r in ((0.05, -0.76, 0.14, 0.07), (0.38, -0.52, 0.07, 0.045)):
+    gem('HoardRuby', V(x, y, BASE + z), r)
+for x, y, z, r in ((-0.38, -0.55, 0.08, 0.06), (0.1, -0.46, 0.15, 0.04)):
+    gem('HoardSapphire', V(x, y, BASE + z), r)
+for name, mat in (('HoardRuby', RUBY), ('HoardSapphire', SAPPHIRE)):
+    gems[name].make(name, mat, hoard, V(0, -0.55, BASE), smooth=False)
 
 bpy.ops.export_scene.gltf(filepath=OUT, export_format='GLB', export_yup=True, export_apply=True, export_normals=True)
 tris = sum(sum(len(p.vertices) - 2 for p in o.data.polygons) for o in bpy.data.objects if o.type == 'MESH')
