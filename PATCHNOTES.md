@@ -6,6 +6,15 @@
 
 <p align="center">🟢 <b>Neu</b> &nbsp;&nbsp; 🟡 <b>Überarbeitung</b> &nbsp;&nbsp; 🔴 <b>Fix</b></p>
 
+<p><img src="docs/pages/patch-fresh.svg" width="100%" alt="Frisch serviert"></p>
+
+<details open>
+<summary><b>Freitag, 25. Dezember</b> · 1 Änderung</summary>
+
+- 🔴 **Drachenhort** · Krone und Kelch beim Drachen sind nicht mehr durchsichtig; schönere Fackeln und Münzen <sub>v1.69.1</sub>
+
+</details>
+
 <p align="center"><img src="docs/pages/patch-v1-69-0.svg" width="100%" alt="Drachenhort: Rangliste und ein lautes „Du bist dran“"></p>
 
 <details>
