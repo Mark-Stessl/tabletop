@@ -11,6 +11,7 @@ import type * as FB from './farbblitz';
 import type * as HP from './hoppel';
 import type * as OR from './orakel';
 import * as zinnenwacht from './zinnenwacht';
+import * as krone from './krone';
 import type * as DB from './donnerbalken';
 import type * as CR from './crocodoc';
 import type * as SE from './seeschlacht';
@@ -147,4 +148,9 @@ export function zwPlaces(g: import('./zinnenwacht').View, seats: Seat[]): Place[
   if (g.phase !== 'gameOver') return null;
   const board = zinnenwacht.boardOf(g);
   return rank(g.players, seats, (id) => (id === g.winner ? Infinity : zinnenwacht.progress(board, g.players.find((p) => p.id === id)!.house)));
+}
+
+export function krPlaces(g: krone.View, seats: Seat[]): Place[] | null {
+  if (g.phase !== 'gameOver') return null;
+  return rank(g.players, seats, id => krone.rank(g, g.players.findIndex(p => p.id === id)));
 }

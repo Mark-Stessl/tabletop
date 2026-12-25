@@ -12,7 +12,7 @@ import { HOME_GAMES } from './home/games';
 import { EASE_OUT, Spinner, XIcon } from './common';
 
 /** the game added last: its card says "Neu" */
-const NEWEST_GAME: GameId = 'zinnenwacht';
+const NEWEST_GAME: GameId = 'krone';
 
 interface Props {
   connection: ConnectionStatus;
@@ -37,7 +37,7 @@ const GAME_KEY = 'tabletop.game';
 export function loadGame(): GameId {
   try {
     const g = localStorage.getItem(GAME_KEY);
-    return g === 'stadtgold' || g === 'farbblitz' || g === 'hoppel' || g === 'crocodoc' || g === 'seeschlacht' || g === 'eichhoernchen' || g === 'zinnenwacht' || g === 'orakel' || g === 'donnerbalken' ? g : 'mensch';
+    return g === 'stadtgold' || g === 'farbblitz' || g === 'hoppel' || g === 'crocodoc' || g === 'seeschlacht' || g === 'eichhoernchen' || g === 'zinnenwacht' || g === 'orakel' || g === 'krone' || g === 'donnerbalken' ? g : 'mensch';
   } catch {
     return 'mensch';
   }

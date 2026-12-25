@@ -1,0 +1,146 @@
+import { describe, expect, it } from 'vitest';
+import type { ClientMessage, ServerMessage } from '../protocol';
+import { krPlaces } from '../places';
+import { createRng } from '../stadtgold/rng';
+import { RoomManager } from './rooms';
+
+type KrMsg = Extract<ServerMessage, { t: 'krState' }>;
+
+function env() {
+  let now = 0;
+  let next = 1;
+  let ids = 0;
+  let timers: { id: number; at: number; fn: () => void }[] = [];
+  const sent: { connId: string; msg: ServerMessage }[] = [];
+  const mgr = new RoomManager((connId, msg) => sent.push({ connId, msg }), {
+    randomId: (b) => `${b === 8 ? 'p' : 's'}${++ids}`,
+    randomIndex: () => 1,
+    now: () => now,
+    setTimeout: (fn, ms) => {
+      timers.push({ id: next, at: now + ms, fn });
+      return next++;
+    },
+    clearTimeout: (h) => {
+      timers = timers.filter((t) => t.id !== h);
+    },
+    sgRng: () => createRng(7),
+  });
+  const send = (connId: string, msg: ClientMessage) => mgr.handleMessage(connId, JSON.stringify(msg));
+  const last = (connId: string) => sent.filter((s) => s.connId === connId && s.msg.t === 'krState').at(-1)!.msg as KrMsg;
+  const error = (connId: string) => sent.filter((s) => s.connId === connId && s.msg.t === 'error').at(-1)?.msg;
+  const advance = (ms: number) => {
+    const end = now + ms;
+    for (;;) {
+      const t = timers.filter((x) => x.at <= end).sort((a, b) => a.at - b.at)[0];
+      if (!t) break;
+      timers = timers.filter((x) => x !== t);
+      now = t.at;
+      t.fn();
+    }
+    now = end;
+  };
+  return { mgr, send, last, error, advance, sent };
+}
+
+function room(e: ReturnType<typeof env>) {
+  e.send('a', { t: 'create', name: 'Anna', game: 'krone' });
+  return e.last('a').room.code;
+}
+
+import { botAction, colors, createGame, applyAction, rank, reachable, map, distance } from '../krone';
+describe('Krone room', () => {
+  it('seats six different realms and protects other seats and orders', () => {
+    const e = env(),
+      code = room(e);
+    e.send('a', { t: 'krFaction', f: 4 });
+    for (const c of ['b', 'c', 'd', 'e', 'f', 'g']) e.send(c, { t: 'join', code, name: c });
+    expect(e.error('g')).toMatchObject({ code: 'ROOM_FULL' });
+    expect(new Set(e.last('a').seats.map((v) => v.color)).size).toBe(6);
+    e.send('b', { t: 'krFaction', f: 4 });
+    expect(e.error('b')).toMatchObject({ code: 'ILLEGAL_MOVE' });
+    e.send('a', { t: 'start' });
+    const s = e.last('a').game!;
+    expect(s.players[0].f).toBe(4);
+    expect(s.players[1].guard).toBe(-1);
+    expect(e.last('b').game!.players[1].guard).toBeGreaterThanOrEqual(0);
+    const actor = 'abcdef'[s.current];
+    const cmd = { t: 'krAction', action: { seq: 0, type: 'end', plan: 1 } } as const;
+    e.send('abcdef'[(s.current + 1) % 6], cmd);
+    expect(e.last('a').game!.seq).toBe(0);
+    e.send(actor, cmd);
+    expect(e.last('a').game!.seq).toBe(1);
+    expect(e.mgr.exportRoom(code)?.kr?.game?.seq).toBe(1);
+  });
+  it('can finish with five bots and reports all places', () => {
+    const e = env();
+    room(e);
+    for (let i = 0; i < 5; i++) e.send('a', { t: 'addBot' });
+    e.send('a', { t: 'krFaction', f: 5 });
+    e.send('a', { t: 'start' });
+    for (let i = 0; i < 200; i++) {
+      const s = e.last('a').game!;
+      if (s.phase === 'gameOver') break;
+      if (s.current === 0) e.send('a', { t: 'krAction', action: botAction(s) });
+      e.advance(100000);
+    }
+    const v = e.last('a');
+    expect(v.game!.phase).toBe('gameOver');
+    expect(krPlaces(v.game!, v.seats)).toHaveLength(6);
+  });
+});
+describe('Krone rules', () => {
+  const seats = colors.map((color, i) => ({ color, id: String(i), name: 'Hero ' + i }));
+  it('rejects stale, impossible and forged orders without mutating state', () => {
+    const r = createRng(7),
+      s = createGame(seats, r),
+      before = JSON.stringify(s),
+      p = s.players[s.current],
+      from = p.home;
+    for (const a of [
+      { seq: -1, type: 'recruit', from },
+      { seq: 0, type: 'march', from, to: 0, n: 1, plan: 0 },
+      { seq: 0, type: 'end', plan: -1 },
+      { seq: 0, type: 'march', from, to: reachable(s, from)[0], n: 5, plan: 0 },
+      { seq: 0, type: 'fort', from: -1 },
+    ] as const)
+      expect(applyAction(s, p.id, a, r)).toBeNull();
+    expect(JSON.stringify(s)).toBe(before);
+  });
+  it('closes the map and limits flight to a single mountain crossing', () => {
+    const s = createGame(seats, createRng(1));
+    s.current = 5;
+    expect(map).toHaveLength(37);
+    const h = s.players[5].home,
+      far = reachable(s, h).filter((i) => distance(i, h) === 2);
+    expect(far.length).toBeGreaterThan(0);
+    s.ap = 1;
+    expect(reachable(s, h).every((i) => distance(i, h) === 1)).toBe(true);
+  });
+  it('resolves a blocked blow, a hit and occupation with the survivors', () => {
+    const r = createRng(1),
+      s = createGame(seats, r);
+    s.current = 0;
+    const from = s.players[0].home,
+      to = reachable(s, from)[0];
+    s.tiles[to] = { n: 1, owner: 3, fort: false };
+    s.players[3].guard = 0;
+    const rolls = [0, 0, 1];
+    const q = applyAction(s, '0', { seq: 0, type: 'march', from, to, n: 2, plan: 0 }, { ...r, int: () => rolls.shift()! })!;
+    expect(q.battle).toMatchObject({ blocked: 2, kills: 1, taken: true });
+    expect(q.tiles[to]).toMatchObject({ n: 2, owner: 0 });
+    expect(q.tiles[from].n).toBe(3);
+  });
+  it('completes deterministic games for each table size without ghost armies', () => {
+    for (let n = 2; n <= 6; n++)
+      for (let seed = 1; seed <= 10; seed++) {
+        const r = createRng(seed);
+        let s = createGame(r.shuffle(seats).slice(0, n), r);
+        while (s.seq < 301 && s.phase === 'play') {
+          s = applyAction(s, s.players[s.current].id, botAction(s), r)!;
+          if (!s || s.tiles.some((t) => t.n < 0 || t.n > 20 || (!t.n && t.owner !== -1))) throw Error('invalid board');
+        }
+        expect(s.phase).toBe('gameOver');
+        expect(rank(s, 0)).toBeGreaterThan(0);
+      }
+  });
+});

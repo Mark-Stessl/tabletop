@@ -30,7 +30,7 @@ interface GuestConn {
   tx: Promise<void>;
   rx: Promise<void>;
   /** last full snapshot sent, resent (without events) after the relay dropped */
-  lastState?: Extract<ServerMessage, { t: 'state' | 'sgState' | 'fbState' | 'hpState' | 'orState' | 'dbState' }>;
+  lastState?: Extract<ServerMessage, { t: 'state' | 'sgState' | 'fbState' | 'hpState' | 'orState' | 'krState' | 'dbState' }>;
 }
 
 export class HostTransport implements Transport {
@@ -256,7 +256,7 @@ export class HostTransport implements Transport {
     } else if (this.relayWasDown) {
       // guests may have missed a snapshot meanwhile
       for (const [connId, conn] of this.conns) {
-        if (conn.lastState) this.sendTo(connId, conn.lastState.t === 'dbState' ? conn.lastState : { ...conn.lastState, events: [] });
+        if (conn.lastState) this.sendTo(connId, conn.lastState.t === 'krState' || conn.lastState.t === 'dbState' ? conn.lastState : { ...conn.lastState, events: [] });
       }
     }
     this.relayWasDown = false;
@@ -351,7 +351,7 @@ export class HostTransport implements Transport {
   private sendTo(connId: string, msg: ServerMessage) {
     const conn = this.conns.get(connId);
     if (!conn) return;
-    if (msg.t === 'state' || msg.t === 'sgState' || msg.t === 'fbState' || msg.t === 'hpState' || msg.t === 'orState' || msg.t === 'dbState') conn.lastState = msg;
+    if (msg.t === 'state' || msg.t === 'sgState' || msg.t === 'fbState' || msg.t === 'hpState' || msg.t === 'orState' || msg.t === 'krState' || msg.t === 'dbState') conn.lastState = msg;
     conn.tx = conn.tx
       .then(async () => this.sendWire(await seal(conn.key, connId, 'h', ++conn.txSeq, msg)))
       .catch(() => {});

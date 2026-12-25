@@ -7,6 +7,7 @@ import type { BoardSize, Color, DiceThrow, GameEvent, GameState } from './mensch
 import type * as SG from './stadtgold';
 import type * as FB from './farbblitz';
 import type * as HP from './hoppel';
+import type * as KR from './krone';
 import type * as DB from './donnerbalken';
 import type * as OR from './orakel';
 import type * as CR from './crocodoc';
@@ -18,7 +19,7 @@ export const DEFAULT_SERVER_PORT = 8787;
 export const MAX_PLAYERS = 4;
 export const MIN_PLAYERS = 2;
 
-export type GameId = 'mensch' | 'stadtgold' | 'farbblitz' | 'hoppel' | 'orakel' | 'donnerbalken' | 'crocodoc' | 'seeschlacht' | 'eichhoernchen' | 'zinnenwacht';
+export type GameId = 'mensch' | 'stadtgold' | 'farbblitz' | 'hoppel' | 'orakel' | 'krone' | 'donnerbalken' | 'crocodoc' | 'seeschlacht' | 'eichhoernchen' | 'zinnenwacht';
 
 /** Eichhörnchenalarm seats: 2–6 players, one squirrel colour each, in seat order. */
 export const EC_SEAT_COLORS = ['#ee8537', '#60b6ce', '#bb8bdc', '#91ba48', '#ee6770', '#e8b144'] as const;
@@ -168,6 +169,8 @@ export type ClientMessage =
   | { t: 'zwAction'; action: ZW.Action }
   // ---- Orakel ----
   /** trump / bid / play carry the view's seq */
+  | { t: 'krFaction'; f: number }
+  | { t: 'krAction'; action: KR.Action }
   | { t: 'dbAction'; action: DB.Action }
   /** current player only: the ghost hand the others see; hand cards are never named */
   | { t: 'dbPoint'; on: DbPoint | null; click?: boolean }
@@ -214,6 +217,7 @@ export type ServerMessage =
   /** Seeschlacht: full snapshot for this captain (own fleet only) after every change. `game` is null in the lobby. */
   | { t: 'seState'; room: RoomInfo; seats: FbSeat[]; level: SE.BotLevel; game: SE.View | null; events: SE.GameEvent[] }
   /** Orakel: full snapshot for this player (own hand only) after every change. `game` is null in the lobby. */
+  | { t: 'krState'; room: RoomInfo; seats: FbSeat[]; game: KR.View | null }
   | { t: 'dbState'; room: RoomInfo; seats: FbSeat[]; game: DB.View | null }
   | { t: 'orState'; room: RoomInfo; seats: OrSeat[]; game: OR.View | null; events: OR.GameEvent[] }
   /** Stadtgold: an action of yours was rejected by the rules engine */

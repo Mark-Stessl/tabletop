@@ -1,0 +1,348 @@
+import type { Rng } from '../stadtgold/rng';
+
+export const factions = [
+  ['Menschen', '#3484ea', 'Löwenbund', 'Ein zusätzlicher Rekrut je Zug.', '♞'],
+  ['Elfen', '#19be89', 'Immerhain', 'In Wäldern und an Schreinen zwei Angriffswürfel mehr und ein zusätzlicher Block.', '❧'],
+  ['Zwerge', '#ffb229', 'Erzklamm', 'Befestigen kostet keinen Befehl. Einmal je Zug.', '⚒'],
+  ['Orks', '#f35721', 'Glutwall', 'Ein zusätzlicher Treffer beim ersten Angriff im Zug.', '⚔'],
+  ['Untote', '#b181fa', 'Nachtwacht', 'Nach eigenen Verlusten kehrt mit einer Chance von 1 zu 3 ein Krieger zur Burg zurück.', '☠'],
+  ['Drachen', '#ec3266', 'Drachenhort', 'Überfliegen für zwei Befehle einen Berg.', '♜'],
+] as const;
+export const colors = factions.map((f) => f[1]);
+export const MAX_PLAYERS = 6,
+  target = 18,
+  limit = 8;
+const names =
+  'Kronenfels Dornpass Birkenhain Wolfsgrat Mondau Tannwacht Aschenfurt Westmark Silberquell Graustein Moosbach Lichtung Goldklipp Runenfeld Adlerhorst Nebelgrund Zinnwald Sonnenhang Herbsthain Frostwall Sturmkliff Eisbach Lindau Fuchshügel Falkentor Blutried Feuergrat Hohlweg Bernhain Salzgrund Dämmerhain Tiefwald Schieferau Schattenfels Waldruh Blaustein Sternwarte'.split(
+    ' ',
+  );
+export const directions = [
+  [0, -1],
+  [1, -1],
+  [1, 0],
+  [0, 1],
+  [-1, 1],
+  [-1, 0],
+];
+export const map = Array.from({ length: 37 }, (_, i) => {
+  const ring = i === 0 ? 0 : i < 7 ? 1 : i < 19 ? 2 : 3;
+  const j = i - [0, 1, 7, 19][ring],
+    sector = ring ? Math.floor(j / ring) : 0,
+    offset = ring ? j % ring : 0;
+  const [q, r] = directions[sector].map((v, k) => (ring - offset) * v + offset * directions[(sector + 1) % 6][k]);
+  const terrain = !i
+    ? 'Thron'
+    : ring === 3 && !offset
+      ? 'Burg'
+      : ring === 2 && offset
+        ? 'Schrein'
+        : (ring === 2 && sector % 2 === 0) || (ring === 3 && offset === 2)
+          ? 'Berg'
+          : ring === 1 || ring === 2 || ring === 3
+            ? 'Wald'
+            : 'Ebene';
+  return {
+    i,
+    q,
+    r,
+    ring,
+    terrain,
+    name: terrain === 'Burg' ? factions[sector][2] : names[i],
+    x: (Math.sqrt(3) * q) / 2,
+    z: r + q / 2,
+  };
+});
+export function distance(i: number, j: number) {
+  const a = map[i],
+    b = map[j],
+    q = a.q - b.q,
+    r = a.r - b.r;
+  return Math.max(Math.abs(q), Math.abs(r), Math.abs(q + r));
+}
+export const adjacent = map.map((a) => map.filter((b) => distance(a.i, b.i) === 1).map((b) => b.i));
+export const tactics = ['Sturm', 'Flanke', 'Belagerung'],
+  guards = ['Schildwall', 'Hinterhalt', 'Ausfall'];
+export const faces = ['Schwerter', 'Schild', 'Pfeil', 'Krone', 'Banner', 'Schädel'];
+export type Seat = { id: string; name: string; color: string };
+export type Player = Seat & { f: number; home: number; score: number; guard: number };
+export type Tile = { owner: number; n: number; fort: boolean };
+export type Action = {
+  seq: number;
+  type: 'march' | 'fort' | 'recruit' | 'end';
+  from?: number;
+  to?: number;
+  n?: number;
+  plan?: number;
+};
+export type Battle = {
+  from: number;
+  to: number;
+  att: number;
+  def: number;
+  left: number;
+  right: number;
+  ad: number[];
+  dd: number[];
+  attack: number;
+  guard: number;
+  lost: number;
+  kills: number;
+  taken: boolean;
+  blocked: number;
+  revive: number;
+};
+export type State = {
+  players: Player[];
+  tiles: Tile[];
+  round: number;
+  seq: number;
+  current: number;
+  first: number;
+  ap: number;
+  pool: number;
+  built: boolean;
+  attacked: boolean;
+  phase: 'play' | 'gameOver';
+  battle: Battle | null;
+  log: string[];
+};
+export type View = State;
+export function viewFor(s: State, id: string): View {
+  return { ...s, players: s.players.map((p) => (p.id === id ? p : { ...p, guard: -1 })) };
+}
+export function owned(s: State, p: number) {
+  return s.tiles.flatMap((t, i) => (t.owner === p ? [i] : []));
+}
+export function income(s: State, p: number) {
+  const ids = owned(s, p);
+  return Math.floor(ids.length / 3) + ids.filter((i) => map[i].terrain === 'Schrein').length + (ids.includes(0) ? 2 : 0);
+}
+export function rank(s: State, p: number) {
+  return s.players[p].score * 100000 + owned(s, p).length * 1000 + owned(s, p).reduce((n, i) => n + s.tiles[i].n, 0);
+}
+function begin(s: State) {
+  s.ap = s.seq === 0 && s.players.length === 2 ? 2 : 3;
+  s.attacked = false;
+  s.built = false;
+  s.pool = 3 + (s.players[s.current].f === 0 ? 1 : 0);
+}
+export function createGame(seats: Seat[], rng: Rng): State {
+  const first = rng.int(0, seats.length - 1);
+  const players = seats.map((p, i) => {
+    const f = colors.findIndex((c) => c === p.color);
+    return { ...p, f, home: 19 + 3 * f, score: seats.length === 2 && i !== first ? 2 : 0, guard: rng.int(0, 2) };
+  });
+  const tiles = map.map((a) => {
+    const owner = players.findIndex((p) => p.home === a.i);
+    return { owner, n: owner >= 0 ? 5 : a.i === 0 ? 3 : a.terrain === 'Schrein' ? 2 : 1, fort: false };
+  });
+  const s: State = {
+    players,
+    tiles,
+    round: 1,
+    seq: 0,
+    current: first,
+    first,
+    ap: 3,
+    pool: 0,
+    built: false,
+    attacked: false,
+    phase: 'play',
+    battle: null,
+    log: ['Der Rat ruft zur Krönung.'],
+  };
+  begin(s);
+  return s;
+}
+export function reachable(s: State, from: number) {
+  if (!map[from] || s.tiles[from].owner !== s.current) return [];
+  const destinations = new Set(adjacent[from]);
+  if (s.players[s.current].f === 5 && s.ap >= 2)
+    for (const m of adjacent[from]) if (map[m].terrain === 'Berg') for (const i of adjacent[m]) destinations.add(i);
+  return [...destinations].filter((i) => i !== from && !s.players.some((p, k) => p.home === i && k !== s.current));
+}
+const valid = (x: unknown, min: number, max: number): x is number =>
+  Number.isInteger(x) && Number(x) >= min && Number(x) <= max;
+function log(s: State, msg: string) {
+  s.log = [msg, ...s.log].slice(0, 10);
+}
+function end(s: State, guard: number) {
+  const p = s.current,
+    l = s.players.length;
+  s.players[p].guard = guard;
+  s.current = (p + 1) % l;
+  if (s.current === s.first) {
+    s.players.forEach((v, i) => {
+      v.score += income(s, i);
+    });
+    log(s, 'Wertung ' + s.round + ' · ' + s.players.map((v, i) => factions[v.f][0] + ' +' + income(s, i)).join(' · '));
+    if (s.round >= limit || s.players.some((p) => p.score >= target)) {
+      s.phase = 'gameOver';
+      return;
+    }
+    s.round++;
+    s.first = s.current = (s.first + 1) % l;
+  }
+  begin(s);
+}
+function battle(s: State, from: number, to: number, n: number, attack: number, rng: Rng) {
+  const a = s.tiles[from],
+    b = s.tiles[to],
+    att = s.current,
+    def = b.owner;
+  const af = s.players[att].f,
+    df = s.players[def]?.f ?? -1,
+    guard = s.players[def]?.guard ?? rng.int(0, 2);
+  const forest = map[to].terrain === 'Wald' || map[to].terrain === 'Schrein';
+  const roll = (len: number) => Array.from({ length: len }, () => rng.int(0, 5));
+  const ad = roll(Math.min(4, n) + (af === 1 && forest ? 2 : 0));
+  const dd = roll(Math.min(3, b.n));
+  const count = (d: number[], k: number) => d.filter((x) => x === k).length;
+  // 0 blades, 1 shield, 2 ranged, 3 crown, 4 paired morale, 5 setback.
+  const power = (d: number[]) => count(d, 0) + count(d, 2) + count(d, 3) + Math.floor(count(d, 4) / 2);
+  const wall = (d: number[]) => count(d, 1) + count(d, 3) + Math.floor(count(d, 4) / 2);
+  const counter = attack === guard;
+  const hits = power(ad) + (af === 3 && !s.attacked ? 1 : 0) + (attack === 0 ? 1 : 0);
+  const blocks = Math.max(
+    0,
+    wall(dd) + (df === 1 && forest ? 1 : 0) + (counter ? 1 : 0) + (b.fort && attack !== 2 ? 1 : 0) - (attack === 1 ? 1 : 0),
+  );
+  const kills = Math.min(b.n, Math.max(0, hits - blocks) + (count(dd, 5) >= 2 ? 1 : 0));
+  const retaliation = count(dd, 0) + count(dd, 2) + (guard === 2 ? 1 : 0) + (counter && guard === 1 ? 1 : 0);
+  const lost = Math.min(n, Math.max(0, retaliation - wall(ad) - (attack === 0 ? 0 : 1)) + (count(ad, 5) >= 2 ? 1 : 0));
+  const taken = kills === b.n && lost < n;
+  const e: Battle = {
+    from,
+    to,
+    att,
+    def,
+    left: n,
+    right: b.n,
+    ad,
+    dd,
+    attack,
+    guard,
+    lost,
+    kills,
+    taken,
+    blocked: Math.min(hits, blocks),
+    revive: -1,
+  };
+  a.n -= lost;
+  b.n -= kills;
+  if (attack === 2) b.fort = false;
+  if (taken) {
+    a.n -= n - lost;
+    b.owner = att;
+    b.fort = false;
+    b.n = n - lost;
+  } else if (!b.n) {
+    b.owner = -1;
+    b.fort = false;
+  }
+  if (((af === 4 && lost) || (df === 4 && kills)) && rng.int(0, 2) === 0) {
+    const who = af === 4 ? att : def,
+      home = s.tiles[s.players[who].home];
+    if (home.n < 20) {
+      home.n++;
+      e.revive = who;
+    }
+  }
+  s.battle = e;
+  s.attacked = true;
+  log(s, factions[af][0] + ' · ' + map[to].name + (taken ? ' erobert' : ' umkämpft') + ' · −' + lost + ' / −' + kills);
+}
+export function applyAction(state: State, id: string, a: Action, rng: Rng): State | null {
+  if (!a || a.seq !== state.seq || state.phase !== 'play' || state.players[state.current].id !== id) return null;
+  const s: State = {
+    ...state,
+    tiles: state.tiles.map((t) => ({ ...t })),
+    players: state.players.map((p) => ({ ...p })),
+    battle: null,
+    seq: state.seq + 1,
+  };
+  const { type, from, to, n, plan } = a;
+  if (type === 'end') {
+    if (!valid(plan, 0, 2)) return null;
+    end(s, plan);
+    return s;
+  }
+  if (!valid(from, 0, 36) || s.tiles[from].owner !== s.current) return null;
+  const src = s.tiles[from],
+    p = s.players[s.current];
+  if (type === 'recruit') {
+    if (!s.pool || src.n >= 20) return null;
+    const amount = Math.min(20 - src.n, s.pool);
+    s.pool -= amount;
+    src.n += amount;
+    log(s, map[from].name + ' · +' + amount + ' Verstärkung');
+    return s;
+  }
+  if (type === 'fort') {
+    const cost = p.f === 2 ? 0 : 1;
+    if (s.built || src.fort || s.ap < cost) return null;
+    s.ap -= cost;
+    src.fort = true;
+    s.built = true;
+    log(s, map[from].name + ' befestigt');
+    return s;
+  }
+  if (
+    type !== 'march' ||
+    !s.ap ||
+    !valid(to, 0, 36) ||
+    !valid(n, 1, src.n - 1) ||
+    !reachable(s, from).includes(to) ||
+    !valid(plan, 0, 2)
+  )
+    return null;
+  const dest = s.tiles[to];
+  s.ap -= distance(from, to);
+  if (dest.owner === s.current || !dest.n) {
+    if (dest.n + n > 20) return null;
+    dest.owner = s.current;
+    dest.n += n;
+    src.n -= n;
+    log(s, map[to].name + ' · Einmarsch');
+  } else battle(s, from, to, n, plan, rng);
+  return s;
+}
+export function botAction(s: State): Action {
+  const seq = s.seq,
+    own = owned(s, s.current);
+  const value = (i: number) => (i === 0 ? 7 : map[i].terrain === 'Schrein' ? 4 : 1);
+  const choices = own
+    .flatMap((from) =>
+      reachable(s, from)
+        .filter((j) => s.tiles[j].owner !== s.current)
+        .map((to) => {
+          const t = s.tiles[to],
+            strength = s.tiles[from].n - 1;
+          return {
+            from,
+            to,
+            strength,
+            weight:
+              value(to) -
+              (distance(from, to) === 2 ? 1 : 0) +
+              (t.owner >= 0 ? 2 : 0) +
+              Math.min(5, strength) * 1.1 -
+              t.n * 1.35 -
+              (t.fort ? 1 : 0) -
+              map[to].ring * 0.3,
+          };
+        }),
+    )
+    .sort((a, b) => b.weight - a.weight);
+  const best = choices.find((c) => c.strength > 0);
+  const recruit = choices.find((c) => c.strength < 16);
+  if (s.pool && recruit) return { seq, type: 'recruit', from: recruit.from };
+  const fort = own.find((i) => value(i) > 1 && !s.tiles[i].fort);
+  if (fort !== undefined && !s.built && (s.players[s.current].f === 2 || (s.ap === 1 && (!best || best.weight < 3))))
+    return { seq, type: 'fort', from: fort };
+  if (s.ap && best && best.weight > -2) {
+    const { from, to, strength } = best;
+    return { seq, type: 'march', from, to, n: strength, plan: s.tiles[to].fort ? 2 : (seq + from) % 3 === 1 ? 1 : 0 };
+  }
+  return { seq, type: 'end', plan: (seq + s.current) % 3 };
+}

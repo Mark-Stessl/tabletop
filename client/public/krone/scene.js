@@ -1,0 +1,1060 @@
+window.realmScene = function (THREE, K, pick) {
+  const T = THREE,
+    S = new T.Scene(),
+    C = new T.PerspectiveCamera(34, 1, 0.1, 300),
+    R = new T.WebGLRenderer({ antialias: true }),
+    $ = (s) => document.getElementById(s);
+  document.body.prepend(R.domElement);
+  S.background = new T.Color(0x101c32);
+  S.fog = new T.FogExp2(0x142137, 0.014);
+  let seed = 893;
+  const rand = () => (seed = (seed * 16807) % 2147483647) / 2147483647,
+    pi = Math.PI,
+    { sin, cos } = Math;
+  function add(p, m, x = 0, y = 0, z = 0) {
+    p.add(m);
+    m.position.set(x, y, z);
+    return m;
+  }
+  const g = (p, ...v) => add(p, new T.Group(), ...v),
+    gold = 0xf5b94c,
+    iron = 0x344055,
+    dark = 0x1d1921,
+    leather = 0x612f23,
+    skin = 0x80a347,
+    red = 0xd94a18,
+    green = 0x128064,
+    ivory = 0xffefbf,
+    steel = 0xc5dae0;
+  let mats = {},
+    geos = {};
+  function mesh(p, geo, c, ...v) {
+    let m =
+      typeof c == 'number'
+        ? (mats[c] ??= new T.MeshStandardMaterial({
+            color: c,
+            flatShading: true,
+            metalness: c === gold || c === steel ? 0.38 : 0.05,
+            roughness: 0.54,
+          }))
+        : c;
+    return add(p, new T.Mesh(geo, m), ...v);
+  }
+  function shape(p, geo, c, x, y, z, w, h, d) {
+    let m = mesh(p, geo, c, x, y, z);
+    m.scale.set(w, h, d);
+    return m;
+  }
+  const boxG = new T.BoxGeometry(),
+    ballG = new T.DodecahedronGeometry(1, 0),
+    ball = (p, c, ...v) => shape(p, ballG, c, ...v),
+    box = (p, c, ...v) => shape(p, boxG, c, ...v);
+  function cy(p, c, x, y, z, r, h, b = r, n = 16) {
+    let k = [r, h, b, n];
+    return mesh(p, (geos[k] ??= new T.CylinderGeometry(r, b, h, n)), c, x, y, z);
+  }
+  function rod(p, c, a, b, r, t = r) {
+    let u = new T.Vector3(...a),
+      v = new T.Vector3(...b),
+      m = cy(p, c, ...u.clone().lerp(v, 0.5).toArray(), t, u.distanceTo(v), r, 8);
+    m.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), v.sub(u).normalize());
+    return m;
+  }
+  function plate(p, c, points, z, d) {
+    let s = new T.Shape(points.map(([x, y]) => new T.Vector2(x, y)));
+    return mesh(
+      p,
+      new T.ExtrudeGeometry(s, { depth: d, bevelThickness: 0.012, bevelSize: 0.012, bevelSegments: 1 }),
+      c,
+      0,
+      0,
+      z - d / 2,
+    );
+  }
+  function tex(w, fn) {
+    let a = document.createElement('canvas');
+    a.width = a.height = w;
+    fn(a.getContext('2d'));
+    let t = new T.CanvasTexture(a);
+    t.colorSpace = T.SRGBColorSpace;
+    return t;
+  }
+  let shade = tex(128, (c) => {
+    let f = c.createRadialGradient(64, 64, 0, 64, 64, 64);
+    f.addColorStop(0, '#080311ee');
+    f.addColorStop(1, '#08031100');
+    c.fillStyle = f;
+    c.fillRect(0, 0, 128, 128);
+  });
+  function shadow(p, x, z, w, d) {
+    let m = mesh(
+      p,
+      new T.PlaneGeometry(w, d),
+      new T.MeshBasicMaterial({ map: shade, transparent: true, depthWrite: false }),
+      x,
+      0.012,
+      z,
+    );
+    m.rotation.x = -pi / 2;
+  }
+  const palette = K.colors.map((v) => parseInt(v.slice(1), 16)).concat(0x8996a3);
+  function fighter(f) {
+    let orc = f === 3,
+      green = palette[f],
+      red = green,
+      skin = 0x789836;
+
+    let root = g(S),
+      p = g(root),
+      coat = orc ? red : green,
+      flesh = orc ? skin : f === 4 ? ivory : 0xffbd82;
+    shadow(root, 0, 0, 2.1, 1.8);
+    cy(p, dark, 0, 0.09, 0, 0.61, 0.16, 0.68, 32);
+    cy(p, gold, 0, 0.155, 0, 0.62, 0.034, 0.63, 32);
+    cy(p, coat, 0, 0.18, 0, 0.58, 0.04, 0.6, 32);
+    let body = g(p, 0, 0.79, 0);
+    for (let s of [-1, 1]) {
+      let x = s * 0.19;
+      rod(p, iron, [0, 0.86, s * 0.15], [x, 0.34, s * 0.23], 0.149, 0.12);
+      ball(p, leather, x, 0.31, s * 0.23, 0.24, 0.14, 0.155);
+      cy(p, gold, x * 0.83, 0.45, s * 0.215, 0.13, 0.06);
+    }
+    cy(body, coat, 0, 0.08, 0, 0.21, 0.37, 0.354, 9);
+    cy(body, orc ? iron : green, 0, 0.46, 0, 0.395, 0.57, 0.23, 9);
+    cy(body, leather, 0, 0.23, 0, 0.293, 0.128);
+    box(body, gold, 0.3, 0.232, 0, 0.065, 0.11, 0.14);
+    rod(body, gold, [0.303, 0.29, 0.12], [0.31, 0.69, -0.21], 0.036);
+    let head = g(body, 0.09, 0.98, 0);
+    ball(head, flesh, 0.07, 0, 0, 0.32, 0.322, 0.32);
+    for (let s of [-1, 1]) {
+      if (f === 1 || orc) rod(head, flesh, [0, 0.01, s * 0.22], [-0.18, 0.18, s * 0.49], 0.105, 0);
+      ball(head, dark, 0.333, 0.04, 0.119 * s, 0.04, 0.046, 0.039);
+      box(head, orc ? 0x36552b : leather, 0.33, 0.109, s * 0.133, 0.065, 0.047, 0.155).rotation.x = -s * 0.32;
+      let a = ball(body, orc ? iron : green, 0, 0.689, s * 0.364, 0.26, 0.23, 0.222);
+      if (orc) {
+        for (let j of [-1, 0, 1]) rod(body, ivory, [0.12 * j, 0.825, 0.403 * s], [0.25 * j, 1.03, 0.54 * s], 0.074, 0);
+        ball(body, red, 0, 0.676, 0.411 * s, 0.26, 0.152, 0.2);
+      }
+    }
+    if (orc) {
+      ball(head, skin, 0.228, -0.133, 0, 0.225, 0.161, 0.251);
+      box(head, dark, 0.426, -0.103, 0, 0.025, 0.023, 0.264);
+      for (let s of [-1, 1]) rod(head, ivory, [0.379, -0.16, s * 0.154], [0.449, 0.009, s * 0.17], 0.047, 0);
+      ball(head, dark, -0.099, 0.196, 0, 0.269, 0.213, 0.308);
+      cy(head, gold, -0.15, 0.42, 0, 0.081, 0.11);
+      ball(head, dark, -0.24, 0.535, 0, 0.19, 0.15, 0.13);
+      rod(head, dark, [-0.3, 0.53, 0], [-0.57, 0.14, 0], 0.133, 0.033);
+    } else if (f === 1 || f === 4) {
+      ball(head, green, -0.132, 0.047, 0, 0.373, 0.407, 0.389);
+      rod(head, green, [-0.13, 0.14, 0], [-0.57, 0.19, 0], 0.3, 0.005);
+      ball(head, gold, 0.068, 0.299, 0, 0.231, 0.061, 0.274);
+      plate(
+        body,
+        green,
+        [
+          [-0.2, 0.78],
+          [-0.4, 0.62],
+          [-0.785, -0.45],
+          [-0.23, -0.27],
+        ],
+        0,
+        0.4,
+      );
+      for (let i = 0; i < 3; i++) rod(body, ivory, [-0.33, 0.5, i * 0.075], [-0.59 - i * 0.066, 1.15, i * 0.075], 0.021);
+    }
+
+    if (f === 0 || f === 6) {
+      cy(head, steel, 0, 0.08, 0, 0.323, 0.431, 0.373, 10);
+      ball(head, iron, 0, 0.29, 0, 0.34, 0.19, 0.34);
+      cy(head, gold, 0, 0.267, 0, 0.344, 0.056);
+      box(head, dark, 0.348, 0.09, 0, 0.05, 0.083, 0.4);
+      for (let j = -2; j <= 2; j++) box(head, dark, 0.36, -0.045, 0.065 * j, 0.038, 0.102, 0.026);
+      ball(head, coat, -0.147, 0.483, 0, 0.335, 0.16, 0.099);
+      rod(head, coat, [-0.28, 0.49, 0], [-0.58, 0.23, 0], 0.14, 0.02);
+      plate(
+        body,
+        coat,
+        [
+          [-0.2, 0.78],
+          [-0.4, 0.62],
+          [-0.66, -0.42],
+          [-0.23, -0.27],
+        ],
+        0,
+        0.4,
+      );
+    }
+    if (f === 2) {
+      cy(head, iron, 0, 0.234, 0, 0.24, 0.254, 0.359, 10);
+      cy(head, gold, 0, 0.14, 0, 0.36, 0.065);
+      for (let j = -2; j <= 2; j++) {
+        rod(head, 0xb64c17, [0.31, -0.076, j * 0.11], [0.42, -0.57 + Math.abs(j) * 0.09, j * 0.08], 0.106, 0.037);
+        ball(head, gold, 0.42, -0.49 + Math.abs(j) * 0.09, j * 0.08, 0.065, 0.044, 0.06);
+      }
+      body.scale.y = 0.8;
+      body.scale.z = 1.16;
+      body.scale.x = 1.16;
+    }
+    if (f === 4) {
+      for (let j of [-1, 1]) ball(head, dark, 0.333, 0.04, 0.119 * j, 0.06, 0.085, 0.077);
+      for (let j = -2; j <= 2; j++) box(head, ivory, 0.313, -0.154, 0.061 * j, 0.063, 0.107, 0.049);
+      cy(head, gold, 0, 0.343, 0, 0.32, 0.11);
+      for (let i = 0; i < 7; i++) cy(head, gold, 0.28 * cos(i * 0.898), 0.463, 0.28 * sin(i * 0.898), 0, 0.211, 0.066);
+    }
+    let armed = f !== 1,
+      arm = g(body, 0, 0.626, armed ? 0.36 : -0.36);
+
+    rod(arm, flesh, [0, 0, 0], [0.45, -0.22, 0], 0.146, 0.102);
+    rod(arm, leather, [0.22, -0.11, 0], [0.379, -0.188, 0], 0.145, 0.135);
+    ball(arm, flesh, 0.45, -0.22, 0, 0.135, 0.135, 0.135);
+    if (armed) {
+      let weapon = g(arm, 0.45, -0.22, 0);
+      weapon.scale.y = 1.17;
+      cy(weapon, leather, 0, 0.298, 0, 0.04, 1.36);
+      for (let y of [-0.365, 0.56, 0.942]) cy(weapon, gold, 0, y, 0, 0.06, 0.08);
+      if (orc) {
+        plate(
+          weapon,
+          iron,
+          [
+            [-0.16, 0.93],
+            [0.14, 0.91],
+            [0.36, 1.085],
+            [0.426, 0.766],
+            [0.315, 0.438],
+            [0.129, 0.61],
+            [-0.16, 0.644],
+          ],
+          0,
+          0.105,
+        );
+        plate(
+          weapon,
+          steel,
+          [
+            [0.36, 1.085],
+            [0.426, 0.766],
+            [0.315, 0.438],
+            [0.448, 0.532],
+            [0.53, 0.81],
+            [0.47, 1.011],
+          ],
+          0,
+          0.1,
+        );
+        ball(weapon, gold, 0, 0.788, 0.07, 0.07, 0.07, 0.045);
+      } else if (f === 2) {
+        box(weapon, iron, 0, 0.78, 0, 0.62, 0.345, 0.33);
+        for (let i of [-1, 1]) box(weapon, gold, i * 0.245, 0.78, 0, 0.056, 0.38, 0.35);
+        box(weapon, gold, 0, 0.78, 0.177, 0.14, 0.14, 0.025).rotation.z = 0.785;
+      } else {
+        box(weapon, gold, 0, 0.18, 0, 0.45, 0.069, 0.083);
+        plate(
+          weapon,
+          steel,
+          [
+            [-0.081, 0.21],
+            [-0.067, 0.99],
+            [0, 1.18],
+            [0.068, 0.99],
+            [0.081, 0.21],
+          ],
+          0,
+          0.06,
+        );
+        box(weapon, gold, 0, 0.55, 0.04, 0.019, 0.648, 0.014);
+      }
+    } else {
+      let q = g(arm, 0.475, -0.2, 0);
+      q.rotation.z = -pi / 2;
+      for (let [r, c, y] of [
+        [0.476, gold, 0],
+        [0.427, green, 0.04],
+        [0.18, gold, 0.075],
+        [0.13, iron, 0.12],
+      ])
+        cy(q, c, 0, y, 0, r, 0.067, r, 12);
+      for (let i = 0; i < 8; i++)
+        ball(q, gold, 0.353 * cos((i * pi) / 4), 0.088, 0.353 * sin((i * pi) / 4), 0.034, 0.034, 0.034);
+    }
+    rod(body, flesh, [0, 0.63, orc ? -0.36 : 0.36], [0.35, 0.245, orc ? -0.45 : 0.45], 0.148, 0.09);
+    ball(body, flesh, 0.35, 0.245, orc ? -0.45 : 0.45, 0.128, 0.145, 0.128);
+    if (!armed) {
+      let bow = g(body, 0.35, 0.245, 0.45);
+      for (let s of [-1, 1]) {
+        rod(bow, gold, [0, 0, 0], [-0.06, 0.4 * s, 0], 0.038);
+        rod(bow, gold, [-0.06, 0.4 * s, 0], [-0.29, 0.715 * s, 0], 0.036, 0.016);
+      }
+      rod(bow, ivory, [-0.29, -0.715, 0], [-0.29, 0.715, 0], 0.009);
+      root.rotation.y = 0;
+    }
+    if (armed && !orc) {
+      let q = g(body, 0.39, 0.33, -0.45);
+      q.rotation.z = -pi / 2;
+      cy(q, gold, 0, 0, 0, 0.42, 0.094, 0.42, 8);
+      cy(q, coat, 0, 0.055, 0, 0.36, 0.05, 0.36, 8);
+      ball(q, gold, 0, 0.09, 0, 0.13, 0.07, 0.13);
+    }
+    if (f === 5) {
+      body.clear();
+      body.position.y = 0.66;
+      ball(body, coat, 0, 0.086, 0, 0.63, 0.424, 0.328);
+      ball(body, gold, 0.23, 0.112, 0, 0.336, 0.36, 0.303);
+      rod(body, coat, [-0.32, 0.08, 0], [-0.9, 0.05, 0.3], 0.22, 0.079);
+      rod(body, coat, [-0.9, 0.05, 0.3], [-1.16, 0.386, 0.36], 0.083, 0);
+      arm = g(body, 0.22, 0.21, 0);
+      rod(arm, coat, [0, 0, 0], [0.23, 0.57, 0], 0.27, 0.166);
+      ball(arm, coat, 0.34, 0.65, 0, 0.379, 0.25, 0.251);
+      ball(arm, coat, 0.614, 0.556, 0, 0.299, 0.127, 0.164);
+      for (let j of [-1, 1]) {
+        rod(arm, gold, [0.212, 0.79, 0.13 * j], [-0.14, 1.145, 0.25 * j], 0.09, 0);
+        ball(arm, gold, 0.494, 0.692, 0.181 * j, 0.065, 0.055, 0.043);
+        let wing = g(body, -0.14, 0.28, j * 0.2);
+        wing.rotation.x = j * 0.51;
+        plate(
+          wing,
+          coat,
+          [
+            [0, 0],
+            [-0.27, 0.96],
+            [-0.76, 1.29],
+            [-1.21, 0.39],
+            [-0.69, 0.55],
+            [-0.72, 0.1],
+            [-0.36, 0.26],
+          ],
+          0,
+          0.063,
+        );
+        for (let a of [
+          [-0.76, 1.29],
+          [-1.21, 0.39],
+          [-0.72, 0.1],
+        ])
+          rod(wing, gold, [-0.27, 0.96, 0.04], [...a, 0.04], 0.041, 0.012);
+      }
+    }
+    return { root, p, body, arm, f };
+  }
+  // Bake static painted details into a single draw per assembly.
+  const paint = new T.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 0.72 });
+  function bake(group) {
+    group.updateWorldMatrix(true, true);
+    const inverse = group.matrixWorld.clone().invert(),
+      xyz = [],
+      rgb = [],
+      remove = [],
+      v = new T.Vector3();
+    group.traverse((o) => {
+      if (!o.isMesh || o.material.map || o.material.transparent || o.material.isMeshBasicMaterial) return;
+      const m = inverse.clone().multiply(o.matrixWorld),
+        pos = o.geometry.attributes.position,
+        idx = o.geometry.index,
+        c = o.material.color;
+      for (let i = 0; i < (idx ? idx.count : pos.count); i++) {
+        v.fromBufferAttribute(pos, idx ? idx.getX(i) : i).applyMatrix4(m);
+        xyz.push(v.x, v.y, v.z);
+        rgb.push(c.r, c.g, c.b);
+      }
+      remove.push(o);
+    });
+    remove.forEach((o) => o.removeFromParent());
+    const geom = new T.BufferGeometry();
+    geom.setAttribute('position', new T.Float32BufferAttribute(xyz, 3));
+    geom.setAttribute('color', new T.Float32BufferAttribute(rgb, 3));
+    geom.computeVertexNormals();
+    return mesh(group, geom, paint);
+  }
+  const world = g(S),
+    room = g(S),
+    woods = g(world),
+    units = [],
+    hits = [],
+    sparks = [],
+    badges = [],
+    plain = new T.MeshBasicMaterial({ color: 0xffe6a3 }),
+    ice = new T.MeshBasicMaterial({ color: 0x86eeff });
+  const xz = K.map.map((a) => [a.x * 2.52, a.z * 2.52]);
+  function grain(c, wood = false) {
+    let t = tex(512, (ctx) => {
+      ctx.fillStyle = c;
+      ctx.fillRect(0, 0, 512, 512);
+      for (let i = 0; i < 32000; i++) {
+        ctx.globalAlpha = rand() * 0.19;
+        ctx.fillStyle = rand() < 0.48 ? '#12121e' : '#ffe99f';
+        let r = rand() ** 6 * 19 + 1;
+        ctx.fillRect(rand() * 512, rand() * 512, wood ? r * 5 : r, wood ? 1 : r);
+      }
+    });
+    t.wrapS = t.wrapT = T.RepeatWrapping;
+    t.repeat.set(wood ? 0.44 : 0.56, wood ? 0.44 : 0.56);
+    return new T.MeshStandardMaterial({ map: t });
+  }
+  const ground = {
+    Wald: grain('#52763f'),
+    Ebene: grain('#b19651'),
+    Schrein: grain('#8d9250'),
+    Berg: grain('#8c8070'),
+    Burg: grain('#946343'),
+    Thron: grain('#b79457'),
+  };
+  const wood = grain('#673724', true);
+  function pine(p, x, z, h) {
+    cy(p, leather, x, 0.16 * h, z, 0.055, 0.32 * h, 0.077, 6);
+    for (let k = 0; k < 3; k++)
+      cy(p, [0x114435, 0x1b6541, 0x54853d][k], x, (0.42 + 0.2 * k) * h, z, 0.002, 0.49 * h, h * (0.27 - 0.05 * k), 7);
+  }
+  function castle(p, f) {
+    const col = palette[f],
+      stone = [0xe4c89e, 0xffe6ae, 0x746052, 0x804d34, 0x675879, 0x482e3a][f];
+    for (let j = -1; j < 2; j++) {
+      let x = j * 0.39,
+        y = j ? 0.61 : 1.04;
+      cy(p, stone, x, y / 2, 0, 0.19, y, 0.252, 8);
+      cy(p, gold, x, y, 0, 0.22, 0.07, 0.224, 8);
+      cy(p, col, x, y + 0.226, 0, 0, 0.43, 0.24, 8);
+      for (let k = 0; k < 4; k++)
+        box(p, dark, x + 0.2 * sin((k * pi) / 2), y - 0.157, 0.2 * cos((k * pi) / 2), 0.066, 0.136, 0.065);
+      if (f === 3 || f === 5) for (let k = -1; k <= 1; k++) cy(p, ivory, x + k * 0.111, 0.32, 0.195, 0.003, 0.6, 0.052, 6);
+    }
+  }
+  function shard(p, x, y, z, h, c) {
+    const m = mesh(p, new T.OctahedronGeometry(h), c, x, y, z);
+    m.scale.set(0.44, 1, 0.44);
+    return m;
+  }
+  const tabs = [],
+    pins = [];
+  function token(i) {
+    const a = K.map[i],
+      [x, z] = xz[i],
+      p = g(world, x, 0, z),
+      rim = [];
+    // Shared edge vertices are jittered identically on neighbouring provinces.
+    const corner = (j) => [x + 1.455 * cos((j * pi) / 3), z + 1.455 * sin((j * pi) / 3)];
+    for (let j = 0; j < 6; j++) {
+      const u = corner(j),
+        v = corner(j + 1);
+      for (let k = 0; k < 4; k++) {
+        let X = u[0] + ((v[0] - u[0]) * k) / 4,
+          Z = u[1] + ((v[1] - u[1]) * k) / 4;
+        const h = Math.round(X * 100) * 13 + Math.round(Z * 100) * 37;
+        rim.push(new T.Vector2((X - x + 0.085 * sin(h)) * 0.992, -(Z - z + 0.08 * cos(h)) * 0.992));
+      }
+    }
+    const outline = new T.Shape(rim);
+    const slab = mesh(
+      p,
+      new T.ExtrudeGeometry(outline, { depth: 0.28, bevelEnabled: false }),
+      [ground[a.terrain], (mats[leather] ??= new T.MeshStandardMaterial({ color: leather }))],
+      0,
+      -0.28,
+      0,
+    );
+    slab.rotation.x = -pi / 2;
+    slab.userData.id = i;
+    hits.push(slab);
+    const edge = mesh(
+      p,
+      new T.ShapeGeometry(outline),
+      new T.MeshBasicMaterial({ color: gold, transparent: true, opacity: 0.01, depthWrite: false }),
+      0,
+      0.01,
+      0,
+    );
+    edge.rotation.x = -pi / 2;
+    tabs.push(edge);
+    const line = new T.LineLoop(
+      new T.BufferGeometry().setFromPoints(rim.map((v) => new T.Vector3(v.x, 0.019, -v.y))),
+      new T.LineBasicMaterial({ color: 0xffda73 }),
+    );
+    p.add(line);
+    let deco = g(woods, x, 0, z);
+    if (a.terrain === 'Burg') castle(g(deco, 0, 0, -0.71), (i - 19) / 3);
+    else if (a.terrain === 'Berg')
+      for (let j = 0; j < 3; j++) {
+        let h = j === 1 ? 1.19 : 0.76;
+        cy(deco, 0x675f63, (j - 1) * 0.39, h * 0.5, -0.69, 0, h, 0.53, 5);
+        cy(deco, 0xe3e6e9, (j - 1) * 0.39, h * 0.847, -0.69, 0, h * 0.32, 0.174, 5);
+      }
+    else if (a.terrain === 'Schrein') {
+      for (let j of [-1, 1]) {
+        cy(deco, ivory, j * 0.316, 0.345, -0.8, 0.081, 0.69, 0.116, 7);
+        cy(deco, gold, j * 0.316, 0.701, -0.8, 0.128, 0.09);
+      }
+      shard(deco, 0, 0.64, -0.8, 0.333, ice);
+    } else if (!i) {
+      for (let j = -2; j <= 2; j++) {
+        cy(deco, ivory, j * 0.312, 0.32, -0.78, 0.116, 0.64, 0.16, 7);
+        cy(deco, gold, j * 0.312, 0.66, -0.78, 0.144, 0.085);
+      }
+    } else
+      for (let j = 0; j < (a.terrain === 'Wald' ? 6 : 2); j++)
+        pine(deco, ((j % 3) - 1) * 0.42 + (rand() - 0.5) * 0.12, -0.93 + Math.floor(j / 3) * 0.33, 0.46 + rand() * 0.67);
+    for (let j = 0; j < 7; j++) {
+      let side = j % 2 ? 1 : -1;
+      ball(
+        deco,
+        j % 3 ? 0x927c62 : 0xd9be83,
+        side * (0.8 + rand() * 0.24),
+        0.03,
+        rand() - 0.5,
+        0.068 + rand() * 0.11,
+        0.03 + rand() * 0.15,
+        0.1,
+      );
+    }
+    let fort = g(p);
+    for (let j = -2; j <= 2; j++) {
+      let v = j * 0.39;
+      cy(fort, iron, 0.8 * sin(v), 0.132, 0.8 * cos(v), 0.154, 0.26, 0.17, 6);
+      cy(fort, gold, 0.8 * sin(v), 0.272, 0.8 * cos(v), 0.16, 0.045, 0.16, 6);
+    }
+    bake(fort);
+    fort.visible = false;
+    let pin = g(p, 0.65, 0, -0.26);
+    cy(pin, gold, 0, 0.495, 0, 0.027, 0.99);
+    ball(pin, gold, 0, 1.04, 0, 0.062, 0.1, 0.062);
+    let cloth = plate(
+      pin,
+      red,
+      [
+        [0, 0.96],
+        [0.58, 0.96],
+        [0.45, 0.78],
+        [0.58, 0.58],
+        [0, 0.58],
+      ],
+      0,
+      0.021,
+    );
+    pins.push({ pin, cloth, fort });
+    shadow(p, 0, -0.64, 1.95, 1.04);
+    let b = document.createElement('button');
+    b.className = 'badge';
+    b.onclick = () => pick(i);
+    $('labels').append(b);
+    badges.push(b);
+  }
+  K.map.forEach((a) => token(a.i));
+  woods.children.forEach(bake);
+  cy(S, 0x331915, 0, -1.16, 0, 11.7, 1.28, 11.55, 6);
+  cy(S, wood, 0, -0.55, 0, 11.62, 0.37, 11.72, 6);
+  for (const [r, h, c] of [
+    [11.43, -0.36, gold],
+    [11.3, -0.338, iron],
+    [10.98, -0.31, gold],
+    [10.89, -0.29, 0x124356],
+  ])
+    cy(S, c, 0, h, 0, r, 0.032, r, 6);
+  // Fine shoreline marks and a graduated compass around the board.
+  const trim = g(S);
+  for (let j = 0; j < 6; j++) {
+    const p = g(trim);
+    p.rotation.y = (j * pi) / 3;
+    for (let k = 0; k < 32; k++) {
+      const m = box(
+        p,
+        k % 4 === 0 ? gold : 0xc79551,
+        0,
+        -0.303,
+        -5.43 + k * 0.348,
+        k % 4 === 0 ? 0.19 : 0.072,
+        0.015,
+        0.022,
+      );
+      m.position.x = 9.65;
+    }
+    for (let k = 0; k < 78; k++) {
+      const x = 7.65 + rand() * 1.64,
+        z = rand() * 10 - 5;
+      box(p, rand() > 0.5 ? 0x2a6671 : 0x468284, x, -0.265, z, 0.022, 0.007, 0.08 + rand() * 0.21);
+    }
+  }
+  bake(trim);
+  for (let j = 0; j < 6; j++) {
+    let a = (j * pi) / 3;
+    cy(room, leather, 8 * sin(a), -3.54, 8 * cos(a), 0.62, 4.42, 0.84, 8);
+    ball(room, gold, 11.39 * sin(a), -0.31, 11.39 * cos(a), 0.15, 0.072, 0.15);
+  }
+  const crown = g(S, 0, 1.36, -0.62),
+    pieces = [];
+  for (let j = 0; j < 8; j++) {
+    let a = (j * pi) / 4,
+      p = g(crown);
+    p.rotation.y = a;
+    let v = g(p, 0, 0, 0.43);
+    box(v, gold, 0, 0, 0, 0.354, 0.24, 0.086);
+    cy(v, gold, 0, 0.21, 0, 0.008, 0.38, 0.174, 4);
+    ball(v, plain, 0, 0.4, 0, 0.039, 0.056, 0.039);
+    ball(v, j % 2 ? 0xb22418 : 0x0fbfc4, 0, 0, 0.06, 0.05, 0.077, 0.032);
+    pieces.push(v);
+  }
+  // The library occupies the same coordinate system as the playing surface.
+  box(room, 0x2d2330, 0, -6, 0, 75, 0.38, 75);
+  box(room, 0x263346, 0, 6, -17, 60, 28, 1);
+  for (let side of [-1, 1]) {
+    for (let k = 0; k < 3; k++) {
+      const shelves = g(room, side * (6.55 + 5.23 * k), 0, -15.58);
+      for (let j = -3; j < 9; j++) {
+        box(shelves, 0x593323, 0, j * 1.48, 0, 5.25, 0.17, 1.09);
+        for (let l = 0; l < 15; l++) {
+          let h = 0.75 + rand() * 0.51,
+            x = (l - 7) * 0.313;
+          box(
+            shelves,
+            [0x792f27, 0x263c51, 0x355045, 0x583442, 0x986039][Math.floor(rand() * 5)],
+            x,
+            j * 1.48 + h / 2 + 0.1,
+            0,
+            0.28,
+            h,
+            0.77,
+          );
+          box(shelves, gold, x, j * 1.48 + h * 0.82, 0.395, 0.27, 0.044, 0.036);
+        }
+      }
+      for (let s of [-1, 1]) box(shelves, 0x4c3027, s * 2.5, 3, 0, 0.29, 16, 1.16);
+    }
+    box(room, 0x252035, side * 16, 3, 0, 0.8, 25, 36);
+    for (let j = -2; j < 3; j++) {
+      box(room, 0x533024, side * 15.3, 4, j * 6, 0.68, 23, 0.68);
+      box(room, 0x1a3246, side * 15, 5, j * 6 + 3, 0.3, 12, 4.6);
+    }
+    for (let j = 0; j < 3; j++) {
+      let f = j + (side > 0 ? 3 : 0),
+        p = g(room, side * (5.68 + j * 4.5), 4, -14.53);
+      plate(
+        p,
+        palette[f],
+        [
+          [-1.21, 4.6],
+          [1.21, 4.6],
+          [1.21, -0.5],
+          [0, -1.74],
+          [-1.21, -0.5],
+        ],
+        0,
+        0.08,
+      );
+      rod(p, gold, [-1.5, 4.6, 0], [1.5, 4.6, 0], 0.089);
+      for (let s of [-1, 1]) box(p, gold, s * 1.05, 2, 0.07, 0.051, 5.05, 0.05);
+      const crest = tex(128, (c) => {
+        c.font = '90px Georgia';
+        c.fillStyle = '#ffe29e';
+        c.textAlign = 'center';
+        c.fillText(K.factions[f][4], 64, 92);
+      });
+      mesh(p, new T.PlaneGeometry(2, 2), new T.MeshBasicMaterial({ map: crest, transparent: true }), 0, 2, 0.09);
+    }
+    for (let j = -1; j < 2; j++) {
+      let x = side * (8.47 + j * 0.35),
+        z = -5.15 + j * 0.69;
+      cy(room, gold, x, 0.03, z, 0.276, 0.9, 0.42);
+      cy(room, ivory, x, 0.94, z, 0.21, 1.04 + j * 0.36);
+      ball(room, plain, x, 1.69 + j * 0.18, z, 0.118, 0.297, 0.118);
+    }
+    add(S, new T.PointLight(0xff9239, 41, 12), side * 8.6, 2, -5);
+  }
+  let night = tex(512, (c) => {
+    let l = c.createLinearGradient(0, 0, 0, 512);
+    l.addColorStop(0, '#101642');
+    l.addColorStop(1, '#5892bd');
+    c.fillStyle = l;
+    c.fillRect(0, 0, 512, 512);
+    for (let i = 0; i < 470; i++) {
+      c.fillStyle = '#fffddd';
+      c.fillRect(rand() * 512, rand() * 462, rand() * 2, 1.55);
+    }
+    c.beginPath();
+    c.arc(256, 165, 73, 0, 7);
+    c.fill();
+    for (let j = 0; j < 3; j++) {
+      c.fillStyle = ['#455d96', '#2c4773', '#192e55'][j];
+      c.beginPath();
+      c.moveTo(0, 512);
+      for (let x = 0; x <= 544; x += 32) c.lineTo(x, 364 + 53 * j - 93 * rand());
+      c.lineTo(512, 512);
+      c.fill();
+    }
+  });
+  mesh(room, new T.PlaneGeometry(7.5, 13), new T.MeshBasicMaterial({ map: night }), 0, 6.6, -16.3);
+  for (let i = -1; i <= 1; i++) for (let j of [-1, 1]) box(room, iron, j * (1.32 + i * 2.39), 6.56, -16.09, 0.135, 13, 0.22);
+  for (let y of [2, 6, 11.5]) box(room, iron, 0, y, -16, 7.89, 0.16, 0.29);
+  for (let j = 0; j < 15; j++) {
+    let a = (j * pi) / 14;
+    box(room, 0x776259, 4.09 * cos(a), 9.98 + 4.09 * sin(a), -15.56, 1, 0.84, 1).rotation.z = a;
+  }
+  for (let j of [-1, 1]) box(room, 0x604d49, 4.09 * j, 3, -15.56, 1, 14, 1);
+  // Hearth under the window, with a hood, stone jambs and twisted logs.
+  box(room, 0x413537, 0, -3.76, -14.47, 5.57, 4.12, 2.45);
+  box(room, 0x30222a, 0, 0.39, -14.74, 5.48, 4.81, 1.58);
+  box(room, 0x1a1117, 0, 0.35, -13.93, 3.8, 3.4, 0.15);
+  for (let j of [-1, 1])
+    for (let i = 0; i < 9; i++) {
+      box(room, [0x614d42, 0x8c7665, 0x51474a][(i + 1) % 3], j * 2.28, i * 0.593 - 2.27, -13.85, 1, 0.57, 1.2);
+    }
+  box(room, leather, 0, 2.94, -13.95, 6.17, 0.41, 1.8);
+  box(room, gold, 0, 2.72, -13.11, 5.92, 0.082, 0.08);
+  for (let i = -1; i <= 1; i++) rod(room, 0x472719, [-1.42, 0.12, -13.36 + i * 0.3], [1.4, 0.23, -13.37 - i * 0.3], 0.24);
+  const flameShape = new T.LatheGeometry(
+    [
+      new T.Vector2(0.03, 0),
+      new T.Vector2(0.21, 0.12),
+      new T.Vector2(0.25, 0.33),
+      new T.Vector2(0.16, 0.61),
+      new T.Vector2(0.115, 0.83),
+      new T.Vector2(0.055, 1.05),
+      new T.Vector2(0.001, 1.33),
+    ],
+    9,
+  );
+  const flames = Array.from({ length: 29 }, (_, i) => {
+    const h = i < 16 ? 1.3 : 0.71;
+    const m = mesh(
+      room,
+      flameShape,
+      new T.MeshBasicMaterial({ color: [0xff531e, 0xff8823, 0xffc635, 0xffe994][(i < 16 ? 0 : 2) + (i % 2)] }),
+      rand() * 2.9 - 1.45,
+      0.32,
+      -13.21 + rand() * 0.31 + (i < 16 ? 0 : 0.32),
+    );
+    m.userData.height = h * (rand() * 0.5 + 0.63);
+    return m;
+  });
+  const fire = add(S, new T.PointLight(0xff7621, 70, 10), 0, 1.25, -12.49);
+  for (let side of [-1, 1]) {
+    const stairs = g(room, side * 7.7, -2.94, -13.69);
+    stairs.rotation.x = -0.188;
+    stairs.rotation.z = 0;
+    for (let l of [-1, 1]) box(stairs, leather, l * 0.47, 2, 0, 0.12, 10, 0.18);
+    for (let j = 0; j < 15; j++) box(stairs, 0xb57b37, 0, j * 0.63 - 2.6, 0, 0.99, 0.102, 0.164);
+  }
+  bake(room);
+  // Small neutral guard tokens keep the landscape readable.
+  const guardToken = K.map.map(({ i }) => {
+    const [x, z] = xz[i],
+      p = g(world, x, 0, z + 0.1);
+    cy(p, iron, 0, 0.046, 0, 0.295, 0.084, 0.331, 12);
+    cy(p, 0xb9985d, 0, 0.103, 0, 0.258, 0.025, 0.296, 12);
+    bake(p);
+    return p;
+  });
+  add(S, new T.HemisphereLight(0xfff0de, 0xbab5dc, 1.42));
+  add(S, new T.DirectionalLight(0xffdc9e, 2.08), 5, 7, 3);
+  add(S, new T.DirectionalLight(0x78cdff, 2.2), -4, 5, -4);
+  const flare = add(S, new T.PointLight(0xffad43, 0, 3));
+  const champions = palette.map((c, f) => {
+    const fig = fighter(f);
+    fig.arm.rotation.z = -0.26;
+    let m = bake(fig.p);
+    fig.root.removeFromParent();
+    return m;
+  });
+  for (let i = 0; i < 37; i++) {
+    const [x, z] = xz[i],
+      p = g(world, x, 0, z + 0.1);
+    units.push(p);
+  }
+  const podium = g(S, 0, 0, 0);
+  cy(podium, iron, 0, 0.328, 0, 1.16, 0.65, 1.4, 16);
+  cy(podium, gold, 0, 0.671, 0, 1.22, 0.07, 1.26, 16);
+  const hero = g(podium, 0, 0.71, 0);
+  const duos = [0, 1].map(() =>
+    palette.map((c, f) => {
+      const a = fighter(f);
+      a.root.visible = false;
+      return a;
+    }),
+  );
+  for (let i = 0; i < 47; i++) sparks.push(ball(S, i % 2 ? plain : ice, 0, 0, 0, 0.02, 0.02, 0.02));
+  const arrow = g(S),
+    breath = g(S);
+  rod(arrow, leather, [-0.39, 0, 0], [0.15, 0, 0], 0.014);
+  rod(arrow, steel, [0.13, 0, 0], [0.256, 0, 0], 0.069, 0.003);
+  for (let j of [-1, 1]) rod(arrow, green, [-0.23, 0, 0], [-0.387, j * 0.053, 0], 0.022);
+  arrow.visible = breath.visible = false;
+  for (let j = 0; j < 21; j++)
+    ball(breath, new T.MeshBasicMaterial({ color: [0xff7931, 0xffce52, 0xffef99][j % 3] }), 0, 0, 0, 1, 1, 1);
+  let state,
+    sel = -1,
+    goals = [],
+    target = -1,
+    mode = 'Tisch',
+    zoom = 1,
+    angle = 0,
+    fight = null,
+    previous = 0,
+    stamp = 0,
+    dirty = true;
+  function update(s, from = -1, legal = [], to = -1) {
+    state = s;
+    sel = from;
+    podium.visible = s.phase === 'gameOver';
+    if (podium.visible) {
+      const winner = s.players.map((v, i) => ({ f: v.f, value: K.rank(s, i) })).sort((a, b) => b.value - a.value)[0];
+      hero.clear();
+      hero.add(champions[winner.f].clone());
+      hero.rotation.y = -1.05;
+    }
+    woods.children[0].visible = !podium.visible;
+    world.visible = !podium.visible;
+    target = to;
+    goals = legal;
+    dirty = true;
+    s.tiles.forEach((v, i) => {
+      const f = s.players[v.owner]?.f ?? 6,
+        u = units[i],
+        q = pins[i];
+      q.pin.visible = f !== 6;
+      q.fort.visible = v.fort;
+      q.cloth.material = mats[palette[f]] ??= new T.MeshStandardMaterial({ color: palette[f] });
+      guardToken[i].visible = f === 6 && !!v.n && mode !== 'Halle';
+      const count = f === 6 ? 0 : Math.min(v.n, 3);
+      if (u.userData.key !== f + '-' + count) {
+        u.clear();
+        u.userData.key = f + '-' + count;
+        for (let k = 0; k < count; k++) {
+          const m = champions[f].clone();
+          u.add(m);
+          m.scale.setScalar((count === 1 ? 0.49 : count === 2 ? 0.41 : 0.345) * (f === 5 ? 0.85 : 1));
+          m.position.set(
+            count === 1 ? 0 : k === 0 ? -0.395 : k === 1 ? 0.395 : 0,
+            0,
+            k === 2 ? 0.46 : count === 3 ? -0.176 : 0,
+          );
+          m.rotation.y = -1.24 + (k === 1 ? -0.61 : 0);
+        }
+      }
+      u.visible = v.n > 0;
+      let b = badges[i],
+        owner = K.factions[f];
+      b.textContent = (v.fort ? '▥ ' : '') + (owner ? owner[4] + ' ' : '') + v.n;
+      b.title = K.map[i].name + ' · ' + (owner?.[0] || 'Frei') + ' · ' + v.n;
+      b.style.setProperty('--ink', owner?.[1] || '#e4d7b6');
+      b.className = 'badge ' + (i === from || i === to ? 'picked' : legal.includes(i) ? 'legal' : owner ? 'owned' : '');
+      const m = tabs[i].material;
+      m.color.set(i === to ? 0xff7350 : i === from ? 0xffdb53 : 0xffec94);
+      if (i !== from && i !== to && !legal.includes(i) && f !== 6) m.color.setHex(palette[f]);
+      m.opacity = i === from || i === to ? 0.46 : legal.includes(i) ? 0.31 : f === 6 ? 0 : 0.32;
+    });
+  }
+  const caster = new T.Raycaster(),
+    canvas = R.domElement;
+  let drag = null;
+  canvas.onpointerdown = (e) => {
+    drag = [e.clientX, e.clientY, angle];
+    canvas.setPointerCapture(e.pointerId);
+  };
+  canvas.onpointermove = (e) => {
+    if (drag && Math.abs(e.clientX - drag[0]) > 5) {
+      angle = drag[2] + (drag[0] - e.clientX) * 0.006;
+      dirty = true;
+    }
+  };
+  canvas.onpointerup = (e) => {
+    if (drag && Math.hypot(e.clientX - drag[0], e.clientY - drag[1]) < 6 && !fight) {
+      caster.setFromCamera({ x: (e.clientX / innerWidth) * 2 - 1, y: 1 - (e.clientY / innerHeight) * 2 }, C);
+      let m = caster.intersectObjects(hits, false)[0];
+      if (m) pick(m.object.userData.id);
+    }
+    drag = null;
+  };
+  canvas.onpointercancel = () => (drag = null);
+  canvas.onwheel = (e) => setZoom(zoom * Math.exp(e.deltaY * 0.001));
+  function setZoom(v) {
+    zoom = Math.max(0.56, Math.min(v, 1.4));
+    dirty = true;
+  }
+  function resize() {
+    C.aspect = innerWidth / innerHeight;
+    C.updateProjectionMatrix();
+    R.setPixelRatio(Math.min(1.45, devicePixelRatio));
+    R.setSize(innerWidth, innerHeight);
+    dirty = true;
+  }
+  onresize = resize;
+  resize();
+  function finish() {
+    if (!fight) return;
+    fight.a.root.visible = fight.b.root.visible = arrow.visible = breath.visible = false;
+    woods.children.forEach((v) => (v.visible = true));
+    fight = null;
+    flare.intensity = 0;
+    sparks.forEach((m) => (m.visible = false));
+    pins.forEach((p) => {
+      p.pin.scale.setScalar(1);
+      p.pin.rotation.z = 0;
+    });
+    update(state, sel, goals, target);
+  }
+  function duel(e, time) {
+    finish();
+    const a = duos[0][state.players[e.att].f],
+      b = duos[1][state.players[e.def]?.f ?? 6];
+    fight = { e, a, b, start: performance.now(), time };
+  }
+  const clamp = (v) => Math.min(1, Math.max(0, v)),
+    smooth = (v) => {
+      v = clamp(v);
+      return v * v * (3 - 2 * v);
+    };
+  function animate(now) {
+    requestAnimationFrame(animate);
+    if (
+      !state ||
+      document.hidden ||
+      (!dirty && now - previous < (fight ? 15 : mode === 'Halle' || state.phase === 'gameOver' ? 48 : 95))
+    )
+      return;
+    previous = now;
+    dirty = false;
+    let t = now * 0.001;
+    fire.intensity = 62 + sin(t * 12) * 7;
+    flames.forEach((m, i) => {
+      m.scale.y = m.userData.height * (0.94 + 0.16 * sin(t * 6 + i));
+      m.rotation.z = 0.15 * cos(i + t * 5);
+    });
+    const end = state.phase === 'gameOver',
+      lobby = mode === 'Halle',
+      flat = mode === 'Karte';
+    const focus = new T.Vector3(),
+      eye = new T.Vector3();
+    const fit = Math.max(1, (innerWidth < 760 ? 1.04 : 1.51) / C.aspect),
+      dist = zoom * fit * (flat ? 36.8 : 35.9);
+    let pitch = flat ? 1.561 : 1.06;
+    if (sel >= 0 && zoom < 1) focus.set(xz[sel][0], 0, xz[sel][1]).multiplyScalar(1 - zoom ** 2);
+    eye.set(sin(angle) * dist * cos(pitch), dist * sin(pitch), cos(angle) * dist * cos(pitch)).add(focus);
+    if (lobby) {
+      eye.set(1.3 * sin(t * 0.097), 10.75, 23.5);
+      focus.set(state && innerWidth > 850 ? -0.96 : 0, 1.44, -3);
+    }
+    if (end) {
+      eye.set(1.4 * sin(t * 0.46), 4.1, 8.52);
+      focus.set(0, 1.61, 0);
+      hero.rotation.y = -1.05 + 0.28 * sin(t * 0.65);
+    }
+    let currentZoom = 0;
+    if (fight) {
+      const { e, a, b, start, time } = fight,
+        k = clamp((now - start) / time);
+      const ease = (v, w) => smooth((k - v) / w),
+        pulse = (v, w) => sin(pi * clamp((k - v) / w));
+      currentZoom = ease(0.01, 0.2) - ease(0.81, 0.19);
+      const [x, z] = xz[e.to],
+        [fx, fz] = xz[e.from];
+      woods.children.forEach((v, i) => {
+        v.visible = k < 0.083 || k > 0.888 || xz[i][1] <= z || Math.abs(xz[i][0] - x) > 1.87;
+      });
+      const cam = new T.Vector3(x, 2.4, z + 4.32 * Math.max(1, 1.08 / C.aspect));
+      eye.lerp(cam, currentZoom);
+      focus.lerp(new T.Vector3(x, 0.635, z), currentZoom);
+      let close = ease(0.13, 0.21),
+        win = e.taken ? ease(0.689, 0.147) : 0,
+        impact = pulse(0.391, 0.075) + pulse(0.56, 0.07);
+      guardToken[e.to].visible = false;
+      units.forEach((v, i) => {
+        if (i === e.from || i === e.to || (k > 0.095 && k < 0.855 && Math.hypot(xz[i][0] - x, xz[i][1] - z) < 5))
+          v.visible = false;
+        else v.visible = !!state.tiles[i].n;
+      });
+      pins.forEach(({ pin, fort }, i) => {
+        if (i === e.to) return;
+        const near = Math.hypot(xz[i][0] - x, xz[i][1] - z) < 4;
+        pin.visible = state.tiles[i].owner >= 0 && (!near || k < 0.095 || k > 0.855);
+        fort.visible = state.tiles[i].fort && (!near || k < 0.095 || k > 0.855);
+      });
+      const flag = pins[e.to].pin;
+      flag.visible = e.def >= 0 || (e.taken && k > 0.76);
+
+      pins[e.to].cloth.material =
+        mats[palette[state.players[k < 0.757 ? e.def : state.tiles[e.to].owner]?.f ?? 6]] || mats[iron];
+      flag.scale.setScalar(e.taken ? 1 - ease(0.62, 0.119) + ease(0.76, 0.11) : 1);
+      flag.rotation.z = e.taken ? -(ease(0.62, 0.119) - ease(0.74, 0.02)) : 0;
+      a.root.visible = b.root.visible = true;
+      const back = !e.taken ? ease(0.74, 0.22) : 0,
+        af = a.f;
+      const reach = af === 5 || af === 1 ? 1.03 : 0.678;
+      let step = close - back,
+        ax = fx + (x - reach - fx) * step + win * reach + 0.11 * pulse(0.505, 0.135);
+      a.root.position.set(ax, 0.19 * (pulse(0.13, 0.21) + pulse(0.69, 0.146)), fz + (z + 0.19 - fz) * step);
+      a.root.rotation.y = -0.8 * (1 - step) - 1.4 * win;
+      a.root.scale.setScalar(0.626 * (1 - (e.lost === e.left ? ease(0.6, 0.16) : 0)));
+      const swing =
+        1.28 * pulse(0.24, 0.17) - 0.53 * pulse(0.354, 0.09) + 1.08 * pulse(0.405, 0.16) - 0.64 * pulse(0.52, 0.12);
+      a.arm.rotation.z = af === 5 ? swing * 0.51 : af === 1 ? 0.4 + swing * 0.32 : -0.22 + swing;
+      const shot = k < 0.43 ? (k - 0.318) / 0.084 : (k - 0.468) / 0.097;
+      arrow.visible = af === 1 && shot >= 0 && shot < 1;
+      arrow.position.set(ax + 0.34 + shot * 0.89, 0.79 + 0.07 * sin(shot * pi), z + 0.29);
+      breath.visible = af === 5 && shot >= 0 && shot < 1.6;
+      if (breath.visible)
+        breath.children.forEach((v, i) => {
+          const distance = clamp(shot * 1.5 - i * 0.036);
+          v.position.set(ax + 0.66 + distance * 0.88, 0.87 + 0.115 * cos(i + t * 28), z + 0.18 + 0.141 * sin(i + t * 18));
+          v.scale.setScalar((0.032 + 0.086 * distance) * sin(pi * clamp(shot / 1.6)));
+        });
+      a.body.rotation.z = swing * 0.131 + (e.lost ? 0.27 * pulse(0.59, 0.12) : 0);
+      const fell = e.kills === e.right ? ease(0.56, 0.12) : 0;
+      b.root.position.set(x + 0.56 + 0.09 * impact + 0.2 * fell, 0.34 * fell, z + 0.19);
+      b.root.rotation.y = pi;
+      b.arm.rotation.z =
+        b.f === 1 ? 0.31 - 0.93 * ease(0.41, 0.1) : -0.29 + 0.76 * pulse(0.3, 0.17) - 0.53 * pulse(0.48, 0.16);
+      b.p.rotation.z = 0.21 * impact + fell * 1.35;
+      b.root.scale.setScalar(0.61 * (1 - (fell ? ease(0.665, 0.08) : 0)));
+      const p = k < 0.54 ? 0.39 : 0.56,
+        h = (k - p) / 0.157;
+      flare.position.set(x + 0.12, 0.93, z + 0.58);
+      flare.intensity = impact * 3;
+      sparks.forEach((m, j) => {
+        m.visible = h > 0 && h < 1;
+        if (m.visible) {
+          m.position.set(x + 0.15 + sin(j * 38) * h, 0.87 + cos(j) * h + h * 0.8 - h * h, z + 0.34 + sin(j) * h);
+          m.scale.setScalar(0.048 * (1 - h));
+          m.rotation.z = h * 5;
+        }
+      });
+    }
+    S.fog.density = 0.014 * Math.min(1, 35 / Math.max(1, eye.length()));
+    C.position.copy(eye);
+    C.lookAt(focus);
+    const lift = (lobby || end || innerWidth < 600 ? 0 : flat ? 0.046 : 0.097) * (1 - currentZoom);
+    C.setViewOffset(innerWidth, innerHeight, 0, Math.round(lift * innerHeight), innerWidth, innerHeight);
+    C.updateMatrixWorld();
+    crown.rotation.y = t * 0.51;
+    crown.position.z = end ? 0 : -0.62;
+    crown.position.y = (end ? 3.47 : 1.31) + sin(t * 1.73) * 0.077;
+    crown.scale.setScalar(end ? 1.28 : 1);
+    let progress = Math.max(...state.players.map((p) => p.score)) / K.target;
+    pieces.forEach((p, i) => {
+      p.position.z = 0.43 + (end || progress >= (i + 1) / 8 ? 0 : 0.19 + 0.03 * sin(i + t));
+      p.position.y = end || progress >= (i + 1) / 8 ? 0 : 0.12 * sin(t + i * 3);
+    });
+    crown.visible = !fight;
+    $('labels').hidden = !!fight || lobby || end;
+    if (!$('labels').hidden)
+      badges.forEach((b, i) => {
+        let v = new T.Vector3(xz[i][0], 0.26, xz[i][1] + (state.tiles[i].owner === -1 ? 0.16 : 0.68)).project(C);
+        b.style.left = (v.x + 1) * 50 + '%';
+        b.style.top = (1 - v.y) * 50 + '%';
+        b.hidden = v.z > 1;
+      });
+    R.render(S, C);
+  }
+  animate(0);
+  return {
+    update,
+    duel,
+    finish,
+    setView(v) {
+      mode = v;
+      angle = 0;
+      zoom = 1;
+      dirty = true;
+    },
+    scale(f) {
+      setZoom(zoom * f);
+    },
+    camera: () => C,
+    units,
+  };
+};

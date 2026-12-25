@@ -20,6 +20,7 @@ const GAMES = {
   eichhoernchen: ['Eichhörnchenalarm', 'Eichhörnchenalarm', '2–6', 'Pull branches from an oak and let as few squirrels fall as you can'],
   zinnenwacht: ['Zinnenwacht', 'Zinnenwacht', '2–4', 'Race your knights along the castle road to the gate'],
   donnerbalken: ['Donnerbalken', 'Donnerbalken', '2–4', 'Rent your outhouses to knights, kings and jesters at a castle tournament'],
+  krone: ['Krone', 'Die zersplitterte Krone', '2–6', 'Lead six realms into battle for the shards of a broken crown'],
 };
 
 const file = (path) => new URL('../' + path, import.meta.url);
