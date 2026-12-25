@@ -1,5 +1,7 @@
 # Patch notes
 
+- `v1.68.1` · 2026-12-25 · Drachenhort: 🟡 **Überarbeitung** · Online-Punkt und ✕ sitzen an den Ecken der Wappen; im Spiel steht nur noch der Raum-Code
+
 # 🚀 `v1.68.0` · 2026-12-25 · Drachenhort: Banner aufgeräumt
 
 > Dieser Patch bringt Neues, Überarbeitungen und Fehlerbehebungen.

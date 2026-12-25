@@ -6,7 +6,6 @@ import { motion } from 'motion/react';
 import NumberFlow from '@number-flow/react';
 import { DH_SEAT_COLORS } from '@tabletop/shared';
 import { SeatFace, faceStyle, type Look } from '../profile/SeatFace';
-import { CheckIcon, LinkIcon } from '../common';
 import { Gold, SeatSign, seatOf } from './DhIcons';
 import './dh.css';
 
@@ -53,21 +52,13 @@ export function BannerPaints() {
   );
 }
 
-/** the room code; a press copies the invite link and the chain turns into a tick for a moment */
-export function CopyLink({ code, onCopy }: { code: string; /** false: the browser did not let us copy */ onCopy: () => Promise<boolean> }) {
-  const [copied, setCopied] = useState(false);
-  useEffect(() => {
-    if (!copied) return;
-    const t = setTimeout(() => setCopied(false), 1800);
-    return () => clearTimeout(t);
-  }, [copied]);
+/** which room this is */
+export function RoomCode({ code }: { code: string }) {
   return (
-    <button className="dh-banner__link" onClick={() => void onCopy().then(setCopied)} title="Einladungslink kopieren" aria-label={`Einladungslink kopieren, Raum ${code.split('').join(' ')}`}>
-      {copied ? <CheckIcon size={30} /> : <LinkIcon size={30} />}
-      <span>
-        Raum <b>{code}</b>
-      </span>
-    </button>
+    <div className="dh-room" aria-label={`Raum ${code.split('').join(' ')}`}>
+      <span>Raum</span>
+      <b>{code}</b>
+    </div>
   );
 }
 

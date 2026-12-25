@@ -88,6 +88,7 @@ export function DhLobby({ room, seats, mode, playerId, isHost, hostTab, onMode, 
           {DH_SEAT_COLORS.map((color, i) => {
             const s = seats.find((x) => x.color === color);
             const x = 800 + (i - 2.5) * 224;
+            const canKick = !!s && isHost && s.id !== playerId;
             const tags = s ? [s.id === playerId && 'Du', s.id === room.hostId && 'Host', s.isBot && 'Bot'].filter(Boolean).join(' · ') : '';
             return (
               <li key={color} className="contents">
@@ -100,14 +101,13 @@ export function DhLobby({ room, seats, mode, playerId, isHost, hostTab, onMode, 
                       <div className="dhw__name">{s.name}</div>
                       <div className="dhw__tag">{tags}</div>
                     </At>
-                    <div className="absolute" style={{ left: x - 100, top: 452, width: 200 }}>
-                      {!s.isBot && <SeatDot on={s.connected} className="!top-[9px] !right-[8px]" />}
-                      {isHost && s.id !== playerId && (
-                        <button className="dhw__kick" style={{ right: 24, top: 0 }} onClick={() => onRemove(s.id)} aria-label={`${s.name} entfernen`}>
-                          <XIcon />
-                        </button>
-                      )}
-                    </div>
+                    {/* on the shield's upper right corner: my dot, or the cross; with a cross there, the dot moves left */}
+                    {!s.isBot && <SeatDot on={s.connected} className="dhw__dot" style={{ left: x + (canKick ? -40 : 40), top: 556 }} />}
+                    {canKick && (
+                      <button className="dhw__kick" style={{ left: x + 40, top: 556 }} onClick={() => onRemove(s.id)} aria-label={`${s.name} entfernen`}>
+                        <XIcon />
+                      </button>
+                    )}
                   </div>
                 ) : (
                   isHost &&
