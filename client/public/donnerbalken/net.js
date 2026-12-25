@@ -229,11 +229,11 @@ window.portrait14=id=>{
 /** behind the lobby the table is laid as in a game: new card art, empty courts */
 function lobbyTable(){
  const row=[0,1,2,16,4,8]
- const lay=()=>window.setBoard?.(Array.from({length:4},room),row,5,1)
- lay()
+ // no deal behind the lobby: the row lies there from the first picture
+ window.noDeal22=true
+ window.setBoard?.(Array.from({length:4},room),row,5,1)
+ window.noDeal22=false
  window.boardCards?.(row.map(id=>paint(id,people[id][2],people[id][1])))
- // the deal leaves the row hidden until the board is laid once more, which in a game the next move does
- setTimeout(()=>netView||lay(),3000)
  window.sync7?.([null,null,null,null],[36,20],[null,null],[0,0],[false,false],[reverse11(0),reverse11(1)])
 }
 

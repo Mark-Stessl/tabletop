@@ -216,7 +216,13 @@ function rain23(vol,delay=0){
 }
 function switchSound(){sound=!sound;if(sound)initAudio();else stopSample();balance();render()}
 function tone(n){if(n===245)fx('paper',.62);if(n===440)bell()}
-function bell(){fx('bell',.43)}
+/* every bell swings with its strike and never before it; the recording opens with 0.1 s of hush */
+function bell(){
+ fx('bell',.43)
+ window.swing8?.(100)
+ const sway=[[0,0],[17,.2],[-15,.45],[9,.7],[-5,.85],[0,1]].map(([a,offset])=>({rotate:a+'deg',offset}))
+ if(!matchMedia('(prefers-reduced-motion:reduce)').matches)setTimeout(()=>document.querySelectorAll('.bells16 i.now,.ringer16 svg').forEach(el=>el.animate(sway,{duration:900,easing:'ease-in-out'})),100)
+}
 function checkout(extra=0){
  if(!sound)return;initAudio();if(!ctx)return
  const delay=Math.max(.31+extra,exitTime-ctx.currentTime)
