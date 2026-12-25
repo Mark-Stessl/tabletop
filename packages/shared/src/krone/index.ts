@@ -8,7 +8,13 @@ export const factions = [
     'Ein zusätzlicher Rekrut je Zug. Mit drei oder mehr Angreifern einen zusätzlichen Würfel.',
     '♞',
   ],
-  ['Elfen', '#19be89', 'Immerhain', 'In Wäldern und an Schreinen zwei Angriffswürfel mehr und ein zusätzlicher Block.', '❧'],
+  [
+    'Elfen',
+    '#19be89',
+    'Immerhain',
+    'In Wäldern und an Schreinen zwei Angriffswürfel mehr und ein zusätzlicher Block.',
+    '❧',
+  ],
   ['Zwerge', '#ffb229', 'Erzklamm', 'Befestigen kostet keinen Befehl. Einmal je Zug.', '⚒'],
   ['Orks', '#f35721', 'Glutwall', 'Ein zusätzlicher Treffer beim ersten Angriff im Zug.', '⚔'],
   [
@@ -105,12 +111,21 @@ export type Battle = {
   blocked: number;
   revive: number;
   // Preserve the actual pre-capture situation for the after-action report.
-  detail?: { hits: number; blocks: number; retaliation: number; cover: number; firstStrike: boolean; fort: boolean };
+  detail?: {
+    siege?: number;
+    hits: number;
+    blocks: number;
+    retaliation: number;
+    cover: number;
+    firstStrike: boolean;
+    fort: boolean;
+  };
 };
 export type State = {
   players: Player[];
   tiles: Tile[];
   round: number;
+  throneUntil?: number; // Inclusive. Capture round plus two full rounds.
   seq: number;
   current: number;
   first: number;
@@ -134,7 +149,7 @@ export function yieldPoints(s: State, i: number) {
   if (t.owner < 0) return 0;
   switch (map[i].terrain) {
     case 'Thron':
-      return 2;
+      return throneIncome;
     case 'Schrein':
       return 1;
     case 'Dorf':
@@ -170,7 +185,7 @@ export function createGame(seats: Seat[], rng: Rng): State {
   });
   const tiles = map.map((a) => {
     const owner = players.findIndex((p) => p.home === a.i);
-    return { owner, n: owner >= 0 ? 5 : a.i === 0 ? 3 : a.terrain === 'Schrein' ? 2 : 1, fort: false };
+    return { owner, n: owner >= 0 ? 5 : a.i === 0 ? 30 : a.terrain === 'Schrein' ? 2 : 1, fort: false };
   });
   const s: State = {
     players,
@@ -190,12 +205,28 @@ export function createGame(seats: Seat[], rng: Rng): State {
   begin(s);
   return s;
 }
+export const throneIncome = 4;
+export function protectedThrone(s: State) {
+  return s.tiles[0].owner >= 0 && s.round <= (s.throneUntil ?? 0);
+}
+function claimThrone(s: State) {
+  s.throneUntil = s.round + 2;
+  log(s, 'Kronenfels geschützt bis Ende Runde ' + s.throneUntil + ' · +' + throneIncome + ' Splitter je Wertung');
+}
+export function siegeBonus(s: State, to: number, n: number, attack: number) {
+  return to === 0 && s.tiles[0].owner < 0 && attack === 2 ? Math.min(4, Math.floor(n / 3)) : 0;
+}
 export function reachable(s: State, from: number) {
   if (!map[from] || s.tiles[from].owner !== s.current) return [];
   const destinations = new Set(adjacent[from]);
   if (s.players[s.current].f === 5 && s.ap >= 2)
     for (const m of adjacent[from]) if (map[m].terrain === 'Berg') for (const i of adjacent[m]) destinations.add(i);
-  return [...destinations].filter((i) => i !== from && !s.players.some((p, k) => p.home === i && k !== s.current));
+  return [...destinations].filter(
+    (i) =>
+      i !== from &&
+      (i !== 0 || !protectedThrone(s) || s.tiles[0].owner === s.current) &&
+      !s.players.some((p, k) => p.home === i && k !== s.current),
+  );
 }
 const valid = (x: unknown, min: number, max: number): x is number =>
   Number.isInteger(x) && Number(x) >= min && Number(x) <= max;
@@ -243,7 +274,8 @@ function battle(s: State, from: number, to: number, n: number, attack: number, r
   const power = (d: number[]) => count(d, 0) + count(d, 2) + count(d, 3) + Math.floor(count(d, 4) / 2);
   const wall = (d: number[]) => count(d, 1) + count(d, 3) + Math.floor(count(d, 4) / 2);
   const counter = attack === guard;
-  const hits = power(ad) + (af === 3 && !s.attacked ? 1 : 0) + (attack === 0 ? 1 : 0);
+  const siege = siegeBonus(s, to, n, attack);
+  const hits = siege + power(ad) + (af === 3 && !s.attacked ? 1 : 0) + (attack === 0 ? 1 : 0);
   const blocks = Math.max(
     0,
     wall(dd) +
@@ -274,6 +306,7 @@ function battle(s: State, from: number, to: number, n: number, attack: number, r
     blocked: Math.min(hits, blocks),
     revive: -1,
     detail: {
+      siege,
       hits,
       blocks,
       retaliation,
@@ -288,6 +321,7 @@ function battle(s: State, from: number, to: number, n: number, attack: number, r
   if (taken) {
     a.n -= n - lost;
     b.owner = att;
+    if (to === 0) claimThrone(s);
     b.fort = false;
     b.n = n - lost;
   } else if (!b.n) {
@@ -355,6 +389,7 @@ export function applyAction(state: State, id: string, a: Action, rng: Rng): Stat
   s.ap -= distance(from, to);
   if (dest.owner === s.current || !dest.n) {
     if (dest.n + n > 20) return null;
+    if (to === 0 && dest.owner !== s.current) claimThrone(s);
     dest.owner = s.current;
     dest.n += n;
     src.n -= n;
@@ -369,7 +404,7 @@ export function botAction(s: State): Action {
   const value = (i: number) => {
     switch (map[i].terrain) {
       case 'Thron':
-        return 7;
+        return 10;
       case 'Schrein':
         return 4;
       case 'Dorf':
@@ -384,6 +419,7 @@ export function botAction(s: State): Action {
         return 1;
     }
   };
+  const seekThrone = s.tiles[0].owner < 0 && (s.players[s.current].f + s.round) % 3 !== 0;
   const choices = own
     .flatMap((from) =>
       reachable(s, from)
@@ -396,11 +432,12 @@ export function botAction(s: State): Action {
             to,
             strength,
             weight:
-              value(to) -
+              value(to) +
+              (seekThrone ? (4 - map[to].ring) * 0.66 : 0) -
               (distance(from, to) === 2 ? 1 : 0) +
               (t.owner >= 0 ? 2 : 0) +
               Math.min(5, strength) * 1.1 -
-              t.n * 1.35 -
+              (to === 0 && t.owner < 0 ? 1 + t.n * 0.18 + Math.max(0, 6 - strength) : t.n * 1.35) -
               Number(t.owner >= 0 && map[to].terrain === 'Berg') -
               (t.fort ? 1 : 0) -
               map[to].ring * 0.3,
@@ -415,12 +452,22 @@ export function botAction(s: State): Action {
   if (
     fort !== undefined &&
     !s.built &&
-    (map[fort].terrain === 'Dorf' || !fortCost(s, fort) || (value(fort) > 1 && s.ap === 1 && (!best || best.weight < 3)))
+    (map[fort].terrain === 'Dorf' ||
+      !fortCost(s, fort) ||
+      (value(fort) > 1 && s.ap === 1 && (!best || best.weight < 3)))
   )
     return { seq, type: 'fort', from: fort };
   if (s.ap && best && best.weight > -2) {
     const { from, to, strength } = best;
-    return { seq, type: 'march', from, to, n: strength, plan: s.tiles[to].fort ? 2 : (seq + from) % 3 === 1 ? 1 : 0 };
+    return {
+      seq,
+      type: 'march',
+      from,
+      to,
+      n: strength,
+      plan:
+        s.tiles[to].fort || (to === 0 && s.tiles[0].owner < 0 && strength >= 6) ? 2 : (seq + from) % 3 === 1 ? 1 : 0,
+    };
   }
   return { seq, type: 'end', plan: (seq + s.current) % 3 };
 }

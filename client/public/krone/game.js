@@ -20,7 +20,10 @@ window.boot = function (T, K, offline = false) {
       '"/></svg>',
   );
   const audio = Object.fromEntries(
-    ['hall', 'win', 'dice', 'march', 'swipe', 'parry', 'buckler', 'chop', 'iron'].map((n) => [n, new Audio(n + '.mp3')]),
+    ['hall', 'win', 'dice', 'march', 'swipe', 'parry', 'buckler', 'chop', 'iron'].map((n) => [
+      n,
+      new Audio(n + '.mp3'),
+    ]),
   );
   audio.hall.loop = true;
   let muted = false,
@@ -132,7 +135,9 @@ window.boot = function (T, K, offline = false) {
       },
     };
   }
-  const scene = document.createElement('canvas').getContext('webgl2') ? window.realmScene(T, K, pick, inspect) : mapOnly();
+  const scene = document.createElement('canvas').getContext('webgl2')
+    ? window.realmScene(T, K, pick, inspect)
+    : mapOnly();
 
   const post = (kr, data) => parent.postMessage({ kr, data }, location.origin);
   const myIndex = () => room.seats.findIndex((x) => x.id === room.myId);
@@ -254,7 +259,9 @@ window.boot = function (T, K, offline = false) {
             '.</b> ' +
             why +
             '</p>'
-          : '<div class="row">' + [0, 1, 2, 3].map((x) => btn('guess' + i + x, String(x), 'primary')).join('') + '</div>') +
+          : '<div class="row">' +
+            [0, 1, 2, 3].map((x) => btn('guess' + i + x, String(x), 'primary')).join('') +
+            '</div>') +
         '<div class="row">' +
         btn('guide', 'Symbolhilfe') +
         (answered
@@ -341,13 +348,16 @@ window.boot = function (T, K, offline = false) {
     const skull = (r) => Number(r.filter((x) => x === 5).length >= 2);
     let left = [],
       right = [];
+    if (d?.siege) left.push('Belagerung der Thronwache · +' + d.siege + ' Treffer');
     if (d?.firstStrike) left.push('Orks · erster Angriff +1 Treffer');
     if (af === 0 && e.left >= 3) left.push('Menschen · +1 Würfel');
     if (af === 1 && wood) left.push('Elfen · +2 Würfel');
     if (e.def >= 0 && K.map[e.to].terrain === 'Berg') right.push('Passhöhe · +1 Block');
     if (df === 1 && wood) right.push('Elfen · +1 Block');
     left.push(
-      ['Sturm · +1 Treffer', 'Flanke · +1 Block, umgeht 1 Block', 'Belagerung · +1 Block, entfernt Befestigung'][e.attack],
+      ['Sturm · +1 Treffer', 'Flanke · +1 Block, umgeht 1 Block', 'Belagerung · +1 Block, entfernt Befestigung'][
+        e.attack
+      ],
     );
     if (e.attack === e.guard) right.push('Passender Konter · +1 Block');
     if (e.guard === 2 || (e.guard === 1 && e.attack === 1)) right.push(K.guards[e.guard] + ' · +1 Gegentreffer');
@@ -421,7 +431,12 @@ window.boot = function (T, K, offline = false) {
         volumes();
         return;
       }
-      if (c.phase === 'sent' && q.seq === c.order.seq + 1 && q.battle?.from === c.order.from && q.battle.to === c.order.to) {
+      if (
+        c.phase === 'sent' &&
+        q.seq === c.order.seq + 1 &&
+        q.battle?.from === c.order.from &&
+        q.battle.to === c.order.to
+      ) {
         room = data;
         s = q;
         c.e = q.battle;
@@ -468,7 +483,8 @@ window.boot = function (T, K, offline = false) {
       scene.setView((view = 'Tisch'));
       play('hall');
     }
-    const keep = old && s.current === old.current && s.round === old.round && sel >= 0 && s.tiles[sel]?.owner === s.current;
+    const keep =
+      old && s.current === old.current && s.round === old.round && sel >= 0 && s.tiles[sel]?.owner === s.current;
     sel = keep ? (s.battle?.taken ? s.battle.to : to >= 0 && s.tiles[to].owner === s.current ? to : sel) : -1;
     to = -1;
     plan = 0;
@@ -500,7 +516,12 @@ window.boot = function (T, K, offline = false) {
       F.map(([name], j) =>
         btn(
           'f' + j,
-          '<span class="portrait" style="--x:' + (j % 3) * 50 + '%;--y:' + Math.floor(j / 3) * 100 + '%"></span>' + name,
+          '<span class="portrait" style="--x:' +
+            (j % 3) * 50 +
+            '%;--y:' +
+            Math.floor(j / 3) * 100 +
+            '%"></span>' +
+            name,
           j === f ? 'chosen' : '',
           room.seats.some((v) => !v.isBot && v.id !== room.myId && faction(v) === j),
         ),
@@ -528,7 +549,8 @@ window.boot = function (T, K, offline = false) {
         .join('') +
       '<div class="controls">' +
       (room.host
-        ? btn('add', '+ Bot', '', room.seats.length === 6) + btn('start', 'Partie starten', 'primary', room.seats.length < 2)
+        ? btn('add', '+ Bot', '', room.seats.length === 6) +
+          btn('start', 'Partie starten', 'primary', room.seats.length < 2)
         : 'Der Gastgeber startet die Partie.') +
       '</div>';
   }
@@ -565,12 +587,17 @@ window.boot = function (T, K, offline = false) {
   document.body.append(viewer);
   function benefit(i, after = false) {
     return {
-      Dorf: s.tiles[i].fort && !after ? 'Stadt · +1 ◆ je Runde und Dorfbonus' : 'Dorf · +1 Rekrut je Zug · als Stadt +1 ◆',
+      Dorf:
+        s.tiles[i].fort && !after ? 'Stadt · +1 ◆ je Runde und Dorfbonus' : 'Dorf · +1 Rekrut je Zug · als Stadt +1 ◆',
       Ebene: 'Ebene · +1 Rekrut je Zug',
       Wald: 'Wald · kostenlos befestigen',
       Berg: 'Berg · +1 Block bei Besetzung',
       Schrein: 'Schrein · +1 ◆ je Runde',
-      Thron: 'Thron · +2 ◆ je Runde',
+      Thron:
+        '+' +
+        K.throneIncome +
+        ' ♦ je Runde · ' +
+        (K.protectedThrone(s) ? 'Geschützt bis Ende Runde ' + s.throneUntil : '2 Runden Schutz bei Eroberung'),
       Burg: s.players.some((p) => p.home === i) ? 'Heimatburg · geschützt' : 'Freie Burg · +1 ◆ je Runde',
     }[K.map[i].terrain];
   }
@@ -803,7 +830,12 @@ window.boot = function (T, K, offline = false) {
           v.n +
           '</h3>' +
           (Math.min(20 - v.n, s.pool) > 1 ? btn('single', '+1 einzeln', 'single') : '') +
-          btn('recruit', '+' + Math.min(s.pool, 20 - v.n) + ' Rekrutieren', s.pool ? 'primary' : '', !s.pool || v.n === 20) +
+          btn(
+            'recruit',
+            '+' + Math.min(s.pool, 20 - v.n) + ' Rekrutieren',
+            s.pool ? 'primary' : '',
+            !s.pool || v.n === 20,
+          ) +
           btn(
             'fort',
             v.fort
@@ -848,6 +880,17 @@ window.boot = function (T, K, offline = false) {
           (s.tiles[sel].n - n) +
           (s.tiles[sel].n - n === 1 ? ' bleibt zurück' : ' bleiben zurück');
       };
+      if (to === 0 && s.tiles[0].owner < 0) {
+        const tip = document.createElement('p');
+        const updateTip = () =>
+          (tip.textContent =
+            'Belagerung gegen die Thronwache · +' +
+            K.siegeBonus(s, 0, +$('count').value, 2) +
+            ' Treffer (1 je 3 Truppen, max. 4)');
+        $('count').addEventListener('input', updateTip);
+        updateTip();
+        a.append(tip);
+      }
       a.prepend(line);
       refresh();
       $('count').addEventListener('input', (e) => {
@@ -974,7 +1017,10 @@ window.boot = function (T, K, offline = false) {
       setTimeout(() => {
         if (film === c && c.phase === 'sent') {
           done();
-          modal('Noch keine Antwort', '<p>Der Spielstand wurde noch nicht bestätigt. Prüfe die Verbindung zum Tisch.</p>');
+          modal(
+            'Noch keine Antwort',
+            '<p>Der Spielstand wurde noch nicht bestätigt. Prüfe die Verbindung zum Tisch.</p>',
+          );
         }
       }, 12000);
     send('action', c.order);
@@ -1084,7 +1130,8 @@ window.boot = function (T, K, offline = false) {
     modal(
       'Der Rat der Sechs',
       `<p>Am Ende einer Runde mit mindestens ${K.target} Splittern oder nach Runde 8 gewinnt das reichste Volk. Bei Gleichstand zählen zuerst Gebiete, dann Truppen. Bei völligem Gleichstand teilt ihr den Sieg.</p>
-<h3>Die Krone schmieden</h3><p>Je drei Gebiete geben 1 ◆. Jeder Schrein mit blauem Kristall gibt 1 ◆ zusätzlich, der Thron in der Mitte 2 ◆. Alle erhalten ihre Splitter nach der gesamten Runde. Der Startplatz wandert dann einen Sitz weiter.</p>
+<h3>Die Krone schmieden</h3><p>Je drei Gebiete geben 1 ◆. Jeder Schrein mit blauem Kristall gibt 1 ◆ zusätzlich, der Thron in der Mitte 4 ♦. Alle erhalten ihre Splitter nach der gesamten Runde. Der Startplatz wandert dann einen Sitz weiter.</p>
+<h3>Kronenfels</h3><p>30 Wachen verteidigen den Thron. Ihre Verluste bleiben bestehen. Gegen die neutrale Wache bringt Belagerung pro drei entsandten Truppen einen zusätzlichen Treffer (maximal vier). Nach jeder Übernahme ist der Thron für den Rest der Runde und zwei volle Folgerunden vor Angriffen geschützt. Wer ihn in Runde 3 erobert, kann ab Runde 6 wieder dort angegriffen werden. Eigene Märsche und Verstärkung bleiben möglich.</p>
 <h3>Dein Zug</h3><p>Wähle ein eigenes Gebiet. Setze dort deine drei kostenlosen Rekruten ein. Mit „+1“ verteilst du sie einzeln, mit „Rekrutieren“ setzt du die übrigen zusammen ein. In ein Gebiet passen 20 Truppen. Unbenutzte Rekruten verfallen. Du hast drei Befehle. Dörfer und Ebenen bringen zu Zugbeginn je einen zusätzlichen Rekruten. Jede Art zählt nur einmal.</p><h3>Land und Leute</h3><p>Befestige ein Dorf, um eine Stadt zu bauen. Jede Stadt und jede eroberte freie Burg bringt 1 ◆ pro Runde. Belagerung oder Eroberung macht eine Stadt wieder zum Dorf. Besetzte Berge geben einen zusätzlichen Block. Im Wald kostet die Befestigung keinen Befehl. Auch dann gilt das Limit von einem Bau pro Zug.</p>
 <p>Ein Marsch oder Angriff kostet einen Befehl. Wähle ein goldenes Ziel und stelle die Truppenzahl ein. Im Filmmodus kannst du nach dem Anmarsch noch umkehren. Erst „Würfeln“ macht den Angriff verbindlich. Im Kurzmodus wird automatisch gewürfelt. Eine Wache bleibt zurück. Die Heimatburgen der Mitspieler sind geschützt. Einmal pro Zug kannst du für einen Befehl befestigen. Das blockt einen Treffer pro Schlacht.</p>
 <h3>Symbolwürfel</h3><p>Bis zu vier Angreifer und drei Verteidiger würfeln je einmal. ⚔ und ➶ treffen, ⛨ blockt. ♛ gibt einen Block und beim Angriff zusätzlich einen Treffer. Zwei ⚑ ergeben einen Block und im Angriff einen Treffer. Ab zwei ☠ verliert die eigene Seite zusätzlich eine Einheit.</p>
@@ -1181,7 +1228,18 @@ window.boot = function (T, K, offline = false) {
               .map(({ e, name, turn }, j) =>
                 btn(
                   'report' + j,
-                  'R' + turn + ' · ' + K.map[e.to].name + ' · ' + name[0] + ' −' + e.lost + ' / ' + name[1] + ' −' + e.kills,
+                  'R' +
+                    turn +
+                    ' · ' +
+                    K.map[e.to].name +
+                    ' · ' +
+                    name[0] +
+                    ' −' +
+                    e.lost +
+                    ' / ' +
+                    name[1] +
+                    ' −' +
+                    e.kills,
                   'entry',
                 ),
               )
