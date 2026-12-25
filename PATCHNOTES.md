@@ -9,8 +9,9 @@
 <p><img src="docs/pages/patch-fresh.svg" width="100%" alt="Frisch serviert"></p>
 
 <details open>
-<summary><b>Freitag, 25. Dezember</b> · 4 Änderungen</summary>
+<summary><b>Freitag, 25. Dezember</b> · 5 Änderungen</summary>
 
+- 🟢 **Allgemein** · Auf der Startseite gibt es unten links „Quellen & Lizenzen“ mit allen verwendeten Klängen, Bibliotheken und Schriften. <sub>v1.64.5</sub>
 - 🔴 **Donnerbalken** · Die Karten liegen beim Betreten der Lobby sofort da, und die Glocken schwingen erst, wenn sie auch klingen <sub>v1.64.4</sub>
 - 🟢 **Allgemein** · Nach 4 Minuten mit echten Mitspielern gibt es auch als Verlierer ein paar Münzen <sub>v1.64.3</sub>
 - 🟢 **Donnerbalken** · Beim Einlassen steht jetzt groß da, dass der Gast noch ins Klo muss <sub>v1.64.2</sub>
