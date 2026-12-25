@@ -50,12 +50,12 @@ window.realmScene = function (THREE, K, pick, inspect) {
     ballG = new T.DodecahedronGeometry(1, 0),
     orbG = new T.IcosahedronGeometry(1, 3),
     beadG = new T.IcosahedronGeometry(1, 1),
-    roundG = rounded(0.16),
+    roundG = rounded(0.17),
     ball = (p, c, ...v) => shape(p, sculpt ? (Math.max(v[3], v[4], v[5]) > 0.07 ? orbG : beadG) : ballG, c, ...v),
     box = (p, c, ...v) => shape(p, sculpt ? roundG : boxG, c, ...v);
   // a unit cube with softened edges
   function rounded(r) {
-    const geo = new T.BoxGeometry(1, 1, 1, 6, 6, 6),
+    const geo = new T.BoxGeometry(1, 1, 1, 3, 3, 3),
       pos = geo.attributes.position,
       normal = geo.attributes.normal,
       v = new T.Vector3(),
@@ -900,6 +900,7 @@ window.realmScene = function (THREE, K, pick, inspect) {
       normals = [],
       shine = [],
       turn = new T.Matrix3(),
+      n = new T.Vector3(),
       inverse = group.matrixWorld.clone().invert(),
       xyz = [],
       rgb = [],
@@ -931,7 +932,7 @@ window.realmScene = function (THREE, K, pick, inspect) {
           if (smooth) {
             // gathered shadow towards the feet, a little grain in cloth and leather
             tint = (0.8 + 0.3 * Math.min(1, Math.max(0, v.y * 0.75))) * (1 + (metal ? 0.02 : 0.05) * sin(v.x * 91 + v.y * 143) * sin(v.z * 117 + v.y * 67));
-            const n = new T.Vector3().fromBufferAttribute(normal, idx ? idx.getX(i) : i).applyMatrix3(turn).normalize();
+            n.fromBufferAttribute(normal, idx ? idx.getX(i) : i).applyMatrix3(turn).normalize();
             normals.push(n.x, n.y, n.z);
             shine.push(metal);
           }
@@ -3398,24 +3399,42 @@ window.realmScene = function (THREE, K, pick, inspect) {
   cy(podium, iron, 0, 0.328, 0, 1.16, 0.65, 1.4, 16);
   cy(podium, gold, 0, 0.671, 0, 1.22, 0.07, 1.26, 16);
   const hero = g(podium, 0, 0.71, 0);
+  // One fine duellist per faction; the other side of the table gets a copy sharing its geometry.
   const duos = [[], []];
-  const duo = (side, f) =>
-    (duos[side][f] ??= (() => {
-      const a = fighter(f, true);
-      // One draw per articulated part, including moving wings.
-      for (const part of [a.arm, ...a.wings]) {
-        part.removeFromParent();
-        bake(part);
-      }
-      a.body.removeFromParent();
-      bake(a.p);
-      bake(a.body);
-      a.p.add(a.body);
-      a.body.add(a.arm, ...a.wings);
-
-      a.root.visible = false;
-      return a;
-    })());
+  const duellist = (f) => {
+    const a = fighter(f, true);
+    // One draw per articulated part, including moving wings.
+    for (const part of [a.arm, ...a.wings]) {
+      part.removeFromParent();
+      bake(part);
+    }
+    a.body.removeFromParent();
+    bake(a.p);
+    bake(a.body);
+    a.p.add(a.body);
+    a.body.add(a.arm, ...a.wings);
+    a.p.userData.part = 'p';
+    a.body.userData.part = 'body';
+    a.arm.userData.part = 'arm';
+    a.wings.forEach((w, k) => (w.userData.part = 'wing' + k));
+    a.root.visible = false;
+    return a;
+  };
+  const twin = (a) => {
+    const root = a.root.clone(),
+      part = {};
+    root.traverse((o) => o.userData.part && (part[o.userData.part] = o));
+    world.add(root);
+    return { root, f: a.f, p: part.p, body: part.body, arm: part.arm, wings: a.wings.map((_, k) => part['wing' + k]) };
+  };
+  const duo = (side, f) => (duos[side][f] ??= side ? twin(duo(0, f)) : duellist(f));
+  // sculpt them one by one while the table is quiet, so a first battle does not stutter
+  let warmed = false;
+  const warm = (s) => {
+    if (warmed || s.phase !== 'play') return;
+    warmed = true;
+    [...new Set(s.players.map((v) => v.f).concat(6))].forEach((f, k) => setTimeout(() => duo(1, f), 1500 + k * 700));
+  };
   for (let i = 0; i < 47; i++) sparks.push(ball(world, i % 2 ? plain : ice, 0, 0, 0, 0.02, 0.02, 0.02));
   const arrow = g(world),
     breath = g(world);
@@ -3484,6 +3503,7 @@ window.realmScene = function (THREE, K, pick, inspect) {
       if (i >= 0) claim = { i, start: performance.now() };
     }
     state = s;
+    warm(s);
     sel = from;
     podium.visible = s.phase === 'gameOver';
     if (podium.visible) {
