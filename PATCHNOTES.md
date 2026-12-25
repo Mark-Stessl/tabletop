@@ -6,19 +6,27 @@
 
 <p align="center">🟢 <b>Neu</b> &nbsp;&nbsp; 🟡 <b>Überarbeitung</b> &nbsp;&nbsp; 🔴 <b>Fix</b></p>
 
-<p><img src="docs/pages/patch-fresh.svg" width="100%" alt="Frisch serviert"></p>
+<p align="center"><img src="docs/pages/patch-v1-69-0.svg" width="100%" alt="Drachenhort: Rangliste und ein lautes „Du bist dran“"></p>
 
-<details open>
-<summary><b>Freitag, 25. Dezember</b> · 1 Änderung</summary>
+<details>
+<summary><b>Alle Details lesen</b></summary>
+
+> Dieser Patch bringt Neues, Überarbeitungen und Fehlerbehebungen.
+
+## 📋 Patch-Details
+- 🟡 **Überarbeitung** · Beute als Rangliste links: die Reihen tauschen Plätze, jedes neue Teil erscheint daneben
+- 🟡 **Überarbeitung** · „Du bist dran“ in Gold, groß über den Bildschirm und mit Glockenton
 
 - 🟡 **Drachenhort** · Online-Punkt und ✕ sitzen an den Ecken der Wappen; im Spiel steht nur noch der Raum-Code <sub>v1.68.1</sub>
 
 </details>
 
-<p align="center"><img src="docs/pages/patch-v1-68-0.svg" width="100%" alt="Drachenhort: Banner aufgeräumt"></p>
+<p><img src="docs/pages/patch-archive.svg" width="100%" alt="Frühere große Patches"></p>
+
+<p><img src="docs/pages/patch-v1-68-0.svg" width="100%" alt="Drachenhort: Banner aufgeräumt"></p>
 
 <details>
-<summary><b>Alle Details lesen</b></summary>
+<summary>Details</summary>
 
 > Dieser Patch bringt Neues, Überarbeitungen und Fehlerbehebungen.
 
@@ -28,8 +36,6 @@
 - 🟡 **Überarbeitung** · „Du bist dran“ hat ein eigenes Banner
 
 </details>
-
-<p><img src="docs/pages/patch-archive.svg" width="100%" alt="Frühere große Patches"></p>
 
 <p><img src="docs/pages/patch-v1-67-0.svg" width="100%" alt="Drachenhort: Die Burgmauer"></p>
 

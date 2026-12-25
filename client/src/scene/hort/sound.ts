@@ -58,6 +58,12 @@ export function loot(points: number) {
   for (let i = 0; i < Math.max(2, points); i++) tone(i * 0.075, 0.45, notes[i % notes.length]!, notes[i % notes.length]!, 0.09, 'triangle');
 }
 
+/** two bright bells: you are up */
+export function yourTurn() {
+  tone(0, 0.45, 784, 784, 0.12, 'triangle');
+  tone(0.16, 0.8, 1175, 1175, 0.12, 'triangle');
+}
+
 export function growl(loud = 0.6) {
   tone(0, 1.1, 96, 52, 0.28 * loud, 'sawtooth');
   tone(0.05, 1.0, 131, 70, 0.14 * loud, 'square');

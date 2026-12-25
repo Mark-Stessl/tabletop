@@ -1,8 +1,34 @@
-// Drachenhort's little pictures: the six seats' signs and a gold coin.
+// Drachenhort's little pictures: the six seats' signs and the pieces of the ruin.
 
-import { DH_SEAT_COLORS } from '@tabletop/shared';
+import { DH_SEAT_COLORS, type drachenhort } from '@tabletop/shared';
 
 export const seatOf = (color: string) => Math.max(0, DH_SEAT_COLORS.indexOf(color as (typeof DH_SEAT_COLORS)[number]));
+
+/** a piece of the ruin, flat from the side */
+export function PieceIcon({ kind }: { kind: drachenhort.Kind }) {
+  return (
+    <svg width={38} height={20} viewBox="0 0 46 24" aria-hidden>
+      {kind === 'balken' ? (
+        <>
+          <rect x="1" y="4" width="44" height="17" rx="3" fill="#a8642a" stroke="#3a1c08" strokeWidth="1.5" />
+          <path d="M4 9h38M4 15h30" stroke="#d39652" strokeWidth="1.2" />
+          <path d="M9 4v17M37 4v17" stroke="#26222c" strokeWidth="3.5" />
+        </>
+      ) : kind === 'gold' ? (
+        <>
+          <rect x="1" y="2" width="44" height="20" rx="4" fill="#f0b932" stroke="#6a4304" strokeWidth="1.5" />
+          <path d="M5 6h36" stroke="#fff0b8" strokeWidth="2" strokeLinecap="round" />
+          <path d="M23 7l6 6-6 6-6-6Z" fill="#c8102e" stroke="#4a020e" />
+        </>
+      ) : (
+        <>
+          <rect x={kind === 'quader' ? 12 : 1} y="2" width={kind === 'quader' ? 22 : 44} height="20" rx="4" fill="#a9a4bd" stroke="#2b2640" strokeWidth="1.5" />
+          <path d={kind === 'quader' ? 'M16 6h14M23 6l3 7-2 6' : 'M5 6h34M14 6l4 8-3 7'} stroke="#d9d5e8" strokeWidth="1.2" fill="none" />
+        </>
+      )}
+    </svg>
+  );
+}
 
 /** the signs on the six shields: tower, coin, flame, key, crown, egg */
 export const SIGNS = [
@@ -19,15 +45,6 @@ export function SeatSign({ seat, className = '' }: { seat: number; className?: s
   return (
     <svg viewBox="6 7 20 20" className={className} aria-hidden>
       <path d={SIGNS[seat % 6]} fill="#fff8e6" fillRule="evenodd" />
-    </svg>
-  );
-}
-
-export function Gold({ className = '' }: { className?: string }) {
-  return (
-    <svg viewBox="0 0 20 20" className={className} aria-hidden>
-      <circle cx="10" cy="10" r="8.500" fill="#ffcf55" stroke="#8a5a12" strokeWidth="1.800" />
-      <circle cx="10" cy="10" r="4.500" fill="none" stroke="#b8801f" strokeWidth="1.500" />
     </svg>
   );
 }

@@ -1,5 +1,15 @@
 # Patch notes
 
+# 🚀 `v1.69.0` · 2026-12-25 · Drachenhort: Rangliste und ein lautes „Du bist dran“
+
+> Dieser Patch bringt Neues, Überarbeitungen und Fehlerbehebungen.
+
+## 📋 Patch-Details
+- 🟡 **Überarbeitung** · Beute als Rangliste links: die Reihen tauschen Plätze, jedes neue Teil erscheint daneben
+- 🟡 **Überarbeitung** · „Du bist dran“ in Gold, groß über den Bildschirm und mit Glockenton
+
+---
+
 - `v1.68.1` · 2026-12-25 · Drachenhort: 🟡 **Überarbeitung** · Online-Punkt und ✕ sitzen an den Ecken der Wappen; im Spiel steht nur noch der Raum-Code
 
 # 🚀 `v1.68.0` · 2026-12-25 · Drachenhort: Banner aufgeräumt

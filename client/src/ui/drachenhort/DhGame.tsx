@@ -5,15 +5,15 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { AnimatePresence } from 'motion/react';
 import { toast } from 'sonner';
-import type { drachenhort, RoomInfo } from '@tabletop/shared';
+import { drachenhort, type RoomInfo } from '@tabletop/shared';
 import type { DhRoomState, RoomError } from '../../net/useRoom';
 import { SoundToggle } from '../../audio/SoundToggle';
 import { play } from '../../audio/sound';
-import { loot, fanfare } from '../../scene/hort/sound';
+import { loot, fanfare, yourTurn } from '../../scene/hort/sound';
 import { GameLoading, SceneBoundary, useSceneReady } from '../LazyScene';
 import type { DhSceneHandle } from '../../scene/hort/DhScene';
 import type { Doing, Role } from '../../scene/hort/table';
-import { Banner, BannerPaints, Call, Eye, HostMark, Leave, Players, RoomCode } from './DhHud';
+import { Banner, BannerPaints, Call, Eye, HostMark, Leave, Ranking, RoomCode, type Gain } from './DhHud';
 import { DhRules } from './DhRules';
 import { DhWin } from './DhWin';
 
@@ -78,16 +78,29 @@ export function DhGame({ room, dh, error, myId, isHost, hostTab, onAction, onPos
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [error?.id]);
 
+  // the chime and the headline across the middle, once per turn of your own
+  const up = myTurn && sceneReady;
+  useEffect(() => {
+    if (up) yourTurn();
+  }, [up, g.seq]);
+
   // what just happened
+  const [gain, setGain] = useState<Gain | null>(null);
+  useEffect(() => {
+    if (!gain) return;
+    const t = setTimeout(() => setGain(null), 2800);
+    return () => clearTimeout(t);
+  }, [gain]);
   const seen = useRef(dh.eventsSeq);
   useEffect(() => {
     if (seen.current === dh.eventsSeq) return;
     seen.current = dh.eventsSeq;
     const nameOf = (id: string) => g.players.find((p) => p.id === id)?.name ?? '?';
     for (const e of dh.events) {
-      if (e.type === 'took' && e.points > 0) {
-        loot(e.points);
-        toast(`+${e.points} für ${nameOf(e.player)}`, { id: 'dh-took' });
+      if (e.type === 'took') {
+        if (e.points > 0) loot(e.points);
+        const kind = drachenhort.layout(g.mode, g.seed)[e.piece]!.kind;
+        setGain({ id: dh.eventsSeq, who: e.player, kind, points: g.mode === 'schatz' ? e.points : 1 });
       }
       if (e.type === 'fell') toast(`Die Ruine stürzt ein!`, { id: 'dh-took', description: `${nameOf(e.player)} hat den Drachen geweckt.` });
     }
@@ -165,7 +178,7 @@ export function DhGame({ room, dh, error, myId, isHost, hostTab, onAction, onPos
 
       <div className="dh-bottom">
         {playing && (
-          <Call mine={myTurn}>
+          <Call mine={myTurn} loud={myTurn && doing === 'idle'}>
             <b>{title}</b>
             {hint && <span>{hint}</span>}
             {myTurn && doing === 'placing' && (
@@ -173,19 +186,24 @@ export function DhGame({ room, dh, error, myId, isHost, hostTab, onAction, onPos
             )}
           </Call>
         )}
-        <Players
-          gold={g.mode === 'schatz'}
-          seats={g.players.map((p, i) => ({
-            id: p.id,
-            name: p.id === myId ? 'Du' : p.name,
-            color: p.color,
-            score: g.mode === 'schatz' ? g.points[i]! : g.pulls[i]!,
-            look: room.looks?.[p.id],
-            on: playing ? i === g.current : g.winners.includes(p.id),
-            away: dh.seats.some((s) => s.id === p.id && !s.isBot && !s.connected),
-          }))}
-        />
       </div>
+
+      <Ranking
+        gold={g.mode === 'schatz'}
+        gain={gain}
+        seats={g.players.map((p, i) => ({
+          id: p.id,
+          name: p.id === myId ? 'Du' : p.name,
+          color: p.color,
+          score: g.mode === 'schatz' ? g.points[i]! : g.pulls[i]!,
+          look: room.looks?.[p.id],
+          me: p.id === myId,
+          on: playing ? i === g.current : g.winners.includes(p.id),
+          away: dh.seats.some((s) => s.id === p.id && !s.isBot && !s.connected),
+        }))}
+      />
+
+      {up && <div key={g.seq} className="dh-shout" aria-hidden>Du bist dran!</div>}
 
       <AnimatePresence>{showWin && <DhWin g={g} myId={myId} looks={room.looks} isHost={isHost} onAgain={onAgain} onLeave={onLeave} />}</AnimatePresence>
       <AnimatePresence>{rules && <DhRules onClose={() => setRules(false)} />}</AnimatePresence>
