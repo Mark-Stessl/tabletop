@@ -1,0 +1,185 @@
+/* Drachenhort's screen: the overlay in the game and the rulebook. Not in a layer, so these beat the utilities. */
+
+/* ---------- the two banners ---------- */
+
+.dh-banner {
+  position: absolute;
+  top: var(--safe-t);
+  z-index: 40;
+  height: 128px;
+  color: #ffe9b8;
+  font-family: Georgia, 'Palatino Linotype', serif;
+  /* the sound panel takes these */
+  --bar-bg: linear-gradient(#8e1a26, #4d0a13);
+  --bar-edge: #e8b84e;
+  --bar-ink: #ffe9b8;
+}
+.dh-banner--left { left: calc(var(--safe-l) + 34px); }
+.dh-banner--right { right: calc(var(--safe-r) + 34px); }
+.dh-banner > svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+.dh-banner__shadow { filter: drop-shadow(0 10px 10px #000b); }
+.dh-banner nav { position: absolute; left: 0; right: 0; top: 24px; height: 82px; display: flex; justify-content: center; align-items: stretch; }
+.dh-banner nav button {
+  width: 90px;
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 8px;
+  padding: 0;
+  border: 0;
+  border-radius: 14px;
+  background: transparent;
+  color: inherit;
+  font: 700 13px/1 Georgia, 'Palatino Linotype', serif;
+  letter-spacing: 0.03em;
+  cursor: pointer;
+  transition: background-color 180ms, transform 160ms var(--ease-out);
+}
+.dh-banner nav button:active { transform: scale(0.95); }
+.dh-banner nav button > svg {
+  width: 32px;
+  height: 32px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.9;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  transition: transform 220ms var(--ease-out), filter 220ms;
+}
+@media (hover: hover) and (pointer: fine) {
+  .dh-banner nav button:hover { background: #ffffff1a; }
+  .dh-banner nav button:hover > svg { transform: translateY(-3px); filter: drop-shadow(0 0 8px #ffc65a); }
+}
+.dh-banner nav button[data-armed] { color: #fff; background: linear-gradient(#ff6b5e, #c01f16); }
+.dh-banner nav .dh-banner__link { width: 120px; gap: 5px; }
+.dh-banner__link b { font-size: 12px; letter-spacing: 0.22em; color: #ffcf7a; }
+.dh-banner__host { display: grid; place-items: center; width: 50px; }
+
+/* ---------- the eye ---------- */
+
+.dh-eye {
+  position: absolute;
+  top: calc(var(--safe-t) + 14px);
+  left: 50%;
+  translate: -50% 0;
+  z-index: 40;
+  width: 270px;
+  overflow: visible;
+  pointer-events: none;
+  filter: drop-shadow(0 8px 10px #000c);
+  transition: filter 500ms;
+}
+.dh-eye[data-awake] { filter: drop-shadow(0 8px 10px #000c) drop-shadow(0 0 22px #ff5a3ccc); }
+
+/* ---------- the players and whose turn it is ---------- */
+
+.dh-bottom {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 40;
+  display: grid;
+  justify-items: center;
+  gap: 18px;
+  padding: 70px 12px calc(var(--safe-b) + 14px);
+  pointer-events: none;
+  color: #ffe9b8;
+  font-family: Georgia, 'Palatino Linotype', serif;
+  background: linear-gradient(#07040f00, #07040f8c 55%, #07040fd9);
+}
+.dh-call { display: grid; justify-items: center; gap: 8px; text-align: center; }
+.dh-call b { font-size: clamp(24px, 2.2vw, 32px); line-height: 1; font-weight: 900; text-shadow: 0 3px 0 #5f0d18, 0 0 4px #000, 0 6px 18px #000; }
+.dh-call[data-mine] b { font-size: clamp(36px, 3.4vw, 52px); color: #ffe29a; text-shadow: 0 3px 0 #5f0d18, 0 0 4px #000, 0 6px 18px #000, 0 0 30px #ff9a3a66; }
+.dh-call span { font: 700 14px/1.3 system-ui, sans-serif; text-shadow: 0 2px 4px #000, 0 0 3px #000; }
+.dh-call button {
+  pointer-events: auto;
+  padding: 9px 22px;
+  border: 2px solid #e8b84e;
+  border-radius: 999px;
+  background: linear-gradient(#a32331, #5f0d18);
+  color: #ffe9b8;
+  font: 800 14px/1 Georgia, serif;
+  cursor: pointer;
+  box-shadow: 0 6px 14px #000a;
+  transition: transform 160ms var(--ease-out);
+}
+.dh-call button:active { transform: scale(0.95); }
+
+.dh-players { display: flex; align-items: flex-end; justify-content: center; gap: 96px; margin: 0; padding: 0; list-style: none; }
+.dh-players[data-many] { gap: clamp(20px, 3.6vw, 52px); }
+.dh-players li { display: grid; justify-items: center; gap: 5px; min-width: 74px; text-shadow: 0 2px 6px #000, 0 0 3px #000; transition: opacity 300ms; }
+.dh-players li[data-away] { opacity: 0.5; }
+.dh-players__face {
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  width: 74px;
+  height: 74px;
+  margin-bottom: 6px;
+  border-radius: 50%;
+  box-shadow: 0 0 0 3px #1a0f08, 0 0 0 7px #e8b84e, 0 10px 18px #000b;
+  transition: width 300ms var(--ease-out), height 300ms var(--ease-out), box-shadow 300ms;
+}
+.dh-players li[data-on] .dh-players__face { width: 98px; height: 98px; margin-inline: 8px; box-shadow: 0 0 0 4px #1a0f08, 0 0 0 10px #e8b84e, 0 0 44px 10px #ffa53aaa; }
+.dh-players__name { max-width: 120px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 15px; font-weight: 700; }
+.dh-players__score { display: flex; align-items: center; gap: 7px; font: 900 24px/1 ui-rounded, system-ui, sans-serif; font-variant-numeric: tabular-nums; }
+.dh-players__score small { font-size: 13px; font-weight: 800; }
+.dh-players li[data-on] .dh-players__score { font-size: 30px; color: #ffd36b; }
+
+/* narrower windows: the banners and the eye shrink, so they keep clear of each other */
+@media (max-width: 1300px) {
+  .dh-banner, .dh-eye { zoom: 0.8; }
+}
+@media (max-width: 1000px) {
+  .dh-banner, .dh-eye { zoom: 0.62; }
+  .dh-players { zoom: 0.8; }
+}
+
+/* lower windows: the players shrink, so they leave the bottom of the ruin free */
+@media (max-height: 1100px) {
+  .dh-bottom { zoom: 0.82; gap: 12px; }
+}
+@media (max-height: 820px) {
+  .dh-bottom { zoom: 0.62; gap: 8px; }
+}
+
+/* ---------- the rulebook: a scroll ---------- */
+
+.dh-scroll__rod {
+  position: relative;
+  z-index: 2;
+  height: 26px;
+  margin-inline: -16px;
+  flex: none;
+  border-radius: 13px;
+  background: linear-gradient(#f0c98a, #a9692c 30%, #6b3a14 68%, #3a1d08);
+  box-shadow: 0 8px 14px -4px #000b;
+}
+.dh-scroll__rod::before,
+.dh-scroll__rod::after {
+  content: '';
+  position: absolute;
+  top: -5px;
+  width: 24px;
+  height: 36px;
+  border-radius: 10px;
+  background: radial-gradient(circle at 36% 28%, #fff2b8, #e0a62e 45%, #7a4f0c);
+  box-shadow: 0 3px 6px #0008;
+}
+.dh-scroll__rod::before { left: -12px; }
+.dh-scroll__rod::after { right: -12px; }
+.dh-scroll__sheet {
+  color: #3a230e;
+  background:
+    linear-gradient(90deg, #7a4c1c66, #0000 26px calc(100% - 26px), #7a4c1c66),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='260' height='260'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.014' numOctaves='5' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .45 0 0 0 0 .28 0 0 0 0 .08 .55 0 0 0 -.19'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"),
+    #f3e2b4;
+  scrollbar-width: thin;
+  scrollbar-color: #8a5a2488 transparent;
+}
+.dh-scroll__art {
+  border-radius: 50%;
+  background: radial-gradient(closest-side, #4a2e6e 0%, #4a2e6ecc 55%, #4a2e6e00 100%);
+}
+.dh-scroll__key { color: #fff0da; background: #8e1417; box-shadow: 0 2px 0 #4a0508; }
