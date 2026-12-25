@@ -1,5 +1,7 @@
 # Patch notes
 
+- `v1.64.4` · 2026-12-25 · Donnerbalken: 🔴 **Fix** · Die Karten liegen beim Betreten der Lobby sofort da, und die Glocken schwingen erst, wenn sie auch klingen
+
 - `v1.64.3` · 2026-12-25 · Allgemein: 🟢 **Neu** · Nach 4 Minuten mit echten Mitspielern gibt es auch als Verlierer ein paar Münzen
 
 - `v1.64.2` · 2026-12-25 · Donnerbalken: 🟢 **Neu** · Beim Einlassen steht jetzt groß da, dass der Gast noch ins Klo muss
