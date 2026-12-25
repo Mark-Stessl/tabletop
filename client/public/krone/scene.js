@@ -465,6 +465,7 @@ window.realmScene = function (THREE, K, pick, inspect) {
     const inverse = group.matrixWorld.clone().invert(),
       xyz = [],
       rgb = [],
+      distant = [],
       remove = [],
       v = new T.Vector3();
     group.traverse((o) => {
@@ -473,6 +474,7 @@ window.realmScene = function (THREE, K, pick, inspect) {
         pos = o.geometry.attributes.position,
         idx = o.geometry.index,
         c = o.material.color;
+      const start = xyz.length / 3;
       for (let i = 0; i < (idx ? idx.count : pos.count); i++) {
         v.fromBufferAttribute(pos, idx ? idx.getX(i) : i).applyMatrix4(m);
         xyz.push(v.x, v.y, v.z);
@@ -491,6 +493,12 @@ window.realmScene = function (THREE, K, pick, inspect) {
           rgb.push(vertex.getX(k), vertex.getY(k), vertex.getZ(k));
         } else rgb.push(c.r * tint, c.g * tint, c.b * tint);
       }
+      if (group.userData.site !== undefined) {
+        let size = 0;
+        for (let j = start * 3; j < xyz.length; j++) size = Math.max(size, Math.abs(xyz[j] - xyz[start * 3 + (j % 3)]));
+        if (size > 0.112 || (o.geometry === boxG && size > 0.094))
+          for (let j = start; j < xyz.length / 3; j++) distant.push(j);
+      }
       remove.push(o);
     });
     remove.forEach((o) => o.removeFromParent());
@@ -498,6 +506,11 @@ window.realmScene = function (THREE, K, pick, inspect) {
     geom.setAttribute('position', new T.Float32BufferAttribute(xyz, 3));
     geom.setAttribute('color', new T.Float32BufferAttribute(rgb, 3));
     geom.computeVertexNormals();
+    if (distant.length && distant.length < xyz.length * 0.332) {
+      geom.setIndex(distant);
+      geom.userData.low = geom.index;
+      geom.setIndex(null);
+    }
     return mesh(group, geom, figures.has(group) ? enamel : paint);
   }
   const world = g(S),
@@ -654,6 +667,57 @@ window.realmScene = function (THREE, K, pick, inspect) {
   }
   watershed([-1.6, -4.9], 2.08);
   watershed([1.7, -3.9], 1.09);
+  // Lay the courtyard out to the actual edge of the province, leaving the
+  // same strip free for the faction colour, rivers and shared crossings.
+  function paving(i) {
+    const kind = K.map[i].terrain,
+      town = kind === 'Dorf',
+      castle = kind === 'Burg',
+      next = kind === 'Schrein';
+    if (!town && !castle && !next && i !== 0) return;
+    const [x, z] = xz[i],
+      realm = (i - 37) / 4;
+    land.save();
+    land.translate(x, z);
+    const lot = new Path2D();
+    for (const [a, b] of outlines[i]) lot.lineTo((a - x) * 0.891, (b - z) * 0.891);
+    lot.closePath();
+    land.clip(lot);
+    land.fillStyle = town
+      ? '#735740'
+      : castle
+        ? ['#705a42', '#405629', '#503933', '#643723', '#413449', '#42212b'][realm]
+        : next
+          ? '#55614b'
+          : '#37455d';
+    land.fillRect(-1.4, -1.4, 2.8, 2.8);
+    const cobble = town
+      ? '#c29870'
+      : castle
+        ? ['#ac956e', '#729849', '#806457', '#985433', '#675577', '#712e29'][realm]
+        : next
+          ? '#8f9765'
+          : '#687894';
+    land.fillStyle = cobble;
+    for (let j = -13; j <= 13; j++)
+      for (let k = -8; k <= 8; k++) {
+        land.globalAlpha = 0.54 + 0.42 * (0.5 + 0.5 * cos(k * 93 + j * 22 + i));
+        land.fillRect(k * 0.177 + (j % 2) * 0.086, j * 0.105, 0.165, 0.094);
+      }
+    land.globalAlpha = 1;
+    for (let j = 0; j < 6; j++) {
+      land.save();
+      land.rotate(((j + 0.5) * pi) / 3);
+      land.fillStyle = town ? '#dbc29b' : castle ? '#ad8b68' : '#b8b193';
+      for (let k = 0; k < 10; k++) land.fillRect(0.114 * k, -0.078, 0.104, 0.156);
+      land.restore();
+    }
+    stroke(land, lot, 0.075, '#34251e');
+    stroke(land, lot, 0.043, '#c8a265');
+    land.restore();
+  }
+  K.map.forEach((m) => paving(m.i));
+  const crossings = [];
   function paintStreams(c) {
     c.save();
     for (const { path, route } of streams) {
@@ -667,19 +731,12 @@ window.realmScene = function (THREE, K, pick, inspect) {
       ])
         stroke(c, path, w, color);
       for (let j = 18; j < route.length - 6; j += 48) {
+        // Use the entire edge to keep the abutments perpendicular to the banks.
         const [x, z] = route[j],
-          a = route[j - 2],
-          b = route[j + 2];
-        c.save();
-        c.translate(x, z);
-        c.rotate(Math.atan2(b[1] - a[1], b[0] - a[0]) + pi / 2);
-        c.fillStyle = '#422819';
-        c.fillRect(-0.225, -0.113, 0.45, 0.226);
-        for (let l = 0; l < 8; l++) {
-          c.fillStyle = l % 2 ? '#da9a58' : '#ba7636';
-          c.fillRect(-0.217 + l * 0.055, -0.083, 0.047, 0.166);
-        }
-        c.restore();
+          a = route[j - 6],
+          b = route[j + 6];
+        crossings.push({ x, z, angle: Math.atan2(b[0] - a[0], b[1] - a[1]) });
+        wash(x, z, 0.343, '#161b20b0');
       }
     }
     c.restore();
@@ -1475,8 +1532,11 @@ window.realmScene = function (THREE, K, pick, inspect) {
   function town(p, i, style) {
     const district = (i - 20) / 3,
       slateRoof = [0x9e341c, 0x205477, 0x397d78, 0x664465, 0x974027, 0x305068][district];
-    cy(p, 0x655240, 0, 0.003, 0, 1.005, 0.047, 1.033, 24);
-    cy(p, 0xb29978, 0, 0.032, 0, 0.985, 0.019, 1.007, 24);
+    cy(p, 0xb29978, 0, 0.019, 0, 0.532, 0.04, 0.573, 18);
+    for (let k = 0; k < 12; k++) {
+      const a = (k * pi) / 6;
+      box(p, 0x927157, 0.771 * sin(a), 0.018 + k * 0.00012, 0.771 * cos(a), 0.396, 0.038, 0.461).rotation.y = a;
+    }
     // Three intersecting lanes of staggered pale stone setts.
     for (let n = 0; n < 3; n++) {
       const road = g(p, 0, 0.045 + n * 0.003, 0);
@@ -1606,61 +1666,46 @@ window.realmScene = function (THREE, K, pick, inspect) {
     cy(p, 0xbda381, 0, 0.153, -0.174, 0.014, 0.108, 0.03, 8);
     cy(p, 0xd1ae62, 0, 0.209, -0.174, 0.059, 0.02, 0.021, 8);
   }
-  function parapet(p, isTown) {
-    const n = isTown ? 14 : 7;
-    for (let j = 0; j < n; j++) {
-      if (isTown && j === 0) continue;
-      const a = isTown ? (2 * pi * j) / n : (j - 3) * 0.255;
-      const r = isTown ? 1.071 : 0.977,
-        v = g(p, r * sin(a), 0, r * cos(a));
+  function parapet(p) {
+    for (let j = -3; j <= 3; j++) {
+      const a = j * 0.255,
+        v = g(p, 0.977 * sin(a), 0, 0.977 * cos(a));
       v.rotation.y = a;
-      if (isTown) {
-        box(v, 0x937763, 0, 0.144, 0, 0.506, 0.29, 0.092);
-        box(v, 0xcdb89d, 0, 0.29, 0, 0.51, 0.041, 0.123);
-        for (let k = -1; k <= 1; k++) {
-          box(v, k % 2 ? 0xbaa084 : 0xb09777, k * 0.154, 0.096, 0.048, 0.15, 0.076, 0.017);
-          box(v, 0x372c2a, k * 0.154, 0.206, 0.05, 0.024, 0.069, 0.015);
-        }
-        for (let l = -1; l <= 1; l++) box(v, 0xd1b795, l * 0.169, 0.355, 0, 0.092, 0.093, 0.132);
-      } else {
-        for (let k of [-1, 1]) {
-          cy(v, bark, k * 0.058, 0.163, 0, 0.051, 0.326, 0.065, 6);
-          cy(v, 0xe9bd81, k * 0.058, 0.37, 0, 0.002, 0.091, 0.053, 6);
-        }
-        box(v, iron, 0, 0.23, 0.056, 0.235, 0.064, 0.039);
+      for (const k of [-1, 1]) {
+        cy(v, bark, k * 0.058, 0.163, 0, 0.051, 0.326, 0.065, 6);
+        cy(v, 0xe9bd81, k * 0.058, 0.37, 0, 0.002, 0.091, 0.053, 6);
       }
-    }
-    if (isTown) {
-      for (const q of [-1, 1]) tower(p, 0.298 * q, 0.99, 0.438, 0x37536e);
-      box(p, 0x87664a, 0, 0.38, 0.99, 0.439, 0.142, 0.144);
-      box(p, gold, 0, 0.411, 1.073, 0.086, 0.085, 0.025).rotation.z = pi / 4;
-      for (const j of [-1, 1]) {
-        for (let k = 0; k < 3; k++)
-          cy(
-            p,
-            k === 2 ? gold : 0x816954,
-            j * 0.298,
-            0.109 + 0.126 * k,
-            0.99,
-            0.224 - 0.012 * k,
-            0.028,
-            0.227 - 0.012 * k,
-            8,
-          );
-        box(p, 0x304f72, j * 0.298, 0.246, 1.202, 0.116, 0.174, 0.017);
-        box(p, gold, j * 0.298, 0.248, 1.218, 0.066, 0.066, 0.01).rotation.z = pi / 4;
-        for (let k = 0; k < 3; k++) {
-          const a = j * (1.346 + 0.897 * k);
-          const guard = g(p, 1.064 * sin(a), 0, 1.064 * cos(a));
-          cy(guard, 0x998365, 0, 0.195, 0, 0.102, 0.399, 0.121, 7);
-          cy(guard, 0x473d35, 0, 0.398, 0, 0.129, 0.04, 0.113, 7);
-          cy(guard, 0x345871, 0, 0.51, 0, 0.011, 0.188, 0.139, 7);
-          ball(guard, gold, 0, 0.609, 0, 0.021, 0.022, 0.021);
-        }
-      }
+      box(v, iron, 0, 0.23, 0.056, 0.235, 0.064, 0.039);
     }
   }
-  // Outer precincts are baked into the same mesh as the keep.
+  function cityRamparts(p) {
+    for (let n = 0; n < 6; n++) {
+      const a = (n * pi) / 3;
+      const towerGroup = g(p, 1.116 * cos(a), 0, 1.116 * sin(a));
+      cy(towerGroup, 0x96775d, 0, 0.215, 0, 0.14, 0.437, 0.151, 8);
+      cy(towerGroup, ivory, 0, 0.439, 0, 0.157, 0.046, 0.16, 8);
+      cy(towerGroup, 0x36587c, 0, 0.589, 0, 0.011, 0.274, 0.17, 8);
+      shard(towerGroup, 0, 0.736, 0, 0.059, gold);
+      const mid = a + pi / 6;
+      for (let j = -3; j <= 3; j++) {
+        if (n === 1 && Math.abs(j) < 2) continue;
+        const v = g(p, 1.016 * cos(mid) - j * 0.149 * sin(mid), 0, 1.016 * sin(mid) + j * 0.149 * cos(mid));
+        v.rotation.y = pi / 2 - mid;
+        box(v, 0xa78364, 0, 0.11, 0, 0.15, 0.221, 0.067);
+        box(v, 0xe3c9a0, 0, 0.234, 0, 0.151, 0.031, 0.083);
+        box(v, 0xd4b997, 0, 0.279, 0, 0.082, 0.069, 0.083);
+        box(v, dark, 0, 0.158, 0.036, 0.023, 0.079, 0.011);
+      }
+    }
+    for (const j of [-1, 1]) {
+      const q = g(p, j * 0.26, 0, 0.942);
+      q.scale.set(0.628, 0.841, 0.628);
+      tower(q, 0, 0, 0.441, 0x365578);
+      box(q, 0x365578, 0, 0.221, 0.216, 0.142, 0.222, 0.024);
+      box(q, gold, 0, 0.231, 0.237, 0.066, 0.066, 0.015).rotation.z = pi / 4;
+    }
+    voussoirs(p, 0, 0.178, 0.96, 0.175, 0.101, 0xd7b589, gold, 0, pi, 9);
+  }
   // Orient the whole clearing, including its garrison and fort, to the grove.
   function forestAngle(i) {
     return i * 2.39996323 + pi / 2;
@@ -1744,6 +1789,326 @@ window.realmScene = function (THREE, K, pick, inspect) {
       trees.push({ x, z, r: 0.052 });
     }
   }
+  function bridges() {
+    const all = g(world);
+    for (const [n, { x, z, angle }] of crossings.entries()) {
+      const q = g(all, x, 0, z);
+      q.rotation.y = angle;
+      q.scale.set(0.843, 0.93, 0.91);
+      const stone = n % 2 ? 0xa89885 : 0xc2a376;
+      // Build every stone from shared spring-line samples, so that both
+      // parapets meet exactly even at the sharpest part of the curve.
+      const rise = (u) => 0.037 + 0.103 * (1 - u * u);
+      const span = (color, u, v, y, h, depth, z) => {
+        const geo = boxG.clone(),
+          pos = geo.attributes.position;
+        for (let l = 0; l < pos.count; l++) {
+          const a = pos.getX(l) < 0 ? u : v;
+          pos.setXYZ(l, 0.282 * a, rise(a) + y + pos.getY(l) * h, z + pos.getZ(l) * depth);
+        }
+        mesh(q, geo, color);
+      };
+      for (let m = 0; m < 12; m++) {
+        const a = m / 6 - 1,
+          b = (m + 1) / 6 - 1;
+        span(m % 2 ? stone : 0x998267, a, b, -0.023, 0.081, 0.217, 0);
+        span(m % 2 ? 0xa16435 : 0xc28348, a, b, 0.023, 0.024, 0.195, 0);
+        for (const j of [-1, 1]) {
+          span(m % 2 ? stone : 0xd9c298, a, b, -0.024, 0.09, 0.028, j * 0.112);
+          span(0x5d351a, a, b, 0.119, 0.021, 0.022, j * 0.103);
+          if (m % 2 === 0 && m > 0) {
+            box(q, 0x714225, 0.282 * a, rise(a) + 0.075, j * 0.103, 0.018, 0.091, 0.022);
+            box(q, 0xd39844, 0.282 * a, rise(a) + 0.102, j * 0.103, 0.022, 0.009, 0.026);
+          }
+        }
+      }
+      for (const j of [-1, 1]) {
+        box(q, stone, j * 0.248, 0.021, 0, 0.087, 0.051, 0.239);
+        for (const sign of [-1, 1]) {
+          box(q, 0x75553f, j * 0.272, 0.097, 0.11 * sign, 0.037, 0.179, 0.038);
+          cy(q, gold, j * 0.272, 0.202, 0.11 * sign, 0.012, 0.038, 0.03, 4);
+        }
+      }
+    }
+    bake(all);
+    return all;
+  }
+  function district(p, i, castle) {
+    const f = (i - 37) / 4;
+    const stone = castle ? [0xe5ca9b, 0xffe6ba, 0x645154, 0x72381e, 0x675779, 0x462938][f] : 0xb49270;
+    const cap = castle
+      ? [0x194485, 0x148976, 0xb86a29, 0x992d17, 0x281e41, 0x982811][f]
+      : [0xad4c27, 0x285378, 0x447275][((i - 20) / 3) % 3];
+    // Six corners keep services out of the street leading to the gate.
+    for (let k = 0; k < 6; k++) {
+      const a = (k * pi) / 3,
+        q = g(p, 1.116 * cos(a), 0, 1.116 * sin(a));
+      q.rotation.y = pi * 1.5 - a;
+      const h = k === 1 || k === 2 ? 0.18 : 0.283 + 0.065 * cos(i + k);
+      if (castle) {
+        if (f === 1) {
+          cy(q, bark, 0, 0.162, 0, 0.032, 0.324, 0.058, 6);
+          for (let n = 0; n < 3; n++)
+            ball(
+              q,
+              [0x288134, 0x72ad32, 0xc0cf43][n],
+              0.046 * sin(n * 3),
+              0.271 + 0.081 * n,
+              0.033 * cos(n * 3),
+              0.126 - n * 0.016,
+              0.099,
+              0.094,
+            );
+          shard(q, 0, 0.532, 0, 0.059, 0x56ffcf);
+        } else {
+          cy(q, stone, 0, h * 0.52, 0, 0.102, h, 0.123, 8);
+          cy(q, 0x51392d, 0, h, 0, 0.124, 0.048, 0.118, 8);
+          for (const j of [-1, 1]) box(q, glow, 0, h * 0.633, 0.101 * j, 0.028, 0.075, 0.016);
+          cy(q, cap, 0, h + 0.116, 0, 0.012, 0.198, 0.136, 8);
+          cy(q, gold, 0, h + 0.235, 0, 0.003, 0.065, 0.019, 6);
+        }
+      } else {
+        box(q, stone, 0, 0.029, 0, 0.199, 0.058, 0.177);
+        box(q, cream, 0, h / 2 + 0.032, 0, 0.181, h - 0.044, 0.156);
+        for (const j of [-1, 1]) {
+          box(q, bark, 0.081 * j, h * 0.5, 0, 0.016, h, 0.171);
+          for (const u of [-1, 1]) box(q, bark, 0.037 * u, h * 0.647, 0.082 * j, 0.031, 0.048, 0.014);
+        }
+        pitched(q, h - 0.014, 0.206, 0.103, 0.188, cap, 0xdd9553);
+      }
+    }
+    if (!castle) return;
+    // Rear curtain wall, outer wards and a broad paved approach.
+    for (const j of [-1, 1]) {
+      const flank = g(p, 0.805 * j, 0, -0.482);
+      flank.rotation.y = j * 0.523;
+      box(flank, stone, 0, 0.132, 0, 0.092, 0.259, 0.831);
+      box(flank, cap, 0, 0.268, 0, 0.115, 0.033, 0.844);
+      for (let k = -3; k <= 3; k++) box(flank, stone, 0, 0.326, 0.117 * k, 0.094, 0.084, 0.062);
+      for (let k = 0; k < 2; k++) {
+        const q = g(p, j * (0.768 - 0.114 * k), 0, 0.317 + 0.201 * k);
+        q.rotation.y = -j * 1.013;
+        box(q, stone, 0, 0.104, 0, 0.174, 0.208, 0.146);
+        pitched(q, 0.198, 0.188, 0.095, 0.17, cap, gold);
+        box(q, dark, 0, 0.064, 0.076, 0.056, 0.127, 0.014);
+      }
+      for (let k = 0; k < 4; k++) {
+        const u = g(p, j * (0.237 + 0.042 * k), 0, 0.729 + 0.083 * k);
+        cy(u, stone, 0, 0.069, 0, 0.033, 0.138, 0.047, 6);
+        cy(u, cap, 0, 0.148, 0, 0.053, 0.025, 0.048, 6);
+        shard(u, 0, 0.216, 0, 0.059, f === 4 ? 0xb672f0 : glow);
+      }
+    }
+    for (let k = 0; k < 6; k++)
+      box(p, k % 2 ? 0xd4b485 : 0xae916a, 0, 0.014, 0.681 + 0.067 * k, 0.399 + 0.034 * k, 0.026, 0.057);
+  }
+  // Stepped sanctuaries share a levitating relic. Their crests identify
+  // the six sites even when the faction colour changes hands.
+  function voussoirs(p, x, y, z, r, depth, stone, trim, start = 0, end = pi, n = 13) {
+    const step = (end - start) / n;
+    for (let k = 0; k < n; k++) {
+      const a = start + (k + 0.5) * step;
+      box(
+        p,
+        k === Math.floor(n / 2) ? trim : stone,
+        x + r * cos(a),
+        y + r * sin(a),
+        z,
+        0.103,
+        2 * r * Math.tan(step * 0.5) * 0.972,
+        depth,
+      ).rotation.z = a;
+    }
+  }
+  function eagle(p, x, y, z, s, color) {
+    const q = g(p, x, y, z);
+    q.scale.setScalar(s);
+    ball(q, color, 0, 0.03, 0, 0.105, 0.206, 0.083);
+    ball(q, ivory, 0, 0.209, 0.051, 0.081, 0.086, 0.084);
+    for (const j of [-1, 1]) {
+      ball(q, dark, 0.043 * j, 0.222, 0.111, 0.013, 0.012, 0.014);
+      rod(q, color, [0, 0.081, 0], [j * 0.237, 0.174, 0], 0.083, 0.062);
+      rod(q, color, [j * 0.237, 0.174, 0], [j * 0.452, 0.328, -0.036], 0.063, 0.014);
+      for (let k = 0; k < 6; k++) {
+        const a = 0.11 + 0.056 * k;
+        rod(
+          q,
+          k % 2 ? color : 0xe5a34b,
+          [j * a, 0.105 + 0.032 * k, 0],
+          [j * (a + 0.094 + 0.016 * k), -0.156 + 0.051 * k, -0.079],
+          0.048,
+          0.006,
+        );
+      }
+      rod(q, gold, [j * 0.045, -0.061, 0], [j * 0.084, -0.184, 0.054], 0.025, 0.018);
+    }
+    rod(q, gold, [0, 0.202, 0.119], [0, 0.176, 0.242], 0.047, 0.003);
+  }
+  function sanctuary(p, i) {
+    const kind = (i - 8) / 2;
+    const gem = [0x59deff, 0xa0ff89, 0xffac37, 0x68eaff, 0xd78aff, 0xff6261][kind];
+    const tile = [0x276493, 0x248261, 0x93492b, 0x3c6475, 0x634980, 0x8e3039][kind];
+    const marble = kind === 4 ? 0x998eab : 0xe7d5ab,
+      base = 0x5e5959;
+    const q = g(p, 0, 0, -0.413);
+    for (let k = 0; k < 4; k++) {
+      const r = 0.741 - k * 0.055;
+      cy(q, [base, marble, gold, ivory][k], 0, 0.036 + 0.073 * k, 0, r, 0.077, r + 0.029, 12).scale.z = 0.741;
+    }
+    for (let k = 0; k < 5; k++) box(q, k % 2 ? marble : base, 0, 0.037 + k * 0.053, 0.71 - 0.096 * k, 0.456, 0.072, 0.097);
+    // Ablution pool, gold inlay and a pedestal cut from contrasting stone.
+    cy(q, tile, 0, 0.298, 0, 0.31, 0.019, 0.32, 16);
+    for (let n = 0; n < 16; n++) {
+      const a = (n * pi) / 8;
+      box(q, n % 2 ? marble : gold, 0.294 * cos(a), 0.324, 0.294 * sin(a), 0.039, 0.044, 0.11).rotation.y = -a;
+    }
+    for (let k = 0; k < 3; k++)
+      cy(q, [gold, tile, gold][k], 0, 0.338 + 0.052 * k, 0, [0.147, 0.126, 0.184][k], 0.056, 0.154, 8);
+    for (const j of [-1, 1]) {
+      const col = g(q, j * 0.434, 0, -0.071);
+      cy(col, base, 0, 0.226, 0, 0.135, 0.449, 0.162, 8);
+      cy(col, marble, 0, 0.693, 0, 0.076, 0.549, 0.105, 10);
+      for (let n = 0; n < 6; n++) {
+        const a = (n * pi) / 3;
+        cy(col, ivory, 0.083 * sin(a), 0.686, 0.083 * cos(a), 0.013, 0.475, 0.019, 5);
+      }
+      for (const h of [0.427, 0.469, 0.934, 0.989])
+        cy(col, h === 0.427 || h === 0.989 ? tile : gold, 0, h, 0, 0.133, 0.039, 0.127, 8);
+      shard(col, 0, 0.696, 0.106, 0.091, gem);
+      const side = g(q, j * 0.758, 0, 0.184);
+      cy(side, base, 0, 0.143, 0, 0.119, 0.292, 0.169, 7);
+      cy(side, gold, 0, 0.305, 0, 0.152, 0.056, 0.104, 7);
+      cy(side, tile, 0, 0.377, 0, 0.063, 0.113, 0.148, 7);
+      shard(side, 0, 0.514, 0, 0.133, gem);
+      for (let k = 0; k < 4; k++) {
+        const v = g(q, j * (0.393 + 0.118 * k), 0, 0.473 + 0.064 * k);
+        ball(v, k % 2 ? 0x58722e : 0x779736, 0, 0.079, 0, 0.107, 0.116, 0.103);
+        for (let l = 0; l < 3; l++)
+          ball(v, l === 0 ? ivory : gem, 0.043 * cos(l * 2), 0.16, 0.045 * sin(l * 2), 0.026, 0.03, 0.027);
+      }
+    }
+    voussoirs(q, 0, 0.993, -0.074, 0.436, 0.154, marble, gold);
+    for (let n = 0; n < 13; n++) {
+      const a = ((n + 0.5) * pi) / 13;
+      box(q, tile, 0.517 * cos(a), 0.993 + 0.517 * sin(a), -0.074, 0.058, 0.129, 0.19).rotation.z = a;
+      if (n % 2 === 0) ball(q, gold, 0.504 * cos(a), 0.993 + 0.504 * sin(a), 0.031, 0.029, 0.028, 0.021);
+    }
+    if (kind === 3) eagle(q, 0, 1.694, -0.066, 0.92, gold);
+    else if (kind === 1) {
+      for (let k = -3; k <= 3; k++)
+        ball(q, k % 2 ? 0x559323 : 0x87bd34, 0.131 * k, 1.579 - 0.045 * k * k, -0.066, 0.143, 0.122, 0.139);
+      shard(q, 0, 1.704, -0.069, 0.162, gem);
+    } else if (kind === 0) {
+      for (let k = -3; k <= 3; k++) {
+        const a = k * 0.304;
+        rod(
+          q,
+          gold,
+          [0.531 * sin(a), 0.993 + 0.531 * cos(a), -0.074],
+          [0.715 * sin(a), 0.993 + 0.715 * cos(a), -0.074],
+          0.049,
+          0.003,
+        );
+      }
+      ball(q, gold, 0, 1.545, 0.021, 0.111, 0.111, 0.059);
+    } else if (kind === 4) {
+      voussoirs(q, 0, 1.698, -0.062, 0.186, 0.061, gold, ivory, pi * 0.794, pi * 2.206, 11);
+      shard(q, 0, 1.712, -0.062, 0.089, gem);
+    } else {
+      for (let k = -2; k <= 2; k++)
+        shard(q, k * 0.134, 1.572 - 0.055 * k * k, -0.066, 0.236 - 0.047 * Math.abs(k), k % 2 ? gold : gem);
+    }
+    // Each reliquary has a different garden and a pair of ceremonial markers.
+    for (const j of [-1, 1]) {
+      const marker = g(p, j * 0.731, 0, 0.487);
+      marker.rotation.y = -j * 0.534;
+      cy(marker, base, 0, 0.051, 0, 0.115, 0.098, 0.141, 7);
+      cy(marker, tile, 0, 0.117, 0, 0.101, 0.042, 0.119, 7);
+      if (kind === 3) {
+        eagle(marker, 0, 0.237, 0, 0.4, ivory);
+      } else if (kind === 1) {
+        for (let l = -1; l < 2; l++)
+          ball(marker, l ? 0x50852c : 0x84b448, l * 0.053, 0.21 + 0.053 * cos(l * 2), 0, 0.085, 0.136, 0.092);
+      } else if (kind === 4) {
+        cy(marker, marble, 0, 0.235, 0, 0.066, 0.187, 0.089, 6);
+        cy(marker, tile, 0, 0.419, 0, 0.001, 0.194, 0.091, 6);
+        shard(marker, 0, 0.252, 0.073, 0.068, gem);
+      } else {
+        cy(marker, gold, 0, 0.211, 0, 0.123, 0.119, 0.052, 8);
+        for (let l = -1; l < 2; l++) shard(marker, l * 0.044, 0.296, 0, l ? 0.054 : 0.117, l ? glow : gem);
+      }
+    }
+    const relic = g(world, xz[i][0], 0.826, xz[i][1] - 0.413);
+    shard(relic, 0, 0, 0, 0.304, gem);
+    for (let k = 0; k < 4; k++) {
+      const a = (k * pi) / 2;
+      shard(relic, 0.172 * cos(a), 0, 0.172 * sin(a), 0.076, gold);
+    }
+    bake(relic);
+    beacons.push({ i, q: relic });
+  }
+  function coronation(p) {
+    // Recessed floor of the coronation court, with radial inlay and six
+    // stones in the faction colours surrounding the vacant throne.
+    for (let n = 0; n < 3; n++)
+      cy(p, [0x302a39, 0xad8143, 0x253550][n], 0, 0.014 + 0.028 * n, 0, 1.055 - 0.044 * n, 0.031, 1.081 - 0.044 * n, 24);
+    for (let j = 0; j < 24; j++) {
+      const a = (j * pi) / 12,
+        q = g(p);
+      q.rotation.y = a;
+      box(q, j % 2 ? 0xa88851 : 0xf4d898, 0, 0.088, 0.652, 0.022, 0.007, 0.532);
+      box(q, ivory, 0, 0.091, 0.849, 0.182, 0.014, 0.033);
+      if (j % 4 === 0) {
+        box(q, gold, 0, 0.108, 0.781, 0.156, 0.02, 0.156).rotation.y = pi / 4;
+        box(q, palette[j / 4], 0, 0.122, 0.781, 0.109, 0.016, 0.109).rotation.y = pi / 4;
+      }
+    }
+    const dais = g(p, 0, 0.087, -0.393);
+    for (let k = 0; k < 4; k++)
+      cy(dais, k % 2 ? gold : ivory, 0, 0.034 + 0.062 * k, 0, 0.487 - 0.065 * k, 0.07, 0.513 - 0.065 * k, 10);
+    cy(dais, 0x154258, 0, 0.268, 0, 0.257, 0.027, 0.257, 12);
+    box(dais, 0x733838, 0, 0.396, -0.021, 0.336, 0.179, 0.248);
+    box(dais, 0x962325, 0, 0.615, -0.164, 0.316, 0.569, 0.056);
+    for (const j of [-1, 1]) {
+      box(dais, gold, j * 0.172, 0.58, -0.159, 0.032, 0.644, 0.079);
+      box(dais, gold, j * 0.177, 0.531, 0.011, 0.044, 0.048, 0.29);
+      cy(dais, gold, j * 0.177, 0.418, 0.133, 0.018, 0.213, 0.026, 6);
+      shard(dais, j * 0.171, 0.929, -0.161, 0.074, gold);
+    }
+    shard(dais, 0, 0.779, -0.114, 0.114, gold);
+    for (let k = -3; k <= 3; k++) {
+      const a = k * 0.503,
+        x = 0.89 * sin(a),
+        z = -0.888 * cos(a),
+        h = 1.145 - 0.14 * Math.abs(k);
+      const q = g(p, x, 0.074, z);
+      q.rotation.y = -a;
+      cy(q, 0x625464, 0, 0.158, 0, 0.137, 0.317, 0.169, 8);
+      cy(q, ivory, 0, h * 0.5 + 0.116, 0, 0.074, h - 0.163, 0.113, 8);
+      for (let n = 0; n < 6; n++)
+        cy(q, 0xdebe80, 0.084 * sin((n * pi) / 3), h * 0.5 + 0.131, 0.084 * cos((n * pi) / 3), 0.012, h - 0.217, 0.016, 5);
+      for (const y of [0.311, h, h + 0.079]) cy(q, y === h ? ivory : gold, 0, y, 0, 0.14, 0.051, 0.138, 8);
+      cy(q, 0x315278, 0, h + 0.222, 0, 0.019, 0.263, 0.157, 8);
+      shard(q, 0, h + 0.403, 0, 0.09, gold);
+      if (k < 3) {
+        const b = (k + 1) * 0.503,
+          H = 1.145 - 0.14 * Math.abs(k + 1);
+        const vault = g(p, 0.445 * (sin(a) + sin(b)), 0.052 + h * 0.5 + H * 0.5 - 0.216, -0.444 * (cos(a) + cos(b)));
+        vault.rotation.y = -(a + b) / 2;
+        voussoirs(vault, 0, 0, 0, 0.218, 0.088, ivory, gold, 0, pi, 9);
+        const banner = g(vault, 0, -0.03, 0);
+        box(banner, palette[k + 3], 0, -0.117, 0, 0.176, 0.272, 0.024);
+        box(banner, gold, 0, 0.031, 0, 0.252, 0.024, 0.036);
+        box(banner, gold, 0, -0.094, 0.018, 0.071, 0.071, 0.013).rotation.z = pi / 4;
+      }
+    }
+    for (const j of [-1, 1]) {
+      const q = g(p, j * 0.736, 0.061, 0.469);
+      cy(q, 0x7d685e, 0, 0.165, 0, 0.13, 0.331, 0.174, 8);
+      cy(q, gold, 0, 0.354, 0, 0.157, 0.052, 0.149, 8);
+      eagle(q, 0, 0.486, 0, 0.474, ivory);
+    }
+  }
   function landscape(p, i, terrain) {
     p.userData.site = i;
     const style = Math.floor((i - 20) / 3) % 3;
@@ -1771,32 +2136,8 @@ window.realmScene = function (THREE, K, pick, inspect) {
         box(field, 0xc7995c, 0, 0.093, 0.194, 0.36, 0.027, 0.02);
       }
       oak(p, -sign * 0.862, -0.296, 0.313);
-    } else if (terrain === 'Schrein') {
-      for (let j = 0; j < 4; j++)
-        cy(p, j === 2 ? gold : 0x907c67, 0, 0.054 + j * 0.076, -0.49, 0.529 - 0.051 * j, 0.095, 0.571 - 0.051 * j, 8);
-      for (let j of [-1, 1]) {
-        const v = g(p, j * 0.472, 0, -0.496);
-        cy(v, ivory, 0, 0.546, 0, 0.078, 1.092, 0.131, 7);
-        cy(v, gold, 0, 1.09, 0, 0.124, 0.088, 0.103, 7);
-        rod(v, ivory, [0, 1.13, 0], [-0.472 * j, 1.427, 0], 0.109, 0.071);
-        pine(p, 0.826 * j, -0.221, 0.75, 2);
-      }
-      const q = g(world, xz[i][0], 0.786, xz[i][1] - 0.49);
-      shard(q, 0, 0, 0, 0.387, 0x24e6f4);
-      beacons.push({ i, q });
-      shard(p, 0, 1.438, -0.49, 0.126, gold);
-    } else {
-      for (let j = 0; j < 5; j++)
-        cy(p, j % 2 ? gold : ivory, 0, 0.054 + 0.074 * j, 0, 1.012 - j * 0.106, 0.097, 1.063 - j * 0.106, 12);
-      for (let j = -4; j <= 4; j++) {
-        const a = j * 0.563,
-          h = 1.28 - Math.abs(j) * 0.177;
-        const v = g(p, 0.935 * sin(a), 0, -0.935 * cos(a));
-        cy(v, ivory, 0, h / 2, 0, 0.093, h, 0.16, 8);
-        cy(v, gold, 0, h, 0, 0.138, 0.082, 0.135, 8);
-        cy(v, cream, 0, h + 0.213, 0, 0.001, 0.397, 0.106, 6);
-      }
-    }
+    } else if (terrain === 'Schrein') sanctuary(p, i);
+    else coronation(p);
   }
   const wood = grain('#673724', true);
   const pins = [];
@@ -1806,13 +2147,21 @@ window.realmScene = function (THREE, K, pick, inspect) {
       p = g(world, x, 0, z);
     province(i, p);
     const site = g(p);
-    landscape(site, i, a.terrain);
+    site.userData.site = i;
+    const urban = a.terrain === 'Dorf' || a.terrain === 'Burg';
+    if (urban) {
+      const core = g(site);
+      core.scale.setScalar(a.terrain === 'Burg' ? 1.085 : 1.034);
+      landscape(core, i, a.terrain);
+      district(site, i, a.terrain === 'Burg');
+    } else landscape(site, i, a.terrain);
     const solid = bake(site);
     solid.userData.id = i;
     sceneryHits.push(solid);
     places.push(site);
     const fort = g(p);
-    parapet(fort, a.terrain === 'Dorf');
+    if (a.terrain === 'Dorf') cityRamparts(fort);
+    else parapet(fort);
     const barrier = bake(fort);
     // Keep even the outermost foundations clear of both riverbanks.
     const maxRadius = (m) => {
@@ -1821,7 +2170,35 @@ window.realmScene = function (THREE, K, pick, inspect) {
       for (let j = 0; j < verts.count; j++) radius = Math.max(radius, Math.hypot(verts.getX(j), verts.getZ(j)));
       return radius;
     };
-    const scaleXZ = Math.min(1, 1.036 / Math.max(maxRadius(solid), maxRadius(barrier)));
+    // Match each built-up edge to its neighbour. Only the river side of a
+    // town retreats from the water. Keep roads leading to abutments clear.
+    const nearby = crossings.filter((c) => Math.hypot(c.x - x, c.z - z) < 1.56);
+    const clearance = Math.min(1.036, ...nearby.map((c) => Math.hypot(c.x - x, c.z - z) - 0.293));
+    if (urban) {
+      for (let k = 0; k < 6; k++) {
+        const a = ((k + 0.5) * pi) / 3,
+          nx = cos(a),
+          nz = sin(a);
+        const edge = outlines[i][k * 12 + 6];
+        const wet = streams.some((s) => s.route.some((v) => Math.hypot(v[0] - edge[0], v[1] - edge[1]) < 0.001));
+        const bridge = nearby.find((c) => Math.hypot(c.x - edge[0], c.z - edge[1]) < 0.11);
+        const safe = bridge ? (bridge.x - x) * nx + (bridge.z - z) * nz - 0.283 : wet ? 1.031 : 1.142;
+        if (!wet && !bridge) continue;
+        for (const m of [solid, barrier]) {
+          const v = m.geometry.attributes.position;
+          const t = Math.min(0.761, safe - 0.235);
+          for (let l = 0; l < v.count; l++) {
+            const u = v.getX(l),
+              w = v.getZ(l),
+              d = u * nx + w * nz;
+            if (d <= t) continue;
+            const move = (d - t) * (1 - (safe - t) / (1.153 - t));
+            v.setXYZ(l, u - move * nx, v.getY(l), w - move * nz);
+          }
+        }
+      }
+    }
+    const scaleXZ = urban ? 1 : Math.min(1, clearance / Math.max(maxRadius(solid), maxRadius(barrier)));
     solid.scale.set(scaleXZ, 1, scaleXZ);
     barrier.scale.set(scaleXZ, 1, scaleXZ);
     if (a.terrain === 'Wald') barrier.rotation.y = -forestAngle(i);
@@ -1847,6 +2224,8 @@ window.realmScene = function (THREE, K, pick, inspect) {
         : a.terrain === 'Dorf'
           ? g(p, 0.33, 0.044, 0.389)
           : g(p, 0.68, 0, 0.48);
+    if (i === 0) pin.position.set(-0.542, 0.091, 0.389);
+    if (a.terrain === 'Schrein') pin.position.set(0.491, 0, 0.495);
     pin.rotation.y = a.terrain === 'Burg' ? -2.13 : a.terrain === 'Dorf' ? -0.07 : 0.79;
     if (a.terrain === 'Wald') {
       const [x, z] = fromCamp(i, 0.68, 0.48);
@@ -1883,6 +2262,7 @@ window.realmScene = function (THREE, K, pick, inspect) {
     badges.push(b);
   }
   K.map.forEach((a) => token(a.i));
+  bridges();
   plant();
   finishMap();
 
@@ -1979,10 +2359,23 @@ window.realmScene = function (THREE, K, pick, inspect) {
       p = g(crown);
     p.rotation.y = a;
     let v = g(p, 0, 0, 0.43);
-    box(v, gold, 0, 0, 0, 0.354, 0.24, 0.086);
-    cy(v, gold, 0, 0.21, 0, 0.008, 0.38, 0.174, 4);
-    ball(v, plain, 0, 0.4, 0, 0.039, 0.056, 0.039);
-    ball(v, j % 2 ? 0xb22418 : 0x0fbfc4, 0, 0, 0.06, 0.05, 0.077, 0.032);
+    box(v, 0xab6213, 0, 0, 0, 0.356, 0.169, 0.071);
+    for (const j of [-1, 1]) {
+      box(v, gold, 0, 0.084 * j, 0, 0.366, 0.038, 0.102);
+      ball(v, ivory, 0.13 * j, 0, 0.045, 0.018, 0.023, 0.015);
+      rod(v, gold, [0.127 * j, 0.076, 0], [0.033 * j, 0.203, 0], 0.021, 0.013);
+    }
+    const h = j % 2 ? 0.168 : 0.278;
+    cy(v, gold, 0, 0.086 + h * 0.5, 0, 0.012, h, 0.117, 4);
+    shard(v, 0, 0.103 + h, 0, 0.056, j % 2 ? 0x88f9ff : ivory);
+    box(v, gold, 0, 0, 0.045, 0.128, 0.128, 0.017).rotation.z = pi / 4;
+    shard(v, 0, 0, 0.077, 0.081, j % 2 ? 0x27b7e5 : 0xb01828);
+    for (const j of [-1, 1]) {
+      const bud = g(v, j * 0.071, 0.173, 0.039);
+      bud.rotation.z = -j * 0.615;
+      shard(bud, 0, 0, 0, 0.084, gold);
+    }
+    bake(v);
     pieces.push(v);
   }
   // The library occupies the same coordinate system as the playing surface.
@@ -2353,6 +2746,15 @@ window.realmScene = function (THREE, K, pick, inspect) {
             m.position.x *= 0.735;
             m.position.z = k === 2 ? 0.404 : count === 3 ? 0.103 : 0.172;
           }
+          if (i === 0) {
+            m.scale.multiplyScalar(0.81);
+            m.position.y = 0.095;
+            m.position.z = k === 2 ? 0.482 : count === 3 ? 0.154 : 0.235;
+          }
+          if (K.map[i].terrain === 'Schrein') {
+            m.position.z += 0.106;
+            m.scale.multiplyScalar(0.835);
+          }
           if (home) {
             m.position.set(k ? 0.489 : -0.489, 0, 0.548);
             m.scale.setScalar(f === 5 ? 0.26 : 0.315);
@@ -2374,7 +2776,7 @@ window.realmScene = function (THREE, K, pick, inspect) {
   }
   const caster = new T.Raycaster(),
     canvas = R.domElement;
-  const zero = new T.Matrix4().makeScale(0, 0, 0);
+
   const ripple = mesh(
     world,
     new T.RingGeometry(0.947, 1, 48),
@@ -2388,7 +2790,16 @@ window.realmScene = function (THREE, K, pick, inspect) {
     detailDistance = 4.2,
     claim = null,
     hiddenKey = '';
-  function setSite(id, preview = false) {
+  let crossing = -1;
+  const connections = crossings.map(({ x, z }) =>
+    K.map
+      .map((a) => a.i)
+      .sort((a, b) => Math.hypot(xz[a][0] - x, xz[a][1] - z) - Math.hypot(xz[b][0] - x, xz[b][1] - z))
+      .slice(0, 2),
+  );
+  function setSite(id, preview = false, span = -1) {
+    const changed = crossing !== span;
+    crossing = span;
     if (closeSite >= 0) {
       pins[closeSite].fort.visible = state.tiles[closeSite].fort;
       if (id >= 0) {
@@ -2398,9 +2809,24 @@ window.realmScene = function (THREE, K, pick, inspect) {
       }
     }
     if (preview) pins[id].fort.visible = true;
-    if (id !== closeSite) {
+    if (id !== closeSite || changed) {
       detailAngle = 0.19;
-      detailDistance = id < 0 ? 5 : K.map[id].terrain === 'Burg' ? 7.52 : K.map[id].terrain === 'Dorf' ? 4.93 : 5.72;
+      detailDistance =
+        id < 0
+          ? 5
+          : K.map[id].terrain === 'Burg'
+            ? 7.52
+            : K.map[id].terrain === 'Dorf'
+              ? 5.81
+              : id === 0
+                ? 8.23
+                : K.map[id].terrain === 'Schrein'
+                  ? 7.68
+                  : 5.72;
+    }
+    if (span >= 0) {
+      detailAngle = crossings[span].angle + 0.28;
+      detailDistance = 1.64;
     }
     closeSite = id;
     drag = null;
@@ -2411,9 +2837,136 @@ window.realmScene = function (THREE, K, pick, inspect) {
     const hit = caster.intersectObjects([...sceneryHits, ...hits], false)[0];
     return hit ? (hit.object.userData.ids?.[hit.instanceId] ?? hit.object.userData.id) : -1;
   }
+  // One moving mesh for all wildlife. Wings pivot around each bird's
+  // shoulder and the path tangent determines its heading.
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const breeze = { value: 0 };
+  forestMat.onBeforeCompile = (shader) => {
+    shader.uniforms.uWind = breeze;
+    shader.vertexShader =
+      'uniform float uWind;\n' +
+      shader.vertexShader.replace(
+        '#include <begin_vertex>',
+        [
+          '#include <begin_vertex>',
+          'vec2 root=instanceMatrix[3].xz;',
+          'float phase=dot(root,vec2(1.47,0.83));',
+          'float gust=sin(uWind*1.6+phase)*0.024+sin(2.23*uWind+phase*1.4)*0.012;',
+          'transformed.xz+=vec2(gust,0.53*gust)*position.y*position.y;',
+        ].join('\n'),
+      );
+  };
+  function distantFir(k) {
+    const pts = [],
+      rgb = [],
+      c = new T.Color();
+    for (let n = 0; n < 3; n++) {
+      const radius = 0.291 - 0.077 * n,
+        h = 0.101 + 0.241 * n;
+      c.setHex(pineColors[k][1 + n]);
+      for (let j = 0; j < 7; j++) {
+        const a = (2 * pi * j) / 7,
+          b = (2 * pi * (j + 1)) / 7;
+        pts.push(radius * cos(a), h, radius * sin(a), 0, h + 0.421, 0, radius * cos(b), h, radius * sin(b));
+        for (let l = 0; l < 3; l++) rgb.push(c.r, c.g, c.b);
+      }
+    }
+    const geo = new T.BufferGeometry();
+    geo.setAttribute('position', new T.Float32BufferAttribute(pts, 3));
+    geo.setAttribute('color', new T.Float32BufferAttribute(rgb, 3));
+    geo.computeVertexNormals();
+    return geo;
+  }
+  const distantTrees = conifers.map((_, k) => distantFir(k));
+  function wildlife() {
+    const flock = K.map.filter((a) => ['Wald', 'Berg'].includes(a.terrain) || a.i === 14);
+    const geo = new T.BufferGeometry(),
+      cap = flock.length * 3 * 27;
+    const xyz = new T.BufferAttribute(new Float32Array(cap * 3), 3).setUsage(T.DynamicDrawUsage);
+    const rgb = new T.BufferAttribute(new Float32Array(cap * 3), 3).setUsage(T.DynamicDrawUsage);
+    geo.setAttribute('position', xyz);
+    geo.setAttribute('color', rgb);
+    const wing = mesh(world, geo, new T.MeshBasicMaterial({ side: T.DoubleSide, vertexColors: true }));
+    wing.frustumCulled = false;
+    const ember = new T.Color(0xff8424),
+      snow = new T.Color(0xe4f6ff);
+    const white = new T.Color(0xffefd0),
+      black = new T.Color(0x2a2022),
+      amber = new T.Color(0xffad25),
+      blue = new T.Color(0x6aedff);
+    return function (t, hide) {
+      wing.visible = !economy && !reduced && !fight && state.phase === 'play' && mode !== 'Halle';
+      if (!wing.visible) return;
+      let n = 0;
+      for (const { i, terrain } of flock) {
+        const detail = closeSite === i,
+          forest = terrain === 'Wald';
+        if (hide(i) || (!detail && (closeSite >= 0 || (forest ? i % 3 : i % 4) !== 1))) continue;
+        const [cx, cz] = xz[i];
+        if (terrain === 'Berg' && detail) {
+          const hot = cx < -4 && cz < 0;
+          for (let k = 0; k < 40; k++) {
+            const phase = k * 2.39,
+              u = (0.218 * t + k * 0.472) % 1;
+            const x = cx + (0.72 * sin(phase) + 0.093 * sin(u * 6 + phase)) * (hot ? 0.46 : 1);
+            const z = cz - 0.3 + 0.41 * cos(phase * 3);
+            const y = hot ? 0.78 + 0.926 * u : 1.75 - 1.6 * u;
+            const r = (hot ? 0.017 : 0.012) * sin(pi * u),
+              color = hot ? ember : snow;
+            xyz.setXYZ(n, x - r, y, z);
+            xyz.setXYZ(n + 1, x + r, y, z);
+            xyz.setXYZ(n + 2, x, y + r * 2, z);
+            for (let l = 0; l < 3; l++) rgb.setXYZ(n++, color.r, color.g, color.b);
+          }
+        }
+        for (let j = 0; j < (detail ? 3 : 2); j++) {
+          const phase = i * 1.627 + j * 2.091,
+            u = t * (forest ? 0.61 + 0.14 * j : 0.462 + j * 0.046) + phase;
+          const x = cx + cos(u) * (0.654 + 0.103 * j),
+            z = cz + sin(u) * 0.524;
+          const y = (forest ? 0.538 + 0.096 * j : i === 14 ? 1.446 : 1.524) + 0.106 * sin(2 * u + j);
+          const flap = forest
+            ? sin(13 * t + phase)
+            : 0.18 + 0.48 * sin(6.7 * t + phase) * Math.pow(0.5 + 0.5 * cos(u * 3.1), 4);
+          const size = forest ? 0.042 : detail ? 0.117 : 0.096;
+          const dot = (l, h, d, c) => {
+            xyz.setXYZ(n, x + size * (l * cos(u) - d * sin(u)), y + size * h, z + size * (l * sin(u) + d * cos(u)));
+            rgb.setXYZ(n++, c.r, c.g, c.b);
+          };
+          for (const j of [-1, 1]) {
+            const col = forest ? (i % 2 ? amber : blue) : black;
+            dot(0, 0, 0.37, col);
+            dot(j * 0.58, flap * 0.71, 0.132, col);
+            dot(0, 0, -0.269, col);
+            dot(0, 0, -0.269, col);
+            dot(j * 0.58, flap * 0.71, 0.132, col);
+            dot(j, flap, forest ? 0.27 : -0.319, forest ? white : col);
+            if (!forest) {
+              dot(-0.122, 0, 0.044, white);
+              dot(j * 0.19, 0.01, -0.614, white);
+              dot(0.122, 0, 0.044, white);
+            }
+          }
+        }
+      }
+      geo.setDrawRange(0, n);
+      for (const a of [xyz, rgb]) {
+        a.clearUpdateRanges();
+        a.addUpdateRange(0, n * 3);
+        a.needsUpdate = true;
+      }
+    };
+  }
+  const fly = wildlife();
   function landscapeFrame(now, t) {
     const duelSite = fight && fight.k > 0.135 && fight.k < 0.885 ? fight.e.to : -1;
     const foreground = (i) => {
+      if (crossing >= 0) {
+        const c = crossings[crossing],
+          x = xz[i][0] - c.x,
+          z = xz[i][1] - c.z;
+        return Math.hypot(x, z) < 2 && x * sin(detailAngle) + z * cos(detailAngle) > 0.89;
+      }
       if (closeSite < 0 || i === closeSite) return false;
       const x = xz[i][0] - xz[closeSite][0],
         z = xz[i][1] - xz[closeSite][1];
@@ -2428,19 +2981,32 @@ window.realmScene = function (THREE, K, pick, inspect) {
       (duelSite >= 0 &&
         (duelSite === i ||
           (xz[i][1] > xz[duelSite][1] && Math.abs(xz[i][0] - xz[duelSite][0]) < 2.1 && xz[i][1] - xz[duelSite][1] < 5)));
-    const key = duelSite + '/' + closeSite + '/' + (closeSite < 0 ? '' : detailAngle);
+    breeze.value = economy || reduced ? 0 : t;
+    fly(t, hide);
+    const key = crossing + '/' + duelSite + '/' + closeSite + '/' + (closeSite < 0 ? '' : detailAngle) + '/' + economy;
     if (key !== hiddenKey) {
       hiddenKey = key;
       places.forEach((v, i) => {
         v.visible = !hide(i);
-        if (closeSite >= 0 && i !== closeSite) {
+        const geo = v.children[v.children.length - 1].geometry;
+        if (geo?.userData.low) geo.setIndex(economy && i !== closeSite ? geo.userData.low : null);
+        if (closeSite >= 0 && (i !== closeSite || crossing >= 0)) {
           units[i].visible = !foreground(i) && state.tiles[i].n > 0;
           pins[i].pin.visible = !foreground(i) && state.tiles[i].owner >= 0;
           pins[i].fort.visible = !foreground(i) && state.tiles[i].fort;
         }
       });
       groves.forEach((v, k) => {
-        trunks[k].forEach(({ i, matrix }, j) => v.setMatrixAt(j, hide(i) ? zero : matrix));
+        v.geometry = economy && closeSite < 0 ? distantTrees[k] : conifers[k];
+        let count = 0;
+        for (const { i, matrix } of trunks[k]) {
+          if (hide(i) || (closeSite >= 0 && Math.hypot(xz[i][0] - xz[closeSite][0], xz[i][1] - xz[closeSite][1]) > 5.3))
+            continue;
+          v.setMatrixAt(count, matrix);
+          v.userData.ids[count++] = i;
+        }
+        v.count = count;
+        v.boundingSphere = null;
         v.instanceMatrix.needsUpdate = true;
       });
     }
@@ -2451,7 +3017,7 @@ window.realmScene = function (THREE, K, pick, inspect) {
     beacons.forEach(({ i, q }) => {
       q.visible = !hide(i);
       q.rotation.y = t * 0.66;
-      q.position.y = 0.798 + 0.036 * sin(t * 2 + i);
+      q.position.y = 0.824 + 0.046 * sin(t * 1.69 + i);
     });
     if (claim) {
       const { i, start } = claim,
@@ -2500,7 +3066,7 @@ window.realmScene = function (THREE, K, pick, inspect) {
   canvas.onpointercancel = () => (drag = null);
   canvas.onwheel = (e) => {
     if (closeSite >= 0) {
-      detailDistance = Math.min(9, Math.max(3, detailDistance * Math.exp(e.deltaY * 0.001)));
+      detailDistance = Math.min(9, Math.max(crossing >= 0 ? 1.18 : 3, detailDistance * Math.exp(e.deltaY * 0.001)));
       dirty = true;
     } else setZoom(zoom * Math.exp(e.deltaY * 0.001));
   };
@@ -2622,9 +3188,27 @@ window.realmScene = function (THREE, K, pick, inspect) {
         city = K.map[closeSite].terrain === 'Dorf',
         r = (city ? 0.612 : 0.782) * d;
       focus
-        .set(x, K.map[closeSite].terrain === 'Burg' ? 0.564 : K.map[closeSite].terrain === 'Dorf' ? 0.339 : 0.41, z)
+        .set(
+          x,
+          K.map[closeSite].terrain === 'Burg'
+            ? 0.564
+            : K.map[closeSite].terrain === 'Dorf'
+              ? 0.339
+              : closeSite === 0
+                ? 0.88
+                : K.map[closeSite].terrain === 'Schrein'
+                  ? 0.758
+                  : 0.41,
+          z,
+        )
         .multiplyScalar(scale);
       eye.set(x + r * sin(detailAngle), 0.41 + (city ? 0.79 : 0.615) * d, z + r * cos(detailAngle)).multiplyScalar(scale);
+    }
+    if (crossing >= 0) {
+      const { x, z } = crossings[crossing],
+        d = detailDistance * Math.max(1, 0.782 / C.aspect);
+      focus.set(x, 0.121, z).multiplyScalar(scale);
+      eye.set(x + d * 0.91 * sin(detailAngle), 0.121 + 0.421 * d, z + d * 0.91 * cos(detailAngle)).multiplyScalar(scale);
     }
     let currentZoom = 0;
     if (fight) {
@@ -2760,7 +3344,7 @@ window.realmScene = function (THREE, K, pick, inspect) {
       (closeSite >= 0
         ? innerWidth < 600
           ? 0.042
-          : K.map[closeSite].terrain === 'Burg'
+          : crossing >= 0 || ['Burg', 'Schrein', 'Thron'].includes(K.map[closeSite].terrain)
             ? 0.012
             : 0.045
         : lobby || end || innerWidth < 600
@@ -2779,14 +3363,14 @@ window.realmScene = function (THREE, K, pick, inspect) {
     crown.scale.setScalar(end ? 1.28 : 1);
     let progress = Math.max(...state.players.map((p) => p.score)) / K.target;
     pieces.forEach((p, i) => {
-      p.position.z = 0.43 + (end || progress >= (i + 1) / 8 ? 0 : 0.19 + 0.03 * sin(i + t));
-      p.position.y = end || progress >= (i + 1) / 8 ? 0 : 0.12 * sin(t + i * 3);
+      p.position.z = 0.43 + (end || progress >= (i + 1) / 8 ? 0 : 0.081 + 0.021 * sin(i + t));
+      p.position.y = end || progress >= (i + 1) / 8 ? 0 : 0.076 * sin(t + i * 3);
     });
     crown.visible = end;
     if (!end) {
-      crown.visible = !fight && closeSite <= 0;
-      crown.position.set(0, 1.19 + 0.066 * sin(t * 1.7), 0);
-      crown.scale.setScalar(0.86);
+      crown.visible = !fight && closeSite <= 0 && crossing < 0;
+      crown.position.set(0, 1.519 + 0.045 * sin(t * 1.7), 0.03);
+      crown.scale.setScalar(0.762);
     }
     path.visible = closeSite < 0 && sel >= 0 && target >= 0 && !fight && !end && !lobby;
     if (path.visible) {
@@ -2816,6 +3400,7 @@ window.realmScene = function (THREE, K, pick, inspect) {
   return {
     update,
     setSite,
+    connections,
     rotateSite(delta) {
       detailAngle += delta;
       dirty = true;

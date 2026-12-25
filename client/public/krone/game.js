@@ -584,7 +584,11 @@ window.boot = function (T, K, offline = false) {
       bot();
     }
   }
-  function visit(i, preview = false) {
+  let spanIndex = -1;
+  function visit(i, preview = false, span = -1) {
+    spanIndex = span;
+    const pair = scene.connections?.[span];
+    if (pair) i = pair[0];
     if (busy || scene.flat || !s || s.phase !== 'play') return;
     clearTimeout(timer);
     site = i;
@@ -595,7 +599,7 @@ window.boot = function (T, K, offline = false) {
     const t = s.tiles[i],
       a = K.map[i],
       owner = s.players[t.owner];
-    scene.setSite(i, preview);
+    scene.setSite(i, preview, span);
     const order = ['Dorf', 'Wald', 'Berg', 'Ebene', 'Burg', 'Schrein', 'Thron'];
     viewer.innerHTML =
       '<div class="atlas"><select id="where" aria-label="Ort wählen">' +
@@ -612,26 +616,38 @@ window.boot = function (T, K, offline = false) {
             '</optgroup>',
         )
         .join('') +
-      '</select>' +
+      '<optgroup label="Brücken">' +
+      (scene.connections || [])
+        .map(([a, b], n) => '<option value="b' + n + '">' + K.map[a].name + ' – ' + K.map[b].name + '</option>')
+        .join('') +
+      '</optgroup></select>' +
       btn('backMap', 'Zurück ×') +
       '</div><div class="legend"><small>' +
-      esc(owner?.name || 'Neutral') +
-      ' · ' +
-      t.n +
-      (t.n === 1 ? ' Truppe' : ' Truppen') +
-      (t.fort ? ' · Befestigt' : '') +
+      (pair
+        ? 'Flussübergang ' + (span + 1) + ' / ' + scene.connections.length
+        : esc(owner?.name || 'Neutral') +
+          ' · ' +
+          t.n +
+          (t.n === 1 ? ' Truppe' : ' Truppen') +
+          (t.fort ? ' · Befestigt' : '')) +
       '</small><h3>' +
-      (preview ? 'Vorschau · Stadt mit Mauer · +1 ◆ je Runde' : benefit(i)) +
+      (pair
+        ? pair.map((id) => K.map[id].name).join(' · ')
+        : preview
+          ? 'Vorschau · Stadt mit Mauer · +1 ◆ je Runde'
+          : benefit(i)) +
       '</h3><div class="row">' +
       btn('leftSite', '↶') +
-      order.map((kind) => btn('kind' + kind, kind, a.terrain === kind ? 'on' : '')).join('') +
+      order.map((kind) => btn('kind' + kind, kind, !pair && a.terrain === kind ? 'on' : '')).join('') +
+      (scene.connections ? btn('span', 'Brücke', pair ? 'on' : '') : '') +
       btn('rightSite', '↷') +
-      (a.terrain === 'Dorf' && !t.fort
+      (!pair && a.terrain === 'Dorf' && !t.fort
         ? btn(preview ? 'village' : 'town', preview ? 'Zurück zum Dorf' : 'Stadtvorschau', 'primary')
         : '') +
       '</div></div>';
-    $('where').value = i;
-    $('where').onchange = (e) => visit(+e.target.value);
+    $('where').value = pair ? 'b' + span : i;
+    $('where').onchange = (e) =>
+      e.target.value.startsWith('b') ? visit(site, false, +e.target.value.slice(1)) : visit(+e.target.value);
   }
   function inspect(i) {
     let t = s.tiles[i],
@@ -1105,6 +1121,7 @@ window.boot = function (T, K, offline = false) {
     if (v === 'sites') return visit(K.map.find((m) => m.terrain === 'Dorf').i);
     if (v.startsWith('visit')) return visit(+v.slice(5));
     if (site >= 0) {
+      if (v === 'span') return visit(site, false, (spanIndex + 1) % scene.connections.length);
       if (v === 'backMap') return leaveSite();
       if (v === 'town' || v === 'village') return visit(site, v === 'town');
       if (v.startsWith('kind'))
