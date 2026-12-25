@@ -1,6 +1,6 @@
 # Patch notes
 
-# 🚀 `v1.64.0` · 2026-12-25 · Donnerbalken: Donnerbalken: Duell am Tisch
+# 🚀 `v1.64.0` · 2026-12-25 · Donnerbalken: Duell am Tisch
 
 > Dieser Patch bringt Neues, Überarbeitungen und Fehlerbehebungen.
 

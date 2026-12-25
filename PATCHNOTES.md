@@ -6,7 +6,7 @@
 
 <p align="center">🟢 <b>Neu</b> &nbsp;&nbsp; 🟡 <b>Überarbeitung</b> &nbsp;&nbsp; 🔴 <b>Fix</b></p>
 
-<p align="center"><img src="docs/pages/patch-v1-64-0.svg" width="100%" alt="Donnerbalken: Donnerbalken: Duell am Tisch"></p>
+<p align="center"><img src="docs/pages/patch-v1-64-0.svg" width="100%" alt="Donnerbalken: Duell am Tisch"></p>
 
 <details>
 <summary><b>Alle Details lesen</b></summary>
