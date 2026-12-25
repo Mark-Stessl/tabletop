@@ -228,7 +228,9 @@ describe('Krone rules', () => {
         let s = createGame(r.shuffle(seats).slice(0, n), r);
         while (s.seq < 301 && s.phase === 'play') {
           s = applyAction(s, s.players[s.current].id, botAction(s), r)!;
-          if (!s || s.tiles.some((t) => t.n < 0 || t.n > 20 || (!t.n && t.owner !== -1))) throw Error('invalid board');
+          // the unclaimed crown seat alone starts with 30 guards
+          if (!s || s.tiles.some((t, i) => t.n < 0 || t.n > (i === 0 && t.owner < 0 ? 30 : 20) || (!t.n && t.owner !== -1)))
+            throw Error('invalid board');
         }
         expect(s.phase).toBe('gameOver');
         expect(rank(s, 0)).toBeGreaterThan(0);
