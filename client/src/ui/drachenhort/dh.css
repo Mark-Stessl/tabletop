@@ -51,8 +51,9 @@
   .dh-banner nav button:hover > svg { transform: translateY(-3px); filter: drop-shadow(0 0 8px #ffc65a); }
 }
 .dh-banner nav button[data-armed] { color: #fff; background: linear-gradient(#ff6b5e, #c01f16); }
-.dh-banner nav .dh-banner__link { width: 120px; }
-.dh-banner__link b { margin-left: 3px; letter-spacing: 0.1em; color: #ffcf7a; }
+.dh-room { width: 120px; display: grid; justify-items: center; align-content: center; gap: 9px; }
+.dh-room span { font: 700 13px/1 Georgia, 'Palatino Linotype', serif; letter-spacing: 0.03em; }
+.dh-room b { font-size: 24px; line-height: 1; letter-spacing: 0.14em; margin-right: -0.14em; color: #ffcf7a; user-select: text; -webkit-user-select: text; }
 .dh-host { position: relative; width: 90px; display: grid; justify-items: center; align-content: center; gap: 8px; border-radius: 14px; font: 700 13px/1 Georgia, 'Palatino Linotype', serif; letter-spacing: 0.03em; color: #ffd36b; cursor: help; }
 .dh-host > svg { width: 32px; height: 32px; stroke: #4a2c05; stroke-width: 1; stroke-linejoin: round; }
 .dh-host__tip { position: absolute; top: calc(100% + 30px); right: 0; width: 240px; padding: 10px 14px; border: 2px solid #e8b84e; border-radius: 12px; background: linear-gradient(#8e1a26, #4d0a13); box-shadow: 0 12px 24px -10px #000; color: #ffe9b8; font: 600 13px/1.45 system-ui, sans-serif; letter-spacing: 0; text-align: left; opacity: 0; translate: 0 -6px; pointer-events: none; transition: opacity 200ms, translate 200ms var(--ease-out); }

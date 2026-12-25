@@ -10,12 +10,10 @@ import type { DhRoomState, RoomError } from '../../net/useRoom';
 import { SoundToggle } from '../../audio/SoundToggle';
 import { play } from '../../audio/sound';
 import { loot, fanfare } from '../../scene/hort/sound';
-import { roomLink } from '../../net/session';
-import { copyText } from '../common';
 import { GameLoading, SceneBoundary, useSceneReady } from '../LazyScene';
 import type { DhSceneHandle } from '../../scene/hort/DhScene';
 import type { Doing, Role } from '../../scene/hort/table';
-import { Banner, BannerPaints, Call, CopyLink, Eye, HostMark, Leave, Players } from './DhHud';
+import { Banner, BannerPaints, Call, Eye, HostMark, Leave, Players, RoomCode } from './DhHud';
 import { DhRules } from './DhRules';
 import { DhWin } from './DhWin';
 
@@ -107,14 +105,6 @@ export function DhGame({ room, dh, error, myId, isHost, hostTab, onAction, onPos
     return () => clearTimeout(t);
   }, [playing]);
 
-  async function copyInvite() {
-    const link = roomLink(room.code);
-    const ok = await copyText(link);
-    if (ok) toast('Link kopiert', { id: 'dh-link' });
-    else toast('Link zum Teilen', { id: 'dh-link', description: link, duration: 10_000 });
-    return ok;
-  }
-
   // the headline over the players; a second line only where somebody has to know which key to press
   const [title, hint] = doing === 'falling'
     ? ['Die Ruine stürzt ein!', '']
@@ -147,7 +137,7 @@ export function DhGame({ room, dh, error, myId, isHost, hostTab, onAction, onPos
 
       <BannerPaints />
       <Banner side="left" width={262}>
-        <CopyLink code={room.code} onCopy={copyInvite} />
+        <RoomCode code={room.code} />
         <button
           onClick={() => {
             play('click');
