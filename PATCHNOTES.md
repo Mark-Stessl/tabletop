@@ -9,8 +9,9 @@
 <p><img src="docs/pages/patch-fresh.svg" width="100%" alt="Frisch serviert"></p>
 
 <details open>
-<summary><b>Freitag, 25. Dezember</b> · 5 Änderungen</summary>
+<summary><b>Freitag, 25. Dezember</b> · 6 Änderungen</summary>
 
+- 🟢 **Allgemein** · Im Fenster „Quellen & Lizenzen“ kann man jetzt alle Lizenztexte nachlesen. <sub>v1.64.6</sub>
 - 🟢 **Allgemein** · Auf der Startseite gibt es unten links „Quellen & Lizenzen“ mit allen verwendeten Klängen, Bibliotheken und Schriften. <sub>v1.64.5</sub>
 - 🔴 **Donnerbalken** · Die Karten liegen beim Betreten der Lobby sofort da, und die Glocken schwingen erst, wenn sie auch klingen <sub>v1.64.4</sub>
 - 🟢 **Allgemein** · Nach 4 Minuten mit echten Mitspielern gibt es auch als Verlierer ein paar Münzen <sub>v1.64.3</sub>
