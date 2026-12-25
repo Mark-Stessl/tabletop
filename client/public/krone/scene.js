@@ -27,7 +27,8 @@ window.realmScene = function (THREE, K, pick, inspect) {
     ivory = 0xffefbf,
     steel = 0xc5dae0;
   let mats = {},
-    geos = {};
+    geos = {},
+    sculpt = false;
   function mesh(p, geo, c, ...v) {
     let m =
       typeof c == 'number'
@@ -47,9 +48,30 @@ window.realmScene = function (THREE, K, pick, inspect) {
   }
   const boxG = new T.BoxGeometry(),
     ballG = new T.DodecahedronGeometry(1, 0),
-    ball = (p, c, ...v) => shape(p, ballG, c, ...v),
-    box = (p, c, ...v) => shape(p, boxG, c, ...v);
+    orbG = new T.IcosahedronGeometry(1, 3),
+    beadG = new T.IcosahedronGeometry(1, 1),
+    roundG = rounded(0.16),
+    ball = (p, c, ...v) => shape(p, sculpt ? (Math.max(v[3], v[4], v[5]) > 0.07 ? orbG : beadG) : ballG, c, ...v),
+    box = (p, c, ...v) => shape(p, sculpt ? roundG : boxG, c, ...v);
+  // a unit cube with softened edges
+  function rounded(r) {
+    const geo = new T.BoxGeometry(1, 1, 1, 6, 6, 6),
+      pos = geo.attributes.position,
+      normal = geo.attributes.normal,
+      v = new T.Vector3(),
+      core = new T.Vector3();
+    for (let i = 0; i < pos.count; i++) {
+      v.fromBufferAttribute(pos, i);
+      core.copy(v).clampScalar(r - 0.5, 0.5 - r);
+      v.sub(core).normalize();
+      normal.setXYZ(i, v.x, v.y, v.z);
+      v.multiplyScalar(r).add(core);
+      pos.setXYZ(i, v.x, v.y, v.z);
+    }
+    return geo;
+  }
   function cy(p, c, x, y, z, r, h, b = r, n = 16) {
+    if (sculpt && n > 5) n = Math.max(20, n * 2);
     let k = [r, h, b, n];
     return mesh(p, (geos[k] ??= new T.CylinderGeometry(r, b, h, n)), c, x, y, z);
   }
@@ -58,13 +80,23 @@ window.realmScene = function (THREE, K, pick, inspect) {
       v = new T.Vector3(...b),
       m = cy(p, c, ...u.clone().lerp(v, 0.5).toArray(), t, u.distanceTo(v), r, 8);
     m.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), v.sub(u).normalize());
+    // rounded joints instead of cut-off sticks
+    if (sculpt) {
+      if (r >= 0.1) ball(p, c, ...a, r, r, r);
+      if (t >= 0.1) ball(p, c, ...b, t, t, t);
+    }
     return m;
   }
   function plate(p, c, points, z, d) {
     let s = new T.Shape(points.map(([x, y]) => new T.Vector2(x, y)));
     return mesh(
       p,
-      new T.ExtrudeGeometry(s, { depth: d, bevelThickness: 0.012, bevelSize: 0.012, bevelSegments: 1 }),
+      new T.ExtrudeGeometry(s, {
+        depth: d,
+        bevelThickness: sculpt ? 0.017 : 0.012,
+        bevelSize: sculpt ? 0.015 : 0.012,
+        bevelSegments: sculpt ? 4 : 1,
+      }),
       c,
       0,
       0,
@@ -98,8 +130,15 @@ window.realmScene = function (THREE, K, pick, inspect) {
     m.rotation.x = -pi / 2;
   }
   const palette = K.colors.map((v) => parseInt(v.slice(1), 16)).concat(0x8996a3);
-  function fighter(f) {
-    let orc = f === 3,
+  function carry(shield) {
+    shield.position.set(0.36, 0.27, -0.55);
+    shield.rotation.y = 0.42;
+    shield.scale.setScalar(0.76);
+  }
+  function fighter(f, fine = false) {
+    sculpt = fine;
+    let weapon,
+      orc = f === 3,
       green = palette[f],
       red = green,
       skin = 0x789836;
@@ -121,8 +160,8 @@ window.realmScene = function (THREE, K, pick, inspect) {
     let body = g(p, 0, 0.79, 0);
     for (let s of [-1, 1]) {
       let x = s * 0.19;
-      rod(p, iron, [0, 0.86, s * 0.15], [x, 0.34, s * 0.23], 0.149, 0.12);
-      ball(p, leather, x, 0.31, s * 0.23, 0.24, 0.14, 0.155);
+      rod(p, fine && f === 5 ? coat : iron, [0, 0.86, s * 0.15], [x, 0.34, s * 0.23], 0.149, 0.12);
+      ball(p, fine && f === 5 ? coat : leather, x, 0.31, s * 0.23, 0.24, 0.14, 0.155);
       cy(p, gold, x * 0.83, 0.45, s * 0.215, 0.13, 0.06);
     }
     cy(body, coat, 0, 0.08, 0, 0.21, 0.37, 0.354, 9);
@@ -215,7 +254,7 @@ window.realmScene = function (THREE, K, pick, inspect) {
     rod(arm, leather, [0.22, -0.11, 0], [0.379, -0.188, 0], 0.145, 0.135);
     ball(arm, flesh, 0.45, -0.22, 0, 0.135, 0.135, 0.135);
     if (armed) {
-      let weapon = g(arm, 0.45, -0.22, 0);
+      weapon = g(arm, 0.45, -0.22, 0);
       weapon.scale.y = 1.17;
       cy(weapon, leather, 0, 0.298, 0, 0.04, 1.36);
       for (let y of [-0.365, 0.56, 0.942]) cy(weapon, gold, 0, y, 0, 0.06, 0.08);
@@ -298,6 +337,7 @@ window.realmScene = function (THREE, K, pick, inspect) {
     if (armed && !orc) {
       let q = g(body, 0.39, 0.33, -0.45);
       q.rotation.z = -pi / 2;
+      if (fine) carry(q);
       cy(q, gold, 0, 0, 0, 0.42, 0.094, 0.42, 8);
       cy(q, coat, 0, 0.055, 0, 0.36, 0.05, 0.36, 8);
       ball(q, gold, 0, 0.09, 0, 0.13, 0.07, 0.13);
@@ -383,7 +423,7 @@ window.realmScene = function (THREE, K, pick, inspect) {
       for (const q of [-1, 1]) {
         ball(p, iron, 0.178 * q + 0.048, 0.556, 0.223 * q, 0.16, 0.154, 0.151);
         ball(p, gold, 0.178 * q + 0.141, 0.563, 0.223 * q, 0.061, 0.077, 0.082);
-        ball(p, steel, 0.19 * q + 0.158, 0.329, 0.23 * q, 0.119, 0.097, 0.149);
+        ball(p, fine ? iron : steel, 0.19 * q + 0.158, 0.329, 0.23 * q, fine ? 0.09 : 0.119, fine ? 0.075 : 0.097, fine ? 0.125 : 0.149);
         for (let l = 0; l < 3; l++) {
           const j = g(body, -0.024, 0.524 + l * 0.076, q * (0.4 - l * 0.011));
           j.rotation.x = q * 0.25;
@@ -426,6 +466,7 @@ window.realmScene = function (THREE, K, pick, inspect) {
       if (!orc && armed) {
         const shield = g(body, 0.39, 0.33, -0.45);
         shield.rotation.z = -pi / 2;
+        if (fine) carry(shield);
         for (let k = 0; k < 8; k++) {
           let a = (pi * k) / 4;
           ball(shield, gold, 0.318 * cos(a), 0.083, 0.318 * sin(a), 0.022, 0.028, 0.022);
@@ -455,16 +496,411 @@ window.realmScene = function (THREE, K, pick, inspect) {
           rod(wing, 0x74223e, [-0.11, 0.16, 0.03], [-0.28 - 0.29 * j, 0.95 - 0.14 * j, 0.035], 0.063, 0.012);
       }
     }
-    for (const group of [p, body, arm, ...wings]) figures.add(group);
+    let head_ = head;
+    if (fine) adorn({ f, p, body, head: head_, arm, weapon, armed, wings, coat, flesh });
+    for (const group of [p, body, arm, ...wings]) {
+      figures.add(group);
+      if (fine) sculpted.add(group);
+    }
+    sculpt = false;
     return { root, p, body, arm, f, wings };
+  }
+  // What only shows up close: hands, faces, mail, straps, folds, trophies, scales and a rocky base.
+  function adorn({ f, p, body, head, arm, weapon, armed, wings, coat, flesh }) {
+    const ring = (geos.ring ??= new T.TorusGeometry(1, 0.26, 6, 12)),
+      hoop = (parent, c, x, y, z, r, rx = 0, ry = 0) => {
+        const m = mesh(parent, ring, c, x, y, z);
+        m.scale.setScalar(r);
+        m.rotation.set(rx, ry, 0);
+        return m;
+      };
+    const accent = [0x2353af, 0x00614b, 0x99401a, 0x831e11, 0x451966, 0x832651, 0x444552][f],
+      orc = f === 3;
+    // fingers curled round a grip that runs along the y axis
+    const hand = (parent, x, y, z, c, turn = 0) => {
+      const q = g(parent, x, y, z);
+      q.rotation.y = turn;
+      for (let j = 0; j < 4; j++) {
+        const v = (j - 1.5) * 0.056;
+        let last = null;
+        for (let k = 0; k <= 3; k++) {
+          const a = -1.9 + k * 1.05,
+            next = [0.092 * cos(a), v, 0.092 * sin(a)];
+          if (last) rod(q, c, last, next, 0.03 - k * 0.002, 0.028 - k * 0.002);
+          last = next;
+        }
+      }
+      rod(q, c, [-0.07, 0.04, 0.085], [0.045, 0.095, 0.11], 0.038, 0.027);
+      cy(q, leather, -0.1, -0.005, 0, 0.098, 0.05, 0.11, 10).rotation.z = pi / 2;
+    };
+    // rocks, tufts and a rune ring on the base
+    for (let k = 0; k < 11; k++) {
+      const a = k * 2.47 + f,
+        r = 0.4 + (k % 3) * 0.045,
+        s = 0.028 + (k % 4) * 0.012;
+      ball(p, k % 2 ? 0x8b8c86 : 0x6d6a66, r * cos(a), 0.215 + s * 0.4, r * sin(a), s * 1.3, s * 0.8, s);
+    }
+    for (let k = 0; k < 9; k++) {
+      const a = k * 1.93 + f * 2,
+        r = 0.33 + (k % 3) * 0.07;
+      for (let l = -2; l <= 2; l++)
+        cy(p, l % 2 ? 0x9dbb4b : 0x5f8a32, r * cos(a) + l * 0.016, 0.255, r * sin(a), 0.001, 0.075 - Math.abs(l) * 0.012, 0.012, 4)
+          .rotation.z = -0.3 * l;
+    }
+    for (let k = 0; k < 36; k++) {
+      const a = (k * pi) / 18;
+      box(p, k % 3 ? coat : gold, 0.6 * cos(a), 0.1, 0.6 * sin(a), 0.022, 0.05, 0.035).rotation.y = -a;
+    }
+
+    if (f === 5) {
+      const dusk = 0x8c1f42,
+        belly = 0xf0b45c;
+      // scales over the back, ridge spikes and belly plates
+      for (let k = 0; k < 13; k++) {
+        const x = -0.52 + k * 0.078,
+          s = Math.sqrt(Math.max(0, 1 - (x / 0.63) ** 2));
+        for (let j = -4; j <= 4; j++) {
+          const a = j * 0.3 + (k % 2) * 0.15;
+          ball(body, (j + k) % 3 ? coat : dusk, x, 0.086 + 0.43 * s * cos(a), 0.334 * s * sin(a), 0.062, 0.026, 0.047).rotation.x = a;
+        }
+        rod(body, belly, [x, 0.086 - 0.4 * s, -0.17 * s], [x, 0.086 - 0.4 * s, 0.17 * s], 0.035, 0.035);
+      }
+      for (let k = 0; k < 8; k++) {
+        const u = k / 8,
+          x = -0.42 - u * 0.66,
+          z = Math.max(0, u - 0.05) * 0.36,
+          y = 0.2 - u * 0.1 + Math.max(0, u - 0.6) * 0.75;
+        rod(body, belly, [x, y, z], [x - 0.05, y + 0.13 - u * 0.05, z], 0.036 - u * 0.018, 0.001);
+      }
+      for (let k = 0; k < 7; k++) {
+        const u = k / 7;
+        for (let j = -2; j <= 2; j++)
+          ball(arm, (j + k) % 2 ? coat : dusk, 0.23 * u - 0.19 + 0.03 * Math.abs(j), 0.57 * u + 0.06, j * 0.09, 0.05, 0.06, 0.042);
+        ball(arm, belly, 0.23 * u + 0.17 - 0.05 * u, 0.57 * u + 0.02, 0, 0.06, 0.045, 0.13 - u * 0.03);
+      }
+      for (const j of [-1, 1]) {
+        for (let k = 0; k < 6; k++) {
+          rod(arm, ivory, [0.55 + k * 0.058, 0.52, j * (0.135 - k * 0.012)], [0.555 + k * 0.058, 0.445, j * (0.13 - k * 0.012)], 0.02, 0.001);
+          rod(arm, ivory, [0.58 + k * 0.05, 0.43, j * (0.12 - k * 0.012)], [0.578 + k * 0.05, 0.49, j * (0.118 - k * 0.012)], 0.015, 0.001);
+        }
+        rod(arm, dusk, [0.55, 0.44, j * 0.1], [0.83, 0.47, j * 0.05], 0.05, 0.028);
+        ball(arm, dusk, 0.38, 0.76, j * 0.17, 0.11, 0.045, 0.07).rotation.z = -0.3;
+        ball(arm, ivory, 0.486, 0.69, j * 0.212, 0.02, 0.03, 0.018);
+        ball(arm, dark, 0.86, 0.6, j * 0.07, 0.024, 0.018, 0.022);
+        hoop(arm, 0x5c1530, 0.86, 0.6, j * 0.075, 0.03, pi / 2);
+        for (let k = 0; k < 3; k++) {
+          rod(arm, belly, [0.25 - k * 0.04, 0.62 - k * 0.09, j * 0.22], [0.02 - k * 0.07, 0.68 - k * 0.1, j * 0.36], 0.035, 0.001);
+          hoop(arm, 0x7a5320, 0.17 - k * 0.07, 0.86 + k * 0.08, j * (0.17 + k * 0.022), 0.04 - k * 0.006, pi / 2);
+        }
+        const x = j * 0.19;
+        for (let k = -1; k <= 1; k++) rod(p, ivory, [x + 0.17, 0.3, j * 0.23 + k * 0.08], [x + 0.31, 0.22, j * 0.23 + k * 0.1], 0.038, 0.002);
+      }
+      for (const wing of wings) {
+        for (let k = 0; k < 5; k++) rod(wing, dusk, [-0.27, 0.95, 0.045], [-0.34 - k * 0.19, 0.16 + Math.sin(k * 1.3) * 0.16, 0.045], 0.016, 0.004);
+        rod(wing, coat, [0, 0, 0.02], [-0.27, 0.96, 0.02], 0.075, 0.048);
+        rod(wing, coat, [-0.27, 0.96, 0.02], [-0.76, 1.29, 0.02], 0.048, 0.016);
+        rod(wing, coat, [-0.27, 0.96, 0.02], [-1.21, 0.39, 0.02], 0.04, 0.012);
+        rod(wing, ivory, [-0.27, 0.96, 0.02], [-0.16, 1.14, 0.02], 0.035, 0.001);
+      }
+      return;
+    }
+
+    // boots: soles, toe caps, straps and buckles
+    for (const s of [-1, 1]) {
+      const x = s * 0.19;
+      ball(p, dark, x + 0.02, 0.225, s * 0.23, 0.26, 0.038, 0.17);
+      ball(p, 0x3b2418, x + 0.17, 0.285, s * 0.23, 0.085, 0.072, 0.122);
+      for (let k = 0; k < 3; k++) ball(p, gold, x + 0.215 - k * 0.012, 0.345 - k * 0.006, s * 0.23 + (k - 1) * 0.055, 0.011, 0.011, 0.011);
+      cy(p, dark, x * 0.9, 0.385, s * 0.228, 0.135, 0.03, 0.14, 12);
+      box(p, gold, x * 0.9 + 0.135, 0.385, s * 0.228, 0.025, 0.05, 0.055);
+      cy(p, leather, x * 0.74, 0.5, s * 0.212, 0.142, 0.055, 0.134, 12);
+    }
+    // mail at collar and hem, belt rivets, pouches and a dagger
+    for (let k = 0; k < 26; k++) {
+      const a = (k * pi) / 13;
+      hoop(body, k % 2 ? steel : iron, 0.205 * cos(a), 0.755 - (k % 2) * 0.022, 0.215 * sin(a), 0.034, pi / 2 - 0.5 * sin(a), a);
+    }
+    for (let k = 0; k < 34; k++) {
+      const a = (k * pi) / 17;
+      hoop(body, k % 2 ? steel : iron, 0.356 * cos(a), -0.108 - (k % 2) * 0.026, 0.356 * sin(a), 0.036, 0, -a + pi / 2);
+    }
+    for (let k = 0; k < 18; k++) {
+      const a = (k * pi) / 9;
+      ball(body, gold, 0.3 * cos(a), 0.23, 0.3 * sin(a), 0.016, 0.022, 0.016);
+    }
+    hoop(body, gold, 0.305, 0.23, 0, 0.07, 0, pi / 2);
+    for (const [a, size] of [
+      [0.85, 0.075],
+      [-1.15, 0.062],
+      [2.35, 0.085],
+    ]) {
+      const q = g(body, 0.33 * cos(a), 0.14, 0.33 * sin(a));
+      q.rotation.y = -a;
+      box(q, leather, 0, 0, 0, size * 0.9, size * 1.5, size * 1.6);
+      box(q, 0x80401f, size * 0.12, size * 0.6, 0, size * 0.95, size * 0.55, size * 1.7);
+      ball(q, gold, size * 0.62, size * 0.42, 0, 0.018, 0.018, 0.018);
+    }
+    rod(body, 0x3b2418, [-0.02, 0.22, 0.34], [-0.19, -0.12, 0.43], 0.045, 0.02);
+    rod(body, gold, [0.0, 0.26, 0.33], [0.035, 0.36, 0.31], 0.024);
+    ball(body, gold, 0.045, 0.39, 0.3, 0.035, 0.035, 0.035);
+    rod(body, gold, [-0.06, 0.235, 0.31], [0.07, 0.285, 0.35], 0.018);
+    // armour: a ridge down the breastplate and rows of rivets
+    rod(body, f === 1 ? accent : iron, [0.35, 0.3, 0], [0.39, 0.72, 0], 0.028, 0.022);
+    for (const s of [-1, 1])
+      for (let k = 0; k < 5; k++) ball(body, steel, 0.25 + k * 0.025, 0.33 + k * 0.09, s * (0.16 + k * 0.022), 0.017, 0.017, 0.017);
+    // cloak: folds, a golden hem and clasps
+    if (f !== 4) {
+      for (let k = -2; k <= 2; k++)
+        rod(body, k % 2 ? accent : coat, [-0.235, 0.75, k * 0.072], [-0.66 - 0.03 * (k % 2), -0.4, k * 0.105], 0.012, 0.026);
+      rod(body, gold, [-0.67, -0.425, -0.215], [-0.67, -0.425, 0.215], 0.02);
+      for (const s of [-1, 1]) {
+        rod(body, gold, [-0.2, 0.78, s * 0.21], [-0.66, -0.42, s * 0.215], 0.016);
+        ball(body, gold, -0.17, 0.79, s * 0.23, 0.052, 0.052, 0.052);
+        ball(body, coat, -0.138, 0.8, s * 0.245, 0.025, 0.025, 0.025);
+      }
+    }
+    // hands
+    const skinTone = orc ? 0x789836 : flesh;
+    function off() {
+      return armed ? -0.45 : 0.45;
+    }
+    if (armed) hand(arm, 0.45, -0.22, 0, f === 0 || f === 2 || f === 6 ? steel : skinTone);
+    else hand(arm, 0.45, -0.22, 0, skinTone, pi / 2);
+    hand(body, 0.35, 0.245, off(), skinTone);
+    // faces
+    for (const s of [-1, 1]) {
+      if (f !== 4) {
+        ball(head, 0xfff6e8, 0.337, 0.04, s * 0.119, 0.04, 0.052, 0.058);
+        ball(head, f === 1 ? 0x2f9e6a : orc ? 0xe0a21c : 0x3f6fb5, 0.368, 0.038, s * 0.112, 0.018, 0.029, 0.029);
+        ball(head, dark, 0.381, 0.038, s * 0.11, 0.01, 0.017, 0.017);
+        ball(head, 0xffffff, 0.39, 0.05, s * 0.102, 0.006, 0.007, 0.007);
+        rod(head, flesh, [0.335, 0.092, s * 0.06], [0.33, 0.088, s * 0.18], 0.019, 0.015);
+        if (f !== 1 && f !== 3) {
+          ball(head, flesh, 0.04, 0.0, s * 0.315, 0.062, 0.088, 0.042);
+          ball(head, 0xd98a63, 0.045, 0.0, s * 0.345, 0.03, 0.05, 0.018);
+        }
+      }
+    }
+    if (f === 1 || f === 2 || f === 3) {
+      rod(head, flesh, [0.37, 0.05, 0], [0.43, -0.05, 0], 0.028, orc ? 0.062 : f === 2 ? 0.07 : 0.038);
+      for (const s of [-1, 1]) ball(head, flesh, 0.405, -0.062, s * 0.038, 0.03, 0.028, 0.034);
+    }
+
+    if (f === 0 || f === 6) {
+      for (let k = 0; k < 22; k++) {
+        const a = (k * pi) / 11;
+        ball(head, k % 2 ? steel : iron, 0.352 * cos(a), 0.268, 0.352 * sin(a), 0.017, 0.017, 0.017);
+      }
+      for (let k = 0; k < 11; k++) {
+        const u = k / 10;
+        rod(head, k % 2 ? accent : coat, [0.06 - u * 0.36, 0.46 + 0.09 * sin(u * pi), 0], [-0.16 - u * 0.5, 0.62 - u * u * 0.42, (k % 3 - 1) * 0.07], 0.055, 0.006);
+      }
+      rod(head, gold, [0.39, 0.25, 0], [0.405, 0.02, 0], 0.03, 0.022);
+      cy(body, steel, 0, 0.78, 0, 0.21, 0.085, 0.29, 14);
+      // tabard with the lion on the chest
+      box(body, coat, 0.385, 0.01, 0, 0.035, 0.42, 0.2);
+      for (const s of [-1, 1]) box(body, gold, 0.4, 0.01, s * 0.098, 0.02, 0.42, 0.022);
+      box(body, gold, 0.4, -0.195, 0, 0.02, 0.022, 0.21);
+      box(body, gold, 0.41, 0.02, 0, 0.012, 0.1, 0.1).rotation.x = pi / 4;
+      for (let k = 0; k < 14; k++) {
+        const a = (k * pi) / 7;
+        rod(body, 0xd68a1f, [0.405, 0.56, 0], [0.4, 0.56 + 0.145 * sin(a), 0.145 * cos(a)], 0.04, 0.008);
+      }
+      ball(body, gold, 0.43, 0.555, 0, 0.055, 0.092, 0.09);
+      ball(body, 0xffe2a0, 0.478, 0.525, 0, 0.03, 0.036, 0.052);
+      ball(body, dark, 0.505, 0.54, 0, 0.012, 0.014, 0.022);
+      for (const s of [-1, 1]) {
+        ball(body, dark, 0.482, 0.582, s * 0.034, 0.012, 0.012, 0.012);
+        ball(body, gold, 0.43, 0.65, s * 0.064, 0.025, 0.03, 0.026);
+      }
+    }
+    if (f === 1) {
+      const hair = 0xf3e0a2;
+      for (let k = -5; k <= 5; k++) {
+        const a = k * 0.24;
+        rod(head, hair, [-0.1 - 0.16 * cos(a), 0.17, 0.29 * sin(a)], [-0.3 - 0.12 * cos(a), -0.42 + Math.abs(k) * 0.02, 0.33 * sin(a)], 0.052, 0.012);
+        ball(head, hair, 0.19 - 0.02 * Math.abs(k), 0.235 - 0.012 * k * k * 0.2, k * 0.05, 0.075, 0.046, 0.05);
+      }
+      for (let k = 0; k < 16; k++) {
+        const a = (k * pi) / 8;
+        const leaf = ball(head, k % 2 ? 0x6fbf4a : gold, 0.05 + 0.305 * cos(a), 0.23, 0.31 * sin(a), 0.052, 0.018, 0.028);
+        leaf.rotation.set(0, -a, 0.55);
+      }
+      shard(head, 0.375, 0.215, 0, 0.055, 0x8dfbd4);
+      rod(head, 0xb8563f, [0.38, -0.125, -0.045], [0.38, -0.125, 0.045], 0.016);
+      // leaf crest
+      for (const s of [-1, 1])
+        for (let k = 0; k < 3; k++) {
+          const leaf = ball(body, k % 2 ? gold : 0x6fbf4a, 0.4 - k * 0.006, 0.52 + k * 0.065, s * (0.05 + k * 0.018), 0.022, 0.072, 0.036);
+          leaf.rotation.x = s * (0.7 - k * 0.15);
+        }
+      rod(body, gold, [0.415, 0.46, 0], [0.4, 0.7, 0], 0.016, 0.006);
+      // quiver on the back and an arrow on the string
+      const quiver = g(body, -0.36, 0.5, -0.17);
+      quiver.rotation.x = -0.42;
+      cy(quiver, leather, 0, 0, 0, 0.11, 0.66, 0.08, 10);
+      for (const y of [-0.28, 0, 0.29]) cy(quiver, gold, 0, y, 0, 0.115, 0.035, 0.115, 10);
+      for (let k = 0; k < 7; k++) {
+        const x = 0.055 * cos(k * 2.4),
+          z = 0.055 * sin(k * 2.4),
+          y = 0.5 + (k % 3) * 0.05;
+        rod(quiver, 0xd9b984, [x, 0.2, z], [x * 1.3, y, z * 1.3], 0.011);
+        for (const s of [-1, 1]) rod(quiver, k % 2 ? ivory : 0x3fbf86, [x * 1.3, y - 0.02, z * 1.3], [x * 1.3 + s * 0.045, y - 0.11, z * 1.3], 0.016, 0.002);
+      }
+      rod(body, 0xd9b984, [0.06, 0.245, 0.45], [0.72, 0.245, 0.45], 0.013);
+      rod(body, steel, [0.72, 0.245, 0.45], [0.83, 0.245, 0.45], 0.038, 0.001);
+      for (const s of [-1, 1]) rod(body, ivory, [0.2, 0.245, 0.45], [0.07, 0.245 + s * 0.055, 0.45], 0.02, 0.002);
+    }
+    if (f === 2) {
+      // braided beard with golden rings, a moustache and a keg on the back
+      for (let j = -3; j <= 3; j++) {
+        const end = 7 - Math.abs(j);
+        for (let k = 0; k < end; k++)
+          ball(head, k % 2 ? 0xc85a1c : 0x9b3f12, 0.36 + 0.035 * Math.sin(k * 0.5), -0.17 - k * 0.082, j * 0.082 * (1 - k * 0.04), 0.052, 0.062, 0.048).rotation.x = (k % 2 ? 0.5 : -0.5);
+        hoop(head, gold, 0.36 + 0.035 * Math.sin(end * 0.5), -0.15 - end * 0.082, j * 0.082 * (1 - end * 0.04), 0.038, pi / 2);
+      }
+      for (const s of [-1, 1]) {
+        rod(head, 0xc85a1c, [0.41, -0.09, s * 0.02], [0.38, -0.2, s * 0.22], 0.062, 0.03);
+        rod(head, 0xc85a1c, [0.38, -0.2, s * 0.22], [0.33, -0.34, s * 0.3], 0.03, 0.004);
+        for (let k = 0; k < 4; k++) rod(head, 0xb04a15, [0.35, 0.11, s * (0.07 + k * 0.035)], [0.37, 0.17 - k * 0.012, s * (0.14 + k * 0.045)], 0.026, 0.004);
+      }
+      for (let k = 0; k < 18; k++) {
+        const a = (k * pi) / 9;
+        ball(head, k % 3 ? steel : gold, 0.366 * cos(a), 0.14, 0.366 * sin(a), 0.02, 0.02, 0.02);
+      }
+      const keg = g(body, -0.44, 0.36, 0);
+      keg.rotation.x = pi / 2;
+      cy(keg, 0x8a5a2b, 0, 0, 0, 0.19, 0.5, 0.19, 14);
+      for (const y of [-0.2, -0.08, 0.08, 0.2]) cy(keg, iron, 0, y, 0, 0.198, 0.032, 0.198, 14);
+      for (const s of [-1, 1]) cy(keg, gold, 0, s * 0.255, 0, 0.055, 0.03, 0.055, 10);
+      // hammer and rune on the chest
+      box(body, gold, 0.415, 0.6, 0, 0.035, 0.075, 0.17);
+      box(body, gold, 0.415, 0.5, 0, 0.03, 0.16, 0.042);
+      shard(body, 0.445, 0.6, 0, 0.04, 0x69e6ff);
+    }
+    if (f === 3) {
+      for (const s of [-1, 1]) {
+        for (let k = 0; k < 3; k++) box(head, 0xc22c12, 0.335 - k * 0.012, -0.03 - k * 0.012, s * (0.19 + k * 0.035), 0.016, 0.11, 0.018).rotation.x = s * 0.5;
+        hoop(head, gold, -0.09, 0.045, s * 0.375, 0.052);
+        rod(head, ivory, [0.4, -0.16, s * 0.075], [0.43, -0.09, s * 0.082], 0.022, 0.001);
+        // crossed straps with studs
+        rod(body, leather, [0.31, 0.24, -s * 0.24], [0.33, 0.72, s * 0.22], 0.04);
+        for (let k = 1; k < 5; k++) ball(body, steel, 0.37, 0.24 + k * 0.096, -s * 0.24 + k * s * 0.092, 0.02, 0.024, 0.024);
+      }
+      hoop(head, gold, 0.45, -0.09, 0, 0.042, 0, pi / 2);
+      rod(head, 0x5a7a2a, [0.3, 0.2, 0.06], [0.34, -0.02, 0.2], 0.009);
+      // fur over the shoulders
+      for (let k = 0; k < 44; k++) {
+        const a = (k * pi) / 22,
+          r = 0.3 + (k % 3) * 0.035;
+        rod(body, k % 3 ? 0x6b4a2c : 0x8a6a45, [r * 0.66 * cos(a), 0.79, r * 0.7 * sin(a)], [r * cos(a), 0.66 - (k % 2) * 0.05, r * 1.25 * sin(a)], 0.045, 0.004);
+      }
+      // trophy skull on the belt and a skull crest
+      for (const [x, y, z, s] of [
+        [0.34, 0.11, -0.19, 1],
+        [0.415, 0.57, 0, 0.8],
+      ]) {
+        ball(body, ivory, x, y, z, 0.062 * s, 0.078 * s, 0.078 * s);
+        box(body, ivory, x + 0.012, y - 0.075 * s, z, 0.055 * s, 0.045 * s, 0.075 * s);
+        for (const k of [-1, 1]) ball(body, dark, x + 0.057 * s, y + 0.004, z + k * 0.028 * s, 0.014 * s, 0.022 * s, 0.022 * s);
+      }
+      for (let k = 0; k < 7; k++) rod(head, k % 2 ? dark : 0x3a2030, [-0.24, 0.55, (k - 3) * 0.03], [-0.62 - (k % 3) * 0.05, 0.28 - (k % 2) * 0.14, (k - 3) * 0.08], 0.038, 0.004);
+    }
+    if (f === 4) {
+      const bone = 0xe8e2cc;
+      // ribs, spine, a torn cloak and drifting soul fire
+      for (let k = 0; k < 4; k++)
+        for (const s of [-1, 1]) {
+          const y = 0.62 - k * 0.085,
+            w = 0.25 - k * 0.022;
+          rod(body, bone, [0.39 - k * 0.022, y + 0.02, 0], [0.37 - k * 0.022, y, s * w * 0.55], 0.022, 0.02);
+          rod(body, bone, [0.37 - k * 0.022, y, s * w * 0.55], [0.24 - k * 0.02, y - 0.045, s * w], 0.02, 0.008);
+        }
+      rod(body, bone, [0.4, 0.66, 0], [0.31, 0.3, 0], 0.028, 0.022);
+      for (let k = 0; k < 9; k++) {
+        const z = (k - 4) * 0.062;
+        rod(body, k % 2 ? accent : 0x2c1446, [-0.23, 0.74, z * 0.8], [-0.66 - (k % 3) * 0.06, -0.26 - (k % 4) * 0.11, z * 1.5], 0.04, 0.004);
+      }
+      for (let k = 0; k < 8; k++) box(head, bone, 0.33 - Math.abs(k - 3.5) * 0.012, -0.215, (k - 3.5) * 0.045, 0.045, 0.055, 0.03);
+      for (const s of [-1, 1]) {
+        hoop(head, 0x2a1d33, 0.352, 0.04, s * 0.119, 0.078, 0, pi / 2);
+        ball(head, 0xc9a7ff, 0.392, 0.042, s * 0.117, 0.014, 0.022, 0.022);
+      }
+      ball(head, dark, 0.385, -0.06, 0, 0.012, 0.03, 0.028);
+      for (let k = 0; k < 6; k++) shard(head, 0.3 * cos(k * 1.047), 0.385, 0.3 * sin(k * 1.047), 0.044, 0xb26bff);
+      for (let k = 0; k < 7; k++) {
+        const a = k * 0.9;
+        shard(p, 0.52 * cos(a), 0.45 + (k % 3) * 0.32, 0.52 * sin(a), 0.042 - (k % 2) * 0.012, 0xb995ff);
+      }
+    }
+    // the weapon: wrapped grip, fuller, runes and a jewelled pommel
+    if (weapon) {
+      for (let k = 0; k < 9; k++) hoop(weapon, k % 2 ? 0x3b2418 : 0x80401f, 0, -0.17 + k * 0.044, 0, 0.05, pi / 2);
+      ball(weapon, gold, 0, -0.4, 0, 0.075, 0.085, 0.075);
+      shard(weapon, 0, -0.4, 0.07, 0.04, coat);
+      if (f === 0 || f === 4 || f === 6) {
+        box(weapon, iron, 0, 0.6, 0.046, 0.022, 0.72, 0.014);
+        box(weapon, iron, 0, 0.6, -0.046, 0.022, 0.72, 0.014);
+        for (const s of [-1, 1]) {
+          ball(weapon, gold, s * 0.235, 0.18, 0, 0.052, 0.058, 0.058);
+          shard(weapon, s * 0.235, 0.18, 0.062, 0.034, coat);
+        }
+        shard(weapon, 0, 0.19, 0.075, 0.05, coat);
+      } else if (f === 2) {
+        for (const s of [-1, 1]) {
+          for (let k = -1; k <= 1; k += 2) shard(weapon, k * 0.13, 0.78, s * 0.18, 0.042, 0x69e6ff);
+          for (const x of [-0.29, 0.29])
+            for (const y of [0.65, 0.91]) ball(weapon, steel, x, y, s * 0.15, 0.024, 0.024, 0.024);
+        }
+      } else if (f === 3) {
+        for (let k = 0; k < 4; k++) rod(weapon, ivory, [-0.14, 0.66 + k * 0.08, 0], [-0.28, 0.69 + k * 0.085, 0], 0.028, 0.001);
+        for (const s of [-1, 1]) for (let k = 0; k < 3; k++) box(weapon, 0x8c1c0e, 0.06 + k * 0.09, 0.79, s * 0.068, 0.03, 0.16 - k * 0.03, 0.008).rotation.z = 0.5;
+      }
+    }
+    // shield rim and emblem
+    if (armed && f !== 3) {
+      const shield = g(body, 0.39, 0.33, -0.45);
+      shield.rotation.z = -pi / 2;
+      carry(shield);
+      const rim = hoop(shield, gold, 0, 0.075, 0, 0.405, pi / 2);
+      rim.scale.set(0.405, 0.405, 0.2);
+      for (let k = 0; k < 24; k++) {
+        const a = (k * pi) / 12;
+        ball(shield, steel, 0.405 * cos(a), 0.11, 0.405 * sin(a), 0.017, 0.017, 0.017);
+      }
+      for (let k = 0; k < 8; k++) {
+        const a = (k * pi) / 4;
+        shard(shield, 0.2 * cos(a), 0.115, 0.2 * sin(a), 0.032, k % 2 ? gold : ivory);
+      }
+    }
   }
   // Bake static painted details into a single draw per assembly.
   const paint = new T.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 0.72 });
   const enamel = new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.43, metalness: 0.18 });
-  const figures = new WeakSet();
+  const figures = new WeakSet(),
+    sculpted = new WeakSet();
+  // armour catches the light, cloth and skin stay soft, and a rim of light lifts the silhouette
+  const polished = new T.MeshStandardMaterial({ vertexColors: true });
+  polished.onBeforeCompile = (shader) => {
+    shader.vertexShader = 'attribute float shine;\nvarying float vShine;\n' + shader.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvShine = shine;');
+    shader.fragmentShader =
+      'varying float vShine;\n' +
+      shader.fragmentShader
+        .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix(0.64, 0.3, vShine);')
+        .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\nmetalnessFactor = mix(0.02, 0.3, vShine);')
+        .replace(
+          '#include <emissivemap_fragment>',
+          '#include <emissivemap_fragment>\ntotalEmissiveRadiance += (diffuseColor.rgb * 0.45 + 0.05) * pow(1.0 - saturate(dot(normal, normalize(vViewPosition))), 3.0);',
+        );
+  };
+  polished.customProgramCacheKey = () => 'krone-figure';
   function bake(group) {
     group.updateWorldMatrix(true, true);
-    const inverse = group.matrixWorld.clone().invert(),
+    const smooth = sculpted.has(group),
+      normals = [],
+      shine = [],
+      turn = new T.Matrix3(),
+      inverse = group.matrixWorld.clone().invert(),
       xyz = [],
       rgb = [],
       distant = [],
@@ -476,6 +912,8 @@ window.realmScene = function (THREE, K, pick, inspect) {
         pos = o.geometry.attributes.position,
         idx = o.geometry.index,
         c = o.material.color;
+      if (smooth) turn.getNormalMatrix(m);
+      const metal = smooth && [gold, steel, iron].includes(c.getHex()) ? 1 : 0;
       const start = xyz.length / 3,
         mirrored = m.determinant() < 0;
       for (let at = 0; at < (idx ? idx.count : pos.count); at++) {
@@ -490,6 +928,13 @@ window.realmScene = function (THREE, K, pick, inspect) {
           const normal = o.geometry.attributes.normal;
           const up = normal ? normal.getY(idx ? idx.getX(i) : i) : 0;
           tint = 0.92 + 0.22 * up + 0.045 * sin(v.x * 74 + v.y * 129 + v.z * 43);
+          if (smooth) {
+            // gathered shadow towards the feet, a little grain in cloth and leather
+            tint = (0.8 + 0.3 * Math.min(1, Math.max(0, v.y * 0.75))) * (1 + (metal ? 0.02 : 0.05) * sin(v.x * 91 + v.y * 143) * sin(v.z * 117 + v.y * 67));
+            const n = new T.Vector3().fromBufferAttribute(normal, idx ? idx.getX(i) : i).applyMatrix3(turn).normalize();
+            normals.push(n.x, n.y, n.z);
+            shine.push(metal);
+          }
         }
         const vertex = o.geometry.attributes.color;
         if (vertex) {
@@ -509,7 +954,10 @@ window.realmScene = function (THREE, K, pick, inspect) {
     const geom = new T.BufferGeometry();
     geom.setAttribute('position', new T.Float32BufferAttribute(xyz, 3));
     geom.setAttribute('color', new T.Float32BufferAttribute(rgb, 3));
-    geom.computeVertexNormals();
+    if (smooth) {
+      geom.setAttribute('normal', new T.Float32BufferAttribute(normals, 3));
+      geom.setAttribute('shine', new T.Float32BufferAttribute(shine, 1));
+    } else geom.computeVertexNormals();
     if (distant.length && distant.length < xyz.length * 0.332) {
       geom.setIndex(distant);
       geom.userData.low = geom.index;
@@ -525,7 +973,7 @@ window.realmScene = function (THREE, K, pick, inspect) {
       }
     };
     if (group.userData.site !== undefined) prune(group);
-    return mesh(group, geom, figures.has(group) ? enamel : paint);
+    return mesh(group, geom, smooth ? polished : figures.has(group) ? enamel : paint);
   }
   const world = g(S),
     units = [],
@@ -2908,6 +3356,26 @@ window.realmScene = function (THREE, K, pick, inspect) {
     fig.root.removeFromParent();
     return m;
   });
+  const closeUps = [];
+  const fineOf = (f) =>
+    (closeUps[f] ??= (() => {
+      const fig = fighter(f, true);
+      fig.arm.rotation.z = -0.26;
+      const m = bake(fig.p);
+      fig.root.removeFromParent();
+      return m;
+    })());
+  // the garrison of the place being looked at wears its fine model
+  const dress = () =>
+    units.forEach((u, i) => {
+      const f = u.userData.f;
+      if (f === undefined || !u.children.length) return;
+      const src = i === closeSite ? fineOf(f) : champions[f];
+      for (const m of u.children) {
+        m.geometry = src.geometry;
+        m.material = src.material;
+      }
+    });
   for (let i = 0; i < K.map.length; i++) {
     const [x, z] = xz[i],
       p = g(world, x, 0, z + 0.1);
@@ -2930,9 +3398,10 @@ window.realmScene = function (THREE, K, pick, inspect) {
   cy(podium, iron, 0, 0.328, 0, 1.16, 0.65, 1.4, 16);
   cy(podium, gold, 0, 0.671, 0, 1.22, 0.07, 1.26, 16);
   const hero = g(podium, 0, 0.71, 0);
-  const duos = [0, 1].map(() =>
-    palette.map((c, f) => {
-      const a = fighter(f);
+  const duos = [[], []];
+  const duo = (side, f) =>
+    (duos[side][f] ??= (() => {
+      const a = fighter(f, true);
       // One draw per articulated part, including moving wings.
       for (const part of [a.arm, ...a.wings]) {
         part.removeFromParent();
@@ -2946,8 +3415,7 @@ window.realmScene = function (THREE, K, pick, inspect) {
 
       a.root.visible = false;
       return a;
-    }),
-  );
+    })());
   for (let i = 0; i < 47; i++) sparks.push(ball(world, i % 2 ? plain : ice, 0, 0, 0, 0.02, 0.02, 0.02));
   const arrow = g(world),
     breath = g(world);
@@ -3021,7 +3489,7 @@ window.realmScene = function (THREE, K, pick, inspect) {
     if (podium.visible) {
       const winner = s.players.map((v, i) => ({ f: v.f, value: K.rank(s, i) })).sort((a, b) => b.value - a.value)[0];
       hero.clear();
-      hero.add(champions[winner.f].clone());
+      hero.add(fineOf(winner.f).clone());
       hero.rotation.y = -1.05;
     }
 
@@ -3040,11 +3508,12 @@ window.realmScene = function (THREE, K, pick, inspect) {
 
       const home = K.map[i].terrain === 'Burg',
         count = f === 6 ? 0 : Math.min(v.n, home ? 2 : 3);
+      u.userData.f = f;
       if (u.userData.key !== f + '-' + count) {
         u.clear();
         u.userData.key = f + '-' + count;
         for (let k = 0; k < count; k++) {
-          const m = champions[f].clone();
+          const m = (i === closeSite ? fineOf(f) : champions[f]).clone();
           u.add(m);
           m.scale.setScalar((count === 1 ? 0.438 : count === 2 ? 0.36 : 0.29) * (f === 5 ? 0.85 : 1));
           m.position.set(
@@ -3156,6 +3625,7 @@ window.realmScene = function (THREE, K, pick, inspect) {
     desiredAngle = detailAngle;
     desiredDistance = detailDistance;
     closeSite = id;
+    dress();
     drag = null;
     dirty = true;
   }
@@ -3474,8 +3944,8 @@ window.realmScene = function (THREE, K, pick, inspect) {
   }
   function duel(e) {
     finish();
-    const a = duos[0][state.players[e.att].f],
-      b = duos[1][state.players[e.def]?.f ?? 6];
+    const a = duo(0, state.players[e.att].f),
+      b = duo(1, state.players[e.def]?.f ?? 6);
     fight = { e, a, b, k: 0 };
     drag = null;
     dirty = true;
@@ -3820,7 +4290,7 @@ window.realmScene = function (THREE, K, pick, inspect) {
       if (!champions[f]) return;
       displayed = f;
       exhibit.clear();
-      exhibit.add(champions[f].clone());
+      exhibit.add(fineOf(f).clone());
       exhibit.scale.setScalar(f === 5 ? 2.16 : 2.44);
     },
     setView(v) {
