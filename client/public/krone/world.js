@@ -707,3 +707,269 @@ window.realmScatter = function (T, parent, map, xz, streams, wind, relief) {
     },
   };
 };
+
+// Troop shields as sprites inside the scene. They cost next to nothing while the camera moves,
+// where sixty-one HTML elements sliding over the canvas did not.
+window.realmMarks = function (T, scene) {
+  const group = new T.Group(),
+    marks = [];
+  scene.add(group);
+  const mix = (a, b, k) =>
+    '#' +
+    new T.Color(a)
+      .lerp(new T.Color(b), k)
+      .getHexString();
+  function shield(c, { text, color, tone, ward }) {
+    const w = 96,
+      h = 112,
+      x = 16,
+      y = 8;
+    const trace = (inset) => {
+      c.beginPath();
+      for (const [u, v] of [
+        [0, 0],
+        [0.5, 0.07],
+        [1, 0],
+        [0.94, 0.69],
+        [0.8, 0.84],
+        [0.5, 1],
+        [0.2, 0.84],
+        [0.06, 0.69],
+      ])
+        c.lineTo(x + inset + u * (w - inset * 2), y + inset + v * (h - inset * 2));
+      c.closePath();
+    };
+    c.clearRect(0, 0, 128, 128);
+    c.save();
+    c.shadowColor = ward ? '#61dfff' : '#000000b0';
+    c.shadowBlur = ward ? 14 : 8;
+    c.shadowOffsetY = ward ? 0 : 3;
+    trace(0);
+    c.fillStyle = tone ? '#fff4ab' : ward ? '#c9f6ff' : '#f6cc78';
+    c.fill();
+    c.restore();
+    const fill = c.createLinearGradient(x, y, x + w, y + h);
+    fill.addColorStop(0, tone === 'picked' ? '#743613' : tone ? '#965310' : mix(color, '#26172b', 0.3));
+    fill.addColorStop(1, tone === 'picked' ? '#4a200a' : tone ? '#5f340a' : mix(color, '#060814', 0.55));
+    trace(7);
+    c.fillStyle = fill;
+    c.fill();
+    let size = 62;
+    do c.font = '700 ' + size + 'px Georgia, serif';
+    while (c.measureText(text).width > w - 22 && (size -= 4) > 22);
+    c.textAlign = 'center';
+    c.textBaseline = 'middle';
+    c.lineWidth = 7;
+    c.strokeStyle = '#0a0812c0';
+    c.lineJoin = 'round';
+    c.strokeText(text, 64, 58);
+    c.fillStyle = '#fff6d6';
+    c.fillText(text, 64, 58);
+  }
+  return {
+    set(i, x, y, z, info) {
+      let m = marks[i];
+      if (!m) {
+        const canvas = document.createElement('canvas');
+        canvas.width = canvas.height = 128;
+        const map = new T.CanvasTexture(canvas);
+        map.colorSpace = T.SRGBColorSpace;
+        const sprite = new T.Sprite(
+          new T.SpriteMaterial({
+            map,
+            transparent: true,
+            depthTest: false,
+            depthWrite: false,
+            sizeAttenuation: false,
+            toneMapped: false,
+            fog: false,
+          }),
+        );
+        sprite.renderOrder = 20;
+        group.add(sprite);
+        m = marks[i] = { sprite, map, c: canvas.getContext('2d'), sig: '' };
+      }
+      m.sprite.position.set(x, y, z);
+      const sig = JSON.stringify(info);
+      if (sig === m.sig) return;
+      m.sig = sig;
+      m.info = info;
+      (window.realmMarkDraw || shield)(m.c, info);
+      m.map.needsUpdate = true;
+    },
+    // px: what one screen pixel measures for a sprite that ignores distance
+    show(visible, all, px) {
+      group.visible = visible;
+      if (!visible) return;
+      for (const { sprite, info } of marks) {
+        sprite.visible = all || !!info.tone || !info.quiet;
+        sprite.scale.setScalar(px * (info.size || (info.owned ? 46 : 35)));
+      }
+    },
+  };
+};
+
+// A blow that lands throws red-hot splinters and dust; a parried one rings out in a wide fan of white gold.
+window.realmImpact = function (T, parent) {
+  let seed = 9001;
+  const rnd = () => (seed = (seed * 48271) % 2147483647) / 2147483647;
+  const glowMap = (draw) => {
+    const canvas = document.createElement('canvas');
+    canvas.width = canvas.height = 128;
+    draw(canvas.getContext('2d'));
+    const map = new T.CanvasTexture(canvas);
+    map.colorSpace = T.SRGBColorSpace;
+    return map;
+  };
+  const soft = (c, r, stops) => {
+    const g = c.createRadialGradient(64, 64, 0, 64, 64, r);
+    for (const [at, color] of stops) g.addColorStop(at, color);
+    c.fillStyle = g;
+    c.fillRect(0, 0, 128, 128);
+  };
+  const star = glowMap((c) => {
+    soft(c, 34, [
+      [0, '#ffffff'],
+      [0.4, '#ffffffaa'],
+      [1, '#ffffff00'],
+    ]);
+    // four long glints and four short ones
+    for (let k = 0; k < 8; k++) {
+      c.save();
+      c.translate(64, 64);
+      c.rotate((k * Math.PI) / 4);
+      c.fillStyle = '#ffffffdd';
+      c.beginPath();
+      c.moveTo(0, -4);
+      c.lineTo(k % 2 ? 36 : 63, 0);
+      c.lineTo(0, 4);
+      c.fill();
+      c.restore();
+    }
+  });
+  const haze = glowMap((c) =>
+    soft(c, 62, [
+      [0, '#ffffffd0'],
+      [0.55, '#ffffff70'],
+      [1, '#ffffff00'],
+    ]),
+  );
+  const root = new T.Group();
+  root.visible = false;
+  parent.add(root);
+  const sprite = (map, blending) => {
+    const s = new T.Sprite(
+      new T.SpriteMaterial({ map, blending, transparent: true, depthWrite: false, fog: false, toneMapped: false }),
+    );
+    root.add(s);
+    return s;
+  };
+  const glow = sprite(haze, T.AdditiveBlending),
+    flash = sprite(star, T.AdditiveBlending),
+    dust = Array.from({ length: 9 }, () => sprite(haze, T.NormalBlending));
+  const N = 110;
+  const streaks = new T.InstancedMesh(
+    new T.OctahedronGeometry(1, 0),
+    new T.MeshBasicMaterial({
+      transparent: true,
+      blending: T.AdditiveBlending,
+      depthWrite: false,
+      fog: false,
+      toneMapped: false,
+    }),
+    N,
+  );
+  const chips = new T.InstancedMesh(
+    new T.TetrahedronGeometry(1),
+    new T.MeshStandardMaterial({ color: 0x9a938a, flatShading: true, roughness: 0.6, metalness: 0.3 }),
+    26,
+  );
+  for (const m of [streaks, chips]) {
+    m.frustumCulled = false;
+    root.add(m);
+  }
+  const seeds = Array.from({ length: N }, () => ({ a: rnd(), b: rnd(), c: rnd(), d: rnd() }));
+  const dummy = new T.Object3D(),
+    velocity = new T.Vector3(),
+    upward = new T.Vector3(0, 1, 0),
+    color = new T.Color(),
+    hot = new T.Color(),
+    warm = new T.Color(),
+    cool = new T.Color();
+  seeds.forEach((_, j) => streaks.setColorAt(j, color.set(0xffffff)));
+  return {
+    hide() {
+      root.visible = false;
+    },
+    // h runs from the moment of contact (0) to the last dying spark (1); side is where the blow came from
+    show(x, y, z, h, { blocked, heavy, side, tint }) {
+      root.visible = h > 0 && h < 1;
+      if (!root.visible) return;
+      const fade = 1 - h,
+        power = heavy ? 1.3 : 1;
+      hot.set(blocked ? 0xf2fbff : 0xfff4cf);
+      warm.set(blocked ? 0xffd45a : 0xff8a1f);
+      cool.set(blocked ? 0xb9741c : 0xc3200a);
+      const burst = Math.max(0, 1 - h / 0.3);
+      flash.position.set(x, y, z);
+      flash.material.opacity = burst;
+      flash.material.rotation = h * 1.6;
+      flash.material.color.copy(hot);
+      flash.scale.setScalar((0.28 + h * 2.3) * power);
+      glow.position.set(x, y, z);
+      glow.material.opacity = 0.85 * Math.max(0, 1 - h / 0.55);
+      glow.material.color.copy(warm);
+      glow.scale.setScalar((0.55 + h * 1.5) * power);
+      seeds.forEach(({ a, b, c, d }, j) => {
+        // a parry fans out towards the attacker, a hit bursts on past the victim
+        const turn = (blocked ? -side : side) * (0.2 + 0.8 * a) + (b - 0.5) * 1.4,
+          rise = (blocked ? 0.15 : 0.45) + (c - 0.35) * (blocked ? 2.3 : 1.7),
+          speed = (0.55 + d * d * 1.9) * power,
+          life = 0.35 + 0.65 * ((c * 7.3) % 1),
+          t = Math.min(1, h / life),
+          // drag first, then gravity
+          run = (1 - (1 - t) * (1 - t)) * life * 0.8;
+        velocity.set(turn * speed, rise * speed - t * 2.1, (a * 2 - 1) * (b - 0.5) * 2.4 * speed + 0.35);
+        dummy.position.set(x + turn * speed * run, y + rise * speed * run - 1.15 * t * t * life, z + (velocity.z - 0.35) * run);
+        const length = (0.05 + velocity.length() * 0.055) * (1 - t * 0.7),
+          width = 0.012 * power * (1 - t) * (d > 0.86 ? 1.9 : 1);
+        dummy.quaternion.setFromUnitVectors(upward, velocity.normalize());
+        dummy.scale.set(width, t < 1 ? length : 0, width);
+        dummy.updateMatrix();
+        streaks.setMatrixAt(j, dummy.matrix);
+        if (t < 0.16) color.copy(hot).lerp(warm, t / 0.16);
+        else color.copy(warm).lerp(cool, (t - 0.16) / 0.84);
+        streaks.setColorAt(j, color.multiplyScalar(1.25 * (1 - t * 0.4)));
+      });
+      streaks.instanceMatrix.needsUpdate = streaks.instanceColor.needsUpdate = true;
+      // splinters of armour or shield tumbling to the ground
+      chips.visible = heavy || !blocked;
+      for (let j = 0; j < 26; j++) {
+        const { a, b, c } = seeds[j + 40],
+          run = h * 0.75;
+        dummy.position.set(
+          x + side * (a - 0.3) * 1.5 * run,
+          Math.max(0.03, y + (0.6 + b) * run - 3.1 * run * run),
+          z + (c - 0.5) * 1.6 * run,
+        );
+        dummy.rotation.set(h * 14 * a, h * 11 * b, h * 9 * c);
+        dummy.scale.setScalar((0.012 + 0.022 * c) * Math.min(1, fade * 3));
+        dummy.updateMatrix();
+        chips.setMatrixAt(j, dummy.matrix);
+      }
+      chips.instanceMatrix.needsUpdate = true;
+      dust.forEach((puff, j) => {
+        const { a, b } = seeds[j + 70],
+          angle = j * 0.72;
+        puff.position.set(
+          x + Math.cos(angle) * (0.2 + h * 0.75) * (0.6 + a),
+          0.09 + h * 0.3 * b,
+          z + Math.sin(angle) * (0.2 + h * 0.6),
+        );
+        puff.scale.setScalar(0.18 + h * 0.62 * (0.6 + b));
+        puff.material.color.set(blocked ? 0xd9cfbc : tint || 0xc9a98a);
+        puff.material.opacity = 0.42 * Math.sin(Math.PI * Math.min(1, h * 1.15)) * (heavy ? 1.25 : 1);
+      });
+    },
+  };
+};

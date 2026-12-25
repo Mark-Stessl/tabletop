@@ -40,7 +40,7 @@ window.realmScene = function (THREE, K, pick, inspect) {
               metalness: c === gold || c === steel ? 0.38 : 0.05,
               roughness: 0.54,
             }),
-            { freq: 1.5, bump: 0.007, tone: 0.18 },
+            { freq: 1.3, bump: 0.003, rough: 0.1, tone: 0.09 },
           ))
         : c;
     return add(p, new T.Mesh(geo, m), ...v);
@@ -898,10 +898,8 @@ window.realmScene = function (THREE, K, pick, inspect) {
         );
   };
   polished.customProgramCacheKey = () => 'krone-figure';
-  // grain for masonry and timber, a finer one for lacquered and forged figures
-  relief.solid(paint, { freq: 1.25, bump: 0.011, rough: 0.5, tone: 0.2 });
-  relief.solid(enamel, { freq: 2.2, bump: 0.006, rough: 0.34, tone: 0.16 });
-  relief.solid(polished, { freq: 2.6, bump: 0.007, rough: 0.36, tone: 0.18 });
+  // a hint of grain for masonry and timber; figures stay clean, grain made their armour glitter
+  relief.solid(paint, { freq: 1.1, bump: 0.0045, rough: 0.12, tone: 0.11 });
   function bake(group) {
     group.updateWorldMatrix(true, true);
     const smooth = sculpted.has(group),
@@ -987,7 +985,6 @@ window.realmScene = function (THREE, K, pick, inspect) {
   const world = g(S),
     units = [],
     hits = [],
-    sparks = [],
     badges = [],
     plain = new T.MeshBasicMaterial({ color: 0xffe6a3 }),
     ice = new T.MeshBasicMaterial({ color: 0x86eeff });
@@ -1970,47 +1967,6 @@ window.realmScene = function (THREE, K, pick, inspect) {
     geo.computeVertexNormals();
     mesh(p, geo, paint);
 
-    // a fall down the front of the main peak into a pool in the valley
-    const falls = !lava && i % 3 !== 0;
-    const [px, pz] = peaks[0],
-      end = [flip * 0.3, -0.03];
-    const course = Array.from({ length: 22 }, (_, k) => {
-      const u = 0.27 + (0.73 * k) / 21,
-        x = px + (end[0] - px) * u + 0.045 * sin(u * 11 + phase),
-        z = pz + (end[1] - pz) * u;
-      return [x, heightAt(x, z).h, z];
-    });
-    if (falls) {
-      const xyz = [],
-        uv = [];
-      for (let k = 0; k < course.length - 1; k++) {
-        const [a, b] = [course[k], course[k + 1]],
-          wa = 0.022 + k * 0.0018,
-          wb = wa + 0.0018;
-        const quad = [
-          [a[0] - wa, a[1] + 0.035, a[2], 0, k / 4],
-          [a[0] + wa, a[1] + 0.035, a[2], 1, k / 4],
-          [b[0] + wb, b[1] + 0.035, b[2], 1, (k + 1) / 4],
-          [b[0] - wb, b[1] + 0.035, b[2], 0, (k + 1) / 4],
-        ];
-        for (const j of [0, 1, 2, 0, 2, 3]) {
-          const [x, y, z, u, v] = quad[j];
-          xyz.push(x, y, z);
-          uv.push(u, -v);
-        }
-      }
-      const ribbon = new T.BufferGeometry();
-      ribbon.setAttribute('position', new T.Float32BufferAttribute(xyz, 3));
-      ribbon.setAttribute('uv', new T.Float32BufferAttribute(uv, 2));
-      mesh(extra(i), ribbon, water);
-      cy(p, 0x1f7f9e, end[0], 0.018, end[1] + 0.03, 0.13, 0.02, 0.14, 12);
-      for (let k = 0; k < 7; k++)
-        ball(p, 0xeefcff, end[0] + 0.07 * cos(k * 2.3), 0.038, end[1] + 0.05 * sin(k * 2.9), 0.034, 0.026, 0.032);
-      for (let k = 0; k < 9; k++) {
-        const a = (k / 9) * pi * 2;
-        ball(p, 0x8b8c86, end[0] + 0.155 * cos(a), 0.035, end[1] + 0.03 + 0.145 * sin(a), 0.043, 0.04, 0.045);
-      }
-    }
     // boulders and pinewoods on the lower slopes
     let rocks = 0,
       woods = 0;
@@ -2021,7 +1977,6 @@ window.realmScene = function (THREE, K, pick, inspect) {
         z = sin(a) * r,
         { h } = heightAt(x, z);
       if (Math.hypot(x - 0.68, z - 0.48) < 0.16 || Math.hypot(x, z - 0.3) < 0.36) continue;
-      if (falls && course.some((v) => Math.hypot(v[0] - x, v[2] - z) < 0.11)) continue;
       if (!lava && h < 0.3 && woods < 22 && Math.hypot(x, z) < 0.96) {
         pine(p, x, z, 0.2 + 0.2 * rng(k, 9), k % 2, Math.max(0, h - 0.02));
         woods++;
@@ -3477,7 +3432,7 @@ window.realmScene = function (THREE, K, pick, inspect) {
     warmed = true;
     [...new Set(s.players.map((v) => v.f).concat(6))].forEach((f, k) => setTimeout(() => duo(1, f), 1500 + k * 700));
   };
-  for (let i = 0; i < 47; i++) sparks.push(ball(world, i % 2 ? plain : ice, 0, 0, 0, 0.02, 0.02, 0.02));
+  const impacts = window.realmImpact(T, world);
   const arrow = g(world),
     breath = g(world);
   rod(arrow, leather, [-0.39, 0, 0], [0.15, 0, 0], 0.014);
@@ -3524,7 +3479,9 @@ window.realmScene = function (THREE, K, pick, inspect) {
   const badgeCamera = new T.Matrix4(),
     badgeProjection = new T.Matrix4(),
     point = new T.Vector3();
-  let labelsDirty = true;
+  let labelsDirty = true,
+    movedAt = 0;
+  const marks = window.realmMarks(T, S);
   function update(s, from = -1, legal = [], to = -1, me) {
     labelsDirty = true;
     if (me !== undefined) mine = me;
@@ -3626,6 +3583,17 @@ window.realmScene = function (THREE, K, pick, inspect) {
       }
       b.setAttribute('aria-label', b.title);
       b.style.setProperty('--ink', owner?.[1] || '#e4d7b6');
+      marks.set(i, xz[i][0] * scale, 0.26 * scale, (xz[i][1] + (v.owner === -1 ? 0.75 : 0.87)) * scale, {
+        text: b.textContent,
+        color: owner?.[1] || '#34211a',
+        owned: !!owner,
+        quiet: b.dataset.kind === 'quiet',
+        ward: i === 0 && !!K.protectedThrone(s),
+        tone: i === from || i === to ? 'picked' : legal.includes(i) ? 'legal' : '',
+        n: v.n,
+        fort: !!v.fort,
+        faction: owner ? f : -1,
+      });
       b.className = 'badge ' + (i === from || i === to ? 'picked' : legal.includes(i) ? 'legal' : owner ? 'owned' : '');
     });
   }
@@ -3716,7 +3684,7 @@ window.realmScene = function (THREE, K, pick, inspect) {
         ].join('\n'),
       );
   };
-  relief.solid(forestMat, { freq: 2.4, bump: 0.022, rough: 0, tone: 0.34 });
+  relief.solid(forestMat, { freq: 2, bump: 0.009, rough: 0, tone: 0.24 });
   meadow = window.realmScatter(T, world, K.map, xz, streams, breeze, relief);
   function distantFir(k) {
     const pts = [],
@@ -4007,7 +3975,7 @@ window.realmScene = function (THREE, K, pick, inspect) {
 
     fight = null;
     flare.intensity = 0;
-    sparks.forEach((m) => (m.visible = false));
+    impacts.hide();
     pins.forEach((p) => {
       p.pin.scale.setScalar(1);
       p.pin.rotation.z = 0;
@@ -4252,18 +4220,15 @@ window.realmScene = function (THREE, K, pick, inspect) {
         h = (k - p) / 0.157;
       flare.position.set(x + 0.12, 0.93, z + 0.58);
       flare.color.setHex(k < 0.61 ? [0xffedb5, 0xa0ffce, 0xffbb39, 0xff6a28, 0xb183ff, 0xff5221][af] : 0xffc369);
-      flare.intensity = impact * (hammer ? 4.5 : 2.9);
-      sparks.forEach((m, j) => {
-        m.visible = h > 0 && h < 1;
-        if (m.visible) {
-          m.position.set(
-            x + (p < 0.6 ? 0.19 : -0.26) + sin(j * 38) * h,
-            0.87 + cos(j) * h + h * 0.8 - h * h,
-            z + 0.34 + sin(j) * h,
-          );
-          m.scale.setScalar((hammer ? 0.07 : 0.048) * (1 - h));
-          m.rotation.z = h * 5;
-        }
+      flare.intensity = impact * (hammer ? 2.6 : 1.7);
+      // the first contact is the attacker's blow, the second the answer
+      const answer = p > 0.6,
+        hits = answer ? e.lost : e.kills;
+      impacts.show(x + (answer ? -0.22 : 0.27), 0.86, z + 0.36, h, {
+        blocked: !hits,
+        heavy: hammer,
+        side: answer ? -1 : 1,
+        tint: palette[(answer ? a : b).f],
       });
     }
     S.fog.density = 0.011 * Math.min(1, 35 / Math.max(1, eye.length())) + 0.074 * currentZoom;
@@ -4318,25 +4283,33 @@ window.realmScene = function (THREE, K, pick, inspect) {
         m.scale.setScalar(sin(((k - 0.242) * pi) / 0.55));
       });
     }
-    $('labels').hidden = !!fight || lobby || end || closeSite >= 0;
-    if (
-      !$('labels').hidden &&
-      (labelsDirty || !badgeCamera.equals(C.matrixWorld) || !badgeProjection.equals(C.projectionMatrix))
-    ) {
-      labelsDirty = false;
-      badgeCamera.copy(C.matrixWorld);
-      badgeProjection.copy(C.projectionMatrix);
-      badges.forEach((b, i) => {
-        let v = point
-          .set(xz[i][0], 0.26, xz[i][1] + (state.tiles[i].owner === -1 ? 0.75 : 0.87))
-          .multiplyScalar(scale)
-          .project(C);
-        const hidden = Math.abs(v.x) > 1.1 || Math.abs(v.y) > 1.12 || v.z > 1 || v.z < -1;
-        if (b.hidden !== hidden) b.hidden = hidden;
-        if (!hidden)
-          b.style.translate =
-            ((v.x + 1) * innerWidth * 0.5).toFixed(2) + 'px ' + ((1 - v.y) * innerHeight * 0.5).toFixed(2) + 'px';
-      });
+    const shown = !(fight || lobby || end || closeSite >= 0);
+    $('labels').hidden = !shown;
+    marks.show(shown, $('labels').classList.contains('all'), (2 * Math.tan((C.fov * pi) / 360)) / innerHeight);
+    if (shown) {
+      // While the camera travels the buttons wait out of sight; they are put back once it rests.
+      const moving = C.matrixWorld.elements.some((v, k) => Math.abs(v - badgeCamera.elements[k]) > 0.0015);
+      if (moving || !badgeProjection.equals(C.projectionMatrix)) {
+        badgeCamera.copy(C.matrixWorld);
+        badgeProjection.copy(C.projectionMatrix);
+        movedAt = now;
+        if (!labelsDirty) $('labels').style.visibility = 'hidden';
+        labelsDirty = true;
+      } else if (labelsDirty && now - movedAt > 160) {
+        labelsDirty = false;
+        badges.forEach((b, i) => {
+          let v = point
+            .set(xz[i][0], 0.26, xz[i][1] + (state.tiles[i].owner === -1 ? 0.75 : 0.87))
+            .multiplyScalar(scale)
+            .project(C);
+          const hidden = Math.abs(v.x) > 1.1 || Math.abs(v.y) > 1.12 || v.z > 1 || v.z < -1;
+          if (b.hidden !== hidden) b.hidden = hidden;
+          if (!hidden)
+            b.style.translate =
+              ((v.x + 1) * innerWidth * 0.5).toFixed(2) + 'px ' + ((1 - v.y) * innerHeight * 0.5).toFixed(2) + 'px';
+        });
+        $('labels').style.visibility = '';
+      }
     }
     R.render(S, C);
   }
