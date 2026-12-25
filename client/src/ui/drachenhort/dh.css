@@ -76,7 +76,7 @@
 }
 .dh-eye[data-awake] { filter: drop-shadow(0 8px 10px #000c) drop-shadow(0 0 22px #ff5a3ccc); }
 
-/* ---------- the players and whose turn it is ---------- */
+/* ---------- whose turn it is ---------- */
 
 .dh-bottom {
   position: absolute;
@@ -115,42 +115,111 @@
 }
 .dh-call button:active { transform: scale(0.95); }
 
-.dh-players { display: flex; align-items: flex-end; justify-content: center; gap: 96px; margin: 0; padding: 0; list-style: none; }
-.dh-players[data-many] { gap: clamp(20px, 3.6vw, 52px); }
-.dh-players li { display: grid; justify-items: center; gap: 5px; min-width: 74px; text-shadow: 0 2px 6px #000, 0 0 3px #000; transition: opacity 300ms; }
-.dh-players li[data-away] { opacity: 0.5; }
-.dh-players__face {
+/* your turn and nothing in your hand yet: a golden cloth that beats */
+.dh-call[data-loud] { min-width: 440px; padding: 18px 56px 30px; color: #5f0d18; animation: dh-beat 1.2s var(--ease-out) infinite; }
+.dh-call[data-loud] > svg { filter: drop-shadow(0 0 18px #ffc53acc) drop-shadow(0 10px 10px #000b); }
+.dh-call[data-loud] b { font-size: clamp(46px, 4.4vw, 66px); color: #5f0d18; text-shadow: 0 2px 0 #fff3c0; }
+@keyframes dh-beat { 0%, 100% { scale: 1; } 40% { scale: 1.07; } }
+
+/* the moment it becomes your turn, it says so across the middle once */
+.dh-shout {
+  position: absolute;
+  z-index: 45;
+  top: 34%;
+  left: 0;
+  right: 0;
+  padding: 18px 0 24px;
+  text-align: center;
+  pointer-events: none;
+  opacity: 0;
+  font: 900 clamp(70px, 8.5vw, 130px)/1 Georgia, 'Palatino Linotype', serif;
+  color: #ffe29a;
+  text-shadow: 0 6px 0 #5f0d18, 0 0 10px #000, 0 10px 26px #000;
+  background: linear-gradient(90deg, #0000, #7d121ff2 22% 78%, #0000);
+  border-image: linear-gradient(90deg, #0000, #ffd96a 22% 78%, #0000) 1;
+  border-width: 4px 0;
+  border-style: solid;
+  animation: dh-shout 1.9s var(--ease-out) forwards;
+}
+@keyframes dh-shout {
+  0% { opacity: 0; scale: 1.35; }
+  16% { opacity: 1; scale: 1; }
+  78% { opacity: 1; scale: 1; }
+  100% { opacity: 0; scale: 0.96; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .dh-call[data-loud] { animation: none; }
+  .dh-shout { animation-name: dh-shout-still; }
+  @keyframes dh-shout-still { 0%, 100% { opacity: 0; } 16%, 78% { opacity: 1; } }
+}
+
+/* ---------- the ranking ---------- */
+
+.dh-rank {
+  position: absolute;
+  z-index: 40;
+  top: calc(var(--safe-t) + 150px);
+  left: calc(var(--safe-l) + 22px);
+  width: 300px;
+  pointer-events: none;
+  color: #ffe9b8;
+  font-family: Georgia, 'Palatino Linotype', serif;
+  text-shadow: 0 2px 5px #000;
+}
+.dh-rank h2 { margin: 0 6px 8px; font-size: 13px; font-weight: 700; letter-spacing: 0.22em; text-transform: uppercase; color: #ffd96a; }
+.dh-rank ol { position: relative; margin: 0; padding: 0; list-style: none; }
+.dh-rank li {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 64px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 0 16px 0 10px;
+  border: 2px solid #ffffff14;
+  border-radius: 14px;
+  background: linear-gradient(90deg, #0b0716e6, #0b071699);
+  transition: border-color 300ms, box-shadow 300ms, opacity 300ms;
+}
+.dh-rank li[data-on] { border-color: #ffd96a; background: linear-gradient(90deg, #4a1a10f2, #2a1030cc); box-shadow: 0 0 22px #ffa53a88; }
+.dh-rank li[data-away] { opacity: 0.5; }
+.dh-rank em { width: 16px; font-style: normal; font-weight: 900; font-size: 18px; opacity: 0.75; }
+.dh-rank__seat { width: 52px; flex: none; display: grid; place-items: center; }
+.dh-rank__face {
   display: grid;
   place-items: center;
   overflow: hidden;
-  width: 74px;
-  height: 74px;
-  margin-bottom: 6px;
+  width: 40px;
+  height: 40px;
   border-radius: 50%;
-  box-shadow: 0 0 0 3px #1a0f08, 0 0 0 7px #e8b84e, 0 10px 18px #000b;
-  transition: width 300ms var(--ease-out), height 300ms var(--ease-out), box-shadow 300ms;
+  box-shadow: 0 0 0 2px #1a0f08, 0 0 0 4px #e8b84e;
+  transition: width 300ms var(--ease-out), height 300ms var(--ease-out);
 }
-.dh-players li[data-on] .dh-players__face { width: 98px; height: 98px; margin-inline: 8px; box-shadow: 0 0 0 4px #1a0f08, 0 0 0 10px #e8b84e, 0 0 44px 10px #ffa53aaa; }
-.dh-players__name { max-width: 120px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 15px; font-weight: 700; }
-.dh-players__score { display: flex; align-items: center; gap: 7px; font: 900 24px/1 ui-rounded, system-ui, sans-serif; font-variant-numeric: tabular-nums; }
-.dh-players__score small { font-size: 13px; font-weight: 800; }
-.dh-players li[data-on] .dh-players__score { font-size: 30px; color: #ffd36b; }
+.dh-rank li[data-on] .dh-rank__face { width: 50px; height: 50px; }
+.dh-rank__who { display: grid; gap: 7px; flex: 1; min-width: 0; font-size: 16px; font-weight: 700; }
+.dh-rank__who > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dh-rank li[data-me] .dh-rank__who > span { color: #ffd96a; }
+.dh-rank__who i { display: block; height: 5px; border-radius: 3px; background: #ffffff1c; overflow: hidden; }
+.dh-rank__who u { display: block; height: 100%; transition: width 500ms var(--ease-out); }
+.dh-rank b { font: 900 30px/1 ui-rounded, system-ui, sans-serif; font-variant-numeric: tabular-nums; color: #ffe29a; }
+.dh-rank__gain { position: absolute; left: calc(100% + 10px); display: flex; align-items: center; gap: 8px; padding: 7px 14px 7px 10px; border: 2px solid #e8b84e; border-radius: 999px; background: linear-gradient(#a32331, #5f0d18); box-shadow: 0 8px 16px #000a; font: 900 22px/1 ui-rounded, system-ui, sans-serif; color: #ffe29a; white-space: nowrap; }
 
-/* narrower windows: the banners and the eye shrink, so they keep clear of each other */
+/* narrower windows: the banners, the eye and the ranking shrink, so they keep clear of each other */
 @media (max-width: 1300px) {
-  .dh-banner, .dh-eye { zoom: 0.8; }
+  .dh-banner, .dh-eye, .dh-rank { zoom: 0.8; }
 }
 @media (max-width: 1000px) {
-  .dh-banner, .dh-eye { zoom: 0.62; }
-  .dh-players { zoom: 0.8; }
+  .dh-banner, .dh-eye, .dh-rank { zoom: 0.62; }
 }
 
-/* lower windows: the players shrink, so they leave the bottom of the ruin free */
+/* lower windows: the bottom shrinks, so it leaves the foot of the ruin free */
 @media (max-height: 1100px) {
-  .dh-bottom { zoom: 0.82; gap: 12px; }
+  .dh-bottom { zoom: 0.9; }
 }
 @media (max-height: 820px) {
-  .dh-bottom { zoom: 0.62; gap: 8px; }
+  .dh-bottom { zoom: 0.72; }
 }
 
 /* ---------- the rulebook: a scroll ---------- */

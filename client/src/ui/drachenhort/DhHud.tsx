@@ -1,12 +1,12 @@
 // What lies over the ruin: the room and the rules on one banner, the other buttons on a second one, the dragon's
-// eye between them, and along the bottom whose turn it is and the players.
+// eye between them, the players ranked down the left side, and along the bottom whose turn it is.
 
 import { useEffect, useState, type ReactNode } from 'react';
-import { motion } from 'motion/react';
+import { AnimatePresence, motion } from 'motion/react';
 import NumberFlow from '@number-flow/react';
-import { DH_SEAT_COLORS } from '@tabletop/shared';
+import { DH_SEAT_COLORS, type drachenhort } from '@tabletop/shared';
 import { SeatFace, faceStyle, type Look } from '../profile/SeatFace';
-import { Gold, SeatSign, seatOf } from './DhIcons';
+import { PieceIcon, SeatSign, seatOf } from './DhIcons';
 import './dh.css';
 
 /** a red cloth on a golden rod, as wide as what hangs on it */
@@ -36,6 +36,11 @@ export function BannerPaints() {
         <linearGradient id="dh-cloth" x1="0" y1="0" x2="0" y2="1">
           <stop offset="0" stopColor="#a32331" />
           <stop offset="1" stopColor="#5f0d18" />
+        </linearGradient>
+        <linearGradient id="dh-gold-cloth" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor="#ffeb9c" />
+          <stop offset=".55" stopColor="#ffc53a" />
+          <stop offset="1" stopColor="#d68a0e" />
         </linearGradient>
         <linearGradient id="dh-fold" x1="0" y1="0" x2="1" y2="0">
           {[['0', '#000', 0.35], ['.1', '#000', 0], ['.3', '#fff', 0.07], ['.5', '#000', 0.1], ['.7', '#fff', 0.07], ['.9', '#000', 0], ['1', '#000', 0.35]].map(([at, color, alpha]) => (
@@ -78,15 +83,15 @@ export function HostMark() {
   );
 }
 
-/** whose turn it is, on a cloth of its own that is as wide as what it says */
-export function Call({ mine, children }: { mine: boolean; children: ReactNode }) {
+/** whose turn it is, on a cloth of its own that is as wide as what it says; `loud` turns it gold while you are up */
+export function Call({ mine, loud, children }: { mine: boolean; loud: boolean; children: ReactNode }) {
   const cloth = 'M0 0H100V74L50 100 0 74Z';
   return (
-    <div className="dh-call" data-mine={mine || undefined} role="status">
+    <div className="dh-call" data-mine={mine || undefined} data-loud={loud || undefined} role="status">
       <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden>
-        <path d={cloth} fill="url(#dh-cloth)" />
+        <path d={cloth} fill={loud ? 'url(#dh-gold-cloth)' : 'url(#dh-cloth)'} />
         <path d={cloth} fill="url(#dh-fold)" />
-        <path d={cloth} fill="none" stroke="#e8b84e" strokeWidth="3" strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
+        <path d={cloth} fill="none" stroke={loud ? '#fff3c0' : '#e8b84e'} strokeWidth={loud ? 5 : 3} strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
       </svg>
       {children}
     </div>
@@ -155,29 +160,58 @@ export interface SeatInfo {
   color: string;
   score: number;
   look: Look;
+  me: boolean;
   on: boolean;
   away: boolean;
 }
 
-/** everybody at the table: a round face, the name and what they have pulled out */
-export function Players({ seats, gold }: { seats: SeatInfo[]; /** the score is treasure, not a number of pieces */ gold: boolean }) {
+/** what somebody has just pulled out */
+export interface Gain {
+  id: number;
+  who: string;
+  kind: drachenhort.Kind;
+  points: number;
+}
+
+const ROW = 72;
+
+/** everybody at the table, richest first; the rows change places, and a new piece shows up beside its owner */
+export function Ranking({ seats, gain, gold }: { seats: SeatInfo[]; gain: Gain | null; /** the score is treasure, not a number of pieces */ gold: boolean }) {
+  const order = [...seats].sort((a, b) => b.score - a.score);
+  const top = Math.max(1, ...seats.map((s) => s.score));
   return (
-    <ul className="dh-players" data-many={seats.length > 3 || undefined}>
-      {seats.map((s) => (
-        <li key={s.id} data-on={s.on || undefined} data-away={s.away || undefined}>
-          <span className="dh-players__face" style={faceStyle(s.look) ?? { background: DH_SEAT_COLORS[seatOf(s.color)] }} aria-hidden>
-            <SeatFace look={s.look}>
-              <SeatSign seat={seatOf(s.color)} className="size-[62%]" />
-            </SeatFace>
-          </span>
-          <span className="dh-players__name">{s.name}</span>
-          <span className="dh-players__score">
-            {gold && <Gold className="size-[18px]" />}
-            <NumberFlow value={s.score} />
-            {!gold && <small>{s.score === 1 ? 'Teil' : 'Teile'}</small>}
-          </span>
-        </li>
-      ))}
-    </ul>
+    <div className="dh-rank">
+      <h2>{gold ? 'Beute' : 'Gezogene Teile'}</h2>
+      <ol style={{ height: seats.length * ROW }}>
+        {seats.map((s) => (
+          <motion.li key={s.id} initial={false} animate={{ y: order.indexOf(s) * ROW }} transition={{ duration: 0.45, ease: [0.23, 1, 0.32, 1] }} data-on={s.on || undefined} data-me={s.me || undefined} data-away={s.away || undefined}>
+            <em>{1 + seats.filter((o) => o.score > s.score).length}</em>
+            <span className="dh-rank__seat">
+              <span className="dh-rank__face" style={faceStyle(s.look) ?? { background: DH_SEAT_COLORS[seatOf(s.color)] }} aria-hidden>
+                <SeatFace look={s.look}>
+                  <SeatSign seat={seatOf(s.color)} className="size-[62%]" />
+                </SeatFace>
+              </span>
+            </span>
+            <span className="dh-rank__who">
+              <span>{s.name}</span>
+              <i>
+                <u style={{ width: `${(s.score / top) * 100}%`, background: DH_SEAT_COLORS[seatOf(s.color)] }} />
+              </i>
+            </span>
+            <b>
+              <NumberFlow value={s.score} />
+            </b>
+            <AnimatePresence>
+              {gain?.who === s.id && (
+                <motion.span key={gain.id} className="dh-rank__gain" initial={{ opacity: 0, x: -14 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0 }} transition={{ duration: 0.25, ease: [0.23, 1, 0.32, 1] }}>
+                  <PieceIcon kind={gain.kind} /> +{gain.points}
+                </motion.span>
+              )}
+            </AnimatePresence>
+          </motion.li>
+        ))}
+      </ol>
+    </div>
   );
 }
