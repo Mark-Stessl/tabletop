@@ -162,9 +162,9 @@ export function DbLobby({ room, seats, myId, host, hostTab, onAdd, onRemove, onS
                     </span>
                     <span aria-hidden className="absolute right-[10%] top-[54%] size-[11px] rounded-full [background:radial-gradient(circle_at_35%_30%,#fff0b0,#c8842b)]" />
                   </motion.button>
-                  {seat && !seat.isBot && <SeatDot on={seat.connected} className="!top-[13px] !right-[13px]" />}
+                  {seat && !seat.isBot && <SeatDot on={seat.connected} className="!top-[18px] !right-[18px]" />}
                   {host && seat && !mine && !seat.isBot && (
-                    <button type="button" className={`${REMOVE} right-[30px] top-[9px] z-[3]`} onClick={() => onRemove(seat.id)} aria-label={`${seat.name} entfernen`}>
+                    <button type="button" className={`${REMOVE} right-[40px] top-[12px] z-[3] !size-[22px]`} onClick={() => onRemove(seat.id)} aria-label={`${seat.name} entfernen`}>
                       <XIcon size={11} />
                     </button>
                   )}

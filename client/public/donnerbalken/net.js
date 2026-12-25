@@ -38,11 +38,12 @@ function courts(v,seats){
 const rectOf=(selector,i)=>document.querySelectorAll(selector)[i]?.getBoundingClientRect()
 
 /** a rival lets a guest in: the card walks from the row to their court */
-function toCourt(j,k){
- const from=rectOf('.pick9',j),to=rectOf('.chip',k),id=q[j]
+function toCourt(id,k){
+ // their gate is not on my table: the guest comes from the middle
+ const from=rectOf('.bar',0),to=rectOf('.chip',k)
  if(!from||!to||id==null||!faces.every(x=>x.complete&&x.naturalWidth)||matchMedia('(prefers-reduced-motion:reduce)').matches)return
- const g=bid({h:[room()]},0,j),el=document.createElement('canvas')
- el.width=510;el.height=780;el.getContext('2d').drawImage(paint(id,g.v,id===3?'1–3':g.t),0,0)
+ const el=document.createElement('canvas')
+ el.width=510;el.height=780;el.getContext('2d').drawImage(paint(id,people[id][2],id===3?'1–3':people[id][1]),0,0)
  const w=Math.min(from.width,110),h=w*780/510
  el.style.cssText='position:fixed;left:0;top:0;z-index:30;pointer-events:none;border-radius:6px;box-shadow:0 10px 22px #0009;width:'+w+'px;height:'+h+'px'
  document.body.append(el)
@@ -58,7 +59,7 @@ function stage(v){
   const mine=e.seat===v.me
   if(e.type==='admit'){
    if(mine){window.carry9(e.j,e.house);moves7.push({kind:'enter'});if(!e.card)fx('in',.56)}
-   else toCourt(e.j,localSeat(e.seat))
+   else toCourt(e.guest,localSeat(e.seat))
   }else if(e.type==='card'){
    const k=localSeat(e.seat),from=(mine&&rectOf('.trick',hand.indexOf(e.card)))||rectOf('.chip',k)
    // a card against me is announced louder and stays up longer
@@ -108,10 +109,18 @@ function receive(m){
   else if(!before)result()
   return
  }
- if(fresh&&v.round===1)herald16()
+ if(fresh&&v.round===1){
+  // a new evening opens with the throw for who begins
+  if(v.events.some(e=>e.type==='dice')){
+   dice23(v.players.map((p,i)=>({name:i===v.me?'Du':esc(p.name),raw:p.name,color:p.color,v:v.dice[i],me:i===v.me})),v.current)
+   timeouts.push(setTimeout(herald16,3100))
+  }else herald16()
+ }
  else if(rang&&!hold21){herald16();bell()}
- else if(!rang&&turned&&myTurn()){flash('Du bist dran');tone(245)}
+ else if(!rang&&turned&&myTurn()){yourTurn23();tone(245)}
+ else if(step&&myTurn()&&before.ap>0&&!v.ap)timeouts.push(setTimeout(()=>myTurn()&&!netView.ap&&turn23('Keine Aktionen mehr',lastOfRound()?'Läute die Glocke':'Beende deinen Zug','spent'),900))
 }
+addEventListener('message',e=>{if(e.source===parent&&e.origin===location.origin&&e.data?.db==='coins'){window.earned23=e.data.coins;coins23()}})
 
 addEventListener('message',e=>{if(e.source===parent&&e.origin===location.origin&&e.data?.db==='state')receive(e.data)})
 
@@ -165,7 +174,8 @@ function ghostShow22(m){
  if(!m.on){rest22=setTimeout(ghostGone22,700);return}
  const {k:kind,i}=m.on,chip=document.querySelectorAll('.chip')[k],roman=['I','II','III','IV'][i]
  let box,say,mark=true
- if(kind==='guest'&&q[i]!=null){box=rectOf('.pick9',i);say=(m.click?'nimmt ':'überlegt: ')+people[q[i]][0]}
+ const theirs=netView.rows[netView.current][i]
+ if(kind==='guest'&&theirs!=null){box=chip?.getBoundingClientRect();say=(m.click?'nimmt ':'überlegt: ')+people[theirs][0];mark=false}
  else if(kind==='house'&&roman){
   // their house, not mine: the hand goes to the little houses under their name
   const pip=chip?.querySelectorAll('.houses18 i')[i]?.getBoundingClientRect()

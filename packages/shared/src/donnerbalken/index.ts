@@ -1,6 +1,7 @@
-// Donnerbalken: the medieval outhouse card game. Guests wait in a shared row, everybody owns four houses;
+// Donnerbalken: the medieval outhouse card game. Everybody has their own row of waiting guests and four houses;
 // on your turn you have two actions (let the front guest in, clean, build) and may play one card.
 // After the last player of a round the bell strikes: stays tick down and departing guests pay.
+// A die each decides who begins, then everybody takes turns in the same order.
 // Eight bells, the most gold wins. Pure rules; the view lives in client/public/donnerbalken.
 
 import type { Rng } from '../stadtgold/rng';
@@ -64,7 +65,9 @@ export interface Player extends Seat {
 }
 
 export type Event =
-  | { type: 'admit'; seat: number; house: number; j: number; card: boolean }
+  | { type: 'admit'; seat: number; house: number; j: number; guest: number; card: boolean }
+  /** the throw for who begins, once, when the match opens */
+  | { type: 'dice' }
   /** target, house and gold say whom a card hits: Holzwurm shuts a rival's house, the thief takes their gold */
   | { type: 'card'; seat: number; card: number; target?: number; house?: number; gold?: number }
   | { type: 'pay'; seat: number; house: number; guest: Guest }
@@ -77,13 +80,16 @@ export interface State {
   phase: 'play' | 'gameOver';
   round: number;
   current: number;
-  /** who starts this round; moves on by one every bell */
+  /** who threw highest and begins every round */
   first: number;
+  /** what each player threw to decide that */
+  dice: number[];
   turnsDone: number;
   ap: number;
   played: boolean;
   players: Player[];
-  q: number[];
+  /** the guests waiting at each player's gate, front first */
+  rows: number[][];
   guestStock: number[];
   guestUsed: number[];
   pack: number[];
@@ -102,16 +108,29 @@ export type Action =
   | { seq: number; type: 'build'; house: number }
   | { seq: number; type: 'bell' };
 
-export type View = Pick<State, 'seq' | 'phase' | 'round' | 'current' | 'first' | 'ap' | 'played' | 'q' | 'guestUsed' | 'cardUsed' | 'cycles' | 'log' | 'events'> & {
+export type View = Pick<State, 'seq' | 'phase' | 'round' | 'current' | 'first' | 'dice' | 'ap' | 'played' | 'rows' | 'guestUsed' | 'cardUsed' | 'cycles' | 'log' | 'events'> & {
   /** my seat, -1 for a spectator */
   me: number;
   players: (Omit<Player, 'hand'> & { cards: number })[];
   hand: number[];
+  /** my own row */
+  q: number[];
   /** cards left in the guest stock and in the action pack */
   stock: [number, number];
 };
 
 const emptyHouse = (): House => ({ g: null, d: 0, u: false, block: false, protected15: false });
+
+/** one die each; who ties for the highest throws again, so the highest stands alone */
+function rollForStart(n: number, rng: Rng): number[] {
+  const dice = Array.from({ length: n }, () => rng.int(1, 6));
+  for (;;) {
+    const top = Math.max(...dice);
+    const tied = dice.flatMap((d, i) => (d === top ? [i] : []));
+    if (tied.length === 1) return dice;
+    for (const i of tied) dice[i] = rng.int(1, 6);
+  }
+}
 
 export function createGame(seats: Seat[], rng: Rng): State {
   if (seats.length < 2 || seats.length > MAX_PLAYERS) throw new Error('2 bis 4 Spieler.');
@@ -122,30 +141,37 @@ export function createGame(seats: Seat[], rng: Rng): State {
     if (!s.isBot) pack = pack.slice(HAND);
     return { ...s, cash: 5, h: Array.from({ length: HOUSES }, emptyHouse), hand };
   });
-  let guestStock = rng.shuffle(Array.from({ length: GUESTS.length * 2 }, (_, i) => i % GUESTS.length));
-  const q: number[] = [];
-  while (q.length < ROW) {
-    const at = guestStock.findIndex((id) => !q.includes(id) && (q.length > 0 || id !== KING));
-    q.push(...guestStock.splice(at < 0 ? 0 : at, 1));
-  }
-  const first = rng.int(0, seats.length - 1);
+  // every row takes six out of the pile, so a bigger table needs a bigger pile
+  const copies = Math.max(2, seats.length);
+  const guestStock = rng.shuffle(Array.from({ length: GUESTS.length * copies }, (_, i) => i % GUESTS.length));
+  const rows = players.map(() => {
+    const q: number[] = [];
+    while (q.length < ROW) {
+      const at = guestStock.findIndex((id) => !q.includes(id) && (q.length > 0 || id !== KING));
+      q.push(...guestStock.splice(at < 0 ? 0 : at, 1));
+    }
+    return q;
+  });
+  const dice = rollForStart(seats.length, rng);
+  const first = dice.indexOf(Math.max(...dice));
   return {
     seq: 1,
     phase: 'play',
     round: 1,
     current: first,
     first,
+    dice,
     turnsDone: 0,
     ap: 2,
     played: false,
     players,
-    q,
+    rows,
     guestStock,
     guestUsed: [],
     pack,
     cardUsed: [],
     cycles: [0, 0],
-    events: [{ type: 'round', round: 1 }],
+    events: [{ type: 'dice' }, { type: 'round', round: 1 }],
     log: [{ round: 1, entries: [] }],
   };
 }
@@ -165,7 +191,7 @@ export function canAdmit(p: Player, house: number, guest: number): boolean {
 export function bid(s: State, seat: number, house: number, j: number, rng?: Rng): Guest {
   const p = s.players[seat]!;
   const h = p.h[house]!;
-  const id = s.q[j]!;
+  const id = s.rows[seat]![j]!;
   let [, t, v] = GUESTS[id]!;
   const beside = (k: number) => Math.abs(house - k) === 1;
   if (id === ZECHER && rng) t = rng.int(1, 3);
@@ -202,7 +228,7 @@ export function cardUsable(s: State, seat: number, card: number): boolean {
     case 2:
       return p.h.some((h) => h.d);
     case 3:
-      return s.q.some((id) => p.h.some((_, i) => canAdmit(p, i, id)));
+      return s.rows[seat]!.some((id) => p.h.some((_, i) => canAdmit(p, i, id)));
     case 6:
       return richestRival(s, seat).cash > 0;
     case 7:
@@ -221,7 +247,7 @@ export function cardUsable(s: State, seat: number, card: number): boolean {
     case 15:
       return p.cash >= 3;
     case 16:
-      return s.q.length > 1;
+      return s.rows[seat]!.length > 1;
     case 17:
       return p.h.some((h) => h.g && h.g.t > 1);
     case 18:
@@ -255,12 +281,13 @@ function draw(s: State, seat: number, rng: Rng) {
   s.events.push({ type: 'draw', seat, card });
 }
 
-function refill(s: State, rng: Rng) {
-  while (s.q.length < ROW) {
+function refill(s: State, seat: number, rng: Rng) {
+  const q = s.rows[seat]!;
+  while (q.length < ROW) {
     recycle(s, 0, rng);
     if (!s.guestStock.length) break;
-    const at = s.guestStock.findIndex((id) => !s.q.includes(id));
-    s.q.push(...s.guestStock.splice(at < 0 ? 0 : at, 1));
+    const at = s.guestStock.findIndex((id) => !q.includes(id));
+    q.push(...s.guestStock.splice(at < 0 ? 0 : at, 1));
   }
 }
 
@@ -273,9 +300,9 @@ function take(s: State, from: Player, to: Player, most: number) {
 
 function moveIn(s: State, seat: number, house: number, j: number, rng: Rng, byCard: boolean) {
   const p = s.players[seat]!;
-  s.events.push({ type: 'admit', seat, house, j, card: byCard });
+  s.events.push({ type: 'admit', seat, house, j, guest: s.rows[seat]![j]!, card: byCard });
   const g = bid(s, seat, house, j, rng);
-  s.q.splice(j, 1);
+  s.rows[seat]!.splice(j, 1);
   const h = p.h[house]!;
   h.g = g;
   note(s, `${p.name} · ${GUESTS[g.id]![0]} in Haus ${ROMAN[house]} (${g.t} ${g.t === 1 ? 'Glocke' : 'Glocken'}, ${g.v} Gold)`);
@@ -303,7 +330,8 @@ function pay(s: State, seat: number, house: number) {
 
 /** end of the current player's turn; after the last one of the round the bell strikes */
 function ringBell(s: State, rng: Rng) {
-  for (const h of s.players[s.current]!.h) h.block = false;
+  const ended = s.current;
+  for (const h of s.players[ended]!.h) h.block = false;
   s.turnsDone++;
   if (s.turnsDone < s.players.length) {
     s.current = (s.current + 1) % s.players.length;
@@ -318,7 +346,6 @@ function ringBell(s: State, rng: Rng) {
       return;
     }
     s.round++;
-    s.first = (s.first + 1) % s.players.length;
     s.current = s.first;
     s.turnsDone = 0;
     s.log.push({ round: s.round, entries: [] });
@@ -328,7 +355,7 @@ function ringBell(s: State, rng: Rng) {
   }
   s.ap = 2;
   s.played = false;
-  refill(s, rng);
+  refill(s, ended, rng);
   while (!s.players[s.current]!.isBot && s.players[s.current]!.hand.length < HAND) {
     const before = s.players[s.current]!.hand.length;
     draw(s, s.current, rng);
@@ -346,7 +373,7 @@ function playCard(s: State, seat: number, a: Extract<Action, { type: 'card' }>, 
   if (card === 7 && (!h || h.g || h.u)) return false;
   if (card === 10 && (!h || h.g || h.d !== 2)) return false;
   if (card === 14 && (!h?.g || h.protected15)) return false;
-  if (card === GEHEIMGANG && (!h || !Number.isInteger(a.j) || s.q[a.j!] === undefined || !canAdmit(p, a.house!, s.q[a.j!]!))) return false;
+  if (card === GEHEIMGANG && (!h || !Number.isInteger(a.j) || s.rows[seat]![a.j!] === undefined || !canAdmit(p, a.house!, s.rows[seat]![a.j!]!))) return false;
   let shut: House | undefined;
   if (card === 1) {
     const rival = a.target === undefined || a.target === seat ? undefined : s.players[a.target];
@@ -383,14 +410,15 @@ function playCard(s: State, seat: number, a: Extract<Action, { type: 'card' }>, 
       moveIn(s, seat, a.house!, a.j!, rng, true);
       break;
     case 4: {
-      s.guestUsed.push(...s.q.splice(0));
-      refill(s, rng);
-      if (!s.q.includes(ZECHER)) {
+      const q = s.rows[seat]!;
+      s.guestUsed.push(...q.splice(0));
+      refill(s, seat, rng);
+      if (!q.includes(ZECHER)) {
         const pool = [s.guestStock, s.guestUsed].find((x) => x.includes(ZECHER));
         if (pool) {
           const at = pool.indexOf(ZECHER);
-          pool[at] = s.q[0]!;
-          s.q[0] = ZECHER;
+          pool[at] = q[0]!;
+          q[0] = ZECHER;
         }
       }
       break;
@@ -432,7 +460,7 @@ function playCard(s: State, seat: number, a: Extract<Action, { type: 'card' }>, 
       s.ap += 2;
       break;
     case 16:
-      s.q.unshift(s.q.pop()!);
+      s.rows[seat]!.unshift(s.rows[seat]!.pop()!);
       break;
     case 17:
       for (const x of p.h) if (x.g) x.g.t = Math.max(1, x.g.t - 1);
@@ -465,7 +493,7 @@ export function applyAction(state: State, playerId: string, a: Action, rng: Rng)
 
   switch (a.type) {
     case 'admit':
-      if (!s.ap || s.q[0] === undefined || !canAdmit(p, a.house, s.q[0])) return null;
+      if (!s.ap || s.rows[seat]![0] === undefined || !canAdmit(p, a.house, s.rows[seat]![0]!)) return null;
       s.ap--;
       moveIn(s, seat, a.house, 0, rng, false);
       break;
@@ -504,7 +532,7 @@ export function botAction(s: State): Action | null {
   if (s.phase === 'gameOver') return null;
   const seat = s.current;
   const p = s.players[seat]!;
-  const front = s.q[0];
+  const front = s.rows[seat]![0];
   if (s.ap > 0 && front !== undefined) {
     // every other court likes quick coin more than patient money
     const patience = seat % 2 ? 0.55 : 0.22;
@@ -539,9 +567,11 @@ export function viewFor(s: State, playerId: string): View {
     round: s.round,
     current: s.current,
     first: s.first,
+    dice: s.dice,
     ap: s.ap,
     played: s.played,
-    q: s.q,
+    rows: s.rows,
+    q: s.rows[me < 0 ? s.current : me]!,
     guestUsed: s.guestUsed,
     cardUsed: s.cardUsed,
     cycles: s.cycles,

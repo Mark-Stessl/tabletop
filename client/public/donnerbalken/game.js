@@ -114,9 +114,10 @@ function cheer14(sample=false){
  const title=scores[0].cash===scores[1].cash?'Geteilter Sieg':!sample&&scores[0]===me?'Dein Hof gewinnt!':scores[0].name+' gewinnt!'
  const status=document.createElement('section')
  status.id='prize14'
- status.innerHTML='<div class="victory14"><small>✦　'+(sample?'Vorschau · Beispielwertung':'Donnerbalken · 8 Runden')+'　✦</small><h2>'+title+'</h2>'+ranks.slice(3).map(p=>'<p class="rest14">'+p.rank+'. '+esc(p.name)+' · '+p.cash+' Gold</p>').join('')+'</div><div class="prizeButtons">'+btn(sample?'Zurück zum Raum':'Zum Brett','leave14()')+(sample?'':isHost()?btn('Neue Partie','again()','gold'):'<span class="wait14">Der Gastgeber startet die nächste Partie.</span>')+'</div>'
+ status.innerHTML='<div class="victory14"><small>✦　'+(sample?'Vorschau · Beispielwertung':'Donnerbalken · 8 Runden')+'　✦</small><h2>'+title+'</h2>'+ranks.slice(3).map(p=>'<p class="rest14">'+p.rank+'. '+esc(p.name)+' · '+p.cash+' Gold</p>').join('')+'</div><div class="foot23"><p class="coins23" id="coins23" hidden></p>'+(sample||isHost()?'':'<span class="wait14">Der Gastgeber startet die nächste Partie.</span>')+'<div class="prizeButtons">'+(sample?btn('Zurück zum Raum','leave14()'):btn(sym18.door+'<span>Hauptmenü</span>','home23()')+btn(ico16('M3 5h18v14H3zM3 10h18M9 10v9')+'<span>Zum Brett</span>','leave14()')+(isHost()?btn(redo19+'<span>Neue Partie</span>','again()','gold'):''))+'</div></div>'
  status.setAttribute('aria-label',ranks.map(p=>p.rank+'. '+p.name+' '+p.cash+' Gold').join(', '))
  document.body.append(status);document.body.classList.add('awards14')
+ coins23()
  window.honors14(ranks.slice(0,3))
 }
 function leave14(){
@@ -227,7 +228,7 @@ function display7(){
  const imageOf=g=>paint(g.id,g.v,g.t)
  const flightEvents=moves7.filter(e=>e.kind!=='mix')
  const hold=[0,1].map(k=>flightEvents.some(e=>e.k===k))
- window.sync7?.(me.h.map(s=>s.g?imageOf(s.g):null),[guestStock.length,pack.length],[guestUsed,cardUsed].map((d,k)=>d.length?paint(d.at(-1)+18*k):null),[guestUsed.length,cardUsed.length],hold,[reverse11(0),reverse11(1)])
+ window.sync7?.(me.h.map(s=>s.g?imageOf(s.g):null),[Math.min(36,guestStock.length),pack.length],[guestUsed,cardUsed].map((d,k)=>d.length?paint(d.at(-1)+18*k):null),[guestUsed.length,cardUsed.length],hold,[reverse11(0),reverse11(1)])
  if(flightEvents.length)perform8(flightEvents)
  while(moves7.length){
  const e=moves7.shift(),dest=document.querySelectorAll('.mini7')[e.k]
@@ -683,8 +684,46 @@ function herald16(){
  document.querySelector('.herald16')?.remove()
  const d=document.createElement('div');d.className='herald16'
  d.innerHTML='<div>'+bellIcon16+'<small>Runde '+round+' von 8</small><b>'+events[round-1][0]+'</b><span>'+events[round-1][1]+'</span></div>'
- document.body.append(d);setTimeout(()=>d.remove(),2700)
+ document.body.append(d);setTimeout(()=>{if(!d.isConnected)return;d.remove();if(myTurn())yourTurn23()},2700)
 }
+/* ---------- who begins: a die each ---------- */
+const PIPS23=[[5],[1,9],[1,5,9],[1,3,7,9],[1,3,5,7,9],[1,3,4,6,7,9]],REST23=[[0,0],[0,-90],[-90,0],[90,0],[0,90],[0,180]]
+const die23=()=>'<span class="die23"><span><span>'+PIPS23.map((on,f)=>'<span class="f'+(f+1)+'">'+on.map(c=>'<i style="grid-area:'+Math.ceil(c/3)+'/'+((c-1)%3+1)+'"></i>').join('')+'</span>').join('')+'</span></span></span>'
+function dice23(list,winner){
+ document.querySelector('.dice23')?.remove()
+ const d=document.createElement('div'),still=matchMedia('(prefers-reduced-motion:reduce)').matches
+ d.className='dice23';d.setAttribute('role','status')
+ d.innerHTML='<div><b>Wer fängt an?</b><ul>'+list.map(p=>'<li style="--c:'+p.color+'">'+die23()+'<span>'+p.name+'</span></li>').join('')+'</ul></div>'
+ document.body.append(d)
+ d.querySelectorAll('.die23>span>span').forEach((cube,i)=>{
+  const [x,y]=REST23[list[i].v-1],end='translateY(0px) rotateX('+x+'deg) rotateY('+y+'deg) rotateZ(0deg)'
+  cube.style.transform=end
+  if(!still)cube.animate([{transform:'translateY(-90px) rotateX('+(x-720)+'deg) rotateY('+(y-540)+'deg) rotateZ(200deg)'},{transform:end}],{duration:1500,delay:i*110,easing:'cubic-bezier(.2,.75,.25,1)',fill:'backwards'})
+  setTimeout(()=>fx('tap',.5),still?0:1150+i*110)
+ })
+ setTimeout(()=>{
+  if(!d.isConnected)return
+  d.querySelectorAll('li')[winner].classList.add('win')
+  d.querySelector('b').textContent=list[winner].me?'Du fängst an!':list[winner].raw+' fängt an!'
+  tone(245)
+ },1900)
+ setTimeout(()=>d.classList.add('gone'),2850)
+ setTimeout(()=>d.remove(),3100)
+}
+/* ---------- a plain word across the table ---------- */
+function turn23(title,sub,kind=''){
+ document.querySelector('.turn23')?.remove()
+ const d=document.createElement('div');d.className='turn23 '+kind;d.setAttribute('role','status')
+ d.innerHTML='<div><b>'+title+'</b><span>'+sub+'</span></div>'
+ document.body.append(d);setTimeout(()=>d.remove(),1900)
+}
+const yourTurn23=()=>turn23('Du bist dran!','Zwei Aktionen und eine Karte')
+function coins23(){
+ const el=$('coins23');if(!el)return
+ el.hidden=!window.earned23
+ el.innerHTML='<i class="coin"></i><b>+'+(window.earned23||0)+'</b><span>Münzen für dich</span>'
+}
+function home23(){leave14();toRoom({db:'leave'})}
 /* what is still worth doing before the bell */
 function todo16(){
  if(finished||!myTurn())return []
@@ -723,8 +762,10 @@ let lastTip18=''
 function turn18(choosing){
  const text=finished?'Das Turnier ist beendet.':tip,fresh=text!==lastTip18
  lastTip18=text
- return '<div class="turn18"><div class="head18"><b>'+(finished?'Schluss':myTurn()?'Dein Zug':all[turnSeat()].name+' ist dran')+'</b>'+(myTurn()?'<span class="actions">'+
-  many(Math.max(2,ap),i=>'<i class="'+(i<ap?'lit':'')+'"></i>')+'<span>'+(ap===1?'1 Aktion':ap+' Aktionen')+'</span></span>':'')+'</div>'+
+ const mine=!finished&&myTurn(),spent=mine&&!ap
+ return '<div class="turn18'+(mine?' mine':'')+(spent?' spent':'')+'"><div class="head18"><b>'+(finished?'Schluss':mine?'Dein Zug':'<i class="dot23" style="background:'+all[turnSeat()].color+'"></i>'+all[turnSeat()].name+' ist dran')+'</b>'+(mine?'<span class="actions">'+
+  many(Math.max(2,ap),i=>'<i class="'+(i<ap?'lit':'')+'"></i>')+(spent?'':'<span>'+(ap===1?'1 Aktion':ap+' Aktionen')+'</span>')+'</span>':'')+'</div>'+
+  (spent&&!choosing?'<div class="spent23" role="status"><b>Keine Aktionen mehr</b><small>'+(!played&&hand.some(c=>valid(c))?'Eine Karte geht noch, dann ':'Jetzt ')+(lastOfRound()?'die Glocke läuten':'den Zug beenden')+'</small></div>':'')+
   (choosing?btn(cross18+'<span>Abbrechen</span><kbd>Esc</kbd>','cancel()','act18 stop'):btn(house18+'<span>Meine Häuser</span><em>›</em>','manage()','act18',finished))+'</div>'
 }
 
@@ -894,6 +935,7 @@ bar18()
 function render(){
 if(!all)return
 window.signWait8={}
+ document.body.classList.toggle('myturn23',!finished&&myTurn())
  moves7.filter(e=>e.g).forEach((e,j)=>window.signWait8[e.i]=(moves7.some(v=>v.n!=null)?3100:1250)+j*145)
 window.setBoard?.(me.h,row21(),me.cash,round)
 let choosing=selected!==null||mode!==null
@@ -912,7 +954,7 @@ else if(a)sub=deck[mode][0]
 return btn(v?admit16(v,i):'<span>'+label+'<small>'+sub+'</small></span>','house('+i+')','hut '+(!a&&!s.g&&!s.u&&!s.d?'idle ':'')+(a?'ready':s.d===2?'locked':s.d?'warn':''),finished||choosing&&!a)
 }).join('')}</div></div>
 <div class="play">${turn18(choosing)}</div>
-<button class="ringer16 ${!finished&&myTurn()&&!todo16().length?'call':''}" ${!finished&&!myTurn()?'disabled':''} onclick="${finished?'result()':'ring()'}">${bellIcon16}<span>${finished?'Ergebnis':!myTurn()?'Warten':!lastOfRound()?'Zug beenden':round===8?'Letzte Glocke':'Glocke läuten'}</span></button>
+<button class="ringer16 ${!finished&&myTurn()&&(!ap||!todo16().length)?'call':''}" ${!finished&&!myTurn()?'disabled':''} onclick="${finished?'result()':'ring()'}">${bellIcon16}<span>${finished?'Ergebnis':!myTurn()?'Warten':!lastOfRound()?'Zug beenden':round===8?'Letzte Glocke':'Glocke läuten'}</span></button>
 <div class="table"><div class="hand"><div><h3>Deine Hand</h3><small>${!myTurn()?'Nicht dran':played?'Gespielt':'1 pro Zug'}</small></div><section class="fan n${hand.length}">${hand.map(playHand).join('')}</section></div>
 <div class="ledger7">${stack7(0)}${stack7(1)}</div><div class="foot">${selected!==null?'„'+sayings[q[selected]][(round-1)%3]+'“':mode!==null?'„'+sayings[18+mode][0]+'“':'Gäste auf dem Tisch wählen　 ✦　 Rechtsklick zum Vergrößern'}</div></div>`
 if(selected!==null||mode!==null&&mode!==3||moves7.length||finished)window.close9=false
@@ -935,7 +977,7 @@ function popup(title,body){let d=$('modal');if(slide22){stay22();d.classList.rem
 
 function book(){rules(rulePages19.length-1)}
 const guestRules16=['Im ausgebauten Rüsthaus bleibt er nur 1 Glocke.','Die Häuser direkt neben ihm müssen frei sein und bleiben.','Du ziehst sofort eine Aktionskarte.','Bleibt zufällig 1, 2 oder 3 Glocken.','3 Gold mehr, wenn sie ganz vorn in der Reihe stand.','Stiehlt dem reichsten Rivalen 2 Gold.','Sein Haus ist nach der Abreise gesperrt.','Putzt sein Haus, bevor er geht.','2 Gold mehr je Nachbarhaus mit Gast.','In jedem ausgebauten Haus bleibt er nur 1 Glocke.','Putzt bei ihrer Abreise beide Nachbarhäuser.','Alle Gäste, die schon in deinem Hof sind, zahlen 1 Gold mehr.','Nimmt beim Einzug jedem Rivalen bis zu 2 Gold ab.','Nachbargäste bleiben 1 Glocke kürzer (mindestens 1).','In Haus I oder IV zahlt sie 4 Gold mehr.','1 Gold mehr je freiem Haus der Rivalen.','2 Gold mehr je schmutzigem Haus in deinem Hof.','Macht keinen Schmutz. Im sauberen Haus 3 Gold mehr.']
-const cardRules16=['Ein Gast bleibt 2 Glocken kürzer. Bei 0 zahlt er sofort.','Ein freies Haus eines Rivalen bleibt bis nach dessen nächstem Zug zu.','Alle deine Häuser werden sauber.','Hol einen beliebigen Gast aus der Reihe, ohne Aktion.','Die 6 Gäste werden neu ausgelegt. Ein Zecher ist sicher dabei.','Verdoppelt die Auszahlung eines belegten Hauses.','Stiehl dem reichsten Rivalen bis zu 5 Gold.','Bau ein leeres Haus gratis und ohne Aktion aus.','Du bekommst 1 Aktion dazu.','Ein Gast von dir reist sofort ab und zahlt.','Öffne ein gesperrtes Haus und bau es gratis aus.','Du bekommst den halben Rückstand auf den Reichsten, höchstens 7 Gold.','Alle deine Gäste, die gerade da sind, zahlen 3 Gold mehr.','Zieh 2 Aktionskarten (höchstens 5 auf der Hand).','Ein belegtes Haus bleibt nach der Abreise sauber.','Zahl 3 Gold und du bekommst 2 Aktionen.','Der letzte Gast der Reihe rückt nach vorn.','Alle deine Gäste bleiben 1 Glocke kürzer (mindestens 1).','3 Gold für jedes deiner ausgebauten Häuser.','Alle Häuser aller Höfe werden sauber. Du bekommst je 2 Gold.']
+const cardRules16=['Ein Gast bleibt 2 Glocken kürzer. Bei 0 zahlt er sofort.','Ein freies Haus eines Rivalen bleibt bis nach dessen nächstem Zug zu.','Alle deine Häuser werden sauber.','Hol einen beliebigen Gast aus deiner Reihe, ohne Aktion.','Deine 6 Gäste werden neu ausgelegt. Ein Zecher ist sicher dabei.','Verdoppelt die Auszahlung eines belegten Hauses.','Stiehl dem reichsten Rivalen bis zu 5 Gold.','Bau ein leeres Haus gratis und ohne Aktion aus.','Du bekommst 1 Aktion dazu.','Ein Gast von dir reist sofort ab und zahlt.','Öffne ein gesperrtes Haus und bau es gratis aus.','Du bekommst den halben Rückstand auf den Reichsten, höchstens 7 Gold.','Alle deine Gäste, die gerade da sind, zahlen 3 Gold mehr.','Zieh 2 Aktionskarten (höchstens 5 auf der Hand).','Ein belegtes Haus bleibt nach der Abreise sauber.','Zahl 3 Gold und du bekommst 2 Aktionen.','Der letzte Gast der Reihe rückt nach vorn.','Alle deine Gäste bleiben 1 Glocke kürzer (mindestens 1).','3 Gold für jedes deiner ausgebauten Häuser.','Alle Häuser aller Höfe werden sauber. Du bekommst je 2 Gold.']
 const roundRules16=['Das Turnier beginnt. Alle Häuser sind sauber.','Ritter und Söldner, die jetzt einziehen, zahlen 3 Gold mehr.','Alle leeren Häuser werden gereinigt.','Zecher, die jetzt einziehen, zahlen doppelt.','Der erste Gast der Reihe bringt 3 Gold extra.','Der König zahlt 5 Gold mehr.','Neue Gäste bleiben 1 Glocke kürzer.','Nur Gäste mit 1 Glocke zahlen noch. Danach ist Schluss.']
 let rung16=0
 function result(){cheer14(false)}
@@ -1060,10 +1102,10 @@ const card19=(n,text,label)=>'<button class="card19" onclick="zoom19('+n+',this)
 const rulePages19=[
 ['So geht’s',ico16('M5 3h11l4 4v14H5zM9 9h7M9 13h7M9 17h4'),()=>
  '<div class="hero19">'+bell19(8)+'<p>Wer nach der <b>8. Glocke</b> das meiste Gold hat, gewinnt.</p><small>Ihr startet mit je '+coin19(5)+' und drei Aktionskarten. Gezählt wird, was in der Kasse liegt.</small></div><ol class="path19">'+
- [['<span class="fan19">'+faceNode(0)+faceNode(1)+'</span>','Gast aufnehmen',act19(1)+'1 Aktion','Der <b>vorderste Gast</b> der Reihe wartet schon. Zieh ihn in ein freies Haus, oder klick erst auf ihn und dann auf das Haus.'],
+ [['<span class="fan19">'+faceNode(0)+faceNode(1)+'</span>','Gast aufnehmen',act19(1)+'1 Aktion','Der <b>vorderste Gast</b> deiner Reihe wartet schon. Jeder hat seine eigene. Zieh ihn in ein freies Haus, oder klick erst auf ihn und dann auf das Haus.'],
   ['<span class="fan19">'+faceNode(21)+faceNode(25)+'</span>','Trick ausspielen','kostenlos','<b>Eine Aktionskarte</b> pro Zug ist erlaubt. Braucht sie ein Haus, leuchten die passenden auf. Bis du eins wählst, kannst du noch zurück.'],
   ['<span class="huts19">'+hut19(1,{d:1})+hut19(3,{d:0,u:true})+'</span>','Hof pflegen','Putzen &amp; Bauen','Jeder Gast hinterlässt Spuren. Schick den Knecht oder greif selbst zum Besen. Wer Gold übrig hat, baut sein <b>Häuschen</b> aus.'],
-  ['<span class="clang19">'+bellIcon16+'</span>','Glocke läuten','Zugende','Reihum ist jeder einmal dran. Nach dem letzten Zug schlägt die Turmuhr. Wessen Zeit um ist, der geht und <b>bezahlt</b> dich.']]
+  ['<span class="clang19">'+bellIcon16+'</span>','Glocke läuten','Zugende','Am Anfang würfelt jeder, der höchste Wurf beginnt. Dann geht es abwechselnd weiter. Nach dem letzten Zug schlägt die Turmuhr. Wessen Zeit um ist, der geht und <b>bezahlt</b> dich.']]
  .map(([art,h,cost,text],i)=>'<li style="--i:'+i+'"><div class="pic19">'+art+'</div><div class="say19"><header><i class="num19">'+(i+1)+'</i><h3>'+h+'</h3><em class="tag19">'+cost+'</em></header><p>'+text+'</p></div></li>').join('')+
  '</ol><p class="note16">Wer beim letzten Glockenschlag noch sitzt, zahlt nicht mehr. Bei Gleichstand teilt ihr euch den Sieg.</p>'],
 ['Häuser',ico16('M4 21V9l8-6 8 6v12M4 21h16M10 21v-6h4v6'),()=>

@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { DbPoint, donnerbalken, FbSeat, RoomInfo } from '@tabletop/shared';
 import { subscribeDbPoint } from '../../net/dbPointLink';
 import { useTableUp } from '../../net/loading';
+import { useEarned } from '../MatchCoins';
 import { DbLobby } from './DbLobby';
 import { usePortraits } from './usePortraits';
 
@@ -33,6 +34,7 @@ export function DbScreen({ room, seats, game, myId, host, hostTab, onAdd, onRemo
   const [rules, setRules] = useState(false);
   useTableUp(ready > 0);
   const { stage, pictures } = usePortraits(seats, room.looks);
+  const coins = useEarned();
 
   const post = (message: object) => frame.current?.contentWindow?.postMessage(message, location.origin);
 
@@ -60,6 +62,11 @@ export function DbScreen({ room, seats, game, myId, host, hostTab, onAdd, onRemo
   useEffect(() => {
     if (ready) post({ db: 'portraits', pictures });
   }, [ready, pictures]);
+
+  // the coins line on the end screen
+  useEffect(() => {
+    if (ready) post({ db: 'coins', coins });
+  }, [ready, coins]);
 
   // the ghost hand of the player on turn
   useEffect(() => subscribeDbPoint((from, on, click) => post({ db: 'point', from, on, click })), []); // eslint-disable-line react-hooks/exhaustive-deps

@@ -23,7 +23,7 @@ export interface DbRoom extends RoomBase {
 const BOT_NAMES = ['Lina', 'Max', 'Emma', 'Paul', 'Mia', 'Felix', 'Hanna', 'Jonas'];
 
 /** how long the table shows one event; a bot waits for it */
-const SHOWN: Record<Event['type'], number> = { admit: 1100, card: 2600, pay: 900, draw: 500, mix: 1800, round: 3200 };
+const SHOWN: Record<Event['type'], number> = { dice: 3200, admit: 1100, card: 2600, pay: 900, draw: 500, mix: 1800, round: 3200 };
 
 /** minimum gap between two accepted 'dbPoint' messages of one connection */
 export const DB_POINT_MIN_INTERVAL_MS = 60;
@@ -220,7 +220,8 @@ export class DonnerbalkenModule implements GameModule<DbRoom> {
       version: copy.version,
       emptyTimer: null,
       seats: copy.db.seats.map((s) => ({ ...s, connected: !!s.isBot })),
-      match: copy.db.game,
+      // a match saved before everybody had their own row cannot be picked up: back to the lobby
+      match: copy.db.game?.rows ? copy.db.game : null,
       rng: this.deps.sgRng?.() ?? cryptoRng(),
       actTimer: null,
       actKey: null,
