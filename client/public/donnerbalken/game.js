@@ -667,7 +667,7 @@ document.addEventListener('pointermove',e=>{
  const el=document.createElement('canvas'),v=bid({h:[room()]},0,s.j)
  el.width=510;el.height=780;el.getContext('2d').drawImage(paint(q[s.j],v.v,q[s.j]===3?'1–3':v.t),0,0)
  el.className='drag10';el.style.width=Math.min(126,innerWidth*.19)+'px'
- document.body.append(el);window.drag10={j:s.j,el}
+ document.body.append(el);window.drag10={j:s.j,el};held25(null)
  }
  const d=window.drag10
  d.el.style.left=e.clientX+'px';d.el.style.top=e.clientY+'px'
@@ -682,6 +682,7 @@ function drop10(e){
  const d=window.drag10;if(!d)return
  window.drag10=null;d.el.remove();document.querySelectorAll('.over').forEach(b=>b.classList.remove('over'))
  if(e.type==='pointerup'&&d.i>=0){window.dropped10=true;house(d.i);window.dropped10=false}
+ guide25()
 }
 document.addEventListener('pointerup',drop10);document.addEventListener('pointercancel',drop10);window.addEventListener('blur',drop10)
 const ico16=d=>'<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="'+d+'"/></svg>'
@@ -766,8 +767,44 @@ function todo16(){
 }
 const admit16=(v,i)=>{
  const u=me.h[i].u,t=v.id===3?(round===7&&i===3&&u?'1':round===7||i===3&&u?'1–2':'1–3'):String(v.t)
- return '<span class="admit16" title="'+v.v+' Gold nach '+t+(t==='1'?' Glocke':' Glocken')+'"><span class="sign21"><b>+'+v.v+'<i class="coin"></i></b><s></s><b>'+bellIcon16+t+'</b></span><em>Einlassen</em></span>'
+ return '<span class="admit16" title="'+v.v+' Gold nach '+t+(t==='1'?' Glocke':' Glocken')+'"><span class="sign21"><b>+'+v.v+'<i class="coin"></i></b><s></s><b>'+bellIcon16+t+'</b></span><em>Hier rein ▼</em></span>'
 }
+/* ---------- a guest is only picked up: say where they still have to go ---------- */
+let at25=null
+function guide25(){
+ const step=finished||activeShow||!myTurn()?null:selected!==null?'house':mode===3?'guest':null
+ let el=$('guide25')
+ if(!step){el?.remove();held25(null);return}
+ if(!el){el=document.createElement('div');el.id='guide25';el.setAttribute('role','status');document.body.append(el)}
+ const key=step+mode+selected
+ if(el.dataset.key!==key){
+  el.dataset.key=key
+  const count=mode===3?'<i>'+(step==='guest'?1:2)+'/2</i>':''
+  el.innerHTML=step==='guest'?'<b>'+count+'Wähle einen Gast aus der Reihe</b><span>Geheimgang: Danach bringst du ihn noch ins Klo.</span>'
+   :'<b>'+count+'Jetzt noch ins Klo damit!</b><span>„'+people[q[selected]][0]+'“ wartet. Klick auf ein leuchtendes Haus.</span>'
+ }
+ // under the round bar, over the houses; on a low window it takes the bar's place, so no sign is covered
+ const bar=document.querySelector('.bar')?.getBoundingClientRect(),low=innerHeight<860&&bar
+ el.style.top=(low?bar.top:(bar?.bottom??90)+6)+'px'
+ el.style.minHeight=low?bar.height+'px':'';el.style.minWidth=low?bar.width+'px':''
+ held25(step==='house'?selected:null)
+}
+/** the picked guest hangs on the pointer until a house takes them */
+function held25(j){
+ let el=$('held25')
+ if(j===null||window.drag10){el?.remove();return}
+ if(el?.dataset.j===j+':'+q[j])return
+ el?.remove()
+ const v=bid({h:[room()]},0,j),from=document.querySelectorAll('.pick9')[j]?.getBoundingClientRect()
+ el=document.createElement('canvas');el.id='held25';el.width=510;el.height=780;el.dataset.j=j+':'+q[j]
+ el.getContext('2d').drawImage(paint(q[j],v.v,q[j]===3?'1–3':v.t),0,0)
+ document.body.append(el)
+ carry25(at25||(from?[from.left+from.width/2,from.top+from.height*.2]:[innerWidth/2,innerHeight/2]))
+}
+addEventListener('resize',()=>{if($('guide25'))guide25()})
+function carry25(p){const el=$('held25');if(el)el.style.translate=(p[0]+16)+'px '+(p[1]+12)+'px'}
+document.addEventListener('pointermove',e=>{at25=[e.clientX,e.clientY];carry25(at25)})
+
 /* ---------- left: one card with the rulebook and the three courts ---------- */
 const pips18=p=>'<u class="houses18">'+p.h.map((s,i)=>{
  const k=s.g?'busy':s.d===2||s.block?'shut':s.d?'dirty':'free'
@@ -988,7 +1025,7 @@ return btn(v?admit16(v,i):'<span>'+label+'<small>'+sub+'</small></span>','house(
 <div class="ledger7">${stack7(0)}${stack7(1)}</div><div class="foot">${selected!==null?'„'+sayings[q[selected]][(round-1)%3]+'“':mode!==null?'„'+sayings[18+mode][0]+'“':'Gäste auf dem Tisch wählen　 ✦　 Rechtsklick zum Vergrößern'}</div></div>`
 if(selected!==null||mode!==null&&mode!==3||moves7.length||finished)window.close9=false
 syncLens()
- inkCards();display7();worms24();coins16();sync18();fan18();after19()
+ inkCards();display7();worms24();guide25();coins16();sync18();fan18();after19()
 if(faces.every(x=>x.naturalWidth))window.boardCards?.(row21().map(id=>{const v=bid({h:[room()]},0,Math.max(0,q.indexOf(id)));return paint(id,v.id===id?v.v:people[id][2],id===3?'1–3':v.id===id?v.t:people[id][1])}))
 }
 let slide22=null
@@ -1028,7 +1065,7 @@ function boards24(){
  const plank=(turn,wood)=>'<g transform="rotate('+turn+' 50 66)"><rect x="-6" y="57" width="112" height="19" rx="3" fill="'+wood+'" '+ink+'/><path d="M2 63h40M58 70h38" stroke="#5a3010" stroke-width="2" stroke-linecap="round"/>'+
   '<g fill="#d7dee6" stroke="#1c0d07" stroke-width="2"><circle cx="3" cy="66.5" r="3.6"/><circle cx="97" cy="66.5" r="3.6"/></g><g fill="#1c0d07"><ellipse cx="24" cy="66" rx="3.6" ry="2.8"/><ellipse cx="78" cy="65" rx="2.6" ry="3.2"/></g></g>'
  const ring=(x,y,r)=>'<circle cx="'+x+'" cy="'+y+'" r="'+r+'" fill="#f4b73c" '+ink+'/><path d="M'+(x-r*.55)+' '+(y+r*.2)+'q'+r*.55+' '+r*.55+' '+r*1.1+' 0" fill="none" stroke="#c9801f" stroke-width="2.4" stroke-linecap="round"/>'
- return '<rect x="3" y="3" width="94" height="124" rx="8" fill="#160803" opacity=".5"/>'+plank(34,'#9a5f2b')+plank(-34,'#b4763a')+
+ return plank(34,'#9a5f2b')+plank(-34,'#b4763a')+
   '<g fill="#1c0d07"><circle cx="20" cy="22" r="5"/><circle cx="83" cy="108" r="6.5"/><circle cx="16" cy="104" r="3.5"/></g>'+
   '<ellipse cx="50" cy="104" rx="19" ry="9" fill="#1c0d07"/>'+
   '<g class="bob24">'+ring(50,96,12)+ring(44,80,13)+ring(48,63,13.5)+

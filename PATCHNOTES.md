@@ -9,8 +9,10 @@
 <p><img src="docs/pages/patch-fresh.svg" width="100%" alt="Frisch serviert"></p>
 
 <details open>
-<summary><b>Freitag, 25. Dezember</b> · 1 Änderung</summary>
+<summary><b>Freitag, 25. Dezember</b> · 3 Änderungen</summary>
 
+- 🟢 **Allgemein** · Nach 4 Minuten mit echten Mitspielern gibt es auch als Verlierer ein paar Münzen <sub>v1.64.3</sub>
+- 🟢 **Donnerbalken** · Beim Einlassen steht jetzt groß da, dass der Gast noch ins Klo muss <sub>v1.64.2</sub>
 - 🔴 **Donnerbalken** · Siegerbild bleibt ruhig, Geheimgang zoomt nicht mehr, sanfterer Regenguss, Holzwurm am Klo gut sichtbar, Jägerin trägt den Bogen auf dem Rücken, kein goldener Rand mehr <sub>v1.64.1</sub>
 
 </details>
