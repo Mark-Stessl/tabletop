@@ -161,6 +161,10 @@ begin
       left join public.match_players o on o.match = p_match and o.seat = e ->> 0
       where (e ->> 1)::numeric > (mine ->> 1)::numeric;
     total := round(beaten * worth);
+    -- a long evening pays the losers a little too: four real minutes with another real player
+    if company and minutes >= 4 * public.coin_pace(p.game) then
+      total := greatest(total, round(worth * 0.4));
+    end if;
     if total > p.awarded then
       update public.profiles set coins = coins + total - p.awarded where id = p.user_id;
       update public.match_players set awarded = total where match = p_match and user_id = p.user_id;
@@ -225,6 +229,10 @@ begin
   select coalesce(sum(case when (e ->> 2)::boolean then 1.0 / 3 else 1 end), 0) into beaten
     from jsonb_array_elements(p_result) e where (e ->> 1)::numeric > (mine ->> 1)::numeric;
   total := round(beaten * worth);
+  -- the same little share after a long evening, also for who goes out first (see coins_report)
+  if company and minutes >= 4 * public.coin_pace(me.game) then
+    total := greatest(total, round(worth * 0.4));
+  end if;
   update public.profiles set coins = coins + total where id = me.user_id;
   update public.match_players set out_at = clock_timestamp(), reported_at = clock_timestamp(), awarded = total
     where match = p_match and user_id = me.user_id;
