@@ -6,10 +6,17 @@
 
 <p align="center">🟢 <b>Neu</b> &nbsp;&nbsp; 🟡 <b>Überarbeitung</b> &nbsp;&nbsp; 🔴 <b>Fix</b></p>
 
-<p><img src="docs/pages/patch-fresh.svg" width="100%" alt="Frisch serviert"></p>
+<p align="center"><img src="docs/pages/patch-v1-65-0.svg" width="100%" alt="Drachenhort: Neues Spiel: Drachenhort"></p>
 
-<details open>
-<summary><b>Freitag, 25. Dezember</b> · 7 Änderungen</summary>
+<details>
+<summary><b>Alle Details lesen</b></summary>
+
+> Dieser Patch bringt Neues, Überarbeitungen und Fehlerbehebungen.
+
+## 📋 Patch-Details
+- 🟢 **Neu** · Neues Spiel: Zieh Steine aus der Burgruine, ohne dass sie einstürzt – für 2 bis 6 Spieler, mit Bots und Münzen
+- 🟢 **Neu** · Du packst die Teile mit der Maus. Wer hektisch zieht, reißt die Nachbarn mit und stört den Drachen
+- 🟢 **Neu** · Zwei Spielweisen: Schatzjagd (jedes Teil ist Beute) und Klassisch (herausziehen und oben wieder auflegen)
 
 - 🟡 **Donnerbalken** · Auf der Startseite trägt Donnerbalken jetzt dunkles Holzbraun statt Gold. <sub>v1.64.7</sub>
 - 🟢 **Allgemein** · Im Fenster „Quellen & Lizenzen“ kann man jetzt alle Lizenztexte nachlesen. <sub>v1.64.6</sub>
@@ -21,10 +28,12 @@
 
 </details>
 
-<p align="center"><img src="docs/pages/patch-v1-64-0.svg" width="100%" alt="Donnerbalken: Duell am Tisch"></p>
+<p><img src="docs/pages/patch-archive.svg" width="100%" alt="Frühere große Patches"></p>
+
+<p><img src="docs/pages/patch-v1-64-0.svg" width="100%" alt="Donnerbalken: Duell am Tisch"></p>
 
 <details>
-<summary><b>Alle Details lesen</b></summary>
+<summary>Details</summary>
 
 > Dieser Patch bringt Neues, Überarbeitungen und Fehlerbehebungen.
 
@@ -41,8 +50,6 @@
 - 🟢 **Donnerbalken** · Wer dran ist, zeigt als Geisterhand am Tisch, worauf er schaut und was er wählt, auch die Bots <sub>v1.63.1</sub>
 
 </details>
-
-<p><img src="docs/pages/patch-archive.svg" width="100%" alt="Frühere große Patches"></p>
 
 <p><img src="docs/pages/patch-v1-63-0.svg" width="100%" alt="Donnerbalken: Donnerbalken: Feinschliff"></p>
 

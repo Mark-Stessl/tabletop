@@ -13,12 +13,17 @@ import type * as CR from './crocodoc';
 import type * as SE from './seeschlacht';
 import type * as EC from './eichhoernchen';
 import type * as ZW from './zinnenwacht';
+import type * as DH from './drachenhort';
 
 export const DEFAULT_SERVER_PORT = 8787;
 export const MAX_PLAYERS = 4;
 export const MIN_PLAYERS = 2;
 
-export type GameId = 'mensch' | 'stadtgold' | 'farbblitz' | 'hoppel' | 'orakel' | 'donnerbalken' | 'crocodoc' | 'seeschlacht' | 'eichhoernchen' | 'zinnenwacht';
+export type GameId = 'mensch' | 'stadtgold' | 'farbblitz' | 'hoppel' | 'orakel' | 'donnerbalken' | 'crocodoc' | 'seeschlacht' | 'eichhoernchen' | 'zinnenwacht' | 'drachenhort';
+
+/** Drachenhort seats: 2–6 players, one banner colour each, in seat order. */
+export const DH_SEAT_COLORS = ['#e0574a', '#4f9be0', '#e8b43a', '#59b27a', '#a878e0', '#e884b4'] as const;
+export type DhSeat = FbSeat;
 
 /** Eichhörnchenalarm seats: 2–6 players, one squirrel colour each, in seat order. */
 export const EC_SEAT_COLORS = ['#ee8537', '#60b6ce', '#bb8bdc', '#91ba48', '#ee6770', '#e8b144'] as const;
@@ -163,6 +168,12 @@ export type ClientMessage =
   // ---- Eichhörnchenalarm ----
   /** roll / take carry the state's seq; ready / done only count from the host's table */
   | { t: 'ecAction'; action: EC.Action }
+  // ---- Drachenhort ----
+  | { t: 'dhMode'; mode: DH.Mode } // host only, lobby only
+  /** the result of a turn, from the browser that moved the stones */
+  | { t: 'dhAction'; action: DH.Action }
+  /** the stones on the move, from the browser that moves them: [index, x, y, z, quaternion] each, `d` = how restless the dragon is */
+  | { t: 'dhPose'; p: number[]; d: number; seq: number }
   // ---- Zinnenwacht ----
   /** roll / move / place carry the state's seq */
   | { t: 'zwAction'; action: ZW.Action }
@@ -209,6 +220,10 @@ export type ServerMessage =
   | { t: 'crState'; room: RoomInfo; seats: CrSeat[]; animal?: CrAnimal; game: CR.View | null; events: CR.GameEvent[] }
   /** Eichhörnchenalarm: full snapshot after every change. `game` is null in the lobby. */
   | { t: 'ecState'; room: RoomInfo; seats: EcSeat[]; game: EC.View | null; events: EC.GameEvent[] }
+  /** Drachenhort: full snapshot after every change. `game` is null in the lobby. */
+  | { t: 'dhState'; room: RoomInfo; seats: DhSeat[]; mode: DH.Mode; game: DH.View | null; events: DH.GameEvent[] }
+  /** Drachenhort: the stones `playerId` is moving (not sent back to its sender) */
+  | { t: 'dhPose'; playerId: string; p: number[]; d: number; seq: number }
   /** Zinnenwacht: full snapshot after every change. `game` is null in the lobby. */
   | { t: 'zwState'; room: RoomInfo; seats: ZwSeat[]; game: ZW.View | null; events: ZW.GameEvent[] }
   /** Seeschlacht: full snapshot for this captain (own fleet only) after every change. `game` is null in the lobby. */

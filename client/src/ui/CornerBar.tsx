@@ -19,6 +19,8 @@ export const BAR_THEME = {
   crocodoc: '!rounded-[24px] ![border:2px_solid_#6bdaf6] ![background:linear-gradient(165deg,#116693,#064473_60%,#063559)] ![box-shadow:0_4px_0_#032740,0_10px_24px_rgba(3,20,43,0.5),inset_0_2px_2px_rgba(186,255,255,0.22)] [--bar-edge:#6bdaf6] [--bar-ink:#eafcff] [--bar-on:#144319]',
   // the pine panel with its gold edge (PANEL in eichhoernchen/ecStyle)
   eichhoernchen: '!rounded-[24px] ![border:2px_solid_#c9985a] ![background:linear-gradient(#173f33,#0b261e)] ![box-shadow:0_0_0_2px_#3a2210,0_5px_12px_#20130666] [--bar-bg:linear-gradient(#173f33,#0b261e)] [--bar-edge:#c9985a] [--bar-ink:#fff0cf]',
+  // night stone with a bronze edge (PANEL in drachenhort/dhStyle)
+  drachenhort: '!rounded-[24px] ![border:2px_solid_#a98a5c] ![background:linear-gradient(#2f2844,#1b1628)] ![box-shadow:0_0_0_3px_#0d0a17,0_5px_12px_#000a] [--bar-bg:linear-gradient(#2f2844,#1b1628)] [--bar-edge:#a98a5c] [--bar-ink:#f6ead2]',
   // dark castle stone with iron edges and torch light (PANEL in zinnenwacht/zwStyle)
   zinnenwacht: '!rounded-[12px] ![border:2px_solid_#8a929a] ![background:linear-gradient(#33383d,#23272b)] ![box-shadow:0_0_0_2px_#14171a,0_5px_12px_#000a] [--bar-bg:linear-gradient(#33383d,#23272b)] [--bar-edge:#aab0b6] [--bar-ink:#f0e6cf]',
   // the bridge's dark glass with a brass rim and radar green

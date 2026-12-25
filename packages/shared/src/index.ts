@@ -12,5 +12,6 @@ export * as orakel from './orakel';
 export * as crocodoc from './crocodoc';
 export * as eichhoernchen from './eichhoernchen';
 export * as zinnenwacht from './zinnenwacht';
+export * as drachenhort from './drachenhort';
 export * from './places';
 export * as seeschlacht from './seeschlacht';

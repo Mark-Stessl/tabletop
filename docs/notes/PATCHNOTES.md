@@ -1,5 +1,17 @@
 # Patch notes
 
+# 🚀 `v1.65.0` · 2026-12-25 · Drachenhort: Neues Spiel: Drachenhort
+
+> Dieser Patch bringt Neues, Überarbeitungen und Fehlerbehebungen.
+
+## 📋 Patch-Details
+- 🟢 **Neu** · Neues Spiel: Zieh Steine aus der Burgruine, ohne dass sie einstürzt – für 2 bis 6 Spieler, mit Bots und Münzen
+- 🟢 **Neu** · Du packst die Teile mit der Maus. Wer hektisch zieht, reißt die Nachbarn mit und stört den Drachen
+- 🟢 **Neu** · Zwei Spielweisen: Schatzjagd (jedes Teil ist Beute) und Klassisch (herausziehen und oben wieder auflegen)
+
+---
+
+
 - `v1.64.7` · 2026-12-25 · Donnerbalken: 🟡 **Überarbeitung** · Auf der Startseite trägt Donnerbalken jetzt dunkles Holzbraun statt Gold.
 
 

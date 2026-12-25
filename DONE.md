@@ -10,7 +10,7 @@
 
 <table>
 <tr>
-<td width="50%" align="center"><img src="docs/pages/trophy.svg" width="56" alt=""><br><b>Lately</b><br><sub>11 things finished</sub></td>
+<td width="50%" align="center"><img src="docs/pages/trophy.svg" width="56" alt=""><br><b>Lately</b><br><sub>12 things finished</sub></td>
 <td width="50%" align="center"><img src="docs/pages/trophy.svg" width="56" alt=""><br><b>Platform</b><br><sub>7 things finished</sub></td>
 </tr>
 <tr>
@@ -33,6 +33,7 @@
 <details>
 <summary><b>Lately</b></summary>
 
+- ✅ Drachenhort: a wobbly ruin with own pieces, name and physics; pulled with the mouse, two ways to play, 2–6 players with bots. Learned: measure the physics without a browser before tuning bots by eye; only what drops may count as a collapse, or a half-pulled stone ends the game.
 - ✅ Flat phone view instead of 3D rooms for Farbblitz, Orakel, Pecunia and Flutwacht: own colour world per game, no overlapping elements up to the maximum player count, hopping pieces and a flickable die in Flutwacht, coin and marker changes shown in Pecunia; Stadtgold and Hoppelstumpf are not offered on phones. Learned: test every screen with the maximum number of players and trust phone screenshots over the desktop emulation of dragging.
 - ✅ Zinnenwacht: played with friends online, the 3D room in the stone-and-iron look, eight profile avatars
 - ✅ Eichhörnchenalarm: coins for finished matches, music and sounds

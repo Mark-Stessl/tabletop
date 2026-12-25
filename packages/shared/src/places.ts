@@ -148,3 +148,9 @@ export function zwPlaces(g: import('./zinnenwacht').View, seats: Seat[]): Place[
   const board = zinnenwacht.boardOf(g);
   return rank(g.players, seats, (id) => (id === g.winner ? Infinity : zinnenwacht.progress(board, g.players.find((p) => p.id === id)!.house)));
 }
+
+/** whoever brought the ruin down is last; the others by loot (Klassisch: all share first) */
+export function dhPlaces(g: import('./drachenhort').View, seats: Seat[]): Place[] | null {
+  if (g.phase !== 'gameOver') return null;
+  return rank(g.players, seats, (id) => (id === g.loser ? -1 : g.points[g.players.findIndex((p) => p.id === id)]!));
+}

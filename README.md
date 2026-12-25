@@ -29,8 +29,8 @@
 <td width="50%" valign="top"><img src="docs/readme/games/donnerbalken.jpg" width="100%" alt="Donnerbalken"><br><b>Donnerbalken</b> · 2–4 players<br><sub>Rent your outhouses to knights, kings and jesters at a castle tournament</sub></td>
 </tr>
 <tr>
+<td width="50%" valign="top"><img src="docs/readme/games/drachenhort.jpg" width="100%" alt="Drachenhort"><br><b>Drachenhort</b> · 2–6 players<br><sub>Pull stones from a ruin without waking the dragon’s temper</sub></td>
 <td width="50%" valign="top"><img src="docs/readme/next.svg" width="100%" alt="More games are on the way"><br><b>Your next favourite</b><br><sub>New tables open as they are built</sub></td>
-<td></td>
 </tr>
 </table>
 <!-- /games -->
