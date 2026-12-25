@@ -24,6 +24,15 @@ export function Crest({ seat, className = '' }: { seat: number; className?: stri
   );
 }
 
+/** just the sign, for a round face */
+export function SeatSign({ seat, className = '' }: { seat: number; className?: string }) {
+  return (
+    <svg viewBox="6 7 20 20" className={className} aria-hidden>
+      <path d={SIGNS[seat % 6]} fill="#fff8e6" fillRule="evenodd" />
+    </svg>
+  );
+}
+
 /** the dragon's head; asleep with shut eyes, awake with two glowing ones */
 export function DragonHead({ awake = false, className = '' }: { awake?: boolean; className?: string }) {
   return (

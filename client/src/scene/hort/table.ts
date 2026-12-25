@@ -5,7 +5,8 @@
 import RAPIER from '@dimforge/rapier3d-compat';
 import * as THREE from 'three';
 import { drachenhort } from '@tabletop/shared';
-import { createNight, createSkins, dragonMesh, pieceMesh } from './look';
+import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
+import { createNight, createSkins, dragonMesh, loadDragon, pieceMesh, type Dragon } from './look';
 import { crash, grinder, growl, knock, startWind } from './sound';
 import { DT, addPiece, createWorld, hold, isOut, pull, reach, rotate } from './tower';
 
@@ -44,7 +45,7 @@ export interface Table {
 }
 
 export async function createTable(el: HTMLElement, hooks: Hooks): Promise<Table> {
-  await RAPIER.init();
+  const [, dragonModel] = await Promise.all([RAPIER.init(), loadDragon()]);
 
   const renderer = new THREE.WebGLRenderer({ antialias: true });
   renderer.shadowMap.enabled = true;
@@ -55,19 +56,23 @@ export async function createTable(el: HTMLElement, hooks: Hooks): Promise<Table>
   el.append(canvas);
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(38, 1, 0.1, 200);
+  // something for gold and iron to mirror
+  const mirror = new THREE.PMREMGenerator(renderer);
+  scene.environment = mirror.fromScene(new RoomEnvironment(), 0.04).texture;
+  scene.environmentIntensity = 0.45;
+  mirror.dispose();
   const skins = createSkins();
   const flicker = createNight(skins, scene);
   const stopWind = startWind();
 
   /** in Klassisch the dragon watches from a rock beside the ruin */
   const perch = new THREE.Group();
-  const rock = new THREE.Mesh(new THREE.DodecahedronGeometry(1.05), skins.floor);
+  const rock = new THREE.Mesh(new THREE.DodecahedronGeometry(1.5), skins.floor);
   rock.position.y = 0.5;
-  rock.scale.y = 0.75;
+  rock.scale.set(1.2, 0.75, 1.2);
   rock.castShadow = rock.receiveShadow = true;
-  const sitter = dragonMesh();
-  sitter.group.position.y = 1.82;
-  sitter.group.scale.setScalar(1.15);
+  const sitter = dragonMesh(dragonModel);
+  sitter.group.position.y = 1.95;
   perch.add(rock, sitter.group);
   scene.add(perch);
 
@@ -83,7 +88,7 @@ export async function createTable(el: HTMLElement, hooks: Hooks): Promise<Table>
   let world: RAPIER.World | null = null;
   let pieces: drachenhort.Piece[] = [];
   let items: (Item | null)[] = [];
-  let eyes: THREE.Object3D[] = [];
+  let dragon: Dragon = sitter;
   let game: View | null = null;
   let role: Role = 'watch';
   let players = 2;
@@ -164,7 +169,7 @@ export async function createTable(el: HTMLElement, hooks: Hooks): Promise<Table>
       item.mesh.traverse((o) => {
         if (o instanceof THREE.Mesh) {
           o.geometry.dispose();
-          (o.material as THREE.Material).dispose();
+          for (const m of [o.material].flat()) (m as THREE.Material).dispose();
         }
       });
     }
@@ -177,12 +182,12 @@ export async function createTable(el: HTMLElement, hooks: Hooks): Promise<Table>
     clear();
     world = createWorld(RAPIER);
     pieces = drachenhort.layout(g.mode, g.seed);
-    eyes = sitter.eyes;
+    dragon = sitter;
     items = pieces.map((piece, i) => {
       let mesh: THREE.Object3D;
       if (piece.kind === 'drache') {
-        const d = dragonMesh();
-        eyes = d.eyes;
+        const d = dragonMesh(dragonModel);
+        dragon = d;
         mesh = d.group;
       } else mesh = pieceMesh(skins, piece, i);
       mesh.userData.piece = i;
@@ -250,12 +255,12 @@ export async function createTable(el: HTMLElement, hooks: Hooks): Promise<Table>
 
   let yaw = 0.7;
   let pitch = 0.42;
-  let dist = 20;
+  let dist = 21;
   let lookY = 3.2;
   const topOfRuin = () => Math.max(1, ...items.map((item, i) => (item && item.mesh.visible && pieces[i]!.layer >= 0 ? item.mesh.position.y : 0))) + 0.4;
   function aim(dt: number) {
     const wide = Math.max(1, 1.25 / camera.aspect);
-    lookY += (topOfRuin() * 0.52 - lookY) * Math.min(1, dt * 2);
+    lookY += (topOfRuin() * 0.52 + 0.7 - lookY) * Math.min(1, dt * 2);
     camera.position.set(Math.sin(yaw) * Math.cos(pitch) * dist * wide, lookY + Math.sin(pitch) * dist * wide, Math.cos(yaw) * Math.cos(pitch) * dist * wide);
     camera.lookAt(0, lookY, 0);
     perch.position.set(Math.sin(yaw - 1.25) * 4.6, 0, Math.cos(yaw - 1.25) * 4.6);
@@ -299,7 +304,7 @@ export async function createTable(el: HTMLElement, hooks: Hooks): Promise<Table>
   function glow(i: number | null) {
     const set = (k: number | null, v: number) => {
       const mesh = k === null ? null : items[k]?.mesh;
-      if (mesh instanceof THREE.Mesh) (mesh.material as THREE.MeshStandardMaterial).emissive.setScalar(v);
+      if (mesh instanceof THREE.Mesh) for (const m of [mesh.material].flat()) (m as THREE.MeshStandardMaterial).emissive.setScalar(v);
     };
     if (hover !== i) set(hover, 0);
     hover = i;
@@ -747,7 +752,7 @@ export async function createTable(el: HTMLElement, hooks: Hooks): Promise<Table>
       }
       // the dragon opens its eyes as its rest runs out
       const open = game.loser || falling !== null ? 1 : Math.max(0.12, Math.min(1, noise * 1.6));
-      for (const eye of eyes) eye.scale.y += (open - eye.scale.y) * Math.min(1, dt * 8);
+      dragon.update(open, time, dt);
       if (Math.abs(noise - shownNoise) > 0.02 || (noise === 0 && shownNoise !== 0)) hooks.onNoise((shownNoise = noise));
     }
     for (let k = flying.length - 1; k >= 0; k--) {
@@ -778,7 +783,7 @@ export async function createTable(el: HTMLElement, hooks: Hooks): Promise<Table>
     resetCamera() {
       yaw = 0.7;
       pitch = 0.42;
-      dist = 20;
+      dist = 21;
     },
     dispose() {
       renderer.setAnimationLoop(null);

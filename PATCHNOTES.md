@@ -6,10 +6,36 @@
 
 <p align="center">🟢 <b>Neu</b> &nbsp;&nbsp; 🟡 <b>Überarbeitung</b> &nbsp;&nbsp; 🔴 <b>Fix</b></p>
 
-<p align="center"><img src="docs/pages/patch-v1-65-0.svg" width="100%" alt="Drachenhort: Neues Spiel: Drachenhort"></p>
+<p align="center"><img src="docs/pages/patch-v1-66-0.svg" width="100%" alt="Drachenhort: Neuer Look für die Ruine"></p>
 
 <details>
 <summary><b>Alle Details lesen</b></summary>
+
+> Dieser Patch bringt Neues, Überarbeitungen und Fehlerbehebungen.
+
+## 📋 Patch-Details
+
+### Grafik & Kamera
+
+- 🟢 **Neu** · Ein neuer, großer Drache: er atmet, blinzelt und faltet die Flügel
+- 🟡 **Überarbeitung** · Steine, Balken und Goldsteine sind handgemalt, mit Moos, Rissen, Eisenbändern und Rubinen
+- 🟡 **Überarbeitung** · Dunklere Burg, damit die Ruine heraussticht
+
+### Oberfläche
+
+- 🟡 **Überarbeitung** · Zwei rote Banner statt der Knopfleiste: links der Einladungslink, rechts Regeln, Kamera, Ton und Verlassen
+- 🟢 **Neu** · Das Drachenauge oben zeigt, wie wach der Drache ist
+- 🟡 **Überarbeitung** · Die Spieler stehen unten in einer Reihe, „Du bist dran“ steht groß darüber
+- 🟡 **Überarbeitung** · Die Regeln sind eine Schriftrolle mit Bildern
+
+</details>
+
+<p><img src="docs/pages/patch-archive.svg" width="100%" alt="Frühere große Patches"></p>
+
+<p><img src="docs/pages/patch-v1-65-0.svg" width="100%" alt="Drachenhort: Neues Spiel: Drachenhort"></p>
+
+<details>
+<summary>Details</summary>
 
 > Dieser Patch bringt Neues, Überarbeitungen und Fehlerbehebungen.
 
@@ -27,8 +53,6 @@
 - 🔴 **Donnerbalken** · Siegerbild bleibt ruhig, Geheimgang zoomt nicht mehr, sanfterer Regenguss, Holzwurm am Klo gut sichtbar, Jägerin trägt den Bogen auf dem Rücken, kein goldener Rand mehr <sub>v1.64.1</sub>
 
 </details>
-
-<p><img src="docs/pages/patch-archive.svg" width="100%" alt="Frühere große Patches"></p>
 
 <p><img src="docs/pages/patch-v1-64-0.svg" width="100%" alt="Donnerbalken: Duell am Tisch"></p>
 

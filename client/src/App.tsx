@@ -37,7 +37,7 @@ import { EcGame } from './ui/eichhoernchen/EcGame';
 import { EC_TOASTER } from './ui/eichhoernchen/ecStyle';
 import { DhLobby } from './ui/drachenhort/DhLobby';
 import { DhGame } from './ui/drachenhort/DhGame';
-import { DH_TOASTER } from './ui/drachenhort/dhStyle';
+import { DH_GAME_TOASTER, DH_TOASTER } from './ui/drachenhort/dhStyle';
 import { OrLobby } from './ui/orakel/OrLobby';
 import { OrGame } from './ui/orakel/OrGame';
 import { EASE_OUT, ERROR_TEXT, ERROR_TOAST_MS, Spinner, TOAST_MS } from './ui/common';
@@ -510,10 +510,10 @@ export function App() {
         <Toaster
           theme="dark"
           position="top-center"
-          offset={{ top: 'calc(env(safe-area-inset-top) + 16px)' }}
+          offset={{ top: `calc(env(safe-area-inset-top) + ${screen === 'dhGame' ? 132 : 16}px)` }}
           mobileOffset={{ top: 'calc(env(safe-area-inset-top) + 64px)' }}
           duration={TOAST_MS}
-          toastOptions={screen === 'dhGame' || screen === 'dhLobby' ? { unstyled: true, classNames: DH_TOASTER, duration: TOAST_MS } : screen === 'zwGame' || screen === 'zwLobby' ? { unstyled: true, classNames: ZW_TOASTER, duration: TOAST_MS } : screen === 'ecGame' || screen === 'ecLobby' ? { unstyled: true, classNames: EC_TOASTER, duration: TOAST_MS } : screen === 'crGame' || screen === 'crLobby' ? { unstyled: true, classNames: CR_TOASTER, duration: TOAST_MS } : screen === 'seGame' || screen === 'seLobby' ? { unstyled: true, classNames: SE_TOASTER, duration: TOAST_MS } : { className: 'toast', duration: TOAST_MS }}
+          toastOptions={screen === 'dhGame' || screen === 'dhLobby' ? { unstyled: true, classNames: screen === 'dhGame' ? DH_GAME_TOASTER : DH_TOASTER, duration: TOAST_MS } : screen === 'zwGame' || screen === 'zwLobby' ? { unstyled: true, classNames: ZW_TOASTER, duration: TOAST_MS } : screen === 'ecGame' || screen === 'ecLobby' ? { unstyled: true, classNames: EC_TOASTER, duration: TOAST_MS } : screen === 'crGame' || screen === 'crLobby' ? { unstyled: true, classNames: CR_TOASTER, duration: TOAST_MS } : screen === 'seGame' || screen === 'seLobby' ? { unstyled: true, classNames: SE_TOASTER, duration: TOAST_MS } : { className: 'toast', duration: TOAST_MS }}
           visibleToasts={3}
         />
       </div>

@@ -4,7 +4,6 @@
 
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { AnimatePresence } from 'motion/react';
-import NumberFlow from '@number-flow/react';
 import { toast } from 'sonner';
 import type { drachenhort, RoomInfo } from '@tabletop/shared';
 import type { DhRoomState, RoomError } from '../../net/useRoom';
@@ -12,14 +11,11 @@ import { SoundToggle } from '../../audio/SoundToggle';
 import { play } from '../../audio/sound';
 import { loot, fanfare } from '../../scene/hort/sound';
 import { roomLink } from '../../net/session';
-import { CodeTip, copyText, HostChip, LinkIcon } from '../common';
-import { LeaveButton } from '../Game';
+import { copyText, HostChip } from '../common';
 import { GameLoading, SceneBoundary, useSceneReady } from '../LazyScene';
-import { BAR_ICON, BAR_LINE, BAR_THEME, CornerBar } from '../CornerBar';
 import type { DhSceneHandle } from '../../scene/hort/DhScene';
 import type { Doing, Role } from '../../scene/hort/table';
-import { Crest, DragonHead, Gold, seatOf } from './DhIcons';
-import { LABEL, PANEL, PILL } from './dhStyle';
+import { Banner, BannerPaints, CopyLink, Eye, Leave, Players } from './DhHud';
 import { DhRules } from './DhRules';
 import { DhWin } from './DhWin';
 
@@ -113,23 +109,20 @@ export function DhGame({ room, dh, error, myId, isHost, hostTab, onAction, onPos
 
   async function copyInvite() {
     const link = roomLink(room.code);
-    if (await copyText(link)) toast('Link kopiert', { id: 'dh-link' });
+    const ok = await copyText(link);
+    if (ok) toast('Link kopiert', { id: 'dh-link' });
     else toast('Link zum Teilen', { id: 'dh-link', description: link, duration: 10_000 });
+    return ok;
   }
 
-  const [title, hint] = !playing
-    ? [g.loser ? 'Die Ruine liegt in Trümmern' : 'Alles geplündert', '']
-    : doing === 'falling'
-      ? ['Die Ruine stürzt ein!', 'Der Drache ist wach.']
-      : myTurn
-        ? doing === 'placing'
-          ? ['Leg es oben drauf', 'Klick: ablegen · R oder Rechtsklick: drehen']
-          : doing === 'holding'
-            ? ['Ganz ruhig …', 'Zieh das Teil aus der Ruine und lass los.']
-            : doing === 'settling'
-              ? ['Hält sie?', 'Die Ruine kommt zur Ruhe.']
-              : ['Du bist dran', 'Pack ein Teil und zieh es heraus.']
-        : [`${cur.name} ist am Zug`, bot ? 'Der Bot sucht sich ein Teil.' : away ? 'Verbindung weg – gleich geht es ohne weiter.' : 'Du schaust zu.'];
+  // the headline over the players; a second line only where somebody has to know which key to press
+  const [title, hint] = doing === 'falling'
+    ? ['Die Ruine stürzt ein!', '']
+    : myTurn
+      ? doing === 'placing'
+        ? ['Leg es oben drauf', 'Klick: ablegen · R oder Rechtsklick: drehen']
+        : [doing === 'holding' ? 'Ganz ruhig …' : doing === 'settling' ? 'Hält sie?' : 'Du bist dran', '']
+      : [`${cur.name} ist am Zug`, away ? 'Verbindung weg – gleich geht es ohne weiter.' : ''];
 
   return (
     <div className="fixed inset-0 overflow-hidden select-none [-webkit-user-select:none] [background:#171220]">
@@ -152,84 +145,60 @@ export function DhGame({ room, dh, error, myId, isHost, hostTab, onAction, onPos
         <GameLoading game="drachenhort" show={!sceneReady} />
       </SceneBoundary>
 
-      <div className="absolute [top:calc(var(--safe-t)_+_12px)] [right:calc(var(--safe-r)_+_12px)] z-[40]">
-        <CornerBar className={BAR_THEME.drachenhort}>
-          {hostTab && (
-            <>
-              <HostChip compact />
-              <i className={BAR_LINE} aria-hidden />
-            </>
-          )}
-          <button className={BAR_ICON} onClick={() => scene.current?.resetCamera()} aria-label="Kamera zurücksetzen" title="Kamera zurücksetzen">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-              <path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6S2 12 2 12Z" />
-              <circle cx="12" cy="12" r="2.6" />
-            </svg>
-          </button>
-          <SoundToggle bar />
-          <i className={BAR_LINE} aria-hidden />
-          <LeaveButton onLeave={onLeave} confirm={playing} compact />
-        </CornerBar>
-      </div>
+      <BannerPaints />
+      <Banner side="left" width={172}>
+        <CopyLink code={room.code} onCopy={copyInvite} />
+      </Banner>
+      <Eye noise={noise} awake={!!g.loser || doing === 'falling'} />
+      <Banner side="right" width={hostTab ? 462 : 412}>
+        {hostTab && (
+          <span className="dh-banner__host">
+            <HostChip compact />
+          </span>
+        )}
+        <button
+          onClick={() => {
+            play('click');
+            setRules(true);
+          }}
+        >
+          <svg viewBox="0 0 24 24" aria-hidden>
+            <path d="M7 4h11v13a3 3 0 0 1-3 3H6a2 2 0 0 1-2-2v-1h10v1a2 2 0 0 0 1 2M7 4a2 2 0 0 0-2 2v11M10 9h5M10 13h5" />
+          </svg>
+          Regeln
+        </button>
+        <button onClick={() => scene.current?.resetCamera()} aria-label="Kamera zurücksetzen">
+          <svg viewBox="0 0 24 24" aria-hidden>
+            <path d="M12 3a9 9 0 1 0 0 18a9 9 0 0 0 0-18ZM15.5 8.5l-2 5-5 2 2-5Z" />
+          </svg>
+          Kamera
+        </button>
+        <SoundToggle text="Ton" />
+        <Leave onLeave={onLeave} confirm={playing} />
+      </Banner>
 
-      {/* room code, rules, the players and the dragon's rest */}
-      <section className={`absolute [top:calc(var(--safe-t)_+_12px)] [left:calc(var(--safe-l)_+_12px)] z-[30] w-[250px] p-[14px_14px_12px] rounded-[22px] max-[520px]:w-[200px] max-[520px]:p-[10px] ${PANEL}`}>
-        <header className="relative z-[3] flex justify-between gap-[6px] mb-[8px] pb-[10px] [border-bottom:1px_solid_#a98a5c55]">
-          <button className={`${PILL} group relative !h-[30px] !p-[0_11px] !text-[13px] [letter-spacing:0.18em] aria-[disabled]:cursor-default`} aria-disabled={playing || undefined} onClick={() => !playing && void copyInvite()}>
-            {!playing && <LinkIcon size={13} />}
-            {room.code}
-            <CodeTip playing={playing} className="[--code-bg:linear-gradient(#2f2844,#1b1628)] [--code-ink:#f6ead2] [--code-line:#a98a5c] [--code-head:#ffc46b]" />
-          </button>
-          <button
-            className={`${PILL} !h-[30px] !p-[0_11px] !text-[13px]`}
-            onClick={() => {
-              play('click');
-              setRules(true);
-            }}
-          >
-            Regeln
-          </button>
-        </header>
-        <p className={`m-[0_0_6px] ${LABEL}`}>{g.mode === 'schatz' ? 'Schatzjagd' : 'Klassisch'}</p>
-        <ul className="grid gap-[4px] m-0 p-0 list-none">
-          {g.players.map((p, i) => (
-            <li key={p.id} className="flex items-center gap-[8px] p-[3px_10px_3px_4px] rounded-full [background:#0d0a1788] [transition:background-color_250ms] data-[on]:[background:#ffc46b] data-[on]:[color:#2a1002]" data-on={(playing ? i === g.current : g.winners.includes(p.id)) || undefined}>
-              <Crest seat={seatOf(p.color)} className="size-[28px] flex-none" />
-              <span className="grow truncate [font:800_13px/1.2_system-ui,sans-serif]">
-                {p.name}
-                {p.id === myId && <small> · Du</small>}
-              </span>
-              {g.mode === 'schatz' && <Gold className="size-[14px] flex-none" />}
-              <NumberFlow className="min-w-[18px] text-right tabular-nums [font:800_19px/1_ui-rounded,system-ui,sans-serif]" value={g.mode === 'schatz' ? g.points[i]! : g.pulls[i]!} />
-            </li>
-          ))}
-        </ul>
-        <div className="mt-[10px] flex items-center gap-[10px] pt-[10px] [border-top:1px_solid_#a98a5c55]">
-          <DragonHead awake={noise > 0.66 || !!g.loser || doing === 'falling'} className="size-[38px] flex-none" />
-          <div className="grow">
-            <div className={LABEL}>Drachenruhe</div>
-            <div className="mt-[5px] h-[8px] overflow-hidden rounded-full [background:#0d0a17] [box-shadow:0_0_0_1px_#a98a5c66]" role="meter" aria-label="Unruhe des Drachen" aria-valuenow={Math.round(noise * 100)} aria-valuemin={0} aria-valuemax={100}>
-              <div className="h-full rounded-full [background:linear-gradient(90deg,#ffd36b,#ff5a3c)] [transition:width_150ms_linear]" style={{ width: `${Math.min(1, noise) * 100}%` }} />
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <div className="pointer-events-none absolute left-1/2 [bottom:calc(var(--safe-b)_+_14px)] [transform:translateX(-50%)] z-[40] flex w-[min(520px,calc(100vw_-_24px))] justify-center">
+      <div className="dh-bottom">
         {playing && (
-          <div className={`pointer-events-auto flex items-center gap-[14px] rounded-full p-[10px_22px] ${PANEL} ${myTurn ? '![border-color:#ffc46b] ![box-shadow:0_0_0_3px_#0d0a17,0_0_26px_-2px_#ff9d4d99]' : ''}`} role="status">
-            <Crest seat={seatOf(cur.color)} className="size-[36px] flex-none" />
-            <div className="min-w-0">
-              <div className="truncate [font:900_18px/1.15_Georgia,serif]">{title}</div>
-              <div className="[font:700_12.5px/1.3_system-ui,sans-serif] [color:#c9b9a0]">{hint}</div>
-            </div>
+          <div className="dh-call" data-mine={myTurn || undefined} role="status">
+            <b>{title}</b>
+            {hint && <span>{hint}</span>}
             {myTurn && doing === 'placing' && (
-              <button className={PILL} onClick={() => scene.current?.turn()}>
-                Drehen
-              </button>
+              <button onClick={() => scene.current?.turn()}>Drehen</button>
             )}
           </div>
         )}
+        <Players
+          gold={g.mode === 'schatz'}
+          seats={g.players.map((p, i) => ({
+            id: p.id,
+            name: p.id === myId ? 'Du' : p.name,
+            color: p.color,
+            score: g.mode === 'schatz' ? g.points[i]! : g.pulls[i]!,
+            look: room.looks?.[p.id],
+            on: playing ? i === g.current : g.winners.includes(p.id),
+            away: dh.seats.some((s) => s.id === p.id && !s.isBot && !s.connected),
+          }))}
+        />
       </div>
 
       <AnimatePresence>{showWin && <DhWin g={g} myId={myId} isHost={isHost} onAgain={onAgain} onLeave={onLeave} />}</AnimatePresence>
