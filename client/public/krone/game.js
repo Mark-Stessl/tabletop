@@ -159,7 +159,8 @@ window.boot = function (T, K, offline = false) {
   }
   function bot() {
     clearTimeout(timer);
-    if (!offline || !local || busy || local.phase === 'gameOver' || !room.seats[local.current].isBot) return;
+    if ($('book').open || !offline || !local || busy || local.phase === 'gameOver' || !room.seats[local.current].isBot)
+      return;
     timer = setTimeout(
       () => {
         let move = K.botAction(local);
@@ -170,10 +171,200 @@ window.boot = function (T, K, offline = false) {
       quick ? 195 : 625,
     );
   }
+  const reports = [];
+  const meaning = [
+    ['Schwerter', '1 Treffer', '1 Gegentreffer'],
+    ['Schild', '1 Block', '1 Block'],
+    ['Pfeil', '1 Treffer', '1 Gegentreffer'],
+    ['Krone', '1 Treffer + 1 Block', '1 Block'],
+    ['Banner', 'Je Paar 1 Treffer + 1 Block', 'Je Paar 1 Block'],
+    ['Schädel', 'Ab 2 ein eigener Verlust', 'Ab 2 ein eigener Verlust'],
+  ];
+  function face(i, def = false) {
+    return '<span class="die ' + (def ? 'def' : '') + '">' + symbols[i] + '</span>';
+  }
+  const lessons = [
+    [[3], [2], 1, 'Die Krone trifft und fängt den Pfeil ab.'],
+    [[0, 2], [3], 1, 'Schwerter und Pfeil treffen. Die Krone der Abwehr blockt einen Treffer.'],
+    [[4], [4], 0, 'Banner zählen nur paarweise auf derselben Seite.'],
+    [[4, 4], [0, 2], 1, 'Das Bannerpaar trifft und blockt einen Gegentreffer. Beide Seiten verlieren eine Truppe.'],
+    [[1, 1], [5, 5, 1], 1, 'Zwei Schädel kosten die Abwehr eine eigene Truppe. Der Schild schützt davor nicht.'],
+    [
+      [3, 4, 4, 0],
+      [1, 2],
+      2,
+      'Krone, Bannerpaar und Schwerter treffen. Ein Schild blockt. Der Pfeil wird von der Krone abgefangen.',
+    ],
+  ];
+  function train(i, answer) {
+    const [a, d, n, why] = lessons[i];
+    const answered = answer !== undefined;
+    modal(
+      'Würfeltraining',
+      '<small>Übung ' +
+        (i + 1) +
+        ' / ' +
+        lessons.length +
+        ' · Ohne Taktik oder Boni</small>' +
+        '<div class="sample"><small>Angriff · Gold</small><div class="dice">' +
+        a.map((v) => face(v)).join('') +
+        '</div><small>Abwehr · Türkis</small><div class="dice">' +
+        d.map((v) => face(v, true)).join('') +
+        '</div></div>' +
+        '<h3>Wie viele Truppen verliert die Abwehr?</h3>' +
+        (answered
+          ? '<p role="status"><b>' +
+            (answer === n ? 'Richtig!' : 'Dein Tipp war ' + answer + '.') +
+            ' Verluste der Abwehr: ' +
+            n +
+            '.</b> ' +
+            why +
+            '</p>'
+          : '<div class="row">' + [0, 1, 2, 3].map((x) => btn('guess' + i + x, String(x), 'primary')).join('') + '</div>') +
+        '<div class="row">' +
+        btn('guide', 'Symbolhilfe') +
+        (answered
+          ? i + 1 < lessons.length
+            ? btn('train' + (i + 1), 'Nächster Wurf ›', 'primary')
+            : btn('close', 'Training abschließen', 'primary')
+          : '') +
+        '</div>',
+    );
+  }
+  function guide() {
+    modal(
+      'Die sechs Würfelseiten',
+      btn('train0', 'Würfeltraining starten', 'primary') +
+        '<p>Gold würfelt für den Angriff, Türkis für die Abwehr. Ein Block stoppt einen gegnerischen Treffer. Beide Seiten schlagen gleichzeitig zu.</p>' +
+        '<div class="guide"><small>Symbol</small><small>Angriff</small><small>Abwehr</small>' +
+        meaning
+          .map(([name, a, d], i) => '<b>' + face(i) + name + '</b><span>' + a + '</span><span>' + d + '</span>')
+          .join('') +
+        '</div><p>Banner und Schädel zählen nur auf der eigenen Seite. Ein einzelnes Symbol davon hat keine Wirkung. Verluste durch Schädel lassen sich nicht blocken.</p>' +
+        '<div class="sample"><small>Beispiel ohne Taktik</small><div class="dice">' +
+        face(3) +
+        face(0) +
+        ' gegen ' +
+        face(1, true) +
+        face(2, true) +
+        '</div>Die goldene Krone trifft und blockt den Pfeil. Die Schwerter treffen ebenfalls. Der türkise Schild hält einen der zwei Treffer auf. <b>Die Abwehr verliert eine Truppe.</b></div>' +
+        (reports.length ? btn('report0', 'Letzten Wurf ansehen', 'primary') : ''),
+    );
+  }
+  function diceRow(roll, def, details = false) {
+    return roll
+      .map((v, i) => {
+        const count = roll.filter((k) => k === v).length;
+        const nth = roll.slice(0, i + 1).filter((k) => k === v).length;
+        let effect = meaning[v][def ? 2 : 1];
+        if (v === 4) effect = nth % 2 === 0 ? effect.slice(8) : nth < count ? 'Teil eines Paars' : 'Ohne Paar · 0';
+        if (v === 5)
+          effect =
+            nth === 2
+              ? '1 eigener Verlust'
+              : nth === 1 && count > 1
+                ? 'Erster Schädel'
+                : nth === 1
+                  ? 'Allein · 0'
+                  : 'Keine weitere Strafe';
+        const hint = meaning[v][0] + ' · ' + effect;
+        return details
+          ? '<div class="reason">' + face(v, def) + '<span><b>' + meaning[v][0] + '</b> ' + effect + '</span></div>'
+          : '<button data-do="report0" class="rolled" title="' +
+              hint +
+              '" aria-label="' +
+              hint +
+              '">' +
+              face(v, def) +
+              '<span>' +
+              meaning[v][0] +
+              '</span></button>';
+      })
+      .join('');
+  }
+  function sumLine(h, b, penalty, limit) {
+    const dmg = Math.max(0, h - b) + penalty;
+    return (
+      h +
+      ' Treffer − ' +
+      Math.min(h, b) +
+      ' geblockt' +
+      (penalty ? ' + 1 Schädelverlust' : '') +
+      ' = ' +
+      dmg +
+      '<br>Verluste: ' +
+      Math.min(dmg, limit) +
+      ' von ' +
+      limit
+    );
+  }
+  function report(idx) {
+    const item = reports[idx];
+    if (!item) return guide();
+    const { e, af, df, name, turn } = item,
+      d = e.detail;
+    const wood = ['Schrein', 'Wald'].includes(K.map[e.to].terrain);
+    const skull = (r) => Number(r.filter((x) => x === 5).length >= 2);
+    let left = [],
+      right = [];
+    if (d?.firstStrike) left.push('Orks · erster Angriff +1 Treffer');
+    if (af === 1 && wood) left.push('Elfen · +2 Würfel');
+    if (df === 1 && wood) right.push('Elfen · +1 Block');
+    left.push(
+      ['Sturm · +1 Treffer', 'Flanke · +1 Block, umgeht 1 Block', 'Belagerung · +1 Block, entfernt Befestigung'][e.attack],
+    );
+    if (e.attack === e.guard) right.push('Passender Konter · +1 Block');
+    if (e.guard === 2 || (e.guard === 1 && e.attack === 1)) right.push(K.guards[e.guard] + ' · +1 Gegentreffer');
+    if (d?.fort) right.push(e.attack === 2 ? 'Befestigung zerstört' : 'Befestigung · +1 Block');
+    if (!right.length) right.push('Keine zusätzlichen Boni');
+    modal(
+      K.map[e.to].name,
+      '<small>Runde ' +
+        turn +
+        ' · ' +
+        (e.taken ? 'Erobert' : e.kills === e.right ? 'Verwaist' : 'Abwehr hält') +
+        '</small>' +
+        '<div class="ledger">' +
+        [false, true]
+          .map(
+            (def) =>
+              '<section><small>' +
+              (def ? 'Abwehr · ' + K.guards[e.guard] : 'Angriff · ' + K.tactics[e.attack]) +
+              '</small><h3>' +
+              name[+def] +
+              '</h3>' +
+              diceRow(def ? e.dd : e.ad, def, true) +
+              '<p>' +
+              (def ? right : left).join('<br>') +
+              '</p>' +
+              (d
+                ? '<div class="math">' +
+                  (def
+                    ? sumLine(d.hits, d.blocks, skull(e.dd), e.right)
+                    : sumLine(d.retaliation, d.cover, skull(e.ad), e.left)) +
+                  '</div>'
+                : '') +
+              '<strong>' +
+              (def ? e.right - e.kills : e.left - e.lost) +
+              ' von ' +
+              (def ? e.right : e.left) +
+              ' verbleiben</strong></section>',
+          )
+          .join('') +
+        '</div>' +
+        (e.revive >= 0 ? '<p>Eine untote Truppe kehrt zur Burg zurück.</p>' : '') +
+        '<div class="row">' +
+        btn('guide', 'Symbolhilfe') +
+        btn('log', 'Alle Würfe') +
+        btn('close', 'Verstanden', 'primary') +
+        '</div>',
+    );
+  }
   function controls() {
     $('nav').innerHTML =
+      btn('guide', 'Würfel') +
       btn('rules', 'Regeln') +
-      (s ? btn('log', 'Chronik') : '') +
+      (s ? btn('log', 'Chronik') + (reports.length && !busy ? btn('report0', 'Letzter Wurf') : '') : '') +
       btn('music', music ? '♫ An' : '♫ Aus') +
       btn('sound', muted ? 'Ton aus' : 'Ton an') +
       (s ? btn('fast', quick ? 'Kurz' : 'Film') : '') +
@@ -198,6 +389,7 @@ window.boot = function (T, K, offline = false) {
     clearTimeout(timer);
     stopFight();
     if (!old || s.seq === 0) {
+      reports.length = 0;
       $('book').close();
       audio.win.pause();
       scene.setView((view = 'Tisch'));
@@ -475,21 +667,28 @@ window.boot = function (T, K, offline = false) {
     render();
     const time = quick ? 850 : 3150;
     if (!quick) scene.duel(e, time);
-    const row = (d, c) =>
-      d.map((v) => '<span class="die ' + c + '" title="' + K.faces[v] + '">' + symbols[v] + '</span>').join('');
+    const af = s.players[e.att].f,
+      df = s.players[e.def]?.f ?? -1;
+    const name = [F[af][0], F[df]?.[0] || 'Wache'];
+    reports.unshift({ e, af, df, name, turn: s.round });
+    reports.splice(10);
     $('battle').hidden = false;
     $('battle').innerHTML =
-      '<div class="fight"><small>' +
-      K.map[e.to].name +
-      ' · ' +
-      K.tactics[e.attack] +
-      ' gegen ' +
-      K.guards[e.guard] +
-      '</small><div class="dice">' +
-      row(e.ad, '') +
-      ' / ' +
-      row(e.dd, 'def') +
+      '<div class="fight"><div class="duelGrid">' +
+      [false, true]
+        .map(
+          (def) =>
+            '<section><small>' +
+            name[+def] +
+            ' · ' +
+            (def ? K.guards[e.guard] : K.tactics[e.attack]) +
+            '</small><div class="dice">' +
+            diceRow(def ? e.dd : e.ad, def) +
+            '</div></section>',
+        )
+        .join('') +
       '</div><div class="row"><h3 id="result">Die Würfel fallen</h3>' +
+      btn('report0', 'Wurf erklären') +
       btn('skip', 'Weiter ›') +
       '</div></div>';
     play('dice');
@@ -506,8 +705,11 @@ window.boot = function (T, K, offline = false) {
     });
     at(1, done);
   }
+  $('book').addEventListener('close', bot);
   function modal(title, html) {
+    clearTimeout(timer);
     $('book').innerHTML = btn('close', '×', 'close') + '<h2>' + title + '</h2>' + html;
+    $('book').scrollTop = 0;
     if (!$('book').open) $('book').showModal();
   }
   function rules() {
@@ -531,6 +733,10 @@ window.boot = function (T, K, offline = false) {
     if (!b) return;
     const v = b.dataset.do;
     if (v === 'close') return $('book').close();
+    if (v.startsWith('train')) return train(+v[5]);
+    if (v.startsWith('guess')) return train(+v[5], +v[6]);
+    if (v === 'guide') return guide();
+    if (v.startsWith('report')) return report(+v.slice(6));
     if (v === 'rules') return rules();
     if (v === 'music') {
       music = !music;
@@ -561,7 +767,23 @@ window.boot = function (T, K, offline = false) {
       }
       return;
     }
-    if (v === 'log') return modal('Chronik', s.log.map((l) => '<p>' + esc(l) + '</p>').join(''));
+    if (v === 'log')
+      return modal(
+        'Chronik',
+        (reports.length
+          ? '<h3>Würfe nachlesen</h3>' +
+            reports
+              .map(({ e, name, turn }, j) =>
+                btn(
+                  'report' + j,
+                  'R' + turn + ' · ' + K.map[e.to].name + ' · ' + name[0] + ' −' + e.lost + ' / ' + name[1] + ' −' + e.kills,
+                  'entry',
+                ),
+              )
+              .join('') +
+            '<hr>'
+          : '') + s.log.map((l) => '<p>' + esc(l) + '</p>').join(''),
+      );
     if (v === 'exit')
       return modal(
         'Partie verlassen?',

@@ -5,7 +5,13 @@ export const factions = [
   ['Elfen', '#19be89', 'Immerhain', 'In Wäldern und an Schreinen zwei Angriffswürfel mehr und ein zusätzlicher Block.', '❧'],
   ['Zwerge', '#ffb229', 'Erzklamm', 'Befestigen kostet keinen Befehl. Einmal je Zug.', '⚒'],
   ['Orks', '#f35721', 'Glutwall', 'Ein zusätzlicher Treffer beim ersten Angriff im Zug.', '⚔'],
-  ['Untote', '#b181fa', 'Nachtwacht', 'Nach eigenen Verlusten kehrt mit einer Chance von 1 zu 3 ein Krieger zur Burg zurück.', '☠'],
+  [
+    'Untote',
+    '#b181fa',
+    'Nachtwacht',
+    'Nach eigenen Verlusten kehrt mit einer Chance von 1 zu 3 ein Krieger zur Burg zurück.',
+    '☠',
+  ],
   ['Drachen', '#ec3266', 'Drachenhort', 'Überfliegen für zwei Befehle einen Berg.', '♜'],
 ] as const;
 export const colors = factions.map((f) => f[1]);
@@ -90,6 +96,8 @@ export type Battle = {
   taken: boolean;
   blocked: number;
   revive: number;
+  // Preserve the actual pre-capture situation for the after-action report.
+  detail?: { hits: number; blocks: number; retaliation: number; cover: number; firstStrike: boolean; fort: boolean };
 };
 export type State = {
   players: Player[];
@@ -227,6 +235,14 @@ function battle(s: State, from: number, to: number, n: number, attack: number, r
     taken,
     blocked: Math.min(hits, blocks),
     revive: -1,
+    detail: {
+      hits,
+      blocks,
+      retaliation,
+      cover: wall(ad) + (attack === 0 ? 0 : 1),
+      firstStrike: af === 3 && !s.attacked,
+      fort: b.fort,
+    },
   };
   a.n -= lost;
   b.n -= kills;

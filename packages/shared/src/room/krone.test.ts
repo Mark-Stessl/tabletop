@@ -126,7 +126,12 @@ describe('Krone rules', () => {
     s.players[3].guard = 0;
     const rolls = [0, 0, 1];
     const q = applyAction(s, '0', { seq: 0, type: 'march', from, to, n: 2, plan: 0 }, { ...r, int: () => rolls.shift()! })!;
-    expect(q.battle).toMatchObject({ blocked: 2, kills: 1, taken: true });
+    expect(q.battle).toMatchObject({
+      blocked: 2,
+      kills: 1,
+      taken: true,
+      detail: { hits: 3, blocks: 2, retaliation: 0, cover: 0 },
+    });
     expect(q.tiles[to]).toMatchObject({ n: 2, owner: 0 });
     expect(q.tiles[from].n).toBe(3);
   });

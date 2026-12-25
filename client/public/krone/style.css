@@ -607,3 +607,288 @@ dialog img {
   color: #251612;
   text-shadow: none;
 }
+/* Learn a roll at the table, or revisit it in the ledger. */
+#book {
+  width: min(710px, 95vw);
+  background: linear-gradient(140deg, #183245, #0a1726 70%);
+  font-size: 15px;
+}
+#book h2 {
+  margin-bottom: 13px;
+}
+#book .die {
+  animation: none;
+  width: 36px;
+  height: 36px;
+  flex-shrink: 0;
+}
+#book .close {
+  margin-left: 8px;
+  min-width: 42px;
+}
+.guide {
+  display: grid;
+  grid-template-columns: 1fr 1.25fr 1.12fr;
+  align-items: stretch;
+}
+.guide > * {
+  display: flex;
+  align-items: center;
+  padding: 9px 5px;
+  border-bottom: 1px solid #fff2;
+}
+.guide b {
+  gap: 10px;
+  font-size: 14px;
+}
+.guide > *:nth-child(3n + 2),
+.duelGrid small {
+  color: #ffdc91;
+}
+.guide > *:nth-child(3n + 3),
+.ledger section:nth-child(2) small,
+.duelGrid section:nth-child(2) small {
+  color: #9feae0;
+}
+.sample,
+.math,
+.ledger section {
+  padding: 14px;
+  background: #07121d90;
+  border-radius: 10px;
+  border: 1px solid #e8c7883b;
+  margin-bottom: 12px;
+}
+.sample .dice {
+  gap: 12px;
+}
+.ledger,
+.duelGrid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+.ledger h3 {
+  margin: 4px 0 12px;
+}
+.ledger section {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+.reason {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  font-size: 14px;
+  padding-bottom: 5px;
+}
+.reason b {
+  display: block;
+  color: white;
+}
+.ledger p {
+  font-size: 14px;
+  color: #c0d2df;
+}
+.math {
+  margin: auto 0 0;
+  background: #ffffff08;
+  font-variant-numeric: tabular-nums;
+  padding: 9px;
+  font-size: 14px;
+}
+.entry {
+  display: block;
+  width: 100%;
+  margin-bottom: 5px;
+  text-align: left;
+}
+.ledger strong {
+  font: 19px Georgia;
+  color: var(--gold);
+  margin-top: 5px;
+}
+.duelGrid {
+  grid-template-columns: auto auto;
+}
+.duelGrid section {
+  padding: 3px 14px;
+}
+.duelGrid section + section {
+  border-left: 1px solid var(--stroke);
+}
+.rolled,
+.rolled:hover:enabled {
+  padding: 0;
+  background: none;
+  border: 0;
+  display: grid;
+  gap: 7px;
+  justify-items: center;
+  min-width: 55px;
+  font-size: 11px;
+}
+.rolled .die {
+  width: 48px;
+  height: 48px;
+}
+.fight {
+  max-width: 98vw;
+  padding: 12px 16px;
+}
+.fight .row {
+  justify-content: center;
+}
+.fight .dice {
+  margin: 7px 0;
+}
+#battle {
+  padding-bottom: 1.75%;
+}
+#result {
+  font-size: 18px;
+}
+#nav button {
+  padding: 9px 12px;
+}
+@media (min-width: 950px) {
+  .badge {
+    font-size: 13px;
+  }
+  .badge.owned {
+    font-size: 15px;
+  }
+  #panel:not(.winner) {
+    bottom: 1.3%;
+    padding: 12px 17px;
+  }
+}
+@media (max-width: 1120px) {
+  #nav button {
+    padding: 7px 8px;
+    font-size: 12px;
+  }
+  #nav {
+    max-width: 70%;
+  }
+  #panel:not(.winner) {
+    padding: 9px 13px;
+  }
+  #panel:not(.winner) button {
+    padding: 8px 11px;
+  }
+}
+@media (max-width: 850px) {
+  .duelGrid {
+    gap: 4px;
+  }
+  .duelGrid section {
+    padding: 2px;
+  }
+  .rolled .die {
+    width: 32px;
+    height: 32px;
+  }
+  .rolled {
+    min-width: 31px;
+  }
+  .rolled span + span {
+    display: none;
+  }
+  .fight .row {
+    gap: 4px;
+  }
+  #camera {
+    top: 90px;
+  }
+  #nav {
+    max-width: 60%;
+    gap: 3px;
+  }
+}
+@media (max-width: 610px) {
+  #book {
+    padding: 15px;
+    font-size: 13px;
+  }
+  #book h2 {
+    font-size: 23px;
+  }
+  #book .die {
+    width: 25px;
+    height: 25px;
+  }
+  .guide {
+    grid-template-columns: 0.94fr 1fr 1fr;
+    font-size: 12px;
+  }
+  .guide b {
+    display: grid;
+    font-size: 11px;
+    gap: 4px;
+  }
+  .guide > * {
+    padding: 6px 3px;
+  }
+  .ledger {
+    grid-template-columns: 1fr;
+    gap: 1px;
+  }
+  .reason b {
+    display: inline;
+  }
+  .ledger section {
+    padding: 10px;
+  }
+  .ledger h3,
+  .ledger p {
+    margin: 0;
+  }
+  #nav {
+    max-width: 64%;
+  }
+  #nav button {
+    padding: 6px 5px;
+    font-size: 11px;
+  }
+  #scores {
+    top: 107px;
+  }
+  #camera {
+    top: auto;
+    bottom: 24%;
+  }
+  .fight {
+    padding: 10px 6px;
+  }
+  .duelGrid {
+    grid-template-columns: minmax(0, 1.52fr) minmax(0, 1fr);
+  }
+  .dice {
+    gap: 4px;
+  }
+  .rolled {
+    min-width: 0;
+  }
+  .rolled .die {
+    width: min(7vw, 33px);
+    height: min(7vw, 33px);
+  }
+  #result {
+    width: 100%;
+    font-size: 16px;
+  }
+  .duelGrid small {
+    font-size: 9px;
+    letter-spacing: 0.3px;
+  }
+  #heading {
+    font-size: 14px;
+    max-width: 34%;
+  }
+  #lobby {
+    top: 83px;
+  }
+}

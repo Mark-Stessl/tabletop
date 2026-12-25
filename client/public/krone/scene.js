@@ -6,7 +6,7 @@ window.realmScene = function (THREE, K, pick) {
     $ = (s) => document.getElementById(s);
   document.body.prepend(R.domElement);
   S.background = new T.Color(0x101c32);
-  S.fog = new T.FogExp2(0x142137, 0.014);
+  S.fog = new T.FogExp2(0x142137, 0.011);
   let seed = 893;
   const rand = () => (seed = (seed * 16807) % 2147483647) / 2147483647,
     pi = Math.PI,
@@ -379,11 +379,16 @@ window.realmScene = function (THREE, K, pick) {
     let t = tex(512, (ctx) => {
       ctx.fillStyle = c;
       ctx.fillRect(0, 0, 512, 512);
-      for (let i = 0; i < 32000; i++) {
-        ctx.globalAlpha = rand() * 0.19;
+      for (let i = 0; i < 20500; i++) {
+        ctx.globalAlpha = rand() * 0.132;
         ctx.fillStyle = rand() < 0.48 ? '#12121e' : '#ffe99f';
         let r = rand() ** 6 * 19 + 1;
-        ctx.fillRect(rand() * 512, rand() * 512, wood ? r * 5 : r, wood ? 1 : r);
+        if (wood) ctx.fillRect(rand() * 512, rand() * 512, r * 6, 1);
+        else {
+          ctx.beginPath();
+          ctx.ellipse(rand() * 512, rand() * 512, r * 0.56, r * 0.38, rand() * pi, 0, 2 * pi);
+          ctx.fill();
+        }
       }
     });
     t.wrapS = t.wrapT = T.RepeatWrapping;
@@ -391,11 +396,11 @@ window.realmScene = function (THREE, K, pick) {
     return new T.MeshStandardMaterial({ map: t });
   }
   const ground = {
-    Wald: grain('#52763f'),
+    Wald: grain('#648949'),
     Ebene: grain('#b19651'),
-    Schrein: grain('#8d9250'),
+    Schrein: grain('#92a64e'),
     Berg: grain('#8c8070'),
-    Burg: grain('#946343'),
+    Burg: grain('#aa7441'),
     Thron: grain('#b79457'),
   };
   const wood = grain('#673724', true);
@@ -404,7 +409,144 @@ window.realmScene = function (THREE, K, pick) {
     for (let k = 0; k < 3; k++)
       cy(p, [0x114435, 0x1b6541, 0x54853d][k], x, (0.42 + 0.2 * k) * h, z, 0.002, 0.49 * h, h * (0.27 - 0.05 * k), 7);
   }
+  // A different silhouette for each homeland, readable from the strategy camera.
   function castle(p, f) {
+    const brass = 0xeab45e,
+      slate = 0x323041;
+    cy(p, slate, 0, 0.056, 0, 0.69, 0.113, 0.74, 8).scale.z = 0.54;
+    cy(p, brass, 0, 0.121, 0, 0.685, 0.034, 0.694, 8).scale.z = 0.54;
+    const light = (x, y, z) => box(p, plain, x, y, z, 0.052, 0.095, 0.023);
+    if (f === 1) {
+      for (const side of [-1, 1]) {
+        rod(p, 0x693421, [0, 0.1, 0], [side * 0.31, 0.81, 0], 0.17, 0.094);
+        rod(p, brass, [side * 0.16, 0.47, 0], [side * 0.61, 1.08, -0.06], 0.054, 0.018);
+        for (let i = 0; i < 4; i++)
+          ball(
+            p,
+            [0x226948, 0x35975b, 0x98b740, 0x248648][i],
+            side * (0.14 + i * 0.127),
+            1.27 - i * 0.097,
+            -0.04,
+            0.307,
+            0.246,
+            0.29,
+          );
+        cy(p, ivory, side * 0.468, 0.41, 0.109, 0.094, 0.562, 0.131, 7);
+        cy(p, green, side * 0.468, 0.841, 0.109, 0, 0.39, 0.147, 7);
+        light(side * 0.468, 0.53, 0.215);
+      }
+      shard(p, 0, 0.776, 0.181, 0.268, ice);
+      cy(p, gold, 0, 1.495, 0, 0.01, 0.46, 0.115, 7);
+      return;
+    }
+    if (f === 2) {
+      for (let j = -2; j <= 2; j++) {
+        const h = 1.33 - Math.abs(j) * 0.255;
+        cy(p, 0x564756, j * 0.241, h / 2, -0.073, 0.143, h, 0.26, 6);
+        cy(p, 0x9c8981, j * 0.241, h, -0.073, 0.017, 0.24, 0.155, 6);
+      }
+      box(p, slate, 0, 0.421, 0.16, 0.494, 0.66, 0.23);
+      for (let q of [-1, 1]) {
+        box(p, brass, q * 0.236, 0.403, 0.296, 0.092, 0.579, 0.091);
+        box(p, brass, q * 0.132, 0.767, 0.296, 0.345, 0.106, 0.129).rotation.z = -q * 0.52;
+        light(q * 0.4, 0.53, 0.159);
+      }
+      box(p, 0xff621d, 0, 0.295, 0.286, 0.245, 0.339, 0.032);
+      box(p, plain, 0, 0.264, 0.307, 0.115, 0.25, 0.022);
+      return;
+    }
+    if (f === 3) {
+      for (let j = -5; j <= 5; j++) {
+        let x = j * 0.115,
+          h = 0.46 + 0.14 * cos(j * 2.7);
+        cy(p, j % 2 ? 0x914123 : 0x682b14, x, 0.12 + h / 2, -0.033, 0.061, h, 0.075, 6);
+        cy(p, ivory, x, h + 0.206, -0.033, 0.001, 0.172, 0.062, 6);
+      }
+      for (let q of [-1, 1]) {
+        cy(p, leather, q * 0.49, 0.531, 0, 0.126, 0.83, 0.15, 7);
+        cy(p, red, q * 0.49, 0.965, 0, 0.025, 0.296, 0.192, 7);
+        rod(p, ivory, [q * 0.151, 0.64, 0.206], [q * 0.43, 0.968, 0.22], 0.111, 0.005);
+      }
+      box(p, iron, 0, 0.301, 0.087, 0.316, 0.39, 0.106);
+      ball(p, ivory, 0, 0.657, 0.235, 0.213, 0.18, 0.112);
+      for (let q of [-1, 1]) ball(p, slate, q * 0.085, 0.686, 0.33, 0.041, 0.039, 0.028);
+      cy(p, gold, 0, 0.85, -0.15, 0.019, 1.4);
+      plate(
+        p,
+        red,
+        [
+          [0, 1.49],
+          [0.443, 1.43],
+          [0.333, 1.338],
+          [0.419, 1.22],
+          [0, 1.25],
+        ],
+        -0.15,
+        0.013,
+      );
+      return;
+    }
+    if (f === 5) {
+      for (let j = 0; j < 7; j++) {
+        const h = 0.71 + 0.263 * sin(3 * j);
+        cy(p, slate, (j - 3) * 0.152, h / 2, 0, 0.055, h, 0.23, 5);
+        cy(p, 0xe04417, (j - 3) * 0.152, h, 0, 0.004, 0.17, 0.062, 5);
+      }
+      for (let j of [-1, 1]) {
+        plate(
+          p,
+          0x8b1433,
+          [
+            [0, 0.69],
+            [j * 0.25, 1.28],
+            [j * 0.806, 1.49],
+            [j * 0.597, 1.1],
+            [j * 0.48, 1.15],
+            [j * 0.401, 0.812],
+          ],
+          -0.1,
+          0.059,
+        );
+        rod(p, gold, [j * 0.24, 1.28, -0.04], [j * 0.787, 1.48, -0.04], 0.041, 0.013);
+        rod(p, ivory, [j * 0.116, 1.11, 0.12], [j * 0.268, 1.522, 0.12], 0.069, 0.004);
+      }
+      ball(p, 0xa31f2b, 0, 1.051, 0.15, 0.23, 0.26, 0.24);
+      ball(p, 0xdd4b22, 0, 0.927, 0.294, 0.141, 0.129, 0.15);
+      for (let q of [-1, 1]) light(0.105 * q, 1.09, 0.333);
+      return;
+    }
+    if (f === 4) {
+      for (let j = -2; j <= 2; j++) {
+        const h = 1.186 - Math.abs(j) * 0.28;
+        cy(p, 0x3c2b58, j * 0.228, h / 2, 0, 0.125, h, 0.17, 6);
+        cy(p, 0x9367be, j * 0.228, h + 0.191, 0, 0, 0.438, 0.164, 6);
+        box(p, ice, j * 0.228, h - 0.162, 0.122, 0.042, 0.168, 0.027);
+      }
+      shard(p, 0, 1.77, 0, 0.165, ice);
+      for (let q of [-1, 1]) {
+        box(p, ivory, q * 0.32, 0.309, 0.242, 0.056, 0.39, 0.05);
+        box(p, ivory, q * 0.32, 0.383, 0.242, 0.197, 0.056, 0.058);
+      }
+      return;
+    }
+    box(p, ivory, 0, 0.3, 0, 1.09, 0.4, 0.325);
+    box(p, slate, 0, 0.302, 0.232, 0.185, 0.326, 0.079);
+    for (let j of [-1, 1]) light(j * 0.39, 0.359, 0.23);
+    cy(p, gold, 0, 1.59, 0, 0.018, 0.55);
+    plate(
+      p,
+      palette[0],
+      [
+        [0, 1.837],
+        [0.52, 1.779],
+        [0.37, 1.65],
+        [0.497, 1.565],
+        [0, 1.59],
+      ],
+      0,
+      0.02,
+    );
+
     const col = palette[f],
       stone = [0xe4c89e, 0xffe6ae, 0x746052, 0x804d34, 0x675879, 0x482e3a][f];
     for (let j = -1; j < 2; j++) {
@@ -470,6 +612,46 @@ window.realmScene = function (THREE, K, pick) {
     );
     p.add(line);
     let deco = g(woods, x, 0, z);
+    // Foliage and slate are grouped with their province to keep draw calls bounded.
+    if (a.terrain === 'Wald') {
+      const warm = x < 0 || z > 3;
+      for (let q of [-1, 1]) {
+        const v = g(deco, q * 0.81, 0, -0.37);
+        cy(v, leather, 0, 0.17, 0, 0.056, 0.35, 0.075, 6);
+        for (let j = 0; j < 3; j++)
+          ball(
+            v,
+            (warm ? [0xbd5830, 0xe9a332, 0xffc241] : [0x257255, 0x6dad47, 0x94c75e])[j],
+            0.114 * cos(j * 3),
+            0.385 + j * 0.101,
+            0,
+            0.219,
+            0.2,
+            0.205,
+          );
+      }
+    }
+    if (a.terrain === 'Schrein') {
+      for (let j = 0; j < 3; j++)
+        cy(
+          deco,
+          j === 2 ? gold : 0x625455,
+          0,
+          0.047 + 0.073 * j,
+          -0.782,
+          0.509 - j * 0.063,
+          0.081,
+          0.54 - j * 0.063,
+          8,
+        ).scale.z = 0.78;
+      for (let q of [-1, 1]) rod(deco, gold, [q * 0.31, 0.725, -0.81], [0, 0.993, -0.81], 0.043);
+    }
+    for (let j = 0; j < 14; j++) {
+      const side = j < 7 ? -1 : 1,
+        u = side * (0.724 + rand() * 0.237),
+        v = 0.285 + rand() * 0.46;
+      cy(deco, j % 4 ? 0x809335 : 0xf5c654, u, 0.044, v, 0.006, 0.071 + rand() * 0.125, 0.034, 4).rotation.z = 0.5 * cos(j);
+    }
     if (a.terrain === 'Burg') castle(g(deco, 0, 0, -0.71), (i - 19) / 3);
     else if (a.terrain === 'Berg')
       for (let j = 0; j < 3; j++) {
@@ -538,13 +720,29 @@ window.realmScene = function (THREE, K, pick) {
   }
   K.map.forEach((a) => token(a.i));
   woods.children.forEach(bake);
+  const sea = tex(1024, (c) => {
+    c.fillStyle = '#094560';
+    c.fillRect(0, 0, 1024, 1024);
+    for (let i = 0; i < 18500; i++) {
+      const x = rand() * 1024,
+        y = rand() * 1024;
+      c.strokeStyle = rand() < 0.47 ? '#38bcb5' : '#081b37';
+      c.globalAlpha = 0.05 + rand() * 0.21;
+      c.beginPath();
+      c.moveTo(x, y);
+      c.quadraticCurveTo(x + 7, y - 4, x + 13, y);
+      c.lineWidth = 0.6 + rand() * 2.6;
+      c.stroke();
+    }
+  });
+  const ocean = new T.MeshStandardMaterial({ map: sea, roughness: 0.48 });
   cy(S, 0x331915, 0, -1.16, 0, 11.7, 1.28, 11.55, 6);
   cy(S, wood, 0, -0.55, 0, 11.62, 0.37, 11.72, 6);
   for (const [r, h, c] of [
     [11.43, -0.36, gold],
     [11.3, -0.338, iron],
     [10.98, -0.31, gold],
-    [10.89, -0.29, 0x124356],
+    [10.89, -0.29, ocean],
   ])
     cy(S, c, 0, h, 0, r, 0.032, r, 6);
   // Fine shoreline marks and a graduated compass around the board.
@@ -570,6 +768,37 @@ window.realmScene = function (THREE, K, pick) {
         z = rand() * 10 - 5;
       box(p, rand() > 0.5 ? 0x2a6671 : 0x468284, x, -0.265, z, 0.022, 0.007, 0.08 + rand() * 0.21);
     }
+  }
+  // Six tiny sailing ships guard the inlaid compass points.
+  for (let i = 0; i < 6; i++) {
+    const c = g(trim);
+    c.rotation.y = ((i + 0.5) * pi) / 3;
+    const v = g(c, 0, -0.264, -8.7);
+    ball(v, leather, 0, 0.115, 0, 0.482, 0.144, 0.186);
+    rod(v, gold, [0, 0.157, 0], [0, 0.948, 0], 0.025);
+    plate(
+      v,
+      ivory,
+      [
+        [-0.032, 0.867],
+        [-0.331, 0.318],
+        [-0.024, 0.306],
+      ],
+      0,
+      0.018,
+    );
+    plate(
+      v,
+      palette[i],
+      [
+        [0.038, 0.763],
+        [0.341, 0.332],
+        [0.038, 0.309],
+      ],
+      0,
+      0.018,
+    );
+    for (let j of [-1, 1]) rod(v, 0x91e4d7, [-0.16, 0.02, j * 0.17], [-0.77, 0.02, j * 0.309], 0.016, 0.005);
   }
   bake(trim);
   for (let j = 0; j < 6; j++) {
@@ -730,6 +959,75 @@ window.realmScene = function (THREE, K, pick) {
     for (let l of [-1, 1]) box(stairs, leather, l * 0.47, 2, 0, 0.12, 10, 0.18);
     for (let j = 0; j < 15; j++) box(stairs, 0xb57b37, 0, j * 0.63 - 2.6, 0, 0.99, 0.102, 0.164);
   }
+  for (let side of [-1, 1]) {
+    let globe = g(room, side * 3.94, 3.54, -13.75);
+    for (let j = 0; j < 3; j++) {
+      let m = mesh(globe, new T.TorusGeometry(0.704 - 0.081 * j, 0.041, 6, 36), gold);
+      m.rotation.set(j * 0.97, 0.32 * j, j * 0.25);
+    }
+    ball(globe, ice, 0, 0, 0, 0.268, 0.268, 0.268);
+    cy(globe, gold, 0, -0.545, 0, 0.08, 0.32, 0.24);
+    const lamp = g(room, side * 3.16, 5.63, -13.31);
+    cy(lamp, gold, 0, 2.52, 0, 0.032, 4.22);
+    cy(lamp, plain, 0, 0, 0, 0.315, 0.776, 0.307, 8);
+    for (let j of [-1, 1]) cy(lamp, leather, 0, j * 0.461, 0, j === 1 ? 0.137 : 0.413, 0.214, j === 1 ? 0.413 : 0.137, 8);
+    for (let i = 0; i < 6; i++) cy(lamp, gold, 0.321 * cos((i * pi) / 3), 0, 0.321 * sin((i * pi) / 3), 0.025, 0.824);
+    rod(room, gold, [side * 3.73, 2.93, -15.88], [side * 3.73, 9.74, -15.88], 0.06);
+  }
+  const glowMap = tex(128, (c) => {
+    const f = c.createRadialGradient(64, 64, 0, 64, 64, 64);
+    f.addColorStop(0, 'rgba(255,255,255,.9)');
+    f.addColorStop(0.23, 'rgba(255,255,255,.44)');
+    f.addColorStop(1, 'rgba(255,255,255,0)');
+    c.fillStyle = f;
+    c.fillRect(0, 0, 128, 128);
+  });
+  function halo(x, y, z, c, size, opacity) {
+    const sprite = add(
+      S,
+      new T.Sprite(
+        new T.SpriteMaterial({
+          color: c,
+          map: glowMap,
+          blending: T.AdditiveBlending,
+          opacity,
+          transparent: true,
+          depthWrite: false,
+        }),
+      ),
+      x,
+      y,
+      z,
+    );
+    sprite.scale.setScalar(size);
+    return sprite;
+  }
+  for (const q of [-1, 1]) {
+    halo(3.16 * q, 5.63, -13.16, 0xffad39, 4.4, 0.79);
+    halo(3.94 * q, 3.54, -13.43, 0x65cfff, 2.85, 0.56);
+    for (let j = -1; j < 2; j++) halo(q * (8.47 + j * 0.35), 1.67 + j * 0.18, -5.15 + j * 0.69, 0xff9f29, 2.16, 0.71);
+  }
+  const warmth = halo(0, 1.13, -12.63, 0xff5d12, 6, 0.8);
+  halo(0, 8.66, -15.45, 0x6abfff, 11, 0.48);
+  const motes = new T.BufferGeometry(),
+    dust = [];
+  for (let j = 0; j < 158; j++) dust.push(rand() * 23 - 11.5, 0.4 + rand() * 7.65, rand() * 8 - 13);
+  motes.setAttribute('position', new T.Float32BufferAttribute(dust, 3));
+  const fireflies = add(
+    S,
+    new T.Points(
+      motes,
+      new T.PointsMaterial({
+        color: 0xffe890,
+        size: 0.12,
+        transparent: true,
+        opacity: 0.82,
+        map: glowMap,
+        blending: T.AdditiveBlending,
+        depthWrite: false,
+      }),
+    ),
+  );
   bake(room);
   // Small neutral guard tokens keep the landscape readable.
   const guardToken = K.map.map(({ i }) => {
@@ -740,7 +1038,7 @@ window.realmScene = function (THREE, K, pick) {
     bake(p);
     return p;
   });
-  add(S, new T.HemisphereLight(0xfff0de, 0xbab5dc, 1.42));
+  add(S, new T.HemisphereLight(0xfff1de, 0x8e7491, 1.18));
   add(S, new T.DirectionalLight(0xffdc9e, 2.08), 5, 7, 3);
   add(S, new T.DirectionalLight(0x78cdff, 2.2), -4, 5, -4);
   const flare = add(S, new T.PointLight(0xffad43, 0, 3));
@@ -776,6 +1074,13 @@ window.realmScene = function (THREE, K, pick) {
   arrow.visible = breath.visible = false;
   for (let j = 0; j < 21; j++)
     ball(breath, new T.MeshBasicMaterial({ color: [0xff7931, 0xffce52, 0xffef99][j % 3] }), 0, 0, 0, 1, 1, 1);
+  const path = g(S),
+    steps = [];
+  for (let j = 0; j < 5; j++) {
+    const p = g(path);
+    for (const q of [-1, 1]) rod(p, plain, [-0.093, 0, 0.105 * q], [0.05, 0, 0], 0.032);
+    steps.push(p);
+  }
   let state,
     sel = -1,
     goals = [],
@@ -817,7 +1122,7 @@ window.realmScene = function (THREE, K, pick) {
         for (let k = 0; k < count; k++) {
           const m = champions[f].clone();
           u.add(m);
-          m.scale.setScalar((count === 1 ? 0.49 : count === 2 ? 0.41 : 0.345) * (f === 5 ? 0.85 : 1));
+          m.scale.setScalar((count === 1 ? 0.554 : count === 2 ? 0.455 : 0.373) * (f === 5 ? 0.85 : 1));
           m.position.set(
             count === 1 ? 0 : k === 0 ? -0.395 : k === 1 ? 0.395 : 0,
             0,
@@ -910,6 +1215,9 @@ window.realmScene = function (THREE, K, pick) {
     previous = now;
     dirty = false;
     let t = now * 0.001;
+    fireflies.position.y = 0.4 * sin(t * 0.41);
+    fireflies.rotation.y = 0.048 * sin(t * 0.22);
+    warmth.material.opacity = 0.76 + 0.052 * sin(t * 9);
     fire.intensity = 62 + sin(t * 12) * 7;
     flames.forEach((m, i) => {
       m.scale.y = m.userData.height * (0.94 + 0.16 * sin(t * 6 + i));
@@ -920,9 +1228,9 @@ window.realmScene = function (THREE, K, pick) {
       flat = mode === 'Karte';
     const focus = new T.Vector3(),
       eye = new T.Vector3();
-    const fit = Math.max(1, (innerWidth < 760 ? 1.04 : 1.51) / C.aspect),
-      dist = zoom * fit * (flat ? 36.8 : 35.9);
-    let pitch = flat ? 1.561 : 1.06;
+    const fit = Math.max(1, (innerWidth < 760 ? 1.04 : 1.42) / C.aspect),
+      dist = zoom * fit * (flat ? 36.8 : innerWidth < 700 ? 32.6 : 29.65);
+    let pitch = flat ? 1.561 : innerWidth < 700 ? 1.14 : 0.805;
     if (sel >= 0 && zoom < 1) focus.set(xz[sel][0], 0, xz[sel][1]).multiplyScalar(1 - zoom ** 2);
     eye.set(sin(angle) * dist * cos(pitch), dist * sin(pitch), cos(angle) * dist * cos(pitch)).add(focus);
     if (lobby) {
@@ -1014,10 +1322,10 @@ window.realmScene = function (THREE, K, pick) {
         }
       });
     }
-    S.fog.density = 0.014 * Math.min(1, 35 / Math.max(1, eye.length()));
+    S.fog.density = 0.011 * Math.min(1, 35 / Math.max(1, eye.length()));
     C.position.copy(eye);
     C.lookAt(focus);
-    const lift = (lobby || end || innerWidth < 600 ? 0 : flat ? 0.046 : 0.097) * (1 - currentZoom);
+    const lift = (lobby || end || innerWidth < 600 ? 0 : flat ? 0.046 : 0.087) * (1 - currentZoom);
     C.setViewOffset(innerWidth, innerHeight, 0, Math.round(lift * innerHeight), innerWidth, innerHeight);
     C.updateMatrixWorld();
     crown.rotation.y = t * 0.51;
@@ -1030,6 +1338,18 @@ window.realmScene = function (THREE, K, pick) {
       p.position.y = end || progress >= (i + 1) / 8 ? 0 : 0.12 * sin(t + i * 3);
     });
     crown.visible = !fight;
+    path.visible = sel >= 0 && target >= 0 && !fight && !end && !lobby;
+    if (path.visible) {
+      let [x, z] = xz[sel],
+        [u, v] = xz[target],
+        high = K.distance(sel, target) > 1 ? 1.84 : 0.93;
+      steps.forEach((m, j) => {
+        const k = 0.242 + ((j + t * 1.52) % 5) * 0.11;
+        m.position.set(x + (u - x) * k, 0.34 + high * sin(k * pi), z + (v - z) * k);
+        m.rotation.y = -Math.atan2(v - z, u - x);
+        m.scale.setScalar(sin(((k - 0.24) * pi) / 0.56));
+      });
+    }
     $('labels').hidden = !!fight || lobby || end;
     if (!$('labels').hidden)
       badges.forEach((b, i) => {
