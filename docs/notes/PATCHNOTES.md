@@ -1,5 +1,16 @@
 # Patch notes
 
+# 🚀 `v1.68.0` · 2026-12-25 · Drachenhort: Banner aufgeräumt
+
+> Dieser Patch bringt Neues, Überarbeitungen und Fehlerbehebungen.
+
+## 📋 Patch-Details
+- 🟡 **Überarbeitung** · Raum-Code und Regeln hängen zusammen am linken Banner
+- 🟡 **Überarbeitung** · Die Host-Krone ist wie die anderen Zeichen aufs Banner gezeichnet
+- 🟡 **Überarbeitung** · „Du bist dran“ hat ein eigenes Banner
+
+---
+
 # 🚀 `v1.67.0` · 2026-12-25 · Drachenhort: Die Burgmauer
 
 > Dieser Patch bringt Neues, Überarbeitungen und Fehlerbehebungen.

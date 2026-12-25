@@ -11,11 +11,11 @@ import { SoundToggle } from '../../audio/SoundToggle';
 import { play } from '../../audio/sound';
 import { loot, fanfare } from '../../scene/hort/sound';
 import { roomLink } from '../../net/session';
-import { copyText, HostChip } from '../common';
+import { copyText } from '../common';
 import { GameLoading, SceneBoundary, useSceneReady } from '../LazyScene';
 import type { DhSceneHandle } from '../../scene/hort/DhScene';
 import type { Doing, Role } from '../../scene/hort/table';
-import { Banner, BannerPaints, CopyLink, Eye, Leave, Players } from './DhHud';
+import { Banner, BannerPaints, Call, CopyLink, Eye, HostMark, Leave, Players } from './DhHud';
 import { DhRules } from './DhRules';
 import { DhWin } from './DhWin';
 
@@ -146,16 +146,8 @@ export function DhGame({ room, dh, error, myId, isHost, hostTab, onAction, onPos
       </SceneBoundary>
 
       <BannerPaints />
-      <Banner side="left" width={172}>
+      <Banner side="left" width={262}>
         <CopyLink code={room.code} onCopy={copyInvite} />
-      </Banner>
-      <Eye noise={noise} awake={!!g.loser || doing === 'falling'} />
-      <Banner side="right" width={hostTab ? 462 : 412}>
-        {hostTab && (
-          <span className="dh-banner__host">
-            <HostChip compact />
-          </span>
-        )}
         <button
           onClick={() => {
             play('click');
@@ -167,6 +159,10 @@ export function DhGame({ room, dh, error, myId, isHost, hostTab, onAction, onPos
           </svg>
           Regeln
         </button>
+      </Banner>
+      <Eye noise={noise} awake={!!g.loser || doing === 'falling'} />
+      <Banner side="right" width={hostTab ? 412 : 322}>
+        {hostTab && <HostMark />}
         <button onClick={() => scene.current?.resetCamera()} aria-label="Kamera zurücksetzen">
           <svg viewBox="0 0 24 24" aria-hidden>
             <path d="M12 3a9 9 0 1 0 0 18a9 9 0 0 0 0-18ZM15.5 8.5l-2 5-5 2 2-5Z" />
@@ -179,13 +175,13 @@ export function DhGame({ room, dh, error, myId, isHost, hostTab, onAction, onPos
 
       <div className="dh-bottom">
         {playing && (
-          <div className="dh-call" data-mine={myTurn || undefined} role="status">
+          <Call mine={myTurn}>
             <b>{title}</b>
             {hint && <span>{hint}</span>}
             {myTurn && doing === 'placing' && (
               <button onClick={() => scene.current?.turn()}>Drehen</button>
             )}
-          </div>
+          </Call>
         )}
         <Players
           gold={g.mode === 'schatz'}
