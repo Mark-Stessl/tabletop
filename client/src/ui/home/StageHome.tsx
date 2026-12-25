@@ -8,6 +8,7 @@ import { useAccount } from '../../net/account';
 import { AccountChip } from '../AccountChip';
 import { Spinner } from '../common';
 import { CodeTicket } from './CodeTicket';
+import { Credits } from './Credits';
 import { HOME_GAMES, type HomeGame } from './games';
 
 interface Props {
@@ -74,7 +75,7 @@ export function StageHome(p: Props) {
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
       const t = e.target as HTMLElement;
-      if (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || history.state?.profile) return;
+      if (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.closest?.('dialog') || history.state?.profile) return;
       if (e.key === 'ArrowRight') stepRef.current(1);
       if (e.key === 'ArrowLeft') stepRef.current(-1);
     };
@@ -107,7 +108,7 @@ export function StageHome(p: Props) {
   }
 
   return (
-    <div ref={rootRef} onPointerMove={drift} className="home relative h-[100dvh] overflow-hidden bg-[#0c0a10] text-white [transition:--home-c_0.7s_ease] select-none" style={{ '--home-c': current.color } as CSSProperties}>
+    <div ref={rootRef} onPointerMove={drift} className="home relative h-[100dvh] overflow-clip bg-[#0c0a10] text-white [transition:--home-c_0.7s_ease] select-none" style={{ '--home-c': current.color } as CSSProperties}>
       {HOME_GAMES.map((g) => (
         <img
           key={g.id}
@@ -123,7 +124,7 @@ export function StageHome(p: Props) {
       <div aria-hidden className="pointer-events-none absolute bottom-[-35vh] left-[-20vw] h-[70vh] w-[70vw] [background:radial-gradient(closest-side,color-mix(in_srgb,var(--home-c)_34%,#0000),#0000)]" />
 
       <div className="relative h-full overflow-y-auto overflow-x-hidden">
-        <div className="flex min-h-full flex-col px-[clamp(16px,3.4vw,52px)] pb-[calc(var(--safe-b)+14px)] pt-[calc(var(--safe-t)+20px)]">
+        <div className="relative flex min-h-full flex-col px-[clamp(16px,3.4vw,52px)] pb-[calc(var(--safe-b)+18px)] pt-[calc(var(--safe-t)+20px)]">
           <header className="flex animate-home-down items-start justify-between gap-[14px] motion-reduce:animate-none max-[760px]:flex-wrap max-[760px]:items-center max-[760px]:gap-[10px]">
             <nav aria-label="Spiele filtern" className={`flex self-start rounded-[18px] p-[5px] max-[760px]:min-w-0 max-[760px]:flex-1 max-[760px]:self-center ${GLASS}`}>
               {KINDS.map((k) => (
@@ -229,6 +230,7 @@ export function StageHome(p: Props) {
             </div>
             <Arrow label="Nächstes Spiel" path="M9 6l6 6-6 6" onClick={() => step(1)} />
           </div>
+          <Credits />
         </div>
       </div>
     </div>
