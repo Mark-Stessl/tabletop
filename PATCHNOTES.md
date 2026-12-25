@@ -6,10 +6,27 @@
 
 <p align="center">🟢 <b>Neu</b> &nbsp;&nbsp; 🟡 <b>Überarbeitung</b> &nbsp;&nbsp; 🔴 <b>Fix</b></p>
 
-<p align="center"><img src="docs/pages/patch-v1-66-0.svg" width="100%" alt="Drachenhort: Neuer Look für die Ruine"></p>
+<p align="center"><img src="docs/pages/patch-v1-67-0.svg" width="100%" alt="Drachenhort: Die Burgmauer"></p>
 
 <details>
 <summary><b>Alle Details lesen</b></summary>
+
+> Dieser Patch bringt Neues, Überarbeitungen und Fehlerbehebungen.
+
+## 📋 Patch-Details
+- 🟡 **Überarbeitung** · Die Lobby ist eine Burgmauer mit einer Nische für jeden Platz; wo jemand steht, brennt eine Fackel
+- 🟡 **Überarbeitung** · Siegerseite auf der Mauer: die Sieger stehen oben, wer den Drachen geweckt hat, sitzt im Dunkeln
+- 🟡 **Überarbeitung** · Knöpfe und Münzen sind ruhig gehalten: nur Schrift, feine Goldlinien und Funken um dein Wappen
+- 🔴 **Fix** · Die Zeichen auf den Wappen sitzen jetzt in der Mitte
+
+</details>
+
+<p><img src="docs/pages/patch-archive.svg" width="100%" alt="Frühere große Patches"></p>
+
+<p><img src="docs/pages/patch-v1-66-0.svg" width="100%" alt="Drachenhort: Neuer Look für die Ruine"></p>
+
+<details>
+<summary>Details</summary>
 
 > Dieser Patch bringt Neues, Überarbeitungen und Fehlerbehebungen.
 
@@ -29,8 +46,6 @@
 - 🟡 **Überarbeitung** · Die Regeln sind eine Schriftrolle mit Bildern
 
 </details>
-
-<p><img src="docs/pages/patch-archive.svg" width="100%" alt="Frühere große Patches"></p>
 
 <p><img src="docs/pages/patch-v1-65-0.svg" width="100%" alt="Drachenhort: Neues Spiel: Drachenhort"></p>
 

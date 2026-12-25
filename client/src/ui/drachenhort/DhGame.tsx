@@ -201,7 +201,7 @@ export function DhGame({ room, dh, error, myId, isHost, hostTab, onAction, onPos
         />
       </div>
 
-      <AnimatePresence>{showWin && <DhWin g={g} myId={myId} isHost={isHost} onAgain={onAgain} onLeave={onLeave} />}</AnimatePresence>
+      <AnimatePresence>{showWin && <DhWin g={g} myId={myId} looks={room.looks} isHost={isHost} onAgain={onAgain} onLeave={onLeave} />}</AnimatePresence>
       <AnimatePresence>{rules && <DhRules onClose={() => setRules(false)} />}</AnimatePresence>
     </div>
   );
