@@ -1282,3 +1282,67 @@ dialog img {
     padding: 9px 10px;
   }
 }
+.exploring :is(header, #labels, #panel, #scores, #camera) {
+  display: none !important;
+}
+#siteView {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 20;
+  text-align: center;
+  background: linear-gradient(#060d1d77, transparent 24%, transparent 70%, #060d1dcc);
+}
+#siteView :is(.legend, .atlas) {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  pointer-events: auto;
+  background: #091622ed;
+  border: 1px solid #ae8b53;
+  box-shadow: 0 6px 24px #04061366;
+  border-radius: 12px;
+  padding: 10px;
+  width: max-content;
+  max-width: 96vw;
+}
+#siteView .atlas {
+  top: 2%;
+  display: flex;
+  gap: 8px;
+}
+#where {
+  font: bold 19px Georgia;
+  color: #ffe1a3;
+  background: #132231;
+  border: 1px solid #675942;
+  border-radius: 7px;
+  padding: 6px 14px;
+  max-width: 59vw;
+}
+#siteView .legend {
+  bottom: 2%;
+}
+#siteView h3 {
+  margin: 5px auto 10px;
+  font-size: clamp(15px, 2vw, 21px);
+}
+#siteView .row {
+  flex-wrap: wrap;
+  justify-content: center;
+}
+@media (max-width: 840px), (max-height: 600px) {
+  #siteView button {
+    padding: 5px;
+    font-size: 11px;
+  }
+  #siteView :is(.atlas, .legend) {
+    padding: 5px;
+  }
+  #siteView h3 {
+    margin: 2px auto;
+  }
+  #where {
+    font-size: 15px;
+  }
+}

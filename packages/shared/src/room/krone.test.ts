@@ -1,4 +1,4 @@
-import { factions, diceCount } from '../krone';
+import { factions, diceCount, income, yieldPoints } from '../krone';
 import { describe, expect, it } from 'vitest';
 import type { ClientMessage, ServerMessage } from '../protocol';
 import { krPlaces } from '../places';
@@ -116,6 +116,49 @@ describe('Krone rules', () => {
     expect(far.length).toBeGreaterThan(0);
     s.ap = 1;
     expect(reachable(s, h).every((i) => distance(i, h) === 1)).toBe(true);
+  });
+
+  it('counts each levy once and removes the city yield on siege even if defenders hold', () => {
+    const r = createRng(1),
+      s = createGame(seats, r);
+    s.current = s.first = 0;
+    for (const m of map) if (['Ebene', 'Dorf'].includes(m.terrain)) s.tiles[m.i].owner = 1;
+    const q = applyAction(s, '0', { seq: 0, type: 'end', plan: 0 }, r)!;
+    expect(q.pool).toBe(5);
+    const to = 20;
+    const built = applyAction(q, '1', { seq: q.seq, type: 'fort', from: to }, r)!;
+    expect(income(built, 1)).toBe(income(q, 1) + 1);
+    built.current = 0;
+    built.tiles[to].n = 10;
+    const from = map.find((m) => distance(m.i, to) === 1)!.i;
+    built.tiles[from] = { owner: 0, n: 4, fort: false };
+    const attacked = applyAction(built, '0', { seq: built.seq, type: 'march', from, to, n: 2, plan: 2 }, r)!;
+    expect(attacked.tiles[to].owner).toBe(1);
+    expect(yieldPoints(attacked, to)).toBe(0);
+  });
+  it('allows one free forest fort with no orders left', () => {
+    const r = createRng(1),
+      s = createGame(seats, r);
+    s.current = 0;
+    s.ap = 0;
+    s.tiles[1].owner = s.tiles[2].owner = 0;
+    const q = applyAction(s, '0', { seq: 0, type: 'fort', from: 1 }, r)!;
+    expect(q.tiles[1].fort).toBe(true);
+    expect(applyAction(q, '0', { seq: 1, type: 'fort', from: 2 }, r)).toBeNull();
+  });
+  it('grants a mountain block only to an occupying army', () => {
+    const r = createRng(1),
+      s = createGame(seats, r);
+    s.current = 0;
+    s.players[3].guard = 1;
+    const to = 7,
+      from = 1;
+    s.tiles[from] = { n: 5, owner: 0, fort: false };
+    for (const owner of [-1, 3]) {
+      s.tiles[to] = { n: 2, owner, fort: false };
+      const q = applyAction(s, '0', { seq: 0, type: 'march', from, to, n: 2, plan: 0 }, { ...r, int: () => 1 })!;
+      expect(q.battle?.detail?.blocks).toBe(owner < 0 ? 2 : 3);
+    }
   });
   it('includes the last coast, six homes and a non-stacking village levy', () => {
     const r = createRng(1),

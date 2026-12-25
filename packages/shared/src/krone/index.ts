@@ -129,9 +129,28 @@ export function viewFor(s: State, id: string): View {
 export function owned(s: State, p: number) {
   return s.tiles.flatMap((t, i) => (t.owner === p ? [i] : []));
 }
+export function yieldPoints(s: State, i: number) {
+  const t = s.tiles[i];
+  if (t.owner < 0) return 0;
+  switch (map[i].terrain) {
+    case 'Thron':
+      return 2;
+    case 'Schrein':
+      return 1;
+    case 'Dorf':
+      return Number(t.fort);
+    case 'Burg':
+      return Number(!s.players.some((p) => p.home === i));
+    default:
+      return 0;
+  }
+}
+export function fortCost(s: State, i: number) {
+  return s.players[s.current].f === 2 || map[i].terrain === 'Wald' ? 0 : 1;
+}
 export function income(s: State, p: number) {
   const ids = owned(s, p);
-  return Math.floor(ids.length / 3) + ids.filter((i) => map[i].terrain === 'Schrein').length + (ids.includes(0) ? 2 : 0);
+  return Math.floor(ids.length / 3) + ids.reduce((sum, i) => sum + yieldPoints(s, i), 0);
 }
 export function rank(s: State, p: number) {
   return s.players[p].score * 100000 + owned(s, p).length * 1000 + owned(s, p).reduce((n, i) => n + s.tiles[i].n, 0);
@@ -140,8 +159,8 @@ function begin(s: State) {
   s.ap = 3;
   s.attacked = false;
   s.built = false;
-  const village = owned(s, s.current).some((i) => map[i].terrain === 'Dorf');
-  s.pool = 3 + Number(village) + (s.players[s.current].f === 0 ? 1 : 0);
+  const lands = new Set(owned(s, s.current).map((i) => map[i].terrain));
+  s.pool = 3 + Number(lands.has('Dorf')) + Number(lands.has('Ebene')) + (s.players[s.current].f === 0 ? 1 : 0);
 }
 export function createGame(seats: Seat[], rng: Rng): State {
   const first = rng.int(0, seats.length - 1);
@@ -227,7 +246,12 @@ function battle(s: State, from: number, to: number, n: number, attack: number, r
   const hits = power(ad) + (af === 3 && !s.attacked ? 1 : 0) + (attack === 0 ? 1 : 0);
   const blocks = Math.max(
     0,
-    wall(dd) + (df === 1 && forest ? 1 : 0) + (counter ? 1 : 0) + (b.fort && attack !== 2 ? 1 : 0) - (attack === 1 ? 1 : 0),
+    wall(dd) +
+      Number(def >= 0 && map[to].terrain === 'Berg') +
+      (df === 1 && forest ? 1 : 0) +
+      (counter ? 1 : 0) +
+      (b.fort && attack !== 2 ? 1 : 0) -
+      (attack === 1 ? 1 : 0),
   );
   const kills = Math.min(b.n, Math.max(0, hits - blocks) + (count(dd, 5) >= 2 ? 1 : 0));
   const retaliation = count(dd, 0) + count(dd, 2) + (guard === 2 ? 1 : 0) + (counter && guard === 1 ? 1 : 0);
@@ -298,8 +322,7 @@ export function applyAction(state: State, id: string, a: Action, rng: Rng): Stat
     return s;
   }
   if (!valid(from, 0, map.length - 1) || s.tiles[from].owner !== s.current) return null;
-  const src = s.tiles[from],
-    p = s.players[s.current];
+  const src = s.tiles[from];
   if (type === 'recruit') {
     if (!s.pool || src.n >= 20) return null;
     const maximum = Math.min(20 - src.n, s.pool);
@@ -311,12 +334,12 @@ export function applyAction(state: State, id: string, a: Action, rng: Rng): Stat
     return s;
   }
   if (type === 'fort') {
-    const cost = p.f === 2 ? 0 : 1;
+    const cost = fortCost(s, from);
     if (s.built || src.fort || s.ap < cost) return null;
     s.ap -= cost;
     src.fort = true;
     s.built = true;
-    log(s, map[from].name + ' befestigt');
+    log(s, map[from].name + (map[from].terrain === 'Dorf' ? ' zur Stadt ausgebaut' : ' befestigt'));
     return s;
   }
   if (
@@ -342,14 +365,25 @@ export function applyAction(state: State, id: string, a: Action, rng: Rng): Stat
 export function botAction(s: State): Action {
   const seq = s.seq,
     own = owned(s, s.current);
-  const value = (i: number) =>
-    i === 0
-      ? 7
-      : map[i].terrain === 'Schrein'
-        ? 4
-        : map[i].terrain === 'Dorf' && !own.some((j) => map[j].terrain === 'Dorf')
-          ? 2.45
-          : 1;
+  const lands = new Set(own.map((i) => map[i].terrain));
+  const value = (i: number) => {
+    switch (map[i].terrain) {
+      case 'Thron':
+        return 7;
+      case 'Schrein':
+        return 4;
+      case 'Dorf':
+        return lands.has('Dorf') ? 2.3 : 3.4;
+      case 'Ebene':
+        return lands.has('Ebene') ? 1 : 2.6;
+      case 'Burg':
+        return s.players.some((p) => p.home === i) ? 1 : 3.5;
+      case 'Berg':
+        return 1.4;
+      default:
+        return 1;
+    }
+  };
   const choices = own
     .flatMap((from) =>
       reachable(s, from)
@@ -367,6 +401,7 @@ export function botAction(s: State): Action {
               (t.owner >= 0 ? 2 : 0) +
               Math.min(5, strength) * 1.1 -
               t.n * 1.35 -
+              Number(t.owner >= 0 && map[to].terrain === 'Berg') -
               (t.fort ? 1 : 0) -
               map[to].ring * 0.3,
           };
@@ -376,8 +411,12 @@ export function botAction(s: State): Action {
   const best = choices.find((c) => c.strength > 0);
   const recruit = choices.find((c) => c.strength < 16);
   if (s.pool && recruit) return { seq, type: 'recruit', from: recruit.from };
-  const fort = own.find((i) => value(i) > 1 && !s.tiles[i].fort);
-  if (fort !== undefined && !s.built && (s.players[s.current].f === 2 || (s.ap === 1 && (!best || best.weight < 3))))
+  const fort = own.filter((i) => !s.tiles[i].fort && s.ap >= fortCost(s, i)).sort((a, b) => value(b) - value(a))[0];
+  if (
+    fort !== undefined &&
+    !s.built &&
+    (map[fort].terrain === 'Dorf' || !fortCost(s, fort) || (value(fort) > 1 && s.ap === 1 && (!best || best.weight < 3)))
+  )
     return { seq, type: 'fort', from: fort };
   if (s.ap && best && best.weight > -2) {
     const { from, to, strength } = best;

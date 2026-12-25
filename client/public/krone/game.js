@@ -185,7 +185,15 @@ window.boot = function (T, K, offline = false) {
   }
   function bot() {
     clearTimeout(timer);
-    if ($('book').open || !offline || !local || busy || local.phase === 'gameOver' || !room.seats[local.current].isBot)
+    if (
+      site >= 0 ||
+      $('book').open ||
+      !offline ||
+      !local ||
+      busy ||
+      local.phase === 'gameOver' ||
+      !room.seats[local.current].isBot
+    )
       return;
     timer = setTimeout(
       () => {
@@ -336,6 +344,7 @@ window.boot = function (T, K, offline = false) {
     if (d?.firstStrike) left.push('Orks · erster Angriff +1 Treffer');
     if (af === 0 && e.left >= 3) left.push('Menschen · +1 Würfel');
     if (af === 1 && wood) left.push('Elfen · +2 Würfel');
+    if (e.def >= 0 && K.map[e.to].terrain === 'Berg') right.push('Passhöhe · +1 Block');
     if (df === 1 && wood) right.push('Elfen · +1 Block');
     left.push(
       ['Sturm · +1 Treffer', 'Flanke · +1 Block, umgeht 1 Block', 'Belagerung · +1 Block, entfernt Befestigung'][e.attack],
@@ -349,7 +358,11 @@ window.boot = function (T, K, offline = false) {
       '<small>Runde ' +
         turn +
         ' · ' +
-        (e.taken ? 'Erobert' : e.kills === e.right ? 'Verwaist' : 'Abwehr hält') +
+        (e.taken
+          ? K.map[e.to].name + ' erobert · ' + benefit(e.to, true)
+          : e.kills === e.right
+            ? 'Verwaist'
+            : 'Abwehr hält') +
         '</small>' +
         '<div class="ledger">' +
         [false, true]
@@ -398,6 +411,7 @@ window.boot = function (T, K, offline = false) {
       (s || !offline ? btn('exit', offline ? 'Menü' : 'Verlassen') : '');
   }
   function sync(data) {
+    if (site >= 0 && data.game?.seq !== s.seq) leaveSite(false);
     if (film && data.game && data.game.seq < s.seq && data.game.seq !== 0) return;
     if (film && data.game) {
       const q = data.game,
@@ -519,6 +533,7 @@ window.boot = function (T, K, offline = false) {
       '</div>';
   }
   function pick(i) {
+    if (site >= 0) return;
     if (!s || busy || s.phase !== 'play') return;
     if (view === 'Halle') {
       scene.setView((view = 'Tisch'));
@@ -542,19 +557,89 @@ window.boot = function (T, K, offline = false) {
     play('march');
     render();
   }
+
+  let site = -1;
+  const viewer = document.createElement('div');
+  viewer.id = 'siteView';
+  viewer.hidden = true;
+  document.body.append(viewer);
+  function benefit(i, after = false) {
+    return {
+      Dorf: s.tiles[i].fort && !after ? 'Stadt · +1 ◆ je Runde und Dorfbonus' : 'Dorf · +1 Rekrut je Zug · als Stadt +1 ◆',
+      Ebene: 'Ebene · +1 Rekrut je Zug',
+      Wald: 'Wald · kostenlos befestigen',
+      Berg: 'Berg · +1 Block bei Besetzung',
+      Schrein: 'Schrein · +1 ◆ je Runde',
+      Thron: 'Thron · +2 ◆ je Runde',
+      Burg: s.players.some((p) => p.home === i) ? 'Heimatburg · geschützt' : 'Freie Burg · +1 ◆ je Runde',
+    }[K.map[i].terrain];
+  }
+  function leaveSite(resume = true) {
+    site = -1;
+    scene.setSite(-1);
+    viewer.hidden = true;
+    document.body.classList.remove('exploring');
+    if (resume) {
+      render();
+      bot();
+    }
+  }
+  function visit(i, preview = false) {
+    if (busy || scene.flat || !s || s.phase !== 'play') return;
+    clearTimeout(timer);
+    site = i;
+    $('book').close();
+    if (view === 'Halle') scene.setView((view = 'Tisch'));
+    document.body.classList.add('exploring');
+    viewer.hidden = false;
+    const t = s.tiles[i],
+      a = K.map[i],
+      owner = s.players[t.owner];
+    scene.setSite(i, preview);
+    const order = ['Dorf', 'Wald', 'Berg', 'Ebene', 'Burg', 'Schrein', 'Thron'];
+    viewer.innerHTML =
+      '<div class="atlas"><select id="where" aria-label="Ort wählen">' +
+      order
+        .map(
+          (kind) =>
+            '<optgroup label="' +
+            kind +
+            '">' +
+            K.map
+              .filter((m) => m.terrain === kind)
+              .map((m) => '<option value="' + m.i + '">' + m.name + '</option>')
+              .join('') +
+            '</optgroup>',
+        )
+        .join('') +
+      '</select>' +
+      btn('backMap', 'Zurück ×') +
+      '</div><div class="legend"><small>' +
+      esc(owner?.name || 'Neutral') +
+      ' · ' +
+      t.n +
+      (t.n === 1 ? ' Truppe' : ' Truppen') +
+      (t.fort ? ' · Befestigt' : '') +
+      '</small><h3>' +
+      (preview ? 'Vorschau · Stadt mit Mauer · +1 ◆ je Runde' : benefit(i)) +
+      '</h3><div class="row">' +
+      btn('leftSite', '↶') +
+      order.map((kind) => btn('kind' + kind, kind, a.terrain === kind ? 'on' : '')).join('') +
+      btn('rightSite', '↷') +
+      (a.terrain === 'Dorf' && !t.fort
+        ? btn(preview ? 'village' : 'town', preview ? 'Zurück zum Dorf' : 'Stadtvorschau', 'primary')
+        : '') +
+      '</div></div>';
+    $('where').value = i;
+    $('where').onchange = (e) => visit(+e.target.value);
+  }
   function inspect(i) {
     let t = s.tiles[i],
       a = K.map[i];
     modal(
       a.name,
       '<p>' +
-        a.terrain +
-        ({
-          Schrein: ' · +1 ◆ je Runde',
-          Thron: ' · +2 ◆ je Runde',
-          Dorf: ' · +1 Rekrut je Zug, auch bei mehreren Dörfern',
-          Berg: ' · Drachen können diesen Berg überfliegen',
-        }[a.terrain] || '') +
+        benefit(i) +
         ' · ' +
         esc(s.players[t.owner]?.name || 'Neutral') +
         ' · ' +
@@ -565,7 +650,8 @@ window.boot = function (T, K, offline = false) {
         (s.players.some((p) => p.home === i)
           ? 'Eine besetzte Heimatburg ist geschützt.'
           : 'Wähle ein benachbartes eigenes Gebiet mit mindestens zwei Truppen. Goldene Markierungen zeigen die erreichbaren Ziele.') +
-        '</p>',
+        '</p>' +
+        (scene.flat ? '' : btn('visit' + i, 'Ort ansehen', 'primary')),
     );
   }
   function render() {
@@ -607,7 +693,8 @@ window.boot = function (T, K, offline = false) {
       btn('out', '−') +
       (scene.flat
         ? ''
-        : btn('army', 'Truppen', $('labels').classList.contains('all') ? 'on' : '') +
+        : btn('sites', 'Orte') +
+          btn('army', 'Truppen', $('labels').classList.contains('all') ? 'on' : '') +
           btn('eco', 'Sparmodus', scene.economy ? 'on' : ''));
     scene.update(s, sel, goals(), to);
     let a = $('panel');
@@ -682,8 +769,7 @@ window.boot = function (T, K, offline = false) {
         btn('march', atk ? 'Angreifen' : 'Marschieren', 'primary', n < 1) +
         btn('cancel', 'Zurück');
       hint =
-        'Ziel: ' +
-        K.map[to].terrain +
+        benefit(to, s.tiles[to].owner !== s.current) +
         (s.tiles[to].fort ? ' · befestigt' : '') +
         ' · ' +
         K.distance(sel, to) +
@@ -702,10 +788,25 @@ window.boot = function (T, K, offline = false) {
           '</h3>' +
           (Math.min(20 - v.n, s.pool) > 1 ? btn('single', '+1 einzeln', 'single') : '') +
           btn('recruit', '+' + Math.min(s.pool, 20 - v.n) + ' Rekrutieren', s.pool ? 'primary' : '', !s.pool || v.n === 20) +
-          btn('fort', v.fort ? 'Befestigt' : 'Befestigen', '', v.fort || s.built || (!s.ap && p.f !== 2));
-        hint = s.ap && v.n > 1 ? 'Goldenes Ziel wählen oder Auswahl aufheben.' : 'Ein Krieger muss zur Wache bleiben.';
+          btn(
+            'fort',
+            v.fort
+              ? 'Befestigt'
+              : K.map[sel].terrain === 'Dorf'
+                ? 'Stadt bauen'
+                : K.fortCost(s, sel)
+                  ? 'Befestigen'
+                  : 'Gratis befestigen',
+            '',
+            v.fort || s.built || s.ap < K.fortCost(s, sel),
+          );
+        hint =
+          benefit(sel) +
+          ' · ' +
+          (s.ap && v.n > 1 ? 'Goldenes Ziel wählen oder Auswahl aufheben.' : 'Ein Krieger muss zur Wache bleiben.');
       } else hint = 'Eigenes Gebiet wählen, verstärken und zu einem goldenen Ziel ziehen.';
-      if (!s.ap) hint = 'Befehle verbraucht. Wähle deine geheime Abwehr und beende den Zug.';
+      if (!s.ap && !(sel >= 0 && !s.built && !s.tiles[sel].fort && !K.fortCost(s, sel)))
+        hint = 'Befehle verbraucht. Wähle deine geheime Abwehr und beende den Zug.';
       line += btn('end', 'Zug beenden', s.ap ? '' : 'primary');
     }
     a.innerHTML = '<div class="row">' + state + line + '</div><p>' + hint + '</p>';
@@ -933,7 +1034,11 @@ window.boot = function (T, K, offline = false) {
             }
             if (k >= 0.727 && !outcome) {
               outcome = true;
-              const verdict = e.taken ? 'Erobert' : e.kills === e.right ? 'Verwaist' : 'Abwehr hält';
+              const verdict = e.taken
+                ? K.map[e.to].name + ' erobert · ' + benefit(e.to, true)
+                : e.kills === e.right
+                  ? 'Verwaist'
+                  : 'Abwehr hält';
               $('verdict').innerHTML =
                 '<b>' +
                 verdict +
@@ -964,7 +1069,7 @@ window.boot = function (T, K, offline = false) {
       'Der Rat der Sechs',
       `<p>Am Ende einer Runde mit mindestens ${K.target} Splittern oder nach Runde 8 gewinnt das reichste Volk. Bei Gleichstand zählen zuerst Gebiete, dann Truppen. Bei völligem Gleichstand teilt ihr den Sieg.</p>
 <h3>Die Krone schmieden</h3><p>Je drei Gebiete geben 1 ◆. Jeder Schrein mit blauem Kristall gibt 1 ◆ zusätzlich, der Thron in der Mitte 2 ◆. Alle erhalten ihre Splitter nach der gesamten Runde. Der Startplatz wandert dann einen Sitz weiter.</p>
-<h3>Dein Zug</h3><p>Wähle ein eigenes Gebiet. Setze dort deine drei kostenlosen Rekruten ein. Mit „+1“ verteilst du sie einzeln, mit „Rekrutieren“ setzt du die übrigen zusammen ein. In ein Gebiet passen 20 Truppen. Unbenutzte Rekruten verfallen. Du hast drei Befehle. Wer zu Zugbeginn mindestens ein Dorf mit Windmühle hält, erhält einen zusätzlichen Rekruten.</p>
+<h3>Dein Zug</h3><p>Wähle ein eigenes Gebiet. Setze dort deine drei kostenlosen Rekruten ein. Mit „+1“ verteilst du sie einzeln, mit „Rekrutieren“ setzt du die übrigen zusammen ein. In ein Gebiet passen 20 Truppen. Unbenutzte Rekruten verfallen. Du hast drei Befehle. Dörfer und Ebenen bringen zu Zugbeginn je einen zusätzlichen Rekruten. Jede Art zählt nur einmal.</p><h3>Land und Leute</h3><p>Befestige ein Dorf, um eine Stadt zu bauen. Jede Stadt und jede eroberte freie Burg bringt 1 ◆ pro Runde. Belagerung oder Eroberung macht eine Stadt wieder zum Dorf. Besetzte Berge geben einen zusätzlichen Block. Im Wald kostet die Befestigung keinen Befehl. Auch dann gilt das Limit von einem Bau pro Zug.</p>
 <p>Ein Marsch oder Angriff kostet einen Befehl. Wähle ein goldenes Ziel und stelle die Truppenzahl ein. Im Filmmodus kannst du nach dem Anmarsch noch umkehren. Erst „Würfeln“ macht den Angriff verbindlich. Im Kurzmodus wird automatisch gewürfelt. Eine Wache bleibt zurück. Die Heimatburgen der Mitspieler sind geschützt. Einmal pro Zug kannst du für einen Befehl befestigen. Das blockt einen Treffer pro Schlacht.</p>
 <h3>Symbolwürfel</h3><p>Bis zu vier Angreifer und drei Verteidiger würfeln je einmal. ⚔ und ➶ treffen, ⛨ blockt. ♛ gibt einen Block und beim Angriff zusätzlich einen Treffer. Zwei ⚑ ergeben einen Block und im Angriff einen Treffer. Ab zwei ☠ verliert die eigene Seite zusätzlich eine Einheit.</p>
 <h3>Angriff und geheime Abwehr</h3><p>Sturm bringt einen Treffer. Flanke umgeht einen Block. Belagerung zerstört die Befestigung vor dem Wurf. Flanke und Belagerung geben außerdem einen Block gegen Gegenangriffe.</p>
@@ -976,6 +1081,10 @@ window.boot = function (T, K, offline = false) {
     );
   }
   document.addEventListener('keydown', (e) => {
+    if (site >= 0) {
+      if (e.key === 'Escape') leaveSite();
+      return;
+    }
     if ($('book').open || e.repeat) return;
     if (e.key === 'Escape') {
       if (film?.phase === 'ready') stage.querySelector('[data-do=retreat]')?.click();
@@ -993,6 +1102,18 @@ window.boot = function (T, K, offline = false) {
     const b = e.target.closest('button[data-do]');
     if (!b) return;
     const v = b.dataset.do;
+    if (v === 'sites') return visit(K.map.find((m) => m.terrain === 'Dorf').i);
+    if (v.startsWith('visit')) return visit(+v.slice(5));
+    if (site >= 0) {
+      if (v === 'backMap') return leaveSite();
+      if (v === 'town' || v === 'village') return visit(site, v === 'town');
+      if (v.startsWith('kind'))
+        return visit(
+          K.map.find((m) => m.terrain === v.slice(4) && m.i > site)?.i ?? K.map.find((m) => m.terrain === v.slice(4)).i,
+        );
+      if (v === 'leftSite' || v === 'rightSite') scene.rotateSite(v === 'leftSite' ? -0.62 : 0.62);
+      return;
+    }
     if (v === 'close') return $('book').close();
     if (v.startsWith('train')) return train(+v[5]);
     if (v.startsWith('guess')) return train(+v[5], +v[6]);
