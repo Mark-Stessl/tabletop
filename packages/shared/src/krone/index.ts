@@ -1,7 +1,13 @@
 import type { Rng } from '../stadtgold/rng';
 
 export const factions = [
-  ['Menschen', '#3484ea', 'Löwenbund', 'Ein zusätzlicher Rekrut je Zug.', '♞'],
+  [
+    'Menschen',
+    '#3484ea',
+    'Löwenbund',
+    'Ein zusätzlicher Rekrut je Zug. Mit drei oder mehr Angreifern einen zusätzlichen Würfel.',
+    '♞',
+  ],
   ['Elfen', '#19be89', 'Immerhain', 'In Wäldern und an Schreinen zwei Angriffswürfel mehr und ein zusätzlicher Block.', '❧'],
   ['Zwerge', '#ffb229', 'Erzklamm', 'Befestigen kostet keinen Befehl. Einmal je Zug.', '⚒'],
   ['Orks', '#f35721', 'Glutwall', 'Ein zusätzlicher Treffer beim ersten Angriff im Zug.', '⚔'],
@@ -19,7 +25,7 @@ export const MAX_PLAYERS = 6,
   target = 18,
   limit = 8;
 const names =
-  'Kronenfels Dornpass Birkenhain Wolfsgrat Mondau Tannwacht Aschenfurt Westmark Silberquell Graustein Moosbach Lichtung Goldklipp Runenfeld Adlerhorst Nebelgrund Zinnwald Sonnenhang Herbsthain Frostwall Sturmkliff Eisbach Lindau Fuchshügel Falkentor Blutried Feuergrat Hohlweg Bernhain Salzgrund Dämmerhain Tiefwald Schieferau Schattenfels Waldruh Blaustein Sternwarte'.split(
+  'Kronenfels Dornpass Birkenhain Wolfsgrat Mondau Tannwacht Aschenfurt Westmark Silberquell Graustein Moosbach Lichtung Goldklipp Runenfeld Adlerhorst Nebelgrund Zinnwald Sonnenhang Herbsthain Frostwall Sturmkliff Eisbach Lindau Fuchshügel Falkentor Blutried Feuergrat Hohlweg Bernhain Salzgrund Dämmerhain Tiefwald Schieferau Schattenfels Waldruh Blaustein Sternwarte Löwenbund Seewind Silberwacht Graufurt Immerhain Lichtquell Weidenau Hirschgrund Erzklamm Eisenpass Donnergrat Klippenwacht Glutwall Schlackental Aschenkranz Rotfels Nachtwacht Moorhain Dämmerklamm Rabentor Drachenhort Feuermark Flammenau Sturmspitze'.split(
     ' ',
   );
 export const directions = [
@@ -30,23 +36,25 @@ export const directions = [
   [-1, 1],
   [-1, 0],
 ];
-export const map = Array.from({ length: 37 }, (_, i) => {
-  const ring = i === 0 ? 0 : i < 7 ? 1 : i < 19 ? 2 : 3;
-  const j = i - [0, 1, 7, 19][ring],
+export const map = Array.from({ length: 61 }, (_, i) => {
+  const ring = i === 0 ? 0 : i < 7 ? 1 : i < 19 ? 2 : i < 37 ? 3 : 4;
+  const j = i - [0, 1, 7, 19, 37][ring],
     sector = ring ? Math.floor(j / ring) : 0,
     offset = ring ? j % ring : 0;
   const [q, r] = directions[sector].map((v, k) => (ring - offset) * v + offset * directions[(sector + 1) % 6][k]);
   const terrain = !i
     ? 'Thron'
-    : ring === 3 && !offset
+    : ring === 4 && !offset
       ? 'Burg'
       : ring === 2 && offset
         ? 'Schrein'
-        : (ring === 2 && sector % 2 === 0) || (ring === 3 && offset === 2)
+        : (ring === 2 && sector % 2 === 0) || (ring === 4 && offset === 3) || (ring === 3 && offset === 2)
           ? 'Berg'
-          : ring === 1 || ring === 2 || ring === 3
-            ? 'Wald'
-            : 'Ebene';
+          : ring === 3 && offset === 1
+            ? 'Dorf'
+            : ring < 4 || offset === 1
+              ? 'Wald'
+              : 'Ebene';
   return {
     i,
     q,
@@ -129,16 +137,17 @@ export function rank(s: State, p: number) {
   return s.players[p].score * 100000 + owned(s, p).length * 1000 + owned(s, p).reduce((n, i) => n + s.tiles[i].n, 0);
 }
 function begin(s: State) {
-  s.ap = s.seq === 0 && s.players.length === 2 ? 2 : 3;
+  s.ap = 3;
   s.attacked = false;
   s.built = false;
-  s.pool = 3 + (s.players[s.current].f === 0 ? 1 : 0);
+  const village = owned(s, s.current).some((i) => map[i].terrain === 'Dorf');
+  s.pool = 3 + Number(village) + (s.players[s.current].f === 0 ? 1 : 0);
 }
 export function createGame(seats: Seat[], rng: Rng): State {
   const first = rng.int(0, seats.length - 1);
-  const players = seats.map((p, i) => {
+  const players = seats.map((p) => {
     const f = colors.findIndex((c) => c === p.color);
-    return { ...p, f, home: 19 + 3 * f, score: seats.length === 2 && i !== first ? 2 : 0, guard: rng.int(0, 2) };
+    return { ...p, f, home: 37 + 4 * f, score: 0, guard: rng.int(0, 2) };
   });
   const tiles = map.map((a) => {
     const owner = players.findIndex((p) => p.home === a.i);
@@ -193,6 +202,10 @@ function end(s: State, guard: number) {
   }
   begin(s);
 }
+export function diceCount(faction: number, to: number, n: number, defenders: number) {
+  const forest = ['Schrein', 'Wald'].includes(map[to].terrain);
+  return [Math.min(4, n) + Number(faction === 0 && n >= 3) + (faction === 1 && forest ? 2 : 0), Math.min(3, defenders)];
+}
 function battle(s: State, from: number, to: number, n: number, attack: number, rng: Rng) {
   const a = s.tiles[from],
     b = s.tiles[to],
@@ -203,8 +216,9 @@ function battle(s: State, from: number, to: number, n: number, attack: number, r
     guard = s.players[def]?.guard ?? rng.int(0, 2);
   const forest = map[to].terrain === 'Wald' || map[to].terrain === 'Schrein';
   const roll = (len: number) => Array.from({ length: len }, () => rng.int(0, 5));
-  const ad = roll(Math.min(4, n) + (af === 1 && forest ? 2 : 0));
-  const dd = roll(Math.min(3, b.n));
+  const dice = diceCount(af, to, n, b.n);
+  const ad = roll(dice[0]),
+    dd = roll(dice[1]);
   const count = (d: number[], k: number) => d.filter((x) => x === k).length;
   // 0 blades, 1 shield, 2 ranged, 3 crown, 4 paired morale, 5 setback.
   const power = (d: number[]) => count(d, 0) + count(d, 2) + count(d, 3) + Math.floor(count(d, 4) / 2);
@@ -283,12 +297,14 @@ export function applyAction(state: State, id: string, a: Action, rng: Rng): Stat
     end(s, plan);
     return s;
   }
-  if (!valid(from, 0, 36) || s.tiles[from].owner !== s.current) return null;
+  if (!valid(from, 0, map.length - 1) || s.tiles[from].owner !== s.current) return null;
   const src = s.tiles[from],
     p = s.players[s.current];
   if (type === 'recruit') {
     if (!s.pool || src.n >= 20) return null;
-    const amount = Math.min(20 - src.n, s.pool);
+    const maximum = Math.min(20 - src.n, s.pool);
+    if (a.n !== undefined && !valid(a.n, 1, maximum)) return null;
+    const amount = a.n ?? maximum;
     s.pool -= amount;
     src.n += amount;
     log(s, map[from].name + ' · +' + amount + ' Verstärkung');
@@ -306,7 +322,7 @@ export function applyAction(state: State, id: string, a: Action, rng: Rng): Stat
   if (
     type !== 'march' ||
     !s.ap ||
-    !valid(to, 0, 36) ||
+    !valid(to, 0, map.length - 1) ||
     !valid(n, 1, src.n - 1) ||
     !reachable(s, from).includes(to) ||
     !valid(plan, 0, 2)
@@ -326,7 +342,14 @@ export function applyAction(state: State, id: string, a: Action, rng: Rng): Stat
 export function botAction(s: State): Action {
   const seq = s.seq,
     own = owned(s, s.current);
-  const value = (i: number) => (i === 0 ? 7 : map[i].terrain === 'Schrein' ? 4 : 1);
+  const value = (i: number) =>
+    i === 0
+      ? 7
+      : map[i].terrain === 'Schrein'
+        ? 4
+        : map[i].terrain === 'Dorf' && !own.some((j) => map[j].terrain === 'Dorf')
+          ? 2.45
+          : 1;
   const choices = own
     .flatMap((from) =>
       reachable(s, from)

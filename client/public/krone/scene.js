@@ -1,4 +1,4 @@
-window.realmScene = function (THREE, K, pick) {
+window.realmScene = function (THREE, K, pick, inspect) {
   const T = THREE,
     S = new T.Scene(),
     C = new T.PerspectiveCamera(34, 1, 0.1, 300),
@@ -104,7 +104,8 @@ window.realmScene = function (THREE, K, pick) {
       red = green,
       skin = 0x789836;
 
-    let root = g(S),
+    let root = g(world),
+      wings = [],
       p = g(root),
       coat = orc ? red : green,
       flesh = orc ? skin : f === 4 ? ivory : 0xffbd82;
@@ -311,6 +312,7 @@ window.realmScene = function (THREE, K, pick) {
         ball(arm, gold, 0.494, 0.692, 0.181 * j, 0.065, 0.055, 0.043);
         let wing = g(body, -0.14, 0.28, j * 0.2);
         wing.rotation.x = j * 0.51;
+        wings.push(wing);
         plate(
           wing,
           coat,
@@ -334,7 +336,39 @@ window.realmScene = function (THREE, K, pick) {
           rod(wing, gold, [-0.27, 0.96, 0.04], [...a, 0.04], 0.041, 0.012);
       }
     }
-    return { root, p, body, arm, f };
+    // Enamel, lamellar edges and distinct crests remain visible in the duel camera.
+    if (f !== 5) {
+      for (const j of [-1, 1]) {
+        for (let i = 0; i < 3; i++) ball(body, gold, 0.176 - i * 0.128, 0.682, j * 0.566, 0.033, 0.033, 0.026);
+        rod(body, leather, [0.14, 0.3, j * 0.21], [0.16, 0.65, j * 0.305], 0.033);
+        if (f === 2) {
+          rod(head, ivory, [0.01, 0.24, 0.24 * j], [-0.08, 0.32, 0.52 * j], 0.105, 0.077);
+          rod(head, ivory, [-0.08, 0.32, 0.52 * j], [0.035, 0.52, 0.56 * j], 0.077, 0.002);
+        }
+        if (f === 4) ball(head, ice, 0.383, 0.044, j * 0.127, 0.027, 0.037, 0.036);
+        if (f === 1) rod(head, gold, [0.12, 0.28, j * 0.23], [-0.06, 0.53, j * 0.33], 0.056, 0.002);
+        if (f === 0 || f === 6) {
+          ball(head, gold, 0.018, 0.044, 0.36 * j, 0.076, 0.073, 0.035);
+          for (let l = -1; l <= 1; l++) ball(head, gold, l * 0.108, -0.106, 0.353 * j, 0.018, 0.018, 0.016);
+          if (!f)
+            for (let l = 0; l < 5; l++)
+              rod(head, coat, [-0.06, 0.456, 0], [-0.58 + l * 0.103, 0.48 + l * 0.076, j * 0.06], 0.08, 0.012);
+        }
+      }
+      for (let i = -2; i <= 2; i++)
+        box(body, gold, 0.303 * cos(i * 0.49), 0.217, 0.303 * sin(i * 0.49), 0.035, 0.046, 0.048);
+      ball(body, gold, 0.396, 0.579, 0, 0.07, 0.111, 0.111);
+      ball(body, coat, 0.439, 0.579, 0, 0.061, 0.079, 0.079);
+    } else {
+      for (let j of [-1, 1]) {
+        ball(arm, dark, 0.532, 0.7, 0.201 * j, 0.017, 0.041, 0.018);
+        for (let i = 0; i < 3; i++)
+          rod(arm, ivory, [0.57 + i * 0.1, 0.529, j * 0.123], [0.61 + i * 0.1, 0.397, j * 0.119], 0.042, 0.002);
+        for (let i = 0; i < 4; i++) ball(body, 0xd18c45, -0.08 - i * 0.114, 0.27 - i * 0.042, j * 0.229, 0.096, 0.095, 0.07);
+      }
+      for (let i = 0; i < 5; i++) cy(body, gold, -0.23 - i * 0.121, 0.53 - i * 0.067, 0, 0, 0.24, 0.093, 5);
+    }
+    return { root, p, body, arm, f, wings };
   }
   // Bake static painted details into a single draw per assembly.
   const paint = new T.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 0.72 });
@@ -374,6 +408,8 @@ window.realmScene = function (THREE, K, pick) {
     badges = [],
     plain = new T.MeshBasicMaterial({ color: 0xffe6a3 }),
     ice = new T.MeshBasicMaterial({ color: 0x86eeff });
+  const scale = 0.78;
+  world.scale.setScalar(scale);
   const xz = K.map.map((a) => [a.x * 2.52, a.z * 2.52]);
   function grain(c, wood = false) {
     let t = tex(512, (ctx) => {
@@ -397,6 +433,7 @@ window.realmScene = function (THREE, K, pick) {
   }
   const ground = {
     Wald: grain('#648949'),
+    Dorf: grain('#bf934d'),
     Ebene: grain('#b19651'),
     Schrein: grain('#92a64e'),
     Berg: grain('#8c8070'),
@@ -652,8 +689,28 @@ window.realmScene = function (THREE, K, pick) {
         v = 0.285 + rand() * 0.46;
       cy(deco, j % 4 ? 0x809335 : 0xf5c654, u, 0.044, v, 0.006, 0.071 + rand() * 0.125, 0.034, 4).rotation.z = 0.5 * cos(j);
     }
-    if (a.terrain === 'Burg') castle(g(deco, 0, 0, -0.71), (i - 19) / 3);
-    else if (a.terrain === 'Berg')
+    if (a.terrain === 'Burg') castle(g(deco, 0, 0, -0.71), (i - 37) / 4);
+    else if (a.terrain === 'Dorf') {
+      // Half-timbered cottages and a windmill.
+      for (const j of [-1, 0, 1]) {
+        const house = g(deco, j * 0.48, 0, -0.8 + 0.16 * Math.abs(j));
+        const h = j ? 0.34 : 0.67;
+        cy(house, 0xffdd97, 0, h / 2, 0, 0.19, h, 0.245, 6);
+        cy(house, 0x993822, 0, h + 0.14, 0, 0.02, 0.32, 0.32, 6);
+        box(house, leather, 0, 0.117, 0.192, 0.117, 0.23, 0.04);
+        box(house, 0xffb440, 0.114, h * 0.68, 0.161, 0.064, 0.08, 0.04);
+        if (!j) {
+          const cross = g(house, 0, 0.59, 0.32);
+          for (let k = 0; k < 4; k++) {
+            const sail = g(cross);
+            sail.rotation.z = (k * pi) / 2 + 0.63;
+            box(sail, leather, 0, 0.21, 0, 0.023, 0.42, 0.032);
+            box(sail, ivory, 0.054, 0.299, 0, 0.093, 0.23, 0.023);
+          }
+          ball(cross, gold, 0, 0, 0.036, 0.066, 0.066, 0.044);
+        }
+      }
+    } else if (a.terrain === 'Berg')
       for (let j = 0; j < 3; j++) {
         let h = j === 1 ? 1.19 : 0.76;
         cy(deco, 0x675f63, (j - 1) * 0.39, h * 0.5, -0.69, 0, h, 0.53, 5);
@@ -715,6 +772,10 @@ window.realmScene = function (THREE, K, pick) {
     let b = document.createElement('button');
     b.className = 'badge';
     b.onclick = () => pick(i);
+    b.oncontextmenu = (e) => {
+      e.preventDefault();
+      if (!fight) inspect(i);
+    };
     $('labels').append(b);
     badges.push(b);
   }
@@ -773,7 +834,7 @@ window.realmScene = function (THREE, K, pick) {
   for (let i = 0; i < 6; i++) {
     const c = g(trim);
     c.rotation.y = ((i + 0.5) * pi) / 3;
-    const v = g(c, 0, -0.264, -8.7);
+    const v = g(c, 0, -0.264, -8.81);
     ball(v, leather, 0, 0.115, 0, 0.482, 0.144, 0.186);
     rod(v, gold, [0, 0.157, 0], [0, 0.948, 0], 0.025);
     plate(
@@ -1041,7 +1102,7 @@ window.realmScene = function (THREE, K, pick) {
   add(S, new T.HemisphereLight(0xfff1de, 0x8e7491, 1.18));
   add(S, new T.DirectionalLight(0xffdc9e, 2.08), 5, 7, 3);
   add(S, new T.DirectionalLight(0x78cdff, 2.2), -4, 5, -4);
-  const flare = add(S, new T.PointLight(0xffad43, 0, 3));
+  const flare = add(world, new T.PointLight(0xffad43, 0, 3));
   const champions = palette.map((c, f) => {
     const fig = fighter(f);
     fig.arm.rotation.z = -0.26;
@@ -1049,11 +1110,23 @@ window.realmScene = function (THREE, K, pick) {
     fig.root.removeFromParent();
     return m;
   });
-  for (let i = 0; i < 37; i++) {
+  for (let i = 0; i < K.map.length; i++) {
     const [x, z] = xz[i],
       p = g(world, x, 0, z + 0.1);
     units.push(p);
   }
+  // A turntable at the front of the council table shows the selected miniature.
+  const stand = g(S, 3.54, 0.035, 6.52),
+    exhibit = g(stand, 0, 0.49, 0);
+  stand.visible = false;
+  cy(stand, leather, 0, 0.174, 0, 1.98, 0.345, 2.1, 48);
+  cy(stand, gold, 0, 0.344, 0, 1.99, 0.062, 2.03, 48);
+  cy(stand, iron, 0, 0.427, 0, 1.87, 0.113, 1.94, 48);
+  for (let i = 0; i < 32; i++) {
+    const j = (2 * pi * i) / 32;
+    box(stand, gold, 1.78 * sin(j), 0.489, 1.78 * cos(j), 0.044, 0.02, i % 4 ? 0.081 : 0.17).rotation.y = j;
+  }
+  let displayed = -1;
   const podium = g(S, 0, 0, 0);
   cy(podium, iron, 0, 0.328, 0, 1.16, 0.65, 1.4, 16);
   cy(podium, gold, 0, 0.671, 0, 1.22, 0.07, 1.26, 16);
@@ -1061,26 +1134,54 @@ window.realmScene = function (THREE, K, pick) {
   const duos = [0, 1].map(() =>
     palette.map((c, f) => {
       const a = fighter(f);
+      // One draw per articulated part, including moving wings.
+      for (const part of [a.arm, ...a.wings]) {
+        part.removeFromParent();
+        bake(part);
+      }
+      a.body.removeFromParent();
+      bake(a.p);
+      bake(a.body);
+      a.p.add(a.body);
+      a.body.add(a.arm, ...a.wings);
+
       a.root.visible = false;
       return a;
     }),
   );
-  for (let i = 0; i < 47; i++) sparks.push(ball(S, i % 2 ? plain : ice, 0, 0, 0, 0.02, 0.02, 0.02));
-  const arrow = g(S),
-    breath = g(S);
+  for (let i = 0; i < 47; i++) sparks.push(ball(world, i % 2 ? plain : ice, 0, 0, 0, 0.02, 0.02, 0.02));
+  const arrow = g(world),
+    breath = g(world);
   rod(arrow, leather, [-0.39, 0, 0], [0.15, 0, 0], 0.014);
   rod(arrow, steel, [0.13, 0, 0], [0.256, 0, 0], 0.069, 0.003);
   for (let j of [-1, 1]) rod(arrow, green, [-0.23, 0, 0], [-0.387, j * 0.053, 0], 0.022);
   arrow.visible = breath.visible = false;
   for (let j = 0; j < 21; j++)
     ball(breath, new T.MeshBasicMaterial({ color: [0xff7931, 0xffce52, 0xffef99][j % 3] }), 0, 0, 0, 1, 1, 1);
-  const path = g(S),
+  const trail = new T.Mesh(
+    new T.RingGeometry(0.82, 0.93, 32, 1, 0, 1.77),
+    new T.MeshBasicMaterial({ transparent: true, side: T.DoubleSide, depthWrite: false, blending: T.AdditiveBlending }),
+  );
+  world.add(trail);
+  trail.visible = false;
+  const shock = mesh(
+    world,
+    new T.RingGeometry(0.885, 1, 48),
+    new T.MeshBasicMaterial({ transparent: true, side: T.DoubleSide, depthWrite: false, blending: T.AdditiveBlending }),
+  );
+  shock.rotation.x = -pi / 2;
+  shock.visible = false;
+  const path = g(world),
     steps = [];
   for (let j = 0; j < 5; j++) {
     const p = g(path);
     for (const q of [-1, 1]) rod(p, plain, [-0.093, 0, 0.105 * q], [0.05, 0, 0], 0.032);
     steps.push(p);
   }
+  // Animate reinforcements, friendly movement and fort construction on the actual tiles.
+  let arrival = null,
+    focusBlend = new T.Vector3(),
+    effectiveZoom = 1;
   let state,
     sel = -1,
     goals = [],
@@ -1093,6 +1194,19 @@ window.realmScene = function (THREE, K, pick) {
     stamp = 0,
     dirty = true;
   function update(s, from = -1, legal = [], to = -1) {
+    if (state && s.seq === state.seq + 1 && !s.battle && s.phase === 'play' && s.current === state.current) {
+      const i = s.tiles.findIndex((v, i) => v.n > state.tiles[i].n || (v.fort && !state.tiles[i].fort));
+      if (i >= 0) {
+        if (arrival) {
+          const { i: j, fort } = arrival,
+            prev = fort ? pins[j].fort : units[j];
+          prev.scale.setScalar(1);
+          prev.position.set(fort ? 0 : xz[j][0], 0, fort ? 0 : xz[j][1] + 0.1);
+        }
+        const from = s.tiles.findIndex((v, i) => v.n < state.tiles[i].n);
+        arrival = { i, from, fort: s.tiles[i].fort && !state.tiles[i].fort, start: performance.now() };
+      }
+    }
     state = s;
     sel = from;
     podium.visible = s.phase === 'gameOver';
@@ -1135,7 +1249,9 @@ window.realmScene = function (THREE, K, pick) {
       let b = badges[i],
         owner = K.factions[f];
       b.textContent = (v.fort ? '▥ ' : '') + (owner ? owner[4] + ' ' : '') + v.n;
-      b.title = K.map[i].name + ' · ' + (owner?.[0] || 'Frei') + ' · ' + v.n;
+      b.dataset.place = K.map[i].terrain;
+      b.title = K.map[i].name + ' · ' + K.map[i].terrain + ' · ' + (owner?.[0] || 'Frei') + ' · ' + v.n;
+      b.setAttribute('aria-label', b.title);
       b.style.setProperty('--ink', owner?.[1] || '#e4d7b6');
       b.className = 'badge ' + (i === from || i === to ? 'picked' : legal.includes(i) ? 'legal' : owner ? 'owned' : '');
       const m = tabs[i].material;
@@ -1147,7 +1263,15 @@ window.realmScene = function (THREE, K, pick) {
   const caster = new T.Raycaster(),
     canvas = R.domElement;
   let drag = null;
+  canvas.oncontextmenu = (e) => {
+    e.preventDefault();
+    if (fight || mode === 'Halle' || state.phase !== 'play') return;
+    caster.setFromCamera({ x: (e.clientX / innerWidth) * 2 - 1, y: 1 - (e.clientY / innerHeight) * 2 }, C);
+    const m = caster.intersectObjects(hits, false)[0];
+    if (m) inspect(m.object.userData.id);
+  };
   canvas.onpointerdown = (e) => {
+    if (fight || e.button !== 0) return;
     drag = [e.clientX, e.clientY, angle];
     canvas.setPointerCapture(e.pointerId);
   };
@@ -1168,13 +1292,14 @@ window.realmScene = function (THREE, K, pick) {
   canvas.onpointercancel = () => (drag = null);
   canvas.onwheel = (e) => setZoom(zoom * Math.exp(e.deltaY * 0.001));
   function setZoom(v) {
-    zoom = Math.max(0.56, Math.min(v, 1.4));
+    if (fight) return;
+    zoom = Math.max(0.45, Math.min(v, 1.4));
     dirty = true;
   }
   function resize() {
     C.aspect = innerWidth / innerHeight;
     C.updateProjectionMatrix();
-    R.setPixelRatio(Math.min(1.45, devicePixelRatio));
+    R.setPixelRatio(Math.min(1.45, devicePixelRatio, Math.sqrt(2350000 / (innerWidth * innerHeight))));
     R.setSize(innerWidth, innerHeight);
     dirty = true;
   }
@@ -1182,6 +1307,7 @@ window.realmScene = function (THREE, K, pick) {
   resize();
   function finish() {
     if (!fight) return;
+    shock.visible = trail.visible = false;
     fight.a.root.visible = fight.b.root.visible = arrow.visible = breath.visible = false;
     woods.children.forEach((v) => (v.visible = true));
     fight = null;
@@ -1193,11 +1319,14 @@ window.realmScene = function (THREE, K, pick) {
     });
     update(state, sel, goals, target);
   }
-  function duel(e, time) {
+  function duel(e) {
     finish();
     const a = duos[0][state.players[e.att].f],
       b = duos[1][state.players[e.def]?.f ?? 6];
-    fight = { e, a, b, start: performance.now(), time };
+    fight = { e, a, b, k: 0 };
+    drag = null;
+    dirty = true;
+    $('labels').hidden = true;
   }
   const clamp = (v) => Math.min(1, Math.max(0, v)),
     smooth = (v) => {
@@ -1209,11 +1338,23 @@ window.realmScene = function (THREE, K, pick) {
     if (
       !state ||
       document.hidden ||
-      (!dirty && now - previous < (fight ? 15 : mode === 'Halle' || state.phase === 'gameOver' ? 48 : 95))
+      (!dirty &&
+        now - previous < (fight || arrival || target >= 0 ? 16 : mode === 'Halle' || state.phase === 'gameOver' ? 48 : 95))
     )
       return;
     previous = now;
     dirty = false;
+    if (arrival) {
+      const { i, from, fort, start } = arrival,
+        m = fort ? pins[i].fort : units[i];
+      const u = fight ? 1 : clamp((now - start) / 510),
+        a = smooth(u);
+      const [x, z] = xz[i],
+        [fx, fz] = xz[from] || xz[i];
+      m.position.set(fort ? 0 : x + (fx - x) * (1 - a), 0.62 * sin(pi * u), fort ? 0 : z + 0.1 + (fz - z) * (1 - a));
+      m.scale.setScalar(0.68 + 0.32 * a + 0.13 * sin(pi * u));
+      if (u === 1) arrival = null;
+    }
     let t = now * 0.001;
     fireflies.position.y = 0.4 * sin(t * 0.41);
     fireflies.rotation.y = 0.048 * sin(t * 0.22);
@@ -1228,11 +1369,19 @@ window.realmScene = function (THREE, K, pick) {
       flat = mode === 'Karte';
     const focus = new T.Vector3(),
       eye = new T.Vector3();
+    effectiveZoom += (zoom - effectiveZoom) * 0.23;
+    if (Math.abs(effectiveZoom - zoom) < 0.001) effectiveZoom = zoom;
+    else dirty = true;
     const fit = Math.max(1, (innerWidth < 760 ? 1.04 : 1.42) / C.aspect),
-      dist = zoom * fit * (flat ? 36.8 : innerWidth < 700 ? 32.6 : 29.65);
+      dist = effectiveZoom * fit * (flat ? 36.8 : innerWidth < 700 ? 33.1 : 31.3);
     let pitch = flat ? 1.561 : innerWidth < 700 ? 1.14 : 0.805;
-    if (sel >= 0 && zoom < 1) focus.set(xz[sel][0], 0, xz[sel][1]).multiplyScalar(1 - zoom ** 2);
+    if (sel >= 0 && zoom < 1) focus.set(xz[sel][0], 0, xz[sel][1]).multiplyScalar(scale * (1 - zoom ** 2));
+    focusBlend.lerp(focus, 0.21);
+    if (focusBlend.distanceToSquared(focus) > 0.0001) dirty = true;
+    focus.copy(focusBlend);
     eye.set(sin(angle) * dist * cos(pitch), dist * sin(pitch), cos(angle) * dist * cos(pitch)).add(focus);
+    stand.visible = lobby && displayed >= 0 && innerWidth > 850;
+    if (stand.visible) exhibit.rotation.y = -2.17 + 0.235 * sin(t * 0.71);
     if (lobby) {
       eye.set(1.3 * sin(t * 0.097), 10.75, 23.5);
       focus.set(state && innerWidth > 850 ? -0.96 : 0, 1.44, -3);
@@ -1244,23 +1393,49 @@ window.realmScene = function (THREE, K, pick) {
     }
     let currentZoom = 0;
     if (fight) {
-      const { e, a, b, start, time } = fight,
-        k = clamp((now - start) / time);
+      const { e, a, b, k } = fight;
       const ease = (v, w) => smooth((k - v) / w),
         pulse = (v, w) => sin(pi * clamp((k - v) / w));
-      currentZoom = ease(0.01, 0.2) - ease(0.81, 0.19);
+      currentZoom = ease(0.04, 0.29) - ease(0.83, 0.17);
       const [x, z] = xz[e.to],
         [fx, fz] = xz[e.from];
       woods.children.forEach((v, i) => {
         v.visible = k < 0.083 || k > 0.888 || xz[i][1] <= z || Math.abs(xz[i][0] - x) > 1.87;
       });
-      const cam = new T.Vector3(x, 2.4, z + 4.32 * Math.max(1, 1.08 / C.aspect));
+      const drift = ease(0.34, 0.45);
+      const cam = new T.Vector3(
+        x - 0.42 + 0.85 * drift,
+        2.02 + 0.18 * drift,
+        z + (4.55 - 0.25 * drift) * Math.max(1, 1.09 / C.aspect),
+      ).multiplyScalar(scale);
       eye.lerp(cam, currentZoom);
-      focus.lerp(new T.Vector3(x, 0.635, z), currentZoom);
-      let close = ease(0.13, 0.21),
+      focus.lerp(new T.Vector3(x, 0.5, z).multiplyScalar(scale), currentZoom);
+      let close = ease(0.01, 0.27),
         win = e.taken ? ease(0.689, 0.147) : 0,
-        impact = pulse(0.391, 0.075) + pulse(0.56, 0.07);
-      guardToken[e.to].visible = false;
+        impact = pulse(0.489, 0.062) + pulse(0.626, 0.064);
+      guardToken.forEach((v, i) => {
+        v.visible =
+          i !== e.to &&
+          state.tiles[i].owner === -1 &&
+          !!state.tiles[i].n &&
+          (k < 0.095 || k > 0.89 || Math.hypot(xz[i][0] - x, xz[i][1] - z) > 4);
+      });
+      pins[e.to].fort.visible = state.tiles[e.to].fort && !(e.attack === 2 && k > 0.49);
+      eye.y += 0.018 * impact;
+      const hammer = e.attack === 2 || a.f === 2;
+      const wave = clamp((k - 0.489) / 0.129);
+      shock.visible = wave > 0 && wave < 1;
+      shock.position.set(x + 0.29, 0.057, z + 0.2);
+      shock.scale.setScalar((hammer ? 1.41 : 0.93) * Math.sqrt(wave));
+      shock.material.opacity = 0.88 * (1 - wave) ** 2;
+      shock.material.color.setHex(hammer ? 0xffbe4d : palette[a.f]);
+      const slash = clamp((k - 0.445) / 0.093);
+      trail.visible = slash > 0 && slash < 1 && a.f !== 1 && a.f !== 5;
+      trail.position.set(x - 0.527, 0.731, z + 0.451);
+      trail.rotation.z = 0.81 - slash * 2.35;
+      trail.material.opacity = 0.49 * sin(slash * pi);
+      trail.material.color.setHex(a.f === 4 ? 0x9abaff : a.f === 3 ? 0xff933e : 0xffeba1);
+
       units.forEach((v, i) => {
         if (i === e.from || i === e.to || (k > 0.095 && k < 0.855 && Math.hypot(xz[i][0] - x, xz[i][1] - z) < 5))
           v.visible = false;
@@ -1275,23 +1450,40 @@ window.realmScene = function (THREE, K, pick) {
       const flag = pins[e.to].pin;
       flag.visible = e.def >= 0 || (e.taken && k > 0.76);
 
-      pins[e.to].cloth.material =
-        mats[palette[state.players[k < 0.757 ? e.def : state.tiles[e.to].owner]?.f ?? 6]] || mats[iron];
+      pins[e.to].cloth.material = mats[palette[state.players[k < 0.757 || !e.taken ? e.def : e.att]?.f ?? 6]] || mats[iron];
       flag.scale.setScalar(e.taken ? 1 - ease(0.62, 0.119) + ease(0.76, 0.11) : 1);
       flag.rotation.z = e.taken ? -(ease(0.62, 0.119) - ease(0.74, 0.02)) : 0;
       a.root.visible = b.root.visible = true;
       const back = !e.taken ? ease(0.74, 0.22) : 0,
         af = a.f;
       const reach = af === 5 || af === 1 ? 1.03 : 0.678;
+      // Bend the approach around the sentry when coming from camera right.
+      const bend = fx > x + 0.4 ? (fz < z ? -0.96 : 1.04) : 0;
       let step = close - back,
-        ax = fx + (x - reach - fx) * step + win * reach + 0.11 * pulse(0.505, 0.135);
-      a.root.position.set(ax, 0.19 * (pulse(0.13, 0.21) + pulse(0.69, 0.146)), fz + (z + 0.19 - fz) * step);
-      a.root.rotation.y = -0.8 * (1 - step) - 1.4 * win;
+        ax =
+          fx +
+          (x - reach - fx) * step +
+          win * reach +
+          (af === 1 || af === 5 ? 0 : af === 3 ? 0.255 : 0.184) * pulse(0.431, 0.121) -
+          0.08 * pulse(0.37, 0.09) -
+          (e.lost ? 0.15 : 0) * pulse(0.63, 0.1);
+      a.root.position.set(
+        ax,
+        (0.21 + (K.distance(e.from, e.to) > 1 ? 1.57 : 0)) * pulse(0.01, 0.27) + 0.14 * pulse(0.69, 0.146),
+        fz + (z + 0.19 - fz) * step + bend * sin(pi * step),
+      );
+      a.root.rotation.y = -Math.atan2(z - fz, x - reach - fx) * (1 - close) - 0.23 * close - 1.17 * win;
+      for (const who of [a, b])
+        who.wings.forEach((w, i) => (w.rotation.x = (i ? 1 : -1) * (0.51 + 0.23 * sin(t * 5) + 0.28 * impact)));
+      a.p.rotation.z = e.lost === e.left ? ease(0.64, 0.082) * 1.44 : 0;
       a.root.scale.setScalar(0.626 * (1 - (e.lost === e.left ? ease(0.6, 0.16) : 0)));
-      const swing =
-        1.28 * pulse(0.24, 0.17) - 0.53 * pulse(0.354, 0.09) + 1.08 * pulse(0.405, 0.16) - 0.64 * pulse(0.52, 0.12);
-      a.arm.rotation.z = af === 5 ? swing * 0.51 : af === 1 ? 0.4 + swing * 0.32 : -0.22 + swing;
-      const shot = k < 0.43 ? (k - 0.318) / 0.084 : (k - 0.468) / 0.097;
+      const load = pulse(0.35, 0.133),
+        strike = pulse(0.446, 0.11),
+        recover = pulse(0.602, 0.122);
+      const swing = (af === 2 ? 1.43 : af === 3 ? 1.24 : 0.98) * load - (af === 2 ? 1.14 : 0.94) * strike + 0.45 * recover;
+      a.arm.rotation.z =
+        af === 5 ? 0.18 * load - 0.26 * strike : af === 1 ? 0.4 + 0.35 * load - 0.54 * strike : -0.22 + swing;
+      const shot = (k - 0.427) / 0.065;
       arrow.visible = af === 1 && shot >= 0 && shot < 1;
       arrow.position.set(ax + 0.34 + shot * 0.89, 0.79 + 0.07 * sin(shot * pi), z + 0.29);
       breath.visible = af === 5 && shot >= 0 && shot < 1.6;
@@ -1301,31 +1493,43 @@ window.realmScene = function (THREE, K, pick) {
           v.position.set(ax + 0.66 + distance * 0.88, 0.87 + 0.115 * cos(i + t * 28), z + 0.18 + 0.141 * sin(i + t * 18));
           v.scale.setScalar((0.032 + 0.086 * distance) * sin(pi * clamp(shot / 1.6)));
         });
-      a.body.rotation.z = swing * 0.131 + (e.lost ? 0.27 * pulse(0.59, 0.12) : 0);
-      const fell = e.kills === e.right ? ease(0.56, 0.12) : 0;
-      b.root.position.set(x + 0.56 + 0.09 * impact + 0.2 * fell, 0.34 * fell, z + 0.19);
-      b.root.rotation.y = pi;
+      a.body.rotation.z = swing * 0.161 + 0.022 * sin(t * 3) + (e.lost ? 0.29 * pulse(0.628, 0.093) : 0);
+      const fell = e.kills === e.right ? ease(0.645, 0.099) : 0;
+      b.root.position.set(
+        x + 0.59 + (e.kills ? 0.21 : 0.07) * pulse(0.49, 0.11) - 0.125 * pulse(0.573, 0.1) + 0.2 * fell,
+        0.34 * fell,
+        z + 0.19,
+      );
+      b.root.rotation.y = pi + 0.28;
+      b.body.rotation.z = 0.022 * sin(t * 3 + 1) - 0.113 * pulse(0.565, 0.101);
       b.arm.rotation.z =
-        b.f === 1 ? 0.31 - 0.93 * ease(0.41, 0.1) : -0.29 + 0.76 * pulse(0.3, 0.17) - 0.53 * pulse(0.48, 0.16);
-      b.p.rotation.z = 0.21 * impact + fell * 1.35;
+        b.f === 1 ? 0.31 - 0.72 * pulse(0.57, 0.104) : -0.29 + 0.95 * pulse(0.498, 0.111) - 0.91 * pulse(0.57, 0.11);
+      b.p.rotation.z = 0.27 * pulse(0.49, 0.092) + fell * 1.35;
       b.root.scale.setScalar(0.61 * (1 - (fell ? ease(0.665, 0.08) : 0)));
-      const p = k < 0.54 ? 0.39 : 0.56,
+      const p = k < 0.626 ? 0.489 : 0.626,
         h = (k - p) / 0.157;
       flare.position.set(x + 0.12, 0.93, z + 0.58);
-      flare.intensity = impact * 3;
+      flare.color.setHex(k < 0.61 ? [0xffedb5, 0xa0ffce, 0xffbb39, 0xff6a28, 0xb183ff, 0xff5221][af] : 0xffc369);
+      flare.intensity = impact * (hammer ? 4.5 : 2.9);
       sparks.forEach((m, j) => {
         m.visible = h > 0 && h < 1;
         if (m.visible) {
-          m.position.set(x + 0.15 + sin(j * 38) * h, 0.87 + cos(j) * h + h * 0.8 - h * h, z + 0.34 + sin(j) * h);
-          m.scale.setScalar(0.048 * (1 - h));
+          m.position.set(
+            x + (p < 0.6 ? 0.19 : -0.26) + sin(j * 38) * h,
+            0.87 + cos(j) * h + h * 0.8 - h * h,
+            z + 0.34 + sin(j) * h,
+          );
+          m.scale.setScalar((hammer ? 0.07 : 0.048) * (1 - h));
           m.rotation.z = h * 5;
         }
       });
     }
-    S.fog.density = 0.011 * Math.min(1, 35 / Math.max(1, eye.length()));
+    S.fog.density = 0.011 * Math.min(1, 35 / Math.max(1, eye.length())) + 0.074 * currentZoom;
     C.position.copy(eye);
     C.lookAt(focus);
-    const lift = (lobby || end || innerWidth < 600 ? 0 : flat ? 0.046 : 0.087) * (1 - currentZoom);
+    const lift =
+      (lobby || end || innerWidth < 600 ? 0 : flat ? 0.063 : 0.098) * (1 - currentZoom) +
+      currentZoom * (innerHeight < 550 ? 0.068 : 0.049);
     C.setViewOffset(innerWidth, innerHeight, 0, Math.round(lift * innerHeight), innerWidth, innerHeight);
     C.updateMatrixWorld();
     crown.rotation.y = t * 0.51;
@@ -1353,7 +1557,9 @@ window.realmScene = function (THREE, K, pick) {
     $('labels').hidden = !!fight || lobby || end;
     if (!$('labels').hidden)
       badges.forEach((b, i) => {
-        let v = new T.Vector3(xz[i][0], 0.26, xz[i][1] + (state.tiles[i].owner === -1 ? 0.16 : 0.68)).project(C);
+        let v = new T.Vector3(xz[i][0], 0.26, xz[i][1] + (state.tiles[i].owner === -1 ? 0.16 : 0.68))
+          .multiplyScalar(scale)
+          .project(C);
         b.style.left = (v.x + 1) * 50 + '%';
         b.style.top = (1 - v.y) * 50 + '%';
         b.hidden = v.z > 1;
@@ -1364,8 +1570,23 @@ window.realmScene = function (THREE, K, pick) {
   return {
     update,
     duel,
+    pose(k, e) {
+      if (fight) {
+        fight.k = k;
+        fight.e = e;
+        dirty = true;
+      }
+    },
     finish,
+    display(f) {
+      if (!champions[f]) return;
+      displayed = f;
+      exhibit.clear();
+      exhibit.add(champions[f].clone());
+      exhibit.scale.setScalar(f === 5 ? 2.16 : 2.44);
+    },
     setView(v) {
+      if (v !== 'Halle') displayed = -1;
       mode = v;
       angle = 0;
       zoom = 1;

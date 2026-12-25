@@ -44,7 +44,6 @@ window.boot = function (T, K, offline = false) {
     guard = 0,
     busy = false,
     view = 'Tisch',
-    jobs = [],
     timer,
     focusId = 0;
   const rng = { int: (a, b) => a + Math.floor(Math.random() * (b - a + 1)) };
@@ -69,9 +68,13 @@ window.boot = function (T, K, offline = false) {
     document.body.prepend(board);
     const cells = K.map.map(({ i, x, z }) => {
       const cell = document.createElement('button');
-      cell.style.left = 50 + x * 15 + '%';
-      cell.style.top = 50 + z * 13.1 + '%';
+      cell.style.left = 50 + x * 12.2 + '%';
+      cell.style.top = 50 + z * 10.6 + '%';
       cell.onclick = () => pick(i);
+      cell.oncontextmenu = (e) => {
+        e.preventDefault();
+        if (s && !busy) inspect(i);
+      };
       board.append(cell);
       return cell;
     });
@@ -109,7 +112,7 @@ window.boot = function (T, K, offline = false) {
       },
     };
   }
-  const scene = document.createElement('canvas').getContext('webgl2') ? window.realmScene(T, K, pick) : mapOnly();
+  const scene = document.createElement('canvas').getContext('webgl2') ? window.realmScene(T, K, pick, inspect) : mapOnly();
 
   const post = (kr, data) => parent.postMessage({ kr, data }, location.origin);
   const myIndex = () => room.seats.findIndex((x) => x.id === room.myId);
@@ -147,7 +150,10 @@ window.boot = function (T, K, offline = false) {
     }
     if (kr === 'action') {
       const updated = K.applyAction(local, 'me', data, rng);
-      if (!updated) return;
+      if (!updated) {
+        if (film) done();
+        return;
+      }
       local = updated;
       room.game = K.viewFor(local, 'me');
     }
@@ -308,6 +314,7 @@ window.boot = function (T, K, offline = false) {
     let left = [],
       right = [];
     if (d?.firstStrike) left.push('Orks · erster Angriff +1 Treffer');
+    if (af === 0 && e.left >= 3) left.push('Menschen · +1 Würfel');
     if (af === 1 && wood) left.push('Elfen · +2 Würfel');
     if (df === 1 && wood) right.push('Elfen · +1 Block');
     left.push(
@@ -371,6 +378,37 @@ window.boot = function (T, K, offline = false) {
       (s || !offline ? btn('exit', offline ? 'Menü' : 'Verlassen') : '');
   }
   function sync(data) {
+    if (film && data.game && data.game.seq < s.seq && data.game.seq !== 0) return;
+    if (film && data.game) {
+      const q = data.game,
+        c = film;
+      if (q.seq === s.seq) {
+        room = data;
+        volumes();
+        return;
+      }
+      if (c.phase === 'sent' && q.seq === c.order.seq + 1 && q.battle?.from === c.order.from && q.battle.to === c.order.to) {
+        room = data;
+        s = q;
+        c.e = q.battle;
+        sel = q.battle.taken ? c.e.to : c.e.from;
+        to = -1;
+        plan = 0;
+        reveal(c);
+        return;
+      }
+      if (q.seq > s.seq && (!c.order || c.phase === 'roll' || c.phase === 'strike')) {
+        if (!pending.length || pending.at(-1).game.seq !== q.seq) pending.push(data);
+        else pending[pending.length - 1] = data;
+        return;
+      }
+      stopFight();
+    }
+    if (!data.game) {
+      stopFight();
+      pending = [];
+    }
+
     let old = s;
     room = data;
     s = data.game;
@@ -378,6 +416,7 @@ window.boot = function (T, K, offline = false) {
     if (!s) {
       scene.setView('Halle');
       scene.update(K.createGame(room.seats, rng));
+      scene.display?.(faction(room.seats[myIndex()] || room.seats[0]));
       showLobby();
       return;
     }
@@ -422,7 +461,7 @@ window.boot = function (T, K, offline = false) {
     $('lobby').hidden = false;
     $('lobby').innerHTML =
       '<small>' +
-      (offline ? 'Einzelspiel · 2 bis 6 Plätze' : 'Raum ' + esc(room.code) + ' · ' + btn('invite', 'Link kopieren')) +
+      (offline ? '61 Gebiete · 2 bis 6 Plätze' : 'Raum ' + esc(room.code) + ' · ' + btn('invite', 'Link kopieren')) +
       '</small><h2>Wähle dein Volk</h2><div class="grid">' +
       F.map(([name], j) =>
         btn(
@@ -490,6 +529,12 @@ window.boot = function (T, K, offline = false) {
       a.name,
       '<p>' +
         a.terrain +
+        ({
+          Schrein: ' · +1 ◆ je Runde',
+          Thron: ' · +2 ◆ je Runde',
+          Dorf: ' · +1 Rekrut je Zug, auch bei mehreren Dörfern',
+          Berg: ' · Drachen können diesen Berg überfliegen',
+        }[a.terrain] || '') +
         ' · ' +
         esc(s.players[t.owner]?.name || 'Neutral') +
         ' · ' +
@@ -614,14 +659,13 @@ window.boot = function (T, K, offline = false) {
         btn('cancel', 'Zurück');
       hint =
         'Ziel: ' +
-        s.tiles[to].n +
-        ' Truppen · ' +
         K.map[to].terrain +
+        (s.tiles[to].fort ? ' · befestigt' : '') +
         ' · ' +
         K.distance(sel, to) +
-        ' Befehl(e) · ' +
+        (K.distance(sel, to) === 1 ? ' Befehl · ' : ' Befehle · ') +
         (atk
-          ? ['+1 Treffer, weniger Schutz.', 'Ignoriert einen Block.', 'Zerstört die Befestigung.'][plan]
+          ? ['+1 Treffer.', '+1 Block, umgeht 1 Block.', '+1 Block, zerstört Befestigung.'][plan]
           : 'Eine Truppe bleibt zurück.');
     } else {
       if (sel !== -1) {
@@ -632,6 +676,7 @@ window.boot = function (T, K, offline = false) {
           ' · ' +
           v.n +
           '</h3>' +
+          (Math.min(20 - v.n, s.pool) > 1 ? btn('single', '+1 einzeln', 'single') : '') +
           btn('recruit', '+' + Math.min(s.pool, 20 - v.n) + ' Rekrutieren', s.pool ? 'primary' : '', !s.pool || v.n === 20) +
           btn('fort', v.fort ? 'Befestigt' : 'Befestigen', '', v.fort || s.built || (!s.ap && p.f !== 2));
         hint = s.ap && v.n > 1 ? 'Goldenes Ziel wählen oder Auswahl aufheben.' : 'Ein Krieger muss zur Wache bleiben.';
@@ -640,6 +685,35 @@ window.boot = function (T, K, offline = false) {
       line += btn('end', 'Zug beenden', s.ap ? '' : 'primary');
     }
     a.innerHTML = '<div class="row">' + state + line + '</div><p>' + hint + '</p>';
+    if (to >= 0 && s.tiles[to].owner !== s.current && s.tiles[to].n) {
+      const line = document.createElement('div');
+      line.className = 'intel';
+      const refresh = () => {
+        const [atk, def] = K.diceCount(p.f, to, n, s.tiles[to].n);
+        line.innerHTML =
+          '<b>' +
+          K.map[sel].name +
+          ' → ' +
+          K.map[to].name +
+          '</b><span>' +
+          n +
+          ' gegen ' +
+          s.tiles[to].n +
+          '</span><strong>' +
+          atk +
+          ' ⚄</strong> gegen <em>' +
+          def +
+          ' ⚄</em> · ' +
+          (s.tiles[sel].n - n) +
+          (s.tiles[sel].n - n === 1 ? ' bleibt zurück' : ' bleiben zurück');
+      };
+      a.prepend(line);
+      refresh();
+      $('count').addEventListener('input', (e) => {
+        n = +e.target.value;
+        refresh();
+      });
+    }
     if ($('count'))
       $('count').oninput = (e) => {
         $('num').textContent = n = +e.target.value;
@@ -650,60 +724,199 @@ window.boot = function (T, K, offline = false) {
         render();
       };
   }
+  // Drive camera, dice, blows and sound from one frame clock. A human order
+  // stays local until release. Only the authoritative response supplies faces.
+  let film = null,
+    pending = [],
+    frame = 0;
+  const stage = $('battle');
   function stopFight() {
-    jobs.forEach(clearTimeout);
-    jobs = [];
+    cancelAnimationFrame(frame);
+    film = null;
     scene.finish();
     busy = false;
-    $('battle').hidden = true;
+    stage.hidden = true;
+    stage.replaceChildren();
+    document.body.classList.remove('cinema');
   }
   function done() {
     stopFight();
     render();
+    while (!busy && pending.length) sync(pending.shift());
     bot();
   }
-  function startFight(e) {
+  function caption(c, text) {
+    stage.innerHTML =
+      '<div class="location"><small>' +
+      K.map[c.e.to].terrain +
+      ' · ' +
+      c.e.left +
+      ' gegen ' +
+      c.e.right +
+      '</small><h2>' +
+      K.map[c.e.to].name +
+      '</h2></div><div class="fight">' +
+      text +
+      '</div>';
+  }
+  function sequence(c, ms, step, next) {
+    let elapsed = 0,
+      previous;
+    function tick(now) {
+      if (film !== c) return;
+      if (!document.hidden && !$('book').open) elapsed += Math.min(160, now - (previous ?? now));
+      previous = now;
+      const k = Math.min(1, elapsed / ms);
+      step(k);
+      if (k === 1) next();
+      else frame = requestAnimationFrame(tick);
+    }
+    frame = requestAnimationFrame(tick);
+  }
+  function formation(order) {
+    const t = s.tiles[order.to];
+    startFight(
+      { from: order.from, to: order.to, att: s.current, def: t.owner, left: order.n, right: t.n, attack: order.plan },
+      order,
+    );
+  }
+  function startFight(e, order) {
     busy = true;
-    render();
-    const time = quick ? 850 : 3150;
-    if (!quick) scene.duel(e, time);
     const af = s.players[e.att].f,
       df = s.players[e.def]?.f ?? -1;
-    const name = [F[af][0], F[df]?.[0] || 'Wache'];
-    reports.unshift({ e, af, df, name, turn: s.round });
-    reports.splice(10);
-    $('battle').hidden = false;
-    $('battle').innerHTML =
-      '<div class="fight"><div class="duelGrid">' +
-      [false, true]
-        .map(
-          (def) =>
-            '<section><small>' +
-            name[+def] +
+    const c = (film = {
+      e,
+      order,
+      af,
+      df,
+      name: [F[af][0], F[df]?.[0] || 'Wache'],
+      fast: quick || (!order && e.def !== myIndex()),
+      phase: 'approach',
+    });
+    document.body.classList.add('cinema');
+    stage.hidden = false;
+    stage.style.opacity = '1';
+    caption(c, '<small>' + c.name[0] + ' · ' + K.tactics[e.attack] + '</small><h3>Truppen im Anmarsch</h3>');
+    if (!c.fast) scene.duel(e);
+    play('march');
+    sequence(
+      c,
+      c.fast ? 240 : 1390,
+      (k) => scene.pose?.(k * 0.34, e),
+      () => {
+        if (!order) return reveal(c);
+        if (c.fast) return release(c);
+        c.phase = 'ready';
+        const [a, d] = K.diceCount(af, e.to, e.left, e.right);
+        caption(
+          c,
+          '<div class="row"><small>' +
+            c.name[0] +
             ' · ' +
-            (def ? K.guards[e.guard] : K.tactics[e.attack]) +
+            a +
+            ' Würfel</small><span class="versus">⚔</span><small>' +
+            c.name[1] +
+            ' · ' +
+            d +
+            ' Würfel</small></div><div class="row">' +
+            btn('retreat', 'Zurück') +
+            btn('roll', 'Würfeln', 'primary') +
+            '</div>',
+        );
+      },
+    );
+  }
+  function release(c) {
+    c.phase = 'sent';
+    caption(c, '<small>Der Befehl ist erteilt …</small>');
+    if (!offline)
+      setTimeout(() => {
+        if (film === c && c.phase === 'sent') {
+          done();
+          modal('Noch keine Antwort', '<p>Der Spielstand wurde noch nicht bestätigt. Prüfe die Verbindung zum Tisch.</p>');
+        }
+      }, 12000);
+    send('action', c.order);
+  }
+  function cube(v, def, i) {
+    return (
+      '<span class="cubeSlot"><span class="cube" style="--delay:' +
+      i * 31 +
+      'ms">' +
+      Array.from({ length: 6 }, (_, j) => face((v + j) % 6, def)).join('') +
+      '</span></span>'
+    );
+  }
+  function reveal(c) {
+    c.phase = 'roll';
+    const { e, af, df, name } = c;
+    const dice = (settled) =>
+      '<div class="duelGrid">' +
+      [e.ad, e.dd]
+        .map(
+          (roll, i) =>
+            '<section><small>' +
+            name[i] +
+            ' · ' +
+            (i ? K.guards[e.guard] : K.tactics[e.attack]) +
             '</small><div class="dice">' +
-            diceRow(def ? e.dd : e.ad, def) +
+            (settled ? diceRow(roll, !!i) : roll.map((v, j) => cube(v, !!i, j)).join('')) +
             '</div></section>',
         )
         .join('') +
-      '</div><div class="row"><h3 id="result">Die Würfel fallen</h3>' +
-      btn('report0', 'Wurf erklären') +
-      btn('skip', 'Weiter ›') +
-      '</div></div>';
+      '</div><div id="verdict" class="row" aria-live="polite"></div>';
+    caption(c, dice(false));
+    $('verdict').textContent = 'Die Würfel fallen';
     play('dice');
-    const at = (p, fn) => jobs.push(setTimeout(fn, p * time));
-    at(0.24, () => {
-      $('result').textContent =
-        (e.blocked ? e.blocked + ' geblockt · ' : '') + 'Angriff −' + e.lost + ' · Abwehr −' + e.kills;
-    });
-    if (e.kills || e.blocked || e.lost) at(0.435, () => play('hit'));
-    at(0.69, () => {
-      $('result').textContent =
-        (e.taken ? 'Gebiet erobert' : e.kills === e.right ? 'Gebiet verwaist' : 'Abwehr hält') +
-        (e.revive >= 0 ? ' · Rückkehr zur Burg' : '');
-    });
-    at(1, done);
+    sequence(
+      c,
+      c.fast ? 430 : 1050,
+      () => scene.pose?.(0.34, e),
+      () => {
+        reports.unshift({ e, af, df, name, turn: s.round });
+        reports.splice(10);
+        caption(c, dice(true));
+        $('verdict').textContent = K.tactics[e.attack] + ' gegen ' + K.guards[e.guard];
+        c.phase = 'strike';
+        let hit = false,
+          counter = false,
+          outcome = false;
+        sequence(
+          c,
+          c.fast ? 900 : 3730,
+          (u) => {
+            const k = 0.34 + u * 0.66;
+            scene.pose?.(k, e);
+            if (k >= 0.489 && !hit) {
+              hit = true;
+              if (e.kills || e.blocked) play('hit');
+              $('verdict').textContent = (e.blocked ? e.blocked + ' geblockt · ' : '') + 'Abwehr −' + e.kills;
+            }
+            if (k >= 0.626 && !counter) {
+              counter = true;
+              if (e.lost) play('hit');
+              $('verdict').textContent = 'Angriff −' + e.lost + ' · Abwehr −' + e.kills;
+            }
+            if (k >= 0.727 && !outcome) {
+              outcome = true;
+              const verdict = e.taken ? 'Erobert' : e.kills === e.right ? 'Verwaist' : 'Abwehr hält';
+              $('verdict').innerHTML =
+                '<b>' +
+                verdict +
+                ' · −' +
+                e.lost +
+                ' / −' +
+                e.kills +
+                '</b>' +
+                btn('report0', 'Wurf erklären') +
+                btn('skip', 'Weiter ›');
+            }
+            if (!c.fast && k > 0.84) stage.style.opacity = String(Math.max(0, (1 - k) / 0.16));
+          },
+          done,
+        );
+      },
+    );
   }
   $('book').addEventListener('close', bot);
   function modal(title, html) {
@@ -717,17 +930,31 @@ window.boot = function (T, K, offline = false) {
       'Der Rat der Sechs',
       `<p>Am Ende einer Runde mit mindestens ${K.target} Splittern oder nach Runde 8 gewinnt das reichste Volk. Bei Gleichstand zählen zuerst Gebiete, dann Truppen. Bei völligem Gleichstand teilt ihr den Sieg.</p>
 <h3>Die Krone schmieden</h3><p>Je drei Gebiete geben 1 ◆. Jeder Schrein mit blauem Kristall gibt 1 ◆ zusätzlich, der Thron in der Mitte 2 ◆. Alle erhalten ihre Splitter nach der gesamten Runde. Der Startplatz wandert dann einen Sitz weiter.</p>
-<h3>Dein Zug</h3><p>Wähle ein eigenes Gebiet. Setze dort deine drei kostenlosen Rekruten ein. Verteile sie bei Platzmangel weiter, bis zu 20 pro Gebiet. Unbenutzte Rekruten verfallen. Du hast drei Befehle, im Duell beim allerersten Zug zwei. Wer im Duell als Zweites zieht, beginnt dafür mit zwei Splittern.</p>
-<p>Ein Marsch oder Angriff kostet einen Befehl. Wähle ein goldenes Ziel und stelle die Truppenzahl ein. Eine Wache bleibt zurück. Die Heimatburgen der Mitspieler sind geschützt. Einmal pro Zug kannst du für einen Befehl befestigen. Das blockt einen Treffer pro Schlacht.</p>
+<h3>Dein Zug</h3><p>Wähle ein eigenes Gebiet. Setze dort deine drei kostenlosen Rekruten ein. Mit „+1“ verteilst du sie einzeln, mit „Rekrutieren“ setzt du die übrigen zusammen ein. In ein Gebiet passen 20 Truppen. Unbenutzte Rekruten verfallen. Du hast drei Befehle. Wer zu Zugbeginn mindestens ein Dorf mit Windmühle hält, erhält einen zusätzlichen Rekruten.</p>
+<p>Ein Marsch oder Angriff kostet einen Befehl. Wähle ein goldenes Ziel und stelle die Truppenzahl ein. Im Filmmodus kannst du nach dem Anmarsch noch umkehren. Erst „Würfeln“ macht den Angriff verbindlich. Im Kurzmodus wird automatisch gewürfelt. Eine Wache bleibt zurück. Die Heimatburgen der Mitspieler sind geschützt. Einmal pro Zug kannst du für einen Befehl befestigen. Das blockt einen Treffer pro Schlacht.</p>
 <h3>Symbolwürfel</h3><p>Bis zu vier Angreifer und drei Verteidiger würfeln je einmal. ⚔ und ➶ treffen, ⛨ blockt. ♛ gibt einen Block und beim Angriff zusätzlich einen Treffer. Zwei ⚑ ergeben einen Block und im Angriff einen Treffer. Ab zwei ☠ verliert die eigene Seite zusätzlich eine Einheit.</p>
 <h3>Angriff und geheime Abwehr</h3><p>Sturm bringt einen Treffer. Flanke umgeht einen Block. Belagerung zerstört die Befestigung vor dem Wurf. Flanke und Belagerung geben außerdem einen Block gegen Gegenangriffe.</p>
 <p>Lege zum Zugende eine verdeckte Abwehr fest. Der erste Befehl und neutrale Wachen sind zufällig. Schildwall kontert Sturm, Hinterhalt kontert Flanke, Ausfall kontert Belagerung. Ein Konter blockt einen Treffer. Hinterhalt trifft beim Konter zusätzlich, Ausfall immer.</p>
 <p>Verluste gelten gleichzeitig. Sind alle Verteidiger besiegt, rücken die Überlebenden ein. Sonst bleiben die Truppen auf ihren Seiten. Du kannst erneut angreifen.</p>
 <h3>Die Völker</h3>` +
         F.map((f, i) => '<p>' + seal(i) + ' <b>' + f[0] + '</b> · ' + f[3] + '</p>').join('') +
-        '<hr><p>Ziehen dreht den Tisch, das Mausrad zoomt. „Kurz“ verkürzt die Schlachten. Über „Tisch“ setzt du die Ansicht zurück.</p>',
+        '<hr><p>Ziehen dreht den Tisch, das Mausrad zoomt. Rechtsklick zeigt Gebietsdetails. Leertaste würfelt und Esc bricht die Aufstellung ab. „Kurz“ verkürzt die Schlachten. Über „Tisch“ setzt du die Ansicht zurück.</p>',
     );
   }
+  document.addEventListener('keydown', (e) => {
+    if ($('book').open || e.repeat) return;
+    if (e.key === 'Escape') {
+      if (film?.phase === 'ready') stage.querySelector('[data-do=retreat]')?.click();
+      else if (mine() && to !== -1) {
+        to = -1;
+        render();
+      }
+    }
+    if (e.code === 'Space' && film?.phase === 'ready' && document.activeElement?.dataset.do !== 'retreat') {
+      e.preventDefault();
+      release(film);
+    }
+  });
   document.onclick = async (e) => {
     const b = e.target.closest('button[data-do]');
     if (!b) return;
@@ -791,6 +1018,7 @@ window.boot = function (T, K, offline = false) {
           btn('leave', 'Verlassen', 'primary'),
       );
     if (v === 'leave') {
+      pending = [];
       $('book').close();
       stopFight();
       audio.win.pause();
@@ -810,8 +1038,17 @@ window.boot = function (T, K, offline = false) {
       return;
     }
     if (v === 'in' || v === 'out') return scene.scale(v === 'in' ? 0.84 : 1.2);
-    if (v === 'skip') return done();
+    if (v === 'roll' && film?.phase === 'ready') return release(film);
+    if (v === 'retreat' && film?.phase === 'ready') {
+      const c = film;
+      c.phase = 'retreat';
+      stage.replaceChildren();
+      return sequence(c, 810, (u) => scene.pose?.(0.34 * (1 - u), c.e), done);
+    }
+    if (v === 'skip' && film?.phase === 'strike') return done();
     if (!mine()) return;
+    if (v === 'single' || v === 'recruit')
+      return send('action', { seq: s.seq, type: 'recruit', from: sel, ...(v === 'single' ? { n: 1 } : {}) });
     if (v === 'cancel') {
       to = -1;
       render();
@@ -842,7 +1079,9 @@ window.boot = function (T, K, offline = false) {
       send('action', { seq: s.seq, type: 'end', plan: +v.slice(1) });
       return;
     }
-    if (['fort', 'recruit', 'march'].includes(v)) send('action', { seq: s.seq, type: v, from: sel, to, n, plan });
+    if (v === 'march' && to >= 0 && s.tiles[to].owner !== s.current && s.tiles[to].n > 0)
+      return formation({ seq: s.seq, type: 'march', from: sel, to, n, plan });
+    if (['fort', 'march'].includes(v)) send('action', { seq: s.seq, type: v, from: sel, to, n, plan });
   };
   if (offline) sync(room);
   else {

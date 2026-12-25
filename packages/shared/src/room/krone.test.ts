@@ -1,3 +1,4 @@
+import { factions, diceCount } from '../krone';
 import { describe, expect, it } from 'vitest';
 import type { ClientMessage, ServerMessage } from '../protocol';
 import { krPlaces } from '../places';
@@ -109,12 +110,54 @@ describe('Krone rules', () => {
   it('closes the map and limits flight to a single mountain crossing', () => {
     const s = createGame(seats, createRng(1));
     s.current = 5;
-    expect(map).toHaveLength(37);
+    expect(map).toHaveLength(61);
     const h = s.players[5].home,
       far = reachable(s, h).filter((i) => distance(i, h) === 2);
     expect(far.length).toBeGreaterThan(0);
     s.ap = 1;
     expect(reachable(s, h).every((i) => distance(i, h) === 1)).toBe(true);
+  });
+  it('includes the last coast, six homes and a non-stacking village levy', () => {
+    const r = createRng(1),
+      s = createGame(seats, r);
+    expect(new Set(map.map((m) => m.name)).size).toBe(61);
+    expect(new Set(map.map((m) => m.q + ',' + m.r)).size).toBe(61);
+    for (const p of s.players) expect(map[p.home].name).toBe(factions[p.f][2]);
+    s.current = 0;
+    s.first = 0;
+    for (const t of map.filter((m) => m.terrain === 'Dorf')) s.tiles[t.i].owner = 1;
+    const next = applyAction(s, s.players[0].id, { seq: 0, type: 'end', plan: 0 }, r)!;
+    expect(next.pool).toBe(4);
+    s.tiles[60] = { owner: 0, n: 2, fort: false };
+    expect(applyAction(s, s.players[0].id, { seq: 0, type: 'fort', from: 60 }, r)?.tiles[60].fort).toBe(true);
+    expect(applyAction(s, s.players[0].id, { seq: 0, type: 'fort', from: 61 }, r)).toBeNull();
+  });
+  it('splits reinforcements without issuing an attack or spending orders', () => {
+    const r = createRng(7),
+      s = createGame(seats, r),
+      p = s.players[s.current],
+      from = p.home;
+    const add = { seq: 0, type: 'recruit', from, n: 1 } as const;
+    const q = applyAction(s, p.id, add, r)!;
+    expect(q.ap).toBe(s.ap);
+    expect(q.pool).toBe(s.pool - 1);
+    expect(q.tiles[from].n).toBe(s.tiles[from].n + 1);
+    expect(q.battle).toBeNull();
+    for (const n of [0, 1.5, -1, 50]) expect(applyAction(s, p.id, { ...add, n }, r)).toBeNull();
+  });
+  it('previews the same dice that the host rolls for each realm', () => {
+    for (let i = 0; i < 6; i++) {
+      const r = createRng(2),
+        s = createGame(seats, r);
+      s.current = i;
+      const from = s.players[i].home;
+      for (const to of reachable(s, from)) {
+        for (const n of [1, 2, 3, 4]) {
+          const q = applyAction(s, s.players[i].id, { seq: 0, type: 'march', from, to, n, plan: 0 }, r)!;
+          expect([q.battle!.ad.length, q.battle!.dd.length]).toEqual(diceCount(i, to, n, s.tiles[to].n));
+        }
+      }
+    }
   });
   it('resolves a blocked blow, a hit and occupation with the survivors', () => {
     const r = createRng(1),
