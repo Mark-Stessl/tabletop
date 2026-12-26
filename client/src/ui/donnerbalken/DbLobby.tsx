@@ -31,7 +31,7 @@ interface Props {
   onRemove: (id: string) => void;
   onStart: () => void;
   onLeave: () => void;
-  /** opens the rule book (unset while the table is still loading) */
+  /** opens the rule book (unset while it is being fetched) */
   onRules?: () => void;
 }
 

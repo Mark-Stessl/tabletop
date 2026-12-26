@@ -4,6 +4,8 @@ import { Component, lazy, Suspense, useCallback, useState, type ReactNode } from
 import { AnimatePresence, motion } from 'motion/react';
 import { EASE_OUT } from './common';
 import { useTableUp } from '../net/loading';
+import kroneShot from './home/shots/krone.jpg';
+import tavern from './donnerbalken/tavern.webp';
 import { FLAT_VIEW } from '../scene/quality';
 import type { Color } from '@tabletop/shared';
 import type { BoardSize, HpMap } from '@tabletop/shared';
@@ -46,7 +48,12 @@ const LOADING = {
   eichhoernchen: { title: 'Eichhörnchenalarm', line: 'Die Eiche wächst …' },
   zinnenwacht: { title: 'Zinnenwacht', line: 'Die Fackeln werden entzündet …' },
   drachenhort: { title: 'Glutruine', line: 'Die Ruine wird aufgeschichtet …' },
+  krone: { title: 'Die zersplitterte Krone', line: 'Die Häuser rufen zu den Waffen …' },
+  donnerbalken: { title: 'Donnerbalken', line: 'Die Schänke wird geöffnet …' },
 } as const;
+
+/** games whose loading screen lies on a picture */
+const PICTURE: Partial<Record<keyof typeof LOADING, string>> = { krone: kroneShot, donnerbalken: tavern };
 
 /** Full loading screen over a game's scene until it has loaded and drawn its first frames
  * (same as Stadtgold's), fading out onto the running table. */
@@ -60,6 +67,9 @@ export function GameLoading({ game, show }: { game: keyof typeof LOADING; show: 
           className={`sg-loading game-loading ${game === 'mensch' ? '![background:radial-gradient(70%_60%_at_50%_35%,#1d6b7c,#0e3547_75%,#061c27)] ![color:#f4ead0] [&_.sg-loading\\_\\_bar>span]:![background:#f0a63c]' : game === 'crocodoc' ? '![background:radial-gradient(70%_60%_at_50%_35%,#116693,#063559_75%,#021a2e)] ![color:#eafcff] [&_.sg-loading\\_\\_bar>span]:![background:#c0fa62]' : game === 'drachenhort' ? '![background:radial-gradient(70%_60%_at_50%_35%,#3b2f5a,#1b1628_75%,#0b0814)] ![color:#f6ead2] [&_.sg-loading\\_\\_bar>span]:![background:#ffc46b]' : game === 'zinnenwacht' ? '![background:radial-gradient(70%_60%_at_50%_35%,#3a3f45,#1b1e22_75%,#0a0b0d)] ![color:#f0e6cf] [&_.sg-loading\\_\\_bar>span]:![background:#aab0b6]' : game === 'eichhoernchen' ? '![background:radial-gradient(70%_60%_at_50%_35%,#1d5a43,#0b261e_75%,#04120d)] ![color:#fff0cf] [&_.sg-loading\\_\\_bar>span]:![background:#e0a25a]' : game === 'seeschlacht' ? '![background:radial-gradient(70%_60%_at_50%_35%,#0f3a6e,#071a33_75%,#020a16)] ![color:#e3f2ff] [&_.sg-loading\\_\\_bar>span]:![background:#46b8ff]' : ''}`}
           data-game={game}
           role="status"
+          style={PICTURE[game] ? { background: `radial-gradient(75% 70% at 50% 48%, #0b0a12b8, #0b0a1266 60%, #0b0a12d9), url(${PICTURE[game]}) center / cover` } : undefined}
+          initial={PICTURE[game] ? { opacity: 0 } : false}
+          animate={{ opacity: 1, transition: { duration: 0.28, ease: EASE_OUT } }}
           exit={{ opacity: 0, transition: { duration: 0.7, ease: EASE_OUT } }}
         >
           <span className="sg-loading__eyebrow [font:800_12px/1_var(--font-display)] [letter-spacing:0.24em] uppercase [color:rgba(247,_217,_138,_0.8)]">Willkommen bei</span>

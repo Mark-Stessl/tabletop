@@ -1,5 +1,15 @@
 # Patch notes
 
+- `v1.70.15` · 2026-12-26 · Alle: 🟡 **Überarbeitung** · Online-Punkte je Spiel feiner: schlicht mit leichtem Schein in Farbblitz, Hoppelstumpf und Eichhörnchenalarm, weiter in der Ecke in Seeschlacht, keiner mehr in Orakel
+
+- `v1.70.14` · 2026-12-26 · Glutruine: 🟡 **Überarbeitung** · Der Zurück-Knopf der Lobby ist aus demselben Stein wie der Raumcode
+
+- `v1.70.13` · 2026-12-26 · Donnerbalken: 🟡 **Überarbeitung** · Die Lobby liegt auf einem gemalten Bild der Schänke und lädt sofort, der Tisch kommt zum Spielstart
+
+- `v1.70.12` · 2026-12-26 · Die zersplitterte Krone: 🟢 **Neu** · Ladebild auf dem Weg in die Lobby; die Lobby ist eine ganze Karte mit drei Teilen
+
+- `v1.70.11` · 2026-12-26 · Alle: 🟢 **Neu** · Im Hauptmenü mit der Maus durch die Spiele wischen und die Kartenreihe ziehen
+
 - `v1.70.10` · 2026-12-26 · Alle: 🟡 **Überarbeitung** · Der Online-Punkt in den Lobbys sieht aus wie der ✕-Knopf, nur grün; Avatare Eichel und Kapitän verbessert
 
 - `v1.70.9` · 2026-12-26 · Glutruine: 🟡 **Überarbeitung** · Im Modus Klassisch gibt es keinen Drachen mehr

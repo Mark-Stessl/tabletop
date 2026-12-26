@@ -9,8 +9,13 @@
 <p><img src="docs/pages/patch-fresh.svg" width="100%" alt="Frisch serviert"></p>
 
 <details open>
-<summary><b>Samstag, 26. Dezember</b> · 10 Änderungen</summary>
+<summary><b>Samstag, 26. Dezember</b> · 15 Änderungen</summary>
 
+- 🟡 **Alle** · Online-Punkte je Spiel feiner: schlicht mit leichtem Schein in Farbblitz, Hoppelstumpf und Eichhörnchenalarm, weiter in der Ecke in Seeschlacht, keiner mehr in Orakel <sub>v1.70.15</sub>
+- 🟡 **Glutruine** · Der Zurück-Knopf der Lobby ist aus demselben Stein wie der Raumcode <sub>v1.70.14</sub>
+- 🟡 **Donnerbalken** · Die Lobby liegt auf einem gemalten Bild der Schänke und lädt sofort, der Tisch kommt zum Spielstart <sub>v1.70.13</sub>
+- 🟢 **Die zersplitterte Krone** · Ladebild auf dem Weg in die Lobby; die Lobby ist eine ganze Karte mit drei Teilen <sub>v1.70.12</sub>
+- 🟢 **Alle** · Im Hauptmenü mit der Maus durch die Spiele wischen und die Kartenreihe ziehen <sub>v1.70.11</sub>
 - 🟡 **Alle** · Der Online-Punkt in den Lobbys sieht aus wie der ✕-Knopf, nur grün; Avatare Eichel und Kapitän verbessert <sub>v1.70.10</sub>
 - 🟡 **Glutruine** · Im Modus Klassisch gibt es keinen Drachen mehr <sub>v1.70.9</sub>
 - 🟡 **Hoppelstumpf** · Das Ziel am Bachlauf ist jetzt ein Glücksklee, dazu vier neue Klee-Avatare <sub>v1.70.8</sub>
