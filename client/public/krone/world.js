@@ -660,6 +660,13 @@ window.realmScatter = function (T, parent, map, xz, streams, wind, relief) {
       flower: [2, ['#fff1c4']],
       pebble: [30, ['#8f8980', '#aaa297', '#6f6a66']],
     },
+    Mine: { tuft: [9, ['#7c8a4a', '#959156']], pebble: [34, ['#8f8980', '#aaa297', '#6f6a66', '#c79a3c']] },
+    Hafen: { tuft: [16, ['#8d9b3a', '#a9a743', '#c2b454']], pebble: [12, ['#d8c9a0', '#b9aa86']] },
+    Ruine: {
+      tuft: [30, ['#5f8a35', '#7f9d3e', '#93ad4a']],
+      flower: [10, ['#fff1c4', '#c9a6ff', '#8fb8ff']],
+      pebble: [12, ['#cfc6ae', '#a59d88']],
+    },
   };
   for (const tile of map) {
     const mix = mixes[tile.terrain];
@@ -817,6 +824,7 @@ window.realmMarks = function (T, scene) {
       m.sig = sig;
       m.info = info;
       shield(m.c, info);
+      m.sprite.material.opacity = info.dim ? 0.38 : 1;
       m.map.needsUpdate = true;
     },
     // px: what one screen pixel measures for a sprite that ignores distance

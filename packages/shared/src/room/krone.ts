@@ -3,12 +3,15 @@ import { lobbyState } from './mensch';
 import {
   applyAction,
   botAction,
+  classic,
   createGame,
+  shuffleLands,
   viewFor,
   MAX_PLAYERS,
   type Action,
   colors as COLORS,
   type State,
+  type Terrain,
 } from '../krone';
 import type { Rng } from '../stadtgold/rng';
 import type { GameState } from '../mensch/types';
@@ -28,6 +31,9 @@ export interface KrRoom extends RoomBase {
   seats: FbSeat[];
   /** null in the lobby */
   match: State | null;
+  /** what lies where: the known island, or a shuffled one that changes with every match */
+  lands: Terrain[];
+  mixed: boolean;
   rng: Rng;
   /** pending bot / takeover move, keyed by seq */
   actTimer: TimerHandle | null;
@@ -58,7 +64,7 @@ export class KroneModule implements GameModule<KrRoom> {
   }
 
   handles(t: string): boolean {
-    return t === 'start' || t === 'addBot' || t === 'krAction' || t === 'krFaction' || t === 'krPace';
+    return t === 'start' || t === 'addBot' || t === 'krAction' || t === 'krFaction' || t === 'krPace' || t === 'krLands';
   }
 
   handle(room: KrRoom, playerId: string, connId: string, msg: Record<string, unknown>): void {
@@ -81,6 +87,13 @@ export class KroneModule implements GameModule<KrRoom> {
       // how long bots wait follows the host, whose table shows the fights in full or in short
       case 'krPace':
         if (playerId === room.hostId) room.brisk = msg.brisk === true;
+        return;
+      case 'krLands':
+        this.host.requireHost(room, playerId);
+        if (room.match) throw new RequestError('ALREADY_STARTED', 'Das Spiel läuft schon.');
+        room.mixed = msg.mixed === true;
+        room.lands = room.mixed ? shuffleLands(room.rng) : classic;
+        this.host.changed(room, []);
         return;
       case 'krAction': {
         const m = room.match;
@@ -109,6 +122,8 @@ export class KroneModule implements GameModule<KrRoom> {
       emptyTimer: null,
       seats: [seat],
       match: null,
+      lands: classic,
+      mixed: false,
       goneSince: new Map(),
       awayTimer: null,
       rng: this.deps.sgRng?.() ?? cryptoRng(),
@@ -174,6 +189,8 @@ export class KroneModule implements GameModule<KrRoom> {
         room: this.host.info(room),
         seats: room.seats,
         game: room.match ? viewFor(room.match, playerId) : null,
+        lands: room.lands,
+        mixed: room.mixed,
       });
     }
   }
@@ -202,7 +219,7 @@ export class KroneModule implements GameModule<KrRoom> {
       secrets: Object.fromEntries(room.secrets),
       version: room.version,
       autoplayFor: null,
-      kr: { seats: room.seats, game: room.match },
+      kr: { seats: room.seats, game: room.match, lands: room.lands, mixed: room.mixed },
     };
   }
 
@@ -217,6 +234,8 @@ export class KroneModule implements GameModule<KrRoom> {
       version: copy.version,
       emptyTimer: null,
       match: copy.kr.game,
+      lands: copy.kr.lands ?? classic,
+      mixed: !!copy.kr.mixed,
       seats: copy.kr.seats.map((s) => ({ ...s, connected: !!s.isBot, away: false })),
       goneSince: new Map(copy.kr.seats.filter((s) => !s.isBot).map((s) => [s.id, this.host.now()])),
       awayTimer: null,
@@ -243,9 +262,12 @@ export class KroneModule implements GameModule<KrRoom> {
     if (room.match && room.match.phase !== 'gameOver') throw new RequestError('ALREADY_STARTED', 'Das Spiel läuft schon.');
     if (room.seats.length < 2) throw new RequestError('BAD_REQUEST', `Mindestens 2 Spieler nötig.`);
     this.clearTimer(room);
+    // a rematch on a shuffled island gets a new one
+    if (room.mixed && room.match) room.lands = shuffleLands(room.rng);
     const state = createGame(
       room.seats.map((s) => ({ id: s.id, name: s.name, color: s.color })),
       room.rng,
+      room.lands,
     );
     room.busyUntil = 0;
     this.commitResult(room, state);

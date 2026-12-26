@@ -172,11 +172,14 @@ window.boot = async function (T, K, offline = false) {
     tome = window.realmTome(K, () => train(0));
 
   const post = (kr, data) => parent.postMessage({ kr, data }, location.origin);
+  // choosing where the men of the selected land should go
+  let moving = false;
   const myIndex = () => room.seats.findIndex((x) => x.id === room.myId);
   const faction = (x) => K.colors.indexOf(x.color);
   // once a fight is decided the board already shows what comes next, though nothing can be pressed until the camera is back
   const mine = () => s && s.phase === 'play' && s.current === myIndex() && (!busy || film?.phase === 'result' || film?.phase === 'depart');
-  const goals = () => (sel >= 0 && mine() && s.ap && s.tiles[sel].n > 1 ? K.reachable(s, sel) : []);
+  const shift = () => (sel >= 0 && mine() && s.tiles[sel].n > 1 ? K.movable(s, sel).filter((i) => s.tiles[i].n < 20) : []);
+  const goals = () => (moving ? shift() : sel >= 0 && mine() && s.ap && s.tiles[sel].n > 1 ? K.reachable(s, sel) : []);
   function send(kr, data) {
     if (!offline) {
       post(kr, data);
@@ -382,7 +385,7 @@ window.boot = async function (T, K, offline = false) {
     );
   }
   /* ───── the interface around the map ───── */
-  const land = { Dorf: 'i-dorf', Wald: 'i-wald', Berg: 'i-berg', Ebene: 'i-ebene', Burg: 'i-festung', Schrein: 'i-schrein', Thron: 'i-thron' };
+  const land = { Dorf: 'i-dorf', Wald: 'i-wald', Berg: 'i-berg', Ebene: 'i-ebene', Mine: 'i-mine', Hafen: 'i-hafen', Ruine: 'i-ruine', Burg: 'i-festung', Schrein: 'i-schrein', Thron: 'i-thron' };
   const icon = (i) => (K.map[i].terrain === 'Dorf' && s?.tiles[i].fort ? 'i-stadt' : land[K.map[i].terrain]);
   const tactics = [
       ['i-sturm', 'Sturm', '+1 Treffer'],
@@ -427,7 +430,7 @@ window.boot = async function (T, K, offline = false) {
     const t = s.tiles[to],
       foe = t.owner !== s.current && t.n > 0;
     if (!foe) return count(s.tiles[sel].n - n, 'bleibt', 'bleiben') + ' hier';
-    const [a, d] = K.diceCount(s.players[s.current].f, to, n, t.n, to === 0 && t.owner < 0);
+    const [a, d] = K.diceCount(s, to, n);
     return '<b>' + a + '</b>' + pic('i-w0') + '<i>gegen</i><b>' + d + '</b>' + pic('i-v1');
   }
   function deck() {
@@ -445,12 +448,13 @@ window.boot = async function (T, K, offline = false) {
     const end = piece('end', 'i-horn', 'Zug beenden', '', s.ap ? '' : 'main');
     if (to >= 0) {
       const t = s.tiles[to],
-        foe = t.owner !== s.current && t.n > 0,
+        own = t.owner === s.current,
+        foe = !own && t.n > 0,
         max = Math.max(1, Math.min(s.tiles[sel].n - 1, foe ? 19 : 20 - t.n));
       const big = foe && to === 0 && t.owner < 0;
       setDeck(
         'to' + to,
-        orders(K.distance(sel, to)) +
+        orders(own ? Number(s.moved) : K.marchCost(s, sel, to)) +
           '<div class="row">' +
           where(to, foe ? count(t.n, big ? 'Wächter' : 'Gegner', big ? 'Wächter' : 'Gegner') + (t.fort ? ' hinter Mauern' : ' in Stellung') : benefit(to, true)) +
           '<div class="muster"><div class="step"><button data-step="-1" aria-label="Eine weniger">−</button><output id="much">' + num(n, 46) +
@@ -462,15 +466,24 @@ window.boot = async function (T, K, offline = false) {
               '</div>'
             : '') +
           piece('cancel', 'i-zurueck', 'Zurück', '', 'back') +
-          piece('march', foe ? 'i-angriff' : 'i-marsch', foe ? 'Angreifen' : 'Marschieren', '<span id="odds">' + odds() + '</span>', 'main', n < 1) +
+          piece('march', foe ? 'i-angriff' : 'i-marsch', foe ? 'Angreifen' : own ? 'Verschieben' : 'Marschieren', '<span id="odds">' + odds() + '</span>', 'main', n < 1) +
           '</div>',
       );
       return;
     }
+    if (sel >= 0 && moving)
+      return setDeck(
+        'move' + sel,
+        orders(Number(s.moved)) +
+          '<div class="row"><div class="site wide">' + pic('i-marsch', 'thing') + '<div><h2>Wohin verschieben?</h2><p>' +
+          (s.moved ? 'Noch ein Umzug kostet 1 Befehl und geht nur ins Nachbarland.' : 'Einmal je Zug gratis, so weit deine Länder zusammenhängen.') +
+          '</p></div></div>' + piece('cancel', 'i-zurueck', 'Zurück', '', 'back') + '</div>',
+      );
     if (sel >= 0) {
       const v = s.tiles[sel],
         room_ = Math.min(20 - v.n, s.pool),
-        cost = K.fortCost(s, sel);
+        cost = K.fortCost(s, sel),
+        men = K.fortMen(s, sel);
       return setDeck(
         'own' + sel,
         orders() +
@@ -478,13 +491,14 @@ window.boot = async function (T, K, offline = false) {
           where(sel) +
           (room_ > 1 ? piece('single', 'i-rekrut', 'Rekrut', 'einen', 'one') : '') +
           piece('recruit', 'i-rekrut', 'Rekruten', room_ > 0 ? 'alle ' + room_ : s.pool ? 'Land ist voll' : 'verteilt', '', room_ < 1) +
+          piece('move', 'i-marsch', 'Verschieben', v.n < 2 ? 'zu wenige' : !shift().length ? 'kein Ziel' : s.moved ? '1 Befehl' : 'gratis', '', !shift().length) +
           piece(
             'fort',
             'i-burg',
-            v.fort ? 'Befestigt' : K.map[sel].terrain === 'Dorf' ? 'Stadt bauen' : 'Befestigen',
-            v.fort ? 'steht schon' : s.built ? 'nächster Zug' : cost ? '1 Befehl' : 'kostenlos',
+            v.fort ? 'Befestigt' : men ? 'Stadt bauen' : 'Befestigen',
+            v.fort ? 'steht schon' : s.built ? 'nächster Zug' : men ? (v.n > men ? men + ' Truppen' : 'ab ' + (men + 1) + ' Truppen') : cost ? '1 Befehl' : 'kostenlos',
             '',
-            v.fort || s.built || s.ap < cost,
+            !K.canFort(s, sel),
           ) +
           end +
           '</div>',
@@ -515,7 +529,7 @@ window.boot = async function (T, K, offline = false) {
   // the houses on the left, the room top left and the way to the crown
   function table() {
     $('place').innerHTML =
-      '<div><b>' + (offline ? 'Die Krone' : 'Raum ' + esc(room.code)) + '</b><small>Runde ' + s.round + ' von ' + K.limit + '</small></div>' +
+      '<div><b>' + (offline ? 'Die Krone' : 'Raum ' + esc(room.code)) + '</b><small>Runde ' + s.round + '</small></div>' +
       '<button data-do="rules">' + pic('i-buch') + 'Regeln</button>';
     const H = $('houses'),
       names = s.players.map((v) => v.f + v.name).join();
@@ -534,8 +548,8 @@ window.boot = async function (T, K, offline = false) {
         away = !!room.seats[i]?.away,
         lands = K.owned(s, i).length;
       el.classList.toggle('turn', i === s.current);
-      el.classList.toggle('away', away);
-      el.querySelector('small').innerHTML = away ? '<i class="offline">Offline</i> Bot' : count(lands, 'Land', 'Länder');
+      el.classList.toggle('away', away || !!v.out);
+      el.querySelector('small').innerHTML = v.out ? 'Ausgeschieden' : away ? '<i class="offline">Offline</i> Bot' : count(lands, 'Land', 'Länder');
       el.title = (away ? 'Offline. Ein Bot spielt weiter. ' : '') + '+' + K.income(s, i) + ' Splitter am Ende der Runde';
       const points = el.querySelector('.score');
       if (points.dataset.v !== String(v.score)) {
@@ -547,10 +561,10 @@ window.boot = async function (T, K, offline = false) {
     if (W.dataset.key !== names) {
       W.dataset.key = names;
       W.innerHTML =
-        '<div class="path">' +
+        '<div class="path" style="--n:' + (K.target + 1) + '">' +
         Array.from(
           { length: K.target + 1 },
-          (_, k) => '<i class="s' + (k % 3 ? '' : ' third') + '" style="--k:' + k + '">' + (k && k % 3 === 0 && k < K.target ? num(k, 13) : '') + '</i>',
+          (_, k) => '<i class="s' + (k % 5 ? '' : ' fifth') + '" style="--k:' + k + '">' + (k && k % 5 === 0 && k < K.target ? num(k, 13) : '') + '</i>',
         ).join('') +
         s.players.map((v) => '<span class="walker" style="--cloth:var(--cloth' + v.f + ')">' + pic('p' + v.f) + '</span>').join('') +
         '</div><div class="goal">' + pic('i-krone') + num(K.target, 20) + '</div>';
@@ -646,8 +660,10 @@ window.boot = async function (T, K, offline = false) {
         q.battle?.from === c.order.from &&
         q.battle.to === c.order.to
       ) {
+        const old = s;
         room = data;
         s = q;
+        news = tidings(old);
         c.e = q.battle;
         sel = q.battle.taken ? c.e.to : c.e.from;
         to = -1;
@@ -673,7 +689,7 @@ window.boot = async function (T, K, offline = false) {
     volumes();
     if (!s) {
       scene.setView('Halle');
-      scene.update(K.createGame(room.seats, rng), -1, [], -1, null);
+      scene.update(K.createGame(room.seats, rng, K.lands), -1, [], -1, null);
       scene.display?.(faction(room.seats[myIndex()] || room.seats[0]));
       showLobby();
       return;
@@ -698,10 +714,16 @@ window.boot = async function (T, K, offline = false) {
       old && s.current === old.current && s.round === old.round && sel >= 0 && s.tiles[sel]?.owner === s.current;
     sel = keep ? (s.battle?.taken ? s.battle.to : to >= 0 && s.tiles[to].owner === s.current ? to : sel) : -1;
     to = -1;
+    moving = false;
     plan = 0;
     guard = s.players[myIndex()]?.guard ?? 0;
-    if (sel < 0 && mine() && s.ap && s.pool > 0) sel = s.players[s.current].home;
+    if (sel < 0 && mine() && s.ap && s.pool > 0) {
+      // the own castle, or the strongest land once that is lost
+      const { home } = s.players[s.current];
+      sel = s.tiles[home].owner === s.current ? home : K.owned(s, s.current).sort((a, b) => s.tiles[b].n - s.tiles[a].n)[0];
+    }
     seen = witness(old);
+    news = tidings(old);
     if (s.phase === 'play' && (!old || s.current !== old.current || s.round !== old.round || s.seq === 0)) callOut(s.seq ? old : null);
     if (s.battle && old && s.seq > old.seq) startFight(s.battle, null, old);
     else {
@@ -729,6 +751,16 @@ window.boot = async function (T, K, offline = false) {
         );
       }).join('') +
       '</div><div class="gift"><b>' + F[f][2] + '</b><p>' + F[f][3] + '</p></div>' +
+      (offline
+        ? ''
+        : '<h2>Karte</h2><div class="maps">' +
+          [['Klassisch', 'Immer dieselbe Insel', false], ['Zufall', 'Jede Partie neu gemischt', true]]
+            .map(
+              ([name, text, on]) =>
+                '<button data-do="map' + Number(on) + '" class="' + (on === !!room.mixed ? 'chosen' : '') + '" aria-pressed="' + (on === !!room.mixed) + '"' + (room.host ? '' : ' disabled') + '><b>' + name + '</b><small>' + text + '</small></button>',
+            )
+            .join('') +
+          '</div>') +
       '<h2>Am Tisch<small>' + room.seats.length + ' von 6</small></h2><div class="seats">' +
       room.seats
         .map(
@@ -764,6 +796,7 @@ window.boot = async function (T, K, offline = false) {
     } else if (s.tiles[i].owner === s.current) {
       sel = sel === i ? -1 : i;
       to = -1;
+      moving = false;
     } else {
       inspect(i);
       return;
@@ -779,14 +812,21 @@ window.boot = async function (T, K, offline = false) {
   document.body.append(viewer);
   function benefit(i, after = false) {
     return {
-      Dorf: s.tiles[i].fort && !after ? 'Stadt: +1 Splitter je Runde und +1 Rekrut' : '+1 Rekrut je Zug. Befestigt wird es zur Stadt',
+      Dorf: s.tiles[i].fort && !after ? 'Stadt: +1 Splitter je Runde und +1 Rekrut' : '+1 Rekrut je Zug. Für ' + K.cityMen + ' Truppen wird es zur Stadt',
       Ebene: '+1 Rekrut je Zug',
+      Mine: '+1 Rekrut je Zug, und jede Mine zählt',
+      Hafen: 'Von hier fahren Schiffe in jeden anderen Hafen',
+      Ruine: s.tiles[i].loot ? 'Hier liegt ein Schatz für den ersten Eroberer' : 'Der Schatz ist schon gehoben',
       Wald: 'Mauern kosten hier nichts',
       Berg: '+1 Block für die Abwehr',
       Schrein: '+1 Splitter je Runde',
       Thron:
         '+' + K.throneIncome + ' Splitter je Runde' + (K.protectedThrone(s) ? '. Geschützt bis Ende Runde ' + s.throneUntil : ''),
-      Burg: s.players.some((p) => p.home === i) ? 'Heimatburg, niemand kann sie angreifen' : '+1 Splitter je Runde',
+      Burg: !s.players.some((p, k) => p.home === i && k === s.tiles[i].owner)
+        ? '+1 Splitter je Runde'
+        : s.round < K.homesOpen
+          ? 'Heimatburg, erst ab Runde ' + K.homesOpen + ' angreifbar'
+          : 'Heimatburg, jetzt angreifbar',
     }[K.map[i].terrain];
   }
   function leaveSite(resume = true) {
@@ -846,24 +886,24 @@ window.boot = async function (T, K, offline = false) {
     if (!mine() || !s.ap) return -1;
     return K.owned(s, s.current)
       .filter((j) => s.tiles[j].n > 1 && K.reachable(s, j).includes(i))
-      .sort((a, b) => K.distance(a, i) - K.distance(b, i) || s.tiles[b].n - s.tiles[a].n)[0] ?? -1;
+      .sort((a, b) => K.marchCost(s, a, i) - K.marchCost(s, b, i) || s.tiles[b].n - s.tiles[a].n)[0] ?? -1;
   }
   function inspect(i) {
     const t = s.tiles[i],
       a = K.map[i],
       owner = s.players[t.owner],
       from = t.owner === s.current ? -1 : striker(i),
-      home = s.players.findIndex((p) => p.home === i),
       throne = i === 0 && !owner,
       temple = throne || (a.terrain === 'Schrein' && !owner);
     const facts = [
       [icon(i), benefit(i)],
       ...(t.fort && a.terrain !== 'Burg' ? [['i-burg', 'Mauern: +1 Block für die Abwehr']] : []),
       ...(i === 0 ? [['i-schildwall', throne ? 'Wächter: 5 Würfel, 1 Block und 1 Gegenschlag mehr' : 'Hohe Mauern: +1 Block für die Abwehr']] : []),
+      ...(a.terrain === 'Schrein' && !owner ? [['i-schildwall', 'Tempelritter würfeln immer mit ' + K.shrineDice + ' Würfeln']] : []),
       ...(throne ? [['i-rekrut', 'Jede Runde kommen 2 Wächter nach'], ['i-belagerung', 'Je 4 Angreifer +1 Treffer, höchstens 3']] : []),
     ];
     const reason =
-      from >= 0 || !mine() || t.owner === s.current || (home >= 0 && t.owner === home) || (i === 0 && K.protectedThrone(s))
+      from >= 0 || !mine() || t.owner === s.current || K.sealedHome(s, i) || (i === 0 && K.protectedThrone(s))
         ? ''
         : s.ap
           ? 'Du brauchst ein Gebiet daneben mit mindestens 2 Truppen.'
@@ -898,6 +938,23 @@ window.boot = async function (T, K, offline = false) {
     if (left < 0) return { i: grown, text: count(n, 'Rekrut', 'Rekruten') + ' für ' + name(grown) };
     return { i: grown, from: left, text: s.tiles[grown].owner === old.tiles[grown].owner ? count(n, 'Truppe zieht', 'Truppen ziehen') + ' nach ' + name(grown) : 'besetzt ' + name(grown) };
   }
+  // What everybody at the table should hear about: a treasure, or a house that has lost everything.
+  let news = [];
+  function tidings(old) {
+    if (!old || s.phase !== 'play') return [];
+    const list = [];
+    if (s.find) {
+      const p = s.players[s.find.who];
+      list.push([p.f, 'i-ruine', 'Schatz in ' + K.map[s.find.i].name, s.find.what === 'splitter' ? '+' + count(s.find.n, 'Splitter', 'Splitter') : '+' + count(s.find.n, 'Truppe', 'Truppen')]);
+    }
+    s.players.forEach((p, i) => p.out && !old.players[i]?.out && list.push([p.f, 'p' + p.f, 'Kein Land mehr', p.name + ' scheidet aus']));
+    return list;
+  }
+  function tell() {
+    if (!news.length) return;
+    const [f, image, small, big] = news.shift();
+    proclaim(f, pic(image) + '<div><small>' + esc(small) + '</small><b>' + esc(big) + '</b></div>', false).onfinish = tell;
+  }
   // A new turn is called out under the way to the crown, long enough to be read.
   const herald = document.createElement('div');
   herald.id = 'herald';
@@ -905,11 +962,14 @@ window.boot = async function (T, K, offline = false) {
   function callOut(old) {
     const p = s.players[s.current],
       fresh = !old || s.round !== old.round;
-    herald.style.setProperty('--cloth', 'var(--cloth' + p.f + ')');
-    herald.className = mine() ? 'own' : '';
-    herald.innerHTML = pic('p' + p.f) + '<div>' + (fresh ? '<small>Runde ' + s.round + ' von ' + K.limit + '</small>' : '') + '<b>' + (mine() ? 'Du bist am Zug' : esc(p.name) + ' ist am Zug') + '</b></div>';
+    proclaim(p.f, pic('p' + p.f) + '<div>' + (fresh ? '<small>Runde ' + s.round + '</small>' : '') + '<b>' + (mine() ? 'Du bist am Zug' : esc(p.name) + ' ist am Zug') + '</b></div>', mine());
+  }
+  function proclaim(f, html, own) {
+    herald.style.setProperty('--cloth', 'var(--cloth' + f + ')');
+    herald.className = own ? 'own' : '';
+    herald.innerHTML = html;
     herald.getAnimations().forEach((a) => a.cancel());
-    herald.animate(
+    return herald.animate(
       [
         { opacity: 0, transform: 'translateY(-14px) scale(.96)', easing: 'cubic-bezier(.23,1,.32,1)' },
         { opacity: 1, transform: 'none', offset: 0.17 },
@@ -930,6 +990,7 @@ window.boot = async function (T, K, offline = false) {
     watched = true;
     table();
     deck();
+    if (!busy) tell();
     if (!menu.hidden && !menu.querySelector('input:active, input:focus, .sure')) paintMenu();
   }
 
@@ -962,10 +1023,10 @@ window.boot = async function (T, K, offline = false) {
         .map(
           (v, k) =>
             '<li style="--cloth:var(--cloth' + v.f + ');--k:' + k + '"><em>' + num(1 + order.findIndex((o) => o.r === v.r), 30) + '</em>' + pic('p' + v.f, '', F[v.f][0]) +
-            '<span><b>' + esc(v.name) + '</b><small>' + count(K.owned(s, v.i).length, 'Land', 'Länder') + '</small></span><strong>' + num(v.score, 32) + pic('i-splitter') + '</strong></li>',
+            '<span><b>' + esc(v.name) + '</b><small>' + (v.out ? 'Ausgeschieden' : count(K.owned(s, v.i).length, 'Land', 'Länder')) + '</small></span><strong>' + num(v.score, 32) + pic('i-splitter') + '</strong></li>',
         )
         .join('') +
-      '</ol>' + (room.earned ? '<p class="coins">+' + room.earned + ' Münzen</p>' : '') + '<div class="row">' + leaver +
+      '</ol>' + (room.earned ? '<p class="coins">+' + room.earned + ' Münzen</p>' : '') + '<div class="row"><button class="leave" data-do="quit">' + (offline ? 'Zum Menü' : 'Partie verlassen') + '</button>' +
       (room.host ? '<button class="big" data-do="start">Revanche</button>' : '') + '</div></div>';
     if (box.dataset.html !== html) box.innerHTML = box.dataset.html = html;
   }
@@ -1015,7 +1076,7 @@ window.boot = async function (T, K, offline = false) {
   }
   function lay(c) {
     const { e, af, df } = c,
-      sizes = K.diceCount(af, e.to, e.left, e.right, e.to === 0 && e.def < 0),
+      sizes = e.ad ? [e.ad.length, e.dd.length] : K.diceCount(s, e.to, e.left),
       total = sizes[0] + sizes[1];
     const side = (k) => {
       const f = k ? df : af,
@@ -1345,7 +1406,8 @@ window.boot = async function (T, K, offline = false) {
     }
     if (e.key === 'Escape') {
       if (film?.phase === 'ready') stage.querySelector('[data-do=retreat]')?.click();
-      else if (mine() && to !== -1) {
+      else if (mine() && (to !== -1 || moving)) {
+        if (to === -1) moving = false;
         to = -1;
         render();
       }
@@ -1388,6 +1450,7 @@ window.boot = async function (T, K, offline = false) {
       if (from < 0) return;
       sel = from;
       to = i;
+      moving = false;
       n = Math.min(s.tiles[sel].n - 1, 19);
       houseSound('pick', s.current);
       return render();
@@ -1433,8 +1496,9 @@ window.boot = async function (T, K, offline = false) {
           '<h3>Was geschah</h3><div class="tale">' + s.log.map((l) => '<p>' + esc(l).replace(/ · /g, ', ') + '</p>').join('') + '</div>',
         'log',
       );
-    if (v === 'leave') {
-      if (!sure) {
+    if (/^map[01]$/.test(v)) return send('lands', v === 'map1');
+    if (v === 'leave' || v === 'quit') {
+      if (v === 'leave' && !sure) {
         b.classList.add('sure');
         sure = setTimeout(calm, 4000);
         b.onblur = calm;
@@ -1485,7 +1549,12 @@ window.boot = async function (T, K, offline = false) {
     if (!mine() || busy) return;
     if (v === 'single' || v === 'recruit')
       return send('action', { seq: s.seq, type: 'recruit', from: sel, ...(v === 'single' ? { n: 1 } : {}) });
+    if (v === 'move') {
+      moving = true;
+      return render();
+    }
     if (v === 'cancel') {
+      if (to < 0) moving = false;
       to = -1;
       render();
       return;
@@ -1507,6 +1576,7 @@ window.boot = async function (T, K, offline = false) {
     }
     if (v === 'march' && to >= 0 && s.tiles[to].owner !== s.current && s.tiles[to].n > 0)
       return formation({ seq: s.seq, type: 'march', from: sel, to, n, plan });
+    if (v === 'march' && to >= 0 && s.tiles[to].owner === s.current) return send('action', { seq: s.seq, type: 'move', from: sel, to, n });
     if (['fort', 'march'].includes(v)) send('action', { seq: s.seq, type: v, from: sel, to, n, plan });
   };
   if (offline) sync(room);

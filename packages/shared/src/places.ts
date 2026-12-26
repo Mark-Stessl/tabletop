@@ -150,6 +150,12 @@ export function zwPlaces(g: import('./zinnenwacht').View, seats: Seat[]): Place[
   return rank(g.players, seats, (id) => (id === g.winner ? Infinity : zinnenwacht.progress(board, g.players.find((p) => p.id === id)!.house)));
 }
 
+/** Krone: a player without land is out; everybody still holding some shares place 1 */
+export function krOutPlaces(g: krone.View, seats: Seat[], me: string): Place[] | null {
+  if (g.phase === 'gameOver' || !g.players.find((p) => p.id === me)?.out) return null;
+  return rank(g.players, seats, (id) => g.players.find((p) => p.id === id)!.out ?? 100);
+}
+
 export function krPlaces(g: krone.View, seats: Seat[]): Place[] | null {
   if (g.phase !== 'gameOver') return null;
   return rank(g.players, seats, id => krone.rank(g, g.players.findIndex(p => p.id === id)));

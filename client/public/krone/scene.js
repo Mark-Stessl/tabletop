@@ -173,6 +173,9 @@ window.realmScene = function (THREE, K, pick, inspect, folk) {
     if (group.userData.site !== undefined) prune(group);
     return mesh(group, geom, paint);
   }
+  // which shrine or village of the island this is: the lands lie elsewhere in every shuffled match
+  const nth = (i) => K.map.filter((m) => m.terrain === K.map[i].terrain).findIndex((m) => m.i === i);
+  const EYRIE = K.map.filter((m) => m.terrain === 'Schrein')[3].i;
   const world = g(S),
     units = [],
     hits = [],
@@ -271,6 +274,9 @@ window.realmScene = function (THREE, K, pick, inspect, folk) {
         Dorf: '#cca443',
         Ebene: '#aba545',
         Burg: '#b89365',
+        Mine: '#7d6349',
+        Hafen: '#c9b07a',
+        Ruine: '#8f9a5c',
       }[a.terrain],
     );
   }
@@ -442,6 +448,8 @@ window.realmScene = function (THREE, K, pick, inspect, folk) {
   // the seat looking at the table; null in the lobby, where nothing is shaded
   let mine = null;
   // A political map: every house floods its land, free country stays in the shade.
+  // choosing where to send men within the own realm: everything else steps back
+  const ownMove = (s, from, legal) => from >= 0 && legal.length > 0 && s.tiles[legal[0]].owner === s.tiles[from].owner;
   function paintMap(s, from, legal, to, conquered) {
     const key = [mine, ...s.tiles.map((t) => t.owner), from, to, ...legal].join('/');
     if (painted === key) return;
@@ -462,6 +470,7 @@ window.realmScene = function (THREE, K, pick, inspect, folk) {
       c.fillStyle = owner < 0 ? 'rgba(11, 16, 32, ' + shade + ')' : color(owner) + 'a8';
       c.fill(paths[i]);
     });
+    const shifting = ownMove(s, from, legal);
     // only the outer edge of a realm is drawn, so neighbouring provinces merge into one land
     s.tiles.forEach(({ owner }, i) => {
       if (owner < 0) return;
@@ -487,7 +496,7 @@ window.realmScene = function (THREE, K, pick, inspect, folk) {
         [x, z] = xz[i];
       c.save();
       c.clip(p);
-      c.fillStyle = '#ffdb6540';
+      c.fillStyle = shifting ? '#ffe27a70' : '#ffdb6540';
       c.fill(p);
       c.translate(x, z);
       c.scale(inset, inset);
@@ -502,8 +511,7 @@ window.realmScene = function (THREE, K, pick, inspect, folk) {
   // One textured surface for all land. Retain the individual polygons for picking.
   const top = [],
     uv = [],
-    cliffs = [],
-    cliffColor = [];
+    rim = [];
   const keyOf = ([x, z]) => Math.round(x * 1000) + ':' + Math.round(z * 1000);
   const counts = new Map();
   for (const r of outlines) for (const v of r) counts.set(keyOf(v), (counts.get(keyOf(v)) || 0) + 1);
@@ -528,14 +536,119 @@ window.realmScene = function (THREE, K, pick, inspect, folk) {
       const a = ring[k],
         b = ring[(k + 1) % ring.length];
       if (counts.get(keyOf(a)) > 1 && counts.get(keyOf(b)) > 1) continue;
-      const [u, v] = a,
-        [l, h] = b;
-      cliffs.push(u, 0, v, l, 0, h, l, -0.38, h, u, 0, v, l, -0.38, h, u, -0.38, v);
-      const shade = 0.3 + rand() * 0.61;
-      for (const f of [1, 0.84, 0.18, 1, 0.18, 0.21])
-        cliffColor.push(0.45 * shade * f, 0.34 * shade * f, 0.25 * shade * f);
-      if (k % 2 === 0) ball(rock, rand() < 0.5 ? 0x448c87 : 0x9bd6cc, u, -0.325, v, 0.23, 0.033, 0.188);
-      if (rand() < 0.21) ball(rock, 0x645648, u * 1.03, -0.33, v * 1.03, 0.15, 0.13 + rand() * 0.19, 0.13);
+      rim.push([a, b]);
+    }
+  }
+  // One coast round the whole island: a grassy lip, broken rock below it and a strip of sand running out into the
+  // sea. It follows the outline smoothly, so no corner between two lands sticks out.
+  function coastline() {
+    const next = new Map(rim.map(([a, b]) => [keyOf(a), [a, b]])),
+      loop = [];
+    for (let step = rim[0]; step && loop.length < rim.length; step = next.get(keyOf(step[1]))) loop.push(step[0]);
+    const N = loop.length,
+      at = (k) => loop[(k + N) % N],
+      noise = (k, n) => {
+        const v = sin(k * 127.1 + n * 311.7) * 43758.54;
+        return v - Math.floor(v);
+      },
+      mouths = streams.map(({ route }) => route.at(-1));
+    // pointing out to sea, averaged over a few steps so corners turn gently
+    const outward = (k) => {
+      const a = at(k - 5),
+        b = at(k + 5),
+        l = Math.hypot(b[0] - a[0], b[1] - a[1]),
+        n = [(b[1] - a[1]) / l, -(b[0] - a[0]) / l],
+        [x, z] = at(k);
+      return n[0] * x + n[1] * z < 0 ? [-n[0], -n[1]] : n;
+    };
+    // [height, how far out, unevenness of both, colours]
+    const rows = [
+      [0.004, -0.01, 0, 0, [0x7d8c3f, 0x8d9a4a]],
+      [-0.045, 0.05, 0.012, 0.03, [0x6d6a3a, 0x7b7442]],
+      [-0.13, 0.055, 0.02, 0.045, [0x8a7a66, 0x9c8b74, 0x786a59]],
+      [-0.235, 0.13, 0.025, 0.07, [0x74675a, 0x887a6a, 0x665b50]],
+      [-0.305, 0.27, 0.01, 0.07, [0xdcc692, 0xe6d3a3]],
+      [-0.37, 0.56, 0, 0.1, [0xc9b98a, 0xb9b38c]],
+    ];
+    const STEP = 3,
+      count = Math.floor(N / STEP),
+      grid = Array.from({ length: count }, (_, c) => {
+        const k = c * STEP,
+          [x, z] = at(k),
+          [nx, nz] = outward(k),
+          wet = Math.min(...mouths.map((m) => Math.hypot(m[0] - x, m[1] - z)));
+        return rows.map(([y, d, ry, rd], n) => {
+          // at a river mouth the rock steps back and the sand reaches further
+          const open = wet < 0.24 ? 1 - wet / 0.24 : 0,
+            out = d + (noise(k, n) - 0.5) * 2 * rd + (n > 3 ? 0.1 * open : 0);
+          return [x + nx * out, y + (noise(k, n + 9) - 0.5) * 2 * ry - (n && n < 4 ? 0.02 * open : 0), z + nz * out];
+        });
+      });
+    const xyz = [],
+      rgb = [],
+      tone = new T.Color();
+    const face = (a, b, c, n, k) => {
+      // every face looks out and up
+      const [u, v] = [b.map((q, j) => q - a[j]), c.map((q, j) => q - a[j])],
+        ny = u[2] * v[0] - u[0] * v[2],
+        nx = u[1] * v[2] - u[2] * v[1],
+        nz = u[0] * v[1] - u[1] * v[0];
+      const turned = ny + (nx * a[0] + nz * a[2]) * 0.2 < 0;
+      for (const q of turned ? [a, c, b] : [a, b, c]) xyz.push(...q);
+      const list = rows[n][4];
+      tone.setHex(list[Math.floor(noise(k, n + 20) * list.length)]).multiplyScalar(0.9 + 0.2 * noise(k, n + 30));
+      for (let j = 0; j < 3; j++) rgb.push(tone.r, tone.g, tone.b);
+    };
+    for (let c = 0; c < count; c++) {
+      const p = grid[c],
+        q = grid[(c + 1) % count];
+      // the lip follows every point of the land's edge, so no gap opens above it
+      const edge = Array.from({ length: (c === count - 1 ? N - c * STEP : STEP) + 1 }, (_, j) => at(c * STEP + j)).map(([x, z]) => [x, 0.002, z]);
+      for (let j = 0; j + 1 < edge.length; j++) face(edge[j], edge[j + 1], j * 2 < edge.length - 1 ? p[1] : q[1], 1, c);
+      face(p[1], q[1], edge[Math.floor(edge.length / 2)], 1, c);
+      for (let n = 1; n < rows.length - 1; n++) {
+        face(p[n], q[n], p[n + 1], n + 1, c * 2);
+        face(q[n], q[n + 1], p[n + 1], n + 1, c * 2 + 1);
+      }
+      if (Math.min(...mouths.map((m) => Math.hypot(m[0] - p[0][0], m[1] - p[0][2]))) < 0.5) continue;
+      // boulders at the foot of the rock and tufts on the lip
+      const roll = noise(c, 50);
+      if (roll < 0.34) {
+        const r = 0.055 + 0.085 * noise(c, 51),
+          f = 0.2 + 0.7 * noise(c, 52),
+          b = ball(rock, [0x74695e, 0x8b7f71, 0x5f564e][c % 3], p[3][0] * (1 - f) + p[4][0] * f, -0.29, p[3][2] * (1 - f) + p[4][2] * f, r * 1.15, r * 0.85, r);
+        b.rotation.set(roll * 9, c, roll * 5);
+        if (roll < 0.14) ball(rock, 0x9c8f80, p[4][0], -0.315, p[4][2], r * 0.6, r * 0.45, r * 0.55).rotation.y = c;
+      } else if (roll > 0.72) ball(rock, c % 2 ? 0x7f9440 : 0x6b8236, p[1][0], -0.012, p[1][2], 0.05, 0.03, 0.045).rotation.y = c;
+    }
+    const geo = new T.BufferGeometry();
+    geo.setAttribute('position', new T.Float32BufferAttribute(xyz, 3));
+    geo.setAttribute('color', new T.Float32BufferAttribute(rgb, 3));
+    geo.computeVertexNormals();
+    mesh(world, geo, paint);
+    // where a river meets the sea it runs down over the stones
+    for (const { route } of streams) {
+      const [x, z] = route.at(-1),
+        k = loop.reduce((best, v, j) => (Math.hypot(v[0] - x, v[1] - z) < Math.hypot(loop[best][0] - x, loop[best][1] - z) ? j : best), 0),
+        [nx, nz] = outward(k),
+        bed = [[0.012, -0.1, 0.075], [0.008, 0.06, 0.09], [-0.1, 0.16, 0.1], [-0.235, 0.26, 0.125], [-0.3, 0.42, 0.17], [-0.325, 0.62, 0.25]],
+        strip = [],
+        tint = [];
+      for (let n = 0; n + 1 < bed.length; n++) {
+        const [a, b] = [bed[n], bed[n + 1]].map(([y, d, w]) => [-1, 1].map((s) => [x + nx * d - nz * w * s, y, z + nz * d + nx * w * s]));
+        strip.push(...a[0], ...a[1], ...b[0], ...a[1], ...b[1], ...b[0]);
+        for (let j = 0; j < 6; j++) {
+          tone.setHex([0x1f7f95, 0x2b93a5, 0x7fcdd0, 0xc9efe9, 0x8fded4][n]);
+          tint.push(tone.r, tone.g, tone.b);
+        }
+      }
+      const flow = new T.BufferGeometry();
+      flow.setAttribute('position', new T.Float32BufferAttribute(strip, 3));
+      flow.setAttribute('color', new T.Float32BufferAttribute(tint, 3));
+      mesh(world, flow, new T.MeshBasicMaterial({ vertexColors: true, side: T.DoubleSide }));
+      for (const s of [-1, 1])
+        for (const [d, w, r] of [[0.07, 0.17, 0.085], [0.24, 0.21, 0.07], [0.36, 0.27, 0.05]])
+          ball(rock, r > 0.08 ? 0x8b7f71 : 0x74695e, x + nx * d - nz * w * s, -0.02 - d * 0.75, z + nz * d + nx * w * s, r, r * 0.85, r).rotation.y = d * 20 + s;
     }
   }
   function finishMap() {
@@ -543,10 +656,7 @@ window.realmScene = function (THREE, K, pick, inspect, folk) {
     geo.setAttribute('position', new T.Float32BufferAttribute(top, 3));
     geo.setAttribute('uv', new T.Float32BufferAttribute(uv, 2));
     mesh(world, geo, relief.ground(new T.MeshBasicMaterial({ map: chart }), chartBefore, flood));
-    const wall = new T.BufferGeometry();
-    wall.setAttribute('position', new T.Float32BufferAttribute(cliffs, 3));
-    wall.setAttribute('color', new T.Float32BufferAttribute(cliffColor, 3));
-    mesh(world, wall, new T.MeshBasicMaterial({ side: T.DoubleSide, vertexColors: true }));
+    coastline();
     bake(rock);
   }
   // Six strongholds. The apron, entry arch and steps share a footprint, while
@@ -1348,7 +1458,7 @@ window.realmScene = function (THREE, K, pick, inspect, folk) {
     }
   }
   function town(p, i, style) {
-    const district = (i - 20) / 3,
+    const district = nth(i),
       slateRoof = [0x9e341c, 0x205477, 0x397d78, 0x664465, 0x974027, 0x305068][district];
     cy(p, 0xb29978, 0, 0.019, 0, 0.532, 0.04, 0.573, 18);
     for (let k = 0; k < 12; k++) {
@@ -1715,7 +1825,7 @@ window.realmScene = function (THREE, K, pick, inspect, folk) {
     const stone = castle ? [0xe5ca9b, 0xffe6ba, 0x645154, 0x72381e, 0x675779, 0x462938][f] : 0xb49270;
     const cap = castle
       ? [0x194485, 0x148976, 0xb86a29, 0x992d17, 0x281e41, 0x982811][f]
-      : [0xad4c27, 0x285378, 0x447275][((i - 20) / 3) % 3];
+      : [0xad4c27, 0x285378, 0x447275][nth(i) % 3];
     // Six corners keep services out of the street leading to the gate.
     for (let k = 0; k < 6; k++) {
       const a = (k * pi) / 3,
@@ -1924,7 +2034,7 @@ window.realmScene = function (THREE, K, pick, inspect, folk) {
       });
   }
   function sanctuary(p, i) {
-    const kind = (i - 8) / 2;
+    const kind = nth(i);
     const gem = [0x59deff, 0xa0ff89, 0xffac37, 0x68eaff, 0xd78aff, 0xff6261][kind];
     const tile = [0x276493, 0x248261, 0x93492b, 0x3c6475, 0x634980, 0x8e3039][kind];
     const marble = kind === 4 ? 0x998eab : 0xe7d5ab,
@@ -2150,9 +2260,180 @@ window.realmScene = function (THREE, K, pick, inspect, folk) {
       eagle(q, 0, 0.486, 0, 0.474, ivory);
     }
   }
+  // A hill with a timbered gallery, rails and a cart full of gold.
+  function pithead(p, i) {
+    const stone = [0x6f665f, 0x8a8075, 0x5b534f, 0x9b9183];
+    for (const [x, y, z, w, h, d, c] of [
+      [0, 0.2, -0.6, 0.56, 0.56, 0.36, 0],
+      [-0.42, 0.13, -0.5, 0.4, 0.4, 0.33, 1],
+      [0.43, 0.14, -0.52, 0.38, 0.45, 0.32, 2],
+      [-0.16, 0.5, -0.66, 0.3, 0.36, 0.25, 3],
+      [0.24, 0.45, -0.68, 0.27, 0.32, 0.24, 1],
+      [-0.74, 0.06, -0.3, 0.22, 0.21, 0.2, 2],
+      [0.76, 0.06, -0.28, 0.2, 0.18, 0.2, 3],
+      [0.02, 0.72, -0.7, 0.17, 0.2, 0.16, 1],
+    ])
+      ball(p, stone[c], x, y, z, w, h, d).rotation.set(0.2 * sin(i + x * 9), x * 5 + i, 0.16 * cos(i + z * 7));
+    // veins that glint in the rock
+    for (let k = 0; k < 11; k++) {
+      const a = k * 2.4 + i;
+      shard(p, 0.5 * sin(a), 0.36 + 0.07 * (k % 5), -0.36 - 0.05 * (k % 3), 0.05 + 0.018 * (k % 3), k % 3 ? gold : 0xffdf7a).rotation.set(1.1, a, 0.4);
+    }
+    // the gallery: dark mouth, posts, a heavy lintel with a crossed hammer and pick
+    const door = g(p, 0, 0, -0.2);
+    box(door, 0x0f0c10, 0, 0.19, -0.03, 0.3, 0.37, 0.1);
+    for (const j of [-1, 1]) {
+      box(door, bark, j * 0.185, 0.2, 0.03, 0.07, 0.42, 0.09).rotation.z = j * 0.07;
+      box(door, 0x8a5a2b, j * 0.16, 0.36, 0.06, 0.035, 0.16, 0.035).rotation.z = j * 0.8;
+      rod(door, 0x4d3018, [j * -0.09, 0.44, 0.1], [j * 0.09, 0.6, 0.1], 0.013);
+      box(door, steel, j * 0.09, 0.6, 0.1, 0.1, 0.035, 0.035).rotation.z = -j * 0.72;
+    }
+    box(door, 0x7a4a22, 0, 0.425, 0.03, 0.5, 0.075, 0.12);
+    // rails run out of the dark to the cart
+    for (const j of [-1, 1]) rod(p, 0x59636e, [j * 0.065 - 0.02, 0.028, -0.24], [j * 0.065 - 0.5, 0.028, 0.3], 0.011);
+    for (let k = 0; k < 8; k++) box(p, bark, -0.05 - k * 0.062, 0.014, -0.19 + k * 0.07, 0.2, 0.018, 0.032).rotation.y = 0.72;
+    const cart = g(p, -0.47, 0.03, 0.27);
+    cart.rotation.y = 0.72;
+    cart.scale.setScalar(1.15);
+    for (const u of [-1, 1]) for (const v of [-1, 1]) cy(cart, iron, u * 0.075, 0.035, v * 0.075, 0.034, 0.02, 0.034, 8).rotation.z = pi / 2;
+    plate(cart, 0x7a4a22, [[-0.085, 0], [0.085, 0], [0.12, 0.14], [-0.12, 0.14]], 0, 0.25);
+    for (const z of [-0.12, 0.12]) box(cart, iron, 0, 0.125, z, 0.25, 0.022, 0.016);
+    for (let k = 0; k < 11; k++) ball(cart, k % 3 ? gold : 0xffe08a, 0.07 * sin(k * 2.4), 0.15 + 0.014 * (k % 4), 0.08 * cos(k * 2.4), 0.036, 0.03, 0.034);
+    // hoist on the other side, with a rope and a bucket
+    const hoist = g(p, 0.62, 0, -0.02);
+    for (const j of [-1, 1]) {
+      rod(hoist, 0x8a5a2b, [j * 0.15, 0, 0.11], [0, 0.52, 0], 0.02);
+      rod(hoist, 0x8a5a2b, [j * 0.15, 0, -0.11], [0, 0.52, 0], 0.02);
+    }
+    cy(hoist, 0x5a3a1c, 0, 0.52, 0, 0.055, 0.1, 0.055, 10).rotation.x = pi / 2;
+    rod(hoist, 0xd9c28c, [0, 0.5, 0], [0, 0.17, 0], 0.007);
+    cy(hoist, bark, 0, 0.13, 0, 0.06, 0.09, 0.045, 8);
+    cy(hoist, 0x15120f, 0, 0.012, 0, 0.13, 0.02, 0.14, 10);
+    // heaps of ore, a lantern on a post
+    for (const [x, z, n] of [[0.42, 0.3, 7], [-0.78, 0.02, 6]])
+      for (let k = 0; k < n; k++) ball(p, k % 4 === 0 ? gold : stone[k % 4], x + 0.09 * sin(k * 2.4), 0.03 + 0.022 * (k % 3), z + 0.07 * cos(k * 2.4), 0.05, 0.042, 0.047);
+    for (const [x, z] of [[-0.3, -0.12], [0.33, -0.1]]) {
+      cy(p, bark, x, 0.17, z, 0.013, 0.34, 0.017, 6);
+      box(p, 0xffc45a, x, 0.36, z, 0.045, 0.06, 0.045);
+      cy(p, iron, x, 0.405, z, 0.004, 0.035, 0.04, 6);
+    }
+    for (const [x, z, h] of [[-0.86, -0.32, 0.4], [0.87, -0.42, 0.46], [0.72, -0.66, 0.36]]) pine(p, x, z, h, 0);
+  }
+  // The side of a coastal land that looks out to sea, best one the players can see from the table.
+  function seaward(i) {
+    const open = sides[i].filter((v) => v.other < 0).map(({ pts }) => [pts[6][0] - xz[i][0], pts[6][1] - xz[i][1]]);
+    return open.sort((a, b) => b[1] - a[1])[0];
+  }
+  // Quay houses on land; the jetty reaches over the edge into the sea with a ship alongside.
+  function harbour(p, i) {
+    const [ox, oz] = seaward(i),
+      out = Math.atan2(ox, oz);
+    // houses stand on the landward side, whichever way the sea lies
+    const back = oz > 0.3 ? 0 : ox > 0 ? 0.5 : -0.5;
+    cottage(p, -0.36 - back * 0.3, -0.52, 0.25, 0.78, 1);
+    const store = g(p, 0.32 - back * 0.3, 0, -0.55);
+    store.rotation.y = -0.2;
+    box(store, 0x8a5a2b, 0, 0.17, 0, 0.5, 0.34, 0.34);
+    for (let k = -3; k <= 3; k++) box(store, bark, k * 0.078, 0.17, 0.174, 0.014, 0.34, 0.012);
+    box(store, 0x3a2617, 0, 0.13, 0.178, 0.17, 0.25, 0.014);
+    for (const j of [-1, 1]) box(store, 0x2f6d86, 0, 0.42, j * 0.1, 0.58, 0.04, 0.29).rotation.x = j * 0.72;
+    box(store, gold, 0, 0.525, 0, 0.6, 0.03, 0.04);
+    // lighthouse
+    const x = ox > 0 ? -0.8 : 0.8,
+      light = g(p, x, 0, -0.18);
+    for (let k = 0; k < 5; k++) cy(light, k % 2 ? 0xc8402c : 0xf3ead6, 0, 0.08 + k * 0.145, 0, 0.115 - k * 0.012, 0.146, 0.127 - k * 0.012, 10);
+    cy(light, 0x3a4456, 0, 0.745, 0, 0.115, 0.028, 0.105, 10);
+    cy(light, 0xffdd7a, 0, 0.81, 0, 0.052, 0.1, 0.052, 8);
+    cy(light, 0xc8402c, 0, 0.905, 0, 0.004, 0.1, 0.09, 10);
+    for (const [u, v, c] of [[-0.62, 0.2, 0], [-0.7, 0.32, 1], [0.6, 0.18, 1]]) {
+      cy(p, c ? 0x9a6230 : 0x7a4a22, u, 0.065, v, 0.048, 0.13, 0.044, 8);
+      cy(p, iron, u, 0.09, v, 0.054, 0.012, 0.054, 8);
+    }
+    for (const [u, v, s] of [[0.68, 0.32, 0.1], [0.57, 0.33, 0.08], [0.64, 0.31, 0.07]]) box(p, 0xb98944, u, s === 0.07 ? 0.135 : s / 2, v, s, s, s).rotation.y = u * 4;
+    // jetty and ship, free to reach past the edge of the land
+    const pier = extra(i, null);
+    const q = g(pier);
+    q.rotation.y = out;
+    const from = 0.78,
+      to = 2.36;
+    for (let k = 0; k < 18; k++) box(q, k % 3 ? 0xa9763d : 0x8a5a2b, 0, 0.035, from + (k * (to - from)) / 17, 0.27, 0.03, 0.082);
+    for (const j of [-1, 1])
+      for (const z of [1.42, 1.86, 2.32]) {
+        cy(q, 0x5a3a1c, j * 0.135, -0.13, z, 0.026, 0.46, 0.03, 6);
+        cy(q, 0xe8dcc0, j * 0.135, 0.105, z, 0.028, 0.022, 0.028, 6);
+      }
+    rod(q, 0xd9c28c, [0.135, 0.09, 1.42], [0.135, 0.06, 1.86], 0.008);
+    const ship = g(q, 0.43, -0.31, 2.3);
+    ship.scale.setScalar(0.72);
+    for (let k = 0; k < 4; k++) {
+      const len = 0.38 + 0.045 * k,
+        w = 0.12 + 0.024 * k;
+      const hull = plate(ship, [0x41232a, 0x874325, 0xbb6a32, 0xf5c15f][k], [[-len, 0], [-len * 0.6, -w], [len * 0.6, -w], [len + 0.05, 0], [len * 0.6, w], [-len * 0.6, w]], 0, 0.045);
+      hull.rotation.set(-pi / 2, 0, pi / 2);
+      hull.position.set(0, 0.03 + 0.05 * k, 0);
+    }
+    cy(ship, bark, 0, 0.6, 0, 0.016, 0.9, 0.024, 6);
+    rod(ship, bark, [-0.33, 0.9, 0], [0.33, 0.9, 0], 0.013);
+    plate(ship, 0xf6ecd2, [[-0.31, 0.89], [0.31, 0.89], [0.27, 0.42], [0, 0.36], [-0.27, 0.42]], 0.03, 0.012);
+    plate(ship, 0x2f86a8, [[-0.05, 0.875], [0.05, 0.875], [0.05, 0.4], [-0.05, 0.4]], 0.042, 0.012);
+    shard(ship, 0, 1.1, 0, 0.09, gold);
+    bake(q);
+  }
+  // Broken pillars and half an arch of an older realm; the chest is there until somebody finds it.
+  function ruin(p, i) {
+    // low enough that whatever lies behind stays in view
+    p = g(p);
+    p.scale.y = 0.72;
+    p.userData.site = i;
+    const old = [0xcfc6ae, 0xb3aa94, 0xe2dac4, 0x8d8676],
+      moss = [0x6f8f3e, 0x88a848, 0x567a34];
+    for (let k = 0; k < 3; k++) cy(p, old[(k + 1) % 4], 0, 0.02 + k * 0.034, -0.46, 0.78 - k * 0.07, 0.036, 0.8 - k * 0.07, 9).scale.z = 0.56;
+    [[-0.56, -0.5, 0.74], [-0.3, -0.72, 0.98], [0.3, -0.72, 0.95], [0.56, -0.5, 0.42], [-0.62, -0.2, 0.26]].forEach(([x, z, h], k) => {
+      const q = g(p, x, 0.09, z);
+      box(q, old[3], 0, 0.03, 0, 0.2, 0.07, 0.2);
+      for (let n = 0; n * 0.17 < h; n++) cy(q, old[(n + k) % 3], 0.008 * sin(n * 3 + k), 0.145 + n * 0.17, 0.008 * cos(n * 5), 0.069, 0.166, 0.075, 8).rotation.y = n;
+      if (h > 0.9) box(q, old[2], 0, h + 0.13, 0, 0.21, 0.07, 0.21);
+      else cy(q, old[1], 0.01, h + 0.09, 0, 0.03, 0.09, 0.07, 6).rotation.z = 0.3;
+      ball(q, moss[k % 3], 0.05, h * 0.62, 0.055, 0.045, 0.075, 0.035);
+      ball(q, moss[(k + 1) % 3], -0.06, 0.07, 0.07, 0.075, 0.035, 0.06);
+    });
+    // the arch still stands on one side and has fallen on the other
+    const arch = g(p, 0, 1.27, -0.72);
+    for (let n = 0; n < 9; n++) {
+      if (n === 6 || n === 7) continue;
+      const a = pi - (n * pi) / 8;
+      const b = box(arch, old[n % 3], 0.3 * cos(a), 0.3 * sin(a) - 0.1, 0, 0.125, 0.12, 0.17);
+      b.rotation.z = a - pi / 2;
+    }
+    for (const [x, z, s, t] of [[0.17, -0.3, 0.12, 0.5], [0.42, -0.14, 0.1, 1.2], [-0.38, -0.02, 0.11, 2.2], [0.76, 0.05, 0.09, 0.2], [-0.8, 0.1, 0.08, 1]]) {
+      const b = box(p, old[Math.round(s * 100) % 3], x, s * 0.4, z, s * 1.5, s, s * 1.2);
+      b.rotation.set(0.2, t, 0.25);
+    }
+    const drum = cy(p, old[0], 0.72, 0.075, -0.24, 0.075, 0.34, 0.075, 8);
+    drum.rotation.set(pi / 2, 0, 0.7);
+    // ivy and young trees between the stones
+    for (let k = 0; k < 9; k++) ball(p, moss[k % 3], 0.86 * sin(k * 2.4 + i), 0.035, -0.34 + 0.4 * cos(k * 2.4), 0.09, 0.06, 0.08);
+    oak(p, -0.82, -0.42, 0.42);
+    pine(p, 0.86, -0.5, 0.46, 1);
+    // a chest heaped with splinters, on the old altar
+    box(p, old[3], 0, 0.16, -0.5, 0.36, 0.14, 0.24);
+    const chest = extra(i, null);
+    const c = g(chest, 0, 0.17, -0.49);
+    box(c, 0x7a4a22, 0, 0.055, 0, 0.25, 0.11, 0.16);
+    for (const j of [-1, 0, 1]) box(c, gold, j * 0.1, 0.057, 0, 0.022, 0.118, 0.168);
+    const lid = g(c, 0, 0.11, -0.08);
+    lid.rotation.x = -1;
+    box(lid, 0x8f5a2a, 0, 0.022, 0.08, 0.25, 0.045, 0.16);
+    box(lid, gold, 0, 0.03, 0.155, 0.255, 0.05, 0.02);
+    for (let k = 0; k < 10; k++) ball(c, k % 2 ? gold : 0xffe08a, 0.085 * sin(k * 2.4), 0.115 + 0.01 * (k % 3), 0.045 * cos(k * 2.4), 0.026, 0.018, 0.026);
+    for (let k = 0; k < 4; k++) shard(c, -0.07 + k * 0.047, 0.16, 0.01 * (k % 2), 0.07 + 0.025 * (k % 2), k % 2 ? 0x59deff : 0xa9f0ff);
+    bake(c);
+    hoards[i] = chest;
+  }
+  const hoards = {};
   function landscape(p, i, terrain) {
     p.userData.site = i;
-    const style = Math.floor((i - 20) / 3) % 3;
+    const style = nth(i) % 3;
     if (terrain === 'Burg') {
       const f = (i - 37) / 4;
       fortress(p, f);
@@ -2245,6 +2526,9 @@ window.realmScene = function (THREE, K, pick, inspect, folk) {
       }
       oak(p, -sign * 0.862, -0.296, 0.313);
     } else if (terrain === 'Schrein') sanctuary(p, i);
+    else if (terrain === 'Mine') pithead(p, i);
+    else if (terrain === 'Hafen') harbour(p, i);
+    else if (terrain === 'Ruine') ruin(p, i);
     else coronation(p);
   }
   const wood = grain('#673724', true);
@@ -2299,7 +2583,14 @@ window.realmScene = function (THREE, K, pick, inspect, folk) {
         ])
           life.walker(i, 'sheep', '#ffffff', graze(x + dx, z + dz, 0.085, i + k));
         life.walker(i, 'folk', tunics[i % 7], march(x + 0.4, z - 0.3, x + 0.36, z + 0.45, 0.11, i % 2, 0.012));
-      }
+      } else if (terrain === 'Mine') {
+        for (let k = 0; k < 3; k++) life.walker(i, 'folk', ['#b5651d', '#8a7a5c', '#7b5b3a'][k], march(x - 0.03, z - 0.16, x - 0.62, z + 0.42, 0.13, k * 0.63 + i, 0.012));
+        for (const [dx, dz] of [[-0.3, -0.12], [0.33, -0.1]]) life.fire(i, x + dx, 0.36, z + dz, 0.026);
+      } else if (terrain === 'Hafen') {
+        const [ox, oz] = seaward(i),
+          far = 1.8 / Math.hypot(ox, oz);
+        for (let k = 0; k < 3; k++) life.walker(i, 'folk', tunics[(i + k * 2) % 7], march(x + ox * 0.52, z + oz * 0.52, x + ox * far, z + oz * far, 0.1, k * 0.67 + i, 0.055));
+      } else if (terrain === 'Ruine') life.walker(i, 'folk', '#8a7f9c', loop(x, z + 0.3, 0.62, 0.34, 0.12, i, 0.012));
     }
     const v = new T.Vector3();
     for (const marker of chimneys) {
@@ -2454,7 +2745,7 @@ window.realmScene = function (THREE, K, pick, inspect, folk) {
   for (let i = 0; i < 6; i++) {
     const c = g(trim);
     c.rotation.y = ((i + 0.5) * pi) / 3;
-    const v = g(c, 0, -0.264, -8.81);
+    const v = g(c, 0, -0.264, -10.4);
     // Clinker planking, raised sterncastle and a pair of curved sails.
     for (let k = 0; k < 4; k++) {
       const len = 0.38 + 0.042 * k,
@@ -2660,6 +2951,40 @@ window.realmScene = function (THREE, K, pick, inspect, folk) {
     steps.push(p);
   }
   // Animate reinforcements, friendly movement and fort construction on the actual tiles.
+  // a small column that walks from land to land; the men are only added to the new garrison when it arrives
+  const column = g(world);
+  let journey = null;
+  function setOut(i, from) {
+    const way = K.route(state, from, i),
+      f = state.players[state.tiles[i].owner].f;
+    column.clear();
+    for (let k = 0; k < 3; k++) {
+      const m = folk.piece(f, true, true);
+      m.scale.setScalar(f === 5 ? 0.33 : 0.4);
+      column.add(m);
+    }
+    journey = { way, start: performance.now(), ms: Math.min(2100, 480 + 330 * (way.length - 1)) };
+  }
+  function advance(now) {
+    const u = fight ? 1 : clamp((now - journey.start) / journey.ms),
+      { way } = journey;
+    column.visible = u < 1;
+    if (u === 1) return void (journey = null);
+    column.children.forEach((m, k) => {
+      const d = Math.max(0, Math.min(way.length - 1, smooth(u) * (way.length - 1 + 0.36) - k * 0.18)),
+        n = Math.min(way.length - 2, Math.floor(d)),
+        f = d - n,
+        [ax, az] = xz[way[n]],
+        [bx, bz] = xz[way[n + 1]],
+        far = K.distance(way[n], way[n + 1]) > 1;
+      // between harbours they sail round in a wide arc instead of walking
+      const bow = far ? sin(pi * f) * 2.2 : 0,
+        l = Math.hypot(bx - ax, bz - az),
+        side = ax * (bz - az) - az * (bx - ax) > 0 ? 1 : -1;
+      m.position.set(ax + (bx - ax) * f + ((bz - az) / l) * bow * side, far ? 0.35 * sin(pi * f) : 0.05 * Math.abs(sin(d * 13 + k)), az + (bz - az) * f - ((bx - ax) / l) * bow * side + 0.3);
+      m.rotation.y = Math.atan2(bx - ax, bz - az) - pi / 2;
+    });
+  }
   let arrival = null,
     focusBlend = new T.Vector3(),
     effectiveZoom = 1;
@@ -2741,7 +3066,10 @@ window.realmScene = function (THREE, K, pick, inspect, folk) {
           prev.position.set(fort ? 0 : xz[j][0], 0, fort ? 0 : xz[j][1] + 0.1);
         }
         const from = s.tiles.findIndex((v, i) => v.n < state.tiles[i].n);
-        arrival = { i, from, fort: s.tiles[i].fort && !state.tiles[i].fort, start: performance.now() };
+        const own = from >= 0 && from !== i && s.tiles[i].owner === state.tiles[i].owner && s.tiles[from].owner === s.tiles[i].owner;
+        arrival = null;
+        if (own && !reduced) setOut(i, from);
+        else arrival = { i, from, fort: s.tiles[i].fort && !state.tiles[i].fort, start: performance.now() };
       }
     }
     let conquered = false;
@@ -2853,6 +3181,7 @@ window.realmScene = function (THREE, K, pick, inspect, folk) {
         quiet: b.dataset.kind === 'quiet',
         ward: i === 0 && !!K.protectedThrone(s),
         tone: i === from || i === to ? 'picked' : legal.includes(i) ? 'legal' : '',
+        dim: ownMove(s, from, legal) && i !== from && i !== to && !legal.includes(i),
         n: v.n,
         fort: !!v.fort,
       });
@@ -2975,7 +3304,7 @@ window.realmScene = function (THREE, K, pick, inspect, folk) {
   }
   const distantTrees = conifers.map((_, k) => distantFir(k));
   function wildlife() {
-    const flock = K.map.filter((a) => ['Wald', 'Berg'].includes(a.terrain) || a.i === 14);
+    const flock = K.map.filter((a) => ['Wald', 'Berg'].includes(a.terrain) || a.i === EYRIE);
     const geo = new T.BufferGeometry(),
       cap = flock.length * 3 * 27;
     // typed arrays made by three itself: one from this frame is foreign to the page that draws
@@ -2998,7 +3327,7 @@ window.realmScene = function (THREE, K, pick, inspect, folk) {
       for (const { i, terrain } of flock) {
         const detail = closeSite === i,
           forest = terrain === 'Wald';
-        if (hide(i) || (!detail && (closeSite >= 0 || (i !== 14 && (forest ? i % 3 : i % 4) !== 1)))) continue;
+        if (hide(i) || (!detail && (closeSite >= 0 || (i !== EYRIE && (forest ? i % 3 : i % 4) !== 1)))) continue;
         const [cx, cz] = xz[i];
         if (terrain === 'Berg' && detail) {
           const hot = cx < -4 && cz < 0;
@@ -3028,7 +3357,7 @@ window.realmScene = function (THREE, K, pick, inspect, folk) {
           const heading = cos(yaw),
             a = sin(yaw);
           const y =
-            (forest ? 0.538 + 0.096 * j : i === 14 ? 1.47 + j * 0.099 : 1.524 + j * 0.09) + 0.106 * sin(2 * u + j);
+            (forest ? 0.538 + 0.096 * j : i === EYRIE ? 1.47 + j * 0.099 : 1.524 + j * 0.09) + 0.106 * sin(2 * u + j);
           const flap = forest
             ? sin(13 * t + phase)
             : 0.15 + 0.05 * sin(u * 4) + 0.56 * sin(8.15 * t + phase) * Math.pow(0.5 + 0.5 * cos(u * 3.1), 3);
@@ -3150,7 +3479,7 @@ window.realmScene = function (THREE, K, pick, inspect, folk) {
     life.update(t, busy, !economy);
     streaks.offset.y = (t * 0.75) % 1;
     extras.forEach(({ i, obj, move }) => {
-      obj.visible = !busy(i);
+      obj.visible = !busy(i) && (hoards[i] !== obj || !!state.tiles[i].loot);
       move?.(t);
     });
     beacons.forEach(({ i, q }) => {
@@ -3310,7 +3639,7 @@ window.realmScene = function (THREE, K, pick, inspect, folk) {
     if (!state || document.hidden) return;
     // Follow every display refresh during interaction and in normal quality.
     const ms = reduced ? 1000 / 15 : economy ? 1000 / 30 : 0;
-    if (ms && !dirty && !fight && !claim && !arrival && now + 0.6 < deadline) return;
+    if (ms && !dirty && !fight && !claim && !arrival && !journey && now + 0.6 < deadline) return;
     deadline = dirty || now - deadline > ms ? now + ms : deadline + ms;
     const dt = previous ? Math.min(0.08, Math.max(0, now - previous) / 1000) : 1 / 60;
     previous = now;
@@ -3338,6 +3667,7 @@ window.realmScene = function (THREE, K, pick, inspect, folk) {
       }
       if (u === 1) arrival = null;
     }
+    if (journey) advance(now);
     let t = reduced ? 0 : motionTime;
     weather(t, state.phase === 'gameOver' && (!finale || finale.skip || now - finale.start >= GATHER * 1000));
     trim.rotation.y = t * 0.012;

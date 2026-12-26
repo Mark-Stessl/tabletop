@@ -184,7 +184,7 @@ interface RoomData {
   /** Seeschlacht snapshot (null in other rooms) */
   se: SeRoomState | null;
   /** Orakel snapshot (null in other rooms) */
-  kr: { seats: FbSeat[]; game: krone.View | null } | null;
+  kr: { seats: FbSeat[]; game: krone.View | null; lands: krone.Terrain[]; mixed: boolean } | null;
   db: { seats: FbSeat[]; game: donnerbalken.View | null } | null;
   or: OrRoomState | null;
   playerId: string | null;
@@ -343,7 +343,7 @@ function reducer(d: RoomData, a: Action): RoomData {
           pending: false,
         };
       }
-      if (m.t === 'krState') return { ...d, room: m.room, kr: { seats: m.seats, game: m.game }, restoring: false, pending: false };
+      if (m.t === 'krState') return { ...d, room: m.room, kr: { seats: m.seats, game: m.game, lands: m.lands, mixed: m.mixed }, restoring: false, pending: false };
       if (m.t === 'dbState') return { ...d, room: m.room, db: { seats: m.seats, game: m.game }, restoring: false, pending: false };
       if (m.t === 'orState') {
         return {
@@ -622,6 +622,7 @@ export function useRoom() {
       // ---- Orakel ----
       // ---- Donnerbalken ----
       krFaction: (f: number) => send({ t: 'krFaction', f }),
+      krLands: (mixed: boolean) => send({ t: 'krLands', mixed }),
       krPace: (brisk: boolean) => send({ t: 'krPace', brisk }),
       krAction: (action: krone.Action) => send({ t: 'krAction', action }),
       dbAction: (action: donnerbalken.Action) => send({ t: 'dbAction', action }),
