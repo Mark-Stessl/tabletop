@@ -677,7 +677,37 @@ window.boot = async function (T, K, offline = false) {
     },
     true,
   );
+  /* The lobby can change the map. A page holds one map, so the screen around it says what to do: 'cover' puts up a picture of
+     the other map, because building it takes a moment, 'away' means the other one lies on top by now. */
+  const cover = document.createElement('img'),
+    lobbyPicture = (wide, f) => 'lobby/' + (wide ? 'inseln' : 'insel') + f + '.webp';
+  let stageNow = 'on',
+    resting = 0;
+  cover.id = 'cover';
+  cover.alt = '';
+  document.body.insertBefore(cover, $('labels'));
+  function stageTo(to, clock) {
+    const f = faction(room.seats[myIndex()] || room.seats[0]);
+    if (to === 'cover') {
+      const src = lobbyPicture(!isles, f);
+      if (cover.getAttribute('src') !== src) cover.src = src;
+      cover.decode().then(() => stageNow === 'cover' && cover.classList.add('up'), () => {});
+    } else if (!room.game && to === 'on') new Image().src = lobbyPicture(!isles, f);
+    if (to === stageNow) return;
+    stageNow = to;
+    clearTimeout(resting);
+    if (to === 'on') {
+      if (clock !== undefined) scene.clock = clock;
+      scene.sleep?.(false);
+      cover.classList.remove('up');
+    } else resting = setTimeout(() => scene.sleep?.(true), 320);
+  }
+  window.kroneClock = () => scene.clock;
   function sync(data) {
+    if (data.stage) {
+      room = data;
+      stageTo(data.stage, data.clock);
+    }
     if (lots) {
       // what happens meanwhile waits until the dice for the first turn have been read
       if (data.game?.seq) return void pending.push(data);
@@ -732,7 +762,7 @@ window.boot = async function (T, K, offline = false) {
     volumes();
     if (!s) {
       scene.setView('Halle');
-      scene.update(K.createGame(room.seats, rng, K.lands), -1, [], -1, null);
+      scene.update(K.createGame(room.seats, { int: (a) => a }, K.lands), -1, [], -1, null);
       scene.display?.(faction(room.seats[myIndex()] || room.seats[0]));
       showLobby();
       return;
@@ -1778,8 +1808,20 @@ window.boot = async function (T, K, offline = false) {
   };
   if (offline) sync(room);
   else {
+    let shown = false;
     addEventListener('message', (e) => {
-      if (e.source === parent && e.origin === location.origin && e.data?.kr === 'sync') sync(e.data);
+      if (e.source !== parent || e.origin !== location.origin || e.data?.kr !== 'sync') return;
+      sync(e.data);
+      if (shown) return;
+      shown = true;
+      // the first pictures take longest; nobody should see the page before they are done. A tab in the background draws none.
+      const ready = () => (clearTimeout(late), post('ready')),
+        late = setTimeout(ready, 2500);
+      let left = 3;
+      requestAnimationFrame(function next() {
+        if (--left) requestAnimationFrame(next);
+        else ready();
+      });
     });
     post('drawn');
     if (quick) post('pace', true);

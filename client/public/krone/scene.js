@@ -4193,14 +4193,15 @@ window.realmScene = function (THREE, K, pick, inspect, folk) {
   const focus = new T.Vector3(),
     eye = new T.Vector3();
   let motionTime = 0,
-    deadline = 0;
+    deadline = 0,
+    asleep = false;
   document.addEventListener('visibilitychange', () => {
     previous = deadline = 0;
     dirty = true;
   });
   function animate(now) {
     requestAnimationFrame(animate);
-    if (!state || document.hidden) return;
+    if (!state || document.hidden || asleep) return;
     // Follow every display refresh during interaction and in normal quality.
     const ms = reduced ? 1000 / 15 : economy ? 1000 / 30 : 0;
     if (ms && !dirty && !fight && !claim && !arrival && !journey && now + 0.6 < deadline) return;
@@ -4563,7 +4564,7 @@ window.realmScene = function (THREE, K, pick, inspect, folk) {
     C.position.copy(eye);
     C.lookAt(focus);
     // nothing stands right in front of the camera: starting to look further away tells close planes apart better
-    const near = lobby || end ? 0.1 : Math.round(Math.max(0.2, Math.min(4, eye.distanceTo(focus) * 0.1)) * 20) / 20;
+    const near = lobby ? 2 : end ? 0.5 : Math.round(Math.max(0.2, Math.min(4, eye.distanceTo(focus) * 0.1)) * 20) / 20;
     if (C.near !== near) {
       C.near = near;
       C.updateProjectionMatrix();
@@ -4717,6 +4718,18 @@ window.realmScene = function (THREE, K, pick, inspect, folk) {
       resize();
     },
     camera: () => C,
+    // while another map lies on top this one stands still
+    sleep(v) {
+      if (asleep && !v) previous = deadline = 0;
+      asleep = v;
+      dirty = true;
+    },
+    get clock() {
+      return motionTime;
+    },
+    set clock(v) {
+      motionTime = v;
+    },
     units,
   };
 };

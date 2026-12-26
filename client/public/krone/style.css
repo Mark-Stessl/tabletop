@@ -505,3 +505,7 @@ dialog button:focus-visible { outline-color: #a3261d; }
 #lots .slot { margin: 0; }
 #lots .won { position: absolute; z-index: 1; left: 50%; top: -34px; height: 56px; translate: -50% 0; opacity: 0; transform: translateY(-14px) scale(0.92); transition: transform 0.5s var(--out), opacity 0.3s ease; }
 #lots .first .won { opacity: 1; transform: none; }
+
+/* the picture of the other map while that is being built: taken at 12:5, so it fits every narrower window exactly */
+#cover { position: fixed; left: 50%; top: 0; height: 100%; min-width: 100%; max-width: none; object-fit: cover; translate: -50% 0; opacity: 0; pointer-events: none; transition: opacity 0.26s ease; }
+#cover.up { opacity: 1; }

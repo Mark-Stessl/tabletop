@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { krone, type RoomInfo, type FbSeat } from '@tabletop/shared';
 import { useTableUp } from '../net/loading';
 import { setVolume, useSoundMuted, useVolumes } from '../audio/sound';
@@ -24,20 +24,40 @@ interface Props {
 
 const FADE_MS = 260;
 
+type KroneWindow = Window & { boot?: (three: unknown, rules: unknown) => void; kroneClock?: () => number };
+
 export function KrScreen(p: Props) {
   const { room, seats, game, myId, host } = p;
   const lands = game?.lands ?? p.lands,
     isles = lands.length > krone.classic.length,
     map = lands.join();
-  // The island is built once per page. A new map gets a page of its own on top, and the old one stays until it is drawn.
-  const [pages, setPages] = useState([{ id: 0, map, drawn: false }]);
+  // A page holds one map. In the lobby both stay, so changing back is instant; building one stops everything for a moment,
+  // so the page in front first puts up a picture of the new map (`cover`) and the building starts once that is there.
+  const [pages, setPages] = useState([{ id: 0, map, booted: false, ready: false }]);
+  const [front, setFront] = useState(0);
   const windows = useRef(new Map<number, HTMLIFrameElement>());
-  const top = pages[pages.length - 1]!;
-  if (top.map !== map) setPages([...pages.filter((v) => v.drawn).slice(-1), { id: top.id + 1, map, drawn: false }]);
+  const known = pages.some((v) => v.map === map),
+    next = pages.find((v) => v.map === map && v.ready);
+  if (next && next.id !== front) setFront(next.id);
+  useEffect(() => {
+    if (known) return;
+    const wait = setTimeout(() => setPages((all) => [...all, { id: Math.max(...all.map((v) => v.id)) + 1, map, booted: false, ready: false }]), FADE_MS + 60);
+    return () => clearTimeout(wait);
+  }, [known, map]);
+  // the match needs only its own map
+  const playing = !!game && !!next;
+  useEffect(() => {
+    if (!playing) return;
+    const wait = setTimeout(() => setPages((all) => all.filter((v) => v.map === map)), FADE_MS + 60);
+    return () => clearTimeout(wait);
+  }, [playing, map]);
+  useLayoutEffect(() => {
+    if (front) windows.current.get(front)?.animate([{ opacity: 0 }, { opacity: 1 }], { duration: FADE_MS, easing: 'ease' });
+  }, [front]);
   const earned = useEarned(),
     muted = useSoundMuted(),
     volume = useVolumes();
-  useTableUp(pages.some((v) => v.drawn));
+  useTableUp(pages.some((v) => v.ready));
   const latest = useRef(p);
   latest.current = p;
   useEffect(() => {
@@ -66,23 +86,29 @@ export function KrScreen(p: Props) {
         case 'leave':
           return v.onLeave();
         case 'drawn':
-          setPages((all) => all.map((x) => (x.id === id ? { ...x, drawn: true } : x)));
-          // covered by now
-          setTimeout(() => setPages((all) => all.filter((x) => x.id >= id)), FADE_MS);
+          return setPages((all) => all.map((x) => (x.id === id ? { ...x, booted: true } : x)));
+        case 'ready':
+          return setPages((all) => all.map((x) => (x.id === id ? { ...x, ready: true } : x)));
       }
     }
     window.addEventListener('message', handle);
     return () => window.removeEventListener('message', handle);
   }, []);
+  const clock = useRef<number | undefined>(undefined);
   useEffect(() => {
-    for (const v of pages)
+    const old = [...windows.current].find(([id]) => pages.some((v) => v.id === id && v.ready && v.map !== map))?.[1].contentWindow as KroneWindow | null | undefined;
+    // water, ships and camera go on where the other map stood
+    clock.current = old?.kroneClock?.() ?? clock.current;
+    for (const v of pages) {
+      const own = v.map === map;
       // a page shows the lobby for any map, but only the match that is played on its own
-      if (v.drawn && (!game || v.map === map))
+      if (v.booted && (!game || own))
         windows.current.get(v.id)?.contentWindow?.postMessage(
-          { kr: 'sync', seats, game, isles, myId, host, code: room.code, earned, muted, volume },
+          { kr: 'sync', seats, game, isles, myId, host, code: room.code, earned, muted: muted || !own, volume, stage: own ? 'on' : next ? 'away' : 'cover', clock: v.ready ? clock.current : undefined },
           location.origin,
         );
-  }, [room, seats, game, isles, map, myId, host, pages, earned, muted, volume]);
+    }
+  }, [room, seats, game, isles, map, myId, host, pages, next, earned, muted, volume]);
   return pages.map((v) => (
     <iframe
       key={v.id}
@@ -98,14 +124,13 @@ export function KrScreen(p: Props) {
         width: '100%',
         height: '100%',
         border: 0,
-        zIndex: 5,
-        opacity: v.drawn || pages.length === 1 ? 1 : 0,
-        pointerEvents: v.drawn ? 'auto' : 'none',
-        transition: `opacity ${FADE_MS}ms ease`,
+        zIndex: v.id === front ? 6 : 5,
+        opacity: v.ready || pages.length === 1 ? 1 : 0,
+        pointerEvents: v.id === front ? 'auto' : 'none',
       }}
       allow="autoplay; fullscreen"
       onLoad={async (e) => {
-        const win = e.currentTarget.contentWindow as (Window & { boot?: (three: unknown, rules: unknown) => void }) | null;
+        const win = e.currentTarget.contentWindow as KroneWindow | null;
         const three = await import('three');
         const its = v.map.split(',') as krone.Terrain[];
         if (win && win === windows.current.get(v.id)?.contentWindow) win.boot?.(three, { ...krone, ...krone.boardOf(its), lands: its });
