@@ -207,7 +207,7 @@ export function FbLobby({ room, seats, mode, onMode, playerId, isHost, hostTab, 
                           {s.isBot && <span className="fbl__tag">Bot</span>}
                         </div>
                       </div>
-                      {!s.isBot && <SeatDot on={s.connected} className="!top-[12px] !right-[22px] max-[640px]:!top-[9px] max-[640px]:!right-[10px]" />}
+                      {!s.isBot && <SeatDot on={s.connected} className="top-[9px] right-[12px] max-[640px]:right-[8px] [--dot:17px] [--dot-rim:#1b4d1a]" />}
                       {isHost && s.id !== playerId && (
                         <button className="absolute top-1/2 -mt-[11px] right-[36px] max-[640px]:top-auto max-[640px]:bottom-[5px] max-[640px]:right-[8px] max-[640px]:mt-0 z-[2] grid [place-items:center] size-[22px] p-[0] rounded-[50%] [border:2px_solid_#1b1d2e] [background:linear-gradient(180deg,_var(--b-1),_var(--b-2))] [color:var(--b-ink)] cursor-pointer [box-shadow:0_2px_0_var(--b-lip),_0_6px_10px_-4px_rgba(0,_0,_0,_0.6)] [transition:transform_0.15s_var(--ease-out),_background_0.15s,_color_0.15s] hover:[background:#1b1d2e] hover:[color:#fff8ec] active:[transform:scale(0.9)] [&>svg]:size-[10px]" onClick={() => onRemove(s.id)} aria-label={`${s.name} entfernen`} title="Entfernen">
                           <XIcon />

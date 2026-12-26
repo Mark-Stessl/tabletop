@@ -108,7 +108,7 @@ export function StageHome(p: Props) {
   }
 
   return (
-    <div ref={rootRef} onPointerMove={drift} className="home relative h-[100dvh] overflow-clip bg-[#0c0a10] text-white [transition:--home-c_0.7s_ease] select-none" style={{ '--home-c': current.color, '--home-ink': current.ink, '--home-top': current.light, '--home-hi': current.light, '--home-shine': current.light && '#ffffff3a' } as CSSProperties}>
+    <div ref={rootRef} onPointerMove={drift} className="home relative h-[100dvh] overflow-clip bg-[#0c0a10] text-white [transition:--home-c_0.7s_ease] select-none" style={{ '--home-c': current.color, '--home-ink': current.ink, '--home-top': current.light, '--home-hi': current.light, '--home-shine': current.light && '#ffffff3a', '--home-paper': current.paper?.[0], '--home-paper-2': current.paper?.[1], '--home-paper-lip': current.paper?.[2] } as CSSProperties}>
       {HOME_GAMES.map((g) => (
         <img
           key={g.id}

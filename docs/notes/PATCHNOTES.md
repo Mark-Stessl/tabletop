@@ -1,5 +1,17 @@
 # Patch notes
 
+- `v1.70.10` · 2026-12-26 · Alle: 🟡 **Überarbeitung** · Der Online-Punkt in den Lobbys sieht aus wie der ✕-Knopf, nur grün; Avatare Eichel und Kapitän verbessert
+
+- `v1.70.9` · 2026-12-26 · Glutruine: 🟡 **Überarbeitung** · Im Modus Klassisch gibt es keinen Drachen mehr
+
+- `v1.70.8` · 2026-12-26 · Hoppelstumpf: 🟡 **Überarbeitung** · Das Ziel am Bachlauf ist jetzt ein Glücksklee, dazu vier neue Klee-Avatare
+
+- `v1.70.7` · 2026-12-26 · Die zersplitterte Krone: 🟡 **Überarbeitung** · Weiche Kamerafahrten zwischen den Ansichten und weiche Übergänge bei den Knöpfen; nur noch „Partie verlassen“, aufgeräumte Lobby mit Rückweg zur Spielauswahl; Silber im Hauptmenü
+
+- `v1.70.6` · 2026-12-26 · Die zersplitterte Krone: 🟡 **Überarbeitung** · Die Burg der Elfen ist ein großer, alter Baum mit dicken Wurzeln und Laternen
+
+- `v1.70.5` · 2026-12-26 · Die zersplitterte Krone: 🟢 **Neu** · Tag und Nacht in den Einstellungen: nachts leuchten Fenster, Laternen, Burgen und Dörfer, mit Mond und Sternen
+
 - `v1.70.4` · 2026-12-26 · Alle: 🟡 **Überarbeitung** · Avatare gleich groß und in jeder Lobby mit Rand in der eigenen Farbe, der Avatar-Schrank geht weich auf
 
 - `v1.70.3` · 2026-12-26 · Glutruine: 🔴 **Fix** · Teile frei drehen (Mausrad, Q und E, Knöpfe), der Drache bleibt an seinem Platz, Einsturz-Meldung nur noch einmal, Regelbuch öffnet ohne Ruckeln

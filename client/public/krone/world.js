@@ -1,7 +1,7 @@
 // The open world round the island: sky, sea with surf along the coast, passing cloud shadows, clouds and a few
 // islets. `coast` is one outline per province in scene coordinates; returns what moves it all.
-// wide: the seven islands take up far more of the sea than the one
-window.realmSea = function (T, S, coast, rand, wide) {
+// wide: the seven islands take up far more of the sea than the one; dark: 0 by day, 1 at night
+window.realmSea = function (T, S, coast, rand, wide, dark) {
   const HORIZON = new T.Color('#cfe4ea'),
     SEA_Y = -0.26,
     SPAN = wide ? 72 : 48,
@@ -9,7 +9,10 @@ window.realmSea = function (T, S, coast, rand, wide) {
     DOTS = wide ? 1536 : 1024,
     time = { value: 0 },
     main = { value: 1 },
-    sun = new T.Vector3(0.55, 0.62, 0.42).normalize();
+    sun = new T.Vector3(0.55, 0.62, 0.42).normalize(),
+    // what the sun, or the moon, puts on the waves
+    glitter = { value: new T.Color(1, 0.92, 0.72) },
+    foam = { value: new T.Color(0.93, 0.98, 0.96) };
   S.background = HORIZON.clone();
   S.fog = new T.FogExp2(HORIZON.getHex(), 0.0042);
 
@@ -83,9 +86,12 @@ window.realmSea = function (T, S, coast, rand, wide) {
         uMid: { value: new T.Color('#14789a') },
         uShallow: { value: new T.Color('#4fd0c4') },
         uHorizon: { value: HORIZON },
+        uGlitter: glitter,
+        uFoam: foam,
       },
       vertexShader: AT_WORLD,
       fragmentShader: `
+        uniform vec3 uGlitter, uFoam;
         uniform float uTime, uMain;
         uniform sampler2D uShore;
         uniform vec3 uSun, uDeep, uMid, uShallow, uHorizon;
@@ -117,14 +123,14 @@ window.realmSea = function (T, S, coast, rand, wide) {
           color *= 1.0 - 0.2 * shade;
           // glitter where the sun stands in the water
           float spec = pow(max(dot(reflect(-uSun, n), view), 0.0), 90.0);
-          color += vec3(1.0, 0.92, 0.72) * spec * 0.9 * (1.0 - shade);
+          color += uGlitter * spec * 0.9 * (1.0 - shade);
           float glint = step(0.985, noise(p * 7.0 + vec2(uTime * 0.9, -uTime * 0.7))) * noise(p * 2.0 - uTime);
-          color += glint * 0.45 * (1.0 - shade);
+          color += uGlitter * glint * 0.45 * (1.0 - shade);
           // surf: rings running in to the coast, and a white seam on the rocks
           float ragged = noise(p * 2.6 + uTime * 0.25);
           float rings = smoothstep(0.72, 0.98, sin(near * 46.0 + uTime * 2.1 + ragged * 3.0)) * smoothstep(0.16, 0.34, near) * (1.0 - smoothstep(0.5, 0.56, near));
           float seam = smoothstep(0.38, 0.47, near + (ragged - 0.5) * 0.12);
-          color = mix(color, vec3(0.93, 0.98, 0.96), clamp(rings * (0.35 + 0.45 * ragged) + seam * 0.85, 0.0, 1.0));
+          color = mix(color, uFoam, clamp(rings * (0.35 + 0.45 * ragged) + seam * 0.85, 0.0, 1.0));
 
           float far = smoothstep(${wide ? '75.0, 190.0' : '45.0, 170.0'}, distance(cameraPosition.xz, p));
           gl_FragColor = vec4(mix(color, uHorizon, far), 1.0);
@@ -163,10 +169,11 @@ window.realmSea = function (T, S, coast, rand, wide) {
   const dome = new T.Mesh(
     new T.SphereGeometry(210, 32, 20),
     new T.ShaderMaterial({
-      uniforms: { uTime: time, uSun: { value: sun }, uHorizon: { value: HORIZON }, uHigh: { value: new T.Color('#4f9ad8') }, uPuff: { value: new T.Color(1, 0.97, 0.94) } },
+      uniforms: { uTime: time, uSun: { value: sun }, uHorizon: { value: HORIZON }, uHigh: { value: new T.Color('#4f9ad8') }, uPuff: { value: new T.Color(1, 0.97, 0.94) }, uDark: dark },
       vertexShader: AT_WORLD,
       fragmentShader: `
         uniform float uTime;
+        uniform float uDark;
         uniform vec3 uSun, uHorizon, uHigh, uPuff;
         varying vec3 vAt;
         ${NOISE}
@@ -177,7 +184,14 @@ window.realmSea = function (T, S, coast, rand, wide) {
           float puff = noise(q) * 0.55 + noise(q * 2.4) * 0.3 + noise(q * 6.0) * 0.15;
           color = mix(color, uPuff, smoothstep(0.52, 0.82, puff) * smoothstep(0.02, 0.2, d.y));
           float toSun = max(dot(d, uSun), 0.0);
-          color += vec3(1.0, 0.86, 0.6) * (pow(toSun, 600.0) + pow(toSun, 9.0) * 0.18);
+          color += vec3(1.0, 0.86, 0.6) * (pow(toSun, 600.0) + pow(toSun, 9.0) * 0.18) * (1.0 - uDark);
+          // at night the moon stands there, with its seas, and the stars come out
+          float disc = smoothstep(0.99925, 0.99945, toSun);
+          color += (vec3(0.95, 0.96, 0.88) * disc * (0.75 + 0.25 * noise(d.xy * 90.0)) + vec3(0.42, 0.52, 0.8) * pow(toSun, 60.0) * 0.4) * uDark;
+          vec2 cell = vec2(atan(d.x, d.z) * 60.0, d.y * 72.0), at = fract(cell) - 0.5;
+          float seed = hash(floor(cell));
+          float star = step(0.9, seed) * smoothstep(0.16, 0.0, length(at + (vec2(hash(floor(cell) + 7.0), hash(floor(cell) + 3.0)) - 0.5) * 0.6));
+          color += vec3(0.85, 0.92, 1.0) * star * (0.55 + 0.45 * sin(uTime * 1.6 + seed * 900.0)) * smoothstep(0.02, 0.16, d.y) * uDark;
           gl_FragColor = vec4(color, 1.0);
           #include <tonemapping_fragment>
           #include <colorspace_fragment>
@@ -265,21 +279,30 @@ window.realmSea = function (T, S, coast, rand, wide) {
   S.add(crag);
 
   // the coronation is held at sunset, so the fireworks have a dark sky to shine on
+  // [what, at sunset, at night]
   const tints = [
-    [dome.material.uniforms.uHorizon.value, '#f2a468'],
-    [dome.material.uniforms.uHigh.value, '#2b2c62'],
-    [dome.material.uniforms.uPuff.value, '#c8708a'],
-    [sea.material.uniforms.uMid.value, '#34527e'],
-    [sea.material.uniforms.uDeep.value, '#1a2550'],
-    [white.color, '#e8a0a4'],
-  ].map(([color, dusk]) => ({ color, day: color.clone(), dusk: new T.Color(dusk) }));
-  let evening = false;
+    [dome.material.uniforms.uHorizon.value, '#f2a468', '#22375f'],
+    [dome.material.uniforms.uHigh.value, '#2b2c62', '#0a1230'],
+    [dome.material.uniforms.uPuff.value, '#c8708a', '#2c4272'],
+    [sea.material.uniforms.uMid.value, '#34527e', '#123a62'],
+    [sea.material.uniforms.uDeep.value, '#1a2550', '#0a2145'],
+    [sea.material.uniforms.uShallow.value, null, '#2a7590'],
+    [glitter.value, null, '#8fa9dc'],
+    [foam.value, null, '#7d98c4'],
+    [white.color, '#e8a0a4', '#5a70a0'],
+    [white.emissive, null, '#1c2a4c'],
+    [S.background, null, '#22375f'],
+    [S.fog.color, null, '#22375f'],
+  ].map(([color, dusk, night]) => ({ color, day: color.clone(), dusk: dusk ? new T.Color(dusk) : color.clone(), night: new T.Color(night) }));
+  let evening = false,
+    shown = 0;
 
   return (t, crowning) => {
     time.value = t;
-    if (evening !== crowning) {
+    if (evening !== crowning || shown !== dark.value) {
       evening = crowning;
-      for (const v of tints) v.color.copy(crowning ? v.dusk : v.day);
+      shown = dark.value;
+      for (const v of tints) crowning ? v.color.copy(v.dusk) : v.color.lerpColors(v.day, v.night, shown);
     }
     main.value = crowning ? 0 : 1;
     shadows.visible = !crowning;
@@ -429,6 +452,8 @@ window.realmLife = function (T, parent, rand) {
       fireMesh = instanced(flame, new T.MeshBasicMaterial({ color: '#ff8a1e' }), fires.length);
       fireCore = instanced(flame, new T.MeshBasicMaterial({ color: '#ffe27a' }), fires.length);
     },
+    // smoke is not lit by anything, so the night has to be told to it
+    night: (v) => smokeMesh.material.color.set('#f3eee6').lerp(new T.Color('#56658a'), v),
     update(t, hide, on) {
       time.value = t;
       for (const { i, g } of flags) g.visible = !hide(i);
@@ -487,6 +512,8 @@ window.realmRelief = function (T) {
   noise.unpackAlignment = 1;
   noise.needsUpdate = true;
 
+  // 0 by day, 1 at night
+  const dark = { value: 0 };
   const varying = 'varying vec3 vGrain;\n';
   const place = `#include <begin_vertex>
 #ifdef USE_INSTANCING
@@ -508,6 +535,22 @@ window.realmRelief = function (T) {
     return material;
   }
   return {
+    dark,
+    // windows, lanterns and embers: whatever the `lamp` attribute marks shines once it is dark
+    lamps(material) {
+      const before = material.onBeforeCompile,
+        base = material.customProgramCacheKey();
+      material.onBeforeCompile = (shader, renderer) => {
+        before.call(material, shader, renderer);
+        shader.uniforms.uDark = dark;
+        shader.vertexShader = 'attribute float lamp;\nvarying float vLamp;\n' + shader.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n  vLamp = lamp;');
+        shader.fragmentShader =
+          'uniform float uDark;\nvarying float vLamp;\n' +
+          shader.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n  totalEmissiveRadiance += diffuseColor.rgb * vLamp * uDark * 1.9;');
+      };
+      material.customProgramCacheKey = () => base + '|lamps';
+      return material;
+    },
     // bumps and roughness variation for lit surfaces
     solid(material, { freq = 1, bump = 0.012, rough = 0.45, tone = 0.22 } = {}) {
       return patch(
@@ -544,8 +587,9 @@ window.realmRelief = function (T) {
     // the land itself is unlit paint, so the sun is applied to its height noise by hand
     // before and flood: the map as it was, and how far a new owner's colour has spread (x, z, radius, on)
     ground(material, before, flood) {
-      return patch(material, '|ground', { uBefore: { value: before }, uFlood: flood }, (fragment) =>
+      return patch(material, '|ground', { uBefore: { value: before }, uFlood: flood, uDark: dark }, (fragment) =>
         `uniform sampler2D uBefore;
+uniform float uDark;
 uniform vec4 uFlood;
 float landHeight(vec2 p) {
   return texture(uGrain, vec3(p * 0.26, 0.2)).r * 0.68 + texture(uGrain, vec3(p * 0.83, 0.6)).r * 0.32;
@@ -570,7 +614,8 @@ float landHeight(vec2 p) {
   float lit = clamp(-dot(rise, vec2(0.8, 0.6)) * 0.026, -0.13, 0.15) * (1.0 - 0.6 * near);
   float meadow = texture(uGrain, vec3(gp * 0.085, 0.7)).r - 0.5;
   diffuseColor.rgb *= 1.0 + lit + meadow * 0.34;
-  diffuseColor.r *= 1.0 + meadow * 0.12;`,
+  diffuseColor.r *= 1.0 + meadow * 0.12;
+  diffuseColor.rgb *= mix(vec3(1.0), vec3(0.38, 0.49, 0.76), uDark);`,
         ),
       );
     },

@@ -113,7 +113,9 @@ window.realmScene = function (THREE, K, pick, inspect, folk) {
   // Bake static painted details into a single draw per assembly.
   const paint = new T.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 0.72 });
   // a hint of grain for masonry and timber
-  relief.solid(paint, { freq: 1.1, bump: 0.0045, rough: 0.12, tone: 0.11 });
+  relief.lamps(relief.solid(paint, { freq: 1.1, bump: 0.0045, rough: 0.12, tone: 0.11 }));
+  // the colours of fire and lit windows: the houses' own (MASONRY), and those of towns and mines
+  const LIT = new Set([0xffcb58, 0x7affda, 0xff9f11, 0xff8a1b, 0xd874ff, 0xff6611, 0xffbc41, 0xff6812, 0xffd76a]);
   // The flat sides of a simple shape: which way each looks and its corners. Kept on the shape, many parts share one.
   function facets(geo) {
     if (geo.userData.facets) return geo.userData.facets;
@@ -192,6 +194,7 @@ window.realmScene = function (THREE, K, pick, inspect, folk) {
     const inverse = group.matrixWorld.clone().invert(),
       xyz = [],
       rgb = [],
+      lamp = [],
       distant = [],
       remove = [],
       v = new T.Vector3();
@@ -201,12 +204,14 @@ window.realmScene = function (THREE, K, pick, inspect, folk) {
         pos = o.geometry.attributes.position,
         idx = o.geometry.index,
         c = o.material.color;
+      const lit = LIT.has(c.getHex()) ? 1 : 0;
       const start = xyz.length / 3,
         mirrored = m.determinant() < 0;
       for (let at = 0; at < (idx ? idx.count : pos.count); at++) {
         const i = mirrored && at % 3 ? at + (at % 3 === 1 ? 1 : -1) : at;
         v.fromBufferAttribute(pos, idx ? idx.getX(i) : i).applyMatrix4(m);
         xyz.push(v.x, v.y, v.z);
+        lamp.push(lit);
         const tint =
           group.userData.site === undefined
             ? 1
@@ -229,6 +234,7 @@ window.realmScene = function (THREE, K, pick, inspect, folk) {
     const geom = new T.BufferGeometry();
     geom.setAttribute('position', new T.Float32BufferAttribute(xyz, 3));
     geom.setAttribute('color', new T.Float32BufferAttribute(rgb, 3));
+    if (lamp.includes(1)) geom.setAttribute('lamp', new T.Float32BufferAttribute(lamp, 1));
     geom.computeVertexNormals();
     if (distant.length && distant.length < xyz.length * 0.332) {
       geom.setIndex(distant);
@@ -882,26 +888,7 @@ window.realmScene = function (THREE, K, pick, inspect, folk) {
       box(p, stone, 0, 0.353, 0.018, 0.39, 0.45, 0.297);
       gate(0.18, 1);
     } else if (f === 1) {
-      // Living palace: a vaulted hollow tree, hanging lights and tiered canopy.
-      for (let k = 0; k < 7; k++) {
-        const a = (k * 2 * pi) / 7;
-        const base = [0.394 * sin(a), 0.123, -0.39 + 0.309 * cos(a)],
-          heart = [0.111 * sin(a + 0.7), 0.763, -0.39 + 0.094 * cos(a + 0.7)];
-        const tip = [0.526 * sin(a + 1.12), 1.158 + 0.107 * sin(a * 3), -0.403 + 0.362 * cos(a + 1.12)];
-        rod(p, k % 2 ? 0x6b4120 : 0x7a4b25, base, heart, 0.12, 0.084, 5);
-        rod(p, 0x865429, heart, tip, 0.088, 0.034, 5);
-        rod(p, rim, [heart[0], 0.728, heart[2] + 0.072], tip, 0.021, 0.011);
-        crownOf(p, tip[0], tip[1] - 0.1, tip[2], 0.29 + 0.03 * sin(k * 2.7), 0.38, k % 3, 3, k);
-        cy(p, gold, tip[0], tip[1] - 0.164, tip[2], 0.006, 0.326, 0.006, 5);
-        shard(p, tip[0], tip[1] - 0.361, tip[2], 0.058, fire);
-      }
-      for (const j of [-1, 1]) {
-        spire(0.659 * j, -0.017, 0.122, 0.521, 0.431);
-        spire(0.378 * j, -0.013, 0.09, 0.643, 0.23);
-        rod(p, stone, [0.371 * j, 0.601, 0], [0, 0.917, 0.056], 0.043, 0.021);
-      }
-      crownOf(p, 0, 1.3, -0.403, 0.5, 0.74, 0, 4, 2);
-      shard(p, 0, 0.669, -0.014, 0.197, fire);
+      ancientTree(p, stone, shade, fire);
       gate(0.133, 0.863);
     } else if (f === 2) {
       // Recessed forge, carved cliff and twin chimneys.
@@ -1068,54 +1055,115 @@ window.realmScene = function (THREE, K, pick, inspect, folk) {
       gate(0.155, 1.033);
     }
   }
-  // The crown of a leafy tree in the cut of the firs: skirts of folded boughs, each a little smaller and lighter than the
-  // one below, only flatter and rounder. The colours are the woods' own.
-  function crownOf(p, x, y, z, r, h, type, tiers, turn) {
-    const xyz = [],
+  // A clump of leaves: a rough boulder of flat planes, flat below, pale where the light falls and dark underneath.
+  function clump(p, x, y, z, r, type, turn) {
+    const geo = new T.IcosahedronGeometry(1, 1),
+      pos = geo.attributes.position,
       rgb = [],
       c = new T.Color(),
-      wild = (k) => {
-        const v = sin(k * 91.7 + turn * 37.3 + type) * 43758.5;
+      [a, b, d] = [0, 1, 2].map(() => new T.Vector3()),
+      wild = (q, k) => {
+        const v = sin(q.x * 12.9 + q.y * 78.2 + q.z * 37.7 + turn * 5.1 + k) * 43758.5;
         return v - Math.floor(v) - 0.5;
       };
-    const tri = (a, b, d, col, k) => {
-      xyz.push(...a, ...b, ...d);
-      c.setHex(col).multiplyScalar(k);
-      for (let j = 0; j < 3; j++) rgb.push(c.r, c.g, c.b);
-    };
-    const N = 8;
-    for (let j = 0; j < tiers; j++) {
-      const u = j / tiers,
-        R = r * (1 - 0.86 * u * u),
-        base = h * u * 0.86,
-        top = base + h * 0.42,
-        col = pineColors[type][Math.min(4, j + 5 - tiers)],
-        phase = 0.7 * j + turn;
-      const ring = (q, v, off, rough) =>
-        Array.from({ length: N }, (_, k) => {
-          const a = phase + ((k + off) * 2 * pi) / N,
-            s = R * q * (1 + rough * wild(k + j * 11));
-          return [s * cos(a), v + rough * 0.12 * h * wild(k * 3 + j), s * sin(a)];
+    for (let i = 0; i < pos.count; i++) {
+      a.fromBufferAttribute(pos, i);
+      a.set(Math.round(a.x * 1e4) / 1e4, Math.round(a.y * 1e4) / 1e4, Math.round(a.z * 1e4) / 1e4);
+      const k = 1 + 0.34 * wild(a, 0);
+      pos.setXYZ(i, a.x * k, (a.y < 0 ? a.y * 0.42 : a.y * 0.74) * (1 + 0.2 * wild(a, 3)), a.z * k);
+    }
+    for (let i = 0; i < pos.count; i += 3) {
+      a.fromBufferAttribute(pos, i);
+      b.fromBufferAttribute(pos, i + 1);
+      d.fromBufferAttribute(pos, i + 2);
+      const mid = (a.y + b.y + d.y) / 3,
+        face = b.clone().sub(a).cross(d.clone().sub(a)).normalize(),
+        light = face.y * 0.6 + mid * 0.5 + face.x * 0.22 + 0.24 * wild(a, 9);
+      c.setHex(pineColors[type][light > 0.92 ? 4 : light > 0.55 ? 3 : light > 0.12 ? 2 : light > -0.3 ? 1 : 0]).multiplyScalar(1 + 0.16 * wild(b, 5));
+      for (let k = 0; k < 3; k++) rgb.push(c.r, c.g, c.b);
+    }
+    geo.setAttribute('color', new T.Float32BufferAttribute(rgb, 3));
+    const m = mesh(p, geo, paint, x, y, z);
+    m.scale.setScalar(r);
+    m.rotation.y = turn;
+    return m;
+  }
+  // The palace of the elves is one ancient tree: a thick twisted trunk on a mossy crag, roots that grip the rock,
+  // and boughs that carry a wide roof of leaves with lanterns below it.
+  function ancientTree(p, stone, shade, fire) {
+    const wood = [0x5a3a22, 0x6d4729, 0x7d5431],
+      limb = (points, r0, r1, sides = 7) =>
+        points.slice(1).forEach((to, k) => {
+          const from = points[k],
+            r = (u) => r0 + (r1 - r0) * u;
+          rod(p, wood[k % 3], from, to, r(k / (points.length - 1)), r((k + 1) / (points.length - 1)), sides);
+          ball(p, wood[(k + 1) % 3], ...to, ...[0, 0, 0].map(() => r((k + 1) / (points.length - 1)) * 1.02));
         });
-      const neck = ring(0.46, base + (top - base) * 0.82, 0, 0),
-        hem = ring(0.86, base + (top - base) * 0.36, 0, 0.1),
-        tip = ring(1.08, base - 0.03 * h, 0.5, 0.24);
-      for (let k = 0; k < N; k++) {
-        const q = (k + 1) % N,
-          light = 0.95 + 0.13 * cos(phase + ((k + 0.5) * 2 * pi) / N - 0.9) + 0.08 * wild(k + j * 5);
-        tri(neck[q], neck[k], [0, top, 0], col, light * 1.1);
-        tri(hem[q], hem[k], neck[k], col, light);
-        tri(hem[q], neck[k], neck[q], col, light * 1.04);
-        tri(tip[k], hem[k], hem[q], col, light * 1.13);
-        tri(hem[k], tip[k], [0, base + 0.1 * h, 0], col, 0.42);
-        tri(tip[k], hem[q], [0, base + 0.1 * h, 0], col, 0.42);
+    // the crag, higher at the back, with moss on its ledges
+    for (const [x, y, z, w, h, d, c] of [
+      [0, 0.2, -0.5, 0.6, 0.2, 0.4, 0], [-0.42, 0.2, -0.36, 0.3, 0.19, 0.27, 1], [0.44, 0.17, -0.4, 0.31, 0.16, 0.26, 0],
+      [0.27, 0.27, -0.66, 0.3, 0.19, 0.2, 1], [-0.24, 0.28, -0.7, 0.31, 0.18, 0.2, 0], [-0.66, 0.13, -0.2, 0.17, 0.11, 0.15, 0], [0.68, 0.12, -0.18, 0.16, 0.1, 0.16, 1],
+    ]) {
+      ball(p, c ? 0x7d7a6c : 0x928d7b, x, y, z, w, h, d).rotation.y = x * 7;
+      ball(p, c ? 0x4f7829 : 0x5f8d30, x, y + h * 0.66, z - 0.01, w * 0.74, h * 0.42, d * 0.74).rotation.y = x * 5;
+    }
+    // the trunk leans and turns; three strands wind round it
+    const heart = [[0.02, 0.2, -0.42], [-0.07, 0.48, -0.4], [-0.02, 0.74, -0.43], [0.09, 0.98, -0.42]];
+    limb(heart, 0.27, 0.15, 8);
+    for (let k = 0; k < 3; k++)
+      limb(
+        Array.from({ length: 6 }, (_, j) => {
+          const u = j / 5,
+            a = k * 2.09 + u * 2.7,
+            at = Math.min(2.999, u * 3),
+            q = heart[Math.floor(at)],
+            w = heart[Math.floor(at) + 1],
+            r = 0.25 - 0.13 * u;
+          return [0, 1, 2].map((n) => q[n] + (w[n] - q[n]) * (at % 1) + (n === 0 ? r * sin(a) : n === 2 ? r * cos(a) : 0));
+        }),
+        0.085,
+        0.055,
+        5,
+      );
+    // roots run out over the rock and down to the ground
+    for (const [a, far] of [[-2.5, 0.62], [-1.75, 0.82], [-1.05, 0.72], [-0.62, 0.62], [0.62, 0.62], [1.05, 0.74], [1.7, 0.8], [2.4, 0.62]]) {
+      const at = (r, y, turn = 0) => [r * sin(a + turn), y, -0.42 + r * 0.78 * cos(a + turn)];
+      limb([at(0.13, 0.46), at(0.3, 0.37, 0.12), at(far * 0.7, 0.27, -0.1), at(far, 0.09, 0.06)], 0.085, 0.024, 5);
+    }
+    // boughs, each with its clumps: [way out, clumps x y z r type]
+    const boughs = [
+      [[[0.09, 0.98, -0.42], [-0.26, 1.2, -0.34], [-0.72, 1.3, -0.26]], [[-0.86, 1.35, -0.26, 0.25, 0], [-0.62, 1.47, -0.4, 0.27, 2], [-0.68, 1.4, -0.06, 0.18, 0], [-0.98, 1.24, -0.14, 0.13, 2]]],
+      [[[0.09, 0.98, -0.42], [0.38, 1.14, -0.36], [0.72, 1.16, -0.28]], [[0.8, 1.2, -0.28, 0.24, 2], [0.56, 1.36, -0.4, 0.28, 0], [0.7, 1.24, -0.06, 0.16, 0], [0.98, 1.1, -0.2, 0.12, 0]]],
+      [[[0.09, 0.98, -0.42], [0.04, 1.26, -0.24], [-0.14, 1.4, 0]], [[-0.24, 1.46, 0, 0.25, 0], [0.16, 1.42, -0.06, 0.24, 2], [-0.44, 1.4, 0.06, 0.15, 2], [0.4, 1.36, 0.02, 0.15, 0]]],
+      [[[0.09, 0.98, -0.42], [0.14, 1.26, -0.56], [0.06, 1.44, -0.78]], [[-0.22, 1.46, -0.78, 0.28, 1], [0.26, 1.42, -0.76, 0.29, 1], [-0.56, 1.42, -0.7, 0.2, 1], [0.58, 1.34, -0.66, 0.19, 1]]],
+      [[[0.09, 0.98, -0.42], [0, 1.36, -0.42], [-0.06, 1.64, -0.42]], [[-0.06, 1.74, -0.42, 0.34, 0], [-0.32, 1.64, -0.3, 0.25, 2], [0.26, 1.62, -0.44, 0.27, 2], [-0.12, 1.66, -0.14, 0.2, 0], [0.14, 1.84, -0.52, 0.18, 2]]],
+    ];
+    boughs.forEach(([way, leaves], k) => {
+      limb(way, 0.11, 0.045, 6);
+      leaves.forEach(([x, y, z, r, type], j) => clump(p, x, y, z, r, type, k * 1.7 + j * 2.3));
+    });
+    // lanterns on thin cords under the leaves, and lit windows in the trunk
+    for (const [x, y, z, drop] of [[-0.92, 1.24, -0.18, 0.2], [-0.72, 1.3, -0.08, 0.36], [-0.5, 1.34, 0.04, 0.24], [0.86, 1.1, -0.18, 0.2], [0.66, 1.2, -0.06, 0.34], [0.4, 1.3, 0.04, 0.22], [-0.26, 1.36, 0.1, 0.32]]) {
+      cy(p, gold, x, y - drop / 2, z, 0.005, drop, 0.005, 4);
+      cy(p, gold, x, y - drop, z, 0.01, 0.02, 0.026, 6);
+      shard(p, x, y - drop - 0.055, z, 0.05, fire);
+    }
+    for (const [x, y, z, turn, s] of [[-0.05, 0.62, -0.19, -0.1, 1], [0.21, 0.84, -0.33, 0.8, 0.62], [-0.29, 0.44, -0.24, -0.6, 0.62]]) {
+      const w = g(p, x, y, z);
+      w.rotation.y = turn;
+      w.scale.setScalar(s);
+      // a pointed arch
+      for (const [c, k, q] of [[0x3c2614, 1, 0], [0xffd76a, 0.68, 0.02]]) {
+        box(w, c, 0, -0.03, q, 0.11 * k, 0.13 * k, 0.05);
+        box(w, c, 0, -0.03 + 0.065 * k, q, 0.0778 * k, 0.0778 * k, 0.05).rotation.z = pi / 4;
       }
     }
-    const geom = new T.BufferGeometry();
-    geom.setAttribute('position', new T.Float32BufferAttribute(xyz, 3));
-    geom.setAttribute('color', new T.Float32BufferAttribute(rgb, 3));
-    geom.computeVertexNormals();
-    return mesh(p, geom, paint, x, y, z);
+    // two worn pillars mark the way in
+    for (const j of [-1, 1]) {
+      cy(p, shade, 0.4 * j, 0.19, 0.06, 0.05, 0.24, 0.062, 6);
+      cy(p, stone, 0.4 * j, 0.33, 0.06, 0.064, 0.05, 0.05, 6);
+      shard(p, 0.4 * j, 0.43, 0.06, 0.066, fire);
+    }
   }
   function shard(p, x, y, z, h, c) {
     const m = mesh(p, new T.OctahedronGeometry(h), c, x, y, z);
@@ -3344,7 +3392,65 @@ window.realmScene = function (THREE, K, pick, inspect, folk) {
   finishMap();
 
   // the sea, the sky and what drifts about in them (world.js)
-  const weather = window.realmSea(T, S, outlines.map((ring) => ring.map(([x, z]) => [x * scale, z * scale])), rand, wide);
+  const weather = window.realmSea(T, S, outlines.map((ring) => ring.map(([x, z]) => [x * scale, z * scale])), rand, wide, relief.dark);
+  // At night warm light lies on the ground wherever somebody lives.
+  const GLOW = { Burg: [0, 0.35, 2.5, 1], Dorf: [0, -0.1, 2.3, 1], Hafen: [0, 0, 1.7, 0.8], Thron: [0, 0.2, 2.9, 1], Schrein: [0, 0, 1.8, 0.75], Mine: [0, 0.1, 1.5, 0.75], Ebene: [0, -0.45, 1.2, 0.55] },
+    lit = K.map.filter((m) => GLOW[m.terrain]),
+    soft = tex(128, (c) => {
+      const fade = c.createRadialGradient(64, 64, 0, 64, 64, 64);
+      fade.addColorStop(0, '#ffffff');
+      fade.addColorStop(0.35, '#8a8a8a');
+      fade.addColorStop(0.7, '#262626');
+      fade.addColorStop(1, '#000000');
+      c.fillStyle = fade;
+      c.fillRect(0, 0, 128, 128);
+    }),
+    glowing = { map: soft, transparent: true, depthWrite: false, blending: T.AdditiveBlending, fog: false },
+    pools = new T.InstancedMesh(new T.PlaneGeometry(1, 1).rotateX(-pi / 2), new T.MeshBasicMaterial(glowing), lit.length),
+    // the same light in the air, so that roofs and walls catch it too
+    haze = g(world);
+  lit.forEach(({ i, terrain }, k) => {
+    const [x, z, size, power] = GLOW[terrain];
+    pools.setMatrixAt(k, new T.Matrix4().makeScale(size, 1, size).setPosition(xz[i][0] + x, 0.09, xz[i][1] + z));
+    const color = new T.Color(terrain === 'Schrein' ? 0x6fa8ff : 0xffa84a);
+    if (terrain === 'Burg') color.lerp(new T.Color(MASONRY[realmOf(i)][3]), 0.55);
+    pools.setColorAt(k, color.multiplyScalar(power));
+    const halo = add(haze, new T.Sprite(new T.SpriteMaterial({ ...glowing, color, depthTest: false })), xz[i][0] + x, 0.4, xz[i][1] + z - 0.15);
+    halo.scale.setScalar(size * 0.9);
+    halo.userData = { i, beat: k * 1.7 };
+    halo.renderOrder = 1;
+  });
+  pools.frustumCulled = false;
+  world.add(pools);
+  const DAY = [0xdcefff, 0x8a7a58, 0xffe4b0].map((v) => new T.Color(v)),
+    NIGHT = [0x7f9ee0, 0x2c3558, 0xa9c2ff].map((v) => new T.Color(v));
+  let dusk = 0, // on the way from day to night, 0 to 1
+    wanted = 0;
+  function nightfall(dt, end) {
+    if (dusk !== wanted) {
+      dusk = reduced ? wanted : Math.min(1, Math.max(0, dusk + Math.sign(wanted - dusk) * Math.min(Math.abs(wanted - dusk), dt / 1.6)));
+      dirty = true;
+    }
+    // the coronation has a sky of its own
+    const n = end ? 0 : smooth(dusk);
+    if (relief.dark.value !== n) {
+      relief.dark.value = n;
+      water.color.setScalar(1).lerp(NIGHT[1], n * 0.7);
+      life.night(n);
+      birds.color.setScalar(1 - 0.6 * n);
+    }
+    pools.visible = n > 0 && !fight;
+    pools.material.opacity = (closeSite < 0 ? 0.85 : 0.4) * n;
+    haze.visible = n > 0 && !fight;
+    if (haze.visible) for (const h of haze.children) h.material.opacity = (closeSite < 0 ? 0.62 : 0.2) * n * (0.92 + 0.08 * sin(motionTime * 2.3 + h.userData.beat));
+    air.color.lerpColors(DAY[0], NIGHT[0], n);
+    air.groundColor.lerpColors(DAY[1], NIGHT[1], n);
+    air.intensity = end ? 1.05 : 1.55 - 0.45 * n;
+    sunlight.color.lerpColors(DAY[2], NIGHT[2], n);
+    if (end) sunlight.color.setHex(0xffb877);
+    sunlight.intensity = 2.5 - (fight ? 0.7 : 1.45) * n;
+    rimlight.intensity = 1.25 - 0.45 * n;
+  }
   const trim = g(S);
   // Six tiny sailing ships guard the inlaid compass points.
   for (let i = 0; i < 6; i++) {
@@ -3385,7 +3491,7 @@ window.realmScene = function (THREE, K, pick, inspect, folk) {
     sunlight = new T.DirectionalLight(0xffe4b0, 2.5);
   add(S, air);
   add(S, sunlight, 5.5, 6.2, 4.2);
-  add(S, new T.DirectionalLight(0x9fd4ff, 1.25), -4, 5, -4);
+  const rimlight = add(S, new T.DirectionalLight(0x9fd4ff, 1.25), -4, 5, -4);
   const flare = add(world, new T.PointLight(0xffad43, 0, 3));
   for (let i = 0; i < K.map.length; i++) {
     const [x, z] = xz[i],
@@ -3899,6 +4005,7 @@ window.realmScene = function (THREE, K, pick, inspect, folk) {
     return geo;
   }
   const distantTrees = conifers.map((_, k) => distantFir(k));
+  const birds = new T.MeshBasicMaterial({ side: T.DoubleSide, vertexColors: true });
   function wildlife() {
     const flock = K.map.filter((a) => ['Wald', 'Berg'].includes(a.terrain) || a.i === EYRIE);
     const geo = new T.BufferGeometry(),
@@ -3908,7 +4015,7 @@ window.realmScene = function (THREE, K, pick, inspect, folk) {
     const rgb = new T.Float32BufferAttribute(cap * 3, 3).setUsage(T.DynamicDrawUsage);
     geo.setAttribute('position', xyz);
     geo.setAttribute('color', rgb);
-    const wing = mesh(world, geo, new T.MeshBasicMaterial({ side: T.DoubleSide, vertexColors: true }));
+    const wing = mesh(world, geo, birds);
     wing.frustumCulled = false;
     const ember = new T.Color(0xff8424),
       snow = new T.Color(0xe4f6ff);
@@ -3995,6 +4102,7 @@ window.realmScene = function (THREE, K, pick, inspect, folk) {
   const fly = wildlife();
   const lowered = new T.Matrix4();
   function landscapeFrame(now, t, dt) {
+    const { site: closeSite, span: crossing } = near;
     const foreground = (i) => {
       if (crossing >= 0) {
         const c = sights[crossing],
@@ -4232,6 +4340,35 @@ window.realmScene = function (THREE, K, pick, inspect, folk) {
     };
   const focus = new T.Vector3(),
     eye = new T.Vector3();
+  // From one view to the next (table, map, sea, a place) the camera travels: round the point it looks at, and in an arc.
+  const been = { eye: new T.Vector3(), focus: new T.Vector3(), lift: 0 };
+  let shot = '',
+    glide = null,
+    // the place the scenery is arranged for; it changes on the way
+    near = { site: -1, span: -1 };
+  function travel(now, at) {
+    if (at !== shot) {
+      glide = shot && at && !reduced ? { start: now, ms: /Halle/.test(shot + at) ? 1700 : 1150, eye: been.eye.clone(), focus: been.focus.clone(), lift: been.lift } : null;
+      shot = at;
+    }
+    const u = glide ? clamp((now - glide.start) / glide.ms) : 1,
+      q = u * u * u * (u * (6 * u - 15) + 10);
+    if (q > (closeSite < 0 ? 0.3 : 0.5)) near = { site: closeSite, span: crossing };
+    if (u === 1) return (glide = null), 1;
+    dirty = true;
+    const from = glide.eye.clone().sub(glide.focus),
+      to = eye.clone().sub(focus),
+      flatA = Math.max(0.05, Math.hypot(from.x, from.z)),
+      flatB = Math.max(0.05, Math.hypot(to.x, to.z)),
+      a = Math.atan2(from.x, from.z),
+      b = Math.atan2(to.x, to.z),
+      turn = a + Math.atan2(sin(b - a), cos(b - a)) * q,
+      level = flatA ** (1 - q) * flatB ** q,
+      high = Math.max(0.05, from.y) ** (1 - q) * Math.max(0.05, to.y) ** q + sin(pi * q) * 0.3 * glide.focus.distanceTo(focus);
+    focus.lerpVectors(glide.focus, focus, q);
+    eye.set(focus.x + sin(turn) * level, focus.y + high, focus.z + cos(turn) * level);
+    return q;
+  }
   let motionTime = 0,
     deadline = 0,
     asleep = false;
@@ -4251,7 +4388,7 @@ window.realmScene = function (THREE, K, pick, inspect, folk) {
     motionTime += dt;
     const easeCamera = reduced ? 1 : 1 - Math.exp(-dt * 21);
     if (closeSite >= 0) {
-      detailAngle += (desiredAngle - detailAngle) * easeCamera;
+      detailAngle += (desiredAngle - detailAngle) * (reduced ? 1 : 1 - Math.exp(-dt * 6));
       detailDistance += (desiredDistance - detailDistance) * easeCamera;
       if (Math.abs(desiredAngle - detailAngle) < 0.0005) detailAngle = desiredAngle;
       if (Math.abs(desiredDistance - detailDistance) < 0.00015) detailDistance = desiredDistance;
@@ -4334,8 +4471,7 @@ window.realmScene = function (THREE, K, pick, inspect, folk) {
     }
     world.visible = !end;
     podium.visible = end;
-    air.intensity = end ? 1.05 : 1.55;
-    sunlight.color.setHex(end ? 0xffb877 : 0xffe4b0);
+    nightfall(dt, end);
     if (gather) {
       // up from wherever the table was seen, circling the throne while the splinters fly in
       const into = smooth(gather / 1.8),
@@ -4600,16 +4736,17 @@ window.realmScene = function (THREE, K, pick, inspect, folk) {
       spark(0, a.f !== 5, { f: a.f, at: dash ? 0.42 - dash : smashA ? 0.4 : 0.27, blocked: !e.kills, heavy: e.attack === 2 || smashA, smash: smashA, side: 1 });
       spark(1, answers && b.f !== 5, { f: b.f, at: af === 5 ? -0.22 : lunge - reach + (af === 2 ? 0.2 : 0.36), blocked: !e.lost, heavy: smashB, smash: smashB, side: -1 });
     }
+    const way = travel(now, fight || end || gather ? '' : mode + closeSite + '/' + crossing);
     S.fog.density = 0.011 * Math.min(1, 35 / Math.max(1, eye.length())) + 0.074 * currentZoom;
     C.position.copy(eye);
     C.lookAt(focus);
     // nothing stands right in front of the camera: starting to look further away tells close planes apart better
-    const near = lobby ? 2 : end ? 0.5 : Math.round(Math.max(0.2, Math.min(4, eye.distanceTo(focus) * 0.1)) * 20) / 20;
-    if (C.near !== near) {
-      C.near = near;
+    const clip = lobby && !glide ? 2 : end ? 0.5 : Math.round(Math.max(0.2, Math.min(4, eye.distanceTo(focus) * 0.1)) * 20) / 20;
+    if (C.near !== clip) {
+      C.near = clip;
       C.updateProjectionMatrix();
     }
-    const lift =
+    let lift =
       (closeSite >= 0
         ? innerWidth < 600
           ? 0.042
@@ -4623,6 +4760,10 @@ window.realmScene = function (THREE, K, pick, inspect, folk) {
             : 0.14) *
         (1 - currentZoom) +
       currentZoom * 0.088;
+    if (glide) lift = glide.lift + (lift - glide.lift) * way;
+    been.eye.copy(eye);
+    been.focus.copy(focus);
+    been.lift = lift;
     const offset = lift * innerHeight;
     if (!C.view || C.view.offsetY !== offset || C.view.width !== innerWidth || C.view.height !== innerHeight)
       C.setViewOffset(innerWidth, innerHeight, 0, offset, innerWidth, innerHeight);
@@ -4752,6 +4893,10 @@ window.realmScene = function (THREE, K, pick, inspect, folk) {
     },
     get economy() {
       return economy;
+    },
+    night(v) {
+      wanted = v ? 1 : 0;
+      dirty = true;
     },
     toggleQuality() {
       economy = !economy;

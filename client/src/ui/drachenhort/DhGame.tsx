@@ -120,7 +120,7 @@ export function DhGame({ room, dh, error, myId, isHost, hostTab, onAction, onPos
   const fallen = doing === 'falling' || (!!g.loser && !showWin);
   const culprit = g.loser ? g.players.find((p) => p.id === g.loser)! : cur;
   const [title, hint] = fallen
-    ? ['Die Ruine stürzt ein!', culprit.id === myId ? 'Du hast den Drachen geweckt.' : `${culprit.name} hat den Drachen geweckt.`]
+    ? ['Die Ruine stürzt ein!', `${culprit.id === myId ? 'Du hast' : `${culprit.name} hat`} ${g.mode === 'schatz' ? 'den Drachen geweckt' : 'sie umgeworfen'}.`]
     : myTurn
       ? doing === 'placing'
         ? ['Leg es oben drauf', 'Mausrad: drehen · Rechtsklick: Vierteldrehung · Klick: ablegen']
@@ -163,7 +163,7 @@ export function DhGame({ room, dh, error, myId, isHost, hostTab, onAction, onPos
           Regeln
         </button>
       </Banner>
-      <Eye noise={noise} awake={!!g.loser || doing === 'falling'} />
+      {g.mode === 'schatz' && <Eye noise={noise} awake={!!g.loser || doing === 'falling'} />}
       <Banner side="right" width={hostTab ? 412 : 322}>
         {hostTab && <HostMark />}
         <button onClick={() => scene.current?.resetCamera()} aria-label="Kamera zurücksetzen">

@@ -657,7 +657,6 @@ export function useRoom() {
       krFaction: (f: number) => send({ t: 'krFaction', f }),
       krLands: (isles: boolean) => send({ t: 'krLands', isles }),
       krPace: (brisk: boolean) => send({ t: 'krPace', brisk }),
-      krLobby: () => send({ t: 'krLobby' }),
       krAction: (action: krone.Action) => send({ t: 'krAction', action }),
       dbAction: (action: donnerbalken.Action) => send({ t: 'dbAction', action }),
       dbPoint: (on: DbPoint | null, click: boolean) => send({ t: 'dbPoint', on, click }),

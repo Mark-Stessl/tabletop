@@ -184,8 +184,6 @@ export type ClientMessage =
   /** trump / bid / play carry the view's seq */
   | { t: 'krFaction'; f: number }
   | { t: 'krPace'; brisk: boolean }
-  /** the host takes the whole table back to the lobby, out of a match or after it */
-  | { t: 'krLobby' }
   /** the host picks the known island or shuffles a new one */
   | { t: 'krLands'; /** the seven islands instead of the one */ isles: boolean }
   | { t: 'krAction'; action: KR.Action }

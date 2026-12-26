@@ -192,7 +192,7 @@ export function OrLobby({ room, seats, playerId, isHost, hostTab, onAddBot, onRe
                     {owner.id === room.hostId && <CrownIcon size={10} />}
                     {owner.isBot && <BotIcon size={11} />}
                     <span className="truncate">{mine ? 'Du' : owner.name}</span>
-                    {!owner.isBot && <SeatDot on={owner.connected} className="!top-[-2px] !right-[-1px]" />}
+                    {!owner.isBot && <SeatDot on={owner.connected} className="top-[-8px] right-[-8px] [--dot:16px] [--dot-w:1px]" />}
                   </span>
                 ) : (
                   <span className="[color:rgba(214,_200,_160,_0.55)] [font:700_9.5px/1_var(--font-display)] [letter-spacing:0.12em] uppercase max-[860px]:text-[7.5px]">{SIGN_LABEL[sign]}</span>

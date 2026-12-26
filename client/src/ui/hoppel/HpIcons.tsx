@@ -14,12 +14,14 @@ export function RabbitIcon({ size = 18 }: { size?: number }) {
 }
 
 export function AcornIcon({ size = 18 }: { size?: number }) {
-  // on the stream map the goal is a carrot
+  // on the stream map the goal is a lucky clover
   if (hpMap() === 'bach')
     return (
       <svg width={size} height={size} viewBox="0 0 32 32" aria-hidden>
-        <path d="M16 12c-6-1-10-5-7-8 3-2 6 2 7 8Zm0 0c6-1 10-5 7-8-3-2-6 2-7 8Zm0 0c-3-4-3-9 0-11 3 2 3 7 0 11Z" fill="#5fae3e" stroke="#3f6e2a" strokeWidth="1.2" />
-        <path d="M8 15c0-5 16-5 16 0 0 6-5 12-8 16-3-4-8-10-8-16Z" fill="#f5831f" stroke="#8a4310" strokeWidth="1.6" />
+        <path d="M16 15q1 9 7 15" fill="none" stroke="#2f6a26" strokeWidth="2.6" strokeLinecap="round" />
+        {[45, 135, 225, 315].map((a) => (
+          <path key={a} d="M16 15C9 11 8 2 12.5 2Q15 2 16 4.5Q17 2 19.5 2C24 2 23 11 16 15Z" transform={`rotate(${a} 16 15)`} fill="#5fb84a" stroke="#2f6a26" strokeWidth="1.5" strokeLinejoin="round" />
+        ))}
       </svg>
     );
   return (

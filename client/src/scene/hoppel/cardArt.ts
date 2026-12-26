@@ -3,7 +3,7 @@
 // with tree rings and an acorn). Used as textures on the table and as images in the HUD.
 
 import type { hoppel } from '@tabletop/shared';
-import { goalWord, hpMap } from './hpMap';
+import { hpMap } from './hpMap';
 
 export const CARD_W = 0.063;
 export const CARD_H = 0.088;
@@ -111,45 +111,47 @@ function paw(g: CanvasRenderingContext2D, x: number, y: number, s: number, col: 
 }
 
 /** the goal of the stream map, drawn in the acorn's place and size */
-function carrot(g: CanvasRenderingContext2D, x: number, y: number, s: number) {
+function clover(g: CanvasRenderingContext2D, x: number, y: number, s: number) {
   g.save();
   g.translate(x, y);
   g.scale(s, s);
+  g.lineJoin = g.lineCap = 'round';
+  g.strokeStyle = '#2f6a26';
+  g.lineWidth = 9;
+  g.beginPath();
+  g.moveTo(0, 0);
+  g.quadraticCurveTo(4, 46, 28, 82);
+  g.stroke();
   g.lineWidth = 4;
-  g.strokeStyle = '#3f6e2a';
-  g.fillStyle = '#6fb448';
-  for (const a of [-0.75, 0, 0.75]) {
+  for (let k = 0; k < 4; k++) {
     g.save();
-    g.translate(0, -26);
-    g.rotate(a);
+    g.rotate(Math.PI / 4 + (k * Math.PI) / 2);
+    g.fillStyle = k % 2 ? '#58b045' : '#69c255';
     g.beginPath();
     g.moveTo(0, 0);
-    g.bezierCurveTo(-26, -22, -18, -64, 0, -70);
-    g.bezierCurveTo(18, -64, 26, -22, 0, 0);
+    g.bezierCurveTo(-44, -18, -48, -68, -22, -68);
+    g.quadraticCurveTo(-6, -68, 0, -54);
+    g.quadraticCurveTo(6, -68, 22, -68);
+    g.bezierCurveTo(48, -68, 44, -18, 0, 0);
     g.fill();
     g.stroke();
-    g.restore();
-  }
-  g.fillStyle = '#f5831f';
-  g.strokeStyle = '#8a4310';
-  g.beginPath();
-  g.moveTo(-42, -10);
-  g.bezierCurveTo(-42, -38, 42, -38, 42, -10);
-  g.bezierCurveTo(40, 24, 12, 62, 0, 82);
-  g.bezierCurveTo(-12, 62, -40, 24, -42, -10);
-  g.fill();
-  g.stroke();
-  for (const [a, b, c] of [[-30, 4, -8], [10, 24, 28], [-14, 44, 2]] as const) {
+    // the pale band across each leaf
+    g.save();
+    g.strokeStyle = '#c4ec9c';
+    g.lineWidth = 5;
     g.beginPath();
-    g.moveTo(a, b);
-    g.lineTo(c, b + 4);
+    g.moveTo(-24, -38);
+    g.quadraticCurveTo(-10, -50, 0, -38);
+    g.quadraticCurveTo(10, -50, 24, -38);
     g.stroke();
+    g.restore();
+    g.restore();
   }
   g.restore();
 }
 
 function acorn(g: CanvasRenderingContext2D, x: number, y: number, s: number, glow = false) {
-  if (hpMap() === 'bach') return carrot(g, x, y, s);
+  if (hpMap() === 'bach') return clover(g, x, y, s);
   g.save();
   g.translate(x, y);
   g.scale(s, s);
@@ -261,13 +263,13 @@ function face(card: hoppel.HpCard): HTMLCanvasElement {
   meadow(g);
   if (card === 'turn') {
     // the acorn turning: motion arcs round it
-    const carrots = hpMap() === 'bach';
-    acorn(g, W / 2, carrots ? 200 : 190, carrots ? 1.2 : 1.35, true);
+    const bach = hpMap() === 'bach';
+    acorn(g, W / 2, bach ? 200 : 190, bach ? 1.2 : 1.35, true);
     g.strokeStyle = '#6b4520';
     g.lineWidth = 7;
     g.lineCap = 'round';
-    // the carrot's leaves stand tall: its two arrows sit left and right, clear of them
-    const arcs: [number, number][] = carrots ? [[2.7, 3.6], [-0.45, 0.45]] : [[-2.6, -1.7], [-0.4, 0.5]];
+    // the clover is round: its two arrows sit left and right, clear of the leaves
+    const arcs: [number, number][] = bach ? [[2.7, 3.6], [-0.45, 0.45]] : [[-2.6, -1.7], [-0.4, 0.5]];
     for (const [a0, a1] of arcs) {
       g.beginPath();
       g.arc(W / 2, 200, 120, a0, a1);
@@ -311,7 +313,8 @@ function face(card: hoppel.HpCard): HTMLCanvasElement {
     g.font = '800 33px system-ui, sans-serif';
     g.textAlign = 'center';
     g.textBaseline = 'middle';
-    g.fillText(`${goalWord()} dreht!`, W / 2 - 30, by + 26); // clear of the corner number
+    // the full word does not fit beside the corner number
+    g.fillText(hpMap() === 'bach' ? 'Klee dreht!' : 'Eichel dreht!', W / 2 - 30, by + 26); // clear of the corner number
   } else {
     const n = card === 'hop1' ? 1 : card === 'hop2' ? 2 : 3;
     // clear of the corner number on the right

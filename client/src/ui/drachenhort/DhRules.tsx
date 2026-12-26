@@ -15,7 +15,7 @@ const RULES: { title: string; pic: keyof typeof PICS; text: string }[] = [
   { title: 'Ziehen', pic: 'pull', text: 'Wer dran ist, packt ein Teil der Ruine mit der Maus und zieht es heraus. Alles außer der obersten Lage ist erlaubt. Du darfst auch erst vorsichtig wackeln und dann ein anderes nehmen.' },
   { title: 'Schatzjagd', pic: 'loot', text: 'Das Teil gehört dir und zählt als Beute: Balken 1, Stein 2, Goldstein 5.' },
   { title: 'Klassisch', pic: 'classic', text: 'Das Teil muss wieder oben auf die Ruine. Fällt es herunter, hast du verloren.' },
-  { title: 'Der Drache', pic: 'guard', text: 'Zieh ruhig. Wer hektisch reißt, stört den Drachen: Das Auge oben zeigt, wie wach er ist. Steht es ganz offen, regt er sich und die Ruine wackelt.' },
+  { title: 'Der Drache', pic: 'guard', text: 'Er schläft nur in der Schatzjagd auf der Ruine. Zieh ruhig: Wer hektisch reißt, stört den Drachen: Das Auge oben zeigt, wie wach er ist. Steht es ganz offen, regt er sich und die Ruine wackelt.' },
   { title: 'Ende', pic: 'fall', text: 'Wer etwas anderes zum Einsturz bringt, verliert. In der Schatzjagd gewinnt dann, wer von den anderen die meiste Beute hat, in Klassisch gewinnen alle anderen.' },
 ];
 

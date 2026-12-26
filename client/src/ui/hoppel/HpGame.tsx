@@ -26,7 +26,7 @@ import { GameLoading, SceneBoundary, useSceneReady } from '../LazyScene';
 import { cardUrl } from '../../scene/hoppel/cardArt';
 import { afterTable } from '../../scene/hoppel/hpQueue';
 import { HpRules, StumpSide } from './HpRules';
-import { goalWord, setHpMap } from '../../scene/hoppel/hpMap';
+import { goalWord, setHpMap, theGoal } from '../../scene/hoppel/hpMap';
 import { AcornIcon, RabbitIcon } from './HpIcons';
 import { FbConfetti } from '../farbblitz/FbConfetti';
 import { BAR_LINE, BAR_THEME, CornerBar } from '../CornerBar';
@@ -209,7 +209,7 @@ export function HpGame({ room, hp, error, myId, isHost, hostTab, onAction, onAga
         ? ['Dein Zug', 'Gleich bist du dran …']
         : myTurn
           ? ['Dein Zug', g.phase === 'turn' ? `${goalWord()} dreht!` : g.phase === 'draw' && !showing ? 'Zieh eine Karte' : 'Moment …']
-          : [out ? 'Du bist raus' : 'Am Zug', g.phase === 'turn' ? `${cur?.name ?? '?'} dreht die ${goalWord()}` : (cur?.name ?? '?')];
+          : [out ? 'Du bist raus' : 'Am Zug', g.phase === 'turn' ? `${cur?.name ?? '?'} dreht ${theGoal()}` : (cur?.name ?? '?')];
   /** picking a rabbit: nothing over the rabbits */
   const plate = playing && !intro && !(myTurn && !showing && g.phase === 'move');
   const winner = g.players.find((p) => p.id === g.winner);
@@ -428,7 +428,7 @@ export function HpGame({ room, hp, error, myId, isHost, hostTab, onAction, onAga
                 <AcornIcon size={56} />
               </motion.span>
               <p className="hp-over__eyebrow m-[0] [color:#8a7466] [font:800_12px/1_system-ui,_sans-serif] [letter-spacing:0.14em] uppercase">Spielende · Zieleinlauf</p>
-              <p className="m-[8px_0_18px] [color:var(--pc)] [font:900_26px/1.2_system-ui,_sans-serif] [text-shadow:0_2px_0_rgba(74,_58,_50,_0.15)]">{g.winner === myId ? `Du hast die ${goalWord()} erreicht!` : `${winner?.name ?? '?'} gewinnt!`}</p>
+              <p className="m-[8px_0_18px] [color:var(--pc)] [font:900_26px/1.2_system-ui,_sans-serif] [text-shadow:0_2px_0_rgba(74,_58,_50,_0.15)]">{g.winner === myId ? `Du hast ${theGoal()} erreicht!` : `${winner?.name ?? '?'} gewinnt!`}</p>
               <ol className="m-[0_0_14px] p-[0] grid gap-[8px] [list-style:none] text-left w-full">
                 {ranking.map((p, place) => {
                   const first = place === 0;

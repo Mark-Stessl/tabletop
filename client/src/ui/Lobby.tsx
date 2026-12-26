@@ -435,7 +435,7 @@ function Seat({
           {player.isBot && ' · Bot'}
         </span>
       </span>
-      {!player.isBot && <SeatDot on={player.connected} />}
+      {!player.isBot && <SeatDot on={player.connected} className="top-[9px] right-[16px] [--dot:18px] [--dot-w:0px] [--dot-bg:#4fbf3c] [--dot-lip:none]" />}
       {canRemove && (
         <button className="fw__remove" onClick={onRemove} aria-label={`${player.name} entfernen`} title="Entfernen">
           <XIcon />

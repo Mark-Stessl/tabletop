@@ -42,6 +42,8 @@ export interface HomeGame {
   ink?: string;
   /** a lighter tone of it, for icons on the dark panels and the top of the buttons */
   light?: string;
+  /** the code ticket's paper where the usual cream would clash: top, bottom, lower edge */
+  paper?: [string, string, string];
   img: string;
   thumb: string;
   /** which part of the picture stays visible when it is cropped */
@@ -60,7 +62,7 @@ const ALL_GAMES: HomeGame[] = [
   { id: 'zinnenwacht', name: 'Zinnenwacht', kind: 'brett', players: '2–4', about: 'Rennen zur Feste', text: 'Führe deine Ritter über den Königsweg zum Burgtor und wirf die anderen zurück.', color: '#b9bec4', img: zinnenwacht, thumb: zinnenwachtSmall, focus: '50% 50%' },
   { id: 'donnerbalken', name: 'Donnerbalken', kind: 'karten', players: '2–4', about: 'Burgturnier & stille Örtchen', text: 'Vermiete deine Häuschen an Ritter, Könige und Gaukler.', color: '#7d4c2c', ink: '#fbeedd', light: '#d9a474', img: donnerbalken, thumb: donnerbalkenSmall, focus: '50% 55%' },
   { id: 'drachenhort', name: 'Glutruine', kind: 'brett', players: '2–6', about: 'Steine ziehen', text: 'Zieh Steine aus der Ruine, ohne dass sie dem Drachen um die Ohren fliegt.', color: '#f4705c', img: drachenhort, thumb: drachenhortSmall, focus: '50% 45%' },
-  { id: 'krone', name: 'Die zersplitterte Krone', kind: 'brett', players: '2–6', about: 'Sechs Völker, ein Thron', text: 'Führe deine Armee über die Pässe und sichere die Kronensplitter.', color: '#f6bf66', img: krone, thumb: kroneSmall, focus: '50% 50%' },
+  { id: 'krone', name: 'Die zersplitterte Krone', kind: 'brett', players: '2–6', about: 'Sechs Völker, ein Thron', text: 'Führe deine Armee über die Pässe und sichere die Kronensplitter.', color: '#d3deea', paper: ['#ffffff', '#e6ecf3', '#b4c0cd'], img: krone, thumb: kroneSmall, focus: '50% 50%' },
 ];
 
 /** phones have no room for the big board games */
