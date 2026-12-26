@@ -9,8 +9,13 @@
 <p><img src="docs/pages/patch-fresh.svg" width="100%" alt="Frisch serviert"></p>
 
 <details open>
-<summary><b>Samstag, 26. Dezember</b> · 15 Änderungen</summary>
+<summary><b>Samstag, 26. Dezember</b> · 20 Änderungen</summary>
 
+- 🟡 **Alle** · Glutruine: Raumcode und Link kopieren stechen in der Lobby mehr heraus <sub>v1.70.20</sub>
+- 🟡 **Alle** · Seeschlacht zeigt in der Lobby die Kommandozentrale statt des drehenden Radars <sub>v1.70.19</sub>
+- 🔴 **Alle** · Raumcodes haben im Hauptmenü nur noch vier Felder, die Buchstaben stehen schwarz auf Weiß <sub>v1.70.18</sub>
+- 🟡 **Alle** · Hinter den Lobbys liegt jetzt überall die echte Spielszene, scharf statt verschwommen <sub>v1.70.17</sub>
+- 🟡 **Alle** · Zurück und „Du bist Host“ sitzen jetzt in jeder Lobby direkt in der Karte, der Host ist deutlicher zu sehen <sub>v1.70.16</sub>
 - 🟡 **Alle** · Online-Punkte je Spiel feiner: schlicht mit leichtem Schein in Farbblitz, Hoppelstumpf und Eichhörnchenalarm, weiter in der Ecke in Seeschlacht, keiner mehr in Orakel <sub>v1.70.15</sub>
 - 🟡 **Glutruine** · Der Zurück-Knopf der Lobby ist aus demselben Stein wie der Raumcode <sub>v1.70.14</sub>
 - 🟡 **Donnerbalken** · Die Lobby liegt auf einem gemalten Bild der Schänke und lädt sofort, der Tisch kommt zum Spielstart <sub>v1.70.13</sub>

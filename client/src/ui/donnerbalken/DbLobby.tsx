@@ -7,7 +7,7 @@ import { toast } from 'sonner';
 import { DB_SEAT_COLORS, type FbSeat, type RoomInfo } from '@tabletop/shared';
 import { roomLink } from '../../net/session';
 import { play } from '../../audio/sound';
-import { BotIcon, CheckIcon, copyText, CrownIcon, DoorIcon, EASE_OUT, HostChip, LinkIcon, PlusIcon, SeatDot, XIcon } from '../common';
+import { BackIcon, BotIcon, CheckIcon, copyText, CrownIcon, EASE_OUT, HostChip, LinkIcon, PlusIcon, SeatDot, XIcon } from '../common';
 import { SeatFace, faceStyle } from '../profile/SeatFace';
 
 const MAX = 4;
@@ -74,24 +74,6 @@ export function DbLobby({ room, seats, myId, host, hostTab, onAdd, onRemove, onS
   return (
     <div className="absolute inset-0 overflow-y-auto [background:radial-gradient(90%_70%_at_50%_40%,#160b0666,#0d0603e6)] [color:#ffebb0]">
       <div className="flex min-h-full flex-col items-center justify-center gap-[clamp(14px,3vh,30px)] px-[16px] py-[18px]">
-        {/* top left: the way back and the rules */}
-        <div className={`absolute left-[16px] top-[16px] flex gap-[10px] p-[10px] max-[860px]:static ${PANEL}`}>
-          <button className={BTN} onClick={onLeave}>
-            <DoorIcon size={15} /> Zurück
-          </button>
-          <button className={`${BTN} disabled:opacity-50`} onClick={onRules} disabled={!onRules}>
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinejoin="round" aria-hidden>
-              <path d="M3 5q5-2 9 1 4-3 9-1v14q-5-2-9 1-4-3-9-1zM12 6v14" />
-            </svg>
-            Regeln
-          </button>
-        </div>
-        {hostTab && (
-          <div className="absolute right-[16px] top-[16px] max-[860px]:static">
-            <HostChip />
-          </div>
-        )}
-
         <motion.header className="text-center" initial={{ opacity: 0, y: -12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5, ease: EASE_OUT }}>
           <h1 className="![margin:0] !text-[clamp(34px,6vw,76px)] !leading-[1.05] !font-bold [font-family:Georgia,serif] [color:#ffe9a8] [text-shadow:0_4px_0_#7f421d,0_10px_22px_#000c]">Donnerbalken</h1>
           <p className="![margin:6px_0_0] text-[13px] uppercase [letter-spacing:0.4em] [color:#ffcf7a]">Das Burgturnier der stillen Örtchen</p>
@@ -170,6 +152,23 @@ export function DbLobby({ room, seats, myId, host, hostTab, onAdd, onRemove, onS
         </ul>
 
         <motion.section className={`flex w-[min(860px,100%)] flex-wrap items-center justify-center gap-x-[28px] gap-y-[14px] p-[16px_22px] ${PANEL}`} initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.3, duration: 0.45, ease: EASE_OUT }}>
+          {/* the way back, the rules and the host badge share the panel's first row */}
+          <div className="flex w-full items-center gap-[10px]">
+            <button className={BTN} onClick={onLeave} aria-label="Zurück zur Spieleauswahl">
+              <BackIcon size={16} /> Zurück
+            </button>
+            <button className={`${BTN} disabled:opacity-50`} onClick={onRules} disabled={!onRules}>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinejoin="round" aria-hidden>
+                <path d="M3 5q5-2 9 1 4-3 9-1v14q-5-2-9 1-4-3-9-1zM12 6v14" />
+              </svg>
+              Regeln
+            </button>
+            {hostTab && (
+              <span className="ml-auto">
+                <HostChip />
+              </span>
+            )}
+          </div>
           <div className="flex gap-[6px]" aria-label={`Raumcode ${room.code.split('').join(' ')}`}>
             {room.code.split('').map((ch, i) => (
               <b key={i} className="grid h-[54px] w-[44px] place-items-center rounded-[9px] [border:2px_solid_#d9a94a] [background:linear-gradient(180deg,#8d5526,#4c2711)] text-[32px] uppercase [font-family:Georgia,serif] [color:#ffdf8a] [box-shadow:0_4px_0_#160b04]">

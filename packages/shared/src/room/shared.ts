@@ -122,7 +122,7 @@ export function cleanName(v: unknown): string {
 export function cleanCode(v: unknown): string {
   if (typeof v !== 'string') throw new RequestError('BAD_REQUEST', 'Raumcode fehlt.');
   const code = v.trim().toUpperCase();
-  if (!/^[A-Z]{4,5}$/.test(code)) throw new RequestError('ROOM_NOT_FOUND', 'Diesen Raum gibt es nicht.');
+  if (!/^[A-Z]{4}$/.test(code)) throw new RequestError('ROOM_NOT_FOUND', 'Diesen Raum gibt es nicht.');
   return code;
 }
 

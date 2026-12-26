@@ -7,8 +7,9 @@ import { seToast } from './seToast';
 import { seeschlacht, SE_SEAT_COLORS, type FbSeat, type RoomInfo } from '@tabletop/shared';
 import { roomLink } from '../../net/session';
 import { play } from '../../audio/sound';
-import { BotIcon, CheckIcon, copyText, CrownIcon, DoorIcon, EASE_OUT, HostChip, LinkIcon, PlusIcon, XIcon, SeatDot } from '../common';
+import { BotIcon, CardTop, CheckIcon, copyText, CrownIcon, EASE_OUT, LinkIcon, PlusIcon, SeatDot, XIcon } from '../common';
 import { AnchorIcon, ShipIcon } from './SeIcons';
+import bridge from './bridge.webp';
 import { GO, LABEL, PANEL, PILL } from './seStyle';
 
 interface Props {
@@ -68,16 +69,11 @@ export function SeLobby({ room, seats, level, onLevel, playerId, isHost, hostTab
   }
 
   return (
-    <div className="lobby justify-center select-none [-webkit-user-select:none] [background:radial-gradient(90%_70%_at_50%_30%,#0d3260,#071a33_60%,#020a16)]">
-      <Sweep />
-      <div className="lobby__top">
-        <button className={PILL} onClick={onLeave}>
-          <DoorIcon size={15} /> Zurück<span className="lobby__back-more"> zur Spieleauswahl</span>
-        </button>
-        <div className="lobby__top-end">{hostTab && <HostChip />}</div>
-      </div>
+    <div className="lobby justify-center select-none [-webkit-user-select:none] bg-[#061427]">
+      <Bridge />
 
       <motion.section className={`relative w-[min(560px,100%)] m-[auto_0] p-[26px_28px_28px] rounded-[22px] max-[520px]:p-[20px_16px_22px] ${PANEL}`} initial={{ opacity: 0, y: 14, scale: 0.97 }} animate={{ opacity: 1, y: 0, scale: 1 }} transition={{ duration: 0.35, ease: EASE_OUT }}>
+        <CardTop onLeave={onLeave} hostTab={hostTab} />
         <header className="text-center">
           <span className="inline-grid place-items-center w-[62px] h-[62px] rounded-[16px] [color:#46b8ff] [background:linear-gradient(135deg,#0d3f78,#071a33)] [box-shadow:0_4px_0_#020a16,inset_0_0_0_2px_#3f9bff]" aria-hidden>
             <AnchorIcon size={38} />
@@ -234,12 +230,12 @@ function Tag({ children, gold = false }: { children: ReactNode; gold?: boolean }
   );
 }
 
-/** a slow radar sweep behind the lobby */
-function Sweep() {
+/** the submarine's command room behind the lobby: a still of the game's own table, nothing moves or costs anything */
+function Bridge() {
   return (
-    <div aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden">
-      <motion.div className="absolute left-1/2 top-1/2 size-[140vmax] -ml-[70vmax] -mt-[70vmax] rounded-full [background:conic-gradient(from_0deg,rgba(70,170,255,0.16),transparent_18%)]" animate={{ rotate: 360 }} transition={{ duration: 9, repeat: Infinity, ease: 'linear' }} />
-      <div className="absolute inset-0 [background:repeating-radial-gradient(circle_at_50%_50%,transparent_0,transparent_9vmax,rgba(70,170,255,0.07)_9vmax,rgba(70,170,255,0.07)_9.1vmax)]" />
+    <div aria-hidden className="pointer-events-none fixed inset-0">
+      <img src={bridge} alt="" className="size-full object-cover" draggable={false} />
+      <div className="absolute inset-0 [background:radial-gradient(75%_80%_at_50%_50%,rgba(3,12,26,0.5),rgba(3,12,26,0.22)_60%,rgba(3,12,26,0.6))]" />
     </div>
   );
 }

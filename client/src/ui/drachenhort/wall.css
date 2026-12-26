@@ -47,19 +47,17 @@
 .dhw button { margin: 0; border: 0; background: none; color: inherit; font-family: inherit; cursor: pointer; }
 .dhw button:disabled { cursor: default; }
 .dhw button:focus-visible { outline: 2px solid #e0bd78; outline-offset: 4px; border-radius: 4px; }
-/* a slab like the one with the code */
-.dhw .dhw__back { position: absolute; z-index: 5; left: 40px; top: 28px; display: flex; align-items: center; gap: 11px; height: 52px; padding: 0 22px 2px 18px; font-size: 17px; font-weight: 700; color: #171226; text-shadow: 0 1px 0 #ffffff55; border-radius: 9px 12px 8px 10px; background: linear-gradient(#8b83a2, #635b7d); box-shadow: inset 0 2px 0 #ffffff55, inset 0 -4px 0 #423b5a, 0 0 0 3px #1b1630, 0 12px 22px #0009; transition: color 200ms, text-shadow 200ms, transform 160ms var(--ease-out); }
+/* the slab: the way back glows like embers, the code is cut into it and lit from within, the link is pale stone */
+.dhw__tablet { display: flex; align-items: center; height: 78px; padding: 0 16px; gap: 14px; border-radius: 9px 12px 8px 10px; background: linear-gradient(#8b83a2, #635b7d); box-shadow: inset 0 2px 0 #ffffff55, inset 0 -4px 0 #423b5a, 0 0 0 3px #1b1630, 0 12px 22px #0009; }
+.dhw .dhw__tablet :is(.dhw__back, .dhw__link, .card-top__host) { display: inline-flex; align-items: center; justify-content: center; gap: 9px; height: 46px; border-radius: 9px; font: 700 17px/1 'Palatino Linotype', Palatino, serif; text-shadow: none; transition: transform 160ms var(--ease-out), filter 200ms; }
+.dhw .dhw__tablet .dhw__back { padding: 0 18px 0 14px; color: #fff3df; text-shadow: 0 1px 2px #5a1503; background: linear-gradient(#f58a3c, #c93f16); box-shadow: inset 0 1.5px 0 #ffd2a0aa, 0 3px 0 #6d1f0a, 0 0 20px -2px #ff7a2a99; }
 .dhw__back svg { transition: transform 260ms var(--ease-out); }
-.dhw .dhw__back:hover { color: #fff0cf; text-shadow: 0 0 10px #ff9a3a; }
 .dhw .dhw__back:hover svg { transform: translateX(-3px); }
-.dhw .dhw__back:active { transform: scale(0.97); }
-.dhw__host { position: absolute; right: 44px; top: 30px; z-index: 5; font-family: system-ui, sans-serif; }
-
-.dhw__tablet { display: flex; align-items: center; height: 68px; padding: 0 26px; gap: 22px; border-radius: 9px 12px 8px 10px; background: linear-gradient(#8b83a2, #635b7d); box-shadow: inset 0 2px 0 #ffffff55, inset 0 -4px 0 #423b5a, 0 0 0 3px #1b1630, 0 12px 22px #0009; }
-.dhw__code { margin-right: -0.34em; font-size: 34px; letter-spacing: 0.34em; font-weight: 700; color: #171226; text-shadow: 0 1.5px 0 #ffffff55; }
-.dhw__groove { width: 2px; height: 36px; background: #171226; box-shadow: 1.5px 0 0 #ffffff33; }
-.dhw .dhw__link { min-width: 128px; padding: 6px 0; font-size: 16px; font-weight: 700; color: #171226; text-shadow: 0 1px 0 #ffffff55; transition: color 200ms, text-shadow 200ms; }
-.dhw .dhw__link:hover { color: #fff0cf; text-shadow: 0 0 10px #ff9a3a; }
+.dhw .dhw__tablet :is(.dhw__back, .dhw__link):hover { filter: brightness(1.08); }
+.dhw .dhw__tablet :is(.dhw__back, .dhw__link):active { transform: scale(0.97); }
+.dhw__code { display: inline-flex; align-items: center; height: 52px; padding: 0 8px 0 22px; border-radius: 8px; font-size: 36px; letter-spacing: 0.32em; font-weight: 700; color: #ffdf9c; text-shadow: 0 0 16px #ff9a3acc; background: #171226; box-shadow: inset 0 3px 7px #000c, 0 1.5px 0 #ffffff40; }
+.dhw .dhw__tablet .dhw__link { min-width: 166px; padding: 0 18px; color: #2a1b10; background: linear-gradient(#f7ead0, #d9c39a); box-shadow: inset 0 1.5px 0 #fff, 0 3px 0 #7d6b4e; }
+.dhw .dhw__tablet .card-top__host { padding: 0 16px 0 13px; }
 
 .dhw__modes { display: flex; justify-content: center; gap: 46px; }
 .dhw .dhw__modes button { position: relative; padding: 0 0 14px; font-size: 23px; opacity: 0.45; text-shadow: 0 2px 4px #000; transition: opacity 250ms, color 250ms; }

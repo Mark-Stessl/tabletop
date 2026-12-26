@@ -1,5 +1,16 @@
 # Patch notes
 
+- `v1.70.20` · 2026-12-26 · Alle: 🟡 **Überarbeitung** · Glutruine: Raumcode und Link kopieren stechen in der Lobby mehr heraus
+
+- `v1.70.19` · 2026-12-26 · Alle: 🟡 **Überarbeitung** · Seeschlacht zeigt in der Lobby die Kommandozentrale statt des drehenden Radars
+
+- `v1.70.18` · 2026-12-26 · Alle: 🔴 **Fix** · Raumcodes haben im Hauptmenü nur noch vier Felder, die Buchstaben stehen schwarz auf Weiß
+
+- `v1.70.17` · 2026-12-26 · Alle: 🟡 **Überarbeitung** · Hinter den Lobbys liegt jetzt überall die echte Spielszene, scharf statt verschwommen
+
+- `v1.70.16` · 2026-12-26 · Alle: 🟡 **Überarbeitung** · Zurück und „Du bist Host“ sitzen jetzt in jeder Lobby direkt in der Karte, der Host ist deutlicher zu sehen
+
+
 - `v1.70.15` · 2026-12-26 · Alle: 🟡 **Überarbeitung** · Online-Punkte je Spiel feiner: schlicht mit leichtem Schein in Farbblitz, Hoppelstumpf und Eichhörnchenalarm, weiter in der Ecke in Seeschlacht, keiner mehr in Orakel
 
 - `v1.70.14` · 2026-12-26 · Glutruine: 🟡 **Überarbeitung** · Der Zurück-Knopf der Lobby ist aus demselben Stein wie der Raumcode
