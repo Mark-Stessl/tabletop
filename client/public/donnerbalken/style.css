@@ -893,3 +893,5 @@ html body #game .rhut small{display:block;overflow:hidden;font:700 11px var(--se
 html body #game .rivals.one .rhut small{font-size:13px}
 .rhut.landing .rcard,.rhut.landing em{animation:in23 .25s .75s both}
 @media(max-width:900px){.rivals{display:none}}
+
+body{-webkit-user-select:none;user-select:none}img{-webkit-user-drag:none}input,textarea{-webkit-user-select:text;user-select:text}

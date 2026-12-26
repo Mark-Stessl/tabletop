@@ -4,7 +4,6 @@
 
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { AnimatePresence } from 'motion/react';
-import { toast } from 'sonner';
 import { drachenhort, type RoomInfo } from '@tabletop/shared';
 import type { DhRoomState, RoomError } from '../../net/useRoom';
 import { SoundToggle } from '../../audio/SoundToggle';
@@ -95,14 +94,12 @@ export function DhGame({ room, dh, error, myId, isHost, hostTab, onAction, onPos
   useEffect(() => {
     if (seen.current === dh.eventsSeq) return;
     seen.current = dh.eventsSeq;
-    const nameOf = (id: string) => g.players.find((p) => p.id === id)?.name ?? '?';
     for (const e of dh.events) {
       if (e.type === 'took') {
         if (e.points > 0) loot(e.points);
         const kind = drachenhort.layout(g.mode, g.seed)[e.piece]!.kind;
         setGain({ id: dh.eventsSeq, who: e.player, kind, points: g.mode === 'schatz' ? e.points : 1 });
       }
-      if (e.type === 'fell') toast(`Die Ruine stürzt ein!`, { id: 'dh-took', description: `${nameOf(e.player)} hat den Drachen geweckt.` });
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [dh.eventsSeq]);
@@ -119,11 +116,14 @@ export function DhGame({ room, dh, error, myId, isHost, hostTab, onAction, onPos
   }, [playing]);
 
   // the headline over the players; a second line only where somebody has to know which key to press
-  const [title, hint] = doing === 'falling'
-    ? ['Die Ruine stürzt ein!', '']
+  // (the fall is told here and only here, from the first stone until the winners' page)
+  const fallen = doing === 'falling' || (!!g.loser && !showWin);
+  const culprit = g.loser ? g.players.find((p) => p.id === g.loser)! : cur;
+  const [title, hint] = fallen
+    ? ['Die Ruine stürzt ein!', culprit.id === myId ? 'Du hast den Drachen geweckt.' : `${culprit.name} hat den Drachen geweckt.`]
     : myTurn
       ? doing === 'placing'
-        ? ['Leg es oben drauf', 'Klick: ablegen · R oder Rechtsklick: drehen']
+        ? ['Leg es oben drauf', 'Mausrad: drehen · Rechtsklick: Vierteldrehung · Klick: ablegen']
         : [doing === 'holding' ? 'Ganz ruhig …' : doing === 'settling' ? 'Hält sie?' : 'Du bist dran', '']
       : [`${cur.name} ist am Zug`, away ? 'Verbindung weg – gleich geht es ohne weiter.' : ''];
 
@@ -177,12 +177,20 @@ export function DhGame({ room, dh, error, myId, isHost, hostTab, onAction, onPos
       </Banner>
 
       <div className="dh-bottom">
-        {playing && (
-          <Call mine={myTurn} loud={myTurn && doing === 'idle'}>
+        {(playing || fallen) && (
+          <Call mine={myTurn && !fallen} loud={myTurn && doing === 'idle'}>
             <b>{title}</b>
             {hint && <span>{hint}</span>}
             {myTurn && doing === 'placing' && (
-              <button onClick={() => scene.current?.turn()}>Drehen</button>
+              <div className="dh-call__turn">
+                <button onClick={() => scene.current?.turn(1)} aria-label="Nach links drehen">
+                  ↺
+                </button>
+                Drehen
+                <button onClick={() => scene.current?.turn(-1)} aria-label="Nach rechts drehen">
+                  ↻
+                </button>
+              </div>
             )}
           </Call>
         )}

@@ -36,8 +36,8 @@ export interface Table {
   /** the newest state from the room, and what this browser is in it */
   update(game: View, role: Role, players: number): void;
   remote(p: number[], d: number, seq: number): void;
-  /** quarter turn of the piece in hand (Klassisch) */
-  turn(): void;
+  /** turn the piece in hand a step to the right (1) or the left (-1) (Klassisch) */
+  turn(way: 1 | -1): void;
   resetCamera(): void;
   /** the result did not arrive or was refused: start this turn again */
   restart(): void;
@@ -65,16 +65,29 @@ export async function createTable(el: HTMLElement, hooks: Hooks): Promise<Table>
   const flicker = createNight(skins, scene);
   const stopWind = startWind();
 
-  /** in Klassisch the dragon watches from a rock beside the ruin */
+  /** in Klassisch the dragon watches from a rock beside the ruin; it keeps its place and fades while it stands in front */
   const perch = new THREE.Group();
-  const rock = new THREE.Mesh(new THREE.DodecahedronGeometry(1.5), skins.floor);
+  const rock = new THREE.Mesh(new THREE.DodecahedronGeometry(1.5), skins.floor.clone());
   rock.position.y = 0.5;
   rock.scale.set(1.2, 0.75, 1.2);
   rock.castShadow = rock.receiveShadow = true;
   const sitter = dragonMesh(dragonModel);
   sitter.group.position.y = 1.95;
   perch.add(rock, sitter.group);
+  const PERCH = -0.55;
+  perch.position.set(Math.sin(PERCH) * 4.6, 0, Math.cos(PERCH) * 4.6);
+  perch.rotation.y = 0.45;
   scene.add(perch);
+  const veils = new Map<THREE.Material, THREE.Material>();
+  perch.traverse((o) => {
+    if (!(o instanceof THREE.Mesh)) return;
+    const own = (m: THREE.Material) => {
+      if (!veils.has(m)) veils.set(m, m.clone());
+      return veils.get(m)!;
+    };
+    o.material = Array.isArray(o.material) ? o.material.map(own) : own(o.material as THREE.Material);
+  });
+  let seen = 1;
 
   // Klassisch: where the piece in the hand would come to lie
   const ghostFill = new THREE.MeshBasicMaterial({ color: '#ffd27a', transparent: true, opacity: 0.22, depthWrite: false });
@@ -101,7 +114,7 @@ export async function createTable(el: HTMLElement, hooks: Hooks): Promise<Table>
   let grab: { i: number; local: drachenhort.Vec; target: THREE.Vector3; last: THREE.Vector3; plane: THREE.Plane } | null = null;
   /** the piece last let go of without being out yet: it may still slide out on its own */
   let probed: number | null = null;
-  let placing: { i: number; target: THREE.Vector3; quarter: number } | null = null;
+  let placing: { i: number; target: THREE.Vector3; angle: number } | null = null;
   let taken: number | null = null;
   let settling: { time: number; calm: number } | null = null;
   let falling: number | null = null;
@@ -263,8 +276,15 @@ export async function createTable(el: HTMLElement, hooks: Hooks): Promise<Table>
     lookY += (topOfRuin() * 0.52 + 0.7 - lookY) * Math.min(1, dt * 2);
     camera.position.set(Math.sin(yaw) * Math.cos(pitch) * dist * wide, lookY + Math.sin(pitch) * dist * wide, Math.cos(yaw) * Math.cos(pitch) * dist * wide);
     camera.lookAt(0, lookY, 0);
-    perch.position.set(Math.sin(yaw - 1.25) * 4.6, 0, Math.cos(yaw - 1.25) * 4.6);
-    perch.rotation.y = yaw - 0.25;
+    const clear = Math.cos(yaw - PERCH) > 0.6 ? 0.1 : 1;
+    if (seen !== clear) {
+      seen = Math.abs(clear - seen) < 0.01 ? clear : seen + (clear - seen) * Math.min(1, dt * 7);
+      for (const m of veils.values()) {
+        if (m.transparent !== seen < 1) m.needsUpdate = true;
+        m.transparent = seen < 1;
+        m.opacity = seen;
+      }
+    }
   }
   const size = () => {
     const w = el.clientWidth || 1;
@@ -325,10 +345,10 @@ export async function createTable(el: HTMLElement, hooks: Hooks): Promise<Table>
       items.forEach((item) => item?.body?.wakeUp());
       const p = pieces[i]!.size;
       // it arrives over the ruin lying the way the storey below it does not
-      placing = { i, target: new THREE.Vector3(THREE.MathUtils.clamp(at.x, -1, 1), 0, THREE.MathUtils.clamp(at.z, -1, 1)), quarter: p.x > p.z ? 1 : 0 };
+      placing = { i, target: new THREE.Vector3(THREE.MathUtils.clamp(at.x, -1, 1), 0, THREE.MathUtils.clamp(at.z, -1, 1)), angle: p.x > p.z ? Math.PI / 2 : 0 };
       if (role === 'bot') {
-        const spot = botSpot(i, placing.quarter);
-        placing.quarter = spot.quarter;
+        const spot = botSpot(i, placing.angle);
+        placing.angle = spot.angle;
         // not quite dead on, like a hand
         bot.from.set(spot.x + (Math.random() - 0.5) * 0.03, 0, spot.z + (Math.random() - 0.5) * 0.03);
       }
@@ -368,32 +388,45 @@ export async function createTable(el: HTMLElement, hooks: Hooks): Promise<Table>
     });
     return top + 1.1;
   };
-  const quarterQ = (q: number) => new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), (q * Math.PI) / 2);
+  const QUARTER = Math.PI / 2;
+  const UP = new THREE.Vector3(0, 1, 0);
+  const turned = (angle: number) => new THREE.Quaternion().setFromAxisAngle(UP, angle);
+  /** it can lie at any angle, but close to straight it lies straight */
+  const settled = (angle: number) => {
+    const straight = Math.round(angle / QUARTER) * QUARTER;
+    return Math.abs(angle - straight) < 0.07 ? straight : angle;
+  };
 
   /** where a piece let go over (x, z) comes down, and whether something is under its middle there */
-  function landing(i: number, x: number, z: number, quarter: number) {
-    const mine = reach(quarterQ(quarter), pieces[i]!.size);
-    const below = items.flatMap((item, k) => {
-      if (!item?.body || k === i) return [];
+  function landing(i: number, x: number, z: number, angle: number) {
+    const size = pieces[i]!.size;
+    const from = placeHeight() + size.y;
+    // a hair smaller all round, so it slips past a neighbour it only touches
+    const shape = new RAPIER.Cuboid(size.x / 2 - 0.03, size.y / 2, size.z / 2 - 0.03);
+    const hit = world!.castShape({ x, y: from, z }, turned(angle), { x: 0, y: -1, z: 0 }, shape, 0, from, true, undefined, undefined, undefined, items[i]!.body!);
+    const under = Math.max(0, from - (hit?.time_of_impact ?? from) - size.y / 2);
+    const held = under > 0.1 && items.some((item, k) => {
+      if (!item?.body || k === i) return false;
       const t = item.body.translation();
-      const r = reach(item.body.rotation(), pieces[k]!.size);
-      return Math.abs(t.x - x) < r.x + mine.x - 0.04 && Math.abs(t.z - z) < r.z + mine.z - 0.04 ? [{ x: t.x, z: t.z, rx: r.x, rz: r.z, top: t.y + r.y }] : [];
+      const q = item.body.rotation();
+      if (t.y + reach(q, pieces[k]!.size).y < under - 0.05) return false;
+      const at = rotate({ x: -q.x, y: -q.y, z: -q.z, w: q.w }, { x: x - t.x, y: under - t.y, z: z - t.z });
+      return Math.abs(at.x) < pieces[k]!.size.x / 2 - 0.1 && Math.abs(at.z) < pieces[k]!.size.z / 2 - 0.1;
     });
-    const under = Math.max(0, ...below.map((p) => p.top));
-    const held = under > 0 && below.some((p) => p.top > under - 0.05 && Math.abs(p.x - x) < p.rx - 0.1 && Math.abs(p.z - z) < p.rz - 0.1);
-    return { under, held, mine };
+    return { under, held, half: size.y / 2 };
   }
 
   /** let go of the piece over the ruin: it is set down just above whatever lies under it */
   function drop() {
     if (!placing) return;
-    const { i, target, quarter } = placing;
+    const { i, target } = placing;
+    const angle = settled(placing.angle);
     const body = items[i]!.body!;
-    const q = quarterQ(quarter);
-    const { under, mine } = landing(i, target.x, target.z, quarter);
+    const q = turned(angle);
+    const { under, half } = landing(i, target.x, target.z, angle);
     body.collider(0).setSensor(false);
     body.setBodyType(RAPIER.RigidBodyType.Dynamic, true);
-    body.setTranslation({ x: target.x, y: under + mine.y + 0.03, z: target.z }, true);
+    body.setTranslation({ x: target.x, y: under + half + 0.03, z: target.z }, true);
     body.setRotation(q, true);
     body.setLinvel({ x: 0, y: 0, z: 0 }, true);
     body.setAngvel({ x: 0, y: 0, z: 0 }, true);
@@ -407,16 +440,26 @@ export async function createTable(el: HTMLElement, hooks: Hooks): Promise<Table>
   function showGhost() {
     ghost.visible = !!placing && role === 'mine';
     if (!placing || role !== 'mine') return;
-    const { under, held, mine } = landing(placing.i, placing.target.x, placing.target.z, placing.quarter);
-    ghost.position.set(placing.target.x, under + mine.y, placing.target.z);
-    ghost.scale.set(mine.x * 2, mine.y * 2, mine.z * 2);
+    const angle = settled(placing.angle);
+    const { size } = pieces[placing.i]!;
+    const { under, held, half } = landing(placing.i, placing.target.x, placing.target.z, angle);
+    ghost.position.set(placing.target.x, under + half, placing.target.z);
+    ghost.quaternion.copy(turned(angle));
+    ghost.scale.set(size.x, size.y, size.z);
     ghostFill.color.set(held ? '#ffd27a' : '#ff5a3c');
     ghostEdge.color.copy(ghostFill.color);
   }
 
-  function turnPiece() {
-    if (placing) placing.quarter = (placing.quarter + 1) % 2;
+  /** on to the next straight position */
+  function quarterTurn() {
+    if (placing && role === 'mine') placing.angle = (Math.floor(placing.angle / QUARTER + 0.1) + 1) * QUARTER;
   }
+  /** by hand: the wheel, a held key or the buttons */
+  function turnBy(angle: number) {
+    if (placing && role === 'mine') placing.angle += angle;
+  }
+  /** which way a held key turns it */
+  let turning = 0;
 
   let press: { x: number; y: number; lastX: number; lastY: number; button: number; orbit: boolean } | null = null;
   const mine = () => role === 'mine' && working() && falling === null && !settling;
@@ -474,15 +517,21 @@ export async function createTable(el: HTMLElement, hooks: Hooks): Promise<Table>
     canvas.style.cursor = '';
     if (grab && role === 'mine') return release();
     if (!p || p.orbit || !placing || role !== 'mine') return;
-    if (p.button === 2) turnPiece();
+    if (p.button === 2) quarterTurn();
     else drop();
   };
   const onWheel = (e: WheelEvent) => {
-    dist = THREE.MathUtils.clamp(dist + e.deltaY * 0.012, 12, 30);
+    const px = e.deltaY * (e.deltaMode === 1 ? 33 : 1);
+    if (placing && role === 'mine') return turnBy(px * 0.0022);
+    dist = THREE.MathUtils.clamp(dist + px * 0.012, 12, 30);
   };
   const onKey = (e: KeyboardEvent) => {
-    if (e.key === 'r' || e.key === 'R') turnPiece();
+    const key = e.key.toLowerCase();
+    if (key === 'r' && !e.repeat) quarterTurn();
+    if (key === 'q' || key === 'arrowleft') turning = 1;
+    if (key === 'e' || key === 'arrowright') turning = -1;
   };
+  const onKeyUp = () => (turning = 0);
   const noMenu = (e: Event) => e.preventDefault();
   canvas.addEventListener('pointerdown', onDown);
   canvas.addEventListener('pointermove', onMovePointer);
@@ -491,22 +540,24 @@ export async function createTable(el: HTMLElement, hooks: Hooks): Promise<Table>
   canvas.addEventListener('wheel', onWheel, { passive: true });
   canvas.addEventListener('contextmenu', noMenu);
   window.addEventListener('keydown', onKey);
+  window.addEventListener('keyup', onKeyUp);
+  window.addEventListener('blur', onKeyUp);
 
   // ---------- the bot ----------
 
   const SPOTS = [-1, -0.75, -0.5, 0, 0.5, 0.75, 1];
   /** where a bot lays its piece in Klassisch: something under its middle, as low as it gets, so the storeys fill */
-  function botSpot(i: number, quarter: number) {
-    let best = { x: 0, z: 0, quarter, score: -Infinity };
-    for (const q of [quarter, 1 - quarter]) {
-      const mine = reach(quarterQ(q), pieces[i]!.size);
+  function botSpot(i: number, angle: number) {
+    let best = { x: 0, z: 0, angle, score: -Infinity };
+    for (const q of [angle, QUARTER - angle]) {
+      const mine = reach(turned(q), pieces[i]!.size);
       for (const x of SPOTS) {
         for (const z of SPOTS) {
           if (Math.abs(x) + mine.x > FOOT + 0.1 || Math.abs(z) + mine.z > FOOT + 0.1) continue;
           const { under, held } = landing(i, x, z, q);
           // outside in, so the next one still finds room beside it
-          const score = (held ? 0 : -100) - under * 10 + Math.hypot(x, z) - (q === quarter ? 0 : 0.2);
-          if (score > best.score) best = { x, z, quarter: q, score };
+          const score = (held ? 0 : -100) - under * 10 + Math.hypot(x, z) - (q === angle ? 0 : 0.2);
+          if (score > best.score) best = { x, z, angle: q, score };
         }
       }
     }
@@ -620,6 +671,7 @@ export async function createTable(el: HTMLElement, hooks: Hooks): Promise<Table>
       scrape.move(speed);
     }
     stir(dt);
+    if (turning) turnBy(turning * dt * 1.9);
     if (grab) grab.last.copy(grab.target);
 
     owed += dt;
@@ -634,7 +686,7 @@ export async function createTable(el: HTMLElement, hooks: Hooks): Promise<Table>
         const side = t.y > h - 0.3 ? k : 0;
         body.setNextKinematicTranslation({ x: t.x + (placing.target.x - t.x) * side, y: t.y + (h - t.y) * k, z: t.z + (placing.target.z - t.z) * side });
         const r = body.rotation();
-        body.setNextKinematicRotation(new THREE.Quaternion(r.x, r.y, r.z, r.w).slerp(quarterQ(placing.quarter), side));
+        body.setNextKinematicRotation(new THREE.Quaternion(r.x, r.y, r.z, r.w).slerp(turned(settled(placing.angle)), side));
       }
       world!.step();
       owed -= DT;
@@ -773,7 +825,7 @@ export async function createTable(el: HTMLElement, hooks: Hooks): Promise<Table>
   return {
     update,
     remote,
-    turn: turnPiece,
+    turn: (way) => turnBy((way * Math.PI) / 12),
     restart() {
       if (!game) return;
       // the ruin may be half taken apart: build it again as the state has it
@@ -791,6 +843,8 @@ export async function createTable(el: HTMLElement, hooks: Hooks): Promise<Table>
       URL.revokeObjectURL(tickerUrl);
       watch.disconnect();
       window.removeEventListener('keydown', onKey);
+      window.removeEventListener('keyup', onKeyUp);
+      window.removeEventListener('blur', onKeyUp);
       scrape.stop();
       stopWind();
       clear();

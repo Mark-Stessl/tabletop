@@ -11,14 +11,16 @@
   --cream: #fff4d9;
 }
 * { box-sizing: border-box; }
-body { margin: 0; overflow: hidden; background: #08131c; color: var(--cream); font: 18px/1.4 var(--serif); font-variant-numeric: lining-nums; }
+body { -webkit-user-select: none; user-select: none; margin: 0; overflow: hidden; background: #08131c; color: var(--cream); font: 18px/1.4 var(--serif); font-variant-numeric: lining-nums; }
 [hidden] { display: none !important; }
 canvas, #vignette, #labels, #veil { position: fixed; inset: 0; width: 100%; height: 100%; }
 canvas { cursor: grab; touch-action: none; }
 canvas:active { cursor: grabbing; }
 #vignette { pointer-events: none; background: linear-gradient(#08223a70, transparent 16%, transparent 82%, #06182c80); }
 #veil { z-index: 12; pointer-events: none; opacity: 0; background: radial-gradient(circle at 50% 42%, #fffdf2, #ffe9b4 60%, #f3c866); }
-img { display: block; user-select: none; }
+img { display: block; -webkit-user-drag: none; }
+/* the one text meant for copying: the link, where the browser does not let us do it */
+.copy { word-break: break-all; -webkit-user-select: text; user-select: text; }
 h1, h2, h3, p, ul, ol { margin: 0; padding: 0; }
 ul, ol { list-style: none; }
 h1, h2, h3 { line-height: 1.12; font-weight: 700; }
@@ -366,7 +368,17 @@ dialog button:focus-visible { outline-color: #a3261d; }
 #lobby .plate .code { margin-top: 3px; font-size: 34px; line-height: 1; letter-spacing: 0.1em; color: #ffd978; }
 #lobby .plate button { min-height: 54px; padding: 8px 18px 8px 12px; font-size: 19px; }
 #lobby .plate .invite { padding-left: 15px; color: #2a160a; background: var(--gold); }
-.invite span { min-width: 6.1em; }
+/* both words share one spot, and the chain gives way to a tick that is drawn */
+.invite > span { display: grid; min-width: 6.1em; }
+.invite > span > span { grid-area: 1 / 1; transition: opacity 0.22s ease, transform 0.32s var(--out), filter 0.22s ease; }
+.invite > span > span:last-child, .invite.done > span > span:first-child { opacity: 0; filter: blur(3px); }
+.invite > span > span:last-child { transform: translateY(9px); }
+.invite.done > span > span:first-child { transform: translateY(-9px); }
+.invite.done > span > span:last-child { opacity: 1; transform: none; filter: none; }
+.invite .links { transform-origin: 50% 50%; transition: opacity 0.2s ease, transform 0.32s var(--out); }
+.invite.done .links { opacity: 0; transform: rotate(-35deg) scale(0.7); }
+.invite .tick { opacity: 0; stroke-width: 3.4; stroke-dasharray: 1; stroke-dashoffset: 1; transition: opacity 0.2s ease, stroke-dashoffset 0s 0.2s; }
+.invite.done .tick { opacity: 1; stroke-dashoffset: 0; transition: opacity 0.05s 0.08s, stroke-dashoffset 0.36s var(--out) 0.08s; }
 .invite svg { width: 25px; height: 25px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
 #lobby h1 { position: absolute; left: 24px; top: 112px; font-size: clamp(30px, 3.1vw, 46px); text-shadow: 0 2px 10px #06182cb0; pointer-events: none; }
 .hall { position: absolute; left: 22px; top: 180px; bottom: 22px; width: 540px; padding: 20px 24px; overflow: auto; scrollbar-width: none; display: flex; flex-direction: column; background: var(--night); --cut: 18px; clip-path: var(--chip); }
@@ -453,6 +465,11 @@ dialog button:focus-visible { outline-color: #a3261d; }
 .atlas li button.on { background: var(--gold); color: #2a160a; font-weight: 700; }
 #siteView .home { right: 22px; top: 20px; display: flex; align-items: center; gap: 9px; min-height: 52px; padding: 8px 20px 8px 13px; font-weight: 700; background: var(--ruby); }
 .home img { height: 32px; }
+#siteView .home.called { color: #2a160a; background: var(--gold); animation: called 1.5s ease-in-out infinite; }
+@keyframes called { 50% { filter: brightness(1.22); } }
+#ticker { position: fixed; z-index: 21; left: 50%; top: 20px; translate: -50% 0; display: flex; align-items: center; gap: 12px; max-width: 46vw; padding: 7px 26px 7px 14px; font-size: 20px; line-height: 1.25; pointer-events: none; opacity: 0; background: var(--night); --cut: 12px; clip-path: var(--chip); }
+#ticker img { height: 46px; }
+#ticker.own { background: var(--ruby); }
 .legend { left: 50%; bottom: 22px; translate: -50% 0; display: flex; align-items: center; gap: 16px; padding: 12px 14px; }
 .legend > div { width: 380px; }
 .legend h3 { font-size: 24px; }

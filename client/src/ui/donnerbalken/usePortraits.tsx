@@ -4,7 +4,8 @@
 import { useEffect, useRef, useState } from 'react';
 import type { FbSeat, RoomInfo } from '@tabletop/shared';
 import { BotIcon } from '../common';
-import { faceStyle, SeatFace } from '../profile/SeatFace';
+import { AVATARS } from '../profile/avatars';
+import { faceColor, SeatFace } from '../profile/SeatFace';
 
 const SIZE = 364;
 const PAINTED = ['fill', 'stroke', 'stroke-width', 'stroke-linecap', 'stroke-linejoin', 'opacity', 'fill-opacity', 'stroke-opacity', 'stop-color', 'filter', 'color'];
@@ -48,9 +49,21 @@ async function portrait(node: HTMLElement) {
   c.fillRect(0, 0, SIZE, SIZE);
   const svg = node.querySelector('svg');
   if (svg) {
-    // a cut-out head fills the circle, a drawing keeps the same rim as in the lobby
-    const size = SIZE * (svg.querySelector('image') ? 1 : node.dataset.icon ? 0.56 : 0.86);
-    c.drawImage(await picture(svg), (SIZE - size) / 2, (SIZE - size) / 2, size, size);
+    const drawn = await picture(svg);
+    let size = SIZE * 0.56;
+    if (!node.dataset.icon) {
+      // the same medal as in the lobby: a light plate inside a ring in the player's colour
+      const plate = c.createRadialGradient(SIZE / 2, SIZE * 0.35, 0, SIZE / 2, SIZE / 2, SIZE / 2);
+      plate.addColorStop(0, '#fff8e6');
+      plate.addColorStop(1, '#efe4c8');
+      c.beginPath();
+      c.arc(SIZE / 2, SIZE / 2, SIZE * 0.455, 0, Math.PI * 2);
+      c.clip();
+      c.fillStyle = plate;
+      c.fillRect(0, 0, SIZE, SIZE);
+      size = SIZE * (node.dataset.round ? 0.91 : 0.79);
+    }
+    c.drawImage(drawn, (SIZE - size) / 2, (SIZE - size) / 2, size, size);
   } else {
     c.fillStyle = '#fff';
     c.font = `900 ${SIZE * 0.46}px 'Palatino Linotype', Palatino, serif`;
@@ -81,7 +94,7 @@ export function usePortraits(seats: FbSeat[], looks: RoomInfo['looks']) {
   const stage = (
     <div ref={host} aria-hidden className="invisible absolute size-0 overflow-hidden">
       {seats.map((seat) => (
-        <span key={seat.id} data-face={seat.id} data-back={(faceStyle(looks?.[seat.id])?.background as string | undefined) ?? seat.color} data-icon={seat.isBot && !looks?.[seat.id] ? '1' : undefined}>
+        <span key={seat.id} data-face={seat.id} data-back={faceColor(looks?.[seat.id]) ?? seat.color} data-round={AVATARS[looks?.[seat.id]?.[0] ?? -1]?.round ? '1' : undefined} data-icon={seat.isBot && !looks?.[seat.id] ? '1' : undefined}>
           <SeatFace look={looks?.[seat.id]}>{seat.isBot ? <BotIcon size={28} /> : seat.name.slice(0, 1).toUpperCase()}</SeatFace>
         </span>
       ))}

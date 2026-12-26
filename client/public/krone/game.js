@@ -207,6 +207,8 @@ window.boot = async function (T, K, offline = false) {
   const myIndex = () => room.seats.findIndex((x) => x.id === room.myId);
   const faction = (x) => K.colors.indexOf(x.color);
   // once a fight is decided the board already shows what comes next, though nothing can be pressed until the camera is back
+  // somebody else's fight on the map leaves the hands free to look around
+  const spare = () => !busy || (!!film?.fast && !film.own);
   const mine = () => s && s.phase === 'play' && s.current === myIndex() && (!busy || film?.phase === 'result' || film?.phase === 'depart');
   const shift = () => (sel >= 0 && mine() && s.tiles[sel].n > 1 ? K.movable(s, sel).filter((i) => s.tiles[i].n < K.maxMen) : []);
   const goals = () => (moving ? shift() : sel >= 0 && mine() && s.ap && s.tiles[sel].n > 1 ? K.reachable(s, sel) : []);
@@ -635,11 +637,13 @@ window.boot = async function (T, K, offline = false) {
       '</section><section><h3>Nachschlagen</h3><div class="links"><button data-do="guide">' + pic('i-w3') + 'Würfel</button><button data-do="log">' + pic('i-marsch') + 'Chronik</button>' +
       (scene.flat ? '' : '<button data-do="sites">' + pic('i-stadt') + 'Orte</button>') +
       (reports.length ? '<button data-do="report0">' + pic('i-angriff') + 'Letzter Kampf</button>' : '') +
-      '</div></section>' + leaver;
+      '</div></section>' + (!offline && room.host ? twice('lobby', 'Zurück in die Lobby') : '') + leaver;
   }
   // The same button asks and leaves; both words share one spot. It calms down after four seconds.
-  const leaver = '<button class="leave" data-do="leave"><span>' + (offline ? 'Zum Menü' : 'Partie verlassen') + '</span><span>Sicher?</span></button>';
-  let sure = 0;
+  const twice = (what, label) => '<button class="leave" data-do="' + what + '"><span>' + label + '</span><span>Sicher?</span></button>',
+    leaver = twice('leave', offline ? 'Zum Menü' : 'Partie verlassen');
+  let sure = 0,
+    copied = 0;
   const calm = () => {
     clearTimeout(sure);
     sure = 0;
@@ -717,7 +721,11 @@ window.boot = async function (T, K, offline = false) {
       }
       closeLots();
     }
-    if (site >= 0 && data.game?.seq !== s.seq) leaveSite(false);
+    if (site >= 0 && data.game?.seq !== s.seq) {
+      // whoever is looking at a place stays there while the others go on
+      if (data.game?.seq && data.game.phase === 'play') return overlook(data);
+      leaveSite(false);
+    }
     if (film && data.game && data.game.seq < s.seq && data.game.seq !== 0) return;
     if (film && data.game) {
       const q = data.game,
@@ -809,7 +817,7 @@ window.boot = async function (T, K, offline = false) {
     }
   }
   // two links of a chain, cut like everything else here
-  const LINK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 14.5 14.5 10M8.6 11.2 6 13.8a3.6 3.6 0 0 0 0 5l.2.2a3.6 3.6 0 0 0 5 0l2.6-2.6M15.4 12.8 18 10.2a3.6 3.6 0 0 0 0-5L17.8 5a3.6 3.6 0 0 0-5 0l-2.6 2.6"/></svg>';
+  const LINK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path class="tick" pathLength="1" d="m5 12.6 4.6 4.6L19.2 7.4"/><path class="links" d="M10 14.5 14.5 10M8.6 11.2 6 13.8a3.6 3.6 0 0 0 0 5l.2.2a3.6 3.6 0 0 0 5 0l2.6-2.6M15.4 12.8 18 10.2a3.6 3.6 0 0 0 0-5L17.8 5a3.6 3.6 0 0 0-5 0l-2.6 2.6"/></svg>';
   function showLobby() {
     $('hud').hidden = $('finale').hidden = true;
     openMenu(false);
@@ -818,7 +826,7 @@ window.boot = async function (T, K, offline = false) {
     $('lobby').hidden = false;
     const html =
       '<div class="plate room"><div>' + (offline ? '<b>Die Krone</b>' : '<small>Raum</small><b class="code">' + esc(room.code) + '</b>') + '</div>' +
-      (offline ? '' : '<button class="invite" data-do="invite">' + LINK + '<span>Link kopieren</span></button>') +
+      (offline ? '' : '<button class="invite" data-do="invite">' + LINK + '<span><span>Link kopieren</span><span>Kopiert</span></span></button>') +
       '<button data-do="rules">' + pic('i-buch') + 'Regeln</button></div><h1>Die zersplitterte Krone</h1>' +
       '<div class="hall"><h2>Wähle dein Haus</h2><div class="folk">' +
       F.map(([name], j) => {
@@ -858,7 +866,7 @@ window.boot = async function (T, K, offline = false) {
   }
   function pick(i) {
     if (site >= 0) return;
-    if (!s || busy || s.phase !== 'play') return;
+    if (!s || !spare() || s.phase !== 'play') return;
     if (view === 'Halle') {
       scene.setView((view = 'Tisch'));
       render();
@@ -883,7 +891,9 @@ window.boot = async function (T, K, offline = false) {
     render();
   }
 
-  let site = -1;
+  let site = -1,
+    showing = [], // what of that place: its town to come, or a bridge
+    away = null; // the match as it was when the look began
   const viewer = document.createElement('div');
   viewer.id = 'siteView';
   viewer.hidden = true;
@@ -912,22 +922,80 @@ window.boot = async function (T, K, offline = false) {
   // what the next stage adds
   const gain = (i) =>
     ({ Mine: '+1 Rekrut je Zug', Hafen: 'mehr Platz auf den Schiffen', Burg: K.level(s, i) % 2 ? '+1 Rekrut je Zug' : '+1 Block für die Abwehr' })[K.map[i].terrain];
+  // The others play on while somebody looks at a place: it is repainted, and a line above says what happened.
+  const ticker = document.createElement('div');
+  ticker.id = 'ticker';
+  ticker.setAttribute('role', 'status');
+  document.body.append(ticker);
+  function overlook(data) {
+    const old = s;
+    room = data;
+    s = data.game;
+    volumes();
+    const e = s.battle,
+      me = myIndex(),
+      p = s.players[s.current];
+    seen = witness(old);
+    let text = seen ? '<b>' + esc(p.name) + '</b>' + (/^\d/.test(seen.text) ? ': ' : ' ') + seen.text : s.current !== old.current ? (s.current === me ? '<b>Du bist am Zug</b>' : '<b>' + esc(p.name) + '</b> ist am Zug') : '';
+    if (e) {
+      reports.unshift({ e, af: s.players[e.att].f, df: s.players[e.def]?.f ?? -1, turn: s.round });
+      reports.splice(10);
+      text = '<b>' + esc(s.players[e.att].name) + '</b> ' + (e.taken ? 'erobert ' : 'scheitert an ') + '<b>' + K.map[e.to].name + '</b>' + (e.def === me ? ', dein Land' : '');
+    }
+    scene.update(s, -1, [], -1, me);
+    visit(site, ...showing);
+    if (!text) return;
+    ticker.innerHTML = pic('p' + (e ? s.players[e.att].f : p.f)) + '<span>' + text + '</span>';
+    ticker.className = e?.def === me || s.current === me ? 'own' : '';
+    ticker.getAnimations().forEach((a) => a.cancel());
+    ticker.animate(
+      [
+        { opacity: 0, transform: 'translateY(-10px)', easing: 'cubic-bezier(.23,1,.32,1)' },
+        { opacity: 1, transform: 'none', offset: 0.07 },
+        { opacity: 1, transform: 'none', offset: 0.93, easing: 'ease' },
+        { opacity: 0, transform: 'none' },
+      ],
+      { duration: 4200, fill: 'both' },
+    );
+  }
   function leaveSite(resume = true) {
+    const before = away;
+    away = null;
     site = -1;
+    ticker.getAnimations().forEach((a) => a.cancel());
     scene.setSite(-1);
     viewer.hidden = true;
     document.body.classList.remove('exploring');
-    if (resume) {
-      render();
-      bot();
+    if (!resume) return;
+    // back on the map as if everything since then had been one move
+    if (before && before.seq !== s.seq) {
+      const now = { ...room, game: { ...s, battle: null } };
+      s = before;
+      return sync(now);
     }
+    render();
+    bot();
   }
   function visit(i, preview = false, span = -1) {
     const pair = scene.connections?.[span];
     if (pair) i = pair[0];
-    if (busy || scene.flat || !s || s.phase !== 'play') return;
+    if (!spare() || scene.flat || !s || s.phase !== 'play') return;
     clearTimeout(timer);
+    if (busy) {
+      const last = pending.at(-1);
+      pending = [];
+      stopFight();
+      if (last) {
+        if (last.game?.phase !== 'play') return sync(last);
+        room = last;
+        s = last.game;
+        scene.update(s, -1, [], -1, myIndex());
+      }
+    }
+    if (site < 0) away = s;
     site = i;
+    if (s.tiles[i].fort) preview = false;
+    showing = [preview, span];
     $('book').close();
     if (view === 'Halle') scene.setView((view = 'Tisch'));
     document.body.classList.add('exploring');
@@ -949,11 +1017,12 @@ window.boot = async function (T, K, offline = false) {
         ? scene.connections.map(([a, b], k) => entry('bridge' + k, -1, K.map[a].name + ' – ' + K.map[b].name, k === span))
         : K.map.filter((m) => m.terrain === kind).map((m) => entry('visit' + m.i, m.i, m.name, m.i === i));
     const list = viewer.querySelector('ul')?.scrollTop;
-    viewer.innerHTML =
+    const called = mine() && away.current !== s.current;
+    const html =
       '<nav class="atlas"><h2>Orte der ' + (isles ? 'Inseln' : 'Insel') + '</h2><div class="kinds">' +
       kinds.map((k) => piece(k === 'Brücke' ? 'bridge0' : 'kind' + k, land[k] || 'i-bruecke', k, '', k === kind ? 'on' : '')).join('') +
       '</div><ul>' + names.join('') + '</ul></nav>' +
-      '<button class="home" data-do="backMap">' + pic('i-zurueck') + 'Zurück zur Karte</button>' +
+      '<button class="home' + (called ? ' called' : '') + '" data-do="backMap">' + pic('i-zurueck') + (called ? 'Du bist am Zug' : 'Zurück zur Karte') + '</button>' +
       '<div class="legend"><button class="turn" data-do="leftSite" aria-label="Nach links drehen">' + pic('i-drehen') + '</button>' +
       pic(pair ? 'i-bruecke' : preview ? 'i-stadt' : icon(i), 'sight') +
       '<div><h3>' + (pair ? K.map[pair[0]].name + ' – ' + K.map[pair[1]].name : a.name) + '</h3><p>' +
@@ -962,6 +1031,8 @@ window.boot = async function (T, K, offline = false) {
       '</div>' +
       (!pair && a.terrain === 'Dorf' && !t.fort ? btn(preview ? 'village' : 'town', preview ? 'Wieder als Dorf' : 'Als Stadt zeigen', 'primary') : '') +
       '<button class="turn right" data-do="rightSite" aria-label="Nach rechts drehen">' + pic('i-drehen') + '</button></div>';
+    if (viewer.dataset.html === html) return;
+    viewer.innerHTML = viewer.dataset.html = html;
     if (list) viewer.querySelector('ul').scrollTop = list;
   }
   // Your own country next door that could strike a place, the strongest one first.
@@ -1178,7 +1249,8 @@ window.boot = async function (T, K, offline = false) {
             '<span><b>' + esc(v.name) + '</b><small>' + (v.out ? 'Ausgeschieden' : count(K.owned(s, v.i).length, 'Land', 'Länder')) + '</small></span><strong>' + num(v.score, 32) + pic('i-splitter') + '</strong></li>',
         )
         .join('') +
-      '</ol>' + (room.earned ? '<p class="coins">+' + room.earned + ' Münzen</p>' : '') + '<div class="row"><button class="leave" data-do="quit">' + (offline ? 'Zum Menü' : 'Partie verlassen') + '</button>' +
+      '</ol>' + (room.earned ? '<p class="coins">+' + room.earned + ' Münzen</p>' : '') + '<div class="row"><button class="leave" data-do="quit">' + (offline ? 'Zum Menü' : 'Verlassen') + '</button>' +
+      (room.host && !offline ? '<button class="leave" data-do="toLobby">Zur Lobby</button>' : '') +
       (room.host ? '<button class="big" data-do="start">Revanche</button>' : '') + '</div></div>';
     if (box.dataset.html !== html) box.innerHTML = box.dataset.html = html;
   }
@@ -1694,12 +1766,11 @@ window.boot = async function (T, K, offline = false) {
       url.searchParams.set('room', room.code);
       try {
         await navigator.clipboard.writeText(url.href);
-        const word = b.querySelector('span') || b;
-        word.textContent = 'Kopiert';
         b.classList.add('done');
-        setTimeout(() => ((word.textContent = 'Link kopieren'), b.classList.remove('done')), 1800);
+        clearTimeout(copied);
+        copied = setTimeout(() => b.classList.remove('done'), 2000);
       } catch {
-        modal('Einladung', '<p style="word-break:break-all">' + esc(url.href) + '</p>');
+        modal('Einladung', '<p class="copy">' + esc(url.href) + '</p>');
       }
       return;
     }
@@ -1723,8 +1794,9 @@ window.boot = async function (T, K, offline = false) {
         'log',
       );
     if (/^map[01]$/.test(v)) return send('lands', v === 'map1');
-    if (v === 'leave' || v === 'quit') {
-      if (v === 'leave' && !sure) {
+    if (['leave', 'quit', 'lobby', 'toLobby'].includes(v)) {
+      if ((v === 'leave' || v === 'lobby') && !b.classList.contains('sure')) {
+        calm();
         b.classList.add('sure');
         sure = setTimeout(calm, 4000);
         b.onblur = calm;
@@ -1735,7 +1807,7 @@ window.boot = async function (T, K, offline = false) {
       $('book').close();
       stopFight();
       audio.win.pause();
-      send('leave');
+      send(v === 'lobby' || v === 'toLobby' ? 'lobby' : 'leave');
       return;
     }
     if (v === 'start' || v === 'add') {

@@ -120,8 +120,31 @@ window.realmTome = function (K, train) {
   leaves.addEventListener('pointerup', release);
   leaves.addEventListener('pointercancel', release);
   root.addEventListener('dragstart', (e) => e.preventDefault());
-  function openTome(i = 0) { busy?.(); at = Math.max(0, i); put(left, at, 0); put(right, at, 1); marks(); root.hidden = false; root.focus({ preventScroll: true }); $('.book').animate([{ opacity: 0, transform: 'scale(.96) translateY(14px)' }, { opacity: 1, transform: 'none' }], { duration: 260, easing: 'cubic-bezier(.23,1,.32,1)' }); }
-  const shut = () => { if (root.hidden) return; const a = root.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 140, easing: 'ease-out' }); a.onfinish = () => (root.hidden = true); };
+  /* It lies closed in the middle, then its cover swings over to the left while the book slides to its place. */
+  const book = $('.book'), calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let leaving = null;
+  async function openTome(i = 0) {
+    busy?.(); leaving?.cancel(); leaving = null;
+    at = Math.max(0, i); put(left, at, 0); put(right, at, 1); marks();
+    root.hidden = false; root.focus({ preventScroll: true });
+    const veil = root.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 240, easing: 'ease-out' });
+    if (calm()) return;
+    veil.pause();
+    const lid = document.createElement('div'), moves = [];
+    lid.className = 'lid';
+    lid.innerHTML = '<div class="front">' + pic('i-krone') + '<b>Die zersplitterte Krone</b></div><div class="back"><article class="left">' + wrap(spreads[at][0], at * 2 + 1) + '</article></div>';
+    book.classList.add('closed'); $('.leaves').append(lid);
+    const done = () => { busy = null; for (const a of moves) a.cancel(); lid.remove(); book.classList.remove('closed'); };
+    busy = done;
+    // the pictures of the first pages are ready before anything moves, or it would stutter
+    await Promise.race([Promise.all([...root.querySelectorAll('article img, .front img')].map((v) => v.decode().catch(() => {}))), new Promise((r) => setTimeout(r, 350))]);
+    veil.play();
+    if (busy !== done || root.hidden) return;
+    const swing = { duration: 820, delay: 130, easing: 'cubic-bezier(.6,.04,.2,1)', fill: 'both' };
+    moves.push(book.animate([{ transform: 'translateX(-25%) translateY(26px) scale(.9)' }, { transform: 'none' }], swing), lid.animate([{ transform: 'rotateY(0deg)' }, { transform: 'rotateY(-180deg)' }], swing));
+    moves[1].onfinish = () => busy === done && done();
+  }
+  const shut = () => { if (root.hidden || leaving) return; leaving = root.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 190, easing: 'ease-out', fill: 'forwards' }); leaving.onfinish = () => { busy?.(); root.hidden = true; leaving.cancel(); leaving = null; }; };
   root.addEventListener('click', (e) => { e.stopPropagation(); if (dragged) return; if (e.target === root) return shut(); const b = e.target.closest('button'); if (!b) return; if ('train' in b.dataset) { shut(); train(); } else if ('shut' in b.dataset) shut(); else if (b.dataset.by) go(at + +b.dataset.by); else go(+b.dataset.page); });
   for (const t of ['pointerdown', 'pointermove', 'wheel']) root.addEventListener(t, (e) => e.stopPropagation());
   addEventListener('keydown', (e) => { if (root.hidden) return; e.stopImmediatePropagation(); if (e.ctrlKey || e.metaKey || e.altKey) return;

@@ -9,8 +9,11 @@
 <p><img src="docs/pages/patch-fresh.svg" width="100%" alt="Frisch serviert"></p>
 
 <details open>
-<summary><b>Samstag, 26. Dezember</b> · 1 Änderung</summary>
+<summary><b>Samstag, 26. Dezember</b> · 4 Änderungen</summary>
 
+- 🟡 **Alle** · Avatare gleich groß und in jeder Lobby mit Rand in der eigenen Farbe, der Avatar-Schrank geht weich auf <sub>v1.70.4</sub>
+- 🔴 **Glutruine** · Teile frei drehen (Mausrad, Q und E, Knöpfe), der Drache bleibt an seinem Platz, Einsturz-Meldung nur noch einmal, Regelbuch öffnet ohne Ruckeln <sub>v1.70.3</sub>
+- 🟢 **Die zersplitterte Krone** · Orte ansehen geht jetzt auch im Zug der anderen, zurück in die Lobby aus Menü und Ergebnis, das Regelbuch schlägt auf, neuer Baum im Elfenschloss <sub>v1.70.2</sub>
 - 🟡 **Krone** · Das Haus der Drachen und seine Burg heißen jetzt Flammenthron <sub>v1.70.1</sub>
 
 </details>

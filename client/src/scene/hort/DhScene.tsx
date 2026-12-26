@@ -12,7 +12,7 @@ interface Props extends Hooks {
 }
 
 export interface DhSceneHandle {
-  turn(): void;
+  turn(way: 1 | -1): void;
   resetCamera(): void;
   restart(): void;
 }
@@ -26,7 +26,7 @@ const DhScene = forwardRef<DhSceneHandle, Props>(function DhScene(props, ref) {
   latest.current = props;
   if (failed) throw failed;
 
-  useImperativeHandle(ref, () => ({ turn: () => table.current?.turn(), resetCamera: () => table.current?.resetCamera(), restart: () => table.current?.restart() }), []);
+  useImperativeHandle(ref, () => ({ turn: (way) => table.current?.turn(way), resetCamera: () => table.current?.resetCamera(), restart: () => table.current?.restart() }), []);
 
   useEffect(() => {
     let gone = false;

@@ -1,5 +1,11 @@
 # Patch notes
 
+- `v1.70.4` · 2026-12-26 · Alle: 🟡 **Überarbeitung** · Avatare gleich groß und in jeder Lobby mit Rand in der eigenen Farbe, der Avatar-Schrank geht weich auf
+
+- `v1.70.3` · 2026-12-26 · Glutruine: 🔴 **Fix** · Teile frei drehen (Mausrad, Q und E, Knöpfe), der Drache bleibt an seinem Platz, Einsturz-Meldung nur noch einmal, Regelbuch öffnet ohne Ruckeln
+
+- `v1.70.2` · 2026-12-26 · Die zersplitterte Krone: 🟢 **Neu** · Orte ansehen geht jetzt auch im Zug der anderen, zurück in die Lobby aus Menü und Ergebnis, das Regelbuch schlägt auf, neuer Baum im Elfenschloss
+
 - `v1.70.1` · 2026-12-26 · Krone: 🟡 **Überarbeitung** · Das Haus der Drachen und seine Burg heißen jetzt Flammenthron
 
 # 🚀 `v1.70.0` · 2026-12-26 · Krone: Neues Spiel: Die zersplitterte Krone
