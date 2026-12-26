@@ -187,6 +187,10 @@ const make = {
   buckler: (k) => mix(0.9, 0.25, 0.25, [knock, 0, { gain: 0.9, freq: [176, 158][k], life: 0.024 }], ['chop', 0, { gain: 0.7, rate: 0.85, to: 0.25, fall: 0.12, high: 2200 }], ['tap', 0.002, { gain: 0.18, rate: [0.8, 0.72][k], to: 0.3, fall: 0.2 }], ['mail', 0.05, { gain: 0.3 }]),
   // axe and hammer go through
   chop: (k) => mix(0.9, 0.25, 0.25, ['chop', 0, { rate: [0.85, 0.78][k], to: 0.32, fall: 0.18, high: 3600 }], [knock, 0, { gain: 0.8, freq: [112, 104][k], life: 0.03 }], ['stoneA', 0, { gain: 0.3, rate: 0.85, to: 0.2, fall: 0.12 }], ['mail', 0.035, { gain: 0.4, rate: 0.9 }]),
+  // the war hammer: a tree trunk of a blow. Its weight is in the first tenth of a second, everything after that is what breaks.
+  smash: (k) => mix(1.7, 0.3, 0.55, [knock, 0, { gain: 1.5, freq: [74, 69][k], life: 0.085 }], [knock, 0, { gain: 1, freq: [132, 124][k], life: 0.045 }], ['crash', 0, { gain: 1, from: [0.03, 0.05][k], to: 0.6, rate: 0.88, fall: 0.25 }], ['sledge', 0, { gain: 0.75, from: 0.02, rate: [0.8, 0.74][k], fall: 0.12 }], ['clashB', 0.002, { gain: 0.16, rate: 0.55, to: 0.3, fall: 0.25, high: 2600 }], ['stoneB', 0.05, { gain: 0.35, rate: 0.8, to: 0.3, fall: 0.2 }], ['mail', 0.1, { gain: 0.4, rate: 0.8 }]),
+  // the same blow caught by a shield: it holds, and it rings like a dented door
+  dent: (k) => mix(1.7, 0.32, 0.6, [knock, 0, { gain: 1.2, freq: [96, 90][k], life: 0.06 }], ['crash', 0, { gain: 0.7, from: 0.03, to: 0.4, fall: 0.2, high: 3000 }], ['anvilA', 0, { gain: 0.35, rate: [0.5, 0.46][k], fall: 0.5, high: 3200 }], ['shield', 0, { gain: 0.6, rate: 0.7 }], ['mail', 0.07, { gain: 0.35, rate: 0.85 }]),
   // wood and string creak while the bow is drawn
   pull: () => mix(0.8, 0.12, 0.15, ['pull', 0, { to: 0.72, rise: 0.06, fall: 0.12, low: 180 }]),
   // the string of a longbow snaps forward, the arrow leaves it and hisses away
@@ -242,7 +246,7 @@ const make = {
   // to the attack
   charge0: () => mix(1.7, 0.35, 0.6, ['drawB', 0, { gain: 0.35, to: 0.6, fall: 0.25, low: 900 }], [horn, 0.12, { length: 0.42, freq: 196, gain: 0.7 }], [horn, 0.46, { length: 0.95, freq: 262 }]),
   charge1: () => mix(1.6, 0.35, 0.6, [pluck, 0, { gain: 0.6, freq: 294 }], [pluck, 0.13, { gain: 0.65, freq: 439 }], [pluck, 0.26, { gain: 0.6, freq: 588 }], ['twang', 0.46, { gain: 0.6 }], ['loose', 0.46, { gain: 0.4, low: 300, fall: 0.15 }]),
-  charge2: () => mix(1.9, 0.35, 0.7, [knock, 0, { gain: 0.9, freq: 104, life: 0.05 }], ['shield', 0, { gain: 0.35, to: 0.2, high: 1400 }], [knock, 0.3, { gain: 0.9, freq: 104, life: 0.05 }], ['shield', 0.3, { gain: 0.35, to: 0.2, high: 1400 }], ['heave', 0.58, { gain: 1, from: 0.86, to: 1.38, rate: 0.8, high: 4200, rise: 0.03, fall: 0.2, soft: true }], ['bellow', 0.6, { gain: 0.35, from: 0.05, to: 0.6, rate: 0.7, high: 2200, rise: 0.05, fall: 0.25, soft: true }]),
+  charge2: () => mix(2.8, 0.38, 0.9, [knock, 0, { gain: 0.7, freq: 98, life: 0.05 }], ['shield', 0, { gain: 0.3, to: 0.2, high: 1400 }], ['anvilB', 0, { gain: 0.08, rate: 0.75, fall: 0.6, high: 5000 }], ['bellow', 0.1, { rate: 0.76, to: 1.02, high: 3800, rise: 0.08, fall: 0.55, soft: true }], ['bellow', 0.15, { gain: 0.5, rate: 0.68, to: 1.0, high: 2400, rise: 0.12, fall: 0.65, soft: true }], ['heave', 0.12, { gain: 0.55, from: 0.86, to: 1.38, rate: 0.76, high: 3600, rise: 0.04, fall: 0.3, soft: true }]),
   charge3: () => mix(1.6, 0.3, 0.5, ['drawA', 0, { gain: 0.2, rate: 0.72, fall: 0.35 }], ['orcA', 0.12, { from: 0.04, to: 1.05, rate: 0.96, fall: 0.3 }]),
   charge4: () => mix(1.9, 0.5, 1, ['boneB', 0, { gain: 0.5, rate: 0.9 }], [sing, 0.08, { gain: 0.8, ...GHOST, length: 1.15, pitch: [[0, 175], [0.45, 233], [1, 165]], loud: SWELL, say: [[0, 'u'], [0.5, 'o'], [1, 'u']] }]),
   charge5: () => mix(2.7, 0.4, 0.9, ['dragonD', 0, { from: 0.02, to: 1.6, rate: 0.9, high: 3200, rise: 0.12, fall: 0.6, soft: true }], ['dragonC', 0.25, { gain: 0.4, from: 0.1, to: 1.5, rate: 0.85, high: 3000, rise: 0.3, fall: 0.7, soft: true }]),
@@ -261,6 +265,22 @@ const make = {
   cry4: () => mix(2.5, 0.6, 1.3, [sing, 0.03, { gain: 0.8, ...GHOST, length: 1.55, pitch: [[0, 165], [0.4, 247], [0.6, 240], [1, 156]], loud: SWELL, say: [[0, 'u'], [0.5, 'o'], [1, 'u']] }], ['boneA', 0.05, { gain: 0.35 }]),
   // the dragon: a growl deep in the chest that opens into one long, hoarse roar and rolls away
   cry5: () => mix(5.2, 0.45, 1.6, ['dragonC', 0.12, { rate: 0.86, high: 4200, rise: 0.35, fall: 1.7, soft: true }], ['dragonD', 0, { gain: 0.85, rate: 0.74, high: 1500, rise: 0.15, fall: 0.9, soft: true }], ['dragonC', 0.2, { gain: 0.5, rate: 0.6, to: 2.2, high: 900, rise: 0.4, fall: 1.2, soft: true }], ['wing', 0, { gain: 0.3, rate: 0.8, low: 70, fall: 0.15 }]),
+
+  // The last cry of whoever falls: one voice that breaks and sinks, never a scream that hurts.
+  death0: () => mix(2.1, 0.38, 0.9, ['dieA', 0, { rate: 0.95, high: 5200, rise: 0.03, fall: 0.3, soft: true }]),
+  death1: () => mix(2, 0.42, 1, ['dieD', 0, { rate: 1.04, high: 6000, rise: 0.03, fall: 0.35, soft: true }]),
+  death2: () => mix(2.3, 0.4, 0.95, ['dieB', 0, { rate: 0.84, high: 4200, rise: 0.04, fall: 0.35, soft: true }]),
+  death3: () => mix(2.7, 0.38, 0.9, ['beastA', 0, { from: 0.08, rate: 0.9, rise: 0.05, fall: 0.5, soft: true }], ['orcB', 0.04, { gain: 0.4, to: 1, rate: 0.8, high: 700, rise: 0.08, fall: 0.5, soft: true }]),
+  death4: () => mix(2.8, 0.6, 1.4, [sing, 0, { gain: 0.8, ...GHOST, length: 1.6, pitch: [[0, 294], [0.25, 277], [1, 92]], loud: [[0, 0], [0.12, 1], [0.5, 0.7], [1, 0]], say: [[0, 'a'], [0.4, 'o'], [1, 'u']] }]),
+  death5: () => mix(5, 0.45, 1.6, ['beastB', 0.05, { rate: 0.72, to: 2.4, low: 85, high: 3800, rise: 0.08, fall: 1.4, soft: true }], ['dragonD', 0, { gain: 0.5, rate: 0.7, to: 1.3, low: 85, high: 1800, rise: 0.1, fall: 0.8, soft: true }]),
+  death6: () => mix(2, 0.38, 0.9, ['dieC', 0, { from: 0.05, rate: 0.98, high: 5200, rise: 0.03, fall: 0.3, soft: true }]),
+  death7: () => mix(1.9, 0.4, 0.95, ['dieE', 0, { rate: 0.9, high: 5000, rise: 0.03, fall: 0.2, soft: true }], ['mail', 0.02, { gain: 0.08, rate: 0.9, high: 4000 }]),
+  death8: () => mix(3, 0.55, 1.7, ['dieB', 0, { rate: 1.0, high: 4600, rise: 0.05, fall: 0.35, soft: true }], ['dieA', 0.03, { gain: 0.4, rate: 0.8, high: 3000, rise: 0.05, fall: 0.35, soft: true }]),
+  // and the body on the ground: plate, leather, bones, and a dragon that makes the earth tremble
+  drop0: () => mix(1.3, 0.28, 0.4, [knock, 0, { gain: 0.9, freq: 92, life: 0.05 }], ['crash', 0, { gain: 0.6, from: 0.03, to: 0.5, fall: 0.25, high: 2200 }], ['shield', 0.01, { gain: 0.35, rate: 0.85 }], ['mail', 0.02, { gain: 0.8, rate: 0.85 }], [knock, 0.17, { gain: 0.4, freq: 110, life: 0.03 }], ['mail', 0.18, { gain: 0.45 }], ['clashB', 0.2, { gain: 0.07, rate: 0.7, to: 0.3, fall: 0.25, high: 3500 }]),
+  drop1: () => mix(1.2, 0.28, 0.4, [knock, 0, { gain: 0.9, freq: 86, life: 0.05 }], ['crash', 0, { gain: 0.8, from: 0.03, to: 0.6, fall: 0.3, high: 3000 }], [knock, 0.16, { gain: 0.35, freq: 104, life: 0.03 }], ['wood', 0.2, { gain: 0.3, rate: 0.75, high: 3500 }], ['wood', 0.29, { gain: 0.16, rate: 0.82, high: 3200 }]),
+  drop2: () => mix(1.6, 0.32, 0.6, [knock, 0, { gain: 0.4, freq: 120, life: 0.03 }], ['boneA', 0, { gain: 0.9 }], ['boneB', 0.08, { gain: 0.7, rate: 0.92 }], ['boneA', 0.19, { gain: 0.5, rate: 1.15 }], ['boneB', 0.33, { gain: 0.3, rate: 1.25 }], ['wood', 0.26, { gain: 0.25, rate: 0.8, high: 3500 }]),
+  drop3: () => mix(2.6, 0.38, 0.9, [knock, 0, { gain: 1.4, freq: 60, life: 0.12 }], [knock, 0, { gain: 0.8, freq: 105, life: 0.06 }], ['crash', 0, { rate: 0.66, from: 0.02, fall: 0.4 }], ['stoneB', 0.06, { gain: 0.3, rate: 0.7, to: 0.35, fall: 0.2 }], [knock, 0.42, { gain: 0.7, freq: 72, life: 0.08 }], ['crash', 0.42, { gain: 0.45, rate: 0.8, from: 0.05, to: 0.6, fall: 0.3, high: 1800 }]),
 
   // moving within the realm: boots and mail, no fanfare
   walk: () => mix(0.95, 0.2, 0.25, ['mail', 0, { gain: 0.7, high: 6500 }], ['mail', 0.24, { gain: 0.8, rate: 0.93, high: 6500 }], ['mail', 0.48, { gain: 0.6, rate: 1.04, high: 6500 }]),
@@ -301,10 +321,11 @@ const make = {
   },
 };
 // how loud the loudest 0.3 s are (dB): what is heard often is quiet, what matters is not
-const LOUD = { swipe: -27, parry: -21, iron: -20, buckler: -20, chop: -19, pull: -33, bow: -20, arrow: -20, stuck: -20, fire: -21, blaze: -19, inhale: -29, wing: -28, lift: -29, count: -32, block: -31, sift: -36, tally: -29, die: -29, pick: -31, tactic: -35, guard: -34, muster: -26, charge: -23, cry: -21, walk: -28, build: -24 };
+const LOUD = { swipe: -27, parry: -21, iron: -20, buckler: -20, chop: -19, pull: -33, bow: -20, arrow: -20, stuck: -20, fire: -21, blaze: -19, inhale: -29, wing: -28, lift: -29, count: -32, block: -31, sift: -36, tally: -29, die: -29, pick: -31, tactic: -35, guard: -34, smash: -14.5, dent: -17, death: -22, drop: -23, muster: -26, charge: -23, cry: -21, walk: -28, build: -24 };
 // one house by itself
-const OWN = { cry3: -19.5, charge3: -21.5, muster3: -24.5 };
-const TAKES = { wing: 2, lift: 2, count: 3, block: 2, sift: 2, swipe: 3, parry: 3, iron: 3, buckler: 2, chop: 2, bow: 3, arrow: 2, die: 6 };
+const OWN = { drop3: -19, death5: -20, cry3: -19.5, charge3: -21.5, muster3: -24.5 };
+const DRIVE = { die: 1.9, smash: 2, dent: 1.6 };
+const TAKES = { smash: 2, dent: 2, wing: 2, lift: 2, count: 3, block: 2, sift: 2, swipe: 3, parry: 3, iron: 3, buckler: 2, chop: 2, bow: 3, arrow: 2, die: 6 };
 
 const work = mkdtempSync(join(tmpdir(), 'krone-')),
   target = fileURLToPath(new URL('../../public/krone/sound/', import.meta.url));
@@ -327,7 +348,7 @@ for (const name of Object.keys(make))
       fade = 0.06 * SR;
     let top = 0;
     for (let i = 0; i < x.length; i++) {
-      x[i] = Math.tanh((x[i] / peak) * (name === 'die' ? 1.9 : 1.1)) * Math.min(1, (x.length - 1 - i) / fade);
+      x[i] = Math.tanh((x[i] / peak) * (DRIVE[name] || 1.1)) * Math.min(1, (x.length - 1 - i) / fade);
       top = Math.max(top, Math.abs(x[i]));
     }
     let energy = 0, most = 0, below = 0;

@@ -96,7 +96,7 @@ window.realmFigures = async function (T) {
     BLOWS = [
       { arm: [2.75, 1.38], point: [128, -6], lean: [0.16, -0.3] }, // sword: from over the shoulder straight down
       { arm: [0.78, 0.84], point: [90, 90], lean: [0.05, -0.02], off: [0.15, -0.75] }, // bow: raise it, draw, let go
-      { arm: [2.5, 1.32], point: [142, 2], lean: [0.2, -0.36] }, // hammer: a long way round
+      { arm: [2.5, 1.72], point: [142, 6], lean: [0.24, -0.36] }, // hammer: a long way round, into the chest
       { arm: [2.6, 1.3], point: [148, -4], lean: [0.22, -0.4] }, // axe: head first into the enemy
       { arm: [1.9, 1.2], point: [138, 18], lean: [0.14, -0.3] }, // scythe: reaps down and towards itself
       {},
@@ -153,8 +153,15 @@ window.realmFigures = async function (T) {
       joint.rotation.y = turn * fly + (0.05 + 0.05 * i) * Math.sin(t * 1.25 - i * 0.7) * calm + (i ? 0.16 : 0.05) * Math.sin(t * 7 - i) * out;
       joint.rotation.z = (i ? 0.17 * wave(0.8 + i * 0.75) : 0.75 * pitch) + (i === 3 ? 0.05 * Math.sin(t * 1.9) * calm : 0);
     });
-    who.hind.forEach((leg, i) => (leg.rotation.z = -0.55 * fly + 1.0 * flare + 0.08 * wave(1.5 + i * 0.5)));
-    who.fore.forEach((leg, i) => (leg.rotation.z = -0.75 * fly + 1.15 * flare + 0.08 * wave(1.8 + i * 0.5)));
+    // In the air all four stretch back along the body with the claws trailing; to land, both reach for the
+    // ground. Each joint swings a little later than the one above, and no two legs hang alike.
+    const away = fly * (1 - flare),
+      pose = (legs, folded, reach, sway, late) =>
+        legs.forEach((leg, i) =>
+          leg.forEach((joint, j) => (joint.rotation.z = folded[j] * away * (i ? 1 : 0.9) + reach[j] * flare + sway[j] * wave(late + j * 0.7 + i * 0.5))),
+        );
+    pose(who.hind, [-1.02, 1.45, -1.75], [0.3, 0.45, -0.5], [0.05, 0.09, 0.12], 1.3);
+    pose(who.fore, [-0.34, 0.3, -1.45], [0.6, 0.2, -0.45], [0.04, 0.07, 0.12], 1.6);
   }
   return {
     swing,
@@ -194,7 +201,7 @@ window.realmFigures = async function (T) {
         part.shape ??= geometry(part);
         const [x, y, z] = part.pivot,
           leg = /^(leg|hind|fore|tail0)/.test(name),
-          held = { weapon: 'arm', shaft: 'off', head: 'neck', jaw: 'head', tail1: 'tail0', tail2: 'tail1', tail3: 'tail2', tip0: 'wing0', tip1: 'wing1' }[name],
+          held = { weapon: 'arm', shaft: 'off', head: 'neck', jaw: 'head', tail1: 'tail0', tail2: 'tail1', tail3: 'tail2', tip0: 'wing0', tip1: 'wing1', shin0: 'hind0', shin1: 'hind1', foot0: 'shin0', foot1: 'shin1', elbow0: 'fore0', elbow1: 'fore1', hand0: 'elbow0', hand1: 'elbow1' }[name],
           hand = held && parts[held].pivot,
           joint = (joints[name] = hand
             ? node(joints[held], [x - hand[0], y - hand[1], z - hand[2]])
@@ -245,8 +252,9 @@ window.realmFigures = async function (T) {
           const turn = turns[i] - (turns[i - 1] || 0);
           return { joint, turn: Math.atan2(Math.sin(turn), Math.cos(turn)) };
         }),
-        hind: joints.hind0 ? [joints.hind0, joints.hind1] : [],
-        fore: joints.fore0 ? [joints.fore0, joints.fore1] : [],
+        // three joints each, from the body to the claws
+        hind: joints.hind0 ? [0, 1].map((i) => ['hind', 'shin', 'foot'].map((n) => joints[n + i])) : [],
+        fore: joints.fore0 ? [0, 1].map((i) => ['fore', 'elbow', 'hand'].map((n) => joints[n + i])) : [],
         // the outer wing folds along the finger that runs from the wrist to its lower corner
         tips: joints.tip0 ? [-1, 1].map((k, i) => ({ joint: joints['tip' + i], axis: new T.Vector3(-0.2, -1.16, -0.22 * k).normalize() })) : [],
         tip,

@@ -27,7 +27,7 @@ window.boot = async function (T, K, offline = false) {
     ['hall', 'win', 'march'].map((n) => [n, new Audio(n + '.mp3')]),
   );
   // client/art/krone/sounds.mjs builds these; several takes each, so no two blows sound the same
-  const TAKES = { swipe: 3, parry: 3, iron: 3, buckler: 2, chop: 2, bow: 3, pull: 1, arrow: 2, stuck: 1, fire: 1, blaze: 1, inhale: 1, wing: 2, lift: 2, count: 3, block: 2, sift: 2, tally: 1, walk: 1, build: 1, pick: 6, muster: 6, charge: 6, cry: 6, tactic: 3, guard: 3 };
+  const TAKES = { swipe: 3, parry: 3, iron: 3, buckler: 2, chop: 2, bow: 3, pull: 1, arrow: 2, stuck: 1, fire: 1, blaze: 1, inhale: 1, wing: 2, lift: 2, count: 3, block: 2, sift: 2, tally: 1, walk: 1, build: 1, pick: 6, muster: 6, charge: 6, cry: 6, tactic: 3, guard: 3, smash: 2, dent: 2, death: 9, drop: 4 };
   for (const [n, takes] of Object.entries(TAKES))
     for (let i = 0; i < takes; i++) audio[n + i] = new Audio('sound/' + n + i + '.mp3');
   // one recording of a throw per die, twice over for a big fight
@@ -134,9 +134,14 @@ window.boot = async function (T, K, offline = false) {
   }
   function contact(f, blocked) {
     if (f === 5) return;
+    if (f === 2) return strikeSound(blocked ? 'dent' : 'smash');
     if (f === 1) return strikeSound(blocked ? 'stuck' : 'arrow');
-    strikeSound(blocked ? (heavy(f) ? 'buckler' : 'parry') : heavy(f) ? 'chop' : 'iron', f === 2 ? 0.92 : 1);
+    strikeSound(blocked ? (heavy(f) ? 'buckler' : 'parry') : heavy(f) ? 'chop' : 'iron');
   }
+  // Whoever falls is heard: first the voice, then the body on the ground. Houses 0 to 5, freie Wache, Tempelritter, Himmelsgarde.
+  const kind = (f, to) => (f >= 0 ? f : ({ Schrein: 7, Thron: 8 })[K.map[to].terrain] || 6),
+    lastCry = (f, share) => play('death' + f, share),
+    drop = (f, share) => play('drop' + [0, 1, 0, 1, 2, 3, 0, 0, 0][f], share);
   // Some embedded previews block WebGL. Keep every move playable on the same axial map.
   function mapOnly() {
     const board = document.createElement('div');
@@ -1357,6 +1362,17 @@ window.boot = async function (T, K, offline = false) {
       [t1, k1] = way[i + 1];
     return [Math.min(to, k0 + ((k1 - k0) * (sec - t0)) / (t1 - t0)), sec - 1.5];
   }
+  // A blow with the war hammer: a long way up, down in a flash, and the picture stands still for a moment as it lands.
+  const HAMMER = [
+    [[0, 0.34], [1.2, 0.452], [1.33, 0.489], [1.45, 0.4915], [2.35, 0.56]],
+    [[0, 0.56], [0.42, 0.592], [0.55, 0.626], [0.67, 0.6285], [2.25, 0.86]],
+  ];
+  function pound(sec, way) {
+    const i = Math.max(1, way.findIndex(([at]) => at >= sec)),
+      [t0, k0] = way[i - 1],
+      [t1, k1] = way[i];
+    return [k0 + ((k1 - k0) * Math.min(1, (sec - t0) / (t1 - t0)))];
+  }
   function reveal(c) {
     c.phase = 'roll';
     const { e, af, df } = c,
@@ -1383,6 +1399,17 @@ window.boot = async function (T, K, offline = false) {
       raised |= side;
       raise(f, share);
     };
+    // the last cry as the figure begins to topple, the fall when it reaches the ground (moments of scene.js)
+    const heard = new Set(),
+      falls = (k) => {
+        for (const [dies, f, cry, ground] of [[e.kills === e.right, df, 0.503, 0.572], [e.lost === e.left, af, 0.64, 0.704]]) {
+          if (!dies) continue;
+          for (const [at, sound] of [[cry, lastCry], [ground, drop]])
+            if (k >= at && !heard.has(at)) (heard.add(at), sound(kind(f, e.to), share));
+        }
+      },
+      // fights in the background have no picture to follow
+      later = (f) => c.fast && (setTimeout(() => film === c && lastCry(kind(f, e.to), share), 90), setTimeout(() => film === c && drop(kind(f, e.to), share), 560));
     const blow = () => {
       if (hit) return;
       hit = true;
@@ -1390,6 +1417,7 @@ window.boot = async function (T, K, offline = false) {
       light(0);
       light(1);
       if (e.kills) fall(1, e.right, e.kills);
+      if (e.kills === e.right) later(df);
       swap(ring.line, e.kills ? count(e.kills, 'Verteidiger fällt', 'Verteidiger fallen') : 'Alles geblockt');
     };
     const answer = () => {
@@ -1399,6 +1427,7 @@ window.boot = async function (T, K, offline = false) {
       light(0);
       light(1);
       if (e.lost) fall(0, e.left, e.lost);
+      if (e.lost === e.left) later(af);
       swap(ring.line, e.lost ? (strikesBack && sum.back.n > sum.cover.n ? '' : 'Zwei Schädel: ') + count(e.lost, 'Angreifer fällt', 'Angreifer fallen') : 'Gegenschlag abgewehrt');
     };
     const settled = () => {
@@ -1443,15 +1472,16 @@ window.boot = async function (T, K, offline = false) {
           [1500, showHits],
           [1500, showBlocks],
           [
-            af === 5 ? 3300 : 1900,
+            af === 5 ? 3300 : af === 2 ? 2350 : 1900,
             () => (swap(ring.foot, calc(hits, blocks, total)), tally()),
             (u) => {
-              const [k, burning] = af === 5 ? breath(u * 3.3, 0.34, 0.56) : [0.34 + u * 0.22];
+              const [k, burning] = af === 5 ? breath(u * 3.3, 0.34, 0.56) : af === 2 ? pound(u * 2.35, HAMMER[0]) : [0.34 + u * 0.22];
               scene.pose?.(k, e, burning);
+              falls(k);
               if (k >= (af === 5 ? 0.345 : 0.362)) lift(af, 1);
               // whoever will strike back is raising his weapon already
               if (strikesBack && df !== 1 && df !== 5 && k >= 0.505) lift(df, 2);
-              if (!swung && (af === 5 ? burning >= -0.06 : k >= 0.455)) {
+              if (!swung && (af === 5 ? burning >= -0.06 : k >= (af === 2 ? 0.425 : 0.455))) {
                 swung = true;
                 sweep(af);
               }
@@ -1478,12 +1508,13 @@ window.boot = async function (T, K, offline = false) {
               ]
             : []),
           [
-            strikesBack ? (df === 5 ? 3700 : 2000) : e.lost ? 1700 : 1000,
+            strikesBack ? (df === 5 ? 3700 : df === 2 ? 2250 : 2000) : e.lost ? 1700 : 1000,
             null,
             (u) => {
-              const [k, burning] = strikesBack && df === 5 ? breath(u * 3.7, 0.56, 0.86) : [0.56 + u * 0.3];
+              const [k, burning] = strikesBack && df === 5 ? breath(u * 3.7, 0.56, 0.86) : strikesBack && df === 2 ? pound(u * 2.25, HAMMER[1]) : [0.56 + u * 0.3];
               scene.pose?.(k, e, burning);
-              if (strikesBack && !returned && (df === 5 ? burning >= -0.06 : k >= 0.592)) {
+              falls(k);
+              if (strikesBack && !returned && (df === 5 ? burning >= -0.06 : k >= (df === 2 ? 0.572 : 0.592))) {
                 returned = true;
                 sweep(df, e.to);
               }

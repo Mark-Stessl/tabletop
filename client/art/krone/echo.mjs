@@ -55,7 +55,7 @@ export function echo(name, rounds = 160) {
 }
 // Behind a shout there is always the place it was recorded in. In these that hum is measured, too, and taken away, so
 // that the voices do not bring a foreign room along that starts and stops with them.
-const CLEAN = ['war', 'yell', 'heave', 'bellow'];
+const CLEAN = ['war', 'yell', 'heave', 'bellow', 'dieA', 'dieC', 'dieE', 'beastB'];
 function find({ n, len, rows, clean }, rnd, rounds) {
   const hop = n / 4,
     hz = RATE / n,

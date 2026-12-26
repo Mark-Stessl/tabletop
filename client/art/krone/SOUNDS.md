@@ -21,6 +21,8 @@ What keeps it pleasant:
 - The deep tones of a growl stay even. What is rough about it lies in the middle.
 - A voice swells and fades. If it starts or stops at once, one hears that it was put in.
 - The dragon growls at about 60 beats a second and opens into a hoarse roar without a tone. A shriek hurts the ears.
+- Whoever falls has one last cry of his own that breaks and sinks, and then his body is heard on the ground.
+- A heavy blow has its weight in the first tenth of a second, between 70 and 250 Hz. After that only splinters fall.
 - Nothing happens in silence: dice that count are set down one by one, the others are swept aside, a weapon is heard when it is raised.
 - A house has one voice at a time: one call for the attack, one cry over a land it has taken.
 - What is heard every turn is a wooden tap with a hint of its meaning, at least 8 dB below the fight.
@@ -43,4 +45,7 @@ Looked up on 26 December 2026:
 | heave, bellow | [47891](https://freesound.org/s/47891/), [528839](https://freesound.org/s/528839/) |
 | dragonC, dragonD | [203105](https://freesound.org/s/203105/), [145729](https://freesound.org/s/145729/) |
 | blaze, blazeB, inhale | [157616](https://freesound.org/s/157616/), [323496](https://freesound.org/s/323496/), [132865](https://freesound.org/s/132865/) |
+| dieA, dieB, dieC, dieD, dieE | [533840](https://freesound.org/s/533840/), [173126](https://freesound.org/s/173126/), [163442](https://freesound.org/s/163442/), [345456](https://freesound.org/s/345456/), [559975](https://freesound.org/s/559975/) |
+| beastA, beastB | [568000](https://freesound.org/s/568000/), [734841](https://freesound.org/s/734841/) |
+| crash, sledge | [457531](https://freesound.org/s/457531/), [706979](https://freesound.org/s/706979/) |
 | wing, wingB, heavy | [596541](https://freesound.org/s/596541/), [596541](https://freesound.org/s/596541/), [877977](https://freesound.org/s/877977/) |

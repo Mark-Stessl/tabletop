@@ -955,11 +955,11 @@ window.realmImpact = function (T, parent) {
       root.visible = false;
     },
     // h runs from the moment of contact (0) to the last dying spark (1); side is where the blow came from
-    show(x, y, z, h, { blocked, heavy, side, tint }) {
+    show(x, y, z, h, { blocked, heavy, smash, side, tint }) {
       root.visible = h > 0 && h < 1;
       if (!root.visible) return;
       const fade = 1 - h,
-        power = heavy ? 1.3 : 1;
+        power = smash ? 1.6 : heavy ? 1.3 : 1;
       hot.set(blocked ? 0xf2fbff : 0xfff4cf);
       warm.set(blocked ? 0xffd45a : 0xff8a1f);
       cool.set(blocked ? 0xb9741c : 0xc3200a);

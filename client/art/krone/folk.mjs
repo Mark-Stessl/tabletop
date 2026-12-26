@@ -1,5 +1,5 @@
 // The six houses as low-poly heroes, the grey guard of the free lands and the holy guards of shrine and throne. `bake.mjs` turns them into the game's file.
-// Parts the game moves: hind, fore, tail and tip (dragon), arm, weapon (turns in the fist), off and shaft (the elf's other arm and its arrow), leg0, leg1, wing0, wing1 (dragon, Himmelsgarde), neck, head and jaw (dragon).
+// Parts the game moves: hind, shin, foot, fore, elbow, hand, tail and tip (dragon), arm, weapon (turns in the fist), off and shaft (the elf's other arm and its arrow), leg0, leg1, wing0, wing1 (dragon, Himmelsgarde), neck, head and jaw (dragon).
 import * as T from 'three';
 import { Poly, V, mix, lerp, turn, frame, oval, grow } from './poly.mjs';
 const { sin, cos, PI, hypot, abs, max, min } = Math;
@@ -499,7 +499,7 @@ export function lich() {
 
 /* ── Drachen ── */
 // Neck, head and jaw are separate joints, each reaching well into the one before, so the dragon can rear up and spit fire in one piece.
-// So are the four links of the tail, the legs and the outer half of each wing, which folds along its last finger.
+// So are the four links of the tail, the outer half of each wing, which folds along its last finger, and the three pieces of each leg.
 const SNOUT = turn([0, 1.725, 0.17], [0.12, 0.1, 0], 0.18);
 export function dragon() {
   const m = new Poly(), red = '#b23a34', bright = '#c74a3b', dark = '#7d2527', belly = '#dda75c', pale = '#eec07c', horn = '#e6dabd', web = '#d9743f', bone = '#d8bd92';
@@ -552,22 +552,28 @@ export function dragon() {
     m.spike([0, 0.05, -0.07], [0, 0.03, -0.14], 0.02, horn);
   });
   for (const k of [-1, 1]) {
+    // a piece of a leg turns in its own joint, and a ball of muscle there closes the gap
+    const piece = (name, at, ball) => { m.part = name + (k < 0 ? 0 : 1); m.grips[m.part] = at; if (ball) m.orb(at, ball, red, { n: 7, rows: 4 }); };
     // hind leg: haunch, shin back to the heel, foot forward
-    m.part = 'hind' + (k < 0 ? 0 : 1);
-    m.grips[m.part] = [k * 0.2, 0.4, -0.15];
+    piece('hind', [k * 0.2, 0.4, -0.15]);
     scales([k * 0.2, 0.37, -0.17], [0.125, 0.2, 0.21], [0.5, 0, 0], [], bright);
     m.tube([[k * 0.2, 0.42, -0.14], [k * 0.27, 0.41, -0.02], [k * 0.3, 0.33, 0.055]], [[0.1, 0.13], [0.09, 0.11], [0.07, 0.075]], red, { n: 7 });
+    piece('shin', [k * 0.299, 0.33, 0.035], 0.074);
     m.tube([[k * 0.297, 0.36, 0.04], [k * 0.31, 0.24, -0.06], [k * 0.32, 0.11, -0.19]], [[0.078, 0.082], [0.066, 0.07], [0.05, 0.05]], red, { n: 7 });
+    piece('foot', [k * 0.32, 0.125, -0.185], 0.05);
     m.tube([[k * 0.32, 0.13, -0.2], [k * 0.323, 0.09, -0.13], [k * 0.326, 0.065, -0.04]], [0.05, 0.055, 0.052], red, { n: 7 });
     m.spike([k * 0.32, 0.13, -0.21], [k * 0.325, 0.17, -0.31], 0.026, horn);
     paw(k * 0.33, -0.02, k * 0.2, 1.02);
     // foreleg from the shoulder down into the paw
     m.part = 'body';
     scales([k * 0.155, 0.9, 0.045], [0.1, 0.16, 0.14], [0, 0, k * 0.2], [[k * 1.0, 0.5, 0.95], [k * 1.75, 0.4, 0.95], [k * 0.75, -0.05, 1], [k * 1.4, -0.05, 1], [k * 1.1, -0.55, 0.95], [k * 1.8, -0.5, 0.95]], bright);
-    m.part = 'fore' + (k < 0 ? 0 : 1);
-    m.grips[m.part] = [k * 0.155, 0.9, 0.045];
-    m.tube([[k * 0.15, 0.94, 0.04], [k * 0.2, 0.79, 0.045], [k * 0.228, 0.61, 0.03], [k * 0.215, 0.44, 0.1], [k * 0.185, 0.22, 0.2], [k * 0.175, 0.07, 0.25]], [[0.085, 0.11], [0.09, 0.115], [0.068, 0.078], [0.064, 0.068], [0.05, 0.054], [0.054, 0.058]], red, { n: 7 });
+    piece('fore', [k * 0.155, 0.9, 0.045]);
+    m.tube([[k * 0.15, 0.94, 0.04], [k * 0.2, 0.79, 0.045], [k * 0.228, 0.6, 0.03]], [[0.085, 0.11], [0.09, 0.115], [0.068, 0.076]], red, { n: 7 });
     m.spike([k * 0.232, 0.62, -0.02], [k * 0.25, 0.68, -0.15], 0.03, horn);
+    piece('elbow', [k * 0.228, 0.6, 0.035], 0.071);
+    m.tube([[k * 0.228, 0.61, 0.03], [k * 0.215, 0.44, 0.1], [k * 0.185, 0.21, 0.205]], [[0.066, 0.074], [0.064, 0.068], [0.05, 0.054]], red, { n: 7 });
+    piece('hand', [k * 0.185, 0.21, 0.205], 0.052);
+    m.tube([[k * 0.185, 0.22, 0.2], [k * 0.175, 0.07, 0.25]], [[0.05, 0.054], [0.054, 0.058]], red, { n: 7 });
     paw(k * 0.175, 0.27, k * 0.12, 1.06);
     // wing: three fingers and folded webs
     m.part = k < 0 ? 'wing0' : 'wing1';
