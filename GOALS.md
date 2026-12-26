@@ -6,7 +6,7 @@
 
 <p align="center"><b>The goal:</b> board and card games in 3D that friends play together online in the browser, each in its own room with its own look, smooth enough to play every day. All games and looks are our own.</p>
 
-<p align="center"><img src="docs/pages/progress.svg" width="100%" alt="59 done, 25 open"></p>
+<p align="center"><img src="docs/pages/progress.svg" width="100%" alt="59 done, 26 open"></p>
 
 <p align="center"><a href="DONE.md">Done and learned</a> · <a href="PATCHNOTES.md">Patch notes</a></p>
 
@@ -61,6 +61,10 @@
 <p><img src="docs/pages/goals-orakel.svg" width="100%" alt="Orakel"></p>
 
 - [ ] Play a whole game on the deployed site (Mark)
+
+<p><img src="docs/pages/goals-wolkenkurbel.svg" width="100%" alt="Wolkenkurbel"></p>
+
+- [ ] Build Wolkenkurbel (our own take on Snake, preview is ready) into the app: lobby, rooms, rulebook, winner page
 
 <p><img src="docs/pages/goals-skins-coins-shop-achievements.svg" width="100%" alt="Skins, coins, shop, achievements"></p>
 

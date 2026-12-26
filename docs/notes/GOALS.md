@@ -64,6 +64,12 @@ Finished work, what we learned and which mistakes we fixed: [DONE.md](DONE.md). 
 
 - [ ] Play a whole game on the deployed site (Mark)
 
+## Wolkenkurbel
+
+Our own take on Snake. A playable preview is on the branch `feature/wolkenkurbel`.
+
+- [ ] Build Wolkenkurbel (our own take on Snake, preview is ready) into the app: lobby, rooms, rulebook, winner page
+
 ## Skins, coins, shop, achievements
 
 - [ ] Skins for dice and for game characters
