@@ -28,8 +28,6 @@ export const factions = [
 ] as const;
 export const colors = factions.map((f) => f[1]);
 export const MAX_PLAYERS = 6,
-  /** splinters that win; there is no last round */
-  target = 30,
   /** from this round on home castles can be attacked */
   homesOpen = 5,
   /** men who leave the ranks to build a city */
@@ -55,7 +53,54 @@ export const directions = [
   [-1, 0],
 ];
 export type Terrain = 'Thron' | 'Burg' | 'Schrein' | 'Berg' | 'Dorf' | 'Wald' | 'Ebene' | 'Mine' | 'Hafen' | 'Ruine';
-export const map = Array.from({ length: 61 }, (_, i) => {
+export type Land = {
+  i: number;
+  q: number;
+  r: number;
+  /** steps to the throne */
+  ring: number;
+  terrain: Terrain;
+  name: string;
+  x: number;
+  z: number;
+};
+export type Board = {
+  map: Land[];
+  /** neighbours on foot, over the bridges too */
+  adjacent: number[][];
+  /** steps as the crow flies; a bridge counts as one */
+  distance(i: number, j: number): number;
+  /** lands on two shores that a bridge joins */
+  bridges: [number, number][];
+  /** the castle of every house */
+  homes: number[];
+  /** who stands in a land nobody owns: 6 the free guard, 7 the Tempelritter, 8 the Himmelsgarde of the throne */
+  wardens(i: number): 6 | 7 | 8;
+  /** men the white knights keep in a land; every round new ones come until it is full. 0: no knights, or none that return */
+  garrison(i: number): number;
+  /** splinters that win; there is no last round */
+  target: number;
+  /** men who guard the free throne */
+  throneMen: number;
+  /** the houses with their gifts as this map knows them */
+  factions: readonly (readonly [string, string, string, string, string])[];
+};
+type Spot = { q: number; r: number; terrain: Terrain; name: string };
+function build(spots: Spot[], bridges: [number, number][], homes: number[], rest: Pick<Board, 'wardens' | 'garrison' | 'target' | 'throneMen' | 'factions'>): Board {
+  const joined = (i: number, j: number) => bridges.some(([a, b]) => (a === i && b === j) || (a === j && b === i));
+  const distance = (i: number, j: number) => {
+    const q = spots[i].q - spots[j].q,
+      r = spots[i].r - spots[j].r;
+    return joined(i, j) ? 1 : Math.max(Math.abs(q), Math.abs(r), Math.abs(q + r));
+  };
+  const adjacent = spots.map((_, i) => spots.flatMap((_, j) => (distance(i, j) === 1 ? [j] : [])));
+  const ring = new Map([[0, 0]]);
+  for (const [i, d] of ring) for (const j of adjacent[i]) if (!ring.has(j)) ring.set(j, d + 1);
+  const map = spots.map((m, i) => ({ i, ...m, ring: ring.get(i)!, x: (Math.sqrt(3) * m.q) / 2, z: m.r + m.q / 2 }));
+  return { map, adjacent, distance, bridges, homes, ...rest };
+}
+/** The hexagon round the throne: ring by ring, each beginning in the direction of the first house. */
+const rings = (length: number): Spot[] => Array.from({ length }, (_, i) => {
   const ring = i === 0 ? 0 : i < 7 ? 1 : i < 19 ? 2 : i < 37 ? 3 : 4;
   const j = i - [0, 1, 7, 19, 37][ring],
     sector = ring ? Math.floor(j / ring) : 0,
@@ -77,72 +122,73 @@ export const map = Array.from({ length: 61 }, (_, i) => {
           : odd
             ? 'Wald'
             : 'Ruine';
-  return {
-    i,
-    q,
-    r,
-    ring,
-    terrain,
-    name: terrain === 'Burg' ? factions[sector][2] : names[i],
-    x: (Math.sqrt(3) * q) / 2,
-    z: r + q / 2,
-  };
+  return { q, r, terrain, name: terrain === 'Burg' ? factions[sector][2] : names[i] };
 });
-export function distance(i: number, j: number) {
-  const a = map[i],
-    b = map[j],
-    q = a.q - b.q,
-    r = a.r - b.r;
-  return Math.max(Math.abs(q), Math.abs(r), Math.abs(q + r));
-}
-export const adjacent = map.map((a) => map.filter((b) => distance(a.i, b.i) === 1).map((b) => b.i));
-/** what lies where on the island everybody knows */
-export const classic: Terrain[] = map.map((m) => m.terrain);
-const castles = map.filter((m) => m.terrain === 'Burg').map((m) => m.i);
-const toCastle = map.map((m) => Math.min(...castles.map((c) => distance(m.i, c))));
-/** how much a land helps a house that starts near it */
-const worth: Record<Terrain, number> = { Thron: 0, Burg: 0, Schrein: 4, Dorf: 3, Mine: 3, Hafen: 2, Ebene: 2, Ruine: 2.5, Wald: 1, Berg: 0.6 };
-/** The same lands in new places. Castles and the throne stay, shrines and ruins keep their distance from the
- *  castles, harbours lie on the coast, and of many shuffles the one that treats the six houses most evenly wins. */
-export function shuffleLands(rng: Rng): Terrain[] {
-  let best: Terrain[] = classic,
-    gap = Infinity;
-  for (let k = 0; k < 160; k++) {
-    const lands: (Terrain | null)[] = classic.map((t) => (t === 'Thron' || t === 'Burg' ? t : null));
-    const place = (t: Terrain, fits: (i: number) => boolean) => {
-      const free = rng.shuffle(map.map((m) => m.i).filter((i) => !lands[i] && fits(i)));
-      for (let n = classic.filter((x) => x === t).length; n > 0; n--) {
-        const at = free.findIndex((i) => t === 'Dorf' || adjacent[i].every((j) => lands[j] !== t));
-        if (at < 0) return false;
-        lands[free.splice(at, 1)[0]] = t;
-      }
-      return true;
-    };
-    const fine =
-      place('Schrein', (i) => toCastle[i] >= 3) &&
-      place('Hafen', (i) => map[i].ring === 4) &&
-      place('Ruine', (i) => toCastle[i] >= 2) &&
-      place('Mine', () => true) &&
-      place('Dorf', () => true) &&
-      place('Ebene', () => true);
-    if (!fine) continue;
-    const rest = rng.shuffle(classic.filter((t) => t === 'Berg' || t === 'Wald'));
-    const full = lands.map((t) => t ?? rest.pop()!);
-    const luck = castles.map((c) =>
-      map.reduce((sum, m) => {
-        const d = distance(c, m.i);
-        return d && d < 4 ? sum + worth[full[m.i]] / d : sum;
-      }, 0),
-    );
-    // no castle may be walled in by mountains
-    const shut = castles.some((c) => adjacent[c].filter((i) => full[i] === 'Berg').length > 1);
-    const spread = Math.max(...luck) - Math.min(...luck) + (shut ? 9 : 0);
-    if (spread < gap) [best, gap] = [full, spread];
-  }
-  return best;
-}
-/** The rules as one table sees them: its own lands on the map. */
-export const mapOf = (lands: Terrain[]) => map.map((m) => ({ ...m, terrain: lands[m.i] }));
+const island = rings(61);
+/** the one island everybody shares */
+const classicBoard = build(
+  island,
+  [],
+  factions.map((_, f) => 37 + 4 * f),
+  { wardens: (i) => (!i ? 8 : island[i].terrain === 'Schrein' ? 7 : 6), garrison: () => 0, target: 30, throneMen: 30, factions },
+);
+
+// Every house has an island of nine lands. They are the same for all, seen from the bridge that leads to the middle:
+// along the bridge (a), to the right of it (b) and to the left (c).
+const MIDDLE = 37,
+  ISLE: [number, number, number, Terrain][] = [
+    [5, 0, 0, 'Ebene'],
+    [6, 0, 0, 'Burg'],
+    [5, 1, 0, 'Dorf'],
+    [5, 0, 1, 'Wald'],
+    [7, 0, 0, 'Berg'],
+    [6, 1, 0, 'Mine'],
+    [6, 0, 1, 'Wald'],
+    [5, 2, 0, 'Hafen'],
+    [5, 0, 2, 'Ruine'],
+  ],
+  isleNames = [
+    'Brückfeld Löwenbund Königsau Rosenhain Adlerspitze Silberstollen Ahornwald Löwenhafen Kapellenstein',
+    'Mondfeld Immerhain Blütenheim Silberhain Sternspitze Perlgrube Flüsterwald Schwanenhafen Elfenruh',
+    'Steinfeld Erzklamm Hammerheim Kieferngrund Ambossberg Tiefenschacht Harzwald Ankerfels Urhalle',
+    'Schädelfeld Glutwall Hauerdorf Dornwald Zornberg Eisengrube Blutforst Wrackbucht Götzenstein',
+    'Nebelfeld Nachtwacht Gruftheim Totenhain Grabspitze Seelenschacht Schweigewald Geisterhafen Schattengruft',
+    'Aschenfeld Drachenhort Schuppenheim Kohlenwald Feuerspitze Obsidiangrube Brandforst Flammenbucht Drachengrab',
+  ].map((v) => v.split(' ')),
+  gate = (f: number) => 19 + 3 * f,
+  /** knights in the lands one, two and three steps from the throne */
+  KNIGHTS = [0, 8, 6, 4],
+  isles = [
+    // the lands where the bridges arrive lie open
+    ...rings(MIDDLE).map((m, i) => (i >= 19 && (i - 19) % 3 === 0 ? { ...m, terrain: 'Ebene' as const } : m)),
+    ...factions.flatMap((_, f) =>
+      ISLE.map(([a, b, c, terrain], k): Spot => {
+        const [q, r] = [0, 1].map((n) => a * directions[f][n] + b * directions[(f + 1) % 6][n] + c * directions[(f + 5) % 6][n]);
+        return { q, r, terrain, name: isleNames[f][k] };
+      }),
+    ),
+  ],
+  hold = isles.map((_, i) => (i && i < MIDDLE ? KNIGHTS[i < 7 ? 1 : i < 19 ? 2 : 3] : 0));
+/** Seven islands: one for every house, joined to the land of the knights in the middle by a bridge each. */
+const isleBoard = build(
+  isles,
+  factions.map((_, f) => [gate(f), MIDDLE + 9 * f]),
+  factions.map((_, f) => MIDDLE + 9 * f + 1),
+  {
+    wardens: (i) => (!i ? 8 : i < MIDDLE ? 7 : 6),
+    garrison: (i) => hold[i],
+    target: 50,
+    throneMen: 40,
+    // a match here is so long that free mines and cities would decide it
+    factions: factions.map((v, f) => (f === 2 ? [v[0], v[1], v[2], 'Befestigen kostet keinen Befehl. Einmal je Zug.', v[4]] : v)),
+  },
+);
+/** what lies where on the island everybody knows, and on the seven islands */
+export const classic: Terrain[] = island.map((m) => m.terrain);
+export const sevenIsles: Terrain[] = isles.map((m) => m.terrain);
+/** The board a match is played on. The lands of a match say which one it is. */
+export const boardOf = (lands: Terrain[]): Board => (lands.length > classic.length ? isleBoard : classicBoard);
+const board = (s: { lands: Terrain[] }) => boardOf(s.lands);
 export const tactics = ['Sturm', 'Flanke', 'Belagerung'],
   guards = ['Schildwall', 'Hinterhalt', 'Ausfall'];
 export const faces = ['Schwerter', 'Schild', 'Pfeil', 'Krone', 'Banner', 'Schädel'];
@@ -249,7 +295,8 @@ export function yieldPoints(s: State, i: number) {
   }
 }
 export function fortCost(s: State, i: number) {
-  return s.players[s.current].f === 2 || s.lands[i] === 'Wald' ? 0 : 1;
+  const free = s.players[s.current].f === 2 && (boardOf(s.lands) === classicBoard || !fortMen(s, i));
+  return free || s.lands[i] === 'Wald' ? 0 : 1;
 }
 export const level = (s: State, i: number) => s.tiles[i].level ?? 0;
 /** men it takes, who stay there for good: four for a city, three for a mine or harbour, two to six for a castle */
@@ -319,21 +366,23 @@ export function castLots(count: number, rng: Rng): { first: number; start: numbe
   return { first: still[0], start };
 }
 export function createGame(seats: Seat[], rng: Rng, lands: Terrain[] = classic): State {
-  const { first, start } = castLots(seats.length, rng);
+  const { map, homes, distance, garrison, throneMen } = boardOf(lands),
+    { first, start } = castLots(seats.length, rng);
   const players = seats.map((p) => {
     const f = colors.findIndex((c) => c === p.color);
-    return { ...p, f, home: 37 + 4 * f, score: 0, guard: rng.int(0, 2) };
+    return { ...p, f, home: homes[f], score: 0, guard: rng.int(0, 2) };
   });
   const tiles = map.map(({ i }): Tile => {
     const owner = players.findIndex((p) => p.home === i),
       t = lands[i];
     if (owner >= 0) return { owner, n: 5, fort: false };
-    if (t === 'Ruine') return { owner, n: 3, fort: false, loot: true };
+    if (t === 'Ruine') return { owner, n: garrison(i) || 3, fort: false, loot: true };
     // a capital without a player is no gift
     if (t === 'Burg') return { owner, n: capitalGuards, fort: false };
+    if (garrison(i)) return { owner, n: garrison(i), fort: false };
     // every third free land has a second guard, though never right beside a castle
-    const pair = toCastle[i] > 1 && rng.int(0, 2) === 0;
-    return { owner, n: !i ? throneGuards : t === 'Schrein' || pair ? 2 : 1, fort: false };
+    const pair = homes.every((c) => distance(c, i) > 1) && rng.int(0, 2) === 0;
+    return { owner, n: !i ? throneMen : t === 'Schrein' || pair ? 2 : 1, fort: false };
   });
   const s: State = {
     players,
@@ -361,10 +410,9 @@ export const throneIncome = 4;
 /** The crown seat is a fortress: its wall always blocks. The unclaimed guard rolls
  *  more dice, strikes back once more and calls new men every round. */
 export const throneWall = 1,
-  throneGuards = 30,
   capitalGuards = 10,
   throneDice = 5,
-  /** the Tempelritter of a free shrine always roll three, however few are left */
+  /** the Tempelritter of a free land always roll three, however few are left */
   shrineDice = 3,
   throneRecovery = 2;
 export function protectedThrone(s: State) {
@@ -378,10 +426,12 @@ export function siegeBonus(s: State, to: number, n: number, attack: number) {
   return to === 0 && s.tiles[0].owner < 0 && attack === 2 ? Math.min(3, Math.floor(n / 4)) : 0;
 }
 /** neighbours by land, and from a harbour every other harbour by ship */
-export const linked = (s: State, i: number) =>
-  s.lands[i] === 'Hafen' ? [...adjacent[i], ...map.flatMap((m) => (m.i !== i && s.lands[m.i] === 'Hafen' ? [m.i] : []))] : adjacent[i];
+export const linked = (s: State, i: number) => {
+  const near = board(s).adjacent[i];
+  return s.lands[i] === 'Hafen' ? [...near, ...s.lands.flatMap((t, j) => (j !== i && t === 'Hafen' && !near.includes(j) ? [j] : []))] : near;
+};
 /** men who fit through one step: any number by land, by ship what the harbour can load */
-const width = (s: State, from: number, to: number) => (adjacent[from].includes(to) ? maxMen - 1 : berths[level(s, from)]);
+const width = (s: State, from: number, to: number) => (board(s).adjacent[from].includes(to) ? maxMen - 1 : berths[level(s, from)]);
 /** the most men who can march from one land into another at once */
 export const marchMax = (s: State, from: number, to: number) =>
   Math.min(s.tiles[from].n - 1, linked(s, from).includes(to) ? width(s, from, to) : maxMen - 1);
@@ -392,7 +442,8 @@ export const sealedHome = (s: State, i: number) =>
   s.round < homesOpen && s.players.some((p, k) => p.home === i && k !== s.current && s.tiles[i].owner === k);
 /** lands of others that can be marched into */
 export function reachable(s: State, from: number) {
-  if (!map[from] || s.tiles[from].owner !== s.current) return [];
+  const { adjacent } = board(s);
+  if (!s.tiles[from] || s.tiles[from].owner !== s.current) return [];
   const destinations = new Set(linked(s, from));
   if (s.players[s.current].f === 5 && s.ap >= 2)
     for (const m of adjacent[from]) if (s.lands[m] === 'Berg') for (const i of adjacent[m]) destinations.add(i);
@@ -403,7 +454,7 @@ export function reachable(s: State, from: number) {
 /** Own lands that troops can move to. Once a turn that is free and goes as far as the own lands hang together;
  *  after that it costs an order and only reaches the neighbours. */
 export function movable(s: State, from: number) {
-  if (!map[from] || s.tiles[from].owner !== s.current) return [];
+  if (!s.tiles[from] || s.tiles[from].owner !== s.current) return [];
   const mine = (i: number) => s.tiles[i].owner === s.current;
   if (s.moved) return s.ap ? linked(s, from).filter(mine) : [];
   const seen = new Set([from]);
@@ -452,7 +503,15 @@ function dig(s: State, i: number, rng: Rng) {
   if (what === 'splitter') s.players[s.current].score += n;
   else t.n += n;
   s.find = { i, who: s.current, what, n };
-  log(s, map[i].name + ' · Fund: ' + n + (what === 'splitter' ? ' Splitter' : ' Truppen'));
+  log(s, board(s).map[i].name + ' · Fund: ' + n + (what === 'splitter' ? ' Splitter' : ' Truppen'));
+}
+/** The white knights never attack, but every round one more comes to each of their lands, also to one that lies empty beside them. */
+function muster(s: State) {
+  const { garrison, adjacent } = board(s),
+    held = s.tiles.map((t, i) => t.owner < 0 && t.n > 0 && (!i || garrison(i) > 0));
+  s.tiles.forEach((t, i) => {
+    if (t.owner < 0 && t.n < garrison(i) && (held[i] || adjacent[i].some((j) => held[j]))) t.n++;
+  });
 }
 function end(s: State, guard: number) {
   const l = s.players.length;
@@ -467,8 +526,10 @@ function end(s: State, guard: number) {
     s.players.forEach((v, i) => {
       v.score += income(s, i);
     });
-    const crown = s.tiles[0];
-    if (crown.owner < 0 && crown.n) crown.n = Math.min(throneGuards, crown.n + throneRecovery);
+    const { throneMen, target } = board(s),
+      crown = s.tiles[0];
+    if (crown.owner < 0 && crown.n) crown.n = Math.min(throneMen, crown.n + throneRecovery);
+    muster(s);
     log(s, 'Wertung ' + s.round + ' · ' + s.players.map((v, i) => factions[v.f][0] + ' +' + income(s, i)).join(' · '));
     if (s.players.some((p) => !p.out && p.score >= target)) {
       s.phase = 'gameOver';
@@ -486,7 +547,7 @@ export function diceCount(s: State, to: number, n: number) {
     forest = s.lands[to] === 'Schrein' || s.lands[to] === 'Wald';
   return [
     Math.min(4, n) + Number(f === 0 && n >= 3 && !s.attacked) + (f === 1 && forest ? 2 : 0),
-    free && s.lands[to] === 'Schrein' ? shrineDice : Math.min(free && to === 0 ? throneDice : 3, t.n),
+    free && board(s).wardens(to) === 7 ? shrineDice : Math.min(free && to === 0 ? throneDice : 3, t.n),
   ];
 }
 function battle(s: State, from: number, to: number, n: number, attack: number, rng: Rng) {
@@ -582,7 +643,7 @@ function battle(s: State, from: number, to: number, n: number, attack: number, r
   }
   s.battle = e;
   s.attacked = true;
-  log(s, factions[af][0] + ' · ' + map[to].name + (taken ? ' erobert' : ' umkämpft') + ' · −' + lost + ' / −' + kills);
+  log(s, factions[af][0] + ' · ' + board(s).map[to].name + (taken ? ' erobert' : ' umkämpft') + ' · −' + lost + ' / −' + kills);
 }
 export function applyAction(state: State, id: string, a: Action, rng: Rng): State | null {
   if (!a || a.seq !== state.seq || state.phase !== 'play' || state.players[state.current].id !== id) return null;
@@ -594,7 +655,8 @@ export function applyAction(state: State, id: string, a: Action, rng: Rng): Stat
     find: null,
     seq: state.seq + 1,
   };
-  const { type, from, to, n, plan } = a;
+  const { type, from, to, n, plan } = a,
+    { map } = board(s);
   if (type === 'end') {
     if (!valid(plan, 0, 2)) return null;
     end(s, plan);
@@ -655,6 +717,7 @@ export function applyAction(state: State, id: string, a: Action, rng: Rng): Stat
 }
 export function botAction(s: State): Action {
   const seq = s.seq,
+    { map, garrison } = board(s),
     own = owned(s, s.current);
   const lands = new Set(own.map((i) => s.lands[i]));
   const value = (i: number) => {
@@ -699,7 +762,12 @@ export function botAction(s: State): Action {
               (marchCost(s, from, to) - 1) +
               (t.owner >= 0 ? 2 : 0) +
               Math.min(5, strength) * 1.1 -
-              (to === 0 && t.owner < 0 ? 1 + t.n * 0.2 + Math.max(0, 11 - strength) : t.n * 1.35) -
+              (to === 0 && t.owner < 0
+                ? 1 + t.n * 0.2 + Math.max(0, 11 - strength)
+                : // the knights' land is worth a long war, but only for an army that outnumbers them
+                  t.owner < 0 && garrison(to)
+                  ? t.n * 0.6 - 4 + Math.max(0, t.n + 3 - strength) * 0.8
+                  : t.n * 1.35) -
               Number(t.owner >= 0 && s.lands[to] === 'Berg') -
               (t.fort ? 1 : 0) -
               keepWall(s, to) -

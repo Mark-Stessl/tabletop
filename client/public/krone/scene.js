@@ -109,7 +109,7 @@ window.realmScene = function (THREE, K, pick, inspect, folk) {
   }
   const palette = K.colors.map((v) => parseInt(v.slice(1), 16)).concat(0x8996a3, 0xe9e1cd, 0xffc24a);
   // who stands in a land: a house, or 6 the free guard, 7 the Tempelritter of a shrine, 8 the Himmelsgarde of the throne
-  const kin = (owner, i) => state.players[owner]?.f ?? ({ Schrein: 7, Thron: 8 }[K.map[i].terrain] || 6);
+  const kin = (owner, i) => state.players[owner]?.f ?? K.wardens(i);
   // Bake static painted details into a single draw per assembly.
   const paint = new T.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 0.72 });
   // a hint of grain for masonry and timber
@@ -250,6 +250,12 @@ window.realmScene = function (THREE, K, pick, inspect, folk) {
   // which shrine or village of the island this is: the lands lie elsewhere in every shuffled match
   const nth = (i) => K.map.filter((m) => m.terrain === K.map[i].terrain).findIndex((m) => m.i === i);
   const EYRIE = K.map.filter((m) => m.terrain === 'Schrein')[3].i;
+  // The seven islands reach much further out than the one: the painted ground spans more, and the table is seen from further away.
+  const wide = K.bridges.length > 0,
+    SPAN = wide ? 40 : 24,
+    AFAR = wide ? 1.76 : 1;
+  // which house a castle belongs to
+  const realmOf = (i) => K.homes.indexOf(i);
   const world = g(S),
     units = [],
     hits = [],
@@ -315,18 +321,18 @@ window.realmScene = function (THREE, K, pick, inspect, folk) {
     return path;
   });
   const lightDevice = (navigator.deviceMemory || 8) <= 4 || innerWidth < 700;
-  const side = lightDevice ? 1024 : 1792;
+  const side = wide ? (lightDevice ? 1536 : 2688) : lightDevice ? 1024 : 1792;
   // Bake terrain colour, grain and banks once. Only ownership changes repaint the top layer.
   const base = document.createElement('canvas');
   base.width = base.height = side;
   const land = base.getContext('2d');
   function coords(c) {
-    c.setTransform(side / 24, 0, 0, side / 24, side / 2, side / 2);
+    c.setTransform(side / SPAN, 0, 0, side / SPAN, side / 2, side / 2);
     c.lineJoin = c.lineCap = 'round';
   }
   coords(land);
   land.fillStyle = '#637332';
-  land.fillRect(-12, -12, 24, 24);
+  land.fillRect(-SPAN / 2, -SPAN / 2, SPAN, SPAN);
   const wash = (x, z, r, col) => {
     const a = land.createRadialGradient(x, z, 0, x, z, r);
     a.addColorStop(0, col);
@@ -355,9 +361,9 @@ window.realmScene = function (THREE, K, pick, inspect, folk) {
     );
   }
   const regions = ['#94a25c', '#388239', '#b37935', '#aa4822', '#644468', '#882116'];
-  regions.forEach((v, j) => wash(...xz[37 + j * 4], 6.47, v));
-  for (let i = 0; i < 2000; i++)
-    wash(rand() * 24 - 12, rand() * 24 - 12, 0.12 + rand() ** 3 * 0.96, i % 2 ? '#f7cf6345' : '#130f203b');
+  regions.forEach((v, j) => wash(...xz[K.homes[j]], 6.47, v));
+  for (let i = 0; i < (wide ? 4600 : 2000); i++)
+    wash((rand() - 0.5) * SPAN, (rand() - 0.5) * SPAN, 0.12 + rand() ** 3 * 0.96, i % 2 ? '#f7cf6345' : '#130f203b');
   function stroke(c, p, w, color) {
     c.strokeStyle = color;
     c.lineWidth = w;
@@ -414,7 +420,7 @@ window.realmScene = function (THREE, K, pick, inspect, folk) {
       next = kind === 'Schrein';
     if (!town && !castle && !next && i !== 0) return;
     const [x, z] = xz[i],
-      realm = (i - 37) / 4;
+      realm = realmOf(i);
     land.save();
     land.translate(x, z);
     const lot = new Path2D();
@@ -456,6 +462,12 @@ window.realmScene = function (THREE, K, pick, inspect, folk) {
   }
   K.map.forEach((m) => paving(m.i));
   const crossings = [];
+  // the long bridges between two islands, seen from the one in the middle
+  const spans = K.bridges.map(([a, b]) => {
+    const [x, z] = xz[a],
+      [u, v] = xz[b];
+    return { a, b, x: (x + u) / 2, z: (z + v) / 2, angle: Math.atan2(u - x, v - z), sea: true };
+  });
   function paintStreams(c) {
     c.save();
     for (const { path, route } of streams) {
@@ -540,17 +552,20 @@ window.realmScene = function (THREE, K, pick, inspect, folk) {
       // the shade deepens as the island fills, so the first turns stay bright
       shade = mine === null ? 0 : 0.2 + 0.3 * Math.min(1, claimed / 24),
       color = (owner) => K.colors[s.players[owner].f];
+    // the white knights hold their land like a house of its own
+    const order = (i) => s.tiles[i].owner < 0 && s.tiles[i].n > 0 && K.garrison(i) + Number(wide && !i) > 0;
     s.tiles.forEach(({ owner }, i) => {
-      c.fillStyle = owner < 0 ? 'rgba(11, 16, 32, ' + shade + ')' : color(owner) + 'a8';
+      c.fillStyle = order(i) ? '#efe8d45c' : owner < 0 ? 'rgba(11, 16, 32, ' + shade + ')' : color(owner) + 'a8';
       c.fill(paths[i]);
     });
     const shifting = ownMove(s, from, legal);
     // only the outer edge of a realm is drawn, so neighbouring provinces merge into one land
     s.tiles.forEach(({ owner }, i) => {
-      if (owner < 0) return;
+      const knights = order(i);
+      if (owner < 0 && !knights) return;
       const edge = new Path2D();
       for (const { pts, other } of sides[i]) {
-        if (other >= 0 && s.tiles[other].owner === owner) continue;
+        if (other >= 0 && (knights ? order(other) : s.tiles[other].owner === owner)) continue;
         edge.moveTo(...pts[0]);
         for (const [x, z] of pts) edge.lineTo(x, z);
       }
@@ -558,7 +573,7 @@ window.realmScene = function (THREE, K, pick, inspect, folk) {
       c.clip(paths[i]);
       stroke(c, edge, 0.54, '#120c1899');
       stroke(c, edge, 0.5, owner === mine ? '#fff0ad' : '#ffffff80');
-      stroke(c, edge, 0.36, color(owner));
+      stroke(c, edge, 0.36, knights ? '#e6dcc2' : color(owner));
       c.restore();
     });
     s.tiles.forEach(({ owner }, i) => {
@@ -580,7 +595,7 @@ window.realmScene = function (THREE, K, pick, inspect, folk) {
       c.restore();
     });
     chart.needsUpdate = true;
-    meadow?.claim((i) => (s.tiles[i].owner >= 0 ? color(s.tiles[i].owner) : null), shade);
+    meadow?.claim((i) => (s.tiles[i].owner >= 0 ? color(s.tiles[i].owner) : order(i) ? '#e9e2c8' : null), shade);
   }
   // One textured surface for all land. Retain the individual polygons for picking.
   const top = [],
@@ -604,7 +619,7 @@ window.realmScene = function (THREE, K, pick, inspect, folk) {
       const u = x + points.getX(id),
         v = z - points.getY(id);
       top.push(u, 0, v);
-      uv.push(0.5 + u / 24, 0.5 - v / 24);
+      uv.push(0.5 + u / SPAN, 0.5 - v / SPAN);
     }
     for (let k = 0; k < ring.length; k++) {
       const a = ring[k],
@@ -613,12 +628,27 @@ window.realmScene = function (THREE, K, pick, inspect, folk) {
       rim.push([a, b]);
     }
   }
-  // One coast round the whole island: a grassy lip, broken rock below it and a strip of sand running out into the
+  // One coast round every island: a grassy lip, broken rock below it and a strip of sand running out into the
   // sea. It follows the outline smoothly, so no corner between two lands sticks out.
   function coastline() {
     const next = new Map(rim.map(([a, b]) => [keyOf(a), [a, b]])),
-      loop = [];
-    for (let step = rim[0]; step && loop.length < rim.length; step = next.get(keyOf(step[1]))) loop.push(step[0]);
+      xyz = [],
+      rgb = [];
+    while (next.size) {
+      const loop = [];
+      for (let step = next.values().next().value; step; step = next.get(keyOf(step[1]))) {
+        next.delete(keyOf(step[0]));
+        loop.push(step[0]);
+      }
+      shoreline(loop, xyz, rgb);
+    }
+    const geo = new T.BufferGeometry();
+    geo.setAttribute('position', new T.Float32BufferAttribute(xyz, 3));
+    geo.setAttribute('color', new T.Float32BufferAttribute(rgb, 3));
+    geo.computeVertexNormals();
+    mesh(world, geo, paint);
+  }
+  function shoreline(loop, xyz, rgb) {
     const N = loop.length,
       at = (k) => loop[(k + N) % N],
       noise = (k, n) => {
@@ -629,10 +659,8 @@ window.realmScene = function (THREE, K, pick, inspect, folk) {
     const outward = (k) => {
       const a = at(k - 5),
         b = at(k + 5),
-        l = Math.hypot(b[0] - a[0], b[1] - a[1]),
-        n = [(b[1] - a[1]) / l, -(b[0] - a[0]) / l],
-        [x, z] = at(k);
-      return n[0] * x + n[1] * z < 0 ? [-n[0], -n[1]] : n;
+        l = Math.hypot(b[0] - a[0], b[1] - a[1]);
+      return [(b[1] - a[1]) / l, -(b[0] - a[0]) / l];
     };
     // [height, how far out, unevenness of both, colours]
     const rows = [
@@ -654,16 +682,15 @@ window.realmScene = function (THREE, K, pick, inspect, folk) {
           return [x + nx * out, y + (noise(k, n + 9) - 0.5) * 2 * ry, z + nz * out];
         });
       });
-    const xyz = [],
-      rgb = [],
-      tone = new T.Color();
+    const tone = new T.Color();
     const face = (a, b, c, n, k) => {
       // every face looks out and up
       const [u, v] = [b.map((q, j) => q - a[j]), c.map((q, j) => q - a[j])],
         ny = u[2] * v[0] - u[0] * v[2],
         nx = u[1] * v[2] - u[2] * v[1],
         nz = u[0] * v[1] - u[1] * v[0];
-      const turned = ny + (nx * a[0] + nz * a[2]) * 0.2 < 0;
+      const [ox, oz] = outward(Math.floor(k / (n > 1 ? 2 : 1)) * STEP);
+      const turned = ny + (nx * ox + nz * oz) * 2 < 0;
       for (const q of turned ? [a, c, b] : [a, b, c]) xyz.push(...q);
       const list = rows[n][4];
       tone.setHex(list[Math.floor(noise(k, n + 20) * list.length)]).multiplyScalar(0.9 + 0.2 * noise(k, n + 30));
@@ -690,11 +717,6 @@ window.realmScene = function (THREE, K, pick, inspect, folk) {
         if (roll < 0.14) ball(rock, 0x9c8f80, p[4][0], -0.315, p[4][2], r * 0.6, r * 0.45, r * 0.55).rotation.y = c;
       } else if (roll > 0.72) ball(rock, c % 2 ? 0x7f9440 : 0x6b8236, p[1][0], -0.012, p[1][2], 0.05, 0.03, 0.045).rotation.y = c;
     }
-    const geo = new T.BufferGeometry();
-    geo.setAttribute('position', new T.Float32BufferAttribute(xyz, 3));
-    geo.setAttribute('color', new T.Float32BufferAttribute(rgb, 3));
-    geo.computeVertexNormals();
-    mesh(world, geo, paint);
   }
   function finishMap() {
     const geo = new T.BufferGeometry();
@@ -1707,7 +1729,6 @@ window.realmScene = function (THREE, K, pick, inspect, folk) {
     const a = (n * pi) / 3 + pi / 6;
     return { x: 1.02 * cos(a), z: 1.02 * sin(a), u: -sin(a), v: cos(a), turn: pi / 2 - a };
   };
-  const realmOf = (i) => (i - 37) / 4;
   const STAGES = {
     Burg: [
       // an outer wall with a gate
@@ -2141,10 +2162,69 @@ window.realmScene = function (THREE, K, pick, inspect, folk) {
       }
     }
     bake(all);
-    return all;
+    if (spans.length) seaBridges();
+  }
+  // Stone arches from shore to shore, a gate tower at either end: white for the knights, in the colours of the house beyond.
+  const LONG = 1.6;
+  const vault = (z) => 0.05 + 0.2 * (1 - (z / LONG) ** 2);
+  function seaBridges() {
+    for (const [f, { x, z, angle }] of spans.entries()) {
+      const q = g(world, x, 0, z);
+      q.rotation.y = angle;
+      const stones = [0xb9ab95, 0xa89a86, 0xcabb9f],
+        N = 26;
+      for (let n = 0; n < N; n++) {
+        const a = -LONG + (2 * LONG * n) / N,
+          b = a + (2 * LONG) / N,
+          mid = (a + b) / 2,
+          lean = -Math.atan2(vault(b) - vault(a), b - a);
+        const slab = (c, u, y, w, h, l = 1.04) => (box(q, c, u, vault(mid) + y, mid, w, h, (b - a) * l).rotation.x = lean);
+        slab(stones[n % 3], 0, -0.05, 0.54, 0.09);
+        slab(n % 2 ? 0x8f8371 : 0x9d907d, 0, 0.002, 0.42, 0.024, 0.93);
+        for (const j of [-1, 1]) {
+          slab(stones[(n + 1) % 3], j * 0.25, 0.045, 0.06, 0.1);
+          if (n % 2) box(q, stones[2], j * 0.25, vault(mid) + 0.115, mid, 0.075, 0.06, 0.07);
+        }
+        // the arch below: its crown hangs between two piers
+        const u = ((mid + LONG) / (2 * LONG)) * 4,
+          sag = 0.3 * (1 - Math.sqrt(Math.max(0, 1 - (2 * (u - Math.floor(u)) - 1) ** 2)));
+        if (sag > 0.02) box(q, stones[(n + 2) % 3], 0, vault(mid) - 0.09 - sag / 2, mid, 0.44, sag, (b - a) * 1.02);
+      }
+      for (const v of [-0.5, 0, 0.5]) {
+        const p = v * LONG,
+          top = vault(p) - 0.08;
+        box(q, stones[1], 0, (top - 0.62) / 2, p, 0.42, top + 0.62, 0.17);
+        // cutwaters part the current on both sides
+        for (const j of [-1, 1]) cy(q, stones[0], j * 0.24, -0.31, p, 0.1, 0.46, 0.13, 5);
+        for (const j of [-1, 1]) {
+          cy(q, iron, j * 0.25, vault(p) + 0.2, p, 0.011, 0.2, 0.014, 6);
+          box(q, 0xffc45a, j * 0.25, vault(p) + 0.32, p, 0.045, 0.06, 0.045);
+          cy(q, iron, j * 0.25, vault(p) + 0.37, p, 0.004, 0.04, 0.042, 5);
+        }
+      }
+      for (const end of [-1, 1]) {
+        const ours = end < 0,
+          roof = ours ? 0xe9e1cd : palette[f],
+          at = end * (LONG - 0.02);
+        for (const j of [-1, 1]) {
+          const t = g(q, j * 0.36, 0, at);
+          cy(t, ours ? 0xe5dcc6 : stones[0], 0, 0.2, 0, 0.115, 0.78, 0.14, 8);
+          cy(t, ours ? gold : stones[2], 0, 0.6, 0, 0.145, 0.05, 0.135, 8);
+          cy(t, roof, 0, 0.75, 0, 0.008, 0.26, 0.15, 8);
+          ball(t, gold, 0, 0.9, 0, 0.022, 0.032, 0.022);
+          box(t, 0xffc45a, 0, 0.42, end * 0.118, 0.035, 0.075, 0.02);
+        }
+        box(q, ours ? 0xe5dcc6 : stones[0], 0, 0.52, at, 0.6, 0.075, 0.11);
+        for (let k = -2; k <= 2; k++) box(q, ours ? 0xe5dcc6 : stones[2], k * 0.12, 0.585, at, 0.06, 0.06, 0.11);
+        // the banner over the way in
+        plate(g(q, 0, 0.5, at + end * 0.066), ours ? 0xf6f1e4 : palette[f], [[-0.09, 0], [0.09, 0], [0.09, -0.15], [0, -0.21], [-0.09, -0.15]], 0, 0.008);
+        ball(q, gold, 0, 0.42, at + end * 0.075, 0.03, 0.04, 0.01);
+      }
+      bake(q);
+    }
   }
   function district(p, i, castle) {
-    const f = (i - 37) / 4;
+    const f = realmOf(i);
     const stone = castle ? [0xe5ca9b, 0xffe6ba, 0x645154, 0x72381e, 0x675779, 0x462938][f] : 0xb49270;
     const cap = castle
       ? [0x194485, 0x148976, 0xb86a29, 0x992d17, 0x281e41, 0x982811][f]
@@ -2921,7 +3001,7 @@ window.realmScene = function (THREE, K, pick, inspect, folk) {
     p.userData.site = i;
     const style = nth(i) % 3;
     if (terrain === 'Burg') {
-      const f = (i - 37) / 4;
+      const f = realmOf(i);
       fortress(p, f);
     } else if (terrain === 'Wald') {
       woodland(p, i);
@@ -3049,7 +3129,7 @@ window.realmScene = function (THREE, K, pick, inspect, folk) {
         }
         for (const j of [-1, 1]) life.walker(i, 'folk', tunics[(i + j + 8) % 7], march(x + j * 0.07, z + 0.38, x + j * 0.09, z + 1, 0.17, i + j * 0.6 + 1, 0.055));
       } else if (terrain === 'Burg') {
-        const color = K.colors[(i - 37) / 4];
+        const color = K.colors[realmOf(i)];
         for (let k = 0; k < 4; k++)
           life.walker(i, 'guard', color, march(x - 0.42, z + 1.03 + (k % 2) * 0.07, x + 0.42, z + 1.03 + (k % 2) * 0.07, 0.16, (k < 2 ? 0 : 1) + (k % 2) * 0.09, 0.012));
         for (const j of [-1, 1]) {
@@ -3228,13 +3308,13 @@ window.realmScene = function (THREE, K, pick, inspect, folk) {
   finishMap();
 
   // the sea, the sky and what drifts about in them (world.js)
-  const weather = window.realmSea(T, S, outlines.map((ring) => ring.map(([x, z]) => [x * scale, z * scale])), rand);
+  const weather = window.realmSea(T, S, outlines.map((ring) => ring.map(([x, z]) => [x * scale, z * scale])), rand, wide);
   const trim = g(S);
   // Six tiny sailing ships guard the inlaid compass points.
   for (let i = 0; i < 6; i++) {
     const c = g(trim);
     c.rotation.y = ((i + 0.5) * pi) / 3;
-    const v = g(c, 0, -0.264, -10.4);
+    const v = g(c, 0, -0.264, wide ? -17 : -10.4);
     vessel(v, { sail: palette[i] }).scale.setScalar(1.1);
     for (let j of [-1, 1]) rod(v, 0x91e4d7, [-0.16, 0.02, j * 0.17], [-0.77, 0.02, j * 0.309], 0.016, 0.005);
   }
@@ -3277,7 +3357,7 @@ window.realmScene = function (THREE, K, pick, inspect, folk) {
     units.push(p);
   }
   // A turntable at the front of the council table shows the selected miniature.
-  const stand = g(S, 3.54, 0.035, 6.52),
+  const stand = g(S, 3.54, wide ? -0.24 : 0.035, wide ? 15 : 6.52),
     exhibit = g(stand, 0, 0.49, 0);
   stand.visible = false;
   cy(stand, leather, 0, 0.174, 0, 1.98, 0.345, 2.1, 48);
@@ -3380,31 +3460,70 @@ window.realmScene = function (THREE, K, pick, inspect, folk) {
       m.scale.setScalar(f === 5 ? 0.33 : 0.4);
       column.add(m);
     }
-    journey = { way, start: performance.now(), ms: Math.min(2100, 480 + 330 * (way.length - 1)) };
+    const legs = way.length - 1,
+      sails = way.some((v, k) => k < legs && K.distance(v, way[k + 1]) > 1);
+    journey = { way, start: performance.now(), ms: Math.min(2100, 480 + 330 * legs) + (sails ? 1000 : 0) };
   }
+  // how high a bridge over the sea carries whoever is f of the way across
+  const deck = (a, b, f) => {
+    const along = (f - 0.5) * 5.04;
+    return Math.abs(along) < LONG && spans.some((v) => (v.a === a && v.b === b) || (v.a === b && v.b === a)) ? vault(along) : 0;
+  };
+  // From harbour to harbour a ship leaves the coast, sails round outside all land the shorter way and puts in again.
+  const OFFING = wide ? 20.6 : 12.9;
+  function sail(a, b, f) {
+    const from = Math.atan2(xz[a][0], xz[a][1]),
+      turn = Math.atan2(xz[b][0], xz[b][1]) - from,
+      way = Math.hypot(...xz[a]) * (1 - f) + Math.hypot(...xz[b]) * f,
+      r = way + (OFFING - way) * smooth(Math.min(f, 1 - f) / 0.24),
+      at = from + Math.atan2(sin(turn), cos(turn)) * smooth((f - 0.08) / 0.84);
+    return [r * sin(at), r * cos(at)];
+  }
+  const fleet = [0, 1, 2].map(() => {
+    const p = g(world);
+    vessel(p, { sail: 0xd9a13b });
+    bake(p);
+    p.visible = false;
+    return p;
+  });
   function advance(now) {
     const u = fight ? 1 : clamp((now - journey.start) / journey.ms),
       { way } = journey;
     column.visible = u < 1;
-    if (u === 1) return void (journey = null);
+    if (u === 1) {
+      for (const v of fleet) v.visible = false;
+      journey = null;
+      return;
+    }
     column.children.forEach((m, k) => {
       const d = Math.max(0, Math.min(way.length - 1, smooth(u) * (way.length - 1 + 0.36) - k * 0.18)),
         n = Math.min(way.length - 2, Math.floor(d)),
         f = d - n,
-        [ax, az] = xz[way[n]],
-        [bx, bz] = xz[way[n + 1]],
-        far = K.distance(way[n], way[n + 1]) > 1;
-      // between harbours they sail round in a wide arc instead of walking
-      const l = Math.hypot(bx - ax, bz - az),
-        side = ax * (bz - az) - az * (bx - ax) > 0 ? 1 : -1,
-        ux = (bx - ax) / l,
-        uz = (bz - az) / l,
-        arc = far ? 2.2 * side : 0,
-        bow = arc * sin(pi * f),
-        swing = arc * pi * cos(pi * f);
-      m.position.set(ax + (bx - ax) * f + uz * bow, far ? 0.35 * sin(pi * f) : 0.05 * Math.abs(sin(d * 13 + k)), az + (bz - az) * f - ux * bow + 0.3);
-      // they look along the way they are going, on the arc too
-      m.rotation.y = Math.atan2(bx - ax + uz * swing, bz - az - ux * swing) - pi / 2;
+        a = way[n],
+        b = way[n + 1],
+        far = K.distance(a, b) > 1,
+        ship = fleet[k];
+      const spot = (v) => (far ? sail(a, b, clamp(v)) : [xz[a][0] + (xz[b][0] - xz[a][0]) * v, xz[a][1] + (xz[b][1] - xz[a][1]) * v]),
+        [x, z] = spot(f),
+        [x0, z0] = spot(f - 0.01),
+        [x1, z1] = spot(f + 0.01),
+        // the men board at the jetty
+        afloat = far ? smooth((Math.min(f, 1 - f) - 0.06) / 0.05) : 0,
+        heading = Math.atan2(x1 - x0, z1 - z0),
+        rock = 0.03 * sin(now * 0.004 + k * 2);
+      ship.visible = afloat > 0;
+      ship.position.set(x, -0.33 + rock * 0.5, z);
+      ship.rotation.set(rock * 2, heading - pi / 2, 0, 'YXZ');
+      ship.scale.setScalar(0.01 + 1.7 * afloat);
+      // on board they stand at the stern, behind the sail
+      const aft = -0.42 * afloat;
+      m.position.set(
+        x + sin(heading) * aft,
+        (far ? 0 : 0.05 * Math.abs(sin(d * 13 + k))) * (1 - afloat) + (rock * 0.5 + 0.02) * afloat + deck(a, b, f),
+        z + cos(heading) * aft + 0.3 * (1 - afloat),
+      );
+      // they look along the way they are going
+      m.rotation.y = heading - pi / 2;
     });
   }
   let arrival = null,
@@ -3427,6 +3546,7 @@ window.realmScene = function (THREE, K, pick, inspect, folk) {
   let labelsDirty = true,
     movedAt = 0;
   const marks = window.realmMarks(T, S);
+  $('labels').classList.toggle('wide', wide);
   // How far buildings have sunk to clear the view of a fight, and how far the miniatures have stepped aside.
   const sunk = K.map.map(() => 0),
     aside = K.map.map(() => 0);
@@ -3506,6 +3626,7 @@ window.realmScene = function (THREE, K, pick, inspect, folk) {
       }
     }
     const known = !!state;
+    if (from >= 0 && from !== sel) look.set(xz[from][0], 0, xz[from][1]).multiplyScalar(scale);
     state = s;
     sel = from;
     if (s.phase !== 'gameOver') finale = null;
@@ -3602,7 +3723,7 @@ window.realmScene = function (THREE, K, pick, inspect, folk) {
       // Whose land it is shows in the shield. A free one tells what is there: white for shrines and the throne,
       // midnight blue for the castles, lime for everything else.
       const terrain = K.map[i].terrain,
-        holy = terrain === 'Schrein' || terrain === 'Thron',
+        holy = K.wardens(i) > 6,
         wild = terrain === 'Wald' || terrain === 'Berg' || terrain === 'Ebene';
       marks.set(i, xz[i][0] * scale, 0.26 * scale, (xz[i][1] + (v.owner === -1 ? 0.75 : 0.87)) * scale, {
         color: owner?.[1] || (holy ? '#f6f1e4' : terrain === 'Burg' ? '#2f3f78' : '#b9d432'),
@@ -3620,6 +3741,9 @@ window.realmScene = function (THREE, K, pick, inspect, folk) {
       b.className = 'badge ' + (i === from || i === to ? 'picked' : legal.includes(i) ? 'legal' : owner ? 'owned' : '');
     });
   }
+  const look = new T.Vector3(),
+    spotted = new T.Vector3(),
+    ground = new T.Plane(new T.Vector3(0, 1, 0), 0);
   const caster = new T.Raycaster(),
     canvas = R.domElement;
 
@@ -3639,12 +3763,14 @@ window.realmScene = function (THREE, K, pick, inspect, folk) {
     claim = null,
     hiddenKey = '';
   let crossing = -1;
-  const connections = crossings.map(({ x, z }) =>
+  const sights = [...crossings, ...spans];
+  const connections = sights.map(({ x, z }) =>
     K.map
       .map((a) => a.i)
       .sort((a, b) => Math.hypot(xz[a][0] - x, xz[a][1] - z) - Math.hypot(xz[b][0] - x, xz[b][1] - z))
       .slice(0, 2),
   );
+  spans.forEach(({ a, b }, k) => (connections[crossings.length + k] = Object.assign([a, b], { sea: true })));
   function setSite(id, preview = false, span = -1) {
     const changed = crossing !== span;
     crossing = span;
@@ -3673,8 +3799,8 @@ window.realmScene = function (THREE, K, pick, inspect, folk) {
                   : 5.72;
     }
     if (span >= 0) {
-      detailAngle = crossings[span].angle + 0.28;
-      detailDistance = 1.64;
+      detailAngle = sights[span].angle + (sights[span].sea ? pi / 2 - 0.45 : 0.28);
+      detailDistance = sights[span].sea ? 4.4 : 1.64;
     }
     desiredAngle = detailAngle;
     desiredDistance = detailDistance;
@@ -3833,7 +3959,7 @@ window.realmScene = function (THREE, K, pick, inspect, folk) {
   function landscapeFrame(now, t, dt) {
     const foreground = (i) => {
       if (crossing >= 0) {
-        const c = crossings[crossing],
+        const c = sights[crossing],
           x = xz[i][0] - c.x,
           z = xz[i][1] - c.z;
         return Math.hypot(x, z) < 2 && x * sin(detailAngle) + z * cos(detailAngle) > 0.89;
@@ -3976,12 +4102,19 @@ window.realmScene = function (THREE, K, pick, inspect, folk) {
     if (closeSite >= 0) {
       desiredDistance = Math.min(9, Math.max(crossing >= 0 ? 1.18 : 3, desiredDistance * factor));
       dirty = true;
-    } else setZoom(zoom * factor);
+    } else {
+      // on the seven islands the view closes in on whatever lies under the pointer
+      if (wide && factor < 1) {
+        caster.setFromCamera({ x: (e.clientX / innerWidth) * 2 - 1, y: 1 - (e.clientY / innerHeight) * 2 }, C);
+        if (caster.ray.intersectPlane(ground, spotted)) look.lerp(spotted, Math.min(1, (1 - factor) * (zoom > 0.97 ? 9 : 2.2))).clampLength(0, 15);
+      }
+      setZoom(zoom * factor);
+    }
   }
   for (const node of [canvas, $('labels')]) node.addEventListener('wheel', wheel, { passive: false });
   function setZoom(v) {
     if (fight) return;
-    zoom = Math.max(0.45, Math.min(v, 1.4));
+    zoom = Math.max(wide ? 0.3 : 0.45, Math.min(v, wide ? 1.2 : 1.4));
     dirty = true;
   }
   let economy = lightDevice;
@@ -4015,7 +4148,7 @@ window.realmScene = function (THREE, K, pick, inspect, folk) {
     finish();
     const a = duo(0, state.players[e.att].f),
       b = duo(1, kin(e.def, e.to));
-    fight = { e, a, b, k: 0, down: [null, null] };
+    fight = { e, a, b, k: 0, after: -1, down: [null, null] };
     // while the dice roll the graphics card gets every effect of a fight ready, or the first blow would stutter
     if (!warm) R.compileAsync(S, C);
     warm = true;
@@ -4026,6 +4159,9 @@ window.realmScene = function (THREE, K, pick, inspect, folk) {
   // one blow: slow to raise, fast to fall, a short hold, then back on guard
   // the moment both blows land
   const HIT = 0.489;
+  // How long after the blow a man begins to fall and how long he takes to the ground, by the people that struck him: the
+  // hammer throws him, in the dragon's fire he stands for a moment, everybody else goes down at once.
+  const toll = (killer) => (killer === 5 ? [0.65, 0.72] : [0, killer === 2 ? 0.66 : 0.6]);
   function strike(who, k, hit, reach = 1) {
     const up = smooth((k - hit + 0.13) / 0.085),
       down = clamp((k - hit + 0.034) / 0.034) ** 2,
@@ -4112,9 +4248,10 @@ window.realmScene = function (THREE, K, pick, inspect, folk) {
     if (Math.abs(effectiveZoom - zoom) < 0.00006) effectiveZoom = zoom;
     else dirty = true;
     const fit = Math.max(1, (innerWidth < 760 ? 1.04 : 1.42) / C.aspect),
-      dist = effectiveZoom * fit * (flat ? 36.8 : innerWidth < 700 ? 33.1 : 32.6);
+      dist = AFAR * effectiveZoom * fit * (flat ? 36.8 : innerWidth < 700 ? 33.1 : 32.6);
     let pitch = flat ? 1.561 : innerWidth < 700 ? 1.14 : 0.805;
-    if (sel >= 0 && zoom < 1) focus.set(xz[sel][0], 0, xz[sel][1]).multiplyScalar(scale * (1 - zoom ** 2));
+    if (wide && zoom < 1) focus.copy(look).multiplyScalar(1 - zoom ** 2.6);
+    else if (sel >= 0 && zoom < 1) focus.set(xz[sel][0], 0, xz[sel][1]).multiplyScalar(scale * (1 - zoom ** 2));
     focusBlend.lerp(focus, easeCamera);
     if (focusBlend.distanceToSquared(focus) > 0.0000001) dirty = true;
     else focusBlend.copy(focus);
@@ -4124,8 +4261,9 @@ window.realmScene = function (THREE, K, pick, inspect, folk) {
     if (stand.visible) exhibit.rotation.y = -2.17 + 0.235 * sin(t * 0.71);
     if (lobby) {
       // low over the water, so the horizon and the sky are in the picture
-      eye.set(4.5 * sin(t * 0.06), 8.4, 25);
-      focus.set(state && innerWidth > 850 ? -0.96 : 0, 2.9, -3);
+      const back = wide ? 8.5 : 0;
+      eye.set(4.5 * sin(t * 0.06), 8.4 + back * 0.12, 25 + back);
+      focus.set(state && innerWidth > 850 ? -0.96 : 0, 2.9, back - 3);
     }
     if (end) {
       // start on the winner's face, then draw back until the whole podium stands in the picture
@@ -4193,7 +4331,7 @@ window.realmScene = function (THREE, K, pick, inspect, folk) {
         .multiplyScalar(scale);
     }
     if (crossing >= 0) {
-      const { x, z } = crossings[crossing],
+      const { x, z } = sights[crossing],
         d = detailDistance * Math.max(1, 0.782 / C.aspect);
       focus.set(x, 0.121, z).multiplyScalar(scale);
       eye
@@ -4270,15 +4408,29 @@ window.realmScene = function (THREE, K, pick, inspect, folk) {
         lunge = af === 1 || af === 5 ? 0 : (af === 3 ? 0.255 : af === 2 ? 0.54 : smashB ? 0.08 : 0.2) - (e.kills ? 0 : af === 3 ? 0.3 : af === 2 ? 0.2 : 0.04),
         // a dwarf leaps into the blow, or the hammer would end in thin air
         leap = (who, at) => (who.f === 2 ? 0.13 * sin(pi * clamp((k - at + 0.05) / 0.05)) : 0);
-      const wipedA = e.lost === e.left;
+      const wipedA = e.lost === e.left,
+        wipedB = e.kills === e.right;
+      // A deadly blow is one single movement, from the moment it lands until he lies on the ground. It runs in real seconds,
+      // for the choreography stands still while a hammer lands.
+      const down = (dies, killer) => {
+          const [wait, length] = toll(killer);
+          return dies ? clamp((fight.after - wait) / length) : 0;
+        },
+        fallenA = down(wipedA, b.f),
+        fallenB = down(wipedB, af),
+        // knocked off his feet at full speed, then he slows down
+        slide = (p) => 1 - (1 - p) ** 2,
+        // toppling gathers speed until the ground stops him, and he settles with the smallest rebound
+        topple = (p, killer) => (p < 1 ? 0.3 * p + 0.7 * p * p : 1 - 0.035 * sin(pi * clamp((fight.after - toll(killer)[0] - toll(killer)[1]) / 0.2))),
+        fold = (p) => sin(pi * p);
       const ax =
         fx +
         (x - reach - fx) * step +
         win * reach +
-        lunge * (ease(0.445, 0.045) - ease(0.525, 0.07)) -
+        lunge * (ease(0.445, 0.045) - (wipedA ? 0.9 * slide(fallenA) : ease(0.525, 0.07))) -
         0.07 * pulse(0.36, 0.1) -
-        (e.lost ? (smashB ? 0.34 : 0.15) : 0) * (ease(HIT, 0.03) - ease(0.55, 0.07)) -
-        (smashB ? 0.42 : 0.15) * (wipedA ? ease(0.507, 0.085) : 0);
+        (e.lost && !wipedA ? (smashB ? 0.34 : 0.15) : 0) * (ease(HIT, 0.03) - ease(0.55, 0.07)) -
+        (smashB ? 0.5 : 0.22) * slide(fallenA);
       const az = fz + (z + 0.19 - fz) * step + bend * sin(pi * step),
         flying = K.distance(e.from, e.to) > 1;
       const moving = Math.max(pulse(0.01, 0.27), pulse(0.689, 0.147) * (e.taken ? 1 : 0), back * (1 - back) * 4);
@@ -4304,15 +4456,13 @@ window.realmScene = function (THREE, K, pick, inspect, folk) {
       a.root.rotation.y =
         -Math.atan2(z - fz, x - reach - fx) * (1 - close) - (af === 3 ? 0.095 : 0.2) * close - 0.75 * win + 2.6 * back * (1 - back);
       // the winner of the field shrinks back into a miniature while the camera leaves
-      const fallenA = wipedA ? ease(0.507, 0.085) : 0,
-        fallenB = e.kills === e.right ? ease(0.507, 0.085) : 0,
-        born = ease(0, 0.09);
+      const born = ease(0, 0.09);
       // how somebody dies: 0 falls and comes apart, 1 burns after a dragon's breath, 2 the mist of the undead takes him,
       // 3 falls by an elf's arrow and turns to leaves where he lies
       const deathOf = (killer) => ({ 5: 1, 4: 2, 1: 3 })[killer.f] || 0,
         tilt = (death) => (death === 2 ? 0.2 : 1.5);
-      a.p.rotation.z = fallenA * tilt(deathOf(b));
-      a.p.position.y = smashB ? 0.3 * sin(pi * fallenA) : 0;
+      a.p.rotation.z = topple(fallenA, b.f) * tilt(deathOf(b));
+      a.p.position.y = (smashB ? 1.3 : 0.12) * fallenA * (1 - fallenA);
       a.root.scale.setScalar(0.626 * (0.55 + 0.45 * born) * (1 - ease(0.93, 0.07)));
       streak(trails[0], a, k, HIT);
       strike(a, k, HIT);
@@ -4343,10 +4493,10 @@ window.realmScene = function (THREE, K, pick, inspect, folk) {
       if (af === 1) shoot((k - 0.455) / 0.034, ax + 0.37, az + 0.02, x + (e.kills ? 0.5 : 0.18) - dash, z + 0.19, !e.kills);
       const burning = fight.fire ?? -9;
       fire.hide();
-      if (e.lost && !fallenA) a.torso.rotation.z += (smashB ? 0.45 : 0.3) * pulse(0.487, 0.075);
+      if (e.lost) a.torso.rotation.z += (smashB ? 0.45 : 0.3) * (wipedA ? fold(fallenA) : pulse(0.487, 0.075));
       // the defence: a flinch or a parry, then the answer if there is one
       b.root.position.set(
-        x + 0.59 + (e.kills ? 0.2 : 0.07) * (smashA ? 1.7 : 1) * (ease(0.489, 0.03) - ease(0.55, 0.07)) - dash * (charge ? ease(0.4, 0.089) - ease(0.525, 0.11) : ease(0.445, 0.044) - ease(0.525, 0.07)) + (smashA ? 0.36 : 0.02) * fallenB,
+        x + 0.59 + (wipedB ? 0 : e.kills ? 0.2 : 0.07) * (smashA ? 1.7 : 1) * (ease(0.489, 0.03) - ease(0.55, 0.07)) - dash * ((charge ? ease(0.4, 0.089) : ease(0.445, 0.044)) - (wipedB ? 0 : charge ? ease(0.525, 0.11) : ease(0.525, 0.07))) + (smashA ? 0.48 : 0.2) * slide(fallenB),
         answers ? leap(b, HIT) : 0,
         z + 0.19,
       );
@@ -4359,11 +4509,11 @@ window.realmScene = function (THREE, K, pick, inspect, folk) {
       // Nothing got through: he meets the blow with his shield, the shaft of his weapon or his wings, and gives a little.
       // If only a part of them fell the guard comes too late and he flinches.
       folk.guard(b, cover, answers);
-      if (!fallenB) b.torso.rotation.z += (e.kills ? 0.34 : 0.1) * (smashA ? 1.5 : 1) * pulse(0.487, 0.075);
+      b.torso.rotation.z += (e.kills ? 0.34 : 0.1) * (smashA ? 1.5 : 1) * (wipedB ? fold(fallenB) : pulse(0.487, 0.075));
       // the archer on the right holds his bow in the other hand, so both show their faces and the drawn string
       b.p.scale.z = b.f === 1 ? -1 : 1;
-      b.p.rotation.z = fallenB * tilt(deathOf(a));
-      b.p.position.y = smashA ? 0.3 * sin(pi * fallenB) : 0;
+      b.p.rotation.z = topple(fallenB, af) * tilt(deathOf(a));
+      b.p.position.y = (smashA ? 1.3 : 0.12) * fallenB * (1 - fallenB);
       b.root.scale.setScalar((b.f === 8 ? 0.67 : 0.61) * (0.4 + 0.6 * born) * (1 - ease(0.93, 0.07)));
       if (b.f === 1 && answers) shoot((k - 0.455) / 0.034, x + 0.24, z + 0.21, ax + 0.1, az, !e.lost);
       if (af === 5) folk.drake(a, t, { ...flight, beat, bank: flight ? 0.4 * sin(2 * pi * flight.u) * flight.fly * (bend < 0 ? 1 : -1) : 0, up: a.breath[0], out: a.breath[1] });
@@ -4374,14 +4524,14 @@ window.realmScene = function (THREE, K, pick, inspect, folk) {
       [[a, b, fallenA, -1], [b, a, fallenB, 1]].forEach(([who, killer, fallen, side], i) => {
         const death = deathOf(killer);
         if (!fallen) fight.down[i] = null;
-        else if (death === 2 || fallen > 0.9) fight.down[i] ??= motionTime;
+        else if (death === 2 || fallen === 1) fight.down[i] ??= motionTime;
         const t = fight.down[i] === null ? -1 : motionTime - fight.down[i],
           gone = t < 0 ? 0 : clamp([t / 1.35, (t - 0.3) / 1.3, (t - 0.6) / 1, (t - 0.15) / 1.1][death]),
           { doom } = who;
         doom.gone.value = gone;
         doom.mode.value = death;
         doom.side.value = side;
-        doom.charred.value = death === 1 && (fallen || (fight.down[i] === null && (side > 0 ? e.kills === e.right : wipedA))) ? Math.max(fallen, smooth((burning - 0.35) / 0.9)) : 0;
+        doom.charred.value = death === 1 && (fallen || (fight.down[i] === null && (side > 0 ? wipedB : wipedA))) ? Math.max(fallen, smooth((burning - 0.35) / 0.9)) : 0;
         // the mist draws him down into the ground
         if (death === 2 && t > 0) who.p.position.y -= 0.75 * smooth((t - 0.6) / 1.1);
         who.shade.opacity = 1 - gone;
@@ -4486,7 +4636,7 @@ window.realmScene = function (THREE, K, pick, inspect, folk) {
     const shown = !(fight || lobby || over || closeSite >= 0);
     $('labels').hidden = !shown;
     // the numbers come back while the camera is still on its way out
-    marks.show(shown || (!!fight && fight.k > 0.93 && !over), $('labels').classList.contains('all'), (2 * Math.tan((C.fov * pi) / 360)) / innerHeight);
+    marks.show(shown || (!!fight && fight.k > 0.93 && !over), $('labels').classList.contains('all'), ((2 * Math.tan((C.fov * pi) / 360)) / innerHeight) * (wide ? Math.min(1, 0.62 / effectiveZoom ** 0.7) : 1));
     if (shown) {
       // While the camera travels the buttons wait out of sight; they are put back once it rests.
       const moving = C.matrixWorld.elements.some((v, k) => Math.abs(v - badgeCamera.elements[k]) > 0.0015);
@@ -4524,11 +4674,13 @@ window.realmScene = function (THREE, K, pick, inspect, folk) {
       dirty = true;
     },
     duel,
-    // s: seconds since a dragon began to spit fire
-    pose(k, e, s) {
+    toll,
+    // s: seconds since a dragon began to spit fire, after: seconds since both blows landed
+    pose(k, e, s, after = k > HIT ? 9 : -1) {
       if (fight) {
         fight.k = k;
         fight.fire = s;
+        fight.after = after;
         fight.e = e;
         dirty = true;
       }

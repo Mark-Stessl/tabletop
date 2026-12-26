@@ -10,13 +10,12 @@ interface Props {
   game: krone.View | null;
   /** the map of the next match, already lying behind the lobby */
   lands: krone.Terrain[];
-  mixed: boolean;
   myId: string | null;
   host: boolean;
   onAdd(): void;
   onRemove(id: string): void;
   onStart(): void;
-  onLands(mixed: boolean): void;
+  onLands(isles: boolean): void;
   onAction(a: krone.Action): void;
   onFaction(f: number): void;
   onPace(brisk: boolean): void;
@@ -26,8 +25,9 @@ interface Props {
 const FADE_MS = 260;
 
 export function KrScreen(p: Props) {
-  const { room, seats, game, myId, host, mixed } = p;
+  const { room, seats, game, myId, host } = p;
   const lands = game?.lands ?? p.lands,
+    isles = lands.length > krone.classic.length,
     map = lands.join();
   // The island is built once per page. A new map gets a page of its own on top, and the old one stays until it is drawn.
   const [pages, setPages] = useState([{ id: 0, map, drawn: false }]);
@@ -79,10 +79,10 @@ export function KrScreen(p: Props) {
       // a page shows the lobby for any map, but only the match that is played on its own
       if (v.drawn && (!game || v.map === map))
         windows.current.get(v.id)?.contentWindow?.postMessage(
-          { kr: 'sync', seats, game, mixed, myId, host, code: room.code, earned, muted, volume },
+          { kr: 'sync', seats, game, isles, myId, host, code: room.code, earned, muted, volume },
           location.origin,
         );
-  }, [room, seats, game, mixed, map, myId, host, pages, earned, muted, volume]);
+  }, [room, seats, game, isles, map, myId, host, pages, earned, muted, volume]);
   return pages.map((v) => (
     <iframe
       key={v.id}
@@ -108,7 +108,7 @@ export function KrScreen(p: Props) {
         const win = e.currentTarget.contentWindow as (Window & { boot?: (three: unknown, rules: unknown) => void }) | null;
         const three = await import('three');
         const its = v.map.split(',') as krone.Terrain[];
-        if (win && win === windows.current.get(v.id)?.contentWindow) win.boot?.(three, { ...krone, map: krone.mapOf(its), lands: its });
+        if (win && win === windows.current.get(v.id)?.contentWindow) win.boot?.(three, { ...krone, ...krone.boardOf(its), lands: its });
       }}
     />
   ));

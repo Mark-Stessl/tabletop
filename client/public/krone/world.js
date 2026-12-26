@@ -1,9 +1,12 @@
 // The open world round the island: sky, sea with surf along the coast, passing cloud shadows, clouds and a few
 // islets. `coast` is one outline per province in scene coordinates; returns what moves it all.
-window.realmSea = function (T, S, coast, rand) {
+// wide: the seven islands take up far more of the sea than the one
+window.realmSea = function (T, S, coast, rand, wide) {
   const HORIZON = new T.Color('#cfe4ea'),
     SEA_Y = -0.26,
-    SPAN = 48,
+    SPAN = wide ? 72 : 48,
+    OUT = wide ? 1.55 : 1,
+    DOTS = wide ? 1536 : 1024,
     time = { value: 0 },
     main = { value: 1 },
     sun = new T.Vector3(0.55, 0.62, 0.42).normalize();
@@ -19,15 +22,15 @@ window.realmSea = function (T, S, coast, rand) {
     [18, 6, 2.1],
     [-19, 8, 1.7],
     [-8, 19, 1.1],
-  ];
+  ].map(([x, z, s]) => [x * OUT, z * OUT, s]);
 
   // how close every spot of the sea is to land: white on land, fading out over the shallows
   const shore = document.createElement('canvas');
-  shore.width = shore.height = 1024;
+  shore.width = shore.height = DOTS;
   const g = shore.getContext('2d');
-  const px = (v) => (v / SPAN + 0.5) * 1024;
+  const px = (v) => (v / SPAN + 0.5) * DOTS;
   g.fillStyle = '#000';
-  g.fillRect(0, 0, 1024, 1024);
+  g.fillRect(0, 0, DOTS, DOTS);
   g.filter = 'blur(15px)';
   g.fillStyle = g.strokeStyle = '#fff';
   g.lineWidth = 5;
@@ -40,11 +43,14 @@ window.realmSea = function (T, S, coast, rand) {
   }
   for (const [x, z, s] of islets) {
     g.beginPath();
-    g.arc(px(x), px(z), (s * 1.02 * 1024) / SPAN, 0, Math.PI * 2);
+    g.arc(px(x), px(z), (s * 1.02 * DOTS) / SPAN, 0, Math.PI * 2);
     g.fill();
   }
   const shoreMap = new T.CanvasTexture(shore);
   shoreMap.flipY = false;
+  // smaller copies would draw a line of surf along the edge of this chart
+  shoreMap.generateMipmaps = false;
+  shoreMap.minFilter = T.LinearFilter;
 
   const NOISE = `
     float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
@@ -89,7 +95,7 @@ window.realmSea = function (T, S, coast, rand) {
           vec2 p = vAt.xz;
           float near = abs(p.x) < ${SPAN / 2}.0 && abs(p.y) < ${SPAN / 2}.0 ? texture2D(uShore, p / ${SPAN}.0 + 0.5).r : 0.0;
           // at the crowning the island gives way to a small rock under the victor
-          if (uMain < 0.5 && length(p) < 11.0) near = 1.0 - smoothstep(1.9, 4.4, length(p) + noise(p * 1.7) * 0.5);
+          if (uMain < 0.5 && length(p) < ${wide ? 18 : 11}.0) near = 1.0 - smoothstep(1.9, 4.4, length(p) + noise(p * 1.7) * 0.5);
           // long swell and short chop, as a slope
           vec2 slope = vec2(0.0);
           vec2 dirs[4];
@@ -120,7 +126,7 @@ window.realmSea = function (T, S, coast, rand) {
           float seam = smoothstep(0.38, 0.47, near + (ragged - 0.5) * 0.12);
           color = mix(color, vec3(0.93, 0.98, 0.96), clamp(rings * (0.35 + 0.45 * ragged) + seam * 0.85, 0.0, 1.0));
 
-          float far = smoothstep(45.0, 170.0, distance(cameraPosition.xz, p));
+          float far = smoothstep(${wide ? '75.0, 190.0' : '45.0, 170.0'}, distance(cameraPosition.xz, p));
           gl_FragColor = vec4(mix(color, uHorizon, far), 1.0);
           #include <tonemapping_fragment>
           #include <colorspace_fragment>
@@ -133,7 +139,7 @@ window.realmSea = function (T, S, coast, rand) {
 
   // the shadows of passing clouds, lying just above the ground
   const shadows = new T.Mesh(
-    new T.PlaneGeometry(19, 19),
+    new T.PlaneGeometry(wide ? 34 : 19, wide ? 34 : 19),
     new T.ShaderMaterial({
       uniforms: { uTime: time, uShore: { value: shoreMap } },
       vertexShader: AT_WORLD,
@@ -197,7 +203,7 @@ window.realmSea = function (T, S, coast, rand) {
       cloud.add(m);
     }
     S.add(cloud);
-    return { cloud, angle: (i / 9) * Math.PI * 2 + rand(), far: 38 + rand() * 22, high: 1.5 + rand() * 6, speed: 0.004 + rand() * 0.004 };
+    return { cloud, angle: (i / 9) * Math.PI * 2 + rand(), far: (38 + rand() * 22) * OUT, high: 1.5 + rand() * 6, speed: 0.004 + rand() * 0.004 };
   });
 
   const rockG = new T.DodecahedronGeometry(1, 0),

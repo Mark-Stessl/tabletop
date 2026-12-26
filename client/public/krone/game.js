@@ -1,6 +1,8 @@
 window.boot = async function (T, K, offline = false) {
   const $ = (s) => document.getElementById(s),
-    F = K.factions;
+    F = K.factions,
+    // the seven islands instead of the one
+    isles = K.bridges.length > 0;
   const esc = (v) =>
     String(v).replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;');
   const btn = (a, t, c = '', off = false) =>
@@ -140,7 +142,7 @@ window.boot = async function (T, K, offline = false) {
     strikeSound(blocked ? (heavy(f) ? 'buckler' : 'parry') : heavy(f) ? 'chop' : 'iron');
   }
   // Whoever falls is heard: first the voice, then the body on the ground. Houses 0 to 5, freie Wache, Tempelritter, Himmelsgarde.
-  const kind = (f, to) => (f >= 0 ? f : ({ Schrein: 7, Thron: 8 })[K.map[to].terrain] || 6),
+  const kind = (f, to) => (f >= 0 ? f : K.wardens(to)),
     lastCry = (f, share) => play('death' + f, share),
     drop = (f, share) => play('drop' + [0, 1, 0, 1, 2, 3, 0, 0, 0][f], share);
   // Some embedded previews block WebGL. Keep every move playable on the same axial map.
@@ -150,8 +152,9 @@ window.boot = async function (T, K, offline = false) {
     document.body.prepend(board);
     const cells = K.map.map(({ i, x, z }) => {
       const cell = document.createElement('button');
-      cell.style.left = 50 + x * 12.2 + '%';
-      cell.style.top = 50 + z * 10.6 + '%';
+      const far = isles ? 0.59 : 1;
+      cell.style.left = 50 + x * 12.2 * far + '%';
+      cell.style.top = 50 + z * 10.6 * far + '%';
       cell.onclick = () => pick(i);
       cell.oncontextmenu = (e) => {
         e.preventDefault();
@@ -374,8 +377,8 @@ window.boot = async function (T, K, offline = false) {
       cover: { n: d.cover, dice: which(e.ad, [1, 3]), extra: extra([e.attack, K.tactics[e.attack]]) },
     };
   }
-  // free lands have a plain guard, shrines the Tempelritter, the throne the Himmelsgarde
-  const watch = (i) => ({ Schrein: ['Tempelritter', 'p7'], Thron: ['Himmelsgarde', 'p8'] })[K.map[i].terrain] || ['Freie Wache', 'i-schild'];
+  // free lands have a plain guard, shrines and the middle of the seven islands the Tempelritter, the throne the Himmelsgarde
+  const watch = (i) => ({ 7: ['Tempelritter', 'p7'], 8: ['Himmelsgarde', 'p8'] })[K.wardens(i)] || ['Freie Wache', 'i-schild'];
   const nameOf = (i, to) => (i < 0 ? watch(to)[0] : i === myIndex() ? 'Du' : s.players[i].name);
   // A fight told in two steps. In each row only the dice that count are bright, and the number at the end is their sum.
   function report(idx) {
@@ -775,6 +778,8 @@ window.boot = async function (T, K, offline = false) {
       bot();
     }
   }
+  // two links of a chain, cut like everything else here
+  const LINK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 14.5 14.5 10M8.6 11.2 6 13.8a3.6 3.6 0 0 0 0 5l.2.2a3.6 3.6 0 0 0 5 0l2.6-2.6M15.4 12.8 18 10.2a3.6 3.6 0 0 0 0-5L17.8 5a3.6 3.6 0 0 0-5 0l-2.6 2.6"/></svg>';
   function showLobby() {
     $('hud').hidden = $('finale').hidden = true;
     openMenu(false);
@@ -782,9 +787,9 @@ window.boot = async function (T, K, offline = false) {
     const f = faction(room.seats[myIndex()] || room.seats[0]);
     $('lobby').hidden = false;
     const html =
-      '<div class="plate room"><div><b>' + (offline ? 'Die Krone' : 'Raum ' + esc(room.code)) + '</b></div><button data-do="rules">' + pic('i-buch') + 'Regeln</button>' +
-      (offline ? '' : '<button class="invite" data-do="invite">Link kopieren</button>') +
-      '</div><h1>Die zersplitterte Krone</h1>' +
+      '<div class="plate room"><div>' + (offline ? '<b>Die Krone</b>' : '<small>Raum</small><b class="code">' + esc(room.code) + '</b>') + '</div>' +
+      (offline ? '' : '<button class="invite" data-do="invite">' + LINK + '<span>Link kopieren</span></button>') +
+      '<button data-do="rules">' + pic('i-buch') + 'Regeln</button></div><h1>Die zersplitterte Krone</h1>' +
       '<div class="hall"><h2>Wähle dein Haus</h2><div class="folk">' +
       F.map(([name], j) => {
         const taken = room.seats.some((v) => !v.isBot && v.id !== room.myId && faction(v) === j);
@@ -797,10 +802,10 @@ window.boot = async function (T, K, offline = false) {
       (offline
         ? ''
         : '<h2>Karte</h2><div class="maps">' +
-          [['Klassisch', 'Immer dieselbe Insel', false], ['Zufall', 'Jede Partie neu gemischt', true]]
+          [['Klassisch', 'Eine Insel, 30 Splitter', false], ['Sieben Inseln', 'Größer, 50 Splitter', true]]
             .map(
               ([name, text, on]) =>
-                '<button data-do="map' + Number(on) + '" class="' + (on === !!room.mixed ? 'chosen' : '') + '" aria-pressed="' + (on === !!room.mixed) + '"' + (room.host ? '' : ' disabled') + '><b>' + name + '</b><small>' + text + '</small></button>',
+                '<button data-do="map' + Number(on) + '" class="' + (on === !!room.isles ? 'chosen' : '') + '" aria-pressed="' + (on === !!room.isles) + '"' + (room.host ? '' : ' disabled') + '><b>' + name + '</b><small>' + text + '</small></button>',
             )
             .join('') +
           '</div>') +
@@ -915,14 +920,14 @@ window.boot = async function (T, K, offline = false) {
         : K.map.filter((m) => m.terrain === kind).map((m) => entry('visit' + m.i, m.i, m.name, m.i === i));
     const list = viewer.querySelector('ul')?.scrollTop;
     viewer.innerHTML =
-      '<nav class="atlas"><h2>Orte der Insel</h2><div class="kinds">' +
+      '<nav class="atlas"><h2>Orte der ' + (isles ? 'Inseln' : 'Insel') + '</h2><div class="kinds">' +
       kinds.map((k) => piece(k === 'Brücke' ? 'bridge0' : 'kind' + k, land[k] || 'i-bruecke', k, '', k === kind ? 'on' : '')).join('') +
       '</div><ul>' + names.join('') + '</ul></nav>' +
       '<button class="home" data-do="backMap">' + pic('i-zurueck') + 'Zurück zur Karte</button>' +
       '<div class="legend"><button class="turn" data-do="leftSite" aria-label="Nach links drehen">' + pic('i-drehen') + '</button>' +
       pic(pair ? 'i-bruecke' : preview ? 'i-stadt' : icon(i), 'sight') +
       '<div><h3>' + (pair ? K.map[pair[0]].name + ' – ' + K.map[pair[1]].name : a.name) + '</h3><p>' +
-      (pair ? 'Hier führt der Weg über den Fluss' : preview ? 'So sähe hier eine Stadt aus: +1 Splitter je Runde' : benefit(i)) + '</p>' +
+      (pair ? (pair.sea ? 'Der einzige Weg zu Fuß von dieser Insel in die Mitte' : 'Hier führt der Weg über den Fluss') : preview ? 'So sähe hier eine Stadt aus: +1 Splitter je Runde' : benefit(i)) + '</p>' +
       (pair ? '' : '<p class="held">' + (owner ? pic('p' + owner.f) + esc(owner.name) : pic(watch(i)[1]) + watch(i)[0]) + ', ' + count(t.n, 'Truppe', 'Truppen') + (t.fort ? ', befestigt' : t.level ? ', Stufe ' + t.level : '') + '</p>') +
       '</div>' +
       (!pair && a.terrain === 'Dorf' && !t.fort ? btn(preview ? 'village' : 'town', preview ? 'Wieder als Dorf' : 'Als Stadt zeigen', 'primary') : '') +
@@ -942,13 +947,14 @@ window.boot = async function (T, K, offline = false) {
       owner = s.players[t.owner],
       from = t.owner === s.current ? -1 : striker(i),
       throne = i === 0 && !owner,
-      temple = throne || (a.terrain === 'Schrein' && !owner);
+      temple = !owner && K.wardens(i) > 6;
     const facts = [
       [icon(i), benefit(i)],
       ...(K.stages[a.terrain] && owner && !K.finished(s, i) ? [['i-burg', 'Stufe ' + (K.level(s, i) + 1) + ' kostet ' + K.fortMen(s, i) + ' Truppen: ' + gain(i)]] : []),
       ...(t.fort ? [['i-burg', 'Mauern: +1 Block für die Abwehr']] : []),
       ...(i === 0 ? [['i-schildwall', throne ? 'Wächter: 5 Würfel, 1 Block und 1 Gegenschlag mehr' : 'Hohe Mauern: +1 Block für die Abwehr']] : []),
-      ...(a.terrain === 'Schrein' && !owner ? [['i-schildwall', 'Tempelritter würfeln immer mit ' + K.shrineDice + ' Würfeln']] : []),
+      ...(temple && !throne ? [['i-schildwall', 'Tempelritter würfeln immer mit ' + K.shrineDice + ' Würfeln']] : []),
+      ...(temple && K.garrison(i) ? [['i-rekrut', 'Jede Runde kommt ein Ritter nach, bis hier ' + K.garrison(i) + ' stehen']] : []),
       ...(throne ? [['i-rekrut', 'Jede Runde kommen 2 Wächter nach'], ['i-belagerung', 'Je 4 Angreifer +1 Treffer, höchstens 3']] : []),
     ];
     const reason =
@@ -1390,17 +1396,22 @@ window.boot = async function (T, K, offline = false) {
       pace = fighters.includes(5) ? 3300 : fighters.includes(2) ? 2350 : 1900;
     const once = new Set(),
       at = (on, key, act) => on && !once.has(key) && (once.add(key), act());
-    // the last cry as a figure begins to topple, the fall when it reaches the ground (moments of scene.js);
-    // if both fall, the second cry waits until the first has faded
-    const falls = (k) => {
-        for (const [dies, f, killer, cry, ground] of [[wipedD, df, af, 0.503, 0.572], [wipedA, af, df, wipedD ? 0.55 : 0.503, wipedD ? 0.6 : 0.572]]) {
+    // the second in which both blows land
+    const struck = pace === 3300 ? 1.59 : pace === 2350 ? 1.33 : 1.287;
+    // The last cry as a figure begins to topple, the fall when it reaches the ground. after: seconds since the blow.
+    // If both fall, the second cry waits until the first has faded.
+    const falls = (after) => {
+        for (const [dies, f, killer, late] of [[wipedD, df, af, 0], [wipedA, af, df, wipedD ? 0.4 : 0]]) {
           if (!dies) continue;
-          at(k >= cry, 'cry' + cry, () => lastCry(kind(f, e.to), share));
+          const [wait, length] = scene.toll?.(killer) || [0, 0.6],
+            cry = wait + 0.08 + late,
+            ground = wait + length - 0.03 + late * 0.3;
+          at(after >= cry, 'cry' + late, () => lastCry(kind(f, e.to), share));
           // the mist of the undead lets nobody fall, it swallows him; an elf leaves leaves, a dragon embers, everybody else dust
-          if (killer === 4) at(k >= cry + 0.012, 'fade' + ground, () => play('fade2', share));
+          if (killer === 4) at(after >= cry + 0.1, 'fade' + late, () => play('fade2', share));
           else {
-            at(k >= ground, 'drop' + ground, () => drop(kind(f, e.to), share));
-            at(k >= ground + 0.03, 'fade' + ground, () => play({ 5: 'fade1', 1: 'fade3' }[killer] || 'fade0', share));
+            at(after >= ground, 'drop' + late, () => drop(kind(f, e.to), share));
+            at(after >= ground + 0.2, 'fade' + late, () => play({ 5: 'fade1', 1: 'fade3' }[killer] || 'fade0', share));
           }
         }
       },
@@ -1494,8 +1505,8 @@ window.boot = async function (T, K, offline = false) {
             (u) => {
               const sec = (u * pace) / 1000,
                 [k, burning] = pace === 3300 ? breath(sec) : [pace === 2350 ? along(sec, HAMMER) : 0.34 + u * 0.22];
-              scene.pose?.(k, e, burning);
-              falls(k);
+              scene.pose?.(k, e, burning, sec - struck);
+              falls(sec - struck);
               fighters.forEach((f, i) => {
                 at(k >= (f === 5 ? 0.345 : 0.362) + i * 0.012, 'lift' + i, () => raise(f, share));
                 at(f === 5 ? burning >= -0.06 : k >= (f === 2 ? 0.425 : 0.455), 'sweep' + i, () => sweep(f, i ? e.to : undefined));
@@ -1509,10 +1520,10 @@ window.boot = async function (T, K, offline = false) {
             wipedA || wipedD ? 1500 : 1000,
             null,
             (u) => {
-              const k = 0.56 + u * 0.3;
+              const after = pace / 1000 - struck + u * (wipedA || wipedD ? 1.5 : 1);
               // the last flames burn out by themselves
-              scene.pose?.(k, e, pace === 3300 ? 1.8 + u : undefined);
-              falls(k);
+              scene.pose?.(0.56 + u * 0.3, e, pace === 3300 ? 1.8 + u : undefined, after);
+              falls(after);
             },
           ],
           [wipedA || wipedD ? 200 : 700, null],
@@ -1653,8 +1664,10 @@ window.boot = async function (T, K, offline = false) {
       url.searchParams.set('room', room.code);
       try {
         await navigator.clipboard.writeText(url.href);
-        b.textContent = 'Kopiert';
-        setTimeout(() => (b.textContent = 'Link kopieren'), 1800);
+        const word = b.querySelector('span') || b;
+        word.textContent = 'Kopiert';
+        b.classList.add('done');
+        setTimeout(() => ((word.textContent = 'Link kopieren'), b.classList.remove('done')), 1800);
       } catch {
         modal('Einladung', '<p style="word-break:break-all">' + esc(url.href) + '</p>');
       }

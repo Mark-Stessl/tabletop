@@ -1,4 +1,4 @@
-import { berths, castLots, factions, fortMen, classic, cityMen, diceCount, homesOpen, income, levy, marchMax, maxMen, movable, moveMax, route, shuffleLands, target, yieldPoints } from '../krone';
+import { berths, castLots, factions, fortCost, fortMen, classic, cityMen, diceCount, homesOpen, income, levy, marchMax, maxMen, movable, moveMax, route, sevenIsles, yieldPoints } from '../krone';
 import { describe, expect, it } from 'vitest';
 import type { ClientMessage, ServerMessage } from '../protocol';
 import { krOutPlaces, krPlaces } from '../places';
@@ -48,7 +48,8 @@ function room(e: ReturnType<typeof env>) {
   return e.last('a').room.code;
 }
 
-import { adjacent, botAction, colors, createGame, applyAction, rank, reachable, map, distance } from '../krone';
+import { boardOf, botAction, colors, createGame, applyAction, linked, rank, reachable } from '../krone';
+const { map, adjacent, distance, target } = boardOf(classic);
 describe('Krone room', () => {
   it('seats six different realms and protects other seats and orders', () => {
     const e = env(),
@@ -90,22 +91,21 @@ describe('Krone room', () => {
   });
 });
 describe('Krone island', () => {
-  it('lets the host shuffle the lands, and a rematch shuffles them again', () => {
+  it('lets the host choose the map, and a rematch keeps it', () => {
     const e = env(),
       code = room(e);
     e.send('b', { t: 'join', code, name: 'Ben' });
-    expect(e.last('b')).toMatchObject({ lands: classic, mixed: false });
-    e.send('b', { t: 'krLands', mixed: true });
-    expect(e.last('b').mixed).toBe(false);
-    e.send('a', { t: 'krLands', mixed: true });
-    const first = e.last('b').lands;
-    expect(first).not.toEqual(classic);
+    expect(e.last('b')).toMatchObject({ lands: classic });
+    e.send('b', { t: 'krLands', isles: true });
+    expect(e.last('b').lands).toEqual(classic);
+    e.send('a', { t: 'krLands', isles: true });
+    expect(e.last('b').lands).toEqual(sevenIsles);
     e.send('a', { t: 'start' });
-    expect(e.last('b').game!.lands).toEqual(first);
-    e.send('a', { t: 'krLands', mixed: false });
-    expect(e.last('b').mixed).toBe(true);
+    expect(e.last('b').game!.lands).toEqual(sevenIsles);
+    e.send('a', { t: 'krLands', isles: false });
+    expect(e.last('b').lands).toEqual(sevenIsles);
     const copy = e.mgr.exportRoom(code)!;
-    expect(copy.kr).toMatchObject({ mixed: true, lands: first });
+    expect(copy.kr).toMatchObject({ lands: sevenIsles });
   });
 });
 describe('Krone pace', () => {
@@ -528,22 +528,42 @@ describe('Krone rules', () => {
     expect(applyAction(s, '0', { seq: 0, type: 'move', from, to, n: berths[1] + 1 }, r)).toBeNull();
     expect(applyAction(s, '0', { seq: 0, type: 'move', from, to, n: berths[1] }, r)?.tiles[to].n).toBe(1 + berths[1]);
   });
-  it('shuffles the lands but keeps castles, throne, coast and distances', () => {
-    const seen = new Set<string>();
-    for (let k = 1; k <= 40; k++) {
-      const lands = shuffleLands(createRng(k));
-      seen.add(lands.join());
-      expect([...lands].sort()).toEqual([...classic].sort());
-      const homes = map.filter((m) => m.terrain === 'Burg').map((m) => m.i);
-      lands.forEach((t, i) => {
-        const far = Math.min(...homes.map((h) => distance(h, i)));
-        if (t === 'Burg' || t === 'Thron') expect(t).toBe(classic[i]);
-        if (t === 'Schrein') expect(far).toBeGreaterThanOrEqual(3);
-        if (t === 'Ruine') expect(far).toBeGreaterThanOrEqual(2);
-        if (t === 'Hafen') expect(map[i].ring).toBe(4);
-      });
-    }
-    expect(seen.size).toBe(40);
+  it('lays seven islands: nine lands for each house, one bridge to the middle, ships to the others', () => {
+    const b = boardOf(sevenIsles);
+    expect(b.map).toHaveLength(91);
+    expect(new Set(b.map.map((m) => m.name)).size).toBe(91);
+    expect(new Set(b.map.map((m) => m.q + '/' + m.r)).size).toBe(91);
+    expect(b.target).toBe(50);
+    b.homes.forEach((home, f) => {
+      expect(b.map[home]).toMatchObject({ terrain: 'Burg', name: factions[f][2] });
+      const isle = b.map.slice(37 + 9 * f, 46 + 9 * f).map((m) => m.i);
+      expect(isle.map((i) => sevenIsles[i])).toEqual(sevenIsles.slice(37, 46));
+      // the only way off the island on foot is the bridge
+      const off = isle.flatMap((i) => b.adjacent[i].filter((j) => !isle.includes(j)).map((j) => [j, i]));
+      expect(off).toEqual([b.bridges[f]]);
+      expect(b.map[off[0][0]].ring).toBe(3);
+      const harbour = isle.find((i) => sevenIsles[i] === 'Hafen')!;
+      expect(linked({ lands: sevenIsles } as never, harbour).filter((j) => !isle.includes(j))).toHaveLength(5);
+    });
+  });
+  it('fills the middle with knights who come back every round but never leave it', () => {
+    const r = createRng(4),
+      b = boardOf(sevenIsles);
+    let s = createGame(seats.slice(0, 2), r, sevenIsles);
+    for (let i = 0; i < 37; i++) expect(s.tiles[i]).toMatchObject({ owner: -1, n: i ? b.garrison(i) : b.throneMen });
+    // a castle nobody lives in keeps its ten guards
+    expect(s.tiles[b.homes.find((h) => s.tiles[h].owner < 0)!].n).toBe(10);
+    expect(diceCount(s, 20, 1)[1]).toBe(3);
+    // dwarves wall in for free here too, but pay for mines and cities
+    const dwarf = { ...s, players: s.players.map((p) => ({ ...p, f: 2 })) };
+    expect(['Ebene', 'Mine', 'Dorf'].map((t) => fortCost(dwarf, sevenIsles.indexOf(t as never)))).toEqual([0, 1, 1]);
+    s.tiles[20].n = 1;
+    s.tiles[21] = { owner: -1, n: 0, fort: false };
+    const outside = s.tiles.slice(37).map((t) => ({ ...t }));
+    for (let k = 0; k < 2; k++) s = applyAction(s, s.players[s.current].id, { seq: s.seq, type: 'end', plan: 0 }, r)!;
+    expect(s.round).toBe(2);
+    expect([s.tiles[20].n, s.tiles[21].n, s.tiles[22].n]).toEqual([2, 1, b.garrison(22)]);
+    expect(s.tiles.slice(37)).toEqual(outside);
   });
   it('gives humans their extra die for the first attack of a turn only', () => {
     const s = createGame(seats, createRng(3)),
@@ -565,12 +585,12 @@ describe('Krone rules', () => {
     expect(applyAction(s, s.players[s.current].id, botAction(s), r)).not.toBeNull();
   });
   it('lets no house win most of the games between bots', () => {
-    for (const lands of [false, true]) {
+    for (const lands of [classic, sevenIsles]) {
       const wins = [0, 0, 0, 0, 0, 0];
       for (let seed = 1; seed <= 150; seed++) {
         const r = createRng(seed * 101);
-        let s = createGame(r.shuffle(seats), r, lands ? shuffleLands(r) : classic);
-        while (s.seq < 900 && s.phase === 'play') s = applyAction(s, s.players[s.current].id, botAction(s), r)!;
+        let s = createGame(r.shuffle(seats), r, lands);
+        while (s.seq < 2500 && s.phase === 'play') s = applyAction(s, s.players[s.current].id, botAction(s), r)!;
         const ranks = s.players.map((_, i) => rank(s, i));
         wins[s.players[ranks.indexOf(Math.max(...ranks))].f]++;
       }
@@ -581,8 +601,8 @@ describe('Krone rules', () => {
     for (let n = 2; n <= 6; n++)
       for (let seed = 1; seed <= 10; seed++) {
         const r = createRng(seed);
-        let s = createGame(r.shuffle(seats).slice(0, n), r, seed % 2 ? classic : shuffleLands(r));
-        while (s.seq < 900 && s.phase === 'play') {
+        let s = createGame(r.shuffle(seats).slice(0, n), r, seed % 2 ? classic : sevenIsles);
+        while (s.seq < 2500 && s.phase === 'play') {
           s = applyAction(s, s.players[s.current].id, botAction(s), r)!;
           if (!s || s.tiles.some((t, i) => t.n < 0 || t.n > maxMen || (!t.n && t.owner !== -1)))
             throw Error('invalid board');
