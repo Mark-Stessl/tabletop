@@ -8,7 +8,7 @@ import { FB_MIN_PLAYERS, FB_SEAT_COLORS, type farbblitz, type FbSeat, type RoomI
 import { roomLink } from '../../net/session';
 import { HARSH_LOOK } from './fbLook';
 import { play } from '../../audio/sound';
-import { BotIcon, CheckIcon, copyText, CrownIcon, DoorIcon, EASE_OUT, HostChip, LinkIcon, PlusIcon, SPRING, XIcon, SeatDot } from '../common';
+import { BotIcon, CardTop, CheckIcon, copyText, CrownIcon, EASE_OUT, LinkIcon, PlusIcon, SeatDot, SPRING, XIcon } from '../common';
 
 interface Props {
   room: RoomInfo;
@@ -66,14 +66,6 @@ export function FbLobby({ room, seats, mode, onMode, playerId, isHost, hostTab, 
 
   return (
     <div className={`${harsh ? HARSH_LOOK : ''} lobby fbl [--b-1:#ffe066] [--b-2:#ffb800] [--b-ink:#1b1d2e] [--b-lip:#9a6a00] data-[mode=gnadenlos]:[--b-1:#ff6b5e] data-[mode=gnadenlos]:[--b-2:#d8281d] data-[mode=gnadenlos]:[--b-ink:#fff] data-[mode=gnadenlos]:[--b-lip:#7a1009] [--felt-1:#1f6a47] [--felt-2:#0e3624] [--glow:rgba(242,_181,_29,_0.35)] data-[mode=gnadenlos]:[--felt-1:#4a1712] data-[mode=gnadenlos]:[--felt-2:#170606] data-[mode=gnadenlos]:[--glow:rgba(255,_50,_30,_0.45)]`} data-mode={mode}>
-      <div className="lobby__top">
-        <button className="btn btn--ghost btn--sm" onClick={onLeave}>
-          <DoorIcon size={15} /> Zurück<span className="lobby__back-more"> zur Spieleauswahl</span>
-        </button>
-        <div className="lobby__top-end">
-          {hostTab && <HostChip />}
-        </div>
-      </div>
 
       <motion.section
         className="fbl__table"
@@ -81,6 +73,7 @@ export function FbLobby({ room, seats, mode, onMode, playerId, isHost, hostTab, 
         animate={{ opacity: 1, y: 0, scale: 1 }}
         transition={{ duration: 0.35, ease: EASE_OUT }}
       >
+        <CardTop onLeave={onLeave} hostTab={hostTab} className="fbl__corners" />
         {/* header: the lightning band with the game name */}
         <header className="w-[calc(100%_+_52px)] h-[92px] grid [place-items:center] max-[600px]:w-[calc(100%_+_28px)] max-[600px]:h-[78px]">
           <svg className="fbl__band absolute inset-0 w-full h-full [fill:#ffd23a] [filter:drop-shadow(0_4px_0_rgba(0,_0,_0,_0.35))] [transition:fill_0.5s_var(--ease-out)]" viewBox="0 0 600 90" preserveAspectRatio="none" aria-hidden>

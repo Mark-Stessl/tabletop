@@ -7,7 +7,7 @@ import { ecToast } from './ecToast';
 import { eichhoernchen, EC_SEAT_COLORS, type EcSeat, type RoomInfo } from '@tabletop/shared';
 import { roomLink } from '../../net/session';
 import { play } from '../../audio/sound';
-import { CheckIcon, copyText, CrownIcon, DoorIcon, EASE_OUT, HostChip, LinkIcon, PlusIcon, XIcon, SeatDot } from '../common';
+import { CardTop, CheckIcon, copyText, CrownIcon, EASE_OUT, LinkIcon, PlusIcon, SeatDot, XIcon } from '../common';
 import { Squirrel } from './EcIcons';
 import { LABEL, PANEL, PILL } from './ecStyle';
 import { WoodButton, WoodTile } from './EcParts';
@@ -55,14 +55,9 @@ export function EcLobby({ room, seats, playerId, isHost, hostTab, onAddBot, onRe
 
   return (
     <div className="lobby justify-center select-none [-webkit-user-select:none]">
-      <div className="lobby__top">
-        <button className={PILL} onClick={onLeave}>
-          <DoorIcon size={15} /> Zurück<span className="lobby__back-more"> zur Spieleauswahl</span>
-        </button>
-        <div className="lobby__top-end">{hostTab && <HostChip />}</div>
-      </div>
 
       <motion.section className={`relative w-[min(640px,100%)] m-[auto_0] p-[26px_28px_28px] rounded-[34px] max-[520px]:p-[20px_16px_22px] ${PANEL}`} initial={{ opacity: 0, y: 14, scale: 0.97 }} animate={{ opacity: 1, y: 0, scale: 1 }} transition={{ duration: 0.35, ease: EASE_OUT }}>
+        <CardTop onLeave={onLeave} hostTab={hostTab} />
         <header className="text-center">
           <span className="inline-grid place-items-center w-[62px] h-[62px] rounded-[20px] [background:linear-gradient(135deg,#1d5a43,#0b261e)] [box-shadow:0_4px_0_#3a2210,inset_0_0_0_2px_#c9985a]" aria-hidden>
             <Squirrel seat={0} className="size-[50px]" />

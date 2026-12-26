@@ -8,7 +8,7 @@ import { toast } from 'sonner';
 import { COLORS, MIN_PLAYERS, seatOrder, type BoardSize, type Color, type GameState, type Player, type RoomInfo } from '@tabletop/shared';
 import { roomLink } from '../net/session';
 import { play } from '../audio/sound';
-import { BotIcon, CheckIcon, COLOR_NAME, copyText, DoorIcon, EASE_OUT, HostChip, LinkIcon, pc, XIcon, SeatDot } from './common';
+import { BotIcon, CardTop, CheckIcon, COLOR_NAME, copyText, EASE_OUT, LinkIcon, pc, SeatDot, XIcon } from './common';
 
 interface Props {
   room: RoomInfo;
@@ -64,14 +64,6 @@ export function Lobby({ room, state, playerId, isHost, hostTab, onAddBot, onBoar
 
   return (
     <div className="lobby mel">
-      <div className="lobby__top">
-        <button className="btn btn--ghost btn--sm" onClick={onLeave}>
-          <DoorIcon size={15} /> Zurück<span className="lobby__back-more"> zur Spieleauswahl</span>
-        </button>
-        <div className="lobby__top-end">
-          {hostTab && <HostChip />}
-        </div>
-      </div>
 
       <motion.section
         className="fw"
@@ -80,6 +72,7 @@ export function Lobby({ room, state, playerId, isHost, hostTab, onAddBot, onBoar
         transition={{ duration: 0.35, ease: EASE_OUT }}
       >
         <div className="fw__card">
+          <CardTop onLeave={onLeave} hostTab={hostTab} />
           <Waves />
           <div className="fw__in">
             <h1 className="fw__title">Flutwacht</h1>

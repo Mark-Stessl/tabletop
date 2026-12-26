@@ -842,6 +842,7 @@ window.boot = async function (T, K, offline = false) {
   }
   // two links of a chain, cut like everything else here
   const LINK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path class="tick" pathLength="1" d="m5 12.6 4.6 4.6L19.2 7.4"/><path class="links" d="M10 14.5 14.5 10M8.6 11.2 6 13.8a3.6 3.6 0 0 0 0 5l.2.2a3.6 3.6 0 0 0 5 0l2.6-2.6M15.4 12.8 18 10.2a3.6 3.6 0 0 0 0-5L17.8 5a3.6 3.6 0 0 0-5 0l-2.6 2.6"/></svg>';
+  const CROWN = '<svg width="19" height="19" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3 7l4.5 4L12 4l4.5 7L21 7l-2 12H5z"/></svg>';
   function showLobby() {
     $('hud').hidden = $('finale').hidden = true;
     openMenu(false);
@@ -849,8 +850,9 @@ window.boot = async function (T, K, offline = false) {
     const f = faction(room.seats[myIndex()] || room.seats[0]);
     $('lobby').hidden = false;
     const html =
-      (offline ? '' : '<button class="home" data-do="home">' + pic('i-zurueck') + 'Zurück zur Spielauswahl</button>') +
-      '<div class="entrance"><h1>Die zersplitterte Krone</h1><div class="plate room"><div>' + (offline ? '<b>Die Krone</b>' : '<small>Raum</small><b class="code">' + esc(room.code) + '</b>') + '</div>' +
+      '<div class="entrance"><div class="top">' +
+      (offline ? '' : '<div class="corners"><button class="home" data-do="home" aria-label="Zurück zur Spielauswahl">' + pic('i-zurueck') + 'Zurück</button>' + (room.host ? '<span class="crowned" title="Das Spiel läuft in diesem Tab: schließt du ihn, endet es für alle.">' + CROWN + 'Du bist Host</span>' : '') + '</div>') +
+      '<h1>Die zersplitterte Krone</h1></div><div class="plate room"><div>' + (offline ? '<b>Die Krone</b>' : '<small>Raum</small><b class="code">' + esc(room.code) + '</b>') + '</div>' +
       (offline ? '' : '<button class="invite" data-do="invite">' + LINK + '<span><span>Link kopieren</span><span>Kopiert</span></span></button>') +
       '<button data-do="rules">' + pic('i-buch') + 'Regeln</button></div>' +
       '<div class="hall"><h2>Wähle dein Haus</h2><div class="folk">' +

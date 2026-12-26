@@ -7,7 +7,7 @@ import { crToast } from './crToast';
 import { crocodoc, CR_ANIMALS, CR_SEAT_COLORS, type CrAnimal, type CrSeat, type RoomInfo } from '@tabletop/shared';
 import { roomLink } from '../../net/session';
 import { play } from '../../audio/sound';
-import { CheckIcon, copyText, CrownIcon, DoorIcon, EASE_OUT, HostChip, LinkIcon, PlusIcon, XIcon, SeatDot } from '../common';
+import { CardTop, CheckIcon, copyText, CrownIcon, EASE_OUT, LinkIcon, PlusIcon, SeatDot, XIcon } from '../common';
 import { CrBubbles } from './CrBubbles';
 import { AnimalIcon } from './CrIcons';
 import { GO, LABEL, PANEL, PILL } from './crStyle';
@@ -58,14 +58,9 @@ export function CrLobby({ room, seats, animal, onAnimal, playerId, isHost, hostT
   return (
     <div className="lobby justify-center select-none [-webkit-user-select:none]">
       <CrBubbles count={14} />
-      <div className="lobby__top">
-        <button className={PILL} onClick={onLeave}>
-          <DoorIcon size={15} /> Zurück<span className="lobby__back-more"> zur Spieleauswahl</span>
-        </button>
-        <div className="lobby__top-end">{hostTab && <HostChip />}</div>
-      </div>
 
       <motion.section className={`relative w-[min(640px,100%)] m-[auto_0] p-[26px_28px_28px] rounded-[34px] max-[520px]:p-[20px_16px_22px] ${PANEL}`} initial={{ opacity: 0, y: 14, scale: 0.97 }} animate={{ opacity: 1, y: 0, scale: 1 }} transition={{ duration: 0.35, ease: EASE_OUT }}>
+        <CardTop onLeave={onLeave} hostTab={hostTab} />
         <header className="text-center">
           <h1 className="m-[0_0_4px] [font:900_30px/1.1_system-ui,sans-serif] [letter-spacing:-0.01em] [color:#c0fa62] [text-shadow:0_3px_0_#033a53]">Schnappalarm</h1>
           <p className="m-0 text-[14px] [color:#bfe9f5]">Drück einen Zahn – und hoffe, dass er nicht beißt.</p>

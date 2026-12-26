@@ -166,34 +166,26 @@ export function DoorIcon({ size = 16 }: IconProps) {
 /** true on devices with a keyboard and mouse: keyboard hints ("Leertaste") only make sense there */
 export const HAS_KEYS = typeof window !== 'undefined' && !!window.matchMedia?.('(hover: hover) and (pointer: fine)').matches;
 
-/** "This tab runs the room": closing it ends the game for everyone. */
 /**
- * "You are the host": shaped like that game's other buttons (the --tip-* variables from App.tsx), with a
- * soft breathing glow (--glow) and a lit crown coin, so it reads as the important one.
+ * "You are the host" (this tab runs the room, closing it ends the game for everyone): in a lobby a badge in
+ * the game's accent colour (--coin from App.tsx) with a soft glow; in a match (compact) only the crown.
+ * Its hover card explains it.
  */
-export function HostChip({ compact = false }: { /** only the crown, the words are in its hover card */ compact?: boolean }) {
+export function HostChip({ compact = false }: { compact?: boolean }) {
   return (
     <span className="host-tip group/host relative inline-flex">
-      <span
-        className={`${compact ? '!h-[44px] min-w-[46px] max-[640px]:min-w-[40px] max-[400px]:min-w-[36px] justify-center !p-0 !border-0 !bg-transparent ![box-shadow:none] !animate-none ' : ''}host-badge inline-flex items-center gap-[9px] h-[38px] p-[0_15px_0_4px] rounded-[999px] [border:var(--host-bw,_2px)_solid_var(--tip-line,_#ffd23a)] [background:var(--tip-bg,_#17120d)] [color:var(--tip-ink,_#fff)] text-[13px] font-[700] not-italic [letter-spacing:0.01em] whitespace-nowrap cursor-help pointer-events-auto [box-shadow:0_0_0_1px_rgb(var(--glow)_/_0.7),_0_0_8px_1px_rgb(var(--glow)_/_0.3),_var(--lip)] animate-host-glow motion-reduce:animate-none`}
-        role="note"
-        tabIndex={0}
-        aria-describedby="host-tip-text"
-      >
-        <span className={`${compact ? '!size-[30px] max-[640px]:!size-[28px] ' : ''}grid [place-items:center] size-[26px] [flex:none] rounded-[50%] [background:radial-gradient(circle_at_35%_30%,_color-mix(in_srgb,_var(--coin,_#ffd23a)_35%,_#fff),_var(--coin,_#ffd23a)_62%)] [color:var(--coin-ink,_#17120d)] [box-shadow:0_0_7px_1px_rgb(var(--glow)_/_0.55)] [&>svg]:animate-host-crown [&>svg]:motion-reduce:animate-none`}>
-          <CrownIcon size={compact ? 16 : 14} />
-        </span>
-        {compact ? (
+      {compact ? (
+        <span className="host-badge inline-flex items-center justify-center h-[44px] min-w-[46px] max-[640px]:min-w-[40px] max-[400px]:min-w-[36px] cursor-help pointer-events-auto" role="note" tabIndex={0} aria-describedby="host-tip-text">
+          <span className="grid [place-items:center] size-[30px] max-[640px]:size-[28px] [flex:none] rounded-[50%] [background:radial-gradient(circle_at_35%_30%,_color-mix(in_srgb,_var(--coin,_#ffd23a)_35%,_#fff),_var(--coin,_#ffd23a)_62%)] [color:var(--coin-ink,_#17120d)] [box-shadow:0_0_7px_1px_rgb(var(--glow)_/_0.55)] [&>svg]:animate-host-crown [&>svg]:motion-reduce:animate-none">
+            <CrownIcon size={16} />
+          </span>
           <span className="sr-only">Du bist Host – lass diesen Tab offen</span>
-        ) : (
-          <>
-            <span className="max-[640px]:hidden">Du bist Host – lass diesen Tab offen</span>
-            <span className="hidden max-[640px]:inline">
-              Host<span className="max-[400px]:hidden"> · Tab offen lassen</span>
-            </span>
-          </>
-        )}
-      </span>
+        </span>
+      ) : (
+        <span className="host-badge card-top__host" role="note" tabIndex={0} aria-describedby="host-tip-text">
+          <CrownIcon size={15} /> Du bist Host
+        </span>
+      )}
       <span
         id="host-tip-text"
         role="tooltip"
@@ -202,6 +194,26 @@ export function HostChip({ compact = false }: { /** only the crown, the words ar
         <b className="block text-[14px] [color:var(--tip-head,_#ffd23a)]">Du bist Host.</b> Das Spiel läuft in diesem Tab: schließt du ihn, endet es für alle.
       </span>
     </span>
+  );
+}
+
+/** the upper corners of a lobby's card: the way back on the left, the host badge on the right */
+export function CardTop({ onLeave, hostTab, className = '' }: { onLeave: () => void; hostTab: boolean; className?: string }) {
+  return (
+    <div className={`card-top ${className}`}>
+      <button type="button" className="card-top__back" onClick={onLeave} aria-label="Zurück zur Spieleauswahl">
+        <BackIcon /> Zurück
+      </button>
+      {hostTab && <HostChip />}
+    </div>
+  );
+}
+
+export function BackIcon({ size = 17 }: { size?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+      <path d="M20 12H5M11 6l-6 6 6 6" />
+    </svg>
   );
 }
 

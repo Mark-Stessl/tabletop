@@ -6,7 +6,7 @@ import { toast } from 'sonner';
 import { drachenhort, DH_SEAT_COLORS, type DhSeat, type RoomInfo } from '@tabletop/shared';
 import { roomLink } from '../../net/session';
 import { play } from '../../audio/sound';
-import { copyText, HostChip, XIcon, SeatDot } from '../common';
+import { BackIcon, copyText, LinkIcon, HostChip, XIcon, SeatDot } from '../common';
 import { seatOf } from './DhIcons';
 import { At, DhStage, Heading, Niche, Shield, Torch } from './DhWall';
 
@@ -61,29 +61,21 @@ export function DhLobby({ room, seats, mode, playerId, isHost, hostTab, onMode, 
   return (
     <div className="relative h-[100dvh] w-full">
       <DhStage>
-        <button className="dhw__back" onClick={onLeave}>
-          <svg width="20" height="16" viewBox="0 0 20 16" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-            <path d="M18 8H2.5M8.5 2 2.5 8l6 6" />
-          </svg>
-          Zurück zur Spieleauswahl
-        </button>
-        {hostTab && (
-          <div className="dhw__host">
-            <HostChip />
-          </div>
-        )}
         <At x={800} y={46}>
           <Heading title="Glutruine" sub="Stiehl Steine aus der Ruine – aber bring sie nicht zum Einsturz." />
         </At>
         <At x={800} y={282}>
           <div className="dhw__tablet">
+            <button className="dhw__back" onClick={onLeave} aria-label="Zurück zur Spieleauswahl">
+              <BackIcon size={18} /> Zurück
+            </button>
             <span className="dhw__code" aria-label={`Raumcode ${room.code.split('').join(' ')}`}>
               {room.code}
             </span>
-            <span className="dhw__groove" aria-hidden />
             <button className="dhw__link" onClick={copyLink}>
-              {copied ? 'Link kopiert' : 'Link kopieren'}
+              <LinkIcon size={16} /> {copied ? 'Link kopiert' : 'Link kopieren'}
             </button>
+            {hostTab && <HostChip />}
           </div>
         </At>
 

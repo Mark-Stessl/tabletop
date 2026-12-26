@@ -375,8 +375,11 @@ dialog button:focus-visible { outline-color: #a3261d; }
 #lobby .plate { flex: none; gap: 10px; padding: 14px 24px; background: #0000002b; clip-path: none; }
 #lobby .plate > div { margin-right: 6px; }
 #lobby .plate > button { flex: 1 1 auto; justify-content: center; }
-#lobby .home { position: absolute; right: 22px; top: 20px; display: flex; align-items: center; gap: 9px; min-height: 54px; padding: 8px 22px 8px 14px; font-size: 19px; font-weight: 700; background: var(--ruby); clip-path: var(--chip); transition: transform 0.16s var(--out), filter 0.15s ease; }
+.corners { display: flex; justify-content: space-between; padding: 18px 24px 0; }
+.corners > * { display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 4px 18px 4px 10px; font-size: 18px; font-weight: 700; --cut: 11px; clip-path: var(--chip); }
+#lobby .home { background: var(--ruby); transition: transform 0.16s var(--out), filter 0.15s ease; }
 #lobby .home:active { transform: scale(0.97); }
+.crowned { padding-left: 14px; color: #2a160a; background: var(--gold); cursor: help; }
 #lobby .plate small { display: block; font-size: 16px; line-height: 1; color: #dccfae; }
 #lobby .plate .code { margin-top: 3px; font-size: 34px; line-height: 1; letter-spacing: 0.1em; color: #ffd978; }
 #lobby .plate button { min-height: 54px; padding: 8px 18px 8px 12px; font-size: 19px; }

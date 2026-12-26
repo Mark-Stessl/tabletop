@@ -4,7 +4,6 @@
 import { useState, type FormEvent } from 'react';
 
 const LENGTH = 4;
-const MAX = LENGTH + 1; // the server may hand out 5-letter codes
 
 interface Props {
   value: string;
@@ -21,8 +20,6 @@ const TORN =
 
 export function CodeTicket({ value, onChange, onJoin, onComplete, pending }: Props) {
   const [focused, setFocused] = useState(false);
-  const boxes = Math.max(LENGTH, value.length);
-  const active = Math.min(value.length, boxes - 1);
   const ready = value.length >= LENGTH;
 
   function submit(e: FormEvent) {
@@ -46,7 +43,7 @@ export function CodeTicket({ value, onChange, onJoin, onComplete, pending }: Pro
           <input
             className="absolute inset-0 z-[1] h-full w-full cursor-text text-[16px] opacity-0 [border:0] [caret-color:transparent]"
             value={value}
-            maxLength={MAX}
+            maxLength={LENGTH}
             autoComplete="one-time-code"
             autoCapitalize="characters"
             autoCorrect="off"
@@ -55,21 +52,21 @@ export function CodeTicket({ value, onChange, onJoin, onComplete, pending }: Pro
             onFocus={() => setFocused(true)}
             onBlur={() => setFocused(false)}
             onChange={(e) => {
-              const v = e.target.value.toUpperCase().replace(/[^A-Z]/g, '').slice(0, MAX);
+              const v = e.target.value.toUpperCase().replace(/[^A-Z]/g, '').slice(0, LENGTH);
               onChange(v);
               if (v.length === LENGTH && value.length < LENGTH) onComplete(v);
             }}
           />
-          {Array.from({ length: boxes }, (_, i) => {
+          {Array.from({ length: LENGTH }, (_, i) => {
             const ch = value[i];
-            const on = focused && i === active && !ch;
+            const on = focused && i === value.length;
             return (
               <span
                 key={i}
                 aria-hidden
                 className={`grid h-[52px] w-[44px] min-w-0 place-items-center rounded-[13px] font-mono text-[25px] font-[850] [transition:translate_0.2s_cubic-bezier(0.3,1.6,0.4,1),box-shadow_0.2s,background_0.2s] max-[640px]:h-[42px] max-[640px]:w-[26px] max-[640px]:rounded-[9px] max-[640px]:text-[18px] ${
                   ch
-                    ? 'bg-[#1b1420] text-[var(--home-hi,var(--home-c))] [box-shadow:0_4px_0_#000]'
+                    ? 'bg-white text-[#1b1420] [box-shadow:inset_0_0_0_2px_#1b142066,0_4px_0_var(--home-paper-lip,#d3c5a6)]'
                     : on
                       ? '-translate-y-[3px] bg-white [box-shadow:inset_0_0_0_2.5px_#1b1420,0_7px_0_var(--home-c)]'
                       : 'bg-white [box-shadow:inset_0_0_0_1.5px_#1b142024,0_4px_0_var(--home-paper-lip,#d3c5a6)]'

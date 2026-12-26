@@ -10,7 +10,7 @@ import { toast } from 'sonner';
 import { SG_MAX_PLAYERS, SG_MIN_PLAYERS, SG_TOKENS, type RoomInfo, type SgSeat, type SgToken, type stadtgold } from '@tabletop/shared';
 import { roomLink } from '../../net/session';
 import { play } from '../../audio/sound';
-import { CheckIcon, copyText, DoorIcon, EASE_IN_OUT, EASE_OUT, HostChip, LinkIcon } from '../common';
+import { CardTop, CheckIcon, copyText, EASE_IN_OUT, EASE_OUT, LinkIcon } from '../common';
 import { SettingsForm } from './SettingsForm';
 
 const loadStage = () => import('./CharacterStage');
@@ -125,14 +125,6 @@ export function SgLobby({ room, seats, settings, playerId, isHost, hostTab, onPi
 
   return (
     <div className="lobby sg-lobby sgl justify-center [--hall:#1c2b45] [--hall-2:#13203a] [--gold:#e0ae3a] [--gold-hi:#f7d98a]">
-      <div className="lobby__top w-[min(1080px,_100%)]">
-        <button className="btn btn--ghost btn--sm" onClick={onLeave}>
-          <DoorIcon size={15} /> Zurück<span className="lobby__back-more"> zur Spieleauswahl</span>
-        </button>
-        <div className="lobby__top-end">
-          {hostTab && <HostChip />}
-        </div>
-      </div>
 
       <motion.div
         className="sgl__hall"
@@ -141,6 +133,7 @@ export function SgLobby({ room, seats, settings, playerId, isHost, hostTab, onPi
         transition={{ duration: 0.35, ease: EASE_OUT }}
         onAnimationComplete={() => setStageOn(true)}
       >
+        <CardTop onLeave={onLeave} hostTab={hostTab} />
         {/* the town-hall gable with the game's name */}
         <header className="sgl__gable">
           <span className="sgl__coin grid [place-items:center] w-[40px] h-[40px] rounded-[50%] [background:radial-gradient(circle_at_35%_30%,_var(--gold-hi),_var(--gold)_55%,_#c98f1c)] [box-shadow:inset_0_-3px_4px_rgba(90,_55,_0,_0.35),_0_0_0_3px_rgba(11,_20,_38,_0.9),_0_0_18px_-2px_rgba(224,_174,_58,_0.8)]" aria-hidden>

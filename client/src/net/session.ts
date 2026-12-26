@@ -89,7 +89,7 @@ export function saveName(name: string) {
   }
 }
 
-export const ROOM_CODE_RE = /^[A-Z]{4,5}$/;
+export const ROOM_CODE_RE = /^[A-Z]{4}$/;
 
 /** Room code from `?room=KQZT`, uppercased, or null. */
 export function getUrlRoom(): string | null {

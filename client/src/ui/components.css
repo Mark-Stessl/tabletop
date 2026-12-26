@@ -202,30 +202,9 @@
       p-[calc(var(--safe-t)_+_16px)_calc(var(--safe-r)_+_16px)_calc(var(--safe-b)_+_24px)_calc(var(--safe-l)_+_16px)];
   }
 
-  .lobby__top {
-    @apply w-[min(620px,_100%)]
-      flex
-      items-center
-      justify-between
-      gap-[8px]
-      mb-[8px]
-      max-[480px]:min-w-[0];
-  }
-
   .waiting__dots {
     @apply inline-flex
       gap-[4px];
-  }
-
-  .lobby__top-end {
-    @apply flex
-      items-center
-      gap-[8px]
-      ml-[auto];
-  }
-
-  .lobby__back-more {
-    @apply max-[480px]:hidden;
   }
   .screen {
     @apply relative
@@ -1462,7 +1441,6 @@
       [aspect-ratio:640_/_916]
       [transform-style:preserve-3d];
   }
-
 
   .sg-banner {
     @apply [--tone:#f7d98a]
