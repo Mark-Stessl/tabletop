@@ -42,7 +42,7 @@ button:focus-visible, input:focus-visible { outline: 3px solid #ffe28a; outline-
 /* ───── HUD ───── */
 #hud { position: fixed; inset: 0; z-index: 10; pointer-events: none; transition: opacity 0.24s var(--out); }
 #hud > * { position: absolute; pointer-events: auto; }
-.cinema:not(.landing) #hud, .exploring #hud, .cinema #labels, .exploring #labels { opacity: 0; }
+.cinema:not(.landing) #hud, .exploring #hud, .casting #hud, .cinema #labels, .exploring #labels { opacity: 0; }
 .landing #hud { transition-duration: 0.6s; }
 .cinema #hud > *, .exploring #hud > *, .cinema .badge, .exploring .badge { pointer-events: none; }
 .plate, #place { display: flex; align-items: center; gap: 18px; padding: 11px 13px 11px 20px; background: var(--night); --cut: 12px; clip-path: var(--chip); }
@@ -480,3 +480,21 @@ dialog button:focus-visible { outline-color: #a3261d; }
   *, *::before, *::after { animation-duration: 0.01ms !important; animation-delay: 0ms !important; }
   #way .walker, .house, #gear img, .piece .thing { transition: none; }
 }
+
+/* ───── the throw for the first turn ───── */
+#lots { position: fixed; inset: 0; z-index: 18; display: grid; align-content: center; justify-items: center; gap: 30px; background: radial-gradient(circle at 50% 48%, #071722e8, #071722b0 60%, #07172270); transition: opacity 0.35s ease; @starting-style { opacity: 0; } }
+#lots header { padding: 14px 60px 16px; text-align: center; background: var(--night); --cut: 14px; clip-path: var(--chip); }
+#lots h2 { font-size: 38px; }
+#lots header .stack { min-width: 520px; min-height: 34px; align-items: center; font-size: 22px; line-height: 34px; color: #f3e6c8; }
+#lots header strong { font-size: 27px; color: #ffd978; }
+#lots ol { display: flex; gap: 18px; }
+#lots li { --ds: 84px; position: relative; width: 158px; display: grid; justify-items: center; gap: 22px; transition: transform 0.5s var(--out), opacity 0.4s ease; @starting-style { opacity: 0; transform: translateY(26px); } transition-delay: var(--late); }
+#lots li:is(.out, .first) { transition-delay: 0s; }
+#lots li.out { opacity: 0.38; }
+#lots li.first { transform: translateY(-12px); }
+#lots .flag { width: 100%; height: 196px; display: flex; flex-direction: column; background: var(--cloth) center / 100% 100%; clip-path: polygon(0 0, 100% 0, 100% 86%, 50% 100%, 0 86%); }
+#lots .flag img { width: 100%; height: 134px; object-fit: cover; object-position: 50% 0; }
+#lots .flag b { padding: 3px 8px 0; font-size: 20px; line-height: 1.2; text-align: center; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; background: #0004; }
+#lots .slot { margin: 0; }
+#lots .won { position: absolute; z-index: 1; left: 50%; top: -34px; height: 56px; translate: -50% 0; opacity: 0; transform: translateY(-14px) scale(0.92); transition: transform 0.5s var(--out), opacity 0.3s ease; }
+#lots .first .won { opacity: 1; transform: none; }

@@ -1,4 +1,4 @@
-import { berths, factions, fortMen, classic, cityMen, diceCount, homesOpen, income, levy, marchMax, movable, moveMax, route, shuffleLands, target, yieldPoints } from '../krone';
+import { berths, castLots, factions, fortMen, classic, cityMen, diceCount, homesOpen, income, levy, marchMax, movable, moveMax, route, shuffleLands, target, yieldPoints } from '../krone';
 import { describe, expect, it } from 'vitest';
 import type { ClientMessage, ServerMessage } from '../protocol';
 import { krOutPlaces, krPlaces } from '../places';
@@ -151,6 +151,35 @@ describe('Krone absence', () => {
   });
 });
 describe('Krone rules', () => {
+  it('throws dice for the first turn: the highest begins and equals throw again', () => {
+    const row = (list: number[]) => ({ ...createRng(1), int: () => list.shift()! });
+    expect(castLots(3, row([2, 6, 5]))).toEqual({ first: 1, start: [[2, 6, 5]] });
+    // two sixes: only those two throw again, twice in a row here
+    expect(castLots(4, row([6, 1, 6, 3, 4, 4, 2, 5]))).toEqual({ first: 2, start: [[6, 1, 6, 3], [4, 0, 4, 0], [2, 0, 5, 0]] });
+    // a die that always shows the same does not go on for ever
+    expect(castLots(2, { ...createRng(1), int: () => 3 }).start).toHaveLength(9);
+    const wins = [0, 0, 0, 0, 0, 0];
+    for (let k = 1; k <= 1200; k++) {
+      const s = createGame(seats, createRng(k));
+      expect(s.current).toBe(s.first);
+      const last = s.start!.at(-1)!;
+      expect(last[s.first]).toBe(Math.max(...last));
+      wins[s.first]++;
+    }
+    for (const n of wins) expect(n).toBeGreaterThan(140);
+  });
+  it('lets the table read the dice before a bot moves', () => {
+    const e = env();
+    room(e);
+    for (let i = 0; i < 5; i++) e.send('a', { t: 'addBot' });
+    e.send('a', { t: 'start' });
+    const { start, current } = e.last('a').game!;
+    expect(e.last('a').game!.start!.length).toBeGreaterThan(0);
+    e.advance(1400 + 3600 * start!.length);
+    expect(e.last('a').game!.seq).toBe(0);
+    e.advance(400);
+    expect(e.last('a').game!.seq).toBe(current ? 1 : 0);
+  });
   it('makes the unclaimed crown seat a fortress that recovers', () => {
     let kills = 0;
     const runs = 400;

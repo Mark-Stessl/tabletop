@@ -118,7 +118,7 @@ window.realmFigures = async function (T) {
       who.off.rotation.set(0, mix(off[1] * up, off[0], hit) * k, lift);
       // the arrow lies level on the string until it flies
       who.shaft.rotation.z = -(who.shaft.rest + lift) * up * k;
-      who.shaft.visible = hit < 0.5 || !k;
+      who.shaft.visible = hit <= 0 || !k;
     }
     if (!who.weapon) return;
     // the wrist turns so that the weapon points where it should, however the arm and the body stand
@@ -148,7 +148,7 @@ window.realmFigures = async function (T) {
       }
       return new T.Mesh(whole.get(key), material);
     },
-    // root > p (falls over) > legs and torso (leans) > body, arm, head, wings
+    // root > p (falls over) > legs and torso (leans) > body, arm, neck > head > jaw, wings
     rig(f) {
       const { parts } = folk[f],
         node = (parent, [x, y, z]) => {
@@ -167,7 +167,7 @@ window.realmFigures = async function (T) {
         part.shape ??= geometry(part);
         const [x, y, z] = part.pivot,
           leg = name.startsWith('leg'),
-          held = { weapon: 'arm', shaft: 'off' }[name],
+          held = { weapon: 'arm', shaft: 'off', head: 'neck', jaw: 'head' }[name],
           hand = held && parts[held].pivot,
           joint = (joints[name] = hand
             ? node(joints[held], [x - hand[0], y - hand[1], z - hand[2]])
@@ -212,7 +212,9 @@ window.realmFigures = async function (T) {
         p,
         torso,
         arm: joints.arm,
+        neck: joints.neck,
         head: joints.head,
+        jaw: joints.jaw,
         legs: joints.leg0 ? [joints.leg0, joints.leg1] : [],
         wings: joints.wing0 ? [joints.wing0, joints.wing1] : [],
       };

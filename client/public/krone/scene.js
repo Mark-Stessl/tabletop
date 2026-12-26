@@ -3258,10 +3258,10 @@ window.realmScene = function (THREE, K, pick, inspect, folk) {
   rod(arrow, steel, [0.11, 0, 0], [0.18, 0, 0], 0.022, 0.002);
   for (let j of [-1, 1]) rod(arrow, green, [-0.2, 0, 0], [-0.3, j * 0.026, 0], 0.01);
   arrow.visible = breath.visible = false;
-  for (let j = 0; j < 34; j++)
+  for (let j = 0; j < 54; j++)
     ball(
       breath,
-      new T.MeshBasicMaterial({ color: [0xff5a1c, 0xff9a2e, 0xffd768][j % 3], transparent: true, opacity: 0.62, blending: T.AdditiveBlending, depthWrite: false, fog: false }),
+      new T.MeshBasicMaterial({ color: [0xe8451a, 0xff8a24, 0xffcf52][j % 3], transparent: true, opacity: 0.8, depthWrite: false, fog: false }),
       0, 0, 0, 1, 1, 1,
     );
   // The streak a weapon leaves: a ribbon through the places its tip has just been, whatever the frame rate.
@@ -3339,11 +3339,16 @@ window.realmScene = function (THREE, K, pick, inspect, folk) {
         [bx, bz] = xz[way[n + 1]],
         far = K.distance(way[n], way[n + 1]) > 1;
       // between harbours they sail round in a wide arc instead of walking
-      const bow = far ? sin(pi * f) * 2.2 : 0,
-        l = Math.hypot(bx - ax, bz - az),
-        side = ax * (bz - az) - az * (bx - ax) > 0 ? 1 : -1;
-      m.position.set(ax + (bx - ax) * f + ((bz - az) / l) * bow * side, far ? 0.35 * sin(pi * f) : 0.05 * Math.abs(sin(d * 13 + k)), az + (bz - az) * f - ((bx - ax) / l) * bow * side + 0.3);
-      m.rotation.y = Math.atan2(bx - ax, bz - az) - pi / 2;
+      const l = Math.hypot(bx - ax, bz - az),
+        side = ax * (bz - az) - az * (bx - ax) > 0 ? 1 : -1,
+        ux = (bx - ax) / l,
+        uz = (bz - az) / l,
+        arc = far ? 2.2 * side : 0,
+        bow = arc * sin(pi * f),
+        swing = arc * pi * cos(pi * f);
+      m.position.set(ax + (bx - ax) * f + uz * bow, far ? 0.35 * sin(pi * f) : 0.05 * Math.abs(sin(d * 13 + k)), az + (bz - az) * f - ux * bow + 0.3);
+      // they look along the way they are going, on the arc too
+      m.rotation.y = Math.atan2(bx - ax + uz * swing, bz - az - ux * swing) - pi / 2;
     });
   }
   let arrival = null,
@@ -3960,11 +3965,33 @@ window.realmScene = function (THREE, K, pick, inspect, folk) {
     who.torso.rotation.z += 0.014 * sin(motionTime * 2.4 + who.f);
     // a step into the blow
     who.legs.forEach((leg, i) => (leg.rotation.z = (who.gait?.[i] || 0) + (i ? 0.34 : -0.28) * down * (1 - back) * reach));
-    if (who.head) {
-      who.head.position.x = who.headAt ??= who.head.position.x;
-      who.head.position.x += (0.3 * down - 0.14 * up) * (1 - back);
-      who.head.rotation.z = (0.34 * up - 0.5 * down) * (1 - back);
-    }
+    if (who.neck) rear(who, up * (1 - down) * (1 - back) * reach, down * (1 - back) * reach);
+  }
+  // The dragon's neck swings from the chest and carries head and jaw along: drawn back to breathe in, thrown forward to spit fire.
+  function rear(who, up, out) {
+    who.neck.rotation.z = 0.36 * up - 0.42 * out + 0.02 * sin(motionTime * 1.9);
+    who.head.rotation.z = -0.3 * up + 0.3 * out;
+    who.jaw.rotation.z = -0.12 * up - 0.5 * out;
+  }
+  // The flames leave the mouth wherever the head is, and open towards the target. u runs from 0 to 1 over one breath.
+  const mouth = new T.Vector3(),
+    flames = new T.Vector3();
+  function spit(who, u, x, y, z, t) {
+    breath.visible = true;
+    who.root.updateWorldMatrix(true, true);
+    who.head.localToWorld(mouth.set(0.29, 0.0, 0));
+    world.worldToLocal(mouth);
+    flames.set(x, y, z).sub(mouth);
+    breath.children.forEach((v, i) => {
+      const distance = clamp(u * 1.8 - i * 0.0155),
+        wide = 0.025 + 0.15 * distance;
+      // a cone, licking about, hottest near the mouth
+      v.position.copy(mouth).addScaledVector(flames, distance);
+      v.position.y += wide * cos(i * 2.4 + t * 11);
+      v.position.z += wide * sin(i * 2.4 + t * 11);
+      v.rotation.set(i + t * 6, i * 2, 0);
+      v.scale.setScalar(distance > 0 ? (0.026 + 0.08 * distance * (0.6 + 0.4 * sin(i * 5.1))) * sin(pi * clamp(u)) ** 0.6 : 0);
+    });
   }
   function stride(who, distance, moving) {
     who.gait = [-1, 1].map((j) => j * 0.62 * sin(distance * 5.2) * moving);
@@ -4019,7 +4046,8 @@ window.realmScene = function (THREE, K, pick, inspect, folk) {
     if (journey) advance(now);
     let t = reduced ? 0 : motionTime;
     weather(t, state.phase === 'gameOver' && (!finale || finale.skip || now - finale.start >= GATHER * 1000));
-    trim.rotation.y = t * 0.012;
+    // the ships sail bow first, clockwise round the island
+    trim.rotation.y = -t * 0.012;
     const last = finale ? (finale.skip ? GATHER + 9 : (now - finale.start) / 1000) : GATHER + 9,
       over = state.phase === 'gameOver',
       end = over && last >= GATHER,
@@ -4058,7 +4086,11 @@ window.realmScene = function (THREE, K, pick, inspect, folk) {
       hero.rotation.y = -pi / 2 + 0.2 * sin(t * 0.5);
       if (winner) {
         folk.swing(winner, cheer * (0.94 + 0.02 * sin(t * 2.2)), 0);
-        if (winner.head) winner.head.rotation.z = 0.3 * cheer;
+        if (winner.neck) {
+          winner.neck.rotation.z = 0.14 * cheer;
+          winner.head.rotation.z = 0.2 * cheer;
+          winner.jaw.rotation.z = -0.4 * cheer;
+        }
         winner.wings.forEach((w, i) => (w.rotation.x = (i ? -1 : 1) * (0.35 * cheer + 0.1 * sin(t * 2.4))));
         hero.position.y = 0.71 + 0.1 * sin(pi * clamp((party_ - 1.95) / 0.45));
       }
@@ -4207,24 +4239,17 @@ window.realmScene = function (THREE, K, pick, inspect, folk) {
             (w.rotation.x =
               (i ? -1 : 1) * (0.1 + (who === a && moving > 0.1 ? 0.55 * sin(t * 13) : 0.12 * sin(t * 2.6)) + 0.3 * impact)),
         );
-      const shot = (k - 0.452) / 0.037;
-      arrow.visible = af === 1 && shot >= 0 && shot < 1;
-      arrow.position.set(ax + 0.3 + shot * 1.0, 0.86 + 0.05 * sin(shot * pi), az - 0.28 * (1 - shot));
-      breath.visible = af === 5 && k > 0.45 && k < 0.53;
-      if (breath.visible)
-        breath.children.forEach((v, i) => {
-          const u = (k - 0.45) / 0.08,
-            distance = clamp(u * 1.8 - i * 0.024),
-            wide = 0.03 + 0.15 * distance;
-          // a cone that opens towards the target, licking about, hottest near the mouth
-          v.position.set(
-            ax + 0.42 + distance * 1.05,
-            1.14 - 0.42 * distance + wide * cos(i * 2.4 + t * 11),
-            az + wide * sin(i * 2.4 + t * 11),
-          );
-          v.rotation.set(i + t * 6, i * 2, 0);
-          v.scale.setScalar(distance > 0 ? (0.03 + 0.075 * distance * (0.6 + 0.4 * sin(i * 5.1))) * sin(pi * clamp(u)) ** 0.6 : 0);
-        });
+      // an arrow leaves the string and points the way it flies, whichever side shoots
+      const shoot = (u, x0, z0, x1, z1) => {
+        if (u < 0 || u >= 1) return;
+        arrow.visible = true;
+        arrow.position.set(x0 + (x1 - x0) * u, 0.86 + 0.05 * sin(u * pi), z0 + (z1 - z0) * u);
+        arrow.rotation.set(0, Math.atan2(z0 - z1, x1 - x0), 0.16 * (0.5 - u));
+      };
+      arrow.visible = false;
+      if (af === 1) shoot((k - 0.455) / 0.034, ax + 0.3, az - 0.2, x + 0.5, z + 0.19);
+      breath.visible = false;
+      if (af === 5 && k > 0.462 && k < 0.545) spit(a, (k - 0.462) / 0.083, x + 0.5, 0.62, z + 0.19, t);
       if (e.lost && !fallenA) a.torso.rotation.z += 0.3 * pulse(0.628, 0.1);
       // the defence: a flinch or a parry, then the answer if there is one
       b.root.position.set(
@@ -4243,6 +4268,8 @@ window.realmScene = function (THREE, K, pick, inspect, folk) {
       b.p.position.y = -0.5 * (fallenB ? ease(0.63, 0.1) : 0);
       b.root.scale.setScalar((b.f === 8 ? 0.67 : 0.61) * (0.4 + 0.6 * born) * (1 - ease(0.93, 0.07)));
       if (fallenB && k > 0.73) b.root.visible = false;
+      if (b.f === 1 && answers) shoot((k - 0.592) / 0.034, x + 0.3, z + 0.3, ax + 0.1, az);
+      if (b.f === 5 && answers && k > 0.6 && k < 0.683) spit(b, (k - 0.6) / 0.083, ax + 0.1, 0.62, az, t);
       const p = k < 0.626 || !answers ? 0.489 : 0.626,
         h = (k - p) / 0.157;
       flare.position.set(x + 0.12, 0.93, z + 0.58);

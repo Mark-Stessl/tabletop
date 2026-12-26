@@ -209,6 +209,8 @@ export type State = {
   seq: number;
   current: number;
   first: number;
+  /** the throws for the first turn: one number per player in every round, 0 for whoever sits a repeat out */
+  start?: number[][];
   ap: number;
   pool: number;
   built: boolean;
@@ -302,8 +304,20 @@ export function levy(s: State, p: number) {
     Number(s.players[p].f === 0)
   );
 }
+/** Everybody throws a die for the first turn. The highest begins, and whoever shares it throws again. */
+export function castLots(count: number, rng: Rng): { first: number; start: number[][] } {
+  let still = Array.from({ length: count }, (_, i) => i);
+  const start: number[][] = [];
+  while (still.length > 1 && start.length < 9) {
+    const roll = Array.from({ length: count }, (_, i) => (still.includes(i) ? rng.int(1, 6) : 0)),
+      best = Math.max(...roll);
+    start.push(roll);
+    still = still.filter((i) => roll[i] === best);
+  }
+  return { first: still[0], start };
+}
 export function createGame(seats: Seat[], rng: Rng, lands: Terrain[] = classic): State {
-  const first = rng.int(0, seats.length - 1);
+  const { first, start } = castLots(seats.length, rng);
   const players = seats.map((p) => {
     const f = colors.findIndex((c) => c === p.color);
     return { ...p, f, home: 37 + 4 * f, score: 0, guard: rng.int(0, 2) };
@@ -325,6 +339,7 @@ export function createGame(seats: Seat[], rng: Rng, lands: Terrain[] = classic):
     seq: 0,
     current: first,
     first,
+    start,
     ap: 3,
     pool: 0,
     built: false,

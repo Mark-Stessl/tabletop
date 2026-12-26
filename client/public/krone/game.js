@@ -27,7 +27,7 @@ window.boot = async function (T, K, offline = false) {
     ['hall', 'win', 'march'].map((n) => [n, new Audio(n + '.mp3')]),
   );
   // client/art/krone/sounds.mjs builds these; several takes each, so no two blows sound the same
-  const TAKES = { swipe: 3, parry: 3, iron: 3, buckler: 2, chop: 2, bow: 3, arrow: 2, stuck: 1, fire: 1, walk: 1, build: 1, pick: 6, muster: 6, charge: 6, cry: 6, tactic: 3, guard: 3 };
+  const TAKES = { swipe: 3, parry: 3, iron: 3, buckler: 2, chop: 2, bow: 3, pull: 1, arrow: 2, stuck: 1, fire: 1, walk: 1, build: 1, pick: 6, muster: 6, charge: 6, cry: 6, tactic: 3, guard: 3 };
   for (const [n, takes] of Object.entries(TAKES))
     for (let i = 0; i < takes; i++) audio[n + i] = new Audio('sound/' + n + i + '.mp3');
   // one recording of a throw per die, twice over for a big fight
@@ -651,6 +651,15 @@ window.boot = async function (T, K, offline = false) {
     true,
   );
   function sync(data) {
+    if (lots) {
+      // what happens meanwhile waits until the dice for the first turn have been read
+      if (data.game?.seq) return void pending.push(data);
+      if (data.game) {
+        room = data;
+        return volumes();
+      }
+      closeLots();
+    }
     if (site >= 0 && data.game?.seq !== s.seq) leaveSite(false);
     if (film && data.game && data.game.seq < s.seq && data.game.seq !== 0) return;
     if (film && data.game) {
@@ -731,8 +740,11 @@ window.boot = async function (T, K, offline = false) {
     }
     seen = witness(old);
     news = tidings(old);
-    if (s.phase === 'play' && (!old || s.current !== old.current || s.round !== old.round || s.seq === 0)) callOut(s.seq ? old : null);
-    if (s.battle && old && s.seq > old.seq) startFight(s.battle, null, old);
+    if (s.phase === 'play' && s.seq && (!old || s.current !== old.current || s.round !== old.round)) callOut(old);
+    if (s.phase === 'play' && !s.seq) {
+      render();
+      castLots();
+    } else if (s.battle && old && s.seq > old.seq) startFight(s.battle, null, old);
     else {
       if (old && s.current === old.current && s.phase === 'play') deed(old);
       render();
@@ -1007,6 +1019,73 @@ window.boot = async function (T, K, offline = false) {
     if (!menu.hidden && !menu.querySelector('input:active, input:focus, .sure')) paintMenu();
   }
 
+  /* ───── who begins: everybody throws one die, the highest goes first, equals throw again ───── */
+  let lots = null;
+  const pips = [[4], [2, 6], [2, 4, 6], [0, 2, 6, 8], [0, 2, 4, 6, 8], [0, 2, 3, 5, 6, 8]].map(
+    (at) => '<span class="die"><svg viewBox="0 0 30 30">' + at.map((i) => '<circle cx="' + (5 + (i % 3) * 10) + '" cy="' + (5 + Math.floor(i / 3) * 10) + '" r="3.6" fill="currentColor"/>').join('') + '</svg></span>',
+  );
+  function castLots() {
+    const c = (lots = document.createElement('div')),
+      // the host gives this SHOW.lots and SHOW.lot of time before a bot moves
+      at = (ms, fn) => setTimeout(() => lots === c && fn(), ms * (quick ? 0.55 : 1)),
+      names = (list) => list.map((i) => (i === myIndex() ? 'Du' : esc(s.players[i].name))).sort((a, b) => (b === 'Du') - (a === 'Du')).join(', ').replace(/, ([^,]*)$/, ' und $1');
+    busy = true;
+    // the turn display would give the answer away
+    $('hud').inert = true;
+    document.body.classList.add('casting');
+    c.id = 'lots';
+    c.className = quick ? 'quick' : '';
+    c.innerHTML =
+      '<header><h2>Wer beginnt?</h2><div class="stack" aria-live="polite"></div></header><ol>' +
+      s.players.map((p, i) => '<li style="--cloth:var(--cloth' + p.f + ');--late:' + i * 55 + 'ms">' + pic('i-krone', 'won') + '<div class="flag">' + pic('p' + p.f) + '<b>' + (i === myIndex() ? 'Du' : esc(p.name)) + '</b></div><span class="slot"><i></i></span></li>').join('') +
+      '</ol>';
+    document.body.append(c);
+    const line = c.querySelector('.stack'),
+      cards = [...c.querySelectorAll('li')];
+    swap(line, 'Alle würfeln. Der höchste Wurf beginnt.');
+    const round = (r) => {
+      const roll = s.start[r],
+        inIt = roll.flatMap((v, i) => (v ? [i] : [])),
+        best = Math.max(...roll),
+        top = inIt.filter((i) => roll[i] === best);
+      inIt.forEach((i, k) => {
+        const slot = cards[i].querySelector('.slot');
+        slot.querySelector('.fly')?.remove();
+        const fly = document.createElement('span');
+        fly.className = 'fly';
+        fly.style.cssText = '--delay:' + k * 130 + 'ms;--from:' + (k % 2 ? 60 : -60) + 'px;--spin:' + (k % 2 ? 1 : -1);
+        fly.innerHTML = '<span class="cube">' + Array.from({ length: 6 }, (_, j) => pips[(roll[i] - 1 + j) % 6]).join('') + '</span>';
+        slot.append(fly);
+        at(k * 130, () => dieSound(inIt.length));
+      });
+      at((inIt.length - 1) * 130 + 1500, () => {
+        cards.forEach((v, i) => v.classList.toggle('out', !top.includes(i)));
+        if (top.length > 1 && s.start[r + 1]) {
+          swap(line, 'Gleichstand! ' + names(top) + ' würfeln noch einmal.');
+          return at(1300, () => round(r + 1));
+        }
+        cards[s.first].classList.add('first');
+        swap(line, '<strong>' + (s.first === myIndex() ? 'Du beginnst!' : esc(s.players[s.first].name) + ' beginnt!') + '</strong>');
+        at(1900, () => {
+          closeLots();
+          callOut(null);
+          render();
+          while (!busy && pending.length) sync(pending.shift());
+          bot();
+        });
+      });
+    };
+    at(700, () => (s.start?.length ? round(0) : closeLots()));
+  }
+  function closeLots() {
+    const c = lots;
+    lots = null;
+    busy = false;
+    $('hud').inert = false;
+    document.body.classList.remove('casting');
+    c.animate([{ opacity: 0 }], { duration: 260, easing: 'cubic-bezier(.23,1,.32,1)', fill: 'forwards' }).onfinish = () => c.remove();
+  }
+
   /* ───── the coronation ───── */
   function finale() {
     const box = $('finale');
@@ -1252,9 +1331,16 @@ window.boot = async function (T, K, offline = false) {
     swap(ring.foot, '');
     toss(c);
     let swung = false,
+      drawn = 0,
       hit = false,
       returned = false,
       counter = false;
+    // an elf draws the bow first; both sides may do so, each once
+    const draw = (f, side) => {
+      if (f !== 1 || drawn & side) return;
+      drawn |= side;
+      play('pull0');
+    };
     const blow = () => {
       if (hit) return;
       hit = true;
@@ -1313,6 +1399,7 @@ window.boot = async function (T, K, offline = false) {
             (u) => {
               const k = 0.34 + u * 0.22;
               scene.pose?.(k, e);
+              if (k >= 0.365) draw(af, 1);
               if (!swung && k >= 0.455) {
                 swung = true;
                 sweep(af);
@@ -1330,7 +1417,10 @@ window.boot = async function (T, K, offline = false) {
                     swap(ring.line, 'Gegenschlag' + why(sum.back));
                     swap(ring.foot, calc(chip(sum.back.n, sum.back.n === 1 ? 'Schlag' : 'Schläge', 'def'), '<i>−</i>' + chip(Math.min(sum.back.n, sum.cover.n), 'abgewehrt', 'atk'), '<i>=</i>' + chip(Math.max(0, sum.back.n - sum.cover.n), 'durch', 'all')));
                   },
-                  () => scene.pose?.(0.56, e),
+                  (u) => {
+                    scene.pose?.(0.56, e);
+                    if (u >= 0.7) draw(df, 2);
+                  },
                 ],
               ]
             : []),

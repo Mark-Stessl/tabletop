@@ -51,7 +51,8 @@ export interface KrRoom extends RoomBase {
 const AWAY_MS = 30_000;
 
 /** How long the table needs to show a move before a bot makes the next one. */
-const SHOW = { move: 1300, turn: 2100, fight: 10_500, defended: 17_000 };
+// `lots` and `lot`: the throw for the first turn, plus so much for every round of it
+const SHOW = { lots: 1400, lot: 3600, move: 1300, turn: 2100, fight: 10_500, defended: 17_000 };
 
 const BOT_NAMES = ['Lina', 'Max', 'Emma', 'Paul', 'Mia', 'Felix', 'Hanna', 'Jonas'];
 
@@ -353,9 +354,11 @@ export class KroneModule implements GameModule<KrRoom> {
           ? victim && !victim.isBot && !victim.away
             ? SHOW.defended
             : SHOW.fight
-          : before?.current === state.current && before.round === state.round
-            ? SHOW.move
-            : SHOW.turn);
+          : !state.seq
+            ? SHOW.lots + SHOW.lot * (state.start?.length ?? 0)
+            : before?.current === state.current && before.round === state.round
+              ? SHOW.move
+              : SHOW.turn);
     this.host.changed(room, []);
   }
 
