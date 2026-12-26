@@ -15,7 +15,7 @@ export const factions = [
     'In Wäldern und an Schreinen zwei Angriffswürfel mehr und ein zusätzlicher Block.',
     '❧',
   ],
-  ['Zwerge', '#ffb229', 'Erzklamm', 'Befestigen kostet keinen Befehl. Einmal je Zug.', '⚒'],
+  ['Zwerge', '#ffb229', 'Erzklamm', 'Befestigen und Ausbauen kosten keinen Befehl. Einmal je Zug.', '⚒'],
   ['Orks', '#f35721', 'Glutwall', 'Ein zusätzlicher Treffer beim ersten Angriff im Zug.', '⚔'],
   [
     'Untote',
@@ -33,7 +33,13 @@ export const MAX_PLAYERS = 6,
   /** from this round on home castles can be attacked */
   homesOpen = 5,
   /** men who leave the ranks to build a city */
-  cityMen = 4;
+  cityMen = 4,
+  /** men who stay behind for every stage of a mine or a harbour */
+  siteMen = 3,
+  /** how often a land can be extended */
+  stages: Partial<Record<Terrain, number>> = { Mine: 3, Hafen: 3, Burg: 5 },
+  /** men a ship carries out of a harbour, by the stage of that harbour */
+  berths = [5, 10, 15, 19];
 const names =
   'Kronenfels Dornpass Birkenhain Wolfsgrat Mondau Tannwacht Aschenfurt Westmark Silberquell Graustein Moosbach Lichtung Goldklipp Runenfeld Adlerhorst Nebelgrund Zinnwald Sonnenhang Herbsthain Frostwall Sturmkliff Eisbach Lindau Fuchshügel Falkentor Blutried Feuergrat Hohlweg Bernhain Salzgrund Dämmerhain Tiefwald Schieferau Schattenfels Waldruh Blaustein Sternwarte Löwenbund Seewind Silberwacht Graufurt Immerhain Lichtquell Weidenau Hirschgrund Erzklamm Eisenpass Donnergrat Klippenwacht Glutwall Schlackental Aschenkranz Rotfels Nachtwacht Moorhain Dämmerklamm Rabentor Drachenhort Feuermark Flammenau Sturmspitze'.split(
     ' ',
@@ -151,6 +157,8 @@ export type Tile = {
   owner: number;
   n: number;
   fort: boolean;
+  /** how far a mine, a harbour or a castle has been extended */
+  level?: number;
   /** a ruin that still hides its treasure */
   loot?: boolean;
 };
@@ -187,6 +195,8 @@ export type Battle = {
     cover: number;
     firstStrike: boolean;
     fort: boolean;
+    /** blocks from the stages of a castle */
+    keep?: number;
   };
 };
 export type State = {
@@ -237,11 +247,34 @@ export function yieldPoints(s: State, i: number) {
 export function fortCost(s: State, i: number) {
   return s.players[s.current].f === 2 || s.lands[i] === 'Wald' ? 0 : 1;
 }
-/** men it takes: a city is built by four who stay there for good */
-export const fortMen = (s: State, i: number) => (s.lands[i] === 'Dorf' ? cityMen : 0);
-export function canFort(s: State, i: number) {
-  return !s.built && !s.tiles[i].fort && s.ap >= fortCost(s, i) && s.tiles[i].n > fortMen(s, i);
+export const level = (s: State, i: number) => s.tiles[i].level ?? 0;
+/** men it takes, who stay there for good: four for a city, three for a mine or harbour, two to six for a castle */
+export function fortMen(s: State, i: number) {
+  switch (s.lands[i]) {
+    case 'Dorf':
+      return cityMen;
+    case 'Burg':
+      return level(s, i) + 2;
+    case 'Mine':
+    case 'Hafen':
+      return siteMen;
+    default:
+      return 0;
+  }
 }
+/** nothing is left to build here */
+export const finished = (s: State, i: number) => {
+  const most = stages[s.lands[i]];
+  return most ? level(s, i) >= most : s.tiles[i].fort;
+};
+export function canFort(s: State, i: number) {
+  return !s.built && !finished(s, i) && s.ap >= fortCost(s, i) && s.tiles[i].n > fortMen(s, i);
+}
+/** Castles grow in turn: the first, third and fifth stage strengthen the wall, the second and fourth call a recruit. */
+export const keepWall = (s: State, i: number) => (s.lands[i] === 'Burg' ? Math.ceil(level(s, i) / 2) : 0);
+/** recruits a land adds every turn on its own */
+export const barracks = (s: State, i: number) =>
+  s.lands[i] === 'Mine' ? 1 + level(s, i) : s.lands[i] === 'Burg' ? Math.floor(level(s, i) / 2) : 0;
 export function income(s: State, p: number) {
   const ids = owned(s, p);
   return Math.floor(ids.length / 3) + ids.reduce((sum, i) => sum + yieldPoints(s, i), 0);
@@ -259,12 +292,13 @@ function begin(s: State) {
 }
 /** recruits per turn: a village and a plain count once, every mine counts */
 export function levy(s: State, p: number) {
-  const lands = owned(s, p).map((i) => s.lands[i]);
+  const own = owned(s, p),
+    lands = own.map((i) => s.lands[i]);
   return (
     3 +
     Number(lands.includes('Dorf')) +
     Number(lands.includes('Ebene')) +
-    lands.filter((t) => t === 'Mine').length +
+    own.reduce((sum, i) => sum + barracks(s, i), 0) +
     Number(s.players[p].f === 0)
   );
 }
@@ -326,6 +360,11 @@ export function siegeBonus(s: State, to: number, n: number, attack: number) {
 /** neighbours by land, and from a harbour every other harbour by ship */
 export const linked = (s: State, i: number) =>
   s.lands[i] === 'Hafen' ? [...adjacent[i], ...map.flatMap((m) => (m.i !== i && s.lands[m.i] === 'Hafen' ? [m.i] : []))] : adjacent[i];
+/** men who fit through one step: any number by land, by ship what the harbour can load */
+const width = (s: State, from: number, to: number) => (adjacent[from].includes(to) ? 19 : berths[level(s, from)]);
+/** the most men who can march from one land into another at once */
+export const marchMax = (s: State, from: number, to: number) =>
+  Math.min(s.tiles[from].n - 1, linked(s, from).includes(to) ? width(s, from, to) : 19);
 /** orders a march costs: one, or two for the dragons' flight over a mountain */
 export const marchCost = (s: State, from: number, to: number) => (linked(s, from).includes(to) ? 1 : 2);
 /** a home nobody may attack yet */
@@ -352,13 +391,22 @@ export function movable(s: State, from: number) {
   seen.delete(from);
   return [...seen];
 }
-/** the way troops take between two own lands, both ends included */
-export function route(s: State, from: number, to: number) {
+/** the way n troops take between two own lands, both ends included; ships that are too small are passed by */
+export function route(s: State, from: number, to: number, n = 1) {
   const before = new Map([[from, from]]);
-  for (const i of before.keys()) for (const j of linked(s, i)) if (!before.has(j) && s.tiles[j].owner === s.tiles[from].owner) before.set(j, i);
+  for (const i of before.keys())
+    for (const j of linked(s, i))
+      if (!before.has(j) && s.tiles[j].owner === s.tiles[from].owner && width(s, i, j) >= n) before.set(j, i);
   const way = [to];
   while (way[0] !== from && before.has(way[0])) way.unshift(before.get(way[0])!);
   return way;
+}
+/** the most men who can move between two own lands at once */
+export function moveMax(s: State, from: number, to: number) {
+  const most = Math.min(s.tiles[from].n - 1, 20 - s.tiles[to].n);
+  if (s.moved) return Math.min(most, width(s, from, to));
+  const pass = [...berths].reverse().find((n) => route(s, from, to, n)[0] === from) ?? 0;
+  return Math.min(most, pass);
 }
 const valid = (x: unknown, min: number, max: number): x is number =>
   Number.isInteger(x) && Number(x) >= min && Number(x) <= max;
@@ -425,7 +473,9 @@ function battle(s: State, from: number, to: number, n: number, attack: number, r
   const a = s.tiles[from],
     b = s.tiles[to],
     att = s.current,
-    def = b.owner;
+    def = b.owner,
+    // siege engines bring down two blocks of a castle, the rest holds
+    keep = Math.max(0, keepWall(s, to) - (attack === 2 ? 2 : 0));
   const af = s.players[att].f,
     df = s.players[def]?.f ?? -1,
     guard = s.players[def]?.guard ?? rng.int(0, 2);
@@ -448,7 +498,8 @@ function battle(s: State, from: number, to: number, n: number, attack: number, r
       (to === 0 ? throneWall : 0) +
       (df === 1 && forest ? 1 : 0) +
       (counter ? 1 : 0) +
-      (b.fort && attack !== 2 ? 1 : 0) -
+      (b.fort && attack !== 2 ? 1 : 0) +
+      keep -
       (attack === 1 ? 1 : 0),
   );
   const kills = Math.min(b.n, Math.max(0, hits - blocks) + (count(dd, 5) >= 2 ? 1 : 0));
@@ -483,11 +534,14 @@ function battle(s: State, from: number, to: number, n: number, attack: number, r
       cover: wall(ad) + (attack === 0 ? 0 : 1),
       firstStrike: af === 3 && !s.attacked,
       fort: b.fort,
+      keep,
     },
   };
   a.n -= lost;
   b.n -= kills;
   if (attack === 2) b.fort = false;
+  // whoever breaks in leaves one stage in ruins
+  if (b.level && !b.n) b.level--;
   if (taken) {
     a.n -= n - lost;
     b.owner = att;
@@ -544,13 +598,14 @@ export function applyAction(state: State, id: string, a: Action, rng: Rng): Stat
     if (!canFort(s, from)) return null;
     s.ap -= fortCost(s, from);
     src.n -= fortMen(s, from);
-    src.fort = true;
+    if (stages[s.lands[from]]) src.level = level(s, from) + 1;
+    else src.fort = true;
     s.built = true;
-    log(s, map[from].name + (s.lands[from] === 'Dorf' ? ' zur Stadt ausgebaut' : ' befestigt'));
+    log(s, map[from].name + (src.level ? ' · Stufe ' + src.level : s.lands[from] === 'Dorf' ? ' zur Stadt ausgebaut' : ' befestigt'));
     return s;
   }
   if (type === 'move') {
-    if (!valid(to, 0, map.length - 1) || !valid(n, 1, src.n - 1) || !movable(s, from).includes(to) || s.tiles[to].n + n > 20) return null;
+    if (!valid(to, 0, map.length - 1) || !movable(s, from).includes(to) || !valid(n, 1, moveMax(s, from, to))) return null;
     if (s.moved) s.ap--;
     s.moved = true;
     src.n -= n;
@@ -562,8 +617,8 @@ export function applyAction(state: State, id: string, a: Action, rng: Rng): Stat
     type !== 'march' ||
     !s.ap ||
     !valid(to, 0, map.length - 1) ||
-    !valid(n, 1, src.n - 1) ||
     !reachable(s, from).includes(to) ||
+    !valid(n, 1, marchMax(s, from, to)) ||
     !valid(plan, 0, 2)
   )
     return null;
@@ -614,7 +669,7 @@ export function botAction(s: State): Action {
       reachable(s, from)
         .map((to) => {
           const t = s.tiles[to],
-            strength = s.tiles[from].n - 1;
+            strength = marchMax(s, from, to);
           return {
             from,
             to,
@@ -628,6 +683,7 @@ export function botAction(s: State): Action {
               (to === 0 && t.owner < 0 ? 1 + t.n * 0.2 + Math.max(0, 11 - strength) : t.n * 1.35) -
               Number(t.owner >= 0 && s.lands[to] === 'Berg') -
               (t.fort ? 1 : 0) -
+              keepWall(s, to) -
               map[to].ring * 0.3,
           };
         }),
@@ -647,13 +703,18 @@ export function botAction(s: State): Action {
     const back = own
       .filter((i) => s.tiles[i].n > 3 && !reachable(s, i).length && movable(s, i).includes(best.from))
       .sort((a, b) => s.tiles[b].n - s.tiles[a].n)[0];
-    const n = back === undefined ? 0 : Math.min(s.tiles[back].n - 1, 20 - s.tiles[best.from].n);
+    const n = back === undefined ? 0 : moveMax(s, back, best.from);
     if (n > 1) return { seq, type: 'move', from: back, to: best.from, n };
   }
-  const fort = own.filter((i) => canFort(s, i)).sort((a, b) => value(b) - value(a))[0];
+  // mines pay for themselves; a castle grows once homes can be attacked and enough men are left to hold it
+  const grows = (i: number) =>
+    s.lands[i] === 'Dorf' || s.lands[i] === 'Mine' || (s.lands[i] === 'Burg' && s.round >= homesOpen - 1);
+  const fort = own
+    .filter((i) => canFort(s, i) && (s.lands[i] !== 'Burg' || s.tiles[i].n - fortMen(s, i) > 2))
+    .sort((a, b) => Number(grows(b)) - Number(grows(a)) || value(b) - value(a))[0];
   if (
     fort !== undefined &&
-    (s.lands[fort] === 'Dorf' ||
+    (grows(fort) ||
       !fortCost(s, fort) ||
       (value(fort) > 1 && s.ap === 1 && (!best || best.weight < 3)))
   )
@@ -667,7 +728,7 @@ export function botAction(s: State): Action {
       to,
       n: strength,
       plan:
-        s.tiles[to].fort || (to === 0 && s.tiles[0].owner < 0 && strength >= 6) ? 2 : (seq + from) % 3 === 1 ? 1 : 0,
+        s.tiles[to].fort || keepWall(s, to) || (to === 0 && s.tiles[0].owner < 0 && strength >= 6) ? 2 : (seq + from) % 3 === 1 ? 1 : 0,
     };
   }
   return { seq, type: 'end', plan: (seq + s.current) % 3 };

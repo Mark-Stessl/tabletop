@@ -1,4 +1,4 @@
-import { factions, classic, cityMen, diceCount, homesOpen, income, levy, movable, route, shuffleLands, target, yieldPoints } from '../krone';
+import { berths, factions, fortMen, classic, cityMen, diceCount, homesOpen, income, levy, marchMax, movable, moveMax, route, shuffleLands, target, yieldPoints } from '../krone';
 import { describe, expect, it } from 'vitest';
 import type { ClientMessage, ServerMessage } from '../protocol';
 import { krOutPlaces, krPlaces } from '../places';
@@ -433,6 +433,63 @@ describe('Krone rules', () => {
     expect(q.tiles[ruin].loot).toBe(false);
     expect(applyAction(q, '0', { seq: 1, type: 'end', plan: 0 }, r)!.find).toBeNull();
   });
+  it('extends mines, harbours and castles for men who stay there', () => {
+    const r = createRng(1),
+      s = createGame(seats, r),
+      mine = classic.indexOf('Mine'),
+      home = s.players[0].home;
+    s.current = 0;
+    s.tiles[mine] = { owner: 0, n: 5, fort: false };
+    const before = levy(s, 0);
+    const q = applyAction(s, '0', { seq: 0, type: 'fort', from: mine }, r)!;
+    expect(q.tiles[mine]).toMatchObject({ n: 2, level: 1, fort: false });
+    expect(q.ap).toBe(s.ap - 1);
+    expect(levy(q, 0)).toBe(before + 1);
+    // one building a turn, and three stages at most
+    expect(applyAction(q, '0', { seq: q.seq, type: 'fort', from: home }, r)).toBeNull();
+    s.tiles[mine].level = 3;
+    expect(applyAction(s, '0', { seq: 0, type: 'fort', from: mine }, r)).toBeNull();
+    // a castle costs two men first and six in the end, and grows a wall and a barracks in turn
+    const costs = [0, 1, 2, 3, 4].map((level) => {
+      s.tiles[home] = { owner: 0, n: 20, fort: false, level };
+      return fortMen(s, home);
+    });
+    expect(costs).toEqual([2, 3, 4, 5, 6]);
+    s.tiles[mine].level = 0;
+    s.tiles[home].level = 5;
+    expect(levy(s, 0)).toBe(before + 2);
+    expect(applyAction(s, '0', { seq: 0, type: 'fort', from: home }, r)).toBeNull();
+  });
+  it('lets a castle hold by its stages, siege break two of them and the winner inherit one less', () => {
+    const r = createRng(1),
+      s = createGame(seats, r),
+      to = s.players[1].home,
+      from = adjacent[to][0];
+    s.current = 0;
+    s.round = homesOpen;
+    s.tiles[from] = { owner: 0, n: 12, fort: false };
+    s.tiles[to] = { owner: 1, n: 1, fort: false, level: 5 };
+    s.players[1].guard = 1;
+    const hit = (plan: number) => applyAction(s, '0', { seq: 0, type: 'march', from, to, n: 11, plan }, { ...r, int: () => 0 })!;
+    expect(hit(0).battle!.detail).toMatchObject({ keep: 3, blocks: 3 });
+    expect(hit(2).battle!.detail).toMatchObject({ keep: 1, blocks: 1 });
+    expect(hit(0).tiles[to]).toMatchObject({ owner: 0, level: 4 });
+  });
+  it('loads only as many men on a ship as the harbour has room for', () => {
+    const r = createRng(1),
+      s = createGame(seats, r),
+      [from, to] = map.filter((m) => m.terrain === 'Hafen').map((m) => m.i);
+    s.current = 0;
+    s.tiles[from] = { owner: 0, n: 20, fort: false };
+    expect(marchMax(s, from, to)).toBe(berths[0]);
+    expect(applyAction(s, '0', { seq: 0, type: 'march', from, to, n: berths[0] + 1, plan: 0 }, r)).toBeNull();
+    s.tiles[from].level = 1;
+    expect(marchMax(s, from, to)).toBe(berths[1]);
+    s.tiles[to] = { owner: 0, n: 1, fort: false };
+    expect(moveMax(s, from, to)).toBe(berths[1]);
+    expect(applyAction(s, '0', { seq: 0, type: 'move', from, to, n: berths[1] + 1 }, r)).toBeNull();
+    expect(applyAction(s, '0', { seq: 0, type: 'move', from, to, n: berths[1] }, r)?.tiles[to].n).toBe(1 + berths[1]);
+  });
   it('shuffles the lands but keeps castles, throne, coast and distances', () => {
     const seen = new Set<string>();
     for (let k = 1; k <= 40; k++) {
@@ -462,7 +519,8 @@ describe('Krone rules', () => {
             throw Error('invalid board');
         }
         expect(s.phase).toBe('gameOver');
-        expect(rank(s, 0)).toBeGreaterThan(0);
+        // whoever is knocked out ranks below zero, the winner never does
+        expect(Math.max(...s.players.map((_, i) => rank(s, i)))).toBeGreaterThan(0);
       }
   });
 });

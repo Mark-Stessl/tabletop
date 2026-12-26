@@ -754,7 +754,7 @@ window.realmMarks = function (T, scene) {
     WALL = new Path2D('M0 0H7V6H13V0H21V6H27V0H34V22Q34 25 31 25H3Q0 25 0 22Z');
   let hovered = -1,
     last = 0;
-  function shield(c, { n, fort, color, tone: state, ward, owned }) {
+  function shield(c, { n, fort, level, color, tone: state, ward, owned }) {
     c.setTransform(2, 0, 0, 2, 0, 0);
     c.clearRect(0, 0, 128, 128);
     const rim = c.createLinearGradient(20, 9, 100, 120),
@@ -784,6 +784,16 @@ window.realmMarks = function (T, scene) {
     c.fillStyle = '#ffffff1f';
     c.fill(GLINT);
     drawNumber(c, String(n), 64, 60, 46, 70);
+    // one gold stud for every stage
+    for (let k = 0; k < level; k++) {
+      c.beginPath();
+      c.arc(64 + (k - (level - 1) / 2) * 12.5, 104 - Math.abs(k - (level - 1) / 2) * 4, 5, 0, 7);
+      c.lineWidth = 3.5;
+      c.strokeStyle = '#22110a';
+      c.stroke();
+      c.fillStyle = '#ffd766';
+      c.fill();
+    }
     if (!fort) return;
     c.save();
     c.translate(47, 97);

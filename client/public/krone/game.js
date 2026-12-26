@@ -27,7 +27,7 @@ window.boot = async function (T, K, offline = false) {
     ['hall', 'win', 'march'].map((n) => [n, new Audio(n + '.mp3')]),
   );
   // client/art/krone/sounds.mjs builds these; several takes each, so no two blows sound the same
-  const TAKES = { swipe: 3, parry: 3, iron: 3, buckler: 2, chop: 2, bow: 3, arrow: 2, stuck: 1, fire: 1, walk: 1, build: 1, pick: 6, muster: 6, charge: 6 };
+  const TAKES = { swipe: 3, parry: 3, iron: 3, buckler: 2, chop: 2, bow: 3, arrow: 2, stuck: 1, fire: 1, walk: 1, build: 1, pick: 6, muster: 6, charge: 6, cry: 6 };
   for (const [n, takes] of Object.entries(TAKES))
     for (let i = 0; i < takes; i++) audio[n + i] = new Audio('sound/' + n + i + '.mp3');
   // one recording of a throw per die, twice over for a big fight
@@ -99,7 +99,8 @@ window.boot = async function (T, K, offline = false) {
   function deed(old) {
     const share = s.current === myIndex() ? 1 : 0.55,
       men = (g) => K.owned(g, g.current).reduce((sum, i) => sum + g.tiles[i].n, 0);
-    if (s.tiles.some((v, i) => v.fort && !old.tiles[i].fort)) play('build0', share);
+    if (s.tiles.some((v, i) => v.owner === s.current && old.tiles[i].owner !== s.current)) houseSound('cry', s.current);
+    else if (s.tiles.some((v, i) => (v.fort && !old.tiles[i].fort) || (v.level || 0) > (old.tiles[i].level || 0))) play('build0', share);
     else if (men(s) > men(old)) houseSound('muster', s.current);
     else if (s.tiles.some((v, i) => v.n !== old.tiles[i].n)) play('walk0', share);
   }
@@ -332,6 +333,7 @@ window.boot = async function (T, K, offline = false) {
         extra: extra(
           [counter, K.guards[e.guard]],
           [d.fort && e.attack !== 2, 'Mauer'],
+          [d.keep, 'Burgmauern', d.keep],
           [e.def >= 0 && K.map[e.to].terrain === 'Berg', 'Berg'],
           [e.to === 0, 'Mauern von Kronenfels'],
           [df === 1 && wood, 'Elfen im Wald'],
@@ -450,13 +452,14 @@ window.boot = async function (T, K, offline = false) {
       const t = s.tiles[to],
         own = t.owner === s.current,
         foe = !own && t.n > 0,
-        max = Math.max(1, Math.min(s.tiles[sel].n - 1, foe ? 19 : 20 - t.n));
+        max = Math.max(1, most(sel, to)),
+        ship = max < s.tiles[sel].n - 1 && K.map[sel].terrain === 'Hafen' && !K.adjacent[sel].includes(to) ? '. Das Schiff fasst ' + K.berths[K.level(s, sel)] : '';
       const big = foe && to === 0 && t.owner < 0;
       setDeck(
         'to' + to,
         orders(own ? Number(s.moved) : K.marchCost(s, sel, to)) +
           '<div class="row">' +
-          where(to, foe ? count(t.n, big ? 'Wächter' : 'Gegner', big ? 'Wächter' : 'Gegner') + (t.fort ? ' hinter Mauern' : ' in Stellung') : benefit(to, true)) +
+          where(to, foe ? count(t.n, big ? 'Wächter' : 'Gegner', big ? 'Wächter' : 'Gegner') + (t.fort || K.keepWall(s, to) ? ' hinter Mauern' : ' in Stellung') + ship : benefit(to, true) + ship) +
           '<div class="muster"><div class="step"><button data-step="-1" aria-label="Eine weniger">−</button><output id="much">' + num(n, 46) +
           '</output><button data-step="1" aria-label="Eine mehr">+</button></div><input id="count" type="range" min="1" max="' + max + '" value="' + n +
           '" style="--v:' + share(n, max) + '" aria-label="Truppen"></div>' +
@@ -483,7 +486,9 @@ window.boot = async function (T, K, offline = false) {
       const v = s.tiles[sel],
         room_ = Math.min(20 - v.n, s.pool),
         cost = K.fortCost(s, sel),
-        men = K.fortMen(s, sel);
+        men = K.fortMen(s, sel),
+        done_ = K.finished(s, sel),
+        stage_ = K.stages[K.map[sel].terrain] ? K.level(s, sel) + 1 : 0;
       return setDeck(
         'own' + sel,
         orders() +
@@ -494,9 +499,9 @@ window.boot = async function (T, K, offline = false) {
           piece('move', 'i-marsch', 'Verschieben', v.n < 2 ? 'zu wenige' : !shift().length ? 'kein Ziel' : s.moved ? '1 Befehl' : 'gratis', '', !shift().length) +
           piece(
             'fort',
-            'i-burg',
-            v.fort ? 'Befestigt' : men ? 'Stadt bauen' : 'Befestigen',
-            v.fort ? 'steht schon' : s.built ? 'nächster Zug' : men ? (v.n > men ? men + ' Truppen' : 'ab ' + (men + 1) + ' Truppen') : cost ? '1 Befehl' : 'kostenlos',
+            stage_ ? icon(sel) : 'i-burg',
+            stage_ ? (done_ ? 'Ausgebaut' : 'Stufe ' + stage_) : done_ ? 'Befestigt' : men ? 'Stadt bauen' : 'Befestigen',
+            done_ ? (stage_ ? 'höchste Stufe' : 'steht schon') : s.built ? 'nächster Zug' : men ? (v.n > men ? men + ' Truppen' : 'ab ' + (men + 1) + ' Truppen') : cost ? '1 Befehl' : 'kostenlos',
             '',
             !K.canFort(s, sel),
           ) +
@@ -512,6 +517,8 @@ window.boot = async function (T, K, offline = false) {
         '</p></div></div>' + end + '</div>',
     );
   }
+  // how many can go from one land to another: a ship only takes what the harbour can load
+  const most = (from, to) => (s.tiles[to].owner === s.current ? K.moveMax(s, from, to) : K.marchMax(s, from, to));
   function setCount(v) {
     const c = $('count');
     n = Math.max(1, Math.min(+c.max, v));
@@ -792,7 +799,7 @@ window.boot = async function (T, K, offline = false) {
     }
     if (goals().includes(i)) {
       to = i;
-      n = Math.min(s.tiles[sel].n - 1, s.tiles[i].owner === s.current ? 20 - s.tiles[i].n : 19);
+      n = most(sel, i);
     } else if (s.tiles[i].owner === s.current) {
       sel = sel === i ? -1 : i;
       to = -1;
@@ -811,24 +818,29 @@ window.boot = async function (T, K, offline = false) {
   viewer.hidden = true;
   document.body.append(viewer);
   function benefit(i, after = false) {
+    const recruits = K.barracks(s, i),
+      wall = K.keepWall(s, i),
+      grown = [wall && '+' + count(wall, 'Block', 'Blocks'), recruits && '+' + count(recruits, 'Rekrut', 'Rekruten') + ' je Zug'].filter(Boolean).join(', '),
+      home = s.players.some((p, k) => p.home === i && k === s.tiles[i].owner);
     return {
       Dorf: s.tiles[i].fort && !after ? 'Stadt: +1 Splitter je Runde und +1 Rekrut' : '+1 Rekrut je Zug. Für ' + K.cityMen + ' Truppen wird es zur Stadt',
       Ebene: '+1 Rekrut je Zug',
-      Mine: '+1 Rekrut je Zug, und jede Mine zählt',
-      Hafen: 'Von hier fahren Schiffe in jeden anderen Hafen',
+      Mine: '+' + count(recruits, 'Rekrut', 'Rekruten') + ' je Zug, und jede Mine zählt',
+      Hafen: 'Schiffe bringen bis zu ' + K.berths[K.level(s, i)] + ' Truppen in jeden anderen Hafen',
       Ruine: s.tiles[i].loot ? 'Hier liegt ein Schatz für den ersten Eroberer' : 'Der Schatz ist schon gehoben',
       Wald: 'Mauern kosten hier nichts',
       Berg: '+1 Block für die Abwehr',
       Schrein: '+1 Splitter je Runde',
       Thron:
         '+' + K.throneIncome + ' Splitter je Runde' + (K.protectedThrone(s) ? '. Geschützt bis Ende Runde ' + s.throneUntil : ''),
-      Burg: !s.players.some((p, k) => p.home === i && k === s.tiles[i].owner)
-        ? '+1 Splitter je Runde'
-        : s.round < K.homesOpen
-          ? 'Heimatburg, erst ab Runde ' + K.homesOpen + ' angreifbar'
-          : 'Heimatburg, jetzt angreifbar',
+      Burg:
+        (!home ? '+1 Splitter je Runde' : s.round < K.homesOpen ? 'Heimatburg, erst ab Runde ' + K.homesOpen + ' angreifbar' : 'Heimatburg, jetzt angreifbar') +
+        (grown ? '. ' + grown : ''),
     }[K.map[i].terrain];
   }
+  // what the next stage adds
+  const gain = (i) =>
+    ({ Mine: '+1 Rekrut je Zug', Hafen: 'mehr Platz auf den Schiffen', Burg: K.level(s, i) % 2 ? '+1 Rekrut je Zug' : '+1 Block für die Abwehr' })[K.map[i].terrain];
   function leaveSite(resume = true) {
     site = -1;
     scene.setSite(-1);
@@ -875,7 +887,7 @@ window.boot = async function (T, K, offline = false) {
       pic(pair ? 'i-bruecke' : preview ? 'i-stadt' : icon(i), 'sight') +
       '<div><h3>' + (pair ? K.map[pair[0]].name + ' – ' + K.map[pair[1]].name : a.name) + '</h3><p>' +
       (pair ? 'Hier führt der Weg über den Fluss' : preview ? 'So sähe hier eine Stadt aus: +1 Splitter je Runde' : benefit(i)) + '</p>' +
-      (pair ? '' : '<p class="held">' + (owner ? pic('p' + owner.f) + esc(owner.name) : pic(watch(i)[1]) + watch(i)[0]) + ', ' + count(t.n, 'Truppe', 'Truppen') + (t.fort ? ', befestigt' : '') + '</p>') +
+      (pair ? '' : '<p class="held">' + (owner ? pic('p' + owner.f) + esc(owner.name) : pic(watch(i)[1]) + watch(i)[0]) + ', ' + count(t.n, 'Truppe', 'Truppen') + (t.fort ? ', befestigt' : t.level ? ', Stufe ' + t.level : '') + '</p>') +
       '</div>' +
       (!pair && a.terrain === 'Dorf' && !t.fort ? btn(preview ? 'village' : 'town', preview ? 'Wieder als Dorf' : 'Als Stadt zeigen', 'primary') : '') +
       '<button class="turn right" data-do="rightSite" aria-label="Nach rechts drehen">' + pic('i-drehen') + '</button></div>';
@@ -897,7 +909,8 @@ window.boot = async function (T, K, offline = false) {
       temple = throne || (a.terrain === 'Schrein' && !owner);
     const facts = [
       [icon(i), benefit(i)],
-      ...(t.fort && a.terrain !== 'Burg' ? [['i-burg', 'Mauern: +1 Block für die Abwehr']] : []),
+      ...(K.stages[a.terrain] && owner && !K.finished(s, i) ? [['i-burg', 'Stufe ' + (K.level(s, i) + 1) + ' kostet ' + K.fortMen(s, i) + ' Truppen: ' + gain(i)]] : []),
+      ...(t.fort ? [['i-burg', 'Mauern: +1 Block für die Abwehr']] : []),
       ...(i === 0 ? [['i-schildwall', throne ? 'Wächter: 5 Würfel, 1 Block und 1 Gegenschlag mehr' : 'Hohe Mauern: +1 Block für die Abwehr']] : []),
       ...(a.terrain === 'Schrein' && !owner ? [['i-schildwall', 'Tempelritter würfeln immer mit ' + K.shrineDice + ' Würfeln']] : []),
       ...(throne ? [['i-rekrut', 'Jede Runde kommen 2 Wächter nach'], ['i-belagerung', 'Je 4 Angreifer +1 Treffer, höchstens 3']] : []),
@@ -911,7 +924,7 @@ window.boot = async function (T, K, offline = false) {
     modal(
       '',
       '<div class="view" style="--cloth:' + (owner ? 'var(--cloth' + owner.f + ')' : 'var(--enamel)') + '"><i class="sun"></i>' + pic(icon(i), 'scene', a.terrain) +
-        '<div class="title"><small>' + (a.terrain === 'Dorf' && t.fort ? 'Stadt' : a.terrain) + '</small><h2>' + a.name + '</h2></div>' +
+        '<div class="title"><small>' + (a.terrain === 'Dorf' && t.fort ? 'Stadt' : a.terrain) + (t.level ? ', Stufe ' + t.level : '') + '</small><h2>' + a.name + '</h2></div>' +
         '<div class="owner">' + (owner ? pic('p' + owner.f, '', F[owner.f][0]) : temple ? pic(watch(i)[1]) : '') + '<b>' + (owner ? esc(owner.name) : temple ? watch(i)[0] : 'Freies Land') + '</b></div>' +
         '<div class="shield" role="img" aria-label="' + count(t.n, 'Truppe', 'Truppen') + '">' + num(t.n, 50) + '</div></div>' +
         '<ul class="facts">' + facts.map(([img, text]) => '<li>' + pic(img) + '<span>' + text + '</span></li>').join('') + '</ul>' +
@@ -930,9 +943,9 @@ window.boot = async function (T, K, offline = false) {
     const at = (test) => s.tiles.findIndex((v, i) => test(v, old.tiles[i])),
       grown = at((v, o) => v.n > o.n),
       left = at((v, o) => v.n < o.n && v.owner === o.owner),
-      built = at((v, o) => v.fort && !o.fort),
+      built = at((v, o) => (v.fort && !o.fort) || (v.level || 0) > (o.level || 0)),
       name = (i) => '<b>' + K.map[i].name + '</b>';
-    if (built >= 0) return { i: built, text: 'befestigt ' + name(built) };
+    if (built >= 0) return { i: built, text: s.tiles[built].level ? 'baut ' + name(built) + ' auf Stufe ' + s.tiles[built].level + ' aus' : 'befestigt ' + name(built) };
     if (grown < 0) return null;
     const n = s.tiles[grown].n - (s.tiles[grown].owner === old.tiles[grown].owner ? old.tiles[grown].n : 0);
     if (left < 0) return { i: grown, text: count(n, 'Rekrut', 'Rekruten') + ' für ' + name(grown) };
@@ -1346,6 +1359,7 @@ window.boot = async function (T, K, offline = false) {
       empty = !won && e.kills === e.right,
       good = !own || (e.def === myIndex()) !== (won || empty);
     c.phase = 'result';
+    if (won) houseSound('cry', e.att);
     light(0);
     light(1);
     // The map learns the outcome while the picture stands still, so nothing heavy is left for the way out.
@@ -1451,7 +1465,7 @@ window.boot = async function (T, K, offline = false) {
       sel = from;
       to = i;
       moving = false;
-      n = Math.min(s.tiles[sel].n - 1, 19);
+      n = most(sel, to);
       houseSound('pick', s.current);
       return render();
     }

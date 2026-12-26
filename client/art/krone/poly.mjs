@@ -28,9 +28,11 @@ export const grow = (ring, t, dy = 0) => {
 };
 
 export class Poly {
-  constructor() { this.faces = []; this.stack = [new T.Matrix4()]; this.seed = 11; this.part = 'body'; }
+  constructor() { this.faces = []; this.stack = [new T.Matrix4()]; this.seed = 11; this.part = 'body'; this.grips = {}; }
   // everything built inside `fn` belongs to a part the game can move on its own
   as(part, fn) { const before = this.part; this.part = part; fn(this); this.part = before; return this; }
+  // the place in the fist this part turns about
+  hold(m) { this.grips[this.part] = new T.Vector3().setFromMatrixPosition(m).toArray(); return m; }
   within(m, fn) {
     this.stack.push(this.stack.at(-1).clone().multiply(m)); fn(this); this.stack.pop(); return this;
   }

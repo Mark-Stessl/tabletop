@@ -45,6 +45,14 @@ window.realmLook = (() => {
     for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { const a = P[j * (nx + 1) + i], b = P[j * (nx + 1) + i + 1], d = P[(j + 1) * (nx + 1) + i + 1], e = P[(j + 1) * (nx + 1) + i]; if ((i + j) % 2) { tri(a, b, e); tri(b, d, e); } else { tri(a, b, d); tri(a, d, e); } }
     return 'url(' + c.toDataURL('image/webp', 0.95) + ')';
   }
+  // a picture that failed to load is asked for again, twice at most, instead of leaving a torn frame
+  addEventListener('error', (e) => {
+      const img = e.target,
+        tries = +(img.dataset?.tries || 0);
+      if (img.tagName !== 'IMG' || tries > 1) return;
+      img.dataset.tries = tries + 1;
+      setTimeout(() => (img.src = img.src.split('?')[0] + '?' + (tries + 1)), 250 * (tries + 1));
+    }, true);
   const pic = (n, cls = '', alt = '') => '<img class="' + cls + '" src="art/' + n + '.webp" alt="' + alt + '" draggable="false">';
   // every surface of the interface, painted once and handed to the style sheet
   function dress(colors) {

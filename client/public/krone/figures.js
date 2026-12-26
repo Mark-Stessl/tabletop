@@ -90,7 +90,48 @@ window.realmFigures = async function (T) {
     return out;
   };
   const whole = new Map();
+  /* How each house strikes. arm: shoulder angle at the top of the blow and where it lands. point: where the weapon
+     points in the picture then (0 straight at the enemy, 90 degrees up). lean: how far the body goes back and forth. */
+  const RAD = Math.PI / 180,
+    BLOWS = [
+      { arm: [2.75, 1.38], point: [128, -6], lean: [0.16, -0.3] }, // sword: from over the shoulder straight down
+      { arm: [0.78, 0.84], point: [90, 90], lean: [0.05, -0.02], off: [0.15, -0.75] }, // bow: raise it, draw, let go
+      { arm: [2.5, 1.32], point: [142, 2], lean: [0.2, -0.36] }, // hammer: a long way round
+      { arm: [2.6, 1.3], point: [148, -4], lean: [0.22, -0.4] }, // axe: head first into the enemy
+      { arm: [1.9, 1.2], point: [138, 18], lean: [0.14, -0.3] }, // scythe: reaps down and towards itself
+      {},
+      { arm: [2.75, 1.38], point: [128, -6], lean: [0.16, -0.3] },
+      { arm: [-0.55, 1.28], point: [8, -3], lean: [0.12, -0.34] }, // spear: held level, thrust
+      { arm: [2.35, 1.12], point: [125, -8], lean: [0.16, -0.3] }, // the burning two-hander
+    ];
+  const mix = (a, b, u) => a + (b - a) * u;
+  // up: raised (0 to 1), hit: landed (0 to 1), k: how much of it all counts
+  function swing(who, up, hit, k = 1) {
+    const { arm, point, lean = [0, 0], off } = BLOWS[who.f];
+    who.torso.rotation.z = (lean[0] * up * (1 - hit) + lean[1] * hit) * k;
+    who.torso.rotation.y = (0.26 * up - 0.46 * hit) * k * (who.f === 1 ? 0.35 : 1);
+    if (!who.arm) return;
+    const shoulder = mix(arm[0] * up, arm[1], hit) * k;
+    who.arm.rotation.z = shoulder;
+    if (who.off) {
+      const lift = 1.25 * up * k;
+      who.off.rotation.set(0, mix(off[1] * up, off[0], hit) * k, lift);
+      // the arrow lies level on the string until it flies
+      who.shaft.rotation.z = -(who.shaft.rest + lift) * up * k;
+      who.shaft.visible = hit < 0.5 || !k;
+    }
+    if (!who.weapon) return;
+    // the wrist turns so that the weapon points where it should, however the arm and the body stand
+    const rest = who.rest,
+      top = point[0] * RAD - arm[0] - rest,
+      low = point[1] * RAD - arm[1] - lean[1] - rest,
+      near = (v, to) => v - Math.round((v - to) / (2 * Math.PI)) * 2 * Math.PI,
+      a = near(top, 0),
+      b = near(low, a);
+    who.weapon.rotation.set(0, who.edge * Math.max(up, hit) * k, mix(a * up, b, hit) * k, 'ZYX');
+  }
   return {
+    swing,
     material,
     // the finished piece in one draw, on its stand, or without it
     piece(f, stand = true, small = false) {
@@ -126,20 +167,47 @@ window.realmFigures = async function (T) {
         part.shape ??= geometry(part);
         const [x, y, z] = part.pivot,
           leg = name.startsWith('leg'),
-          joint = (joints[name] = node(leg ? p : torso, leg ? [x, y, z] : [x, y - waist, z]));
+          held = { weapon: 'arm', shaft: 'off' }[name],
+          hand = held && parts[held].pivot,
+          joint = (joints[name] = hand
+            ? node(joints[held], [x - hand[0], y - hand[1], z - hand[2]])
+            : node(leg ? p : torso, leg ? [x, y, z] : [x, y - waist, z]));
         joint.add(new T.Mesh(part.shape, material));
       }
       // the working end of what the weapon hand holds, for the streak it leaves in the air:
       // a blade ends at the far corner, a hammer, axe or scythe is carried head up
-      const tip = new T.Vector3();
-      if (parts.arm)
-        for (let i = 0, best = -9, p = parts.arm.points; i < p.length; i += 3) {
-          const d = f === 0 || f === 6 || f === 8 ? Math.hypot(p[i], p[i + 1], p[i + 2]) : p[i + 1];
-          if (d > best) (best = d), tip.set(p[i], p[i + 1], p[i + 2]);
+      const tip = new T.Vector3(),
+        end = new T.Vector3(),
+        p_ = parts.weapon?.points || [],
+        blade = f === 0 || f === 6 || f === 8;
+      for (let i = 0, best = -9; i < p_.length; i += 3) {
+        const d = blade ? Math.hypot(p_[i], p_[i + 1], p_[i + 2]) : p_[i + 1];
+        if (d > best) (best = d), end.set(p_[i], p_[i + 1], p_[i + 2]);
+      }
+      tip.copy(end);
+      if (joints.shaft) {
+        const q = parts.shaft.points;
+        let far = 0;
+        for (let i = 0; i < q.length; i += 3) {
+          const d = Math.hypot(q[i], q[i + 1], q[i + 2]);
+          if (d > far) (far = d), (joints.shaft.rest = Math.atan2(q[i + 1], q[i]));
+        }
+      }
+      // the corner that stands out furthest from the shaft is the edge; it has to face the enemy
+      let edge = 0;
+      if (f === 2 || f === 3 || f === 4)
+        for (let i = 0, best = 0; i < p_.length; i += 3) {
+          const d = Math.hypot(p_[i], p_[i + 2]);
+          if (p_[i + 1] > 0.3 && d > best) (best = d), (edge = Math.atan2(p_[i + 2], p_[i])), tip.set(p_[i], p_[i + 1], p_[i + 2]);
         }
       return {
         f,
         tip,
+        edge,
+        rest: Math.atan2(end.y, end.x),
+        weapon: joints.weapon,
+        off: joints.off,
+        shaft: joints.shaft,
         root,
         p,
         torso,

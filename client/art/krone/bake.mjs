@@ -12,7 +12,7 @@ const SHINE = { matte: 0, metal: 200, gold: 255, glow: 128 };
 const HUMAN = { arm: [-0.222, 1.465, 0], leg0: [-0.09, 0.94, 0], leg1: [0.09, 0.94, 0] };
 const PIVOT = [
   HUMAN,
-  { ...HUMAN, arm: [0.2, 1.475, 0] },
+  { ...HUMAN, arm: [0.2, 1.475, 0], off: [-0.2, 1.475, 0] },
   { arm: [-0.275, 1.0, 0], leg0: [-0.125, 0.52, 0], leg1: [0.125, 0.52, 0] },
   { arm: [-0.305, 1.485, 0], leg0: [-0.125, 0.94, 0], leg1: [0.125, 0.94, 0] },
   { arm: [-0.21, 1.46, 0] },
@@ -37,7 +37,7 @@ FOLK.forEach(({ make, name, color }, f) => {
   for (const face of m.faces) (parts[face.part] ??= []).push(face);
   const figure = { name, parts: [] };
   for (const [part, faces] of Object.entries(parts)) {
-    const at = PIVOT[f][part] ?? [0, 0, 0];
+    const at = m.grips[part] ?? PIVOT[f][part] ?? [0, 0, 0];
     const xyz = new Int16Array(faces.length * 9), look = new Uint8Array(faces.length * 4);
     faces.forEach((face, i) => {
       face.p.forEach((p, k) => [p.x - at[0], p.y - at[1], p.z - at[2]].forEach((v, a) => {
