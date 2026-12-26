@@ -35,6 +35,14 @@ const PARTS: [string, ReactNode][] = [
     </>,
   ],
   [
+    'Hintergrundmusik in Schnappalarm',
+    <>„Lagune“ ist mit ChatGPT von OpenAI erstellt.</>,
+  ],
+  [
+    'Karten in Orakel',
+    <>Die Kartenbilder sind mit ChatGPT von OpenAI erstellt. Einige Profilbilder sind Ausschnitte daraus.</>,
+  ],
+  [
     'Bilder in Donnerbalken',
     <>Karten und Raumdekoration sind mit ChatGPT von OpenAI erstellt und von uns bearbeitet. Die Köpfe der Gäste sind Ausschnitte aus den Karten.</>,
   ],
