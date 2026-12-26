@@ -185,7 +185,7 @@ export function createGame(seats: Seat[], rng: Rng): State {
   });
   const tiles = map.map((a) => {
     const owner = players.findIndex((p) => p.home === a.i);
-    return { owner, n: owner >= 0 ? 5 : a.i === 0 ? 30 : a.terrain === 'Schrein' ? 2 : 1, fort: false };
+    return { owner, n: owner >= 0 ? 5 : a.i === 0 ? throneGuards : a.terrain === 'Schrein' ? 2 : 1, fort: false };
   });
   const s: State = {
     players,
@@ -206,6 +206,12 @@ export function createGame(seats: Seat[], rng: Rng): State {
   return s;
 }
 export const throneIncome = 4;
+/** The crown seat is a fortress: its wall always blocks. The unclaimed guard rolls
+ *  more dice, strikes back once more and calls new men every round. */
+export const throneWall = 1,
+  throneGuards = 30,
+  throneDice = 5,
+  throneRecovery = 2;
 export function protectedThrone(s: State) {
   return s.tiles[0].owner >= 0 && s.round <= (s.throneUntil ?? 0);
 }
@@ -214,7 +220,7 @@ function claimThrone(s: State) {
   log(s, 'Kronenfels geschützt bis Ende Runde ' + s.throneUntil + ' · +' + throneIncome + ' Splitter je Wertung');
 }
 export function siegeBonus(s: State, to: number, n: number, attack: number) {
-  return to === 0 && s.tiles[0].owner < 0 && attack === 2 ? Math.min(4, Math.floor(n / 3)) : 0;
+  return to === 0 && s.tiles[0].owner < 0 && attack === 2 ? Math.min(3, Math.floor(n / 4)) : 0;
 }
 export function reachable(s: State, from: number) {
   if (!map[from] || s.tiles[from].owner !== s.current) return [];
@@ -242,6 +248,8 @@ function end(s: State, guard: number) {
     s.players.forEach((v, i) => {
       v.score += income(s, i);
     });
+    const crown = s.tiles[0];
+    if (crown.owner < 0 && crown.n) crown.n = Math.min(throneGuards, crown.n + throneRecovery);
     log(s, 'Wertung ' + s.round + ' · ' + s.players.map((v, i) => factions[v.f][0] + ' +' + income(s, i)).join(' · '));
     if (s.round >= limit || s.players.some((p) => p.score >= target)) {
       s.phase = 'gameOver';
@@ -252,9 +260,9 @@ function end(s: State, guard: number) {
   }
   begin(s);
 }
-export function diceCount(faction: number, to: number, n: number, defenders: number) {
+export function diceCount(faction: number, to: number, n: number, defenders: number, guarded = false) {
   const forest = ['Schrein', 'Wald'].includes(map[to].terrain);
-  return [Math.min(4, n) + Number(faction === 0 && n >= 3) + (faction === 1 && forest ? 2 : 0), Math.min(3, defenders)];
+  return [Math.min(4, n) + Number(faction === 0 && n >= 3) + (faction === 1 && forest ? 2 : 0), Math.min(guarded ? throneDice : 3, defenders)];
 }
 function battle(s: State, from: number, to: number, n: number, attack: number, rng: Rng) {
   const a = s.tiles[from],
@@ -266,7 +274,7 @@ function battle(s: State, from: number, to: number, n: number, attack: number, r
     guard = s.players[def]?.guard ?? rng.int(0, 2);
   const forest = map[to].terrain === 'Wald' || map[to].terrain === 'Schrein';
   const roll = (len: number) => Array.from({ length: len }, () => rng.int(0, 5));
-  const dice = diceCount(af, to, n, b.n);
+  const dice = diceCount(af, to, n, b.n, to === 0 && def < 0);
   const ad = roll(dice[0]),
     dd = roll(dice[1]);
   const count = (d: number[], k: number) => d.filter((x) => x === k).length;
@@ -280,13 +288,14 @@ function battle(s: State, from: number, to: number, n: number, attack: number, r
     0,
     wall(dd) +
       Number(def >= 0 && map[to].terrain === 'Berg') +
+      (to === 0 ? throneWall : 0) +
       (df === 1 && forest ? 1 : 0) +
       (counter ? 1 : 0) +
       (b.fort && attack !== 2 ? 1 : 0) -
       (attack === 1 ? 1 : 0),
   );
   const kills = Math.min(b.n, Math.max(0, hits - blocks) + (count(dd, 5) >= 2 ? 1 : 0));
-  const retaliation = count(dd, 0) + count(dd, 2) + (guard === 2 ? 1 : 0) + (counter && guard === 1 ? 1 : 0);
+  const retaliation = count(dd, 0) + count(dd, 2) + (guard === 2 ? 1 : 0) + (counter && guard === 1 ? 1 : 0) + (to === 0 && def < 0 ? 1 : 0);
   const lost = Math.min(n, Math.max(0, retaliation - wall(ad) - (attack === 0 ? 0 : 1)) + (count(ad, 5) >= 2 ? 1 : 0));
   const taken = kills === b.n && lost < n;
   const e: Battle = {
@@ -437,7 +446,7 @@ export function botAction(s: State): Action {
               (distance(from, to) === 2 ? 1 : 0) +
               (t.owner >= 0 ? 2 : 0) +
               Math.min(5, strength) * 1.1 -
-              (to === 0 && t.owner < 0 ? 1 + t.n * 0.18 + Math.max(0, 6 - strength) : t.n * 1.35) -
+              (to === 0 && t.owner < 0 ? 1 + t.n * 0.2 + Math.max(0, 11 - strength) : t.n * 1.35) -
               Number(t.owner >= 0 && map[to].terrain === 'Berg') -
               (t.fort ? 1 : 0) -
               map[to].ring * 0.3,

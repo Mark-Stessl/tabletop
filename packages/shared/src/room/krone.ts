@@ -13,7 +13,6 @@ import {
 import type { Rng } from '../stadtgold/rng';
 import type { GameState } from '../mensch/types';
 import {
-  DELAYS,
   RequestError,
   cryptoRng,
   isObject,
@@ -33,9 +32,15 @@ export interface KrRoom extends RoomBase {
   /** pending bot / takeover move, keyed by seq */
   actTimer: TimerHandle | null;
   actKey: string | null;
+  /** since when each absent player has been gone (host clock) */
+  goneSince: Map<string, number>;
+  awayTimer: TimerHandle | null;
   /** host clock until which the table is still animating the last events (bots wait for it) */
   busyUntil: number;
 }
+
+/** A player who is gone this long shows as offline and a bot plays on for them. */
+const AWAY_MS = 30_000;
 
 const BOT_NAMES = ['Lina', 'Max', 'Emma', 'Paul', 'Mia', 'Felix', 'Hanna', 'Jonas'];
 
@@ -95,6 +100,8 @@ export class KroneModule implements GameModule<KrRoom> {
       emptyTimer: null,
       seats: [seat],
       match: null,
+      goneSince: new Map(),
+      awayTimer: null,
       rng: this.deps.sgRng?.() ?? cryptoRng(),
       actTimer: null,
       actKey: null,
@@ -132,7 +139,10 @@ export class KroneModule implements GameModule<KrRoom> {
   }
 
   setConnected(room: KrRoom, id: string, connected: boolean): void {
-    room.seats = room.seats.map((s) => (s.id === id ? { ...s, connected } : s));
+    room.seats = room.seats.map((s) => (s.id === id ? { ...s, connected, away: false } : s));
+    if (connected) room.goneSince.delete(id);
+    else room.goneSince.set(id, this.host.now());
+    this.watchAbsent(room);
   }
 
   dropSeat(room: KrRoom, id: string): void {
@@ -169,6 +179,8 @@ export class KroneModule implements GameModule<KrRoom> {
 
   dispose(room: KrRoom): void {
     this.clearTimer(room);
+    if (room.awayTimer !== null) this.deps.clearTimeout(room.awayTimer);
+    room.awayTimer = null;
   }
 
   exportRoom(room: KrRoom): RoomSnapshot {
@@ -196,7 +208,9 @@ export class KroneModule implements GameModule<KrRoom> {
       version: copy.version,
       emptyTimer: null,
       match: copy.kr.game,
-      seats: copy.kr.seats.map((s) => ({ ...s, connected: !!s.isBot })),
+      seats: copy.kr.seats.map((s) => ({ ...s, connected: !!s.isBot, away: false })),
+      goneSince: new Map(copy.kr.seats.filter((s) => !s.isBot).map((s) => [s.id, this.host.now()])),
+      awayTimer: null,
       rng: this.deps.sgRng?.() ?? cryptoRng(),
       actTimer: null,
       actKey: null,
@@ -205,6 +219,7 @@ export class KroneModule implements GameModule<KrRoom> {
   }
 
   afterImport(room: KrRoom): void {
+    this.watchAbsent(room);
     this.schedule(room);
   }
 
@@ -241,6 +256,27 @@ export class KroneModule implements GameModule<KrRoom> {
 
   // ---------- automation ----------
 
+  /** Hands the seats of players who stay away to a bot; the next deadline sets the clock. */
+  private watchAbsent(room: KrRoom): void {
+    if (room.awayTimer !== null) this.deps.clearTimeout(room.awayTimer);
+    room.awayTimer = null;
+    const waiting = room.seats.filter((s) => !s.away && room.goneSince.has(s.id));
+    if (!waiting.length) return;
+    const left = Math.min(...waiting.map((s) => room.goneSince.get(s.id)!)) + AWAY_MS - this.host.now();
+    room.awayTimer = this.deps.setTimeout(
+      () => {
+        room.awayTimer = null;
+        if (!this.host.isLive(room)) return;
+        const now = this.host.now();
+        const gone = (s: FbSeat) => !s.connected && now - (room.goneSince.get(s.id) ?? now) >= AWAY_MS;
+        room.seats = room.seats.map((s) => (gone(s) ? { ...s, away: true } : s));
+        this.watchAbsent(room);
+        this.host.changed(room, []);
+      },
+      Math.max(0, left),
+    );
+  }
+
   private clearTimer(room: KrRoom): void {
     if (room.actTimer !== null) this.deps.clearTimeout(room.actTimer);
     room.actTimer = null;
@@ -254,7 +290,7 @@ export class KroneModule implements GameModule<KrRoom> {
     const seat = room.seats.find((s) => s.id === cur.id);
     // a bot moves after what is still being shown
     const busy = Math.max(0, room.busyUntil - this.host.now());
-    const delay = seat?.isBot ? 610 + busy : seat && !seat.connected ? DELAYS.takeover : null;
+    const delay = seat?.isBot || seat?.away ? 610 + busy : null;
     const key = delay === null ? null : `${m.seq}:${cur.id}`;
     if (key === room.actKey) return;
     this.clearTimer(room);

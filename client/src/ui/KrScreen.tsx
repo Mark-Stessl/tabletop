@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { krone, type RoomInfo, type FbSeat } from '@tabletop/shared';
 import { useTableUp } from '../net/loading';
-import { useSoundMuted, useVolumes } from '../audio/sound';
+import { setVolume, useSoundMuted, useVolumes } from '../audio/sound';
 import { useEarned } from './MatchCoins';
 
 interface Props {
@@ -42,6 +42,8 @@ export function KrScreen(p: Props) {
           return v.onAction(e.data.data);
         case 'faction':
           return v.onFaction(e.data.data);
+        case 'volume':
+          return setVolume(e.data.data.channel, e.data.data.value);
         case 'leave':
           return v.onLeave();
         case 'drawn':

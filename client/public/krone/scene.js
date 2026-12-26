@@ -1,4 +1,4 @@
-window.realmScene = function (THREE, K, pick, inspect) {
+window.realmScene = function (THREE, K, pick, inspect, folk) {
   const T = THREE,
     S = new T.Scene(),
     C = new T.PerspectiveCamera(34, 1, 0.1, 300),
@@ -28,8 +28,7 @@ window.realmScene = function (THREE, K, pick, inspect) {
     steel = 0xc5dae0;
   const relief = window.realmRelief(T);
   let mats = {},
-    geos = {},
-    sculpt = false;
+    geos = {};
   function mesh(p, geo, c, ...v) {
     let m =
       typeof c == 'number'
@@ -52,30 +51,9 @@ window.realmScene = function (THREE, K, pick, inspect) {
   }
   const boxG = new T.BoxGeometry(),
     ballG = new T.DodecahedronGeometry(1, 0),
-    orbG = new T.IcosahedronGeometry(1, 3),
-    beadG = new T.IcosahedronGeometry(1, 1),
-    roundG = rounded(0.17),
-    ball = (p, c, ...v) => shape(p, sculpt ? (Math.max(v[3], v[4], v[5]) > 0.07 ? orbG : beadG) : ballG, c, ...v),
-    box = (p, c, ...v) => shape(p, sculpt ? roundG : boxG, c, ...v);
-  // a unit cube with softened edges
-  function rounded(r) {
-    const geo = new T.BoxGeometry(1, 1, 1, 3, 3, 3),
-      pos = geo.attributes.position,
-      normal = geo.attributes.normal,
-      v = new T.Vector3(),
-      core = new T.Vector3();
-    for (let i = 0; i < pos.count; i++) {
-      v.fromBufferAttribute(pos, i);
-      core.copy(v).clampScalar(r - 0.5, 0.5 - r);
-      v.sub(core).normalize();
-      normal.setXYZ(i, v.x, v.y, v.z);
-      v.multiplyScalar(r).add(core);
-      pos.setXYZ(i, v.x, v.y, v.z);
-    }
-    return geo;
-  }
+    ball = (p, c, ...v) => shape(p, ballG, c, ...v),
+    box = (p, c, ...v) => shape(p, boxG, c, ...v);
   function cy(p, c, x, y, z, r, h, b = r, n = 16) {
-    if (sculpt && n > 5) n = Math.max(20, n * 2);
     let k = [r, h, b, n];
     return mesh(p, (geos[k] ??= new T.CylinderGeometry(r, b, h, n)), c, x, y, z);
   }
@@ -84,11 +62,6 @@ window.realmScene = function (THREE, K, pick, inspect) {
       v = new T.Vector3(...b),
       m = cy(p, c, ...u.clone().lerp(v, 0.5).toArray(), t, u.distanceTo(v), r, 8);
     m.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), v.sub(u).normalize());
-    // rounded joints instead of cut-off sticks
-    if (sculpt) {
-      if (r >= 0.1) ball(p, c, ...a, r, r, r);
-      if (t >= 0.1) ball(p, c, ...b, t, t, t);
-    }
     return m;
   }
   function plate(p, c, points, z, d) {
@@ -97,9 +70,9 @@ window.realmScene = function (THREE, K, pick, inspect) {
       p,
       new T.ExtrudeGeometry(s, {
         depth: d,
-        bevelThickness: sculpt ? 0.017 : 0.012,
-        bevelSize: sculpt ? 0.015 : 0.012,
-        bevelSegments: sculpt ? 4 : 1,
+        bevelThickness: 0.012,
+        bevelSize: 0.012,
+        bevelSegments: 1,
       }),
       c,
       0,
@@ -134,780 +107,13 @@ window.realmScene = function (THREE, K, pick, inspect) {
     m.rotation.x = -pi / 2;
   }
   const palette = K.colors.map((v) => parseInt(v.slice(1), 16)).concat(0x8996a3);
-  function carry(shield) {
-    shield.position.set(0.36, 0.27, -0.55);
-    shield.rotation.y = 0.42;
-    shield.scale.setScalar(0.76);
-  }
-  function fighter(f, fine = false) {
-    sculpt = fine;
-    let weapon,
-      orc = f === 3,
-      green = palette[f],
-      red = green,
-      skin = 0x789836;
-
-    let root = g(world),
-      wings = [],
-      p = g(root),
-      coat = orc ? red : green,
-      flesh = orc ? skin : f === 4 ? ivory : 0xffbd82;
-    shadow(root, 0, 0, 2.1, 1.8);
-    cy(p, dark, 0, 0.09, 0, 0.61, 0.16, 0.68, 32);
-    cy(p, gold, 0, 0.155, 0, 0.62, 0.034, 0.63, 32);
-    cy(p, coat, 0, 0.18, 0, 0.58, 0.04, 0.6, 32);
-    cy(p, 0x42353a, 0, 0.203, 0, 0.504, 0.02, 0.511, 32);
-    for (let j = 0; j < 18; j++) {
-      const a = (j * pi) / 9;
-      box(p, gold, 0.545 * cos(a), 0.204, 0.545 * sin(a), 0.048, 0.011, 0.029).rotation.y = -a;
-    }
-    let body = g(p, 0, 0.79, 0);
-    for (let s of [-1, 1]) {
-      let x = s * 0.19;
-      rod(p, fine && f === 5 ? coat : iron, [0, 0.86, s * 0.15], [x, 0.34, s * 0.23], 0.149, 0.12);
-      ball(p, fine && f === 5 ? coat : leather, x, 0.31, s * 0.23, 0.24, 0.14, 0.155);
-      cy(p, gold, x * 0.83, 0.45, s * 0.215, 0.13, 0.06);
-    }
-    cy(body, coat, 0, 0.08, 0, 0.21, 0.37, 0.354, 9);
-    cy(body, orc ? iron : green, 0, 0.46, 0, 0.395, 0.57, 0.23, 9);
-    cy(body, leather, 0, 0.23, 0, 0.293, 0.128);
-    box(body, gold, 0.3, 0.232, 0, 0.065, 0.11, 0.14);
-    rod(body, gold, [0.303, 0.29, 0.12], [0.31, 0.69, -0.21], 0.036);
-    let head = g(body, 0.09, 0.98, 0);
-    ball(head, flesh, 0.07, 0, 0, 0.32, 0.322, 0.32);
-    for (let s of [-1, 1]) {
-      if (f === 1 || orc) rod(head, flesh, [0, 0.01, s * 0.22], [-0.18, 0.18, s * 0.49], 0.105, 0);
-      ball(head, dark, 0.333, 0.04, 0.119 * s, 0.04, 0.046, 0.039);
-      box(head, orc ? 0x36552b : leather, 0.33, 0.109, s * 0.133, 0.065, 0.047, 0.155).rotation.x = -s * 0.32;
-      let a = ball(body, orc ? iron : green, 0, 0.689, s * 0.364, 0.26, 0.23, 0.222);
-      if (orc) {
-        for (let j of [-1, 0, 1]) rod(body, ivory, [0.12 * j, 0.825, 0.403 * s], [0.25 * j, 1.03, 0.54 * s], 0.074, 0);
-        ball(body, red, 0, 0.676, 0.411 * s, 0.26, 0.152, 0.2);
-      }
-    }
-    if (orc) {
-      ball(head, skin, 0.228, -0.133, 0, 0.225, 0.161, 0.251);
-      box(head, dark, 0.426, -0.103, 0, 0.025, 0.023, 0.264);
-      for (let s of [-1, 1]) rod(head, ivory, [0.379, -0.16, s * 0.154], [0.449, 0.009, s * 0.17], 0.047, 0);
-      ball(head, dark, -0.099, 0.196, 0, 0.269, 0.213, 0.308);
-      cy(head, gold, -0.15, 0.42, 0, 0.081, 0.11);
-      ball(head, dark, -0.24, 0.535, 0, 0.19, 0.15, 0.13);
-      rod(head, dark, [-0.3, 0.53, 0], [-0.57, 0.14, 0], 0.133, 0.033);
-    } else if (f === 1 || f === 4) {
-      ball(head, green, -0.132, 0.047, 0, 0.373, 0.407, 0.389);
-      rod(head, green, [-0.13, 0.14, 0], [-0.57, 0.19, 0], 0.3, 0.005);
-      ball(head, gold, 0.068, 0.299, 0, 0.231, 0.061, 0.274);
-      plate(
-        body,
-        green,
-        [
-          [-0.2, 0.78],
-          [-0.4, 0.62],
-          [-0.785, -0.45],
-          [-0.23, -0.27],
-        ],
-        0,
-        0.4,
-      );
-      for (let i = 0; i < 3; i++)
-        rod(body, ivory, [-0.33, 0.5, i * 0.075], [-0.59 - i * 0.066, 1.15, i * 0.075], 0.021);
-    }
-
-    if (f === 0 || f === 6) {
-      cy(head, steel, 0, 0.08, 0, 0.323, 0.431, 0.373, 10);
-      ball(head, iron, 0, 0.29, 0, 0.34, 0.19, 0.34);
-      cy(head, gold, 0, 0.267, 0, 0.344, 0.056);
-      box(head, dark, 0.348, 0.09, 0, 0.05, 0.083, 0.4);
-      for (let j = -2; j <= 2; j++) box(head, dark, 0.36, -0.045, 0.065 * j, 0.038, 0.102, 0.026);
-      ball(head, coat, -0.147, 0.483, 0, 0.335, 0.16, 0.099);
-      rod(head, coat, [-0.28, 0.49, 0], [-0.58, 0.23, 0], 0.14, 0.02);
-      plate(
-        body,
-        coat,
-        [
-          [-0.2, 0.78],
-          [-0.4, 0.62],
-          [-0.66, -0.42],
-          [-0.23, -0.27],
-        ],
-        0,
-        0.4,
-      );
-    }
-    if (f === 2) {
-      cy(head, iron, 0, 0.234, 0, 0.24, 0.254, 0.359, 10);
-      cy(head, gold, 0, 0.14, 0, 0.36, 0.065);
-      for (let j = -2; j <= 2; j++) {
-        rod(head, 0xb64c17, [0.31, -0.076, j * 0.11], [0.42, -0.57 + Math.abs(j) * 0.09, j * 0.08], 0.106, 0.037);
-        ball(head, gold, 0.42, -0.49 + Math.abs(j) * 0.09, j * 0.08, 0.065, 0.044, 0.06);
-      }
-      body.scale.y = 0.8;
-      body.scale.z = 1.16;
-      body.scale.x = 1.16;
-    }
-    if (f === 4) {
-      for (let j of [-1, 1]) ball(head, dark, 0.333, 0.04, 0.119 * j, 0.06, 0.085, 0.077);
-      for (let j = -2; j <= 2; j++) box(head, ivory, 0.313, -0.154, 0.061 * j, 0.063, 0.107, 0.049);
-      cy(head, gold, 0, 0.343, 0, 0.32, 0.11);
-      for (let i = 0; i < 7; i++) cy(head, gold, 0.28 * cos(i * 0.898), 0.463, 0.28 * sin(i * 0.898), 0, 0.211, 0.066);
-    }
-    let armed = f !== 1,
-      arm = g(body, 0, 0.626, armed ? 0.36 : -0.36);
-
-    rod(arm, flesh, [0, 0, 0], [0.45, -0.22, 0], 0.146, 0.102);
-    rod(arm, leather, [0.22, -0.11, 0], [0.379, -0.188, 0], 0.145, 0.135);
-    ball(arm, flesh, 0.45, -0.22, 0, 0.135, 0.135, 0.135);
-    if (armed) {
-      weapon = g(arm, 0.45, -0.22, 0);
-      weapon.scale.y = 1.17;
-      cy(weapon, leather, 0, 0.298, 0, 0.04, 1.36);
-      for (let y of [-0.365, 0.56, 0.942]) cy(weapon, gold, 0, y, 0, 0.06, 0.08);
-      if (orc) {
-        plate(
-          weapon,
-          iron,
-          [
-            [-0.16, 0.93],
-            [0.14, 0.91],
-            [0.36, 1.085],
-            [0.426, 0.766],
-            [0.315, 0.438],
-            [0.129, 0.61],
-            [-0.16, 0.644],
-          ],
-          0,
-          0.105,
-        );
-        plate(
-          weapon,
-          steel,
-          [
-            [0.36, 1.085],
-            [0.426, 0.766],
-            [0.315, 0.438],
-            [0.448, 0.532],
-            [0.53, 0.81],
-            [0.47, 1.011],
-          ],
-          0,
-          0.1,
-        );
-        ball(weapon, gold, 0, 0.788, 0.07, 0.07, 0.07, 0.045);
-      } else if (f === 2) {
-        box(weapon, iron, 0, 0.78, 0, 0.62, 0.345, 0.33);
-        for (let i of [-1, 1]) box(weapon, gold, i * 0.245, 0.78, 0, 0.056, 0.38, 0.35);
-        box(weapon, gold, 0, 0.78, 0.177, 0.14, 0.14, 0.025).rotation.z = 0.785;
-      } else {
-        box(weapon, gold, 0, 0.18, 0, 0.45, 0.069, 0.083);
-        plate(
-          weapon,
-          steel,
-          [
-            [-0.081, 0.21],
-            [-0.067, 0.99],
-            [0, 1.18],
-            [0.068, 0.99],
-            [0.081, 0.21],
-          ],
-          0,
-          0.06,
-        );
-        box(weapon, gold, 0, 0.55, 0.04, 0.019, 0.648, 0.014);
-      }
-    } else {
-      let q = g(arm, 0.475, -0.2, 0);
-      q.rotation.z = -pi / 2;
-      for (let [r, c, y] of [
-        [0.476, gold, 0],
-        [0.427, green, 0.04],
-        [0.18, gold, 0.075],
-        [0.13, iron, 0.12],
-      ])
-        cy(q, c, 0, y, 0, r, 0.067, r, 12);
-      for (let i = 0; i < 8; i++)
-        ball(q, gold, 0.353 * cos((i * pi) / 4), 0.088, 0.353 * sin((i * pi) / 4), 0.034, 0.034, 0.034);
-    }
-    rod(body, flesh, [0, 0.63, armed ? -0.36 : 0.36], [0.35, 0.245, armed ? -0.45 : 0.45], 0.148, 0.09);
-    ball(body, flesh, 0.35, 0.245, armed ? -0.45 : 0.45, 0.128, 0.145, 0.128);
-    if (!armed) {
-      let bow = g(body, 0.35, 0.245, 0.45);
-      for (let s of [-1, 1]) {
-        rod(bow, gold, [0, 0, 0], [-0.06, 0.4 * s, 0], 0.038);
-        rod(bow, gold, [-0.06, 0.4 * s, 0], [-0.29, 0.715 * s, 0], 0.036, 0.016);
-      }
-      rod(bow, ivory, [-0.29, -0.715, 0], [-0.29, 0.715, 0], 0.009);
-      root.rotation.y = 0;
-    }
-    if (armed && !orc) {
-      let q = g(body, 0.39, 0.33, -0.45);
-      q.rotation.z = -pi / 2;
-      if (fine) carry(q);
-      cy(q, gold, 0, 0, 0, 0.42, 0.094, 0.42, 8);
-      cy(q, coat, 0, 0.055, 0, 0.36, 0.05, 0.36, 8);
-      ball(q, gold, 0, 0.09, 0, 0.13, 0.07, 0.13);
-    }
-    if (f === 5) {
-      body.clear();
-      body.position.y = 0.66;
-      ball(body, coat, 0, 0.086, 0, 0.63, 0.424, 0.328);
-      ball(body, gold, 0.23, 0.112, 0, 0.336, 0.36, 0.303);
-      rod(body, coat, [-0.32, 0.08, 0], [-0.9, 0.05, 0.3], 0.22, 0.079);
-      rod(body, coat, [-0.9, 0.05, 0.3], [-1.16, 0.386, 0.36], 0.083, 0);
-      arm = g(body, 0.22, 0.21, 0);
-      rod(arm, coat, [0, 0, 0], [0.23, 0.57, 0], 0.27, 0.166);
-      ball(arm, coat, 0.34, 0.65, 0, 0.379, 0.25, 0.251);
-      ball(arm, coat, 0.614, 0.556, 0, 0.299, 0.127, 0.164);
-      for (let j of [-1, 1]) {
-        rod(arm, gold, [0.212, 0.79, 0.13 * j], [-0.14, 1.145, 0.25 * j], 0.09, 0);
-        ball(arm, gold, 0.494, 0.692, 0.181 * j, 0.065, 0.055, 0.043);
-        let wing = g(body, -0.14, 0.28, j * 0.2);
-        wing.rotation.x = j * 0.51;
-        wings.push(wing);
-        plate(
-          wing,
-          coat,
-          [
-            [0, 0],
-            [-0.27, 0.96],
-            [-0.76, 1.29],
-            [-1.21, 0.39],
-            [-0.69, 0.55],
-            [-0.72, 0.1],
-            [-0.36, 0.26],
-          ],
-          0,
-          0.063,
-        );
-        for (let a of [
-          [-0.76, 1.29],
-          [-1.21, 0.39],
-          [-0.72, 0.1],
-        ])
-          rod(wing, gold, [-0.27, 0.96, 0.04], [...a, 0.04], 0.041, 0.012);
-      }
-    }
-    // Enamel, lamellar edges and distinct crests remain visible in the duel camera.
-    if (f !== 5) {
-      for (const j of [-1, 1]) {
-        for (let i = 0; i < 3; i++) ball(body, gold, 0.176 - i * 0.128, 0.682, j * 0.566, 0.033, 0.033, 0.026);
-        rod(body, leather, [0.14, 0.3, j * 0.21], [0.16, 0.65, j * 0.305], 0.033);
-        if (f === 2) {
-          rod(head, ivory, [0.01, 0.24, 0.24 * j], [-0.08, 0.32, 0.52 * j], 0.105, 0.077);
-          rod(head, ivory, [-0.08, 0.32, 0.52 * j], [0.035, 0.52, 0.56 * j], 0.077, 0.002);
-        }
-        if (f === 4) ball(head, ice, 0.383, 0.044, j * 0.127, 0.027, 0.037, 0.036);
-        if (f === 1) rod(head, gold, [0.12, 0.28, j * 0.23], [-0.06, 0.53, j * 0.33], 0.056, 0.002);
-        if (f === 0 || f === 6) {
-          ball(head, gold, 0.018, 0.044, 0.36 * j, 0.076, 0.073, 0.035);
-          for (let l = -1; l <= 1; l++) ball(head, gold, l * 0.108, -0.106, 0.353 * j, 0.018, 0.018, 0.016);
-          if (!f)
-            for (let l = 0; l < 5; l++)
-              rod(head, coat, [-0.06, 0.456, 0], [-0.58 + l * 0.103, 0.48 + l * 0.076, j * 0.06], 0.08, 0.012);
-        }
-      }
-      for (let i = -2; i <= 2; i++)
-        box(body, gold, 0.303 * cos(i * 0.49), 0.217, 0.303 * sin(i * 0.49), 0.035, 0.046, 0.048);
-      ball(body, gold, 0.396, 0.579, 0, 0.07, 0.111, 0.111);
-      ball(body, coat, 0.439, 0.579, 0, 0.061, 0.079, 0.079);
-    } else {
-      for (let j of [-1, 1]) {
-        ball(arm, dark, 0.532, 0.7, 0.201 * j, 0.017, 0.041, 0.018);
-        for (let i = 0; i < 3; i++)
-          rod(arm, ivory, [0.57 + i * 0.1, 0.529, j * 0.123], [0.61 + i * 0.1, 0.397, j * 0.119], 0.042, 0.002);
-        for (let i = 0; i < 4; i++)
-          ball(body, 0xd18c45, -0.08 - i * 0.114, 0.27 - i * 0.042, j * 0.229, 0.096, 0.095, 0.07);
-      }
-      for (let i = 0; i < 5; i++) cy(body, gold, -0.23 - i * 0.121, 0.53 - i * 0.067, 0, 0, 0.24, 0.093, 5);
-    }
-    if (f !== 5) {
-      head.scale.setScalar(f === 2 ? 0.94 : 0.87);
-      body.scale.y *= f === 2 ? 1.05 : 1.1;
-      const accent = [0x2353af, 0x00614b, 0x99401a, 0x831e11, 0x451966, 0x832651, 0x444552][f];
-      // Layered pauldrons, knee cups, studded boots, segmented armour.
-      for (const q of [-1, 1]) {
-        ball(p, iron, 0.178 * q + 0.048, 0.556, 0.223 * q, 0.16, 0.154, 0.151);
-        ball(p, gold, 0.178 * q + 0.141, 0.563, 0.223 * q, 0.061, 0.077, 0.082);
-        ball(p, fine ? iron : steel, 0.19 * q + 0.158, 0.329, 0.23 * q, fine ? 0.09 : 0.119, fine ? 0.075 : 0.097, fine ? 0.125 : 0.149);
-        for (let l = 0; l < 3; l++) {
-          const j = g(body, -0.024, 0.524 + l * 0.076, q * (0.4 - l * 0.011));
-          j.rotation.x = q * 0.25;
-          cy(j, l === 1 ? gold : f === 1 ? accent : iron, 0, 0, 0, 0.217, 0.078, 0.243, 10);
-        }
-        if (f === 0 || f === 6) {
-          ball(head, gold, 0.13, 0.212, q * 0.323, 0.043, 0.039, 0.037);
-          rod(head, gold, [0.364, 0.177, 0.015 * q], [0.365, -0.078, 0.015 * q], 0.018);
-          rod(head, steel, [0.337, 0.171, 0.06 * q], [0.093, 0.165, 0.34 * q], 0.026);
-          ball(head, 0xbcecff, 0.366, 0.083, 0.086 * q, 0.015, 0.013, 0.043);
-        }
-        if (f === 3) {
-          ball(head, 0xffdb55, 0.365, 0.035, q * 0.11, 0.026, 0.026, 0.031);
-          rod(head, ivory, [0.23, -0.145, q * 0.265], [0.39, -0.051, q * 0.26], 0.046, 0.003);
-          ball(head, gold, -0.067, 0.049, q * 0.39, 0.051, 0.056, 0.038);
-        }
-        if (f === 2)
-          for (let k = 0; k < 4; k++)
-            ball(head, k === 2 ? gold : 0x9b3713, 0.35 + 0.025 * k, -0.186 - 0.068 * k, 0.177 * q, 0.079, 0.087, 0.07);
-        if (f === 4) rod(head, gold, [0.122, 0.37, q * 0.197], [0.162, 0.694, q * 0.197], 0.061, 0.004);
-        if (f === 1) rod(head, ivory, [-0.12, 0.14, 0.24 * q], [-0.293, 0.3, 0.49 * q], 0.08, 0.003);
-      }
-      for (let j = 0; j < 9; j++) {
-        const a = j * 0.355 - 1.42;
-        const part = g(body, 0.287 * cos(a), 0.088, 0.287 * sin(a));
-        part.rotation.y = -a;
-        part.rotation.z = 0.19;
-        box(part, j % 2 ? accent : coat, 0, 0, 0, 0.069, 0.29, 0.097);
-        box(part, gold, 0.012, -0.122, 0, 0.072, 0.022, 0.096);
-      }
-      for (let k = 0; k < 5; k++)
-        rod(
-          body,
-          k % 2 ? accent : coat,
-          [-0.212, 0.64, (k - 2) * 0.107],
-          [-0.589 - 0.034 * cos(k * 4), -0.346 - 0.054 * sin(k * 2), (k - 2) * 0.147],
-          0.073,
-          0.099,
-        );
-      if (!orc && armed) {
-        const shield = g(body, 0.39, 0.33, -0.45);
-        shield.rotation.z = -pi / 2;
-        if (fine) carry(shield);
-        for (let k = 0; k < 8; k++) {
-          let a = (pi * k) / 4;
-          ball(shield, gold, 0.318 * cos(a), 0.083, 0.318 * sin(a), 0.022, 0.028, 0.022);
-          rod(
-            shield,
-            k % 2 ? ivory : gold,
-            [0.099 * cos(a), 0.088, 0.099 * sin(a)],
-            [0.282 * cos(a), 0.088, 0.282 * sin(a)],
-            0.046,
-            0.002,
-          );
-        }
-        ball(shield, accent, 0, 0.154, 0, 0.075, 0.045, 0.075);
-      }
-    } else {
-      for (const q of [-1, 1]) {
-        rod(arm, 0x69223a, [0.094, 0.53, 0.213 * q], [-0.194, 0.82, 0.473 * q], 0.139, 0.001);
-        rod(arm, ivory, [0.37, 0.759, 0.191 * q], [0.551, 0.732, 0.206 * q], 0.047, 0.015);
-        ball(arm, dark, 0.811, 0.617, 0.089 * q, 0.035, 0.026, 0.025);
-        for (let j = 0; j < 6; j++)
-          ball(arm, j % 2 ? gold : 0xf28d42, 0.24 + 0.032 * j, 0.027 + j * 0.084, 0, 0.134, 0.065, 0.187);
-        for (let j = 0; j < 3; j++)
-          rod(body, ivory, [0.396, 0.026, j * 0.053 * q], [0.601, -0.144, j * 0.079 * q], 0.058, 0.002);
-      }
-      for (const wing of wings) {
-        for (let j = 0; j < 3; j++)
-          rod(wing, 0x74223e, [-0.11, 0.16, 0.03], [-0.28 - 0.29 * j, 0.95 - 0.14 * j, 0.035], 0.063, 0.012);
-      }
-    }
-    let head_ = head;
-    if (fine) adorn({ f, p, body, head: head_, arm, weapon, armed, wings, coat, flesh });
-    for (const group of [p, body, arm, ...wings]) {
-      figures.add(group);
-      if (fine) sculpted.add(group);
-    }
-    sculpt = false;
-    return { root, p, body, arm, f, wings };
-  }
-  // What only shows up close: hands, faces, mail, straps, folds, trophies, scales and a rocky base.
-  function adorn({ f, p, body, head, arm, weapon, armed, wings, coat, flesh }) {
-    const ring = (geos.ring ??= new T.TorusGeometry(1, 0.26, 6, 12)),
-      hoop = (parent, c, x, y, z, r, rx = 0, ry = 0) => {
-        const m = mesh(parent, ring, c, x, y, z);
-        m.scale.setScalar(r);
-        m.rotation.set(rx, ry, 0);
-        return m;
-      };
-    const accent = [0x2353af, 0x00614b, 0x99401a, 0x831e11, 0x451966, 0x832651, 0x444552][f],
-      orc = f === 3;
-    // fingers curled round a grip that runs along the y axis
-    const hand = (parent, x, y, z, c, turn = 0) => {
-      const q = g(parent, x, y, z);
-      q.rotation.y = turn;
-      for (let j = 0; j < 4; j++) {
-        const v = (j - 1.5) * 0.056;
-        let last = null;
-        for (let k = 0; k <= 3; k++) {
-          const a = -1.9 + k * 1.05,
-            next = [0.092 * cos(a), v, 0.092 * sin(a)];
-          if (last) rod(q, c, last, next, 0.03 - k * 0.002, 0.028 - k * 0.002);
-          last = next;
-        }
-      }
-      rod(q, c, [-0.07, 0.04, 0.085], [0.045, 0.095, 0.11], 0.038, 0.027);
-      cy(q, leather, -0.1, -0.005, 0, 0.098, 0.05, 0.11, 10).rotation.z = pi / 2;
-    };
-    // rocks, tufts and a rune ring on the base
-    for (let k = 0; k < 11; k++) {
-      const a = k * 2.47 + f,
-        r = 0.4 + (k % 3) * 0.045,
-        s = 0.028 + (k % 4) * 0.012;
-      ball(p, k % 2 ? 0x8b8c86 : 0x6d6a66, r * cos(a), 0.215 + s * 0.4, r * sin(a), s * 1.3, s * 0.8, s);
-    }
-    for (let k = 0; k < 9; k++) {
-      const a = k * 1.93 + f * 2,
-        r = 0.33 + (k % 3) * 0.07;
-      for (let l = -2; l <= 2; l++)
-        cy(p, l % 2 ? 0x9dbb4b : 0x5f8a32, r * cos(a) + l * 0.016, 0.255, r * sin(a), 0.001, 0.075 - Math.abs(l) * 0.012, 0.012, 4)
-          .rotation.z = -0.3 * l;
-    }
-    for (let k = 0; k < 36; k++) {
-      const a = (k * pi) / 18;
-      box(p, k % 3 ? coat : gold, 0.6 * cos(a), 0.1, 0.6 * sin(a), 0.022, 0.05, 0.035).rotation.y = -a;
-    }
-
-    if (f === 5) {
-      const dusk = 0x8c1f42,
-        belly = 0xf0b45c;
-      // scales over the back, ridge spikes and belly plates
-      for (let k = 0; k < 13; k++) {
-        const x = -0.52 + k * 0.078,
-          s = Math.sqrt(Math.max(0, 1 - (x / 0.63) ** 2));
-        for (let j = -4; j <= 4; j++) {
-          const a = j * 0.3 + (k % 2) * 0.15;
-          ball(body, (j + k) % 3 ? coat : dusk, x, 0.086 + 0.43 * s * cos(a), 0.334 * s * sin(a), 0.062, 0.026, 0.047).rotation.x = a;
-        }
-        rod(body, belly, [x, 0.086 - 0.4 * s, -0.17 * s], [x, 0.086 - 0.4 * s, 0.17 * s], 0.035, 0.035);
-      }
-      for (let k = 0; k < 8; k++) {
-        const u = k / 8,
-          x = -0.42 - u * 0.66,
-          z = Math.max(0, u - 0.05) * 0.36,
-          y = 0.2 - u * 0.1 + Math.max(0, u - 0.6) * 0.75;
-        rod(body, belly, [x, y, z], [x - 0.05, y + 0.13 - u * 0.05, z], 0.036 - u * 0.018, 0.001);
-      }
-      for (let k = 0; k < 7; k++) {
-        const u = k / 7;
-        for (let j = -2; j <= 2; j++)
-          ball(arm, (j + k) % 2 ? coat : dusk, 0.23 * u - 0.19 + 0.03 * Math.abs(j), 0.57 * u + 0.06, j * 0.09, 0.05, 0.06, 0.042);
-        ball(arm, belly, 0.23 * u + 0.17 - 0.05 * u, 0.57 * u + 0.02, 0, 0.06, 0.045, 0.13 - u * 0.03);
-      }
-      for (const j of [-1, 1]) {
-        for (let k = 0; k < 6; k++) {
-          rod(arm, ivory, [0.55 + k * 0.058, 0.52, j * (0.135 - k * 0.012)], [0.555 + k * 0.058, 0.445, j * (0.13 - k * 0.012)], 0.02, 0.001);
-          rod(arm, ivory, [0.58 + k * 0.05, 0.43, j * (0.12 - k * 0.012)], [0.578 + k * 0.05, 0.49, j * (0.118 - k * 0.012)], 0.015, 0.001);
-        }
-        rod(arm, dusk, [0.55, 0.44, j * 0.1], [0.83, 0.47, j * 0.05], 0.05, 0.028);
-        ball(arm, dusk, 0.38, 0.76, j * 0.17, 0.11, 0.045, 0.07).rotation.z = -0.3;
-        ball(arm, ivory, 0.486, 0.69, j * 0.212, 0.02, 0.03, 0.018);
-        ball(arm, dark, 0.86, 0.6, j * 0.07, 0.024, 0.018, 0.022);
-        hoop(arm, 0x5c1530, 0.86, 0.6, j * 0.075, 0.03, pi / 2);
-        for (let k = 0; k < 3; k++) {
-          rod(arm, belly, [0.25 - k * 0.04, 0.62 - k * 0.09, j * 0.22], [0.02 - k * 0.07, 0.68 - k * 0.1, j * 0.36], 0.035, 0.001);
-          hoop(arm, 0x7a5320, 0.17 - k * 0.07, 0.86 + k * 0.08, j * (0.17 + k * 0.022), 0.04 - k * 0.006, pi / 2);
-        }
-        const x = j * 0.19;
-        for (let k = -1; k <= 1; k++) rod(p, ivory, [x + 0.17, 0.3, j * 0.23 + k * 0.08], [x + 0.31, 0.22, j * 0.23 + k * 0.1], 0.038, 0.002);
-      }
-      for (const wing of wings) {
-        for (let k = 0; k < 5; k++) rod(wing, dusk, [-0.27, 0.95, 0.045], [-0.34 - k * 0.19, 0.16 + Math.sin(k * 1.3) * 0.16, 0.045], 0.016, 0.004);
-        rod(wing, coat, [0, 0, 0.02], [-0.27, 0.96, 0.02], 0.075, 0.048);
-        rod(wing, coat, [-0.27, 0.96, 0.02], [-0.76, 1.29, 0.02], 0.048, 0.016);
-        rod(wing, coat, [-0.27, 0.96, 0.02], [-1.21, 0.39, 0.02], 0.04, 0.012);
-        rod(wing, ivory, [-0.27, 0.96, 0.02], [-0.16, 1.14, 0.02], 0.035, 0.001);
-      }
-      return;
-    }
-
-    // boots: soles, toe caps, straps and buckles
-    for (const s of [-1, 1]) {
-      const x = s * 0.19;
-      ball(p, dark, x + 0.02, 0.225, s * 0.23, 0.26, 0.038, 0.17);
-      ball(p, 0x3b2418, x + 0.17, 0.285, s * 0.23, 0.085, 0.072, 0.122);
-      for (let k = 0; k < 3; k++) ball(p, gold, x + 0.215 - k * 0.012, 0.345 - k * 0.006, s * 0.23 + (k - 1) * 0.055, 0.011, 0.011, 0.011);
-      cy(p, dark, x * 0.9, 0.385, s * 0.228, 0.135, 0.03, 0.14, 12);
-      box(p, gold, x * 0.9 + 0.135, 0.385, s * 0.228, 0.025, 0.05, 0.055);
-      cy(p, leather, x * 0.74, 0.5, s * 0.212, 0.142, 0.055, 0.134, 12);
-    }
-    // mail at collar and hem, belt rivets, pouches and a dagger
-    for (let k = 0; k < 26; k++) {
-      const a = (k * pi) / 13;
-      hoop(body, k % 2 ? steel : iron, 0.205 * cos(a), 0.755 - (k % 2) * 0.022, 0.215 * sin(a), 0.034, pi / 2 - 0.5 * sin(a), a);
-    }
-    for (let k = 0; k < 34; k++) {
-      const a = (k * pi) / 17;
-      hoop(body, k % 2 ? steel : iron, 0.356 * cos(a), -0.108 - (k % 2) * 0.026, 0.356 * sin(a), 0.036, 0, -a + pi / 2);
-    }
-    for (let k = 0; k < 18; k++) {
-      const a = (k * pi) / 9;
-      ball(body, gold, 0.3 * cos(a), 0.23, 0.3 * sin(a), 0.016, 0.022, 0.016);
-    }
-    hoop(body, gold, 0.305, 0.23, 0, 0.07, 0, pi / 2);
-    for (const [a, size] of [
-      [0.85, 0.075],
-      [-1.15, 0.062],
-      [2.35, 0.085],
-    ]) {
-      const q = g(body, 0.33 * cos(a), 0.14, 0.33 * sin(a));
-      q.rotation.y = -a;
-      box(q, leather, 0, 0, 0, size * 0.9, size * 1.5, size * 1.6);
-      box(q, 0x80401f, size * 0.12, size * 0.6, 0, size * 0.95, size * 0.55, size * 1.7);
-      ball(q, gold, size * 0.62, size * 0.42, 0, 0.018, 0.018, 0.018);
-    }
-    rod(body, 0x3b2418, [-0.02, 0.22, 0.34], [-0.19, -0.12, 0.43], 0.045, 0.02);
-    rod(body, gold, [0.0, 0.26, 0.33], [0.035, 0.36, 0.31], 0.024);
-    ball(body, gold, 0.045, 0.39, 0.3, 0.035, 0.035, 0.035);
-    rod(body, gold, [-0.06, 0.235, 0.31], [0.07, 0.285, 0.35], 0.018);
-    // armour: a ridge down the breastplate and rows of rivets
-    rod(body, f === 1 ? accent : iron, [0.35, 0.3, 0], [0.39, 0.72, 0], 0.028, 0.022);
-    for (const s of [-1, 1])
-      for (let k = 0; k < 5; k++) ball(body, steel, 0.25 + k * 0.025, 0.33 + k * 0.09, s * (0.16 + k * 0.022), 0.017, 0.017, 0.017);
-    // cloak: folds, a golden hem and clasps
-    if (f !== 4) {
-      for (let k = -2; k <= 2; k++)
-        rod(body, k % 2 ? accent : coat, [-0.235, 0.75, k * 0.072], [-0.66 - 0.03 * (k % 2), -0.4, k * 0.105], 0.012, 0.026);
-      rod(body, gold, [-0.67, -0.425, -0.215], [-0.67, -0.425, 0.215], 0.02);
-      for (const s of [-1, 1]) {
-        rod(body, gold, [-0.2, 0.78, s * 0.21], [-0.66, -0.42, s * 0.215], 0.016);
-        ball(body, gold, -0.17, 0.79, s * 0.23, 0.052, 0.052, 0.052);
-        ball(body, coat, -0.138, 0.8, s * 0.245, 0.025, 0.025, 0.025);
-      }
-    }
-    // hands
-    const skinTone = orc ? 0x789836 : flesh;
-    function off() {
-      return armed ? -0.45 : 0.45;
-    }
-    if (armed) hand(arm, 0.45, -0.22, 0, f === 0 || f === 2 || f === 6 ? steel : skinTone);
-    else hand(arm, 0.45, -0.22, 0, skinTone, pi / 2);
-    hand(body, 0.35, 0.245, off(), skinTone);
-    // faces
-    for (const s of [-1, 1]) {
-      if (f !== 4) {
-        ball(head, 0xfff6e8, 0.337, 0.04, s * 0.119, 0.04, 0.052, 0.058);
-        ball(head, f === 1 ? 0x2f9e6a : orc ? 0xe0a21c : 0x3f6fb5, 0.368, 0.038, s * 0.112, 0.018, 0.029, 0.029);
-        ball(head, dark, 0.381, 0.038, s * 0.11, 0.01, 0.017, 0.017);
-        ball(head, 0xffffff, 0.39, 0.05, s * 0.102, 0.006, 0.007, 0.007);
-        rod(head, flesh, [0.335, 0.092, s * 0.06], [0.33, 0.088, s * 0.18], 0.019, 0.015);
-        if (f !== 1 && f !== 3) {
-          ball(head, flesh, 0.04, 0.0, s * 0.315, 0.062, 0.088, 0.042);
-          ball(head, 0xd98a63, 0.045, 0.0, s * 0.345, 0.03, 0.05, 0.018);
-        }
-      }
-    }
-    if (f === 1 || f === 2 || f === 3) {
-      rod(head, flesh, [0.37, 0.05, 0], [0.43, -0.05, 0], 0.028, orc ? 0.062 : f === 2 ? 0.07 : 0.038);
-      for (const s of [-1, 1]) ball(head, flesh, 0.405, -0.062, s * 0.038, 0.03, 0.028, 0.034);
-    }
-
-    if (f === 0 || f === 6) {
-      for (let k = 0; k < 22; k++) {
-        const a = (k * pi) / 11;
-        ball(head, k % 2 ? steel : iron, 0.352 * cos(a), 0.268, 0.352 * sin(a), 0.017, 0.017, 0.017);
-      }
-      for (let k = 0; k < 11; k++) {
-        const u = k / 10;
-        rod(head, k % 2 ? accent : coat, [0.06 - u * 0.36, 0.46 + 0.09 * sin(u * pi), 0], [-0.16 - u * 0.5, 0.62 - u * u * 0.42, (k % 3 - 1) * 0.07], 0.055, 0.006);
-      }
-      rod(head, gold, [0.39, 0.25, 0], [0.405, 0.02, 0], 0.03, 0.022);
-      cy(body, steel, 0, 0.78, 0, 0.21, 0.085, 0.29, 14);
-      // tabard with the lion on the chest
-      box(body, coat, 0.385, 0.01, 0, 0.035, 0.42, 0.2);
-      for (const s of [-1, 1]) box(body, gold, 0.4, 0.01, s * 0.098, 0.02, 0.42, 0.022);
-      box(body, gold, 0.4, -0.195, 0, 0.02, 0.022, 0.21);
-      box(body, gold, 0.41, 0.02, 0, 0.012, 0.1, 0.1).rotation.x = pi / 4;
-      for (let k = 0; k < 14; k++) {
-        const a = (k * pi) / 7;
-        rod(body, 0xd68a1f, [0.405, 0.56, 0], [0.4, 0.56 + 0.145 * sin(a), 0.145 * cos(a)], 0.04, 0.008);
-      }
-      ball(body, gold, 0.43, 0.555, 0, 0.055, 0.092, 0.09);
-      ball(body, 0xffe2a0, 0.478, 0.525, 0, 0.03, 0.036, 0.052);
-      ball(body, dark, 0.505, 0.54, 0, 0.012, 0.014, 0.022);
-      for (const s of [-1, 1]) {
-        ball(body, dark, 0.482, 0.582, s * 0.034, 0.012, 0.012, 0.012);
-        ball(body, gold, 0.43, 0.65, s * 0.064, 0.025, 0.03, 0.026);
-      }
-    }
-    if (f === 1) {
-      const hair = 0xf3e0a2;
-      for (let k = -5; k <= 5; k++) {
-        const a = k * 0.24;
-        rod(head, hair, [-0.1 - 0.16 * cos(a), 0.17, 0.29 * sin(a)], [-0.3 - 0.12 * cos(a), -0.42 + Math.abs(k) * 0.02, 0.33 * sin(a)], 0.052, 0.012);
-        ball(head, hair, 0.19 - 0.02 * Math.abs(k), 0.235 - 0.012 * k * k * 0.2, k * 0.05, 0.075, 0.046, 0.05);
-      }
-      for (let k = 0; k < 16; k++) {
-        const a = (k * pi) / 8;
-        const leaf = ball(head, k % 2 ? 0x6fbf4a : gold, 0.05 + 0.305 * cos(a), 0.23, 0.31 * sin(a), 0.052, 0.018, 0.028);
-        leaf.rotation.set(0, -a, 0.55);
-      }
-      shard(head, 0.375, 0.215, 0, 0.055, 0x8dfbd4);
-      rod(head, 0xb8563f, [0.38, -0.125, -0.045], [0.38, -0.125, 0.045], 0.016);
-      // leaf crest
-      for (const s of [-1, 1])
-        for (let k = 0; k < 3; k++) {
-          const leaf = ball(body, k % 2 ? gold : 0x6fbf4a, 0.4 - k * 0.006, 0.52 + k * 0.065, s * (0.05 + k * 0.018), 0.022, 0.072, 0.036);
-          leaf.rotation.x = s * (0.7 - k * 0.15);
-        }
-      rod(body, gold, [0.415, 0.46, 0], [0.4, 0.7, 0], 0.016, 0.006);
-      // quiver on the back and an arrow on the string
-      const quiver = g(body, -0.36, 0.5, -0.17);
-      quiver.rotation.x = -0.42;
-      cy(quiver, leather, 0, 0, 0, 0.11, 0.66, 0.08, 10);
-      for (const y of [-0.28, 0, 0.29]) cy(quiver, gold, 0, y, 0, 0.115, 0.035, 0.115, 10);
-      for (let k = 0; k < 7; k++) {
-        const x = 0.055 * cos(k * 2.4),
-          z = 0.055 * sin(k * 2.4),
-          y = 0.5 + (k % 3) * 0.05;
-        rod(quiver, 0xd9b984, [x, 0.2, z], [x * 1.3, y, z * 1.3], 0.011);
-        for (const s of [-1, 1]) rod(quiver, k % 2 ? ivory : 0x3fbf86, [x * 1.3, y - 0.02, z * 1.3], [x * 1.3 + s * 0.045, y - 0.11, z * 1.3], 0.016, 0.002);
-      }
-      rod(body, 0xd9b984, [0.06, 0.245, 0.45], [0.72, 0.245, 0.45], 0.013);
-      rod(body, steel, [0.72, 0.245, 0.45], [0.83, 0.245, 0.45], 0.038, 0.001);
-      for (const s of [-1, 1]) rod(body, ivory, [0.2, 0.245, 0.45], [0.07, 0.245 + s * 0.055, 0.45], 0.02, 0.002);
-    }
-    if (f === 2) {
-      // braided beard with golden rings, a moustache and a keg on the back
-      for (let j = -3; j <= 3; j++) {
-        const end = 7 - Math.abs(j);
-        for (let k = 0; k < end; k++)
-          ball(head, k % 2 ? 0xc85a1c : 0x9b3f12, 0.36 + 0.035 * Math.sin(k * 0.5), -0.17 - k * 0.082, j * 0.082 * (1 - k * 0.04), 0.052, 0.062, 0.048).rotation.x = (k % 2 ? 0.5 : -0.5);
-        hoop(head, gold, 0.36 + 0.035 * Math.sin(end * 0.5), -0.15 - end * 0.082, j * 0.082 * (1 - end * 0.04), 0.038, pi / 2);
-      }
-      for (const s of [-1, 1]) {
-        rod(head, 0xc85a1c, [0.41, -0.09, s * 0.02], [0.38, -0.2, s * 0.22], 0.062, 0.03);
-        rod(head, 0xc85a1c, [0.38, -0.2, s * 0.22], [0.33, -0.34, s * 0.3], 0.03, 0.004);
-        for (let k = 0; k < 4; k++) rod(head, 0xb04a15, [0.35, 0.11, s * (0.07 + k * 0.035)], [0.37, 0.17 - k * 0.012, s * (0.14 + k * 0.045)], 0.026, 0.004);
-      }
-      for (let k = 0; k < 18; k++) {
-        const a = (k * pi) / 9;
-        ball(head, k % 3 ? steel : gold, 0.366 * cos(a), 0.14, 0.366 * sin(a), 0.02, 0.02, 0.02);
-      }
-      const keg = g(body, -0.44, 0.36, 0);
-      keg.rotation.x = pi / 2;
-      cy(keg, 0x8a5a2b, 0, 0, 0, 0.19, 0.5, 0.19, 14);
-      for (const y of [-0.2, -0.08, 0.08, 0.2]) cy(keg, iron, 0, y, 0, 0.198, 0.032, 0.198, 14);
-      for (const s of [-1, 1]) cy(keg, gold, 0, s * 0.255, 0, 0.055, 0.03, 0.055, 10);
-      // hammer and rune on the chest
-      box(body, gold, 0.415, 0.6, 0, 0.035, 0.075, 0.17);
-      box(body, gold, 0.415, 0.5, 0, 0.03, 0.16, 0.042);
-      shard(body, 0.445, 0.6, 0, 0.04, 0x69e6ff);
-    }
-    if (f === 3) {
-      for (const s of [-1, 1]) {
-        for (let k = 0; k < 3; k++) box(head, 0xc22c12, 0.335 - k * 0.012, -0.03 - k * 0.012, s * (0.19 + k * 0.035), 0.016, 0.11, 0.018).rotation.x = s * 0.5;
-        hoop(head, gold, -0.09, 0.045, s * 0.375, 0.052);
-        rod(head, ivory, [0.4, -0.16, s * 0.075], [0.43, -0.09, s * 0.082], 0.022, 0.001);
-        // crossed straps with studs
-        rod(body, leather, [0.31, 0.24, -s * 0.24], [0.33, 0.72, s * 0.22], 0.04);
-        for (let k = 1; k < 5; k++) ball(body, steel, 0.37, 0.24 + k * 0.096, -s * 0.24 + k * s * 0.092, 0.02, 0.024, 0.024);
-      }
-      hoop(head, gold, 0.45, -0.09, 0, 0.042, 0, pi / 2);
-      rod(head, 0x5a7a2a, [0.3, 0.2, 0.06], [0.34, -0.02, 0.2], 0.009);
-      // fur over the shoulders
-      for (let k = 0; k < 44; k++) {
-        const a = (k * pi) / 22,
-          r = 0.3 + (k % 3) * 0.035;
-        rod(body, k % 3 ? 0x6b4a2c : 0x8a6a45, [r * 0.66 * cos(a), 0.79, r * 0.7 * sin(a)], [r * cos(a), 0.66 - (k % 2) * 0.05, r * 1.25 * sin(a)], 0.045, 0.004);
-      }
-      // trophy skull on the belt and a skull crest
-      for (const [x, y, z, s] of [
-        [0.34, 0.11, -0.19, 1],
-        [0.415, 0.57, 0, 0.8],
-      ]) {
-        ball(body, ivory, x, y, z, 0.062 * s, 0.078 * s, 0.078 * s);
-        box(body, ivory, x + 0.012, y - 0.075 * s, z, 0.055 * s, 0.045 * s, 0.075 * s);
-        for (const k of [-1, 1]) ball(body, dark, x + 0.057 * s, y + 0.004, z + k * 0.028 * s, 0.014 * s, 0.022 * s, 0.022 * s);
-      }
-      for (let k = 0; k < 7; k++) rod(head, k % 2 ? dark : 0x3a2030, [-0.24, 0.55, (k - 3) * 0.03], [-0.62 - (k % 3) * 0.05, 0.28 - (k % 2) * 0.14, (k - 3) * 0.08], 0.038, 0.004);
-    }
-    if (f === 4) {
-      const bone = 0xe8e2cc;
-      // ribs, spine, a torn cloak and drifting soul fire
-      for (let k = 0; k < 4; k++)
-        for (const s of [-1, 1]) {
-          const y = 0.62 - k * 0.085,
-            w = 0.25 - k * 0.022;
-          rod(body, bone, [0.39 - k * 0.022, y + 0.02, 0], [0.37 - k * 0.022, y, s * w * 0.55], 0.022, 0.02);
-          rod(body, bone, [0.37 - k * 0.022, y, s * w * 0.55], [0.24 - k * 0.02, y - 0.045, s * w], 0.02, 0.008);
-        }
-      rod(body, bone, [0.4, 0.66, 0], [0.31, 0.3, 0], 0.028, 0.022);
-      for (let k = 0; k < 9; k++) {
-        const z = (k - 4) * 0.062;
-        rod(body, k % 2 ? accent : 0x2c1446, [-0.23, 0.74, z * 0.8], [-0.66 - (k % 3) * 0.06, -0.26 - (k % 4) * 0.11, z * 1.5], 0.04, 0.004);
-      }
-      for (let k = 0; k < 8; k++) box(head, bone, 0.33 - Math.abs(k - 3.5) * 0.012, -0.215, (k - 3.5) * 0.045, 0.045, 0.055, 0.03);
-      for (const s of [-1, 1]) {
-        hoop(head, 0x2a1d33, 0.352, 0.04, s * 0.119, 0.078, 0, pi / 2);
-        ball(head, 0xc9a7ff, 0.392, 0.042, s * 0.117, 0.014, 0.022, 0.022);
-      }
-      ball(head, dark, 0.385, -0.06, 0, 0.012, 0.03, 0.028);
-      for (let k = 0; k < 6; k++) shard(head, 0.3 * cos(k * 1.047), 0.385, 0.3 * sin(k * 1.047), 0.044, 0xb26bff);
-      for (let k = 0; k < 7; k++) {
-        const a = k * 0.9;
-        shard(p, 0.52 * cos(a), 0.45 + (k % 3) * 0.32, 0.52 * sin(a), 0.042 - (k % 2) * 0.012, 0xb995ff);
-      }
-    }
-    // the weapon: wrapped grip, fuller, runes and a jewelled pommel
-    if (weapon) {
-      for (let k = 0; k < 9; k++) hoop(weapon, k % 2 ? 0x3b2418 : 0x80401f, 0, -0.17 + k * 0.044, 0, 0.05, pi / 2);
-      ball(weapon, gold, 0, -0.4, 0, 0.075, 0.085, 0.075);
-      shard(weapon, 0, -0.4, 0.07, 0.04, coat);
-      if (f === 0 || f === 4 || f === 6) {
-        box(weapon, iron, 0, 0.6, 0.046, 0.022, 0.72, 0.014);
-        box(weapon, iron, 0, 0.6, -0.046, 0.022, 0.72, 0.014);
-        for (const s of [-1, 1]) {
-          ball(weapon, gold, s * 0.235, 0.18, 0, 0.052, 0.058, 0.058);
-          shard(weapon, s * 0.235, 0.18, 0.062, 0.034, coat);
-        }
-        shard(weapon, 0, 0.19, 0.075, 0.05, coat);
-      } else if (f === 2) {
-        for (const s of [-1, 1]) {
-          for (let k = -1; k <= 1; k += 2) shard(weapon, k * 0.13, 0.78, s * 0.18, 0.042, 0x69e6ff);
-          for (const x of [-0.29, 0.29])
-            for (const y of [0.65, 0.91]) ball(weapon, steel, x, y, s * 0.15, 0.024, 0.024, 0.024);
-        }
-      } else if (f === 3) {
-        for (let k = 0; k < 4; k++) rod(weapon, ivory, [-0.14, 0.66 + k * 0.08, 0], [-0.28, 0.69 + k * 0.085, 0], 0.028, 0.001);
-        for (const s of [-1, 1]) for (let k = 0; k < 3; k++) box(weapon, 0x8c1c0e, 0.06 + k * 0.09, 0.79, s * 0.068, 0.03, 0.16 - k * 0.03, 0.008).rotation.z = 0.5;
-      }
-    }
-    // shield rim and emblem
-    if (armed && f !== 3) {
-      const shield = g(body, 0.39, 0.33, -0.45);
-      shield.rotation.z = -pi / 2;
-      carry(shield);
-      const rim = hoop(shield, gold, 0, 0.075, 0, 0.405, pi / 2);
-      rim.scale.set(0.405, 0.405, 0.2);
-      for (let k = 0; k < 24; k++) {
-        const a = (k * pi) / 12;
-        ball(shield, steel, 0.405 * cos(a), 0.11, 0.405 * sin(a), 0.017, 0.017, 0.017);
-      }
-      for (let k = 0; k < 8; k++) {
-        const a = (k * pi) / 4;
-        shard(shield, 0.2 * cos(a), 0.115, 0.2 * sin(a), 0.032, k % 2 ? gold : ivory);
-      }
-    }
-  }
   // Bake static painted details into a single draw per assembly.
   const paint = new T.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 0.72 });
-  const enamel = new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.43, metalness: 0.18 });
-  const figures = new WeakSet(),
-    sculpted = new WeakSet();
-  // armour catches the light, cloth and skin stay soft, and a rim of light lifts the silhouette
-  const polished = new T.MeshStandardMaterial({ vertexColors: true });
-  polished.onBeforeCompile = (shader) => {
-    shader.vertexShader = 'attribute float shine;\nvarying float vShine;\n' + shader.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvShine = shine;');
-    shader.fragmentShader =
-      'varying float vShine;\n' +
-      shader.fragmentShader
-        .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix(0.64, 0.3, vShine);')
-        .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\nmetalnessFactor = mix(0.02, 0.3, vShine);')
-        .replace(
-          '#include <emissivemap_fragment>',
-          '#include <emissivemap_fragment>\ntotalEmissiveRadiance += (diffuseColor.rgb * 0.45 + 0.05) * pow(1.0 - saturate(dot(normal, normalize(vViewPosition))), 3.0);',
-        );
-  };
-  polished.customProgramCacheKey = () => 'krone-figure';
-  // a hint of grain for masonry and timber; figures stay clean, grain made their armour glitter
+  // a hint of grain for masonry and timber
   relief.solid(paint, { freq: 1.1, bump: 0.0045, rough: 0.12, tone: 0.11 });
   function bake(group) {
     group.updateWorldMatrix(true, true);
-    const smooth = sculpted.has(group),
-      normals = [],
-      shine = [],
-      turn = new T.Matrix3(),
-      n = new T.Vector3(),
-      inverse = group.matrixWorld.clone().invert(),
+    const inverse = group.matrixWorld.clone().invert(),
       xyz = [],
       rgb = [],
       distant = [],
@@ -919,30 +125,16 @@ window.realmScene = function (THREE, K, pick, inspect) {
         pos = o.geometry.attributes.position,
         idx = o.geometry.index,
         c = o.material.color;
-      if (smooth) turn.getNormalMatrix(m);
-      const metal = smooth && [gold, steel, iron].includes(c.getHex()) ? 1 : 0;
       const start = xyz.length / 3,
         mirrored = m.determinant() < 0;
       for (let at = 0; at < (idx ? idx.count : pos.count); at++) {
         const i = mirrored && at % 3 ? at + (at % 3 === 1 ? 1 : -1) : at;
         v.fromBufferAttribute(pos, idx ? idx.getX(i) : i).applyMatrix4(m);
         xyz.push(v.x, v.y, v.z);
-        let tint =
+        const tint =
           group.userData.site === undefined
             ? 1
             : (0.54 + 0.46 * Math.min(1, Math.max(0, v.y * 3.2))) * (1 + 0.075 * sin(v.x * 56 + v.y * 88 + v.z * 63));
-        if (figures.has(group)) {
-          const normal = o.geometry.attributes.normal;
-          const up = normal ? normal.getY(idx ? idx.getX(i) : i) : 0;
-          tint = 0.92 + 0.22 * up + 0.045 * sin(v.x * 74 + v.y * 129 + v.z * 43);
-          if (smooth) {
-            // gathered shadow towards the feet, a little grain in cloth and leather
-            tint = (0.8 + 0.3 * Math.min(1, Math.max(0, v.y * 0.75))) * (1 + (metal ? 0.02 : 0.05) * sin(v.x * 91 + v.y * 143) * sin(v.z * 117 + v.y * 67));
-            n.fromBufferAttribute(normal, idx ? idx.getX(i) : i).applyMatrix3(turn).normalize();
-            normals.push(n.x, n.y, n.z);
-            shine.push(metal);
-          }
-        }
         const vertex = o.geometry.attributes.color;
         if (vertex) {
           const k = idx ? idx.getX(i) : i;
@@ -961,10 +153,7 @@ window.realmScene = function (THREE, K, pick, inspect) {
     const geom = new T.BufferGeometry();
     geom.setAttribute('position', new T.Float32BufferAttribute(xyz, 3));
     geom.setAttribute('color', new T.Float32BufferAttribute(rgb, 3));
-    if (smooth) {
-      geom.setAttribute('normal', new T.Float32BufferAttribute(normals, 3));
-      geom.setAttribute('shine', new T.Float32BufferAttribute(shine, 1));
-    } else geom.computeVertexNormals();
+    geom.computeVertexNormals();
     if (distant.length && distant.length < xyz.length * 0.332) {
       geom.setIndex(distant);
       geom.userData.low = geom.index;
@@ -980,7 +169,7 @@ window.realmScene = function (THREE, K, pick, inspect) {
       }
     };
     if (group.userData.site !== undefined) prune(group);
-    return mesh(group, geom, smooth ? polished : figures.has(group) ? enamel : paint);
+    return mesh(group, geom, paint);
   }
   const world = g(S),
     units = [],
@@ -1229,6 +418,9 @@ window.realmScene = function (THREE, K, pick, inspect) {
   paintStreams(land);
   const chart = tex(side, (c) => c.drawImage(base, 0, 0));
   chart.anisotropy = Math.min(4, R.capabilities.getMaxAnisotropy());
+  // the map as it was before the last conquest, and how far the new colour has spread (x, z, radius, on)
+  const chartBefore = tex(side, (c) => c.drawImage(base, 0, 0)),
+    flood = { value: new T.Vector4(0, 0, 0, 0) };
   let painted = '',
     meadow;
   // Who lies across each of a province's six sides.
@@ -1248,10 +440,14 @@ window.realmScene = function (THREE, K, pick, inspect) {
   // the seat looking at the table; null in the lobby, where nothing is shaded
   let mine = null;
   // A political map: every house floods its land, free country stays in the shade.
-  function paintMap(s, from, legal, to) {
+  function paintMap(s, from, legal, to, conquered) {
     const key = [mine, ...s.tiles.map((t) => t.owner), from, to, ...legal].join('/');
     if (painted === key) return;
     painted = key;
+    if (conquered) {
+      chartBefore.image.getContext('2d').drawImage(chart.image, 0, 0);
+      chartBefore.needsUpdate = true;
+    }
     const c = chart.image.getContext('2d');
     c.resetTransform();
     c.drawImage(base, 0, 0);
@@ -1344,7 +540,7 @@ window.realmScene = function (THREE, K, pick, inspect) {
     const geo = new T.BufferGeometry();
     geo.setAttribute('position', new T.Float32BufferAttribute(top, 3));
     geo.setAttribute('uv', new T.Float32BufferAttribute(uv, 2));
-    mesh(world, geo, relief.ground(new T.MeshBasicMaterial({ map: chart })));
+    mesh(world, geo, relief.ground(new T.MeshBasicMaterial({ map: chart }), chartBefore, flood));
     const wall = new T.BufferGeometry();
     wall.setAttribute('position', new T.Float32BufferAttribute(cliffs, 3));
     wall.setAttribute('color', new T.Float32BufferAttribute(cliffColor, 3));
@@ -1755,20 +951,32 @@ window.realmScene = function (THREE, K, pick, inspect) {
       for (let j = 0; j < 3; j++) rgb.push(c.r, c.g, c.b);
     };
     const colors = pineColors[type];
+    // Five skirts of nine boughs. Each bough is one plane that folds down at its tip, a little lighter on the sunny side.
+    const N = 9;
     for (let j = 0; j < 5; j++) {
-      const radius = 0.297 - j * 0.043,
-        base = 0.112 + j * 0.149,
-        phase = 0.83 * j + type;
-      const ring = Array.from({ length: 16 }, (_, k) => {
-        const a = phase + (pi * k) / 8,
-          r = radius * (k % 2 ? 0.737 : 0.936 + rand() * 0.121);
-        return [r * cos(a), base + (k % 2 ? 0.076 : 0.048 * rand()), r * sin(a)];
-      });
-      for (let k = 0; k < 16; k++) {
-        const a = ring[k],
-          b = ring[(k + 1) % 16];
-        tri(b, a, [0.012 * sin(j), base + 0.342, 0], colors[j], k % 2 ? 0.76 : 1.04);
-        tri(a, b, [0, base + 0.061, 0], colors[j], 0.45);
+      const radius = 0.3 - j * 0.049,
+        base = 0.12 + j * 0.155,
+        top = Math.min(1, base + 0.36 - j * 0.02),
+        phase = 0.61 * j + type;
+      const ring = (r, y, off = 0, wild = 0) =>
+        Array.from({ length: N }, (_, k) => {
+          const a = phase + ((k + off) * 2 * pi) / N,
+            s = r * (1 + wild * (rand() - 0.5));
+          return [s * cos(a), y + wild * 0.1 * (rand() - 0.5), s * sin(a)];
+        });
+      const neck = ring(radius * 0.3, base + (top - base) * 0.62),
+        hem = ring(radius * 0.9, base + 0.055),
+        tip = ring(radius, base, 0.5, 0.16);
+      for (let k = 0; k < N; k++) {
+        const q = (k + 1) % N,
+          a = phase + ((k + 0.5) * 2 * pi) / N,
+          light = 0.93 + 0.13 * cos(a - 0.9) + 0.07 * (rand() - 0.5);
+        tri(neck[q], neck[k], [0, top, 0], colors[j], light * 1.05);
+        tri(hem[q], hem[k], neck[k], colors[j], light);
+        tri(hem[q], neck[k], neck[q], colors[j], light * 1.02);
+        tri(tip[k], hem[k], hem[q], colors[j], light * 1.12);
+        tri(hem[k], tip[k], [0, base + 0.09, 0], colors[j], 0.42);
+        tri(tip[k], hem[q], [0, base + 0.09, 0], colors[j], 0.42);
       }
     }
     const geom = new T.BufferGeometry();
@@ -3228,6 +2436,8 @@ window.realmScene = function (THREE, K, pick, inspect) {
       e.preventDefault();
       if (!fight) inspect(i);
     };
+    b.onpointerenter = () => marks.hover(i);
+    b.onpointerleave = () => marks.hover(-1);
     $('labels').append(b);
     badges.push(b);
   }
@@ -3343,37 +2553,12 @@ window.realmScene = function (THREE, K, pick, inspect) {
     bake(v);
     pieces.push(v);
   }
-  add(S, new T.HemisphereLight(0xdcefff, 0x8a7a58, 1.55));
-  add(S, new T.DirectionalLight(0xffe4b0, 2.5), 5.5, 6.2, 4.2);
+  const air = new T.HemisphereLight(0xdcefff, 0x8a7a58, 1.55),
+    sunlight = new T.DirectionalLight(0xffe4b0, 2.5);
+  add(S, air);
+  add(S, sunlight, 5.5, 6.2, 4.2);
   add(S, new T.DirectionalLight(0x9fd4ff, 1.25), -4, 5, -4);
   const flare = add(world, new T.PointLight(0xffad43, 0, 3));
-  const champions = palette.map((c, f) => {
-    const fig = fighter(f);
-    fig.arm.rotation.z = -0.26;
-    let m = bake(fig.p);
-    fig.root.removeFromParent();
-    return m;
-  });
-  const closeUps = [];
-  const fineOf = (f) =>
-    (closeUps[f] ??= (() => {
-      const fig = fighter(f, true);
-      fig.arm.rotation.z = -0.26;
-      const m = bake(fig.p);
-      fig.root.removeFromParent();
-      return m;
-    })());
-  // the garrison of the place being looked at wears its fine model
-  const dress = () =>
-    units.forEach((u, i) => {
-      const f = u.userData.f;
-      if (f === undefined || !u.children.length) return;
-      const src = i === closeSite ? fineOf(f) : champions[f];
-      for (const m of u.children) {
-        m.geometry = src.geometry;
-        m.material = src.material;
-      }
-    });
   for (let i = 0; i < K.map.length; i++) {
     const [x, z] = xz[i],
       p = g(world, x, 0, z + 0.1);
@@ -3396,55 +2581,68 @@ window.realmScene = function (THREE, K, pick, inspect) {
   cy(podium, iron, 0, 0.328, 0, 1.16, 0.65, 1.4, 16);
   cy(podium, gold, 0, 0.671, 0, 1.22, 0.07, 1.26, 16);
   const hero = g(podium, 0, 0.71, 0);
-  // One fine duellist per faction; the other side of the table gets a copy sharing its geometry.
+  const court = [-1, 1].map((k) => {
+    const q = g(podium, k * 2.15, 0, 0.55);
+    cy(q, iron, 0, k < 0 ? 0.2 : 0.12, 0, 0.72, k < 0 ? 0.4 : 0.24, 0.84, 6);
+    cy(q, k < 0 ? 0xc9d2da : 0xc07a45, 0, k < 0 ? 0.42 : 0.26, 0, 0.76, 0.05, 0.78, 6);
+    return g(q, 0, k < 0 ? 0.445 : 0.285, 0);
+  });
+  podium.visible = false;
+  const party = window.realmParty(T, S);
+  // one jointed duellist per side and house, built when a fight first needs it
   const duos = [[], []];
-  const duellist = (f) => {
-    const a = fighter(f, true);
-    // One draw per articulated part, including moving wings.
-    for (const part of [a.arm, ...a.wings]) {
-      part.removeFromParent();
-      bake(part);
-    }
-    a.body.removeFromParent();
-    bake(a.p);
-    bake(a.body);
-    a.p.add(a.body);
-    a.body.add(a.arm, ...a.wings);
-    a.p.userData.part = 'p';
-    a.body.userData.part = 'body';
-    a.arm.userData.part = 'arm';
-    a.wings.forEach((w, k) => (w.userData.part = 'wing' + k));
-    a.root.visible = false;
-    return a;
-  };
-  const twin = (a) => {
-    const root = a.root.clone(),
-      part = {};
-    root.traverse((o) => o.userData.part && (part[o.userData.part] = o));
-    world.add(root);
-    return { root, f: a.f, p: part.p, body: part.body, arm: part.arm, wings: a.wings.map((_, k) => part['wing' + k]) };
-  };
-  const duo = (side, f) => (duos[side][f] ??= side ? twin(duo(0, f)) : duellist(f));
-  // sculpt them one by one while the table is quiet, so a first battle does not stutter
-  let warmed = false;
-  const warm = (s) => {
-    if (warmed || s.phase !== 'play') return;
-    warmed = true;
-    [...new Set(s.players.map((v) => v.f).concat(6))].forEach((f, k) => setTimeout(() => duo(1, f), 1500 + k * 700));
-  };
+  const duo = (side, f) =>
+    (duos[side][f] ??= (() => {
+      const a = folk.rig(f);
+      a.root.visible = false;
+      shadow(a.root, 0, 0, 2.1, 1.8);
+      world.add(a.root);
+      return a;
+    })());
   const impacts = window.realmImpact(T, world);
   const arrow = g(world),
     breath = g(world);
-  rod(arrow, leather, [-0.39, 0, 0], [0.15, 0, 0], 0.014);
-  rod(arrow, steel, [0.13, 0, 0], [0.256, 0, 0], 0.069, 0.003);
-  for (let j of [-1, 1]) rod(arrow, green, [-0.23, 0, 0], [-0.387, j * 0.053, 0], 0.022);
+  rod(arrow, leather, [-0.3, 0, 0], [0.12, 0, 0], 0.007);
+  rod(arrow, steel, [0.11, 0, 0], [0.18, 0, 0], 0.022, 0.002);
+  for (let j of [-1, 1]) rod(arrow, green, [-0.2, 0, 0], [-0.3, j * 0.026, 0], 0.01);
   arrow.visible = breath.visible = false;
-  for (let j = 0; j < 21; j++)
-    ball(breath, new T.MeshBasicMaterial({ color: [0xff7931, 0xffce52, 0xffef99][j % 3] }), 0, 0, 0, 1, 1, 1);
-  const trail = new T.Mesh(
-    new T.RingGeometry(0.82, 0.93, 32, 1, 0, 1.77),
-    new T.MeshBasicMaterial({ transparent: true, side: T.DoubleSide, depthWrite: false, blending: T.AdditiveBlending }),
+  for (let j = 0; j < 34; j++)
+    ball(
+      breath,
+      new T.MeshBasicMaterial({ color: [0xff5a1c, 0xff9a2e, 0xffd768][j % 3], transparent: true, opacity: 0.62, blending: T.AdditiveBlending, depthWrite: false, fog: false }),
+      0, 0, 0, 1, 1, 1,
+    );
+  // The streak a weapon leaves: a ribbon through the places its tip has just been, whatever the frame rate.
+  const STREAK = 18,
+    trail = new T.Mesh(
+      new T.BufferGeometry(),
+      new T.MeshBasicMaterial({ transparent: true, side: T.DoubleSide, depthWrite: false, blending: T.AdditiveBlending, vertexColors: true, fog: false }),
+    );
+  trail.geometry.setAttribute('position', new T.Float32BufferAttribute(STREAK * 6, 3).setUsage(T.DynamicDrawUsage));
+  trail.geometry.setAttribute(
+    'color',
+    new T.Float32BufferAttribute(Array.from({ length: STREAK }, (_, i) => [...Array(3).fill((1 - i / (STREAK - 1)) ** 1.6), 0, 0, 0]).flat(), 3),
   );
+  trail.geometry.setIndex(Array.from({ length: STREAK - 1 }, (_, i) => [0, 1, 2, 2, 1, 3].map((v) => v + i * 2)).flat());
+  trail.frustumCulled = false;
+  const spot = new T.Vector3();
+  function streak(who, k, hit) {
+    const at = trail.geometry.attributes.position,
+      fade = 1 - smooth((k - hit) / 0.035);
+    trail.visible = !!who.arm && who.f !== 1 && k > hit - 0.034 && fade > 0;
+    if (!trail.visible) return;
+    for (let i = 0; i < STREAK; i++) {
+      strike(who, Math.max(hit - 0.036, k - i * 0.0011), hit);
+      who.arm.updateWorldMatrix(true, false);
+      for (const [j, along] of [1, 0.72].entries()) {
+        world.worldToLocal(spot.copy(who.tip).multiplyScalar(along).applyMatrix4(who.arm.matrixWorld));
+        at.setXYZ(i * 2 + j, spot.x, spot.y, spot.z);
+      }
+    }
+    at.needsUpdate = true;
+    trail.material.opacity = 0.5 * fade;
+    trail.material.color.setHex([0xfff0c8, 0xffffff, 0xffd68a, 0xff9a52, 0xa9b6ff, 0xffffff, 0xfff0c8][who.f]);
+  }
   world.add(trail);
   trail.visible = false;
   const shock = mesh(
@@ -3482,6 +2680,54 @@ window.realmScene = function (THREE, K, pick, inspect) {
   let labelsDirty = true,
     movedAt = 0;
   const marks = window.realmMarks(T, S);
+  // How far buildings have sunk to clear the view of a fight, and how far the miniatures have stepped aside.
+  const sunk = K.map.map(() => 0),
+    aside = K.map.map(() => 0);
+  let finale = null,
+    winner = null;
+  const GATHER = 5.2; // seconds over the island before the podium
+  const towards = (v, goal, k) => (Math.abs(goal - v) < 0.004 ? goal : v + (goal - v) * k);
+  function settle(dt) {
+    const e = fight?.e,
+      k = fight?.k ?? 0,
+      ease = reduced ? 1 : 1 - Math.exp(-dt * 6.5);
+    const on = !!fight && k > 0.03 && k < 0.95,
+      slope = Math.tan((C.fov * pi) / 360) * C.aspect;
+    let moved = false;
+    for (let i = 0; i < sunk.length; i++) {
+      let low = 0,
+        away = 0;
+      if (on) {
+        const [x, z] = xz[i],
+          [tx, tz] = xz[e.to];
+        away = i === e.to || (Math.hypot(x - tx, z - tz) < 5 && k > 0.06) ? 1 : 0;
+        if (i === e.to) low = 1;
+        else {
+          // anything between the camera and the duel that could reach into the picture
+          const ex = eye.x / scale,
+            ey = eye.y / scale,
+            ez = eye.z / scale,
+            dx = tx - ex,
+            dz = tz - ez,
+            far = Math.hypot(dx, dz) || 1,
+            along = ((x - ex) * dx + (z - ez) * dz) / far,
+            off = Math.abs((x - ex) * dz - (z - ez) * dx) / far,
+            height = ey + (0.5 - ey) * Math.min(1, Math.max(0, (along + 1.3) / far));
+          if (along > -1.6 && along < far - 0.4 && off < Math.max(0, along) * slope + 1.45 && height < 3) low = 1;
+        }
+      }
+      const a = towards(sunk[i], low, ease),
+        b = towards(aside[i], away, ease * 1.2 > 1 ? 1 : ease * 1.2);
+      if (a !== sunk[i] || b !== aside[i]) moved = true;
+      sunk[i] = a;
+      aside[i] = b;
+      if (!(arrival && !arrival.fort && arrival.i === i)) units[i].scale.setScalar(Math.max(0.001, 1 - b));
+      if (!(arrival?.fort && arrival.i === i)) pins[i].fort.scale.y = Math.max(0.001, 1 - a);
+      if (claim?.i !== i) pins[i].pin.scale.setScalar(Math.max(0.001, 1 - b));
+    }
+    if (moved) dirty = true;
+    return moved;
+  }
   function update(s, from = -1, legal = [], to = -1, me) {
     labelsDirty = true;
     if (me !== undefined) mine = me;
@@ -3498,26 +2744,39 @@ window.realmScene = function (THREE, K, pick, inspect) {
         arrival = { i, from, fort: s.tiles[i].fort && !state.tiles[i].fort, start: performance.now() };
       }
     }
+    let conquered = false;
     if (state && s.seq > state.seq) {
       const i = s.tiles.findIndex((v, j) => v.owner >= 0 && v.owner !== state.tiles[j].owner);
-      if (i >= 0) claim = { i, start: performance.now() };
+      if (i >= 0) {
+        conquered = true;
+        claim = { i, start: performance.now() };
+        flood.value.set(xz[i][0], xz[i][1], 0, 1);
+      }
     }
+    const known = !!state;
     state = s;
-    warm(s);
     sel = from;
-    podium.visible = s.phase === 'gameOver';
-    if (podium.visible) {
-      const winner = s.players.map((v, i) => ({ f: v.f, value: K.rank(s, i) })).sort((a, b) => b.value - a.value)[0];
+    if (s.phase !== 'gameOver') finale = null;
+    else if (!finale && !fight) {
+      finale = { start: performance.now(), skip: !known || reduced };
+      const order = s.players.map((v, i) => ({ i, f: v.f, value: K.rank(s, i) })).sort((a, b) => b.value - a.value);
       hero.clear();
-      hero.add(fineOf(winner.f).clone());
-      hero.rotation.y = -1.05;
+      winner = folk.rig(order[0].f);
+      hero.add(winner.root);
+      court.forEach((q, i) => {
+        q.clear();
+        q.parent.visible = !!order[i + 1];
+        if (order[i + 1]) q.add(folk.piece(order[i + 1].f, false)).rotation.y = -pi / 2 + (i ? 0.3 : -0.3);
+      });
+      party.start(
+        K.owned(s, order[0].i).map((i) => [xz[i][0] * scale, xz[i][1] * scale]),
+        K.colors[order[0].f],
+      );
     }
-
-    world.visible = !podium.visible;
     target = to;
     goals = legal;
     dirty = true;
-    paintMap(s, from, legal, to);
+    paintMap(s, from, legal, to, conquered);
     s.tiles.forEach((v, i) => {
       const f = s.players[v.owner]?.f ?? 6,
         u = units[i],
@@ -3529,13 +2788,14 @@ window.realmScene = function (THREE, K, pick, inspect) {
       const home = K.map[i].terrain === 'Burg',
         count = f === 6 ? 0 : Math.min(v.n, home ? 2 : 3);
       u.userData.f = f;
-      if (u.userData.key !== f + '-' + count) {
+      const key = f + '-' + count + (i === closeSite ? '-near' : '');
+      if (u.userData.key !== key) {
         u.clear();
-        u.userData.key = f + '-' + count;
+        u.userData.key = key;
         for (let k = 0; k < count; k++) {
-          const m = (i === closeSite ? fineOf(f) : champions[f]).clone();
+          const m = folk.piece(f, true, i !== closeSite);
           u.add(m);
-          m.scale.setScalar((count === 1 ? 0.438 : count === 2 ? 0.36 : 0.29) * (f === 5 ? 0.85 : 1));
+          m.scale.setScalar((count === 1 ? 0.56 : count === 2 ? 0.47 : 0.39) * (f === 5 ? 0.85 : 1));
           m.position.set(
             count === 1 ? 0 : k === 0 ? -0.231 : k === 1 ? 0.231 : 0,
             K.map[i].terrain === 'Dorf' ? 0.065 : 0,
@@ -3569,30 +2829,23 @@ window.realmScene = function (THREE, K, pick, inspect) {
       u.visible = v.n > 0;
       let b = badges[i],
         owner = K.factions[f];
-      b.textContent = (v.fort ? '▥ ' : '') + v.n;
       b.dataset.kind = owner ? 'realm' : v.n === 1 ? 'quiet' : 'guard';
       b.dataset.place = K.map[i].terrain;
       b.title = K.map[i].name + ' · ' + K.map[i].terrain + ' · ' + (owner?.[0] || 'Frei') + ' · ' + v.n;
       if (i === 0) {
         const ward = K.protectedThrone(s);
-        b.style.boxShadow = ward ? '0 0 0 2px #fff3ac, 0 0 12px #61dfff' : '';
-        if (ward) {
-          b.textContent = '⛨ ' + v.n;
-          b.title += ' · Geschützt bis Ende Runde ' + s.throneUntil;
-        }
+        if (ward) b.title += ' · Geschützt bis Ende Runde ' + s.throneUntil;
       }
       b.setAttribute('aria-label', b.title);
       b.style.setProperty('--ink', owner?.[1] || '#e4d7b6');
       marks.set(i, xz[i][0] * scale, 0.26 * scale, (xz[i][1] + (v.owner === -1 ? 0.75 : 0.87)) * scale, {
-        text: b.textContent,
-        color: owner?.[1] || '#34211a',
+        color: owner?.[1] || '#7d7568',
         owned: !!owner,
         quiet: b.dataset.kind === 'quiet',
         ward: i === 0 && !!K.protectedThrone(s),
         tone: i === from || i === to ? 'picked' : legal.includes(i) ? 'legal' : '',
         n: v.n,
         fort: !!v.fort,
-        faction: owner ? f : -1,
       });
       b.className = 'badge ' + (i === from || i === to ? 'picked' : legal.includes(i) ? 'legal' : owner ? 'owned' : '');
     });
@@ -3655,8 +2908,13 @@ window.realmScene = function (THREE, K, pick, inspect) {
     }
     desiredAngle = detailAngle;
     desiredDistance = detailDistance;
+    const last = closeSite;
     closeSite = id;
-    dress();
+    // the place in view gets the finely cut figures, the one just left goes back to thumbnails
+    if (state && last !== id) {
+      update(state, sel, goals, target);
+      if (preview) pins[id].fort.visible = true;
+    }
     drag = null;
     dirty = true;
   }
@@ -3684,7 +2942,6 @@ window.realmScene = function (THREE, K, pick, inspect) {
         ].join('\n'),
       );
   };
-  relief.solid(forestMat, { freq: 2, bump: 0.009, rough: 0, tone: 0.24 });
   meadow = window.realmScatter(T, world, K.map, xz, streams, breeze, relief);
   function distantFir(k) {
     const pts = [],
@@ -3802,8 +3059,8 @@ window.realmScene = function (THREE, K, pick, inspect) {
     };
   }
   const fly = wildlife();
+  const lowered = new T.Matrix4();
   function landscapeFrame(now, t, dt) {
-    const duelSite = fight && fight.k > 0.135 && fight.k < 0.885 ? fight.e.to : -1;
     const foreground = (i) => {
       if (crossing >= 0) {
         const c = crossings[crossing],
@@ -3820,19 +3077,15 @@ window.realmScene = function (THREE, K, pick, inspect) {
         Math.hypot(x, z) < 4.2
       );
     };
-    const hide = (i) =>
-      foreground(i) ||
-      (duelSite >= 0 &&
-        (duelSite === i ||
-          (xz[i][1] > xz[duelSite][1] &&
-            Math.abs(xz[i][0] - xz[duelSite][0]) < 2.1 &&
-            xz[i][1] - xz[duelSite][1] < 5)));
+    const hide = (i) => foreground(i) || sunk[i] > 0.985,
+      busy = (i) => foreground(i) || sunk[i] > 0.03,
+      sinking = settle(dt);
     breeze.value = economy || reduced ? 0 : t;
-    fly(t, hide);
+    fly(t, busy);
     const key =
       crossing +
       '/' +
-      duelSite +
+      sunk.reduce((n, v, i) => (v > 0.985 ? n + i * i + 1 : n), 0) +
       '/' +
       closeSite +
       '/' +
@@ -3846,10 +3099,11 @@ window.realmScene = function (THREE, K, pick, inspect) {
           hide(i) || (closeSite >= 0 && Math.hypot(xz[i][0] - xz[closeSite][0], xz[i][1] - xz[closeSite][1]) > 5.3),
         economy,
       );
-    if (moved) {
+    if (moved || sinking) {
       hiddenKey = key;
       places.forEach((v, i) => {
         v.visible = !hide(i);
+        v.scale.y = Math.max(0.001, 1 - sunk[i]);
         const geo = v.children[v.children.length - 1].geometry;
         if (geo?.userData.low) geo.setIndex(economy && i !== closeSite ? geo.userData.low : null);
         if (closeSite >= 0 && (i !== closeSite || crossing >= 0)) {
@@ -3864,7 +3118,11 @@ window.realmScene = function (THREE, K, pick, inspect) {
         for (const { i, matrix } of trunks[k]) {
           if (hide(i) || (closeSite >= 0 && Math.hypot(xz[i][0] - xz[closeSite][0], xz[i][1] - xz[closeSite][1]) > 5.3))
             continue;
-          v.setMatrixAt(count, matrix);
+          if (sunk[i]) {
+            lowered.copy(matrix);
+            for (const j of [4, 5, 6]) lowered.elements[j] *= 1 - sunk[i];
+            v.setMatrixAt(count, lowered);
+          } else v.setMatrixAt(count, matrix);
           v.userData.ids[count++] = i;
         }
         v.count = count;
@@ -3874,32 +3132,35 @@ window.realmScene = function (THREE, K, pick, inspect) {
     }
     mills.forEach((mill) => {
       const { i, axle } = mill;
-      axle.visible = !hide(i);
+      axle.visible = !busy(i);
       const goal =
         (state.tiles[i].owner >= 0 ? 0.71 : 0.34) * (1 + 0.12 * sin(t * 0.68 + i) + 0.06 * sin(t * 1.27 - i));
       mill.speed += (goal - mill.speed) * (1 - Math.exp(-dt * 2));
       axle.rotation.z += mill.speed * dt;
     });
-    life.update(t, hide, !economy);
+    life.update(t, busy, !economy);
     streaks.offset.y = (t * 0.75) % 1;
     extras.forEach(({ i, obj, move }) => {
-      obj.visible = !hide(i);
+      obj.visible = !busy(i);
       move?.(t);
     });
     beacons.forEach(({ i, q }) => {
-      q.visible = !hide(i);
+      q.visible = !busy(i);
       q.rotation.y = t * 0.56 + i + 0.072 * sin(t * 0.93 + i);
       q.position.y = 0.824 + 0.039 * sin(t * 1.37 + i);
     });
     if (claim) {
       const { i, start } = claim,
-        k = clamp((now - start) / 1050),
+        k = clamp((now - start) / 1300),
         tile = state.tiles[i];
+      flood.value.set(xz[i][0], xz[i][1], 0.05 + 1.95 * (1 - (1 - k) ** 2.2), k < 1 ? 1 : 0);
       if (!fight) {
         const flag = pins[i].pin;
-        flag.scale.y = smooth(k * 2.7) + 0.096 * sin(pi * clamp((k - 0.38) * 3.3));
+        flag.scale.x = flag.scale.z = 1;
+        flag.scale.y = 0.001 + smooth(k * 2.7) + 0.096 * sin(pi * clamp((k - 0.38) * 3.3));
         ripple.position.set(xz[i][0], 0.067, xz[i][1]);
         ripple.scale.setScalar(0.32 + 1.12 * smooth(k));
+        dirty = true;
         ripple.material.color.setHex(palette[state.players[tile.owner]?.f ?? 6]);
         ripple.material.opacity = 1 - k;
         ripple.visible = k < 1;
@@ -3972,14 +3233,10 @@ window.realmScene = function (THREE, K, pick, inspect) {
     if (!fight) return;
     shock.visible = trail.visible = false;
     fight.a.root.visible = fight.b.root.visible = arrow.visible = breath.visible = false;
-
     fight = null;
     flare.intensity = 0;
     impacts.hide();
-    pins.forEach((p) => {
-      p.pin.scale.setScalar(1);
-      p.pin.rotation.z = 0;
-    });
+    pins.forEach((p) => (p.pin.rotation.z = 0));
     update(state, sel, goals, target);
   }
   function duel(e) {
@@ -3990,6 +3247,38 @@ window.realmScene = function (THREE, K, pick, inspect) {
     drag = null;
     dirty = true;
     $('labels').hidden = true;
+  }
+  // How each house swings: arm at the top of the blow, arm at the end of it, resting angle of the blade.
+  const SWING = [
+    [2.9, 0.95, -1.19],
+    [0.42, 0.28, 0],
+    [1.35, -1.0, 1.45],
+    [1.3, -1.05, 1.45],
+    [1.1, -1.0, 1.55],
+    [0, 0, 0],
+    [2.9, 0.95, -1.19],
+  ];
+  // one blow: slow to raise, fast to fall, a short hold, then back on guard
+  function strike(who, k, hit, reach = 1) {
+    const [top, low] = SWING[who.f],
+      up = smooth((k - hit + 0.13) / 0.085),
+      down = clamp((k - hit + 0.034) / 0.034) ** 2,
+      back = smooth((k - hit - 0.03) / 0.075);
+    const angle = (top * up + (low - top) * down) * (1 - back) * reach,
+      lean = (0.13 * up - 0.4 * down) * (1 - back) * reach;
+    if (who.arm) who.arm.rotation.z = angle;
+    who.torso.rotation.z = lean + 0.014 * sin(motionTime * 2.4 + who.f);
+    who.torso.rotation.y = (0.24 * up - 0.42 * down) * (1 - back) * reach * (who.f === 1 ? 0 : 1);
+    if (who.head) {
+      who.head.position.x = who.headAt ??= who.head.position.x;
+      who.head.position.x += (0.3 * down - 0.14 * up) * (1 - back);
+      who.head.rotation.z = (0.34 * up - 0.5 * down) * (1 - back);
+    }
+    return { up, down, back, angle };
+  }
+  function stride(who, distance, moving) {
+    who.legs.forEach((leg, i) => (leg.rotation.z = (i ? 1 : -1) * 0.62 * sin(distance * 5.2) * moving));
+    return Math.abs(sin(distance * 5.2)) * 0.045 * moving;
   }
   const clamp = (v) => Math.min(1, Math.max(0, v)),
     smooth = (v) => {
@@ -4038,9 +3327,13 @@ window.realmScene = function (THREE, K, pick, inspect) {
       if (u === 1) arrival = null;
     }
     let t = reduced ? 0 : motionTime;
-    weather(t, state.phase === 'gameOver');
+    weather(t, state.phase === 'gameOver' && (!finale || finale.skip || now - finale.start >= GATHER * 1000));
     trim.rotation.y = t * 0.012;
-    const end = state.phase === 'gameOver',
+    const last = finale ? (finale.skip ? GATHER + 9 : (now - finale.start) / 1000) : GATHER + 9,
+      over = state.phase === 'gameOver',
+      end = over && last >= GATHER,
+      gather = over && !end ? last : 0,
+      party_ = end ? last - GATHER : 0,
       lobby = mode === 'Halle',
       flat = mode === 'Karte';
     focus.set(0, 0, 0);
@@ -4048,7 +3341,7 @@ window.realmScene = function (THREE, K, pick, inspect) {
     if (Math.abs(effectiveZoom - zoom) < 0.00006) effectiveZoom = zoom;
     else dirty = true;
     const fit = Math.max(1, (innerWidth < 760 ? 1.04 : 1.42) / C.aspect),
-      dist = effectiveZoom * fit * (flat ? 36.8 : innerWidth < 700 ? 33.1 : 31.3);
+      dist = effectiveZoom * fit * (flat ? 36.8 : innerWidth < 700 ? 33.1 : 32.6);
     let pitch = flat ? 1.561 : innerWidth < 700 ? 1.14 : 0.805;
     if (sel >= 0 && zoom < 1) focus.set(xz[sel][0], 0, xz[sel][1]).multiplyScalar(scale * (1 - zoom ** 2));
     focusBlend.lerp(focus, easeCamera);
@@ -4064,10 +3357,41 @@ window.realmScene = function (THREE, K, pick, inspect) {
       focus.set(state && innerWidth > 850 ? -0.96 : 0, 2.9, -3);
     }
     if (end) {
-      eye.set(1.4 * sin(t * 0.46), 4.1, 8.52);
-      focus.set(0, 1.61, 0);
-      hero.rotation.y = -1.05 + 0.28 * sin(t * 0.65);
+      // start on the winner's face, then draw back until the whole podium stands in the picture
+      const out = smooth(party_ / 3.4),
+        far = 4.4 + 5.3 * out;
+      const a = 0.5 - 0.5 * out + 0.13 * sin(t * 0.3);
+      eye.set(far * sin(a), 2.5 + 1.75 * out, far * cos(a));
+      focus.set(innerWidth > 900 ? 1.75 * out : 0, 2.05 - 0.3 * out, 0);
+      const cheer = smooth((party_ - 2.0) / 0.5);
+      hero.rotation.y = -pi / 2 + 0.2 * sin(t * 0.5);
+      if (winner) {
+        const lift = SWING[winner.f][0];
+        if (winner.arm) winner.arm.rotation.z = lift * 0.94 * cheer + 0.05 * sin(t * 2.2) * cheer;
+        if (winner.head) winner.head.rotation.z = 0.3 * cheer;
+        winner.wings.forEach((w, i) => (w.rotation.x = (i ? -1 : 1) * (0.35 * cheer + 0.1 * sin(t * 2.4))));
+        hero.position.y = 0.71 + 0.1 * sin(pi * clamp((party_ - 1.95) / 0.45));
+      }
+      court.forEach((q, i) => {
+        const up = smooth((party_ - 1 - i * 0.25) / 0.7);
+        q.parent.position.y = -1.1 * (1 - up);
+      });
     }
+    world.visible = !end;
+    podium.visible = end;
+    air.intensity = end ? 1.05 : 1.55;
+    sunlight.color.setHex(end ? 0xffb877 : 0xffe4b0);
+    if (gather) {
+      // up from wherever the table was seen, circling the throne while the splinters fly in
+      const into = smooth(gather / 1.8),
+        a = Math.atan2(eye.x, eye.z) + 0.5 * smooth(gather / GATHER),
+        far = Math.hypot(eye.x, eye.z) * (1 - into) + (10.5 - 2.4 * smooth((gather - 2) / 3)) * into,
+        high = eye.y * (1 - into) + 6.1 * into;
+      eye.set(sin(a) * far, high, cos(a) * far);
+      focus.set(0, 2.35 * into, 0);
+      dirty = true;
+    }
+    party.update(now, over ? { gather, party: party_, end } : null);
     if (closeSite >= 0) {
       const [x, z] = xz[closeSite];
       const d = detailDistance * Math.max(1, 0.895 / C.aspect, Math.min(1.38, 540 / innerHeight)),
@@ -4105,7 +3429,7 @@ window.realmScene = function (THREE, K, pick, inspect) {
       const { e, a, b, k } = fight;
       const ease = (v, w) => smooth((k - v) / w),
         pulse = (v, w) => sin(pi * clamp((k - v) / w));
-      currentZoom = ease(0.04, 0.29) - ease(0.83, 0.17);
+      currentZoom = ease(0.02, 0.3) - ease(0.86, 0.14);
       const [x, z] = xz[e.to],
         [fx, fz] = xz[e.from];
       const drift = ease(0.34, 0.45);
@@ -4114,108 +3438,120 @@ window.realmScene = function (THREE, K, pick, inspect) {
         2.02 + 0.18 * drift,
         z + (4.55 - 0.25 * drift) * Math.max(1, 1.09 / C.aspect),
       ).multiplyScalar(scale);
-      eye.lerp(cam, currentZoom);
-      focus.lerp(new T.Vector3(x, 0.5, z).multiplyScalar(scale), currentZoom);
+      // travel around the duel instead of straight through it, whatever side the table was seen from
+      const aim = new T.Vector3(x, 0.62, z).multiplyScalar(scale),
+        round = Math.atan2(eye.x - focus.x, eye.z - focus.z),
+        level = Math.hypot(eye.x - focus.x, eye.z - focus.z),
+        high = eye.y - focus.y,
+        goalRound = Math.atan2(cam.x - aim.x, cam.z - aim.z);
+      const turnBy = Math.atan2(sin(goalRound - round), cos(goalRound - round)),
+        q = currentZoom,
+        bearing = round + turnBy * q,
+        span = Math.max(0.5, level) ** (1 - q) * Math.hypot(cam.x - aim.x, cam.z - aim.z) ** q,
+        rise = high ** (1 - q) * (cam.y - aim.y) ** q;
+      focus.lerp(aim, q);
+      eye.set(focus.x + sin(bearing) * span, focus.y + rise, focus.z + cos(bearing) * span);
+      const over = ease(0.86, 0.1);
       let close = ease(0.01, 0.27),
         win = e.taken ? ease(0.689, 0.147) : 0,
         impact = pulse(0.489, 0.062) + pulse(0.626, 0.064);
-      pins[e.to].fort.visible = state.tiles[e.to].fort && (k < 0.13 || (k > 0.89 && !e.taken && e.attack !== 2));
+      pins[e.to].fort.visible = state.tiles[e.to].fort;
       eye.y += 0.018 * impact;
       const hammer = e.attack === 2 || a.f === 2;
       const wave = clamp((k - 0.489) / 0.129);
-      shock.visible = wave > 0 && wave < 1;
+      shock.visible = wave > 0 && wave < 1 && !!e.kills;
       shock.position.set(x + 0.29, 0.057, z + 0.2);
       shock.scale.setScalar((hammer ? 1.41 : 0.93) * Math.sqrt(wave));
       shock.material.opacity = 0.88 * (1 - wave) ** 2;
       shock.material.color.setHex(hammer ? 0xffbe4d : palette[a.f]);
-      const slash = clamp((k - 0.445) / 0.093);
-      trail.visible = slash > 0 && slash < 1 && a.f !== 1 && a.f !== 5;
-      trail.position.set(x - 0.527, 0.731, z + 0.451);
-      trail.rotation.z = 0.81 - slash * 2.35;
-      trail.material.opacity = 0.49 * sin(slash * pi);
-      trail.material.color.setHex(a.f === 4 ? 0x9abaff : a.f === 3 ? 0xff933e : 0xffeba1);
-
-      units.forEach((v, i) => {
-        if (i === e.from || i === e.to || (k > 0.095 && k < 0.855 && Math.hypot(xz[i][0] - x, xz[i][1] - z) < 5))
-          v.visible = false;
-        else v.visible = !!state.tiles[i].n;
-      });
+      units.forEach((v, i) => (v.visible = state.tiles[i].n > 0 && aside[i] < 0.99));
       pins.forEach(({ pin, fort }, i) => {
         if (i === e.to) return;
-        const near = Math.hypot(xz[i][0] - x, xz[i][1] - z) < 4;
-        pin.visible = K.map[i].terrain !== 'Burg' && state.tiles[i].owner >= 0 && (!near || k < 0.095 || k > 0.855);
-        fort.visible = state.tiles[i].fort && (!near || k < 0.095 || k > 0.855);
+        pin.visible = K.map[i].terrain !== 'Burg' && state.tiles[i].owner >= 0 && aside[i] < 0.99;
+        fort.visible = state.tiles[i].fort && sunk[i] < 0.99;
       });
       const flag = pins[e.to].pin;
-      flag.visible = (e.def >= 0 && (k < 0.125 || k > 0.84)) || (!!e.taken && k > 0.76);
-
+      flag.visible = (e.def >= 0 && (k < 0.125 || k > 0.9)) || (!!e.taken && k > 0.76);
       pins[e.to].cloth.material =
         mats[palette[state.players[k < 0.757 || !e.taken ? e.def : e.att]?.f ?? 6]] || mats[iron];
-      flag.scale.setScalar(e.taken ? 1 - ease(0.62, 0.119) + ease(0.76, 0.11) : 1);
-      flag.rotation.z = e.taken ? -(ease(0.62, 0.119) - ease(0.74, 0.02)) : 0;
+      flag.scale.setScalar(Math.max(0.001, e.taken ? ease(0.76, 0.09) : k < 0.5 ? 1 - ease(0.03, 0.09) : ease(0.9, 0.09)));
+      flag.rotation.z = 0;
       a.root.visible = b.root.visible = true;
-      const back = !e.taken ? ease(0.74, 0.22) : 0,
+      const back = !e.taken ? ease(0.87, 0.12) : 0,
         af = a.f;
-      const reach = af === 5 || af === 1 ? 1.03 : 0.678;
+      const reach = af === 5 || af === 1 ? 1.03 : af === 0 || af === 6 ? 0.78 : 0.7;
       // Bend the approach around the sentry when coming from camera right.
       const bend = fx > x + 0.4 ? (fz < z ? -0.96 : 1.04) : 0;
-      let step = close - back,
-        ax =
-          fx +
-          (x - reach - fx) * step +
-          win * reach +
-          (af === 1 || af === 5 ? 0 : af === 3 ? 0.255 : 0.184) * pulse(0.431, 0.121) -
-          0.08 * pulse(0.37, 0.09) -
-          (e.lost ? 0.15 : 0) * pulse(0.63, 0.1);
-      a.root.position.set(
-        ax,
-        (0.21 + (K.distance(e.from, e.to) > 1 ? 1.57 : 0)) * pulse(0.01, 0.27) + 0.14 * pulse(0.69, 0.146),
-        fz + (z + 0.19 - fz) * step + bend * sin(pi * step),
-      );
+      const step = close - back,
+        lunge = af === 1 || af === 5 ? 0 : af === 3 ? 0.255 : 0.2;
+      const ax =
+        fx +
+        (x - reach - fx) * step +
+        win * reach +
+        lunge * (ease(0.445, 0.045) - ease(0.525, 0.07)) -
+        0.07 * pulse(0.36, 0.1) -
+        (e.lost ? 0.15 : 0) * pulse(0.63, 0.1);
+      const az = fz + (z + 0.19 - fz) * step + bend * sin(pi * step),
+        flying = K.distance(e.from, e.to) > 1;
+      const moving = Math.max(pulse(0.01, 0.27), pulse(0.689, 0.147) * (e.taken ? 1 : 0), back * (1 - back) * 4);
+      const bob = stride(a, Math.hypot(ax - fx, az - fz), Math.min(1, moving * 1.6));
+      a.root.position.set(ax, flying || af === 5 ? (flying ? 1.6 : 0.3) * pulse(0.01, 0.27) : bob, az);
       a.root.rotation.y =
-        -Math.atan2(z - fz, x - reach - fx) * (1 - close) - (af === 3 ? 0.095 : 0.28) * close - 0.9 * win;
+        -Math.atan2(z - fz, x - reach - fx) * (1 - close) - (af === 3 ? 0.095 : 0.2) * close - 0.75 * win + 2.6 * back * (1 - back);
+      // the winner of the field shrinks back into a miniature while the camera leaves
+      const fallenA = e.lost === e.left ? ease(0.645, 0.075) : 0,
+        fallenB = e.kills === e.right ? ease(0.507, 0.085) : 0,
+        born = ease(0, 0.09);
+      a.p.rotation.z = fallenA * 1.5;
+      a.p.position.y = -0.5 * (fallenA ? ease(0.75, 0.09) : 0);
+      a.root.scale.setScalar(0.626 * (0.55 + 0.45 * born) * (1 - ease(0.93, 0.07)));
+      if (fallenA && k > 0.84) a.root.visible = false;
+      // the defender's own streak is drawn when it strikes back
+      if (k < 0.56) streak(a, k, 0.489);
+      strike(a, k, 0.489);
       for (const who of [a, b])
-        who.wings.forEach((w, i) => (w.rotation.x = (i ? 1 : -1) * (0.51 + 0.23 * sin(t * 5) + 0.28 * impact)));
-      a.p.rotation.z = e.lost === e.left ? ease(0.64, 0.082) * 1.44 : 0;
-      a.root.scale.setScalar(0.626 * (1 - (e.lost === e.left ? ease(0.6, 0.16) : 0)));
-      const load = pulse(0.35, 0.133),
-        strike = pulse(0.446, 0.11),
-        recover = pulse(0.602, 0.122);
-      const swing =
-        (af === 2 ? 1.43 : af === 3 ? 1.24 : 0.98) * load - (af === 2 ? 1.14 : 0.94) * strike + 0.45 * recover;
-      a.arm.rotation.z =
-        af === 5
-          ? 0.18 * load - 0.26 * strike
-          : af === 1
-            ? 0.4 + 0.35 * load - 0.54 * strike
-            : (af === 3 ? -0.46 : -0.22) + swing;
-      const shot = (k - 0.427) / 0.065;
+        who.wings.forEach(
+          (w, i) =>
+            (w.rotation.x =
+              (i ? -1 : 1) * (0.1 + (who === a && moving > 0.1 ? 0.55 * sin(t * 13) : 0.12 * sin(t * 2.6)) + 0.3 * impact)),
+        );
+      const shot = (k - 0.452) / 0.037;
       arrow.visible = af === 1 && shot >= 0 && shot < 1;
-      arrow.position.set(ax + 0.34 + shot * 0.89, 0.79 + 0.07 * sin(shot * pi), z + 0.29);
-      breath.visible = af === 5 && shot >= 0 && shot < 1.6;
+      arrow.position.set(ax + 0.3 + shot * 1.0, 0.86 + 0.05 * sin(shot * pi), az - 0.28 * (1 - shot));
+      breath.visible = af === 5 && k > 0.45 && k < 0.53;
       if (breath.visible)
         breath.children.forEach((v, i) => {
-          const distance = clamp(shot * 1.5 - i * 0.036);
+          const u = (k - 0.45) / 0.08,
+            distance = clamp(u * 1.8 - i * 0.024),
+            wide = 0.03 + 0.15 * distance;
+          // a cone that opens towards the target, licking about, hottest near the mouth
           v.position.set(
-            ax + 0.66 + distance * 0.88,
-            0.87 + 0.115 * cos(i + t * 28),
-            z + 0.18 + 0.141 * sin(i + t * 18),
+            ax + 0.42 + distance * 1.05,
+            1.14 - 0.42 * distance + wide * cos(i * 2.4 + t * 11),
+            az + wide * sin(i * 2.4 + t * 11),
           );
-          v.scale.setScalar((0.032 + 0.086 * distance) * sin(pi * clamp(shot / 1.6)));
+          v.rotation.set(i + t * 6, i * 2, 0);
+          v.scale.setScalar(distance > 0 ? (0.03 + 0.075 * distance * (0.6 + 0.4 * sin(i * 5.1))) * sin(pi * clamp(u)) ** 0.6 : 0);
         });
-      a.body.rotation.z = swing * 0.161 + 0.022 * sin(t * 3) + (e.lost ? 0.29 * pulse(0.628, 0.093) : 0);
-      const fell = e.kills === e.right ? ease(0.645, 0.099) : 0;
+      if (e.lost && !fallenA) a.torso.rotation.z += 0.3 * pulse(0.628, 0.1);
+      // the defence: a flinch or a parry, then the answer if there is one
+      const answers = !!(e.detail?.retaliation || e.lost) && !fallenB;
       b.root.position.set(
-        x + 0.59 + (e.kills ? 0.21 : 0.07) * pulse(0.49, 0.11) - 0.125 * pulse(0.573, 0.1) + 0.2 * fell,
-        0.34 * fell,
+        x + 0.59 + (e.kills ? 0.2 : 0.07) * (ease(0.489, 0.03) - ease(0.55, 0.07)) - (answers ? 0.17 : 0) * pulse(0.59, 0.09) + 0.2 * fallenB,
+        0,
         z + 0.19,
       );
-      b.root.rotation.y = pi + 0.28;
-      b.body.rotation.z = 0.022 * sin(t * 3 + 1) - 0.113 * pulse(0.565, 0.101);
-      b.arm.rotation.z =
-        b.f === 1 ? 0.31 - 0.72 * pulse(0.57, 0.104) : -0.29 + 0.95 * pulse(0.498, 0.111) - 0.91 * pulse(0.57, 0.11);
-      b.p.rotation.z = 0.27 * pulse(0.49, 0.092) + fell * 1.35;
-      b.root.scale.setScalar(0.61 * (1 - (fell ? ease(0.665, 0.08) : 0)));
+      b.root.rotation.y = pi + 0.24;
+      if (k >= 0.56) answers ? streak(b, k, 0.626) : (trail.visible = false);
+      strike(b, k, 0.626, answers ? 1 : 0);
+      if (!fallenB) {
+        b.torso.rotation.y += 0.5 * (ease(0.44, 0.045) - ease(0.53, 0.05)) * (e.blocked ? 1 : 0.4);
+        b.torso.rotation.z += (e.kills ? 0.34 : 0.12) * pulse(0.487, 0.075);
+      }
+      b.p.rotation.z = fallenB * 1.5;
+      b.p.position.y = -0.5 * (fallenB ? ease(0.63, 0.1) : 0);
+      b.root.scale.setScalar(0.61 * (0.4 + 0.6 * born) * (1 - ease(0.93, 0.07)));
+      if (fallenB && k > 0.73) b.root.visible = false;
       const p = k < 0.626 ? 0.489 : 0.626,
         h = (k - p) / 0.157;
       flare.position.set(x + 0.12, 0.93, z + 0.58);
@@ -4245,9 +3581,9 @@ window.realmScene = function (THREE, K, pick, inspect) {
           ? 0
           : flat
             ? 0.063
-            : 0.098) *
+            : 0.14) *
         (1 - currentZoom) +
-      currentZoom * (innerHeight < 550 ? 0.068 : 0.049);
+      currentZoom * 0.088;
     const offset = lift * innerHeight;
     if (!C.view || C.view.offsetY !== offset || C.view.width !== innerWidth || C.view.height !== innerHeight)
       C.setViewOffset(innerWidth, innerHeight, 0, offset, innerWidth, innerHeight);
@@ -4266,10 +3602,26 @@ window.realmScene = function (THREE, K, pick, inspect) {
       p.position.y = gap * 0.049 * sin(t * 1.39 + (i * pi) / 4);
     });
     crown.visible = end;
+    if (end) {
+      // it sinks out of the sky and settles above the winner's head
+      const land = smooth((party_ - 0.35) / 1.5);
+      crown.position.y = 3.62 + 3.4 * (1 - land) + sin(t * 1.73) * 0.05;
+    }
     if (!end) {
       crown.visible = !fight && closeSite <= 0 && crossing < 0;
       crown.position.set(0, 1.519 + 0.039 * sin(t * 1.28), 0.03);
       crown.scale.setScalar(0.762);
+      if (gather) {
+        const rise = smooth(gather / 2.2),
+          join = smooth((gather - 2.9) / 0.8);
+        crown.position.y += 2.1 * rise;
+        crown.scale.setScalar(0.762 + 1.3 * rise + 0.35 * sin(pi * clamp((gather - 3.6) / 0.5)));
+        crown.rotation.y += 5 * smooth(gather / 4) ** 2;
+        pieces.forEach((p, i) => {
+          p.position.z = 0.43 + 0.85 * rise * (1 - join);
+          p.position.y = 0.16 * sin(t * 2 + i * 1.7) * rise * (1 - join);
+        });
+      }
     }
     path.visible = closeSite < 0 && sel >= 0 && target >= 0 && !fight && !end && !lobby;
     if (path.visible) {
@@ -4283,7 +3635,7 @@ window.realmScene = function (THREE, K, pick, inspect) {
         m.scale.setScalar(sin(((k - 0.242) * pi) / 0.55));
       });
     }
-    const shown = !(fight || lobby || end || closeSite >= 0);
+    const shown = !(fight || lobby || over || closeSite >= 0);
     $('labels').hidden = !shown;
     marks.show(shown, $('labels').classList.contains('all'), (2 * Math.tan((C.fov * pi) / 360)) / innerHeight);
     if (shown) {
@@ -4331,11 +3683,16 @@ window.realmScene = function (THREE, K, pick, inspect) {
       }
     },
     finish,
+    // seconds until the podium stands, and the way straight to it
+    gather: GATHER,
+    crowned() {
+      if (finale) finale.skip = true;
+      dirty = true;
+    },
     display(f) {
-      if (!champions[f]) return;
       displayed = f;
       exhibit.clear();
-      exhibit.add(fineOf(f).clone());
+      exhibit.add(folk.piece(f));
       exhibit.scale.setScalar(f === 5 ? 2.16 : 2.44);
     },
     setView(v) {

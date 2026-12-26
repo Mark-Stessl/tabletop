@@ -89,7 +89,56 @@ describe('Krone room', () => {
     expect(krPlaces(v.game!, v.seats)).toHaveLength(6);
   });
 });
+describe('Krone absence', () => {
+  it('lets a bot play for a player who is gone for 30 seconds, and hands the seat back', () => {
+    const e = env(),
+      code = room(e);
+    e.send('b', { t: 'join', code, name: 'Ben' });
+    const me = e.sent.filter((s) => s.connId === 'b' && s.msg.t === 'welcome').at(-1)!.msg as Extract<ServerMessage, { t: 'welcome' }>;
+    e.send('a', { t: 'start' });
+    if (e.last('a').game!.current === 0) e.send('a', { t: 'krAction', action: { seq: 0, type: 'end', plan: 0 } });
+    const seq = e.last('a').game!.seq;
+    e.mgr.handleDisconnect('b');
+    e.advance(29_000);
+    expect(e.last('a').seats[1].away).toBeFalsy();
+    expect(e.last('a').game!.seq).toBe(seq);
+    e.advance(2_000);
+    expect(e.last('a').seats[1].away).toBe(true);
+    expect(e.last('a').game!.seq).toBeGreaterThan(seq);
+    e.advance(60_000);
+    const s = e.last('a').game!;
+    expect(s.current).toBe(0);
+    e.send('b2', { t: 'rejoin', code, playerId: me.playerId, secret: me.secret });
+    expect(e.last('a').seats[1]).toMatchObject({ connected: true, away: false });
+  });
+});
 describe('Krone rules', () => {
+  it('makes the unclaimed crown seat a fortress that recovers', () => {
+    let kills = 0;
+    const runs = 400;
+    for (let k = 1; k <= runs; k++) {
+      const r = createRng(k);
+      let s = createGame(seats, r);
+      s.current = 1;
+      s.tiles[1] = { owner: 1, n: 17, fort: false };
+      for (let j = 0; j < 3; j++) {
+        const n = s.tiles[1].n - 1;
+        s = applyAction(s, '1', { seq: s.seq, type: 'march', from: 1, to: 0, n, plan: 2 }, r)!;
+        expect(s.battle!.dd).toHaveLength(5);
+      }
+      kills += 30 - s.tiles[0].n;
+    }
+    // sixteen archers used to fell half the guard in one turn
+    expect(kills / runs).toBeGreaterThan(4);
+    expect(kills / runs).toBeLessThan(9);
+    const r = createRng(3),
+      s = createGame(seats, r);
+    s.tiles[0].n = 20;
+    s.current = (s.first + 5) % 6;
+    const q = applyAction(s, s.players[s.current].id, { seq: 0, type: 'end', plan: 0 }, r)!;
+    expect(q.round).toBe(2);
+    expect(q.tiles[0].n).toBe(22);
+  });
   const seats = colors.map((color, i) => ({ color, id: String(i), name: 'Hero ' + i }));
   it('rejects stale, impossible and forged orders without mutating state', () => {
     const r = createRng(7),

@@ -157,11 +157,11 @@ window.realmSea = function (T, S, coast, rand) {
   const dome = new T.Mesh(
     new T.SphereGeometry(210, 32, 20),
     new T.ShaderMaterial({
-      uniforms: { uTime: time, uSun: { value: sun }, uHorizon: { value: HORIZON }, uHigh: { value: new T.Color('#4f9ad8') } },
+      uniforms: { uTime: time, uSun: { value: sun }, uHorizon: { value: HORIZON }, uHigh: { value: new T.Color('#4f9ad8') }, uPuff: { value: new T.Color(1, 0.97, 0.94) } },
       vertexShader: AT_WORLD,
       fragmentShader: `
         uniform float uTime;
-        uniform vec3 uSun, uHorizon, uHigh;
+        uniform vec3 uSun, uHorizon, uHigh, uPuff;
         varying vec3 vAt;
         ${NOISE}
         void main() {
@@ -169,7 +169,7 @@ window.realmSea = function (T, S, coast, rand) {
           vec3 color = mix(uHorizon, uHigh, smoothstep(-0.02, 0.2, d.y));
           vec2 q = d.xz / (d.y + 0.18) * 2.2 + uTime * 0.008;
           float puff = noise(q) * 0.55 + noise(q * 2.4) * 0.3 + noise(q * 6.0) * 0.15;
-          color = mix(color, vec3(1.0, 0.97, 0.94), smoothstep(0.52, 0.82, puff) * smoothstep(0.02, 0.2, d.y));
+          color = mix(color, uPuff, smoothstep(0.52, 0.82, puff) * smoothstep(0.02, 0.2, d.y));
           float toSun = max(dot(d, uSun), 0.0);
           color += vec3(1.0, 0.86, 0.6) * (pow(toSun, 600.0) + pow(toSun, 9.0) * 0.18);
           gl_FragColor = vec4(color, 1.0);
@@ -258,8 +258,23 @@ window.realmSea = function (T, S, coast, rand) {
   crag.visible = false;
   S.add(crag);
 
+  // the coronation is held at sunset, so the fireworks have a dark sky to shine on
+  const tints = [
+    [dome.material.uniforms.uHorizon.value, '#f2a468'],
+    [dome.material.uniforms.uHigh.value, '#2b2c62'],
+    [dome.material.uniforms.uPuff.value, '#c8708a'],
+    [sea.material.uniforms.uMid.value, '#34527e'],
+    [sea.material.uniforms.uDeep.value, '#1a2550'],
+    [white.color, '#e8a0a4'],
+  ].map(([color, dusk]) => ({ color, day: color.clone(), dusk: new T.Color(dusk) }));
+  let evening = false;
+
   return (t, crowning) => {
     time.value = t;
+    if (evening !== crowning) {
+      evening = crowning;
+      for (const v of tints) v.color.copy(crowning ? v.dusk : v.day);
+    }
     main.value = crowning ? 0 : 1;
     shadows.visible = !crowning;
     crag.visible = crowning;
@@ -521,9 +536,12 @@ window.realmRelief = function (T) {
       );
     },
     // the land itself is unlit paint, so the sun is applied to its height noise by hand
-    ground(material) {
-      return patch(material, '|ground', {}, (fragment) =>
-        `float landHeight(vec2 p) {
+    // before and flood: the map as it was, and how far a new owner's colour has spread (x, z, radius, on)
+    ground(material, before, flood) {
+      return patch(material, '|ground', { uBefore: { value: before }, uFlood: flood }, (fragment) =>
+        `uniform sampler2D uBefore;
+uniform vec4 uFlood;
+float landHeight(vec2 p) {
   return texture(uGrain, vec3(p * 0.26, 0.2)).r * 0.68 + texture(uGrain, vec3(p * 0.83, 0.6)).r * 0.32;
 }
 ` +
@@ -531,10 +549,19 @@ window.realmRelief = function (T) {
           '#include <map_fragment>',
           `#include <map_fragment>
   vec2 gp = vGrain.xz;
+  if (uFlood.w > 0.5) {
+    float reach = distance(gp, uFlood.xy);
+    float front = reach + (texture(uGrain, vec3(gp * 0.7, 0.4)).r - 0.5) * 0.34;
+    float fresh = max(1.0 - smoothstep(uFlood.z - 0.2, uFlood.z, front), smoothstep(1.95, 2.1, reach));
+    diffuseColor.rgb = mix(texture2D(uBefore, vMapUv).rgb, diffuseColor.rgb, fresh);
+    float brim = smoothstep(uFlood.z - 0.42, uFlood.z - 0.1, front) * (1.0 - smoothstep(uFlood.z - 0.1, uFlood.z, front));
+    diffuseColor.rgb += vec3(1.0, 0.78, 0.36) * brim * 0.5 * (1.0 - smoothstep(1.1, 1.7, uFlood.z));
+  }
   float h0 = landHeight(gp);
   vec2 rise = vec2(landHeight(gp + vec2(0.025, 0.0)) - h0, landHeight(gp + vec2(0.0, 0.025)) - h0) / 0.025;
   float near = 1.0 - smoothstep(0.035, 0.09, length(fwidth(gp)));
-  float lit = clamp(-dot(rise, vec2(0.8, 0.6)) * 0.042, -0.24, 0.26) * (0.45 + 0.55 * near);
+  // broad swells only: close up the ground stays as calm as painted wood
+  float lit = clamp(-dot(rise, vec2(0.8, 0.6)) * 0.026, -0.13, 0.15) * (1.0 - 0.6 * near);
   float meadow = texture(uGrain, vec3(gp * 0.085, 0.7)).r - 0.5;
   diffuseColor.rgb *= 1.0 + lit + meadow * 0.34;
   diffuseColor.r *= 1.0 + meadow * 0.12;`,
@@ -714,64 +741,59 @@ window.realmMarks = function (T, scene) {
   const group = new T.Group(),
     marks = [];
   scene.add(group);
-  const mix = (a, b, k) =>
-    '#' +
-    new T.Color(a)
-      .lerp(new T.Color(b), k)
-      .getHexString();
-  function shield(c, { text, color, tone, ward }) {
-    const w = 96,
-      h = 112,
-      x = 16,
-      y = 8;
-    const trace = (inset) => {
-      c.beginPath();
-      for (const [u, v] of [
-        [0, 0],
-        [0.5, 0.07],
-        [1, 0],
-        [0.94, 0.69],
-        [0.8, 0.84],
-        [0.5, 1],
-        [0.2, 0.84],
-        [0.06, 0.69],
-      ])
-        c.lineTo(x + inset + u * (w - inset * 2), y + inset + v * (h - inset * 2));
-      c.closePath();
-    };
+  const { tone, drawNumber } = window.realmLook,
+    OUT = new Path2D('M64 9C76 17 93 20 108 19C112 52 106 94 64 120C22 94 16 52 20 19C35 20 52 17 64 9Z'),
+    GLINT = new Path2D('M64 19C75 25 89 28 100 28C101 38 101 47 98 57C80 47 48 47 30 57C27 47 27 38 28 28C39 28 53 25 64 19Z'),
+    WALL = new Path2D('M0 0H7V6H13V0H21V6H27V0H34V22Q34 25 31 25H3Q0 25 0 22Z');
+  let hovered = -1,
+    last = 0;
+  function shield(c, { n, fort, color, tone: state, ward, owned }) {
+    c.setTransform(2, 0, 0, 2, 0, 0);
     c.clearRect(0, 0, 128, 128);
+    const rim = c.createLinearGradient(20, 9, 100, 120),
+      body = c.createLinearGradient(0, 12, 0, 120);
+    const metal = state
+      ? ['#fffbe0', '#ffd95c']
+      : ward
+        ? ['#e6fbff', '#61cfee']
+        : owned
+          ? ['#fbe3a6', '#dfa944', '#a9742a']
+          : ['#d8ccb0', '#8f8267'];
+    metal.forEach((v, k) => rim.addColorStop(k / (metal.length - 1), v));
+    body.addColorStop(0, tone(color, 0.12));
+    body.addColorStop(0.45, tone(color, -0.12));
+    body.addColorStop(1, tone(color, -0.5));
     c.save();
-    c.shadowColor = ward ? '#61dfff' : '#000000b0';
-    c.shadowBlur = ward ? 14 : 8;
-    c.shadowOffsetY = ward ? 0 : 3;
-    trace(0);
-    c.fillStyle = tone ? '#fff4ab' : ward ? '#c9f6ff' : '#f6cc78';
-    c.fill();
-    c.restore();
-    const fill = c.createLinearGradient(x, y, x + w, y + h);
-    fill.addColorStop(0, tone === 'picked' ? '#743613' : tone ? '#965310' : mix(color, '#26172b', 0.3));
-    fill.addColorStop(1, tone === 'picked' ? '#4a200a' : tone ? '#5f340a' : mix(color, '#060814', 0.55));
-    trace(7);
-    c.fillStyle = fill;
-    c.fill();
-    let size = 62;
-    do c.font = '700 ' + size + 'px Georgia, serif';
-    while (c.measureText(text).width > w - 22 && (size -= 4) > 22);
-    c.textAlign = 'center';
-    c.textBaseline = 'middle';
-    c.lineWidth = 7;
-    c.strokeStyle = '#0a0812c0';
+    c.shadowColor = state ? '#ffe680' : ward ? '#61dfff' : '#000000a0';
+    c.shadowBlur = state || ward ? 16 : 10;
+    c.shadowOffsetY = state || ward ? 0 : 5;
     c.lineJoin = 'round';
-    c.strokeText(text, 64, 58);
-    c.fillStyle = '#fff6d6';
-    c.fillText(text, 64, 58);
+    c.lineWidth = 9;
+    c.strokeStyle = rim;
+    c.stroke(OUT);
+    c.restore();
+    c.fillStyle = body;
+    c.fill(OUT);
+    c.fillStyle = '#ffffff1f';
+    c.fill(GLINT);
+    drawNumber(c, String(n), 64, 60, 46, 70);
+    if (!fort) return;
+    c.save();
+    c.translate(47, 97);
+    c.lineJoin = 'round';
+    c.lineWidth = 5;
+    c.strokeStyle = '#22110a';
+    c.stroke(WALL);
+    c.fillStyle = '#f3e6c8';
+    c.fill(WALL);
+    c.restore();
   }
   return {
     set(i, x, y, z, info) {
       let m = marks[i];
       if (!m) {
         const canvas = document.createElement('canvas');
-        canvas.width = canvas.height = 128;
+        canvas.width = canvas.height = 256;
         const map = new T.CanvasTexture(canvas);
         map.colorSpace = T.SRGBColorSpace;
         const sprite = new T.Sprite(
@@ -787,24 +809,33 @@ window.realmMarks = function (T, scene) {
         );
         sprite.renderOrder = 20;
         group.add(sprite);
-        m = marks[i] = { sprite, map, c: canvas.getContext('2d'), sig: '' };
+        m = marks[i] = { sprite, map, c: canvas.getContext('2d'), sig: '', size: 0 };
       }
       m.sprite.position.set(x, y, z);
       const sig = JSON.stringify(info);
       if (sig === m.sig) return;
       m.sig = sig;
       m.info = info;
-      (window.realmMarkDraw || shield)(m.c, info);
+      shield(m.c, info);
       m.map.needsUpdate = true;
     },
     // px: what one screen pixel measures for a sprite that ignores distance
     show(visible, all, px) {
       group.visible = visible;
+      const now = performance.now(),
+        ease = 1 - Math.exp(-Math.min(60, now - last) / 55);
+      last = now;
       if (!visible) return;
-      for (const { sprite, info } of marks) {
-        sprite.visible = all || !!info.tone || !info.quiet;
-        sprite.scale.setScalar(px * (info.size || (info.owned ? 46 : 35)));
-      }
+      marks.forEach((m, i) => {
+        const { info } = m;
+        m.sprite.visible = all || !!info.tone || !info.quiet || i === hovered;
+        const goal = (info.owned ? 58 : 42) * (info.tone === 'picked' ? 1.16 : info.tone ? 1.06 : 1) * (i === hovered ? 1.14 : 1);
+        m.size = m.size ? m.size + (goal - m.size) * ease : goal;
+        m.sprite.scale.setScalar(px * m.size);
+      });
+    },
+    hover(i) {
+      hovered = i;
     },
   };
 };
@@ -970,6 +1001,191 @@ window.realmImpact = function (T, parent) {
         puff.material.color.set(blocked ? 0xd9cfbc : tint || 0xc9a98a);
         puff.material.opacity = 0.42 * Math.sin(Math.PI * Math.min(1, h * 1.15)) * (heavy ? 1.25 : 1);
       });
+    },
+  };
+};
+
+// The coronation: splinters stream in from the victor's lands, then confetti and fireworks over the podium.
+window.realmParty = function (T, scene) {
+  let seed = 4711;
+  const rnd = () => (seed = (seed * 48271) % 2147483647) / 2147483647,
+    clamp = (v) => Math.min(1, Math.max(0, v)),
+    smooth = (v) => ((v = clamp(v)), v * v * (3 - 2 * v));
+  const canvas = document.createElement('canvas');
+  canvas.width = canvas.height = 64;
+  const c = canvas.getContext('2d'),
+    g = c.createRadialGradient(32, 32, 0, 32, 32, 32);
+  g.addColorStop(0, '#ffffff');
+  g.addColorStop(0.28, '#ffffffd8');
+  g.addColorStop(1, '#ffffff00');
+  c.fillStyle = g;
+  c.fillRect(0, 0, 64, 64);
+  const spark = new T.CanvasTexture(canvas);
+  const root = new T.Group();
+  root.visible = false;
+  scene.add(root);
+  const veil = document.createElement('div');
+  veil.id = 'veil';
+  document.body.append(veil);
+  const dummy = new T.Object3D(),
+    color = new T.Color();
+  // splinters
+  const N = 84,
+    shards = new T.InstancedMesh(
+      new T.OctahedronGeometry(1, 0),
+      new T.MeshStandardMaterial({ color: 0xffc64a, emissive: 0xc27a10, roughness: 0.4, metalness: 0.2, flatShading: true }),
+      N,
+    );
+  // the pillar of light: brightest along its axis, gone at its rim, thinning towards the sky
+  const beam = (r0, r1) =>
+    new T.Mesh(
+      new T.CylinderGeometry(r0, r1, 16, 32, 1, true),
+      new T.ShaderMaterial({
+        uniforms: { opacity: { value: 0 } },
+        vertexShader:
+          'varying vec3 vN, vV; varying float vUp; void main() { vec4 p = modelViewMatrix * vec4(position, 1.0); vN = normalize(normalMatrix * normal); vV = normalize(-p.xyz); vUp = uv.y; gl_Position = projectionMatrix * p; }',
+        fragmentShader:
+          'uniform float opacity; varying vec3 vN, vV; varying float vUp; void main() { float a = pow(abs(dot(normalize(vN), normalize(vV))), 3.0); gl_FragColor = vec4(1.0, 0.82, 0.5, a * opacity * smoothstep(0.0, 0.12, vUp) * (1.0 - smoothstep(0.35, 1.0, vUp))); }',
+        transparent: true,
+        blending: T.AdditiveBlending,
+        depthWrite: false,
+      }),
+    );
+  const light = beam(0.5, 0.9),
+    core = beam(0.14, 0.26),
+    halo = new T.Sprite(new T.SpriteMaterial({ map: spark, color: 0xffe2a0, transparent: true, blending: T.AdditiveBlending, depthWrite: false, fog: false }));
+  light.position.y = core.position.y = 11;
+  halo.position.y = 3.7;
+  // confetti
+  const M = 230,
+    paper = new T.InstancedMesh(
+      new T.PlaneGeometry(0.085, 0.13),
+      new T.MeshStandardMaterial({ side: T.DoubleSide, roughness: 0.7 }),
+      M,
+    );
+  // fireworks
+  const SHELLS = 7,
+    EACH = 58,
+    points = new T.BufferGeometry(),
+    at = new T.Float32BufferAttribute(SHELLS * EACH * 3, 3).setUsage(T.DynamicDrawUsage),
+    tint = new T.Float32BufferAttribute(SHELLS * EACH * 3, 3).setUsage(T.DynamicDrawUsage);
+  points.setAttribute('position', at);
+  points.setAttribute('color', tint);
+  const sky = new T.Points(
+    points,
+    new T.PointsMaterial({ map: spark, size: 0.5, vertexColors: true, transparent: true, blending: T.AdditiveBlending, depthWrite: false, fog: false, toneMapped: false }),
+  );
+  for (const m of [shards, paper, sky]) m.frustumCulled = false;
+  root.add(shards, light, core, halo, paper, sky);
+  let from = [],
+    tones = [];
+  const seeds = Array.from({ length: M }, () => [rnd(), rnd(), rnd(), rnd(), rnd()]);
+  const rays = Array.from({ length: EACH }, () => {
+    const y = 1 - 2 * rnd(),
+      a = rnd() * 6.283,
+      r = Math.sqrt(1 - y * y),
+      s = 0.8 + 0.25 * rnd();
+    return [r * Math.cos(a) * s, y * s, r * Math.sin(a) * s];
+  });
+  const burst = [0xffd257, 0xff7a4d, 0x7fe3ff, 0xfff1c4, 0x9dff9a, 0xff9ad5];
+  return {
+    start(lands, house) {
+      from = lands;
+      tones = [house, '#ffd257', '#fff1cf', house];
+      seeds.forEach((s, i) => paper.setColorAt(i, color.set(tones[i % 4])));
+      paper.instanceColor.needsUpdate = true;
+    },
+    update(now, show) {
+      root.visible = !!show;
+      if (!show) {
+        if (veil.style.opacity !== '0') veil.style.opacity = '0';
+        return;
+      }
+      const { gather, party, end } = show;
+      veil.style.opacity = String(end ? 1 - smooth(party / 0.9) : smooth((gather - 4.55) / 0.6));
+      shards.visible = light.visible = core.visible = halo.visible = !end;
+      paper.visible = sky.visible = end;
+      if (!end) {
+        for (let i = 0; i < N; i++) {
+          const [a, b, d, e] = seeds[i],
+            [x, z] = from[i % from.length] || [0, 0],
+            u = clamp((gather - 0.35 - 1.75 * a) / 1.35),
+            k = u * u * (3 - 2 * u),
+            turn = (1 - k) * (1.1 + b) + Math.atan2(z, x),
+            far = Math.hypot(x, z) * (1 - k);
+          dummy.position.set(
+            Math.cos(turn - 1.1 - b) * far + (d - 0.5) * 0.5 * (1 - k),
+            0.3 + 3.35 * k + 1.5 * Math.sin(Math.PI * k) * (0.5 + e),
+            Math.sin(turn - 1.1 - b) * far + (e - 0.5) * 0.5 * (1 - k),
+          );
+          dummy.rotation.set(now * 0.004 * (0.5 + a), now * 0.005 * b, 0);
+          const s = (0.045 + 0.05 * d) * Math.sin(Math.PI * Math.min(1, u * 1.02)) ** 0.4;
+          dummy.scale.set(s, u > 0 && u < 1 ? s * 1.9 : 0, s);
+          dummy.updateMatrix();
+          shards.setMatrixAt(i, dummy.matrix);
+        }
+        shards.instanceMatrix.needsUpdate = true;
+        const join = smooth((gather - 3.3) / 0.45),
+          flash = join * (1 - smooth((gather - 3.75) / 0.8));
+        light.material.uniforms.opacity.value = 0.42 * join + 0.4 * flash;
+        core.material.uniforms.opacity.value = 0.7 * join + 0.3 * flash;
+        light.scale.set(0.3 + 0.7 * join + 0.9 * flash, 1, 0.3 + 0.7 * join + 0.9 * flash);
+        halo.material.opacity = 0.3 * smooth(gather / 2.5) + 0.4 * flash;
+        halo.scale.setScalar(2.2 + 1.4 * smooth(gather / 3) + 3 * flash);
+        return;
+      }
+      for (let i = 0; i < M; i++) {
+        const [a, b, d, e, f] = seeds[i],
+          speed = 0.55 + 0.5 * a,
+          fall = party - 1.9 - 2.6 * f,
+          y = 7.4 - ((Math.max(0, fall) * speed) % 7.9);
+        dummy.position.set(
+          (b - 0.5) * 11 + 0.35 * Math.sin(now * 0.0013 * (0.6 + d) + i),
+          y - 0.4,
+          (e - 0.5) * 7 - 0.6 + 0.3 * Math.cos(now * 0.0011 + i),
+        );
+        dummy.rotation.set(now * 0.003 * (0.4 + a) + i, now * 0.0022 * (0.4 + b) + i, now * 0.0015 * d);
+        dummy.scale.setScalar(fall > 0 ? clamp(fall * 3) * clamp((y + 0.4) * 2) : 0);
+        dummy.updateMatrix();
+        paper.setMatrixAt(i, dummy.matrix);
+      }
+      paper.instanceMatrix.needsUpdate = true;
+      for (let j = 0; j < SHELLS; j++) {
+        const clock = (party - 2.1 - j * 0.47) / 3.3,
+          round = Math.floor(clock),
+          u = clock - round,
+          pick = (k) => ((Math.sin((round * 7 + j) * 12.99 + k * 78.2) * 43758.5) % 1 + 1) % 1;
+        const X = (pick(1) - 0.5) * 17,
+          Y = 5.2 + pick(2) * 3.6,
+          Z = -6 - pick(3) * 5,
+          size = 1.7 + pick(4) * 1.3,
+          rise = clamp(u / 0.24),
+          open = clamp((u - 0.24) / 0.56);
+        color.set(burst[Math.floor(pick(5) * burst.length)]);
+        for (let i = 0; i < EACH; i++) {
+          const n = j * EACH + i,
+            [x, y, z] = rays[i];
+          if (clock < 0 || open >= 1) {
+            at.setXYZ(n, 0, -50, 0);
+            continue;
+          }
+          if (!open) {
+            // the climbing rocket and its short tail
+            const k = Math.max(0, 1 - (1 - rise) ** 2 - i * 0.011);
+            at.setXYZ(n, X + 0.04 * Math.sin(i * 9), i < 14 ? Y * k : -50, Z);
+            const tail = 0.34 * (1 - i / 14) ** 2;
+            tint.setXYZ(n, tail, 0.8 * tail, 0.45 * tail);
+            continue;
+          }
+          const r = size * (1 - (1 - open) ** 3);
+          // each spark goes out on its own; one that has gone out waits below the sea
+          const alive = open < 0.55 + 0.45 * ((i * 0.618) % 1);
+          at.setXYZ(n, X + x * r, alive ? Y + y * r - 1.1 * open * open : -50, Z + z * r);
+          const heat = 1 - open * 0.55;
+          tint.setXYZ(n, Math.min(1, color.r + 0.6 * (1 - open) ** 4) * heat, Math.min(1, color.g + 0.6 * (1 - open) ** 4) * heat, Math.min(1, color.b + 0.6 * (1 - open) ** 4) * heat);
+        }
+      }
+      at.needsUpdate = tint.needsUpdate = true;
     },
   };
 };

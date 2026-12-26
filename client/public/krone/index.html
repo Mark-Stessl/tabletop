@@ -1,9 +1,11 @@
 <!doctype html>
 <html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Die zersplitterte Krone</title><link rel="stylesheet" href="style.css"></head>
+<title>Die zersplitterte Krone</title><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="tome.css"></head>
 <body><div id="labels"></div><div id="vignette"></div>
-<header><div id="heading"></div><nav id="nav"></nav></header>
-<section id="lobby"></section><div id="race" hidden></div><div id="scores"></div><div id="camera"></div>
-<div id="battle" hidden></div><footer id="panel" aria-live="polite">Der Rat versammelt sich …</footer>
-<dialog id="book"></dialog>
+<section id="lobby" hidden></section>
+<div id="hud" hidden><div id="place"></div><div id="houses"></div><div id="way"></div>
+<button id="gear" aria-label="Menü" aria-expanded="false"></button><div id="menu" hidden></div><div id="deck" aria-live="polite"></div></div>
+<div id="battle" hidden></div><section id="finale" hidden></section>
+<dialog id="book"></dialog><div id="tome" hidden></div>
+<script src="look.js"></script><script src="tome.js"></script><script src="figures.js"></script>
 <script src="world.js"></script><script src="scene.js"></script><script src="game.js"></script></body></html>

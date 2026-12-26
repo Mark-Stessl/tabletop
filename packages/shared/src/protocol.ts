@@ -70,6 +70,8 @@ export interface FbSeat {
   color: string; // one of FB_SEAT_COLORS
   connected: boolean;
   isBot?: boolean;
+  /** gone for so long that a bot plays the seat (Krone) */
+  away?: boolean;
 }
 
 /** Stadtgold seats: 2–8 players, colours in seat order. */

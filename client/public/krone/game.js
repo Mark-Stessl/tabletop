@@ -1,11 +1,15 @@
-window.boot = function (T, K, offline = false) {
+window.boot = async function (T, K, offline = false) {
   const $ = (s) => document.getElementById(s),
     F = K.factions;
   const esc = (v) =>
     String(v).replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;');
   const btn = (a, t, c = '', off = false) =>
     '<button data-do="' + a + '" class="' + c + '" ' + (off ? 'disabled' : '') + '>' + t + '</button>';
-  const seal = (f) => '<i class="seal" style="--ink:' + F[f][1] + '">' + F[f][4] + '</i>';
+  const { num, pic, dress } = window.realmLook;
+  dress(['#2b62ad', '#1f8059', '#b8731c', '#b5461f', '#6a45a8', '#a82a4c']);
+  // a small house banner with its hero
+  const crest = (f, c = '') =>
+    '<i class="crest ' + c + '" style="--cloth:var(--cloth' + f + ')">' + pic('p' + f, '', F[f][0]) + '</i>';
   const symbols = [
     'M5 2L22 19 25 16 28 19 24 23 30 28 27 31 21 25 18 28 15 25 18 22 2 6 2 2ZM30 2V6L21 15 17 11 26 2ZM10 18L15 23 11 26 6 31 2 27Z',
     'M3 6L16 2 29 6V14Q29 24 16 31Q3 24 3 14ZM16 7V25Q24 20 24 10Z',
@@ -20,14 +24,15 @@ window.boot = function (T, K, offline = false) {
       '"/></svg>',
   );
   const audio = Object.fromEntries(
-    ['hall', 'win', 'dice', 'march', 'swipe', 'parry', 'buckler', 'chop', 'iron'].map((n) => [
-      n,
-      new Audio(n + '.mp3'),
-    ]),
+    ['hall', 'win', 'march'].map((n) => [n, new Audio(n + '.mp3')]),
   );
+  // client/art/krone/sounds.mjs builds these; several takes each, so no two blows sound the same
+  const TAKES = { swipe: 3, parry: 3, iron: 3, dice: 3, buckler: 2, chop: 2, bow: 1, arrow: 1, fire: 1 };
+  for (const [n, takes] of Object.entries(TAKES))
+    for (let i = 0; i < takes; i++) audio[n + i] = new Audio('sound/' + n + i + '.mp3');
+  for (const a of Object.values(audio)) a.preload = 'auto';
   audio.hall.loop = true;
   let muted = false,
-    music = false,
     quick = matchMedia('(prefers-reduced-motion: reduce)').matches;
   let room = {
     myId: 'me',
@@ -59,30 +64,33 @@ window.boot = function (T, K, offline = false) {
         (k === 'hall' ? 0.26 : k === 'win' ? 0.55 : 0.68) * v.master * (k === 'hall' || k === 'win' ? v.music : v.sfx);
       a.muted = muted || !!room.muted;
     }
+    if (!audio.hall.volume) audio.hall.pause();
+    else if (s && audio.hall.paused) play('hall');
   }
   function play(name) {
     let a = audio[name];
     if (name !== 'hall') a.currentTime = 0;
-    if (name === 'hall' && (!music || s?.phase === 'gameOver')) return;
+    if (name === 'hall' && (!a.volume || s?.phase === 'gameOver')) return;
     a.play().catch(() => {});
   }
-  // The air movement and contact are independent recordings. Variation is
-  // deterministic to keep sound choices out of the match RNG.
+  // Which take comes next is counted, not drawn, to keep sound out of the match RNG.
   let take = 0;
-  function strikeSound(key, rate = 1) {
-    const sample = audio[key];
-    sample.preservesPitch = false;
-    sample.playbackRate = rate * [1, 0.976, 1.033, 0.992][take++ % 4];
+  function strikeSound(name, rate = 1) {
+    const key = name + (take % TAKES[name]),
+      a = audio[key];
+    a.preservesPitch = false;
+    a.playbackRate = rate * [1, 0.976, 1.033, 0.992, 1.018][take++ % 5];
     play(key);
   }
+  // a heavy weapon moves more air, and moves it slower
+  const heavy = (f) => f === 2 || f === 3;
   function sweep(f) {
-    if (f === 1) return strikeSound('swipe', 1.45);
-    if (f === 5) return strikeSound('swipe', 0.59);
-    strikeSound('swipe', f === 2 || f === 3 ? 0.82 : 1.08);
+    strikeSound(f === 1 ? 'bow' : f === 5 ? 'fire' : 'swipe', heavy(f) ? 0.78 : 1);
   }
   function contact(f, blocked) {
-    const heavy = f === 2 || f === 3 || f === 5;
-    strikeSound(blocked ? (heavy ? 'buckler' : 'parry') : heavy ? 'chop' : 'iron', f === 2 ? 0.91 : f === 1 ? 1.17 : 1);
+    if (f === 5) return;
+    if (f === 1) return strikeSound(blocked ? 'buckler' : 'arrow', blocked ? 1.35 : 1);
+    strikeSound(blocked ? (heavy(f) ? 'buckler' : 'parry') : heavy(f) ? 'chop' : 'iron', f === 2 ? 0.92 : 1);
   }
   // Some embedded previews block WebGL. Keep every move playable on the same axial map.
   function mapOnly() {
@@ -135,9 +143,9 @@ window.boot = function (T, K, offline = false) {
       },
     };
   }
-  const scene = document.createElement('canvas').getContext('webgl2')
-    ? window.realmScene(T, K, pick, inspect)
-    : mapOnly();
+  const folk = document.createElement('canvas').getContext('webgl2') && (await window.realmFigures(T).catch(() => null)),
+    scene = folk ? window.realmScene(T, K, pick, inspect, folk) : mapOnly(),
+    tome = window.realmTome(K, () => train(0));
 
   const post = (kr, data) => parent.postMessage({ kr, data }, location.origin);
   const myIndex = () => room.seats.findIndex((x) => x.id === room.myId);
@@ -240,11 +248,7 @@ window.boot = function (T, K, offline = false) {
     const answered = answer !== undefined;
     modal(
       'Würfeltraining',
-      '<small>Übung ' +
-        (i + 1) +
-        ' / ' +
-        lessons.length +
-        ' · Ohne Taktik oder Boni</small>' +
+      '<p>Übung ' + (i + 1) + ' von ' + lessons.length + ', ohne Taktik und Boni</p>' +
         '<div class="sample"><small>Angriff · Gold</small><div class="dice">' +
         a.map((v) => face(v)).join('') +
         '</div><small>Abwehr · Türkis</small><div class="dice">' +
@@ -263,33 +267,13 @@ window.boot = function (T, K, offline = false) {
             [0, 1, 2, 3].map((x) => btn('guess' + i + x, String(x), 'primary')).join('') +
             '</div>') +
         '<div class="row">' +
-        btn('guide', 'Symbolhilfe') +
+        btn('guide', 'Was zeigen die Würfel?') +
         (answered
           ? i + 1 < lessons.length
             ? btn('train' + (i + 1), 'Nächster Wurf ›', 'primary')
             : btn('close', 'Training abschließen', 'primary')
           : '') +
         '</div>',
-    );
-  }
-  function guide() {
-    modal(
-      'Die sechs Würfelseiten',
-      btn('train0', 'Würfeltraining starten', 'primary') +
-        '<p>Gold würfelt für den Angriff, Türkis für die Abwehr. Ein Block stoppt einen gegnerischen Treffer. Beide Seiten schlagen gleichzeitig zu.</p>' +
-        '<div class="guide"><small>Symbol</small><small>Angriff</small><small>Abwehr</small>' +
-        meaning
-          .map(([name, a, d], i) => '<b>' + face(i) + name + '</b><span>' + a + '</span><span>' + d + '</span>')
-          .join('') +
-        '</div><p>Banner und Schädel zählen nur auf der eigenen Seite. Ein einzelnes Symbol davon hat keine Wirkung. Verluste durch Schädel lassen sich nicht blocken.</p>' +
-        '<div class="sample"><small>Beispiel ohne Taktik</small><div class="dice">' +
-        face(3) +
-        face(0) +
-        ' gegen ' +
-        face(1, true) +
-        face(2, true) +
-        '</div>Die goldene Krone trifft und blockt den Pfeil. Die Schwerter treffen ebenfalls. Der türkise Schild hält einen der zwei Treffer auf. <b>Die Abwehr verliert eine Truppe.</b></div>' +
-        (reports.length ? btn('report0', 'Letzten Wurf ansehen', 'primary') : ''),
     );
   }
   function diceRow(roll, def, details = false) {
@@ -310,16 +294,8 @@ window.boot = function (T, K, offline = false) {
                   : 'Keine weitere Strafe';
         const hint = meaning[v][0] + ' · ' + effect;
         return details
-          ? '<div class="reason">' + face(v, def) + '<span><b>' + meaning[v][0] + '</b> ' + effect + '</span></div>'
-          : '<button data-do="report0" class="rolled" title="' +
-              hint +
-              '" aria-label="' +
-              hint +
-              '">' +
-              face(v, def) +
-              '<span>' +
-              meaning[v][0] +
-              '</span></button>';
+          ? '<div class="reason">' + pic('i-' + (def ? 'v' : 'w') + v) + '<span><b>' + meaning[v][0] + '</b> ' + effect + '</span></div>'
+          : '<span class="rolled" title="' + hint + '">' + face(v, def) + '<small>' + meaning[v][0] + '</small></span>';
       })
       .join('');
   }
@@ -341,48 +317,50 @@ window.boot = function (T, K, offline = false) {
   }
   function report(idx) {
     const item = reports[idx];
-    if (!item) return guide();
+    if (!item) return tome.open(5);
     const { e, af, df, name, turn } = item,
       d = e.detail;
     const wood = ['Schrein', 'Wald'].includes(K.map[e.to].terrain);
     const skull = (r) => Number(r.filter((x) => x === 5).length >= 2);
     let left = [],
       right = [];
-    if (d?.siege) left.push('Belagerung der Thronwache · +' + d.siege + ' Treffer');
-    if (d?.firstStrike) left.push('Orks · erster Angriff +1 Treffer');
-    if (af === 0 && e.left >= 3) left.push('Menschen · +1 Würfel');
-    if (af === 1 && wood) left.push('Elfen · +2 Würfel');
-    if (e.def >= 0 && K.map[e.to].terrain === 'Berg') right.push('Passhöhe · +1 Block');
-    if (df === 1 && wood) right.push('Elfen · +1 Block');
+    if (d?.siege) left.push('Große Schar gegen die Wächter: +' + d.siege + ' Treffer');
+    if (d?.firstStrike) left.push('Orks, erster Angriff: +1 Treffer');
+    if (af === 0 && e.left >= 3) left.push('Menschen: +1 Würfel');
+    if (af === 1 && wood) left.push('Elfen: +2 Würfel');
+    if (e.def >= 0 && K.map[e.to].terrain === 'Berg') right.push('Berg: +1 Block');
+    if (e.to === 0) right.push('Mauern von Kronenfels: +1 Block');
+    if (e.to === 0 && e.def < 0) right.push('Wächter: 5 Würfel, +1 Gegentreffer');
+    if (df === 1 && wood) right.push('Elfen: +1 Block');
     left.push(
-      ['Sturm · +1 Treffer', 'Flanke · +1 Block, umgeht 1 Block', 'Belagerung · +1 Block, entfernt Befestigung'][
+      ['Sturm: +1 Treffer', 'Flanke: +1 Block, umgeht 1 Block', 'Belagerung: +1 Block, entfernt die Mauer'][
         e.attack
       ],
     );
-    if (e.attack === e.guard) right.push('Passender Konter · +1 Block');
-    if (e.guard === 2 || (e.guard === 1 && e.attack === 1)) right.push(K.guards[e.guard] + ' · +1 Gegentreffer');
-    if (d?.fort) right.push(e.attack === 2 ? 'Befestigung zerstört' : 'Befestigung · +1 Block');
+    if (e.attack === e.guard) right.push('Passender Konter: +1 Block');
+    if (e.guard === 2 || (e.guard === 1 && e.attack === 1)) right.push(K.guards[e.guard] + ': +1 Gegentreffer');
+    if (d?.fort) right.push(e.attack === 2 ? 'Befestigung zerstört' : 'Befestigung: +1 Block');
     if (!right.length) right.push('Keine zusätzlichen Boni');
     modal(
       K.map[e.to].name,
-      '<small>Runde ' +
+      '<p>Runde ' +
         turn +
         ' · ' +
         (e.taken
           ? K.map[e.to].name + ' erobert · ' + benefit(e.to, true)
           : e.kills === e.right
             ? 'Verwaist'
-            : 'Abwehr hält') +
-        '</small>' +
+            : 'Die Abwehr hält') +
+        '</p>' +
         '<div class="ledger">' +
         [false, true]
           .map(
             (def) =>
-              '<section><small>' +
-              (def ? 'Abwehr · ' + K.guards[e.guard] : 'Angriff · ' + K.tactics[e.attack]) +
-              '</small><h3>' +
+              '<section class="' + (def ? 'def' : '') + '"><h3>' +
               name[+def] +
-              '</h3>' +
+              '</h3><small>' +
+              (def ? 'Abwehr: ' + K.guards[e.guard] : 'Angriff: ' + K.tactics[e.attack]) +
+              '</small>' +
               diceRow(def ? e.dd : e.ad, def, true) +
               '<p>' +
               (def ? right : left).join('<br>') +
@@ -398,65 +376,267 @@ window.boot = function (T, K, offline = false) {
               (def ? e.right - e.kills : e.left - e.lost) +
               ' von ' +
               (def ? e.right : e.left) +
-              ' verbleiben</strong></section>',
+              ' bleiben</strong></section>',
           )
           .join('') +
         '</div>' +
         (e.revive >= 0 ? '<p>Eine untote Truppe kehrt zur Burg zurück.</p>' : '') +
         '<div class="row">' +
-        btn('guide', 'Symbolhilfe') +
-        btn('log', 'Alle Würfe') +
+        btn('guide', 'Was zeigen die Würfel?') +
+        btn('log', 'Alle Kämpfe') +
         btn('close', 'Verstanden', 'primary') +
         '</div>',
     );
   }
-  // Icon-only buttons of the two rails: the drawing comes from the style sheet, the name is the tooltip.
-  const tool = (a, name, c = '') =>
-    '<button data-do="' + a + '" class="' + c + '" data-tip="' + name + '" aria-label="' + name + '"></button>';
-  function controls() {
-    $('nav').innerHTML =
-      // the rules always sit top left, next to the room code
-      tool('guide', 'Würfel') +
-      (s ? tool('log', 'Chronik') + (reports.length && !busy ? tool('report0', 'Letzter Wurf') : '') : '') +
-      tool('music', music ? 'Musik aus' : 'Musik an', music ? '' : 'muted') +
-      tool('sound', muted ? 'Ton an' : 'Ton aus', muted ? 'muted' : '') +
-      (s ? tool('fast', quick ? 'Kurze Kämpfe' : 'Filmkämpfe', quick ? 'short' : '') : '') +
-      (s || !offline ? tool('exit', offline ? 'Menü' : 'Verlassen') : '');
-    if (!s) $('race').hidden = true;
+  /* ───── the interface around the map ───── */
+  const land = { Dorf: 'i-dorf', Wald: 'i-wald', Berg: 'i-berg', Ebene: 'i-ebene', Burg: 'i-festung', Schrein: 'i-schrein', Thron: 'i-thron' };
+  const icon = (i) => (K.map[i].terrain === 'Dorf' && s?.tiles[i].fort ? 'i-stadt' : land[K.map[i].terrain]);
+  const tactics = [
+      ['i-sturm', 'Sturm', '+1 Treffer'],
+      ['i-flanke', 'Flanke', 'umgeht 1 Block'],
+      ['i-belagerung', 'Belagerung', 'bricht Mauern'],
+    ],
+    guards = [
+      ['i-schildwall', 'Schildwall', 'kontert Sturm'],
+      ['i-hinterhalt', 'Hinterhalt', 'kontert Flanke und schlägt dann zurück'],
+      ['i-ausfall', 'Ausfall', 'kontert Belagerung, schlägt immer zurück'],
+    ];
+  const count = (n, one, many) => n + ' ' + (n === 1 ? one : many);
+  // one button of the tray: a picture, its name and a short line
+  const piece = (a, image, label, sub = '', c = '', off = false) =>
+    '<button class="piece ' + c + '" data-do="' + a + '"' + (off ? ' disabled' : '') + '>' + pic(image, 'thing') +
+    '<span><b>' + label + '</b>' + (sub ? '<small>' + sub + '</small>' : '') + '</span></button>';
+  // The three orders of a turn, on a pedestal in the middle of the tray. The next move lifts the seals it will cost.
+  const orders = (cost = 0) =>
+    '<div class="orders" role="img" aria-label="' + (s.ap ? count(s.ap, 'Befehl', 'Befehle') + ' übrig' : 'Keine Befehle mehr') + '"><div>' +
+    Array.from({ length: Math.max(3, s.ap) }, (_, k) =>
+      '<i class="' + (k >= s.ap ? 'spent' : k >= s.ap - cost ? 'due' : '') + '">' + pic('i-leer', 'socket') + pic('i-befehl', 'wax') + '</i>',
+    ).join('') +
+    '</div></div>';
+  const where = (i, text = benefit(i)) =>
+    '<div class="site">' + pic(icon(i), 'thing') + '<div><h2>' + K.map[i].name + '</h2><p>' + text + '</p></div></div>';
+  const share = (n, max) => (max > 1 ? ((n - 1) / (max - 1)) * 100 : 100) + '%';
+  let deckKind = '';
+  function setDeck(kind, html) {
+    const box = $('deck');
+    if (box.innerHTML === html || box.dataset.html === html) return;
+    const before = [...box.querySelectorAll('.orders i')].map((v) => v.className);
+    box.innerHTML = html;
+    box.dataset.html = html;
+    // a seal that was just used breaks out of its socket
+    box.querySelectorAll('.orders i').forEach((v, k) => {
+      if (v.className === 'spent' && before[k] !== undefined && !before[k].startsWith('spent')) v.classList.add('gone');
+    });
+    box.classList.toggle('fresh', deckKind !== kind);
+    deckKind = kind;
   }
-  const seatFace = (f) =>
-    '<span class="face" style="--x:' + (f % 3) * 50 + '%;--y:' + (f < 3 ? 0 : 90) + '%;--ink:' + F[f][1] + '"></span>';
-  // The tokens stay in the page between turns, so they glide along the track instead of jumping.
-  let raceKey = '';
-  function race() {
-    const key = s.players.map((v) => v.f).join('');
-    if (key !== raceKey) {
-      raceKey = key;
-      $('race').innerHTML =
-        '<small>Das Rennen um die Krone</small><div class="track">' +
-        Array.from(
-          { length: Math.floor(K.target / 3) + 1 },
-          (_, k) => '<em style="left:' + ((k * 3) / K.target) * 100 + '%">' + k * 3 + '</em>',
-        ).join('') +
-        s.players
-          .map(
-            (v, i) =>
-              '<span class="token" style="--ink:' + F[v.f][1] + '">' + F[v.f][4] + '</span>',
-          )
-          .join('') +
-        '<span class="crown">♛</span></div>';
+  function odds() {
+    const t = s.tiles[to],
+      foe = t.owner !== s.current && t.n > 0;
+    if (!foe) return count(s.tiles[sel].n - n, 'bleibt', 'bleiben') + ' hier';
+    const [a, d] = K.diceCount(s.players[s.current].f, to, n, t.n, to === 0 && t.owner < 0);
+    return '<b>' + a + '</b>' + pic('i-w0') + '<i>gegen</i><b>' + d + '</b>' + pic('i-v1');
+  }
+  function deck() {
+    const p = s.players[s.current],
+      box = $('deck');
+    box.style.setProperty('--cloth', 'var(--cloth' + p.f + ')');
+    if (!mine()) {
+      const away = room.seats[s.current]?.away;
+      return setDeck(
+        'wait' + s.current,
+        '<div class="wait">' + pic('p' + p.f) + '<div><b>' + esc(p.name) + (away ? ' ist offline' : ' ist am Zug') + '</b><small>' +
+          (away ? 'Ein Bot spielt weiter.' : esc(s.log[0] || '').replace(/ · /g, ', ')) + '</small></div></div>',
+      );
     }
-    $('race')
-      .querySelectorAll('.token')
-      .forEach((token, i) => {
-        const v = s.players[i];
-        token.style.left = Math.min(100, (v.score / K.target) * 100) + '%';
-        // houses on the same score stand side by side
-        token.style.translate = s.players.slice(0, i).filter((o) => o.score === v.score).length * 15 + 'px';
-        token.classList.toggle('turn', i === s.current);
-        token.title = v.name + ' · ' + v.score + ' Splitter';
-      });
+    const end = piece('end', 'i-horn', 'Zug beenden', '', s.ap ? '' : 'main');
+    if (to >= 0) {
+      const t = s.tiles[to],
+        foe = t.owner !== s.current && t.n > 0,
+        max = Math.max(1, Math.min(s.tiles[sel].n - 1, foe ? 19 : 20 - t.n));
+      const big = foe && to === 0 && t.owner < 0;
+      setDeck(
+        'to' + to,
+        orders(K.distance(sel, to)) +
+          '<div class="row">' +
+          where(to, foe ? count(t.n, big ? 'Wächter' : 'Gegner', big ? 'Wächter' : 'Gegner') + (t.fort ? ' hinter Mauern' : ' in Stellung') : benefit(to, true)) +
+          '<div class="muster"><div class="step"><button data-step="-1" aria-label="Eine weniger">−</button><output id="much">' + num(n, 46) +
+          '</output><button data-step="1" aria-label="Eine mehr">+</button></div><input id="count" type="range" min="1" max="' + max + '" value="' + n +
+          '" style="--v:' + share(n, max) + '" aria-label="Truppen"></div>' +
+          (foe
+            ? '<div class="tactics">' +
+              tactics.map(([i, l, d], k) => piece('tactic' + k, i, l, d, k === plan ? 'on' : '')).join('') +
+              '</div>'
+            : '') +
+          piece('cancel', 'i-zurueck', 'Zurück', '', 'back') +
+          piece('march', foe ? 'i-angriff' : 'i-marsch', foe ? 'Angreifen' : 'Marschieren', '<span id="odds">' + odds() + '</span>', 'main', n < 1) +
+          '</div>',
+      );
+      return;
+    }
+    if (sel >= 0) {
+      const v = s.tiles[sel],
+        room_ = Math.min(20 - v.n, s.pool),
+        cost = K.fortCost(s, sel);
+      return setDeck(
+        'own' + sel,
+        orders() +
+          '<div class="row">' +
+          where(sel) +
+          (room_ > 1 ? piece('single', 'i-rekrut', 'Rekrut', 'einen', 'one') : '') +
+          piece('recruit', 'i-rekrut', 'Rekruten', room_ > 0 ? 'alle ' + room_ : s.pool ? 'Land ist voll' : 'verteilt', '', room_ < 1) +
+          piece(
+            'fort',
+            'i-burg',
+            v.fort ? 'Befestigt' : K.map[sel].terrain === 'Dorf' ? 'Stadt bauen' : 'Befestigen',
+            v.fort ? 'steht schon' : s.built ? 'nächster Zug' : cost ? '1 Befehl' : 'kostenlos',
+            '',
+            v.fort || s.built || s.ap < cost,
+          ) +
+          end +
+          '</div>',
+      );
+    }
+    setDeck(
+      'none',
+      orders() +
+        '<div class="row"><div class="site">' + pic('p' + p.f, 'thing hero') + '<div><h2>Du bist am Zug</h2><p>' +
+        (s.pool ? count(s.pool, 'Rekrut wartet', 'Rekruten warten') + '. Wähle eines deiner Gebiete.' : 'Wähle eines deiner Gebiete.') +
+        '</p></div></div>' + end + '</div>',
+    );
   }
+  function setCount(v) {
+    const c = $('count');
+    n = Math.max(1, Math.min(+c.max, v));
+    c.value = n;
+    c.style.setProperty('--v', share(n, +c.max));
+    $('much').innerHTML = num(n, 46);
+    $('odds').innerHTML = odds();
+  }
+  $('deck').addEventListener('input', (e) => e.target.id === 'count' && setCount(+e.target.value));
+  $('deck').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-step]');
+    if (b) setCount(n + +b.dataset.step);
+  });
+
+  // the houses on the left, the room top left and the way to the crown
+  function table() {
+    $('place').innerHTML =
+      '<div><b>' + (offline ? 'Die Krone' : 'Raum ' + esc(room.code)) + '</b><small>Runde ' + s.round + ' von ' + K.limit + '</small></div>' +
+      '<button data-do="rules">' + pic('i-buch') + 'Regeln</button>';
+    const H = $('houses'),
+      names = s.players.map((v) => v.f + v.name).join();
+    if (H.dataset.key !== names) {
+      H.dataset.key = names;
+      H.innerHTML = s.players
+        .map(
+          (v) =>
+            '<div class="house" style="--cloth:var(--cloth' + v.f + ')"><i class="cloth"></i><i class="stitch"></i>' + pic('p' + v.f, 'who', F[v.f][0]) +
+            '<div class="name"><b>' + esc(v.name) + '</b><small></small></div><div class="score"></div></div>',
+        )
+        .join('');
+    }
+    s.players.forEach((v, i) => {
+      const el = H.children[i],
+        away = !!room.seats[i]?.away,
+        lands = K.owned(s, i).length;
+      el.classList.toggle('turn', i === s.current);
+      el.classList.toggle('away', away);
+      el.querySelector('small').innerHTML = away ? '<i class="offline">Offline</i> Bot' : count(lands, 'Land', 'Länder');
+      el.title = (away ? 'Offline. Ein Bot spielt weiter. ' : '') + '+' + K.income(s, i) + ' Splitter am Ende der Runde';
+      const points = el.querySelector('.score');
+      if (points.dataset.v !== String(v.score)) {
+        points.dataset.v = v.score;
+        points.innerHTML = num(v.score, 30) + pic('i-splitter');
+      }
+    });
+    const W = $('way');
+    if (W.dataset.key !== names) {
+      W.dataset.key = names;
+      W.innerHTML =
+        '<div class="path">' +
+        Array.from(
+          { length: K.target + 1 },
+          (_, k) => '<i class="s' + (k % 3 ? '' : ' third') + '" style="--k:' + k + '">' + (k && k % 3 === 0 && k < K.target ? num(k, 13) : '') + '</i>',
+        ).join('') +
+        s.players.map((v) => '<span class="walker" style="--cloth:var(--cloth' + v.f + ')">' + pic('p' + v.f) + '</span>').join('') +
+        '</div><div class="goal">' + pic('i-krone') + num(K.target, 20) + '</div>';
+    }
+    W.querySelectorAll('.walker').forEach((el, i) => {
+      const v = s.players[i];
+      el.style.setProperty('--k', Math.min(K.target, v.score));
+      // houses on the same score stand side by side
+      el.style.setProperty('--lift', s.players.slice(0, i).filter((o) => o.score === v.score).length);
+      el.classList.toggle('turn', i === s.current);
+      el.title = v.name + ': ' + count(v.score, 'Splitter', 'Splitter');
+    });
+  }
+
+  /* one menu for everything else */
+  const gear = $('gear'),
+    menu = $('menu');
+  gear.innerHTML = pic('i-menue');
+  const toggle = (a, label, on) =>
+    '<button role="switch" aria-checked="' + !!on + '" data-do="' + a + '"><span>' + label + '</span><i class="switch"></i></button>';
+  const loud = (k) => Math.round((room.volume?.[k] ?? 1) * 100);
+  const slider = (k, label) =>
+    '<label class="vol"><span>' + label + '</span><input type="range" min="0" max="100" data-vol="' + k + '" value="' + loud(k) + '" style="--v:' + loud(k) + '%"><output>' + loud(k) + '</output></label>';
+  function paintMenu() {
+    menu.innerHTML =
+      '<h2>Einstellungen</h2><section><h3>Ton</h3>' + slider('music', 'Musik') + slider('sfx', 'Geräusche') + '</section><section><h3>Ansicht</h3><div class="views">' +
+      (scene.flat ? ['Karte'] : ['Tisch', 'Karte', 'Halle'])
+        .map((v) => '<button data-do="' + v + '" aria-pressed="' + (v === view) + '">' + (v === 'Halle' ? 'Meer' : v) + '</button>')
+        .join('') +
+      '</div>' +
+      toggle('army', 'Alle Truppenzahlen', $('labels').classList.contains('all')) +
+      toggle('fast', 'Kurze Kämpfe', quick) +
+      (scene.flat ? '' : toggle('eco', 'Sparmodus', scene.economy)) +
+      '</section><section><h3>Nachschlagen</h3><div class="links"><button data-do="guide">' + pic('i-w3') + 'Würfel</button><button data-do="log">' + pic('i-marsch') + 'Chronik</button>' +
+      (scene.flat ? '' : '<button data-do="sites">' + pic('i-stadt') + 'Orte</button>') +
+      (reports.length ? '<button data-do="report0">' + pic('i-angriff') + 'Letzter Kampf</button>' : '') +
+      '</div></section>' + leaver;
+  }
+  // The same button asks and leaves; both words share one spot. It calms down after four seconds.
+  const leaver = '<button class="leave" data-do="leave"><span>' + (offline ? 'Zum Menü' : 'Partie verlassen') + '</span><span>Sicher?</span></button>';
+  let sure = 0;
+  const calm = () => {
+    clearTimeout(sure);
+    sure = 0;
+    document.querySelectorAll('.leave.sure').forEach((b) => b.classList.remove('sure'));
+  };
+  function openMenu(open) {
+    if (open === !menu.hidden) return;
+    calm();
+    gear.setAttribute('aria-expanded', open);
+    if (open) {
+      paintMenu();
+      menu.hidden = false;
+      menu.animate([{ opacity: 0, transform: 'scale(.95) translateY(-6px)' }, { opacity: 1, transform: 'none' }], { duration: 190, easing: 'cubic-bezier(.23,1,.32,1)' });
+    } else
+      menu.animate([{ opacity: 1 }, { opacity: 0, transform: 'scale(.97)' }], { duration: 120, easing: 'ease-out' }).onfinish = () => (menu.hidden = true);
+  }
+  gear.onclick = () => openMenu(menu.hidden);
+  menu.addEventListener('input', (e) => {
+    const k = e.target.dataset.vol;
+    if (!k) return;
+    const v = +e.target.value;
+    e.target.style.setProperty('--v', v + '%');
+    e.target.nextElementSibling.textContent = v;
+    room.volume = { master: 1, music: 1, sfx: 1, ...room.volume, [k]: v / 100 };
+    volumes();
+    if (!offline) post('volume', { channel: k, value: v / 100 });
+  });
+  menu.addEventListener('change', (e) => e.target.dataset.vol === 'sfx' && strikeSound('parry'));
+  // browsers let music start only after the first press
+  addEventListener('pointerup', () => s && audio.hall.paused && play('hall'));
+  addEventListener(
+    'pointerdown',
+    (e) => {
+      if (!e.target.closest('.leave')) calm();
+      if (!menu.hidden && !menu.contains(e.target) && !gear.contains(e.target)) openMenu(false);
+    },
+    true,
+  );
   function sync(data) {
     if (site >= 0 && data.game?.seq !== s.seq) leaveSite(false);
     if (film && data.game && data.game.seq < s.seq && data.game.seq !== 0) return;
@@ -517,6 +697,8 @@ window.boot = function (T, K, offline = false) {
       reports.length = 0;
       $('book').close();
       audio.win.pause();
+      clearTimeout(crowning);
+      $('finale').hidden = true;
       scene.setView((view = 'Tisch'));
       play('hall');
     }
@@ -527,11 +709,6 @@ window.boot = function (T, K, offline = false) {
     plan = 0;
     guard = s.players[myIndex()]?.guard ?? 0;
     if (sel < 0 && mine() && s.ap && s.pool > 0) sel = s.players[s.current].home;
-    if (s.phase === 'gameOver') {
-      $('book').close();
-      audio.hall.pause();
-      play('win');
-    }
     if (s.battle && old && s.seq > old.seq) startFight(s.battle);
     else {
       if (old && s.current === old.current && s.phase === 'play') play('march');
@@ -540,60 +717,40 @@ window.boot = function (T, K, offline = false) {
     }
   }
   function showLobby() {
-    controls();
-    $('panel').replaceChildren();
-    $('panel').hidden = $('scores').hidden = $('camera').hidden = $('race').hidden = true;
-    $('heading').innerHTML = '<small>Die Halle der sechs Eide</small>Die zersplitterte Krone';
-    let f = faction(room.seats[myIndex()] || room.seats[0]);
+    $('hud').hidden = $('finale').hidden = true;
+    openMenu(false);
+    clearTimeout(crowning);
+    const f = faction(room.seats[myIndex()] || room.seats[0]);
     $('lobby').hidden = false;
-    $('lobby').innerHTML =
-      '<div class="top"><small>' +
-      (offline ? '61 Gebiete · 2 bis 6 Plätze' : 'Raum ' + esc(room.code)) +
-      '</small>' +
-      btn('rules', 'Regeln') +
-      (offline ? '' : btn('invite', 'Link kopieren')) +
-      '</div><h2>Wähle dein Volk</h2><div class="grid">' +
-      F.map(([name], j) =>
-        btn(
-          'f' + j,
-          '<span class="portrait" style="--x:' +
-            (j % 3) * 50 +
-            '%;--y:' +
-            Math.floor(j / 3) * 100 +
-            '%"></span>' +
-            name,
-          j === f ? 'chosen' : '',
-          room.seats.some((v) => !v.isBot && v.id !== room.myId && faction(v) === j),
-        ),
-      ).join('') +
-      '</div><h3>' +
-      F[f][2] +
-      '</h3><p>' +
-      F[f][3] +
-      '</p><hr><small>Am Tisch · ' +
-      room.seats.length +
-      ' / 6</small>' +
+    const html =
+      '<div class="plate room"><div><b>' + (offline ? 'Die Krone' : 'Raum ' + esc(room.code)) + '</b></div><button data-do="rules">' + pic('i-buch') + 'Regeln</button>' +
+      (offline ? '' : '<button class="invite" data-do="invite">Link kopieren</button>') +
+      '</div><h1>Die zersplitterte Krone</h1>' +
+      '<div class="hall"><h2>Wähle dein Haus</h2><div class="folk">' +
+      F.map(([name], j) => {
+        const taken = room.seats.some((v) => !v.isBot && v.id !== room.myId && faction(v) === j);
+        return (
+          '<button data-do="f' + j + '" class="' + (j === f ? 'chosen' : '') + '" aria-pressed="' + (j === f) + '" style="--cloth:var(--cloth' + j + ')"' + (taken ? ' disabled' : '') + '><i>' +
+          pic('p' + j) + '</i><b>' + name + '</b></button>'
+        );
+      }).join('') +
+      '</div><div class="gift"><b>' + F[f][2] + '</b><p>' + F[f][3] + '</p></div>' +
+      '<h2>Am Tisch<small>' + room.seats.length + ' von 6</small></h2><div class="seats">' +
       room.seats
         .map(
-          (v) =>
-            '<div class="seat">' +
-            seal(faction(v)) +
-            '<b>' +
-            esc(v.name) +
-            '</b><span>' +
-            F[faction(v)][0] +
-            '</span>' +
-            (room.host && v.id !== room.myId ? btn('kick' + room.seats.indexOf(v), '×') : '') +
-            (v.isBot ? '' : '<i class="dot' + (v.connected === false ? ' off' : '') + '"></i>') +
-            '</div>',
+          (v, i) =>
+            '<div class="seat" style="--cloth:var(--cloth' + faction(v) + ')">' + pic('p' + faction(v)) + '<b>' + esc(v.name) + '</b>' +
+            (room.host && v.id !== room.myId ? '<button data-do="kick' + i + '" aria-label="' + esc(v.name) + ' entfernen">×</button>' : '') +
+            (v.isBot ? '' : '<i class="dot' + (v.connected === false ? ' off' : '') + '"></i>') + '</div>',
         )
         .join('') +
-      '<div class="controls">' +
+      (room.host && room.seats.length < 6 ? '<button class="seat free" data-do="add">+ Bot</button>' : '') +
+      '</div>' +
       (room.host
-        ? btn('add', '+ Bot', '', room.seats.length === 6) +
-          btn('start', 'Partie starten', 'primary', room.seats.length < 2)
-        : 'Der Gastgeber startet die Partie.') +
+        ? '<button class="big" data-do="start"' + (room.seats.length < 2 ? ' disabled' : '') + '>Partie starten</button>'
+        : '<p class="hold">Der Gastgeber startet die Partie.</p>') +
       '</div>';
+    if ($('lobby').dataset.html !== html) $('lobby').innerHTML = $('lobby').dataset.html = html;
   }
   function pick(i) {
     if (site >= 0) return;
@@ -628,18 +785,14 @@ window.boot = function (T, K, offline = false) {
   document.body.append(viewer);
   function benefit(i, after = false) {
     return {
-      Dorf:
-        s.tiles[i].fort && !after ? 'Stadt · +1 ◆ je Runde und Dorfbonus' : 'Dorf · +1 Rekrut je Zug · als Stadt +1 ◆',
-      Ebene: 'Ebene · +1 Rekrut je Zug',
-      Wald: 'Wald · kostenlos befestigen',
-      Berg: 'Berg · +1 Block bei Besetzung',
-      Schrein: 'Schrein · +1 ◆ je Runde',
+      Dorf: s.tiles[i].fort && !after ? 'Stadt: +1 Splitter je Runde und +1 Rekrut' : '+1 Rekrut je Zug. Befestigt wird es zur Stadt',
+      Ebene: '+1 Rekrut je Zug',
+      Wald: 'Mauern kosten hier nichts',
+      Berg: '+1 Block für die Abwehr',
+      Schrein: '+1 Splitter je Runde',
       Thron:
-        '+' +
-        K.throneIncome +
-        ' ♦ je Runde · ' +
-        (K.protectedThrone(s) ? 'Geschützt bis Ende Runde ' + s.throneUntil : '2 Runden Schutz bei Eroberung'),
-      Burg: s.players.some((p) => p.home === i) ? 'Heimatburg · geschützt' : 'Freie Burg · +1 ◆ je Runde',
+        '+' + K.throneIncome + ' Splitter je Runde' + (K.protectedThrone(s) ? '. Geschützt bis Ende Runde ' + s.throneUntil : ''),
+      Burg: s.players.some((p) => p.home === i) ? 'Heimatburg, niemand kann sie angreifen' : '+1 Splitter je Runde',
     }[K.map[i].terrain];
   }
   function leaveSite(resume = true) {
@@ -702,7 +855,7 @@ window.boot = function (T, K, offline = false) {
       (pair
         ? pair.map((id) => K.map[id].name).join(' · ')
         : preview
-          ? 'Vorschau · Stadt mit Mauer · +1 ◆ je Runde'
+          ? 'So sähe hier eine Stadt aus: +1 Splitter je Runde'
           : benefit(i)) +
       '</h3><div class="row">' +
       btn('leftSite', '↶') +
@@ -717,259 +870,101 @@ window.boot = function (T, K, offline = false) {
     $('where').onchange = (e) =>
       e.target.value.startsWith('b') ? visit(site, false, +e.target.value.slice(1)) : visit(+e.target.value);
   }
+  // Your own country next door that could strike a place, the strongest one first.
+  function striker(i) {
+    if (!mine() || !s.ap) return -1;
+    return K.owned(s, s.current)
+      .filter((j) => s.tiles[j].n > 1 && K.reachable(s, j).includes(i))
+      .sort((a, b) => K.distance(a, i) - K.distance(b, i) || s.tiles[b].n - s.tiles[a].n)[0] ?? -1;
+  }
   function inspect(i) {
-    let t = s.tiles[i],
-      a = K.map[i];
+    const t = s.tiles[i],
+      a = K.map[i],
+      owner = s.players[t.owner],
+      from = t.owner === s.current ? -1 : striker(i),
+      home = s.players.findIndex((p) => p.home === i),
+      throne = i === 0 && !owner;
+    const facts = [
+      [icon(i), benefit(i)],
+      ...(t.fort && a.terrain !== 'Burg' ? [['i-burg', 'Mauern: +1 Block für die Abwehr']] : []),
+      ...(i === 0 ? [['i-schildwall', throne ? 'Wächter: 5 Würfel, 1 Block und 1 Gegenschlag mehr' : 'Hohe Mauern: +1 Block für die Abwehr']] : []),
+      ...(throne ? [['i-rekrut', 'Jede Runde kommen 2 Wächter nach'], ['i-belagerung', 'Je 4 Angreifer +1 Treffer, höchstens 3']] : []),
+    ];
+    const reason =
+      from >= 0 || !mine() || t.owner === s.current || (home >= 0 && t.owner === home) || (i === 0 && K.protectedThrone(s))
+        ? ''
+        : s.ap
+          ? 'Du brauchst ein Gebiet daneben mit mindestens 2 Truppen.'
+          : 'Du hast in diesem Zug keine Befehle mehr.';
     modal(
-      a.name,
-      '<p>' +
-        benefit(i) +
-        ' · ' +
-        esc(s.players[t.owner]?.name || 'Neutral') +
-        ' · ' +
-        t.n +
-        ' Truppen' +
-        (t.fort ? ' · Befestigt' : '') +
-        '</p><p>' +
-        (s.players.some((p) => p.home === i)
-          ? 'Eine besetzte Heimatburg ist geschützt.'
-          : 'Wähle ein benachbartes eigenes Gebiet mit mindestens zwei Truppen. Goldene Markierungen zeigen die erreichbaren Ziele.') +
-        '</p>' +
-        (scene.flat ? '' : btn('visit' + i, 'Ort ansehen', 'primary')),
+      '',
+      '<div class="view" style="--cloth:' + (owner ? 'var(--cloth' + owner.f + ')' : 'var(--enamel)') + '"><i class="sun"></i>' + pic(icon(i), 'scene', a.terrain) +
+        '<div class="title"><small>' + (a.terrain === 'Dorf' && t.fort ? 'Stadt' : a.terrain) + '</small><h2>' + a.name + '</h2></div>' +
+        '<div class="owner">' + (owner ? pic('p' + owner.f, '', F[owner.f][0]) : '') + '<b>' + (owner ? esc(owner.name) : throne ? 'Königliche Wache' : 'Freies Land') + '</b></div>' +
+        '<div class="shield" role="img" aria-label="' + count(t.n, 'Truppe', 'Truppen') + '">' + num(t.n, 50) + '</div></div>' +
+        '<ul class="facts">' + facts.map(([img, text]) => '<li>' + pic(img) + '<span>' + text + '</span></li>').join('') + '</ul>' +
+        (reason ? '<p class="why">' + reason + '</p>' : '') +
+        '<div class="row">' + (scene.flat ? '' : btn('visit' + i, 'Ort ansehen')) +
+        (from >= 0 ? btn('strike' + i, (t.n ? 'Angreifen' : 'Hinziehen') + ' von ' + K.map[from].name, 'primary') : '') + '</div>',
+      'place',
     );
   }
+  let crowning = 0,
+    watched = false; // whoever joins after the last round goes straight to the podium
   function render() {
-    controls();
+    const end = s.phase === 'gameOver';
     $('lobby').hidden = true;
-    $('lobby').replaceChildren();
-    const p = s.players[s.current],
-      end = s.phase === 'gameOver';
-    $('heading').innerHTML =
-      '<div class="card"><div class="room"><b>' +
-      (offline ? 'Die Krone' : 'Raum ' + esc(room.code)) +
-      '</b>' +
-      btn('rules', 'Regeln') +
-      '</div><small>' +
-      (end ? 'Die Krönung' : 'Runde ' + s.round + ' / ' + K.limit + ' · Ziel ' + K.target + ' ◆') +
-      '</small></div>';
-    $('race').hidden = busy || end;
-    race();
-    $('scores').hidden = busy || end;
-    $('scores').innerHTML = s.players
-      .map((v, i) => {
-        const seat = room.seats[i],
-          lands = K.owned(s, i).length;
-        return (
-          '<div title="' +
-          v.score +
-          ' Splitter · Ertrag am Rundenende" class="player ' +
-          (s.current === i ? 'active' : '') +
-          '" style="--ink:' +
-          F[v.f][1] +
-          '">' +
-          seatFace(v.f) +
-          '<b>' +
-          esc(v.name) +
-          '</b><span>' +
-          v.score +
-          ' ◆ +' +
-          K.income(s, i) +
-          ' · ' +
-          lands +
-          (lands === 1 ? ' Land' : ' Länder') +
-          '</span><span class="shards">' +
-          Array.from({ length: K.target }, (_, k) => '<em' + (k < v.score ? ' class="on"' : '') + '></em>').join('') +
-          '</span>' +
-          (seat?.isBot ? '' : '<i class="dot' + (seat?.connected === false ? ' off' : '') + '"></i>') +
-          '</div>'
-        );
-      })
-      .join('');
-    $('camera').hidden = busy || end;
-    $('camera').innerHTML =
-      (scene.flat ? ['Karte'] : ['Tisch', 'Karte', 'Halle'])
-        .map((v) => tool(v, v === 'Halle' ? 'Meer' : v, v === view ? 'on' : ''))
-        .join('') +
-      tool('in', 'Näher') +
-      tool('out', 'Weiter weg') +
-      (scene.flat
-        ? ''
-        : tool('sites', 'Orte') +
-          tool('army', 'Truppen', $('labels').classList.contains('all') ? 'on' : '') +
-          tool('eco', 'Sparmodus', scene.economy ? 'on' : ''));
+    $('hud').hidden = end;
     scene.update(s, sel, goals(), to, myIndex());
-    let a = $('panel');
-    a.hidden = busy;
-    a.className = end ? 'winner' : '';
-    if (end) {
-      let sorted = s.players.map((v, i) => ({ ...v, i, r: K.rank(s, i) })).sort((a, b) => b.r - a.r);
-      a.innerHTML =
-        '<small>Die zersplitterte Krone</small><h2>' +
-        sorted
-          .filter((v) => v.r === sorted[0].r)
-          .map((v) => esc(v.name))
-          .join(' & ') +
-        ' · Sieg</h2>' +
-        sorted
-          .map(
-            (v) =>
-              '<div class="seat">' +
-              (1 + sorted.findIndex((t) => t.r === v.r)) +
-              '. ' +
-              seal(v.f) +
-              esc(v.name) +
-              '<span>' +
-              K.owned(s, v.i).length +
-              (K.owned(s, v.i).length === 1 ? ' Gebiet · ' : ' Gebiete · ') +
-              v.score +
-              ' ◆</span></div>',
-          )
-          .join('') +
-        '<p>' +
-        (room.earned ? '+' + room.earned + ' Münzen' : 'Die Krone ist wieder vereint.') +
-        '</p>' +
-        (room.host ? btn('start', 'Revanche', 'primary') : '') +
-        btn('leave', offline ? 'Zur Auswahl' : 'Verlassen');
-      return;
-    }
-    if (!mine()) {
-      a.innerHTML =
-        '<div class="row">' +
-        seal(p.f) +
-        esc(p.name) +
-        ' plant den Zug · ' +
-        s.ap +
-        ' Befehle</div><p>' +
-        esc(s.log[0]) +
-        '</p>';
-      return;
-    }
-    let state =
-      '<div class="pool"><span class="ap" title="Befehle">' +
-      Array.from({ length: Math.max(3, s.ap) }, (_, k) => '<em' + (k < s.ap ? ' class="on"' : '') + '></em>').join('') +
-      '<small>Befehle</small></span><span class="rec"><b>' +
-      s.pool +
-      '</b><small>Rekruten</small></span></div>';
-    let line = '',
-      hint = '';
-    if (to !== -1) {
-      let atk = s.tiles[to].owner !== s.current && s.tiles[to].n > 0;
-      let max = Math.min(s.tiles[sel].n - 1, atk ? 19 : 20 - s.tiles[to].n);
-      line =
-        '<h3>' +
-        K.map[to].name +
-        '</h3><input aria-label="Truppen" type="range" min="1" max="' +
-        Math.max(max, 1) +
-        '" value="' +
-        n +
-        '" id="count"><b id="num">' +
-        n +
-        '</b>' +
-        (atk
-          ? '<select aria-label="Angriff" id="tactic">' +
-            K.tactics
-              .map((v, i) => '<option value="' + i + '" ' + (plan === i ? 'selected' : '') + '>' + v + '</option>')
-              .join('') +
-            '</select>'
-          : '') +
-        btn('march', atk ? 'Angreifen' : 'Marschieren', 'primary', n < 1) +
-        btn('cancel', 'Zurück');
-      hint =
-        benefit(to, s.tiles[to].owner !== s.current) +
-        (s.tiles[to].fort ? ' · befestigt' : '') +
-        ' · ' +
-        K.distance(sel, to) +
-        (K.distance(sel, to) === 1 ? ' Befehl · ' : ' Befehle · ') +
-        (atk
-          ? ['+1 Treffer.', '+1 Block, umgeht 1 Block.', '+1 Block, zerstört Befestigung.'][plan]
-          : 'Eine Truppe bleibt zurück.');
-    } else {
-      if (sel !== -1) {
-        let v = s.tiles[sel];
-        line =
-          '<h3>' +
-          K.map[sel].name +
-          ' · ' +
-          v.n +
-          '</h3>' +
-          (Math.min(20 - v.n, s.pool) > 1 ? btn('single', '+1 einzeln', 'single') : '') +
-          btn(
-            'recruit',
-            '+' + Math.min(s.pool, 20 - v.n) + ' Rekrutieren',
-            s.pool ? 'primary' : '',
-            !s.pool || v.n === 20,
-          ) +
-          btn(
-            'fort',
-            v.fort
-              ? 'Befestigt'
-              : K.map[sel].terrain === 'Dorf'
-                ? 'Stadt bauen'
-                : K.fortCost(s, sel)
-                  ? 'Befestigen'
-                  : 'Gratis befestigen',
-            '',
-            v.fort || s.built || s.ap < K.fortCost(s, sel),
-          );
-        hint =
-          benefit(sel) +
-          ' · ' +
-          (s.ap && v.n > 1 ? 'Goldenes Ziel wählen oder Auswahl aufheben.' : 'Ein Krieger muss zur Wache bleiben.');
-      } else hint = 'Eigenes Gebiet wählen, verstärken und zu einem goldenen Ziel ziehen.';
-      if (!s.ap && !(sel >= 0 && !s.built && !s.tiles[sel].fort && !K.fortCost(s, sel)))
-        hint = 'Befehle verbraucht. Wähle deine geheime Abwehr und beende den Zug.';
-      line += btn('end', 'Zug beenden', s.ap ? '' : 'primary');
-    }
-    a.innerHTML = '<div class="row">' + state + line + '</div><p>' + hint + '</p>';
-    if (to >= 0 && s.tiles[to].owner !== s.current && s.tiles[to].n) {
-      const line = document.createElement('div');
-      line.className = 'intel';
-      const refresh = () => {
-        const [atk, def] = K.diceCount(p.f, to, n, s.tiles[to].n);
-        line.innerHTML =
-          '<b>' +
-          K.map[sel].name +
-          ' → ' +
-          K.map[to].name +
-          '</b><span>' +
-          n +
-          ' gegen ' +
-          s.tiles[to].n +
-          '</span><strong>' +
-          atk +
-          ' ⚄</strong> gegen <em>' +
-          def +
-          ' ⚄</em> · ' +
-          (s.tiles[sel].n - n) +
-          (s.tiles[sel].n - n === 1 ? ' bleibt zurück' : ' bleiben zurück');
-      };
-      if (to === 0 && s.tiles[0].owner < 0) {
-        const tip = document.createElement('p');
-        const updateTip = () =>
-          (tip.textContent =
-            'Belagerung gegen die Thronwache · +' +
-            K.siegeBonus(s, 0, +$('count').value, 2) +
-            ' Treffer (1 je 3 Truppen, max. 4)');
-        $('count').addEventListener('input', updateTip);
-        updateTip();
-        a.append(tip);
+    if (end) return finale();
+    watched = true;
+    table();
+    deck();
+    if (!menu.hidden && !menu.querySelector('input:active, input:focus, .sure')) paintMenu();
+  }
+
+  /* ───── the coronation ───── */
+  function finale() {
+    const box = $('finale');
+    openMenu(false);
+    const order = s.players.map((v, i) => ({ ...v, i, r: K.rank(s, i) })).sort((a, b) => b.r - a.r),
+      winners = order.filter((v) => v.r === order[0].r);
+    if (box.hidden) {
+      $('book').close();
+      audio.hall.pause();
+      const show = !!scene.gather && !quick && watched;
+      box.hidden = false;
+      box.className = show ? 'gather' : 'podium';
+      if (show) {
+        play('march');
+        crowning = setTimeout(toPodium, scene.gather * 1000);
+      } else {
+        scene.crowned?.();
+        play('win');
       }
-      a.prepend(line);
-      refresh();
-      $('count').addEventListener('input', (e) => {
-        n = +e.target.value;
-        refresh();
-      });
     }
-    if ($('count'))
-      $('count').oninput = (e) => {
-        $('num').textContent = n = +e.target.value;
-      };
-    if ($('tactic'))
-      $('tactic').onchange = (e) => {
-        plan = +e.target.value;
-        render();
-      };
+    const html =
+      '<div class="omen"><small>Die Splitter finden zusammen</small><button data-do="crown">Überspringen</button></div>' +
+      '<div class="crownee" style="--cloth:var(--cloth' + order[0].f + ')"><small>' + (winners.length > 1 ? 'Sie teilen sich die Krone' : 'Die Krone gehört') + '</small><h1>' +
+      winners.map((v) => esc(v.name)).join(' und ') + '</h1></div>' +
+      '<div class="board"><h2>Ergebnis</h2><ol>' +
+      order
+        .map(
+          (v, k) =>
+            '<li style="--cloth:var(--cloth' + v.f + ');--k:' + k + '"><em>' + num(1 + order.findIndex((o) => o.r === v.r), 30) + '</em>' + pic('p' + v.f, '', F[v.f][0]) +
+            '<span><b>' + esc(v.name) + '</b><small>' + count(K.owned(s, v.i).length, 'Land', 'Länder') + '</small></span><strong>' + num(v.score, 32) + pic('i-splitter') + '</strong></li>',
+        )
+        .join('') +
+      '</ol>' + (room.earned ? '<p class="coins">+' + room.earned + ' Münzen</p>' : '') + '<div class="row">' + leaver +
+      (room.host ? '<button class="big" data-do="start">Revanche</button>' : '') + '</div></div>';
+    if (box.dataset.html !== html) box.innerHTML = box.dataset.html = html;
+  }
+  function toPodium() {
+    clearTimeout(crowning);
+    if ($('finale').className === 'podium') return;
+    scene.crowned?.();
+    $('finale').className = 'podium';
+    play('win');
   }
   // Drive camera, dice, blows and sound from one frame clock. A human order
   // stays local until release. Only the authoritative response supplies faces.
@@ -985,6 +980,7 @@ window.boot = function (T, K, offline = false) {
     stage.hidden = true;
     stage.replaceChildren();
     document.body.classList.remove('cinema');
+    stage.className = '';
   }
   function done() {
     stopFight();
@@ -992,19 +988,20 @@ window.boot = function (T, K, offline = false) {
     while (!busy && pending.length) sync(pending.shift());
     bot();
   }
+  // Two banners face each other; whatever is thrown or decided stands between them.
+  const side = (c, k) => {
+    const n = k ? c.e.right : c.e.left,
+      f = k ? c.df : c.af,
+      plan = k ? (c.e.guard === undefined ? null : guards[c.e.guard]) : tactics[c.e.attack];
+    return (
+      '<div class="host ' + (k ? 'def' : 'atk') + '" style="--cloth:' + (f < 0 ? 'var(--enamel)' : 'var(--cloth' + f + ')') + '"><i class="cloth"></i>' + (f < 0 ? pic('i-schildwall', 'who') : pic('p' + f, 'who')) +
+      '<div><b>' + esc(s.players[k ? c.e.def : c.e.att]?.name || (c.e.to ? 'Freie Wache' : 'Wächter')) + '</b><small>' + (plan ? pic(plan[0]) + plan[1] : 'Abwehr geheim') + '</small></div>' +
+      '<div class="men">' + num(n, 42) + '</div></div>'
+    );
+  };
   function caption(c, text) {
     stage.innerHTML =
-      '<div class="location"><small>' +
-      K.map[c.e.to].terrain +
-      ' · ' +
-      c.e.left +
-      ' gegen ' +
-      c.e.right +
-      '</small><h2>' +
-      K.map[c.e.to].name +
-      '</h2></div><div class="fight">' +
-      text +
-      '</div>';
+      '<div class="location">' + pic(icon(c.e.to)) + '<h2>' + K.map[c.e.to].name + '</h2></div><div class="fight">' + side(c, 0) + '<div class="ring">' + text + '</div>' + side(c, 1) + '</div>';
   }
   function sequence(c, ms, step, next) {
     let elapsed = 0,
@@ -1043,7 +1040,7 @@ window.boot = function (T, K, offline = false) {
     document.body.classList.add('cinema');
     stage.hidden = false;
     stage.style.opacity = '1';
-    caption(c, '<small>' + c.name[0] + ' · ' + K.tactics[e.attack] + '</small><h3>Truppen im Anmarsch</h3>');
+    caption(c, '<p class="say">Truppen im Anmarsch</p>');
     if (!c.fast) scene.duel(e);
     play('march');
     sequence(
@@ -1054,28 +1051,17 @@ window.boot = function (T, K, offline = false) {
         if (!order) return reveal(c);
         if (c.fast) return release(c);
         c.phase = 'ready';
-        const [a, d] = K.diceCount(af, e.to, e.left, e.right);
+        const [a, d] = K.diceCount(af, e.to, e.left, e.right, e.to === 0 && e.def < 0);
         caption(
           c,
-          '<div class="row"><small>' +
-            c.name[0] +
-            ' · ' +
-            a +
-            ' Würfel</small><span class="versus">⚔</span><small>' +
-            c.name[1] +
-            ' · ' +
-            d +
-            ' Würfel</small></div><div class="row">' +
-            btn('retreat', 'Zurück') +
-            btn('roll', 'Würfeln', 'primary') +
-            '</div>',
+          '<div class="count"><b>' + a + '</b>' + pic('i-w0') + '<i>gegen</i><b>' + d + '</b>' + pic('i-v1') + '</div><div class="row">' + btn('retreat', 'Zurück') + btn('roll', 'Würfeln', 'primary') + '</div>',
         );
       },
     );
   }
   function release(c) {
     c.phase = 'sent';
-    caption(c, '<small>Der Befehl ist erteilt …</small>');
+    caption(c, '<p class="say">Der Befehl ist erteilt</p>');
     if (!offline)
       setTimeout(() => {
         if (film === c && c.phase === 'sent') {
@@ -1101,43 +1087,38 @@ window.boot = function (T, K, offline = false) {
     c.phase = 'roll';
     const { e, af, df, name } = c;
     const dice = (settled) =>
-      '<div class="duelGrid">' +
+      '<div class="throws">' +
       [e.ad, e.dd]
-        .map(
-          (roll, i) =>
-            '<section><small>' +
-            name[i] +
-            ' · ' +
-            (i ? K.guards[e.guard] : K.tactics[e.attack]) +
-            '</small><div class="dice">' +
-            (settled ? diceRow(roll, !!i) : roll.map((v, j) => cube(v, !!i, j)).join('')) +
-            '</div></section>',
-        )
-        .join('') +
-      '</div><div id="verdict" class="row" aria-live="polite"></div>';
+        .map((roll, i) => '<div class="dice">' + (settled ? diceRow(roll, !!i) : roll.map((v, j) => cube(v, !!i, j)).join('')) + '</div>')
+        .join('<i></i>') +
+      '</div><div id="verdict" aria-live="polite"></div>';
     caption(c, dice(false));
     $('verdict').textContent = 'Die Würfel fallen';
-    play('dice');
+    strikeSound('dice', c.fast ? 1.8 : 1);
     sequence(
       c,
-      c.fast ? 430 : 1050,
+      c.fast ? 520 : 1250,
       () => scene.pose?.(0.34, e),
       () => {
         reports.unshift({ e, af, df, name, turn: s.round });
         reports.splice(10);
         caption(c, dice(true));
         $('verdict').textContent = K.tactics[e.attack] + ' gegen ' + K.guards[e.guard];
+        const men = (k, n) => {
+          const el = stage.querySelectorAll('.men')[k];
+          el.innerHTML = num(n, 42);
+          el.classList.add('hurt');
+        };
         c.phase = 'strike';
         let swung = false,
           returned = false,
           hit = false,
-          counter = false,
-          outcome = false;
+          counter = false;
         sequence(
           c,
-          c.fast ? 900 : 3730,
+          c.fast ? 900 : 3000,
           (u) => {
-            const k = 0.34 + u * 0.66;
+            const k = 0.34 + u * 0.52;
             scene.pose?.(k, e);
             if (!swung && k >= (c.fast ? 0.396 : 0.445)) {
               swung = true;
@@ -1150,68 +1131,74 @@ window.boot = function (T, K, offline = false) {
             if (k >= 0.489 && !hit) {
               hit = true;
               if (e.detail?.hits || e.blocked) contact(af, !!e.blocked && !e.kills);
-              $('verdict').textContent = (e.blocked ? e.blocked + ' geblockt · ' : '') + 'Abwehr −' + e.kills;
+              if (e.kills) men(1, e.right - e.kills);
+              $('verdict').textContent = e.kills ? count(e.kills, 'Verteidiger fällt', 'Verteidiger fallen') : 'Alles geblockt';
             }
             if (k >= 0.626 && !counter) {
               counter = true;
               if (e.detail?.retaliation) contact(df, !e.lost);
-              $('verdict').textContent = 'Angriff −' + e.lost + ' · Abwehr −' + e.kills;
+              if (e.lost) men(0, e.left - e.lost);
+              if (e.lost) $('verdict').textContent = 'Gegenschlag: ' + count(e.lost, 'Angreifer fällt', 'Angreifer fallen');
             }
-            if (k >= 0.727 && !outcome) {
-              outcome = true;
-              const verdict = e.taken
-                ? K.map[e.to].name + ' erobert · ' + benefit(e.to, true)
-                : e.kills === e.right
-                  ? 'Verwaist'
-                  : 'Abwehr hält';
-              $('verdict').innerHTML =
-                '<b>' +
-                verdict +
-                ' · −' +
-                e.lost +
-                ' / −' +
-                e.kills +
-                '</b>' +
-                btn('report0', 'Wurf erklären') +
-                btn('skip', 'Weiter ›');
-            }
-            if (!c.fast && k > 0.84) stage.style.opacity = String(Math.max(0, (1 - k) / 0.16));
           },
-          done,
+          () => result(c),
         );
       },
     );
   }
+  // The outcome stands until you go on. Only fights you just watch move on by themselves.
+  function result(c) {
+    const { e, af, df } = c,
+      own = e.att === myIndex() || e.def === myIndex(),
+      won = !!e.taken,
+      empty = !won && e.kills === e.right,
+      good = own && (e.def === myIndex()) !== (won || empty);
+    c.phase = 'result';
+    stage.className = 'result';
+    const fell = (n, f, def) =>
+      '<span class="' + (def ? 'def' : '') + '">' + (f < 0 ? pic('i-schildwall') : pic('p' + f)) + (n ? '−' + n : '0') + '</span>';
+    stage.querySelector('.ring').insertAdjacentHTML(
+      'beforeend',
+      '<div class="outcome' + (own && !good ? ' lost' : '') + '"><h3>' + (won ? K.map[e.to].name + ' ist erobert' : empty ? 'Das Land steht leer' : 'Die Abwehr hält') + '</h3><div class="fallen"><small>Verluste</small>' +
+        fell(e.lost, af) + fell(e.kills, df, true) + '</div><div class="row">' + btn('report0', 'Kampf nachrechnen') + btn('skip', 'Weiter', 'primary') + '</div></div>',
+    );
+    $('verdict')?.remove();
+    if (own) return stage.querySelector('[data-do=skip]').focus({ preventScroll: true });
+    sequence(c, 1900, () => {}, () => depart(c));
+  }
+  // back to the table: the camera flies out while the banners fade
+  function depart(c) {
+    if (film !== c || c.phase === 'depart') return;
+    cancelAnimationFrame(frame);
+    c.phase = 'depart';
+    stage.className = 'leaving';
+    if (c.fast) return sequence(c, 160, () => {}, done);
+    sequence(c, 950, (u) => scene.pose?.(0.86 + 0.14 * u, c.e), done);
+  }
   $('book').addEventListener('close', bot);
-  function modal(title, html) {
+  function modal(title, html, kind = '') {
     clearTimeout(timer);
-    $('book').innerHTML = btn('close', '×', 'close') + '<h2>' + title + '</h2>' + html;
+    $('book').className = kind;
+    $('book').innerHTML = '<button data-do="close" class="close" aria-label="Schließen">×</button>' + (title ? '<h2>' + title + '</h2>' : '') + html;
     $('book').scrollTop = 0;
     if (!$('book').open) $('book').showModal();
   }
-  function rules() {
-    modal(
-      'Der Rat der Sechs',
-      `<p>Am Ende einer Runde mit mindestens ${K.target} Splittern oder nach Runde 8 gewinnt das reichste Volk. Bei Gleichstand zählen zuerst Gebiete, dann Truppen. Bei völligem Gleichstand teilt ihr den Sieg.</p>
-<h3>Die Krone schmieden</h3><p>Je drei Gebiete geben 1 ◆. Jeder Schrein mit blauem Kristall gibt 1 ◆ zusätzlich, der Thron in der Mitte 4 ♦. Alle erhalten ihre Splitter nach der gesamten Runde. Der Startplatz wandert dann einen Sitz weiter.</p>
-<h3>Kronenfels</h3><p>30 Wachen verteidigen den Thron. Ihre Verluste bleiben bestehen. Gegen die neutrale Wache bringt Belagerung pro drei entsandten Truppen einen zusätzlichen Treffer (maximal vier). Nach jeder Übernahme ist der Thron für den Rest der Runde und zwei volle Folgerunden vor Angriffen geschützt. Wer ihn in Runde 3 erobert, kann ab Runde 6 wieder dort angegriffen werden. Eigene Märsche und Verstärkung bleiben möglich.</p>
-<h3>Dein Zug</h3><p>Wähle ein eigenes Gebiet. Setze dort deine drei kostenlosen Rekruten ein. Mit „+1“ verteilst du sie einzeln, mit „Rekrutieren“ setzt du die übrigen zusammen ein. In ein Gebiet passen 20 Truppen. Unbenutzte Rekruten verfallen. Du hast drei Befehle. Dörfer und Ebenen bringen zu Zugbeginn je einen zusätzlichen Rekruten. Jede Art zählt nur einmal.</p><h3>Land und Leute</h3><p>Befestige ein Dorf, um eine Stadt zu bauen. Jede Stadt und jede eroberte freie Burg bringt 1 ◆ pro Runde. Belagerung oder Eroberung macht eine Stadt wieder zum Dorf. Besetzte Berge geben einen zusätzlichen Block. Im Wald kostet die Befestigung keinen Befehl. Auch dann gilt das Limit von einem Bau pro Zug.</p>
-<p>Ein Marsch oder Angriff kostet einen Befehl. Wähle ein goldenes Ziel und stelle die Truppenzahl ein. Im Filmmodus kannst du nach dem Anmarsch noch umkehren. Erst „Würfeln“ macht den Angriff verbindlich. Im Kurzmodus wird automatisch gewürfelt. Eine Wache bleibt zurück. Die Heimatburgen der Mitspieler sind geschützt. Einmal pro Zug kannst du für einen Befehl befestigen. Das blockt einen Treffer pro Schlacht.</p>
-<h3>Symbolwürfel</h3><p>Bis zu vier Angreifer und drei Verteidiger würfeln je einmal. ⚔ und ➶ treffen, ⛨ blockt. ♛ gibt einen Block und beim Angriff zusätzlich einen Treffer. Zwei ⚑ ergeben einen Block und im Angriff einen Treffer. Ab zwei ☠ verliert die eigene Seite zusätzlich eine Einheit.</p>
-<h3>Angriff und geheime Abwehr</h3><p>Sturm bringt einen Treffer. Flanke umgeht einen Block. Belagerung zerstört die Befestigung vor dem Wurf. Flanke und Belagerung geben außerdem einen Block gegen Gegenangriffe.</p>
-<p>Lege zum Zugende eine verdeckte Abwehr fest. Der erste Befehl und neutrale Wachen sind zufällig. Schildwall kontert Sturm, Hinterhalt kontert Flanke, Ausfall kontert Belagerung. Ein Konter blockt einen Treffer. Hinterhalt trifft beim Konter zusätzlich, Ausfall immer.</p>
-<p>Verluste gelten gleichzeitig. Sind alle Verteidiger besiegt, rücken die Überlebenden ein. Sonst bleiben die Truppen auf ihren Seiten. Du kannst erneut angreifen.</p>
-<h3>Waffenkammer</h3><div class="row">${btn('hearSword', 'Schwert') + btn('hearBlock', 'Parade') + btn('hearAxe', 'Axt')}</div><h3>Die Völker</h3>` +
-        F.map((f, i) => '<p>' + seal(i) + ' <b>' + f[0] + '</b> · ' + f[3] + '</p>').join('') +
-        '<hr><p>Im Normalmodus sind einzelne neutrale Wachen ausgeblendet. „Truppen“ zeigt alle Zahlen. Die farbige Innenlinie gehört dem jeweiligen Volk. „Sparmodus“ reduziert die Renderauflösung. Ziehen dreht den Tisch, das Mausrad zoomt. Rechtsklick zeigt Gebietsdetails. Leertaste würfelt und Esc bricht die Aufstellung ab. „Kurz“ verkürzt die Schlachten. Über „Tisch“ setzt du die Ansicht zurück.</p>',
-    );
-  }
+  $('book').addEventListener('pointerdown', (e) => {
+    // a press beside the card closes it
+    const r = $('book').getBoundingClientRect();
+    if (e.target === $('book') && (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom)) $('book').close();
+  });
   document.addEventListener('keydown', (e) => {
     if (site >= 0) {
       if (e.key === 'Escape') leaveSite();
       return;
     }
     if ($('book').open || e.repeat) return;
+    if (e.key === 'Escape' && !menu.hidden) return sure ? calm() : openMenu(false);
+    if (e.code === 'Space' && film?.phase === 'result') {
+      e.preventDefault();
+      return depart(film);
+    }
     if (e.key === 'Escape') {
       if (film?.phase === 'ready') stage.querySelector('[data-do=retreat]')?.click();
       else if (mine() && to !== -1) {
@@ -1228,6 +1215,7 @@ window.boot = function (T, K, offline = false) {
     const b = e.target.closest('button[data-do]');
     if (!b) return;
     const v = b.dataset.do;
+    if (menu.contains(b) && ['guide', 'log', 'sites', 'report0'].includes(v)) openMenu(false);
     if (v === 'sites') return visit(K.map.find((m) => m.terrain === 'Dorf').i);
     if (v.startsWith('visit')) return visit(+v.slice(5));
     if (site >= 0) {
@@ -1244,31 +1232,31 @@ window.boot = function (T, K, offline = false) {
     if (v === 'close') return $('book').close();
     if (v.startsWith('train')) return train(+v[5]);
     if (v.startsWith('guess')) return train(+v[5], +v[6]);
-    if (v === 'guide') return guide();
+    if (v === 'guide') {
+      $('book').close();
+      return tome.open(5);
+    }
     if (v.startsWith('report')) return report(+v.slice(6));
-    if (v === 'rules') return rules();
-    if (v.startsWith('hear')) {
-      const f = v === 'hearAxe' ? 3 : 0;
-      sweep(f);
-      setTimeout(() => contact(f, v === 'hearBlock'), f === 3 ? 240 : 196);
-      return;
+    if (v === 'rules') return tome.open(0);
+    if (v === 'crown') return toPodium();
+    if (v.startsWith('strike')) {
+      const i = +v.slice(6),
+        from = striker(i);
+      $('book').close();
+      if (from < 0) return;
+      sel = from;
+      to = i;
+      n = Math.min(s.tiles[sel].n - 1, 19);
+      play('march');
+      return render();
     }
-    if (v === 'music') {
-      music = !music;
-      if (music) play('hall');
-      else audio.hall.pause();
-      controls();
-      return;
-    }
-    if (v === 'sound') {
-      muted = !muted;
-      volumes();
-      controls();
-      return;
+    if (/^tactic\d$/.test(v)) {
+      plan = +v[6];
+      return deck();
     }
     if (v === 'fast') {
       quick = !quick;
-      controls();
+      paintMenu();
       return;
     }
     if (v === 'invite') {
@@ -1277,6 +1265,7 @@ window.boot = function (T, K, offline = false) {
       try {
         await navigator.clipboard.writeText(url.href);
         b.textContent = 'Kopiert';
+        setTimeout(() => (b.textContent = 'Link kopieren'), 1800);
       } catch {
         modal('Einladung', '<p style="word-break:break-all">' + esc(url.href) + '</p>');
       }
@@ -1286,37 +1275,29 @@ window.boot = function (T, K, offline = false) {
       return modal(
         'Chronik',
         (reports.length
-          ? '<h3>Würfe nachlesen</h3>' +
+          ? '<h3>Die letzten Kämpfe</h3><div class="entries">' +
             reports
-              .map(({ e, name, turn }, j) =>
+              .map(({ e, af, df, turn }, j) =>
                 btn(
                   'report' + j,
-                  'R' +
-                    turn +
-                    ' · ' +
-                    K.map[e.to].name +
-                    ' · ' +
-                    name[0] +
-                    ' −' +
-                    e.lost +
-                    ' / ' +
-                    name[1] +
-                    ' −' +
-                    e.kills,
+                  crest(af) + (df < 0 ? '' : crest(df)) + '<b>' + K.map[e.to].name + '</b><small>Runde ' + turn + ', Verluste ' + e.lost + ' zu ' + e.kills + '</small>',
                   'entry',
                 ),
               )
               .join('') +
-            '<hr>'
-          : '') + s.log.map((l) => '<p>' + esc(l) + '</p>').join(''),
-      );
-    if (v === 'exit')
-      return modal(
-        'Partie verlassen?',
-        (offline ? '<p>Die laufende Partie geht verloren.</p>' : '<p>Du verlässt den Tisch.</p>') +
-          btn('leave', 'Verlassen', 'primary'),
+            '</div>'
+          : '') +
+          '<h3>Was geschah</h3><div class="tale">' + s.log.map((l) => '<p>' + esc(l).replace(/ · /g, ', ') + '</p>').join('') + '</div>',
+        'log',
       );
     if (v === 'leave') {
+      if (!sure) {
+        b.classList.add('sure');
+        sure = setTimeout(calm, 4000);
+        b.onblur = calm;
+        return;
+      }
+      calm();
       pending = [];
       $('book').close();
       stopFight();
@@ -1333,16 +1314,19 @@ window.boot = function (T, K, offline = false) {
     if (v.startsWith('kick')) return send('remove', room.seats[+v.slice(4)].id);
     if (['Halle', 'Karte', 'Tisch'].includes(v)) {
       scene.setView((view = v));
+      paintMenu();
       render();
       return;
     }
     if (v === 'army') {
       $('labels').classList.toggle('all');
+      paintMenu();
       render();
       return;
     }
     if (v === 'eco') {
       scene.toggleQuality();
+      paintMenu();
       render();
       return;
     }
@@ -1351,10 +1335,10 @@ window.boot = function (T, K, offline = false) {
     if (v === 'retreat' && film?.phase === 'ready') {
       const c = film;
       c.phase = 'retreat';
-      stage.replaceChildren();
+      stage.className = 'leaving';
       return sequence(c, 810, (u) => scene.pose?.(0.34 * (1 - u), c.e), done);
     }
-    if (v === 'skip' && film?.phase === 'strike') return done();
+    if (v === 'skip' && film?.phase === 'result') return depart(film);
     if (!mine()) return;
     if (v === 'single' || v === 'recruit')
       return send('action', { seq: s.seq, type: 'recruit', from: sel, ...(v === 'single' ? { n: 1 } : {}) });
@@ -1363,26 +1347,16 @@ window.boot = function (T, K, offline = false) {
       render();
       return;
     }
-    if (v === 'end')
+    if (v === 'end') {
+      const open = [s.ap && count(s.ap, 'Befehl', 'Befehle'), s.pool && count(s.pool, 'Rekrut', 'Rekruten')].filter(Boolean).join(' und ');
       return modal(
         'Geheime Abwehr',
-        '<p>Noch ' +
-          s.ap +
-          ' Befehle und ' +
-          s.pool +
-          ' Rekruten. Nicht genutzte verfallen. Wähle deine Abwehr bis zum nächsten Zug.</p>' +
-          K.guards
-            .map(
-              (g, i) =>
-                '<p>' +
-                btn('g' + i, g, i === guard ? 'on' : '') +
-                ' · kontert ' +
-                K.tactics[i] +
-                ['', ' · Konter trifft', ' · immer +1 Treffer'][i] +
-                '</p>',
-            )
-            .join(''),
+        '<p>Was erwartet deine Angreifer bis zu deinem nächsten Zug? Nur du siehst die Wahl.</p><div class="cards">' +
+          guards.map(([i, l, d], k) => piece('g' + k, i, l, d, k === guard ? 'last' : '')).join('') +
+          '</div>' + (open ? '<p class="warn">Noch offen: ' + open + '. Beim Beenden verfällt das.</p>' : ''),
+        'guards',
       );
+    }
     if (/^g\d$/.test(v)) {
       $('book').close();
       send('action', { seq: s.seq, type: 'end', plan: +v.slice(1) });
