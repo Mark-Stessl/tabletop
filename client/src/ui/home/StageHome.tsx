@@ -67,6 +67,16 @@ export function StageHome(p: Props) {
   }, [p.game]);
   const list = HOME_GAMES.filter((g) => kind === 'alle' || g.kind === kind);
 
+  // the big pictures are 2560 px wide: only the shown one, its neighbours and the one fading out are kept in memory
+  const before = useRef(current.id);
+  const [fading, setFading] = useState<GameId>(current.id);
+  useEffect(() => {
+    setFading(before.current);
+    before.current = current.id;
+  }, [current.id]);
+  const at = list.findIndex((g) => g.id === current.id);
+  const near = new Set<GameId>([current.id, before.current, fading, ...[1, -1].flatMap((d) => list[(at + d + list.length) % list.length]?.id ?? [])]);
+
   const step = (d: number) => {
     const at = list.findIndex((g) => g.id === current.id);
     p.onPick(list[(at + d + list.length) % list.length]!.id);
@@ -111,15 +121,16 @@ export function StageHome(p: Props) {
 
   return (
     <div ref={rootRef} onPointerMove={drift} onPointerDown={(e) => swipeGames(e.nativeEvent, rootRef.current!, wordsRef.current, (d) => stepRef.current(d))} className="home relative cursor-grab data-[swiping]:cursor-grabbing h-[100dvh] overflow-clip bg-[#0c0a10] text-white [transition:--home-c_0.7s_ease] select-none" style={{ '--home-c': current.color, '--home-ink': current.ink, '--home-top': current.light, '--home-hi': current.light, '--home-shine': current.light && '#ffffff3a', '--home-paper': current.paper?.[0], '--home-paper-2': current.paper?.[1], '--home-paper-lip': current.paper?.[2] } as CSSProperties}>
-      {HOME_GAMES.map((g) => (
+      {HOME_GAMES.filter((g) => near.has(g.id)).map((g) => (
         <img
           key={g.id}
           src={g.img}
           alt=""
           aria-hidden
           decoding="async"
-          style={{ objectPosition: g.focus }}
-          className={`pointer-events-none absolute left-[-24px] top-[-24px] h-[calc(100%+48px)] w-[calc(100%+48px)] max-w-none object-cover [transition:opacity_0.8s_ease,scale_7s_cubic-bezier(0.2,0.6,0.2,1)] [translate:var(--px,0px)_var(--py,0px)] motion-reduce:[transition:opacity_0.3s] ${g.id === current.id ? 'scale-100 opacity-100' : 'scale-[1.07] opacity-0'}`}
+          // the small picture stands in until the big one is there
+          style={{ objectPosition: g.focus, background: `url(${g.thumb}) ${g.focus} / cover` }}
+          className={`pointer-events-none starting:opacity-0 absolute left-[-24px] top-[-24px] h-[calc(100%+48px)] w-[calc(100%+48px)] max-w-none object-cover [transition:opacity_0.8s_ease,scale_7s_cubic-bezier(0.2,0.6,0.2,1)] [translate:var(--px,0px)_var(--py,0px)] motion-reduce:[transition:opacity_0.3s] ${g.id === current.id ? 'scale-100 opacity-100' : 'scale-[1.07] opacity-0'}`}
         />
       ))}
       <div aria-hidden className="pointer-events-none absolute inset-0 [background:linear-gradient(90deg,#0c0a10f2_0%,#0c0a10b0_30%,#0c0a1000_60%),linear-gradient(0deg,#0c0a10f5_0%,#0c0a10a0_18%,#0c0a1000_45%),linear-gradient(180deg,#0c0a10a8,#0c0a1000_20%)]" />

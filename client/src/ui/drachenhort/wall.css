@@ -47,16 +47,19 @@
 .dhw button { margin: 0; border: 0; background: none; color: inherit; font-family: inherit; cursor: pointer; }
 .dhw button:disabled { cursor: default; }
 .dhw button:focus-visible { outline: 2px solid #e0bd78; outline-offset: 4px; border-radius: 4px; }
-/* the slab: the way back glows like embers, the code is cut into it and lit from within, the link is pale stone */
-.dhw__tablet { display: flex; align-items: center; height: 78px; padding: 0 16px; gap: 14px; border-radius: 9px 12px 8px 10px; background: linear-gradient(#8b83a2, #635b7d); box-shadow: inset 0 2px 0 #ffffff55, inset 0 -4px 0 #423b5a, 0 0 0 3px #1b1630, 0 12px 22px #0009; }
-.dhw .dhw__tablet :is(.dhw__back, .dhw__link, .card-top__host) { display: inline-flex; align-items: center; justify-content: center; gap: 9px; height: 46px; border-radius: 9px; font: 700 17px/1 'Palatino Linotype', Palatino, serif; text-shadow: none; transition: transform 160ms var(--ease-out), filter 200ms; }
+/* the slab: the way back glows like embers, the code is cut into it, lit from within, and copies the link */
+.dhw__tablet { display: flex; align-items: center; height: 88px; padding: 0 16px; gap: 14px; border-radius: 9px 12px 8px 10px; background: linear-gradient(#8b83a2, #635b7d); box-shadow: inset 0 2px 0 #ffffff55, inset 0 -4px 0 #423b5a, 0 0 0 3px #1b1630, 0 12px 22px #0009; }
+.dhw .dhw__tablet :is(.dhw__back, .card-top__host) { display: inline-flex; align-items: center; justify-content: center; gap: 9px; height: 46px; border-radius: 9px; font: 700 17px/1 'Palatino Linotype', Palatino, serif; text-shadow: none; transition: transform 160ms var(--ease-out), filter 200ms; }
 .dhw .dhw__tablet .dhw__back { padding: 0 18px 0 14px; color: #fff3df; text-shadow: 0 1px 2px #5a1503; background: linear-gradient(#f58a3c, #c93f16); box-shadow: inset 0 1.5px 0 #ffd2a0aa, 0 3px 0 #6d1f0a, 0 0 20px -2px #ff7a2a99; }
 .dhw__back svg { transition: transform 260ms var(--ease-out); }
 .dhw .dhw__back:hover svg { transform: translateX(-3px); }
-.dhw .dhw__tablet :is(.dhw__back, .dhw__link):hover { filter: brightness(1.08); }
-.dhw .dhw__tablet :is(.dhw__back, .dhw__link):active { transform: scale(0.97); }
-.dhw__code { display: inline-flex; align-items: center; height: 52px; padding: 0 8px 0 22px; border-radius: 8px; font-size: 36px; letter-spacing: 0.32em; font-weight: 700; color: #ffdf9c; text-shadow: 0 0 16px #ff9a3acc; background: #171226; box-shadow: inset 0 3px 7px #000c, 0 1.5px 0 #ffffff40; }
-.dhw .dhw__tablet .dhw__link { min-width: 166px; padding: 0 18px; color: #2a1b10; background: linear-gradient(#f7ead0, #d9c39a); box-shadow: inset 0 1.5px 0 #fff, 0 3px 0 #7d6b4e; }
+.dhw .dhw__tablet .dhw__back:hover { filter: brightness(1.08); }
+.dhw .dhw__tablet :is(.dhw__back, .dhw__code):active { transform: scale(0.97); }
+.dhw .dhw__code { display: grid; justify-items: center; align-content: center; gap: 5px; width: 236px; height: 66px; padding: 0; border-radius: 8px; color: #ffdf9c; background: #171226; box-shadow: inset 0 3px 7px #000c, 0 1.5px 0 #ffffff40; transition: transform 160ms var(--ease-out), box-shadow 250ms; }
+.dhw__letters { margin-right: -0.32em; font-size: 34px; line-height: 0.95; letter-spacing: 0.32em; font-weight: 700; text-shadow: 0 0 16px #ff9a3acc; }
+.dhw__copy { display: inline-flex; align-items: center; gap: 6px; font-size: 13.5px; line-height: 1; font-weight: 700; opacity: 0.75; transition: opacity 200ms; }
+.dhw .dhw__code:hover { box-shadow: inset 0 3px 7px #000c, inset 0 0 0 1.5px #ffb25799, 0 0 22px -4px #ff9a3a; }
+.dhw .dhw__code:is(:hover, [data-copied]) .dhw__copy { opacity: 1; }
 .dhw .dhw__tablet .card-top__host { padding: 0 16px 0 13px; }
 
 .dhw__modes { display: flex; justify-content: center; gap: 46px; }

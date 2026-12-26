@@ -1,31 +1,31 @@
 // The games on the home page. A new game gets one entry here plus two pictures in ./shots
-// (<id>.jpg about 1600 px wide and <id>-small.jpg 400 px wide, both without any menus).
+// (<id>.webp 2560 px wide and <id>-small.jpg 480 px wide, both of the 3D scene alone, without any menus).
 
 import type { GameId } from '@tabletop/shared';
 import { FLAT_VIEW } from '../../scene/quality';
-import crocodoc from './shots/crocodoc.jpg';
+import crocodoc from './shots/crocodoc.webp';
 import crocodocSmall from './shots/crocodoc-small.jpg';
-import eichhoernchen from './shots/eichhoernchen.jpg';
+import eichhoernchen from './shots/eichhoernchen.webp';
 import eichhoernchenSmall from './shots/eichhoernchen-small.jpg';
-import farbblitz from './shots/farbblitz.jpg';
+import farbblitz from './shots/farbblitz.webp';
 import farbblitzSmall from './shots/farbblitz-small.jpg';
-import hoppel from './shots/hoppel.jpg';
+import hoppel from './shots/hoppel.webp';
 import hoppelSmall from './shots/hoppel-small.jpg';
-import mensch from './shots/mensch.jpg';
+import mensch from './shots/mensch.webp';
 import menschSmall from './shots/mensch-small.jpg';
-import orakel from './shots/orakel.jpg';
+import orakel from './shots/orakel.webp';
 import orakelSmall from './shots/orakel-small.jpg';
-import seeschlacht from './shots/seeschlacht.jpg';
+import seeschlacht from './shots/seeschlacht.webp';
 import seeschlachtSmall from './shots/seeschlacht-small.jpg';
-import krone from './shots/krone.jpg';
+import krone from './shots/krone.webp';
 import kroneSmall from './shots/krone-small.jpg';
-import donnerbalken from './shots/donnerbalken.jpg';
+import donnerbalken from './shots/donnerbalken.webp';
 import donnerbalkenSmall from './shots/donnerbalken-small.jpg';
-import zinnenwacht from './shots/zinnenwacht.jpg';
+import zinnenwacht from './shots/zinnenwacht.webp';
 import zinnenwachtSmall from './shots/zinnenwacht-small.jpg';
-import drachenhort from './shots/drachenhort.jpg';
+import drachenhort from './shots/drachenhort.webp';
 import drachenhortSmall from './shots/drachenhort-small.jpg';
-import stadtgold from './shots/stadtgold.jpg';
+import stadtgold from './shots/stadtgold.webp';
 import stadtgoldSmall from './shots/stadtgold-small.jpg';
 
 export interface HomeGame {

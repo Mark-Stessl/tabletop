@@ -4,7 +4,7 @@ import { Component, lazy, Suspense, useCallback, useState, type ReactNode } from
 import { AnimatePresence, motion } from 'motion/react';
 import { EASE_OUT } from './common';
 import { useTableUp } from '../net/loading';
-import kroneShot from './home/shots/krone.jpg';
+import kroneShot from './home/shots/krone.webp';
 import tavern from './donnerbalken/tavern.webp';
 import { FLAT_VIEW } from '../scene/quality';
 import type { Color } from '@tabletop/shared';

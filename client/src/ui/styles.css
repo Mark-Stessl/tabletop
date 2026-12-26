@@ -2995,17 +2995,12 @@
     transform: translateX(-3px);
   }
 }
-/* Farbblitz: both lie on the lightning band, dark like the plate with the name */
+/* Farbblitz: a row of its own above the lightning band and the name */
 .fbl__corners.fbl__corners {
-  inset: 25px 18px auto;
-}
-.fbl__corners > .card-top__back {
-  background: #1b1d2e;
-  color: #fff8ec;
-  box-shadow: 0 4px 0 rgb(0 0 0 / 0.4);
-}
-.fbl__corners .card-top__host {
-  box-shadow: 0 0 0 3px #1b1d2e, 0 6px 0 rgb(0 0 0 / 0.4), 0 0 22px color-mix(in srgb, var(--coin) 50%, transparent);
+  position: relative;
+  inset: auto;
+  width: 100%;
+  margin: 18px 0 -8px;
 }
 @media (max-width: 560px) {
   .card-top.card-top {

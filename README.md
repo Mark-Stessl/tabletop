@@ -22,7 +22,7 @@
 </tr>
 <tr>
 <td width="50%" valign="top"><img src="docs/readme/games/seeschlacht.jpg" width="100%" alt="Seeschlacht"><br><b>Seeschlacht</b> · 2 players<br><sub>Sink the enemy fleet from a command bridge at night</sub></td>
-<td width="50%" valign="top"><img src="docs/readme/next.svg" width="100%" alt="Eichhörnchenalarm"><br><b>Eichhörnchenalarm</b> · 2–6 players<br><sub>Pull branches from an oak and let as few squirrels fall as you can</sub></td>
+<td width="50%" valign="top"><img src="docs/readme/games/eichhoernchen.jpg" width="100%" alt="Eichhörnchenalarm"><br><b>Eichhörnchenalarm</b> · 2–6 players<br><sub>Pull branches from an oak and let as few squirrels fall as you can</sub></td>
 </tr>
 <tr>
 <td width="50%" valign="top"><img src="docs/readme/games/zinnenwacht.jpg" width="100%" alt="Zinnenwacht"><br><b>Zinnenwacht</b> · 2–4 players<br><sub>Race your knights along the castle road to the gate</sub></td>

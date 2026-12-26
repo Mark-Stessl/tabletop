@@ -9,8 +9,12 @@
 <p><img src="docs/pages/patch-fresh.svg" width="100%" alt="Frisch serviert"></p>
 
 <details open>
-<summary><b>Samstag, 26. Dezember</b> · 20 Änderungen</summary>
+<summary><b>Samstag, 26. Dezember</b> · 24 Änderungen</summary>
 
+- 🔴 **Alle** · Kein heller Rand mehr um den farbigen Ring der Avatare <sub>v1.70.24</sub>
+- 🟡 **Alle** · Das Hauptmenü zeigt von jedem Spiel ein neues, scharfes Bild <sub>v1.70.23</sub>
+- 🟡 **Glutruine** · In der Lobby kopiert jetzt der Raumcode selbst den Link <sub>v1.70.22</sub>
+- 🟡 **Farbblitz** · Zurück und „Du bist Host“ sitzen in der Lobby über dem gelben Band, die Karte ist dafür höher <sub>v1.70.21</sub>
 - 🟡 **Alle** · Glutruine: Raumcode und Link kopieren stechen in der Lobby mehr heraus <sub>v1.70.20</sub>
 - 🟡 **Alle** · Seeschlacht zeigt in der Lobby die Kommandozentrale statt des drehenden Radars <sub>v1.70.19</sub>
 - 🔴 **Alle** · Raumcodes haben im Hauptmenü nur noch vier Felder, die Buchstaben stehen schwarz auf Weiß <sub>v1.70.18</sub>
