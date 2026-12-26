@@ -862,169 +862,214 @@ window.realmMarks = function (T, scene) {
   };
 };
 
-// A blow that lands throws red-hot splinters and dust; a parried one rings out in a wide fan of white gold.
+/* A blow that lands, painted like the dragon's fire. Every weapon tears up its own stuff: steel throws sparks, a war hammer
+   stone dust, a scythe grave mist, an arrow leaves. All of it bursts out at the moment of contact and is gone within a
+   second; only a little dust rises at the feet of whoever was hit. One draw call, worked out on the graphics card. */
 window.realmImpact = function (T, parent) {
   let seed = 9001;
   const rnd = () => (seed = (seed * 48271) % 2147483647) / 2147483647;
-  const glowMap = (draw) => {
-    const canvas = document.createElement('canvas');
-    canvas.width = canvas.height = 128;
-    draw(canvas.getContext('2d'));
-    const map = new T.CanvasTexture(canvas);
-    map.colorSpace = T.SRGBColorSpace;
-    return map;
-  };
-  const soft = (c, r, stops) => {
-    const g = c.createRadialGradient(64, 64, 0, 64, 64, r);
-    for (const [at, color] of stops) g.addColorStop(at, color);
-    c.fillStyle = g;
-    c.fillRect(0, 0, 128, 128);
-  };
-  const star = glowMap((c) => {
-    soft(c, 34, [
-      [0, '#ffffff'],
-      [0.4, '#ffffffaa'],
-      [1, '#ffffff00'],
-    ]);
-    // four long glints and four short ones
-    for (let k = 0; k < 8; k++) {
-      c.save();
-      c.translate(64, 64);
-      c.rotate((k * Math.PI) / 4);
-      c.fillStyle = '#ffffffdd';
-      c.beginPath();
-      c.moveTo(0, -4);
-      c.lineTo(k % 2 ? 36 : 63, 0);
-      c.lineTo(0, 4);
-      c.fill();
-      c.restore();
+  // drawn in this order: dust at the feet, cloud, splinters, flash, sparks
+  const parts = [[3, 12], [0, 22], [4, 14], [1, 7], [2, 60]],
+    seeds = [],
+    kinds = [];
+  for (const [kind, n] of parts)
+    for (let i = 0; i < n; i++) {
+      // the first number is spread evenly, so a share of 0.5 shows exactly half of them
+      seeds.push((i + rnd()) / n, rnd(), rnd(), rnd());
+      kinds.push(kind);
     }
+  const geo = new T.InstancedBufferGeometry();
+  geo.setAttribute('position', new T.Float32BufferAttribute([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0], 3));
+  geo.setIndex([0, 1, 2, 0, 2, 3]);
+  for (const [name, list, size] of [['seed', seeds, 4], ['kind', kinds, 1]])
+    geo.setAttribute(name, new T.InstancedBufferAttribute(new T.Float32BufferAttribute(list, size).array, size));
+  geo.instanceCount = kinds.length;
+  /* dust: four painted steps from shadow to light. hot: a spark when young and when old. chips: the two sides of a splinter.
+     cloud, flash, sparks, feet, bits: how much of each, 0 to 1. fall: how heavy the splinters are. lift: how far the cloud rises. */
+  const steel = {
+      dust: [0x7a7f85, 0x9da2a6, 0xc3c6c6, 0xe8e8e2],
+      hot: [0xffd98a, 0xff8f2e],
+      chips: [0x7f8790, 0xd5dbe0],
+      ...{ cloud: 0.5, flash: 0.7, sparks: 1, feet: 0.6, bits: 0.25, fall: 1, lift: 0.08 },
+    },
+    look = [
+      steel,
+      // an arrow does not strike sparks
+      { ...steel, dust: [0x5c7f58, 0x89a97c, 0xb6cfa2, 0xe2eccb], hot: [0xe9f5b8, 0xa3cf68], chips: [0x3f7f3c, 0x86bd52], leaf: 1, cloud: 0.4, flash: 0.35, sparks: 0.12, feet: 0.4, bits: 0.9, fall: 0.35 },
+      { ...steel, dust: [0x66584a, 0x8c7b68, 0xb5a48d, 0xdccfb8], chips: [0x66625e, 0xa19b93], cloud: 1, flash: 0.9, sparks: 0.7, feet: 1, bits: 1 },
+      { ...steel, dust: [0x4b382b, 0x6f543f, 0x977657, 0xc0a07b], hot: [0xffc070, 0xe8602a], chips: [0x4d3524, 0x87633f], cloud: 0.95, flash: 0.5, sparks: 0.5, feet: 0.9, bits: 0.7 },
+      { ...steel, dust: [0x40345a, 0x63538a, 0x9180b4, 0xcdc1e4], hot: [0xe0c8ff, 0x9464e6], chips: [0xa8a18c, 0xe9e3d0], cloud: 0.8, flash: 0.5, sparks: 0.3, feet: 0.5, bits: 0.3, lift: 0.3 },
+      steel,
+      steel,
+      steel,
+      { ...steel, dust: [0xa08a58, 0xc9b174, 0xe8d7a2, 0xfff6da], hot: [0xffeeb0, 0xffb53c], chips: [0xc9983a, 0xffeab0], cloud: 0.55, flash: 1 },
+    ];
+  const names = ['h', 'side', 'power', 'blocked', 'cloud', 'flash', 'sparks', 'feet', 'bits', 'fall', 'lift', 'leaf'],
+    colours = ['dust0', 'dust1', 'dust2', 'dust3', 'hot0', 'hot1', 'chips0', 'chips1'],
+    uniforms = { origin: { value: new T.Vector3() } };
+  for (const n of names) uniforms[n] = { value: 0 };
+  for (const n of colours) uniforms[n] = { value: new T.Color() };
+  const mat = new T.ShaderMaterial({
+    uniforms,
+    transparent: true,
+    depthWrite: false,
+    // colour is already multiplied by its cover, as in the fire
+    blending: T.CustomBlending,
+    blendSrc: T.OneFactor,
+    blendDst: T.OneMinusSrcAlphaFactor,
+    vertexShader: `
+      uniform float h, side, power, blocked, cloud, flash, sparks, feet, bits, fall, lift;
+      uniform vec3 origin;
+      attribute vec4 seed;
+      attribute float kind;
+      varying vec2 at, lay; // place in the puff, and the same place as the viewer sees it
+      varying vec4 look; // age, kind, two seeds
+      // thrown off, slowed by the air, pulled down
+      vec3 thrown(vec3 d, float speed, float drag, float weight, float t) {
+        vec3 p = origin + d * speed * (1.0 - exp(-drag * t)) / drag;
+        p.y = max(0.04, p.y - 1.6 * t * t * weight);
+        return p;
+      }
+      void main() {
+        float turn = seed.z * 6.2832, age = -1.0, s = 0.0, spin = turn, size = length(modelMatrix[0].xyz);
+        vec3 p = origin;
+        vec2 squash = vec2(1.0);
+        // a hit bursts on past the victim, a parry fans back towards the attacker
+        float push = side * mix(1.0, -0.6, blocked);
+        at = lay = position.xy;
+        if (kind < 0.5) {
+          age = seed.x > cloud ? -1.0 : (h - 0.03 * seed.y) / (0.28 + 0.42 * seed.w);
+          float run = 1.0 - pow(1.0 - clamp(age, 0.0, 1.0), 3.0);
+          vec3 d = vec3(push * (0.25 + 0.75 * seed.y) + 0.22 * cos(turn), 0.42 * sin(turn) + 0.16, 0.5 * (seed.w - 0.5));
+          p += d * run * (0.3 + 0.4 * seed.w) * power;
+          p.y += clamp(age, 0.0, 1.0) * lift;
+          s = (0.04 + 0.1 * run) * (0.65 + 0.7 * seed.y) * power;
+          spin = atan(d.y, d.x) + (seed.w - 0.5) * 1.4;
+          squash = vec2(1.4, 0.85);
+        } else if (kind < 1.5) {
+          age = seed.x > flash ? -1.0 : h / (0.07 + 0.07 * seed.y);
+          float run = 1.0 - pow(1.0 - clamp(age, 0.0, 1.0), 2.0);
+          p += vec3(push * 0.05 + 0.08 * cos(turn), 0.08 * sin(turn), 0.05) * run * power;
+          s = (0.05 + 0.055 * run) * (0.6 + 0.7 * seed.w) * power;
+          squash = vec2(1.8, 0.6);
+        } else if (kind < 2.5) {
+          age = seed.x > sparks ? -1.0 : h / (0.1 + 0.34 * seed.y * seed.y);
+          float t = h * 1.2, speed = (1.1 + 3.2 * seed.w * seed.w) * power;
+          vec3 d = normalize(vec3(push * (0.35 + seed.y) + 0.4 * cos(turn), 0.75 * sin(turn) + 0.3, 0.8 * (fract(seed.x * 37.0) - 0.5)));
+          // a streak from where it was a moment ago to where it is
+          vec4 v0 = modelViewMatrix * vec4(thrown(d, speed, 1.8, 1.0, max(0.0, t - 0.035)), 1.0), v1 = modelViewMatrix * vec4(thrown(d, speed, 1.8, 1.0, t), 1.0);
+          vec2 way = v1.xy - v0.xy;
+          way /= max(length(way), 0.0001);
+          s = (0.0028 + 0.004 * seed.z * seed.z) * size * (age > 0.0 && age < 1.0 ? 1.0 : 0.0);
+          vec4 v = mix(v0, v1, position.y * 0.5 + 0.5);
+          v.xy += (vec2(way.y, -way.x) * position.x + way * position.y) * s;
+          look = vec4(age, kind, seed.yw);
+          gl_Position = projectionMatrix * v;
+          return;
+        } else if (kind < 3.5) {
+          // whoever is hit is driven back, and his boots raise the dust
+          age = seed.x > feet ? -1.0 : (h - 0.05 - 0.09 * seed.y) / (0.45 + 0.35 * seed.w);
+          float run = 1.0 - pow(1.0 - clamp(age, 0.0, 1.0), 2.4);
+          p = vec3(origin.x + side * (0.26 + 0.13 * step(0.5, fract(seed.x * 6.0))), 0.0, origin.z - 0.14);
+          p += vec3(cos(turn) + 0.7 * side, 0.0, 0.5 * sin(turn)) * (0.04 + 0.16 * run * (0.5 + seed.y)) * power;
+          s = (0.025 + 0.075 * run) * (0.7 + 0.5 * seed.w) * power;
+          p.y = 0.5 * s + 0.05 * run;
+          spin = (seed.y - 0.5) * 0.7;
+          squash = vec2(1.5, 0.8);
+        } else {
+          age = seed.x > bits ? -1.0 : h / (0.32 + 0.3 * seed.w);
+          vec3 d = normalize(vec3(push * (0.4 + seed.y) + 0.35 * cos(turn), 0.5 + 0.7 * seed.w, 0.8 * (seed.z - 0.5)));
+          p = thrown(d, (1.0 + 1.5 * seed.w) * power, 1.8, fall, h * 1.1);
+          s = (0.009 + 0.017 * seed.y * seed.y) * sqrt(power) * (1.0 - smoothstep(0.7, 1.0, age));
+          spin += h * 9.0 * (seed.y - 0.4);
+          squash = vec2(0.3 + 0.7 * abs(cos(turn + h * 14.0 * seed.w)), 1.0);
+        }
+        if (age <= 0.0 || age >= 1.0) s = 0.0;
+        look = vec4(age, kind, seed.yw);
+        lay = mat2(cos(spin), sin(spin), -sin(spin), cos(spin)) * (position.xy * squash);
+        vec4 v = modelViewMatrix * vec4(p, 1.0);
+        v.xy += lay * s * size;
+        // most of the cloud hangs behind the fighters, so their weapons stay in sight
+        if (kind < 0.5) v.z -= 0.34 * step(0.35, seed.w) * size;
+        gl_Position = projectionMatrix * v;
+      }`,
+    fragmentShader: `
+      uniform vec3 dust0, dust1, dust2, dust3, hot0, hot1, chips0, chips1;
+      uniform float leaf;
+      varying vec2 at, lay;
+      varying vec4 look;
+      float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+      float noise(vec2 p) {
+        vec2 i = floor(p), f = fract(p);
+        f = f * f * (3.0 - 2.0 * f);
+        return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + 1.0), f.x), f.y);
+      }
+      void main() {
+        float r = length(at), age = look.x, kind = look.y;
+        if (kind > 1.5 && kind < 2.5) {
+          float a = (1.0 - at.x * at.x) * smoothstep(-1.0, 0.7, at.y) * (1.0 - smoothstep(0.5, 1.0, age));
+          vec3 c = mix(vec3(1.0, 0.97, 0.82), hot0, smoothstep(0.0, 0.2, age));
+          gl_FragColor = vec4(mix(c, hot1, smoothstep(0.25, 0.7, age)) * a * 1.15, 0.75 * a);
+          return;
+        }
+        if (kind > 3.5) {
+          if (leaf > 0.5 ? abs(at.x) > 0.55 * (1.0 - at.y * at.y) : max(abs(at.x) * 1.35 + at.y * 0.7, at.x * 0.2 - at.y * 1.1) > 0.75) discard;
+          gl_FragColor = vec4(mix(chips0, chips1, step(0.0, at.x + 0.3 * at.y)), 1.0);
+          return;
+        }
+        if (r > 1.0) discard;
+        vec2 q = at * 1.7 + vec2(look.z * 37.0, look.w * 53.0 - age * 0.9);
+        float n = 0.62 * noise(q) + 0.38 * noise(q * 2.4);
+        if (kind > 0.5 && kind < 1.5) {
+          float f = 1.0 - r + (n - 0.5) * 1.1 - 0.1 - 0.8 * age * age, a = smoothstep(0.0, 0.1, f), heat = f + 0.75 * (1.0 - age);
+          vec3 c = mix(hot1, hot0, smoothstep(0.42, 0.54, heat));
+          gl_FragColor = vec4(mix(c, vec3(1.0, 0.98, 0.9), smoothstep(0.86, 1.0, heat)) * a, a * 0.7);
+          return;
+        }
+        // dust: the older, the more it is torn into wisps; lit from the upper left in four clear steps
+        // what the boots raise is plain earth, softer than the cloud, or it looks like pebbles
+        float soil = step(2.5, kind), f = 1.0 - r + (n - 0.5) * mix(1.0 + 1.2 * age, 0.7, soil) - 0.1 - 0.7 * age, a = smoothstep(0.0, mix(0.2, 0.55, soil), f), lit = 0.5 + 0.36 * dot(lay, vec2(-0.5, 0.86)) + (n - 0.5) * 0.9;
+        vec3 c = mix(dust0, dust1, smoothstep(0.22, 0.32, lit));
+        c = mix(c, dust2, smoothstep(0.44, 0.54, lit));
+        c = mix(c, dust3, smoothstep(0.66, 0.78, lit));
+        c = mix(c, mix(vec3(0.5, 0.44, 0.34), vec3(0.74, 0.67, 0.54), smoothstep(0.2, 0.8, lit)), 0.8 * soil);
+        a *= mix(0.74, 0.5 * smoothstep(0.0, 0.25, age), soil) * (1.0 - 0.4 * age) * (1.0 - smoothstep(0.55, 1.0, age));
+        gl_FragColor = vec4(c * a, a);
+      }`,
   });
-  const haze = glowMap((c) =>
-    soft(c, 62, [
-      [0, '#ffffffd0'],
-      [0.55, '#ffffff70'],
-      [1, '#ffffff00'],
-    ]),
-  );
-  const root = new T.Group();
-  root.visible = false;
-  parent.add(root);
-  const sprite = (map, blending) => {
-    const s = new T.Sprite(
-      new T.SpriteMaterial({ map, blending, transparent: true, depthWrite: false, fog: false, toneMapped: false }),
-    );
-    root.add(s);
-    return s;
-  };
-  const glow = sprite(haze, T.AdditiveBlending),
-    flash = sprite(star, T.AdditiveBlending),
-    dust = Array.from({ length: 9 }, () => sprite(haze, T.NormalBlending));
-  const N = 110;
-  const streaks = new T.InstancedMesh(
-    new T.OctahedronGeometry(1, 0),
-    new T.MeshBasicMaterial({
-      transparent: true,
-      blending: T.AdditiveBlending,
-      depthWrite: false,
-      fog: false,
-      toneMapped: false,
-    }),
-    N,
-  );
-  const chips = new T.InstancedMesh(
-    new T.TetrahedronGeometry(1),
-    new T.MeshStandardMaterial({ color: 0x9a938a, flatShading: true, roughness: 0.6, metalness: 0.3 }),
-    26,
-  );
-  for (const m of [streaks, chips]) {
-    m.frustumCulled = false;
-    root.add(m);
-  }
-  const seeds = Array.from({ length: N }, () => ({ a: rnd(), b: rnd(), c: rnd(), d: rnd() }));
-  const dummy = new T.Object3D(),
-    velocity = new T.Vector3(),
-    upward = new T.Vector3(0, 1, 0),
-    color = new T.Color(),
-    hot = new T.Color(),
-    warm = new T.Color(),
-    cool = new T.Color();
-  seeds.forEach((_, j) => streaks.setColorAt(j, color.set(0xffffff)));
+  const mesh = new T.Mesh(geo, mat);
+  mesh.frustumCulled = false;
+  mesh.renderOrder = 5;
+  mesh.visible = false;
+  parent.add(mesh);
+  let dressed = null;
   return {
     hide() {
-      root.visible = false;
+      mesh.visible = false;
     },
-    // h runs from the moment of contact (0) to the last dying spark (1); side is where the blow came from;
-    // paired: the other side strikes too, so each burst keeps back or nobody sees the weapons
-    show(x, y, z, h, { blocked, heavy, smash, side, tint, paired }) {
-      root.visible = h > 0 && h < 1;
-      if (!root.visible) return;
-      const fade = 1 - h,
-        power = (smash ? 1.6 : heavy ? 1.3 : 1) * (paired ? 0.72 : 1),
-        shine = paired ? 0.6 : 1;
-      hot.set(blocked ? 0xf2fbff : 0xfff4cf);
-      warm.set(blocked ? 0xffd45a : 0xff8a1f);
-      cool.set(blocked ? 0xb9741c : 0xc3200a);
-      const burst = Math.max(0, 1 - h / 0.3);
-      flash.position.set(x, y, z);
-      flash.material.opacity = burst * shine;
-      flash.material.rotation = h * 1.6;
-      flash.material.color.copy(hot);
-      flash.scale.setScalar((0.28 + h * 2.3) * power);
-      glow.position.set(x, y, z);
-      glow.material.opacity = 0.85 * shine * Math.max(0, 1 - h / 0.55);
-      glow.material.color.copy(warm);
-      glow.scale.setScalar((0.55 + h * 1.5) * power);
-      seeds.forEach(({ a, b, c, d }, j) => {
-        // a parry fans out towards the attacker, a hit bursts on past the victim
-        const turn = (blocked ? -side : side) * (0.2 + 0.8 * a) + (b - 0.5) * 1.4,
-          rise = (blocked ? 0.15 : 0.45) + (c - 0.35) * (blocked ? 2.3 : 1.7),
-          speed = (0.55 + d * d * 1.9) * power,
-          life = 0.35 + 0.65 * ((c * 7.3) % 1),
-          t = Math.min(1, h / life),
-          // drag first, then gravity
-          run = (1 - (1 - t) * (1 - t)) * life * 0.8;
-        velocity.set(turn * speed, rise * speed - t * 2.1, (a * 2 - 1) * (b - 0.5) * 2.4 * speed + 0.35);
-        dummy.position.set(x + turn * speed * run, y + rise * speed * run - 1.15 * t * t * life, z + (velocity.z - 0.35) * run);
-        const length = (0.05 + velocity.length() * 0.055) * (1 - t * 0.7),
-          width = 0.012 * power * (1 - t) * (d > 0.86 ? 1.9 : 1);
-        dummy.quaternion.setFromUnitVectors(upward, velocity.normalize());
-        dummy.scale.set(width, t < 1 ? length : 0, width);
-        dummy.updateMatrix();
-        streaks.setMatrixAt(j, dummy.matrix);
-        if (t < 0.16) color.copy(hot).lerp(warm, t / 0.16);
-        else color.copy(warm).lerp(cool, (t - 0.16) / 0.84);
-        streaks.setColorAt(j, color.multiplyScalar(1.25 * (1 - t * 0.4)));
-      });
-      streaks.instanceMatrix.needsUpdate = streaks.instanceColor.needsUpdate = true;
-      // splinters of armour or shield tumbling to the ground
-      chips.visible = heavy || !blocked;
-      for (let j = 0; j < 26; j++) {
-        const { a, b, c } = seeds[j + 40],
-          run = h * 0.75;
-        dummy.position.set(
-          x + side * (a - 0.3) * 1.5 * run,
-          Math.max(0.03, y + (0.6 + b) * run - 3.1 * run * run),
-          z + (c - 0.5) * 1.6 * run,
-        );
-        dummy.rotation.set(h * 14 * a, h * 11 * b, h * 9 * c);
-        dummy.scale.setScalar((0.012 + 0.022 * c) * Math.min(1, fade * 3));
-        dummy.updateMatrix();
-        chips.setMatrixAt(j, dummy.matrix);
+    /* h runs from the moment of contact (0) to the last wisp of dust (1). f: whose weapon it was. side: where the blow came
+       from. paired: the other side strikes too, so each burst keeps back or nobody sees the weapons */
+    show(x, y, z, h, { f, blocked, heavy, smash, side, paired }) {
+      mesh.visible = h > 0 && h < 1;
+      if (!mesh.visible) return;
+      const l = look[f] || steel,
+        set = (name, v) => (uniforms[name].value = v);
+      if (dressed !== l) {
+        dressed = l;
+        for (const n of ['fall', 'lift', 'flash']) set(n, l[n]);
+        set('leaf', l.leaf || 0);
+        for (const n of colours) uniforms[n].value.setHex(l[n.slice(0, -1)][+n.at(-1)], T.LinearSRGBColorSpace);
       }
-      chips.instanceMatrix.needsUpdate = true;
-      dust.forEach((puff, j) => {
-        const { a, b } = seeds[j + 70],
-          angle = j * 0.72;
-        puff.position.set(
-          x + Math.cos(angle) * (0.2 + h * 0.75) * (0.6 + a),
-          0.09 + h * 0.3 * b,
-          z + Math.sin(angle) * (0.2 + h * 0.6),
-        );
-        puff.scale.setScalar(0.18 + h * 0.62 * (0.6 + b));
-        puff.material.color.set(blocked ? 0xd9cfbc : tint || 0xc9a98a);
-        puff.material.opacity = 0.42 * Math.sin(Math.PI * Math.min(1, h * 1.15)) * (heavy ? 1.25 : 1);
-      });
+      uniforms.origin.value.set(x, y, z);
+      set('h', h);
+      set('side', side);
+      set('blocked', blocked ? 1 : 0);
+      set('power', (smash ? 1.45 : heavy ? 1.15 : 1) * (paired ? 0.88 : 1));
+      // a shield rings and throws sparks, but little is torn loose and nobody is driven back far
+      set('cloud', l.cloud * (blocked ? 0.35 : 1));
+      set('sparks', l.sparks * (blocked ? 1 : 0.6));
+      set('bits', l.bits * (blocked ? 0.25 : 1));
+      set('feet', l.feet * (blocked ? 0.35 : 1));
     },
   };
 };
