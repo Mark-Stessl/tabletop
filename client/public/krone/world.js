@@ -825,7 +825,11 @@ window.realmMarks = function (T, scene) {
       const now = performance.now(),
         ease = 1 - Math.exp(-Math.min(60, now - last) / 55);
       last = now;
-      if (!visible) return;
+      if (!visible) {
+        // they grow back in instead of popping up
+        for (const m of marks) m.size = 0.01;
+        return;
+      }
       marks.forEach((m, i) => {
         const { info } = m;
         m.sprite.visible = all || !!info.tone || !info.quiet || i === hovered;

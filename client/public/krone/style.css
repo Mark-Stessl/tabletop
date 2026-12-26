@@ -25,7 +25,7 @@ h1, h2, h3 { line-height: 1.12; font-weight: 700; }
 small { font-size: 1em; font-weight: 400; }
 button { all: unset; box-sizing: border-box; cursor: pointer; -webkit-tap-highlight-color: transparent; }
 button:disabled { cursor: default; }
-button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px solid #ffe28a; outline-offset: 2px; }
+button:focus-visible, input:focus-visible { outline: 3px solid #ffe28a; outline-offset: 2px; }
 .num { display: block; }
 .num text { font: 700 17px var(--serif); font-variant-numeric: lining-nums; paint-order: stroke; stroke: var(--num-line, #22110a); stroke-width: 2.6px; stroke-linejoin: round; fill: var(--num, #fff4d6); }
 .row { display: flex; align-items: center; }
@@ -42,7 +42,8 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px s
 /* ───── HUD ───── */
 #hud { position: fixed; inset: 0; z-index: 10; pointer-events: none; transition: opacity 0.24s var(--out); }
 #hud > * { position: absolute; pointer-events: auto; }
-.cinema #hud, .exploring #hud, .cinema #labels, .exploring #labels { opacity: 0; }
+.cinema:not(.landing) #hud, .exploring #hud, .cinema #labels, .exploring #labels { opacity: 0; }
+.landing #hud { transition-duration: 0.6s; }
 .cinema #hud > *, .exploring #hud > *, .cinema .badge, .exploring .badge { pointer-events: none; }
 .plate, #place { display: flex; align-items: center; gap: 18px; padding: 11px 13px 11px 20px; background: var(--night); --cut: 12px; clip-path: var(--chip); }
 #place { left: 22px; top: 20px; }
@@ -314,6 +315,8 @@ dialog button:focus-visible { outline-color: #a3261d; }
 .host.def .cloth { background: linear-gradient(-90deg, #0000 40%, #0005), var(--cloth) center / 100% 100%; }
 .host .who { position: absolute; left: -14px; top: 14px; width: 172px; height: 232px; object-fit: cover; object-position: 50% 0; transition: filter 0.8s ease, transform 0.8s var(--glide), opacity 0.8s ease; }
 .host.def .who { left: auto; right: -14px; transform: scaleX(-1); }
+/* the free guard has no hero, only its shield, and all of it */
+.host .who.emblem, .host.def .who.emblem { right: 2px; top: 44px; width: 132px; height: 148px; object-fit: contain; }
 .host.gone .who { filter: grayscale(1) brightness(0.6); opacity: 0.55; transform: translateY(26px); }
 .host.def.gone .who { transform: translateY(26px) scaleX(-1); }
 .host > div { position: absolute; right: 16px; width: 118px; line-height: 1.2; text-shadow: 0 1px 3px #0009; }
@@ -416,15 +419,34 @@ dialog button:focus-visible { outline-color: #a3261d; }
 
 /* ───── visiting a place ───── */
 #siteView { position: fixed; inset: 0; z-index: 20; pointer-events: none; }
-#siteView :is(.legend, .atlas) { position: absolute; left: 50%; translate: -50% 0; max-width: 96vw; pointer-events: auto; background: var(--night); clip-path: var(--chip); }
-#siteView .atlas { top: 20px; display: flex; gap: 10px; padding: 10px; }
-#where { font: 700 20px var(--serif); color: var(--cream); background: #0d1820; border: 0; padding: 8px 14px; cursor: pointer; }
-#siteView .legend { bottom: 20px; width: max-content; padding: 14px 18px 16px; text-align: center; }
-#siteView h3 { margin: 3px 0 10px; font-size: 23px; }
-#siteView button { padding: 9px 15px; font-weight: 700; background: var(--enamel); --cut: 8px; clip-path: var(--chip); transition: transform 0.16s var(--out); }
+#siteView > * { position: absolute; pointer-events: auto; background: var(--night); --cut: 14px; clip-path: var(--chip); }
+#siteView button { transition: transform 0.16s var(--out), background-color 0.15s ease, filter 0.15s ease; }
 #siteView button:active { transform: scale(0.97); }
-#siteView button.on { background: var(--gold); color: #2a160a; }
-#siteView .row { flex-wrap: wrap; justify-content: center; gap: 6px; }
+.atlas { left: 22px; top: 20px; width: 372px; max-height: calc(100vh - 40px); display: flex; flex-direction: column; padding: 18px 16px 16px; }
+.atlas h2 { padding: 0 4px 12px; font-size: 25px; }
+.kinds { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+.kinds .piece { width: auto; height: 92px; --cut: 8px; }
+.kinds .piece .thing { width: 54px; height: 54px; }
+.kinds .piece > span { min-height: 0; }
+.kinds .piece b { font-size: 17px; }
+.atlas ul { margin-top: 14px; overflow-y: auto; display: grid; gap: 4px; scrollbar-width: thin; scrollbar-color: #c08a35 transparent; }
+.atlas li button { width: 100%; display: flex; align-items: center; gap: 11px; min-height: 43px; padding: 5px 10px 5px 8px; background: #ffffff0f; --cut: 7px; clip-path: var(--chip); }
+.atlas li i { flex: none; width: 19px; height: 27px; background: var(--cloth) center / 200% 100%; clip-path: var(--pennant); }
+.atlas li span { flex: 1; min-width: 0; line-height: 1.15; }
+.atlas li button.on { background: var(--gold); color: #2a160a; font-weight: 700; }
+#siteView .home { right: 22px; top: 20px; display: flex; align-items: center; gap: 9px; min-height: 52px; padding: 8px 20px 8px 13px; font-weight: 700; background: var(--ruby); }
+.home img { height: 32px; }
+.legend { left: 50%; bottom: 22px; translate: -50% 0; display: flex; align-items: center; gap: 16px; padding: 12px 14px; }
+.legend > div { width: 380px; }
+.legend h3 { font-size: 24px; }
+.legend p { line-height: 1.3; }
+.legend .sight { height: 88px; }
+.legend .held { display: flex; align-items: center; gap: 7px; margin-top: 3px; color: #e9d6a8; }
+.legend .held img { height: 28px; }
+.legend .turn { flex: none; display: grid; place-items: center; width: 62px; height: 88px; background: #ffffff12; --cut: 9px; clip-path: var(--chip); }
+.legend .turn img { height: 42px; }
+.legend .turn:not(.right) img { transform: scaleX(-1); }
+.legend .primary { flex: none; }
 
 /* ───── without WebGL the map is a sheet of paper ───── */
 #paper { position: fixed; left: 50%; top: 48%; width: min(96vw, 900px); height: min(74vh, 760px); }
@@ -433,9 +455,9 @@ dialog button:focus-visible { outline-color: #a3261d; }
 
 @media (hover: hover) and (pointer: fine) {
   .piece:enabled:hover .thing { transform: translateY(-4px) scale(1.05); }
-  .piece:not(.main, .on):enabled:hover { background-color: #ffffff24; }
+  .piece:not(.main, .on):enabled:hover, .atlas li button:not(.on):hover, .legend .turn:hover { background-color: #ffffff24; }
   .cards .piece:enabled:hover { background: var(--ruby); }
-  :is(#place, .plate) button:hover, .leave:hover, .big:enabled:hover, .row > [data-do]:enabled:not(.piece):hover, #siteView button:hover, .entry:hover, .omen button:hover, .piece.main:hover { filter: brightness(1.15); }
+  :is(#place, .plate) button:hover, .leave:hover, .big:enabled:hover, .row > [data-do]:enabled:not(.piece):hover, #siteView :is(.home, .primary):hover, .entry:hover, .omen button:hover, .piece.main:hover { filter: brightness(1.15); }
   .links button:hover, #menu [role='switch']:hover { color: #ffe0a0; }
   .folk button:enabled:hover img { transform: translateY(-3px) scale(1.04); }
 }

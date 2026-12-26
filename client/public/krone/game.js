@@ -27,7 +27,7 @@ window.boot = async function (T, K, offline = false) {
     ['hall', 'win', 'march'].map((n) => [n, new Audio(n + '.mp3')]),
   );
   // client/art/krone/sounds.mjs builds these; several takes each, so no two blows sound the same
-  const TAKES = { swipe: 3, parry: 3, iron: 3, buckler: 2, chop: 2, bow: 1, arrow: 1, fire: 1 };
+  const TAKES = { swipe: 3, parry: 3, iron: 3, buckler: 2, chop: 2, bow: 3, arrow: 2, stuck: 1, fire: 1, walk: 1, build: 1, pick: 6, muster: 6, charge: 6 };
   for (const [n, takes] of Object.entries(TAKES))
     for (let i = 0; i < takes; i++) audio[n + i] = new Audio('sound/' + n + i + '.mp3');
   // one recording of a throw per die, twice over for a big fight
@@ -69,9 +69,10 @@ window.boot = async function (T, K, offline = false) {
     if (!audio.hall.volume) audio.hall.pause();
     else if (s && audio.hall.paused) play('hall');
   }
-  function play(name) {
+  function play(name, share = 1) {
     let a = audio[name];
     if (name !== 'hall') a.currentTime = 0;
+    a.volume = a.loud * share;
     if (name === 'hall' && (!a.volume || s?.phase === 'gameOver')) return;
     a.play().catch(() => {});
   }
@@ -91,8 +92,16 @@ window.boot = async function (T, K, offline = false) {
     a.preservesPitch = false;
     a.playbackRate = (quick ? 1.8 : 1) * [1, 1.03, 0.975, 1.015, 0.99][thrown % 5];
     // many dice are louder than one, but not that much
-    a.volume = a.loud / Math.max(1, total / 3) ** 0.5;
-    play(key);
+    play(key, 1 / Math.max(1, total / 3) ** 0.5);
+  }
+  // Choosing, recruiting and attacking sound like the house that does it; what the others do is heard from further off.
+  const houseSound = (name, player) => play(name + s.players[player].f, player === myIndex() ? 1 : 0.55);
+  function deed(old) {
+    const share = s.current === myIndex() ? 1 : 0.55,
+      men = (g) => K.owned(g, g.current).reduce((sum, i) => sum + g.tiles[i].n, 0);
+    if (s.tiles.some((v, i) => v.fort && !old.tiles[i].fort)) play('build0', share);
+    else if (men(s) > men(old)) houseSound('muster', s.current);
+    else if (s.tiles.some((v, i) => v.n !== old.tiles[i].n)) play('walk0', share);
   }
   // a heavy weapon moves more air, and moves it slower
   const heavy = (f) => f === 2 || f === 3;
@@ -101,7 +110,8 @@ window.boot = async function (T, K, offline = false) {
   }
   function contact(f, blocked) {
     if (f === 5) return;
-    if (f === 1) return strikeSound(blocked ? 'buckler' : 'arrow', blocked ? 1.35 : 1);
+    if (f === 1) return strikeSound(blocked ? 'stuck' : 'arrow');
+    if (f === 5) return strikeSound(blocked ? 'buckler' : 'chop', 0.9);
     strikeSound(blocked ? (heavy(f) ? 'buckler' : 'parry') : heavy(f) ? 'chop' : 'iron', f === 2 ? 0.92 : 1);
   }
   // Some embedded previews block WebGL. Keep every move playable on the same axial map.
@@ -162,7 +172,8 @@ window.boot = async function (T, K, offline = false) {
   const post = (kr, data) => parent.postMessage({ kr, data }, location.origin);
   const myIndex = () => room.seats.findIndex((x) => x.id === room.myId);
   const faction = (x) => K.colors.indexOf(x.color);
-  const mine = () => s && s.phase === 'play' && s.current === myIndex() && !busy;
+  // once a fight is decided the board already shows what comes next, though nothing can be pressed until the camera is back
+  const mine = () => s && s.phase === 'play' && s.current === myIndex() && (!busy || film?.phase === 'result' || film?.phase === 'depart');
   const goals = () => (sel >= 0 && mine() && s.ap && s.tiles[sel].n > 1 ? K.reachable(s, sel) : []);
   function send(kr, data) {
     if (!offline) {
@@ -604,7 +615,6 @@ window.boot = async function (T, K, offline = false) {
     volumes();
     if (!offline) post('volume', { channel: k, value: v / 100 });
   });
-  menu.addEventListener('change', (e) => e.target.dataset.vol === 'sfx' && strikeSound('parry'));
   // browsers let music start only after the first press
   addEventListener('pointerup', () => s && audio.hall.paused && play('hall'));
   addEventListener(
@@ -641,7 +651,7 @@ window.boot = async function (T, K, offline = false) {
         reveal(c);
         return;
       }
-      if (q.seq > s.seq && (!c.order || c.phase === 'roll' || c.phase === 'strike')) {
+      if (q.seq > s.seq && (!c.order || ['roll', 'strike', 'depart'].includes(c.phase))) {
         if (!pending.length || pending.at(-1).game.seq !== q.seq) pending.push(data);
         else pending[pending.length - 1] = data;
         return;
@@ -691,7 +701,7 @@ window.boot = async function (T, K, offline = false) {
     if (s.phase === 'play' && (!old || s.current !== old.current || s.round !== old.round || s.seq === 0)) callOut(s.seq ? old : null);
     if (s.battle && old && s.seq > old.seq) startFight(s.battle, null, old);
     else {
-      if (old && s.current === old.current && s.phase === 'play') play('march');
+      if (old && s.current === old.current && s.phase === 'play') deed(old);
       render();
       bot();
     }
@@ -754,7 +764,7 @@ window.boot = async function (T, K, offline = false) {
       inspect(i);
       return;
     }
-    play('march');
+    houseSound('pick', s.current);
     render();
   }
 
@@ -785,9 +795,7 @@ window.boot = async function (T, K, offline = false) {
       bot();
     }
   }
-  let spanIndex = -1;
   function visit(i, preview = false, span = -1) {
-    spanIndex = span;
     const pair = scene.connections?.[span];
     if (pair) i = pair[0];
     if (busy || scene.flat || !s || s.phase !== 'play') return;
@@ -801,54 +809,33 @@ window.boot = async function (T, K, offline = false) {
       a = K.map[i],
       owner = s.players[t.owner];
     scene.setSite(i, preview, span);
-    const order = ['Dorf', 'Wald', 'Berg', 'Ebene', 'Burg', 'Schrein', 'Thron'];
+    const kind = pair ? 'Brücke' : a.terrain,
+      kinds = [...Object.keys(land), 'Brücke'],
+      entry = (what, id, name, on) => {
+        const f = s.players[s.tiles[id]?.owner]?.f;
+        return (
+          '<li><button data-do="' + what + '"' + (on ? ' class="on" aria-current="true"' : '') + '>' + (id < 0 ? '' : '<i style="--cloth:' + (f === undefined ? 'linear-gradient(#a9b4bf, #7f8b98)' : 'var(--cloth' + f + ')') + '"></i>') + '<span>' + name + '</span>' +
+          (s.tiles[id] ? num(s.tiles[id].n, 24) : '') + '</button></li>'
+        );
+      },
+      names = pair
+        ? scene.connections.map(([a, b], k) => entry('bridge' + k, -1, K.map[a].name + ' – ' + K.map[b].name, k === span))
+        : K.map.filter((m) => m.terrain === kind).map((m) => entry('visit' + m.i, m.i, m.name, m.i === i));
+    const list = viewer.querySelector('ul')?.scrollTop;
     viewer.innerHTML =
-      '<div class="atlas"><select id="where" aria-label="Ort wählen">' +
-      order
-        .map(
-          (kind) =>
-            '<optgroup label="' +
-            kind +
-            '">' +
-            K.map
-              .filter((m) => m.terrain === kind)
-              .map((m) => '<option value="' + m.i + '">' + m.name + '</option>')
-              .join('') +
-            '</optgroup>',
-        )
-        .join('') +
-      '<optgroup label="Brücken">' +
-      (scene.connections || [])
-        .map(([a, b], n) => '<option value="b' + n + '">' + K.map[a].name + ' – ' + K.map[b].name + '</option>')
-        .join('') +
-      '</optgroup></select>' +
-      btn('backMap', 'Zurück ×') +
-      '</div><div class="legend"><small>' +
-      (pair
-        ? 'Flussübergang ' + (span + 1) + ' / ' + scene.connections.length
-        : esc(owner?.name || 'Neutral') +
-          ' · ' +
-          t.n +
-          (t.n === 1 ? ' Truppe' : ' Truppen') +
-          (t.fort ? ' · Befestigt' : '')) +
-      '</small><h3>' +
-      (pair
-        ? pair.map((id) => K.map[id].name).join(' · ')
-        : preview
-          ? 'So sähe hier eine Stadt aus: +1 Splitter je Runde'
-          : benefit(i)) +
-      '</h3><div class="row">' +
-      btn('leftSite', '↶') +
-      order.map((kind) => btn('kind' + kind, kind, !pair && a.terrain === kind ? 'on' : '')).join('') +
-      (scene.connections ? btn('span', 'Brücke', pair ? 'on' : '') : '') +
-      btn('rightSite', '↷') +
-      (!pair && a.terrain === 'Dorf' && !t.fort
-        ? btn(preview ? 'village' : 'town', preview ? 'Zurück zum Dorf' : 'Stadtvorschau', 'primary')
-        : '') +
-      '</div></div>';
-    $('where').value = pair ? 'b' + span : i;
-    $('where').onchange = (e) =>
-      e.target.value.startsWith('b') ? visit(site, false, +e.target.value.slice(1)) : visit(+e.target.value);
+      '<nav class="atlas"><h2>Orte der Insel</h2><div class="kinds">' +
+      kinds.map((k) => piece(k === 'Brücke' ? 'bridge0' : 'kind' + k, land[k] || 'i-bruecke', k, '', k === kind ? 'on' : '')).join('') +
+      '</div><ul>' + names.join('') + '</ul></nav>' +
+      '<button class="home" data-do="backMap">' + pic('i-zurueck') + 'Zurück zur Karte</button>' +
+      '<div class="legend"><button class="turn" data-do="leftSite" aria-label="Nach links drehen">' + pic('i-drehen') + '</button>' +
+      pic(pair ? 'i-bruecke' : preview ? 'i-stadt' : icon(i), 'sight') +
+      '<div><h3>' + (pair ? K.map[pair[0]].name + ' – ' + K.map[pair[1]].name : a.name) + '</h3><p>' +
+      (pair ? 'Hier führt der Weg über den Fluss' : preview ? 'So sähe hier eine Stadt aus: +1 Splitter je Runde' : benefit(i)) + '</p>' +
+      (pair ? '' : '<p class="held">' + (owner ? pic('p' + owner.f) + esc(owner.name) : pic('i-schild') + (i ? 'Freie Wache' : 'Königliche Wache')) + ', ' + count(t.n, 'Truppe', 'Truppen') + (t.fort ? ', befestigt' : '') + '</p>') +
+      '</div>' +
+      (!pair && a.terrain === 'Dorf' && !t.fort ? btn(preview ? 'village' : 'town', preview ? 'Wieder als Dorf' : 'Als Stadt zeigen', 'primary') : '') +
+      '<button class="turn right" data-do="rightSite" aria-label="Nach rechts drehen">' + pic('i-drehen') + '</button></div>';
+    if (list) viewer.querySelector('ul').scrollTop = list;
   }
   // Your own country next door that could strike a place, the strongest one first.
   function striker(i) {
@@ -927,12 +914,13 @@ window.boot = async function (T, K, offline = false) {
       { duration: quick ? 1300 : 2300, fill: 'both' },
     );
   }
+  const showLand = () =>
+    seen && s.current !== myIndex() ? scene.update(s, seen.from ?? -1, [seen.i], seen.i, myIndex()) : scene.update(s, sel, goals(), to, myIndex());
   function render() {
     const end = s.phase === 'gameOver';
     $('lobby').hidden = true;
     $('hud').hidden = end;
-    if (seen && !mine()) scene.update(s, seen.from ?? -1, [seen.i], seen.i, myIndex());
-    else scene.update(s, sel, goals(), to, myIndex());
+    showLand();
     if (end) return finale();
     watched = true;
     table();
@@ -996,7 +984,7 @@ window.boot = async function (T, K, offline = false) {
     busy = false;
     stage.hidden = true;
     stage.replaceChildren();
-    document.body.classList.remove('cinema', 'watching');
+    document.body.classList.remove('cinema', 'watching', 'landing');
     stage.className = '';
   }
   function done() {
@@ -1028,7 +1016,7 @@ window.boot = async function (T, K, offline = false) {
       const f = k ? df : af,
         plan = k ? null : tactics[e.attack];
       return (
-        '<div class="host ' + (k ? 'def' : 'atk') + '" style="--cloth:' + (f < 0 ? 'var(--enamel)' : 'var(--cloth' + f + ')') + '"><i class="cloth"></i>' + (f < 0 ? pic('i-schildwall', 'who') : pic('p' + f, 'who')) +
+        '<div class="host ' + (k ? 'def' : 'atk') + '" style="--cloth:' + (f < 0 ? 'var(--enamel)' : 'var(--cloth' + f + ')') + '"><i class="cloth"></i>' + (f < 0 ? pic('i-schild', 'who emblem') : pic('p' + f, 'who')) +
         '<div class="id"><b>' + esc(nameOf(k ? e.def : e.att, e.to)) + '</b><div class="stack plan"></div></div>' +
         '<div class="men"><div class="stack">' + '</div><em></em></div></div>'
       );
@@ -1120,7 +1108,7 @@ window.boot = async function (T, K, offline = false) {
     swap(ring.line, (you ? 'Du greifst ' : esc(s.players[e.att].name) + ' greift ') + '<b>' + K.map[e.to].name + '</b> an');
     if (!c.fast) scene.duel(e);
     else if (old) scene.update(old, e.from, [e.to], e.to, myIndex());
-    play('march');
+    houseSound('charge', e.att);
     sequence(
       c,
       (c.fast ? 1000 : 2100) * (quick ? 0.5 : 1),
@@ -1294,6 +1282,8 @@ window.boot = async function (T, K, offline = false) {
     c.phase = 'result';
     light(0);
     light(1);
+    // The map learns the outcome while the picture stands still, so nothing heavy is left for the way out.
+    if (s.phase === 'play') showLand();
     swap(ring.line, '<strong class="' + (good ? '' : 'lost') + '">' + (won ? K.map[e.to].name + ' ist erobert' : empty ? 'Das Land steht leer' : 'Die Abwehr hält') + '</strong>');
     if (own) {
       swap(ring.foot, '<div class="row">' + btn('report0', 'Kampf nachrechnen') + btn('skip', 'Weiter', 'primary') + '</div>');
@@ -1309,7 +1299,20 @@ window.boot = async function (T, K, offline = false) {
     c.phase = 'depart';
     stage.classList.add('leaving');
     if (c.fast) return sequence(c, 340, () => {}, done);
-    sequence(c, 1500, (u) => scene.pose?.(0.86 + 0.14 * u, c.e), done);
+    // the land changes hands during the flight, and the board fades in before it ends
+    if (s.phase === 'play') {
+      table();
+      deck();
+    }
+    sequence(
+      c,
+      1500,
+      (u) => {
+        scene.pose?.(0.86 + 0.14 * u, c.e);
+        if (u > 0.5 && s.phase === 'play') document.body.classList.add('landing');
+      },
+      done,
+    );
   }
   $('book').addEventListener('close', bot);
   function modal(title, html, kind = '') {
@@ -1355,13 +1358,11 @@ window.boot = async function (T, K, offline = false) {
     if (v === 'sites') return visit(K.map.find((m) => m.terrain === 'Dorf').i);
     if (v.startsWith('visit')) return visit(+v.slice(5));
     if (site >= 0) {
-      if (v === 'span') return visit(site, false, (spanIndex + 1) % scene.connections.length);
+      if (v.startsWith('bridge')) return visit(site, false, +v.slice(6));
       if (v === 'backMap') return leaveSite();
       if (v === 'town' || v === 'village') return visit(site, v === 'town');
       if (v.startsWith('kind'))
-        return visit(
-          K.map.find((m) => m.terrain === v.slice(4) && m.i > site)?.i ?? K.map.find((m) => m.terrain === v.slice(4)).i,
-        );
+        return visit(K.map.find((m) => m.terrain === v.slice(4)).i);
       if (v === 'leftSite' || v === 'rightSite') scene.rotateSite(v === 'leftSite' ? -0.62 : 0.62);
       return;
     }
@@ -1383,7 +1384,7 @@ window.boot = async function (T, K, offline = false) {
       sel = from;
       to = i;
       n = Math.min(s.tiles[sel].n - 1, 19);
-      play('march');
+      houseSound('pick', s.current);
       return render();
     }
     if (/^tactic\d$/.test(v)) {
@@ -1476,7 +1477,7 @@ window.boot = async function (T, K, offline = false) {
       return sequence(c, 810, (u) => scene.pose?.(0.34 * (1 - u), c.e), done);
     }
     if (v === 'skip' && film?.phase === 'result') return depart(film);
-    if (!mine()) return;
+    if (!mine() || busy) return;
     if (v === 'single' || v === 'recruit')
       return send('action', { seq: s.seq, type: 'recruit', from: sel, ...(v === 'single' ? { n: 1 } : {}) });
     if (v === 'cancel') {

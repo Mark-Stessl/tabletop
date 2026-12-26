@@ -1,12 +1,13 @@
-// node client/art/krone/sounds.mjs   Builds the fight and dice sounds from nothing but arithmetic (needs ffmpeg).
+// node client/art/krone/sounds.mjs   Builds every sound of the game by calculation (needs ffmpeg).
+// The models are measurements of real recordings (measured.json, their sources in SOUNDS.md); no recording is used itself.
 import { execFileSync } from 'node:child_process';
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { SR, rebuild } from './voice.mjs';
 
-const SR = 44100,
-  TAU = Math.PI * 2;
+const TAU = Math.PI * 2;
 let seed = 1;
 const rnd = () => {
   seed = (seed + 0x6d2b79f5) | 0;
@@ -31,23 +32,6 @@ function air(out, at, length, { freq, q = 1, gain, low = false }) {
     }
     out[from + i] += (low ? lo : band / q) * gain(u);
   }
-}
-// a struck body: every partial rings and dies on its own, high ones first
-function ring(out, at, base, partials, { decay, gain, damp = 1, split = 0, soft = 0.0004 }) {
-  const from = Math.floor(at * SR);
-  partials.forEach(([ratio, level], j) => {
-    for (const side of split ? [-1, 1] : [0]) {
-      const f = vary(base * ratio, 0.006) * (1 + side * split * (0.6 + 0.8 * rnd()));
-      if (f > 15000) continue;
-      const life = decay / (1 + damp * (ratio - 1)),
-        phase = rnd() * TAU,
-        a = (gain * level * (split ? 0.6 : 1)) / (1 + j * 0.05);
-      for (let i = 0, n = Math.min(out.length - from, life * 7 * SR); i < n; i++) {
-        const t = i / SR;
-        out[from + i] += a * Math.sin(phase + TAU * f * t) * Math.exp(-t / life) * (1 - Math.exp(-t / soft));
-      }
-    }
-  });
 }
 // a dull blow: a low tone that drops as it dies
 function thud(out, at, high, deep, life, gain) {
@@ -84,122 +68,87 @@ function room(dry, wet, tail, tone = 0.35) {
   return out;
 }
 
-const PLATE = [[1, 1], [1.47, 0.8], [2.09, 0.75], [2.56, 0.6], [3.4, 0.5], [4.2, 0.4], [5.7, 0.3], [7.3, 0.2]],
-  WOOD = [[1, 1], [1.9, 0.55], [2.7, 0.4], [4.3, 0.2]];
-// struck steel is not a bell: dozens of unrelated partials crowd above the few that carry
-const steel = (n, low, high) =>
-  Array.from({ length: n }, (_, i) => {
-    const f = low * (high / low) ** ((i + 0.8 * rnd()) / n);
-    return [f, (0.25 + 0.75 * rnd() ** 2) * (f < 1500 ? 0.4 : f > 8000 ? 0.55 : 1)];
-  });
-// every partial with its own life, longest around the middle of the blade's range
-function clang(out, at, modes, { life, gain, pitch = 1 }) {
-  for (const [f, level] of modes)
-    ring(out, at, f * pitch, [[1, level]], { decay: life * (0.35 + 0.9 * rnd()) * Math.exp(-(((Math.log2(f / 2600)) / 1.9) ** 2)), gain, split: 0.0015 + 0.002 * rnd(), soft: 0.0002 });
+const measured = JSON.parse(readFileSync(new URL('./measured.json', import.meta.url), 'utf8'));
+const rebuilt = {};
+// Lay a rebuilt sound into the mix: rate shifts its pitch, from/to choose a part of it, low/high trim its ends (Hz).
+function lay(out, name, at, { gain = 1, rate = 1, from = 0, to = 9, low = 0, high = 0, rise = 0.002, fall = 0.03 } = {}) {
+  const x = (rebuilt[name] ??= rebuild(measured[name], rnd)),
+    end = Math.min(x.length / SR, to),
+    n = Math.floor(((end - from) / rate) * SR),
+    start = Math.floor(at * SR);
+  let dull = 0, dull2 = 0, deep = 0, deep2 = 0;
+  for (let i = 0; i < n && start + i < out.length; i++) {
+    const p = from * SR + i * rate,
+      k = Math.floor(p),
+      left = n - i;
+    let v = (x[k] || 0) + ((x[k + 1] || 0) - (x[k] || 0)) * (p - k);
+    if (high) {
+      dull += (1 - Math.exp((-TAU * high) / SR)) * (v - dull);
+      dull2 += (1 - Math.exp((-TAU * high) / SR)) * (dull - dull2);
+      v = dull2;
+    }
+    if (low) {
+      deep += (1 - Math.exp((-TAU * low) / SR)) * (v - deep);
+      v -= deep;
+      deep2 += (1 - Math.exp((-TAU * low) / SR)) * (v - deep2);
+      v -= deep2;
+    }
+    out[start + i] += gain * v * Math.min(1, i / (rise * SR), left / (fall * SR));
+  }
 }
 const bell = (u, at, w) => Math.exp(-(((u - at) / w) ** 2));
+const mix = (length, wet, tail, ...layers) => {
+  const o = blank(length);
+  for (const [name, at, how] of layers) lay(o, name, at, how);
+  return room(o, wet, tail, 0.4);
+};
 
 const make = {
-  // air torn by a blade: quiet, rushing up, brightest just before the blow lands
-  swipe(k) {
-    const o = blank(0.52),
-      top = [1500, 1750, 1350][k];
-    air(o, 0, 0.42, { freq: (u) => 260 + top * bell(u, 0.5, 0.2), q: 1.5, gain: (u) => 1.2 * bell(u, 0.48, 0.17) });
-    air(o, 0.04, 0.34, { freq: (u) => 900 + top * 2.4 * bell(u, 0.5, 0.16), q: 2.6, gain: (u) => 0.6 * bell(u, 0.5, 0.12) });
-    air(o, 0, 0.42, { freq: () => 170, q: 0.8, low: true, gain: (u) => 0.9 * bell(u, 0.5, 0.18) });
-    return room(o, 0.35, 0.25);
-  },
-  // two blades meet: a hard crack, both edges ringing against each other, then they grate apart
-  parry(k) {
-    const o = blank(1.15),
-      one = steel(34, 620, 11500),
-      two = steel(26, 900, 13000),
-      again = [0.047, 0.036, 0.061][k];
-    tick(o, 0, 3.2, 0.0012, 6800);
-    air(o, 0, 0.09, { freq: (u) => 5200 - 1800 * u, q: 0.6, gain: (u) => 2.4 * Math.exp(-u * 6) });
-    clang(o, 0, one, { life: 0.2, gain: 0.26 });
-    clang(o, 0.0014, two, { life: 0.11, gain: 0.24 });
-    thud(o, 0, 260, 120, 0.024, 0.7);
-    // the edges chatter as they slide: many tiny catches, thinning out
-    for (let i = 0, at = 0.02; i < 34 && at < 0.26; i++) {
-      const g = 0.5 * (1 - at / 0.27) ** 1.5;
-      tick(o, at, g * (0.5 + rnd()), 0.0008, 4200 + 4200 * rnd());
-      at += 0.003 + 0.007 * rnd();
-    }
-    air(o, 0.014, 0.24, { freq: (u) => 3800 + 3000 * u, q: 2.2, gain: (u) => 0.75 * (1 - u) ** 1.4 });
-    tick(o, again, 1.5, 0.001, 6200);
-    clang(o, again, two, { life: 0.07, gain: 0.1, pitch: 1.01 });
-    return room(o, 0.55, 0.5, 0.45);
-  },
-  // steel bites into mail and plate: short, dull, with loose rings settling
-  iron(k) {
-    const o = blank(0.75);
-    tick(o, 0, 2.6, 0.0016, 5200);
-    air(o, 0, 0.14, { freq: (u) => 3400 - 2300 * u, q: 0.6, gain: (u) => 2.2 * Math.exp(-u * 6) });
-    clang(o, 0, steel(26, 480, 8500), { life: 0.055, gain: 0.24, pitch: [1, 1.09, 0.93][k] });
-    ring(o, 0.001, [402, 366, 431][k], PLATE, { decay: 0.045, damp: 0.3, gain: 0.24 });
-    thud(o, 0.002, 210, 74, 0.05, 1.0);
-    for (let i = 0; i < 30; i++) {
-      const at = 0.02 + 0.24 * rnd() ** 1.6;
-      ring(o, at, 2900 + 5200 * rnd(), [[1, 1], [1.52, 0.6]], { decay: 0.006 + 0.012 * rnd(), gain: 0.085 * (1 - at * 3), soft: 0.0001 });
-    }
-    return room(o, 0.45, 0.35);
-  },
-  // a heavy weapon stopped by a shield: boards boom, the boss rings
-  buckler(k) {
-    const o = blank(0.95);
-    tick(o, 0, 1.7, 0.002, 3200);
-    ring(o, 0, [168, 150][k], WOOD, { decay: 0.075, damp: 0.5, gain: 0.8 });
-    clang(o, 0.001, steel(20, 420, 5200), { life: 0.09, gain: 0.16 });
-    air(o, 0, 0.12, { freq: (u) => 2300 - 1700 * u, q: 0.6, gain: (u) => 2 * Math.exp(-u * 6) });
-    thud(o, 0, 170, 62, 0.06, 0.95);
-    ring(o, 0.07, 640, WOOD, { decay: 0.018, gain: 0.13 });
-    return room(o, 0.45, 0.4);
-  },
-  // axe or hammer goes through: a deep blow with a crunch in it
-  chop(k) {
-    const o = blank(0.9);
-    tick(o, 0, 1.9, 0.002, 3900);
-    air(o, 0, 0.15, { freq: (u) => 2700 - 2100 * u, q: 0.6, gain: (u) => 2.3 * Math.exp(-u * 6) });
-    thud(o, 0, 190, 52, 0.07, 1.1);
-    clang(o, 0.001, steel(22, 300, 5600), { life: 0.05, gain: 0.2, pitch: [1, 0.92][k] });
-    for (let i = 0; i < 26; i++) {
-      const at = 0.004 + 0.1 * rnd() ** 1.4;
-      air(o, at, 0.012, { freq: () => 900 + 2600 * rnd(), q: 1.4, gain: (u) => 0.9 * (1 - at * 7) * Math.exp(-u * 4) });
-    }
-    air(o, 0.05, 0.2, { freq: (u) => 700 - 400 * u, q: 0.8, gain: (u) => 0.3 * Math.exp(-u * 4) });
-    return room(o, 0.4, 0.35);
-  },
-  // bow: the string slaps, the arrow hisses away
-  bow() {
-    const o = blank(0.42);
-    tick(o, 0, 1.3, 0.0018, 2600);
-    ring(o, 0, 148, [[1, 1], [2.01, 0.7], [3.03, 0.5], [4.06, 0.3], [5.1, 0.2]], { decay: 0.06, damp: 0.25, gain: 0.5 });
-    thud(o, 0, 260, 120, 0.02, 0.5);
-    air(o, 0.008, 0.24, { freq: (u) => 3600 - 1700 * u, q: 2.4, gain: (u) => 0.55 * Math.min(1, u * 9) * (1 - u) ** 1.6 });
-    return room(o, 0.3, 0.25);
-  },
-  // the arrow stops in wood or leather and its shaft shivers
-  arrow() {
-    const o = blank(0.5);
-    tick(o, 0, 1.7, 0.0014, 3700);
-    thud(o, 0, 330, 105, 0.035, 1.1);
-    ring(o, 0.001, 420, WOOD, { decay: 0.03, damp: 0.5, gain: 0.5 });
-    for (let i = 0; i < 9; i++) ring(o, 0.014 + i * 0.0165, 232, [[1, 1], [2.1, 0.4]], { decay: 0.012, gain: 0.2 * 0.74 ** i });
-    return room(o, 0.35, 0.28);
-  },
-  // dragon breath: a low roar with crackling fire on top
-  fire() {
-    const o = blank(1.05),
-      loud = (u) => Math.min(1, u * 7) * (1 - u) ** 1.3;
-    air(o, 0, 0.95, { freq: (u) => 210 + 240 * bell(u, 0.25, 0.2), q: 0.8, low: true, gain: (u) => 2.1 * loud(u) * (0.75 + 0.25 * Math.sin(u * 47 + 3 * Math.sin(u * 19))) });
-    air(o, 0, 0.95, { freq: (u) => 800 + 900 * bell(u, 0.2, 0.2), q: 0.9, gain: (u) => 0.75 * loud(u) });
-    for (let i = 0; i < 46; i++) {
-      const at = 0.03 + 0.8 * rnd();
-      tick(o, at, 0.75 * rnd() * loud(at), 0.0008 + 0.002 * rnd(), 1800 + 4200 * rnd());
-    }
-    return room(o, 0.35, 0.4);
-  },
+  // a blade through the air, sometimes with the edge singing
+  swipe: (k) => mix(0.6, 0.2, 0.2, ['swing', 0, { rate: [1, 1.1, 0.92][k] }], ['flap', 0.05, { gain: 0.25, rate: 1.7, to: 0.4, low: 500 }]),
+  // blade on blade, three different ones
+  parry: (k) => mix(1.3, 0.3, 0.4, [['clashA', 'clashB', 'clashC'][k], 0, { fall: 0.4 }], ['tap', 0.004, { gain: 0.35, rate: [1.2, 0.9, 1.05][k], fall: 0.3 }], ['shield', 0, { gain: 0.3, to: 0.12, high: 900 }]),
+  // a blade bites into armour: the clash is cut short, mail and a dull body follow
+  iron: (k) => mix(0.8, 0.25, 0.25, [['clashC', 'clashA', 'clashB'][k], 0, { gain: 0.55, to: 0.2, fall: 0.15, rate: [0.9, 0.85, 0.95][k] }], ['chop', 0, { gain: 0.7, to: 0.22, fall: 0.12, high: 2400 }], ['tomA', 0, { gain: 0.5, rate: 1.25, to: 0.25, fall: 0.15 }], ['mail', 0.03, { gain: 0.5, rate: 1.1 }]),
+  // caught by a shield
+  buckler: (k) => mix(1, 0.3, 0.3, ['shield', 0, { rate: [0.8, 0.7][k], to: 0.6, fall: 0.35 }], ['chop', 0, { gain: 0.8, rate: 0.85, to: 0.3, high: 1800 }], ['tomA', 0, { gain: 0.55, to: 0.35, fall: 0.2 }], ['mail', 0.05, { gain: 0.3 }]),
+  // axe and hammer go through
+  chop: (k) => mix(1, 0.3, 0.3, ['chop', 0, { rate: [0.8, 0.72][k], to: 0.4, fall: 0.2 }], ['tomA', 0, { gain: 0.9, rate: 0.85, to: 0.45, fall: 0.25 }], ['stoneA', 0, { gain: 0.35, rate: 0.8, to: 0.25, fall: 0.15 }], ['mail', 0.035, { gain: 0.45, rate: 0.9 }], ['boneA', 0.01, { gain: 0.25, to: 0.2 }]),
+  // the string snaps forward and the arrow is gone
+  bow: (k) => mix(0.75, 0.15, 0.2, ['bowB', 0, { rate: [1, 1.05, 0.96][k], low: 90 }], [['bowC', 'bowA', 'bowC'][k], 0, { gain: 0.45, rate: [1, 1, 1.08][k], low: 160 }]),
+  arrow: (k) => mix(0.6, 0.2, 0.2, [['bowHit', 'arrowHit'][k], 0, {}], ['arrowHit', 0, { gain: 0.6, rate: 0.9 }], ['chop', 0, { gain: 0.35, rate: 1.3, to: 0.14, high: 1600, fall: 0.08 }]),
+  // it sticks in a shield instead
+  stuck: () => mix(0.7, 0.2, 0.2, ['bowHit', 0, { rate: 1.1 }], ['chop', 0, { gain: 0.8, rate: 1.15, to: 0.25, fall: 0.15 }], ['wood', 0.02, { gain: 0.3, rate: 0.8 }]),
+  fire: () => mix(1.25, 0.25, 0.4, ['fireA', 0, { rate: 0.8, rise: 0.02, fall: 0.4 }], ['fireB', 0, { gain: 0.8, from: 0.3, rise: 0.06, fall: 0.5 }], ['breath', 0, { gain: 0.35, rate: 0.7, fall: 0.3 }]),
+
+  // choosing a land: a wooden piece is lifted, with a trace of its house
+  pick0: () => mix(0.4, 0.15, 0.15, ['wood', 0, { gain: 0.8, to: 0.16, high: 5200 }], ['mail', 0.03, { gain: 0.35, rate: 1.15, low: 900 }]),
+  pick1: () => mix(0.75, 0.25, 0.35, ['wood', 0, { gain: 0.35, to: 0.14, high: 4000 }], ['harp', 0, { gain: 0.9, rate: 1.2, fall: 0.35 }], ['harp', 0.003, { gain: 0.3, rate: 2.4 }]),
+  pick2: () => mix(0.6, 0.2, 0.25, ['wood', 0, { gain: 0.6, to: 0.16, rate: 0.85, high: 4000 }], ['anvilB', 0.012, { gain: 0.22, rate: 1.35, to: 0.55, fall: 0.35 }]),
+  pick3: () => mix(0.5, 0.2, 0.2, ['wood', 0, { gain: 0.45, rate: 0.75, to: 0.16, high: 3000 }], ['tomB', 0, { gain: 0.8, rate: 1.25, to: 0.4, fall: 0.2 }]),
+  pick4: () => mix(0.5, 0.3, 0.35, ['boneB', 0, { gain: 0.8, rate: 1.25, to: 0.3, fall: 0.15 }], ['wood', 0, { gain: 0.35, rate: 1.1, to: 0.14, high: 4500 }]),
+  pick5: () => mix(0.5, 0.2, 0.2, ['wood', 0, { gain: 0.4, to: 0.15, rate: 0.85, high: 3500 }], ['flap', 0.01, { gain: 0.9, rate: 1.1, to: 0.36, fall: 0.15 }]),
+
+  // recruits arrive
+  muster0: () => mix(1.15, 0.25, 0.35, ['mail', 0, { gain: 0.8 }], ['mail', 0.23, { gain: 0.9, rate: 0.94 }], ['drawA', 0.36, { gain: 0.55, rate: 1.05, fall: 0.3 }]),
+  muster1: () => mix(1.35, 0.3, 0.5, ['leaves', 0, { gain: 0.55, to: 0.7, fall: 0.3 }], ['harp', 0.1, { gain: 0.75 }], ['harp', 0.24, { gain: 0.8, rate: 1.26 }], ['harp', 0.38, { gain: 0.85, rate: 1.5, fall: 0.4 }], ['harp', 0.384, { gain: 0.3, rate: 3, fall: 0.2 }]),
+  muster2: () => mix(1.3, 0.3, 0.4, ['anvilA', 0, { gain: 0.6 }], ['anvilA', 0.19, { gain: 0.35, rate: 1.03, to: 0.3 }], ['anvilB', 0.4, { gain: 0.85, fall: 0.4 }], ['mail', 0.42, { gain: 0.4 }]),
+  muster3: () => mix(1.35, 0.3, 0.4, ['tomA', 0, { gain: 0.9, rate: 0.9 }], ['tomA', 0.2, { gain: 1, rate: 0.8 }], ['growlA', 0.3, { gain: 0.8, rate: 0.85, rise: 0.04, fall: 0.25 }]),
+  muster4: () => mix(1.35, 0.45, 0.7, ['boneA', 0, { gain: 0.8 }], ['boneB', 0.16, { gain: 0.7, rate: 1.15 }], ['boneA', 0.33, { gain: 0.5, rate: 1.3 }], ['breath', 0.25, { gain: 0.7, rate: 0.85, rise: 0.12, fall: 0.3 }]),
+  muster5: () => mix(1.35, 0.3, 0.4, ['flap', 0, { gain: 0.9, rate: 0.72, to: 0.5, fall: 0.1 }], ['flap', 0.36, { gain: 0.9, rate: 0.68, to: 0.5, fall: 0.15 }], ['snarl', 0.34, { gain: 0.6, rate: 0.85, to: 0.75, rise: 0.05, fall: 0.3 }]),
+
+  // to the attack
+  charge0: () => mix(1.9, 0.4, 0.7, ['drawB', 0, { gain: 0.5, to: 0.6, fall: 0.2 }], ['horn', 0.18, { gain: 0.95, rate: 1.12, to: 1.75, rise: 0.05, fall: 0.5 }], ['tomA', 0.18, { gain: 0.5 }]),
+  charge1: () => mix(1.7, 0.35, 0.6, ['leaves', 0, { gain: 0.4, to: 0.5, fall: 0.2 }], ['harp', 0, { gain: 0.6, rate: 0.75 }], ['harp', 0.13, { gain: 0.7, rate: 1.12 }], ['bowB', 0.42, { gain: 0.7, low: 90 }], ['bowB', 0.53, { gain: 0.6, rate: 1.07, low: 90 }], ['bowC', 0.62, { gain: 0.45, rate: 0.95, low: 160 }]),
+  charge2: () => mix(1.7, 0.35, 0.6, ['anvilB', 0, { gain: 0.8, rate: 0.72, fall: 0.5 }], ['tomA', 0, { gain: 0.9, rate: 0.75 }], ['tomA', 0.3, { gain: 0.7, rate: 0.8 }], ['tomA', 0.45, { gain: 1, rate: 0.75 }], ['anvilB', 0.45, { gain: 0.8, rate: 0.8, fall: 0.5 }], ['mail', 0.3, { gain: 0.4 }]),
+  charge3: () => mix(1.9, 0.35, 0.6, ['tomA', 0, { gain: 0.8, rate: 0.85 }], ['tomA', 0.16, { gain: 0.8, rate: 0.85 }], ['tomA', 0.32, { gain: 1.1, rate: 0.7 }], ['growlB', 0.34, { gain: 0.95, rate: 0.82, from: 1.4, to: 2.2, rise: 0.04, fall: 0.3 }], ['growlA', 0.4, { gain: 0.45, rate: 0.72, rise: 0.1, fall: 0.4 }]),
+  charge4: () => mix(1.9, 0.6, 1, ['breath', 0, { gain: 0.9, rate: 0.62, rise: 0.15, fall: 0.35 }], ['boneB', 0.3, { gain: 0.6, rate: 0.9 }], ['tomA', 0.5, { gain: 0.9, rate: 0.62 }], ['drawA', 0.5, { gain: 0.35, rate: 0.7, fall: 0.4 }]),
+  charge5: () => mix(1.9, 0.35, 0.6, ['flap', 0, { gain: 1, rate: 0.62, to: 0.5, fall: 0.12 }], ['flap', 0.42, { gain: 1, rate: 0.6, to: 0.5, fall: 0.12 }], ['snarl', 0.45, { gain: 0.8, rate: 0.68, to: 0.85, rise: 0.05, fall: 0.35 }], ['fireB', 0.6, { gain: 0.5, from: 0.3, to: 1.4, rise: 0.15, fall: 0.4 }]),
+
+  // moving within the realm: boots and mail, no fanfare
+  walk: () => mix(0.95, 0.2, 0.25, ['mail', 0, { gain: 0.7, high: 6500 }], ['mail', 0.24, { gain: 0.8, rate: 0.93, high: 6500 }], ['mail', 0.48, { gain: 0.6, rate: 1.04, high: 6500 }]),
+  // walls go up: stone set on stone, a mallet after it
+  build: () => mix(1.1, 0.25, 0.3, ['stoneB', 0, { gain: 0.9, to: 0.4, fall: 0.2 }], ['stoneA', 0.02, { gain: 0.3, rate: 0.75 }], ['chop', 0.3, { gain: 0.6, rate: 1.2, to: 0.22, fall: 0.12 }], ['chop', 0.48, { gain: 0.7, rate: 1.12, to: 0.3, fall: 0.2 }]),
   // One die on a wooden table, touching it when style.css lets it (26, 47, 63, 75 and 85 % of 1.4 s).
   // Measured on real recordings: a clack is noise, not a tone. It is loud from 1.5 to 8 kHz, 10 dB down
   // after 4 ms and 20 dB after about 15, over a soft knock of the table near 250 Hz.
@@ -234,13 +183,17 @@ const make = {
     return room(o, 0.22, 0.16, 0.5);
   },
 };
-const LOUD = { swipe: 0.5, parry: 0.82, iron: 0.85, buckler: 0.88, chop: 0.92, bow: 0.6, arrow: 0.8, fire: 0.6, die: 0.62 };
-const TAKES = { swipe: 3, parry: 3, iron: 3, buckler: 2, chop: 2, bow: 1, arrow: 1, fire: 1, die: 6 };
+// how loud the loudest 0.3 s are (dB): what is heard often is quiet, what matters is not
+const LOUD = { swipe: -27, parry: -21, iron: -20, buckler: -20, chop: -19, bow: -22, arrow: -20, stuck: -20, fire: -21, die: -29, pick: -31, muster: -24, charge: -20, walk: -28, build: -24 };
+const TAKES = { swipe: 3, parry: 3, iron: 3, buckler: 2, chop: 2, bow: 3, arrow: 2, die: 6 };
 
 const work = mkdtempSync(join(tmpdir(), 'krone-')),
   target = fileURLToPath(new URL('../../public/krone/sound/', import.meta.url));
-for (const [name, takes] of Object.entries(TAKES))
-  for (let k = 0; k < takes; k++) {
+for (const old of readdirSync(target)) rmSync(join(target, old));
+for (const name of Object.keys(make))
+  for (let k = 0; k < (TAKES[name] || 1); k++) {
+    // one sound per house is numbered by the house
+    const file = /\d$/.test(name) ? name : name + k;
     seed = name.length * 7919 + name.charCodeAt(0) * 131 + k * 37;
     const x = make[name](k);
     // no rumble below hearing, gentle saturation on the peaks, a clean end
@@ -255,10 +208,18 @@ for (const [name, takes] of Object.entries(TAKES))
       fade = 0.06 * SR;
     let top = 0;
     for (let i = 0; i < x.length; i++) {
-      x[i] = Math.tanh((x[i] / peak) * 1.9) * Math.min(1, (x.length - 1 - i) / fade);
+      x[i] = Math.tanh((x[i] / peak) * (name === 'die' ? 1.9 : 1.1)) * Math.min(1, (x.length - 1 - i) / fade);
       top = Math.max(top, Math.abs(x[i]));
     }
-    for (let i = 0; i < x.length; i++) data.writeInt16LE(Math.round((x[i] / top) * LOUD[name] * 32767), i * 2);
+    let energy = 0, most = 0, below = 0;
+    const span = Math.round(0.3 * SR),
+      heard = x.map((v) => v - (below += 0.02 * (v - below)));
+    for (let i = 0; i < x.length + span; i++) {
+      energy += (heard[i] || 0) ** 2 - (heard[i - span] || 0) ** 2;
+      most = Math.max(most, energy / span);
+    }
+    const loud = Math.min(0.9, (10 ** (LOUD[name.replace(/\d$/, '')] / 20) / Math.sqrt(most)) * top);
+    for (let i = 0; i < x.length; i++) data.writeInt16LE(Math.round((x[i] / top) * loud * 32767), i * 2);
     const headBytes = Buffer.alloc(44);
     headBytes.write('RIFF', 0);
     headBytes.writeUInt32LE(36 + data.length, 4);
@@ -272,8 +233,8 @@ for (const [name, takes] of Object.entries(TAKES))
     headBytes.writeUInt16LE(16, 34);
     headBytes.write('data', 36);
     headBytes.writeUInt32LE(data.length, 40);
-    const wav = join(work, name + k + '.wav');
+    const wav = join(work, file + '.wav');
     writeFileSync(wav, Buffer.concat([headBytes, data]));
-    execFileSync('ffmpeg', ['-v', 'error', '-y', '-i', wav, '-b:a', '128k', join(target, name + k + '.mp3')]);
+    execFileSync('ffmpeg', ['-v', 'error', '-y', '-i', wav, '-b:a', '128k', join(target, file + '.mp3')]);
   }
 rmSync(work, { recursive: true });

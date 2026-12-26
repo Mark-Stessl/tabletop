@@ -2691,7 +2691,7 @@ window.realmScene = function (THREE, K, pick, inspect, folk) {
     const e = fight?.e,
       k = fight?.k ?? 0,
       ease = reduced ? 1 : 1 - Math.exp(-dt * 6.5);
-    const on = !!fight && k > 0.03 && k < 0.95,
+    const on = !!fight && k > 0.03 && k < 0.9,
       slope = Math.tan((C.fov * pi) / 360) * C.aspect;
     let moved = false;
     for (let i = 0; i < sunk.length; i++) {
@@ -2749,7 +2749,8 @@ window.realmScene = function (THREE, K, pick, inspect, folk) {
       const i = s.tiles.findIndex((v, j) => v.owner >= 0 && v.owner !== state.tiles[j].owner);
       if (i >= 0) {
         conquered = true;
-        claim = { i, start: performance.now() };
+        // during a duel the new colour waits until the camera leaves
+        claim = { i, start: fight ? null : performance.now() };
         flood.value.set(xz[i][0], xz[i][1], 0, 1);
       }
     }
@@ -3149,7 +3150,8 @@ window.realmScene = function (THREE, K, pick, inspect, folk) {
       q.rotation.y = t * 0.56 + i + 0.072 * sin(t * 0.93 + i);
       q.position.y = 0.824 + 0.039 * sin(t * 1.37 + i);
     });
-    if (claim) {
+    if (claim && claim.start === null && (!fight || fight.k > 0.862)) claim.start = now;
+    if (claim && claim.start !== null) {
       const { i, start } = claim,
         k = clamp((now - start) / 1300),
         tile = state.tiles[i];
@@ -3454,7 +3456,9 @@ window.realmScene = function (THREE, K, pick, inspect, folk) {
       const over = ease(0.86, 0.1);
       let close = ease(0.01, 0.27),
         win = e.taken ? ease(0.689, 0.147) : 0,
-        impact = pulse(0.489, 0.062) + pulse(0.626, 0.064);
+        // whoever has fallen does not strike back: no second blow, no second sparks
+        answers = !!e.detail?.retaliation && e.kills < e.right,
+        impact = pulse(0.489, 0.062) + (answers ? pulse(0.626, 0.064) : 0);
       pins[e.to].fort.visible = state.tiles[e.to].fort;
       eye.y += 0.018 * impact;
       const hammer = e.attack === 2 || a.f === 2;
@@ -3535,7 +3539,6 @@ window.realmScene = function (THREE, K, pick, inspect, folk) {
         });
       if (e.lost && !fallenA) a.torso.rotation.z += 0.3 * pulse(0.628, 0.1);
       // the defence: a flinch or a parry, then the answer if there is one
-      const answers = !!e.detail?.retaliation && e.kills < e.right;
       b.root.position.set(
         x + 0.59 + (e.kills ? 0.2 : 0.07) * (ease(0.489, 0.03) - ease(0.55, 0.07)) - (answers ? 0.17 : 0) * pulse(0.59, 0.09) + 0.2 * fallenB,
         0,
@@ -3552,7 +3555,7 @@ window.realmScene = function (THREE, K, pick, inspect, folk) {
       b.p.position.y = -0.5 * (fallenB ? ease(0.63, 0.1) : 0);
       b.root.scale.setScalar(0.61 * (0.4 + 0.6 * born) * (1 - ease(0.93, 0.07)));
       if (fallenB && k > 0.73) b.root.visible = false;
-      const p = k < 0.626 ? 0.489 : 0.626,
+      const p = k < 0.626 || !answers ? 0.489 : 0.626,
         h = (k - p) / 0.157;
       flare.position.set(x + 0.12, 0.93, z + 0.58);
       flare.color.setHex(k < 0.61 ? [0xffedb5, 0xa0ffce, 0xffbb39, 0xff6a28, 0xb183ff, 0xff5221][af] : 0xffc369);
@@ -3608,9 +3611,10 @@ window.realmScene = function (THREE, K, pick, inspect, folk) {
       crown.position.y = 3.62 + 3.4 * (1 - land) + sin(t * 1.73) * 0.05;
     }
     if (!end) {
-      crown.visible = !fight && closeSite <= 0 && crossing < 0;
+      const near = clamp(currentZoom * 1.7);
+      crown.visible = near < 1 && closeSite <= 0 && crossing < 0;
       crown.position.set(0, 1.519 + 0.039 * sin(t * 1.28), 0.03);
-      crown.scale.setScalar(0.762);
+      crown.scale.setScalar(0.762 * (1 - near));
       if (gather) {
         const rise = smooth(gather / 2.2),
           join = smooth((gather - 2.9) / 0.8);
@@ -3637,7 +3641,8 @@ window.realmScene = function (THREE, K, pick, inspect, folk) {
     }
     const shown = !(fight || lobby || over || closeSite >= 0);
     $('labels').hidden = !shown;
-    marks.show(shown, $('labels').classList.contains('all'), (2 * Math.tan((C.fov * pi) / 360)) / innerHeight);
+    // the numbers come back while the camera is still on its way out
+    marks.show(shown || (!!fight && fight.k > 0.93 && !over), $('labels').classList.contains('all'), (2 * Math.tan((C.fov * pi) / 360)) / innerHeight);
     if (shown) {
       // While the camera travels the buttons wait out of sight; they are put back once it rests.
       const moving = C.matrixWorld.elements.some((v, k) => Math.abs(v - badgeCamera.elements[k]) > 0.0015);
