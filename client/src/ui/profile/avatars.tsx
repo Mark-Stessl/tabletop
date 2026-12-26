@@ -225,7 +225,7 @@ const SETS: { id: string; name: string; short: string; list: Entry[] }[] = [
     short: 'Krone',
     list: [
       ruler('König', 0),
-      ruler('Elfin', 1),
+      ruler('Elfenfürst', 1),
       ruler('Zwergenkönig', 2, 'selten', 250),
       ruler('Orkhäuptling', 3, 'selten', 250),
       ruler('Totenfürst', 4, 'legendaer', 500),
