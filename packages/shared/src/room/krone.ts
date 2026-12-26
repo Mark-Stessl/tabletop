@@ -334,7 +334,8 @@ export class KroneModule implements GameModule<KrRoom> {
       if (!this.host.isLive(room) || !now || `${now.seq}:${now.players[now.current]!.id}` !== key) return;
       const a = botAction(now);
       if (!a) return;
-      const r = applyAction(now, cur.id, a, room.rng);
+      // a refused move must not stop the game: the bot passes instead
+      const r = applyAction(now, cur.id, a, room.rng) ?? applyAction(now, cur.id, { seq: now.seq, type: 'end', plan: 0 }, room.rng);
       if (!r) return;
       this.commitResult(room, r);
     }, delay!);

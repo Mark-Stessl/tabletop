@@ -507,6 +507,38 @@ describe('Krone rules', () => {
     }
     expect(seen.size).toBe(40);
   });
+  it('gives humans their extra die for the first attack of a turn only', () => {
+    const s = createGame(seats, createRng(3)),
+      human = s.players.findIndex((p) => p.f === 0),
+      to = s.tiles.findIndex((t, i) => i > 0 && t.owner < 0 && s.lands[i] === 'Ebene');
+    s.current = human;
+    expect(diceCount(s, to, 2)[0]).toBe(2);
+    expect(diceCount(s, to, 4)[0]).toBe(5);
+    s.attacked = true;
+    expect(diceCount(s, to, 4)[0]).toBe(4);
+  });
+  it('lets a bot go on when every land at the front is full', () => {
+    const r = createRng(5),
+      s = createGame(seats, r);
+    s.pool = 3;
+    // a full harbour sends only a few men per ship, so it looked as if it needed more
+    s.tiles[s.lands.indexOf('Hafen')] = { owner: s.current, n: 20, fort: false };
+    s.tiles[s.players[s.current].home].n = 20;
+    expect(applyAction(s, s.players[s.current].id, botAction(s), r)).not.toBeNull();
+  });
+  it('lets no house win most of the games between bots', () => {
+    for (const lands of [false, true]) {
+      const wins = [0, 0, 0, 0, 0, 0];
+      for (let seed = 1; seed <= 150; seed++) {
+        const r = createRng(seed * 101);
+        let s = createGame(r.shuffle(seats), r, lands ? shuffleLands(r) : classic);
+        while (s.seq < 900 && s.phase === 'play') s = applyAction(s, s.players[s.current].id, botAction(s), r)!;
+        const ranks = s.players.map((_, i) => rank(s, i));
+        wins[s.players[ranks.indexOf(Math.max(...ranks))].f]++;
+      }
+      expect(Math.max(...wins)).toBeLessThan(150 * 0.36);
+    }
+  });
   it('completes deterministic games for each table size without ghost armies', () => {
     for (let n = 2; n <= 6; n++)
       for (let seed = 1; seed <= 10; seed++) {

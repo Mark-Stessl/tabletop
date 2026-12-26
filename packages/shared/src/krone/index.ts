@@ -5,7 +5,7 @@ export const factions = [
     'Menschen',
     '#3484ea',
     'Löwenbund',
-    'Ein zusätzlicher Rekrut je Zug. Mit drei oder mehr Angreifern einen zusätzlichen Würfel.',
+    'Ein zusätzlicher Rekrut je Zug. Beim ersten Angriff im Zug mit drei oder mehr Angreifern einen zusätzlichen Würfel.',
     '♞',
   ],
   [
@@ -465,7 +465,7 @@ export function diceCount(s: State, to: number, n: number) {
     free = t.owner < 0,
     forest = s.lands[to] === 'Schrein' || s.lands[to] === 'Wald';
   return [
-    Math.min(4, n) + Number(f === 0 && n >= 3) + (f === 1 && forest ? 2 : 0),
+    Math.min(4, n) + Number(f === 0 && n >= 3 && !s.attacked) + (f === 1 && forest ? 2 : 0),
     free && s.lands[to] === 'Schrein' ? shrineDice : Math.min(free && to === 0 ? throneDice : 3, t.n),
   ];
 }
@@ -663,7 +663,8 @@ export function botAction(s: State): Action {
         return 1;
     }
   };
-  const seekThrone = s.tiles[0].owner < 0 && (s.players[s.current].f + s.round) % 3 !== 0;
+  // no rhythm by house here: whoever always comes at the right moment wins far too often
+  const seekThrone = s.tiles[0].owner < 0;
   const choices = own
     .flatMap((from) =>
       reachable(s, from)
@@ -694,9 +695,9 @@ export function botAction(s: State): Action {
   const village = own.find(
     (i) => s.lands[i] === 'Dorf' && !s.tiles[i].fort && !s.built && s.ap >= fortCost(s, i) && s.tiles[i].n + s.pool > cityMen,
   );
-  if (village !== undefined && s.pool && s.tiles[village].n <= cityMen && (s.round + s.players[s.current].f) % 2)
+  if (village !== undefined && s.pool && s.tiles[village].n <= cityMen && s.round % 2)
     return { seq, type: 'recruit', from: village, n: cityMen + 1 - s.tiles[village].n };
-  const recruit = choices.find((c) => c.strength < 16);
+  const recruit = choices.find((c) => c.strength < 16 && s.tiles[c.from].n < 20);
   if (s.pool && recruit) return { seq, type: 'recruit', from: recruit.from };
   // men who stand where nobody is left to fight move up to the front
   if (!s.moved && best) {
