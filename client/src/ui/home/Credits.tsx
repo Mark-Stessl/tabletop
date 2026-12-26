@@ -35,6 +35,21 @@ const PARTS: [string, ReactNode][] = [
     </>,
   ],
   [
+    'Bilder in Donnerbalken',
+    <>Karten und Raumdekoration sind mit ChatGPT von OpenAI erstellt und von uns bearbeitet. Die Köpfe der Gäste sind Ausschnitte aus den Karten.</>,
+  ],
+  [
+    'Musik und Geräusche in Donnerbalken',
+    <>
+      Tavernenmusik, Siegermusik und mehrere Geräusche sind mit KI von OpenAI erzeugt und von uns geschnitten und abgemischt, weitere sind selbst synthetisiert. Das Hämmern ist{' '}
+      {link('https://freesound.org/people/Mihacappy/sounds/850175/', 'nailing.wav')} von Mihacappy, {link(CC0, 'CC0')}, bearbeitet.
+    </>,
+  ],
+  [
+    'Musik und Geräusche in Seeschlacht',
+    <>„Tiefenwache“, „Heimathafen“ und alle Geräusche sind für Tabletop programmiert und am Computer erzeugt.</>,
+  ],
+  [
     'Software',
     <>
       three.js, React, React Three Fiber, drei, Motion, Sonner, NumberFlow, Supabase JS und Tailwind CSS ({link(MIT, 'MIT')}). Rapier und Draco ({link(APACHE, 'Apache 2.0')}). {link(`${import.meta.env.BASE_URL}lizenzen.txt`, 'Alle Lizenztexte')}.
