@@ -47,9 +47,11 @@
 .dhw button { margin: 0; border: 0; background: none; color: inherit; font-family: inherit; cursor: pointer; }
 .dhw button:disabled { cursor: default; }
 .dhw button:focus-visible { outline: 2px solid #e0bd78; outline-offset: 4px; border-radius: 4px; }
-/* a wooden sign on two nails */
-.dhw .dhw__back { position: absolute; z-index: 5; left: 40px; top: 28px; padding: 13px 24px 14px 20px; font-size: 19px; font-weight: 700; color: #ffe9bd; text-shadow: 0 2px 2px #000a; border-radius: 7px 10px 6px 9px; background: radial-gradient(circle at 9px 9px, #d8cfb4 0 2px, #0006 2.500px 3.500px, #0000 4px), radial-gradient(circle at calc(100% - 9px) 9px, #d8cfb4 0 2px, #0006 2.500px 3.500px, #0000 4px), repeating-linear-gradient(178deg, #0000 0 9px, #2a14054d 10px 11px), linear-gradient(#96602f, #683d1a); box-shadow: inset 0 2px 0 #e2ae6a66, inset 0 -4px 0 #3a1f0a, 0 0 0 3px #1b1008, 0 10px 18px #0009; transition: filter 200ms, transform 160ms var(--ease-out); }
-.dhw .dhw__back:hover { filter: brightness(1.18); }
+/* a slab like the one with the code */
+.dhw .dhw__back { position: absolute; z-index: 5; left: 40px; top: 28px; display: flex; align-items: center; gap: 11px; height: 52px; padding: 0 22px 2px 18px; font-size: 17px; font-weight: 700; color: #171226; text-shadow: 0 1px 0 #ffffff55; border-radius: 9px 12px 8px 10px; background: linear-gradient(#8b83a2, #635b7d); box-shadow: inset 0 2px 0 #ffffff55, inset 0 -4px 0 #423b5a, 0 0 0 3px #1b1630, 0 12px 22px #0009; transition: color 200ms, text-shadow 200ms, transform 160ms var(--ease-out); }
+.dhw__back svg { transition: transform 260ms var(--ease-out); }
+.dhw .dhw__back:hover { color: #fff0cf; text-shadow: 0 0 10px #ff9a3a; }
+.dhw .dhw__back:hover svg { transform: translateX(-3px); }
 .dhw .dhw__back:active { transform: scale(0.97); }
 .dhw__host { position: absolute; right: 44px; top: 30px; z-index: 5; font-family: system-ui, sans-serif; }
 

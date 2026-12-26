@@ -5,8 +5,10 @@ import { useEffect, useRef, useState } from 'react';
 import type { DbPoint, donnerbalken, FbSeat, RoomInfo } from '@tabletop/shared';
 import { subscribeDbPoint } from '../../net/dbPointLink';
 import { useTableUp } from '../../net/loading';
+import { GameLoading } from '../LazyScene';
 import { useEarned } from '../MatchCoins';
 import { DbLobby } from './DbLobby';
+import tavern from './tavern.webp';
 import { usePortraits } from './usePortraits';
 
 interface Props {
@@ -25,6 +27,7 @@ interface Props {
 }
 
 const PAGE = `${import.meta.env.BASE_URL}donnerbalken/index.html`;
+const FILES = ['style.css', 'three.js', 'art.js', 'game.js', 'net.js', 'media/motifs.webp', ...[1, 2, 3, 4, 5].map((n) => `media/art${n}.webp`)];
 
 export function DbScreen({ room, seats, game, myId, host, hostTab, onAdd, onRemove, onStart, onAction, onPoint, onLeave }: Props) {
   const frame = useRef<HTMLIFrameElement>(null);
@@ -32,6 +35,21 @@ export function DbScreen({ room, seats, game, myId, host, hostTab, onAdd, onRemo
   const [ready, setReady] = useState(0);
   // the rulebook lives in the frame: the lobby steps aside while it is open
   const [rules, setRules] = useState(false);
+  // Setting up the table stops the page for a moment, so the lobby lies on a painting of it and the table itself comes
+  // with the match, or with the first look into the rule book. Its files are fetched beforehand.
+  const [reading, setReading] = useState(false);
+  const [table, setTable] = useState(false);
+  const wanted = !!game || reading;
+  useEffect(() => {
+    if (!wanted) return;
+    const wait = setTimeout(() => setTable(true), 340); // the loading screen is up by then
+    return () => clearTimeout(wait);
+  }, [wanted]);
+  useEffect(() => {
+    const links = FILES.map((file) => Object.assign(document.createElement('link'), { rel: 'prefetch', href: `${import.meta.env.BASE_URL}donnerbalken/${file}` }));
+    document.head.append(...links);
+    return () => links.forEach((l) => l.remove());
+  }, []);
   useTableUp(ready > 0);
   const { stage, pictures } = usePortraits(seats, room.looks);
   const coins = useEarned();
@@ -54,6 +72,14 @@ export function DbScreen({ room, seats, game, myId, host, hostTab, onAdd, onRemo
     addEventListener('message', onMessage);
     return () => removeEventListener('message', onMessage);
   }, []);
+
+  useEffect(() => {
+    if (!ready || !reading) return;
+    setReading(false);
+    setRules(true);
+    post({ db: 'rules' });
+    frame.current?.focus();
+  }, [ready, reading]);
 
   useEffect(() => {
     if (ready && game) post({ db: 'state', game, seats, hostId: room.hostId, playerId: myId });
@@ -79,14 +105,17 @@ export function DbScreen({ room, seats, game, myId, host, hostTab, onAdd, onRemo
   return (
     <div className="fixed inset-0 z-[5] [background:#160b06]">
       {stage}
-      <iframe
-        ref={frame}
-        src={PAGE}
-        title="Donnerbalken"
-        allow="autoplay; fullscreen"
-        className="absolute inset-0 size-full border-0 [transition:opacity_0.5s_ease]"
-        style={{ opacity: ready ? 1 : 0 }}
-      />
+      <img src={tavern} alt="" className="absolute inset-0 size-full object-cover" />
+      {table && (
+        <iframe
+          ref={frame}
+          src={PAGE}
+          title="Donnerbalken"
+          allow="autoplay; fullscreen"
+          className="absolute inset-0 size-full border-0 [transition:opacity_0.5s_ease]"
+          style={{ opacity: ready ? 1 : 0 }}
+        />
+      )}
       {/* the lobby stays where it is and only fades while the rule book is read */}
       {!game && (
         <div className="absolute inset-0" style={{ opacity: rules ? 0 : 1, visibility: rules ? 'hidden' : 'visible', transition: 'opacity 0.25s ease, visibility 0.25s' }}>
@@ -100,23 +129,11 @@ export function DbScreen({ room, seats, game, myId, host, hostTab, onAdd, onRemo
           onRemove={onRemove}
           onStart={onStart}
           onLeave={onLeave}
-          onRules={
-            ready
-              ? () => {
-                  setRules(true);
-                  post({ db: 'rules' });
-                  frame.current?.focus();
-                }
-              : undefined
-          }
+          onRules={reading ? undefined : () => setReading(true)}
         />
         </div>
       )}
-      {game && !ready && (
-        <p className="absolute inset-0 grid place-items-center [color:#ffdf9c] [font:700_18px/1.3_var(--font-display)]" role="status">
-          Die Schänke wird geöffnet …
-        </p>
-      )}
+      <GameLoading game="donnerbalken" show={!!game && !ready} />
     </div>
   );
 }

@@ -7,6 +7,7 @@ import type { GameId } from '@tabletop/shared';
 import { useAccount } from '../../net/account';
 import { AccountChip } from '../AccountChip';
 import { Spinner } from '../common';
+import { swipeGames, swipeRail } from './swipe';
 import { CodeTicket } from './CodeTicket';
 import { Credits } from './Credits';
 import { HOME_GAMES, type HomeGame } from './games';
@@ -59,6 +60,7 @@ export function StageHome(p: Props) {
   const [kind, setKind] = useState<Kind>('alle');
   const rootRef = useRef<HTMLDivElement>(null);
   const railRef = useRef<HTMLDivElement>(null);
+  const wordsRef = useRef<HTMLDivElement>(null);
   const current = HOME_GAMES.find((g) => g.id === p.game) ?? HOME_GAMES[0]!;
   useEffect(() => {
     if (!HOME_GAMES.some((g) => g.id === p.game)) p.onPick(HOME_GAMES[0]!.id);
@@ -108,7 +110,7 @@ export function StageHome(p: Props) {
   }
 
   return (
-    <div ref={rootRef} onPointerMove={drift} className="home relative h-[100dvh] overflow-clip bg-[#0c0a10] text-white [transition:--home-c_0.7s_ease] select-none" style={{ '--home-c': current.color, '--home-ink': current.ink, '--home-top': current.light, '--home-hi': current.light, '--home-shine': current.light && '#ffffff3a', '--home-paper': current.paper?.[0], '--home-paper-2': current.paper?.[1], '--home-paper-lip': current.paper?.[2] } as CSSProperties}>
+    <div ref={rootRef} onPointerMove={drift} onPointerDown={(e) => swipeGames(e.nativeEvent, rootRef.current!, wordsRef.current, (d) => stepRef.current(d))} className="home relative cursor-grab data-[swiping]:cursor-grabbing h-[100dvh] overflow-clip bg-[#0c0a10] text-white [transition:--home-c_0.7s_ease] select-none" style={{ '--home-c': current.color, '--home-ink': current.ink, '--home-top': current.light, '--home-hi': current.light, '--home-shine': current.light && '#ffffff3a', '--home-paper': current.paper?.[0], '--home-paper-2': current.paper?.[1], '--home-paper-lip': current.paper?.[2] } as CSSProperties}>
       {HOME_GAMES.map((g) => (
         <img
           key={g.id}
@@ -150,6 +152,7 @@ export function StageHome(p: Props) {
 
           <main className="flex flex-1 items-end pb-[22px] pt-[28px]">
             <div className="w-full max-w-[780px]">
+              <div ref={wordsRef}>
               <AnimatePresence mode="wait" initial={false}>
                 <motion.div key={current.id} initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -6, transition: { duration: 0.14 } }} transition={{ duration: 0.32, ease: [0.2, 1, 0.3, 1] }}>
                   <h1 className={`max-[640px]:hidden m-0 mb-[10px] text-[clamp(40px,6.4vw,92px)] max-[640px]:text-[36px] font-[700] leading-[0.98] text-balance [text-shadow:0_6px_30px_#0009] ${SERIF}`}>{current.name}</h1>
@@ -167,6 +170,7 @@ export function StageHome(p: Props) {
                   </div>
                 </motion.div>
               </AnimatePresence>
+              </div>
 
               <div className="flex flex-wrap items-center gap-[16px] max-[640px]:flex-nowrap max-[640px]:gap-[8px]">
                 <button
@@ -201,7 +205,7 @@ export function StageHome(p: Props) {
 
           <div className="flex animate-home-up items-center gap-[12px] motion-reduce:animate-none">
             <Arrow label="Vorheriges Spiel" path="M15 6l-6 6 6 6" onClick={() => step(-1)} />
-            <div ref={railRef} role="radiogroup" aria-label="Spiel wählen" className="flex min-w-0 flex-1 items-end gap-[14px] overflow-x-auto px-[6px] pb-[10px] pt-[14px] [scrollbar-width:none] max-[760px]:snap-x max-[760px]:[mask-image:linear-gradient(90deg,transparent,#000_6%,#000_94%,transparent)]">
+            <div ref={railRef} role="radiogroup" aria-label="Spiel wählen" onPointerDown={(e) => swipeRail(e.nativeEvent, railRef.current!)} onDragStart={(e) => e.preventDefault()} className="flex data-[swiping]:[&_button]:cursor-grabbing min-w-0 flex-1 items-end gap-[14px] overflow-x-auto px-[6px] pb-[10px] pt-[14px] [scrollbar-width:none] max-[760px]:snap-x max-[760px]:[mask-image:linear-gradient(90deg,transparent,#000_6%,#000_94%,transparent)]">
               {list.map((g) => {
                 const on = g.id === current.id;
                 return (

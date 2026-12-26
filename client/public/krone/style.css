@@ -368,9 +368,11 @@ dialog button:focus-visible { outline-color: #a3261d; }
 #lobby > * { pointer-events: auto; }
 /* the code and the link are what you hand to your friends, so they stand out from everything else up here */
 /* title, room and choices are one column of one width */
-.entrance { position: absolute; left: 22px; top: 16px; bottom: 22px; width: 540px; display: flex; flex-direction: column; gap: 9px; pointer-events: none; }
-.entrance > :not(h1) { pointer-events: auto; }
-#lobby .plate { flex: none; gap: 10px; padding: 11px 12px 11px 22px; --cut: 14px; }
+.entrance { position: absolute; left: 22px; top: 16px; bottom: 22px; width: 540px; display: flex; flex-direction: column; background: var(--night); background-size: 100% 100%; --cut: 20px; clip-path: var(--chip); }
+/* one card in three parts: a gold line under the name and one under the room */
+.entrance > * + * { position: relative; }
+.entrance > * + *::before { content: ''; position: absolute; left: 24px; right: 24px; top: 0; height: 2px; background: linear-gradient(90deg, #e8b84c00, #e8b84c 18% 82%, #e8b84c00); opacity: 0.6; }
+#lobby .plate { flex: none; gap: 10px; padding: 14px 24px; background: #0000002b; clip-path: none; }
 #lobby .plate > div { margin-right: 6px; }
 #lobby .plate > button { flex: 1 1 auto; justify-content: center; }
 #lobby .home { position: absolute; right: 22px; top: 20px; display: flex; align-items: center; gap: 9px; min-height: 54px; padding: 8px 22px 8px 14px; font-size: 19px; font-weight: 700; background: var(--ruby); clip-path: var(--chip); transition: transform 0.16s var(--out), filter 0.15s ease; }
@@ -391,8 +393,8 @@ dialog button:focus-visible { outline-color: #a3261d; }
 .invite .tick { opacity: 0; stroke-width: 3.4; stroke-dasharray: 1; stroke-dashoffset: 1; transition: opacity 0.2s ease, stroke-dashoffset 0s 0.2s; }
 .invite.done .tick { opacity: 1; stroke-dashoffset: 0; transition: opacity 0.05s 0.08s, stroke-dashoffset 0.36s var(--out) 0.08s; }
 .invite svg { width: 25px; height: 25px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
-#lobby h1 { padding-left: 2px; font-size: 48px; white-space: nowrap; text-shadow: 0 2px 10px #06182cb0; }
-.hall { flex: 1; min-height: 0; padding: 20px 24px; overflow: auto; scrollbar-width: none; display: flex; flex-direction: column; background: var(--night); --cut: 18px; clip-path: var(--chip); }
+#lobby h1 { padding: 15px 24px 13px; font-size: 45px; line-height: 1.1; white-space: nowrap; text-shadow: 0 2px 10px #06182cb0; }
+.hall { flex: 1; min-height: 0; padding: 18px 24px 22px; overflow: auto; scrollbar-width: none; display: flex; flex-direction: column; }
 .hall h2 { font-size: 23px; display: flex; justify-content: space-between; align-items: baseline; }
 .hall h2 small { font-size: 18px; color: #dccfae; }
 .folk { display: grid; grid-template-columns: repeat(6, 1fr); gap: 7px; margin: 12px 0 4px; }
@@ -422,7 +424,7 @@ dialog button:focus-visible { outline-color: #a3261d; }
 .seat b { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-shadow: 0 1px 2px #0009; }
 .seat button { width: 30px; height: 32px; display: grid; place-items: center; font-size: 20px; font-weight: 700; line-height: 1; background: #0009; clip-path: var(--hex); }
 /* the ✕ button's little brother, all green; grey while the player is away */
-.seat .dot { width: 23px; height: 25px; margin-right: 3px; background: linear-gradient(#8fe272, #4cb53b 55%, #35932a); clip-path: var(--hex); transition: filter 0.3s ease; }
+.seat .dot { width: 15px; height: 16px; margin-right: 5px; background: linear-gradient(#8fe272, #4cb53b 55%, #35932a); clip-path: var(--hex); transition: filter 0.3s ease; }
 .seat .dot.off { filter: grayscale(1) brightness(0.75); }
 .seat.free { justify-content: center; font-weight: 700; color: #dccfae; background: #ffffff14; transition: transform 0.16s var(--out); }
 .seat.free:active { transform: scale(0.97); }
@@ -511,7 +513,7 @@ dialog button:focus-visible { outline-color: #a3261d; }
 /* narrower windows: the same tray, drawn a little smaller */
 @media (max-width: 1420px) { #deck { zoom: 0.86; } .fight { zoom: 0.9; } .small .fight { zoom: 0.72; } }
 @media (max-width: 1180px) { #deck { zoom: 0.7; } .fight, .small .fight { zoom: 0.74; } #houses { zoom: 0.8; } .crownee { translate: calc(-50% - 160px) 0; zoom: 0.8; } }
-@media (max-height: 820px) { #houses { zoom: 0.84; } .entrance { gap: 7px; } .hall { padding-block: 14px; } #lobby h1 { font-size: 40px; } .gift { min-height: 74px; } }
+@media (max-height: 820px) { #houses { zoom: 0.84; } .hall { padding-block: 13px 16px; } #lobby h1 { padding-block: 10px 9px; font-size: 40px; } #lobby .plate { padding-block: 10px; } .gift { min-height: 74px; } }
 @media (max-height: 680px) { #houses { zoom: 0.68; } .board { zoom: 0.8; } #deck { zoom: 0.76; } }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.01ms !important; animation-delay: 0ms !important; }

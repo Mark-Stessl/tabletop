@@ -62,7 +62,10 @@ export function DhLobby({ room, seats, mode, playerId, isHost, hostTab, onMode, 
     <div className="relative h-[100dvh] w-full">
       <DhStage>
         <button className="dhw__back" onClick={onLeave}>
-          ← Zurück zur Spieleauswahl
+          <svg width="20" height="16" viewBox="0 0 20 16" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+            <path d="M18 8H2.5M8.5 2 2.5 8l6 6" />
+          </svg>
+          Zurück zur Spieleauswahl
         </button>
         {hostTab && (
           <div className="dhw__host">

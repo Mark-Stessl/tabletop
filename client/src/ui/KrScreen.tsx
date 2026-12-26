@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { krone, type RoomInfo, type FbSeat } from '@tabletop/shared';
 import { useTableUp } from '../net/loading';
 import { setVolume, useSoundMuted, useVolumes } from '../audio/sound';
+import { GameLoading } from './LazyScene';
 import { useEarned } from './MatchCoins';
 
 interface Props {
@@ -109,32 +110,38 @@ export function KrScreen(p: Props) {
         );
     }
   }, [room, seats, game, isles, map, myId, host, pages, next, earned, muted, volume]);
-  return pages.map((v) => (
-    <iframe
-      key={v.id}
-      ref={(el) => {
-        if (el) windows.current.set(v.id, el);
-        else windows.current.delete(v.id);
-      }}
-      title="Die zersplitterte Krone"
-      src={import.meta.env.BASE_URL + 'krone/index.html'}
-      style={{
-        position: 'fixed',
-        inset: 0,
-        width: '100%',
-        height: '100%',
-        border: 0,
-        zIndex: v.id === front ? 6 : 5,
-        opacity: v.ready || pages.length === 1 ? 1 : 0,
-        pointerEvents: v.id === front ? 'auto' : 'none',
-      }}
-      allow="autoplay; fullscreen"
-      onLoad={async (e) => {
-        const win = e.currentTarget.contentWindow as KroneWindow | null;
-        const three = await import('three');
-        const its = v.map.split(',') as krone.Terrain[];
-        if (win && win === windows.current.get(v.id)?.contentWindow) win.boot?.(three, { ...krone, ...krone.boardOf(its), lands: its });
-      }}
-    />
-  ));
+  return (
+    <>
+      {pages.map((v) => (
+        <iframe
+          key={v.id}
+          ref={(el) => {
+            if (el) windows.current.set(v.id, el);
+            else windows.current.delete(v.id);
+          }}
+          title="Die zersplitterte Krone"
+          src={import.meta.env.BASE_URL + 'krone/index.html'}
+          style={{
+            position: 'fixed',
+            inset: 0,
+            width: '100%',
+            height: '100%',
+            border: 0,
+            zIndex: v.id === front ? 6 : 5,
+            opacity: v.ready || pages.length === 1 ? 1 : 0,
+            pointerEvents: v.id === front ? 'auto' : 'none',
+          }}
+          allow="autoplay; fullscreen"
+          onLoad={async (e) => {
+            const win = e.currentTarget.contentWindow as KroneWindow | null;
+            // building the map stops the page, so the loading screen fades in first
+            const [three] = await Promise.all([import('three'), new Promise((r) => setTimeout(r, 340))]);
+            const its = v.map.split(',') as krone.Terrain[];
+            if (win && win === windows.current.get(v.id)?.contentWindow) win.boot?.(three, { ...krone, ...krone.boardOf(its), lands: its });
+          }}
+        />
+      ))}
+      <GameLoading game="krone" show={!pages.some((v) => v.ready)} />
+    </>
+  );
 }
