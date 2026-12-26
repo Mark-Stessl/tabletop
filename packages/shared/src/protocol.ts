@@ -172,6 +172,7 @@ export type ClientMessage =
   // ---- Orakel ----
   /** trump / bid / play carry the view's seq */
   | { t: 'krFaction'; f: number }
+  | { t: 'krPace'; brisk: boolean }
   | { t: 'krAction'; action: KR.Action }
   | { t: 'dbAction'; action: DB.Action }
   /** current player only: the ghost hand the others see; hand cards are never named */

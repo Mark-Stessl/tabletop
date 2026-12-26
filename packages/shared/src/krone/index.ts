@@ -295,7 +295,11 @@ function battle(s: State, from: number, to: number, n: number, attack: number, r
       (attack === 1 ? 1 : 0),
   );
   const kills = Math.min(b.n, Math.max(0, hits - blocks) + (count(dd, 5) >= 2 ? 1 : 0));
-  const retaliation = count(dd, 0) + count(dd, 2) + (guard === 2 ? 1 : 0) + (counter && guard === 1 ? 1 : 0) + (to === 0 && def < 0 ? 1 : 0);
+  // only those still standing can strike back
+  const retaliation =
+    kills === b.n
+      ? 0
+      : count(dd, 0) + count(dd, 2) + (guard === 2 ? 1 : 0) + (counter && guard === 1 ? 1 : 0) + (to === 0 && def < 0 ? 1 : 0);
   const lost = Math.min(n, Math.max(0, retaliation - wall(ad) - (attack === 0 ? 0 : 1)) + (count(ad, 5) >= 2 ? 1 : 0));
   const taken = kills === b.n && lost < n;
   const e: Battle = {

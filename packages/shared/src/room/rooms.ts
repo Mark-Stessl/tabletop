@@ -89,6 +89,7 @@ const ROOM_ACTIONS = new Set([
   'crAction',
   'krAction',
   'krFaction',
+  'krPace',
   'dbAction',
   'dbPoint',
   'orAction',

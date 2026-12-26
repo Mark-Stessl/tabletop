@@ -27,9 +27,11 @@ window.boot = async function (T, K, offline = false) {
     ['hall', 'win', 'march'].map((n) => [n, new Audio(n + '.mp3')]),
   );
   // client/art/krone/sounds.mjs builds these; several takes each, so no two blows sound the same
-  const TAKES = { swipe: 3, parry: 3, iron: 3, dice: 3, buckler: 2, chop: 2, bow: 1, arrow: 1, fire: 1 };
+  const TAKES = { swipe: 3, parry: 3, iron: 3, buckler: 2, chop: 2, bow: 1, arrow: 1, fire: 1 };
   for (const [n, takes] of Object.entries(TAKES))
     for (let i = 0; i < takes; i++) audio[n + i] = new Audio('sound/' + n + i + '.mp3');
+  // one recording of a throw per die, twice over for a big fight
+  for (let i = 0; i < 12; i++) audio['die' + i] = new Audio('sound/die' + (i % 6) + '.mp3');
   for (const a of Object.values(audio)) a.preload = 'auto';
   audio.hall.loop = true;
   let muted = false,
@@ -60,7 +62,7 @@ window.boot = async function (T, K, offline = false) {
   function volumes() {
     for (let [k, a] of Object.entries(audio)) {
       let v = room.volume || { master: 1, music: 1, sfx: 1 };
-      a.volume =
+      a.volume = a.loud =
         (k === 'hall' ? 0.26 : k === 'win' ? 0.55 : 0.68) * v.master * (k === 'hall' || k === 'win' ? v.music : v.sfx);
       a.muted = muted || !!room.muted;
     }
@@ -80,6 +82,16 @@ window.boot = async function (T, K, offline = false) {
       a = audio[key];
     a.preservesPitch = false;
     a.playbackRate = rate * [1, 0.976, 1.033, 0.992, 1.018][take++ % 5];
+    play(key);
+  }
+  let thrown = 0;
+  function dieSound(total) {
+    const key = 'die' + (thrown++ % 12),
+      a = audio[key];
+    a.preservesPitch = false;
+    a.playbackRate = (quick ? 1.8 : 1) * [1, 1.03, 0.975, 1.015, 0.99][thrown % 5];
+    // many dice are louder than one, but not that much
+    a.volume = a.loud / Math.max(1, total / 3) ** 0.5;
     play(key);
   }
   // a heavy weapon moves more air, and moves it slower
@@ -215,7 +227,7 @@ window.boot = async function (T, K, offline = false) {
         room.game = K.viewFor(local, 'me');
         sync(room);
       },
-      quick ? 195 : 625,
+      quick ? 500 : seen ? 1500 : 2300,
     );
   }
   const reports = [];
@@ -276,116 +288,82 @@ window.boot = async function (T, K, offline = false) {
         '</div>',
     );
   }
-  function diceRow(roll, def, details = false) {
-    return roll
-      .map((v, i) => {
-        const count = roll.filter((k) => k === v).length;
-        const nth = roll.slice(0, i + 1).filter((k) => k === v).length;
-        let effect = meaning[v][def ? 2 : 1];
-        if (v === 4) effect = nth % 2 === 0 ? effect.slice(8) : nth < count ? 'Teil eines Paars' : 'Ohne Paar · 0';
-        if (v === 5)
-          effect =
-            nth === 2
-              ? '1 eigener Verlust'
-              : nth === 1 && count > 1
-                ? 'Erster Schädel'
-                : nth === 1
-                  ? 'Allein · 0'
-                  : 'Keine weitere Strafe';
-        const hint = meaning[v][0] + ' · ' + effect;
-        return details
-          ? '<div class="reason">' + pic('i-' + (def ? 'v' : 'w') + v) + '<span><b>' + meaning[v][0] + '</b> ' + effect + '</span></div>'
-          : '<span class="rolled" title="' + hint + '">' + face(v, def) + '<small>' + meaning[v][0] + '</small></span>';
-      })
-      .join('');
+  // Everything that counted in a fight, as dice (their places in the roll) and extras that add up to the four sums.
+  function reckon({ e, af, df }) {
+    const wood = ['Schrein', 'Wald'].includes(K.map[e.to].terrain),
+      crown = e.to === 0 && e.def < 0,
+      counter = e.attack === e.guard,
+      d = e.detail,
+      gone = e.kills === e.right;
+    const which = (roll, faces) => {
+      let flags = 0;
+      const pairs = roll.filter((v) => v === 4).length >> 1;
+      return roll.flatMap((v, i) => (faces.includes(v) || (v === 4 && faces.includes(3) && ++flags <= pairs * 2) ? [i] : []));
+    };
+    const extra = (...list) => list.filter(([on]) => on).map(([, name, n = 1]) => ({ name, n }));
+    return {
+      gone,
+      slipA: Number(e.ad.filter((v) => v === 5).length >= 2),
+      slipD: Number(e.dd.filter((v) => v === 5).length >= 2),
+      hits: {
+        n: d.hits,
+        dice: which(e.ad, [0, 2, 3]),
+        extra: extra([e.attack === 0, 'Sturm'], [d.firstStrike, 'Erster Angriff der Orks'], [d.siege, 'Große Schar', d.siege]),
+      },
+      blocks: {
+        n: d.blocks,
+        dice: which(e.dd, [1, 3]),
+        extra: extra(
+          [counter, K.guards[e.guard]],
+          [d.fort && e.attack !== 2, 'Mauer'],
+          [e.def >= 0 && K.map[e.to].terrain === 'Berg', 'Berg'],
+          [e.to === 0, 'Mauern von Kronenfels'],
+          [df === 1 && wood, 'Elfen im Wald'],
+          [e.attack === 1, 'Flanke', -1],
+        ),
+      },
+      back: {
+        n: d.retaliation,
+        dice: gone ? [] : which(e.dd, [0, 2]),
+        extra: gone ? [] : extra([e.guard === 2, 'Ausfall'], [counter && e.guard === 1, 'Hinterhalt'], [crown, 'Wächter']),
+      },
+      cover: { n: d.cover, dice: which(e.ad, [1, 3]), extra: extra([e.attack, K.tactics[e.attack]]) },
+    };
   }
-  function sumLine(h, b, penalty, limit) {
-    const dmg = Math.max(0, h - b) + penalty;
-    return (
-      h +
-      ' Treffer − ' +
-      Math.min(h, b) +
-      ' geblockt' +
-      (penalty ? ' + 1 Schädelverlust' : '') +
-      ' = ' +
-      dmg +
-      '<br>Verluste: ' +
-      Math.min(dmg, limit) +
-      ' von ' +
-      limit
-    );
-  }
+  const nameOf = (i, to) => (i < 0 ? (to ? 'Freie Wache' : 'Wächter') : i === myIndex() ? 'Du' : s.players[i].name);
+  // A fight told in two steps. In each row only the dice that count are bright, and the number at the end is their sum.
   function report(idx) {
     const item = reports[idx];
     if (!item) return tome.open(5);
-    const { e, af, df, name, turn } = item,
-      d = e.detail;
-    const wood = ['Schrein', 'Wald'].includes(K.map[e.to].terrain);
-    const skull = (r) => Number(r.filter((x) => x === 5).length >= 2);
-    let left = [],
-      right = [];
-    if (d?.siege) left.push('Große Schar gegen die Wächter: +' + d.siege + ' Treffer');
-    if (d?.firstStrike) left.push('Orks, erster Angriff: +1 Treffer');
-    if (af === 0 && e.left >= 3) left.push('Menschen: +1 Würfel');
-    if (af === 1 && wood) left.push('Elfen: +2 Würfel');
-    if (e.def >= 0 && K.map[e.to].terrain === 'Berg') right.push('Berg: +1 Block');
-    if (e.to === 0) right.push('Mauern von Kronenfels: +1 Block');
-    if (e.to === 0 && e.def < 0) right.push('Wächter: 5 Würfel, +1 Gegentreffer');
-    if (df === 1 && wood) right.push('Elfen: +1 Block');
-    left.push(
-      ['Sturm: +1 Treffer', 'Flanke: +1 Block, umgeht 1 Block', 'Belagerung: +1 Block, entfernt die Mauer'][
-        e.attack
-      ],
-    );
-    if (e.attack === e.guard) right.push('Passender Konter: +1 Block');
-    if (e.guard === 2 || (e.guard === 1 && e.attack === 1)) right.push(K.guards[e.guard] + ': +1 Gegentreffer');
-    if (d?.fort) right.push(e.attack === 2 ? 'Befestigung zerstört' : 'Befestigung: +1 Block');
-    if (!right.length) right.push('Keine zusätzlichen Boni');
+    const { e, af, df, turn } = item,
+      r = reckon(item),
+      A = nameOf(e.att, e.to),
+      D = nameOf(e.def, e.to),
+      you = (who) => who === 'Du';
+    const row = (label, roll, def, part) =>
+      '<div class="tally' + (def ? ' def' : '') + '"><b>' + label + '</b><div class="counted">' +
+      roll.map((v, i) => '<span class="' + (part.dice.includes(i) ? 'yes' : 'no') + '" title="' + meaning[v][0] + '">' + face(v, def) + '</span>').join('') +
+      part.extra.map((x) => '<em>' + x.name + ' ' + (x.n < 0 ? '−' : '+') + Math.abs(x.n) + '</em>').join('') +
+      '</div><strong>' + num(part.n, 44) + '</strong></div>';
+    const sum = (through, slip, who, lost, of, f) =>
+      '<div class="so"><p>' + through + (slip ? ' Zwei Schädel kosten eine Truppe extra.' : '') + '</p><div>' + (f < 0 ? pic('i-schildwall') : pic('p' + f)) +
+      '<span><b>' + esc(who) + (you(who) ? ' verlierst ' : ' verliert ') + (lost ? count(lost, 'Truppe', 'Truppen') : 'nichts') + '</b><small>' + (of - lost) + ' von ' + of + ' ' + (of - lost === 1 ? 'steht' : 'stehen') + ' noch</small></span></div></div>';
+    const past = (a, b, [none, all, single, several]) => (!a ? none : a > b ? (b ? a + ' gegen ' + b + ': ' : 'Nichts hält auf: ') + count(a - b, single, several) + '.' : a + ' gegen ' + b + ': ' + all);
     modal(
       K.map[e.to].name,
-      '<p>Runde ' +
-        turn +
-        ' · ' +
-        (e.taken
-          ? K.map[e.to].name + ' erobert · ' + benefit(e.to, true)
-          : e.kills === e.right
-            ? 'Verwaist'
-            : 'Die Abwehr hält') +
-        '</p>' +
-        '<div class="ledger">' +
-        [false, true]
-          .map(
-            (def) =>
-              '<section class="' + (def ? 'def' : '') + '"><h3>' +
-              name[+def] +
-              '</h3><small>' +
-              (def ? 'Abwehr: ' + K.guards[e.guard] : 'Angriff: ' + K.tactics[e.attack]) +
-              '</small>' +
-              diceRow(def ? e.dd : e.ad, def, true) +
-              '<p>' +
-              (def ? right : left).join('<br>') +
-              '</p>' +
-              (d
-                ? '<div class="math">' +
-                  (def
-                    ? sumLine(d.hits, d.blocks, skull(e.dd), e.right)
-                    : sumLine(d.retaliation, d.cover, skull(e.ad), e.left)) +
-                  '</div>'
-                : '') +
-              '<strong>' +
-              (def ? e.right - e.kills : e.left - e.lost) +
-              ' von ' +
-              (def ? e.right : e.left) +
-              ' bleiben</strong></section>',
-          )
-          .join('') +
-        '</div>' +
+      '<p class="verdict ' + (e.taken || r.gone ? 'won' : '') + '"><b>' + (e.taken ? 'Erobert' : r.gone ? 'Steht leer' : 'Abwehr hält') + '</b><span>Runde ' + turn + ', ' + K.tactics[e.attack] + ' gegen ' + K.guards[e.guard] + '</span></p>' +
+        '<section class="act"><h3><i>1</i>' + esc(A) + (you(A) ? ' greifst an' : ' greift an') + '</h3>' +
+        row('Treffer', e.ad, false, r.hits) + row('Blocks', e.dd, true, r.blocks) +
+        sum(past(r.hits.n, r.blocks.n, ['Kein Treffer.', 'alles geblockt.', 'Treffer kommt durch', 'Treffer kommen durch']), r.slipD, D, e.kills, e.right, df) + '</section>' +
+        '<section class="act"><h3><i>2</i>' + esc(D) + (you(D) ? ' schlägst zurück' : ' schlägt zurück') + '</h3>' +
+        (r.gone
+          ? sum('Der Gegenschlag fällt aus, es steht niemand mehr.', r.slipA, A, e.lost, e.left, af)
+          : row('Gegenschläge', e.dd, true, r.back) + row('Schutz', e.ad, false, r.cover) +
+            sum(past(r.back.n, r.cover.n, ['Kein Schlag zurück.', 'alles abgewehrt.', 'Schlag kommt durch', 'Schläge kommen durch']), r.slipA, A, e.lost, e.left, af)) +
+        '</section>' +
         (e.revive >= 0 ? '<p>Eine untote Truppe kehrt zur Burg zurück.</p>' : '') +
-        '<div class="row">' +
-        btn('guide', 'Was zeigen die Würfel?') +
-        btn('log', 'Alle Kämpfe') +
-        btn('close', 'Verstanden', 'primary') +
-        '</div>',
+        '<div class="row">' + btn('close', 'Verstanden', 'primary') + btn('guide', 'Was zeigen die Würfel?') + '</div>',
+      'account',
     );
   }
   /* ───── the interface around the map ───── */
@@ -446,7 +424,7 @@ window.boot = async function (T, K, offline = false) {
       return setDeck(
         'wait' + s.current,
         '<div class="wait">' + pic('p' + p.f) + '<div><b>' + esc(p.name) + (away ? ' ist offline' : ' ist am Zug') + '</b><small>' +
-          (away ? 'Ein Bot spielt weiter.' : esc(s.log[0] || '').replace(/ · /g, ', ')) + '</small></div></div>',
+          (seen ? seen.text : away ? 'Ein Bot spielt weiter.' : 'überlegt …') + '</small></div></div>',
       );
     }
     const end = piece('end', 'i-horn', 'Zug beenden', '', s.ap ? '' : 'main');
@@ -709,7 +687,9 @@ window.boot = async function (T, K, offline = false) {
     plan = 0;
     guard = s.players[myIndex()]?.guard ?? 0;
     if (sel < 0 && mine() && s.ap && s.pool > 0) sel = s.players[s.current].home;
-    if (s.battle && old && s.seq > old.seq) startFight(s.battle);
+    seen = witness(old);
+    if (s.phase === 'play' && (!old || s.current !== old.current || s.round !== old.round || s.seq === 0)) callOut(s.seq ? old : null);
+    if (s.battle && old && s.seq > old.seq) startFight(s.battle, null, old);
     else {
       if (old && s.current === old.current && s.phase === 'play') play('march');
       render();
@@ -911,11 +891,48 @@ window.boot = async function (T, K, offline = false) {
   }
   let crowning = 0,
     watched = false; // whoever joins after the last round goes straight to the podium
+  // The last thing another house did, in words and as a mark on the map.
+  let seen = null;
+  function witness(old) {
+    if (!old || s.phase !== 'play' || s.current !== old.current || mine()) return null;
+    const at = (test) => s.tiles.findIndex((v, i) => test(v, old.tiles[i])),
+      grown = at((v, o) => v.n > o.n),
+      left = at((v, o) => v.n < o.n && v.owner === o.owner),
+      built = at((v, o) => v.fort && !o.fort),
+      name = (i) => '<b>' + K.map[i].name + '</b>';
+    if (built >= 0) return { i: built, text: 'befestigt ' + name(built) };
+    if (grown < 0) return null;
+    const n = s.tiles[grown].n - (s.tiles[grown].owner === old.tiles[grown].owner ? old.tiles[grown].n : 0);
+    if (left < 0) return { i: grown, text: count(n, 'Rekrut', 'Rekruten') + ' für ' + name(grown) };
+    return { i: grown, from: left, text: s.tiles[grown].owner === old.tiles[grown].owner ? count(n, 'Truppe zieht', 'Truppen ziehen') + ' nach ' + name(grown) : 'besetzt ' + name(grown) };
+  }
+  // A new turn is called out under the way to the crown, long enough to be read.
+  const herald = document.createElement('div');
+  herald.id = 'herald';
+  $('hud').append(herald);
+  function callOut(old) {
+    const p = s.players[s.current],
+      fresh = !old || s.round !== old.round;
+    herald.style.setProperty('--cloth', 'var(--cloth' + p.f + ')');
+    herald.className = mine() ? 'own' : '';
+    herald.innerHTML = pic('p' + p.f) + '<div>' + (fresh ? '<small>Runde ' + s.round + ' von ' + K.limit + '</small>' : '') + '<b>' + (mine() ? 'Du bist am Zug' : esc(p.name) + ' ist am Zug') + '</b></div>';
+    herald.getAnimations().forEach((a) => a.cancel());
+    herald.animate(
+      [
+        { opacity: 0, transform: 'translateY(-14px) scale(.96)', easing: 'cubic-bezier(.23,1,.32,1)' },
+        { opacity: 1, transform: 'none', offset: 0.17 },
+        { opacity: 1, transform: 'none', offset: 0.82, easing: 'cubic-bezier(.77,0,.175,1)' },
+        { opacity: 0, transform: 'translateY(-8px)' },
+      ],
+      { duration: quick ? 1300 : 2300, fill: 'both' },
+    );
+  }
   function render() {
     const end = s.phase === 'gameOver';
     $('lobby').hidden = true;
     $('hud').hidden = end;
-    scene.update(s, sel, goals(), to, myIndex());
+    if (seen && !mine()) scene.update(s, seen.from ?? -1, [seen.i], seen.i, myIndex());
+    else scene.update(s, sel, goals(), to, myIndex());
     if (end) return finale();
     watched = true;
     table();
@@ -979,7 +996,7 @@ window.boot = async function (T, K, offline = false) {
     busy = false;
     stage.hidden = true;
     stage.replaceChildren();
-    document.body.classList.remove('cinema');
+    document.body.classList.remove('cinema', 'watching');
     stage.className = '';
   }
   function done() {
@@ -988,20 +1005,64 @@ window.boot = async function (T, K, offline = false) {
     while (!busy && pending.length) sync(pending.shift());
     bot();
   }
-  // Two banners face each other; whatever is thrown or decided stands between them.
-  const side = (c, k) => {
-    const n = k ? c.e.right : c.e.left,
-      f = k ? c.df : c.af,
-      plan = k ? (c.e.guard === undefined ? null : guards[c.e.guard]) : tactics[c.e.attack];
-    return (
-      '<div class="host ' + (k ? 'def' : 'atk') + '" style="--cloth:' + (f < 0 ? 'var(--enamel)' : 'var(--cloth' + f + ')') + '"><i class="cloth"></i>' + (f < 0 ? pic('i-schildwall', 'who') : pic('p' + f, 'who')) +
-      '<div><b>' + esc(s.players[k ? c.e.def : c.e.att]?.name || (c.e.to ? 'Freie Wache' : 'Wächter')) + '</b><small>' + (plan ? pic(plan[0]) + plan[1] : 'Abwehr geheim') + '</small></div>' +
-      '<div class="men">' + num(n, 42) + '</div></div>'
-    );
-  };
-  function caption(c, text) {
+  // One tray for the whole fight. Every part has its fixed place and only its contents change, one fading into the next.
+  const ring = {};
+  function swap(box, html) {
+    if (box.dataset.html === html) return;
+    box.dataset.html = html;
+    const ease = 'cubic-bezier(.23,1,.32,1)';
+    for (const old of box.children) {
+      old.inert = true;
+      old.animate([{ opacity: 0, transform: 'translateY(-7px)' }], { duration: 240, easing: ease, fill: 'forwards' }).onfinish = () => old.remove();
+    }
+    const el = document.createElement('div');
+    el.innerHTML = html;
+    box.append(el);
+    el.animate([{ opacity: 0, transform: 'translateY(9px)' }, { opacity: 1, transform: 'none' }], { duration: 420, delay: 110, easing: ease, fill: 'backwards' });
+  }
+  function lay(c) {
+    const { e, af, df } = c,
+      sizes = K.diceCount(af, e.to, e.left, e.right, e.to === 0 && e.def < 0),
+      total = sizes[0] + sizes[1];
+    const side = (k) => {
+      const f = k ? df : af,
+        plan = k ? null : tactics[e.attack];
+      return (
+        '<div class="host ' + (k ? 'def' : 'atk') + '" style="--cloth:' + (f < 0 ? 'var(--enamel)' : 'var(--cloth' + f + ')') + '"><i class="cloth"></i>' + (f < 0 ? pic('i-schildwall', 'who') : pic('p' + f, 'who')) +
+        '<div class="id"><b>' + esc(nameOf(k ? e.def : e.att, e.to)) + '</b><div class="stack plan"></div></div>' +
+        '<div class="men"><div class="stack">' + '</div><em></em></div></div>'
+      );
+    };
+    const slots = (k) => '<div class="dice' + (k ? ' def' : '') + '">' + Array.from({ length: sizes[k] }, () => '<span class="slot"><i></i><small></small></span>').join('') + '</div>';
     stage.innerHTML =
-      '<div class="location">' + pic(icon(c.e.to)) + '<h2>' + K.map[c.e.to].name + '</h2></div><div class="fight">' + side(c, 0) + '<div class="ring">' + text + '</div>' + side(c, 1) + '</div>';
+      '<div class="location">' + pic(icon(e.to)) + '<h2>' + K.map[e.to].name + '</h2></div>' +
+      '<div class="fight" style="--ds:' + Math.min(58, Math.floor(590 / total) - 10) + 'px">' + side(0) +
+      '<div class="ring"><div class="throws">' + slots(0) + '<i></i>' + slots(1) + '</div><div class="stack line" aria-live="polite"></div><div class="stack foot"></div></div>' + side(1) + '</div>';
+    Object.assign(ring, {
+      dice: [...stage.querySelectorAll('.dice')],
+      line: stage.querySelector('.line'),
+      foot: stage.querySelector('.foot'),
+      men: [...stage.querySelectorAll('.men')],
+      plan: [...stage.querySelectorAll('.plan')],
+    });
+    [e.left, e.right].forEach((n, k) => swap(ring.men[k].firstChild, num(n, 50)));
+    const mark = (k, p) => swap(ring.plan[k], '<small>' + pic(p[0]) + p[1] + '</small>');
+    mark(0, tactics[e.attack]);
+    if (e.guard === undefined) swap(ring.plan[1], '<small>Abwehr geheim</small>');
+    else mark(1, guards[e.guard]);
+    ring.mark = mark;
+  }
+  // brighten the dice that count right now
+  const light = (k, places) => {
+    ring.dice[k].classList.toggle('sift', !!places);
+    [...ring.dice[k].children].forEach((v, i) => v.classList.toggle('lit', !!places?.includes(i)));
+  };
+  function fall(k, of, n) {
+    const box = ring.men[k];
+    swap(box.firstChild, num(of - n, 50));
+    box.lastChild.textContent = '−' + n;
+    box.classList.add('hurt');
+    box.closest('.host').classList.toggle('gone', of === n);
   }
   function sequence(c, ms, step, next) {
     let elapsed = 0,
@@ -1024,7 +1085,18 @@ window.boot = async function (T, K, offline = false) {
       order,
     );
   }
-  function startFight(e, order) {
+  // a list of beats, one after the other: how long, what happens at its start, and what runs through it
+  function beats(c, list, next) {
+    const go = (i) => {
+      if (film !== c) return;
+      if (i === list.length) return next();
+      const [ms, begin, step] = list[i];
+      begin?.();
+      sequence(c, ms * (quick ? 0.55 : 1), step || (() => {}), () => go(i + 1));
+    };
+    go(0);
+  }
+  function startFight(e, order, old) {
     busy = true;
     const af = s.players[e.att].f,
       df = s.players[e.def]?.f ?? -1;
@@ -1033,35 +1105,40 @@ window.boot = async function (T, K, offline = false) {
       order,
       af,
       df,
-      name: [F[af][0], F[df]?.[0] || 'Wache'],
       fast: quick || (!order && e.def !== myIndex()),
       phase: 'approach',
     });
-    document.body.classList.add('cinema');
+    c.own = e.att === myIndex() || e.def === myIndex();
+    // your own fights fill the stage, the others are fought on the map while it stays in view
+    document.body.classList.add(c.fast ? 'watching' : 'cinema');
     stage.hidden = false;
-    stage.style.opacity = '1';
-    caption(c, '<p class="say">Truppen im Anmarsch</p>');
+    stage.className = 'entering' + (c.fast ? ' small' : '') + (quick ? ' quick' : '');
+    lay(c);
+    void stage.offsetWidth;
+    stage.classList.remove('entering');
+    const you = e.att === myIndex();
+    swap(ring.line, (you ? 'Du greifst ' : esc(s.players[e.att].name) + ' greift ') + '<b>' + K.map[e.to].name + '</b> an');
     if (!c.fast) scene.duel(e);
+    else if (old) scene.update(old, e.from, [e.to], e.to, myIndex());
     play('march');
     sequence(
       c,
-      c.fast ? 240 : 1390,
+      (c.fast ? 1000 : 2100) * (quick ? 0.5 : 1),
       (k) => scene.pose?.(k * 0.34, e),
       () => {
         if (!order) return reveal(c);
         if (c.fast) return release(c);
         c.phase = 'ready';
-        const [a, d] = K.diceCount(af, e.to, e.left, e.right, e.to === 0 && e.def < 0);
-        caption(
-          c,
-          '<div class="count"><b>' + a + '</b>' + pic('i-w0') + '<i>gegen</i><b>' + d + '</b>' + pic('i-v1') + '</div><div class="row">' + btn('retreat', 'Zurück') + btn('roll', 'Würfeln', 'primary') + '</div>',
-        );
+        const [a, d] = ring.dice.map((v) => v.children.length);
+        swap(ring.line, count(a, 'Würfel', 'Würfel') + ' gegen ' + d);
+        swap(ring.foot, '<div class="row">' + btn('retreat', 'Zurück') + btn('roll', 'Würfeln', 'primary') + '</div>');
       },
     );
   }
   function release(c) {
     c.phase = 'sent';
-    caption(c, '<p class="say">Der Befehl ist erteilt</p>');
+    swap(ring.line, 'Die Würfel fallen');
+    swap(ring.foot, '');
     if (!offline)
       setTimeout(() => {
         if (film === c && c.phase === 'sent') {
@@ -1074,106 +1151,165 @@ window.boot = async function (T, K, offline = false) {
       }, 12000);
     send('action', c.order);
   }
-  function cube(v, def, i) {
-    return (
-      '<span class="cubeSlot"><span class="cube" style="--delay:' +
-      i * 31 +
-      'ms">' +
-      Array.from({ length: 6 }, (_, j) => face((v + j) % 6, def)).join('') +
-      '</span></span>'
+  // Every die has its own moment, and its own sound starts with it (sounds.mjs knows when throwDie touches the wood).
+  function toss(c) {
+    const { e } = c,
+      total = e.ad.length + e.dd.length;
+    [e.ad, e.dd].forEach((roll, k) =>
+      roll.forEach((v, i) => {
+        const slot = ring.dice[k].children[i],
+          late = [0, 95, 40, 150, 70, 120][i % 6] + (k ? 55 : 0),
+          fly = document.createElement('span');
+        fly.className = 'fly';
+        fly.style.cssText = '--delay:' + late + 'ms;--from:' + (k ? 1 : -1) * (70 + ((i * 37) % 50)) + 'px;--spin:' + (i % 2 ? 1 : -1);
+        fly.innerHTML = '<span class="cube">' + Array.from({ length: 6 }, (_, j) => face((v + j) % 6, !!k)).join('') + '</span>';
+        slot.append(fly);
+        slot.title = meaning[v][0];
+        slot.querySelector('small').textContent = meaning[v][0];
+        setTimeout(() => film === c && dieSound(total), late * (quick ? 0.55 : 1));
+      }),
     );
   }
   function reveal(c) {
     c.phase = 'roll';
-    const { e, af, df, name } = c;
-    const dice = (settled) =>
-      '<div class="throws">' +
-      [e.ad, e.dd]
-        .map((roll, i) => '<div class="dice">' + (settled ? diceRow(roll, !!i) : roll.map((v, j) => cube(v, !!i, j)).join('')) + '</div>')
-        .join('<i></i>') +
-      '</div><div id="verdict" aria-live="polite"></div>';
-    caption(c, dice(false));
-    $('verdict').textContent = 'Die Würfel fallen';
-    strikeSound('dice', c.fast ? 1.8 : 1);
-    sequence(
-      c,
-      c.fast ? 520 : 1250,
-      () => scene.pose?.(0.34, e),
-      () => {
-        reports.unshift({ e, af, df, name, turn: s.round });
-        reports.splice(10);
-        caption(c, dice(true));
-        $('verdict').textContent = K.tactics[e.attack] + ' gegen ' + K.guards[e.guard];
-        const men = (k, n) => {
-          const el = stage.querySelectorAll('.men')[k];
-          el.innerHTML = num(n, 42);
-          el.classList.add('hurt');
-        };
-        c.phase = 'strike';
-        let swung = false,
-          returned = false,
-          hit = false,
-          counter = false;
-        sequence(
-          c,
-          c.fast ? 900 : 3000,
-          (u) => {
-            const k = 0.34 + u * 0.52;
-            scene.pose?.(k, e);
-            if (!swung && k >= (c.fast ? 0.396 : 0.445)) {
-              swung = true;
-              sweep(af);
-            }
-            if (!returned && !c.fast && k >= 0.586 && (e.detail?.retaliation || e.lost)) {
-              returned = true;
-              sweep(df);
-            }
-            if (k >= 0.489 && !hit) {
-              hit = true;
-              if (e.detail?.hits || e.blocked) contact(af, !!e.blocked && !e.kills);
-              if (e.kills) men(1, e.right - e.kills);
-              $('verdict').textContent = e.kills ? count(e.kills, 'Verteidiger fällt', 'Verteidiger fallen') : 'Alles geblockt';
-            }
-            if (k >= 0.626 && !counter) {
-              counter = true;
-              if (e.detail?.retaliation) contact(df, !e.lost);
-              if (e.lost) men(0, e.left - e.lost);
-              if (e.lost) $('verdict').textContent = 'Gegenschlag: ' + count(e.lost, 'Angreifer fällt', 'Angreifer fallen');
-            }
-          },
-          () => result(c),
-        );
+    const { e, af, df } = c,
+      sum = reckon(c),
+      strikesBack = !sum.gone && sum.back.n > 0,
+      chip = (n, label, kind) => '<span class="' + kind + '">' + num(n, 30) + label + '</span>',
+      hits = chip(sum.hits.n, 'Treffer', 'atk'),
+      blocks = '<i>−</i>' + chip(Math.min(sum.hits.n, sum.blocks.n), 'geblockt', 'def'),
+      total = '<i>=</i>' + chip(Math.max(0, sum.hits.n - sum.blocks.n), 'durch', 'all'),
+      calc = (...parts) => '<div class="calc">' + parts.join('') + '</div>',
+      why = (part) => (part.extra.length ? '<small>mit ' + part.extra.map((x) => x.name + ' ' + (x.n < 0 ? '−' : '+') + Math.abs(x.n)).join(', ') + '</small>' : '');
+    swap(ring.line, 'Die Würfel fallen');
+    swap(ring.foot, '');
+    toss(c);
+    let swung = false,
+      hit = false,
+      returned = false,
+      counter = false;
+    const blow = () => {
+      if (hit) return;
+      hit = true;
+      if (sum.hits.n) contact(af, !!e.blocked && !e.kills);
+      light(0);
+      light(1);
+      if (e.kills) fall(1, e.right, e.kills);
+      swap(ring.line, e.kills ? count(e.kills, 'Verteidiger fällt', 'Verteidiger fallen') : 'Alles geblockt');
+    };
+    const answer = () => {
+      if (counter) return;
+      counter = true;
+      if (strikesBack) contact(df, !e.lost);
+      light(0);
+      light(1);
+      if (e.lost) fall(0, e.left, e.lost);
+      swap(ring.line, e.lost ? (strikesBack && sum.back.n > sum.cover.n ? '' : 'Zwei Schädel: ') + count(e.lost, 'Angreifer fällt', 'Angreifer fallen') : 'Gegenschlag abgewehrt');
+    };
+    const settled = () => {
+      reports.unshift({ e, af, df, turn: s.round });
+      reports.splice(10);
+      c.phase = 'strike';
+      ring.dice.forEach((v) => v.classList.add('named'));
+      ring.mark(1, guards[e.guard]);
+      swap(ring.line, K.tactics[e.attack] + ' gegen ' + K.guards[e.guard]);
+    };
+    const showHits = () => {
+        light(0, sum.hits.dice);
+        swap(ring.line, count(sum.hits.n, 'Treffer', 'Treffer') + why(sum.hits));
+        swap(ring.foot, calc(hits));
       },
-    );
+      showBlocks = () => {
+        light(1, sum.blocks.dice);
+        swap(ring.line, (sum.blocks.n ? count(sum.blocks.n, 'Block', 'Blocks') : 'Kein Block') + why(sum.blocks));
+        swap(ring.foot, calc(hits, blocks));
+      };
+    const list = c.fast
+      ? [
+          [2000, null],
+          [900, settled],
+          [1000, showHits],
+          [1000, showBlocks],
+          [230, () => sweep(af)],
+          [900, () => (blow(), swap(ring.foot, calc(hits, blocks, total)))],
+          ...(strikesBack ? [[230, () => sweep(df)]] : []),
+          ...(strikesBack || e.lost ? [[900, answer]] : []),
+        ]
+      : [
+          [2100, null, () => scene.pose?.(0.34, e)],
+          [1300, settled],
+          [1500, showHits],
+          [1500, showBlocks],
+          [
+            1750,
+            () => swap(ring.foot, calc(hits, blocks, total)),
+            (u) => {
+              const k = 0.34 + u * 0.22;
+              scene.pose?.(k, e);
+              if (!swung && k >= 0.455) {
+                swung = true;
+                sweep(af);
+              }
+              if (k >= 0.489) blow();
+            },
+          ],
+          ...(strikesBack
+            ? [
+                [
+                  1300,
+                  () => {
+                    light(1, sum.back.dice);
+                    light(0, sum.cover.dice);
+                    swap(ring.line, 'Gegenschlag' + why(sum.back));
+                    swap(ring.foot, calc(chip(sum.back.n, sum.back.n === 1 ? 'Schlag' : 'Schläge', 'def'), '<i>−</i>' + chip(Math.min(sum.back.n, sum.cover.n), 'abgewehrt', 'atk'), '<i>=</i>' + chip(Math.max(0, sum.back.n - sum.cover.n), 'durch', 'all')));
+                  },
+                  () => scene.pose?.(0.56, e),
+                ],
+              ]
+            : []),
+          [
+            strikesBack ? 2000 : e.lost ? 1700 : 1000,
+            null,
+            (u) => {
+              const k = 0.56 + u * 0.3;
+              scene.pose?.(k, e);
+              if (strikesBack && !returned && k >= 0.592) {
+                returned = true;
+                sweep(df);
+              }
+              if (k >= 0.626 && (strikesBack || e.lost)) answer();
+            },
+          ],
+          [strikesBack || e.lost ? 700 : 100, null],
+        ];
+    beats(c, list, () => result(c));
   }
   // The outcome stands until you go on. Only fights you just watch move on by themselves.
   function result(c) {
-    const { e, af, df } = c,
-      own = e.att === myIndex() || e.def === myIndex(),
+    const { e } = c,
+      own = c.own,
       won = !!e.taken,
       empty = !won && e.kills === e.right,
-      good = own && (e.def === myIndex()) !== (won || empty);
+      good = !own || (e.def === myIndex()) !== (won || empty);
     c.phase = 'result';
-    stage.className = 'result';
-    const fell = (n, f, def) =>
-      '<span class="' + (def ? 'def' : '') + '">' + (f < 0 ? pic('i-schildwall') : pic('p' + f)) + (n ? '−' + n : '0') + '</span>';
-    stage.querySelector('.ring').insertAdjacentHTML(
-      'beforeend',
-      '<div class="outcome' + (own && !good ? ' lost' : '') + '"><h3>' + (won ? K.map[e.to].name + ' ist erobert' : empty ? 'Das Land steht leer' : 'Die Abwehr hält') + '</h3><div class="fallen"><small>Verluste</small>' +
-        fell(e.lost, af) + fell(e.kills, df, true) + '</div><div class="row">' + btn('report0', 'Kampf nachrechnen') + btn('skip', 'Weiter', 'primary') + '</div></div>',
-    );
-    $('verdict')?.remove();
-    if (own) return stage.querySelector('[data-do=skip]').focus({ preventScroll: true });
-    sequence(c, 1900, () => {}, () => depart(c));
+    light(0);
+    light(1);
+    swap(ring.line, '<strong class="' + (good ? '' : 'lost') + '">' + (won ? K.map[e.to].name + ' ist erobert' : empty ? 'Das Land steht leer' : 'Die Abwehr hält') + '</strong>');
+    if (own) {
+      swap(ring.foot, '<div class="row">' + btn('report0', 'Kampf nachrechnen') + btn('skip', 'Weiter', 'primary') + '</div>');
+      return ring.foot.lastChild.querySelector('[data-do=skip]').focus({ preventScroll: true });
+    }
+    swap(ring.foot, '');
+    beats(c, [[1700]], () => depart(c));
   }
   // back to the table: the camera flies out while the banners fade
   function depart(c) {
     if (film !== c || c.phase === 'depart') return;
     cancelAnimationFrame(frame);
     c.phase = 'depart';
-    stage.className = 'leaving';
-    if (c.fast) return sequence(c, 160, () => {}, done);
-    sequence(c, 950, (u) => scene.pose?.(0.86 + 0.14 * u, c.e), done);
+    stage.classList.add('leaving');
+    if (c.fast) return sequence(c, 340, () => {}, done);
+    sequence(c, 1500, (u) => scene.pose?.(0.86 + 0.14 * u, c.e), done);
   }
   $('book').addEventListener('close', bot);
   function modal(title, html, kind = '') {
@@ -1256,6 +1392,7 @@ window.boot = async function (T, K, offline = false) {
     }
     if (v === 'fast') {
       quick = !quick;
+      post('pace', quick);
       paintMenu();
       return;
     }
@@ -1335,7 +1472,7 @@ window.boot = async function (T, K, offline = false) {
     if (v === 'retreat' && film?.phase === 'ready') {
       const c = film;
       c.phase = 'retreat';
-      stage.className = 'leaving';
+      stage.classList.add('leaving');
       return sequence(c, 810, (u) => scene.pose?.(0.34 * (1 - u), c.e), done);
     }
     if (v === 'skip' && film?.phase === 'result') return depart(film);
@@ -1372,5 +1509,6 @@ window.boot = async function (T, K, offline = false) {
       if (e.source === parent && e.origin === location.origin && e.data?.kr === 'sync') sync(e.data);
     });
     post('drawn');
+    if (quick) post('pace', true);
   }
 };

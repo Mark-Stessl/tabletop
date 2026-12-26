@@ -3535,7 +3535,7 @@ window.realmScene = function (THREE, K, pick, inspect, folk) {
         });
       if (e.lost && !fallenA) a.torso.rotation.z += 0.3 * pulse(0.628, 0.1);
       // the defence: a flinch or a parry, then the answer if there is one
-      const answers = !!(e.detail?.retaliation || e.lost) && !fallenB;
+      const answers = !!e.detail?.retaliation && e.kills < e.right;
       b.root.position.set(
         x + 0.59 + (e.kills ? 0.2 : 0.07) * (ease(0.489, 0.03) - ease(0.55, 0.07)) - (answers ? 0.17 : 0) * pulse(0.59, 0.09) + 0.2 * fallenB,
         0,

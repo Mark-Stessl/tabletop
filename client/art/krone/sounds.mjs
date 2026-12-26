@@ -200,45 +200,42 @@ const make = {
     }
     return room(o, 0.35, 0.4);
   },
-  // five dice in a wooden tray, falling exactly as style.css throws them (throwDie: down at 34, 66 and 90 %, 31 ms apart)
-  dice() {
-    const o = blank(1.4),
-      hit = (at, force, own, tray) => {
-        // the die itself is small and hard, the board under it hollow
-        tick(o, at, 0.6 * force, 0.0007, 5200 + 1500 * rnd());
-        ring(o, at, vary(own, 0.05), [[1, 1], [1.58, 0.7], [2.32, 0.4]], { decay: 0.006, damp: 0.3, gain: 0.42 * force, soft: 0.00015 });
-        ring(o, at, vary(tray, 0.09), WOOD, { decay: 0.022, damp: 0.6, gain: 0.32 * force ** 1.25, soft: 0.0006 });
-        thud(o, at, 170, 105, 0.016, 0.2 * force ** 1.6);
-      };
-    for (let d = 0; d < 5; d++) {
-      const own = 2050 + 420 * d + 180 * rnd(),
-        tray = 300 + 46 * ((d * 3) % 5),
-        start = d * 0.031;
-      for (const [at, force] of [[0.333, 1], [0.647, 0.55], [0.882, 0.26]]) {
-        const t = start + at + 0.012 * (rnd() - 0.5),
-          f = force * (0.75 + 0.45 * rnd());
-        hit(t, f, own, tray);
-        // it lands on an edge and slaps over onto the face
-        if (rnd() < 0.75) hit(t + 0.012 + 0.02 * rnd(), f * (0.3 + 0.3 * rnd()), own * 1.06, tray);
-        if (rnd() < 0.4) hit(t + 0.045 + 0.03 * rnd(), f * 0.2, own, tray);
-      }
-      // the last corners before it lies flat, further and further apart
-      let at = start + 0.93,
-        step = 0.016 + 0.01 * rnd();
-      for (let i = 0; i < 3; i++) {
-        hit(at, 0.12 * 0.62 ** i, own, tray);
-        at += step;
-        step *= 1.5;
-      }
+  // One die on a wooden table, touching it when style.css lets it (26, 47, 63, 75 and 85 % of 1.4 s).
+  // Measured on real recordings: a clack is noise, not a tone. It is loud from 1.5 to 8 kHz, 10 dB down
+  // after 4 ms and 20 dB after about 15, over a soft knock of the table near 250 Hz.
+  die(k) {
+    const o = blank(1.75),
+      shell = [0.85, 1.2, 1.7, 2.3, 3.2, 4.3, 5.6].map((f) => vary(f * 1000 * [1, 1.06, 0.95, 1.1, 0.98, 1.03][k], 0.05)),
+      table = vary(255, 0.1);
+    const clack = (at, force) => {
+      // softer contacts lose their brightness first
+      const bright = force ** 0.35;
+      tick(o, at, 0.7 * force * bright, 0.0006, 3600);
+      shell.forEach((f, j) => {
+        const g = [0.42, 0.6, 0.9, 1, 1, 0.9, 0.6][j] * (0.6 + 0.7 * rnd()) * force * (j > 3 ? bright : 1),
+          life = 0.0038 - 0.0003 * j;
+        air(o, at + 0.0002 * rnd(), 0.05, { freq: () => f, q: 4.5, gain: (u) => 6 * g * (Math.exp((-u * 0.05) / life) + 0.16 * Math.exp((-u * 0.05) / 0.012)) });
+      });
+      air(o, at, 0.09, { freq: () => table, q: 2.2, gain: (u) => 2.4 * force * Math.exp(-u * 6) });
+      thud(o, at, 210, 165, 0.013, 0.13 * force);
+    };
+    for (const [at, force] of [[0.364, 1], [0.658, 0.72], [0.882, 0.46], [1.05, 0.28], [1.19, 0.17]]) {
+      const t = at + 0.006 * (rnd() - 0.5),
+        f = vary(force, 0.15);
+      clack(t, f);
+      // a corner first, then the edge or the face
+      if (at < 1) clack(t + 0.011 + 0.014 * rnd(), f * (0.35 + 0.45 * rnd()));
+      if (rnd() < 0.5) clack(t + 0.045 + 0.03 * rnd(), f * 0.22);
     }
-    // in the air they knock together
-    for (const [at, g] of [[0.1, 0.16], [0.19 + 0.05 * rnd(), 0.24], [0.5 + 0.06 * rnd(), 0.26]])
-      ring(o, at, 3300 + 500 * rnd(), [[1, 1], [1.41, 0.6], [2.2, 0.3]], { decay: 0.006, gain: g, soft: 0.0001 });
-    return room(o, 0.35, 0.2);
+    // it rocks to rest, faster and fainter
+    for (let i = 0, at = 1.25, step = 0.042; i < 5; i++, at += step, step *= 0.74) clack(at, 0.1 * 0.7 ** i);
+    // plastic on wood has nothing left above 8 kHz
+    for (let pass = 0; pass < 2; pass++) for (let i = 1; i < o.length; i++) o[i] = o[i - 1] + 0.68 * (o[i] - o[i - 1]);
+    return room(o, 0.22, 0.16, 0.5);
   },
 };
-const LOUD = { swipe: 0.5, parry: 0.82, iron: 0.85, buckler: 0.88, chop: 0.92, bow: 0.6, arrow: 0.8, fire: 0.6, dice: 0.55 };
-const TAKES = { swipe: 3, parry: 3, iron: 3, buckler: 2, chop: 2, bow: 1, arrow: 1, fire: 1, dice: 3 };
+const LOUD = { swipe: 0.5, parry: 0.82, iron: 0.85, buckler: 0.88, chop: 0.92, bow: 0.6, arrow: 0.8, fire: 0.6, die: 0.62 };
+const TAKES = { swipe: 3, parry: 3, iron: 3, buckler: 2, chop: 2, bow: 1, arrow: 1, fire: 1, die: 6 };
 
 const work = mkdtempSync(join(tmpdir(), 'krone-')),
   target = fileURLToPath(new URL('../../public/krone/sound/', import.meta.url));

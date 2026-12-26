@@ -622,6 +622,7 @@ export function useRoom() {
       // ---- Orakel ----
       // ---- Donnerbalken ----
       krFaction: (f: number) => send({ t: 'krFaction', f }),
+      krPace: (brisk: boolean) => send({ t: 'krPace', brisk }),
       krAction: (action: krone.Action) => send({ t: 'krAction', action }),
       dbAction: (action: donnerbalken.Action) => send({ t: 'dbAction', action }),
       dbPoint: (on: DbPoint | null, click: boolean) => send({ t: 'dbPoint', on, click }),

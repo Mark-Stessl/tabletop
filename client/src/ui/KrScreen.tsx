@@ -15,6 +15,7 @@ interface Props {
   onStart(): void;
   onAction(a: krone.Action): void;
   onFaction(f: number): void;
+  onPace(brisk: boolean): void;
   onLeave(): void;
 }
 
@@ -42,6 +43,8 @@ export function KrScreen(p: Props) {
           return v.onAction(e.data.data);
         case 'faction':
           return v.onFaction(e.data.data);
+        case 'pace':
+          return v.onPace(e.data.data);
         case 'volume':
           return setVolume(e.data.data.channel, e.data.data.value);
         case 'leave':

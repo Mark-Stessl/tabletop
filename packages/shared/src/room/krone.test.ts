@@ -89,6 +89,25 @@ describe('Krone room', () => {
     expect(krPlaces(v.game!, v.seats)).toHaveLength(6);
   });
 });
+describe('Krone pace', () => {
+  it('gives the table time to show each move, less when the host wants short fights', () => {
+    const moves = (brisk: boolean) => {
+      const e = env();
+      room(e);
+      for (let i = 0; i < 3; i++) e.send('a', { t: 'addBot' });
+      e.send('a', { t: 'krPace', brisk });
+      e.send('a', { t: 'start' });
+      if (e.last('a').game!.current === 0) e.send('a', { t: 'krAction', action: { seq: 0, type: 'end', plan: 0 } });
+      const from = e.last('a').game!.seq;
+      e.advance(1_000);
+      expect(e.last('a').game!.seq).toBe(from);
+      e.advance(20_000);
+      return e.last('a').game!.seq - from;
+    };
+    expect(moves(false)).toBeGreaterThan(1);
+    expect(moves(true)).toBeGreaterThanOrEqual(moves(false));
+  });
+});
 describe('Krone absence', () => {
   it('lets a bot play for a player who is gone for 30 seconds, and hands the seat back', () => {
     const e = env(),
@@ -105,7 +124,7 @@ describe('Krone absence', () => {
     e.advance(2_000);
     expect(e.last('a').seats[1].away).toBe(true);
     expect(e.last('a').game!.seq).toBeGreaterThan(seq);
-    e.advance(60_000);
+    e.advance(90_000);
     const s = e.last('a').game!;
     expect(s.current).toBe(0);
     e.send('b2', { t: 'rejoin', code, playerId: me.playerId, secret: me.secret });
@@ -269,6 +288,26 @@ describe('Krone rules', () => {
     });
     expect(q.tiles[to]).toMatchObject({ n: 2, owner: 0 });
     expect(q.tiles[from].n).toBe(3);
+  });
+  it('lets nobody strike back once the last defender has fallen', () => {
+    const strike = (defenders: number) => {
+      const r = createRng(1),
+        s = createGame(seats, r);
+      s.current = 0;
+      const from = s.players[0].home,
+        to = reachable(s, from)[0];
+      s.tiles[from] = { ...s.tiles[from], n: 5 };
+      s.tiles[to] = { n: defenders, owner: 3, fort: false };
+      s.players[3].guard = 2;
+      // two blades and two arrows against nothing but blades, which would all hit back
+      const rolls = [0, 0, 2, 2, 0, 0, 0];
+      return applyAction(s, '0', { seq: 0, type: 'march', from, to, n: 4, plan: 0 }, { ...r, int: () => rolls.shift() ?? 0 })!.battle!;
+    };
+    expect(strike(2)).toMatchObject({ kills: 2, lost: 0, taken: true, detail: { retaliation: 0 } });
+    const held = strike(9);
+    expect(held.kills).toBeLessThan(9);
+    expect(held.detail!.retaliation).toBeGreaterThan(0);
+    expect(held.lost).toBeGreaterThan(0);
   });
   it('completes deterministic games for each table size without ghost armies', () => {
     for (let n = 2; n <= 6; n++)

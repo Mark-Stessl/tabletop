@@ -37,10 +37,15 @@ export interface KrRoom extends RoomBase {
   awayTimer: TimerHandle | null;
   /** host clock until which the table is still animating the last events (bots wait for it) */
   busyUntil: number;
+  /** the host watches short fights */
+  brisk?: boolean;
 }
 
 /** A player who is gone this long shows as offline and a bot plays on for them. */
 const AWAY_MS = 30_000;
+
+/** How long the table needs to show a move before a bot makes the next one. */
+const SHOW = { move: 1300, turn: 2100, fight: 10_500, defended: 17_000 };
 
 const BOT_NAMES = ['Lina', 'Max', 'Emma', 'Paul', 'Mia', 'Felix', 'Hanna', 'Jonas'];
 
@@ -53,7 +58,7 @@ export class KroneModule implements GameModule<KrRoom> {
   }
 
   handles(t: string): boolean {
-    return t === 'start' || t === 'addBot' || t === 'krAction' || t === 'krFaction';
+    return t === 'start' || t === 'addBot' || t === 'krAction' || t === 'krFaction' || t === 'krPace';
   }
 
   handle(room: KrRoom, playerId: string, connId: string, msg: Record<string, unknown>): void {
@@ -73,6 +78,10 @@ export class KroneModule implements GameModule<KrRoom> {
         this.host.changed(room, []);
         return;
       }
+      // how long bots wait follows the host, whose table shows the fights in full or in short
+      case 'krPace':
+        if (playerId === room.hostId) room.brisk = msg.brisk === true;
+        return;
       case 'krAction': {
         const m = room.match;
         if (!m || m.phase === 'gameOver') throw new RequestError('BAD_REQUEST', 'Das Spiel läuft nicht.');
@@ -290,7 +299,7 @@ export class KroneModule implements GameModule<KrRoom> {
     const seat = room.seats.find((s) => s.id === cur.id);
     // a bot moves after what is still being shown
     const busy = Math.max(0, room.busyUntil - this.host.now());
-    const delay = seat?.isBot || seat?.away ? 610 + busy : null;
+    const delay = seat?.isBot || seat?.away ? 200 + busy : null;
     const key = delay === null ? null : `${m.seq}:${cur.id}`;
     if (key === room.actKey) return;
     this.clearTimer(room);
@@ -310,8 +319,20 @@ export class KroneModule implements GameModule<KrRoom> {
   }
 
   private commitResult(room: KrRoom, state: State): void {
+    const before = room.match,
+      victim = state.battle && room.seats.find((s) => s.id === state.players[state.battle!.def]?.id);
     room.match = state;
-    room.busyUntil = this.host.now() + (state.battle ? 3150 : 80);
+    // whoever is attacked sees the whole duel and reads its outcome
+    room.busyUntil =
+      this.host.now() +
+      (room.brisk ? 0.6 : 1) *
+        (state.battle
+          ? victim && !victim.isBot && !victim.away
+            ? SHOW.defended
+            : SHOW.fight
+          : before?.current === state.current && before.round === state.round
+            ? SHOW.move
+            : SHOW.turn);
     this.host.changed(room, []);
   }
 
