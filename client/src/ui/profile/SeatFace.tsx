@@ -11,8 +11,8 @@ export function faceColor(look: Look): string | undefined {
   return look && (PROFILE_COLORS[look[1]] ?? PROFILE_COLORS[0]!).hex;
 }
 
-/** the ring in `color` with a thin light line around it, `width` px thick */
-const ring = (color: string, width: number) => `0 0 0 ${width}px ${color}, 0 0 0 ${width + 1.5}px #ffffffb3, 0 4px 10px #0006`;
+/** the ring in `color`, `width` px thick */
+const ring = (color: string, width: number) => `0 0 0 ${width}px ${color}, 0 4px 10px #0006`;
 
 /** plate and ring for the seat circle; without a profile look only the ring, in a lighter shade of the seat's colour */
 export function faceStyle(look: Look, width = 3): CSSProperties {

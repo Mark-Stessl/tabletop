@@ -6,39 +6,52 @@ which mistakes happened, why, and how they were fixed. Open work stays in GOALS.
 
 ## What is done
 
-- Die zersplitterte Krone: a war for a broken crown with six peoples, two maps, fights to watch, bots, coins and a rulebook. Learned: a new map is built in one go and stops the page for over a second, so a picture taken at the first moment covers it; a camera that sees far needs a near plane that is not too near, or thin faces flicker.
-- Glutruine (first called Drachenhort): a wobbly ruin with own pieces, name and physics; pulled with the mouse, two ways to play, 2–6 players with bots. Learned: measure the physics without a browser before tuning bots by eye; only what drops may count as a collapse, or a half-pulled stone ends the game.
-- Flat phone view instead of 3D rooms for Farbblitz, Orakel, Pecunia and Flutwacht: own colour world per game, no overlapping elements up to the maximum player count, hopping pieces and a flickable die in Flutwacht, coin and marker changes shown in Pecunia; Stadtgold and Hoppelstumpf are not offered on phones. Learned: test every screen with the maximum number of players and trust phone screenshots over the desktop emulation of dragging.
-- Zinnenwacht: played with friends online, the 3D room in the stone-and-iron look, eight profile avatars
-- Eichhörnchenalarm: coins for finished matches, music and sounds
-- Farbblitz: the sound panel and the quick end when only bots are left, tried by Mark
-- A colour picker on the profile page
-- Flutwacht (before: Mensch ärgere dich nicht): sea chart as the main board with the wooden board to choose, action buoys and a quick game, boats that sail the way they travel
-- Profile page as an inventory: 45 avatars for all six games, all Stadtgold characters and Orakel card portraits among them and 27 colours; the animals and eight colours are free, locked ones can be looked at with their price
+- Lobbies: the way back and the host badge sit inside every card, sharp pictures of the real tables behind them, four-letter room codes, one online dot for all
+- Main menu: swiping through the games with the mouse, sharp pictures of every table
+- Eichhörnchenalarm played online with friends; a pull goes on when the host comes back
 
-- Schnappalarm (v1.56, first called Crocodoc): press teeth for 2–6 players with bots, elimination until one is left, today with Lumo, Kora, the bear and Glimm; an underwater cabin as the table, water-glass look with bubbles, win screen with ripples, coins by place
-- Coins: every finished match pays by place and length to signed-in players, shown at the end and in the profile; the amount is worked out in the database (needs supabase/accounts.sql run again)
-- Hoppelstumpf second map "Bachlauf": a stream to the carrot, picked by the host in the lobby; played to the very end and confirmed by Mark
-- Flutwacht for up to six: hexagon board, safe fields four after each start, lila and orange (v1.52.0)
+**Die zersplitterte Krone**
+- A war for a broken crown with six peoples, two maps, fights to watch, bots, coins and a rulebook. Learned: a new map is built in one go and stops the page for over a second, so a picture taken at the first moment covers it; a camera that sees far needs a near plane that is not too near, or thin faces flicker.
+- Day and night, places to visit on other players’ turns, smooth camera flights, a loading picture on the way into the lobby
 
-**Platform**
-- Site on GitHub Pages; online rooms over Supabase Realtime, end-to-end encrypted, survive a reload, bots fill seats.
-- A loading screen for every game that stays up until the 3D table is really drawn.
-- Patch notes with a script (`scripts/patchlog.mjs`, every line marked Fix / Neu / Überarbeitung) and GOALS.md; the script also lists the open goals a change may have finished (`scripts/goals.mjs`).
-- Tailwind v4: all screens moved over step by step (v1.39.x), old CSS shrunk from ~13,600 to ~8,800 lines; new UI uses Tailwind utilities only.
-- In-game overhaul (v1.41–v1.49) for all five games: a clear turn display with the action button in one place, staged game-over screens with confetti, one turning close button everywhere.
-- Orakel look (v1.50): brass-and-stars plates and lobby, one score plate, cards dealt from the deck, the oracle's verdict after each round. Mistakes fixed: two turn displays at once (only the hanging plaque now), rules button misplaced twice (ask when a position is unclear), mixed star rules for bids.
-- Orakel: a star wheel shows who deals first; bigger hand cards that lean towards the mouse.
+**Glutruine**
+- First called Drachenhort. A wobbly ruin with own pieces, name and physics; pulled with the mouse, two ways to play, 2–6 players with bots. Learned: measure the physics without a browser before tuning bots by eye; only what drops may count as a collapse, or a half-pulled stone ends the game.
+- Turning a piece freely while pulling it; the dragon only guards the treasure hunt, Klassisch is played without it
 
-**Flutwacht**: wooden board in an attic; "Du bist dran" waits for the bot's piece and sits above the board.
+**Donnerbalken**
+- A card game at a castle tournament for 2–4 players with bots: rent out four outhouses, clean and extend them; painted tavern, card and house art, a rule book
+- The player on turn shows as a ghost hand at the table; every house can be looked at from close by
+- Long games with real players also pay the losers a few coins
 
-**Farbblitz**: colour card game at a round living-room table (felt, wood grain, animated piles); little figures of the players at the table (desktop) that react to +4 and wins; the last card is announced by itself.
+**Zinnenwacht**
+- Played with friends online, the 3D room in the stone-and-iron look, eight profile avatars
 
-**Hoppelstumpf**: rabbit race up a tree stump (cartoon look; the realistic one is archived in archive/hoppel-real); your turn waits for the rabbit.
+**Eichhörnchenalarm**
+- Pulling branches from an oak with real physics for 2–6 players, tried online with friends
+- The host’s tab runs the physics: closed during a pull, the match waits for it to come back
+- Coins for finished matches, music and sounds
 
-**Pecunia non olet** (v1.51): red and beige tavern-wall lobby and in-game UI, all Tailwind, two players face to face, smaller images, tried with 6 players; cards dealt and played with flights and flips, shuffling, a staged victory screen; approved by Mark.
+**Schnappalarm**
+- First called Crocodoc (v1.56). Press teeth for 2–6 players with bots, elimination until one is left, today with Lumo, Kora, the bear and Glimm; an underwater cabin as the table, water-glass look with bubbles, win screen with ripples, coins by place
 
-**Buttons everywhere**: every button that stands on its own sinks and clicks (`ui/keyPress.ts`); "Von oben" has its own pressed look per game (Hoppelstumpf: a tree crown, Flutwacht: walnut with pegs).
+**Seeschlacht**
+- Sinking ships for two from a command bridge at night: own ship models, pegs that drop into the boards, damage on hit ships, a bot in three strengths
+- The lobby lies in front of the calm command room
+
+**Flutwacht**
+- Before: Mensch ärgere dich nicht. Sea chart as the main board with the wooden board to choose, action buoys and a quick game, boats that sail the way they travel
+- For up to six: hexagon board, safe fields four after each start, lila and orange (v1.52.0)
+- Wooden board in an attic; "Du bist dran" waits for the bot's piece and sits above the board.
+
+**Farbblitz**
+- Colour card game at a round living-room table (felt, wood grain, animated piles); little figures of the players at the table (desktop) that react to +4 and wins; the last card is announced by itself.
+- The sound panel and the quick end when only bots are left, tried by Mark
+
+**Hoppelstumpf**
+- Rabbit race up a tree stump (cartoon look; the realistic one is archived in archive/hoppel-real); your turn waits for the rabbit.
+- Second map "Bachlauf": a stream to the carrot, picked by the host in the lobby; played to the very end and confirmed by Mark
+- Checked by Mark (2026-12-14): the Bachlauf map plays well on the deployed site, and there is enough space with 8 players
+- The goal at the Bachlauf is a lucky clover, with four clover avatars to match
 
 **Stadtgold**
 - Full rules (buy, build, rent, trade, auction, mortgage, cards, jail) with bots.
@@ -51,17 +64,33 @@ which mistakes happened, why, and how they were fixed. Open work stays in GOALS.
 - New buildings, roofs and plaster checked by Mark in the game (2026-12-13).
 - Checked by Mark on the deployed site (2026-12-08): figures walk over the flat owner's seals and ropes; no card text sticks out any more.
 
-**Orakel** (our own trick-taking game)
+**Orakel**
 - Rules engine with bots for 3–6 players, always the full game; round 1 is blind; the last bidder must bid at least the missing tricks.
 - Round stone star tower from Blender (arched window with the floating orb, candles, banners, slate table, chairs per seat).
 - Candle-circle lobby with the twelve zodiac signs (a candle lights up for each player), celestial-glass HUD, buttons and toasts, trump sigil and trump-marked cards, a clear "my turn" glow, trump card lying on the deck.
 - Every card illustrated, the yellow Sonne suit redrawn in the full 2:3 card shape (2026-12-08); cards in the trick lie bigger and face you.
 - Checked by Mark on the deployed site (2026-12-08): the blind first round, the dealer's bid minimum and the candle lobby work.
 - New Z and Narr art (2026-12-09), no coloured rim over it; the trump mark on hand cards is a gold tab at the top. Checked on the deployed site: illustrated cards in the hand, in the trick, the trump card on the deck and the rules row all show the new art.
+- Orakel look (v1.50): brass-and-stars plates and lobby, one score plate, cards dealt from the deck, the oracle's verdict after each round. Mistakes fixed: two turn displays at once (only the hanging plaque now), rules button misplaced twice (ask when a position is unclear), mixed star rules for bids.
+- Orakel: a star wheel shows who deals first; bigger hand cards that lean towards the mouse.
+
+**Platform**
+- Site on GitHub Pages; online rooms over Supabase Realtime, end-to-end encrypted, survive a reload, bots fill seats.
+- A loading screen for every game that stays up until the 3D table is really drawn.
+- Patch notes with a script (`scripts/patchlog.mjs`, every line marked Fix / Neu / Überarbeitung) and GOALS.md; the script also lists the open goals a change may have finished (`scripts/goals.mjs`).
+- Tailwind v4: all screens moved over step by step (v1.39.x), old CSS shrunk from ~13,600 to ~8,800 lines; new UI uses Tailwind utilities only.
+- In-game overhaul (v1.41–v1.49) for all five games: a clear turn display with the action button in one place, staged game-over screens with confetti, one turning close button everywhere.
+- Room safety: guests only accept the real host, and empty connections cannot block a room (client/src/net/attack.test.ts)
+- Flat phone view instead of 3D rooms for Farbblitz, Orakel and Flutwacht: own colour world per game, no overlapping elements up to the maximum player count, hopping pieces and a flickable die in Flutwacht; Stadtgold and Hoppelstumpf are not offered on phones. Learned: test every screen with the maximum number of players and trust phone screenshots over the desktop emulation of dragging.
+- Every button that stands on its own sinks and clicks (`ui/keyPress.ts`); "Von oben" has its own pressed look per game (Hoppelstumpf: a tree crown, Flutwacht: walnut with pegs).
+- “Quellen & Lizenzen” on the home page lists every source with its full licence text
+
+**Profile and coins**
+- Profile page as an inventory: 45 avatars for all six games, all Stadtgold characters and Orakel card portraits among them and 27 colours; the animals and eight colours are free, locked ones can be looked at with their price
+- A colour picker on the profile page
+- Coins: every finished match pays by place and length to signed-in players, shown at the end and in the profile; the amount is worked out in the database (needs supabase/accounts.sql run again)
 - Accounts: optional Google sign-in with a profile name, sign-out and account deletion, row level security (supabase/accounts.sql); switched on and working on the deployed site
 - Account safety: tried the usual attacks on the live site (strangers reading or changing data, other sign-up ways, forged tokens, redirects elsewhere); all refused. Sign-in codes work once, "Abmelden" ends the session everywhere; no passwords, so nothing to reset
-- Room safety: guests only accept the real host, and empty connections cannot block a room (client/src/net/attack.test.ts)
-- Checked by Mark (2026-12-14): the Bachlauf map plays well on the deployed site, and there is enough space with 8 players
 
 ## What we learned
 
@@ -102,7 +131,7 @@ which mistakes happened, why, and how they were fixed. Open work stays in GOALS.
 - A new house rule (only the last bidder has a minimum bid) needs its own test.
 - Draw card art in the card's real shape from the start.
 
-**Pecunia non olet**
+**Donnerbalken**
 - Things that must be read (the room code) need contrast: cream tiles on a cream panel disappear.
 - Outlines drawn as shadows get cut off at the edge of a scrolling list; leave a little space below the last row.
 

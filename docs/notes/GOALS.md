@@ -19,6 +19,31 @@ Finished work, what we learned and which mistakes we fixed: [DONE.md](DONE.md). 
 - [ ] Give players their favourite colour in a match where it is still free
 - [ ] Flutwacht's profile figures are still the old pawns: draw figures that fit the sea
 
+## Lobbies and main menu
+
+- [ ] Test with friends: join by the four-letter code and by the link in every game
+- [ ] Orakel and Donnerbalken lobby: a tidier lower panel (previews first)
+
+## Die zersplitterte Krone
+
+- [ ] Play a whole game with friends on the big island: length, the six houses against each other, the coins at the end
+- [ ] The same on the seven islands (harbours, bridge to the middle, 50 shards)
+- [ ] Test with 6 players: does the map stay smooth, does a bot take over when somebody leaves?
+- [ ] Avatars for the profile: the six rulers and own ones (previews first)
+
+## Glutruine
+
+- [ ] Play both modes with friends online: the pulls of the others, turning pieces, the collapse
+- [ ] Test with 6 players
+
+## Donnerbalken
+
+- [ ] Play with 3 and 4 real players: ghost hand, looking at the houses of the others, is the secret passage clear now?
+
+## Seeschlacht
+
+- [ ] Play a whole game against a friend online
+
 ## Flutwacht
 
 - [ ] Test: a whole game with 6 players on the sea chart on the deployed site (boats, ports, player bar)
@@ -26,9 +51,7 @@ Finished work, what we learned and which mistakes we fixed: [DONE.md](DONE.md). 
 
 ## Eichhörnchenalarm
 
-- [ ] Play it with friends online and tell what feels off (lobby, table, the pulls of other players)
 - [ ] Test with 6 players
-- [ ] The host's tab runs the physics: if it is closed during a pull, the match waits for it to come back
 
 ## Zinnenwacht
 
@@ -67,7 +90,6 @@ Games that already exist elsewhere get our own name, art and world; rules may st
 - [ ] Minigolf (maybe: own courses; needs physics)
 - [ ] Bluffing bar like Liar's Bar (own tavern, characters and name)
 - [ ] Who is it? like Guess Who (German streamers, European kings, internet personalities; living people only with their OK)
-- [ ] Snake
 - [ ] Reise nach Jerusalem
 - [ ] Das Spiel des Lebens
 - [ ] 3D chess

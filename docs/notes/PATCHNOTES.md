@@ -1,5 +1,14 @@
 # Patch notes
 
+- `v1.70.24` · 2026-12-26 · Alle: 🔴 **Fix** · Kein heller Rand mehr um den farbigen Ring der Avatare
+
+- `v1.70.23` · 2026-12-26 · Alle: 🟡 **Überarbeitung** · Das Hauptmenü zeigt von jedem Spiel ein neues, scharfes Bild
+
+- `v1.70.22` · 2026-12-26 · Glutruine: 🟡 **Überarbeitung** · In der Lobby kopiert jetzt der Raumcode selbst den Link
+
+- `v1.70.21` · 2026-12-26 · Farbblitz: 🟡 **Überarbeitung** · Zurück und „Du bist Host“ sitzen in der Lobby über dem gelben Band, die Karte ist dafür höher
+
+
 - `v1.70.20` · 2026-12-26 · Alle: 🟡 **Überarbeitung** · Glutruine: Raumcode und Link kopieren stechen in der Lobby mehr heraus
 
 - `v1.70.19` · 2026-12-26 · Alle: 🟡 **Überarbeitung** · Seeschlacht zeigt in der Lobby die Kommandozentrale statt des drehenden Radars

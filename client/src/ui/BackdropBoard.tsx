@@ -19,7 +19,7 @@ import waldlicht from './backdrops/hoppel-waldlicht.webp';
 import mensch from './backdrops/mensch.webp';
 import stadtgold from './backdrops/stadtgold.webp';
 import zinnenwacht from './backdrops/zinnenwacht.webp';
-import orakel from './home/shots/orakel.jpg';
+import orakel from './home/shots/orakel.webp';
 import seeschlacht from './seeschlacht/bridge.webp';
 
 const PICTURES: Record<string, string> = { mensch, stadtgold, farbblitz, 'hoppel-stump': waldlicht, 'hoppel-bach': bachlauf, orakel, seeschlacht, eichhoernchen, zinnenwacht, 'crocodoc-croco': croco, 'crocodoc-bear': bear, 'crocodoc-lion': lion, 'crocodoc-dragon': dragon };

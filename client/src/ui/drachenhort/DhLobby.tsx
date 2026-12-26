@@ -6,7 +6,7 @@ import { toast } from 'sonner';
 import { drachenhort, DH_SEAT_COLORS, type DhSeat, type RoomInfo } from '@tabletop/shared';
 import { roomLink } from '../../net/session';
 import { play } from '../../audio/sound';
-import { BackIcon, copyText, LinkIcon, HostChip, XIcon, SeatDot } from '../common';
+import { BackIcon, CheckIcon, copyText, LinkIcon, HostChip, XIcon, SeatDot } from '../common';
 import { seatOf } from './DhIcons';
 import { At, DhStage, Heading, Niche, Shield, Torch } from './DhWall';
 
@@ -69,11 +69,13 @@ export function DhLobby({ room, seats, mode, playerId, isHost, hostTab, onMode, 
             <button className="dhw__back" onClick={onLeave} aria-label="Zurück zur Spieleauswahl">
               <BackIcon size={18} /> Zurück
             </button>
-            <span className="dhw__code" aria-label={`Raumcode ${room.code.split('').join(' ')}`}>
-              {room.code}
-            </span>
-            <button className="dhw__link" onClick={copyLink}>
-              <LinkIcon size={16} /> {copied ? 'Link kopiert' : 'Link kopieren'}
+            {/* the code itself copies the link */}
+            <button className="dhw__code" data-copied={copied || undefined} onClick={copyLink} title="Link kopieren" aria-label={`Raumcode ${room.code.split('').join(' ')}, Link kopieren`}>
+              <span className="dhw__letters">{room.code}</span>
+              <span className="dhw__copy" aria-live="polite">
+                {copied ? <CheckIcon size={15} /> : <LinkIcon size={15} />}
+                {copied ? 'Kopiert' : 'Link kopieren'}
+              </span>
             </button>
             {hostTab && <HostChip />}
           </div>

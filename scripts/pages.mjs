@@ -126,13 +126,15 @@ const finished = done.reduce((n, g) => n + g.lines.length, 0);
   const mistakes = part('Mistakes, why they happened, how we fixed them').split('\n').filter((l) => l.startsWith('|')).slice(2).map((l) => l.slice(1, -1).split(/\s\|\s/).map((c) => c.trim()));
   const list = (lines, mark) => lines.map((l) => `- ${mark} ${l}`).join('\n');
   const trophy = (n) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64"><style>.t{animation:t 4s ease-in-out ${-n * 0.5}s infinite}@keyframes t{50%{transform:translateY(-4px)}}${CALM}</style><g class="t" fill="#e8b85a" stroke="#8a5f14" stroke-width="2" stroke-linejoin="round"><path d="M18 8h28v14a14 14 0 0 1-28 0z"/><path d="M18 12H9q0 14 12 15M46 12h9q0 14-12 15" fill="none" stroke="#e8b85a" stroke-width="4"/><path d="M28 36h8v10h8v8H20v-8h8z"/></g></svg>`;
-  const cup = img('trophy', trophy(0), '', '56');
+  const cup = img('trophy', trophy(0), '', '72');
+  const shelf = [5, 6, 4].find((n) => done.length % n === 0) ?? 5;
   write('DONE.md', [
     '# Done and learned',
     banner('done', 'The Trophy Room', 'Everything finished, and what it taught us', [`${finished} finished`, `${learned.length} lessons`, `${mistakes.length} mistakes fixed`], 'The Trophy Room: everything finished and what it taught us'),
     P('<a href="GOALS.md">Goals</a> · <a href="PATCHNOTES.md">Patch notes</a>'),
     bannerStrip('done-shelf', 'On the shelf', `${finished} finished`, '#ffcd64', 5),
-    table(done.map((g) => `<td width="50%" align="center">${cup}<br><b>${md(g.name)}</b><br><sub>${g.lines.length} ${g.lines.length === 1 ? 'thing' : 'things'} finished</sub></td>`), 2),
+    // as many per row as fill every row (15 groups: three rows of five)
+    table(done.map((g) => `<td width="${Math.floor(100 / shelf)}%" align="center">${cup}<br><b>${md(g.name)}</b><br><sub>${g.lines.length} ${g.lines.length === 1 ? 'thing' : 'things'} finished</sub></td>`), shelf),
     ...done.map((g) => fold(`<b>${md(g.name)}</b>`, list(g.lines, '✅'))),
     bannerStrip('done-lessons', 'What we learned', `${learned.length} lessons`, '#77cca5', 3),
     list(learned, '💡'),
