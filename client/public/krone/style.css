@@ -263,7 +263,7 @@ dialog button:focus-visible { outline-color: #a3261d; }
 .slot > small { position: absolute; left: 50%; top: calc(100% + 3px); translate: -50% 0; font-size: min(15px, calc(var(--ds) * 0.265)); line-height: 1.1; color: #f3e6c8; opacity: 0; transition: opacity 0.4s ease; }
 .named .slot > small { opacity: 1; }
 .sift .slot { opacity: 0.32; }
-.sift .slot.lit { opacity: 1; transform: translateY(-4px); }
+.sift .slot.lit { opacity: 1; transform: translateY(-4px); transition-delay: var(--after, 0ms); }
 .fly, .cube { position: absolute; inset: 0; transform-style: preserve-3d; }
 .fly { animation: hopDie 1.4s var(--delay) both, slideDie 1.4s var(--delay) cubic-bezier(0.2, 0.6, 0.4, 1) both; }
 .cube { animation: spinDie 1.4s var(--delay) both; }

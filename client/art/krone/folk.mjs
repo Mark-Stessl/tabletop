@@ -1,5 +1,5 @@
 // The six houses as low-poly heroes, the grey guard of the free lands and the holy guards of shrine and throne. `bake.mjs` turns them into the game's file.
-// Parts the game moves: arm, weapon (turns in the fist), off and shaft (the elf's other arm and its arrow), leg0, leg1, wing0, wing1 (dragon, Himmelsgarde), neck, head and jaw (dragon).
+// Parts the game moves: hind, fore, tail and tip (dragon), arm, weapon (turns in the fist), off and shaft (the elf's other arm and its arrow), leg0, leg1, wing0, wing1 (dragon, Himmelsgarde), neck, head and jaw (dragon).
 import * as T from 'three';
 import { Poly, V, mix, lerp, turn, frame, oval, grow } from './poly.mjs';
 const { sin, cos, PI, hypot, abs, max, min } = Math;
@@ -204,7 +204,7 @@ export function knight(pose = {}, { blue = '#2f5fae', deep = '#24467f', trim: GO
     face(m, { skin, eye: '#3f8fe0', brows: '#6b431f', stern: 0.55, ears: '' });
     ears(m, skin, 'round');
     beard(m, hair, { long: 0.32, width: 0.9 });
-    shortHair(m, hair);
+    shortHair(m, hair, 1, helm);
     if (helm) {
       const H = (y, r) => oval(y, 0.86 * r, 1.02 * r, { n: 10, cz: -0.04, p: 0.95 });
       m.loft([H(0.3, 1.02), H(0.6, 1), H(0.95, 0.8), H(1.22, 0.4), H(1.3, 0.08)], STEEL, { mat: 'metal', capA: '#2a2d31' });
@@ -252,9 +252,11 @@ function beard(m, color, { long = 0.3, width = 1, wide = 1, jaw = 1, sideburn = 
   // moustache in two wedges
   for (const k of [-1, 1]) wedge(m, [[k * 0.02, -0.33, 0.93], [k * 0.2, -0.38, 0.88], [k * 0.36, -0.62, 0.72]], [[0.07, 0.07], [0.075, 0.06], [0.02, 0.02]], color, { ref: [0, 1, 0] });
 }
-function shortHair(m, color, wide = 1) {
+function shortHair(m, color, wide = 1, helm = false) {
   const R = headRings({ wide });
   const g = (i, t, dy = 0) => R[i].map(([x, y, z], k) => [x * (1 + t), y + dy, z * (1 + t) - 0.02]);
+  // under a helmet only the fringe at the neck and the temples shows
+  if (helm) return m.loft([g(2, 0.03, 0.02), g(3, 0.05), g(4, 0.04)].map((r) => { const h = [2, 3, 4, 5, 6, 7, 8].map((k) => [r[k][0], min(r[k][1], 0.32), r[k][2]]); return [...h, ...[...h].reverse().map(([x, y, z]) => [x * 0.8, y, z * 0.8])]; }), color);
   // back and sides
   const back = (r) => [r[2], r[3], r[4], r[5], r[6], r[7], r[8]];
   m.loft([g(3, 0.06, 0.02), g(4, 0.1), g(5, 0.12), g(6, 0.13)].map((r, i) => { const h = back(r); if (i < 2) h[0] = [h[1][0] * 1.0, h[0][1], h[1][2] + 0.12], h[6] = [h[5][0], h[6][1], h[5][2] + 0.12]; return [...h, ...[...h].reverse().map(([x, y, z]) => [x * 0.8, y, z * 0.8])]; }), color);
@@ -418,7 +420,7 @@ export function orc(pose = {}) {
   m.as('weapon', () => m.within(m.hold(grips[0]), () => {
     m.tube([[0, -0.5, 0], [0, 0.2, 0], [0, 0.86, 0]], [0.023, 0.024, 0.021], '#6b4226', { n: 6 });
     for (const y of [-0.08, 0.0, 0.08, 0.5]) m.tube([[0, y - 0.018, 0], [0, y + 0.018, 0]], [0.029], '#3b2414', { n: 6 });
-    m.within(turn([0, 0.7, 0], [0, pose.axe ?? PI * 0.8, 0]), () => {
+    m.within(turn([0, 0.7, 0], [0, pose.axe ?? PI * -0.56, 0]), () => {
       m.block([0, 0, 0], [0.045, 0.1, 0.036], '#464d55', { mat: 'metal' });
       const B = [[0.03, 0.07], [0.13, 0.1], [0.24, 0.23], [0.29, 0.09], [0.27, 0.03], [0.3, -0.03], [0.27, -0.15], [0.19, -0.27], [0.13, -0.11], [0.03, -0.07]];
       m.plate(B, 0.04, '#7c858e', { inset: 0.16, edge: '#d3d9de', back: '#7c858e', mat: 'metal' });
@@ -497,6 +499,7 @@ export function lich() {
 
 /* ── Drachen ── */
 // Neck, head and jaw are separate joints, each reaching well into the one before, so the dragon can rear up and spit fire in one piece.
+// So are the four links of the tail, the legs and the outer half of each wing, which folds along its last finger.
 const SNOUT = turn([0, 1.725, 0.17], [0.12, 0.1, 0], 0.18);
 export function dragon() {
   const m = new Poly(), red = '#b23a34', bright = '#c74a3b', dark = '#7d2527', belly = '#dda75c', pale = '#eec07c', horn = '#e6dabd', web = '#d9743f', bone = '#d8bd92';
@@ -529,10 +532,15 @@ export function dragon() {
   plates(m.tube(spine, girth, skin, { n: 8, phase: 0, ref: [0, 0.15, 1] }), spine, 4.0, 1.0, 6);
   crest(spine, girth, 0.5, 4.2, 6, (u) => 0.09 + 0.05 * sin(u * PI));
   const tail = [[0, 0.32, -0.32], [0.07, 0.2, -0.49], [0.24, 0.125, -0.56], [0.42, 0.1, -0.46], [0.53, 0.082, -0.23], [0.55, 0.072, 0.03], [0.52, 0.08, 0.21], [0.465, 0.12, 0.35], [0.41, 0.2, 0.43]], thick = [0.165, 0.145, 0.118, 0.097, 0.079, 0.063, 0.05, 0.039, 0.028];
-  m.tube(tail, thick, (i, k) => (k === 0 || k === 7 ? dark : k === 3 || k === 4 ? belly : red), { n: 8, ref: [0, 1, 0] });
-  for (let i = 2; i < 14; i++) { const t = i / 2, a = Math.floor(t), p = lerp(tail[a], tail[a + 1], t - a), r = mix(thick[a], thick[a + 1], t - a), d = V(tail[a + 1]).sub(V(tail[a])).normalize(), h = 0.085 - i * 0.004; m.spike([p[0], p[1] + r * 0.8, p[2]], [p[0] - d.x * h * 0.6, p[1] + r + h, p[2] - d.z * h * 0.6], 0.026 - i * 0.001, bone); }
+  const link = (t, fn) => { const q = min(3, Math.floor(t / 2)); m.as('tail' + q, () => { m.grips['tail' + q] = tail[q * 2]; fn(q); }); };
+  for (let q = 0; q < 4; q++) link(q * 2, () => {
+    m.tube(tail.slice(q * 2, q * 2 + 3), thick.slice(q * 2, q * 2 + 3), (i, k) => (k === 0 || k === 7 ? dark : k === 3 || k === 4 ? belly : red), { n: 8, ref: [0, 1, 0] });
+    // a rounded joint fills the gap when the tail bends the other way
+    if (q) m.orb(tail[q * 2], thick[q * 2] * 0.97, red, { n: 7, rows: 4 });
+  });
+  for (let i = 2; i < 14; i++) link(i / 2, () => { const t = i / 2, a = Math.floor(t), p = lerp(tail[a], tail[a + 1], t - a), r = mix(thick[a], thick[a + 1], t - a), d = V(tail[a + 1]).sub(V(tail[a])).normalize(), h = 0.085 - i * 0.004; m.spike([p[0], p[1] + r * 0.8, p[2]], [p[0] - d.x * h * 0.6, p[1] + r + h, p[2] - d.z * h * 0.6], 0.026 - i * 0.001, bone); });
   // the blade grows out of the last bend of the tail
-  m.within(frame(tail.at(-1), V(tail.at(-1)).sub(V(tail.at(-2))).toArray(), [0.9, 0.5, 0.5]), () => m.plate([[0.024, -0.05], [0.034, 0.02], [0.125, 0.02], [0.08, 0.12], [0, 0.28], [-0.08, 0.12], [-0.125, 0.02], [-0.034, 0.02], [-0.024, -0.05]], 0.044, dark, { inset: 0.12, edge: bright, back: dark }));
+  link(7, () => m.within(frame(tail.at(-1), V(tail.at(-1)).sub(V(tail.at(-2))).toArray(), [0.9, 0.5, 0.5]), () => m.plate([[0.024, -0.05], [0.034, 0.02], [0.125, 0.02], [0.08, 0.12], [0, 0.28], [-0.08, 0.12], [-0.125, 0.02], [-0.034, 0.02], [-0.024, -0.05]], 0.044, dark, { inset: 0.12, edge: bright, back: dark })));
   // a paw: broad back of the hand, three toes with claws, a spur behind. The leg ends inside it.
   const paw = (x, z, yaw, s = 1) => m.within(turn([x, 0.017, z], [0, yaw, 0], s), () => {
     const cut = (q, w, h) => [[-w, 0, q], [w, 0, q], [w * 1.04, h * 0.5, q], [w * 0.62, h, q], [-w * 0.62, h, q], [-w * 1.04, h * 0.5, q]];
@@ -545,6 +553,8 @@ export function dragon() {
   });
   for (const k of [-1, 1]) {
     // hind leg: haunch, shin back to the heel, foot forward
+    m.part = 'hind' + (k < 0 ? 0 : 1);
+    m.grips[m.part] = [k * 0.2, 0.4, -0.15];
     scales([k * 0.2, 0.37, -0.17], [0.125, 0.2, 0.21], [0.5, 0, 0], [], bright);
     m.tube([[k * 0.2, 0.42, -0.14], [k * 0.27, 0.41, -0.02], [k * 0.3, 0.33, 0.055]], [[0.1, 0.13], [0.09, 0.11], [0.07, 0.075]], red, { n: 7 });
     m.tube([[k * 0.297, 0.36, 0.04], [k * 0.31, 0.24, -0.06], [k * 0.32, 0.11, -0.19]], [[0.078, 0.082], [0.066, 0.07], [0.05, 0.05]], red, { n: 7 });
@@ -552,7 +562,10 @@ export function dragon() {
     m.spike([k * 0.32, 0.13, -0.21], [k * 0.325, 0.17, -0.31], 0.026, horn);
     paw(k * 0.33, -0.02, k * 0.2, 1.02);
     // foreleg from the shoulder down into the paw
+    m.part = 'body';
     scales([k * 0.155, 0.9, 0.045], [0.1, 0.16, 0.14], [0, 0, k * 0.2], [[k * 1.0, 0.5, 0.95], [k * 1.75, 0.4, 0.95], [k * 0.75, -0.05, 1], [k * 1.4, -0.05, 1], [k * 1.1, -0.55, 0.95], [k * 1.8, -0.5, 0.95]], bright);
+    m.part = 'fore' + (k < 0 ? 0 : 1);
+    m.grips[m.part] = [k * 0.155, 0.9, 0.045];
     m.tube([[k * 0.15, 0.94, 0.04], [k * 0.2, 0.79, 0.045], [k * 0.228, 0.61, 0.03], [k * 0.215, 0.44, 0.1], [k * 0.185, 0.22, 0.2], [k * 0.175, 0.07, 0.25]], [[0.085, 0.11], [0.09, 0.115], [0.068, 0.078], [0.064, 0.068], [0.05, 0.054], [0.054, 0.058]], red, { n: 7 });
     m.spike([k * 0.232, 0.62, -0.02], [k * 0.25, 0.68, -0.15], 0.03, horn);
     paw(k * 0.175, 0.27, k * 0.12, 1.06);
@@ -563,9 +576,12 @@ export function dragon() {
     m.tube([wr, [wr[0] - k * 0.01, wr[1] + 0.09, wr[2] + 0.06], [wr[0] - k * 0.04, wr[1] + 0.19, wr[2] + 0.06]], [0.03, 0.022, 0.003], horn, { n: 5 });
     m.spike(elb, [elb[0] + k * 0.02, elb[1] - 0.05, elb[2] - 0.12], 0.03, horn);
     const knee = tips.map((t, i) => { const h = lerp(wr, t, 0.5); return [h[0] + k * (0.06 - i * 0.02), h[1] + 0.07 - i * 0.02, h[2] - 0.05]; });
-    tips.forEach((t, i) => { m.tube([wr, knee[i], t], [0.028, 0.02, 0.007], dark, { n: 5 }); m.spike(t, lerp(knee[i], t, 1.1), 0.011, horn); });
+    const wing = m.part, tip = 'tip' + wing.at(-1);
+    m.grips[tip] = wr;
+    tips.forEach((t, i) => { m.part = i < 2 ? tip : wing; m.tube([wr, knee[i], t], [0.028, 0.02, 0.007], dark, { n: 5 }); m.spike(t, lerp(knee[i], t, 1.1), 0.011, horn); });
     const F = [...tips.map((t, i) => [wr, knee[i], t]), [elb, lerp(elb, root, 0.5), root]];
     for (let q = 0; q < 3; q++) {
+      m.part = q < 2 ? tip : wing;
       const [a0, a1, a2] = F[q], [b0, b1, b2] = F[q + 1], c1 = lerp(a1, b1, 0.5), c2 = lerp(lerp(a2, b2, 0.5), wr, 0.26), c0 = lerp(a0, b0, 0.5);
       c1[2] -= 0.05; c2[2] -= 0.04;
       const cc = [web, '#c9603a'];

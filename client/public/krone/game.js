@@ -27,7 +27,7 @@ window.boot = async function (T, K, offline = false) {
     ['hall', 'win', 'march'].map((n) => [n, new Audio(n + '.mp3')]),
   );
   // client/art/krone/sounds.mjs builds these; several takes each, so no two blows sound the same
-  const TAKES = { swipe: 3, parry: 3, iron: 3, buckler: 2, chop: 2, bow: 3, pull: 1, arrow: 2, stuck: 1, fire: 1, walk: 1, build: 1, pick: 6, muster: 6, charge: 6, cry: 6, tactic: 3, guard: 3 };
+  const TAKES = { swipe: 3, parry: 3, iron: 3, buckler: 2, chop: 2, bow: 3, pull: 1, arrow: 2, stuck: 1, fire: 1, blaze: 1, inhale: 1, wing: 2, lift: 2, count: 3, block: 2, sift: 2, tally: 1, walk: 1, build: 1, pick: 6, muster: 6, charge: 6, cry: 6, tactic: 3, guard: 3 };
   for (const [n, takes] of Object.entries(TAKES))
     for (let i = 0; i < takes; i++) audio[n + i] = new Audio('sound/' + n + i + '.mp3');
   // one recording of a throw per die, twice over for a big fight
@@ -109,12 +109,32 @@ window.boot = async function (T, K, offline = false) {
   function sweep(f, at) {
     // the Himmelsgarde swings burning blades
     if (f < 0 && at === 0) play('fire0', 0.4);
-    strikeSound(f === 1 ? 'bow' : f === 5 ? 'fire' : 'swipe', heavy(f) ? 0.78 : 1);
+    strikeSound(f === 1 ? 'bow' : f === 5 ? 'blaze' : 'swipe', heavy(f) ? 0.78 : 1);
+  }
+  // before a blow falls the weapon is raised: the bow creaks, a dragon draws breath, everything else sweeps through the air
+  function raise(f, share = 1) {
+    play(f === 1 ? 'pull0' : f === 5 ? 'inhale0' : heavy(f) ? 'lift1' : 'lift0', share);
+  }
+  /* What happens to the dice can be heard: each one that counts is set forward with a knock, the others are swept aside.
+     Spells of silence in a fight feel like waiting. */
+  const LATER = 105;
+  function setDice(kind, places, idle, share) {
+    if (idle) strikeSoft('sift', 0, share);
+    places.forEach((_, i) => strikeSoft(kind, (idle ? 150 : 40) + i * LATER, share, 1 + 0.055 * Math.min(i, 6)));
+  }
+  function strikeSoft(name, wait, share, rate = 1) {
+    const c = film,
+      key = name + (take++ % TAKES[name]);
+    setTimeout(() => {
+      if (film !== c) return;
+      audio[key].preservesPitch = false;
+      audio[key].playbackRate = rate;
+      play(key, share);
+    }, wait * (quick ? 0.55 : 1));
   }
   function contact(f, blocked) {
     if (f === 5) return;
     if (f === 1) return strikeSound(blocked ? 'stuck' : 'arrow');
-    if (f === 5) return strikeSound(blocked ? 'buckler' : 'chop', 0.9);
     strikeSound(blocked ? (heavy(f) ? 'buckler' : 'parry') : heavy(f) ? 'chop' : 'iron', f === 2 ? 0.92 : 1);
   }
   // Some embedded previews block WebGL. Keep every move playable on the same axial map.
@@ -1201,7 +1221,11 @@ window.boot = async function (T, K, offline = false) {
   // brighten the dice that count right now
   const light = (k, places) => {
     ring.dice[k].classList.toggle('sift', !!places);
-    [...ring.dice[k].children].forEach((v, i) => v.classList.toggle('lit', !!places?.includes(i)));
+    [...ring.dice[k].children].forEach((v, i) => {
+      const n = places ? places.indexOf(i) : -1;
+      v.style.setProperty('--after', Math.max(0, n) * LATER + 'ms');
+      v.classList.toggle('lit', n >= 0);
+    });
   };
   function fall(k, of, n) {
     const box = ring.men[k];
@@ -1270,7 +1294,14 @@ window.boot = async function (T, K, offline = false) {
     sequence(
       c,
       (c.fast ? 1000 : 2100) * (quick ? 0.5 : 1),
-      (k) => scene.pose?.(k * 0.34, e),
+      (k) => {
+        scene.pose?.(k * 0.34, e);
+        // every stroke of the dragon's wings is heard
+        if (af === 5 && !c.fast) {
+          const stroke = Math.floor((3.25 * (k * 0.34 - 0.01)) / 0.27);
+          if (stroke > (c.stroke ?? -1) && stroke < 3) strikeSoft('wing', 60, [0.7, 0.9, 1][(c.stroke = stroke)]);
+        }
+      },
       () => {
         if (!order) return reveal(c);
         if (c.fast) return release(c);
@@ -1316,6 +1347,16 @@ window.boot = async function (T, K, offline = false) {
       }),
     );
   }
+  /* A dragon takes its time: a long breath, the head snaps forward, more than a second of fire, then it straightens up.
+     Gives the moment in the choreography of scene.js for the seconds that have passed, and how long the fire has burned. */
+  function breath(sec, from, to) {
+    const late = from > 0.5 ? 0.137 : 0,
+      way = [[0, from], [1.4, 0.468 + late], [1.6, 0.4905 + late], [2.75, 0.519 + late], [3.3, late ? 0.72 : 0.56], [3.7, to]],
+      i = Math.max(0, way.findIndex(([at]) => at > sec) - 1) || (sec >= 3.3 ? 4 : 0),
+      [t0, k0] = way[i],
+      [t1, k1] = way[i + 1];
+    return [Math.min(to, k0 + ((k1 - k0) * (sec - t0)) / (t1 - t0)), sec - 1.5];
+  }
   function reveal(c) {
     c.phase = 'roll';
     const { e, af, df } = c,
@@ -1330,16 +1371,17 @@ window.boot = async function (T, K, offline = false) {
     swap(ring.line, 'Die Würfel fallen');
     swap(ring.foot, '');
     toss(c);
+    const share = c.own ? 1 : 0.55;
     let swung = false,
-      drawn = 0,
+      raised = 0,
       hit = false,
       returned = false,
       counter = false;
-    // an elf draws the bow first; both sides may do so, each once
-    const draw = (f, side) => {
-      if (f !== 1 || drawn & side) return;
-      drawn |= side;
-      play('pull0');
+    // both sides raise their weapon, each once
+    const lift = (f, side) => {
+      if (raised & side) return;
+      raised |= side;
+      raise(f, share);
     };
     const blow = () => {
       if (hit) return;
@@ -1365,15 +1407,21 @@ window.boot = async function (T, K, offline = false) {
       c.phase = 'strike';
       ring.dice.forEach((v) => v.classList.add('named'));
       ring.mark(1, guards[e.guard]);
+      // both plans lie open: first how they attack, then how the others stand against it
+      play('tactic' + e.attack, share);
+      setTimeout(() => film === c && play('guard' + e.guard, share), 380 * (quick ? 0.55 : 1));
       swap(ring.line, K.tactics[e.attack] + ' gegen ' + K.guards[e.guard]);
     };
+    const tally = () => play('tally0', share);
     const showHits = () => {
         light(0, sum.hits.dice);
+        setDice('count', sum.hits.dice, sum.hits.dice.length < e.ad.length, share);
         swap(ring.line, count(sum.hits.n, 'Treffer', 'Treffer') + why(sum.hits));
         swap(ring.foot, calc(hits));
       },
       showBlocks = () => {
         light(1, sum.blocks.dice);
+        setDice('block', sum.blocks.dice, sum.blocks.dice.length < e.dd.length, share);
         swap(ring.line, (sum.blocks.n ? count(sum.blocks.n, 'Block', 'Blocks') : 'Kein Block') + why(sum.blocks));
         swap(ring.foot, calc(hits, blocks));
       };
@@ -1383,6 +1431,7 @@ window.boot = async function (T, K, offline = false) {
           [900, settled],
           [1000, showHits],
           [1000, showBlocks],
+          [900, () => (swap(ring.foot, calc(hits, blocks, total)), tally(), setTimeout(() => film === c && lift(af, 1), 200))],
           [230, () => sweep(af)],
           [900, () => (blow(), swap(ring.foot, calc(hits, blocks, total)))],
           ...(strikesBack ? [[230, () => sweep(df, e.to)]] : []),
@@ -1394,17 +1443,19 @@ window.boot = async function (T, K, offline = false) {
           [1500, showHits],
           [1500, showBlocks],
           [
-            1750,
-            () => swap(ring.foot, calc(hits, blocks, total)),
+            af === 5 ? 3300 : 1900,
+            () => (swap(ring.foot, calc(hits, blocks, total)), tally()),
             (u) => {
-              const k = 0.34 + u * 0.22;
-              scene.pose?.(k, e);
-              if (k >= 0.365) draw(af, 1);
-              if (!swung && k >= 0.455) {
+              const [k, burning] = af === 5 ? breath(u * 3.3, 0.34, 0.56) : [0.34 + u * 0.22];
+              scene.pose?.(k, e, burning);
+              if (k >= (af === 5 ? 0.345 : 0.362)) lift(af, 1);
+              // whoever will strike back is raising his weapon already
+              if (strikesBack && df !== 1 && df !== 5 && k >= 0.505) lift(df, 2);
+              if (!swung && (af === 5 ? burning >= -0.06 : k >= 0.455)) {
                 swung = true;
                 sweep(af);
               }
-              if (k >= 0.489) blow();
+              if (af === 5 ? burning >= 0.3 : k >= 0.489) blow();
             },
           ],
           ...(strikesBack
@@ -1414,27 +1465,29 @@ window.boot = async function (T, K, offline = false) {
                   () => {
                     light(1, sum.back.dice);
                     light(0, sum.cover.dice);
+                    setDice('count', sum.back.dice, false, share);
+                    setTimeout(() => film === c && setDice('block', sum.cover.dice, false, share), 420);
                     swap(ring.line, 'Gegenschlag' + why(sum.back));
                     swap(ring.foot, calc(chip(sum.back.n, sum.back.n === 1 ? 'Schlag' : 'Schläge', 'def'), '<i>−</i>' + chip(Math.min(sum.back.n, sum.cover.n), 'abgewehrt', 'atk'), '<i>=</i>' + chip(Math.max(0, sum.back.n - sum.cover.n), 'durch', 'all')));
                   },
                   (u) => {
                     scene.pose?.(0.56, e);
-                    if (u >= 0.7) draw(df, 2);
+                    if (u >= (df === 5 ? 0.45 : 0.7) && (df === 1 || df === 5)) lift(df, 2);
                   },
                 ],
               ]
             : []),
           [
-            strikesBack ? 2000 : e.lost ? 1700 : 1000,
+            strikesBack ? (df === 5 ? 3700 : 2000) : e.lost ? 1700 : 1000,
             null,
             (u) => {
-              const k = 0.56 + u * 0.3;
-              scene.pose?.(k, e);
-              if (strikesBack && !returned && k >= 0.592) {
+              const [k, burning] = strikesBack && df === 5 ? breath(u * 3.7, 0.56, 0.86) : [0.56 + u * 0.3];
+              scene.pose?.(k, e, burning);
+              if (strikesBack && !returned && (df === 5 ? burning >= -0.06 : k >= 0.592)) {
                 returned = true;
                 sweep(df, e.to);
               }
-              if (k >= 0.626 && (strikesBack || e.lost)) answer();
+              if ((strikesBack && df === 5 ? burning >= 0.3 : k >= 0.626) && (strikesBack || e.lost)) answer();
             },
           ],
           [strikesBack || e.lost ? 700 : 100, null],

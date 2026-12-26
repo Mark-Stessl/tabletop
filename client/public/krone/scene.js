@@ -3252,18 +3252,12 @@ window.realmScene = function (THREE, K, pick, inspect, folk) {
       return a;
     })());
   const impacts = window.realmImpact(T, world);
-  const arrow = g(world),
-    breath = g(world);
+  const fire = window.realmFire(T, world);
+  const arrow = g(world);
   rod(arrow, leather, [-0.3, 0, 0], [0.12, 0, 0], 0.007);
   rod(arrow, steel, [0.11, 0, 0], [0.18, 0, 0], 0.022, 0.002);
   for (let j of [-1, 1]) rod(arrow, green, [-0.2, 0, 0], [-0.3, j * 0.026, 0], 0.01);
-  arrow.visible = breath.visible = false;
-  for (let j = 0; j < 54; j++)
-    ball(
-      breath,
-      new T.MeshBasicMaterial({ color: [0xe8451a, 0xff8a24, 0xffcf52][j % 3], transparent: true, opacity: 0.8, depthWrite: false, fog: false }),
-      0, 0, 0, 1, 1, 1,
-    );
+  arrow.visible = false;
   // The streak a weapon leaves: a ribbon through the places its tip has just been, whatever the frame rate.
   const STREAK = 18,
     trail = new T.Mesh(
@@ -3940,7 +3934,8 @@ window.realmScene = function (THREE, K, pick, inspect, folk) {
   function finish() {
     if (!fight) return;
     shock.visible = trail.visible = false;
-    fight.a.root.visible = fight.b.root.visible = arrow.visible = breath.visible = false;
+    fight.a.root.visible = fight.b.root.visible = arrow.visible = false;
+    fire.hide();
     fight = null;
     flare.intensity = 0;
     impacts.hide();
@@ -3965,33 +3960,16 @@ window.realmScene = function (THREE, K, pick, inspect, folk) {
     who.torso.rotation.z += 0.014 * sin(motionTime * 2.4 + who.f);
     // a step into the blow
     who.legs.forEach((leg, i) => (leg.rotation.z = (who.gait?.[i] || 0) + (i ? 0.34 : -0.28) * down * (1 - back) * reach));
-    if (who.neck) rear(who, up * (1 - down) * (1 - back) * reach, down * (1 - back) * reach);
+    who.breath = [up * (1 - down) * (1 - back) * reach, down * (1 - back) * reach];
   }
-  // The dragon's neck swings from the chest and carries head and jaw along: drawn back to breathe in, thrown forward to spit fire.
-  function rear(who, up, out) {
-    who.neck.rotation.z = 0.36 * up - 0.42 * out + 0.02 * sin(motionTime * 1.9);
-    who.head.rotation.z = -0.3 * up + 0.3 * out;
-    who.jaw.rotation.z = -0.12 * up - 0.5 * out;
-  }
-  // The flames leave the mouth wherever the head is, and open towards the target. u runs from 0 to 1 over one breath.
+  // The flames leave the mouth wherever the head is. s: seconds since they broke out.
   const mouth = new T.Vector3(),
-    flames = new T.Vector3();
-  function spit(who, u, x, y, z, t) {
-    breath.visible = true;
+    prey = new T.Vector3();
+  function spit(who, s, x, y, z) {
     who.root.updateWorldMatrix(true, true);
     who.head.localToWorld(mouth.set(0.29, 0.0, 0));
     world.worldToLocal(mouth);
-    flames.set(x, y, z).sub(mouth);
-    breath.children.forEach((v, i) => {
-      const distance = clamp(u * 1.8 - i * 0.0155),
-        wide = 0.025 + 0.15 * distance;
-      // a cone, licking about, hottest near the mouth
-      v.position.copy(mouth).addScaledVector(flames, distance);
-      v.position.y += wide * cos(i * 2.4 + t * 11);
-      v.position.z += wide * sin(i * 2.4 + t * 11);
-      v.rotation.set(i + t * 6, i * 2, 0);
-      v.scale.setScalar(distance > 0 ? (0.026 + 0.08 * distance * (0.6 + 0.4 * sin(i * 5.1))) * sin(pi * clamp(u)) ** 0.6 : 0);
-    });
+    fire.show(s, mouth, prey.set(x, y, z), scale);
   }
   function stride(who, distance, moving) {
     who.gait = [-1, 1].map((j) => j * 0.62 * sin(distance * 5.2) * moving);
@@ -4087,11 +4065,12 @@ window.realmScene = function (THREE, K, pick, inspect, folk) {
       if (winner) {
         folk.swing(winner, cheer * (0.94 + 0.02 * sin(t * 2.2)), 0);
         if (winner.neck) {
-          winner.neck.rotation.z = 0.14 * cheer;
-          winner.head.rotation.z = 0.2 * cheer;
-          winner.jaw.rotation.z = -0.4 * cheer;
-        }
-        winner.wings.forEach((w, i) => (w.rotation.x = (i ? -1 : 1) * (0.35 * cheer + 0.1 * sin(t * 2.4))));
+          // it rears up, spreads its wings and roars at the sky
+          winner.p.rotation.z = winner.p.position.y = 0;
+          folk.drake(winner, t, { up: cheer * (0.8 + 0.1 * sin(t * 2.4)) });
+          winner.head.rotation.z += 0.75 * cheer;
+          winner.jaw.rotation.z -= (0.5 + 0.06 * sin(t * 23)) * smooth((party_ - 2.2) / 0.3) * (1 - 0.6 * smooth((party_ - 5) / 0.8));
+        } else winner.wings.forEach((w, i) => (w.rotation.x = (i ? -1 : 1) * (0.35 * cheer + 0.1 * sin(t * 2.4))));
         hero.position.y = 0.71 + 0.1 * sin(pi * clamp((party_ - 1.95) / 0.45));
       }
       court.forEach((q, i) => {
@@ -4183,7 +4162,7 @@ window.realmScene = function (THREE, K, pick, inspect, folk) {
       eye.y += 0.018 * impact;
       const hammer = e.attack === 2 || a.f === 2;
       const wave = clamp((k - 0.489) / 0.129);
-      shock.visible = wave > 0 && wave < 1 && !!e.kills;
+      shock.visible = wave > 0 && wave < 1 && !!e.kills && a.f !== 5;
       shock.position.set(x + 0.29, 0.057, z + 0.2);
       shock.scale.setScalar((hammer ? 1.41 : 0.93) * Math.sqrt(wave));
       shock.material.opacity = 0.88 * (1 - wave) ** 2;
@@ -4219,7 +4198,24 @@ window.realmScene = function (THREE, K, pick, inspect, folk) {
         flying = K.distance(e.from, e.to) > 1;
       const moving = Math.max(pulse(0.01, 0.27), pulse(0.689, 0.147) * (e.taken ? 1 : 0), back * (1 - back) * 4);
       const bob = stride(a, Math.hypot(ax - fx, az - fz), Math.min(1, moving * 1.6));
-      a.root.position.set(ax, flying || af === 5 ? (flying ? 1.6 : 0.3) * pulse(0.01, 0.27) : bob, az);
+      // the dragon really flies: it leaps up, beats its wings, banks into the curve and brakes before it lands
+      const air_ = (from, length, most) => {
+          const u = clamp((k - from) / length);
+          return u > 0 && u < 1 ? { u, fly: most * smooth(u / 0.2) * (1 - smooth((u - 0.8) / 0.2)), flare: most * smooth((u - 0.6) / 0.2) * (1 - smooth((u - 0.86) / 0.14)) } : null;
+        },
+        flight = af === 5 && (air_(0.01, 0.27, 1) || (e.taken && air_(0.689, 0.147, 0.55)) || (!e.taken && air_(0.87, 0.12, 0.8))),
+        beat = flight ? -pi / 2 + 2 * pi * (k < 0.3 ? 3.25 : 2.25) * flight.u : 0;
+      a.root.position.set(
+        ax,
+        flight
+          ? (flying && k < 0.3 ? 1.7 : 0.95 * flight.fly) * sin(pi * flight.u) ** 0.8 + 0.07 * sin(beat - 0.7) * flight.fly
+          : flying
+            ? 1.6 * pulse(0.01, 0.27)
+            : af === 5
+              ? 0
+              : bob,
+        az,
+      );
       a.root.rotation.y =
         -Math.atan2(z - fz, x - reach - fx) * (1 - close) - (af === 3 ? 0.095 : 0.2) * close - 0.75 * win + 2.6 * back * (1 - back);
       // the winner of the field shrinks back into a miniature while the camera leaves
@@ -4234,7 +4230,7 @@ window.realmScene = function (THREE, K, pick, inspect, folk) {
       if (k < 0.56) streak(a, k, 0.489);
       strike(a, k, 0.489);
       for (const who of [a, b])
-        who.wings.forEach(
+        if (who.f !== 5) who.wings.forEach(
           (w, i) =>
             (w.rotation.x =
               (i ? -1 : 1) * (0.1 + (who === a && moving > 0.1 ? 0.55 * sin(t * 13) : 0.12 * sin(t * 2.6)) + 0.3 * impact)),
@@ -4248,8 +4244,8 @@ window.realmScene = function (THREE, K, pick, inspect, folk) {
       };
       arrow.visible = false;
       if (af === 1) shoot((k - 0.455) / 0.034, ax + 0.3, az - 0.2, x + 0.5, z + 0.19);
-      breath.visible = false;
-      if (af === 5 && k > 0.462 && k < 0.545) spit(a, (k - 0.462) / 0.083, x + 0.5, 0.62, z + 0.19, t);
+      const burning = fight.fire ?? -9;
+      fire.hide();
       if (e.lost && !fallenA) a.torso.rotation.z += 0.3 * pulse(0.628, 0.1);
       // the defence: a flinch or a parry, then the answer if there is one
       b.root.position.set(
@@ -4269,16 +4265,27 @@ window.realmScene = function (THREE, K, pick, inspect, folk) {
       b.root.scale.setScalar((b.f === 8 ? 0.67 : 0.61) * (0.4 + 0.6 * born) * (1 - ease(0.93, 0.07)));
       if (fallenB && k > 0.73) b.root.visible = false;
       if (b.f === 1 && answers) shoot((k - 0.592) / 0.034, x + 0.3, z + 0.3, ax + 0.1, az);
-      if (b.f === 5 && answers && k > 0.6 && k < 0.683) spit(b, (k - 0.6) / 0.083, ax + 0.1, 0.62, az, t);
+      if (af === 5) folk.drake(a, t, { ...flight, beat, bank: flight ? 0.4 * sin(2 * pi * flight.u) * flight.fly * (bend < 0 ? 1 : -1) : 0, up: a.breath[0], out: a.breath[1] });
+      if (b.f === 5) folk.drake(b, t + 2.3, { up: b.breath[0], out: b.breath[1] });
+      if (af === 5 && k < 0.6) spit(a, burning, x + 0.55, 0.62, z + 0.19);
+      else if (b.f === 5 && answers) spit(b, burning, ax + 0.05, 0.62, az);
       const p = k < 0.626 || !answers ? 0.489 : 0.626,
         h = (k - p) / 0.157;
       flare.position.set(x + 0.12, 0.93, z + 0.58);
       flare.color.setHex(k < 0.61 ? [0xffedb5, 0xa0ffce, 0xffbb39, 0xff6a28, 0xb183ff, 0xff5221][af] : 0xffc369);
       flare.intensity = impact * (hammer ? 2.6 : 1.7);
+      // fire lights up both of them for as long as it lasts
+      const blaze = smooth((burning + 0.05) / 0.25) * (1 - smooth((burning - 1.25) / 0.6));
+      if (blaze) {
+        flare.color.setHex(0xff7a2a);
+        flare.intensity = blaze * (2.5 + 0.5 * sin(t * 31) + 0.35 * sin(t * 47));
+      }
       // the first contact is the attacker's blow, the second the answer
       const answer = p > 0.6,
         hits = answer ? e.lost : e.kills;
-      impacts.show(x + (answer ? -0.22 : 0.27), 0.86, z + 0.36, h, {
+      // flames do not strike sparks
+      if ((answer ? b : a).f === 5) impacts.hide();
+      else impacts.show(x + (answer ? -0.22 : 0.27), 0.86, z + 0.36, h, {
         blocked: !hits,
         heavy: hammer,
         side: answer ? -1 : 1,
@@ -4401,9 +4408,11 @@ window.realmScene = function (THREE, K, pick, inspect, folk) {
       dirty = true;
     },
     duel,
-    pose(k, e) {
+    // s: seconds since a dragon began to spit fire
+    pose(k, e, s) {
       if (fight) {
         fight.k = k;
+        fight.fire = s;
         fight.e = e;
         dirty = true;
       }

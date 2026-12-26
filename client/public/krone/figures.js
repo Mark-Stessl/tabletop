@@ -130,8 +130,35 @@ window.realmFigures = async function (T) {
       b = near(low, a);
     who.weapon.rotation.set(0, who.edge * Math.max(up, hit) * k, mix(a * up, b, hit) * k, 'ZYX');
   }
+  /* The dragon alive. fly: in the air (0 to 1), beat: where the wings are in their stroke, flare: braking before it lands,
+     up: drawing breath, out: spitting fire. Body, neck, wings, legs and tail all answer, each a little later than the last. */
+  function drake(who, t, { fly = 0, beat = 0, flare = 0, up = 0, out = 0, bank = 0 } = {}) {
+    const calm = 1 - fly,
+      pitch = 1.05 * fly - 0.8 * flare,
+      wave = (late) => Math.sin(beat - late) * fly;
+    who.p.rotation.z -= pitch + 0.05 * wave(0.4);
+    who.p.rotation.x = bank;
+    who.p.position.x = -0.5 * Math.sin(Math.max(0, pitch));
+    who.p.position.y += 0.16 * fly;
+    who.torso.rotation.z = 0.02 * Math.sin(t * 1.7) * calm + 0.13 * up - 0.16 * out;
+    who.neck.rotation.set(0.09 * Math.sin(t * 0.7) * calm, 0.12 * Math.sin(t * 0.9) * calm, 0.03 * Math.sin(t * 1.7 - 0.5) + 0.7 * pitch + 0.42 * up - 0.5 * out - 0.09 * wave(1));
+    who.head.rotation.set(0, 0.16 * Math.sin(t * 0.63) * calm * (1 - out), 0.3 * pitch - 0.4 * up + 0.42 * out + 0.07 * wave(1.4) + 0.025 * Math.sin(t * 31) * out);
+    who.jaw.rotation.z = -0.05 - 0.04 * Math.sin(t * 1.7) - 0.1 * up - 0.62 * out;
+    who.wings.forEach((w, i) => {
+      const side = i ? -1 : 1;
+      w.rotation.set(side * (0.1 + 0.07 * Math.sin(t * 1.7) * calm + 0.2 * fly + 0.42 * up - 0.3 * out), side * (0.62 * wave(0) - 0.1 * fly + 0.3 * flare + 0.1 * up - 0.25 * out), 0);
+      who.tips[i].joint.quaternion.setFromAxisAngle(who.tips[i].axis, side * (0.42 * wave(1.1) + 0.06 * Math.sin(t * 1.7 - 0.8) * calm + 0.22 * up - 0.2 * out));
+    });
+    who.tail.forEach(({ joint, turn }, i) => {
+      joint.rotation.y = turn * fly + (0.05 + 0.05 * i) * Math.sin(t * 1.25 - i * 0.7) * calm + (i ? 0.16 : 0.05) * Math.sin(t * 7 - i) * out;
+      joint.rotation.z = (i ? 0.17 * wave(0.8 + i * 0.75) : 0.75 * pitch) + (i === 3 ? 0.05 * Math.sin(t * 1.9) * calm : 0);
+    });
+    who.hind.forEach((leg, i) => (leg.rotation.z = -0.55 * fly + 1.0 * flare + 0.08 * wave(1.5 + i * 0.5)));
+    who.fore.forEach((leg, i) => (leg.rotation.z = -0.75 * fly + 1.15 * flare + 0.08 * wave(1.8 + i * 0.5)));
+  }
   return {
     swing,
+    drake,
     material,
     // the finished piece in one draw, on its stand, or without it
     piece(f, stand = true, small = false) {
@@ -166,8 +193,8 @@ window.realmFigures = async function (T) {
         if (name === 'base') continue;
         part.shape ??= geometry(part);
         const [x, y, z] = part.pivot,
-          leg = name.startsWith('leg'),
-          held = { weapon: 'arm', shaft: 'off', head: 'neck', jaw: 'head' }[name],
+          leg = /^(leg|hind|fore|tail0)/.test(name),
+          held = { weapon: 'arm', shaft: 'off', head: 'neck', jaw: 'head', tail1: 'tail0', tail2: 'tail1', tail3: 'tail2', tip0: 'wing0', tip1: 'wing1' }[name],
           hand = held && parts[held].pivot,
           joint = (joints[name] = hand
             ? node(joints[held], [x - hand[0], y - hand[1], z - hand[2]])
@@ -200,8 +227,28 @@ window.realmFigures = async function (T) {
           const d = Math.hypot(p_[i], p_[i + 2]);
           if (p_[i + 1] > 0.3 && d > best) (best = d), (edge = Math.atan2(p_[i + 2], p_[i])), tip.set(p_[i], p_[i + 1], p_[i + 2]);
         }
+      // the dragon's tail lies curled round its feet; these turns lay each link straight out behind it
+      const links = [0, 1, 2, 3].map((i) => joints['tail' + i]).filter(Boolean),
+        turns = links.map((_, i) => {
+          const [x, , z] = parts['tail' + i].pivot;
+          let [dx, , dz] = (parts['tail' + (i + 1)]?.pivot || [0, 0, 0]).map((v, a) => v - [x, 0, z][a]);
+          if (i === 3) {
+            const q = parts.tail3.points;
+            for (let j = 0, best = 0; j < q.length; j += 3) if (Math.hypot(q[j], q[j + 2]) > best) (best = Math.hypot(q[j], q[j + 2])), (dx = q[j]), (dz = q[j + 2]);
+          }
+          return Math.PI - Math.atan2(-dz, dx);
+        });
+      if (links[0]) links[0].rotation.order = 'ZYX';
       return {
         f,
+        tail: links.map((joint, i) => {
+          const turn = turns[i] - (turns[i - 1] || 0);
+          return { joint, turn: Math.atan2(Math.sin(turn), Math.cos(turn)) };
+        }),
+        hind: joints.hind0 ? [joints.hind0, joints.hind1] : [],
+        fore: joints.fore0 ? [joints.fore0, joints.fore1] : [],
+        // the outer wing folds along the finger that runs from the wrist to its lower corner
+        tips: joints.tip0 ? [-1, 1].map((k, i) => ({ joint: joints['tip' + i], axis: new T.Vector3(-0.2, -1.16, -0.22 * k).normalize() })) : [],
         tip,
         edge,
         rest: Math.atan2(end.y, end.x),

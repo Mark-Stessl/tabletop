@@ -51,9 +51,12 @@ const known = {};
 export const knows = (name) => name in MODELS;
 export function echo(name, rounds = 160) {
   let seed = 7;
-  return (known[name] ??= find(MODELS[name], () => (seed = (seed * 48271) % 2147483647) / 2147483647, rounds));
+  return (known[name] ??= find({ ...MODELS[name], clean: CLEAN.includes(name) }, () => (seed = (seed * 48271) % 2147483647) / 2147483647, rounds));
 }
-function find({ n, len, rows }, rnd, rounds) {
+// Behind a shout there is always the place it was recorded in. In these that hum is measured, too, and taken away, so
+// that the voices do not bring a foreign room along that starts and stops with them.
+const CLEAN = ['war', 'yell', 'heave', 'bellow'];
+function find({ n, len, rows, clean }, rnd, rounds) {
   const hop = n / 4,
     hz = RATE / n,
     bins = n / 2 + 1,
@@ -76,6 +79,11 @@ function find({ n, len, rows }, rnd, rounds) {
     im = Array.from({ length: frames }, () => new Float64Array(n)),
     lastRe = Array.from({ length: frames }, () => new Float64Array(bins)),
     lastIm = Array.from({ length: frames }, () => new Float64Array(bins));
+  if (clean)
+    for (let b = 0; b < bins; b++) {
+      const hum = want.map((row) => row[b]).sort((x, y) => x - y)[Math.floor(frames * 0.12)] * 1.6;
+      for (const row of want) row[b] = Math.max(0.03 * row[b], row[b] - hum);
+    }
   want.forEach((row, f) => {
     for (let b = 0; b < bins; b++) {
       const a = rnd() * 2 * Math.PI;

@@ -1211,3 +1211,160 @@ window.realmParty = function (T, scene) {
     },
   };
 };
+
+/* The dragon's fire: puffs of flame that leave the mouth, reach the enemy, wash round it and climb, with embers and
+   smoke after them. One draw call; the graphics card works out every puff from the seconds since the breath began. */
+window.realmFire = function (T, parent) {
+  let seed = 4711;
+  const rnd = () => (seed = (seed * 48271) % 2147483647) / 2147483647;
+  // drawn in this order: smoke, tongues at the feet, the jet, embers, the glow in the throat
+  const parts = [[2, 26], [3, 34], [0, 170], [1, 60], [4, 2]],
+    seeds = [],
+    kinds = [];
+  for (const [kind, n] of parts)
+    for (let i = 0; i < n; i++) {
+      // the birth is spread evenly, so the jet has no holes
+      seeds.push((i + rnd()) / n, rnd(), rnd(), rnd());
+      kinds.push(kind);
+    }
+  const geo = new T.InstancedBufferGeometry();
+  geo.setAttribute('position', new T.Float32BufferAttribute([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0], 3));
+  geo.setIndex([0, 1, 2, 0, 2, 3]);
+  // three.js lives in the page around this frame and only takes its own kind of arrays
+  for (const [name, list, size] of [['seed', seeds, 4], ['kind', kinds, 1]])
+    geo.setAttribute(name, new T.InstancedBufferAttribute(new T.Float32BufferAttribute(list, size).array, size));
+  geo.instanceCount = kinds.length;
+  const uniforms = { time: { value: 0 }, lasts: { value: 1.3 }, mouth: { value: new T.Vector3() }, target: { value: new T.Vector3() }, size: { value: 1 } };
+  const mat = new T.ShaderMaterial({
+    uniforms,
+    transparent: true,
+    depthWrite: false,
+    // colour is already multiplied by its cover: bright puffs shine through, smoke darkens
+    blending: T.CustomBlending,
+    blendSrc: T.OneFactor,
+    blendDst: T.OneMinusSrcAlphaFactor,
+    vertexShader: `
+      uniform float time, lasts, size;
+      uniform vec3 mouth, target;
+      attribute vec4 seed;
+      attribute float kind;
+      varying vec2 at;
+      varying vec4 look; // age, kind, seed, heat
+      void main() {
+        vec3 way = target - mouth, ahead = normalize(way), side = normalize(cross(ahead, vec3(0.0, 1.0, 0.0))), up = cross(side, ahead), p = mouth;
+        float turn = seed.z * 6.2832, age, s = 0.0, spin = turn, lean = 0.0;
+        vec3 rim = cos(turn) * side + sin(turn) * up;
+        if (kind < 0.5) {
+          float life = 0.5 + 0.22 * seed.y;
+          age = (time - seed.x * lasts) / life;
+          float q = 1.75 * (1.0 - pow(1.0 - clamp(age, 0.0, 1.0), 1.7)), run = min(q, 1.0), past = max(0.0, q - 1.0);
+          p += way * run + ahead * past * 0.34;
+          // the cone opens and licks about, then the fire is pushed aside and climbs
+          p += rim * (0.012 + 0.13 * run * run * sqrt(seed.w)) + rim * past * (0.42 + 0.3 * seed.w);
+          p.y += 0.02 * sin(time * 17.0 + run * 7.0) * run + past * past * 0.95;
+          s = (0.045 + 0.2 * run + 0.13 * past) * (0.75 + 0.5 * seed.y);
+          spin += age * (seed.y - 0.5) * 5.0;
+        } else if (kind < 1.5) {
+          float life = 0.6 + 0.8 * seed.y;
+          age = (time - 0.12 - seed.x * lasts) / life;
+          float a = clamp(age, 0.0, 1.0);
+          p = mix(mouth, target, 0.45 + 0.55 * seed.w) + rim * (0.1 + 0.75 * a * seed.z) + ahead * 0.45 * a * seed.y;
+          p.y += a * (0.35 + 0.8 * seed.w) - 0.25 * a * a + 0.03 * sin(time * 9.0 + turn);
+          p.x += 0.05 * sin(time * 6.0 + turn * 3.0) * a;
+          s = 0.017 * (0.6 + seed.w) * (1.0 - a);
+        } else if (kind < 2.5) {
+          age = (time - 0.4 - seed.x * lasts) / 1.15;
+          float a = clamp(age, 0.0, 1.0);
+          p = target + rim * (0.1 + 0.25 * a) + ahead * 0.16;
+          p.y += -0.05 + a * (0.75 + 0.35 * seed.w);
+          s = 0.1 + 0.27 * a;
+          spin += a * (seed.y - 0.5) * 2.5;
+        } else if (kind < 3.5) {
+          // tongues that go on burning on the ground rim the enemy's feet
+          float when = time - 0.3 - 0.35 * seed.x, on = smoothstep(0.0, 0.25, when) * (1.0 - smoothstep(lasts + 0.05, lasts + 0.55, time + 0.3 * seed.w));
+          age = when < 0.0 || on <= 0.0 ? -1.0 : fract(when * (1.4 + 0.6 * seed.y) + seed.z);
+          p = vec3(target.x, 0.04, target.z) + vec3(cos(turn), 0.0, sin(turn)) * (0.08 + 0.3 * sqrt(seed.w));
+          p.y += 0.3 * max(age, 0.0);
+          s = 0.1 * on * (0.7 + 0.6 * seed.w) * (1.0 - 0.45 * max(age, 0.0));
+          spin = 0.35 * sin(turn + time * 5.0);
+        } else {
+          age = 0.5;
+          s = (seed.x < 0.5 ? 0.2 : 0.09) * smoothstep(-0.95, 0.0, time) * (1.0 - smoothstep(lasts - 0.15, lasts + 0.1, time)) * (1.0 + 0.14 * sin(time * 47.0));
+          p += ahead * 0.02;
+        }
+        if (age <= 0.0 || age >= 1.0) s = 0.0;
+        look = vec4(age, kind, seed.y, seed.w);
+        at = position.xy;
+        vec2 c = position.xy * s * size;
+        c = mat2(cos(spin), sin(spin), -sin(spin), cos(spin)) * c;
+        vec4 v = modelViewMatrix * vec4(p, 1.0);
+        v.xy += c;
+        // half of it burns in front of the enemy
+        v.z += (kind == 4.0 ? 0.06 : 0.16 * step(0.45, seed.w)) * size;
+        gl_Position = projectionMatrix * v;
+      }`,
+    fragmentShader: `
+      varying vec2 at;
+      varying vec4 look;
+      float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+      float noise(vec2 p) {
+        vec2 i = floor(p), f = fract(p);
+        f = f * f * (3.0 - 2.0 * f);
+        return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + 1.0), f.x), f.y);
+      }
+      void main() {
+        float r = length(at), age = look.x, kind = look.y;
+        if (r > 1.0) discard;
+        if (kind > 3.5) {
+          float g = pow(1.0 - r, 2.2);
+          gl_FragColor = vec4(mix(vec3(1.0, 0.42, 0.08), vec3(1.0, 0.93, 0.7), g) * g, 0.0);
+          return;
+        }
+        if (kind > 0.5 && kind < 1.5) {
+          float g = 1.0 - r * r;
+          gl_FragColor = vec4(mix(vec3(1.0, 0.35, 0.05), vec3(1.0, 0.85, 0.45), 1.0 - age) * g, 0.25 * g);
+          return;
+        }
+        vec2 q = at * 1.7 + vec2(look.z * 37.0, look.w * 53.0 - age * 1.6);
+        float n = 0.65 * noise(q) + 0.35 * noise(q * 2.3);
+        if (kind > 1.5 && kind < 2.5) {
+          float a = smoothstep(0.0, 0.45, 1.0 - r + (n - 0.5) * 0.9 - 0.25) * 0.34 * smoothstep(0.0, 0.2, age) * (1.0 - age);
+          gl_FragColor = vec4(mix(vec3(0.2, 0.12, 0.1), vec3(0.3, 0.28, 0.28), age) * a, a);
+          return;
+        }
+        // a tongue is pointed at the top
+        if (kind > 2.5) r = length(vec2(at.x * (1.25 + 0.75 * at.y), at.y));
+        float f = 1.0 - r + (n - 0.5) * 1.05 - 0.08 - 0.75 * age * age,
+          a = smoothstep(0.0, 0.09, f),
+          heat = f * 0.95 + 0.62 * (1.0 - age) - 0.12;
+        if (a <= 0.0) discard;
+        // four clear steps of colour, like the rest of the painted world
+        vec3 c = vec3(0.55, 0.07, 0.02);
+        c = mix(c, vec3(0.93, 0.25, 0.05), smoothstep(0.16, 0.24, heat));
+        c = mix(c, vec3(1.0, 0.55, 0.1), smoothstep(0.4, 0.5, heat));
+        c = mix(c, vec3(1.0, 0.82, 0.32), smoothstep(0.66, 0.78, heat));
+        c = mix(c, vec3(1.0, 0.97, 0.8), smoothstep(0.92, 1.06, heat));
+        a *= 1.0 - smoothstep(0.8, 1.0, age);
+        gl_FragColor = vec4(c * a, a * 0.8);
+      }`,
+  });
+  const mesh = new T.Mesh(geo, mat);
+  mesh.frustumCulled = false;
+  mesh.renderOrder = 5;
+  mesh.visible = false;
+  parent.add(mesh);
+  return {
+    uniforms,
+    hide() {
+      mesh.visible = false;
+    },
+    // t: seconds since the fire left the mouth, below 0 while the throat begins to glow
+    show(t, mouth, target, size) {
+      mesh.visible = t > -0.95 && t < uniforms.lasts.value + 1.6;
+      uniforms.time.value = t;
+      uniforms.mouth.value.copy(mouth);
+      uniforms.target.value.copy(target);
+      uniforms.size.value = size;
+    },
+  };
+};
