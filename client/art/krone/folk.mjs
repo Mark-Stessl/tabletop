@@ -1,5 +1,5 @@
-// The six houses as low-poly heroes, and the grey guard of the free lands. `bake.mjs` turns them into the game's file.
-// Parts the game moves: arm (with the weapon), leg0, leg1, wing0, wing1, head (dragon).
+// The six houses as low-poly heroes, the grey guard of the free lands and the holy guards of shrine and throne. `bake.mjs` turns them into the game's file.
+// Parts the game moves: arm (with the weapon), leg0, leg1, wing0, wing1 (dragon, Himmelsgarde), head (dragon).
 import * as T from 'three';
 import { Poly, V, mix, lerp, turn, frame, oval, grow } from './poly.mjs';
 const { sin, cos, PI, hypot, abs, max, min } = Math;
@@ -107,7 +107,7 @@ export function person(m, spec) {
   // arms
   const swings = b.weapon ?? 0;
   const grips = [-1, 1].map((k, i) => {
-    m.part = i === swings ? 'arm' : 'body';
+    m.part = b.both || i === swings ? 'arm' : 'body';
     const [sx, sy] = b.shoulder, el = b.elbow[i], wr = b.wrist[i], A = b.arm;
     const up = [[k * sx * 0.62, sy + 0.012, -0.006], [k * sx, sy, -0.006], lerp([k * sx, sy, -0.006], el, 0.55), el];
     m.tube(up, [[0.07 * A, 0.082 * A], [0.082 * A, 0.09 * A], [0.064 * A, 0.07 * A], [0.05 * A, 0.054 * A]], (r) => (r < 2 ? c.sleeve || c.tunic : c.arm || c.sleeve || c.tunic), { n: 7 });
@@ -548,6 +548,102 @@ export function dragon() {
   return m;
 }
 
+/* ── the holy guards: Tempelritter before the shrines, Himmelsgarde around the throne ── */
+const wheel = (n, r, f = () => 1) => Array.from({ length: n }, (_, i) => [cos((i / n) * PI * 2 + PI / 2) * r * f(i), sin((i / n) * PI * 2 + PI / 2) * r * f(i)]);
+const sun = (m, r) => m.plate(wheel(16, r, (i) => (i % 2 ? 0.55 : 1)), 0.02, GOLD, { mat: 'gold' });
+const cross = (s) => [[-0.16, 1], [0.16, 1], [0.16, 0.42], [0.66, 0.42], [0.66, 0.12], [0.16, 0.12], [0.16, -1], [-0.16, -1], [-0.16, 0.12], [-0.66, 0.12], [-0.66, 0.42], [-0.16, 0.42]].map(([x, y]) => [x * s, y * s]);
+// white plate over a long gilded coat, and a closed great helm; what they carry comes on top
+function paladin(pose, { plate, dark, cloth, lining, panel, crest, wide = 1 }) {
+  const m = new Poly(), both = pose.both;
+  const { b, grips } = person(m, { colors: { tunic: dark, sleeve: dark, arm: dark, fore: dark, hose: dark, boots: plate, sole: '#2e2a28', glove: plate, skin: '#dba07a', collar: dark }, bootTop: 0.42, ...pose });
+  const R = [1.12, 1.23, 1.36, 1.455, 1.505].map((y, i) => oval(y, [0.17, 0.202, 0.236, 0.218, 0.17][i], [0.126, 0.15, 0.17, 0.146, 0.112][i], { cz: [0, 0, 0, -0.004, -0.008][i] }));
+  m.loft(R.map((r) => r.map((p, k) => (k ? p : [p[0], p[1], p[2] + 0.016]))), plate, { mat: 'metal' });
+  m.loft([oval(1.5, 0.18, 0.12, { cz: -0.008 }), oval(1.525, 0.16, 0.108, { cz: -0.008 })], GOLD, { mat: 'gold' });
+  m.within(turn([0, 1.37, 0.19], [-0.12, 0, 0]), () => sun(m, 0.075));
+  skirt(m, 1.12, [0.172, 0.13], 0.36, [0.27, 0.23], cloth, { hem: GOLD, inside: lining });
+  for (const k of [-1, 1]) m.within(turn([k * 0.14, 1.0, 0.108], [0.22, k * 0.62, k * -0.05]), () => m.plate([[-0.066, 0.09], [0.066, 0.09], [0.078, -0.07], [0, -0.145], [-0.078, -0.07]], 0.02, plate, { mat: 'metal', inset: 0.14, dome: 0.02, edge: GOLD }));
+  m.within(turn([0, 0.78, 0.2], [-0.13, 0, 0]), () => {
+    m.plate([[-0.08, 0.28], [0.08, 0.28], [0.105, -0.27], [0, -0.38], [-0.105, -0.27]], 0.014, GOLD);
+    m.plate([[-0.066, 0.28], [0.066, 0.28], [0.09, -0.26], [0, -0.355], [-0.09, -0.26]], 0.024, panel);
+    m.within(turn([0, -0.02, 0.014]), () => crest(m));
+  });
+  band(m, [[1.06, 0.17, 0.13], [1.13, 0.168, 0.128]], 1.06, 1.125, 0.014, GOLD, { mat: 'gold' });
+  for (const k of [-1, 1]) pauldron(m, k, [k * 0.238, 1.492, -0.006], [0.125 * wide, 0.108 * wide, 0.13 * wide], plate, GOLD, { lames: 3 });
+  b.elbow.forEach((e, i) => m.as(both || !i ? 'arm' : 'body', () => {
+    bracer(m, e, b.wrist[i], plate, { mat: 'metal', r: 1.12, a: 0.22 });
+    m.tube([lerp(e, b.wrist[i], 0.84), lerp(e, b.wrist[i], 0.99)], [0.063, 0.07], GOLD, { n: 7, mat: 'gold' });
+    m.orb(e, [0.07, 0.066, 0.074], GOLD, { mat: 'gold', n: 6, rows: 3 });
+  }));
+  m.within(turn(b.head, [0.02, both ? 0 : 0.1, 0], b.size), () => {
+    const H = (y, r) => oval(y, 0.86 * r, 1.04 * r, { n: 12, cz: -0.02, p: 0.9 }), black = '#17130f';
+    m.loft([H(-1.08, 0.86), H(-0.5, 0.98), H(0.2, 1.06), H(0.62, 1.06), H(1.02, 0.94), H(1.14, 0.6)], plate, { mat: 'metal' });
+    m.loft([H(0.02, 1.075), H(0.28, 1.085)], black, { vary: 0 });
+    m.loft([H(-0.1, 1.09), H(0.03, 1.1)], GOLD, { mat: 'gold' });
+    m.loft([H(0.27, 1.1), H(0.38, 1.09)], GOLD, { mat: 'gold' });
+    m.block([0, 0.1, 1.09], [0.065, 0.98, 0.05], GOLD, { mat: 'gold' });
+    for (const k of [-1, 1]) for (let j = 0; j < 3; j++) m.block([k * 0.3, -0.35 - j * 0.2, 1.0 - j * 0.02], [0.1, 0.03, 0.04], black, { rot: [0, k * 0.32, 0], vary: 0 });
+  });
+  return { m, b, grips };
+}
+export function templar() {
+  const red = '#b3262d', white = '#f1ebdc';
+  const { m, grips } = paladin({ elbow: [[-0.4, 1.23, 0.02], [0.345, 1.215, -0.02]], wrist: [[-0.47, 1.2, 0.27], [0.36, 1.03, 0.17]], grip: [[0.02, 1, 0], [0.15, 1, 0.1]] }, { plate: '#dfe3e6', dark: '#a9b0b8', cloth: white, lining: '#c9bfa8', panel: red, crest: (q) => q.plate(cross(0.085), 0.014, GOLD, { mat: 'gold' }) });
+  m.cape([[1.585, 0.115, 0.108, 1.7, 0], [1.56, 0.2, 0.15, 1.75, 0, -0.005], [1.515, 0.33, 0.185, 1.72, 0.01, -0.01], [1.36, 0.345, 0.2, 1.38, 0.03, -0.01], [0.95, 0.34, 0.225, 1.25, 0.06, -0.01], [0.5, 0.38, 0.28, 1.2, 0.08, -0.01], [0.05, 0.45, 0.35, 1.18, 0.1, -0.01]], '#efe7d3', '#c9bfa8');
+  // a spear with a small pennant, and a long shield
+  m.as('arm', () => m.within(grips[0], () => {
+    m.tube([[0, -1.13, 0], [0, 0.95, 0]], [0.019], '#7a5230', { n: 6 });
+    for (const y of [-0.2, 0.25, 0.9]) m.tube([[0, y - 0.025, 0], [0, y + 0.025, 0]], [0.027], GOLD, { n: 6, mat: 'gold' });
+    m.within(turn([0, 0.94, 0]), () => {
+      m.loft([[-0.02, 0.4], [0.12, 1], [0.24, 0.72], [0.46, 0.03]].map(([y, k]) => [[-0.062 * k, y, 0], [0, y, 0.018], [0.062 * k, y, 0], [0, y, -0.018]]), (i, k) => (k % 2 ? '#f2f5f7' : '#c9d0d6'), { mat: 'metal' });
+      for (const k of [-1, 1]) m.spike([0, 0.02, 0], [k * 0.13, 0.1, 0], 0.02, GOLD, { mat: 'gold' });
+    });
+    m.within(turn([-0.02, 0.62, 0]), () => m.plate([[0, 0.2], [-0.42, 0.14], [-0.3, 0.02], [-0.42, -0.12], [0, -0.14]], 0.014, red));
+  }));
+  m.within(frame([0.43, 0.88, 0.245], [0.02, 1, -0.06], [0.42, 0.05, 1]), () => {
+    const S = (k) => [[-0.22, 0.36], [0, 0.42], [0.22, 0.36], [0.24, 0.02], [0.17, -0.32], [0, -0.6], [-0.17, -0.32], [-0.24, 0.02]].map(([x, y]) => [x * k, (y + 0.05) * k - 0.05]);
+    m.plate(S(1), 0.04, GOLD, { mat: 'gold' });
+    m.within(turn([0, 0, 0.022]), () => {
+      m.plate(S(0.88), 0.014, white);
+      m.within(turn([0, 0, 0.014]), () => { m.plate(cross(0.27).map(([x, y]) => [x, y - 0.06]), 0.02, red); m.plate(cross(0.17).map(([x, y]) => [x * 0.55, y - 0.04]), 0.034, GOLD, { mat: 'gold' }); });
+    });
+  });
+  return m;
+}
+export function seraph() {
+  const feather = ['#f6f1e4', '#e6dcc6', '#fffaf0'], light = ['#fff3b8', '#ffd45a'];
+  const { m, b } = paladin({ both: true, elbow: [[-0.37, 1.2, 0.06], [0.37, 1.2, 0.06]], wrist: [[-0.13, 1.13, 0.285], [0.13, 1.07, 0.285]], grip: [[0, 1, 0], [0, 1, 0]] }, { plate: '#f3efe6', dark: '#c0b69f', cloth: '#f4efe2', lining: '#cfc4a8', panel: GOLD, crest: (q) => sun(q, 0.062), wide: 1.1 });
+  for (const k of [-1, 1]) m.as(k < 0 ? 'wing0' : 'wing1', () => {
+    const s = 0.92, root = [k * 0.1, 1.42, -0.2], bend = [k * 0.36 * s, 1.42 + 0.5 * s, -0.34], end = [k * 0.72 * s, 1.42 + 0.72 * s, -0.36], w = 0.075 * s;
+    m.tube([root, bend, end], [0.05, 0.055, 0.03], GOLD, { n: 6, mat: 'gold' });
+    for (let row = 0; row < 2; row++) for (let i = 0; i < 11; i++) {
+      const u = i / 10, p = u < 0.5 ? lerp(root, bend, u * 2) : lerp(bend, end, u * 2 - 1), l = (row ? 0.36 : 0.62 + 0.36 * u) * s;
+      m.within(turn([p[0], p[1], p[2] - 0.03 + row * 0.03 - i * 0.002], [0.05, 0, -k * (PI - 0.12 - 0.72 * u ** 1.4)]), () => m.plate([[-w * 0.5, -0.02], [w * 0.5, -0.02], [w * 0.75, l * 0.5], [w * 0.2, l], [-w * 0.6, l * 0.7]], 0.014, feather[(i + row) % 3], { inset: 0.1 }));
+    }
+  });
+  // halo with rays
+  m.within(turn(b.head, [0.02, 0, 0], b.size), () => m.within(turn([0, 0.25, -1.25]), () => {
+    const n = 22, at = (r, i) => [cos((i / n) * PI * 2) * r, sin((i / n) * PI * 2) * r];
+    for (let i = 0; i < n; i++) {
+      m.plate([at(1.75, i), at(1.75, i + 1), at(1.98, i + 1), at(1.98, i)], 0.06, light[i % 2], { mat: 'glow' });
+      if (i % 2 === 0) m.plate([at(2.06, i + 0.25), at(2.06, i + 0.75), at(2.61, i + 0.5)], 0.05, light[1], { mat: 'glow' });
+    }
+  }));
+  // a burning two-hander, point down
+  m.as('arm', () => {
+    const y = 1.1, z = 0.36, B = 0.07;
+    m.tube([[0, y - 0.13, z], [0, y + 0.13, z]], [0.02], DARK, { n: 6 });
+    m.orb([0, y + 0.17, z], [0.042, 0.046, 0.035], GOLD, { mat: 'gold', n: 6, rows: 3 });
+    for (const k of [-1, 1]) m.tube([[0, y - 0.15, z], [k * 0.13, y - 0.145, z], [k * 0.21, y - 0.09, z]], [0.026, 0.022, 0.012], GOLD, { n: 5, mat: 'gold' });
+    m.within(turn([0, y - 0.16, z], [PI, 0, 0]), () => {
+      const side = (k, w) => Array.from({ length: 9 }, (_, i) => [k * w * (i % 2 ? 1.5 : 0.95) * (1 - i * 0.045), 0.02 + i * 0.095]), wave = (w, tip) => [...side(1, w), [0, tip], ...side(-1, w).reverse()];
+      m.plate(wave(B * 1.15, 0.92), 0.014, '#ff8a1f', { mat: 'glow', vary: 0.02 });
+      m.plate(wave(B * 0.72, 0.88), 0.026, '#ffd65a', { mat: 'glow', vary: 0.02 });
+      m.plate([[-0.016, 0], [0.016, 0], [0.01, 0.7], [0, 0.8], [-0.01, 0.7]], 0.036, '#fff7d6', { mat: 'glow', vary: 0 });
+    });
+  });
+  return m;
+}
+
 export const FOLK = [
   { name: 'Menschen', make: knight, color: '#3484ea' },
   { name: 'Elfen', make: elf, color: '#19be89' },
@@ -556,4 +652,6 @@ export const FOLK = [
   { name: 'Untote', make: lich, color: '#b181fa' },
   { name: 'Drachen', make: dragon, color: '#ec3266' },
   { name: 'Wache', make: sentry, color: '#8d8672' },
+  { name: 'Tempelritter', make: templar, color: '#d9d2c2' },
+  { name: 'Himmelsgarde', make: seraph, color: '#d9a13b' },
 ];

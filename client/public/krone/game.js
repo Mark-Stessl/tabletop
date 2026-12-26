@@ -105,7 +105,9 @@ window.boot = async function (T, K, offline = false) {
   }
   // a heavy weapon moves more air, and moves it slower
   const heavy = (f) => f === 2 || f === 3;
-  function sweep(f) {
+  function sweep(f, at) {
+    // the Himmelsgarde swings burning blades
+    if (f < 0 && at === 0) play('fire0', 0.4);
     strikeSound(f === 1 ? 'bow' : f === 5 ? 'fire' : 'swipe', heavy(f) ? 0.78 : 1);
   }
   function contact(f, blocked) {
@@ -341,7 +343,9 @@ window.boot = async function (T, K, offline = false) {
       cover: { n: d.cover, dice: which(e.ad, [1, 3]), extra: extra([e.attack, K.tactics[e.attack]]) },
     };
   }
-  const nameOf = (i, to) => (i < 0 ? (to ? 'Freie Wache' : 'Wächter') : i === myIndex() ? 'Du' : s.players[i].name);
+  // free lands have a plain guard, shrines the Tempelritter, the throne the Himmelsgarde
+  const watch = (i) => ({ Schrein: ['Tempelritter', 'p7'], Thron: ['Himmelsgarde', 'p8'] })[K.map[i].terrain] || ['Freie Wache', 'i-schild'];
+  const nameOf = (i, to) => (i < 0 ? watch(to)[0] : i === myIndex() ? 'Du' : s.players[i].name);
   // A fight told in two steps. In each row only the dice that count are bright, and the number at the end is their sum.
   function report(idx) {
     const item = reports[idx];
@@ -357,7 +361,7 @@ window.boot = async function (T, K, offline = false) {
       part.extra.map((x) => '<em>' + x.name + ' ' + (x.n < 0 ? '−' : '+') + Math.abs(x.n) + '</em>').join('') +
       '</div><strong>' + num(part.n, 44) + '</strong></div>';
     const sum = (through, slip, who, lost, of, f) =>
-      '<div class="so"><p>' + through + (slip ? ' Zwei Schädel kosten eine Truppe extra.' : '') + '</p><div>' + (f < 0 ? pic('i-schildwall') : pic('p' + f)) +
+      '<div class="so"><p>' + through + (slip ? ' Zwei Schädel kosten eine Truppe extra.' : '') + '</p><div>' + (f < 0 ? pic(watch(e.to)[1]) : pic('p' + f)) +
       '<span><b>' + esc(who) + (you(who) ? ' verlierst ' : ' verliert ') + (lost ? count(lost, 'Truppe', 'Truppen') : 'nichts') + '</b><small>' + (of - lost) + ' von ' + of + ' ' + (of - lost === 1 ? 'steht' : 'stehen') + ' noch</small></span></div></div>';
     const past = (a, b, [none, all, single, several]) => (!a ? none : a > b ? (b ? a + ' gegen ' + b + ': ' : 'Nichts hält auf: ') + count(a - b, single, several) + '.' : a + ' gegen ' + b + ': ' + all);
     modal(
@@ -831,7 +835,7 @@ window.boot = async function (T, K, offline = false) {
       pic(pair ? 'i-bruecke' : preview ? 'i-stadt' : icon(i), 'sight') +
       '<div><h3>' + (pair ? K.map[pair[0]].name + ' – ' + K.map[pair[1]].name : a.name) + '</h3><p>' +
       (pair ? 'Hier führt der Weg über den Fluss' : preview ? 'So sähe hier eine Stadt aus: +1 Splitter je Runde' : benefit(i)) + '</p>' +
-      (pair ? '' : '<p class="held">' + (owner ? pic('p' + owner.f) + esc(owner.name) : pic('i-schild') + (i ? 'Freie Wache' : 'Königliche Wache')) + ', ' + count(t.n, 'Truppe', 'Truppen') + (t.fort ? ', befestigt' : '') + '</p>') +
+      (pair ? '' : '<p class="held">' + (owner ? pic('p' + owner.f) + esc(owner.name) : pic(watch(i)[1]) + watch(i)[0]) + ', ' + count(t.n, 'Truppe', 'Truppen') + (t.fort ? ', befestigt' : '') + '</p>') +
       '</div>' +
       (!pair && a.terrain === 'Dorf' && !t.fort ? btn(preview ? 'village' : 'town', preview ? 'Wieder als Dorf' : 'Als Stadt zeigen', 'primary') : '') +
       '<button class="turn right" data-do="rightSite" aria-label="Nach rechts drehen">' + pic('i-drehen') + '</button></div>';
@@ -850,7 +854,8 @@ window.boot = async function (T, K, offline = false) {
       owner = s.players[t.owner],
       from = t.owner === s.current ? -1 : striker(i),
       home = s.players.findIndex((p) => p.home === i),
-      throne = i === 0 && !owner;
+      throne = i === 0 && !owner,
+      temple = throne || (a.terrain === 'Schrein' && !owner);
     const facts = [
       [icon(i), benefit(i)],
       ...(t.fort && a.terrain !== 'Burg' ? [['i-burg', 'Mauern: +1 Block für die Abwehr']] : []),
@@ -867,7 +872,7 @@ window.boot = async function (T, K, offline = false) {
       '',
       '<div class="view" style="--cloth:' + (owner ? 'var(--cloth' + owner.f + ')' : 'var(--enamel)') + '"><i class="sun"></i>' + pic(icon(i), 'scene', a.terrain) +
         '<div class="title"><small>' + (a.terrain === 'Dorf' && t.fort ? 'Stadt' : a.terrain) + '</small><h2>' + a.name + '</h2></div>' +
-        '<div class="owner">' + (owner ? pic('p' + owner.f, '', F[owner.f][0]) : '') + '<b>' + (owner ? esc(owner.name) : throne ? 'Königliche Wache' : 'Freies Land') + '</b></div>' +
+        '<div class="owner">' + (owner ? pic('p' + owner.f, '', F[owner.f][0]) : temple ? pic(watch(i)[1]) : '') + '<b>' + (owner ? esc(owner.name) : temple ? watch(i)[0] : 'Freies Land') + '</b></div>' +
         '<div class="shield" role="img" aria-label="' + count(t.n, 'Truppe', 'Truppen') + '">' + num(t.n, 50) + '</div></div>' +
         '<ul class="facts">' + facts.map(([img, text]) => '<li>' + pic(img) + '<span>' + text + '</span></li>').join('') + '</ul>' +
         (reason ? '<p class="why">' + reason + '</p>' : '') +
@@ -1016,7 +1021,7 @@ window.boot = async function (T, K, offline = false) {
       const f = k ? df : af,
         plan = k ? null : tactics[e.attack];
       return (
-        '<div class="host ' + (k ? 'def' : 'atk') + '" style="--cloth:' + (f < 0 ? 'var(--enamel)' : 'var(--cloth' + f + ')') + '"><i class="cloth"></i>' + (f < 0 ? pic('i-schild', 'who emblem') : pic('p' + f, 'who')) +
+        '<div class="host ' + (k ? 'def' : 'atk') + '" style="--cloth:' + (f < 0 ? 'var(--enamel)' : 'var(--cloth' + f + ')') + '"><i class="cloth"></i>' + (f < 0 ? pic(watch(e.to)[1], watch(e.to)[1] === 'i-schild' ? 'who emblem' : 'who') : pic('p' + f, 'who')) +
         '<div class="id"><b>' + esc(nameOf(k ? e.def : e.att, e.to)) + '</b><div class="stack plan"></div></div>' +
         '<div class="men"><div class="stack">' + '</div><em></em></div></div>'
       );
@@ -1220,7 +1225,7 @@ window.boot = async function (T, K, offline = false) {
           [1000, showBlocks],
           [230, () => sweep(af)],
           [900, () => (blow(), swap(ring.foot, calc(hits, blocks, total)))],
-          ...(strikesBack ? [[230, () => sweep(df)]] : []),
+          ...(strikesBack ? [[230, () => sweep(df, e.to)]] : []),
           ...(strikesBack || e.lost ? [[900, answer]] : []),
         ]
       : [
@@ -1263,7 +1268,7 @@ window.boot = async function (T, K, offline = false) {
               scene.pose?.(k, e);
               if (strikesBack && !returned && k >= 0.592) {
                 returned = true;
-                sweep(df);
+                sweep(df, e.to);
               }
               if (k >= 0.626 && (strikesBack || e.lost)) answer();
             },

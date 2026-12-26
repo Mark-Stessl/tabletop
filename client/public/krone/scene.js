@@ -106,7 +106,9 @@ window.realmScene = function (THREE, K, pick, inspect, folk) {
     );
     m.rotation.x = -pi / 2;
   }
-  const palette = K.colors.map((v) => parseInt(v.slice(1), 16)).concat(0x8996a3);
+  const palette = K.colors.map((v) => parseInt(v.slice(1), 16)).concat(0x8996a3, 0xe9e1cd, 0xffc24a);
+  // who stands in a land: a house, or 6 the free guard, 7 the Tempelritter of a shrine, 8 the Himmelsgarde of the throne
+  const kin = (owner, i) => state.players[owner]?.f ?? ({ Schrein: 7, Thron: 8 }[K.map[i].terrain] || 6);
   // Bake static painted details into a single draw per assembly.
   const paint = new T.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 0.72 });
   // a hint of grain for masonry and timber
@@ -2288,8 +2290,6 @@ window.realmScene = function (THREE, K, pick, inspect, folk) {
       } else if (terrain === 'Schrein') {
         for (let k = 0; k < 4; k++) life.walker(i, 'folk', k % 2 ? '#efe6cf' : '#c9b48a', loop(x, z - 0.1, 0.8, 0.68, 0.09, (k * pi) / 2 + i, 0.02));
         for (const j of [-1, 1]) life.fire(i, x + j * 0.38, 0.27, z + 0.147, 0.04);
-      } else if (terrain === 'Thron') {
-        for (let k = 0; k < 6; k++) life.walker(i, 'guard', '#e2a93a', loop(x, z, 1.04, 1.04, 0.1, (k * pi) / 3, 0.02));
       } else if (terrain === 'Ebene') {
         for (const [dx, dz, k] of [
           [-0.25, 0.52, 0],
@@ -2641,7 +2641,7 @@ window.realmScene = function (THREE, K, pick, inspect, folk) {
     }
     at.needsUpdate = true;
     trail.material.opacity = 0.5 * fade;
-    trail.material.color.setHex([0xfff0c8, 0xffffff, 0xffd68a, 0xff9a52, 0xa9b6ff, 0xffffff, 0xfff0c8][who.f]);
+    trail.material.color.setHex([0xfff0c8, 0xffffff, 0xffd68a, 0xff9a52, 0xa9b6ff, 0xffffff, 0xfff0c8, 0xffffff, 0xffb347][who.f]);
   }
   world.add(trail);
   trail.visible = false;
@@ -2787,14 +2787,15 @@ window.realmScene = function (THREE, K, pick, inspect, folk) {
       q.cloth.material = mats[palette[f]] ??= new T.MeshStandardMaterial({ color: palette[f] });
 
       const home = K.map[i].terrain === 'Burg',
-        count = f === 6 ? 0 : Math.min(v.n, home ? 2 : 3);
+        who = kin(v.owner, i),
+        count = who === 6 ? 0 : Math.min(v.n, home || who === 7 ? 2 : 3);
       u.userData.f = f;
-      const key = f + '-' + count + (i === closeSite ? '-near' : '');
+      const key = who + '-' + count + (i === closeSite ? '-near' : '');
       if (u.userData.key !== key) {
         u.clear();
         u.userData.key = key;
         for (let k = 0; k < count; k++) {
-          const m = folk.piece(f, true, i !== closeSite);
+          const m = folk.piece(who, true, i !== closeSite);
           u.add(m);
           m.scale.setScalar((count === 1 ? 0.56 : count === 2 ? 0.47 : 0.39) * (f === 5 ? 0.85 : 1));
           m.position.set(
@@ -2825,6 +2826,13 @@ window.realmScene = function (THREE, K, pick, inspect, folk) {
             m.scale.setScalar(f === 5 ? 0.26 : 0.315);
           }
           m.rotation.y = -1.94 + (k === 1 ? -0.61 : 0);
+          if (who > 6) {
+            // on watch: a pair beside the shrine's steps, or one at each side of the throne and one before it
+            const [x, z, turn] = who === 7 ? [k ? 0.41 : -0.41, 0.43, k ? 0.24 : -0.24] : [[-0.45, 0.3, -0.4], [0.45, 0.3, 0.4], [0, 0.66, 0]][k];
+            m.position.set(x, i ? 0 : 0.095, z);
+            m.scale.setScalar(who === 7 ? 0.385 : 0.34);
+            m.rotation.y = -pi / 2 + turn;
+          }
         }
       }
       u.visible = v.n > 0;
@@ -3244,7 +3252,7 @@ window.realmScene = function (THREE, K, pick, inspect, folk) {
   function duel(e) {
     finish();
     const a = duo(0, state.players[e.att].f),
-      b = duo(1, state.players[e.def]?.f ?? 6);
+      b = duo(1, kin(e.def, e.to));
     fight = { e, a, b, k: 0 };
     drag = null;
     dirty = true;
@@ -3259,6 +3267,8 @@ window.realmScene = function (THREE, K, pick, inspect, folk) {
     [1.1, -1.0, 1.55],
     [0, 0, 0],
     [2.9, 0.95, -1.19],
+    [0.45, -1.36, 1.45], // the spear comes down level and thrusts
+    [2.75, 0.95, -1.19],
   ];
   // one blow: slow to raise, fast to fall, a short hold, then back on guard
   function strike(who, k, hit, reach = 1) {
@@ -3553,7 +3563,7 @@ window.realmScene = function (THREE, K, pick, inspect, folk) {
       }
       b.p.rotation.z = fallenB * 1.5;
       b.p.position.y = -0.5 * (fallenB ? ease(0.63, 0.1) : 0);
-      b.root.scale.setScalar(0.61 * (0.4 + 0.6 * born) * (1 - ease(0.93, 0.07)));
+      b.root.scale.setScalar((b.f === 8 ? 0.67 : 0.61) * (0.4 + 0.6 * born) * (1 - ease(0.93, 0.07)));
       if (fallenB && k > 0.73) b.root.visible = false;
       const p = k < 0.626 || !answers ? 0.489 : 0.626,
         h = (k - p) / 0.157;

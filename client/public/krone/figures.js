@@ -134,7 +134,7 @@ window.realmFigures = async function (T) {
       const tip = new T.Vector3();
       if (parts.arm)
         for (let i = 0, best = -9, p = parts.arm.points; i < p.length; i += 3) {
-          const d = f === 0 || f === 6 ? Math.hypot(p[i], p[i + 1], p[i + 2]) : p[i + 1];
+          const d = f === 0 || f === 6 || f === 8 ? Math.hypot(p[i], p[i + 1], p[i + 2]) : p[i + 1];
           if (d > best) (best = d), tip.set(p[i], p[i + 1], p[i + 2]);
         }
       return {

@@ -1,4 +1,4 @@
-// node client/art/krone/bake.mjs   Writes client/public/krone/figures.bin: seven figures, each a list of parts.
+// node client/art/krone/bake.mjs   Writes client/public/krone/figures.bin: nine figures, each a list of parts.
 // Per part: name, pivot, triangle count, then per triangle nine 16-bit coordinates and four bytes (r, g, b, shine).
 import { writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
@@ -18,6 +18,8 @@ const PIVOT = [
   { arm: [-0.21, 1.46, 0] },
   { head: [0, 1.6, 0.06], wing0: [-0.07, 0.99, -0.06], wing1: [0.07, 0.99, -0.06] },
   HUMAN,
+  HUMAN,
+  { ...HUMAN, arm: [0, 1.465, 0], wing0: [-0.1, 1.42, -0.2], wing1: [0.1, 1.42, -0.2] },
 ];
 const chunks = [];
 const push = (b) => chunks.push(Buffer.from(b.buffer ?? b, b.byteOffset ?? 0, b.byteLength));
