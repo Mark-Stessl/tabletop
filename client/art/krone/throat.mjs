@@ -1,5 +1,6 @@
 // A voice from nothing: the folds in the throat open and close once per wave, the mouth and the throat above them
-// shape that into a vowel. A small throat gives an elf, a huge one a dragon; uneven folds give a growl.
+// shape that into a vowel. A small throat gives an elf, a huge one a dragon. A growl is a second, slower beat under the
+// tone; it stays regular, because folds that beat by chance sound like gargling and tire the ear.
 import { SR } from './voice.mjs';
 
 const TAU = Math.PI * 2,
@@ -31,7 +32,7 @@ export function throat(rnd, { length, pitch, loud, say, tract = 1, rough = 0, br
     mouth = say.map(([u, v]) => [u, VOWELS[v].map((f) => f * tract)]),
     a1 = [0, 0, 0, 0, 0], a2 = [0, 0, 0, 0, 0], b0 = [0, 0, 0, 0, 0], y1 = [0, 0, 0, 0, 0], y2 = [0, 0, 0, 0, 0],
     turn = rnd() * TAU;
-  let phase = rnd(), wave = 0, strong = 1, late = 1, flow = 0, before = 0, hiss = 0, hz = 100, force = 0;
+  let phase = rnd(), wave = 0, strong = 1, late = 1, drift = 0, flow = 0, before = 0, hiss = 0, hz = 100, force = 0;
   for (let i = 0; i < n; i++) {
     if (i % 32 === 0) {
       const u = i / n;
@@ -49,9 +50,10 @@ export function throat(rnd, { length, pitch, loud, say, tract = 1, rough = 0, br
     if (phase >= 1) {
       phase -= 1;
       wave++;
-      // no two beats are alike; a growl skips every second or third one
-      strong = (1 - rough * (wave % 2 ? 0.55 : 0) - rough * (wave % 3 === 2 ? 0.25 : 0)) * (1 - (0.06 + 0.35 * rough) * rnd());
-      late = 1 + (0.012 + 0.09 * rough) * (rnd() - 0.5) * 2;
+      // every second beat is weaker in a growl; pitch and force only wander slowly
+      strong = (wave % 2 ? 1 - 0.42 * rough : 1) * (1 - 0.06 * rnd());
+      drift = drift * 0.93 + (rnd() - 0.5) * 0.007;
+      late = 1 + drift;
     }
     const open = 0.42,
       shut = 0.14 / Math.sqrt(push);
@@ -67,17 +69,18 @@ export function throat(rnd, { length, pitch, loud, say, tract = 1, rough = 0, br
     }
     out[i] = v;
   }
-  // a shout carries because it is bright: lift what lies above 1.3 kHz, twice
+  // a shout carries because it is bright: lift what lies above 1.3 kHz, then round off the hiss above 5
   for (let pass = 0; pass < 2; pass++) {
     let low = 0;
     for (let i = 0; i < n; i++) {
       low += 0.17 * (out[i] - low);
-      out[i] += (0.6 + 0.35 * push) * (out[i] - low);
+      out[i] += (0.4 + 0.3 * push) * (out[i] - low);
     }
   }
+  for (let i = 0, soft = 0; i < n; i++) out[i] = soft += 0.5 * (out[i] - soft);
   // even level, then the strain of it
   let sum = 0;
   for (const v of out) sum += v * v;
   const g = 0.22 / Math.sqrt(sum / n || 1);
-  return out.map((v, i) => (Math.tanh(v * g * push) / push) * Math.min(1, i / 200, (n - i) / 900));
+  return out.map((v, i) => (Math.tanh(v * g * push) / push) * Math.min(1, i / 700, (n - i) / 1800));
 }

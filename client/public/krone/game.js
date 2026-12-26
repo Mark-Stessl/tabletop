@@ -27,7 +27,7 @@ window.boot = async function (T, K, offline = false) {
     ['hall', 'win', 'march'].map((n) => [n, new Audio(n + '.mp3')]),
   );
   // client/art/krone/sounds.mjs builds these; several takes each, so no two blows sound the same
-  const TAKES = { swipe: 3, parry: 3, iron: 3, buckler: 2, chop: 2, bow: 3, arrow: 2, stuck: 1, fire: 1, walk: 1, build: 1, pick: 6, muster: 6, charge: 6, cry: 6 };
+  const TAKES = { swipe: 3, parry: 3, iron: 3, buckler: 2, chop: 2, bow: 3, arrow: 2, stuck: 1, fire: 1, walk: 1, build: 1, pick: 6, muster: 6, charge: 6, cry: 6, tactic: 3, guard: 3 };
   for (const [n, takes] of Object.entries(TAKES))
     for (let i = 0; i < takes; i++) audio[n + i] = new Audio('sound/' + n + i + '.mp3');
   // one recording of a throw per die, twice over for a big fight
@@ -1470,6 +1470,7 @@ window.boot = async function (T, K, offline = false) {
       return render();
     }
     if (/^tactic\d$/.test(v)) {
+      if (plan !== +v[6]) play('tactic' + v[6]);
       plan = +v[6];
       return deck();
     }
@@ -1584,6 +1585,7 @@ window.boot = async function (T, K, offline = false) {
       );
     }
     if (/^g\d$/.test(v)) {
+      play('guard' + v[1]);
       $('book').close();
       send('action', { seq: s.seq, type: 'end', plan: +v.slice(1) });
       return;

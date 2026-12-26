@@ -6,8 +6,15 @@ What a bow, a blade or an anvil sounds like was measured on recordings that are 
 ([CC0](https://creativecommons.org/publicdomain/zero/1.0/)): how loud 26 bands of noise are through time, and which tones
 stand out. Those numbers are in `measured.json`, `voice.mjs` turns them back into sound, and `sounds.mjs` mixes the result.
 
-Voices and drums have no model at all: `throat.mjs` calculates how the folds in a throat beat and what a mouth makes of it
-(battle cries, growls, the cry of every house over a land it has taken), the drum in `sounds.mjs` is the tones of a round skin.
+Voices, horn, harp, fire and moving air have no model at all: `throat.mjs` calculates how the folds in a throat beat and
+what a mouth makes of it, `sounds.mjs` does the same for the instruments.
+
+What keeps it pleasant:
+
+- No tone may come and go within a fifth of a second. Many of those sound like bubbles in water.
+- A growl is a regular second beat under the voice, never a beat by chance.
+- A house has one voice at a time: one call for the attack, one cry over a land it has taken.
+- What is heard every turn is a wooden tap with a hint of its meaning, at least 8 dB below the fight.
 
 Looked up on 26 December 2026:
 
@@ -19,7 +26,6 @@ Looked up on 26 December 2026:
 | swing, drawA, drawB | [395263](https://freesound.org/s/395263/), [788532](https://freesound.org/s/788532/), [423935](https://freesound.org/s/423935/) |
 | shield, mail, chop | [636103](https://freesound.org/s/636103/), [384890](https://freesound.org/s/384890/), [386223](https://freesound.org/s/386223/) |
 | anvilA, anvilB | [386130](https://freesound.org/s/386130/), [270589](https://freesound.org/s/270589/) |
-| horn, harp | [539956](https://freesound.org/s/539956/), [490833](https://freesound.org/s/490833/) |
-| boneA, boneB, flap | [269025](https://freesound.org/s/269025/), [269024](https://freesound.org/s/269024/), [330967](https://freesound.org/s/330967/) |
 | wood, chess, stoneA, stoneB | [822567](https://freesound.org/s/822567/), [467282](https://freesound.org/s/467282/), [390771](https://freesound.org/s/390771/), [476117](https://freesound.org/s/476117/) |
-| fireA, fireB, leaves | [831929](https://freesound.org/s/831929/), [475879](https://freesound.org/s/475879/), [540278](https://freesound.org/s/540278/) |
+| boneA, boneB | [269025](https://freesound.org/s/269025/), [269024](https://freesound.org/s/269024/) |
+| leaves | [540278](https://freesound.org/s/540278/) |

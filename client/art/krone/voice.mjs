@@ -51,6 +51,16 @@ export function rebuild(m, rnd) {
     tones = new Float64Array(length);
   for (const [start, line] of m.tones) {
     const p = line.split(' ').map((v) => v.split(',').map(Number));
+    // Tones that come and go within a fifth of a second sound like bubbles. The noise bands carry that part instead;
+    // only metal keeps its short high tones, held at one pitch and dying away like a struck bar.
+    if (p.length < 12) {
+      if (p[0][0] < 1500 || p.length < 4) continue;
+      const mean = p.reduce((sum, v) => sum + v[0], 0) / p.length,
+        loud = Math.max(...p.map((v) => v[1]));
+      for (let i = 0, life = p.length * 0.018 * SR * 0.5, at = Math.round(start * 0.006 * SR); i < life * 5 && at + i < length; i++)
+        tones[at + i] += Math.min(1, i / 40) * 10 ** (loud / 20) * Math.exp(-i / life) * Math.sin((6.28318 * mean * i) / SR);
+      continue;
+    }
     let phase = rnd() * 6.283;
     const from = Math.round(start * 0.006 * SR),
       gap = 0.018 * SR;
@@ -64,7 +74,18 @@ export function rebuild(m, rnd) {
       tones[from + i] += edge * 10 ** ((a0 + (a1 - a0) * u) / 20) * Math.sin(phase);
     }
   }
-  const goal = m.rows.map((r) => Array.from({ length: Math.floor(length / hop) }, (_, k) => power(r[k]))),
+  const goal = m.rows.map((r, b) => {
+      const raw = Array.from({ length: Math.floor(length / hop) }, (_, k) => power(r[k])),
+        top = raw.indexOf(Math.max(...raw)),
+        // the lower a band, the more its measured level trembles by chance
+        wide = b < 6 ? 12 : b < 12 ? 7 : 0;
+      return raw.map((v, k) => {
+        if (!wide || k <= top) return v;
+        let sum = 0, n = 0;
+        for (let j = Math.max(top, k - wide); j <= Math.min(raw.length - 1, k + wide); j++) (sum += raw[j]), n++;
+        return sum / n;
+      });
+    }),
     own = levels(tones),
     air = m.rows.map((_, b) => {
       const y = band(Float64Array.from({ length }, () => rnd() * 2 - 1), b);
