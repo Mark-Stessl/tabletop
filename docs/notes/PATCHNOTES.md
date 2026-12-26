@@ -1,5 +1,104 @@
 # Patch notes
 
+# 🚀 `v1.70.0` · 2026-12-26 · Krone: Neues Spiel: Die zersplitterte Krone
+
+> Dieser Patch bringt Neues, Überarbeitungen und Fehlerbehebungen.
+
+## 📋 Patch-Details
+- 🟢 **Neu** · Erobere Länder, sammle Kronensplitter und halte den Thron, für 2 bis 6 Spieler, mit Bots und Münzen
+- 🟢 **Neu** · Sechs Völker mit eigener Stärke: Menschen, Elfen, Zwerge, Orks, Untote und Drachen
+- 🟢 **Neu** · Kämpfe siehst du aus der Nähe, jedes Volk schlägt, blockt und besiegt anders
+- 🟢 **Neu** · Zwei Karten: Klassisch und die größeren Sieben Inseln mit Brücken und Häfen
+- 🟢 **Neu** · Burgen, Minen, Städte und Häfen lassen sich ausbauen, Schreine und Ruinen erobern
+- 🟢 **Neu** · Ein Regelbuch zum Blättern mit Bildern
+
+---
+
+- `v1.69.4` · 2026-12-26 · Glutruine: 🟡 **Überarbeitung** · Drachenhort heißt jetzt Glutruine
+
+
+- `v1.69.3` · 2026-12-26 · Allgemein: 🟡 **Überarbeitung** · „Quellen & Lizenzen“ nennt jetzt auch die Musik von Schnappalarm und die Karten von Orakel
+
+- `v1.69.2` · 2026-12-26 · Allgemein: 🟡 **Überarbeitung** · „Quellen & Lizenzen“ nennt jetzt auch die Herkunft der Bilder und Klänge von Donnerbalken und Seeschlacht
+
+- `v1.69.1` · 2026-12-25 · Drachenhort: 🔴 **Fix** · Krone und Kelch beim Drachen sind nicht mehr durchsichtig; schönere Fackeln und Münzen
+
+# 🚀 `v1.69.0` · 2026-12-25 · Drachenhort: Rangliste und ein lautes „Du bist dran“
+
+> Dieser Patch bringt Neues, Überarbeitungen und Fehlerbehebungen.
+
+## 📋 Patch-Details
+- 🟡 **Überarbeitung** · Beute als Rangliste links: die Reihen tauschen Plätze, jedes neue Teil erscheint daneben
+- 🟡 **Überarbeitung** · „Du bist dran“ in Gold, groß über den Bildschirm und mit Glockenton
+
+---
+
+- `v1.68.1` · 2026-12-25 · Drachenhort: 🟡 **Überarbeitung** · Online-Punkt und ✕ sitzen an den Ecken der Wappen; im Spiel steht nur noch der Raum-Code
+
+# 🚀 `v1.68.0` · 2026-12-25 · Drachenhort: Banner aufgeräumt
+
+> Dieser Patch bringt Neues, Überarbeitungen und Fehlerbehebungen.
+
+## 📋 Patch-Details
+- 🟡 **Überarbeitung** · Raum-Code und Regeln hängen zusammen am linken Banner
+- 🟡 **Überarbeitung** · Die Host-Krone ist wie die anderen Zeichen aufs Banner gezeichnet
+- 🟡 **Überarbeitung** · „Du bist dran“ hat ein eigenes Banner
+
+---
+
+# 🚀 `v1.67.0` · 2026-12-25 · Drachenhort: Die Burgmauer
+
+> Dieser Patch bringt Neues, Überarbeitungen und Fehlerbehebungen.
+
+## 📋 Patch-Details
+- 🟡 **Überarbeitung** · Die Lobby ist eine Burgmauer mit einer Nische für jeden Platz; wo jemand steht, brennt eine Fackel
+- 🟡 **Überarbeitung** · Siegerseite auf der Mauer: die Sieger stehen oben, wer den Drachen geweckt hat, sitzt im Dunkeln
+- 🟡 **Überarbeitung** · Knöpfe und Münzen sind ruhig gehalten: nur Schrift, feine Goldlinien und Funken um dein Wappen
+- 🔴 **Fix** · Die Zeichen auf den Wappen sitzen jetzt in der Mitte
+
+---
+
+# 🚀 `v1.66.0` · 2026-12-25 · Drachenhort: Neuer Look für die Ruine
+
+> Dieser Patch bringt Neues, Überarbeitungen und Fehlerbehebungen.
+
+## 📋 Patch-Details
+
+### Grafik & Kamera
+
+- 🟢 **Neu** · Ein neuer, großer Drache: er atmet, blinzelt und faltet die Flügel
+- 🟡 **Überarbeitung** · Steine, Balken und Goldsteine sind handgemalt, mit Moos, Rissen, Eisenbändern und Rubinen
+- 🟡 **Überarbeitung** · Dunklere Burg, damit die Ruine heraussticht
+
+### Oberfläche
+
+- 🟡 **Überarbeitung** · Zwei rote Banner statt der Knopfleiste: links der Einladungslink, rechts Regeln, Kamera, Ton und Verlassen
+- 🟢 **Neu** · Das Drachenauge oben zeigt, wie wach der Drache ist
+- 🟡 **Überarbeitung** · Die Spieler stehen unten in einer Reihe, „Du bist dran“ steht groß darüber
+- 🟡 **Überarbeitung** · Die Regeln sind eine Schriftrolle mit Bildern
+
+---
+
+# 🚀 `v1.65.0` · 2026-12-25 · Drachenhort: Neues Spiel: Drachenhort
+
+> Dieser Patch bringt Neues, Überarbeitungen und Fehlerbehebungen.
+
+## 📋 Patch-Details
+- 🟢 **Neu** · Neues Spiel: Zieh Steine aus der Burgruine, ohne dass sie einstürzt – für 2 bis 6 Spieler, mit Bots und Münzen
+- 🟢 **Neu** · Du packst die Teile mit der Maus. Wer hektisch zieht, reißt die Nachbarn mit und stört den Drachen
+- 🟢 **Neu** · Zwei Spielweisen: Schatzjagd (jedes Teil ist Beute) und Klassisch (herausziehen und oben wieder auflegen)
+
+---
+
+
+- `v1.64.7` · 2026-12-25 · Donnerbalken: 🟡 **Überarbeitung** · Auf der Startseite trägt Donnerbalken jetzt dunkles Holzbraun statt Gold.
+
+
+- `v1.64.6` · 2026-12-25 · Allgemein: 🟢 **Neu** · Im Fenster „Quellen & Lizenzen“ kann man jetzt alle Lizenztexte nachlesen.
+
+
+- `v1.64.5` · 2026-12-25 · Allgemein: 🟢 **Neu** · Auf der Startseite gibt es unten links „Quellen & Lizenzen“ mit allen verwendeten Klängen, Bibliotheken und Schriften.
+
 - `v1.64.4` · 2026-12-25 · Donnerbalken: 🔴 **Fix** · Die Karten liegen beim Betreten der Lobby sofort da, und die Glocken schwingen erst, wenn sie auch klingen
 
 - `v1.64.3` · 2026-12-25 · Allgemein: 🟢 **Neu** · Nach 4 Minuten mit echten Mitspielern gibt es auch als Verlierer ein paar Münzen

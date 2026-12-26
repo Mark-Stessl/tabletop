@@ -150,6 +150,12 @@ export function zwPlaces(g: import('./zinnenwacht').View, seats: Seat[]): Place[
   return rank(g.players, seats, (id) => (id === g.winner ? Infinity : zinnenwacht.progress(board, g.players.find((p) => p.id === id)!.house)));
 }
 
+/** whoever brought the ruin down is last; the others by loot (Klassisch: all share first) */
+export function dhPlaces(g: import('./drachenhort').View, seats: Seat[]): Place[] | null {
+  if (g.phase !== 'gameOver') return null;
+  return rank(g.players, seats, (id) => (id === g.loser ? -1 : g.points[g.players.findIndex((p) => p.id === id)]!));
+}
+
 /** Krone: a player without land is out; everybody still holding some shares place 1 */
 export function krOutPlaces(g: krone.View, seats: Seat[], me: string): Place[] | null {
   if (g.phase === 'gameOver' || !g.players.find((p) => p.id === me)?.out) return null;

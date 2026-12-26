@@ -6,11 +6,113 @@
 
 <p align="center">🟢 <b>Neu</b> &nbsp;&nbsp; 🟡 <b>Überarbeitung</b> &nbsp;&nbsp; 🔴 <b>Fix</b></p>
 
-<p><img src="docs/pages/patch-fresh.svg" width="100%" alt="Frisch serviert"></p>
+<p align="center"><img src="docs/pages/patch-v1-70-0.svg" width="100%" alt="Krone: Neues Spiel: Die zersplitterte Krone"></p>
 
-<details open>
-<summary><b>Freitag, 25. Dezember</b> · 4 Änderungen</summary>
+<details>
+<summary><b>Alle Details lesen</b></summary>
 
+> Dieser Patch bringt Neues, Überarbeitungen und Fehlerbehebungen.
+
+## 📋 Patch-Details
+- 🟢 **Neu** · Erobere Länder, sammle Kronensplitter und halte den Thron, für 2 bis 6 Spieler, mit Bots und Münzen
+- 🟢 **Neu** · Sechs Völker mit eigener Stärke: Menschen, Elfen, Zwerge, Orks, Untote und Drachen
+- 🟢 **Neu** · Kämpfe siehst du aus der Nähe, jedes Volk schlägt, blockt und besiegt anders
+- 🟢 **Neu** · Zwei Karten: Klassisch und die größeren Sieben Inseln mit Brücken und Häfen
+- 🟢 **Neu** · Burgen, Minen, Städte und Häfen lassen sich ausbauen, Schreine und Ruinen erobern
+- 🟢 **Neu** · Ein Regelbuch zum Blättern mit Bildern
+
+- 🟡 **Glutruine** · Drachenhort heißt jetzt Glutruine <sub>v1.69.4</sub>
+- 🟡 **Allgemein** · „Quellen & Lizenzen“ nennt jetzt auch die Musik von Schnappalarm und die Karten von Orakel <sub>v1.69.3</sub>
+- 🟡 **Allgemein** · „Quellen & Lizenzen“ nennt jetzt auch die Herkunft der Bilder und Klänge von Donnerbalken und Seeschlacht <sub>v1.69.2</sub>
+- 🔴 **Drachenhort** · Krone und Kelch beim Drachen sind nicht mehr durchsichtig; schönere Fackeln und Münzen <sub>v1.69.1</sub>
+
+</details>
+
+<p><img src="docs/pages/patch-archive.svg" width="100%" alt="Frühere große Patches"></p>
+
+<p><img src="docs/pages/patch-v1-69-0.svg" width="100%" alt="Drachenhort: Rangliste und ein lautes „Du bist dran“"></p>
+
+<details>
+<summary>Details</summary>
+
+> Dieser Patch bringt Neues, Überarbeitungen und Fehlerbehebungen.
+
+## 📋 Patch-Details
+- 🟡 **Überarbeitung** · Beute als Rangliste links: die Reihen tauschen Plätze, jedes neue Teil erscheint daneben
+- 🟡 **Überarbeitung** · „Du bist dran“ in Gold, groß über den Bildschirm und mit Glockenton
+
+- 🟡 **Drachenhort** · Online-Punkt und ✕ sitzen an den Ecken der Wappen; im Spiel steht nur noch der Raum-Code <sub>v1.68.1</sub>
+
+</details>
+
+<p><img src="docs/pages/patch-v1-68-0.svg" width="100%" alt="Drachenhort: Banner aufgeräumt"></p>
+
+<details>
+<summary>Details</summary>
+
+> Dieser Patch bringt Neues, Überarbeitungen und Fehlerbehebungen.
+
+## 📋 Patch-Details
+- 🟡 **Überarbeitung** · Raum-Code und Regeln hängen zusammen am linken Banner
+- 🟡 **Überarbeitung** · Die Host-Krone ist wie die anderen Zeichen aufs Banner gezeichnet
+- 🟡 **Überarbeitung** · „Du bist dran“ hat ein eigenes Banner
+
+</details>
+
+<p><img src="docs/pages/patch-v1-67-0.svg" width="100%" alt="Drachenhort: Die Burgmauer"></p>
+
+<details>
+<summary>Details</summary>
+
+> Dieser Patch bringt Neues, Überarbeitungen und Fehlerbehebungen.
+
+## 📋 Patch-Details
+- 🟡 **Überarbeitung** · Die Lobby ist eine Burgmauer mit einer Nische für jeden Platz; wo jemand steht, brennt eine Fackel
+- 🟡 **Überarbeitung** · Siegerseite auf der Mauer: die Sieger stehen oben, wer den Drachen geweckt hat, sitzt im Dunkeln
+- 🟡 **Überarbeitung** · Knöpfe und Münzen sind ruhig gehalten: nur Schrift, feine Goldlinien und Funken um dein Wappen
+- 🔴 **Fix** · Die Zeichen auf den Wappen sitzen jetzt in der Mitte
+
+</details>
+
+<p><img src="docs/pages/patch-v1-66-0.svg" width="100%" alt="Drachenhort: Neuer Look für die Ruine"></p>
+
+<details>
+<summary>Details</summary>
+
+> Dieser Patch bringt Neues, Überarbeitungen und Fehlerbehebungen.
+
+## 📋 Patch-Details
+
+### Grafik & Kamera
+
+- 🟢 **Neu** · Ein neuer, großer Drache: er atmet, blinzelt und faltet die Flügel
+- 🟡 **Überarbeitung** · Steine, Balken und Goldsteine sind handgemalt, mit Moos, Rissen, Eisenbändern und Rubinen
+- 🟡 **Überarbeitung** · Dunklere Burg, damit die Ruine heraussticht
+
+### Oberfläche
+
+- 🟡 **Überarbeitung** · Zwei rote Banner statt der Knopfleiste: links der Einladungslink, rechts Regeln, Kamera, Ton und Verlassen
+- 🟢 **Neu** · Das Drachenauge oben zeigt, wie wach der Drache ist
+- 🟡 **Überarbeitung** · Die Spieler stehen unten in einer Reihe, „Du bist dran“ steht groß darüber
+- 🟡 **Überarbeitung** · Die Regeln sind eine Schriftrolle mit Bildern
+
+</details>
+
+<p><img src="docs/pages/patch-v1-65-0.svg" width="100%" alt="Drachenhort: Neues Spiel: Drachenhort"></p>
+
+<details>
+<summary>Details</summary>
+
+> Dieser Patch bringt Neues, Überarbeitungen und Fehlerbehebungen.
+
+## 📋 Patch-Details
+- 🟢 **Neu** · Neues Spiel: Zieh Steine aus der Burgruine, ohne dass sie einstürzt – für 2 bis 6 Spieler, mit Bots und Münzen
+- 🟢 **Neu** · Du packst die Teile mit der Maus. Wer hektisch zieht, reißt die Nachbarn mit und stört den Drachen
+- 🟢 **Neu** · Zwei Spielweisen: Schatzjagd (jedes Teil ist Beute) und Klassisch (herausziehen und oben wieder auflegen)
+
+- 🟡 **Donnerbalken** · Auf der Startseite trägt Donnerbalken jetzt dunkles Holzbraun statt Gold. <sub>v1.64.7</sub>
+- 🟢 **Allgemein** · Im Fenster „Quellen & Lizenzen“ kann man jetzt alle Lizenztexte nachlesen. <sub>v1.64.6</sub>
+- 🟢 **Allgemein** · Auf der Startseite gibt es unten links „Quellen & Lizenzen“ mit allen verwendeten Klängen, Bibliotheken und Schriften. <sub>v1.64.5</sub>
 - 🔴 **Donnerbalken** · Die Karten liegen beim Betreten der Lobby sofort da, und die Glocken schwingen erst, wenn sie auch klingen <sub>v1.64.4</sub>
 - 🟢 **Allgemein** · Nach 4 Minuten mit echten Mitspielern gibt es auch als Verlierer ein paar Münzen <sub>v1.64.3</sub>
 - 🟢 **Donnerbalken** · Beim Einlassen steht jetzt groß da, dass der Gast noch ins Klo muss <sub>v1.64.2</sub>
@@ -18,10 +120,10 @@
 
 </details>
 
-<p align="center"><img src="docs/pages/patch-v1-64-0.svg" width="100%" alt="Donnerbalken: Duell am Tisch"></p>
+<p><img src="docs/pages/patch-v1-64-0.svg" width="100%" alt="Donnerbalken: Duell am Tisch"></p>
 
 <details>
-<summary><b>Alle Details lesen</b></summary>
+<summary>Details</summary>
 
 > Dieser Patch bringt Neues, Überarbeitungen und Fehlerbehebungen.
 
@@ -38,8 +140,6 @@
 - 🟢 **Donnerbalken** · Wer dran ist, zeigt als Geisterhand am Tisch, worauf er schaut und was er wählt, auch die Bots <sub>v1.63.1</sub>
 
 </details>
-
-<p><img src="docs/pages/patch-archive.svg" width="100%" alt="Frühere große Patches"></p>
 
 <p><img src="docs/pages/patch-v1-63-0.svg" width="100%" alt="Donnerbalken: Donnerbalken: Feinschliff"></p>
 

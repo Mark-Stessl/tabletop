@@ -99,8 +99,8 @@ type IconProps = { size?: number };
  * and nothing else goes there (a remove button sits to its left). The card must be `relative`.
  * Only a small card or name plate passes its own offsets (still top right).
  */
-export function SeatDot({ on, className = '!top-[12px] !right-[22px]' }: { on: boolean; className?: string }) {
-  return <span className={`conn-dot !absolute ${className}`} data-on={on || undefined} title={on ? 'Online' : 'Getrennt'} />;
+export function SeatDot({ on, className = '!top-[12px] !right-[22px]', style }: { on: boolean; className?: string; style?: CSSProperties }) {
+  return <span className={`conn-dot !absolute ${className}`} style={style} data-on={on || undefined} title={on ? 'Online' : 'Getrennt'} />;
 }
 
 export function CrownIcon({ size = 14 }: IconProps) {

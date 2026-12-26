@@ -41,6 +41,7 @@ import { CrocodocModule, type CrRoom } from './crocodoc';
 import { SeeschlachtModule, type SeRoom } from './seeschlacht';
 import { EichhoernchenModule, type EcRoom } from './eichhoernchen';
 import { ZinnenwachtModule, type ZwRoom } from './zinnenwacht';
+import { DrachenhortModule, type DhRoom } from './drachenhort';
 import type { ErrorCode, ServerMessage } from '../protocol';
 
 export {
@@ -57,8 +58,9 @@ export {
   type TimerHandle,
 } from './shared';
 export { DICE_POSE_MIN_INTERVAL_MS, validateThrow } from './mensch';
+export { DH_POSE_MIN_INTERVAL_MS } from './drachenhort';
 
-type AnyRoom = MenschRoom | SgRoom | FbRoom | HpRoom | OrRoom | KrRoom | DbRoom | CrRoom | SeRoom | EcRoom | ZwRoom;
+type AnyRoom = MenschRoom | SgRoom | FbRoom | HpRoom | OrRoom | DbRoom | CrRoom | SeRoom | EcRoom | ZwRoom | DhRoom | KrRoom;
 
 /** Message types that need the sender to be seated in a room. */
 const ROOM_ACTIONS = new Set([
@@ -70,6 +72,9 @@ const ROOM_ACTIONS = new Set([
   'crAnimal',
   'ecAction',
   'zwAction',
+  'dhMode',
+  'dhAction',
+  'dhPose',
   'seAction',
   'seLevel',
   'removePlayer',
@@ -99,7 +104,7 @@ const ROOM_ACTIONS = new Set([
 ]);
 
 /** what a player can do to the game itself: ignored while others are still loading */
-const GAME_ACTIONS = new Set(['roll', 'move', 'dicePose', 'sgAction', 'sgDicePose', 'sgBusy', 'fbAction', 'hpAction', 'crAction', 'krAction', 'krFaction', 'dbAction', 'dbPoint', 'orAction', 'seAction', 'ecAction', 'zwAction']);
+const GAME_ACTIONS = new Set(['roll', 'move', 'dicePose', 'sgAction', 'sgDicePose', 'sgBusy', 'fbAction', 'hpAction', 'crAction', 'dbAction', 'dbPoint', 'orAction', 'seAction', 'ecAction', 'zwAction', 'dhAction', 'dhPose', 'krAction', 'krFaction']);
 
 /** the wait for slow tables at the start of a match (`timer` is set while it lasts) */
 interface Gate {
@@ -144,7 +149,7 @@ export class RoomManager {
       changed: (room, events) => this.changed(room as AnyRoom, events),
       requireHost: (room, playerId) => this.requireHost(room, playerId),
     };
-    this.modules = { mensch: new MenschModule(host), stadtgold: new StadtgoldModule(host), farbblitz: new FarbblitzModule(host), hoppel: new HoppelModule(host), krone: new KroneModule(host), donnerbalken: new DonnerbalkenModule(host), orakel: new OrakelModule(host), crocodoc: new CrocodocModule(host), seeschlacht: new SeeschlachtModule(host), eichhoernchen: new EichhoernchenModule(host), zinnenwacht: new ZinnenwachtModule(host) };
+    this.modules = { mensch: new MenschModule(host), stadtgold: new StadtgoldModule(host), farbblitz: new FarbblitzModule(host), hoppel: new HoppelModule(host), donnerbalken: new DonnerbalkenModule(host), orakel: new OrakelModule(host), crocodoc: new CrocodocModule(host), seeschlacht: new SeeschlachtModule(host), eichhoernchen: new EichhoernchenModule(host), zinnenwacht: new ZinnenwachtModule(host), drachenhort: new DrachenhortModule(host), krone: new KroneModule(host) };
   }
 
   private mod(room: RoomBase): GameModule<any> {
@@ -174,6 +179,7 @@ export class RoomManager {
         se?: { seats: SeRoom['seats']; game: SeRoom['match'] };
         ec?: { seats: EcRoom['seats']; game: EcRoom['match'] };
         zw?: { seats: ZwRoom['seats']; game: ZwRoom['match'] };
+        dh?: { seats: DhRoom['seats']; game: DhRoom['match'] };
       }
     | undefined {
     const room = this.rooms.get(code);
@@ -189,6 +195,7 @@ export class RoomManager {
     if (room.kind === 'seeschlacht') return { ...base, se: { seats: room.seats, game: room.match } };
     if (room.kind === 'eichhoernchen') return { ...base, ec: { seats: room.seats, game: room.match } };
     if (room.kind === 'zinnenwacht') return { ...base, zw: { seats: room.seats, game: room.match } };
+    if (room.kind === 'drachenhort') return { ...base, dh: { seats: room.seats, game: room.match } };
     return base;
   }
 
@@ -277,7 +284,7 @@ export class RoomManager {
       case 'create': {
         const name = cleanName(msg.name);
         const game = msg.game ?? 'mensch';
-        if (game !== 'mensch' && game !== 'stadtgold' && game !== 'farbblitz' && game !== 'hoppel' && game !== 'orakel' && game !== 'krone' && game !== 'donnerbalken' && game !== 'crocodoc' && game !== 'seeschlacht' && game !== 'eichhoernchen' && game !== 'zinnenwacht') throw new RequestError('BAD_REQUEST', 'Unbekanntes Spiel.');
+        if (game !== 'mensch' && game !== 'stadtgold' && game !== 'farbblitz' && game !== 'hoppel' && game !== 'orakel' && game !== 'donnerbalken' && game !== 'crocodoc' && game !== 'seeschlacht' && game !== 'eichhoernchen' && game !== 'zinnenwacht' && game !== 'drachenhort' && game !== 'krone') throw new RequestError('BAD_REQUEST', 'Unbekanntes Spiel.');
         return this.create(connId, game, name);
       }
       case 'join':
