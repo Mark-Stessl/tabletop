@@ -3600,12 +3600,12 @@ window.realmScene = function (THREE, K, pick, inspect, folk) {
       b.setAttribute('aria-label', b.title);
       b.style.setProperty('--ink', owner?.[1] || '#e4d7b6');
       // Whose land it is shows in the shield. A free one tells what is there: white for shrines and the throne,
-      // midnight blue for the castles, lime for towns, mines, harbours and ruins, turquoise for the open country.
+      // midnight blue for the castles, lime for everything else.
       const terrain = K.map[i].terrain,
         holy = terrain === 'Schrein' || terrain === 'Thron',
         wild = terrain === 'Wald' || terrain === 'Berg' || terrain === 'Ebene';
       marks.set(i, xz[i][0] * scale, 0.26 * scale, (xz[i][1] + (v.owner === -1 ? 0.75 : 0.87)) * scale, {
-        color: owner?.[1] || (holy ? '#f6f1e4' : wild ? '#58b4c4' : terrain === 'Burg' ? '#2f3f78' : '#b9d432'),
+        color: owner?.[1] || (holy ? '#f6f1e4' : terrain === 'Burg' ? '#2f3f78' : '#b9d432'),
         owned: !!owner,
         prize: !owner && holy,
         // a lone guard in the woods stays unmarked, a place worth taking never does
