@@ -300,8 +300,12 @@ totalEmissiveRadiance += edge * (mode < 0.5 ? 0.5 * diffuseColor.rgb + vec3(0.26
   }
   /* The dragon alive. fly: in the air (0 to 1), beat: where the wings are in their stroke, flare: braking before it lands,
      up: drawing breath, out: spitting fire. Body, neck, wings, legs and tail all answer, each a little later than the last. */
-  // the wing it blocks with: lifted, swung round, and how the last part folds in
-  const BLOCK = [-0.6, 2.35, 0.6];
+  // the wing it blocks with: where the upper arm points (forward, up, inward), how far the rest swings round, leans, and folds in
+  const BLOCK = [0.85, -0.18, -0.45, -2.65, 0, 0.3],
+    turned = new T.Quaternion(),
+    aim = new T.Vector3(),
+    from = new T.Vector3(),
+    spin = new T.Euler(0, 0, 0, 'YXZ');
   function drake(who, t, { fly = 0, beat = 0, flare = 0, up = 0, out = 0, bank = 0, block = 0 } = {}) {
     const calm = 1 - fly,
       pitch = 1.05 * fly - 0.8 * flare,
@@ -317,19 +321,24 @@ totalEmissiveRadiance += edge * (mode < 0.5 ? 0.5 * diffuseColor.rgb + vec3(0.26
     who.wings.forEach((w, i) => {
       const side = i ? -1 : 1;
       w.rotation.set(side * (0.1 + 0.07 * Math.sin(t * 1.7) * calm + 0.2 * fly + 0.42 * up - 0.3 * out), side * (0.62 * wave(0) - 0.1 * fly + 0.3 * flare + 0.1 * up - 0.25 * out), 0);
+      who.folds[i].rotation.set(0, 0, 0);
       who.tips[i].joint.quaternion.setFromAxisAngle(who.tips[i].axis, side * (0.42 * wave(1.1) + 0.06 * Math.sin(t * 1.7 - 0.8) * calm + 0.22 * up - 0.2 * out));
     });
     who.tail.forEach(({ joint, turn }, i) => {
       joint.rotation.y = turn * fly + (0.05 + 0.05 * i) * Math.sin(t * 1.25 - i * 0.7) * calm + (i ? 0.16 : 0.05) * Math.sin(t * 7 - i) * out;
       joint.rotation.z = (i ? 0.17 * wave(0.8 + i * 0.75) : 0.75 * pitch) + (i === 3 ? 0.05 * Math.sin(t * 1.9) * calm : 0);
     });
-    // One wing sweeps round to the front like a shield, the whole body turns in behind it and the head ducks.
+    // One wing sweeps round to the front like a shield: the upper arm swings forward in the shoulder, at its side, and from
+    // the elbow on the wing closes before the chest. The whole body turns in behind it and the head ducks.
     if (block) {
-      const w = who.wings[1];
-      w.rotation.x = mix(w.rotation.x, -BLOCK[0], block);
-      w.rotation.y = mix(w.rotation.y, -BLOCK[1], block);
-      who.tips[1].joint.quaternion.setFromAxisAngle(who.tips[1].axis, -BLOCK[2] * block);
-      who.torso.rotation.y = -0.22 * block;
+      const w = who.wings[1],
+        fold = who.folds[1];
+      turned.setFromUnitVectors(from.copy(fold.position).normalize(), aim.set(BLOCK[0], BLOCK[1], BLOCK[2]).normalize());
+      w.quaternion.slerp(turned, block);
+      spin.set(0, BLOCK[3], BLOCK[4]);
+      fold.quaternion.slerp(turned.invert().multiply(new T.Quaternion().setFromEuler(spin)), block);
+      who.tips[1].joint.quaternion.setFromAxisAngle(who.tips[1].axis, -BLOCK[5] * block);
+      who.torso.rotation.y = -0.14 * block;
       who.torso.rotation.z += 0.1 * block;
       who.neck.rotation.z += 0.3 * block;
       who.head.rotation.z -= 0.45 * block;
@@ -388,7 +397,7 @@ totalEmissiveRadiance += edge * (mode < 0.5 ? 0.5 * diffuseColor.rgb + vec3(0.26
         part.shape ??= shards(part);
         const [x, y, z] = part.pivot,
           leg = /^(leg|hind|fore|tail0)/.test(name),
-          held = { armlow: 'arm', offlow: 'off', weapon: parts.armlow ? 'armlow' : 'arm', guard: 'offlow', shaft: 'offlow', limb0: 'weapon', limb1: 'weapon', cord0: 'weapon', cord1: 'weapon', head: 'neck', jaw: 'head', tail1: 'tail0', tail2: 'tail1', tail3: 'tail2', tip0: 'wing0', tip1: 'wing1', shin0: 'hind0', shin1: 'hind1', foot0: 'shin0', foot1: 'shin1', elbow0: 'fore0', elbow1: 'fore1', hand0: 'elbow0', hand1: 'elbow1' }[name],
+          held = { armlow: 'arm', offlow: 'off', weapon: parts.armlow ? 'armlow' : 'arm', guard: 'offlow', shaft: 'offlow', limb0: 'weapon', limb1: 'weapon', cord0: 'weapon', cord1: 'weapon', head: 'neck', jaw: 'head', tail1: 'tail0', tail2: 'tail1', tail3: 'tail2', fold0: 'wing0', fold1: 'wing1', tip0: 'fold0', tip1: 'fold1', shin0: 'hind0', shin1: 'hind1', foot0: 'shin0', foot1: 'shin1', elbow0: 'fore0', elbow1: 'fore1', hand0: 'elbow0', hand1: 'elbow1' }[name],
           hand = parts[held]?.pivot,
           joint = (joints[name] = hand
             ? node(joints[held], [x - hand[0], y - hand[1], z - hand[2]])
@@ -476,6 +485,7 @@ totalEmissiveRadiance += edge * (mode < 0.5 ? 0.5 * diffuseColor.rgb + vec3(0.26
         jaw: joints.jaw,
         legs: joints.leg0 ? [joints.leg0, joints.leg1] : [],
         wings: joints.wing0 ? [joints.wing0, joints.wing1] : [],
+        folds: joints.fold0 ? [joints.fold0, joints.fold1] : [],
       };
     },
   };

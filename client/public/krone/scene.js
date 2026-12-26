@@ -3599,14 +3599,17 @@ window.realmScene = function (THREE, K, pick, inspect, folk) {
       }
       b.setAttribute('aria-label', b.title);
       b.style.setProperty('--ink', owner?.[1] || '#e4d7b6');
-      const prize = !['Wald', 'Berg', 'Ebene'].includes(K.map[i].terrain);
+      // Whose land it is shows in the shield. A free one tells what is there: white for shrines and the throne,
+      // midnight blue for the castles, lime for towns, mines, harbours and ruins, turquoise for the open country.
+      const terrain = K.map[i].terrain,
+        holy = terrain === 'Schrein' || terrain === 'Thron',
+        wild = terrain === 'Wald' || terrain === 'Berg' || terrain === 'Ebene';
       marks.set(i, xz[i][0] * scale, 0.26 * scale, (xz[i][1] + (v.owner === -1 ? 0.75 : 0.87)) * scale, {
-        // free land: white where there is something to win, turquoise for woods, hills and plains
-        color: owner?.[1] || (prize ? '#f6f1e4' : '#58b4c4'),
+        color: owner?.[1] || (holy ? '#f6f1e4' : wild ? '#58b4c4' : terrain === 'Burg' ? '#2f3f78' : '#b9d432'),
         owned: !!owner,
-        prize: !owner && prize,
+        prize: !owner && holy,
         // a lone guard in the woods stays unmarked, a place worth taking never does
-        quiet: b.dataset.kind === 'quiet' && !prize,
+        quiet: b.dataset.kind === 'quiet' && wild,
         ward: i === 0 && !!K.protectedThrone(s),
         tone: i === from || i === to ? 'picked' : legal.includes(i) ? 'legal' : '',
         dim: ownMove(s, from, legal) && i !== from && i !== to && !legal.includes(i),

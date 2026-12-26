@@ -1,5 +1,5 @@
 // The six houses as low-poly heroes, the grey guard of the free lands and the holy guards of shrine and throne. `bake.mjs` turns them into the game's file.
-// Parts the game moves: hind, shin, foot, fore, elbow, hand, tail and tip (dragon), arm and armlow (shoulder and elbow of the weapon arm), off and offlow (the other arm), guard (shield), weapon (turns in the fist), limb0, limb1, cord0, cord1 and shaft (the elf's bow, string and arrow), leg0, leg1, wing0, wing1 (dragon, Himmelsgarde), neck, head and jaw (dragon).
+// Parts the game moves: hind, shin, foot, fore, elbow, hand, tail and tip (dragon), arm and armlow (shoulder and elbow of the weapon arm), off and offlow (the other arm), guard (shield), weapon (turns in the fist), limb0, limb1, cord0, cord1 and shaft (the elf's bow, string and arrow), leg0, leg1, wing0, wing1 (dragon, Himmelsgarde), fold0, fold1 (the dragon's wing from the elbow on), neck, head and jaw (dragon).
 import * as T from 'three';
 import { Poly, V, mix, lerp, turn, frame, oval, grow } from './poly.mjs';
 const { sin, cos, PI, hypot, abs, max, min } = Math;
@@ -516,7 +516,7 @@ export function lich() {
 
 /* ── Drachen ── */
 // Neck, head and jaw are separate joints, each reaching well into the one before, so the dragon can rear up and spit fire in one piece.
-// So are the four links of the tail, the outer half of each wing, which folds along its last finger, and the three pieces of each leg.
+// So are the four links of the tail, each wing, which turns in the shoulder and the elbow and folds along its last finger, and the three pieces of each leg.
 const SNOUT = turn([0, 1.725, 0.17], [0.12, 0.1, 0], 0.18);
 export function dragon() {
   const m = new Poly(), red = '#b23a34', bright = '#c74a3b', dark = '#7d2527', belly = '#dda75c', pale = '#eec07c', horn = '#e6dabd', web = '#d9743f', bone = '#d8bd92';
@@ -592,15 +592,18 @@ export function dragon() {
     piece('hand', [k * 0.185, 0.21, 0.205], 0.052);
     m.tube([[k * 0.185, 0.22, 0.2], [k * 0.175, 0.07, 0.25]], [[0.05, 0.054], [0.054, 0.058]], red, { n: 7 });
     paw(k * 0.175, 0.27, k * 0.12, 1.06);
-    // wing: three fingers and folded webs
-    m.part = k < 0 ? 'wing0' : 'wing1';
-    const sh = [k * 0.07, 0.99, -0.06], elb = [k * 0.38, 1.28, -0.38], wr = [k * 0.58, 1.86, -0.28], tips = [[k * 1.1, 1.66, -0.4], [k * 1.06, 1.12, -0.48], [k * 0.8, 0.7, -0.48]], root = [k * 0.1, 0.62, -0.3];
-    m.tube([sh, lerp(sh, elb, 0.45), elb], [0.085, 0.072, 0.05], red, { n: 7 }); m.tube([elb, lerp(elb, wr, 0.4), wr], [0.052, 0.05, 0.034], red, { n: 7 }); m.orb(wr, 0.046, red, { n: 6, rows: 3 });
+    // wing: it grows out of a muscle on the side of the back; three fingers and folded webs
+    const upper = k < 0 ? 'wing0' : 'wing1', wing = 'fold' + upper.at(-1), tip = 'tip' + upper.at(-1);
+    const sh = [k * 0.15, 1.0, -0.075], elb = [k * 0.38, 1.28, -0.38], wr = [k * 0.58, 1.86, -0.28], tips = [[k * 1.1, 1.66, -0.4], [k * 1.06, 1.12, -0.48], [k * 0.8, 0.7, -0.48]], root = [k * 0.1, 0.62, -0.3];
+    m.part = upper;
+    m.grips[upper] = sh; m.grips[wing] = elb; m.grips[tip] = wr;
+    m.orb(sh, [0.098, 0.112, 0.105], red, { n: 7, rows: 5 });
+    m.tube([sh, lerp(sh, elb, 0.45), elb], [0.092, 0.076, 0.054], red, { n: 7 });
+    m.part = wing;
+    m.orb(elb, 0.058, red, { n: 6, rows: 4 }); m.tube([elb, lerp(elb, wr, 0.4), wr], [0.052, 0.05, 0.034], red, { n: 7 }); m.orb(wr, 0.046, red, { n: 6, rows: 3 });
     m.tube([wr, [wr[0] - k * 0.01, wr[1] + 0.09, wr[2] + 0.06], [wr[0] - k * 0.04, wr[1] + 0.19, wr[2] + 0.06]], [0.03, 0.022, 0.003], horn, { n: 5 });
     m.spike(elb, [elb[0] + k * 0.02, elb[1] - 0.05, elb[2] - 0.12], 0.03, horn);
     const knee = tips.map((t, i) => { const h = lerp(wr, t, 0.5); return [h[0] + k * (0.06 - i * 0.02), h[1] + 0.07 - i * 0.02, h[2] - 0.05]; });
-    const wing = m.part, tip = 'tip' + wing.at(-1);
-    m.grips[tip] = wr;
     tips.forEach((t, i) => { m.part = i < 2 ? tip : wing; m.tube([wr, knee[i], t], [0.028, 0.02, 0.007], dark, { n: 5 }); m.spike(t, lerp(knee[i], t, 1.1), 0.011, horn); });
     const F = [...tips.map((t, i) => [wr, knee[i], t]), [elb, lerp(elb, root, 0.5), root]];
     for (let q = 0; q < 3; q++) {
