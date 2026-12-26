@@ -4070,7 +4070,8 @@ window.realmScene = function (THREE, K, pick, inspect, folk) {
       const cheer = smooth((party_ - 2.0) / 0.5);
       hero.rotation.y = -pi / 2 + 0.2 * sin(t * 0.5);
       if (winner) {
-        folk.swing(winner, cheer * (0.94 + 0.02 * sin(t * 2.2)), 0);
+        if (winner.bow) folk.hail(winner, cheer, 0.03 * sin(t * 2.2));
+        else folk.swing(winner, cheer * (0.94 + 0.02 * sin(t * 2.2)), 0);
         if (winner.neck) {
           // it rears up, spreads its wings and roars at the sky
           winner.p.rotation.z = winner.p.position.y = 0;
@@ -4198,7 +4199,8 @@ window.realmScene = function (THREE, K, pick, inspect, folk) {
       // Bend the approach around the sentry when coming from camera right.
       const bend = fx > x + 0.4 ? (fz < z ? -0.96 : 1.04) : 0;
       const step = close - back,
-        lunge = af === 1 || af === 5 ? 0 : af === 3 ? 0.255 : af === 2 ? 0.54 : smashB ? 0.08 : 0.2,
+        // a blow that is stopped ends at the guard, not in the man behind it
+        lunge = af === 1 || af === 5 ? 0 : (af === 3 ? 0.255 : af === 2 ? 0.54 : smashB ? 0.08 : 0.2) - (e.kills ? 0 : af === 3 ? 0.3 : af === 2 ? 0.2 : 0.04),
         // a dwarf leaps into the blow, or the hammer would end in thin air
         leap = (who, at) => (who.f === 2 ? 0.13 * sin(pi * clamp((k - at + 0.05) / 0.05)) : 0);
       const wipedA = e.lost === e.left;
@@ -4238,9 +4240,10 @@ window.realmScene = function (THREE, K, pick, inspect, folk) {
       const fallenA = wipedA ? ease(0.507, 0.085) : 0,
         fallenB = e.kills === e.right ? ease(0.507, 0.085) : 0,
         born = ease(0, 0.09);
-      // how somebody dies: 0 falls and comes apart, 1 burns after a dragon's breath, 2 the mist of the undead takes him
-      const deathOf = (killer) => (killer.f === 5 ? 1 : killer.f === 4 ? 2 : 0),
-        tilt = (death) => (death === 2 ? 0.2 : 1.5);
+      // how somebody dies: 0 falls and comes apart, 1 burns after a dragon's breath, 2 the mist of the undead takes him,
+      // 3 the arrow of an elf turns him to leaves
+      const deathOf = (killer) => ({ 5: 1, 4: 2, 1: 3 })[killer.f] || 0,
+        tilt = (death) => [1.5, 1.5, 0.2, 0.32][death];
       a.p.rotation.z = fallenA * tilt(deathOf(b));
       a.p.position.y = smashB ? 0.3 * sin(pi * fallenA) : 0;
       a.root.scale.setScalar(0.626 * (0.55 + 0.45 * born) * (1 - ease(0.93, 0.07)));
@@ -4253,17 +4256,25 @@ window.realmScene = function (THREE, K, pick, inspect, folk) {
               (i ? -1 : 1) * (0.1 + (who === a && moving > 0.1 ? 0.55 * sin(t * 13) : 0.12 * sin(t * 2.6)) + 0.3 * impact)),
         );
       // an arrow leaves the string and points the way it flies, whichever side shoots
-      const shoot = (u, x0, z0, x1, z1) => {
-        if (u < 0 || u >= 1) return;
+      const shoot = (u, x0, z0, x1, z1, stopped) => {
+        if (u < 0 || (u >= 1 && !stopped) || k > 0.6) return;
+        const s = Math.max(0, u - 1) * 0.29,
+          way = Math.sign(x0 - x1);
+        u = Math.min(1, u);
         arrow.visible = true;
-        arrow.position.set(x0 + (x1 - x0) * u, 0.86 + 0.05 * sin(u * pi), z0 + (z1 - z0) * u);
-        arrow.rotation.set(0, Math.atan2(z0 - z1, x1 - x0), 0.16 * (0.5 - u));
+        arrow.position.set(x0 + (x1 - x0) * u, 0.99 - 0.1 * u + 0.03 * sin(u * pi), z0 + (z1 - z0) * u);
+        arrow.rotation.set(0, Math.atan2(z0 - z1, x1 - x0), 0.1 * (0.5 - u));
+        // caught by a shield it glances off and drops into the grass
+        if (!s) return;
+        arrow.position.x += way * 0.55 * Math.min(s, 0.5);
+        arrow.position.y = Math.max(0.05, arrow.position.y + 0.9 * s - 5.2 * s * s);
+        arrow.rotation.z = arrow.position.y > 0.05 ? way * -9 * s : 0;
       };
       arrow.visible = false;
       // whoever answers steps in, and has to run to reach an archer
       const charge = af === 1 && b.f !== 1 && b.f !== 5,
         dash = !answers || b.f === 1 || b.f === 5 ? 0 : charge ? (b.f === 2 ? 0.9 : 0.55) : b.f === 2 ? 0.46 : smashA ? 0.05 : 0.15;
-      if (af === 1) shoot((k - 0.455) / 0.034, ax + 0.3, az - 0.2, x + 0.65 - dash, z + 0.19);
+      if (af === 1) shoot((k - 0.455) / 0.034, ax + 0.37, az + 0.02, x + (e.kills ? 0.5 : 0.18) - dash, z + 0.19, !e.kills);
       const burning = fight.fire ?? -9;
       fire.hide();
       if (e.lost && !fallenA) a.torso.rotation.z += (smashB ? 0.45 : 0.3) * pulse(0.487, 0.075);
@@ -4273,29 +4284,33 @@ window.realmScene = function (THREE, K, pick, inspect, folk) {
         answers ? leap(b, HIT) : 0,
         z + 0.19,
       );
+      const cover = e.kills ? 0 : ease(HIT - 0.085, 0.05) - ease(HIT + 0.05, 0.05);
+      // an archer with both hands on the bow can only give way
+      if (b.f === 1 && answers && af !== 1) b.root.position.x += 0.26 * cover;
       b.root.rotation.y = pi + 0.24;
       streak(trails[1], b, k, HIT, answers);
       strike(b, k, HIT, answers ? 1 : 0);
-      if (!fallenB) {
-        // whoever strikes himself has no hand free to parry
-        if (!answers) b.torso.rotation.y += 0.5 * (ease(0.44, 0.045) - ease(0.53, 0.05)) * (e.blocked ? 1 : 0.4);
-        b.torso.rotation.z += (e.kills ? 0.34 : 0.12) * (smashA ? 1.5 : 1) * pulse(0.487, 0.075);
-      }
+      // Nothing got through: he meets the blow with his shield, the shaft of his weapon or his wings, and gives a little.
+      // If only a part of them fell the guard comes too late and he flinches.
+      folk.guard(b, cover, answers);
+      if (!fallenB) b.torso.rotation.z += (e.kills ? 0.34 : 0.1) * (smashA ? 1.5 : 1) * pulse(0.487, 0.075);
+      // the archer on the right holds his bow in the other hand, so both show their faces and the drawn string
+      b.p.scale.z = b.f === 1 ? -1 : 1;
       b.p.rotation.z = fallenB * tilt(deathOf(a));
       b.p.position.y = smashA ? 0.3 * sin(pi * fallenB) : 0;
       b.root.scale.setScalar((b.f === 8 ? 0.67 : 0.61) * (0.4 + 0.6 * born) * (1 - ease(0.93, 0.07)));
-      if (b.f === 1 && answers) shoot((k - 0.455) / 0.034, x + 0.3, z + 0.3, ax + 0.1, az);
+      if (b.f === 1 && answers) shoot((k - 0.455) / 0.034, x + 0.24, z + 0.21, ax + 0.1, az, !e.lost);
       if (af === 5) folk.drake(a, t, { ...flight, beat, bank: flight ? 0.4 * sin(2 * pi * flight.u) * flight.fly * (bend < 0 ? 1 : -1) : 0, up: a.breath[0], out: a.breath[1] });
-      if (b.f === 5) folk.drake(b, t + 2.3, { up: b.breath[0], out: b.breath[1] });
-      if (af === 5 && k < 0.6) spit(a, burning, x + 0.55, 0.62, z + 0.19);
+      if (b.f === 5) folk.drake(b, t + 2.3, { up: b.breath[0], out: b.breath[1], block: cover * (answers ? 0.55 : 1) });
+      if (af === 5 && k < 0.6) spit(a, burning, x + (e.kills ? 0.55 : 0.34), 0.62, z + 0.19);
       else if (b.f === 5 && answers) spit(b, burning, ax + 0.05, 0.62, az);
       // the end runs in real seconds, whatever the choreography does: it goes on while the outcome is read
       [[a, b, fallenA, -1], [b, a, fallenB, 1]].forEach(([who, killer, fallen, side], i) => {
         const death = deathOf(killer);
         if (!fallen) fight.down[i] = null;
-        else if (death === 2 || fallen > 0.9) fight.down[i] ??= motionTime;
+        else if (death > 1 || fallen > 0.9) fight.down[i] ??= motionTime;
         const t = fight.down[i] === null ? -1 : motionTime - fight.down[i],
-          gone = t < 0 ? 0 : clamp([t / 1.35, (t - 0.3) / 1.3, (t - 0.6) / 1][death]),
+          gone = t < 0 ? 0 : clamp([t / 1.35, (t - 0.3) / 1.3, (t - 0.6) / 1, (t - 0.1) / 1.15][death]),
           { doom } = who;
         doom.gone.value = gone;
         doom.mode.value = death;

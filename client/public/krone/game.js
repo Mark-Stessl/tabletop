@@ -27,7 +27,7 @@ window.boot = async function (T, K, offline = false) {
     ['hall', 'win', 'march'].map((n) => [n, new Audio(n + '.mp3')]),
   );
   // client/art/krone/sounds.mjs builds these; several takes each, so no two blows sound the same
-  const TAKES = { swipe: 3, parry: 3, iron: 3, buckler: 2, chop: 2, bow: 3, pull: 1, arrow: 2, stuck: 1, fire: 1, blaze: 1, inhale: 1, wing: 2, lift: 2, count: 3, block: 2, sift: 2, tally: 1, walk: 1, build: 1, pick: 6, muster: 6, charge: 6, cry: 6, tactic: 3, guard: 3, smash: 2, dent: 2, death: 9, drop: 4, fade: 3, reap: 2, rend: 2 };
+  const TAKES = { swipe: 3, parry: 3, iron: 3, buckler: 2, chop: 2, bow: 3, pull: 1, arrow: 2, stuck: 1, fire: 1, blaze: 1, inhale: 1, wing: 2, lift: 2, count: 3, block: 2, sift: 2, tally: 1, walk: 1, build: 1, pick: 6, muster: 6, charge: 6, cry: 6, tactic: 3, guard: 3, smash: 2, dent: 2, death: 9, drop: 4, fade: 4, reap: 2, rend: 2 };
   for (const [n, takes] of Object.entries(TAKES))
     for (let i = 0; i < takes; i++) audio[n + i] = new Audio('sound/' + n + i + '.mp3');
   // one recording of a throw per die, twice over for a big fight
@@ -1396,8 +1396,9 @@ window.boot = async function (T, K, offline = false) {
         for (const [dies, f, killer, cry, ground] of [[wipedD, df, af, 0.503, 0.572], [wipedA, af, df, wipedD ? 0.55 : 0.503, wipedD ? 0.6 : 0.572]]) {
           if (!dies) continue;
           at(k >= cry, 'cry' + cry, () => lastCry(kind(f, e.to), share));
-          // the mist of the undead lets nobody fall, it swallows him; a dragon leaves embers, everybody else dust
-          if (killer === 4) at(k >= cry + 0.02, 'fade' + ground, () => play('fade2', share));
+          // the mist of the undead lets nobody fall, it swallows him, and an elf's arrow turns him to leaves;
+          // a dragon leaves embers, everybody else dust
+          if (killer === 4 || killer === 1) at(k >= cry + 0.012, 'fade' + ground, () => play(killer === 4 ? 'fade2' : 'fade3', share));
           else {
             at(k >= ground, 'drop' + ground, () => drop(kind(f, e.to), share));
             at(k >= ground + 0.03, 'fade' + ground, () => play(killer === 5 ? 'fade1' : 'fade0', share));

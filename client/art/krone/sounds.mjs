@@ -269,7 +269,7 @@ const make = {
 
   // to the attack
   charge0: () => mix(1.7, 0.35, 0.6, ['drawB', 0, { gain: 0.35, to: 0.6, fall: 0.25, low: 900 }], [horn, 0.12, { length: 0.42, freq: 196, gain: 0.7 }], [horn, 0.46, { length: 0.95, freq: 262 }]),
-  charge1: () => mix(1.6, 0.35, 0.6, [pluck, 0, { gain: 0.6, freq: 294 }], [pluck, 0.13, { gain: 0.65, freq: 439 }], [pluck, 0.26, { gain: 0.6, freq: 588 }], ['twang', 0.46, { gain: 0.6 }], ['loose', 0.46, { gain: 0.4, low: 300, fall: 0.15 }]),
+  charge1: () => mix(1.6, 0.35, 0.6, [pluck, 0, { gain: 0.6, freq: 294 }], [pluck, 0.13, { gain: 0.65, freq: 439 }], [pluck, 0.26, { gain: 0.6, freq: 588 }], ['leaves', 0.1, { gain: 0.3, to: 0.8, rise: 0.1, fall: 0.4, soft: true }]),
   charge2: () => mix(2.8, 0.38, 0.9, [knock, 0, { gain: 0.7, freq: 98, life: 0.05 }], ['shield', 0, { gain: 0.3, to: 0.2, high: 1400 }], ['anvilB', 0, { gain: 0.08, rate: 0.75, fall: 0.6, high: 5000 }], ['bellow', 0.1, { rate: 0.76, to: 1.02, high: 3800, rise: 0.08, fall: 0.55, soft: true }], ['bellow', 0.15, { gain: 0.5, rate: 0.68, to: 1.0, high: 2400, rise: 0.12, fall: 0.65, soft: true }], ['heave', 0.12, { gain: 0.55, from: 0.86, to: 1.38, rate: 0.76, high: 3600, rise: 0.04, fall: 0.3, soft: true }]),
   charge3: () => mix(1.6, 0.3, 0.5, ['drawA', 0, { gain: 0.2, rate: 0.72, fall: 0.35 }], ['orcA', 0.12, { from: 0.04, to: 1.05, rate: 0.96, fall: 0.3 }]),
   charge4: () => mix(2.7, 0.58, 1.4, ['boneB', 0, { gain: 0.5, rate: 0.9 }], ...rattle(8, 0.05, 0.55, 2.6, 0.95), ...wraith(0.1, 0.6, 1.45, [[0, 147], [0.42, 233], [0.6, 226], [1, 139]], [[0, 'u'], [0.45, 'o'], [1, 'u']]), [howl, 0.05, { gain: 0.5, length: 1.7, freq: [[0, 340], [0.45, 700], [1, 330]] }]),
@@ -279,14 +279,14 @@ const make = {
   // men: a whole line cheering at once. It swells out of the field and rolls away over it; a second rank further back,
   // a little later and lower, closes the gaps.
   cry0: () => mix(4, 0.5, 1.5, ['war', 0.05, { rate: 0.93, high: 5200, rise: 0.42, fall: 1.1, soft: true }], ['yell', 0.72, { gain: 0.42, rate: 0.93, high: 4600, rise: 0.16, fall: 0.7, soft: true }], ['war', 0.17, { gain: 0.42, rate: 0.86, high: 1900, rise: 0.5, fall: 1.2, soft: true }], ['mail', 0.4, { gain: 0.05, rate: 0.9, high: 3500 }]),
-  // elves: one clear call over a harp
-  cry1: () => mix(2.2, 0.5, 1.1, ...choir(3, () => [sing, 0.02, { gain: 0.42, ...ELF, length: 1.35, pitch: [[0, 392], [0.25, 440], [0.4, 494], [0.8, 494], [1, 466]], loud: SWELL, say: [[0, 'u'], [0.3, 'a'], [1, 'a']] }]), [pluck, 0.05, { gain: 0.35, freq: 392 }], [pluck, 0.2, { gain: 0.35, freq: 494 }], [pluck, 0.35, { gain: 0.35, freq: 588 }]),
+  // elves: a bright horn over the wood, two notes, and their line cheering softly behind it
+  cry1: () => mix(3.4, 0.55, 1.5, [horn, 0, { length: 0.4, freq: 294, gain: 0.34 }], [horn, 0.34, { length: 1.35, freq: 440, gain: 0.3 }], [horn, 0.36, { length: 1.3, freq: 294, gain: 0.2 }], ['war', 0.3, { gain: 0.75, rate: 1.1, high: 5600, rise: 0.4, fall: 1, soft: true }], ['yell', 0.75, { gain: 0.3, rate: 1.08, high: 5000, rise: 0.2, fall: 0.7, soft: true }], ['leaves', 0.2, { gain: 0.25, rise: 0.3, fall: 0.6, soft: true }]),
   // dwarves: one long, rough bellow out of broad chests, with the men around falling in, over a hammer left to ring
   cry2: () => mix(3.6, 0.42, 1.1, ['bellow', 0.04, { rate: 0.7, high: 3800, rise: 0.1, fall: 0.8, soft: true }], ['bellow', 0.09, { gain: 0.5, rate: 0.63, high: 2400, rise: 0.16, fall: 0.9, soft: true }], ['heave', 0.06, { gain: 0.55, from: 0.86, to: 1.38, rate: 0.7, high: 3600, rise: 0.04, fall: 0.3, soft: true }], [knock, 0, { gain: 0.5, freq: 98, life: 0.05 }], ['anvilB', 0, { gain: 0.1, rate: 0.75, fall: 0.6, high: 5000 }]),
   // orcs: one roar from a huge chest, its folds beating only about 60 times a second
   cry3: () => mix(2.4, 0.35, 0.8, ['orcA', 0.02, { rate: 0.88, fall: 0.3 }], ['orcB', 0.04, { gain: 0.35, to: 1.7, high: 500, fall: 0.4 }]),
-  // the undead: a hollow wail that rises out of the ground
-  cry4: () => mix(3.6, 0.65, 1.8, ...wraith(0.05, 0.62, 2.1, [[0, 131], [0.35, 247], [0.55, 233], [0.75, 185], [1, 123]], [[0, 'u'], [0.4, 'o'], [0.6, 'a'], [1, 'u']]), [howl, 0, { gain: 0.6, length: 2.4, freq: [[0, 300], [0.4, 760], [0.7, 560], [1, 280]] }], ...rattle(12, 0.1, 1.25, 2.8)),
+  // the undead: a bell tolls in the crypt, and the choir of the dead rises and stays up there. Whatever sinks belongs to the fallen.
+  cry4: () => mix(3.6, 0.65, 1.8, ['anvilA', 0, { gain: 0.5, rate: 0.36, high: 1900, fall: 1.2 }], ...wraith(0.18, 0.62, 2.1, [[0, 131], [0.3, 196], [0.5, 262], [0.85, 262], [1, 247]], [[0, 'u'], [0.35, 'o'], [0.55, 'a'], [1, 'a']]), [howl, 0.1, { gain: 0.5, length: 2.3, freq: [[0, 320], [0.5, 780], [1, 700]] }], ...rattle(12, 0.1, 1.25, 2.8)),
   // the dragon: a growl deep in the chest that opens into one long, hoarse roar and rolls away
   cry5: () => mix(5.2, 0.45, 1.6, ['dragonC', 0.12, { rate: 0.86, high: 4200, rise: 0.35, fall: 1.7, soft: true }], ['dragonD', 0, { gain: 0.85, rate: 0.74, high: 1500, rise: 0.15, fall: 0.9, soft: true }], ['dragonC', 0.2, { gain: 0.5, rate: 0.6, to: 2.2, high: 900, rise: 0.4, fall: 1.2, soft: true }], ['wing', 0, { gain: 0.3, rate: 0.8, low: 70, fall: 0.15 }]),
 
@@ -310,7 +310,8 @@ const make = {
   // what becomes of the fallen: he crumbles to dust, he burns to ashes, or the mist of the undead closes over him
   fade0: () => mix(1.9, 0.4, 0.9, [gust, 0, { gain: 0.5, length: 1.3, from: 500, top: 1500, to: 2400, q: 0.6 }], ['leaves', 0.05, { gain: 0.3, rate: 1.3, rise: 0.2, fall: 0.5, high: 6000, soft: true }], ['stoneB', 0.1, { gain: 0.1, rate: 1.4, rise: 0.05, fall: 0.3, high: 5000 }]),
   fade1: () => mix(2, 0.3, 0.6, [flame, 0, { gain: 1, length: 1.6 }], ['blazeB', 0, { gain: 0.35, to: 1.4, low: 400, rise: 0.15, fall: 0.8, soft: true }]),
-  fade2: () => mix(3, 0.65, 1.6, [howl, 0, { gain: 0.7, length: 2, freq: [[0, 300], [0.35, 640], [1, 190]] }], ...wraith(0.15, 0.4, 1.6, [[0, 165], [0.3, 185], [1, 82]], [[0, 'u'], [1, 'u']]), [gust, 0.1, { gain: 0.5, length: 1.5, from: 240, top: 800, to: 180, q: 0.7 }]),
+  fade2: () => mix(1.6, 0.32, 0.5, [gust, 0, { gain: 0.9, length: 1.2, from: 620, top: 860, to: 105, q: 0.8 }], [gust, 0.08, { gain: 0.4, length: 1, from: 1700, top: 2300, to: 420, q: 0.6 }], [knock, 1, { gain: 0.4, freq: 62, life: 0.06 }]),
+  fade3: () => mix(2.2, 0.35, 0.7, ['leaves', 0, { gain: 0.8, rise: 0.08, fall: 0.5, soft: true }], ['leaves', 0.42, { gain: 0.6, rate: 1.22, rise: 0.2, fall: 0.6, soft: true }], [gust, 0.1, { gain: 0.45, length: 1.7, from: 420, top: 1250, to: 700, q: 0.7 }]),
   // the scythe: a long, hollow sweep with a whisper in it
   reap: (k) => mix(1.2, 0.45, 0.8, [gust, 0, { gain: 0.9, length: 0.42, from: 300, top: [1100, 1000][k], to: 380, q: 1.1 }], ['swing', 0.02, { gain: 0.3, rate: [0.78, 0.72][k], low: 500 }], [howl, 0, { gain: 0.45, length: 0.7, freq: [[0, 420], [0.4, [880, 800][k]], [1, 380]] }]),
   // and its blow: steel, bones that jar, and cold breath rushing out

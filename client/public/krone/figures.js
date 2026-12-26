@@ -96,7 +96,7 @@ transformed = mix(heart, transformed, pow(1.0 - away, 1.3) * (1.0 - 0.45 * smoot
             '#include <project_vertex>',
             `#include <project_vertex>
 vec3 drift = vec3(side * (0.12 + 0.4 * own) * away + 0.05 * sin(own * 40.0 + away * 5.0), (0.12 + 0.62 * own) * away, 0.1 * cos(own * 70.0 + away * 4.0)) * away;
-mvPosition.xyz += (viewMatrix * vec4(drift * size * (mode < 1.5 ? 1.0 : 0.35), 0.0)).xyz;
+mvPosition.xyz += (viewMatrix * vec4(drift * size * (mode < 1.5 ? 1.0 : mode < 2.5 ? 0.35 : 1.7), 0.0)).xyz;
 gl_Position = projectionMatrix * mvPosition;`,
           );
       shader.fragmentShader =
@@ -111,7 +111,8 @@ varying vec3 vSpot;
 float patches = 0.5 + 0.25 * sin(dot(vSpot, vec3(11.0, 7.0, 5.0))) + 0.25 * sin(dot(vSpot.zxy, vec3(9.0, 13.0, 6.0)) + 2.0 * sin(vSpot.y * 8.0));
 float burnt = smoothstep(patches - 0.18, patches + 0.18, charred * 1.36 - 0.18);
 diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.03, 0.024, 0.022), 0.94 * burnt);
-if (mode > 1.5) diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.2, 0.1, 0.4), 0.75 * smoothstep(0.0, 0.5, gone));`,
+if (mode > 2.5) diffuseColor.rgb = mix(diffuseColor.rgb, mix(vec3(0.1, 0.27, 0.07), vec3(0.3, 0.42, 0.1), patches), 0.85 * smoothstep(patches * 0.5, patches * 0.5 + 0.12, gone * 1.3));
+else if (mode > 1.5) diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.2, 0.1, 0.4), 0.75 * smoothstep(0.0, 0.5, gone));`,
           )
           .replace(
             '#include <emissivemap_fragment>',
@@ -120,7 +121,7 @@ if (mode > 1.5) diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.2, 0.1, 0.4), 0.
 float ember = burnt * (1.0 - burnt) * 3.0 + burnt * 0.8 * smoothstep(0.8, 1.0, patches) * (1.0 - gone);
 totalEmissiveRadiance = mix(totalEmissiveRadiance, vec3(1.0, 0.27, 0.03) * ember * 1.3, step(0.001, charred));
 float edge = smoothstep(0.0, 0.25, vAway);
-totalEmissiveRadiance += edge * (mode < 0.5 ? 0.5 * diffuseColor.rgb + vec3(0.26, 0.17, 0.06) * vAway : mode < 1.5 ? vec3(1.0, 0.3, 0.04) * (1.0 - vAway) : vec3(0.34, 0.14, 0.7));`,
+totalEmissiveRadiance += edge * (mode < 0.5 ? 0.5 * diffuseColor.rgb + vec3(0.26, 0.17, 0.06) * vAway : mode < 1.5 ? vec3(1.0, 0.3, 0.04) * (1.0 - vAway) : mode < 2.5 ? vec3(0.34, 0.14, 0.7) : vec3(0.05, 0.09, 0.01));`,
           );
     };
     material.customProgramCacheKey = () => (end ? 'krone-folk-end' : 'krone-folk');
@@ -158,7 +159,7 @@ totalEmissiveRadiance += edge * (mode < 0.5 ? 0.5 * diffuseColor.rgb + vec3(0.26
   const RAD = Math.PI / 180,
     BLOWS = [
       { arm: [2.75, 1.38], point: [128, -6], lean: [0.16, -0.3] }, // sword: from over the shoulder straight down
-      { arm: [0.78, 0.84], point: [90, 90], lean: [0.05, -0.02], off: [0.15, -0.75] }, // bow: raise it, draw, let go
+      { lean: [0.05, -0.02] }, // the bow has a movement of its own, see draw()
       { arm: [2.5, 1.72], point: [142, 6], lean: [0.24, -0.36] }, // hammer: a long way round, into the chest
       { arm: [2.6, 1.3], point: [148, -4], lean: [0.22, -0.4] }, // axe: head first into the enemy
       { arm: [1.9, 1.2], point: [138, 18], lean: [0.14, -0.3] }, // scythe: reaps down and towards itself
@@ -167,22 +168,125 @@ totalEmissiveRadiance += edge * (mode < 0.5 ? 0.5 * diffuseColor.rgb + vec3(0.26
       { arm: [-0.55, 1.28], point: [8, -3], lean: [0.12, -0.34] }, // spear: held level, thrust
       { arm: [2.35, 1.12], point: [125, -8], lean: [0.16, -0.3] }, // the burning two-hander
     ];
-  const mix = (a, b, u) => a + (b - a) * u;
+  const mix = (a, b, u) => a + (b - a) * u,
+    soft = (v) => ((v = Math.min(1, Math.max(0, v))), v * v * (3 - 2 * v));
+  const vec = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z),
+    quat = () => new T.Quaternion(),
+    qBody = quat(),
+    qUpper = quat(),
+    qLower = quat(),
+    way = vec(),
+    bend = vec();
+  /* Bends shoulder and elbow so that the fist reaches goal, both seen from the ground the figure stands on, x towards the
+     enemy. pole: where the elbow points. w: how much of it counts. held: how the thing in the fist then stands. */
+  function grab(who, limb, goal, pole, w, held) {
+    if (!limb || w <= 0) return;
+    const { upper, lower, thing, u, l } = limb,
+      a = u.length(),
+      b = l.length();
+    qBody.copy(who.torso.quaternion).invert();
+    way.copy(goal).sub(who.torso.position).applyQuaternion(qBody).sub(upper.position);
+    const far = Math.min(way.length(), (a + b) * 0.995);
+    way.normalize();
+    bend.copy(pole).applyQuaternion(qBody).addScaledVector(way, -bend.dot(way)).normalize();
+    const along = Math.min(1, Math.max(-1, (a * a + far * far - b * b) / (2 * a * far))),
+      elbow = way.clone().multiplyScalar(a * along).addScaledVector(bend, a * Math.sqrt(1 - along * along));
+    qUpper.setFromUnitVectors(u.clone().normalize(), elbow.clone().normalize());
+    qLower.setFromUnitVectors(l.clone().normalize(), way.multiplyScalar(far).sub(elbow).normalize());
+    upper.quaternion.slerp(qUpper, w);
+    if (held && thing) thing.quaternion.slerp(qLower.clone().invert().multiply(qBody).multiply(held), w);
+    lower.quaternion.slerp(qUpper.invert().multiply(qLower), w);
+  }
+  // The archer turns his shoulder to the enemy, lays the arrow on the string, draws it to his cheek and lets go.
+  const UP = vec(0, 1, 0),
+    level = quat(),
+    aside = quat();
+  function draw(who, up, hit, k) {
+    const w = soft(up / 0.5) * k,
+      snap = 1 - Math.min(1, hit * 60),
+      pull = soft((up - 0.45) / 0.5) * snap,
+      turnBy = -0.95 * w;
+    who.torso.rotation.y = turnBy;
+    who.head.rotation.set(0, -turnBy * 0.96, 0);
+    const y = who.torso.position.y + who.limbs.arm.upper.position.y,
+      grip = vec(0.81 - 0.03 * snap * pull, y + 0.05, -0.03),
+      cheek = vec(0.1, y + 0.125, 0.12),
+      line = grip.clone().sub(cheek).normalize();
+    level.setFromUnitVectors(vec(1, 0, 0), line);
+    const nock = grip.clone().addScaledVector(line, -0.12).lerp(cheek, pull),
+      // after the shot the hand flies back a little, past the ear
+      hand = hit > 0 ? cheek.clone().lerp(vec(-0.12, y + 0.1, 0.24), soft(hit * 1.6)) : nock;
+    grab(who, who.limbs.arm, grip, vec(0, -1, -0.3), w, level);
+    aside.setFromUnitVectors(who.shaft.axis, line);
+    grab(who, who.limbs.off, hand, vec(-1, -0.3, 0.75), w, aside);
+    who.shaft.position.copy(who.shaft.home).addScaledVector(who.shaft.axis.clone().applyQuaternion(who.shaft.quaternion), 0.22 * w);
+    who.shaft.visible = hit <= 0 || !k;
+    // limbs and string give way as far as the hand has drawn them, and tremble when it lets go
+    const drawn = pull * w,
+      ring = hit > 0 ? 0.03 * Math.sin(hit * 60) * (1 - hit) * k : 0,
+      n = vec(-0.119, 0, 0).lerp(nock.sub(grip).applyQuaternion(level.invert()), drawn);
+    n.x += ring;
+    who.bow.forEach(({ limb, cord, tip }, i) => {
+      const side = i ? 1 : -1;
+      limb.rotation.z = side * 0.17 * drawn;
+      cord.position.copy(tip).sub(limb.position).applyAxisAngle(vec(0, 0, 1), limb.rotation.z).add(limb.position);
+      const to = n.clone().sub(cord.position);
+      cord.scale.set(1, to.length() / Math.abs(tip.y), 1);
+      cord.quaternion.setFromUnitVectors(vec(0, -side, 0), to.normalize());
+    });
+  }
+  // the archer has won: the bow goes up over his head
+  function hail(who, w, sway) {
+    swing(who, 0, 0);
+    who.torso.rotation.set(0, 0, 0.06 * w);
+    who.head.rotation.set(0, 0, 0.12 * w);
+    const y = who.torso.position.y + who.limbs.arm.upper.position.y;
+    grab(who, who.limbs.arm, vec(0.2, y + 0.5 + sway, -0.42), vec(0, -1, -0.6), w, level.setFromEuler(new T.Euler(-0.35, 0, 0.1)));
+  }
+  /* Stops a blow with whatever the hands hold. w: 0 to 1. busy: the weapon is striking at the same time, so the other arm
+     has to do it alone. Goals are measured from the shoulder. */
+  const across = quat(),
+    out = vec(0.1, -1, -0.6);
+  function guard(who, w, busy) {
+    if (w <= 0 || !who.arm) return;
+    const { arm, off } = who.limbs,
+      y = who.torso.position.y + (arm?.upper || who.arm).position.y,
+      from = (x, dy, z) => vec(x, y + dy, z);
+    if (!busy) {
+      // brace: lean into it and turn the covered side forward
+      who.torso.rotation.z -= 0.1 * w;
+      who.torso.rotation.y += (off?.thing && !who.bow ? -0.3 : 0.12) * w;
+    }
+    if (who.bow) {
+      if (!busy) grab(who, arm, from(0.6, -0.1, 0), out, w, across.setFromEuler(new T.Euler(1.0, 0, 0.12)));
+    } else if (off?.thing) {
+      // a shield, held square into the way
+      grab(who, off, from(0.44, -0.2, 0), out, w, across.setFromEuler(new T.Euler(0, -0.62, 0.1)));
+    } else if (!off) {
+      // both hands on one hilt: the blade comes up in front of the chest
+      if (busy) return;
+      who.arm.rotation.z += 0.3 * w;
+      across.setFromUnitVectors(vec(0, -1, 0), vec(0.1, 0.85, 0.5).normalize());
+      who.weapon.quaternion.slerp(across, w);
+    } else if (busy) grab(who, off, from(0.34, 0.02, 0.02), vec(0.4, -1, -0.5), w);
+    else {
+      // the shaft across the body, a hand at either end of the stretch that takes the blow
+      const shaft = vec(0.16, 0.8, -0.58).normalize(),
+        low = who.f === 2 ? from(0.36, -0.3, 0.17) : who.f === 3 ? from(0.5, -0.34, 0.2) : from(0.42, -0.36, 0.16);
+      grab(who, arm, low, vec(0, -1, 0.8), w, across.setFromUnitVectors(who.shaftUp, shaft));
+      grab(who, off, low.clone().addScaledVector(shaft, who.f === 3 ? 0.46 : 0.38), vec(0, -1, -0.8), w);
+    }
+  }
   // up: raised (0 to 1), hit: landed (0 to 1), k: how much of it all counts
   function swing(who, up, hit, k = 1) {
-    const { arm, point, lean = [0, 0], off } = BLOWS[who.f];
+    const { arm, point, lean = [0, 0] } = BLOWS[who.f];
     who.torso.rotation.z = (lean[0] * up * (1 - hit) + lean[1] * hit) * k;
-    who.torso.rotation.y = (0.26 * up - 0.46 * hit) * k * (who.f === 1 ? 0.35 : 1);
+    who.torso.rotation.y = (0.26 * up - 0.46 * hit) * k;
+    for (const joint of who.loose) joint.quaternion.identity();
+    if (who.bow) return draw(who, up, hit, k);
     if (!who.arm) return;
     const shoulder = mix(arm[0] * up, arm[1], hit) * k;
     who.arm.rotation.z = shoulder;
-    if (who.off) {
-      const lift = 1.25 * up * k;
-      who.off.rotation.set(0, mix(off[1] * up, off[0], hit) * k, lift);
-      // the arrow lies level on the string until it flies
-      who.shaft.rotation.z = -(who.shaft.rest + lift) * up * k;
-      who.shaft.visible = hit <= 0 || !k;
-    }
     if (!who.weapon) return;
     // the wrist turns so that the weapon points where it should, however the arm and the body stand
     const rest = who.rest,
@@ -195,7 +299,8 @@ totalEmissiveRadiance += edge * (mode < 0.5 ? 0.5 * diffuseColor.rgb + vec3(0.26
   }
   /* The dragon alive. fly: in the air (0 to 1), beat: where the wings are in their stroke, flare: braking before it lands,
      up: drawing breath, out: spitting fire. Body, neck, wings, legs and tail all answer, each a little later than the last. */
-  function drake(who, t, { fly = 0, beat = 0, flare = 0, up = 0, out = 0, bank = 0 } = {}) {
+  const BLOCK = [-0.4, 2.1];
+  function drake(who, t, { fly = 0, beat = 0, flare = 0, up = 0, out = 0, bank = 0, block = 0 } = {}) {
     const calm = 1 - fly,
       pitch = 1.05 * fly - 0.8 * flare,
       wave = (late) => Math.sin(beat - late) * fly;
@@ -216,18 +321,32 @@ totalEmissiveRadiance += edge * (mode < 0.5 ? 0.5 * diffuseColor.rgb + vec3(0.26
       joint.rotation.y = turn * fly + (0.05 + 0.05 * i) * Math.sin(t * 1.25 - i * 0.7) * calm + (i ? 0.16 : 0.05) * Math.sin(t * 7 - i) * out;
       joint.rotation.z = (i ? 0.17 * wave(0.8 + i * 0.75) : 0.75 * pitch) + (i === 3 ? 0.05 * Math.sin(t * 1.9) * calm : 0);
     });
-    // In the air all four stretch back along the body with the claws trailing; to land, both reach for the
-    // ground. Each joint swings a little later than the one above, and no two legs hang alike.
+    // behind its wings: both close in front of it, and the head ducks in between
+    if (block) {
+      who.wings.forEach((w, i) => {
+        const side = i ? -1 : 1;
+        w.rotation.x = mix(w.rotation.x, side * BLOCK[0], block);
+        w.rotation.y = mix(w.rotation.y, side * BLOCK[1], block);
+      });
+      who.torso.rotation.z += 0.1 * block;
+      who.neck.rotation.z += 0.3 * block;
+      who.head.rotation.z -= 0.45 * block;
+    }
+    // In the air the hind legs stretch back along the body with the claws trailing. The forelegs are folded under the
+    // chest like a bird of prey's: elbow back, forearm forward, claws curled. To land, all four reach for the ground.
+    // Each joint swings a little later than the one above, and no two legs hang alike.
     const away = fly * (1 - flare),
       pose = (legs, folded, reach, sway, late) =>
         legs.forEach((leg, i) =>
           leg.forEach((joint, j) => (joint.rotation.z = folded[j] * away * (i ? 1 : 0.9) + reach[j] * flare + sway[j] * wave(late + j * 0.7 + i * 0.5))),
         );
     pose(who.hind, [-1.02, 1.45, -1.75], [0.3, 0.45, -0.5], [0.05, 0.09, 0.12], 1.3);
-    pose(who.fore, [-0.34, 0.3, -1.45], [0.6, 0.2, -0.45], [0.04, 0.07, 0.12], 1.6);
+    pose(who.fore, [-0.55, 2.7, -1.15], [0.6, 0.2, -0.45], [0.04, 0.06, 0.1], 1.6);
   }
   return {
     swing,
+    guard,
+    hail,
     drake,
     material,
     // the finished piece in one draw, on its stand, or without it
@@ -266,13 +385,18 @@ totalEmissiveRadiance += edge * (mode < 0.5 ? 0.5 * diffuseColor.rgb + vec3(0.26
         part.shape ??= shards(part);
         const [x, y, z] = part.pivot,
           leg = /^(leg|hind|fore|tail0)/.test(name),
-          held = { weapon: 'arm', shaft: 'off', head: 'neck', jaw: 'head', tail1: 'tail0', tail2: 'tail1', tail3: 'tail2', tip0: 'wing0', tip1: 'wing1', shin0: 'hind0', shin1: 'hind1', foot0: 'shin0', foot1: 'shin1', elbow0: 'fore0', elbow1: 'fore1', hand0: 'elbow0', hand1: 'elbow1' }[name],
-          hand = held && parts[held].pivot,
+          held = { armlow: 'arm', offlow: 'off', weapon: parts.armlow ? 'armlow' : 'arm', guard: 'offlow', shaft: 'offlow', limb0: 'weapon', limb1: 'weapon', cord0: 'weapon', cord1: 'weapon', head: 'neck', jaw: 'head', tail1: 'tail0', tail2: 'tail1', tail3: 'tail2', tip0: 'wing0', tip1: 'wing1', shin0: 'hind0', shin1: 'hind1', foot0: 'shin0', foot1: 'shin1', elbow0: 'fore0', elbow1: 'fore1', hand0: 'elbow0', hand1: 'elbow1' }[name],
+          hand = parts[held]?.pivot,
           joint = (joints[name] = hand
             ? node(joints[held], [x - hand[0], y - hand[1], z - hand[2]])
             : node(leg ? p : torso, leg ? [x, y, z] : [x, y - waist, z]));
         joint.add(new T.Mesh(part.shape, own));
       }
+      const furthest = (q) => {
+        const best = vec();
+        for (let i = 0; i < q.length; i += 3) if (Math.hypot(q[i], q[i + 1], q[i + 2]) > best.length()) best.set(q[i], q[i + 1], q[i + 2]);
+        return best;
+      };
       // the working end of what the weapon hand holds, for the streak it leaves in the air:
       // a blade ends at the far corner, a hammer, axe or scythe is carried head up
       const tip = new T.Vector3(),
@@ -285,15 +409,22 @@ totalEmissiveRadiance += edge * (mode < 0.5 ? 0.5 * diffuseColor.rgb + vec3(0.26
       }
       tip.copy(end);
       if (joints.shaft) {
-        const q = parts.shaft.points;
-        let far = 0;
-        for (let i = 0; i < q.length; i += 3) {
-          const d = Math.hypot(q[i], q[i + 1], q[i + 2]);
-          if (d > far) (far = d), (joints.shaft.rest = Math.atan2(q[i + 1], q[i]));
-        }
+        joints.shaft.axis = furthest(parts.shaft.points).normalize();
+        joints.shaft.home = joints.shaft.position.clone();
       }
+      const limb = (name, thing) =>
+        joints[name + 'low'] && {
+          upper: joints[name],
+          lower: joints[name + 'low'],
+          thing,
+          u: joints[name + 'low'].position.clone(),
+          // an empty hand ends where its fingers do
+          l: thing ? thing.position.clone() : furthest(parts[name + 'low'].points).multiplyScalar(0.8),
+        };
       // the corner that stands out furthest from the shaft is the edge; it has to face the enemy
       let edge = 0;
+      // which way a long shaft points, from its lower end to the fist
+      const shaftUp = furthest(p_.filter((_, i) => p_[i - (i % 3) + 1] < 0)).negate().normalize();
       if (f === 2 || f === 3 || f === 4)
         for (let i = 0, best = 0; i < p_.length; i += 3) {
           const d = Math.hypot(p_[i], p_[i + 2]);
@@ -326,9 +457,13 @@ totalEmissiveRadiance += edge * (mode < 0.5 ? 0.5 * diffuseColor.rgb + vec3(0.26
         tip,
         edge,
         rest: Math.atan2(end.y, end.x),
+        shaftUp,
         weapon: joints.weapon,
-        off: joints.off,
         shaft: joints.shaft,
+        limbs: { arm: limb('arm', joints.weapon), off: limb('off', joints.guard || joints.shaft) },
+        // joints that go back to rest before every pose
+        loose: ['armlow', 'off', 'offlow', 'guard'].map((n) => joints[n]).filter(Boolean),
+        bow: joints.cord0 && [0, 1].map((i) => ({ limb: joints['limb' + i], cord: joints['cord' + i], tip: joints['cord' + i].position.clone() })),
         root,
         p,
         torso,

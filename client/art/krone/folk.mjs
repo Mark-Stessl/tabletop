@@ -1,5 +1,5 @@
 // The six houses as low-poly heroes, the grey guard of the free lands and the holy guards of shrine and throne. `bake.mjs` turns them into the game's file.
-// Parts the game moves: hind, shin, foot, fore, elbow, hand, tail and tip (dragon), arm, weapon (turns in the fist), off and shaft (the elf's other arm and its arrow), leg0, leg1, wing0, wing1 (dragon, Himmelsgarde), neck, head and jaw (dragon).
+// Parts the game moves: hind, shin, foot, fore, elbow, hand, tail and tip (dragon), arm and armlow (shoulder and elbow of the weapon arm), off and offlow (the other arm), guard (shield), weapon (turns in the fist), limb0, limb1, cord0, cord1 and shaft (the elf's bow, string and arrow), leg0, leg1, wing0, wing1 (dragon, Himmelsgarde), neck, head and jaw (dragon).
 import * as T from 'three';
 import { Poly, V, mix, lerp, turn, frame, oval, grow } from './poly.mjs';
 const { sin, cos, PI, hypot, abs, max, min } = Math;
@@ -107,10 +107,15 @@ export function person(m, spec) {
   // arms
   const swings = b.weapon ?? 0;
   const grips = [-1, 1].map((k, i) => {
-    m.part = b.both || i === swings ? 'arm' : b.off || 'body';
+    // both arms bend in the shoulder and in the elbow, unless they hold one hilt together
+    const upper = b.both || i === swings ? 'arm' : 'off', lower = b.both ? 'arm' : upper + 'low';
+    m.part = upper;
+    if (!b.both) { m.grips[upper] = [k * b.shoulder[0], b.shoulder[1], 0]; m.grips[lower] = b.elbow[i]; }
     const [sx, sy] = b.shoulder, el = b.elbow[i], wr = b.wrist[i], A = b.arm;
     const up = [[k * sx * 0.62, sy + 0.012, -0.006], [k * sx, sy, -0.006], lerp([k * sx, sy, -0.006], el, 0.55), el];
     m.tube(up, [[0.07 * A, 0.082 * A], [0.082 * A, 0.09 * A], [0.064 * A, 0.07 * A], [0.05 * A, 0.054 * A]], (r) => (r < 2 ? c.sleeve || c.tunic : c.arm || c.sleeve || c.tunic), { n: 7 });
+    m.part = lower;
+    if (!b.both) m.orb(el, 0.052 * A, c.arm || c.sleeve || c.tunic, { n: 7, rows: 4 });
     m.tube([lerp(el, up[2], 0.12), lerp(el, wr, 0.3), lerp(el, wr, 0.72), wr], [[0.05 * A, 0.053 * A], [0.054 * A, 0.057 * A], [0.042 * A, 0.044 * A], [0.032 * A, 0.036 * A]], c.fore || c.skin, { n: 7 });
     const f = V(wr).sub(V(el)).normalize(), at = V(wr).addScaledVector(f, 0.062 * b.hand).toArray(), a = b.grip[i];
     const g = frame(at, a, f.toArray());
@@ -187,7 +192,7 @@ export function knight(pose = {}, { blue = '#2f5fae', deep = '#24467f', trim: GO
   buckle(m, 1.095, 0.147, 1.05, GOLD);
   m.block([-0.142, 1.03, 0.085], [0.036, 0.045, 0.024], LEATHER, { rot: [0, -0.75, 0] }).block([-0.145, 1.055, 0.09], [0.039, 0.02, 0.027], DARK, { rot: [0, -0.75, 0] });
   for (const k of [-1, 1]) pauldron(m, k, [k * 0.232, 1.488, -0.006], [0.115, 0.098, 0.12], STEEL, GOLD);
-  b.elbow.forEach((e, i) => m.as(i ? 'body' : 'arm', () => {
+  b.elbow.forEach((e, i) => m.as(i ? 'offlow' : 'armlow', () => {
     bracer(m, e, b.wrist[i], STEEL, { mat: 'metal', r: 1.08, a: 0.22 });
     m.tube([lerp(e, b.wrist[i], 0.86), lerp(e, b.wrist[i], 0.99)], [0.06, 0.066], GOLD, { n: 7, mat: 'gold' });
     m.orb(e, [0.066, 0.062, 0.07], DARKSTEEL, { mat: 'metal', n: 6, rows: 3 });
@@ -223,7 +228,7 @@ export function knight(pose = {}, { blue = '#2f5fae', deep = '#24467f', trim: GO
     for (const k of [-1, 1]) m.orb([k * 0.108, 0.082, 0], 0.018, GOLD, { mat: 'gold', n: 5, rows: 3 });
     blade(m, 0.085, 0.82, 0.035, 0.012);
   }));
-  m.within(frame([0.43, 0.965, 0.235], [0.02, 1, -0.06], [0.42, 0.05, 1]), () => {
+  m.as('guard', () => m.hold(grips[1]) && m.within(frame([0.43, 0.965, 0.235], [0.02, 1, -0.06], [0.42, 0.05, 1]), () => {
     const S = (k) => [[-0.2, 0.25], [0, 0.285], [0.2, 0.25], [0.205, 0.02], [0.14, -0.2], [0, -0.36], [-0.14, -0.2], [-0.205, 0.02]].map(([x, y]) => [x * k, (y + 0.03) * k - 0.03]);
     m.plate(S(1), 0.036, GOLD, { edge: GOLD, mat: 'gold' });
     m.within(turn([0, 0, 0.018]), () => {
@@ -234,7 +239,7 @@ export function knight(pose = {}, { blue = '#2f5fae', deep = '#24467f', trim: GO
       m.within(turn([0, 0.0, 0.012]), () => m.plate(crownShape(0.095), 0.03, GOLD, { mat: 'gold', dome: 0.016 }));
     });
     m.within(turn([0, 0, -0.022]), () => m.plate(S(0.9), 0.01, '#6b4226'));
-  });
+  }));
   return m;
 }
 export const sentry = () => knight({}, { blue: '#6a665c', deep: '#3d3a34', trim: '#94774a', helm: true });
@@ -268,7 +273,7 @@ function shortHair(m, color, wide = 1, helm = false) {
 /* ── Elfen ── */
 export function elf() {
   const m = new Poly(), green = '#3c8a54', deep = '#24583a', pale = '#7fb765', hair = '#e2bd62', skin = '#e6b48f', br = '#7b4d2b';
-  const { b, grips } = person(m, { torso: BODY.torso.map(([y, rx, rz, cz]) => [y + (y > 1.2 ? 0.02 : 0), rx * 0.9, rz * 0.92, cz]), shoulder: [0.2, 1.475], off: 'off', arm: 0.86, leg: 0.88, hand: 0.92, elbow: [[-0.315, 1.225, -0.03], [0.345, 1.26, 0.06]], wrist: [[-0.375, 1.02, 0.11], [0.46, 1.17, 0.27]], grip: [[0.35, -0.55, 0.75], [0.04, 1, 0.05]], head: [0, 1.765, 0.01], size: 0.136, tilt: [0, 0.2, 0], weapon: 1, bootTop: 0.56, colors: { tunic: deep, sleeve: '#e4dcc4', arm: '#e4dcc4', fore: '#e4dcc4', hose: '#57604a', boots: br, sole: '#38230f', skin, collar: deep } });
+  const { b, grips } = person(m, { torso: BODY.torso.map(([y, rx, rz, cz]) => [y + (y > 1.2 ? 0.02 : 0), rx * 0.9, rz * 0.92, cz]), shoulder: [0.2, 1.475], arm: 0.86, leg: 0.88, hand: 0.92, elbow: [[-0.315, 1.225, -0.03], [0.345, 1.26, 0.06]], wrist: [[-0.375, 1.02, 0.11], [0.46, 1.17, 0.27]], grip: [[0.35, -0.55, 0.75], [0.04, 1, 0.05]], head: [0, 1.765, 0.01], size: 0.136, tilt: [0, 0.2, 0], weapon: 1, bootTop: 0.56, colors: { tunic: deep, sleeve: '#e4dcc4', arm: '#e4dcc4', fore: '#e4dcc4', hose: '#57604a', boots: br, sole: '#38230f', skin, collar: deep } });
   // jerkin in three rows of pointed leaves
   band(m, b.torso, 1.1, 1.5, 0.012, green);
   for (let r = 0; r < 4; r++) for (let k = 0; k < 10; k++) {
@@ -292,29 +297,38 @@ export function elf() {
   m.loft([hoodR(1.475, 0.2, 0.135, -0.01), hoodR(1.53, 0.185, 0.14, -0.02), hoodR(1.585, 0.12, 0.118, -0.025), hoodR(1.57, 0.085, 0.085, -0.015)], green, { capB: deep });
   m.loft([hoodR(1.4, 0.06, 0.03, -0.165), hoodR(1.48, 0.12, 0.06, -0.17), hoodR(1.56, 0.11, 0.065, -0.135), hoodR(1.6, 0.07, 0.03, -0.12)], green);
   m.within(turn([0, 1.5, 0.137], [-0.3, 0, 0]), () => m.plate([[0, 0.05], [0.032, 0.008], [0, -0.042], [-0.032, 0.008]], 0.02, GOLD, { mat: 'gold', dome: 0.014 }));
-  for (const k of [-1, 1]) for (let q = 1; q >= 0; q--) m.within(turn([k * (0.212 + q * 0.03), 1.5 - q * 0.05, 0], [0, 0, -k * 0.75]), () => m.within(turn([0, 0, 0], [PI / 2, 0, PI / 2]), () => m.plate([[0, 0.09], [0.075, 0.03], [0.05, -0.09], [-0.05, -0.09], [-0.075, 0.03]].map(([x, y]) => [y, x]), 0.016, GOLD, { mat: 'gold', dome: -0.034 })));
+  // shoulder plates: a dome that stands clear of the arm, with three leaves laid over it
+  for (const k of [-1, 1]) {
+    pauldron(m, k, [k * 0.222, 1.494, -0.004], [0.112, 0.094, 0.118], deep, GOLD, { lames: 1, tilt: 0.5 });
+    for (const a of [-0.95, 0.95, 0]) m.within(turn([k * 0.215, 1.5, -0.004], [0, k * (PI / 2) - k * a, 0]), () => m.within(turn([0, 0.05, 0.075], [-0.72, 0, 0]), () => m.plate([[0, 0.085], [0.044, 0.02], [0.036, -0.05], [0, -0.105], [-0.036, -0.05], [-0.044, 0.02]], 0.014, a ? green : pale, { dome: 0.014, edge: GOLD })));
+  }
   m.cape([[1.535, 0.17, 0.142, 1.75, 0, -0.01], [1.47, 0.235, 0.165, 1.5, 0.01, -0.01], [1.2, 0.235, 0.18, 1.2, 0.05, -0.01], [0.7, 0.28, 0.24, 1.15, 0.08, -0.01], [0.2, 0.34, 0.3, 1.12, 0.1, -0.01]], green, deep, { hem: (k) => (k % 2 ? 0 : 0.07) });
-  b.elbow.forEach((e, i) => m.as(i ? 'arm' : 'off', () => bracer(m, e, b.wrist[i], br, { r: 0.9, a: 0.2, straps: [0.35, 0.75], cuff: DARK })));
+  b.elbow.forEach((e, i) => m.as(i ? 'armlow' : 'offlow', () => bracer(m, e, b.wrist[i], br, { r: 0.9, a: 0.2, straps: [0.35, 0.75], cuff: DARK })));
   b.knee.forEach((k, i) => m.as('leg' + i, () => { for (const t of [0.24, 0.5]) m.tube([lerp(k, b.ankle[i], t), lerp(k, b.ankle[i], t + 0.08)], [[0.076, 0.083], [0.075, 0.082]], DARK, { n: 8 }); }));
-  m.within(turn(b.head, b.tilt, b.size), () => {
+  m.grips.head = [0, 1.62, -0.01];
+  m.as('head', () => m.within(turn(b.head, b.tilt, b.size), () => {
     face(m, { skin, jaw: 0.86, eye: '#35a86b', brows: '#b98a3a', stern: 0.35, nose: 0.85, wideNose: 0.85, ears: '', mouth: '#a45f50' });
     ears(m, skin, 'elf');
     longHair(m, hair);
     m.tube([[-0.8, 0.44, -0.1], [-0.6, 0.47, 0.5], [0, 0.38, 0.95], [0.6, 0.47, 0.5], [0.8, 0.44, -0.1]], [[0.035, 0.04]], GOLD, { n: 4, mat: 'gold', ref: [0, 1, 0] });
     m.within(turn([0, 0.42, 0.98]), () => m.plate([[0, 0.17], [0.075, 0.02], [0, -0.1], [-0.075, 0.02]], 0.05, '#4fd08a', { dome: 0.04, edge: GOLD }));
-  });
+  }));
   // quiver
   m.within(frame([-0.05, 1.3, -0.255], [-0.38, 1, 0.02], [0, 0, -1]), () => {
     m.tube([[0, -0.24, 0], [0, 0.2, 0]], [0.038, 0.054], br, { n: 7 });
     for (const y of [-0.2, 0.17]) m.tube([[0, y - 0.014, 0], [0, y + 0.014, 0]], [0.05 + (y + 0.2) * 0.028], GOLD, { n: 7, mat: 'gold' });
     for (let i = 0; i < 4; i++) { const x = cos(i * 1.57 + 0.4) * 0.026, z = sin(i * 1.57 + 0.4) * 0.026; m.tube([[x, 0.1, z], [x * 1.2, 0.33, z * 1.2]], [0.0055], '#caa56a', { n: 4 }); for (const r of [0, PI / 2]) m.within(turn([x * 1.2, 0.3, z * 1.2], [0, r, 0]), () => m.plate([[0, -0.05], [0.02, -0.03], [0.02, 0.03], [0, 0.05], [-0.02, 0.03], [-0.02, -0.03]], 0.004, i % 2 ? '#f0ead8' : pale)); }
   });
-  // bow
-  m.as('weapon', () => m.within(m.hold(grips[1]), () => {
-    const P = (k) => [[0, 0, 0], [0, k * 0.13, 0.035], [0, k * 0.34, 0.01], [0, k * 0.54, -0.085], [0, k * 0.66, -0.1], [0, k * 0.73, -0.06]];
-    for (const k of [-1, 1]) { m.tube(P(k), [[0.013, 0.02], [0.014, 0.022], [0.013, 0.018], [0.01, 0.013], [0.009, 0.011], [0.005, 0.005]], '#8a5429', { n: 5 }); m.tube([[0, k * 0.63, -0.108], [0, 0, -0.108]], [0.0028], '#f3ecd6', { n: 3 }); m.tube([[0, k * 0.1, 0.03], [0, k * 0.14, 0.036]], [0.021, 0.021], GOLD, { n: 5, mat: 'gold' }); }
+  // the bow stands upright and looks straight ahead. Its limbs bend and the two halves of the string follow the hand.
+  const grip = turn(new T.Vector3().setFromMatrixPosition(grips[1]).toArray()), on = (at) => grip.clone().multiply(turn(at));
+  m.as('weapon', () => m.within(m.hold(grip), () => {
+    for (const k of [-1, 1]) { m.tube([[0, 0, 0], [0, k * 0.1, 0.027], [0, k * 0.15, 0.036]], [[0.013, 0.02], [0.014, 0.022], [0.014, 0.022]], '#8a5429', { n: 5 }); m.tube([[0, k * 0.1, 0.03], [0, k * 0.14, 0.036]], [0.021, 0.021], GOLD, { n: 5, mat: 'gold' }); }
     m.tube([[0, -0.05, 0.005], [0, 0.05, 0.005]], [0.018], DARK, { n: 6 });
   }));
+  [-1, 1].forEach((k, i) => {
+    m.as('limb' + i, () => { m.hold(on([0, k * 0.13, 0.035])); m.within(grip, () => m.tube([[0, k * 0.12, 0.033], [0, k * 0.34, 0.01], [0, k * 0.54, -0.085], [0, k * 0.66, -0.1], [0, k * 0.73, -0.06]], [[0.014, 0.022], [0.013, 0.018], [0.01, 0.013], [0.009, 0.011], [0.005, 0.005]], '#8a5429', { n: 5 })); });
+    m.as('cord' + i, () => m.within(m.hold(on([0, k * 0.63, -0.108])), () => m.tube([[0, 0, 0], [0, k * -0.63, 0]], [[0.0034, 0.0034]], '#f3ecd6', { n: 3 })));
+  });
   m.as('shaft', () => m.within(m.hold(grips[0]), () => { m.tube([[0, -0.2, 0], [0, 0.42, 0]], [0.0055], '#caa56a', { n: 4 }); m.spike([0, 0.41, 0], [0, 0.49, 0], 0.016, '#c9d0d6', { mat: 'metal' }); for (const r of [0, PI / 2]) m.within(turn([0, -0.17, 0], [0, r, 0]), () => m.plate([[0, -0.05], [0.02, -0.04], [0.02, 0.02], [0, 0.045], [-0.02, 0.02], [-0.02, -0.04]], 0.004, pale)); }));
   return m;
 }
@@ -344,7 +358,7 @@ export function dwarf() {
   band(m, [[0.67, 0.285, 0.24, 0.012], [0.75, 0.285, 0.24, 0.012]], 0.675, 0.745, 0.014, DARK);
   buckle(m, 0.71, 0.275, 1.6, GOLD);
   for (const k of [-1, 1]) pauldron(m, k, [k * 0.295, 1.02, 0], [0.142, 0.118, 0.15], iron, GOLD, { tilt: 0.42 });
-  b.elbow.forEach((e, i) => { m.part = i ? 'body' : 'arm'; bracer(m, e, b.wrist[i], '#6a4228', { r: 1.32, a: 0.12 }); for (const t of [0.2, 0.86]) m.tube([lerp(e, b.wrist[i], t - 0.07), lerp(e, b.wrist[i], t + 0.07)], [mix(0.094, 0.073, t)], GOLD, { n: 7, mat: 'gold' }); m.part = 'body'; });
+  b.elbow.forEach((e, i) => { m.part = i ? 'offlow' : 'armlow'; bracer(m, e, b.wrist[i], '#6a4228', { r: 1.32, a: 0.12 }); for (const t of [0.2, 0.86]) m.tube([lerp(e, b.wrist[i], t - 0.07), lerp(e, b.wrist[i], t + 0.07)], [mix(0.094, 0.073, t)], GOLD, { n: 7, mat: 'gold' }); m.part = 'body'; });
   b.ankle.forEach((a, i) => m.as('leg' + i, () => m.within(turn([a[0], 0, a[2]], [0, b.aim[i], 0], 1.2), () => { const cut = (q, w, h) => [[-w, 0.024, q], [w, 0.024, q], [w, h * 0.5, q], [w * 0.6, h, q], [-w * 0.6, h, q], [-w, h * 0.5, q]]; m.loft([cut(0.125, 0.067, 0.1), cut(0.18, 0.061, 0.076), cut(0.222, 0.04, 0.054)], iron, { mat: 'metal' }); })));
   b.knee.forEach((k, i) => m.as('leg' + i, () => m.within(turn([k[0], 0.285, k[2] - 0.012]), () => m.fur(0.02, 0.085, 0.092, 0.098, ['#cbb58c', '#b89f74'], { n: 9, flare: 0.02 }))));
   m.within(turn([0, 1.12, -0.03], [0.25, 0, 0]), () => m.fur(0.03, 0.15, 0.13, 0.12, ['#8b6844', '#a07c54', '#75553a'], { n: 13, flare: 0.075, from: 0.17, to: 0.83 }));
@@ -403,7 +417,7 @@ export function orc(pose = {}) {
   m.within(turn([0.285, 1.545, -0.01], [0, 0, -0.55]), () => m.loft([oval(0.0, 0.11, 0.14, { n: 8 }), oval(0.05, 0.08, 0.1, { n: 8 }), oval(0.075, 0.03, 0.04, { n: 8 })], fur[0]));
   pauldron(m, -1, [-0.325, 1.505, -0.01], [0.155, 0.13, 0.165], iron, '#464d55', { tilt: 0.45 });
   for (const [x, y, z, l] of [[-0.35, 0.9, 0.1, 0.17], [-0.8, 0.55, 0.32, 0.15], [-0.8, 0.55, -0.36, 0.15]]) { const n = hypot(x, y, z), d = [x / n, y / n, z / n], c = [-0.335, 1.51, -0.01], at = (t) => c.map((v, i) => v + d[i] * t); m.tube([at(0.1), at(0.145)], [0.036, 0.034], '#464d55', { n: 6, mat: 'metal' }); m.spike(at(0.13), at(0.13 + l), 0.028, bone, { n: 5 }); }
-  b.elbow.forEach((e, i) => m.as(i ? 'body' : 'arm', () => bracer(m, e, b.wrist[i], '#5f3c24', { r: 1.5, a: 0.2, straps: [0.32, 0.84], cuff: '#3b2414' })));
+  b.elbow.forEach((e, i) => m.as(i ? 'offlow' : 'armlow', () => bracer(m, e, b.wrist[i], '#5f3c24', { r: 1.5, a: 0.2, straps: [0.32, 0.84], cuff: '#3b2414' })));
   b.knee.forEach((k, i) => m.as('leg' + i, () => { m.within(turn([mix(k[0], b.ankle[i][0], 0.28), 0.4, mix(k[2], b.ankle[i][2], 0.28) - 0.012]), () => m.fur(0.03, 0.14, 0.098, 0.106, fur, { n: 10, flare: 0.03 })); for (const t of [0.6, 0.82]) m.tube([lerp(k, b.ankle[i], t), lerp(k, b.ankle[i], t + 0.09)], [[0.1, 0.108], [0.096, 0.104]], '#3b2414', { n: 8 }); }));
   m.within(turn(b.head, b.tilt, b.size), () => {
     face(m, { skin, wide: 1.12, jaw: 1.42, brow: 0.12, eye: '#f0a11e', white: '#f2e2b4', brows: '#4c6a2c', stern: 1.35, nose: 0.62, wideNose: 1.75, ears: '', mouth: '#3a4a1f', eyeSize: 0.92 });
@@ -448,8 +462,11 @@ export function lich() {
   for (let i = 0; i < 5; i++) for (const k of [-1, 1]) { const y = 1.455 - i * 0.056, w = [0.135, 0.155, 0.16, 0.15, 0.125][i]; m.tube([[0, y - 0.01, 0.1], [k * w * 0.72, y - 0.022, 0.092], [k * w * 1.12, y + 0.008, 0.02]], [[0.0135, 0.014], [0.0135, 0.014], [0.011, 0.011]], bone, { n: 4, ref: [0, 1, 0] }); }
   for (let i = 0; i < 3; i++) m.orb([0, 1.52 + i * 0.045, -0.005], [0.034, 0.02, 0.034], bone, { n: 6, rows: 2 });
   const grips = [-1, 1].map((k, i) => {
-    m.part = i ? 'body' : 'arm';
-    m.tube([[k * 0.21, 1.46, -0.01], el[i]], [0.026, 0.021], bone, { n: 5 }); m.orb(el[i], 0.034, bone, { n: 6, rows: 3 });
+    m.part = i ? 'off' : 'arm';
+    m.grips[m.part] = [k * 0.21, 1.46, 0]; m.grips[m.part + 'low'] = el[i];
+    m.tube([[k * 0.21, 1.46, -0.01], el[i]], [0.026, 0.021], bone, { n: 5 });
+    m.part += 'low';
+    m.orb(el[i], 0.034, bone, { n: 6, rows: 3 });
     for (const o of [-1, 1]) m.tube([[el[i][0] + o * 0.008, el[i][1] + o * 0.012, el[i][2]], [wr[i][0] + o * 0.012, wr[i][1], wr[i][2]]], [0.0125, 0.0115], bone, { n: 4 });
     const f = V(wr[i]).sub(V(el[i])).normalize(), at = V(wr[i]).addScaledVector(f, 0.062).toArray();
     const P0 = lerp(el[i], wr[i], 0.25), P1 = lerp(el[i], wr[i], 0.82); m.tube([P0, P1], [0.045, 0.052], iron, { n: 7, mat: 'metal' }); m.tube([lerp(P0, P1, 0.82), lerp(P0, P1, 1.02)], [0.053, 0.06], '#9a86c9', { n: 7, mat: 'metal' });
@@ -493,7 +510,7 @@ export function lich() {
     m.within(turn([0, 0.8, 0], [0, -2.5, 0]), () => { m.block([0, 0, 0], [0.042, 0.05, 0.034], iron, { mat: 'metal' }); m.plate([[-0.03, 0.05], [0.2, 0.1], [0.4, 0.04], [0.55, -0.1], [0.62, -0.27], [0.47, -0.12], [0.33, -0.05], [0.17, -0.02], [-0.03, -0.04]], 0.022, '#77708c', { inset: 0.0, edge: '#d9d3ec', mat: 'metal' }); });
   }));
   const o = [0.42, 1.27, 0.31];
-  m.loft([[0, 0.016], [0.03, 0.05], [0.075, 0.046], [0.13, 0.026], [0.2, 0.003]].map(([y, r], i) => oval(o[1] - 0.04 + y, r, r, { n: 6, cx: o[0] + (i % 2 ? 0.006 : -0.004), cz: o[2], p: 1, a0: i * 0.3 })), (i, k) => ['#f0dcff', '#cf9dff', '#a45cf0'][(i + k) % 3], { mat: 'glow', vary: 0 });
+  m.as('offlow', () => m.loft([[0, 0.016], [0.03, 0.05], [0.075, 0.046], [0.13, 0.026], [0.2, 0.003]].map(([y, r], i) => oval(o[1] - 0.04 + y, r, r, { n: 6, cx: o[0] + (i % 2 ? 0.006 : -0.004), cz: o[2], p: 1, a0: i * 0.3 })), (i, k) => ['#f0dcff', '#cf9dff', '#a45cf0'][(i + k) % 3], { mat: 'glow', vary: 0 }));
   return m;
 }
 
@@ -647,7 +664,7 @@ function paladin(pose, { plate, dark, cloth, lining, panel, crest, wide = 1 }) {
   });
   band(m, [[1.06, 0.17, 0.13], [1.13, 0.168, 0.128]], 1.06, 1.125, 0.014, GOLD, { mat: 'gold' });
   for (const k of [-1, 1]) pauldron(m, k, [k * 0.238, 1.492, -0.006], [0.125 * wide, 0.108 * wide, 0.13 * wide], plate, GOLD, { lames: 3 });
-  b.elbow.forEach((e, i) => m.as(both || !i ? 'arm' : 'body', () => {
+  b.elbow.forEach((e, i) => m.as(both ? 'arm' : i ? 'offlow' : 'armlow', () => {
     bracer(m, e, b.wrist[i], plate, { mat: 'metal', r: 1.12, a: 0.22 });
     m.tube([lerp(e, b.wrist[i], 0.84), lerp(e, b.wrist[i], 0.99)], [0.063, 0.07], GOLD, { n: 7, mat: 'gold' });
     m.orb(e, [0.07, 0.066, 0.074], GOLD, { mat: 'gold', n: 6, rows: 3 });
@@ -677,14 +694,14 @@ export function templar() {
     });
     m.within(turn([-0.02, 0.62, 0]), () => m.plate([[0, 0.2], [-0.42, 0.14], [-0.3, 0.02], [-0.42, -0.12], [0, -0.14]], 0.014, red));
   }));
-  m.within(frame([0.43, 0.88, 0.245], [0.02, 1, -0.06], [0.42, 0.05, 1]), () => {
+  m.as('guard', () => m.hold(grips[1]) && m.within(frame([0.43, 0.88, 0.245], [0.02, 1, -0.06], [0.42, 0.05, 1]), () => {
     const S = (k) => [[-0.22, 0.36], [0, 0.42], [0.22, 0.36], [0.24, 0.02], [0.17, -0.32], [0, -0.6], [-0.17, -0.32], [-0.24, 0.02]].map(([x, y]) => [x * k, (y + 0.05) * k - 0.05]);
     m.plate(S(1), 0.04, GOLD, { mat: 'gold' });
     m.within(turn([0, 0, 0.022]), () => {
       m.plate(S(0.88), 0.014, white);
       m.within(turn([0, 0, 0.014]), () => { m.plate(cross(0.27).map(([x, y]) => [x, y - 0.06]), 0.02, red); m.plate(cross(0.17).map(([x, y]) => [x * 0.55, y - 0.04]), 0.034, GOLD, { mat: 'gold' }); });
     });
-  });
+  }));
   return m;
 }
 export function seraph() {

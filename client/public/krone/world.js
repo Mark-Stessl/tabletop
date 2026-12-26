@@ -1080,13 +1080,13 @@ window.realmImpact = function (T, parent) {
 
 /* What is left of whoever falls. mode 0: motes rise from the body while it comes apart. mode 1, a dragon did it: flames run
    along the body, embers and smoke go up. mode 2, the undead did it: grave mist creeps in from all sides, closes over the
-   figure and sinks into the ground with it. One draw call, worked out on the graphics card. */
+   figure and sinks into the ground with it. mode 3, an elf did it: he turns to leaves and the wind carries them off. One draw call, worked out on the graphics card. */
 window.realmEnd = function (T, parent) {
   let seed = 3517;
   const rnd = () => (seed = (seed * 48271) % 2147483647) / 2147483647;
   const seeds = [],
     kinds = [];
-  for (const [kind, n] of [[0, 44], [1, 40]])
+  for (const [kind, n] of [[0, 44], [1, 40], [2, 90]])
     for (let i = 0; i < n; i++) {
       seeds.push((i + rnd()) / n, rnd(), rnd(), rnd());
       kinds.push(kind);
@@ -1118,7 +1118,25 @@ window.realmEnd = function (T, parent) {
         vec2 squash = vec2(1.0);
         // somewhere on the body as it lies there
         vec3 p = feet + vec3(side * 1.12 * seed.y, 0.07 + 0.1 * seed.w, 0.2 * (seed.z - 0.5));
-        if (kind > 0.5) {
+        if (mode > 2.5) {
+          // each leaf breaks loose where it was a piece of him, the upper ones first, and rides the wind
+          what = 4.0;
+          float born = 0.12 + 0.75 * (0.65 * (1.0 - seed.y) + 0.35 * seed.x), life = 1.5 + 0.9 * seed.w;
+          age = (time - born) / life;
+          float t = max(time - born, 0.0), go = t * t / (t + 0.45), height = 0.08 + 1.08 * seed.y;
+          p = feet + vec3(side * 0.16 * height + 0.2 * (seed.z - 0.5), height, 0.26 * (seed.x - 0.5));
+          p.x += side * go * (0.75 + 0.7 * seed.w) + 0.1 * sin(t * 3.1 + turn);
+          p.y += go * (0.34 * seed.z - 0.08) + 0.11 * sin(t * 2.3 + turn * 2.0) * min(1.0, t);
+          p.z += 0.22 * sin(t * 1.9 + turn) * min(1.0, t) + go * 0.35 * (seed.x - 0.35);
+          p.y = max(p.y, 0.05);
+          s = (0.034 + 0.026 * seed.w) * smoothstep(0.0, 0.1, age) * (1.0 - smoothstep(0.75, 1.0, age));
+          spin = turn + t * (1.5 + 3.0 * seed.x) * (seed.z > 0.5 ? 1.0 : -1.0);
+          // it tumbles: seen from the edge it is only a line
+          squash = vec2(1.0, 0.25 + 0.75 * abs(cos(t * (2.4 + 2.5 * seed.y) + turn * 3.0)));
+          near = 0.12 * (seed.x - 0.4);
+        } else if (kind > 1.5) {
+          age = -1.0;
+        } else if (kind > 0.5) {
           float life = 0.7 + 0.7 * seed.w;
           age = (time - 0.1 - 1.0 * seed.x) / life;
           float a = clamp(age, 0.0, 1.0);
@@ -1185,6 +1203,16 @@ window.realmEnd = function (T, parent) {
       }
       void main() {
         float r = length(at), age = look.x, what = look.y;
+        if (what > 3.5) {
+          // a pointed leaf with a bright rib, one half in its own shade
+          float edge = 0.52 * (1.0 - at.x * at.x) * (1.0 - 0.28 * at.x) - abs(at.y);
+          if (edge < 0.0) discard;
+          vec3 c = look.z < 0.42 ? vec3(0.17, 0.4, 0.12) : look.z < 0.74 ? vec3(0.38, 0.56, 0.16) : look.z < 0.9 ? vec3(0.66, 0.68, 0.22) : vec3(0.85, 0.6, 0.2);
+          c *= at.y > 0.0 ? 1.12 : 0.8;
+          c = mix(c, vec3(0.84, 0.88, 0.5), 0.7 * (1.0 - smoothstep(0.03, 0.07, abs(at.y))));
+          gl_FragColor = vec4(c, 1.0);
+          return;
+        }
         if (r > 1.0) discard;
         if (what < 0.5) {
           float g = 1.0 - r * r;
@@ -1231,7 +1259,7 @@ window.realmEnd = function (T, parent) {
     },
     // t: seconds since it began. side: the way the body fell
     show(t, mode, x, z, side) {
-      mesh.visible = t > 0 && t < 2.9;
+      mesh.visible = t > 0 && t < 3.4;
       uniforms.time.value = t;
       uniforms.mode.value = mode;
       uniforms.side.value = side;
