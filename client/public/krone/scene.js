@@ -113,8 +113,81 @@ window.realmScene = function (THREE, K, pick, inspect, folk) {
   const paint = new T.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 0.72 });
   // a hint of grain for masonry and timber
   relief.solid(paint, { freq: 1.1, bump: 0.0045, rough: 0.12, tone: 0.11 });
+  // The flat sides of a simple shape: which way each looks and its corners. Kept on the shape, many parts share one.
+  function facets(geo) {
+    if (geo.userData.facets) return geo.userData.facets;
+    const pos = geo.attributes.position,
+      idx = geo.index,
+      count = idx ? idx.count : pos.count,
+      list = [];
+    if (count <= 240)
+      for (let at = 0; at < count; at += 3) {
+        const p = [0, 1, 2].map((k) => new T.Vector3().fromBufferAttribute(pos, idx ? idx.getX(at + k) : at + k)),
+          n = p[1].clone().sub(p[0]).cross(p[2].clone().sub(p[0]));
+        if (n.lengthSq() < 1e-14) continue;
+        n.normalize();
+        const same = list.find((s) => s.n.dot(n) > 0.9999 && Math.abs(s.n.dot(p[0]) - s.d) < 1e-5);
+        if (same) same.p.push(...p);
+        else list.push({ n, d: n.dot(p[0]), p });
+      }
+    geo.computeBoundingBox();
+    return (geo.userData.facets = list);
+  }
+  // Two parts whose sides lie in one plane twitch when the camera moves: nothing says which is in front. The later
+  // part grows or shrinks by less than a hair until each of its sides has a plane of its own.
+  function separate(o, m, taken) {
+    const flat = facets(o.geometry);
+    if (!flat.length) return m;
+    const box_ = o.geometry.boundingBox,
+      centre = box_.getCenter(new T.Vector3()),
+      half = box_.getSize(new T.Vector3()).multiplyScalar(0.5),
+      size = new T.Vector3().setFromMatrixScale(m),
+      tint = o.material.color.getHex(),
+      normal = new T.Matrix3(),
+      n = new T.Vector3(),
+      q = new T.Vector3();
+    let best = null;
+    for (const grow of [0, 0.0009, -0.0009, 0.0018, -0.0018, 0.0027, 0.0036]) {
+      const f = ['x', 'y', 'z'].map((k) => 1 + grow / Math.max(0.004, half[k] * size[k])),
+        fit = m
+          .clone()
+          .multiply(new T.Matrix4().makeTranslation(centre.x, centre.y, centre.z))
+          .multiply(new T.Matrix4().makeScale(...f))
+          .multiply(new T.Matrix4().makeTranslation(-centre.x, -centre.y, -centre.z));
+      normal.getNormalMatrix(fit);
+      let clash = 0;
+      const own = flat.map((s) => {
+        n.copy(s.n).applyMatrix3(normal).normalize();
+        const low = [9e9, 9e9, 9e9],
+          high = [-9e9, -9e9, -9e9];
+        let d = 0;
+        for (const p of s.p) {
+          q.copy(p).applyMatrix4(fit);
+          d = n.dot(q);
+          [q.x, q.y, q.z].forEach((v, k) => ((low[k] = Math.min(low[k], v)), (high[k] = Math.max(high[k], v))));
+        }
+        return { x: n.x, y: n.y, z: n.z, d, low, high, tint };
+      });
+      for (const s of own)
+        for (let k = -1; k <= 1; k++)
+          for (const u of taken.get(Math.round(s.d * 200) + k) || []) {
+            if (u.tint === tint || Math.abs(u.d - s.d) > 0.0005 || u.x * s.x + u.y * s.y + u.z * s.z < 0.9995) continue;
+            let wide = 0;
+            for (let j = 0; j < 3; j++) wide += Math.min(u.high[j], s.high[j]) - Math.max(u.low[j], s.low[j]) > 0.001;
+            if (wide > 1) clash++;
+          }
+      if (!best || clash < best.clash) best = { clash, fit, own };
+      if (!clash) break;
+    }
+    for (const s of best.own) {
+      const key = Math.round(s.d * 200);
+      (taken.get(key) || taken.set(key, []).get(key)).push(s);
+    }
+    return best.fit;
+  }
   function bake(group) {
     group.updateWorldMatrix(true, true);
+    const taken = new Map();
     const inverse = group.matrixWorld.clone().invert(),
       xyz = [],
       rgb = [],
@@ -123,7 +196,7 @@ window.realmScene = function (THREE, K, pick, inspect, folk) {
       v = new T.Vector3();
     group.traverse((o) => {
       if (!o.isMesh || o.material.map || o.material.transparent || o.material.isMeshBasicMaterial) return;
-      const m = inverse.clone().multiply(o.matrixWorld),
+      const m = separate(o, inverse.clone().multiply(o.matrixWorld), taken),
         pos = o.geometry.attributes.position,
         idx = o.geometry.index,
         c = o.material.color;
@@ -621,17 +694,6 @@ window.realmScene = function (THREE, K, pick, inspect, folk) {
     geo.setAttribute('color', new T.Float32BufferAttribute(rgb, 3));
     geo.computeVertexNormals();
     mesh(world, geo, paint);
-    // where a river ends, blocks of the same rock close the bank
-    for (const { route } of streams) {
-      const [x, z] = route.at(-1),
-        k = loop.reduce((best, v, j) => (Math.hypot(v[0] - x, v[1] - z) < Math.hypot(loop[best][0] - x, loop[best][1] - z) ? j : best), 0);
-      for (let n = -3; n <= 3; n++) {
-        const [u, v] = at(k + n * 2),
-          [nx, nz] = outward(k + n * 2),
-          b = box(rock, [0x8a7a66, 0x9c8b74, 0x786a59][(n + 3) % 3], u - nx * 0.045, 0.012, v - nz * 0.045, 0.2, 0.1 + 0.025 * noise(k + n, 60), 0.12);
-        b.rotation.y = Math.atan2(nx, nz) + 0.16 * (noise(k + n, 61) - 0.5);
-      }
-    }
   }
   function finishMap() {
     const geo = new T.BufferGeometry();
@@ -4199,6 +4261,12 @@ window.realmScene = function (THREE, K, pick, inspect, folk) {
     S.fog.density = 0.011 * Math.min(1, 35 / Math.max(1, eye.length())) + 0.074 * currentZoom;
     C.position.copy(eye);
     C.lookAt(focus);
+    // nothing stands right in front of the camera: starting to look further away tells close planes apart better
+    const near = lobby || end ? 0.1 : Math.round(Math.max(0.2, Math.min(4, eye.distanceTo(focus) * 0.1)) * 20) / 20;
+    if (C.near !== near) {
+      C.near = near;
+      C.updateProjectionMatrix();
+    }
     const lift =
       (closeSite >= 0
         ? innerWidth < 600
