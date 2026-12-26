@@ -88,8 +88,8 @@ varying vec3 vSpot;
             `#include <begin_vertex>
 float own = fract(sin(dot(floor(heart * 90.0), vec3(12.9898, 78.233, 37.719))) * 43758.5453);
 float away = clamp((gone - 0.62 * mix(own, 0.5 + 0.5 * sin(dot(heart, vec3(5.0, 3.7, 6.1))), 0.6)) / 0.38, 0.0, 1.0);
-// an elf's victim goes from the head to the feet, just as the leaves come up
-if (mode > 2.5) away = clamp((gone - 0.12 * own - 0.6 * clamp(1.0 - side * ((modelMatrix * vec4(heart, 1.0)).x - foot) / (1.12 * size), 0.0, 1.0)) / 0.28, 0.0, 1.0);
+// an elf's victim goes from the feet to the head, just after the leaves have covered him
+if (mode > 2.5) away = clamp((gone - 0.12 * own - 0.6 * clamp(side * ((modelMatrix * vec4(heart, 1.0)).x - foot) / (1.12 * size), 0.0, 1.0)) / 0.28, 0.0, 1.0);
 vAway = away;
 vOwn = own;
 vSpot = position;
@@ -99,7 +99,7 @@ transformed = mix(heart, transformed, pow(1.0 - away, 1.3) * (1.0 - 0.45 * smoot
             '#include <project_vertex>',
             `#include <project_vertex>
 vec3 drift = vec3(side * (0.12 + 0.4 * own) * away + 0.05 * sin(own * 40.0 + away * 5.0), (0.12 + 0.62 * own) * away, 0.1 * cos(own * 70.0 + away * 4.0)) * away;
-mvPosition.xyz += (viewMatrix * vec4(drift * size * (mode < 1.5 ? 1.0 : mode < 2.5 ? 0.35 : 0.45), 0.0)).xyz;
+mvPosition.xyz += (viewMatrix * vec4(drift * size * (mode < 1.5 ? 1.0 : mode < 2.5 ? 0.35 : 0.0), 0.0)).xyz;
 gl_Position = projectionMatrix * mvPosition;`,
           );
       shader.fragmentShader =

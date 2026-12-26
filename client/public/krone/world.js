@@ -1169,12 +1169,12 @@ window.realmSparkle = function (T, parent) {
   };
 };
 /* Leaves cut like everything on the island: a few flat facets folded along a pale rib, arched, with a stalk. Whoever an elf
-   shoots turns to leaves where he lies. They rise in a whirl of three strands that opens as it climbs; most are carried off
-   by the wind, some come loose and rock down to the ground. */
+   shoots turns to leaves where he lies. They drop to the ground as a heap, and a gust takes each from its own place: half of
+   them fly off, some only tumble on a little, a few stay where they are. */
 function realmLeaves(T, uniforms) {
   let seed = 9203;
   const rnd = () => (seed = (seed * 48271) % 2147483647) / 2147483647,
-    N = 170,
+    N = 230,
     xyz = [],
     normal = [],
     // one half from stalk to tip: how far along, how wide
@@ -1216,16 +1216,17 @@ function realmLeaves(T, uniforms) {
     geo.setAttribute(name, new T.InstancedBufferAttribute(new T.Float32BufferAttribute(list, size).array, size));
   geo.instanceCount = N;
   const mat = new T.ShaderMaterial({
-    uniforms,
+    uniforms: { ...uniforms, shadow: { value: 0 } },
     side: T.DoubleSide,
     vertexShader: `
       uniform float time, side;
       uniform vec3 feet;
       attribute vec4 seed;
       attribute vec3 more, tint;
+      uniform float shadow;
       varying vec3 vTint;
       varying vec2 vPlace;
-      varying float vLight;
+      varying float vLight, vDeep;
       mat3 about(vec3 a, float w) {
         float c = cos(w), s = sin(w), o = 1.0 - c;
         return mat3(o * a.x * a.x + c, o * a.x * a.y + s * a.z, o * a.x * a.z - s * a.y,
@@ -1233,65 +1234,83 @@ function realmLeaves(T, uniforms) {
           o * a.x * a.z + s * a.y, o * a.y * a.z - s * a.x, o * a.z * a.z + c);
       }
       void main() {
-        // from the head to the feet the body becomes leaves; from its middle on they are drawn into the whirl
-        float born = 0.04 + 0.42 * (1.0 - seed.x) + 0.12 * more.x,
-          t = max(time - born - 0.16 - 0.2 * more.y, 0.0),
-          drawn = smoothstep(0.0, 0.62, t);
-        float girth = 0.1 + 0.1 * sin(3.1416 * seed.x);
-        vec3 lie = feet + vec3(side * 1.12 * seed.x, 0.04 + girth * 1.4 * seed.y, girth * 1.7 * (seed.w * 2.0 - 1.0));
-        // three strands wind round each other; the turning dies down by itself
-        float rank = fract(seed.z * 7.0), strand = floor(seed.z * 3.0) * 2.0944,
-          climb = (0.16 + 1.0 * rank) * smoothstep(0.0, 1.15, t),
-          turn = strand - 2.7 * rank + 5.6 * (1.0 - exp(-1.15 * t)) + 0.35 * (more.z - 0.5),
-          wide = mix(0.13, 0.46, smoothstep(0.0, 1.1, climb)) + 0.09 * (seed.w - 0.5);
-        vec3 whirl = feet + vec3(side * 0.56 + wide * cos(turn), 0.05 + climb + 0.05 * sin(turn * 2.0), 0.75 * wide * sin(turn));
-        vec3 p = mix(lie, whirl, drawn);
-        // the wind takes most of them, highest first; every third comes loose
-        float loose = step(0.66, more.y), u = max(t - 0.85 - 0.45 * (1.0 - rank), 0.0), go = u * u / (u + 0.55);
-        float sway = sin(3.4 * u + 6.2832 * more.x) - sin(6.2832 * more.x);
-        vec3 off = vec3(side * go * (1.0 + 0.7 * seed.w), go * (0.34 + 0.5 * more.x) + 0.05 * sway, -0.35 * go * (0.3 + seed.w));
-        vec3 sink = vec3(side * 0.26 * go + 0.13 * sway, -0.62 * go + 0.035 * abs(sway), 0.16 * go * (seed.w - 0.2));
-        p += mix(off, sink, loose);
-        float floorAt = feet.y + 0.012 + 0.012 * more.z, down = 1.0 - smoothstep(0.0, 0.14, p.y - floorAt);
-        down *= loose * step(0.001, u);
-        p.y = max(p.y, floorAt);
-        float end = born + 2.55 + 0.6 * more.z;
-        float s = mix(0.044, 0.092, seed.w * seed.w) * (1.0 + 0.2 * loose) * smoothstep(born, born + 0.2, time) * (1.0 - smoothstep(end - 0.4, end, time));
-        // flat on the pile at first, then pointing the way it flies and rolling over, rocking as it sinks, flat again on the ground
-        float heading = mix(6.2832 * seed.y, -turn - 1.5708, drawn),
-          roll = drawn * (1.0 - loose * smoothstep(0.0, 0.5, u)) * (1.1 + 2.6 * t * (0.5 + more.x)) + loose * smoothstep(0.0, 0.5, u) * 0.75 * sway,
-          pitch = 0.5 * drawn * (more.x - 0.2) + 0.6 * (seed.y - 0.5) * (1.0 - drawn);
-        roll *= 1.0 - down;
-        pitch *= 1.0 - down;
-        mat3 m = about(vec3(0.0, 1.0, 0.0), heading) * about(vec3(0.0, 0.0, 1.0), pitch) * about(vec3(1.0, 0.0, 0.0), roll);
+        // it goes from the feet to the head, the way the wind blows: leaves cover him, he is gone, they drop to the ground
+        float along = seed.x, phi = (seed.w - 0.5) * 2.7,
+          born = 0.02 + 0.42 * along + 0.1 * more.x,
+          fall = clamp((time - 0.3 - 0.48 * along - 0.12 * more.x) / 0.36, 0.0, 1.0);
+        fall *= fall;
+        float girth = mix(0.08, 0.17, smoothstep(0.1, 0.6, along)) - 0.05 * smoothstep(0.8, 0.95, along);
+        vec3 p = vec3(side * 1.12 * along, mix(0.03 + girth * (0.8 + 0.9 * cos(phi)), 0.014 + 0.05 * seed.y * seed.y, fall), girth * 1.55 * sin(phi) * (1.0 + (0.35 + 0.9 * more.y) * fall));
+        // no straight edge once it lies on the ground
+        p.xz += fall * vec2(0.16 * (more.z - 0.5) * (1.0 + seed.y), 0.07 * sin(9.0 * along + 1.0));
+        // then a gust runs through the heap and takes every leaf from its own place
+        float lift = 0.76 + 0.46 * along + 0.8 * more.y * more.y, u = max(time - lift, 0.0), go = u * u / (u + 0.4), a = 6.2832 * seed.z, b = 6.2832 * more.x;
+        float flies = step(more.z, 0.52), stays = step(0.84, more.z), hops = 1.0 - flies - stays;
+        // over the ground a few times its length, once or twice over itself, and it lies again
+        float h = clamp(u / (0.6 + 0.5 * seed.y), 0.0, 1.0), stride = h * h * (3.0 - 2.0 * h);
+        float air = flies * smoothstep(0.0, 0.45, u) + hops * sin(3.1416 * h);
+        vec3 off = flies * vec3(side * go * (0.35 + 0.85 * seed.y), go * (0.12 + 0.8 * more.x * more.x + 0.14 * seed.w), go * 0.5 * (seed.w - 0.75))
+          + hops * vec3(side * (0.25 + 0.6 * more.x) * stride, (0.06 + 0.26 * more.x) * sin(3.1416 * h), 0.3 * (seed.w - 0.4) * stride)
+          + stays * vec3(side * 0.07 * stride, 0.0, 0.0);
+        p += off;
+        // all of them ride the same air, each a little out of step
+        float wave = 2.7 * time - 1.9 * side * p.x;
+        p += air * vec3(0.05 * sin(wave * 0.8 + a), 0.055 * sin(wave + 0.7 * sin(a)) + 0.03 * sin(2.3 * u + b), 0.08 * sin(wave * 0.7 + b));
+        p.y = max(p.y, 0.012 + 0.012 * seed.y);
+        float end = flies > 0.5 ? lift + 1.45 + 0.7 * seed.w : 2.75 + 0.7 * more.x;
+        float s = mix(0.045, 0.088, seed.y * more.x + 0.25 * seed.w) * smoothstep(born, born + 0.22, time) * (1.0 - smoothstep(end - 0.5, end, time));
+        // it trembles before it goes, tumbles and rocks in the air and comes to rest flat
+        float quiver = 0.22 * sin(time * 21.0 + a) * smoothstep(lift - 0.3, lift, time) * (1.0 - smoothstep(lift, lift + 0.4, time)),
+          heading = a + air * 0.9 * sin(1.7 * u + b),
+          roll = flies * (2.2 + 3.4 * more.x) * go * (seed.w > 0.5 ? 1.0 : -1.0) + air * 0.7 * sin(3.3 * u + a) + hops * 6.2832 * floor(1.0 + 1.6 * more.x) * stride,
+          pitch = quiver + 0.35 * (seed.y - 0.5) * (1.0 - air) + air * 0.6 * sin(2.6 * u + b);
+        mat3 m = about(vec3(1.0, 0.0, 0.0), 0.85 * phi * (1.0 - fall)) * about(vec3(0.0, 1.0, 0.0), heading) * about(vec3(0.0, 0.0, 1.0), pitch) * about(vec3(1.0, 0.0, 0.0), roll);
         vec3 n = normalize(mat3(modelMatrix) * (m * normal));
         vLight = dot(n, normalize(vec3(-0.45, 0.8, 0.5)));
         vTint = tint;
         vPlace = position.xz;
-        gl_Position = projectionMatrix * modelViewMatrix * vec4(p + m * position * s, 1.0);
+        vec3 spot = p + m * position * s;
+        // what lies deeper in the heap gets less light
+        vDeep = (1.0 - air) * (1.0 - smoothstep(0.01, 0.075, spot.y));
+        // the shadow falls to the right of the leaf, fainter the higher it flies
+        if (shadow > 0.5) {
+          vDeep = 1.0 - smoothstep(0.0, 0.7, spot.y);
+          spot = vec3(spot.x + 0.45 * spot.y, -0.012, spot.z - 0.4 * spot.y);
+        }
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(feet + spot, 1.0);
       }`,
     fragmentShader: `
+      uniform float shadow;
       varying vec3 vTint;
       varying vec2 vPlace;
-      varying float vLight;
+      varying float vLight, vDeep;
       void main() {
+        if (shadow > 0.5) {
+          gl_FragColor = vec4(0.05, 0.07, 0.1, 0.2 * vDeep);
+          return;
+        }
         // lit like the woods: a bright side and a side in shade. Seen against the light a leaf glows, so its shade stays warm.
         float l = gl_FrontFacing ? vLight : -vLight;
         vec3 c = mix(vTint * vec3(0.6, 0.66, 0.56), vTint * 1.12 + vec3(0.05, 0.05, 0.0), smoothstep(-0.35, 0.75, l));
         c *= 0.88 + 0.16 * smoothstep(-0.8, 1.0, vPlace.x);
         c = mix(c, vec3(0.93, 0.93, 0.62), 0.5 * (1.0 - smoothstep(0.02, 0.05, abs(vPlace.y))));
-        gl_FragColor = vec4(c, 1.0);
+        gl_FragColor = vec4(c * (1.0 - 0.32 * vDeep), 1.0);
       }`,
   });
-  const mesh = new T.Mesh(geo, mat);
-  mesh.frustumCulled = false;
+  const mesh = new T.Mesh(geo, mat),
+    ground = mat.clone();
+  ground.uniforms = { ...uniforms, shadow: { value: 1 } };
+  Object.assign(ground, { transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 });
+  const cast = new T.Mesh(geo, ground);
+  cast.frustumCulled = mesh.frustumCulled = false;
   mesh.visible = false;
+  mesh.add(cast);
   return mesh;
 }
 /* What is left of whoever falls. mode 0: motes rise from the body while it comes apart. mode 1, a dragon did it: flames run
    along the body, embers and smoke go up. mode 2, the undead did it: grave mist creeps in from all sides, closes over the
-   figure and sinks into the ground with it. mode 3, an elf did it: once he lies there he turns to leaves that rise in a
-   whirl and are carried away, with a few specks of light among them. Worked out on the graphics card. */
+   figure and sinks into the ground with it. mode 3, an elf did it: once he lies there he turns to a heap of leaves
+   that the wind carries away. Worked out on the graphics card. */
 window.realmEnd = function (T, parent) {
   let seed = 3517;
   const rnd = () => (seed = (seed * 48271) % 2147483647) / 2147483647;
@@ -1337,15 +1356,6 @@ window.realmEnd = function (T, parent) {
           p += vec3(side * 0.22 * a + 0.05 * sin(time * 2.6 + turn), a * (0.35 + 0.5 * seed.y), 0.08 * cos(time * 2.1 + turn));
           s = (0.006 + 0.009 * seed.z) * sin(3.1416 * a) * (seed.x > (mode > 1.5 ? 0.3 : 0.85) ? 0.0 : 1.0);
           near = 0.1;
-          if (mode > 2.5) {
-            // specks of light climb with the whirl of leaves
-            float t = max(time - 0.3 - 0.9 * seed.x, 0.0), up = 1.3 * seed.w * smoothstep(0.0, 1.3, t), w = turn + 5.2 * (1.0 - exp(-1.1 * t));
-            age = t / (1.1 + 0.6 * seed.y);
-            p = feet + vec3(side * (0.56 + 0.3 * t * seed.y) + (0.16 + 0.42 * up) * cos(w), 0.08 + up, 0.7 * (0.16 + 0.42 * up) * sin(w));
-            s = (0.008 + 0.01 * seed.z) * sin(3.1416 * clamp(age, 0.0, 1.0)) * step(fract(seed.x * 40.0), 0.5);
-          }
-        } else if (mode > 2.5) {
-          age = -1.0;
         } else if (mode < 0.5) {
           // a breath of dust where the body lay
           what = 2.0;
@@ -1408,7 +1418,7 @@ window.realmEnd = function (T, parent) {
         if (r > 1.0) discard;
         if (what < 0.5) {
           float g = 1.0 - r * r;
-          vec3 c = mode < 0.5 ? mix(vec3(1.0, 0.93, 0.72), vec3(0.95, 0.72, 0.38), age) : mode < 1.5 ? mix(vec3(1.0, 0.85, 0.45), vec3(1.0, 0.33, 0.05), age) : mode < 2.5 ? vec3(0.78, 0.55, 1.0) : mix(vec3(1.0, 0.98, 0.7), vec3(0.78, 0.92, 0.36), age);
+          vec3 c = mode < 0.5 ? mix(vec3(1.0, 0.93, 0.72), vec3(0.95, 0.72, 0.38), age) : mode < 1.5 ? mix(vec3(1.0, 0.85, 0.45), vec3(1.0, 0.33, 0.05), age) : vec3(0.78, 0.55, 1.0);
           gl_FragColor = vec4(c * g, 0.4 * g);
           return;
         }
@@ -1453,7 +1463,7 @@ window.realmEnd = function (T, parent) {
     },
     // t: seconds since it began. side: the way the body fell
     show(t, mode, x, z, side) {
-      mesh.visible = t > 0 && t < 3.4;
+      mesh.visible = mode < 3 && t > 0 && t < 3.4;
       leaves.visible = mode === 3 && t > 0 && t < 3.6;
       uniforms.time.value = t;
       uniforms.mode.value = mode;
