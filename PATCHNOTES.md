@@ -9,6 +9,13 @@
 <p><img src="docs/pages/patch-fresh.svg" width="100%" alt="Frisch serviert"></p>
 
 <details open>
+<summary><b>Samstag, 26. Dezember</b> · 1 Änderung</summary>
+
+- 🟡 **Allgemein** · „Quellen & Lizenzen“ nennt jetzt auch die Herkunft der Bilder und Klänge von Donnerbalken und Seeschlacht <sub>v1.69.2</sub>
+
+</details>
+
+<details>
 <summary><b>Freitag, 25. Dezember</b> · 1 Änderung</summary>
 
 - 🔴 **Drachenhort** · Krone und Kelch beim Drachen sind nicht mehr durchsichtig; schönere Fackeln und Münzen <sub>v1.69.1</sub>

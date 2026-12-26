@@ -1,5 +1,7 @@
 # Patch notes
 
+- `v1.69.2` · 2026-12-26 · Allgemein: 🟡 **Überarbeitung** · „Quellen & Lizenzen“ nennt jetzt auch die Herkunft der Bilder und Klänge von Donnerbalken und Seeschlacht
+
 - `v1.69.1` · 2026-12-25 · Drachenhort: 🔴 **Fix** · Krone und Kelch beim Drachen sind nicht mehr durchsichtig; schönere Fackeln und Münzen
 
 # 🚀 `v1.69.0` · 2026-12-25 · Drachenhort: Rangliste und ein lautes „Du bist dran“
