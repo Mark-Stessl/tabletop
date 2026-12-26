@@ -64,7 +64,7 @@ export class KroneModule implements GameModule<KrRoom> {
   }
 
   handles(t: string): boolean {
-    return t === 'start' || t === 'addBot' || t === 'krAction' || t === 'krFaction' || t === 'krPace' || t === 'krLands';
+    return t === 'start' || t === 'addBot' || t === 'krAction' || t === 'krFaction' || t === 'krPace' || t === 'krLobby' || t === 'krLands';
   }
 
   handle(room: KrRoom, playerId: string, connId: string, msg: Record<string, unknown>): void {
@@ -87,6 +87,14 @@ export class KroneModule implements GameModule<KrRoom> {
       // how long bots wait follows the host, whose table shows the fights in full or in short
       case 'krPace':
         if (playerId === room.hostId) room.brisk = msg.brisk === true;
+        return;
+      case 'krLobby':
+        this.host.requireHost(room, playerId);
+        if (!room.match) throw new RequestError('BAD_REQUEST', 'Das Spiel läuft nicht.');
+        this.clearTimer(room);
+        room.match = null;
+        room.busyUntil = 0;
+        this.host.changed(room, []);
         return;
       case 'krLands':
         this.host.requireHost(room, playerId);

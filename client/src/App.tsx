@@ -466,7 +466,7 @@ export function App() {
             </motion.div>
           )}
           {screen === 'krone' && r.room && r.kr && (
-            <KrScreen key={r.room.code} room={r.room} seats={r.kr.seats} game={r.kr.game} lands={r.kr.lands} myId={r.playerId} host={r.isHost} onAdd={r.addBot} onRemove={r.removePlayer} onStart={r.start} onLands={r.krLands} onAction={r.krAction} onFaction={r.krFaction} onPace={r.krPace} onLeave={leave} />
+            <KrScreen key={r.room.code} room={r.room} seats={r.kr.seats} game={r.kr.game} lands={r.kr.lands} myId={r.playerId} host={r.isHost} onAdd={r.addBot} onRemove={r.removePlayer} onStart={r.start} onLands={r.krLands} onAction={r.krAction} onFaction={r.krFaction} onPace={r.krPace} onLobby={r.krLobby} onLeave={leave} />
           )}
           {screen === 'donnerbalken' && r.room && r.db && (
             // no blur or scale: the table's frame fills the window

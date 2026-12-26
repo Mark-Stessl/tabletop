@@ -108,6 +108,27 @@ describe('Krone island', () => {
     expect(copy.kr).toMatchObject({ lands: sevenIsles });
   });
 });
+describe('Krone back to the lobby', () => {
+  it('only the host takes the table back; seats and map stay and the next match can start', () => {
+    const e = env(),
+      code = room(e);
+    e.send('b', { t: 'join', code, name: 'Ben' });
+    e.send('a', { t: 'addBot' });
+    e.send('a', { t: 'krLands', isles: true });
+    e.send('a', { t: 'start' });
+    e.send('b', { t: 'krLobby' });
+    expect(e.last('b').game).not.toBeNull();
+    e.send('a', { t: 'krLobby' });
+    expect(e.last('b')).toMatchObject({ game: null, lands: sevenIsles });
+    expect(e.last('b').seats).toHaveLength(3);
+    // no bot of the old match moves on
+    e.advance(100_000);
+    expect(e.last('b').game).toBeNull();
+    e.send('a', { t: 'krLands', isles: false });
+    e.send('a', { t: 'start' });
+    expect(e.last('b').game).toMatchObject({ seq: 0, lands: classic });
+  });
+});
 describe('Krone pace', () => {
   it('gives the table time to show each move, less when the host wants short fights', () => {
     const moves = (brisk: boolean) => {

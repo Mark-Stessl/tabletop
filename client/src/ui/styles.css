@@ -92,6 +92,9 @@
     user-select: none;
     -webkit-touch-callout: none;
   }
+  img {
+    -webkit-user-drag: none;
+  }
   input,
   textarea,
   [contenteditable='true'] {

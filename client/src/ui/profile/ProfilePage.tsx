@@ -72,8 +72,9 @@ const SET_LOOK: Record<string, { color: string; icon: number }> = Object.fromEnt
     ([id, [color, n]]) => [id, { color, icon: AVATAR_SETS.find((s) => s.id === id)!.items[n]!.index }],
   ),
 );
-/** slots in the drawer: the biggest set (Stadtgold, 15) rounded up to full rows */
+/** slots in the drawer: at least four full rows; a bigger set gets more rows and the drawer glides open */
 const CELLS = 16;
+const cellsFor = (items: number) => Math.max(CELLS, Math.ceil(items / 4) * 4);
 const EMPTY = 'aspect-square rounded-[12px] [background:#2c2013] [box-shadow:inset_0_3px_10px_#0009] opacity-40';
 /** a new view of the drawer fades up in place: no waiting for the old one to leave */
 const SWAP = '[animation:pf-swap_0.28s_cubic-bezier(0.23,1,0.32,1)] motion-reduce:[animation:none]';
@@ -218,7 +219,7 @@ export function ProfilePage({ me, onClose, from }: { me: Extract<Account, { stat
                   animate={{ scale: 1, rotate: 0 }}
                   transition={SOFT}
                 >
-                  <Avatar index={peekAvatar?.index ?? me.avatar} className={`${AVATARS[peekAvatar?.index ?? me.avatar]?.photo ? 'size-[92%] !rounded-full' : 'size-[74%]'} ${peekAvatar ? (peekAvatar.photo ? '[filter:grayscale(1)_brightness(0.6)]' : '[filter:brightness(0)_invert(1)] opacity-40') : ''}`} />
+                  <Avatar index={peekAvatar?.index ?? me.avatar} className={`${AVATARS[peekAvatar?.index ?? me.avatar]?.round ? 'size-[92%] !rounded-full' : 'size-[78%]'} ${peekAvatar ? (peekAvatar.photo ? '[filter:grayscale(1)_brightness(0.6)]' : '[filter:brightness(0)_invert(1)] opacity-40') : ''}`} />
                 </motion.div>
                 <div className="mt-[14px] h-[30px] w-[min(210px,100%)] rounded-[50%] [background:radial-gradient(#000a,#0000_70%)]" />
 
@@ -304,7 +305,7 @@ export function ProfilePage({ me, onClose, from }: { me: Extract<Account, { stat
                   </div>
                 </div>
 
-                <div className="min-w-0 [grid-area:1/1]">
+                <Glide className="min-w-0 [grid-area:1/1]">
                   <div key={slot} className={`grid content-start gap-[12px] ${SWAP}`}>
                       {slot === 'avatar' && (
                         <>
@@ -333,7 +334,7 @@ export function ProfilePage({ me, onClose, from }: { me: Extract<Account, { stat
                               {shown.items.filter((a) => !locked(a)).length}/{shown.items.length}
                             </span>
                           </div>
-                          <div key={set} className={`grid content-start gap-[8px] ${shown.items.length > CELLS ? 'grid-cols-5' : 'grid-cols-4'} ${SWAP}`}>
+                          <div key={set} className={`grid content-start grid-cols-4 gap-[8px] ${SWAP}`}>
                               {shown.items.map((a) => (
                                 <button
                                   key={a.index}
@@ -344,12 +345,12 @@ export function ProfilePage({ me, onClose, from }: { me: Extract<Account, { stat
                                   title={a.name}
                                   onClick={() => pickAvatar(a.index)}
                                 >
-                                  <Avatar index={a.index} className={`${a.photo ? 'size-[84%]' : 'size-[70%]'} ${locked(a) ? (a.photo ? '[filter:grayscale(1)_brightness(0.5)]' : SILHOUETTE) : ''}`} />
+                                  <Avatar index={a.index} className={`${a.round ? 'size-[84%]' : 'size-[78%]'} ${locked(a) ? (a.photo ? '[filter:grayscale(1)_brightness(0.5)]' : SILHOUETTE) : ''}`} />
                                   {locked(a) && <Lock />}
                                   {locked(a) && <span className="absolute inset-x-[8px] bottom-0 h-[3px] rounded-full" style={{ background: RARITY[a.rarity].color }} />}
                                 </button>
                               ))}
-                              {Array.from({ length: Math.max(0, (shown.items.length > CELLS ? 20 : CELLS) - shown.items.length) }, (_, i) => (
+                              {Array.from({ length: cellsFor(shown.items.length) - shown.items.length }, (_, i) => (
                                 <span key={`empty-${i}`} className={EMPTY} />
                               ))}
                             </div>
@@ -386,7 +387,7 @@ export function ProfilePage({ me, onClose, from }: { me: Extract<Account, { stat
                         </>
                       )}
                     </div>
-                </div>
+                </Glide>
               </div>
             </section>
           </div>
@@ -395,6 +396,25 @@ export function ProfilePage({ me, onClose, from }: { me: Extract<Account, { stat
         </div>
       </MotionConfig>
     </motion.div>
+  );
+}
+
+/** as tall as its content; when that changes, it glides to the new height instead of jumping */
+function Glide({ className, children }: { className: string; children: ReactNode }) {
+  const inner = useRef<HTMLDivElement>(null);
+  const [height, setHeight] = useState<number>();
+  useEffect(() => {
+    const watch = new ResizeObserver(() => setHeight(inner.current!.offsetHeight));
+    watch.observe(inner.current!);
+    return () => watch.disconnect();
+  }, []);
+  return (
+    // the margin and padding leave room for the glow around the chosen slot
+    <div className={`-m-[10px] overflow-clip [transition:height_0.42s_cubic-bezier(0.32,0.72,0,1)] motion-reduce:[transition:none] ${className}`} style={{ height: height && height + 20 }}>
+      <div ref={inner} className="m-[10px]">
+        {children}
+      </div>
+    </div>
   );
 }
 

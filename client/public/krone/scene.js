@@ -57,10 +57,10 @@ window.realmScene = function (THREE, K, pick, inspect, folk) {
     let k = [r, h, b, n];
     return mesh(p, (geos[k] ??= new T.CylinderGeometry(r, b, h, n)), c, x, y, z);
   }
-  function rod(p, c, a, b, r, t = r) {
+  function rod(p, c, a, b, r, t = r, n = 8) {
     let u = new T.Vector3(...a),
       v = new T.Vector3(...b),
-      m = cy(p, c, ...u.clone().lerp(v, 0.5).toArray(), t, u.distanceTo(v), r, 8);
+      m = cy(p, c, ...u.clone().lerp(v, 0.5).toArray(), t, u.distanceTo(v), r, n);
     m.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), v.sub(u).normalize());
     return m;
   }
@@ -888,22 +888,10 @@ window.realmScene = function (THREE, K, pick, inspect, folk) {
         const base = [0.394 * sin(a), 0.123, -0.39 + 0.309 * cos(a)],
           heart = [0.111 * sin(a + 0.7), 0.763, -0.39 + 0.094 * cos(a + 0.7)];
         const tip = [0.526 * sin(a + 1.12), 1.158 + 0.107 * sin(a * 3), -0.403 + 0.362 * cos(a + 1.12)];
-        rod(p, 0x784520, base, heart, 0.115, 0.084);
-        rod(p, 0x95602c, heart, tip, 0.092, 0.032);
+        rod(p, k % 2 ? 0x6b4120 : 0x7a4b25, base, heart, 0.12, 0.084, 5);
+        rod(p, 0x865429, heart, tip, 0.088, 0.034, 5);
         rod(p, rim, [heart[0], 0.728, heart[2] + 0.072], tip, 0.021, 0.011);
-        for (let n = 0; n < 4; n++) {
-          const v = n * 2.4 + a;
-          ball(
-            p,
-            [0x417932, 0x6da332, 0x97be35, 0xcada45][n],
-            tip[0] + 0.117 * sin(v),
-            tip[1] + 0.067 * n,
-            tip[2] + 0.095 * cos(v),
-            0.217 - 0.019 * n,
-            0.17,
-            0.185,
-          );
-        }
+        crownOf(p, tip[0], tip[1] - 0.1, tip[2], 0.29 + 0.03 * sin(k * 2.7), 0.38, k % 3, 3, k);
         cy(p, gold, tip[0], tip[1] - 0.164, tip[2], 0.006, 0.326, 0.006, 5);
         shard(p, tip[0], tip[1] - 0.361, tip[2], 0.058, fire);
       }
@@ -912,8 +900,7 @@ window.realmScene = function (THREE, K, pick, inspect, folk) {
         spire(0.378 * j, -0.013, 0.09, 0.643, 0.23);
         rod(p, stone, [0.371 * j, 0.601, 0], [0, 0.917, 0.056], 0.043, 0.021);
       }
-      ball(p, 0x9eca42, 0, 1.527, -0.403, 0.399, 0.18, 0.295);
-      ball(p, 0xbbd950, 0, 1.657, -0.403, 0.232, 0.119, 0.185);
+      crownOf(p, 0, 1.3, -0.403, 0.5, 0.74, 0, 4, 2);
       shard(p, 0, 0.669, -0.014, 0.197, fire);
       gate(0.133, 0.863);
     } else if (f === 2) {
@@ -1080,6 +1067,55 @@ window.realmScene = function (THREE, K, pick, inspect, folk) {
       }
       gate(0.155, 1.033);
     }
+  }
+  // The crown of a leafy tree in the cut of the firs: skirts of folded boughs, each a little smaller and lighter than the
+  // one below, only flatter and rounder. The colours are the woods' own.
+  function crownOf(p, x, y, z, r, h, type, tiers, turn) {
+    const xyz = [],
+      rgb = [],
+      c = new T.Color(),
+      wild = (k) => {
+        const v = sin(k * 91.7 + turn * 37.3 + type) * 43758.5;
+        return v - Math.floor(v) - 0.5;
+      };
+    const tri = (a, b, d, col, k) => {
+      xyz.push(...a, ...b, ...d);
+      c.setHex(col).multiplyScalar(k);
+      for (let j = 0; j < 3; j++) rgb.push(c.r, c.g, c.b);
+    };
+    const N = 8;
+    for (let j = 0; j < tiers; j++) {
+      const u = j / tiers,
+        R = r * (1 - 0.86 * u * u),
+        base = h * u * 0.86,
+        top = base + h * 0.42,
+        col = pineColors[type][Math.min(4, j + 5 - tiers)],
+        phase = 0.7 * j + turn;
+      const ring = (q, v, off, rough) =>
+        Array.from({ length: N }, (_, k) => {
+          const a = phase + ((k + off) * 2 * pi) / N,
+            s = R * q * (1 + rough * wild(k + j * 11));
+          return [s * cos(a), v + rough * 0.12 * h * wild(k * 3 + j), s * sin(a)];
+        });
+      const neck = ring(0.46, base + (top - base) * 0.82, 0, 0),
+        hem = ring(0.86, base + (top - base) * 0.36, 0, 0.1),
+        tip = ring(1.08, base - 0.03 * h, 0.5, 0.24);
+      for (let k = 0; k < N; k++) {
+        const q = (k + 1) % N,
+          light = 0.95 + 0.13 * cos(phase + ((k + 0.5) * 2 * pi) / N - 0.9) + 0.08 * wild(k + j * 5);
+        tri(neck[q], neck[k], [0, top, 0], col, light * 1.1);
+        tri(hem[q], hem[k], neck[k], col, light);
+        tri(hem[q], neck[k], neck[q], col, light * 1.04);
+        tri(tip[k], hem[k], hem[q], col, light * 1.13);
+        tri(hem[k], tip[k], [0, base + 0.1 * h, 0], col, 0.42);
+        tri(tip[k], hem[q], [0, base + 0.1 * h, 0], col, 0.42);
+      }
+    }
+    const geom = new T.BufferGeometry();
+    geom.setAttribute('position', new T.Float32BufferAttribute(xyz, 3));
+    geom.setAttribute('color', new T.Float32BufferAttribute(rgb, 3));
+    geom.computeVertexNormals();
+    return mesh(p, geom, paint, x, y, z);
   }
   function shard(p, x, y, z, h, c) {
     const m = mesh(p, new T.OctahedronGeometry(h), c, x, y, z);
@@ -3596,6 +3632,7 @@ window.realmScene = function (THREE, K, pick, inspect, folk) {
     return moved;
   }
   const grown = (v, old) => (v.fort && !old.fort) || (v.level || 0) > (old.level || 0);
+  let steered = -9000;
   function update(s, from = -1, legal = [], to = -1, me) {
     labelsDirty = true;
     if (me !== undefined) mine = me;
@@ -3626,7 +3663,8 @@ window.realmScene = function (THREE, K, pick, inspect, folk) {
       }
     }
     const known = !!state;
-    if (from >= 0 && from !== sel) look.set(xz[from][0], 0, xz[from][1]).multiplyScalar(scale);
+    // the view follows the others' moves only while nobody steers it himself
+    if (from >= 0 && from !== sel && (s.current === mine || performance.now() - steered > 9000)) look.set(xz[from][0], 0, xz[from][1]).multiplyScalar(scale);
     state = s;
     sel = from;
     if (s.phase !== 'gameOver') finale = null;
@@ -4079,6 +4117,7 @@ window.realmScene = function (THREE, K, pick, inspect, folk) {
   };
   canvas.onpointermove = (e) => {
     if (drag && Math.abs(e.clientX - drag[0]) > 5) {
+      steered = performance.now();
       if (closeSite >= 0) desiredAngle = detailAngle = drag[2] + (drag[0] - e.clientX) * 0.011;
       else angle = drag[2] + (drag[0] - e.clientX) * 0.006;
       dirty = true;
@@ -4103,10 +4142,11 @@ window.realmScene = function (THREE, K, pick, inspect, folk) {
       desiredDistance = Math.min(9, Math.max(crossing >= 0 ? 1.18 : 3, desiredDistance * factor));
       dirty = true;
     } else {
-      // on the seven islands the view closes in on whatever lies under the pointer
-      if (wide && factor < 1) {
+      // the view closes in on whatever lies under the pointer
+      steered = performance.now();
+      if (factor < 1) {
         caster.setFromCamera({ x: (e.clientX / innerWidth) * 2 - 1, y: 1 - (e.clientY / innerHeight) * 2 }, C);
-        if (caster.ray.intersectPlane(ground, spotted)) look.lerp(spotted, Math.min(1, (1 - factor) * (zoom > 0.97 ? 9 : 2.2))).clampLength(0, 15);
+        if (caster.ray.intersectPlane(ground, spotted)) look.lerp(spotted, Math.min(1, (1 - factor) * (zoom > 0.97 ? 9 : 2.2))).clampLength(0, wide ? 15 : 8);
       }
       setZoom(zoom * factor);
     }

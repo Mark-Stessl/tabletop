@@ -1,7 +1,7 @@
 // What lies over the ruin: the room and the rules on one banner, the other buttons on a second one, the dragon's
 // eye between them, the players ranked down the left side, and along the bottom whose turn it is.
 
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useState, type CSSProperties, type ReactNode } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import NumberFlow from '@number-flow/react';
 import { DH_SEAT_COLORS, type drachenhort } from '@tabletop/shared';
@@ -187,7 +187,7 @@ export function Ranking({ seats, gain, gold }: { seats: SeatInfo[]; gain: Gain |
           <motion.li key={s.id} initial={false} animate={{ y: order.indexOf(s) * ROW }} transition={{ duration: 0.45, ease: [0.23, 1, 0.32, 1] }} data-on={s.on || undefined} data-me={s.me || undefined} data-away={s.away || undefined}>
             <em>{1 + seats.filter((o) => o.score > s.score).length}</em>
             <span className="dh-rank__seat">
-              <span className="dh-rank__face" style={faceStyle(s.look) ?? { background: DH_SEAT_COLORS[seatOf(s.color)] }} aria-hidden>
+              <span className="dh-rank__face" style={{ '--pc': DH_SEAT_COLORS[seatOf(s.color)], background: DH_SEAT_COLORS[seatOf(s.color)], ...faceStyle(s.look) } as CSSProperties} aria-hidden>
                 <SeatFace look={s.look}>
                   <SeatSign seat={seatOf(s.color)} className="size-[62%]" />
                 </SeatFace>

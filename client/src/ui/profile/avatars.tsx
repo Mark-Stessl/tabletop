@@ -205,6 +205,8 @@ export interface AvatarItem {
   name: string;
   art: ReactNode;
   viewBox: string;
+  /** fills a round plate to its rim: photos, and drawings that bring their own disc */
+  round: boolean;
   /** a picture, not a drawing: locked ones are dimmed, a silhouette would be a plain square */
   photo: boolean;
   rarity: Rarity;
@@ -212,13 +214,28 @@ export interface AvatarItem {
   price: number;
 }
 
+/** where a drawing really sits on its grid, so that all figures come out equally big: [centre x, centre y, radius] */
+const FRAMES: Record<number, [number, number, number]> = {
+  0: [32, 27, 28.8], 1: [32, 30.4, 26.7], 2: [32, 28.9, 29], 3: [32, 29.5, 29.4], 4: [31.7, 29, 27.4], 5: [31.9, 31.3, 30.6], 7: [32, 28.7, 28.4],
+  11: [32, 34.8, 27.8], 12: [32, 32, 28], 13: [32, 34.8, 27.8], 14: [32, 29.6, 32.1],
+  15: [12, 13.7, 9.3], 16: [12, 11, 8.7], 17: [12, 10.9, 9], 18: [12, 13.7, 8.8], 19: [12.2, 13, 9.8], 20: [12, 13.9, 8.7], 21: [12, 10.6, 9.4], 22: [12, 11.7, 10],
+  23: [12, 12.6, 8.9], 24: [12, 10, 9.9], 25: [11.9, 13.6, 9.3], 26: [12, 13.4, 8.5], 27: [12.6, 13.5, 10.2], 28: [12, 12.7, 8.1], 29: [12, 13, 10.1],
+  32: [32, 32, 29.1], 34: [32, 27.2, 31], 35: [32, 29.8, 31], 36: [35.9, 30.2, 28.2], 37: [33.1, 31.5, 27.9], 38: [33.1, 31.5, 27.9],
+  64: [32.3, 28.2, 30.2], 65: [32, 36.6, 27.7], 66: [32, 31.3, 27.5],
+};
+/** drawings on a disc of their own: its radius around the middle of the grid */
+const DISCS: Record<number, number> = { 30: 30, 31: 27, 33: 26, 51: 28, 52: 28, 53: 28, 54: 28 };
+
 export const AVATARS: AvatarItem[] = SETS.flatMap((s) => s.list.map((e, n) => ({ set: s.id, e, n }))).map(({ set, e, n }, index) => {
   const top = Array.isArray(e) && e[1] === BIG_BEAR;
   const own = Array.isArray(e) ? undefined : e;
   const free = set === 'tiere' || ((set === 'crocodoc' || set === 'zinnenwacht') && n === 0) || !!own?.free;
   const [rarity, price] = free ? (['frei', 0] as const) : (own?.tier ?? TIERS[top ? TIERS.length - 1 : (set === 'crocodoc' || set === 'zinnenwacht' ? n - 1 : n) % TIERS.length]!);
   const look = Array.isArray(e) ? { name: e[0], art: <g dangerouslySetInnerHTML={{ __html: e[1] }} />, viewBox: '0 0 64 64', photo: false } : { name: e.name, art: e.node, viewBox: e.viewBox, photo: !!e.photo };
-  return { ...look, set, index, rarity, price };
+  const [x, y, r] = DISCS[index] ? [32, 32, DISCS[index]!] : (FRAMES[index] ?? [0, 0, 0]);
+  const half = DISCS[index] ? r : r * 1.07;
+  const viewBox = r ? `${x - half} ${y - half} ${half * 2} ${half * 2}` : look.viewBox;
+  return { ...look, viewBox, round: look.photo || !!DISCS[index], set, index, rarity, price };
 });
 
 /** sets whose locked figures can be bought now (the database list is supabase/shop.sql) */
@@ -241,14 +258,15 @@ export const PROFILE_COLORS: { name: string; hex: string; price: number }[] = [
   ).map(([name, hex]) => ({ name, hex })),
 ].map((c, i) => ({ ...c, price: i < 8 ? 0 : COLOR_PRICE }));
 
-/** grey figures need an edge to show up on a coloured seat */
+/** the sets drawn without a dark edge get one, like the others have */
+const EDGED = ['tiere', 'mensch', 'hoppel', 'zinnenwacht'];
 const OUTLINE = { filter: ['1px 0', '-1px 0', '0 1px', '0 -1px'].map((o) => `drop-shadow(${o} 0 #1d2226)`).join(' ') };
 
 export function Avatar({ index, className = '' }: { index: number; className?: string }) {
   const a = AVATARS[index] ?? AVATARS[0]!;
   return (
-    <svg viewBox={a.viewBox} className={`${a.photo ? 'rounded-[28%]' : ''} ${className}`} aria-hidden="true">
-      {a.set === 'zinnenwacht' ? <g style={OUTLINE}>{a.art}</g> : a.art}
+    <svg viewBox={a.viewBox} className={`${a.round ? 'rounded-[28%]' : ''} ${className}`} aria-hidden="true">
+      {EDGED.includes(a.set) ? <g style={OUTLINE}>{a.art}</g> : a.art}
     </svg>
   );
 }

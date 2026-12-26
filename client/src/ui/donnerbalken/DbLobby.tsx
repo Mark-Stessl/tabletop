@@ -1,7 +1,7 @@
 // Donnerbalken's lobby: four outhouse stalls in front of the tavern. A free stall is shut (the host
 // puts a bot in with a knock); when somebody sits down, the door swings open on their coat of arms.
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { motion } from 'motion/react';
 import { toast } from 'sonner';
 import { DB_SEAT_COLORS, type FbSeat, type RoomInfo } from '@tabletop/shared';
@@ -117,8 +117,8 @@ export function DbLobby({ room, seats, myId, host, hostTab, onAdd, onRemove, onS
                       <>
                         <span className="relative">
                           <span
-                            className="grid size-[clamp(54px,7vw,84px)] place-items-center rounded-full [border:3px_solid_#ffd779] text-[28px] font-[900] [color:#fff] [text-shadow:0_2px_3px_#0009]"
-                            style={faceStyle(room.looks?.[seat.id]) ?? { background: color }}
+                            className="grid size-[clamp(54px,7vw,84px)] place-items-center rounded-full text-[28px] font-[900] [color:#fff] [text-shadow:0_2px_3px_#0009]"
+                            style={{ '--pc': color, background: color, ...faceStyle(room.looks?.[seat.id], 4) } as CSSProperties}
                           >
                             <SeatFace look={room.looks?.[seat.id]}>{seat.isBot ? <BotIcon size={28} /> : seat.name.slice(0, 1).toUpperCase()}</SeatFace>
                           </span>
