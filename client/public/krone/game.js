@@ -1396,12 +1396,11 @@ window.boot = async function (T, K, offline = false) {
         for (const [dies, f, killer, cry, ground] of [[wipedD, df, af, 0.503, 0.572], [wipedA, af, df, wipedD ? 0.55 : 0.503, wipedD ? 0.6 : 0.572]]) {
           if (!dies) continue;
           at(k >= cry, 'cry' + cry, () => lastCry(kind(f, e.to), share));
-          // the mist of the undead lets nobody fall, it swallows him, and an elf's arrow turns him to leaves;
-          // a dragon leaves embers, everybody else dust
-          if (killer === 4 || killer === 1) at(k >= cry + 0.012, 'fade' + ground, () => play(killer === 4 ? 'fade2' : 'fade3', share));
+          // the mist of the undead lets nobody fall, it swallows him; an elf leaves leaves, a dragon embers, everybody else dust
+          if (killer === 4) at(k >= cry + 0.012, 'fade' + ground, () => play('fade2', share));
           else {
             at(k >= ground, 'drop' + ground, () => drop(kind(f, e.to), share));
-            at(k >= ground + 0.03, 'fade' + ground, () => play(killer === 5 ? 'fade1' : 'fade0', share));
+            at(k >= ground + 0.03, 'fade' + ground, () => play({ 5: 'fade1', 1: 'fade3' }[killer] || 'fade0', share));
           }
         }
       },

@@ -13,7 +13,7 @@ window.realmLook = (() => {
     );
   }
   // the same number on a canvas, for the markers on the map
-  function drawNumber(c, text, cx, cy, h, maxW) {
+  function drawNumber(c, text, cx, cy, h, maxW, ink = '#fff4d6', line = '#22110a') {
     let size = h * 1.45;
     const font = () => (c.font = '700 ' + size + 'px ' + FACE);
     font();
@@ -25,9 +25,9 @@ window.realmLook = (() => {
     c.textBaseline = 'alphabetic';
     c.lineJoin = 'round';
     c.lineWidth = h * 0.24;
-    c.strokeStyle = '#22110a';
+    c.strokeStyle = line;
     c.strokeText(text, cx, cy + h * 0.5);
-    c.fillStyle = '#fff4d6';
+    c.fillStyle = ink;
     c.fillText(text, cx, cy + h * 0.5);
   }
   // a sheet of flat planes, like the figures: jittered triangles lit from the upper left

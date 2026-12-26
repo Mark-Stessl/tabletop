@@ -3539,10 +3539,14 @@ window.realmScene = function (THREE, K, pick, inspect, folk) {
       }
       b.setAttribute('aria-label', b.title);
       b.style.setProperty('--ink', owner?.[1] || '#e4d7b6');
+      const prize = !['Wald', 'Berg', 'Ebene'].includes(K.map[i].terrain);
       marks.set(i, xz[i][0] * scale, 0.26 * scale, (xz[i][1] + (v.owner === -1 ? 0.75 : 0.87)) * scale, {
-        color: owner?.[1] || '#7d7568',
+        // free land: white where there is something to win, turquoise for woods, hills and plains
+        color: owner?.[1] || (prize ? '#f6f1e4' : '#58b4c4'),
         owned: !!owner,
-        quiet: b.dataset.kind === 'quiet',
+        prize: !owner && prize,
+        // a lone guard in the woods stays unmarked, a place worth taking never does
+        quiet: b.dataset.kind === 'quiet' && !prize,
         ward: i === 0 && !!K.protectedThrone(s),
         tone: i === from || i === to ? 'picked' : legal.includes(i) ? 'legal' : '',
         dim: ownMove(s, from, legal) && i !== from && i !== to && !legal.includes(i),
@@ -4241,9 +4245,9 @@ window.realmScene = function (THREE, K, pick, inspect, folk) {
         fallenB = e.kills === e.right ? ease(0.507, 0.085) : 0,
         born = ease(0, 0.09);
       // how somebody dies: 0 falls and comes apart, 1 burns after a dragon's breath, 2 the mist of the undead takes him,
-      // 3 the arrow of an elf turns him to leaves
+      // 3 falls by an elf's arrow and turns to leaves where he lies
       const deathOf = (killer) => ({ 5: 1, 4: 2, 1: 3 })[killer.f] || 0,
-        tilt = (death) => [1.5, 1.5, 0.2, 0.32][death];
+        tilt = (death) => (death === 2 ? 0.2 : 1.5);
       a.p.rotation.z = fallenA * tilt(deathOf(b));
       a.p.position.y = smashB ? 0.3 * sin(pi * fallenA) : 0;
       a.root.scale.setScalar(0.626 * (0.55 + 0.45 * born) * (1 - ease(0.93, 0.07)));
@@ -4308,9 +4312,9 @@ window.realmScene = function (THREE, K, pick, inspect, folk) {
       [[a, b, fallenA, -1], [b, a, fallenB, 1]].forEach(([who, killer, fallen, side], i) => {
         const death = deathOf(killer);
         if (!fallen) fight.down[i] = null;
-        else if (death > 1 || fallen > 0.9) fight.down[i] ??= motionTime;
+        else if (death === 2 || fallen > 0.9) fight.down[i] ??= motionTime;
         const t = fight.down[i] === null ? -1 : motionTime - fight.down[i],
-          gone = t < 0 ? 0 : clamp([t / 1.35, (t - 0.3) / 1.3, (t - 0.6) / 1, (t - 0.1) / 1.15][death]),
+          gone = t < 0 ? 0 : clamp([t / 1.35, (t - 0.3) / 1.3, (t - 0.6) / 1, (t - 0.15) / 1.1][death]),
           { doom } = who;
         doom.gone.value = gone;
         doom.mode.value = death;

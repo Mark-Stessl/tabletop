@@ -754,7 +754,7 @@ window.realmMarks = function (T, scene) {
     WALL = new Path2D('M0 0H7V6H13V0H21V6H27V0H34V22Q34 25 31 25H3Q0 25 0 22Z');
   let hovered = -1,
     last = 0;
-  function shield(c, { n, fort, level, color, tone: state, ward, owned }) {
+  function shield(c, { n, fort, level, color, tone: state, ward, owned, prize }) {
     c.setTransform(2, 0, 0, 2, 0, 0);
     c.clearRect(0, 0, 128, 128);
     const rim = c.createLinearGradient(20, 9, 100, 120),
@@ -765,11 +765,14 @@ window.realmMarks = function (T, scene) {
         ? ['#e6fbff', '#61cfee']
         : owned
           ? ['#fbe3a6', '#dfa944', '#a9742a']
-          : ['#d8ccb0', '#8f8267'];
+          : prize
+            ? ['#ffe9ae', '#e0a93f', '#a9742a']
+            : ['#e9dfc6', '#a8977a'];
     metal.forEach((v, k) => rim.addColorStop(k / (metal.length - 1), v));
     body.addColorStop(0, tone(color, 0.12));
-    body.addColorStop(0.45, tone(color, -0.12));
-    body.addColorStop(1, tone(color, -0.5));
+    // white stays white down to the point
+    body.addColorStop(0.45, tone(color, prize ? -0.03 : -0.12));
+    body.addColorStop(1, tone(color, prize ? -0.2 : -0.5));
     c.save();
     c.shadowColor = state ? '#ffe680' : ward ? '#61dfff' : '#000000a0';
     c.shadowBlur = state || ward ? 16 : 10;
@@ -783,7 +786,7 @@ window.realmMarks = function (T, scene) {
     c.fill(OUT);
     c.fillStyle = '#ffffff1f';
     c.fill(GLINT);
-    drawNumber(c, String(n), 64, 60, 46, 70);
+    drawNumber(c, String(n), 64, 60, 46, 70, ...(prize ? ['#3b2412', '#fffaf0'] : []));
     // one gold stud for every stage
     for (let k = 0; k < level; k++) {
       c.beginPath();
@@ -1078,15 +1081,94 @@ window.realmImpact = function (T, parent) {
   };
 };
 
+/* Leaves like the boughs of the island's trees: a few flat facets folded along the rib, in the greens of the pines and here
+   and there an autumn oak's orange. They lie along the fallen body, a gust lifts them in a swirl and takes them with it. */
+function realmLeaves(T, uniforms) {
+  let seed = 9203;
+  const rnd = () => (seed = (seed * 48271) % 2147483647) / 2147483647,
+    N = 150,
+    xyz = [],
+    normal = [],
+    // stem, widest place of both halves, tip; the halves fold up, the tip bends down like a bough's
+    [stem, l, r, tip, mid] = [[-1, 0, 0], [-0.1, 0.24, 0.62], [-0.1, 0.24, -0.62], [1.1, -0.2, 0], [0.05, 0.02, 0]];
+  for (const [a, b, c] of [[stem, l, mid], [l, tip, mid], [stem, mid, r], [mid, tip, r]]) {
+    const n = new T.Vector3(...b).sub(new T.Vector3(...a)).cross(new T.Vector3(...c).sub(new T.Vector3(...a))).normalize();
+    for (const v of [a, b, c]) xyz.push(...v), normal.push(n.x, n.y, n.z);
+  }
+  const shades = [0x195939, 0x28703c, 0x458637, 0x77a743, 0x226052, 0x39846a, 0x4f7829, 0x6d9532, 0x9eb54a, 0xed7819, 0xc24c18],
+    seeds = [],
+    more = [],
+    tint = [];
+  for (let i = 0; i < N; i++) {
+    seeds.push((i + rnd()) / N, rnd(), rnd(), rnd());
+    more.push(rnd(), rnd(), rnd());
+    const c = i % 14 ? shades[Math.floor(rnd() * 9)] : shades[9 + (i % 4 ? 1 : 0)];
+    tint.push((c >> 16) / 255, ((c >> 8) & 255) / 255, (c & 255) / 255);
+  }
+  const geo = new T.InstancedBufferGeometry();
+  geo.setAttribute('position', new T.Float32BufferAttribute(xyz, 3));
+  geo.setAttribute('normal', new T.Float32BufferAttribute(normal, 3));
+  for (const [name, list, size] of [['seed', seeds, 4], ['more', more, 3], ['tint', tint, 3]])
+    geo.setAttribute(name, new T.InstancedBufferAttribute(new T.Float32BufferAttribute(list, size).array, size));
+  geo.instanceCount = N;
+  const mat = new T.ShaderMaterial({
+    uniforms,
+    side: T.DoubleSide,
+    vertexShader: `
+      uniform float time, side;
+      uniform vec3 feet;
+      attribute vec4 seed;
+      attribute vec3 more, tint;
+      varying vec3 vTint;
+      varying float vLight;
+      mat3 turned(vec3 a, float w) {
+        float c = cos(w), s = sin(w), o = 1.0 - c;
+        return mat3(o * a.x * a.x + c, o * a.x * a.y + s * a.z, o * a.x * a.z - s * a.y,
+          o * a.x * a.y - s * a.z, o * a.y * a.y + c, o * a.y * a.z + s * a.x,
+          o * a.x * a.z + s * a.y, o * a.y * a.z - s * a.x, o * a.z * a.z + c);
+      }
+      void main() {
+        // the gust runs along the body from the head to the feet
+        float born = 0.1 + 0.6 * (1.0 - seed.x) + 0.25 * more.x, lift = born + 0.12 + 0.3 * more.y,
+          t = max(time - lift, 0.0), go = t * t / (t + 0.5), end = lift + 1.35 + 0.7 * more.z, turn = seed.z * 6.2832;
+        float girth = 0.1 + 0.08 * sin(3.1416 * seed.x);
+        vec3 p = feet + vec3(side * 1.12 * seed.x, 0.05 + girth * 1.3 * seed.y, girth * 1.6 * (seed.w - 0.5) * 2.0);
+        float swirl = 0.26 * smoothstep(0.0, 0.7, t);
+        p.x += side * go * (0.55 + 0.6 * seed.w) + swirl * (cos(turn + t * 3.4) - cos(turn));
+        p.y += go * (0.22 + 0.62 * more.y) + 0.07 * sin(t * 3.0 + turn) * min(1.0, t);
+        p.z += swirl * 0.8 * (sin(turn + t * 3.4) - sin(turn)) - go * 0.25 * more.x;
+        float s = (0.05 + 0.034 * seed.w) * smoothstep(born, born + 0.16, time) * (1.0 - smoothstep(end - 0.45, end, time));
+        // lying first, then tumbling
+        mat3 m = turned(normalize(more - 0.5 + vec3(0.01)), t * (2.4 + 2.6 * seed.y)) * turned(vec3(0.0, 1.0, 0.0), turn) * turned(vec3(1.0, 0.0, 0.0), 0.9 * (more.x - 0.5));
+        vec3 n = normalize(mat3(modelMatrix) * (m * normal));
+        vLight = dot(n, normalize(vec3(-0.45, 0.8, 0.5)));
+        vTint = tint;
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(p + m * position * s, 1.0);
+      }`,
+    fragmentShader: `
+      varying vec3 vTint;
+      varying float vLight;
+      void main() {
+        // lit like the woods: a bright side, a side in shade, nothing in between
+        float l = gl_FrontFacing ? vLight : -vLight;
+        gl_FragColor = vec4(vTint * (0.78 + 0.5 * max(l, 0.0) - 0.22 * max(-l, 0.0)), 1.0);
+      }`,
+  });
+  const mesh = new T.Mesh(geo, mat);
+  mesh.frustumCulled = false;
+  mesh.visible = false;
+  return mesh;
+}
 /* What is left of whoever falls. mode 0: motes rise from the body while it comes apart. mode 1, a dragon did it: flames run
    along the body, embers and smoke go up. mode 2, the undead did it: grave mist creeps in from all sides, closes over the
-   figure and sinks into the ground with it. mode 3, an elf did it: he turns to leaves and the wind carries them off. One draw call, worked out on the graphics card. */
+   figure and sinks into the ground with it. mode 3, an elf did it: once he lies there he turns to leaves, cut and coloured like
+   the trees of the island, and a gust lifts them off the ground and carries them away. Worked out on the graphics card. */
 window.realmEnd = function (T, parent) {
   let seed = 3517;
   const rnd = () => (seed = (seed * 48271) % 2147483647) / 2147483647;
   const seeds = [],
     kinds = [];
-  for (const [kind, n] of [[0, 44], [1, 40], [2, 90]])
+  for (const [kind, n] of [[0, 44], [1, 40]])
     for (let i = 0; i < n; i++) {
       seeds.push((i + rnd()) / n, rnd(), rnd(), rnd());
       kinds.push(kind);
@@ -1118,25 +1200,7 @@ window.realmEnd = function (T, parent) {
         vec2 squash = vec2(1.0);
         // somewhere on the body as it lies there
         vec3 p = feet + vec3(side * 1.12 * seed.y, 0.07 + 0.1 * seed.w, 0.2 * (seed.z - 0.5));
-        if (mode > 2.5) {
-          // each leaf breaks loose where it was a piece of him, the upper ones first, and rides the wind
-          what = 4.0;
-          float born = 0.12 + 0.75 * (0.65 * (1.0 - seed.y) + 0.35 * seed.x), life = 1.5 + 0.9 * seed.w;
-          age = (time - born) / life;
-          float t = max(time - born, 0.0), go = t * t / (t + 0.45), height = 0.08 + 1.08 * seed.y;
-          p = feet + vec3(side * 0.16 * height + 0.2 * (seed.z - 0.5), height, 0.26 * (seed.x - 0.5));
-          p.x += side * go * (0.75 + 0.7 * seed.w) + 0.1 * sin(t * 3.1 + turn);
-          p.y += go * (0.34 * seed.z - 0.08) + 0.11 * sin(t * 2.3 + turn * 2.0) * min(1.0, t);
-          p.z += 0.22 * sin(t * 1.9 + turn) * min(1.0, t) + go * 0.35 * (seed.x - 0.35);
-          p.y = max(p.y, 0.05);
-          s = (0.034 + 0.026 * seed.w) * smoothstep(0.0, 0.1, age) * (1.0 - smoothstep(0.75, 1.0, age));
-          spin = turn + t * (1.5 + 3.0 * seed.x) * (seed.z > 0.5 ? 1.0 : -1.0);
-          // it tumbles: seen from the edge it is only a line
-          squash = vec2(1.0, 0.25 + 0.75 * abs(cos(t * (2.4 + 2.5 * seed.y) + turn * 3.0)));
-          near = 0.12 * (seed.x - 0.4);
-        } else if (kind > 1.5) {
-          age = -1.0;
-        } else if (kind > 0.5) {
+        if (kind > 0.5) {
           float life = 0.7 + 0.7 * seed.w;
           age = (time - 0.1 - 1.0 * seed.x) / life;
           float a = clamp(age, 0.0, 1.0);
@@ -1203,16 +1267,6 @@ window.realmEnd = function (T, parent) {
       }
       void main() {
         float r = length(at), age = look.x, what = look.y;
-        if (what > 3.5) {
-          // a pointed leaf with a bright rib, one half in its own shade
-          float edge = 0.52 * (1.0 - at.x * at.x) * (1.0 - 0.28 * at.x) - abs(at.y);
-          if (edge < 0.0) discard;
-          vec3 c = look.z < 0.42 ? vec3(0.17, 0.4, 0.12) : look.z < 0.74 ? vec3(0.38, 0.56, 0.16) : look.z < 0.9 ? vec3(0.66, 0.68, 0.22) : vec3(0.85, 0.6, 0.2);
-          c *= at.y > 0.0 ? 1.12 : 0.8;
-          c = mix(c, vec3(0.84, 0.88, 0.5), 0.7 * (1.0 - smoothstep(0.03, 0.07, abs(at.y))));
-          gl_FragColor = vec4(c, 1.0);
-          return;
-        }
         if (r > 1.0) discard;
         if (what < 0.5) {
           float g = 1.0 - r * r;
@@ -1252,14 +1306,17 @@ window.realmEnd = function (T, parent) {
   mesh.renderOrder = 5;
   mesh.visible = false;
   parent.add(mesh);
+  const leaves = realmLeaves(T, uniforms);
+  parent.add(leaves);
   return {
     mesh,
     hide() {
-      mesh.visible = false;
+      mesh.visible = leaves.visible = false;
     },
     // t: seconds since it began. side: the way the body fell
     show(t, mode, x, z, side) {
-      mesh.visible = t > 0 && t < 3.4;
+      mesh.visible = mode < 3 && t > 0 && t < 3.4;
+      leaves.visible = mode === 3 && t > 0 && t < 3.6;
       uniforms.time.value = t;
       uniforms.mode.value = mode;
       uniforms.side.value = side;

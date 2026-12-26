@@ -79,7 +79,7 @@ window.realmFigures = async function (T) {
       shader.vertexShader =
         `uniform float gone, mode, side, size;
 attribute vec3 heart;
-varying float vAway;
+varying float vAway, vOwn;
 varying vec3 vSpot;
 ` +
         shader.vertexShader
@@ -89,6 +89,7 @@ varying vec3 vSpot;
 float own = fract(sin(dot(floor(heart * 90.0), vec3(12.9898, 78.233, 37.719))) * 43758.5453);
 float away = clamp((gone - 0.62 * mix(own, 0.5 + 0.5 * sin(dot(heart, vec3(5.0, 3.7, 6.1))), 0.6)) / 0.38, 0.0, 1.0);
 vAway = away;
+vOwn = own;
 vSpot = position;
 transformed = mix(heart, transformed, pow(1.0 - away, 1.3) * (1.0 - 0.45 * smoothstep(0.0, 0.12, away)));`,
           )
@@ -101,7 +102,7 @@ gl_Position = projectionMatrix * mvPosition;`,
           );
       shader.fragmentShader =
         `uniform float gone, mode, charred;
-varying float vAway;
+varying float vAway, vOwn;
 varying vec3 vSpot;
 ` +
         shader.fragmentShader
@@ -111,7 +112,7 @@ varying vec3 vSpot;
 float patches = 0.5 + 0.25 * sin(dot(vSpot, vec3(11.0, 7.0, 5.0))) + 0.25 * sin(dot(vSpot.zxy, vec3(9.0, 13.0, 6.0)) + 2.0 * sin(vSpot.y * 8.0));
 float burnt = smoothstep(patches - 0.18, patches + 0.18, charred * 1.36 - 0.18);
 diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.03, 0.024, 0.022), 0.94 * burnt);
-if (mode > 2.5) diffuseColor.rgb = mix(diffuseColor.rgb, mix(vec3(0.1, 0.27, 0.07), vec3(0.3, 0.42, 0.1), patches), 0.85 * smoothstep(patches * 0.5, patches * 0.5 + 0.12, gone * 1.3));
+if (mode > 2.5) diffuseColor.rgb = mix(diffuseColor.rgb, vOwn < 0.3 ? vec3(0.021, 0.162, 0.045) : vOwn < 0.6 ? vec3(0.06, 0.238, 0.038) : vOwn < 0.85 ? vec3(0.153, 0.3, 0.032) : vec3(0.342, 0.462, 0.069), step(vOwn * 0.3, gone));
 else if (mode > 1.5) diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.2, 0.1, 0.4), 0.75 * smoothstep(0.0, 0.5, gone));`,
           )
           .replace(
@@ -333,7 +334,8 @@ totalEmissiveRadiance += edge * (mode < 0.5 ? 0.5 * diffuseColor.rgb + vec3(0.26
       who.head.rotation.z -= 0.45 * block;
     }
     // In the air the hind legs stretch back along the body with the claws trailing. The forelegs are folded under the
-    // chest like a bird of prey's: elbow back, forearm forward, claws curled. To land, all four reach for the ground.
+    // chest like a bird of prey's: elbow back, forearm forward, claws curled. To land it rears up and the hind legs reach for
+    // the ground; the forelegs stay bent before the chest with hanging claws and only come down with the body.
     // Each joint swings a little later than the one above, and no two legs hang alike.
     const away = fly * (1 - flare),
       pose = (legs, folded, reach, sway, late) =>
@@ -341,7 +343,7 @@ totalEmissiveRadiance += edge * (mode < 0.5 ? 0.5 * diffuseColor.rgb + vec3(0.26
           leg.forEach((joint, j) => (joint.rotation.z = folded[j] * away * (i ? 1 : 0.9) + reach[j] * flare + sway[j] * wave(late + j * 0.7 + i * 0.5))),
         );
     pose(who.hind, [-1.02, 1.45, -1.75], [0.3, 0.45, -0.5], [0.05, 0.09, 0.12], 1.3);
-    pose(who.fore, [-0.55, 2.7, -1.15], [0.6, 0.2, -0.45], [0.04, 0.06, 0.1], 1.6);
+    pose(who.fore, [-0.55, 2.7, -1.15], [-0.95, 1.55, -1], [0.04, 0.06, 0.1], 1.6);
   }
   return {
     swing,
