@@ -70,11 +70,11 @@ export function DhLobby({ room, seats, mode, playerId, isHost, hostTab, onMode, 
               <BackIcon size={18} /> Zurück
             </button>
             {/* the code itself copies the link */}
-            <button className="dhw__code" data-copied={copied || undefined} onClick={copyLink} title="Link kopieren" aria-label={`Raumcode ${room.code.split('').join(' ')}, Link kopieren`}>
+            <button className="dhw__code" data-copied={copied || undefined} onClick={copyLink} title="Einladungslink kopieren" aria-label={`Raumcode ${room.code.split('').join(' ')}, Einladungslink kopieren`}>
               <span className="dhw__letters">{room.code}</span>
               <span className="dhw__copy" aria-live="polite">
                 {copied ? <CheckIcon size={15} /> : <LinkIcon size={15} />}
-                {copied ? 'Kopiert' : 'Link kopieren'}
+                {copied ? 'Kopiert' : 'Einladen'}
               </span>
             </button>
             {hostTab && <HostChip />}

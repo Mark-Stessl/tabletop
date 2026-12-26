@@ -2995,6 +2995,84 @@
     transform: translateX(-3px);
   }
 }
+/* Donnerbalken: a brass plate inside the host's own stall */
+.db-host .card-top__host {
+  height: 32px;
+  padding: 0 11px 0 9px;
+  gap: 6px;
+  border-radius: 7px;
+  font: 700 13px/1 Georgia, serif;
+  color: #2a1207;
+  background: linear-gradient(180deg, #ffe2a0, #c8842b);
+  box-shadow: inset 0 0 0 2px #fff0b0aa, 0 0 0 2px #5a3206, 0 5px 10px #0009;
+}
+/* Orakel: three tarot cards under the candle circle; the way back in ruby, the host in moon violet */
+.orl__cards {
+  position: relative;
+  z-index: 40;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 26px;
+  margin-top: -48px;
+}
+.orl__side {
+  display: grid;
+  justify-items: center;
+  gap: 14px;
+}
+.orl__card {
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  place-items: center;
+  width: 206px;
+  height: 176px;
+  padding: 16px 12px 18px;
+  border-radius: 14px;
+  color: #f6dc98;
+  background: radial-gradient(120% 70% at 50% 0%, #7890ff44, transparent 60%), linear-gradient(170deg, #1d2a5e, #0c1230 75%);
+  box-shadow: inset 0 0 0 2px #d6b169, inset 0 0 0 6px #0c1230, inset 0 0 0 7px #d6b16988, 0 24px 40px -14px #000;
+}
+.orl__card--big {
+  width: 300px;
+  height: 206px;
+}
+.orl__card-name {
+  margin: 0;
+  font: 700 12px/1 var(--font-display);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+.orl__card-name::before {
+  content: '✦ ';
+}
+.orl__card-name::after {
+  content: ' ✦';
+}
+.orl__code {
+  margin-right: -0.16em;
+  font: 700 33px/1 var(--font-display);
+  letter-spacing: 0.16em;
+}
+.orl__back.orl__back {
+  color: #ffe3dc;
+  background: linear-gradient(180deg, #b52f45, #7a1730);
+  box-shadow: inset 0 0 0 1.5px #ff9aa0aa, 0 8px 18px -8px #000;
+}
+.orl__back.orl__back:hover {
+  background: linear-gradient(180deg, #cc3b52, #8d1d39);
+}
+.orl__host .card-top__host {
+  color: #180f3a;
+  background: linear-gradient(180deg, #e2d6ff, #a98bff);
+  box-shadow: inset 0 0 0 1.5px #ffffff80, 0 0 22px -4px #a98bff;
+}
+@media (max-width: 860px) {
+  .orl__cards {
+    flex-wrap: wrap;
+    margin-top: 0;
+  }
+}
 /* Farbblitz: a row of its own above the lightning band and the name */
 .fbl__corners.fbl__corners {
   position: relative;
@@ -4760,18 +4838,9 @@ html:has(.sgl) {
   color: #f6dc98;
 }
 
-/* glass panel */
-.orl__dot i {
-  display: block;
-  width: 16px;
-  height: 16px;
-}
 @media (max-width: 860px) {
   .orl__title {
     font-size: 26px;
-  }
-  .orl__code-wrap .orl__label {
-    text-align: center;
   }
 }
 
@@ -5817,21 +5886,6 @@ html:has(.sgl) {
   transition: opacity 0.2s ease 0.8s;
 }
 
-/* ---- Orakel room code: a fan of small tarot cards ---- */
-.orl__tarot-ch {
-  align-self: center;
-  font: 800 25px/1.1 var(--font-display);
-  background: linear-gradient(180deg, #fff6dd, #e9c77b);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-  filter: drop-shadow(0 0 8px rgba(233, 199, 123, 0.45));
-}
-@media (max-width: 860px) {
-  .orl__tarot-ch {
-    font-size: 21px;
-  }
-}
 
 /* ---- Orakel: illustrated cards ---- */
 .orc:has(.orc__art[data-on]) {

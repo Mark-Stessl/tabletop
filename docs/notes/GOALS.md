@@ -22,14 +22,12 @@ Finished work, what we learned and which mistakes we fixed: [DONE.md](DONE.md). 
 ## Lobbies and main menu
 
 - [ ] Test with friends: join by the four-letter code and by the link in every game
-- [ ] Orakel and Donnerbalken lobby: a tidier lower panel (previews first)
 
 ## Die zersplitterte Krone
 
 - [ ] Play a whole game with friends on the big island: length, the six houses against each other, the coins at the end
 - [ ] The same on the seven islands (harbours, bridge to the middle, 50 shards)
 - [ ] Test with 6 players: does the map stay smooth, does a bot take over when somebody leaves?
-- [ ] Avatars for the profile: the six rulers and own ones (previews first)
 
 ## Glutruine
 

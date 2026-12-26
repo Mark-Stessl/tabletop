@@ -7,6 +7,8 @@ which mistakes happened, why, and how they were fixed. Open work stays in GOALS.
 ## What is done
 
 - Lobbies: the way back and the host badge sit inside every card, sharp pictures of the real tables behind them, four-letter room codes, one online dot for all
+- Orakel lobby with three tarot cards, Donnerbalken lobby with hanging wooden signs
+- Twelve avatars for Die zersplitterte Krone: the six rulers and six own signs
 - Main menu: swiping through the games with the mouse, sharp pictures of every table
 - Eichhörnchenalarm played online with friends; a pull goes on when the host comes back
 

@@ -15,11 +15,17 @@ const ROMAN = ['I', 'II', 'III', 'IV'];
 const ROOFS = ['#a8442e', '#23776a', '#33579a', '#93332a'];
 
 const WOOD = '[background:repeating-linear-gradient(90deg,#0000_0_31px,#2a150a80_31px_33px),linear-gradient(180deg,#8d5526,#633614)]';
-const PANEL = `rounded-[18px] [border:3px_solid_#3a2011] [background:linear-gradient(180deg,#3b2313,#24140b)] [box-shadow:inset_0_0_0_2px_#d9a94a66,0_24px_40px_-22px_#000]`;
+/** a wooden sign hanging from the stalls */
+const SIGN = 'relative grid h-[138px] content-center justify-items-center gap-[12px] rounded-[12px] p-[14px_16px] [border:4px_solid_#3a1f0c] [background:repeating-linear-gradient(0deg,#0000_0_33px,#2a150a88_33px_35px),linear-gradient(#8d5526,#5d3012)] [box-shadow:0_22px_30px_-16px_#000]';
 const BTN =
   'inline-flex min-h-[42px] cursor-pointer items-center justify-center gap-[8px] rounded-[12px] [border:2px_solid_#d9a94a88] px-[16px] [background:#2c1a0d] [color:#ffebb0] [font:800_13px/1_var(--font-sans)] [box-shadow:0_4px_0_#160b04] [transition:translate_0.14s_cubic-bezier(0.23,1,0.32,1),border-color_0.15s_ease] hover:[border-color:#ffd779] active:[translate:0_3px] active:[box-shadow:0_1px_0_#160b04]';
 
 const REMOVE = 'absolute !p-0 grid size-[24px] cursor-pointer place-items-center rounded-full [border:2px_solid_#ffd779] [background:#2c1a0d] [color:#ffebb0] [box-shadow:0_3px_6px_#0009] [transition:background-color_0.15s_ease,scale_0.14s_ease] hover:[background:#8f2b22] active:[scale:0.92]';
+
+/** the two ropes a sign hangs on */
+function Ropes() {
+  return ['left-[24px]', 'right-[24px]'].map((at) => <i key={at} aria-hidden className={`absolute ${at} top-[-44px] h-[42px] w-[4px] [background:repeating-linear-gradient(#d9a94a_0_5px,#5a3a14_5px_8px)]`} />);
+}
 
 interface Props {
   room: RoomInfo;
@@ -80,14 +86,14 @@ export function DbLobby({ room, seats, myId, host, hostTab, onAdd, onRemove, onS
           <p className="![margin:8px_0_0] hidden text-[13px] [color:#ffdf9c] max-[860px]:block">Am schönsten spielt es sich am Computer.</p>
         </motion.header>
 
-        <ul className="![margin:0] !p-0 grid w-[min(860px,100%)] list-none grid-cols-4 gap-[clamp(8px,2vw,24px)] max-[620px]:grid-cols-2" aria-label="Sitzplätze">
+        <ul className="relative z-[2] ![margin:0] !p-0 grid w-[min(860px,100%)] list-none grid-cols-4 gap-[clamp(8px,2vw,24px)] max-[620px]:grid-cols-2" aria-label="Sitzplätze">
           {Array.from({ length: MAX }, (_, i) => {
             const seat = seats[i];
             const mine = !!seat && seat.id === myId;
             const color = seat?.color ?? DB_SEAT_COLORS[i]!;
             const knock = !seat && host;
             return (
-              <motion.li key={i} className="relative" initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.08 + i * 0.06, duration: 0.45, ease: EASE_OUT }}>
+              <motion.li key={i} className="relative hover:z-[5]" initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.08 + i * 0.06, duration: 0.45, ease: EASE_OUT }}>
                 {/* the roof */}
                 <div aria-hidden className="relative z-[2] mx-[-6%] h-[clamp(34px,6vh,58px)] [clip-path:polygon(50%_0,100%_100%,0_100%)]" style={{ background: ROOFS[i] }}>
                   <span className="absolute inset-x-0 bottom-[6px] text-center text-[14px] [font-family:Georgia,serif] font-bold [color:#ffdf8a]">{ROMAN[i]}</span>
@@ -106,7 +112,7 @@ export function DbLobby({ room, seats, myId, host, hostTab, onAdd, onRemove, onS
                           </span>
                         </span>
                         <span className="flex max-w-full items-center gap-[5px] rounded-full px-[10px] py-[6px] [font:800_13px/1.1_var(--font-sans)] [color:#fff]" style={{ background: color }}>
-                          {seat.id === room.hostId && <CrownIcon size={12} />}
+                          {seat.id === room.hostId && !(mine && hostTab) && <CrownIcon size={12} />}
                           <span className="max-w-[9ch] truncate">{mine ? 'Du' : seat.name}</span>
                         </span>
                       </>
@@ -138,6 +144,11 @@ export function DbLobby({ room, seats, myId, host, hostTab, onAdd, onRemove, onS
                     </span>
                     <span aria-hidden className="absolute right-[10%] top-[54%] size-[11px] rounded-full [background:radial-gradient(circle_at_35%_30%,#fff0b0,#c8842b)]" />
                   </motion.button>
+                  {mine && hostTab && (
+                    <span className="db-host absolute inset-x-0 bottom-[20px] z-[3] flex justify-center">
+                      <HostChip />
+                    </span>
+                  )}
                   {seat && !seat.isBot && <SeatDot on={seat.connected} className="z-[3] top-[18px] right-[18px] [--dot-rim:#b9f29a] [--dot-bg:#3b9a2f] [--dot-lip:0_3px_6px_#0009]" />}
                   {/* a bot has no online dot: its ✕ takes that corner */}
                   {host && seat && !mine && (
@@ -151,53 +162,55 @@ export function DbLobby({ room, seats, myId, host, hostTab, onAdd, onRemove, onS
           })}
         </ul>
 
-        <motion.section className={`flex w-[min(860px,100%)] flex-wrap items-center justify-center gap-x-[28px] gap-y-[14px] p-[16px_22px] ${PANEL}`} initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.3, duration: 0.45, ease: EASE_OUT }}>
-          {/* the way back, the rules and the host badge share the panel's first row */}
-          <div className="flex w-full items-center gap-[10px]">
-            <button className={BTN} onClick={onLeave} aria-label="Zurück zur Spieleauswahl">
+        <motion.section
+          className="grid w-[min(860px,100%)] grid-cols-[200px_1fr_200px] gap-[26px] max-[760px]:grid-cols-1 max-[760px]:gap-[14px]"
+          initial={{ opacity: 0, y: -14 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: 0.35, duration: 0.45, ease: EASE_OUT }}
+        >
+          <div className={SIGN}>
+            <Ropes />
+            <button className={`${BTN} w-full ![border-color:#f0a58c] ![background:linear-gradient(#c23f2c,#8f2419)] ![color:#fff1e2] hover:![border-color:#ffd9c9]`} onClick={onLeave} aria-label="Zurück zur Spieleauswahl">
               <BackIcon size={16} /> Zurück
             </button>
-            <button className={`${BTN} disabled:opacity-50`} onClick={onRules} disabled={!onRules}>
+            <button className={`${BTN} w-full disabled:opacity-50`} onClick={onRules} disabled={!onRules}>
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinejoin="round" aria-hidden>
                 <path d="M3 5q5-2 9 1 4-3 9-1v14q-5-2-9 1-4-3-9-1zM12 6v14" />
               </svg>
               Regeln
             </button>
-            {hostTab && (
-              <span className="ml-auto">
-                <HostChip />
-              </span>
+          </div>
+          <div className={SIGN}>
+            <Ropes />
+            {host ? (
+            <motion.button
+              className="min-h-[62px] w-full cursor-pointer rounded-[14px] [border:2px_solid_#fff0b0] px-[30px] [background:linear-gradient(180deg,#ffd779,#c8842b)] [color:#2a1207] [font:800_22px/1_Georgia,serif] [box-shadow:0_5px_0_#7f421d] disabled:cursor-default disabled:opacity-45"
+              disabled={!canStart}
+              whileHover={canStart ? { y: -2 } : undefined}
+              whileTap={canStart ? { y: 4, scale: 0.98 } : undefined}
+              onClick={onStart}
+            >
+              Turnier beginnen
+            </motion.button>
+            ) : (
+              <p className="![margin:0] text-center [font:700_18px/1.3_Georgia,serif] [color:#ffebb0]">Warten auf {hostSeat?.name ?? 'den Gastgeber'} …</p>
             )}
+            <p className="![margin:0] [font:700_13px/1.3_var(--font-sans)] [color:#ffdf9c]">{host && count < 2 ? 'Mindestens 2 Spieler' : `${count} von ${MAX} Häuschen besetzt`}</p>
           </div>
-          <div className="flex gap-[6px]" aria-label={`Raumcode ${room.code.split('').join(' ')}`}>
-            {room.code.split('').map((ch, i) => (
-              <b key={i} className="grid h-[54px] w-[44px] place-items-center rounded-[9px] [border:2px_solid_#d9a94a] [background:linear-gradient(180deg,#8d5526,#4c2711)] text-[32px] uppercase [font-family:Georgia,serif] [color:#ffdf8a] [box-shadow:0_4px_0_#160b04]">
-                {ch}
-              </b>
-            ))}
-          </div>
-          <div className="flex items-center gap-[10px]">
-            <button className={BTN} onClick={copyLink}>
+          <div className={SIGN}>
+            <Ropes />
+            <div className="flex gap-[5px]" aria-label={`Raumcode ${room.code.split('').join(' ')}`}>
+              {room.code.split('').map((ch, i) => (
+                <b key={i} className="grid h-[44px] w-[36px] place-items-center rounded-[8px] [border:2px_solid_#d9a94a] [background:linear-gradient(180deg,#8d5526,#4c2711)] text-[25px] uppercase [font-family:Georgia,serif] [color:#ffdf8a] [box-shadow:0_4px_0_#160b04]">
+                  {ch}
+                </b>
+              ))}
+            </div>
+            <button className={`${BTN} w-full`} onClick={copyLink}>
               {copied ? <CheckIcon size={14} /> : <LinkIcon size={14} />}
               {copied ? 'Kopiert' : 'Einladen'}
             </button>
           </div>
-          {host ? (
-            <div className="grid justify-items-center gap-[6px]">
-              <motion.button
-                className="min-h-[52px] cursor-pointer rounded-[14px] [border:2px_solid_#fff0b0] px-[30px] [background:linear-gradient(180deg,#ffd779,#c8842b)] [color:#2a1207] [font:800_18px/1_Georgia,serif] [box-shadow:0_5px_0_#7f421d] disabled:cursor-default disabled:opacity-45"
-                disabled={!canStart}
-                whileHover={canStart ? { y: -2 } : undefined}
-                whileTap={canStart ? { y: 4, scale: 0.98 } : undefined}
-                onClick={onStart}
-              >
-                Turnier beginnen
-              </motion.button>
-              {count < 2 && <p className="![margin:0] [font:600_12px/1.3_var(--font-sans)] [color:#ffcf7a]">Mindestens 2 Spieler</p>}
-            </div>
-          ) : (
-            <p className="![margin:0] [font:700_13px/1.3_var(--font-sans)] [color:#ffcf7a]">Warten auf {hostSeat?.name ?? 'den Gastgeber'} …</p>
-          )}
         </motion.section>
       </div>
     </div>

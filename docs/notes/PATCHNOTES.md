@@ -1,5 +1,14 @@
 # Patch notes
 
+- `v1.70.28` · 2026-12-26 · Die zersplitterte Krone: 🟢 **Neu** · Zwölf Avatare: die sechs Herrscher und sechs eigene Zeichen, König und Elfenfürst sind gratis
+
+- `v1.70.27` · 2026-12-26 · Glutruine: 🟡 **Überarbeitung** · Unter dem Raumcode steht jetzt „Einladen“
+
+- `v1.70.26` · 2026-12-26 · Donnerbalken: 🟡 **Überarbeitung** · In der Lobby hängen unter den Häuschen drei Holzschilder, „Du bist Host“ steht im eigenen Häuschen
+
+- `v1.70.25` · 2026-12-26 · Orakel: 🟡 **Überarbeitung** · Unter dem Kerzenkreis liegen jetzt drei Tarotkarten: Freunde einladen, Karten mischen, Bot dazu
+
+
 - `v1.70.24` · 2026-12-26 · Alle: 🔴 **Fix** · Kein heller Rand mehr um den farbigen Ring der Avatare
 
 - `v1.70.23` · 2026-12-26 · Alle: 🟡 **Überarbeitung** · Das Hauptmenü zeigt von jedem Spiel ein neues, scharfes Bild
