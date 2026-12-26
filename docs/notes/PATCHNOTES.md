@@ -1,5 +1,8 @@
 # Patch notes
 
+- `v1.70.29` · 2026-12-26 · Die zersplitterte Krone: 🔴 **Fix** · Elfenbaum-Avatar ohne Tür, die Wurzeln sitzen jetzt im Gras
+
+
 - `v1.70.28` · 2026-12-26 · Die zersplitterte Krone: 🟢 **Neu** · Zwölf Avatare: die sechs Herrscher und sechs eigene Zeichen, König und Elfenfürst sind gratis
 
 - `v1.70.27` · 2026-12-26 · Glutruine: 🟡 **Überarbeitung** · Unter dem Raumcode steht jetzt „Einladen“

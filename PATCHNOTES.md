@@ -9,8 +9,9 @@
 <p><img src="docs/pages/patch-fresh.svg" width="100%" alt="Frisch serviert"></p>
 
 <details open>
-<summary><b>Samstag, 26. Dezember</b> · 28 Änderungen</summary>
+<summary><b>Samstag, 26. Dezember</b> · 29 Änderungen</summary>
 
+- 🔴 **Die zersplitterte Krone** · Elfenbaum-Avatar ohne Tür, die Wurzeln sitzen jetzt im Gras <sub>v1.70.29</sub>
 - 🟢 **Die zersplitterte Krone** · Zwölf Avatare: die sechs Herrscher und sechs eigene Zeichen, König und Elfenfürst sind gratis <sub>v1.70.28</sub>
 - 🟡 **Glutruine** · Unter dem Raumcode steht jetzt „Einladen“ <sub>v1.70.27</sub>
 - 🟡 **Donnerbalken** · In der Lobby hängen unter den Häuschen drei Holzschilder, „Du bist Host“ steht im eigenen Häuschen <sub>v1.70.26</sub>
