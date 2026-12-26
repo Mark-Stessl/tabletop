@@ -260,7 +260,7 @@ dialog button:focus-visible { outline-color: #a3261d; }
 /* A throw: --from and --spin differ per die. sounds.mjs strikes the wood at the same moments (26, 47, 63, 75 and 85 % of 1.4 s). */
 .slot { position: relative; width: var(--ds); height: var(--ds); margin: 0 5px 20px; perspective: 620px; transition: opacity 0.4s ease, transform 0.4s var(--out); }
 .slot > i { position: absolute; inset: 2px; background: #ffffff12; clip-path: polygon(12% 0, 88% 0, 100% 12%, 100% 88%, 88% 100%, 12% 100%, 0 88%, 0 12%); }
-.slot > small { position: absolute; left: 50%; top: calc(100% + 3px); translate: -50% 0; font-size: min(15px, calc(var(--ds) * 0.265)); line-height: 1.1; color: #f3e6c8; opacity: 0; transition: opacity 0.4s ease; }
+.slot > small { position: absolute; left: 50%; top: calc(100% + 3px); translate: -50% 0; font-size: min(15px, calc(var(--ds) * 0.235)); line-height: 1.1; color: #f3e6c8; opacity: 0; transition: opacity 0.4s ease; }
 .named .slot > small { opacity: 1; }
 .sift .slot { opacity: 0.32; }
 .sift .slot.lit { opacity: 1; transform: translateY(-4px); transition-delay: var(--after, 0ms); }

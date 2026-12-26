@@ -3251,7 +3251,8 @@ window.realmScene = function (THREE, K, pick, inspect, folk) {
       world.add(a.root);
       return a;
     })());
-  const impacts = window.realmImpact(T, world);
+  // one burst of sparks for each side
+  const impacts = [0, 1].map(() => window.realmImpact(T, world));
   const fire = window.realmFire(T, world);
   const arrow = g(world);
   rod(arrow, leather, [-0.3, 0, 0], [0.12, 0, 0], 0.007);
@@ -3259,23 +3260,28 @@ window.realmScene = function (THREE, K, pick, inspect, folk) {
   for (let j of [-1, 1]) rod(arrow, green, [-0.2, 0, 0], [-0.3, j * 0.026, 0], 0.01);
   arrow.visible = false;
   // The streak a weapon leaves: a ribbon through the places its tip has just been, whatever the frame rate.
-  const STREAK = 18,
-    trail = new T.Mesh(
+  const STREAK = 18;
+  const ribbon = () => {
+    const trail = new T.Mesh(
       new T.BufferGeometry(),
       new T.MeshBasicMaterial({ transparent: true, side: T.DoubleSide, depthWrite: false, blending: T.AdditiveBlending, vertexColors: true, fog: false }),
     );
-  trail.geometry.setAttribute('position', new T.Float32BufferAttribute(STREAK * 6, 3).setUsage(T.DynamicDrawUsage));
-  trail.geometry.setAttribute(
-    'color',
-    new T.Float32BufferAttribute(Array.from({ length: STREAK }, (_, i) => [...Array(3).fill((1 - i / (STREAK - 1)) ** 1.6), 0, 0, 0]).flat(), 3),
-  );
-  trail.geometry.setIndex(Array.from({ length: STREAK - 1 }, (_, i) => [0, 1, 2, 2, 1, 3].map((v) => v + i * 2)).flat());
-  trail.frustumCulled = false;
-  const spot = new T.Vector3();
-  function streak(who, k, hit) {
+    trail.geometry.setAttribute('position', new T.Float32BufferAttribute(STREAK * 6, 3).setUsage(T.DynamicDrawUsage));
+    trail.geometry.setAttribute(
+      'color',
+      new T.Float32BufferAttribute(Array.from({ length: STREAK }, (_, i) => [...Array(3).fill((1 - i / (STREAK - 1)) ** 1.6), 0, 0, 0]).flat(), 3),
+    );
+    trail.geometry.setIndex(Array.from({ length: STREAK - 1 }, (_, i) => [0, 1, 2, 2, 1, 3].map((v) => v + i * 2)).flat());
+    trail.frustumCulled = trail.visible = false;
+    world.add(trail);
+    return trail;
+  };
+  const trails = [ribbon(), ribbon()],
+    spot = new T.Vector3();
+  function streak(trail, who, k, hit, on = true) {
     const at = trail.geometry.attributes.position,
       fade = 1 - smooth((k - hit) / 0.035);
-    trail.visible = !!who.weapon && who.f !== 1 && k > hit - 0.034 && fade > 0;
+    trail.visible = on && !!who.weapon && who.f !== 1 && k > hit - 0.034 && fade > 0;
     if (!trail.visible) return;
     for (let i = 0; i < STREAK; i++) {
       strike(who, Math.max(hit - 0.036, k - i * 0.0011), hit);
@@ -3289,8 +3295,6 @@ window.realmScene = function (THREE, K, pick, inspect, folk) {
     trail.material.opacity = 0.5 * fade;
     trail.material.color.setHex([0xfff0c8, 0xffffff, 0xffd68a, 0xff9a52, 0xa9b6ff, 0xffffff, 0xfff0c8, 0xffffff, 0xffb347][who.f]);
   }
-  world.add(trail);
-  trail.visible = false;
   const shock = mesh(
     world,
     new T.RingGeometry(0.885, 1, 48),
@@ -3933,12 +3937,12 @@ window.realmScene = function (THREE, K, pick, inspect, folk) {
   resize();
   function finish() {
     if (!fight) return;
-    shock.visible = trail.visible = false;
+    shock.visible = trails[0].visible = trails[1].visible = false;
     fight.a.root.visible = fight.b.root.visible = arrow.visible = false;
     fire.hide();
     fight = null;
     flare.intensity = 0;
-    impacts.hide();
+    impacts.forEach((v) => v.hide());
     pins.forEach((p) => (p.pin.rotation.z = 0));
     update(state, sel, goals, target);
   }
@@ -3952,6 +3956,8 @@ window.realmScene = function (THREE, K, pick, inspect, folk) {
     $('labels').hidden = true;
   }
   // one blow: slow to raise, fast to fall, a short hold, then back on guard
+  // the moment both blows land
+  const HIT = 0.489;
   function strike(who, k, hit, reach = 1) {
     const up = smooth((k - hit + 0.13) / 0.085),
       down = clamp((k - hit + 0.034) / 0.034) ** 2,
@@ -4155,9 +4161,9 @@ window.realmScene = function (THREE, K, pick, inspect, folk) {
       const over = ease(0.86, 0.1);
       let close = ease(0.01, 0.27),
         win = e.taken ? ease(0.689, 0.147) : 0,
-        // whoever has fallen does not strike back: no second blow, no second sparks
-        answers = !!e.detail?.retaliation && e.kills < e.right,
-        impact = pulse(0.489, 0.062) + (answers ? pulse(0.626, 0.064) : 0);
+        // both sides strike at the same moment, HIT
+        answers = !!e.detail?.retaliation,
+        impact = pulse(HIT, 0.062);
       pins[e.to].fort.visible = built(state.tiles[e.to]);
       eye.y += 0.018 * impact;
       // a war hammer shakes the ground and throws whoever it hits; on: 1 while it is the dwarves' own blow
@@ -4167,14 +4173,15 @@ window.realmScene = function (THREE, K, pick, inspect, folk) {
           const d = (k - at) / 0.05;
           return on && !reduced && d > 0 && d < 1 ? (1 - d) ** 2 * sin(d * 26) : 0;
         },
-        shake = jolt(0.489, smashA) + jolt(0.626, smashB);
+        smash = smashA || smashB,
+        shake = jolt(HIT, smash);
       eye.y += 0.05 * shake;
       eye.x += 0.03 * shake;
-      const hammer = e.attack === 2 || a.f === 2;
+      const hammer = e.attack === 2 || smash;
       const wave = clamp((k - 0.489) / 0.129);
-      shock.visible = wave > 0 && wave < 1 && (!!e.kills || smashA) && a.f !== 5;
-      shock.position.set(x + 0.29, 0.057, z + 0.2);
-      shock.scale.setScalar((smashA ? 1.75 : hammer ? 1.41 : 0.93) * Math.sqrt(wave));
+      shock.visible = wave > 0 && wave < 1 && (smash || (!!e.kills && a.f !== 5));
+      shock.position.set(x + (smashB ? -0.3 : 0.29), 0.057, z + 0.2);
+      shock.scale.setScalar((smash ? 1.75 : hammer ? 1.41 : 0.93) * Math.sqrt(wave));
       shock.material.opacity = 0.88 * (1 - wave) ** 2;
       shock.material.color.setHex(hammer ? 0xffbe4d : palette[a.f]);
       units.forEach((v, i) => (v.visible = state.tiles[i].n > 0 && aside[i] < 0.99));
@@ -4196,16 +4203,18 @@ window.realmScene = function (THREE, K, pick, inspect, folk) {
       // Bend the approach around the sentry when coming from camera right.
       const bend = fx > x + 0.4 ? (fz < z ? -0.96 : 1.04) : 0;
       const step = close - back,
-        lunge = af === 1 || af === 5 ? 0 : af === 3 ? 0.255 : af === 2 ? 0.54 : 0.2,
+        lunge = af === 1 || af === 5 ? 0 : af === 3 ? 0.255 : af === 2 ? 0.54 : smashB ? 0.08 : 0.2,
         // a dwarf leaps into the blow, or the hammer would end in thin air
         leap = (who, at) => (who.f === 2 ? 0.13 * sin(pi * clamp((k - at + 0.05) / 0.05)) : 0);
+      const wipedA = e.lost === e.left;
       const ax =
         fx +
         (x - reach - fx) * step +
         win * reach +
         lunge * (ease(0.445, 0.045) - ease(0.525, 0.07)) -
         0.07 * pulse(0.36, 0.1) -
-        (e.lost ? (smashB ? 0.3 : 0.15) : 0) * pulse(0.63, 0.1);
+        (e.lost ? (smashB ? 0.34 : 0.15) : 0) * (ease(HIT, 0.03) - ease(0.55, 0.07)) -
+        (smashB ? 0.42 : 0.15) * (wipedA ? ease(0.507, 0.085) : 0);
       const az = fz + (z + 0.19 - fz) * step + bend * sin(pi * step),
         flying = K.distance(e.from, e.to) > 1;
       const moving = Math.max(pulse(0.01, 0.27), pulse(0.689, 0.147) * (e.taken ? 1 : 0), back * (1 - back) * 4);
@@ -4225,22 +4234,21 @@ window.realmScene = function (THREE, K, pick, inspect, folk) {
             ? 1.6 * pulse(0.01, 0.27)
             : af === 5
               ? 0
-              : bob + leap(a, 0.489),
+              : bob + leap(a, HIT),
         az,
       );
       a.root.rotation.y =
         -Math.atan2(z - fz, x - reach - fx) * (1 - close) - (af === 3 ? 0.095 : 0.2) * close - 0.75 * win + 2.6 * back * (1 - back);
       // the winner of the field shrinks back into a miniature while the camera leaves
-      const fallenA = e.lost === e.left ? ease(0.645, 0.075) : 0,
+      const fallenA = wipedA ? ease(0.507, 0.085) : 0,
         fallenB = e.kills === e.right ? ease(0.507, 0.085) : 0,
         born = ease(0, 0.09);
       a.p.rotation.z = fallenA * 1.5;
-      a.p.position.y = -0.5 * (fallenA ? ease(0.75, 0.09) : 0) + (smashB ? 0.3 * sin(pi * fallenA) : 0);
+      a.p.position.y = -0.5 * (fallenA ? ease(0.63, 0.1) : 0) + (smashB ? 0.3 * sin(pi * fallenA) : 0);
       a.root.scale.setScalar(0.626 * (0.55 + 0.45 * born) * (1 - ease(0.93, 0.07)));
-      if (fallenA && k > 0.84) a.root.visible = false;
-      // the defender's own streak is drawn when it strikes back
-      if (k < 0.56) streak(a, k, 0.489);
-      strike(a, k, 0.489);
+      if (fallenA && k > 0.73) a.root.visible = false;
+      streak(trails[0], a, k, HIT);
+      strike(a, k, HIT);
       for (const who of [a, b])
         if (who.f !== 5) who.wings.forEach(
           (w, i) =>
@@ -4258,33 +4266,32 @@ window.realmScene = function (THREE, K, pick, inspect, folk) {
       if (af === 1) shoot((k - 0.455) / 0.034, ax + 0.3, az - 0.2, x + 0.5, z + 0.19);
       const burning = fight.fire ?? -9;
       fire.hide();
-      if (e.lost && !fallenA) a.torso.rotation.z += 0.3 * pulse(0.628, 0.1);
+      if (e.lost && !fallenA) a.torso.rotation.z += (smashB ? 0.45 : 0.3) * pulse(0.487, 0.075);
       // the defence: a flinch or a parry, then the answer if there is one
       b.root.position.set(
-        x + 0.59 + (e.kills ? 0.2 : 0.07) * (smashA ? 1.7 : 1) * (ease(0.489, 0.03) - ease(0.55, 0.07)) - (answers ? (b.f === 2 ? 0.46 : 0.17) : 0) * (b.f === 2 ? ease(0.582, 0.044) - ease(0.66, 0.07) : pulse(0.59, 0.09)) + (smashA ? 0.42 : 0.2) * fallenB,
-        answers ? leap(b, 0.626) : 0,
+        x + 0.59 + (e.kills ? 0.2 : 0.07) * (smashA ? 1.7 : 1) * (ease(0.489, 0.03) - ease(0.55, 0.07)) - (answers && b.f !== 1 && b.f !== 5 ? (b.f === 2 ? 0.46 : smashA ? 0.05 : 0.15) : 0) * (ease(0.445, 0.044) - ease(0.525, 0.07)) + (smashA ? 0.42 : 0.2) * fallenB,
+        answers ? leap(b, HIT) : 0,
         z + 0.19,
       );
       b.root.rotation.y = pi + 0.24;
-      if (k >= 0.56) answers ? streak(b, k, 0.626) : (trail.visible = false);
-      strike(b, k, 0.626, answers ? 1 : 0);
+      streak(trails[1], b, k, HIT, answers);
+      strike(b, k, HIT, answers ? 1 : 0);
       if (!fallenB) {
-        b.torso.rotation.y += 0.5 * (ease(0.44, 0.045) - ease(0.53, 0.05)) * (e.blocked ? 1 : 0.4);
+        // whoever strikes himself has no hand free to parry
+        if (!answers) b.torso.rotation.y += 0.5 * (ease(0.44, 0.045) - ease(0.53, 0.05)) * (e.blocked ? 1 : 0.4);
         b.torso.rotation.z += (e.kills ? 0.34 : 0.12) * (smashA ? 1.5 : 1) * pulse(0.487, 0.075);
       }
       b.p.rotation.z = fallenB * 1.5;
       b.p.position.y = -0.5 * (fallenB ? ease(0.63, 0.1) : 0) + (smashA ? 0.3 * sin(pi * fallenB) : 0);
       b.root.scale.setScalar((b.f === 8 ? 0.67 : 0.61) * (0.4 + 0.6 * born) * (1 - ease(0.93, 0.07)));
       if (fallenB && k > 0.73) b.root.visible = false;
-      if (b.f === 1 && answers) shoot((k - 0.592) / 0.034, x + 0.3, z + 0.3, ax + 0.1, az);
+      if (b.f === 1 && answers) shoot((k - 0.455) / 0.034, x + 0.3, z + 0.3, ax + 0.1, az);
       if (af === 5) folk.drake(a, t, { ...flight, beat, bank: flight ? 0.4 * sin(2 * pi * flight.u) * flight.fly * (bend < 0 ? 1 : -1) : 0, up: a.breath[0], out: a.breath[1] });
       if (b.f === 5) folk.drake(b, t + 2.3, { up: b.breath[0], out: b.breath[1] });
       if (af === 5 && k < 0.6) spit(a, burning, x + 0.55, 0.62, z + 0.19);
       else if (b.f === 5 && answers) spit(b, burning, ax + 0.05, 0.62, az);
-      const p = k < 0.626 || !answers ? 0.489 : 0.626,
-        h = (k - p) / 0.157;
       flare.position.set(x + 0.12, 0.93, z + 0.58);
-      flare.color.setHex(k < 0.61 ? [0xffedb5, 0xa0ffce, 0xffbb39, 0xff6a28, 0xb183ff, 0xff5221][af] : 0xffc369);
+      flare.color.setHex([0xffedb5, 0xa0ffce, 0xffbb39, 0xff6a28, 0xb183ff, 0xff5221][af]);
       flare.intensity = impact * (hammer ? 2.6 : 1.7);
       // fire lights up both of them for as long as it lasts
       const blaze = smooth((burning + 0.05) / 0.25) * (1 - smooth((burning - 1.25) / 0.6));
@@ -4292,18 +4299,11 @@ window.realmScene = function (THREE, K, pick, inspect, folk) {
         flare.color.setHex(0xff7a2a);
         flare.intensity = blaze * (2.5 + 0.5 * sin(t * 31) + 0.35 * sin(t * 47));
       }
-      // the first contact is the attacker's blow, the second the answer
-      const answer = p > 0.6,
-        hits = answer ? e.lost : e.kills;
-      // flames do not strike sparks
-      if ((answer ? b : a).f === 5) impacts.hide();
-      else impacts.show(x + (answer ? (smashB ? -0.36 : -0.22) : smashA ? 0.4 : 0.27), smashA || smashB ? 0.74 : 0.86, z + 0.36, h, {
-        blocked: !hits,
-        heavy: answer ? smashB : hammer,
-        smash: answer ? smashB : smashA,
-        side: answer ? -1 : 1,
-        tint: palette[(answer ? a : b).f],
-      });
+      // each side's blow throws its own sparks; flames throw none
+      const h = (k - HIT) / 0.157,
+        spark = (n, on, blow) => (on ? impacts[n].show(x + blow.at, blow.smash ? 0.74 : 0.86, z + 0.36, h, { ...blow, paired: a.f !== 5 && answers && b.f !== 5 }) : impacts[n].hide());
+      spark(0, a.f !== 5, { at: smashA ? 0.4 : 0.27, blocked: !e.kills, heavy: e.attack === 2 || smashA, smash: smashA, side: 1, tint: palette[b.f] });
+      spark(1, answers && b.f !== 5, { at: smashB ? -0.36 : -0.22, blocked: !e.lost, heavy: smashB, smash: smashB, side: -1, tint: palette[a.f] });
     }
     S.fog.density = 0.011 * Math.min(1, 35 / Math.max(1, eye.length())) + 0.074 * currentZoom;
     C.position.copy(eye);

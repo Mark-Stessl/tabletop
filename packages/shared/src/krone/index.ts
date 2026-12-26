@@ -38,8 +38,10 @@ export const MAX_PLAYERS = 6,
   siteMen = 3,
   /** how often a land can be extended */
   stages: Partial<Record<Terrain, number>> = { Mine: 3, Hafen: 3, Burg: 5 },
-  /** men a ship carries out of a harbour, by the stage of that harbour */
-  berths = [5, 10, 15, 19];
+  /** the most men one land can feed */
+  maxMen = 50,
+  /** men a ship carries out of a harbour, by the stage of that harbour; a finished one takes a whole army */
+  berths = [5, 10, 15, maxMen - 1];
 const names =
   'Kronenfels Dornpass Birkenhain Wolfsgrat Mondau Tannwacht Aschenfurt Westmark Silberquell Graustein Moosbach Lichtung Goldklipp Runenfeld Adlerhorst Nebelgrund Zinnwald Sonnenhang Herbsthain Frostwall Sturmkliff Eisbach Lindau Fuchshügel Falkentor Blutried Feuergrat Hohlweg Bernhain Salzgrund Dämmerhain Tiefwald Schieferau Schattenfels Waldruh Blaustein Sternwarte Löwenbund Seewind Silberwacht Graufurt Immerhain Lichtquell Weidenau Hirschgrund Erzklamm Eisenpass Donnergrat Klippenwacht Glutwall Schlackental Aschenkranz Rotfels Nachtwacht Moorhain Dämmerklamm Rabentor Drachenhort Feuermark Flammenau Sturmspitze'.split(
     ' ',
@@ -376,10 +378,10 @@ export function siegeBonus(s: State, to: number, n: number, attack: number) {
 export const linked = (s: State, i: number) =>
   s.lands[i] === 'Hafen' ? [...adjacent[i], ...map.flatMap((m) => (m.i !== i && s.lands[m.i] === 'Hafen' ? [m.i] : []))] : adjacent[i];
 /** men who fit through one step: any number by land, by ship what the harbour can load */
-const width = (s: State, from: number, to: number) => (adjacent[from].includes(to) ? 19 : berths[level(s, from)]);
+const width = (s: State, from: number, to: number) => (adjacent[from].includes(to) ? maxMen - 1 : berths[level(s, from)]);
 /** the most men who can march from one land into another at once */
 export const marchMax = (s: State, from: number, to: number) =>
-  Math.min(s.tiles[from].n - 1, linked(s, from).includes(to) ? width(s, from, to) : 19);
+  Math.min(s.tiles[from].n - 1, linked(s, from).includes(to) ? width(s, from, to) : maxMen - 1);
 /** orders a march costs: one, or two for the dragons' flight over a mountain */
 export const marchCost = (s: State, from: number, to: number) => (linked(s, from).includes(to) ? 1 : 2);
 /** a home nobody may attack yet */
@@ -418,7 +420,7 @@ export function route(s: State, from: number, to: number, n = 1) {
 }
 /** the most men who can move between two own lands at once */
 export function moveMax(s: State, from: number, to: number) {
-  const most = Math.min(s.tiles[from].n - 1, 20 - s.tiles[to].n);
+  const most = Math.min(s.tiles[from].n - 1, maxMen - s.tiles[to].n);
   if (s.moved) return Math.min(most, width(s, from, to));
   const pass = [...berths].reverse().find((n) => route(s, from, to, n)[0] === from) ?? 0;
   return Math.min(most, pass);
@@ -443,7 +445,7 @@ function dig(s: State, i: number, rng: Rng) {
   if (!t.loot) return;
   t.loot = false;
   const what = rng.int(0, 1) ? 'splitter' : 'truppen',
-    n = what === 'splitter' ? 2 : Math.min(3, 20 - t.n);
+    n = what === 'splitter' ? 2 : Math.min(3, maxMen - t.n);
   if (what === 'splitter') s.players[s.current].score += n;
   else t.n += n;
   s.find = { i, who: s.current, what, n };
@@ -518,11 +520,9 @@ function battle(s: State, from: number, to: number, n: number, attack: number, r
       (attack === 1 ? 1 : 0),
   );
   const kills = Math.min(b.n, Math.max(0, hits - blocks) + (count(dd, 5) >= 2 ? 1 : 0));
-  // only those still standing can strike back
+  // both sides strike at the same moment, so even those who fall land their blows
   const retaliation =
-    kills === b.n
-      ? 0
-      : count(dd, 0) + count(dd, 2) + (guard === 2 ? 1 : 0) + (counter && guard === 1 ? 1 : 0) + (to === 0 && def < 0 ? 1 : 0);
+    count(dd, 0) + count(dd, 2) + (guard === 2 ? 1 : 0) + (counter && guard === 1 ? 1 : 0) + (to === 0 && def < 0 ? 1 : 0);
   const lost = Math.min(n, Math.max(0, retaliation - wall(ad) - (attack === 0 ? 0 : 1)) + (count(ad, 5) >= 2 ? 1 : 0));
   const taken = kills === b.n && lost < n;
   const e: Battle = {
@@ -572,7 +572,7 @@ function battle(s: State, from: number, to: number, n: number, attack: number, r
     const who = af === 4 ? att : def,
       home = s.tiles[s.players[who].home];
     // a castle that has fallen calls nobody back
-    if (home.owner === who && home.n < 20) {
+    if (home.owner === who && home.n < maxMen) {
       home.n++;
       e.revive = who;
     }
@@ -600,8 +600,8 @@ export function applyAction(state: State, id: string, a: Action, rng: Rng): Stat
   if (!valid(from, 0, map.length - 1) || s.tiles[from].owner !== s.current) return null;
   const src = s.tiles[from];
   if (type === 'recruit') {
-    if (!s.pool || src.n >= 20) return null;
-    const maximum = Math.min(20 - src.n, s.pool);
+    if (!s.pool || src.n >= maxMen) return null;
+    const maximum = Math.min(maxMen - src.n, s.pool);
     if (a.n !== undefined && !valid(a.n, 1, maximum)) return null;
     const amount = a.n ?? maximum;
     s.pool -= amount;
@@ -712,7 +712,8 @@ export function botAction(s: State): Action {
   );
   if (village !== undefined && s.pool && s.tiles[village].n <= cityMen && s.round % 2)
     return { seq, type: 'recruit', from: village, n: cityMen + 1 - s.tiles[village].n };
-  const recruit = choices.find((c) => c.strength < 16 && s.tiles[c.from].n < 20);
+  // sixteen men are plenty for one land; only when all fronts stand that strong do they grow further
+  const recruit = choices.find((c) => s.tiles[c.from].n < 17) ?? choices.find((c) => s.tiles[c.from].n < maxMen);
   if (s.pool && recruit) return { seq, type: 'recruit', from: recruit.from };
   // men who stand where nobody is left to fight move up to the front
   if (!s.moved && best) {

@@ -52,7 +52,7 @@ const AWAY_MS = 30_000;
 
 /** How long the table needs to show a move before a bot makes the next one. */
 // `lots` and `lot`: the throw for the first turn, plus so much for every round of it
-const SHOW = { lots: 1400, lot: 3600, move: 1300, turn: 2100, fight: 11_400, defended: 18_900 };
+const SHOW = { lots: 1400, lot: 3600, move: 1300, turn: 2100, fight: 11_400, defended: 16_400 };
 
 const BOT_NAMES = ['Lina', 'Max', 'Emma', 'Paul', 'Mia', 'Felix', 'Hanna', 'Jonas'];
 

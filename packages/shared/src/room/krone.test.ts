@@ -1,4 +1,4 @@
-import { berths, castLots, factions, fortMen, classic, cityMen, diceCount, homesOpen, income, levy, marchMax, movable, moveMax, route, shuffleLands, target, yieldPoints } from '../krone';
+import { berths, castLots, factions, fortMen, classic, cityMen, diceCount, homesOpen, income, levy, marchMax, maxMen, movable, moveMax, route, shuffleLands, target, yieldPoints } from '../krone';
 import { describe, expect, it } from 'vitest';
 import type { ClientMessage, ServerMessage } from '../protocol';
 import { krOutPlaces, krPlaces } from '../places';
@@ -337,13 +337,13 @@ describe('Krone rules', () => {
       blocked: 2,
       kills: 1,
       taken: true,
-      detail: { hits: 3, blocks: 2, retaliation: 0, cover: 0 },
+      detail: { hits: 3, blocks: 2, cover: 0 },
     });
     expect(q.tiles[to]).toMatchObject({ n: 2, owner: 0 });
     expect(q.tiles[from].n).toBe(3);
   });
-  it('lets nobody strike back once the last defender has fallen', () => {
-    const strike = (defenders: number) => {
+  it('lets both sides strike at once, so the fallen still land their blows', () => {
+    const strike = (defenders: number, attackers = 4) => {
       const r = createRng(1),
         s = createGame(seats, r);
       s.current = 0;
@@ -353,10 +353,13 @@ describe('Krone rules', () => {
       s.tiles[to] = { n: defenders, owner: 3, fort: false };
       s.players[3].guard = 2;
       // two blades and two arrows against nothing but blades, which would all hit back
-      const rolls = [0, 0, 2, 2, 0, 0, 0];
-      return applyAction(s, '0', { seq: 0, type: 'march', from, to, n: 4, plan: 0 }, { ...r, int: () => rolls.shift() ?? 0 })!.battle!;
+      const rolls = [...[0, 0, 2, 2].slice(0, attackers), 0, 0, 0];
+      return applyAction(s, '0', { seq: 0, type: 'march', from, to, n: attackers, plan: 0 }, { ...r, int: () => rolls.shift() ?? 0 })!.battle!;
     };
-    expect(strike(2)).toMatchObject({ kills: 2, lost: 0, taken: true, detail: { retaliation: 0 } });
+    // two blades and the sortie against four men without a shield: one is left to move in
+    expect(strike(2)).toMatchObject({ kills: 2, lost: 3, taken: true, detail: { retaliation: 3 } });
+    // whoever loses his last man as well leaves the land empty
+    expect(strike(2, 3)).toMatchObject({ kills: 2, lost: 3, taken: false });
     const held = strike(9);
     expect(held.kills).toBeLessThan(9);
     expect(held.detail!.retaliation).toBeGreaterThan(0);
@@ -551,8 +554,8 @@ describe('Krone rules', () => {
       s = createGame(seats, r);
     s.pool = 3;
     // a full harbour sends only a few men per ship, so it looked as if it needed more
-    s.tiles[s.lands.indexOf('Hafen')] = { owner: s.current, n: 20, fort: false };
-    s.tiles[s.players[s.current].home].n = 20;
+    s.tiles[s.lands.indexOf('Hafen')] = { owner: s.current, n: maxMen, fort: false };
+    s.tiles[s.players[s.current].home].n = maxMen;
     expect(applyAction(s, s.players[s.current].id, botAction(s), r)).not.toBeNull();
   });
   it('lets no house win most of the games between bots', () => {
@@ -575,8 +578,7 @@ describe('Krone rules', () => {
         let s = createGame(r.shuffle(seats).slice(0, n), r, seed % 2 ? classic : shuffleLands(r));
         while (s.seq < 900 && s.phase === 'play') {
           s = applyAction(s, s.players[s.current].id, botAction(s), r)!;
-          // the unclaimed crown seat alone starts with 30 guards
-          if (!s || s.tiles.some((t, i) => t.n < 0 || t.n > (i === 0 && t.owner < 0 ? 30 : 20) || (!t.n && t.owner !== -1)))
+          if (!s || s.tiles.some((t, i) => t.n < 0 || t.n > maxMen || (!t.n && t.owner !== -1)))
             throw Error('invalid board');
         }
         expect(s.phase).toBe('gameOver');

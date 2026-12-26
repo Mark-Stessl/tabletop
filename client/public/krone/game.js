@@ -204,7 +204,7 @@ window.boot = async function (T, K, offline = false) {
   const faction = (x) => K.colors.indexOf(x.color);
   // once a fight is decided the board already shows what comes next, though nothing can be pressed until the camera is back
   const mine = () => s && s.phase === 'play' && s.current === myIndex() && (!busy || film?.phase === 'result' || film?.phase === 'depart');
-  const shift = () => (sel >= 0 && mine() && s.tiles[sel].n > 1 ? K.movable(s, sel).filter((i) => s.tiles[i].n < 20) : []);
+  const shift = () => (sel >= 0 && mine() && s.tiles[sel].n > 1 ? K.movable(s, sel).filter((i) => s.tiles[i].n < K.maxMen) : []);
   const goals = () => (moving ? shift() : sel >= 0 && mine() && s.ap && s.tiles[sel].n > 1 ? K.reachable(s, sel) : []);
   function send(kr, data) {
     if (!offline) {
@@ -367,8 +367,8 @@ window.boot = async function (T, K, offline = false) {
       },
       back: {
         n: d.retaliation,
-        dice: gone ? [] : which(e.dd, [0, 2]),
-        extra: gone ? [] : extra([e.guard === 2, 'Ausfall'], [counter && e.guard === 1, 'Hinterhalt'], [crown, 'Wächter']),
+        dice: which(e.dd, [0, 2]),
+        extra: extra([e.guard === 2, 'Ausfall'], [counter && e.guard === 1, 'Hinterhalt'], [crown, 'Wächter']),
       },
       cover: { n: d.cover, dice: which(e.ad, [1, 3]), extra: extra([e.attack, K.tactics[e.attack]]) },
     };
@@ -400,11 +400,9 @@ window.boot = async function (T, K, offline = false) {
         '<section class="act"><h3><i>1</i>' + esc(A) + (you(A) ? ' greifst an' : ' greift an') + '</h3>' +
         row('Treffer', e.ad, false, r.hits) + row('Blocks', e.dd, true, r.blocks) +
         sum(past(r.hits.n, r.blocks.n, ['Kein Treffer.', 'alles geblockt.', 'Treffer kommt durch', 'Treffer kommen durch']), r.slipD, D, e.kills, e.right, df) + '</section>' +
-        '<section class="act"><h3><i>2</i>' + esc(D) + (you(D) ? ' schlägst zurück' : ' schlägt zurück') + '</h3>' +
-        (r.gone
-          ? sum('Der Gegenschlag fällt aus, es steht niemand mehr.', r.slipA, A, e.lost, e.left, af)
-          : row('Gegenschläge', e.dd, true, r.back) + row('Schutz', e.ad, false, r.cover) +
-            sum(past(r.back.n, r.cover.n, ['Kein Schlag zurück.', 'alles abgewehrt.', 'Schlag kommt durch', 'Schläge kommen durch']), r.slipA, A, e.lost, e.left, af)) +
+        '<section class="act"><h3><i>2</i>' + esc(D) + (you(D) ? ' schlägst zugleich zu' : ' schlägt zugleich zu') + '</h3>' +
+        row('Schläge', e.dd, true, r.back) + row('Schutz', e.ad, false, r.cover) +
+        sum(past(r.back.n, r.cover.n, ['Kein Schlag.', 'alles abgewehrt.', 'Schlag kommt durch', 'Schläge kommen durch']), r.slipA, A, e.lost, e.left, af) +
         '</section>' +
         (e.revive >= 0 ? '<p>Eine untote Truppe kehrt zur Burg zurück.</p>' : '') +
         '<div class="row">' + btn('close', 'Verstanden', 'primary') + btn('guide', 'Was zeigen die Würfel?') + '</div>',
@@ -421,8 +419,8 @@ window.boot = async function (T, K, offline = false) {
     ],
     guards = [
       ['i-schildwall', 'Schildwall', 'kontert Sturm'],
-      ['i-hinterhalt', 'Hinterhalt', 'kontert Flanke und schlägt dann zurück'],
-      ['i-ausfall', 'Ausfall', 'kontert Belagerung, schlägt immer zurück'],
+      ['i-hinterhalt', 'Hinterhalt', 'kontert Flanke, dann ein Schlag mehr'],
+      ['i-ausfall', 'Ausfall', 'kontert Belagerung, immer ein Schlag mehr'],
     ];
   const count = (n, one, many) => n + ' ' + (n === 1 ? one : many);
   // one button of the tray: a picture, its name and a short line
@@ -509,7 +507,7 @@ window.boot = async function (T, K, offline = false) {
       );
     if (sel >= 0) {
       const v = s.tiles[sel],
-        room_ = Math.min(20 - v.n, s.pool),
+        room_ = Math.min(K.maxMen - v.n, s.pool),
         cost = K.fortCost(s, sel),
         men = K.fortMen(s, sel),
         done_ = K.finished(s, sel),
@@ -863,7 +861,7 @@ window.boot = async function (T, K, offline = false) {
       Dorf: s.tiles[i].fort && !after ? 'Stadt: +1 Splitter je Runde und +1 Rekrut' : '+1 Rekrut je Zug. Für ' + K.cityMen + ' Truppen wird es zur Stadt',
       Ebene: '+1 Rekrut je Zug',
       Mine: '+' + count(recruits, 'Rekrut', 'Rekruten') + ' je Zug, und jede Mine zählt',
-      Hafen: 'Schiffe bringen bis zu ' + K.berths[K.level(s, i)] + ' Truppen in jeden anderen Hafen',
+      Hafen: 'Schiffe bringen ' + (K.finished(s, i) ? 'eine ganze Armee' : 'bis zu ' + K.berths[K.level(s, i)] + ' Truppen') + ' in jeden anderen Hafen',
       Ruine: s.tiles[i].loot ? 'Hier liegt ein Schatz für den ersten Eroberer' : 'Der Schatz ist schon gehoben',
       Wald: 'Mauern kosten hier nichts',
       Berg: '+1 Block für die Abwehr',
@@ -1354,30 +1352,24 @@ window.boot = async function (T, K, offline = false) {
   }
   /* A dragon takes its time: a long breath, the head snaps forward, more than a second of fire, then it straightens up.
      Gives the moment in the choreography of scene.js for the seconds that have passed, and how long the fire has burned. */
-  function breath(sec, from, to) {
-    const late = from > 0.5 ? 0.137 : 0,
-      way = [[0, from], [1.4, 0.468 + late], [1.6, 0.4905 + late], [2.75, 0.519 + late], [3.3, late ? 0.72 : 0.56], [3.7, to]],
-      i = Math.max(0, way.findIndex(([at]) => at > sec) - 1) || (sec >= 3.3 ? 4 : 0),
-      [t0, k0] = way[i],
-      [t1, k1] = way[i + 1];
-    return [Math.min(to, k0 + ((k1 - k0) * (sec - t0)) / (t1 - t0)), sec - 1.5];
+  function breath(sec) {
+    const way = [[0, 0.34], [1.4, 0.468], [1.6, 0.4905], [2.75, 0.519], [3.3, 0.56]];
+    return [along(sec, way), sec - 1.5];
   }
   // A blow with the war hammer: a long way up, down in a flash, and the picture stands still for a moment as it lands.
-  const HAMMER = [
-    [[0, 0.34], [1.2, 0.452], [1.33, 0.489], [1.45, 0.4915], [2.35, 0.56]],
-    [[0, 0.56], [0.42, 0.592], [0.55, 0.626], [0.67, 0.6285], [2.25, 0.86]],
-  ];
-  function pound(sec, way) {
+  const HAMMER = [[0, 0.34], [1.2, 0.452], [1.33, 0.489], [1.45, 0.4915], [2.35, 0.56]];
+  function along(sec, way) {
     const i = Math.max(1, way.findIndex(([at]) => at >= sec)),
       [t0, k0] = way[i - 1],
       [t1, k1] = way[i];
-    return [k0 + ((k1 - k0) * Math.min(1, (sec - t0) / (t1 - t0)))];
+    return k0 + ((k1 - k0) * Math.min(1, (sec - t0) / (t1 - t0)));
   }
   function reveal(c) {
     c.phase = 'roll';
     const { e, af, df } = c,
       sum = reckon(c),
-      strikesBack = !sum.gone && sum.back.n > 0,
+      strikesBack = sum.back.n > 0,
+      backThrough = Math.max(0, sum.back.n - sum.cover.n),
       chip = (n, label, kind) => '<span class="' + kind + '">' + num(n, 30) + label + '</span>',
       hits = chip(sum.hits.n, 'Treffer', 'atk'),
       blocks = '<i>−</i>' + chip(Math.min(sum.hits.n, sum.blocks.n), 'geblockt', 'def'),
@@ -1387,49 +1379,51 @@ window.boot = async function (T, K, offline = false) {
     swap(ring.line, 'Die Würfel fallen');
     swap(ring.foot, '');
     toss(c);
-    const share = c.own ? 1 : 0.55;
-    let swung = false,
-      raised = 0,
-      hit = false,
-      returned = false,
-      counter = false;
-    // both sides raise their weapon, each once
-    const lift = (f, side) => {
-      if (raised & side) return;
-      raised |= side;
-      raise(f, share);
-    };
-    // the last cry as the figure begins to topple, the fall when it reaches the ground (moments of scene.js)
-    const heard = new Set(),
-      falls = (k) => {
-        for (const [dies, f, cry, ground] of [[e.kills === e.right, df, 0.503, 0.572], [e.lost === e.left, af, 0.64, 0.704]]) {
+    const share = c.own ? 1 : 0.55,
+      wipedD = e.kills === e.right,
+      wipedA = e.lost === e.left,
+      // whoever strikes in this fight, and the slowest weapon among them sets the pace
+      fighters = [af, ...(strikesBack ? [df] : [])],
+      pace = fighters.includes(5) ? 3300 : fighters.includes(2) ? 2350 : 1900;
+    const once = new Set(),
+      at = (on, key, act) => on && !once.has(key) && (once.add(key), act());
+    // the last cry as a figure begins to topple, the fall when it reaches the ground (moments of scene.js);
+    // if both fall, the second cry waits until the first has faded
+    const falls = (k) => {
+        for (const [dies, f, cry, ground] of [[wipedD, df, 0.503, 0.572], [wipedA, af, wipedD ? 0.55 : 0.503, wipedD ? 0.6 : 0.572]]) {
           if (!dies) continue;
-          for (const [at, sound] of [[cry, lastCry], [ground, drop]])
-            if (k >= at && !heard.has(at)) (heard.add(at), sound(kind(f, e.to), share));
+          at(k >= cry, 'cry' + cry, () => lastCry(kind(f, e.to), share));
+          at(k >= ground, 'drop' + ground, () => drop(kind(f, e.to), share));
         }
       },
       // fights in the background have no picture to follow
-      later = (f) => c.fast && (setTimeout(() => film === c && lastCry(kind(f, e.to), share), 90), setTimeout(() => film === c && drop(kind(f, e.to), share), 560));
-    const blow = () => {
-      if (hit) return;
-      hit = true;
-      if (sum.hits.n) contact(af, !!e.blocked && !e.kills);
-      light(0);
-      light(1);
-      if (e.kills) fall(1, e.right, e.kills);
-      if (e.kills === e.right) later(df);
-      swap(ring.line, e.kills ? count(e.kills, 'Verteidiger fällt', 'Verteidiger fallen') : 'Alles geblockt');
-    };
-    const answer = () => {
-      if (counter) return;
-      counter = true;
-      if (strikesBack) contact(df, !e.lost);
-      light(0);
-      light(1);
-      if (e.lost) fall(0, e.left, e.lost);
-      if (e.lost === e.left) later(af);
-      swap(ring.line, e.lost ? (strikesBack && sum.back.n > sum.cover.n ? '' : 'Zwei Schädel: ') + count(e.lost, 'Angreifer fällt', 'Angreifer fallen') : 'Gegenschlag abgewehrt');
-    };
+      later = (f, wait) => (setTimeout(() => film === c && lastCry(kind(f, e.to), share), 90 + wait), setTimeout(() => film === c && drop(kind(f, e.to), share), 560 + wait));
+    // both blows land at the same moment, and both sides count their fallen
+    const blow = () =>
+      at(true, 'blow', () => {
+        if (sum.hits.n) contact(af, !!e.blocked && !e.kills);
+        light(0);
+        light(1);
+        if (e.kills) fall(1, e.right, e.kills);
+        if (c.fast && wipedD) later(df, 0);
+        swap(
+          ring.line,
+          (e.kills && e.lost
+            ? e.kills + ' Verteidiger und ' + e.lost + ' Angreifer fallen'
+            : e.kills
+              ? count(e.kills, 'Verteidiger fällt', 'Verteidiger fallen')
+              : e.lost
+                ? count(e.lost, 'Angreifer fällt', 'Angreifer fallen')
+                : 'Alles geblockt') + (sum.slipA || sum.slipD ? '<small>' + (sum.slipA && sum.slipD ? 'je einer' : 'einer davon') + ' durch zwei Schädel</small>' : ''),
+        );
+      });
+    const answer = () =>
+      at(strikesBack || e.lost, 'answer', () => {
+        // a breath later for the ear, or the two blows would melt into one
+        if (strikesBack) setTimeout(() => film === c && contact(df, !e.lost), 70);
+        if (e.lost) fall(0, e.left, e.lost);
+        if (c.fast && wipedA) later(af, wipedD ? 420 : 0);
+      });
     const settled = () => {
       reports.unshift({ e, af, df, turn: s.round });
       reports.splice(10);
@@ -1452,7 +1446,22 @@ window.boot = async function (T, K, offline = false) {
         light(1, sum.blocks.dice);
         setDice('block', sum.blocks.dice, sum.blocks.dice.length < e.dd.length, share);
         swap(ring.line, (sum.blocks.n ? count(sum.blocks.n, 'Block', 'Blocks') : 'Kein Block') + why(sum.blocks));
-        swap(ring.foot, calc(hits, blocks));
+        swap(ring.foot, calc(hits, blocks, total));
+      };
+    const showBack = () => {
+        light(1, sum.back.dice);
+        light(0, sum.cover.dice);
+        setDice('count', sum.back.dice, false, share);
+        setTimeout(() => film === c && setDice('block', sum.cover.dice, false, share), 420);
+        swap(ring.line, 'Zugleich schlägt die Abwehr zu' + why(sum.back));
+        swap(ring.foot, calc(chip(sum.back.n, sum.back.n === 1 ? 'Schlag' : 'Schläge', 'def'), '<i>−</i>' + chip(Math.min(sum.back.n, sum.cover.n), 'abgewehrt', 'atk'), '<i>=</i>' + chip(backThrough, 'durch', 'all')));
+      },
+      // what gets through on either side
+      balance = () => {
+        light(0);
+        light(1);
+        tally();
+        swap(ring.foot, strikesBack ? calc(chip(Math.max(0, sum.hits.n - sum.blocks.n), 'Treffer durch', 'atk'), chip(backThrough, backThrough === 1 ? 'Schlag durch' : 'Schläge durch', 'def')) : calc(hits, blocks, total));
       };
     const list = c.fast
       ? [
@@ -1460,68 +1469,43 @@ window.boot = async function (T, K, offline = false) {
           [900, settled],
           [1000, showHits],
           [1000, showBlocks],
-          [900, () => (swap(ring.foot, calc(hits, blocks, total)), tally(), setTimeout(() => film === c && lift(af, 1), 200))],
-          [230, () => sweep(af)],
-          [900, () => (blow(), swap(ring.foot, calc(hits, blocks, total)))],
-          ...(strikesBack ? [[230, () => sweep(df, e.to)]] : []),
-          ...(strikesBack || e.lost ? [[900, answer]] : []),
+          ...(strikesBack ? [[1000, showBack]] : []),
+          [900, () => (balance(), setTimeout(() => film === c && fighters.forEach((f) => raise(f, share)), 200))],
+          [230, () => (sweep(af), strikesBack && sweep(df, e.to))],
+          [900, () => (blow(), answer())],
         ]
       : [
           [2100, null, () => scene.pose?.(0.34, e)],
           [1300, settled],
           [1500, showHits],
           [1500, showBlocks],
+          ...(strikesBack ? [[1500, showBack]] : []),
           [
-            af === 5 ? 3300 : af === 2 ? 2350 : 1900,
-            () => (swap(ring.foot, calc(hits, blocks, total)), tally()),
+            pace,
+            balance,
             (u) => {
-              const [k, burning] = af === 5 ? breath(u * 3.3, 0.34, 0.56) : af === 2 ? pound(u * 2.35, HAMMER[0]) : [0.34 + u * 0.22];
+              const sec = (u * pace) / 1000,
+                [k, burning] = pace === 3300 ? breath(sec) : [pace === 2350 ? along(sec, HAMMER) : 0.34 + u * 0.22];
               scene.pose?.(k, e, burning);
               falls(k);
-              if (k >= (af === 5 ? 0.345 : 0.362)) lift(af, 1);
-              // whoever will strike back is raising his weapon already
-              if (strikesBack && df !== 1 && df !== 5 && k >= 0.505) lift(df, 2);
-              if (!swung && (af === 5 ? burning >= -0.06 : k >= (af === 2 ? 0.425 : 0.455))) {
-                swung = true;
-                sweep(af);
-              }
+              fighters.forEach((f, i) => {
+                at(k >= (f === 5 ? 0.345 : 0.362) + i * 0.012, 'lift' + i, () => raise(f, share));
+                at(f === 5 ? burning >= -0.06 : k >= (f === 2 ? 0.425 : 0.455), 'sweep' + i, () => sweep(f, i ? e.to : undefined));
+              });
               if (af === 5 ? burning >= 0.3 : k >= 0.489) blow();
+              if (strikesBack && df === 5 ? burning >= 0.3 : k >= 0.489) answer();
             },
           ],
-          ...(strikesBack
-            ? [
-                [
-                  1300,
-                  () => {
-                    light(1, sum.back.dice);
-                    light(0, sum.cover.dice);
-                    setDice('count', sum.back.dice, false, share);
-                    setTimeout(() => film === c && setDice('block', sum.cover.dice, false, share), 420);
-                    swap(ring.line, 'Gegenschlag' + why(sum.back));
-                    swap(ring.foot, calc(chip(sum.back.n, sum.back.n === 1 ? 'Schlag' : 'Schläge', 'def'), '<i>−</i>' + chip(Math.min(sum.back.n, sum.cover.n), 'abgewehrt', 'atk'), '<i>=</i>' + chip(Math.max(0, sum.back.n - sum.cover.n), 'durch', 'all')));
-                  },
-                  (u) => {
-                    scene.pose?.(0.56, e);
-                    if (u >= (df === 5 ? 0.45 : 0.7) && (df === 1 || df === 5)) lift(df, 2);
-                  },
-                ],
-              ]
-            : []),
           [
-            strikesBack ? (df === 5 ? 3700 : df === 2 ? 2250 : 2000) : e.lost ? 1700 : 1000,
+            1000,
             null,
             (u) => {
-              const [k, burning] = strikesBack && df === 5 ? breath(u * 3.7, 0.56, 0.86) : strikesBack && df === 2 ? pound(u * 2.25, HAMMER[1]) : [0.56 + u * 0.3];
-              scene.pose?.(k, e, burning);
+              const k = 0.56 + u * 0.3;
+              scene.pose?.(k, e);
               falls(k);
-              if (strikesBack && !returned && (df === 5 ? burning >= -0.06 : k >= (df === 2 ? 0.572 : 0.592))) {
-                returned = true;
-                sweep(df, e.to);
-              }
-              if ((strikesBack && df === 5 ? burning >= 0.3 : k >= 0.626) && (strikesBack || e.lost)) answer();
             },
           ],
-          [strikesBack || e.lost ? 700 : 100, null],
+          [700, null],
         ];
     beats(c, list, () => result(c));
   }

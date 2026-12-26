@@ -954,23 +954,25 @@ window.realmImpact = function (T, parent) {
     hide() {
       root.visible = false;
     },
-    // h runs from the moment of contact (0) to the last dying spark (1); side is where the blow came from
-    show(x, y, z, h, { blocked, heavy, smash, side, tint }) {
+    // h runs from the moment of contact (0) to the last dying spark (1); side is where the blow came from;
+    // paired: the other side strikes too, so each burst keeps back or nobody sees the weapons
+    show(x, y, z, h, { blocked, heavy, smash, side, tint, paired }) {
       root.visible = h > 0 && h < 1;
       if (!root.visible) return;
       const fade = 1 - h,
-        power = smash ? 1.6 : heavy ? 1.3 : 1;
+        power = (smash ? 1.6 : heavy ? 1.3 : 1) * (paired ? 0.72 : 1),
+        shine = paired ? 0.6 : 1;
       hot.set(blocked ? 0xf2fbff : 0xfff4cf);
       warm.set(blocked ? 0xffd45a : 0xff8a1f);
       cool.set(blocked ? 0xb9741c : 0xc3200a);
       const burst = Math.max(0, 1 - h / 0.3);
       flash.position.set(x, y, z);
-      flash.material.opacity = burst;
+      flash.material.opacity = burst * shine;
       flash.material.rotation = h * 1.6;
       flash.material.color.copy(hot);
       flash.scale.setScalar((0.28 + h * 2.3) * power);
       glow.position.set(x, y, z);
-      glow.material.opacity = 0.85 * Math.max(0, 1 - h / 0.55);
+      glow.material.opacity = 0.85 * shine * Math.max(0, 1 - h / 0.55);
       glow.material.color.copy(warm);
       glow.scale.setScalar((0.55 + h * 1.5) * power);
       seeds.forEach(({ a, b, c, d }, j) => {
