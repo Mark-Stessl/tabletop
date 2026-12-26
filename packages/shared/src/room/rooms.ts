@@ -123,6 +123,8 @@ export class RoomManager {
   private rooms = new Map<string, AnyRoom>();
   private connections = new Map<string, ConnInfo>();
   private gates = new Map<string, Gate>();
+  /** per room: since when each player is gone */
+  private gone = new WeakMap<RoomBase, Map<string, number>>();
   /** room code -> id of its current match */
   private matches = new Map<string, string>();
   /** room code → playerId → [avatar, colour] of signed-in players */
@@ -146,6 +148,7 @@ export class RoomManager {
       },
       info: (room) => this.info(room),
       isLive: (room) => this.rooms.get(room.code) === room,
+      standIn: (room, id, botDelay) => Math.max(botDelay, (this.gone.get(room)?.get(id) ?? (this.deps.now ?? Date.now)()) + DELAYS.takeover - (this.deps.now ?? Date.now)()),
       changed: (room, events) => this.changed(room as AnyRoom, events),
       requireHost: (room, playerId) => this.requireHost(room, playerId),
     };
@@ -405,6 +408,7 @@ export class RoomManager {
   /** Every state change goes through here: bump version, broadcast, reschedule. */
   private changed(room: AnyRoom, events: unknown[]): void {
     const mod = this.mod(room);
+    this.noteGone(room);
     this.updateGate(room);
     mod.prepare?.(room);
     mod.commit(room, events);
@@ -412,6 +416,15 @@ export class RoomManager {
     if (!this.gates.get(room.code)?.timer) mod.afterChange(room);
     this.updateEmptyTimer(room);
     this.onChange?.(room.code);
+  }
+
+  private noteGone(room: AnyRoom): void {
+    const since = this.gone.get(room) ?? new Map<string, number>();
+    this.gone.set(room, since);
+    for (const s of this.mod(room).seats(room)) {
+      if (s.isBot || room.conns.has(s.id)) since.delete(s.id);
+      else if (!since.has(s.id)) since.set(s.id, (this.deps.now ?? Date.now)());
+    }
   }
 
   /** connected players whose table is not up yet */

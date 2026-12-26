@@ -251,7 +251,8 @@ export class OrakelModule implements GameModule<OrRoom> {
     if (!m || m.phase === 'gameOver' || room.conns.size === 0) return this.clearTimer(room);
     const cur = m.players[m.current]!;
     const seat = room.seats.find((s) => s.id === cur.id);
-    const delay = seat?.isBot ? DELAYS.orBot + Math.max(0, room.busyUntil - this.host.now()) : seat && !seat.connected ? DELAYS.takeover : null;
+    const pace = DELAYS.orBot + Math.max(0, room.busyUntil - this.host.now());
+    const delay = seat?.isBot ? pace : seat && !seat.connected ? this.host.standIn(room, cur.id, pace) : null;
     const key = delay === null ? null : `${m.seq}:${cur.id}`;
     if (key === room.actKey) return;
     this.clearTimer(room);

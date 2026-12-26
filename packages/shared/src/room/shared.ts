@@ -19,9 +19,8 @@ export const CODE_LENGTH = 4;
 export const DELAYS = {
   botRoll: 700, // bot rolls this long after its turn starts
   botMove: 2600, // bot moves this long after its roll (its die is picked up, thrown and lands first)
-  takeover: 20_000, // a disconnected human's turn is played by a bot after this
+  takeover: 45_000, // a human who is gone this long is played by a bot, at the bots' pace, until they are back
   emptyRoom: 10 * 60_000, // rooms without connected humans are deleted after this
-  sgDisconnected: 60_000, // Stadtgold: a disconnected player's pending decision is auto-played after this
   fbBot: 1100, // Farbblitz: a bot plays this long after the table has shown the last move
   fbCallGrace: 2000, // Farbblitz: who forgot to call cannot be caught for this long after the table has shown the card
   fbCatch: 2800, // Farbblitz: a bot catches a player who forgot to call after this
@@ -218,6 +217,8 @@ export interface Host {
   info(room: RoomBase): RoomInfo;
   /** is this room still the live room under its code (timers use this) */
   isLive(room: RoomBase): boolean;
+  /** when a bot moves for a player who is gone: once their time to come back is over, never faster than a real bot */
+  standIn(room: RoomBase, id: string, botDelay: number): number;
   /** state changed: bump version, broadcast, reschedule, notify */
   changed(room: RoomBase, events: unknown[]): void;
   requireHost(room: RoomBase, playerId: string): void;

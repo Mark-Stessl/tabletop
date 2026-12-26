@@ -56,8 +56,6 @@ export interface SgRoom extends RoomBase {
   paused: boolean;
   turnTimer: TimerHandle | null;
   limitTimer: TimerHandle | null;
-  idleTimer: TimerHandle | null;
-  idleKey: string | null;
   /** both values the next roll of the current player will show (drawn when the roll became due) */
   pendingRoll: SgPendingRoll | null;
   /** pending bot action, keyed by game seq + bot id */
@@ -206,8 +204,6 @@ export class StadtgoldModule implements GameModule<SgRoom> {
       paused: false,
       turnTimer: null,
       limitTimer: null,
-      idleTimer: null,
-      idleKey: null,
       pendingRoll: null,
       botTimer: null,
       botKey: null,
@@ -343,8 +339,6 @@ export class StadtgoldModule implements GameModule<SgRoom> {
       paused: true,
       turnTimer: null,
       limitTimer: null,
-      idleTimer: null,
-      idleKey: null,
       pendingRoll,
       botTimer: null,
       botKey: null,
@@ -533,11 +527,10 @@ export class StadtgoldModule implements GameModule<SgRoom> {
   // ---------- timers ----------
 
   private clearTimers(room: SgRoom): void {
-    for (const key of ['turnTimer', 'limitTimer', 'idleTimer', 'botTimer'] as const) {
+    for (const key of ['turnTimer', 'limitTimer', 'botTimer'] as const) {
       if (room[key] !== null) this.deps.clearTimeout(room[key]);
       room[key] = null;
     }
-    room.idleKey = null;
     room.botKey = null;
   }
 
@@ -573,7 +566,6 @@ export class StadtgoldModule implements GameModule<SgRoom> {
       this.armLimit(room, Math.max(0, m.startedAt + limit * 60_000 - now));
     }
 
-    this.scheduleIdle(room);
     this.scheduleBot(room);
   }
 
@@ -587,7 +579,10 @@ export class StadtgoldModule implements GameModule<SgRoom> {
   private scheduleBot(room: SgRoom): void {
     const m = room.match!;
     const bots = new Set(room.seats.filter((s) => s.isBot).map((s) => s.id));
-    const id = bots.size ? botActor(m, bots) : null;
+    // offers to a player who is gone wait for them: only they give their streets away
+    const gone = new Set(room.seats.filter((s) => !s.isBot && !s.connected).map((s) => s.id));
+    const bot = botActor(m, bots);
+    const id = bot ?? botActor({ ...m, trades: [] }, gone);
     const key = id ? `${m.seq}:${id}` : null;
     if (key === room.botKey) return;
     if (room.botTimer !== null) this.deps.clearTimeout(room.botTimer);
@@ -600,13 +595,14 @@ export class StadtgoldModule implements GameModule<SgRoom> {
     const intro = m.history.some((h) => h.event.type === 'diceRolled') ? 0 : INTRO_MS;
     // after the roll for who starts the clients keep the shared tray (and its result) in view a moment
     const look = m.history.some((h) => h.seq === m.seq && h.event.type === 'startDecided') ? START_LOOK_MS : 0;
-    const delay = m.phase === 'auction' ? DELAYS.botRoll + 900 : botShowMs(m) + intro + look;
+    const pace = m.phase === 'auction' ? DELAYS.botRoll + 900 : botShowMs(m) + intro + look;
+    const delay = bot ? pace : this.host.standIn(room, id, pace);
     room.botTimer = this.deps.setTimeout(() => {
       room.botTimer = null;
       room.botKey = null;
       const cur = room.match;
       if (!this.host.isLive(room) || !cur || `${cur.seq}:${id}` !== key) return;
-      const draft = botAction(cur, id) ?? timeoutAction(cur)?.action ?? null;
+      const draft = botAction(bot ? cur : { ...cur, trades: [] }, id) ?? timeoutAction(cur)?.action ?? null;
       const ok = draft ? this.apply(room, id, { ...draft, seq: cur.seq } as Action, false) : false;
       // never stall: if the bot's choice failed, play the safe default for whoever is due
       if (!ok) this.expire(room);
@@ -660,42 +656,6 @@ export class StadtgoldModule implements GameModule<SgRoom> {
       if (!wasAuction || r.state.phase !== 'auction') break;
     }
     if (applied) this.host.changed(room, events);
-  }
-
-  private isConnected(room: SgRoom, id: string): boolean {
-    return room.seats.find((s) => s.id === id)?.connected === true;
-  }
-
-  /** The disconnected player (if any) the game is waiting for, with the action that unblocks it. */
-  private idleTarget(room: SgRoom): { playerId: string; action: ActionDraft } | null {
-    const m = room.match;
-    if (!m || m.phase === 'gameOver') return null;
-    if (m.phase === 'auction' && m.auction) {
-      const a = m.auction;
-      const id = a.participants.find((x) => !a.passed.includes(x) && x !== a.highBidder && !this.isConnected(room, x));
-      return id ? { playerId: id, action: { type: 'passAuction' } } : null;
-    }
-    const t = timeoutAction(m);
-    return t && !this.isConnected(room, t.playerId) ? t : null;
-  }
-
-  private scheduleIdle(room: SgRoom): void {
-    const m = room.match!;
-    const target = this.idleTarget(room);
-    const key = target ? `${m.seq}:${target.playerId}` : null;
-    if (key === room.idleKey) return; // already waiting for exactly this
-    if (room.idleTimer !== null) this.deps.clearTimeout(room.idleTimer);
-    room.idleTimer = null;
-    room.idleKey = key;
-    if (!target || key === null) return;
-    room.idleTimer = this.deps.setTimeout(() => {
-      room.idleTimer = null;
-      room.idleKey = null;
-      if (!this.host.isLive(room) || !room.match) return;
-      const now = this.idleTarget(room);
-      if (!now || `${room.match.seq}:${now.playerId}` !== key) return;
-      this.apply(room, now.playerId, { ...now.action, seq: room.match.seq } as Action, false);
-    }, DELAYS.sgDisconnected);
   }
 
   // ---------- helpers ----------

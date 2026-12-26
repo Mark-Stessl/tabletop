@@ -6,7 +6,7 @@
 
 <p align="center"><b>The goal:</b> board and card games in 3D that friends play together online in the browser, each in its own room with its own look, smooth enough to play every day. All games and looks are our own.</p>
 
-<p align="center"><img src="docs/pages/progress.svg" width="100%" alt="59 done, 26 open"></p>
+<p align="center"><img src="docs/pages/progress.svg" width="100%" alt="61 done, 23 open"></p>
 
 <p align="center"><a href="DONE.md">Done and learned</a> · <a href="PATCHNOTES.md">Patch notes</a></p>
 
@@ -20,12 +20,12 @@
 <p><img src="docs/pages/goals-lobbies-and-main-menu.svg" width="100%" alt="Lobbies and main menu"></p>
 
 - [ ] Test with friends: join by the four-letter code and by the link in every game
+- [ ] Leave a running game with a friend watching: does the bot take over after 45 seconds and hand the seat back?
 
 <p><img src="docs/pages/goals-die-zersplitterte-krone.svg" width="100%" alt="Die zersplitterte Krone"></p>
 
-- [ ] Play a whole game with friends on the big island: length, the six houses against each other, the coins at the end
-- [ ] The same on the seven islands (harbours, bridge to the middle, 50 shards)
-- [ ] Test with 6 players: does the map stay smooth, does a bot take over when somebody leaves?
+- [ ] Play the seven islands with friends (harbours, bridge to the middle, 50 shards)
+- [ ] Test with 6 players: does the map stay smooth?
 
 <p><img src="docs/pages/goals-glutruine.svg" width="100%" alt="Glutruine"></p>
 
@@ -35,10 +35,6 @@
 <p><img src="docs/pages/goals-donnerbalken.svg" width="100%" alt="Donnerbalken"></p>
 
 - [ ] Play with 3 and 4 real players: ghost hand, looking at the houses of the others, is the secret passage clear now?
-
-<p><img src="docs/pages/goals-seeschlacht.svg" width="100%" alt="Seeschlacht"></p>
-
-- [ ] Play a whole game against a friend online
 
 <p><img src="docs/pages/goals-flutwacht.svg" width="100%" alt="Flutwacht"></p>
 
@@ -56,7 +52,7 @@
 
 <p><img src="docs/pages/goals-schnappalarm.svg" width="100%" alt="Schnappalarm"></p>
 
-- [ ] Test on a phone (lobby, top-left plate, win screen) and with 6 players
+- [ ] Test with 6 players
 
 <p><img src="docs/pages/goals-orakel.svg" width="100%" alt="Orakel"></p>
 
@@ -71,11 +67,6 @@
 - [ ] Skins for dice and for game characters
 - [ ] Open the shop for more than the Flutwacht figures: the other games' figures (Bär, Kora and Glimm among them) and the colours (prices are placeholders; the database must then accept colours above 11)
 - [ ] Achievements
-
-<p><img src="docs/pages/goals-phone-overhaul-later-not-now.svg" width="100%" alt="Phone overhaul (later, not now)"></p>
-
-- [ ] Phone view for the games still in 3D on phones: Schnappalarm, Seeschlacht, Eichhörnchenalarm, Zinnenwacht (Stadtgold and Hoppelstumpf are not offered on phones)
-- [ ] Fixed rules for responsive layouts, then go over every screen of every game
 
 <p><img src="docs/pages/goals-ideas.svg" width="100%" alt="Ideas"></p>
 

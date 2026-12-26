@@ -4,7 +4,7 @@
 
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { AnimatePresence } from 'motion/react';
-import { drachenhort, type RoomInfo } from '@tabletop/shared';
+import { DELAYS, drachenhort, type RoomInfo } from '@tabletop/shared';
 import type { DhRoomState, RoomError } from '../../net/useRoom';
 import { SoundToggle } from '../../audio/SoundToggle';
 import { play } from '../../audio/sound';
@@ -19,7 +19,7 @@ import { DhWin } from './DhWin';
 const DhScene = lazy(() => import('../../scene/hort/DhScene'));
 
 /** a player who is gone gets this long before the host moves for them */
-const GONE_MS = 20_000;
+const GONE_MS = DELAYS.takeover;
 /** no new turn this long after the result was sent: it got lost */
 const LOST_MS = 7_000;
 
@@ -49,15 +49,25 @@ export function DhGame({ room, dh, error, myId, isHost, hostTab, onAction, onPos
   const [noise, setNoise] = useState(0);
 
   const away = !bot && !seat.connected;
-  const [goneSeq, setGoneSeq] = useState(-1);
+  /** since when each player is gone; once the time is over a bot pulls for them, turn after turn */
+  const goneSince = useRef(new Map<string, number>());
+  const [standIn, setStandIn] = useState<string | null>(null);
   useEffect(() => {
-    if (!away) return setGoneSeq(-1);
-    const t = setTimeout(() => setGoneSeq(g.seq), GONE_MS);
+    const since = goneSince.current;
+    for (const s of dh.seats) {
+      if (s.isBot || s.connected) since.delete(s.id);
+      else if (!since.has(s.id)) since.set(s.id, Date.now());
+    }
+    if (!away) return setStandIn(null);
+    const left = since.get(cur.id)! + GONE_MS - Date.now();
+    if (left <= 0) return setStandIn(cur.id);
+    setStandIn(null);
+    const t = setTimeout(() => setStandIn(cur.id), left);
     return () => clearTimeout(t);
-  }, [away, g.seq]);
+  }, [dh.seats, away, cur.id]);
 
   const loading = !!room.loading?.length;
-  const role: Role = !playing || loading ? 'watch' : bot || away ? (isHost && (bot || goneSeq === g.seq) ? 'bot' : 'watch') : cur.id === myId ? 'mine' : 'watch';
+  const role: Role = !playing || loading ? 'watch' : bot || away ? (isHost && (bot || standIn === cur.id) ? 'bot' : 'watch') : cur.id === myId ? 'mine' : 'watch';
   const myTurn = role === 'mine';
 
   const [sentSeq, setSentSeq] = useState(-1);
@@ -125,7 +135,7 @@ export function DhGame({ room, dh, error, myId, isHost, hostTab, onAction, onPos
       ? doing === 'placing'
         ? ['Leg es oben drauf', 'Mausrad: drehen · Rechtsklick: Vierteldrehung · Klick: ablegen']
         : [doing === 'holding' ? 'Ganz ruhig …' : doing === 'settling' ? 'Hält sie?' : 'Du bist dran', '']
-      : [`${cur.name} ist am Zug`, away ? 'Verbindung weg – gleich geht es ohne weiter.' : ''];
+      : [`${cur.name} ist am Zug`, away ? (standIn === cur.id ? 'Verbindung weg – ein Bot spielt weiter.' : 'Verbindung weg – gleich übernimmt ein Bot.') : ''];
 
   return (
     <div className="fixed inset-0 overflow-hidden select-none [-webkit-user-select:none] [background:#171220]">
