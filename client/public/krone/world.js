@@ -898,13 +898,13 @@ window.realmImpact = function (T, parent) {
       { ...steel, dust: [0x5c7f58, 0x89a97c, 0xb6cfa2, 0xe2eccb], hot: [0xe9f5b8, 0xa3cf68], chips: [0x3f7f3c, 0x86bd52], leaf: 1, cloud: 0.4, flash: 0.35, sparks: 0.12, feet: 0.4, bits: 0.9, fall: 0.35 },
       { ...steel, dust: [0x66584a, 0x8c7b68, 0xb5a48d, 0xdccfb8], chips: [0x66625e, 0xa19b93], cloud: 1, flash: 0.9, sparks: 0.7, feet: 1, bits: 1 },
       { ...steel, dust: [0x4b382b, 0x6f543f, 0x977657, 0xc0a07b], hot: [0xffc070, 0xe8602a], chips: [0x4d3524, 0x87633f], cloud: 0.95, flash: 0.5, sparks: 0.5, feet: 0.9, bits: 0.7 },
-      { ...steel, dust: [0x40345a, 0x63538a, 0x9180b4, 0xcdc1e4], hot: [0xe0c8ff, 0x9464e6], chips: [0xa8a18c, 0xe9e3d0], cloud: 0.8, flash: 0.5, sparks: 0.3, feet: 0.5, bits: 0.3, lift: 0.3 },
+      { ...steel, dust: [0x2c1457, 0x5c309e, 0x8c59d6, 0xcca8fa], hot: [0xdcb8ff, 0x7f35f0], chips: [0xa8a18c, 0xe9e3d0], mist: 1, cloud: 1, flash: 0.55, sparks: 0.12, feet: 1, bits: 0.15, lift: 0.22 },
       steel,
       steel,
       steel,
       { ...steel, dust: [0xa08a58, 0xc9b174, 0xe8d7a2, 0xfff6da], hot: [0xffeeb0, 0xffb53c], chips: [0xc9983a, 0xffeab0], cloud: 0.55, flash: 1 },
     ];
-  const names = ['h', 'side', 'power', 'blocked', 'cloud', 'flash', 'sparks', 'feet', 'bits', 'fall', 'lift', 'leaf'],
+  const names = ['h', 'side', 'power', 'blocked', 'cloud', 'flash', 'sparks', 'feet', 'bits', 'fall', 'lift', 'leaf', 'mist'],
     colours = ['dust0', 'dust1', 'dust2', 'dust3', 'hot0', 'hot1', 'chips0', 'chips1'],
     uniforms = { origin: { value: new T.Vector3() } };
   for (const n of names) uniforms[n] = { value: 0 };
@@ -918,7 +918,7 @@ window.realmImpact = function (T, parent) {
     blendSrc: T.OneFactor,
     blendDst: T.OneMinusSrcAlphaFactor,
     vertexShader: `
-      uniform float h, side, power, blocked, cloud, flash, sparks, feet, bits, fall, lift;
+      uniform float h, side, power, blocked, cloud, flash, sparks, feet, bits, fall, lift, mist;
       uniform vec3 origin;
       attribute vec4 seed;
       attribute float kind;
@@ -938,13 +938,16 @@ window.realmImpact = function (T, parent) {
         float push = side * mix(1.0, -0.6, blocked);
         at = lay = position.xy;
         if (kind < 0.5) {
-          age = seed.x > cloud ? -1.0 : (h - 0.03 * seed.y) / (0.28 + 0.42 * seed.w);
+          age = seed.x > cloud ? -1.0 : (h - 0.03 * seed.y) / ((0.28 + 0.42 * seed.w) * (1.0 + 0.5 * mist));
           float run = 1.0 - pow(1.0 - clamp(age, 0.0, 1.0), 3.0);
           vec3 d = vec3(push * (0.25 + 0.75 * seed.y) + 0.22 * cos(turn), 0.42 * sin(turn) + 0.16, 0.5 * (seed.w - 0.5));
           p += d * run * (0.3 + 0.4 * seed.w) * power;
           p.y += clamp(age, 0.0, 1.0) * lift;
           s = (0.04 + 0.1 * run) * (0.65 + 0.7 * seed.y) * power;
-          spin = atan(d.y, d.x) + (seed.w - 0.5) * 1.4;
+          // grave mist does not burst, it billows and coils
+          p += mist * 0.13 * run * vec3(sin(turn + h * 6.0), 0.5 * cos(turn + h * 5.0), 0.0);
+          s *= 1.0 + 0.55 * mist;
+          spin = atan(d.y, d.x) + (seed.w - 0.5) * 1.4 + mist * (seed.y - 0.5) * 3.0 * h;
           squash = vec2(1.4, 0.85);
         } else if (kind < 1.5) {
           age = seed.x > flash ? -1.0 : h / (0.07 + 0.07 * seed.y);
@@ -972,7 +975,7 @@ window.realmImpact = function (T, parent) {
           float run = 1.0 - pow(1.0 - clamp(age, 0.0, 1.0), 2.4);
           p = vec3(origin.x + side * (0.26 + 0.13 * step(0.5, fract(seed.x * 6.0))), 0.0, origin.z - 0.14);
           p += vec3(cos(turn) + 0.7 * side, 0.0, 0.5 * sin(turn)) * (0.04 + 0.16 * run * (0.5 + seed.y)) * power;
-          s = (0.025 + 0.075 * run) * (0.7 + 0.5 * seed.w) * power;
+          s = (0.025 + 0.075 * run) * (0.7 + 0.5 * seed.w) * power * (1.0 + 0.5 * mist);
           p.y = 0.5 * s + 0.05 * run;
           spin = (seed.y - 0.5) * 0.7;
           squash = vec2(1.5, 0.8);
@@ -995,7 +998,7 @@ window.realmImpact = function (T, parent) {
       }`,
     fragmentShader: `
       uniform vec3 dust0, dust1, dust2, dust3, hot0, hot1, chips0, chips1;
-      uniform float leaf;
+      uniform float leaf, mist;
       varying vec2 at, lay;
       varying vec4 look;
       float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
@@ -1028,12 +1031,12 @@ window.realmImpact = function (T, parent) {
         }
         // dust: the older, the more it is torn into wisps; lit from the upper left in four clear steps
         // what the boots raise is plain earth, softer than the cloud, or it looks like pebbles
-        float soil = step(2.5, kind), f = 1.0 - r + (n - 0.5) * mix(1.0 + 1.2 * age, 0.7, soil) - 0.1 - 0.7 * age, a = smoothstep(0.0, mix(0.2, 0.55, soil), f), lit = 0.5 + 0.36 * dot(lay, vec2(-0.5, 0.86)) + (n - 0.5) * 0.9;
+        float soil = step(2.5, kind), f = 1.0 - r + (n - 0.5) * mix(1.0 + 1.2 * age, 0.7, soil) - 0.1 - 0.7 * age, a = smoothstep(0.0, mix(0.2, 0.55, max(soil, mist)), f), lit = 0.5 + 0.36 * dot(lay, vec2(-0.5, 0.86)) + (n - 0.5) * 0.9;
         vec3 c = mix(dust0, dust1, smoothstep(0.22, 0.32, lit));
         c = mix(c, dust2, smoothstep(0.44, 0.54, lit));
         c = mix(c, dust3, smoothstep(0.66, 0.78, lit));
-        c = mix(c, mix(vec3(0.5, 0.44, 0.34), vec3(0.74, 0.67, 0.54), smoothstep(0.2, 0.8, lit)), 0.8 * soil);
-        a *= mix(0.74, 0.5 * smoothstep(0.0, 0.25, age), soil) * (1.0 - 0.4 * age) * (1.0 - smoothstep(0.55, 1.0, age));
+        c = mix(c, mix(vec3(0.5, 0.44, 0.34), vec3(0.74, 0.67, 0.54), smoothstep(0.2, 0.8, lit)), 0.8 * soil * (1.0 - mist));
+        a *= mix(0.74 + 0.12 * mist, 0.5 * smoothstep(0.0, 0.25, age), soil) * (1.0 - 0.4 * age) * (1.0 - smoothstep(0.55, 1.0, age));
         gl_FragColor = vec4(c * a, a);
       }`,
   });
@@ -1058,6 +1061,7 @@ window.realmImpact = function (T, parent) {
         dressed = l;
         for (const n of ['fall', 'lift', 'flash']) set(n, l[n]);
         set('leaf', l.leaf || 0);
+        set('mist', l.mist || 0);
         for (const n of colours) uniforms[n].value.setHex(l[n.slice(0, -1)][+n.at(-1)], T.LinearSRGBColorSpace);
       }
       uniforms.origin.value.set(x, y, z);
@@ -1074,6 +1078,167 @@ window.realmImpact = function (T, parent) {
   };
 };
 
+/* What is left of whoever falls. mode 0: motes rise from the body while it comes apart. mode 1, a dragon did it: flames run
+   along the body, embers and smoke go up. mode 2, the undead did it: grave mist creeps in from all sides, closes over the
+   figure and sinks into the ground with it. One draw call, worked out on the graphics card. */
+window.realmEnd = function (T, parent) {
+  let seed = 3517;
+  const rnd = () => (seed = (seed * 48271) % 2147483647) / 2147483647;
+  const seeds = [],
+    kinds = [];
+  for (const [kind, n] of [[0, 44], [1, 40]])
+    for (let i = 0; i < n; i++) {
+      seeds.push((i + rnd()) / n, rnd(), rnd(), rnd());
+      kinds.push(kind);
+    }
+  const geo = new T.InstancedBufferGeometry();
+  geo.setAttribute('position', new T.Float32BufferAttribute([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0], 3));
+  geo.setIndex([0, 1, 2, 0, 2, 3]);
+  for (const [name, list, size] of [['seed', seeds, 4], ['kind', kinds, 1]])
+    geo.setAttribute(name, new T.InstancedBufferAttribute(new T.Float32BufferAttribute(list, size).array, size));
+  geo.instanceCount = kinds.length;
+  const uniforms = { time: { value: 0 }, mode: { value: 0 }, side: { value: 1 }, feet: { value: new T.Vector3() } };
+  const mat = new T.ShaderMaterial({
+    uniforms,
+    transparent: true,
+    depthWrite: false,
+    // colour is already multiplied by its cover, as in the fire
+    blending: T.CustomBlending,
+    blendSrc: T.OneFactor,
+    blendDst: T.OneMinusSrcAlphaFactor,
+    vertexShader: `
+      uniform float time, mode, side;
+      uniform vec3 feet;
+      attribute vec4 seed;
+      attribute float kind;
+      varying vec2 at;
+      varying vec4 look; // age, what it is (0 mote, 1 flame, 2 smoke, 3 mist), two seeds
+      void main() {
+        float turn = seed.z * 6.2832, age = -1.0, s = 0.0, spin = turn, what = 0.0, size = length(modelMatrix[0].xyz), near = 0.0;
+        vec2 squash = vec2(1.0);
+        // somewhere on the body as it lies there
+        vec3 p = feet + vec3(side * 1.12 * seed.y, 0.07 + 0.1 * seed.w, 0.2 * (seed.z - 0.5));
+        if (kind > 0.5) {
+          float life = 0.7 + 0.7 * seed.w;
+          age = (time - 0.1 - 1.0 * seed.x) / life;
+          float a = clamp(age, 0.0, 1.0);
+          if (mode > 1.5) p = feet + vec3(0.4 * cos(turn), 0.1 + 0.7 * seed.w, 0.3 * sin(turn));
+          p += vec3(side * 0.22 * a + 0.05 * sin(time * 2.6 + turn), a * (0.35 + 0.5 * seed.y), 0.08 * cos(time * 2.1 + turn));
+          s = (0.006 + 0.009 * seed.z) * sin(3.1416 * a) * (seed.x > (mode > 1.5 ? 0.3 : 0.85) ? 0.0 : 1.0);
+          near = 0.1;
+        } else if (mode < 0.5) {
+          // a breath of dust where the body lay
+          what = 2.0;
+          age = seed.x > 0.2 ? -1.0 : (time - 0.25 * seed.w) / 1.3;
+          s = 0.08 + 0.1 * max(age, 0.0);
+          squash = vec2(1.5, 0.7);
+          spin = (seed.y - 0.5) * 0.6;
+        } else if (mode < 1.5) {
+          if (seed.x < 0.72) {
+            what = 1.0;
+            // it catches, burns along the whole body and dies down
+            float on = smoothstep(0.35 * seed.w, 0.35 * seed.w + 0.3, time) * (1.0 - smoothstep(0.85, 1.55, time + 0.45 * seed.y));
+            age = on <= 0.0 ? -1.0 : fract(time * (1.5 + 0.7 * seed.w) + seed.z);
+            p.y += 0.24 * max(age, 0.0);
+            s = (0.075 + 0.075 * seed.w) * on * (1.0 - 0.45 * max(age, 0.0));
+            spin = 0.3 * sin(turn + time * 6.0);
+            squash = vec2(0.8, 1.25);
+          } else {
+            what = 2.0;
+            age = (time - 0.5 - 0.7 * seed.w) / 1.3;
+            float a = clamp(age, 0.0, 1.0);
+            p += vec3(side * 0.15 * a, 0.15 + 0.6 * a, 0.0);
+            s = 0.07 + 0.15 * a;
+          }
+          near = 0.12 * step(0.5, seed.z);
+        } else {
+          what = 3.0;
+          float t = time - 0.22 * seed.w;
+          age = t / 2.0;
+          // creeps in along the ground, winds up round the figure, then sinks and runs out over the grass
+          float rise = smoothstep(0.05, 0.75, t), sink = smoothstep(0.85, 1.75, t), round = turn + 2.6 * t + 1.2 * seed.y;
+          float r = mix(mix(0.62, 0.1 + 0.2 * seed.y, rise), 0.3 + 0.3 * seed.y, sink);
+          float up = mix(1.22 * seed.x * rise, 0.05 + 0.12 * seed.x, sink);
+          p = feet + vec3(r * cos(round) + side * 0.06, 0.07 + up, 0.62 * r * sin(round));
+          s = (0.11 + 0.11 * seed.y) * (0.6 + 0.5 * rise + 0.35 * sink);
+          squash = vec2(1.0 + 0.5 * (1.0 - rise) + 0.6 * sink, 1.0 - 0.3 * sink);
+          spin = 0.5 * sin(round);
+          near = 0.2 * sin(round);
+        }
+        if (age <= 0.0 || age >= 1.0) s = 0.0;
+        look = vec4(age, what, seed.yw);
+        at = position.xy;
+        vec4 v = modelViewMatrix * vec4(p, 1.0);
+        v.xy += mat2(cos(spin), sin(spin), -sin(spin), cos(spin)) * (position.xy * squash) * s * size;
+        v.z += near * size;
+        gl_Position = projectionMatrix * v;
+      }`,
+    fragmentShader: `
+      uniform float mode;
+      varying vec2 at;
+      varying vec4 look;
+      float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+      float noise(vec2 p) {
+        vec2 i = floor(p), f = fract(p);
+        f = f * f * (3.0 - 2.0 * f);
+        return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + 1.0), f.x), f.y);
+      }
+      void main() {
+        float r = length(at), age = look.x, what = look.y;
+        if (r > 1.0) discard;
+        if (what < 0.5) {
+          float g = 1.0 - r * r;
+          vec3 c = mode < 0.5 ? mix(vec3(1.0, 0.93, 0.72), vec3(0.95, 0.72, 0.38), age) : mode < 1.5 ? mix(vec3(1.0, 0.85, 0.45), vec3(1.0, 0.33, 0.05), age) : vec3(0.78, 0.55, 1.0);
+          gl_FragColor = vec4(c * g, 0.4 * g);
+          return;
+        }
+        vec2 q = at * 1.5 + vec2(look.z * 37.0, look.w * 53.0 - age * (what > 2.5 ? 2.2 : 1.4));
+        float n = 0.64 * noise(q) + 0.36 * noise(q * 2.3);
+        if (what < 1.5) {
+          r = length(vec2(at.x * (1.25 + 0.75 * at.y), at.y));
+          float f = 1.0 - r + (n - 0.5) * 1.05 - 0.08 - 0.75 * age * age, a = smoothstep(0.0, 0.09, f), heat = f * 0.95 + 0.62 * (1.0 - age) - 0.12;
+          vec3 c = mix(vec3(0.55, 0.07, 0.02), vec3(0.93, 0.25, 0.05), smoothstep(0.16, 0.24, heat));
+          c = mix(c, vec3(1.0, 0.55, 0.1), smoothstep(0.4, 0.5, heat));
+          c = mix(c, vec3(1.0, 0.82, 0.32), smoothstep(0.66, 0.78, heat));
+          c = mix(c, vec3(1.0, 0.97, 0.8), smoothstep(0.92, 1.06, heat));
+          a *= 1.0 - smoothstep(0.8, 1.0, age);
+          gl_FragColor = vec4(c * a, a * 0.8);
+          return;
+        }
+        float a = smoothstep(0.0, 0.5, 1.0 - r + (n - 0.5) * 1.0 - 0.18), lit = 0.5 + 0.3 * at.y + (n - 0.5) * 1.1;
+        if (what < 2.5) {
+          a *= (mode < 0.5 ? 0.3 : 0.4) * smoothstep(0.0, 0.2, age) * (1.0 - age);
+          gl_FragColor = vec4((mode < 0.5 ? mix(vec3(0.5, 0.44, 0.34), vec3(0.74, 0.67, 0.54), lit) : vec3(0.2, 0.17, 0.17)) * a, a);
+          return;
+        }
+        // mist: four painted steps of violet, glowing a little where it is thin
+        vec3 c = mix(vec3(0.17, 0.08, 0.34), vec3(0.36, 0.19, 0.62), smoothstep(0.25, 0.4, lit));
+        c = mix(c, vec3(0.55, 0.35, 0.84), smoothstep(0.48, 0.62, lit));
+        c = mix(c, vec3(0.8, 0.66, 0.98), smoothstep(0.72, 0.9, lit));
+        a *= 0.74 * smoothstep(0.0, 0.12, age) * (1.0 - smoothstep(0.62, 1.0, age));
+        gl_FragColor = vec4(c * a, a * 0.92);
+      }`,
+  });
+  const mesh = new T.Mesh(geo, mat);
+  mesh.frustumCulled = false;
+  mesh.renderOrder = 5;
+  mesh.visible = false;
+  parent.add(mesh);
+  return {
+    mesh,
+    hide() {
+      mesh.visible = false;
+    },
+    // t: seconds since it began. side: the way the body fell
+    show(t, mode, x, z, side) {
+      mesh.visible = t > 0 && t < 2.9;
+      uniforms.time.value = t;
+      uniforms.mode.value = mode;
+      uniforms.side.value = side;
+      uniforms.feet.value.set(x, 0.03, z);
+    },
+  };
+};
 // The coronation: splinters stream in from the victor's lands, then confetti and fireworks over the podium.
 window.realmParty = function (T, scene) {
   let seed = 4711;

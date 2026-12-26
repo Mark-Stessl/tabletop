@@ -41,29 +41,92 @@ window.realmFigures = async function (T) {
     geo.computeVertexNormals();
     return geo;
   };
-  // One material for everything: 0 is cloth and skin, 0.5 glows by itself, from 0.7 on it is metal.
-  const material = new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.8 });
-  material.onBeforeCompile = (shader) => {
-    shader.vertexShader =
-      'attribute float shine;\nvarying float vShine;\n' +
-      shader.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvShine = shine;');
-    shader.fragmentShader =
-      'varying float vShine;\n' +
-      shader.fragmentShader
-        .replace(
-          '#include <roughnessmap_fragment>',
-          '#include <roughnessmap_fragment>\nfloat metal = step(0.7, vShine), glow = step(0.4, vShine) - metal;\nroughnessFactor = mix(0.86, 0.42, metal);',
-        )
-        .replace(
-          '#include <metalnessmap_fragment>',
-          '#include <metalnessmap_fragment>\nmetalnessFactor = metal * 0.24;',
-        )
-        .replace(
-          '#include <emissivemap_fragment>',
-          '#include <emissivemap_fragment>\ntotalEmissiveRadiance += diffuseColor.rgb * (glow + 0.4 * pow(1.0 - saturate(dot(normal, normalize(vViewPosition))), 3.0));',
-        );
+  // the same, and every corner knows the middle of its facet
+  const shards = (part) => {
+    const geo = geometry(part),
+      p = part.points,
+      heart = [];
+    for (let i = 0; i < p.length; i += 9) for (let c = 0; c < 9; c++) heart.push((p[i + (c % 3)] + p[i + 3 + (c % 3)] + p[i + 6 + (c % 3)]) / 3);
+    geo.setAttribute('heart', new T.Float32BufferAttribute(heart, 3));
+    return geo;
   };
-  material.customProgramCacheKey = () => 'krone-folk';
+  // One material for everything: 0 is cloth and skin, 0.5 glows by itself, from 0.7 on it is metal.
+  // end: for a duellist who may fall. gone runs from 0 to 1 while he comes apart, charred blackens him first; mode as in realmEnd.
+  const paint = (end) => {
+    const material = new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.8 });
+    material.onBeforeCompile = (shader) => {
+      shader.vertexShader =
+        'attribute float shine;\nvarying float vShine;\n' +
+        shader.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvShine = shine;');
+      shader.fragmentShader =
+        'varying float vShine;\n' +
+        shader.fragmentShader
+          .replace(
+            '#include <roughnessmap_fragment>',
+            '#include <roughnessmap_fragment>\nfloat metal = step(0.7, vShine), glow = step(0.4, vShine) - metal;\nroughnessFactor = mix(0.86, 0.42, metal);',
+          )
+          .replace(
+            '#include <metalnessmap_fragment>',
+            '#include <metalnessmap_fragment>\nmetalnessFactor = metal * 0.24;',
+          )
+          .replace(
+            '#include <emissivemap_fragment>',
+            '#include <emissivemap_fragment>\ntotalEmissiveRadiance += diffuseColor.rgb * (glow + 0.4 * pow(1.0 - saturate(dot(normal, normalize(vViewPosition))), 3.0));',
+          );
+      if (!end) return;
+      Object.assign(shader.uniforms, end);
+      // every facet of the figure is a splinter of its own: it breaks off, drifts away with the wind and shrinks to nothing
+      shader.vertexShader =
+        `uniform float gone, mode, side, size;
+attribute vec3 heart;
+varying float vAway;
+varying vec3 vSpot;
+` +
+        shader.vertexShader
+          .replace(
+            '#include <begin_vertex>',
+            `#include <begin_vertex>
+float own = fract(sin(dot(floor(heart * 90.0), vec3(12.9898, 78.233, 37.719))) * 43758.5453);
+float away = clamp((gone - 0.62 * mix(own, 0.5 + 0.5 * sin(dot(heart, vec3(5.0, 3.7, 6.1))), 0.6)) / 0.38, 0.0, 1.0);
+vAway = away;
+vSpot = position;
+transformed = mix(heart, transformed, pow(1.0 - away, 1.3) * (1.0 - 0.45 * smoothstep(0.0, 0.12, away)));`,
+          )
+          .replace(
+            '#include <project_vertex>',
+            `#include <project_vertex>
+vec3 drift = vec3(side * (0.12 + 0.4 * own) * away + 0.05 * sin(own * 40.0 + away * 5.0), (0.12 + 0.62 * own) * away, 0.1 * cos(own * 70.0 + away * 4.0)) * away;
+mvPosition.xyz += (viewMatrix * vec4(drift * size * (mode < 1.5 ? 1.0 : 0.35), 0.0)).xyz;
+gl_Position = projectionMatrix * mvPosition;`,
+          );
+      shader.fragmentShader =
+        `uniform float gone, mode, charred;
+varying float vAway;
+varying vec3 vSpot;
+` +
+        shader.fragmentShader
+          .replace(
+            '#include <color_fragment>',
+            `#include <color_fragment>
+float patches = 0.5 + 0.25 * sin(dot(vSpot, vec3(11.0, 7.0, 5.0))) + 0.25 * sin(dot(vSpot.zxy, vec3(9.0, 13.0, 6.0)) + 2.0 * sin(vSpot.y * 8.0));
+float burnt = smoothstep(patches - 0.18, patches + 0.18, charred * 1.36 - 0.18);
+diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.03, 0.024, 0.022), 0.94 * burnt);
+if (mode > 1.5) diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.2, 0.1, 0.4), 0.75 * smoothstep(0.0, 0.5, gone));`,
+          )
+          .replace(
+            '#include <emissivemap_fragment>',
+            `#include <emissivemap_fragment>
+// the rim of the fire as it eats on, and embers in the cracks
+float ember = burnt * (1.0 - burnt) * 3.0 + burnt * 0.8 * smoothstep(0.8, 1.0, patches) * (1.0 - gone);
+totalEmissiveRadiance = mix(totalEmissiveRadiance, vec3(1.0, 0.27, 0.03) * ember * 1.3, step(0.001, charred));
+float edge = smoothstep(0.0, 0.25, vAway);
+totalEmissiveRadiance += edge * (mode < 0.5 ? 0.5 * diffuseColor.rgb + vec3(0.26, 0.17, 0.06) * vAway : mode < 1.5 ? vec3(1.0, 0.3, 0.04) * (1.0 - vAway) : vec3(0.34, 0.14, 0.7));`,
+          );
+    };
+    material.customProgramCacheKey = () => (end ? 'krone-folk-end' : 'krone-folk');
+    return material;
+  };
+  const material = paint();
   // For the table, where a figure is a thumbnail high: corners closer than a cell melt together, slivers vanish.
   const melt = ({ points, tint, shine }, cell = 0.05) => {
     const out = { points: [], tint: [], shine: [] },
@@ -192,13 +255,15 @@ window.realmFigures = async function (T) {
           return n;
         };
       const waist = f === 5 ? 0.5 : f === 2 ? 0.55 : 1;
+      const doom = { gone: { value: 0 }, mode: { value: 0 }, side: { value: 1 }, size: { value: 1 }, charred: { value: 0 } },
+        own = paint(doom);
       const root = new T.Group(),
         p = node(root, [0, 0, 0]),
         torso = node(p, [0, waist, 0]),
         joints = {};
       for (const [name, part] of Object.entries(parts)) {
         if (name === 'base') continue;
-        part.shape ??= geometry(part);
+        part.shape ??= shards(part);
         const [x, y, z] = part.pivot,
           leg = /^(leg|hind|fore|tail0)/.test(name),
           held = { weapon: 'arm', shaft: 'off', head: 'neck', jaw: 'head', tail1: 'tail0', tail2: 'tail1', tail3: 'tail2', tip0: 'wing0', tip1: 'wing1', shin0: 'hind0', shin1: 'hind1', foot0: 'shin0', foot1: 'shin1', elbow0: 'fore0', elbow1: 'fore1', hand0: 'elbow0', hand1: 'elbow1' }[name],
@@ -206,7 +271,7 @@ window.realmFigures = async function (T) {
           joint = (joints[name] = hand
             ? node(joints[held], [x - hand[0], y - hand[1], z - hand[2]])
             : node(leg ? p : torso, leg ? [x, y, z] : [x, y - waist, z]));
-        joint.add(new T.Mesh(part.shape, material));
+        joint.add(new T.Mesh(part.shape, own));
       }
       // the working end of what the weapon hand holds, for the streak it leaves in the air:
       // a blade ends at the far corner, a hammer, axe or scythe is carried head up
@@ -248,6 +313,7 @@ window.realmFigures = async function (T) {
       if (links[0]) links[0].rotation.order = 'ZYX';
       return {
         f,
+        doom,
         tail: links.map((joint, i) => {
           const turn = turns[i] - (turns[i - 1] || 0);
           return { joint, turn: Math.atan2(Math.sin(turn), Math.cos(turn)) };

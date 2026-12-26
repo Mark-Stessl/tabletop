@@ -105,6 +105,7 @@ window.realmScene = function (THREE, K, pick, inspect, folk) {
       z,
     );
     m.rotation.x = -pi / 2;
+    return m;
   }
   const palette = K.colors.map((v) => parseInt(v.slice(1), 16)).concat(0x8996a3, 0xe9e1cd, 0xffc24a);
   // who stands in a land: a house, or 6 the free guard, 7 the Tempelritter of a shrine, 8 the Himmelsgarde of the throne
@@ -3247,13 +3248,17 @@ window.realmScene = function (THREE, K, pick, inspect, folk) {
     (duos[side][f] ??= (() => {
       const a = folk.rig(f);
       a.root.visible = false;
-      shadow(a.root, 0, 0, 2.1, 1.8);
+      a.shade = shadow(a.root, 0, 0, 2.1, 1.8).material;
+      a.doom.size.value = scale;
       world.add(a.root);
       return a;
     })());
+  let warm = false;
   // one burst of sparks for each side
   const impacts = [0, 1].map(() => window.realmImpact(T, world));
   const fire = window.realmFire(T, world);
+  // and what becomes of the fallen on either side
+  const ends = [0, 1].map(() => window.realmEnd(T, world));
   const arrow = g(world);
   rod(arrow, leather, [-0.3, 0, 0], [0.12, 0, 0], 0.007);
   rod(arrow, steel, [0.11, 0, 0], [0.18, 0, 0], 0.022, 0.002);
@@ -3935,7 +3940,7 @@ window.realmScene = function (THREE, K, pick, inspect, folk) {
     fire.hide();
     fight = null;
     flare.intensity = 0;
-    impacts.forEach((v) => v.hide());
+    [...impacts, ...ends].forEach((v) => v.hide());
     pins.forEach((p) => (p.pin.rotation.z = 0));
     update(state, sel, goals, target);
   }
@@ -3943,7 +3948,10 @@ window.realmScene = function (THREE, K, pick, inspect, folk) {
     finish();
     const a = duo(0, state.players[e.att].f),
       b = duo(1, kin(e.def, e.to));
-    fight = { e, a, b, k: 0 };
+    fight = { e, a, b, k: 0, down: [null, null] };
+    // while the dice roll the graphics card gets every effect of a fight ready, or the first blow would stutter
+    if (!warm) R.compileAsync(S, C);
+    warm = true;
     drag = null;
     dirty = true;
     $('labels').hidden = true;
@@ -4154,8 +4162,8 @@ window.realmScene = function (THREE, K, pick, inspect, folk) {
       const over = ease(0.86, 0.1);
       let close = ease(0.01, 0.27),
         win = e.taken ? ease(0.689, 0.147) : 0,
-        // both sides strike at the same moment, HIT
-        answers = !!e.detail?.retaliation,
+        // both sides strike at the same moment, HIT; but nobody strikes in vain at an attacker whose shields hold
+        answers = !!e.detail && e.detail.retaliation > e.detail.cover,
         impact = pulse(HIT, 0.062);
       pins[e.to].fort.visible = built(state.tiles[e.to]);
       eye.y += 0.018 * impact;
@@ -4230,10 +4238,12 @@ window.realmScene = function (THREE, K, pick, inspect, folk) {
       const fallenA = wipedA ? ease(0.507, 0.085) : 0,
         fallenB = e.kills === e.right ? ease(0.507, 0.085) : 0,
         born = ease(0, 0.09);
-      a.p.rotation.z = fallenA * 1.5;
-      a.p.position.y = -0.5 * (fallenA ? ease(0.63, 0.1) : 0) + (smashB ? 0.3 * sin(pi * fallenA) : 0);
+      // how somebody dies: 0 falls and comes apart, 1 burns after a dragon's breath, 2 the mist of the undead takes him
+      const deathOf = (killer) => (killer.f === 5 ? 1 : killer.f === 4 ? 2 : 0),
+        tilt = (death) => (death === 2 ? 0.2 : 1.5);
+      a.p.rotation.z = fallenA * tilt(deathOf(b));
+      a.p.position.y = smashB ? 0.3 * sin(pi * fallenA) : 0;
       a.root.scale.setScalar(0.626 * (0.55 + 0.45 * born) * (1 - ease(0.93, 0.07)));
-      if (fallenA && k > 0.73) a.root.visible = false;
       streak(trails[0], a, k, HIT);
       strike(a, k, HIT);
       for (const who of [a, b])
@@ -4259,7 +4269,7 @@ window.realmScene = function (THREE, K, pick, inspect, folk) {
       if (e.lost && !fallenA) a.torso.rotation.z += (smashB ? 0.45 : 0.3) * pulse(0.487, 0.075);
       // the defence: a flinch or a parry, then the answer if there is one
       b.root.position.set(
-        x + 0.59 + (e.kills ? 0.2 : 0.07) * (smashA ? 1.7 : 1) * (ease(0.489, 0.03) - ease(0.55, 0.07)) - dash * (charge ? ease(0.4, 0.089) - ease(0.525, 0.11) : ease(0.445, 0.044) - ease(0.525, 0.07)) + (smashA ? 0.42 : 0.2) * fallenB,
+        x + 0.59 + (e.kills ? 0.2 : 0.07) * (smashA ? 1.7 : 1) * (ease(0.489, 0.03) - ease(0.55, 0.07)) - dash * (charge ? ease(0.4, 0.089) - ease(0.525, 0.11) : ease(0.445, 0.044) - ease(0.525, 0.07)) + (smashA ? 0.36 : 0.02) * fallenB,
         answers ? leap(b, HIT) : 0,
         z + 0.19,
       );
@@ -4271,15 +4281,33 @@ window.realmScene = function (THREE, K, pick, inspect, folk) {
         if (!answers) b.torso.rotation.y += 0.5 * (ease(0.44, 0.045) - ease(0.53, 0.05)) * (e.blocked ? 1 : 0.4);
         b.torso.rotation.z += (e.kills ? 0.34 : 0.12) * (smashA ? 1.5 : 1) * pulse(0.487, 0.075);
       }
-      b.p.rotation.z = fallenB * 1.5;
-      b.p.position.y = -0.5 * (fallenB ? ease(0.63, 0.1) : 0) + (smashA ? 0.3 * sin(pi * fallenB) : 0);
+      b.p.rotation.z = fallenB * tilt(deathOf(a));
+      b.p.position.y = smashA ? 0.3 * sin(pi * fallenB) : 0;
       b.root.scale.setScalar((b.f === 8 ? 0.67 : 0.61) * (0.4 + 0.6 * born) * (1 - ease(0.93, 0.07)));
-      if (fallenB && k > 0.73) b.root.visible = false;
       if (b.f === 1 && answers) shoot((k - 0.455) / 0.034, x + 0.3, z + 0.3, ax + 0.1, az);
       if (af === 5) folk.drake(a, t, { ...flight, beat, bank: flight ? 0.4 * sin(2 * pi * flight.u) * flight.fly * (bend < 0 ? 1 : -1) : 0, up: a.breath[0], out: a.breath[1] });
       if (b.f === 5) folk.drake(b, t + 2.3, { up: b.breath[0], out: b.breath[1] });
       if (af === 5 && k < 0.6) spit(a, burning, x + 0.55, 0.62, z + 0.19);
       else if (b.f === 5 && answers) spit(b, burning, ax + 0.05, 0.62, az);
+      // the end runs in real seconds, whatever the choreography does: it goes on while the outcome is read
+      [[a, b, fallenA, -1], [b, a, fallenB, 1]].forEach(([who, killer, fallen, side], i) => {
+        const death = deathOf(killer);
+        if (!fallen) fight.down[i] = null;
+        else if (death === 2 || fallen > 0.9) fight.down[i] ??= motionTime;
+        const t = fight.down[i] === null ? -1 : motionTime - fight.down[i],
+          gone = t < 0 ? 0 : clamp([t / 1.35, (t - 0.3) / 1.3, (t - 0.6) / 1][death]),
+          { doom } = who;
+        doom.gone.value = gone;
+        doom.mode.value = death;
+        doom.side.value = side;
+        doom.charred.value = death === 1 && (fallen || (fight.down[i] === null && (side > 0 ? e.kills === e.right : wipedA))) ? Math.max(fallen, smooth((burning - 0.35) / 0.9)) : 0;
+        // the mist draws him down into the ground
+        if (death === 2 && t > 0) who.p.position.y -= 0.75 * smooth((t - 0.6) / 1.1);
+        who.shade.opacity = 1 - gone;
+        if (gone === 1) who.root.visible = false;
+        const { x: px, z: pz } = who.root.position;
+        ends[i].show(t, death, px, pz, side);
+      });
       flare.position.set(x + 0.12, 0.93, z + 0.58);
       flare.color.setHex([0xffedb5, 0xa0ffce, 0xffbb39, 0xff6a28, 0xb183ff, 0xff5221][af]);
       flare.intensity = impact * (hammer ? 2.6 : 1.7);

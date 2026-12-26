@@ -27,7 +27,7 @@ window.boot = async function (T, K, offline = false) {
     ['hall', 'win', 'march'].map((n) => [n, new Audio(n + '.mp3')]),
   );
   // client/art/krone/sounds.mjs builds these; several takes each, so no two blows sound the same
-  const TAKES = { swipe: 3, parry: 3, iron: 3, buckler: 2, chop: 2, bow: 3, pull: 1, arrow: 2, stuck: 1, fire: 1, blaze: 1, inhale: 1, wing: 2, lift: 2, count: 3, block: 2, sift: 2, tally: 1, walk: 1, build: 1, pick: 6, muster: 6, charge: 6, cry: 6, tactic: 3, guard: 3, smash: 2, dent: 2, death: 9, drop: 4 };
+  const TAKES = { swipe: 3, parry: 3, iron: 3, buckler: 2, chop: 2, bow: 3, pull: 1, arrow: 2, stuck: 1, fire: 1, blaze: 1, inhale: 1, wing: 2, lift: 2, count: 3, block: 2, sift: 2, tally: 1, walk: 1, build: 1, pick: 6, muster: 6, charge: 6, cry: 6, tactic: 3, guard: 3, smash: 2, dent: 2, death: 9, drop: 4, fade: 3, reap: 2, rend: 2 };
   for (const [n, takes] of Object.entries(TAKES))
     for (let i = 0; i < takes; i++) audio[n + i] = new Audio('sound/' + n + i + '.mp3');
   // one recording of a throw per die, twice over for a big fight
@@ -109,7 +109,7 @@ window.boot = async function (T, K, offline = false) {
   function sweep(f, at) {
     // the Himmelsgarde swings burning blades
     if (f < 0 && at === 0) play('fire0', 0.4);
-    strikeSound(f === 1 ? 'bow' : f === 5 ? 'blaze' : 'swipe', heavy(f) ? 0.78 : 1);
+    strikeSound(f === 1 ? 'bow' : f === 5 ? 'blaze' : f === 4 ? 'reap' : 'swipe', heavy(f) ? 0.78 : 1);
   }
   // before a blow falls the weapon is raised: the bow creaks, a dragon draws breath, everything else sweeps through the air
   function raise(f, share = 1) {
@@ -136,6 +136,7 @@ window.boot = async function (T, K, offline = false) {
     if (f === 5) return;
     if (f === 2) return strikeSound(blocked ? 'dent' : 'smash');
     if (f === 1) return strikeSound(blocked ? 'stuck' : 'arrow');
+    if (f === 4 && !blocked) return strikeSound('rend');
     strikeSound(blocked ? (heavy(f) ? 'buckler' : 'parry') : heavy(f) ? 'chop' : 'iron');
   }
   // Whoever falls is heard: first the voice, then the body on the ground. Houses 0 to 5, freie Wache, Tempelritter, Himmelsgarde.
@@ -1370,6 +1371,8 @@ window.boot = async function (T, K, offline = false) {
       sum = reckon(c),
       strikesBack = sum.back.n > 0,
       backThrough = Math.max(0, sum.back.n - sum.cover.n),
+      // the defender only raises his weapon if something gets past the shields
+      ripostes = backThrough > 0,
       chip = (n, label, kind) => '<span class="' + kind + '">' + num(n, 30) + label + '</span>',
       hits = chip(sum.hits.n, 'Treffer', 'atk'),
       blocks = '<i>−</i>' + chip(Math.min(sum.hits.n, sum.blocks.n), 'geblockt', 'def'),
@@ -1383,17 +1386,22 @@ window.boot = async function (T, K, offline = false) {
       wipedD = e.kills === e.right,
       wipedA = e.lost === e.left,
       // whoever strikes in this fight, and the slowest weapon among them sets the pace
-      fighters = [af, ...(strikesBack ? [df] : [])],
+      fighters = [af, ...(ripostes ? [df] : [])],
       pace = fighters.includes(5) ? 3300 : fighters.includes(2) ? 2350 : 1900;
     const once = new Set(),
       at = (on, key, act) => on && !once.has(key) && (once.add(key), act());
     // the last cry as a figure begins to topple, the fall when it reaches the ground (moments of scene.js);
     // if both fall, the second cry waits until the first has faded
     const falls = (k) => {
-        for (const [dies, f, cry, ground] of [[wipedD, df, 0.503, 0.572], [wipedA, af, wipedD ? 0.55 : 0.503, wipedD ? 0.6 : 0.572]]) {
+        for (const [dies, f, killer, cry, ground] of [[wipedD, df, af, 0.503, 0.572], [wipedA, af, df, wipedD ? 0.55 : 0.503, wipedD ? 0.6 : 0.572]]) {
           if (!dies) continue;
           at(k >= cry, 'cry' + cry, () => lastCry(kind(f, e.to), share));
-          at(k >= ground, 'drop' + ground, () => drop(kind(f, e.to), share));
+          // the mist of the undead lets nobody fall, it swallows him; a dragon leaves embers, everybody else dust
+          if (killer === 4) at(k >= cry + 0.02, 'fade' + ground, () => play('fade2', share));
+          else {
+            at(k >= ground, 'drop' + ground, () => drop(kind(f, e.to), share));
+            at(k >= ground + 0.03, 'fade' + ground, () => play(killer === 5 ? 'fade1' : 'fade0', share));
+          }
         }
       },
       // fights in the background have no picture to follow
@@ -1401,7 +1409,7 @@ window.boot = async function (T, K, offline = false) {
     // both blows land at the same moment, and both sides count their fallen
     const blow = () =>
       at(true, 'blow', () => {
-        if (sum.hits.n) contact(af, !!e.blocked && !e.kills);
+        contact(af, !e.kills);
         light(0);
         light(1);
         if (e.kills) fall(1, e.right, e.kills);
@@ -1418,9 +1426,9 @@ window.boot = async function (T, K, offline = false) {
         );
       });
     const answer = () =>
-      at(strikesBack || e.lost, 'answer', () => {
+      at(ripostes || e.lost, 'answer', () => {
         // a breath later for the ear, or the two blows would melt into one
-        if (strikesBack) setTimeout(() => film === c && contact(df, !e.lost), 70);
+        if (ripostes) setTimeout(() => film === c && contact(df, !e.lost), 70);
         if (e.lost) fall(0, e.left, e.lost);
         if (c.fast && wipedA) later(af, wipedD ? 420 : 0);
       });
@@ -1453,7 +1461,7 @@ window.boot = async function (T, K, offline = false) {
         light(0, sum.cover.dice);
         setDice('count', sum.back.dice, false, share);
         setTimeout(() => film === c && setDice('block', sum.cover.dice, false, share), 420);
-        swap(ring.line, 'Zugleich schlägt die Abwehr zu' + why(sum.back));
+        swap(ring.line, (ripostes ? 'Zugleich schlägt die Abwehr zu' : 'Die Abwehr kommt nicht zum Gegenschlag') + why(sum.back));
         swap(ring.foot, calc(chip(sum.back.n, sum.back.n === 1 ? 'Schlag' : 'Schläge', 'def'), '<i>−</i>' + chip(Math.min(sum.back.n, sum.cover.n), 'abgewehrt', 'atk'), '<i>=</i>' + chip(backThrough, 'durch', 'all')));
       },
       // what gets through on either side
@@ -1471,7 +1479,7 @@ window.boot = async function (T, K, offline = false) {
           [1000, showBlocks],
           ...(strikesBack ? [[1000, showBack]] : []),
           [900, () => (balance(), setTimeout(() => film === c && fighters.forEach((f) => raise(f, share)), 200))],
-          [230, () => (sweep(af), strikesBack && sweep(df, e.to))],
+          [230, () => (sweep(af), ripostes && sweep(df, e.to))],
           [900, () => (blow(), answer())],
         ]
       : [
@@ -1493,19 +1501,21 @@ window.boot = async function (T, K, offline = false) {
                 at(f === 5 ? burning >= -0.06 : k >= (f === 2 ? 0.425 : 0.455), 'sweep' + i, () => sweep(f, i ? e.to : undefined));
               });
               if (af === 5 ? burning >= 0.3 : k >= 0.489) blow();
-              if (strikesBack && df === 5 ? burning >= 0.3 : k >= 0.489) answer();
+              if (ripostes && df === 5 ? burning >= 0.3 : k >= 0.489) answer();
             },
           ],
+          // whoever falls gets time to vanish before the camera looks at the outcome
           [
-            1000,
+            wipedA || wipedD ? 1500 : 1000,
             null,
             (u) => {
               const k = 0.56 + u * 0.3;
-              scene.pose?.(k, e);
+              // the last flames burn out by themselves
+              scene.pose?.(k, e, pace === 3300 ? 1.8 + u : undefined);
               falls(k);
             },
           ],
-          [700, null],
+          [wipedA || wipedD ? 200 : 700, null],
         ];
     beats(c, list, () => result(c));
   }
