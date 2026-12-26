@@ -9,8 +9,12 @@
 <p><img src="docs/pages/patch-fresh.svg" width="100%" alt="Frisch serviert"></p>
 
 <details open>
-<summary><b>Samstag, 26. Dezember</b> · 24 Änderungen</summary>
+<summary><b>Samstag, 26. Dezember</b> · 28 Änderungen</summary>
 
+- 🟢 **Die zersplitterte Krone** · Zwölf Avatare: die sechs Herrscher und sechs eigene Zeichen, König und Elfenfürst sind gratis <sub>v1.70.28</sub>
+- 🟡 **Glutruine** · Unter dem Raumcode steht jetzt „Einladen“ <sub>v1.70.27</sub>
+- 🟡 **Donnerbalken** · In der Lobby hängen unter den Häuschen drei Holzschilder, „Du bist Host“ steht im eigenen Häuschen <sub>v1.70.26</sub>
+- 🟡 **Orakel** · Unter dem Kerzenkreis liegen jetzt drei Tarotkarten: Freunde einladen, Karten mischen, Bot dazu <sub>v1.70.25</sub>
 - 🔴 **Alle** · Kein heller Rand mehr um den farbigen Ring der Avatare <sub>v1.70.24</sub>
 - 🟡 **Alle** · Das Hauptmenü zeigt von jedem Spiel ein neues, scharfes Bild <sub>v1.70.23</sub>
 - 🟡 **Glutruine** · In der Lobby kopiert jetzt der Raumcode selbst den Link <sub>v1.70.22</sub>

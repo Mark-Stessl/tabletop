@@ -3,6 +3,7 @@
 
 import { GLIMM_ART, KORA_ART, LUMO_ART } from '../crocodoc/reefArt';
 import type { ReactNode } from 'react';
+import { KRONE_ART } from './kroneArt';
 import { SG_TOKENS, SIX_COLORS } from '@tabletop/shared';
 import { COLOR_HEX } from '../common';
 import { TOKEN_NAME } from '../stadtgold/sg';
@@ -40,6 +41,17 @@ const head = (name: string, guest: number, rarity?: Rarity, price = 0): Entry =>
   free: !rarity,
   tier: rarity && [rarity, price],
 });
+
+/** a ruler of Die zersplitterte Krone, cut from the game's own figure; without a price it is free */
+const ruler = (name: string, house: number, rarity?: Rarity, price = 0): Entry => ({
+  name,
+  node: <image href={`${import.meta.env.BASE_URL}krone/heads/${house}.webp`} width="256" height="256" />,
+  viewBox: '0 0 256 256',
+  photo: true,
+  free: !rarity,
+  tier: rarity && [rarity, price],
+});
+const sign = (name: keyof typeof KRONE_ART, rarity: Rarity, price: number): Entry => ({ name, node: <g dangerouslySetInnerHTML={{ __html: KRONE_ART[name] }} />, viewBox: '0 0 64 64', photo: true, tier: [rarity, price] });
 
 /** the golden outhouse */
 const GOLDEN_HUT = '<circle cx="80" cy="92" r="84" fill="#5b3a12"/><circle cx="80" cy="92" r="70" fill="#8a5a17"/><ellipse cx="80" cy="166" rx="60" ry="7" fill="#2a1a04" opacity=".55"/><path d="M28 72L80 30L132 72V158H28Z" fill="#e8ad34" stroke="#5a3206" stroke-width="3" stroke-linejoin="round"/><path d="M42 62V156M56 50V84M104 50V84M118 62V156" stroke="#a96d12" stroke-width="2.5"/><path d="M28 72h9v86h-9zM123 72h9v86h-9z" fill="#c4861e" stroke="#5a3206" stroke-width="3" stroke-linejoin="round"/><rect x="20" y="156" width="120" height="11" rx="3" fill="#a96d12" stroke="#5a3206" stroke-width="3" stroke-linejoin="round"/><path d="M80 6L153 67L141 81L80 30L19 81L7 67Z" fill="#f6c94c" stroke="#5a3206" stroke-width="3" stroke-linejoin="round"/><path d="M80 11L146 66" stroke="#fff6c8" stroke-width="4" fill="none" stroke-linecap="round"/><rect x="51" y="78" width="58" height="78" rx="5" fill="#ffd864" stroke="#5a3206" stroke-width="3" stroke-linejoin="round"/><path d="M66 80V154M94 80V154" stroke="#c4861e" stroke-width="2.5"/><path d="M57 84L57 140" stroke="#fff8d8" stroke-width="4" stroke-linecap="round"/><path d="M80 121C62 110 66 96 74 98Q79 99 80 104Q81 99 86 98C94 96 98 110 80 121Z" fill="#5a3206"/><circle cx="100" cy="128" r="5" fill="#fff0a8" stroke="#5a3206" stroke-width="2.5"/><path d="M64 8L66 -12L74 -2L80 -16L86 -2L94 -12L96 8Z" fill="#ffe47a" stroke="#5a3206" stroke-width="3" stroke-linejoin="round"/><circle cx="80" cy="-2" r="3.5" fill="#d9483c"/><path d="M24 34l4 11 11 4-11 4-4 11-4-11-11-4 11-4zM142 108l3 8 8 3-8 3-3 8-3-8-8-3 8-3zM132 22l2.5 7 7 2.5-7 2.5-2.5 7-2.5-7-7-2.5 7-2.5z" fill="#fffbe0"/>';
@@ -204,6 +216,26 @@ const SETS: { id: string; name: string; short: string; list: Entry[] }[] = [
       ['Kleehase', '<path d="M23 30 Q8 6 17 4 Q27 6 30 27Z M41 30 Q56 6 47 4 Q37 6 34 27Z" fill="#c99566" stroke="#6b4520" stroke-width="1.8"/><path d="M23 25 Q14 9 18 8 Q24 11 27 25Z M41 25 Q50 9 46 8 Q40 11 37 25Z" fill="#f0c6a8"/><circle cx="32" cy="41" r="19" fill="#d9a878" stroke="#6b4520" stroke-width="1.8"/><ellipse cx="32" cy="50" rx="10" ry="7.5" fill="#fbeedd"/><circle cx="24" cy="41" r="2.8" fill="#2a2216"/><circle cx="40" cy="41" r="2.8" fill="#2a2216"/><circle cx="32" cy="46.5" r="2.6" fill="#d9707a"/><path d="M28 51 Q32 54 36 51" fill="none" stroke="#2a2216" stroke-width="2" stroke-linecap="round"/><g transform="translate(44 25) scale(0.36) translate(-32 -30)"><g transform="rotate(45 32 30)"><path d="M32 30 C16 23 14 4 25 4 Q30 4 32 9 Q34 4 39 4 C50 4 48 23 32 30Z" fill="#58b045" stroke="#2f6a26" stroke-width="1.8" stroke-linejoin="round"/><path d="M23 16 Q28 10 32 16 Q36 10 41 16" fill="none" stroke="#c4ec9c" stroke-width="2.4" stroke-linecap="round"/></g><g transform="rotate(135 32 30)"><path d="M32 30 C16 23 14 4 25 4 Q30 4 32 9 Q34 4 39 4 C50 4 48 23 32 30Z" fill="#58b045" stroke="#2f6a26" stroke-width="1.8" stroke-linejoin="round"/><path d="M23 16 Q28 10 32 16 Q36 10 41 16" fill="none" stroke="#c4ec9c" stroke-width="2.4" stroke-linecap="round"/></g><g transform="rotate(225 32 30)"><path d="M32 30 C16 23 14 4 25 4 Q30 4 32 9 Q34 4 39 4 C50 4 48 23 32 30Z" fill="#58b045" stroke="#2f6a26" stroke-width="1.8" stroke-linejoin="round"/><path d="M23 16 Q28 10 32 16 Q36 10 41 16" fill="none" stroke="#c4ec9c" stroke-width="2.4" stroke-linecap="round"/></g><g transform="rotate(315 32 30)"><path d="M32 30 C16 23 14 4 25 4 Q30 4 32 9 Q34 4 39 4 C50 4 48 23 32 30Z" fill="#58b045" stroke="#2f6a26" stroke-width="1.8" stroke-linejoin="round"/><path d="M23 16 Q28 10 32 16 Q36 10 41 16" fill="none" stroke="#c4ec9c" stroke-width="2.4" stroke-linecap="round"/></g></g>'],
       ['Kleeblüte', '<path d="M32 40 V60 M32 54 Q22 54 19 47 M32 56 Q42 56 45 49" fill="none" stroke="#4e9440" stroke-width="3.6" stroke-linecap="round"/><circle cx="32" cy="25" r="17" fill="#f7b7d2"/><ellipse cx="47.0" cy="25.0" rx="6" ry="3.4" transform="rotate(0 47.0 25.0)" fill="#fff3f8" stroke="#c9668f" stroke-width="1"/><ellipse cx="45.0" cy="32.5" rx="6" ry="3.4" transform="rotate(30 45.0 32.5)" fill="#ee92b8" stroke="#c9668f" stroke-width="1"/><ellipse cx="39.5" cy="38.0" rx="6" ry="3.4" transform="rotate(60 39.5 38.0)" fill="#ee92b8" stroke="#c9668f" stroke-width="1"/><ellipse cx="32.0" cy="40.0" rx="6" ry="3.4" transform="rotate(90 32.0 40.0)" fill="#ee92b8" stroke="#c9668f" stroke-width="1"/><ellipse cx="24.5" cy="38.0" rx="6" ry="3.4" transform="rotate(120 24.5 38.0)" fill="#ee92b8" stroke="#c9668f" stroke-width="1"/><ellipse cx="19.0" cy="32.5" rx="6" ry="3.4" transform="rotate(150 19.0 32.5)" fill="#ee92b8" stroke="#c9668f" stroke-width="1"/><ellipse cx="17.0" cy="25.0" rx="6" ry="3.4" transform="rotate(180 17.0 25.0)" fill="#fff3f8" stroke="#c9668f" stroke-width="1"/><ellipse cx="19.0" cy="17.5" rx="6" ry="3.4" transform="rotate(210 19.0 17.5)" fill="#fff3f8" stroke="#c9668f" stroke-width="1"/><ellipse cx="24.5" cy="12.0" rx="6" ry="3.4" transform="rotate(240 24.5 12.0)" fill="#fff3f8" stroke="#c9668f" stroke-width="1"/><ellipse cx="32.0" cy="10.0" rx="6" ry="3.4" transform="rotate(270 32.0 10.0)" fill="#fff3f8" stroke="#c9668f" stroke-width="1"/><ellipse cx="39.5" cy="12.0" rx="6" ry="3.4" transform="rotate(300 39.5 12.0)" fill="#fff3f8" stroke="#c9668f" stroke-width="1"/><ellipse cx="45.0" cy="17.5" rx="6" ry="3.4" transform="rotate(330 45.0 17.5)" fill="#fff3f8" stroke="#c9668f" stroke-width="1"/><circle cx="32" cy="25" r="12.5" fill="#fff3f8"/><circle cx="27" cy="24" r="2.6" fill="#2a2216"/><circle cx="37" cy="24" r="2.6" fill="#2a2216"/><path d="M28 29.5 Q32 33 36 29.5" fill="none" stroke="#2a2216" stroke-width="2.4" stroke-linecap="round"/>'],
       ['Goldklee', '<path d="M32 32 Q33 50 43 60" fill="none" stroke="#a8741a" stroke-width="4.5" stroke-linecap="round"/><g transform="rotate(45 32 30)"><path d="M32 30 C16 23 14 4 25 4 Q30 4 32 9 Q34 4 39 4 C50 4 48 23 32 30Z" fill="#ffc93c" stroke="#a8741a" stroke-width="1.8" stroke-linejoin="round"/><path d="M23 16 Q28 10 32 16 Q36 10 41 16" fill="none" stroke="#fff3b0" stroke-width="2.4" stroke-linecap="round"/></g><g transform="rotate(135 32 30)"><path d="M32 30 C16 23 14 4 25 4 Q30 4 32 9 Q34 4 39 4 C50 4 48 23 32 30Z" fill="#ffc93c" stroke="#a8741a" stroke-width="1.8" stroke-linejoin="round"/><path d="M23 16 Q28 10 32 16 Q36 10 41 16" fill="none" stroke="#fff3b0" stroke-width="2.4" stroke-linecap="round"/></g><g transform="rotate(225 32 30)"><path d="M32 30 C16 23 14 4 25 4 Q30 4 32 9 Q34 4 39 4 C50 4 48 23 32 30Z" fill="#ffc93c" stroke="#a8741a" stroke-width="1.8" stroke-linejoin="round"/><path d="M23 16 Q28 10 32 16 Q36 10 41 16" fill="none" stroke="#fff3b0" stroke-width="2.4" stroke-linecap="round"/></g><g transform="rotate(315 32 30)"><path d="M32 30 C16 23 14 4 25 4 Q30 4 32 9 Q34 4 39 4 C50 4 48 23 32 30Z" fill="#ffc93c" stroke="#a8741a" stroke-width="1.8" stroke-linejoin="round"/><path d="M23 16 Q28 10 32 16 Q36 10 41 16" fill="none" stroke="#fff3b0" stroke-width="2.4" stroke-linecap="round"/></g><circle cx="26" cy="29" r="2.8" fill="#2a2216"/><circle cx="38" cy="29" r="2.8" fill="#2a2216"/><path d="M27 35 Q32 39.5 37 35" fill="none" stroke="#2a2216" stroke-width="2.6" stroke-linecap="round"/>'],
+    ],
+  },
+  {
+    // appended last, like every new set. King and elf are free; the others stay locked until the coins are tested
+    id: 'krone',
+    name: 'Die zersplitterte Krone',
+    short: 'Krone',
+    list: [
+      ruler('König', 0),
+      ruler('Elfin', 1),
+      ruler('Zwergenkönig', 2, 'selten', 250),
+      ruler('Orkhäuptling', 3, 'selten', 250),
+      ruler('Totenfürst', 4, 'legendaer', 500),
+      ruler('Flammendrache', 5, 'legendaer', 500),
+      sign('Zersplitterte Krone', 'legendaer', 500),
+      sign('Kronensplitter', 'selten', 250),
+      sign('Drachenei', 'selten', 250),
+      sign('Elfenbaum', 'gewoehnlich', 100),
+      sign('Zwergenhammer', 'gewoehnlich', 100),
+      sign('Goldlore', 'gewoehnlich', 100),
     ],
   },
 ];

@@ -6,7 +6,7 @@
 
 <p align="center"><b>The goal:</b> board and card games in 3D that friends play together online in the browser, each in its own room with its own look, smooth enough to play every day. All games and looks are our own.</p>
 
-<p align="center"><img src="docs/pages/progress.svg" width="100%" alt="57 done, 27 open"></p>
+<p align="center"><img src="docs/pages/progress.svg" width="100%" alt="59 done, 25 open"></p>
 
 <p align="center"><a href="DONE.md">Done and learned</a> · <a href="PATCHNOTES.md">Patch notes</a></p>
 
@@ -20,14 +20,12 @@
 <p><img src="docs/pages/goals-lobbies-and-main-menu.svg" width="100%" alt="Lobbies and main menu"></p>
 
 - [ ] Test with friends: join by the four-letter code and by the link in every game
-- [ ] Orakel and Donnerbalken lobby: a tidier lower panel (previews first)
 
 <p><img src="docs/pages/goals-die-zersplitterte-krone.svg" width="100%" alt="Die zersplitterte Krone"></p>
 
 - [ ] Play a whole game with friends on the big island: length, the six houses against each other, the coins at the end
 - [ ] The same on the seven islands (harbours, bridge to the middle, 50 shards)
 - [ ] Test with 6 players: does the map stay smooth, does a bot take over when somebody leaves?
-- [ ] Avatars for the profile: the six rulers and own ones (previews first)
 
 <p><img src="docs/pages/goals-glutruine.svg" width="100%" alt="Glutruine"></p>
 

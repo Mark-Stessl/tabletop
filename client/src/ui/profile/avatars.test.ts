@@ -13,7 +13,7 @@ describe('profile catalogue', () => {
     expect(AVATAR_SETS.flatMap((s) => s.items).every((a) => a.name)).toBe(true);
   });
   it('gives away only the animals and colours the database takes', () => {
-    expect(AVATARS.filter((a) => !a.price).map((a) => a.set)).toEqual([...Array(6).fill('tiere'), 'crocodoc', 'zinnenwacht', ...Array(3).fill('donnerbalken')]);
+    expect(AVATARS.filter((a) => !a.price).map((a) => a.set)).toEqual([...Array(6).fill('tiere'), 'crocodoc', 'zinnenwacht', ...Array(3).fill('donnerbalken'), 'krone', 'krone']);
     expect(PROFILE_COLORS.flatMap((c, i) => (c.price ? [] : [i])).every((i) => i <= 11)).toBe(true);
   });
 });
@@ -32,8 +32,8 @@ describe('shop list', () => {
     expect(rows).toEqual(shown);
     expect(rows.length).toBeGreaterThan(0);
   });
-  it('lets the database wear the free figures: 0 to 6, the Zinnenwacht knight (61) and three Donnerbalken heads', () => {
-    expect(sql).toContain('new.avatar > 6 and new.avatar not in (61, 69, 70, 71)');
-    expect(AVATARS.filter((a) => !a.price).map((a) => a.index)).toEqual([0, 1, 2, 3, 4, 5, 6, 61, 69, 70, 71]);
+  it('lets the database wear the free figures: 0 to 6, the Zinnenwacht knight (61) three Donnerbalken heads and two rulers of the Krone', () => {
+    expect(sql).toContain('new.avatar > 6 and new.avatar not in (61, 69, 70, 71, 92, 93)');
+    expect(AVATARS.filter((a) => !a.price).map((a) => a.index)).toEqual([0, 1, 2, 3, 4, 5, 6, 61, 69, 70, 71, 92, 93]);
   });
 });

@@ -10,9 +10,9 @@ import { toast } from 'sonner';
 import { orakel, OR_SIGNS, type OrSeat, type OrSign, type RoomInfo } from '@tabletop/shared';
 import { roomLink } from '../../net/session';
 import { play } from '../../audio/sound';
-import { BotIcon, CardTop, CheckIcon, copyText, CrownIcon, EASE_OUT, LinkIcon, PlusIcon, XIcon } from '../common';
+import { BotIcon, BackIcon, HostChip, CheckIcon, copyText, CrownIcon, EASE_OUT, LinkIcon, PlusIcon, XIcon } from '../common';
 import { OrakelOrb, SIGN_COLOR, SIGN_LABEL, SignIcon } from './OrIcons';
-import { BRASS, BRASS_BTN, CornerStars } from './brass';
+import { BRASS, BRASS_BTN } from './brass';
 
 interface Props {
   room: RoomInfo;
@@ -106,7 +106,7 @@ export function OrLobby({ room, seats, playerId, isHost, hostTab, onAddBot, onRe
       </motion.header>
 
       {/* ---- the candle circle: twelve zodiac candles around a dark table ---- */}
-      <div className="relative w-[min(1000px,_100%)] [aspect-ratio:1000_/_640] m-[10px_0_6px]" role="radiogroup" aria-label="Sternzeichen wählen">
+      <div className="relative w-[min(1000px,_100%,_calc((100dvh_-_370px)_*_1.5625))] min-w-[min(640px,_100%)] [aspect-ratio:1000_/_640]" role="radiogroup" aria-label="Sternzeichen wählen">
         <svg viewBox="0 0 1000 640" className="absolute inset-0 w-full h-full overflow-visible" aria-hidden>
           <defs>
             <radialGradient id="orl-wood" cx="50%" cy="45%" r="60%">
@@ -199,55 +199,18 @@ export function OrLobby({ room, seats, playerId, isHost, hostTab, onAddBot, onRe
         })}
       </div>
 
-      {/* ---- glass panel: code, link, bots, start ---- */}
-      <motion.section className={`orl__panel relative !pt-[64px] ${BRASS}`} initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.35, duration: 0.45, ease: EASE_OUT }}>
-        <CardTop onLeave={onLeave} hostTab={hostTab} />
-        <CornerStars />
-        <div className="orl__code-wrap">
-          <p className="orl__label m-[0_0_8px] [color:rgba(214,_224,_255,_0.6)] [font:700_11px/1_var(--font-sans)] [letter-spacing:0.14em] uppercase">Raumcode</p>
-          <div className="flex gap-[6px] p-[6px_4px_10px] [perspective:700px]" aria-label={`Raumcode ${room.code.split('').join(' ')}`}>
-            {/* every letter a small tarot card, turned over one after another and laid out as a fan */}
-            {room.code.split('').map((ch, i, all) => (
-              <motion.span
-                key={i}
-                className="orl__tarot"
-                style={{ ['--r' as string]: `${(i - (all.length - 1) / 2) * 5}deg`, ['--y' as string]: `${Math.abs(i - (all.length - 1) / 2) * 3}px` }}
-                initial={{ rotateY: 180, opacity: 0 }}
-                animate={{ rotateY: 0, opacity: 1 }}
-                transition={{ delay: 0.45 + i * 0.13, type: 'spring', duration: 0.9, bounce: 0.25 }}
-              >
-                <span className="mt-[3px] [color:rgba(233,_199,_123,_0.8)] [font:700_7.5px/1_var(--font-display)] [letter-spacing:0.12em]">{['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII'][i]}</span>
-                <b className="orl__tarot-ch">{ch}</b>
-                <span className="mb-[3px] [color:#e9c77b] text-[8px] [line-height:1] opacity-[0.85]" aria-hidden>
-                  ✦
-                </span>
-              </motion.span>
-            ))}
-          </div>
-        </div>
-
-        <div className="grid [justify-items:center]">
-          <p className="orl__label m-[0_0_8px] [color:rgba(214,_224,_255,_0.6)] [font:700_11px/1_var(--font-sans)] [letter-spacing:0.14em] uppercase">
-            Spieler · <NumberFlow value={count} /> / {orakel.OR_MAX_PLAYERS}
-          </p>
-          <div className="flex gap-[8px] mb-[10px]" aria-hidden>
-            {Array.from({ length: orakel.OR_MAX_PLAYERS }, (_, i) => {
-              const s = seats[i];
-              return (
-                <span key={i} className="orl__dot grid [place-items:center] w-[28px] h-[28px] rounded-[50%] [border:1px_dashed_rgba(214,_224,_255,_0.22)] data-[on]:[border:1px_solid_var(--sc)] data-[on]:[background:rgba(8,_8,_28,_0.6)] data-[on]:[box-shadow:0_0_14px_-3px_var(--sc)]" data-on={!!s || undefined} style={s ? { ['--sc' as string]: SIGN_COLOR[s.color] } : undefined}>
-                  <AnimatePresence>
-                    {s && (
-                      <motion.i key={s.id} initial={{ scale: 0 }} animate={{ scale: 1 }} exit={{ scale: 0 }} transition={{ type: 'spring', duration: 0.4, bounce: 0.4 }}>
-                        <SignIcon sign={s.color} />
-                      </motion.i>
-                    )}
-                  </AnimatePresence>
-                </span>
-              );
-            })}
-          </div>
-          <div className="flex gap-[8px]">
-            <button className={`or-pill or-pill--small !min-h-[34px] ${BRASS_BTN}`} onClick={copyLink}>
+      {/* ---- three tarot cards: call friends, start, fill the seats ---- */}
+      <motion.section className="orl__cards" initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.35, duration: 0.45, ease: EASE_OUT }}>
+        <div className="orl__side">
+          <button type="button" className="card-top__back orl__back" onClick={onLeave} aria-label="Zurück zur Spieleauswahl">
+            <BackIcon /> Zurück
+          </button>
+          <div className="orl__card [rotate:-4deg]">
+            <p className="orl__card-name">Freunde rufen</p>
+            <b className="orl__code" aria-label={`Raumcode ${room.code.split('').join(' ')}`}>
+              {room.code}
+            </b>
+            <button className={`or-pill or-pill--small !min-h-[36px] ${BRASS_BTN}`} onClick={copyLink}>
               <span className="relative inline-grid size-[13px] [place-items:center]">
                 <AnimatePresence initial={false} mode="popLayout">
                   <motion.span
@@ -264,18 +227,13 @@ export function OrLobby({ room, seats, playerId, isHost, hostTab, onAddBot, onRe
               </span>
               {copied ? 'Kopiert' : 'Einladen'}
             </button>
-            {isHost && !full && (
-              <button className={`or-pill or-pill--small !min-h-[34px] ${BRASS_BTN}`} onClick={onAddBot}>
-                <PlusIcon size={13} /> Bot
-              </button>
-            )}
           </div>
         </div>
 
-        <div className="grid [justify-items:center] gap-[8px]">
+        <div className="orl__card orl__card--big">
+          <p className="orl__card-name">Das Orakel wartet</p>
           {isHost ? (
-            <>
-              <motion.button
+            <motion.button
                 className="or-pill or-pill--go relative overflow-hidden [box-shadow:0_0_0_3px_#0c0a22,_0_0_0_4px_#f6dc98,_0_0_26px_-4px_rgba(246,220,152,0.8)]! disabled:[box-shadow:0_0_0_3px_#0c0a22,_0_0_0_4px_rgba(233,199,123,0.45)]!"
                 disabled={!canStart}
                 whileTap={canStart ? { scale: 0.96 } : undefined}
@@ -287,8 +245,6 @@ export function OrLobby({ room, seats, playerId, isHost, hostTab, onAddBot, onRe
                 Karten mischen
                 {canStart && <span aria-hidden className="animate-shine pointer-events-none absolute inset-y-0 left-0 w-[34%] [background:linear-gradient(90deg,transparent,rgba(255,_255,_255,_0.5),transparent)]" />}
               </motion.button>
-              <p className="orl__hint">{count < orakel.OR_MIN_PLAYERS ? `Mindestens ${orakel.OR_MIN_PLAYERS} Spieler` : `${orakel.roundsFor(count)} Runden`}</p>
-            </>
           ) : (
             <div className="waiting orl__hint">
               <span className="waiting__dots" aria-hidden>
@@ -299,6 +255,28 @@ export function OrLobby({ room, seats, playerId, isHost, hostTab, onAddBot, onRe
               Warten auf {host ? host.name : 'den Host'}…
             </div>
           )}
+          <p className="orl__hint">
+            <NumberFlow value={count} /> von {orakel.OR_MAX_PLAYERS} Spielern · {count < orakel.OR_MIN_PLAYERS ? `mindestens ${orakel.OR_MIN_PLAYERS}` : `${orakel.roundsFor(count)} Runden`}
+          </p>
+        </div>
+
+        <div className="orl__side">
+          {hostTab && (
+            <span className="orl__host">
+              <HostChip />
+            </span>
+          )}
+          <div className="orl__card [rotate:4deg]">
+            <p className="orl__card-name">{full ? 'Kreis voll' : 'Platz füllen'}</p>
+            <BotIcon size={38} />
+            {isHost && !full ? (
+              <button className={`or-pill or-pill--small !min-h-[36px] ${BRASS_BTN}`} onClick={onAddBot}>
+                <PlusIcon size={13} /> Bot dazu
+              </button>
+            ) : (
+              <p className="orl__hint">{full ? 'Alle Plätze besetzt' : `Noch ${orakel.OR_MAX_PLAYERS - count} frei`}</p>
+            )}
+          </div>
         </div>
       </motion.section>
     </div>
