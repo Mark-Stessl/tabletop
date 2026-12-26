@@ -9,8 +9,9 @@
 <p><img src="docs/pages/patch-fresh.svg" width="100%" alt="Frisch serviert"></p>
 
 <details open>
-<summary><b>Samstag, 26. Dezember</b> · 1 Änderung</summary>
+<summary><b>Samstag, 26. Dezember</b> · 2 Änderungen</summary>
 
+- 🟡 **Allgemein** · „Quellen & Lizenzen“ nennt jetzt auch die Musik von Schnappalarm und die Karten von Orakel <sub>v1.69.3</sub>
 - 🟡 **Allgemein** · „Quellen & Lizenzen“ nennt jetzt auch die Herkunft der Bilder und Klänge von Donnerbalken und Seeschlacht <sub>v1.69.2</sub>
 
 </details>

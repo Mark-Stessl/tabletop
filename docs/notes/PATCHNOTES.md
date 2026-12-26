@@ -1,5 +1,7 @@
 # Patch notes
 
+- `v1.69.3` · 2026-12-26 · Allgemein: 🟡 **Überarbeitung** · „Quellen & Lizenzen“ nennt jetzt auch die Musik von Schnappalarm und die Karten von Orakel
+
 - `v1.69.2` · 2026-12-26 · Allgemein: 🟡 **Überarbeitung** · „Quellen & Lizenzen“ nennt jetzt auch die Herkunft der Bilder und Klänge von Donnerbalken und Seeschlacht
 
 - `v1.69.1` · 2026-12-25 · Drachenhort: 🔴 **Fix** · Krone und Kelch beim Drachen sind nicht mehr durchsichtig; schönere Fackeln und Münzen
