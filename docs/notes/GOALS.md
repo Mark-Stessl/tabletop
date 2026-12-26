@@ -72,6 +72,5 @@ Games that already exist elsewhere get our own name, art and world; rules may st
 - [ ] Das Spiel des Lebens
 - [ ] 3D chess
 - [ ] Exploding Kittens
-- [ ] Risiko
 - [ ] Lambs and Tigers (board game)
 - [ ] Volleyball in first person (needs physics: Rapier, already used for the dice; the host must decide the ball so everyone sees the same)

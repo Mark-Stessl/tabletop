@@ -4,7 +4,7 @@ import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { toast } from 'sonner';
 import { motion } from 'motion/react';
 import NumberFlow from '@number-flow/react';
-import { crOutPlaces, crPlaces, sePlaces, ecPlaces, zwPlaces, fbOutPlaces, fbPlaces, hpOutPlaces, hpPlaces, menschOutPlaces, menschPlaces, orPlaces, dbPlaces, dhPlaces, sgOutPlaces, sgPlaces, stadtgold, type Place } from '@tabletop/shared';
+import { crOutPlaces, crPlaces, sePlaces, ecPlaces, zwPlaces, fbOutPlaces, fbPlaces, hpOutPlaces, hpPlaces, menschOutPlaces, menschPlaces, orPlaces, dbPlaces, dhPlaces, krOutPlaces, krPlaces, sgOutPlaces, sgPlaces, stadtgold, type Place } from '@tabletop/shared';
 import { coinsOut, coinsReport, coinsStart, useAccount } from '../net/account';
 import { Coin } from './Coin';
 import { crToast } from './crocodoc/crToast';
@@ -37,6 +37,8 @@ function placesOf(r: ReturnType<typeof useRoom>): Place[] | null {
       return r.dh?.game ? dhPlaces(r.dh.game, r.dh.seats) : null;
     case 'orakel':
       return r.or?.game ? orPlaces(r.or.game, r.or.seats) : null;
+    case 'krone':
+      return r.kr?.game ? krPlaces(r.kr.game, r.kr.seats) : null;
     case 'donnerbalken':
       return r.db?.game ? dbPlaces(r.db.game, r.db.seats) : null;
     default:
@@ -61,6 +63,8 @@ function earlyPlacesOf(r: ReturnType<typeof useRoom>, me: string | null | undefi
       return r.hp?.game ? hpOutPlaces(r.hp.game, r.hp.seats, me) : null;
     case 'crocodoc':
       return r.cr?.game ? crOutPlaces(r.cr.game, r.cr.seats, me) : null;
+    case 'krone':
+      return r.kr?.game ? krOutPlaces(r.kr.game, r.kr.seats, me) : null;
     default:
       return null;
   }

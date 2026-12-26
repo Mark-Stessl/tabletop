@@ -6,27 +6,34 @@
 
 <p align="center">🟢 <b>Neu</b> &nbsp;&nbsp; 🟡 <b>Überarbeitung</b> &nbsp;&nbsp; 🔴 <b>Fix</b></p>
 
-<p><img src="docs/pages/patch-fresh.svg" width="100%" alt="Frisch serviert"></p>
-
-<details open>
-<summary><b>Samstag, 26. Dezember</b> · 2 Änderungen</summary>
-
-- 🟡 **Allgemein** · „Quellen & Lizenzen“ nennt jetzt auch die Musik von Schnappalarm und die Karten von Orakel <sub>v1.69.3</sub>
-- 🟡 **Allgemein** · „Quellen & Lizenzen“ nennt jetzt auch die Herkunft der Bilder und Klänge von Donnerbalken und Seeschlacht <sub>v1.69.2</sub>
-
-</details>
+<p align="center"><img src="docs/pages/patch-v1-70-0.svg" width="100%" alt="Krone: Neues Spiel: Die zersplitterte Krone"></p>
 
 <details>
-<summary><b>Freitag, 25. Dezember</b> · 1 Änderung</summary>
+<summary><b>Alle Details lesen</b></summary>
 
+> Dieser Patch bringt Neues, Überarbeitungen und Fehlerbehebungen.
+
+## 📋 Patch-Details
+- 🟢 **Neu** · Erobere Länder, sammle Kronensplitter und halte den Thron, für 2 bis 6 Spieler, mit Bots und Münzen
+- 🟢 **Neu** · Sechs Völker mit eigener Stärke: Menschen, Elfen, Zwerge, Orks, Untote und Drachen
+- 🟢 **Neu** · Kämpfe siehst du aus der Nähe, jedes Volk schlägt, blockt und besiegt anders
+- 🟢 **Neu** · Zwei Karten: Klassisch und die größeren Sieben Inseln mit Brücken und Häfen
+- 🟢 **Neu** · Burgen, Minen, Städte und Häfen lassen sich ausbauen, Schreine und Ruinen erobern
+- 🟢 **Neu** · Ein Regelbuch zum Blättern mit Bildern
+
+- 🟡 **Glutruine** · Drachenhort heißt jetzt Glutruine <sub>v1.69.4</sub>
+- 🟡 **Allgemein** · „Quellen & Lizenzen“ nennt jetzt auch die Musik von Schnappalarm und die Karten von Orakel <sub>v1.69.3</sub>
+- 🟡 **Allgemein** · „Quellen & Lizenzen“ nennt jetzt auch die Herkunft der Bilder und Klänge von Donnerbalken und Seeschlacht <sub>v1.69.2</sub>
 - 🔴 **Drachenhort** · Krone und Kelch beim Drachen sind nicht mehr durchsichtig; schönere Fackeln und Münzen <sub>v1.69.1</sub>
 
 </details>
 
-<p align="center"><img src="docs/pages/patch-v1-69-0.svg" width="100%" alt="Drachenhort: Rangliste und ein lautes „Du bist dran“"></p>
+<p><img src="docs/pages/patch-archive.svg" width="100%" alt="Frühere große Patches"></p>
+
+<p><img src="docs/pages/patch-v1-69-0.svg" width="100%" alt="Drachenhort: Rangliste und ein lautes „Du bist dran“"></p>
 
 <details>
-<summary><b>Alle Details lesen</b></summary>
+<summary>Details</summary>
 
 > Dieser Patch bringt Neues, Überarbeitungen und Fehlerbehebungen.
 
@@ -37,8 +44,6 @@
 - 🟡 **Drachenhort** · Online-Punkt und ✕ sitzen an den Ecken der Wappen; im Spiel steht nur noch der Raum-Code <sub>v1.68.1</sub>
 
 </details>
-
-<p><img src="docs/pages/patch-archive.svg" width="100%" alt="Frühere große Patches"></p>
 
 <p><img src="docs/pages/patch-v1-68-0.svg" width="100%" alt="Drachenhort: Banner aufgeräumt"></p>
 

@@ -1,5 +1,22 @@
 # Patch notes
 
+# 🚀 `v1.70.0` · 2026-12-26 · Krone: Neues Spiel: Die zersplitterte Krone
+
+> Dieser Patch bringt Neues, Überarbeitungen und Fehlerbehebungen.
+
+## 📋 Patch-Details
+- 🟢 **Neu** · Erobere Länder, sammle Kronensplitter und halte den Thron, für 2 bis 6 Spieler, mit Bots und Münzen
+- 🟢 **Neu** · Sechs Völker mit eigener Stärke: Menschen, Elfen, Zwerge, Orks, Untote und Drachen
+- 🟢 **Neu** · Kämpfe siehst du aus der Nähe, jedes Volk schlägt, blockt und besiegt anders
+- 🟢 **Neu** · Zwei Karten: Klassisch und die größeren Sieben Inseln mit Brücken und Häfen
+- 🟢 **Neu** · Burgen, Minen, Städte und Häfen lassen sich ausbauen, Schreine und Ruinen erobern
+- 🟢 **Neu** · Ein Regelbuch zum Blättern mit Bildern
+
+---
+
+- `v1.69.4` · 2026-12-26 · Glutruine: 🟡 **Überarbeitung** · Drachenhort heißt jetzt Glutruine
+
+
 - `v1.69.3` · 2026-12-26 · Allgemein: 🟡 **Überarbeitung** · „Quellen & Lizenzen“ nennt jetzt auch die Musik von Schnappalarm und die Karten von Orakel
 
 - `v1.69.2` · 2026-12-26 · Allgemein: 🟡 **Überarbeitung** · „Quellen & Lizenzen“ nennt jetzt auch die Herkunft der Bilder und Klänge von Donnerbalken und Seeschlacht

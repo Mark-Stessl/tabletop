@@ -1,4 +1,4 @@
-// Drachenhort lobby: a castle wall with a niche for each of the six seats; a torch burns where somebody stands.
+// Glutruine lobby: a castle wall with a niche for each of the six seats; a torch burns where somebody stands.
 // The room code is carved above, the two modes and the host's start are below.
 
 import { useEffect, useRef, useState } from 'react';
@@ -70,7 +70,7 @@ export function DhLobby({ room, seats, mode, playerId, isHost, hostTab, onMode, 
           </div>
         )}
         <At x={800} y={46}>
-          <Heading title="Drachenhort" sub="Stiehl Steine aus der Ruine – aber bring sie nicht zum Einsturz." />
+          <Heading title="Glutruine" sub="Stiehl Steine aus der Ruine – aber bring sie nicht zum Einsturz." />
         </At>
         <At x={800} y={282}>
           <div className="dhw__tablet">

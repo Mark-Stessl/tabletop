@@ -27,6 +27,7 @@ import { CrGame } from './ui/crocodoc/CrGame';
 import { SeLobby } from './ui/seeschlacht/SeLobby';
 import { SeGame } from './ui/seeschlacht/SeGame';
 import { SE_TOASTER } from './ui/seeschlacht/seStyle';
+import { KrScreen } from './ui/KrScreen';
 import { DbScreen } from './ui/donnerbalken/DbScreen';
 import { CR_TOASTER } from './ui/crocodoc/crStyle';
 import { ZwLobby } from './ui/zinnenwacht/ZwLobby';
@@ -112,7 +113,7 @@ export function App() {
   useEffect(() => {
     if (lookAvatar >= 0 && lookRoom && r.connection === 'open') sendLook.current(lookAvatar, lookColor);
   }, [lookAvatar, lookColor, lookRoom, r.playerId, r.connection]);
-  const hasState = !!r.state || !!r.sg || !!r.fb || !!r.hp || !!r.or || !!r.db || !!r.cr || !!r.se || !!r.ec || !!r.zw || !!r.dh;
+  const hasState = !!r.state || !!r.sg || !!r.fb || !!r.hp || !!r.or || !!r.kr || !!r.db || !!r.cr || !!r.se || !!r.ec || !!r.zw || !!r.dh;
 
   // a new match waits for every table: say mine is up, and show whom the others wait for
   const loading = r.room?.loading;
@@ -121,7 +122,7 @@ export function App() {
     if (tableUp && r.playerId && loading?.includes(r.playerId)) r.ready();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [tableUp, loading]);
-  const seated: { id: string; name: string }[] = r.state?.players ?? r.sg?.seats ?? r.fb?.seats ?? r.hp?.seats ?? r.cr?.seats ?? r.ec?.seats ?? r.zw?.seats ?? r.dh?.seats ?? r.or?.seats ?? r.db?.seats ?? [];
+  const seated: { id: string; name: string }[] = r.state?.players ?? r.sg?.seats ?? r.fb?.seats ?? r.hp?.seats ?? r.cr?.seats ?? r.ec?.seats ?? r.zw?.seats ?? r.dh?.seats ?? r.or?.seats ?? r.kr?.seats ?? r.db?.seats ?? [];
   const waitingFor = tableUp ? seated.filter((p) => p.id !== r.playerId && loading?.includes(p.id)).map((p) => p.name) : [];
 
   useEffect(() => {
@@ -154,7 +155,7 @@ export function App() {
       ? 'restoring'
       : !inRoom
         ? 'landing'
-        : r.db ? 'donnerbalken' : dhRoom ? (r.dh!.game ? 'dhGame' : 'dhLobby') : zwRoom
+        : r.kr ? 'krone' : r.db ? 'donnerbalken' : dhRoom ? (r.dh!.game ? 'dhGame' : 'dhLobby') : zwRoom
           ? r.zw!.game
             ? 'zwGame'
             : 'zwLobby'
@@ -191,11 +192,11 @@ export function App() {
             : 'game';
   // the home page shows its own pictures: a board only sits behind the invite view
   const [landingGame, setLandingGame] = useState<GameId>(loadGame);
-  const showBackdrop = !(screen === 'landing' && !invite) && screen !== 'game' && screen !== 'sgGame' && screen !== 'fbGame' && screen !== 'hpGame' && screen !== 'crGame' && screen !== 'seGame' && screen !== 'seLobby' && screen !== 'orGame' && screen !== 'orLobby' && screen !== 'donnerbalken' && screen !== 'ecGame' && screen !== 'zwGame' && screen !== 'dhGame' && screen !== 'dhLobby';
+  const showBackdrop = !(screen === 'landing' && !invite) && screen !== 'game' && screen !== 'sgGame' && screen !== 'fbGame' && screen !== 'hpGame' && screen !== 'crGame' && screen !== 'seGame' && screen !== 'seLobby' && screen !== 'orGame' && screen !== 'orLobby' && screen !== 'krone' && screen !== 'donnerbalken' && screen !== 'ecGame' && screen !== 'zwGame' && screen !== 'dhGame' && screen !== 'dhLobby';
   // the 3D board waits until the page is idle; a drawn board shows meanwhile (and on weak devices)
   const idle = useIdleMount();
   // the backdrop shows the game picked on the landing page, or the game of the lobby
-  const kind: BackdropKind = screen === 'landing' ? landingGame === 'donnerbalken' || landingGame === 'drachenhort' ? 'orakel' : landingGame : screen === 'ecLobby' ? 'eichhoernchen' : screen === 'zwLobby' ? 'zinnenwacht' : screen === 'hpLobby' ? 'hoppel' : screen === 'crLobby' ? 'crocodoc' : screen === 'sgLobby' ? 'stadtgold' : screen === 'fbLobby' ? 'farbblitz' : 'mensch';
+  const kind: BackdropKind = screen === 'landing' ? landingGame === 'krone' || landingGame === 'donnerbalken' || landingGame === 'drachenhort' ? 'orakel' : landingGame : screen === 'ecLobby' ? 'eichhoernchen' : screen === 'zwLobby' ? 'zinnenwacht' : screen === 'hpLobby' ? 'hoppel' : screen === 'crLobby' ? 'crocodoc' : screen === 'sgLobby' ? 'stadtgold' : screen === 'fbLobby' ? 'farbblitz' : 'mensch';
   // 3D backdrops stay alive (paused) once loaded, so switching back is a plain cross-fade. A new one is
   // only started once you stop clicking through the games; the drawing covers the wait.
   const [mounted, setMounted] = useState<BackdropKind[]>([]);
@@ -463,6 +464,9 @@ export function App() {
             <motion.div key="se-game" className="screen screen--game" {...screenMotion}>
               <SeGame room={r.room} se={{ ...r.se, game: r.se.game }} error={r.error} myId={r.playerId} isHost={r.isHost} hostTab={r.hostTab} onAction={r.seAction} onAgain={r.start} onLeave={leave} />
             </motion.div>
+          )}
+          {screen === 'krone' && r.room && r.kr && (
+            <KrScreen key={r.room.code} room={r.room} seats={r.kr.seats} game={r.kr.game} lands={r.kr.lands} myId={r.playerId} host={r.isHost} onAdd={r.addBot} onRemove={r.removePlayer} onStart={r.start} onLands={r.krLands} onAction={r.krAction} onFaction={r.krFaction} onPace={r.krPace} onLeave={leave} />
           )}
           {screen === 'donnerbalken' && r.room && r.db && (
             // no blur or scale: the table's frame fills the window

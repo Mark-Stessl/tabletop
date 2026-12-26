@@ -11,6 +11,7 @@ import type * as FB from './farbblitz';
 import type * as HP from './hoppel';
 import type * as OR from './orakel';
 import * as zinnenwacht from './zinnenwacht';
+import * as krone from './krone';
 import type * as DB from './donnerbalken';
 import type * as CR from './crocodoc';
 import type * as SE from './seeschlacht';
@@ -153,4 +154,15 @@ export function zwPlaces(g: import('./zinnenwacht').View, seats: Seat[]): Place[
 export function dhPlaces(g: import('./drachenhort').View, seats: Seat[]): Place[] | null {
   if (g.phase !== 'gameOver') return null;
   return rank(g.players, seats, (id) => (id === g.loser ? -1 : g.points[g.players.findIndex((p) => p.id === id)]!));
+}
+
+/** Krone: a player without land is out; everybody still holding some shares place 1 */
+export function krOutPlaces(g: krone.View, seats: Seat[], me: string): Place[] | null {
+  if (g.phase === 'gameOver' || !g.players.find((p) => p.id === me)?.out) return null;
+  return rank(g.players, seats, (id) => g.players.find((p) => p.id === id)!.out ?? 100);
+}
+
+export function krPlaces(g: krone.View, seats: Seat[]): Place[] | null {
+  if (g.phase !== 'gameOver') return null;
+  return rank(g.players, seats, id => krone.rank(g, g.players.findIndex(p => p.id === id)));
 }

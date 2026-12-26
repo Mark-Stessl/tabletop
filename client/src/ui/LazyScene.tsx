@@ -45,7 +45,7 @@ const LOADING = {
   orakel: { title: 'Orakel', line: 'Die Sterne ordnen sich …' },
   eichhoernchen: { title: 'Eichhörnchenalarm', line: 'Die Eiche wächst …' },
   zinnenwacht: { title: 'Zinnenwacht', line: 'Die Fackeln werden entzündet …' },
-  drachenhort: { title: 'Drachenhort', line: 'Die Ruine wird aufgeschichtet …' },
+  drachenhort: { title: 'Glutruine', line: 'Die Ruine wird aufgeschichtet …' },
 } as const;
 
 /** Full loading screen over a game's scene until it has loaded and drawn its first frames

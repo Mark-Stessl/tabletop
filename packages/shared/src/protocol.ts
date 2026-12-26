@@ -7,6 +7,7 @@ import type { BoardSize, Color, DiceThrow, GameEvent, GameState } from './mensch
 import type * as SG from './stadtgold';
 import type * as FB from './farbblitz';
 import type * as HP from './hoppel';
+import type * as KR from './krone';
 import type * as DB from './donnerbalken';
 import type * as OR from './orakel';
 import type * as CR from './crocodoc';
@@ -19,7 +20,7 @@ export const DEFAULT_SERVER_PORT = 8787;
 export const MAX_PLAYERS = 4;
 export const MIN_PLAYERS = 2;
 
-export type GameId = 'mensch' | 'stadtgold' | 'farbblitz' | 'hoppel' | 'orakel' | 'donnerbalken' | 'crocodoc' | 'seeschlacht' | 'eichhoernchen' | 'zinnenwacht' | 'drachenhort';
+export type GameId = 'mensch' | 'stadtgold' | 'farbblitz' | 'hoppel' | 'orakel' | 'donnerbalken' | 'crocodoc' | 'seeschlacht' | 'eichhoernchen' | 'zinnenwacht' | 'drachenhort' | 'krone';
 
 /** Drachenhort seats: 2–6 players, one banner colour each, in seat order. */
 export const DH_SEAT_COLORS = ['#e0574a', '#4f9be0', '#e8b43a', '#59b27a', '#a878e0', '#e884b4'] as const;
@@ -74,6 +75,8 @@ export interface FbSeat {
   color: string; // one of FB_SEAT_COLORS
   connected: boolean;
   isBot?: boolean;
+  /** gone for so long that a bot plays the seat (Krone) */
+  away?: boolean;
 }
 
 /** Stadtgold seats: 2–8 players, colours in seat order. */
@@ -179,6 +182,11 @@ export type ClientMessage =
   | { t: 'zwAction'; action: ZW.Action }
   // ---- Orakel ----
   /** trump / bid / play carry the view's seq */
+  | { t: 'krFaction'; f: number }
+  | { t: 'krPace'; brisk: boolean }
+  /** the host picks the known island or shuffles a new one */
+  | { t: 'krLands'; /** the seven islands instead of the one */ isles: boolean }
+  | { t: 'krAction'; action: KR.Action }
   | { t: 'dbAction'; action: DB.Action }
   /** current player only: the ghost hand the others see; hand cards are never named */
   | { t: 'dbPoint'; on: DbPoint | null; click?: boolean }
@@ -229,6 +237,7 @@ export type ServerMessage =
   /** Seeschlacht: full snapshot for this captain (own fleet only) after every change. `game` is null in the lobby. */
   | { t: 'seState'; room: RoomInfo; seats: FbSeat[]; level: SE.BotLevel; game: SE.View | null; events: SE.GameEvent[] }
   /** Orakel: full snapshot for this player (own hand only) after every change. `game` is null in the lobby. */
+  | { t: 'krState'; room: RoomInfo; seats: FbSeat[]; game: KR.View | null; /** the map of the next match */ lands: KR.Terrain[] }
   | { t: 'dbState'; room: RoomInfo; seats: FbSeat[]; game: DB.View | null }
   | { t: 'orState'; room: RoomInfo; seats: OrSeat[]; game: OR.View | null; events: OR.GameEvent[] }
   /** Stadtgold: an action of yours was rejected by the rules engine */

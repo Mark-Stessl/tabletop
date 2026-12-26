@@ -35,7 +35,7 @@ export function DhRules({ onClose }: { onClose: () => void }) {
             <button className="absolute top-[18px] right-[18px] grid place-items-center size-[34px] p-0 rounded-full cursor-pointer [border:1.5px_solid_#6b431c] [background:#fbf0cf] [color:#3a230e] active:[transform:scale(0.92)]" onClick={onClose} aria-label="Schließen">
               <XIcon />
             </button>
-            <h2 className={`${TITLE} !m-[0_40px_4px] text-center text-[27px] leading-[1.15] ![color:#4c1a0a] ![background:none] ![filter:none] ![text-shadow:0_1px_0_#fff6dc]`}>So spielt man Drachenhort</h2>
+            <h2 className={`${TITLE} !m-[0_40px_4px] text-center text-[27px] leading-[1.15] ![color:#4c1a0a] ![background:none] ![filter:none] ![text-shadow:0_1px_0_#fff6dc]`}>So spielt man Glutruine</h2>
             <p className="m-0 text-center text-[13px] italic [color:#6f5130] [font-family:Georgia,serif]">Stiehl dem Drachen die Steine – leise.</p>
             <ul className="m-[14px_0_0] grid list-none gap-[6px] p-0">
               {RULES.map((r, i) => (
