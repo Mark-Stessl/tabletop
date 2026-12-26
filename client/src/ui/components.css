@@ -144,6 +144,20 @@
       data-[on]:[box-shadow:0_0_0_3px_rgba(111,_207,_151,_0.14)];
   }
 
+  .seat-dot {
+    position: absolute;
+    width: var(--dot, 19px);
+    height: var(--dot, 19px);
+    border-radius: var(--dot-r, 50%);
+    border: var(--dot-w, 2px) solid var(--dot-rim, #1f5c1d);
+    background: var(--dot-bg, linear-gradient(#8fe272, #4cb53b 55%, #35932a));
+    box-shadow: var(--dot-lip, inset 0 1.5px 0 #c8f7b0, 0 2px 0 #163f14);
+    transition: filter 0.3s ease;
+  }
+  .seat-dot:not([data-on]) {
+    filter: grayscale(1) brightness(0.75);
+  }
+
   .field__error {
     @apply text-[13px]
       text-danger

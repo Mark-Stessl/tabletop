@@ -160,7 +160,7 @@ function Row({ seats, meId, hostId, preview, onCycle, canRemove, onRemove, onAdd
               <div data-rm={(s && onRemove && canRemove?.(s.id)) || undefined} className="sg-stage__head relative min-[641px]:data-[rm]:![padding-inline:42px] flex items-center justify-center gap-[5px] p-[7px_8px] rounded-[8px] [background:linear-gradient(180deg,_#24365a,_#121e38)] [color:#f6d675] [font:700_13px/1.2_var(--font-display)] [text-shadow:none] max-[640px]:text-[11px] max-[640px]:p-[5px_4px] m-[8px_8px_0] [border:1px_solid_var(--gold,_#e0ae3a)] [letter-spacing:0.04em] [box-shadow:inset_0_-3px_0_var(--c),_0_4px_10px_-4px_rgba(0,_0,_0,_0.6)] max-[480px]:relative max-[480px]:[padding-inline:3px]">
                 <span className="truncate">{s ? s.name : 'Frei'}</span>
                 {s?.isBot && <BotIcon size={12} />}
-                {s && !s.isBot && <SeatDot on={s.connected} className="!top-[4px] !right-[5px]" />}
+                {s && !s.isBot && <SeatDot on={s.connected} className="top-[5px] right-[6px] [--dot:16px] [--dot-w:1px] [--dot-rim:#b9f29a] [--dot-bg:#3b9a2f] [--dot-lip:none]" />}
                 {s && s.id === hostId && <CrownIcon size={11} />}
                 {s && onRemove && canRemove?.(s.id) && (
                   <button className="sg-stage__remove absolute right-[17px] top-[calc(50%_-_12.5px)] z-[3] grid place-items-center size-[22px] p-0 rounded-full cursor-pointer pointer-events-auto [border:1px_solid_#f7d98a] [color:#fff5d6] [background:#b8322a] hover:[background:#e2483c] [transition:background-color_0.15s] [&>svg]:[stroke-width:3]" onClick={() => onRemove(s.id)} aria-label={`${s.name} entfernen`} title="Entfernen">

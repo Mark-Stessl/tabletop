@@ -9,5 +9,7 @@ export const setHpMap = (map: HpMap) => {
   current = map;
 };
 export const hpMap = () => current;
-/** what the rabbits are after: the golden acorn, or the carrot by the stream */
-export const goalWord = () => (current === 'bach' ? 'Karotte' : 'Eichel');
+/** what the rabbits are after: the golden acorn, or the lucky clover by the stream */
+export const goalWord = () => (current === 'bach' ? 'Glücksklee' : 'Eichel');
+/** the same as an object: "dreht die Eichel" */
+export const theGoal = () => (current === 'bach' ? 'den Glücksklee' : 'die Eichel');

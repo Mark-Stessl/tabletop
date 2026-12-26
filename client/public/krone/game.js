@@ -443,12 +443,32 @@ window.boot = async function (T, K, offline = false) {
   const where = (i, text = benefit(i)) =>
     '<div class="site">' + pic(icon(i), 'thing') + '<div><h2>' + K.map[i].name + '</h2><p>' + text + '</p></div></div>';
   const share = (n, max) => (max > 1 ? ((n - 1) / (max - 1)) * 100 : 100) + '%';
+  // Brings what is on the screen up to a new markup without rebuilding it, so whatever changes can glide instead of jumping.
+  function morph(box, html) {
+    const next = document.createElement('template');
+    next.innerHTML = html;
+    const children = (a, b) => {
+      if (a.childNodes.length !== b.childNodes.length) return a.replaceChildren(...b.childNodes);
+      const fresh = [...b.childNodes];
+      [...a.childNodes].forEach((v, k) => same(v, fresh[k]));
+    };
+    const same = (a, b) => {
+      if (a.nodeName !== b.nodeName) return a.replaceWith(b);
+      if (a.nodeType !== 1) return a.nodeValue !== b.nodeValue && (a.nodeValue = b.nodeValue);
+      for (const { name } of [...a.attributes]) if (!b.hasAttribute(name)) a.removeAttribute(name);
+      for (const { name, value } of b.attributes) if (a.getAttribute(name) !== value && !(name === 'class' && a.classList.contains('done'))) a.setAttribute(name, value);
+      if (a.nodeName === 'INPUT' && a.value !== b.value) a.value = b.value;
+      children(a, b);
+    };
+    children(box, next.content);
+  }
   let deckKind = '';
   function setDeck(kind, html) {
     const box = $('deck');
     if (box.innerHTML === html || box.dataset.html === html) return;
     const before = [...box.querySelectorAll('.orders i')].map((v) => v.className);
-    box.innerHTML = html;
+    if (deckKind === kind) morph(box, html);
+    else box.innerHTML = html;
     box.dataset.html = html;
     // a seal that was just used breaks out of its socket
     box.querySelectorAll('.orders i').forEach((v, k) => {
@@ -624,24 +644,26 @@ window.boot = async function (T, K, offline = false) {
   const loud = (k) => Math.round((room.volume?.[k] ?? 1) * 100);
   const slider = (k, label) =>
     '<label class="vol"><span>' + label + '</span><input type="range" min="0" max="100" data-vol="' + k + '" value="' + loud(k) + '" style="--v:' + loud(k) + '%"><output>' + loud(k) + '</output></label>';
+  // two or three words side by side, with one marker that glides to the chosen one
+  const choice = (list, on) =>
+    '<div class="views" style="--n:' + list.length + ';--i:' + Math.max(0, list.findIndex(([a]) => a === on)) + '">' +
+    list.map(([a, label]) => '<button data-do="' + a + '" aria-pressed="' + (a === on) + '">' + label + '</button>').join('') + '</div>';
+  let night = localStorage.getItem('krone.night') === '1';
   function paintMenu() {
-    menu.innerHTML =
-      '<h2>Einstellungen</h2><section><h3>Ton</h3>' + slider('music', 'Musik') + slider('sfx', 'Geräusche') + '</section><section><h3>Ansicht</h3><div class="views">' +
-      (scene.flat ? ['Karte'] : ['Tisch', 'Karte', 'Halle'])
-        .map((v) => '<button data-do="' + v + '" aria-pressed="' + (v === view) + '">' + (v === 'Halle' ? 'Meer' : v) + '</button>')
-        .join('') +
-      '</div>' +
+    morph(
+      menu,
+      '<h2>Einstellungen</h2><section><h3>Ton</h3>' + slider('music', 'Musik') + slider('sfx', 'Geräusche') + '</section><section><h3>Ansicht</h3>' +
+      (scene.flat ? '' : choice([['Tisch', 'Tisch'], ['Karte', 'Karte'], ['Halle', 'Meer']], view) + choice([['day', 'Tag'], ['night', 'Nacht']], night ? 'night' : 'day')) +
       toggle('army', 'Alle Truppenzahlen', $('labels').classList.contains('all')) +
       toggle('fast', 'Kurze Kämpfe', quick) +
       (scene.flat ? '' : toggle('eco', 'Sparmodus', scene.economy)) +
       '</section><section><h3>Nachschlagen</h3><div class="links"><button data-do="guide">' + pic('i-w3') + 'Würfel</button><button data-do="log">' + pic('i-marsch') + 'Chronik</button>' +
       (scene.flat ? '' : '<button data-do="sites">' + pic('i-stadt') + 'Orte</button>') +
       (reports.length ? '<button data-do="report0">' + pic('i-angriff') + 'Letzter Kampf</button>' : '') +
-      '</div></section>' + (!offline && room.host ? twice('lobby', 'Zurück in die Lobby') : '') + leaver;
+      '</div></section><button class="leave" data-do="leave"><span>' + (offline ? 'Zum Menü' : 'Partie verlassen') + '</span><span>Sicher?</span></button>',
+    );
   }
   // The same button asks and leaves; both words share one spot. It calms down after four seconds.
-  const twice = (what, label) => '<button class="leave" data-do="' + what + '"><span>' + label + '</span><span>Sicher?</span></button>',
-    leaver = twice('leave', offline ? 'Zum Menü' : 'Partie verlassen');
   let sure = 0,
     copied = 0;
   const calm = () => {
@@ -772,9 +794,11 @@ window.boot = async function (T, K, offline = false) {
       scene.setView('Halle');
       scene.update(K.createGame(room.seats, { int: (a) => a }, K.lands), -1, [], -1, null);
       scene.display?.(faction(room.seats[myIndex()] || room.seats[0]));
+      scene.night?.(false);
       showLobby();
       return;
     }
+    scene.night?.(night);
     let changed = !old || s.seq !== old.seq || old.phase !== s.phase;
     if (!changed) {
       if (!busy) render();
@@ -825,9 +849,10 @@ window.boot = async function (T, K, offline = false) {
     const f = faction(room.seats[myIndex()] || room.seats[0]);
     $('lobby').hidden = false;
     const html =
-      '<div class="plate room"><div>' + (offline ? '<b>Die Krone</b>' : '<small>Raum</small><b class="code">' + esc(room.code) + '</b>') + '</div>' +
+      (offline ? '' : '<button class="home" data-do="home">' + pic('i-zurueck') + 'Zurück zur Spielauswahl</button>') +
+      '<div class="entrance"><h1>Die zersplitterte Krone</h1><div class="plate room"><div>' + (offline ? '<b>Die Krone</b>' : '<small>Raum</small><b class="code">' + esc(room.code) + '</b>') + '</div>' +
       (offline ? '' : '<button class="invite" data-do="invite">' + LINK + '<span><span>Link kopieren</span><span>Kopiert</span></span></button>') +
-      '<button data-do="rules">' + pic('i-buch') + 'Regeln</button></div><h1>Die zersplitterte Krone</h1>' +
+      '<button data-do="rules">' + pic('i-buch') + 'Regeln</button></div>' +
       '<div class="hall"><h2>Wähle dein Haus</h2><div class="folk">' +
       F.map(([name], j) => {
         const taken = room.seats.some((v) => !v.isBot && v.id !== room.myId && faction(v) === j);
@@ -861,8 +886,8 @@ window.boot = async function (T, K, offline = false) {
       (room.host
         ? '<button class="big" data-do="start"' + (room.seats.length < 2 ? ' disabled' : '') + '>Partie starten</button>'
         : '<p class="hold">Der Gastgeber startet die Partie.</p>') +
-      '</div>';
-    if ($('lobby').dataset.html !== html) $('lobby').innerHTML = $('lobby').dataset.html = html;
+      '</div></div>';
+    if ($('lobby').dataset.html !== html) morph($('lobby'), ($('lobby').dataset.html = html));
   }
   function pick(i) {
     if (site >= 0) return;
@@ -964,7 +989,7 @@ window.boot = async function (T, K, offline = false) {
     site = -1;
     ticker.getAnimations().forEach((a) => a.cancel());
     scene.setSite(-1);
-    viewer.hidden = true;
+    viewer.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 200, easing: 'ease' }).onfinish = () => (viewer.hidden = site < 0);
     document.body.classList.remove('exploring');
     if (!resume) return;
     // back on the map as if everything since then had been one move
@@ -1000,6 +1025,7 @@ window.boot = async function (T, K, offline = false) {
     if (view === 'Halle') scene.setView((view = 'Tisch'));
     document.body.classList.add('exploring');
     viewer.hidden = false;
+    viewer.getAnimations().forEach((a) => a.cancel());
     const t = s.tiles[i],
       a = K.map[i],
       owner = s.players[t.owner];
@@ -1032,7 +1058,7 @@ window.boot = async function (T, K, offline = false) {
       (!pair && a.terrain === 'Dorf' && !t.fort ? btn(preview ? 'village' : 'town', preview ? 'Wieder als Dorf' : 'Als Stadt zeigen', 'primary') : '') +
       '<button class="turn right" data-do="rightSite" aria-label="Nach rechts drehen">' + pic('i-drehen') + '</button></div>';
     if (viewer.dataset.html === html) return;
-    viewer.innerHTML = viewer.dataset.html = html;
+    morph(viewer, (viewer.dataset.html = html));
     if (list) viewer.querySelector('ul').scrollTop = list;
   }
   // Your own country next door that could strike a place, the strongest one first.
@@ -1249,8 +1275,7 @@ window.boot = async function (T, K, offline = false) {
             '<span><b>' + esc(v.name) + '</b><small>' + (v.out ? 'Ausgeschieden' : count(K.owned(s, v.i).length, 'Land', 'Länder')) + '</small></span><strong>' + num(v.score, 32) + pic('i-splitter') + '</strong></li>',
         )
         .join('') +
-      '</ol>' + (room.earned ? '<p class="coins">+' + room.earned + ' Münzen</p>' : '') + '<div class="row"><button class="leave" data-do="quit">' + (offline ? 'Zum Menü' : 'Verlassen') + '</button>' +
-      (room.host && !offline ? '<button class="leave" data-do="toLobby">Zur Lobby</button>' : '') +
+      '</ol>' + (room.earned ? '<p class="coins">+' + room.earned + ' Münzen</p>' : '') + '<div class="row"><button class="big quiet" data-do="quit">' + (offline ? 'Zum Menü' : 'Partie verlassen') + '</button>' +
       (room.host ? '<button class="big" data-do="start">Revanche</button>' : '') + '</div></div>';
     if (box.dataset.html !== html) box.innerHTML = box.dataset.html = html;
   }
@@ -1794,8 +1819,8 @@ window.boot = async function (T, K, offline = false) {
         'log',
       );
     if (/^map[01]$/.test(v)) return send('lands', v === 'map1');
-    if (['leave', 'quit', 'lobby', 'toLobby'].includes(v)) {
-      if ((v === 'leave' || v === 'lobby') && !b.classList.contains('sure')) {
+    if (['leave', 'quit', 'home'].includes(v)) {
+      if (v === 'leave' && !b.classList.contains('sure')) {
         calm();
         b.classList.add('sure');
         sure = setTimeout(calm, 4000);
@@ -1807,7 +1832,7 @@ window.boot = async function (T, K, offline = false) {
       $('book').close();
       stopFight();
       audio.win.pause();
-      send(v === 'lobby' || v === 'toLobby' ? 'lobby' : 'leave');
+      send('leave');
       return;
     }
     if (v === 'start' || v === 'add') {
@@ -1822,6 +1847,12 @@ window.boot = async function (T, K, offline = false) {
       paintMenu();
       render();
       return;
+    }
+    if (v === 'day' || v === 'night') {
+      night = v === 'night';
+      localStorage.setItem('krone.night', night ? '1' : '0');
+      scene.night?.(night);
+      return paintMenu();
     }
     if (v === 'army') {
       $('labels').classList.toggle('all');

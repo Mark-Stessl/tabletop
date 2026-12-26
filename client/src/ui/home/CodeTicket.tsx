@@ -33,7 +33,7 @@ export function CodeTicket({ value, onChange, onJoin, onComplete, pending }: Pro
   return (
     <form onSubmit={submit} className="group relative h-[76px] text-[#1b1420] [--stub:82px] [transition:translate_0.2s_cubic-bezier(0.2,1,0.3,1)] hover:[translate:0_-3px] max-[640px]:h-[64px] max-[640px]:w-auto max-[640px]:flex-[1.55] max-[640px]:[--stub:40px]">
       <i aria-hidden className="absolute inset-[6px] animate-home-halo rounded-[24px] [box-shadow:0_0_34px_8px_var(--home-c)] group-focus-within:animate-none group-focus-within:opacity-80 motion-reduce:animate-none" />
-      <div className={`relative flex h-full items-center overflow-hidden rounded-[24px] pr-[11px] [background:linear-gradient(180deg,#fffdf8,#f3ead6)] [box-shadow:inset_0_-5px_0_#d9cdb4] ${TORN}`}>
+      <div className={`relative flex h-full items-center overflow-hidden rounded-[24px] pr-[11px] [background:linear-gradient(180deg,var(--home-paper,#fffdf8),var(--home-paper-2,#f3ead6))] [box-shadow:inset_0_-5px_0_var(--home-paper-lip,#d9cdb4)] ${TORN}`}>
         <span className="flex w-[var(--stub)] flex-none flex-col items-center justify-center gap-[3px] self-stretch text-[var(--home-ink,#171019)] [background:linear-gradient(180deg,color-mix(in_srgb,var(--home-c)_62%,var(--home-top,#fff)),var(--home-c))]">
           <svg className="[transition:rotate_0.35s_cubic-bezier(0.3,1.6,0.4,1)] group-focus-within:[rotate:-14deg]" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
             <path d="M3 8a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v2a2 2 0 0 0 0 4v2a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-2a2 2 0 0 0 0-4zM14 7v2m0 3v1m0 3v1" />
@@ -72,7 +72,7 @@ export function CodeTicket({ value, onChange, onJoin, onComplete, pending }: Pro
                     ? 'bg-[#1b1420] text-[var(--home-hi,var(--home-c))] [box-shadow:0_4px_0_#000]'
                     : on
                       ? '-translate-y-[3px] bg-white [box-shadow:inset_0_0_0_2.5px_#1b1420,0_7px_0_var(--home-c)]'
-                      : 'bg-white [box-shadow:inset_0_0_0_1.5px_#1b142024,0_4px_0_#d3c5a6]'
+                      : 'bg-white [box-shadow:inset_0_0_0_1.5px_#1b142024,0_4px_0_var(--home-paper-lip,#d3c5a6)]'
                 }`}
               >
                 {ch ? <span className="animate-home-pop motion-reduce:animate-none">{ch}</span> : on ? <span className="h-[24px] w-[2.5px] rounded-full bg-[#1b1420] [animation:caret_1s_steps(1)_infinite]" /> : <span className="text-[#1b142038]">•</span>}

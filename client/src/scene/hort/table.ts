@@ -65,30 +65,6 @@ export async function createTable(el: HTMLElement, hooks: Hooks): Promise<Table>
   const flicker = createNight(skins, scene);
   const stopWind = startWind();
 
-  /** in Klassisch the dragon watches from a rock beside the ruin; it keeps its place and fades while it stands in front */
-  const perch = new THREE.Group();
-  const rock = new THREE.Mesh(new THREE.DodecahedronGeometry(1.5), skins.floor.clone());
-  rock.position.y = 0.5;
-  rock.scale.set(1.2, 0.75, 1.2);
-  rock.castShadow = rock.receiveShadow = true;
-  const sitter = dragonMesh(dragonModel);
-  sitter.group.position.y = 1.95;
-  perch.add(rock, sitter.group);
-  const PERCH = -0.55;
-  perch.position.set(Math.sin(PERCH) * 4.6, 0, Math.cos(PERCH) * 4.6);
-  perch.rotation.y = 0.45;
-  scene.add(perch);
-  const veils = new Map<THREE.Material, THREE.Material>();
-  perch.traverse((o) => {
-    if (!(o instanceof THREE.Mesh)) return;
-    const own = (m: THREE.Material) => {
-      if (!veils.has(m)) veils.set(m, m.clone());
-      return veils.get(m)!;
-    };
-    o.material = Array.isArray(o.material) ? o.material.map(own) : own(o.material as THREE.Material);
-  });
-  let seen = 1;
-
   // Klassisch: where the piece in the hand would come to lie
   const ghostFill = new THREE.MeshBasicMaterial({ color: '#ffd27a', transparent: true, opacity: 0.22, depthWrite: false });
   const ghostEdge = new THREE.LineBasicMaterial({ color: '#ffd27a' });
@@ -101,7 +77,8 @@ export async function createTable(el: HTMLElement, hooks: Hooks): Promise<Table>
   let world: RAPIER.World | null = null;
   let pieces: drachenhort.Piece[] = [];
   let items: (Item | null)[] = [];
-  let dragon: Dragon = sitter;
+  /** only the treasure hunt has one: it sleeps on top of the ruin */
+  let dragon: Dragon | null = null;
   let game: View | null = null;
   let role: Role = 'watch';
   let players = 2;
@@ -195,7 +172,7 @@ export async function createTable(el: HTMLElement, hooks: Hooks): Promise<Table>
     clear();
     world = createWorld(RAPIER);
     pieces = drachenhort.layout(g.mode, g.seed);
-    dragon = sitter;
+    dragon = null;
     items = pieces.map((piece, i) => {
       let mesh: THREE.Object3D;
       if (piece.kind === 'drache') {
@@ -208,7 +185,6 @@ export async function createTable(el: HTMLElement, hooks: Hooks): Promise<Table>
       scene.add(mesh);
       return { mesh, body: addPiece(RAPIER, world!, piece) };
     });
-    perch.visible = g.mode === 'klassisch';
     if (g.poses) load(g.poses);
     else for (let i = 0; i < 1.5 / DT; i++) world.step();
     items.forEach((item, i) => item && setMesh(item.mesh, poses(), i));
@@ -276,15 +252,6 @@ export async function createTable(el: HTMLElement, hooks: Hooks): Promise<Table>
     lookY += (topOfRuin() * 0.52 + 0.7 - lookY) * Math.min(1, dt * 2);
     camera.position.set(Math.sin(yaw) * Math.cos(pitch) * dist * wide, lookY + Math.sin(pitch) * dist * wide, Math.cos(yaw) * Math.cos(pitch) * dist * wide);
     camera.lookAt(0, lookY, 0);
-    const clear = Math.cos(yaw - PERCH) > 0.6 ? 0.1 : 1;
-    if (seen !== clear) {
-      seen = Math.abs(clear - seen) < 0.01 ? clear : seen + (clear - seen) * Math.min(1, dt * 7);
-      for (const m of veils.values()) {
-        if (m.transparent !== seen < 1) m.needsUpdate = true;
-        m.transparent = seen < 1;
-        m.opacity = seen;
-      }
-    }
   }
   const size = () => {
     const w = el.clientWidth || 1;
@@ -634,6 +601,7 @@ export async function createTable(el: HTMLElement, hooks: Hooks): Promise<Table>
 
   /** a jerky hand disturbs the dragon; when its rest is gone it stirs and the ruin shakes */
   function stir(dt: number) {
+    if (!dragon) return;
     if (grab && role === 'mine') {
       const speed = grab.target.distanceTo(grab.last) / dt;
       if (speed > 3.5) noise += Math.min(speed - 3.5, 14) * dt * 0.22;
@@ -804,7 +772,7 @@ export async function createTable(el: HTMLElement, hooks: Hooks): Promise<Table>
       }
       // the dragon opens its eyes as its rest runs out
       const open = game.loser || falling !== null ? 1 : Math.max(0.12, Math.min(1, noise * 1.6));
-      dragon.update(open, time, dt);
+      dragon?.update(open, time, dt);
       if (Math.abs(noise - shownNoise) > 0.02 || (noise === 0 && shownNoise !== 0)) hooks.onNoise((shownNoise = noise));
     }
     for (let k = flying.length - 1; k >= 0; k--) {

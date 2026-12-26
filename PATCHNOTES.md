@@ -9,8 +9,14 @@
 <p><img src="docs/pages/patch-fresh.svg" width="100%" alt="Frisch serviert"></p>
 
 <details open>
-<summary><b>Samstag, 26. Dezember</b> · 4 Änderungen</summary>
+<summary><b>Samstag, 26. Dezember</b> · 10 Änderungen</summary>
 
+- 🟡 **Alle** · Der Online-Punkt in den Lobbys sieht aus wie der ✕-Knopf, nur grün; Avatare Eichel und Kapitän verbessert <sub>v1.70.10</sub>
+- 🟡 **Glutruine** · Im Modus Klassisch gibt es keinen Drachen mehr <sub>v1.70.9</sub>
+- 🟡 **Hoppelstumpf** · Das Ziel am Bachlauf ist jetzt ein Glücksklee, dazu vier neue Klee-Avatare <sub>v1.70.8</sub>
+- 🟡 **Die zersplitterte Krone** · Weiche Kamerafahrten zwischen den Ansichten und weiche Übergänge bei den Knöpfen; nur noch „Partie verlassen“, aufgeräumte Lobby mit Rückweg zur Spielauswahl; Silber im Hauptmenü <sub>v1.70.7</sub>
+- 🟡 **Die zersplitterte Krone** · Die Burg der Elfen ist ein großer, alter Baum mit dicken Wurzeln und Laternen <sub>v1.70.6</sub>
+- 🟢 **Die zersplitterte Krone** · Tag und Nacht in den Einstellungen: nachts leuchten Fenster, Laternen, Burgen und Dörfer, mit Mond und Sternen <sub>v1.70.5</sub>
 - 🟡 **Alle** · Avatare gleich groß und in jeder Lobby mit Rand in der eigenen Farbe, der Avatar-Schrank geht weich auf <sub>v1.70.4</sub>
 - 🔴 **Glutruine** · Teile frei drehen (Mausrad, Q und E, Knöpfe), der Drache bleibt an seinem Platz, Einsturz-Meldung nur noch einmal, Regelbuch öffnet ohne Ruckeln <sub>v1.70.3</sub>
 - 🟢 **Die zersplitterte Krone** · Orte ansehen geht jetzt auch im Zug der anderen, zurück in die Lobby aus Menü und Ergebnis, das Regelbuch schlägt auf, neuer Baum im Elfenschloss <sub>v1.70.2</sub>

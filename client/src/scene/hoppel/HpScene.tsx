@@ -23,6 +23,7 @@ import roomUrl from './models/playroom.glb?url';
 import layout from './waldlicht.json';
 import bach from './bach.json';
 import bachUrl from './models/bach.glb?url';
+import { cloverGeometry } from './clover';
 import { hpMap, setHpMap } from './hpMap';
 import type { HpMap } from '@tabletop/shared';
 import { play } from '../../audio/sound';
@@ -61,7 +62,7 @@ function tableOf(j: { spaces: number[][]; normals: number[][]; acorn: number[]; 
   return {
     spaces: j.spaces.map(V),
     normals: j.normals.map(V),
-    /** the acorn, or the carrot */
+    /** the acorn, or the clover */
     acorn: V(j.acorn),
     topSpot: V(j.topSpot),
     /** the trail from space k to k + 1 (0: from the table, 24: to the acorn) */
@@ -311,7 +312,7 @@ const UP = new THREE.Vector3(0, 1, 0);
 
 // ---------- the stream map (models/bach.glb, assets/bach.py) ----------
 const useStream = () => useGLTF(bachUrl) as unknown as { nodes: Record<string, THREE.Mesh> };
-const carrotMat = vcol({ roughness: 0.6, side: THREE.DoubleSide, emissive: '#5a2a00', emissiveIntensity: 0 });
+const cloverMat = vcol({ roughness: 0.5, side: THREE.DoubleSide, emissive: '#1f4a16', emissiveIntensity: 0.55 });
 const landMat = vcol({ roughness: 0.72 });
 const whirlMat = vcol({ roughness: 0.3 });
 const flapMat = vcol({ roughness: 0.72, side: THREE.DoubleSide });
@@ -552,9 +553,10 @@ function turnEase(t: number) {
   return 1 + (c + 1) * Math.pow(u - 1, 3) + c * Math.pow(u - 1, 2);
 }
 
-function StreamCarrot() {
-  const stream = useStream();
-  return <mesh geometry={stream.nodes.bm_carrot!.geometry} material={carrotMat} castShadow receiveShadow />;
+function StreamClover() {
+  const geometry = useMemo(cloverGeometry, []);
+  // takes no shadows: its own leaves would darken it too much
+  return <mesh geometry={geometry} material={cloverMat} castShadow />;
 }
 
 function Acorn({ turn, now, canTurn, onTurn }: { turn: React.RefObject<AcornTurn>; now: () => number; canTurn: boolean; onTurn: () => void }) {
@@ -577,7 +579,7 @@ function Acorn({ turn, now, canTurn, onTurn }: { turn: React.RefObject<AcornTurn
     const pulse = canTurn ? Math.pow(0.5 + 0.5 * Math.sin(state.clock.elapsedTime * 3.2), 2) : 0;
     // only a soft shine while it may be turned; no glow while or after it turns
     o.scale.setScalar(isStream ? 1 : 1 + pulse * 0.06);
-    carrotMat.emissiveIntensity = pulse * 0.16;
+    cloverMat.emissiveIntensity = 0.55 + pulse * 0.6;
     if (light.current) light.current.intensity = pulse * 0.06;
   });
   return (
@@ -593,7 +595,7 @@ function Acorn({ turn, now, canTurn, onTurn }: { turn: React.RefObject<AcornTurn
         onPointerOut={() => (document.body.style.cursor = '')}
       >
         {isStream ? (
-          <StreamCarrot />
+          <StreamClover />
         ) : (
           <mesh geometry={nodes.hp_acorn!.geometry} material={barkMat} castShadow />
         )}

@@ -2166,8 +2166,8 @@
   color: inherit;
 }
 /* room for the online dot, top right */
-.fw__seat:has(> .conn-dot) {
-  padding-right: 36px;
+.fw__seat:has(> .seat-dot) {
+  padding-right: 42px;
 }
 .fw__seat[data-me] {
   border: 2px solid var(--pc);

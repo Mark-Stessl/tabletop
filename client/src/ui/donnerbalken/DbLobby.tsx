@@ -156,7 +156,7 @@ export function DbLobby({ room, seats, myId, host, hostTab, onAdd, onRemove, onS
                     </span>
                     <span aria-hidden className="absolute right-[10%] top-[54%] size-[11px] rounded-full [background:radial-gradient(circle_at_35%_30%,#fff0b0,#c8842b)]" />
                   </motion.button>
-                  {seat && !seat.isBot && <SeatDot on={seat.connected} className="!top-[24px] !right-[24px]" />}
+                  {seat && !seat.isBot && <SeatDot on={seat.connected} className="z-[3] top-[18px] right-[18px] [--dot-rim:#b9f29a] [--dot-bg:#3b9a2f] [--dot-lip:0_3px_6px_#0009]" />}
                   {/* a bot has no online dot: its ✕ takes that corner */}
                   {host && seat && !mine && (
                     <button type="button" className={`${REMOVE} top-[16px] z-[3] ${seat.isBot ? 'right-[16px]' : 'right-[42px]'}`} onClick={() => onRemove(seat.id)} aria-label={`${seat.name} entfernen`}>

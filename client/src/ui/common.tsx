@@ -95,12 +95,13 @@ export async function copyText(text: string): Promise<boolean> {
 type IconProps = { size?: number };
 
 /**
- * The online dot of a lobby seat. One rule for every game, new ones too: top right on the seat card,
+ * The online dot of a lobby seat: the remove button's little brother, all green (grey while the player is away).
+ * --dot, --dot-r, --dot-rim, --dot-w, --dot-bg and --dot-lip fit it to the lobby's own ✕. One rule for every game, new ones too: top right on the seat card,
  * and nothing else goes there (a remove button sits to its left). The card must be `relative`.
  * Only a small card or name plate passes its own offsets (still top right).
  */
-export function SeatDot({ on, className = '!top-[12px] !right-[22px]', style }: { on: boolean; className?: string; style?: CSSProperties }) {
-  return <span className={`conn-dot !absolute ${className}`} style={style} data-on={on || undefined} title={on ? 'Online' : 'Getrennt'} />;
+export function SeatDot({ on, className = 'top-[9px] right-[12px]', style }: { on: boolean; className?: string; style?: CSSProperties }) {
+  return <span className={`seat-dot ${className}`} style={style} data-on={on || undefined} title={on ? 'Online' : 'Getrennt'} />;
 }
 
 export function CrownIcon({ size = 14 }: IconProps) {
