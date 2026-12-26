@@ -24,7 +24,7 @@ export const factions = [
     'Nach eigenen Verlusten kehrt mit einer Chance von 1 zu 3 ein Krieger zur Burg zurück.',
     '☠',
   ],
-  ['Drachen', '#ec3266', 'Drachenhort', 'Überfliegen für zwei Befehle einen Berg.', '♜'],
+  ['Drachen', '#ec3266', 'Flammenthron', 'Überfliegen für zwei Befehle einen Berg.', '♜'],
 ] as const;
 export const colors = factions.map((f) => f[1]);
 export const MAX_PLAYERS = 6,
@@ -41,7 +41,7 @@ export const MAX_PLAYERS = 6,
   /** men a ship carries out of a harbour, by the stage of that harbour; a finished one takes a whole army */
   berths = [5, 10, 15, maxMen - 1];
 const names =
-  'Kronenfels Dornpass Birkenhain Wolfsgrat Mondau Tannwacht Aschenfurt Westmark Silberquell Graustein Moosbach Lichtung Goldklipp Runenfeld Adlerhorst Nebelgrund Zinnwald Sonnenhang Herbsthain Frostwall Sturmkliff Eisbach Lindau Fuchshügel Falkentor Blutried Feuergrat Hohlweg Bernhain Salzgrund Dämmerhain Tiefwald Schieferau Schattenfels Waldruh Blaustein Sternwarte Löwenbund Seewind Silberwacht Graufurt Immerhain Lichtquell Weidenau Hirschgrund Erzklamm Eisenpass Donnergrat Klippenwacht Glutwall Schlackental Aschenkranz Rotfels Nachtwacht Moorhain Dämmerklamm Rabentor Drachenhort Feuermark Flammenau Sturmspitze'.split(
+  'Kronenfels Dornpass Birkenhain Wolfsgrat Mondau Tannwacht Aschenfurt Westmark Silberquell Graustein Moosbach Lichtung Goldklipp Runenfeld Adlerhorst Nebelgrund Zinnwald Sonnenhang Herbsthain Frostwall Sturmkliff Eisbach Lindau Fuchshügel Falkentor Blutried Feuergrat Hohlweg Bernhain Salzgrund Dämmerhain Tiefwald Schieferau Schattenfels Waldruh Blaustein Sternwarte Löwenbund Seewind Silberwacht Graufurt Immerhain Lichtquell Weidenau Hirschgrund Erzklamm Eisenpass Donnergrat Klippenwacht Glutwall Schlackental Aschenkranz Rotfels Nachtwacht Moorhain Dämmerklamm Rabentor Flammenthron Feuermark Flammenau Sturmspitze'.split(
     ' ',
   );
 export const directions = [
@@ -153,7 +153,7 @@ const MIDDLE = 37,
     'Steinfeld Erzklamm Hammerheim Kieferngrund Ambossberg Tiefenschacht Harzwald Ankerfels Urhalle',
     'Schädelfeld Glutwall Hauerdorf Dornwald Zornberg Eisengrube Blutforst Wrackbucht Götzenstein',
     'Nebelfeld Nachtwacht Gruftheim Totenhain Grabspitze Seelenschacht Schweigewald Geisterhafen Schattengruft',
-    'Aschenfeld Drachenhort Schuppenheim Kohlenwald Feuerspitze Obsidiangrube Brandforst Flammenbucht Drachengrab',
+    'Aschenfeld Flammenthron Schuppenheim Kohlenwald Feuerspitze Obsidiangrube Brandforst Flammenbucht Drachengrab',
   ].map((v) => v.split(' ')),
   gate = (f: number) => 19 + 3 * f,
   /** knights in the lands one, two and three steps from the throne */

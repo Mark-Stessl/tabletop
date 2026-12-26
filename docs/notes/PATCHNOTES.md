@@ -1,5 +1,7 @@
 # Patch notes
 
+- `v1.70.1` · 2026-12-26 · Krone: 🟡 **Überarbeitung** · Das Haus der Drachen und seine Burg heißen jetzt Flammenthron
+
 # 🚀 `v1.70.0` · 2026-12-26 · Krone: Neues Spiel: Die zersplitterte Krone
 
 > Dieser Patch bringt Neues, Überarbeitungen und Fehlerbehebungen.
