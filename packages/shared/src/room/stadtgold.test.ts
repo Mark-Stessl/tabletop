@@ -591,12 +591,12 @@ describe('Stadtgold: time limit', () => {
 });
 
 describe('Stadtgold: disconnected players', () => {
-  it('auto-plays the current player after 60 s and never stalls', () => {
+  it('a bot plays for the current player after 45 s and never stalls', () => {
     fresh();
     const code = env.game(['g1']);
     env.mgr.handleDisconnect('h'); // h is the current player, g1 still watches
     expect(env.sg('g1').seats[0].connected).toBe(false);
-    env.advance(DELAYS.sgDisconnected - 1);
+    env.advance(DELAYS.takeover - 1);
     expect(env.match(code).seq).toBe(0);
     env.advance(1);
     expect(env.match(code).seq).toBeGreaterThan(0);
@@ -615,14 +615,14 @@ describe('Stadtgold: disconnected players', () => {
     fresh();
     const code = env.game(['g1']);
     env.mgr.handleDisconnect('h');
-    env.advance(50_000);
+    env.advance(40_000);
     env.send('h2', { t: 'rejoin', code, playerId: env.id('h'), secret: env.welcome('h').secret });
     env.advance(60_000);
     expect(env.match(code).seq).toBe(0);
     expect(env.sg('g1').seats[0].connected).toBe(true);
   });
 
-  it('auto-passes a disconnected bidder in an auction', () => {
+  it('a bot bids for a player who is gone, the others keep their right to bid', () => {
     fresh();
     const code = env.game(['g1', 'g2']);
     withState(code, (s) => {
@@ -632,12 +632,12 @@ describe('Stadtgold: disconnected players', () => {
       s.settings.house.auctionSeconds = 0; // no bid clock: only the disconnect rule applies here
     });
     ['h', 'g1'].forEach((c) => env.send(c, { t: 'rejoin', code, playerId: env.id(c), secret: env.welcome(c).secret }));
-    // g2 never came back: it passes after 60 s, the others keep their right to bid
-    env.advance(DELAYS.sgDisconnected);
-    expect(env.match(code).auction?.passed).toEqual([env.id('g2')]);
-    expect(env.sg('h').events).toContainEqual({ type: 'auctionPassed', player: env.id('g2'), auto: false });
+    env.advance(DELAYS.takeover - 1);
+    expect(env.match(code).auction?.highBidder).toBeNull();
+    env.advance(1);
+    expect(env.match(code).auction?.highBidder).toBe(env.id('g2'));
     env.advance(10 * 60_000);
-    expect(env.match(code).auction?.passed).toEqual([env.id('g2')]);
+    expect(env.match(code).auction).toMatchObject({ highBidder: env.id('g2'), passed: [] });
   });
 
   it('auto-passes everyone who did not bid when the auction bid clock runs out', () => {
@@ -664,7 +664,7 @@ describe('Stadtgold: disconnected players', () => {
       s.debt = { debtor: s.players[0].id, amount: 100, payees: [{ to: 'bank', amount: 100 }], reason: 'tax', after: null };
     });
     env.send('g1', { t: 'rejoin', code, playerId: env.id('g1'), secret: env.welcome('g1').secret });
-    env.advance(DELAYS.sgDisconnected);
+    env.advance(DELAYS.takeover);
     expect(env.match(code).phase).toBe('gameOver');
     expect(env.match(code).winner).toBe(env.id('g1'));
   });

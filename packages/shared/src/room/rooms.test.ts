@@ -597,7 +597,7 @@ describe('takeover of a disconnected human', () => {
     return { code, g };
   }
 
-  it('a bot plays the turn after 20s', () => {
+  it('a bot plays the turn after 45s', () => {
     fresh();
     const { code } = disconnectedBluesTurn();
     env.dice = [6, 3];
@@ -611,7 +611,20 @@ describe('takeover of a disconnected human', () => {
     expect(env.state(code).players[1].connected).toBe(false); // still a human seat
   });
 
-  it('rejoining before 20s cancels the takeover', () => {
+  it('waits only once: later turns of a player who is still gone go at the pace of a bot', () => {
+    fresh();
+    const { code } = disconnectedBluesTurn();
+    env.dice = [1, 1, 1];
+    env.advance(DELAYS.takeover + 3 * DELAYS.botMove);
+    expect(env.state(code).turn).toBe(0);
+    env.dice = [1, 1, 1, 6];
+    for (let i = 0; i < 3; i++) env.send('h', { t: 'roll' });
+    expect(env.state(code).turn).toBe(1);
+    env.advance(DELAYS.botMove);
+    expect(env.state(code).dice).toBe(6);
+  });
+
+  it('rejoining before 45s cancels the takeover', () => {
     fresh();
     const { code, g } = disconnectedBluesTurn();
     env.dice = [6];
@@ -883,7 +896,7 @@ describe('snapshots', () => {
     env2.mgr.dispose();
   });
 
-  it('round-trip: a disconnected human on turn is taken over 20s after someone is back', () => {
+  it('round-trip: a disconnected human on turn is taken over 45s after someone is back', () => {
     fresh();
     const code = env.twoPlayerGame();
     const h = env.welcome('h');

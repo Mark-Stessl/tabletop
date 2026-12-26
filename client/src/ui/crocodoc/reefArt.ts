@@ -5,7 +5,7 @@ const eyes = [21, 43]
   .map((x) => `<circle cx="${x}" cy="30" r="8" fill="#fff"/><circle cx="${x}" cy="30.5" r="5.6" fill="#38e2ce"/><circle cx="${x}" cy="31" r="4.4" fill="#0b1431"/><circle cx="${x - 1.8}" cy="29" r="1.8" fill="#fff"/>`)
   .join('');
 
-const grin = '<path d="M16 43Q32 40 48 43Q45 55 32 55Q19 55 16 43Z" fill="#601f40"/><path d="M19 42.6l3 5 3-5.6 3 5.4 4-6 4 6 3-5.4 3 5.6 3-5Z" fill="#fffbed"/>';
+const grin = '<path d="M16 43Q32 40 48 43Q45 55 32 55Q19 55 16 43Z" fill="#601f40"/><path d="M18 42.700Q32 40.200 46 42.700L42.700 48.600L39.300 42.600L35.700 48.200L32 42L28.300 48.200L24.700 42.600L21.300 48.600Z" fill="#fffbed" stroke="#fffbed" stroke-width=".5" stroke-linejoin="round"/>';
 
 export const LUMO_ART =
   '<path d="M31 17Q30 0 47 7" fill="none" stroke="#007fa0" stroke-width="3" stroke-linecap="round"/><circle cx="48.5" cy="9" r="5.5" fill="#ffdb70"/><circle cx="47" cy="7.5" r="1.6" fill="#fff"/>' +

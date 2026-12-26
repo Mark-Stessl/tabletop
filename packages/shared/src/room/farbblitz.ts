@@ -307,7 +307,8 @@ export class FarbblitzModule implements GameModule<FbRoom> {
     const cur = m.players[m.current]!;
     const seat = room.seats.find((s) => s.id === cur.id);
     // bots wait until the table has shown what just happened
-    const delay = seat?.isBot ? DELAYS.fbBot + Math.max(0, room.busyUntil - this.host.now()) : seat && !seat.connected ? DELAYS.takeover : null;
+    const pace = DELAYS.fbBot + Math.max(0, room.busyUntil - this.host.now());
+    const delay = seat?.isBot ? pace : seat && !seat.connected ? this.host.standIn(room, cur.id, pace) : null;
     const actKey = delay === null ? null : `${m.seq}:${cur.id}`;
     if (actKey !== room.actKey) {
       if (room.actTimer !== null) this.deps.clearTimeout(room.actTimer);

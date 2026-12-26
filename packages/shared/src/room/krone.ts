@@ -16,6 +16,7 @@ import {
 import type { Rng } from '../stadtgold/rng';
 import type { GameState } from '../mensch/types';
 import {
+  DELAYS,
   RequestError,
   cryptoRng,
   isObject,
@@ -47,7 +48,7 @@ export interface KrRoom extends RoomBase {
 }
 
 /** A player who is gone this long shows as offline and a bot plays on for them. */
-const AWAY_MS = 30_000;
+const AWAY_MS = DELAYS.takeover;
 
 /** How long the table needs to show a move before a bot makes the next one. */
 // `lots` and `lot`: the throw for the first turn, plus so much for every round of it

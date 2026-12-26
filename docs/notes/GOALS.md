@@ -22,12 +22,12 @@ Finished work, what we learned and which mistakes we fixed: [DONE.md](DONE.md). 
 ## Lobbies and main menu
 
 - [ ] Test with friends: join by the four-letter code and by the link in every game
+- [ ] Leave a running game with a friend watching: does the bot take over after 45 seconds and hand the seat back?
 
 ## Die zersplitterte Krone
 
-- [ ] Play a whole game with friends on the big island: length, the six houses against each other, the coins at the end
-- [ ] The same on the seven islands (harbours, bridge to the middle, 50 shards)
-- [ ] Test with 6 players: does the map stay smooth, does a bot take over when somebody leaves?
+- [ ] Play the seven islands with friends (harbours, bridge to the middle, 50 shards)
+- [ ] Test with 6 players: does the map stay smooth?
 
 ## Glutruine
 
@@ -37,10 +37,6 @@ Finished work, what we learned and which mistakes we fixed: [DONE.md](DONE.md). 
 ## Donnerbalken
 
 - [ ] Play with 3 and 4 real players: ghost hand, looking at the houses of the others, is the secret passage clear now?
-
-## Seeschlacht
-
-- [ ] Play a whole game against a friend online
 
 ## Flutwacht
 
@@ -58,7 +54,7 @@ Finished work, what we learned and which mistakes we fixed: [DONE.md](DONE.md). 
 
 ## Schnappalarm
 
-- [ ] Test on a phone (lobby, top-left plate, win screen) and with 6 players
+- [ ] Test with 6 players
 
 ## Orakel
 
@@ -75,11 +71,6 @@ Our own take on Snake. A playable preview is on the branch `feature/wolkenkurbel
 - [ ] Skins for dice and for game characters
 - [ ] Open the shop for more than the Flutwacht figures: the other games' figures (Bär, Kora and Glimm among them) and the colours (prices are placeholders; the database must then accept colours above 11)
 - [ ] Achievements
-
-## Phone overhaul (later, not now)
-
-- [ ] Phone view for the games still in 3D on phones: Schnappalarm, Seeschlacht, Eichhörnchenalarm, Zinnenwacht (Stadtgold and Hoppelstumpf are not offered on phones)
-- [ ] Fixed rules for responsive layouts, then go over every screen of every game
 
 ## Ideas
 

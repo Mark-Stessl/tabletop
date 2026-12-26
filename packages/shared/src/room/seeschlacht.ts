@@ -251,8 +251,9 @@ export class SeeschlachtModule implements GameModule<SeRoom> {
     const mover = m.phase === 'placing' ? m.players.find((p) => !p.fleet && room.seats.find((s) => s.id === p.id)?.isBot) ?? m.players.find((p) => !p.fleet && !room.seats.find((s) => s.id === p.id)?.connected) : m.players[m.current]!;
     if (!mover) return null;
     const seat = room.seats.find((s) => s.id === mover.id);
-    if (seat?.isBot) return { id: mover.id, delay: (m.phase === 'placing' ? 500 : DELAYS.seBot) + waits };
-    if (seat && !seat.connected) return { id: mover.id, delay: DELAYS.takeover };
+    const pace = (m.phase === 'placing' ? 500 : DELAYS.seBot) + waits;
+    if (seat?.isBot) return { id: mover.id, delay: pace };
+    if (seat && !seat.connected) return { id: mover.id, delay: this.host.standIn(room, mover.id, pace) };
     return null;
   }
 

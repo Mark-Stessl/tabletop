@@ -128,7 +128,7 @@ describe('Krone pace', () => {
   });
 });
 describe('Krone absence', () => {
-  it('lets a bot play for a player who is gone for 30 seconds, and hands the seat back', () => {
+  it('lets a bot play for a player who is gone for 45 seconds, and hands the seat back', () => {
     const e = env(),
       code = room(e);
     e.send('b', { t: 'join', code, name: 'Ben' });
@@ -137,7 +137,7 @@ describe('Krone absence', () => {
     if (e.last('a').game!.current === 0) e.send('a', { t: 'krAction', action: { seq: 0, type: 'end', plan: 0 } });
     const seq = e.last('a').game!.seq;
     e.mgr.handleDisconnect('b');
-    e.advance(29_000);
+    e.advance(44_000);
     expect(e.last('a').seats[1].away).toBeFalsy();
     expect(e.last('a').game!.seq).toBe(seq);
     e.advance(2_000);

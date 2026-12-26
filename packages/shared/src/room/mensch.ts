@@ -474,16 +474,11 @@ export class MenschModule implements GameModule<MenschRoom> {
     if (!current) return;
     if (room.autoplayFor !== current.id) room.autoplayFor = null;
 
-    let delay: number;
-    if (current.isBot || room.autoplayFor === current.id) {
-      delay = state.dice === null && !room.slowRoll ? DELAYS.botRoll : DELAYS.botMove;
-      // a boat thrown out or a buoy takes a while to watch; the next bot waits for it
-      if (state.dice === null) delay += room.showing ?? 0;
-    } else if (!current.connected) {
-      delay = DELAYS.takeover;
-    } else {
-      return; // a connected human acts by themselves
-    }
+    if (!current.isBot && current.connected) return; // a connected human acts by themselves
+    let delay = state.dice === null && !room.slowRoll ? DELAYS.botRoll : DELAYS.botMove;
+    // a boat thrown out or a buoy takes a while to watch; the next bot waits for it
+    if (state.dice === null) delay += room.showing ?? 0;
+    if (!current.isBot && room.autoplayFor !== current.id) delay = this.host.standIn(room, current.id, delay);
 
     const version = state.version;
     room.actionTimer = this.deps.setTimeout(() => {

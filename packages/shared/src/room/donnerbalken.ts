@@ -302,7 +302,7 @@ export class DonnerbalkenModule implements GameModule<DbRoom> {
     const seat = room.seats.find((s) => s.id === cur.id);
     // a bot moves after what is still being shown
     const busy = Math.max(0, room.busyUntil - this.host.now());
-    const delay = seat?.isBot ? DELAYS.dbBot + busy : seat && !seat.connected ? DELAYS.takeover : null;
+    const delay = seat?.isBot ? DELAYS.dbBot + busy : seat && !seat.connected ? this.host.standIn(room, cur.id, DELAYS.dbBot + busy) : null;
     const key = delay === null ? null : `${m.seq}:${cur.id}`;
     if (key === room.actKey) return;
     this.clearTimer(room);

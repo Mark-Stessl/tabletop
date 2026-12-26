@@ -1,5 +1,10 @@
 # Patch notes
 
+- `v1.70.31` · 2026-12-26 · Schnappalarm: 🔴 **Fix** · Lumos Avatar hat nur noch die großen Zähne, direkt an der Oberlippe
+
+- `v1.70.30` · 2026-12-26 · Alle Spiele: 🟢 **Neu** · Ist jemand 45 Sekunden offline, spielt ein Bot in normalem Tempo weiter, bis er zurück ist
+
+
 - `v1.70.29` · 2026-12-26 · Die zersplitterte Krone: 🔴 **Fix** · Elfenbaum-Avatar ohne Tür, die Wurzeln sitzen jetzt im Gras
 
 
