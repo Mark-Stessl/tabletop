@@ -219,8 +219,8 @@ const make = {
   // the string of a longbow snaps forward, the arrow leaves it and hisses away
   bow: (k) => mix(0.95, 0.18, 0.3, ['twang', 0, { rate: [1, 0.95, 1.05][k], low: 70 }], ['loose', 0, { gain: 0.75, rate: [0.94, 1, 0.9][k], from: 0.06, low: 260, high: 9000, fall: 0.15 }], [knock, 0.004, { gain: 0.35, freq: [152, 144, 160][k], life: 0.014 }], ['hiss', 0.07, { gain: 0.3, rate: [0.9, 1, 0.85][k], low: 700, rise: 0.05, fall: 0.2 }]),
   arrow: (k) => mix(0.6, 0.2, 0.2, [['bowHit', 'arrowHit'][k], 0, {}], ['arrowHit', 0, { gain: 0.6, rate: 0.9 }], ['chop', 0, { gain: 0.35, rate: 1.3, to: 0.14, high: 1600, fall: 0.08 }]),
-  // it sticks in a shield instead
-  stuck: () => mix(0.7, 0.2, 0.2, ['bowHit', 0, { rate: 1.1 }], ['chop', 0, { gain: 0.8, rate: 1.15, to: 0.25, fall: 0.15 }], ['wood', 0.02, { gain: 0.3, rate: 0.8 }]),
+  // one that is stopped comes apart in the air: a puff, and three harp strings falling away like sparks
+  stuck: () => mix(1.1, 0.4, 0.6, [gust, 0, { gain: 0.8, length: 0.42, from: 900, top: 2300, to: 700, q: 0.8 }], ['leaves', 0, { gain: 0.35, to: 0.4, rate: 1.2, rise: 0.01, fall: 0.25, soft: true }], [knock, 0, { gain: 0.25, freq: 190, life: 0.016 }], [pluck, 0.02, { gain: 0.5, freq: 880 }], [pluck, 0.09, { gain: 0.38, freq: 659 }], [pluck, 0.17, { gain: 0.28, freq: 494 }]),
   fire: () => mix(1.25, 0.25, 0.4, [flame, 0, { length: 1.05 }]),
   // the dragon's fire: a dry rush of flame with the throat still growling in it
   blaze: () => mix(2.6, 0.3, 0.7, ['blaze', 0, { from: 0.1, to: 1.9, rise: 0.03, fall: 0.8, soft: true }], ['blazeB', 0.02, { gain: 0.55, to: 1.7, low: 300, rise: 0.05, fall: 0.8, soft: true }], ['dragonC', 0, { gain: 0.35, from: 0.5, to: 2.0, rate: 0.85, high: 1100, rise: 0.08, fall: 0.7, soft: true }], [flame, 0, { gain: 0.35, length: 1.9 }]),
@@ -356,7 +356,7 @@ const make = {
   },
 };
 // how loud the loudest 0.3 s are (dB): what is heard often is quiet, what matters is not
-const LOUD = { swipe: -27, parry: -21, iron: -20, buckler: -20, chop: -19, pull: -33, bow: -20, arrow: -20, stuck: -20, fire: -21, blaze: -19, inhale: -29, wing: -28, lift: -29, count: -32, block: -31, sift: -36, tally: -29, die: -29, pick: -31, tactic: -35, guard: -34, smash: -14.5, dent: -17, death: -22, drop: -23, muster: -26, charge: -23, cry: -21, walk: -28, build: -24, fade: -27, reap: -25, rend: -19.5 };
+const LOUD = { swipe: -27, parry: -21, iron: -20, buckler: -20, chop: -19, pull: -33, bow: -20, arrow: -20, stuck: -23, fire: -21, blaze: -19, inhale: -29, wing: -28, lift: -29, count: -32, block: -31, sift: -36, tally: -29, die: -29, pick: -31, tactic: -35, guard: -34, smash: -14.5, dent: -17, death: -22, drop: -23, muster: -26, charge: -23, cry: -21, walk: -28, build: -24, fade: -27, reap: -25, rend: -19.5 };
 // one house by itself
 const OWN = { drop3: -19, death5: -20, cry3: -19.5, charge3: -21.5, muster3: -24.5, fade2: -24 };
 const DRIVE = { die: 1.9, smash: 2, dent: 1.6 };

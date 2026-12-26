@@ -1081,6 +1081,87 @@ window.realmImpact = function (T, parent) {
   };
 };
 
+/* An elf's arrow that is stopped comes apart in the air: along the whole shaft it turns to motes of green and golden light
+   that fly on a little, whirl up and go out. One draw call, worked out on the graphics card. */
+window.realmSparkle = function (T, parent) {
+  let seed = 6121;
+  const rnd = () => (seed = (seed * 48271) % 2147483647) / 2147483647,
+    N = 90,
+    seeds = [],
+    more = [];
+  for (let i = 0; i < N; i++) seeds.push((i + rnd()) / N, rnd(), rnd(), rnd()), more.push(rnd(), rnd());
+  const geo = new T.InstancedBufferGeometry();
+  geo.setAttribute('position', new T.Float32BufferAttribute([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0], 3));
+  geo.setIndex([0, 1, 2, 0, 2, 3]);
+  for (const [name, list, size] of [['seed', seeds, 4], ['more', more, 2]])
+    geo.setAttribute(name, new T.InstancedBufferAttribute(new T.Float32BufferAttribute(list, size).array, size));
+  geo.instanceCount = N;
+  const uniforms = { time: { value: 0 }, way: { value: 1 }, at: { value: new T.Vector3() } };
+  const mesh = new T.Mesh(
+    geo,
+    new T.ShaderMaterial({
+      uniforms,
+      transparent: true,
+      depthWrite: false,
+      blending: T.CustomBlending,
+      blendSrc: T.OneFactor,
+      blendDst: T.OneMinusSrcAlphaFactor,
+      vertexShader: `
+        uniform float time, way;
+        uniform vec3 at;
+        attribute vec4 seed;
+        attribute vec2 more;
+        varying vec2 uvs;
+        varying vec4 look;
+        void main() {
+          // the tip goes first, the feathers last
+          float born = 0.13 * (1.0 - seed.x), life = 0.55 + 0.6 * seed.w, t = max(time - born, 0.0), age = t / life, turn = seed.z * 6.2832;
+          float slow = (1.0 - exp(-3.6 * t)) / 3.6;
+          vec3 p = at + vec3(way * (0.48 * seed.x - 0.3), 0.0, 0.0);
+          p.x += way * slow * (1.5 * more.x - 0.35);
+          p.y += slow * (1.3 * more.y - 0.4) + 0.16 * t * t;
+          p.z += slow * 0.9 * (seed.y - 0.5);
+          float curl = 0.09 * smoothstep(0.05, 0.6, t);
+          p += curl * vec3(cos(turn + t * 7.0), sin(turn + t * 7.0), 0.4 * sin(turn * 2.0 + t * 5.0));
+          float s = (seed.w > 0.72 ? 0.032 : 0.017) * (0.7 + 0.6 * more.x) * smoothstep(0.0, 0.05, t) * (1.0 - smoothstep(0.45, 1.0, age));
+          uvs = position.xy;
+          look = vec4(age, seed.yz, step(0.72, seed.w));
+          float size = length(modelMatrix[0].xyz);
+          vec4 v = modelViewMatrix * vec4(p, 1.0);
+          v.xy += position.xy * s * size;
+          gl_Position = projectionMatrix * v;
+        }`,
+      fragmentShader: `
+        varying vec2 uvs;
+        varying vec4 look;
+        void main() {
+          float r = length(uvs);
+          if (r > 1.0) discard;
+          // big ones are little four-pointed stars, small ones soft motes
+          float star = max(0.0, 1.0 - 4.5 * sqrt(abs(uvs.x * uvs.y)) - r * 0.55), mote = (1.0 - r) * (1.0 - r);
+          float core = mix(mote * 1.5, star, look.w), glow = 0.5 * mote;
+          vec3 c = mix(vec3(0.36, 0.92, 0.42), vec3(1.0, 0.86, 0.36), step(0.6, look.y));
+          c = mix(c, vec3(1.0, 1.0, 0.86), smoothstep(0.45, 1.0, core));
+          float a = min(1.0, core + glow);
+          gl_FragColor = vec4(c * a, a * 0.55);
+        }`,
+    }),
+  );
+  mesh.frustumCulled = false;
+  mesh.renderOrder = 6;
+  mesh.visible = false;
+  parent.add(mesh);
+  return {
+    mesh,
+    // t: seconds since it came apart. way: 1 if it flew to the right
+    show(t, x, y, z, way) {
+      mesh.visible = t > 0 && t < 1.4;
+      uniforms.time.value = t;
+      uniforms.way.value = way;
+      uniforms.at.value.set(x, y, z);
+    },
+  };
+};
 /* Leaves like the boughs of the island's trees: a few flat facets folded along the rib, in the greens of the pines and here
    and there an autumn oak's orange. They lie along the fallen body, a gust lifts them in a swirl and takes them with it. */
 function realmLeaves(T, uniforms) {

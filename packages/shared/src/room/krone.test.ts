@@ -180,6 +180,12 @@ describe('Krone rules', () => {
     e.advance(400);
     expect(e.last('a').game!.seq).toBe(current ? 1 : 0);
   });
+  it('guards the capitals nobody plays with ten men', () => {
+    const s = createGame(seats.slice(0, 3), createRng(5)),
+      homes = map.filter((m) => m.terrain === 'Burg').map((m) => s.tiles[m.i]);
+    expect(homes.filter((t) => t.owner < 0).map((t) => t.n)).toEqual([10, 10, 10]);
+    expect(homes.filter((t) => t.owner >= 0).map((t) => t.n)).toEqual([5, 5, 5]);
+  });
   it('makes the unclaimed crown seat a fortress that recovers', () => {
     let kills = 0;
     const runs = 400;

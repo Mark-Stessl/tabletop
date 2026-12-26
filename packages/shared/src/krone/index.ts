@@ -329,8 +329,10 @@ export function createGame(seats: Seat[], rng: Rng, lands: Terrain[] = classic):
       t = lands[i];
     if (owner >= 0) return { owner, n: 5, fort: false };
     if (t === 'Ruine') return { owner, n: 3, fort: false, loot: true };
+    // a capital without a player is no gift
+    if (t === 'Burg') return { owner, n: capitalGuards, fort: false };
     // every third free land has a second guard, though never right beside a castle
-    const pair = t !== 'Burg' && toCastle[i] > 1 && rng.int(0, 2) === 0;
+    const pair = toCastle[i] > 1 && rng.int(0, 2) === 0;
     return { owner, n: !i ? throneGuards : t === 'Schrein' || pair ? 2 : 1, fort: false };
   });
   const s: State = {
@@ -360,6 +362,7 @@ export const throneIncome = 4;
  *  more dice, strikes back once more and calls new men every round. */
 export const throneWall = 1,
   throneGuards = 30,
+  capitalGuards = 10,
   throneDice = 5,
   /** the Tempelritter of a free shrine always roll three, however few are left */
   shrineDice = 3,

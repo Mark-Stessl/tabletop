@@ -300,7 +300,8 @@ totalEmissiveRadiance += edge * (mode < 0.5 ? 0.5 * diffuseColor.rgb + vec3(0.26
   }
   /* The dragon alive. fly: in the air (0 to 1), beat: where the wings are in their stroke, flare: braking before it lands,
      up: drawing breath, out: spitting fire. Body, neck, wings, legs and tail all answer, each a little later than the last. */
-  const BLOCK = [-0.4, 2.1];
+  // the wing it blocks with: lifted, swung round, and how the last part folds in
+  const BLOCK = [-0.6, 2.35, 0.6];
   function drake(who, t, { fly = 0, beat = 0, flare = 0, up = 0, out = 0, bank = 0, block = 0 } = {}) {
     const calm = 1 - fly,
       pitch = 1.05 * fly - 0.8 * flare,
@@ -322,13 +323,13 @@ totalEmissiveRadiance += edge * (mode < 0.5 ? 0.5 * diffuseColor.rgb + vec3(0.26
       joint.rotation.y = turn * fly + (0.05 + 0.05 * i) * Math.sin(t * 1.25 - i * 0.7) * calm + (i ? 0.16 : 0.05) * Math.sin(t * 7 - i) * out;
       joint.rotation.z = (i ? 0.17 * wave(0.8 + i * 0.75) : 0.75 * pitch) + (i === 3 ? 0.05 * Math.sin(t * 1.9) * calm : 0);
     });
-    // behind its wings: both close in front of it, and the head ducks in between
+    // One wing sweeps round to the front like a shield, the whole body turns in behind it and the head ducks.
     if (block) {
-      who.wings.forEach((w, i) => {
-        const side = i ? -1 : 1;
-        w.rotation.x = mix(w.rotation.x, side * BLOCK[0], block);
-        w.rotation.y = mix(w.rotation.y, side * BLOCK[1], block);
-      });
+      const w = who.wings[1];
+      w.rotation.x = mix(w.rotation.x, -BLOCK[0], block);
+      w.rotation.y = mix(w.rotation.y, -BLOCK[1], block);
+      who.tips[1].joint.quaternion.setFromAxisAngle(who.tips[1].axis, -BLOCK[2] * block);
+      who.torso.rotation.y = -0.22 * block;
       who.torso.rotation.z += 0.1 * block;
       who.neck.rotation.z += 0.3 * block;
       who.head.rotation.z -= 0.45 * block;

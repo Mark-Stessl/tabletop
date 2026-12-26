@@ -1876,9 +1876,9 @@ window.realmScene = function (THREE, K, pick, inspect, folk) {
         box(q, 0xffd36a, 0, 0.075, 0.186, 0.06, 0.06, 0.02);
         for (const j of [-1, 1]) box(q, 0x9b9183, j * 0.095, 0.12, 0.165, 0.04, 0.2, 0.06);
         box(q, 0x9b9183, 0, 0.225, 0.165, 0.23, 0.04, 0.065);
-        for (let k = 0; k < 6; k++) box(q, k % 2 ? gold : 0xffe08a, 0.02 + (k % 3) * 0.075, 0.018 + (k > 2 ? 0.034 : 0), 0.33, 0.062, 0.032, 0.036);
-        box(q, bark, -0.17, 0.03, 0.29, 0.12, 0.06, 0.1);
-        for (let k = 0; k < 4; k++) ball(q, 0x2f2a2a, -0.2 + 0.024 * k, 0.07, 0.28 + 0.02 * (k % 2), 0.028, 0.022, 0.026);
+        for (let k = 0; k < 6; k++) box(q, k % 2 ? gold : 0xffe08a, -0.09 + (k % 3) * 0.075, 0.018 + (k > 2 ? 0.034 : 0), 0.33, 0.062, 0.032, 0.036);
+        box(q, bark, -0.24, 0.03, 0.27, 0.12, 0.06, 0.1);
+        for (let k = 0; k < 4; k++) ball(q, 0x2f2a2a, -0.27 + 0.024 * k, 0.07, 0.26 + 0.02 * (k % 2), 0.028, 0.022, 0.026);
       },
       // the great vein: crystals of gold break out of the rock, guarded chests in front
       (p) => {
@@ -2583,45 +2583,100 @@ window.realmScene = function (THREE, K, pick, inspect, folk) {
       eagle(q, 0, 0.486, 0, 0.474, ivory);
     }
   }
-  // A hill with a timbered gallery, rails and a cart full of gold.
+  // A hill with a timbered gallery you can look into, rails and a cart full of ore.
   function pithead(p, i) {
-    const stone = [0x6f665f, 0x8a8075, 0x5b534f, 0x9b9183];
-    for (const [x, y, z, w, h, d, c] of [
-      [0, 0.2, -0.6, 0.56, 0.56, 0.36, 0],
-      [-0.42, 0.13, -0.5, 0.4, 0.4, 0.33, 1],
-      [0.43, 0.14, -0.52, 0.38, 0.45, 0.32, 2],
-      [-0.16, 0.5, -0.66, 0.3, 0.36, 0.25, 3],
-      [0.24, 0.45, -0.68, 0.27, 0.32, 0.24, 1],
-      [-0.74, 0.06, -0.3, 0.22, 0.21, 0.2, 2],
-      [0.76, 0.06, -0.28, 0.2, 0.18, 0.2, 3],
-      [0.02, 0.72, -0.7, 0.17, 0.2, 0.16, 1],
-    ])
-      ball(p, stone[c], x, y, z, w, h, d).rotation.set(0.2 * sin(i + x * 9), x * 5 + i, 0.16 * cos(i + z * 7));
-    // veins that glint in the rock
-    for (let k = 0; k < 11; k++) {
-      const a = k * 2.4 + i;
-      shard(p, 0.5 * sin(a), 0.36 + 0.07 * (k % 5), -0.36 - 0.05 * (k % 3), 0.05 + 0.018 * (k % 3), k % 3 ? gold : 0xffdf7a).rotation.set(1.1, a, 0.4);
+    const stone = [0x6f665f, 0x8a8075, 0x5b534f, 0x9b9183],
+      // the rocks leave room for the gallery in their middle
+      rocks = [
+        [0, 0.36, -0.74, 0.52, 0.5, 0.27, 0],
+        [-0.56, 0.13, -0.47, 0.34, 0.44, 0.33, 1],
+        [0.56, 0.14, -0.49, 0.33, 0.48, 0.32, 2],
+        [-0.2, 0.68, -0.52, 0.32, 0.22, 0.28, 3],
+        [0.2, 0.66, -0.5, 0.3, 0.2, 0.26, 1],
+        [-0.8, 0.06, -0.26, 0.2, 0.19, 0.18, 2],
+        [0.82, 0.06, -0.26, 0.17, 0.17, 0.18, 3],
+        [0.02, 0.86, -0.7, 0.2, 0.2, 0.17, 1],
+        [0.03, 0.6, -0.22, 0.31, 0.11, 0.17, 2],
+        [-0.42, 0.42, -0.36, 0.17, 0.19, 0.25, 0],
+        [0.42, 0.42, -0.36, 0.17, 0.2, 0.25, 3],
+      ];
+    for (const [x, y, z, w, h, d, c] of rocks)
+      ball(p, stone[c], x, y, z, w, h, d).rotation.set(0.1 * sin(i + x * 9), 0.35 * sin(x * 5 + i), 0.1 * cos(i + z * 7));
+    // veins that glint on the faces of the rock
+    for (let k = 0; k < 12; k++) {
+      const [x, y, z, w, h, d] = rocks[[1, 2, 3, 4][k % 4]],
+        a = -0.9 + 0.55 * (k % 3) + (k % 4 === 0 || k % 4 === 2 ? -0.3 : 0.7),
+        up = 0.25 + 0.22 * ((k * 5) % 4);
+      shard(p, x + w * 0.86 * sin(a) * cos(up), y + h * 0.86 * sin(up), z + d * 0.86 * cos(a) * cos(up), 0.05 + 0.016 * (k % 3), k % 3 ? gold : 0xffdf7a).rotation.set(1.1, a, 0.4);
     }
-    // the gallery: dark mouth, posts, a heavy lintel with a crossed hammer and pick
-    const door = g(p, 0, 0, -0.2);
-    box(door, 0x0f0c10, 0, 0.19, -0.03, 0.3, 0.37, 0.1);
+    // The gallery is hollow: floor, walls and roof grow darker the deeper it goes, frame by frame.
+    const H = 0.46,
+      dark = [0x30271f, 0x181311, 0x0c0a0a];
+    for (let k = 0; k < 3; k++) {
+      const z = -0.08 - k * 0.16;
+      box(p, dark[k], 0, 0.006, z, 0.4, 0.012, 0.16);
+      for (const j of [-1, 1]) box(p, dark[k], j * 0.215, H / 2, z, 0.05, H, 0.16);
+      box(p, dark[k], 0, H + 0.02, z, 0.48, 0.05, 0.16);
+    }
+    box(p, 0x080608, 0, H / 2, -0.5, 0.44, H, 0.05);
+    for (const [z, wood] of [[-0.17, 0x5d3c1f], [-0.32, 0x3a2615]]) {
+      for (const j of [-1, 1]) box(p, wood, j * 0.172, H / 2, z, 0.045, H, 0.05);
+      box(p, wood, 0, H - 0.025, z, 0.4, 0.05, 0.055);
+    }
+    box(p, 0xffb648, 0.1, 0.33, -0.3, 0.04, 0.055, 0.04);
+    // hewn stones hold the hill back on both sides of the portal
+    for (const j of [-1, 1])
+      for (let k = 0; k < 4; k++) box(p, stone[(k + (j > 0 ? 1 : 3)) % 4], j * (0.315 - 0.012 * (k % 2)), 0.062 + k * 0.122, -0.07, 0.15 - 0.02 * (k % 2), 0.118, 0.15);
+    // the portal: heavy posts, braces, a lintel and on it a crossed hammer and pick
+    const door = g(p, 0, 0, 0.01);
     for (const j of [-1, 1]) {
-      box(door, bark, j * 0.185, 0.2, 0.03, 0.07, 0.42, 0.09).rotation.z = j * 0.07;
-      box(door, 0x8a5a2b, j * 0.16, 0.36, 0.06, 0.035, 0.16, 0.035).rotation.z = j * 0.8;
-      rod(door, 0x4d3018, [j * -0.09, 0.44, 0.1], [j * 0.09, 0.6, 0.1], 0.013);
-      box(door, steel, j * 0.09, 0.6, 0.1, 0.1, 0.035, 0.035).rotation.z = -j * 0.72;
+      box(door, 0x8a5a2b, j * 0.215, 0.24, 0, 0.075, 0.48, 0.09);
+      box(door, iron, j * 0.215, 0.05, 0, 0.088, 0.03, 0.102);
+      box(door, iron, j * 0.215, 0.4, 0, 0.088, 0.03, 0.102);
+      rod(door, 0xa9713a, [j * 0.2, 0.32, 0.02], [j * 0.09, 0.465, 0.02], 0.02);
+      rod(door, 0x4d3018, [j * -0.1, 0.52, 0.075], [j * 0.1, 0.71, 0.075], 0.014);
+      box(door, steel, j * 0.1, 0.71, 0.075, 0.115, 0.04, 0.04).rotation.z = -j * 0.76;
     }
-    box(door, 0x7a4a22, 0, 0.425, 0.03, 0.5, 0.075, 0.12);
-    // rails run out of the dark to the cart
-    for (const j of [-1, 1]) rod(p, 0x59636e, [j * 0.065 - 0.02, 0.028, -0.24], [j * 0.065 - 0.5, 0.028, 0.3], 0.011);
-    for (let k = 0; k < 8; k++) box(p, bark, -0.05 - k * 0.062, 0.014, -0.19 + k * 0.07, 0.2, 0.018, 0.032).rotation.y = 0.72;
-    const cart = g(p, -0.47, 0.03, 0.27);
-    cart.rotation.y = 0.72;
-    cart.scale.setScalar(1.15);
-    for (const u of [-1, 1]) for (const v of [-1, 1]) cy(cart, iron, u * 0.075, 0.035, v * 0.075, 0.034, 0.02, 0.034, 8).rotation.z = pi / 2;
-    plate(cart, 0x7a4a22, [[-0.085, 0], [0.085, 0], [0.12, 0.14], [-0.12, 0.14]], 0, 0.25);
-    for (const z of [-0.12, 0.12]) box(cart, iron, 0, 0.125, z, 0.25, 0.022, 0.016);
-    for (let k = 0; k < 11; k++) ball(cart, k % 3 ? gold : 0xffe08a, 0.07 * sin(k * 2.4), 0.15 + 0.014 * (k % 4), 0.08 * cos(k * 2.4), 0.036, 0.03, 0.034);
+    box(door, 0x9a6632, 0, 0.51, 0, 0.62, 0.085, 0.115);
+    for (const j of [-1, 1]) box(door, iron, j * 0.285, 0.51, 0, 0.025, 0.095, 0.127);
+    // rails run out of the dark, round the corner and end at a buffer
+    const way = [[0, -0.46], [0, -0.04], [-0.035, 0.05], [-0.11, 0.105], [-0.22, 0.12], [-0.62, 0.12]],
+      normal = way.map((_, k) => {
+        const [x0, z0] = way[Math.max(0, k - 1)],
+          [x1, z1] = way[Math.min(way.length - 1, k + 1)],
+          l = Math.hypot(x1 - x0, z1 - z0);
+        return [(z1 - z0) / l, -(x1 - x0) / l];
+      });
+    for (let k = 0; k + 1 < way.length; k++) {
+      const [ax, az] = way[k],
+        [bx, bz] = way[k + 1];
+      for (const j of [-0.062, 0.062]) rod(p, 0x7d8994, [ax + j * normal[k][0], 0.032, az + j * normal[k][1]], [bx + j * normal[k + 1][0], 0.032, bz + j * normal[k + 1][1]], 0.0095);
+      const n = Math.max(1, Math.round(Math.hypot(bx - ax, bz - az) / 0.075));
+      for (let l = 0; l < n; l++) box(p, 0x6b4526, ax + ((bx - ax) * (l + 0.5)) / n, 0.016, az + ((bz - az) * (l + 0.5)) / n, 0.19, 0.018, 0.032).rotation.y = Math.atan2(bx - ax, bz - az);
+    }
+    for (const j of [-1, 1]) box(p, 0x8a5a2b, -0.635, 0.05, 0.12 + j * 0.06, 0.03, 0.1, 0.03);
+    box(p, 0xb5482f, -0.625, 0.085, 0.12, 0.03, 0.04, 0.17);
+    // The cart: a tub of light planks in an iron frame on four spoked wheels, heaped with ore.
+    const cart = g(p, -0.42, 0.04, 0.12);
+    cart.rotation.y = pi / 2;
+    for (const v of [-1, 1]) {
+      rod(cart, iron, [-0.085, 0.036, v * 0.07], [0.085, 0.036, v * 0.07], 0.009);
+      for (const u of [-1, 1]) {
+        cy(cart, 0x3d4650, u * 0.07, 0.036, v * 0.07, 0.042, 0.018, 0.042, 10).rotation.z = pi / 2;
+        cy(cart, 0xa9b4bd, u * 0.081, 0.036, v * 0.07, 0.016, 0.012, 0.016, 8).rotation.z = pi / 2;
+      }
+    }
+    box(cart, 0x3d4650, 0, 0.064, 0, 0.12, 0.022, 0.25);
+    for (let k = 0; k < 4; k++) box(cart, k % 2 ? 0xc08a4c : 0xa8733a, 0, 0.09 + k * 0.034, 0, 0.142 + k * 0.016, 0.033, 0.232 + k * 0.014);
+    for (const u of [-1, 1]) for (const v of [-1, 0, 1]) rod(cart, 0x4d5862, [u * 0.074, 0.07, v * 0.1], [u * 0.101, 0.212, v * 0.122], 0.011);
+    for (const u of [-1, 1]) box(cart, 0x5d6973, u * 0.1, 0.212, 0, 0.022, 0.022, 0.296);
+    for (const v of [-1, 1]) box(cart, 0x5d6973, 0, 0.212, v * 0.138, 0.2, 0.022, 0.022);
+    for (const v of [-1, 1]) box(cart, 0x3d4650, 0, 0.066, v * 0.145, 0.03, 0.022, 0.05);
+    for (let k = 0; k < 16; k++) {
+      const r = Math.sqrt((k + 0.5) / 16),
+        q = ball(cart, [gold, stone[2], 0xffdf7a, stone[0], gold][k % 5], 0.075 * r * sin(k * 2.4), 0.262 - 0.05 * r * r, 0.11 * r * cos(k * 2.4), 0.036, 0.032, 0.036);
+      q.rotation.set(k, k * 2, 0);
+    }
     // hoist on the other side, with a rope and a bucket
     const hoist = g(p, 0.62, 0, -0.02);
     for (const j of [-1, 1]) {
@@ -2632,13 +2687,14 @@ window.realmScene = function (THREE, K, pick, inspect, folk) {
     rod(hoist, 0xd9c28c, [0, 0.5, 0], [0, 0.17, 0], 0.007);
     cy(hoist, bark, 0, 0.13, 0, 0.06, 0.09, 0.045, 8);
     cy(hoist, 0x15120f, 0, 0.012, 0, 0.13, 0.02, 0.14, 10);
-    // heaps of ore, a lantern on a post
-    for (const [x, z, n] of [[0.42, 0.3, 7], [-0.78, 0.02, 6]])
+    // heaps of ore
+    for (const [x, z, n] of [[0.44, 0.24, 7], [-0.86, 0.1, 6]])
       for (let k = 0; k < n; k++) ball(p, k % 4 === 0 ? gold : stone[k % 4], x + 0.09 * sin(k * 2.4), 0.03 + 0.022 * (k % 3), z + 0.07 * cos(k * 2.4), 0.05, 0.042, 0.047);
-    for (const [x, z] of [[-0.3, -0.12], [0.33, -0.1]]) {
-      cy(p, bark, x, 0.17, z, 0.013, 0.34, 0.017, 6);
-      box(p, 0xffc45a, x, 0.36, z, 0.045, 0.06, 0.045);
-      cy(p, iron, x, 0.405, z, 0.004, 0.035, 0.04, 6);
+    // two lanterns hang from the ends of the lintel
+    for (const x of [-0.285, 0.285]) {
+      rod(p, iron, [x, 0.47, 0.075], [x, 0.41, 0.075], 0.006);
+      box(p, 0xffc45a, x, 0.36, 0.075, 0.045, 0.06, 0.045);
+      cy(p, iron, x, 0.405, 0.075, 0.004, 0.035, 0.04, 6);
     }
     for (const [x, z, h] of [[-0.86, -0.32, 0.4], [0.87, -0.42, 0.46], [0.72, -0.66, 0.36]]) pine(p, x, z, h, 0);
   }
@@ -2844,10 +2900,11 @@ window.realmScene = function (THREE, K, pick, inspect, folk) {
     for (let k = 0; k < 9; k++) ball(p, moss[k % 3], 0.86 * sin(k * 2.4 + i), 0.035, -0.34 + 0.4 * cos(k * 2.4), 0.09, 0.06, 0.08);
     oak(p, -0.82, -0.42, 0.42);
     pine(p, 0.86, -0.5, 0.46, 1);
-    // a chest heaped with splinters, on the old altar
-    box(p, old[3], 0, 0.16, -0.5, 0.36, 0.14, 0.24);
+    // a chest heaped with splinters, right in the middle of the old altar, open lid included
+    cy(p, old[1], 0, 0.125, -0.46, 0.31, 0.05, 0.34, 8).rotation.y = pi / 8;
+    cy(p, old[2], 0, 0.18, -0.46, 0.25, 0.07, 0.27, 8).rotation.y = pi / 8;
     const chest = extra(i, null);
-    const c = g(chest, 0, 0.17, -0.49);
+    const c = g(chest, 0, 0.155, -0.425);
     box(c, 0x7a4a22, 0, 0.055, 0, 0.25, 0.11, 0.16);
     for (const j of [-1, 0, 1]) box(c, gold, j * 0.1, 0.057, 0, 0.022, 0.118, 0.168);
     const lid = g(c, 0, 0.11, -0.08);
@@ -3013,8 +3070,10 @@ window.realmScene = function (THREE, K, pick, inspect, folk) {
           life.walker(i, 'sheep', '#ffffff', graze(x + dx, z + dz, 0.085, i + k));
         life.walker(i, 'folk', tunics[i % 7], march(x + 0.4, z - 0.3, x + 0.36, z + 0.45, 0.11, i % 2, 0.012));
       } else if (terrain === 'Mine') {
-        for (let k = 0; k < 3; k++) life.walker(i, 'folk', ['#b5651d', '#8a7a5c', '#7b5b3a'][k], march(x - 0.03, z - 0.16, x - 0.62, z + 0.42, 0.13, k * 0.63 + i, 0.012));
-        for (const [dx, dz] of [[-0.3, -0.12], [0.33, -0.1]]) life.fire(i, x + dx, 0.36, z + dz, 0.026);
+        // two walk in and out of the gallery, one goes round by the hoist
+        for (let k = 0; k < 2; k++) life.walker(i, 'folk', ['#b5651d', '#7b5b3a'][k], march(x + 0.05, z - 0.4, x + 0.1, z + 0.16, 0.11, k * 0.9 + i, 0.012));
+        life.walker(i, 'folk', '#8a7a5c', march(x + 0.2, z + 0.14, x + 0.62, z + 0.18, 0.13, i, 0.012));
+        for (const dx of [-0.285, 0.285]) life.fire(i, x + dx, 0.36, z + 0.075, 0.026);
       } else if (terrain === 'Hafen') {
         const [ox, oz] = seaward(i),
           far = 1.8 / Math.hypot(ox, oz);
@@ -3259,6 +3318,7 @@ window.realmScene = function (THREE, K, pick, inspect, folk) {
   const fire = window.realmFire(T, world);
   // and what becomes of the fallen on either side
   const ends = [0, 1].map(() => window.realmEnd(T, world));
+  const sparkle = window.realmSparkle(T, world);
   const arrow = g(world);
   rod(arrow, leather, [-0.3, 0, 0], [0.12, 0, 0], 0.007);
   rod(arrow, steel, [0.11, 0, 0], [0.18, 0, 0], 0.022, 0.002);
@@ -3940,7 +4000,7 @@ window.realmScene = function (THREE, K, pick, inspect, folk) {
   function finish() {
     if (!fight) return;
     trails[0].visible = trails[1].visible = false;
-    fight.a.root.visible = fight.b.root.visible = arrow.visible = false;
+    fight.a.root.visible = fight.b.root.visible = arrow.visible = sparkle.mesh.visible = false;
     fire.hide();
     fight = null;
     flare.intensity = 0;
@@ -4261,20 +4321,19 @@ window.realmScene = function (THREE, K, pick, inspect, folk) {
         );
       // an arrow leaves the string and points the way it flies, whichever side shoots
       const shoot = (u, x0, z0, x1, z1, stopped) => {
-        if (u < 0 || (u >= 1 && !stopped) || k > 0.6) return;
-        const s = Math.max(0, u - 1) * 0.29,
-          way = Math.sign(x0 - x1);
-        u = Math.min(1, u);
+        // One that is stopped never arrives: it is made of magic and comes apart in the air, right in front of the guard.
+        const last = stopped ? 0.88 : 1;
+        if (u < last) fight.spent = null;
+        else if (stopped) {
+          fight.spent ??= motionTime - 0.016;
+          sparkle.show(motionTime - fight.spent, x0 + (x1 - x0) * last, 0.99 - 0.1 * last + 0.03 * sin(last * pi), z0 + (z1 - z0) * last, Math.sign(x1 - x0));
+        }
+        if (u < 0 || u >= last) return;
         arrow.visible = true;
         arrow.position.set(x0 + (x1 - x0) * u, 0.99 - 0.1 * u + 0.03 * sin(u * pi), z0 + (z1 - z0) * u);
         arrow.rotation.set(0, Math.atan2(z0 - z1, x1 - x0), 0.1 * (0.5 - u));
-        // caught by a shield it glances off and drops into the grass
-        if (!s) return;
-        arrow.position.x += way * 0.55 * Math.min(s, 0.5);
-        arrow.position.y = Math.max(0.05, arrow.position.y + 0.9 * s - 5.2 * s * s);
-        arrow.rotation.z = arrow.position.y > 0.05 ? way * -9 * s : 0;
       };
-      arrow.visible = false;
+      arrow.visible = sparkle.mesh.visible = false;
       // whoever answers steps in, and has to run to reach an archer
       const charge = af === 1 && b.f !== 1 && b.f !== 5,
         dash = !answers || b.f === 1 || b.f === 5 ? 0 : charge ? (b.f === 2 ? 0.9 : 0.55) : b.f === 2 ? 0.46 : smashA ? 0.05 : 0.15;
