@@ -41,24 +41,94 @@ window.realmTome = function (K, train) {
   ];
   let at = 0, busy = null;
   const root = document.getElementById('tome');
+  root.tabIndex = -1;
   root.innerHTML = '<div class="book"><nav>' + chapters.map((c, i) => '<button data-page="' + i + '">' + c + '</button>').join('') + '</nav><button class="shut" data-shut aria-label="Schließen">×</button><div class="leaves"><article class="left"></article><article class="right"></article></div><button class="prev" data-by="-1" aria-label="Zurückblättern"></button><button class="next" data-by="1" aria-label="Weiterblättern"></button></div>';
   const $ = (q) => root.querySelector(q), left = $('.left'), right = $('.right'), wrap = (html, n) => '<div class="in">' + html + '</div><small class="folio">' + n + '</small>';
   const put = (el, i, k) => (el.innerHTML = wrap(spreads[i][k], i * 2 + k + 1));
   function marks() { root.querySelectorAll('nav button').forEach((b, i) => b.classList.toggle('on', i === at)); $('.prev').hidden = at === 0; $('.next').hidden = at === spreads.length - 1; }
-  function go(to) {
-    to = Math.max(0, Math.min(spreads.length - 1, to)); if (to === at) return; busy?.();
-    const fwd = to > at, from = at; at = to; marks();
-    if (matchMedia('(prefers-reduced-motion: reduce)').matches) { put(left, to, 0); put(right, to, 1); return; }
-    const leaf = document.createElement('div'); leaf.className = 'leaf';
+  /* One leaf on its way over: at 0 it lies where it was, at 1 it has turned. A click or a key sends it all the way,
+     the mouse can hold it anywhere in between. */
+  function lift(to) {
+    busy?.();
+    const fwd = to > at, from = at, leaf = document.createElement('div');
+    leaf.className = 'leaf';
     leaf.innerHTML = '<article class="right">' + wrap(spreads[fwd ? from : to][1], (fwd ? from : to) * 2 + 2) + '</article><article class="left">' + wrap(spreads[fwd ? to : from][0], (fwd ? to : from) * 2 + 1) + '</article>';
-    $('.leaves').append(leaf); if (fwd) put(right, to, 1); else put(left, to, 0);
-    const a = leaf.animate([{ transform: 'rotateY(' + (fwd ? 0 : -180) + 'deg)' }, { transform: 'rotateY(' + (fwd ? -180 : 0) + 'deg)' }], { duration: 620, easing: 'cubic-bezier(.45,.05,.2,1)', fill: 'forwards' });
-    busy = () => { busy = null; put(left, at, 0); put(right, at, 1); leaf.remove(); a.cancel(); }; a.onfinish = () => busy?.();
+    const turn = (p) => 'rotateY(' + -180 * (fwd ? p : 1 - p) + 'deg)', shade = (p) => 0.2 * Math.sin(Math.PI * p);
+    let now = 0, moves = [];
+    const hold = (p) => { now = p; leaf.style.transform = turn(p); leaf.style.setProperty('--shade', shade(p)); };
+    hold(0);
+    $('.leaves').append(leaf);
+    if (fwd) put(right, to, 1); else put(left, to, 0);
+    const done = () => { busy = null; for (const a of moves) a.cancel(); put(left, at, 0); put(right, at, 1); leaf.remove(); };
+    busy = done;
+    return {
+      hold,
+      settle(over, ms) {
+        if (over) { at = to; marks(); }
+        const end = over ? 1 : 0, opt = { duration: ms, easing: now ? 'cubic-bezier(.23,1,.32,1)' : 'cubic-bezier(.45,.05,.2,1)', fill: 'forwards' };
+        moves = [leaf.animate([{ transform: turn(now) }, { transform: turn(end) }], opt)];
+        for (const page of leaf.children) moves.push(page.animate([{ opacity: shade(now) }, { opacity: shade((now + end) / 2) }, { opacity: 0 }], { ...opt, pseudoElement: '::after' }));
+        moves[0].onfinish = () => busy === done && done();
+      },
+    };
   }
-  function openTome(i = 0) { busy?.(); at = Math.max(0, i); put(left, at, 0); put(right, at, 1); marks(); root.hidden = false; $('.book').animate([{ opacity: 0, transform: 'scale(.96) translateY(14px)' }, { opacity: 1, transform: 'none' }], { duration: 260, easing: 'cubic-bezier(.23,1,.32,1)' }); }
+  function go(to, ms = 620) {
+    to = Math.max(0, Math.min(spreads.length - 1, to)); if (to === at) return;
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) { busy?.(); at = to; marks(); put(left, to, 0); put(right, to, 1); return; }
+    lift(to).settle(true, ms);
+  }
+  // Pages are turned with the mouse as well: the leaf sticks to the pointer, a flick or half the way is enough.
+  let grip = null, dragged = false;
+  const leaves = $('.leaves');
+  leaves.addEventListener('pointerdown', (e) => {
+    dragged = false;
+    if (e.button || grip) return;
+    const r = leaves.getBoundingClientRect();
+    grip = { id: e.pointerId, x: e.clientX, reach: Math.max(Math.abs(e.clientX - r.left - r.width / 2), r.width * 0.2), leaf: null, way: 0, p: 0, last: e.clientX, time: e.timeStamp, speed: 0 };
+  });
+  leaves.addEventListener('pointermove', (e) => {
+    if (!grip || e.pointerId !== grip.id) return;
+    const dx = e.clientX - grip.x;
+    if (!grip.way) {
+      if (Math.abs(dx) < 7) return;
+      grip.way = dx < 0 ? 1 : -1;
+      grip.x -= 7 * grip.way;
+      dragged = true;
+      leaves.setPointerCapture(grip.id);
+      leaves.classList.add('held');
+      if (spreads[at + grip.way]) grip.leaf = lift(at + grip.way);
+    }
+    const pull = (grip.x - e.clientX) * grip.way, dt = e.timeStamp - grip.time;
+    if (dt > 0) { grip.speed = 0.6 * ((grip.last - e.clientX) * grip.way) / dt + 0.4 * grip.speed; grip.last = e.clientX; grip.time = e.timeStamp; }
+    // the first and the last page only give a little
+    if (!grip.leaf) return void (leaves.style.translate = 14 * (1 - Math.exp(-Math.max(0, pull) / 160)) * -grip.way + 'px 0');
+    grip.p = Math.acos(Math.max(-1, Math.min(1, 1 - pull / grip.reach))) / Math.PI;
+    grip.leaf.hold(grip.p);
+  });
+  const release = (e) => {
+    if (!grip || e.pointerId !== grip.id) return;
+    const { leaf, p, speed } = grip, still = e.timeStamp - grip.time > 90;
+    grip = null;
+    // the click that follows a drag is not meant for a button
+    setTimeout(() => (dragged = false));
+    leaves.classList.remove('held');
+    leaves.style.translate = '';
+    if (!leaf) return;
+    const over = e.type === 'pointerup' && (!still && Math.abs(speed) > 0.25 ? speed > 0 : p > 0.5);
+    leaf.settle(over, 180 + 340 * (over ? 1 - p : p));
+  };
+  leaves.addEventListener('pointerup', release);
+  leaves.addEventListener('pointercancel', release);
+  root.addEventListener('dragstart', (e) => e.preventDefault());
+  function openTome(i = 0) { busy?.(); at = Math.max(0, i); put(left, at, 0); put(right, at, 1); marks(); root.hidden = false; root.focus({ preventScroll: true }); $('.book').animate([{ opacity: 0, transform: 'scale(.96) translateY(14px)' }, { opacity: 1, transform: 'none' }], { duration: 260, easing: 'cubic-bezier(.23,1,.32,1)' }); }
   const shut = () => { if (root.hidden) return; const a = root.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 140, easing: 'ease-out' }); a.onfinish = () => (root.hidden = true); };
-  root.addEventListener('click', (e) => { e.stopPropagation(); if (e.target === root) return shut(); const b = e.target.closest('button'); if (!b) return; if ('train' in b.dataset) { shut(); train(); } else if ('shut' in b.dataset) shut(); else if (b.dataset.by) go(at + +b.dataset.by); else go(+b.dataset.page); });
+  root.addEventListener('click', (e) => { e.stopPropagation(); if (dragged) return; if (e.target === root) return shut(); const b = e.target.closest('button'); if (!b) return; if ('train' in b.dataset) { shut(); train(); } else if ('shut' in b.dataset) shut(); else if (b.dataset.by) go(at + +b.dataset.by); else go(+b.dataset.page); });
   for (const t of ['pointerdown', 'pointermove', 'wheel']) root.addEventListener(t, (e) => e.stopPropagation());
-  addEventListener('keydown', (e) => { if (root.hidden) return; if (e.key === 'Escape') shut(); if (e.key === 'ArrowRight') go(at + 1); if (e.key === 'ArrowLeft') go(at - 1); e.stopImmediatePropagation(); }, true);
+  addEventListener('keydown', (e) => { if (root.hidden) return; e.stopImmediatePropagation(); if (e.ctrlKey || e.metaKey || e.altKey) return;
+    const key = e.key.toLowerCase(), way = key === 'd' || key === 'arrowright' ? 1 : key === 'a' || key === 'arrowleft' ? -1 : 0;
+    if (key === 'escape') { e.preventDefault(); shut(); }
+    // a key held down turns page after page, one at a time
+    if (way && !grip && !(e.repeat && busy)) go(at + way, 420);
+  }, true);
   return { open: openTome, get shown() { return !root.hidden; } };
 };

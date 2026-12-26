@@ -77,7 +77,7 @@ window.realmFigures = async function (T) {
       Object.assign(shader.uniforms, end);
       // every facet of the figure is a splinter of its own: it breaks off, drifts away with the wind and shrinks to nothing
       shader.vertexShader =
-        `uniform float gone, mode, side, size;
+        `uniform float gone, mode, side, size, foot;
 attribute vec3 heart;
 varying float vAway, vOwn;
 varying vec3 vSpot;
@@ -88,6 +88,8 @@ varying vec3 vSpot;
             `#include <begin_vertex>
 float own = fract(sin(dot(floor(heart * 90.0), vec3(12.9898, 78.233, 37.719))) * 43758.5453);
 float away = clamp((gone - 0.62 * mix(own, 0.5 + 0.5 * sin(dot(heart, vec3(5.0, 3.7, 6.1))), 0.6)) / 0.38, 0.0, 1.0);
+// an elf's victim goes from the head to the feet, just as the leaves come up
+if (mode > 2.5) away = clamp((gone - 0.12 * own - 0.6 * clamp(1.0 - side * ((modelMatrix * vec4(heart, 1.0)).x - foot) / (1.12 * size), 0.0, 1.0)) / 0.28, 0.0, 1.0);
 vAway = away;
 vOwn = own;
 vSpot = position;
@@ -97,7 +99,7 @@ transformed = mix(heart, transformed, pow(1.0 - away, 1.3) * (1.0 - 0.45 * smoot
             '#include <project_vertex>',
             `#include <project_vertex>
 vec3 drift = vec3(side * (0.12 + 0.4 * own) * away + 0.05 * sin(own * 40.0 + away * 5.0), (0.12 + 0.62 * own) * away, 0.1 * cos(own * 70.0 + away * 4.0)) * away;
-mvPosition.xyz += (viewMatrix * vec4(drift * size * (mode < 1.5 ? 1.0 : mode < 2.5 ? 0.35 : 1.7), 0.0)).xyz;
+mvPosition.xyz += (viewMatrix * vec4(drift * size * (mode < 1.5 ? 1.0 : mode < 2.5 ? 0.35 : 0.45), 0.0)).xyz;
 gl_Position = projectionMatrix * mvPosition;`,
           );
       shader.fragmentShader =
@@ -112,7 +114,7 @@ varying vec3 vSpot;
 float patches = 0.5 + 0.25 * sin(dot(vSpot, vec3(11.0, 7.0, 5.0))) + 0.25 * sin(dot(vSpot.zxy, vec3(9.0, 13.0, 6.0)) + 2.0 * sin(vSpot.y * 8.0));
 float burnt = smoothstep(patches - 0.18, patches + 0.18, charred * 1.36 - 0.18);
 diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.03, 0.024, 0.022), 0.94 * burnt);
-if (mode > 2.5) diffuseColor.rgb = mix(diffuseColor.rgb, vOwn < 0.3 ? vec3(0.021, 0.162, 0.045) : vOwn < 0.6 ? vec3(0.06, 0.238, 0.038) : vOwn < 0.85 ? vec3(0.153, 0.3, 0.032) : vec3(0.342, 0.462, 0.069), step(vOwn * 0.3, gone));
+if (mode > 2.5) diffuseColor.rgb = mix(diffuseColor.rgb, vOwn < 0.3 ? vec3(0.078, 0.323, 0.042) : vOwn < 0.6 ? vec3(0.159, 0.445, 0.05) : vOwn < 0.85 ? vec3(0.292, 0.565, 0.069) : vec3(0.485, 0.686, 0.102), smoothstep(0.0, 0.12, vAway));
 else if (mode > 1.5) diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.2, 0.1, 0.4), 0.75 * smoothstep(0.0, 0.5, gone));`,
           )
           .replace(
@@ -386,7 +388,7 @@ totalEmissiveRadiance += edge * (mode < 0.5 ? 0.5 * diffuseColor.rgb + vec3(0.26
           return n;
         };
       const waist = f === 5 ? 0.5 : f === 2 ? 0.55 : 1;
-      const doom = { gone: { value: 0 }, mode: { value: 0 }, side: { value: 1 }, size: { value: 1 }, charred: { value: 0 } },
+      const doom = { gone: { value: 0 }, mode: { value: 0 }, side: { value: 1 }, size: { value: 1 }, charred: { value: 0 }, foot: { value: 0 } },
         own = paint(doom);
       const root = new T.Group(),
         p = node(root, [0, 0, 0]),

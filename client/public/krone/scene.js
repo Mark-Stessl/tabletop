@@ -4526,11 +4526,12 @@ window.realmScene = function (THREE, K, pick, inspect, folk) {
         if (!fallen) fight.down[i] = null;
         else if (death === 2 || fallen === 1) fight.down[i] ??= motionTime;
         const t = fight.down[i] === null ? -1 : motionTime - fight.down[i],
-          gone = t < 0 ? 0 : clamp([t / 1.35, (t - 0.3) / 1.3, (t - 0.6) / 1, (t - 0.15) / 1.1][death]),
+          gone = t < 0 ? 0 : clamp([t / 1.35, (t - 0.3) / 1.3, (t - 0.6) / 1, (t - 0.14) / 0.8][death]),
           { doom } = who;
         doom.gone.value = gone;
         doom.mode.value = death;
         doom.side.value = side;
+        doom.foot.value = who.root.position.x * scale;
         doom.charred.value = death === 1 && (fallen || (fight.down[i] === null && (side > 0 ? wipedB : wipedA))) ? Math.max(fallen, smooth((burning - 0.35) / 0.9)) : 0;
         // the mist draws him down into the ground
         if (death === 2 && t > 0) who.p.position.y -= 0.75 * smooth((t - 0.6) / 1.1);
