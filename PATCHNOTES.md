@@ -9,8 +9,9 @@
 <p><img src="docs/pages/patch-fresh.svg" width="100%" alt="Frisch serviert"></p>
 
 <details open>
-<summary><b>Sonntag, 27. Dezember</b> · 21 Änderungen</summary>
+<summary><b>Sonntag, 27. Dezember</b> · 22 Änderungen</summary>
 
+- 🟡 **Glutruine** · alle Klänge von Grund auf neu berechnet <sub>v1.70.53</sub>
 - 🟢 **Wolkenkurbel** · sechs Piloten als Profilbilder <sub>v1.70.52</sub>
 - 🔴 **Glutruine** · Verlassen geht sanft in Sicher? über <sub>v1.70.51</sub>
 - 🔴 **Glutruine** · ein Teil neben dem höchsten Stein gilt nicht mehr als Einsturz <sub>v1.70.50</sub>
