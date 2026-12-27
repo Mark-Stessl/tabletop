@@ -1515,8 +1515,12 @@ let RoundedBox = class extends BoxGeometry {
   }
   /** the corners on the screen of the top card when `n` cards lie on the pile */
   function wasteQuad(n) {
-    let m = world.waste, y = m.position.y;
-    m.position.y = 0.04 + Math.min(n, 12) * 0.033, m.updateWorldMatrix(true, false), camera.updateMatrixWorld();
+    return quadOf(world.waste, 0.04 + Math.min(n, 12) * 0.033);
+  }
+  /** the corners on the screen of a card of the table, lying at this height */
+  function quadOf(m, high) {
+    let y = m.position.y;
+    m.position.y = high, m.updateWorldMatrix(true, false), camera.updateMatrixWorld();
     let q = [[-1, 1], [1, 1], [1, -1], [-1, -1]].map(([a, b]) => { let v = vec(a * 0.63, b * 0.899, 0).applyMatrix4(m.matrixWorld).project(camera); return [innerWidth * (1 + v.x) / 2, innerHeight * (1 - v.y) / 2]; });
     return m.position.y = y, m.updateWorldMatrix(true, false), q;
   }
@@ -1562,6 +1566,7 @@ let RoundedBox = class extends BoxGeometry {
       else if (t === "Spielen") b.className = "los", b.innerHTML = '<svg viewBox="0 0 24 24"><path d="M5 12.500l4.500 4.500L19 7.500"/></svg>Karte spielen';
       else if (kind === "target") { let p = players[+t.slice(1)]; b.className = "target", b.innerHTML = airship(p.color) + "<b>" + esc(p.name) + "</b><i>" + (p.pos ? "Feld " + p.pos : "Start") + "</i>"; }
       else if (kind === "field") { let f = +t.slice(1); b.className = "target feld", b.innerHTML = "<b>Feld " + f + "</b><i>" + (rides[f] > f ? "+" : "−") + Math.abs(rides[f] - f) + "</i>"; }
+      else if (kind === "steps") { let [n, what] = t.split(" · "); b.className = "target weit", b.innerHTML = "<b>" + n + "</b><i>" + what + "</i>"; }
     }
   }
   // ---- a decision that is open: draw, pick one of two, choose the steps, open the parachute
@@ -1572,14 +1577,13 @@ let RoundedBox = class extends BoxGeometry {
     ask = a, refresh();
     if (a.kind === "draw") {
       if (strayed() && (cameraHome(), await pause(500), ask !== a)) return;
-      world.wait = true;
       if (a.why !== "post") {
-        // a single card comes by itself, the pile lights up for a moment
-        says = [a.why === "gold" ? "Du ziehst eine Goldkarte." : "Du ziehst eine Karte."], window.wkUi?.(), await pause(620);
+        // a single card comes by itself; the pile only lights up when it waits for a click
+        says = [a.why === "gold" ? "Du ziehst eine Goldkarte." : "Du ziehst eine Karte."], window.wkUi?.(), await pause(350);
         if (ask === a) closeAsk(), send({ type: "take" });
         return;
       }
-      takeButton.textContent = "Zwei Karten ziehen", takeButton.hidden = false;
+      world.wait = true, takeButton.textContent = "Zwei Karten ziehen", takeButton.hidden = false;
       says = ["Klick auf den Stapel: Du bekommst zwei Karten und behältst eine."], takeNow = () => { closeAsk(), send({ type: "take" }); }, window.wkUi?.();
     } else if (a.kind === "pick") {
       choice.classList.remove("weg"), choice.innerHTML = '<div class="schild"><i></i><i></i><h2>Wähle eine Karte</h2></div><div class="options"></div>';
@@ -1635,12 +1639,19 @@ let RoundedBox = class extends BoxGeometry {
     picked = null, $("#table").inert = false;
     choice.hidden || (choice.classList.add("weg"), setTimeout(() => { choice.classList.contains("weg") && (choice.hidden = true); }, 320));
   }
-  // the other card turns over and goes back onto the pile
+  // the other card turns over and lies down on the pile, exactly where its top card is; then the pile stays still
   function putAway(h) {
-    let b = boxOf(h), turn = lean(h), a = screenBox(world.top), g = document.createElement("div"), frames = [];
-    g.className = "aircard wahl", g.innerHTML = '<div class="back"></div>' + h.innerHTML, Object.assign(g.style, { left: b.left + "px", top: b.top + "px", width: b.width + "px", height: b.height + "px" }), document.body.append(g), h.style.visibility = "hidden";
-    for (let k = 0; k <= 30; k++) { let p = soft(k / 30); frames.push({ transform: "perspective(1400px) translate(" + (a.left + a.width / 2 - b.left - b.width / 2) * p + "px," + ((a.top + a.height / 2 - b.top - b.height / 2) * p - 40 * sin(PI * p)) + "px) rotateZ(" + turn * (1 - p) + "deg) rotateY(" + 180 * soft(p / 0.75) + "deg) scale(" + (1 + (a.width / b.width - 1) * p) + ")" }); }
-    return g.animate(frames, { duration: calm ? 30 : 760, fill: "both" }).finished.then(() => { g.remove(), world.bump = clock, window.wkSound?.("rein"); });
+    let b = boxOf(h), a = lean(h) * PI / 180, end = quadOf(world.top, 0.467), g = document.createElement("div"), cx = b.left + b.width / 2, cy = b.top + b.height / 2, frames = [], front = [], back = [];
+    let from = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([x, y]) => [x * b.width / 2, y * b.height / 2]).map(([x, y]) => [cx + x * cos(a) - y * sin(a), cy + x * sin(a) + y * cos(a)]);
+    g.className = "aircard wahl heim", g.innerHTML = '<div class="back"></div>' + h.innerHTML, Object.assign(g.style, { left: 0, top: 0, width: b.width + "px", height: b.height + "px", transformOrigin: "0 0" }), document.body.append(g), h.style.visibility = "hidden";
+    for (let k = 0; k <= 60; k++) {
+      let p = soft(k / 60), turn = PI * soft(Math.min(1, p / 0.75)), wide = Math.max(0.02, Math.abs(cos(turn))), near = 0.12 * sin(turn) * (turn < PI / 2 ? 1 : -1), at = from.map(([x, y], i) => [x + (end[i][0] - x) * p, y + (end[i][1] - y) * p]), mx = at.reduce((n, q) => n + q[0], 0) / 4, my = at.reduce((n, q) => n + q[1], 0) / 4;
+      let side = (i, o, s) => { let hx = (at[i][0] + at[o][0]) / 2, hy = (at[i][1] + at[o][1]) / 2, z = 1 + near * s; return [mx + (hx + (at[i][0] - hx) * wide - mx) * z, my + (hy + (at[i][1] - hy) * wide - my) * z - 40 * sin(PI * p)]; };
+      frames.push({ transform: quadMatrix(b.width, b.height, [side(0, 1, 1), side(1, 0, -1), side(2, 3, -1), side(3, 2, 1)]) }), front.push({ opacity: turn < PI / 2 ? 1 : 0 }), back.push({ opacity: turn < PI / 2 ? 0 : 1 });
+    }
+    let o = { duration: calm ? 30 : 820, fill: "both" };
+    g.children[1].animate(front, o), g.firstChild.animate(back, o);
+    return g.animate(frames, o).finished.then(() => (window.wkSound?.("rein"), g.animate([{ opacity: 1 }, { opacity: 0 }], { duration: calm ? 1 : 200, fill: "forwards" }).finished)).then(() => g.remove());
   }
 
   // ---- playing what happened
