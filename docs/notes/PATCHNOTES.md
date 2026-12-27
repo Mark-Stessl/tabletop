@@ -1,5 +1,8 @@
 # Patch notes
 
+- `v1.70.53` · 2026-12-27 · Glutruine: 🟡 **Überarbeitung** · alle Klänge von Grund auf neu berechnet
+
+
 - `v1.70.52` · 2026-12-27 · Wolkenkurbel: 🟢 **Neu** · sechs Piloten als Profilbilder
 
 - `v1.70.51` · 2026-12-27 · Glutruine: 🔴 **Fix** · Verlassen geht sanft in Sicher? über
