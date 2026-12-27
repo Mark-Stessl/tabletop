@@ -9,8 +9,9 @@
 <p><img src="docs/pages/patch-fresh.svg" width="100%" alt="Frisch serviert"></p>
 
 <details open>
-<summary><b>Sonntag, 27. Dezember</b> · 3 Änderungen</summary>
+<summary><b>Sonntag, 27. Dezember</b> · 4 Änderungen</summary>
 
+- 🟡 **Wolkenkurbel** · Wenn du eine Karte ziehen darfst, leuchtet die oberste Karte des Stapels, statt dass ein Schild im Weg ist <sub>v1.70.35</sub>
 - 🟡 **Wolkenkurbel** · Bots und Figuren wechseln in der Lobby jetzt weich, nichts springt mehr <sub>v1.70.34</sub>
 - 🟢 **Wolkenkurbel** · Am Anfang würfeln alle aus, wer beginnt <sub>v1.70.33</sub>
 - 🟢 **Wolkenkurbel** · Neues Spiel! Eine Ballonregatta über vier Inseln für 2 bis 6 Spieler, mit Karten, Stürmen, Bots und einem Würfel zum selber Werfen <sub>v1.70.32</sub>
