@@ -221,7 +221,10 @@ window.portrait14=id=>{
 
 // the table asks for its first state once the card art is there
 {
- const ready=()=>{if(faces.every(x=>x.complete&&x.naturalWidth)){if(!netView)lobbyTable();toRoom({db:'ready'})}}
+ // the rulebook alone needs no table
+ const alone=document.documentElement.classList.contains('nur-buch'),inIt=()=>toRoom({db:'bookReady'})
+ if(alone){if(faces.every(x=>x.complete&&x.naturalWidth))inIt();else faces.forEach(x=>x.addEventListener('load',()=>faces.every(y=>y.complete&&y.naturalWidth)&&inIt()))}
+ const ready=()=>{if(!alone&&faces.every(x=>x.complete&&x.naturalWidth)){if(!netView)lobbyTable();toRoom({db:'ready'})}}
  if(faces.every(x=>x.complete&&x.naturalWidth))ready()
  else faces.forEach(x=>x.complete||x.addEventListener('load',ready))
 }

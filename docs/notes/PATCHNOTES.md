@@ -1,5 +1,18 @@
 # Patch notes
 
+- `v1.70.41` · 2026-12-27 · Donnerbalken: 🔴 **Fix** · Das Regelbuch öffnet sich in der Lobby sofort
+
+- `v1.70.40` · 2026-12-27 · Wolkenkurbel: 🔴 **Fix** · Im Regelbuch bewegt sich die letzte Seite nicht mehr mit
+
+- `v1.70.39` · 2026-12-27 · Wolkenkurbel: 🔴 **Fix** · Karten und Würfel ändern unterwegs nicht mehr kurz ihr Aussehen
+
+- `v1.70.38` · 2026-12-27 · Wolkenkurbel: 🟡 **Überarbeitung** · Alle Schilder sind jetzt aus Brettern, Luftzoll zeigt deutlich, dass du eine Karte verlierst
+
+- `v1.70.37` · 2026-12-27 · Wolkenkurbel: 🟢 **Neu** · Einzelne Karten ziehst du von selbst, und für Partien gibt es mehr Münzen
+
+- `v1.70.36` · 2026-12-27 · Wolkenkurbel: 🟢 **Neu** · Sonnenwind und Punktlandung zeigen dir die Felder auf dem Brett, ein Klick und du fliegst hin
+
+
 - `v1.70.35` · 2026-12-27 · Wolkenkurbel: 🟡 **Überarbeitung** · Wenn du eine Karte ziehen darfst, leuchtet die oberste Karte des Stapels, statt dass ein Schild im Weg ist
 
 

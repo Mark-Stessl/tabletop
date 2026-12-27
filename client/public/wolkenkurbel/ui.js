@@ -23,7 +23,7 @@ window.wkStartUi = () => {
     <div class="say sign"><b></b><p></p></div>
     <div class="turn" aria-hidden="true"><i></i><i></i><div class="sign"><b>Du bist dran!</b><span>Spiel eine Karte oder würfle</span></div></div>
     <button class="throw" data-do="roll" aria-label="Würfeln">${ship}<span class="cube"></span><b class="word">Würfeln</b></button>
-    <button class="again kn gold" data-do="result" hidden>Zum Ergebnis</button>`;
+    <button class="again" data-do="result" hidden>Zum Ergebnis</button>`;
   document.body.append(ui);
 
   // ---- sound: calculated, nothing recorded; starts with the first click

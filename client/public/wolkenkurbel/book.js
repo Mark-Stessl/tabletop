@@ -24,7 +24,7 @@ window.wkStartBook = () => {
       '<h2>Schlechte Felder</h2><ul class="fields big">' + field(2, 'Sturm', 'Du fällst so viele Felder zurück, wie darauf steht.') + field(6, 'Gegenwind', 'Dein nächster Wurf zählt zwei weniger, aber mindestens eins.') + field(7, 'Luftzoll', 'Du verlierst eine zufällige Handkarte.') + field(0, 'Blaues Feld', 'Hier passiert nichts.') + '</ul>'],
     [side('storm', 'Kette', 'Auch das Feld, auf dem du nach einem Flug landest, wirkt.'),
       '<h2>Ballon und Sturm</h2><h3>Nach vorne</h3>' + chain('<b>Feld 4</b>', pic('f1', 'field'), '<b>Feld 17</b>') + '<h3>Zurück</h3>' + chain('<b>Feld 12</b>', pic('f2', 'field'), '<b>Feld 6</b>') + '<ul class="dots"><li>In einer Kette zählt jedes Feld nur einmal.</li><li>Stürzt du mehr als 15 Felder ab, bekommst du zum Trost eine Karte.</li><li>Mit dem Fallschirm bleibst du im Sturm einfach stehen.</li></ul>'],
-    [side('deck', 'Der Stapel', 'Leuchtet die oberste Karte, klick sie an und zieh.'),
+    [side('deck', 'Der Stapel', 'Einzelne Karten ziehst du von selbst. Leuchtet der Stapel, klick ihn an: Dann darfst du aus zwei Karten wählen.'),
       '<h2>So bekommst du Karten</h2><ol class="steps">' + step(2, 'Zum Start', 'Jeder beginnt mit zwei Karten.') + step('+1', 'Alle drei Züge', 'Nach je drei eigenen Zügen kommt eine dazu.') + step('+1', 'Neue Insel', 'Wenn du eine Insel zum ersten Mal erreichst.') + step('+1', 'Großer Absturz', 'Nach einem Sturz über 15 Felder.') + '</ol><p class="note">Höchstens sechs Karten auf der Hand.</p>'],
     [cards('Schneller voran', [1, 15, 13, 12, 6, 5]), cards('Gegner und Ballons', [2, 7, 14, 4, 3, 9])],
     [cards('Schutz und Gold', [0, 8, 17, 16, 10, 11]),
@@ -91,8 +91,8 @@ window.wkStartBook = () => {
     }
     const pull = (grip.x - e.clientX) * grip.way, dt = e.timeStamp - grip.time;
     if (dt > 0) { grip.speed = 0.6 * ((grip.last - e.clientX) * grip.way) / dt + 0.4 * grip.speed; grip.last = e.clientX; grip.time = e.timeStamp; }
-    // the first and the last page only give a little
-    if (!grip.leaf) return void (leaves.style.translate = 14 * (1 - Math.exp(-Math.max(0, pull) / 160)) * -grip.way + 'px 0');
+    // before the first and after the last page there is nothing to turn
+    if (!grip.leaf) return;
     grip.p = Math.acos(Math.max(-1, Math.min(1, 1 - pull / grip.reach))) / Math.PI;
     grip.leaf.hold(grip.p);
   });
@@ -103,7 +103,6 @@ window.wkStartBook = () => {
     // the click that follows a drag is not meant for a button
     setTimeout(() => (dragged = false));
     leaves.classList.remove('held');
-    leaves.style.translate = '';
     if (!leaf) return;
     const over = e.type === 'pointerup' && (!still && Math.abs(speed) > 0.25 ? speed > 0 : p > 0.5);
     leaf.settle(over, 180 + 340 * (over ? 1 - p : p));

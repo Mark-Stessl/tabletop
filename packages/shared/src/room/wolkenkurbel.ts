@@ -24,7 +24,7 @@ const BOT_NAMES = ['Lina', 'Max', 'Emma', 'Paul', 'Mia', 'Felix', 'Hanna', 'Jona
 function shown(e: Event): number {
   switch (e.type) {
     case 'card':
-      return e.target === undefined ? 3300 : 3700;
+      return e.as === 'toll' ? 4000 : e.target === undefined ? 3300 : 3700;
     case 'move':
       return e.by === 'step' ? 300 + 245 * (e.to - e.from) : e.by === 'balloon' || e.by === 'storm' || e.by === 'lift' ? 1600 : 700;
     case 'roll':

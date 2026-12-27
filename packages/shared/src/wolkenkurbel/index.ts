@@ -428,10 +428,6 @@ export function applyAction(state: State, playerId: string, a: Action, rng: Rng)
   }
 
   if (a.type === 'roll') {
-    if (s.active === CARD.sun || s.active === CARD.exact) {
-      s.ask = { kind: 'steps', options: s.active === CARD.sun ? [1, 2, 3, 4, 5, 6, 7, 8, 9] : [1, 2, 3], dice: [] };
-      return s;
-    }
     const die = rng.int(1, 6);
     const dice = s.active === CARD.double ? [die, rng.int(1, 6)] : [die];
     s.events.push({ type: 'roll', p, dice });
@@ -487,6 +483,11 @@ export function applyAction(state: State, playerId: string, a: Action, rng: Rng)
       break;
     case CARD.swap:
       s.ask = { kind: 'pick', why: 'swap', cards: dealTwo(rng, me.hand) };
+      break;
+    // chosen instead of rolled, so there is nothing to wait for
+    case CARD.sun:
+    case CARD.exact:
+      s.ask = { kind: 'steps', options: card === CARD.sun ? [1, 2, 3, 4, 5, 6, 7, 8, 9] : [1, 2, 3], dice: [] };
       break;
     case CARD.reverse:
       travel(s, p, me.pos - steps, 'reverse');

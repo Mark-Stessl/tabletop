@@ -975,13 +975,16 @@ let RoundedBox = class extends BoxGeometry {
     let ce = canvasMap((_, I) => {
       _.scale(I / 256, I / 384), _.fillStyle = "#192342", _.fillRect(0, 0, 256, 384), _.strokeStyle = "#c39857", _.setLineDash([12, 8]), _.lineWidth = 5, _.strokeRect(7, 7, 242, 370), _.textAlign = "center", _.fillStyle = "#ffd98d", _.textBaseline = "middle", _.font = "bold 46px Georgia", _.fillText("Ablage", 128, 194);
     }, 256), qe = /* @__PURE__ */ new Map();
-    t.waste = Ie(We, 1.26, 1.798, ce, 0.04), t.pile = (_, I) => {
-      let G = Math.min(I, 12);
-      if (_e.forEach((U, D) => U.visible = D < G), I && !qe.has(_)) {
+    t.face = (_) => {
+      if (!qe.has(_)) {
         let U = canvasMap(() => {
         }, 768);
-        window.wkCards.face(U.image.getContext("2d"), _, () => U.needsUpdate = true), U.anisotropy = 8, qe.set(_, U);
+        U.anisotropy = 8, U.done = new Promise((ok) => window.wkCards.face(U.image.getContext("2d"), _, () => { U.needsUpdate = true, ok(); })), qe.set(_, U);
       }
+      return qe.get(_).done;
+    }, t.waste = Ie(We, 1.26, 1.798, ce, 0.04), t.pile = (_, I) => {
+      let G = Math.min(I, 12);
+      _e.forEach((U, D) => U.visible = D < G), I && t.face(_);
       t.waste.position.y = 0.04 + G * 0.033, t.waste.material.map = I ? qe.get(_) : ce;
     };
     let st = group(i, 5.36, 0.63, 0), Ut = [[4], [0, 8], [0, 4, 8], [0, 2, 6, 8], [0, 2, 4, 6, 8], [0, 2, 3, 5, 6, 8]], Ct = new RoundedBox(1.13, 1.13, 1.13, 4, 0.145);
@@ -1194,7 +1197,7 @@ let RoundedBox = class extends BoxGeometry {
     if (!click || dialog.open) return;
     let hit = pointed(e), o = hit?.object;
     if (!o) return;
-    if (o === world.top) return takeNow ? takeNow() : openDialog("Kartenstapel", "Auf einem Kartenfeld klickst du zum Ziehen auf den Stapel. Von selbst bekommst du eine Karte nach je drei eigenen Zügen, auf jeder neuen Höhe und nach einem Sturz über mehr als 15 Felder.<p>Höchstens sechs Karten passen auf die Hand.</p>", [["Verstanden"]]);
+    if (o === world.top) return takeNow ? takeNow() : openDialog("Kartenstapel", "Auf einem Kartenfeld ziehst du von selbst eine Karte. Außerdem bekommst du eine nach je drei eigenen Zügen, auf jeder neuen Höhe und nach einem Sturz über mehr als 15 Felder.<p>Höchstens sechs Karten passen auf die Hand.</p>", [["Verstanden"]]);
     if (ask) return;
     if (o === world.waste) return showWaste();
     if (o === world.die) return roll();
@@ -1221,7 +1224,7 @@ let RoundedBox = class extends BoxGeometry {
     if (!drawn) drawn = true, post("ready");
   }
   var COLORS = K.colors;
-  var CARDS = [["🪂", "Fallschirm", "Reaktion auf einen Sturm. Du bleibst auf dem Feld."], ["💨", "Turbinen", "Ziehe nach dem Wurf 4 Felder zusätzlich."], ["🧲", "Magnetkran", "Ziehe einen Gegner 3 Felder zurück. Er löst kein Feld aus."], ["🔧", "Werkzeug", "Für diesen Zug funktionieren alle gesperrten Ballons wieder."], ["⚡", "Gewitter", "Sperre einen Ballon für die nächsten zwei Runden."], ["↶", "Rückwärtsgang", "Ziehe vor dem Würfeln 1 bis 3 Felder zurück und nutze das Landefeld sofort."], ["⚙", "Feinregler", "Wähle nach dem Wurf zwischen −1, 0 und +1 Schritt."], ["☠", "Luftpiraten", "Stiehl eine zufällige Karte."], ["🛡", "Dampfschild", "Schützt bis zum nächsten eigenen Zug vor Diebstahl und Magnetkran."], ["🌀", "Windwechsel", "Für zwei Runden trägt ein Sturm alle Reisenden um die Fallhöhe nach oben."], ["★", "Sonnenwind", "Wähle deine Schrittzahl von 1 bis 9 anstelle des Würfels."], ["⚓", "Goldanker", "Fliege zur nächsten Versorgungskiste und ziehe eine Karte. Danach würfelst du."], ["🎲", "Doppelwurf", "Würfle zweimal und wähle eines der beiden Ergebnisse."], ["🎯", "Punktlandung", "Wähle statt des Wurfs 1, 2 oder 3 Schritte."], ["🌬️", "Windbremse", "Ein Gegner zieht beim nächsten Wurf zwei Felder weniger. Mindestens ein Schritt bleibt."], ["🪶", "Windschatten", "Wenn jemand vor dir liegt, erhältst du zwei zusätzliche Schritte."], ["✉️", "Posttausch", "Tausche diese Karte gegen eine von zwei zufälligen Aktionskarten."], ["🛠️", "Landekufen", "Schützen in diesem Zug vor Gegenwindfeldern und Kartenverlust. Stürme bleiben gefährlich."]];
+  var CARDS = [["🪂", "Fallschirm", "Reaktion auf einen Sturm. Du bleibst auf dem Feld."], ["💨", "Turbinen", "Ziehe nach dem Wurf 4 Felder zusätzlich."], ["🧲", "Magnetkran", "Ziehe einen Gegner 3 Felder zurück. Er löst kein Feld aus."], ["🔧", "Werkzeug", "Für diesen Zug funktionieren alle gesperrten Ballons wieder."], ["⚡", "Gewitter", "Sperre einen Ballon für die nächsten zwei Runden."], ["↶", "Rückwärtsgang", "Ziehe vor dem Würfeln 1 bis 3 Felder zurück und nutze das Landefeld sofort."], ["⚙", "Feinregler", "Wähle nach dem Wurf zwischen −1, 0 und +1 Schritt."], ["☠", "Luftpiraten", "Stiehl eine zufällige Karte."], ["🛡", "Dampfschild", "Schützt bis zum nächsten eigenen Zug vor Diebstahl und Magnetkran."], ["🌀", "Windwechsel", "Für zwei Runden trägt ein Sturm alle Reisenden um die Fallhöhe nach oben."], ["★", "Sonnenwind", "Wähle deine Schrittzahl von 1 bis 9 statt zu würfeln. Klick einfach auf das Feld."], ["⚓", "Goldanker", "Fliege zur nächsten Versorgungskiste und ziehe eine Karte. Danach würfelst du."], ["🎲", "Doppelwurf", "Würfle zweimal und wähle eines der beiden Ergebnisse."], ["🎯", "Punktlandung", "Wähle statt des Wurfs 1, 2 oder 3 Schritte."], ["🌬️", "Windbremse", "Ein Gegner zieht beim nächsten Wurf zwei Felder weniger. Mindestens ein Schritt bleibt."], ["🪶", "Windschatten", "Wenn jemand vor dir liegt, erhältst du zwei zusätzliche Schritte."], ["✉️", "Posttausch", "Tausche diese Karte gegen eine von zwei zufälligen Aktionskarten."], ["🛠️", "Landekufen", "Schützen in diesem Zug vor Gegenwindfeldern und Kartenverlust. Stürme bleiben gefährlich."]];
   var dialog = $("#modal");
   var held = null;
   function openDialog(i, e, t, n = false) {
@@ -1361,20 +1364,26 @@ let RoundedBox = class extends BoxGeometry {
   }
   var calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
   var soft = (x) => (x = Math.min(1, Math.max(0, x)), x * x * x * (x * (6 * x - 15) + 10));
-  function flight(el, from, to, { ms = 900, delay = 0, flip = false, lift = 90, tilt = 0, drop = 0, spin = -6, end = 1 } = {}) {
+  function flight(el, from, to, { ms = 900, delay = 0, flip = false, lift = 90, tilt = 0, drop = 0, spin = -6, mid = false } = {}) {
     let w = to.width, h = to.height, dx = from.left + from.width / 2 - to.left - w / 2, dy = from.top + from.height / 2 - to.top - h / 2, sx = from.width / w, sy = from.height / h, frames = [];
     for (let k = 0; k <= 40; k++) {
-      let t = k / 40, p = soft(t * 0.94 + 0.06 * t), arc = sin(PI * p), q = 1 - p, x = sx * q + p + 0.16 * arc * (sx < 1 ? 1 : 0), y = sy * q + p + 0.16 * arc * (sx < 1 ? 1 : 0), ty = dy * q + drop * p - lift * arc - h / 2 * (1 - y);
-      frames.push({ transform: "perspective(1400px) translate(" + dx * q + "px," + ty + "px) rotateZ(" + (spin * q * (1 - 0.5 * arc) + tilt * p) + "deg) rotateY(" + (flip ? 180 * (1 - soft((p - 0.12) / 0.62)) : 0) + "deg) scale(" + x + "," + y + ")" });
+      let t = k / 40, p = soft(t), arc = sin(PI * p), q = 1 - p, x = sx * q + p + 0.16 * arc * (sx < 1 ? 1 : 0), y = sy * q + p + 0.16 * arc * (sx < 1 ? 1 : 0), ty = dy * q + drop * p - lift * arc - h / 2 * (1 - y);
+      frames.push({ transform: "perspective(1400px) translate(" + (dx * q - (mid ? h / 2 * sin(tilt * PI / 180) * p : 0)) + "px," + ty + "px) rotateZ(" + (spin * q * (1 - 0.5 * arc) + tilt * p) + "deg) rotateY(" + (flip ? 180 * (1 - soft((p - 0.12) / 0.62)) : 0) + "deg) scale(" + x + "," + y + ")" });
     }
     el.style.transformOrigin = "50% 100%";
     return el.animate(frames, { duration: calm ? 30 : ms, delay: calm ? 0 : delay, easing: "linear", fill: "both" }).finished;
   }
+  // where a card lies and how it is turned; the box around a turned card would be too big
+  var lean = (e) => parseFloat(getComputedStyle(e).rotate) || 0;
+  function boxOf(e) {
+    let r = e.getBoundingClientRect(), w = e.offsetWidth ?? r.width, h = e.offsetHeight ?? r.height;
+    return lean(e) ? { left: r.left + (r.width - w) / 2, top: r.top + (r.height - h) / 2, width: w, height: h } : r;
+  }
   function dealTo(i, e, t, n = 0) {
-    let pile = i === deck, s = pile ? screenBox(world.top) : i.getBoundingClientRect(), r = e.getBoundingClientRect(), l = document.createElement("div");
-    l.className = "aircard", l.innerHTML = '<div class="back"></div>' + e.querySelector(".tarot").outerHTML, Object.assign(l.style, { left: r.left + "px", top: r.top + "px", width: r.width + "px", height: r.height + "px" }), document.body.append(l), e.style.visibility = "hidden";
+    let pile = i === deck, s = pile ? screenBox(world.top) : boxOf(i), r = boxOf(e), l = document.createElement("div"), pick = e.classList.contains("choice");
+    l.className = pick ? "aircard wahl" : "aircard", l.innerHTML = '<div class="back"></div>' + e.querySelector(".tarot").outerHTML, Object.assign(l.style, { left: r.left + "px", top: r.top + "px", width: r.width + "px", height: r.height + "px" }), document.body.append(l), e.style.visibility = "hidden";
     pile && setTimeout(() => { world.bump = clock, window.wkSound?.("zieh"); }, n);
-    return flight(l, s, r, { ms: pile ? 1050 : 780, delay: n, flip: pile, tilt: parseFloat(e.style.getPropertyValue("--tilt")) || 0, drop: parseFloat(e.style.getPropertyValue("--drop")) || 0 }).then(() => {
+    return flight(l, s, r, { ms: pile ? 1050 : 780, delay: n, flip: pile, spin: pile ? -6 : lean(i), mid: pick, tilt: pick ? lean(e) : parseFloat(e.style.getPropertyValue("--tilt")) || 0, drop: parseFloat(e.style.getPropertyValue("--drop")) || 0 }).then(() => {
       e.style.visibility = "", l.remove(), window.wkSound?.("hand");
     });
   }
@@ -1446,7 +1455,10 @@ let RoundedBox = class extends BoxGeometry {
   }
   async function showCard(e) {
     let own = e.p === me, target = e.target, hit = target === me, what = doing(e), title = esc(nameOf(e.p)) + (target === undefined ? "" : " → " + (hit ? "dich" : esc(players[target].name)));
-    notice.className = hit ? "attack" : "", notice.innerHTML = "<small>" + (hit ? "Gegen dich gespielt" : target !== undefined ? "Angriff" : e.as !== "play" ? "Ablage" : own ? "Deine Karte" : "Spielt eine Karte") + "</small><b>" + title + "</b>" + cardHtml(e.card) + (what ? "<strong>" + what + "</strong>" : ""), notice.hidden = false;
+    let toll = e.as === "toll";
+    world.face(e.card);
+    if (toll) title = own ? "Du verlierst eine Karte" : esc(players[e.p].name) + " verliert eine Karte";
+    notice.className = toll ? "attack zoll" : hit ? "attack" : "", notice.innerHTML = "<small>" + (toll ? "Luftzoll" : hit ? "Gegen dich gespielt" : target !== undefined ? "Angriff" : e.as !== "play" ? "Ablage" : own ? "Deine Karte" : "Spielt eine Karte") + "</small><b>" + title + "</b>" + cardHtml(e.card) + (toll ? '<em class="stempel">Verloren</em>' : what ? "<strong>" + what + "</strong>" : ""), notice.hidden = false;
     let c = notice.querySelector(".tarot"), h = c.getBoundingClientRect(), from = own && held ? held : own && left?.card === e.card ? left.box : document.querySelectorAll(".fly")[e.p]?.querySelector("svg").getBoundingClientRect();
     held = left = null, window.wkSound?.("spiel");
     if (!calm) {
@@ -1456,14 +1468,35 @@ let RoundedBox = class extends BoxGeometry {
         c.style.visibility = "hidden", g.className = "aircard", g.innerHTML = cardHtml(e.card), Object.assign(g.style, { left: h.left + "px", top: h.top + "px", width: h.width + "px", height: h.height + "px" }), document.body.append(g), await flight(g, from, h, { ms: 720, lift: 30, spin: own ? 0 : -10 }), c.style.visibility = "", g.remove();
       }
     }
-    await pause(hit ? 2000 : target !== undefined ? 1700 : e.as !== "play" ? 1200 : 1500);
+    if (toll) {
+      // the stamp comes down and the sign shakes
+      let em = notice.querySelector("em");
+      window.wkSound?.("plumps"), em.style.opacity = 1;
+      calm || (em.animate([{ opacity: 0, scale: 2.2 }, { opacity: 1, scale: 1 }], { duration: 190, easing: "cubic-bezier(.5,0,.9,.6)" }), notice.animate([0, -9, 8, -5, 3, 0].map((x) => ({ translate: x + "px 0" })), { duration: 380, delay: 170 }));
+      await pause(1700), calm || await em.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 160, fill: "forwards" }).finished;
+    } else await pause(hit ? 2000 : target !== undefined ? 1700 : e.as !== "play" ? 1200 : 1500);
     if (calm) return notice.hidden = true, toWaste(e, what);
-    let u = screenBox(world.waste), g = document.createElement("div"), to = { left: u.left + (u.width - h.width) / 2, top: u.top + (u.height - h.height) / 2 };
-    g.className = "aircard", g.innerHTML = c.outerHTML, Object.assign(g.style, { left: to.left + "px", top: to.top + "px", width: h.width + "px", height: h.height + "px" });
+    // it lies down exactly where and how the top card of the pile will lie, seen from the camera
+    let g = document.createElement("div"), start = [[h.left, h.top], [h.right, h.top], [h.right, h.bottom], [h.left, h.bottom]], end = wasteQuad(), frames = [];
+    g.className = "aircard", g.innerHTML = c.outerHTML, Object.assign(g.style, { left: 0, top: 0, width: h.width + "px", height: h.height + "px", transformOrigin: "0 0" });
+    for (let k = 0; k <= 60; k++) {
+      let p = soft(k / 60), arc = sin(PI * p), at = start.map(([x, y], i) => [x + (end[i][0] - x) * p, y + (end[i][1] - y) * p]), x = at.reduce((n, q) => n + q[0], 0) / 4, y = at.reduce((n, q) => n + q[1], 0) / 4, co = cos(arc * 0.09), si = sin(arc * 0.09);
+      frames.push({ transform: quadMatrix(h.width, h.height, at.map(([u, v]) => [x + (u - x) * co - (v - y) * si, y + (u - x) * si + (v - y) * co - 50 * arc])) });
+    }
     document.body.append(g), c.style.visibility = "hidden", notice.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 240, easing: "ease-out", fill: "forwards" }).finished.then((v) => { notice.hidden = true, v.cancel(); });
-    // sampled as well: it shrinks to the size of the pile and gets flat only at the end
-    let dx = h.left - to.left, dy = h.top - to.top, sx = u.width / h.width, sy = u.height / h.height, frames = Array.from({ length: 37 }, (y, k) => { let p = soft(k / 36), q = 1 - p, arc = sin(PI * p); return { transform: "translate(" + dx * q + "px," + (dy * q - 50 * arc) + "px) rotate(" + (3.7 * p + 5 * arc) + "deg) scale(" + (q + sx * p) + "," + (q + sy * p) + ")" }; });
-    await g.animate(frames, { duration: 820, easing: "linear", fill: "forwards" }).finished, toWaste(e, what), window.wkSound?.("leg"), await g.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 140, fill: "forwards" }).finished, g.remove();
+    await Promise.all([g.animate(frames, { duration: 820, easing: "linear", fill: "forwards" }).finished, world.face(e.card)]), toWaste(e, what), window.wkSound?.("leg"), await pause(60), await g.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 280, easing: "ease-in-out", fill: "forwards" }).finished, g.remove();
+  }
+  /** the corners on the screen of the card that will be the next one on the pile */
+  function wasteQuad() {
+    let m = world.waste, y = m.position.y;
+    m.position.y = 0.04 + Math.min(waste.length + 1, 12) * 0.033, m.updateWorldMatrix(true, false), camera.updateMatrixWorld();
+    let q = [[-1, 1], [1, 1], [1, -1], [-1, -1]].map(([a, b]) => { let v = vec(a * 0.63, b * 0.899, 0).applyMatrix4(m.matrixWorld).project(camera); return [innerWidth * (1 + v.x) / 2, innerHeight * (1 - v.y) / 2]; });
+    return m.position.y = y, m.updateWorldMatrix(true, false), q;
+  }
+  /** the transform that lays a w × h box onto four corners */
+  function quadMatrix(w, h, [[x0, y0], [x1, y1], [x2, y2], [x3, y3]]) {
+    let sx = x0 - x1 + x2 - x3, sy = y0 - y1 + y2 - y3, ax = x1 - x2, bx = x3 - x2, ay = y1 - y2, by = y3 - y2, d = ax * by - bx * ay, g = (sx * by - bx * sy) / d, k = (ax * sy - sx * ay) / d;
+    return "matrix3d(" + [(x1 - x0 + g * x1) / w, (y1 - y0 + g * y1) / w, 0, g / w, (x3 - x0 + k * x3) / h, (y3 - y0 + k * y3) / h, 0, k / h, 0, 0, 1, 0, x0, y0, 0, 1].map((n) => n.toFixed(9)).join() + ")";
   }
   function turnBy(i, e, t) {
     let n = i.rotation.y, s = Math.atan2(e, t);
@@ -1512,8 +1545,15 @@ let RoundedBox = class extends BoxGeometry {
     ask = a, refresh();
     if (a.kind === "draw") {
       if (strayed() && (cameraHome(), await pause(500), ask !== a)) return;
-      takeButton.textContent = a.why === "gold" ? "Goldkarte ziehen" : a.why === "post" ? "Zwei Karten ziehen" : "Karte ziehen", takeButton.hidden = false, world.wait = true;
-      says = [a.why === "post" ? "Klick auf den Stapel: Du bekommst zwei Karten und behältst eine." : "Klick auf die leuchtende Karte."], takeNow = () => { closeAsk(), send({ type: "take" }); }, window.wkUi?.();
+      world.wait = true;
+      if (a.why !== "post") {
+        // a single card comes by itself, the pile lights up for a moment
+        says = [a.why === "gold" ? "Du ziehst eine Goldkarte." : "Du ziehst eine Karte."], window.wkUi?.(), await pause(620);
+        if (ask === a) closeAsk(), send({ type: "take" });
+        return;
+      }
+      takeButton.textContent = "Zwei Karten ziehen", takeButton.hidden = false;
+      says = ["Klick auf den Stapel: Du bekommst zwei Karten und behältst eine."], takeNow = () => { closeAsk(), send({ type: "take" }); }, window.wkUi?.();
     } else if (a.kind === "pick") {
       choice.classList.remove("weg"), choice.innerHTML = '<div class="schild"><i></i><i></i><h2>Wähle eine Karte</h2></div><div class="options"></div>';
       let two = a.cards.map((c) => { let b = document.createElement("button"); return b.className = "choice", b.disabled = true, b.innerHTML = cardHtml(c), choice.lastChild.append(b), b; });
@@ -1523,17 +1563,44 @@ let RoundedBox = class extends BoxGeometry {
         two.forEach((o) => o.disabled = true), window.wkSound?.("spiel"), ask = null, picked = { el: b, away: two.filter((o) => o !== b).map(putAway) }, send({ type: "pick", i });
       }; });
     } else if (a.kind === "steps") {
-      let pos = players[me].pos, n = await askFor(CARDS[active][1], a.dice.length > 1 ? "Gewürfelt: " + a.dice.join(" und ") : "Wie viele Schritte?", [...new Set(a.options)].map((r) => [r + " → " + fieldName(Math.min(100, pos + K.stepsFor(active, players[me].wind, r)) || 1), r]));
-      ask === a && (ask = null, pips = n, send({ type: "steps", n }));
+      if (strayed() && (cameraHome(), await pause(500), ask !== a)) return;
+      says = [a.dice.length > 1 ? "Gewürfelt: " + a.dice.join(" und ") + ". Klick auf dein Feld." : "Klick auf das Feld, auf das du willst."], window.wkUi?.();
+      markFields(a);
     } else {
       let open = await askFor("Wirbelsturm", "Du stürzt von " + a.from + " auf " + a.to + ".", [["Fallschirm öffnen", true], ["Stürzen", false]]);
       if (ask !== a) return;
       ask = null, send({ type: "chute", open }), open && (sentCard = CARD.chute, hand.splice(hand.indexOf(CARD.chute), 1), drawHand());
     }
   }
+  // the fields I can go to light up on the board, a click on one of them goes there
+  var goals = document.createElement("div");
+  goals.id = "ziele", $("#table").append(goals), goals.onwheel = (e) => zoomBy(Math.exp(-e.deltaY * 1e-3));
+  function markFields(a) {
+    let pos = players[me].pos, ways = new Map();
+    for (let r of a.options) { let f = Math.min(100, pos + K.stepsFor(active, players[me].wind, r)); ways.has(f) || ways.set(f, r); }
+    goals.replaceChildren(...[...ways].map(([f, r], i) => {
+      let b = document.createElement("button"), kind = f ? kindOf(f) : 0, up = kind === 1 || kind === 2 && locked(f), bad = kind === 2 && !locked(f) || kind === 7 || kind === 8;
+      b.className = bad ? "schlecht" : up || kind === 5 ? "gut" : "", b.style.setProperty("--i", i), b.field = f;
+      b.innerHTML = "<b>" + (f - pos) + "</b><span>" + (f ? "Feld " + f + " · " + fieldName(f) : "Stehen bleiben") + "</span>";
+      b.onclick = () => { if (ask !== a) return; ask = null, pips = Math.min(6, Math.max(1, r)), clearFields(b), send({ type: "steps", n: r }); };
+      return b;
+    })), goals.className = "";
+    placeFields();
+  }
+  function clearFields(b) {
+    if (!goals.children.length || goals.className) return;
+    b?.classList.add("gewaehlt"), goals.className = "weg", setTimeout(() => { goals.className && goals.replaceChildren(); }, 320);
+  }
+  function placeFields() {
+    for (let b of goals.children) {
+      let c = world.points[b.field], q = [-1, 1].flatMap((x) => [-1, 1].map((z) => vec(c.x + x * 0.5, c.y, c.z + z * 0.5).project(camera))), x = q.map((v) => innerWidth * (1 + v.x) / 2), y = q.map((v) => innerHeight * (1 - v.y) / 2), l = Math.min(...x), t = Math.min(...y);
+      Object.assign(b.style, { left: l + "px", top: t + "px", width: Math.max(...x) - l + "px", height: Math.max(...y) - t + "px" });
+    }
+  }
+  world.tick.push(placeFields);
   /** takes an open question off the table: it is answered, or somebody else went on for me */
   function closeAsk() {
-    ask = null, takeNow = null, takeButton.hidden = true, world && (world.wait = false);
+    ask = null, takeNow = null, takeButton.hidden = true, clearFields(), world && (world.wait = false);
     if (dialog.open && (dialog.dataset.own || dialog.dataset.must)) dialog.close();
     if (!picked) closeChoice();
   }
@@ -1543,9 +1610,9 @@ let RoundedBox = class extends BoxGeometry {
   }
   // the other card turns over and goes back onto the pile
   function putAway(h) {
-    let b = h.querySelector(".tarot").getBoundingClientRect(), a = screenBox(world.top), g = document.createElement("div"), frames = [];
-    g.className = "aircard", g.innerHTML = '<div class="back"></div>' + h.innerHTML, Object.assign(g.style, { left: b.left + "px", top: b.top + "px", width: b.width + "px", height: b.height + "px" }), document.body.append(g), h.style.visibility = "hidden";
-    for (let k = 0; k <= 30; k++) { let p = soft(k / 30); frames.push({ transform: "perspective(1400px) translate(" + (a.left + a.width / 2 - b.left - b.width / 2) * p + "px," + ((a.top + a.height / 2 - b.top - b.height / 2) * p - 40 * sin(PI * p)) + "px) rotateY(" + 180 * soft(p / 0.75) + "deg) scale(" + (1 + (a.width / b.width - 1) * p) + ")" }); }
+    let b = boxOf(h), turn = lean(h), a = screenBox(world.top), g = document.createElement("div"), frames = [];
+    g.className = "aircard wahl", g.innerHTML = '<div class="back"></div>' + h.innerHTML, Object.assign(g.style, { left: b.left + "px", top: b.top + "px", width: b.width + "px", height: b.height + "px" }), document.body.append(g), h.style.visibility = "hidden";
+    for (let k = 0; k <= 30; k++) { let p = soft(k / 30); frames.push({ transform: "perspective(1400px) translate(" + (a.left + a.width / 2 - b.left - b.width / 2) * p + "px," + ((a.top + a.height / 2 - b.top - b.height / 2) * p - 40 * sin(PI * p)) + "px) rotateZ(" + turn * (1 - p) + "deg) rotateY(" + 180 * soft(p / 0.75) + "deg) scale(" + (1 + (a.width / b.width - 1) * p) + ")" }); }
     return g.animate(frames, { duration: calm ? 30 : 760, fill: "both" }).finished.then(() => { g.remove(), world.bump = clock, window.wkSound?.("rein"); });
   }
 
@@ -1570,7 +1637,7 @@ let RoundedBox = class extends BoxGeometry {
     hand.push(e.card), drawHand();
     let w = handBox.lastElementChild, src = picked?.el ?? from, away = picked?.away ?? [], fly = dealTo(src, w, 700);
     choice.hidden || closeChoice();
-    await Promise.all([fly, ...away]), w.animate([{ filter: "brightness(1.7)" }, { filter: "brightness(1)" }], { duration: 570 });
+    await Promise.all([fly, ...away]);
   }
   var GAIN = { round: "Rundenbonus", level: "Neue Höhe", fall: "Trostkarte" };
   async function show(e, v) {

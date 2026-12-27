@@ -9,8 +9,14 @@
 <p><img src="docs/pages/patch-fresh.svg" width="100%" alt="Frisch serviert"></p>
 
 <details open>
-<summary><b>Sonntag, 27. Dezember</b> · 4 Änderungen</summary>
+<summary><b>Sonntag, 27. Dezember</b> · 10 Änderungen</summary>
 
+- 🔴 **Donnerbalken** · Das Regelbuch öffnet sich in der Lobby sofort <sub>v1.70.41</sub>
+- 🔴 **Wolkenkurbel** · Im Regelbuch bewegt sich die letzte Seite nicht mehr mit <sub>v1.70.40</sub>
+- 🔴 **Wolkenkurbel** · Karten und Würfel ändern unterwegs nicht mehr kurz ihr Aussehen <sub>v1.70.39</sub>
+- 🟡 **Wolkenkurbel** · Alle Schilder sind jetzt aus Brettern, Luftzoll zeigt deutlich, dass du eine Karte verlierst <sub>v1.70.38</sub>
+- 🟢 **Wolkenkurbel** · Einzelne Karten ziehst du von selbst, und für Partien gibt es mehr Münzen <sub>v1.70.37</sub>
+- 🟢 **Wolkenkurbel** · Sonnenwind und Punktlandung zeigen dir die Felder auf dem Brett, ein Klick und du fliegst hin <sub>v1.70.36</sub>
 - 🟡 **Wolkenkurbel** · Wenn du eine Karte ziehen darfst, leuchtet die oberste Karte des Stapels, statt dass ein Schild im Weg ist <sub>v1.70.35</sub>
 - 🟡 **Wolkenkurbel** · Bots und Figuren wechseln in der Lobby jetzt weich, nichts springt mehr <sub>v1.70.34</sub>
 - 🟢 **Wolkenkurbel** · Am Anfang würfeln alle aus, wer beginnt <sub>v1.70.33</sub>

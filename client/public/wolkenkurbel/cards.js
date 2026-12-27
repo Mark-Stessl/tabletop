@@ -67,8 +67,22 @@ window.wkCards = (() => {
       finish(c, '#2b1a63');
     },
   ];
-  // The front exactly as it lies in the hand: picture, name, text.
+  // The front on the pile is the card of the hand itself, taken over as a picture. A browser that does not
+  // hand such a picture on gets it painted.
   function face(c, i, ready) {
+    const box = document.createElement('div'); box.innerHTML = wk.card(i);
+    const css = [...document.styleSheets].flatMap((s) => [...s.cssRules]).filter((r) => r.selectorText?.startsWith('.tarot')).map((r) => r.cssText).join('');
+    const img = new Image(), painted = () => paint(c, i, ready);
+    img.onerror = painted;
+    img.onload = () => {
+      const p = document.createElement('canvas'); p.width = c.canvas.width; p.height = c.canvas.height;
+      const x = p.getContext('2d');
+      try { x.drawImage(img, 0, 0, p.width, p.height); if (!x.getImageData(p.width / 2, p.height / 2, 1, 1).data[3]) return painted(); } catch { return painted(); }
+      c.clearRect(0, 0, p.width, p.height); c.drawImage(p, 0, 0); ready();
+    };
+    img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="768" height="1152" viewBox="0 0 250 375"><foreignObject width="250" height="375"><style xmlns="http://www.w3.org/1999/xhtml">*{box-sizing:border-box;font-variant-numeric:lining-nums}' + css.replace(/[<&]/g, '') + '.tarot{box-shadow:none!important;font:15px system-ui}</style>' + new XMLSerializer().serializeToString(box.firstChild) + '</foreignObject></svg>');
+  }
+  function paint(c, i, ready) {
     const box = document.createElement('div'); box.innerHTML = wk.card(i);
     const hue = +box.querySelector('.tarot').style.getPropertyValue('--h'), svg = box.querySelector('svg'), name = box.querySelector('b').textContent, text = box.querySelector('span').textContent;
     svg.setAttribute('xmlns', 'http://www.w3.org/2000/svg'); svg.setAttribute('width', 480); svg.setAttribute('height', 408);
