@@ -1,5 +1,20 @@
 # Patch notes
 
+- `v1.70.52` · 2026-12-27 · Wolkenkurbel: 🟢 **Neu** · sechs Piloten als Profilbilder
+
+- `v1.70.51` · 2026-12-27 · Glutruine: 🔴 **Fix** · Verlassen geht sanft in Sicher? über
+
+- `v1.70.50` · 2026-12-27 · Glutruine: 🔴 **Fix** · ein Teil neben dem höchsten Stein gilt nicht mehr als Einsturz
+
+- `v1.70.49` · 2026-12-27 · Glutruine: 🔴 **Fix** · Teile passen auch in Lücken unter dem obersten Stein
+
+- `v1.70.48` · 2026-12-27 · Glutruine: 🟢 **Neu** · alle Klänge neu, jeder Stein klingt nach seinem Material
+
+- `v1.70.47` · 2026-12-27 · Glutruine: 🟢 **Neu** · die Ruine ist 15 Stockwerke hoch
+
+- `v1.70.46` · 2026-12-27 · Glutruine: 🟢 **Neu** · Schatzjagd über drei Nächte, mit Sichern, versteckten Schätzen und einem Drachen, der schaut
+
+
 - `v1.70.45` · 2026-12-27 · Wolkenkurbel: 🔴 **Fix** · Die zurückgelegte Karte landet ruhig auf dem Stapel, und er leuchtet nur noch, wenn du selbst ziehst
 
 

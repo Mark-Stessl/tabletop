@@ -42,15 +42,17 @@ const head = (name: string, guest: number, rarity?: Rarity, price = 0): Entry =>
   tier: rarity && [rarity, price],
 });
 
-/** a ruler of Die zersplitterte Krone, cut from the game's own figure; without a price it is free */
-const ruler = (name: string, house: number, rarity?: Rarity, price = 0): Entry => ({
+/** a head cut from the game's own figure (a ruler of the Krone, a pilot of Wolkenkurbel); without a price it is free */
+const own = (game: 'krone' | 'wolkenkurbel') => (name: string, n: number, rarity?: Rarity, price = 0): Entry => ({
   name,
-  node: <image href={`${import.meta.env.BASE_URL}krone/heads/${house}.webp`} width="256" height="256" />,
+  node: <image href={`${import.meta.env.BASE_URL}${game}/heads/${n}.webp`} width="256" height="256" />,
   viewBox: '0 0 256 256',
   photo: true,
   free: !rarity,
   tier: rarity && [rarity, price],
 });
+const ruler = own('krone');
+const pilot = own('wolkenkurbel');
 const sign = (name: keyof typeof KRONE_ART, rarity: Rarity, price: number): Entry => ({ name, node: <g dangerouslySetInnerHTML={{ __html: KRONE_ART[name] }} />, viewBox: '0 0 64 64', photo: true, tier: [rarity, price] });
 
 /** the golden outhouse */
@@ -238,6 +240,20 @@ const SETS: { id: string; name: string; short: string; list: Entry[] }[] = [
       sign('Goldlore', 'gewoehnlich', 100),
     ],
   },
+  {
+    // appended last, like every new set. Ruby and Finn are free; the others stay locked until the coins are tested
+    id: 'wolkenkurbel',
+    name: 'Wolkenkurbel',
+    short: 'Wolkenkurbel',
+    list: [
+      pilot('Ruby', 0),
+      pilot('Finn', 1),
+      pilot('Flora', 2, 'gewoehnlich', 100),
+      pilot('Vega', 3, 'gewoehnlich', 100),
+      pilot('Kuno', 4, 'selten', 250),
+      pilot('Pip', 5, 'legendaer', 500),
+    ],
+  },
 ];
 
 /** what the n-th figure of a game costs once the shop is there; the animals are free */
@@ -287,6 +303,10 @@ export const AVATARS: AvatarItem[] = SETS.flatMap((s) => s.list.map((e, n) => ({
 export const SHOP_SETS: string[] = ['mensch'];
 
 export const AVATAR_SETS = SETS.map(({ id, name, short }) => ({ id, name, short, items: AVATARS.filter((a) => a.set === id && a.name) })).filter((s) => s.name && s.items.length);
+
+const RANKS = Object.keys(RARITY);
+/** how a set is shown: free, common, rare, legendary; the order inside a rank stays */
+export const byRarity = (items: AvatarItem[]) => [...items].sort((a, b) => RANKS.indexOf(a.rarity) - RANKS.indexOf(b.rarity) || a.price - b.price);
 
 export const COLOR_PRICE = 50;
 /** the first six are the players' colours in the games; only the first eight are free */

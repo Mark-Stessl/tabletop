@@ -50,7 +50,15 @@
   .dh-banner nav button:hover { background: #ffffff1a; }
   .dh-banner nav button:hover > svg { transform: translateY(-3px); filter: drop-shadow(0 0 8px #ffc65a); }
 }
-.dh-banner nav button[data-armed] { color: #fff; background: linear-gradient(#ff6b5e, #c01f16); }
+/* "Verlassen" turns into "Sicher?": the red wells up behind it and the words pass into each other */
+.dh-leave { position: relative; isolation: isolate; transition: color 260ms, background-color 180ms, transform 160ms var(--ease-out); }
+.dh-leave::before { content: ''; position: absolute; inset: 0; z-index: -1; border-radius: inherit; background: linear-gradient(#ff6b5e, #c01f16); box-shadow: 0 0 18px #ff4a3c88; opacity: 0; scale: 0.86; transition: opacity 260ms var(--ease-out), scale 320ms var(--ease-out); }
+.dh-leave[data-armed]::before { opacity: 1; scale: 1; }
+.dh-leave[data-armed] { color: #fff; }
+.dh-leave__word { display: grid; }
+.dh-leave__word > span { grid-area: 1 / 1; text-align: center; transition: opacity 220ms var(--ease-out), translate 280ms var(--ease-out), filter 220ms; }
+.dh-leave:not([data-armed]) .dh-leave__word > :last-child { opacity: 0; translate: 0 9px; filter: blur(3px); }
+.dh-leave[data-armed] .dh-leave__word > :first-child { opacity: 0; translate: 0 -9px; filter: blur(3px); }
 .dh-room { width: 120px; display: grid; justify-items: center; align-content: center; gap: 9px; }
 .dh-room span { font: 700 13px/1 Georgia, 'Palatino Linotype', serif; letter-spacing: 0.03em; }
 .dh-room b { font-size: 24px; line-height: 1; letter-spacing: 0.14em; margin-right: -0.14em; color: #ffcf7a; }
@@ -64,17 +72,38 @@
 
 .dh-eye {
   position: absolute;
-  top: calc(var(--safe-t) + 14px);
-  left: 50%;
-  translate: -50% 0;
+  top: calc(var(--safe-t) + 146px);
+  right: calc(var(--safe-r) + 34px);
   z-index: 40;
-  width: 270px;
+  width: 250px;
   overflow: visible;
   pointer-events: none;
   filter: drop-shadow(0 8px 10px #000c);
   transition: filter 500ms;
 }
 .dh-eye[data-awake] { filter: drop-shadow(0 8px 10px #000c) drop-shadow(0 0 22px #ff5a3ccc); }
+
+.dh-nights { position: absolute; top: calc(var(--safe-t) + 268px); right: calc(var(--safe-r) + 34px); width: 250px; justify-content: center; z-index: 40; display: flex; align-items: center; gap: 5px; pointer-events: none; color: #ffe9b8; font: 700 14px/1 Georgia, 'Palatino Linotype', serif; text-shadow: 0 2px 5px #000, 0 0 3px #000; }
+.dh-nights svg { width: 20px; height: 20px; fill: #ffffff2e; transition: fill 400ms, filter 400ms; }
+.dh-nights svg[data-past] { fill: #a98a52; }
+.dh-nights svg[data-on] { fill: #ffe29a; filter: drop-shadow(0 0 6px #ffc65a); }
+.dh-nights span { margin-left: 5px; }
+
+/* ---------- a find, being caught, the end of a night ---------- */
+
+.dh-find { position: absolute; z-index: 46; top: 24%; left: 0; right: 0; margin-inline: auto; width: 340px; display: grid; justify-items: center; gap: 6px; pointer-events: none; text-align: center; color: #ffe9b8; font-family: Georgia, 'Palatino Linotype', serif; }
+.dh-find > i { position: absolute; top: 65px; left: 50%; width: 420px; height: 420px; translate: -50% -50%; background: radial-gradient(closest-side, #ffcf5a88, #ffb03a33 45%, #0000); }
+.dh-find[data-bad] > i { background: radial-gradient(closest-side, #7dff5a55, #1c3a1055 45%, #0000); }
+.dh-find svg { position: relative; width: 130px; height: 130px; filter: drop-shadow(0 10px 12px #000b); }
+.dh-find b { position: relative; font-size: 38px; line-height: 1; font-weight: 900; color: #ffe29a; text-shadow: 0 3px 0 #5f0d18, 0 0 6px #000, 0 6px 18px #000; }
+.dh-find[data-bad] b { color: #c9ff9a; text-shadow: 0 3px 0 #16300c, 0 0 6px #000, 0 6px 18px #000; }
+.dh-find span { position: relative; font: 700 17px/1.3 system-ui, sans-serif; text-shadow: 0 2px 4px #000, 0 0 4px #000; }
+.dh-dawn { position: absolute; z-index: 47; top: 30%; left: 0; right: 0; display: grid; justify-items: center; gap: 12px; padding: 26px 20px 30px; pointer-events: none; text-align: center; color: #ffe9b8; background: linear-gradient(90deg, #0000, #1a0710ee 24% 76%, #0000); border-image: linear-gradient(90deg, #0000, #ffd96a 24% 76%, #0000) 1; border-width: 3px 0; border-style: solid; font-family: Georgia, 'Palatino Linotype', serif; }
+/* down here it leaves the falling ruin in view */
+.dh-dawn[data-night] { top: auto; bottom: 4%; }
+.dh-dawn b { font-size: clamp(46px, 5.6vw, 84px); line-height: 1; font-weight: 900; color: #ffb14a; text-shadow: 0 5px 0 #5f0d18, 0 0 10px #000; }
+.dh-dawn span { font: 700 20px/1.3 system-ui, sans-serif; }
+.dh-dawn em { font-style: normal; font-size: 24px; font-weight: 700; color: #ffe29a; }
 
 /* ---------- whose turn it is ---------- */
 
@@ -122,6 +151,19 @@
 .dh-call[data-loud] > svg { filter: drop-shadow(0 0 18px #ffc53acc) drop-shadow(0 10px 10px #000b); }
 .dh-call[data-loud] b { font-size: clamp(46px, 4.4vw, 66px); color: #5f0d18; text-shadow: 0 2px 0 #fff3c0; }
 @keyframes dh-beat { 0%, 100% { scale: 1; } 40% { scale: 1.07; } }
+
+/* the dragon looks: a hard red cloth that does not move */
+.dh-call[data-alarm] > svg { filter: drop-shadow(0 0 26px #ff3a24) drop-shadow(0 10px 10px #000b) brightness(1.35); }
+.dh-call[data-alarm] b { color: #fff; }
+
+/* the haul goes home: the one golden thing on the cloth */
+.dh-call .dh-secure { display: flex; align-items: center; gap: 12px; margin-top: 4px; padding: 13px 28px; border-color: #fff3c0; background: linear-gradient(#ffeb9c, #ffc53a 55%, #d68a0e); color: #4a1206; font: 900 21px/1 Georgia, serif; text-shadow: 0 1px 0 #fff3c0; box-shadow: 0 6px 0 #7a4a08, 0 12px 20px #000a; transition: transform 160ms var(--ease-out), box-shadow 160ms var(--ease-out), filter 160ms; }
+.dh-call .dh-secure svg { width: 28px; height: 28px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linejoin: round; }
+.dh-call .dh-secure:active { transform: translateY(4px); box-shadow: 0 2px 0 #7a4a08, 0 6px 12px #000a; }
+.dh-call .dh-secure:disabled { filter: saturate(0.5) brightness(0.8); }
+@media (hover: hover) and (pointer: fine) {
+  .dh-call .dh-secure:hover { filter: brightness(1.08); }
+}
 
 /* the moment it becomes your turn, it says so across the middle once */
 .dh-shout {
@@ -206,14 +248,15 @@
 .dh-rank__who i { display: block; height: 5px; border-radius: 3px; background: #ffffff1c; overflow: hidden; }
 .dh-rank__who u { display: block; height: 100%; transition: width 500ms var(--ease-out); }
 .dh-rank b { font: 900 30px/1 ui-rounded, system-ui, sans-serif; font-variant-numeric: tabular-nums; color: #ffe29a; }
+.dh-rank__open { position: absolute; left: calc(100% + 10px); padding: 6px 12px; border-radius: 999px; background: #0b0716d9; font: 800 14px/1 system-ui, sans-serif; color: #ffd96a; white-space: nowrap; }
 .dh-rank__gain { position: absolute; left: calc(100% + 10px); display: flex; align-items: center; gap: 8px; padding: 7px 14px 7px 10px; border: 2px solid #e8b84e; border-radius: 999px; background: linear-gradient(#a32331, #5f0d18); box-shadow: 0 8px 16px #000a; font: 900 22px/1 ui-rounded, system-ui, sans-serif; color: #ffe29a; white-space: nowrap; }
 
 /* narrower windows: the banners, the eye and the ranking shrink, so they keep clear of each other */
 @media (max-width: 1300px) {
-  .dh-banner, .dh-eye, .dh-rank { zoom: 0.8; }
+  .dh-banner, .dh-eye, .dh-nights, .dh-rank { zoom: 0.8; }
 }
 @media (max-width: 1000px) {
-  .dh-banner, .dh-eye, .dh-rank { zoom: 0.62; }
+  .dh-banner, .dh-eye, .dh-nights, .dh-rank { zoom: 0.62; }
 }
 
 /* lower windows: the bottom shrinks, so it leaves the foot of the ruin free */

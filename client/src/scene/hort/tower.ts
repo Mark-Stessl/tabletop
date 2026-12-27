@@ -2,6 +2,7 @@
 // lies where) comes from the shared rules; nothing here draws.
 
 import type RAPIER_NS from '@dimforge/rapier3d-compat';
+import { CoefficientCombineRule } from '@dimforge/rapier3d-compat';
 import { drachenhort } from '@tabletop/shared';
 
 type Rapier = typeof RAPIER_NS;
@@ -13,7 +14,9 @@ export const GRAVITY = 30;
 export const PULL = { stiffness: 220, damping: 28, max: 620 };
 /** how rough the pieces are; the held one is smoother, so it drags its neighbours less */
 export const GRIP = 0.55;
-export const HELD_GRIP = 0.2;
+export const HELD_GRIP = 0.1;
+/** higher up the pieces are lighter, so the tall ruin does not press its lower storeys shut */
+const density = (y: number) => Math.max(0.25, 1 - y * 0.07);
 
 export function createWorld(R: Rapier) {
   const world = new R.World({ x: 0, y: -GRAVITY, z: 0 });
@@ -29,7 +32,7 @@ export function addPiece(R: Rapier, world: RAPIER_NS.World, p: drachenhort.Piece
   const shape = R.ColliderDesc.roundCuboid(p.size.x / 2 - r, p.size.y / 2 - r, p.size.z / 2 - r, r)
     .setFriction(GRIP)
     .setRestitution(0)
-    .setDensity(p.kind === 'drache' ? 0.6 : 1);
+    .setDensity(density(p.pos.y) * (p.kind === 'drache' ? 0.6 : 1));
   world.createCollider(shape, body);
   return body;
 }
@@ -73,7 +76,9 @@ export function pull(body: RAPIER_NS.RigidBody, local: Vec, target: Vec) {
 
 /** taking a piece into the hand, or letting go of it */
 export function hold(body: RAPIER_NS.RigidBody, held: boolean) {
-  body.collider(0).setFriction(held ? HELD_GRIP : GRIP);
+  const c = body.collider(0);
+  c.setFriction(held ? HELD_GRIP : GRIP);
+  c.setFrictionCombineRule(held ? CoefficientCombineRule.Min : CoefficientCombineRule.Average);
   body.setAngularDamping(held ? 5 : 0);
 }
 

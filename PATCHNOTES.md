@@ -9,8 +9,15 @@
 <p><img src="docs/pages/patch-fresh.svg" width="100%" alt="Frisch serviert"></p>
 
 <details open>
-<summary><b>Sonntag, 27. Dezember</b> · 14 Änderungen</summary>
+<summary><b>Sonntag, 27. Dezember</b> · 21 Änderungen</summary>
 
+- 🟢 **Wolkenkurbel** · sechs Piloten als Profilbilder <sub>v1.70.52</sub>
+- 🔴 **Glutruine** · Verlassen geht sanft in Sicher? über <sub>v1.70.51</sub>
+- 🔴 **Glutruine** · ein Teil neben dem höchsten Stein gilt nicht mehr als Einsturz <sub>v1.70.50</sub>
+- 🔴 **Glutruine** · Teile passen auch in Lücken unter dem obersten Stein <sub>v1.70.49</sub>
+- 🟢 **Glutruine** · alle Klänge neu, jeder Stein klingt nach seinem Material <sub>v1.70.48</sub>
+- 🟢 **Glutruine** · die Ruine ist 15 Stockwerke hoch <sub>v1.70.47</sub>
+- 🟢 **Glutruine** · Schatzjagd über drei Nächte, mit Sichern, versteckten Schätzen und einem Drachen, der schaut <sub>v1.70.46</sub>
 - 🔴 **Wolkenkurbel** · Die zurückgelegte Karte landet ruhig auf dem Stapel, und er leuchtet nur noch, wenn du selbst ziehst <sub>v1.70.45</sub>
 - 🟢 **Wolkenkurbel** · Siegestanz mit eigener Musik und Hintergrundmusik, mit eigenem Regler <sub>v1.70.44</sub>
 - 🔴 **Donnerbalken** · Die kleinen Schildchen im Regelbuch stehen mittig <sub>v1.70.43</sub>
