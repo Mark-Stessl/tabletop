@@ -29,9 +29,9 @@ window.wkStartPages = () => {
   const crown = '<svg class="crown" viewBox="0 0 48 40"><path d="M6 34L3 10L15 19L24 3L33 19L45 10L42 34Z" fill="#ffd45e" stroke="#1b0c04" stroke-width="3" stroke-linejoin="round"/><path d="M7 28H41" stroke="#b9741a" stroke-width="3"/><circle cx="24" cy="21" r="3" fill="#e33830"/></svg>';
   let uid=0;
 function balloon(c,l,img,o={}){const u='g'+uid++,K='#1b0c04';
- return `<div class="bal ${o.cls||''}" style="${o.style||''}"><svg viewBox="0 0 240 372"><defs><clipPath id="${u}"><path d="M120 6C50 6 10 56 10 108C10 156 58 184 84 214H156C182 184 230 156 230 108C230 56 190 6 120 6Z"/></clipPath><linearGradient id="${u}s" x1="0" x2="1"><stop offset="0" stop-color="#fff" stop-opacity=".3"/><stop offset=".45" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".34"/></linearGradient></defs>
- <g stroke="#e8c080" stroke-width="4"><path d="M88 214L56 306M152 214L184 306"/></g><g clip-path="url(#${u})"><rect width="240" height="220" fill="${c}"/><path d="M120 0C84 40 84 160 104 220H136C156 160 156 40 120 0Z" fill="${l}"/><path d="M120 0C30 30 10 130 84 220H60L-10 160V0ZM120 0C210 30 230 130 156 220H180L250 160V0Z" fill="${l}" opacity=".55"/><rect width="240" height="220" fill="url(#${u}s)"/><path d="M0 128Q120 172 240 128" fill="none" stroke="#ffd98a" stroke-width="7"/></g><path d="M120 6C50 6 10 56 10 108C10 156 58 184 84 214H156C182 184 230 156 230 108C230 56 190 6 120 6Z" fill="none" stroke="${K}" stroke-width="6"/></svg>
- ${img?`<div class="who"><img src="${img}"></div>`:''}<svg viewBox="0 0 240 372"><path d="M48 304H192L180 358Q178 368 166 368H74Q62 368 60 358Z" fill="#e2ab52" stroke="${K}" stroke-width="6" stroke-linejoin="round"/><path d="M57 326Q66 316 75 326T93 326T111 326T129 326T147 326T165 326T183 326M60 344Q69 334 78 344T96 344T114 344T132 344T150 344T168 344T181 344" stroke="#a8702a" stroke-width="5" fill="none" stroke-linecap="round"/><rect x="40" y="292" width="160" height="18" rx="9" fill="${o.rim||c}" stroke="${K}" stroke-width="5"/>${o.num?`<text x="120" y="118" text-anchor="middle" font-family="Georgia" font-weight="700" font-size="92" fill="#fff" stroke="${K}" stroke-width="12" paint-order="stroke" stroke-linejoin="round">${o.num}</text>`:''}</svg>${o.in||''}</div>`}
+ return `<div class="bal ${o.cls||''}" style="--c:${c};--l:${l};--rim:${o.rim||c}"><svg viewBox="0 0 240 372"><defs><clipPath id="${u}"><path d="M120 6C50 6 10 56 10 108C10 156 58 184 84 214H156C182 184 230 156 230 108C230 56 190 6 120 6Z"/></clipPath><linearGradient id="${u}s" x1="0" x2="1"><stop offset="0" stop-color="#fff" stop-opacity=".3"/><stop offset=".45" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".34"/></linearGradient></defs>
+ <g stroke="#e8c080" stroke-width="4"><path d="M88 214L56 306M152 214L184 306"/></g><g clip-path="url(#${u})"><rect class="hue" width="240" height="220"/><path d="M120 0C84 40 84 160 104 220H136C156 160 156 40 120 0Z" class="lit"/><path d="M120 0C30 30 10 130 84 220H60L-10 160V0ZM120 0C210 30 230 130 156 220H180L250 160V0Z" class="lit" opacity=".55"/><rect width="240" height="220" fill="url(#${u}s)"/><path d="M0 128Q120 172 240 128" fill="none" stroke="#ffd98a" stroke-width="7"/></g><path d="M120 6C50 6 10 56 10 108C10 156 58 184 84 214H156C182 184 230 156 230 108C230 56 190 6 120 6Z" fill="none" stroke="${K}" stroke-width="6"/></svg>
+ ${img?`<div class="who"><img src="${img}"></div>`:''}<svg viewBox="0 0 240 372"><path d="M48 304H192L180 358Q178 368 166 368H74Q62 368 60 358Z" fill="#e2ab52" stroke="${K}" stroke-width="6" stroke-linejoin="round"/><path d="M57 326Q66 316 75 326T93 326T111 326T129 326T147 326T165 326T183 326M60 344Q69 334 78 344T96 344T114 344T132 344T150 344T168 344T181 344" stroke="#a8702a" stroke-width="5" fill="none" stroke-linecap="round"/><rect x="40" y="292" width="160" height="18" rx="9" class="rim" stroke="${K}" stroke-width="5"/>${o.num?`<text x="120" y="118" text-anchor="middle" font-family="Georgia" font-weight="700" font-size="92" fill="#fff" stroke="${K}" stroke-width="12" paint-order="stroke" stroke-linejoin="round">${o.num}</text>`:''}</svg>${o.in||''}</div>`}
   // the field somebody reached, as it lies on the board
   const feld=p=>`<svg class="feld" viewBox="0 0 120 84"><ellipse cx="60" cy="47" rx="57" ry="35" fill="#0b1130"/><ellipse cx="60" cy="40" rx="57" ry="37" fill="#f4d9a0" stroke="#1b0c04" stroke-width="4"/><ellipse cx="60" cy="40" rx="47" ry="28" fill="${p===100?'#f3a92c':'#1c86ee'}"/><path d="M19 33a43 24 0 0 1 82 0a50 22 0 0 0-82 0z" fill="#fff" opacity=".45"/><text x="60" y="54" text-anchor="middle" font-family="Georgia" font-weight="700" font-size="41" fill="#fff" stroke="${p===100?'#7a3d05':'#0b2a63'}" stroke-width="7" paint-order="stroke" stroke-linejoin="round">${p}</text></svg>`;
   const puff=(seed,c1,c2,k)=>{let r=seed,rn=()=>(r=(r*16807)%2147483647)/2147483647,s='';for(let x=-60;x<1680;x+=k)s+=`<ellipse cx="${x+rn()*40}" cy="${150+rn()*50}" rx="${k*(.8+rn()*.6)}" ry="${70+rn()*55}"/>`;return `<defs><linearGradient id="w${seed}" gradientUnits="userSpaceOnUse" x1="0" y1="30" x2="0" y2="300"><stop stop-color="${c1}"/><stop offset="1" stop-color="${c2}"/></linearGradient></defs><g fill="url(#w${seed})">${s}<rect x="-60" y="170" width="1800" height="200"/></g>`};
@@ -39,24 +39,89 @@ function balloon(c,l,img,o={}){const u='g'+uid++,K='#1b0c04';
   let state = null, drawn = '', copied = 0;
 
   // ---------- the lobby ----------
+  // Every balloon keeps its element for as long as its player sits there. Only what changed moves; the rest floats on.
+  const out = 'cubic-bezier(.23,1,.32,1)', places = new Map();
+  let want = null, wanting = 0;
+  const put = (el, html) => { if (el.dataset.html !== html) (el.dataset.html = html), (el.innerHTML = html); };
+  const play = (el, frames, o) => el.animate(frames, { easing: out, fill: 'backwards', ...o, duration: calm ? 1 : o.duration, delay: calm ? 0 : o.delay ?? 0 });
+
+  function buildLobby() {
+    places.clear();
+    lobby.innerHTML = `<div class="bg" style="background-image:url(img/lobby.webp)"></div><div class="shade"></div><main><h1>Wolkenkurbel</h1>
+      <div class="kopf"><div class="leiste"><button class="kn rot" data-do="leave">${ic('back')}Zurück</button><button class="kn" data-do="book">${ic('book')}Regeln</button><div class="code"><small>Raum</small><b></b></div><button class="kn gruen ein" data-do="invite"><span>${ic('invite')}Einladen</span><span>${ic('done')}Kopiert!</span></button></div><div class="amt"></div></div>
+      <div class="flotte">${Array.from({ length: 6 }, (_, i) => `<div class="platz frei" style="--n:${i};grid-column:${i + 1}"><button class="plus" data-do="add" aria-label="Bot dazuholen">${ic('plus')}</button><div class="bob">${balloon('#8f9bb8', '#c9d2e6')}</div><div class="nm"><b>Bot</b></div></div>`).join('')}</div>
+      <div class="unten"><div class="pick">Deine Figur<div class="figs">${FIGURES.map(([name, c, l], f) => `<button data-f="${f}" style="--c:${c};--l:${l}" aria-label="${name}"><img src="${pic(f)}" alt=""></button>`).join('')}</div></div><div class="los"></div></div></main>`;
+  }
+
+  /** a pilot dives into the basket and the next one comes up, while the balloon takes on the new colour */
+  function dress(el, f) {
+    if (el.dataset.figure === '' + f) return;
+    const bal = $('.bal', el), who = $('.who', el), before = [...who.children], first = !el.dataset.figure;
+    el.dataset.figure = f;
+    bal.style.setProperty('--c', FIGURES[f][1]), bal.style.setProperty('--l', FIGURES[f][2]), bal.style.setProperty('--rim', FIGURES[f][1]);
+    if (first) return;
+    const next = new Image();
+    next.src = pic(f), who.append(next);
+    for (const old of before) {
+      const from = getComputedStyle(old).translate;
+      old.getAnimations().forEach((a) => a.cancel());
+      play(old, [{ translate: from === 'none' ? '0 0' : from }, { translate: '0 105%' }], { duration: 200, easing: 'ease-in-out', fill: 'both' }).finished.then(() => old.remove(), () => {});
+    }
+    play(next, [{ translate: '0 105%' }, { translate: '0 0' }], { duration: 420, delay: 150, easing: 'cubic-bezier(.3,1.35,.5,1)' });
+  }
+
   function drawLobby() {
-    const { seats, myId, host, hostId, code } = state, me = seats.find((s) => s.id === myId);
-    const key = JSON.stringify([seats, myId, host, hostId, code]);
+    const { seats, myId, host, hostId, code } = state;
+    const key = JSON.stringify([seats, myId, host, hostId, code, want]);
     if (key === drawn) return;
     const first = !drawn; drawn = key;
-    if (first) lobby.innerHTML = `<div class="bg" style="background-image:url(img/lobby.webp)"></div><div class="shade"></div><main></main>`;
-    const main = $('main', lobby), six = Array.from({ length: 6 }, (_, i) => seats[i] ?? null), boss = seats.find((s) => s.id === hostId);
-    main.classList.toggle('still', !first);
-    main.innerHTML = `<h1>Wolkenkurbel</h1>
-      <div class="kopf"><div class="leiste"><button class="kn rot" data-do="leave">${ic('back')}Zurück</button><button class="kn" data-do="book">${ic('book')}Regeln</button><div class="code"><small>Raum</small>${esc(code)}</div><button class="kn gruen ein" data-do="invite"><span>${ic('invite')}Einladen</span><span>${ic('done')}Kopiert!</span></button></div>${host ? `<div class="wimpel">${crown}Du bist Host</div>` : ''}</div>
-      <div class="flotte">${six.map((s, i) => {
-        const f = s ? figureOf(s.color) : 0, own = s && s.id === myId, open = !s && host && i === seats.length;
-        return `<div class="platz ${s ? (own ? 'ich' : '') : open ? 'frei offen' : 'frei'}" style="--n:${i}">${s ? `<div class="eck">${host && !own ? `<button class="x" data-x="${esc(s.id)}" aria-label="${esc(s.name)} entfernen">${ic('x')}</button>` : ''}${s.isBot ? '' : `<span class="on-dot ${s.connected ? '' : 'weg'}"></span>`}</div>` : open ? `<button class="plus" data-do="add" aria-label="Bot dazuholen">${ic('plus')}</button>` : ''}<div class="bob">${s && s.id === hostId ? crown : ''}${s ? balloon(FIGURES[f][1], FIGURES[f][2], pic(f)) : balloon('#8f9bb8', '#c9d2e6')}</div><div class="nm"><b>${s ? esc(s.name) : open ? 'Bot' : '&nbsp;'}</b><span>${own ? 'Du' : s && s.id === hostId ? 'Host' : '&nbsp;'}</span></div></div>`;
-      }).join('')}</div>
-      <div class="unten"><div class="pick">Deine Figur<div class="figs">${FIGURES.map(([name, c, l], f) => {
-        const s = seats.find((x) => x.color === c);
-        return `<button data-f="${f}" class="${s && s === me ? 'mine' : s && !s.isBot ? 'zu' : ''}" style="--c:${c};--l:${l}" aria-label="${name}"><img src="${pic(f)}" alt=""></button>`;
-      }).join('')}</div></div>${host ? `<button class="kn gold gross" data-do="start" ${seats.length < 2 ? 'disabled' : ''}>${ic('start')}Los geht’s!</button>` : `<p class="warte">${esc(boss?.name ?? 'Der Host')} startet gleich …</p>`}</div>`;
+    if (first) buildLobby();
+    const fleet = $('.flotte', lobby), boss = seats.find((s) => s.id === hostId), me = seats.find((s) => s.id === myId);
+    $('.code b', lobby).textContent = code;
+    put($('.amt', lobby), host ? `<div class="wimpel">${crown}Du bist Host</div>` : '');
+    // where everybody hangs now, so they can glide to their new place
+    const was = new Map([...places].map(([id, el]) => [id, el.getBoundingClientRect().left]));
+    for (const [id, el] of places) {
+      if (seats.some((s) => s.id === id)) continue;
+      places.delete(id), (el.inert = true);
+      play(el, [{ opacity: 1, translate: '0 0' }, { opacity: 0, translate: '0 -5em' }], { duration: 380, easing: 'ease', fill: 'both' }).finished.then(() => el.remove());
+    }
+    seats.slice(0, 6).forEach((s, i) => {
+      const own = s.id === myId, f = own && want !== null ? want : figureOf(s.color);
+      let el = places.get(s.id);
+      const fresh = !el;
+      if (fresh) {
+        el = document.createElement('div');
+        el.className = 'platz da', el.style.setProperty('--n', i);
+        el.innerHTML = `<div class="eck"></div><div class="bob"><i></i>${balloon(FIGURES[f][1], FIGURES[f][2], pic(f))}</div><div class="nm"><b></b><span></span></div>`;
+        places.set(s.id, el), fleet.append(el);
+      }
+      el.style.gridColumn = i + 1, el.classList.toggle('ich', own);
+      put($('.eck', el), (host && !own ? `<button class="x" data-x="${esc(s.id)}" aria-label="${esc(s.name)} entfernen">${ic('x')}</button>` : '') + (s.isBot ? '' : `<span class="on-dot ${s.connected ? '' : 'weg'}"></span>`));
+      put($('.bob>i', el), s.id === hostId ? crown : '');
+      $('.nm b', el).textContent = s.name, ($('.nm span', el).textContent = own ? 'Du' : s.id === hostId ? 'Host' : '');
+      dress(el, f);
+      if (fresh) play(el, [{ opacity: 0, translate: '0 4em' }, { opacity: 1, translate: '0 0' }], { duration: 620, delay: first ? i * 60 : 0 });
+      else {
+        const dx = was.get(s.id) - el.getBoundingClientRect().left;
+        if (Math.abs(dx) > 1) el.getAnimations().forEach((a) => a.cancel()), play(el, [{ translate: dx + 'px 0' }, { translate: '0 0' }], { duration: 480 });
+      }
+    });
+    fleet.querySelectorAll('.frei').forEach((el, i) => {
+      el.classList.toggle('voll', i < seats.length), el.classList.toggle('offen', host && i === seats.length);
+      $('.plus', el).disabled = !host || i !== seats.length;
+    });
+    lobby.querySelectorAll('.figs button').forEach((b) => {
+      const f = +b.dataset.f, s = seats.find((x) => figureOf(x.color) === f);
+      b.className = (want ?? (me ? figureOf(me.color) : -1)) === f ? 'mine' : s && s !== me && !s.isBot ? 'zu' : '';
+    });
+    put($('.los', lobby), host ? `<button class="kn gold gross" data-do="start">${ic('start')}Los geht’s!</button>` : `<p class="warte">${esc(boss?.name ?? 'Der Host')} startet gleich …</p>`);
+    if (host) $('.los button', lobby).disabled = seats.length < 2;
+  }
+  /** the own balloon changes at once; the host's answer only confirms it */
+  function choose(f) {
+    want = f, clearTimeout(wanting), (wanting = setTimeout(() => { want = null, state.game || drawLobby(); }, 1500));
+    drawLobby(), post('figure', f);
   }
   async function invite(b) {
     const url = new URL(parent.location.href);
@@ -119,6 +184,49 @@ ${Array.from({ length: 22 }, (_, i) => `<i class="fetz" style="left:${i * 4.6 - 
     waving = requestAnimationFrame(wave);
   }
 
+  // ---------- who begins ----------
+  const PIPS = [[5], [1, 9], [1, 5, 9], [1, 3, 7, 9], [1, 3, 5, 7, 9], [1, 3, 4, 6, 7, 9]];
+  const cube = `<span class="cube3">${PIPS.map((at, k) => `<i class="s${k + 1}">${at.map((p) => `<b style="left:${((p - 1) % 3) * 27 + 23}%;top:${Math.floor((p - 1) / 3) * 27 + 23}%"></b>`).join('')}</i>`).join('')}</span>`;
+  // how the cube has to lie so that this number faces you
+  const LIE = [[0, 0], [0, -90], [-90, 0], [90, 0], [0, 90], [0, 180]];
+  /** Everybody throws one die in front of their balloon; the highest begins. Resolves when the page is gone again. */
+  async function lots(rounds, players, me) {
+    const box = document.createElement('section'), wait = (ms) => new Promise((r) => setTimeout(r, ms));
+    const names = (list) => list.map((i) => (i === me ? 'Du' : players[i].name)).sort((a, b) => (b === 'Du') - (a === 'Du')).join(', ').replace(/, ([^,]*)$/, ' und $1');
+    box.id = 'lots', box.className = 'page', document.body.classList.add('losen');
+    box.innerHTML = `<div class="tafel"><i></i><i></i><h2>Wer beginnt?</h2><p role="status">Der höchste Wurf fängt an.</p></div><div class="reihe6">${players.map((p, i) => `<div class="los1" style="--i:${i}"><div class="hebt"><div class="bob" style="--n:${i}">${balloon(FIGURES[p.figure][1], FIGURES[p.figure][2], pic(p.figure))}</div></div><b class="wer">${i === me ? 'Du' : esc(p.name)}</b><div class="mulde"></div></div>`).join('')}</div>`;
+    document.body.append(box);
+    const all = [...box.querySelectorAll('.los1')], line = $('p', box);
+    const tell = (t) => { line.textContent = t, play(line, [{ opacity: 0, translate: '0 .5em' }, { opacity: 1, translate: '0 0' }], { duration: 260 }); };
+    play(box, [{ opacity: 0 }, { opacity: 1 }], { duration: 350, easing: 'ease' });
+    await wait(900);
+    for (const [r, roll] of rounds.entries()) {
+      const inIt = roll.flatMap((v, i) => (v ? [i] : [])), best = Math.max(...roll), top = inIt.filter((i) => roll[i] === best);
+      inIt.forEach((i, k) => {
+        const bowl = $('.mulde', all[i]), old = $('.wurf', bowl), side = k % 2 ? 1 : -1, delay = k * 90;
+        if (old) play(old, [{ opacity: 1 }, { opacity: 0 }], { duration: 160, fill: 'both' }).finished.then(() => old.remove());
+        const die = document.createElement('span');
+        die.className = 'wurf', die.innerHTML = cube, bowl.append(die);
+        const [x, y] = LIE[roll[i] - 1], rest = `rotateX(${x}deg) rotateY(${y}deg)`;
+        $('.cube3', die).style.transform = rest;
+        play($('.cube3', die), [{ transform: `rotateX(${x + 720 + 90 * side}deg) rotateY(${y - side * 540}deg)` }, { transform: rest }], { duration: 1150, delay, easing: 'cubic-bezier(.2,.65,.35,1)' });
+        // falls, jumps twice and stays
+        play(die, [{ translate: side * 60 + 'px -15em', opacity: 0, easing: 'cubic-bezier(.5,0,.9,.6)' }, { opacity: 1, offset: 0.1, easing: 'cubic-bezier(.5,0,.9,.6)' }, { translate: side * 26 + 'px 0', offset: 0.3, easing: 'cubic-bezier(.2,.7,.5,1)' }, { translate: side * 12 + 'px -2.6em', offset: 0.47, easing: 'cubic-bezier(.5,0,.8,.4)' }, { translate: side * 4 + 'px 0', offset: 0.64, easing: 'cubic-bezier(.2,.7,.5,1)' }, { translate: side + 'px -.7em', offset: 0.75, easing: 'cubic-bezier(.5,0,.8,.4)' }, { translate: '0 0', offset: 0.86 }, { translate: '0 0' }], { duration: 1150, delay, easing: 'linear' });
+      });
+      // the sound of a real throw, moved so that its first knock meets the first touch
+      const t = window.wkWurf?.throwTo([0, 1, 0], wkWurf.lying([5.36, 0.634, 0], [0, 0, 0, 1]));
+      if (t?.hits.length) { const t0 = t.hits[0][0]; window.wkFall?.(t.hits.map((h) => [h[0] - t0 + 0.33, ...h.slice(1)]).filter((h) => h[0] < 1.2)); }
+      await wait(1150 + (inIt.length - 1) * 90 + 250);
+      all.forEach((el, i) => el.classList.toggle('aus', !top.includes(i)));
+      if (top.length > 1 && rounds[r + 1]) { tell('Gleichstand! ' + names(top) + ' würfeln noch einmal.'), await wait(1150); continue; }
+      all[top[0]].classList.add('vorn'), tell(top[0] === me ? 'Du fängst an!' : players[top[0]].name + ' fängt an!'), line.classList.add('fest');
+      await wait(1600);
+    }
+    document.body.classList.remove('losen');
+    await play(box, [{ opacity: 1 }, { opacity: 0 }], { duration: 380, easing: 'ease', fill: 'both' }).finished;
+    box.remove();
+  }
+
   // ---------- coming and going ----------
   const moves = new Map();
   function fade(el, on, ms) {
@@ -136,13 +244,15 @@ ${Array.from({ length: 22 }, (_, i) => `<i class="fetz" style="left:${i * 4.6 - 
     if (!b || b.closest('[data-off]')) return;
     const d = b.dataset;
     if (d.x) return post('remove', d.x);
-    if (d.f) return b.className || post('figure', +d.f);
+    if (d.f) return b.className || choose(+d.f);
     ({ leave: () => pages.away(), book: () => wkBook.open(0, b), invite: () => invite(b), add: () => post('add'), start: () => post('start'), board: () => { wk.cover(false), turn(finale, false, 420); } })[d.do]?.();
   });
   const pages = (window.wkPages = {
+    lots,
     /** the newest state of the room; true while a page hides the whole board */
     sync(s) {
       state = s;
+      if (want !== null && figureOf(s.seats.find((x) => x.id === s.myId)?.color) === want) want = null;
       if (!s.game) {
         drawLobby();
         if (!open(lobby)) turn(lobby, true, 1);

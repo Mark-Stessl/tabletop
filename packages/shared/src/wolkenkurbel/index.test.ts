@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createRng, scriptedRng } from '../stadtgold/rng';
-import { CARD, GOAL, HAND_LIMIT, applyAction, botAction, choices, createGame, fieldAt, rides, viewFor, type Action, type State } from './index';
+import { castLots, CARD, GOAL, HAND_LIMIT, applyAction, botAction, choices, createGame, fieldAt, rides, viewFor, type Action, type State } from './index';
 
 const seats = ['a', 'b', 'c'].map((id, i) => ({ id, name: id, color: '#' + i }));
 type Plain<T> = T extends unknown ? Omit<T, 'seq'> : never;
@@ -148,5 +148,16 @@ describe('wolkenkurbel rules', () => {
         }
       }
     }
+  });
+});
+
+describe('who begins', () => {
+  it('lets equals throw again until one is highest', () => {
+    expect(castLots(3, scriptedRng([5, 5, 2, 3, 6], createRng(1)))).toEqual({ rounds: [[5, 5, 2], [3, 6, 0]], first: 1 });
+  });
+  it('is fair', () => {
+    const rng = createRng(4), wins = [0, 0, 0, 0];
+    for (let i = 0; i < 4000; i++) wins[castLots(4, rng).first]!++;
+    for (const w of wins) expect(w).toBeGreaterThan(850);
   });
 });

@@ -32,6 +32,9 @@ function shown(e: Event): number {
     case 'draw':
     case 'steal':
       return 1100;
+    // the dice for who begins, then the first cards
+    case 'lots':
+      return 4300 + 3000 * (e.rounds.length - 1) + 1500;
     case 'turn':
       return 900;
     case 'win':
