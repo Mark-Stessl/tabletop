@@ -1,5 +1,8 @@
 # Patch notes
 
+- `v1.70.35` · 2026-12-27 · Wolkenkurbel: 🟡 **Überarbeitung** · Wenn du eine Karte ziehen darfst, leuchtet die oberste Karte des Stapels, statt dass ein Schild im Weg ist
+
+
 - `v1.70.34` · 2026-12-27 · Wolkenkurbel: 🟡 **Überarbeitung** · Bots und Figuren wechseln in der Lobby jetzt weich, nichts springt mehr
 
 - `v1.70.33` · 2026-12-27 · Wolkenkurbel: 🟢 **Neu** · Am Anfang würfeln alle aus, wer beginnt

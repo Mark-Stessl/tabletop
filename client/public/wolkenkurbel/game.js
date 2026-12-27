@@ -956,6 +956,13 @@ let RoundedBox = class extends BoxGeometry {
     let rear = document.createElement("canvas"); rear.width = 512, rear.height = 768;
     let rearMap = new CanvasTexture(rear); rearMap.colorSpace = SRGBColorSpace, rearMap.anisotropy = 8;
     t.top = Ie(fe, 1.26, 1.798, rearMap, 0.467);
+    // the top card lights up at its edge while a card is waiting to be drawn
+    let edgeMap = canvasMap((c, s) => {
+      c.scale(s / 2.5, s / 3.04), c.translate(1.25, 1.52), c.lineJoin = "round", c.shadowColor = "#ffc94f";
+      for (let [blur, width, color] of [[s * 0.17, 0.16, "#ffc23d"], [s * 0.14, 0.16, "#ffc23d"], [s * 0.09, 0.14, "#ffcf5c"], [s * 0.05, 0.09, "#ffd76a"], [0, 0.075, "#fff2bd"]]) c.shadowBlur = blur, c.lineWidth = width, c.strokeStyle = color, c.beginPath(), c.roundRect(-0.65, -0.919, 1.3, 1.838, 0.09), c.stroke();
+    }, 512);
+    let edge = mesh(t.top, new PlaneGeometry(2.5, 3.04), new MeshBasicMaterial({ map: edgeMap, transparent: true, depthWrite: false, opacity: 0 }), 0, 0, 0.012), lit = 0, litAt = 0;
+    edge.renderOrder = 5, t.wait = false;
     t.setBack = (n) => { window.wkCards.back(rear.getContext("2d"), n), rearMap.needsUpdate = true, document.documentElement.style.setProperty("--rueck", "url(" + rear.toDataURL() + ")"); };
     t.setBack(1);
     let We = group(i, -4.22, 0, 0);
@@ -1050,7 +1057,10 @@ let RoundedBox = class extends BoxGeometry {
         });
       });
     }, t.tick.push((_) => {
-      t.top.position.y = 0.467 + Math.max(0, 1 - (_ - (t.bump ?? -20)) * 2) * 0.24;
+      lit += ((t.wait ? 1 : 0) - lit) * (1 - Math.exp(-Math.min(0.1, _ - litAt) * 9)), litAt = _;
+      let beat = calm ? 1 : 0.5 + 0.5 * sin(_ * 4.2);
+      edge.visible = lit > 0.01, edge.material.opacity = lit * (0.6 + 0.4 * beat);
+      t.top.position.y = 0.467 + Math.max(0, 1 - (_ - (t.bump ?? -20)) * 2) * 0.24 + lit * (0.14 + 0.12 * beat);
     }), t.air = S(13846311), t.air.visible = false, t.air.scale.setScalar(0.66), bake(e), renderer.shadowMap.enabled = false; return t;
   }
   var { rides, CARD, liftFrom } = K;
@@ -1396,7 +1406,7 @@ let RoundedBox = class extends BoxGeometry {
   world.tick.push(() => {
     if (!takeNow) return;
     let i = screenBox(world.top);
-    takeButton.style.left = Math.min(innerWidth - takeButton.offsetWidth / 2 - 9, Math.max(takeButton.offsetWidth / 2 + 9, i.left + i.width / 2)) + "px", takeButton.style.top = Math.max(65, i.top - 15) + "px";
+    for (let k of ["left", "top", "width", "height"]) takeButton.style[k] = i[k] + "px";
   });
   // ---- the played cards: they fan out of the pile, the last one first, and go back into it
   var waste = [], notice = $("#notice");
@@ -1502,8 +1512,8 @@ let RoundedBox = class extends BoxGeometry {
     ask = a, refresh();
     if (a.kind === "draw") {
       if (strayed() && (cameraHome(), await pause(500), ask !== a)) return;
-      takeButton.textContent = a.why === "gold" ? "Goldkarte ziehen" : a.why === "post" ? "Zwei Karten ziehen" : "Karte ziehen", takeButton.hidden = false, document.body.classList.add("drawing");
-      says = [a.why === "post" ? "Zieh zwei Karten und behalte eine." : "Klick auf den Stapel."], takeNow = () => { closeAsk(), send({ type: "take" }); }, window.wkUi?.();
+      takeButton.textContent = a.why === "gold" ? "Goldkarte ziehen" : a.why === "post" ? "Zwei Karten ziehen" : "Karte ziehen", takeButton.hidden = false, world.wait = true;
+      says = [a.why === "post" ? "Klick auf den Stapel: Du bekommst zwei Karten und behältst eine." : "Klick auf die leuchtende Karte."], takeNow = () => { closeAsk(), send({ type: "take" }); }, window.wkUi?.();
     } else if (a.kind === "pick") {
       choice.classList.remove("weg"), choice.innerHTML = '<div class="schild"><i></i><i></i><h2>Wähle eine Karte</h2></div><div class="options"></div>';
       let two = a.cards.map((c) => { let b = document.createElement("button"); return b.className = "choice", b.disabled = true, b.innerHTML = cardHtml(c), choice.lastChild.append(b), b; });
@@ -1523,7 +1533,7 @@ let RoundedBox = class extends BoxGeometry {
   }
   /** takes an open question off the table: it is answered, or somebody else went on for me */
   function closeAsk() {
-    ask = null, takeNow = null, takeButton.hidden = true, document.body.classList.remove("drawing");
+    ask = null, takeNow = null, takeButton.hidden = true, world && (world.wait = false);
     if (dialog.open && (dialog.dataset.own || dialog.dataset.must)) dialog.close();
     if (!picked) closeChoice();
   }

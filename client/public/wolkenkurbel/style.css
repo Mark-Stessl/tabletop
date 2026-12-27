@@ -28,9 +28,6 @@ footer{bottom:1.6%;align-items:end}
 #modal .detail+.actions button,#modal:has(.detail) .actions button:first-child{background:#263761;color:#ffe9bc}
 #modal:has(.detail) .actions button:last-child{background:linear-gradient(#ffeebe,#e7b66d);color:#182348}#again{display:flex;justify-content:center;gap:8px;flex-wrap:wrap;position:absolute;left:2%;right:2%;bottom:14%}
 #again{bottom:4%;pointer-events:auto}
-#take{background:linear-gradient(#ffebae,#efb85c);color:#392043;border:1px solid #ffefbf;border-radius:9px;font:700 18px Georgia;box-shadow:0 3px #915327;padding:11px 22px}
-#take{position:fixed;z-index:20;transform:translate(-50%,-100%);white-space:nowrap;box-shadow:0 0 26px #ffbe48b5,0 4px #995423;animation:signal 1s ease-in-out infinite alternate}
-#take:after{content:'';position:absolute;top:108%;left:50%;transform:translateX(-50%);border:9px solid transparent;border-top-color:#ffde95}
 @keyframes signal{to{filter:brightness(1.13);box-shadow:0 0 34px #ffd660c4}}
 #table footer{position:static}
 #table #rack{position:fixed;bottom:0;left:50%;right:auto;width:max-content;transform:translateX(-50%);z-index:16}
@@ -49,7 +46,7 @@ footer{bottom:1.6%;align-items:end}
 #modal section>.tarot{width:min(224px,34vh,64vw);height:auto;margin:8px auto 15px}
 .aircard>.tarot{position:absolute;inset:0}
 #reveal .options{display:flex;justify-content:center;gap:2vw}
-@media(prefers-reduced-motion:reduce){#take{animation:none}.wing>.tarot{transition:none}}
+@media(prefers-reduced-motion:reduce){.wing>.tarot{transition:none}}
 #reveal .options .choice .tarot b{font-size:11cqw}
 #notice:not([hidden]){position:fixed;left:50%;top:47%;z-index:91;transform:translate(-50%,-50%);display:grid;justify-items:center;gap:8px;padding:17px 25px;color:#fff4d8;background:radial-gradient(ellipse at 50% 40%,#41639a,#121c3bea 75%);box-shadow:0 12px 48px #020416ba,inset 0 0 0 4px #15203c;border:1px solid #ffdc8a;border-radius:20px;pointer-events:none;white-space:nowrap}
 #notice.attack:not([hidden]){background:radial-gradient(#a94042,#331337f2);border-color:#ff9978}
@@ -118,7 +115,6 @@ footer{bottom:1.6%;align-items:end}
 .aircard>.back{border:0;border-radius:7%/5%;background:var(--rueck) center/100% 100%;transform:rotateY(180deg);box-shadow:0 5px 12px #080718aa}.aircard>.back::before,.aircard>.back::after{content:none}
 #notice:not([hidden]){background:var(--wood);border:4px solid #38200f;box-shadow:inset 0 1px 0 #e0a86a88,0 18px 40px #000b;border-radius:18px;padding:18px 26px;color:#ffe6b4}
 #notice.attack:not([hidden]){background:linear-gradient(#a03527,#611811);border-color:#ffb08a}#notice>.tarot{width:min(250px,36vh)}#notice>small{font:700 13px Georgia;letter-spacing:0;text-transform:none}
-#take{background:linear-gradient(#ffdf8a,#e59f3c);color:#2a1607;border:3px solid #38200f;box-shadow:0 0 22px #ffbe48aa}
 @media(prefers-reduced-motion:reduce){#ui *{animation:none!important;transition:none!important}}
 *{font-variant-numeric:lining-nums!important}
 #ui .leave{padding:0 14px;transition:background-color .35s ease,scale .16s var(--out)!important}
@@ -166,3 +162,5 @@ html.wirft,html.wirft *{cursor:grabbing!important}.wirft #ui .cube{opacity:0}#ui
 #ui[hidden],#ui [hidden]{display:none!important}
 #ui .again{position:fixed;right:26px;bottom:26px;pointer-events:auto;font-size:19px}
 #ui .fly b{white-space:nowrap;max-width:86px;overflow:hidden;text-overflow:ellipsis}
+/* lies unseen over the glowing card, for the mouse and the keyboard */
+#take{position:fixed;z-index:20;padding:0;border:0;border-radius:8px;background:none;box-shadow:none;font-size:0;cursor:pointer}#take:focus-visible{outline:2px solid #fff3c4;outline-offset:4px}
