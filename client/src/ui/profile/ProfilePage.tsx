@@ -8,7 +8,7 @@ import { toast } from 'sonner';
 import { buyAvatar, cleanName, deleteAccount, saveLook, saveProfileName, signOut, type Account } from '../../net/account';
 import { saveName } from '../../net/session';
 import { Coin } from '../Coin';
-import { Avatar, AVATARS, AVATAR_SETS, PROFILE_COLORS, RARITY, SHOP_SETS } from './avatars';
+import { Avatar, AVATARS, AVATAR_SETS, byRarity, PROFILE_COLORS, RARITY, SHOP_SETS } from './avatars';
 
 type Slot = 'avatar' | 'farbe' | 'titel' | 'wuerfel' | 'figur' | 'karten';
 /** a locked thing the player is looking at */
@@ -68,7 +68,7 @@ const PIECES_ART = `url("data:image/svg+xml,${encodeURIComponent(
 const SILHOUETTE = '[filter:brightness(0)_invert(1)] opacity-20';
 /** each game's category tile: its colour and the figure that stands for it */
 const SET_LOOK: Record<string, { color: string; icon: number }> = Object.fromEntries(
-  Object.entries({ eichhoernchen: ['#a2582a', 0], tiere: ['#5d7a3a', 0], mensch: ['#a06a3c', 0], stadtgold: ['#2a7f86', 2], farbblitz: ['#1f6a47', 0], hoppel: ['#8a5a33', 0], orakel: ['#4d3876', 0], donnerbalken: ['#9c3b2b', 0], krone: ['#3b4d8f', 0], crocodoc: ['#2f8f6a', 0], zinnenwacht: ['#6c747c', 0], seeschlacht: ['#1f5fa8', 0] } as const).map(
+  Object.entries({ eichhoernchen: ['#a2582a', 0], tiere: ['#5d7a3a', 0], mensch: ['#a06a3c', 0], stadtgold: ['#2a7f86', 2], farbblitz: ['#1f6a47', 0], hoppel: ['#8a5a33', 0], orakel: ['#4d3876', 0], donnerbalken: ['#9c3b2b', 0], krone: ['#3b4d8f', 0], wolkenkurbel: ['#3a4f9a', 0], crocodoc: ['#2f8f6a', 0], zinnenwacht: ['#6c747c', 0], seeschlacht: ['#1f5fa8', 0] } as const).map(
     ([id, [color, n]]) => [id, { color, icon: AVATAR_SETS.find((s) => s.id === id)!.items[n]!.index }],
   ),
 );
@@ -335,7 +335,7 @@ export function ProfilePage({ me, onClose, from }: { me: Extract<Account, { stat
                             </span>
                           </div>
                           <div key={set} className={`grid content-start grid-cols-4 gap-[8px] ${SWAP}`}>
-                              {shown.items.map((a) => (
+                              {byRarity(shown.items).map((a) => (
                                 <button
                                   key={a.index}
                                   type="button"

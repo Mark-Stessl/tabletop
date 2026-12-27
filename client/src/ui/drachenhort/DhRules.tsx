@@ -3,6 +3,7 @@
 import { useLayoutEffect, useRef } from 'react';
 import { motion } from 'motion/react';
 import { RULES_VEIL, XIcon } from '../common';
+import { FindArt } from './DhHud';
 import { TITLE } from './dhStyle';
 import './dh.css';
 
@@ -13,11 +14,19 @@ for (const src of Object.values(PICS)) new Image().src = src;
 
 const RULES: { title: string; pic: keyof typeof PICS; text: string }[] = [
   { title: 'Ziehen', pic: 'pull', text: 'Wer dran ist, packt ein Teil der Ruine mit der Maus und zieht es heraus. Alles außer der obersten Lage ist erlaubt. Du darfst auch erst vorsichtig wackeln und dann ein anderes nehmen.' },
-  { title: 'Schatzjagd', pic: 'loot', text: 'Das Teil gehört dir und zählt als Beute: Balken 1, Stein 2, Goldstein 5.' },
-  { title: 'Klassisch', pic: 'classic', text: 'Das Teil muss wieder oben auf die Ruine. Fällt es herunter, hast du verloren.' },
-  { title: 'Der Drache', pic: 'guard', text: 'Er schläft nur in der Schatzjagd auf der Ruine. Zieh ruhig: Wer hektisch reißt, stört den Drachen: Das Auge oben zeigt, wie wach er ist. Steht es ganz offen, regt er sich und die Ruine wackelt.' },
-  { title: 'Ende', pic: 'fall', text: 'Wer etwas anderes zum Einsturz bringt, verliert. In der Schatzjagd gewinnt dann, wer von den anderen die meiste Beute hat, in Klassisch gewinnen alle anderen.' },
+  { title: 'Klassisch', pic: 'classic', text: 'Das Teil muss wieder oben auf die Ruine. Passt es weiter unten in eine Lücke, leuchtet sie grün: Klick hinein. Wer etwas zum Einsturz bringt, verliert, alle anderen gewinnen.' },
+  { title: 'Schatzjagd', pic: 'loot', text: 'Zieh in deinem Zug so viele Teile, wie du dich traust: Balken 1, Stein 2, Goldstein 5 Beute. Sie gehört dir erst, wenn du sie sicherst. Damit endet dein Zug.' },
+  { title: 'Der Drache', pic: 'guard', text: 'Jedes Teil macht ihn unruhiger, jedes weitere im selben Zug noch mehr. Der Balken unter dem Auge zeigt es: Ab dem Strich kann er jederzeit aufwachen. Öffnet er die Augen, halte still! Wer sich dann bewegt, verliert die offene Beute und den Zug.' },
+  { title: 'Drei Nächte', pic: 'fall', text: 'Wacht der Drache auf oder stürzt die Ruine ein, ist die offene Beute weg und die Nacht vorbei. Dann steht eine neue Ruine da. Nach drei Nächten gewinnt die meiste gesicherte Beute.' },
 ];
+
+/** what can be hidden in a stone or a beam (Schatzjagd) */
+const HIDDEN = [
+  ['juwel', 'Juwel', '+3'],
+  ['krone', 'Krone', '+6'],
+  ['ei', 'Drachenei', '+10, macht ihn unruhig'],
+  ['fluch', 'Fluch', 'halbe Beute weg'],
+] as const;
 
 const CONTROLS = [
   ['Linke Maustaste', 'Teil packen und ziehen'],
@@ -66,6 +75,18 @@ export function DhRules({ onClose }: { onClose: () => void }) {
                 </li>
               ))}
             </ul>
+            <div className="mt-[14px]">
+              <b className="block text-center [font:900_18px/1.25_Georgia,serif] [color:#8e1417]">Versteckt in den Steinen der Schatzjagd</b>
+              <ul className="m-[10px_0_0] grid list-none grid-cols-4 gap-[8px] p-0">
+                {HIDDEN.map(([find, name, what]) => (
+                  <li key={find} className="grid justify-items-center gap-[4px] text-center">
+                    <FindArt find={find} className="size-[62px] [filter:drop-shadow(0_3px_3px_#3a230e66)]" />
+                    <b className="[font:800_14px/1.2_Georgia,serif]">{name}</b>
+                    <span className="text-[12.5px] leading-[1.2]">{what}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
             <dl className="m-[16px_0_0] grid [grid-template-columns:auto_1fr_auto_1fr] items-center gap-[10px_12px] text-[13.5px] max-[560px]:[grid-template-columns:auto_1fr]">
               {CONTROLS.map(([key, what]) => (
                 <div key={key} className="contents">

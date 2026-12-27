@@ -16,8 +16,8 @@ export function DhWin({ g, myId, looks, isHost, onAgain, onLeave }: { g: drachen
   const loser = g.players.find((p) => p.id === g.loser);
   const winners = g.players.filter((p) => g.winners.includes(p.id));
   const title = myId && g.winners.includes(myId) ? 'Du hast gewonnen' : myId && g.loser === myId ? 'Eingestürzt' : winners.length > 1 ? 'Gewonnen' : `${winners[0]?.name ?? '?'} gewinnt`;
-  const blame = g.mode === 'schatz' ? 'den Drachen geweckt' : 'die Ruine umgeworfen';
-  const sub = loser ? `${loser.name} hat ${blame}.` : 'Die Ruine ist leer geräumt.';
+  const blame = 'die Ruine umgeworfen';
+  const sub = loser ? `${loser.name} hat ${blame}.` : g.mode === 'schatz' ? 'Die meiste Beute nach drei Nächten.' : 'Es gibt nichts mehr zu ziehen.';
   const n = ranked.length;
   // the winner in the middle, then one to the left, one to the right, and so on
   const order = ranked.reduce<typeof ranked>((row, x, i) => (i === 0 ? [x] : i % 2 === 1 ? [x, ...row] : [...row, x]), []);

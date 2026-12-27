@@ -76,13 +76,13 @@ $$;
 revoke all on function public.buy_item(text, integer) from public, anon;
 grant execute on function public.buy_item(text, integer) to authenticated;
 
--- A profile may wear a free figure (the animals 0-5, Lumo 6, the knight 61, three Donnerbalken heads 69-71, two Krone rulers 92-93) or one it bought. Until now the
+-- A profile may wear a free figure (the animals 0-5, Lumo 6, the knight 61, three Donnerbalken heads 69-71, two Krone rulers 92-93, two pilots 104-105) or one it bought. Until now the
 -- column grant let a hand-made request pick any figure from 0 to 31.
 create or replace function public.check_avatar() returns trigger
 language plpgsql security definer set search_path = ''
 as $$
 begin
-  if new.avatar is distinct from old.avatar and new.avatar > 6 and new.avatar not in (61, 69, 70, 71, 92, 93)
+  if new.avatar is distinct from old.avatar and new.avatar > 6 and new.avatar not in (61, 69, 70, 71, 92, 93, 104, 105)
     and not exists (select 1 from public.purchases where user_id = new.id and kind = 'avatar' and idx = new.avatar) then
     raise exception 'figure not owned';
   end if;

@@ -15,6 +15,7 @@ export interface DhSceneHandle {
   turn(way: 1 | -1): void;
   resetCamera(): void;
   restart(): void;
+  wake(): void;
 }
 
 const DhScene = forwardRef<DhSceneHandle, Props>(function DhScene(props, ref) {
@@ -26,7 +27,7 @@ const DhScene = forwardRef<DhSceneHandle, Props>(function DhScene(props, ref) {
   latest.current = props;
   if (failed) throw failed;
 
-  useImperativeHandle(ref, () => ({ turn: (way) => table.current?.turn(way), resetCamera: () => table.current?.resetCamera(), restart: () => table.current?.restart() }), []);
+  useImperativeHandle(ref, () => ({ turn: (way) => table.current?.turn(way), resetCamera: () => table.current?.resetCamera(), restart: () => table.current?.restart(), wake: () => table.current?.wake() }), []);
 
   useEffect(() => {
     let gone = false;
@@ -35,7 +36,9 @@ const DhScene = forwardRef<DhSceneHandle, Props>(function DhScene(props, ref) {
       onMove: (p, d, seq) => latest.current.onMove(p, d, seq),
       onSettle: (seq, poses, taken) => latest.current.onSettle(seq, poses, taken),
       onDoing: (d) => latest.current.onDoing(d),
-      onNoise: (n) => latest.current.onNoise(n),
+      onLook: (l) => latest.current.onLook(l),
+      onCaught: (seq, poses) => latest.current.onCaught(seq, poses),
+      onSecure: (seq) => latest.current.onSecure(seq),
     })
       .then((t) => {
         if (gone) return t.dispose();

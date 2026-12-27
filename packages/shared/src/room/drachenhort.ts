@@ -5,7 +5,7 @@
 
 import { DH_SEAT_COLORS, type DhSeat } from '../protocol';
 import { lobbyState } from './mensch';
-import { DH_MAX_PLAYERS, DH_MIN_PLAYERS, DH_MODES, applyAction, createGame, type Action, type GameEvent, type Mode, type State } from '../drachenhort';
+import { DH_MAX_PLAYERS, DH_MIN_PLAYERS, DH_MODES, POSE, applyAction, createGame, type Action, type GameEvent, type Mode, type State } from '../drachenhort';
 import type { Rng } from '../stadtgold/rng';
 import type { GameState } from '../mensch/types';
 import { RequestError, cryptoRng, isObject, type GameModule, type Host, type RoomBase, type RoomSnapshot } from './shared';
@@ -23,6 +23,7 @@ export interface DhRoom extends RoomBase {
 export const DH_POSE_MIN_INTERVAL_MS = 40;
 /** numbers per moved piece in a 'dhPose': its index, position and quaternion */
 const POSE_ENTRY = 8;
+const MAX_PIECES = 80;
 
 const BOT_NAMES = ['Lina', 'Max', 'Emma', 'Paul', 'Mia', 'Felix', 'Hanna', 'Jonas'];
 
@@ -30,8 +31,11 @@ const isMode = (v: unknown): v is Mode => (DH_MODES as readonly unknown[]).inclu
 const numbers = (v: unknown, max: number): v is number[] => Array.isArray(v) && v.length <= max && v.every((n) => typeof n === 'number' && Number.isFinite(n));
 
 function cleanAction(raw: unknown): Action {
-  if (isObject(raw) && raw.type === 'settle' && Number.isInteger(raw.seq) && numbers(raw.poses, 400) && (raw.taken === null || Number.isInteger(raw.taken))) {
-    return { type: 'settle', seq: raw.seq as number, poses: raw.poses, taken: raw.taken as number | null };
+  if (isObject(raw) && Number.isInteger(raw.seq)) {
+    const seq = raw.seq as number;
+    if (raw.type === 'secure') return { type: 'secure', seq };
+    if (raw.type === 'caught' && numbers(raw.poses, MAX_PIECES * POSE)) return { type: 'caught', seq, poses: raw.poses };
+    if (raw.type === 'settle' && numbers(raw.poses, MAX_PIECES * POSE) && (raw.taken === null || Number.isInteger(raw.taken))) return { type: 'settle', seq, poses: raw.poses, taken: raw.taken as number | null };
   }
   throw new RequestError('BAD_REQUEST', 'Ungültige Aktion.');
 }
@@ -95,7 +99,7 @@ export class DrachenhortModule implements GameModule<DhRoom> {
     const m = room.match;
     if (!m || m.phase !== 'play' || msg.seq !== m.seq || !this.atWork(room, playerId)) return;
     const { p, d } = msg;
-    if (!numbers(p, 60 * POSE_ENTRY) || p.length % POSE_ENTRY !== 0 || typeof d !== 'number' || !(d >= 0 && d <= 1)) return;
+    if (!numbers(p, MAX_PIECES * POSE_ENTRY) || p.length % POSE_ENTRY !== 0 || typeof d !== 'number' || !(d >= 0 && d <= 2)) return;
     const now = this.host.now();
     if (now - (this.lastPose.get(connId) ?? -Infinity) < DH_POSE_MIN_INTERVAL_MS) return;
     this.lastPose.set(connId, now);
@@ -208,7 +212,8 @@ export class DrachenhortModule implements GameModule<DhRoom> {
       emptyTimer: null,
       seats: copy.dh.seats.map((s) => ({ ...s, connected: !!s.isBot })),
       mode: isMode(copy.dh.mode) ? copy.dh.mode : 'schatz',
-      match: copy.dh.game,
+      // a match saved before the nights came was played on another ruin
+      match: copy.dh.game?.night ? copy.dh.game : null,
       rng: this.deps.sgRng?.() ?? cryptoRng(),
     };
   }

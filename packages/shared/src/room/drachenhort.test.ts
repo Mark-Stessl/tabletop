@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { RoomManager } from './rooms';
 import { dhPlaces } from '../places';
-import { POSE, botPick, collapsed, createGame, layout, posesOf, takable, type State } from '../drachenhort';
+import { NIGHTS, POSE, applyAction, botDares, botPick, collapsed, createGame, hidden, layout, posesOf, takable, type State } from '../drachenhort';
 import { createRng } from '../stadtgold/rng';
 import type { ServerMessage } from '../protocol';
 
@@ -19,14 +19,25 @@ function table(names: string[], mode: 'schatz' | 'klassisch' = 'schatz') {
   return { rooms, code, say, last, inbox, game, tick: (ms: number) => (now += ms) };
 }
 
-/** the turn result of a calm pull: the piece lies far away, everything else stayed */
+/** the turn result of a calm pull: the piece is gone (Schatzjagd) or lies on top (Klassisch), everything else stayed */
 function pulled(g: State, piece: number) {
   const poses = [...posesOf(g)];
-  poses[piece * POSE] = 8;
-  poses[piece * POSE + 1] = 0.3;
+  poses[piece * POSE] = g.mode === 'schatz' ? 8 : 0;
+  poses[piece * POSE + 1] = g.mode === 'schatz' ? 0.3 : 9.8;
   return { type: 'settle', seq: g.seq, poses, taken: piece };
 }
-const first = (g: State) => takable(g.mode, layout(g.mode, g.seed), posesOf(g), g.gone)[0]!;
+/** the first piece that may go and hides nothing */
+const first = (g: State) => {
+  const secret = hidden(layout(g.mode, g.seed), g.seed);
+  return takable(g.mode, layout(g.mode, g.seed), posesOf(g), g.gone).find((i) => !secret[i])!;
+};
+const duo = [{ id: 'a', name: 'A', color: 'x' }, { id: 'b', name: 'B', color: 'y' }];
+const act = (g: State, action: Parameters<typeof applyAction>[1]) => {
+  const r = applyAction(g, action);
+  if ('error' in r) throw new Error(r.error);
+  return r;
+};
+const secure = (g: State) => ({ type: 'secure', seq: g.seq }) as const;
 
 describe('Drachenhort', () => {
   it('builds the same ruin from the same seed, with the dragon only in Schatzjagd', () => {
@@ -35,16 +46,62 @@ describe('Drachenhort', () => {
     expect(layout('klassisch', 5).some((p) => p.kind === 'drache')).toBe(false);
   });
 
-  it('gives loot for a calm pull and passes the turn', () => {
+  it('keeps a pull unsecured until the player secures it, which passes the turn', () => {
     const t = table(['Ada', 'Ben']);
     t.say('c0', { t: 'start' });
     const g = t.game();
     const piece = first(g);
     const worth = layout(g.mode, g.seed)[piece]!.points;
     t.say('c0', { t: 'dhAction', action: pulled(g, piece) });
-    expect(t.game().points).toEqual([worth, 0]);
-    expect(t.game().gone).toEqual([piece]);
-    expect(t.game().current).toBe(1);
+    expect(t.game()).toMatchObject({ points: [0, 0], haul: worth, drawn: 1, gone: [piece], current: 0 });
+    expect(t.game().wake).toBeGreaterThan(0);
+    t.say('c0', { t: 'dhAction', action: secure(t.game()) });
+    expect(t.game()).toMatchObject({ points: [worth, 0], haul: 0, drawn: 0, gone: [piece], current: 1 });
+    // nothing pulled yet: nothing to secure
+    t.say('c1', { t: 'dhAction', action: secure(t.game()) });
+    expect(t.last('c1', 'error')!.code).toBe('ILLEGAL_MOVE');
+  });
+
+  it('disturbs the dragon more with every further piece of a turn, until it wakes and the haul is gone', () => {
+    let g = createGame(duo, 'schatz', createRng(3));
+    const steps: number[] = [];
+    let dawn;
+    while (!dawn) {
+      const r = act(g, pulled(g, first(g)) as never);
+      dawn = r.events.find((e) => e.type === 'dawn');
+      if (!dawn) steps.push(r.state.wake - g.wake);
+      g = r.state;
+    }
+    expect(steps).toEqual([...steps].sort((a, b) => a - b));
+    expect(dawn).toMatchObject({ why: 'woke', player: 'a', night: 1 });
+    expect(g).toMatchObject({ night: 2, wake: 0, haul: 0, points: [0, 0], gone: [], poses: null, current: 1, phase: 'play' });
+  });
+
+  it('takes the haul and the turn from whoever moves while the dragon looks', () => {
+    let g = createGame(duo, 'schatz', createRng(3));
+    g = act(g, pulled(g, first(g)) as never).state;
+    const r = act(g, { type: 'caught', seq: g.seq, poses: posesOf(g) });
+    expect(r.events).toEqual([{ type: 'caught', player: 'a', lost: g.haul }]);
+    expect(r.state).toMatchObject({ haul: 0, drawn: 0, current: 1, night: 1, points: [0, 0] });
+  });
+
+  it('hides treasures in the pieces: a crown pays, a curse takes half', () => {
+    const g = { ...createGame(duo, 'schatz', createRng(3)), haul: 10, drawn: 1 };
+    const pieces = layout('schatz', g.seed);
+    const secret = hidden(pieces, g.seed);
+    const open = takable('schatz', pieces, posesOf(g), []);
+    const crown = open.find((i) => secret[i] === 'krone')!;
+    const curse = open.find((i) => secret[i] === 'fluch')!;
+    expect(act(g, pulled(g, crown) as never).state.haul).toBe(10 + pieces[crown]!.points + 6);
+    expect(act(g, pulled(g, curse) as never).state.haul).toBe(Math.floor((10 + pieces[curse]!.points) / 2));
+  });
+
+  it('lets bots stop in time but always pull once', () => {
+    const g = createGame(duo, 'schatz', createRng(3));
+    const rng = createRng(1);
+    expect(botDares(g, rng)).toBe(true);
+    expect(botDares({ ...g, drawn: 1, haul: 1, wake: 4 }, rng)).toBe(true);
+    expect(botDares({ ...g, drawn: 4, haul: 14, wake: 70 }, rng)).toBe(false);
   });
 
   it('only takes the turn from the player on it, and never a piece from the top', () => {
@@ -54,28 +111,32 @@ describe('Drachenhort', () => {
     t.say('c1', { t: 'dhAction', action: pulled(g, first(g)) });
     expect(t.last('c1', 'error')!.code).toBe('NOT_YOUR_TURN');
     const pieces = layout(g.mode, g.seed);
-    const top = pieces.findIndex((p) => p.layer === 9);
+    const top = pieces.findIndex((p) => p.layer === 14);
     t.say('c0', { t: 'dhAction', action: pulled(g, top) });
     expect(t.last('c0', 'error')!.code).toBe('ILLEGAL_MOVE');
     expect(t.game().seq).toBe(g.seq);
   });
 
-  it('ends when something else fell: that player loses, the richest of the rest wins', () => {
+  it('starts a new night when something fell, and after the last one the richest wins', () => {
     const t = table(['Ada', 'Ben', 'Cem']);
     t.say('c0', { t: 'start' });
     let g = t.game();
     t.say('c0', { t: 'dhAction', action: pulled(g, first(g)) });
-    g = t.game();
-    const a = pulled(g, first(g));
-    // the dragon tumbles off
-    a.poses[(layout(g.mode, g.seed).length - 1) * POSE + 1] = 0.5;
-    t.say('c1', { t: 'dhAction', action: a });
+    t.say('c0', { t: 'dhAction', action: secure(t.game()) });
+    for (let night = 1; night <= NIGHTS; night++) {
+      g = t.game();
+      expect(g.night).toBe(night);
+      const a = pulled(g, first(g));
+      // the dragon tumbles off
+      a.poses[(layout(g.mode, g.seed).length - 1) * POSE + 1] = 0.5;
+      t.say(`c${g.current}`, { t: 'dhAction', action: a });
+    }
     g = t.game();
     expect(g.phase).toBe('gameOver');
-    expect(g.loser).toBe(g.players[1]!.id);
+    expect(g.loser).toBeNull();
     expect(g.winners).toEqual([g.players[0]!.id]);
     const places = new Map(dhPlaces(g, t.rooms.getRoom(t.code)!.dh!.seats)!.map(([id, place]) => [id, place]));
-    expect(g.players.map((p) => places.get(p.id))).toEqual([1, 3, 2]);
+    expect(g.players.map((p) => places.get(p.id))).toEqual([1, 2, 2]);
   });
 
   it('lets a piece stay half pulled: only what drops counts', () => {
@@ -95,8 +156,11 @@ describe('Drachenhort', () => {
     const piece = first(g);
     const after = [...before];
     after[piece * POSE] = 0;
-    after[piece * POSE + 1] = 6.7;
+    after[piece * POSE + 1] = 9.7;
     after[piece * POSE + 2] = 0;
+    expect(collapsed('klassisch', pieces, before, after, [], piece)).toBe(false);
+    // beside the highest piece, two storeys down: still up there
+    after[piece * POSE + 1] = 8;
     expect(collapsed('klassisch', pieces, before, after, [], piece)).toBe(false);
     after[piece * POSE + 1] = 0.4;
     expect(collapsed('klassisch', pieces, before, after, [], piece)).toBe(true);
@@ -115,7 +179,7 @@ describe('Drachenhort', () => {
   });
 
   it('lets the host move the stones for a bot and for somebody who is gone', () => {
-    const t = table(['Ada', 'Ben']);
+    const t = table(['Ada', 'Ben'], 'klassisch');
     t.say('c0', { t: 'start' });
     let g = t.game();
     t.say('c0', { t: 'dhAction', action: pulled(g, first(g)) });

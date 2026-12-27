@@ -25,8 +25,8 @@ interface Props {
 }
 
 const MODES: { id: drachenhort.Mode; name: string; text: string }[] = [
-  { id: 'schatz', name: 'Schatzjagd', text: 'Jedes Teil ist Beute. Goldsteine bringen am meisten.' },
-  { id: 'klassisch', name: 'Klassisch', text: 'Herausziehen und oben wieder auflegen.' },
+  { id: 'schatz', name: 'Schatzjagd', text: 'Drei Nächte. Nimm, so viel du dich traust, und sichere es, bevor der Drache aufwacht.' },
+  { id: 'klassisch', name: 'Klassisch', text: 'Herausziehen und oben wieder auflegen. Wer die Ruine umwirft, verliert.' },
 ];
 
 export function DhLobby({ room, seats, mode, playerId, isHost, hostTab, onMode, onAddBot, onRemove, onStart, onLeave }: Props) {

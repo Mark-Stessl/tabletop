@@ -8,11 +8,11 @@ import { DELAYS, drachenhort, type RoomInfo } from '@tabletop/shared';
 import type { DhRoomState, RoomError } from '../../net/useRoom';
 import { SoundToggle } from '../../audio/SoundToggle';
 import { play } from '../../audio/sound';
-import { loot, fanfare, yourTurn } from '../../scene/hort/sound';
+import { loot, fanfare, found, secured, yourTurn } from '../../scene/hort/sound';
 import { GameLoading, SceneBoundary, useSceneReady } from '../LazyScene';
 import type { DhSceneHandle } from '../../scene/hort/DhScene';
-import type { Doing, Role } from '../../scene/hort/table';
-import { Banner, BannerPaints, Call, Eye, HostMark, Leave, Ranking, RoomCode, type Gain } from './DhHud';
+import type { Doing, Look, Role } from '../../scene/hort/table';
+import { Banner, BannerPaints, Call, DawnCard, Eye, FindCard, HostMark, Leave, Nights, Ranking, RoomCode, type Gain } from './DhHud';
 import { DhRules } from './DhRules';
 import { DhWin } from './DhWin';
 
@@ -22,6 +22,9 @@ const DhScene = lazy(() => import('../../scene/hort/DhScene'));
 const GONE_MS = DELAYS.takeover;
 /** no new turn this long after the result was sent: it got lost */
 const LOST_MS = 7_000;
+/** how long the end of a night stays on screen before the next ruin stands */
+const DAWN_MS = 4_600;
+type Dawn = Extract<drachenhort.GameEvent, { type: 'dawn' }>;
 
 interface Props {
   room: RoomInfo;
@@ -36,8 +39,20 @@ interface Props {
   onLeave: () => void;
 }
 
+const DAWN = { woke: 'Der Drache ist wach!', fell: 'Die Ruine stürzt ein!', empty: 'Alles geplündert!' };
+function dawnText(e: Dawn, g: drachenhort.View, myId: string | null) {
+  const me = e.player === myId;
+  const name = g.players.find((p) => p.id === e.player)?.name ?? '';
+  if (e.why === 'empty') return 'In der Ruine ist nichts mehr zu holen.';
+  return e.lost ? `${me ? 'Du verlierst' : `${name} verliert`} ${e.lost} ungesicherte Beute.` : `${me ? 'Du hattest' : `${name} hatte`} noch nichts Ungesichertes.`;
+}
+
 export function DhGame({ room, dh, error, myId, isHost, hostTab, onAction, onPose, onAgain, onLeave }: Props) {
-  const g = dh.game;
+  const live = dh.game;
+  const [sentSeq, setSentSeq] = useState(-1);
+  /** a night has just ended: its ruin stays on screen for a moment, whatever the room says already */
+  const [hold, setHold] = useState<{ g: drachenhort.View; role: Role; dawn: Dawn } | null>(null);
+  const g = hold?.g ?? live;
   const [sceneReady, onSceneReady] = useSceneReady();
   const scene = useRef<DhSceneHandle>(null);
   const playing = g.phase === 'play';
@@ -46,7 +61,7 @@ export function DhGame({ room, dh, error, myId, isHost, hostTab, onAction, onPos
   const bot = !seat || !!seat.isBot;
   const [rules, setRules] = useState(false);
   const [doing, setDoing] = useState<Doing>('idle');
-  const [noise, setNoise] = useState(0);
+  const [look, setLook] = useState<Look>(0);
 
   const away = !bot && !seat.connected;
   /** since when each player is gone; once the time is over a bot pulls for them, turn after turn */
@@ -67,10 +82,27 @@ export function DhGame({ room, dh, error, myId, isHost, hostTab, onAction, onPos
   }, [dh.seats, away, cur.id]);
 
   const loading = !!room.loading?.length;
-  const role: Role = !playing || loading ? 'watch' : bot || away ? (isHost && (bot || standIn === cur.id) ? 'bot' : 'watch') : cur.id === myId ? 'mine' : 'watch';
+  const liveRole: Role = !playing || loading ? 'watch' : bot || away ? (isHost && (bot || standIn === cur.id) ? 'bot' : 'watch') : cur.id === myId ? 'mine' : 'watch';
+  const role = hold?.role ?? liveRole;
+  // the night that ended is held in the same render that brings the next one, so the scene never sees them swap
+  const [last, setLast] = useState({ g: live, role: liveRole, seq: dh.eventsSeq });
+  if (last.seq !== dh.eventsSeq || last.g !== live || (!hold && last.role !== liveRole)) {
+    const dawn = last.seq === dh.eventsSeq ? undefined : dh.events.find((e): e is Dawn => e.type === 'dawn');
+    if (dawn && last.g !== live) setHold({ g: last.g, role: last.role, dawn });
+    setLast({ g: live, role: liveRole, seq: dh.eventsSeq });
+  }
+  useEffect(() => {
+    if (!hold) return;
+    setSentSeq(-1);
+    if (hold.dawn.why === 'woke') scene.current?.wake();
+    const t = setTimeout(() => {
+      setDoing('idle');
+      setHold(null);
+    }, DAWN_MS);
+    return () => clearTimeout(t);
+  }, [hold]);
   const myTurn = role === 'mine';
 
-  const [sentSeq, setSentSeq] = useState(-1);
   useEffect(() => {
     if (sentSeq !== g.seq) return;
     const t = setTimeout(() => {
@@ -88,10 +120,11 @@ export function DhGame({ room, dh, error, myId, isHost, hostTab, onAction, onPos
   }, [error?.id]);
 
   // the chime and the headline across the middle, once per turn of your own
-  const up = myTurn && sceneReady;
+  const up = myTurn && sceneReady && !hold;
+  const turnKey = `${g.night}-${g.current}-${g.seq - g.drawn}`;
   useEffect(() => {
     if (up) yourTurn();
-  }, [up, g.seq]);
+  }, [up, turnKey]);
 
   // what just happened
   const [gain, setGain] = useState<Gain | null>(null);
@@ -100,16 +133,37 @@ export function DhGame({ room, dh, error, myId, isHost, hostTab, onAction, onPos
     const t = setTimeout(() => setGain(null), 2800);
     return () => clearTimeout(t);
   }, [gain]);
+  const [find, setFind] = useState<{ id: number; find: drachenhort.Find; who: string } | null>(null);
+  const [caught, setCaught] = useState<{ id: number; who: string; lost: number } | null>(null);
+  useEffect(() => {
+    if (!find) return;
+    const t = setTimeout(() => setFind(null), 2300);
+    return () => clearTimeout(t);
+  }, [find]);
+  useEffect(() => {
+    if (!caught) return;
+    const t = setTimeout(() => setCaught(null), 2600);
+    return () => clearTimeout(t);
+  }, [caught]);
   const seen = useRef(dh.eventsSeq);
   useEffect(() => {
     if (seen.current === dh.eventsSeq) return;
     seen.current = dh.eventsSeq;
     for (const e of dh.events) {
       if (e.type === 'took') {
-        if (e.points > 0) loot(e.points);
-        const kind = drachenhort.layout(g.mode, g.seed)[e.piece]!.kind;
-        setGain({ id: dh.eventsSeq, who: e.player, kind, points: g.mode === 'schatz' ? e.points : 1 });
+        // the ruin the piece came from: after a dawn the room already has the next one
+        const from = hold?.g ?? live;
+        const kind = drachenhort.layout(from.mode, from.seed)[e.piece]!.kind;
+        const treasure = from.mode === 'schatz';
+        if (treasure && !e.find) loot(e.points);
+        if (e.find) {
+          found(e.find);
+          setFind({ id: dh.eventsSeq, find: e.find, who: e.player });
+        }
+        setGain({ id: dh.eventsSeq, who: e.player, kind, points: treasure ? e.points : 1 });
       }
+      if (e.type === 'secured') secured(e.points);
+      if (e.type === 'caught') setCaught({ id: dh.eventsSeq, who: e.player, lost: e.lost });
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [dh.eventsSeq]);
@@ -121,20 +175,22 @@ export function DhGame({ room, dh, error, myId, isHost, hostTab, onAction, onPos
     const t = setTimeout(() => {
       setShowWin(true);
       fanfare();
-    }, 2200);
+    }, live.mode === 'schatz' ? 0 : 2200);
     return () => clearTimeout(t);
-  }, [playing]);
+  }, [playing, live.mode]);
 
   // the headline over the players; a second line only where somebody has to know which key to press
   // (the fall is told here and only here, from the first stone until the winners' page)
   const fallen = doing === 'falling' || (!!g.loser && !showWin);
   const culprit = g.loser ? g.players.find((p) => p.id === g.loser)! : cur;
   const [title, hint] = fallen
-    ? ['Die Ruine stürzt ein!', `${culprit.id === myId ? 'Du hast' : `${culprit.name} hat`} ${g.mode === 'schatz' ? 'den Drachen geweckt' : 'sie umgeworfen'}.`]
+    ? ['Die Ruine stürzt ein!', `${culprit.id === myId ? 'Du hast' : `${culprit.name} hat`} sie umgeworfen.`]
     : myTurn
       ? doing === 'placing'
-        ? ['Leg es oben drauf', 'Mausrad: drehen · Rechtsklick: Vierteldrehung · Klick: ablegen']
-        : [doing === 'holding' ? 'Ganz ruhig …' : doing === 'settling' ? 'Hält sie?' : 'Du bist dran', '']
+        ? ['Leg es oben drauf', 'Klick: ablegen (grüne Lücken gehen auch) · Mausrad: drehen · Rechtsklick: Vierteldrehung']
+        : look && doing !== 'settling'
+          ? [look === 2 ? 'Nicht bewegen!' : 'Er blinzelt …', '']
+          : [doing === 'holding' ? 'Ganz ruhig …' : doing === 'settling' ? 'Hält sie?' : g.drawn ? 'Noch eins oder sichern?' : 'Du bist dran', '']
       : [`${cur.name} ist am Zug`, away ? (standIn === cur.id ? 'Verbindung weg – ein Bot spielt weiter.' : 'Verbindung weg – gleich übernimmt ein Bot.') : ''];
 
   return (
@@ -151,7 +207,15 @@ export function DhGame({ room, dh, error, myId, isHost, hostTab, onAction, onPos
               onAction({ type: 'settle', seq, poses, taken });
             }}
             onDoing={setDoing}
-            onNoise={setNoise}
+            onLook={setLook}
+            onCaught={(seq, poses) => {
+              setSentSeq(seq);
+              onAction({ type: 'caught', seq, poses });
+            }}
+            onSecure={(seq) => {
+              setSentSeq(seq);
+              onAction({ type: 'secure', seq });
+            }}
             onReady={onSceneReady}
           />
         </Suspense>
@@ -173,7 +237,12 @@ export function DhGame({ room, dh, error, myId, isHost, hostTab, onAction, onPos
           Regeln
         </button>
       </Banner>
-      {g.mode === 'schatz' && <Eye noise={noise} awake={!!g.loser || doing === 'falling'} />}
+      {g.mode === 'schatz' && (
+        <>
+          <Eye wake={g.wake} look={look} awake={!!hold || doing === 'falling'} />
+          <Nights night={g.night} />
+        </>
+      )}
       <Banner side="right" width={hostTab ? 412 : 322}>
         {hostTab && <HostMark />}
         <button onClick={() => scene.current?.resetCamera()} aria-label="Kamera zurücksetzen">
@@ -187,10 +256,26 @@ export function DhGame({ room, dh, error, myId, isHost, hostTab, onAction, onPos
       </Banner>
 
       <div className="dh-bottom">
-        {(playing || fallen) && (
-          <Call mine={myTurn && !fallen} loud={myTurn && doing === 'idle'}>
+        {(playing || fallen) && !hold && (
+          <Call mine={myTurn && !fallen} loud={myTurn && doing === 'idle' && !g.drawn && !look} alarm={myTurn && look === 2}>
             <b>{title}</b>
             {hint && <span>{hint}</span>}
+            {g.mode === 'schatz' && g.drawn > 0 && !myTurn && <span>{g.haul} Beute noch nicht gesichert</span>}
+            {myTurn && g.drawn > 0 && doing === 'idle' && (
+              <button
+                className="dh-secure"
+                disabled={sentSeq === g.seq}
+                onClick={() => {
+                  setSentSeq(g.seq);
+                  onAction({ type: 'secure', seq: g.seq });
+                }}
+              >
+                <svg viewBox="0 0 24 24" aria-hidden>
+                  <path d="M3 11h18v8a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1ZM3 11V9a5 5 0 0 1 5-5h8a5 5 0 0 1 5 5v2M10 11v3h4v-3" />
+                </svg>
+                {g.haul} Beute sichern
+              </button>
+            )}
             {myTurn && doing === 'placing' && (
               <div className="dh-call__turn">
                 <button onClick={() => scene.current?.turn(1)} aria-label="Nach links drehen">
@@ -214,6 +299,7 @@ export function DhGame({ room, dh, error, myId, isHost, hostTab, onAction, onPos
           name: p.id === myId ? 'Du' : p.name,
           color: p.color,
           score: g.mode === 'schatz' ? g.points[i]! : g.pulls[i]!,
+          open: playing && i === g.current ? g.haul : 0,
           look: room.looks?.[p.id],
           me: p.id === myId,
           on: playing ? i === g.current : g.winners.includes(p.id),
@@ -221,7 +307,14 @@ export function DhGame({ room, dh, error, myId, isHost, hostTab, onAction, onPos
         }))}
       />
 
-      {up && <div key={g.seq} className="dh-shout" aria-hidden>Du bist dran!</div>}
+      {up && <div key={turnKey} className="dh-shout" aria-hidden>Du bist dran!</div>}
+      <AnimatePresence>
+        {find && !hold && <FindCard key={find.id} find={find.find} who={find.who === myId ? 'Du' : (g.players.find((p) => p.id === find.who)?.name ?? '')} />}
+        {caught && (
+          <DawnCard key="caught" title="Erwischt!" text={`Der Drache hat ${caught.who === myId ? 'dich' : g.players.find((p) => p.id === caught.who)?.name} gesehen. ${caught.lost ? `${caught.lost} Beute weg.` : 'Der Zug ist vorbei.'}`} />
+        )}
+        {hold && <DawnCard key="dawn" title={DAWN[hold.dawn.why]} text={dawnText(hold.dawn, g, myId)} next={hold.dawn.night < drachenhort.NIGHTS ? `Nacht ${hold.dawn.night + 1} beginnt` : 'Das war die letzte Nacht'} />}
+      </AnimatePresence>
 
       <AnimatePresence>{showWin && <DhWin g={g} myId={myId} looks={room.looks} isHost={isHost} onAgain={onAgain} onLeave={onLeave} />}</AnimatePresence>
       <AnimatePresence>{rules && <DhRules onClose={() => setRules(false)} />}</AnimatePresence>

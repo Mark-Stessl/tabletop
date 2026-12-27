@@ -540,7 +540,7 @@ export function createNight(skins: Skins, scene: THREE.Scene) {
   skyTex.colorSpace = THREE.SRGBColorSpace;
   const dome = new THREE.Mesh(new THREE.SphereGeometry(80, 48, 24), new THREE.MeshBasicMaterial({ map: skyTex, side: THREE.BackSide, fog: false }));
   scene.add(dome);
-  scene.fog = new THREE.Fog('#2a1e33', 30, 70);
+  scene.fog = new THREE.Fog('#2a1e33', 40, 85);
 
   scene.add(new THREE.HemisphereLight('#c9c4ff', '#4a3220', 0.95));
   // a cold light from behind draws the edges
@@ -548,10 +548,10 @@ export function createNight(skins: Skins, scene: THREE.Scene) {
   rim.position.set(-9, 8, -10);
   scene.add(rim);
   const moonLight = new THREE.DirectionalLight('#ffd9a8', 2.6);
-  moonLight.position.set(7, 15, 6);
+  moonLight.position.set(14, 30, 12);
   moonLight.castShadow = true;
   moonLight.shadow.mapSize.set(2048, 2048);
-  Object.assign(moonLight.shadow.camera, { left: -10, right: 10, top: 16, bottom: -6 });
+  Object.assign(moonLight.shadow.camera, { left: -13, right: 13, top: 20, bottom: -10 });
   moonLight.shadow.bias = -0.0004;
   scene.add(moonLight);
 
@@ -604,9 +604,9 @@ export function createNight(skins: Skins, scene: THREE.Scene) {
 
   // broken walls and towers all the way round, so no angle looks into nothing
   const block = new THREE.BoxGeometry(1, 1, 1);
-  for (let i = 0; i < 26; i++) {
-    const a = (i / 26) * Math.PI * 2;
-    const r = 24 + (i % 3) * 1.6;
+  for (let i = 0; i < 42; i++) {
+    const a = (i / 42) * Math.PI * 2;
+    const r = 37 + (i % 3) * 1.6;
     const tall = i % 6 === 0;
     const h = tall ? 11 + (i % 4) : 2.5 + ((i * 37) % 11) * 0.45;
     const wall = new THREE.Mesh(tall ? scaled(new THREE.CylinderGeometry(1.9, 2.2, 1, 10), 4, h / 3) : scaled(new THREE.BoxGeometry(1, 1, 1), 1.8, h / 3), skins.wall);

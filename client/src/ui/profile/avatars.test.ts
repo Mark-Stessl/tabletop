@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import sql from '../../../../supabase/shop.sql?raw';
-import { AVATARS, AVATAR_SETS, PROFILE_COLORS, SHOP_SETS } from './avatars';
+import { AVATARS, AVATAR_SETS, byRarity, PROFILE_COLORS, SHOP_SETS } from './avatars';
 
 // the database stores only the index: these must not move, and must stay inside its limits
 describe('profile catalogue', () => {
@@ -13,8 +13,18 @@ describe('profile catalogue', () => {
     expect(AVATAR_SETS.flatMap((s) => s.items).every((a) => a.name)).toBe(true);
   });
   it('gives away only the animals and colours the database takes', () => {
-    expect(AVATARS.filter((a) => !a.price).map((a) => a.set)).toEqual([...Array(6).fill('tiere'), 'crocodoc', 'zinnenwacht', ...Array(3).fill('donnerbalken'), 'krone', 'krone']);
+    expect(AVATARS.filter((a) => !a.price).map((a) => a.set)).toEqual([...Array(6).fill('tiere'), 'crocodoc', 'zinnenwacht', ...Array(3).fill('donnerbalken'), 'krone', 'krone', 'wolkenkurbel', 'wolkenkurbel']);
     expect(PROFILE_COLORS.flatMap((c, i) => (c.price ? [] : [i])).every((i) => i <= 11)).toBe(true);
+  });
+});
+
+describe('order on the profile page', () => {
+  it('runs from free to legendary in every set', () => {
+    const rank = ['frei', 'gewoehnlich', 'selten', 'legendaer'];
+    for (const s of AVATAR_SETS) {
+      const ranks = byRarity(s.items).map((a) => rank.indexOf(a.rarity));
+      expect(ranks, s.name).toEqual([...ranks].sort((a, b) => a - b));
+    }
   });
 });
 
@@ -32,8 +42,8 @@ describe('shop list', () => {
     expect(rows).toEqual(shown);
     expect(rows.length).toBeGreaterThan(0);
   });
-  it('lets the database wear the free figures: 0 to 6, the Zinnenwacht knight (61) three Donnerbalken heads and two rulers of the Krone', () => {
-    expect(sql).toContain('new.avatar > 6 and new.avatar not in (61, 69, 70, 71, 92, 93)');
-    expect(AVATARS.filter((a) => !a.price).map((a) => a.index)).toEqual([0, 1, 2, 3, 4, 5, 6, 61, 69, 70, 71, 92, 93]);
+  it('lets the database wear the free figures: 0 to 6, the Zinnenwacht knight (61) three Donnerbalken heads, two rulers of the Krone and two pilots of Wolkenkurbel', () => {
+    expect(sql).toContain('new.avatar > 6 and new.avatar not in (61, 69, 70, 71, 92, 93, 104, 105)');
+    expect(AVATARS.filter((a) => !a.price).map((a) => a.index)).toEqual([0, 1, 2, 3, 4, 5, 6, 61, 69, 70, 71, 92, 93, 104, 105]);
   });
 });

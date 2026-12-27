@@ -7,7 +7,7 @@ import * as THREE from 'three';
 import { drachenhort } from '@tabletop/shared';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { createNight, createSkins, dragonMesh, loadDragon, pieceMesh, type Dragon } from './look';
-import { crash, grinder, growl, knock, startWind } from './sound';
+import { grinder, growl, hit, pulledOut, refuse, roar, rumble, setDown, stare, startWind } from './sound';
 import { DT, addPiece, createWorld, hold, isOut, pull, reach, rotate } from './tower';
 
 const { POSE, FOOT } = drachenhort;
@@ -21,7 +21,22 @@ export interface Hooks {
   onMove(p: number[], d: number, seq: number): void;
   onSettle(seq: number, poses: number[], taken: number | null): void;
   onDoing(doing: Doing): void;
-  onNoise(noise: number): void;
+  onLook(look: Look): void;
+  /** Schatzjagd: the hand moved while the dragon looked */
+  onCaught(seq: number, poses: number[]): void;
+  /** Schatzjagd: a bot has enough */
+  onSecure(seq: number): void;
+}
+
+/** the dragon: 0 asleep, 1 its eyes are opening, 2 it looks */
+export type Look = 0 | 1 | 2;
+
+/** a place below the top that a piece fits into (Klassisch); `way` leads out of its open end */
+interface Gap {
+  at: THREE.Vector3;
+  angle: number;
+  way: THREE.Vector3;
+  box: THREE.Box3;
 }
 
 interface Item {
@@ -31,6 +46,10 @@ interface Item {
 
 const round = (n: number) => Math.round(n * 1e4) / 1e4;
 const ORBIT_START = 6;
+/** how far away the camera starts */
+const START = 28;
+/** how long the dragon looks, in seconds */
+const LOOK = 2.2;
 
 export interface Table {
   /** the newest state from the room, and what this browser is in it */
@@ -38,6 +57,8 @@ export interface Table {
   remote(p: number[], d: number, seq: number): void;
   /** turn the piece in hand a step to the right (1) or the left (-1) (Klassisch) */
   turn(way: 1 | -1): void;
+  /** the dragon wakes and blows the ruin apart */
+  wake(): void;
   resetCamera(): void;
   /** the result did not arrive or was refused: start this turn again */
   restart(): void;
@@ -66,13 +87,21 @@ export async function createTable(el: HTMLElement, hooks: Hooks): Promise<Table>
   const stopWind = startWind();
 
   // Klassisch: where the piece in the hand would come to lie
-  const ghostFill = new THREE.MeshBasicMaterial({ color: '#ffd27a', transparent: true, opacity: 0.22, depthWrite: false });
-  const ghostEdge = new THREE.LineBasicMaterial({ color: '#ffd27a' });
+  const ghostFill = new THREE.MeshBasicMaterial({ color: '#ffd27a', transparent: true, opacity: 0.3, depthWrite: false, toneMapped: false });
+  const ghostEdge = new THREE.LineBasicMaterial({ color: '#ffd27a', toneMapped: false });
   const box = new THREE.BoxGeometry(1, 1, 1);
   const ghost = new THREE.Mesh(box, ghostFill);
   ghost.add(new THREE.LineSegments(new THREE.EdgesGeometry(box), ghostEdge));
   ghost.visible = false;
   scene.add(ghost);
+  /** the gaps it would fit into as well */
+  const ghostMark = new THREE.LineBasicMaterial({ color: '#4dff86', transparent: true, toneMapped: false });
+  const marks = Array.from({ length: 8 }, () => {
+    const m = new THREE.LineSegments(new THREE.EdgesGeometry(box), ghostMark);
+    m.visible = false;
+    scene.add(m);
+    return m;
+  });
 
   let world: RAPIER.World | null = null;
   let pieces: drachenhort.Piece[] = [];
@@ -91,20 +120,30 @@ export async function createTable(el: HTMLElement, hooks: Hooks): Promise<Table>
   let grab: { i: number; local: drachenhort.Vec; target: THREE.Vector3; last: THREE.Vector3; plane: THREE.Plane } | null = null;
   /** the piece last let go of without being out yet: it may still slide out on its own */
   let probed: number | null = null;
-  let placing: { i: number; target: THREE.Vector3; angle: number } | null = null;
+  let placing: { i: number; target: THREE.Vector3; angle: number; gap: Gap | null } | null = null;
   let taken: number | null = null;
   let settling: { time: number; calm: number } | null = null;
   let falling: number | null = null;
   /** the result of this turn is on its way */
   let done = false;
-  let noise = 0;
-  let shownNoise = -1;
+  /** Schatzjagd: the dragon dozes (0), its eyes are opening (1), it looks (2) */
+  let look: Look = 0;
+  let shownLook: Look = 0;
+  /** seconds left of this state; asleep it only runs while a piece is in the hand */
+  let lookIn = 8;
+  /** how far the hand moved under its eyes */
+  let moved = 0;
+  /** Klassisch: gaps below the top that the piece in the hand would fit into */
+  let gaps: Gap[] = [];
+  /** the piece on its way from the hand to where it will lie */
+  let laying: { i: number; path: THREE.CatmullRomCurve3; from: THREE.Quaternion; to: THREE.Quaternion; t: number; time: number } | null = null;
+  /** the dragon has woken and blows the ruin apart: only for show, the night is already over */
+  let rage: number | null = null;
   let doing: Doing = 'idle';
   let sent: number[] = [];
-  let sentNoise = 0;
+  let sentLook: Look = 0;
   let sendIn = 0;
-  let knocks = 0;
-  const bot = { wait: 1.4, time: 0, from: new THREE.Vector3(), dir: new THREE.Vector3(), tries: 0, not: [] as number[], nerve: 0.15, desperate: false, seen: [] as number[] };
+  const bot = { wait: 1.4, time: 0, from: new THREE.Vector3(), dir: new THREE.Vector3(), tries: 0, not: [] as number[], nerve: 0.15, desperate: false, asleep: false, seen: [] as number[] };
   const scrape = grinder();
   /** taken pieces on their way off the table */
   const flying: { mesh: THREE.Object3D; t: number }[] = [];
@@ -152,6 +191,8 @@ export async function createTable(el: HTMLElement, hooks: Hooks): Promise<Table>
   }
 
   function clear() {
+    rage = null;
+    heard.length = 0;
     flying.length = 0;
     for (const item of items) {
       if (!item) continue;
@@ -206,16 +247,29 @@ export async function createTable(el: HTMLElement, hooks: Hooks): Promise<Table>
     targets = [...before];
     sent = [...before];
     allowed = new Set(drachenhort.takable(g.mode, pieces, before, g.gone));
-    grab = placing = null;
+    grab = placing = laying = null;
+    gaps = [];
     probed = taken = null;
     settling = null;
     falling = null;
     done = false;
-    noise = sentNoise = 0;
-    Object.assign(bot, { wait: 1.4, time: 0, tries: 0, not: [], desperate: false });
+    look = sentLook = 0;
+    moved = 0;
+    // the more restless it is, the more often it looks
+    if (!g.drawn) lookIn = 9;
+    lookIn = Math.min(lookIn, 3 + Math.random() * (9 - g.wake * 0.05));
+    Object.assign(bot, { wait: 1.4, time: 0, tries: 0, not: [], desperate: false, asleep: false });
     scrape.move(0);
     glow(null);
     tell('idle');
+  }
+
+  /** the hand is off everything */
+  function letGo() {
+    if (grab) hold(items[grab.i]!.body!, false);
+    grab = null;
+    scrape.move(0);
+    glow(null);
   }
 
   function update(g: View, next: Role, count: number) {
@@ -229,10 +283,9 @@ export async function createTable(el: HTMLElement, hooks: Hooks): Promise<Table>
       yaw = 0.7;
       begin(g);
     } else if (old.seq !== g.seq) {
-      const fell = !old.loser && !!g.loser;
       game = g;
-      begin(g);
-      if (fell && was === 'watch') crash();
+      // the last night is over: the ruin stays as the dragon left it
+      if (rage === null) begin(g);
     } else {
       game = g;
       // somebody has to take over (or the player on turn is back): start the turn afresh from the state
@@ -244,14 +297,17 @@ export async function createTable(el: HTMLElement, hooks: Hooks): Promise<Table>
 
   let yaw = 0.7;
   let pitch = 0.42;
-  let dist = 21;
+  let dist = START;
   let lookY = 3.2;
   const topOfRuin = () => Math.max(1, ...items.map((item, i) => (item && item.mesh.visible && pieces[i]!.layer >= 0 ? item.mesh.position.y : 0))) + 0.4;
   function aim(dt: number) {
     const wide = Math.max(1, 1.25 / camera.aspect);
     lookY += (topOfRuin() * 0.52 + 0.7 - lookY) * Math.min(1, dt * 2);
-    camera.position.set(Math.sin(yaw) * Math.cos(pitch) * dist * wide, lookY + Math.sin(pitch) * dist * wide, Math.cos(yaw) * Math.cos(pitch) * dist * wide);
-    camera.lookAt(0, lookY, 0);
+    // the ground trembles under the dragon
+    const shake = rage === null ? 0 : Math.max(0, 1 - rage / 1.6) * 0.22;
+    const sway = Math.sin(time * 47) * shake;
+    camera.position.set(Math.sin(yaw) * Math.cos(pitch) * dist * wide + sway, lookY + Math.sin(pitch) * dist * wide + Math.sin(time * 61) * shake, Math.cos(yaw) * Math.cos(pitch) * dist * wide - sway);
+    camera.lookAt(sway * 0.5, lookY, 0);
   }
   const size = () => {
     const w = el.clientWidth || 1;
@@ -304,6 +360,7 @@ export async function createTable(el: HTMLElement, hooks: Hooks): Promise<Table>
     grab = null;
     probed = null;
     scrape.move(0);
+    pulledOut(pieces[i]!.kind);
     const g = game!;
     if (g.mode === 'klassisch') {
       body.setBodyType(RAPIER.RigidBodyType.KinematicPositionBased, true);
@@ -312,7 +369,8 @@ export async function createTable(el: HTMLElement, hooks: Hooks): Promise<Table>
       items.forEach((item) => item?.body?.wakeUp());
       const p = pieces[i]!.size;
       // it arrives over the ruin lying the way the storey below it does not
-      placing = { i, target: new THREE.Vector3(THREE.MathUtils.clamp(at.x, -1, 1), 0, THREE.MathUtils.clamp(at.z, -1, 1)), angle: p.x > p.z ? Math.PI / 2 : 0 };
+      placing = { i, target: new THREE.Vector3(THREE.MathUtils.clamp(at.x, -1, 1), 0, THREE.MathUtils.clamp(at.z, -1, 1)), angle: p.x > p.z ? Math.PI / 2 : 0, gap: null };
+      if (role === 'mine') gaps = findGaps(i);
       if (role === 'bot') {
         const spot = botSpot(i, placing.angle);
         placing.angle = spot.angle;
@@ -328,7 +386,6 @@ export async function createTable(el: HTMLElement, hooks: Hooks): Promise<Table>
       settling = { time: 0, calm: 0 };
       tell('settling');
     }
-    knock(0.6);
   }
 
   function release() {
@@ -372,41 +429,176 @@ export async function createTable(el: HTMLElement, hooks: Hooks): Promise<Table>
     const shape = new RAPIER.Cuboid(size.x / 2 - 0.03, size.y / 2, size.z / 2 - 0.03);
     const hit = world!.castShape({ x, y: from, z }, turned(angle), { x: 0, y: -1, z: 0 }, shape, 0, from, true, undefined, undefined, undefined, items[i]!.body!);
     const under = Math.max(0, from - (hit?.time_of_impact ?? from) - size.y / 2);
-    const held = under > 0.1 && items.some((item, k) => {
+    return { under, held: carried(i, x, under, z, angle), half: size.y / 2 };
+  }
+
+  /** does it lie safely there: what is under it reaches to both sides of its middle, however it is turned */
+  function carried(i: number, x: number, under: number, z: number, angle: number) {
+    const { x: w, z: d } = pieces[i]!.size;
+    const spots: [number, number][] = [];
+    for (let a = -3; a <= 3; a++) {
+      for (let b = -3; b <= 3; b++) {
+        const p = rotate(turned(angle), { x: (a * (w - 0.12)) / 6, y: 0, z: (b * (d - 0.12)) / 6 });
+        if (supported(i, x + p.x, under, z + p.z)) spots.push([p.x, p.z]);
+      }
+    }
+    return Array.from({ length: 16 }, (_, k) => (k * Math.PI) / 8).every((t) => spots.some(([px, pz]) => px * Math.cos(t) + pz * Math.sin(t) > 0.06));
+  }
+
+  /** is there something right under this spot */
+  function supported(i: number, x: number, under: number, z: number) {
+    return under > 0.1 && items.some((item, k) => {
       if (!item?.body || k === i) return false;
       const t = item.body.translation();
       const q = item.body.rotation();
-      if (t.y + reach(q, pieces[k]!.size).y < under - 0.05) return false;
+      const top = t.y + reach(q, pieces[k]!.size).y;
+      if (top < under - 0.05 || top > under + 0.3) return false;
       const at = rotate({ x: -q.x, y: -q.y, z: -q.z, w: q.w }, { x: x - t.x, y: under - t.y, z: z - t.z });
-      return Math.abs(at.x) < pieces[k]!.size.x / 2 - 0.1 && Math.abs(at.z) < pieces[k]!.size.z / 2 - 0.1;
+      return Math.abs(at.x) < pieces[k]!.size.x / 2 - 0.02 && Math.abs(at.z) < pieces[k]!.size.z / 2 - 0.02;
     });
-    return { under, held, half: size.y / 2 };
   }
 
-  /** let go of the piece over the ruin: it is set down just above whatever lies under it */
+  /**
+   * Where piece i would fit in below the top: beside other pieces with something lying over it, so it cannot come
+   * down from above. It has to rest on something and be free to slide in from one end.
+   */
+  function findGaps(i: number): Gap[] {
+    const body = items[i]!.body!;
+    const { x: sx, y: sy, z: sz } = pieces[i]!.size;
+    const long = Math.max(sx, sz);
+    const wide = Math.min(sx, sz);
+    const tops: number[] = [];
+    let highest = 0;
+    items.forEach((item, k) => {
+      if (!item?.body || k === i) return;
+      const y = item.body.translation().y;
+      highest = Math.max(highest, y);
+      const up = y + reach(item.body.rotation(), pieces[k]!.size).y;
+      if (!tops.some((t) => Math.abs(t - up) < 0.04)) tops.push(up);
+    });
+    const shape = new RAPIER.Cuboid(sx / 2 - 0.03, sy / 2 - 0.035, sz / 2 - 0.03);
+    const free = (x: number, y: number, z: number, q: THREE.Quaternion) => !world!.intersectionWithShape({ x, y, z }, q, shape, undefined, undefined, undefined, body);
+    const out: Gap[] = [];
+    for (const top of tops) {
+      const y = top + sy / 2 + 0.004;
+      if (y < highest - drachenhort.LAID + 0.3 || y > highest) continue;
+      for (const alongX of [true, false]) {
+        const angle = alongX === sx > sz ? 0 : QUARTER;
+        const q = turned(angle);
+        const at = (across: number, along: number) => (alongX ? { x: along, z: across } : { x: across, z: along });
+        let run: number[] = [];
+        for (let u = -FOOT + wide / 2; u <= FOOT - wide / 2 + 0.06; u += 0.05) {
+          const p = at(u, 0);
+          const over = () => world!.castShape({ x: p.x, y, z: p.z }, q, { x: 0, y: 1, z: 0 }, shape, 0, 3, true, undefined, undefined, undefined, body);
+          const fits = u <= FOOT - wide / 2 + 0.001 && free(p.x, y, p.z, q) && carried(i, p.x, top, p.z, angle) && over();
+          if (fits) run.push(u);
+          else if (run.length) {
+            const mid = run[Math.floor(run.length / 2)]!;
+            run = [];
+            const way = [1, -1].find((s) => [0.25, 0.5, 0.75, 1].every((k) => {
+              const o = at(mid, s * k * (long + 0.2));
+              return free(o.x, y, o.z, q);
+            }));
+            if (!way) continue;
+            const p = at(mid, 0);
+            const o = at(0, way * (long + 0.6));
+            const half = new THREE.Vector3(alongX ? long / 2 : wide / 2, sy / 2, alongX ? wide / 2 : long / 2);
+            const centre = new THREE.Vector3(p.x, y, p.z);
+            out.push({ at: centre, angle, way: new THREE.Vector3(o.x, 0, o.z), box: new THREE.Box3(centre.clone().sub(half), centre.clone().add(half)) });
+          }
+        }
+      }
+    }
+    return out;
+  }
+
+  /** the gap the mouse points at, if nothing stands in front of it */
+  function gapAt(): Gap | null {
+    let best: { gap: Gap; far: number } | null = null;
+    for (const gap of gaps) {
+      const hit = ray.ray.intersectBox(gap.box, new THREE.Vector3());
+      const far = hit ? hit.distanceTo(ray.ray.origin) : Infinity;
+      if (far < (best?.far ?? Infinity)) best = { gap, far };
+    }
+    if (!best) return null;
+    const solid = ray.intersectObjects(items.flatMap((item, k) => (item?.body && k !== placing?.i ? [item.mesh] : [])), true)[0];
+    return solid && solid.distance < best.far - 0.08 ? null : best.gap;
+  }
+
+  /** the piece goes from the hand to its place: straight down onto whatever lies there, or round and into a gap from its open end */
   function drop() {
     if (!placing) return;
-    const { i, target } = placing;
-    const angle = settled(placing.angle);
+    const { i, target, gap } = placing;
+    const angle = gap ? gap.angle : settled(placing.angle);
     const body = items[i]!.body!;
-    const q = turned(angle);
-    const { under, half } = landing(i, target.x, target.z, angle);
+    const { under, held, half } = landing(i, target.x, target.z, angle);
+    // over thin air it stays in the hand
+    if (!gap && !held && role === 'mine') return refuse();
+    const t = body.translation();
+    const from = new THREE.Vector3(t.x, t.y, t.z);
+    const to = gap ? gap.at.clone() : new THREE.Vector3(target.x, under + half + 0.02, target.z);
+    const points = [from, to];
+    if (gap) {
+      const out = to.clone().add(gap.way);
+      points.splice(1, 0, out.clone().setY(from.y), out.clone().lerp(to, 0.12));
+    }
+    const r = body.rotation();
+    laying = { i, path: new THREE.CatmullRomCurve3(points, false, 'centripetal'), from: new THREE.Quaternion(r.x, r.y, r.z, r.w), to: turned(angle), t: 0, time: gap ? 1.15 : 0.26 };
+    placing = null;
+    gaps = [];
+    taken = i;
+    tell('settling');
+  }
+
+  /** it has arrived: from here on the physics has it */
+  function laid() {
+    const { i, path, to } = laying!;
+    const body = items[i]!.body!;
+    const end = path.getPoint(1);
+    laying = null;
     body.collider(0).setSensor(false);
     body.setBodyType(RAPIER.RigidBodyType.Dynamic, true);
-    body.setTranslation({ x: target.x, y: under + half + 0.03, z: target.z }, true);
-    body.setRotation(q, true);
-    body.setLinvel({ x: 0, y: 0, z: 0 }, true);
+    body.setTranslation(end, true);
+    body.setRotation(to, true);
+    body.setLinvel({ x: 0, y: -0.6, z: 0 }, true);
     body.setAngvel({ x: 0, y: 0, z: 0 }, true);
-    placing = null;
-    taken = i;
     settling = { time: 0, calm: 0 };
-    tell('settling');
-    knock(1);
+    setDown(pieces[i]!.kind, under(i, end));
+  }
+
+  /** what the piece came to lie on */
+  function under(i: number, at: THREE.Vector3): drachenhort.Kind {
+    let best: drachenhort.Kind = 'stein';
+    let y = -1;
+    items.forEach((item, k) => {
+      const t = item?.body?.translation();
+      if (!t || k === i || t.y > at.y - 0.2 || t.y < y || Math.hypot(t.x - at.x, t.z - at.z) > 1.6) return;
+      y = t.y;
+      best = pieces[k]!.kind;
+    });
+    return best;
   }
 
   function showGhost() {
     ghost.visible = !!placing && role === 'mine';
+    marks.forEach((m, k) => {
+      const gap = ghost.visible && placing!.gap !== gaps[k] ? gaps[k] : undefined;
+      m.visible = !!gap;
+      if (!gap) return;
+      gap.box.getCenter(m.position);
+      gap.box.getSize(m.scale);
+    });
+    ghostMark.opacity = 0.7 + Math.sin(time * 4) * 0.3;
     if (!placing || role !== 'mine') return;
+    if (placing.gap) {
+      const { size } = pieces[placing.i]!;
+      ghost.position.copy(placing.gap.at);
+      ghost.quaternion.copy(turned(placing.gap.angle));
+      ghost.scale.set(size.x, size.y, size.z);
+      ghostFill.color.set('#4dff86');
+      ghostEdge.color.copy(ghostFill.color);
+      return;
+    }
     const angle = settled(placing.angle);
     const { size } = pieces[placing.i]!;
     const { under, held, half } = landing(placing.i, placing.target.x, placing.target.z, angle);
@@ -429,7 +621,7 @@ export async function createTable(el: HTMLElement, hooks: Hooks): Promise<Table>
   let turning = 0;
 
   let press: { x: number; y: number; lastX: number; lastY: number; button: number; orbit: boolean } | null = null;
-  const mine = () => role === 'mine' && working() && falling === null && !settling;
+  const mine = () => role === 'mine' && working() && falling === null && !settling && !laying;
   const onDown = (e: PointerEvent) => {
     canvas.setPointerCapture(e.pointerId);
     if (e.button === 0 && mine() && !placing) {
@@ -472,6 +664,7 @@ export async function createTable(el: HTMLElement, hooks: Hooks): Promise<Table>
       point(e);
       const at = ray.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0, 1, 0), -(placeHeight() - 1.1)), new THREE.Vector3());
       if (at) placing.target.set(THREE.MathUtils.clamp(at.x, -FOOT, FOOT), 0, THREE.MathUtils.clamp(at.z, -FOOT, FOOT));
+      placing.gap = gapAt();
       return;
     }
     const hit = mine() ? pick(e) : null;
@@ -490,7 +683,7 @@ export async function createTable(el: HTMLElement, hooks: Hooks): Promise<Table>
   const onWheel = (e: WheelEvent) => {
     const px = e.deltaY * (e.deltaMode === 1 ? 33 : 1);
     if (placing && role === 'mine') return turnBy(px * 0.0022);
-    dist = THREE.MathUtils.clamp(dist + px * 0.012, 12, 30);
+    dist = THREE.MathUtils.clamp(dist + px * 0.014, 13, 34);
   };
   const onKey = (e: KeyboardEvent) => {
     const key = e.key.toLowerCase();
@@ -533,7 +726,9 @@ export async function createTable(el: HTMLElement, hooks: Hooks): Promise<Table>
 
   function botStep(dt: number) {
     const g = game!;
-    if (settling || falling !== null) return;
+    if (settling || laying || falling !== null) return;
+    // under the dragon's eyes a bot holds still too, unless it was not paying attention
+    if (look && !bot.asleep) return;
     if (placing) {
       bot.time += dt;
       placing.target.lerp(bot.from, Math.min(1, dt * 3));
@@ -543,7 +738,13 @@ export async function createTable(el: HTMLElement, hooks: Hooks): Promise<Table>
     if (!grab) {
       bot.wait -= dt;
       if (bot.wait > 0) return;
-      const choice = drachenhort.botPick({ ...g, poses: before }, { int: (a, b) => a + Math.floor(Math.random() * (b - a + 1)), shuffle: (a) => [...a] }, bot.not);
+      const rng = { int: (a: number, b: number) => a + Math.floor(Math.random() * (b - a + 1)), shuffle: <T,>(a: T[]) => [...a] };
+      if (!drachenhort.botDares(g, rng)) {
+        done = true;
+        hooks.onSecure(g.seq);
+        return;
+      }
+      const choice = drachenhort.botPick({ ...g, poses: before }, rng, bot.not);
       if (!choice || !items[choice.piece]?.body) {
         // nothing comes out quietly: the next try has to go through with it
         bot.not = [];
@@ -599,22 +800,112 @@ export async function createTable(el: HTMLElement, hooks: Hooks): Promise<Table>
 
   // ---------- every frame ----------
 
-  /** a jerky hand disturbs the dragon; when its rest is gone it stirs and the ruin shakes */
-  function stir(dt: number) {
-    if (!dragon) return;
-    if (grab && role === 'mine') {
-      const speed = grab.target.distanceTo(grab.last) / dt;
-      if (speed > 3.5) noise += Math.min(speed - 3.5, 14) * dt * 0.22;
+  /** now and then the dragon opens its eyes: whoever moves then is caught */
+  function looks(next: Look) {
+    look = next;
+    if (next === 1) growl();
+    if (next === 2) stare();
+  }
+  function watchHand(dt: number) {
+    if (!dragon || falling !== null || settling) return;
+    if (look || grab) lookIn -= dt;
+    if (look === 2 && grab && role === 'mine' && lookIn < LOOK - 0.3) moved += grab.target.distanceTo(grab.last);
+    if (look === 2 && bot.asleep && lookIn < LOOK - 0.5) moved = 1;
+    if (moved > 0.3) return caught();
+    if (lookIn > 0) return;
+    moved = 0;
+    if (look === 0) {
+      bot.asleep = role === 'bot' && Math.random() < 0.07;
+      looks(1);
+      lookIn = 0.95;
+    } else if (look === 1) {
+      looks(2);
+      lookIn = LOOK;
+    } else {
+      looks(0);
+      bot.asleep = false;
+      lookIn = 5 + Math.random() * (9 - game!.wake * 0.05);
     }
-    noise = Math.max(0, noise - dt * 0.12);
-    if (noise < 1) return;
-    noise = 0.25;
+  }
+
+  /** the night is over because the dragon woke: it beats its wings and the ruin flies apart */
+  function wake() {
+    if (rage !== null || !world) return;
+    letGo();
+    done = true;
+    placing = laying = null;
+    look = 0;
+    if (role === 'watch') load(items.flatMap((item, i) => (item ? [...item.mesh.position.toArray(), ...item.mesh.quaternion.toArray()] : targets.slice(i * POSE, i * POSE + POSE))));
+    rage = 0;
+    roar();
+  }
+  function storm(dt: number) {
+    const was = rage!;
+    rage = was + dt;
+    if (was < 0.55 && rage >= 0.55) {
+      rumble();
+      items.forEach((item, i) => {
+        if (!item?.body || pieces[i]!.kind === 'drache') return;
+        const t = item.body.translation();
+        const m = item.body.mass();
+        const a = Math.atan2(t.z, t.x) + (Math.random() - 0.5) * 1.6;
+        const force = m * (1.5 + t.y * 0.75) * (0.7 + Math.random() * 0.6);
+        item.body.applyImpulse({ x: Math.cos(a) * force, y: m * Math.random() * 3, z: Math.sin(a) * force }, true);
+        item.body.applyTorqueImpulse({ x: (Math.random() - 0.5) * m, y: (Math.random() - 0.5) * m, z: (Math.random() - 0.5) * m }, true);
+      });
+    }
+    owed += dt;
+    while (owed >= DT) {
+      world!.step();
+      owed -= DT;
+    }
     items.forEach((item, i) => {
-      if (!item?.body || i === placing?.i) return;
-      const m = item.body.mass();
-      item.body.applyImpulse({ x: (Math.random() - 0.5) * m * 1.6, y: 0, z: (Math.random() - 0.5) * m * 1.6 }, true);
+      if (!item?.body || pieces[i]!.kind === 'drache') return;
+      item.mesh.position.copy(item.body.translation() as THREE.Vector3);
+      item.mesh.quaternion.copy(item.body.rotation() as THREE.Quaternion);
     });
-    growl(0.8);
+  }
+
+  let tumbled = -1;
+  /** every stone is heard: what stops dead knocks, what slides out of the ruin grinds */
+  const heard: { p: THREE.Vector3; v: THREE.Vector3 }[] = [];
+  function listen(dt: number) {
+    const loose = grab?.i ?? placing?.i ?? laying?.i;
+    let slide = 0;
+    let dropping = 0;
+    let kind: drachenhort.Kind = 'stein';
+    items.forEach((item, i) => {
+      if (!item) return;
+      const h = (heard[i] ??= { p: item.mesh.position.clone(), v: new THREE.Vector3() });
+      const v = item.mesh.position.clone().sub(h.p).divideScalar(dt);
+      h.p.copy(item.mesh.position);
+      const free = placing?.i === i || (laying?.i === i && laying.t < 0.55);
+      const was = h.v.length();
+      if (item.body && v.y < -3) dropping++;
+      const jolt = h.v.distanceTo(v);
+      if (!free && item.body && was > 0.9 && was < 40 && jolt > 0.9 && v.length() < was) hit(pieces[i]!.kind, Math.min(1, jolt / 9), pieces[i]!.size.x * pieces[i]!.size.y * pieces[i]!.size.z);
+      h.v.copy(v);
+      // sideways and not falling: it grinds along its neighbours
+      const flat = Math.hypot(v.x, v.z);
+      if (item.body && !free && rage === null && falling === null && flat > slide && Math.abs(v.y) < 0.8 && (role !== 'watch' || flat < 12) && (loose === undefined || loose === i)) {
+        slide = flat;
+        kind = pieces[i]!.kind;
+      }
+    });
+    scrape.move(slide > 0.05 ? slide : 0, kind);
+    // somebody else's ruin comes down
+    if (role === 'watch' && dropping > 5 && tumbled !== game!.seq) {
+      tumbled = game!.seq;
+      if (rage === null) rumble();
+    }
+  }
+
+  function caught() {
+    letGo();
+    done = true;
+    targets = poses();
+    look = 0;
+    hooks.onCaught(game!.seq, targets);
   }
 
   function finish() {
@@ -628,17 +919,15 @@ export async function createTable(el: HTMLElement, hooks: Hooks): Promise<Table>
       return;
     }
     done = true;
+    targets = list;
     hooks.onSettle(g.seq, list, piece);
   }
 
   function work(dt: number) {
     const g = game!;
     if (role === 'bot') botStep(dt);
-    if (grab) {
-      const speed = grab.target.distanceTo(grab.last) / dt;
-      scrape.move(speed);
-    }
-    stir(dt);
+    watchHand(dt);
+    if (done) return;
     if (turning) turnBy(turning * dt * 1.9);
     if (grab) grab.last.copy(grab.target);
 
@@ -646,6 +935,14 @@ export async function createTable(el: HTMLElement, hooks: Hooks): Promise<Table>
     const h = placing ? placeHeight() : 0;
     while (owed >= DT) {
       if (grab) pull(items[grab.i]!.body!, grab.local, grab.target);
+      if (laying) {
+        laying.t = Math.min(1, laying.t + DT / laying.time);
+        const k = laying.t * laying.t * (3 - 2 * laying.t);
+        const body = items[laying.i]!.body!;
+        body.setNextKinematicTranslation(laying.path.getPoint(k));
+        body.setNextKinematicRotation(laying.from.clone().slerp(laying.to, Math.min(1, k * 2)));
+        if (laying.t === 1) laid();
+      }
       if (placing) {
         const body = items[placing.i]!.body!;
         const t = body.translation();
@@ -666,7 +963,7 @@ export async function createTable(el: HTMLElement, hooks: Hooks): Promise<Table>
     });
 
     // a piece that slid out after being let go counts as pulled
-    if (probed !== null && !grab && falling === null && !settling && items[probed]?.body && isOut(items[probed]!.body!, pieces[probed]!.size)) {
+    if (probed !== null && !grab && !laying && falling === null && !settling && items[probed]?.body && isOut(items[probed]!.body!, pieces[probed]!.size)) {
       const t = items[probed]!.body!.translation();
       take(probed, new THREE.Vector3(t.x, t.y, t.z));
     }
@@ -680,15 +977,17 @@ export async function createTable(el: HTMLElement, hooks: Hooks): Promise<Table>
           grab = null;
           scrape.move(0);
         }
-        if (placing) {
-          items[placing.i]!.body!.collider(0).setSensor(false);
-          items[placing.i]!.body!.setBodyType(RAPIER.RigidBodyType.Dynamic, true);
-          taken = placing.i;
-          placing = null;
+        const aloft = placing?.i ?? laying?.i;
+        if (aloft !== undefined) {
+          items[aloft]!.body!.collider(0).setSensor(false);
+          items[aloft]!.body!.setBodyType(RAPIER.RigidBodyType.Dynamic, true);
+          taken = aloft;
+          placing = laying = null;
+          gaps = [];
         }
         glow(null);
         tell('falling');
-        crash();
+        rumble();
       }
     }
     if (falling !== null) {
@@ -724,27 +1023,22 @@ export async function createTable(el: HTMLElement, hooks: Hooks): Promise<Table>
         }
       }
     }
-    if (!out.length && Math.abs(noise - sentNoise) < 0.05) return;
+    if (!out.length && look === sentLook) return;
     // the host passes this on to every other player: slower with a full table
     sendIn = Math.max(0.1, 0.04 * players);
-    sentNoise = noise;
-    hooks.onMove(out, Math.round(Math.min(1, noise) * 100) / 100, game!.seq);
+    sentLook = look;
+    hooks.onMove(out, look, game!.seq);
   }
 
   function remote(p: number[], d: number, seq: number) {
     if (role !== 'watch' || !game || seq !== game.seq) return;
-    let moved = 0;
     for (let k = 0; k + 7 < p.length; k += 8) {
       const i = p[k]!;
       if (!items[i]) continue;
       const o = i * POSE;
-      moved = Math.max(moved, Math.hypot(p[k + 1]! - targets[o]!, p[k + 2]! - targets[o + 1]!, p[k + 3]! - targets[o + 2]!));
       targets.splice(o, POSE, ...p.slice(k + 1, k + 8));
     }
-    scrape.move(moved * 10);
-    knocks = 0.3;
-    if (noise - d > 0.5) growl(0.8);
-    noise = d;
+    if (d !== look) looks(d as Look);
   }
 
   let owed = 0;
@@ -768,12 +1062,13 @@ export async function createTable(el: HTMLElement, hooks: Hooks): Promise<Table>
       else {
         const ease = 1 - Math.exp(-dt * 14);
         items.forEach((item, i) => item?.body && setMesh(item.mesh, targets, i, ease));
-        if (knocks > 0 && (knocks -= dt) <= 0) scrape.move(0);
       }
-      // the dragon opens its eyes as its rest runs out
-      const open = game.loser || falling !== null ? 1 : Math.max(0.12, Math.min(1, noise * 1.6));
+      if (rage !== null) storm(dt);
+      listen(dt);
+      // the more restless it is, the less it sleeps
+      const open = rage !== null || falling !== null || look === 2 ? 1 : look === 1 ? 0.55 : 0.1 + game.wake * 0.002;
       dragon?.update(open, time, dt);
-      if (Math.abs(noise - shownNoise) > 0.02 || (noise === 0 && shownNoise !== 0)) hooks.onNoise((shownNoise = noise));
+      if (look !== shownLook) hooks.onLook((shownLook = look));
     }
     for (let k = flying.length - 1; k >= 0; k--) {
       const f = flying[k]!;
@@ -794,6 +1089,7 @@ export async function createTable(el: HTMLElement, hooks: Hooks): Promise<Table>
     update,
     remote,
     turn: (way) => turnBy((way * Math.PI) / 12),
+    wake,
     restart() {
       if (!game) return;
       // the ruin may be half taken apart: build it again as the state has it
@@ -803,7 +1099,7 @@ export async function createTable(el: HTMLElement, hooks: Hooks): Promise<Table>
     resetCamera() {
       yaw = 0.7;
       pitch = 0.42;
-      dist = 21;
+      dist = START;
     },
     dispose() {
       renderer.setAnimationLoop(null);
@@ -821,6 +1117,7 @@ export async function createTable(el: HTMLElement, hooks: Hooks): Promise<Table>
       });
       ghostFill.dispose();
       ghostEdge.dispose();
+      ghostMark.dispose();
       renderer.dispose();
       renderer.forceContextLoss();
       canvas.remove();
