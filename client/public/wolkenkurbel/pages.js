@@ -136,7 +136,9 @@ function balloon(c,l,img,o={}){const u='g'+uid++,K='#1b0c04';
   }
 
   // ---------- the winners ----------
-  let text = '', gold = 0, over = null;
+  let text = '', gold = 0, over = null, show = null, flight = [];
+  // the dance starts this long after the balloons have begun to rise
+  const RISE = 1200;
   function drawFinale(view) {
     over = view;
     const order = view.players.map((p) => ({ ...p, f: figureOf(p.color) })).sort((a, b) => b.pos - a.pos), n = order.length;
@@ -152,7 +154,26 @@ function balloon(c,l,img,o={}){const u='g'+uid++,K='#1b0c04';
 <div class="fuss"></div>
 ${Array.from({ length: 22 }, (_, i) => `<i class="fetz" style="left:${i * 4.6 - 4}vw;background:${[...FIGURES.map((f) => f[1]), '#ffd76a'][i % 7]};animation-duration:${7 + (i % 5) * 1.4}s;animation-delay:-${i * 0.83}s"></i>`).join('')}`;
     $('#tuch', finale).innerHTML = '<path id="s" fill="none" stroke="#f0d9a4" stroke-width="4"/><path id="t" fill="#c8352c" stroke="#1b0c04" stroke-width="5" stroke-linejoin="round"/><path id="r" fill="none" stroke="#ffdf8c" stroke-width="5"/><path id="l" fill="none"/><text id="w" font-family="Georgia" font-weight="700" font-size="62" fill="#fff3cf" stroke="#5e120c" stroke-width="7" paint-order="stroke" stroke-linejoin="round"><textPath href="#l" text-anchor="middle"></textPath></text><g id="m" opacity="0"><circle r="27" fill="#ffd35c" stroke="#1b0c04" stroke-width="5"/><circle r="18" fill="none" stroke="#c9861d" stroke-width="3"/><text id="g" x="36" y="16" font-family="Georgia" font-weight="700" font-size="46" fill="#ffe08c" stroke="#5e120c" stroke-width="6" paint-order="stroke"></text></g>';
+    show = calm ? null : { ...wk.dancer(order[0].f), from: 0 };
+    if (show) $('.eins .who', finale).replaceChildren(show.canvas), finale.classList.add('tanz');
+    else finale.classList.remove('tanz');
     gold = 0, feet(), wave(performance.now());
+  }
+  /** the camera flies up to the winner, stays for the dance and comes back */
+  function dance() {
+    const start = performance.now() + RISE, soft = (v) => ((v = Math.max(0, Math.min(1, v))), v * v * (3 - 2 * v));
+    wkParty(start);
+    if (!show) return;
+    show.from = start;
+    const near = Array.from({ length: 111 }, (_, i) => soft((i / 10 - 1.11) / 2.3) - soft((i / 10 - 8.55) / 2.35)), o = { duration: 11000, delay: RISE };
+    flight = [$('.himmel', finale).animate(near.map((z) => ({ transform: `translateY(${(11.4 * z).toFixed(3)}vh) scale(${(1 + 1.32 * z).toFixed(4)})` })), o)];
+    for (const el of [$('.zug', finale), $('.eins .band', finale)]) flight.push(el.animate(near.map((z) => ({ opacity: 1 - soft(z * 2) })), o));
+  }
+  /** a look at the board ends the dance; whoever comes back finds the winners as they are afterwards */
+  function rest() {
+    wkParty(null);
+    const going = flight, now = show;
+    flight = [], setTimeout(() => { going.forEach((a) => a.cancel()), now?.from && (now.from = Math.min(now.from, performance.now() - 13000)); }, 430);
   }
   /** the buttons and the gold: both can change while the page is up */
   function feet() {
@@ -174,6 +195,7 @@ ${Array.from({ length: 22 }, (_, i) => `<i class="fetz" style="left:${i * 4.6 - 
   function wave(ms) {
     cancelAnimationFrame(waving);
     if (finale.hidden) return;
+    if (show?.from) show.draw((ms - show.from) / 1000);
     const t = calm ? 0 : ms / 1000, xs = [], set = (id, k, v) => $(id, finale).setAttribute(k, v);
     for (let x = X0; x <= X1; x += 18) xs.push(x);
     const line = (d, a = xs) => a.map((x, i) => (i ? 'L' : 'M') + x + ' ' + (lift(x, t) + d).toFixed(1)).join('');
@@ -245,7 +267,7 @@ ${Array.from({ length: 22 }, (_, i) => `<i class="fetz" style="left:${i * 4.6 - 
     const d = b.dataset;
     if (d.x) return post('remove', d.x);
     if (d.f) return b.className || choose(+d.f);
-    ({ leave: () => pages.away(), book: () => wkBook.open(0, b), invite: () => invite(b), add: () => post('add'), start: () => post('start'), board: () => { wk.cover(false), turn(finale, false, 420); } })[d.do]?.();
+    ({ leave: () => pages.away(), book: () => wkBook.open(0, b), invite: () => invite(b), add: () => post('add'), start: () => post('start'), board: () => { wk.cover(false), rest(), turn(finale, false, 420); } })[d.do]?.();
   });
   const pages = (window.wkPages = {
     lots,
@@ -263,7 +285,7 @@ ${Array.from({ length: 22 }, (_, i) => `<i class="fetz" style="left:${i * 4.6 - 
     finale({ view }) {
       if (over === view && open(finale)) return;
       finale.hidden = false, drawFinale(view), (finale.hidden = true);
-      turn(finale, true, 600).then(() => open(finale) && wk.cover(true)), wave(performance.now());
+      turn(finale, true, 600).then(() => open(finale) && wk.cover(true)), dance(), wave(performance.now());
     },
     /** back to the winners after a look at the board */
     back() {
@@ -271,13 +293,13 @@ ${Array.from({ length: 22 }, (_, i) => `<i class="fetz" style="left:${i * 4.6 - 
     },
     /** a new match: the board is in front again */
     board() {
-      over = null;
+      over = null, wkParty(null);
       if (open(finale)) turn(finale, false, 600);
     },
     /** everything closes softly, then the app goes back to the main menu */
     away() {
       const veil = document.createElement('div');
-      veil.id = 'veil', document.body.append(veil);
+      veil.id = 'veil', document.body.append(veil), wkQuiet();
       veil.animate([{ opacity: 0 }, { opacity: 1 }], { duration: calm ? 1 : 380, easing: 'ease', fill: 'both' }).finished.then(() => post('leave'));
     },
   });

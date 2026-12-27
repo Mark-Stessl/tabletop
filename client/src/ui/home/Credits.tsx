@@ -54,6 +54,10 @@ const PARTS: [string, ReactNode][] = [
     </>,
   ],
   [
+    'Musik in Wolkenkurbel',
+    <>„Propellerclub“ und „Siegerstepp“ sind mit KI von OpenAI erzeugt und von uns geschnitten. Alle Geräusche sind am Computer berechnet.</>,
+  ],
+  [
     'Musik und Geräusche in Seeschlacht',
     <>„Tiefenwache“, „Heimathafen“ und alle Geräusche sind für Tabletop programmiert und am Computer erzeugt.</>,
   ],

@@ -131,3 +131,6 @@ h1{font:700 4rem/1 Georgia;letter-spacing:0;color:#ffe9ad;text-shadow:0 4px 0 #0
 /* nothing gives the answer away before the dice do */
 #ui .say,#ui .race{transition:opacity .35s ease}.losen #ui .say,.losen #ui .race{opacity:0}
 @keyframes haengt{from{translate:0 -30rem}}@keyframes los1{from{opacity:0;translate:0 3em}}
+/* the winner dances on a small stage in the basket; a glow around it would be painted anew in every frame */
+.himmel{transform-origin:50% 53%}.tanz .eins .bal{filter:none}
+.tanz .eins .who{left:0;top:6.8em;width:12em;height:9em}.eins .who canvas{position:absolute;inset:0;width:100%;height:100%}

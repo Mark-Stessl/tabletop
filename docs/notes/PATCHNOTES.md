@@ -1,5 +1,8 @@
 # Patch notes
 
+- `v1.70.44` · 2026-12-27 · Wolkenkurbel: 🟢 **Neu** · Siegestanz mit eigener Musik und Hintergrundmusik, mit eigenem Regler
+
+
 - `v1.70.43` · 2026-12-27 · Donnerbalken: 🔴 **Fix** · Die kleinen Schildchen im Regelbuch stehen mittig
 
 - `v1.70.42` · 2026-12-27 · Wolkenkurbel: 🟡 **Überarbeitung** · Die Ablage zeigt nur noch die neueste Karte, mit Spieler und Wirkung daneben
