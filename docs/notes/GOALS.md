@@ -62,9 +62,8 @@ Finished work, what we learned and which mistakes we fixed: [DONE.md](DONE.md). 
 
 ## Wolkenkurbel
 
-Our own take on Snake. A playable preview is on the branch `feature/wolkenkurbel`.
-
-- [ ] Build Wolkenkurbel (our own take on Snake, preview is ready) into the app: lobby, rooms, rulebook, winner page
+- [ ] Play a whole game online with friends
+- [ ] Music
 
 ## Skins, coins, shop, achievements
 

@@ -9,6 +9,13 @@
 <p><img src="docs/pages/patch-fresh.svg" width="100%" alt="Frisch serviert"></p>
 
 <details open>
+<summary><b>Sonntag, 27. Dezember</b> · 1 Änderung</summary>
+
+- 🟢 **Wolkenkurbel** · Neues Spiel! Eine Ballonregatta über vier Inseln für 2 bis 6 Spieler, mit Karten, Stürmen, Bots und einem Würfel zum selber Werfen <sub>v1.70.32</sub>
+
+</details>
+
+<details>
 <summary><b>Samstag, 26. Dezember</b> · 31 Änderungen</summary>
 
 - 🔴 **Schnappalarm** · Lumos Avatar hat nur noch die großen Zähne, direkt an der Oberlippe <sub>v1.70.31</sub>

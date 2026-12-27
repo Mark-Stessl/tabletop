@@ -9,6 +9,7 @@ import type * as FB from './farbblitz';
 import type * as HP from './hoppel';
 import type * as KR from './krone';
 import type * as DB from './donnerbalken';
+import type * as WK from './wolkenkurbel';
 import type * as OR from './orakel';
 import type * as CR from './crocodoc';
 import type * as SE from './seeschlacht';
@@ -20,7 +21,7 @@ export const DEFAULT_SERVER_PORT = 8787;
 export const MAX_PLAYERS = 4;
 export const MIN_PLAYERS = 2;
 
-export type GameId = 'mensch' | 'stadtgold' | 'farbblitz' | 'hoppel' | 'orakel' | 'donnerbalken' | 'crocodoc' | 'seeschlacht' | 'eichhoernchen' | 'zinnenwacht' | 'drachenhort' | 'krone';
+export type GameId = 'mensch' | 'stadtgold' | 'farbblitz' | 'hoppel' | 'orakel' | 'donnerbalken' | 'crocodoc' | 'seeschlacht' | 'eichhoernchen' | 'zinnenwacht' | 'drachenhort' | 'krone' | 'wolkenkurbel';
 
 /** Drachenhort seats: 2–6 players, one banner colour each, in seat order. */
 export const DH_SEAT_COLORS = ['#e0574a', '#4f9be0', '#e8b43a', '#59b27a', '#a878e0', '#e884b4'] as const;
@@ -188,6 +189,9 @@ export type ClientMessage =
   | { t: 'krLands'; /** the seven islands instead of the one */ isles: boolean }
   | { t: 'krAction'; action: KR.Action }
   | { t: 'dbAction'; action: DB.Action }
+  | { t: 'wkAction'; action: WK.Action }
+  /** lobby only: pick one of the six figures; a bot's is swapped */
+  | { t: 'wkFigure'; f: number }
   /** current player only: the ghost hand the others see; hand cards are never named */
   | { t: 'dbPoint'; on: DbPoint | null; click?: boolean }
   | { t: 'orAction'; action: OR.Action }
@@ -239,6 +243,8 @@ export type ServerMessage =
   /** Orakel: full snapshot for this player (own hand only) after every change. `game` is null in the lobby. */
   | { t: 'krState'; room: RoomInfo; seats: FbSeat[]; game: KR.View | null; /** the map of the next match */ lands: KR.Terrain[] }
   | { t: 'dbState'; room: RoomInfo; seats: FbSeat[]; game: DB.View | null }
+  /** Wolkenkurbel: full snapshot for this player (own hand only). `game` is null in the lobby. */
+  | { t: 'wkState'; room: RoomInfo; seats: FbSeat[]; game: WK.View | null }
   | { t: 'orState'; room: RoomInfo; seats: OrSeat[]; game: OR.View | null; events: OR.GameEvent[] }
   /** Stadtgold: an action of yours was rejected by the rules engine */
   | { t: 'sgError'; code: SG.ErrorCode; message: string; seq: number }

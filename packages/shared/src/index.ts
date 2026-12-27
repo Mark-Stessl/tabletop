@@ -9,6 +9,7 @@ export * as farbblitz from './farbblitz';
 export * as hoppel from './hoppel';
 export * as krone from './krone';
 export * as donnerbalken from './donnerbalken';
+export * as wolkenkurbel from './wolkenkurbel';
 export * as orakel from './orakel';
 export * as crocodoc from './crocodoc';
 export * as eichhoernchen from './eichhoernchen';

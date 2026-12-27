@@ -31,6 +31,7 @@ import {
   type DhSeat,
   type seeschlacht,
   type krone,
+  type wolkenkurbel,
   type donnerbalken,
   type DbPoint,
   type orakel,
@@ -200,6 +201,7 @@ interface RoomData {
   se: SeRoomState | null;
   /** Orakel snapshot (null in other rooms) */
   kr: { seats: FbSeat[]; game: krone.View | null; lands: krone.Terrain[] } | null;
+  wk: { seats: FbSeat[]; game: wolkenkurbel.View | null } | null;
   db: { seats: FbSeat[]; game: donnerbalken.View | null } | null;
   or: OrRoomState | null;
   playerId: string | null;
@@ -253,6 +255,7 @@ function init(session: Session | null): RoomData {
     dh: null,
     se: null,
     kr: null,
+    wk: null,
     db: null,
     or: null,
     playerId: session?.playerId ?? null,
@@ -369,6 +372,7 @@ function reducer(d: RoomData, a: Action): RoomData {
         };
       }
       if (m.t === 'krState') return { ...d, room: m.room, kr: { seats: m.seats, game: m.game, lands: m.lands }, restoring: false, pending: false };
+      if (m.t === 'wkState') return { ...d, room: m.room, wk: { seats: m.seats, game: m.game }, restoring: false, pending: false };
       if (m.t === 'dbState') return { ...d, room: m.room, db: { seats: m.seats, game: m.game }, restoring: false, pending: false };
       if (m.t === 'orState') {
         return {
@@ -385,7 +389,7 @@ function reducer(d: RoomData, a: Action): RoomData {
       if (m.t === 'error') {
         const error = { code: m.code, message: m.message, id: (d.error?.id ?? 0) + 1 };
         // a failed rejoin: the room is gone or our seat was taken away
-        if (d.restoring && !d.state && !d.sg && !d.fb && !d.hp && !d.or && !d.kr && !d.db && !d.cr && !d.ec && !d.zw && !d.dh) return { ...init(null), error };
+        if (d.restoring && !d.state && !d.sg && !d.fb && !d.hp && !d.or && !d.kr && !d.wk && !d.db && !d.cr && !d.ec && !d.zw && !d.dh) return { ...init(null), error };
         return { ...d, pending: false, error };
       }
       return d;
@@ -512,7 +516,7 @@ export function useRoom() {
             return;
           }
           hasStateRef.current = true;
-        } else if (msg.t === 'sgState' || msg.t === 'fbState' || msg.t === 'hpState' || msg.t === 'orState' || msg.t === 'krState' || msg.t === 'dbState' || msg.t === 'crState' || msg.t === 'seState' || msg.t === 'ecState' || msg.t === 'zwState' || msg.t === 'dhState') {
+        } else if (msg.t === 'sgState' || msg.t === 'fbState' || msg.t === 'hpState' || msg.t === 'orState' || msg.t === 'krState' || msg.t === 'wkState' || msg.t === 'dbState' || msg.t === 'crState' || msg.t === 'seState' || msg.t === 'ecState' || msg.t === 'zwState' || msg.t === 'dhState') {
           const s = sessionRef.current;
           if (!s) return;
           if (!msg.seats.some((p) => p.id === s.playerId)) {
@@ -658,6 +662,8 @@ export function useRoom() {
       krLands: (isles: boolean) => send({ t: 'krLands', isles }),
       krPace: (brisk: boolean) => send({ t: 'krPace', brisk }),
       krAction: (action: krone.Action) => send({ t: 'krAction', action }),
+      wkAction: (action: wolkenkurbel.Action) => send({ t: 'wkAction', action }),
+      wkFigure: (f: number) => send({ t: 'wkFigure', f }),
       dbAction: (action: donnerbalken.Action) => send({ t: 'dbAction', action }),
       dbPoint: (on: DbPoint | null, click: boolean) => send({ t: 'dbPoint', on, click }),
       orAction: (action: orakel.Action) => send({ t: 'orAction', action }),
@@ -693,7 +699,7 @@ export function useRoom() {
   const myColor: Color | null = me?.color ?? (wc && (SIX_COLORS as readonly string[]).includes(wc) ? (wc as Color) : null);
   const isHost = !!data.room && !!data.playerId && data.room.hostId === data.playerId;
   /** which game the room plays (null before the first snapshot) */
-  const game: GameId | null = data.room?.game ?? (data.sg ? 'stadtgold' : data.fb ? 'farbblitz' : data.hp ? 'hoppel' : data.cr ? 'crocodoc' : data.ec ? 'eichhoernchen' : data.zw ? 'zinnenwacht' : data.dh ? 'drachenhort' : data.se ? 'seeschlacht' : data.kr ? 'krone' : data.db ? 'donnerbalken' : data.or ? 'orakel' : data.state ? 'mensch' : null);
+  const game: GameId | null = data.room?.game ?? (data.sg ? 'stadtgold' : data.fb ? 'farbblitz' : data.hp ? 'hoppel' : data.cr ? 'crocodoc' : data.ec ? 'eichhoernchen' : data.zw ? 'zinnenwacht' : data.dh ? 'drachenhort' : data.se ? 'seeschlacht' : data.kr ? 'krone' : data.wk ? 'wolkenkurbel' : data.db ? 'donnerbalken' : data.or ? 'orakel' : data.state ? 'mensch' : null);
   const mySeat = data.sg?.seats.find((s) => s.id === data.playerId) ?? null;
 
   return { ...data, lastSession, me, myColor, mySeat, myId: data.playerId, game, isHost, hostTab, ...actions };
