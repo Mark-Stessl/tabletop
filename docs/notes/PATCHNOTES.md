@@ -1,5 +1,8 @@
 # Patch notes
 
+- `v1.70.45` · 2026-12-27 · Wolkenkurbel: 🔴 **Fix** · Die zurückgelegte Karte landet ruhig auf dem Stapel, und er leuchtet nur noch, wenn du selbst ziehst
+
+
 - `v1.70.44` · 2026-12-27 · Wolkenkurbel: 🟢 **Neu** · Siegestanz mit eigener Musik und Hintergrundmusik, mit eigenem Regler
 
 

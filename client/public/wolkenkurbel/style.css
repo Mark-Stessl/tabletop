@@ -155,7 +155,7 @@ html.wirft,html.wirft *{cursor:grabbing!important}.wirft #ui .cube{opacity:0}#ui
 #ui[hidden],#ui [hidden]{display:none!important}
 #ui .again{position:fixed;left:50%;bottom:34px;translate:-50% 0;pointer-events:auto;display:flex;align-items:center;height:2.3em;padding:0 1.6em;border-radius:.6em;font:700 32px Georgia;color:#2a1607;background:linear-gradient(#ffeaa0,#f0ab3c);border:3px solid #38200f;box-shadow:inset 0 2px 0 #ffffff80,0 6px 0 #a1610f,0 6px 0 3px #38200f,0 0 26px 4px #ffd35c88;transition:translate .14s var(--out),filter .14s;animation:ergebnis .6s var(--out) .5s backwards,lockt 2.2s ease-in-out 1.2s infinite}#ui .again:hover{translate:-50% -3px;filter:brightness(1.07)}#ui .again:active{translate:-50% .2em}
 @keyframes ergebnis{from{opacity:0;transform:translateY(60px)}}@keyframes lockt{50%{box-shadow:inset 0 2px 0 #ffffff80,0 6px 0 #a1610f,0 6px 0 3px #38200f,0 0 56px 16px #ffd35ccc}}
-.choice:disabled{opacity:1}.aircard.wahl>.tarot{box-shadow:0 20px 40px #000a}
+.choice:disabled{opacity:1}.aircard.heim>*{backface-visibility:visible}.aircard.heim>.back{transform:none}.aircard.wahl>.tarot{box-shadow:0 20px 40px #000a}
 #notice .stempel{position:absolute;left:50%;top:56%;translate:-50% -50%;rotate:-13deg;padding:.12em .5em;border:5px solid #e2301f;border-radius:10px;background:#fff1dcf2;color:#d3241a;font:700 34px/1.15 Georgia;letter-spacing:.03em;text-transform:uppercase;opacity:0}
 /* the fields a card lets you choose from */
 #ziele{position:fixed;inset:0;z-index:15;pointer-events:none}#ziele.weg button{pointer-events:none;opacity:0;transition:opacity .28s}#ziele.weg .gewaehlt{opacity:0;scale:1.35;transition:opacity .3s,scale .3s var(--out)}
