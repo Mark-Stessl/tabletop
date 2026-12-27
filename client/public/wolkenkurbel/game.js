@@ -1229,13 +1229,12 @@ let RoundedBox = class extends BoxGeometry {
   var held = null;
   function openDialog(i, e, t, n = false) {
     dialog.open && (dialog.onclose?.(), dialog.onclose = null, dialog.close()), delete dialog.dataset.own, n ? dialog.dataset.must = "1" : delete dialog.dataset.must;
-    dialog.className = /^<div class="tarot/.test(e) ? "karte" : /^<div class="reihe/.test(e) ? "stapel" : "", dialog.back = null, dialog.innerHTML = '<header class="dialogtitle"><small></small><h2>' + i + "</h2></header><section>" + e + '</section><div class="actions"></div>';
+    dialog.className = /^<div class="tarot/.test(e) ? "karte" : "", dialog.back = null, dialog.innerHTML = '<header class="dialogtitle"><small></small><h2>' + i + "</h2></header><section>" + e + '</section><div class="actions"></div>';
     let away = () => dialog.back ? dialog.back() : dialog.close();
     dialog.oncancel = (s) => { (n || dialog.back) && s.preventDefault(), n || away(); };
     // a click next to it closes it
     dialog.onclick = (s) => {
       if (n || s.target.closest("button, .tarot")) return;
-      if (dialog.classList.contains("stapel")) return away();
       let r = (dialog.classList.contains("karte") ? dialog.querySelector(".actions") : dialog).getBoundingClientRect();
       (s.clientX < r.left || s.clientX > r.right || s.clientY < r.top || s.clientY > r.bottom) && away();
     };
@@ -1417,30 +1416,30 @@ let RoundedBox = class extends BoxGeometry {
     let i = screenBox(world.top);
     for (let k of ["left", "top", "width", "height"]) takeButton.style[k] = i[k] + "px";
   });
-  // ---- the played cards: they fan out of the pile, the last one first, and go back into it
+  // ---- the played cards: only the newest one can be looked at, it lifts off the pile and goes back onto it
   var waste = [], notice = $("#notice");
+  var airship = (color) => '<svg viewBox="0 0 60 84"><path d="M30 2C12 2 3 15 3 28C3 42 17 51 22 60H38C43 51 57 42 57 28C57 15 48 2 30 2Z" fill="' + color + '" stroke="#1b0c04" stroke-width="4"/><path d="M20 68L23 81H37L40 68Z" fill="#e0a258" stroke="#1b0c04" stroke-width="4"/></svg>';
   function showWaste() {
-    if (!waste.length) return openDialog("Ablage", "Hier landen ausgespielte und abgegebene Karten.", [["Zurück"]]);
-    openDialog("Ablage", '<div class="reihe">' + waste.slice().reverse().map((i) => {
-      let who = esc(nameOf(i.p)) + (i.target === undefined ? "" : " → " + (i.target === me ? "dich" : esc(players[i.target].name)));
-      return '<article style="--c:' + players[i.p].color + '">' + cardHtml(i.card) + "<b><i></i>" + who + "</b>" + (i.what ? "<small>" + i.what + "</small>" : "") + "</article>";
-    }).join("") + "</div>", [["Zurück"]]);
-    let row = dialog.querySelector(".reihe"), cards = [...row.querySelectorAll(".tarot")].slice(0, 9), ease = "cubic-bezier(.3,.75,.2,1)";
-    row.onwheel = (w) => { row.scrollLeft += w.deltaY + w.deltaX, w.preventDefault(); };
-    let pose = (c, turn) => { let a = screenBox(world.waste), b = c.getBoundingClientRect(); return "translate(" + (a.left + a.width / 2 - b.left - b.width / 2) + "px," + (a.top + a.height / 2 - b.top - b.height / 2) + "px) rotate(" + turn + "deg) scale(" + a.width / b.width + ")"; };
+    if (!waste.length) return openDialog("Ablage", "Hier siehst du die zuletzt gespielte Karte.", [["Zurück"]]);
+    let i = waste.at(-1), hit = i.target === undefined ? "" : "gegen " + (i.target === me ? "dich" : esc(players[i.target].name));
+    openDialog("Ablage", cardHtml(i.card), [["Zurück"]]);
+    let c = dialog.querySelector("section > .tarot"), text = [hit, i.what].filter(Boolean).map((x) => "<span>" + x + "</span>").join("");
+    dialog.querySelector(".actions").insertAdjacentHTML("afterbegin", "<h3>Zuletzt " + (i.as === "play" ? "gespielt" : i.as === "chute" ? "geöffnet" : i.as === "toll" ? "verloren" : "abgeworfen") + '</h3><div class="von">' + airship(players[i.p].color) + "<div><b>" + esc(nameOf(i.p)) + "</b>" + text + "</div></div>");
+    window.wkSound?.("zieh");
     if (calm) return;
-    window.wkSound?.(cards.length > 2 ? "faecher" : "zieh"), row.classList.add("fliegt");
-    Promise.all(cards.map((c, i) => c.animate([{ transform: pose(c, -9) }, { transform: "none" }], { duration: 480, delay: i * 48, easing: ease, fill: "backwards" }).finished)).then(() => row.classList.remove("fliegt"));
+    let lie = () => { let h = c.getBoundingClientRect(); return { h, there: [[0, 0], [h.width, 0], [h.width, h.height], [0, h.height]], pile: wasteQuad(waste.length).map(([x, y]) => [x - h.left, y - h.top]) }; };
+    let { h, there, pile } = lie();
+    c.style.transformOrigin = "0 0", world.waste.visible = false, dialog.onclose = () => { world.waste.visible = true; };
+    c.animate(quadFrames(h, pile, there, 30), { duration: 560, easing: "linear" });
     dialog.back = () => {
       dialog.back = () => {}, dialog.classList.add("weg");
-      let to = [...row.querySelectorAll(".tarot")].filter((c) => { let r = c.getBoundingClientRect(); return r.right > 0 && r.left < innerWidth; }), end = to.map((c) => pose(c, 5)), x = row.scrollLeft;
-      row.classList.add("fliegt"), row.scrollLeft = x, x && (row.style.transform = "translateX(" + -x + "px)");
-      Promise.all(to.map((c, i) => c.animate([{ transform: "none" }, { transform: end[i] }], { duration: 300, delay: (to.length - 1 - i) * 22, easing: ease, fill: "both" }).finished)).then(() => { window.wkSound?.("leg"), dialog.close(); });
+      let { h, there, pile } = lie();
+      c.animate(quadFrames(h, there, pile, 30), { duration: 420, easing: "linear", fill: "forwards" }).finished.then(() => { window.wkSound?.("leg"), world.waste.visible = true, c.style.visibility = "hidden", dialog.close(); });
     };
   }
   var nameOf = (p) => p === me ? "Du" : players[p].name;
   function toWaste(e, what) {
-    waste.push({ card: e.card, p: e.p, target: e.target, what }), world.pile(e.card, waste.length);
+    waste.push({ card: e.card, p: e.p, as: e.as, target: e.target, what }), world.pile(e.card, waste.length);
   }
   /** what a played card did, in a few words */
   function doing(e) {
@@ -1477,19 +1476,22 @@ let RoundedBox = class extends BoxGeometry {
     } else await pause(hit ? 2000 : target !== undefined ? 1700 : e.as !== "play" ? 1200 : 1500);
     if (calm) return notice.hidden = true, toWaste(e, what);
     // it lies down exactly where and how the top card of the pile will lie, seen from the camera
-    let g = document.createElement("div"), start = [[h.left, h.top], [h.right, h.top], [h.right, h.bottom], [h.left, h.bottom]], end = wasteQuad(), frames = [];
+    let g = document.createElement("div"), start = [[h.left, h.top], [h.right, h.top], [h.right, h.bottom], [h.left, h.bottom]], end = wasteQuad(waste.length + 1);
     g.className = "aircard", g.innerHTML = c.outerHTML, Object.assign(g.style, { left: 0, top: 0, width: h.width + "px", height: h.height + "px", transformOrigin: "0 0" });
-    for (let k = 0; k <= 60; k++) {
-      let p = soft(k / 60), arc = sin(PI * p), at = start.map(([x, y], i) => [x + (end[i][0] - x) * p, y + (end[i][1] - y) * p]), x = at.reduce((n, q) => n + q[0], 0) / 4, y = at.reduce((n, q) => n + q[1], 0) / 4, co = cos(arc * 0.09), si = sin(arc * 0.09);
-      frames.push({ transform: quadMatrix(h.width, h.height, at.map(([u, v]) => [x + (u - x) * co - (v - y) * si, y + (u - x) * si + (v - y) * co - 50 * arc])) });
-    }
     document.body.append(g), c.style.visibility = "hidden", notice.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 240, easing: "ease-out", fill: "forwards" }).finished.then((v) => { notice.hidden = true, v.cancel(); });
-    await Promise.all([g.animate(frames, { duration: 820, easing: "linear", fill: "forwards" }).finished, world.face(e.card)]), toWaste(e, what), window.wkSound?.("leg"), await pause(60), await g.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 280, easing: "ease-in-out", fill: "forwards" }).finished, g.remove();
+    await Promise.all([g.animate(quadFrames(h, start, end, 50), { duration: 820, easing: "linear", fill: "forwards" }).finished, world.face(e.card)]), toWaste(e, what), window.wkSound?.("leg"), await pause(60), await g.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 280, easing: "ease-in-out", fill: "forwards" }).finished, g.remove();
   }
-  /** the corners on the screen of the card that will be the next one on the pile */
-  function wasteQuad() {
+  /** a card on its way from four corners to four others, in a small arc */
+  function quadFrames(h, from, to, lift) {
+    return Array.from({ length: 61 }, (_, k) => {
+      let p = soft(k / 60), arc = sin(PI * p), at = from.map(([x, y], i) => [x + (to[i][0] - x) * p, y + (to[i][1] - y) * p]), x = at.reduce((n, q) => n + q[0], 0) / 4, y = at.reduce((n, q) => n + q[1], 0) / 4, co = cos(arc * 0.09), si = sin(arc * 0.09);
+      return { transform: quadMatrix(h.width, h.height, at.map(([u, v]) => [x + (u - x) * co - (v - y) * si, y + (u - x) * si + (v - y) * co - lift * arc])) };
+    });
+  }
+  /** the corners on the screen of the top card when `n` cards lie on the pile */
+  function wasteQuad(n) {
     let m = world.waste, y = m.position.y;
-    m.position.y = 0.04 + Math.min(waste.length + 1, 12) * 0.033, m.updateWorldMatrix(true, false), camera.updateMatrixWorld();
+    m.position.y = 0.04 + Math.min(n, 12) * 0.033, m.updateWorldMatrix(true, false), camera.updateMatrixWorld();
     let q = [[-1, 1], [1, 1], [1, -1], [-1, -1]].map(([a, b]) => { let v = vec(a * 0.63, b * 0.899, 0).applyMatrix4(m.matrixWorld).project(camera); return [innerWidth * (1 + v.x) / 2, innerHeight * (1 - v.y) / 2]; });
     return m.position.y = y, m.updateWorldMatrix(true, false), q;
   }
@@ -1533,7 +1535,7 @@ let RoundedBox = class extends BoxGeometry {
       let t = b.textContent;
       if (t === "Zurück" || t === "Abwerfen") b.classList.add("minor");
       else if (t === "Spielen") b.className = "los", b.innerHTML = '<svg viewBox="0 0 24 24"><path d="M5 12.500l4.500 4.500L19 7.500"/></svg>Karte spielen';
-      else if (kind === "target") { let p = players[+t.slice(1)]; b.className = "target", b.innerHTML = '<svg viewBox="0 0 60 84"><path d="M30 2C12 2 3 15 3 28C3 42 17 51 22 60H38C43 51 57 42 57 28C57 15 48 2 30 2Z" fill="' + p.color + '" stroke="#1b0c04" stroke-width="4"/><path d="M20 68L23 81H37L40 68Z" fill="#e0a258" stroke="#1b0c04" stroke-width="4"/></svg><b>' + esc(p.name) + "</b><i>" + (p.pos ? "Feld " + p.pos : "Start") + "</i>"; }
+      else if (kind === "target") { let p = players[+t.slice(1)]; b.className = "target", b.innerHTML = airship(p.color) + "<b>" + esc(p.name) + "</b><i>" + (p.pos ? "Feld " + p.pos : "Start") + "</i>"; }
       else if (kind === "field") { let f = +t.slice(1); b.className = "target feld", b.innerHTML = "<b>Feld " + f + "</b><i>" + (rides[f] > f ? "+" : "−") + Math.abs(rides[f] - f) + "</i>"; }
     }
   }
