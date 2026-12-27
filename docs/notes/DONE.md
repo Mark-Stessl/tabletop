@@ -14,6 +14,9 @@ which mistakes happened, why, and how they were fixed. Open work stays in GOALS.
 - Main menu: swiping through the games with the mouse, sharp pictures of every table
 - Eichhörnchenalarm played online with friends; a pull goes on when the host comes back
 
+**Wolkenkurbel**
+- Our own take on Snake: a race over four floating islands for 2–6 players with bots, 100 fields, cards, a die thrown by hand, a balloon lobby, a winner page and a rulebook. Learned: a page inside a frame has its own number arrays, which the three.js of the app does not know; every step of a turn is played inside a guard, so one mistake never stops the table
+
 **Die zersplitterte Krone**
 - A war for a broken crown with six peoples, two maps, fights to watch, bots, coins and a rulebook. Learned: a new map is built in one go and stops the page for over a second, so a picture taken at the first moment covers it; a camera that sees far needs a near plane that is not too near, or thin faces flicker.
 - Day and night, places to visit on other players’ turns, smooth camera flights, a loading picture on the way into the lobby

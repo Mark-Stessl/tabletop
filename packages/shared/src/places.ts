@@ -113,6 +113,12 @@ export function dbPlaces(g: DB.View, seats: Seat[]): Place[] | null {
   return rank(g.players, seats, (id) => g.players.find((p) => p.id === id)!.cash);
 }
 
+/** Wolkenkurbel: by how far everybody got */
+export function wkPlaces(g: import('./wolkenkurbel').View, seats: Seat[]): Place[] | null {
+  if (g.phase !== 'gameOver') return null;
+  return rank(g.players, seats, (id) => g.players.find((p) => p.id === id)!.pos);
+}
+
 /** Seeschlacht: the captain who sank the whole fleet wins, the other is second */
 export function sePlaces(g: SE.View, seats: Seat[]): Place[] | null {
   if (g.phase !== 'gameOver') return null;

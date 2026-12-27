@@ -5,6 +5,7 @@ import { AnimatePresence, motion } from 'motion/react';
 import { EASE_OUT } from './common';
 import { useTableUp } from '../net/loading';
 import kroneShot from './home/shots/krone.webp';
+import wolkenkurbelShot from './home/shots/wolkenkurbel.webp';
 import tavern from './donnerbalken/tavern.webp';
 import { FLAT_VIEW } from '../scene/quality';
 import type { Color } from '@tabletop/shared';
@@ -49,11 +50,12 @@ const LOADING = {
   zinnenwacht: { title: 'Zinnenwacht', line: 'Die Fackeln werden entzündet …' },
   drachenhort: { title: 'Glutruine', line: 'Die Ruine wird aufgeschichtet …' },
   krone: { title: 'Die zersplitterte Krone', line: 'Die Häuser rufen zu den Waffen …' },
+  wolkenkurbel: { title: 'Wolkenkurbel', line: 'Die Ballons werden befüllt …' },
   donnerbalken: { title: 'Donnerbalken', line: 'Die Schänke wird geöffnet …' },
 } as const;
 
 /** games whose loading screen lies on a picture */
-const PICTURE: Partial<Record<keyof typeof LOADING, string>> = { krone: kroneShot, donnerbalken: tavern };
+const PICTURE: Partial<Record<keyof typeof LOADING, string>> = { krone: kroneShot, wolkenkurbel: wolkenkurbelShot, donnerbalken: tavern };
 
 /** Full loading screen over a game's scene until it has loaded and drawn its first frames
  * (same as Stadtgold's), fading out onto the running table. */

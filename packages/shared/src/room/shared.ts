@@ -30,6 +30,7 @@ export const DELAYS = {
   ecBot: 1300, // Eichhörnchenalarm: a bot rolls / pulls this long after the table has shown the last move
   zwBot: 1400, // Zinnenwacht: a bot rolls / moves this long after the table has shown the last move
   orBot: 1000, // Orakel: a bot bids / plays this long after the table has shown the last move
+  wkBot: 900, // Wolkenkurbel: a bot moves this long after the table has shown the last move
   dbBot: 1600, // Donnerbalken: a bot moves this long after the table has shown the last move, pointing first
 };
 
@@ -199,6 +200,7 @@ export interface RoomSnapshot {
   hp?: { seats: FbSeat[]; game: HP.State | null; map?: 'stump' | 'bach' };
   kr?: { seats: FbSeat[]; game: import('../krone').State | null; lands?: import('../krone').Terrain[] };
   db?: { seats: FbSeat[]; game: import('../donnerbalken').State | null };
+  wk?: { seats: FbSeat[]; game: import('../wolkenkurbel').State | null };
   or?: { seats: FbSeat[]; game: OR.State | null };
   cr?: { seats: FbSeat[]; game: import('../crocodoc').State | null; animal?: import('../protocol').CrAnimal };
   se?: { seats: FbSeat[]; game: import('../seeschlacht').State | null; level?: import('../seeschlacht').BotLevel };

@@ -1,0 +1,152 @@
+import { describe, expect, it } from 'vitest';
+import { createRng, scriptedRng } from '../stadtgold/rng';
+import { CARD, GOAL, HAND_LIMIT, applyAction, botAction, choices, createGame, fieldAt, rides, viewFor, type Action, type State } from './index';
+
+const seats = ['a', 'b', 'c'].map((id, i) => ({ id, name: id, color: '#' + i }));
+type Plain<T> = T extends unknown ? Omit<T, 'seq'> : never;
+
+/** a match in which it is a's turn */
+function table(set: (s: State) => void = () => {}): State {
+  const s = createGame(seats, createRng(3));
+  s.current = 0;
+  for (const p of s.players) p.hand = [];
+  set(s);
+  return s;
+}
+function act(s: State, a: Plain<Action>, dice: number[] = []): State {
+  const r = applyAction(s, s.players[s.current]!.id, { ...a, seq: s.seq } as Action, scriptedRng(dice, createRng(5)));
+  expect(r).not.toBeNull();
+  return r!;
+}
+
+describe('wolkenkurbel rules', () => {
+  it('has a hundred fields, and no ride leads out of the board', () => {
+    for (const [from, to] of Object.entries(rides)) {
+      expect(fieldAt(+from)).toBe(to > +from ? 'balloon' : 'storm');
+      expect(to).toBeGreaterThan(0);
+      expect(to).toBeLessThan(GOAL);
+    }
+    expect(fieldAt(GOAL)).toBe('goal');
+  });
+
+  it('walks, takes the balloon and hands the turn on', () => {
+    const s = act(table(), { type: 'roll' }, [4]);
+    expect(s.players[0]!.pos).toBe(17);
+    expect(s.events.map((e) => e.type)).toEqual(['roll', 'steps', 'move', 'move', 'turn']);
+    expect(s.current).toBe(1);
+  });
+
+  it('waits for the player to take the card, and for the choice at the post', () => {
+    let s = act(table(), { type: 'roll' }, [3]);
+    expect(s.ask).toEqual({ kind: 'draw', why: 'field' });
+    expect(viewFor(s, 'b')).toMatchObject({ ask: null, asking: 'draw' });
+    s = act(s, { type: 'take' });
+    expect(s.players[0]!.hand).toHaveLength(1);
+    expect(viewFor(s, 'b').events.find((e) => e.type === 'draw')).not.toHaveProperty('card');
+    s = act(table(), { type: 'roll' }, [5]);
+    s = act(s, { type: 'take' });
+    const ask = s.ask!;
+    expect(ask.kind).toBe('pick');
+    s = act(s, { type: 'pick', i: 1 });
+    expect(s.players[0]!.hand).toEqual([ask.kind === 'pick' && ask.cards[1]]);
+    expect(s.current).toBe(1);
+  });
+
+  it('offers the parachute in a storm', () => {
+    const start = table((s) => {
+      s.players[0]!.pos = 27;
+      s.players[0]!.high = 4;
+      s.players[0]!.hand = [CARD.chute];
+    });
+    const s = act(start, { type: 'roll' }, [1]);
+    expect(s.ask).toEqual({ kind: 'chute', from: 28, to: 11 });
+    expect(act(s, { type: 'chute', open: true }).players[0]).toMatchObject({ pos: 28, hand: [] });
+    const fell = act(s, { type: 'chute', open: false });
+    expect(fell.players[0]!.pos).toBe(11);
+    // a long fall is worth a card
+    expect(fell.players[0]!.hand).toHaveLength(2);
+  });
+
+  it('allows one card before the roll, and only where it works', () => {
+    const s = table((x) => {
+      x.players[0]!.hand = [CARD.crane, CARD.turbine];
+      x.players[1]!.pos = 10;
+      x.players[2]!.pos = 20;
+      x.players[2]!.shield = true;
+    });
+    expect(applyAction(s, 'a', { seq: 0, type: 'play', card: 0, target: 2 }, createRng(1))).toBeNull();
+    const after = act(s, { type: 'play', card: 0, target: 1 });
+    expect(after.players[1]!.pos).toBe(7);
+    expect(after.ask).toBeNull();
+    expect(applyAction(after, 'a', { seq: 1, type: 'play', card: 0 }, createRng(1))).toBeNull();
+    expect(act(after, { type: 'roll' }, [2]).players[0]!.pos).toBe(2);
+  });
+
+  it('locks balloons and turns storms for two rounds', () => {
+    let s = table((x) => (x.players[0]!.hand = [CARD.thunder]));
+    s = act(s, { type: 'play', card: 0, field: 4 });
+    s = act(s, { type: 'roll' }, [4]);
+    expect(s.players[0]!.pos).toBe(4);
+    let t = table((x) => {
+      x.players[0]!.hand = [CARD.shift];
+      x.players[0]!.pos = 10;
+    });
+    t = act(t, { type: 'play', card: 0, field: 12 });
+    t = act(t, { type: 'roll' }, [2]);
+    expect(t.players[0]!.pos).toBe(18);
+    expect(choices({ ...t, players: t.players.map((p) => ({ ...p, cards: 0 })) }, CARD.tools)).toEqual([]);
+  });
+
+  it('brakes the next roll by two, but never below one step', () => {
+    const s = act(
+      table((x) => {
+        x.players[0]!.wind = true;
+        x.players[0]!.pos = 1;
+      }),
+      { type: 'roll' },
+      [2],
+    );
+    expect(s.players[0]).toMatchObject({ pos: 2, wind: false });
+  });
+
+  it('chooses the steps after the throw', () => {
+    let s = table((x) => (x.players[0]!.hand = [CARD.tuner]));
+    s = act(s, { type: 'play', card: 0 });
+    s = act(s, { type: 'roll' }, [1]);
+    expect(s.ask).toMatchObject({ options: [0, 1, 2] });
+    expect(applyAction(s, 'a', { seq: s.seq, type: 'steps', n: 5 }, createRng(1))).toBeNull();
+    s = act(s, { type: 'steps', n: 0 });
+    expect(s.players[0]!.pos).toBe(0);
+    expect(s.current).toBe(1);
+  });
+
+  it('ends on field 100, more steps are lost', () => {
+    const s = act(
+      table((x) => {
+        x.players[0]!.pos = 98;
+        x.players[0]!.high = 4;
+      }),
+      { type: 'roll' },
+      [6],
+    );
+    expect(s).toMatchObject({ phase: 'gameOver', winner: 'a' });
+    expect(applyAction(s, 'a', { seq: s.seq, type: 'roll' }, createRng(1))).toBeNull();
+  });
+
+  it('bots finish every match with legal hands', () => {
+    for (let seed = 0; seed < 150; seed++) {
+      const rng = createRng(seed);
+      let s = createGame(seats, rng);
+      for (let i = 0; s.phase === 'play'; i++) {
+        expect(i).toBeLessThan(5000);
+        const next = applyAction(s, s.players[s.current]!.id, botAction(s)!, rng);
+        expect(next).not.toBeNull();
+        s = next!;
+        for (const p of s.players) {
+          expect(p.hand.length).toBeLessThanOrEqual(HAND_LIMIT);
+          expect(p.hand.filter((c) => c === CARD.chute).length).toBeLessThanOrEqual(2);
+        }
+      }
+    }
+  });
+});

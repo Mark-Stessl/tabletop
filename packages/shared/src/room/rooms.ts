@@ -36,6 +36,7 @@ import { FarbblitzModule, type FbRoom } from './farbblitz';
 import { HoppelModule, type HpRoom } from './hoppel';
 import { KroneModule, type KrRoom } from './krone';
 import { DonnerbalkenModule, type DbRoom } from './donnerbalken';
+import { WolkenkurbelModule, type WkRoom } from './wolkenkurbel';
 import { OrakelModule, type OrRoom } from './orakel';
 import { CrocodocModule, type CrRoom } from './crocodoc';
 import { SeeschlachtModule, type SeRoom } from './seeschlacht';
@@ -60,7 +61,7 @@ export {
 export { DICE_POSE_MIN_INTERVAL_MS, validateThrow } from './mensch';
 export { DH_POSE_MIN_INTERVAL_MS } from './drachenhort';
 
-type AnyRoom = MenschRoom | SgRoom | FbRoom | HpRoom | OrRoom | DbRoom | CrRoom | SeRoom | EcRoom | ZwRoom | DhRoom | KrRoom;
+type AnyRoom = MenschRoom | SgRoom | FbRoom | HpRoom | OrRoom | DbRoom | CrRoom | SeRoom | EcRoom | ZwRoom | DhRoom | KrRoom | WkRoom;
 
 /** Message types that need the sender to be seated in a room. */
 const ROOM_ACTIONS = new Set([
@@ -96,6 +97,8 @@ const ROOM_ACTIONS = new Set([
   'krFaction',
   'krPace',
   'krLands',
+  'wkAction',
+  'wkFigure',
   'dbAction',
   'dbPoint',
   'orAction',
@@ -104,7 +107,7 @@ const ROOM_ACTIONS = new Set([
 ]);
 
 /** what a player can do to the game itself: ignored while others are still loading */
-const GAME_ACTIONS = new Set(['roll', 'move', 'dicePose', 'sgAction', 'sgDicePose', 'sgBusy', 'fbAction', 'hpAction', 'crAction', 'dbAction', 'dbPoint', 'orAction', 'seAction', 'ecAction', 'zwAction', 'dhAction', 'dhPose', 'krAction', 'krFaction']);
+const GAME_ACTIONS = new Set(['roll', 'move', 'dicePose', 'sgAction', 'sgDicePose', 'sgBusy', 'fbAction', 'hpAction', 'crAction', 'dbAction', 'dbPoint', 'orAction', 'seAction', 'ecAction', 'zwAction', 'dhAction', 'dhPose', 'krAction', 'krFaction', 'wkAction', 'wkFigure']);
 
 /** the wait for slow tables at the start of a match (`timer` is set while it lasts) */
 interface Gate {
@@ -152,7 +155,7 @@ export class RoomManager {
       changed: (room, events) => this.changed(room as AnyRoom, events),
       requireHost: (room, playerId) => this.requireHost(room, playerId),
     };
-    this.modules = { mensch: new MenschModule(host), stadtgold: new StadtgoldModule(host), farbblitz: new FarbblitzModule(host), hoppel: new HoppelModule(host), donnerbalken: new DonnerbalkenModule(host), orakel: new OrakelModule(host), crocodoc: new CrocodocModule(host), seeschlacht: new SeeschlachtModule(host), eichhoernchen: new EichhoernchenModule(host), zinnenwacht: new ZinnenwachtModule(host), drachenhort: new DrachenhortModule(host), krone: new KroneModule(host) };
+    this.modules = { mensch: new MenschModule(host), stadtgold: new StadtgoldModule(host), farbblitz: new FarbblitzModule(host), hoppel: new HoppelModule(host), donnerbalken: new DonnerbalkenModule(host), orakel: new OrakelModule(host), crocodoc: new CrocodocModule(host), seeschlacht: new SeeschlachtModule(host), eichhoernchen: new EichhoernchenModule(host), zinnenwacht: new ZinnenwachtModule(host), drachenhort: new DrachenhortModule(host), krone: new KroneModule(host), wolkenkurbel: new WolkenkurbelModule(host) };
   }
 
   private mod(room: RoomBase): GameModule<any> {
@@ -176,6 +179,7 @@ export class RoomManager {
         fb?: { seats: FbRoom['seats']; game: FbRoom['match'] };
         hp?: { seats: HpRoom['seats']; game: HpRoom['match'] };
         kr?: { seats: KrRoom['seats']; game: KrRoom['match'] };
+        wk?: { seats: WkRoom['seats']; game: WkRoom['match'] };
         db?: { seats: DbRoom['seats']; game: DbRoom['match'] };
         or?: { seats: OrRoom['seats']; game: OrRoom['match'] };
         cr?: { seats: CrRoom['seats']; game: CrRoom['match'] };
@@ -192,6 +196,7 @@ export class RoomManager {
     if (room.kind === 'farbblitz') return { ...base, fb: { seats: room.seats, game: room.match } };
     if (room.kind === 'hoppel') return { ...base, hp: { seats: room.seats, game: room.match } };
     if (room.kind === 'krone') return { ...base, kr: { seats: room.seats, game: room.match } };
+    if (room.kind === 'wolkenkurbel') return { ...base, wk: { seats: room.seats, game: room.match } };
     if (room.kind === 'donnerbalken') return { ...base, db: { seats: room.seats, game: room.match } };
     if (room.kind === 'orakel') return { ...base, or: { seats: room.seats, game: room.match } };
     if (room.kind === 'crocodoc') return { ...base, cr: { seats: room.seats, game: room.match } };
@@ -287,7 +292,7 @@ export class RoomManager {
       case 'create': {
         const name = cleanName(msg.name);
         const game = msg.game ?? 'mensch';
-        if (game !== 'mensch' && game !== 'stadtgold' && game !== 'farbblitz' && game !== 'hoppel' && game !== 'orakel' && game !== 'donnerbalken' && game !== 'crocodoc' && game !== 'seeschlacht' && game !== 'eichhoernchen' && game !== 'zinnenwacht' && game !== 'drachenhort' && game !== 'krone') throw new RequestError('BAD_REQUEST', 'Unbekanntes Spiel.');
+        if (game !== 'mensch' && game !== 'stadtgold' && game !== 'farbblitz' && game !== 'hoppel' && game !== 'orakel' && game !== 'donnerbalken' && game !== 'crocodoc' && game !== 'seeschlacht' && game !== 'eichhoernchen' && game !== 'zinnenwacht' && game !== 'drachenhort' && game !== 'krone' && game !== 'wolkenkurbel') throw new RequestError('BAD_REQUEST', 'Unbekanntes Spiel.');
         return this.create(connId, game, name);
       }
       case 'join':

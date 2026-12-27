@@ -10,25 +10,28 @@
 
 <table>
 <tr>
-<td width="20%" align="center"><img src="docs/pages/trophy.svg" width="72" alt=""><br><b>Lately</b><br><sub>7 things finished</sub></td>
-<td width="20%" align="center"><img src="docs/pages/trophy.svg" width="72" alt=""><br><b>Die zersplitterte Krone</b><br><sub>2 things finished</sub></td>
-<td width="20%" align="center"><img src="docs/pages/trophy.svg" width="72" alt=""><br><b>Glutruine</b><br><sub>2 things finished</sub></td>
-<td width="20%" align="center"><img src="docs/pages/trophy.svg" width="72" alt=""><br><b>Donnerbalken</b><br><sub>3 things finished</sub></td>
-<td width="20%" align="center"><img src="docs/pages/trophy.svg" width="72" alt=""><br><b>Zinnenwacht</b><br><sub>1 thing finished</sub></td>
+<td width="25%" align="center"><img src="docs/pages/trophy.svg" width="72" alt=""><br><b>Lately</b><br><sub>7 things finished</sub></td>
+<td width="25%" align="center"><img src="docs/pages/trophy.svg" width="72" alt=""><br><b>Wolkenkurbel</b><br><sub>1 thing finished</sub></td>
+<td width="25%" align="center"><img src="docs/pages/trophy.svg" width="72" alt=""><br><b>Die zersplitterte Krone</b><br><sub>2 things finished</sub></td>
+<td width="25%" align="center"><img src="docs/pages/trophy.svg" width="72" alt=""><br><b>Glutruine</b><br><sub>2 things finished</sub></td>
 </tr>
 <tr>
-<td width="20%" align="center"><img src="docs/pages/trophy.svg" width="72" alt=""><br><b>Eichhörnchenalarm</b><br><sub>3 things finished</sub></td>
-<td width="20%" align="center"><img src="docs/pages/trophy.svg" width="72" alt=""><br><b>Schnappalarm</b><br><sub>1 thing finished</sub></td>
-<td width="20%" align="center"><img src="docs/pages/trophy.svg" width="72" alt=""><br><b>Seeschlacht</b><br><sub>2 things finished</sub></td>
-<td width="20%" align="center"><img src="docs/pages/trophy.svg" width="72" alt=""><br><b>Flutwacht</b><br><sub>3 things finished</sub></td>
-<td width="20%" align="center"><img src="docs/pages/trophy.svg" width="72" alt=""><br><b>Farbblitz</b><br><sub>2 things finished</sub></td>
+<td width="25%" align="center"><img src="docs/pages/trophy.svg" width="72" alt=""><br><b>Donnerbalken</b><br><sub>3 things finished</sub></td>
+<td width="25%" align="center"><img src="docs/pages/trophy.svg" width="72" alt=""><br><b>Zinnenwacht</b><br><sub>1 thing finished</sub></td>
+<td width="25%" align="center"><img src="docs/pages/trophy.svg" width="72" alt=""><br><b>Eichhörnchenalarm</b><br><sub>3 things finished</sub></td>
+<td width="25%" align="center"><img src="docs/pages/trophy.svg" width="72" alt=""><br><b>Schnappalarm</b><br><sub>1 thing finished</sub></td>
 </tr>
 <tr>
-<td width="20%" align="center"><img src="docs/pages/trophy.svg" width="72" alt=""><br><b>Hoppelstumpf</b><br><sub>4 things finished</sub></td>
-<td width="20%" align="center"><img src="docs/pages/trophy.svg" width="72" alt=""><br><b>Stadtgold</b><br><sub>9 things finished</sub></td>
-<td width="20%" align="center"><img src="docs/pages/trophy.svg" width="72" alt=""><br><b>Orakel</b><br><sub>8 things finished</sub></td>
-<td width="20%" align="center"><img src="docs/pages/trophy.svg" width="72" alt=""><br><b>Platform</b><br><sub>9 things finished</sub></td>
-<td width="20%" align="center"><img src="docs/pages/trophy.svg" width="72" alt=""><br><b>Profile and coins</b><br><sub>5 things finished</sub></td>
+<td width="25%" align="center"><img src="docs/pages/trophy.svg" width="72" alt=""><br><b>Seeschlacht</b><br><sub>2 things finished</sub></td>
+<td width="25%" align="center"><img src="docs/pages/trophy.svg" width="72" alt=""><br><b>Flutwacht</b><br><sub>3 things finished</sub></td>
+<td width="25%" align="center"><img src="docs/pages/trophy.svg" width="72" alt=""><br><b>Farbblitz</b><br><sub>2 things finished</sub></td>
+<td width="25%" align="center"><img src="docs/pages/trophy.svg" width="72" alt=""><br><b>Hoppelstumpf</b><br><sub>4 things finished</sub></td>
+</tr>
+<tr>
+<td width="25%" align="center"><img src="docs/pages/trophy.svg" width="72" alt=""><br><b>Stadtgold</b><br><sub>9 things finished</sub></td>
+<td width="25%" align="center"><img src="docs/pages/trophy.svg" width="72" alt=""><br><b>Orakel</b><br><sub>8 things finished</sub></td>
+<td width="25%" align="center"><img src="docs/pages/trophy.svg" width="72" alt=""><br><b>Platform</b><br><sub>9 things finished</sub></td>
+<td width="25%" align="center"><img src="docs/pages/trophy.svg" width="72" alt=""><br><b>Profile and coins</b><br><sub>5 things finished</sub></td>
 </tr>
 </table>
 
@@ -42,6 +45,13 @@
 - ✅ Seeschlacht and Die zersplitterte Krone played through online with a friend
 - ✅ Main menu: swiping through the games with the mouse, sharp pictures of every table
 - ✅ Eichhörnchenalarm played online with friends; a pull goes on when the host comes back
+
+</details>
+
+<details>
+<summary><b>Wolkenkurbel</b></summary>
+
+- ✅ Our own take on Snake: a race over four floating islands for 2–6 players with bots, 100 fields, cards, a die thrown by hand, a balloon lobby, a winner page and a rulebook. Learned: a page inside a frame has its own number arrays, which the three.js of the app does not know; every step of a turn is played inside a guard, so one mistake never stops the table
 
 </details>
 

@@ -22,6 +22,7 @@ const GAMES = {
   donnerbalken: ['Donnerbalken', 'Donnerbalken', '2–4', 'Rent your outhouses to knights, kings and jesters at a castle tournament'],
   drachenhort: ['Glutruine', 'Glutruine', '2–6', 'Pull stones from a ruin without waking the dragon’s temper'],
   krone: ['Krone', 'Die zersplitterte Krone', '2–6', 'Lead six realms into battle for the shards of a broken crown'],
+  wolkenkurbel: ['Wolkenkurbel', 'Wolkenkurbel', '2–6', 'Race across floating islands: balloons carry you up, storms throw you back'],
 };
 
 const file = (path) => new URL('../' + path, import.meta.url);

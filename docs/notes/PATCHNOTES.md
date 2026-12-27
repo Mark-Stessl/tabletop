@@ -1,5 +1,8 @@
 # Patch notes
 
+- `v1.70.32` · 2026-12-27 · Wolkenkurbel: 🟢 **Neu** · Neues Spiel! Eine Ballonregatta über vier Inseln für 2 bis 6 Spieler, mit Karten, Stürmen, Bots und einem Würfel zum selber Werfen
+
+
 - `v1.70.31` · 2026-12-26 · Schnappalarm: 🔴 **Fix** · Lumos Avatar hat nur noch die großen Zähne, direkt an der Oberlippe
 
 - `v1.70.30` · 2026-12-26 · Alle Spiele: 🟢 **Neu** · Ist jemand 45 Sekunden offline, spielt ein Bot in normalem Tempo weiter, bis er zurück ist

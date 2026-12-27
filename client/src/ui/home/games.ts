@@ -27,6 +27,8 @@ import drachenhort from './shots/drachenhort.webp';
 import drachenhortSmall from './shots/drachenhort-small.jpg';
 import stadtgold from './shots/stadtgold.webp';
 import stadtgoldSmall from './shots/stadtgold-small.jpg';
+import wolkenkurbel from './shots/wolkenkurbel.webp';
+import wolkenkurbelSmall from './shots/wolkenkurbel-small.jpg';
 
 export interface HomeGame {
   id: GameId;
@@ -63,6 +65,7 @@ const ALL_GAMES: HomeGame[] = [
   { id: 'donnerbalken', name: 'Donnerbalken', kind: 'karten', players: '2–4', about: 'Burgturnier & stille Örtchen', text: 'Vermiete deine Häuschen an Ritter, Könige und Gaukler.', color: '#7d4c2c', ink: '#fbeedd', light: '#d9a474', img: donnerbalken, thumb: donnerbalkenSmall, focus: '50% 55%' },
   { id: 'drachenhort', name: 'Glutruine', kind: 'brett', players: '2–6', about: 'Steine ziehen', text: 'Zieh Steine aus der Ruine, ohne dass sie dem Drachen um die Ohren fliegt.', color: '#f4705c', img: drachenhort, thumb: drachenhortSmall, focus: '50% 45%' },
   { id: 'krone', name: 'Die zersplitterte Krone', kind: 'brett', players: '2–6', about: 'Sechs Völker, ein Thron', text: 'Führe deine Armee über die Pässe und sichere die Kronensplitter.', color: '#d3deea', paper: ['#ffffff', '#e6ecf3', '#b4c0cd'], img: krone, thumb: kroneSmall, focus: '50% 50%' },
+  { id: 'wolkenkurbel', name: 'Wolkenkurbel', kind: 'brett', players: '2–6', about: 'Wettflug über den Wolken', text: 'Lass dich von Ballons nach oben tragen und weich den Stürmen aus, bis Feld 100.', color: '#8f9dff', img: wolkenkurbel, thumb: wolkenkurbelSmall, focus: '50% 45%' },
 ];
 
 /** phones have no room for the big board games */
