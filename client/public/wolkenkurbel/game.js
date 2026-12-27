@@ -3,7 +3,7 @@
 window.boot = (T, K) => {
   // three belongs to the app around this page and only knows the number arrays of that window
   const { Float32Array } = parent;
-const {Vector2, LatheGeometry, Shape, ExtrudeGeometry, WebGLRenderer, PerspectiveCamera, Group, BoxGeometry, IcosahedronGeometry, MeshStandardMaterial, MeshBasicMaterial, Mesh, CylinderGeometry, TorusGeometry, Vector3, CanvasTexture, SRGBColorSpace, Sprite, SpriteMaterial, BufferAttribute, Scene, HemisphereLight, DirectionalLight, PointLight, MathUtils, PlaneGeometry, BufferGeometry, PointsMaterial, Points, SphereGeometry, TubeGeometry, CatmullRomCurve3, Color, Float32BufferAttribute, Quaternion, Raycaster, PCFSoftShadowMap, AdditiveBlending, DoubleSide} = T;
+const {Vector2, LatheGeometry, Shape, ExtrudeGeometry, WebGLRenderer, PerspectiveCamera, Group, BoxGeometry, IcosahedronGeometry, MeshStandardMaterial, MeshBasicMaterial, Mesh, CylinderGeometry, TorusGeometry, Vector3, CanvasTexture, SRGBColorSpace, Sprite, SpriteMaterial, BufferAttribute, Scene, HemisphereLight, DirectionalLight, OrthographicCamera, PointLight, MathUtils, PlaneGeometry, BufferGeometry, PointsMaterial, Points, SphereGeometry, TubeGeometry, CatmullRomCurve3, Color, Float32BufferAttribute, Quaternion, Raycaster, PCFSoftShadowMap, AdditiveBlending, DoubleSide} = T;
 function mergeAttributes(i) {
     let e, t, n, s = -1, r = 0;
     for (let c = 0; c < i.length; ++c) {
@@ -1343,6 +1343,31 @@ let RoundedBox = class extends BoxGeometry {
       b.forEach((H, de) => H(C.act, C.act >= 4 || C.side === (de ? 1 : -1) ? Y : 0, Z, (de ? 1 : -1) * K * 0.13 * sin(E * 13), T));
     }, C.pose(clock, 0, 0), e.traverse((E) => E.castShadow = false), e;
   }
+  // ---- the winner dances in the basket: a small stage of its own, built once and used again after every match
+  var stage = null;
+  function dancer(figure) {
+    if (!stage) {
+      let c = document.createElement("canvas"), r = new WebGLRenderer({ canvas: c, alpha: true, antialias: true }), scene = new Scene(), lens = new OrthographicCamera(-0.92, 0.92, 0.69, -0.69, 0.01, 40);
+      lens.position.set(0, 0.84, 4), lens.lookAt(0, 0.72, 0), scene.add(new HemisphereLight(16775935, 9599939, 2.1));
+      let sun = new DirectionalLight(16770748, 2.6), back = new DirectionalLight(10087679, 4.2);
+      sun.position.set(-4, 7, 5), back.position.set(3, 5, -4), scene.add(sun, back), stage = { c, r, scene, lens, pilots: [] };
+    }
+    let { c, r, scene, lens, pilots } = stage, p = pilots[figure];
+    p || scene.add(p = pilots[figure] = makePilot(figure)), pilots.forEach((x) => { x.visible = x === p; });
+    let rig = p.userData.rig, soft = (v) => (v = Math.max(0, Math.min(1, v)), v * v * (3 - 2 * v)), before = 0;
+    rig.blend = 1, rig.interrupted = false;
+    /** `sec` counts from the first note; after the dance the pilot keeps cheering now and then */
+    return { canvas: c, draw(sec) {
+      let w = Math.min(1400, Math.round(c.parentNode.clientWidth * 2.32 * Math.min(devicePixelRatio, 2))), h = Math.round(w * 0.75), beat = (sec - 1.14) / 0.4545, on = sec >= 1.14 && sec < 8.38, end = soft((sec - 8.12) / 0.28), n = Math.floor((sec - 14.5) / 5.5);
+      (c.width !== w || c.height !== h) && r.setSize(w, h, false);
+      rig.dance = on ? beat % 16 : null, rig.next = Infinity, rig.act = 4, rig.side = 1, rig.duration = 5, rig.start = sec < 1.14 ? -0.5 : 8.05;
+      n >= 0 && (rig.start = 14.5 + n * 5.5, rig.duration = 3.2, rig.act = [0, 4, 3][n % 3], rig.side = n % 2 ? 1 : -1);
+      rig.pose(sec, Math.max(0, Math.min(0.05, sec - before)), 0), before = sec;
+      p.rotation.y = sec < 1.14 ? 0 : (1 - end) * 0.37 * sin(beat * PI / 2) + 2 * PI * soft((sec - 6.57) / 0.94);
+      p.position.y = on ? 0.045 * Math.abs(sin(PI * beat)) * (1 - end) + 0.13 * sin(PI * soft((sec - 8.16) / 0.47)) : 0.13 * sin(PI * soft((sec - 8.16) / 0.47));
+      r.render(scene, lens);
+    } };
+  }
   function spot(i, e, t, n) {
     if (e === 0) {
       let h = players.length, u = players.indexOf(i), f = h === 4 ? 2 : Math.min(3, h), d = Math.floor(u / f), g = Math.min(h - f * d, f), x = (u % f - (g - 1) * 0.5) * 0.727, m = h > 3 ? 0.335 - d * 0.663 : 0.037;
@@ -1801,6 +1826,7 @@ let RoundedBox = class extends BoxGeometry {
     card: cardHtml, post, esc, roll,
     get players() { return players; }, get me() { return me; }, get turn() { return current; }, get over() { return over; }, get ready() { return canAct(); }, get pips() { return pips; }, get text() { return says.join(" · "); },
     cover(on) { covered = on; },
+    dancer,
   };
   window.wkPull = pullDie;
   window.wkStartBook(), window.wkStartPages(), window.wkStartUi();

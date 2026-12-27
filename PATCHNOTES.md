@@ -9,8 +9,9 @@
 <p><img src="docs/pages/patch-fresh.svg" width="100%" alt="Frisch serviert"></p>
 
 <details open>
-<summary><b>Sonntag, 27. Dezember</b> · 12 Änderungen</summary>
+<summary><b>Sonntag, 27. Dezember</b> · 13 Änderungen</summary>
 
+- 🟢 **Wolkenkurbel** · Siegestanz mit eigener Musik und Hintergrundmusik, mit eigenem Regler <sub>v1.70.44</sub>
 - 🔴 **Donnerbalken** · Die kleinen Schildchen im Regelbuch stehen mittig <sub>v1.70.43</sub>
 - 🟡 **Wolkenkurbel** · Die Ablage zeigt nur noch die neueste Karte, mit Spieler und Wirkung daneben <sub>v1.70.42</sub>
 - 🔴 **Donnerbalken** · Das Regelbuch öffnet sich in der Lobby sofort <sub>v1.70.41</sub>
