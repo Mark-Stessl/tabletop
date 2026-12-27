@@ -64,7 +64,7 @@ footer{bottom:1.6%;align-items:end}
 #modal:has(section>.tarot) .actions button:only-child,#modal:has(section>.tarot) .actions button:first-child:nth-last-child(3){grid-column:span 2}
 #hand:has(:nth-child(5)) .wing{width:min(10.3vw,12vh,137px);margin-inline:-.76vw}
 #hand:has(:nth-child(5)) .wing:is(:hover,:focus-visible)>.tarot{transform:translateY(-20%) scale(2.2)}
-:root{--wood:repeating-linear-gradient(0deg,#0000 0 25px,#2a150a55 25px 27px),linear-gradient(#855026,#5b3417);--rope:repeating-linear-gradient(#e8c080 0 5px,#8a5e2c 5px 8px);--out:cubic-bezier(.23,1,.32,1)}
+:root{--bretter:repeating-linear-gradient(0deg,#0000 0 39px,#e0a86a2e 39px 40px,#2a150a80 40px 43px),linear-gradient(#855026,#5b3417);--wood:repeating-linear-gradient(0deg,#0000 0 25px,#2a150a55 25px 27px),linear-gradient(#855026,#5b3417);--rope:repeating-linear-gradient(#e8c080 0 5px,#8a5e2c 5px 8px);--out:cubic-bezier(.23,1,.32,1)}
 #ui,#ui *{box-sizing:border-box}
 #ui{position:fixed;inset:0;z-index:18;pointer-events:none;font-family:Georgia,serif;color:#ffe6b4}
 #ui button{all:unset;box-sizing:border-box;cursor:pointer;pointer-events:auto;transition:scale .16s var(--out),background-color .2s,filter .2s}
@@ -111,10 +111,10 @@ footer{bottom:1.6%;align-items:end}
 #ui .ship{position:absolute;inset:0;width:100%;height:100%}#ui .glow,#ui .flame{transition:opacity .3s}#ui .throw:enabled .flame{animation:fl .5s ease-in-out infinite alternate;transform-origin:110px 222px}@keyframes fl{to{transform:scale(1.12,1.18)}}
 #ui .word{position:absolute;left:0;right:0;bottom:15px;text-align:center;font-size:29px;line-height:1;color:#fff;text-shadow:0 2px 0 #3b1c0a,0 0 5px #3b1c0a}
 #ui .cube{position:absolute;left:58px;top:36px;width:98px;transition:rotate .35s var(--out)}#ui .throw:enabled:hover .cube{rotate:8deg}
-#notice:not([hidden]),#modal,#ui .turn .sign{--wood:linear-gradient(#855026,#5b3417)}
+#notice:not([hidden]),#modal,#ui .turn .sign{--wood:var(--bretter)}
 .aircard>.back{border:0;border-radius:7%/5%;background:var(--rueck) center/100% 100%;transform:rotateY(180deg);box-shadow:0 5px 12px #080718aa}.aircard>.back::before,.aircard>.back::after{content:none}
 #notice:not([hidden]){background:var(--wood);border:4px solid #38200f;box-shadow:inset 0 1px 0 #e0a86a88,0 18px 40px #000b;border-radius:18px;padding:18px 26px;color:#ffe6b4}
-#notice.attack:not([hidden]){background:linear-gradient(#a03527,#611811);border-color:#ffb08a}#notice>.tarot{width:min(250px,36vh)}#notice>small{font:700 13px Georgia;letter-spacing:0;text-transform:none}
+#notice.attack:not([hidden]){background:repeating-linear-gradient(0deg,#0000 0 39px,#ffb08a2e 39px 40px,#30080580 40px 43px),linear-gradient(#a03527,#611811);border-color:#ffb08a}#notice>.tarot{width:min(250px,36vh)}#notice>small{font:700 13px Georgia;letter-spacing:0;text-transform:none}
 @media(prefers-reduced-motion:reduce){#ui *{animation:none!important;transition:none!important}}
 *{font-variant-numeric:lining-nums!important}
 #ui .leave{padding:0 14px;transition:background-color .35s ease,scale .16s var(--out)!important}
@@ -132,12 +132,12 @@ footer{bottom:1.6%;align-items:end}
 @media(hover:hover){#modal .actions button:hover{background:#00000066;color:#fff}#modal .actions button:first-of-type:hover{background:linear-gradient(#ffeaa9,#eba845);color:#2a1607}}
 #modal.karte.karte.karte{background:none;border:0;box-shadow:none;width:fit-content;max-width:94vw;max-height:none;padding:0;overflow:visible;transform:none;align-items:center;gap:26px}#modal.karte.karte.karte[open]{display:flex}
 #modal.karte.karte.karte .dialogtitle{display:none}#modal.karte.karte.karte section>.tarot{width:min(264px,38vh);height:auto;margin:0;box-shadow:0 22px 44px #000a}
-#modal.karte.karte.karte .actions{display:flex;flex-direction:column;flex-wrap:nowrap;align-items:stretch;justify-content:flex-start;gap:9px;width:310px;max-height:min(396px,64vh);margin:0;padding:20px;overflow:auto;scrollbar-width:thin;scrollbar-color:#d9a24a #0000;text-align:left;background:linear-gradient(#855026,#5b3417);border:3px solid #38200f;border-radius:16px;box-shadow:inset 0 1px 0 #e0a86a88,0 18px 36px #000a;transition:opacity .2s,transform .3s var(--out)}
+#modal.karte.karte.karte .actions{display:flex;flex-direction:column;flex-wrap:nowrap;align-items:stretch;justify-content:flex-start;gap:9px;width:310px;max-height:min(396px,64vh);margin:0;padding:20px;overflow:auto;scrollbar-width:thin;scrollbar-color:#d9a24a #0000;text-align:left;background:var(--bretter);border:3px solid #38200f;border-radius:16px;box-shadow:inset 0 1px 0 #e0a86a88,0 18px 36px #000a;transition:opacity .2s,transform .3s var(--out)}
 @starting-style{#modal.karte.karte.karte[open] .actions{opacity:0;transform:translateX(-26px)}}#modal.karte.karte.karte.weg .actions{opacity:0;transform:translateX(-18px)}
 #modal.karte.karte.karte h3{margin:0 0 3px;font:700 22px/1.2 Georgia;color:#ffe49c}#modal.karte.karte.karte .actions p{margin:0 0 5px;font:15px/1.4 system-ui;color:#fff}
 #modal.karte.karte.karte .actions button{flex:none;min-width:0}
 #modal.karte.karte.karte .actions button.minor,#modal.karte.karte.karte .actions button.minor:first-of-type{background:#0000003d;color:#ffe6b4}@media(hover:hover){#modal.karte.karte.karte .actions button.minor:hover{background:#00000066;color:#fff}}
-#modal.karte.karte.karte .actions button.target{justify-content:flex-start;gap:12px;background:#0000003d;color:#fff;border-left-width:2px!important;border-left-color:#0000!important}@media(hover:hover){#modal.karte.karte.karte .actions button.target:hover{background:#ffdf8a;color:#2a1607}}
+#modal.karte.karte.karte .actions button.target{justify-content:flex-start;gap:12px;background:#432511;color:#fff;border:2px solid #ffc76f}@media(hover:hover){#modal.karte.karte.karte .actions button.target:hover{background:#ffdf8a;color:#2a1607}}
 #modal.karte.karte.karte .target svg{height:34px}#modal.karte.karte.karte .target i{margin-left:auto;font:600 14px system-ui;opacity:.85}
 #modal.karte.karte.karte .actions:has(.feld){display:grid;grid-template-columns:1fr 1fr;gap:7px;max-height:min(470px,70vh)}#modal.karte.karte.karte .actions:has(.feld) :is(h3,p){grid-column:1/-1}#modal.karte.karte.karte .actions button.feld{min-height:44px;padding:0 13px;font-size:16px}#modal.karte.karte.karte .feld i{font:700 16px Georgia;color:#ffd77f;opacity:1}#modal.karte.karte.karte .feld:hover i{color:inherit}
 #modal.karte.karte.karte .actions button{white-space:nowrap}
@@ -155,12 +155,23 @@ html.wirft,html.wirft *{cursor:grabbing!important}.wirft #ui .cube{opacity:0}#ui
 .reihe b{display:flex;align-items:center;justify-content:center;gap:8px;font:700 18px/1.2 Georgia;color:#fff}.reihe b i{width:13px;height:13px;border-radius:50%;background:var(--c);box-shadow:0 0 0 2px #fff}#modal .reihe small{display:block!important;margin-top:5px;font:600 14px/1.3 system-ui;letter-spacing:0;text-transform:none;color:#ffdf9a}.reihe article>:not(.tarot){transition:opacity .22s .16s}@starting-style{.reihe article>:not(.tarot){opacity:0}}
 #modal.stapel .actions{margin:0}#modal#modal#modal.stapel .actions button{flex:none;min-width:190px}#modal.stapel.weg :is(.dialogtitle,.actions,article>b,article>small){opacity:0;transition:opacity .14s}
 #reveal:not([hidden]){gap:0;background:#070c24d9;backdrop-filter:none;transition:opacity .3s}@starting-style{#reveal:not([hidden]){opacity:0}}#reveal.weg{opacity:0;pointer-events:none}
-#reveal .schild{position:absolute;top:0;padding:16px 40px 18px;margin-top:max(40px,calc(50vh - 330px));background:linear-gradient(#855026,#5b3417);border:4px solid #38200f;border-radius:16px;box-shadow:inset 0 1px 0 #e0a86a88,0 16px 30px #000a;transition:translate .5s var(--out)}@starting-style{#reveal .schild{translate:0 -260px}}#reveal .schild i{position:absolute;bottom:calc(100% + 2px);left:44px;width:6px;height:60vh;background:var(--rope,#d9a86a)}#reveal .schild i+i{left:auto;right:44px}#reveal .schild h2{margin:0;font:700 30px/1.1 Georgia;color:#ffe49c;text-shadow:0 2px 0 #2a1409}
+#reveal .schild{position:absolute;top:0;padding:16px 40px 18px;margin-top:max(40px,calc(50vh - 330px));background:var(--bretter);border:4px solid #38200f;border-radius:16px;box-shadow:inset 0 1px 0 #e0a86a88,0 16px 30px #000a;transition:translate .5s var(--out)}@starting-style{#reveal .schild{translate:0 -260px}}#reveal .schild i{position:absolute;bottom:calc(100% + 2px);left:44px;width:6px;height:60vh;background:var(--rope,#d9a86a)}#reveal .schild i+i{left:auto;right:44px}#reveal .schild h2{margin:0;font:700 30px/1.1 Georgia;color:#ffe49c;text-shadow:0 2px 0 #2a1409}
 #reveal .options{gap:46px;margin-top:92px}#reveal .choice{width:min(258px,36vh);margin:0;transition:transform .28s var(--out),opacity .25s}#reveal .choice>.tarot{box-shadow:0 20px 40px #000a;transition:box-shadow .25s}
 #reveal .choice:first-child{rotate:-2.500deg}#reveal .choice:last-child{rotate:2.500deg}#reveal .choice:active:not(:disabled){transform:scale(.98)}
 @media(hover:hover){#reveal .choice:hover:not(:disabled){transform:translateY(-14px) scale(1.04)}#reveal .choice:hover:not(:disabled)>.tarot{box-shadow:0 0 0 3px #ffd77f,0 26px 50px #000c}#reveal .options:has(.choice:hover:not(:disabled)) .choice:not(:hover){opacity:.6}}
 #ui[hidden],#ui [hidden]{display:none!important}
-#ui .again{position:fixed;right:26px;bottom:26px;pointer-events:auto;font-size:19px}
+#ui .again{position:fixed;left:50%;bottom:34px;translate:-50% 0;pointer-events:auto;display:flex;align-items:center;height:2.3em;padding:0 1.6em;border-radius:.6em;font:700 32px Georgia;color:#2a1607;background:linear-gradient(#ffeaa0,#f0ab3c);border:3px solid #38200f;box-shadow:inset 0 2px 0 #ffffff80,0 6px 0 #a1610f,0 6px 0 3px #38200f,0 0 26px 4px #ffd35c88;transition:translate .14s var(--out),filter .14s;animation:ergebnis .6s var(--out) .5s backwards,lockt 2.2s ease-in-out 1.2s infinite}#ui .again:hover{translate:-50% -3px;filter:brightness(1.07)}#ui .again:active{translate:-50% .2em}
+@keyframes ergebnis{from{opacity:0;transform:translateY(60px)}}@keyframes lockt{50%{box-shadow:inset 0 2px 0 #ffffff80,0 6px 0 #a1610f,0 6px 0 3px #38200f,0 0 56px 16px #ffd35ccc}}
+.choice:disabled{opacity:1}.aircard.wahl>.tarot{box-shadow:0 20px 40px #000a}
+#notice .stempel{position:absolute;left:50%;top:56%;translate:-50% -50%;rotate:-13deg;padding:.12em .5em;border:5px solid #e2301f;border-radius:10px;background:#fff1dcf2;color:#d3241a;font:700 34px/1.15 Georgia;letter-spacing:.03em;text-transform:uppercase;opacity:0}
+/* the fields a card lets you choose from */
+#ziele{position:fixed;inset:0;z-index:15;pointer-events:none}#ziele.weg button{pointer-events:none;opacity:0;transition:opacity .28s}#ziele.weg .gewaehlt{opacity:0;scale:1.35;transition:opacity .3s,scale .3s var(--out)}
+#ziele button{--r:#ffd45e;position:absolute;padding:0;pointer-events:auto;cursor:pointer;border:0;border-radius:50%;background:none;filter:none;box-shadow:0 0 0 4px var(--r),0 0 0 6px #1b0c04,0 0 22px 7px var(--r);animation:zielda .3s var(--out) calc(var(--i)*38ms) backwards;transition:scale .18s var(--out)}
+#ziele .gut{--r:#7df08a}#ziele .schlecht{--r:#ff6a55}
+#ziele b{position:absolute;left:50%;top:0;translate:-50% -72%;min-width:32px;padding:0 8px;border-radius:16px;font:700 20px/30px Georgia;text-align:center;color:#1b0c04;background:var(--r);border:2px solid #1b0c04}
+#ziele span{position:absolute;left:50%;bottom:calc(100% + 28px);translate:-50% 5px;padding:7px 14px;border-radius:10px;font:700 16px/1.2 Georgia;color:#ffe6b4;white-space:nowrap;background:var(--wood);border:2px solid #38200f;box-shadow:0 8px 16px #000a;opacity:0;pointer-events:none;transition:opacity .15s,translate .15s var(--out)}
+#ziele button:focus-visible{outline:3px solid #fff;outline-offset:7px}#ziele button:is(:hover,:focus-visible){z-index:3;filter:none;scale:1.12}#ziele button:is(:hover,:focus-visible) span{opacity:1;translate:-50% 0}
+@keyframes zielda{from{opacity:0;scale:.7}}@media(prefers-reduced-motion:reduce){#ziele button,#ui .again{animation:none}}
 #ui .fly b{white-space:nowrap;max-width:86px;overflow:hidden;text-overflow:ellipsis}
 /* lies unseen over the glowing card, for the mouse and the keyboard */
 #take{position:fixed;z-index:20;padding:0;border:0;border-radius:8px;background:none;box-shadow:none;font-size:0;cursor:pointer}#take:focus-visible{outline:2px solid #fff3c4;outline-offset:4px}

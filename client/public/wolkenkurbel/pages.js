@@ -204,14 +204,14 @@ ${Array.from({ length: 22 }, (_, i) => `<i class="fetz" style="left:${i * 4.6 - 
       const inIt = roll.flatMap((v, i) => (v ? [i] : [])), best = Math.max(...roll), top = inIt.filter((i) => roll[i] === best);
       inIt.forEach((i, k) => {
         const bowl = $('.mulde', all[i]), old = $('.wurf', bowl), side = k % 2 ? 1 : -1, delay = k * 90;
-        if (old) play(old, [{ opacity: 1 }, { opacity: 0 }], { duration: 160, fill: 'both' }).finished.then(() => old.remove());
+        if (old) play(old, [{ scale: 1 }, { scale: 0.01 }], { duration: 180, easing: 'cubic-bezier(.5,0,.8,.4)', fill: 'both' }).finished.then(() => old.remove());
         const die = document.createElement('span');
         die.className = 'wurf', die.innerHTML = cube, bowl.append(die);
         const [x, y] = LIE[roll[i] - 1], rest = `rotateX(${x}deg) rotateY(${y}deg)`;
         $('.cube3', die).style.transform = rest;
         play($('.cube3', die), [{ transform: `rotateX(${x + 720 + 90 * side}deg) rotateY(${y - side * 540}deg)` }, { transform: rest }], { duration: 1150, delay, easing: 'cubic-bezier(.2,.65,.35,1)' });
-        // falls, jumps twice and stays
-        play(die, [{ translate: side * 60 + 'px -15em', opacity: 0, easing: 'cubic-bezier(.5,0,.9,.6)' }, { opacity: 1, offset: 0.1, easing: 'cubic-bezier(.5,0,.9,.6)' }, { translate: side * 26 + 'px 0', offset: 0.3, easing: 'cubic-bezier(.2,.7,.5,1)' }, { translate: side * 12 + 'px -2.6em', offset: 0.47, easing: 'cubic-bezier(.5,0,.8,.4)' }, { translate: side * 4 + 'px 0', offset: 0.64, easing: 'cubic-bezier(.2,.7,.5,1)' }, { translate: side + 'px -.7em', offset: 0.75, easing: 'cubic-bezier(.5,0,.8,.4)' }, { translate: '0 0', offset: 0.86 }, { translate: '0 0' }], { duration: 1150, delay, easing: 'linear' });
+        // falls, jumps twice and stays; it grows instead of fading in, see-through things are drawn flat
+        play(die, [{ translate: side * 60 + 'px -13em', scale: 0.01, easing: 'cubic-bezier(.5,0,.9,.6)' }, { scale: 1, offset: 0.14, easing: 'linear' }, { translate: side * 26 + 'px 0', scale: 1, offset: 0.3, easing: 'cubic-bezier(.2,.7,.5,1)' }, { translate: side * 12 + 'px -2.6em', offset: 0.47, easing: 'cubic-bezier(.5,0,.8,.4)' }, { translate: side * 4 + 'px 0', offset: 0.64, easing: 'cubic-bezier(.2,.7,.5,1)' }, { translate: side + 'px -.7em', offset: 0.75, easing: 'cubic-bezier(.5,0,.8,.4)' }, { translate: '0 0', offset: 0.86 }, { translate: '0 0' }], { duration: 1150, delay, easing: 'linear' });
       });
       // the sound of a real throw, moved so that its first knock meets the first touch
       const t = window.wkWurf?.throwTo([0, 1, 0], wkWurf.lying([5.36, 0.634, 0], [0, 0, 0, 1]));

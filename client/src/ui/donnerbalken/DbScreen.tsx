@@ -27,6 +27,7 @@ interface Props {
 }
 
 const PAGE = `${import.meta.env.BASE_URL}donnerbalken/index.html`;
+const BOOK = `${import.meta.env.BASE_URL}donnerbalken/buch.html`;
 const FILES = ['style.css', 'three.js', 'art.js', 'game.js', 'net.js', 'media/motifs.webp', ...[1, 2, 3, 4, 5].map((n) => `media/art${n}.webp`)];
 
 export function DbScreen({ room, seats, game, myId, host, hostTab, onAdd, onRemove, onStart, onAction, onPoint, onLeave }: Props) {
@@ -36,13 +37,28 @@ export function DbScreen({ room, seats, game, myId, host, hostTab, onAdd, onRemo
   // the rulebook lives in the frame: the lobby steps aside while it is open
   const [rules, setRules] = useState(false);
   // Setting up the table stops the page for a moment, so the lobby lies on a painting of it and the table itself comes
-  // with the match, or with the first look into the rule book. Its files are fetched beforehand.
+  // with the match. Its files are fetched beforehand. The rule book of the lobby is a page of its own without the table.
+  const book = useRef<HTMLIFrameElement>(null);
+  const [bookUp, setBookUp] = useState(false);
+  const [shelf, setShelf] = useState(false);
   const [reading, setReading] = useState(false);
   const [table, setTable] = useState(false);
-  const wanted = !!game || reading;
+  const wanted = !!game;
   useEffect(() => {
     if (!wanted) return;
     const wait = setTimeout(() => setTable(true), 340); // the loading screen is up by then
+    return () => clearTimeout(wait);
+  }, [wanted]);
+  // the book is fetched once the lobby stands, so that a click opens it at once
+  useEffect(() => {
+    if (wanted) {
+      setShelf(false);
+      setBookUp(false);
+      setRules(false);
+      setReading(false);
+      return;
+    }
+    const wait = setTimeout(() => setShelf(true), 900);
     return () => clearTimeout(wait);
   }, [wanted]);
   useEffect(() => {
@@ -60,26 +76,31 @@ export function DbScreen({ room, seats, game, myId, host, hostTab, onAdd, onRemo
   handlers.current = { onAction, onPoint, onStart, onLeave };
   useEffect(() => {
     const onMessage = (e: MessageEvent) => {
-      if (e.origin !== location.origin || e.source !== frame.current?.contentWindow) return;
+      if (e.origin !== location.origin) return;
       const m = e.data as { db?: string; action?: donnerbalken.Action; on?: DbPoint | null; click?: boolean };
+      if (book.current && e.source === book.current.contentWindow) {
+        if (m.db === 'bookReady') setBookUp(true);
+        else if (m.db === 'rulesClosed') setRules(false);
+        return;
+      }
+      if (e.source !== frame.current?.contentWindow) return;
       if (m.db === 'ready') setReady((n) => n + 1);
       else if (m.db === 'action' && m.action) handlers.current.onAction(m.action);
       else if (m.db === 'point') handlers.current.onPoint(m.on ?? null, !!m.click);
       else if (m.db === 'again') handlers.current.onStart();
       else if (m.db === 'leave') handlers.current.onLeave();
-      else if (m.db === 'rulesClosed') setRules(false);
     };
     addEventListener('message', onMessage);
     return () => removeEventListener('message', onMessage);
   }, []);
 
   useEffect(() => {
-    if (!ready || !reading) return;
+    if (!bookUp || !reading) return;
     setReading(false);
     setRules(true);
-    post({ db: 'rules' });
-    frame.current?.focus();
-  }, [ready, reading]);
+    book.current?.contentWindow?.postMessage({ db: 'rules' }, location.origin);
+    book.current?.focus();
+  }, [bookUp, reading]);
 
   useEffect(() => {
     if (ready && game) post({ db: 'state', game, seats, hostId: room.hostId, playerId: myId });
@@ -132,6 +153,15 @@ export function DbScreen({ room, seats, game, myId, host, hostTab, onAdd, onRemo
           onRules={reading ? undefined : () => setReading(true)}
         />
         </div>
+      )}
+      {!game && (shelf || reading) && (
+        <iframe
+          ref={book}
+          src={BOOK}
+          title="Regelbuch"
+          className="absolute inset-0 size-full border-0"
+          style={{ pointerEvents: rules ? 'auto' : 'none' }}
+        />
       )}
       <GameLoading game="donnerbalken" show={!!game && !ready} />
     </div>

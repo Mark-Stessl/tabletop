@@ -120,6 +120,16 @@ describe('wolkenkurbel rules', () => {
     expect(s.current).toBe(1);
   });
 
+  it('asks for the steps as soon as Sonnenwind or Punktlandung is played, without a roll', () => {
+    for (const [card, options] of [[CARD.sun, [1, 2, 3, 4, 5, 6, 7, 8, 9]], [CARD.exact, [1, 2, 3]]] as const) {
+      let s = act(table((x) => (x.players[0]!.hand = [card])), { type: 'play', card: 0 });
+      expect(s.ask).toEqual({ kind: 'steps', options, dice: [] });
+      s = act(s, { type: 'steps', n: 2 });
+      expect(s.players[0]!.pos).toBe(2);
+      expect(s.current).toBe(1);
+    }
+  });
+
   it('ends on field 100, more steps are lost', () => {
     const s = act(
       table((x) => {

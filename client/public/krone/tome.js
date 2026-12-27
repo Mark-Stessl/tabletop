@@ -100,8 +100,8 @@ window.realmTome = function (K, train) {
     }
     const pull = (grip.x - e.clientX) * grip.way, dt = e.timeStamp - grip.time;
     if (dt > 0) { grip.speed = 0.6 * ((grip.last - e.clientX) * grip.way) / dt + 0.4 * grip.speed; grip.last = e.clientX; grip.time = e.timeStamp; }
-    // the first and the last page only give a little
-    if (!grip.leaf) return void (leaves.style.translate = 14 * (1 - Math.exp(-Math.max(0, pull) / 160)) * -grip.way + 'px 0');
+    // before the first and after the last page there is nothing to turn
+    if (!grip.leaf) return;
     grip.p = Math.acos(Math.max(-1, Math.min(1, 1 - pull / grip.reach))) / Math.PI;
     grip.leaf.hold(grip.p);
   });
@@ -112,7 +112,6 @@ window.realmTome = function (K, train) {
     // the click that follows a drag is not meant for a button
     setTimeout(() => (dragged = false));
     leaves.classList.remove('held');
-    leaves.style.translate = '';
     if (!leaf) return;
     const over = e.type === 'pointerup' && (!still && Math.abs(speed) > 0.25 ? speed > 0 : p > 0.5);
     leaf.settle(over, 180 + 340 * (over ? 1 - p : p));
