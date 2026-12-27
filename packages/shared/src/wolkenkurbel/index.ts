@@ -59,6 +59,8 @@ export function fieldAt(n: number): Field {
 export type Why = 'field' | 'gold' | 'post' | 'swap' | 'level' | 'fall' | 'round';
 
 export type Event =
+  /** who begins: the highest die; equals throw again in the next round (0 = no longer in it) */
+  | { type: 'lots'; rounds: number[][] }
   | { type: 'turn'; p: number }
   /** a card leaves a hand for the discard pile */
   | { type: 'card'; p: number; card: number; as: 'play' | 'discard' | 'chute' | 'toll'; target?: number; field?: number; steps?: number }
@@ -218,9 +220,24 @@ export const liftFrom = (f: number) => Math.min(GOAL, 2 * f - rides[f]!);
 
 // ---------- the game ----------
 
+/** Everybody throws one die, the highest begins; equals throw again. */
+export function castLots(n: number, rng: Rng): { rounds: number[][]; first: number } {
+  const rounds: number[][] = [];
+  let left = Array.from({ length: n }, (_, i) => i);
+  while (left.length > 1) {
+    const roll = Array.from({ length: n }, (_, i) => (left.includes(i) ? rng.int(1, 6) : 0));
+    // a seventh throw would only bore: then the first of the equals begins
+    const best = Math.max(...roll);
+    rounds.push(roll);
+    left = left.filter((i) => roll[i] === best);
+    if (rounds.length === 6) break;
+  }
+  return { rounds, first: left[0]! };
+}
+
 export function createGame(seats: { id: string; name: string; color: string }[], rng: Rng): State {
   if (seats.length < MIN_PLAYERS || seats.length > MAX_PLAYERS) throw new Error('2 to 6 players');
-  const first = rng.int(0, seats.length - 1);
+  const { rounds, first } = castLots(seats.length, rng);
   const s: State = {
     phase: 'play',
     seq: 0,
@@ -235,7 +252,7 @@ export function createGame(seats: { id: string; name: string; color: string }[],
     chain: [],
     waste: [],
     winner: null,
-    events: [{ type: 'turn', p: first }],
+    events: [{ type: 'lots', rounds }, { type: 'turn', p: first }],
   };
   for (const p of s.players) {
     const one = deal(rng, []);

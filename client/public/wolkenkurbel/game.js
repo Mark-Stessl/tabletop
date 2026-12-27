@@ -1640,7 +1640,13 @@ let RoundedBox = class extends BoxGeometry {
         let fresh = v.match !== match && !v.seq;
         match = v.match, picked = null, choice.hidden = true, $("#table").inert = false, setUp(v), shownView = v, refresh();
         // the first cards come from the pile
-        if (fresh) await pause(650), await Promise.all([...handBox.children].map((w, k) => dealTo(deck, w, 568, k * 171)));
+        let lots = fresh && !queue.length && v.events.find((e) => e.type === "lots");
+        if (lots) {
+          handBox.style.visibility = "hidden";
+          try { await pause(500), await window.wkPages.lots(lots.rounds, players, me); } catch (error) { console.error(error), document.querySelector("#lots")?.remove(), document.body.classList.remove("losen"); }
+          handBox.style.visibility = "";
+        }
+        if (fresh) await pause(lots ? 60 : 650), await Promise.all([...handBox.children].map((w, k) => dealTo(deck, w, 568, k * 171)));
       }
     }
     busy = false, refresh();

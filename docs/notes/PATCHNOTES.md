@@ -1,5 +1,10 @@
 # Patch notes
 
+- `v1.70.34` · 2026-12-27 · Wolkenkurbel: 🟡 **Überarbeitung** · Bots und Figuren wechseln in der Lobby jetzt weich, nichts springt mehr
+
+- `v1.70.33` · 2026-12-27 · Wolkenkurbel: 🟢 **Neu** · Am Anfang würfeln alle aus, wer beginnt
+
+
 - `v1.70.32` · 2026-12-27 · Wolkenkurbel: 🟢 **Neu** · Neues Spiel! Eine Ballonregatta über vier Inseln für 2 bis 6 Spieler, mit Karten, Stürmen, Bots und einem Würfel zum selber Werfen
 
 
