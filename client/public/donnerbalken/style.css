@@ -683,6 +683,9 @@ html body #game .bar span{font-size:13px}
 .pips19 i{width:8px;height:8px;border-radius:2px;margin:0 2px;box-shadow:0 0 0 1px #ffd779,0 0 0 2px var(--lead)}
 html body dialog .path19 .tag19{font-size:var(--t2);font-weight:700;gap:7px;padding:3px 12px}
 .tag19 .pips19 i{width:8px;height:8px}
+/* the words in the little signs stand in the middle of their letters, not of the line */
+html body dialog .path19 .tag19{display:block;padding:9px 13px;line-height:1.2;white-space:nowrap;text-box:trim-both cap alphabetic}
+.path19 .tag19 .pips19{display:inline-flex;margin:0 7px 0 0;vertical-align:baseline}
 html body dialog .cost19{font-size:var(--t2)}
 
 /* windows: one heading size, one text size */

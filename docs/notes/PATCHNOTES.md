@@ -1,5 +1,10 @@
 # Patch notes
 
+- `v1.70.43` · 2026-12-27 · Donnerbalken: 🔴 **Fix** · Die kleinen Schildchen im Regelbuch stehen mittig
+
+- `v1.70.42` · 2026-12-27 · Wolkenkurbel: 🟡 **Überarbeitung** · Die Ablage zeigt nur noch die neueste Karte, mit Spieler und Wirkung daneben
+
+
 - `v1.70.41` · 2026-12-27 · Donnerbalken: 🔴 **Fix** · Das Regelbuch öffnet sich in der Lobby sofort
 
 - `v1.70.40` · 2026-12-27 · Wolkenkurbel: 🔴 **Fix** · Im Regelbuch bewegt sich die letzte Seite nicht mehr mit
