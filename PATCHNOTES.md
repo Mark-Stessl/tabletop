@@ -6,20 +6,40 @@
 
 <p align="center">🟢 <b>Neu</b> &nbsp;&nbsp; 🟡 <b>Überarbeitung</b> &nbsp;&nbsp; 🔴 <b>Fix</b></p>
 
-<p><img src="docs/pages/patch-fresh.svg" width="100%" alt="Frisch serviert"></p>
+<table><tr><td>
+<details>
+<summary><a name="patch-v1-70-63"><img align="middle" src="docs/pages/patch-v1-70-63.svg" width="96%" alt="Glutruine: Nacht über der Burg"></a></summary>
 
-<details open>
-<summary><b>Montag, 28. Dezember</b> · 2 Änderungen</summary>
+> Dieser Patch bringt Neues, Überarbeitungen und Fehlerbehebungen.
 
-- 🔴 **Glutruine** · Der Name unter der Truhe verschwindet nicht mehr hinter dem Banner <sub>v1.70.62</sub>
-- 🟢 **Glutruine** · Die Ruine steht im Hof einer echten Burg, mit Treppen rundherum, Türmen, Bannern und Nachthimmel mit Mond, Sternen und Sternschnuppen <sub>v1.70.61</sub>
+## 📋 Patch-Details
+
+### Schauplatz
+
+- 🟢 **Neu** · Die Ruine steht im Hof einer echten Burg, mit Treppen rundherum, Türmen, einem Tor und Bannern
+- 🟢 **Neu** · Nachthimmel mit Mond, Milchstraße, ziehenden Wolken und Sternschnuppen
+- 🟡 **Überarbeitung** · Burg und Himmel liegen im Dunkeln, die Bühne mit der Ruine bleibt hell
+- 🟡 **Überarbeitung** · Beim Ablegen schaut die Kamera kurz mehr von oben
+
+### Musik und Klänge
+
+- 🟢 **Neu** · Eigene Musik: „Unter dem Berg“ läuft unter dem Spiel
+- 🟢 **Neu** · Juwel, Krone und Drachenei klingen schon, wenn du sie findest
+- 🟡 **Überarbeitung** · Jede Beute hat ihren eigenen Klang, wenn sie in die Truhe fällt
+
+### Sonstiges
+
+- 🟡 **Überarbeitung** · Neues Bild im Hauptmenü, jetzt mit der Drachentruhe
+- 🔴 **Fix** · Der Name unter der Truhe verschwindet nicht mehr hinter dem Banner
 
 </details>
+</td></tr></table>
 
-<p align="center"><img src="docs/pages/patch-v1-70-60.svg" width="100%" alt="Alle: Ballons, Beute und Drachen"></p>
+<p><img src="docs/pages/patch-archive.svg" width="100%" alt="Frühere große Patches"></p>
 
+<table><tr><td>
 <details>
-<summary><b>Alle Details lesen</b></summary>
+<summary><a name="patch-v1-70-60"><img align="middle" src="docs/pages/patch-v1-70-60.svg" width="96%" alt="Alle: Ballons, Beute und Drachen"></a></summary>
 
 > Dieser Patch bringt Neues, Überarbeitungen und Fehlerbehebungen.
 
@@ -101,13 +121,11 @@
 - 🔴 **Fix** · Lumos Avatar hat nur noch die großen Zähne
 
 </details>
+</td></tr></table>
 
-<p><img src="docs/pages/patch-archive.svg" width="100%" alt="Frühere große Patches"></p>
-
-<p><img src="docs/pages/patch-v1-70-0.svg" width="100%" alt="Krone: Neues Spiel: Die zersplitterte Krone"></p>
-
+<table><tr><td>
 <details>
-<summary>Details</summary>
+<summary><a name="patch-v1-70-0"><img align="middle" src="docs/pages/patch-v1-70-0.svg" width="96%" alt="Krone: Neues Spiel: Die zersplitterte Krone"></a></summary>
 
 > Dieser Patch bringt Neues, Überarbeitungen und Fehlerbehebungen.
 
@@ -125,11 +143,11 @@
 - 🔴 **Drachenhort** · Krone und Kelch beim Drachen sind nicht mehr durchsichtig; schönere Fackeln und Münzen <sub>v1.69.1</sub>
 
 </details>
+</td></tr></table>
 
-<p><img src="docs/pages/patch-v1-69-0.svg" width="100%" alt="Drachenhort: Rangliste und ein lautes „Du bist dran“"></p>
-
+<table><tr><td>
 <details>
-<summary>Details</summary>
+<summary><a name="patch-v1-69-0"><img align="middle" src="docs/pages/patch-v1-69-0.svg" width="96%" alt="Drachenhort: Rangliste und ein lautes „Du bist dran“"></a></summary>
 
 > Dieser Patch bringt Neues, Überarbeitungen und Fehlerbehebungen.
 
@@ -140,11 +158,11 @@
 - 🟡 **Drachenhort** · Online-Punkt und ✕ sitzen an den Ecken der Wappen; im Spiel steht nur noch der Raum-Code <sub>v1.68.1</sub>
 
 </details>
+</td></tr></table>
 
-<p><img src="docs/pages/patch-v1-68-0.svg" width="100%" alt="Drachenhort: Banner aufgeräumt"></p>
-
+<table><tr><td>
 <details>
-<summary>Details</summary>
+<summary><a name="patch-v1-68-0"><img align="middle" src="docs/pages/patch-v1-68-0.svg" width="96%" alt="Drachenhort: Banner aufgeräumt"></a></summary>
 
 > Dieser Patch bringt Neues, Überarbeitungen und Fehlerbehebungen.
 
@@ -154,11 +172,11 @@
 - 🟡 **Überarbeitung** · „Du bist dran“ hat ein eigenes Banner
 
 </details>
+</td></tr></table>
 
-<p><img src="docs/pages/patch-v1-67-0.svg" width="100%" alt="Drachenhort: Die Burgmauer"></p>
-
+<table><tr><td>
 <details>
-<summary>Details</summary>
+<summary><a name="patch-v1-67-0"><img align="middle" src="docs/pages/patch-v1-67-0.svg" width="96%" alt="Drachenhort: Die Burgmauer"></a></summary>
 
 > Dieser Patch bringt Neues, Überarbeitungen und Fehlerbehebungen.
 
@@ -169,11 +187,11 @@
 - 🔴 **Fix** · Die Zeichen auf den Wappen sitzen jetzt in der Mitte
 
 </details>
+</td></tr></table>
 
-<p><img src="docs/pages/patch-v1-66-0.svg" width="100%" alt="Drachenhort: Neuer Look für die Ruine"></p>
-
+<table><tr><td>
 <details>
-<summary>Details</summary>
+<summary><a name="patch-v1-66-0"><img align="middle" src="docs/pages/patch-v1-66-0.svg" width="96%" alt="Drachenhort: Neuer Look für die Ruine"></a></summary>
 
 > Dieser Patch bringt Neues, Überarbeitungen und Fehlerbehebungen.
 
@@ -193,11 +211,11 @@
 - 🟡 **Überarbeitung** · Die Regeln sind eine Schriftrolle mit Bildern
 
 </details>
+</td></tr></table>
 
-<p><img src="docs/pages/patch-v1-65-0.svg" width="100%" alt="Drachenhort: Neues Spiel: Drachenhort"></p>
-
+<table><tr><td>
 <details>
-<summary>Details</summary>
+<summary><a name="patch-v1-65-0"><img align="middle" src="docs/pages/patch-v1-65-0.svg" width="96%" alt="Drachenhort: Neues Spiel: Drachenhort"></a></summary>
 
 > Dieser Patch bringt Neues, Überarbeitungen und Fehlerbehebungen.
 
@@ -215,11 +233,11 @@
 - 🔴 **Donnerbalken** · Siegerbild bleibt ruhig, Geheimgang zoomt nicht mehr, sanfterer Regenguss, Holzwurm am Klo gut sichtbar, Jägerin trägt den Bogen auf dem Rücken, kein goldener Rand mehr <sub>v1.64.1</sub>
 
 </details>
+</td></tr></table>
 
-<p><img src="docs/pages/patch-v1-64-0.svg" width="100%" alt="Donnerbalken: Duell am Tisch"></p>
-
+<table><tr><td>
 <details>
-<summary>Details</summary>
+<summary><a name="patch-v1-64-0"><img align="middle" src="docs/pages/patch-v1-64-0.svg" width="96%" alt="Donnerbalken: Duell am Tisch"></a></summary>
 
 > Dieser Patch bringt Neues, Überarbeitungen und Fehlerbehebungen.
 
@@ -236,11 +254,11 @@
 - 🟢 **Donnerbalken** · Wer dran ist, zeigt als Geisterhand am Tisch, worauf er schaut und was er wählt, auch die Bots <sub>v1.63.1</sub>
 
 </details>
+</td></tr></table>
 
-<p><img src="docs/pages/patch-v1-63-0.svg" width="100%" alt="Donnerbalken: Donnerbalken: Feinschliff"></p>
-
+<table><tr><td>
 <details>
-<summary>Details</summary>
+<summary><a name="patch-v1-63-0"><img align="middle" src="docs/pages/patch-v1-63-0.svg" width="96%" alt="Donnerbalken: Donnerbalken: Feinschliff"></a></summary>
 
 > Dieser Patch bringt Neues, Überarbeitungen und Fehlerbehebungen.
 
@@ -254,11 +272,11 @@
 - 🔴 **Fix** · Das Regelbuch öffnet weich aus der Lobby
 
 </details>
+</td></tr></table>
 
-<p><img src="docs/pages/patch-v1-62-0.svg" width="100%" alt="Donnerbalken: Donnerbalken ersetzt Pecunia non olet"></p>
-
+<table><tr><td>
 <details>
-<summary>Details</summary>
+<summary><a name="patch-v1-62-0"><img align="middle" src="docs/pages/patch-v1-62-0.svg" width="96%" alt="Donnerbalken: Donnerbalken ersetzt Pecunia non olet"></a></summary>
 
 > Dieser Patch bringt Neues, Überarbeitungen und Fehlerbehebungen.
 
@@ -292,11 +310,11 @@
 - 🟢 **Schnappalarm** · Glimm, der Hortdrache, sitzt als viertes Tier am Tisch, mit Münzen und Kristallen rundherum <sub>v1.61.62</sub>
 
 </details>
+</td></tr></table>
 
-<p><img src="docs/pages/patch-v1-61-61.svg" width="100%" alt="Alle: Neue Spiele, neue Looks"></p>
-
+<table><tr><td>
 <details>
-<summary>Details</summary>
+<summary><a name="patch-v1-61-61"><img align="middle" src="docs/pages/patch-v1-61-61.svg" width="96%" alt="Alle: Neue Spiele, neue Looks"></a></summary>
 
 > Dieser Patch bringt Neues, Überarbeitungen und Fehlerbehebungen.
 
@@ -382,11 +400,11 @@
 - 🔴 **Fix** · Die geöffnete Kartenansicht bleibt offen, wenn das Spiel weiterläuft
 
 </details>
+</td></tr></table>
 
-<p><img src="docs/pages/patch-v1-61-0.svg" width="100%" alt="Seeschlacht: Seeschlacht: Schiffe versenken auf der Kommandobrücke"></p>
-
+<table><tr><td>
 <details>
-<summary>Details</summary>
+<summary><a name="patch-v1-61-0"><img align="middle" src="docs/pages/patch-v1-61-0.svg" width="96%" alt="Seeschlacht: Seeschlacht: Schiffe versenken auf der Kommandobrücke"></a></summary>
 
 > Dieser Patch bringt Neues, Überarbeitungen und Fehlerbehebungen.
 
@@ -410,11 +428,11 @@
 - 🔴 **Alle** · Handy: Orakel ohne Überlappungen (kompakter Kopf, Stapel am Rand, Ansage ohne Doppelanzeige), Farbblitz mit großem Hinweis bei Zug und 'Keine Karte passt', größere Richtungspfeile, ruhigere Startseite <sub>v1.60.1</sub>
 
 </details>
+</td></tr></table>
 
-<p><img src="docs/pages/patch-v1-60-0.svg" width="100%" alt="Alle: Spielen am Handy"></p>
-
+<table><tr><td>
 <details>
-<summary>Details</summary>
+<summary><a name="patch-v1-60-0"><img align="middle" src="docs/pages/patch-v1-60-0.svg" width="96%" alt="Alle: Spielen am Handy"></a></summary>
 
 > Dieser Patch bringt Neues, Überarbeitungen und Fehlerbehebungen.
 
@@ -465,11 +483,11 @@
 - 🔴 **Farbblitz** · Umkehr +4 trägt das Umkehrzeichen in zwei Ecken des Mittelfelds, und das Flimmern auf den Bildern an der Wand ist weg <sub>v1.59.1</sub>
 
 </details>
+</td></tr></table>
 
-<p><img src="docs/pages/patch-v1-59-0.svg" width="100%" alt="Farbblitz: Hilfe für Farbenblinde, sichtbares Umkehrzeichen"></p>
-
+<table><tr><td>
 <details>
-<summary>Details</summary>
+<summary><a name="patch-v1-59-0"><img align="middle" src="docs/pages/patch-v1-59-0.svg" width="96%" alt="Farbblitz: Hilfe für Farbenblinde, sichtbares Umkehrzeichen"></a></summary>
 
 > Dieser Patch bringt Neues, Überarbeitungen und Fehlerbehebungen.
 
@@ -488,11 +506,11 @@
 - 🔴 **Fix** · Das Ton-Fenster hat nur noch die zwei Regler und trägt die Farben des jeweiligen Spiels
 
 </details>
+</td></tr></table>
 
-<p><img src="docs/pages/patch-v1-58-0.svg" width="100%" alt="Farbblitz: Umschauen, Soundregler, Quick End"></p>
-
+<table><tr><td>
 <details>
-<summary>Details</summary>
+<summary><a name="patch-v1-58-0"><img align="middle" src="docs/pages/patch-v1-58-0.svg" width="96%" alt="Farbblitz: Umschauen, Soundregler, Quick End"></a></summary>
 
 > Dieser Patch bringt Neues, Überarbeitungen und Fehlerbehebungen.
 
@@ -518,11 +536,11 @@
 - 🟢 **Crocodoc** · Hintergrundmusik Lagune (Ukulele, Flöte, E-Piano) <sub>v1.57.1</sub>
 
 </details>
+</td></tr></table>
 
-<p><img src="docs/pages/patch-v1-57-0.svg" width="100%" alt="Crocodoc: Der Bär kommt an den Tisch"></p>
-
+<table><tr><td>
 <details>
-<summary>Details</summary>
+<summary><a name="patch-v1-57-0"><img align="middle" src="docs/pages/patch-v1-57-0.svg" width="96%" alt="Crocodoc: Der Bär kommt an den Tisch"></a></summary>
 
 > Dieser Patch bringt Neues, Überarbeitungen und Fehlerbehebungen.
 
@@ -552,11 +570,11 @@
 - 🟡 **Crocodoc** · Neue Hände im weißen Handschuh mit kurzem Ärmel, Siegerbildschirm mit Strahlen und Krone, eigener Hintergrund und eigene Hinweise im Kabinen-Blau <sub>v1.56.1</sub>
 
 </details>
+</td></tr></table>
 
-<p><img src="docs/pages/patch-v1-56-0.svg" width="100%" alt="Crocodoc: Neues Spiel: Crocodoc – drück den Zahn!"></p>
-
+<table><tr><td>
 <details>
-<summary>Details</summary>
+<summary><a name="patch-v1-56-0"><img align="middle" src="docs/pages/patch-v1-56-0.svg" width="96%" alt="Crocodoc: Neues Spiel: Crocodoc – drück den Zahn!"></a></summary>
 
 > Dieser Patch bringt Neues, Überarbeitungen und Fehlerbehebungen.
 
@@ -580,11 +598,11 @@
 - 🟢 **Stadtgold** · Leise Hintergrundmusik im Spiel – ein langsamer Wiener Walzer, der nach dem Intro-Flug sanft einsetzt <sub>v1.55.1</sub>
 
 </details>
+</td></tr></table>
 
-<p><img src="docs/pages/patch-v1-55-0.svg" width="100%" alt="Alle: Neue Startseite: Bühne frei für jedes Spiel"></p>
-
+<table><tr><td>
 <details>
-<summary>Details</summary>
+<summary><a name="patch-v1-55-0"><img align="middle" src="docs/pages/patch-v1-55-0.svg" width="96%" alt="Alle: Neue Startseite: Bühne frei für jedes Spiel"></a></summary>
 
 > Dieser Patch bringt Neues, Überarbeitungen und Fehlerbehebungen.
 
@@ -611,11 +629,11 @@
 - 🟢 **Farbblitz** · Es wird weitergespielt, bis nur noch einer Karten hat – Platz 1, 2, 3 … <sub>v1.54.68</sub>
 
 </details>
+</td></tr></table>
 
-<p><img src="docs/pages/patch-v1-54-67.svg" width="100%" alt="Stadtgold: Neue Sounds, Freecam, Auktionshaus und weiche Übergänge"></p>
-
+<table><tr><td>
 <details>
-<summary>Details</summary>
+<summary><a name="patch-v1-54-67"><img align="middle" src="docs/pages/patch-v1-54-67.svg" width="96%" alt="Stadtgold: Neue Sounds, Freecam, Auktionshaus und weiche Übergänge"></a></summary>
 
 > Dieser Patch bringt aufgenommene Sounds, eine Freecam wie in der Unreal Engine und ein Auktionshaus und behebt viele Fehler.
 > **Verfügbar: jetzt im Browser (Seite neu laden).**
@@ -691,11 +709,11 @@
 - 🔴 **Fix** · Die Kamera schwenkt im Bogen zu den Würfeln und zurück, ohne Sprung, und zoomt beim Würfeln nicht mehr heran
 
 </details>
+</td></tr></table>
 
-<p><img src="docs/pages/patch-v1-54-0.svg" width="100%" alt="Alle: Willkommen in Wien – neue Stadt, Profil und Münzen"></p>
-
+<table><tr><td>
 <details>
-<summary>Details</summary>
+<summary><a name="patch-v1-54-0"><img align="middle" src="docs/pages/patch-v1-54-0.svg" width="96%" alt="Alle: Willkommen in Wien – neue Stadt, Profil und Münzen"></a></summary>
 
 > Dieser Patch bringt Wien, das Profil und Münzen und behebt viele Fehler.
 > **Verfügbar: jetzt im Browser (Seite neu laden).**
@@ -824,11 +842,11 @@
 - 🔴 **Fix** · Im Regelbuch haben die untersten Aktionskarten wieder ihren dunklen Rand
 
 </details>
+</td></tr></table>
 
-<p><img src="docs/pages/patch-v1-53-0.svg" width="100%" alt="Hoppelstumpf: Zweite Karte: Bachlauf"></p>
-
+<table><tr><td>
 <details>
-<summary>Details</summary>
+<summary><a name="patch-v1-53-0"><img align="middle" src="docs/pages/patch-v1-53-0.svg" width="96%" alt="Hoppelstumpf: Zweite Karte: Bachlauf"></a></summary>
 
 - **Neu** · Der Host wählt in der Lobby Baumstumpf oder Bachlauf
 - **Neu** · Bach mit Trittsteinen und Seerosenblättern als Fallen bis zur Karotte, die tief in der Erde steckt
@@ -837,11 +855,11 @@
 - **Mensch** · **Fix** · Brettauswahl in Rot mit weichem Übergang (auch das Brett im Hintergrund wechselt mit), Schutzfelder mit Ring und S statt Schild <sub>v1.52.1</sub>
 
 </details>
+</td></tr></table>
 
-<p><img src="docs/pages/patch-v1-52-0.svg" width="100%" alt="Mensch: Sechseck-Brett für bis zu 6"></p>
-
+<table><tr><td>
 <details>
-<summary>Details</summary>
+<summary><a name="patch-v1-52-0"><img align="middle" src="docs/pages/patch-v1-52-0.svg" width="96%" alt="Mensch: Sechseck-Brett für bis zu 6"></a></summary>
 
 - **Neu** · Der Host wählt in der Lobby das 4er- oder das 6er-Brett, mit Lila und Orange als neuen Farben
 - **Neu** · Sechseckiges Holzbrett, jeder sitzt an seinem Arm und die A auf den Startfeldern zeigen zu ihrem Spieler
@@ -850,11 +868,11 @@
 - **Alle** · **Fix** · Ein Spiel beginnt erst, wenn alle Mitspieler den Tisch geladen haben <sub>v1.51.1</sub>
 
 </details>
+</td></tr></table>
 
-<p><img src="docs/pages/patch-v1-51-0.svg" width="100%" alt="Pecunia: Pecunia non olet ist da"></p>
-
+<table><tr><td>
 <details>
-<summary>Details</summary>
+<summary><a name="patch-v1-51-0"><img align="middle" src="docs/pages/patch-v1-51-0.svg" width="96%" alt="Pecunia: Pecunia non olet ist da"></a></summary>
 
 - **Neu** · Sechstes Spiel: Pecunia non olet für 2–6 Spieler, mit Lobby, Regelbuch und Bots
 - **Neu** · Karten werden vom Tisch ausgeteilt, gespielt und gemischt; gestaffelter Siegerbildschirm
@@ -864,11 +882,11 @@
 - **Fix** · „Verlassen“ und „Von oben“ verlieren beim Drüberfahren ihre Schrift nicht mehr
 
 </details>
+</td></tr></table>
 
-<p><img src="docs/pages/patch-v1-50-0.svg" width="100%" alt="Orakel: Messing und Sterne"></p>
-
+<table><tr><td>
 <details>
-<summary>Details</summary>
+<summary><a name="patch-v1-50-0"><img align="middle" src="docs/pages/patch-v1-50-0.svg" width="96%" alt="Orakel: Messing und Sterne"></a></summary>
 
 - **Überarbeitung** · Knöpfe, Tafeln, Lobby und Regelbuch mit doppeltem Goldrand; Punktestand mit Runde, Geber und Regeln in einer Tafel
 - **Neu** · Karten werden vom Stapel in die Hand ausgeteilt
@@ -876,41 +894,41 @@
 - **Fix** · Nur noch eine Zug-Anzeige; der Hinweis über der Hand wird nicht mehr verdeckt
 
 </details>
+</td></tr></table>
 
-<p><img src="docs/pages/patch-v1-49-0.svg" width="100%" alt="Orakel: Sternenrad und größere Karten"></p>
-
+<table><tr><td>
 <details>
-<summary>Details</summary>
+<summary><a name="patch-v1-49-0"><img align="middle" src="docs/pages/patch-v1-49-0.svg" width="96%" alt="Orakel: Sternenrad und größere Karten"></a></summary>
 
 - **Neu** · Zum Spielstart dreht sich ein Sternenrad und zeigt, wer zuerst gibt
 - **Überarbeitung** · Handkarten deutlich größer; beim Drüberfahren hebt sich die Karte und neigt sich zur Maus
 
 </details>
+</td></tr></table>
 
-<p><img src="docs/pages/patch-v1-48-0.svg" width="100%" alt="Orakel: Endbildschirm"></p>
-
+<table><tr><td>
 <details>
-<summary>Details</summary>
+<summary><a name="patch-v1-48-0"><img align="middle" src="docs/pages/patch-v1-48-0.svg" width="96%" alt="Orakel: Endbildschirm"></a></summary>
 
 - **Überarbeitung** · Endbildschirm deckt die Plätze vom letzten zum ersten auf, mit Konfetti
 - **Überarbeitung** · Ruhiger blaugrauer Scrollbalken in den Regeln
 
 </details>
+</td></tr></table>
 
-<p><img src="docs/pages/patch-v1-47-0.svg" width="100%" alt="Mensch: Zug-Tafel und Endbildschirm"></p>
-
+<table><tr><td>
 <details>
-<summary>Details</summary>
+<summary><a name="patch-v1-47-0"><img align="middle" src="docs/pages/patch-v1-47-0.svg" width="96%" alt="Mensch: Zug-Tafel und Endbildschirm"></a></summary>
 
 - **Überarbeitung** · Unten eine Holztafel mit Würfel, wer dran ist und dem Würfeln-Knopf darin
 - **Überarbeitung** · Endbildschirm deckt die Plätze vom letzten zum ersten auf, mit Konfetti
 
 </details>
+</td></tr></table>
 
-<p><img src="docs/pages/patch-v1-46-0.svg" width="100%" alt="Hoppelstumpf: Würfeln um den Start und neue Hasen-Wahl"></p>
-
+<table><tr><td>
 <details>
-<summary>Details</summary>
+<summary><a name="patch-v1-46-0"><img align="middle" src="docs/pages/patch-v1-46-0.svg" width="96%" alt="Hoppelstumpf: Würfeln um den Start und neue Hasen-Wahl"></a></summary>
 
 - **Neu** · Am Anfang würfeln alle, die höchste Zahl beginnt
 - **Überarbeitung** · Die Hasen-Wahl ist eine Karte rechts, mit dem Weg jedes Hasen; vorne wartet immer der erste
@@ -920,11 +938,11 @@
 - **Fix** · Die gezogene Karte ist nicht mehr dunkel, und kein Hase läuft durch die wartenden Hasen; der Ziel-Ring verschwindet nicht mehr in den Stufen
 
 </details>
+</td></tr></table>
 
-<p><img src="docs/pages/patch-v1-45-0.svg" width="100%" alt="Hoppelstumpf: Zug-Tafel und Endbildschirm"></p>
-
+<table><tr><td>
 <details>
-<summary>Details</summary>
+<summary><a name="patch-v1-45-0"><img align="middle" src="docs/pages/patch-v1-45-0.svg" width="96%" alt="Hoppelstumpf: Zug-Tafel und Endbildschirm"></a></summary>
 
 - **Überarbeitung** · Eine Holztafel unten zeigt, wer dran ist, mit dem Knopf immer an derselben Stelle
 - **Neu** · Eine Eichel in der Spielerliste wandert zum Spieler, der dran ist
@@ -932,11 +950,11 @@
 - **Überarbeitung** · Hasen-Auswahl kommt weich herein, Scrollbalken im Holz-Look
 
 </details>
+</td></tr></table>
 
-<p><img src="docs/pages/patch-v1-44-2.svg" width="100%" alt="Stadtgold: Deine Hand"></p>
-
+<table><tr><td>
 <details>
-<summary>Details</summary>
+<summary><a name="patch-v1-44-2"><img align="middle" src="docs/pages/patch-v1-44-2.svg" width="96%" alt="Stadtgold: Deine Hand"></a></summary>
 
 - **Fix** · Alle Knöpfe sind gold, keiner mehr orange; das Bargeld sieht überall gleich aus
 - **Fix** · Jedes X hat denselben Look (blau mit Goldrand, dreht sich beim Drüberfahren)
@@ -946,11 +964,11 @@
 - **Stadtgold** · **Fix** · Feld-Infos zu Rastplatz und Start stimmen jetzt, ohne englische Untertitel <sub>v1.44.1</sub>
 
 </details>
+</td></tr></table>
 
-<p><img src="docs/pages/patch-v1-44-0.svg" width="100%" alt="Stadtgold: Neues Spielgefühl"></p>
-
+<table><tr><td>
 <details>
-<summary>Details</summary>
+<summary><a name="patch-v1-44-0"><img align="middle" src="docs/pages/patch-v1-44-0.svg" width="96%" alt="Stadtgold: Neues Spielgefühl"></a></summary>
 
 - **Neu** · Würstelstand am Rastplatz mit kleinen Überraschungen
 - **Neu** · Endbildschirm deckt die Plätze nacheinander auf, mit Konfetti
@@ -966,22 +984,22 @@
 - **Fix** · Der Hilfe-Knopf der freien Kamera gleitet ohne Ruckeln herein
 
 </details>
+</td></tr></table>
 
-<p><img src="docs/pages/patch-v1-43-0.svg" width="100%" alt="Farbblitz: Karten in Bewegung"></p>
-
+<table><tr><td>
 <details>
-<summary>Details</summary>
+<summary><a name="patch-v1-43-0"><img align="middle" src="docs/pages/patch-v1-43-0.svg" width="96%" alt="Farbblitz: Karten in Bewegung"></a></summary>
 
 - **Neu** · Karten heben und neigen sich beim Drüberfahren, die Nachbarn weichen aus; unspielbare Karten wackeln
 - **Neu** · Gelegte Karten drehen sich im Flug und setzen sanft auf
 - **Überarbeitung** · Der offene +2/+4-Stapel steht groß über der Ablage; „Behalten“ ist ein großer Knopf neben der Hand
 
 </details>
+</td></tr></table>
 
-<p><img src="docs/pages/patch-v1-42-0.svg" width="100%" alt="Farbblitz im Spiel und Feinschliff für alle"></p>
-
+<table><tr><td>
 <details>
-<summary>Details</summary>
+<summary><a name="patch-v1-42-0"><img align="middle" src="docs/pages/patch-v1-42-0.svg" width="96%" alt="Farbblitz im Spiel und Feinschliff für alle"></a></summary>
 
 Farbblitz:
 
@@ -1006,22 +1024,22 @@ Stadtgold und Hoppelstumpf:
 - **Farbblitz** · **Überarbeitung** · Lobby mit Häkchen beim Link-Kopieren, glänzendem Start-Knopf, Knöpfen im gleichen Look und goldenem X <sub>v1.41.2</sub>
 
 </details>
+</td></tr></table>
 
-<p><img src="docs/pages/patch-v1-41-1.svg" width="100%" alt="Hoppelstumpf: Lobby"></p>
-
+<table><tr><td>
 <details>
-<summary>Details</summary>
+<summary><a name="patch-v1-41-1"><img align="middle" src="docs/pages/patch-v1-41-1.svg" width="96%" alt="Hoppelstumpf: Lobby"></a></summary>
 
 - **Überarbeitung** · Häkchen beim Link-Kopieren, rollende Platzanzahl, größerer glänzender „Los geht's!“-Knopf, X im Holz-Look
 - **Fix** · Gelbe Buchstaben im Raumcode sind besser lesbar
 - **Überarbeitung** · Stadtgold-Lobby ohne „Mindestens 2 Spieler“; Bietzeit höchstens 20 Sekunden
 
 </details>
+</td></tr></table>
 
-<p><img src="docs/pages/patch-v1-41-0.svg" width="100%" alt="Alle: Mehr Feinschliff"></p>
-
+<table><tr><td>
 <details>
-<summary>Details</summary>
+<summary><a name="patch-v1-41-0"><img align="middle" src="docs/pages/patch-v1-41-0.svg" width="96%" alt="Alle: Mehr Feinschliff"></a></summary>
 
 - **Neu** · Startseite: „ohne Aufräumen.“ glänzt dezent in Gold
 - **Neu** · Stadtgold-Lobby: Raumcode-Schilder springen ein, Platzzähler rollt, Häkchen beim Kopieren, Start-Knopf glänzt
@@ -1031,11 +1049,11 @@ Stadtgold und Hoppelstumpf:
 - **Alle** · **Fix** · Rotschopf-Rucksack ohne Flimmern, Strohhut ohne Zacken, Lobbys ohne Ton-Knopf, Hoppelstumpf-Lobby auf gleicher Höhe wie die anderen <sub>v1.40.1</sub>
 
 </details>
+</td></tr></table>
 
-<p><img src="docs/pages/patch-v1-40-0.svg" width="100%" alt="Alle: Figuren und Würfel-Knopf"></p>
-
+<table><tr><td>
 <details>
-<summary>Details</summary>
+<summary><a name="patch-v1-40-0"><img align="middle" src="docs/pages/patch-v1-40-0.svg" width="96%" alt="Alle: Figuren und Würfel-Knopf"></a></summary>
 
 - **Fix** · Frosch-Unterarme außen am Körper; Eisbär-Ohren ragen nicht mehr heraus
 - **Überarbeitung** · Rotschopf-Rucksack größer mit zwei Trägern
@@ -1070,21 +1088,21 @@ Stadtgold und Hoppelstumpf:
 - **Farbblitz** · **Fix** · Die Figuren haben nur noch ihre eigenen Hände: der alte Unterarm und die Manschette der schwebenden Hände sind weg, der Ärmel endet am Handgelenk <sub>v1.37.1</sub>
 
 </details>
+</td></tr></table>
 
-<p><img src="docs/pages/patch-v1-37-0.svg" width="100%" alt="Farbblitz: Spielfiguren am Tisch"></p>
-
+<table><tr><td>
 <details>
-<summary>Details</summary>
+<summary><a name="patch-v1-37-0"><img align="middle" src="docs/pages/patch-v1-37-0.svg" width="96%" alt="Farbblitz: Spielfiguren am Tisch"></a></summary>
 
 - **Neu** · Die Mitspieler sitzen jetzt als kleine Figuren auf ihren Stühlen (Glatze, riesige Augen, blauer Rollkragen, Latzhose in der Spielerfarbe), atmen, wackeln leicht mit dem Kopf und die Augen wandern; die Ärmel führen zu den Händen mit den Karten
 - **Neu** · Nur auf dem Computer: am Handy und auf schwachen Geräten bleiben es die schwebenden Hände wie bisher (mit `?figures=on` oder `?figures=off` in der Adresse erzwingbar)
 
 </details>
+</td></tr></table>
 
-<p><img src="docs/pages/patch-v1-36-0.svg" width="100%" alt="Farbblitz: neue Anzeigen auf dem Tisch"></p>
-
+<table><tr><td>
 <details>
-<summary>Details</summary>
+<summary><a name="patch-v1-36-0"><img align="middle" src="docs/pages/patch-v1-36-0.svg" width="96%" alt="Farbblitz: neue Anzeigen auf dem Tisch"></a></summary>
 
 - **Überarbeitung** · Die Richtungsanzeige ist jetzt ein ruhiger Ring aus wenigen Pfeilen mit kurzer Spur, die langsam in Spielrichtung gleiten, in der Farbe, die gerade gilt
 - **Überarbeitung** · Wer dran ist, zeigt ein dünnes Randlicht mit kleinem Edelstein vor dem Platz
@@ -1097,11 +1115,11 @@ Stadtgold und Hoppelstumpf:
 - **Startseite** · **Fix** · Kartenspiel-Schachteln haben oben keine überstehende Lasche mehr <sub>v1.35.1</sub>
 
 </details>
+</td></tr></table>
 
-<p><img src="docs/pages/patch-v1-35-0.svg" width="100%" alt="Startseite: Spieltisch: Feinschliff"></p>
-
+<table><tr><td>
 <details>
-<summary>Details</summary>
+<summary><a name="patch-v1-35-0"><img align="middle" src="docs/pages/patch-v1-35-0.svg" width="96%" alt="Startseite: Spieltisch: Feinschliff"></a></summary>
 
 - **Fix** · Kartenspiel-Deckel ohne Text unten, Spieleranzahl größer
 - **Fix** · Der abgeschobene Deckel rutscht nach unten auf den leeren Tisch und liegt nicht mehr über den Kartenspielen
@@ -1112,11 +1130,11 @@ Stadtgold und Hoppelstumpf:
 - **Startseite** · **Neu** · Neue Zeichnungen in den Schachteln: Mensch-Brett mit kleinen Häusern, Stadtgold-Brett mit Stadt, Hoppelstumpf mit Lichtung und Baumstumpf; Farbblitz-Karten mit Zahlen und Farbwahl-Karte, Orakel mit den echten Kartenbildern <sub>v1.34.1</sub>
 
 </details>
+</td></tr></table>
 
-<p><img src="docs/pages/patch-v1-34-0.svg" width="100%" alt="Startseite: Desktop: der Spieltisch"></p>
-
+<table><tr><td>
 <details>
-<summary>Details</summary>
+<summary><a name="patch-v1-34-0"><img align="middle" src="docs/pages/patch-v1-34-0.svg" width="96%" alt="Startseite: Desktop: der Spieltisch"></a></summary>
 
 - **Überarbeitung** · Am Computer liegt die Startseite jetzt auf einem Holztisch: die Spiele liegen auf Stapeln nach Art (Brettspiele, Kartenspiele), ein Klick legt einen Stapel aus
 - **Neu** · Brettspiele als Schachteln, deren Deckel beim Auswählen zur Seite rutscht; Kartenspiele als kleine Kartenschachteln, deren Karten sich auffächern
@@ -1128,11 +1146,11 @@ Stadtgold und Hoppelstumpf:
 - **Orakel** · **Fix** · Trumpf liegt wieder wie vorher oben auf dem Stapel; neue Narren und Z ohne Farbrand jetzt auch in den Regeln (Browser lädt die neuen Bilder) <sub>v1.33.1</sub>
 
 </details>
+</td></tr></table>
 
-<p><img src="docs/pages/patch-v1-33-0.svg" width="100%" alt="Orakel: Neue Narren, Trumpf gut sichtbar"></p>
-
+<table><tr><td>
 <details>
-<summary>Details</summary>
+<summary><a name="patch-v1-33-0"><img align="middle" src="docs/pages/patch-v1-33-0.svg" width="96%" alt="Orakel: Neue Narren, Trumpf gut sichtbar"></a></summary>
 
 - **Neu** · vier neue Narr-Karten (N) im Gauklerstil
 - **Fix** · der Trumpf liegt jetzt neben dem Stapel, zu dir gedreht, etwas größer und mit Leuchten in der Trumpffarbe
@@ -1147,31 +1165,31 @@ Stadtgold und Hoppelstumpf:
 - **Alle** · **Fix** · Handy: Startseite ragt nicht mehr über den rechten Rand, lange Knopftexte brechen um <sub>v1.32.1</sub>
 
 </details>
+</td></tr></table>
 
-<p><img src="docs/pages/patch-v1-32-0.svg" width="100%" alt="Alle: Startfeld im Schachtel-Look"></p>
-
+<table><tr><td>
 <details>
-<summary>Details</summary>
+<summary><a name="patch-v1-32-0"><img align="middle" src="docs/pages/patch-v1-32-0.svg" width="96%" alt="Alle: Startfeld im Schachtel-Look"></a></summary>
 
 - **Überarbeitung** · Handy: Name, Raum erstellen und Beitreten sitzen jetzt auf einer Platte in der Farbe des gewählten Spiels mit Goldrahmen
 - **Neu** · Goldene Raum-erstellen-Platte mit dem Zeichen des Spiels, Code-Felder als Spielsteine
 
 </details>
+</td></tr></table>
 
-<p><img src="docs/pages/patch-v1-31-0.svg" width="100%" alt="Alle: Lesbare Stiche, flimmerfreies Brett"></p>
-
+<table><tr><td>
 <details>
-<summary>Details</summary>
+<summary><a name="patch-v1-31-0"><img align="middle" src="docs/pages/patch-v1-31-0.svg" width="96%" alt="Alle: Lesbare Stiche, flimmerfreies Brett"></a></summary>
 
 - **Fix** · Mensch: das Brett flimmert nicht mehr in Streifen (Druck und Holz kämpften auf dem Handy um die Tiefe)
 - **Überarbeitung** · Orakel: die Kamera schaut wie bei Farbblitz steil auf die Tischmitte, gespielte Karten sind groß und gut lesbar
 
 </details>
+</td></tr></table>
 
-<p><img src="docs/pages/patch-v1-30-0.svg" width="100%" alt="Alle: Neue Z-Karten, ruhige Kamera, lesbare Stapel"></p>
-
+<table><tr><td>
 <details>
-<summary>Details</summary>
+<summary><a name="patch-v1-30-0"><img align="middle" src="docs/pages/patch-v1-30-0.svg" width="96%" alt="Alle: Neue Z-Karten, ruhige Kamera, lesbare Stapel"></a></summary>
 
 - **Neu** · Orakel: die vier Z-Karten haben neue Bilder
 - **Fix** · Orakel: Stapel, Trumpfkarte und die verdeckten Karten der anderen sind so groß wie die Karten im Stich; „Dein Zug“ hängt auf dem Handy in der Mitte
@@ -1180,22 +1198,22 @@ Stadtgold und Hoppelstumpf:
 - **Fix** · Lobbys: der Start-Knopf ist wieder im alten Design; Du/Host-Schilder haben mehr Abstand
 
 </details>
+</td></tr></table>
 
-<p><img src="docs/pages/patch-v1-29-0.svg" width="100%" alt="Alle: Startseite auf dem Handy wie eine Spieleschachtel"></p>
-
+<table><tr><td>
 <details>
-<summary>Details</summary>
+<summary><a name="patch-v1-29-0"><img align="middle" src="docs/pages/patch-v1-29-0.svg" width="96%" alt="Alle: Startseite auf dem Handy wie eine Spieleschachtel"></a></summary>
 
 - **Überarbeitung** · Handy: jedes Spiel ist ein kleiner Schachteldeckel in seiner Farbe, mit Goldrahmen, Medaillon und Namensschild; das gewählte hebt sich leuchtend ab
 - **Überarbeitung** · Handy: der Goldrahmen des Hintergrunds sitzt direkt am Bildschirmrand, die Überschrift steht in der Mitte, Logo und Seitenname oben sind weg
 - **Fix** · der grüne Punkt oben rechts ist weg (er erscheint nur noch, wenn die Verbindung hakt)
 
 </details>
+</td></tr></table>
 
-<p><img src="docs/pages/patch-v1-28-0.svg" width="100%" alt="Alle: Neue Sonnenkarten, größere Stiche, ruhigere Kamera"></p>
-
+<table><tr><td>
 <details>
-<summary>Details</summary>
+<summary><a name="patch-v1-28-0"><img align="middle" src="docs/pages/patch-v1-28-0.svg" width="96%" alt="Alle: Neue Sonnenkarten, größere Stiche, ruhigere Kamera"></a></summary>
 
 - **Neu** · Orakel: die gelben Sonnenkarten 1–13 sind neu gezeichnet und füllen die ganze Karte
 - **Fix** · Orakel: Karten im Stich liegen größer auf dem Tisch und zeigen alle zu dir, die Trumpfkarte ist größer
@@ -1204,11 +1222,11 @@ Stadtgold und Hoppelstumpf:
 - **Fix** · Handy-Hintergrund: HOPPELSTUMPF passt auf das Schild
 
 </details>
+</td></tr></table>
 
-<p><img src="docs/pages/patch-v1-27-0.svg" width="100%" alt="Alle: Spieleschachtel und Gold-Spielsteine"></p>
-
+<table><tr><td>
 <details>
-<summary>Details</summary>
+<summary><a name="patch-v1-27-0"><img align="middle" src="docs/pages/patch-v1-27-0.svg" width="96%" alt="Alle: Spieleschachtel und Gold-Spielsteine"></a></summary>
 
 - **Neu** · Auf dem Handy liegt hinter den Menüs der Deckel der Spieleschachtel – Goldrahmen, Medaillon mit den Figuren, ab und zu ein Glanz – statt eines 3D-Bretts
 - **Überarbeitung** · Zurück, Raumcode und Start-Knopf sehen in jeder Lobby wie goldgefasste Spielsteine aus: Raumcode als Münzen in den Spielerfarben, Start-Knopf mit Medaillon und Glanz, Drücken lässt den Stein einsinken
@@ -1217,11 +1235,11 @@ Stadtgold und Hoppelstumpf:
 - **Alle** · **Fix** · Mensch am Handy: kleine Spielerliste oben links statt Leiste über die ganze Breite; Verlassen-Symbol größer (war zusammengequetscht) <sub>v1.26.1</sub>
 
 </details>
+</td></tr></table>
 
-<p><img src="docs/pages/patch-v1-26-0.svg" width="100%" alt="Alle: Handy-Durchgang"></p>
-
+<table><tr><td>
 <details>
-<summary>Details</summary>
+<summary><a name="patch-v1-26-0"><img align="middle" src="docs/pages/patch-v1-26-0.svg" width="96%" alt="Alle: Handy-Durchgang"></a></summary>
 
 - **Fix** · Lobbys auf dem Handy nicht mehr herausgezoomt (Kopfleiste war breiter als der Bildschirm)
 - **Fix** · Kopfleisten von Orakel, Farbblitz und Co. passen auch auf 320 px – Host-Schild wird zur Krone
@@ -1240,43 +1258,43 @@ Stadtgold und Hoppelstumpf:
 - **Orakel** · **Fix** · Farben der illustrierten Karten klarer – farbiger Rand und Farbsymbol am linken Kartenrand, in der Hand und auf dem Tisch <sub>v1.25.1</sub>
 
 </details>
+</td></tr></table>
 
-<p><img src="docs/pages/patch-v1-25-0.svg" width="100%" alt="Orakel: Illustrierte Karten"></p>
-
+<table><tr><td>
 <details>
-<summary>Details</summary>
+<summary><a name="patch-v1-25-0"><img align="middle" src="docs/pages/patch-v1-25-0.svg" width="96%" alt="Orakel: Illustrierte Karten"></a></summary>
 
 - **Neu** · alle 60 Karten illustriert – Elfen (Wald), Zwerge (Feuer), Meervolk (Stern), Löwenvolk (Sonne), dazu Orakel und Narr
 - **Neu** · illustrierte Rückseite, in der Hand und auf dem 3D-Tisch
 
 </details>
+</td></tr></table>
 
-<p><img src="docs/pages/patch-v1-24-0.svg" width="100%" alt="Tabletop: Weichere Übergänge, Tarot-Raumcode"></p>
-
+<table><tr><td>
 <details>
-<summary>Details</summary>
+<summary><a name="patch-v1-24-0"><img align="middle" src="docs/pages/patch-v1-24-0.svg" width="96%" alt="Tabletop: Weichere Übergänge, Tarot-Raumcode"></a></summary>
 
 - **Überarbeitung** · das 3D-Brett blendet langsamer und erst nach einer halben Sekunde ruhigem Lauf über die Zeichnung; die Zeichnung verschwindet erst, wenn sie ganz bedeckt ist (kein dunkles Flackern)
 - **Fix** · der Glanz auf der Farbblitz-Ziehkarte gleitet jetzt endlos und nahtlos darüber, ohne sichtbaren Neustart
 - **Überarbeitung** · der Orakel-Raumcode liegt als Fächer kleiner Tarotkarten mit römischen Zahlen, die sich nacheinander umdrehen
 
 </details>
+</td></tr></table>
 
-<p><img src="docs/pages/patch-v1-23-0.svg" width="100%" alt="Tabletop: Weiche Übergänge zwischen den Spielen"></p>
-
+<table><tr><td>
 <details>
-<summary>Details</summary>
+<summary><a name="patch-v1-23-0"><img align="middle" src="docs/pages/patch-v1-23-0.svg" width="96%" alt="Tabletop: Weiche Übergänge zwischen den Spielen"></a></summary>
 
 - **Überarbeitung** · beim Wechseln des Spiels auf der Startseite blenden die Hintergründe weich ineinander; schon geladene Szenen bleiben pausiert im Speicher und kommen sofort zurück
 - **Fix** · neue 3D-Hintergründe bereiten ihre Shader im Hintergrund vor, statt die Seite kurz einfrieren zu lassen
 - **Überarbeitung** · Orakel-Stapel aus echten, leicht versetzten Karten mit runden Ecken und Goldrand, wie bei Farbblitz
 
 </details>
+</td></tr></table>
 
-<p><img src="docs/pages/patch-v1-22-0.svg" width="100%" alt="Tabletop: Hintergrund passend zum Spiel"></p>
-
+<table><tr><td>
 <details>
-<summary>Details</summary>
+<summary><a name="patch-v1-22-0"><img align="middle" src="docs/pages/patch-v1-22-0.svg" width="96%" alt="Tabletop: Hintergrund passend zum Spiel"></a></summary>
 
 - **Neu** · auf der Startseite liegt im Hintergrund das Brett des gewählten Spiels – Mensch, Stadtgold, Farbblitz, Hoppelstumpf oder der Orakel-Turm
 - **Neu** · bis die 3D-Szene bereit ist, zeigt jedes Spiel eine gezeichnete Version seines Tisches
@@ -1284,11 +1302,11 @@ Stadtgold und Hoppelstumpf:
 - **Überarbeitung** · Farbblitz-Ziehstapel sieht aus wie echte, leicht versetzte Karten statt wie ein Block
 
 </details>
+</td></tr></table>
 
-<p><img src="docs/pages/patch-v1-21-0.svg" width="100%" alt="Tabletop: Startseite lädt ohne Ruckeln"></p>
-
+<table><tr><td>
 <details>
-<summary>Details</summary>
+<summary><a name="patch-v1-21-0"><img align="middle" src="docs/pages/patch-v1-21-0.svg" width="96%" alt="Tabletop: Startseite lädt ohne Ruckeln"></a></summary>
 
 - **Überarbeitung** · die Startseite zeigt sofort ein gezeichnetes Spielbrett, das langsam schwebt; das 3D-Brett lädt erst, wenn der Browser Zeit hat, und blendet weich darüber, sobald es flüssig läuft
 - **Neu** · auf schwachen Geräten, mit Datensparmodus oder reduzierter Bewegung bleibt das gezeichnete Brett
@@ -1296,11 +1314,11 @@ Stadtgold und Hoppelstumpf:
 - **Überarbeitung** · der Satz unter „Spieleabend, ohne Aufräumen.“ ist weg
 
 </details>
+</td></tr></table>
 
-<p><img src="docs/pages/patch-v1-20-0.svg" width="100%" alt="Tabletop: Neues Icon und Startseite aufgeräumt"></p>
-
+<table><tr><td>
 <details>
-<summary>Details</summary>
+<summary><a name="patch-v1-20-0"><img align="middle" src="docs/pages/patch-v1-20-0.svg" width="96%" alt="Tabletop: Neues Icon und Startseite aufgeräumt"></a></summary>
 
 - **Neu** · eigenes Tabletop-Icon (vier Würfel) als Logo, Browser-Tab-Symbol und App-Icon auf dem Handy
 - **Überarbeitung** · die fünf Spiele auf der Startseite sind gleich große Karten in einer Reihe, mit gleich großem Symbol und Titel; am Handy zwei pro Reihe
@@ -1310,11 +1328,11 @@ Stadtgold und Hoppelstumpf:
 - **Orakel** · **Fix** · die Regeln lassen sich wieder scrollen (Verstanden war abgeschnitten) und haben oben rechts ein X zum Schließen <sub>v1.19.1</sub>
 
 </details>
+</td></tr></table>
 
-<p><img src="docs/pages/patch-v1-19-0.svg" width="100%" alt="Orakel: Zauberklänge und Sternturm-Walzer"></p>
-
+<table><tr><td>
 <details>
-<summary>Details</summary>
+<summary><a name="patch-v1-19-0"><img align="middle" src="docs/pages/patch-v1-19-0.svg" width="96%" alt="Orakel: Zauberklänge und Sternturm-Walzer"></a></summary>
 
 - **Neu** · eigene Musik für Orakel – ein geheimnisvoller Walzer in e-Moll mit Harfe, Streichern und Celesta-Melodie mit Echo
 - **Überarbeitung** · alle Orakel-Geräusche klingen jetzt magisch: Glasglocken, Harfenläufe, Sternenstaub und eine aufflammende Kerze in der Lobby
@@ -1322,11 +1340,11 @@ Stadtgold und Hoppelstumpf:
 - **Fix** · das g im Ladebildschirm-Titel (z. B. „Mensch ärgere dich nicht“) wird nicht mehr abgeschnitten
 
 </details>
+</td></tr></table>
 
-<p><img src="docs/pages/patch-v1-18-0.svg" width="100%" alt="Orakel: Trumpf-Siegel und echter Kartenstapel"></p>
-
+<table><tr><td>
 <details>
-<summary>Details</summary>
+<summary><a name="patch-v1-18-0"><img align="middle" src="docs/pages/patch-v1-18-0.svg" width="96%" alt="Orakel: Trumpf-Siegel und echter Kartenstapel"></a></summary>
 
 - **Überarbeitung** · Trumpf ist jetzt ein Siegel mit drehendem Sternenring am linken Rand statt eines Knopfs unter der Leiste
 - **Überarbeitung** · der Stapel auf dem Tisch besteht aus einzelnen, leicht versetzten Karten mit sichtbaren Kanten
@@ -1339,11 +1357,11 @@ Stadtgold und Hoppelstumpf:
 - **Orakel** · **Fix** · Kerzenkreis wie vorher, nur die Linien in der Mitte leuchten jetzt rot; das Waage-Zeichen sitzt mittig in seinem Kreis <sub>v1.17.1</sub>
 
 </details>
+</td></tr></table>
 
-<p><img src="docs/pages/patch-v1-17-0.svg" width="100%" alt="Orakel: Sternenmedaillon und Sternenbuch"></p>
-
+<table><tr><td>
 <details>
-<summary>Details</summary>
+<summary><a name="patch-v1-17-0"><img align="middle" src="docs/pages/patch-v1-17-0.svg" width="96%" alt="Orakel: Sternenmedaillon und Sternenbuch"></a></summary>
 
 - **Überarbeitung** · Wer dran ist, hängt jetzt oben an zwei goldenen Ketten: ein Sternenmedaillon mit dem Sternzeichen in einem Ring aus Sternbildern schwingt herein. Bist du dran, kommt es groß mit Strahlenkranz und Hinweis, was zu tun ist, und bleibt danach als leuchtende Plakette mit Lichtstrahl am Rand
 - **Überarbeitung** · Punktestand als Sternenbuch: jede Ansage sind Sterne, jeder geholte Stich lässt einen golden aufleuchten, getroffen wird grün, zu viele Stiche rot; wer gerade ansagt, schimmert
@@ -1351,11 +1369,11 @@ Stadtgold und Hoppelstumpf:
 - **Neu** · Langsam treibender Sternenstaub und goldene Ornamente in den Bildschirmecken, die in deiner Farbe leuchten, wenn du dran bist
 
 </details>
+</td></tr></table>
 
-<p><img src="docs/pages/patch-v1-16-0.svg" width="100%" alt="Orakel: Mehr Zauber"></p>
-
+<table><tr><td>
 <details>
-<summary>Details</summary>
+<summary><a name="patch-v1-16-0"><img align="middle" src="docs/pages/patch-v1-16-0.svg" width="96%" alt="Orakel: Mehr Zauber"></a></summary>
 
 - **Fix** · Der Host-Hinweis ist jetzt wirklich golden (eine andere Regel hat ihn überdeckt), mit einem Lichtschimmer darüber
 - **Überarbeitung** · „Du bist dran!“ groß in der Mitte: dein Sternzeichen im Lichtkranz mit drehenden Strahlen, schimmernde Schrift
@@ -1363,11 +1381,11 @@ Stadtgold und Hoppelstumpf:
 - **Neu** · Funkeln um das Trumpf-Siegel, Glanz über spielbaren Karten beim Drüberfahren, Überschriften in wanderndem Gold
 
 </details>
+</td></tr></table>
 
-<p><img src="docs/pages/patch-v1-15-0.svg" width="100%" alt="Orakel: Geber, Ansagen und neue Regeln"></p>
-
+<table><tr><td>
 <details>
-<summary>Details</summary>
+<summary><a name="patch-v1-15-0"><img align="middle" src="docs/pages/patch-v1-15-0.svg" width="96%" alt="Orakel: Geber, Ansagen und neue Regeln"></a></summary>
 
 - **Neu** · Immer sichtbar, wer gibt: Geber-Anzeige links unter dem Trumpf, und zu jeder Runde eine Meldung „… gibt die Karten aus“
 - **Überarbeitung** · Stiche ansagen ist nicht mehr zu übersehen: großes leuchtendes Feld „Sag deine Stiche an“ mit Kartenzahl, bisherigen Ansagen und Mindestansage
@@ -1378,11 +1396,11 @@ Stadtgold und Hoppelstumpf:
 - **Orakel** · **Überarbeitung** · Lobby als Kerzenkreis: zwölf Kerzen mit den Sternzeichen um einen dunklen Tisch, deine Kerze entzündet sich und ihr Zeichen steigt im Rauch auf; Zurück, Host-Hinweis, Ton, Verlassen und Meldungen jetzt auch aus Sternenglas, das Entfernen-Kreuz verdeckt keine Namen mehr <sub>v1.14.1</sub>
 
 </details>
+</td></tr></table>
 
-<p><img src="docs/pages/patch-v1-14-0.svg" width="100%" alt="Orakel: Blinde erste Runde, Tarot-Lobby und Sternenglas"></p>
-
+<table><tr><td>
 <details>
-<summary>Details</summary>
+<summary><a name="patch-v1-14-0"><img align="middle" src="docs/pages/patch-v1-14-0.svg" width="96%" alt="Orakel: Blinde erste Runde, Tarot-Lobby und Sternenglas"></a></summary>
 
 - **Neu** · Runde 1 ist blind: niemand sieht seine Karte, bis sie ausgespielt ist
 - **Überarbeitung** · Ansagen: wer zuletzt ansagt, muss mindestens die fehlenden Stiche ansagen (genau gleich ist erlaubt); alle anderen dürfen auch 0 sagen
@@ -1396,11 +1414,11 @@ Stadtgold und Hoppelstumpf:
 - **Orakel** · **Neu** · der Sternenturm ist da – runder Steinturm mit Bogenfenster, schwebender Kugel vor dem Sternenhimmel, Kerzen, Stern- und Sonnenbanner, Schiefertisch und Lehnstühlen (statt des vorläufigen Raums) <sub>v1.13.1</sub>
 
 </details>
+</td></tr></table>
 
-<p><img src="docs/pages/patch-v1-13-0.svg" width="100%" alt="Orakel: Neues Spiel: Orakel"></p>
-
+<table><tr><td>
 <details>
-<summary>Details</summary>
+<summary><a name="patch-v1-13-0"><img align="middle" src="docs/pages/patch-v1-13-0.svg" width="96%" alt="Orakel: Neues Spiel: Orakel"></a></summary>
 
 - **Neu** · Orakel – Stichspiel für 3 bis 6 Spieler: jede Runde eine Karte mehr, Trumpf wird aufgedeckt, alle sagen reihum ihre Stiche an und versuchen genau zu treffen
 - **Neu** · 60 Karten in Wald, Stern, Feuer und Sonne, dazu 4 Orakel (gewinnen immer) und 4 Narren (verlieren immer); die Ansagen dürfen nie die Kartenzahl der Runde ergeben
@@ -1409,11 +1427,11 @@ Stadtgold und Hoppelstumpf:
 - **Neu** · runder Schiefertisch mit Goldringen im Sternenturm (vorläufiger Raum, Karten vorerst ohne Bilder)
 
 </details>
+</td></tr></table>
 
-<p><img src="docs/pages/patch-v1-12-0.svg" width="100%" alt="Alle: Ladebildschirme und ruhigere Zugwechsel"></p>
-
+<table><tr><td>
 <details>
-<summary>Details</summary>
+<summary><a name="patch-v1-12-0"><img align="middle" src="docs/pages/patch-v1-12-0.svg" width="96%" alt="Alle: Ladebildschirme und ruhigere Zugwechsel"></a></summary>
 
 - **Neu** · Mensch, Hoppelstumpf und Farbblitz haben jetzt einen eigenen Ladebildschirm wie Stadtgold, der erst verschwindet, wenn der Tisch fertig gezeichnet ist
 - **Fix** · Mensch: „Du bist dran“ kommt erst, wenn die Figur des Bots auf ihrem Feld angekommen ist, und der Würfel ist bis dahin gesperrt
@@ -1425,11 +1443,11 @@ Stadtgold und Hoppelstumpf:
 - **Hoppelstumpf** · **Fix** · Du bist erst dran, wenn der Hase vom Tisch fertig gehoppelt ist <sub>v1.11.1</sub>
 
 </details>
+</td></tr></table>
 
-<p><img src="docs/pages/patch-v1-11-0.svg" width="100%" alt="Stadtgold: Karten, Handy und schwebende Dinge"></p>
-
+<table><tr><td>
 <details>
-<summary>Details</summary>
+<summary><a name="patch-v1-11-0"><img align="middle" src="docs/pages/patch-v1-11-0.svg" width="96%" alt="Stadtgold: Karten, Handy und schwebende Dinge"></a></summary>
 
 - **Neu** · Auf Zufall und Gemeinschaft schwenkt die Kamera sanft zum Kartenstapel; du tippst, um die Karte zu ziehen, danach geht es zurück zu deiner Figur
 - **Überarbeitung** · Auf dem Handy liegen die Hand und deine Straßen über der Zugleiste, beide öffnen sich als Blatt von unten; Meldungen und gezogene Karten passen auf den Bildschirm
@@ -1439,11 +1457,11 @@ Stadtgold und Hoppelstumpf:
 - **Fix** · Die Sonnenschirme der Kaffeehaustische sind über den Köpfen der Gäste
 
 </details>
+</td></tr></table>
 
-<p><img src="docs/pages/patch-v1-10-0.svg" width="100%" alt="Stadtgold: Polizei, Dom und Landstraße"></p>
-
+<table><tr><td>
 <details>
-<summary>Details</summary>
+<summary><a name="patch-v1-10-0"><img align="middle" src="docs/pages/patch-v1-10-0.svg" width="96%" alt="Stadtgold: Polizei, Dom und Landstraße"></a></summary>
 
 - **Fix** · Die Polizei und die anderen Ecken schweben nicht mehr über dem Brett, sie stehen darauf
 - **Fix** · Landstraßer Hauptstraße: das Mansarddach ist wieder da, die Dachgauben sitzen darauf statt auf einem flachen Dach
@@ -1451,43 +1469,43 @@ Stadtgold und Hoppelstumpf:
 - **Fix** · Steueramt: die goldene Fahne ragt nicht mehr in den Dom
 
 </details>
+</td></tr></table>
 
-<p><img src="docs/pages/patch-v1-9-0.svg" width="100%" alt="Stadtgold: Flackern, Polizei und Ecken"></p>
-
+<table><tr><td>
 <details>
-<summary>Details</summary>
+<summary><a name="patch-v1-9-0"><img align="middle" src="docs/pages/patch-v1-9-0.svg" width="96%" alt="Stadtgold: Flackern, Polizei und Ecken"></a></summary>
 
 - **Fix** · Handelskai: der Fluss flackert nicht mehr und bleibt auf seinem Grundstück
 - **Fix** · Polizei: die Fahne steht beim Eingang statt durch das Dach zu ragen
 - **Fix** · Keine gedruckten Wörter mehr, die unter Start, Rastplatz und Polizei hervorschauen
 
 </details>
+</td></tr></table>
 
-<p><img src="docs/pages/patch-v1-8-0.svg" width="100%" alt="Stadtgold: Siegel und Dom"></p>
-
+<table><tr><td>
 <details>
-<summary>Details</summary>
+<summary><a name="patch-v1-8-0"><img align="middle" src="docs/pages/patch-v1-8-0.svg" width="96%" alt="Stadtgold: Siegel und Dom"></a></summary>
 
 - **Fix** · Figuren gehen über das Wachssiegel und das Seil einer gekauften Straße statt durch sie hindurch (beide liegen jetzt flach)
 - **Fix** · Dom: keine schwebenden Ziegelstücke mehr auf dem Dach
 
 </details>
+</td></tr></table>
 
-<p><img src="docs/pages/patch-v1-7-0.svg" width="100%" alt="Stadtgold: Varieté und Ecken"></p>
-
+<table><tr><td>
 <details>
-<summary>Details</summary>
+<summary><a name="patch-v1-7-0"><img align="middle" src="docs/pages/patch-v1-7-0.svg" width="96%" alt="Stadtgold: Varieté und Ecken"></a></summary>
 
 - **Fix** · Varieté: der runde Turm steht jetzt frei rechts neben dem Haus, das Ringelspiel links
 - **Fix** · Eckgrundstücke: Nachbarhäuser werden nicht mehr in das Hauptgebäude gedrückt (Kärntner Straße, Dom)
 - **Fix** · Baukräne: der Ausleger bleibt über dem eigenen Grundstück und ragt in kein Nachbargebäude mehr
 
 </details>
+</td></tr></table>
 
-<p><img src="docs/pages/patch-v1-6-0.svg" width="100%" alt="Stadtgold: Eckgrundstücke und Dächer"></p>
-
+<table><tr><td>
 <details>
-<summary>Details</summary>
+<summary><a name="patch-v1-6-0"><img align="middle" src="docs/pages/patch-v1-6-0.svg" width="96%" alt="Stadtgold: Eckgrundstücke und Dächer"></a></summary>
 
 - **Fix** · Freyung und die anderen schmalen Eckgrundstücke: das ganze Gebäude steht wieder da, nicht nur die Fassade
 - **Fix** · Dächer der Hochhäuser: Solarpaneele, Lüftungen, Wassertank und Hubschrauberlandeplatz stecken nicht mehr ineinander
@@ -1495,11 +1513,11 @@ Stadtgold und Hoppelstumpf:
 - **Stadtgold** · **Fix** · Die Bank am Start steht nicht mehr im Pfeiler des Start-Tors (etwas kleiner und weiter hinten) <sub>v1.5.1</sub>
 
 </details>
+</td></tr></table>
 
-<p><img src="docs/pages/patch-v1-5-0.svg" width="100%" alt="Stadtgold: Randgrundstücke, Rückseiten und schnellerer Bau"></p>
-
+<table><tr><td>
 <details>
-<summary>Details</summary>
+<summary><a name="patch-v1-5-0"><img align="middle" src="docs/pages/patch-v1-5-0.svg" width="96%" alt="Stadtgold: Randgrundstücke, Rückseiten und schnellerer Bau"></a></summary>
 
 - **Fix** · Varieté: der runde Turm steht nicht mehr im Hauptgebäude
 - **Fix** · Die Schlange sinkt beim Gehen nicht mehr ins Brett
@@ -1512,11 +1530,11 @@ Stadtgold und Hoppelstumpf:
 - **Neu** · Jede Zeile der Patch notes zeigt, ob sie ein Fix, etwas Neues oder eine Überarbeitung ist
 
 </details>
+</td></tr></table>
 
-<p><img src="docs/pages/patch-v1-4-0.svg" width="100%" alt="Stadtgold: Glitches und Ladebildschirm"></p>
-
+<table><tr><td>
 <details>
-<summary>Details</summary>
+<summary><a name="patch-v1-4-0"><img align="middle" src="docs/pages/patch-v1-4-0.svg" width="96%" alt="Stadtgold: Glitches und Ladebildschirm"></a></summary>
 
 - **Fix** · Figuren stehen auf den Ecken (Start, Gefängnis, Rastplatz, Polizei) auf dem gepflasterten Weg statt halb darin
 - **Fix** · Die Gleise der Stadt enden hinter den Bahnhöfen: keine Reisenden mehr auf den Schienen vor dem Westbahnhof
@@ -1526,11 +1544,11 @@ Stadtgold und Hoppelstumpf:
 - **Neu** · Ladebildschirm, bis die Stadt fertig geladen ist, danach startet der Flug über die Stadt flüssig
 
 </details>
+</td></tr></table>
 
-<p><img src="docs/pages/patch-v1-3-0.svg" width="100%" alt="Stadtgold: Eine Stadt für alle"></p>
-
+<table><tr><td>
 <details>
-<summary>Details</summary>
+<summary><a name="patch-v1-3-0"><img align="middle" src="docs/pages/patch-v1-3-0.svg" width="96%" alt="Stadtgold: Eine Stadt für alle"></a></summary>
 
 - **Überarbeitung** · Die österreichischen Gebäude (Kaffeehaus, Gemeindebau, Oper, Dom, Bahnhöfe …) stehen jetzt auf dem normalen Brett, der Schalter Klassisch / Detailreich ist weg
 - **Überarbeitung** · Die Hochhäuser der Stadt haben echte Fassadendetails: Fensterbänke, Gesimse, Sprossen, Ladenschilder mit Leuchtschrift, Türen mit Lampen
@@ -1538,11 +1556,11 @@ Stadtgold und Hoppelstumpf:
 - **Neu** · Neue Datei GOALS.md: was fertig ist, was noch kommt, was zu reparieren ist
 
 </details>
+</td></tr></table>
 
-<p><img src="docs/pages/patch-v1-2-0.svg" width="100%" alt="Stadtgold: Detailreiche Stadt"></p>
-
+<table><tr><td>
 <details>
-<summary>Details</summary>
+<summary><a name="patch-v1-2-0"><img align="middle" src="docs/pages/patch-v1-2-0.svg" width="96%" alt="Stadtgold: Detailreiche Stadt"></a></summary>
 
 - **Neu** · Neu in der Lobby: Stadt Klassisch oder Detailreich (jeder wählt für sich, Detailreich lädt etwas länger)
 - **Neu** · Detailreich: jede Straße hat ihr eigenes Gebäude, vom Gemeindebau über Brauhaus, Kino, Markthalle, Kirche, Theater, Kaffeehaus und Grand Hotel bis zu Oper, Museum und Dom
@@ -1553,11 +1571,11 @@ Stadtgold und Hoppelstumpf:
 - **Alle** · Patch notes eingeführt, README gekürzt <sub>v1.1.1</sub>
 
 </details>
+</td></tr></table>
 
-<p><img src="docs/pages/patch-v1-1-0.svg" width="100%" alt="Stadtgold: Kamera und Start-Wurf"></p>
-
+<table><tr><td>
 <details>
-<summary>Details</summary>
+<summary><a name="patch-v1-1-0"><img align="middle" src="docs/pages/patch-v1-1-0.svg" width="96%" alt="Stadtgold: Kamera und Start-Wurf"></a></summary>
 
 - Figuren gehen langsamer, die Figurenkamera kommt mit
 - Figurenkamera etwas weiter weg, kein Herauszoomen mehr in fremden Zügen
@@ -1565,3 +1583,4 @@ Stadtgold und Hoppelstumpf:
 - Wer fängt an: alle Würfe im gemeinsamen Würfelbrett, das Ergebnis bleibt kurz sichtbar
 
 </details>
+</td></tr></table>

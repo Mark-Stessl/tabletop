@@ -247,9 +247,10 @@ function castle(skins: Skins, scene: THREE.Scene, glowMap: THREE.Texture) {
   };
   const stone = skins.wall.clone();
   stone.vertexColors = true;
-  stone.color.setRGB(0.72, 0.68, 1.02);
+  // much darker than the stage, so the eye stays with the ruin
+  stone.color.setRGB(0.34, 0.33, 0.56);
   const roof = skins.wall.clone();
-  roof.color.setRGB(0.3, 0.42, 0.95);
+  roof.color.setRGB(0.15, 0.21, 0.5);
   roof.side = THREE.DoubleSide;
   bake(parts.stone, stone);
   bake(parts.roof, roof);
@@ -259,7 +260,7 @@ function castle(skins: Skins, scene: THREE.Scene, glowMap: THREE.Texture) {
 
   // banners over the buttresses, stirring in the wind
   const wind = { value: 0 };
-  const cloth = new THREE.MeshStandardMaterial({ map: texture(paintBanner()), roughness: 0.9, side: THREE.DoubleSide, alphaTest: 0.5 });
+  const cloth = new THREE.MeshStandardMaterial({ map: texture(paintBanner()), color: '#8d8494', roughness: 0.9, side: THREE.DoubleSide, alphaTest: 0.5 });
   cloth.onBeforeCompile = (s) => {
     s.uniforms.uWind = wind;
     s.vertexShader = s.vertexShader
@@ -296,7 +297,15 @@ export function createYard(skins: Skins, scene: THREE.Scene, glowMap: THREE.Text
     for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * n, uv.getY(i) * n);
     return g;
   };
-  const ground = new THREE.Mesh(tile(new THREE.CircleGeometry(60, 64), 24), skins.wall);
+  // the torches light the ground around the steps, further out it sinks into the night
+  const paving = tile(new THREE.RingGeometry(0.01, 60, 64, 30), 24);
+  const at = paving.getAttribute('position');
+  const tone = new Float32Array(at.count * 3);
+  for (let i = 0; i < at.count; i++) tone.fill(0.32 + 0.68 * (1 - THREE.MathUtils.smoothstep(Math.hypot(at.getX(i), at.getY(i)), 11, 30)), i * 3, i * 3 + 3);
+  paving.setAttribute('color', new THREE.BufferAttribute(tone, 3));
+  const slabs = skins.wall.clone();
+  slabs.vertexColors = true;
+  const ground = new THREE.Mesh(paving, slabs);
   ground.rotation.x = -Math.PI / 2;
   ground.position.y = GROUND;
   ground.receiveShadow = true;

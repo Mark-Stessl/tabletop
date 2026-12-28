@@ -1,10 +1,30 @@
 # Patch notes
 
-- `v1.70.62` · 2026-12-28 · Glutruine: 🔴 **Fix** · Der Name unter der Truhe verschwindet nicht mehr hinter dem Banner
+# 🚀 `v1.70.63` · 2026-12-28 · Glutruine: Nacht über der Burg
 
+> Dieser Patch bringt Neues, Überarbeitungen und Fehlerbehebungen.
 
-- `v1.70.61` · 2026-12-28 · Glutruine: 🟢 **Neu** · Die Ruine steht im Hof einer echten Burg, mit Treppen rundherum, Türmen, Bannern und Nachthimmel mit Mond, Sternen und Sternschnuppen
+## 📋 Patch-Details
 
+### Schauplatz
+
+- 🟢 **Neu** · Die Ruine steht im Hof einer echten Burg, mit Treppen rundherum, Türmen, einem Tor und Bannern
+- 🟢 **Neu** · Nachthimmel mit Mond, Milchstraße, ziehenden Wolken und Sternschnuppen
+- 🟡 **Überarbeitung** · Burg und Himmel liegen im Dunkeln, die Bühne mit der Ruine bleibt hell
+- 🟡 **Überarbeitung** · Beim Ablegen schaut die Kamera kurz mehr von oben
+
+### Musik und Klänge
+
+- 🟢 **Neu** · Eigene Musik: „Unter dem Berg“ läuft unter dem Spiel
+- 🟢 **Neu** · Juwel, Krone und Drachenei klingen schon, wenn du sie findest
+- 🟡 **Überarbeitung** · Jede Beute hat ihren eigenen Klang, wenn sie in die Truhe fällt
+
+### Sonstiges
+
+- 🟡 **Überarbeitung** · Neues Bild im Hauptmenü, jetzt mit der Drachentruhe
+- 🔴 **Fix** · Der Name unter der Truhe verschwindet nicht mehr hinter dem Banner
+
+---
 
 # 🚀 `v1.70.60` · 2026-12-28 · Alle: Ballons, Beute und Drachen
 

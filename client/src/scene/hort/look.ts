@@ -521,7 +521,7 @@ export function createNight(skins: Skins, scene: THREE.Scene) {
     c.fillRect(0, 0, 128, 128);
   }, 128);
   const glowMap = new THREE.CanvasTexture(spot);
-  scene.fog = new THREE.Fog('#1f2450', 48, 190);
+  scene.fog = new THREE.Fog('#12163a', 48, 190);
   const moveSky = createSky(scene, glowMap);
   const moveYard = createYard(skins, scene, glowMap);
 

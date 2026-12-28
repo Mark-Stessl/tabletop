@@ -52,7 +52,7 @@ const paintSky = () =>
     const e = Math.max(0, d.y);
     // deep blue overhead, a paler haze over the walls
     const k = (1 - e) ** 7;
-    let [r, g, b] = [0.018 + 0.15 * k, 0.03 + 0.19 * k, 0.1 + 0.33 * k];
+    let [r, g, b] = [0.012 + 0.075 * k, 0.02 + 0.1 * k, 0.07 + 0.2 * k];
     const off = Math.abs(d.dot(POLE) + cloudy(d.x * 2, d.y * 2, d.z * 2, 2) * 0.12);
     if (d.y > -0.1 && off < 0.6) {
       const mist = 0.5 + cloudy(d.x * 4 + 7, d.y * 4, d.z * 4, 4) * 1.3;
@@ -71,7 +71,7 @@ const paintClouds = () =>
   wrap(1024, 512, (d) => {
     if (d.y < -0.02 || d.y > 0.6) return [0, 0, 0, 0];
     const n = cloudy(d.x * 2.6, d.y * 11, d.z * 2.6, 5);
-    return [0.5, 0.55, 0.85, 0.62 * smooth(n, 0.05, 0.42) * smooth(d.y, -0.02, 0.05) * (1 - smooth(d.y, 0.25, 0.6))];
+    return [0.3, 0.34, 0.58, 0.55 * smooth(n, 0.05, 0.42) * smooth(d.y, -0.02, 0.05) * (1 - smooth(d.y, 0.25, 0.6))];
   });
 
 const paintMoon = () =>
@@ -168,7 +168,7 @@ export function createSky(scene: THREE.Scene, glowMap: THREE.Texture) {
   layer(new THREE.Points(stars(), new THREE.ShaderMaterial({ uniforms, vertexShader: STAR_VERTEX, fragmentShader: STAR_FRAGMENT, ...transparentBehind })), -9);
 
   const at = MOON.clone().multiplyScalar(FAR * 0.95);
-  const halo = new THREE.Mesh(new THREE.PlaneGeometry(74, 74), new THREE.MeshBasicMaterial({ map: glowMap, color: '#8f9cf0', opacity: 0.5, ...plain, blending: THREE.AdditiveBlending }));
+  const halo = new THREE.Mesh(new THREE.PlaneGeometry(74, 74), new THREE.MeshBasicMaterial({ map: glowMap, color: '#8f9cf0', opacity: 0.4, ...plain, blending: THREE.AdditiveBlending }));
   const face = new THREE.CanvasTexture(paintMoon());
   face.colorSpace = THREE.SRGBColorSpace;
   face.anisotropy = 4;

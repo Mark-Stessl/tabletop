@@ -8,6 +8,7 @@ import { DELAYS, drachenhort, type RoomInfo } from '@tabletop/shared';
 import type { DhRoomState, RoomError } from '../../net/useRoom';
 import { SoundToggle } from '../../audio/SoundToggle';
 import { play } from '../../audio/sound';
+import { startTrack } from '../../audio/track';
 import { fanfare, yourTurn } from '../../scene/hort/sound';
 import { GameLoading, SceneBoundary, useSceneReady } from '../LazyScene';
 import type { DhSceneHandle } from '../../scene/hort/DhScene';
@@ -174,6 +175,11 @@ export function DhGame({ room, dh, error, myId, isHost, hostTab, onAction, onPos
     }, live.mode === 'schatz' ? 0 : 2200);
     return () => clearTimeout(t);
   }, [playing, live.mode]);
+
+  // "Unter dem Berg" plays under the game until the horns blow
+  useEffect(() => {
+    if (sceneReady && !showWin) return startTrack(`${import.meta.env.BASE_URL}glutruine/unter-dem-berg.mp3`, 0.4, 5);
+  }, [sceneReady, showWin]);
 
   // the headline over the players; a second line only where somebody has to know which key to press
   // (the fall is told here and only here, from the first stone until the winners' page)

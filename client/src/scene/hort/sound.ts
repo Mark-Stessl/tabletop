@@ -142,6 +142,8 @@ export const roar = () => playTake('roar', 0.9);
 
 /** it comes to lie in the chest */
 export const stowed = (what: stones.Stowed) => playTake(`stow-${what}`, 0.55, vary(0.06), 0, 0.35);
+/** a treasure was hidden in the stone; the jewel lies where the ear is keenest, so it is the softest */
+export const found = (what: 'juwel' | 'krone' | 'ei') => playTake(`found-${what}`, { juwel: 0.22, krone: 0.36, ei: 0.5 }[what]);
 export const cursed = () => playTake('curse', 0.6);
 /** the lid falls shut over the haul (0.64 s in, with the picture) */
 export const secured = () => playTake('secure', 0.75, 1, 0, 0.35);
