@@ -24,6 +24,50 @@ const melt = (a: number, b: number, k: number) => {
 };
 const carve = (a: number, b: number, k: number) => -melt(-a, b, k);
 
+// ---- the teeth stand on an arch: from the middle to the back, each with its width, length, thickness and shape ----
+type Tooth = { wide: number; long: number; deep: number; kind: 'cut' | 'fang' | 'mill' };
+const UPPER: Tooth[] = [
+  { wide: 0.036, long: 0.054, deep: 0.02, kind: 'cut' },
+  { wide: 0.029, long: 0.048, deep: 0.019, kind: 'cut' },
+  { wide: 0.031, long: 0.06, deep: 0.025, kind: 'fang' },
+  { wide: 0.029, long: 0.045, deep: 0.029, kind: 'mill' },
+  { wide: 0.03, long: 0.042, deep: 0.03, kind: 'mill' },
+  { wide: 0.038, long: 0.038, deep: 0.034, kind: 'mill' },
+];
+const LOWER: Tooth[] = [
+  { wide: 0.025, long: 0.044, deep: 0.018, kind: 'cut' },
+  { wide: 0.027, long: 0.044, deep: 0.019, kind: 'cut' },
+  { wide: 0.029, long: 0.052, deep: 0.024, kind: 'fang' },
+  { wide: 0.029, long: 0.042, deep: 0.028, kind: 'mill' },
+  { wide: 0.031, long: 0.04, deep: 0.03, kind: 'mill' },
+  { wide: 0.038, long: 0.036, deep: 0.034, kind: 'mill' },
+];
+const arch = (up: boolean) => (up ? { a: 0.118, c: 0.142, z: 0.176 } : { a: 0.112, c: 0.134, z: 0.176 });
+/** the angle on the arch of every tooth of one side, found by walking along it */
+function places(row: Tooth[], up: boolean) {
+  const { a, c } = arch(up);
+  let t = 0;
+  const walk = (way: number) => {
+    for (let left = way; left > 0; left -= 0.0005) t += 0.0005 / Math.hypot(a * Math.cos(t), c * Math.sin(t));
+  };
+  return row.map((o) => {
+    walk(o.wide / 2);
+    const at = t;
+    walk(o.wide / 2);
+    return at;
+  });
+}
+const ROOTS = { up: places(UPPER, true), low: places(LOWER, false) };
+
+function ridge(x: number, y: number, z: number, mid: number, half: number, up: boolean) {
+  const { a, c, z: z0 } = arch(up);
+  const [u, w] = [x / a, (z - z0) / c];
+  const t = Math.min(1.75, Math.abs(Math.atan2(u, w)));
+  const root = (up ? ROOTS.up : ROOTS.low).reduce((s, r) => s + Math.exp(-(((t - r) / 0.075) ** 2)), 0);
+  const across = Math.hypot(x - Math.sin(t) * a, z - z0 - Math.cos(t) * c);
+  return Math.hypot(across, Math.max(0, Math.abs(y - mid) - half)) - 0.0155 - root * 0.006;
+}
+
 function head(px: number, y: number, z: number) {
   const x = Math.abs(px);
   let d = egg(x, y, z, [0, 0.13, -0.07], [0.295, 0.3, 0.36]);
@@ -37,6 +81,8 @@ function head(px: number, y: number, z: number) {
   d = melt(d, rod(x, y, z, [0.1, -0.115, 0.285], [0.225, -0.09, 0.19], 0.036), 0.045);
   d = melt(d, rod(x, y, z, [0.225, -0.09, 0.19], [0.275, -0.05, -0.03], 0.024), 0.03);
   d = melt(d, rod(x, y, z, [0, 0.045, 0.305], [0, -0.022, 0.338], 0.022), 0.04);
+  // the ridge the upper teeth grow from, with a swelling over every root
+  d = melt(d, ridge(x, y, z, -0.216, 0.026, true), 0.045);
   // the sockets, tilted outwards and down
   const [ex, ey] = [x - 0.113, y + 0.018 + (x - 0.113) * 0.22];
   d = carve(d, egg(ex, ey, z, [0, 0, 0.3], [0.086, 0.077, 0.18]), 0.022);
@@ -50,8 +96,9 @@ function head(px: number, y: number, z: number) {
   j = melt(j, rod(x, y, z, [0.228, -0.1, 0.05], [0.19, -0.3, 0.09], 0.024), 0.07);
   j = melt(j, rod(x, y, z, [0.194, -0.305, 0.03], [0.1, -0.375, 0.235], 0.034), 0.05);
   j = melt(j, rod(x, y, z, [0.186, -0.27, 0.08], [0.115, -0.335, 0.215], 0.026), 0.05);
-  j = melt(j, rod(x, y, z, [0.105, -0.36, 0.235], [0, -0.372, 0.29], 0.042), 0.05);
+  j = melt(j, rod(x, y, z, [0.105, -0.374, 0.235], [0, -0.388, 0.29], 0.036), 0.05);
   j = melt(j, egg(x, y, z, [0.03, -0.405, 0.3], [0.055, 0.032, 0.03]), 0.04);
+  j = melt(j, ridge(x, y, z, -0.386, 0.008, false), 0.04);
   d = Math.min(d, j);
   return d;
 }
@@ -188,6 +235,52 @@ function circlet() {
   return flat;
 }
 
+const IVORY = ['#4a2f12', '#a37c3e', '#d9c08a', '#eadcb4', '#e6d6aa'].map((c) => new THREE.Color(c));
+
+/** one tooth, neck at 0, growing down; four-sided with soft corners, narrow at the neck, worn at the edge */
+function toothShape({ wide, long, deep, kind }: Tooth, broken: number) {
+  const [rings, around] = [12, 24];
+  const pos: number[] = [];
+  const col: number[] = [];
+  const uv: number[] = [];
+  const index: number[] = [];
+  const tone = between(0.86, 1.04);
+  const lean = between(-0.0015, 0.0015);
+  for (let i = 0; i <= rings; i++) {
+    const h = i / rings;
+    // the last rings close the crown
+    const end = Math.sqrt(Math.max(0, 1 - Math.max(0, (h - 0.84) / 0.16) ** 2.4));
+    const crown = kind === 'fang' ? 1 - 0.72 * Math.max(0, (h - 0.45) / 0.55) ** 1.5 : 1;
+    const w = (wide / 2) * (0.7 + 0.29 * Math.sin(Math.min(1, h / 0.62) * Math.PI * 0.5)) * crown * (kind === 'fang' ? 1 : 0.35 + 0.65 * end) * (i === rings ? 0.02 : 1);
+    const d = (deep / 2) * (kind === 'cut' ? 1.05 - 0.62 * h ** 1.4 : 0.8 + 0.24 * Math.sin(h * Math.PI)) * (0.25 + 0.75 * end) * (i === rings ? 0.02 : 1);
+    for (let k = 0; k < around; k++) {
+      const a = (k / around) * Math.PI * 2;
+      const soft = (v: number) => Math.sign(v) * Math.abs(v) ** 0.68;
+      const [u, v] = [soft(Math.sin(a)), soft(Math.cos(a))];
+      // molars end in cusps, front teeth in a slightly uneven edge
+      const edge = Math.max(0, h - 0.6) / 0.4;
+      const uneven = kind === 'mill' ? Math.abs(u) * Math.abs(v) * 0.006 - 0.002 : kind === 'cut' ? u * broken - Math.abs(u) * 0.002 : 0;
+      pos.push(u * w + lean * h, -h * long - uneven * edge, v * d + (kind === 'cut' ? 0.003 * h * (1 - h) : 0));
+      const at = Math.min(3.999, Math.max(0, h * 6.2 - 0.25 + 0.5 * Math.abs(v)));
+      const c = IVORY[Math.floor(at)]!.clone().lerp(IVORY[Math.floor(at) + 1]!, at % 1).multiplyScalar(tone);
+      // dirt sits in the gaps
+      c.multiplyScalar(1 - 0.5 * Math.abs(u) ** 6);
+      col.push(c.r, c.g, c.b);
+      uv.push(k / around, h);
+      if (i === rings) continue;
+      const [p, q] = [i * around + k, i * around + ((k + 1) % around)];
+      index.push(p, p + around, q, q, p + around, q + around);
+    }
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  g.setIndex(index);
+  g.computeVertexNormals();
+  return g;
+}
+
 export function createSkull(skins: Skins, gold: THREE.Material) {
   const skull = new THREE.Group();
   const add = (g: THREE.BufferGeometry, m: THREE.Material, x = 0, y = 0, z = 0) => {
@@ -199,16 +292,20 @@ export function createSkull(skins: Skins, gold: THREE.Material) {
   const bone = painted(paintBone(), 1.6, { roughness: 0.62, vertexColors: true });
   add(skin(head, 0.0135), bone);
 
-  // two rows of worn teeth, no two alike
-  const tooth = new THREE.MeshStandardMaterial({ color: '#d9c48e', roughness: 0.42 });
+  // worn teeth, no two alike: one is missing, one chipped, and the king could afford a golden one
+  const enamel = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.34, side: THREE.DoubleSide });
   for (const up of [true, false]) {
-    for (let i = 0; i < 12; i++) {
-      if (!up && i === 8) continue;
-      const a = ((i - 5.5) / 5.5) * 1.12;
-      const wide = Math.abs(i - 5.5) > 3 ? 1.15 : 0.92;
-      const t = add(new THREE.CapsuleGeometry(0.0125, up ? 0.036 : 0.03, 4, 10), tooth, Math.sin(a) * 0.118, up ? -0.268 : -0.318, 0.18 + Math.cos(a) * (up ? 0.135 : 0.13));
-      t.rotation.set(0, a, between(-0.07, 0.07), 'YXZ');
-      t.scale.set(wide, between(0.86, 1.06), 0.8);
+    const { a, c, z } = arch(up);
+    for (const side of [-1, 1]) {
+      (up ? UPPER : LOWER).forEach((kind, i) => {
+        if (!up && side > 0 && i === 3) return;
+        const t = ROOTS[up ? 'up' : 'low'][i]! * side;
+        const golden = up && side < 0 && i === 2;
+        const m = add(toothShape(kind, up && side > 0 && i === 0 ? 0.007 : 0), golden ? gold : enamel, Math.sin(t) * a, up ? -0.243 : -0.374, z + Math.cos(t) * c);
+        // square to the arch, the upper ones a little over the lower ones
+        m.rotation.set(up ? -0.06 : Math.PI + 0.05, Math.atan2(Math.sin(t) / a, Math.cos(t) / c) * (up ? 1 : -1), between(-0.05, 0.05), up ? 'YXZ' : 'XYZ');
+        m.scale.y = between(0.95, 1.05) * (up ? 1.36 : 1.34);
+      });
     }
   }
   // behind the teeth it is dark

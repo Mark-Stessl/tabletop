@@ -1,5 +1,5 @@
 // The figures and colours a player can pick (all our own). The database stores only the index:
-// never move a free one. Locked ones cannot be saved yet, so their order is still open.
+// never move one, a saved profile or a purchase would point to another figure.
 
 import { GLIMM_ART, KORA_ART, LUMO_ART } from '../crocodoc/reefArt';
 import type { ReactNode } from 'react';
@@ -25,18 +25,41 @@ type Entry = [name: string, art: string] | { name: string; node: ReactNode; view
 /** the place of a removed figure: saved profiles count by number, so the others must not move up */
 const RETIRED: Entry = ['', ''];
 
-/** a face cut out of an Orakel card (400×600) */
-const card = (name: string, file: string, x: number, y: number, size: number): Entry => ({
+/** every picture an avatar needs, in the order of the figures */
+const PICTURES: string[] = [];
+/** a square picture that covers its plate; drawn in the same frame as the rest, never a moment later */
+const picture = (file: string) => {
+  const href = `${import.meta.env.BASE_URL}${file}.webp`;
+  PICTURES.push(href);
+  return <image href={href} width="256" height="256" {...{ decoding: 'sync' }} />;
+};
+/** Fetches the pictures in the browser's quiet moments, a few at a time, and holds on to them, so an avatar is there at once wherever it shows up. */
+const held: HTMLImageElement[] = [];
+export function warmAvatars() {
+  const next = () => {
+    const src = PICTURES[held.length];
+    if (!src) return;
+    const img = new Image();
+    held.push(img);
+    img.fetchPriority = 'low';
+    img.onload = img.onerror = next;
+    img.src = src;
+  };
+  if (!held.length) for (let i = 0; i < 4; i++) next();
+}
+
+/** a face cut out of an Orakel card */
+const card = (name: string, n: number): Entry => ({
   name,
-  node: <image href={`${import.meta.env.BASE_URL}orakel-cards/${file}.webp`} width="400" height="600" />,
-  viewBox: `${x} ${y} ${size} ${size}`,
+  node: picture(`orakel-cards/heads/${n}`),
+  viewBox: '0 0 256 256',
   photo: true,
 });
 
 /** the head of a Donnerbalken guest, cut from their card; without a price it is free */
 const head = (name: string, guest: number, rarity?: Rarity, price = 0): Entry => ({
   name,
-  node: <image href={`${import.meta.env.BASE_URL}donnerbalken/heads/${guest}.webp`} width="256" height="256" />,
+  node: picture(`donnerbalken/heads/${guest}`),
   viewBox: '0 0 256 256',
   photo: true,
   free: !rarity,
@@ -46,7 +69,7 @@ const head = (name: string, guest: number, rarity?: Rarity, price = 0): Entry =>
 /** a head cut from the game's own figure (a ruler of the Krone, a pilot of Wolkenkurbel, a dragon of Glutruine); without a price it is free */
 const own = (game: 'krone' | 'wolkenkurbel' | 'glutruine') => (name: string, n: number, rarity?: Rarity, price = 0): Entry => ({
   name,
-  node: <image href={`${import.meta.env.BASE_URL}${game}/heads/${n}.webp`} width="256" height="256" />,
+  node: picture(`${game}/heads/${n}`),
   viewBox: '0 0 256 256',
   photo: true,
   free: !rarity,
@@ -139,14 +162,14 @@ const SETS: { id: string; name: string; short: string; list: Entry[] }[] = [
     name: 'Orakel',
     short: 'Orakel',
     list: [
-      card('Waldkönig', 'wald-13', 110, 30, 230),
-      card('Waldkönigin', 'wald-12', 115, 65, 220),
-      card('Feuerkönig', 'feuer-13', 90, 35, 240),
-      card('Sternenkönig', 'stern-13', 95, 40, 240),
-      card('Sternenkönigin', 'stern-12', 110, 55, 230),
-      card('Sonnenkönig', 'sonne-13', 95, 35, 240),
-      card('Das Orakel', 'orakel-1', 60, 30, 270),
-      card('Der Narr', 'narr-1', 110, 40, 200),
+      card('Waldkönig', 0),
+      card('Waldkönigin', 1),
+      card('Feuerkönig', 2),
+      card('Sternenkönig', 3),
+      card('Sternenkönigin', 4),
+      card('Sonnenkönig', 5),
+      card('Das Orakel', 6),
+      card('Der Narr', 7),
     ],
   },
   // the Pecunia figures are gone: their four places stay, so the ones behind them keep their number
@@ -337,11 +360,8 @@ export const AVATARS: AvatarItem[] = SETS.flatMap((s) => s.list.map((e, n) => ({
   return { name: look.name, art: look.art, shape, viewBox, round: look.photo || !!DISCS[index], set, index, rarity, price };
 });
 
-/** sets whose locked figures can be bought now (the database list is supabase/shop.sql) */
-// Donnerbalken opens later: add 'donnerbalken' here and take the comment off its rows in supabase/shop.sql
-export const SHOP_SETS: string[] = ['mensch'];
-/** the newer Flutwacht figures wait like all the others: the database does not sell them yet */
-export const inShop = (a: AvatarItem) => SHOP_SETS.includes(a.set) && a.index < 100;
+/** what the shop sells; the database has the same list (supabase/shop.sql, checked by a test) */
+export const FOR_SALE = AVATARS.filter((a) => a.name && a.price > 0);
 
 export const AVATAR_SETS = SETS.map(({ id, name, short }) => ({ id, name, short, items: AVATARS.filter((a) => a.set === id && a.name) })).filter((s) => s.name && s.items.length);
 

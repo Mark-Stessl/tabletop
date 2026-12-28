@@ -59,15 +59,11 @@ Finished work, what we learned and which mistakes we fixed: [DONE.md](DONE.md). 
 
 - [ ] Play a whole game on the deployed site (Mark)
 
-## Wolkenkurbel
-
-- [ ] Play a whole game online with friends
-- [ ] Music
-
 ## Skins, coins, shop, achievements
 
-- [ ] Skins for dice and for game characters
-- [ ] Open the shop for more than the Flutwacht figures: the other games' figures (Bär, Kora and Glimm among them) and the colours (prices are placeholders; the database must then accept colours above 11)
+- [ ] Dice skins: one skin for all games, each game can keep its own dice (switch on the profile page); one of them is the welcome gift for every account, also for the old ones
+- [ ] Skins for game characters
+- [ ] A special moment when a bought avatar is unlocked (wobble, cracks, bursts open)
 - [ ] Achievements
 
 ## Ideas

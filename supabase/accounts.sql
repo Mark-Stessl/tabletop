@@ -13,7 +13,7 @@ create table if not exists public.profiles (
 -- profile page (added later): which drawn figure and which colour the player likes
 alter table public.profiles add column if not exists avatar smallint not null default 0 check (avatar between 0 and 255);
 -- live databases made before the figure sets grew past 31: alter table public.profiles drop constraint profiles_avatar_check, add constraint profiles_avatar_check check (avatar >= 0 and avatar <= 255);
-alter table public.profiles add column if not exists color smallint not null default 0 check (color between 0 and 11);
+alter table public.profiles add column if not exists color smallint not null default 0 check (color between 0 and 26); -- shop.sql says which ones are free
 
 alter table public.profiles enable row level security;
 

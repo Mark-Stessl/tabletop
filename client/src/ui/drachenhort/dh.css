@@ -9,7 +9,7 @@
   position: absolute;
   top: var(--safe-t);
   z-index: 40;
-  height: 128px;
+  height: 92px;
   color: #ffe9b8;
   font-family: var(--dh-font);
   /* the sound panel takes these */
@@ -21,27 +21,28 @@
 .dh-banner--right { right: calc(var(--safe-r) + 34px); }
 .dh-banner > svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
 .dh-banner__shadow { filter: drop-shadow(0 10px 10px #000b); }
-.dh-banner nav { position: absolute; left: 0; right: 0; top: 24px; height: 82px; display: flex; justify-content: center; align-items: stretch; }
+.dh-banner nav { position: absolute; left: 0; right: 0; top: 19px; height: 50px; display: flex; justify-content: center; align-items: stretch; }
 .dh-banner nav button {
-  width: 90px;
+  position: relative;
+  width: 54px;
   display: grid;
   justify-items: center;
   align-content: center;
-  gap: 8px;
+  gap: 5px;
   padding: 0;
   border: 0;
-  border-radius: 14px;
+  border-radius: 12px;
   background: transparent;
   color: inherit;
-  font: 700 15px/1 var(--dh-font);
+  font: 700 13px/1 var(--dh-font);
   letter-spacing: 0.03em;
   cursor: pointer;
   transition: background-color 180ms, transform 160ms var(--ease-out);
 }
 .dh-banner nav button:active { transform: scale(0.95); }
 .dh-banner nav button > svg {
-  width: 32px;
-  height: 32px;
+  width: 25px;
+  height: 25px;
   fill: none;
   stroke: currentColor;
   stroke-width: 1.9;
@@ -53,28 +54,29 @@
   .dh-banner nav button:hover { background: #ffffff1a; }
   .dh-banner nav button:hover > svg { transform: translateY(-3px); filter: drop-shadow(0 0 8px #ffc65a); }
 }
-/* "Verlassen" turns into "Sicher?": the red wells up behind it and the words pass into each other */
-.dh-leave { position: relative; isolation: isolate; transition: color 260ms, background-color 180ms, transform 160ms var(--ease-out); }
+/* the door turns into "Sicher?": the red wells up behind it, door and word pass into each other */
+.dh-leave { isolation: isolate; transition: color 260ms, background-color 180ms, transform 160ms var(--ease-out); }
 .dh-leave::before { content: ''; position: absolute; inset: 0; z-index: -1; border-radius: inherit; background: linear-gradient(#ff6b5e, #c01f16); box-shadow: 0 0 18px #ff4a3c88; opacity: 0; scale: 0.86; transition: opacity 260ms var(--ease-out), scale 320ms var(--ease-out); }
 .dh-leave[data-armed]::before { opacity: 1; scale: 1; }
 .dh-leave[data-armed] { color: #fff; }
-.dh-leave__word { display: grid; }
-.dh-leave__word > span { grid-area: 1 / 1; text-align: center; transition: opacity 220ms var(--ease-out), translate 280ms var(--ease-out), filter 220ms; }
-.dh-leave:not([data-armed]) .dh-leave__word > :last-child { opacity: 0; translate: 0 9px; filter: blur(3px); }
-.dh-leave[data-armed] .dh-leave__word > :first-child { opacity: 0; translate: 0 -9px; filter: blur(3px); }
-.dh-room { width: 120px; display: grid; justify-items: center; align-content: center; gap: 9px; }
-.dh-room span { font: 700 15px/1 var(--dh-font); letter-spacing: 0.03em; }
-.dh-room b { font-size: 24px; line-height: 1; letter-spacing: 0.14em; margin-right: -0.14em; color: #ffcf7a; }
-.dh-host { position: relative; width: 90px; display: grid; justify-items: center; align-content: center; gap: 8px; border-radius: 14px; font: 700 15px/1 var(--dh-font); letter-spacing: 0.03em; color: #ffd36b; cursor: help; }
-.dh-host > svg { width: 32px; height: 32px; stroke: #4a2c05; stroke-width: 1; stroke-linejoin: round; }
-.dh-host__tip { position: absolute; top: calc(100% + 30px); right: 0; width: 240px; padding: 10px 14px; border: 2px solid #e8b84e; border-radius: 12px; background: linear-gradient(#8e1a26, #4d0a13); box-shadow: 0 12px 24px -10px #000; color: #ffe9b8; font: 600 13px/1.45 system-ui, sans-serif; letter-spacing: 0; text-align: left; opacity: 0; translate: 0 -6px; pointer-events: none; transition: opacity 200ms, translate 200ms var(--ease-out); }
+.dh-leave > * { grid-area: 1 / 1; align-self: center; }
+.dh-banner nav .dh-leave > svg { transition: opacity 220ms var(--ease-out), translate 280ms var(--ease-out), filter 220ms, transform 220ms var(--ease-out); }
+.dh-leave > span { font-size: 14px; letter-spacing: 0; transition: opacity 220ms var(--ease-out), translate 280ms var(--ease-out), filter 220ms; }
+.dh-leave:not([data-armed]) > span { opacity: 0; translate: 0 9px; filter: blur(3px); }
+.dh-banner nav .dh-leave[data-armed] > svg { opacity: 0; translate: 0 -9px; filter: blur(3px); }
+.dh-room { width: 92px; display: grid; justify-items: center; align-content: center; gap: 7px; }
+.dh-room span { font: 700 13px/1 var(--dh-font); letter-spacing: 0.03em; }
+.dh-room b { font-size: 20px; line-height: 1; letter-spacing: 0.14em; margin-right: -0.14em; color: #ffcf7a; }
+.dh-host { position: relative; width: 54px; display: grid; place-items: center; border-radius: 12px; color: #ffd36b; cursor: help; }
+.dh-host > svg { width: 26px; height: 26px; stroke: #4a2c05; stroke-width: 1; stroke-linejoin: round; }
+.dh-host__tip { position: absolute; top: calc(100% + 27px); right: 0; z-index: 2; width: 240px; padding: 10px 14px; border: 2px solid #e8b84e; border-radius: 12px; background: linear-gradient(#8e1a26, #4d0a13); box-shadow: 0 12px 24px -10px #000; color: #ffe9b8; font: 600 13px/1.45 system-ui, sans-serif; letter-spacing: 0; text-align: left; opacity: 0; translate: 0 -6px; pointer-events: none; transition: opacity 200ms, translate 200ms var(--ease-out); }
 .dh-host__tip b { display: block; color: #ffd36b; font: 900 14px/1.3 var(--dh-font); }
 .dh-host:hover .dh-host__tip, .dh-host:focus-visible .dh-host__tip { opacity: 1; translate: 0 0; }
 
 /* ---------- the eye ---------- */
 
 /* eye and nights hang centred under the right banner */
-.dh-watch { position: absolute; top: calc(var(--safe-t) + 140px); right: calc(var(--safe-r) + 34px); z-index: 40; display: grid; justify-items: center; gap: 9px; pointer-events: none; }
+.dh-watch { position: absolute; top: calc(var(--safe-t) + 102px); right: calc(var(--safe-r) + 34px); z-index: 40; display: grid; justify-items: center; gap: 9px; pointer-events: none; }
 .dh-eye { display: block; width: 184px; overflow: visible; filter: drop-shadow(0 8px 10px #000c); transition: filter 500ms; }
 .dh-eye[data-awake] { filter: drop-shadow(0 8px 10px #000c) drop-shadow(0 0 22px #ff5a3ccc); }
 
@@ -109,9 +111,9 @@
 .dh-dawn { position: absolute; z-index: 47; top: 30%; left: 0; right: 0; display: grid; justify-items: center; gap: 9px; padding: 18px 20px 21px; pointer-events: none; text-align: center; color: #ffe9b8; background: linear-gradient(90deg, #0000, #1a0710ee 24% 76%, #0000); border-image: linear-gradient(90deg, #0000, #ffd96a 24% 76%, #0000) 1; border-width: 3px 0; border-style: solid; font-family: var(--dh-font); }
 /* down here it leaves the falling ruin in view */
 .dh-dawn[data-night] { top: auto; bottom: 4%; }
-.dh-dawn b { font-size: 50px; line-height: 1; font-weight: 700; color: #ffb14a; text-shadow: 0 5px 0 #5f0d18, 0 0 10px #000; }
-.dh-dawn span { font: italic 400 20px/1.25 var(--dh-font); font-variant-numeric: lining-nums; }
-.dh-dawn em { font-style: normal; font-size: 20px; font-weight: 700; color: #ffe29a; }
+.dh-dawn b { font-size: 42px; line-height: 1; font-weight: 700; color: #ffb14a; text-shadow: 0 5px 0 #5f0d18, 0 0 10px #000; }
+.dh-dawn span { font: italic 400 18px/1.25 var(--dh-font); font-variant-numeric: lining-nums; }
+.dh-dawn em { font-style: normal; font-size: 18px; font-weight: 700; color: #ffe29a; }
 
 /* ---------- whose turn it is ---------- */
 
@@ -130,8 +132,8 @@
   font-family: var(--dh-font);
   background: linear-gradient(#07040f00, #07040f8c 55%, #07040fd9);
 }
-.dh-call { --tip: 14px; --edge: #e8b84e; --cloth: linear-gradient(#a32331, #5f0d18); position: relative; isolation: isolate; display: grid; justify-items: center; align-content: start; gap: 10px; min-width: 230px; margin-top: 11px; padding: 20px 34px calc(var(--tip) + 13px); text-align: center; font-variant-numeric: lining-nums; }
-.dh-call[data-mine] { min-width: 260px; }
+.dh-call { --tip: 12px; --edge: #e8b84e; --cloth: linear-gradient(#a32331, #5f0d18); position: relative; isolation: isolate; display: grid; justify-items: center; align-content: start; gap: 8px; min-width: 200px; margin-top: 11px; padding: 17px 28px calc(var(--tip) + 10px); text-align: center; font-variant-numeric: lining-nums; }
+.dh-call[data-mine] { min-width: 230px; }
 /* the point at the bottom keeps its size, however much stands on the cloth */
 .dh-call__cloth { position: absolute; inset: 0; z-index: -1; filter: drop-shadow(0 10px 10px #000b); }
 .dh-call__cloth::before, .dh-call__cloth::after { content: ''; position: absolute; inset: 0; clip-path: polygon(0 0, 100% 0, 100% calc(100% - var(--tip)), 50% 100%, 0 calc(100% - var(--tip))); }
@@ -139,8 +141,8 @@
 .dh-call__cloth::after { inset: 3px; background: linear-gradient(90deg, #0005, #0000 10%, #ffffff12 30%, #0000001a 50%, #ffffff12 70%, #0000 90%, #0005), var(--cloth); }
 /* the golden rod it hangs from, with a knob at each end */
 .dh-call::before { content: ''; position: absolute; left: -14px; right: -14px; top: -11px; height: 20px; background: radial-gradient(circle at 10px 10px, #fff0b8 0, #e8b23c 5px, #8a5a10 9.5px, #0000 10px), radial-gradient(circle at calc(100% - 10px) 10px, #fff0b8 0, #e8b23c 5px, #8a5a10 9.5px, #0000 10px), linear-gradient(#fff0b8, #e8b23c 45%, #8a5a10) center / calc(100% - 26px) 11px no-repeat; }
-.dh-call b { font-size: 23px; line-height: 1; font-weight: 700; text-shadow: 0 2px 0 #5f0d18, 0 0 4px #000, 0 6px 18px #000; }
-.dh-call[data-mine] b { font-size: 27px; color: #ffe29a; }
+.dh-call b { font-size: 20px; line-height: 1; font-weight: 700; text-shadow: 0 2px 0 #5f0d18, 0 0 4px #000, 0 6px 18px #000; }
+.dh-call[data-mine] b { font-size: 23px; color: #ffe29a; }
 .dh-call > span { font: italic 400 16px/1.3 var(--dh-font); text-shadow: 0 2px 4px #000, 0 0 3px #000; }
 .dh-call button {
   pointer-events: auto;
@@ -159,9 +161,9 @@
 .dh-call .dh-call__turn button { width: 46px; padding: 5px 0 8px; font-size: 25px; }
 
 /* your turn and nothing in your hand yet: a golden cloth that beats */
-.dh-call[data-loud] { --tip: 17px; --edge: #fff3c0; --cloth: linear-gradient(#ffeb9c, #ffc53a 55%, #d68a0e); padding: 20px 40px calc(var(--tip) + 13px); color: #5f0d18; animation: dh-beat 1.2s var(--ease-out) infinite; }
+.dh-call[data-loud] { --tip: 14px; --edge: #fff3c0; --cloth: linear-gradient(#ffeb9c, #ffc53a 55%, #d68a0e); padding: 17px 32px calc(var(--tip) + 10px); color: #5f0d18; animation: dh-beat 1.2s var(--ease-out) infinite; }
 .dh-call[data-loud] .dh-call__cloth { filter: drop-shadow(0 0 18px #ffc53acc) drop-shadow(0 10px 10px #000b); }
-.dh-call[data-loud] b { font-size: 37px; color: #5f0d18; text-shadow: 0 2px 0 #fff3c0; }
+.dh-call[data-loud] b { font-size: 29px; color: #5f0d18; text-shadow: 0 2px 0 #fff3c0; }
 @keyframes dh-beat { 0%, 100% { scale: 1; } 40% { scale: 1.07; } }
 
 /* the dragon looks: a hard red cloth that does not move */
@@ -184,13 +186,13 @@
   top: 34%;
   left: 0;
   right: 0;
-  padding: 13px 0 17px;
+  padding: 10px 0 14px;
   text-align: center;
   pointer-events: none;
   opacity: 0;
-  font: 700 84px/1 var(--dh-font);
+  font: 700 64px/1 var(--dh-font);
   color: #ffe29a;
-  text-shadow: 0 6px 0 #5f0d18, 0 0 10px #000, 0 10px 26px #000;
+  text-shadow: 0 5px 0 #5f0d18, 0 0 10px #000, 0 10px 26px #000;
   background: linear-gradient(90deg, #0000, #7d121ff2 22% 78%, #0000);
   border-image: linear-gradient(90deg, #0000, #ffd96a 22% 78%, #0000) 1;
   border-width: 4px 0;
@@ -214,7 +216,7 @@
 .dh-rank {
   position: absolute;
   z-index: 40;
-  top: calc(var(--safe-t) + 150px);
+  top: calc(var(--safe-t) + 112px);
   left: calc(var(--safe-l) + 18px);
   width: 248px;
   pointer-events: none;
@@ -259,7 +261,7 @@
 .dh-rank li[data-me] .dh-rank__who > span { color: #ffd96a; }
 .dh-rank__who i { display: block; height: 4px; border-radius: 2px; background: #ffffff1c; overflow: hidden; }
 .dh-rank__who u { display: block; height: 100%; transition: width 1000ms var(--ease-out); }
-.dh-rank b { font: 700 25px/1 var(--dh-font); font-variant-numeric: lining-nums tabular-nums; color: #ffe29a; }
+.dh-rank b { font: 700 21px/1 var(--dh-font); font-variant-numeric: lining-nums tabular-nums; color: #ffe29a; }
 .dh-rank__open { position: absolute; left: calc(100% + 10px); padding: 6px 12px; border-radius: 999px; background: #0b0716d9; font: italic 700 17px/1 var(--dh-font); font-variant-numeric: lining-nums; color: #ffd96a; white-space: nowrap; }
 .dh-rank__gain { position: absolute; left: calc(100% + 10px); display: flex; align-items: center; gap: 8px; padding: 7px 14px 7px 10px; border: 2px solid #e8b84e; border-radius: 999px; background: linear-gradient(#a32331, #5f0d18); box-shadow: 0 8px 16px #000a; font: 700 19px/1 var(--dh-font); color: #ffe29a; white-space: nowrap; }
 

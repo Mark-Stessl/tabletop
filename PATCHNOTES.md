@@ -12,10 +12,15 @@
 
 <p><img src="docs/patch/alle.svg" width="100%" alt="Alle"></p>
 
+- 🔴 Mit weißer oder heller Farbe sind die Figuren im Hintergrund des Profils wieder zu sehen <sub>v1.70.80</sub>
+- 🔴 Avatare mit Bildern sind sofort da, die Köpfe aus der zersplitterten Krone sind scharf <sub>v1.70.79</sub>
+- 🟢 Der Shop ist offen: Alle Avatare und alle Farben sind mit Münzen kaufbar <sub>v1.70.78</sub>
 - 🟡 Patch Notes nach Spielen sortiert, jedes mit eigenem Farbbalken, und mit Wegen zu Goals und Done <sub>v1.70.71</sub>
 
 <p><img src="docs/patch/glutruine.svg" width="100%" alt="Glutruine"></p>
 
+- 🟡 Der verfluchte Schädel hat richtige Zähne im Kiefer, einer davon aus Gold <sub>v1.70.76</sub>
+- 🟡 Die Banner sind kleiner, rechts stehen nur noch die Symbole, „Du bist dran“ und die Beutezahl sind kleiner <sub>v1.70.75</sub>
 - 🔴 Das Schild an der Truhe verdeckt keinen Fund mehr <sub>v1.70.74</sub>
 - 🟡 Die Beute rollt wieder sichtbar hoch, sobald das Gold bei dir ankommt <sub>v1.70.73</sub>
 - 🟡 Alle Anzeigen sind deutlich kleiner <sub>v1.70.72</sub>
@@ -23,6 +28,10 @@
 - 🔴 Wer sich bewegt, während der Drache schaut, wird erwischt, auch wenn dabei die Ruine fällt <sub>v1.70.69</sub>
 - 🔴 Der Nächste ist erst dran, wenn die Ruine ruhig steht. Fällt sie vorher, zählt es für den, der gezogen hat <sub>v1.70.68</sub>
 - 🟢 Acht Avatare: fünf Drachen, Goldstein, Fackel und Drachenei <sub>v1.70.66</sub>
+
+<p><img src="docs/patch/wolkenkurbel.svg" width="100%" alt="Wolkenkurbel"></p>
+
+- 🔴 Beim Verlassen ist kein kurzer Windton mehr zu hören <sub>v1.70.77</sub>
 
 <p><img src="docs/patch/flutwacht.svg" width="100%" alt="Flutwacht"></p>
 

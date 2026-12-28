@@ -28,6 +28,7 @@ import { SeLobby } from './ui/seeschlacht/SeLobby';
 import { SeGame } from './ui/seeschlacht/SeGame';
 import { SE_TOASTER } from './ui/seeschlacht/seStyle';
 import { KrScreen } from './ui/KrScreen';
+import { warmAvatars } from './ui/profile/avatars';
 import { WkScreen } from './ui/WkScreen';
 import { DbScreen } from './ui/donnerbalken/DbScreen';
 import { CR_TOASTER } from './ui/crocodoc/crStyle';
@@ -114,6 +115,10 @@ export function App() {
   useEffect(() => {
     if (lookAvatar >= 0 && lookRoom && r.connection === 'open') sendLook.current(lookAvatar, lookColor);
   }, [lookAvatar, lookColor, lookRoom, r.playerId, r.connection]);
+  useEffect(() => {
+    const t = setTimeout(() => (window.requestIdleCallback ?? setTimeout)(() => warmAvatars()), 1500);
+    return () => clearTimeout(t);
+  }, []);
   const hasState = !!r.state || !!r.sg || !!r.fb || !!r.hp || !!r.or || !!r.kr || !!r.wk || !!r.db || !!r.cr || !!r.se || !!r.ec || !!r.zw || !!r.dh;
 
   // a new match waits for every table: say mine is up, and show whom the others wait for
