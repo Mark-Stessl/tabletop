@@ -34,7 +34,7 @@ function cleanAction(raw: unknown): Action {
   if (isObject(raw) && Number.isInteger(raw.seq)) {
     const seq = raw.seq as number;
     if (raw.type === 'secure') return { type: 'secure', seq };
-    if (raw.type === 'caught' && numbers(raw.poses, MAX_PIECES * POSE)) return { type: 'caught', seq, poses: raw.poses };
+    if (raw.type === 'caught' && numbers(raw.poses, MAX_PIECES * POSE)) return { type: 'caught', seq, poses: raw.poses, held: Number.isInteger(raw.held) ? (raw.held as number) : null };
     if (raw.type === 'settle' && numbers(raw.poses, MAX_PIECES * POSE) && (raw.taken === null || Number.isInteger(raw.taken))) return { type: 'settle', seq, poses: raw.poses, taken: raw.taken as number | null };
   }
   throw new RequestError('BAD_REQUEST', 'Ungültige Aktion.');

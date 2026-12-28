@@ -1,5 +1,14 @@
 # Patch notes
 
+- `v1.70.71` · 2026-12-28 · Alle: 🟡 **Überarbeitung** · Patch Notes nach Spielen sortiert, jedes mit eigenem Farbbalken, und mit Wegen zu Goals und Done
+
+- `v1.70.70` · 2026-12-28 · Glutruine: 🟡 **Überarbeitung** · Anzeigen neu ausgerichtet, sie wachsen mit dem Fenster; der Fluch ist ein echter Totenschädel mit Goldreif
+
+- `v1.70.69` · 2026-12-28 · Glutruine: 🔴 **Fix** · Wer sich bewegt, während der Drache schaut, wird erwischt, auch wenn dabei die Ruine fällt
+
+- `v1.70.68` · 2026-12-28 · Glutruine: 🔴 **Fix** · Der Nächste ist erst dran, wenn die Ruine ruhig steht. Fällt sie vorher, zählt es für den, der gezogen hat
+
+
 - `v1.70.67` · 2026-12-28 · Seeschlacht: 🟡 **Überarbeitung** · Kapitän, Anker und Leuchtturm neu gezeichnet; gesperrte Avatare sind hier und in Farbblitz wieder nur als Umriss zu sehen
 
 - `v1.70.66` · 2026-12-28 · Glutruine: 🟢 **Neu** · Acht Avatare: fünf Drachen, Goldstein, Fackel und Drachenei

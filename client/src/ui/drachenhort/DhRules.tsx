@@ -13,7 +13,7 @@ const PICS = Object.fromEntries((['pull', 'loot', 'classic', 'guard', 'fall'] as
 for (const src of Object.values(PICS)) new Image().src = src;
 
 const RULES: { title: string; pic: keyof typeof PICS; text: string }[] = [
-  { title: 'Ziehen', pic: 'pull', text: 'Wer dran ist, packt ein Teil der Ruine mit der Maus und zieht es heraus. Alles außer der obersten Lage ist erlaubt. Du darfst auch erst vorsichtig wackeln und dann ein anderes nehmen.' },
+  { title: 'Ziehen', pic: 'pull', text: 'Wer dran ist, packt ein Teil der Ruine mit der Maus und zieht es heraus. Alles außer der obersten Lage ist erlaubt. Du darfst auch erst vorsichtig wackeln und dann ein anderes nehmen. Erst wenn die Ruine ruhig steht, ist der Nächste dran: Fällt sie vorher, zählt es für dich.' },
   { title: 'Klassisch', pic: 'classic', text: 'Das Teil muss wieder oben auf die Ruine. Passt es weiter unten in eine Lücke, leuchtet sie grün: Klick hinein. Wer etwas zum Einsturz bringt, verliert, alle anderen gewinnen.' },
   { title: 'Schatzjagd', pic: 'loot', text: 'Zieh in deinem Zug so viele Teile, wie du dich traust: Balken 1, Stein 2, Goldstein 5 Beute. Alles fliegt in die Truhe neben der Ruine, gehört dir aber erst, wenn du es sicherst. Dann klappt sie zu, und dein Zug ist vorbei.' },
   { title: 'Der Drache', pic: 'guard', text: 'Jedes Teil macht ihn unruhiger, jedes weitere im selben Zug noch mehr. Der Balken unter dem Auge zeigt es: Ab dem Strich kann er jederzeit aufwachen. Öffnet er die Augen, halte still! Wer sich dann bewegt, verliert die offene Beute und den Zug.' },
@@ -63,25 +63,25 @@ export function DhRules({ onClose }: { onClose: () => void }) {
               <XIcon />
             </button>
             <h2 className={`${TITLE} !m-[0_40px_4px] text-center text-[27px] leading-[1.15] ![color:#4c1a0a] ![background:none] ![filter:none] ![text-shadow:0_1px_0_#fff6dc]`}>So spielt man Glutruine</h2>
-            <p className="m-0 text-center text-[13px] italic [color:#6f5130] [font-family:Georgia,serif]">Stiehl dem Drachen die Steine – leise.</p>
+            <p className="m-0 text-center text-[13px] italic [color:#6f5130] [font-family:var(--dh-font)]">Stiehl dem Drachen die Steine – leise.</p>
             <ul className="m-[14px_0_0] grid list-none gap-[6px] p-0">
               {RULES.map((r, i) => (
                 <li key={r.title} className="flex items-center gap-[16px] pb-[8px] [border-bottom:1.5px_dashed_#6b431c55] data-[flip]:flex-row-reverse" data-flip={i % 2 === 1 || undefined}>
                   <div className="dh-scroll__art grid h-[112px] w-[156px] flex-none place-items-center"><img className="max-h-full max-w-full object-contain" src={PICS[r.pic]} alt="" draggable={false} /></div>
                   <div className="min-w-0 flex-1">
-                    <b className="block [font:900_18px/1.25_Georgia,serif] [color:#8e1417]">{r.title}</b>
-                    <p className="m-[3px_0_0] text-[14.5px] [font-family:Georgia,serif] [line-height:1.5]">{r.text}</p>
+                    <b className="block [font:900_18px/1.25_var(--dh-font)] [color:#8e1417]">{r.title}</b>
+                    <p className="m-[3px_0_0] text-[14.5px] [font-family:var(--dh-font)] [line-height:1.5]">{r.text}</p>
                   </div>
                 </li>
               ))}
             </ul>
             <div className="mt-[14px]">
-              <b className="block text-center [font:900_18px/1.25_Georgia,serif] [color:#8e1417]">Versteckt in den Steinen der Schatzjagd</b>
+              <b className="block text-center [font:900_18px/1.25_var(--dh-font)] [color:#8e1417]">Versteckt in den Steinen der Schatzjagd</b>
               <ul className="m-[10px_0_0] grid list-none grid-cols-4 gap-[8px] p-0">
                 {HIDDEN.map(([find, name, what]) => (
                   <li key={find} className="grid justify-items-center gap-[4px] text-center">
                     <FindArt find={find} className="size-[62px] [filter:drop-shadow(0_3px_3px_#3a230e66)]" />
-                    <b className="[font:800_14px/1.2_Georgia,serif]">{name}</b>
+                    <b className="[font:800_14px/1.2_var(--dh-font)]">{name}</b>
                     <span className="text-[12.5px] leading-[1.2]">{what}</span>
                   </li>
                 ))}

@@ -17,7 +17,7 @@ type View = drachenhort.View;
 
 export type Role = 'mine' | 'bot' | 'watch';
 /** what the one at work is busy with, for the text on screen */
-export type Doing = 'idle' | 'holding' | 'placing' | 'settling' | 'falling';
+export type Doing = 'idle' | 'holding' | 'placing' | 'settling' | 'falling' | 'caught';
 
 export interface Hooks {
   onMove(p: number[], d: number, seq: number): void;
@@ -25,8 +25,8 @@ export interface Hooks {
   onDoing(doing: Doing): void;
   onLook(look: Look): void;
   /** Schatzjagd: the hand moved while the dragon looked */
-  onCaught(seq: number, poses: number[]): void;
-  /** Schatzjagd: a bot has enough */
+  onCaught(seq: number, poses: number[], held: number | null): void;
+  /** Schatzjagd: enough, and the ruin stands */
   onSecure(seq: number): void;
 }
 
@@ -54,12 +54,17 @@ const START = 31;
 const PITCH = 0.25;
 /** how long the dragon looks, in seconds */
 const LOOK = 2.2;
+/** the ruin has to stand still this long before it is the next one's turn, or the end of the wait if it never quite does */
+const STEADY = 1.4;
+const PATIENCE = 12;
 
 export interface Table {
   /** the newest state from the room, and what this browser is in it */
   update(game: View, role: Role, players: number): void;
   remote(p: number[], d: number, seq: number): void;
   /** turn the piece in hand a step to the right (1) or the left (-1) (Klassisch) */
+  /** the player has enough: once the ruin stands still the haul goes home */
+  secure(): void;
   turn(way: 1 | -1): void;
   /** the dragon wakes and blows the ruin apart */
   wake(): void;
@@ -153,7 +158,14 @@ export async function createTable(el: HTMLElement, hooks: Hooks): Promise<Table>
   let probed: number | null = null;
   let placing: { i: number; target: THREE.Vector3; angle: number; gap: Gap | null } | null = null;
   let taken: number | null = null;
-  let settling: { time: number; calm: number } | null = null;
+  /** `mark`: where everything was when it last moved */
+  let settling: { time: number; calm: number; mark?: number[] } | null = null;
+  /** the haul goes home as soon as the ruin stands */
+  let securing = false;
+  /** nobody has touched a stone since the turn began: whatever happens is not their fault */
+  let touched = false;
+  /** the dragon looked as the ruin gave way, and this piece was in the hand */
+  let seen: { held: number } | null = null;
   let falling: number | null = null;
   /** the result of this turn is on its way */
   let done = false;
@@ -286,6 +298,10 @@ export async function createTable(el: HTMLElement, hooks: Hooks): Promise<Table>
       }
     }
     if (g.poses) load(list);
+    // it rests until somebody touches it
+    items.forEach((item) => item?.body?.sleep());
+    securing = touched = false;
+    seen = null;
     before = g.poses ? list : poses();
     targets = [...before];
     sent = [...before];
@@ -684,6 +700,7 @@ export async function createTable(el: HTMLElement, hooks: Hooks): Promise<Table>
         const t = body.translation();
         const q = body.rotation();
         const local = rotate({ x: -q.x, y: -q.y, z: -q.z, w: q.w }, { x: hit.at.x - t.x, y: hit.at.y - t.y, z: hit.at.z - t.z });
+        touched = true;
         grab = { i: hit.i, local, target: hit.at.clone(), last: hit.at.clone(), plane: new THREE.Plane(new THREE.Vector3(0, 1, 0), -hit.at.y) };
         probed = null;
         hold(body, true);
@@ -827,6 +844,7 @@ export async function createTable(el: HTMLElement, hooks: Hooks): Promise<Table>
       bot.seen = poses();
       // how far the others may move before the bot lets go; now and then it dares it anyway
       bot.nerve = bot.desperate || Math.random() < 0.1 ? 9 : 0.15;
+      touched = true;
       grab = { i, local, target: start.clone(), last: start.clone(), plane: new THREE.Plane() };
       probed = null;
       hold(body, true);
@@ -968,11 +986,13 @@ export async function createTable(el: HTMLElement, hooks: Hooks): Promise<Table>
   }
 
   function caught() {
+    const held = grab?.i ?? probed;
     letGo();
     done = true;
-    targets = poses();
+    const list = poses();
+    targets = [...before];
     look = 0;
-    hooks.onCaught(game!.seq, targets);
+    hooks.onCaught(game!.seq, list, held);
   }
 
   function finish() {
@@ -982,13 +1002,17 @@ export async function createTable(el: HTMLElement, hooks: Hooks): Promise<Table>
     if (falling !== null && !drachenhort.collapsed('schatz', pieces, before, list, g.gone, piece ?? probed)) {
       // it only wobbled
       falling = null;
+      seen = null;
       bump(false);
+      if (settling) settling = { time: 0, calm: 0 };
       tell(settling ? 'settling' : 'idle');
       return;
     }
     done = true;
     targets = list;
-    hooks.onSettle(g.seq, list, piece);
+    if (seen) hooks.onCaught(g.seq, list, seen.held);
+    else if (securing && falling === null) hooks.onSecure(g.seq);
+    else hooks.onSettle(g.seq, list, piece);
   }
 
   function work(dt: number) {
@@ -1039,7 +1063,9 @@ export async function createTable(el: HTMLElement, hooks: Hooks): Promise<Table>
     if (falling === null) {
       const inHand = grab?.i ?? placing?.i ?? probed ?? taken;
       if (drachenhort.collapsed('schatz', pieces, before, poses(), g.gone, inHand)) {
+        if (!touched) return begin(g);
         falling = 0;
+        if (look === 2 && grab) seen = { held: grab.i };
         crash();
         if (grab) {
           hold(items[grab.i]!.body!, false);
@@ -1057,7 +1083,7 @@ export async function createTable(el: HTMLElement, hooks: Hooks): Promise<Table>
         // where the dragon sits, everything comes down with it
         if (g.mode === 'schatz') burst(0.6);
         glow(null);
-        tell('falling');
+        tell(seen ? 'caught' : 'falling');
         rumble();
       }
     }
@@ -1067,13 +1093,14 @@ export async function createTable(el: HTMLElement, hooks: Hooks): Promise<Table>
       if (falling > 2.8 && !done) finish();
     } else if (settling) {
       settling.time += dt;
-      const calm = items.every((item) => {
-        if (!item?.body) return true;
-        const v = item.body.linvel();
-        return Math.hypot(v.x, v.y, v.z) < 0.08;
-      });
-      settling.calm = calm ? settling.calm + dt : 0;
-      if ((settling.calm > 0.7 && settling.time > 1) || settling.time > 5) finish();
+      // measured against where it was, not by its speed: a ruin that tips over starts very slowly
+      const now = poses();
+      const { mark } = settling;
+      if (!mark || now.some((n, k) => Math.abs(n - mark[k]!) > (k % POSE < 3 ? 0.012 : 0.005))) {
+        settling.mark = now;
+        settling.calm = 0;
+      } else settling.calm += dt;
+      if (settling.calm > STEADY || settling.time > PATIENCE) finish();
     }
 
     stream(dt);
@@ -1155,7 +1182,7 @@ export async function createTable(el: HTMLElement, hooks: Hooks): Promise<Table>
     aim(dt);
     flicker(time, camera.position);
     camera.updateMatrixWorld();
-    if (game) chest.step(dt, time, role === 'mine' ? 'Deine offene Beute' : `Offene Beute von ${game.players[game.current]!.name}`, emptied === game.seq || falling !== null || rage !== null ? null : game.haul);
+    if (game) chest.step(dt, time, role === 'mine' ? 'offene Beute' : `offen bei ${game.players[game.current]!.name}`, emptied === game.seq || falling !== null || rage !== null ? null : game.haul);
     renderer.render(scene, camera);
   });
 
@@ -1179,6 +1206,13 @@ export async function createTable(el: HTMLElement, hooks: Hooks): Promise<Table>
     lost() {
       emptied = game?.seq ?? -1;
       chest.lose();
+    },
+    secure() {
+      if (!mine() || grab || placing) return;
+      if (!touched) return hooks.onSecure(game!.seq);
+      securing = true;
+      settling = { time: 0, calm: 0 };
+      tell('settling');
     },
     turn: (way) => turnBy((way * Math.PI) / 12),
     wake,

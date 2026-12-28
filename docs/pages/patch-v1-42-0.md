@@ -6,6 +6,9 @@
 
 Farbblitz:
 
+
+<p><img src="../patch/alle.svg" width="100%" alt="Alle"></p>
+
 - **Überarbeitung** · „Du bist dran!“ kleiner und kürzer, spielbare Karten stehen höher
 - **Überarbeitung** · Knöpfe im Gelb (Gnadenlos: Rot) der Lobby; Hinweiszeile in zwei Zeilen
 - **Überarbeitung** · Die Kartenzahl an den Namensschildern ist weg, deine eigene rollt beim Ändern
@@ -24,8 +27,16 @@ Stadtgold und Hoppelstumpf:
 
 ### Alle 3 kleinen Patches darin
 
-- **Mensch** · **Überarbeitung** · Lobby mit Häkchen beim Link-Kopieren, glänzendem Start-Knopf und roten Knöpfen; Online-Punkt und X oben rechts in der Platzkarte (auch Farbblitz und Hoppelstumpf) <sub>v1.41.4</sub>
-- **Orakel** · **Überarbeitung** · Lobby mit Häkchen beim Einladen, rollender Spielerzahl, glänzendem „Karten mischen“ und goldenem X <sub>v1.41.3</sub>
-- **Farbblitz** · **Überarbeitung** · Lobby mit Häkchen beim Link-Kopieren, glänzendem Start-Knopf, Knöpfen im gleichen Look und goldenem X <sub>v1.41.2</sub>
+<p><img src="../patch/mensch.svg" width="100%" alt="Mensch ärgere dich nicht"></p>
+
+- **Überarbeitung** · Lobby mit Häkchen beim Link-Kopieren, glänzendem Start-Knopf und roten Knöpfen; Online-Punkt und X oben rechts in der Platzkarte (auch Farbblitz und Hoppelstumpf) <sub>v1.41.4</sub>
+
+<p><img src="../patch/orakel.svg" width="100%" alt="Orakel"></p>
+
+- **Überarbeitung** · Lobby mit Häkchen beim Einladen, rollender Spielerzahl, glänzendem „Karten mischen“ und goldenem X <sub>v1.41.3</sub>
+
+<p><img src="../patch/farbblitz.svg" width="100%" alt="Farbblitz"></p>
+
+- **Überarbeitung** · Lobby mit Häkchen beim Link-Kopieren, glänzendem Start-Knopf, Knöpfen im gleichen Look und goldenem X <sub>v1.41.2</sub>
 
 <p><a href="../../PATCHNOTES.md">← Alle Patches</a></p>

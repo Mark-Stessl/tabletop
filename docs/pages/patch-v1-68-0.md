@@ -7,6 +7,9 @@
 > Dieser Patch bringt Neues, Überarbeitungen und Fehlerbehebungen.
 
 ## 📋 Patch-Details
+
+<p><img src="../patch/glutruine.svg" width="100%" alt="Glutruine"></p>
+
 - 🟡 **Überarbeitung** · Raum-Code und Regeln hängen zusammen am linken Banner
 - 🟡 **Überarbeitung** · Die Host-Krone ist wie die anderen Zeichen aufs Banner gezeichnet
 - 🟡 **Überarbeitung** · „Du bist dran“ hat ein eigenes Banner

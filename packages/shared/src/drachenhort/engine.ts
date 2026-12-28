@@ -169,13 +169,13 @@ export type View = State;
 export type Action =
   /** the ruin after a pull: where every piece rests and which one the player took (null: it fell before that) */
   | { type: 'settle'; seq: number; poses: number[]; taken: number | null }
-  /** Schatzjagd: the dragon looked while the hand moved */
-  | { type: 'caught'; seq: number; poses: number[] }
+  /** Schatzjagd: the dragon looked while the hand moved; `held` is the piece it was at, which may hang out by now */
+  | { type: 'caught'; seq: number; poses: number[]; held: number | null }
   /** Schatzjagd: the haul goes to the hoard and the turn ends */
   | { type: 'secure'; seq: number };
 
-/** how a night ended: the dragon woke, the ruin fell, or nothing was left to take */
-export type Dawn = 'woke' | 'fell' | 'empty';
+/** how a night ended: the dragon woke, the ruin fell, it fell while the dragon caught somebody, or nothing was left to take */
+export type Dawn = 'woke' | 'fell' | 'caught' | 'empty';
 
 export type GameEvent =
   | { type: 'started'; players: string[] }
@@ -267,7 +267,7 @@ export function applyAction(g: State, action: Action): Result {
   if (poses.length !== pieces.length * POSE || !poses.every((n) => Number.isFinite(n) && Math.abs(n) < 60)) return { error: 'Ungültiger Turm.' };
   if (taken !== null && !takable(g.mode, pieces, before, g.gone).includes(taken)) return { error: 'Dieses Teil darfst du nicht ziehen.' };
   s.poses = [...poses];
-  const fell = collapsed(g.mode, pieces, before, poses, g.gone, taken);
+  const fell = collapsed(g.mode, pieces, before, poses, g.gone, action.type === 'caught' ? action.held : taken);
 
   if (g.mode === 'schatz') {
     /** the night is over: a fresh ruin for the next one, or the end after the last */
@@ -279,8 +279,10 @@ export function applyAction(g: State, action: Action): Result {
       if (g.night >= NIGHTS) s.phase = 'gameOver';
       else Object.assign(s, { night: g.night + 1, seed: createRng(g.seed).int(1, 999_999_999), gone: [], poses: null });
     };
-    if (fell) dawn('fell');
+    if (fell) dawn(action.type === 'caught' ? 'caught' : 'fell');
     else if (action.type === 'caught') {
+      // the hand jerks back: the next one gets the ruin as it stood before
+      s.poses = g.poses;
       events.push({ type: 'caught', player: who, lost: g.haul });
       pass();
     } else {

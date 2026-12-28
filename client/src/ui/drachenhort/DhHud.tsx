@@ -87,14 +87,9 @@ export function HostMark() {
 
 /** whose turn it is, on a cloth of its own that is as wide as what it says; `loud` turns it gold while you are up */
 export function Call({ mine, loud, alarm = false, children }: { mine: boolean; loud: boolean; /** hold still! */ alarm?: boolean; children: ReactNode }) {
-  const cloth = 'M0 0H100V74L50 100 0 74Z';
   return (
     <div className="dh-call" data-mine={mine || undefined} data-loud={loud || undefined} data-alarm={alarm || undefined} role="status">
-      <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden>
-        <path d={cloth} fill={loud ? 'url(#dh-gold-cloth)' : 'url(#dh-cloth)'} />
-        <path d={cloth} fill="url(#dh-fold)" />
-        <path d={cloth} fill="none" stroke={loud ? '#fff3c0' : '#e8b84e'} strokeWidth={loud ? 5 : 3} strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
-      </svg>
+      <i className="dh-call__cloth" aria-hidden />
       {children}
     </div>
   );
@@ -133,7 +128,8 @@ export function Nights({ night }: { night: number }) {
     <div className="dh-nights">
       {Array.from({ length: NIGHTS }, (_, i) => (
         <svg key={i} viewBox="0 0 24 24" data-on={i + 1 === night || undefined} data-past={i + 1 < night || undefined} aria-hidden>
-          <path d="M15 3a9 9 0 1 0 6 13A8 8 0 0 1 15 3Z" />
+          <circle cx="12" cy="12" r="10.5" />
+          <path d="M17.5 14.200A6.8 6.8 0 1 1 9.8 6.5 5.4 5.4 0 0 0 17.5 14.200Z" />
         </svg>
       ))}
       <span>Nacht {night} von {NIGHTS}</span>
@@ -191,14 +187,15 @@ export const FINDS: Record<drachenhort.Find, { name: string; text: string; art: 
     text: 'Die halbe Beute zerfällt zu Staub',
     art: (
       <>
-        <path d="M60 12c28 0 44 19 44 43 0 15-7 25-16 31v18H32V86c-9-6-16-16-16-31 0-24 16-43 44-43Z" fill="#cfd8b8" />
-        <path d="M60 12c28 0 44 19 44 43 0 15-7 25-16 31v18H60Z" fill="#a3ae8c" />
-        <ellipse cx="41" cy="58" rx="12" ry="13" fill="#1f2a12" />
-        <ellipse cx="79" cy="58" rx="12" ry="13" fill="#1f2a12" />
-        <circle cx="41" cy="59" r="4.500" fill="#8dff5a" />
-        <circle cx="79" cy="59" r="4.500" fill="#8dff5a" />
-        <path d="M60 70l7 14H53Z" fill="#1f2a12" />
-        <path d="M46 94v10M60 94v10M74 94v10" stroke="#1f2a12" strokeWidth="4" />
+        <path d="M60 10c29 0 45 19 45 43 0 12-4 19-9 25 1 9-5 12-14 13l-3 17H41l-3-17c-9-1-15-4-14-13-5-6-9-13-9-25 0-24 16-43 45-43Z" fill="#e9dcb8" />
+        <path d="M60 10c29 0 45 19 45 43 0 12-4 19-9 25 1 9-5 12-14 13l-3 17H64c14-30 22-70-4-98Z" fill="#b99f6d" opacity=".55" />
+        <path d="M18 39q42-17 84 0l1 9q-43-16-86 0Z" fill="#e8b23c" stroke="#8a5a10" strokeWidth="1.5" />
+        <path d="M60 24l8 9-8 10-8-10Z" fill="#d3203a" stroke="#8a5a10" strokeWidth="1.5" />
+        <path d="M27 58q13-8 25 2-1 17-13 18-12 0-12-20ZM93 58q-13-8-25 2 1 17 13 18 12 0 12-20Z" fill="#20130b" />
+        <circle cx="40" cy="67" r="4.5" fill="#8dff5a" />
+        <circle cx="80" cy="67" r="4.5" fill="#8dff5a" />
+        <path d="M60 70q8 12 6 17-4 1-6-3-2 4-6 3-2-5 6-17Z" fill="#20130b" />
+        <path d="M43 95h34M48 90v14M54 90v15M60 90v15M66 90v15M72 90v14" stroke="#4a3520" strokeWidth="2.2" strokeLinecap="round" />
       </>
     ),
   },
@@ -236,7 +233,7 @@ export function Eye({ wake, look, awake }: { wake: number; look: 0 | 1 | 2; awak
   const lids = `${top}Q115 ${46 + 44 * open} 20 46Z`;
   const glide = { duration: 0.35, ease: [0.23, 1, 0.32, 1] } as const;
   return (
-    <svg className="dh-eye" viewBox="0 0 230 86" role="meter" aria-label="Unruhe des Drachen" aria-valuenow={wake} aria-valuemin={0} aria-valuemax={100} data-awake={awake || look === 2 || undefined}>
+    <svg className="dh-eye" viewBox="0 0 230 112" role="meter" aria-label="Unruhe des Drachen" aria-valuenow={wake} aria-valuemin={0} aria-valuemax={100} data-awake={awake || look === 2 || undefined}>
       <defs>
         <radialGradient id="dh-iris">
           <stop offset="0" stopColor="#fff2a8" />
@@ -255,11 +252,11 @@ export function Eye({ wake, look, awake }: { wake: number; look: 0 | 1 | 2; awak
         <circle cx="104" cy="36" r="4" fill="#fff" />
       </g>
       {/* how restless it is; behind the mark it may wake at any piece */}
-      <g transform="translate(35 96)">
-        <rect width="160" height="9" rx="4.5" fill="#1a0508" stroke="#5c0f1c" strokeWidth="2" />
-        <rect x={RESTLESS * 1.6} width={160 - RESTLESS * 1.6} height="9" rx="4.5" fill="#ff3a2444" />
-        <motion.rect height="9" rx="4.5" fill={wake >= RESTLESS ? '#ff4a2c' : '#ffb21f'} initial={false} animate={{ width: Math.max(0, wake * 1.6) }} transition={glide} />
-        <path d={`M${RESTLESS * 1.6} -4v17`} stroke="#ffe9b8" strokeWidth="2.5" />
+      <g transform="translate(7 96)">
+        <rect width="216" height="9" rx="4.5" fill="#1a0508" stroke="#5c0f1c" strokeWidth="2" />
+        <rect x={RESTLESS * 2.16} width={216 - RESTLESS * 2.16} height="9" rx="4.5" fill="#ff3a2444" />
+        <motion.rect height="9" rx="4.5" fill={wake >= RESTLESS ? '#ff4a2c' : '#ffb21f'} initial={false} animate={{ width: Math.max(0, wake * 2.16) }} transition={glide} />
+        <path d={`M${RESTLESS * 2.16} -4v17`} stroke="#ffe9b8" strokeWidth="2.5" />
       </g>
       <motion.path initial={false} animate={{ d: top }} transition={glide} fill="none" stroke="#ff8a50" strokeWidth="3" />
       <motion.path initial={false} animate={{ d: bottom }} transition={glide} fill="none" stroke="#a02a2a" strokeWidth="3" />

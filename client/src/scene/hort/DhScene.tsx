@@ -11,7 +11,7 @@ interface Props extends Hooks {
   onReady: () => void;
 }
 
-export interface DhSceneHandle extends Pick<Table, 'took' | 'secured' | 'lost'> {
+export interface DhSceneHandle extends Pick<Table, 'took' | 'secured' | 'lost' | 'secure'> {
   turn(way: 1 | -1): void;
   resetCamera(): void;
   restart(): void;
@@ -27,7 +27,7 @@ const DhScene = forwardRef<DhSceneHandle, Props>(function DhScene(props, ref) {
   latest.current = props;
   if (failed) throw failed;
 
-  useImperativeHandle(ref, () => ({ turn: (way) => table.current?.turn(way), resetCamera: () => table.current?.resetCamera(), restart: () => table.current?.restart(), wake: () => table.current?.wake(), took: (...a) => table.current?.took(...a), secured: (...a) => table.current?.secured(...a), lost: () => table.current?.lost() }), []);
+  useImperativeHandle(ref, () => ({ turn: (way) => table.current?.turn(way), resetCamera: () => table.current?.resetCamera(), restart: () => table.current?.restart(), wake: () => table.current?.wake(), took: (...a) => table.current?.took(...a), secure: () => table.current?.secure(), secured: (...a) => table.current?.secured(...a), lost: () => table.current?.lost() }), []);
 
   useEffect(() => {
     let gone = false;
@@ -37,7 +37,7 @@ const DhScene = forwardRef<DhSceneHandle, Props>(function DhScene(props, ref) {
       onSettle: (seq, poses, taken) => latest.current.onSettle(seq, poses, taken),
       onDoing: (d) => latest.current.onDoing(d),
       onLook: (l) => latest.current.onLook(l),
-      onCaught: (seq, poses) => latest.current.onCaught(seq, poses),
+      onCaught: (...a) => latest.current.onCaught(...a),
       onSecure: (seq) => latest.current.onSecure(seq),
     })
       .then((t) => {

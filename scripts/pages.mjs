@@ -5,6 +5,7 @@
 //
 //   node scripts/pages.mjs
 
+import { GAMES, gameOf } from './games.mjs';
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 
 const file = (path) => new URL('../' + path, import.meta.url);
@@ -63,6 +64,18 @@ function door(name, draw, alt, body, [file0, back]) {
   writeFileSync(file(`docs/pages/${name}.md`), `<!-- built by scripts/pages.mjs -->\n\n<p><a href="../../${file0}">← ${back}</a></p>\n\n<p><img src="${name}-top.svg" width="100%" alt="${x(alt)}"></p>\n\n${inside.trim()}\n\n<p><a href="../../${file0}">← ${back}</a></p>\n`);
   return `<p><a href="docs/pages/${name}.md">${img(name, draw(true), alt)}</a></p>`;
 }
+/** the ways to the other two pages, as buttons in the middle */
+const WAYS = { 'GOALS.md': ['way-goals', 'Goals', '#80a9ff', 4], 'DONE.md': ['way-done', 'Done and learned', '#ffcd64', 5], 'PATCHNOTES.md': ['way-patches', 'Patch notes', '#77cca5', 3] };
+const ways = (here) =>
+  P(
+    Object.entries(WAYS)
+      .filter(([to]) => to !== here)
+      .map(([to, [name, word, color, n]]) => {
+        const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 64" width="300" height="64"><rect x="2" y="2" width="296" height="60" rx="30" fill="#131c40" stroke="#c8922f" stroke-width="2"/>${die(36, 32, 30, color, n)}<text x="60" y="39" font-family="${SERIF}" font-size="21" font-weight="700" fill="#fdf3d8">${word}</text>${enter(294, 32, '')}</svg>`;
+        return `<a href="${to}">${img(name, svg, word, '300')}</a>`;
+      })
+      .join(' &nbsp; '),
+  );
 const table = (cells, per) => {
   const rows = [];
   for (let i = 0; i < cells.length; i += per) rows.push(`<tr>\n${cells.slice(i, i + per).join('\n')}\n</tr>`);
@@ -120,7 +133,7 @@ const finished = done.reduce((n, g) => n + g.lines.length, 0);
     banner('goals', 'The Workbench', 'What Tabletop is building next', [`${open} open`, `${finished} done`, `${ideaCards.length} game ideas`], 'The Workbench: what Tabletop is building next'),
     P(md(goal)),
     P(img('progress', bar, `${finished} done, ${open} open`)),
-    P('<a href="DONE.md">Done and learned</a> · <a href="PATCHNOTES.md">Patch notes</a>'),
+    ways('GOALS.md'),
     ...work.flatMap((s, i) => [bannerStrip('goals-' + slug(s.name), s.name, `${s.tasks.length} open`, COLORS[i % 5], (i % 5) + 1), s.tasks.join('\n')]),
     ideaCards.length && bannerStrip('goals-new-games', 'Next on the table?', `${ideaCards.length} ideas`, '#ffcd64', 5),
     ideaCards.length && table(ideaCards, 3),
@@ -162,7 +175,6 @@ ${planks}${cups.map(cup).join('\n')}</svg>`;
 
   const label = (g, i, word = 'finished') => (button) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 60" width="880" height="60"><rect x="1" y="1" width="878" height="58" rx="14" fill="#131c40" stroke="#c8922f" stroke-opacity=".7"/><rect x="1" y="12" width="6" height="36" rx="3" fill="${COLORS[i % 5]}"/>
 <text x="28" y="38" font-family="${SERIF}" font-size="23" font-weight="700" fill="#fdf3d8">${x(g.name)}</text><text x="${button ? 740 : 852}" y="36" text-anchor="end" font-family="${SANS}" font-size="15" font-weight="600" fill="#aab6dd">${[g.lines.length && `${g.lines.length} ${word}`, g.lessons.length && `${g.lessons.length} learned`].filter(Boolean).join(' · ')}</text>${button ? enter(864, 30, 'open') : ''}</svg>`;
-  const anchor = (name) => `<a name="${name}"></a>\n\n`;
   const card = (l) => {
     const [, head, rest] = l.match(/^\*\*(.+?)\*\*:?\s*([\s\S]*)$/) ?? [null, '', l];
     return `<td width="33%" valign="top">💡 ${head ? `<b>${md(head.replace(/[.:]$/, ''))}</b><br>` : ''}${md(rest)}</td>`;
@@ -170,13 +182,13 @@ ${planks}${cups.map(cup).join('\n')}</svg>`;
   write('DONE.md', [
     '# Done and learned',
     banner('done', 'The Trophy Room', 'Everything finished, and what it taught us', [`${finished} finished`, `${learned.length + games.reduce((n, g) => n + g.lessons.length, 0)} lessons`, `${mistakes.length} mistakes fixed`], 'The Trophy Room: everything finished and what it taught us'),
-    P('<a href="#games">Game by game</a> · <a href="#lessons">What we learned</a> · <a href="#mistakes">Mistakes we fixed</a> &nbsp;|&nbsp; <a href="GOALS.md">Goals</a> · <a href="PATCHNOTES.md">Patch notes</a>'),
+    ways('DONE.md'),
     P(img('done-shelf', shelf, `On the shelf: ${cups.map((g) => `${g.name} (${g.lines.length})`).join(', ')}`)),
-    anchor('games') + bannerStrip('done-games', 'Game by game', `${games.length} entries`, '#80a9ff', 4),
+    bannerStrip('done-games', 'Game by game', `${games.length} entries`, '#80a9ff', 4),
     ...games.map((g, i) => door('done-' + slug(g.name), label(g, i), g.name, [list(g.lines, '✅'), g.lessons.length && `**What it taught us**\n\n${list(g.lessons, '🎲')}`].filter(Boolean).join('\n\n'), ['DONE.md', 'Done and learned'])),
-    anchor('lessons') + bannerStrip('done-lessons', 'What we learned', 'true for every game', '#77cca5', 3),
+    bannerStrip('done-lessons', 'What we learned', 'true for every game', '#77cca5', 3),
     table(learned.map(card), 3),
-    anchor('mistakes') + bannerStrip('done-mistakes', 'Mistakes we fixed', 'and why they happened', '#ff826b', 1),
+    bannerStrip('done-mistakes', 'Mistakes we fixed', 'and why they happened', '#ff826b', 1),
     door('done-cases', label({ name: 'The case files', lines: mistakes, lessons: [] }, 0, 'cases'), 'The case files', mistakes.map(([m, why, fix]) => `> **${m}**<br>\n> 🔍 ${why}<br>\n> 🔧 ${fix}`).join('\n\n'), ['DONE.md', 'Done and learned']),
   ]);
 }
@@ -199,13 +211,35 @@ ${planks}${cups.map(cup).join('\n')}</svg>`;
   // "🔴 **Fix** · text" becomes "🔴 **Stadtgold** · text": the dot already says what kind of change it is
   const line = (s) => {
     const dot = s.text.match(/^(🔴|🟢|🟡) \*\*[^*]+\*\* · /u);
-    const rest = dot ? s.text.slice(dot[0].length) : s.text;
-    return `- ${dot ? dot[1] + ' ' : ''}${s.game ? `**${s.game}** · ` : ''}${rest} <sub>${s.v}</sub>`;
+    const plain = (dot ? s.text.slice(dot[0].length) : s.text).replace(/^([^:]+): /, (whole, name) => (gameOf(name) ? '' : whole));
+    const rest = plain[0].toUpperCase() + plain.slice(1);
+    return `- ${dot ? dot[1] + ' ' : ''}${rest} <sub>${s.v}</sub>`;
+  };
+  const bar = (g) => `<p><img src="docs/patch/${g.file}.svg" width="100%" alt="${g.name}"></p>`;
+  /** the small notes under the coloured bar of their game: what concerns all games first, then the games as in GAMES */
+  const sorted = (list) => {
+    const of = (s) => {
+      const g = gameOf(s.game ?? 'Alle') ?? GAMES[0];
+      // "Alle: Seeschlacht zeigt …" is about one game after all
+      const start = s.text.replace(/^(?:🔴|🟢|🟡) \*\*[^*]+\*\* · /u, '');
+      return (g === GAMES[0] && GAMES.slice(1).find((o) => start.startsWith(o.name) && /^(?::| (?!und ))/.test(start.slice(o.name.length)))) || g;
+    };
+    return GAMES.map((g) => [g, list.filter((s) => of(s) === g)])
+      .filter(([, own]) => own.length)
+      .map(([g, own]) => `${bar(g)}\n\n${own.map(line).join('\n')}`)
+      .join('\n\n');
+  };
+  /** a titled patch: every game in it has its bar, and what stands before the first one belongs to the patch's own game */
+  const barred = (r) => {
+    const body = r.body.replace(/^(?:### (.+)|!\[(.+?)\]\(docs\/patch\/.+\))$/gm, (whole, a, b) => (gameOf(a ?? b) ? bar(gameOf(a ?? b)) : whole)).replace(/^---\n+(?=<p><img)/gm, '');
+    const own = gameOf(r.title.split(':')[0]) ?? GAMES[0];
+    const start = body.search(/^(?:- |### |<p><img)/m);
+    return start < 0 || body.startsWith('<p><img', start) ? body : `${body.slice(0, start)}\n${bar(own)}\n\n${body.slice(start)}`;
   };
   const under = (r, i) => small.filter((s) => s.at > r.at && (!releases[i + 1] || s.at < releases[i + 1].at));
   const inner = (r, i) => {
     const notes = under(r, i);
-    return [r.body, notes.length && `### ${notes.length === 1 ? 'Der kleine Patch' : `Alle ${notes.length} kleinen Patches`} darin\n\n${notes.map(line).join('\n')}`].filter(Boolean).join('\n\n');
+    return [barred(r), notes.length && `### ${notes.length === 1 ? 'Der kleine Patch' : `Alle ${notes.length} kleinen Patches`} darin\n\n${sorted(notes)}`].filter(Boolean).join('\n\n');
   };
   /** how much is in it, so nobody has to look for the small ones */
   const count = (r, i) => {
@@ -230,9 +264,10 @@ ${big ? `<text x="36" y="48" font-family="${SANS}" font-size="17" font-weight="8
   write('PATCHNOTES.md', [
     '# Patch notes',
     banner('patchnotes', 'Patch Notes', 'Alles Neue am Tisch', [`jetzt ${fresh[0]?.v ?? newest.v}`, `${releases.length} große Patches`, `${small.length} kleine Patches`], 'Patch Notes: alles Neue am Tisch'),
+    ways('PATCHNOTES.md'),
     P('🟢 <b>Neu</b> &nbsp;&nbsp; 🟡 <b>Überarbeitung</b> &nbsp;&nbsp; 🔴 <b>Fix</b>'),
     fresh.length && bannerStrip('patch-fresh', 'Frisch serviert', `${day(fresh[0].date)} · ${fresh.length} ${fresh.length === 1 ? 'kleiner Patch' : 'kleine Patches'}`, '#77cca5', 3),
-    fresh.map(line).join('\n'),
+    sorted(fresh),
     door('patch-' + slug(newest.v), card(newest, 0, true), newest.title, inner(newest, 0), BACK),
     bannerStrip('patch-archive', 'Frühere große Patches', `${releases.length - 1}`, '#80a9ff', 4),
     ...releases.slice(1).map((r, i) => door('patch-' + slug(r.v), card(r, i + 1, false), r.title, inner(r, i + 1), BACK)),

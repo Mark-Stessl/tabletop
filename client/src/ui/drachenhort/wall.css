@@ -5,7 +5,7 @@
   inset: 0;
   overflow: hidden;
   background: radial-gradient(900px 520px at 76% 4%, #2f2656 0%, #181230 48%, #0b0915 100%);
-  font-family: 'Palatino Linotype', Palatino, Georgia, serif;
+  font-family: var(--dh-font);
   color: #eadfc4;
   user-select: none;
   -webkit-user-select: none;

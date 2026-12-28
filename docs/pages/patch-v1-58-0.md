@@ -8,6 +8,9 @@
 
 ## 📋 Patch-Details
 
+
+<p><img src="../patch/farbblitz.svg" width="100%" alt="Farbblitz"></p>
+
 ### Tisch
 
 - 🟢 **Neu** · Du kannst dich am Tisch umschauen: Maus ziehen (am Handy wischen) dreht den Kopf bis etwa 55° nach links und rechts und etwas hoch und runter, danach schwenkt er sanft zurück
@@ -24,9 +27,11 @@
 
 ### Alle 4 kleinen Patches darin
 
-- 🟢 **Crocodoc** · Der Löwe als dritte Tierwahl in der Lobby, mit goldener Mähne und Pfoten <sub>v1.57.4</sub>
-- 🔴 **Crocodoc** · Musik noch etwas leiser <sub>v1.57.3</sub>
-- 🔴 **Crocodoc** · Krokodil-Profilbild neu gezeichnet, Musik leiser, damit man die Sounds hört <sub>v1.57.2</sub>
-- 🟢 **Crocodoc** · Hintergrundmusik Lagune (Ukulele, Flöte, E-Piano) <sub>v1.57.1</sub>
+<p><img src="../patch/schnappalarm.svg" width="100%" alt="Schnappalarm"></p>
+
+- 🟢 Der Löwe als dritte Tierwahl in der Lobby, mit goldener Mähne und Pfoten <sub>v1.57.4</sub>
+- 🔴 Musik noch etwas leiser <sub>v1.57.3</sub>
+- 🔴 Krokodil-Profilbild neu gezeichnet, Musik leiser, damit man die Sounds hört <sub>v1.57.2</sub>
+- 🟢 Hintergrundmusik Lagune (Ukulele, Flöte, E-Piano) <sub>v1.57.1</sub>
 
 <p><a href="../../PATCHNOTES.md">← Alle Patches</a></p>

@@ -7,6 +7,9 @@
 > Dieser Patch bringt Neues, Überarbeitungen und Fehlerbehebungen.
 
 ## 📋 Patch-Details
+
+<p><img src="../patch/donnerbalken.svg" width="100%" alt="Donnerbalken"></p>
+
 - 🟢 **Neu** · Profilbilder mit den Köpfen der Gäste, Ritter, Hofnarr und Wirtin sind gratis, die übrigen samt goldenem Örtchen folgen später
 - 🟢 **Neu** · Das Siegerpodest zeigt die Profilbilder der Spieler, Platz und Gold stehen größer
 - 🟢 **Neu** · Geht eine Aktionskarte gegen dich, steht groß da, wer sie spielt und was sie bewirkt
