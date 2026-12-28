@@ -26,6 +26,8 @@ function shown(e: Event): number {
     case 'card':
       return e.as === 'toll' ? 4000 : e.target === undefined ? 3300 : 3700;
     case 'move':
+      // these all fly at the same time
+      if (e.by === 'trade' || e.by === 'whirl') return 600;
       return e.by === 'step' ? 300 + 245 * (e.to - e.from) : e.by === 'balloon' || e.by === 'storm' || e.by === 'lift' ? 1600 : 700;
     case 'roll':
       return 2300 * e.dice.length;
