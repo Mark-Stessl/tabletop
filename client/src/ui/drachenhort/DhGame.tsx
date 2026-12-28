@@ -15,6 +15,7 @@ import type { DhSceneHandle } from '../../scene/hort/DhScene';
 import type { Doing, Look, Role } from '../../scene/hort/table';
 import { Banner, BannerPaints, Call, DawnCard, Eye, FINDS, HostMark, Leave, Nights, Ranking, RoomCode, type Gain } from './DhHud';
 import { DhRules } from './DhRules';
+import NumberFlow from '@number-flow/react';
 import { DhWin } from './DhWin';
 import { hudScale } from '../../scene/hort/hud';
 
@@ -63,6 +64,7 @@ function dawnText(e: Dawn, g: drachenhort.View, myId: string | null) {
 export function DhGame({ room, dh, error, myId, isHost, hostTab, onAction, onPose, onAgain, onLeave }: Props) {
   const live = dh.game;
   const zoom = useHudScale();
+  const [flown, setFlown] = useState(0);
   const [sentSeq, setSentSeq] = useState(-1);
   /** a night has just ended: its ruin stays on screen for a moment, whatever the room says already */
   const [hold, setHold] = useState<{ g: drachenhort.View; role: Role; dawn: Dawn } | null>(null);
@@ -157,7 +159,11 @@ export function DhGame({ room, dh, error, myId, isHost, hostTab, onAction, onPos
   useEffect(() => {
     if (seen.current === dh.eventsSeq) return;
     seen.current = dh.eventsSeq;
-    const row = (id: string) => () => document.querySelector(`[data-seat="${id}"] > b`)?.getBoundingClientRect();
+    // called as the gold takes off; the first of it lands half a second later
+    const row = (id: string) => () => {
+      setTimeout(() => setFlown((n) => n + 1), 480);
+      return document.querySelector(`[data-seat="${id}"] > b`)?.getBoundingClientRect();
+    };
     for (const e of dh.events) {
       if (e.type === 'took') {
         // the ruin the piece came from: after a dawn the room already has the next one
@@ -283,7 +289,7 @@ export function DhGame({ room, dh, error, myId, isHost, hostTab, onAction, onPos
                 <svg viewBox="0 0 24 24" aria-hidden>
                   <path d="M3 11h18v8a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1ZM3 11V9a5 5 0 0 1 5-5h8a5 5 0 0 1 5 5v2M10 11v3h4v-3" />
                 </svg>
-                {g.haul} Beute sichern
+                <NumberFlow value={g.haul} /> Beute sichern
               </button>
             )}
             {myTurn && doing === 'placing' && (
@@ -303,6 +309,7 @@ export function DhGame({ room, dh, error, myId, isHost, hostTab, onAction, onPos
 
       <Ranking
         gold={g.mode === 'schatz'}
+        flown={flown}
         gain={gain}
         seats={g.players.map((p, i) => ({
           id: p.id,

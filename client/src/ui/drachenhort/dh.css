@@ -33,7 +33,7 @@
   border-radius: 14px;
   background: transparent;
   color: inherit;
-  font: 700 13px/1 var(--dh-font);
+  font: 700 15px/1 var(--dh-font);
   letter-spacing: 0.03em;
   cursor: pointer;
   transition: background-color 180ms, transform 160ms var(--ease-out);
@@ -63,9 +63,9 @@
 .dh-leave:not([data-armed]) .dh-leave__word > :last-child { opacity: 0; translate: 0 9px; filter: blur(3px); }
 .dh-leave[data-armed] .dh-leave__word > :first-child { opacity: 0; translate: 0 -9px; filter: blur(3px); }
 .dh-room { width: 120px; display: grid; justify-items: center; align-content: center; gap: 9px; }
-.dh-room span { font: 700 13px/1 var(--dh-font); letter-spacing: 0.03em; }
+.dh-room span { font: 700 15px/1 var(--dh-font); letter-spacing: 0.03em; }
 .dh-room b { font-size: 24px; line-height: 1; letter-spacing: 0.14em; margin-right: -0.14em; color: #ffcf7a; }
-.dh-host { position: relative; width: 90px; display: grid; justify-items: center; align-content: center; gap: 8px; border-radius: 14px; font: 700 13px/1 var(--dh-font); letter-spacing: 0.03em; color: #ffd36b; cursor: help; }
+.dh-host { position: relative; width: 90px; display: grid; justify-items: center; align-content: center; gap: 8px; border-radius: 14px; font: 700 15px/1 var(--dh-font); letter-spacing: 0.03em; color: #ffd36b; cursor: help; }
 .dh-host > svg { width: 32px; height: 32px; stroke: #4a2c05; stroke-width: 1; stroke-linejoin: round; }
 .dh-host__tip { position: absolute; top: calc(100% + 30px); right: 0; width: 240px; padding: 10px 14px; border: 2px solid #e8b84e; border-radius: 12px; background: linear-gradient(#8e1a26, #4d0a13); box-shadow: 0 12px 24px -10px #000; color: #ffe9b8; font: 600 13px/1.45 system-ui, sans-serif; letter-spacing: 0; text-align: left; opacity: 0; translate: 0 -6px; pointer-events: none; transition: opacity 200ms, translate 200ms var(--ease-out); }
 .dh-host__tip b { display: block; color: #ffd36b; font: 900 14px/1.3 var(--dh-font); }
@@ -74,12 +74,12 @@
 /* ---------- the eye ---------- */
 
 /* eye and nights hang centred under the right banner */
-.dh-watch { position: absolute; top: calc(var(--safe-t) + 142px); right: calc(var(--safe-r) + 34px); z-index: 40; display: grid; justify-items: center; gap: 12px; pointer-events: none; }
-.dh-eye { display: block; width: 236px; overflow: visible; filter: drop-shadow(0 8px 10px #000c); transition: filter 500ms; }
+.dh-watch { position: absolute; top: calc(var(--safe-t) + 140px); right: calc(var(--safe-r) + 34px); z-index: 40; display: grid; justify-items: center; gap: 9px; pointer-events: none; }
+.dh-eye { display: block; width: 184px; overflow: visible; filter: drop-shadow(0 8px 10px #000c); transition: filter 500ms; }
 .dh-eye[data-awake] { filter: drop-shadow(0 8px 10px #000c) drop-shadow(0 0 22px #ff5a3ccc); }
 
-.dh-nights { display: flex; align-items: center; gap: 7px; height: 34px; padding: 0 16px 0 10px; border: 1.5px solid #e8b84e88; border-radius: 999px; background: #120c1ed9; color: #ffe9b8; font: italic 700 17px/1 var(--dh-font); font-variant-numeric: lining-nums; white-space: nowrap; }
-.dh-nights svg { width: 22px; height: 22px; flex: none; }
+.dh-nights { display: flex; align-items: center; gap: 5px; height: 30px; padding: 0 13px 0 8px; border: 1.5px solid #e8b84e88; border-radius: 999px; background: #120c1ed9; color: #ffe9b8; font: italic 700 16px/1 var(--dh-font); font-variant-numeric: lining-nums; white-space: nowrap; }
+.dh-nights svg { width: 17px; height: 17px; flex: none; }
 .dh-nights circle { fill: #ffffff0d; stroke: #ffffff30; stroke-width: 1.5; transition: fill 400ms, stroke 400ms; }
 .dh-nights path { fill: #ffffff3d; transition: fill 400ms; }
 .dh-nights svg[data-past] path { fill: #a98a52; }
@@ -93,25 +93,25 @@
 .dh-word, .dh-haul { position: absolute; top: 0; left: 0; pointer-events: none; text-align: center; white-space: nowrap; font-family: var(--dh-font); font-variant-numeric: lining-nums; }
 .dh-word > div, .dh-haul > div { zoom: var(--dh-zoom, 1); }
 .dh-word { opacity: 0; }
-.dh-word b { display: block; font-size: 40px; line-height: 1; font-weight: 700; color: #ffe29a; text-shadow: 0 2px 0 #5f0d18, 0 0 6px #000, 0 4px 12px #000; }
+.dh-word b { display: block; font-size: 34px; line-height: 1; font-weight: 700; color: #ffe29a; text-shadow: 0 2px 0 #5f0d18, 0 0 6px #000, 0 4px 12px #000; }
 .dh-word[data-tone='bad'] b { color: #c9ff9a; text-shadow: 0 2px 0 #16300c, 0 0 6px #000, 0 4px 12px #000; }
 .dh-word[data-tone='lost'] b { color: #ff9a5a; }
 /* a find tells what it does: on a dark band between two rules, like the other big news */
-.dh-word > div[data-band] { display: grid; gap: 8px; padding: 15px 74px 17px; background: linear-gradient(90deg, #0000, #140b1cf2 20% 80%, #0000); border: solid; border-width: 2px 0; border-image: linear-gradient(90deg, #0000, #ffd96a 20% 80%, #0000) 1; }
+.dh-word > div[data-band] { display: grid; gap: 8px; padding: 12px 64px 14px; background: linear-gradient(90deg, #0000, #140b1cf2 20% 80%, #0000); border: solid; border-width: 2px 0; border-image: linear-gradient(90deg, #0000, #ffd96a 20% 80%, #0000) 1; }
 .dh-word[data-tone='bad'] > div[data-band] { border-image: linear-gradient(90deg, #0000, #8fdc5e 20% 80%, #0000) 1; }
-.dh-word span { font: italic 400 20px/1.2 var(--dh-font); color: #f3e6c8; text-shadow: 0 1px 3px #000; }
+.dh-word span { font: italic 400 18px/1.2 var(--dh-font); color: #f3e6c8; text-shadow: 0 1px 3px #000; }
 .dh-haul { opacity: 0; transition: opacity 0.2s; }
-.dh-haul > div { display: flex; align-items: center; gap: 9px; height: 42px; padding: 0 18px 0 12px; border: 1.5px solid #e8b84e; border-radius: 999px; background: linear-gradient(#5a1220f2, #2b0911f2); box-shadow: 0 6px 14px #000a; color: #ffe9b8; }
-.dh-haul i { width: 20px; height: 20px; flex: none; border-radius: 50%; background: radial-gradient(circle at 36% 30%, #ffeeb0, #d9a43a 55%, #86580f); box-shadow: inset 0 0 0 2px #ffe08a66, 0 1px 2px #0009; }
-.dh-haul b { font-size: 26px; line-height: 1; font-weight: 700; color: #ffe29a; }
-.dh-haul span { font: italic 400 18px/1 var(--dh-font); }
+.dh-haul > div { display: flex; align-items: center; gap: 7px; height: 34px; padding: 0 14px 0 9px; border: 1.5px solid #e8b84e; border-radius: 999px; background: linear-gradient(#5a1220f2, #2b0911f2); box-shadow: 0 6px 14px #000a; color: #ffe9b8; }
+.dh-haul i { width: 17px; height: 17px; flex: none; border-radius: 50%; background: radial-gradient(circle at 36% 30%, #ffeeb0, #d9a43a 55%, #86580f); box-shadow: inset 0 0 0 2px #ffe08a66, 0 1px 2px #0009; }
+.dh-haul b { font-size: 22px; line-height: 1; font-weight: 700; color: #ffe29a; }
+.dh-haul span { font: italic 400 16px/1 var(--dh-font); }
 .dh-spark { position: fixed; z-index: 48; top: 0; left: 0; width: 12px; height: 12px; border-radius: 50%; pointer-events: none; background: radial-gradient(#fffbe0, #ffc53a 50%, #ffc53a00 72%); }
-.dh-dawn { position: absolute; z-index: 47; top: 30%; left: 0; right: 0; display: grid; justify-items: center; gap: 12px; padding: 26px 20px 30px; pointer-events: none; text-align: center; color: #ffe9b8; background: linear-gradient(90deg, #0000, #1a0710ee 24% 76%, #0000); border-image: linear-gradient(90deg, #0000, #ffd96a 24% 76%, #0000) 1; border-width: 3px 0; border-style: solid; font-family: var(--dh-font); }
+.dh-dawn { position: absolute; z-index: 47; top: 30%; left: 0; right: 0; display: grid; justify-items: center; gap: 9px; padding: 18px 20px 21px; pointer-events: none; text-align: center; color: #ffe9b8; background: linear-gradient(90deg, #0000, #1a0710ee 24% 76%, #0000); border-image: linear-gradient(90deg, #0000, #ffd96a 24% 76%, #0000) 1; border-width: 3px 0; border-style: solid; font-family: var(--dh-font); }
 /* down here it leaves the falling ruin in view */
 .dh-dawn[data-night] { top: auto; bottom: 4%; }
-.dh-dawn b { font-size: 72px; line-height: 1; font-weight: 700; color: #ffb14a; text-shadow: 0 5px 0 #5f0d18, 0 0 10px #000; }
-.dh-dawn span { font: italic 400 25px/1.25 var(--dh-font); font-variant-numeric: lining-nums; }
-.dh-dawn em { font-style: normal; font-size: 24px; font-weight: 700; color: #ffe29a; }
+.dh-dawn b { font-size: 50px; line-height: 1; font-weight: 700; color: #ffb14a; text-shadow: 0 5px 0 #5f0d18, 0 0 10px #000; }
+.dh-dawn span { font: italic 400 20px/1.25 var(--dh-font); font-variant-numeric: lining-nums; }
+.dh-dawn em { font-style: normal; font-size: 20px; font-weight: 700; color: #ffe29a; }
 
 /* ---------- whose turn it is ---------- */
 
@@ -124,14 +124,14 @@
   display: grid;
   justify-items: center;
   gap: 8px;
-  padding: 70px 12px calc(var(--safe-b) + 14px);
+  padding: 50px 12px calc(var(--safe-b) + 14px);
   pointer-events: none;
   color: #ffe9b8;
   font-family: var(--dh-font);
   background: linear-gradient(#07040f00, #07040f8c 55%, #07040fd9);
 }
-.dh-call { --tip: 20px; --edge: #e8b84e; --cloth: linear-gradient(#a32331, #5f0d18); position: relative; isolation: isolate; display: grid; justify-items: center; align-content: start; gap: 12px; min-width: 320px; margin-top: 11px; padding: 24px 46px calc(var(--tip) + 18px); text-align: center; font-variant-numeric: lining-nums; }
-.dh-call[data-mine] { min-width: 400px; }
+.dh-call { --tip: 14px; --edge: #e8b84e; --cloth: linear-gradient(#a32331, #5f0d18); position: relative; isolation: isolate; display: grid; justify-items: center; align-content: start; gap: 10px; min-width: 230px; margin-top: 11px; padding: 20px 34px calc(var(--tip) + 13px); text-align: center; font-variant-numeric: lining-nums; }
+.dh-call[data-mine] { min-width: 260px; }
 /* the point at the bottom keeps its size, however much stands on the cloth */
 .dh-call__cloth { position: absolute; inset: 0; z-index: -1; filter: drop-shadow(0 10px 10px #000b); }
 .dh-call__cloth::before, .dh-call__cloth::after { content: ''; position: absolute; inset: 0; clip-path: polygon(0 0, 100% 0, 100% calc(100% - var(--tip)), 50% 100%, 0 calc(100% - var(--tip))); }
@@ -139,9 +139,9 @@
 .dh-call__cloth::after { inset: 3px; background: linear-gradient(90deg, #0005, #0000 10%, #ffffff12 30%, #0000001a 50%, #ffffff12 70%, #0000 90%, #0005), var(--cloth); }
 /* the golden rod it hangs from, with a knob at each end */
 .dh-call::before { content: ''; position: absolute; left: -14px; right: -14px; top: -11px; height: 20px; background: radial-gradient(circle at 10px 10px, #fff0b8 0, #e8b23c 5px, #8a5a10 9.5px, #0000 10px), radial-gradient(circle at calc(100% - 10px) 10px, #fff0b8 0, #e8b23c 5px, #8a5a10 9.5px, #0000 10px), linear-gradient(#fff0b8, #e8b23c 45%, #8a5a10) center / calc(100% - 26px) 11px no-repeat; }
-.dh-call b { font-size: 29px; line-height: 1; font-weight: 700; text-shadow: 0 2px 0 #5f0d18, 0 0 4px #000, 0 6px 18px #000; }
-.dh-call[data-mine] b { font-size: 38px; color: #ffe29a; }
-.dh-call > span { font: italic 400 18px/1.3 var(--dh-font); text-shadow: 0 2px 4px #000, 0 0 3px #000; }
+.dh-call b { font-size: 23px; line-height: 1; font-weight: 700; text-shadow: 0 2px 0 #5f0d18, 0 0 4px #000, 0 6px 18px #000; }
+.dh-call[data-mine] b { font-size: 27px; color: #ffe29a; }
+.dh-call > span { font: italic 400 16px/1.3 var(--dh-font); text-shadow: 0 2px 4px #000, 0 0 3px #000; }
 .dh-call button {
   pointer-events: auto;
   padding: 9px 22px;
@@ -159,9 +159,9 @@
 .dh-call .dh-call__turn button { width: 46px; padding: 5px 0 8px; font-size: 25px; }
 
 /* your turn and nothing in your hand yet: a golden cloth that beats */
-.dh-call[data-loud] { --tip: 26px; --edge: #fff3c0; --cloth: linear-gradient(#ffeb9c, #ffc53a 55%, #d68a0e); min-width: 440px; padding: 24px 60px calc(var(--tip) + 18px); color: #5f0d18; animation: dh-beat 1.2s var(--ease-out) infinite; }
+.dh-call[data-loud] { --tip: 17px; --edge: #fff3c0; --cloth: linear-gradient(#ffeb9c, #ffc53a 55%, #d68a0e); padding: 20px 40px calc(var(--tip) + 13px); color: #5f0d18; animation: dh-beat 1.2s var(--ease-out) infinite; }
 .dh-call[data-loud] .dh-call__cloth { filter: drop-shadow(0 0 18px #ffc53acc) drop-shadow(0 10px 10px #000b); }
-.dh-call[data-loud] b { font-size: 60px; color: #5f0d18; text-shadow: 0 2px 0 #fff3c0; }
+.dh-call[data-loud] b { font-size: 37px; color: #5f0d18; text-shadow: 0 2px 0 #fff3c0; }
 @keyframes dh-beat { 0%, 100% { scale: 1; } 40% { scale: 1.07; } }
 
 /* the dragon looks: a hard red cloth that does not move */
@@ -169,8 +169,8 @@
 .dh-call[data-alarm] b { color: #fff; }
 
 /* the haul goes home: the one golden thing on the cloth */
-.dh-call .dh-secure { display: flex; align-items: center; justify-content: center; gap: 12px; width: 100%; height: 56px; padding: 0 28px; border-color: #fff3c0; background: linear-gradient(#ffeb9c, #ffc53a 55%, #d68a0e); color: #4a1206; font: 700 24px/1 var(--dh-font); text-shadow: 0 1px 0 #fff3c0; box-shadow: 0 6px 0 #7a4a08, 0 12px 20px #000a; transition: transform 160ms var(--ease-out), box-shadow 160ms var(--ease-out), filter 160ms; }
-.dh-call .dh-secure svg { width: 28px; height: 28px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linejoin: round; }
+.dh-call .dh-secure { display: flex; align-items: center; justify-content: center; gap: 9px; width: 100%; height: 42px; padding: 0 22px; border-color: #fff3c0; background: linear-gradient(#ffeb9c, #ffc53a 55%, #d68a0e); color: #4a1206; font: 700 19px/1 var(--dh-font); text-shadow: 0 1px 0 #fff3c0; box-shadow: 0 4px 0 #7a4a08, 0 12px 20px #000a; transition: transform 160ms var(--ease-out), box-shadow 160ms var(--ease-out), filter 160ms; }
+.dh-call .dh-secure svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linejoin: round; }
 .dh-call .dh-secure:active { transform: translateY(4px); box-shadow: 0 2px 0 #7a4a08, 0 6px 12px #000a; }
 .dh-call .dh-secure:disabled { filter: saturate(0.5) brightness(0.8); }
 @media (hover: hover) and (pointer: fine) {
@@ -184,11 +184,11 @@
   top: 34%;
   left: 0;
   right: 0;
-  padding: 18px 0 24px;
+  padding: 13px 0 17px;
   text-align: center;
   pointer-events: none;
   opacity: 0;
-  font: 700 128px/1 var(--dh-font);
+  font: 700 84px/1 var(--dh-font);
   color: #ffe29a;
   text-shadow: 0 6px 0 #5f0d18, 0 0 10px #000, 0 10px 26px #000;
   background: linear-gradient(90deg, #0000, #7d121ff2 22% 78%, #0000);
@@ -216,52 +216,52 @@
   z-index: 40;
   top: calc(var(--safe-t) + 150px);
   left: calc(var(--safe-l) + 18px);
-  width: 294px;
+  width: 248px;
   pointer-events: none;
   color: #ffe9b8;
   font-family: var(--dh-font);
   text-shadow: 0 2px 5px #000;
 }
-.dh-rank h2 { margin: 0 6px 8px; font-size: 13px; font-weight: 700; letter-spacing: 0.22em; text-transform: uppercase; color: #ffd96a; }
+.dh-rank h2 { margin: 0 5px 7px; font-size: 14px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: #ffd96a; }
 .dh-rank ol { position: relative; margin: 0; padding: 0; list-style: none; }
 .dh-rank li {
   position: absolute;
   top: 0;
   left: 0;
   right: 0;
-  height: 64px;
+  height: 50px;
   display: flex;
   align-items: center;
-  gap: 12px;
-  padding: 0 16px 0 10px;
-  border: 2px solid #ffffff14;
-  border-radius: 14px;
+  gap: 9px;
+  padding: 0 13px 0 9px;
+  border: 1.5px solid #ffffff14;
+  border-radius: 12px;
   background: linear-gradient(90deg, #0b0716e6, #0b071699);
   transition: border-color 300ms, box-shadow 300ms, opacity 300ms;
 }
 .dh-rank li[data-on] { border-color: #ffd96a; background: linear-gradient(90deg, #4a1a10f2, #2a1030cc); box-shadow: 0 0 22px #ffa53a88; }
 .dh-rank li[data-away] { opacity: 0.5; }
-.dh-rank em { width: 16px; font-style: normal; font-weight: 900; font-size: 18px; opacity: 0.75; }
-.dh-rank__seat { width: 52px; flex: none; display: grid; place-items: center; }
+.dh-rank em { width: 12px; font-style: normal; font-weight: 700; font-size: 16px; opacity: 0.75; }
+.dh-rank__seat { width: 40px; flex: none; display: grid; place-items: center; }
 .dh-rank__face {
   display: grid;
   place-items: center;
   overflow: hidden;
-  width: 40px;
-  height: 40px;
+  width: 32px;
+  height: 32px;
   border-radius: 50%;
   box-shadow: 0 0 0 2px #1a0f08, 0 0 0 4px #e8b84e;
   transition: width 300ms var(--ease-out), height 300ms var(--ease-out);
 }
-.dh-rank li[data-on] .dh-rank__face { width: 50px; height: 50px; }
-.dh-rank__who { display: grid; gap: 7px; flex: 1; min-width: 0; font-size: 16px; font-weight: 700; }
+.dh-rank li[data-on] .dh-rank__face { width: 38px; height: 38px; }
+.dh-rank__who { display: grid; gap: 5px; flex: 1; min-width: 0; font-size: 16px; font-weight: 700; }
 .dh-rank__who > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .dh-rank li[data-me] .dh-rank__who > span { color: #ffd96a; }
-.dh-rank__who i { display: block; height: 5px; border-radius: 3px; background: #ffffff1c; overflow: hidden; }
-.dh-rank__who u { display: block; height: 100%; transition: width 500ms var(--ease-out); }
-.dh-rank b { font: 700 31px/1 var(--dh-font); font-variant-numeric: lining-nums tabular-nums; color: #ffe29a; }
+.dh-rank__who i { display: block; height: 4px; border-radius: 2px; background: #ffffff1c; overflow: hidden; }
+.dh-rank__who u { display: block; height: 100%; transition: width 1000ms var(--ease-out); }
+.dh-rank b { font: 700 25px/1 var(--dh-font); font-variant-numeric: lining-nums tabular-nums; color: #ffe29a; }
 .dh-rank__open { position: absolute; left: calc(100% + 10px); padding: 6px 12px; border-radius: 999px; background: #0b0716d9; font: italic 700 17px/1 var(--dh-font); font-variant-numeric: lining-nums; color: #ffd96a; white-space: nowrap; }
-.dh-rank__gain { position: absolute; left: calc(100% + 10px); display: flex; align-items: center; gap: 8px; padding: 7px 14px 7px 10px; border: 2px solid #e8b84e; border-radius: 999px; background: linear-gradient(#a32331, #5f0d18); box-shadow: 0 8px 16px #000a; font: 700 23px/1 var(--dh-font); color: #ffe29a; white-space: nowrap; }
+.dh-rank__gain { position: absolute; left: calc(100% + 10px); display: flex; align-items: center; gap: 8px; padding: 7px 14px 7px 10px; border: 2px solid #e8b84e; border-radius: 999px; background: linear-gradient(#a32331, #5f0d18); box-shadow: 0 8px 16px #000a; font: 700 19px/1 var(--dh-font); color: #ffe29a; white-space: nowrap; }
 
 /* everything shrinks and grows with the window as one (hudScale), so nothing ever runs into anything else */
 .dh-banner, .dh-watch, .dh-rank, .dh-bottom, .dh-dawn, .dh-shout { zoom: var(--dh-zoom, 1); }

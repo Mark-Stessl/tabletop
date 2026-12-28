@@ -1,5 +1,10 @@
 # Patch notes
 
+- `v1.70.73` · 2026-12-28 · Glutruine: 🟡 **Überarbeitung** · Die Beute rollt wieder sichtbar hoch, sobald das Gold bei dir ankommt
+
+- `v1.70.72` · 2026-12-28 · Glutruine: 🟡 **Überarbeitung** · Alle Anzeigen sind deutlich kleiner
+
+
 - `v1.70.71` · 2026-12-28 · Alle: 🟡 **Überarbeitung** · Patch Notes nach Spielen sortiert, jedes mit eigenem Farbbalken, und mit Wegen zu Goals und Done
 
 - `v1.70.70` · 2026-12-28 · Glutruine: 🟡 **Überarbeitung** · Anzeigen neu ausgerichtet, sie wachsen mit dem Fenster; der Fluch ist ein echter Totenschädel mit Goldreif

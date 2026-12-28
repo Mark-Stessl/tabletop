@@ -16,6 +16,8 @@
 
 <p><img src="docs/patch/glutruine.svg" width="100%" alt="Glutruine"></p>
 
+- 🟡 Die Beute rollt wieder sichtbar hoch, sobald das Gold bei dir ankommt <sub>v1.70.73</sub>
+- 🟡 Alle Anzeigen sind deutlich kleiner <sub>v1.70.72</sub>
 - 🟡 Anzeigen neu ausgerichtet, sie wachsen mit dem Fenster; der Fluch ist ein echter Totenschädel mit Goldreif <sub>v1.70.70</sub>
 - 🔴 Wer sich bewegt, während der Drache schaut, wird erwischt, auch wenn dabei die Ruine fällt <sub>v1.70.69</sub>
 - 🔴 Der Nächste ist erst dran, wenn die Ruine ruhig steht. Fällt sie vorher, zählt es für den, der gezogen hat <sub>v1.70.68</sub>
