@@ -9,7 +9,7 @@ type Mode = { f: number; tau: number; a: number };
 /** low: lowest vibration of the whole thing · q: swings before it dies · shard: lowest vibration of a middle shard
  *  soft: contact time in ms · e: how much of its speed a shard keeps per bounce · weight: the thump · sand: fine crumbs */
 const STUFF = {
-  stein: { low: 210, q: 15, shard: 880, qs: 24, soft: 0.11, e: 0.36, weight: 1.05, sand: 1, bite: 0.75, dark: 9500, room: 0.42, drop: 0.2 },
+  stein: { low: 210, q: 15, shard: 880, qs: 24, soft: 0.075, e: 0.36, weight: 1.05, sand: 1, bite: 1.15, dark: 15000, room: 0.42, drop: 0.2 },
 } as const;
 
 export function bruch(kind: Kind, power: number, marks: number[], boom: number, seed = 7): [Float32Array, Float32Array] {
