@@ -556,72 +556,6 @@ function flame(length: number, loud: (t: number) => number): Out {
   return level(out, 1);
 }
 
-/** a big chest in the open: a little crowded where it is loudest, no sharp top */
-const outdoors = (out: Out, drive: number, top: number, peak: number) => {
-  level(out, 1);
-  for (let i = 0; i < out.length; i++) out[i] = Math.tanh(out[i]! * drive);
-  return level(filter(filter(out, 'low', top), 'low', top * 1.5), peak);
-};
-
-/** it stirs in its sleep */
-export function growl(): Out {
-  return outdoors(bellow({ length: 2.5, long: 66, pitch: () => 30, blow: (t) => 0.7 * swell(t, 0.45, 0.45), open: () => 0.16, even: 0.85, air: 0.15 }), 1.2, 1600, 0.8);
-}
-
-/** its eyes are open: it draws in air, and something rolls deep in the chest */
-export function stare(): Out {
-  const out = secs(2.4);
-  mix(out, filter(flame(1.1, (t) => 0.75 * swell(t, 0.8, 0.2)), 'high', 260), 0.25);
-  mix(out, bellow({ length: 1.4, long: 66, pitch: (t) => 28 * (1 - 0.12 * t), blow: (t) => 0.7 * swell(t, 0.25, 0.65), open: () => 0.15, even: 0.88, air: 0.3 }), 0.85, 0.95);
-  return outdoors(out, 1.2, 1700, 0.75);
-}
-
-/** the ground answering a big voice: slow, low, uneven */
-function quake(length: number, loud: (t: number) => number): Out {
-  const out = secs(length);
-  let sway = 0.5;
-  let aim = 0.5;
-  for (let i = 0; i < out.length; i++) {
-    if (i % 3600 === 0) aim = between(0.3, 1);
-    sway += (aim - sway) * 0.0009;
-    out[i] = noise() * loud(i / out.length) * sway;
-  }
-  return level(filter(filter(out, 'low', 130), 'low', 190), 1);
-}
-
-/** it is awake; the same old, slow animal as when it stirs, now with its mouth open */
-export function roar(look: Look): Out {
-  const out = secs(4.4);
-  const call = (length: number, at: number, gain: number, low: number, high: number, wide: number) => {
-    const arch = (t: number) => Math.sin(Math.PI * Math.min(1, 0.12 + 0.88 * t) ** 0.75);
-    const open = (t: number) => 0.08 + wide * swell(t, 0.35, 0.55);
-    const blow = (t: number) => 0.95 * swell(t, 0.22, 0.6);
-    mix(out, bellow({ length, long: 64, pitch: (t) => low + (high - low) * arch(t), blow, open, even: 0.8, air: 0.18 }), gain, at);
-    // the same breath in the head, a fifth higher, so it is also heard on small speakers
-    mix(out, bellow({ length: length * 0.94, long: 42, pitch: (t) => 1.5 * (low + (high - low) * arch(t)), blow, open, even: 0.86, air: 0.22 }), gain * 0.5, at + 0.03);
-  };
-  if (look === 'A') {
-    // one long call that swells, opens and sinks back
-    call(3.9, 0, 1, 34, 66, 0.55);
-    mix(out, quake(4.2, (t) => swell(t, 0.3, 0.6)), 0.3);
-  }
-  if (look === 'B') {
-    // it draws breath, then lets go all at once
-    mix(out, filter(flame(0.9, (t) => 0.8 * swell(t, 0.85, 0.15)), 'high', 200), 0.3);
-    mix(out, drum(48, 0.9), 0.7, 0.86);
-    call(3.1, 0.84, 1, 46, 82, 0.8);
-    mix(out, quake(3.4, (t) => swell(t, 0.05, 0.9)), 0.45, 0.86);
-  }
-  if (look === 'C') {
-    // three times, each deeper in the chest and longer
-    call(0.8, 0, 0.55, 40, 54, 0.25);
-    call(1.05, 0.78, 0.75, 38, 60, 0.35);
-    call(2.4, 1.75, 1, 34, 70, 0.6);
-    mix(out, quake(2.6, (t) => swell(t, 0.25, 0.65)), 0.32, 1.7);
-  }
-  return outdoors(out, 1.35, look === 'B' ? 2600 : 2100, 0.95);
-}
-
 // ---------- treasure ----------
 
 /** a skin over a wide frame, struck with the hand */
@@ -778,78 +712,23 @@ export function find(what: 'juwel' | 'krone' | 'ei' | 'fluch', look: Look): Out 
     if (light) mix(out, glow(2.3, [220, 330, 440], (t) => swell(t, 0.55, 0.45)), 0.75, 0.2);
   }
   if (what === 'fluch') {
-    // cold air comes up out of the hole
-    mix(out, filter(flame(2.2, (t) => 0.42 * swell(t, 0.5, 0.45)), 'low', deep ? 420 : 800), thing ? 0.8 : 0.5);
-    mix(out, drum(44, 1.2), deep ? 1 : 0.7, 0.95);
-    if (deep) mix(out, quake(1.6, (t) => swell(t, 0.08, 0.9)), 0.7, 0.95);
-    if (light) mix(out, glow(2.4, [311, 330, 466], (t) => swell(t, 0.45, 0.5), -0.16), 0.75);
+    // cold air comes up out of the hole, and what glows in it sinks
+    mix(out, filter(flame(2.2, (t) => 0.42 * swell(t, 0.5, 0.45)), 'low', 800), 0.5);
+    mix(out, drum(44, 1.2), 0.7, 0.95);
+    mix(out, glow(2.4, [311, 330, 466], (t) => swell(t, 0.45, 0.5), -0.16), 0.75);
   }
   return level(filter(out, 'low', 5000), 0.6);
 }
 
-/** you are up: a knock, soft enough for every turn */
-export function call(look: Look): Out {
+/** you are up: two soft beats, quiet enough for every turn */
+export function call(): Out {
   const out = secs(1.3);
-  if (look === 'A') for (const [at, g] of [[0.002, 0.8], [0.17, 1]] as const) mix(out, strike('holz', 'holz', 0.35, { ...STYLES.C, size: 1.05 }), g, at);
-  if (look === 'B') for (const [at, g] of [[0.002, 0.7], [0.2, 1]] as const) mix(out, drum(98, 0.6), g, at);
-  if (look === 'C') mix(out, glow(1.2, [440, 660, 880], (t) => swell(t, 0.3, 0.7)), 1);
+  mix(out, drum(98, 0.6), 0.7, 0.002);
+  mix(out, drum(98, 0.6), 1, 0.2);
   return level(filter(out, 'low', 3200), 0.45);
 }
 
-/** the winner: the whole hoard comes down */
-export function hoard(look: Look): Out {
-  const out = secs(4.4);
-  const gold = (at: number, count: number, g: number) => mix(out, pour(count), g, at);
-  const hit = (at: number, g: number, f = 60) => {
-    mix(out, drum(f, 1), g, at);
-    mix(out, drum(f * 1.5, 0.5), g * 0.35, at + 0.004);
-  };
-  if (look === 'A') {
-    hit(0, 0.8);
-    gold(0.02, 14, 0.9);
-    gold(0.7, 12, 0.6);
-    mix(out, settle(0.8, 0.16, 9), 0.4, 1.6);
-  }
-  if (look === 'B') {
-    // drums that close in, then everything at once
-    [0, 0.42, 0.78, 1.08, 1.32, 1.5, 1.64, 1.76].forEach((at, i) => hit(at, 0.45 + 0.05 * i, i % 2 ? 72 : 60));
-    hit(1.95, 1, 50);
-    mix(out, quake(2, (t) => swell(t, 0.05, 0.9)), 0.45, 1.95);
-    gold(1.97, 14, 0.7);
-  }
-  if (look === 'C') {
-    mix(out, glow(4.1, [147, 220, 294, 440, 587], (t) => swell(t, 0.38, 0.6)), 0.8);
-    hit(1.3, 0.9, 52);
-    gold(1.32, 13, 0.5);
-  }
-  return level(filter(out, 'low', 4600), 0.6);
-}
-
 // ---------- the yard ----------
-
-/** torches: a soft breath of flame with small pops, made to go round */
-export function fire(): Out {
-  const n = Math.floor(7 * RATE);
-  const lap = Math.floor(0.5 * RATE);
-  const flame = secs(7.5);
-  let lick = 0.5;
-  let aim = 0.5;
-  for (let i = 0; i < flame.length; i++) {
-    if (i % 3000 === 0) aim = between(0.3, 1);
-    lick += (aim - lick) * 0.0005;
-    flame[i] = noise() * lick;
-  }
-  filter(filter(flame, 'low', 420), 'high', 90);
-  const taps = secs(7.5);
-  for (let i = 0; i < 26; i++) press(taps, Math.random() * 7.2, Math.random() ** 3, between(0.0002, 0.0005));
-  const pops = filter(through(taps, answer('holz', 0.32, true)), 'low', 4500);
-  const all = secs(7.5);
-  mix(all, flame, 0.5 / loudest(flame));
-  mix(all, pops, 0.6 / loudest(pops));
-  const out = all.slice(0, n);
-  for (let i = 0; i < lap; i++) out[i] = all[i]! * Math.sqrt(i / lap) + all[n + i]! * Math.sqrt(1 - i / lap);
-  return out;
-}
 
 /** how the walls answer, one ear at a time: a few early reflections, then a soft tail that loses its high notes first */
 export function yard(seconds = 1.3): Out {
@@ -889,7 +768,6 @@ export function atRate(x: Out, rate: number): Out {
 
 const BODIES: Body[] = ['stein', 'holz', 'gold'];
 /** which character each sound has in the game */
-export const ROAR: Look = 'A';
 export const HAUL: Look = 'A';
 export function styleOf(name: string): Style {
   if (/^(soft|hard)-(stein|gold)|^collapse/.test(name)) return STYLES.B;
@@ -912,9 +790,8 @@ export function takes(): Map<string, () => Out> {
     }
   }
   add('collapse', collapse);
-  all.set('growl', () => growl()).set('roar', () => roar(ROAR)).set('stare', () => stare());
   for (const n of [2, 4, 7]) all.set(`coins-${n}`, () => coins(n, HAUL));
   for (const n of [3, 8]) all.set(`chest-${n}`, () => chest(n));
   for (const what of ['juwel', 'krone', 'ei', 'fluch'] as const) all.set(`find-${what}`, () => find(what, HAUL));
-  return all.set('call', () => call(HAUL)).set('hoard', () => hoard(HAUL)).set('fire', fire);
+  return all.set('call', call);
 }
