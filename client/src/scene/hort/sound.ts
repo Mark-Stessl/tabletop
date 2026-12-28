@@ -140,9 +140,10 @@ export const roar = () => playTake('roar', 0.9);
 
 // ---------- treasure and turns ----------
 
-/** the piece joins the haul */
-export const loot = (points: number) => playTake(`coins-${points > 4 ? 7 : points > 1 ? 4 : 2}`, 0.4, vary(0.08), 0.12);
-export const found = (what: drachenhort.Find) => playTake(`find-${what}`, 0.6, 1, 0.28);
+/** it comes to lie in the chest */
+export const stowed = (what: stones.Stowed) => playTake(`stow-${what}`, 0.55, vary(0.06), 0, 0.35);
+/** a piece falls to dust and shows what was hidden in it */
+export const found = (what: drachenhort.Find) => (what === 'fluch' ? playTake('curse', 0.6) : playTake('reveal', 0.5, vary(0.08)));
 export const secured = (points: number) => playTake(`chest-${points > 6 ? 8 : 3}`, 0.6, vary(0.05));
 export const yourTurn = () => playTake('call', 0.4);
 export const fanfare = () => playTake('horns', 0.5);

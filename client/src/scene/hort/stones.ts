@@ -657,66 +657,82 @@ function settle(size: number, first: number, turns: number): Out {
   return level(out, 1);
 }
 
-/** taking a piece of the haul */
-export function coins(count: number, look: Look): Out {
-  const out = secs(1.5);
-  // A: a few gold pieces laid on others. B: one heavy bar. C: a purse caught in the hand
-  if (look === 'A') {
-    let t = 0.003;
-    for (let i = 0; i < Math.min(5, 1 + count); i++) {
-      mix(out, lay(near(0.62, 0.12), 0.3), 0.9 * 0.82 ** i, t);
-      t += between(0.05, 0.11);
-    }
-  }
-  if (look === 'B') {
-    mix(out, lay(1.1, 0.5), 1);
-    mix(out, drum(82, 0.35), 0.28);
-    mix(out, lay(1.15, 0.25), 0.4, between(0.07, 0.1));
-  }
-  if (look === 'C') {
-    const purse = secs(0.6);
-    for (let i = 0; i < 6 + 3 * count; i++) mix(purse, coin(near(1500, 0.25), 0.05), between(0.2, 1) ** 2, 0.005 + 0.2 * Math.random() ** 1.8);
-    mix(out, level(filter(filter(purse, 'low', 2300), 'low', 2800), 1), 0.7);
-    mix(out, drum(96, 0.2), 0.75);
-  }
-  return level(filter(out, 'low', 3800), 0.6);
-}
+/** what can be laid into the chest: the gold of a piece, or what was hidden in it */
+export type Stowed = 'balken' | 'stein' | 'gold' | 'juwel' | 'krone' | 'ei';
 
-/** something was hidden in the piece */
-export function find(what: 'juwel' | 'krone' | 'ei' | 'fluch', look: Look): Out {
-  const out = secs(2.6);
-  const beat = (at: number, g = 1) => mix(out, drum(54, 0.5), 0.9 * g, at);
-  const [thing, deep, light] = [look === 'A', look === 'B', look === 'C'];
+/** it comes to lie on the gold in the chest: the thing itself, the coins it pushes aside, the box around them */
+export function stow(what: Stowed, look: Look): Out {
+  const out = secs(2.4);
+  const [dry, heavy, soft] = [look === 'A', look === 'B', look === 'C'];
+  /** the box answers: a dull wooden body, lined with cloth */
+  const box = (g: number, at = 0) => {
+    mix(out, filter(filter(strike('holz', 'holz', 0.45, { ...STYLES.C, size: heavy ? 2.4 : 1.8, weight: 0.9 }), 'low', soft ? 420 : 800), 'low', 900), g * (soft ? 0.5 : 0.75), at);
+    mix(out, drum(heavy ? 72 : 105, 0.22), g * (heavy ? 0.75 : 0.3), at);
+  };
+  /** coins that slide out of the way and lie still again */
+  const chinks = (count: number, over: number, g: number, at = 0) => {
+    const some = secs(over + 0.4);
+    for (let i = 0; i < count; i++) mix(some, coin(near(heavy ? 1050 : 1400, 0.25), soft ? 0.05 : heavy ? 0.13 : 0.1), between(0.25, 1) ** 2, 0.002 + over * Math.random() ** 1.7);
+    filter(filter(some, 'low', soft ? 1900 : heavy ? 2700 : 3900), 'low', soft ? 2400 : 4200);
+    mix(out, level(some, 1), g, at);
+  };
+  /** air it moves on the way in */
+  const air = (length: number, g: number) => mix(out, filter(flame(length, (t) => swell(t, 0.75, 0.25)), 'band', 420, 0.8), g);
+  const start = soft ? 0.12 : 0.002;
+  if (soft) air(0.3, 0.35);
+
+  if (what === 'balken' || what === 'stein' || what === 'gold') {
+    // piece after piece, as they fall in
+    const n = { balken: 5, stein: 9, gold: 20 }[what];
+    for (let i = 0; i < n; i++) {
+      const at = start + i * 0.05 + between(0, 0.03);
+      const one = secs(0.5);
+      mix(one, coin(near(heavy ? 1000 : 1350, 0.2), soft ? 0.06 : heavy ? 0.16 : 0.12), 1);
+      mix(one, coin(near(heavy ? 1300 : 1750, 0.2), soft ? 0.05 : 0.09), 0.5, between(0.012, 0.03));
+      mix(out, filter(one, 'low', soft ? 1900 : heavy ? 2600 : 4000), between(0.35, 0.6), at);
+      if (i % 4 === 0) box(i ? 0.22 : 0.4, at);
+    }
+    if (what === 'gold') chinks(10, 0.35, 0.3, start + n * 0.05);
+  }
   if (what === 'juwel') {
-    // a cut stone drops onto the others
-    const gem = (g: number, at: number, size: number) => mix(out, filter(strike('gold', 'stein', 0.35, { ...STYLES.C, size, soft: 0.5 }), 'low', 5200), g, at);
-    gem(0.9, 0.002, 0.42);
-    gem(0.5, 0.1, 0.38);
-    gem(0.3, 0.17, 0.36);
-    if (deep) mix(out, drum(66, 0.7), 0.9);
-    if (light) mix(out, glow(1.9, [880, 1318, 1760], (t) => swell(t, 0.18, 0.8)), 0.5, 0.02);
+    // a cut stone: a hard little click, one hop, then it lies
+    const click = (g: number, at: number, size: number) => mix(out, filter(strike('gold', 'stein', 0.35, { ...STYLES.C, size, soft: soft ? 1 : 0.45 }), 'low', soft ? 2600 : 5000), g, at);
+    click(0.9, start, heavy ? 0.6 : 0.42);
+    if (!soft) click(0.45, start + 0.11, heavy ? 0.55 : 0.38);
+    if (dry) click(0.22, start + 0.18, 0.36);
+    chinks(5, 0.22, 0.32, start + 0.01);
+    box(heavy ? 0.7 : 0.3, start);
   }
   if (what === 'krone') {
-    // it is set down and rocks until it lies still
-    mix(out, settle(deep ? 1.35 : 0.95, deep ? 0.21 : 0.17, 9), light ? 0.55 : 0.9);
-    mix(out, drum(62, 0.8), deep ? 1 : 0.5);
-    if (light) mix(out, glow(2.4, [294, 440, 587, 880], (t) => swell(t, 0.3, 0.7)), 0.7, 0.02);
+    // a gold ring set down: it rocks until the coins hold it
+    mix(out, soft ? filter(settle(0.95, 0.13, 3), 'low', 1700) : settle(heavy ? 1.35 : 0.95, heavy ? 0.17 : 0.13, heavy ? 6 : 5), 0.75, start);
+    chinks(heavy ? 14 : 9, 0.4, 0.4, start);
+    box(heavy ? 1 : 0.55, start);
   }
   if (what === 'ei') {
-    beat(0);
-    beat(0.21, 0.65);
-    beat(0.85);
-    beat(1.06, 0.65);
-    if (thing) mix(out, level(crumbs(0.5, 12, () => 0.4 * Math.random() ** 1.6, 1.6), 1), 0.35, 1.3);
-    if (deep) mix(out, bellow({ length: 1.2, long: 34, pitch: (t) => 58 + 14 * t, blow: (t) => 0.6 * swell(t, 0.4, 0.5), open: () => 0.12, even: 0.88, air: 0.3 }), 0.6, 1.2);
-    if (light) mix(out, glow(2.3, [220, 330, 440], (t) => swell(t, 0.55, 0.45)), 0.75, 0.2);
+    // the heaviest of them: it sinks into the gold, and something in it is alive
+    mix(out, filter(strike('stein', 'holz', 0.5, { ...STYLES.C, size: heavy ? 2 : 1.4, weight: 1 }), 'low', soft ? 700 : 1500), 0.9, start);
+    chinks(heavy ? 26 : 18, 0.55, 0.42, start + 0.015);
+    box(1, start);
+    for (const [at, g] of [[0.75, 0.6], [0.95, 0.4], [1.5, 0.5], [1.7, 0.32]] as const) mix(out, drum(52, 0.45), g * (heavy ? 1.2 : 0.8), at);
   }
-  if (what === 'fluch') {
-    // cold air comes up out of the hole, and what glows in it sinks
-    mix(out, filter(flame(2.2, (t) => 0.42 * swell(t, 0.5, 0.45)), 'low', 800), 0.5);
-    mix(out, drum(44, 1.2), 0.7, 0.95);
-    mix(out, glow(2.4, [311, 330, 466], (t) => swell(t, 0.45, 0.5), -0.16), 0.75);
-  }
+  return level(filter(out, 'low', 5200), 0.6);
+}
+
+/** the stone around a find falls to dust and lets it go */
+export function reveal(): Out {
+  const out = secs(0.9);
+  mix(out, level(crumbs(0.6, 26, () => Math.random() ** 1.8 * 0.45, 1.3), 1), 0.6);
+  mix(out, filter(flame(0.8, (t) => 0.5 * swell(t, 0.3, 0.7)), 'low', 900), 0.35);
+  return level(filter(out, 'low', 3600), 0.5);
+}
+
+/** a curse was hidden there: cold air comes up out of the hole, and what glows in it sinks */
+export function curse(): Out {
+  const out = secs(2.6);
+  mix(out, filter(flame(2.2, (t) => 0.42 * swell(t, 0.5, 0.45)), 'low', 800), 0.5);
+  mix(out, drum(44, 1.2), 0.7, 0.95);
+  mix(out, glow(2.4, [311, 330, 466], (t) => swell(t, 0.45, 0.5), -0.16), 0.75);
   return level(filter(out, 'low', 5000), 0.6);
 }
 
@@ -790,8 +806,7 @@ export function takes(): Map<string, () => Out> {
     }
   }
   add('collapse', collapse);
-  for (const n of [2, 4, 7]) all.set(`coins-${n}`, () => coins(n, HAUL));
   for (const n of [3, 8]) all.set(`chest-${n}`, () => chest(n));
-  for (const what of ['juwel', 'krone', 'ei', 'fluch'] as const) all.set(`find-${what}`, () => find(what, HAUL));
-  return all.set('call', call);
+  for (const what of ['balken', 'stein', 'gold', 'juwel', 'krone', 'ei'] as const) all.set(`stow-${what}`, () => stow(what, HAUL));
+  return all.set('call', call).set('reveal', reveal).set('curse', curse);
 }

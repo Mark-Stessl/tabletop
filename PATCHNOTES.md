@@ -9,8 +9,9 @@
 <p><img src="docs/pages/patch-fresh.svg" width="100%" alt="Frisch serviert"></p>
 
 <details open>
-<summary><b>Montag, 28. Dezember</b> · 5 Änderungen</summary>
+<summary><b>Montag, 28. Dezember</b> · 6 Änderungen</summary>
 
+- 🟢 **Glutruine** · In der Schatzjagd steht eine Drachentruhe neben der Ruine. Jeder Fund fliegt hinein, beim Sichern klappt sie zu, und wer erwischt wird, sieht sein Gold verbrennen. <sub>v1.70.59</sub>
 - 🟢 **Glutruine** · Eigene Klänge für den Drachen, den Sieg, gesperrte Züge, Feuer und Wind. Fluch und „Du bist dran“ klingen neu <sub>v1.70.58</sub>
 - 🟡 **Glutruine** · Brüllen, Beute- und Zugklänge neu, die Truhe schließt ohne Schlusstöne <sub>v1.70.57</sub>
 - 🔴 **Alle** · Avatarbilder füllen den Kreis jetzt ganz aus, nur der Rand bleibt sichtbar. Die Kegel von Flutwacht sitzen mittig <sub>v1.70.56</sub>

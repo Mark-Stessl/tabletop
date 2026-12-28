@@ -1,5 +1,8 @@
 # Patch notes
 
+- `v1.70.59` · 2026-12-28 · Glutruine: 🟢 **Neu** · In der Schatzjagd steht eine Drachentruhe neben der Ruine. Jeder Fund fliegt hinein, beim Sichern klappt sie zu, und wer erwischt wird, sieht sein Gold verbrennen.
+
+
 - `v1.70.58` · 2026-12-28 · Glutruine: 🟢 **Neu** · Eigene Klänge für den Drachen, den Sieg, gesperrte Züge, Feuer und Wind. Fluch und „Du bist dran“ klingen neu
 
 
