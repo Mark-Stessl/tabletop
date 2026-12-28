@@ -7,7 +7,7 @@ import { ACTION_INFO, type ActionKind } from '@tabletop/shared';
 import { ACTION_MS, POPUP_MS, popupText } from './buoyArt';
 import type { GameSceneProps } from './contract';
 import { hopPath, PAINT_COLORS, PIECE_COLORS, piecePosition, viewAzimuth } from './layout';
-import { setMnClassic } from './mnMap';
+import { setMnHarbour } from './mnMap';
 import { seaChart } from './seaChart';
 import { PRINT_SIZE } from './textures';
 import { HEX_PRINT_R, hexCorners, HEX_R } from './hex';
@@ -116,11 +116,12 @@ function Die({ value, color, tumbling, glow, onTap }: { value: number; color: st
 }
 
 export default function MnFlat({ state, events, eventsVersion, myColor, canMove, canRoll, onPieceClick, onDiceClick, onDiceSettled, autoThrow, onThrowStart, onThrow, onReady, onAnimatingChange, onAction }: GameSceneProps) {
-  setMnClassic(!!state.classic);
+  // from above both maps are drawn as the sea chart
+  setMnHarbour(false);
   const board = state.board ?? 4;
   const half = board === 6 ? HEX_PRINT_R : PRINT_SIZE / 2;
   const az = viewAzimuth(myColor ?? 'red', board);
-  const chart = useMemo(() => (state.classic ? null : (seaChart(board, { actions: !!state.actions, azimuth: az }).map.image as HTMLCanvasElement).toDataURL('image/webp', 0.85)), [board, az, state.classic, state.actions]);
+  const chart = useMemo(() => (seaChart(board, { actions: !!state.actions, azimuth: az }).map.image as HTMLCanvasElement).toDataURL('image/webp', 0.85), [board, az, state.actions]);
   const cos = Math.cos(az),
     sin = Math.sin(az);
   /** world (x, z) on the board plane → what the viewer sees: their own side at the bottom */
@@ -129,10 +130,10 @@ export default function MnFlat({ state, events, eventsVersion, myColor, canMove,
 
   const colors = boardColors(board);
   const len = trackLength(board);
-  const fields = useMemo(() => Array.from({ length: len }, (_, f) => view(piecePosition('red', f, 0, board))), [board, az, state.classic]);
+  const fields = useMemo(() => Array.from({ length: len }, (_, f) => view(piecePosition('red', f, 0, board))), [board, az]);
   const homes = useMemo(
     () => colors.map((c) => ({ c, spots: [0, 1, 2, 3].map((i) => view(piecePosition(c, -1, i, board))), goal: [0, 1, 2, 3].map((g) => view(piecePosition(c, len + g, 0, board))) })),
-    [board, az, state.classic],
+    [board, az],
   );
 
   // what is shown can lag behind the state while hops play
@@ -193,7 +194,7 @@ export default function MnFlat({ state, events, eventsVersion, myColor, canMove,
         } else if (e.type === 'moved') {
           for (const p of e.from < 0 ? [e.to] : Array.from({ length: e.to - e.from }, (_, i) => e.from + 1 + i)) {
             // over water it glides, on the wooden board and the jetty it hops
-            const water = !truth.current.classic && e.from >= 0 && p < trackLength(board);
+            const water = e.from >= 0 && p < trackLength(board);
             setSailing(water ? key(e.color, e.piece) : null);
             if (!water) hopKey.current[key(e.color, e.piece)] = (hopKey.current[key(e.color, e.piece)] ?? 0) + 1;
             setShown((s) => ({ ...s, [key(e.color, e.piece)]: p }));
@@ -255,41 +256,7 @@ export default function MnFlat({ state, events, eventsVersion, myColor, canMove,
               </radialGradient>
             ))}
           </defs>
-          {chart ? (
-            <image href={chart} x={-half} y={-half} width={half * 2} height={half * 2} transform={`rotate(${(az * 180) / Math.PI})`} />
-          ) : (
-          <>
-          {/* the wooden plate */}
-          {board === 6 ? (
-            <polygon points={hexCorners(HEX_R).map((p) => view([p[0], 0, p[1]]).join(',')).join(' ')} fill="#e9cd97" stroke="#8a5a32" strokeWidth={0.22} strokeLinejoin="round" />
-          ) : (
-            <rect x={-6.2} y={-6.2} width={12.4} height={12.4} rx={0.6} fill="#e9cd97" stroke="#8a5a32" strokeWidth={0.22} />
-          )}
-          {/* houses and goal lanes */}
-          {homes.map(({ c, spots, goal }) => (
-            <g key={c}>
-              <circle cx={spots.reduce((a, p) => a + p[0], 0) / 4} cy={spots.reduce((a, p) => a + p[1], 0) / 4} r={1.35} fill={PAINT_COLORS[c]} opacity={0.22} />
-              {spots.map((p, i) => (
-                <circle key={i} cx={p[0]} cy={p[1]} r={0.42} fill="#f8ecd0" stroke={PAINT_COLORS[c]} strokeWidth={0.1} />
-              ))}
-              {goal.map((p, i) => (
-                <circle key={i} cx={p[0]} cy={p[1]} r={0.4} fill={PAINT_COLORS[c]} opacity={0.6} stroke={PAINT_COLORS[c]} strokeWidth={0.09} />
-              ))}
-            </g>
-          ))}
-          {/* the track */}
-          {fields.map((p, f) => {
-            const start = f % 10 === 0 ? colors[f / 10] : undefined;
-            const safe = board === 6 && f % 10 === 4;
-            return (
-              <g key={f}>
-                <circle cx={p[0]} cy={p[1]} r={0.43} fill={start ? PAINT_COLORS[start] : '#f8ecd0'} stroke="#7a4d28" strokeWidth={0.08} />
-                {safe && <circle cx={p[0]} cy={p[1]} r={0.26} fill="none" stroke="#7a4d28" strokeWidth={0.06} />}
-              </g>
-            );
-          })}
-          </>
-          )}
+          <image href={chart} x={-half} y={-half} width={half * 2} height={half * 2} transform={`rotate(${(az * 180) / Math.PI})`} />
           {/* lifebuoys lie under the boats they protect */}
           {state.ringed?.map((r) => {
             const [x, y] = view(piecePosition(r.color, shown[key(r.color, r.piece)] ?? state.pieces[r.color][r.piece]!, r.piece, board));

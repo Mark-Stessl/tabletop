@@ -8,6 +8,7 @@
 - ✅ Second map "Bachlauf": a stream to the carrot, picked by the host in the lobby; played to the very end and confirmed by Mark
 - ✅ Checked by Mark (2026-12-14): the Bachlauf map plays well on the deployed site, and there is enough space with 8 players
 - ✅ The goal at the Bachlauf is a lucky clover, with four clover avatars to match
+- ✅ ✅ Third map "Schlucht": rocks in a river, joined by hanging bridges with trapdoors, up to the acorn in its nest beside the waterfall
 
 **What it taught us**
 

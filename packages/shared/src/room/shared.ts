@@ -197,7 +197,7 @@ export interface RoomSnapshot {
   sg?: SgSnapshotData;
   /** `mode` absent in snapshots written before modes existed (= classic) */
   fb?: { seats: FbSeat[]; game: FB.State | null; mode?: FB.FbMode };
-  hp?: { seats: FbSeat[]; game: HP.State | null; map?: 'stump' | 'bach' };
+  hp?: { seats: FbSeat[]; game: HP.State | null; map?: 'stump' | 'bach' | 'schlucht' };
   kr?: { seats: FbSeat[]; game: import('../krone').State | null; lands?: import('../krone').Terrain[] };
   db?: { seats: FbSeat[]; game: import('../donnerbalken').State | null };
   wk?: { seats: FbSeat[]; game: import('../wolkenkurbel').State | null };

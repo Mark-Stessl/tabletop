@@ -1,10 +1,11 @@
 // Board geometry for Mensch ärgere dich nicht: maps (colour, progress, piece) to world positions.
-// Six players use the hexagon (./hex.ts). The classic board is a classic 11 x 11 grid; one grid cell = FIELD world units. Grid (col,row) -> world
-// x = (col - 5) * FIELD, z = (row - 5) * FIELD. Board top surface sits at y = BOARD_TOP.
+// Six players use the hexagon (./hex.ts). The top of the sea chart sits at y = BOARD_TOP; the harbour town
+// (./harbour/plan.ts) has its own places and heights.
 
 import { COLORS, SIX_COLORS, startOffset, trackLength, type BoardSize, type Color } from '@tabletop/shared';
-import { armAngle, hexBase, hexGoal, HEX_TRACK } from './hex';
-import { mnClassic } from './mnMap';
+import { armAngle } from './hex';
+import { DECK, HARBOUR_LIFT, harbourScale, harbourSpot } from './harbour/plan';
+import { mnHarbour } from './mnMap';
 
 export const FIELD = 1;
 export const BOARD_SIZE = 12.4; // outer board width/depth
@@ -14,39 +15,8 @@ export const BOARD_TOP = BOARD_THICKNESS; // board sits on the table at y = 0
 export type Vec3 = [number, number, number];
 type Cell = [number, number];
 
-/** Track cells, clockwise, absolute index 0..39 (0 = red start). */
-export const TRACK_CELLS: Cell[] = (() => {
-  const c: Cell[] = [];
-  for (let x = 0; x <= 4; x++) c.push([x, 4]); // 0..4
-  for (let y = 3; y >= 0; y--) c.push([4, y]); // 5..8
-  c.push([5, 0]); // 9
-  for (let y = 0; y <= 4; y++) c.push([6, y]); // 10..14 (blue start = 10)
-  for (let x = 7; x <= 10; x++) c.push([x, 4]); // 15..18
-  c.push([10, 5]); // 19
-  for (let x = 10; x >= 6; x--) c.push([x, 6]); // 20..24 (green start = 20)
-  for (let y = 7; y <= 10; y++) c.push([6, y]); // 25..28
-  c.push([5, 10]); // 29
-  for (let y = 10; y >= 6; y--) c.push([4, y]); // 30..34 (yellow start = 30)
-  for (let x = 3; x >= 0; x--) c.push([x, 6]); // 35..38
-  c.push([0, 5]); // 39
-  return c;
-})();
-
-type Classic = (typeof COLORS)[number];
-
-export const GOAL_CELLS: Record<Classic, Cell[]> = {
-  red: [[1, 5], [2, 5], [3, 5], [4, 5]],
-  blue: [[5, 1], [5, 2], [5, 3], [5, 4]],
-  green: [[9, 5], [8, 5], [7, 5], [6, 5]],
-  yellow: [[5, 9], [5, 8], [5, 7], [5, 6]],
-};
-
-export const BASE_CELLS: Record<Classic, Cell[]> = {
-  red: [[0, 0], [1, 0], [0, 1], [1, 1]],
-  blue: [[9, 0], [10, 0], [9, 1], [10, 1]],
-  green: [[9, 9], [10, 9], [9, 10], [10, 10]],
-  yellow: [[0, 9], [1, 9], [0, 10], [1, 10]],
-};
+/** the height boats travel at: the sea chart, or the quay of the harbour town */
+export const deckTop = () => (mnHarbour() ? HARBOUR_LIFT + DECK.quay * harbourScale(4) : BOARD_TOP);
 
 export const PIECE_COLORS: Record<Color, string> = {
   red: '#c4161c',
@@ -67,10 +37,6 @@ export const PAINT_COLORS: Record<Color, string> = {
   purple: '#7b3fa0',
 };
 
-export function cellToWorld([col, row]: Cell, y = BOARD_TOP): Vec3 {
-  return [(col - 5) * FIELD, y, (row - 5) * FIELD];
-}
-
 export function absoluteFieldOf(color: Color, progress: number, board?: BoardSize): number | null {
   if (progress < 0 || progress >= trackLength(board)) return null;
   return (startOffset(color, board) + progress) % trackLength(board);
@@ -82,18 +48,9 @@ export function progressOfField(color: Color, field: number, board?: BoardSize):
 }
 
 export function piecePosition(color: Color, progress: number, piece: number, board?: BoardSize): Vec3 {
-  if (!mnClassic()) {
-    const [x, z] = harborPoint(color, progress, piece, board);
-    return [x, BOARD_TOP, z];
-  }
-  const goal = Math.min(progress - trackLength(board), 3);
-  if (board === 6) {
-    const i = SIX_COLORS.indexOf(color);
-    const [x, z] = progress < 0 ? hexBase(i)[piece % 4]! : goal >= 0 ? hexGoal(i)[goal]! : HEX_TRACK[absoluteFieldOf(color, progress, board)!]!;
-    return [x * FIELD, BOARD_TOP, z * FIELD];
-  }
-  const c = color as Classic;
-  return cellToWorld(progress < 0 ? BASE_CELLS[c][piece % 4]! : goal >= 0 ? GOAL_CELLS[c][goal]! : TRACK_CELLS[absoluteFieldOf(color, progress)!]!);
+  if (mnHarbour()) return harbourSpot(color, progress, absoluteFieldOf(color, progress, board), piece, board);
+  const [x, z] = harborPoint(color, progress, piece, board);
+  return [x, BOARD_TOP, z];
 }
 
 export function seaLayout(board: BoardSize) {
@@ -130,7 +87,7 @@ export function hopPath(color: Color, piece: number, from: number, to: number, b
 }
 
 /** Camera azimuth (radians, around +Y, 0 = camera on +z) so `color`'s base is nearest the viewer. */
-const CLASSIC_AZIMUTH: Record<Classic, number> = {
+const FOUR_AZIMUTH: Record<(typeof COLORS)[number], number> = {
   red: -Math.PI / 2,
   blue: Math.PI,
   green: Math.PI / 2,
@@ -140,7 +97,7 @@ const CLASSIC_AZIMUTH: Record<Classic, number> = {
 /** on the hexagon the viewer sits at the end of their colour's arm */
 export function viewAzimuth(color: Color, board?: BoardSize): number {
   if (board === 6) return ((90 - armAngle(SIX_COLORS.indexOf(color))) * Math.PI) / 180;
-  return CLASSIC_AZIMUTH[color as Classic];
+  return FOUR_AZIMUTH[color as (typeof COLORS)[number]];
 }
 
 /** Rotate a point given in "viewer space" (viewer on +z) into world space for an azimuth. */

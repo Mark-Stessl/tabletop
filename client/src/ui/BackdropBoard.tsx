@@ -15,14 +15,16 @@ import lion from './backdrops/crocodoc-lion.webp';
 import eichhoernchen from './backdrops/eichhoernchen.webp';
 import farbblitz from './backdrops/farbblitz.webp';
 import bachlauf from './backdrops/hoppel-bachlauf.webp';
+import schlucht from './backdrops/hoppel-schlucht.webp';
 import waldlicht from './backdrops/hoppel-waldlicht.webp';
+import hafenstadt from './backdrops/mensch-hafenstadt.webp';
 import mensch from './backdrops/mensch.webp';
 import stadtgold from './backdrops/stadtgold.webp';
 import zinnenwacht from './backdrops/zinnenwacht.webp';
 import orakel from './home/shots/orakel.webp';
 import seeschlacht from './seeschlacht/bridge.webp';
 
-const PICTURES: Record<string, string> = { mensch, stadtgold, farbblitz, 'hoppel-stump': waldlicht, 'hoppel-bach': bachlauf, orakel, seeschlacht, eichhoernchen, zinnenwacht, 'crocodoc-croco': croco, 'crocodoc-bear': bear, 'crocodoc-lion': lion, 'crocodoc-dragon': dragon };
+const PICTURES: Record<string, string> = { mensch, 'mensch-harbour': hafenstadt, stadtgold, farbblitz, 'hoppel-stump': waldlicht, 'hoppel-bach': bachlauf, 'hoppel-schlucht': schlucht, orakel, seeschlacht, eichhoernchen, zinnenwacht, 'crocodoc-croco': croco, 'crocodoc-bear': bear, 'crocodoc-lion': lion, 'crocodoc-dragon': dragon };
 
 /** true once the page is idle (plus a short pause); stays false on devices that should skip 3D */
 export function useIdleMount(delay = 600): boolean {
@@ -53,7 +55,7 @@ export function useIdleMount(delay = 600): boolean {
 export function BackdropBoard({ kind = 'mensch', animal = 'croco', map = 'stump' }: { kind?: string; animal?: string; map?: string }) {
   // phones: the still lid of the game's box
   if (LOW_POWER) return <BoxLid kind={kind} />;
-  const src = PICTURES[kind === 'crocodoc' ? `crocodoc-${animal}` : kind === 'hoppel' ? `hoppel-${map}` : kind] ?? mensch;
+  const src = PICTURES[kind === 'crocodoc' ? `crocodoc-${animal}` : kind === 'hoppel' ? `hoppel-${map}` : kind === 'mensch' && map === 'harbour' ? 'mensch-harbour' : kind] ?? mensch;
   return (
     <div className="bd-board absolute inset-0 overflow-hidden bg-[#17110c]" data-kind={kind} aria-hidden>
       <AnimatePresence initial={false}>

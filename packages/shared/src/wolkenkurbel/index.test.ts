@@ -185,6 +185,23 @@ describe('wolkenkurbel rules', () => {
     expect(s.current).toBe(1);
   });
 
+  it('Doppelwurf: both dice are thrown by hand, then one of them is chosen', () => {
+    let s = act(table((x) => (x.players[0]!.hand = [CARD.double, CARD.turbine])), { type: 'play', card: 0 });
+    s = act(s, { type: 'roll' }, [2]);
+    expect(s).toMatchObject({ first: 2, ask: null, rolled: false, current: 0 });
+    expect(s.players[0]!.pos).toBe(0);
+    // nothing but the second throw is possible
+    expect(applyAction(s, 'a', { seq: s.seq, type: 'play', card: 0 }, createRng(1))).toBeNull();
+    expect(botAction(s)).toMatchObject({ type: 'roll' });
+    const same = act(s, { type: 'roll' }, [2]);
+    expect(same).toMatchObject({ ask: null, first: null, current: 1 });
+    s = act(s, { type: 'roll' }, [1]);
+    expect(s.ask).toEqual({ kind: 'steps', options: [2, 1], dice: [2, 1] });
+    s = act(s, { type: 'steps', n: 1 });
+    expect(s).toMatchObject({ first: null, current: 1 });
+    expect(s.players[0]!.pos).toBe(1);
+  });
+
   it('asks for the steps as soon as Sonnenwind or Punktlandung is played, without a roll', () => {
     for (const [card, options] of [[CARD.sun, [1, 2, 3, 4, 5, 6, 7, 8, 9]], [CARD.exact, [1, 2, 3]]] as const) {
       let s = act(table((x) => (x.players[0]!.hand = [card])), { type: 'play', card: 0 });

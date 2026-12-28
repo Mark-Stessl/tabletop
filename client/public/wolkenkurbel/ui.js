@@ -113,7 +113,7 @@ window.wkStartUi = () => {
   // the die in the balloon can be pulled out and thrown
   $('.throw').addEventListener('pointerdown', (e) => wkPull(e, $('.throw')));
 
-  const fleet = $('.fleet'); let shown = '', turn = -1, said = false;
+  const fleet = $('.fleet'); let shown = '', turn = -1, second = false, said = false;
   function draw() {
     const P = wk.players, my = wk.turn === wk.me; if (!P.length) return;
     const crew = P.map((p) => p.id + p.figure).join(); if (fleet.dataset.crew !== crew) { fleet.dataset.crew = crew; fleet.innerHTML = P.map((p) => `<div class="fly" style="--c:${C[p.figure]}"><svg viewBox="0 0 60 84"><path d="${body}" fill="var(--c)"/><path d="${mid}" fill="#0b1130" opacity=".28"/><path d="${body}" fill="none" stroke="#0b1130" stroke-width="2.500" class="rim"/><ellipse cx="30" cy="60" rx="8" ry="2.500" fill="#3a0f14" stroke="#0b1130" stroke-width="1.500"/><path d="M23 61L22 68M37 61L38 68" stroke="#e8bd74" stroke-width="1.800"/><path d="M20 68L23 81H37L40 68Z" fill="#b56f32" stroke="#2c1608" stroke-width="2" stroke-linejoin="round"/><ellipse cx="30" cy="68" rx="10" ry="2.700" fill="#3b1d0c" stroke="#e0a258" stroke-width="1.500"/><text x="30" y="38"></text></svg><b></b></div>`).join(''); }
@@ -126,7 +126,8 @@ window.wkStartUi = () => {
     $('.say b').textContent = wk.over ? (my ? 'Du hast gewonnen!' : P[wk.turn].name + ' gewinnt!') : my ? 'Du bist dran' : P[wk.turn].name + ' ist dran';
     $('.say p').textContent = wk.text || (wk.ready ? 'Spiel eine Karte oder würfle.' : ' ');
     $('.say').classList.toggle('mine', my && !wk.over);
-    if (wk.turn !== turn) { turn = wk.turn; said = false; }
+    // the second throw of a Doppelwurf calls again
+    if (wk.turn !== turn || wk.second !== second) { turn = wk.turn; second = wk.second; said = false; }
     const n = wk.pips, off = !wk.ready;
     // once per turn, as soon as you can really act
     if (my && !off && !said && !wk.over) { said = true; const s = $('.turn'); s.classList.remove('go'); void s.offsetWidth; s.classList.add('go'); }

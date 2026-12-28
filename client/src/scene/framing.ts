@@ -3,7 +3,7 @@
 // Everything is computed in "viewer space" (viewer on +z, see layout.fromViewerSpace).
 
 import { BOARD_SIZE, BOARD_TOP, type Vec3 } from './layout';
-import { DIE_REST, DIE_SIZE } from './Dice';
+import { DIE_REST, DIE_SIZE, TOWN_REST } from './Dice';
 import { HEX_R, hexCorners } from './hex';
 
 const B = BOARD_SIZE / 2;
@@ -51,6 +51,10 @@ export const ORBIT_POINTS: Vec3[] = Array.from({ length: 16 }, (_, i) => {
   const r = B * Math.SQRT2;
   return [Math.cos(a) * r, BOARD_TOP, Math.sin(a) * r] as Vec3;
 });
+
+/** the harbour town stands taller: its roofs and towers belong into the picture too */
+export const TOWN_POINTS: Vec3[] = [0, 1, 2, 3].map((i) => [5.1 * Math.cos((i * Math.PI) / 2), 2.5, 5.1 * Math.sin((i * Math.PI) / 2)]);
+export const HEX_TOWN_POINTS: Vec3[] = [...hexCorners(6.6).map(([x, z]): Vec3 => [z, 2.2, x]), [TOWN_REST[0] + 0.6, 0, TOWN_REST[2] + 0.6]];
 
 export interface Insets {
   /** px covered by HUD at the top / bottom of the canvas */

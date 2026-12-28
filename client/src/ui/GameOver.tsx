@@ -3,9 +3,9 @@
 import { CoinLine } from './MatchCoins';
 import { motion } from 'motion/react';
 import type { Color, GameState } from '@tabletop/shared';
-import { COLOR_HEX, EASE_OUT, nameOf } from './common';
+import { EASE_OUT, nameOf } from './common';
 import { FbConfetti } from './farbblitz/FbConfetti';
-import { JettyPodium, MEDAL, NameChip } from './JettyPodium';
+import { JettyPodium } from './JettyPodium';
 
 interface Props {
   state: GameState;
@@ -14,40 +14,10 @@ interface Props {
   onViewBoard: () => void;
 }
 
-/** a flat Pöppel in the player's colour */
-function Pawn({ color }: { color: string }) {
-  return (
-    <svg viewBox="-16 -58 32 62" style={{ width: 'var(--w)' }} aria-hidden>
-      <ellipse cx="0" cy="0" rx="13" ry="4" fill="#0006" />
-      <path d="M-12 0 Q-12 -6 -6 -8 Q-3 -20 -3 -26 Q-9 -28 -9 -34 H9 Q9 -28 3 -26 Q3 -20 6 -8 Q12 -6 12 0Z" fill={color} stroke="#0004" strokeWidth="1" />
-      <circle cx="0" cy="-42" r="10" fill={color} stroke="#0004" strokeWidth="1" />
-      <circle cx="-3" cy="-45" r="3" fill="#fff" opacity=".55" />
-    </svg>
-  );
-}
-
-function Place({ state, color, place, me, delay, className = '', plinth, ring }: { state: GameState; color: Color; place: number; me: boolean; delay: number; className?: string; plinth?: boolean; ring?: boolean }) {
-  const win = place === 0;
-  return (
-    <motion.div
-      className={`min-w-0 flex flex-col items-center gap-[3px] ${className}`}
-      initial={{ opacity: 0, y: 18, scale: 0.85 }}
-      animate={{ opacity: 1, y: 0, scale: 1 }}
-      transition={{ delay, type: 'spring', duration: 0.6, bounce: 0.35 }}
-    >
-      <Pawn color={COLOR_HEX[color]} />
-      {plinth && <span aria-hidden className="w-[min(150px,46%)] h-[14px] -mt-[12px] rounded-[50%] [background:linear-gradient(#f0cd6a,#a8791c)] [box-shadow:0_6px_14px_#0008]" />}
-      {ring && <span aria-hidden className="w-[min(96px,60%)] h-[9px] -mt-[7px] rounded-[50%] opacity-85" style={{ background: MEDAL[place] }} />}
-      <NameChip name={nameOf(state, color)} place={place} me={me} win={win} />
-    </motion.div>
-  );
-}
-
 export function GameOver({ state, myColor, onHome, onViewBoard }: Props) {
   const ranking = state.ranking;
   const winner = ranking[0];
   const myPlace = myColor ? ranking.indexOf(myColor) : -1;
-  const rest = ranking.slice(3);
 
   /** places are uncovered from the last to the first */
   const revealAt = (i: number) => 0.35 + Math.max(0, ranking.length - 1 - i) * 0.45;
@@ -79,29 +49,7 @@ export function GameOver({ state, myColor, onHome, onViewBoard }: Props) {
         {myPlace > 0 && <p className="muted">Du bist auf Platz {myPlace + 1}.</p>}
 
         {/* the wooden board: pawns, the winner big on a gold plinth, 2nd and 3rd beside it, the rest below */}
-        {!state.classic && <JettyPodium state={state} myColor={myColor} revealAt={revealAt} />}
-        {state.classic && (
-          <div className="relative w-full m-[10px_0_4px] grid gap-[6px]">
-            {[0].map((i) => ranking[i] && (
-              <Place key={i} state={state} color={ranking[i]} place={i} me={ranking[i] === myColor} delay={revealAt(i)} className="[--w:clamp(76px,26vw,100px)]" plinth />
-            ))}
-            {ranking.length > 1 && (
-              <div className="grid grid-cols-2 gap-[8px] -mt-[18px] max-[640px]:-mt-[10px]">
-                {[1, 2].filter((i) => ranking[i]).map((i) => (
-                  <Place key={i} state={state} color={ranking[i]} place={i} me={ranking[i] === myColor} delay={revealAt(i)} className="[--w:clamp(50px,17vw,66px)]" ring />
-                ))}
-              </div>
-            )}
-            {rest.length > 0 && (
-              <div className="flex justify-center gap-[8px] mt-[6px]">
-                {rest.map((c, k) => (
-                  <Place key={c} state={state} color={c} place={k + 3} me={c === myColor} delay={revealAt(k + 3)} className="[--w:clamp(32px,10vw,40px)] flex-1 max-w-[50%]" />
-                ))}
-              </div>
-            )}
-          </div>
-        )}
-
+        <JettyPodium state={state} myColor={myColor} revealAt={revealAt} />
         <CoinLine />
 
         <div className="w-full flex flex-col gap-[6px] mt-[14px]">

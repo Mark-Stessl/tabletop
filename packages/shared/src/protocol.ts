@@ -47,7 +47,7 @@ export type OrSeat = FbSeat;
 
 /** Hoppelstumpf seats: 2–4 players, seat colours in seat order (the rabbits' bases, UI; the fur differs per seat). */
 /** the Hoppelstumpf tables: the tree stump (default) or the stream with the carrot */
-export const HP_MAPS = ['stump', 'bach'] as const;
+export const HP_MAPS = ['stump', 'bach', 'schlucht'] as const;
 export type HpMap = (typeof HP_MAPS)[number];
 
 export const HP_SEAT_COLORS = ['#4f86c6', '#e0574a', '#e8b43a', '#5fae6b'] as const;
@@ -131,7 +131,7 @@ export type ClientMessage =
   | { t: 'rejoin'; code: string; playerId: string; secret: string }
   | { t: 'addBot' } // host only, lobby only (Mensch only)
   | { t: 'menschBoard'; board: BoardSize } // host only, lobby only
-  | { t: 'menschMap'; classic: boolean } // host only, lobby only
+  | { t: 'menschMap'; harbour: boolean } // host only, lobby only
   | { t: 'menschQuick'; quick: boolean } // host only, lobby only: two boats home win
   | { t: 'removePlayer'; playerId: string } // host only, lobby only (bots or humans)
   | { t: 'start' } // host only, needs the game's minimum players

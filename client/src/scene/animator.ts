@@ -1,5 +1,5 @@
 import { submerge } from './submerge';
-import { mnClassic } from './mnMap';
+import { mnHarbour } from './mnMap';
 // Imperative animation timeline for the scene. React renders the scene once; per-frame motion is
 // driven from useFrame by reading this object, so animations never cause React re-renders.
 //
@@ -9,8 +9,9 @@ import { mnClassic } from './mnMap';
 import * as THREE from 'three';
 import { SIX_COLORS, THROW_MAX_SECONDS, boardColors, goalStart, isSafeField, type ActionKind, type BoardSize, type Color, type DiceThrow, type GameEvent } from '@tabletop/shared';
 import { ACTION_MS } from './buoyArt';
-import { heading, planMove, sailPose, sailTurn, sailingArc, turnTo } from './sail';
+import { heading, headingAt, planMove, sailPose, sailTurn, sailingArc, turnTo } from './sail';
 import { play as playSound, type PlayOptions, type SoundName } from '../audio/sound';
+import { nearestField, OVERBOARD } from './harbour/plan';
 import { absoluteFieldOf, hopPath, piecePosition, progressOfField, type Vec3 } from './layout';
 import {
   KNOCK_CUES,
@@ -144,6 +145,7 @@ const smooth01 = (t: number) => {
 
 const v3 = (p: Vec3) => new THREE.Vector3(p[0], p[1], p[2]);
 const X_AXIS = new THREE.Vector3(1, 0, 0);
+const Y_AXIS = new THREE.Vector3(0, 1, 0);
 const scratchPos = new THREE.Vector3();
 const scratchQuat = new THREE.Quaternion();
 const scratchTurn = new THREE.Quaternion();
@@ -490,7 +492,7 @@ export class SceneAnimator {
       if (arcs[0]?.sail) this.cue(s + 40, 'seaSplash', { volume: 0.3 });
     }
     const hit = vtw.start;
-    this.cue(hit, vic.simple || mnClassic() ? 'capture' : 'hullStrike');
+    this.cue(hit, vic.simple ? 'capture' : 'hullStrike');
     if (vic.simple) {
       const vk = pieceKey(step.victim!.color, step.victim!.piece);
       this.cue(hit + 30, 'whoosh', undefined, vk);
@@ -500,15 +502,7 @@ export class SceneAnimator {
     }
     // the victim's sounds stay with its knock, even if the next events cut the move short
     const vk = pieceKey(step.victim!.color, step.victim!.piece);
-    if (mnClassic()) {
-      this.cue(s + att.land, 'hopLand', { volume: 0.8 });
-      this.cue(hit + KNOCK_CUES.ground, 'hop', { volume: 0.6 }, vk);
-      this.cue(hit + KNOCK_CUES.rebound, 'hop', { volume: 0.22 }, vk);
-      this.cue(hit + KNOCK_CUES.stand, 'lift', { volume: 0.5 }, vk);
-      this.cue(hit + KNOCK_CUES.takeoff, 'whoosh', undefined, vk);
-      this.cue(hit + KNOCK_CUES.land, 'baseLand', undefined, vk);
-      return;
-    }
+    if (mnHarbour()) this.cue(s + att.land, 'hopLand', { volume: 0.8 });
     this.cue(hit + knockDuration(vic)*.31, 'seaSplash', undefined, vk);
     this.cue(hit + knockDuration(vic)*.76, 'seaSplash', {volume:.45}, vk);
     this.cue(hit + KNOCK_CUES.land, 'baseLand', {volume:.22}, vk);
@@ -538,8 +532,9 @@ export class SceneAnimator {
     if (step.kind === 'fly') {
       const to = v3(piecePosition(step.color, -1, step.piece, this.board));
       // at sea a cannoned boat goes down where it lies and comes up again in its harbour
-      if (!mnClassic() && !prefersReducedMotion()) {
+      if (!prefersReducedMotion()) {
         const knock = planKnock(startPos, to, startPos.clone().setY(0), false, this.obstacles([key]), key);
+        this.overboard(knock);
         const turns = this.homewardTurns(step.color, step.piece, startPos);
         this.tweens.set(key, { kind: 'knock', start: now, points: [startPos, to], turns, stepMs: KNOCK_MS, knock });
         this.addGhosts(knock.ghosts, now, key);
@@ -576,12 +571,22 @@ export class SceneAnimator {
 
   /** where a thrown boat points: as it lay on the ring, then as it waits in its harbour */
   private homewardTurns(color: Color, piece: number, from: THREE.Vector3) {
-    return [Math.atan2(from.z, from.x) + Math.PI / 2, heading(color, -1, piece, this.board)];
+    return [headingAt(from.x, from.z, this.board), heading(color, -1, piece, this.board)];
   }
 
-  /** how many fields of this move are sailed: all on the sea chart's track, none on jetty or wood */
+  /** in the harbour town a thrown boat goes over the edge of the quay into the basin, clear of the jetties */
+  private overboard(knock: KnockPlan) {
+    if (!mnHarbour() || knock.simple) return;
+    const spot = nearestField(knock.from.x, knock.from.z, this.board) % 10;
+    const aside = spot === 9 ? (Math.random() < 0.5 ? 1 : -1) * 0.95 : spot === 0 ? 0.5 : spot === 8 ? -0.5 : 0;
+    knock.dir.set(-knock.from.x, 0, -knock.from.z).normalize().applyAxisAngle(Y_AXIS, -aside);
+    knock.axis.set(knock.dir.z, 0, -knock.dir.x);
+    knock.ghosts.length = 0;
+  }
+
+  /** how many fields of this move are sailed: all on the sea chart's track, none on a jetty or the quay */
   private waterLegs(step: { from: number; to: number }) {
-    if (mnClassic() || step.from < 0) return 0;
+    if (mnHarbour() || step.from < 0) return 0;
     return Math.max(0, Math.min(step.to, goalStart(this.board) - 1) - step.from);
   }
 
@@ -628,6 +633,7 @@ export class SceneAnimator {
     const knock = simple
       ? planKnock(from, home, travel, true, this.obstacles([vkey]))
       : planKnock(from, home, travel, false, obstacles, key);
+    this.overboard(knock);
     const hit = simple ? now : start + at;
     this.tweens.set(vkey, { kind: 'knock', start: hit, points: [from, home], turns: this.homewardTurns(victim.color, victim.piece, from), stepMs: 0, knock });
     // from here on its knock tween places it; once that ends it rests at its base
@@ -664,9 +670,9 @@ export class SceneAnimator {
 
     if (tw.kind === 'knock') {
       const plan = tw.knock!;
-      if (plan.simple || mnClassic()) knockPose(plan, elapsed, out, scratchQuat);
+      if (plan.simple) knockPose(plan, elapsed, out, scratchQuat);
       else {
-        const { home, drop, drift } = submerge(elapsed / knockDuration(plan));
+        const { home, drop, drift } = mnHarbour() ? submerge(elapsed / knockDuration(plan), OVERBOARD.deep, OVERBOARD.far) : submerge(elapsed / knockDuration(plan));
         out.copy(home ? plan.home : plan.from).addScaledVector(plan.dir, drift);
         out.y -= drop;
       }
@@ -704,8 +710,7 @@ export class SceneAnimator {
     if (tw.kind === 'knock') {
       const plan = tw.knock!;
       const t = (this.now - tw.start) / knockDuration(plan);
-      if (mnClassic()) knockPose(plan, this.now - tw.start, scratchPos, out);
-      else if (plan.simple) {
+      if (plan.simple) {
         knockPose(plan, this.now - tw.start, scratchPos, out);
         out.multiply(turnTo(tw.turns![t < 0.5 ? 0 : 1]!, scratchTurn));
       } else {
@@ -715,7 +720,6 @@ export class SceneAnimator {
       return true;
     }
     if (tw.kind === 'hop') {
-      if (mnClassic()) return false;
       const at = this.now - tw.start;
       const sail = sailingArc(tw.arcs, at);
       if (sail) {
@@ -731,7 +735,7 @@ export class SceneAnimator {
     // a plain capture (no knock): the piece tumbles once on its way home
     const t = Math.min((this.now - tw.start) / tw.stepMs, 1);
     out.setFromAxisAngle(X_AXIS, Math.PI * 2 * easeInOutCubic(t));
-    if (!mnClassic()) out.multiply(turnTo(tw.turns![t < 0.5 ? 0 : 1]!, scratchTurn));
+    out.multiply(turnTo(tw.turns![t < 0.5 ? 0 : 1]!, scratchTurn));
     return true;
   }
 
@@ -751,7 +755,7 @@ export class SceneAnimator {
     const tw = this.tweens.get(key);
     if (!tw) return 1;
     const elapsed = this.now - tw.start;
-    if (tw.kind === 'knock') return tw.knock!.simple || mnClassic() ? knockPose(tw.knock!, elapsed, scratchPos, scratchQuat) : 1;
+    if (tw.kind === 'knock') return tw.knock!.simple ? knockPose(tw.knock!, elapsed, scratchPos, scratchQuat) : 1;
     const imp = tw.impact;
     if (!imp || !imp.momentum) return 1;
     const t = elapsed - imp.land;

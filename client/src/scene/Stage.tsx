@@ -6,8 +6,9 @@ import { Board, Table } from './Board';
 import type { SceneAnimator } from './animator';
 import { fromViewerSpace } from './layout';
 import { topFit } from './topDown';
-import { HEX_SEAT_POINTS, ORBIT_POINTS, SEAT_POINTS, fitCamera, hudInsets } from './framing';
+import { HEX_SEAT_POINTS, HEX_TOWN_POINTS, ORBIT_POINTS, SEAT_POINTS, TOWN_POINTS, fitCamera, hudInsets } from './framing';
 import { setDiceBoard } from './dice/constants';
+import { mnHarbour } from './mnMap';
 import type { BoardSize } from '@tabletop/shared';
 import { roomReach } from './room/dims';
 
@@ -20,7 +21,7 @@ const FOG = '#2a1d14';
  * no network.
  */
 export function Stage({ board = 4, actions = false, azimuth = 0 }: { board?: BoardSize; actions?: boolean; azimuth?: number }) {
-  setDiceBoard(board);
+  setDiceBoard(board, mnHarbour());
   return (
     <>
       <color attach="background" args={[BG]} />
@@ -85,7 +86,8 @@ const ZOOM_IN = 0.5;
  * Orbiting is allowed, but never closer than the fitted distance for the current angle.
  */
 export function CameraRig({ azimuth, interactive = true, autoRotate = false, board = 4 }: CameraRigProps) {
-  const seatPoints = board === 6 ? HEX_SEAT_POINTS : SEAT_POINTS;
+  const town = mnHarbour();
+  const seatPoints = useMemo(() => [...(board === 6 ? HEX_SEAT_POINTS : SEAT_POINTS), ...(town ? (board === 6 ? HEX_TOWN_POINTS : TOWN_POINTS) : [])], [board, town]);
   const camera = useThree((s) => s.camera) as THREE.PerspectiveCamera;
   const size = useThree((s) => s.size);
   const controls = useRef<ComponentRef<typeof OrbitControls>>(null);
@@ -97,7 +99,8 @@ export function CameraRig({ azimuth, interactive = true, autoRotate = false, boa
   // portrait screens are width-bound: a narrower lens (less flare at the near edge) and a flatter
   // angle (board stands taller) let the board grow into the spare height
   const fov = portrait ? 32 : 36;
-  const elev = THREE.MathUtils.degToRad(portrait ? 50 : 50);
+  // steeper over the harbour town, so that the houses in front never hide the quay
+  const elev = THREE.MathUtils.degToRad(town ? 58 : 50);
   const insets = autoRotate ? { top: 0, bottom: 0 } : hudInsets(W);
   const free = Math.max(H * 0.45, H - insets.top - insets.bottom);
   const heightFrac = free / H;

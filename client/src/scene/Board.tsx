@@ -8,13 +8,13 @@ import { BOARD_SIZE, BOARD_THICKNESS, BOARD_TOP } from './layout';
 import { EDGE_WOOD, PRINT_SIZE, makeWoodTexture } from './textures';
 import { seaChart } from './seaChart';
 import { Room } from './room/Room';
-import { ClassicBoard } from './ClassicBoard';
+import { Harbour } from './harbour/Harbour';
 import { Portholes } from './Portholes';
-import { mnClassic } from './mnMap';
+import { mnHarbour } from './mnMap';
 
-/** Wooden game board with painted fields, sitting on a wooden table. */
+/** The board on the table: the harbour town or the sea chart. */
 export function Board({ board = 4, actions = false, azimuth = 0 }: { board?: BoardSize; actions?: boolean; azimuth?: number }) {
-  return mnClassic() ? <ClassicBoard board={board} /> : <SeaBoard board={board} actions={actions} azimuth={azimuth} />;
+  return mnHarbour() ? <Harbour board={board} azimuth={azimuth} /> : <SeaBoard board={board} actions={actions} azimuth={azimuth} />;
 }
 
 function SeaBoard({ board, actions, azimuth }: { board: BoardSize; actions: boolean; azimuth: number }) {

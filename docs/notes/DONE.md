@@ -51,7 +51,7 @@ which mistakes happened, why, and how they were fixed. Open work stays in GOALS.
 - The lobby lies in front of the calm command room
 
 **Flutwacht**
-- Before: Mensch ärgere dich nicht. Sea chart as the main board with the wooden board to choose, action buoys and a quick game, boats that sail the way they travel
+- Before: Mensch ärgere dich nicht. Sea chart as the main board, a harbour town as the second one, action buoys and a quick game, boats that sail the way they travel
 - For up to six: hexagon board, safe fields four after each start, lila and orange (v1.52.0)
 - Wooden board in an attic; "Du bist dran" waits for the bot's piece and sits above the board.
 
@@ -64,6 +64,7 @@ which mistakes happened, why, and how they were fixed. Open work stays in GOALS.
 - Second map "Bachlauf": a stream to the carrot, picked by the host in the lobby; played to the very end and confirmed by Mark
 - Checked by Mark (2026-12-14): the Bachlauf map plays well on the deployed site, and there is enough space with 8 players
 - The goal at the Bachlauf is a lucky clover, with four clover avatars to match
+- ✅ Third map "Schlucht": rocks in a river, joined by hanging bridges with trapdoors, up to the acorn in its nest beside the waterfall
 
 **Stadtgold**
 - Full rules (buy, build, rent, trade, auction, mortgage, cards, jail) with bots.

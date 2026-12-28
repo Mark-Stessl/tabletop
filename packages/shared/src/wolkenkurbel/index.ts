@@ -124,6 +124,8 @@ export interface State {
   /** the card that works this turn */
   active: number | null;
   rolled: boolean;
+  /** Doppelwurf: the first die lies there, the second is still to be thrown */
+  first?: number | null;
   ask: Ask | null;
   /** fields that already took effect in this chain */
   chain: number[];
@@ -467,8 +469,13 @@ export function applyAction(state: State, playerId: string, a: Action, rng: Rng)
 
   if (a.type === 'roll') {
     const die = rng.int(1, 6);
-    const dice = s.active === CARD.double ? [die, rng.int(1, 6)] : [die];
-    s.events.push({ type: 'roll', p, dice });
+    s.events.push({ type: 'roll', p, dice: [die] });
+    if (s.active === CARD.double && !s.first) {
+      s.first = die;
+      return s;
+    }
+    const dice = s.first ? [s.first, die] : [die];
+    s.first = null;
     if (s.active === CARD.tuner) s.ask = { kind: 'steps', options: [die - 1, die, die + 1], dice };
     else if (dice.length === 2 && dice[0] !== dice[1]) s.ask = { kind: 'steps', options: dice, dice };
     else walk(s, die, rng);

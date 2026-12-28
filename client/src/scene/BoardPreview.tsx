@@ -6,6 +6,7 @@ import { Canvas } from '@react-three/fiber';
 import { boardColors, type BoardSize, type Color } from '@tabletop/shared';
 import { SceneAnimator, type Pieces } from './animator';
 import { viewAzimuth } from './layout';
+import { setMnHarbour } from './mnMap';
 import { AnimatorDriver, CameraRig, Stage } from './Stage';
 import { Piece } from './Piece';
 import { Dice } from './Dice';
@@ -16,6 +17,8 @@ export interface BoardPreviewProps {
   players?: Color[];
   /** the board the lobby has picked */
   board?: BoardSize;
+  /** the harbour town instead of the sea chart */
+  harbour?: boolean;
   /** shaders compiled and a few frames drawn */
   onReady?: () => void;
   /** false: kept alive behind another game's backdrop, paused */
@@ -37,21 +40,24 @@ function demoPieces(): Pieces {
 /** how long the old board takes to fade before the other one is laid on the table */
 const SWAP_MS = 350;
 
-export function BoardPreview({ players, board = 4, onReady, active = true }: BoardPreviewProps) {
+export function BoardPreview({ players, board = 4, harbour = false, onReady, active = true }: BoardPreviewProps) {
   // switching boards: fade out, swap, fade back in
   const [shown, setShown] = useState(board);
+  const [town, setTown] = useState(harbour);
   const [visible, setVisible] = useState(true);
   useEffect(() => {
-    const swap = board !== shown;
+    const swap = board !== shown || harbour !== town;
     if (swap) setVisible(false);
-    const t = setTimeout(() => (swap ? setShown(board) : setVisible(true)), swap ? SWAP_MS : 120);
+    const t = setTimeout(() => (swap ? (setShown(board), setTown(harbour)) : setVisible(true)), swap ? SWAP_MS : 120);
     return () => clearTimeout(t);
-  }, [board, shown]);
+  }, [board, shown, harbour, town]);
+  if (active) setMnHarbour(town);
   const animator = useMemo(() => {
     const a = new SceneAnimator(demoPieces(), shown);
     a.diceValue = 6;
     return a;
-  }, [shown]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [shown, town]);
   const colors = boardColors(shown);
   const seated = (players ?? colors).filter((c) => colors.includes(c));
 
@@ -66,9 +72,9 @@ export function BoardPreview({ players, board = 4, onReady, active = true }: Boa
       style={{ width: '100%', height: '100%', pointerEvents: 'none' }}
     >
       <AnimatorDriver animator={animator} />
-      <Stage board={shown} azimuth={viewAzimuth('yellow', shown)} />
+      <Stage key={String(town)} board={shown} azimuth={viewAzimuth('yellow', shown)} />
       {seated.map((c) =>
-        [0, 1, 2, 3].map((i) => <Piece key={`${shown}-${c}-${i}`} color={c} index={i} animator={animator} />),
+        [0, 1, 2, 3].map((i) => <Piece key={`${town}-${shown}-${c}-${i}`} color={c} index={i} animator={animator} />),
       )}
       <Dice animator={animator} azimuth={viewAzimuth('yellow')} />
       <CameraRig azimuth={viewAzimuth('yellow')} board={shown} interactive={false} autoRotate />

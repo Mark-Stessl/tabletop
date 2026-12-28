@@ -151,7 +151,7 @@ const FbPreviewImpl = lazy(() => import('../scene/farbblitz/FbScene').then((m) =
 const OrPreviewImpl = lazy(() => import('../scene/orakel/OrScene').then((m) => ({ default: m.OrBoardPreview })));
 
 /** The 3D backdrop of one game: invisible until its first smooth frames, then it fades in over the drawn board. */
-export function LazyBackdrop({ kind, active = true, players, board, seats, map, onReady }: { kind: BackdropKind; active?: boolean; players?: Color[]; board?: BoardSize; seats?: string[]; map?: HpMap; onReady?: () => void }) {
+export function LazyBackdrop({ kind, active = true, players, board, seats, map, harbour, onReady }: { kind: BackdropKind; active?: boolean; players?: Color[]; board?: BoardSize; seats?: string[]; map?: HpMap; harbour?: boolean; onReady?: () => void }) {
   const [ready, setReady] = useState(false);
   const done = useCallback(() => {
     setReady(true);
@@ -170,7 +170,7 @@ export function LazyBackdrop({ kind, active = true, players, board, seats, map, 
           ) : kind === 'crocodoc' || kind === 'seeschlacht' || kind === 'eichhoernchen' || kind === 'zinnenwacht' ? null : kind === 'orakel' ? (
             <OrPreviewImpl onReady={done} active={active} />
           ) : (
-            <BoardPreviewImpl players={players} board={board} onReady={done} active={active} />
+            <BoardPreviewImpl players={players} board={board} harbour={harbour} onReady={done} active={active} />
           )}
         </div>
       </Suspense>

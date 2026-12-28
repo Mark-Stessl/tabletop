@@ -4,7 +4,7 @@
 
 import * as THREE from 'three';
 import { fromViewerSpace } from '../layout';
-import { HOLD_Y } from './constants';
+import { diceTown, HOLD_Y } from './constants';
 import { HoldController } from './hold';
 import { SIM_HZ, simulateThrow, type ReleaseState } from './physics';
 import { POSE_SIZE, THROW_FPS } from '@tabletop/shared';
@@ -23,9 +23,9 @@ const smooth = (t: number) => t * t * (3 - 2 * t);
  */
 export function makeGesture(from: THREE.Vector3, azimuth: number, rng: () => number = Math.random, quick = false): Gesture {
   const r = (a: number, b: number) => a + (b - a) * rng();
-  const hand = new THREE.Vector3(...fromViewerSpace([r(-1.6, 1.8), HOLD_Y, r(5.4, 6.1)], azimuth));
-  // aim somewhere on the board, a bit off-centre
-  const aim = new THREE.Vector3(...fromViewerSpace([r(-2.5, 2.5), HOLD_Y, r(-1.5, 2)], azimuth));
+  // over the board, aimed somewhere at it, a bit off-centre; before the harbour town along its near side
+  const hand = new THREE.Vector3(...fromViewerSpace(diceTown ? [r(3.2, 4.6), HOLD_Y, r(7.3, 7.7)] : [r(-1.6, 1.8), HOLD_Y, r(5.4, 6.1)], azimuth));
+  const aim = new THREE.Vector3(...fromViewerSpace(diceTown ? [-3, HOLD_Y, r(7.3, 7.9)] : [r(-2.5, 2.5), HOLD_Y, r(-1.5, 2)], azimuth));
   const dir = aim.clone().sub(hand).setY(0).normalize();
   const side = new THREE.Vector3(-dir.z, 0, dir.x);
 
