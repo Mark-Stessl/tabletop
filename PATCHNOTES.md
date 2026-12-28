@@ -12,6 +12,7 @@
 
 <p><img src="docs/patch/alle.svg" width="100%" alt="Alle"></p>
 
+- 🔴 Im Profil ruckelt der Wechsel zum Würfel nicht mehr <sub>v1.70.94</sub>
 - 🟢 Neue Sounds für Geschenk, Farben und Würfel <sub>v1.70.93</sub>
 - 🟢 Gekaufte Farben klatschen als Farbkleckse auf die Seite, gekaufte Würfel machen einen Salto <sub>v1.70.92</sub>
 - 🟡 Das Willkommensgeschenk ist eine 3D-Box, die wackelt, aufgeht und den Würfel herausspringen lässt <sub>v1.70.91</sub>

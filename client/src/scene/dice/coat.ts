@@ -34,7 +34,8 @@ export function loadSkin(id: number): Promise<Maps> {
 
 /** a bright room to reflect, one per renderer */
 const rooms = new WeakMap<THREE.WebGLRenderer, THREE.Texture>();
-function roomOf(gl: THREE.WebGLRenderer) {
+/** the light of a room, once per picture */
+export function roomOf(gl: THREE.WebGLRenderer) {
   let t = rooms.get(gl);
   if (!t) {
     const pm = new THREE.PMREMGenerator(gl);

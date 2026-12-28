@@ -1,5 +1,8 @@
 # Patch notes
 
+- `v1.70.94` · 2026-12-28 · Alle: 🔴 **Fix** · Im Profil ruckelt der Wechsel zum Würfel nicht mehr
+
+
 - `v1.70.93` · 2026-12-28 · Alle: 🟢 **Neu** · Neue Sounds für Geschenk, Farben und Würfel
 
 - `v1.70.92` · 2026-12-28 · Alle: 🟢 **Neu** · Gekaufte Farben klatschen als Farbkleckse auf die Seite, gekaufte Würfel machen einen Salto
