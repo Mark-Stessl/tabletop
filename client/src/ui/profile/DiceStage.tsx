@@ -31,9 +31,10 @@ function plainDie() {
   return g;
 }
 
-export default function DiceStage({ skin, className }: { skin: number; className?: string }) {
+export default function DiceStage({ skin, roll = 0, className }: { skin: number; /** thrown whenever this changes */ roll?: number; className?: string }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const show = useRef<(id: number) => void>(() => undefined);
+  const toss = useRef<() => void>(() => undefined);
   /** what it starts with: its picture stands in until the die is drawn */
   const [start] = useState(skin);
   const [drawn, setDrawn] = useState(false);
@@ -93,12 +94,13 @@ export default function DiceStage({ skin, className }: { skin: number; className
       hold.far += Math.abs(d);
       yaw += pull = d * 0.012;
     };
+    toss.current = () => {
+      thrown = performance.now() / 1000;
+      rest = up(1 + Math.floor(Math.random() * 6));
+      axis.set(Math.random() * 2 - 1, (Math.random() - 0.5) * 0.8, Math.random() * 2 - 1).normalize();
+    };
     const release = (e: PointerEvent) => {
-      if (hold && hold.far < 5 && e.type === 'pointerup') {
-        thrown = performance.now() / 1000;
-        rest = up(1 + Math.floor(Math.random() * 6));
-        axis.set(Math.random() * 2 - 1, (Math.random() - 0.5) * 0.8, Math.random() * 2 - 1).normalize();
-      }
+      if (hold && hold.far < 5 && e.type === 'pointerup') toss.current();
       hold = null;
     };
     cv.addEventListener('pointerdown', down);
@@ -143,6 +145,9 @@ export default function DiceStage({ skin, className }: { skin: number; className
     };
   }, [start]);
   useEffect(() => show.current(skin), [skin]);
+  useEffect(() => {
+    if (roll) toss.current();
+  }, [roll]);
 
   return (
     <span className={`relative block ${className ?? ''}`} aria-hidden>

@@ -1,15 +1,17 @@
 // The welcome present: everybody with an account gets one dice skin, also those who joined before it existed.
 // A parcel waits next to the player card until it is opened; opened, it shakes and the die jumps out.
-import { lazy, Suspense, useEffect, useState } from 'react';
+import { lazy, Suspense, useEffect, useId, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { toast } from 'sonner';
 import { buy, saveLook, type Account } from '../../net/account';
+import { playCue, prepareCue } from '../../audio/cue';
 import { diceFile, DICE, GIFT } from './dice';
 
 const DiceStage = lazy(() => import('./DiceStage'));
 /** the profile page asks for the present too */
 export const OPEN_GIFT = 'tabletop:gift';
+const SHAKE = `${import.meta.env.BASE_URL}unlock/geschenk-ruetteln.mp3`, OPEN = `${import.meta.env.BASE_URL}unlock/geschenk-auf.mp3`;
 const OUT = [0.23, 1, 0.32, 1] as const;
 const GO = 'cursor-pointer rounded-full border-0 px-[24px] py-[12px] [font:700_16px/1_var(--font-sans)] [transition:translate_0.14s_cubic-bezier(0.23,1,0.32,1),box-shadow_0.14s_ease] active:[translate:0_4px]';
 
@@ -22,21 +24,23 @@ const Stars = () => (
 );
 /** night blue like the die inside, with a golden ribbon; the lid can fly off */
 function Parcel({ open, className }: { open?: boolean; className?: string }) {
+  // two parcels can be there at once: a shared colour would vanish together with the hidden one
+  const id = useId();
   return (
     <svg viewBox="0 0 120 130" className={`overflow-visible ${className ?? ''}`} aria-hidden="true">
       <defs>
-        <linearGradient id="gift-box" x2="1" y2="1"><stop stopColor="#3b3fc4" /><stop offset="1" stopColor="#141a5c" /></linearGradient>
-        <linearGradient id="gift-lid" x2="0" y2="1"><stop stopColor="#5a5fe6" /><stop offset="1" stopColor="#2b30a0" /></linearGradient>
-        <linearGradient id="gift-gold" x2="0" y2="1"><stop stopColor="#ffe58a" /><stop offset="1" stopColor="#e09a1c" /></linearGradient>
+        <linearGradient id={`${id}-box`} x2="1" y2="1"><stop stopColor="#3b3fc4" /><stop offset="1" stopColor="#141a5c" /></linearGradient>
+        <linearGradient id={`${id}-lid`} x2="0" y2="1"><stop stopColor="#5a5fe6" /><stop offset="1" stopColor="#2b30a0" /></linearGradient>
+        <linearGradient id={`${id}-gold`} x2="0" y2="1"><stop stopColor="#ffe58a" /><stop offset="1" stopColor="#e09a1c" /></linearGradient>
       </defs>
-      <rect x="14" y="58" width="92" height="64" rx="8" fill="url(#gift-box)" />
+      <rect x="14" y="58" width="92" height="64" rx="8" fill={`url(#${id}-box)`} />
       <rect x="14" y="58" width="92" height="11" fill="#0a0e3a" opacity=".5" />
       <Stars />
-      <rect x="52" y="58" width="16" height="64" fill="url(#gift-gold)" />
+      <rect x="52" y="58" width="16" height="64" fill={`url(#${id}-gold)`} />
       <motion.g initial={false} animate={open ? { y: -92, x: 34, rotate: 38, opacity: 0 } : { y: 0, x: 0, rotate: 0, opacity: 1 }} transition={{ duration: 0.7, ease: OUT }} style={{ transformOrigin: '60px 50px' }}>
-        <rect x="8" y="40" width="104" height="24" rx="7" fill="url(#gift-lid)" />
-        <rect x="52" y="40" width="16" height="24" fill="url(#gift-gold)" />
-        <path d="M60 41C46 41 30 34 33 22c3-11 19-8 27 19Zm0 0c14 0 30-7 27-19-3-11-19-8-27 19Z" fill="none" stroke="url(#gift-gold)" strokeWidth="7.5" strokeLinejoin="round" />
+        <rect x="8" y="40" width="104" height="24" rx="7" fill={`url(#${id}-lid)`} />
+        <rect x="52" y="40" width="16" height="24" fill={`url(#${id}-gold)`} />
+        <path d="M60 41C46 41 30 34 33 22c3-11 19-8 27 19Zm0 0c14 0 30-7 27-19-3-11-19-8-27 19Z" fill="none" stroke={`url(#${id}-gold)`} strokeWidth="7.5" strokeLinejoin="round" />
         <circle cx="60" cy="40" r="7" fill="#ffd45a" />
       </motion.g>
     </svg>
@@ -59,6 +63,8 @@ export function Gift({ me }: { me: Extract<Account, { status: 'in' }> }) {
   }, []);
   useEffect(() => {
     if (!show) return;
+    void prepareCue(SHAKE);
+    void prepareCue(OPEN);
     // ready before the lid is off
     void import('./DiceStage').then(() => import('../../scene/dice/coat')).then((m) => m.loadSkin(GIFT)).catch(() => undefined);
     const esc = (e: KeyboardEvent) => {
@@ -73,8 +79,12 @@ export function Gift({ me }: { me: Extract<Account, { status: 'in' }> }) {
   async function unpack() {
     if (step !== 'shut') return;
     setStep('shake');
+    if (!still) playCue(SHAKE);
     const [got] = await Promise.all([buy('dice', GIFT), new Promise((r) => setTimeout(r, still ? 0 : 1150))]);
-    if (got === 'ok') return setStep('open');
+    if (got === 'ok') {
+      playCue(OPEN);
+      return setStep('open');
+    }
     setStep('shut');
     toast.error('Das Geschenk klemmt gerade. Versuch es gleich nochmal.');
   }
@@ -128,13 +138,12 @@ export function Gift({ me }: { me: Extract<Account, { status: 'in' }> }) {
                   >
                     <Parcel open={step === 'open'} className="size-full" />
                   </motion.button>
-                  {step === 'open' && (
-                    <motion.div className="pointer-events-auto absolute inset-0" initial={still ? { opacity: 0 } : { opacity: 0, scale: 0.5, y: 60 }} animate={{ opacity: 1, scale: 1, y: 0 }} transition={{ delay: 0.12, type: 'spring', duration: 0.8, bounce: 0.35 }}>
+                  {/* the die lies ready inside the parcel: setting it up takes a moment, and that would show in the jump */}
+                  <motion.div className={`absolute inset-0 ${step === 'open' ? 'pointer-events-auto' : 'pointer-events-none'}`} initial={false} animate={step === 'open' ? { opacity: 1, scale: 1, y: 0 } : { opacity: 0, scale: still ? 1 : 0.5, y: still ? 0 : 60 }} transition={step === 'open' ? { delay: 0.12, type: 'spring', duration: 0.8, bounce: 0.35 } : { duration: 0 }}>
                       <Suspense fallback={<img src={diceFile(GIFT, 'bild')} alt="" className="size-full" />}>
                         <DiceStage skin={GIFT} className="size-full" />
                       </Suspense>
-                    </motion.div>
-                  )}
+                  </motion.div>
                 </div>
                 <div className="grid min-h-[136px] content-start justify-items-center gap-[8px]">
                   <AnimatePresence mode="popLayout" initial={false}>

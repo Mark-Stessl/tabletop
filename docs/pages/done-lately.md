@@ -4,6 +4,7 @@
 
 <p><img src="done-lately-top.svg" width="100%" alt="Lately"></p>
 
+- ✅ A bought avatar cracks and bursts open to drums, each rarity with its own length; colours, dice and the welcome gift have their own sound.
 - ✅ Five dice skins for Flutwacht, Stadtgold and Wolkenkurbel, each game can keep its own die; Sternenglas is the welcome gift for every account
 - ✅ Eight Flutwacht avatars from the sea chart and eight for Glutruine (dragons, gold, torch, egg)
 - ✅ Lobbies: the way back and the host badge sit inside every card, sharp pictures of the real tables behind them, four-letter room codes, one online dot for all
@@ -13,5 +14,9 @@
 - ✅ Seeschlacht and Die zersplitterte Krone played through online with a friend
 - ✅ Main menu: swiping through the games with the mouse, sharp pictures of every table
 - ✅ Eichhörnchenalarm played online with friends; a pull goes on when the host comes back
+
+**What it taught us**
+
+- 🎲 A canvas pays for its first drawing, so the whole show is drawn once while the figure is only looked at
 
 <p><a href="../../DONE.md">← Done and learned</a></p>

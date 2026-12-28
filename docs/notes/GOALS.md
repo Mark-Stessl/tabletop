@@ -62,7 +62,6 @@ Finished work, what we learned and which mistakes we fixed: [DONE.md](DONE.md). 
 ## Skins, coins, shop, achievements
 
 - [ ] Skins for game characters
-- [ ] A special moment when a bought avatar is unlocked (wobble, cracks, bursts open)
 - [ ] Achievements
 
 ## Ideas

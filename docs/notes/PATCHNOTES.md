@@ -1,5 +1,10 @@
 # Patch notes
 
+- `v1.70.84` · 2026-12-28 · Alle: 🟢 **Neu** · Eigene Sounds für gekaufte Farben, gekaufte Würfel und das Willkommensgeschenk
+
+- `v1.70.83` · 2026-12-28 · Alle: 🟢 **Neu** · Gekaufte Avatare brechen mit Trommeln aus dem Stein; gewöhnlich, selten und legendär klingen verschieden groß
+
+
 - `v1.70.82` · 2026-12-28 · Alle: 🟢 **Neu** · Willkommensgeschenk für jedes Konto: der Würfel Sternenglas liegt neben deinem Profil zum Abholen
 
 - `v1.70.81` · 2026-12-28 · Alle: 🟢 **Neu** · Fünf Würfelskins für Flutwacht, Stadtgold und Wolkenkurbel; auf der Profilseite wählst du, in welchen Spielen dein Skin gilt

@@ -12,6 +12,8 @@
 
 <p><img src="docs/patch/alle.svg" width="100%" alt="Alle"></p>
 
+- 🟢 Eigene Sounds für gekaufte Farben, gekaufte Würfel und das Willkommensgeschenk <sub>v1.70.84</sub>
+- 🟢 Gekaufte Avatare brechen mit Trommeln aus dem Stein; gewöhnlich, selten und legendär klingen verschieden groß <sub>v1.70.83</sub>
 - 🟢 Willkommensgeschenk für jedes Konto: der Würfel Sternenglas liegt neben deinem Profil zum Abholen <sub>v1.70.82</sub>
 - 🟢 Fünf Würfelskins für Flutwacht, Stadtgold und Wolkenkurbel; auf der Profilseite wählst du, in welchen Spielen dein Skin gilt <sub>v1.70.81</sub>
 - 🔴 Mit weißer oder heller Farbe sind die Figuren im Hintergrund des Profils wieder zu sehen <sub>v1.70.80</sub>
