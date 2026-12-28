@@ -131,7 +131,7 @@ function SceneContent({
   return (
     <>
       <AnimatorDriver animator={animator} />
-      <Stage board={board} actions={!!state.actions} />
+      <Stage board={board} actions={!!state.actions} azimuth={azimuth} />
       {state.actions && <Buoys board={board} animator={animator} />}
       <SceneReady onReady={onReady} />
       {/* only seated colours get pieces: empty seats leave their base empty */}

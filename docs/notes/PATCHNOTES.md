@@ -1,5 +1,65 @@
 # Patch notes
 
+# 🚀 `v1.70.97` · 2026-12-28 · Alle: Geschenke, Farben und Samt
+
+> Dieser Patch bringt Neues, Überarbeitungen und Fehlerbehebungen.
+
+## 📋 Patch-Details
+
+---
+
+![Alle](docs/patch/alle.svg)
+
+- 🟢 **Neu** · Der Shop ist offen: Alle Avatare und alle Farben gibt es für Münzen
+- 🟢 **Neu** · Ein Willkommensgeschenk für jedes Konto: Die Box wackelt, geht auf, und der Würfel Sternenglas springt heraus
+- 🟢 **Neu** · Fünf Würfelskins für Flutwacht, Stadtgold und Wolkenkurbel, du wählst für jedes Spiel einzeln
+- 🟢 **Neu** · Gekaufte Avatare brechen mit Trommeln aus dem Stein, Farben klatschen auf die Seite, Würfel machen einen Salto
+- 🟡 **Überarbeitung** · Die Patch Notes sind nach Spielen sortiert
+- 🔴 **Fix** · Das Profil wechselt ohne Ruckeln und bleibt gleich groß, Avatare sind sofort da und scharf
+- 🔴 **Fix** · Mit heller Farbe sind die Figuren im Hintergrund wieder zu sehen
+
+---
+
+### Glutruine
+
+- 🟢 **Neu** · Zur nächsten Nacht bauen sich die Steine Stück für Stück wieder zur Ruine auf
+- 🟢 **Neu** · Acht Avatare: fünf Drachen, Goldstein, Fackel und Drachenei
+- 🟡 **Überarbeitung** · Kleinere Anzeigen, die mit dem Fenster wachsen, und eine Beutezahl, die sichtbar hochrollt
+- 🟡 **Überarbeitung** · Der Fluch ist ein echter Totenschädel mit Goldzahn
+- 🔴 **Fix** · Der Nächste ist erst dran, wenn die Ruine ruhig steht
+- 🔴 **Fix** · Wer sich bewegt, während der Drache schaut, wird immer erwischt
+
+---
+
+### Flutwacht
+
+- 🟢 **Neu** · Acht Avatare von der Seekarte, vom Rettungsring bis zum Goldboot
+- 🟡 **Überarbeitung** · Alle Felder sind helle Bullaugen aus Messing, die Aktionsfelder zeigen Symbol und Wirkung
+
+---
+
+![Orakel](docs/patch/orakel.svg)
+
+- 🟡 **Überarbeitung** · Neuer Tisch aus dunkelblauem Samt mit Goldstickerei und Messingnägeln
+
+---
+
+![Seeschlacht](docs/patch/seeschlacht.svg)
+
+- 🟡 **Überarbeitung** · Kapitän, Anker und Leuchtturm neu gezeichnet
+
+---
+
+### Wolkenkurbel
+
+- 🔴 **Fix** · Beim Verlassen ist kein kurzer Windton mehr zu hören
+
+
+- `v1.70.96` · 2026-12-28 · Orakel: 🟡 **Überarbeitung** · Neuer Tisch aus dunkelblauem Samt mit Goldstickerei, Holzrand und Messingnägeln
+
+- `v1.70.95` · 2026-12-28 · Flutwacht: 🟡 **Überarbeitung** · Alle Felder der Seekarte sind jetzt helle Bullaugen aus Messing, die Aktionsfelder zeigen Symbol und Wirkung
+
+
 - `v1.70.94` · 2026-12-28 · Alle: 🔴 **Fix** · Im Profil ruckelt der Wechsel zum Würfel nicht mehr
 
 

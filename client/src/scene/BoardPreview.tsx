@@ -66,7 +66,7 @@ export function BoardPreview({ players, board = 4, onReady, active = true }: Boa
       style={{ width: '100%', height: '100%', pointerEvents: 'none' }}
     >
       <AnimatorDriver animator={animator} />
-      <Stage board={shown} />
+      <Stage board={shown} azimuth={viewAzimuth('yellow', shown)} />
       {seated.map((c) =>
         [0, 1, 2, 3].map((i) => <Piece key={`${shown}-${c}-${i}`} color={c} index={i} animator={animator} />),
       )}

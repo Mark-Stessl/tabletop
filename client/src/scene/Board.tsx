@@ -9,21 +9,22 @@ import { EDGE_WOOD, PRINT_SIZE, makeWoodTexture } from './textures';
 import { seaChart } from './seaChart';
 import { Room } from './room/Room';
 import { ClassicBoard } from './ClassicBoard';
+import { Portholes } from './Portholes';
 import { mnClassic } from './mnMap';
 
 /** Wooden game board with painted fields, sitting on a wooden table. */
-export function Board({ board = 4, actions = false }: { board?: BoardSize; actions?: boolean }) {
-  return mnClassic() ? <ClassicBoard board={board} /> : <SeaBoard board={board} actions={actions} />;
+export function Board({ board = 4, actions = false, azimuth = 0 }: { board?: BoardSize; actions?: boolean; azimuth?: number }) {
+  return mnClassic() ? <ClassicBoard board={board} /> : <SeaBoard board={board} actions={actions} azimuth={azimuth} />;
 }
 
-function SeaBoard({ board, actions }: { board: BoardSize; actions: boolean }) {
+function SeaBoard({ board, actions, azimuth }: { board: BoardSize; actions: boolean; azimuth: number }) {
   const tide = useRef({value: 0});
   const reduced = useMemo(() => window.matchMedia('(prefers-reduced-motion: reduce)').matches, []);
   useFrame(({clock}) => {
     if (!reduced) tide.current.value = clock.elapsedTime;
   });
   const hex = board === 6;
-  const { map, bump } = useMemo(() => seaChart(board, actions), [board, actions]);
+  const { map, bump } = useMemo(() => seaChart(board), [board]);
   // the hexagon's wood is mapped by world units, the box by its faces
   const edge = useMemo(() => makeWoodTexture(EDGE_WOOD, hex ? 2 / BOARD_SIZE : 2), [hex]);
   const shapes = useMemo(() => (hex ? hexGeometries() : null), [hex]);
@@ -82,6 +83,7 @@ function SeaBoard({ board, actions }: { board: BoardSize; actions: boolean }) {
           clearcoatRoughness={0.72}
         />
       </mesh>
+      <Portholes board={board} actions={actions} azimuth={azimuth} />
     </group>
   );
 }
