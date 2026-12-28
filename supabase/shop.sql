@@ -1,4 +1,4 @@
--- Shop: figures and colours for the profile. Run once in the Supabase dashboard after
+-- Shop: figures, colours and dice skins for the profile. Run once in the Supabase dashboard after
 -- accounts.sql: SQL Editor -> paste -> Run. Safe to run again.
 --
 -- The browser never sends a price and never writes coins or purchases. buy_item() looks the price up here,
@@ -6,17 +6,19 @@
 -- A bought item stays: purchases has no delete rule for the browser and a profile can only wear what it owns.
 
 create table if not exists public.shop_items (
-  kind text not null check (kind in ('avatar', 'color')),
+  kind text not null check (kind in ('avatar', 'color', 'dice')),
   idx smallint not null check (idx >= 0),
-  price integer not null check (price > 0),
+  price integer not null check (price >= 0), -- 0: a present, fetched the same way as a purchase
   primary key (kind, idx)
 );
 alter table public.shop_items enable row level security;
 revoke all on table public.shop_items from public, anon, authenticated;
 
--- databases made while there were only figures
+-- databases made while there were only figures, or nothing was given away
 alter table public.shop_items drop constraint if exists shop_items_kind_check;
-alter table public.shop_items add constraint shop_items_kind_check check (kind in ('avatar', 'color'));
+alter table public.shop_items add constraint shop_items_kind_check check (kind in ('avatar', 'color', 'dice'));
+alter table public.shop_items drop constraint if exists shop_items_price_check;
+alter table public.shop_items add constraint shop_items_price_check check (price >= 0);
 
 -- the same indexes and prices as client/src/ui/profile/avatars.tsx (checked by a test there)
 insert into public.shop_items (kind, idx, price) values
@@ -39,6 +41,11 @@ insert into public.shop_items (kind, idx, price) values
   ('color', 8, 50), ('color', 9, 50), ('color', 10, 50), ('color', 11, 50), ('color', 12, 50), ('color', 13, 50), ('color', 14, 50), ('color', 15, 50),
   ('color', 16, 50), ('color', 17, 50), ('color', 18, 50), ('color', 19, 50), ('color', 20, 50), ('color', 21, 50), ('color', 22, 50), ('color', 23, 50),
   ('color', 24, 50), ('color', 25, 50), ('color', 26, 50)
+  on conflict (kind, idx) do update set price = excluded.price;
+
+-- dice skins (client/src/ui/profile/dice.ts): 1 is the welcome present for every account
+insert into public.shop_items (kind, idx, price) values
+  ('dice', 1, 0), ('dice', 2, 250), ('dice', 3, 250), ('dice', 4, 500), ('dice', 5, 500)
   on conflict (kind, idx) do update set price = excluded.price;
 
 create table if not exists public.purchases (
@@ -132,3 +139,21 @@ revoke all on function public.check_color() from public, anon, authenticated;
 drop trigger if exists profiles_check_color on public.profiles;
 create trigger profiles_check_color before update of color on public.profiles
   for each row execute function public.check_color();
+
+-- And for dice: 0 is each game's own die, every skin has to be bought or fetched.
+create or replace function public.check_dice() returns trigger
+language plpgsql security definer set search_path = ''
+as $$
+begin
+  if new.dice is distinct from old.dice and new.dice > 0
+    and not exists (select 1 from public.purchases where user_id = new.id and kind = 'dice' and idx = new.dice) then
+    raise exception 'dice not owned';
+  end if;
+  return new;
+end;
+$$;
+revoke all on function public.check_dice() from public, anon, authenticated;
+
+drop trigger if exists profiles_check_dice on public.profiles;
+create trigger profiles_check_dice before update of dice on public.profiles
+  for each row execute function public.check_dice();

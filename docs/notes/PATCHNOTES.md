@@ -1,5 +1,10 @@
 # Patch notes
 
+- `v1.70.82` · 2026-12-28 · Alle: 🟢 **Neu** · Willkommensgeschenk für jedes Konto: der Würfel Sternenglas liegt neben deinem Profil zum Abholen
+
+- `v1.70.81` · 2026-12-28 · Alle: 🟢 **Neu** · Fünf Würfelskins für Flutwacht, Stadtgold und Wolkenkurbel; auf der Profilseite wählst du, in welchen Spielen dein Skin gilt
+
+
 - `v1.70.80` · 2026-12-28 · Alle: 🔴 **Fix** · Mit weißer oder heller Farbe sind die Figuren im Hintergrund des Profils wieder zu sehen
 
 - `v1.70.79` · 2026-12-28 · Alle: 🔴 **Fix** · Avatare mit Bildern sind sofort da, die Köpfe aus der zersplitterten Krone sind scharf

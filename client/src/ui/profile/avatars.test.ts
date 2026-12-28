@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import sql from '../../../../supabase/shop.sql?raw';
+import accounts from '../../../../supabase/accounts.sql?raw';
+import { DICE, DICE_GAMES, GIFT } from './dice';
 import { AVATARS, AVATAR_SETS, byRarity, FOR_SALE, PROFILE_COLORS } from './avatars';
 
 // the database stores only the index: these must not move, and must stay inside its limits
@@ -39,6 +41,11 @@ describe('shop list', () => {
   });
   it('sells every colour that is not free, at the same prices', () => {
     expect(rows('color')).toEqual(PROFILE_COLORS.flatMap((c, i) => (c.price ? [[i, c.price]] : [])));
+  });
+  it('sells the same dice at the same prices; only the welcome present costs nothing', () => {
+    expect(rows('dice')).toEqual(DICE.flatMap((d, i) => (i ? [[i, d.price]] : [])));
+    expect(rows('dice').filter(([, price]) => !price)).toEqual([[GIFT, 0]]);
+    for (const g of DICE_GAMES) expect(accounts).toContain(`'${g.id}'`);
   });
   it('lets the database wear the free figures: 0 to 6, the Zinnenwacht knight (61) three Donnerbalken heads, two rulers of the Krone and two pilots of Wolkenkurbel', () => {
     expect(sql).toContain('new.avatar > 6 and new.avatar not in (61, 69, 70, 71, 92, 93, 104, 105)');

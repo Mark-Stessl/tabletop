@@ -1,6 +1,6 @@
 // Wolkenkurbel: the floating islands, the pilots and everything that moves on the table.
 // The rules run at the host (packages/shared/src/wolkenkurbel); this only shows what happened.
-window.boot = (T, K) => {
+window.boot = (T, K, Coat) => {
   // three belongs to the app around this page and only knows the number arrays of that window
   const { Float32Array } = parent;
 const {Vector2, LatheGeometry, Shape, ExtrudeGeometry, WebGLRenderer, PerspectiveCamera, Group, BoxGeometry, IcosahedronGeometry, MeshStandardMaterial, MeshBasicMaterial, Mesh, CylinderGeometry, TorusGeometry, Vector3, CanvasTexture, SRGBColorSpace, Sprite, SpriteMaterial, BufferAttribute, Scene, HemisphereLight, DirectionalLight, OrthographicCamera, PointLight, MathUtils, PlaneGeometry, BufferGeometry, PointsMaterial, Points, SphereGeometry, TubeGeometry, CatmullRomCurve3, Color, Float32BufferAttribute, Quaternion, Raycaster, PCFSoftShadowMap, AdditiveBlending, DoubleSide} = T;
@@ -987,11 +987,11 @@ let RoundedBox = class extends BoxGeometry {
       _e.forEach((U, D) => U.visible = D < G), I && t.face(_);
       t.waste.position.y = 0.04 + G * 0.033, t.waste.material.map = I ? qe.get(_) : ce;
     };
-    let st = group(i, 5.36, 0.63, 0), Ut = [[4], [0, 8], [0, 4, 8], [0, 2, 6, 8], [0, 2, 4, 6, 8], [0, 2, 3, 5, 6, 8]], Ct = new RoundedBox(1.13, 1.13, 1.13, 4, 0.145);
-    mesh(st, Ct, 16770734, 0, 0, 0);
+    let st = group(i, 5.36, 0.63, 0), own = group(st), Ut = [[4], [0, 8], [0, 4, 8], [0, 2, 6, 8], [0, 2, 4, 6, 8], [0, 2, 3, 5, 6, 8]], Ct = new RoundedBox(1.13, 1.13, 1.13, 4, 0.145);
+    mesh(own, Ct, 16770734, 0, 0, 0);
     let wn = [vec(0, 1, 0), vec(1, 0, 0), vec(0, 0, 1), vec(0, 0, -1), vec(-1, 0, 0), vec(0, -1, 0)];
     wn.forEach((_, I) => {
-      let G = group(st);
+      let G = group(own);
       G.quaternion.setFromUnitVectors(vec(0, 0, 1), _);
       let U = canvasMap((D, B) => {
         D.fillStyle = "#ffefbe", D.fillRect(0, 0, B, B), D.strokeStyle = "#c08340", D.lineWidth = 7, D.beginPath(), D.roundRect(5, 5, B - 10, B - 10, 32), D.stroke();
@@ -1002,8 +1002,11 @@ let RoundedBox = class extends BoxGeometry {
       }, 256);
       mesh(G, new PlaneGeometry(0.84, 0.84), new MeshBasicMaterial({ map: U }), 0, 0, 0.567);
     });
+    // the skin of whoever is up; the island's own die shows when there is none
+    let skin = Coat && new Coat(renderer, 1.13, 0.145, { scene: i, camera });
+    skin && (st.add(skin.group), t.tick.push(() => { let now = performance.now(); skin.set(room.dice?.[players[current]?.id] ?? 0), skin.tick((now - (skin.at ?? now)) / 1e3), skin.at = now, own.visible = skin.cover < 1; }));
     let Dn = (_) => new Quaternion().setFromUnitVectors(wn[_ - 1], vec(0, 1, 0)).premultiply(new Quaternion().setFromAxisAngle(vec(0, 1, 0), 0.14));
-    st.quaternion.copy(Dn(3)), t.die = st.children[0], t.resetDie = () => { st.quaternion.copy(Dn(3)), st.position.set(5.36, 0.634, 0), st.scale.setScalar(1); };
+    st.quaternion.copy(Dn(3)), t.die = own.children[0], t.resetDie = () => { st.quaternion.copy(Dn(3)), st.position.set(5.36, 0.634, 0), st.scale.setScalar(1); };
     let free = 0;
     // in the hand: follows the mouse a little late and tumbles with the pull
     t.lift = (g) => {

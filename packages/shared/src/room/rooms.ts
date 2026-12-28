@@ -131,7 +131,7 @@ export class RoomManager {
   /** room code -> id of its current match */
   private matches = new Map<string, string>();
   /** room code → playerId → [avatar, colour] of signed-in players */
-  private looks = new Map<string, Map<string, [number, number]>>();
+  private looks = new Map<string, Map<string, [number, number, number?]>>();
   private deps: RoomDeps;
   private modules: Record<GameId, GameModule<any>>;
   /** Called after every state change (and when a room is deleted for being empty). */
@@ -310,12 +310,13 @@ export class RoomManager {
         const { room, playerId } = this.requireMember(connId);
         const avatar = Number(msg.avatar);
         const color = Number(msg.color);
-        if (!Number.isInteger(avatar) || !Number.isInteger(color) || avatar < 0 || avatar > 999 || color < 0 || color > 999) throw new RequestError('BAD_REQUEST', 'Ungültiges Profilbild.');
+        const dice = Number(msg.dice ?? 0);
+        if (![avatar, color, dice].every((n) => Number.isInteger(n) && n >= 0 && n <= 999)) throw new RequestError('BAD_REQUEST', 'Ungültiges Profilbild.');
         let m = this.looks.get(room.code);
         if (!m) this.looks.set(room.code, (m = new Map()));
         const old = m.get(playerId);
-        if (old && old[0] === avatar && old[1] === color) return;
-        m.set(playerId, [avatar, color]);
+        if (old && old[0] === avatar && old[1] === color && (old[2] ?? 0) === dice) return;
+        m.set(playerId, dice ? [avatar, color, dice] : [avatar, color]);
         this.changed(room, []);
         return;
       }

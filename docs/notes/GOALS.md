@@ -14,7 +14,7 @@ Finished work, what we learned and which mistakes we fixed: [DONE.md](DONE.md). 
 
 ## Profile page
 
-- [ ] Fill the empty slots: title, dice, game figure, card backs
+- [ ] Fill the empty slots: title, game figure, card backs
 - [ ] Show the avatar in the Stadtgold, Orakel lobbies too (the other games do)
 - [ ] Give players their favourite colour in a match where it is still free
 
@@ -61,7 +61,6 @@ Finished work, what we learned and which mistakes we fixed: [DONE.md](DONE.md). 
 
 ## Skins, coins, shop, achievements
 
-- [ ] Dice skins: one skin for all games, each game can keep its own dice (switch on the profile page); one of them is the welcome gift for every account, also for the old ones
 - [ ] Skins for game characters
 - [ ] A special moment when a bought avatar is unlocked (wobble, cracks, bursts open)
 - [ ] Achievements
