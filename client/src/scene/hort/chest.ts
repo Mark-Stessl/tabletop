@@ -471,6 +471,8 @@ export function createChest(skins: Skins, scene: THREE.Scene, camera: THREE.Pers
   let round = 0;
   let haul = 0;
   let shown = 0;
+  /** a find is in the air: the label steps aside, or it would lie across it */
+  let aside = false;
   let drift = 0;
   const setLid = (k: number) => (lid.rotation.x = OPEN * k);
 
@@ -486,6 +488,7 @@ export function createChest(skins: Skins, scene: THREE.Scene, camera: THREE.Pers
     words.forEach((w) => w.remove());
     words.clear();
     haul = shown = to;
+    aside = false;
     heap.count = coinsFor(to);
     treasures.clear();
     heap.visible = treasures.visible = true;
@@ -618,6 +621,7 @@ export function createChest(skins: Skins, scene: THREE.Scene, camera: THREE.Pers
       puff(at, bad ? '#5f8a3a' : '#a79dbb', 14, 1.1, 0.8);
       then(haul + points, async () => {
         // it shows itself first, close to the viewer
+        aside = true;
         const o = kinds[find].clone();
         const halo = haze(bad ? '#5dff3a' : '#ffb84a', true);
         air.add(o);
@@ -652,6 +656,7 @@ export function createChest(skins: Skins, scene: THREE.Scene, camera: THREE.Pers
           halo.material.opacity = 0.5 * (1 - k);
         });
         drop(halo);
+        aside = false;
         o.removeFromParent();
         haul = Math.max(0, haul + points);
         if (find !== 'fluch') stowed(find);
@@ -748,7 +753,7 @@ export function createChest(skins: Skins, scene: THREE.Scene, camera: THREE.Pers
       const [x, y] = screen(place.localToWorld(v(0, -0.4, D / 2 + 0.1)));
       // never behind the banner at the bottom
       label.style.transform = `translate(${x}px,${Math.min(y, el.clientHeight - 150 * hudScale(el.clientWidth, el.clientHeight))}px) translate(-50%,-20%)`;
-      label.style.opacity = shown && heap.visible ? '1' : '0';
+      label.style.opacity = shown && heap.visible && !aside ? '1' : '0';
       if (sum.textContent !== String(shown)) {
         // every step rolls in from below, or from above when it shrinks
         const from = shown < Number(sum.textContent) ? -0.6 : 0.6;
