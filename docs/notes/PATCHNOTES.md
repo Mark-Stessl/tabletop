@@ -1,5 +1,8 @@
 # Patch notes
 
+- `v1.70.62` · 2026-12-28 · Glutruine: 🔴 **Fix** · Der Name unter der Truhe verschwindet nicht mehr hinter dem Banner
+
+
 - `v1.70.61` · 2026-12-28 · Glutruine: 🟢 **Neu** · Die Ruine steht im Hof einer echten Burg, mit Treppen rundherum, Türmen, Bannern und Nachthimmel mit Mond, Sternen und Sternschnuppen
 
 

@@ -9,8 +9,9 @@
 <p><img src="docs/pages/patch-fresh.svg" width="100%" alt="Frisch serviert"></p>
 
 <details open>
-<summary><b>Montag, 28. Dezember</b> · 1 Änderung</summary>
+<summary><b>Montag, 28. Dezember</b> · 2 Änderungen</summary>
 
+- 🔴 **Glutruine** · Der Name unter der Truhe verschwindet nicht mehr hinter dem Banner <sub>v1.70.62</sub>
 - 🟢 **Glutruine** · Die Ruine steht im Hof einer echten Burg, mit Treppen rundherum, Türmen, Bannern und Nachthimmel mit Mond, Sternen und Sternschnuppen <sub>v1.70.61</sub>
 
 </details>
