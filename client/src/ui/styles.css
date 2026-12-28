@@ -6564,3 +6564,6 @@ html:has(.sgl) {
 @keyframes fw-wave {
   to { background-position-x: -24px; }
 }
+
+/* Georgia's figures hang below the line by themselves; here they all stand on it */
+*, ::before, ::after { font-feature-settings: 'lnum' !important; }

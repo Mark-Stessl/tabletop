@@ -108,7 +108,7 @@ export function SgDice({
   skin = 0,
 }: SgDiceProps) {
   const { gl, camera, scene } = useThree();
-  const coats = useMemo(() => Array.from({ length: DICE_COUNT }, () => new DieCoat(gl, DIE_SIZE, DIE_EDGE_RADIUS, { scene, camera })), [gl, scene, camera]);
+  const coats = useMemo(() => Array.from({ length: DICE_COUNT }, () => new DieCoat(gl, DIE_SIZE, DIE_EDGE_RADIUS, { scene, camera }, false, true)), [gl, scene, camera]);
   useEffect(() => () => coats.forEach((c) => c.dispose()), [coats]);
   /** at the start of a match the turn has passed on before the dice rest: they keep their thrower's skin */
   const wears = useRef<{ coats: DieCoat[]; skin: number } | null>(null);

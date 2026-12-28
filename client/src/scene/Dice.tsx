@@ -117,7 +117,7 @@ export function Dice({
   const body = useRef<THREE.Group>(null);
   const own = useRef<THREE.Group>(null);
   const { gl, camera, scene } = useThree();
-  const coat = useMemo(() => new DieCoat(gl, DIE_SIZE, DIE_EDGE_RADIUS, { scene, camera }), [gl, scene, camera]);
+  const coat = useMemo(() => new DieCoat(gl, DIE_SIZE, DIE_EDGE_RADIUS, { scene, camera }, false, true), [gl, scene, camera]);
   useEffect(() => () => coat.dispose(), [coat]);
   const wears = useRef<{ coat: DieCoat; skin: number } | null>(null);
   const controls = useThree((s) => s.controls) as unknown as { enabled: boolean } | null;

@@ -1003,7 +1003,7 @@ let RoundedBox = class extends BoxGeometry {
       mesh(G, new PlaneGeometry(0.84, 0.84), new MeshBasicMaterial({ map: U }), 0, 0, 0.567);
     });
     // the skin of whoever is up; the island's own die shows when there is none
-    let skin = Coat && new Coat(renderer, 1.13, 0.145, { scene: i, camera });
+    let skin = Coat && new Coat(renderer, 1.13, 0.145, { scene: i, camera }, false, true);
     skin && (st.add(skin.group), t.tick.push(() => { let now = performance.now(); skin.set(room.dice?.[players[current]?.id] ?? 0), skin.tick((now - (skin.at ?? now)) / 1e3), skin.at = now, own.visible = skin.cover < 1; }));
     let Dn = (_) => new Quaternion().setFromUnitVectors(wn[_ - 1], vec(0, 1, 0)).premultiply(new Quaternion().setFromAxisAngle(vec(0, 1, 0), 0.14));
     st.quaternion.copy(Dn(3)), t.die = own.children[0], t.resetDie = () => { st.quaternion.copy(Dn(3)), st.position.set(5.36, 0.634, 0), st.scale.setScalar(1); };

@@ -3,7 +3,7 @@
 // table still shows what just happened, the controls wait.
 
 import { CoinLine } from '../MatchCoins';
-import { wornDice } from '../profile/dice';
+import { StartDie } from '../StartDie';
 import { useHolding } from '../../net/loading';
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
@@ -484,13 +484,10 @@ export function HpGame({ room, hp, error, myId, isHost, hostTab, onAction, onAga
   );
 }
 
-const PIPS: Record<number, number[]> = { 1: [4], 2: [0, 8], 3: [0, 4, 8], 4: [0, 2, 6, 8], 5: [0, 2, 4, 6, 8], 6: [0, 2, 3, 5, 6, 8] };
-
 /** "Wer fängt an?": everyone's die tumbles and settles, a tie rolls again, then the starter is named */
 function StartRoll({ players, rounds, myId, onDone }: { players: View['players']; rounds: number[][]; myId: string | null; onDone: () => void }) {
   const [round, setRound] = useState(0);
   const [rolling, setRolling] = useState(true);
-  const [tick, setTick] = useState(0);
   const [won, setWon] = useState(false);
   const done = useRef(onDone);
   done.current = onDone;
@@ -507,18 +504,13 @@ function StartRoll({ players, rounds, myId, onDone }: { players: View['players']
     return () => timers.forEach(clearTimeout);
   }, [round, rounds.length]);
   useEffect(() => {
-    if (!rolling) return;
-    const t = setInterval(() => setTick((x) => x + 1), 90);
-    return () => clearInterval(t);
-  }, [rolling]);
-  useEffect(() => {
     if (!won) return;
     const t = setTimeout(() => done.current(), 1300);
     return () => clearTimeout(t);
   }, [won]);
 
-  /** the face a player shows now: their last throw up to this round */
-  const faceOf = (i: number) => rounds.slice(0, round + 1).reduce((f, r) => r[i] || f, 1);
+  /** the last throw of a player up to this round */
+  const throwOf = (i: number) => rounds.slice(0, round + 1).reduce((at, r, k) => (r[i] ? k : at), 0);
   const top = Math.max(...rounds[rounds.length - 1]!);
   const first = players[rounds[rounds.length - 1]!.indexOf(top)]!;
   return (
@@ -534,8 +526,6 @@ function StartRoll({ players, rounds, myId, onDone }: { players: View['players']
         <ul className="grid gap-[8px] m-[0] p-[0] [list-style:none] text-left">
           {players.map((p, i) => {
             const out = !rounds[round]![i];
-            const spin = rolling && !out;
-            const face = spin ? ((tick * 5 + i * 2) % 6) + 1 : faceOf(i);
             return (
               <li
                 key={p.id}
@@ -547,18 +537,7 @@ function StartRoll({ players, rounds, myId, onDone }: { players: View['players']
                   <RabbitIcon size={21} />
                 </span>
                 <span className="flex-1 truncate [font:800_16px/1.2_system-ui,_sans-serif]">{p.name}</span>
-                <motion.span
-                  data-v={face}
-                  data-skin={wornDice(p.id) || undefined}
-                  className="dskin grid [grid-template-columns:repeat(3,_1fr)] size-[44px] p-[7px] rounded-[11px] [background:#fffaf1] [box-shadow:0_0_0_2px_var(--hp-bark),_0_4px_0_var(--hp-bark-2)]"
-                  animate={spin ? { rotate: [0, -14, 12, 0], y: [0, -6, 0] } : { rotate: 0, y: 0 }}
-                  transition={spin ? { duration: 0.36, repeat: Infinity } : { type: 'spring', duration: 0.45, bounce: 0.5 }}
-                  aria-label={spin ? undefined : `${face}`}
-                >
-                  {Array.from({ length: 9 }, (_, k) => (
-                    <i key={k} className="m-auto size-[7px] rounded-[50%] data-[on]:[background:#4a2611]" data-on={PIPS[face]!.includes(k) || undefined} />
-                  ))}
-                </motion.span>
+                <StartDie player={p.id} value={rounds[throwOf(i)]![i]!} round={throwOf(i)} late={i * 60} ms={1100} size={42} drop={70} className="sdie--hoppel" />
               </li>
             );
           })}

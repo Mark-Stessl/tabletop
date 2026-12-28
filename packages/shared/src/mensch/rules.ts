@@ -296,7 +296,16 @@ function nextTurn(state: GameState): number {
   return state.turn;
 }
 
+/** uses up a throw earned on top; false when there is none */
+function takeExtra(s: GameState): boolean {
+  if (!s.extra) return false;
+  s.extra -= 1;
+  s.rollsLeft = rollsFor(s.pieces[currentPlayer(s).color], s.board);
+  return true;
+}
+
 function passTurn(s: GameState, events: GameEvent[]): void {
+  delete s.extra;
   s.turn = nextTurn(s);
   s.dice = null;
   s.legalMoves = [];
@@ -332,7 +341,7 @@ export function applyRoll(
   s.legalMoves = [];
   // a 6 always earns another roll, even when no piece can use it
   if (value === 6) s.rollsLeft = Math.max(s.rollsLeft, 1);
-  if (s.rollsLeft <= 0) passTurn(s, events);
+  if (s.rollsLeft <= 0 && !takeExtra(s)) passTurn(s, events);
   return { state: s, events };
 }
 
@@ -374,7 +383,8 @@ export function applyMove(
   s.legalMoves = [];
   if ((dice === 6 || again) && !finishedNow) {
     s.rollsLeft = rollsFor(s.pieces[color], s.board);
-  } else {
+    if (dice === 6 && again) s.extra = (s.extra ?? 0) + 1;
+  } else if (finishedNow || !takeExtra(s)) {
     passTurn(s, events);
   }
   return { state: s, events };

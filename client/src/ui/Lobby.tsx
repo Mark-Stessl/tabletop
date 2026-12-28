@@ -287,18 +287,24 @@ function MapArt({ harbour }: { harbour: boolean }) {
         dot(70, 70, 50, '#155a70', 'sea')
       )}
       {Array.from({ length: 32 }, (_, i) => (i * Math.PI) / 16).map((a, i) => dot(70 + out(a) * Math.cos(a), 70 + out(a) * Math.sin(a), 3.2, harbour ? '#17708a' : '#fff2ca', `r${i}`))}
-      {[Math.PI / 2, Math.PI, (3 * Math.PI) / 2, 0].flatMap((a, k) =>
-        [1, 2, 3].map((j) => dot(70 + (42 - j * 9) * Math.cos(a), 70 + (42 - j * 9) * Math.sin(a), 3.4, ART_COLORS[k]!, `g${k}-${j}`)),
-      )}
+      {/* the way home of each colour, left, top, right, bottom as on the board: a jetty with four places */}
+      {[180, 270, 0, 90].map((turn, k) => (
+        <g key={turn} transform={`rotate(${turn} 70 70)`}>
+          {harbour && <rect x="76" y="65.5" width="29" height="9" rx="1.5" fill="#f3dcae" />}
+          {[82, 88, 94, 100].map((x) => dot(x, 70, 2.5, ART_COLORS[k]!, `g${x}`))}
+          {dot(112, 70, 4.4, '#fff', 'rim')}
+          {dot(112, 70, 3.3, ART_COLORS[k]!, 'start')}
+        </g>
+      ))}
       <path d="M66 80l3-20h2l3 20z" fill="#fff2ca" />
       <path d="M67 71h6" stroke="#e5483d" strokeWidth="3" />
       {(harbour
-        ? [[15, 15], [125, 15], [125, 125], [15, 125]]
+        ? [[20, 20], [120, 20], [120, 120], [20, 120]]
         : [[38, 38], [102, 38], [102, 102], [38, 102]]
       ).map(([x, y], k) => (
         <g key={k}>
           {!harbour && dot(x!, y!, 12, '#f2d594', 'home')}
-          {[-4, 4].flatMap((a) => [-4, 4].map((b) => dot(x! + a, y! + b, 3, ART_COLORS[k]!, `${a}${b}`)))}
+          {[-3.6, 3.6].flatMap((a) => [-3.6, 3.6].map((b) => dot(x! + a, y! + b, 2.9, ART_COLORS[k]!, `${a}${b}`)))}
         </g>
       ))}
     </svg>

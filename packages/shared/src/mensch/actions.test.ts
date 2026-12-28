@@ -56,6 +56,16 @@ describe('buoys', () => {
     expect(state.pieces.red[0]).toBe(35);
   });
 
+  it('a six on the Möwe earns two more throws, one after the other', () => {
+    let { state } = play(make({ red: [2, 20, 21, 22] }), 6, 0);
+    expect(state.pieces.red[0]).toBe(8);
+    for (const more of [true, false]) {
+      ({ state } = play(state, 1, 0));
+      expect(state.players[state.turn]!.color === 'red').toBe(more);
+    }
+    expect(state.extra).toBeUndefined();
+  });
+
   it('Möwe lets the same player roll again', () => {
     const { state } = play(make({ red: [5, -1, -1, -1] }), 3, 0);
     expect(state.turn).toBe(0);

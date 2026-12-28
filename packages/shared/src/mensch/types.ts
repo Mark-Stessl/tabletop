@@ -125,6 +125,8 @@ export interface GameState {
   dice: number | null;
   /** rolls left this turn when the player has no piece that can move (3 tries rule) */
   rollsLeft: number;
+  /** throws the player has earned on top: a six that lands on "roll again" counts twice */
+  extra?: number;
   /** piece indices the current player may move with `dice` (empty when dice is null) */
   legalMoves: number[];
   /** colours in finishing order */

@@ -362,7 +362,7 @@ export function Game({ room, state: newest, events: newestEvents, eventsVersion:
     tone = 'mine';
     if (rolling || throwing) status = 'Würfelt…';
     else if (state.dice === null) {
-      if (reveal?.color === myColor && reveal.value === 6 && state.rollsLeft !== 3) status = 'Nochmal würfeln – du hast eine 6!';
+      if (reveal?.color === myColor && reveal.value === 6 && state.rollsLeft !== 3) status = state.extra ? 'Sechs und Möwe – du darfst zweimal würfeln!' : 'Nochmal würfeln – du hast eine 6!';
       else if (state.rollsLeft === 3) status = '3 Versuche für eine 6';
       else if (state.rollsLeft > 1) status = `Noch ${state.rollsLeft} Versuche für eine 6`;
       else status = 'Du bist dran – würfeln!';

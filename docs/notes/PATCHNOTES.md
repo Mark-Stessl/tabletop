@@ -1,5 +1,12 @@
 # Patch notes
 
+- `v1.70.114` · 2026-12-28 · Flutwacht: 🔴 **Fix** · Eine Sechs auf der Möwe gibt zwei weitere Würfe, Häfen und Ziele im Kartenbild sitzen richtig
+
+- `v1.70.113` · 2026-12-28 · Alle: 🔴 **Fix** · Würfel im Startwurf sind immer dreidimensional, Zahlen stehen überall gerade
+
+- `v1.70.112` · 2026-12-28 · Alle: 🟢 **Neu** · Würfel-Skins haben beim Werfen eigene Effekte: Sternenstaub, Bernsteinsplitter, Blasen, Runen und Glut
+
+
 - `v1.70.111` · 2026-12-28 · Alle: 🟢 **Neu** · Für jede gespielte Partie gibt es Münzen: gegen Bots mindestens 1, mit echten Mitspielern mindestens 3
 
 - `v1.70.110` · 2026-12-28 · Alle: 🟢 **Neu** · Dein Würfel-Skin ist auch beim Würfeln um den Start zu sehen

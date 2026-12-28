@@ -2,6 +2,7 @@
 // The die always shows the skin of the player whose turn it is.
 import { useSyncExternalStore } from 'react';
 import type { Rarity } from './avatars';
+import './dieBurst';
 
 export interface DiceSkin {
   name: string;

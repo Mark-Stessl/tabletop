@@ -172,3 +172,5 @@ html.wirft,html.wirft *{cursor:grabbing!important}.wirft #ui .cube{opacity:0}#ui
 
 /* the newest played card: who played it and what it did */
 .von{display:flex;align-items:center;gap:14px;margin:4px 0 8px;padding:12px 14px;background:#432511;border-radius:10px}.von svg{flex:none;height:46px}.von b{display:block;font:700 20px/1.2 Georgia;color:#fff}.von span{display:block;margin-top:3px;font:600 15px/1.3 system-ui;color:#ffdf9a}
+/* Georgia's figures hang below the line by themselves; here they all stand on it */
+*, ::before, ::after { font-feature-settings: 'lnum' !important; }
