@@ -89,6 +89,124 @@ function steps(skins: Skins, scene: THREE.Scene) {
   });
 }
 
+// ---------- the stand of the chest ----------
+
+export type Stand = 'A' | 'B' | 'C';
+/** where the stand is: in the middle of one side, between two torches; `top` is what the chest stands on */
+export const STANDS: Record<Stand, { r: number; half: number; top: number }> = {
+  A: { r: 8.5, half: 2.5, top: 0.34 },
+  B: { r: 9.5, half: 2.3, top: 1.05 },
+  C: { r: 9.3, half: 2.35, top: 0.7 },
+};
+export const STAND_AT = -1.42;
+
+export function createStand(skins: Skins, scene: THREE.Scene, look: Stand) {
+  const { r, half, top } = STANDS[look];
+  const group = new THREE.Group();
+  group.position.set(Math.cos(STAND_AT) * r, 0, Math.sin(STAND_AT) * r);
+  // its front looks to the ruin
+  group.rotation.y = Math.PI - STAND_AT;
+  scene.add(group);
+  const stones: THREE.BufferGeometry[][] = [[], [], []];
+  /** a course of curved stones, `r0` 0 for a closed slab */
+  const course = (r0: number, r1: number, high: number, h: number, n: number, light = 1) => {
+    const from = Math.random();
+    for (let i = 0; i < n; i++) {
+      const gap = 0.014 / r1;
+      const tone = between(0.86, 1.08) * light;
+      const g = dress(sector(r0, r1, ((i + from) / n) * Math.PI * 2 + gap, ((i + 1 + from) / n) * Math.PI * 2 - gap, h), 2.2, (_x, y, _z, up) => tone * (up > 0.5 ? 1.02 : 0.62 + 0.42 * Math.min(1, 1 + y / h)));
+      stones[i % 3]!.push(g.translate(0, high, 0));
+    }
+  };
+  const gold = (r1: number, y: number, thick: number) => {
+    const m = new THREE.Mesh(new THREE.TorusGeometry(r1, thick, 10, 72).rotateX(Math.PI / 2), skins.coin);
+    m.position.y = y;
+    m.castShadow = true;
+    group.add(m);
+  };
+  /** the shaft from the ground up to `to` */
+  const shaft = (r1: number, to: number) => {
+    const n = Math.round((to - GROUND) / 0.6);
+    const h = (to - GROUND) / n;
+    for (let k = 0; k < n; k++) course(r1 - 0.7, r1, GROUND + (k + 1) * h, h, 9);
+  };
+  const paved = (r1: number, y: number) => {
+    course(r1 - 0.75, r1, y, 0.3, 14, 1.12);
+    course(0.001, r1 - 0.76, y - 0.02, 0.28, 6, 0.8);
+  };
+  if (look === 'A') {
+    // a bay of the stage itself, one step higher, with low posts round its outer edge
+    shaft(half - 0.14, top - 0.3);
+    paved(half, top);
+    for (let i = -2; i <= 2; i++) {
+      const a = Math.PI + i * 0.52;
+      const [x, z] = [Math.cos(a) * (half - 0.2), Math.sin(a) * (half - 0.2)];
+      stones[1]!.push(dress(new THREE.CylinderGeometry(0.16, 0.2, 0.46, 12), 1.5, () => 1.15).translate(x, top + 0.23, z));
+      const ball = new THREE.Mesh(new THREE.SphereGeometry(0.17, 18, 14), skins.coin);
+      ball.position.set(x, top + 0.58, z);
+      ball.castShadow = true;
+      group.add(ball);
+    }
+  }
+  if (look === 'B') {
+    // a round pedestal of its own, held together by gold
+    course(half - 0.6, half + 0.35, GROUND + 0.55, 0.55, 12);
+    shaft(half - 0.32, top - 0.62);
+    course(half - 0.9, half - 0.12, top - 0.28, 0.36, 12, 1.05);
+    paved(half, top);
+    gold(half - 0.29, top - 0.78, 0.07);
+    gold(half - 0.02, top - 0.15, 0.06);
+    for (let i = 0; i < 12; i++) {
+      const a = ((i + 0.5) / 12) * Math.PI * 2;
+      const ruby = new THREE.Mesh(new THREE.OctahedronGeometry(0.17), skins.ruby);
+      ruby.position.set(Math.cos(a) * (half - 0.12), top - 0.46, Math.sin(a) * (half - 0.12));
+      ruby.scale.set(0.8, 1, 0.8);
+      group.add(ruby);
+    }
+  }
+  if (look === 'C') {
+    // three rounds of steps like the big ones, and over the top the red cloth of the banners
+    course(half - 0.1, half + 0.8, top - 0.9, top - 0.9 - GROUND, 14);
+    course(half - 0.5, half + 0.4, top - 0.45, 0.5, 13);
+    paved(half, top);
+    const cloth = new THREE.MeshStandardMaterial({ color: '#a01a2e', roughness: 0.92, side: THREE.DoubleSide });
+    const cover = new THREE.Mesh(new THREE.CircleGeometry(half - 0.22, 64).rotateX(-Math.PI / 2), cloth);
+    cover.position.y = top + 0.02;
+    cover.receiveShadow = true;
+    group.add(cover);
+    gold(half - 0.22, top + 0.02, 0.035);
+    // a runner down to the stage, bent over every step
+    const line = [[half - 0.4, top + 0.03], [half + 0.03, top + 0.03], [half + 0.05, top - 0.42], [half + 0.44, top - 0.42], [half + 0.46, top - 0.87], [half + 0.84, top - 0.87], [half + 0.86, 0.03], [half + 2.1, 0.03]] as const;
+    const wide = 0.85;
+    const strip = (w0: number, w1: number, off: number, material: THREE.Material) => {
+      const pos: number[] = [];
+      line.forEach(([x, y]) => pos.push(x + off, y + off, w0, x + off, y + off, w1));
+      const index: number[] = [];
+      for (let i = 0; i < line.length - 1; i++) index.push(i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 1, i * 2 + 3, i * 2 + 2);
+      const g = new THREE.BufferGeometry();
+      g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+      g.setIndex(index);
+      const f = g.toNonIndexed();
+      f.computeVertexNormals();
+      const m = new THREE.Mesh(f, material);
+      m.receiveShadow = true;
+      group.add(m);
+    };
+    strip(-wide, wide, 0, cloth);
+    const hem = new THREE.MeshStandardMaterial({ color: '#e0a63a', roughness: 0.5, metalness: 0.4, side: THREE.DoubleSide });
+    strip(-wide, -wide + 0.12, 0.008, hem);
+    strip(wide - 0.12, wide, 0.008, hem);
+  }
+  stones.forEach((list, i) => {
+    if (!list.length) return;
+    const material = skins.stein[0]!.clone();
+    material.color.set(['#a79dc4', '#9c97c4', '#aea0bd'][i]!);
+    const mesh = new THREE.Mesh(mergeGeometries(list)!, material);
+    mesh.castShadow = mesh.receiveShadow = true;
+    group.add(mesh);
+  });
+}
+
 // ---------- the castle ----------
 
 const RING = 45;

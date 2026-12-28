@@ -15,7 +15,7 @@ const v = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 const between = (a: number, b: number) => a + Math.random() * (b - a);
 
 /** where it stands: to the right of the ruin as the game begins, off the lines along which pieces come out */
-export const CHEST = { x: 4.35, z: -2.95, turn: 0.4, size: 1.45 };
+export const CHEST = { x: 4.35, y: 0, z: -2.95, turn: 0.4, size: 1.45 };
 /** width, depth and height of the box without its lid */
 const [W, D, H] = [2.3, 1.45, 0.95];
 /** the box is held up by its paws */
@@ -424,7 +424,7 @@ export function createChest(skins: Skins, scene: THREE.Scene, camera: THREE.Pers
   const { box, lid, eye } = build(skins);
   const kinds = finds(skins);
   const place = new THREE.Group();
-  place.position.set(CHEST.x, FEET, CHEST.z);
+  place.position.set(CHEST.x, CHEST.y + FEET, CHEST.z);
   place.rotation.y = CHEST.turn;
   place.scale.setScalar(CHEST.size);
   place.add(box, lid);
@@ -491,7 +491,7 @@ export function createChest(skins: Skins, scene: THREE.Scene, camera: THREE.Pers
     heap.count = coinsFor(to);
     treasures.clear();
     heap.visible = treasures.visible = true;
-    place.position.y = FEET;
+    place.position.y = CHEST.y + FEET;
     place.scale.setScalar(CHEST.size);
     setLid(1);
   }
@@ -673,7 +673,7 @@ export function createChest(skins: Skins, scene: THREE.Scene, camera: THREE.Pers
         await run(0.3);
         await run(0.34, (k) => setLid(1 - k ** 2.2));
         void run(0.3, (k) => {
-          place.position.y = FEET - 0.04 * hop(k);
+          place.position.y = CHEST.y + FEET - 0.04 * hop(k);
           place.scale.y = CHEST.size * (1 - 0.05 * hop(k));
         });
         void run(0.18, (k) => setLid(0.07 * hop(k)));

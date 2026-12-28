@@ -6,7 +6,7 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { ImprovedNoise } from 'three/examples/jsm/math/ImprovedNoise.js';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { MOON, createSky } from './sky';
-import { PILLARS, createYard } from './yard';
+import { createStand, type Stand, PILLARS, createYard } from './yard';
 import type { drachenhort } from '@tabletop/shared';
 import dragonUrl from './models/dragon.glb?url';
 import { coinGeometry, createTorches } from './props';
@@ -524,6 +524,8 @@ export function createNight(skins: Skins, scene: THREE.Scene) {
   scene.fog = new THREE.Fog('#12163a', 48, 190);
   const moveSky = createSky(scene, glowMap);
   const moveYard = createYard(skins, scene, glowMap);
+  const stand = (globalThis as { __stand?: Stand }).__stand;
+  if (stand) createStand(skins, scene, stand);
 
   scene.add(new THREE.HemisphereLight('#bfc4ff', '#4a3426', 0.95));
   // the cold light of the moon, from behind, draws the edges

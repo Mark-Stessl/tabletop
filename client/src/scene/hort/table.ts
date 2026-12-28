@@ -235,7 +235,7 @@ export async function createTable(el: HTMLElement, hooks: Hooks): Promise<Table>
     bump = null;
     if (g.mode === 'schatz') {
       const turn = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), CHEST.turn);
-      bump = world.createCollider(RAPIER.ColliderDesc.cuboid(CHEST_HALF.x, CHEST_HALF.y, CHEST_HALF.z).setTranslation(CHEST.x, CHEST_HALF.y, CHEST.z).setRotation(turn).setFriction(0.8));
+      bump = world.createCollider(RAPIER.ColliderDesc.cuboid(CHEST_HALF.x, CHEST_HALF.y, CHEST_HALF.z).setTranslation(CHEST.x, CHEST.y + CHEST_HALF.y, CHEST.z).setRotation(turn).setFriction(0.8));
       bump.setEnabled(false);
     }
     items = pieces.map((piece, i) => {
