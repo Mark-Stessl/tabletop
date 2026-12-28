@@ -1,5 +1,10 @@
 # Patch notes
 
+- `v1.70.107` · 2026-12-28 · Hoppelstumpf: 🔴 **Fix** · Changing to the Schlucht map no longer stutters; the winner page shows your coins, and the rabbits on the podium wear their players' colours
+
+- `v1.70.106` · 2026-12-28 · Flutwacht: 🔴 **Fix** · Changing between Seekarte and Hafenstadt in the lobby no longer stutters
+
+
 - `v1.70.105` · 2026-12-28 · Wolkenkurbel: 🟢 **Neu** · Vier neue Goldkarten: Goldtausch tauscht zwei Plätze, Goldwirbel weht alle Gegner 2 Felder zurück, Goldpropeller zählt zwei Würfe zusammen, Goldballon bringt dich zum nächsten Ballon
 
 

@@ -53,6 +53,11 @@ export function useIdleMount(delay = 600): boolean {
 
 /** the still behind the menus; a new one fades in over the old one */
 export function BackdropBoard({ kind = 'mensch', animal = 'croco', map = 'stump' }: { kind?: string; animal?: string; map?: string }) {
+  // the other maps' pictures come along, so that changing the map never shows an empty background
+  useEffect(() => {
+    if (LOW_POWER) return;
+    for (const [name, url] of Object.entries(PICTURES)) if (name === kind || name.startsWith(`${kind}-`)) void Object.assign(new Image(), { src: url }).decode().catch(() => undefined);
+  }, [kind]);
   // phones: the still lid of the game's box
   if (LOW_POWER) return <BoxLid kind={kind} />;
   const src = PICTURES[kind === 'crocodoc' ? `crocodoc-${animal}` : kind === 'hoppel' ? `hoppel-${map}` : kind === 'mensch' && map === 'harbour' ? 'mensch-harbour' : kind] ?? mensch;
