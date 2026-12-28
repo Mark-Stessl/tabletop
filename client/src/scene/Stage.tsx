@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, type ComponentRef } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, type ComponentRef, type ReactNode } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import { Environment, Lightformer, OrbitControls } from '@react-three/drei';
 import * as THREE from 'three';
@@ -18,9 +18,9 @@ const FOG = '#2a1d14';
 
 /**
  * Room with the game table, board, lighting. Environment is built from Lightformers so it needs
- * no network.
+ * no network. `children`: what lies on the table instead of the board of the match.
  */
-export function Stage({ board = 4, actions = false, azimuth = 0 }: { board?: BoardSize; actions?: boolean; azimuth?: number }) {
+export function Stage({ board = 4, actions = false, azimuth = 0, children }: { board?: BoardSize; actions?: boolean; azimuth?: number; children?: ReactNode }) {
   setDiceBoard(board, mnHarbour());
   return (
     <>
@@ -54,7 +54,7 @@ export function Stage({ board = 4, actions = false, azimuth = 0 }: { board?: Boa
         <orthographicCamera attach="shadow-camera" args={[-28, 28, 28, -28, 10, 110]} />
       </directionalLight>
       <Table />
-      <Board key={board} board={board} actions={actions} azimuth={azimuth} />
+      {children ?? <Board key={board} board={board} actions={actions} azimuth={azimuth} />}
     </>
   );
 }

@@ -5,6 +5,7 @@ import modelUrl from '../../scene/hoppel/models/waldlicht.glb?url'
 import layout from '../../scene/hoppel/waldlicht.json'
 import {HP_FUR} from '../../scene/hoppel/HpScene'
 import {RabbitIcon} from './HpIcons'
+import {CoinLine} from '../MatchCoins'
 import './WaldlichtPodium.css'
 
 type Place={seat:number;name:string;color:string;left:number;total:number;me:boolean}
@@ -12,7 +13,7 @@ const pi=Math.PI, sin=Math.sin,cos=Math.cos,clamp=(n:number)=>Math.max(0,Math.mi
 export function WaldlichtPodium({places,again,back}:{places:Place[],again?:()=>void,back:()=>void}){
  const ref=useRef<HTMLCanvasElement>(null)
  const {nodes}=useGLTF(modelUrl) as unknown as {nodes:Record<string,T.Mesh>}
- const roster=JSON.stringify(places.map(({seat,color})=>[seat,color]))
+ const roster=JSON.stringify(places.map(({seat,color})=>({seat,color})))
  useEffect(()=>{
  const players=JSON.parse(roster) as Place[]
  const canvas=ref.current!,renderer=new T.WebGLRenderer({canvas,alpha:true,antialias:true})
@@ -152,5 +153,6 @@ export function WaldlichtPodium({places,again,back}:{places:Place[],again?:()=>v
  <span className="hp-v6-name">{i===0?'♛ ':''}{p.name}{p.me&&<small>Du</small>}{i===0&&<span className="hp-v6-sub">{p.left} von {p.total} Hasen überlebt</span>}</span>
  <span className="hp-v6-bun" aria-label={`${p.left} von ${p.total} Hasen übrig`}>{Array.from({length:p.total},(_,k)=><span key={k} style={{color:k<p.left?(i?p.color:'#e0a010'):'rgba(74,42,18,.2)'}}><RabbitIcon size={i?13:17}/></span>)}</span>
  </li>)}</ol>
+ <CoinLine className="px-[18px] [color:#4a2611]" />
  <div className="hp-v6-actions">{again&&<button onClick={again}>Noch einmal ↻</button>}<button onClick={back}>Verlassen</button></div></section></div>
 }

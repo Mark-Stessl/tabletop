@@ -5880,6 +5880,11 @@ html:has(.sgl) {
   opacity: 0;
   transition: opacity 0.3s ease 1.6s;
 }
+/* while the 3D changes to another map, the picture of that map shows through */
+.backdrop[data-3d]:has([data-away]) .bd-board {
+  opacity: 1;
+  transition: none;
+}
 /* between two 3D backdrops: the incoming one rises on top, the outgoing one waits until it is covered */
 .board-fade--keep[data-ready]:not([data-active]) {
   opacity: 0;

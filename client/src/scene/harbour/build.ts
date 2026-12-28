@@ -2,11 +2,12 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { actionAt, type BoardSize } from '@tabletop/shared';
+import { atOnce, type Steps } from '../bites';
 import { AUTUMN, fir, LEAVES, lump, oak, shrub, type Tones } from '../grow';
 import { cellOf, portholeSheet, type Porthole } from '../portholeArt';
 import { EDGE_WOOD, makeWoodTexture } from '../textures';
 import { harbourPlan, QUAY, type P2 } from './plan';
-import { dress, guess, stuffMaterial, type Stuff } from './stuff';
+import { dress, guess, layPictures, stuffMaterial, type Stuff } from './stuff';
 
 type P3 = [number, number, number];
 const TAU = Math.PI * 2;
@@ -770,10 +771,16 @@ function actionProp(bag: Bag, f: Frame, action: string) {
 
 export interface Harbour {
   group: THREE.Group;
+  /** the lamp of the lighthouse; not in the group, as one more light makes every surface in the room compile again */
+  glow: THREE.PointLight;
   tick(t: number): void;
 }
 
-export function buildHarbour(board: BoardSize, azimuth: number): Harbour {
+export const buildHarbour = (board: BoardSize, azimuth: number): Harbour => atOnce(layHarbour(board, azimuth));
+
+/** the same in small steps, to be spread over many frames */
+export function* layHarbour(board: BoardSize, azimuth: number): Steps<Harbour> {
+  yield* layPictures();
   seed = 812;
   const plan = harbourPlan(board);
   const { colors, n, R, edge, axis, corner, shore, half } = plan;
@@ -781,7 +788,13 @@ export function buildHarbour(board: BoardSize, azimuth: number): Harbour {
   const ticks: ((t: number) => void)[] = [];
   const time = { value: 0 };
   const paint = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.8, flatShading: true });
-  const bag = new Bag();
+  const glow = new THREE.PointLight('#ffc05a', 4, 5, 1.8);
+  let bag = new Bag();
+  /** what has gathered so far becomes one mesh */
+  const flush = () => {
+    group.add(bag.mesh(paint));
+    bag = new Bag();
+  };
   const ground = new Frame();
   const smoke: Smoke[] = [];
   const show = (g: THREE.BufferGeometry, m: THREE.Material | THREE.Material[], y = 0) => {
@@ -866,7 +879,8 @@ export function buildHarbour(board: BoardSize, azimuth: number): Harbour {
   const WALLS = ['#fff1d6', '#ffe0b3', '#f7cdb2', '#dcebec', '#fbe7a8', '#f2b79c', '#cfe3c8', '#f6d9e0'];
   const ROOFS = ['#d8573a', '#e07b3c', '#c9453f', '#3d86a8', '#b8503a', '#5a7f8c'];
   const SHUTTERS = ['#2f6a70', '#3f7f4a', '#a8423a', '#2f6fb0', '#7b4a2a', '#d98a2e'];
-  axis.forEach((a, k) => {
+  for (const [k, a] of axis.entries()) {
+    yield;
     const deep = edge - R - 0.52;
     /** the gardens begin behind the houses */
     const YARD = 1.18;
@@ -923,8 +937,11 @@ export function buildHarbour(board: BoardSize, azimuth: number): Harbour {
         last = roof;
         const gable = pick(['slope', 'front', 'stepped'] as const);
         house(bag, f.at(from + (i + 0.5) * w0, 0, front + between(0, 0.05)), { w, d: between(0.5, 0.56), floors: pick([1, 2, 2, 2, 3]), wall: pick(WALLS), roof, gable, timber: gable !== 'stepped' && rnd() < 0.55, shutters: pick(SHUTTERS), shop: rnd() < 0.45 ? pick(['#d9483b', '#2f6fb0', '#4c9a55', '#e8a92e']) : undefined }, smoke);
+        yield;
       }
     }
+    flush();
+    yield;
     // gardens: washing on the line first, then trees, bushes and flowers where there is room
     {
       const taken: [number, number][] = [];
@@ -947,6 +964,7 @@ export function buildHarbour(board: BoardSize, azimuth: number): Harbour {
         } else if (free(X, 0.08)) flowerbed(bag, garden.at(0, -0.02, 0), X, mid(X), 0.06, 0.07);
       }
     }
+    yield;
     // the promenade: lamps with bunting, goods, people
     const posts = plan.six ? [-1.95, -0.75, 0.75, 1.95] : [-3.3, -2.0, -0.8, 0.8, 2.0, 3.3];
     posts.forEach((x, i) => {
@@ -981,6 +999,8 @@ export function buildHarbour(board: BoardSize, azimuth: number): Harbour {
       people.push(x);
       person(bag, f.at(x, 0, 0.42, between(2.2, 4)));
     }
+    flush();
+    yield;
     // two walk up and down
     for (let i = 0; i < 2; i++) {
       const one = new Bag();
@@ -1002,10 +1022,11 @@ export function buildHarbour(board: BoardSize, azimuth: number): Harbour {
         o.rotation.y = near < 0.012 ? want * (near / 0.012) : want;
       });
     }
-  });
+  }
 
   // harbours: one pier each, two boats to its left and two to its right
-  colors.forEach((color, i) => {
+  for (const [i, color] of colors.entries()) {
+    yield;
     const k = plan.six ? 0.86 : 1;
     const f = side(corner[i]!, shore[i]!, 0);
     const len = 1.62 * k;
@@ -1031,10 +1052,11 @@ export function buildHarbour(board: BoardSize, azimuth: number): Harbour {
       for (let q = 0; q < p.count; q++) p.setZ(q, 0.045 * Math.sin(t * 4 - p.getX(q) * 13 + i) * (p.getX(q) / 0.42));
       p.needsUpdate = true;
     });
-  });
+  }
 
   // jetties to the lighthouse
-  plan.goals.forEach((g) => {
+  for (const g of plan.goals) {
+    yield;
     const a = Math.atan2(g[0]![1], g[0]![0]);
     const outer = Math.hypot(...g[0]!) + 0.52;
     const f = side(a, 0, 0);
@@ -1053,9 +1075,10 @@ export function buildHarbour(board: BoardSize, azimuth: number): Harbour {
         last = here;
       }
     }
-  });
+  }
 
   // the lighthouse on its rock, with the keeper's house
+  yield;
   {
     const ROCK: Tones = ['#6f6456', '#8b7e6c', '#a69883', '#c0b299', '#d6c9b0'];
     const jetty = (a: number) => Math.min(...plan.goals.map((g) => Math.abs(Math.sin((a - Math.atan2(g[0]![1], g[0]![0])) / 2))));
@@ -1177,9 +1200,7 @@ export function buildHarbour(board: BoardSize, azimuth: number): Harbour {
     const light = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.15, 0.27, 20), new THREE.MeshBasicMaterial({ color: '#ffdf8a', toneMapped: false }));
     light.position.set(0, y + 2.0, 0);
     group.add(light);
-    const glow = new THREE.PointLight('#ffc05a', 4, 5, 1.8);
     glow.position.set(0, y + 2.1, 0);
-    group.add(glow);
     const beam = new THREE.Group();
     beam.position.y = y + 2.02;
     for (const turn of [0, Math.PI]) {
@@ -1195,6 +1216,8 @@ export function buildHarbour(board: BoardSize, azimuth: number): Harbour {
     ticks.push((t) => (beam.rotation.y = t * 0.4));
   }
 
+  flush();
+  yield;
   // fields: the brass portholes, turned to the viewer, and a prop beside each action
   {
     const fields: (Porthole & { y: number })[] = [];
@@ -1262,8 +1285,10 @@ export function buildHarbour(board: BoardSize, azimuth: number): Harbour {
     show(mergeGeometries(parts)!, new THREE.MeshLambertMaterial({ map, color: '#5a5a5a', emissive: '#ffffff', emissiveMap: map, emissiveIntensity: 0.78, toneMapped: false })).castShadow = false;
   }
 
+  flush();
   // rowing boats and buoys in the basin
   for (let i = 0; i < n; i++) {
+    yield;
     const [x, z] = plan.on(corner[i]!, R - (plan.six ? 1.9 : 1.75));
     const one = new Bag();
     const f = new Frame();
@@ -1320,8 +1345,7 @@ export function buildHarbour(board: BoardSize, azimuth: number): Harbour {
       o.rotation.set(0.05 * Math.sin(t * 1.1 + i), i + 0.15 * Math.sin(t * 0.2), 0.05 * Math.sin(t * 0.9 + i));
     });
   }
-  group.add(bag.mesh(paint));
-
+  yield;
   // water
   {
     const size = (edge + 0.1) * 2.32;
@@ -1408,7 +1432,7 @@ void main(){
   }
 
   return {
-    group,
+    group, glow,
     tick(t) {
       time.value = t;
       for (const f of ticks) f(t);

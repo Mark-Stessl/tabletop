@@ -6,7 +6,7 @@
 // face and land on the discard pile.
 
 import { PreviewWarmup, SceneReady } from '../SceneReady';
-import { Suspense, useEffect, useMemo, useRef, useState } from 'react';
+import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { LOW_POWER, SCENE_DPR } from '../quality';
 import { AdaptiveQuality } from '../AdaptiveQuality';
@@ -24,7 +24,8 @@ import layout from './waldlicht.json';
 import bach from './bach.json';
 import bachUrl from './models/bach.glb?url';
 import { cloverGeometry } from './clover';
-import { ACORN as GORGE_ACORN, buildGorge, LADDER, SPACE as GORGE, TABLE as GORGE_TABLE, TOP as GORGE_TOP, TRAPS } from './gorge';
+import { ACORN as GORGE_ACORN, buildGorge, LADDER, layGorge, SPACE as GORGE, TABLE as GORGE_TABLE, TOP as GORGE_TOP, TRAPS, type Seat as GorgeSeat } from './gorge';
+import { discard, Unveil, usePrepared } from '../bites';
 import { hpMap, setHpMap } from './hpMap';
 import type { HpMap } from '@tabletop/shared';
 import { play } from '../../audio/sound';
@@ -168,6 +169,11 @@ const bridges = TRAPS.map(() => ({ dip: 0, speed: 0, load: false }));
 const yawTo = (dx: number, dz: number) => Math.atan2(dx, dz);
 
 /** where a rabbit rests at `pos` (0 meadow, 1..24 trail, TOP acorn) */
+/** the four spots in a little arc in front of a player */
+function meadowSpot(k: number, n: number, rabbit: number, r: number): [number, number] {
+  const a = seatAngle(k, n) + (1.5 - rabbit) * 0.15;
+  return [-Math.sin(a) * r, Math.cos(a) * r];
+}
 function restPose(pos: number, k: number, n: number, rabbit: number): Pose {
   const t = T();
   if (pos >= hoppel.TOP) return { pos: t.topSpot.clone(), yaw: yawTo(t.acorn.x - t.topSpot.x, t.acorn.z - t.topSpot.z) };
@@ -177,10 +183,8 @@ function restPose(pos: number, k: number, n: number, rabbit: number): Pose {
     // in its cup, or on the lid of a hole (layout.json has where it stands)
     return { pos: p.clone(), yaw: yawTo(next.x - p.x, next.z - p.z), bridge: hpMap() === 'schlucht' ? TRAPS.indexOf(pos) : -1 };
   }
-  // the meadow: four spots in a little arc in front of the player, facing the stump
-  const a = seatAngle(k, n) + (1.5 - rabbit) * 0.15;
-  const x = -Math.sin(a) * t.meadowR;
-  const z = Math.cos(a) * t.meadowR;
+  // the meadow, facing the stump
+  const [x, z] = meadowSpot(k, n, rabbit, t.meadowR);
   return { pos: new THREE.Vector3(x, t.meadowY + 0.001, z), yaw: yawTo(-x, -z) };
 }
 
@@ -345,37 +349,16 @@ const flapMat = vcol({ roughness: 0.72, side: THREE.DoubleSide });
 
 // ---------- the gorge (./gorge.ts): rocks in a river, a trapdoor in every hanging bridge ----------
 type Gorge = ReturnType<typeof buildGorge>;
+/** the places round the gorge, whichever table is set at the moment */
+function gorgeSeats(colors: string[]): GorgeSeat[] {
+  const { meadowR } = TABLES.schlucht;
+  return colors.map((color, k) => ({ color, angle: seatAngle(k, colors.length), spots: [0, 1, 2, 3].map((r) => meadowSpot(k, colors.length, r, meadowR)) }));
+}
 function useGorge(seats: string[]): Gorge | null {
   const on = hpMap() === 'schlucht';
   const key = seats.join();
-  const gorge = useMemo(
-    () =>
-      on
-        ? buildGorge(
-            key.split(',').map((color, k, all) => ({
-              color,
-              angle: seatAngle(k, all.length),
-              spots: [0, 1, 2, 3].map((r): [number, number] => {
-                const { pos } = restPose(0, k, all.length, r);
-                return [pos.x, pos.z];
-              }),
-            })),
-          )
-        : null,
-    [on, key],
-  );
-  useEffect(
-    () => () =>
-      gorge?.group.traverse((o) => {
-        const { geometry, material } = o as THREE.Mesh;
-        geometry?.dispose();
-        for (const m of [material ?? []].flat()) {
-          (m as THREE.MeshStandardMaterial).map?.dispose();
-          m.dispose();
-        }
-      }),
-    [gorge],
-  );
+  const gorge = useMemo(() => (on ? buildGorge(gorgeSeats(key.split(','))) : null), [on, key]);
+  useEffect(() => () => void (gorge && discard(gorge.group)), [gorge]);
   return gorge;
 }
 function GorgeTable({ gorge, open }: { gorge: Gorge; open: number[] }) {
@@ -394,9 +377,19 @@ function GorgeTable({ gorge, open }: { gorge: Gorge; open: number[] }) {
   return <primitive object={gorge.group} dispose={null} />;
 }
 const CLOSED: number[] = [];
-function GorgePreview({ seats }: { seats: string[] }) {
-  const gorge = useGorge(seats);
-  return gorge && <GorgeTable gorge={gorge} open={CLOSED} />;
+/** the gorge for the lobby, laid out in the background before anybody picks it */
+function GorgePreview({ seats, shown, up, early, onLaid, onUp }: { seats: string[]; shown: boolean; up: boolean; early: boolean; onLaid: () => void; onUp: () => void }) {
+  const built = usePrepared(shown || early ? seats.join() : null, () => layGorge(gorgeSeats(seats)));
+  useEffect(() => {
+    if (built) onLaid();
+  }, [built, onLaid]);
+  if (!built || !shown) return null;
+  return (
+    <>
+      <GorgeTable gorge={built.it} open={CLOSED} />
+      {!up && <Unveil group={built.it.group} onDone={onUp} />}
+    </>
+  );
 }
 
 function StreamTable() {
@@ -1190,22 +1183,37 @@ export function HpBoardPreview({ seats, map = 'stump', onReady, active = true }:
   // switching tables: fade out, swap, fade back in
   const [shown, setShown] = useState(map);
   const [visible, setVisible] = useState(true);
+  const [early, setEarly] = useState(false);
+  const [laid, setLaid] = useState(false);
+  const [up, setUp] = useState(false);
+  const onLaid = useCallback(() => setLaid(true), []);
+  const onUp = useCallback(() => setUp(true), []);
+  const waits = map === 'schlucht' && !laid;
+  const hidden = shown === 'schlucht' && !up;
   useEffect(() => {
     const swap = map !== shown;
     if (swap) setVisible(false);
-    const t = setTimeout(() => (swap ? setShown(map) : setVisible(true)), swap ? 350 : 150);
+    if (swap ? waits : hidden) return;
+    const t = setTimeout(() => (swap ? (setShown(map), setUp(false)) : setVisible(true)), swap ? 350 : 150);
     return () => clearTimeout(t);
-  }, [map, shown]);
+  }, [map, shown, waits, hidden]);
+  // the gorge is got ready once the first table has been up for a while
+  useEffect(() => {
+    if (map === 'schlucht') return setEarly(true);
+    if (!active) return;
+    const t = setTimeout(() => setEarly(true), 2500);
+    return () => clearTimeout(t);
+  }, [map, active]);
   setHpMap(shown);
   return (
-    <div className={`size-full [transition:opacity_350ms_var(--ease-out),scale_450ms_var(--ease-out)] ${visible ? 'opacity-100' : 'opacity-0 scale-[0.96]'}`}>
+    <div data-away={!visible || undefined} className={`size-full [transition:opacity_350ms_var(--ease-out)] ${visible ? 'opacity-100' : 'opacity-0'}`}>
     <Canvas frameloop="never" shadows dpr={[1, 1.5]} camera={{ fov: 46, near: 0.03, far: 30, position: [0, 1.25, 1.05] }} gl={{ antialias: true }} style={{ width: '100%', height: '100%' }}>
       <color attach="background" args={['#2a2018']} />
       <OrbitControls target={[0, 0.62, 0]} enableZoom={false} enablePan={false} enableRotate={false} autoRotate autoRotateSpeed={0.35} />
       <Lights />
       <Suspense fallback={null}>
         <Table key={shown} preview />
-        <GorgePreview seats={colors} />
+        <GorgePreview seats={colors} shown={shown === 'schlucht'} up={up} early={early} onLaid={onLaid} onUp={onUp} />
         <PlayRoom seats={colors} />
         <PreviewWarmup active={active} onReady={onReady} />
       </Suspense>

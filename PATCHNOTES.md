@@ -21,6 +21,7 @@
 
 <p><img src="docs/patch/flutwacht.svg" width="100%" alt="Flutwacht"></p>
 
+- 🔴 Changing between Seekarte and Hafenstadt in the lobby no longer stutters <sub>v1.70.106</sub>
 - 🟢 Neue Karte Hafenstadt statt des Holzbretts – Boote hüpfen über den Kai, Rausgeworfene fliegen ins Hafenbecken, für 4 und 6 Spieler <sub>v1.70.102</sub>
 - 🔴 Rausgeworfene Boote segeln ruckelfrei nach Hause, Wörter auf den Feldern berühren den Rand nicht mehr <sub>v1.70.100</sub>
 - 🟡 Startfelder leuchten ganz in ihrer Farbe mit erhöhtem Ring, neue Bilder im Hauptmenü und in der Lobby <sub>v1.70.99</sub>
@@ -31,6 +32,7 @@
 
 <p><img src="docs/patch/hoppelstumpf.svg" width="100%" alt="Hoppelstumpf"></p>
 
+- 🔴 Changing to the Schlucht map no longer stutters; the winner page shows your coins, and the rabbits on the podium wear their players' colours <sub>v1.70.107</sub>
 - 🟢 Dritte Karte Schlucht – über Hängebrücken mit Falltüren bis zur Eichel am Wasserfall <sub>v1.70.103</sub>
 
 <p><a href="docs/pages/patch-v1-70-97.md"><img src="docs/pages/patch-v1-70-97.svg" width="100%" alt="Alle: Geschenke, Farben und Samt"></a></p>

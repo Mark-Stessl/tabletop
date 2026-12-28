@@ -1,6 +1,7 @@
 // Real materials for the lighthouse: every face knows what it is made of (`layer`) and where on that stuff it lies (`st`).
 // One picture per material, all painted here; the tower stays one mesh with one material.
 import * as THREE from 'three';
+import { atOnce, type Steps } from '../bites';
 
 export const STUFF = { plain: 0, plaster: 1, brass: 2, iron: 3, glass: 4, cut: 5 } as const;
 export type Stuff = keyof typeof STUFF;
@@ -66,8 +67,9 @@ export function dress(g: THREE.BufferGeometry, stuff: Stuff, scale: number) {
 
 const N = 512;
 let sheet: THREE.DataArrayTexture | null = null;
+const pictures = () => atOnce(layPictures());
 /** red: how light, green: how rough, blue and alpha: which way the surface leans */
-function pictures() {
+export function* layPictures(): Steps<THREE.DataArrayTexture> {
   if (sheet) return sheet;
   const count = Object.keys(STUFF).length;
   const data = new Uint8Array(N * N * 4 * count);
@@ -126,16 +128,16 @@ function pictures() {
     },
   };
   const height = new Float32Array(N * N);
-  (Object.keys(STUFF) as Stuff[]).forEach((name) => {
+  for (const name of Object.keys(STUFF) as Stuff[]) {
     const base = STUFF[name] * N * N * 4;
-    for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+    for (let y = 0; y < N; y++, y % 24 || (yield)) for (let x = 0; x < N; x++) {
       const [h, light, rough] = PAINT[name](x / N, y / N);
       const i = y * N + x;
       height[i] = h;
       data[base + i * 4] = THREE.MathUtils.clamp(light, 0, 1) * 255;
       data[base + i * 4 + 1] = THREE.MathUtils.clamp(rough, 0, 1) * 255;
     }
-    for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+    for (let y = 0; y < N; y++, y % 24 || (yield)) for (let x = 0; x < N; x++) {
       const at = (p: number, q: number) => height[((q + N) % N) * N + ((p + N) % N)]!;
       const [dx, dy] = [(at(x - 1, y) - at(x + 1, y)) * 2.2, (at(x, y - 1) - at(x, y + 1)) * 2.2];
       const l = Math.hypot(dx, dy, 1);
@@ -143,7 +145,7 @@ function pictures() {
       data[i + 2] = (dx / l / 2 + 0.5) * 255;
       data[i + 3] = (dy / l / 2 + 0.5) * 255;
     }
-  });
+  }
   sheet = new THREE.DataArrayTexture(data, N, N, count);
   sheet.wrapS = sheet.wrapT = THREE.RepeatWrapping;
   sheet.magFilter = THREE.LinearFilter;

@@ -17,7 +17,7 @@ export function Board({ board = 4, actions = false, azimuth = 0 }: { board?: Boa
   return mnHarbour() ? <Harbour board={board} azimuth={azimuth} /> : <SeaBoard board={board} actions={actions} azimuth={azimuth} />;
 }
 
-function SeaBoard({ board, actions, azimuth }: { board: BoardSize; actions: boolean; azimuth: number }) {
+export function SeaBoard({ board, actions = false, azimuth, visible = true }: { board: BoardSize; actions?: boolean; azimuth: number; visible?: boolean }) {
   const tide = useRef({value: 0});
   const reduced = useMemo(() => window.matchMedia('(prefers-reduced-motion: reduce)').matches, []);
   useFrame(({clock}) => {
@@ -40,7 +40,7 @@ function SeaBoard({ board, actions, azimuth }: { board: BoardSize; actions: bool
   );
 
   return (
-    <group>
+    <group visible={visible}>
       {shapes ? (
         <mesh geometry={shapes.body} castShadow receiveShadow>
           <meshStandardMaterial map={edge} color="#c08a52" roughness={0.55} metalness={0} polygonOffset polygonOffsetFactor={2} polygonOffsetUnits={8} />

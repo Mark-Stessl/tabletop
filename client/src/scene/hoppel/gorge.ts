@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { hoppel } from '@tabletop/shared';
+import { atOnce, type Steps } from '../bites';
 import { fir, LEAVES, lump, shrub, type Tones } from '../grow';
 
 type P2 = [number, number];
@@ -349,7 +350,10 @@ export interface Gorge {
   tick(time: number, dt: number): void;
 }
 
-export function buildGorge(seats: Seat[] = []): Gorge {
+export const buildGorge = (seats: Seat[] = []): Gorge => atOnce(layGorge(seats));
+
+/** the same in small steps, to be spread over many frames */
+export function* layGorge(seats: Seat[] = []): Steps<Gorge> {
   seed = 5;
   const group = new THREE.Group();
   const clock: Clock = { time: { value: 0 } };
@@ -470,7 +474,8 @@ export function buildGorge(seats: Seat[] = []): Gorge {
   const bridgeLine = TRAPS.map((k): P2[] => [XZ[k - 2]!, XZ[k - 1]!, XZ[k]!]);
   /** the outline of the turf on every rock */
   const rims: P2[][] = [];
-  ISLES.forEach((_, i) => {
+  for (let i = 0; i < ISLES.length; i++) {
+    yield;
     const top = TOPS[i]!;
     const ring = outline(middles[i]!, i === 8 ? 0.06 : 0.044, i === 8 ? 40 : 28);
     rims.push(ring.edge.map(([x, z]): P2 => [ring.cx + x * 1.05, ring.cz + z * 1.05]));
@@ -502,7 +507,7 @@ export function buildGorge(seats: Seat[] = []): Gorge {
       else if (kind === 'flower') flower(X, top, Z);
       else grass(X, top, Z, between(0.6, 0.95));
     }
-  });
+  }
   // lonely needles in the river, where no way and no water runs
   const pool: P2 = [0.13 * Math.sin(FALL), 0.13 * Math.cos(FALL)];
   const needles: P2[] = [];
@@ -519,7 +524,8 @@ export function buildGorge(seats: Seat[] = []): Gorge {
   }
 
   // where the rabbits start: a little meadow in each colour with a pad for each of the four, a fence and a pennant
-  seats.forEach(({ color, angle, spots }) => {
+  for (const { color, angle, spots } of seats) {
+    yield;
     const deep = new THREE.Color(color).multiplyScalar(0.62).getStyle();
     const pale = new THREE.Color(color).lerp(new THREE.Color('#ffffff'), 0.62).getStyle();
     spots.forEach(([x, z], i) => {
@@ -549,7 +555,7 @@ export function buildGorge(seats: Seat[] = []): Gorge {
       land.push(s2.geometry());
       bush(x + ux * 0.006, TABLE, z + uz * 0.006, 0.0085);
     }
-  });
+  }
 
   // the way up: a ladder from the table
   {
@@ -595,7 +601,7 @@ export function buildGorge(seats: Seat[] = []): Gorge {
     open: number;
     want: number;
   }
-  const bridges = TRAPS.map((k): Bridge => {
+  const hang = (k: number): Bridge => {
     const c = SPACE[k - 1]!;
     /** where the deck lies on the turf: just behind the rock's edge, measured over its whole width */
     const bank = (from: THREE.Vector3, isle: number) => {
@@ -680,8 +686,14 @@ export function buildGorge(seats: Seat[] = []): Gorge {
     });
     group.add(plate);
     return { plate, doors, sag, open: 0, want: 0 };
-  });
+  };
+  const bridges: Bridge[] = [];
+  for (const k of TRAPS) {
+    yield;
+    bridges.push(hang(k));
+  }
 
+  yield;
   // ---------- spaces on the rocks: sandstone slabs set in grass ----------
 
   const slabs = SPACE.flatMap((p, i) => (TRAPS.includes(i + 1) ? [] : [{ p, next: SPACE[i + 1] ?? ACORN }]));
@@ -701,6 +713,7 @@ export function buildGorge(seats: Seat[] = []): Gorge {
   });
   group.add(slabFace);
 
+  yield;
   // ---------- the nest, a woven bowl, and the acorn in it ----------
 
   for (let i = 0; i < 150; i++) {
@@ -741,6 +754,7 @@ export function buildGorge(seats: Seat[] = []): Gorge {
   }
   group.add(acorn);
 
+  yield;
   // the flag, by the last space
   const side = V(-XZ[23]![1], 0, XZ[23]![0]).normalize();
   const pole = V(XZ[23]![0] * 0.7, PEAK, XZ[23]![1] * 0.7).addScaledVector(side, -0.041);
@@ -765,6 +779,7 @@ export function buildGorge(seats: Seat[] = []): Gorge {
   flag.castShadow = true;
   group.add(flag);
 
+  yield;
   // ---------- spring, fall, river and the way out ----------
 
   const front = V(Math.sin(FALL), 0, Math.cos(FALL));
@@ -816,7 +831,9 @@ export function buildGorge(seats: Seat[] = []): Gorge {
   const basin = new THREE.Mesh(new THREE.CircleGeometry(0.036, 40).rotateX(-Math.PI / 2), river(clock, [new THREE.Vector4(9, 9, 9, 9)], new THREE.Vector2(run.x * -0.02, run.z * -0.02), new THREE.Vector2(run.x * 0.05, run.z * 0.05)));
   basin.position.set(pond.x, TABLE + 0.004, pond.z);
   group.add(basin);
+  yield;
   group.add(solid(land));
+  yield;
 
   // drops thrown up where the water lands, and mist over the pool
   const DROPS = 46;
