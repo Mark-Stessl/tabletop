@@ -629,7 +629,7 @@ export class SceneAnimator {
       ? planKnock(from, home, travel, true, this.obstacles([vkey]))
       : planKnock(from, home, travel, false, obstacles, key);
     const hit = simple ? now : start + at;
-    this.tweens.set(vkey, { kind: 'knock', start: hit, points: [from, home], stepMs: 0, knock });
+    this.tweens.set(vkey, { kind: 'knock', start: hit, points: [from, home], turns: this.homewardTurns(victim.color, victim.piece, from), stepMs: 0, knock });
     // from here on its knock tween places it; once that ends it rests at its base
     this.display[victim.color][victim.piece] = -1;
     this.addGhosts(knock.ghosts, hit, vkey);

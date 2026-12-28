@@ -123,6 +123,7 @@ export function seaChart(board:BoardSize,flat?:{actions:boolean;azimuth:number})
     for(const p of portholes(board,flat.actions)){
       const {u,v,r}=cellOf(p.kind);
       c.save();c.translate(p.x,p.z);c.rotate(-flat.azimuth);
+      if(p.ring){c.beginPath();c.arc(0,0,p.r+p.ring.width,0,tau);c.fillStyle=p.ring.hue;c.fill()}
       c.beginPath();c.arc(0,0,p.r,0,tau);c.clip();
       c.drawImage(sheet,(u-r)*n,(v-r)*n,2*r*n,2*r*n,-p.r,-p.r,2*p.r,2*p.r);
       c.restore();

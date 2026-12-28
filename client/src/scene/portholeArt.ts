@@ -12,6 +12,8 @@ export interface Porthole {
   x: number;
   z: number;
   r: number;
+  /** a start field wears a raised ring in its colour: how wide the ring is and its hue */
+  ring?: { width: number; hue: string };
 }
 
 const HUE: Record<Color, string> = { red: '#ff3d3a', blue: '#2b7bff', orange: '#ff8a24', green: '#2bd06f', yellow: '#ffd61f', purple: '#b65aff' };
@@ -29,14 +31,15 @@ const mix = (a: string, b: string, u: number) => '#' + new T.Color(a).lerp(new T
 
 /** every field of a board, with its place and size */
 export function portholes(board: BoardSize, actions: boolean): Porthole[] {
-  const k = board === 6 ? 0.86 : 1;
+  // fields and rings just touch each other on the way round
+  const k = board === 6 ? 0.8 : 1;
   const out: Porthole[] = [];
   boardColors(board).forEach((color, seat) => {
     for (let i = 0; i < 10; i++) {
       const [x, z] = harborPoint(color, i, 0, board);
       const action = actions ? actionAt(seat * 10 + i) : null;
       const kind: Kind = i === 0 ? `start:${color}` : (action ?? (board === 6 && i === 4 ? 'safe' : 'plain'));
-      out.push({ kind, x, z, r: (action ? 0.33 : 0.312) * k });
+      out.push({ kind, x, z, r: (action ? 0.33 : 0.312) * k, ring: i ? undefined : { width: board === 6 ? 0.03 : 0.044, hue: HUE[color] } });
     }
     for (let i = 0; i < 4; i++) {
       const [x, z] = harborPoint(color, board * 10 + i, 0, board);
@@ -103,10 +106,17 @@ function draw(c: CanvasRenderingContext2D, kind: Kind) {
     g.addColorStop(1, b);
     return g;
   };
-  // the brass ring with its rivets
-  disc(1, down('#ffdc86', '#a3631b'));
-  disc(0.955, down('#d9973a', '#f3c063'));
-  disc(0.79, '#7a4512');
+  // the brass ring with its rivets; a start field wears its colour instead, with a white line inside
+  if (role === 'start') {
+    disc(1, down(mix(hue!, '#ffffff', 0.3), mix(hue!, '#000000', 0.3)));
+    disc(0.955, hue!);
+    disc(0.81, '#fffaf0');
+    disc(0.765, mix(hue!, '#000000', 0.45));
+  } else {
+    disc(1, down('#ffdc86', '#a3631b'));
+    disc(0.955, down('#d9973a', '#f3c063'));
+    disc(0.79, '#7a4512');
+  }
   for (let i = 0; i < 8; i++) {
     const a = ((i + 0.5) / 8) * TAU;
     c.save();
@@ -199,13 +209,15 @@ function draw(c: CanvasRenderingContext2D, kind: Kind) {
     c.restore();
     const word = ACTION[action][2];
     c.scale(0.01, 0.01);
-    c.font = `800 ${word.length > 5 ? 25 : word.length > 3 ? 28 : 38}px Fredoka, system-ui, sans-serif`;
+    const size = word.length > 5 ? 20 : word.length > 3 ? 25 : 38;
+    const low = word.length > 3 ? 42 : 48;
+    c.font = `800 ${size}px Fredoka, system-ui, sans-serif`;
     c.textAlign = 'center';
     c.textBaseline = 'middle';
     c.lineWidth = 7;
     c.strokeStyle = mix(ACTION[action][1], '#001030', 0.55);
-    c.strokeText(word, 0, 50);
+    c.strokeText(word, 0, low);
     c.shadowColor = 'transparent';
-    c.fillText(word, 0, 50);
+    c.fillText(word, 0, low);
   }
 }
