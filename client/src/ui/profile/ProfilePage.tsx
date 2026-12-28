@@ -130,6 +130,11 @@ export function ProfilePage({ me, onClose, from }: { me: Extract<Account, { stat
   const shown = AVATAR_SETS.find((s) => s.id === set)!;
 
   useEffect(() => setDraft(me.name), [me.name]);
+  // the table for the dice is laid once the page has opened, so that changing to it does not stutter
+  useEffect(() => {
+    const t = setTimeout(() => void import('./DiceStage').then((m) => m.prepareTable(me.dice)).catch(() => undefined), 600);
+    return () => clearTimeout(t);
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     const esc = (e: KeyboardEvent) => {
       if (e.key !== 'Escape') return;

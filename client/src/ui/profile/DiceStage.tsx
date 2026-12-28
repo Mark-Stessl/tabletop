@@ -1,9 +1,8 @@
 // The die on the profile page and out of the present: turns slowly, can be spun with the mouse and thrown with a click.
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
-import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
-import { DieCoat } from '../../scene/dice/coat';
+import { DieCoat, roomOf } from '../../scene/dice/coat';
 import { faceNormal } from '../../scene/dice/steer';
 import { diceFile } from './dice';
 
@@ -35,158 +34,209 @@ function plainDie() {
 const LAND = 0.6;
 const smooth = (x: number) => (x = Math.max(0, Math.min(1, x))) * x * (3 - 2 * x);
 
+interface Table {
+  canvas: HTMLCanvasElement;
+  /** `now`: without fading over */
+  skin(id: number, now?: boolean): void;
+  flip(): void;
+  /** draws from here on, tells once the wanted die is in the picture */
+  start(seen: () => void): void;
+  stop(): void;
+}
+/** a pause between two steps, so that no step holds up a frame of the page for long */
+const breath = () => new Promise<void>((r) => ('requestIdleCallback' in window ? requestIdleCallback(() => r(), { timeout: 300 }) : setTimeout(r, 30)));
+let table: Promise<Table | null> | undefined, ready: Table | null = null;
+/** There is one table for the whole visit. Building one takes a quarter of a second, which was felt at every change to the dice. */
+export const prepareTable = (skin: number) => (table ??= build(skin).then((t) => (ready = t), () => null));
+
+async function build(start: number): Promise<Table | null> {
+  const cv = document.createElement('canvas');
+  cv.className = 'relative block size-full cursor-grab touch-none active:cursor-grabbing';
+  const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const gl = new THREE.WebGLRenderer({ canvas: cv, antialias: true, alpha: true }); // no 3D here: the picture stays
+  gl.setPixelRatio(Math.min(2, devicePixelRatio));
+  gl.toneMapping = THREE.ACESFilmicToneMapping;
+  gl.shadowMap.enabled = true;
+  const scene = new THREE.Scene();
+  await breath();
+  scene.environment = roomOf(gl);
+  await breath();
+  scene.environmentIntensity = 0.62;
+  const key = new THREE.DirectionalLight('#fff2dc', 2.6);
+  key.position.set(-3, 6, 4);
+  key.castShadow = true;
+  key.shadow.mapSize.set(1024, 1024);
+  key.shadow.radius = 7;
+  Object.assign(key.shadow.camera, { left: -2, right: 2, top: 2, bottom: -2 });
+  const floor = new THREE.Mesh(new THREE.PlaneGeometry(9, 9), new THREE.ShadowMaterial({ opacity: 0.42 }));
+  floor.rotation.x = -Math.PI / 2;
+  floor.receiveShadow = true;
+  const camera = new THREE.PerspectiveCamera(24, 1, 0.1, 30);
+  camera.position.set(0, 2.9, 4.5);
+  camera.lookAt(0, 0.52, 0);
+  const die = new THREE.Group();
+  const own = plainDie();
+  const coat = new DieCoat(gl, 1, 0.15, { scene, camera });
+  die.add(own, coat.group);
+  scene.add(key, floor, die);
+  coat.set(start, true);
+  let born = performance.now(), seen: (() => void) | null = null;
+  let yaw = 0.62, pull = 0, thrown = -9, last = born, frame = 0;
+  const up = (n: number) => new THREE.Quaternion().setFromUnitVectors(faceNormal(n), new THREE.Vector3(0, 1, 0));
+  let rest = up(5);
+  const axis = new THREE.Vector3(1, 0, 0), q = new THREE.Quaternion(), turn = new THREE.Quaternion(), Y = new THREE.Vector3(0, 1, 0);
+  let hold: { x: number; far: number } | null = null;
+  const down = (e: PointerEvent) => {
+    cv.setPointerCapture(e.pointerId);
+    hold = { x: e.clientX, far: 0 };
+  };
+  const move = (e: PointerEvent) => {
+    if (!hold) return;
+    const d = e.clientX - hold.x;
+    hold.x = e.clientX;
+    hold.far += Math.abs(d);
+    yaw += pull = d * 0.012;
+  };
+  const toss = () => {
+    thrown = performance.now() / 1000;
+    rest = up(1 + Math.floor(Math.random() * 6));
+    axis.set(Math.random() * 2 - 1, (Math.random() - 0.5) * 0.8, Math.random() * 2 - 1).normalize();
+  };
+  // the ring it sends over the table when it lands
+  const ring = new THREE.Mesh(new THREE.RingGeometry(0.95, 1, 96), new THREE.MeshBasicMaterial({ color: '#ffe2a0', transparent: true, opacity: 0, depthWrite: false }));
+  ring.rotation.x = -Math.PI / 2;
+  ring.position.y = 0.01;
+  scene.add(ring);
+  let act = false, since = 0;
+  const extra = new THREE.Quaternion(), X = new THREE.Vector3(1, 0, 0);
+  const flip = () => {
+    if (calm) return;
+    thrown = -9;
+    act = true;
+    since = performance.now() / 1000;
+  };
+  /** where it is `s` seconds into the flip: turns it by `extra` and lifts it */
+  const pose = (s: number) => {
+    const v = Math.min(1, s / LAND), after = s - LAND;
+    extra.setFromAxisAngle(X, v < 1 ? -Math.PI * 2 * smooth(v * 0.94 + 0.03) : 0);
+    const press = after > 0 ? Math.exp(-after * 11) * Math.cos(after * 30) : 0;
+    die.scale.set(1 + 0.1 * press, 1 - 0.15 * press, 1 + 0.1 * press);
+    die.position.y = 0.5 * die.scale.y + 2.1 * v * (1 - v);
+    const o = after > 0 ? Math.min(1, after / 0.55) : 1;
+    ring.scale.setScalar(0.6 + 0.75 * (1 - (1 - o) ** 3));
+    ring.material.opacity = 0.55 * (1 - o) ** 1.5;
+    if (after > 0.8) act = false;
+  };
+  const release = (e: PointerEvent) => {
+    if (hold && hold.far < 5 && e.type === 'pointerup') toss();
+    hold = null;
+  };
+  cv.addEventListener('pointerdown', down);
+  cv.addEventListener('pointermove', move);
+  cv.addEventListener('pointerup', release);
+  cv.addEventListener('pointercancel', release);
+  let wide = 0, high = 0;
+  const fit = () => {
+    // setting the size empties the picture: only when it is another one
+    if (!cv.clientWidth || (cv.clientWidth === wide && cv.clientHeight === high)) return;
+    gl.setSize((wide = cv.clientWidth), (high = cv.clientHeight), false);
+    camera.aspect = wide / Math.max(1, high);
+    camera.updateProjectionMatrix();
+  };
+  new ResizeObserver(fit).observe(cv);
+  const draw = (now: number) => {
+    frame = requestAnimationFrame(draw);
+    const dt = Math.min(0.05, Math.max(0, (now - last) / 1000));
+    last = now;
+    if (seen && coat.waiting && now - born < 4000) return;
+    if (!hold) yaw += (pull *= Math.exp(-dt * 4)) + (calm ? 0 : dt * 0.22);
+    const u = calm ? 1 : Math.min(1, (performance.now() / 1000 - thrown) / 1.1);
+    const f = 1 - (1 - u) ** 2.4;
+    die.position.y = 0.5 + (u < 1 ? Math.abs(Math.cos(u * Math.PI * 2.5)) * 0.62 * (1 - u) ** 1.5 + 0.18 * (1 - u) : 0);
+    die.quaternion.setFromAxisAngle(Y, yaw).multiply(q.setFromAxisAngle(axis, (1 - f) * 12)).multiply(turn.copy(rest));
+    if (act) {
+      pose(performance.now() / 1000 - since);
+      die.quaternion.setFromAxisAngle(Y, yaw).multiply(turn.copy(rest)).premultiply(extra);
+    }
+    coat.tick(dt);
+    own.visible = coat.cover < 1;
+    gl.render(scene, camera);
+    seen?.();
+    seen = null;
+  };
+  // everything it needs is made ready now, piece by piece, and drawn once out of sight
+  await gl.compileAsync(scene, camera);
+  await breath();
+  gl.setSize(64, 64, false);
+  for (let i = 0; coat.waiting && i < 80; i++) await new Promise((r) => setTimeout(r, 50));
+  await breath();
+  coat.tick(0.05);
+  gl.render(scene, camera);
+  return {
+    canvas: cv,
+    skin: (id, now) => coat.set(id, now),
+    flip,
+    start(tell) {
+      cancelAnimationFrame(frame);
+      born = last = performance.now();
+      thrown = -9;
+      act = false;
+      die.scale.setScalar(1);
+      ring.material.opacity = 0;
+      seen = tell;
+      fit();
+      frame = requestAnimationFrame(draw);
+    },
+    stop() {
+      cancelAnimationFrame(frame);
+      hold = null;
+      seen = null;
+    },
+  };
+}
+
 export default function DiceStage({ skin, roll = 0, className }: { skin: number; /** moves whenever this changes */ roll?: number; className?: string }) {
-  const canvas = useRef<HTMLCanvasElement>(null);
-  const show = useRef<(id: number) => void>(() => undefined);
-  const toss = useRef<() => void>(() => undefined);
-  const perform = useRef<() => void>(() => undefined);
+  const place = useRef<HTMLSpanElement>(null);
+  const wanted = useRef(skin);
+  wanted.current = skin;
+  const thrown = useRef(roll);
   /** what it starts with: its picture stands in until the die is drawn */
   const [start] = useState(skin);
   const [drawn, setDrawn] = useState(false);
 
-  useEffect(() => {
-    const cv = canvas.current!;
-    const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
-    let gl: THREE.WebGLRenderer;
-    try {
-      gl = new THREE.WebGLRenderer({ canvas: cv, antialias: true, alpha: true });
-    } catch {
-      return; // no 3D here: the picture behind it stays
-    }
-    gl.setPixelRatio(Math.min(2, devicePixelRatio));
-    gl.toneMapping = THREE.ACESFilmicToneMapping;
-    gl.shadowMap.enabled = true;
-    const scene = new THREE.Scene();
-    const pm = new THREE.PMREMGenerator(gl);
-    const env = pm.fromScene(new RoomEnvironment(), 0.03);
-    pm.dispose();
-    scene.environment = env.texture;
-    scene.environmentIntensity = 0.62;
-    const key = new THREE.DirectionalLight('#fff2dc', 2.6);
-    key.position.set(-3, 6, 4);
-    key.castShadow = true;
-    key.shadow.mapSize.set(1024, 1024);
-    key.shadow.radius = 7;
-    Object.assign(key.shadow.camera, { left: -2, right: 2, top: 2, bottom: -2 });
-    const floor = new THREE.Mesh(new THREE.PlaneGeometry(9, 9), new THREE.ShadowMaterial({ opacity: 0.42 }));
-    floor.rotation.x = -Math.PI / 2;
-    floor.receiveShadow = true;
-    const camera = new THREE.PerspectiveCamera(24, 1, 0.1, 30);
-    camera.position.set(0, 2.9, 4.5);
-    camera.lookAt(0, 0.52, 0);
-    const die = new THREE.Group();
-    const own = plainDie();
-    const coat = new DieCoat(gl, 1, 0.15, { scene, camera });
-    die.add(own, coat.group);
-    scene.add(key, floor, die);
-    coat.set(start, true);
-    show.current = (id) => coat.set(id);
-
-    const born = performance.now();
-    let yaw = 0.62, pull = 0, thrown = -9, last = born, frame = 0, first = true;
-    const up = (n: number) => new THREE.Quaternion().setFromUnitVectors(faceNormal(n), new THREE.Vector3(0, 1, 0));
-    let rest = up(5);
-    const axis = new THREE.Vector3(1, 0, 0), q = new THREE.Quaternion(), turn = new THREE.Quaternion(), Y = new THREE.Vector3(0, 1, 0);
-    let hold: { x: number; far: number } | null = null;
-    const down = (e: PointerEvent) => {
-      cv.setPointerCapture(e.pointerId);
-      hold = { x: e.clientX, far: 0 };
-    };
-    const move = (e: PointerEvent) => {
-      if (!hold) return;
-      const d = e.clientX - hold.x;
-      hold.x = e.clientX;
-      hold.far += Math.abs(d);
-      yaw += pull = d * 0.012;
-    };
-    toss.current = () => {
-      thrown = performance.now() / 1000;
-      rest = up(1 + Math.floor(Math.random() * 6));
-      axis.set(Math.random() * 2 - 1, (Math.random() - 0.5) * 0.8, Math.random() * 2 - 1).normalize();
-    };
-    // the ring it sends over the table when it lands
-    const ring = new THREE.Mesh(new THREE.RingGeometry(0.95, 1, 96), new THREE.MeshBasicMaterial({ color: '#ffe2a0', transparent: true, opacity: 0, depthWrite: false }));
-    ring.rotation.x = -Math.PI / 2;
-    ring.position.y = 0.01;
-    scene.add(ring);
-    let act = false, since = 0;
-    const extra = new THREE.Quaternion(), X = new THREE.Vector3(1, 0, 0);
-    perform.current = () => {
-      if (calm) return;
-      thrown = -9;
-      act = true;
-      since = performance.now() / 1000;
-    };
-    /** where it is `s` seconds into the flip: turns it by `extra` and lifts it */
-    const pose = (s: number) => {
-      const v = Math.min(1, s / LAND), after = s - LAND;
-      extra.setFromAxisAngle(X, v < 1 ? -Math.PI * 2 * smooth(v * 0.94 + 0.03) : 0);
-      const press = after > 0 ? Math.exp(-after * 11) * Math.cos(after * 30) : 0;
-      die.scale.set(1 + 0.1 * press, 1 - 0.15 * press, 1 + 0.1 * press);
-      die.position.y = 0.5 * die.scale.y + 2.1 * v * (1 - v);
-      const o = after > 0 ? Math.min(1, after / 0.55) : 1;
-      ring.scale.setScalar(0.6 + 0.75 * (1 - (1 - o) ** 3));
-      ring.material.opacity = 0.55 * (1 - o) ** 1.5;
-      if (after > 0.8) act = false;
-    };
-    const release = (e: PointerEvent) => {
-      if (hold && hold.far < 5 && e.type === 'pointerup') toss.current();
-      hold = null;
-    };
-    cv.addEventListener('pointerdown', down);
-    cv.addEventListener('pointermove', move);
-    cv.addEventListener('pointerup', release);
-    cv.addEventListener('pointercancel', release);
-    const fit = new ResizeObserver(() => {
-      gl.setSize(cv.clientWidth, cv.clientHeight, false);
-      camera.aspect = cv.clientWidth / Math.max(1, cv.clientHeight);
-      camera.updateProjectionMatrix();
-    });
-    fit.observe(cv);
-    const draw = (now: number) => {
-      frame = requestAnimationFrame(draw);
-      const dt = Math.min(0.05, Math.max(0, (now - last) / 1000));
-      last = now;
-      if (first && coat.waiting && now - born < 4000) return;
-      if (!hold) yaw += (pull *= Math.exp(-dt * 4)) + (calm ? 0 : dt * 0.22);
-      const u = calm ? 1 : Math.min(1, (performance.now() / 1000 - thrown) / 1.1);
-      const f = 1 - (1 - u) ** 2.4;
-      die.position.y = 0.5 + (u < 1 ? Math.abs(Math.cos(u * Math.PI * 2.5)) * 0.62 * (1 - u) ** 1.5 + 0.18 * (1 - u) : 0);
-      die.quaternion.setFromAxisAngle(Y, yaw).multiply(q.setFromAxisAngle(axis, (1 - f) * 12)).multiply(turn.copy(rest));
-      if (act) {
-        pose(performance.now() / 1000 - since);
-        die.quaternion.setFromAxisAngle(Y, yaw).multiply(turn.copy(rest)).premultiply(extra);
-      }
-      coat.tick(dt);
-      own.visible = coat.cover < 1;
-      gl.render(scene, camera);
-      if (first) {
-        first = false;
+  useLayoutEffect(() => {
+    const host = place.current!;
+    let mine: Table | null = null, gone = false;
+    const put = (t: Table | null) => {
+      if (!t || gone) return;
+      mine = t;
+      host.append(t.canvas);
+      t.canvas.style.opacity = '0';
+      t.skin(wanted.current, true);
+      t.start(() => {
+        t.canvas.style.opacity = '1';
         setDrawn(true);
-      }
+      });
     };
-    frame = requestAnimationFrame(draw);
+    if (ready) put(ready);
+    else void prepareTable(skin).then(put);
     return () => {
-      cancelAnimationFrame(frame);
-      fit.disconnect();
-      cv.removeEventListener('pointerdown', down);
-      cv.removeEventListener('pointermove', move);
-      cv.removeEventListener('pointerup', release);
-      cv.removeEventListener('pointercancel', release);
-      coat.dispose();
-      env.dispose();
-      gl.dispose();
+      gone = true;
+      // the next one may have taken it over already
+      if (mine?.canvas.parentNode !== host) return;
+      mine.stop();
+      mine.canvas.remove();
     };
-  }, [start]);
-  useEffect(() => show.current(skin), [skin]);
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => ready?.skin(skin), [skin]);
   useEffect(() => {
-    if (roll) perform.current();
+    if (roll !== thrown.current) ready?.flip();
+    thrown.current = roll;
   }, [roll]);
 
   return (
-    <span className={`relative block ${className ?? ''}`} aria-hidden>
+    <span ref={place} className={`relative block ${className ?? ''}`} aria-hidden>
       {!drawn && <img src={diceFile(start, 'bild')} alt="" className="absolute inset-0 size-full" />}
-      <canvas ref={canvas} className="relative block size-full cursor-grab touch-none active:cursor-grabbing" />
     </span>
   );
 }
