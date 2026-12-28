@@ -130,7 +130,7 @@ export const loot = (points: number) => playTake(`coins-${points > 4 ? 7 : point
 export const found = (what: drachenhort.Find) => playTake(`find-${what}`, 0.6, 1, 0.28);
 export const secured = (points: number) => playTake(`chest-${points > 6 ? 8 : 3}`, 0.6, vary(0.05));
 export const yourTurn = () => playTake('call', 0.4);
-export const fanfare = () => playTake('horns', 0.6);
+export const fanfare = () => playTake('hoard', 0.65);
 
 /** a piece dragged through the ruin: `move(speed, kind)` says how fast and what it is */
 export function grinder() {

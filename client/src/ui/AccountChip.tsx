@@ -4,7 +4,7 @@ import { createPortal } from 'react-dom';
 import { AnimatePresence } from 'motion/react';
 import { signInWithGoogle, useAccount } from '../net/account';
 import { Coin } from './Coin';
-import { Avatar, PROFILE_COLORS } from './profile/avatars';
+import { Avatar, AVATARS, PROFILE_COLORS } from './profile/avatars';
 import { ProfilePage } from './profile/ProfilePage';
 
 const CHIP =
@@ -97,7 +97,7 @@ export function AccountChip({ onName, card }: { onName: (name: string) => void; 
         >
           <span className="h-[52px] w-[52px] rounded-[16px] p-[2.5px] [background:conic-gradient(from_var(--home-a),var(--me),#ffffff30_35%,var(--me)_70%,#ffffff30,var(--me))] group-hover:animate-home-turn" style={{ '--me': PROFILE_COLORS[account.color]?.hex ?? PROFILE_COLORS[0]!.hex } as CSSProperties}>
             <span className="grid h-full w-full place-items-center overflow-hidden rounded-[13.5px] [background:linear-gradient(160deg,color-mix(in_srgb,var(--me)_80%,#fff),color-mix(in_srgb,var(--me)_60%,#000))]">
-              <Avatar index={account.avatar} className="size-[40px]" />
+              <Avatar index={account.avatar} className={AVATARS[account.avatar]?.round ? 'size-full !rounded-none' : 'size-[40px]'} />
             </span>
           </span>
           <span className="min-w-0">

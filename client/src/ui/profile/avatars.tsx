@@ -56,7 +56,7 @@ const pilot = own('wolkenkurbel');
 const sign = (name: keyof typeof KRONE_ART, rarity: Rarity, price: number): Entry => ({ name, node: <g dangerouslySetInnerHTML={{ __html: KRONE_ART[name] }} />, viewBox: '0 0 64 64', photo: true, tier: [rarity, price] });
 
 /** the golden outhouse */
-const GOLDEN_HUT = '<circle cx="80" cy="92" r="84" fill="#5b3a12"/><circle cx="80" cy="92" r="70" fill="#8a5a17"/><ellipse cx="80" cy="166" rx="60" ry="7" fill="#2a1a04" opacity=".55"/><path d="M28 72L80 30L132 72V158H28Z" fill="#e8ad34" stroke="#5a3206" stroke-width="3" stroke-linejoin="round"/><path d="M42 62V156M56 50V84M104 50V84M118 62V156" stroke="#a96d12" stroke-width="2.5"/><path d="M28 72h9v86h-9zM123 72h9v86h-9z" fill="#c4861e" stroke="#5a3206" stroke-width="3" stroke-linejoin="round"/><rect x="20" y="156" width="120" height="11" rx="3" fill="#a96d12" stroke="#5a3206" stroke-width="3" stroke-linejoin="round"/><path d="M80 6L153 67L141 81L80 30L19 81L7 67Z" fill="#f6c94c" stroke="#5a3206" stroke-width="3" stroke-linejoin="round"/><path d="M80 11L146 66" stroke="#fff6c8" stroke-width="4" fill="none" stroke-linecap="round"/><rect x="51" y="78" width="58" height="78" rx="5" fill="#ffd864" stroke="#5a3206" stroke-width="3" stroke-linejoin="round"/><path d="M66 80V154M94 80V154" stroke="#c4861e" stroke-width="2.5"/><path d="M57 84L57 140" stroke="#fff8d8" stroke-width="4" stroke-linecap="round"/><path d="M80 121C62 110 66 96 74 98Q79 99 80 104Q81 99 86 98C94 96 98 110 80 121Z" fill="#5a3206"/><circle cx="100" cy="128" r="5" fill="#fff0a8" stroke="#5a3206" stroke-width="2.5"/><path d="M64 8L66 -12L74 -2L80 -16L86 -2L94 -12L96 8Z" fill="#ffe47a" stroke="#5a3206" stroke-width="3" stroke-linejoin="round"/><circle cx="80" cy="-2" r="3.5" fill="#d9483c"/><path d="M24 34l4 11 11 4-11 4-4 11-4-11-11-4 11-4zM142 108l3 8 8 3-8 3-3 8-3-8-8-3 8-3zM132 22l2.5 7 7 2.5-7 2.5-2.5 7-2.5-7-7-2.5 7-2.5z" fill="#fffbe0"/>';
+const GOLDEN_HUT = '<rect x="-20" y="-24" width="200" height="200" fill="#8a5a17"/><ellipse cx="80" cy="166" rx="60" ry="7" fill="#2a1a04" opacity=".55"/><path d="M28 72L80 30L132 72V158H28Z" fill="#e8ad34" stroke="#5a3206" stroke-width="3" stroke-linejoin="round"/><path d="M42 62V156M56 50V84M104 50V84M118 62V156" stroke="#a96d12" stroke-width="2.5"/><path d="M28 72h9v86h-9zM123 72h9v86h-9z" fill="#c4861e" stroke="#5a3206" stroke-width="3" stroke-linejoin="round"/><rect x="20" y="156" width="120" height="11" rx="3" fill="#a96d12" stroke="#5a3206" stroke-width="3" stroke-linejoin="round"/><path d="M80 6L153 67L141 81L80 30L19 81L7 67Z" fill="#f6c94c" stroke="#5a3206" stroke-width="3" stroke-linejoin="round"/><path d="M80 11L146 66" stroke="#fff6c8" stroke-width="4" fill="none" stroke-linecap="round"/><rect x="51" y="78" width="58" height="78" rx="5" fill="#ffd864" stroke="#5a3206" stroke-width="3" stroke-linejoin="round"/><path d="M66 80V154M94 80V154" stroke="#c4861e" stroke-width="2.5"/><path d="M57 84L57 140" stroke="#fff8d8" stroke-width="4" stroke-linecap="round"/><path d="M80 121C62 110 66 96 74 98Q79 99 80 104Q81 99 86 98C94 96 98 110 80 121Z" fill="#5a3206"/><circle cx="100" cy="128" r="5" fill="#fff0a8" stroke="#5a3206" stroke-width="2.5"/><path d="M64 8L66 -12L74 -2L80 -16L86 -2L94 -12L96 8Z" fill="#ffe47a" stroke="#5a3206" stroke-width="3" stroke-linejoin="round"/><circle cx="80" cy="-2" r="3.5" fill="#d9483c"/><path d="M24 34l4 11 11 4-11 4-4 11-4-11-11-4 11-4zM142 108l3 8 8 3-8 3-3 8-3-8-8-3 8-3zM132 22l2.5 7 7 2.5-7 2.5-2.5 7-2.5-7-7-2.5 7-2.5z" fill="#fffbe0"/>';
 
 /** a squirrel head in one of the six seat furs (Eichhörnchenalarm) */
 const squirrel = (name: string, seat: number): Entry => ({ name, node: <Squirrel seat={seat} />, viewBox: '0 0 72 72' });
@@ -116,7 +116,7 @@ const SETS: { id: string; name: string; short: string; list: Entry[] }[] = [
     list: [
       ['Blitz', '<circle cx="32" cy="32" r="27" fill="#241d3a"/><path d="M36 6 L14 36 H29 L25 58 L50 26 H34Z" fill="#ffd23a" stroke="#fff3b0" stroke-width="2" stroke-linejoin="round"/>'],
       ['Blitzkarte', '<rect x="14" y="6" width="36" height="52" rx="7" fill="#e5402f" transform="rotate(-8 32 32)"/><rect x="18" y="10" width="28" height="44" rx="5" fill="none" stroke="#fff" stroke-width="2.4" transform="rotate(-8 32 32)"/><circle cx="25" cy="27" r="2.8" fill="#fff"/><circle cx="39" cy="27" r="2.8" fill="#fff"/><path d="M24 37 Q32 43.4 40 37" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/>'],
-      ['Farbwirbel', '<circle cx="32" cy="32" r="26" fill="#e5402f"/><path d="M32 32 L32 6 A26 26 0 0 1 58 32Z" fill="#2f6fd0"/><path d="M32 32 L58 32 A26 26 0 0 1 32 58Z" fill="#3aa04a"/><path d="M32 32 L32 58 A26 26 0 0 1 6 32Z" fill="#f2b81f"/><circle cx="32" cy="32" r="12" fill="#fbf1de"/><circle cx="28" cy="30" r="2.8" fill="#2a2216"/><circle cx="36" cy="30" r="2.8" fill="#2a2216"/><path d="M28 35 Q32 38.2 36 35" fill="none" stroke="#2a2216" stroke-width="2.6" stroke-linecap="round"/>'],
+      ['Farbwirbel', '<circle cx="32" cy="32" r="26" fill="#e5402f"/><path d="M32 32V0H64V32Z" fill="#2f6fd0"/><path d="M32 32H64V64H32Z" fill="#3aa04a"/><path d="M32 32V64H0V32Z" fill="#f2b81f"/><circle cx="32" cy="32" r="12" fill="#fbf1de"/><circle cx="28" cy="30" r="2.8" fill="#2a2216"/><circle cx="36" cy="30" r="2.8" fill="#2a2216"/><path d="M28 35 Q32 38.2 36 35" fill="none" stroke="#2a2216" stroke-width="2.6" stroke-linecap="round"/>'],
       ['Gnadenlos', '<path d="M12 8 Q14 22 24 22 M52 8 Q50 22 40 22" fill="none" stroke="#7d0f10" stroke-width="7" stroke-linecap="round"/><circle cx="32" cy="36" r="22" fill="#d92d20"/><path d="M19 29 L29 34 M45 29 L35 34" stroke="#2a2216" stroke-width="3" stroke-linecap="round"/><circle cx="24" cy="37" r="2.8" fill="#2a2216"/><circle cx="40" cy="37" r="2.8" fill="#2a2216"/><path d="M20 45 Q32 57 44 45Z" fill="#2a2216"/><path d="M25 46 L28 51 L31 47Z M33 47 L36 51 L39 46Z" fill="#fff"/>'],
     ],
   },
@@ -205,7 +205,7 @@ const SETS: { id: string; name: string; short: string; list: Entry[] }[] = [
       head('Diebin', 12, 'legendaer', 500),
       head('Magier', 13, 'legendaer', 500),
       head('König', 1, 'legendaer', 500),
-      { name: 'Goldenes Örtchen', node: <g dangerouslySetInnerHTML={{ __html: GOLDEN_HUT }} />, viewBox: '-4 -20 168 192', photo: true, tier: ['legendaer', 1000] },
+      { name: 'Goldenes Örtchen', node: <g dangerouslySetInnerHTML={{ __html: GOLDEN_HUT }} />, viewBox: '-16 -20 192 192', photo: true, tier: ['legendaer', 1000] },
     ],
   },
   {
@@ -265,10 +265,8 @@ export interface AvatarItem {
   name: string;
   art: ReactNode;
   viewBox: string;
-  /** fills a round plate to its rim: photos, and drawings that bring their own disc */
+  /** covers its plate to the rim: photos, and drawings that bring their own ground. Locked ones are dimmed, a silhouette would be a plain square */
   round: boolean;
-  /** a picture, not a drawing: locked ones are dimmed, a silhouette would be a plain square */
-  photo: boolean;
   rarity: Rarity;
   /** coins; 0 = free */
   price: number;
@@ -277,7 +275,7 @@ export interface AvatarItem {
 /** where a drawing really sits on its grid, so that all figures come out equally big: [centre x, centre y, radius] */
 const FRAMES: Record<number, [number, number, number]> = {
   0: [32, 27, 28.8], 1: [32, 30.4, 26.7], 2: [32, 28.9, 29], 3: [32, 29.5, 29.4], 4: [31.7, 29, 27.4], 5: [31.9, 31.3, 30.6], 7: [32, 28.7, 28.4],
-  11: [32, 34.8, 27.8], 12: [32, 32, 28], 13: [32, 34.8, 27.8], 14: [32, 29.6, 32.1],
+  11: [32, 33.5, 28.3], 12: [32, 32, 28], 13: [32, 33.5, 28.3], 14: [32, 30, 32.1],
   15: [12, 13.7, 9.3], 16: [12, 11, 8.7], 17: [12, 10.9, 9], 18: [12, 13.7, 8.8], 19: [12.2, 13, 9.8], 20: [12, 13.9, 8.7], 21: [12, 10.6, 9.4], 22: [12, 11.7, 10],
   23: [12, 12.6, 8.9], 24: [12, 10, 9.9], 25: [11.9, 13.6, 9.3], 26: [12, 13.4, 8.5], 27: [12.6, 13.5, 10.2], 28: [12, 12.7, 8.1], 29: [12, 13, 10.1],
   32: [32, 32, 29.1], 34: [32, 27.2, 31], 35: [32, 29.8, 31], 36: [32, 31.6, 28.4], 37: [33.1, 31.5, 27.9], 38: [33.1, 31.5, 27.9],
@@ -291,11 +289,13 @@ export const AVATARS: AvatarItem[] = SETS.flatMap((s) => s.list.map((e, n) => ({
   const own = Array.isArray(e) ? undefined : e;
   const free = set === 'tiere' || ((set === 'crocodoc' || set === 'zinnenwacht') && n === 0) || !!own?.free;
   const [rarity, price] = free ? (['frei', 0] as const) : (own?.tier ?? TIERS[top ? TIERS.length - 1 : (set === 'crocodoc' || set === 'zinnenwacht' ? n - 1 : n) % TIERS.length]!);
-  const look = Array.isArray(e) ? { name: e[0], art: <g dangerouslySetInnerHTML={{ __html: e[1] }} />, viewBox: '0 0 64 64', photo: false } : { name: e.name, art: e.node, viewBox: e.viewBox, photo: !!e.photo };
+  // the disc becomes a whole ground, so the picture also reaches the corners of a square slot
+  const drawn = Array.isArray(e) ? (DISCS[index] ? e[1].replace(/<circle cx="32" cy="32" r="\d+" fill="(#\w+)"\/>/, '<rect width="64" height="64" fill="$1"/>') : e[1]) : '';
+  const look = Array.isArray(e) ? { name: e[0], art: <g dangerouslySetInnerHTML={{ __html: drawn }} />, viewBox: '0 0 64 64', photo: false } : { name: e.name, art: e.node, viewBox: e.viewBox, photo: !!e.photo };
   const [x, y, r] = DISCS[index] ? [32, 32, DISCS[index]!] : (FRAMES[index] ?? [0, 0, 0]);
   const half = DISCS[index] ? r : r * 1.07;
   const viewBox = r ? `${x - half} ${y - half} ${half * 2} ${half * 2}` : look.viewBox;
-  return { ...look, viewBox, round: look.photo || !!DISCS[index], set, index, rarity, price };
+  return { name: look.name, art: look.art, viewBox, round: look.photo || !!DISCS[index], set, index, rarity, price };
 });
 
 /** sets whose locked figures can be bought now (the database list is supabase/shop.sql) */

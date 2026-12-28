@@ -56,6 +56,8 @@ const PRESS = '[transition:translate_0.14s_cubic-bezier(0.23,1,0.32,1),scale_0.1
 /** the page's own buttons: the same dark, pressed-in look as its slots */
 const BTN = `cursor-pointer rounded-[13px] [border:2px_solid_#ffffff1f] [background:#2c2013] [color:#f4ead0] [font:700_13px/1_var(--font-sans)] [box-shadow:0_4px_0_#0009] hover:[border-color:#ffffff55] hover:[translate:0_-1px] active:[translate:0_3px] active:[box-shadow:0_1px_0_#0009] ${PRESS}`;
 const SLOT = `relative grid aspect-square w-full cursor-pointer place-items-center rounded-[12px] p-0 [border:2px_solid_#0006] [background:#2c2013] [color:#f4ead0] [box-shadow:inset_0_3px_10px_#0009] hover:[translate:0_-2px] hover:[border-color:#ffffff66] aria-pressed:[border-color:#ffd23a] aria-pressed:[box-shadow:0_0_0_2px_#ffd23a,0_0_18px_-2px_#ffd23a] ${PRESS}`;
+/** a picture covers its slot up to the border */
+const FILL = 'size-full !rounded-[10px]';
 /** one card holds the whole page; only fine lines inside */
 const CARD = 'relative rounded-[26px] [background:linear-gradient(180deg,#221810,#17100a)] [box-shadow:inset_0_1px_0_#ffffff33,0_0_0_1px_#f7d98a55,0_40px_70px_-30px_#000]';
 /** behind it: an arch in my colour with a gold edge, game pieces pressed into it (still layers, no animation) */
@@ -151,10 +153,10 @@ export function ProfilePage({ me, onClose, from }: { me: Extract<Account, { stat
     void saveLook({ color: i });
   }
 
-  const gear = (key: Slot, label: string, art: ReactNode, locked = false) => (
+  const gear = (key: Slot, label: string, art: ReactNode, locked = false, full = false) => (
     <div className="grid justify-items-center gap-[5px]">
       <button type="button" className={SLOT} aria-pressed={slot === key} aria-label={locked ? `${label} (gesperrt)` : label} onClick={() => open(key)}>
-        <span className={`grid size-[68%] place-items-center ${locked ? SILHOUETTE : ''}`}>{art}</span>
+        <span className={`grid ${full ? 'size-full' : 'size-[68%]'} place-items-center ${locked ? SILHOUETTE : ''}`}>{art}</span>
         {locked && <Lock />}
       </button>
       <span className="[font:600_11px/1_var(--font-sans)] opacity-75">{label}</span>
@@ -201,7 +203,7 @@ export function ProfilePage({ me, onClose, from }: { me: Extract<Account, { stat
               className="grid grid-cols-[84px_1fr_84px] items-center gap-[10px] p-[18px] max-[760px]:items-start max-[760px]:pt-[84px] max-[520px]:grid-cols-[60px_1fr_60px] max-[520px]:px-[12px] min-[1200px]:grid-cols-[112px_1fr_112px] min-[1200px]:p-[30px]"
             >
               <div className="grid gap-[14px] min-[1200px]:gap-[26px]">
-                {gear('avatar', 'Avatar', <Avatar index={me.avatar} className="size-full" />)}
+                {gear('avatar', 'Avatar', <Avatar index={me.avatar} className={AVATARS[me.avatar]?.round ? FILL : 'size-full'} />, false, AVATARS[me.avatar]?.round)}
                 {gear('farbe', 'Farbe', <span className="block size-[80%] rounded-full [border:2px_solid_#ffffff73]" style={{ background: PROFILE_COLORS[me.color]?.hex }} />)}
                 {gear('titel', 'Titel', <Glyph d="M32 6 40 24 60 26 45 39 50 58 32 48 14 58 19 39 4 26 24 24Z" />, true)}
               </div>
@@ -219,7 +221,7 @@ export function ProfilePage({ me, onClose, from }: { me: Extract<Account, { stat
                   animate={{ scale: 1, rotate: 0 }}
                   transition={SOFT}
                 >
-                  <Avatar index={peekAvatar?.index ?? me.avatar} className={`${AVATARS[peekAvatar?.index ?? me.avatar]?.round ? 'size-[92%] !rounded-full' : 'size-[78%]'} ${peekAvatar ? (peekAvatar.photo ? '[filter:grayscale(1)_brightness(0.6)]' : '[filter:brightness(0)_invert(1)] opacity-40') : ''}`} />
+                  <Avatar index={peekAvatar?.index ?? me.avatar} className={`${AVATARS[peekAvatar?.index ?? me.avatar]?.round ? 'size-full !rounded-full' : 'size-[78%]'} ${peekAvatar ? (peekAvatar.round ? '[filter:grayscale(1)_brightness(0.6)]' : '[filter:brightness(0)_invert(1)] opacity-40') : ''}`} />
                 </motion.div>
                 <div className="mt-[14px] h-[30px] w-[min(210px,100%)] rounded-[50%] [background:radial-gradient(#000a,#0000_70%)]" />
 
@@ -321,7 +323,7 @@ export function ProfilePage({ me, onClose, from }: { me: Extract<Account, { stat
                                 style={{ background: `linear-gradient(160deg, ${SET_LOOK[s.id]!.color}, #1f160c 135%)` }}
                                 onClick={() => setSet(s.id)}
                               >
-                                <Avatar index={SET_LOOK[s.id]!.icon} className="size-[70%] [filter:drop-shadow(0_2px_2px_#0009)] opacity-60 [transition:opacity_0.15s_ease] group-hover:opacity-100 group-aria-pressed:opacity-100" />
+                                <Avatar index={SET_LOOK[s.id]!.icon} className={`${AVATARS[SET_LOOK[s.id]!.icon]?.round ? 'size-full !rounded-[11px]' : 'size-[70%] [filter:drop-shadow(0_2px_2px_#0009)]'} opacity-60 [transition:opacity_0.15s_ease] group-hover:opacity-100 group-aria-pressed:opacity-100`} />
                                 {set === s.id && <motion.span layoutId="profile-set" className="pointer-events-none absolute inset-[-2px] rounded-[13px] [border:2px_solid_#ffd23a] [box-shadow:0_0_14px_-3px_#ffd23a]" transition={{ type: 'spring', duration: 0.4, bounce: 0.2 }} />}
                               </button>
                             ))}
@@ -345,7 +347,7 @@ export function ProfilePage({ me, onClose, from }: { me: Extract<Account, { stat
                                   title={a.name}
                                   onClick={() => pickAvatar(a.index)}
                                 >
-                                  <Avatar index={a.index} className={`${a.round ? 'size-[84%]' : 'size-[78%]'} ${locked(a) ? (a.photo ? '[filter:grayscale(1)_brightness(0.5)]' : SILHOUETTE) : ''}`} />
+                                  <Avatar index={a.index} className={`${a.round ? FILL : 'size-[78%]'} ${locked(a) ? (a.round ? '[filter:grayscale(1)_brightness(0.5)]' : SILHOUETTE) : ''}`} />
                                   {locked(a) && <Lock />}
                                   {locked(a) && <span className="absolute inset-x-[8px] bottom-0 h-[3px] rounded-full" style={{ background: RARITY[a.rarity].color }} />}
                                 </button>

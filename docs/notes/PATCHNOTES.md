@@ -1,5 +1,10 @@
 # Patch notes
 
+- `v1.70.57` · 2026-12-28 · Glutruine: 🟡 **Überarbeitung** · Brüllen, Beute- und Zugklänge neu, die Truhe schließt ohne Schlusstöne
+
+- `v1.70.56` · 2026-12-28 · Alle: 🔴 **Fix** · Avatarbilder füllen den Kreis jetzt ganz aus, nur der Rand bleibt sichtbar. Die Kegel von Flutwacht sitzen mittig
+
+
 - `v1.70.55` · 2026-12-28 · Glutruine: 🟡 **Überarbeitung** · Neue Klänge für Ziehen, Drache, Beute und Züge
 
 - `v1.70.54` · 2026-12-28 · Wolkenkurbel: 🟢 **Neu** · Goldkarte Goldmagnet. Sie zieht einen Gegner 3 Felder zurück, und das Feld dort wirkt auf ihn. Ziele wählst du direkt am Spielfeld

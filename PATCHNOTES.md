@@ -9,8 +9,10 @@
 <p><img src="docs/pages/patch-fresh.svg" width="100%" alt="Frisch serviert"></p>
 
 <details open>
-<summary><b>Montag, 28. Dezember</b> · 2 Änderungen</summary>
+<summary><b>Montag, 28. Dezember</b> · 4 Änderungen</summary>
 
+- 🟡 **Glutruine** · Brüllen, Beute- und Zugklänge neu, die Truhe schließt ohne Schlusstöne <sub>v1.70.57</sub>
+- 🔴 **Alle** · Avatarbilder füllen den Kreis jetzt ganz aus, nur der Rand bleibt sichtbar. Die Kegel von Flutwacht sitzen mittig <sub>v1.70.56</sub>
 - 🟡 **Glutruine** · Neue Klänge für Ziehen, Drache, Beute und Züge <sub>v1.70.55</sub>
 - 🟢 **Wolkenkurbel** · Goldkarte Goldmagnet. Sie zieht einen Gegner 3 Felder zurück, und das Feld dort wirkt auf ihn. Ziele wählst du direkt am Spielfeld <sub>v1.70.54</sub>
 
