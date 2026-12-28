@@ -6,6 +6,7 @@ import RAPIER from '@dimforge/rapier3d-compat';
 import * as THREE from 'three';
 import { drachenhort } from '@tabletop/shared';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
+import { CHEST, CHEST_HALF, createChest } from './chest';
 import { createNight, createSkins, dragonMesh, loadDragon, pieceMesh, type Dragon } from './look';
 import { grinder, growl, hit, pulledOut, refuse, roar, rumble, setDown, stare, startWind } from './sound';
 import { DT, addPiece, createWorld, hold, isOut, pull, reach, rotate } from './tower';
@@ -59,6 +60,12 @@ export interface Table {
   turn(way: 1 | -1): void;
   /** the dragon wakes and blows the ruin apart */
   wake(): void;
+  /** Schatzjagd: what a piece brought goes into the chest */
+  took(piece: number, points: number, find?: { find: drachenhort.Find; name: string; text: string }): void;
+  /** the open haul belongs to its player now; `goal` is their place on the screen */
+  secured(points: number, goal: () => DOMRect | undefined): void;
+  /** the open haul is gone */
+  lost(): void;
   resetCamera(): void;
   /** the result did not arrive or was refused: start this turn again */
   restart(): void;
@@ -85,6 +92,10 @@ export async function createTable(el: HTMLElement, hooks: Hooks): Promise<Table>
   const skins = createSkins();
   const flicker = createNight(skins, scene);
   const stopWind = startWind();
+  const chest = createChest(skins, scene, camera, el);
+  renderer.compile(chest.samples, camera, scene);
+  /** the turn whose haul has already left the chest while its ruin is still on screen */
+  let emptied = -1;
 
   // Klassisch: where the piece in the hand would come to lie
   const ghostFill = new THREE.MeshBasicMaterial({ color: '#ffd27a', transparent: true, opacity: 0.3, depthWrite: false, toneMapped: false });
@@ -108,6 +119,8 @@ export async function createTable(el: HTMLElement, hooks: Hooks): Promise<Table>
   let items: (Item | null)[] = [];
   /** only the treasure hunt has one: it sleeps on top of the ruin */
   let dragon: Dragon | null = null;
+  /** what falls comes to rest on the chest; as long as nothing falls it is in nobody's way */
+  let bump: RAPIER.Collider | null = null;
   let game: View | null = null;
   let role: Role = 'watch';
   let players = 2;
@@ -146,7 +159,7 @@ export async function createTable(el: HTMLElement, hooks: Hooks): Promise<Table>
   const bot = { wait: 1.4, time: 0, from: new THREE.Vector3(), dir: new THREE.Vector3(), tries: 0, not: [] as number[], nerve: 0.15, desperate: false, asleep: false, seen: [] as number[] };
   const scrape = grinder();
   /** taken pieces on their way off the table */
-  const flying: { mesh: THREE.Object3D; t: number }[] = [];
+  const flying: { mesh: THREE.Object3D; t: number; /** it falls to dust at once */ burst?: boolean }[] = [];
   const vanish = (item: Item) => {
     if (item.mesh.visible && !flying.some((f) => f.mesh === item.mesh)) flying.push({ mesh: item.mesh, t: 0 });
   };
@@ -214,6 +227,15 @@ export async function createTable(el: HTMLElement, hooks: Hooks): Promise<Table>
     world = createWorld(RAPIER);
     pieces = drachenhort.layout(g.mode, g.seed);
     dragon = null;
+    chest.show(g.mode === 'schatz');
+    chest.reset(g.haul);
+    emptied = -1;
+    bump = null;
+    if (g.mode === 'schatz') {
+      const turn = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), CHEST.turn);
+      bump = world.createCollider(RAPIER.ColliderDesc.cuboid(CHEST_HALF.x, CHEST_HALF.y, CHEST_HALF.z).setTranslation(CHEST.x, CHEST_HALF.y, CHEST.z).setRotation(turn).setFriction(0.8));
+      bump.setEnabled(false);
+    }
     items = pieces.map((piece, i) => {
       let mesh: THREE.Object3D;
       if (piece.kind === 'drache') {
@@ -252,6 +274,7 @@ export async function createTable(el: HTMLElement, hooks: Hooks): Promise<Table>
     probed = taken = null;
     settling = null;
     falling = null;
+    bump?.setEnabled(false);
     done = false;
     look = sentLook = 0;
     moved = 0;
@@ -847,6 +870,7 @@ export async function createTable(el: HTMLElement, hooks: Hooks): Promise<Table>
     look = 0;
     if (role === 'watch') load(items.flatMap((item, i) => (item ? [...item.mesh.position.toArray(), ...item.mesh.quaternion.toArray()] : targets.slice(i * POSE, i * POSE + POSE))));
     rage = 0;
+    bump?.setEnabled(true);
     roar();
   }
   function storm(dt: number) {
@@ -925,6 +949,7 @@ export async function createTable(el: HTMLElement, hooks: Hooks): Promise<Table>
     if (falling !== null && !drachenhort.collapsed('schatz', pieces, before, list, g.gone, piece ?? probed)) {
       // it only wobbled
       falling = null;
+      bump?.setEnabled(false);
       tell(settling ? 'settling' : 'idle');
       return;
     }
@@ -982,6 +1007,7 @@ export async function createTable(el: HTMLElement, hooks: Hooks): Promise<Table>
       const inHand = grab?.i ?? placing?.i ?? probed ?? taken;
       if (drachenhort.collapsed('schatz', pieces, before, poses(), g.gone, inHand)) {
         falling = 0;
+        bump?.setEnabled(true);
         if (grab) {
           hold(items[grab.i]!.body!, false);
           grab = null;
@@ -1082,8 +1108,8 @@ export async function createTable(el: HTMLElement, hooks: Hooks): Promise<Table>
     }
     for (let k = flying.length - 1; k >= 0; k--) {
       const f = flying[k]!;
-      f.t += dt;
-      f.mesh.position.y += dt * 3.5 * f.t;
+      f.t += f.burst ? dt * 4 : dt;
+      if (!f.burst) f.mesh.position.y += dt * 3.5 * f.t;
       f.mesh.scale.setScalar(Math.max(0.01, 1 - (f.t / 0.7) ** 2));
       if (f.t < 0.7) continue;
       f.mesh.visible = false;
@@ -1092,12 +1118,32 @@ export async function createTable(el: HTMLElement, hooks: Hooks): Promise<Table>
     showGhost();
     flicker(time);
     aim(dt);
+    camera.updateMatrixWorld();
+    if (game) chest.step(dt, time, role === 'mine' ? 'Deine offene Beute' : `Offene Beute von ${game.players[game.current]!.name}`, emptied === game.seq || falling !== null || rage !== null ? null : game.haul);
     renderer.render(scene, camera);
   });
 
   return {
     update,
     remote,
+    took(piece, points, find) {
+      const mesh = items[piece]?.mesh;
+      if (!mesh) return;
+      const k = flying.findIndex((f) => f.mesh === mesh);
+      if (k >= 0) flying.splice(k, 1);
+      const at = mesh.position.clone();
+      flying.push({ mesh, t: 0, burst: true });
+      if (find) chest.find(at, find.find, find, points);
+      else chest.coins(at, pieces[piece]!.kind, points);
+    },
+    secured(points, goal) {
+      emptied = game?.seq ?? -1;
+      chest.secure(points, goal);
+    },
+    lost() {
+      emptied = game?.seq ?? -1;
+      chest.lose();
+    },
     turn: (way) => turnBy((way * Math.PI) / 12),
     wake,
     restart() {
@@ -1121,6 +1167,7 @@ export async function createTable(el: HTMLElement, hooks: Hooks): Promise<Table>
       window.removeEventListener('blur', onKeyUp);
       scrape.stop();
       stopWind();
+      chest.dispose();
       clear();
       scene.traverse((o) => {
         if (o instanceof THREE.Mesh || o instanceof THREE.Points || o instanceof THREE.LineSegments) o.geometry.dispose();

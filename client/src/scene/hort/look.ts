@@ -59,7 +59,7 @@ function crack(g: Ctx, x: number, y: number, steps: number, len: number, width: 
   });
 }
 
-function canvas(draw: (g: Ctx) => void, size = S) {
+export function canvas(draw: (g: Ctx) => void, size = S) {
   const c = document.createElement('canvas');
   c.width = c.height = size;
   draw(c.getContext('2d', { willReadFrequently: true })!);
@@ -123,7 +123,7 @@ const paintStone = (base: string, moss: boolean) =>
   });
 
 /** planks seen from the side: the grain runs from left to right */
-const paintWood = (base: string) =>
+export const paintWood = (base: string) =>
   canvas((g) => {
     g.fillStyle = base;
     g.fillRect(0, 0, S, S);
@@ -275,7 +275,7 @@ function texture(c: HTMLCanvasElement, color = true) {
   return t;
 }
 
-function painted(c: HTMLCanvasElement, bump: number, extra: THREE.MeshStandardMaterialParameters) {
+export function painted(c: HTMLCanvasElement, bump: number, extra: THREE.MeshStandardMaterialParameters) {
   return new THREE.MeshStandardMaterial({ map: texture(c), normalMap: texture(relief(c, bump), false), ...extra });
 }
 
@@ -315,7 +315,7 @@ const noise = new ImprovedNoise();
  * A block with rounded, chipped edges, never larger than its physics box. The texture lies on it at world
  * scale with the grain along the longest side; the colours per corner paint lit edges and a darker foot.
  */
-function block(size: drachenhort.Vec, round: number, rough: number, chips: number, seed: number) {
+export function block(size: drachenhort.Vec, round: number, rough: number, chips: number, seed: number) {
   const half = [size.x / 2, size.y / 2, size.z / 2];
   const long = half.indexOf(Math.max(...half));
   const steps = (h: number) => {

@@ -11,7 +11,7 @@ interface Props extends Hooks {
   onReady: () => void;
 }
 
-export interface DhSceneHandle {
+export interface DhSceneHandle extends Pick<Table, 'took' | 'secured' | 'lost'> {
   turn(way: 1 | -1): void;
   resetCamera(): void;
   restart(): void;
@@ -27,7 +27,7 @@ const DhScene = forwardRef<DhSceneHandle, Props>(function DhScene(props, ref) {
   latest.current = props;
   if (failed) throw failed;
 
-  useImperativeHandle(ref, () => ({ turn: (way) => table.current?.turn(way), resetCamera: () => table.current?.resetCamera(), restart: () => table.current?.restart(), wake: () => table.current?.wake() }), []);
+  useImperativeHandle(ref, () => ({ turn: (way) => table.current?.turn(way), resetCamera: () => table.current?.resetCamera(), restart: () => table.current?.restart(), wake: () => table.current?.wake(), took: (...a) => table.current?.took(...a), secured: (...a) => table.current?.secured(...a), lost: () => table.current?.lost() }), []);
 
   useEffect(() => {
     let gone = false;

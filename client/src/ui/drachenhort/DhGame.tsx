@@ -8,11 +8,11 @@ import { DELAYS, drachenhort, type RoomInfo } from '@tabletop/shared';
 import type { DhRoomState, RoomError } from '../../net/useRoom';
 import { SoundToggle } from '../../audio/SoundToggle';
 import { play } from '../../audio/sound';
-import { loot, fanfare, found, secured, yourTurn } from '../../scene/hort/sound';
+import { fanfare, yourTurn } from '../../scene/hort/sound';
 import { GameLoading, SceneBoundary, useSceneReady } from '../LazyScene';
 import type { DhSceneHandle } from '../../scene/hort/DhScene';
 import type { Doing, Look, Role } from '../../scene/hort/table';
-import { Banner, BannerPaints, Call, DawnCard, Eye, FindCard, HostMark, Leave, Nights, Ranking, RoomCode, type Gain } from './DhHud';
+import { Banner, BannerPaints, Call, DawnCard, Eye, FINDS, HostMark, Leave, Nights, Ranking, RoomCode, type Gain } from './DhHud';
 import { DhRules } from './DhRules';
 import { DhWin } from './DhWin';
 
@@ -133,13 +133,7 @@ export function DhGame({ room, dh, error, myId, isHost, hostTab, onAction, onPos
     const t = setTimeout(() => setGain(null), 2800);
     return () => clearTimeout(t);
   }, [gain]);
-  const [find, setFind] = useState<{ id: number; find: drachenhort.Find; who: string } | null>(null);
   const [caught, setCaught] = useState<{ id: number; who: string; lost: number } | null>(null);
-  useEffect(() => {
-    if (!find) return;
-    const t = setTimeout(() => setFind(null), 2300);
-    return () => clearTimeout(t);
-  }, [find]);
   useEffect(() => {
     if (!caught) return;
     const t = setTimeout(() => setCaught(null), 2600);
@@ -149,20 +143,24 @@ export function DhGame({ room, dh, error, myId, isHost, hostTab, onAction, onPos
   useEffect(() => {
     if (seen.current === dh.eventsSeq) return;
     seen.current = dh.eventsSeq;
+    const row = (id: string) => () => document.querySelector(`[data-seat="${id}"] > b`)?.getBoundingClientRect();
     for (const e of dh.events) {
       if (e.type === 'took') {
         // the ruin the piece came from: after a dawn the room already has the next one
         const from = hold?.g ?? live;
         const kind = drachenhort.layout(from.mode, from.seed)[e.piece]!.kind;
         const treasure = from.mode === 'schatz';
-        if (treasure && !e.find) loot(e.points);
-        if (e.find) {
-          found(e.find);
-          setFind({ id: dh.eventsSeq, find: e.find, who: e.player });
-        }
+        if (treasure) scene.current?.took(e.piece, e.points, e.find && { find: e.find, ...FINDS[e.find] });
         setGain({ id: dh.eventsSeq, who: e.player, kind, points: treasure ? e.points : 1 });
       }
-      if (e.type === 'secured') secured(e.points);
+      if (e.type === 'secured') scene.current?.secured(e.points, row(e.player));
+      if (e.type === 'dawn') {
+        // the last piece came out: what lay in the chest, with it, is theirs
+        const brought = dh.events.reduce((sum, t) => sum + (t.type === 'took' ? t.points : 0), 0);
+        if (e.why === 'empty') scene.current?.secured((hold?.g ?? live).haul + brought, row(e.player));
+        else scene.current?.lost();
+      }
+      if (e.type === 'caught') scene.current?.lost();
       if (e.type === 'caught') setCaught({ id: dh.eventsSeq, who: e.player, lost: e.lost });
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -309,7 +307,6 @@ export function DhGame({ room, dh, error, myId, isHost, hostTab, onAction, onPos
 
       {up && <div key={turnKey} className="dh-shout" aria-hidden>Du bist dran!</div>}
       <AnimatePresence>
-        {find && !hold && <FindCard key={find.id} find={find.find} who={find.who === myId ? 'Du' : (g.players.find((p) => p.id === find.who)?.name ?? '')} />}
         {caught && (
           <DawnCard key="caught" title="Erwischt!" text={`Der Drache hat ${caught.who === myId ? 'dich' : g.players.find((p) => p.id === caught.who)?.name} gesehen. ${caught.lost ? `${caught.lost} Beute weg.` : 'Der Zug ist vorbei.'}`} />
         )}

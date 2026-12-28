@@ -141,7 +141,7 @@ export function Nights({ night }: { night: number }) {
   );
 }
 
-const FINDS: Record<drachenhort.Find, { name: string; text: string; art: ReactNode }> = {
+export const FINDS: Record<drachenhort.Find, { name: string; text: string; art: ReactNode }> = {
   juwel: {
     name: 'Ein Juwel',
     text: '+3 Beute',
@@ -210,22 +210,6 @@ export function FindArt({ find, className }: { find: drachenhort.Find; className
     <svg viewBox="0 0 120 120" className={className} aria-hidden>
       {FINDS[find].art}
     </svg>
-  );
-}
-
-const POP = { initial: { opacity: 0, scale: 0.82, y: 26 }, animate: { opacity: 1, scale: 1, y: 0 }, exit: { opacity: 0, scale: 0.94, y: -18 }, transition: { type: 'spring', duration: 0.5, bounce: 0.28 } } as const;
-
-/** something was hidden in the piece that has just come out */
-export function FindCard({ find, who }: { find: drachenhort.Find; who: string }) {
-  return (
-    <motion.div className="dh-find" data-bad={find === 'fluch' || undefined} role="status" {...POP}>
-      <i aria-hidden />
-      <FindArt find={find} />
-      <b>{FINDS[find].name}</b>
-      <span>
-        {who}: {FINDS[find].text}
-      </span>
-    </motion.div>
   );
 }
 
@@ -315,7 +299,7 @@ export function Ranking({ seats, gain, gold }: { seats: SeatInfo[]; gain: Gain |
       <h2>{gold ? 'Gesicherte Beute' : 'Gezogene Teile'}</h2>
       <ol style={{ height: seats.length * ROW }}>
         {seats.map((s) => (
-          <motion.li key={s.id} initial={false} animate={{ y: order.indexOf(s) * ROW }} transition={{ duration: 0.45, ease: [0.23, 1, 0.32, 1] }} data-on={s.on || undefined} data-me={s.me || undefined} data-away={s.away || undefined}>
+          <motion.li key={s.id} data-seat={s.id} initial={false} animate={{ y: order.indexOf(s) * ROW }} transition={{ duration: 0.45, ease: [0.23, 1, 0.32, 1] }} data-on={s.on || undefined} data-me={s.me || undefined} data-away={s.away || undefined}>
             <em>{1 + seats.filter((o) => o.score > s.score).length}</em>
             <span className="dh-rank__seat">
               <span className="dh-rank__face" style={{ '--pc': DH_SEAT_COLORS[seatOf(s.color)], background: DH_SEAT_COLORS[seatOf(s.color)], ...faceStyle(s.look) } as CSSProperties} aria-hidden>
