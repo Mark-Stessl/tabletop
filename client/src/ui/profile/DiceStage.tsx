@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { DieCoat, roomOf } from '../../scene/dice/coat';
 import { faceNormal } from '../../scene/dice/steer';
-import { diceFile } from './dice';
+import { DICE, diceFile } from './dice';
 
 const SPOT = 0.25;
 const PIPS: [number, number][][] = [[[0, 0]], [[-1, -1], [1, 1]], [[-1, -1], [0, 0], [1, 1]], [[-1, -1], [1, -1], [-1, 1], [1, 1]], [[-1, -1], [1, -1], [0, 0], [-1, 1], [1, 1]], [[-1, -1], [1, -1], [-1, 0], [1, 0], [-1, 1], [1, 1]]];
@@ -39,8 +39,8 @@ interface Table {
   /** `now`: without fading over */
   skin(id: number, now?: boolean): void;
   flip(): void;
-  /** draws from here on, tells once the wanted die is in the picture */
-  start(seen: () => void): void;
+  /** Draws from here on. True: the wanted die is in the picture already; otherwise `seen` tells once it is. */
+  start(seen: () => void): boolean;
   stop(): void;
 }
 /** a pause between two steps, so that no step holds up a frame of the page for long */
@@ -76,7 +76,7 @@ async function build(start: number): Promise<Table | null> {
   camera.lookAt(0, 0.52, 0);
   const die = new THREE.Group();
   const own = plainDie();
-  const coat = new DieCoat(gl, 1, 0.15, { scene, camera });
+  const coat = new DieCoat(gl, 1, 0.15, { scene, camera }, true);
   die.add(own, coat.group);
   scene.add(key, floor, die);
   coat.set(start, true);
@@ -146,6 +146,9 @@ async function build(start: number): Promise<Table | null> {
   new ResizeObserver(fit).observe(cv);
   const draw = (now: number) => {
     frame = requestAnimationFrame(draw);
+    paint(now);
+  };
+  const paint = (now: number) => {
     const dt = Math.min(0.05, Math.max(0, (now - last) / 1000));
     last = now;
     if (seen && coat.waiting && now - born < 4000) return;
@@ -172,6 +175,13 @@ async function build(start: number): Promise<Table | null> {
   await breath();
   coat.tick(0.05);
   gl.render(scene, camera);
+  // the other dice, one after the other: later a change only has to fade
+  void (async () => {
+    for (let id = 1; id < DICE.length; id++) {
+      await breath();
+      await coat.prepare(id).catch(() => undefined);
+    }
+  })();
   return {
     canvas: cv,
     skin: (id, now) => coat.set(id, now),
@@ -183,9 +193,18 @@ async function build(start: number): Promise<Table | null> {
       act = false;
       die.scale.setScalar(1);
       ring.material.opacity = 0;
-      seen = tell;
       fit();
       frame = requestAnimationFrame(draw);
+      const there = !coat.waiting;
+      if (there) paint(born);
+      else {
+        // its picture is shown until then: the die takes over in the same pose
+        seen = tell;
+        yaw = 0.62;
+        pull = 0;
+        rest = up(5);
+      }
+      return there;
     },
     stop() {
       cancelAnimationFrame(frame);
@@ -211,12 +230,18 @@ export default function DiceStage({ skin, roll = 0, className }: { skin: number;
       if (!t || gone) return;
       mine = t;
       host.append(t.canvas);
+      t.canvas.style.transition = 'none';
       t.canvas.style.opacity = '0';
       t.skin(wanted.current, true);
-      t.start(() => {
+      const there = t.start(() => {
+        t.canvas.style.transition = 'opacity 0.22s ease-out';
         t.canvas.style.opacity = '1';
-        setDrawn(true);
+        // the picture stays below until the die has faded in over it
+        setTimeout(() => !gone && setDrawn(true), 240);
       });
+      if (!there) return;
+      t.canvas.style.opacity = '1';
+      setDrawn(true);
     };
     if (ready) put(ready);
     else void prepareTable(skin).then(put);

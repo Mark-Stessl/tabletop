@@ -8,6 +8,12 @@
 
 <p align="center">🟢 <b>Neu</b> &nbsp;&nbsp; 🟡 <b>Überarbeitung</b> &nbsp;&nbsp; 🔴 <b>Fix</b></p>
 
+<p><img src="docs/pages/patch-fresh.svg" width="100%" alt="Frisch serviert"></p>
+
+<p><img src="docs/patch/alle.svg" width="100%" alt="Alle"></p>
+
+- 🔴 Der Würfel im Profil ist sofort da, dreht sich ohne Ruckeln und wechselt ohne Wartezeit <sub>v1.70.98</sub>
+
 <p><a href="docs/pages/patch-v1-70-97.md"><img src="docs/pages/patch-v1-70-97.svg" width="100%" alt="Alle: Geschenke, Farben und Samt"></a></p>
 
 <p><img src="docs/pages/patch-archive.svg" width="100%" alt="Frühere große Patches"></p>

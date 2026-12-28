@@ -21,6 +21,8 @@ export function loadSkin(id: number): Promise<Maps> {
   if (!p) {
     const get = async (layer: 'farbe' | 'licht' | 'stoff') => {
       const t = await new THREE.TextureLoader().loadAsync(diceFile(id, layer));
+      // unpacked away from the page's own work, or the first frame with it would wait
+      await (t.image as HTMLImageElement).decode?.().catch(() => undefined);
       t.anisotropy = 8;
       if (layer !== 'stoff') t.colorSpace = THREE.SRGBColorSpace;
       return t;
@@ -59,11 +61,14 @@ export function skinGeometry(size: number, radius: number) {
   return geo;
 }
 
+type Mesh = THREE.Mesh<THREE.BufferGeometry, THREE.MeshPhysicalMaterial>;
 export class DieCoat {
   readonly group = new THREE.Group();
   /** how much of the game's own die is covered (1 = hide it) */
   cover = 0;
-  private stack: { id: number; mesh: THREE.Mesh<THREE.BufferGeometry, THREE.MeshPhysicalMaterial>; op: number }[] = [];
+  private stack: { id: number; mesh: Mesh; op: number }[] = [];
+  private made = new Map<number, Promise<Mesh>>();
+  private done = new Map<number, Mesh>();
   private want = 0;
   private geo: THREE.BufferGeometry;
   private dead = false;
@@ -74,8 +79,41 @@ export class DieCoat {
     radius: number,
     /** the scene it lies in: the material is made ready there before it shows */
     private place?: { scene: THREE.Scene; camera: THREE.Camera },
+    /** skins once made are kept, for a die that changes between them all the time */
+    private keep = false,
   ) {
     this.geo = skinGeometry(size * 1.006, radius);
+  }
+
+  /** loads a skin and gets it ready to be drawn; with `keep` only once */
+  prepare(id: number): Promise<Mesh> {
+    const old = this.made.get(id);
+    if (old) return old;
+    const p = this.make(id);
+    if (this.keep) {
+      this.made.set(id, p);
+      p.then((mesh) => this.done.set(id, mesh), () => this.made.delete(id));
+    }
+    return p;
+  }
+  private async make(id: number): Promise<Mesh> {
+    const maps = await loadSkin(id);
+    const { glow, mat } = LOOK[id]!;
+    const m = new THREE.MeshPhysicalMaterial({
+      map: maps.map, bumpMap: maps.stoff, roughnessMap: maps.stoff, metalnessMap: maps.stoff, roughness: 1, metalness: 1,
+      ...(maps.licht && { emissive: '#ffffff', emissiveMap: maps.licht, emissiveIntensity: glow }),
+      envMap: roomOf(this.gl), envMapIntensity: 0.62, transparent: true, opacity: 0, ...mat,
+    });
+    const mesh: Mesh = new THREE.Mesh(this.geo, m);
+    mesh.castShadow = mesh.receiveShadow = true;
+    // without the wait the first frame with a new skin would stutter
+    if (this.place) await this.gl.compileAsync(mesh, this.place.camera, this.place.scene).catch(() => undefined);
+    // one picture per frame goes to the graphics card
+    if (this.keep) for (const t of [maps.map, maps.stoff, maps.licht]) if (t && !this.dead) {
+      this.gl.initTexture(t);
+      await new Promise((r) => setTimeout(r, 20));
+    }
+    return mesh;
   }
 
   /** `now`: there at once instead of fading in */
@@ -83,24 +121,18 @@ export class DieCoat {
     if (id === this.want || !(id === 0 || LOOK[id])) return;
     this.want = id;
     if (!id) return;
-    void loadSkin(id)
-      .then(async (maps) => {
-        if (this.dead || this.want !== id || this.stack.at(-1)?.id === id) return;
-        const { glow, mat } = LOOK[id]!;
-        const m = new THREE.MeshPhysicalMaterial({
-          map: maps.map, bumpMap: maps.stoff, roughnessMap: maps.stoff, metalnessMap: maps.stoff, roughness: 1, metalness: 1,
-          ...(maps.licht && { emissive: '#ffffff', emissiveMap: maps.licht, emissiveIntensity: glow }),
-          envMap: roomOf(this.gl), envMapIntensity: 0.62, transparent: true, opacity: 0, ...mat,
-        });
-        const mesh = new THREE.Mesh(this.geo, m);
-        mesh.castShadow = mesh.receiveShadow = true;
-        // without the wait the first frame with a new skin would stutter
-        if (this.place) await this.gl.compileAsync(mesh, this.place.camera, this.place.scene).catch(() => undefined);
-        if (this.dead || this.want !== id) return m.dispose();
-        this.stack.push({ id, mesh, op: now ? 1 : 0 });
-        this.group.add(mesh);
-      })
-      .catch(() => undefined); // offline: the game's own die stays
+    const show = (mesh: Mesh) => {
+      if (this.dead || this.want !== id) return void (this.keep || mesh.material.dispose());
+      const at = this.stack.findIndex((s) => s.mesh === mesh);
+      // still there from last time: it goes on from there, on top
+      if (at >= 0) return void this.stack.push(...this.stack.splice(at, 1));
+      if (this.stack.at(-1)?.id === id) return mesh.material.dispose();
+      this.stack.push({ id, mesh, op: now ? 1 : 0 });
+      this.group.add(mesh);
+    };
+    const ready = this.done.get(id);
+    if (ready) show(ready);
+    else void this.prepare(id).then(show).catch(() => undefined); // offline: the game's own die stays
   }
 
   /** the wanted skin is still on its way */
@@ -129,11 +161,12 @@ export class DieCoat {
   private drop(i: number) {
     const [s] = this.stack.splice(i, 1);
     this.group.remove(s!.mesh);
-    s!.mesh.material.dispose();
+    if (!this.keep) s!.mesh.material.dispose();
   }
   dispose() {
     this.dead = true;
     while (this.stack.length) this.drop(0);
+    this.done.forEach((mesh) => mesh.material.dispose());
     this.geo.dispose();
   }
 }

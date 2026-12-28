@@ -1,7 +1,7 @@
 // The player's own page, laid out like a game's inventory: the figure on stage with its equipment
 // slots around it, and a drawer with what fits the chosen slot. Locked things can be looked at:
 // the stage shows them as a silhouette with their price.
-import { lazy, Suspense, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { lazy, Suspense, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode, type ComponentType } from 'react';
 import { AnimatePresence, motion, MotionConfig, useReducedMotion } from 'motion/react';
 import NumberFlow from '@number-flow/react';
 import { toast } from 'sonner';
@@ -9,13 +9,30 @@ import { buy as buyItem, cleanName, deleteAccount, saveLook, saveProfileName, si
 import { saveName } from '../../net/session';
 import { Coin } from '../Coin';
 import { Avatar, AVATARS, AVATAR_SETS, byRarity, PROFILE_COLORS, RARITY } from './avatars';
-import { DICE, DICE_GAMES, diceFile, GIFT } from './dice';
+import { DICE, DICE_GAMES, diceFile, GIFT, warmPictures } from './dice';
 import { OPEN_GIFT } from './Gift';
 import { Unlock, UnlockReady } from './Unlock';
 import { playCue, prepareCue } from '../../audio/cue';
 import { Ink } from './Ink';
 
-const DiceStage = lazy(() => import('./DiceStage'));
+type Stage = ComponentType<{ skin: number; roll?: number; className?: string }>;
+let loadedStage: Stage | null = null;
+const loadStage = () => import('./DiceStage').then((m) => ((loadedStage = m.default), m));
+const LazyStage = lazy(loadStage);
+/** Loads and builds everything for the die, so that it is there at the first click. */
+export function warmDice(skin: number) {
+  warmPictures();
+  void loadStage().then((m) => m.prepareTable(skin)).catch(() => undefined);
+}
+/** Once loaded it is used directly: React holds back whatever comes out of a Suspense for 0.3 s. */
+function DiceStage(p: { skin: number; roll: number; className: string }) {
+  const [Stage] = useState<Stage>(() => loadedStage ?? LazyStage);
+  return (
+    <Suspense fallback={<img src={diceFile(p.skin, 'bild')} alt="" className="size-full" />}>
+      <Stage {...p} />
+    </Suspense>
+  );
+}
 /** what a bought colour and a bought die sound like */
 const SOUND = { color: `${import.meta.env.BASE_URL}unlock/farbe.mp3`, dice: `${import.meta.env.BASE_URL}unlock/wuerfel.mp3` };
 
@@ -130,9 +147,9 @@ export function ProfilePage({ me, onClose, from }: { me: Extract<Account, { stat
   const shown = AVATAR_SETS.find((s) => s.id === set)!;
 
   useEffect(() => setDraft(me.name), [me.name]);
-  // the table for the dice is laid once the page has opened, so that changing to it does not stutter
+  // normally the table for the dice is laid before the page opens (see AccountChip); if not, once it has opened
   useEffect(() => {
-    const t = setTimeout(() => void import('./DiceStage').then((m) => m.prepareTable(me.dice)).catch(() => undefined), 600);
+    const t = setTimeout(() => warmDice(me.dice), 600);
     return () => clearTimeout(t);
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
@@ -289,9 +306,7 @@ export function ProfilePage({ me, onClose, from }: { me: Extract<Account, { stat
                   transition={SOFT}
                 >
                   {onDice ? (
-                    <Suspense fallback={<img src={diceFile(peek?.i ?? me.dice, 'bild')} alt="" className="size-full" />}>
-                      <DiceStage skin={peekDice ? peek!.i : me.dice} roll={roll} className="size-full overflow-clip rounded-full" />
-                    </Suspense>
+                    <DiceStage skin={peekDice ? peek!.i : me.dice} roll={roll} className="size-full overflow-clip rounded-full" />
                   ) : (
                   <Avatar index={peekAvatar?.index ?? me.avatar} shadow={!!peekAvatar} className={`${AVATARS[peekAvatar?.index ?? me.avatar]?.round && !peekAvatar?.shape ? 'size-full !rounded-full' : 'size-[78%]'} ${peekAvatar ? (peekAvatar.round && !peekAvatar.shape ? '[filter:grayscale(1)_brightness(0.6)]' : '[filter:brightness(0)_invert(1)] opacity-40') : ''}`} />
                   )}
